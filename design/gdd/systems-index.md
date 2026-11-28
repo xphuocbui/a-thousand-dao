@@ -2,7 +2,7 @@
 
 > **Status**: Approved (system list, dependencies and priority tiers approved by the user, 2026-11-03)
 > **Created**: 2026-11-03
-> **Last Updated**: 2026-11-28 (Phase A complete: Đạo Đồ v5 content approved, `red-debt-rite` / `lone-branch-sword` lines resolved, `the-pivot-does-not-turn` `"still"` tag removed, moved seat `levels` added; earlier synced system statuses, Overview, Progress Tracker, and Next Steps to shipped state — commits `3941106f`, `31cd736e`, `84bc1692`: World Depth Stages 0–11, Combat/Effects/Damage Types + Darkness `am` stacks, Đạo Đồ v5 + `DaoDoScreen`, Fixed Continent & 705 Provinces, Sects + war-weariness retune, Economy/Trade/Abode, Traits v2, Relationships, Interaction `#30`, Event Engine `#23`, Quests `#31`, Tribulation `#22`, Codex `#12`, Power Rankings `#44` [Track 1 post-Đạo-Đồ calibration & 1,769-entry offline cast precompute complete], Godot HUD & illustrated windows). Earlier: 2026-11-12 (library counts in the Progress Tracker; Game UI groundwork; Next Steps: item catalogue next); 2026-11-10 (refresh: combat GDDs approved; progression GDDs revised); 2026-11-08 (#21a, #21b, #40, #41 approved).
+> **Last Updated**: 2026-11-29 (Stage 4 continuity sync: 7 core/plumbing systems `#1`, `#2`, `#3`, `#4`, `#5`, `#33`, `#36` reverse-documented & `APPROVED` in `full` `/design-review` R3/R4 with `0` blocking items; `design/gdd/` now holds 38 system GDDs across 42 top-level `.md` files, leaving 8 built systems without full GDDs as redesign candidates). Earlier: 2026-11-28 (Phase A complete: Đạo Đồ v5 content approved, `red-debt-rite` / `lone-branch-sword` lines resolved, `the-pivot-does-not-turn` `"still"` tag removed, moved seat `levels` added; earlier synced system statuses, Overview, Progress Tracker, and Next Steps to shipped state — commits `3941106f`, `31cd736e`, `84bc1692`: World Depth Stages 0–11, Combat/Effects/Damage Types + Darkness `am` stacks, Đạo Đồ v5 + `DaoDoScreen`, Fixed Continent & 705 Provinces, Sects + war-weariness retune, Economy/Trade/Abode, Traits v2, Relationships, Interaction `#30`, Event Engine `#23`, Quests `#31`, Tribulation `#22`, Codex `#12`, Power Rankings `#44` [Track 1 post-Đạo-Đồ calibration & 1,769-entry offline cast precompute complete], Godot HUD & illustrated windows); 2026-11-12 (library counts in the Progress Tracker; Game UI groundwork; Next Steps: item catalogue next); 2026-11-10 (refresh: combat GDDs approved; progression GDDs revised); 2026-11-08 (#21a, #21b, #40, #41 approved).
 > **Source Concept**: design/gdd/game-concept.md
 
 ---
@@ -28,16 +28,20 @@ delivers emergent stories inside visible budgets (Pillar 2, Every Number Is Boun
 Presentation ships as a Godot 2D map-centric HUD with carved-hardwood & brass illustrated windows and
 a PoE-style `DaoDoScreen`, alongside the debug terminal.
 
-**Where the project actually is (2026-11-28).** 45 of the 50 catalogued systems (48 numbered plus
+**Where the project actually is (2026-11-29).** 46 of the 50 catalogued systems (48 numbered plus
 `#21a` and `#21b`) are implemented in Godot (`src/gameplay/`, `src/core/`, `src/ui/`,
-`src/debug_terminal/`; 169 GdUnit4 test processes (1,486 test cases) plus Python combat/world/lint/parity suites), with 32
-GDD files in `design/gdd/` (31 system GDDs plus `npc-traits-catalogue.md`). LLM GM (`#29`) is parked
-with mock-tested fallback code; only Localization (`#34`), Audio (`#38`), The Way (`#39`), and spirit
-insects inside `#19` remain unbuilt, while Power Rankings (`#44`) Track 1 is complete (`31cd736e`:
-post-Đạo-Đồ reference fighters, `k_max = 256` calibration with 0 saturation / 0 Hóa Thần & 0 Nguyên Anh
-clipping, and offline `cast_ratings.json` precompute of 1,748 living cast + 21 beasts = 1,769 entries).
-Built systems lacking a full GDD remain tracked for `/reverse-document` before the single holistic
-`/review-all-gdds` pass.
+`src/debug_terminal/`; 169 GdUnit4 test processes (1,486 test cases) plus Python combat/world/lint/parity suites), with 42
+top-level `.md` files in `design/gdd/` (38 system GDDs plus 4 non-system files: `npc-traits-catalogue.md`,
+`game-concept.md`, `systems-index.md`, `gdd-cross-review-2026-11-05.md`; 59 files / 34 `*-review-log.md` in
+`design/gdd/reviews/`). All 7 core/plumbing systems (`#1–5`, `#33`, `#36`) were reverse-documented and
+`APPROVED` in `full` `/design-review` (R3/R4, `0` blocking; 36 `INTENT UNKNOWN` OQs queued for author
+ratification in `production/session-logs/decision-log.md`). LLM GM (`#29`) is parked with mock-tested
+fallback code; only Localization (`#34`), Audio (`#38`), The Way (`#39`), and spirit insects inside `#19`
+remain unbuilt, while Power Rankings (`#44`) Track 1 is complete (`31cd736e`: post-Đạo-Đồ reference
+fighters, `k_max = 256` calibration with 0 saturation / 0 Hóa Thần & 0 Nguyên Anh clipping, and offline
+`cast_ratings.json` precompute of 1,748 living cast + 21 beasts = 1,769 entries). The remaining 8 built
+systems without a full GDD (`#11`, `#16`, `#18–20`, `#24`, `#32`, `#35`) are queued as redesign candidates
+before the single holistic `/review-all-gdds` pass.
 
 **Priority tiers follow the concept's milestones** (MVP, Vertical Slice, Alpha, Full Vision).
 A built system keeps its later tier: the tier says when the system ships in the product plan,
@@ -59,11 +63,11 @@ Guidance, Debug Terminal, Game UI, Audio.
 
 | # | System Name | Category | Priority | Status | Design Doc | Depends On |
 |---|-------------|----------|----------|--------|------------|------------|
-| 1 | Data-Driven Config (inferred) | Core | MVP | Implemented | — | — |
-| 2 | Deterministic Simulation Core: seeded RNG, explainable numbers (inferred) | Core | MVP | Implemented | — | — |
-| 3 | World Database | Core | MVP | Implemented | — | — |
-| 4 | Time & Turn Structure | Core | MVP | Implemented | — | Config |
-| 5 | Save/Load (inferred) | Persistence | MVP | Implemented | — | World DB, Time & Turn |
+| 1 | Data-Driven Config (inferred) | Core | MVP | Implemented; GDD **Approved** 2026-11-28 (reverse-documented, R3 full review, 0 blocking; 5 OQs pending author ratification) | design/gdd/data-driven-config.md | — (Foundation; soft schema coupling via `GameData` helpers) |
+| 2 | Deterministic Simulation Core: seeded RNG, explainable numbers (inferred) | Core | MVP | Implemented; GDD **Approved** 2026-11-28 (reverse-documented, R4 full review, 0 blocking; 4 OQs pending author ratification) | design/gdd/deterministic-sim-core.md | — (Foundation) |
+| 3 | World Database | Core | MVP | Implemented; GDD **Approved** 2026-11-28 (reverse-documented, R3 full review, 0 blocking; 7 OQs pending author ratification) | design/gdd/world-database.md | — (Foundation; zero Config dependency) |
+| 4 | Time & Turn Structure | Core | MVP | Implemented; GDD **Approved** 2026-11-28 (reverse-documented, R3 full review, 0 blocking; 4 OQs pending author ratification) | design/gdd/time-and-turn.md | Config, Sim Core, World DB; soft: Character Stats, Realms, Cultivation Techniques, Đạo Đồ, Spirit Herbs, Alchemy, Formations, Spirit Beasts, Heavenly Tribulation, Event Engine, Travel & Map, Sects, Living World Tick, Dialogue, Quests, Regional Economy & Trade, Power Rankings, NPC Relationships, Cave Abode, Provinces |
+| 5 | Save/Load (inferred) | Persistence | MVP | Implemented; GDD **Approved** 2026-11-28 (reverse-documented, R4 full review, 0 blocking; 5 OQs pending author ratification) | design/gdd/save-load.md | Config, Sim Core, World DB, Time & Turn, Realms, World Gen; soft: Spiritual Roots, Cultivation Techniques, Đạo Đồ, Codex, Formations, Heavenly Tribulation, Travel & Map, Achievements, Power Rankings, NPC Relationships, Cave Abode, Provinces |
 | 6 | Spiritual Roots (Linh Căn) (incl. changing spiritual roots) | Progression | MVP | **Implemented** (float uncapped purity, variant roots, province land roll Formulas A2/D4 & sect admission F20/F21, commit `c75beac2`). GDD In Review (2026-11-10 fixes applied; amended 2026-11-25 for world-depth R1 land roll; covered in final `/review-all-gdds` pass). | design/gdd/linh-can.md | Config, Sim Core; soft: Realms (breakthrough event, stage group), Character Stats (capability set) |
 | 7 | Character Stats (innate talent [thiên phú], derived, craft mastery [đạo nghệ]) | Progression | MVP | **Implemented** (`StatSheet` bonus curves, Traits v2 integration, C3 shifted talent grades in `CharacterWindow`, commit `c5e2ecec`). GDD In Review (2026-11-10 fixes applied; AC-CS-56 reconciled 2026-11-28 for live v5 Đạo Đồ lifespan lines). | design/gdd/character-stats.md | Spiritual Roots, Sim Core, Config; soft (via the provider interface): Realms, Đạo Đồ, Cultivation Techniques, Item DB, Progression Edges, Formations, Spirit Herbs & Spirit Fields |
 | 8 | Realms & Bottlenecks (Cảnh Giới & Bình Cảnh) | Progression | MVP | **Implemented** (110-level ladder, Đạo Đồ breakthrough curve, heavenly suppression, gate calibration measured in v5 loader 2026-11-20 & Stage 11B 2026-11-28 — on target, no retune needed). GDD In Review (2026-11-10 fixes applied; amended 2026-11-25 `world_cultivators_min` 5,000; AC-CG-19/-25/-68 & OQ 23 reconciled 2026-11-28). | design/gdd/canh-gioi.md | Config, Sim Core, Time & Turn, Spiritual Roots, Character Stats, Item DB; soft: Cultivation Techniques, Spirit Herbs, Alchemy, Formations, Travel & Map, Event Engine, Progression Edges |
@@ -93,10 +97,10 @@ Guidance, Debug Terminal, Game UI, Audio.
 | 30 | NPC Interaction & Dialogue | Narrative | Vertical Slice | **Implemented** (commit `86fac3cd`: 17 base verbs + 19 trait `verb:` hooks, Formula A acceptance breakdown, focus tax, loans/ties/spar/`on_talk`, live `CharacterWindow` `Interact` tab); GDD **Designed** 2026-11-15 (pending final review pass). | design/gdd/npc-interaction-dialogue.md | World DB, NPC Traits, Character Stats, Event Engine, Time & Turn; soft: Quests, Sects, Market, Regional Economy & Trade, Combat, Power Rankings, Travel & Map, Công Pháp |
 | 31 | Quests | Narrative | Vertical Slice | **Implemented** (commit `facc5a41`: authored template quests running as Event Engine stories, `QuestsWindow`, lasting Major/Legendary quest boons); GDD **Approved** 2026-11-08 (revised 2026-11-15 for no-LLM templates; pending final review pass). | design/gdd/quests.md | Event Engine, Dialogue, World DB; LLM GM parked |
 | 32 | Achievements (Thành Tựu) | Meta | Vertical Slice | Implemented | quick spec: design/quick-specs/phu-luc-linh-thu-thanh-tuu.md | Character Stats, Realms, World DB, Save/Load |
-| 33 | Balance Simulation Harness | Meta | MVP | Implemented (`tools/balance/`: `autoplay.gd`, `npc_cohort.gd`, `world_census.gd`, parallel runs) | — | Time & Turn, Character Stats, Realms, Event Engine, Market, Edges |
+| 33 | Balance Simulation Harness | Meta | MVP | Implemented (`tools/balance/`: `autoplay.gd`, `npc_cohort.gd`, `world_census.gd`, `world_sim.gd`, parallel runs); GDD **Approved** 2026-11-28 (reverse-documented, R3 full review, 0 blocking; 5 OQs pending author ratification) | design/gdd/balance-harness.md | Config, Sim Core, World DB, Time & Turn, Spiritual Roots, Character Stats, Realms, Cultivation Techniques, Đạo Đồ, Edges, Item DB, Spirit Herbs, Alchemy, Market, Heavenly Tribulation, Event Engine, NPC Builds, Travel & Map, Sects, World Gen, Living World Tick, Guidance, Regional Economy & Trade, Trade Goods; soft: Artifact Refining, Formations, Talismans, Combat, LLM GM (parked), NPC Traits, Power Rankings, NPC Relationships, Cave Abode, Provinces |
 | 34 | Localization & Hán-Việt Glossary | Meta | Alpha | Not Started | — | Event Engine, Guidance, Game UI, Config |
 | 35 | Guidance Layer: Advisor, change line, tutorial role (inferred) | UI | Vertical Slice | Implemented | — | Realms, Spirit Herbs, Alchemy, Event Engine, Market, Travel, Sects, Edges, Đạo Đồ |
-| 36 | Debug Terminal (added by request) | UI | MVP | Implemented | docs/debug-terminal.md (run guide, not a GDD) | Guidance, Save/Load |
+| 36 | Debug Terminal (added by request) | UI | MVP | Implemented; GDD **Approved** 2026-11-29 (reverse-documented, R4 full review, 0 blocking; 6 OQs pending author ratification) | design/gdd/debug-terminal.md (companion operator guide: docs/debug-terminal.md) | Config, Sim Core, World DB, Time & Turn, Save/Load, Guidance, Codex, Achievements, Cave Abode, World Gen, plus ADR-0006 exempted direct gameplay reads; soft: NPC Traits, Modifiers, LLM GM (parked) |
 | 37 | Game UI: Godot 2D map-centric HUD & illustrated carved-hardwood/brass windows | UI | Vertical Slice | **Implemented** (map-centric HUD over painted far paper + near relief continent, `UiScale`, `WindowHost` / `FullScreenHost`, illustrated `CharacterWindow`, `SectWindow`, `ProvinceWindow`, `InventoryWindow`, `QuestsWindow`, `RankingsWindow`, `RelationshipsWindow`, `NewsWindow`, `CodexWindow`, `WikiWindow`, `GameMenu`, plus full-screen `DaoDoScreen`, `AbodeScreen`, `TribulationScreen`, `SuccessionScreen`, B2 fight screen; 1,909 cast portraits installed; 21 beast portraits & 80 v2 trait medallions show `PlaceholderArt` until painted). | UX specs in `design/ux/` | Guidance, Save/Load |
 | 38 | Audio | Audio | Full Vision | Not Started | — | Game UI, Event Engine |
 | 39 | The Way (Đạo) (added by request; holds the mutations moved out of the root) | Progression | Alpha (provisional) | In Review: graph Ways, 94-Way Catalogue (short Hán-Việt names with poetic titles), Sword pilot drawn; 2026-11-10 review fixes applied. **Not built.** | design/gdd/dao.md | Spiritual Roots; Đạo Đồ (shared skill points); Combat (arts only); soft: Cultivation Techniques, Realms |
@@ -121,11 +125,11 @@ Guidance, Debug Terminal, Game UI, Audio.
 - 9 Cultivation Techniques: In Review after the 2026-11-05 review (7 blockers, fixed). Built, including layers, mastery, slots and harmony; unbuilt display items are in its Open Question 8.
 - 10 Đạo Đồ: In Review after the 2026-11-05 review (10 blockers, fixed); built gaps are in its Known gaps table. Earlier: Cleanup 2026-11-04: Formulas E2 guard handles a talisman on a #22 attempt (user decision). 04f warnings: F7 (linear W prices for a step growth payoff) and I1 (host labels).
 
-**Pending obligations on systems without a GDD (04c W7, 04d W12):**
-- Time & Turn (#4): a one-click "retreat until ripe" so the bottleneck wait at CF and NS (about 54 % / 57 % of W at a full bar) costs no attention (Realms Open Question 18; cross-GDD review 04g F2, user decision).
+**Pending obligations from earlier reviews (04c W7, 04d W12):**
+- Time & Turn (#4 — now documented in `design/gdd/time-and-turn.md`, Rule 8 & `AC-TT-28`): a one-click "retreat until ripe" so the bottleneck wait at CF and NS (about 54 % / 57 % of W at a full bar) costs no attention (Realms Open Question 18; cross-GDD review 04g F2, user decision; implementation queued in `time-and-turn.md` P1 backlog).
 - Spirit Herbs & Spirit Fields (#14): plots are a build outside the breakthrough targets; the tree gives no plots at launch values; seed supply and plot cost are unassessed (04g F11).
 - Item DB (#13): the unequip-treasure preview that Realms rule 14 needs when a change would end the life is designed (rule 12) and not built.
-- Market (#20), Sects (#26), World Gen (#27) and World DB (#3): the Cultivation Techniques rule 18 duties (reserved copy, fallback stock, recording the new location).
+- Market (#20, no full GDD yet), Sects (#26), World Gen (#27) and World DB (#3 — now documented in `design/gdd/world-database.md`, Rule 15 & `OQ #1` / `AC-WD-16a`): the Cultivation Techniques rule 18 duties (reserved copy, fallback stock, recording the new location).
 
 **Folded in, not listed separately:** craft mastery (into Character Stats), the life chronicle and
 LLM provider settings (into LLM GM), changing spiritual roots (into Spiritual Roots). The `GameSession`
@@ -185,10 +189,10 @@ Design and build from top to bottom.
 
 ### Core Layer
 
-1. **Time & Turn Structure** — depends on: Config. The season is the unit crafts, herbs and aging count in.
+1. **Time & Turn Structure** — depends on: Config, Sim Core, World DB (plus soft S0 hooks). The season is the unit crafts, herbs and aging count in.
 2. **Item Database & Generation** — depends on: Config, Sim Core, World DB.
 3. **Spiritual Roots (Linh Căn)** — depends on: Config, Sim Core.
-4. **Save/Load** — depends on: World DB, Time & Turn.
+4. **Save/Load** — depends on: Config, Sim Core, World DB, Time & Turn, Realms, World Gen (plus soft migrations/stores).
 5. **Character Stats** — depends on: Spiritual Roots, Sim Core, Config. *Bottleneck.*
 6. **Realms & Bottlenecks (Cảnh Giới & Bình Cảnh)** — depends on: Character Stats, Spiritual Roots, Time & Turn, Item DB.
 7. **Cultivation Techniques (Công Pháp)** — depends on: Item DB, Spiritual Roots, Realms (realm ladder as data).
@@ -216,14 +220,14 @@ Design and build from top to bottom.
 2. **NPC Interaction & Dialogue** — World DB, LLM GM, Time & Turn.
 3. **Quests** — Event Engine, LLM GM, Dialogue, World DB.
 4. **Guidance Layer** — reads most Feature systems (read-only).
-5. **Debug Terminal** — Guidance, Save/Load, LLM GM.
+5. **Debug Terminal** — Config, Sim Core, World DB, Time & Turn, Save/Load, Guidance, Codex, Achievements, Cave Abode, World Gen, plus ADR-0006 exempted direct gameplay reads; soft: NPC Traits, Modifiers, LLM GM (parked).
 6. **Game UI** — Guidance, Save/Load.
 
 ### Polish Layer
 
 1. **Codex & Karmic Carryover** — Item DB, Alchemy, Spiritual Roots, Save/Load.
 2. **Achievements (Thành Tựu)** — Character Stats, Realms, World DB, Save/Load.
-3. **Balance Simulation Harness** — the session API over Time & Turn, Character Stats, Realms, Event Engine, Market, Edges.
+3. **Balance Simulation Harness** — headless CLI probes (`autoplay.gd`, `npc_cohort.gd`, `world_census.gd`, `world_sim.gd`) over Config, Sim Core, World DB, Time & Turn, `GameSession`, World Gen, Living World Tick, Economy/Trade, Guidance, and feature systems.
 4. **Localization & Hán-Việt Glossary** — every text-producing system.
 5. **Audio** — Game UI, Event Engine.
 
@@ -329,16 +333,17 @@ Four were found; all are resolved by splitting a contract, not by designing the 
 
 ## Progress Tracker
 
-| Metric | Count (2026-11-28) |
+| Metric | Count (2026-11-29) |
 |--------|-------|
 | Systems identified | 50 (48 numbered, plus Combat sub-systems #21a and #21b) |
-| Systems implemented in Godot | 45 (#1–28, #30–33, #35–37, #40–48; caveats: #19 spirit beasts only, #17 NPC combat diagrams off) |
+| Systems implemented in Godot | 46 (#1–28 [incl. #21a, #21b], #30–33, #35–37, #40–48; caveats: #19 spirit beasts only, #17 NPC combat diagrams off) |
 | Systems parked | 1 (#29 LLM Game Master — parked 2026-11-15; mock-tested code stays dormant) |
 | Systems not built | 3 (#34 Localization & Hán-Việt Glossary, #38 Audio, #39 The Way; plus spirit insects inside #19) |
-| System GDDs in `design/gdd/` | 31 system GDDs (+ `npc-traits-catalogue.md` companion = 32 files; covers #6–10, #12–15, #17, #21, #21a, #21b, #22–23, #25–28, #30–31, #39–48) |
-| GDDs approved | 16 (#12, #14, #17, #21, #21a, #21b, #22 [rules], #26, #31 [pre-no-LLM], #40, #41, #42 + catalogue, #43, #44, #45, #46, #47, #48 — 18 counting #22 & #31; 2026-11-25 world-depth amendments wait for the single end-of-design `/review-all-gdds` pass) |
+| Markdown files under `design/gdd/` | 42 top-level `.md` files (38 system GDDs + 4 non-system files: `npc-traits-catalogue.md`, `game-concept.md`, `systems-index.md`, `gdd-cross-review-2026-11-05.md`); 59 `.md` files (34 `*-review-log.md`) under `design/gdd/reviews/` |
+| System GDDs in `design/gdd/` | 38 system GDDs (+ `npc-traits-catalogue.md` companion = 39 design docs; covers #1–10, #12–15, #17, #21, #21a, #21b, #22–23, #25–28, #30–31, #33, #36, #39–48) |
+| GDDs approved | 23 fully approved (#1–5, #12, #14, #17, #21, #21a, #21b, #26, #33, #36, #40, #41, #42 + catalogue, #43, #44, #45, #46, #47, #48 — 25 counting #22 [rules] & #31 [pre-no-LLM]; the 7 core/plumbing GDDs `#1–5, #33, #36` passed R3/R4 full review with 0 blocking items, with 36 `INTENT UNKNOWN` OQs awaiting author ratification in `production/session-logs/decision-log.md`; 2026-11-25 world-depth amendments wait for the single end-of-design `/review-all-gdds` pass) |
 | GDDs designed / in review | 13 (#6–10, #13, #15, #23, #25, #27, #28, #30, #39 — awaiting the single holistic `/review-all-gdds` pass) |
-| Built systems without a full GDD | 15 (#1–5, #11, #16, #18–20, #24, #32–33, #35–36; 4 quick specs cover #11/#16/#18/#19/#32, `docs/debug-terminal.md` covers #36, `design/ux/` specs cover #37) |
+| Built systems without a full GDD | 8 redesign candidates (#11, #16, #18, #19, #20, #24, #32, #35; 3 quick-spec files cover #11/#16/#18/#19/#32; `design/ux/` specs cover #37 Game UI) |
 | Library & World Depth content (2026-11-28) | 459 arts (409 authored, 50 common), 247 techniques, 661 items (516 unique, 166 sets), 151 traits (71 v1 + 80 v2), 8,051 Đạo Đồ v5 nodes (7,289 Dao marks, 43 keystones, 55 Effects), 50 active + 11 fallen sects (56 depth owners), 1,909 authored people (1,748 living + 161 dead), 965 events, 2,054 ties, 21 beasts, 705 continent provinces |
 | Combat engine & parity | Dual-engine: Python reference (`tools/design/combat_sim/engine.py`) + Godot runtime (`src/gameplay/combat/fight/`), verified in exact + chancy parity (`t1_*`–`t35_darkness_erosion_exact`, incl. `t34_curse_reflect_exact`); Darkness (`am`) stacks (`Shadow Veil` / `Shadow Erosion`) landed 2026-11-28 |
 | Automated test suites | 169 GdUnit4 test processes (1,486 test cases across `tests/unit/`, `tests/integration/`, `tests/parity/`) + Python combat/world/lint/parity suite (331 engine tests, 46 exact parity fixtures, 144 compile cases) + `export_cast_ratings.gd --check` |
@@ -470,7 +475,7 @@ Recorded 2026-11-15 at the user's request, to be designed later.
 
 ## Next Steps
 
-Done (through 2026-11-28): the systems enumeration; 110-level Realms ladder and breakthrough curve (calibrated in v5
+Done (through 2026-11-29): the systems enumeration; 110-level Realms ladder and breakthrough curve (calibrated in v5
 loader & Stage 11B, no retune needed); full Combat engine (#21, #21a, #21b, #40, #41) ported to Godot with full Python
 parity, combat formation diagrams (#17), Darkness (`am`) stacks (`Shadow Veil` / `Shadow Erosion`), `curse_reflect`
 (`A Fair Copy`), `diagram_always`, and real-fight `save_fight_meters` writeback (`3941106f`); Đạo Đồ v5 frozen map,
@@ -483,19 +488,21 @@ retune `3941106f`), Regional Economy (`#43`), Trade Goods (`#45`), Cave Abode (`
 Carryover (`#12`); Power Rankings (`#44`, Track 1 complete in `31cd736e`: post-Đạo-Đồ `POST_DAO_DO_TYPICAL` reference
 fighters & `t6` mirrors, `k_max = 256` recalibration with 0 saturation / 0 clipping, offline 1,769-entry
 `cast_ratings.json` precompute, `RatingService` digest validation & Rule 16 fallback, `power-rankings.md` &
-`docs/data-schemas.md` synced); Godot HUD & illustrated carved-hardwood/brass windows (`#37`); and Track 4 GDD sync
-(`84bc1692`: `dao-do.md`, `canh-gioi.md`, `character-stats.md`, `systems-index.md`, `game-concept.md`,
-`production/todo.md`).
+`docs/data-schemas.md` synced); Godot HUD & illustrated carved-hardwood/brass windows (`#37`); Track 4 GDD sync
+(`84bc1692`) & Phase A closeout (`1f0a5fda`); and **core/plumbing reverse-doc + `full` `/design-review` GDDs (`#1–5`,
+`#33`, `#36`)** — all 7 `APPROVED` (R3/R4, `0` blocking, 2026-11-28/29).
 
-**Next (2026-11-28 — aligned with `production/todo.md` Section 6):**
+**Next (2026-11-29 — aligned with `production/todo.md` Section 6):**
 
 - [x] **Phase A — User reviews & small calls (COMPLETE 2026-11-28):** Đạo Đồ v5 filled content approved (`design/dao-do/content-decisions.md`
       #1–35, Metal 6/200 kept sparse), 2 non-Darkness unscoped lines resolved (`red-debt-rite`, `lone-branch-sword`),
       and Stage 11 minor advisories closed (`the-pivot-does-not-turn`, moved seats 214/184/193 `levels`, 12 minor seats confirmed in `cc1a2233`)
-- [ ] **Phase B — Complete GDD coverage & single holistic review gate:** `#34` Localization & Hán-Việt Glossary GDD,
-      `/reverse-document` for the 15 built systems still lacking a full GDD (`#1–5`, `#11`, `#16`, `#18–20`, `#24`,
-      `#32–33`, `#35–36`), optional Great Projects GDD handoff (`production/plans/handoff-great-projects.md`), then
-      `/consistency-check` + `/review-all-gdds` + Systems Design / Vertical Slice gates
+- [ ] **Phase B — Complete GDD coverage & single holistic review gate (in progress):**
+      - [x] Core/plumbing reverse-doc + `full` `/design-review` (`#1–5`, `#33`, `#36` — all 7 `APPROVED` R3/R4, `0` blocking)
+      - [ ] Author ratification of the 36 `INTENT UNKNOWN` OQs (`production/session-logs/decision-log.md`) & P0/P1 code-defect / ADR follow-up triage
+      - [ ] `#34` Localization & Hán-Việt Glossary GDD
+      - [ ] Redesign-candidate GDDs for the 8 remaining built systems (`#11`, `#16`, `#18–20`, `#24`, `#32`, `#35`)
+      - [ ] Optional Great Projects GDD handoff (`production/plans/handoff-great-projects.md`), then `/consistency-check` + `/review-all-gdds` + Systems Design / Vertical Slice gates
 - [ ] **Phase C — Unbuilt systems & perf:** `#39` The Way (Đạo — draw remaining 93 of 94 Ways & implement), `#38`
       Audio, `#34` Localization, spirit insects inside `#19`, side-tree tab for cultivation techniques & items, 4
       out-of-fight Đạo Đồ Effects Pending non-combat hosts, and optional integer-keyed combat hot loop

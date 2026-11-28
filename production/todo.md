@@ -1,4 +1,4 @@
-# To do (as of 2026-11-28)
+# To do (as of 2026-11-29)
 
 The working list. Tick items off or delete them; newest decisions go in `production/session-logs/decision-log.md`.
 Sources: `production/session-state/active.md`, `design/gdd/systems-index.md`,
@@ -59,10 +59,17 @@ Sources: `production/session-state/active.md`, `design/gdd/systems-index.md`,
 - [x] `#12` Codex & Karmic Carryover (Approved 2026-11-21 & implemented, `5804f812`).
 - [x] World Generation authoring: shipped in World Depth Stage 8 (`bfc48f75`, `world_history.json`: 50 active / 11
       fallen sects, 56 depth owners, 1,909 authored people, 965 events, 2,054 ties, 21 beasts).
+- [x] **Core/plumbing reverse-doc + full `/design-review` GDDs (`#1–5`, `#33`, `#36`):** all 7 `APPROVED` (2026-11-28/29;
+      R3/R4 `full` review, `0` blocking items — `data-driven-config.md`, `deterministic-sim-core.md`,
+      `world-database.md`, `time-and-turn.md`, `save-load.md`, `balance-harness.md`, `debug-terminal.md`). See
+      `production/session-logs/decision-log.md` for the 36 `INTENT UNKNOWN` OQs awaiting author ratification and each
+      GDD's Follow-Up Work (plus `decision-log.md`) for surfaced P0/P1 shipped code defects & ADR gaps.
 - [ ] `#34` Localization & Hán-Việt Glossary (not started).
-- [ ] GDDs for built systems that still have none (`/reverse-document`: Foundation `#1–5`, `#11`, `#16`, `#18–20`,
-      `#24`, `#32–33`, `#35–36`).
-- [ ] Then the one review pass over all GDDs (`/consistency-check` + `/review-all-gdds`), then the Systems Design gate.
+- [ ] Remaining 8 built systems without full GDDs (queued as redesign candidates: `#11`, `#16`, `#18–20`, `#24`, `#32`,
+      `#35`).
+- [ ] Author ratification of the 36 `INTENT UNKNOWN` OQs across `#1–5`, `#33`, `#36` (and triage of P0/P1 code defects
+      & ADR gaps), then the one review pass over all GDDs (`/consistency-check` + `/review-all-gdds`), then the Systems
+      Design gate.
 
 ## 4. Build items (shipped & remaining)
 
@@ -114,9 +121,11 @@ Sources: `production/session-state/active.md`, `design/gdd/systems-index.md`,
   - [x] Đạo Đồ v5 filled content review (`design/dao-do/content-decisions.md` #1–35, approved; Metal 6/200 breakthrough notables intentionally kept sparse).
   - [x] Rule on the 2 remaining non-Darkness unscoped modifier lines (`red-debt-rite` -> `attack_pct 10 [bleed]`, `lone-branch-sword` -> `pierce_pct 4 []`).
   - [x] Resolve Stage 11 minor advisories (`the-pivot-does-not-turn` legacy `"still"` tag removed; 2 `levels` added for seats 214/184/193; 12 minor seats confirmed fixed in `cc1a2233`).
-- **Phase B — Complete GDD coverage & single holistic review gate**
+- **Phase B — Complete GDD coverage & single holistic review gate (in progress)**
+  - [x] Reverse-document & `full` `/design-review` the 7 core/plumbing systems (`#1–5`, `#33`, `#36` — all 7 `APPROVED` R3/R4, `0` blocking, 2026-11-28/29; see `production/session-logs/decision-log.md` for the 36 `INTENT UNKNOWN` OQs awaiting author ratification and consolidated P0/P1 code-defect / ADR backlog).
+  - [ ] Author ratification of the 36 `INTENT UNKNOWN` OQs across `#1–5`, `#33`, `#36`, plus triage/remediation of P0/P1 shipped code defects & ADR gaps (`Required ADR #1`, `Required ADR #5`, `ADR-0002` D4, `ADR-0005`, `ADR-0006`, `ADR-0007`, `ADR-0008:111`).
   - [ ] Author `#34` Localization & Hán-Việt Glossary GDD.
-  - [ ] Run `/reverse-document` for the 15 built systems still lacking full GDDs (`#1–5`, `#11`, `#16`, `#18–20`, `#24`, `#32–33`, `#35–36`).
+  - [ ] Design / reverse-document the 8 remaining built systems queued as redesign candidates (`#11`, `#16`, `#18–20`, `#24`, `#32`, `#35`).
   - [ ] Optional: Great Projects GDD handoff (`production/plans/handoff-great-projects.md`).
   - [ ] Run the single end-of-design review gate: `/consistency-check` + `/review-all-gdds`, followed by the Systems Design / Vertical Slice gates.
 - **Phase C — Unbuilt systems & perf**
