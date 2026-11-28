@@ -3951,7 +3951,7 @@
           "scope": []
         },
         {
-          "key": "stack_effect_pct",
+          "key": "attack_pct",
           "value": 10,
           "scope": [
             "bleed"
@@ -8075,9 +8075,7 @@
         {
           "key": "pierce_pct",
           "value": 4,
-          "scope": [
-            "sword"
-          ]
+          "scope": []
         }
       ],
       "abilities": [

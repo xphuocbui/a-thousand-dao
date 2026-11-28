@@ -10,20 +10,19 @@ Sources: `production/session-state/active.md`, `design/gdd/systems-index.md`,
 - [x] **Tree Effects engine choices**: accepted 2026-11-21 at `65ec2bca` (`production/session-logs/decision-log.md`;
       `design/dao-do/tree-effects-engine.md`). Both fight engines run on them now; only the 4 out-of-fight tree
       Effects remain Pending non-combat hosts (tracked under Section 6 Phase C).
-- [ ] **Đạo Đồ content review**: your one review of the whole filled tree (7,289 Dao marks on live v5 export;
-      decisions log `design/dao-do/content-decisions.md` #1–34). Playable in `DaoDoScreen` and debug terminal (`tree`,
-      `tree targets`, `tree map`).
+- [x] **Đạo Đồ content review**: approved 2026-11-28 (`design/dao-do/content-decisions.md` #1–35, 7,289 Dao marks on live
+      v5 export).
 - [x] **Đạo Đồ node icons**: committed (`10f7509f`). Polish deferred to release (user 2026-11-20), listed in art
       bible 7.9 "Deferred to release": brightness, crafts vs fortune, F8 fight icons, per-icon pass, engine wiring.
 - [x] **Map / art style**: decided 2026-11-22 — carved hardwood & brass illustrated windows + painted far paper
       campaign map + painted near diorama terrain, installed across the Godot UI.
-- [ ] **Small tree calls**:
-  - Metal holds 6 of the 200 breakthrough notables (Wood 49): left for the user's one Đạo Đồ content review (even out
-    by land, or leave it).
+- [x] **Small tree & modifier calls**:
+  - [x] Metal holds 6 of the 200 breakthrough notables (Wood 49): kept sparse on purpose (2026-11-28,
+        `content-decisions.md` #35 — Metal is the combat/refining land and travels or uses pills for breakthroughs).
   - [x] 38 scoped tree lines applying to every hit (`33 × linh_luc_on_hit_pct`, `5 × leech_linh_luc_pct`): ruled
-    "keep them broad" on 2026-11-21 (`production/session-logs/decision-log.md`).
-  - 2 remaining non-Darkness unscoped modifier lines in `depth_gap.py` (`stack_effect_pct [bleed]` on `red-debt-rite`,
-    `pierce_pct [sword]` on `lone-branch-sword`): wait or rescope?
+        "keep them broad" on 2026-11-21 (`production/session-logs/decision-log.md`).
+  - [x] 2 remaining non-Darkness unscoped modifier lines in `depth_gap.py`: `red-debt-rite` rescoped to
+        `attack_pct 10 [bleed]` and `lone-branch-sword` unscoped to `pierce_pct 4 []` (2026-11-28).
 - [x] **Power Rankings calibration (Track 1 complete, `31cd736e`)**: refreshed `combat_reference_fighters.json` &
       `t6` mirrors to `POST_DAO_DO_TYPICAL`, recalibrated `combat_rankings.json` (`data_version 6c829cf0107774f4`,
       `k_max = 256`, 0 saturation errors across 2,560 rung gaps, 0/2 Hóa Thần & 0/27 Nguyên Anh clipping), precomputed
@@ -102,8 +101,7 @@ Sources: `production/session-state/active.md`, `design/gdd/systems-index.md`,
       `design/world/depth/builds/postponed-2026-11-26.json` until multi-fighter combat is built.
 - [ ] **Art backlog (parallel art session — do not touch here)**: 21 Spirit Beast portraits + 80 v2 trait medallions
       (currently rendered cleanly with `PlaceholderArt`).
-- [ ] **Non-blocking Stage 11 minor advisories**: legacy `"still"` tag on `the-pivot-does-not-turn`; Stage 2 minor
-      follow-ups (Băng Tâm island seat levels & 12 unmoved minor seats).
+- [x] **Non-blocking Stage 11 minor advisories**: resolved 2026-11-28 — removed legacy `"still"` tag on `the-pivot-does-not-turn`, added 2 place-catalogue `levels` each for moved seats `214` (Băng Tâm Các), `184` (Lê Hoa Am), and `193` (Lễ Tuyền Phái), and confirmed the 12 unmoved minor seats were already fixed in `cc1a2233`.
 
 ## 5. Housekeeping
 
@@ -112,10 +110,10 @@ Sources: `production/session-state/active.md`, `design/gdd/systems-index.md`,
 
 ## 6. Next Session Continuity Plan (Start Here)
 
-- **Phase A — User reviews & small calls**
-  - [ ] Đạo Đồ v5 filled content review (`design/dao-do/content-decisions.md` #1–34, including Metal 6/200 breakthrough notables).
-  - [ ] Rule on the 2 remaining non-Darkness unscoped modifier lines (`red-debt-rite`, `lone-branch-sword`).
-  - [ ] Resolve Stage 11 minor advisories (`the-pivot-does-not-turn` legacy `"still"` tag; Băng Tâm island seat levels & 12 minor seats).
+- **Phase A — User reviews & small calls (COMPLETE 2026-11-28; start at Phase B)**
+  - [x] Đạo Đồ v5 filled content review (`design/dao-do/content-decisions.md` #1–35, approved; Metal 6/200 breakthrough notables intentionally kept sparse).
+  - [x] Rule on the 2 remaining non-Darkness unscoped modifier lines (`red-debt-rite` -> `attack_pct 10 [bleed]`, `lone-branch-sword` -> `pierce_pct 4 []`).
+  - [x] Resolve Stage 11 minor advisories (`the-pivot-does-not-turn` legacy `"still"` tag removed; 2 `levels` added for seats 214/184/193; 12 minor seats confirmed fixed in `cc1a2233`).
 - **Phase B — Complete GDD coverage & single holistic review gate**
   - [ ] Author `#34` Localization & Hán-Việt Glossary GDD.
   - [ ] Run `/reverse-document` for the 15 built systems still lacking full GDDs (`#1–5`, `#11`, `#16`, `#18–20`, `#24`, `#32–33`, `#35–36`).
