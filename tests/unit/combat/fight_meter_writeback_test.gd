@@ -6,7 +6,7 @@ extends DaoTestSuite
 ## - Non-real fights (spar, fight_odds, practice_fight, RatingService panels/pairs) NEVER write back.
 
 
-func _gd_meter_test(rankings_on: bool = false) -> GameData:
+func _gd_meter_test(rankings_on: bool = false, force_breakthrough: bool = false) -> GameData:
 	var base := game_data()
 	var files_copy: Dictionary = base.registry.files().duplicate()
 	var patched_eff: Dictionary = base.file("combat_effects").duplicate(true)
@@ -21,6 +21,11 @@ func _gd_meter_test(rankings_on: bool = false) -> GameData:
 	var tk_rules: Dictionary = base.file("tribulation_rules").duplicate(true)
 	tk_rules["tribulation_enabled"] = true
 	files_copy["tribulation_rules"] = tk_rules
+	if force_breakthrough:
+		var cr: Dictionary = base.file("cultivation_realms").duplicate(true)
+		cr["breakthrough"]["chance_min"] = 1.0
+		cr["breakthrough"]["chance_max"] = 1.0
+		files_copy["cultivation_realms"] = cr
 	var wg: Dictionary = base.file("world_generation").duplicate(true)
 	wg["people"]["world_cultivators"] = 45
 	wg["people"]["world_cultivators_min"] = 0
@@ -122,8 +127,7 @@ func test_event_fight_check_writes_back_player_and_npc_meters_and_persists_acros
 
 
 func test_tribulation_multi_wave_carries_meters_between_waves_and_persists_to_player() -> void:
-	var gd := _gd_meter_test(false)
-	gd.breakthrough_rules()["chance_min"] = 1.0
+	var gd := _gd_meter_test(false, true)
 	var s := _session(gd, 8403)
 	_attach_break_meter(s.player, 0.5)   # start 0.5, p = 0.3
 	s.player.realm_index = 3

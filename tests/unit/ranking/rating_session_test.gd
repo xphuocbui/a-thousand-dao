@@ -110,10 +110,7 @@ func test_the_batch_follows_rule_14s_order_and_never_pairs_the_player_or_beasts_
 	s.player.stage = mini(s.player.stage + 1, 3)   # a build change: the player is Stale
 	s.sync_player()
 	var top: int = s.db.find("people", func(p): return p.alive and not p.get("is_player", false) and not p.get("is_beast", false) and int(p.realm_index) >= 3).size()
-	var rk: Dictionary = s.gd.file("combat_rankings")
-	rk["season_fight_budget"] = maxi(BUDGET, top * (top - 1) / 2 + 120)
-	var b: SeasonBatch = s.ratings.plan_season(s.seed_value, s.season_index(), s.year, s.season, s.player, s.sheet())
-	rk["season_fight_budget"] = BUDGET
+	var b: SeasonBatch = s.ratings.plan_season(s.seed_value, s.season_index(), s.year, s.season, s.player, s.sheet(), maxi(BUDGET, top * (top - 1) / 2 + 120))
 	assert_eq(b.panels[0].id, s.player.id, "the player's panel first")
 	var last_realm := 99
 	for i in range(1, b.panels.size()):

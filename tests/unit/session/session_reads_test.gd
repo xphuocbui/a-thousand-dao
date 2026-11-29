@@ -4,6 +4,7 @@ extends DaoTestSuite
 ## exactly as it was. A small world with Power Rankings on, so the power reads have rating records to touch.
 
 static var _on: GameData
+static var _off: GameData
 static var _base_save: String = ""
 
 
@@ -17,6 +18,18 @@ static func _gd_on() -> GameData:
 		k["season_fight_budget"] = 240
 		k["worldgen_fight_budget"] = 120
 	return _on
+
+
+static func _gd_off() -> GameData:
+	if _off == null:
+		var base := _gd_on()
+		var files_copy: Dictionary = base.registry.files().duplicate()
+		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
+		rk["enabled"] = false
+		files_copy["combat_rankings"] = rk
+		_off = GameData.new()
+		_off.setup(DataRegistry.from_files(files_copy))
+	return _off
 
 
 static func _base_save_json() -> String:
@@ -34,15 +47,15 @@ static func _base_save_json() -> String:
 
 func _session() -> GameSession:
 	var save_json: String = _base_save_json()
-	var gd := _gd_on()
-	var llm := LlmService.new(gd)
+	var gd_on := _gd_on()
+	var gd_off := _gd_off()
+	var llm := LlmService.new(gd_on)
 	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	var s := GameSession.new(gd_off, llm, TestFixtures.tree())
 	s.ratings_background = false
-	var rk: Dictionary = gd.file("combat_rankings")
-	rk["enabled"] = false
 	s.load_dict(JSON.parse_string(save_json))
-	rk["enabled"] = true
+	s.gd = gd_on
+	s._wire()
 	return s
 
 

@@ -3,6 +3,7 @@ extends SceneTree
 ##
 ##   Godot_v4.7.1-stable_win64_console.exe --headless --path . -s res://src/debug_terminal/terminal_main.gd
 ##       [-- --seed N] [--color | --no-color] [--echo] [--commands file.txt] [--exit-after-commands]
+##          [--data-dir path]            (default res://assets/data; injectable for tests)
 ##          [--no-llm] [--llm-url http://localhost:18080] [--llm-model name]
 ##          [--achievements-file path]   (default user://achievements.json; memory only with --commands)
 ##          [--codex-file path]          (default user://codex.json; memory only with --commands)
@@ -19,17 +20,30 @@ func _init() -> void:
 ## Runs the terminal with [param args] (the user args) until it exits; returns the exit code. Static so the release
 ## bench export can run it too (tests/performance/combat/combat_bench.gd --terminal).
 static func run(args: PackedStringArray) -> int:
-	var gd := GameData.load_from("res://assets/data")
+	var data_dir: String = GameData.DEFAULT_DIR
+	var dd: int = args.find("--data-dir")
+	if dd != -1:
+		if dd + 1 >= args.size():
+			printerr("--data-dir: missing directory path")
+			return 1
+		data_dir = args[dd + 1]
+	var gd := GameData.load_from(data_dir)
 	if not gd.registry.errors.is_empty():
 		for e in gd.registry.errors:
 			printerr("DATA ERROR: " + e)
 		return 1
 	for ai in args.size():
-		if args[ai] == "--set" and ai + 1 < args.size():
+		if args[ai] == "--set":
+			if ai + 1 >= args.size():
+				printerr("--set: missing file.key=value")
+				return 1
 			var err: String = apply_override(gd, args[ai + 1])
 			if err != "":
 				printerr("--set %s: %s" % [args[ai + 1], err])
 				return 1
+	# Rebuild all 10 GameData indexes after pre-session overrides, then seal read-only before handoff (ADR-0012).
+	gd.setup(gd.registry)
+	gd.freeze()
 	var io := TerminalIO.new()
 	# Colour by default in an interactive console; --color forces it (pipes), --no-color disables it.
 	io.color = args.has("--color") or (OS.get_stdin_type() == OS.STD_HANDLE_CONSOLE and not args.has("--no-color"))
@@ -77,27 +91,50 @@ static func run(args: PackedStringArray) -> int:
 
 
 ## Applies one "--set file.key.path=value" override to [param gd]'s loaded data, in memory only (the files are never
-## written). The value is parsed as JSON (true, 12, 0.5, "text", [1, 2]); a bare word that is not JSON is a string.
-## Returns "" or the reason it was refused (an unknown file or key: a typo must not pass silently).
+## written). The value is parsed as JSON (true, 12, 0.5, "text", [1, 2]); a bare word that is not JSON is accepted as
+## a string only when the existing key holds a string or null. Validates value type against the existing key and
+## pure-JSON safety (ADR-0012). Returns "" or the reason it was refused.
 static func apply_override(gd: GameData, spec: String) -> String:
+	if gd == null or gd.registry == null:
+		return "missing game data"
+	if gd.is_frozen() or gd.registry.is_frozen():
+		return "game data is frozen"
 	var eq: int = spec.find("=")
 	if eq <= 0:
 		return "expected file.key=value"
-	var path: PackedStringArray = spec.substr(0, eq).split(".")
+	var key_path: String = spec.substr(0, eq)
+	var path: PackedStringArray = key_path.split(".")
 	if path.size() < 2:
 		return "expected file.key=value"
-	var node: Variant = gd.file(path[0])
-	if not (node is Dictionary) or (node as Dictionary).is_empty():
+	if not gd.registry.has_file(path[0]):
+		return "no data file %s" % path[0]
+	var node: Variant = gd.registry.get_file(path[0])
+	if not (node is Dictionary):
 		return "no data file %s" % path[0]
 	for k in range(1, path.size() - 1):
 		if not (node is Dictionary) or not (node as Dictionary).has(path[k]):
 			return "no key %s" % ".".join(path.slice(0, k + 1))
-		node = node[path[k]]
+		node = (node as Dictionary)[path[k]]
 	var last: String = path[path.size() - 1]
 	if not (node is Dictionary) or not (node as Dictionary).has(last):
-		return "no key %s" % spec.substr(0, eq)
+		return "no key %s" % key_path
 	var raw: String = spec.substr(eq + 1)
-	var parsed: Variant = JSON.parse_string(raw)
-	node[last] = raw if parsed == null and raw != "null" else parsed
-	print("data override (this run only): %s = %s" % [spec.substr(0, eq), str(node[last])])
+	var j := JSON.new()
+	var parsed: Variant
+	if j.parse(raw) == OK:
+		parsed = j.data
+	else:
+		parsed = raw
+	var existing: Variant = (node as Dictionary)[last]
+	var et: int = typeof(existing)
+	var nt: int = typeof(parsed)
+	if et != TYPE_NIL:
+		var numeric_ok: bool = (et == TYPE_INT or et == TYPE_FLOAT) and (nt == TYPE_INT or nt == TYPE_FLOAT)
+		if not numeric_ok and et != nt:
+			return "type mismatch for %s (expected %s, got %s)" % [key_path, type_string(et), type_string(nt)]
+	var json_err: String = DataRegistry.validate_json_value(parsed, key_path)
+	if json_err != "":
+		return json_err
+	(node as Dictionary)[last] = parsed
+	print("data override (this run only): %s = %s" % [key_path, str(parsed)])
 	return ""

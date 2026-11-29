@@ -226,8 +226,7 @@ static func pick_line(
 	var variant_idx: int = 0
 	if not variants.is_empty():
 		var who_key: String = str(npc.get("id", cast_key))
-		var h: int = RngUtils.stable_hash("%d|%d|%s|%s|%s|%s" % [seed_val, season_idx, who_key, verb_id, result, chosen_key])
-		variant_idx = posmod(h, variants.size())
+		variant_idx = RngUtils.keyed_index("%d|%d|%s|%s|%s|%s" % [seed_val, season_idx, who_key, verb_id, result, chosen_key], variants.size())
 		raw_text = str(variants[variant_idx])
 	else:
 		chosen_key = "fallback_empty"

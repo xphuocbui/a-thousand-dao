@@ -107,7 +107,7 @@ static func pick_parent(gd: GameData, idx: Dictionary, region: String, age: floa
 	var ok: Array = Array(idx.all if region == "*" else idx.by_region.get(region, [])).filter(func(p): return bool(p.get("alive", true)) and float(p.get("age", 0.0)) >= age + gap and Array(idx.kids.get(str(p.id), [])).size() < cap)
 	if ok.is_empty():
 		return {}
-	return ok[RngUtils.stable_hash(key) % ok.size()]
+	return ok[RngUtils.keyed_index(key, ok.size())]
 
 
 ## World Generation rule 8, Families: a keyed kin_share of the random cultivators (created_by worldgen, by id order)
@@ -121,7 +121,7 @@ static func at_start(gd: GameData, db: WorldDB, seed_s: String, season: int) -> 
 	pool.sort_custom(func(a, b): return str(a.id) < str(b.id))
 	var n: int = 0
 	for p in pool:
-		if float(RngUtils.stable_hash("%s:kin:%s" % [seed_s, p.id]) % 10000) / 10000.0 >= share:
+		if RngUtils.keyed_rng("%s:kin:%s" % [seed_s, p.id]).randf() >= share:
 			continue
 		var rid: String = str(db.get_record("places", str(p.get("location_id", ""))).get("region_id", ""))
 		var par: Dictionary = pick_parent(gd, idx, rid, float(p.get("age", 16.0)), "%s:parent:%s" % [seed_s, p.id])

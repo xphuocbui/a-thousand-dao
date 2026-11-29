@@ -65,22 +65,16 @@ static func manual_pick(gd: GameData, rng: RandomNumberGenerator, realm: int) ->
 	var m: Dictionary = t.get("manual", {})
 	var special: Array = t.get("special", [])
 	var w: Array = m.get("grade_weight", [1.0])
-	var pool: Array = []
-	var total: float = 0.0
+	var ids: Array = []
+	var weights: Array = []
 	for d in Array(cfg(gd).get("diagrams", [])):
 		if special.has(str(d.id)) or int(d.get("realm_min", 0)) > realm + int(m.get("realm_ahead", 1)) or str(d.id) == str(cfg(gd).get("starter", "")):
 			continue
-		var wt: float = float(w[clampi(int(d.get("grade", 0)), 0, w.size() - 1)])
-		pool.append([str(d.id), wt])
-		total += wt
-	if pool.is_empty() or total <= 0.0:
-		return ""
-	var r: float = rng.randf() * total
-	for p in pool:
-		r -= float(p[1])
-		if r <= 0.0:
-			return str(p[0])
-	return str(pool[-1][0])
+		var wt: float = 1.0 if w.is_empty() else float(w[clampi(int(d.get("grade", 0)), 0, w.size() - 1)])
+		ids.append(str(d.id))
+		weights.append(wt)
+	var idx: int = RngUtils.weighted_index(rng, weights)
+	return "" if idx < 0 else str(ids[idx])
 
 
 ## The catalogue record of [param id] ({} when unknown; the default line has no record).

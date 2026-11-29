@@ -1,8 +1,8 @@
 class_name GameData
 extends RefCounted
-## Typed, indexed access to the game's data files (assets/data/*.json).
+## Typed, indexed access to the game's data files (assets/data/*.json; ADR-0012).
 ## Every gameplay system receives a GameData instead of reading files itself.
-## Design: design/gdd/game-concept.md (all balance values live in data).
+## Design: design/gdd/data-driven-config.md (all balance values live in data).
 ##
 ## Usage:
 ## [codeblock]
@@ -26,36 +26,97 @@ var _variants: Dictionary = {}
 var _origins: Dictionary = {}
 var _archetypes: Dictionary = {}
 var _place_types: Dictionary = {}
+var _frozen: bool = false
 
 
 ## Loads every data file from [param dir]. Check [member DataRegistry.errors] on the registry.
+## Short-circuits [method setup] when [method DataRegistry.load_dir] fails (AC-DC-08).
+## Returns a mutable GameData so pre-session mutators can apply overrides before [method freeze].
 static func load_from(dir: String = DEFAULT_DIR) -> GameData:
 	var reg := DataRegistry.new()
-	reg.load_dir(dir)
 	var gd := GameData.new()
+	gd.registry = reg
+	if not reg.load_dir(dir):
+		return gd
 	gd.setup(reg)
 	return gd
 
 
-## Builds the indexes from an already-loaded registry.
+## Builds the 10 eager ID indexes from an already-loaded registry.
+## Clears all prior index maps first (including _realm_index) and skips absent files without warning.
 func setup(reg: DataRegistry) -> void:
+	if _frozen:
+		push_error("GameData: cannot setup() on a frozen GameData")
+		return
 	registry = reg
-	var realms: Array = realms()
-	for i in realms.size():
-		_realm_index[realms[i].id] = i
-	_herbs = _index(file("items_herbs").get("herbs", []))
-	_recipes = _index(file("items_recipes").get("recipes", []))
-	_materials = _index(file("items_materials").get("materials", []))
-	_artifact_bases = _index(file("items_artifacts").get("bases", []))
-	_named_items = _index(file("items_named").get("named", []))
-	_variants = _index(file("character_elements").get("variants", []))
-	_origins = _index(file("character_attributes").get("origins", []))
-	_archetypes = _index(file("world_generation").get("archetypes", []))
-	_place_types = _index(file("world_generation").get("place_types", []))
+	_realm_index = {}
+	_herbs = {}
+	_recipes = {}
+	_materials = {}
+	_artifact_bases = {}
+	_named_items = {}
+	_variants = {}
+	_origins = {}
+	_archetypes = {}
+	_place_types = {}
+	if registry == null:
+		return
+	if registry.has_file("cultivation_realms"):
+		var realm_arr: Array = _arr(registry.get_file("cultivation_realms"), "realms")
+		for i in realm_arr.size():
+			var entry: Variant = realm_arr[i]
+			if not (entry is Dictionary) or not (entry as Dictionary).has("id") or (entry as Dictionary)["id"] == null:
+				push_warning("GameData.setup: cultivation_realms.realms[%d] is not a Dictionary with 'id'" % i)
+				continue
+			var rid: Variant = (entry as Dictionary)["id"]
+			if _realm_index.has(rid):
+				push_warning("GameData.setup: duplicate realm id '%s' (keeping index %d)" % [str(rid), int(_realm_index[rid])])
+				continue
+			_realm_index[rid] = i
+	if registry.has_file("items_herbs"):
+		_herbs = _index(registry.get_file("items_herbs").get("herbs", []), "items_herbs.herbs")
+	if registry.has_file("items_recipes"):
+		_recipes = _index(registry.get_file("items_recipes").get("recipes", []), "items_recipes.recipes")
+	if registry.has_file("items_materials"):
+		_materials = _index(registry.get_file("items_materials").get("materials", []), "items_materials.materials")
+	if registry.has_file("items_artifacts"):
+		_artifact_bases = _index(registry.get_file("items_artifacts").get("bases", []), "items_artifacts.bases")
+	if registry.has_file("items_named"):
+		_named_items = _index(registry.get_file("items_named").get("named", []), "items_named.named")
+	if registry.has_file("character_elements"):
+		_variants = _index(registry.get_file("character_elements").get("variants", []), "character_elements.variants")
+	if registry.has_file("character_attributes"):
+		_origins = _index(registry.get_file("character_attributes").get("origins", []), "character_attributes.origins")
+	if registry.has_file("world_generation"):
+		var wg: Dictionary = registry.get_file("world_generation")
+		_archetypes = _index(wg.get("archetypes", []), "world_generation.archetypes")
+		_place_types = _index(wg.get("place_types", []), "world_generation.place_types")
+
+
+## Recursively freezes the underlying [DataRegistry] and seals all 10 eager ID index maps read-only.
+## Idempotent; call at session or worker handoff after pre-session overrides and [method setup].
+func freeze() -> void:
+	if _frozen:
+		return
+	if registry != null:
+		registry.freeze()
+	for idx in [_realm_index, _herbs, _recipes, _materials, _artifact_bases, _named_items,
+			_variants, _origins, _archetypes, _place_types]:
+		var d: Dictionary = idx
+		if not d.is_read_only():
+			d.make_read_only()
+	_frozen = true
+
+
+## Returns true after [method freeze] has sealed this GameData.
+func is_frozen() -> bool:
+	return _frozen
 
 
 ## Raw file content by id.
 func file(file_id: String) -> Dictionary:
+	if registry == null:
+		return {}
 	return registry.get_file(file_id)
 
 
@@ -63,63 +124,89 @@ func file(file_id: String) -> Dictionary:
 
 ## All realms in order (index 0 = Luyện Khí).
 func realms() -> Array:
-	return file("cultivation_realms").get("realms", [])
+	return _arr(file("cultivation_realms"), "realms")
 
 
-## Realm record by index.
+## Realm record by index, or {} when realms is empty.
 func realm(index: int) -> Dictionary:
 	var all: Array = realms()
-	return all[clampi(index, 0, all.size() - 1)]
+	if all.is_empty():
+		return {}
+	var entry: Variant = all[clampi(index, 0, all.size() - 1)]
+	return entry if entry is Dictionary else {}
 
 
 ## Realm index for an id such as "truc_co"; -1 if unknown.
 func realm_index(realm_id: String) -> int:
-	return _realm_index.get(realm_id, -1)
+	return int(_realm_index.get(realm_id, -1))
 
 
 ## Realm index for a display name such as "Trúc Cơ"; -1 if unknown.
 func realm_index_by_name(realm_name: String) -> int:
 	var all: Array = realms()
 	for i in all.size():
-		if all[i].name == realm_name:
+		var entry: Variant = all[i]
+		if entry is Dictionary and (entry as Dictionary).has("name") and str((entry as Dictionary)["name"]) == realm_name:
 			return i
 	return -1
 
 
-## Number of stages in a realm.
+## Number of stages in a realm; 0 when realm or stage_names is absent/empty.
 func stage_count(realm_idx: int) -> int:
-	return (realm(realm_idx).stage_names as Array).size()
+	return _arr(realm(realm_idx), "stage_names").size()
 
 
 ## Ladder constants of cultivation_realms.json.
 func ladder() -> Dictionary:
-	return file("cultivation_realms").get("ladder", {})
+	return _dict(file("cultivation_realms"), "ladder")
 
 
-## Grid of a stat key (Character Stats rule 15): 0.1, 0.01 or 1.
+## Grid of a stat key (Character Stats rule 15): guaranteed finite > 0.0 (fallback 0.01).
 func stat_precision(stat: String) -> float:
 	var f: Dictionary = file("character_stat_labels")
-	if f.get("precision_overrides", {}).has(stat):
-		return float(f.precision_overrides[stat])
-	var unit: String = str(f.get("labels", {}).get(stat, {}).get("unit", "flat"))
-	return float(f.get("precision_by_unit", {}).get(unit, 0.01))
+	var overrides: Dictionary = _dict(f, "precision_overrides")
+	if overrides.has(stat):
+		var ov: Variant = overrides[stat]
+		if typeof(ov) in [TYPE_INT, TYPE_FLOAT]:
+			var fv: float = float(ov)
+			if not is_nan(fv) and not is_inf(fv) and fv > 0.0:
+				return fv
+		return 0.01
+	var lbl: Dictionary = _dict(_dict(f, "labels"), stat)
+	var unit_v: Variant = lbl.get("unit")
+	var unit: String = str(unit_v) if unit_v != null else "flat"
+	var by_unit: Dictionary = _dict(f, "precision_by_unit")
+	if by_unit.has(unit):
+		var uv: Variant = by_unit[unit]
+		if typeof(uv) in [TYPE_INT, TYPE_FLOAT]:
+			var fv: float = float(uv)
+			if not is_nan(fv) and not is_inf(fv) and fv > 0.0:
+				return fv
+	return 0.01
 
 
-## Display name such as "Trúc Cơ Trung kỳ".
+## Display name such as "Trúc Cơ Trung kỳ", or "" when realm/name/stage_names is absent/empty.
 func realm_label(realm_idx: int, stage: int) -> String:
 	var r: Dictionary = realm(realm_idx)
-	var names: Array = r.stage_names
-	return "%s %s" % [r.name, names[clampi(stage, 0, names.size() - 1)]]
+	if r.is_empty():
+		return ""
+	var names: Array = _arr(r, "stage_names")
+	if names.is_empty():
+		return ""
+	var rname: Variant = r.get("name")
+	if rname == null:
+		return ""
+	return "%s %s" % [str(rname), str(names[clampi(stage, 0, names.size() - 1)])]
 
 
 ## Cultivation section of cultivation_realms.json.
 func cultivation_rules() -> Dictionary:
-	return file("cultivation_realms").get("cultivation", {})
+	return _dict(file("cultivation_realms"), "cultivation")
 
 
 ## Breakthrough section of cultivation_realms.json.
 func breakthrough_rules() -> Dictionary:
-	return file("cultivation_realms").get("breakthrough", {})
+	return _dict(file("cultivation_realms"), "breakthrough")
 
 
 # --- Character ------------------------------------------------------------------
@@ -131,22 +218,33 @@ func attributes() -> Dictionary:
 
 ## Ordered list of thiên phú definitions.
 func thien_phu_defs() -> Array:
-	return attributes().get("thien_phu", [])
+	return _arr(attributes(), "thien_phu")
 
 
-## Grade band name for a 1-100 value ("Hạ" .. "Thiên").
+## Grade band name for a 1-100 value ("Hạ" .. "Thiên"); "" when empty or NaN.
 func grade_name(value: float) -> String:
-	var bands: Array = attributes().get("grade_bands", [])
+	if is_nan(value):
+		return ""
+	var bands: Array = _arr(attributes(), "grade_bands")
 	for band in bands:
-		if value <= float(band.max):
-			return band.name
-	return bands[-1].name if not bands.is_empty() else ""
+		if not (band is Dictionary):
+			continue
+		var bd: Dictionary = band
+		var max_v: Variant = bd.get("max")
+		if max_v != null and typeof(max_v) in [TYPE_INT, TYPE_FLOAT] and value <= float(max_v):
+			var bname: Variant = bd.get("name")
+			return str(bname) if bname != null else ""
+	if not bands.is_empty() and bands[-1] is Dictionary:
+		var last: Dictionary = bands[-1]
+		var lname: Variant = last.get("name")
+		return str(lname) if lname != null else ""
+	return ""
 
 
 ## Treasure definition by id (items_treasures.json), or {}.
 func treasure(treasure_id: String) -> Dictionary:
-	for t in file("items_treasures").get("treasures", []):
-		if t.id == treasure_id:
+	for t in _arr(file("items_treasures"), "treasures"):
+		if t is Dictionary and (t as Dictionary).has("id") and str((t as Dictionary)["id"]) == treasure_id:
 			return t
 	return {}
 
@@ -154,17 +252,22 @@ func treasure(treasure_id: String) -> Dictionary:
 ## Readable name of a modifier stat key ("cultivation_speed_pct" -> "tu luyện speed").
 func stat_name(stat: String) -> String:
 	for def in thien_phu_defs():
-		if def.id == stat:
-			return str(def.name)
-	return str(file("character_stat_labels").get("labels", {}).get(stat, {}).get("name", stat))
+		if def is Dictionary and (def as Dictionary).has("id") and str((def as Dictionary)["id"]) == stat:
+			var dname: Variant = (def as Dictionary).get("name")
+			return str(dname) if dname != null else stat
+	var lbl: Dictionary = _dict(_dict(file("character_stat_labels"), "labels"), stat)
+	var lname: Variant = lbl.get("name")
+	return str(lname) if lname != null else stat
 
 
 ## A modifier as player-facing text: "+0.8% tu luyện speed", "+20 years thọ nguyên",
 ## "+5 Khí vận", or the bare name for on/off flags.
 func format_mod(stat: String, value: float) -> String:
-	var label: Dictionary = file("character_stat_labels").get("labels", {}).get(stat, {})
+	var label: Dictionary = _dict(_dict(file("character_stat_labels"), "labels"), stat)
 	var nm: String = stat_name(stat)
-	match str(label.get("unit", "flat")):
+	var unit_v: Variant = label.get("unit")
+	var unit: String = str(unit_v) if unit_v != null else "flat"
+	match unit:
 		"flag":
 			return nm
 		"pct":
@@ -175,19 +278,21 @@ func format_mod(stat: String, value: float) -> String:
 
 
 func _signed(v: float) -> String:
-	if is_equal_approx(v, roundf(v)):
+	if is_nan(v) or is_inf(v):
+		return str(v)
+	if absf(v) < 1e15 and absf(v - roundf(v)) <= 1e-6:
 		return "%+d" % int(roundf(v))
 	return "%+.1f" % v if absf(v) >= 1.0 else "%+.2f" % v
 
 
 ## Origin record by id ("tan_tu", "tong_mon", "gia_toc").
 func origin(origin_id: String) -> Dictionary:
-	return _origins.get(origin_id, {})
+	return _dict(_origins, origin_id)
 
 
 ## All origins.
 func origins() -> Array:
-	return attributes().get("origins", [])
+	return _arr(attributes(), "origins")
 
 
 ## character_elements.json content.
@@ -197,87 +302,96 @@ func elements_file() -> Dictionary:
 
 ## Base element ids in tương sinh cycle order.
 func element_cycle() -> Array:
-	return elements_file().get("cycle", [])
+	return _arr(elements_file(), "cycle")
 
 
 ## Element record ("kim", "moc", ...).
 func element(element_id: String) -> Dictionary:
-	return elements_file().get("elements", {}).get(element_id, {})
+	return _dict(_dict(elements_file(), "elements"), element_id)
 
 
 ## Data (Vietnamese) name of an element or variant id; used as stat sheet sources.
 func element_name(element_id: String) -> String:
 	var e: Dictionary = element(element_id)
 	if not e.is_empty():
-		return e.name
-	return _variants.get(element_id, {}).get("name", element_id)
+		var en: Variant = e.get("name")
+		return str(en) if en != null else element_id
+	var v: Dictionary = variant(element_id)
+	var vn: Variant = v.get("name")
+	return str(vn) if vn != null else element_id
 
 
 ## Player-facing label of an element or variant id, such as "Fire [Hỏa]".
 func element_label(element_id: String) -> String:
 	var e: Dictionary = element(element_id)
 	if e.is_empty():
-		e = _variants.get(element_id, {})
+		e = variant(element_id)
 	if e.is_empty():
 		return element_id
-	return "%s [%s]" % [e.get("name_en", e.name), e.name]
+	var nm_v: Variant = e.get("name")
+	var en_v: Variant = e.get("name_en")
+	if nm_v == null and en_v == null:
+		return element_id
+	var nm: String = str(nm_v) if nm_v != null else str(en_v)
+	var en: String = str(en_v) if en_v != null else nm
+	return "%s [%s]" % [en, nm]
 
 
 ## Element effect constants (element_effects block).
 func element_effects() -> Dictionary:
-	return elements_file().get("element_effects", {})
+	return _dict(elements_file(), "element_effects")
 
 
 ## All variant root definitions, in catalogue (roll) order.
 func variant_defs() -> Array:
-	return elements_file().get("variants", [])
+	return _arr(elements_file(), "variants")
 
 
 ## Variant root definition by id ({} for anything else, such as a relocated mutation).
 func variant(variant_id: String) -> Dictionary:
-	return _variants.get(variant_id, {})
+	return _dict(_variants, variant_id)
 
 
 ## Per-purity stat lines of a variant: [{stat, per_purity}].
 func variant_effects(variant_id: String) -> Array:
-	return elements_file().get("variant_effects", {}).get(variant_id, [])
+	return _arr(_dict(elements_file(), "variant_effects"), variant_id)
 
 
 # --- Items ------------------------------------------------------------------------
 
 ## Herb template by id.
 func herb(herb_id: String) -> Dictionary:
-	return _herbs.get(herb_id, {})
+	return _dict(_herbs, herb_id)
 
 
 ## All herb templates.
 func herbs() -> Array:
-	return file("items_herbs").get("herbs", [])
+	return _arr(file("items_herbs"), "herbs")
 
 
 ## Recipe by id.
 func recipe(recipe_id: String) -> Dictionary:
-	return _recipes.get(recipe_id, {})
+	return _dict(_recipes, recipe_id)
 
 
 ## All recipes.
 func recipes() -> Array:
-	return file("items_recipes").get("recipes", [])
+	return _arr(file("items_recipes"), "recipes")
 
 
 ## Material template by id.
 func material(material_id: String) -> Dictionary:
-	return _materials.get(material_id, {})
+	return _dict(_materials, material_id)
 
 
 ## All material templates.
 func materials() -> Array:
-	return file("items_materials").get("materials", [])
+	return _arr(file("items_materials"), "materials")
 
 
 ## Artifact base by id ("phi_kiem", ...).
 func artifact_base(base_id: String) -> Dictionary:
-	return _artifact_bases.get(base_id, {})
+	return _dict(_artifact_bases, base_id)
 
 
 ## items_artifacts.json content.
@@ -287,24 +401,30 @@ func artifacts_file() -> Dictionary:
 
 ## Named-item template by id (items_named.json, generated from the design catalogue; Item Database rule 20).
 func named_item(named_id: String) -> Dictionary:
-	return _named_items.get(named_id, {})
+	return _dict(_named_items, named_id)
 
 
 ## Every named-item template.
 func named_items() -> Array:
-	return file("items_named").get("named", [])
+	return _arr(file("items_named"), "named")
 
 
-## Artifact grade by rank 0..4.
+## Artifact grade by rank 0..4, or {} when grades is empty.
 func artifact_grade(rank: int) -> Dictionary:
-	var grades: Array = artifacts_file().get("grades", [])
-	return grades[clampi(rank, 0, grades.size() - 1)]
+	var grades: Array = _arr(artifacts_file(), "grades")
+	if grades.is_empty():
+		return {}
+	var entry: Variant = grades[clampi(rank, 0, grades.size() - 1)]
+	return entry if entry is Dictionary else {}
 
 
-## Artifact tier (Pháp khí, Pháp bảo, ...) for a realm index.
+## Artifact tier (Pháp khí, Pháp bảo, ...) for a realm index, or {} when tiers is empty.
 func artifact_tier(realm_idx: int) -> Dictionary:
-	var tiers: Array = artifacts_file().get("tiers", [])
-	return tiers[clampi(realm_idx, 0, tiers.size() - 1)]
+	var tiers: Array = _arr(artifacts_file(), "tiers")
+	if tiers.is_empty():
+		return {}
+	var entry: Variant = tiers[clampi(realm_idx, 0, tiers.size() - 1)]
+	return entry if entry is Dictionary else {}
 
 
 ## items_cong_phap.json content.
@@ -312,19 +432,23 @@ func cong_phap_file() -> Dictionary:
 	return file("items_cong_phap")
 
 
-## Công pháp tier by rank 0..3 (Hoàng .. Thiên).
+## Công pháp tier by rank 0..3 (Hoàng .. Thiên), or {} when tiers is empty.
 func cong_phap_tier(rank: int) -> Dictionary:
-	var tiers: Array = cong_phap_file().get("tiers", [])
-	return tiers[clampi(rank, 0, tiers.size() - 1)]
+	var tiers: Array = _arr(cong_phap_file(), "tiers")
+	if tiers.is_empty():
+		return {}
+	var entry: Variant = tiers[clampi(rank, 0, tiers.size() - 1)]
+	return entry if entry is Dictionary else {}
 
 
-## Công pháp tier rank by id ("hoang" -> 0); 0 if unknown.
+## Công pháp tier rank by id ("hoang" -> 0); -1 if unknown (AC-DC-19).
 func cong_phap_tier_rank(tier_id: String) -> int:
-	var tiers: Array = cong_phap_file().get("tiers", [])
+	var tiers: Array = _arr(cong_phap_file(), "tiers")
 	for t in tiers:
-		if t.id == tier_id:
-			return int(t.rank)
-	return 0
+		if t is Dictionary and (t as Dictionary).has("id") and str((t as Dictionary)["id"]) == tier_id:
+			var r: Variant = (t as Dictionary).get("rank")
+			return int(r) if r != null and typeof(r) in [TYPE_INT, TYPE_FLOAT] else -1
+	return -1
 
 
 # --- World ------------------------------------------------------------------------
@@ -341,12 +465,12 @@ func names() -> Dictionary:
 
 ## Archetype by id.
 func archetype(archetype_id: String) -> Dictionary:
-	return _archetypes.get(archetype_id, {})
+	return _dict(_archetypes, archetype_id)
 
 
 ## Place type by id.
 func place_type(type_id: String) -> Dictionary:
-	return _place_types.get(type_id, {})
+	return _dict(_place_types, type_id)
 
 
 # --- Other files --------------------------------------------------------------
@@ -363,21 +487,23 @@ func dao_do_config() -> Dictionary:
 
 ## The capability catalogue, in id order.
 func capabilities() -> Array:
-	return file("dao_do_capabilities").get("capabilities", [])
+	return _arr(file("dao_do_capabilities"), "capabilities")
 
 
 ## The capability with [param capability_id], or {}.
 func capability(capability_id: int) -> Dictionary:
 	for c in capabilities():
-		if int(c.id) == capability_id:
-			return c
+		if c is Dictionary and (c as Dictionary).has("id"):
+			var cid: Variant = (c as Dictionary)["id"]
+			if cid != null and typeof(cid) in [TYPE_INT, TYPE_FLOAT] and int(cid) == capability_id:
+				return c
 	return {}
 
 
 ## The authored technique template with [param template_id], or {}.
 func tech_template(template_id: String) -> Dictionary:
-	for t in cong_phap_file().get("templates", []):
-		if t.id == template_id:
+	for t in _arr(cong_phap_file(), "templates"):
+		if t is Dictionary and (t as Dictionary).has("id") and str((t as Dictionary)["id"]) == template_id:
 			return t
 	return {}
 
@@ -397,9 +523,12 @@ func budgets() -> Dictionary:
 	return file("events_budgets")
 
 
-## Budget block for a realm index.
+## Budget block for a realm index, or {} when realm/id/budgets is absent.
 func realm_budget(realm_idx: int) -> Dictionary:
-	return budgets().get("per_realm", {}).get(realm(realm_idx).id, {})
+	var r: Dictionary = realm(realm_idx)
+	if r.is_empty() or not r.has("id") or r["id"] == null:
+		return {}
+	return _dict(_dict(budgets(), "per_realm"), str(r["id"]))
 
 
 ## events_templates.json content.
@@ -417,8 +546,29 @@ func llm_settings() -> Dictionary:
 	return file("services_llm")
 
 
-static func _index(items: Array) -> Dictionary:
+static func _dict(d: Dictionary, key: String) -> Dictionary:
+	var v: Variant = d.get(key)
+	return v if v is Dictionary else {}
+
+
+static func _arr(d: Dictionary, key: String) -> Array:
+	var v: Variant = d.get(key)
+	return v if v is Array else []
+
+
+static func _index(items_v: Variant, label: String = "") -> Dictionary:
 	var out: Dictionary = {}
-	for item in items:
-		out[item.id] = item
+	if not (items_v is Array):
+		return out
+	var items: Array = items_v
+	for i in items.size():
+		var item: Variant = items[i]
+		if not (item is Dictionary) or not (item as Dictionary).has("id") or (item as Dictionary)["id"] == null:
+			push_warning("GameData._index(%s): element %d is not a Dictionary with 'id'" % [label, i])
+			continue
+		var id: Variant = (item as Dictionary)["id"]
+		if out.has(id):
+			push_warning("GameData._index(%s): duplicate id '%s' (keeping first entry)" % [label, str(id)])
+			continue
+		out[id] = item
 	return out

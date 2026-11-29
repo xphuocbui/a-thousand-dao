@@ -379,7 +379,7 @@ func _place_player() -> void:
 	start_residence()
 	if player.origin == "gia_toc":
 		_clan_family(home)
-	var cp: Dictionary = items.cong_phap(rng, gd.cong_phap_tier_rank(str(o.get("cong_phap_tier", "hoang"))), [_starting_element()])
+	var cp: Dictionary = items.cong_phap(rng, maxi(0, gd.cong_phap_tier_rank(str(o.get("cong_phap_tier", "hoang")))), [_starting_element()])
 	cp["owner_id"] = player.id
 	db.add("items", cp)
 	CongPhap.learn(player, cp)
@@ -4298,7 +4298,7 @@ func _place_reborn_in_region(region_id: String, with_clan: bool) -> void:
 
 func _grant_starting_kit(home: Dictionary) -> void:
 	var o: Dictionary = gd.origin(player.origin)
-	var cp: Dictionary = items.cong_phap(rng, gd.cong_phap_tier_rank(str(o.get("cong_phap_tier", "hoang"))), [_starting_element()])
+	var cp: Dictionary = items.cong_phap(rng, maxi(0, gd.cong_phap_tier_rank(str(o.get("cong_phap_tier", "hoang")))), [_starting_element()])
 	cp["owner_id"] = player.id
 	db.add("items", cp)
 	CongPhap.learn(player, cp)

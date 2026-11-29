@@ -87,7 +87,7 @@ static func npc_raises(gd: GameData, g: int, realm: int, purse: float, u: float)
 
 ## F5's keyed seasonal roll for [param pid] in [param season] (no draw from the tick's random stream).
 static func npc_roll(seed_s: String, pid: String, season: int) -> float:
-	return float(RngUtils.stable_hash("abode:%s:%s:%d" % [seed_s, pid, season]) % 1000000) / 1000000.0
+	return RngUtils.keyed_rng("abode:%s:%s:%d" % [seed_s, pid, season]).randf()
 
 
 # --- The home record (rules 1-3, 9) -------------------------------------------------------------------------------

@@ -32,20 +32,31 @@ static func _read(path: String) -> Variant:
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
 		return null
-	var v: Variant = f.get_var()
+	var v: Variant = f.get_var(false)
 	f.close()
 	return v
 
 
 ## Writes [param v] to [param path] through a temporary file and a rename, so the reader never sees half a file.
+## Verifies FileAccess.store_var() bool return (Godot 4.4+), flush(), get_error() == OK, and cleans up .tmp on failure.
 static func _write(path: String, v: Variant) -> bool:
 	var tmp: String = path + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		return false
-	f.store_var(v)
+	var stored: bool = f.store_var(v, false)
+	f.flush()
+	var ferr: int = f.get_error()
 	f.close()
-	return DirAccess.rename_absolute(tmp, path) == OK
+	if not stored or ferr != OK:
+		if FileAccess.file_exists(tmp):
+			DirAccess.remove_absolute(tmp)
+		return false
+	if DirAccess.rename_absolute(tmp, path) != OK:
+		if FileAccess.file_exists(tmp):
+			DirAccess.remove_absolute(tmp)
+		return false
+	return true
 
 
 ## Runs the worker; returns the exit code (0 when it quit as asked).
@@ -58,10 +69,11 @@ static func _run(args: PackedStringArray) -> int:
 	if not (batch is Dictionary):
 		return 3
 	var files: Variant = _read(str(batch.get("data_file", "")))
-	if not (files is Dictionary):
+	if not (files is Dictionary) or DataRegistry.validate_json_value(files, "data.bin") != "":
 		return 5
 	var gd := GameData.new()
 	gd.setup(DataRegistry.from_files(files))
+	gd.freeze()
 	var rs := RatingService.new(gd, WorldDB.new())
 	var builds: Dictionary = batch.get("builds", {})
 	var idle_ms: int = int(float(batch.get("idle_s", 120.0)) * 1000.0)

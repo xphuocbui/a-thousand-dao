@@ -430,7 +430,7 @@ func resolve_npc(
 		pick_list.append({"base": 1.0, "tags": Array(choices[0].get("tags", []))})
 		index_map.append(0)
 
-	var picked_local: int = NpcTraits.pick_choice(_gd, npc_rec, pick_list, "%d:%s" % [game_seed, eid], abs_season)
+	var picked_local: int = NpcTraits.pick_choice(_gd, npc_rec, pick_list, eid, abs_season, game_seed)
 	var choice_idx: int = int(index_map[clampi(picked_local, 0, index_map.size() - 1)])
 	var choice: Dictionary = choices[choice_idx]
 
@@ -619,8 +619,7 @@ func _apply(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: D
 			return _give(c, a, items)
 		"cong_phap":
 			var mcfg: Dictionary = Diagrams.teaching(_gd).get("manual", {})
-			var keyed := RandomNumberGenerator.new()
-			keyed.seed = RngUtils.stable_hash("diagram_manual:%s:%d" % [c.id, _db.count("items")])
+			var keyed: RandomNumberGenerator = RngUtils.keyed_rng("diagram_manual:%s:%s:%d" % [_game_seed(), c.id, _db.count("items")])
 			if keyed.randf() < float(mcfg.get("from_cong_phap_chance", 0.0)):
 				var did: String = Diagrams.manual_pick(_gd, keyed, c.realm_index)
 				if did != "":
@@ -1415,3 +1414,13 @@ func _give(c: Character, item: Dictionary, items: Array) -> String:
 	var iid: String = _db.add("items", item)
 	items.append(iid)
 	return "gained %s [%s]" % [_items.describe(item), iid]
+
+
+func _game_seed() -> String:
+	if rating_clock.is_valid():
+		var clock: Array = rating_clock.call()
+		if not clock.is_empty():
+			return str(clock[0])
+	if _db != null and _db.has_record("world", "w_meta"):
+		return str(_db.get_record("world", "w_meta").get("seed", ""))
+	return "0"

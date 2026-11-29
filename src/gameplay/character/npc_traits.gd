@@ -794,27 +794,20 @@ static func choice_alignment(gd: GameData, person: Dictionary, tags: Array) -> D
 	return {"with": n_with, "against": n_against}
 
 
-## F2's pick among [param choices] ([{base, tags}]) for [param person], keyed on ("choice", event id, person id,
-## season): the first choice whose running weight reaches u · Σ w; base weights when every weight is 0. Returns its index.
-static func pick_choice(gd: GameData, person: Dictionary, choices: Array, event_id: String, season: int) -> int:
+## F2's pick among [param choices] ([{base, tags}]) for [param person], keyed on ("choice", game_seed, event id,
+## person id, season): weighted selection via [method RngUtils.weighted_index]; falls back to base weights when
+## every trait-adjusted weight is 0. Returns its index (or -1 if [param choices] is empty).
+static func pick_choice(gd: GameData, person: Dictionary, choices: Array, event_id: String, season: int, game_seed: int = 0) -> int:
+	if choices.is_empty():
+		return -1
 	var w: Array = choices.map(func(ch): return choice_weight(gd, person, Array(ch.get("tags", [])), float(ch.get("base", 1.0))))
-	var total: float = 0.0
-	for x in w:
-		total += float(x)
-	if total <= 0.0:
-		w = choices.map(func(ch): return float(ch.get("base", 1.0)))
-		total = 0.0
-		for x in w:
-			total += float(x)
-	var r := RandomNumberGenerator.new()
-	r.seed = RngUtils.stable_hash("choice:%s:%s:%d" % [event_id, str(person.get("id", "")), season])
-	var u: float = r.randf() * total
-	var run: float = 0.0
-	for i in w.size():
-		run += float(w[i])
-		if run >= u:
-			return i
-	return w.size() - 1
+	var r: RandomNumberGenerator = RngUtils.keyed_rng("choice:%d:%s:%s:%d" % [game_seed, event_id, str(person.get("id", "")), season])
+	var idx: int = RngUtils.weighted_index(r, w)
+	if idx >= 0:
+		return idx
+	var base_w: Array = choices.map(func(ch): return float(ch.get("base", 1.0)))
+	idx = RngUtils.weighted_index(r, base_w)
+	return idx if idx >= 0 else 0
 
 
 ## F3's v2 likes/dislikes term lk(a -> b): for each v2 trait held by [param a], +opinion.like (5) per liked target

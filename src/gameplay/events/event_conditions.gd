@@ -345,7 +345,7 @@ static func render_text(raw_text: Variant, subs: Dictionary, seed_key: String = 
 		var arr: Array = raw_text as Array
 		if arr.is_empty():
 			return ""
-		var idx: int = int(abs(RngUtils.stable_hash(seed_key))) % arr.size() if seed_key != "" else 0
+		var idx: int = RngUtils.keyed_index(seed_key, arr.size()) if seed_key != "" else 0
 		chosen = str(arr[idx])
 	else:
 		chosen = str(raw_text) if raw_text != null else ""

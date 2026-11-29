@@ -455,7 +455,7 @@ static func events(gd: GameData, db: WorldDB, year: int, season_i: int) -> void:
 				continue
 			if has_event(v, str(ev)):
 				continue
-			var roll: float = float(RngUtils.stable_hash("%s|%s|%d|%s" % [seed_s, str(v.id), abs_s, str(ev)]) % 1000000) / 1000000.0
+			var roll: float = RngUtils.keyed_rng("%s|%s|%d|%s" % [seed_s, str(v.id), abs_s, str(ev)]).randf()
 			if roll >= float(e.get("chance", 0.0)):
 				continue
 			var walls: int = 0
@@ -467,10 +467,10 @@ static func events(gd: GameData, db: WorldDB, year: int, season_i: int) -> void:
 			v.modifiers.append({"stat": str(e.get("stat", "production")), "scope": str(e.get("scope", "")), "kind": "inc",
 				"value": val, "seasons": int(e.get("seasons", 1)), "event": str(ev), "source": str(e.get("source", ev))})
 			if float(e.get("ruin_chance", 0.0)) > 0.0:   # a tide may wreck a building; walls lower the chance
-				var r2: float = float(RngUtils.stable_hash("%s|%s|%d|%s|ruin" % [seed_s, str(v.id), abs_s, str(ev)]) % 1000000) / 1000000.0
+				var r2: float = RngUtils.keyed_rng("%s|%s|%d|%s|ruin" % [seed_s, str(v.id), abs_s, str(ev)]).randf()
 				var live: Array = Array(v.get("buildings", [])).filter(func(b): return str(b.state) == "active" and str(b.kind) != "warding_wall")
 				if r2 < float(e.ruin_chance) * soften and not live.is_empty():
-					live[int(RngUtils.stable_hash("%s|%s|%d|pick" % [seed_s, str(v.id), abs_s]) % live.size())]["state"] = "ruined"
+					live[RngUtils.keyed_index("%s|%s|%d|pick" % [seed_s, str(v.id), abs_s], live.size())]["state"] = "ruined"
 			if bool(ec.get("log", true)):
 				db.log_event(year, season_i, "province_" + str(ev), str(e.get("news", "%s: %s.")) % [str(v.get("name", v.id)), str(e.get("source", ev))], [], [], [])
 

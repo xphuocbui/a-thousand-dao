@@ -27,7 +27,7 @@ static func realm_state(place: Dictionary, t: int, game_seed: String) -> Diction
 	if cy.is_empty():
 		return {"cycled": false, "open": true, "next_open_in": 0}
 	var every: int = maxi(1, int(cy.get("every_seasons", 120)))
-	var offset: int = RngUtils.stable_hash("%s:cycle:%s" % [game_seed, str(place.name)]) % every
+	var offset: int = RngUtils.keyed_index("%s:cycle:%s" % [game_seed, str(place.name)], every)
 	var phase: int = posmod(t + offset, every)
 	var open_n: int = int(cy.get("open_seasons", 4))
 	return {"cycled": true, "open": phase < open_n, "next_open_in": 0 if phase < open_n else every - phase,

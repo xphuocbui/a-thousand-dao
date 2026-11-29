@@ -6,7 +6,7 @@ extends RefCounted
 ##
 ## Usage:
 ## [codeblock]
-## var k := CombatConstants.load_file()
+## var k := CombatConstants.from_game_data(gd)
 ## if not k.errors.is_empty():
 ##     push_error("\n".join(k.errors))
 ## [/codeblock]
@@ -167,14 +167,15 @@ static func ms(sec: float) -> int:
 	return floori(sec * 1000.0 + 0.5)
 
 
-## Loads the constants from [param path]. Check [member errors] before use.
+## @deprecated Use [method from_game_data] instead (ADR-0012 single-reader rule).
+## Delegates through [DataRegistry] for legacy test callers until migrated off [method load_file].
 static func load_file(path: String = DEFAULT_PATH) -> CombatConstants:
-	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null:
+	var reg := DataRegistry.new()
+	var parsed: Variant = reg.load_json_file(path)
+	if not reg.errors.is_empty():
 		var k := CombatConstants.new()
-		k.errors.append("%s: cannot open (error %d)" % [path, FileAccess.get_open_error()])
+		k.errors.append_array(reg.errors)
 		return k
-	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	if not (parsed is Dictionary):
 		var bad := CombatConstants.new()
 		bad.errors.append("%s: not a JSON object" % path)
@@ -182,9 +183,13 @@ static func load_file(path: String = DEFAULT_PATH) -> CombatConstants:
 	return from_dict(parsed)
 
 
-## The constants from the game's loaded data (Config owns every data read; architecture.md, Data Flow 4). Check
-## [member errors] before use.
+## The constants from the game's loaded data (Config owns every data read; ADR-0012, architecture.md Data Flow 4).
+## Check [member errors] before use.
 static func from_game_data(gd: GameData) -> CombatConstants:
+	if gd == null:
+		var nil_k := CombatConstants.new()
+		nil_k.errors.append("combat_engine.json: GameData is null")
+		return nil_k
 	var d: Dictionary = gd.file("combat_engine")
 	if d.is_empty():
 		var k := CombatConstants.new()

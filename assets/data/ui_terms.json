@@ -1,4 +1,5 @@
 {
+  "schema_version": 1,
   "_doc": "Authored concept entries for the HUD's nested tooltips and the in-game wiki stub (design/ux/hud.md, Tooltips; terms per design/glossary.md). Each entry: title, fact (the key fact line, optional), summary (one line), body (text where [[key|shown words]] is a highlighted word that opens that entry's tooltip). Greybox content: the wiki and its full entries come later.",
   "terms": {
     "linh_thach": {

@@ -7,7 +7,7 @@ extends DaoTestSuite
 ## failure death/no-advance/no-cap9/no-mercy), AC-TK-80..81 (preview purity & escape warning).
 
 
-func _gd_tk(enabled: bool, extra_bosses: Array = []) -> GameData:
+func _gd_tk(enabled: bool, extra_bosses: Array = [], force_breakthrough: bool = false) -> GameData:
 	var base := game_data()
 	var files_copy: Dictionary = base.registry.files().duplicate()
 	var tk_rules: Dictionary = base.file("tribulation_rules").duplicate(true)
@@ -20,6 +20,11 @@ func _gd_tk(enabled: bool, extra_bosses: Array = []) -> GameData:
 			arr.append(b)
 		tb["bosses"] = arr
 		files_copy["tribulation_bosses"] = tb
+	if force_breakthrough:
+		var cr: Dictionary = base.file("cultivation_realms").duplicate(true)
+		cr["breakthrough"]["chance_min"] = 1.0
+		cr["breakthrough"]["chance_max"] = 1.0
+		files_copy["cultivation_realms"] = cr
 	var wg: Dictionary = base.file("world_generation").duplicate(true)
 	wg["people"]["world_cultivators"] = 45
 	wg["people"]["world_cultivators_min"] = 0
@@ -119,11 +124,10 @@ func test_fated_npcs_at_gates_never_trigger_tribulation_ac05() -> void:
 
 
 func test_abort_reload_equals_pre_attempt_and_reload_matches_uninterrupted_ac10_ac11() -> void:
-	var gd := _gd_tk(true)
+	# Force guaranteed breakthrough roll so real Combat tribulation runs deterministically.
+	var gd := _gd_tk(true, [], true)
 	var s1 := _session(gd, 7103)
 	_prep_ns_gate(s1)
-	# Force guaranteed breakthrough roll so real Combat tribulation runs deterministically.
-	s1.gd.breakthrough_rules()["chance_min"] = 1.0
 	var pre_year: int = s1.year
 	var pre_season: int = s1.season
 	var pre_rng_state: int = s1.rng.state
@@ -220,8 +224,7 @@ func test_json_only_fixture_boss_completes_real_combat_ac12() -> void:
 
 
 func test_survival_advances_realm_buff_reward_stock_log_and_lifespan_ac44_to_54_ac07() -> void:
-	var gd := _gd_tk(true)
-	gd.breakthrough_rules()["chance_min"] = 1.0
+	var gd := _gd_tk(true, [], true)
 	var s := _session(gd, 7105)
 	_prep_ns_gate(s)
 	# AC-TK-07: leave only 0.25 years (1 season) of lifespan before breakthrough; surviving lifts DT lifespan!
@@ -283,8 +286,7 @@ func test_survival_advances_realm_buff_reward_stock_log_and_lifespan_ac44_to_54_
 
 
 func test_failure_on_wave_2_kills_without_advance_buff_reward_cap9_or_mercy_ac46_50_53_55_56_57() -> void:
-	var gd := _gd_tk(true)
-	gd.breakthrough_rules()["chance_min"] = 1.0
+	var gd := _gd_tk(true, [], true)
 	var s := _session(gd, 7106)
 	_prep_ns_gate(s)
 	s.player.grant_capability(9)   # AC-TK-56: cap #9 must NOT drain tu_vi on tribulation boss defeat
@@ -338,8 +340,7 @@ func test_tribulation_preview_pure_and_shows_pool_without_draw_ac80_81() -> void
 
 
 func test_new_game_tribulation_toggle_default_on_and_off_persists_across_save_reload() -> void:
-	var gd := _gd_tk(true)
-	gd.breakthrough_rules()["chance_min"] = 1.0
+	var gd := _gd_tk(true, [], true)
 
 	# 1. Default new_game omits tribulation_enabled -> defaults ON (true) and runs tribulation at NA -> HT.
 	var s_on := _session(gd, 7108)

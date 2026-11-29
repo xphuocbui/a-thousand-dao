@@ -43,6 +43,9 @@ var _batches: int = 0
 var _pids: Array = []
 var _wave: int = 0
 var _broken := false
+## Injectable file-write / rename seams for deterministic fault-injection testing (ADR-0012 AC-DC-20).
+var _write_var_fn: Callable = Callable()
+var _rename_fn: Callable = Callable()
 
 
 func _init(gd: GameData, workers_v: int, timeout_v: float, shared_from: RatingWorkerPool = null) -> void:
@@ -92,13 +95,10 @@ func begin(builds: Dictionary) -> bool:
 		_broken = true
 		_release()
 		return false
-	var f := FileAccess.open(_batch_dir.path_join("batch.bin"), FileAccess.WRITE)
-	if f == null:
+	if not _write_atomic_var(_batch_dir.path_join("batch.bin"), {"data_file": _data_file, "builds": builds, "idle_s": timeout_s}):
 		_broken = true
 		_release()
 		return false
-	f.store_var({"data_file": _data_file, "builds": builds, "idle_s": timeout_s})
-	f.close()
 	var exe: String = OS.get_executable_path()
 	_pids = []
 	for wi in workers:
@@ -126,14 +126,9 @@ func run(tasks: Array) -> Array:
 	_wave += 1
 	var t0: int = Time.get_ticks_msec()
 	var job_path: String = _batch_dir.path_join("job_%d.bin" % _wave)
-	var tmp: String = job_path + ".tmp"
-	var jf := FileAccess.open(tmp, FileAccess.WRITE)
-	if jf == null:
+	if not _write_atomic_var(job_path, {"tasks": tasks}):
 		_broken = true
 		return results
-	jf.store_var({"tasks": tasks})
-	jf.close()
-	DirAccess.rename_absolute(tmp, job_path)
 	var outs: Array = []
 	for wi in _pids.size():
 		outs.append(_batch_dir.path_join("out_%d_%d.bin" % [_wave, wi]))
@@ -160,7 +155,7 @@ func run(tasks: Array) -> Array:
 		var rf := FileAccess.open(outs[wi], FileAccess.READ)
 		if rf == null:
 			continue
-		var d: Variant = rf.get_var()
+		var d: Variant = rf.get_var(false)
 		rf.close()
 		DirAccess.remove_absolute(outs[wi])
 		if not (d is Dictionary) or not (d.get("results") is Dictionary):
@@ -211,20 +206,54 @@ func _release() -> void:
 		_gate.unlock()
 
 
+## Writes [param payload] atomically to [param target] via <target>.tmp + rename, checking store_var(false) bool
+## return, flush(), get_error() == OK, and removing .tmp on any write/rename failure (ADR-0012 AC-DC-20).
+func _write_atomic_var(target: String, payload: Variant) -> bool:
+	var tmp: String = target + ".tmp"
+	var wrote_ok: bool = false
+	if _write_var_fn.is_valid():
+		wrote_ok = bool(_write_var_fn.call(tmp, payload))
+	else:
+		var f := FileAccess.open(tmp, FileAccess.WRITE)
+		if f != null:
+			var stored: bool = f.store_var(payload, false)
+			f.flush()
+			var ferr: int = f.get_error()
+			f.close()
+			wrote_ok = stored and ferr == OK
+	if not wrote_ok:
+		if FileAccess.file_exists(tmp):
+			DirAccess.remove_absolute(tmp)
+		return false
+	var ren_err: int = int(_rename_fn.call(tmp, target)) if _rename_fn.is_valid() else DirAccess.rename_absolute(tmp, target)
+	if ren_err != OK:
+		if FileAccess.file_exists(tmp):
+			DirAccess.remove_absolute(tmp)
+		return false
+	return true
+
+
 ## Writes the data snapshot once (the coordinator's data as it holds it, in-memory changes included).
+## Validates pure-JSON contents (blocking EncodedObjectAsID), freezes GameData, and writes data.bin atomically.
 func _prepare() -> bool:
 	if _data_file != "" and FileAccess.file_exists(_data_file):
 		return true
+	if _gd == null or _gd.registry == null:
+		return false
+	var payload: Dictionary = _gd.registry.files()
+	var json_err: String = DataRegistry.validate_json_value(payload, "data.bin")
+	if json_err != "":
+		push_error("RatingWorkerPool._prepare: %s" % json_err)
+		return false
+	_gd.freeze()
 	_sweep_stale(ProjectSettings.globalize_path(ROOT))
 	_root = ProjectSettings.globalize_path(ROOT).path_join("%d_%d" % [OS.get_process_id(), get_instance_id()])
 	if DirAccess.make_dir_recursive_absolute(_root) != OK:
 		return false
-	_data_file = _root.path_join("data.bin")
-	var f := FileAccess.open(_data_file, FileAccess.WRITE)
-	if f == null:
+	var target: String = _root.path_join("data.bin")
+	if not _write_atomic_var(target, payload):
 		return false
-	f.store_var(_gd.registry.files())
-	f.close()
+	_data_file = target
 	return true
 
 

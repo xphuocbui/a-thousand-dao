@@ -321,7 +321,7 @@ def merged():
 def dump(d):
     """The library's own layout: one effect field a line, a list of one inline, a longer list one item a line."""
     j = lambda x: json.dumps(x, ensure_ascii=False)
-    out = ["{", '  "_doc": %s,' % j(d["_doc"]), '  "effects": {']
+    out = ["{", '  "schema_version": %s,' % j(d.get("schema_version", 1)), '  "_doc": %s,' % j(d["_doc"]), '  "effects": {']
     names = list(d["effects"])
     for i, name in enumerate(names):
         e = d["effects"][name]

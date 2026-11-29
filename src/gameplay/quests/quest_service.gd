@@ -427,6 +427,7 @@ func _generate_and_store_offer(
 		return {"ok": false, "quest": {}, "reason": str(res.reason), "tries": int(res.get("tries", 0))}
 
 	var quest: Dictionary = (res.quest as Dictionary).duplicate(true)
+	quest["game_seed"] = seed_v
 	quest["player_id"] = player.id
 	quest["state"] = "offered"
 	quest["offered_season"] = season_idx
@@ -1484,7 +1485,7 @@ func _pay_stage_rewards(
 	var b_total: int = int(budget.get("B", 0))
 	var chain_id: String = str(quest.get("chain_id", ""))
 	var rewards: Array = Array(st.get("rewards", st.get("effects", [])))
-	var rng: RandomNumberGenerator = _stage_reward_rng(quest, stage_idx)
+	var rng: RandomNumberGenerator = _stage_reward_rng(quest, stage_idx, opts.get("game_seed", null))
 
 	var paid_cash: int = 0
 	var paid_items_val: int = 0
@@ -2651,10 +2652,17 @@ func _compute_defeat_ratio(player: Character, sheet: StatSheet, st: Dictionary, 
 	return 0.0
 
 
-func _stage_reward_rng(quest: Dictionary, stage_idx: int) -> RandomNumberGenerator:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = RngUtils.stable_hash("quest_reward:%s:%d" % [str(quest.get("id", "")), stage_idx])
-	return rng
+func _stage_reward_rng(quest: Dictionary, stage_idx: int, game_seed: Variant = null) -> RandomNumberGenerator:
+	var gs: String = ""
+	if game_seed != null and str(game_seed) != "":
+		gs = str(game_seed)
+	elif quest.has("game_seed"):
+		gs = str(quest.get("game_seed", ""))
+	elif _db != null and _db.has_record("world", "w_meta"):
+		gs = str(_db.get_record("world", "w_meta").get("seed", ""))
+	else:
+		gs = "0"
+	return RngUtils.keyed_rng("quest_reward:%s:%s:%d" % [gs, str(quest.get("id", "")), stage_idx])
 
 
 func _load_player(player_id: String) -> Character:
