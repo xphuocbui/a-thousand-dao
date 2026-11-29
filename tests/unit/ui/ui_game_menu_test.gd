@@ -392,8 +392,8 @@ func test_modal_tab_focus_trapping_across_game_menu_centre_window_and_focus_comp
 	cw.show_event({"title": "Stele", "text": "A stele hums.", "choices": [
 		{"label": "Trace"}, {"label": "Force"}, {"label": "Locked choice"}]},
 		[{"ok": true, "chance": 0.8}, {"ok": true, "chance": 0.3}, {"ok": false, "reason": "Need Kim Đan"}])
-	var c0: Button = _find(cw, "ChoiceButton_0") as Button
-	var c2: Button = _find(cw, "ChoiceButton_2") as Button
+	var c0: Button = _find(cw, "Choice_0") as Button
+	var c2: Button = _find(cw, "Choice_2") as Button
 	assert_eq(c0.get_node_or_null(c0.focus_previous), c2, "CentreWindow event: Shift+Tab from first choice wraps to last")
 	assert_eq(c2.get_node_or_null(c2.focus_next), c0, "CentreWindow event: Tab from last choice wraps to first")
 
@@ -424,3 +424,28 @@ func test_settings_ui_scale_syncs_with_runtime_content_scale_and_bounds_option_p
 	assert_eq(opt.get_popup().max_size, Vector2i(360, 320), "UI scale popup enforces Vector2i(360, 320) max_size")
 	assert_eq(cb_opt.get_popup().max_size, Vector2i(360, 320), "Colourblind popup enforces Vector2i(360, 320) max_size")
 
+
+func test_new_game_heavenly_tribulation_toggle_defaults_on_and_emits_in_spec() -> void:
+	var m := _menu()
+	m.show_page("new_game")
+	assert_true(m.selected_tribulation_enabled(), "Heavenly Tribulation toggle defaults ON")
+	var btn_on: Button = _find(m, "NewTribulation_on") as Button
+	var btn_off: Button = _find(m, "NewTribulation_off") as Button
+	assert_true(btn_on != null and btn_off != null, "both tribulation toggle buttons rendered")
+	assert_eq(btn_on.tooltip_text, "", "ADR-0005: no built-in tooltip on NewTribulation_on")
+	assert_eq(btn_off.tooltip_text, "", "ADR-0005: no built-in tooltip on NewTribulation_off")
+
+	var got: Array = []
+	m.new_game_requested.connect(func(spec: Dictionary): got.append(spec))
+	(_find(m, "StartNewGame") as Button).pressed.emit()
+	assert_eq(got.size(), 1, "default spec emitted")
+	assert_true(bool(got[0].get("tribulation_enabled", false)), "default spec emits tribulation_enabled == true")
+
+	(_find(m, "NewTribulation_off") as Button).pressed.emit()
+	assert_false(m.selected_tribulation_enabled(), "clicking NewTribulation_off switches toggle OFF")
+	(_find(m, "StartNewGame") as Button).pressed.emit()
+	assert_eq(got.size(), 2, "toggled-OFF spec emitted")
+	assert_false(bool(got[1].get("tribulation_enabled", true)), "toggled-OFF spec emits tribulation_enabled == false")
+
+	m.set_tribulation_enabled(true)
+	assert_true(m.selected_tribulation_enabled(), "set_tribulation_enabled(true) restores ON")

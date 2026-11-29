@@ -9,12 +9,6 @@
     {
       "id": "lao_gia_ban_thao",
       "weight": 10,
-      "place_types": [
-        "thanh",
-        "tran",
-        "phuong_thi",
-        "thon"
-      ],
       "npc": {
         "mode": "new",
         "archetype": "linh_thuc_su",
@@ -49,7 +43,11 @@
                 "rarity_max": 3
               }
             ]
-          }
+          },
+          "tags": [
+            "pragmatic",
+            "greedy"
+          ]
         },
         {
           "label": "Mặc cả (Mị lực)",
@@ -92,7 +90,11 @@
                 "amount": -5
               }
             ]
-          }
+          },
+          "tags": [
+            "pragmatic",
+            "greedy"
+          ]
         },
         {
           "label": "Bỏ đi",
@@ -102,27 +104,25 @@
           "success": {
             "text": "Ngươi lắc đầu bước qua.",
             "effects": []
-          }
+          },
+          "tags": [
+            "cautious"
+          ]
         }
+      ],
+      "kind": "pulse",
+      "log": "{root} gặp lão giả bán linh thảo {npc} tại {place}.",
+      "place_kinds": [
+        "city",
+        "town",
+        "sect_hall",
+        "market",
+        "village"
       ]
     },
     {
       "id": "cuop_tu_chan_duong",
       "weight": 10,
-      "place_types": [
-        "son",
-        "coc",
-        "dao",
-        "tran",
-        "thon",
-        "lam",
-        "khoang",
-        "linh_mach",
-        "hoa_son",
-        "yeu_sao",
-        "on_tuyen",
-        "hoa_khau"
-      ],
       "npc": {
         "mode": "new",
         "archetype": "tan_tu",
@@ -168,7 +168,11 @@
                 ]
               }
             ]
-          }
+          },
+          "tags": [
+            "aggressive",
+            "bold"
+          ]
         },
         {
           "label": "Bỏ chạy (Thần hồn)",
@@ -190,7 +194,10 @@
                 "amount": 30
               }
             ]
-          }
+          },
+          "tags": [
+            "cautious"
+          ]
         },
         {
           "label": "Nộp linh thạch",
@@ -214,26 +221,34 @@
                 "amount": 3
               }
             ]
-          }
+          },
+          "tags": [
+            "pragmatic"
+          ]
         }
+      ],
+      "kind": "pulse",
+      "log": "{root} bị cướp tu {npc} chặn đường gần {place}.",
+      "place_kinds": [
+        "peak",
+        "gorge",
+        "island",
+        "town",
+        "sect_hall",
+        "village",
+        "forest",
+        "lightning_wood",
+        "mine",
+        "spirit_vein",
+        "volcano",
+        "beast_lair",
+        "hot_spring",
+        "lava_vent"
       ]
     },
     {
       "id": "linh_thao_hoang_da",
       "weight": 12,
-      "place_types": [
-        "son",
-        "coc",
-        "ho",
-        "dao",
-        "lam",
-        "khoang",
-        "linh_mach",
-        "hoa_son",
-        "yeu_sao",
-        "on_tuyen",
-        "hoa_khau"
-      ],
       "npc": {
         "mode": "none"
       },
@@ -272,7 +287,10 @@
                 "rarity_max": 2
               }
             ]
-          }
+          },
+          "tags": [
+            "diligent"
+          ]
         },
         {
           "label": "Thử vận may (Khí vận)",
@@ -306,26 +324,32 @@
                 "amount": 8
               }
             ]
-          }
+          },
+          "tags": [
+            "pragmatic"
+          ]
         }
+      ],
+      "kind": "pulse",
+      "log": "{root} phát hiện linh thảo hoang dã tại {place}.",
+      "place_kinds": [
+        "peak",
+        "gorge",
+        "lake",
+        "island",
+        "forest",
+        "lightning_wood",
+        "mine",
+        "spirit_vein",
+        "volcano",
+        "beast_lair",
+        "hot_spring",
+        "lava_vent"
       ]
     },
     {
       "id": "dong_phu_co",
       "weight": 6,
-      "place_types": [
-        "son",
-        "coc",
-        "bi_canh",
-        "lam",
-        "khoang",
-        "linh_mach",
-        "hoa_son",
-        "di_tich",
-        "yeu_sao",
-        "on_tuyen",
-        "hoa_khau"
-      ],
       "npc": {
         "mode": "none"
       },
@@ -364,7 +388,10 @@
                 "amount": 5
               }
             ]
-          }
+          },
+          "tags": [
+            "pragmatic"
+          ]
         },
         {
           "label": "Phá cửa bằng sức mạnh (Căn cốt)",
@@ -397,7 +424,10 @@
                 "amount": 45
               }
             ]
-          }
+          },
+          "tags": [
+            "pragmatic"
+          ]
         },
         {
           "label": "Ghi nhớ vị trí rồi rời đi",
@@ -407,28 +437,32 @@
           "success": {
             "text": "Ngươi khắc dấu vị trí vào ngọc giản, để dành sau này.",
             "effects": []
-          }
+          },
+          "tags": [
+            "cautious"
+          ]
         }
+      ],
+      "kind": "pulse",
+      "log": "{root} thăm dò một động phủ cổ gần {place}.",
+      "place_kinds": [
+        "peak",
+        "gorge",
+        "secret_realm",
+        "forest",
+        "lightning_wood",
+        "mine",
+        "spirit_vein",
+        "volcano",
+        "ruin",
+        "beast_lair",
+        "hot_spring",
+        "lava_vent"
       ]
     },
     {
       "id": "yeu_thu",
       "weight": 10,
-      "place_types": [
-        "son",
-        "coc",
-        "ho",
-        "dao",
-        "bi_canh",
-        "lam",
-        "khoang",
-        "linh_mach",
-        "hoa_son",
-        "di_tich",
-        "yeu_sao",
-        "on_tuyen",
-        "hoa_khau"
-      ],
       "npc": {
         "mode": "beast",
         "realm_offset": 0
@@ -466,7 +500,11 @@
                 "amount": 55
               }
             ]
-          }
+          },
+          "tags": [
+            "aggressive",
+            "bold"
+          ]
         },
         {
           "label": "Lặng lẽ lui đi (Thần hồn)",
@@ -488,28 +526,34 @@
                 "amount": 25
               }
             ]
-          }
+          },
+          "tags": [
+            "cautious"
+          ]
         }
+      ],
+      "kind": "pulse",
+      "log": "{root} chạm trán yêu thú tại {place}.",
+      "place_kinds": [
+        "peak",
+        "gorge",
+        "lake",
+        "island",
+        "secret_realm",
+        "forest",
+        "lightning_wood",
+        "mine",
+        "spirit_vein",
+        "volcano",
+        "ruin",
+        "beast_lair",
+        "hot_spring",
+        "lava_vent"
       ]
     },
     {
       "id": "don_ngo",
       "weight": 5,
-      "place_types": [
-        "son",
-        "coc",
-        "ho",
-        "bi_canh",
-        "dao",
-        "lam",
-        "khoang",
-        "linh_mach",
-        "hoa_son",
-        "di_tich",
-        "yeu_sao",
-        "on_tuyen",
-        "hoa_khau"
-      ],
       "npc": {
         "mode": "none"
       },
@@ -550,7 +594,10 @@
                 "amount": 6
               }
             ]
-          }
+          },
+          "tags": [
+            "diligent"
+          ]
         },
         {
           "label": "Giữ tâm bình thản (Đạo tâm)",
@@ -578,16 +625,34 @@
           "failure": {
             "text": "Tâm không tĩnh, cảm ngộ hóa thành hư ảo.",
             "effects": []
-          }
+          },
+          "tags": [
+            "pragmatic"
+          ]
         }
+      ],
+      "kind": "pulse",
+      "log": "{root} nảy sinh đốn ngộ giữa non nước {place}.",
+      "place_kinds": [
+        "peak",
+        "gorge",
+        "lake",
+        "secret_realm",
+        "island",
+        "forest",
+        "lightning_wood",
+        "mine",
+        "spirit_vein",
+        "volcano",
+        "ruin",
+        "beast_lair",
+        "hot_spring",
+        "lava_vent"
       ]
     },
     {
       "id": "dong_mon_nho_giup",
       "weight": 8,
-      "place_types": [
-        "any"
-      ],
       "requires_sect": true,
       "npc": {
         "mode": "existing_sect"
@@ -618,7 +683,11 @@
                 "amount": 20
               }
             ]
-          }
+          },
+          "tags": [
+            "merciful",
+            "generous"
+          ]
         },
         {
           "label": "Từ chối khéo (Mị lực)",
@@ -640,17 +709,21 @@
                 "amount": -15
               }
             ]
-          }
+          },
+          "tags": [
+            "pragmatic"
+          ]
         }
+      ],
+      "kind": "pulse",
+      "log": "Đồng môn {npc} nhờ {root} giúp đỡ tại {place}.",
+      "place_kinds": [
+        "any"
       ]
     },
     {
       "id": "bi_canh_mo",
       "weight": 4,
-      "place_types": [
-        "bi_canh",
-        "di_tich"
-      ],
       "npc": {
         "mode": "new",
         "archetype": "kiem_tu",
@@ -689,7 +762,11 @@
                 "amount": 60
               }
             ]
-          }
+          },
+          "tags": [
+            "aggressive",
+            "bold"
+          ]
         },
         {
           "label": "Thu thập ở tầng ngoài (Khí vận)",
@@ -718,17 +795,22 @@
           "failure": {
             "text": "Tầng ngoài đã bị vét sạch.",
             "effects": []
-          }
+          },
+          "tags": [
+            "pragmatic"
+          ]
         }
+      ],
+      "kind": "pulse",
+      "log": "{root} chứng kiến bí cảnh khai mở tại {place} và chạm mặt {npc}.",
+      "place_kinds": [
+        "secret_realm",
+        "ruin"
       ]
     },
     {
       "id": "dau_gia_nho",
       "weight": 6,
-      "place_types": [
-        "thanh",
-        "phuong_thi"
-      ],
       "npc": {
         "mode": "none"
       },
@@ -768,7 +850,11 @@
                 "grade_offset": -1
               }
             ]
-          }
+          },
+          "tags": [
+            "pragmatic",
+            "greedy"
+          ]
         },
         {
           "label": "Chỉ xem",
@@ -778,16 +864,22 @@
           "success": {
             "text": "Ngươi ghi nhớ mặt những kẻ ra giá cao.",
             "effects": []
-          }
+          },
+          "tags": [
+            "cautious"
+          ]
         }
+      ],
+      "kind": "pulse",
+      "log": "{root} ghé xem một phiên đấu giá nhỏ ở {place}.",
+      "place_kinds": [
+        "city",
+        "market"
       ]
     },
     {
       "id": "tam_ma_xam_nhap",
       "weight": 6,
-      "place_types": [
-        "any"
-      ],
       "npc": {
         "mode": "none"
       },
@@ -819,7 +911,10 @@
                 "amount": 8
               }
             ]
-          }
+          },
+          "tags": [
+            "diligent"
+          ]
         },
         {
           "label": "Tụng kinh tĩnh tâm",
@@ -834,16 +929,22 @@
                 "amount": -4
               }
             ]
-          }
+          },
+          "tags": [
+            "humble",
+            "devout"
+          ]
         }
+      ],
+      "kind": "pulse",
+      "log": "Tâm ma quấy nhiễu {root} trong đêm thanh vắng.",
+      "place_kinds": [
+        "any"
       ]
     },
     {
       "id": "co_nhan",
       "weight": 6,
-      "place_types": [
-        "any"
-      ],
       "npc": {
         "mode": "existing_any"
       },
@@ -877,7 +978,10 @@
           "failure": {
             "text": "{npc} chỉ gật đầu chiếu lệ.",
             "effects": []
-          }
+          },
+          "tags": [
+            "pragmatic"
+          ]
         },
         {
           "label": "Lặng lẽ quan sát",
@@ -887,26 +991,21 @@
           "success": {
             "text": "Ngươi ghi nhớ khí tức của {npc}.",
             "effects": []
-          }
+          },
+          "tags": [
+            "diligent"
+          ]
         }
+      ],
+      "kind": "pulse",
+      "log": "{root} tình cờ gặp lại cố nhân {npc} tại {place}.",
+      "place_kinds": [
+        "any"
       ]
     },
     {
       "id": "thuong_nhan_bi_nan",
       "weight": 7,
-      "place_types": [
-        "son",
-        "tran",
-        "coc",
-        "thon",
-        "lam",
-        "khoang",
-        "linh_mach",
-        "hoa_son",
-        "yeu_sao",
-        "on_tuyen",
-        "hoa_khau"
-      ],
       "npc": {
         "mode": "new",
         "archetype": "tan_tu",
@@ -942,7 +1041,11 @@
                 "amount": 25
               }
             ]
-          }
+          },
+          "tags": [
+            "merciful",
+            "generous"
+          ]
         },
         {
           "label": "Lấy hàng rồi đi",
@@ -964,26 +1067,34 @@
                 "amount": 8
               }
             ]
-          }
+          },
+          "tags": [
+            "pragmatic",
+            "greedy"
+          ]
         }
+      ],
+      "kind": "pulse",
+      "log": "{root} bắt gặp thương nhân {npc} gặp nạn gần {place}.",
+      "place_kinds": [
+        "peak",
+        "town",
+        "sect_hall",
+        "gorge",
+        "village",
+        "forest",
+        "lightning_wood",
+        "mine",
+        "spirit_vein",
+        "volcano",
+        "beast_lair",
+        "hot_spring",
+        "lava_vent"
       ]
     },
     {
       "id": "linh_can_qua_chin",
       "weight": 2,
-      "place_types": [
-        "son",
-        "coc",
-        "bi_canh",
-        "lam",
-        "khoang",
-        "linh_mach",
-        "hoa_son",
-        "di_tich",
-        "yeu_sao",
-        "on_tuyen",
-        "hoa_khau"
-      ],
       "requires_realm_min": 1,
       "npc": {
         "mode": "beast",
@@ -1015,7 +1126,11 @@
                 "amount": 40
               }
             ]
-          }
+          },
+          "tags": [
+            "aggressive",
+            "bold"
+          ]
         },
         {
           "label": "Chờ nó ngủ say rồi lẻn tới (Thần hồn)",
@@ -1043,7 +1158,10 @@
                 "amount": 20
               }
             ]
-          }
+          },
+          "tags": [
+            "pragmatic"
+          ]
         },
         {
           "label": "Ghi nhớ nơi này rồi rời đi",
@@ -1054,16 +1172,32 @@
           "success": {
             "text": "Ngươi lặng lẽ rời đi; có lẽ duyên chưa tới.",
             "effects": []
-          }
+          },
+          "tags": [
+            "cautious"
+          ]
         }
+      ],
+      "kind": "pulse",
+      "log": "{root} bắt gặp Linh Căn Quả chín giữa {place}.",
+      "place_kinds": [
+        "peak",
+        "gorge",
+        "secret_realm",
+        "forest",
+        "lightning_wood",
+        "mine",
+        "spirit_vein",
+        "volcano",
+        "ruin",
+        "beast_lair",
+        "hot_spring",
+        "lava_vent"
       ]
     },
     {
       "id": "co_duyen_chi_diem",
       "weight": 30,
-      "place_types": [
-        "any"
-      ],
       "requires_edge": true,
       "requires_bottleneck": true,
       "npc": {
@@ -1101,7 +1235,10 @@
                 "amount": 5
               }
             ]
-          }
+          },
+          "tags": [
+            "diligent"
+          ]
         },
         {
           "label": "Nghi ngờ, lặng lẽ rời đi",
@@ -1112,16 +1249,21 @@
           "success": {
             "text": "Ngươi rời đi; tiếng sáo cũng tắt.",
             "effects": []
-          }
+          },
+          "tags": [
+            "cautious"
+          ]
         }
+      ],
+      "kind": "pulse",
+      "log": "{root} gặp tiền bối ẩn thế chỉ điểm phá cảnh tại {place}.",
+      "place_kinds": [
+        "any"
       ]
     },
     {
       "id": "co_duyen_linh_duoc",
       "weight": 30,
-      "place_types": [
-        "any"
-      ],
       "requires_edge": true,
       "requires_bottleneck": true,
       "npc": {
@@ -1157,7 +1299,10 @@
                 "amount": 15
               }
             ]
-          }
+          },
+          "tags": [
+            "pragmatic"
+          ]
         },
         {
           "label": "Để nó lại cho trời đất",
@@ -1168,16 +1313,21 @@
           "success": {
             "text": "Ngươi để linh dược lại.",
             "effects": []
-          }
+          },
+          "tags": [
+            "pragmatic"
+          ]
         }
+      ],
+      "kind": "pulse",
+      "log": "{root} gặp cơ duyên tìm thấy linh dược phá cảnh gần {place}.",
+      "place_kinds": [
+        "any"
       ]
     },
     {
       "id": "co_duyen_di_dan",
       "weight": 30,
-      "place_types": [
-        "any"
-      ],
       "requires_edge": true,
       "requires_bottleneck": true,
       "npc": {
@@ -1213,7 +1363,10 @@
                 "amount": 25
               }
             ]
-          }
+          },
+          "tags": [
+            "pragmatic"
+          ]
         },
         {
           "label": "Không động vào",
@@ -1224,27 +1377,21 @@
           "success": {
             "text": "Ngươi rời khỏi động phủ.",
             "effects": []
-          }
+          },
+          "tags": [
+            "cautious"
+          ]
         }
+      ],
+      "kind": "pulse",
+      "log": "{root} tìm thấy bình đan dược di lưu trong động phủ gần {place}.",
+      "place_kinds": [
+        "any"
       ]
     },
     {
       "id": "co_dong_phu",
       "weight": 3,
-      "place_types": [
-        "son",
-        "coc",
-        "bi_canh",
-        "dao",
-        "lam",
-        "khoang",
-        "linh_mach",
-        "hoa_son",
-        "di_tich",
-        "yeu_sao",
-        "on_tuyen",
-        "hoa_khau"
-      ],
       "requires_realm_min": 1,
       "npc": {
         "mode": "none"
@@ -1275,7 +1422,10 @@
                 "amount": 3
               }
             ]
-          }
+          },
+          "tags": [
+            "diligent"
+          ]
         },
         {
           "label": "Rời đi",
@@ -1286,19 +1436,32 @@
             "text": "Ngươi để động phủ lại cho người hữu duyên.",
             "effects": []
           },
-          "failure": {
-            "text": "",
-            "effects": []
-          }
+          "tags": [
+            "cautious"
+          ]
         }
+      ],
+      "kind": "pulse",
+      "log": "{root} tìm thấy đồ hình cổ trong động phủ tại {place}.",
+      "place_kinds": [
+        "peak",
+        "gorge",
+        "secret_realm",
+        "island",
+        "forest",
+        "lightning_wood",
+        "mine",
+        "spirit_vein",
+        "volcano",
+        "ruin",
+        "beast_lair",
+        "hot_spring",
+        "lava_vent"
       ]
     },
     {
       "id": "thien_co_chi_hinh",
       "weight": 3,
-      "place_types": [
-        "any"
-      ],
       "requires_realm_min": 0,
       "npc": {
         "mode": "none"
@@ -1324,7 +1487,10 @@
           "failure": {
             "text": "Ngươi tỉnh giấc, chỉ còn dư âm.",
             "effects": []
-          }
+          },
+          "tags": [
+            "pragmatic"
+          ]
         },
         {
           "label": "Tĩnh tâm bỏ qua",
@@ -1335,57 +1501,993 @@
             "text": "Giấc mộng tan.",
             "effects": []
           },
+          "tags": [
+            "cautious"
+          ]
+        }
+      ],
+      "kind": "pulse",
+      "log": "{root} chiêm bao thấy thiên cơ đồ hình trong lúc tu hành.",
+      "place_kinds": [
+        "any"
+      ]
+    },
+    {
+      "id": "dao_an_co_vat",
+      "kind": "pulse",
+      "weight": 2,
+      "place_kinds": [
+        "peak",
+        "gorge",
+        "secret_realm",
+        "island",
+        "market",
+        "forest",
+        "lightning_wood",
+        "mine",
+        "spirit_vein",
+        "volcano",
+        "ruin",
+        "beast_lair",
+        "hot_spring",
+        "lava_vent"
+      ],
+      "requires_realm_min": 1,
+      "conditions": {
+        "type": "realm_min",
+        "value": 1
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Cổ ngọc Đạo Đồ",
+      "text": "Giữa đống phế vật ở {place}, một phiến ngọc khắc đạo văn cổ tỏa sáng ấm áp khi ngươi chạm vào.",
+      "log": "{root} phát hiện một phiến cổ ngọc khắc đạo văn tại {place}.",
+      "choices": [
+        {
+          "label": "Tham ngộ đạo văn trên phiến ngọc (Ngộ tính)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Đạo văn trên phiến ngọc hóa thành lưu quang nhập vào thức hải, mở mang cảm ngộ Đạo Đồ của ngươi.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.15,
+                  0.25
+                ]
+              },
+              {
+                "type": "tree_point",
+                "amount": 1
+              }
+            ]
+          },
           "failure": {
-            "text": "",
+            "text": "Cổ ngọc rạn vỡ trước khi ngươi kịp đọc hết, chỉ giữ lại được chút linh khí tản mát.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thu cất mảnh ngọc rồi lặng lẽ rời đi",
+          "tags": [
+            "cautious"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi cẩn trọng gói mảnh ngọc lại, không vội cưỡng cầu tham ngộ giữa nơi hoang vắng.",
             "effects": []
           }
         }
       ]
     },
     {
-      "id": "dao_an_co_vat",
-      "weight": 2,
-      "place_types": [
-        "son",
-        "coc",
-        "bi_canh",
-        "dao",
-        "phuong_thi",
-        "lam",
-        "khoang",
-        "linh_mach",
-        "hoa_son",
-        "di_tich",
-        "yeu_sao",
-        "on_tuyen",
-        "hoa_khau"
-      ],
-      "requires_realm_min": 1,
+      "id": "loan_collection",
+      "hook": "interaction",
+      "weight": 10,
+      "place_types": [],
       "npc": {
-        "mode": "none"
+        "mode": "bound"
       },
-      "title": "Đạo Ấn cổ vật",
-      "text": "Giữa đống phế vật ở {place}, một phiến ngọc khắc đồ hình kinh mạch tỏa sáng khi ngươi chạm vào.",
+      "title": "Chủ nợ tìm tới đòi linh thạch",
+      "text": "{npc} ({npc_realm}) chặn trước mặt ngươi tại {place}, sắc mặt lạnh băng: \"Khoản linh thạch năm xưa đã quá hạn. Hôm nay ngươi định trả hay định quỵt?\"",
       "choices": [
         {
-          "label": "Nhận lấy",
+          "label": "Trả đủ linh thạch và tạ lỗi",
           "check": {
             "type": "none"
           },
+          "always": [
+            {
+              "type": "linh_thach",
+              "budget_frac": [
+                -0.35,
+                -0.25
+              ]
+            }
+          ],
           "success": {
-            "text": "Ngọc phiến nóng lên trong tay ngươi.",
+            "text": "Ngươi giao đủ linh thạch. Sắc mặt {npc} dịu lại đôi chút: \"Coi như ngươi còn giữ chút chữ tín.\"",
             "effects": [
               {
-                "type": "treasure",
-                "treasure": "dao_an"
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 10
+              }
+            ]
+          },
+          "tags": [
+            "merciful",
+            "generous"
+          ]
+        },
+        {
+          "label": "Khéo lời xin khất thêm (Mị lực)",
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 55
+          },
+          "always": [],
+          "success": {
+            "text": "{npc} hừ lạnh nhưng vẫn tạm bỏ qua lần này: \"Đừng để ta phải nhắc lần thứ hai.\"",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -5
               }
             ]
           },
           "failure": {
-            "text": "",
-            "effects": []
-          }
+            "text": "{npc} mất kiên nhẫn, tung một chưởng cảnh cáo khiến ngươi thổ huyết.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 20
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -15
+              }
+            ]
+          },
+          "tags": [
+            "pragmatic"
+          ]
+        },
+        {
+          "label": "Trở mặt không trả, giao chiến",
+          "check": {
+            "type": "combat",
+            "enemy": "event_npc"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi đánh lui {npc}, nhưng từ nay đôi bên kết thành tử thù.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -30
+              },
+              {
+                "type": "tam_ma",
+                "amount": 4
+              }
+            ]
+          },
+          "failure": {
+            "text": "{npc} đánh ngươi trọng thương rồi đoạt lại phần linh thạch trong túi trữ vật.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 35
+              },
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  -0.4,
+                  -0.25
+                ]
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -25
+              }
+            ]
+          },
+          "tags": [
+            "aggressive",
+            "bold"
+          ]
         }
+      ],
+      "kind": "hook",
+      "log": "{npc} tìm đến {root} tại {place} để đòi khoản nợ linh thạch.",
+      "place_kinds": []
+    },
+    {
+      "id": "provoke_duel",
+      "hook": "interaction",
+      "situation": "foreseen",
+      "mercy_choice": true,
+      "weight": 10,
+      "place_types": [],
+      "npc": {
+        "mode": "bound"
+      },
+      "title": "Sinh tử quyết đấu",
+      "text": "Lời khiêu khích khiến {npc} ({npc_realm}) nổi giận, sát khí tràn ngập {place}. Đối phương đã rút binh khí, chỉ chờ ngươi bước ra nghênh chiến.",
+      "choices": [
+        {
+          "label": "Quyết chiến sinh tử",
+          "check": {
+            "type": "combat",
+            "enemy": "event_npc"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi áp chế hoàn toàn {npc}, buộc đối phương gục xuống trước mũi kiếm.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -20
+              }
+            ]
+          },
+          "failure": {
+            "text": "{npc} đánh ngươi trọng thương, cười lạnh bỏ đi giữa ánh mắt người xung quanh.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 45
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -15
+              }
+            ]
+          },
+          "tags": [
+            "aggressive",
+            "bold"
+          ]
+        },
+        {
+          "label": "Thu khí lùi bước, tránh giao tranh",
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi nuốt lời lui lại. {npc} khinh bỉ phẩy tay áo rời đi, để lại nỗi uất ức trong lòng ngươi.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": 3
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -10
+              }
+            ]
+          },
+          "tags": [
+            "pragmatic"
+          ]
+        }
+      ],
+      "kind": "hook",
+      "log": "{root} và {npc} bước vào sinh tử quyết đấu tại {place}.",
+      "place_kinds": []
+    },
+    {
+      "id": "threat_ambush",
+      "hook": "interaction",
+      "situation": "ambush",
+      "weight": 10,
+      "place_types": [],
+      "npc": {
+        "mode": "bound"
+      },
+      "title": "Phản kích bất ngờ",
+      "text": "{npc} ({npc_realm}) không chịu khuất phục lời uy hiếp, lập tức bạo khởi ra tay ngay tại {place}!",
+      "choices": [
+        {
+          "label": "Nghênh chiến đối phương",
+          "check": {
+            "type": "combat",
+            "enemy": "event_npc"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi hóa giải đòn tập kích và đánh bật {npc} lùi lại.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.15,
+                  0.25
+                ]
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -25
+              }
+            ]
+          },
+          "failure": {
+            "text": "Bị đánh phủ đầu, ngươi trúng nặng một kích và phải chật vật rút lui.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 40
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -20
+              }
+            ]
+          },
+          "tags": [
+            "aggressive",
+            "bold"
+          ]
+        },
+        {
+          "label": "Lẩn tránh rút lui (Thần hồn)",
+          "check": {
+            "type": "stat",
+            "stat": "than_hon",
+            "difficulty": 55,
+            "evade": true
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi kịp thời thu liễm thân hình, thoát khỏi đòn phản kích của {npc}.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -15
+              }
+            ]
+          },
+          "failure": {
+            "text": "Không kịp né tránh, ngươi bị dư kình đánh văng và chịu thương tích.",
+            "effects": [
+              {
+                "type": "khi_huyet_loss_pct",
+                "amount": 25
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -15
+              }
+            ]
+          },
+          "tags": [
+            "cautious"
+          ]
+        }
+      ],
+      "kind": "hook",
+      "log": "{npc} phản kích bất ngờ nhắm vào {root} tại {place}.",
+      "place_kinds": []
+    },
+    {
+      "id": "on_talk_mac_quy_khu_first",
+      "hook": "on_talk",
+      "cast_keys": [
+        "mac_quy_khu"
+      ],
+      "once": true,
+      "weight": 10,
+      "place_types": [],
+      "npc": {
+        "mode": "bound"
+      },
+      "title": "Lão giả bên bờ Quy Khư",
+      "text": "{npc} ({npc_realm}) ngồi trước sóng lớn tại {place}, ánh mắt như nhìn xuyên qua hơn nghìn năm hưng phế: \"Ta chỉ đáp một câu hỏi mỗi năm. Hậu bối đến từ biển ngoài, ngươi muốn hỏi điều gì?\"",
+      "choices": [
+        {
+          "label": "Thỉnh giáo gốc rễ thiên địa linh khí (Ngộ tính)",
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 55
+          },
+          "always": [],
+          "success": {
+            "text": "{npc} chỉ điểm vài câu ngắn gọn mà như mở ra một khung trời mới trong thức hải ngươi.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.2,
+                  0.35
+                ]
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 10
+              }
+            ]
+          },
+          "failure": {
+            "text": "Lời lão giả huyền ảo quá mức, ngươi chỉ nắm bắt được đôi chút dư âm.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.05,
+                  0.1
+                ]
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 5
+              }
+            ]
+          },
+          "tags": [
+            "diligent"
+          ]
+        },
+        {
+          "label": "Chắp tay lắng nghe chuyện thời tiền tông môn",
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{npc} mỉm cười kể lại vài mảnh ký ức cổ xưa, tâm cảnh của ngươi cũng lắng dịu theo tiếng sóng.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -4
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 10
+              }
+            ]
+          },
+          "tags": [
+            "humble",
+            "devout"
+          ]
+        }
+      ],
+      "kind": "hook",
+      "log": "{root} lần đầu vấn đạo cùng Mạc Quy Khư tại {place}.",
+      "place_kinds": []
+    },
+    {
+      "id": "on_talk_thoi_khinh_hong_retreat",
+      "hook": "on_talk",
+      "cast_keys": [
+        "thoi_khinh_hong"
+      ],
+      "once": true,
+      "weight": 10,
+      "place_types": [],
+      "npc": {
+        "mode": "bound"
+      },
+      "title": "Vấn tâm trước tĩnh thất",
+      "text": "{npc} ({npc_realm}) đặt chén trà xuống, nhìn thẳng vào mắt ngươi tại {place}: \"Kẻ tu hành vội vã cầu thành thường ngã ngay trước cửa ải. Ngươi nói xem, vì sao ngươi bước lên tiên đồ?\"",
+      "choices": [
+        {
+          "label": "Đáp bằng bản tâm kiên định (Đạo tâm)",
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "{npc} khẽ gật đầu tán thưởng: \"Tâm không loạn thì khí mới thuần.\" Một luồng thanh khí giúp ngươi trừ bớt tạp niệm.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -5
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 10
+              }
+            ]
+          },
+          "failure": {
+            "text": "{npc} lắc đầu nhẹ: \"Lời đẹp nhưng lòng còn tạp. Cứ nhớ lấy hôm nay.\"",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 3
+              }
+            ]
+          },
+          "tags": [
+            "pragmatic"
+          ]
+        },
+        {
+          "label": "Khiêm nhường bái lễ, xin ghi nhớ lời răn",
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{npc} dịu giọng dặn dò vài câu về cách giữ vững căn cơ.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 5
+              }
+            ]
+          },
+          "tags": [
+            "humble",
+            "devout"
+          ]
+        }
+      ],
+      "kind": "hook",
+      "log": "{root} nghe Thôi Khinh Hồng vấn tâm trước tĩnh thất tại {place}.",
+      "place_kinds": []
+    },
+    {
+      "id": "on_talk_so_ngoc_ho_vessel",
+      "hook": "on_talk",
+      "cast_keys": [
+        "so_ngoc_ho"
+      ],
+      "once": true,
+      "weight": 10,
+      "place_types": [],
+      "npc": {
+        "mode": "bound"
+      },
+      "title": "Băng tâm chiếu ảnh",
+      "text": "Hàn khí thanh khiết quanh {npc} ({npc_realm}) khiến không gian tại {place} tĩnh lặng như mặt gương. Bà khẽ hỏi: \"Giữa hỗn loạn trăm tông, ngươi giữ được mấy phần tĩnh khí?\"",
+      "choices": [
+        {
+          "label": "Thu liễm tâm thần đối diện hàn ý (Đạo tâm)",
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 55
+          },
+          "always": [],
+          "success": {
+            "text": "Hàn ý lướt qua mà không lay động tâm thần ngươi. {npc} khẽ gật đầu hài lòng.",
+            "effects": [
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.2
+                ]
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 10
+              }
+            ]
+          },
+          "failure": {
+            "text": "Ngươi hơi rùng mình trước khí thế lạnh lẽo, nhưng vẫn giữ được lễ tiết.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 4
+              }
+            ]
+          },
+          "tags": [
+            "pragmatic"
+          ]
+        },
+        {
+          "label": "Chắp tay thi lễ theo đúng quy củ",
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{npc} gật đầu đáp lễ: \"Biết tiết chế lời nói cũng là một phần công phu.\"",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 5
+              }
+            ]
+          },
+          "tags": [
+            "humble",
+            "devout"
+          ]
+        }
+      ],
+      "kind": "hook",
+      "log": "{root} diện kiến Sở Ngọc Hồ giữa hàn khí tại {place}.",
+      "place_kinds": []
+    },
+    {
+      "id": "on_talk_phan_vat_hoa_ledger",
+      "hook": "on_talk",
+      "cast_keys": [
+        "phan_vat_hoa"
+      ],
+      "once": true,
+      "weight": 10,
+      "place_types": [],
+      "npc": {
+        "mode": "bound"
+      },
+      "title": "Sổ vàng Thiên Bảo Trai",
+      "text": "{npc} ({npc_realm}) khép cuốn sổ ngọc, mỉm cười nhìn ngươi tại {place}: \"Khách mới ghé cửa, ta thích thử nhãn lực trước khi bàn chuyện lớn. Theo ngươi, thứ gì ở tu chân giới giữ giá bền nhất?\"",
+      "choices": [
+        {
+          "label": "Bàn chuyện dòng chảy linh thạch và chữ tín (Mị lực)",
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "{npc} bật cười thích thú: \"Biết nhìn xa hơn một món hàng, xứng đáng làm khách quý!\" Bà tặng ngươi một ít linh thạch làm lễ gặp mặt.",
+            "effects": [
+              {
+                "type": "linh_thach",
+                "budget_frac": [
+                  0.15,
+                  0.25
+                ]
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 10
+              }
+            ]
+          },
+          "failure": {
+            "text": "{npc} cười nhạt: \"Chưa sắc bén lắm, nhưng cũng có chí cầu tiến.\"",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 4
+              }
+            ]
+          },
+          "tags": [
+            "pragmatic"
+          ]
+        },
+        {
+          "label": "Khiêm tốn chào hỏi, hẹn dịp giao dịch",
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{npc} ghi tên ngươi vào sổ khách vãng lai với thái độ hòa nhã.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 5
+              }
+            ]
+          },
+          "tags": [
+            "humble",
+            "devout"
+          ]
+        }
+      ],
+      "kind": "hook",
+      "log": "{root} đàm đạo chữ tín và thương đạo cùng Phan Vật Hoa tại {place}.",
+      "place_kinds": []
+    },
+    {
+      "id": "on_talk_spared_rival",
+      "hook": "on_talk",
+      "requires_npc_flags": [
+        "spared_by"
+      ],
+      "once": true,
+      "weight": 10,
+      "place_types": [],
+      "npc": {
+        "mode": "bound"
+      },
+      "title": "Ân bất sát ngày cũ",
+      "text": "Gặp lại ngươi tại {place}, {npc} ({npc_realm}) dừng bước thật lâu rồi chắp tay cúi đầu: \"Trận cũ ngươi đã nương tay giữ lại mạng này. Ân ấy ta vẫn chưa quên.\"",
+      "choices": [
+        {
+          "label": "Hóa giải hiềm khích, kết lại thiện duyên",
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{npc} thở phào nhẹ nhõm, sắc mặt giãn ra: \"Sau này có việc cần, ta tất sẽ đáp lễ.\"",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 15
+              }
+            ]
+          },
+          "tags": [
+            "merciful",
+            "generous"
+          ]
+        },
+        {
+          "label": "Gật đầu bình thản, nhắc đối phương tự trọng",
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "{npc} nghiêm trang gật đầu rồi nhường đường. Đạo tâm của ngươi thêm phần thanh thản.",
+            "effects": [
+              {
+                "type": "tam_ma",
+                "amount": -2
+              },
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 5
+              }
+            ]
+          },
+          "tags": [
+            "pragmatic"
+          ]
+        }
+      ],
+      "kind": "hook",
+      "log": "{root} gặp lại {npc}, người từng được tha mạng năm xưa tại {place}.",
+      "place_kinds": []
+    },
+    {
+      "id": "tien_kiep_co_nhan",
+      "requires_past_ties": true,
+      "weight": 12,
+      "npc": {
+        "mode": "past_tie"
+      },
+      "title": "Cố nhân tiền kiếp",
+      "text": "Tại {place}, {npc} ({npc_realm}) chợt dừng bước nhìn ngươi thật lâu, ánh mắt thoáng hiện nét kinh ngạc: \"Thần thái của đạo hữu... thật giống một cố nhân ta từng quen biết nhiều năm trước.\"",
+      "choices": [
+        {
+          "label": "Bình thản đáp lễ, gợi chuyện xưa (Mị lực)",
+          "check": {
+            "type": "stat",
+            "stat": "mi_luc",
+            "difficulty": 45
+          },
+          "always": [],
+          "success": {
+            "text": "{npc} khẽ thở dài rồi mỉm cười hòa nhã: \"Hữu duyên thiên lý, hôm nay xem như kết lại một đoạn thiện duyên.\"",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 15
+              },
+              {
+                "type": "tu_vi",
+                "budget_frac": [
+                  0.1,
+                  0.2
+                ]
+              }
+            ]
+          },
+          "failure": {
+            "text": "{npc} lắc đầu cười nhẹ: \"Chắc là ta già rồi nên nhìn lầm người cũ.\"",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 5
+              }
+            ]
+          },
+          "tags": [
+            "pragmatic"
+          ]
+        },
+        {
+          "label": "Cáo từ nhã nhặn, không nhận quen biết",
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi chắp tay cáo biệt; {npc} đứng lặng nhìn theo rồi khẽ lắc đầu rời đi.",
+            "effects": []
+          },
+          "tags": [
+            "cautious"
+          ]
+        }
+      ],
+      "kind": "pulse",
+      "log": "Cố nhân tiền kiếp {npc} nhận ra thần thái quen thuộc của {root} tại {place}.",
+      "place_kinds": [
+        "any"
+      ]
+    },
+    {
+      "id": "tien_kiep_cuu_thu",
+      "requires_past_ties": true,
+      "weight": 10,
+      "npc": {
+        "mode": "past_tie"
+      },
+      "title": "Ánh mắt ngờ vực từ kiếp trước",
+      "text": "Giữa dòng người ở {place}, {npc} ({npc_realm}) đột ngột chắn trước mặt ngươi, giọng trầm lạnh: \"Thủ pháp và khí tức của ngươi mang bóng dáng kẻ từng kết oán với ta năm xưa. Ngươi có quan hệ gì với người ấy?\"",
+      "choices": [
+        {
+          "label": "Thản nhiên đối đáp, giữ vững khí thế (Đạo tâm)",
+          "check": {
+            "type": "stat",
+            "stat": "dao_tam",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "{npc} nheo mắt đánh giá ngươi hồi lâu rồi hừ lạnh: \"Khí phách không tầm thường. Hôm nay ta ghi nhớ cái tên này.\"",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -5
+              },
+              {
+                "type": "tam_ma",
+                "amount": -2
+              }
+            ]
+          },
+          "failure": {
+            "text": "Áp lực từ {npc} khiến tâm thần ngươi chấn động nhẹ trước khi đối phương bỏ đi.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": -10
+              },
+              {
+                "type": "tam_ma",
+                "amount": 3
+              }
+            ]
+          },
+          "tags": [
+            "pragmatic"
+          ]
+        },
+        {
+          "label": "Lùi bước tránh tranh chấp",
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi khiêm nhường giải thích mình chỉ là vãn bối mới nhập đạo; {npc} hừ nhẹ rồi phất tay bỏ đi.",
+            "effects": []
+          },
+          "tags": [
+            "pragmatic"
+          ]
+        }
+      ],
+      "kind": "pulse",
+      "log": "{npc} ngờ vực khí tức kiếp trước của {root} tại {place}.",
+      "place_kinds": [
+        "any"
+      ]
+    },
+    {
+      "id": "tien_kiep_di_vat",
+      "requires_past_ties": true,
+      "weight": 10,
+      "npc": {
+        "mode": "past_tie"
+      },
+      "title": "Dư âm kiếp cũ",
+      "text": "Đi ngang qua {place}, {npc} ({npc_realm}) ngẩn người khi nghe giọng ngươi, bâng khuâng nhắc về một tu sĩ đã khuất năm nào. \"Thói quen và khẩu khí ấy thật khiến người ta hoài niệm.\"",
+      "choices": [
+        {
+          "label": "Ngồi lại nghe chuyện cũ, kết giao đạo hữu",
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Hai người đối ẩm đàm đạo một hồi tại {place}; {npc} tỏ rõ thiện ý với ngươi.",
+            "effects": [
+              {
+                "type": "relationship",
+                "npc": "event_npc",
+                "amount": 12
+              }
+            ]
+          },
+          "tags": [
+            "pragmatic"
+          ]
+        },
+        {
+          "label": "Chắp tay kính lễ rồi tiếp tục hành trình",
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi mỉm cười chào từ biệt, giữ khoảng cách với chuyện tiền trần.",
+            "effects": []
+          },
+          "tags": [
+            "humble",
+            "devout"
+          ]
+        }
+      ],
+      "kind": "pulse",
+      "log": "{npc} bâng khuâng trước dư âm tiền kiếp của {root} tại {place}.",
+      "place_kinds": [
+        "any"
       ]
     }
   ]

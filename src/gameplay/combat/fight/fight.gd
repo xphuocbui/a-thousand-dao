@@ -53,7 +53,10 @@ var _bare_ctx: Dictionary = {}
 var depth: int = 0
 ## Counts hits and ticks, so a per-hit ward pays one fee per hit (all its parts) and one per tick.
 var hit_id: int = 0
+## No healing in this fight (Combat Defence & Healing rule 19, e.g. Heavenly Tribulation waves).
+var no_heal: bool = false
 
+var _last_dmg_layer: PackedInt32Array = PackedInt32Array([-1, -1])
 var _order: Order
 var _log_enabled: bool
 var _log: Array[FightLogRow] = []
@@ -393,6 +396,7 @@ func pulse(s: FighterState) -> void:
 		inj.next_release = t + CombatConstants.ms(inj.every)
 		s.hp -= amt
 		_side(inj.src_idx).dealt += amt
+		_note_dmg(s, 0)
 	# regeneration; Stagnation dampens both pools by regen_dampen % per stack
 	var stag_n: float = s.st("stagnation")
 	var stag: float = 1.0 + stag_n * k.stagnation_dampen * (curse_scale(s, "stagnation") if stag_n > 0.0 else 1.0) / 100.0
@@ -445,6 +449,8 @@ func pulse(s: FighterState) -> void:
 		var f: float = s.u * k.fatigue_units * pow(float(1 + nf), k.fatigue_pow) * (s.g if k.fatigue_by_realm else 1.0)
 		s.hp -= f
 		s.fat += f
+		if f > 0.0:
+			_note_dmg(s, 3)
 	# expiries: stack batches, then statuses (a status with a lockout cannot return until it ends)
 	if not s.buffs.is_empty():
 		s.buffs = _live(s.buffs)
@@ -894,10 +900,13 @@ func end_status(s: FighterState, sid: String, early: bool = false) -> void:
 func heal(s: FighterState, amount: float, source: String = "", ignore_taken: bool = false) -> void:
 	if s.window_on:   # an extended last act: the side cannot be healed (Effects rule 11)
 		return
+	if no_heal:   # Combat Defence & Healing rule 19 (e.g. Heavenly Tribulation waves)
+		return
 	amount *= 1.0 + s.p.healing + m(s, "healing", null) / 100.0
 	# ignore_taken: a heal its own closing exempts (Still Water)
 	if not ignore_taken:
 		amount *= maxf(1.0 - k.curse_heal_taken_max, 1.0 + m(s, "heal_taken", null) / 100.0)
+		amount /= 1.0 + s.dsum("heal_taken_down")
 	if s.st("withering") > 0.0:
 		var w_eff: float = maxf(-k.curse_heal_taken_max, k.withering_heal_taken * curse_scale(s, "withering"))
 		amount *= 1.0 + w_eff
@@ -1310,8 +1319,11 @@ func hit(att: FighterState, dfn: FighterState, c: float, dtype: StringName, art:
 	if soul_d != 0.0:
 		var sr: float = _soul_res(att, dfn)
 		var sd: float = soul_d / (1.0 + sr / 100.0) if sr >= 0.0 else soul_d * (1.0 + absf(sr) / 100.0)
+		sd *= 1.0 + dfn.dsum("chaos_soul_taken")
 		dfn.hp -= sd
 		dealt += sd
+	if dealt > 0.0:
+		_note_dmg(dfn, 2 if (dtype == &"soul" or (soul_d > 0.0 and dealt <= soul_d + 1e-9)) else _layer_of(dtype))
 	att.dealt += dealt
 	if trig:
 		att.trig_dmg += dealt
@@ -1375,6 +1387,8 @@ func tick(src: FighterState, s: FighterState, amount: float, dtype: StringName, 
 		heal(s, amount * minf(1.0, tc / 100.0), "tick")
 	else:
 		dealt = DefencePath.defend(self, src, s, amount, dtype, null, {"dtype": str(dtype)} if _fx else {}, true)
+	if dealt > 0.0:
+		_note_dmg(s, _layer_of(dtype))
 	src.dealt += dealt
 	if _log_enabled:
 		_row(FightLogRow.Kind.TICK, src.label, &"", StringName(sid), [amount, dealt, s.hp, s.qi])
@@ -1419,8 +1433,13 @@ func soul_hit(att: FighterState, dfn: FighterState, art: ArtDef) -> float:
 				_event(dfn, "soul_taken", {"amount": lh, "art_id": str(art.id), "tags": art.tags_s, "reflected": 1.0})
 			return 0.0
 		dfn.soul_charges = live
+	var cs_mult: float = 1.0 + dfn.dsum("chaos_soul_taken")
+	lh *= cs_mult
+	lq *= cs_mult
 	dfn.hp -= lh
 	dfn.qi = maxf(0.0, dfn.qi - lq)
+	if lh > 0.0:
+		_note_dmg(dfn, 2)
 	att.dealt += lh
 	att.direct_dmg += lh
 	if _log_enabled:
@@ -1497,7 +1516,7 @@ func add_stacks(src: FighterState, target: FighterState, el: String, n: float, d
 ## R22): nothing during its lockout; status resistance and a chance below 1 roll within the chance clamp; a new curse
 ## needs a free curse slot; the duration scales with the source's status_dur, curses last 1 to curse_duration_max
 ## pulses; stacks add up to the cap; the duration restarts; then status_applied. Public for mechanism tests.
-func apply_status(src: FighterState, target: FighterState, spec: StatusSpec) -> void:
+func apply_status(src: FighterState, target: FighterState, spec: StatusSpec, reflected: bool = false) -> void:
 	var sid: String = spec.id
 	if sid == "internal_injury":
 		var ii: FighterState.StatusState = target.statuses.get(sid)
@@ -1517,13 +1536,14 @@ func apply_status(src: FighterState, target: FighterState, spec: StatusSpec) -> 
 		return   # stacking None: a recast while it runs does nothing (Effects Edge Cases; both engines, 2026-11-14)
 	var is_curse: bool = str(d.kind) == "curse"
 	var sctx: Dictionary = {"status": sid, "kind": str(d.kind), "tags": [str(d.kind), sid]} if _fx else {}
-	var chance: float = spec.chance
-	var resist: float = m(target, "status_resist", sctx) / 100.0
-	if chance <= 0.0:
-		return
-	if not (chance >= 1.0 and resist <= 0.0):
-		if rng.randf() >= minf(k.status_chance_max, maxf(k.status_chance_min, chance * (1.0 - resist))):
+	if not reflected:
+		var chance: float = spec.chance
+		var resist: float = m(target, "status_resist", sctx) / 100.0
+		if chance <= 0.0:
 			return
+		if not (chance >= 1.0 and resist <= 0.0):
+			if rng.randf() >= minf(k.status_chance_max, maxf(k.status_chance_min, chance * (1.0 - resist))):
+				return
 	if is_curse and not target.statuses.has(sid):
 		var live: int = 0
 		for other in target.statuses:
@@ -1531,6 +1551,18 @@ func apply_status(src: FighterState, target: FighterState, spec: StatusSpec) -> 
 				live += 1
 		if live >= k.curse_slots:
 			return
+	if is_curse and not reflected and src != target and not target.curse_charges.is_empty():
+		var live_c: Array[int] = []
+		for u in target.curse_charges:
+			if u > t:
+				live_c.append(u)
+		if not live_c.is_empty():
+			live_c.sort()
+			live_c.remove_at(0)
+			target.curse_charges = live_c
+			apply_status(target, src, spec, true)
+			return
+		target.curse_charges = live_c
 	var dur_v: Variant = spec.extra["dur"] if spec.extra.has("dur") else d.get("dur")
 	var has_dur: bool = dur_v != null
 	var dur: float = float(dur_v) if has_dur else 0.0
@@ -1666,7 +1698,7 @@ func evade_chance(att: FighterState, dfn: FighterState) -> float:
 	var ev_m: float = m(dfn, "evade", null) if has_mods(dfn) else 0.0
 	var acc_m: float = m(att, "acc", null) if has_mods(att) else 0.0
 	var dk: float = att.st("drunk")
-	var p_ev: float = dfn.p.evade + w_ev + ev_m / 100.0 - dfn.dsum("evade_down") \
+	var p_ev: float = dfn.p.evade + w_ev + dfn.bsum("evade") + ev_m / 100.0 - dfn.dsum("evade_down") \
 			- (att.p.acc + acc_m / 100.0 + att.bsum("acc") - att.dsum("acc_down")) \
 			+ float(k.status.drunk.acc_down) * dk * (curse_scale(att, "drunk") if dk > 0.0 else 1.0)   # Drunk: aim lost (2026-11-26)
 	return minf(k.evade_cap, maxf(0.0, p_ev))
@@ -1849,6 +1881,18 @@ func _row(kind: FightLogRow.Kind, side: String, hit_kind: StringName, art_id: St
 	_log.append(r)
 
 
+func _note_dmg(target: FighterState, layer: int) -> void:
+	_last_dmg_layer[_idx(target)] = layer
+
+
+static func _layer_of(dtype: StringName) -> int:
+	if dtype == &"phys":
+		return 0
+	if dtype == &"soul":
+		return 2
+	return 1
+
+
 func _result() -> FightResult:
 	var r := FightResult.new()
 	r.t_ms = t
@@ -1876,6 +1920,8 @@ func _result() -> FightResult:
 		r.winner = FightResult.Winner.DRAW
 		r.ending = FightResult.Ending.DRAW
 		r.timed_out = true
+	if r.ending == FightResult.Ending.KNOCKOUT:
+		r.deciding_layer = _last_dmg_layer[1] if r.winner == FightResult.Winner.A else _last_dmg_layer[0]
 	r.a_end = FighterEnd.of(a)
 	r.b_end = FighterEnd.of(b)
 	r.log_rows = _log

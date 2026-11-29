@@ -1,65 +1,152 @@
-# To do (as of 2026-11-20)
+# To do (as of 2026-11-29)
 
 The working list. Tick items off or delete them; newest decisions go in `production/session-logs/decision-log.md`.
 Sources: `production/session-state/active.md`, `design/gdd/systems-index.md`,
+`production/qa/evidence/world-depth-stage11/stage11-balance-and-review.md`,
 `production/gate-checks/gate-systems-design-2026-11-15.md`.
 
 ## 1. Waiting on you (decisions only you can make)
 
-- [ ] **Tree Effects engine choices**: review `design/dao-do/tree-effects-engine.md`, the rule details I settled
-      when a keystone's text left them open (e.g. Glass Meridians +40 on top of 41.6; "N % less" read as `dmg_more`).
-      Both fight engines run on them now.
-- [ ] **Đạo Đồ content review**: your one review of the whole filled tree (7,276 Dao marks; decisions log
-      `design/dao-do/content-decisions.md` #1-34). Playable in the debug terminal: `tree`, `tree targets`, `tree map`.
-- [x] **Đạo Đồ node icons**: committed (10f7509f). Polish deferred to release (user 2026-11-20), listed in art
+- [x] **Tree Effects engine choices**: accepted 2026-11-21 at `65ec2bca` (`production/session-logs/decision-log.md`;
+      `design/dao-do/tree-effects-engine.md`). Both fight engines run on them now; only the 4 out-of-fight tree
+      Effects remain Pending non-combat hosts (tracked under Section 6 Phase C).
+- [x] **Đạo Đồ content review**: approved 2026-11-28 (`design/dao-do/content-decisions.md` #1–35, 7,289 Dao marks on live
+      v5 export).
+- [x] **Đạo Đồ node icons**: committed (`10f7509f`). Polish deferred to release (user 2026-11-20), listed in art
       bible 7.9 "Deferred to release": brightness, crafts vs fortune, F8 fight icons, per-icon pass, engine wiring.
-- [ ] **Map / art style**: pick one of the map style demos (pixel, parchment, ink-wash) for the art bible.
-- [ ] **Small tree calls**:
-  - Metal holds 6 of the 200 breakthrough notables (Wood 49): even it out by land, or leave it?
-  - 257 scoped tree lines match nothing in fights yet (over time, Light, formation, Burn): wait for that content or
-    re-tag?
-  - 38 tree lines have no scope and apply to every hit: keep them that broad?
-- [ ] **Power Rankings calibration**: median NPC win share against the typical fighter is 0.00 at Qi Refining and
-      1.00 from Foundation up. Set a target, or accept it?
+- [x] **Map / art style**: decided 2026-11-22 — carved hardwood & brass illustrated windows + painted far paper
+      campaign map + painted near diorama terrain, installed across the Godot UI.
+- [x] **Small tree & modifier calls**:
+  - [x] Metal holds 6 of the 200 breakthrough notables (Wood 49): kept sparse on purpose (2026-11-28,
+        `content-decisions.md` #35 — Metal is the combat/refining land and travels or uses pills for breakthroughs).
+  - [x] 38 scoped tree lines applying to every hit (`33 × linh_luc_on_hit_pct`, `5 × leech_linh_luc_pct`): ruled
+        "keep them broad" on 2026-11-21 (`production/session-logs/decision-log.md`).
+  - [x] 2 remaining non-Darkness unscoped modifier lines in `depth_gap.py`: `red-debt-rite` rescoped to
+        `attack_pct 10 [bleed]` and `lone-branch-sword` unscoped to `pierce_pct 4 []` (2026-11-28).
+- [x] **Power Rankings calibration (Track 1 complete, `31cd736e`)**: refreshed `combat_reference_fighters.json` &
+      `t6` mirrors to `POST_DAO_DO_TYPICAL`, recalibrated `combat_rankings.json` (`data_version 6c829cf0107774f4`,
+      `k_max = 256`, 0 saturation errors across 2,560 rung gaps, 0/2 Hóa Thần & 0/27 Nguyên Anh clipping), precomputed
+      `assets/data/cast_ratings.json` via `tools/design/ranking/export_cast_ratings.gd` (1,748 living cast + 21 beasts
+      = 1,769 entries), wired `RatingService` digest validation & Rule 16 fallback, and synced
+      `design/gdd/power-rankings.md` & `docs/data-schemas.md`.
 
-## 2. GDD sync (in `design/gdd/*`, the parallel session's files: say who does it)
+## 2. GDD sync
 
-- [ ] Đạo Đồ GDD: rewrite Known gaps for the v5 map in the game (loader plan step 14).
-- [ ] Acceptance criteria the new behaviour contradicts: Realms AC-19, AC-25, AC-68 (numbers now come from the
-      breakthrough curve); Character Stats AC-56 (lifespan bound against 158 tree lifespan lines); AC-KMD-60 (strict
-      drawing thresholds against the frozen map).
-- [ ] Realms: the gate calibration (its Open Question 23), now measured: with the edge 77 / 73 / 37 / 20 %
-      (`production/qa/evidence/dao-do-v5-loader/06-balance-breakthrough-spread.txt`).
-- [ ] `game-concept.md`: still describes the LLM game and the old one-province MVP (gate-check concern 2); unreviewed.
-- [ ] Systems index: rows and Progress Tracker are stale (e.g. Combat "built only as the old duel").
+- [x] **Đạo Đồ GDD (`design/gdd/dao-do.md`)**: rewrote Known gaps for the shipped v5 map loader (`dao_do_map.json`,
+      `DaoDoTree.load_map()`, 55 tree Effects, optimized NPC allocator, `DaoDoScreen` UI), synced stale tool/file
+      references, and added frozen v5 map measurements alongside `AC-KMD-60` (`84bc1692`, 2026-11-28).
+- [x] **Reconciled ACs**: Realms `AC-CG-19`, `AC-CG-25`, `AC-CG-68` synced to the live Đạo Đồ breakthrough curve &
+      `cultivation_rules.gd` pill floor; Character Stats `AC-CS-56` & rule 14 reconciled against the v5 tree's 158
+      filled (131 post-#34 small/notable + 1 keystone `Sun That Never Sets`) `lifespan_pct` lines (`84bc1692`,
+      2026-11-28).
+- [x] **Realms Open Question 23 (`design/gdd/canh-gioi.md`)**: recorded both the v5 loader baseline (`77 / 73 / 37 / 20 %`)
+      and Stage 11B re-validation under land roll + Traits v2 (`70% / 72% / 28% / 19%`, confirming no Realms retune
+      needed; `84bc1692`, 2026-11-28).
+- [x] **`design/gdd/game-concept.md`**: synced from the old one-province LLM loop to the shipped fixed-continent
+      non-LLM authored engine, Đạo Đồ v5, and Godot HUD & illustrated UI while preserving all 5 pillars (`84bc1692`,
+      2026-11-28).
+- [x] **`design/gdd/systems-index.md`**: synced system statuses, Overview, Progress Tracker and Next Steps to the
+      shipped 2026-11-28 codebase (`84bc1692` + post-Track 1 wrap-up).
+- [x] **Darkness (`am`) combat GDD sync (`design/gdd/effects.md`, `design/gdd/combat-damage-types.md`)**: synced for
+      `Shadow Veil` + `Shadow Erosion` stacks (`3941106f`, 2026-11-28).
+- [x] **Power Rankings GDD (`design/gdd/power-rankings.md`)**: synced Core Rule 16a, `AC-PR-58/59`, and
+      `docs/data-schemas.md` alongside post-Đạo-Đồ `combat_reference_fighters.json` & 1,769-entry offline
+      `cast_ratings.json` precompute (`31cd736e`, 2026-11-28).
 
 ## 3. Still to design (your plan: all GDDs first, then one review pass)
 
-- [ ] #46 NPC Relationships (not started).
-- [ ] #12 Codex & Karmic Carryover (not started).
-- [ ] #34 Localization & Hán-Việt Glossary (not started).
-- [ ] GDDs for built systems that have none: character, crafting, cultivation, events, items, session, world
-      (`/reverse-document`).
-- [ ] World Generation authoring: the fixed cast (60-100 people), the chronicle (150-250 landmarks, 300-500 annals),
-      the sect start-state table (its Open Questions 1-3).
-- [ ] Then the one review pass over all GDDs (`/review-all-gdds`), then the Systems Design gate.
+- [x] `#46` NPC Relationships (Approved 2026-11-21 & implemented).
+- [x] `#12` Codex & Karmic Carryover (Approved 2026-11-21 & implemented, `5804f812`).
+- [x] World Generation authoring: shipped in World Depth Stage 8 (`bfc48f75`, `world_history.json`: 50 active / 11
+      fallen sects, 56 depth owners, 1,909 authored people, 965 events, 2,054 ties, 21 beasts).
+- [x] **Core/plumbing reverse-doc + full `/design-review` GDDs (`#1–5`, `#33`, `#36`):** all 7 `APPROVED` (2026-11-28/29;
+      R3/R4 `full` review, `0` blocking items — `data-driven-config.md`, `deterministic-sim-core.md`,
+      `world-database.md`, `time-and-turn.md`, `save-load.md`, `balance-harness.md`, `debug-terminal.md`). See
+      `production/session-logs/decision-log.md` for the 36 `INTENT UNKNOWN` OQs awaiting author ratification and each
+      GDD's Follow-Up Work (plus `decision-log.md`) for surfaced P0/P1 shipped code defects & ADR gaps.
+- [x] **Craft redesign GDDs (`#16`, `#18`):** `#16` Artifact Refining (`design/gdd/artifact-refining.md`, R4 `full`, `0` blocking, 1 non-blocking OQ #4 rec, 20/20 ACs PASS) & `#18` Talismans (`design/gdd/talismans.md`, R5 `lean`, `0` blocking, `0` recommended, 19/19 ACs PASS) `APPROVED` 2026-11-29.
+- [x] **Companion & Market GDDs (`#19`, `#20`):** `#19` Spirit Beasts & Spirit Insects (`design/gdd/spirit-beasts.md`, `CD-GDD-ALIGN APPROVED` 2026-11-29, UX flag `design/ux/beasts-window.md`) & `#20` Market & Spirit Stone Economy (`design/gdd/market.md`, reverse-doc + half-redesign, `CD-GDD-ALIGN APPROVED` 2026-11-29, UX flag `design/ux/market-window.md`), pending independent `/design-review`.
+- [ ] `#34` Localization & Hán-Việt Glossary (not started).
+- [ ] Remaining 4 built systems without full GDDs (queued as reverse-doc candidates: `#11`, `#24`, `#32`, `#35`).
+- [ ] Author ratification of the 36 `INTENT UNKNOWN` OQs across `#1–5`, `#33`, `#36` (and triage of P0/P1 code defects
+      & ADR gaps), then the one review pass over all GDDs (`/consistency-check` + `/review-all-gdds`), then the Systems
+      Design gate.
 
-## 4. Built in design, not yet in the game (the big build items)
+## 4. Build items (shipped & remaining)
 
-- [ ] **Game UI in Godot** (#37): nothing player-facing yet beyond the debug terminal. Groundwork: fight-screen UX
-      spec, replay viewer mock-up, painted icons.
-- [ ] **Fixed continent** (#25 Travel & Map, #27 World Gen): the game still runs the old place graph and random
-      generator.
-- [ ] Sects redesign (#26, built thin), Regional Economy & Trade (#43), Trade Goods (#45).
-- [ ] Event Engine chain/story layer (#23), Quests (#31), NPC Interaction verbs (#30), NPC Traits (#42).
-- [ ] Heavenly Tribulation (#22), The Way (#39).
-- [ ] **Sect war attrition** (own session; found 2026-11-24): great sects are at war in a third to four fifths of all
-      seasons, and Sects F9's per-season losses (lowest realm first) kill ~700-1,100 of the biggest sect's members per
-      50 years, about its whole Luyện Khí pool every 25-50 years. Same in the old code and with Formula H. Levers: how
-      often wars start and last, and F9's loss share. Evidence and probe: `production/qa/evidence/formula-h/`.
+- [x] **Game UI in Godot (`#37`)**: map-centric HUD, carved hardwood & brass illustrated windows (`CharacterWindow`
+      with C3 talent grades & live `Interact` tab, `SectWindow`, `ProvinceWindow`, `InventoryWindow`, `QuestsWindow`,
+      `RankingsWindow`, `RelationshipsWindow`, `NewsWindow`, `CodexWindow`, `WikiWindow`, `GameMenu`), full-screen
+      `DaoDoScreen`, `AbodeScreen`, `TribulationScreen`, `SuccessionScreen`, and B2 fight screen.
+- [x] **Fixed continent (`#25` Travel & Map, `#27` World Gen, `#48` Provinces)**: `world_continent.json` (705
+      provinces, painted far/near map), `world_history.json` (56 depth owners, 1,909 people, 965 events, 2,054 ties, 21
+      beasts, `bfc48f75`), province land-roll births & F20/F21 sect admission (`c75beac2`).
+- [x] **Sects (`#26`), Regional Economy & Trade (`#43`), Trade Goods (`#45`), Cave Abode (`#47`), NPC Relationships (`#46`)**.
+- [x] **Event Engine (`#23`, `facc5a41`), Template Quests (`#31`, `facc5a41`), NPC Interaction & Dialogue (`#30`,
+      `86fac3cd`), NPC Traits v2 (`#42`, `c5e2ecec`)**.
+- [x] **Heavenly Tribulation (`#22`, `5804f812`, default-on playthrough toggle in `GameMenu` `3941106f`) & Codex / Karmic Carryover
+      (`#12`, `5804f812`)**.
+- [x] **Sect war attrition retune** (Track 2 W1-A, `3941106f`, 2026-11-28): `sects_members.json` + `sect_politics.gd`
+      weariness knobs; 3-seed 50y probe (`production/qa/evidence/sect-war-retune/probe-50y-seeds.txt`) passed all 6
+      acceptance bands.
+- [x] **Combat & Formations quick wins** (Track 2 W1-B/W1-C, `3941106f`, 2026-11-28): real-fight-only
+      `save_fight_meters` writeback, `diagram_always` (`mf-carried-array` / `Diagrams`), and `curse_reflect`
+      (`A Fair Copy`, `thien_xu`, `t34_curse_reflect_exact`).
+- [x] **Darkness (`am`) element stacks** (Track 3, `3941106f`, 2026-11-28): `Shadow Veil` buff + `Shadow Erosion`
+      debuff (`equalfit --dark` `+0.000`), `The Banner Is Raised` + all 9 `attack_pct [am]` lines wired,
+      `t35_darkness_erosion_exact` parity green.
+- [x] **Power Rankings offline precompute** (Track 1, `31cd736e`, 2026-11-28): `POST_DAO_DO_TYPICAL`
+      `combat_reference_fighters.json` & `t6` mirrors, `combat_rankings.json` recalibration (`data_version
+      6c829cf0107774f4`, `k_max = 256`, 0 saturation errors across 2,560 rung gaps, 0/2 Hóa Thần & 0/27 Nguyên Anh
+      clipping), offline `export_cast_ratings.gd` -> `assets/data/cast_ratings.json` (1,748 living cast + 21 beasts =
+      1,769 entries), `RatingService` digest validation & Rule 16 fallback, and `design/gdd/power-rankings.md` /
+      `docs/data-schemas.md` sync.
+- [x] **Track 4 GDD sync** (`84bc1692`, 2026-11-28): `dao-do.md`, `canh-gioi.md`, `character-stats.md`,
+      `systems-index.md`, `game-concept.md`, and `production/todo.md`.
+- [ ] **Unbuilt systems**: The Way (`#39`), Audio (`#38`), Localization (`#34`), spirit insects (`#19`), and the
+      side-tree tab for techniques & items.
+- [ ] **Approved craft builds & UX specs (`#16`, `#18`)**: Phase 4 `/ux-design` specs (`design/ux/refining-window.md`,
+      `design/ux/talisman-screen.md`) and full implementation of `#16` Artifact Refining & `#18` Talismans from their
+      approved GDDs (replacing early stubs + adding the 8 R2–R4 prerequisite materials in `items_materials.json` /
+      `map_resources.json` with Continent 11 `S_own > 0` sourcing).
+- [ ] **Deferred combat records**: 31 multi-fighter / ally-counting records remain parked in
+      `design/world/depth/builds/postponed-2026-11-26.json` until multi-fighter combat is built.
+- [ ] **Art backlog (parallel art session — do not touch here)**: 21 Spirit Beast portraits + 80 v2 trait medallions
+      (currently rendered cleanly with `PlaceholderArt`).
+- [x] **Non-blocking Stage 11 minor advisories**: resolved 2026-11-28 — removed legacy `"still"` tag on `the-pivot-does-not-turn`, added 2 place-catalogue `levels` each for moved seats `214` (Băng Tâm Các), `184` (Lê Hoa Am), and `193` (Lễ Tuyền Phái), and confirmed the 12 unmoved minor seats were already fixed in `cc1a2233`.
 
 ## 5. Housekeeping
 
-- [ ] A hung NPC cohort probe (Godot PID 28540) is left over; `taskkill /PID 28540 /T /F` if it is still there.
-- [ ] `active.md` is 577 lines: rotate the narrative into `production/session-logs/`
-      (`bash .claude/scripts/rotate-session-state.sh`).
+- [x] `production/session-state/active.md` rotated (1,475 lines -> `production/session-logs/session-state-2026-11-28.md`,
+      2026-11-28).
+
+## 6. Next Session Continuity Plan (Start Here)
+
+- **Phase A — User reviews & small calls (COMPLETE 2026-11-28; start at Phase B)**
+  - [x] Đạo Đồ v5 filled content review (`design/dao-do/content-decisions.md` #1–35, approved; Metal 6/200 breakthrough notables intentionally kept sparse).
+  - [x] Rule on the 2 remaining non-Darkness unscoped modifier lines (`red-debt-rite` -> `attack_pct 10 [bleed]`, `lone-branch-sword` -> `pierce_pct 4 []`).
+  - [x] Resolve Stage 11 minor advisories (`the-pivot-does-not-turn` legacy `"still"` tag removed; 2 `levels` added for seats 214/184/193; 12 minor seats confirmed fixed in `cc1a2233`).
+- **Phase B — Complete GDD coverage & single holistic review gate (start here next session)**
+  - [x] Reverse-document & `full` `/design-review` the 7 core/plumbing systems (`#1–5`, `#33`, `#36` — all 7 `APPROVED` R3/R4, `0` blocking, 2026-11-28/29; see `production/session-logs/decision-log.md` for the 36 `INTENT UNKNOWN` OQs awaiting author ratification and consolidated P0/P1 code-defect / ADR backlog).
+  - [x] Redesign & `APPROVED` `#16` Artifact Refining (R4 `full`, `0` blocking) & `#18` Talismans (R5 `lean`, `0` blocking) — 2026-11-29 (commit `7b8db322`).
+  - [x] **`#19` Spirit Beasts & Spirit Insects (*Linh Thú & Linh Trùng*)** — redesigned in `design/gdd/spirit-beasts.md` (`CD-GDD-ALIGN APPROVED` 2026-11-29; UX flag `design/ux/beasts-window.md`; pending independent `/design-review` & commit).
+  - [x] **`#20` Market & Spirit Stone Economy** — reverse-documented + half-redesigned in `design/gdd/market.md` (`CD-GDD-ALIGN APPROVED` 2026-11-29; UX flag `design/ux/market-window.md`; closes provisional `#16`/`#18`/`#19` market links, `Công Pháp` Rule 18, `modifiers.md` `buy_price_pct`/`sell_price_pct`, and `#43` OQ 3; pending independent `/design-review` & commit).
+  - [ ] **`#11` Progression Edges** (*Thiên Mệnh*, *Cơ Duyên*, NPC edges) — currently quick spec `design/quick-specs/progression-and-edges.md`.
+  - [ ] **`#24` NPC Build Generation** — no GDD yet (v5 Đạo Đồ allocator + `#16` OQ #5 NPC simulated `natal_seasons`).
+  - [ ] **`#32` Achievements (*Thành Tựu*)** — currently quick spec `design/quick-specs/phu-luc-linh-thu-thanh-tuu.md`.
+  - [ ] **`#35` Guidance Layer** (Advisor, change line, tutorial role) — no GDD yet.
+  - [ ] **`#34` Localization & Hán-Việt Glossary** GDD (not started).
+  - [ ] *(Optional)* **Great Projects** GDD (`production/plans/handoff-great-projects.md`).
+  - [ ] **Author ratification of the 36 `INTENT UNKNOWN` OQs** across `#1–5`, `#33`, `#36` + triage/remediation of surfaced P0/P1 shipped code defects & ADR gaps (`Required ADR #1`, `Required ADR #5`, `ADR-0002` D4, `ADR-0005`, `ADR-0006`, `ADR-0007`, `ADR-0008:111`) in `production/session-logs/decision-log.md`.
+  - [ ] **Single end-of-design review gate:** `/consistency-check` + `/review-all-gdds` across all GDDs (including the 13 `Designed`/`In Review` systems: `#6–10`, `#13`, `#15`, `#23`, `#25`, `#27`, `#28`, `#30`, `#39`), followed by `/gate-check` (Systems Design / Vertical Slice gates).
+- **Phase C — UX specs, approved craft implementations, unbuilt systems & perf**
+  - [ ] **Phase 4 `/ux-design` specs** for the two newly approved workshops: `design/ux/refining-window.md` (`#16`) and `design/ux/talisman-screen.md` (`#18`).
+  - [ ] **Implement `#16` Artifact Refining & `#18` Talismans** from their approved GDDs (replacing early stubs + adding the 8 R2–R4 prerequisite materials in `items_materials.json` / `map_resources.json` with Continent 11 `S_own > 0` sourcing).
+  - [ ] **`#39` The Way (*Đạo*)** — draw the remaining 93 of 94 Ways & implement.
+  - [ ] **`#38` Audio** *(separate thread in progress)* and **`#34` Localization** implementation.
+  - [ ] **Spirit insects** inside `#19`, **side-tree tab** for cultivation techniques & items, and the **4 pending out-of-fight Đạo Đồ Effects**.
+  - [ ] *(Optional)* Integer-keyed combat hot loop (`design/gdd/power-rankings.md` OQ 9).
+- **Phase D — Art integration & release polish**
+  - [ ] Verify and wire the 21 Spirit Beast portraits + 80 v2 trait medallions once finished by the parallel art session (**do NOT edit `assets/portraits/` outside the art session**).
+  - [ ] *(Optional)* Multi-fighter combat for the 31 parked records (`design/world/depth/builds/postponed-2026-11-26.json`).
+  - [ ] Pre-release checklists (`/release-checklist`, `/launch-checklist`, art bible 7.9 deferred icon polish).

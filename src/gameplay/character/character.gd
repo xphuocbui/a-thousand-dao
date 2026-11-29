@@ -159,6 +159,32 @@ var attitude: int = 0
 ## Season index of the last conversation with the player (NPCs only).
 var last_talk_season: int = -1
 
+# --- NPC Interaction & Dialogue (#30) ---------------------------------------------
+## Focus share (0.0..1.0) consumed by timed interactions this season (GDD Rule 4).
+var season_time_used: float = 0.0
+## Temporary seasonal stat buffs from interactions [{source, stat, value, expires_season}].
+var interaction_buffs: Array = []
+## F7 heart-demon amount already incurred from acting against traits this season (capped per season).
+var heart_demon_used: float = 0.0
+## Active quest visit stages [{quest_id, npc_id, completed}] completed by greeting the target (AC-NI-12).
+var active_visits: Array = []
+## Remembered interaction deed flags on this person ({flag: value}; mirrored to NPC "flags" in WorldDB).
+var interaction_flags: Dictionary = {}
+
+# --- Heavenly Tribulation (#22) ---------------------------------------------------
+## Lasting stat buffs earned by surviving Heavenly Tribulations
+## ([{step_id, source, label, mods: [{stat, value}]}]).
+var tribulation_buffs: Array = []
+
+# --- Template Quests (#31) --------------------------------------------------------
+## Permanent stat boons earned from Major/Legendary quests
+## ([{quest_id, title, mods: [{stat, value}]}]).
+var quest_boons: Array = []
+## Cumulative lifetime W spent on quest lasting gains (boons + Đạo Đồ points; cap quest_gain_cap_w = 48 W).
+var quest_gain_total_w: float = 0.0
+## Cumulative lifetime Đạo Đồ points earned from quests (cap quest_tree_point_cap = 3).
+var quest_tree_points_used: int = 0
+
 
 ## Thiên phú value (base, before tree/item bonuses).
 func base_stat(stat_id: String) -> int:
@@ -221,6 +247,13 @@ func to_dict() -> Dictionary:
 		"perks": perks.duplicate(), "background": background, "bt_fate": bt_fate.duplicate(),
 		"sect_id": sect_id, "sect_rank": sect_rank, "location_id": location_id, "home_id": home_id,
 		"master_id": master_id, "parent_id": parent_id, "attitude": attitude, "last_talk_season": last_talk_season,
+		"season_time_used": season_time_used, "interaction_buffs": interaction_buffs.duplicate(true),
+		"heart_demon_used": heart_demon_used, "active_visits": active_visits.duplicate(true),
+		"interaction_flags": interaction_flags.duplicate(true),
+		"tribulation_buffs": tribulation_buffs.duplicate(true),
+		"quest_boons": quest_boons.duplicate(true),
+		"quest_gain_total_w": quest_gain_total_w,
+		"quest_tree_points_used": quest_tree_points_used,
 	}
 
 
@@ -242,7 +275,14 @@ static func from_dict(d: Dictionary) -> Character:
 	c.tie_rows = Array(d.get("tie_rows", [])).duplicate(true)
 	c.met_list = Array(d.get("met_list", [])).duplicate()
 	c.diagram = Dictionary(d.get("diagram", {})).duplicate(true)
+	if c.diagram.has("level"):
+		c.diagram["level"] = int(c.diagram["level"])
+	if c.diagram.has("lay"):
+		c.diagram["lay"] = bool(c.diagram["lay"])
 	c.known_diagrams = Array(d.get("known_diagrams", [])).duplicate(true)
+	for kd in c.known_diagrams:
+		if kd is Dictionary and (kd as Dictionary).has("level"):
+			(kd as Dictionary)["level"] = int((kd as Dictionary)["level"])
 	c.is_beast = bool(d.get("is_beast", false))
 	var tp: Dictionary = d.get("thien_phu", {})
 	for k in tp.keys():
@@ -312,4 +352,54 @@ static func from_dict(d: Dictionary) -> Character:
 	c.parent_id = str(d.get("parent_id", ""))
 	c.attitude = int(d.get("attitude", 0))
 	c.last_talk_season = int(d.get("last_talk_season", -1))
+	c.season_time_used = clampf(float(d.get("season_time_used", 0.0)), 0.0, 1.0)
+	c.interaction_buffs = []
+	var raw_buffs: Array = Array(d.get("interaction_buffs", d.get("season_buffs", [])))
+	for raw_b in raw_buffs:
+		if raw_b is Dictionary and str((raw_b as Dictionary).get("stat", "")) != "":
+			var bd: Dictionary = raw_b as Dictionary
+			c.interaction_buffs.append({
+				"source": str(bd.get("source", "Giao tế")),
+				"stat": str(bd.get("stat", "")),
+				"value": float(bd.get("value", 0.0)),
+				"expires_season": int(bd.get("expires_season", 0)),
+			})
+	c.heart_demon_used = maxf(0.0, float(d.get("heart_demon_used", 0.0)))
+	c.active_visits = Array(d.get("active_visits", [])).duplicate(true)
+	c.interaction_flags = Dictionary(d.get("interaction_flags", d.get("flags", {}))).duplicate(true)
+	c.tribulation_buffs = []
+	for raw_tb in Array(d.get("tribulation_buffs", [])):
+		if raw_tb is Dictionary:
+			var tb: Dictionary = (raw_tb as Dictionary).duplicate(true)
+			var clean_mods: Array = []
+			for rm in Array(tb.get("mods", [])):
+				if rm is Dictionary and str((rm as Dictionary).get("stat", "")) != "":
+					clean_mods.append({
+						"stat": str((rm as Dictionary).get("stat", "")),
+						"value": float((rm as Dictionary).get("value", 0.0)),
+					})
+			tb["mods"] = clean_mods
+			c.tribulation_buffs.append(tb)
+	c.quest_boons = []
+	for raw_qb in Array(d.get("quest_boons", [])):
+		if raw_qb is Dictionary:
+			var qb: Dictionary = (raw_qb as Dictionary).duplicate(true)
+			var clean_qmods: Array = []
+			for rm in Array(qb.get("mods", [])):
+				if rm is Dictionary and str((rm as Dictionary).get("stat", "")) != "":
+					clean_qmods.append({
+						"stat": str((rm as Dictionary).get("stat", "")),
+						"value": float((rm as Dictionary).get("value", 0.0)),
+					})
+			qb["mods"] = clean_qmods
+			c.quest_boons.append(qb)
+	c.quest_gain_total_w = maxf(0.0, float(d.get("quest_gain_total_w", 0.0)))
+	var raw_qtp: Variant = d.get("quest_tree_points_used", 0)
+	if raw_qtp is Dictionary:
+		var tp_sum: int = 0
+		for v in (raw_qtp as Dictionary).values():
+			tp_sum += int(v)
+		c.quest_tree_points_used = maxi(0, tp_sum)
+	else:
+		c.quest_tree_points_used = maxi(0, int(raw_qtp))
 	return c

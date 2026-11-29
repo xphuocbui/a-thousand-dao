@@ -11,11 +11,15 @@ extends RefCounted
 ## var news: Array = ticker.tick(rng, year, season)   # event ids logged this season
 ## [/codeblock]
 
+const _EventEngine = preload("res://src/gameplay/events/event_engine.gd")
+
 var _gd: GameData
 var _db: WorldDB
 var _builds: BuildGenerator
 ## Power Rankings (rule 11): when set and enabled, a duel is Formulas F's roll on the two ratings instead of chiến lực.
 var ratings: RatingService
+## Event Engine (#23, Rules 19-20): when set, runs the off-screen NPC seasonal event step after S8b.
+var event_engine: _EventEngine
 ## The last season's money flows by kind (WorldMoney.season), for the harness and the economy probe.
 var last_money: Dictionary = {}
 
@@ -94,6 +98,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 		elif realm_index < _gd.realms().size() - 1:
 			# Fate is rolled once per realm at the bình cảnh (ProgressionEdges, per-gate odds); a
 			# fated NPC breaks through within a few years.
+			# Heavenly Tribulation (#22, Rule 1, AC-TK-05): NPC breakthroughs never trigger tribulation.
 			var fate: Dictionary = p.get("bt_fate", {})
 			if int(fate.get("realm", -1)) != realm_index:
 				fate = {"realm": realm_index, "ok": rng.randf() < ProgressionEdges.npc_step_chance(p, _gd, _db).total}
@@ -139,6 +144,18 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 					"delta": int(Ties.cfg(_gd).delta.close_fight_rival), "cause": {"kind": "fight", "event": str(news[-1])}})
 	# NPC Relationships rule 9: S8b, after the season's events
 	news.append_array(TieTick.run(_gd, _db, MapChange.abs_season(year, season)))
+	# NPC Interaction & Dialogue (#30): tick overdue loans & expire temporary seasonal buffs
+	news.append_array(InteractionService.tick_world_season(_gd, _db, abs_season, year, season))
+	# Event Engine (#23, Rules 19-20): off-screen NPC event step using keyed RNG streams
+	if event_engine != null:
+		var seed_str: String = str(_db.get_record("world", "w_meta").get("seed", "0"))
+		var game_seed: int = int(seed_str) if seed_str.is_valid_int() else int(RngUtils.stable_hash(seed_str))
+		var player_id: String = ""
+		for p in _db.living():
+			if bool(p.get("is_player", false)):
+				player_id = str(p.id)
+				break
+		news.append_array(event_engine.run_npc_season(rng, year, season, game_seed, player_id))
 	return news
 
 
@@ -165,12 +182,15 @@ func npc_death(p: Dictionary, year: int, season: int, cause: String, cause_key: 
 	var texts: Dictionary = _gd.world_gen().history.texts
 	var news: Array = []
 	var heir: String = killer if killer != "" else Inheritance.heir_of(_db, _gd, p)
+	# Quests (#31, Rule 10, AC-QS-53..54): snapshot purse before settlement so orphaned quests can check estate solvency
+	p["estate_at_death"] = float(p.get("linh_thach", 0.0))
 	if _db.count(WorldEconomy.TABLE) > 0:   # the purse goes to the killer, the heir, the sect or the lost stash (Formula H)
 		WorldMoney.settle_death(_gd, _db, MoneyLedger.new(_db), p, heir)
 	p["alive"] = false
 	p["death_cause"] = cause
 	p["death_year"] = year
 	_bereave(p, year, season)
+	InteractionService.on_npc_death(_db, str(p.id), year, season)
 	news.append(_log(year, season, text_id, texts, args))
 	TieTick.enqueue(_db, {"kind": "death", "dead": str(p.id), "killer": killer, "known": killer != "", "cause": cause_key,
 		"place": str(p.get("location_id", "")), "event": str(news[-1])})   # NPC Relationships rule 13 at S8b
@@ -195,6 +215,32 @@ func _bereave(dead: Dictionary, year: int, season: int) -> void:
 func _grant(p: Dictionary, id: String, year: int, season: int) -> void:
 	if _gd.registry.has_file(NpcTraits.FILE) and not bool(p.get("is_player", false)):
 		NpcTraits.grant(_gd, p, id, MapChange.abs_season(year, season))
+
+
+## Advances the living world by [param count] seasons without a player (used during Continue-mode
+## rebirth gaps, Codex & Karmic Carryover #12 Rule 4, AC-CK-06). Returns `{year, season, news}`.
+func advance_seasons(rng: RandomNumberGenerator, start_year: int, start_season: int, count: int) -> Dictionary:
+	var spy: int = maxi(1, int(_gd.cultivation_rules().seasons_per_year))
+	var y: int = start_year
+	var s: int = start_season
+	var news: Array = []
+	for _i in maxi(0, count):
+		s += 1
+		if s >= spy:
+			s = 0
+			y += 1
+		news.append_array(tick(rng, y, s))
+	return {"year": y, "season": s, "news": news}
+
+
+## Public entry for sect leader succession when a player or NPC sect leader dies (Tick rule 9).
+func settle_sect_leader(dead: Dictionary) -> String:
+	return _succeed_leader(dead)
+
+
+## Public entry for bereaving close living ties of [param dead] before S8b removes the dead's ties.
+func bereave_close_ties(dead: Dictionary, year: int, season: int) -> void:
+	_bereave(dead, year, season)
 
 
 ## When [param dead] led a sect, its successor (Inheritance.sect_successor) becomes the leader. Returns the new

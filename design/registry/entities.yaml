@@ -55,7 +55,7 @@
 #   in any other shape is reported as unsupported layout, with its number.
 
 version: 1
-last_updated: "2026-11-25"
+last_updated: "2026-11-29"
 
 # ─── ENTITIES ────────────────────────────────────────────────────────────────
 # Named game-world objects: enemies, NPCs, characters, factions, bosses.
@@ -918,6 +918,7 @@ formulas:
     referenced_by:
       - design/gdd/item-database.md
       - design/gdd/trade-goods.md
+      - design/gdd/artifact-refining.md
     variables:
       - grade
       - tier
@@ -1918,6 +1919,7 @@ formulas:
       - design/gdd/sects.md
       - design/gdd/item-database.md
       - design/gdd/trade-goods.md
+      - design/gdd/market.md
     variables:
       - V
       - P
@@ -2072,6 +2074,8 @@ formulas:
     referenced_by:
       - design/gdd/trade-goods.md
       - design/gdd/regional-economy-trade.md
+      - design/gdd/artifact-refining.md
+      - design/gdd/talismans.md
     variables:
       - P_crafted
       - P_inputs
@@ -2130,6 +2134,8 @@ formulas:
       - design/gdd/trade-goods.md
       - design/gdd/item-database.md
       - design/gdd/regional-economy-trade.md
+      - design/gdd/artifact-refining.md
+      - design/gdd/talismans.md
     variables:
       - V_i
       - q_i
@@ -2794,6 +2800,535 @@ formulas:
     notes: "Provinces F6, Victoria 3 rule (user 2026-11-23). RET Formula A multiplies it by the safety term."
     added: 2026-11-23
     revised: ""
+  - name: refine_success
+    status: active
+    source: design/gdd/artifact-refining.md
+    referenced_by:
+      - design/gdd/artifact-refining.md
+      - design/gdd/character-stats.md
+      - design/gdd/provinces.md
+      - design/gdd/npc-traits.md
+    variables:
+      - diff_eff
+      - L
+      - comprehension
+      - Kim
+      - Hoa
+      - refining_success_total
+      - rho_bonus_pp
+    output_range: [0.05, 0.95]
+    expression: "p_base_pp = 100 - diff_eff + 6.0*L + 0.1*comprehension + 0.25*Kim + 0.08*Hoa + rho_bonus_pp; p = clamp(1 - (1 - p_base_pp/100)/(1 + max(0, refining_success_total)/100), 0.05, 0.95)"
+    notes: "Artifact Refining F1 (schema_version 2, pp units matching crafting_refining.json). Failure-divider form matching Alchemy F1; Metal primary (0.25 pp/purity), Fire secondary (0.08 pp/purity); rho_bonus_pp = min(15.0, 8.0*ln(max(rho,1))) on Named, Tier Raise, and Mode B; live StatSheet effective_talent_min=1 yields 0.101 at T4 diff=90 (raw comp=0 yields 0.10), clamping to 0.05 at diff>=96 and 0.95 at upper ceiling; furnace bonus uses two-step caller pre-guards (c.location_id == c.home_id, not entry.left, level > 0) before CaveAbode.eff_level. Back-link owed to modifiers.md:444 (refining_success F -> D)."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: refine_fuel
+    status: active
+    source: design/gdd/artifact-refining.md
+    referenced_by:
+      - design/gdd/artifact-refining.md
+      - design/gdd/regional-economy-trade.md
+      - design/gdd/trade-goods.md
+    variables:
+      - base_value
+      - value_scale
+      - E_mult_pre_crit
+      - E_power_pre_crit
+      - personal_fuel_rate
+      - grade_power_mult
+      - named_fuel_mult
+      - base_fuel_rate
+      - Hoa
+      - furnace_level
+    output_range: [1, "no maximum"]
+    expression: "fuel_cut_raw = 0.003*max(0,Hoa) + 0.03*furnace_level_eff; fuel_cut = 0.40*(fuel_cut_raw/(fuel_cut_raw+0.30)); fuel_custom_unbound = max(1, ceil(base_value*value_scale*E_mult_pre_crit*0.85*(1-fuel_cut) - 1e-6)); fuel_custom_personal = max(1, ceil(base_value*value_scale*E_power_pre_crit*1.00*(1-fuel_cut) - 1e-6)); fuel_named = max(1, ceil(base_value*value_scale*grade_power_mult*1.35*(1-fuel_cut) - 1e-6)); furnace_level_eff uses two-step caller pre-guards (c.location_id == c.home_id, not entry.left, level > 0) before CaveAbode.eff_level"
+    notes: "Artifact Refining F2. v_mat = [30, 120, 450, 1200, 2400] (min_rarity 1/2/3/4/4); Custom Forging V_cat = 0 (decoupled catalysts restricted to Named & Tier Raise), Formula I over V_struct only; named_mat_mult [1.0, 1.2, 1.5, 2.0]; blueprint_min_tier [0, 0, 1, 2]; Unbound 0.85 (Formula J fine-grid peak 1.4789 <= 1.50 @0.60 & 1.9522 <= 2.00 @0.792), Personal Soul-Imprint 1.00 (bound: true), Named 1.35 (bound: true, telescoping with raise_fuel_mult = 1.35), rho_fuel_k = 0.0; asymptotic fuel_cut < 0.40; player fuel routed via MoneyLedger.player_pay(db, c, \"\", fuel, \"burn_craft\"); NPC workshop fuel burned inside WorldMoney.season after _baskets from pool:<sect_id> via (float(m.crafted[cid].get(\"out\", 0.0)) / max(0.1, ps_m)) * base_fuel_rate; theoretical asymptote 1.8162 @0.60 / 2.3974 @0.792 (< 2.5); 8 new R2-R4 materials require explicit map_resources.json resource_kind & Continent 11 S_own > 0."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: refine_grade_roll
+    status: active
+    source: design/gdd/artifact-refining.md
+    referenced_by:
+      - design/gdd/artifact-refining.md
+      - design/gdd/item-database.md
+      - design/gdd/npc-traits.md
+    variables:
+      - L
+      - avg_rarity
+      - refine_grade_chance
+      - tier
+      - rho
+      - furnace_level
+      - khi_van
+    output_range: [0, 4]
+    expression: "grade_cap = clamp(1 + floor(L/2) + floor(avg_rarity - min_rarity[tier] + 0.5) + floor(max(0, refine_grade_chance)/10), 0, min(4, tier + 2)); s = 1 + 0.65*ln(max(rho,1)) + 0.25*max(0, avg_rarity - min_rarity[tier]) + 0.025*max(0, refine_grade_chance) + 0.08*furnace_level_eff; w(g) = base_weight[g]*s^g; khi_van crit 0.0015 -> min(4, grade_pre_crit + 1) (Custom only); furnace_level_eff uses two-step caller pre-guards (c.location_id == c.home_id, not entry.left, level > 0) before CaveAbode.eff_level"
+    notes: "Artifact Refining F3. HR-1 grade_cap formula & grade_pre_crit (universal grade_cap <= min(4, tier + 2)). craft:refining (forge_scarred) clamps Phàm (0) rolls upward to min(1, grade_cap) without renormalizing higher grades. Uses canonical refine_grade_chance (modifiers.md:452, W=1.5); under live StatSheet effective_talent_max = 150, max live p_crit = 0.225 (crit_cap = 0.50 defensive ceiling)."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: refine_affix_bias
+    status: active
+    source: design/gdd/artifact-refining.md
+    referenced_by:
+      - design/gdd/artifact-refining.md
+      - design/gdd/item-database.md
+    variables:
+      - a_weight
+      - affix_bias_k
+      - affix_elem_share_min
+      - match_share
+    output_range: "1.0x-3.0x base weight (effective weight 5.0-60.0 for eligible affixes; 0 if excluded)"
+    expression: "w_eff(a) = a_weight * (1 + 2.0 * match_share(a)) for element/resource_kind rows with V_struct share >= 0.25"
+    notes: "Artifact Refining F4. Reads map_resources.json:resource_kind (aligned with WorldEconomy.kind_of & trade.good_class; never hardcoded IDs); V_struct-only (V_cat = 0) with >= 25% share floor preventing 1% splash exploits; phong nguyen_to rule (element == \"phong\" only -> 1.0x base weight 15 on 5-element table); Water/Wood/Earth combat-reworked; variant-element custom convergence supported."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: tier_raise_cost
+    status: active
+    source: design/gdd/artifact-refining.md
+    referenced_by:
+      - design/gdd/artifact-refining.md
+      - design/gdd/item-database.md
+      - design/gdd/regional-economy-trade.md
+    variables:
+      - delta_base_val
+      - grade_power_mult
+      - raise_fuel_mult
+      - V_mat
+      - fuel_cut
+      - commission_fuel_mult
+    output_range: [1, "no maximum"]
+    expression: "fuel_raise_base = max(1, ceil(1.35 * max(1, base_value*(scale[t+1]-scale[t])) * grade_power_mult - 1e-6)); personal = ceil(fuel_raise_base*(1-fuel_cut) - 1e-6); commission = ceil(1.50*fuel_raise_base - 1e-6); V_raise = V_mat[t+1]"
+    notes: "Artifact Refining F5. Closes item-database.md OQ 17. raise_fuel_mult 1.20 -> 1.35 (telescoping parity with named_fuel_mult = 1.35, T3->T4 Cuc Phi Kiem 210,600 LT / base=25 263,250 LT < 300k DT cap, rho_fuel_k = 0.0); permanent bound: true across owner death (item-database.md Rules 13-14) + 0-LT Discard / Relinquish (restricted strictly to kind == \"artifact\" && bound == true, active-quest guard, unique_return_years = 50) and player fuel via MoneyLedger.player_pay(db, c, \"\", fuel, \"burn_craft\"); refuses 0/0 jewellery / T4 / base == null; preserves origin_market, maker_id, natal_seasons; safe failure; non-refiner Master Refiner Commission at seats with active artifact_forge (1.5x, 0 XP)."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: temper_cost
+    status: active
+    source: design/gdd/artifact-refining.md
+    referenced_by:
+      - design/gdd/artifact-refining.md
+      - design/gdd/npc-traits.md
+      - design/gdd/regional-economy-trade.md
+    variables:
+      - base_value
+      - value_scale
+      - grade_power_mult
+      - delta_power_mult
+      - V_mat
+      - elevate_mat_mult
+      - lock_mult
+      - fuel_cut
+    output_range: [1, "no maximum"]
+    expression: "Mode A: V = ceil(0.5*V_mat[t] - 1e-6), fuel = max(1, ceil(0.50*base_value*value_scale*grade_power_mult*lock_mult*(1-fuel_cut) - 1e-6)); Mode B: V = ceil(1.0*V_mat[t] - 1e-6), fuel = max(1, ceil(2.50*base_value*value_scale*delta_power_mult*(1-fuel_cut) - 1e-6))"
+    notes: "Artifact Refining F6. Rolled artifacts only (including rolled jewellery); V_cat = 0, rho_fuel_k = 0.0; Mode A lock requires affixes.size() >= 2, excludes locked ID, lock_mult 2.0 (1.0 with craft:refining), no bound flag (delta_value=0); Mode B capped at HR-1 grade_cap <= min(4, tier+2), khi_van crit disabled, sets permanent bound: true, uses rho_bonus_pp; both preserve origin_market/maker_id/natal_seasons; safe failure."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: natal_nourish_mult
+    status: active
+    source: design/gdd/artifact-refining.md
+    referenced_by:
+      - design/gdd/artifact-refining.md
+      - design/gdd/item-database.md
+      - design/gdd/combat.md
+      - design/gdd/combat-defence.md
+    variables:
+      - natal_seasons
+      - seasons_per_year
+      - natal_k
+    output_range: [0, "no maximum"]
+    expression: "natal_bonus_pct = 5.0 * sqrt(max(0, natal_seasons / 4.0)); effective_stat = base_stat * (1 + natal_bonus_pct / 100)"
+    notes: "Artifact Refining F7. Supersedes legacy nurtured_id/nurture_years/0-season nurture (legacy migration on owned equipped WorldDB item: natal_seasons = nurture_years*4). Step 9b seasonal tick (0 after attune season; refuses 0/0 jewellery); updates both EquipSlots.assign (slots.extra[0]) and CombatPower.controlled (single_artifact selects slots.extra[0]); pause trigger via negative artifact_slots modifier reducing extra_limit to 0 (no wipe); multiplicative with single_artifact 2.5x in FighterCompiler (a_b/a_w routing); Cap #3 gives +1 extra slot & 2x rate (equip_slots.gd:90-92 reconciliation in OQ #3); confirmed voluntary reset (+0 HD), involuntary loss (+8 HD)."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: khi_dao_xp
+    status: active
+    source: design/gdd/artifact-refining.md
+    referenced_by:
+      - design/gdd/artifact-refining.md
+      - design/gdd/character-stats.md
+    variables:
+      - xp_base
+      - op_xp_mult
+      - fail_xp_fraction
+      - xp_per_level
+    output_range: [0, 9]
+    expression: "xp_gain = xp_base[tier] * op_xp_mult[op] * (1.0 if success else 0.5); xp_to_next(L) = 100 * (L + 1); while-loop multi-level overflow, clamps xp=0 at L=9"
+    notes: "Artifact Refining F8. xp_base = [40, 80, 140, 220, 320]; op_xp_mult Custom 1.0, Named 1.5, Tier Raise 1.0, Temper A 0.5, Temper B 0.75, Commission 0.0 (retires named_xp_mult); stretch attempts at max(0, min_level - 1) matching Alchemy Rule 4."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: talisman_draw_success
+    status: active
+    source: design/gdd/talismans.md
+    referenced_by:
+      - design/gdd/talismans.md
+      - design/gdd/character-stats.md
+      - design/gdd/provinces.md
+      - design/gdd/npc-traits.md
+    variables:
+      - diff_eff
+      - L
+      - than_hon
+      - Thuy
+      - Elem_match
+      - talisman_success_total
+      - altar_level_eff
+      - altar_success_per_level
+    output_range: [0.05, 0.95]
+    expression: "p0 = (100 - diff_eff + 6*L + 0.2*(than_hon - 50))/100; fail_raw = max(0.0, 1 - p0 - 0.0008*max(0, Thuy) - 0.0015*max(0, Elem_match)); p_draw = clamp(1 - fail_raw/(1 + max(0, talisman_success_total)/100), 0.05, 0.95)"
+    notes: "Talismans F1. Failure-divider form (D op) matching Alchemy/Refining F1; talisman_success_total reads unclamped sheet.total(\"talisman_success\") before the max(0, ...) divisor floor; Soul Strength primary, Water secondary ink affinity (0.08 pts/purity), matching element bonus (0.15 pts/purity; sealed_art.element source for Phù Bảo Elem_match); phu_bao_base_difficulty = 55 (diff_eff 90/100/110); altar_level_eff via CaveAbode.eff_level (cave-abode.md:67-68: Active, Fading at remaining level > 0, and raise-in-progress Building; 0 on initial L0->L1 Building, Dormant, Left, or away); home talisman_altar (altar_success_per_level = 4) and sect talisman_hall never stack (higher bonus only)."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: talisman_ink_and_yield
+    status: active
+    source: design/gdd/talismans.md
+    referenced_by:
+      - design/gdd/talismans.md
+      - design/gdd/trade-goods.md
+      - design/gdd/regional-economy-trade.md
+      - design/gdd/npc-traits.md
+    variables:
+      - unit_value
+      - yield_base
+      - ink_frac
+      - Thuy
+      - talisman_ink_pct
+      - altar_level_eff
+      - khi_van
+    output_range: [1, "no maximum"]
+    expression: "V_struct >= V_mat_talisman[tier] (catalysts excluded from V_struct); d_raw = 0.0025*max(0, Thuy) + max(0, -talisman_ink_pct/100) + 0.03*altar_level_eff; discount = 0.50*d_raw/(d_raw + 0.50); penalty_mult = 1 + max(0, talisman_ink_pct/100); ink_mult = (1 - discount)*penalty_mult; ink = max(1, ceil(0.625*unit_value*yield_base*ink_mult - 1e-6)); ink_net = ink if success else max(1, ink - floor(0.50*ink)*calligrapher); yield = yield_base + calligrapher_1 + (p_altar = altar_level_eff/(altar_level_eff+10)) + khi_van_crit; ink_npc_paid[m] = min(money.balance(\"pool:%s\" % m.sect_id), sum(0.625 * out[m,c] / max(0.05, ps_at[m,c])))"
+    notes: "Talismans F2. Strict V_struct vs. catalyst decoupling (matching artifact-refining.md:49); V_mat_talisman = [10, 55, 300, 1600, 9000]; value_scale = [1, 6, 35, 200, 1200]; Slotted Combat yield_base = 6, base_value = 4; altar_level_eff via CaveAbode.eff_level; F2 RNG draw order (1) F1 success -> (2) altar_bonus_yield -> (3) crit_bonus_yield; asymptotic ink_mult > 0.50 (modifiers.md rule 7); atomic ink_net booked ONCE via MoneyLedger.player_pay(db, c, \"\", ink_net, \"burn_craft\") & player_net; Formula E tier-based class mapping (talisman, min(4, tier + 1)); NPC workshop ink paid strictly from pool:<m.sect_id> in unified sorted cid burn order (talisman1..4) executed inside WorldMoney.season() immediately after _baskets (world_money.gd:38) (AC-RE-60, AC-RE-51); smart-default picker Step 2 qualifying-substrate fallback + herb sort (herb_value asc, age asc, origin_market asc, item_id asc); exact ink_asym = max(1, ceil(0.625*uv*yield_base*0.50 - 1e-6)) and AC-TL-03b Trade Goods Formula J margins (<= 1.677 at 0.60; <= 2.213 Prep / <= 1.821 Utilities / <= 0.561 pha_canh at 0.792); real-item quantized buy-vs-draw (than_hanh bv=40, an_than bv=42); pha_canh excluded from generic Market shelves (alchemy.md:39)."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: talisman_combat_scale
+    status: active
+    source: design/gdd/talismans.md
+    referenced_by:
+      - design/gdd/talismans.md
+      - design/gdd/combat.md
+      - design/gdd/combat-defence.md
+      - design/gdd/modifiers.md
+    variables:
+      - U_r
+      - stage_eff
+      - c_art
+      - s_tal
+      - y_4_other
+      - W4_standing
+      - W4_shield
+      - W4_tal
+      - W4_tal_base
+      - cleanse_share_talisman
+      - talisman_equiv_cost_share
+      - prep_base_pts
+      - talisman_power_pct
+    output_range: "slotted attack base = U_r[tier]*stage_eff*(c_art+coef_add); cast ward S_tal,0 = s_tal*U_r[tier]*stage_eff; L4/W4/B4 cap 150"
+    expression: "slotted_attack_base = U_r[tier]*stage_eff*(c_art + coef_add); slotted_l4 = +tp if tp>=0 else L1(max(-50, tp)); W4_standing = 1 + min(150, y_4_other)/100; W4_shield = 1 + min(150, y_4_other + prep_pts_eff)/100; W4_tal_base = 1 + min(150, y_4_other + prep_tal_pts)/100; W4_tal = 1 + min(150, y_4_other + prep_tal_pts + max(0, tp))/100; 1 + ws_tal/100 = (1 + ws_base/100)*(W2*W3*W4_tal*W5)/w_ref; slotted_ward_S = s_tal*U_r[tier]*stage_eff*(1 + ws_tal/100)*(1.0 if tp>=0 else max(0.50, 1 + tp/100)); prep_non_talisman = prep_base_pts[tier]*max(0.50, 1 + tp/100) into L4/W4_shield/B4; prep_on_talisman = prep_base_pts[tier]"
+    notes: "Talismans F3. Native Combat U_r = [6.31, 15.85, 39.81, 100.0, 251.19]; Talisman Art Lint cost_share = 0, cooldown in [2.0, 12.0], talisman_equiv_cost_share = 0.05 (hoa_cau c_art = 2.60, default guard own spiritual power <= 50%); Talisman Ward Lint (kappa_equiv = 0.05, kim_cuong s_tal = 4.5, cd = 6.0 s, dur = 4.0 s); talisman_power_pct routes into L4 (attack) or clean W4_tal / 1 + ws_tal/100 separation (ward; W4_standing/W4_shield/W4_tal separation so dual-payload wards scale shield payload only under huyen_thuan_phu, never W4_standing / Common Ward, zero W1, zero double-dip on prep); thanh_tam cleanse (unscaled by talisman_power_pct, unshifted by khi_van, floor(x) + seeded fractional roll on epsilon guard x - floor(x) > 1e-6 per active cleansable debuff batch using Combat Formulas I RNG stream, tags: [\"talisman\",\"thuy\",\"cleanse\"], debuff cleanse locks per effects.md:241, 359, 607, 708-709, default guard \"own cleansable debuff/curse >= 1\"); canonical [kim] (canh_kim_phu) / B4 body_more (thiet_cot_phu) / shield-payload wards only (never Common Ward, kim_cuong eligible, disabled/refused when none slotted) W4_shield (huyen_thuan_phu), no unscoped prep row; prep_base_pts = [12, 16, 20, 25, 30]; leech_linh_luc_pct added to 0-mana exemption; Phá Cảnh Phù locked +5 pp (unscaled); effects.md:704 (Talisman Sleeve) & owed effects.md:729 (Paid in Advance) back-link."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: talisman_use_and_keep
+    status: active
+    source: design/gdd/talismans.md
+    referenced_by:
+      - design/gdd/talismans.md
+      - design/gdd/combat.md
+      - design/gdd/thien-kiep.md
+      - design/gdd/dao-do.md
+    variables:
+      - base_stock
+      - talisman_stock
+      - talisman_keep_pct
+    output_range: "stock >= 3; p_keep [0, 1)"
+    expression: "fight_stock_cap = 3 + max(0, floor(talisman_stock)); p_keep = max(0, talisman_keep_pct) / (max(0, talisman_keep_pct) + 100)"
+    notes: "Talismans F4. base_stock = 3 (paired with yield_base = 6); hyperbolic dampened keep roll (keep_half_k = 100, strictly < 1.0); subsumes Đạo Đồ Capability #13 (+30 pp); normal-fight p_keep RNG draw order (Offense Prep -> Defense Prep -> Slotted by ascending slot index [ordinary then free_slots] then firing index); Tribulation isolated (tribulation_id, \"talisman_keep\") draw order (Offense Prep -> Defense Prep -> Slotted) on both Survival & Death (AC-TK-20/31/53); universal multi-stack deduction order (bound: true first -> lexicographically smallest origin_market -> lowest item_id) across ALL consumption paths; Power Rankings exclude all finite consumables; never applies to Phù Bảo charges; kept Phá Cảnh Phù still sets talisman_used_this_breakthrough."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: phu_bao_sealing
+    status: active
+    source: design/gdd/talismans.md
+    referenced_by:
+      - design/gdd/talismans.md
+      - design/gdd/combat.md
+      - design/gdd/item-database.md
+      - design/gdd/canh-gioi.md
+    variables:
+      - tier
+      - V_mat_talisman
+      - pb_unit_value
+      - phu_bao_ink_frac
+      - phu_bao_seasons
+      - reserved_ink
+      - sealed_l4_pts
+      - pb_ready_cd
+      - pb_windup
+      - pb_qi_share
+      - pb_base_M
+      - blind_auto_arm
+      - c_pb
+      - hp_blood
+      - pb_blood_ratio
+      - hp_need
+      - sealing_job
+      - pb_compiled_tags
+      - Dp
+    output_range: "tier [2, 4]; 3 fixed charges; max 1 slotted; 1 charge/fight"
+    expression: "V_struct >= 4*V_mat_talisman[tier] (exact qty split into reserved: true records in sealing_job.reserved_items); ink_pb = max(1, ceil(1.25*pb_unit_value*3 - 1e-6)) escrowed in sealing_job.reserved_ink (c.linh_thach -= ink_pb at start; GameSession._end_life() root death-cleanup hook BEFORE _settle_player_purse & items_on_death; restore-first on Cancelled/Drawn; MoneyLedger.player_pay once on Drawn); sealer_l4_raw = 2*L + max(0, tp)*0.25; sealed_l4_pts = round_half_up(40*sealer_l4_raw/(sealer_l4_raw + 28)); c_pb = clamp(2.8 + 0.25*sealed_art.c_art, 3.0, 4.5); M_pb = pb_base_M[tier]*(1 + sealed_l4_pts/100); pb_ready_cd = 2.5 s (paused during Sleep stop_clock); pb_windup = max(0.5, (0.5 + 0.75*gap)/(1 + max(0, tp)/100)) if gap > 0 else 0; pb_qi_share = min(0.35, (0.12*gap)/(1 + (10*L + max(0, tp))/100)) if gap > 0 else 0; qi_cost = pb_qi_share*qi_use; hp_need = pb_blood_ratio*(shortfall/max(1e-6, qi_use))*health_max (pb_blood_ratio = 0.50; requires full affordability live_hp - 1.0 >= hp_need - 1e-6)"
+    notes: "Talismans F5. Core Formation+ (tier >= 2, L >= 5) seals direct-hit-only whitelisted combat art (excluding pure over_time, Corpse Rot, Qi Disruption, pure-curse; donor attached Effects/conditional bonuses omitted; pb.compiled_tags, positive Formation +damage ignored, Gate/adjacency, Final Clause effects.md:665 exclusion) over phu_bao_seasons = [2, 3, 4] with 8-field persisted sealing_job (tier, sealed_art_id, sealed_element, pattern_id, seasons_remaining, reserved_ink, reserved_items, pending_resolution) + load-time orphan sanitizer; reserved_ink escrow (phu_bao_ink_frac = 1.25, ink_cut-exempt, - 1e-6) + partial-stack reserved: true split; live stats at Drawn, final-tick seasons_remaining = 0, pending_resolution = true (Continue -> Drawn with 0 extra seasons; Cancel/death -> Cancelled before Drawn; GameSession._end_life() death hook BEFORE game_session.gd:3153, 3175), and Sealing Exhaustion (4s success / 2s fail, -30% cultivation_speed_pct) applied after final season tick; smooth asymptotic sealed_l4_pts (sealer_l4_asym = 40, sealer_l4_half_k = 28.0) & qi_mit_per_level = 10; pb_base_M = [45.0, 62.0, 80.0] (#44 EHP-calibrated); pb_ready_cd = 2.5 s (pre-activation Silence/Charmed/Sleep gate for both gap == 0 & gap >= 1; Sleep stop_clock pauses pb_ready_cd; mid-channel aborts strictly for newly applied curses while pb_windup > 0, resetting pb_ready_cd = 2.5 s); pb_windup 0.5 + 0.75*gap, pb_qi_share 0.12*gap cap 0.35 with pb_blood_ratio = 0.50 full-affordability blood-essence ignition (exempt from Debt of Stone effects.md:667, Shield Pays the Blood :732, Whetstone Vow :737); Safety Latch (SAFE default on Foreseen/Ambush; persistent blind_auto_arm = true on Blind; default guard Own Health <= 50%; unarmed Phu Bao = \"empty\" on Formation nodes); max 1 slotted & 1 charge/fight; non-merging is_phu_bao; explicit 3-branch collector resale settlement from pool:<m.sect_id> with crafted-class Dp = max(1.0, max(m.crafted[\"talisman4\"].d, m.crafted[\"talisman4\"].d_min) * w_p / max(1.0, sum w_{p'})) (fallback slip_eff = 1.0 when absent, market.gd:292-300 back-link) and AC-TG-26 capped-offer preview (isolated from (talisman, 4) sell_pl/S, AC-TG-33)."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: phu_dao_xp
+    status: active
+    source: design/gdd/talismans.md
+    referenced_by:
+      - design/gdd/talismans.md
+      - design/gdd/character-stats.md
+    variables:
+      - xp_base
+      - phu_bao_xp_mult
+      - fail_xp_fraction
+      - xp_per_level
+    output_range: [0, 9]
+    expression: "xp_src = template.xp_override if (template.xp_override != null and not is_phu_bao) else xp_base[tier]; xp_gain = 0 if L == 9 else round_half_up(xp_src * (1.5 if is_phu_bao else 1.0) * (1.0 if success else 0.5)); xp_to_next(L) = 100 * (L + 1)"
+    notes: "Talismans F6. Matches Alchemy/Refining 0-9 mastery curve (4,500 total XP to L9, integer XP, round_half_up e.g. than_hanh fail 17.5 -> 18, L == 9 cap); xp_base = [25, 50, 100, 180, 280]; unified xp_override replacement (no max) for all 4 fixed overrides (than_hanh 35, an_than 40, suc_dia 85, pha_canh 80)."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: talisman_world_utility
+    status: active
+    source: design/gdd/talismans.md
+    referenced_by:
+      - design/gdd/talismans.md
+      - design/gdd/travel-map.md
+      - design/gdd/event-engine.md
+      - design/gdd/combat.md
+    variables:
+      - than_hanh_event_bonus
+      - than_hanh_e_art
+      - conceal_hazard_mult
+      - an_than_stealth_bonus
+      - suc_dia_travel_speed_pct
+    output_range: "fixed-tier exempt from combat tier <= realm_index gate; opt-in OFF by default; unscaled by talisman_power_pct; subject to p_keep"
+    expression: "than_hanh (T1, y=3, bv=40): flee_score + 20 or combat escape e_art = 0.55; an_than (T1, y=3, bv=42): hazard * 0.50 for stretches s <= 3 (1.0 after) or stealth + 25; suc_dia (T2, y=3, bv=215): tsp + 100 non-teleport piecewise up to 2.0 boosted seasons with alpha = clamp(0, 1)"
+    notes: "Talismans F7. Fixed-tier World Utility templates (realm-gate exempt; y=3, bv=40/42/215): Swift-Step (than_hanh T1, dual-use Combat escape stack coupling, event-engine.md flee_score back-link owed), Concealment (an_than T1, Travel Formula E piecewise stretch cutoff s <= 3), Earth-Shrinking (suc_dia T2, Travel Formula D piecewise alpha-fraction clamp(0, 1) cutoff at 2.0 boosted seasons; combined Travel departure p_keep RNG draw order (1) suc_dia -> (2) an_than and universal multi-stack deduction order)."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: beast_slots_total
+    status: active
+    source: design/gdd/spirit-beasts.md
+    referenced_by:
+      - design/gdd/spirit-beasts.md
+      - design/gdd/dao-do.md
+      - design/gdd/modifiers.md
+    variables:
+      - max_beasts_base
+      - than_hon_per_extra_beast
+      - beast_slots
+      - cap16_extra_beasts
+    output_range: "[1, inf)"
+    expression: "max_beasts_base + floor(eff(than_hon) / than_hon_per_extra_beast) + max(0, floor(beast_slots)) + (cap16_extra_beasts if has_cap16 else 0)"
+    notes: "Spirit Beasts F1. Structural owned Spirit Beast slot count (max_beasts_base 1, than_hon_per_extra_beast 40, Cap #16 +2, rare beast_slots modifier)."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: swarm_control_budget
+    status: active
+    source: design/gdd/spirit-beasts.md
+    referenced_by:
+      - design/gdd/spirit-beasts.md
+      - design/gdd/combat.md
+      - design/gdd/dao-do.md
+    variables:
+      - than_thuc
+      - swarm_budget_per_level
+      - swarm_control_pct
+      - unit_load
+      - cross_realm_load_mult
+      - sovereign_load_mult
+    output_range: "[1, inf)"
+    expression: "B_swarm = max(1, floor(max(1.0, than_thuc) * (1 + 0.12 * L) * max(0.25, 1 + (swarm_control_pct + (50 if has_cap16 else 0)) / 100))); load_i = ceil(N_deploy,i * unit_load[t_i] * (3.0 if t_i > owner_realm else 1.0) * (0.85 if sovereign_i else 1.0))"
+    notes: "Spirit Beasts F1. Divine Sense (than_thuc) control budget governing deployed Spirit Insect swarms (unit_load [0.25, 0.5, 1.0, 2.0, 4.0]). Excess deployment trims deterministically in reverse colony order at compile."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: tame_chance
+    status: active
+    source: design/gdd/spirit-beasts.md
+    referenced_by:
+      - design/gdd/spirit-beasts.md
+      - design/gdd/modifiers.md
+      - design/gdd/npc-traits.md
+    variables:
+      - tame_base
+      - than_hon_neutral
+      - than_hon_per_point
+      - tame_per_level
+      - taming_success
+    output_range: [0.02, 0.95]
+    expression: "p_raw = clamp(0.15 + (eff(than_hon) - 50) * 0.004 + L * 0.05 + (0.05 if craft:beasts else 0), 0.02, 0.80); tame_chance = clamp(1 - (1 - p_raw) / (1 + max(0, S_tame) / 100) + min(0, S_tame) / 100, 0.02, 0.95)"
+    notes: "Spirit Beasts F2. Wild beast taming (refuses wild beasts with beast_realm > owner_realm). Failure-divider structure shared with Beast Advancement (adv_base [0.55..0.25]) and Insect Devouring Evolution (evolve_base [0.65..0.35]) plus +4 * pen_eff."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: beast_combat_share
+    status: active
+    source: design/gdd/spirit-beasts.md
+    referenced_by:
+      - design/gdd/spirit-beasts.md
+      - design/gdd/combat.md
+      - design/gdd/dao-do.md
+    variables:
+      - base_share_b
+      - companion_power_pct
+      - bond_years
+      - loyalty_mult
+      - injured_seasons
+    output_range: [0.0, 1.0]
+    expression: "natal_bond_pct = 5 * sqrt(bond_years); share_b = B_p[r_b] * stage_mult[stage_b] * base_share_b * (1 + (companion_power_pct + natal_bond_pct + cap17_natal_bonus) / 100) * loyalty_mult * (0.70 if injured else 1.0); c_comp,b = min(1.0, share_b / (B_p[r_owner] * stage_mult[stage_owner]))"
+    notes: "Spirit Beasts F3. Feeds Combat Formulas J companion_hit (c_comp_cap 1.0); Blood-Soul Contract Natal Beast grows uncapped 5 * sqrt(bond_years); Cap #17 lifts strongest/Natal base_share from 0.5 to 1.0 (+20% synergy bonus when combined with Natal)."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: feed_discount
+    status: active
+    source: design/gdd/spirit-beasts.md
+    referenced_by:
+      - design/gdd/spirit-beasts.md
+      - design/gdd/cave-abode.md
+      - design/gdd/regional-economy-trade.md
+    variables:
+      - Moc
+      - pen_eff
+      - feed_cut_asym
+      - feed_cut_half
+    output_range: [0.0, 0.45]
+    expression: "feed_cut_raw = max(0, max(0, Moc) * 0.0025 + pen_eff * 0.03 + (0.20 if craft:beasts else 0)); feed_cut = 0.45 * feed_cut_raw / (feed_cut_raw + 0.45)"
+    notes: "Spirit Beasts F4. Asymptotic (< 45%) feeding and evolution fuel discount for Wood purity, Cave Abode beast_pen, and craft:beasts traits. All player beast/swarm stone costs book to MoneyLedger.player_pay(..., 'burn_craft')."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: swarm_combat
+    status: active
+    source: design/gdd/spirit-beasts.md
+    referenced_by:
+      - design/gdd/spirit-beasts.md
+      - design/gdd/combat.md
+      - design/gdd/effects.md
+    variables:
+      - N_deploy
+      - N_ref
+      - c_swarm_base
+      - companion_power_pct
+      - companion_speed_pct
+    output_range: "c_comp in (0, 1.0], cd >= 0.5 s, payload_scale > 0 uncapped"
+    expression: "S_N = (N_deploy / N_ref[t])^0.35; c_comp,swarm = min(1.0, 0.45 * (U[t] / U[r_owner]) * min(1.5, S_N) * (1 + companion_power_pct / 100) * (1.15 if sovereign else 1.0)); cd_swarm = max(0.5, (species_cd_mult * 1.0) / ((1 + 0.25 * ln(1 + S_N)) * max(0.01, 1 + companion_speed_pct / 100))); payload_scale = S_N * (1.15 if sovereign else 1.0)"
+    notes: "Spirit Beasts F5. Compiles deployed Spirit Insect colonies into FighterProfile.companions (c_comp_cap 1.0 preserved; N_ref [50, 120, 300, 750, 1800]; species on-hit Effect payloads scale with payload_scale across 8 species)."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: vitality_mitigation
+    status: active
+    source: design/gdd/spirit-beasts.md
+    referenced_by:
+      - design/gdd/spirit-beasts.md
+      - design/gdd/modifiers.md
+      - design/gdd/npc-traits.md
+    variables:
+      - companion_health_pct
+      - base_loss
+      - base_injure
+    output_range: "V_mit in (0, 4.0], loss_rate in [0, 0.60], p_injure in [0, 0.90]"
+    expression: "V_mit = 1.0 / max(0.25, 1.0 + companion_health_pct / 100.0); loss_rate = clamp(base_loss[outcome] * V_mit, 0, 0.60); p_injure = clamp(base_injure[outcome] * V_mit, 0, 0.90)"
+    notes: "Spirit Beasts F6. Repurposes companion_health_pct as Companion Vitality/Endurance preserving pool-less Combat Rule 19; applies strictly after real fights on narrow win (<50% HP), flee, or loss (0 on clean wins, rating sims, and spars)."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: market_retail_modifiers
+    status: active
+    source: design/gdd/market.md
+    referenced_by:
+      - design/gdd/market.md
+      - design/gdd/modifiers.md
+      - design/gdd/regional-economy-trade.md
+    variables:
+      - b_pct
+      - s_pct
+      - buy_discount_asym
+      - sell_bonus_asym
+      - P_buy_same_place
+    output_range: "m_buy in (0.70, inf), m_sell in [0.50, 1.35), 1 <= P_sell_final <= P_buy"
+    expression: "m_buy = 1 - 0.30*(-b/100)/((-b/100)+0.30) if b<0 else 1+b/100; m_sell = 1 + 0.35*(s/100)/((s/100)+0.35) if s>0 else max(0.50, 1+s/100); P_sell_final = min(P_sell_raw, max(1, floor(0.95 * P_buy_same_place)))"
+    notes: "Market F1. Applies buy_price_pct and sell_price_pct to finished/specialty goods only (raw bulk spread untouched); wires live sect standing st and clamps off-continent charm to +-0.20; guarantees zero same-place arbitrage."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: bulk_trade_total
+    status: active
+    source: design/gdd/market.md
+    referenced_by:
+      - design/gdd/market.md
+      - design/gdd/regional-economy-trade.md
+    variables:
+      - k
+      - q_sold_start
+      - V_unit
+    output_range: "[k, inf)"
+    expression: "total_buy(k) = k * P_buy; total_sell(k) = sum_{j=0..k-1} sell_price_at(q_sold_start + j * V_unit, V_unit)"
+    notes: "Market F2. Exact iterative Formula G slippage on bulk sells prevents single-click slippage bypass; atomic pool-balance check before transfer."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: phu_bao_collector_payout
+    status: active
+    source: design/gdd/market.md
+    referenced_by:
+      - design/gdd/market.md
+      - design/gdd/talismans.md
+      - design/gdd/trade-goods.md
+    variables:
+      - V_pb
+      - Dp_talisman4
+      - pool_balance
+    output_range: "0 (refused) or [1, min(pool_balance, floor(0.60 * V_pb))]"
+    expression: "offer_raw = max(1, floor(V_pb * 0.60 * slip_eff)); Branch 1 off-continent = offer_raw; Branch 2 marketless = 0; Branch 3 on-continent market = min(floor(pool_balance), offer_raw) if floor(pool_balance) >= 1 else 0"
+    notes: "Market F4, synced with Talismans F5. Private collector resale for unbound Phù Bảo (sr_fin 0.60, mg_sell 1.0, charm 0, st 0, tar_in 0; never mutates (talisman, 4) sell_pl/S/q_sold)."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: decompose_lt
+    status: active
+    source: design/gdd/market.md
+    referenced_by:
+      - design/gdd/market.md
+      - design/gdd/regional-economy-trade.md
+    variables:
+      - n
+    output_range: "lossless 4-tuple (cuc, thuong, trung, ha)"
+    expression: "cuc = floor(n/1000000); thuong = floor((n%1000000)/10000); trung = floor((n%10000)/100); ha = n%100"
+    notes: "Market F5. Closes Regional Economy OQ 3: pure presentation-only 100x Spirit Stone display denominations over single integer linh_thach currency."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: non_fungible_appraisal
+    status: active
+    source: design/gdd/market.md
+    referenced_by:
+      - design/gdd/market.md
+      - design/gdd/item-database.md
+      - design/gdd/npc-interaction-dialogue.md
+    variables:
+      - V_base
+      - n_affix
+      - n_effect_or_set
+      - unique_mult
+      - pawn_rate
+    output_range: "V_appraised >= V_base >= 1; pawn_offer in [0, min(pool_balance, floor(0.55 * V_appraised))]"
+    expression: "V_appraised = max(1, round_half_up(V_base * (1 + 0.12 * n_affix + 0.35 * n_effect_or_set) * unique_mult)); pawn_offer = min(floor(pool_balance), max(1, floor(V_appraised * pawn_rate * slip_eff)))"
+    notes: "Market F6, Rule 10. Reference appraisal for Tier-2 non-fungible & unique treasures (T2+ gear, grade >= 3, named/unique, rare manuals/eggs; Phù Bảo uses F4 V_pb at 0.60); Pavilion Broker pawn never mutates commodity sell_pl/S/q_sold."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: npc_item_wtp
+    status: active
+    source: design/gdd/market.md
+    referenced_by:
+      - design/gdd/market.md
+      - design/gdd/power-rankings.md
+      - design/gdd/npc-interaction-dialogue.md
+    variables:
+      - delta_rating
+      - rating_half
+      - fit_raw
+      - purse
+      - reserve
+    output_range: "WTP_mult in [0.55, 1.45), 0 <= WTP_npc <= disposable_purse"
+    expression: "WTP_mult = 1 + 0.45 * (delta_rating / (delta_rating + 80)) if (delta_rating > 0 and fit_raw >= 0) else (0.55 + (0.25 if collector_or_heir_fit else 0)); WTP_npc = min(max(0, floor(purse - reserve)), max(1, floor(V_appraised * WTP_mult)))"
+    notes: "Market F7, Rule 11. 2-Stage NPC Build-Upgrade Funnel (Stage 1 O(1) root/tag/set/slot filter -> Stage 2 FighterCompiler + #44 delta_rating on finalists); NPCs pay upgrade premiums only for true upgrades and circulate off-build loot into Barter & Auctions."
+    added: 2026-11-29
+    revised: "2026-11-29"
 constants:
   - name: root_count_weights
     status: active
@@ -6424,6 +6959,7 @@ constants:
     referenced_by:
       - design/gdd/combat.md
       - design/gdd/effects.md
+      - design/gdd/spirit-beasts.md
       - design/gdd/modifiers.md
     value: 0.5
     unit: share
@@ -6721,3 +7257,246 @@ constants:
     notes: "NPC Traits rule 3 (amended 2026-11-25; was 8 before the v2 kinds): 3 personality, 1 calling, fate-given, gained and the v2 kinds; with <= 3 talent tiers, <= 3 expiries, <= 1 coping refresh count. (world-depth rulings, design/world/depth/DECISIONS-2026-11-25.md)"
     added: 2026-11-25
     revised: ""
+  - name: refine_grade_chance
+    status: active
+    source: design/gdd/artifact-refining.md
+    referenced_by:
+      - design/gdd/artifact-refining.md
+      - design/gdd/modifiers.md
+      - design/gdd/character-stats.md
+    value: {w_price: 1.5, ops: "F (pp)", grade_heat_per_point: 0.025, points_per_cap_step: 10}
+    unit: "percentage points (pp)"
+    notes: "Artifact Refining Rule 10, F3. Defines modifiers.md:452 canonical refine_grade_chance (W=1.5): +0.025 grade_heat per pp and HR-1 grade_cap formula (1 + floor(L/2) + floor(avg_rarity - min_rarity[tier] + 0.5) + floor(max(0, refine_grade_chance)/10), bounded by min(4, tier + 2)). Replaces retired artifact_grade key."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: earth_fire_furnace
+    status: active
+    source: design/gdd/artifact-refining.md
+    referenced_by:
+      - design/gdd/artifact-refining.md
+      - design/gdd/cave-abode.md
+    value: {slots: 1, stat: "refining_furnace", material_elements: ["hoa", "kim"], seasons_per_level: 0, cost_lt: 1000, cost_growth: 2.5, upkeep: 15, fade_seasons: 2, success_per_level: 4, grade_heat_per_level: 0.08, fuel_cut_raw_per_level: 0.03}
+    unit: Cave Abode layer-1 work
+    notes: "Artifact Refining Rule 4, F8. Two-step caller pre-guards matching map_works.gd:72-74 (c.location_id == c.home_id, not entry.get(\"left\", false), level > 0) before uncapped CaveAbode.eff_level (cave_abode.gd:119-125) 1-slot upkept Cave Abode layer-1 work (Địa Hỏa Lò); seasons_per_level: 0 matching live upkept works; mixed-element MapWorks.build units (hoa/kim rarity >= 2); active only at home (not portable via Cap #14); feeds asymptotic fuel_cut (< 0.40); direct c.linh_thach deduction via MapWorks.build/upkeep outside MoneyLedger (map_works.gd:202, 248; cave-abode.md Rule 14). Guess."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: artifact_blueprint
+    status: active
+    source: design/gdd/artifact-refining.md
+    referenced_by:
+      - design/gdd/artifact-refining.md
+      - design/gdd/item-database.md
+    value: {kind_offset: 2, blueprint_value_mult: 1.5, named_fuel_mult: 1.35, blueprint_min_tier: [0, 0, 1, 2], named_mat_mult: [1.0, 1.2, 1.5, 2.0], eligible_count: 131}
+    unit: item kind & forging bounds
+    notes: "Artifact Refining Rule 6, F2. Repeatable named-item blueprint consumable (kind_offset 2 matching cong_phap -> ItemRarity.of rarity 3/4/5 for grades 1/2/3, learn 0 seasons, template (= named_id) stack-key field); blueprint_min_tier [0, 0, 1, 2] blocks Tier-0 endgame Effect bypasses; Bind-on-Forge permanent bound: true with named_fuel_mult = 1.35 on grade.power_mult. Guess (blueprint_value_mult 1.5)."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: master_refiner_commission
+    status: active
+    source: design/gdd/artifact-refining.md
+    referenced_by:
+      - design/gdd/artifact-refining.md
+      - design/gdd/provinces.md
+      - design/gdd/regional-economy-trade.md
+    value: {commission_fuel_mult: 1.50, burn_share: 1.0, fee_share: 0.5, xp_granted: 0, master_kim: 30, master_hoa: 20, master_comprehension: 40, master_success_per_forge_level: 3}
+    unit: Tier Raise commission
+    notes: "Artifact Refining Rule 7b, F5. Available at any seat with active artifact_forge (level >= 1) up to min(c.realm_index, seat_max_tier) with Option A L_master = clamp(min_level[t+1] - 2 + forge_level, 0, 9) and deterministic seat_holder_realm_index fallback (max living holding-sect member with is_player == false in Clauses (1)-(2) -> max living non-beast resident with is_player == false and location_id == place.id in Clause (2) -> 0); 1.5x base fuel_raise (1.0x burn via MoneyLedger.player_pay(db, c, \"\", fuel, \"burn_craft\") + 0.5x fee to sect:<id> / pool:<sect_id> via player_pay (or player_pay(db, c, \"\", fee, \"burn_craft\") when unheld off-market or off-continent)), 0 XP, sets permanent bound: true, safe failure."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: talisman_power_pct
+    status: active
+    source: design/gdd/talismans.md
+    referenced_by:
+      - design/gdd/talismans.md
+      - design/gdd/modifiers.md
+      - design/gdd/character-stats.md
+      - design/gdd/combat.md
+    value: {floor_pct: -50, w_price: 0.7}
+    unit: percent (I)
+    notes: "Talismans rule 7, F3, F5. Closes modifiers.md OQ 4: routes into Combat L4 (attack) / clean W4_tal / 1 + ws_tal/100 separation (ward; zero W4_standing leak, zero W1, zero Ward Prep double-dip) / L4, W4_shield, B4 prep (no double-dip) / Phu Bao pb_windup, pb_qi_share, smooth asymptotic sealed_l4_pts; explicitly excludes thanh_tam (cleanse), pha_canh, and fixed-tier World Utilities."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: talisman_keep_pct
+    status: active
+    source: design/gdd/talismans.md
+    referenced_by:
+      - design/gdd/talismans.md
+      - design/gdd/modifiers.md
+      - design/gdd/character-stats.md
+      - design/gdd/dao-do.md
+    value: {min_pp: 0, keep_half_k: 100, w_price: 0.3}
+    unit: percentage points (F)
+    notes: "Talismans rule 7, F4. Closes modifiers.md OQ 4: uncapped dampened p_keep = keep_raw / (keep_raw + 100); subsumes Capability #13 (+30 pp); never applies to Phù Bảo."
+    added: 2026-11-29
+    revised: 2026-11-29
+  - name: talisman_stock
+    status: active
+    source: design/gdd/talismans.md
+    referenced_by:
+      - design/gdd/talismans.md
+      - design/gdd/modifiers.md
+      - design/gdd/character-stats.md
+      - design/gdd/combat.md
+    value: {base_stock: 3, w_price_rare: 10}
+    unit: uses per fight (F, rare)
+    notes: "Talismans rule 7, F4. Closes modifiers.md OQ 4: uncapped integer extra uses per slotted combat talisman per fight above base_stock 3; never applies to Phù Bảo."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: talisman_ink_pct
+    status: active
+    source: design/gdd/talismans.md
+    referenced_by:
+      - design/gdd/talismans.md
+      - design/gdd/modifiers.md
+      - design/gdd/character-stats.md
+    value: {asymptotic_min_ink_mult: 0.50, w_price: 0.15}
+    unit: "percent (I, lower=better)"
+    notes: "Talismans rule 7, F2. Closes modifiers.md OQ 4 & rule 7: canonical ink-cost modifier (negative discounts asymptotically toward 0.50 floor with Water & talisman_altar; positive raises penalty_mult)."
+    added: 2026-11-29
+    revised: 2026-11-29
+  - name: talisman_success
+    status: active
+    source: design/gdd/talismans.md
+    referenced_by:
+      - design/gdd/talismans.md
+      - design/gdd/modifiers.md
+      - design/gdd/character-stats.md
+      - design/gdd/provinces.md
+    value: {w_price: 2.0, talisman_hall_per_level: 3}
+    unit: failure-divider points (D)
+    notes: "Talismans rule 7, F1. Closes modifiers.md OQ 4: failure-chance divider in talisman_draw_success (1 / (1 + max(0,x)/100)); non-stacking between sect talisman_hall (+3/level) and home talisman_altar (+4/level)."
+    added: 2026-11-29
+    revised: 2026-11-29
+  - name: talisman_altar
+    status: active
+    source: design/gdd/talismans.md
+    referenced_by:
+      - design/gdd/talismans.md
+      - design/gdd/cave-abode.md
+    value: {stat: "talisman_altar", slots: 1, cost_lt: 800, cost_growth: 2.4, upkeep: 12, materials_per_level: 1, rarity_min: 2, material_elements: ["thuy", "moc"], fade_seasons: 2, seasons_per_level: 0, success_per_level: 4, ink_cut_per_level: 0.03, yield_half_k: 10}
+    unit: Cave Abode layer-1 work
+    notes: "Talismans rule 4, F1, F2, F6. Uncapped 1-slot upkept Cave Abode work (Phù Án), priced proportionally (0.8x earth_fire_furnace / talisman_hall); active via CaveAbode.eff_level (cave-abode.md:67-68: Active, Fading while level > 0, raise-in-progress Building); non-stacking with sect talisman_hall; p_altar = altar_level_eff / (altar_level_eff + 10); upkeep uses Cave Abode F2 ceil(snappedf(..., 0.000001)) rounding (cave_abode.gd:38) with tho_cut, paid by direct MapWorks deduction c.linh_thach -= cost/bill (map_works.gd:202, 248) outside M (never decrementing m_books.player_net without a burn line; NO burn_abode)."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: phu_bao_sealing_exhaustion
+    status: active
+    source: design/gdd/talismans.md
+    referenced_by:
+      - design/gdd/talismans.md
+      - design/gdd/canh-gioi.md
+    value: {cultivation_speed_pct: -30, success_seasons: 4, fail_seasons: 2, blocks_new_sealing: true}
+    unit: "Effect (#41)"
+    notes: "Talismans rule 5d, F5. Timed Effect #41 applied after the final (2nd/3rd/4th) Phù Bảo sealing season tick sets seasons_remaining = 0, pending_resolution = true (non-fatal blocking-event Continue -> Drawn applies full 4/2 seasons; Cancel or GameSession._end_life() death -> Cancelled with 0 exhaustion); applies -30% cultivation_speed_pct and blocks starting a new Phù Bảo seal."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: beast_slots
+    status: active
+    source: design/gdd/spirit-beasts.md
+    referenced_by:
+      - design/gdd/spirit-beasts.md
+      - design/gdd/modifiers.md
+      - design/gdd/character-stats.md
+      - design/gdd/dao-do.md
+    value: {max_beasts_base: 1, than_hon_per_extra_beast: 40, w_price_rare: 15}
+    unit: slots (F, rare)
+    notes: "Spirit Beasts rule 5, 11, F1. Closes Pending 'Beast slots' key in modifiers.md:412; +1 owned Spirit Beast slot per point."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: taming_success
+    status: active
+    source: design/gdd/spirit-beasts.md
+    referenced_by:
+      - design/gdd/spirit-beasts.md
+      - design/gdd/modifiers.md
+      - design/gdd/character-stats.md
+    value: {w_price: 0.3, pen_per_level: 4}
+    unit: failure-divider points (I)
+    notes: "Spirit Beasts rule 11, F2. Closes Pending 'taming' key in modifiers.md OQ 4; failure-chance divider in wild taming, Beast Advancement, and Spirit Insect Devouring Evolution."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: swarm_control_pct
+    status: active
+    source: design/gdd/spirit-beasts.md
+    referenced_by:
+      - design/gdd/spirit-beasts.md
+      - design/gdd/modifiers.md
+      - design/gdd/character-stats.md
+      - design/gdd/dao-do.md
+    value: {min_mult: 0.25, cap16_bonus_pct: 50, w_price: 0.35}
+    unit: percent (I)
+    notes: "Spirit Beasts rule 5, 11, F1. Scales Divine Sense Swarm Control Budget B_swarm; Cap #16 grants +50%."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: beast_pen
+    status: active
+    source: design/gdd/spirit-beasts.md
+    referenced_by:
+      - design/gdd/spirit-beasts.md
+      - design/gdd/cave-abode.md
+    value: {stat: "beast_pen", slots: 1, cost_lt: 250, cost_growth: 2.4, upkeep: 4, fade_seasons: 4, seasons_per_level: 0, materials_per_level: 1, rarity_min: 2, growth_pct_per_level: 12, taming_per_level: 4, feed_cut_per_level: 0.03, extra_colony_slots: 1}
+    unit: Cave Abode layer-1 work
+    notes: "Spirit Beasts rule 4, F2-F5. Uncapped 1-slot upkept Cave Abode work (Linh Thú Viên) with two-step CaveAbode.eff_level pre-guard (at_home, not left, level > 0), non-portable under Cap #14, MapWorks Rule 14 purse deduction (no burn_abode), 0 dormancy decay at home."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: cross_realm_companion_bounds
+    status: active
+    source: design/gdd/spirit-beasts.md
+    referenced_by:
+      - design/gdd/spirit-beasts.md
+      - design/gdd/combat.md
+      - design/gdd/dao-do.md
+    value: {max_realm_delta: 1, cross_realm_feed_mult: 2.5, cross_realm_load_mult: 3.0, cross_realm_loyalty_min: 60, swarm_backlash_cull: 0.15, swarm_backlash_heart_demon: 5}
+    unit: cross-realm companion safeguards
+    notes: "Spirit Beasts rule 5, 7, 8, 11. Allows +1 realm (never +2) for a Natal Spirit Beast, Cap #17 strongest beast, or devour-evolved Spirit Insect Colony, gated by 2.5x feed, 3.0x Swarm Control Load, loyalty >= 60 unrest floor, and Swarm Backlash."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: buy_price_pct
+    status: active
+    source: design/gdd/market.md
+    referenced_by:
+      - design/gdd/market.md
+      - design/gdd/modifiers.md
+      - design/gdd/character-stats.md
+    value: {asymptotic_floor_mult: 0.70, half_point: 0.30, w_price: 0.3, finished_only: true}
+    unit: "percent (I, lower=better)"
+    notes: "Market rule 6, F1. Closes Pending buy_price_pct in modifiers.md:453; applies to finished & specialty retail goods only (raw bulk untouched), asymptotically bounded above 0.70x."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: sell_price_pct
+    status: active
+    source: design/gdd/market.md
+    referenced_by:
+      - design/gdd/market.md
+      - design/gdd/modifiers.md
+      - design/gdd/character-stats.md
+    value: {asymptotic_ceil_mult: 1.35, min_mult: 0.50, half_point: 0.35, same_place_buy_cap_frac: 0.95, w_price: 0.3, finished_only: true}
+    unit: "percent (I, higher=better)"
+    notes: "Market rule 6, F1. Closes Pending sell_price_pct in modifiers.md:454; applies to finished & specialty retail goods only, clamped by same-place anti-arbitrage guard P_sell <= max(1, floor(0.95 * P_buy))."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: settlement_shelf_profile
+    status: active
+    source: design/gdd/market.md
+    referenced_by:
+      - design/gdd/market.md
+      - design/gdd/artifact-refining.md
+      - design/gdd/formations.md
+      - design/gdd/talismans.md
+      - design/gdd/spirit-beasts.md
+    value: {village_max_tier: 1, town_max_tier: 2, city_max_tier: 3, great_seat_max_tier: 4, common_gear_max_tier: 1, common_gear_max_grade: 2, ban_breakthrough_pills: true, ban_pha_canh: true}
+    unit: Tier-1 settlement shelf bounds
+    notes: "Market rule 4, F3. Two-Tier Market split: countable consumables scale T0-T4 by settlement kind while ordinary-stall rolled gear caps strictly at common T0-T1 grade <= 2; all T2+/Thượng/Cực/named/unique treasures route to Tier-2 Appraisal, Broker Pawn, NPC Barter, & Periodic Auctions."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: auction_house_rules
+    status: active
+    source: design/gdd/market.md
+    referenced_by:
+      - design/gdd/market.md
+      - design/gdd/sects.md
+      - design/gdd/regional-economy-trade.md
+    value: {period_years: 4, announce_seasons: 2, lots_min: 4, lots_max: 8, max_npc_bidders: 8, house_fee: 0.10, min_bid_step_pct: 0.05, min_bid_step_lt: 10}
+    unit: Periodic Great-Seat / City Auctions
+    notes: "Market rule 10 (Channel 2C, Phase C2 module). Quadrennial conserved English auctions funded from real NPC purses via MoneyLedger; 10% house_fee paid to sect:<holder_id> on sale, 0 fee on unsold player consignments."
+    added: 2026-11-29
+    revised: "2026-11-29"

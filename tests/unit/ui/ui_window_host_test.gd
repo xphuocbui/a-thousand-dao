@@ -226,8 +226,8 @@ func test_centre_window_summary_and_event_card_match_rosewood_and_clamp_at_720p(
 	cw.show_event(ev, odds)
 	cw.fit_height(720.0)
 	assert_true(scroll.custom_minimum_size.y <= CentreWindow.BODY_MAX_HEIGHT_720, "long event body clamps cleanly for 720p")
-	var btn0: Button = cw.find_child("ChoiceButton_0", true, false) as Button
-	var btn2: Button = cw.find_child("ChoiceButton_2", true, false) as Button
+	var btn0: Button = cw.find_child("Choice_0", true, false) as Button
+	var btn2: Button = cw.find_child("Choice_2", true, false) as Button
 	assert_eq(btn0.text, "1) Hold the ridge", "choice button text omits raw whitespace-padded odds")
 	assert_true(btn2.disabled, "unavailable choice button is disabled")
 	var badge0: PanelContainer = cw.find_child("OddsBadge_0", true, false) as PanelContainer

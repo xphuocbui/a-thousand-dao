@@ -15,6 +15,8 @@ extends Control
 ## Greybox limits (stated on screen): the LLM is off.
 
 const UI_FILE := "ui_hud"
+const _QuestsWindow := preload("res://src/ui/windows/quests_window.gd")
+const _NewsWindow := preload("res://src/ui/windows/news_window.gd")
 
 var gd: GameData
 var session: GameSession
@@ -87,8 +89,13 @@ var _win_action: String = ""            # the window action whose job runs
 var _win_args: Array = []
 var _last_action_line: String = ""      # the last window action's first answer line (the actions smoke)
 var _menu := GameMenu.new()             # design/ux/game-menu.md
-var _full := FullScreenHost.new()       # full screens (hud.md Layout Zones): the abode and the Đạo Đồ
+var _full := FullScreenHost.new()       # full screens (hud.md Layout Zones): the abode, Đạo Đồ, tribulation, succession
 var _dao_do_screen := DaoDoScreen.new()  # design/ux/dao-do-view.md
+var _tribulation_screen := TribulationScreen.new()   # design/gdd/thien-kiep.md (AC-TK-80..83)
+var _succession_screen := SuccessionScreen.new()     # design/gdd/codex-karmic-carryover.md (AC-CK-18)
+var _codex_store: CodexStore = null      # profile-level Thiên Thư store (user://codex.json in play, "" in test runs)
+var _pending_bt_args: Array = []         # breakthrough args forwarded into TribulationScreen confirmation
+var _return_to_tribulation: bool = false # Watch Fight returns focus to TribulationScreen on close
 var _tree_queue: Array = []              # the plan's marks still to open (one tree_allocate job each)
 var _tree_lines: Array = []
 var _menu_dim := ColorRect.new()
@@ -165,6 +172,7 @@ func _ready() -> void:
 		if rankings.has("enabled"):
 			rankings["enabled"] = false
 	var seed_v: int = int(_arg_value("--seed", str(_greybox().get("seed", 7))))
+	_codex_store = CodexStore.new(_codex_path())
 	_job_kind = "new_game"
 	_world_start_msec = Time.get_ticks_msec()
 	_job.start(_new_game.bind(seed_v))
@@ -341,6 +349,93 @@ func _shot_and_quit(path: String) -> void:
 		if rw != null:
 			rw.show_view(_relationships_fixture(), "", false)
 		await _frames(4)
+	if _args.has("--codex-fixture"):   # AC-CK-19: 10-book ink-wash CodexWindow display fixture
+		_open_window("codex", "secrets", "", _end_turn)
+		await _frames(2)
+		var cw: CodexWindow = _win.window("codex") as CodexWindow
+		if cw != null:
+			cw.show_view(_codex_fixture(), "secrets", false)
+		await _frames(4)
+	if _args.has("--succession-fixture"):   # AC-CK-18: Continue-mode SuccessionScreen display fixture
+		_open_full_fixture("succession", _succession_fixture())
+		await _frames(4)
+	if _args.has("--tribulation-confirm-fixture"):   # AC-TK-80..81: TribulationScreen confirmation display fixture
+		_open_full_fixture("tribulation", _tribulation_confirm_fixture())
+		await _frames(4)
+	if _args.has("--tribulation-result-fixture"):   # AC-TK-82..83: TribulationScreen result display fixture
+		_open_full_fixture("tribulation", _tribulation_result_fixture())
+		await _frames(4)
+	var batch_spec: String = _arg_value("--batch-fixtures", "")
+	if batch_spec != "":   # single-launch batched evidence capture: tag=path,tag=path (zero temp scripts)
+		for entry in batch_spec.split(",", false):
+			var eq: int = entry.find("=")
+			if eq <= 0:
+				continue
+			var tag_k: String = entry.substr(0, eq).strip_edges()
+			var out_p: String = entry.substr(eq + 1).strip_edges()
+			_close_full()
+			_win.close_panel()
+			_panel.close_panel()
+			_places.close_panel()
+			_centre.hide_window()
+			_centre.showing_event = false
+			_centre.showing_mercy = false
+			_tips.close_all()
+			await _frames(2)
+			match tag_k:
+				"tribulation_confirm":
+					_open_full_fixture("tribulation", _tribulation_confirm_fixture())
+				"tribulation_result":
+					_open_full_fixture("tribulation", _tribulation_result_fixture())
+				"codex_books":
+					_open_window("codex", "secrets", "", _end_turn)
+					await _frames(2)
+					var cw2: CodexWindow = _win.window("codex") as CodexWindow
+					if cw2 != null:
+						cw2.show_view(_codex_fixture(), "secrets", false)
+				"codex_succession":
+					_open_full_fixture("succession", _succession_fixture())
+					_succession_screen.select_heir("h_kd")
+					_succession_screen.set_perk_extra(1)
+				"events_card":
+					var efx: Dictionary = _event_card_fixture()
+					_centre.show_event(efx.event, efx.odds)
+				"events_mercy":
+					var mfx: Dictionary = _event_mercy_fixture()
+					_centre.show_mercy_result(mfx.title, mfx.check_line, mfx.effect_lines, mfx.outcome_text, mfx.mercy_info)
+				"quests_offer":
+					_open_window("quests", "", "offers", _end_turn)
+					await _frames(2)
+					var qw_o: GameWindow = _win.window("quests")
+					if qw_o != null:
+						qw_o.show_view(_quests_offer_fixture(), "offers", false)
+						_win.sync_title()
+				"quests_journal":
+					_open_window("quests", "", "journal", _end_turn)
+					await _frames(2)
+					var qw_j: GameWindow = _win.window("quests")
+					if qw_j != null:
+						qw_j.show_view(_quests_journal_fixture(), "journal", false)
+						_win.sync_title()
+					_outliner.set_open(true)
+					_outliner.show_view(_outliner_quests_fixture())
+				"news_chronicle":
+					_open_window("news", "", "all", _end_turn)
+					await _frames(2)
+					var nw: GameWindow = _win.window("news")
+					if nw != null:
+						nw.show_view(_news_chronicle_fixture(), "all", false)
+						_win.sync_title()
+				_:
+					continue
+			await _frames(8)
+			await RenderingServer.frame_post_draw
+			var abs_out: String = ProjectSettings.globalize_path(out_p)
+			DirAccess.make_dir_recursive_absolute(abs_out.get_base_dir())
+			get_viewport().get_texture().get_image().save_png(abs_out)
+			print("BATCH_SHOT %s -> %s (%s)" % [tag_k, abs_out, str(get_viewport_rect().size)])
+		get_tree().quit()
+		return
 	if _arg_value("--open-menu", "") != "":   # --open-menu=menu|save|load|settings: the game menu in the shot
 		_open_menu(_arg_value("--open-menu", "menu"), null, _args.has("--menu-fight"))
 		await _frames(5)
@@ -512,10 +607,20 @@ func _bubble_cfg() -> Dictionary:
 	return _cfg.get("bubbles", {})
 
 
+## Path for the profile-level Codex store: --codex-file wins; test runs stay in-memory (""); real play uses user://codex.json.
+func _codex_path() -> String:
+	var custom: String = _arg_value("--codex-file", "")
+	if custom != "":
+		return custom
+	if _args.has("--demo") or _arg_value("--shot-and-quit", "") != "" or _args.has("--windowed-run"):
+		return ""
+	return "user://codex.json"
+
+
 func _new_game(seed_v: int) -> Dictionary:
 	var llm := LlmService.new(gd)
 	llm.enabled = false
-	var s := GameSession.new(gd, llm)
+	var s := GameSession.new(gd, llm, null, _codex_store)
 	var grid := ContinentGrid.from_continent(gd)
 	# Test runs (--demo, --shot-and-quit, or --world-cache) reuse the world generated for this seed and these data
 	# files: generated once, saved to user://, loaded after (about 35 s saved a launch). --fresh-world regenerates.
@@ -535,6 +640,18 @@ func _new_game(seed_v: int) -> Dictionary:
 			f.close()
 			print("World saved to the test cache %s" % cache)
 	return {"session": s, "result": r, "grid": grid}
+
+
+## Off the main thread (a job): starts a fresh playthrough from GameMenu's New Game spec (carries playthrough_mode).
+func _new_game_with_spec(seed_v: int, spec: Dictionary) -> Dictionary:
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, null, _codex_store)
+	var clean: Dictionary = spec.duplicate(true)
+	if not clean.has("gender"):
+		clean["gender"] = "male"
+	var r: Dictionary = s.new_game(seed_v, clean)
+	return {"ok": bool(r.get("ok", true)), "session": s, "result": r}
 
 
 ## True when this run plays without Power Rankings' fights: --ratings-off, or a test run without --ratings-on.
@@ -577,14 +694,20 @@ func _process(_delta: float) -> void:
 			_on_turn_done(out)
 		"choose":
 			_on_choice_done(out)
+		"mercy":
+			_on_mercy_done(out)
 		"talk":
 			_on_talk_done(out)
+		"interact":
+			_on_interact_done(out)
 		"window":
 			_on_window_action_done(out)
 		"save":
 			_on_save_done(out)
 		"load":
 			_on_load_done(out)
+		"start_new_game":
+			_on_start_new_game_done(out)
 
 
 func _on_world_ready(out: Dictionary) -> void:
@@ -763,6 +886,8 @@ func _build_layout() -> void:
 	_outliner.place_requested.connect(_on_outliner_place)
 	_outliner.abode_requested.connect(func(): _open_full("abode"))
 	_outliner.event_requested.connect(_show_event)
+	_outliner.quest_requested.connect(func(id: String): _open_window("quests", id, "journal", _end_turn))
+	_outliner.story_requested.connect(func(id: String): _open_window("quests", id, "stories", _end_turn))
 	_outliner.unpin_requested.connect(_on_pin.bind(false))
 	_outliner.toggled.connect(func(on: bool):
 		if _settings != null:
@@ -946,9 +1071,12 @@ func _build_layout() -> void:
 	_win.register(SectWindow.new())
 	_win.register(_province)   # the province window (branch provinces-v2, moved into the host 2026-11-24)
 	_win.register(WikiWindow.new())
+	_win.register(CodexWindow.new())   # design/gdd/codex-karmic-carryover.md (10-book ink-wash Thiên Thư, hotkey X)
+	_win.register(_QuestsWindow.new())   # Template Quests (#31) + Event Engine Stories (#23), hotkey J
+	_win.register(_NewsWindow.new())     # World News (AC-EV-36) + Uncovered Chronicles (AC-WG-56), hotkey N
 	# (a "provinces" window kind is the province panel on branch provinces-v2, another session: register it here)
 	_win.reader = _read_window
-	_win.is_locked = func() -> bool: return session != null and not _busy() and session.has_pending_event()
+	_win.is_locked = _has_blocking_event
 	_win.action_requested.connect(_on_window_action)
 	_win.unknown_requested.connect(_on_unknown_window)
 	_win.shown.connect(_on_window_shown)
@@ -993,6 +1121,7 @@ func _build_layout() -> void:
 	_comparison.cancelled.connect(_on_comparison_closed)
 	_centre.closed.connect(_on_centre_closed)
 	_centre.option_chosen.connect(_on_option_chosen)
+	_centre.mercy_chosen.connect(_on_mercy_chosen)
 
 	# Loading overlay
 	_loading.name = "LoadingCover"
@@ -1012,14 +1141,27 @@ func _build_layout() -> void:
 	add_child(_full)
 	_full.register(AbodeScreen.new())
 	_full.register(_dao_do_screen)
+	_full.register(_tribulation_screen)
+	_full.register(_succession_screen)
+	_tribulation_screen.confirm_cancelled.connect(_close_full)
+	_tribulation_screen.watch_fight_requested.connect(_on_tribulation_watch_fight)
+	_tribulation_screen.continue_requested.connect(_on_tribulation_continue)
 	_dao_do_screen.node_reader = func(id: int, pending: Array) -> Dictionary: return {} if _busy() else GameQuery.dao_do_node(session, id, pending)
 	_full.reader = _read_window
-	_full.is_locked = func() -> bool: return session != null and not _busy() and session.has_pending_event()
+	_full.is_locked = _has_blocking_event
 	_full.back_requested.connect(_close_full)
 	_full.action_requested.connect(_on_window_action)
 	_full.open_requested.connect(_on_full_open)
 	add_child(_fight)   # configured in _ready once ui_hud.json is loaded
 	_fight.closed.connect(func():
+		if _return_to_tribulation:
+			_return_to_tribulation = false
+			if _full.visible and _tribulation_screen.visible:
+				var fctl: Control = _tribulation_screen.first_focus()
+				if fctl != null:
+					_tribulation_screen.focus_later(fctl)
+			_refresh()
+			return
 		if _fight_person != "" and _person_after_fight and not _person_open():
 			_open_person(_fight_person, _end_turn)   # the person's sheet comes back when the fight screen closes
 		_fight_person = ""
@@ -1040,6 +1182,7 @@ func _build_layout() -> void:
 	_menu.visibility_changed.connect(_on_menu_visibility)
 	_menu.save_requested.connect(_on_save_requested)
 	_menu.load_requested.connect(_on_load_requested)
+	_menu.new_game_requested.connect(_on_new_game_requested)
 	_menu.quit_requested.connect(_on_quit_requested)
 	_menu.wiki_requested.connect(_on_menu_wiki)
 	_fight.settings_requested.connect(func(): _open_menu("settings", null, true))
@@ -1069,7 +1212,11 @@ func _greybox_theme() -> Theme:
 
 
 func _process_dim() -> void:
-	_dim.visible = _centre.visible or _comparison.visible or _job_kind == "choose"
+	_dim.visible = _centre.visible or _comparison.visible or _job_kind in ["choose", "mercy"]
+
+
+func _has_blocking_event() -> bool:
+	return session != null and not _busy() and (session.has_pending_event() or session.has_pending_mercy())
 
 
 func _show_loading(text: String) -> void:
@@ -1089,8 +1236,9 @@ func _refresh() -> void:
 	# review 2026-11-24 #8: "date clipped by the buttons"): icon 28 + gap 6 + text + the art's 22 px rims, plus air
 	_cartouche.custom_minimum_size.x = maxf(170.0, _season.get_minimum_size().x + 28.0 + 6.0 + 44.0 + 16.0)
 	_refresh_boxes(snap)
-	_alerts.text = tr("Alerts:") + " " + (tr("an event is waiting") if session.has_pending_event() else tr("none"))
-	_alert_row.visible = session.has_pending_event()   # element 1 shows only while alerts are open
+	var ev_waiting: bool = session.has_pending_event() or session.has_pending_mercy()
+	_alerts.text = tr("Alerts:") + " " + (tr("a mercy decision is waiting") if (session.has_pending_mercy() and not session.has_pending_event()) else (tr("an event is waiting") if ev_waiting else tr("none")))
+	_alert_row.visible = ev_waiting   # element 1 shows only while alerts are open
 	_alert_row.reset_size()
 	_alert_row.offset_left = -_alert_row.size.x / 2.0
 	_alert_row.offset_right = _alert_row.size.x / 2.0
@@ -1105,6 +1253,7 @@ func _refresh() -> void:
 	var s_tex: Texture2D = _season_tex.get(int(GameQuery.clock(session).season))
 	_season_icon.texture = s_tex
 	_season_icon.visible = s_tex != null
+	turn.set_focus_yield(int(GameQuery.season_focus_yield(session).get("pct", 100)))
 	_refresh_focus()
 	_refresh_outliner()
 	_refresh_map(str(snap.location_id))
@@ -1241,6 +1390,11 @@ func _refresh_focus() -> void:
 
 
 func _refresh_turn_button() -> void:
+	if session != null and not _busy() and session.has_pending_mercy() and not session.has_pending_event():
+		_end_turn.text = tr("Mercy waiting")
+		TooltipLayer.set_tip(_end_turn, tr("Decide whether to spare or kill your defeated foe first."))
+		_turn_note.text = turn.fallback_note
+		return
 	_end_turn.text = turn.button_label()
 	var g: Dictionary = turn.gate()
 	TooltipLayer.set_tip(_end_turn, g.reason if not g.ok else tr("End the season (Enter)"))
@@ -1482,7 +1636,7 @@ func _bubbles(places: Array, here_id: String, here_tile: Vector2i) -> Array:
 		var k: Dictionary = BubbleModel.kinds_for(rec, id == here_id, met_here, can_work, Array(cfg.get("explore_kinds", [])))
 		if not k.is_empty():
 			kinds_by_place[id] = k
-	var locked: bool = session.has_pending_event()
+	var locked: bool = session.has_pending_event() or session.has_pending_mercy()
 	for b in BubbleModel.build(kinds_by_place, dist, here_id, int(cfg.get("max", 12))):
 		var pl: Dictionary = by_id.get(b.place_id, {})
 		if pl.is_empty():
@@ -1550,7 +1704,7 @@ func _toggle_places(opener: Control) -> void:
 			"seasons_known": is_here, "fee": int(fee.get("fee", -1)) if not fee.is_empty() else -1})
 	var clues: Array = session.clue_lines() if GameQuery.has_clues(session) else []
 	_sync_compact_windows(false)
-	_places.open_panel(str(here.get("name", "")), here_actions, session.has_pending_event(), rows, clues, opener)
+	_places.open_panel(str(here.get("name", "")), here_actions, session.has_pending_event() or session.has_pending_mercy(), rows, clues, opener)
 	_refresh()
 
 
@@ -1923,13 +2077,36 @@ func _open_practice_fight(person_id: String) -> void:
 	_fight.open_fight(f, tr("Practice fight (a preview: nothing changes)"))
 
 
-## A verb from the person window: only Greet exists in the greybox (the session's talk action).
-func _on_verb(person_id: String, verb_id: String) -> void:
-	if _busy() or verb_id != "greet":
+## Executes an NPC Interaction & Dialogue (#30) verb through GameSession.interact on the worker thread.
+func _on_verb(person_id: String, verb_id: String, params: Dictionary = {}) -> void:
+	if _busy() or person_id == "" or verb_id == "":
 		return
-	_job_kind = "talk"
+	_job_kind = "interact"
 	_talk_target = person_id
-	_job.start(session.run.bind(session.talk.bind(person_id, tr("Greetings."))))
+	_job.start(session.run.bind(session.interact.bind(person_id, verb_id, params)))
+
+
+func _on_interact_done(result: Dictionary) -> void:
+	var lines: Array = Array(result.get("lines", []))
+	if lines.is_empty() and str(result.get("reply", "")) != "":
+		lines = [str(result.get("reply", ""))] + Array(result.get("effect_lines", []))
+	_last_action_line = ("ok: " if bool(result.get("ok", false)) else "refused: ") + (str(lines[0]) if not lines.is_empty() else "")
+	if not _person_open() or _person_shown() != _talk_target:
+		_open_person(_talk_target, _end_turn)
+	else:
+		_win.refresh()
+	_win.show_reply(lines)
+	_refresh()
+	if _needs_succession():
+		_open_full("succession")
+		return
+	if bool(result.get("scene_started", false)) or session.has_pending_event() or session.has_pending_mercy():
+		_show_event()
+	elif result.has("fight_view") and result.fight_view is Dictionary and bool((result.fight_view as Dictionary).get("ok", false)):
+		_tips.close_all()
+		_fight_person = _talk_target
+		_win.close_panel()
+		_fight.open_fight(result.fight_view, tr("Spar (non-lethal foreseen fight)"))
 
 
 func _on_talk_done(result: Dictionary) -> void:
@@ -1948,12 +2125,16 @@ func _people_lines(place_id: String) -> Array:
 
 ## Opens the focus comparison (element 29) with [param preselect] chosen; [param travel_place] names a Travel option.
 func _open_comparison(preselect: String, travel_place: String) -> void:
-	if _busy() or session.has_pending_event():
+	if _busy() or session.has_pending_event() or session.has_pending_mercy():
 		return
-	var opts: Array = [{"id": TurnController.FOCUS_CULTIVATE, "label": tr("Cultivate"), "note": tr("one season here"), "enabled": true}]
-	opts.append({"id": TurnController.FOCUS_EXPLORE, "label": tr("Explore"), "note": tr("search this place for a season"), "enabled": true})
+	var fy: Dictionary = GameQuery.season_focus_yield(session)
+	var tax_note: String = ""
+	if float(fy.get("used", 0.0)) > 0.0:
+		tax_note = tr(" (%d%% yield — %.2f season spent)") % [int(fy.get("pct", 100)), float(fy.get("used", 0.0))]
+	var opts: Array = [{"id": TurnController.FOCUS_CULTIVATE, "label": tr("Cultivate"), "note": tr("one season here") + tax_note, "enabled": true}]
+	opts.append({"id": TurnController.FOCUS_EXPLORE, "label": tr("Explore"), "note": tr("search this place for a season") + tax_note, "enabled": true})
 	var work: bool = Advisor.can_work_here(session)
-	opts.append({"id": TurnController.FOCUS_MISSION, "label": tr("Mission"), "note": tr("a mission or bounty here"), "enabled": work,
+	opts.append({"id": TurnController.FOCUS_MISSION, "label": tr("Mission"), "note": tr("a mission or bounty here") + tax_note, "enabled": work,
 		"reason": tr("No work here: go to your sect's headquarters or a town or city with bounties.")})
 	var dest: String = travel_place if travel_place != "" else turn.destination_id
 	if dest != "":
@@ -1965,8 +2146,11 @@ func _open_comparison(preselect: String, travel_place: String) -> void:
 			what.append(tr("sect"))
 		if bool(rec.get("bounties", false)):
 			what.append(tr("bounties"))
+		var travel_note: String = ", ".join(what)
+		if tax_note != "":
+			travel_note = (travel_note + tax_note) if travel_note != "" else tax_note.strip_edges()
 		opts.append({"id": TurnController.FOCUS_TRAVEL + ":" + dest, "label": tr("Travel to") + " " + str(rec.get("name", dest)),
-			"note": ", ".join(what), "enabled": true})
+			"note": travel_note, "enabled": true})
 	var pre: String = preselect
 	if preselect == TurnController.FOCUS_TRAVEL and dest != "":
 		pre = TurnController.FOCUS_TRAVEL + ":" + dest
@@ -1999,6 +2183,10 @@ func _on_comparison_closed() -> void:
 func _try_end_turn() -> void:
 	if session == null or _job.is_running():
 		return
+	if session.has_pending_mercy():
+		_show_event()
+		_turn_note.text = tr("Decide whether to spare or kill your defeated foe first.")
+		return
 	var g: Dictionary = turn.gate()
 	var cooldown_ms: int = int(float(_cfg.get("end_turn_cooldown", 0.5)) * 1000.0)
 	if g.ok and Time.get_ticks_msec() - _last_turn_msec < cooldown_ms:
@@ -2022,6 +2210,9 @@ func _on_turn_done(result: Dictionary) -> void:
 	turn.after_turn(result, _here_id())
 	_rebuild_places()
 	_refresh()
+	if _needs_succession():
+		_open_full("succession")
+		return
 	var lines: Array = Array(result.get("lines", []))
 	if turn.fallback_note != "":
 		lines.append("")
@@ -2032,14 +2223,14 @@ func _on_turn_done(result: Dictionary) -> void:
 func _centre_summary(title: String, lines: Array) -> void:
 	_tips.close_all()   # a window opening over the chain closes it
 	turn.window_open = true
-	_summary_pending_event = session.has_pending_event()
+	_summary_pending_event = session.has_pending_event() or session.has_pending_mercy()
 	_centre.show_summary(title, lines)
 	_refresh_turn_button()
 
 
 func _on_centre_closed() -> void:
 	turn.window_open = false
-	if _summary_pending_event or session.has_pending_event():
+	if _summary_pending_event or session.has_pending_event() or session.has_pending_mercy():
 		_summary_pending_event = false
 		_show_event()
 		return
@@ -2048,13 +2239,14 @@ func _on_centre_closed() -> void:
 
 
 func _show_event() -> void:
-	if not session.has_pending_event():
+	if not session.has_pending_event() and not session.has_pending_mercy():
 		return
 	turn.window_open = true
 	var ev: Dictionary = GameQuery.pending_event(session)
 	var odds: Array = []
-	for i in Array(ev.get("choices", [])).size():
-		odds.append(Advisor.choice_odds(session, i))
+	if session.has_pending_event():
+		for i in Array(ev.get("choices", [])).size():
+			odds.append(Advisor.choice_odds(session, i))
 	_centre.show_event(ev, odds)
 	_refresh_turn_button()
 
@@ -2071,6 +2263,52 @@ func _on_choice_done(result: Dictionary) -> void:
 	turn.window_open = false
 	_rebuild_places()
 	_refresh()
+	if _needs_succession():
+		_open_full("succession")
+		return
+	var lines: Array = Array(result.get("lines", []))
+	if session.has_pending_mercy():
+		var mview: Dictionary = GameQuery.pending_event(session)
+		var check_line: String = ""
+		var eff_lines: Array = []
+		var body_parts: PackedStringArray = PackedStringArray()
+		for raw_l in lines:
+			var s: String = str(raw_l)
+			if s.begins_with("> "):
+				check_line = s.substr(2)
+			elif s.begins_with("  "):
+				eff_lines.append(s.strip_edges())
+			elif s.strip_edges() != "":
+				body_parts.append(s)
+		turn.window_open = true
+		_centre.show_mercy_result(
+			str(mview.get("title", tr("Định đoạt sinh tử"))),
+			check_line,
+			eff_lines,
+			"\n".join(body_parts) if not body_parts.is_empty() else str(mview.get("text", "")),
+			mview
+		)
+		_refresh_turn_button()
+		return
+	_centre_summary(tr("Outcome"), lines)
+
+
+func _on_mercy_chosen(kill: bool) -> void:
+	if _job.is_running():
+		return
+	_centre.hide_window()
+	_job_kind = "mercy"
+	_job.start(session.run.bind(session.choose_mercy.bind(kill)))
+
+
+func _on_mercy_done(result: Dictionary) -> void:
+	turn.window_open = false
+	_rebuild_places()
+	_refresh()
+	_win.refresh()
+	if _needs_succession():
+		_open_full("succession")
+		return
 	_centre_summary(tr("Outcome"), Array(result.get("lines", [])))
 
 
@@ -2145,7 +2383,13 @@ func _setup_windows() -> void:
 		out_st.content_margin_top = 6
 		out_st.content_margin_bottom = 6
 		_outliner_plate.add_theme_stylebox_override(&"panel", out_st)
-		_outliner_plate.add_child(_outliner)
+		var osc := ScrollContainer.new()
+		osc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+		osc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		osc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_outliner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		osc.add_child(_outliner)
+		_outliner_plate.add_child(osc)
 		add_child(_outliner_plate)
 		move_child(_outliner_plate, _z2_box.get_index() + 1)
 		_zones.append(_outliner_plate)
@@ -2189,6 +2433,13 @@ func _open_window(kind: String, subject: String = "", section: String = "", open
 	if rk != null:
 		rk.cfg = _wcfg
 		rk.realm_names = gd.realms().map(func(r): return str(r.get("name", "")))
+	var cx: CodexWindow = _win.window("codex") as CodexWindow
+	if cx != null:
+		cx.cfg = _wcfg
+	for qk in ["quests", "news"]:
+		var qnw: GameWindow = _win.window(qk)
+		if qnw != null and "cfg" in qnw:
+			qnw.set("cfg", _wcfg)
 	_sync_compact_windows(false)
 	var w: CharacterWindow = _win.window("character") as CharacterWindow
 	if w != null:
@@ -2203,7 +2454,7 @@ func _sync_compact_windows(refresh_open: bool = false) -> void:
 		return
 	var is_compact: bool = get_viewport_rect().size.x < float(_wcfg.get("compact_width", 1500))
 	var win_changed: bool = false
-	for k in ["character", "inventory", "relationships", "rankings", "sect", "wiki", "provinces", "places"]:
+	for k in ["character", "inventory", "relationships", "rankings", "sect", "wiki", "codex", "quests", "news", "provinces", "places"]:
 		var win_node: GameWindow = _win.window(k)
 		if win_node != null:
 			if win_node.compact != is_compact:
@@ -2269,6 +2520,36 @@ func _read_window(kind: String, subject: String) -> Dictionary:
 			return GameQuery.province(session, pid)
 		"rankings":   # subject: "" the player's realm, "0".."4", or "top" (design/ux/rankings.md)
 			return GameQuery.rankings(session, subject if subject != "" else str(StateSnapshot.take(session).get("realm_index", 0)))
+		"codex":
+			var cxv: Dictionary = GameQuery.codex_view(session)
+			if subject != "":
+				cxv["active_book"] = subject
+			return cxv
+		"quests":
+			var qv: Dictionary = GameQuery.quests_journal(session)
+			var rich_offers: Array = []
+			for raw_o in Array(qv.get("offers", [])):
+				if raw_o is Dictionary:
+					var oid: String = str((raw_o as Dictionary).get("id", ""))
+					var full_o: Dictionary = GameQuery.quest_offer_view(session, oid)
+					rich_offers.append(full_o if not full_o.is_empty() else raw_o)
+			qv["offers"] = rich_offers
+			var rich_board: Array = []
+			for raw_b in Array(qv.get("board", [])):
+				if raw_b is Dictionary:
+					var bid: String = str((raw_b as Dictionary).get("id", ""))
+					var full_b: Dictionary = GameQuery.quest_offer_view(session, bid)
+					rich_board.append(full_b if not full_b.is_empty() else raw_b)
+			qv["board"] = rich_board
+			if subject != "":
+				qv["focus_id"] = subject
+			return qv
+		"news":
+			return GameQuery.event_news(session)
+		"tribulation":
+			return _tribulation_view(subject)
+		"succession":
+			return GameQuery.succession_view(session)
 	return {}
 
 
@@ -2293,7 +2574,8 @@ func _on_window_action(_kind: String, action: String, args: Array) -> void:
 		return
 	match action:   # the character sheet's Interact tab (another person): the map screen's own flows, not session commands
 		"person_verb":
-			_on_verb(str(args[0]), str(args[1]))
+			var verb_params: Dictionary = args[2] if args.size() > 2 and args[2] is Dictionary else {}
+			_on_verb(str(args[0]), str(args[1]), verb_params)
 			return
 		"person_pin":
 			_on_pin(str(args[0]), bool(args[1]))
@@ -2326,7 +2608,21 @@ func _on_window_action(_kind: String, action: String, args: Array) -> void:
 		"learn_sect_diagram":   # the sect window's formation teaching
 			act = session.learn_sect_diagram.bind(str(args[0]))
 		"breakthrough":
-			act = session.breakthrough.bind(bool(args[0]), bool(args[1]))
+			if _kind != "tribulation" and bool(GameQuery.tribulation_preview(session).get("active", false)):
+				_pending_bt_args = args.duplicate()
+				_open_full("tribulation", "confirm")
+				return
+			act = session.breakthrough.bind(bool(args[0]), bool(args[1]), bool(args[2]) if args.size() > 2 else false)
+		"choose_tribulation_reward":
+			act = session.choose_tribulation_reward.bind(int(args[0]))
+		"succeed_heir":
+			var h_opts: Dictionary = Dictionary(args[1]) if args.size() > 1 and args[1] is Dictionary else {}
+			act = session.succeed_heir.bind(str(args[0]), h_opts)
+		"succeed_rebirth":
+			var r_opts: Dictionary = Dictionary(args[0]) if args.size() > 0 and args[0] is Dictionary else {}
+			act = session.succeed_rebirth.bind(r_opts)
+		"end_playthrough":
+			act = session.end_playthrough
 		"equip":
 			act = session.equip.bind(str(args[0]), str(args[1]) if args.size() > 1 else "")
 		"unequip":
@@ -2359,6 +2655,24 @@ func _on_window_action(_kind: String, action: String, args: Array) -> void:
 			act = session.fund_building.bind(str(args[0]), str(args[1]))
 		"claim_abode":
 			act = session.claim_abode
+		"choose_mercy":
+			act = session.choose_mercy.bind(bool(args[0]))
+		"quest_accept":
+			act = session.quest_accept.bind(str(args[0]))
+		"quest_decline":
+			act = session.quest_decline.bind(str(args[0]))
+		"quest_abandon":
+			act = session.quest_abandon.bind(str(args[0]))
+		"quest_drop":
+			act = session.quest_drop.bind(str(args[0]))
+		"quest_deliver":
+			act = session.quest_deliver.bind(str(args[0]), str(args[1]) if args.size() > 1 else "")
+		"quest_mission":
+			act = session.quest_mission.bind(str(args[0]))
+		"quest_start_stage":
+			act = session.quest_start_stage.bind(str(args[0]))
+		"quest_ask_work":
+			act = session.quest_ask_work.bind(str(args[0]))
 		"tree_apply":   # the Đạo Đồ plan: one tree_allocate job per mark, in order (dao-do-view.md)
 			_tree_queue = Array(args[0]).duplicate()
 			_tree_lines = []
@@ -2379,7 +2693,8 @@ func _on_window_action(_kind: String, action: String, args: Array) -> void:
 ## big moment, hud.md Feedback) or a life's end also opens the centre summary with its lines.
 func _on_window_action_done(result: Dictionary) -> void:
 	_last_action_line = ("ok: " if bool(result.get("ok", false)) else "refused: ") + (str(Array(result.get("lines", [""]))[0]) if not Array(result.get("lines", [])).is_empty() else "")
-	if _win_action == "tree_step":
+	var done_action: String = _win_action
+	if done_action == "tree_step":
 		_tree_lines.append_array(Array(result.get("lines", [])))
 		if bool(result.get("ok", false)) and not _tree_queue.is_empty():
 			_next_tree_step()
@@ -2387,7 +2702,9 @@ func _on_window_action_done(result: Dictionary) -> void:
 		if not bool(result.get("ok", false)):
 			_tree_queue.clear()   # a refused mark stops the plan (the points stay unspent from there)
 		result = {"ok": result.get("ok", false), "lines": _tree_lines.slice(-3) if _tree_lines.size() > 3 else _tree_lines}
+		done_action = ""
 		_win_action = ""
+	_win_action = ""
 	_rebuild_places()
 	_refresh()
 	_win.refresh()
@@ -2398,10 +2715,31 @@ func _on_window_action_done(result: Dictionary) -> void:
 	if bool(result.get("needs_element", false)) and _win.current() is InventoryWindow:
 		# a treasure that asks for an element (a Linh Căn Quả): the element chooser under its row (inventory.md)
 		(_win.current() as InventoryWindow).ask_element(str(_win_args[0]), Array(result.get("options", [])), lines)
-	var ended: bool = Array(result.get("events", [])).any(func(e): return str(e.get("kind", "")) == "life_ended")
-	if (_win_action == "breakthrough" and bool(result.get("ok", false))) or ended:
+	var events: Array = Array(result.get("events", []))
+	var has_tribulation: bool = events.any(func(e): return e is Dictionary and str(e.get("kind", "")) == "tribulation")
+	if has_tribulation:
+		_open_full("tribulation", "result")
+		return
+	if done_action in ["succeed_heir", "succeed_rebirth"] and bool(result.get("ok", false)):
+		_seen_player = ""
+		_close_full()
+		_rebuild_places()
+		_refresh()
+		_centre_summary(tr("A new life"), lines)
+		return
+	if done_action == "end_playthrough" and bool(result.get("ok", false)):
+		_close_full()
+		_refresh()
+		_centre_summary(tr("This playthrough has ended"), lines)
+		return
+	var ended: bool = events.any(func(e): return e is Dictionary and str(e.get("kind", "")) == "life_ended")
+	if ended and _needs_succession():
+		_open_full("succession")
+		return
+	if (done_action == "breakthrough" and bool(result.get("ok", false))) or ended:
 		_centre_summary(tr("This life has ended") if ended else tr("Breakthrough"), lines)
-	_win_action = ""
+	elif session.has_pending_event() or session.has_pending_mercy():
+		_show_event()
 
 
 func _on_window_visibility() -> void:
@@ -2673,7 +3011,10 @@ func _layout_right_rail() -> void:
 		_outliner_plate.offset_right = -16.0
 		_outliner_plate.offset_left = -16.0 - out_w
 		_outliner_plate.offset_top = _z2_box.offset_bottom + 6.0
-		var out_h: float = _outliner_plate.get_combined_minimum_size().y
+		var vh: float = get_viewport_rect().size.y
+		var avail_h: float = maxf(48.0, (vh - 170.0) - _outliner_plate.offset_top) if vh > 0.0 else 480.0
+		var content_h: float = maxf(_outliner_plate.get_combined_minimum_size().y, _outliner.get_combined_minimum_size().y + 14.0)
+		var out_h: float = minf(content_h, avail_h)
 		_outliner_plate.offset_bottom = _outliner_plate.offset_top + out_h
 	_update_map_safe_margins()
 	_sync_map_blocked_rects()
@@ -2916,9 +3257,12 @@ func _on_save_done(out: Dictionary) -> void:
 	var err: int = SaveStore.new(_saves_dir()).write(slot, out) if out.has("db") else ERR_INVALID_DATA
 	if err == OK:
 		var clock: Dictionary = GameQuery.clock(session)
+		var pt_meta: Dictionary = GameQuery.playthrough_meta(session)
 		SaveStore.new(_saves_dir().path_join("meta")).write(slot, {"name": str(_save_target.get("name", slot)),
 			"date": str(clock.label), "realm": str(GameQuery.player(session).get("realm_label", "")),
 			"time": Time.get_datetime_string_from_system(false, true), "unix": int(Time.get_unix_time_from_system()),
+			"playthrough_mode": str(pt_meta.get("playthrough_mode", KarmicRules.MODE_ONE_LIFE)),
+			"playthrough_status": str(pt_meta.get("playthrough_status", KarmicRules.STATUS_ACTIVE)),
 			"version": int(out.get("version", 0)), "map_version": str(gd.file(ContinentData.DATA_FILE).get("map_version", ""))})
 	_menu.saves = _save_rows()
 	_menu.set_busy(false, (tr("Saved as \"%s\" (file %s.json).") % [str(_save_target.get("name", "")), slot]) if err == OK else tr("The save failed (error %d): is the disk full?") % err)
@@ -2945,7 +3289,7 @@ func _load_game(slot: String) -> Dictionary:
 		return {"ok": false, "lines": [tr("Cannot read this file.")]}
 	var llm := LlmService.new(gd)
 	llm.enabled = false
-	var s := GameSession.new(gd, llm)
+	var s := GameSession.new(gd, llm, null, _codex_store)
 	var r: Dictionary = s.load_dict(d)
 	return {"ok": bool(r.get("ok", false)), "lines": Array(r.get("lines", [])), "session": s if bool(r.get("ok", false)) else null,
 		"frontend": d.get("frontend", null)}
@@ -2966,11 +3310,48 @@ func _on_load_done(out: Dictionary) -> void:
 	_win.close_panel()
 	_panel.close_panel()
 	_places.close_panel()
+	_full.close_screen()
+	_set_zones_shown(true)
 	_menu.set_busy(false, "")
 	_menu.close_menu()
 	_rebuild_places()
 	_refresh()
+	if _needs_succession():
+		_open_full("succession")
+		return
 	_centre_summary(tr("Game loaded"), Array(out.get("lines", [])))
+
+
+func _on_new_game_requested(spec: Dictionary) -> void:
+	if _busy():
+		_menu.show_status(tr("Not while a job is running."))
+		return
+	var seed_v: int = int(spec.get("seed", int(Time.get_unix_time_from_system()) % 1000000007))
+	_menu.set_busy(true, tr("Generating the world…"))
+	_job_kind = "start_new_game"
+	_job.start(_new_game_with_spec.bind(seed_v, spec))
+
+
+func _on_start_new_game_done(out: Dictionary) -> void:
+	if not bool(out.get("ok", false)) or out.get("session") == null:
+		_menu.set_busy(false, tr("Could not start a new game."))
+		return
+	var old: GameSession = session
+	session = out.session
+	turn = TurnController.new(session)
+	if old != null:
+		old.shutdown()
+	_seen_player = ""
+	_win.close_panel()
+	_panel.close_panel()
+	_places.close_panel()
+	_full.close_screen()
+	_set_zones_shown(true)
+	_menu.set_busy(false, "")
+	_menu.close_menu()
+	_rebuild_places()
+	_refresh()
+	_centre_summary(tr("A new life"), Array(out.get("result", {}).get("lines", [])))
 
 
 func _on_quit_requested(save_first: bool) -> void:
@@ -3889,16 +4270,769 @@ func _open_relations_for(person_name: String) -> void:
 
 # --- Full screens (hud.md Layout Zones; design/ux/abode-screen.md) ---------------------------------------------------
 
-## Opens full screen [param kind] (the abode): the Z6 windows and the places list close; Z1 stays.
-func _open_full(kind: String) -> void:
+## Opens full screen [param kind] (the abode, Đạo Đồ, tribulation, succession): Z6 windows and places close; Z1 stays.
+func _open_full(kind: String, subject: String = "") -> void:
 	if _busy():
 		return
 	_win.close_panel()
 	_panel.close_panel()
 	_places.close_panel()
 	_tips.close_all()
-	if _full.open(kind):
+	var is_compact: bool = get_viewport_rect().size.x < float(_wcfg.get("compact_width", 1500))
+	_tribulation_screen.compact = is_compact
+	_succession_screen.compact = is_compact
+	if _full.open(kind, subject):
 		_set_zones_shown(false)
+
+
+## Opens full screen [param kind] directly from a display-only fixture view (screenshot runs).
+func _open_full_fixture(kind: String, v: Dictionary) -> void:
+	_win.close_panel()
+	_panel.close_panel()
+	_places.close_panel()
+	_tips.close_all()
+	var is_compact: bool = get_viewport_rect().size.x < float(_wcfg.get("compact_width", 1500))
+	_tribulation_screen.compact = is_compact
+	_succession_screen.compact = is_compact
+	_full.open_view(kind, v)
+	_set_zones_shown(false)
+
+
+## True when this Continue playthrough is awaiting succession (ADR-0006: reads via GameQuery only).
+func _needs_succession() -> bool:
+	if session == null or _busy():
+		return false
+	var meta: Dictionary = GameQuery.playthrough_meta(session)
+	var st: String = str(meta.get("playthrough_status", ""))
+	return st == KarmicRules.STATUS_SUCCESSION or st == "awaiting_succession"
+
+
+## Builds the read-only TribulationScreen snapshot for [param subject] ("confirm" or "result").
+func _tribulation_view(subject: String) -> Dictionary:
+	if subject == "confirm":
+		var prev: Dictionary = GameQuery.tribulation_preview(session)
+		var ch: Dictionary = GameQuery.character(session)
+		var bn: Dictionary = Dictionary(ch.get("cultivation", {}).get("bottleneck", {}))
+		var bds: Dictionary = Dictionary(ch.get("breakdowns", {}))
+		return {
+			"mode": "confirm",
+			"preview": prev,
+			"chance": float(bn.get("chance", -1.0)),
+			"backlash": float(bn.get("backlash", 0.0)),
+			"pill": str(bn.get("pill", "")),
+			"pill_quality": int(bn.get("pill_quality", -1)),
+			"talisman": str(bn.get("talisman", "none")),
+			"breakthrough_breakdown": Dictionary(bds.get("breakthrough", {})),
+			"confirm_bare": bool(_pending_bt_args[0]) if _pending_bt_args.size() > 0 else false,
+			"use_talisman": bool(_pending_bt_args[1]) if _pending_bt_args.size() > 1 else true,
+			"burn_life": bool(_pending_bt_args[2]) if _pending_bt_args.size() > 2 else false,
+		}
+	var res: Dictionary = GameQuery.tribulation_result(session)
+	if subject == "result" or not res.is_empty():
+		res["mode"] = "result"
+		return res
+	var p2: Dictionary = GameQuery.tribulation_preview(session)
+	if bool(p2.get("active", false)):
+		return _tribulation_view("confirm")
+	return {}
+
+
+## Hands off a recorded tribulation wave to [FightScreen] for pulse-by-pulse playback.
+func _on_tribulation_watch_fight(wave_index: int, fight_data: Dictionary) -> void:
+	if _busy():
+		return
+	var replay: Dictionary = {}
+	if fight_data.get("fight") is Dictionary and bool((fight_data.fight as Dictionary).get("ok", false)):
+		replay = (fight_data.fight as Dictionary).duplicate(true)
+	else:
+		replay = _build_tribulation_replay(fight_data)
+	_tips.close_all()
+	_return_to_tribulation = true
+	var title: String = tr("Heavenly Tribulation — %s") % str(fight_data.get("header", tr("Wave %d") % (wave_index + 1)))
+	_fight.open_fight(replay, title)
+
+
+## Constructs a FightScreen-compatible dictionary from a tribulation wave summary (read-only).
+func _build_tribulation_replay(w: Dictionary) -> Dictionary:
+	var rows: Array = []
+	for raw_r in Array(w.get("log_rows", [])):
+		if raw_r is FightLogRow:
+			var row: FightLogRow = raw_r as FightLogRow
+			rows.append({
+				"kind": FightLogRow.Kind.keys()[row.kind].to_lower(),
+				"t_ms": row.t_ms,
+				"side": row.side,
+				"other": row.other,
+				"art": str(row.art_id),
+				"hit_kind": str(row.hit_kind),
+				"values": Array(row.values),
+			})
+		elif raw_r is Dictionary:
+			rows.append((raw_r as Dictionary).duplicate(true))
+	var me: Dictionary = GameQuery.player(session)
+	var bname: String = str(w.get("boss_name", w.get("boss_id", tr("Tribulation Boss"))))
+	var empty_side := func(nm: String, rlm: String, p: Dictionary) -> Dictionary:
+		return {
+			"name": nm, "realm": rlm, "roots": "", "portrait": p, "diagram": {}, "diagram_lines": [],
+			"arts": [], "wards": [], "shields": [], "body_shield": 0.0, "block": 0.0, "evade": 0.0,
+			"crit": 0.0, "reserved": 0.0, "feeds": [], "effects": [], "effect_info": {}, "items": [],
+			"sheet": {"ward_pts": 0.0, "ward_layer": 0, "drain": 0.0, "resist": {}, "soul_res": 0.0,
+				"divine_sense": 0.0, "crit_mult": 1.5, "hregen": 0.0, "healing": 1.0, "power": ""},
+		}
+	return {
+		"ok": true,
+		"rows": rows,
+		"a": empty_side.call(str(me.get("name", tr("You"))), str(me.get("realm_label", "")), Dictionary(me.get("portrait", {}))),
+		"b": empty_side.call(bname, tr("Heavenly Tribulation"), {}),
+		"winner": str(w.get("winner", "A")),
+		"ending": str(w.get("ending", "knockout")),
+		"seconds": float(w.get("seconds", 0.0)),
+	}
+
+
+## Continues after viewing a Heavenly Tribulation result: opens Succession on Continue-mode death, else returns to map.
+func _on_tribulation_continue(survived: bool) -> void:
+	if not survived and _needs_succession():
+		_open_full("succession")
+		return
+	_close_full()
+	if not survived:
+		_centre_summary(tr("This life has ended"), [tr("Fallen under Heavenly Tribulation.")])
+
+
+# --- Display-only Fixtures for Run-and-Observe Screenshots (AC-TK-80..83, AC-CK-18..19) ------------------------------
+
+func _tribulation_confirm_fixture() -> Dictionary:
+	var pool: Array = []
+	for b in TribulationRules.bosses_for_step(gd, "nguyen_anh_to_hoa_than"):
+		var rew: Dictionary = b.get("reward", {}) if b.get("reward") is Dictionary else {}
+		var art_names: Array = []
+		for ra in Array(b.get("build", {}).get("arts", [])):
+			if ra is Dictionary:
+				art_names.append(str((ra as Dictionary).get("lib", (ra as Dictionary).get("id", ""))))
+		pool.append({
+			"id": str(b.get("id", "")),
+			"name": str(b.get("name", "")),
+			"main_kind": str(b.get("main_kind", "")),
+			"weight": float(b.get("weight", 1.0)),
+			"boss_pool_mult": float(b.get("boss_pool_mult", 1.0)),
+			"off_estimate": float(b.get("off_estimate", 0.0)),
+			"ehp_estimate": float(b.get("ehp_estimate", 0.0)),
+			"off_shares": Dictionary(b.get("off_shares", {})).duplicate(true),
+			"resist": Dictionary(b.get("resist", {})).duplicate(true),
+			"arts": art_names,
+			"reward_label": str(rew.get("label", str(rew.get("template", "")))),
+			"provisional": bool(b.get("provisional", false)),
+		})
+	return {
+		"mode": "confirm",
+		"chance": 0.222,
+		"backlash": 12.0,
+		"pill": "Hóa Thần Đan",
+		"pill_quality": 3,
+		"talisman": "Phá Cảnh Phù (held)",
+		"confirm_bare": false,
+		"use_talisman": true,
+		"burn_life": false,
+		"preview": {
+			"enabled": true,
+			"active": true,
+			"step_id": "nguyen_anh_to_hoa_than",
+			"from_realm": "nguyen_anh",
+			"to_realm": "hoa_than",
+			"wave_count": 3,
+			"pool": pool,
+			"setup": {
+				"realm_index": 3,
+				"realm_label": "Nguyên Anh Đại viên mãn",
+				"vitality": 0.96,
+				"diagram_id": "ngu_hanh_tran",
+				"place_id": "pl_1",
+				"place_tags": ["vein", "tribulation"],
+				"arts": ["iron-spark", "forked-light", "bone-turning-palm", "wind-escape"],
+				"talismans": {"loi_phu": 2, "kim_giap_phu": 1},
+			},
+			"has_escape_art": true,
+			"escape_warning": "Escape arts cannot flee a Heavenly Tribulation — fleeing fails the tribulation.",
+		},
+	}
+
+
+func _tribulation_result_fixture() -> Dictionary:
+	var step: Dictionary = TribulationRules.step_by_id(gd, "nguyen_anh_to_hoa_than")
+	var buff: Dictionary = Dictionary(step.get("tempered_buff", {})).duplicate(true)
+	var bosses: Array = TribulationRules.bosses_for_step(gd, "nguyen_anh_to_hoa_than")
+	var b0: Dictionary = bosses[0] if bosses.size() > 0 else {"id": "tk_kim_loi_ton", "name": "Kim Lôi Tôn (Golden Thunder Sovereign)", "main_kind": "body", "boss_pool_mult": 1.15, "reward": {"kind": "material", "template": "loi_kich_moc", "qty": 3, "rarity": 4, "label": "Lôi Kích Mộc ×3"}}
+	var b1: Dictionary = bosses[2] if bosses.size() > 2 else {"id": "tk_thien_hoa_kiem", "name": "Thiên Hỏa Kiếp (Skyfire Tribulation)", "main_kind": "qi", "boss_pool_mult": 1.10, "reward": {"kind": "material", "template": "dia_hoa_tinh", "qty": 4, "rarity": 4, "label": "Địa Hỏa Tinh ×4"}}
+	var b2: Dictionary = bosses[4] if bosses.size() > 4 else {"id": "tk_tam_ma_loi_anh", "name": "Tâm Ma Lôi Ảnh (Heart-Demon Thunder Shade)", "main_kind": "soul", "boss_pool_mult": 1.05, "reward": {"kind": "pill", "template": "dinh_than_dan", "qty": 2, "rarity": 4, "label": "Định Thần Đan ×2"}}
+	var waves := [
+		{
+			"wave": 1, "boss_id": str(b0.get("id", "")), "boss_name": str(b0.get("name", "")),
+			"main_kind": str(b0.get("main_kind", "body")), "m_eff": float(b0.get("boss_pool_mult", 1.15)), "m_capped": false,
+			"start_h": 1.0, "start_q": 1.0, "fight_seed": 1101, "winner": "A", "ending": "knockout",
+			"seconds": 21.5, "health_end": 4200.0, "health_max": 6400.0, "qi_end": 1200.0, "qi_max": 2600.0,
+			"deciding_layer": 0, "log_rows": [], "cleared": true,
+		},
+		{
+			"wave": 2, "boss_id": str(b1.get("id", "")), "boss_name": str(b1.get("name", "")),
+			"main_kind": str(b1.get("main_kind", "qi")), "m_eff": float(b1.get("boss_pool_mult", 1.10)) * 1.5, "m_capped": false,
+			"start_h": 0.65625, "start_q": 0.742, "fight_seed": 2202, "winner": "A", "ending": "knockout",
+			"seconds": 28.4, "health_end": 2500.0, "health_max": 6400.0, "qi_end": 880.0, "qi_max": 2600.0,
+			"deciding_layer": 1, "log_rows": [], "cleared": true,
+		},
+		{
+			"wave": 3, "boss_id": str(b2.get("id", "")), "boss_name": str(b2.get("name", "")),
+			"main_kind": str(b2.get("main_kind", "soul")), "m_eff": float(b2.get("boss_pool_mult", 1.05)) * 2.25, "m_capped": false,
+			"start_h": 0.3906, "start_q": 0.618, "fight_seed": 3303, "winner": "A", "ending": "knockout",
+			"seconds": 36.2, "health_end": 940.0, "health_max": 6400.0, "qi_end": 410.0, "qi_max": 2600.0,
+			"deciding_layer": 2, "log_rows": [], "cleared": true,
+		},
+	]
+	var choices := [
+		Dictionary(b0.get("reward", {})).duplicate(true),
+		Dictionary(b1.get("reward", {})).duplicate(true),
+		Dictionary(b2.get("reward", {})).duplicate(true),
+	]
+	return {
+		"mode": "result",
+		"tribulation_id": 77421,
+		"step_id": "nguyen_anh_to_hoa_than",
+		"wave_count": 3,
+		"waves_cleared": 3,
+		"survived": true,
+		"waves": waves,
+		"tempered_buff": buff,
+		"pending_reward": {"step_id": "nguyen_anh_to_hoa_than", "choices": choices, "buff": buff},
+		"reward_choices": choices,
+		"reward_claimed": false,
+		"notes": ["All 3 waves cleared under Foreseen no-heal rules; full vitality restored on ascension."],
+	}
+
+
+func _codex_fixture() -> Dictionary:
+	var books := [
+		{"id": "recipes", "name": "Đan & Khí Phương (Recipes)", "effect": "Known recipes appear in the craft list from day one; materials, skill and odds stay unchanged.", "seen": 2, "known": 4, "total": 6},
+		{"id": "variants", "name": "Biến Dị Linh Căn (Variant Roots)", "effect": "Seen: description. Known: formation conditions.", "seen": 2, "known": 1, "total": 3},
+		{"id": "secrets", "name": "Bí Cảnh & Bí Mật (Secrets & Hidden Places)", "effect": "Known: lore and candidate regions/sites as rumours (never this game's rolled site).", "seen": 1, "known": 1, "total": 2},
+		{"id": "cast", "name": "Nhân Vật Chí (Fixed Cast)", "effect": "Profile and fates across past lives.", "seen": 4, "known": 2, "total": 6},
+		{"id": "history", "name": "Cổ Sử (World History)", "effect": "Learned history and uncovered hidden annals readable from the start.", "seen": 1, "known": 3, "total": 4},
+		{"id": "techniques", "name": "Công Pháp (Techniques)", "effect": "Requirements and description; never the manual itself.", "seen": 3, "known": 2, "total": 5},
+		{"id": "items", "name": "Danh Bảo (Named Items)", "effect": "Requirements and description; never the item itself.", "seen": 2, "known": 1, "total": 3},
+		{"id": "beasts", "name": "Linh Thú (Spirit Beasts)", "effect": "Kinds and taming traits.", "seen": 1, "known": 1, "total": 2},
+		{"id": "herbs", "name": "Linh Thảo (Herbs)", "effect": "Elements, ages and uses.", "seen": 1, "known": 5, "total": 6},
+		{"id": "lives", "name": "Ký Lục Kiếp Trước (Lives)", "effect": "Epitaph, chronicle summary, realm, age and cause of death of every life.", "seen": 0, "known": 2, "total": 2},
+	]
+	var by_book := {
+		"secrets": {
+			"id": "secrets",
+			"name": "Bí Cảnh & Bí Mật (Secrets & Hidden Places)",
+			"effect": "Known: lore and candidate regions/sites as rumours (never this game's rolled site).",
+			"seen": 1, "known": 1, "total": 2,
+			"entries": [
+				{
+					"id": "R-1", "book": "secrets", "level": "known", "title": "Hàn Băng Cổ Điện (Ancient Frost Hall)",
+					"desc": "An ancient frost-vein sanctum buried beneath northern glaciers, sealed by a Fourth-Order array.",
+					"effect": "Known: lore and candidate regions/sites as rumours (never this game's rolled site).",
+					"first_year": 1242, "first_life": "Lâm Phong",
+					"candidates": [
+						{"index": 0, "region_id": 1, "region_name": "Bắc Hàn", "tile": [12, 34]},
+						{"index": 1, "region_id": 2, "region_name": "Tuyết Nguyên", "tile": [48, 29]},
+						{"index": 2, "region_id": 5, "region_name": "Hàn Sơn", "tile": [71, 63]},
+					],
+					"candidate_regions": [
+						{"region_id": 1, "region_name": "Bắc Hàn"},
+						{"region_id": 2, "region_name": "Tuyết Nguyên"},
+						{"region_id": 5, "region_name": "Hàn Sơn"},
+					],
+				},
+				{
+					"id": "R-3", "book": "secrets", "level": "seen", "title": "U Minh Đạo Tích (Nether Dao Vestige)",
+					"desc": "Whispered of by wandering diviners; said to open only after a great storm.",
+					"effect": "Known: lore and candidate regions/sites as rumours (never this game's rolled site).",
+					"first_year": 1355, "first_life": "Trần Hạo",
+				},
+			],
+		},
+		"lives": {
+			"id": "lives",
+			"name": "Ký Lục Kiếp Trước (Lives)",
+			"effect": "Epitaph, chronicle summary, realm, age and cause of death of every life.",
+			"seen": 0, "known": 2, "total": 2,
+			"entries": [
+				{"playthrough_id": "pt_1", "mode": "one_life", "name": "Lâm Phong", "realm_label": "Trúc Cơ Hậu Kỳ", "age": 142.0, "year": 1326, "cause": "Old age", "epitaph": "Walked softly through frost and left three disciples to guard the pass.", "chronicle_summary": "Reached Foundation Establishment; charted Bắc Hàn."},
+				{"playthrough_id": "pt_2", "mode": "continue", "name": "Trần Hạo", "realm_label": "Nguyên Anh Đại Viên Mãn", "age": 488.0, "year": 1410, "cause": "Heavenly Tribulation (Wave 3)", "epitaph": "Stood beneath the ninefold thunder without retreating a step.", "chronicle_summary": "Formed Golden Core and Nascent Soul; challenged Deity Transformation."},
+			],
+		},
+	}
+	return {
+		"active_book": "secrets",
+		"books": books,
+		"by_book": by_book,
+		"total_entries": 38,
+		"lives_count": 2,
+		"notice": "",
+	}
+
+
+func _succession_fixture() -> Dictionary:
+	var portraits: Array = []
+	for pl in [{"id": _here_id()}] + GameQuery.known_places(session):
+		for rec in GameQuery.people_at(session, str(pl.id)):
+			var pv: Dictionary = GameQuery.person(session, str(rec.id))
+			if not pv.is_empty() and pv.get("portrait") is Dictionary:
+				portraits.append(Dictionary(pv.portrait))
+			if portraits.size() >= 3:
+				break
+		if portraits.size() >= 3:
+			break
+	while portraits.size() < 3:
+		portraits.append({})
+	return {
+		"status": KarmicRules.STATUS_SUCCESSION,
+		"mode": KarmicRules.MODE_CONTINUE,
+		"epitaph": "Here rests Lâm Phong of Băng Tâm Các, who broke through three great realms and tempered his blade against the northern winds before falling at year 1388.",
+		"karma": 5,
+		"karma_earned": 3,
+		"birth_mode": "thien_dinh",
+		"total_perks": 8,
+		"heirs": [
+			{
+				"id": "h_lk", "name": "Lâm Tiểu Vũ", "relation": "child", "realm_index": 0,
+				"realm_label": "Luyện Khí Tầng 7", "age": 24.0, "sect_id": "s_bt", "sect_name": "Băng Tâm Các",
+				"place_id": "p_1", "place_name": "Hàn Sơn Thành", "cost": 0, "affordable": true, "greyed": false,
+				"unheld_perks": 8,
+				"notable_ties": [{"id": "n1", "name": "Sở Ngọc Hồ", "kinds": ["master"]}],
+				"portrait": portraits[0],
+			},
+			{
+				"id": "h_kd", "name": "Lý Thanh Huyền", "relation": "disciple", "realm_index": 2,
+				"realm_label": "Kết Đan Sơ Kỳ", "age": 72.0, "sect_id": "s_bt", "sect_name": "Băng Tâm Các",
+				"place_id": "p_2", "place_name": "Tuyết Cốc", "cost": 3, "affordable": true, "greyed": false,
+				"unheld_perks": 6,
+				"notable_ties": [{"id": "n2", "name": "Mạc Vô Trần", "kinds": ["rival"]}],
+				"portrait": portraits[1],
+			},
+			{
+				"id": "h_na", "name": "Chu Vô Nhai", "relation": "child & disciple", "realm_index": 3,
+				"realm_label": "Nguyên Anh Sơ Kỳ", "age": 186.0, "sect_id": "s_bt", "sect_name": "Băng Tâm Các",
+				"place_id": "p_3", "place_name": "Thiên Xu Phong", "cost": 6, "affordable": false, "greyed": true,
+				"unheld_perks": 5,
+				"notable_ties": [{"id": "n3", "name": "Băng Tâm Lão Tổ", "kinds": ["kin"]}],
+				"portrait": portraits[2],
+			},
+		],
+		"lineage": {
+			"sect_id": "s_bt", "sect_name": "Băng Tâm Các", "sect_alive": true,
+			"clan_region_id": "r_1", "clan_surname": "Lâm", "clan_available": true,
+			"cost": 3, "affordable": true,
+		},
+		"origins": Array(gd.attributes().get("origins", [])).duplicate(true),
+		"rebirth_years": KarmicRules.rebirth_years(gd),
+		"rebirth_seasons": KarmicRules.rebirth_seasons(gd),
+		"perk_extra_max": KarmicRules.perk_extra_max(gd),
+	}
+
+
+func _event_card_fixture() -> Dictionary:
+	var ev := {
+		"id": "st_vanhac_2",
+		"kind": "story",
+		"story_name": "Bản Nhạc Không Chữ",
+		"story_stage": "Giai đoạn 2 · Phục kích Tùng Đào",
+		"followup_of": "Dư âm bến Ngư Ca",
+		"title": "Hẻm Núi Tùng Đào — Kẻ Cũ Chặn Đường",
+		"text": "Giữa rừng thông sương phủ, Lục Vô Tâm (Trúc Cơ Trung Kỳ) cùng hai tên đồ đệ Lạc Hà Phái bất ngờ vây kín lối mòn. Hắn lạnh giọng đòi lại quyển cổ phổ không chữ mà ngươi tìm thấy ở bến Ngư Ca.",
+		"choices": [
+			{
+				"label": "Vận thần thức soi thấu trận pháp mai phục rồi phá vòng vây",
+				"affordable": true,
+				"disable_reason": "",
+				"trait_badge": "",
+				"always_costs": [],
+				"check": {"type": "stat", "stat": "than_thuc", "difficulty": 50},
+				"check_breakdown": {
+					"type": "stat",
+					"stat": "than_thuc",
+					"difficulty": 50.0,
+					"chance": 0.60,
+					"lines": ["Thần thức cơ bản: 60", "Độ khó kiểm tra: 50", "Khí vận (50): +0%", "Xác suất thành công: 60%"],
+				},
+				"fight_odds": {},
+				"situation": "foreseen",
+				"outcome_summary": "Thành công: +180 tu vi, mở manh mối N-lang_dao-03 | Thất bại: -15% khí huyết",
+				"hidden": false,
+				"deadly": false,
+			},
+			{
+				"label": "Rút kiếm nghênh chiến trực diện với Lục Vô Tâm",
+				"affordable": true,
+				"disable_reason": "",
+				"trait_badge": "sword_heart",
+				"trait_label": "Kiếm Tâm",
+				"always_costs": [{"type": "khi_huyet_loss_pct", "amount": 5}],
+				"check": {"type": "combat", "enemy": "npc_luc_vo_tam", "situation": "ambush", "mercy_allowed": true},
+				"check_breakdown": {},
+				"fight_odds": {
+					"enemy_id": "npc_luc_vo_tam",
+					"enemy_name": "Lục Vô Tâm",
+					"chance": 0.58,
+					"player_power": 142.0,
+					"enemy_power": 128.0,
+					"situation": "ambush",
+				},
+				"situation": "ambush",
+				"outcome_summary": "Thành công: +240 linh thạch (túi đối thủ), Định đoạt sinh tử | Thất bại: trọng thương",
+				"hidden": false,
+				"deadly": false,
+			},
+			{
+				"label": "Liều mình lao xuống vực sương mù phía sau để cắt đuôi",
+				"affordable": true,
+				"disable_reason": "",
+				"trait_badge": "",
+				"always_costs": [],
+				"check": {"type": "none"},
+				"check_breakdown": {},
+				"fight_odds": {},
+				"situation": "foreseen",
+				"outcome_summary": "",
+				"hidden": true,
+				"deadly": true,
+			},
+			{
+				"label": "Thương lượng bằng ám hiệu bí mật của thương hội",
+				"affordable": true,
+				"disable_reason": "",
+				"trait_badge": "",
+				"always_costs": [],
+				"check": {"type": "none"},
+				"check_breakdown": {},
+				"fight_odds": {},
+				"situation": "foreseen",
+				"outcome_summary": "",
+				"hidden": true,
+				"deadly": false,
+			},
+			{
+				"label": "Dùng 500 linh thạch mua đường thoát thân ngay lập tức",
+				"affordable": false,
+				"disable_reason": "Không đủ linh thạch (cần 500 LT, hiện có 120 LT)",
+				"trait_badge": "",
+				"always_costs": [{"type": "linh_thach", "amount": -500}],
+				"check": {"type": "none"},
+				"check_breakdown": {},
+				"fight_odds": {},
+				"situation": "foreseen",
+				"outcome_summary": "Chi phí: -500 LT | Thoát khỏi vòng vây an toàn",
+				"hidden": false,
+				"deadly": false,
+			},
+		],
+	}
+	var odds := [
+		{"ok": true, "chance": 0.60, "text": "Thần thức 60 vs 50 (Khí vận 50 -> 60%)", "reason": ""},
+		{"ok": true, "chance": 0.58, "text": "Giao đấu: chiến lực 142 vs 128 (Phục kích)", "reason": ""},
+		{"ok": true, "chance": -1.0, "text": "Không kiểm tra — kết quả ẩn, nguy cơ tử vong", "reason": ""},
+		{"ok": true, "chance": -1.0, "text": "Không kiểm tra — kết quả ẩn", "reason": ""},
+		{"ok": false, "chance": -1.0, "text": "", "reason": "Không đủ linh thạch (cần 500 LT, hiện có 120 LT)"},
+	]
+	return {"event": ev, "odds": odds}
+
+
+func _event_mercy_fixture() -> Dictionary:
+	return {
+		"title": "Hẻm Núi Tùng Đào — Kết Cục Giao Đấu",
+		"check_line": "⚔ Giao đấu · Thắng lợi trước Lục Vô Tâm (Tỉ lệ 58% · Phục kích / ambush)",
+		"outcome_text": "Kiếm quang xuyên qua màn sương, chém vỡ hộ thân linh phù của Lục Vô Tâm. Hắn quỳ sụp trên phiến đá xanh, pháp bảo vỡ nát, miệng trào máu tươi nhưng vẫn trừng mắt nhìn ngươi không chịu khuất phục.",
+		"effect_lines": [
+			"Thu được +180 linh thạch từ túi trữ vật của Lục Vô Tâm (other_purse).",
+			"Khí huyết tiêu hao -12% do trúng đòn phục kích đầu trận.",
+			"Hảo cảm với Tùng Đào Sơn tăng +8; manh mối 'Bản Nhạc Không Chữ' tiến sang Giai đoạn 3.",
+		],
+		"mercy_info": {
+			"mercy_pending": true,
+			"mercy_target_id": "npc_luc_vo_tam",
+			"mercy_target_name": "Lục Vô Tâm",
+		},
+	}
+
+
+func _quests_offer_fixture() -> Dictionary:
+	return {
+		"active_cap": 3,
+		"active": [],
+		"board": [],
+		"completed": [],
+		"stories": [
+			{
+				"id": "st_inst_1",
+				"story_id": "story_van_hac_unwritten_canon",
+				"name": "Bản Nhạc Không Chữ",
+				"stage": "s2_recital",
+				"stage_label": "Giai đoạn 2 · Cổ cầm Tùng Đào",
+				"last_event": "Hẻm Núi Tùng Đào",
+				"budget_left": 540,
+				"items_left": 2,
+				"timeout_left": 18,
+			},
+		],
+		"gain_total_w": 48.0,
+		"gain_cap_w": 48.0,
+		"can_gain_boon": false,
+		"offers": [
+			{
+				"id": "q_offer_major_01",
+				"name": "Đòi Lại Cổ Phổ Vạn Hác Tông",
+				"tier": "major",
+				"offer_kind": "sect",
+				"state": "offered",
+				"offerer_id": "npc_vi_thanh_am",
+				"offerer_name": "Vi Thanh Âm (Trưởng lão Vạn Hác Tông)",
+				"adversary_id": "npc_luc_vo_tam",
+				"adversary_name": "Lục Vô Tâm (Lạc Hà Phái)",
+				"place_id": "p_vanhac",
+				"place_name": "Vạn Hác Sơn",
+				"source_fact": {
+					"kind": "grudge",
+					"text": "Lục Vô Tâm đánh úp đoàn hộ tống cổ phổ của Vạn Hác Tông tại Hắc Phong Cốc mùa Thu trước.",
+				},
+				"stake_text": "Nếu cổ phổ lọt vào tay Lạc Hà Phái, đại trận hộ sơn của Vạn Hác Tông sẽ bị nhìn thấu.",
+				"offer_text": ["Vi Thanh Âm khẩn khoản ủy thác ngươi lần theo dấu vết từ Hắc Phong Cốc, đoạt lại cổ phổ và đánh gục kẻ chủ mưu trước khi đại hội tông môn khai mở."],
+				"deadline": 24,
+				"budget": {
+					"S_plan": 8,
+					"B": 640,
+					"stage_pays": [48, 48, 96, 448],
+					"final_pay": 448,
+					"cash_max": 128,
+					"deliver_max": 320,
+				},
+				"stage_1": {
+					"kind": "visit",
+					"title": "Dò hỏi chứng nhân tại bến Ngư Ca",
+					"place_id": "p_nguca",
+					"place_name": "Bến Ngư Ca",
+					"window": 3,
+					"description": "Gặp lão lái đò tại Bến Ngư Ca để xác định hướng rút lui của Lạc Hà Phái (không tốn lượt mùa).",
+				},
+				"later_stages": [
+					{"stage": 2, "kind": "deliver", "place_id": "p_thanhvan", "place_name": "Thanh Vân Thành"},
+					{"stage": 3, "kind": "defeat", "place_id": "p_hacphong", "place_name": "Hắc Phong Cốc"},
+					{"stage": 4, "kind": "event", "place_id": "p_vanhac", "place_name": "Vạn Hác Sơn"},
+				],
+				"outcomes": [
+					{"on": "completed", "role": "offerer", "effect": "wealth", "amount": 240},
+					{"on": "completed", "role": "adversary", "effect": "injury", "amount": 0.25},
+					{"on": "completed", "role": "offerer_sect", "effect": "standing", "amount": 8},
+					{"on": "failed", "role": "offerer_sect", "effect": "standing", "amount": -6},
+				],
+				"has_lasting_gain": true,
+				"can_gain_boon": false,
+			},
+		],
+	}
+
+
+func _quests_journal_fixture() -> Dictionary:
+	return {
+		"active_cap": 3,
+		"gain_total_w": 16.0,
+		"gain_cap_w": 48.0,
+		"can_gain_boon": true,
+		"active": [
+			{
+				"id": "q_act_01",
+				"name": "Hộ Tống Linh Thảo Qua Hắc Phong Cốc",
+				"tier": "ordinary",
+				"offer_kind": "person",
+				"state": "active",
+				"stage": 2,
+				"stage_count": 4,
+				"offerer_id": "npc_so_ngoc_ho",
+				"offerer_name": "Sở Ngọc Hồ",
+				"place_id": "p_thanhvan",
+				"place_name": "Thanh Vân Thành",
+				"seasons_left": 2,
+				"remaining_s_i": 4,
+				"tight_deadline_warn": true,
+				"budget": {"B": 360, "S_plan": 6},
+				"paid_total": 45,
+				"current_stage": {
+					"kind": "mission",
+					"title": "Áp tiêu dược liệu vượt đèo sương",
+					"place_id": "p_hacphong",
+					"place_name": "Hắc Phong Cốc",
+					"description": "Dành 1 mùa hộ tống đoàn xe linh thảo qua Hắc Phong Cốc (0 thu nhập nhiệm vụ ngoài ngân sách ủy thác).",
+				},
+				"later_stages": [
+					{"stage": 3, "kind": "deliver", "place_id": "p_thanhvan", "place_name": "Thanh Vân Thành"},
+					{"stage": 4, "kind": "event", "place_id": "p_thanhvan", "place_name": "Thanh Vân Thành"},
+				],
+			},
+			{
+				"id": "q_act_02",
+				"name": "Tìm Mảnh Trận Bàn Thất Lạc",
+				"tier": "errand",
+				"offer_kind": "board",
+				"state": "orphaned",
+				"stage": 2,
+				"stage_count": 2,
+				"offerer_id": "npc_dead_elder",
+				"offerer_name": "Trần Hạc Niên (đã tọa hóa)",
+				"place_id": "p_tungha",
+				"place_name": "Tùng Hạ Thị",
+				"seasons_left": 5,
+				"remaining_s_i": 1,
+				"tight_deadline_warn": false,
+				"budget": {"B": 140, "S_plan": 2},
+				"paid_total": 20,
+				"current_stage": {
+					"kind": "deliver",
+					"title": "Nộp mảnh trận bàn cho người thừa kế di sản",
+					"place_id": "p_tungha",
+					"place_name": "Tùng Hạ Thị",
+					"description": "Chủ ủy thác đã qua đời. Hoàn thành vẫn nhận 50% phần chưa trả từ di sản, hoặc bỏ ủy thác không bị phạt.",
+				},
+				"later_stages": [],
+			},
+		],
+		"offers": [
+			{
+				"id": "q_off_mini",
+				"name": "Thu Thập Băng Tâm Thảo",
+				"tier": "errand",
+				"offer_kind": "person",
+				"state": "offered",
+				"offerer_name": "Mạc Quy Khư",
+				"place_name": "Bắc Hàn Thị",
+				"deadline": 10,
+				"budget": {"B": 120, "stage_pays": [36, 84], "final_pay": 84, "cash_max": 24, "deliver_max": 60, "S_plan": 2},
+				"stage_1": {"kind": "deliver", "title": "Giao 2 gốc Băng Tâm Thảo", "place_name": "Bắc Hàn Thị", "window": 2, "description": "Thu thập và giao nộp dược thảo băng hệ."},
+				"later_stages": [],
+				"outcomes": [],
+			},
+		],
+		"board": [
+			{"id": "qb_1", "name": "Dọn Yêu Thú Quanh Mỏ Quặng", "tier": "errand", "offer_kind": "board", "offerer_name": "Bảng ủy thác Tùng Hạ", "place_name": "Tùng Hạ Thị", "deadline": 8, "budget": {"B": 110, "stage_pays": [33, 77], "final_pay": 77, "cash_max": 22, "deliver_max": 55, "S_plan": 2}, "stage_1": {"kind": "defeat", "title": "Đuổi bầy Xích Hỏa Lang", "place_name": "Mỏ Xích Thạch", "window": 2, "description": "Đánh bại đầu đàn yêu thú."}, "later_stages": [], "outcomes": []},
+			{"id": "qb_2", "name": "Đưa Thư Tới Thanh Vân Sơn", "tier": "errand", "offer_kind": "board", "offerer_name": "Bảng ủy thác Tùng Hạ", "place_name": "Tùng Hạ Thị", "deadline": 10, "budget": {"B": 90, "stage_pays": [27, 63], "final_pay": 63, "cash_max": 18, "deliver_max": 45, "S_plan": 1}, "stage_1": {"kind": "visit", "title": "Chuyển mật thư", "place_name": "Thanh Vân Sơn", "window": 2, "description": "Trao thư tận tay chấp sự."}, "later_stages": [], "outcomes": []},
+			{"id": "qb_3", "name": "Luyện Lô Tụ Khí Đan", "tier": "ordinary", "offer_kind": "board", "offerer_name": "Bảng ủy thác Tùng Hạ", "place_name": "Tùng Hạ Thị", "deadline": 14, "budget": {"B": 220, "stage_pays": [66, 154], "final_pay": 154, "cash_max": 44, "deliver_max": 110, "S_plan": 3}, "stage_1": {"kind": "craft", "title": "Luyện chế Tụ Khí Đan mới", "place_name": "Tùng Hạ Thị", "window": 3, "description": "Luyện sau khi nhận phiếu."}, "later_stages": [{"stage": 2, "kind": "deliver", "place_name": "Tùng Hạ Thị"}], "outcomes": []},
+		],
+		"completed": [],
+		"stories": [
+			{
+				"id": "st_inst_1",
+				"story_id": "story_van_hac_unwritten_canon",
+				"name": "Bản Nhạc Không Chữ",
+				"stage": "s2_recital",
+				"stage_label": "Giai đoạn 2 · Cổ cầm Tùng Đào",
+				"last_event": "Hẻm Núi Tùng Đào",
+				"budget_left": 540,
+				"items_left": 2,
+				"timeout_left": 18,
+			},
+			{
+				"id": "st_inst_2",
+				"story_id": "story_lang_dao_toll",
+				"name": "Lệ Phí Bến Ngư Ca",
+				"stage": "s1_ledger",
+				"stage_label": "Giai đoạn 1 · Sổ sách thất lạc",
+				"last_event": "Bến Ngư Ca",
+				"budget_left": 320,
+				"items_left": 1,
+				"timeout_left": 14,
+			},
+		],
+	}
+
+
+func _outliner_quests_fixture() -> Dictionary:
+	return {
+		"people": [
+			{"id": "p_so", "name": "Sở Ngọc Hồ", "alive": true, "place": "Thanh Vân Thành", "travelling": false, "attitude": 42, "band": "warm", "realm": "Kết Đan Sơ Kỳ"},
+		],
+		"home": {"id": "p_home", "name": "Tùng Hạ Thị", "here": true, "seasons": 0.0},
+		"seat": {},
+		"event": {},
+		"quests": [
+			{
+				"id": "q_act_01",
+				"name": "Hộ Tống Linh Thảo Qua Hắc Phong Cốc",
+				"tier": "ordinary",
+				"state": "active",
+				"stage": 2,
+				"stage_count": 4,
+				"current_kind": "mission",
+				"target_place": "Hắc Phong Cốc",
+				"seasons_left": 2,
+				"tight_deadline_warn": true,
+			},
+		],
+		"stories": [
+			{
+				"id": "st_inst_1",
+				"name": "Bản Nhạc Không Chữ",
+				"stage": "s2_recital",
+				"stage_label": "Giai đoạn 2 · Cổ cầm Tùng Đào",
+				"budget_left": 540,
+			},
+		],
+	}
+
+
+func _news_chronicle_fixture() -> Dictionary:
+	return {
+		"annals_uncovered": [
+			{
+				"id": "ev_hist_langdao_03",
+				"year": 942,
+				"season": 2,
+				"type": "tale",
+				"text": "Hơn ba trăm năm trước, bến Ngư Ca từng bị nội ứng Lãng Đạo Tông cấu kết cùng Lạc Hà Phái thu thuế ngầm suốt bảy mùa liền; sổ mật được giấu dưới cột đá bến cũ nay đã bị ngươi phanh phui trước tông môn.",
+				"data": {
+					"id": "N-lang_dao-03",
+					"title": "Án Thuế Ngầm Bến Ngư Ca",
+					"tier": "annal",
+					"secret": false,
+					"uncovered": true,
+				},
+			},
+		],
+		"news": [
+			{
+				"id": "ev_news_1",
+				"year": 1204,
+				"season": 1,
+				"type": "story",
+				"text": "Sở Ngọc Hồ giao đấu bất phân thắng bại với trưởng lão Lạc Hà Phái tại Thanh Vân Thành để bảo vệ lô dược liệu mùa Hạ.",
+				"data": {
+					"newsworthy": true,
+					"narration": "Tin tức lan khắp ba vùng lân cận; giá linh thảo tại Thanh Vân Thành tăng nhẹ.",
+				},
+			},
+			{
+				"id": "ev_news_2",
+				"year": 1204,
+				"season": 0,
+				"type": "story",
+				"text": "Mạc Quy Khư xuất quan sớm tại Bắc Hàn Thị sau khi phát hiện dấu vết dị động ở cổ trận phía Bắc.",
+				"data": {
+					"newsworthy": false,
+					"narration": "Người quen của bạn tại Bắc Hàn gửi lời nhắc hãy thận trọng nếu đi qua vùng băng nguyên.",
+				},
+			},
+			{
+				"id": "ev_news_3",
+				"year": 1203,
+				"season": 3,
+				"type": "story",
+				"text": "Bí cảnh Thiết Mã Cảnh khép cửa sau kỳ mở ba năm; hai đệ tử Vạn Hác Tông mang được tàn phiến trận đồ trở về.",
+				"data": {
+					"newsworthy": true,
+					"narration": "Đại hội luận kiếm mùa Xuân tới dự kiến thu hút đông đảo tu sĩ Trúc Cơ.",
+				},
+			},
+		],
+	}
 
 
 func _close_full() -> void:
