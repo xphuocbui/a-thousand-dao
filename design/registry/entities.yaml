@@ -3789,6 +3789,116 @@ formulas:
     notes: "Guidance Layer F4 (Rule 7): Focus Preview risk classification for HUD Z5 End Turn & focus tooltips; multi-season commands take max rank across steps."
     added: 2026-11-29
     revised: ""
+  - name: l10n_fallback_and_plural_resolution
+    status: active
+    source: design/gdd/localization.md
+    referenced_by:
+      - design/gdd/localization.md
+      - design/gdd/data-driven-config.md
+      - design/gdd/guidance-layer.md
+      - design/ux/hud.md
+    variables:
+      - L
+      - k
+      - ctx
+      - n
+      - default_fallback_locale
+      - strict_missing_markers
+    output_range: "Non-empty UTF-8 NFC String; [MISSING:...] sentinel on unresolved key"
+    expression: "Tier-1: Cat[L][ctx,k,plural_index(L,n)] -> Cat['en'] -> '[MISSING:...]'; Tier-2: Overlay[L][D][id][field] -> base_rec[field+'_'+L] -> base_rec[field] (L==base_locale) -> Overlay['en'] -> base_rec[field] -> '[MISSING:...]'; single-pass {token} substitution"
+    notes: "Localization F1 (Loc.resolve_ui / Loc.resolve_data): deterministic two-tier .po + JSON sidecar overlay resolution with vi/zh nplurals=1, en nplurals=2, and non-recursive token substitution."
+    added: 2026-11-29
+    revised: ""
+  - name: locale_unified_number_currency_ordinal_date
+    status: active
+    source: design/gdd/localization.md
+    referenced_by:
+      - design/gdd/localization.md
+      - design/gdd/market.md
+      - design/gdd/data-driven-config.md
+      - design/gdd/deterministic-sim-core.md
+      - design/gdd/time-and-turn.md
+      - design/gdd/power-rankings.md
+    variables:
+      - sep_thou
+      - sep_dec
+      - lt_units_full
+      - lt_units_z1
+      - spirit_stone_format
+      - season_idx
+    output_range: "Lossless 4-tuple decompose_lt; Z1 compact <= 42 px (vi) / <= 36 px (en); deterministic UTF-8 string"
+    expression: "format_int/decimal via locale_profiles[L]; decompose_lt(val) -> (cuc,thuong,trung,ha) + integer-tenths Z1 compact; format_ordinal(n) -> 'Hang %s' (vi) / st-nd-rd-th (en); format_date -> posmod(season_idx,4)"
+    notes: "Localization F2 (LocaleFormat): unifies #20 F5 spirit-stone formatting, #1 OQ #4 display helpers, #2 Breakdown._fmt replacement, #44 ordinal ranks, and #4 calendar dates."
+    added: 2026-11-29
+    revised: ""
+  - name: l10n_expansion_budget_and_pseudo_loc
+    status: active
+    source: design/gdd/localization.md
+    referenced_by:
+      - design/gdd/localization.md
+      - design/gdd/market.md
+      - design/ux/hud.md
+      - design/ux/person.md
+    variables:
+      - W_en
+      - expansion_budget_pct
+      - pseudo_expansion_pct
+      - resource_box_width_compact
+    output_range: "W_budget >= ceil(1.40 * W_en); W_text_z1_compact == 52 px; len_mut(en_PSEUDO(s)) == ceil(1.40 * L_mut) + 4"
+    expression: "W_budget = ceil(W_en * (1.0 + expansion_budget_pct)); W_text_z1_compact = 112 - 60 = 52 px; en_PSEUDO(s) = '[⟦' + stress_glyphs(M_j) + pad(ceil(L_mut * pseudo_expansion_pct)) + '⟧]' preserving {token}, [bbcode], [[key| links"
+    notes: "Localization F3: reconciles +30% vs +40% expansion discrepancy to +40% project-wide (sole exception Z1 compact ResourceBox 52 px text cap with ui_hud.json:7 100 -> 112 px sync) and defines deterministic en_PSEUDO."
+    added: 2026-11-29
+    revised: ""
+  - name: dialogue_multilocale_address_resolution
+    status: active
+    source: design/gdd/localization.md
+    referenced_by:
+      - design/gdd/localization.md
+      - design/gdd/npc-interaction-dialogue.md
+      - design/ux/person.md
+    variables:
+      - address_mode
+      - elder_age_min
+      - high_realm_index
+      - variant_count
+    output_range: "forms dict with non-null String slots; variant_idx in [0, |V|-1]; 0 orphan punctuation"
+    expression: "row(npc,player,band,tone,sen) in 12-row precedence -> relational {you,self,vocative} (vi/zh) or vocative_en {vocative,you='you',self='I'} with {vocative_lead} collapse; variant_idx = posmod(stable_hash(to_nfc(seed|season|who|verb|result|chosen_key)), |V|)"
+    notes: "Localization F4 (DialogueVoice): preserves 12-row relational precedence across locales while giving English natural I/you + {vocative_lead} and locale-independent variant selection."
+    added: 2026-11-29
+    revised: ""
+  - name: text_norm_nfc_fold_and_safe_slot_stem
+    status: active
+    source: design/gdd/localization.md
+    referenced_by:
+      - design/gdd/localization.md
+      - design/gdd/world-database.md
+      - design/gdd/deterministic-sim-core.md
+      - design/gdd/save-load.md
+    variables:
+      - s
+      - max_bytes
+      - VI_FOLD_MAP
+      - RESERVED
+    output_range: "to_nfc(s) -> UTF-8 NFC; fold(s) -> lowercase ASCII-folded; safe_slot_stem(s, 64) -> [a-z0-9_] in 1..64 bytes not in RESERVED"
+    expression: "to_nfc(s) composes decomposed base+combining marks; fold(s) = map_chars(to_nfc(s).to_lower(), VI_FOLD_MAP); safe_slot_stem strips controls, collapses non-[a-z0-9] to '_', guards RESERVED Windows device names with 'slot_', caps at 64 bytes"
+    notes: "Localization F5 (src/core/text_norm.gd, closes #3 OQ #6 Option B & #5 AC-SL-03b/22, enforces #2 Rule 2 NFC invariance): shared stateless text normalization for core, gameplay, and UI."
+    added: 2026-11-29
+    revised: ""
+  - name: l10n_ci_completeness_and_glyph_gates
+    status: active
+    source: design/gdd/localization.md
+    referenced_by:
+      - design/gdd/localization.md
+    variables:
+      - min_ui_coverage_alpha
+      - min_data_p0_coverage_alpha
+      - min_data_p1_coverage_launch
+      - max_diacritic_line_height_ratio
+    output_range: "C_ui(L), C_data(L,T) in [0.0, 1.0]; G_tofu(L), K_collision >= 0; H_diacritic_ratio <= 1.40"
+    expression: "Alpha: C_ui(L)==1.0, C_data(L,'P0')==1.0, G_tofu(L)==0, K_collision==0, H_diacritic_ratio<=1.40, data_bin_l10n_bytes==0 across vi/en; Launch: Alpha + C_data(L,'P1')==1.0"
+    notes: "Localization F6 (tools/l10n/ CI gate): enforces 100% UI + P0/P1 overlay coverage, 0 tofu glyphs across name_han/UI, 0 glossary collisions C1-C10, and <= 1.40 diacritic line-height ratio."
+    added: 2026-11-29
+    revised: ""
 constants:
   - name: root_count_weights
     status: active
@@ -8511,5 +8621,39 @@ constants:
     value: {reminder_escalate_seasons: 2, hint_max_shows: 3, can_kill_min_chance: 0.01, age_burn_epsilon: 0.05}
     unit: seasons, views, probability, years
     notes: "session_advisor.json & state_snapshot.gd parameters: Z5 Check-Focus escalation (2 seasons), Paradox/PoE contextual hints (max 3 views, Life 1 ON / Life 2+ OFF), lethal focus risk floor (0.01), and age-burn delta epsilon (0.05y)."
+    added: 2026-11-29
+    revised: ""
+  - name: l10n_active_locales
+    status: active
+    source: design/gdd/localization.md
+    referenced_by:
+      - design/gdd/localization.md
+      - design/gdd/data-driven-config.md
+    value: {launch: ["vi", "en"], post_launch: ["zh_CN", "zh_TW"], qa_pseudo: "en_PSEUDO", default_fallback: "en"}
+    unit: locale codes
+    notes: "L10N-Q1: Launch ships vi + en; zh_CN + zh_TW queued post-launch with subset OFL CJK serif (~2-4 MB) scoped under res://assets/fonts/cjk/."
+    added: 2026-11-29
+    revised: ""
+  - name: l10n_expansion_and_pseudo_params
+    status: active
+    source: design/gdd/localization.md
+    referenced_by:
+      - design/gdd/localization.md
+      - design/gdd/market.md
+      - design/ux/hud.md
+      - design/ux/person.md
+    value: {expansion_budget_pct: 0.40, pseudo_expansion_pct: 0.40, z1_compact_text_budget_px: 52, max_diacritic_line_height_ratio: 1.40}
+    unit: fraction, pixels, ratio
+    notes: "L10N-Q4: Unified +40% expansion budget & en_PSEUDO pad factor, Z1 compact ResourceBox 52 px text cap (ui_hud.json:7 100 -> 112 px), and 1.40 max uppercase double-diacritic line-height ratio."
+    added: 2026-11-29
+    revised: ""
+  - name: l10n_collision_rule_count
+    status: active
+    source: design/gdd/localization.md
+    referenced_by:
+      - design/gdd/localization.md
+    value: {canonical_pairs: 10, rules: "C1-C10"}
+    unit: rule count
+    notes: "L10N-Q2: 10 canonical glossary collision pairs (C1-C10) enforced by tools/l10n/lint_glossary.py against assets/data/glossary.json SSOT."
     added: 2026-11-29
     revised: ""
