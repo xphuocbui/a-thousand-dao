@@ -159,9 +159,11 @@ a won fight); curiosity about who is above them and why; never confusion about w
     and stored in `assets/data/cast_ratings.json`. At `worldgen()`, `RatingService` validates the file header
     (`schema_version == 1`, `data_version` matching `combat_rankings.json`, `world_data_version` and
     `world_history_version` matching `world_history.json`; `export_cast_ratings.gd --check` also checks `asset_digest`
-    over `combat_library`, `dao_do_map`, `items_sets`, `items_named`, `items_cong_phap`, `traits`, and `combat_rules`)
-    and each living non-player entry's `realm` and live `RatingService.build_sig(p)` against the stored `realm` and
-    `sig`. Every matching fighter loads instantaneously as **Rated** with `base = _snap(entry.base)`, `offset = 0`,
+    over `CAST_ASSET_FILES` — `combat_library`, `dao_do_map`, `items_sets`, `items_named`, `items_cong_phap`,
+    `traits`, `combat_rules`, plus `creatures_linh_thu` and `creatures_linh_trung` per `spirit-beasts.md` and
+    `npc-builds.md` Rule 12) and each living non-player entry's `realm` and live `RatingService.build_sig(p)` (including
+    full companion state hash with resolved primary element per `spirit-beasts.md`, and quantized `natal_sig_bucket` per
+    `npc-builds.md` Rule 12) against the stored `realm` and `sig`. Every matching fighter loads instantaneously as **Rated** with `base = _snap(entry.base)`, `offset = 0`,
     `n = 0` (`panels = 1`, `0` load-time fights; `entry.fights` records the offline panel fight count for diagnostics
     and is not counted in `n`, per Formulas D), with authored beasts still excluded from rankings and matchmaking
     (rule 1). Any header mismatch aborts the file cleanly, and any missing entry or `realm`/`sig` mismatch skips only
@@ -191,7 +193,9 @@ matchmaking or round-robin fight updates its offset as usual.
 | Combat | in | `FighterCompiler.compile`, `CombatService` fights, the reference fighters, `rating_clash` for wars | Combat |
 | Realms | in | Realm and stage (anchors, provisional ratings, the panel's realms), power base `B_p` | Realms |
 | Character Stats, Cultivation Techniques, Item Database, Đạo Đồ | in | Build-change signals (rule 5) | each system raises; Power Rankings listens |
-| NPC Build Generation | in | New NPCs (Provisional) | NPC Build Generation |
+| NPC Build Generation (#24) | in | New NPCs (`Provisional`), plus `npc-builds.md` Rules 11–12 (sole combat power authority in `world_ticker.gd:129, 134`, dedicated `is_beast` compilation + `beast.power_mult = 1.1`, quantized `natal_sig_bucket` in `build_sig(p)`, `CAST_ASSET_FILES` additions, `cast_ratings.json` regeneration gate `AC-PR-58`) | NPC Build Generation (`npc-builds.md`) |
+| Spirit Beasts (#19) | in | `RatingService.build_sig()` full companion state hash (incl. resolved primary element), `CAST_ASSET_FILES` adding `creatures_linh_thu` & `creatures_linh_trung`, plain-dict `RatingWorker` compilation, and F6 attrition/injury skip (`spirit-beasts.md` Rule 10 & Dependencies) | Spirit Beasts (`spirit-beasts.md`) |
+| Market (#20) | in / out | `rating_worker.gd` `"m"` opcode piggybacked in `T−2` `SeasonBatch` (strictly outside `budget`/`panel_budget`, returning `"mirrors"` in `results_to_dict()`) + pre-compiled `WorkerThreadPool` for late consignments (`market.md` Rule 11 & Dependencies) | Market (`market.md`); Power Rankings (worker pool) |
 | Living World Tick | in / out | In: the season hook that runs the batch, deaths. Out: world-fight outcomes (rule 11) | Living World Tick asks, Power Rankings answers |
 | Event Engine | in / out | In: the player's rated fights (rule 12). Out: power numbers for enemy choice and text | Event Engine |
 | Sects & Missions | out | Ratings and power numbers for ranks, leaders and wars | Sects reads |
@@ -546,10 +550,12 @@ truncated season leaves a random, not id-ordered, share of pairs unplayed.
 | Combat Defence & Healing (#21a) | Hard, upstream | The defence the compiled fighters carry | Approved; built |
 | Realms & Bottlenecks (#8) | Hard, upstream | Realm, stage, `power_base` | In review |
 | Character Stats, Cultivation Techniques, Item Database, Đạo Đồ | Hard, upstream | The build every panel compiles, and the build-change signals of Core Rules rule 5 | Approved or in review; built |
-| NPC Build Generation (#24) | Hard, upstream | New NPCs (Provisional) | Built; no GDD |
-| World Generation & History (#27) | Soft, upstream | Creates every person at world build and runs this GDD's start there (Provisional ratings and rule 16's capped coarse panels, `worldgen_fight_budget`) as its build step 8 | Designed 2026-11-15, pending review; its Dependencies lists #44 |
-| Living World Tick (#28) | Hard, both ways | Calls the season batch and asks for world-fight outcomes (Core Rules rules 11, 14) | Built (abstract); no GDD |
-| Event Engine (#23) | Soft, both ways | Sends the player's rated fights; reads power numbers | Built; no GDD |
+| NPC Build Generation (#24) | Hard, upstream | New NPCs (`Provisional`); Rules 11–12 enforce sole combat power authority in `world_ticker.gd:129, 134`, dedicated `is_beast` compilation + `beast.power_mult = 1.1`, quantized `natal_sig_bucket` in `build_sig(p)`, `CAST_ASSET_FILES` additions, and `cast_ratings.json` regeneration gate (`AC-PR-58`) | Designed (`npc-builds.md`) |
+| Spirit Beasts (#19) | Soft, upstream | `RatingService.build_sig()` full companion state hash (incl. resolved primary element), `CAST_ASSET_FILES` adding `creatures_linh_thu` & `creatures_linh_trung`, plain-dict `RatingWorker` compilation, and F6 post-fight attrition/injury skip (`spirit-beasts.md` Rule 10) | Designed (`spirit-beasts.md`) |
+| Market (#20) | Soft, both ways | `rating_worker.gd` `"m"` opcode piggybacked in `T−2` `SeasonBatch` (strictly outside `budget`/`panel_budget`, emitting `"mirrors"` in `results_to_dict()`) + pre-compiled `WorkerThreadPool` for late consignments (`market.md` Rule 11) | Approved (`market.md`) |
+| World Generation & History (#27) | Soft, upstream | Creates every person at world build and runs this GDD's start there (Provisional ratings and rule 16's capped coarse panels, `worldgen_fight_budget`) as its build step 8 | Designed (`world-generation.md`); its Dependencies lists #44 |
+| Living World Tick (#28) | Hard, both ways | Calls the season batch and asks for world-fight outcomes (Core Rules rules 11, 14) | Designed (`living-world-tick.md`) |
+| Event Engine (#23) | Soft, both ways | Sends the player's rated fights; reads power numbers | Designed (`event-engine.md`) |
 | Sects & Missions (#26) | Soft, downstream | Reads ratings and power numbers for ranks, leaders and wars | Approved |
 | Game UI (#37), Debug Terminal (#36) | Soft, downstream | Show the power number, rating state and rankings | Terminal built; Game UI not started |
 | Save / Load | Hard, both ways | Stores each fighter's rating fields and the season's pending work | Built |
@@ -559,9 +565,9 @@ truncated season leaves a random, not id-ordered, share of pairs unplayed.
 since 2026-11-15), separate from `combat_rules.json` `fight_engine`. Off, the power number is chiến lực and world
 fights use the duel (Edge Cases).
 
-**Bidirectional notes** (2026-11-14 revision): added to Combat (rule 17, Formulas K, AC-CB-65), the registry
-(`rating_clash`, `display_power`, new formula and constant entries), ADR-0003 (decisions 9-11), Realms and Sects.
-Still owed: Living World Tick (no GDD yet; name this system when it is written).
+**Bidirectional notes** (2026-11-14 revision; updated 2026-11-29 Group-2 backfill): added to Combat (rule 17, Formulas K, AC-CB-65), the registry
+(`rating_clash`, `display_power`, new formula and constant entries), ADR-0003 (decisions 9-11), Realms, Sects,
+Living World Tick (`living-world-tick.md`), Spirit Beasts (`spirit-beasts.md`), Market (`market.md`), and NPC Builds (`npc-builds.md` Rules 11–12, `AC-PR-58`).
 
 ## Tuning Knobs
 

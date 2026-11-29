@@ -100,8 +100,8 @@ A person's life state, owned by World DB, changes here only as **Alive → Dead*
 |---|---|---|---|
 | **World DB** | in / out | people, sects, places, events, items; the event log | World DB (storage); this GDD (what it writes) |
 | **Realms & Bottlenecks** (canh-gioi.md) | in | lifespan, stage counts, level of a stage, headcount targets, the fate roll's odds | Realms |
-| **NPC Build Generation** (#24) | in / out | `create_person` for intake; `refresh_power` after a stage or realm change | NPC Builds |
-| **Progression Edges** | in | per-gate NPC breakthrough odds; `fated_breakthrough_per_season`; intake settings | Edges |
+| **NPC Build Generation** (#24) | in / out | `create_person` for `_intake` (`scripture_pavilion` ordering), `on_stage_up` / `on_breakthrough`, `refresh_power`, and rating-backed `world_ticker.gd:129, 134` (`design/gdd/npc-builds.md` Rules 6 & 11a) | NPC Builds (Designed, `npc-builds.md`) |
+| **Progression Edges** (#11) | in | per-gate NPC breakthrough odds (`npc_step_chance(p, db)` with consistent `db` passing for `meditation_chamber`), authored `p.fates` override (`PE-B05`), lightweight NPC `tho_nguyen` lifespan (`PE-B07`), `fated_breakthrough_per_season`, intake settings (`design/gdd/progression-edges.md` Rule 9e–f) | Progression Edges (Designed, `progression-edges.md`) |
 | **Time & Turn** | in | `seasons_per_year` (4), the year and season passed to the tick | Time & Turn |
 | **Sects & Missions** (#26) | out / in | out: the pool, succession calls, deaths; in: F17 claims, sect season tick | Sects (the tick's inside); this GDD (the order) |
 | **Travel & Map** (#25) | out / in | out: pool placement of loose cultivators, deaths; in: the seasonal map update, head counts per region | Travel & Map |
@@ -141,7 +141,7 @@ A person's life state, owned by World DB, changes here only as **Alive → Dead*
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | u | float | [0, 1) | session stream | One draw, stored in `bt_fate` with the realm index |
-| p_gate | float | [0, 1] | Progression Edges `npc_step_chance(p).total` | The person's odds for this gate |
+| p_gate | float | [0, 1] | Progression Edges `npc_step_chance(p, db).total` (`progression-edges.md` Rule 9e–f) | The person's odds for this gate (with consistent `db` passing for `meditation_chamber`; authored `p.fates` override `PE-B05` bypasses the roll) |
 | f_season | float | (0, 1] | data file (`progression_edges.json` npc) | Chance each season that a fated person breaks through |
 | p_bt | float | 0 or f_season | calculated | Per-season chance |
 
@@ -190,7 +190,7 @@ Each sect *s* has demand `d_s` = F17's intake (Sects F17) for this season, 0 for
 | lifespan_frac | float | ≥ 0 | data file (`attributes.json` bonus_ceilings) | The ceiling as a share of base_life |
 | age | float | ≥ 0 | World DB | Years; `+1/seasons_per_year` each season |
 
-**Output Range:** `base_life` to `base_life · (1 + lifespan_frac)`. **Example:** base_life 100, bonus 80, frac 0.5: lifespan 150. A person at age 149.9 dies the season age reaches 150.
+**Output Range:** `base_life` to `base_life · (1 + lifespan_frac)`. **Example:** base_life 100, bonus 80, frac 0.5: lifespan 150. A person at age 149.9 dies the season age reaches 150. *(For lightweight NPCs, `progression-edges.md` Rule 9f / `PE-B07` tracks the `tho_nguyen` lifespan bonus alongside realm base lifespan.)*
 
 **Spirit Beasts override (`spirit-beasts.md` Rule 6):** Player-owned Spirit Beasts are skipped before aging (`world_ticker.gd:64–67`, owned by `GameSession` Step 9b). Wild and NPC-owned Spirit Beasts (`is_beast == true`) ignore cultivator `base_life(realm)` and die of old age when `age >= beast_lifespan[realm_index]`, where `beast_lifespan = [150, 260, 650, 1400, 3000]` years in `creatures_linh_thu.json`.
 
@@ -307,8 +307,8 @@ A bulk run of *n* seasons (rule 18) costs `n · T_tick`; a century (400 seasons)
 |---|---|---|---|---|
 | World DB | people, sects, places, items, event log | Hard | Built | |
 | Realms & Bottlenecks | lifespan, stages, fate odds, headcounts | Hard | Designed (approved) | |
-| NPC Build Generation (#24) | `create_person`, `refresh_power` | Hard | Built, no GDD | |
-| Edges (NPC half) | NPC breakthrough odds, intake config | Hard | Built | |
+| NPC Build Generation (#24) | `create_person` (`_intake` `scripture_pavilion` ordering), `on_stage_up` / `on_breakthrough`, `refresh_power`, rating-backed `world_ticker.gd:129, 134` (`npc-builds.md` Rules 6 & 11a) | Hard | Designed (`npc-builds.md`) | |
+| Progression Edges (#11, NPC half) | NPC breakthrough odds (`db` passing for `meditation_chamber`), authored `p.fates` override (`PE-B05`), lightweight NPC `tho_nguyen` lifespan (`PE-B07`), intake config (`progression-edges.md` Rule 9e–f) | Hard | Designed (`progression-edges.md`) | |
 | Time & Turn | `seasons_per_year`, clock | Hard | Built | |
 | Sects & Missions (#26) | the S5 tick, F17, succession | Hard | Designed (approved) | Slice 1 built; the tick is not |
 | Travel & Map (#25) | S6 update, pool placement | Hard | Designed | Not built |
@@ -442,7 +442,7 @@ A season must pass without a visible stall: the main thread finishes the tick wi
 2. **The tick budget.** The 60–90 ms in canh-gioi.md is the built people step alone; callee ceilings add about 48 ms plus events (no budget stated). The provisional 150 ms mean / 250 ms p99 is a guess. Measure in the Balance Harness once S5–S9 exist; owner: performance-analyst, technical-director. Related: ADR on world scale and simulation budget (architecture.md, ADR 6).
 3. **Realm shares at steady state.** Intake adds only Qi Refining and `bt_fate` bounds breakthroughs; does the stationary distribution match Realms' solved counts (3936 / 844 / 191 / 27 / 3)? Quests OQ 9 asks the same. Measure with `tools/balance/world_census.gd` over 400 seasons.
 4. **NPC duel budget** (Combat OQ 11). One rare duel a season with chance 0.6 and no death is a placeholder. When wars, feuds and NPC deaths by violence exist (Sects F9, Event Engine), set a budget of violent deaths a season so Realms' headcounts hold. NPC Relationships rule 14a also relies on it to damp blood-feud revenge (2026-11-20). Owner: world-builder, Combat.
-5. **NPC acquisition** (Power Rankings OQ 5). The tick gives NPCs no techniques or items; does a season ever raise an NPC's build beyond stage and realm? Defer to NPC Builds (#24).
+5. **NPC acquisition** (Power Rankings OQ 5). The tick gives NPCs no techniques or items; does a season ever raise an NPC's build beyond stage and realm? Addressed by `design/gdd/npc-builds.md` (`#24`, Designed) Rules 6 & 11a (`on_stage_up` / `on_breakthrough` held-gear & tree progression, `_intake` `scripture_pavilion` ordering, and rating-backed `world_ticker.gd:129, 134`).
 6. **Wound and injury.** The duel does not injure or kill in the Vertical Slice; whether duels may kill, and what happens to the dead person's estate then, waits on Event Engine's death events.
 7. **Fast-forward for long seclusion.** A century at about 150 ms a season is a minute of waiting. If that is too slow, a lighter bulk mode could run S6–S7 (map, economy) once a year instead of each season during a bulk command. Decide after measuring (Open Questions 2). Owner: performance-analyst, user.
 8. **Talent multiplier values.** γ 0.5 and the clamp 0.5–2.0 are guesses; check the realm shares (AC-LW-27) and that the fastest NPCs do not crowd the top list. Owner: systems-designer, with Realms (canh-gioi.md rule 12 needs the note that the chance is now scaled).

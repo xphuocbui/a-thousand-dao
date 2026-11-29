@@ -377,13 +377,13 @@ unwritten interfaces are provisional.
 | Đạo Đồ | in | Dao mark modifiers {source, stat, value}; capability ids into the set | Đạo Đồ (what nodes give); this GDD (keys, units, the set) |
 | Cultivation Techniques | in | technique bonuses (modifiers) and technique power for spiritual power | Cultivation Techniques |
 | Item DB (magic treasures, pills) | in | equipped treasure affixes; pill effects (toxicity, talent pills, heart demon pills) | Item DB |
-| Progression Edges | in | destiny perk modifiers and flags | Progression Edges |
+| Progression Edges (`#11`, `design/gdd/progression-edges.md`) | in | destiny perk modifiers, flags, and unified `StatSheet.build()` protagonist gate bonus injection (`breakthrough_bonus_by_gate`, itemized `KIND_PERK` `"Thiên mệnh: nhân vật chính"`, `progression-edges.md` Rule 8 & F2) | Progression Edges |
 | Formations | in | formation modifiers (`density_bonus` and others) | Formations |
 | Combat | out / in | out: attack, defense, the four derived values, artifact-local keys; in: vitality loss | Combat |
 | Event Engine | in / out | in: heart demon, talent and vitality effects inside budget; out: fortune (reward ceiling), heart demon thresholds (event eligibility) | Event Engine |
 | Market (`#20`, Approved), NPC Interaction | out | `eff(mi_luc)`, `buy_price_pct`, `sell_price_pct` (Tier-1 finished retail stalls + `#30` Tier-1 finished haggle via `#20` F1 `market_retail_modifiers`); presence attitude term (`eff(mi_luc) − 50`) | Market (`#20`), NPC Interaction |
 | Crafts (Alchemy, Artifact Refining `#16` Approved, Talismans `#18` Approved, Spirit Fields, Spirit Beasts & Spirit Insects `#19` Approved) | out / in | out: craft mastery levels (`luyen_khi`, `phu_luc`, `ngu_thu`, etc.), element multipliers, finalized craft & companion stat keys (rule 15); in: modifiers a craft grants from its mastery level (Spirit Fields: `herb_growth_pct`, through the rule 14 curve) | each craft |
-| Guidance Layer, Debug Terminal, Game UI | out | the sheet, `explain` breakdowns, grades, thresholds | Guidance Layer |
+| Guidance Layer (`#35`, Designed `guidance-layer.md`), Debug Terminal, Game UI | out | the sheet, `explain` breakdowns, grades, thresholds, and migrated Advisor warnings (`pill_toxicity_cut`, `talent_pill_refused`, `pre_ns_tam_ma`) | Guidance Layer |
 | Save/Load | out | talents, state values, craft mastery, the capability set, the lifespan bonus from pills (`pill_years`), per-life use counts of every pill with `max_uses` | Save/Load |
 
 ## Formulas
@@ -916,7 +916,7 @@ below.
 | 39 | The Way (Đạo) | Dao stat-line modifiers and Effect payloads with the Dao and node as their source (`design/gdd/dao.md` rules 3 and 4; Effects on notables, not capability-style records; no cap raises and no root factors) | No Dao bonuses |
 | 9 | Cultivation Techniques | Technique bonuses and technique power | Spiritual power at `no_tech_power` 0.5 (Cultivation Techniques rule 11) |
 | 13 | Item DB | Equipped treasure affixes, consumables and tools (fertilisers, timed pill effects), lifespan pill years | No item bonuses |
-| 11 | Progression Edges | Destiny perk modifiers and flags | No player edge |
+| 11 | Progression Edges (`design/gdd/progression-edges.md`) | Destiny perk modifiers, flags, and unified `StatSheet.build()` protagonist gate bonus injection (`KIND_PERK`, `progression-edges.md` Rule 8 & F2) | No player edge |
 | 42 | NPC Traits | Trait stat rows (source `trait`); reads fortune for the fate-given roll and Dao heart for the personality swap; adds heart demon for acting against traits (`design/gdd/npc-traits.md` F1, F4, F7, F8; added 2026-11-14) | No trait rows |
 | 17 | Formations | Formation modifiers | No formation bonuses |
 | 14 | Spirit Herbs & Spirit Fields | Linh Điền mastery `herb_growth_pct` (per-level value owned there, `spirit-herbs.md` F4) and the field work's plots as a `field_plots` source (its rule 4) | No mastery growth bonus |
@@ -926,8 +926,9 @@ below.
 
 **Downstream:**
 - **Every system that reads a stat:** Realms & Bottlenecks, Combat, Event Engine, Market,
-  NPC Interaction, every craft, Travel & Map, NPC Builds, the Living World Tick, Guidance
-  and the UI, Save/Load and the Balance Harness.
+  NPC Interaction, every craft, Travel & Map, NPC Builds, the Living World Tick, Guidance Layer
+  (`#35`, Designed `design/gdd/guidance-layer.md` — hosts migrated `AC-CS-50` warnings `pill_toxicity_cut`,
+  `talent_pill_refused`, `pre_ns_tam_ma`), the UI, Save/Load and the Balance Harness.
 - **Capability #4 and #25 behaviour, and #2's sheet line,** are hosted here.
 
 **Cycles and how they are broken.** Realms ↔ Character Stats, and every modifier source ↔
@@ -1312,7 +1313,7 @@ Drafted with `qa-lead`, which recomputed every GDD number in double precision.
   - Heart demon 54 shows the 20 / 50 / 90 bands and 39 % (78 % with #25).
   - Toxicity 46.4 shows cultivation ×0.768 and potency ×0.536.
   - Vitality 0.25 shows "critical".
-- **AC-CS-50** [UI] Advisor warnings:
+- **AC-CS-50** [UI] Advisor warnings *(migrated to `design/gdd/guidance-layer.md`, Designed — warning IDs `pill_toxicity_cut`, `talent_pill_refused`, `pre_ns_tam_ma`)*:
   - a pill whose potency will be cut;
   - a talent pill refused at 100 and one with its uses spent, each with its own reason;
   - heart demon one failure away from 20 before a Nascent Soul attempt: with resistance

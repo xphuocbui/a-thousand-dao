@@ -342,7 +342,7 @@ All interfaces are provisional where the other GDD does not exist yet.
 | Combat, Combat Defence & Healing, Combat Damage Types | none direct | only the stat modifiers above, including the #44 defence and sustain keys (rule 4) | — |
 | The Way (Đạo) | in / out | one shared pool of points: the Way's spent count is subtracted from this system's total | this GDD (the total); the Way (its costs) |
 | Event Engine | in | the "grant a point" effect | Event Engine |
-| NPC Builds | in / out | the NPC's start (rule 3) and its allocation | NPC Builds (generation); this GDD (the rules) |
+| NPC Builds (`#24`, Designed `npc-builds.md`) | in / out | the NPC's start (rule 3) and its allocation (`npc-builds.md` Rule 5 & F3: `AREA_CHAOS` focus fix, `purity_mult`, `tree_alloc_budget_ms`/`alloc_timeout_count`, `npc: false` `AC-EF-34`, Cap `#16/#17` exclusivity) | NPC Builds (generation); this GDD (the rules) |
 | Capability hosts (Magic treasures in Artifact Refining, Cultivation Techniques, Time & Turn, Alchemy, Spirit Herbs & Spirit Fields, Talismans, Formations, Spirit Beasts, Travel & Map, Event Engine, Realms, Spiritual Root, Character Stats; the list is in Dependencies) | out | the character's capability set, which each host reads; each host implements the rule change | `effects.md` (the rule); each host (the behaviour); this GDD (where it sits) |
 | Guidance Layer / Debug Terminal / Game UI | out | the drawn map (regions, starts, clusters), the start choice at birth, route previews, purity gained from roads | Guidance Layer |
 | Save/Load | out | the start, the open Dao marks, and the one-time migration flag (rule 19) | Save/Load |
@@ -825,7 +825,7 @@ written, it must list the Đạo Đồ in its own Dependencies section.
 | # | System | What it takes |
 |---|---|---|
 | 21 | Combat (and #21a, #21b) | Only the stat modifiers, through Character Stats, including the #44 defence and sustain keys |
-| 24 | NPC Build Generation | The start rule (rule 3), the allocation rules (rule 5) and the allocator budget (Computational budget) |
+| 24 | NPC Build Generation (`Designed`, `npc-builds.md`) | The start rule (rule 3), the allocation rules (rule 5), and the allocator budget (Computational budget); cross-linked with `npc-builds.md` Rule 5 & F3 (`AREA_CHAOS` focus fix, `purity_mult`, `tree_alloc_budget_ms`/`alloc_timeout_count`, `npc: false` `AC-EF-34`, Cap `#16/#17` exclusivity) |
 | 27 | World Generation & History | Generates NPCs through NPC Build Generation, so it is bound by the allocator budget |
 | 33 | Balance Simulation Harness | Re-measures route power (A2) and the calibration runs on the drawn map |
 | 35 / 36 / 37 | Guidance Layer, Debug Terminal, Game UI | The drawn map, the start choice, route previews, purity gained from roads |
@@ -894,7 +894,7 @@ Retired knobs (with the generated map and the hidden clusters): `cluster_count`,
 `radials_per_sector`, `ring_anchor_depths`, `ring_interior`, `base_cluster_slots`, `region_capacity`, `road_stats`,
 `marks_per_notable_visible`, `entry_count_weights`, `shape_preferred_share`, `route2_min_extra`, `degree_avg_window`,
 `link_capacity_margin`, `cluster_retry`/`seed_max_attempts`, `notable_min_entry_dist`, `w_d`/`w_n`/`d_lo`/`d_hi`,
-P_min/P_max, `tol`, γ, φ_r, `tree_breakthrough_cap`, `open_unseals_per_realm`, `npc_unseal_share`,
+P_min/P_max, `tol`, γ, φ_r, `tree_breakthrough_cap`, `open_unseals_per_realm`, `npc_unseal_share` (and `npc_unseal_chance` in `progression-edges.md`),
 `cong_phap_seasons` (here; Cultivation Techniques keeps its own), the `variant_*` keys, the sector stealth and
 cultivation-speed shares.
 
@@ -951,7 +951,7 @@ These apply to the Debug Terminal now and to the Game UI later.
 | `design/gdd/spirit-beasts.md` | System 19 (**Approved**): Capabilities `#16` and `#17` (mutually exclusive rival keystones, closing costs, auto-bench; Rule 11, OQ #2, `AC-EF-32` / `AC-SB-13`) and `beast_pen` non-portability under Capability `#14` (Rule 4) |
 | `design/gdd/market.md` | System 20 (**Approved**): Market & Spirit Stone Economy (`buy_price_pct`/`sell_price_pct` via Character Stats `#7`; `ensure_stock` on Capability `#21` `blink()`) |
 | `design/gdd/dao.md` | The shared point pool |
-| `design/quick-specs/progression-and-edges.md` | Breakthrough targets; the calibration must be rerun on the drawn map |
+| `design/gdd/progression-edges.md` | Breakthrough targets, retired `npc_unseal_chance`, and canonical 3-channel `co_duyen_pct` semantics across the `59` live `co_duyen_pct` Dao marks (Q1, Rule 7 & F4); supersedes `design/quick-specs/progression-and-edges.md` |
 | `assets/data/cultivation_realms.json` | The 110-level ladder, owned by Realms & Bottlenecks |
 | `docs/debug-terminal.md` | Terminal commands for the tree |
 

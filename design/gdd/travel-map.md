@@ -508,7 +508,7 @@ place left by history, rule 15).
 | Heavenly Tribulation | out | The place's ground tags (biome, element shares) | Heavenly Tribulation |
 | Đạo Đồ capabilities | in | #8 (seasons spent travelling also cultivate) and #21 (Blink Mark) | Đạo Đồ / Effects |
 | Debug Terminal, Game UI | out | The map display, stat blocks with each layer's line, the known map | UI |
-| Save/Load | out | The seed for the per-game rolls (hidden-place spots, reserves, NPCs) and every change (scars, reserves, ownership, homes, works, secrets known, known maps), not the terrain | Save/Load |
+| Save/Load (#5) | out | Full 20-table snapshot of world state (scars, reserves, ownership, homes, works, secrets known, known maps) plus `game_seed`, not the static terrain — reconciled from seed-plus-delta (`TR-save-003`) to ratified `design/gdd/save-load.md` OQ `#4` Option A (Required ADR #1) | Save/Load (Approved, `save-load.md`) |
 | Map build and map check (new tool) | in | The index images (fine map and tiles) and hand corrections, turned into the stored map (each tile's mix, rule 2; Formulas C); the map targets report | Map build (tool); this GDD (the rules it computes) |
 
 ## Formulas
@@ -798,11 +798,11 @@ has a hazard of 0.6 × 0.15 + 0.4 × 0.70 = **0.37** a season.
 
 The sense_radius formula is defined as: `r = min(r_max, round(r_k · sqrt(DS / DS_ref)))`
 
-The detect formula is defined as: `p_detect = DS / (DS + H)`
+The detect formula is defined as: `p_detect = DS / (DS + H)` ; with `co_duyen_pct` Channel 3 (`design/gdd/progression-edges.md` Rule 7 & F4): `m_disc = clamp(1 + 0.5 × max(0, co_duyen_pct) / 100, 1.0, 2.0)` and `p_detect_eff = min(0.99, p_detect × m_disc)` (used in `P_season` and `P_tile` whenever `co_duyen_pct > 0`).
 
-The search_chance formula is defined as: `P_season = 1 − exp(−q · (v_wild_eff / c_area) · (2r + 1) · p_detect / A)`; a false clue gives 0, which the engine knows and never shows.
+The search_chance formula is defined as: `P_season = 1 − exp(−q · (v_wild_eff / c_area) · (2r + 1) · p_detect_eff / A)`; a false clue gives 0, which the engine knows and never shows.
 
-The tile_search formula is defined as: `P_tile = 1 − (1 − p_detect)^n_rolls`; arriving on a tile is one roll of `p_detect` (× `fly_detect_mult` when only flying over it).
+The tile_search formula is defined as: `P_tile = 1 − (1 − p_detect_eff)^n_rolls`; arriving on a tile is one roll of `p_detect_eff` (× `fly_detect_mult` when only flying over it).
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
@@ -816,6 +816,7 @@ The tile_search formula is defined as: `P_tile = 1 − (1 − p_detect)^n_rolls`
 | v_wild_eff, c_area | float | 18 × speed factor; 1–2.5 | calculated; data file | Search speed and the area's mean tile cost (D) |
 | n_rolls | int | 3 | data file (`tile_search_rolls`) | Rolls for a season spent searching one tile |
 | fly_detect_mult | float | 0.5 | data file | A flier passing over a tile *(guess)* |
+| m_disc, p_detect_eff | float | 1.0–2.0; 0–0.99 | calculated (`progression-edges.md` Rule 7 & F4 Channel 3) | Secret-realm / hidden-spot discovery multiplier from `co_duyen_pct` (`m_disc = clamp(1 + 0.5 × max(0, co_duyen_pct)/100, 1.0, 2.0)`, `p_detect_eff = min(0.99, p_detect × m_disc)`) |
 
 **Output Range:** each chance is 0 up to, never reaching, 1, so the deepest caches stay hidden from the weak. The square
 root compresses divine sense's ×100 range over the realms to about ×6 in radius.
@@ -1155,15 +1156,16 @@ late in life; that shifts how many reach Nascent Soul and Hóa Thần (about 27 
 
 | System | Type | Interface | State |
 |---|---|---|---|
-| World Generation & History (#27) | Hard | The authored history and the per-game rolls (hidden-place spots, reserves, random NPCs) | Built as a generator, no GDD; **provisional: to be reworked for the fixed world** |
-| World Database (#3) | Hard | Storage for places, regions, discoveries, scars, ownership, homes, works, known maps and secrets | Built, no GDD |
-| Time & Turn (#4) | Hard | Seasons, and the share of a season a trip uses | Built, no GDD; **provisional** (the leftover-season rule) |
-| Config (#1), Sim Core (#2), Save/Load (#5) | Hard | `world_map.json`, `map_resources.json`, `map_works.json`; seeded streams for the per-game rolls; saving the seed and the changes | Built, no GDD |
-| Spiritual Roots (#6) | Hard | Purities, owned and road-raised, for the element match | GDD in review; **no row for this system yet** |
-| Character Stats (#7) | Hard | `travel_speed_pct`, divine sense, realm, `density_bonus` | GDD in review; lists this system |
-| Sects & Missions (#26) | Soft | Who holds regions, sites and arrays; who may rent or use them; tax and conflict | GDD designed 2026-11-14 (`design/gdd/sects.md`), pending re-review |
-| Formations (#17) | Soft | Gathering formations as works on layers 1 and 2 | Quick spec only |
-| Event Engine (#23) | Soft | Encounters, clue items, secret realm openings, scars | Built, no GDD |
+| World Generation & History (#27) | Hard | The authored history and the per-game rolls (hidden-place spots, reserves, random NPCs) | Designed (`design/gdd/world-generation.md`, amended 2026-11-25) |
+| World Database (#3) | Hard | Storage for places, regions, discoveries, scars, ownership, homes, works, known maps and secrets | Approved (`design/gdd/world-database.md`) |
+| Time & Turn (#4) | Hard | Seasons, and the share of a season a trip uses | Approved (`design/gdd/time-and-turn.md`) |
+| Config (#1), Sim Core (#2), Save/Load (#5) | Hard | `world_map.json`, `map_resources.json`, `map_works.json`; seeded streams for the per-game rolls; full 20-table snapshot persistence (`TR-save-003` reconciled to ratified `save-load.md` OQ `#4` Option A, Required ADR #1) | Approved (`data-driven-config.md`, `deterministic-sim-core.md`, `save-load.md`) |
+| Spiritual Roots (#6) | Hard | Purities, owned and road-raised, for the element match | GDD in review (`design/gdd/linh-can.md`); lists this system |
+| Character Stats (#7) | Hard | `travel_speed_pct`, divine sense, realm, `density_bonus`, `co_duyen_pct` | GDD in review; lists this system |
+| Progression Edges (#11) | Soft | Secret-realm / hidden-spot discovery multiplier Channel 3 (`m_disc = clamp(1 + 0.5 × max(0, co_duyen_pct)/100, 1.0, 2.0)`, `p_detect_eff = min(0.99, p_detect × m_disc)`, Formula F) | Designed (`design/gdd/progression-edges.md` Rule 7 & F4) |
+| Sects & Missions (#26) | Soft | Who holds regions, sites and arrays; who may rent or use them; tax and conflict | Approved (`design/gdd/sects.md`, amended 2026-11-25) |
+| Formations (#17) | Soft | Gathering formations as works on layers 1 and 2 | Approved (`design/gdd/formations.md`) |
+| Event Engine (#23) | Soft | Encounters, clue items, secret realm openings, scars | Designed (`design/gdd/event-engine.md`) |
 | Talismans (#18) | Soft | Opt-in departure toggles: `suc_dia` (`+100` `tsp` piecewise `≤ 2.0` s in Formula D), `an_than` (`0.50×` Formula E hazard for `s ≤ 3`), combined departure order `(1) suc_dia → (2) an_than` & universal multi-stack deduction order | Approved 2026-11-29 (`design/gdd/talismans.md`); lists this system |
 | Spirit Beasts & Spirit Insects (#19) | Soft | Single highest eligible `mount` (`injured_seasons == 0` AND `loyalty >= loyalty_min`) `travel_speed_pct` (`+15..+55`, non-stacking) into Formula D; owned-beast relocation on `travel()`, `teleport()`, `blink()` | Approved 2026-11-29 (`design/gdd/spirit-beasts.md`); lists this system |
 
@@ -1172,18 +1174,18 @@ late in life; that shifts how many reach Nascent Soul and Hóa Thần (about 27 
 | System | Type | Interface | State |
 |---|---|---|---|
 | Realms & Bottlenecks (#8) | Hard | Stacked density and match for the cultivation rate; the Core Formation density check; the leftover-season rate | GDD in review; lists this system (its rows need the layer stack and the match) |
-| Spirit Herbs & Fields (#14) | Hard | Herb fit at the field's place | Built, no GDD |
-| Regional Economy & Trade (#43) | Hard | The seasonal production contract; the demand hook (`price_index`) | GDD designed 2026-11-14 (`design/gdd/regional-economy-trade.md`), in review; it reads the contract and writes `price_index` per region (its local price). Trade Goods (#45, 2026-11-14) splits each site's `value_lt` among named goods (contract v2 `by_good`, Trade Goods Formula A); `unit_value[k]` becomes only a value-to-count conversion |
+| Spirit Herbs & Fields (#14) | Hard | Herb fit at the field's place | Approved (`design/gdd/spirit-herbs.md`) |
+| Regional Economy & Trade (#43) | Hard | The seasonal production contract; the demand hook (`price_index`) | Approved (`design/gdd/regional-economy-trade.md`); it reads the contract and writes `price_index` per region (its local price). Trade Goods (#45, 2026-11-14) splits each site's `value_lt` among named goods (contract v2 `by_good`, Trade Goods Formula A); `unit_value[k]` becomes only a value-to-count conversion |
 | Trade Goods (#45) | Soft | Reads site kinds, biomes, features, density and herb fit; adds the `by_good` split to the production contract (v2, Formula L), the per-site `rem[s,g]` carry and gathered herb ages (rule 18, its Formula K) | Approved 2026-11-15 (design-review 12; `design/gdd/trade-goods.md`); its Open Question 14 amendments applied here 2026-11-15 |
 | Market (#20) | Soft | Market places (`place.market == true`); `Market.ensure_stock` triggers on `travel()`, `teleport()`, `blink()` (after `player.location_id = dest_id`), `new_game`/`rebirth`/`succeed_heir()`, and post-`_check_secret_realm_transitions()` in `_pass_season` | Approved 2026-11-29 (`design/gdd/market.md`); lists this system |
-| Living World Tick (#28), NPC Builds (#24) | Hard | NPC homes (settled share, graded residences, hermit picks), reserves, cycles, fading works | Built, no GDD |
+| Living World Tick (#28), NPC Builds (#24) | Hard | NPC homes (settled share, graded residences, hermit picks), reserves, cycles, fading works | Designed (`living-world-tick.md`, `npc-builds.md`) |
 | Combat (#21) | Soft | Encounters on the way; a flier's pool on arrival | Approved; **no row for this system yet** |
 | Item Database (#13) | Soft | Maps, jade slips and told secrets as clue items; resources mapped to materials and herbs | GDD in review; **no row for this system yet** |
 | Quests (#31) | Soft | Places, arrival, travel time | Approved; lists this system |
 | Heavenly Tribulation (#22) | Soft | Ground tags (biome, element shares) | Approved for rules; lists this system |
 | Đạo Đồ (#10) / Effects (#41) | Soft | Capabilities #8 (travel cultivates) and #21 (Blink Mark) act on travel | In review / approved; Đạo Đồ lists it |
-| Debug Terminal (#36), Game UI (#37), Guidance (#35) | Soft | The map, stat blocks with each layer's line, the known map, herb fit lines | Terminal built |
-| Balance Harness (#33) | Hard | Map targets on the one map; the Realms re-run with the uncapped match | Built, no GDD |
+| Debug Terminal (#36), Game UI (#37), Guidance (#35) | Soft | The map, stat blocks with each layer's line, the known map, herb fit lines | `#36` Approved (`debug-terminal.md`), `#35` Designed (`guidance-layer.md`), `#37` UX specs |
+| Balance Harness (#33) | Hard | Map targets on the one map; the Realms re-run with the uncapped match | Approved (`design/gdd/balance-harness.md`) |
 | Map build and map check (new tool) | Hard | Index images (fine map and tiles) to the stored map: tile mixes (rule 2) and Formulas C; map targets | Prototype generator: `tools/design/map/continent_gen.py` |
 
 **Bidirectional check.** Realms, Character Stats, Quests, Heavenly Tribulation and the Đạo Đồ list this system.
@@ -1284,7 +1286,8 @@ finished (with the user's approval). Realms' existing rows also need wording for
 | `design/gdd/talismans.md` | `#18` (**Approved**): F7 World Utility travel toggles — `suc_dia` (Formula D piecewise `2.0` s cutoff), `an_than` (Formula E `s ≤ 3` `0.50×` hazard), departure `p_keep` RNG order `(1) suc_dia → (2) an_than`, universal multi-stack deduction order |
 | `design/gdd/spirit-beasts.md` | `#19` (**Approved**): Rule 6 single highest eligible (`injured_seasons == 0` AND `loyalty >= loyalty_min`) `mount` `travel_speed_pct` (Formula D, non-stacking) & automatic owned-beast relocation on `travel()`, `teleport()`, `blink()` |
 | `design/gdd/market.md` | `#20` (**Approved**): Rule 3 & OQ #3h `Market.ensure_stock` triggers on `travel()`, `teleport()`, `blink()`, `new_game`/`rebirth`/`succeed_heir()`, and post-`_check_secret_realm_transitions()` in `_pass_season` |
-| `design/quick-specs/luyen-khi-and-tran-phap.md` | Tụ Linh Trận: cost, +0.15 per level, upkeep (kept, now a layer 1 upkept work) |
+| `design/gdd/formations.md`, `design/gdd/cave-abode.md` | `#17` & `#47` (**Approved**): Tụ Linh Trận home gathering array (layer-1 upkept work, cost, density bonus, upkeep); supersedes `design/quick-specs/luyen-khi-and-tran-phap.md` |
+| `design/gdd/progression-edges.md` | `#11` (**Designed**): Rule 7 & F4 Channel 3 `co_duyen_pct` discovery multiplier (`m_disc`, `p_detect_eff`) in Formula F |
 | `design/gdd/systems-index.md` | #43 Regional Economy & Trade (the contract's reader), #26 Sects, #17 Formations, #37 Game UI (art style open) |
 | `assets/data/world_generation.json`, `crafting_formations.json`, `items_herbs.json` | Replaced travel keys; formation upkeep becomes seasonal; new herb climate keys |
 | `src/gameplay/world/world_generator.gd`, `world_db.gd`, `src/gameplay/session/game_session.gd` (travel), `formations.gd`, `market.gd`, the terminal views | Code the rework touches |

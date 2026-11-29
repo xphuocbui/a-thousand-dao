@@ -1,5 +1,13 @@
 # Quick spec: Talismans (Phù lục), Spirit beasts (Linh thú), Achievements (Thành tựu) (and changing spiritual roots [linh căn])
 
+> **100% SUPERSEDED (2026-11-29):** Every section of this early quick spec is now completely superseded and retired by full GDDs across all four domains:
+> 1. **Spiritual Root changes (*Thay đổi linh căn*):** [`design/gdd/linh-can.md`](../gdd/linh-can.md) (`#6`, Rule 13)
+> 2. **Talismans (*Phù Lục*):** [`design/gdd/talismans.md`](../gdd/talismans.md) (`#18`, `APPROVED` 2026-11-29)
+> 3. **Spirit Beasts & Spirit Insects (*Linh Thú & Linh Trùng*):** [`design/gdd/spirit-beasts.md`](../gdd/spirit-beasts.md) (`#19`, `APPROVED` 2026-11-29)
+> 4. **Achievements (*Thành Tựu*):** [`design/gdd/achievements.md`](../gdd/achievements.md) (`#32`, authored 2026-11-29)
+>
+> *Historical text preserved verbatim below for auditability only — do not cite as active specification.*
+
 *Status: implemented in the debug terminal build, 2026-11-03, pending design review.
 Source: game-concept.md § Core Mechanics 3 (talismans, spirit beasts), § Changing spiritual roots (linh căn),
 § Character Stats (Fated birth [Thiên Định]: achievements on). Built at the user's request; the

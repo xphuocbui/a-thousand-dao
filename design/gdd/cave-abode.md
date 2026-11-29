@@ -31,7 +31,7 @@ All fractions and counts are **guesses** for the balance harness.
 2. **One ladder of grades.** A self-built abode starts at grade 1; a claimed one starts at F4's `grade_after` (rule 11). Either is raised one grade at a time. A settled residence's grade is the one it was rented or bought at (Travel & Map rule 34), capped by its place kind (village 2, town 3, market and city 4, sect seat 5). Grade 4 needs Core Formation and grade 5 Nascent Soul to hold (`grade_realm_min`, the same minimums as residences).
 3. **Grade sets slots and the free level.** The abode has `slots_by_grade[grade]` work slots (guess 2 / 3 / 4 / 5 / 6). Works have **no highest level** (user decision 2026-11-24): a level up to the **free level** `grade + 2` (Formulas F3) costs the catalogue price, and each level above it costs `grade_surcharge` (×2) more again, so the grade prices levels instead of capping them. With grade + 2, level 5 is at the plain price from grade 3, so today's early-game density is unchanged. The catalogue is larger than the slots, so which works to hold is the decision. A work takes `slots` slots (default 1; a big work may take 2), and holds them from the season its building starts.
 4. **The home-work catalogue.** A home work is a record with `id`, `stat`, `kind` (permanent or upkept), `max`, per-level gain, cost, upkeep, `slots` and any condition. It is one of:
-   - the **layer-1 works** of `map_works.json` (`tended_abode`, `private_spring`, `focus_array`, and later ones), whose records this GDD now owns;
+   - the **layer-1 works** of `map_works.json` (`tended_abode`, `private_spring`, `focus_array`, plus craft/companion works: `earth_fire_furnace` [*Địa Hỏa Lò*, `#16`, 1-slot upkept, `stat: "refining_furnace"`, `seasons_per_level: 0`, `cost_lt: 1,000 / cost_growth: 2.5 / upkeep: 15`, mixed-element `material_elements: ["hoa", "kim"]` support in `MapWorks`, two-step caller pre-guards before uncapped `CaveAbode.eff_level`], `talisman_altar` [*Phù Án*, `#18`, 1-slot upkept, `stat: "talisman_altar"`, `cost_lt: 800 / cost_growth: 2.4 / upkeep: 12`, `seasons_per_level: 0`, `material_elements: ["thuy", "moc"]`, `tho_cut` + `snappedf(..., 0.000001)` upkeep rounding, Rule 14 direct `c.linh_thach` deduction outside `M`], and `beast_pen` [*Linh Thú Viên*, `#19`, 1-slot upkept, `MapWorks` Rule 14 direct `c.linh_thach` deduction, `resource_kind` + `bound`/`reserved` filter + `rarity_min = 2`, `BeastKeeper` empty-`home_rec` pre-guard, split `pen_eff_here` / `has_active_pen` with dormancy protection anywhere]), whose records this GDD now owns;
    - the **standing arrays of Formations** (Tụ Linh, Thanh Mộc, Hộ Sơn): their records, build cost, upkeep and skill cap stay Formations' (Part II, F3), and each takes one slot here;
    - a **field** (rule 5).
 5. **Fields take a slot.** A private field is a home work that holds one slot and has an upkeep. What it grows, how herbs age and Thanh Mộc's growth bonus stay with Spirit Herbs & Fields (#14, `design/gdd/spirit-herbs.md`), which also makes the field work a source of the `field_plots` stat (its rules 3, 4); the home garden of plots stays free. This GDD defines no herb output.
@@ -119,7 +119,7 @@ The grade_upkeep formula is defined as:
 |---|---|---|---|---|
 | upkeep_frac[g] | float | 0.0005 / 0.001 / 0.0025 / 0.005 / 0.01 | data file *(guess)* | Share of the realm budget per season, grades 1–5 |
 | grade_fade_seasons | int | 4 | data file *(guess)* | Unpaid seasons before the grade drops one (a work keeps its own `fade_seasons`) |
-| tho_cut | float | 0–0.4 in play (0.9 guard) | `map_works.json` (`tho_upkeep_cut_per_purity`) | The Earth discount works already use |
+| tho_cut | float | 0–0.4 in play (0.9 guard) | `map_works.json` (`tho_upkeep_cut_per_purity`) | The Earth discount works already use (including `talisman_altar` [*Phù Án*], which applies `tho_cut` with `snappedf(..., 0.000001)` upkeep rounding and Rule 14 direct `c.linh_thach` deduction outside `M`) |
 
 **Output Range:** 1 stone a season (grade 1, Qi Refining) to 3,000 (grade 5, Hóa Thần).
 **Example:** Nascent Soul, grade 5: 40,000 × 0.01 = **400 a season**, about 1,600 a year, roughly **480,000 over three centuries**. This running cost absorbs surplus more than the one-off ladder does.
@@ -231,6 +231,11 @@ The npc_raise rule is defined as: each season an NPC at grade g below the top gr
 | Item Database (#13) | Soft | Materials for works | GDD complete | n/a (reads only) |
 | Character Stats (#7) | Soft | Thổ purity, realm | GDD in review | n/a (reads only) |
 | Spirit Herbs & Fields (#14) | Soft | What a field grows; ageing; Thanh Mộc's bonus; the field work's plots | Designed 2026-11-21, pending review | Yes |
+| Artifact Refining (#16) | Soft (out) | `earth_fire_furnace` (*Địa Hỏa Lò*, 1-slot layer-1 upkept work, `stat: "refining_furnace"`, `seasons_per_level: 0`, `cost_lt: 1,000 / cost_growth: 2.5 / upkeep: 15`, mixed-element `material_elements: ["hoa", "kim"]` in `MapWorks`, two-step caller pre-guards before uncapped `CaveAbode.eff_level`) | Approved (`artifact-refining.md`) | Yes |
+| Talismans (#18) | Soft (out) | `talisman_altar` (*Phù Án*, 1-slot layer-1 upkept work, `stat: "talisman_altar"`, `800 / 2.4 / 12`, `seasons_per_level: 0`, `material_elements: ["thuy", "moc"]`, `tho_cut`, `snappedf(..., 0.000001)` upkeep rounding, Rule 14 direct `c.linh_thach` deduction outside `M`) | Approved (`talismans.md`) | Yes |
+| Spirit Beasts (#19) | Soft (out) | `beast_pen` (*Linh Thú Viên*, 1-slot layer-1 upkept work: `MapWorks` Rule 14 deduction, `resource_kind` + `bound`/`reserved` filter + `rarity_min = 2`, `BeastKeeper` empty-`home_rec` pre-guard, split `pen_eff_here` / `has_active_pen` with dormancy protection anywhere) | Approved (`spirit-beasts.md`) | Yes |
+| Guidance Layer (#35) | Soft (out) | Unpaid upkeep, fading works, pending raise, and `top_grade` alerts surfaced by the Advisor | Designed (`guidance-layer.md`) | Yes |
+| Save/Load (#5) | Hard | Inbound persistence of home records, grades, works, pending raises, dormancy, and left/ruined abodes (`decision-log.md:213`, `save-load.md:446`) | Approved (`save-load.md`) | Yes |
 | Time & Turn (#4) | Soft | The season tick | Built, no GDD | n/a |
 | Living World Tick (#28) | Soft | The seasonal upkeep and NPC raises | GDD designed 2026-11-15 | Needs a note when reviewed |
 | World Database (#3) | Soft | Home records, grades, works | Built, no GDD | n/a |
@@ -283,6 +288,11 @@ All of these work in the debug terminal first, with numbered menus.
 | Rule 8; F2 | `map_works.json` (`tho_upkeep_cut_per_purity`) | The Earth discount |
 | Rule 12; F5 | Living World Tick | The seasonal NPC step |
 | Edge cases | Sects rule 29 | The sect-founding abode check |
+| Rule 4; Dependencies | Artifact Refining (#16) `artifact-refining.md` | `earth_fire_furnace` (*Địa Hỏa Lò*) layer-1 work, mixed-element `MapWorks` support, two-step caller pre-guards |
+| Rules 4, 14; F2 | Talismans (#18) `talismans.md` | `talisman_altar` (*Phù Án*) layer-1 work, `tho_cut` + `snappedf(..., 0.000001)` rounding, Rule 14 deduction outside `M` |
+| Rules 4, 14; Dependencies | Spirit Beasts (#19) `spirit-beasts.md` | `beast_pen` (*Linh Thú Viên*) layer-1 work, `BeastKeeper` empty-`home_rec` pre-guard, split `pen_eff_here` / `has_active_pen` |
+| Dependencies | Guidance Layer (#35) `guidance-layer.md` | Advisor alerts for unpaid upkeep, fading works, pending raise, and `top_grade` |
+| Dependencies | Save/Load (#5) `save-load.md:446` | Inbound persistence back-link (`decision-log.md:213`) |
 
 ## Acceptance Criteria
 

@@ -568,9 +568,10 @@ are the Effects System's.
 
 ### Interactions with Other Systems
 
-Artifact Refining, Formations, Talismans, Spirit Beasts, Alchemy, the Event Engine, NPC Builds and
-the Living World have no GDD yet (quick specs at most). Rows marked **provisional** hold the contract
-this GDD expects, to be matched when those systems are designed.
+Artifact Refining (`#16`, `artifact-refining.md`), Formations (`#17`, `formations.md`), Talismans (`#18`,
+`talismans.md`), Spirit Beasts (`#19`, `spirit-beasts.md`), Alchemy (`#15`, `alchemy.md`), the Event Engine
+(`#23`, `event-engine.md`), NPC Builds (`#24`, `npc-builds.md`), and the Living World (`#28`,
+`living-world-tick.md`) now have their own GDDs (synced 2026-11-29).
 
 | System | Direction | What flows | Owner of the interface |
 |---|---|---|---|
@@ -584,13 +585,13 @@ this GDD expects, to be matched when those systems are designed.
 | Đạo Đồ (#10) | in | Only the stat modifiers, through Character Stats. Combat hosts no capability behaviour: each capability has one host, and an effect such as #1 or #3 reaches Combat only as the artifact values its host supplies. For #9, Combat only reports the defeat | Đạo Đồ |
 | The Way (#39) | in | Stat lines through Character Stats; Effects on notables; rare art nodes in rule 13's format (dao.md rules 3 and 10) | The Way; Combat (art format) |
 | Item Database (#13) | in | Equipped pieces with their role tags (weapon, ward_gear, body_gear, utility; D2), attack, defence and affixes; the equipped set limited by thần thức; consumable arts' items (item-database.md rules 6, 11) | Item Database (what an item is, its roles and whether it counts); Combat (what a piece adds) |
-| Artifact Refining (#16) | in | Equipped artifacts: attack; defence (ward gear feeds ws, we and block up to a = 1; body gear gives 12 block and 0.60 body shield per a_b, Combat Defence & Healing Formulas A0, A2, B); affixes, thần thức cost, an optional active effect (**provisional**) | Artifact Refining; Combat (how they act) |
+| Artifact Refining (#16) | in | Equipped artifacts (`artifact-refining.md`): attack; defence (ward gear feeds ws, we and block up to a = 1; body gear gives 12 block and 0.60 body shield per a_b, Combat Defence & Healing Formulas A0, A2, B); affixes, optional active effect; multiplicative `natal_mult` stacking (`2.5×` with `single_artifact`, F7), `EquipSlots.assign` Natal `slots.extra[0]` priority, and `CombatPower.controlled` selection | Artifact Refining (`artifact-refining.md`); Combat (how they act) |
 | Formations (#17) | in | The combat diagram (node rules, links, strength-scaled magnitudes, share, `reserve_share`) and, at the abode, the standing arrays' modifiers (designed 2026-11-21, `design/gdd/formations.md`); since 2026-11-25, whether the diagram is laid, which rule 25 reads for "your own formation" (read only: nothing about diagrams or the loadout changes) | Formations |
-| Talismans (#18) | in | Consumable arts and their tags (**provisional**) | Talismans |
-| Spirit Beasts (#19) | in / out | In: the companion power share and fixed art. Out: a beaten creature offered for taming (the Event Engine hook) (**provisional**) | Spirit Beasts |
-| Alchemy (#15) | in | Pills with timed buff or cleanse effects taken in preparation | Alchemy |
-| Event Engine (#23) | in / out | In: a fight request with the enemy, the situation (foreseen, ambush, blind), the ground tags (no place-derived tag since 2026-11-25, rule 26; `own_abode` and `vein` removed, the abode's own laid arrays come as preparation, Open Question 30 answered) and an optional `no_heal`. Out: the result, with the life costs and wounds that run on for the caller to apply | Event Engine (requests, consequences); Combat (the result) |
-| NPC Builds (#24) | in | An NPC's compiled profile, art list, slot order and guards | NPC Builds |
+| Talismans (#18) | in | Consumable arts, Fight-Start Preps, and *Phù Bảo* (`talismans.md` Rules 3–4, F3–F5): `cost_share = 0` Art & Ward Lints (`κ_equiv = 0.05`), `W4_standing`/`W4_shield`/`W4_tal` separation, `0`-spiritual-power `linh_luc_on_hit`/`on_crit`/`leech_linh_luc` exemption, `floor(x)` + fractional-roll cleanse unshifted by `khi_van` on Formulas I stream, and direct-hit *Phù Bảo* `c_pb` + `pb.compiled_tags` + pre-activation curse gate + `pb_blood_ratio = 0.50` full-affordability compile | Talismans (`talismans.md`) |
+| Spirit Beasts (#19) | in / out | In (`spirit-beasts.md` Rules 5, 9–11, F3, F5): pool-less `KIND_COMPANION` compile (`U[r]` ladder, `c_comp_cap` removed, multiplicative runtime `companion_power_pct` `I`), `KIND_COMPANION` `layers_m()` (main + *Returning Wave*), `DefencePath.extra_wards(is_companion=true)`, `add_stacks(is_companion=true)` / `stack_grant` skip, `"max_companions"` in `BuildFileCompiler.KEYS` / `fight.py` `TOP_KEYS` (`raise BadInput`), and mirrored `FightLogRow`/`plog` `art_id = comp_id` (guarded at `fight.gd:1340`). Out: 4-state `FightResult.fled_side` gated on `Ending.FLIGHT`, `FighterEnd.crossed`, and beaten creature offered for taming (Event Engine hook) | Spirit Beasts (`spirit-beasts.md`) |
+| Alchemy (#15) | in | Pills with timed buff or cleanse effects taken in preparation (`alchemy.md`) | Alchemy |
+| Event Engine (#23) | in / out | In: a fight request with the enemy, the situation (foreseen, ambush, blind), the ground tags (no place-derived tag since 2026-11-25, rule 26; `own_abode` and `vein` removed, the abode's own laid arrays come as preparation, Open Question 30 answered) and an optional `no_heal`. Out: the result, with the life costs and wounds that run on for the caller to apply (`event-engine.md`) | Event Engine (requests, consequences); Combat (the result) |
+| NPC Builds (#24) | in | An NPC's compiled profile, art list, slot order and guards (`npc-builds.md`); Rule 11b dedicated `is_beast` compilation + `beast.power_mult = 1.1` | NPC Builds (`npc-builds.md`) |
 | Living World Tick (#28) | in | Mass battles via the rating profile. It must keep NPC-against-NPC duels rare | Living World; Combat (rating profile) |
 | Heavenly Tribulation (#22) | in / out | In: starting shares for each wave after the first, and `no_heal` on every wave. Out: the fight engine and its result, with a tribulation boss as an enemy profile | Heavenly Tribulation |
 | Time & Turn (#4) | in | A fight takes no seasons itself; the time of preparation is the preparing system's | the preparing system |
@@ -1078,22 +1079,26 @@ the Bound curse).
 
 ### J. Companions and creatures
 
-The companion_hit formula is defined as:
+The companion_hit formula is defined as (`c_comp_cap` retired in `spirit-beasts.md` F3/F5; `companion_power_pct` is multiplicative `I`):
 
-`c_comp = min(c_comp_cap, share / (B_p · stage_mult))` ; `companion_hit = U_owner · stage_owner · c_comp · M(companion tags) · supp`, then the defence path as any hit
+`c_comp = share / (B_p · stage_mult)` (uncapped; multiplied at runtime by `max(0.0, 1.0 + companion_power_pct / 100.0)`) ; `companion_hit = U_comp · stage_comp · c_comp · max(0.0, 1.0 + companion_power_pct / 100.0) · M(companion tags) · supp`, then the defence path (`DefencePath.extra_wards(is_companion=true)`) as any hit
 
 **Variables:**
 
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
-| share | float | ≥ 0 | calculated (Spirit Beasts, `BeastKeeper.power_shares`) | The beast's power share |
-| c_comp_cap | float | 1.0 (guess) | data file | A companion never out-hits a basic attack before layers |
-| creature_mult | float | 1.1 | data file (replaces `beast.power_mult`) | A creature enemy has `base` and pools × 1.1, applied with `boss_pool_mult` |
+| share | float | ≥ 0 | calculated (`spirit-beasts.md` F3/F5, `BeastKeeper.power_shares`) | The beast or insect swarm's compiled power share (uncapped; `c_comp_cap` removed per `scale-without-caps.md`) |
+| companion_power_pct | float | any (clamped at `0.0×` factor) | Modifier System (`I`, multiplicative) | Runtime multiplier `max(0.0, 1.0 + mod("companion_power") / 100.0)` in `fight.gd`/`engine.py` (`spirit-beasts.md` Rule 11) |
+| creature_mult | float | 1.1 | data file (`beast.power_mult = 1.1`, `npc-builds.md` Rule 11b) | A creature enemy (`is_beast: true`) has dedicated compilation with `base` and pools × 1.1, applied with `boss_pool_mult` |
 
 A companion hit takes the damage type of its art (authored, Combat Damage Types rule 1), can be evaded, cannot
-crit, deals at least 1 when anything reaches health, and counts as direct damage.
+crit, deals at least 1 when anything reaches health, and counts as direct damage. `KIND_COMPANION` reads `layers_m()`
+(main + *Returning Wave*), bypasses `stack_grant` via `add_stacks(is_companion=true)`, and records mirrored
+`FightLogRow`/`plog` `art_id = comp_id` (guarded at `fight.gd:1340`). Compile accepts `"max_companions"` in
+`BuildFileCompiler.KEYS` and `fight.py` `TOP_KEYS` (`raise BadInput` when exceeded); fight results carry 4-state
+`FightResult.fled_side` (gated on `Ending.FLIGHT`) and `FighterEnd.crossed` (`spirit-beasts.md` Rule 10).
 
-**Output Range:** `c_comp` runs 0–1. A companion hits once per `basic_cooldown` for no linh lực (rule 19).
+**Output Range:** `c_comp ≥ 0` (uncapped). A companion hits on its own timer (`basic_cooldown` / `companion_speed_pct`) for no linh lực (rule 19).
 
 **Example:** share 40 at Qi Refining, stage 1.00: c_comp = 0.4, so D = 6.31 × 0.4 × 3.273 = 8.26, which deals 8.26 × 0.1825 − 0.946 = 0.56, so the floor gives **1.00**, against FX-T with the
 Common Ward.
@@ -1450,7 +1455,7 @@ elsewhere, such as `power_base` and `attack_pct` prices, stay in their own GDDs.
 | `stack_cap`, `curse_slots`, `curse_drain_raise_max`, `curse_cost_raise_max`, `curse_heal_taken_max`, `curse_reapply_lockout`, `curse_layer_lock_max`, `curse_tag_block_max`, `curse_duration_max` | Status and curse strength |
 | `pool_n_min`, `pool_n_max`, `duel.injured_power_floor` | Bounds on absurd stacks; the vitality floor |
 | `crit_base`, `crit_mult_base`, `evade_realm_step`, `escape_realm_step`, `escape_lock_penalty`, `khi_van_per_point` | Chance rolls and fortune |
-| `c_trig` cap, `c_comp_cap`, `creature_mult` | Triggers, companions and creatures |
+| `c_trig` cap, `creature_mult` (`c_comp_cap` retired in `spirit-beasts.md` F3/F5) | Triggers, companions and creatures |
 | `soul_pct` (per art), `rating` clamp `duel.min_win_chance`, `duel.max_win_chance` | Soul art size; rating clash bounds |
 | `trigger_depth`, `trig_cap`, `trig_budget` | Combo strength |
 | `suppression`, `pierce_cap` | Crossing realms |
@@ -1547,11 +1552,12 @@ Defence & Healing Formulas G with x = 0; Guidance, #35; a data knob, Combat revi
 | Rules 6, 7; Formulas C | combat-damage-types.md | Damage types, conversion, which types pass shields | Replaced the kind family |
 | Rule 5; Formulas B; Parameter keys | modifiers.md | Operations, scope, W prices, `damage_more` layer points, the Stat List | Read |
 | Rules 7–10, 14, 15; Formulas F, I | effects.md | Status catalogue, trigger Effects, the Down step, counted chance, reported costs | Read; the status catalogue moved there |
-| Formulas J | design/quick-specs/phu-luc-linh-thu-thanh-tuu.md | Beast power share | Provisional |
+| Rules 6, 12–14; Formulas I, K | talismans.md Rules 3–4, F3–F5 | `cost_share = 0` Art & Ward Lints (`κ_equiv = 0.05`), `W4_standing`/`W4_shield`/`W4_tal`, zero-qi battery exemption, `floor(x)` + fractional-roll cleanse (unshifted by `khi_van`), and *Phù Bảo* `c_pb`/`pb.compiled_tags`/curse gate/`pb_blood_ratio = 0.50` | Approved (`talismans.md`; quick spec retired) |
+| Rules 14, 19; Formulas J | spirit-beasts.md Rules 5, 9–11, F3, F5–F6 | Pool-less `KIND_COMPANION` (`c_comp_cap` retired, multiplicative `companion_power_pct` `I`), `layers_m()`, `DefencePath.extra_wards(is_companion=true)`, `add_stacks(is_companion=true)`, `"max_companions"`, `FightResult.fled_side`, `FighterEnd.crossed`, `FightLogRow`/`plog` `art_id = comp_id` | Designed (`spirit-beasts.md`; quick spec retired) |
 | Rules 25, 26; Formulas L | design/world/depth/builds/duel-readings.md sections 1–2, 4; DECISIONS-2026-11-25.md groups 1, 6, 9 | The reading table, hooks, knobs and the answered questions | Adopted 2026-11-25; section 3's 87 content fixes wait on the catalogue pass (Open Question 31) |
 | Rule 25 | effects.md rule 17, rule 16 (R29 states) | Reading keys and tags (rewritten 2026-11-26) | Read |
 | Open Question 29 | design/world/depth/builds/engine-wishes.md | 24 engine features for the authored Effects | Listed for the combat port |
-| Rule 12 | design/quick-specs/luyen-khi-and-tran-phap.md | Formation and artifact inputs | Provisional |
+| Rule 12; Interactions | artifact-refining.md F7; formations.md Rules 3, 12; npc-builds.md Rule 11b | Multiplicative `natal_mult` (`2.5×` with `single_artifact`), `EquipSlots.assign` Natal `slots.extra[0]` priority & `CombatPower.controlled`; combat diagrams; dedicated `is_beast` compilation + `beast.power_mult = 1.1` | Approved (`#16`, `#17`); Designed (`#24`; quick spec retired) |
 
 ## Acceptance Criteria
 
@@ -1659,7 +1665,7 @@ steps. Tolerance is ±0.01 unless stated. A pointer uses its owner's tolerance (
 **Realm and companions**
 
 - **AC-CB-44** [Logic] Formulas H, rule 20. supp(0, 0) is 1, supp(1, 0) 0.90, supp(2, 0.5) 0.875, supp(3, 0) 0.50, supp(4, 0) 0.25. `pierce_pct` 90 stops at P 0.75. An actor above its target has g 0 and supp 1.
-- **AC-CB-45** [Logic] Rule 19, Formulas J. **GIVEN** share 40 at Qi Refining against FX-T, **THEN** c_comp is 0.4, D is 8.26 and the hit deals 1.00 (8.26 × 0.1825 − 0.946 = 0.56, raised to the hit floor of 1; Formulas J). Share 500 caps c_comp at 1.0. The companion hits once per `basic_cooldown` for no linh lực with its authored damage type, cannot crit or be targeted, can be evaded, and stops when its owner is Down.
+- **AC-CB-45** [Logic] Rule 19, Formulas J (reconciled with `spirit-beasts.md` F3/F5). **GIVEN** share 40 at Qi Refining against FX-T (`companion_power_pct = 0`), **THEN** `c_comp` is 0.4, D is 8.26 and the hit deals 1.00 (8.26 × 0.1825 − 0.946 = 0.56, raised to the hit floor of 1; Formulas J). `c_comp_cap` is retired (`spirit-beasts.md` F3/F5: share is uncapped and scales multiplicatively with `companion_power_pct` `I`). The companion hits on its own timer (`basic_cooldown` / `companion_speed_pct`) for no linh lực with its authored damage type, cannot crit or be targeted, can be evaded, and stops when its owner is Down.
 - **AC-CB-46** [Logic] Rule 18, Formulas A, J. An FX-U creature has health 111.05, linh lực 180.45 and base damage ×1.1. A creature with no realm uses its stated equivalent for g. **GIVEN** n 8 and `boss_pool_mult` 10 at Qi Refining, **THEN** health is 32,305.2 and linh lực 13,123.9 (±0.5). (The 4-second boss check needs a top-end build and lives in AC-CB-54.)
 
 **Preparation**
@@ -1722,7 +1728,7 @@ steps. Tolerance is ±0.01 unless stated. A pointer uses its owner's tolerance (
 - **AC-CB-61** [Integration] The Way. **GIVEN** a Way node worth +10 `attack_pct`, **THEN** x1 rises by 10 and L2–L5 are unchanged. **GIVEN** a fixture art node in the rule 13 format, **THEN** the Way's lint accepts it. (On hold with the arts.)
 - **AC-CB-62** [Integration] Event Engine request. **GIVEN** a combat choice carrying enemy, situation and ground tags, **WHEN** resolved, **THEN** a win takes the success branch, and a loss, a draw and a flight take the failure branch, and the check line shows how it ended and the fight time.
 - **AC-CB-63** [Integration] Consequences stay with the caller. **GIVEN** each ending, **THEN** vitality loss applies once, by the caller. The caller decides mercy. Capability #9 applies on a cultivator knockout only: not on a flight, a draw, a creature, or after mercy is chosen. Taming is offered only by the Event Engine after a won creature fight. A notable fight writes one World DB record. The fight engine imports no writer of these.
-- **AC-CB-64** [Integration] Duel callers migrated. `CombatPower.duel` has no callers and `ratio_exponent` is read nowhere, covering `event_resolver.gd`, `world_ticker.gd` and `advisor.gd`. Stored `power` uses (`build_generator.gd`, `state_snapshot.gd`, `world_generator.gd`, `BeastKeeper.power_shares`) read `display_power`. `tools/run-tests.sh` exits 0.
+- **AC-CB-64** [Integration] Duel callers migrated (`guidance-layer.md` Rule 5 & `AC-GL-09`). `CombatPower.duel` has no callers and `ratio_exponent` is read nowhere, covering `event_resolver.gd`, `world_ticker.gd`, `advisor.gd`, and `game_query.gd` (complete deletion of `CombatPower.duel` / `ratio_exponent` fallback per `guidance-layer.md` Rule 5). Stored `power` uses (`build_generator.gd`, `state_snapshot.gd`, `world_generator.gd`, `BeastKeeper.power_shares`) read `display_power` (or `#44` Elo rating when enabled). `tools/run-tests.sh` exits 0.
 - **AC-CB-65** [Integration, Bot: `world_census.gd`] Living World. *(Amended by Power Rankings: with `combat_rankings.json` `enabled` true, an NPC duel winner comes from the rating roll, AC-PR-19; the full-fight wording below applies with the flag off.)* **GIVEN** a headless run of 40 years, **THEN** every NPC duel winner comes from a full fight result, a draw writes no winner, a sect war resolves through the rating clash, there is no SCRIPT ERROR, and two runs on one world seed give identical news.
 
 **Performance (proposed budgets, not measured)**
@@ -1760,7 +1766,7 @@ Results go to `production/qa/evidence/balance/[date]-combat-performance.md`.
 | 4 | How much of the enemy's profile does the player see while preparing? The working default is all of it (Pillar 2), but no rule states this yet, and scouting by divine sense is an alternative. Tribulation pools already use the working default, showing the whole profile (Heavenly Tribulation rule 5, user decision 2026-11-06); other fights stay open | user | UI Requirements, rule 12 |
 | 5 | **Closed 2026-11-08 (Combat revision #43):** the Modifier System's Formulas D prices `more` in layer points and gives the exchange rate to W; L5 is granted only by Effects. The Way's art tier credit reads the same rate | — | — |
 | 6 | Measure real typical and top-end builds in the Balance Harness, then re-fit Formulas B and H. All anchors are targets from a one-pool simulation. Top-end against two realms up from Qi Refining is 54 %, inside the 40–75 % target but sensitive (17–76 % at top-end damage ±20 %, Formulas H) | systems-designer, Balance Harness | Approval of the numbers |
-| 7 | With near-deterministic fights, should preparation show a predicted result? It helps planning and may remove tension. The Advisor's odds preview (`advisor.gd`) needs this answer, since it reads today's duel | user | UI Requirements, Guidance |
+| 7 | **Closed 2026-11-29 (`guidance-layer.md` Rule 5 & F3, Q4a):** Foreseen fights show keyed deterministic trial-fight `%` + confidence band (`odds_samples = 24`, cached once per card, passing `situation`, `ground_tags`, and Alarm Array step-up); Ambush and Blind fights show qualitative `#44` rating bands only (`Overwhelming / Favored / Even / Risky / Deadly`, `0` trial fights, `0` spoilers). Legacy `CombatPower.duel` / `ratio_exponent` fallback is deleted completely (`AC-CB-64`, `AC-GL-09`) | — | Closed |
 | 8 | Fights with more than one cultivator per side are not supported. Are sequences of duels enough, or does a party fight need rules? **Postponed 2026-11-26** (user): fights are one side against one side for now, and the allies, Alone and several-foe readings wait with this question (rule 25) | user | Event Engine, Sects |
 | 9 | **Closed 2026-11-06:** `slots_by_realm` 3 / 4 / 5 / 6 / 7 plus uncapped earned slots (Formulas A2, user decision). The values are provisional until Open Question 20 measures them | — | — |
 | 10 | **Closed 2026-11-06 for the built bases:** `body_gear` is an authored role tag on the artifact base (item-database.md rule 6, Formulas E); Giáp is body_gear and Thuẫn is ward_gear (renamed from `body` and `ward` by D2, 2026-11-08). New bases are authored the same way | — | — |

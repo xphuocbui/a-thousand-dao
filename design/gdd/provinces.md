@@ -380,7 +380,7 @@ total reaching settlement provinces equals its output.
 The population formula is defined as:
 
 `P0[v] = Σ_{s ∈ settlements of v} P_set[s]` · `C[v] = P0 · (1 + cap0 + Σ cap_b)` ·
-**fed** = `cover_st ≥ famine_cover` (fed if neither herbs nor beast parts trade in its market); **safe** = at the
+**fed** = `cover_st ≥ famine_cover` (fed if neither band-1 staple class, `herb1` or `beast1`, trades in its market; `Provinces._staple_cover()` at `provinces.gd:326–330` is scoped strictly to band-1 staples `["herb1", "beast1"]` so opening `"beast2"` never triggers false mortal province famines, `spirit-beasts.md` `AC-SB-24b`); **safe** = at the
 yearly step, its region is not at war in Sects' war state and it has no active tide modifier (both read once, at the
 step; no history is kept). Base: fed and safe:
 `P' = P + g · P · (1 − P / C)` (0 when C = 0) · not fed (famine): `P' = P · (1 − f_fam · (1 − cover_st / famine_cover))` ·
@@ -396,7 +396,7 @@ year until it reaches C (so P 20, C 12, fed gives 16); it never grows past C.
 | cap0 | float | 0.2 | data file *(guess)* | Room to grow at the start, so provinces grow a little in peace |
 | cap_b | float | 0.05 per level (granary), 0.03 per level (spirit fields) | building data *(guess)* | Capacity from buildings |
 | g | float | 0.03 | data file *(guess)* | Growth a year toward capacity (about 0.56 % of C at three quarters full, 0.75 % of C at its peak, half full) |
-| cover_st | float | ≥ 0 | Regional Economy & Trade E: last season's mean cover `c[m,k]` of herbs and beast parts in the province's market, read at the yearly step (the raw market cover; access does not enter it, see OQ 8) | How fed it was |
+| cover_st | float | ≥ 0 | Regional Economy & Trade E: last season's mean cover `c[m,k]` of band-1 staple classes (`["herb1", "beast1"]` only — `Provinces._staple_cover()`, `provinces.gd:326–330`, excluding `"beast2"` per `spirit-beasts.md` `AC-SB-24b`) in the province's market, read at the yearly step (the raw market cover; access does not enter it, see OQ 8) | How fed it was |
 | famine_cover | float | 0.6, > 0 | data file *(guess)* | Below this the province starves (a divisor, so never 0) |
 | f_fam | float | 0.2 | data file *(guess)* | Loss a year at total famine |
 | f_war | float | 0.05 | data file *(guess)* | Loss a year while war or a beast tide touches it (one knob for both) |
@@ -556,6 +556,7 @@ other province gets `infra_old` 0.
 | Sects & Missions (#26) | Hard | Region holder (rule 3), minor sects' seats (local lord), track levels as building caps (rule 8, F2), treasury for works and `works_due` (F3), war state |
 | Living World Tick (#28) | Hard | The season order the province step runs in (rule 13) |
 | World DB (#3) | Hard | Save and load of the province record: buildings, population, modifiers |
+| Save/Load (#5) | Hard | Inbound persistence of province records, buildings, population, modifiers, and `provinces_version` compatibility gate (`decision-log.md:213`, `save-load.md:446`) |
 | Item Database | Hard | Base value per good class (`val[k]`) |
 | Modifier System, Effects System | Hard | The grammar for province modifiers (rule 12) |
 | Regional Economy & Trade (#43) | Soft (one season late) | Last season's own demand `D_loc` (base value) and the market's staple cover; before the first season, zero demand and full cover (the price itself no longer enters Provinces) |
@@ -573,6 +574,9 @@ and `land_element_means` at every Fated birth (rule 3a; its rule 2, Formulas A2 
 | Regional Economy & Trade (#43) | Hard | Production, potential, population, access per province (the contract, rule 6); until its revision, the region sums (Edge Cases) |
 | Sects & Missions (#26) | Soft | Province income base and building results for investment choices; buildings funded by missions |
 | Market (#20) | Soft | Market hall level, for the shop's depth and margin |
+| Artifact Refining (#16) | Soft | `artifact_forge` (*Luyện khí phòng*) grants `+3/level` `refining_success` at the seat and hosts Master Refiner Commissions (`artifact-refining.md`) |
+| Talismans (#18) | Soft | `talisman_hall` (*Phù lục đường*) grants `+3/level` `talisman_success` at the seat, non-stacking with home `talisman_altar` (`talismans.md`) |
+| Spirit Beasts (#19) | Soft | `Provinces._staple_cover()` (`provinces.gd:326–330`) scoped strictly to band-1 staples `["herb1", "beast1"]` so opening `"beast2"` never triggers false mortal province famines (`spirit-beasts.md` `AC-SB-24b`) |
 | Event Engine (#23) | Soft | Famine, under-connection and finished works as event hooks |
 | Living World Tick (#28) | Soft | Population changes and struck states, for news |
 | Great projects (`design/world/great_projects_proposal.md`) | Soft | A province slot for each staged project |
@@ -611,6 +615,10 @@ needed to its rules yet). The list as it was planned:
 | `spirit-herbs.md` | Herb site outputs by element | Through F4 |
 | `world-generation.md` | Places and settlements the provinces are built from | Rule 1 |
 | `design/world/great_projects_proposal.md` | Staged projects, 2–5 stages, one slot | Rule 8 |
+| `artifact-refining.md` | `artifact_forge` (`+3/level` `refining_success` + Master Refiner Commission) | Rule 8; Dependencies |
+| `talismans.md` | `talisman_hall` (`+3/level` `talisman_success`, non-stacking with home `talisman_altar`) | Rule 8; Dependencies |
+| `spirit-beasts.md` | `AC-SB-24b` band-1 staple scoping (`["herb1", "beast1"]`) in `Provinces._staple_cover()` (`provinces.gd:326–330`) | Formula F3; Dependencies |
+| `save-load.md` | Inbound Save/Load (`#5`) persistence and `provinces_version` compatibility gate (`decision-log.md:213`, `save-load.md:446`) | Dependencies |
 | `prototypes/province-economy/README.md` | Evidence for the Victoria 3 pick and the seed-7 measurements | F6 |
 
 No GDD yet: World Database (#3) and Market (#20), referenced by system number.

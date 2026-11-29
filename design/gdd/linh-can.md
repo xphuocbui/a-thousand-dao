@@ -324,8 +324,9 @@ pre-redesign GDD (git b7f4639) are marked **(change)**.
 
 **Changing the root**
 
-13. **Root changes** after birth, only through items and events (quick spec
-    `phu-luc-linh-thu-thanh-tuu.md`):
+13. **Root changes** after birth, only through items and events (owned by this GDD `#6`;
+    supersedes the retired quick spec `phu-luc-linh-thu-thanh-tuu.md`, whose other domains
+    moved to Talismans `#18`, Spirit Beasts `#19`, and Achievements `#32`):
     - **Tẩy Tủy Đan** (Marrow-Cleansing Pill): raises the weakest owned **base** element by
       max(1, round(6 × pill potency)), capped at 100 (the pill is not a rare source). At most 3 per life; a further
       pill, or one taken when every owned element is at least 100, is refused and kept. Derived
@@ -1106,7 +1107,7 @@ production.
 | 8 | Realms & Bottlenecks | The curve factor by `n_eff` and stage group. **No longer**: Time's `herb_age_root_pct` in its Formulas D herb factor h |
 | 10 | Đạo Đồ | Purity per element and variant; which starts a root may pick; variant lands (rule 12); it grants purity through its roads (rule 8a) |
 | 9 | Cultivation Techniques | Purity of the elements and variants a technique names; `n_base` for the count gain (unchanged) |
-| 14–18 | Crafts | Element purities for their roles. **No longer**: craft mutations |
+| 14–18 | Crafts | Element purities for their roles (including Artifact Refining `#16`: Metal `kim` primary and Fire `hoa` secondary refining purities, `design/gdd/artifact-refining.md:511`). **No longer**: craft mutations |
 | 39 | The Way (Đạo) | The root as read-only prerequisites (elements and variants at `dao_req_purity_min`); the relocated mutations live on as its Ways and facets (rule 16; `dao.md` Catalogue) |
 | 41 | Effects System | Stack power (Formulas H) for every element stack |
 | 40 | Modifier System | Element scopes and the root's bonus lines as catalogue keys |
@@ -1224,8 +1225,8 @@ These apply to the Debug Terminal now and to the Game UI later.
 | `design/gdd/dao-do.md` | Dao mark scaling (rule 4), stat weights W (Formulas F). Its rule 20 gives variant roots their own starts and lands (rule 12); its rule 4 grants purity through roads. Still open there: weights for `travel_speed_pct` and `co_duyen_pct` (Open Question 2) |
 | `design/gdd/cong-phap.md` | Rule 8's purity contract (`match`); usability of techniques naming an id the root lacks (its rule 8). `count_gain` stays keyed by `n_base` (rule 3). Wording aligned to variant roots (its status line). **Pending**: techniques naming relocated mutations are re-pointed to the Way |
 | `design/gdd/dao.md` (the Way, system 39) | Owns the relocated mutations as Ways and facets and reads the root (rule 16) |
-| `design/quick-specs/phu-luc-linh-thu-thanh-tuu.md` | Tẩy Tủy Đan and Linh Căn Quả |
-| `design/quick-specs/progression-and-edges.md` | The birth perk Linh Căn Thuần Tịnh (rule 2) |
+| `design/gdd/talismans.md`, `design/gdd/spirit-beasts.md`, `design/gdd/achievements.md` | Retired quick spec `phu-luc-linh-thu-thanh-tuu.md` split into `#18` Talismans, `#19` Spirit Beasts, and `#32` Achievements; root-change items (Tẩy Tủy Đan, Linh Căn Quả) are owned by this GDD (`#6`) and Item Database (`#13`) |
+| `design/gdd/progression-edges.md` | The birth perk Linh Căn Thuần Tịnh (rule 2) and canonical 3-channel `co_duyen_pct` semantics (Rule 7 & F4); supersedes `design/quick-specs/progression-and-edges.md` |
 | `design/glossary.md` | Element and variant names |
 | `assets/data/character_attributes.json`, `character_elements.json` | The data behind this GDD's keys: `bien_di` → `variants` + `variant_effects`, new chance keys, curve keyed by `n_eff` |
 | `src/gameplay/character/linh_can.gd`, `src/gameplay/cultivation/cultivation_rules.gd`, `src/gameplay/items/treasure_effects.gd`, `src/gameplay/items/pill_effects.gd`, `src/gameplay/build/build_generator.gd` | Code the redesign touches |
@@ -1610,7 +1611,7 @@ Drafted with `qa-lead`, which recomputed every worked number and checked the bir
 | # | Question | Owner | Blocks |
 |---|---|---|---|
 | 1 | Awakening frequency and pacing. Formulas D3 puts Awakening at about 0.176 passes per life with every life holding #24 (about 13.2–13.5 % of lives with a variant); a bot run must supply the real figure. The same run checks the tight timing spots (single roots at NS and DT, five-element roots in QR) and the share of lives that innate variants move up a curve row (4.3 %) | Realms & Bottlenecks calibration, systems-designer | Formulas B, D3 |
-| 2 | `travel_speed_pct` (Wind) and `co_duyen_pct` (Void) have no Đạo Đồ weight; Formulas E prices both at 0.3 W per point, a guess. Void's purity-100 value (+100 %) matches the Cơ duyên edge's `co_duyen_pct` +100, which also carries `khi_van` 15. What Void's `co_duyen_pct` actually does, and what "secret realms" means, is undefined in any GDD; deferred by the user 2026-11-05 | Đạo Đồ, systems-designer | Formulas E |
+| 2 | `travel_speed_pct` (Wind) and `co_duyen_pct` (Void / *Hư Không*) have no Đạo Đồ weight; Formulas E prices both at 0.3 W per point, a guess. Void's purity-100 value (+100 %) matches the Cơ duyên edge's `co_duyen_pct` +100, which also carries `khi_van` 15. **Annotated (2026-11-29, `design/gdd/progression-edges.md` Q1 / Rule 7 & F4):** `co_duyen_pct` now has canonical 3-channel semantics (1: Event Engine *cơ duyên* frequency floor/multiplier; 2: Event Engine `"co_duyen"` tag weight factor `f_cd ∈ [0.1, 10.0]`; 3: Travel & Map secret-realm discovery `m_disc = clamp(1 + 0.5 × max(0, co_duyen_pct)/100, 1.0, 2.0)`), with Void's `0.3 W/%` weight confirmed for the holistic balance review | Đạo Đồ, systems-designer | Formulas E (holistic balance review) |
 | 3 | Đạo Đồ capability #24 (Mutation Awakening) still needs a price. It now affects only five derived variants: Light on Fire 86 goes from 10.3 % to 27.9 % over its two possible passes | Đạo Đồ | Capability pricing |
 | 4 | ~~The variant sectors (rule 12) are a contract only~~ **Closed 2026-11-04; superseded 2026-11-10:** the sectors are retired; Đạo Đồ rule 20 draws variant lands open to everyone | — | — |
 | 5 | A five-element root's early power. Before the redesign it started with about 109 W (keystone, pair bonus, mean mutations) against the Đạo Đồ's ~106 W end-of-QR target (cross-review D2). Recompute with the variant prices (a five-element root averages more derived variants: 16 % Chaos, 15 % each convergence, 6 % each transmutation) and the variant sectors (Đạo Đồ Formulas H3: 88.5 W at purity 50) | Đạo Đồ, game-designer | Player Fantasy, Formulas C |

@@ -5848,15 +5848,18 @@ constants:
     added: 2026-11-10
     revised: ""
   - name: tribulation_enabled
+    # 2026-11-29 (thien-kiep.md / decision-log.md:212): was false; updated to true matching shipped assets/data/tribulation_rules.json default-on.
     status: active
     source: design/gdd/thien-kiep.md
     referenced_by:
       - design/gdd/thien-kiep.md
-    value: false
+      - design/gdd/save-load.md
+      - design/gdd/achievements.md
+    value: true
     unit: flag
-    notes: "False until the full fight is built; while false no tribulation runs and the roll's success stands (Realms fallback)."
+    notes: "Default-on in shipped assets/data/tribulation_rules.json (Track 2 W1-B, 3941106f) and GameMenu New Game toggle; persisted per playthrough in save-load.md and checked by achievements.md Rule 4."
     added: 2026-11-06
-    revised: ""
+    revised: 2026-11-29
   - name: quest_reward_mult
     status: active
     source: design/gdd/quests.md
@@ -6971,16 +6974,18 @@ constants:
     added: 2026-11-15
     revised: ""
   - name: npc_cultivation_seasons_per_stage
+    # 2026-11-29 (time-and-turn.md / decision-log.md:212): was 12; updated to 14 matching shipped assets/data/world_generation.json:580.
     status: active
     source: design/gdd/living-world-tick.md
     referenced_by:
       - design/gdd/living-world-tick.md
       - design/gdd/canh-gioi.md
-    value: 12
+      - design/gdd/time-and-turn.md
+    value: 14
     unit: seasons per stage (mean)
-    notes: "As built in world_generation.json tick; Living World Tick Formulas A."
+    notes: "As built in assets/data/world_generation.json:580 tick; Living World Tick Formulas A."
     added: 2026-11-15
-    revised: ""
+    revised: 2026-11-29
   - name: event_chance_per_season
     status: active
     source: design/gdd/living-world-tick.md
@@ -8655,5 +8660,223 @@ constants:
     value: {canonical_pairs: 10, rules: "C1-C10"}
     unit: rule count
     notes: "L10N-Q2: 10 canonical glossary collision pairs (C1-C10) enforced by tools/l10n/lint_glossary.py against assets/data/glossary.json SSOT."
+    added: 2026-11-29
+    revised: ""
+  - name: seasons_per_year
+    status: active
+    source: design/gdd/time-and-turn.md
+    referenced_by:
+      - design/gdd/time-and-turn.md
+      - design/gdd/save-load.md
+      - design/gdd/living-world-tick.md
+      - design/gdd/spirit-herbs.md
+      - design/gdd/npc-builds.md
+      - design/gdd/balance-harness.md
+    value: 4
+    unit: seasons per calendar year
+    notes: "cultivation_realms.json cultivation.seasons_per_year (Formulas A, B, H; clamped spy = max(1, cfg) in target guards)."
+    added: 2026-11-29
+    revised: ""
+  - name: closed_door_efficiency
+    status: active
+    source: design/gdd/time-and-turn.md
+    referenced_by:
+      - design/gdd/time-and-turn.md
+      - design/gdd/canh-gioi.md
+    value: 1.2
+    unit: cultivation rate multiplier
+    notes: "cultivation_realms.json cultivation.closed_door_efficiency; under ratified OQ-TT-2 Option A, Season 1 yields 1.0x warm-up and Season 2+ yields 1.2x (preserved across multi_continue())."
+    added: 2026-11-29
+    revised: ""
+  - name: focus_yield_min
+    status: active
+    source: design/gdd/time-and-turn.md
+    referenced_by:
+      - design/gdd/time-and-turn.md
+      - design/gdd/artifact-refining.md
+      - design/gdd/spirit-beasts.md
+    value: 0.5
+    unit: minimum focus_yield_share
+    notes: "Ratified 2026-11-29 (OQ-TT-2 & OQ-TT-3 Option A): minimum remaining seasonal focus_yield_share (>= 0.50; season_time_used <= 0.50) required to initiate Group-3 discrete full-season focuses (closed_door, retreat_until_ripe, craft, refine, attune_natal, draw_talisman, formation_build, build_work, raise_abode, claim_abode, breakthrough, and #19 companion 1-season actions)."
+    added: 2026-11-29
+    revised: ""
+  - name: cap7_age_mult
+    status: active
+    source: design/gdd/time-and-turn.md
+    referenced_by:
+      - design/gdd/time-and-turn.md
+      - design/gdd/dao-do.md
+    value: 0.75
+    unit: aging multiplier
+    notes: "dao_do_capabilities.json id 7 (Thai Tuc Quy Nguyen) params.age_mult during closed_door seclusion (Formulas B; active Season 2+ under ratified OQ-TT-2 Option A)."
+    added: 2026-11-29
+    revised: ""
+  - name: cap8_rate_mult
+    status: active
+    source: design/gdd/time-and-turn.md
+    referenced_by:
+      - design/gdd/time-and-turn.md
+      - design/gdd/dao-do.md
+    value: 0.5
+    unit: travel cultivation multiplier
+    notes: "dao_do_capabilities.json id 8 (Mong Trung Ngo Dao) params.rate_mult during travel (Formulas D; prorated by exact interval overlap travel_share_i without double-taxing focus_yield_share)."
+    added: 2026-11-29
+    revised: ""
+  - name: cap12_herb_rate
+    status: active
+    source: design/gdd/time-and-turn.md
+    referenced_by:
+      - design/gdd/time-and-turn.md
+      - design/gdd/spirit-herbs.md
+      - design/gdd/dao-do.md
+    value: 0.5
+    unit: aging rate multiplier
+    notes: "dao_do_capabilities.json id 12 (Bach Thao Tang Linh) params.rate for unplanted inventory herb aging per season."
+    added: 2026-11-29
+    revised: ""
+  - name: partial_season_efficiency
+    status: active
+    source: design/gdd/time-and-turn.md
+    referenced_by:
+      - design/gdd/time-and-turn.md
+      - design/gdd/travel-map.md
+    value: 1.0
+    unit: cultivation efficiency multiplier
+    notes: "travel_rules.json partial_season_efficiency applied to remainder_frac cultivation upon arrival (Formulas E)."
+    added: 2026-11-29
+    revised: ""
+  - name: teleport_jump_seasons
+    status: active
+    source: design/gdd/time-and-turn.md
+    referenced_by:
+      - design/gdd/time-and-turn.md
+      - design/gdd/travel-map.md
+    value: 0.05
+    unit: seasons
+    notes: "travel_rules.json teleport.jump_seasons; unified with Travel.split(fee.seasons + used_before) under ratified OQ-TT-3 Option A."
+    added: 2026-11-29
+    revised: ""
+  - name: max_seasons_per_command
+    status: active
+    source: design/gdd/time-and-turn.md
+    referenced_by:
+      - design/gdd/time-and-turn.md
+    value: 40
+    unit: seasons
+    notes: "session_actions.json cultivate.max_seasons_per_command upper clamp (10 years; Formulas H)."
+    added: 2026-11-29
+    revised: ""
+  - name: max_years_closed_door
+    status: active
+    source: design/gdd/time-and-turn.md
+    referenced_by:
+      - design/gdd/time-and-turn.md
+      - design/gdd/canh-gioi.md
+    value: 50
+    unit: years
+    notes: "session_actions.json closed_door.max_years upper clamp (200 seasons per closed_door or retreat_until_ripe chunk; Formulas H)."
+    added: 2026-11-29
+    revised: ""
+  - name: dan_doc_natural_decay
+    status: active
+    source: design/gdd/time-and-turn.md
+    referenced_by:
+      - design/gdd/time-and-turn.md
+      - design/gdd/character-stats.md
+    value: 1.0
+    unit: toxicity per season
+    notes: "character_attributes.json derived.dan_doc_natural_decay base seasonal pill toxicity decay (Formulas F)."
+    added: 2026-11-29
+    revised: ""
+  - name: injury_recovery_frac_per_season
+    status: active
+    source: design/gdd/time-and-turn.md
+    referenced_by:
+      - design/gdd/time-and-turn.md
+      - design/gdd/character-stats.md
+    value: 0.25
+    unit: vitality share per season
+    notes: "character_attributes.json derived.injury_recovery_frac_per_season seasonal vitality recovery (Formulas F)."
+    added: 2026-11-29
+    revised: ""
+  - name: hud_turn_timing
+    status: active
+    source: design/gdd/time-and-turn.md
+    referenced_by:
+      - design/gdd/time-and-turn.md
+      - design/ux/hud.md
+    value: {resolve_notice_delay: 0.3, end_turn_cooldown: 0.5}
+    unit: seconds
+    notes: "Shared HUD turn-controller timing thresholds (Rule 15/16; hud.md:945, 948)."
+    added: 2026-11-29
+    revised: ""
+  - name: SAVE_VERSION
+    status: active
+    source: design/gdd/save-load.md
+    referenced_by:
+      - design/gdd/save-load.md
+      - design/gdd/item-database.md
+      - design/gdd/canh-gioi.md
+    value: 3
+    unit: schema version integer
+    notes: "Ratified 2026-11-29 (OQ #3 Option A): hybrid SAVE_VERSION = 3 envelope paired with fail-closed w_meta stamps (map_version, provinces_version, world_data_version); reconciles AC-ID-68 in Required ADR #1."
+    added: 2026-11-29
+    revised: ""
+  - name: SAVE_VERSIONS_READ
+    status: active
+    source: design/gdd/save-load.md
+    referenced_by:
+      - design/gdd/save-load.md
+      - design/gdd/canh-gioi.md
+    value: [1, 3]
+    unit: accepted schema version integers
+    notes: "Baseline GameSession.SAVE_VERSIONS_READ (version 2 retired 300-level ladder refused; historical pre-w_meta v1 retired under fail-closed w_meta per ratified OQ #3 Option A)."
+    added: 2026-11-29
+    revised: ""
+  - name: playthrough_status
+    status: active
+    source: design/gdd/save-load.md
+    referenced_by:
+      - design/gdd/save-load.md
+      - design/gdd/codex-karmic-carryover.md
+      - design/gdd/guidance-layer.md
+      - design/gdd/debug-terminal.md
+    value: ["active", "succession", "ended"]
+    unit: canonical status enum
+    notes: "Canonical playthrough_status tuple values validated pre-mutation in load_dict() (retiring stale 'awaiting_succession' soft-lock alias)."
+    added: 2026-11-29
+    revised: ""
+  - name: save_size_limits
+    status: active
+    source: design/gdd/save-load.md
+    referenced_by:
+      - design/gdd/save-load.md
+      - design/gdd/world-database.md
+      - design/ux/game-menu.md
+    value: {snapshot_target_mib: 25, soft_warn_mib: 16, read_cap_mib: 64, slot_stem_max_utf8_bytes: 64, save_load_p95_s: 2.0}
+    unit: MiB, bytes, seconds
+    notes: "5,000+ cultivator full-snapshot JSON budget (<= 25 MiB, <= 2.0 s p95 excluding in-flight batch drain), SaveStore.read() 64 MiB defensive cap, and 64-byte UTF-8 slot stem cap."
+    added: 2026-11-29
+    revised: ""
+  - name: outliner_pins_max
+    status: active
+    source: design/gdd/save-load.md
+    referenced_by:
+      - design/gdd/save-load.md
+      - design/ux/outliner.md
+    value: 12
+    unit: pinned entities
+    notes: "ui_windows.json outliner_pins_max cap for ADR-0007 frontend block persistence."
+    added: 2026-11-29
+    revised: ""
+  - name: saves_name_max
+    status: active
+    source: design/gdd/save-load.md
+    referenced_by:
+      - design/gdd/save-load.md
+      - design/ux/game-menu.md
+    value: 48
+    unit: characters
+    notes: "ui_windows.json saves.name_max bound onto GameMenu _name_field.max_length."
     added: 2026-11-29
     revised: ""

@@ -379,8 +379,9 @@ Standing, and never to a Down side.
 | Modifier System (#40) | in | Resistance (all and per damage type, in points), penetration, block rating, body shield, ward strength and efficiency, reservation efficiency, ward slots, healing, healing taken, health regeneration, evade, soul and status resistance | Modifier System (stats and prices); this GDD (what they do) |
 | Effects System (#41) | in | Lifesteal and triggered heals, other reservations, curses that lower healing taken or resistance | Effects System |
 | Cultivation Techniques (#9), The Way (#39) | in | Ward spells and heal arts as technique and Way content; resistance and block modifiers | each system |
-| Item DB (#13), Artifact Refining (#16) | in | Ward_gear-role artifacts, resistance affixes, body gear | Item DB |
-| Talismans (#18), Formations (#17), Alchemy (#15) | in | Cast wards from talismans, formation wards and ground resistance, healing pills (provisional) | each system |
+| Item DB (#13), Artifact Refining (#16) | in | Ward_gear-role artifacts, resistance affixes, body gear; multiplicative `natal_mult` (`artifact-refining.md` F7) feeds into `a_w` / `a_b` | Item DB; Artifact Refining (`artifact-refining.md`) |
+| Talismans (#18), Formations (#17), Alchemy (#15) | in | Cast wards from talismans (`talismans.md` F3: `cost_share = 0` Talisman Ward Lint at `κ_equiv = 0.05`, `W4_standing`/`W4_shield`/`W4_tal` separation), formation wards and ground resistance (`formations.md`), healing pills (`alchemy.md`) | each system |
+| Spirit Beasts (#19) | in | Companion hits route through `DefencePath.extra_wards(is_companion=true)` (`spirit-beasts.md` F3/F5); body payloads never target companions | Spirit Beasts (`spirit-beasts.md`) |
 | Heavenly Tribulation (#22) | in | `no_heal` on every wave; resistance as its defence against tribulation lightning | Heavenly Tribulation |
 | NPC Builds | in | The same profile rules (rule 21) | NPC Builds |
 | Debug Terminal, Game UI (#37) | out | Health, shield and linh lực bars, reserved share, ward states, heal and cap lines | Game UI |
@@ -429,8 +430,8 @@ are unchanged.
 | ws | float | above −100 | calculated | **Effective ward strength.** Every formula that reads `(1 + ws/100)` reads this one, so the layers reach resistance, block, shields and the drain rate (A, A2, B, C). Typical 30.8, as before |
 | ward_efficiency_pct | float | ≥ 0 | Modifier System | Lowers payments, speeds recharge |
 | ward_gear_scale | float | 0.30 | data file | Artifact defence 0.85 × B_p gives +25.5 to both `ws_base` and we. Ward gear also fills layer W3 (below): it counts twice on purpose (user decision 2026-11-11) |
-| a_w | float | ≥ 0 | Item DB | **All non-body artifact defence** (re-review CD 10; the role-tag rename of `ward`/`body` to `ward_gear`/`body_gear` is done, D2, 2026-11-08). Counts in full for ws and we; counts up to 1 for gear block only (Formulas A2, Open Question 13; re-review 2026-11-08b CD-01) |
-| a_b | float | 0–1.0 per piece at top end | Item DB | body_gear-tagged artifact defence. One top-end body piece gives 1.0; a_b sums every body_gear-tagged piece, so 2.0 means two top-end pieces (re-review CD 9) |
+| a_w | float | ≥ 0 | Item DB / Artifact Refining | **All non-body artifact defence** (including multiplicative `natal_mult`, `artifact-refining.md` F7; re-review CD 10; the role-tag rename of `ward`/`body` to `ward_gear`/`body_gear` is done, D2, 2026-11-08). Counts in full for ws and we; counts up to 1 for gear block only (Formulas A2, Open Question 13; re-review 2026-11-08b CD-01) |
+| a_b | float | 0–1.0 per piece at top end | Item DB / Artifact Refining | body_gear-tagged artifact defence (including multiplicative `natal_mult`, `artifact-refining.md` F7). One top-end body piece gives 1.0; a_b sums every body_gear-tagged piece, so 2.0 means two top-end pieces (re-review CD 9) |
 | ward_floor | float | −90 | data file | ws stays above −90 so `1 + ws/100` stays positive. `ward_cap` (400) is retired: neither stat has a ceiling (user decision 2026-11-10) |
 
 **Anchor:** Combat's typical fixture FX-T sets `ws_base` = we = 30.8. With a_w 0.85 the gear term gives 25.5 of that,
@@ -453,7 +454,7 @@ regeneration (Formulas E).
 | y_2, z_2 | float | ≥ 0 | Modifier System (`ward_more`, `body_more` on layer 2) | Ward or body techniques, arts and Way nodes. Typical ward +40 |
 | y_3 | float | ≥ 0 | calculated from a_w | Ward gear. Typical +40 (a_w 0.85); top-end ward gear (a_w 5) +235 |
 | z_3 | float | ≥ 0 | calculated from a_b | Body gear. One top-end piece (a_b 1.0) +47 |
-| y_4, z_4 | float | ≥ 0 | Modifier System (`ward_more`, `body_more` on layer 4) | Ward: formations, talismans, ground. Body: pills, tempering, ground. Typical ward +20 |
+| y_4, z_4 | float | ≥ 0 | Modifier System (`ward_more`, `body_more` on layer 4) | Ward: formations, talismans, ground (`talismans.md` F3 separates `W4_standing` [`y_4,other` only], `W4_shield` [non-talisman shield-payload wards], and `W4_tal` [`kim_cuong` cast-ward talismans, evaluated directly via `1 + ws_tal / 100` under `cost_share = 0` Talisman Ward Lint `κ_equiv = 0.05`], preventing `W4` leaks into standing wards). Body: pills, tempering, ground. Typical ward +20 |
 | y_5, z_5 | float | ≥ 0 | Effects System (payload only) | As with L5: never a plain modifier, applied only while the Effect is active. Typical ward +10 |
 | cap_2 to cap_5 | float | 300 / 250 / 150 / 100 | data file (`defence_layer_caps`) | The same as Combat `layer_caps` L2–L5 |
 | layer_gear_scale | float | 0.47 | data file | Sets typical ward gear (a_w 0.85) to +40, the offence L3 typical |
@@ -768,7 +769,7 @@ The ward_price formula is defined as:
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
 | V_w | float | ≥ 0 | calculated | Health points prevented by the payloads. **Resistance:** s · I · T, with s = R / (100 + R) the ward's stop share at ws 0, assuming every part matches its scope. **Shield:** σQ once if standing, min(σQ, I · duration) per firing if cast. **Block:** min(B_w, I) · T. **Evade:** e · I · T. **T** is `T_ref` for a standing ward. For a cast ward, resistance, block and evade use its up time inside `T_ref` instead: `T_up = floor(T_ref / cooldown) × duration`, so r · I · T_up, min(B_w, I) · T_up and e · I · T_up (re-review CD 19, 2026-11-08b CD-02; Black Tortoise Shell: 0.4125 × 36.5 × 18 s = 271.0, ratio 4.711 at its 2026-11-10 cast cost 0.037). A cast ward's first firing is at t = cooldown (combat.md line 126), so firings in `T_ref` number `floor(T_ref / cooldown)`. A cast shield's V is that count times its per-firing value. A firing exactly at `T_ref` counts in both V and C. A block payload paid per hit balances itself, since both are sensitive to hit count in opposite directions. **Status and soul:** 0.008 · I · T per W of their stat price |
-| C_w | float | > 0 | calculated | Linh lực paid. **Reserved:** ρQ · `reserve_weight`. **Per hit:** `T_ref` · φQ (one hit a second). **Drain:** drain_base · V. **Cast:** κQ · floor(T_ref / cooldown) |
+| C_w | float | > 0 | calculated | Linh lực paid. **Reserved:** ρQ · `reserve_weight`. **Per hit:** `T_ref` · φQ (one hit a second). **Drain:** drain_base · V. **Cast:** κQ · floor(T_ref / cooldown) (for `cost_share = 0` cast-ward talismans, `talismans.md` F3 evaluates the Talisman Ward Lint with `κ_equiv = 0.05` so `C_w > 0`) |
 | reserve_weight | float | 1.5 | data file | User decision 2026-11-07: stronger auras. Each reserved point counts 1.5 paid points, since it is held all fight |
 | ε_0 | float | 3.05 (was 0.61) | data file, anchored to the Common Ward (1 / 0.328) | Prevented points per linh lực point; ×5 with the drain cut (#44) |
 | β_w | float | 1.0 / 1.25 / 1.5 / 2.0 / 2.5 | Modifier System Formulas B | Narrower scopes buy more |
@@ -1007,9 +1008,10 @@ marks a derived price, **G** a guess.
 | Realms (#8) | Soft | The realm, for free ward slots by realm (Formulas D) | In review | Yes (Dependencies note, Combat revision #43) |
 | Quests (#31) | Soft | Reads effective health (Formulas G) through Combat's fight power F | In review | Yes (Dependencies note, Combat revision #43) |
 | Cultivation Techniques (#9), The Way (#39) | Soft | Ward spells and heal arts as content | In review; approved | Not yet |
-| Item DB (#13), Artifact Refining (#16) | Soft | Ward_gear-role artifacts, resistance affixes, body gear; a_w and a_b now also fill layers W3 and B3 (2026-11-11) | Approved; built | Not yet |
-| Talismans (#18), Formations (#17), Alchemy (#15) | Soft | Cast wards from talismans, formation wards, healing pills | Implemented, quick specs | Not yet |
-| NPC Builds | Soft | The same profile rules, including a soul defence by realm (rule 14) | Implemented | Not yet |
+| Item DB (#13), Artifact Refining (#16) | Soft | Ward_gear-role artifacts, resistance affixes, body gear; multiplicative `natal_mult` (`artifact-refining.md` F7) feeds `a_w` and `a_b`, which also fill layers W3 and B3 (2026-11-11) | Approved (`#13`, `#16` `artifact-refining.md`) | Yes (`artifact-refining.md`) |
+| Talismans (#18), Formations (#17), Alchemy (#15) | Soft | Cast wards from talismans (`talismans.md` F3: `W4_standing`/`W4_shield`/`W4_tal` separation & `cost_share = 0` Talisman Ward Lint `κ_equiv = 0.05`), formation wards (`formations.md`), healing pills (`alchemy.md`) | Approved (`#18`, `#17`); Designed (`#15`) | Yes (`talismans.md`, `formations.md`, `alchemy.md`) |
+| Spirit Beasts (#19) | Soft | Companion hits route through `DefencePath.extra_wards(is_companion=true)` (`spirit-beasts.md` F3/F5) | Designed (`spirit-beasts.md`) | Yes (`spirit-beasts.md`) |
+| NPC Builds (#24) | Soft | The same profile rules, including a soul defence by realm (rule 14) | Designed (`npc-builds.md`) | Yes (`npc-builds.md`) |
 | Game UI (#37), Debug Terminal | Soft | Bars, ward states, Breakdown lines | Not started; built | Not yet |
 
 **Back-link written 2026-11-25** (world-depth rulings): **Combat** (#21, rule 25; Formulas I, L): body payloads (heal,

@@ -243,7 +243,7 @@ nothing in this paragraph fixes a number.
       (guess); each `secret` names its rank.
     - **The fill follows the lineage.** A member the game makes (World Generation's fill, F17 intake) gets as main
       technique the highest lineage method its rank may learn (rule 19b's teaching order, the slot's teaching rank); a
-      guest elder or servant gets an outside method (the generated stand-in for its root, `<tier>_<element>`).
+      guest elder (`khach_khanh`) or servant gets an outside method (the generated stand-in for its root, `<tier>_<element>`). NPC Build Generation (`npc-builds.md` Rules 2b & 5e) enforces `scripture_pavilion` ordering before `_step_random_fill`/`_intake`, executes Rule 20b `lineage` & `tree_route` assignment, and skips `khach_khanh`.
     - **Content.** The authored lineages are in `design/world/depth/sects/<key>.techniques.json` (50 sects). Their new
       techniques are **unpriced proposals** (160 in the sect files, 20 more in `design/world/depth/people/*.techniques.json`
       for the outside groups) until the Cultivation Techniques catalogue pass prices and lints them (user ruling,
@@ -300,9 +300,8 @@ nothing in this paragraph fixes a number.
     `hostile_threshold`); a great sect's reach is its whole territory.
 23. **Betrayal and defection.** A member may sell a secret, take a manual, or lead an enemy in. The act is an event
     with a consequence in the sect's records, such as a lost manual, a lost site, or a fallen vassal.
-23a. **Forbidden manuals** (chân truyền; user decision 2026-11-14). A sect's core manuals carry its **owner tag**. A member
-    may receive one only at inner-disciple rank or above, for contribution. Markets in the owner's territory refuse to buy
-    a tagged manual; elsewhere it sells at ×1.5 (a black market). After a sale or a gift, each season the owner may learn
+23a. **Forbidden manuals** (chân truyền; user decision 2026-11-14; reconciled with `market.md`). A sect's core manuals carry its **owner tag**. A member
+    may receive one only at inner-disciple rank or above, for contribution. Sect-Library manual and blueprint purchases stamp `shelf_origin: true` (`market.md`). Under Market (`#20`, `market.md`), forbidden `chân truyền` manuals trade strictly on Tier-2 channels: markets in the owner's territory refuse to buy a tagged manual, and elsewhere it sells at ×1.5 black-market Pawn **unless** tagged `shelf_origin` or `market_bought`. After any outside-territory outbound transfer (sale or gift), each season the owner may learn
     of it (F16). Discovery is a betrayal for the seller and a theft for the holder: standing −40 with each (F10), and the
     sect may post a hunt for them. Learning a tagged technique is not itself a crime; holding or passing on the manual is.
 
@@ -443,7 +442,7 @@ Nguyên Anh or above, it becomes a **great sect** of tier 2 (rare; user decision
 | **Character Stats** and **Realms** (#8) | in | The player's and members' realms for gates, stipends, mission pay and war strength. |
 | **Combat** | in | Not used for war, which stays abstract. Duels, trials for the head seat and mission fights use the combat engine as built. |
 | **Item Database** | out | Sect rewards (named templates, as Item Database line 240 waits on). |
-| **Guidance Layer** (#35) | out | Sect states, offers and threats the advisor can surface. |
+| **Guidance Layer** (#35) | out | Migrated Advisor sect-offer, promotion, threat, and embargo hooks (`Designed (guidance-layer.md)`). |
 | **Time & Turn** (#4) | in | The season clock, and seasons spent on missions, duties and leader decisions. |
 | **Spiritual Roots (Linh Căn, #6)** (new, 2026-11-25) | in | Each person's root (elements, variants and purities), which admission reads (rule 20c, F20); a root change after joining marks the member, it never expels them. |
 | **Character Stats** (talents) (new, 2026-11-25) | in | The thiên phú talents a no-lean sect recruits by (`recruit_by`, rule 20d, F21). |
@@ -1192,7 +1191,9 @@ earns contribution faster than a sect's stock refills). Each needs the 400-seaso
 | Regional Economy & Trade (#43) | Soft (Hard once built) | Production value and prices; until it exists, Travel & Map Formula L's `value_lt` is used | No | Index lists Sects |
 | Trade Goods (#45) | Soft | Sect workshops' output is in kind and meets the sect's kind pills and Military use first; `kind_stipend` (15 %) is 0.10 in pills and 0.05 in herbs; Military's goods mix is ore 0.42, beast 0.28, artifact 0.2, talisman 0.1 (Trade Goods Formula H; #43 Formulas C, I; amended 2026-11-14) | Yes (designed 2026-11-14, pending review) | Trade Goods lists Sects |
 | Event Engine (#23) and LLM Game Master (#29) | Soft | Event outcomes that move attitude, loyalty and standing, within budgets | No | — |
-| Market (#20) | Soft | Item prices, `linh_thach_max` | No | — |
+| Market (#20) | Soft | Item prices, `linh_thach_max`, `auction_fee_income` → F3 `gross_income` in `WorldMoney._mines()`, per-sect Elder Bidding (`<= 15%`, same-sect consignor ban), `shelf_origin: true` on Sect-Library manual/blueprint purchases, and Rule 23a forbidden `chân truyền` manuals (strictly Tier-2, `×1.5` black-market Pawn unless `shelf_origin`/`market_bought`, F16 on outside-territory outbound transfers) | Approved (`market.md`) | Yes |
+| Artifact Refining (#16) | Soft | 50 authored sects' blueprint exchanges and seat `artifact_forge` Master Refiner Commission fees | Approved (`artifact-refining.md`) | Yes |
+| Spirit Beasts (#19) | Soft | Sect Beast Hall (*Ngự Thú Đường*) `1.2×` 1-per-life starter `T0` egg/brood exchange (`standing >= 10`, `openness > 0 or c.sect_id == sect_id`) | Approved (`spirit-beasts.md`) | Yes |
 | Formations (#17) | Soft | Sect-owned arrays (teleport, protective, standing at the seat) use Formations' array record; sects teach combat diagrams. The seat's `def` 1.2 "Formations bonus" stays Sects' number until Formations Open Question 7 settles whether seat arrays feed it | Yes (`design/gdd/formations.md`, designed 2026-11-21) | Yes |
 | Alchemy (#15) | Soft | Pills for the kind stipend come from workshops brewing Alchemy's recipes (Trade Goods' kind share) | Yes (`design/gdd/alchemy.md`, designed 2026-11-21) | Yes |
 | Cave Abode & Home Works (#47) | Soft | The abode's active works and grade for the `seat_density` check (rule 29) | Yes (`design/gdd/cave-abode.md`, designed 2026-11-21) | Yes |
@@ -1212,12 +1213,12 @@ earns contribution faster than a sect's stock refills). Each needs the 400-seaso
 | Quests (#31) | Hard | Mission action, boards, base income, `hostile_threshold`, `sect_standing` and its readers (rule 21) | Yes: **Quests open question 10 is now answered by rule 21 and F10–F11** |
 | Cultivation Techniques (#9) | Soft | Libraries, manual sales by Openness and standing, forbidden manuals, the rule 18 duties | Yes |
 | Item Database | Soft | Sect rewards from named templates, through contribution | Yes |
-| Market (#20) | Soft | Sect stock, prices by standing | No GDD |
-| Guidance Layer (#35) | Soft | Sect states, offers and threats | No GDD |
+| Market (#20) | Soft | Sect stock, prices by standing, `shelf_origin: true` on Sect-Library manual/blueprint purchases, `auction_fee_income` → F3 `gross_income` in `WorldMoney._mines()`, per-sect Elder Bidding (`<= 15%`, same-sect consignor ban), and Rule 23a Tier-2 forbidden `chân truyền` handling | Approved (`market.md`) |
+| Guidance Layer (#35) | Soft | Migrated Advisor sect-offer, promotion, threat, and embargo hooks | Designed (`guidance-layer.md`) |
 | Combat | Soft | Trials and mission fights use the combat engine as built; wars do not | Yes (`combat.md` Dependencies) |
 | NPC Relationships (#46) | Soft | Taking a disciple forms sư đồ; succession may prefer the head's disciples; ranks set notability, and a lost rank is reported to #46's S8b queue (rule 6); disciples' errands cost a season's stipend of the higher of the player's and the disciple's realm (`errand_cost`, read from the stipend anchors) | Yes (`npc-relationships.md`) |
 | Đạo Đồ (new, 2026-11-25) | Soft | `lineage.tree_route` (2-4 notable ids) that NPC build generation prefers for a sect's members | Owed (`dao-do.md`) |
-| NPC Build Generation (#24) (new, 2026-11-25) | Soft | A made member's main technique from the lineage by rank (rule 20b) and the tree route | No GDD |
+| NPC Build Generation (#24) (new, 2026-11-25) | Soft | `npc-builds.md` Rules 2b & 5e: `scripture_pavilion` ordering before `_step_random_fill`/`_intake`, Rule 20b `lineage` & `tree_route` execution, and `khach_khanh` skip | Designed (`npc-builds.md`) |
 | Travel & Map (#25) (density, new 2026-11-25) | Soft | `seat_array_density` added to the seat place's density (rule 3a, F22) | Owed |
 
 **Back-links:** Realms (`canh-gioi.md`), Combat (`combat.md`), Quests, Cultivation Techniques and Item Database already list Sects.

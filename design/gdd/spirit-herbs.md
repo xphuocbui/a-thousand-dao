@@ -203,10 +203,13 @@ The mastery_xp formula is defined as:
 | Modifier System (#40) | Hard | `herb_growth_pct` and `field_plots` Stat List rows | Approved | Yes |
 | Travel & Map (#25) | Hard | Herb fit, `g_max × fit`, `plant_floor`, wild herb grounds | Designed | Yes |
 | Realms & Bottlenecks (#8) | Hard (out) | Pill supply reads plots and the growth rate (Formula D) | In review | Yes; it reads plots from Character Stats Formulas G, so no change is owed (the pill-supply calibration is re-run, Open Question 3) |
-| Time & Turn (#4) | Soft | The season tick, `seasons_per_year` | Built, no GDD | n/a |
+| Time & Turn (#4) | Soft | The season tick, `seasons_per_year` | Approved (`time-and-turn.md`) | Yes |
 | Cave Abode (#47) | Soft | The home; the Linh Điền field work (slot, level, plots per level, dormant) | Approved | Yes (rule 5; back-link added 2026-11-21) |
 | Trade Goods (#45) | Hard | The herb catalogue, a harvested herb's fixed age (rule 10), wild ages (Formula K) | Approved | Yes (rule 10; back-link added 2026-11-21) |
-| Alchemy (#15) | Soft (out) | Herbs counted by equivalents in recipes | Built, no GDD | n/a (no GDD) |
+| Alchemy (#15) | Soft (out) | Herbs counted by equivalents in recipes | Designed (`alchemy.md`) | Yes |
+| Progression Edges (#11) | Soft | `to_truyen_linh_dien` (*Tổ Truyền Linh Điền*) grants `field_plots +1` and `herb_growth_pct +40` | Approved (`progression-edges.md`) | Yes |
+| Market (#20) | Soft (out) | Herb seeds stay owned by Spirit Herbs (rule 5), not sold as Market shelf commodities (`market.md:719`) | Approved (`market.md`) | Yes |
+| Guidance Layer (#35) | Soft (out) | Advisor Plant Plan reads fit/growth and delegates execution to `apply_plant_plan()` (`guidance-layer.md` Rule 4) | Designed (`guidance-layer.md`) | Yes |
 | Regional Economy (#43) | Soft (out) | Seeds bought from the commons; the harvested herb's market tag | Approved | Yes (Dependencies; back-link added 2026-11-21) |
 | Formations (#17) | Soft | Thanh Mộc array's `herb_growth_pct` at the field | Approved | Yes (rule 14, Dependencies; back-link added 2026-11-21) |
 | Đạo Đồ (#10) | Soft | Capabilities #12 and #14 | In review | Yes (capability host) |
@@ -262,6 +265,9 @@ All of these work in the debug terminal first, with numbered menus.
 | Rules 5, 8 | Regional Economy Formula G | Seeds paid to the commons; `origin_market` |
 | F1 | Formations Part II | Thanh Mộc's `herb_growth_pct` |
 | Rule 10 | Đạo Đồ capabilities #12, #14 | Ageing inventory herbs; tending away |
+| Rule 3; F1, F2 | Progression Edges (#11) `progression-edges.md` | `to_truyen_linh_dien` (`field_plots +1`, `herb_growth_pct +40`) |
+| Rule 5 | Market (#20) `market.md:719` | Herb seed ownership boundary (Spirit Herbs owns seeds, not Market shelves) |
+| UI Requirements (Advisor) | Guidance Layer (#35) `guidance-layer.md` Rule 4 | Plant Plan recommendation and delegated `apply_plant_plan()` |
 
 ## Acceptance Criteria
 

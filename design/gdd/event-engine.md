@@ -311,8 +311,8 @@ User decisions 2026-11-15: chain 1.5×, story up to 3×; an item count cap per c
 
 The pulse_chance formula is defined as:
 
-`p_pulse = clamp(p_base + p_danger · d + b_explore + b_cd, 0, 1)` · `b_cd = b_cd0 · (1 + cd_pct / 100)` when the root
-has the edge, is at a bottleneck and has cơ duyên allowance left this realm, else 0 ·
+`p_pulse = clamp(p_base + p_danger · d + b_explore + b_cd, 0, 1)` · `b_cd = b_cd0 · max(0.0, 1 + cd_pct / 100)` when the root
+has the edge, is at a bottleneck and has cơ duyên allowance left this realm, else 0 (`design/gdd/progression-edges.md` Rules 6–7 & F3–F4) ·
 `p_npc = p_npc0` for an NPC root
 
 **Variables:**
@@ -322,8 +322,8 @@ has the edge, is at a bottleneck and has cơ duyên allowance left this realm, e
 | p_danger | float | 0.06 | data file (`random_event_chance.per_danger`) | Added per point of danger |
 | d | int | 1–4 | Travel & Map (place or part danger) | Danger where the season is spent |
 | b_explore | float | 0.55 when exploring, else 0 | data file (`random_event_chance.explore_bonus`) | Exploring looks for events |
-| b_cd0 | float | 0.25 | data file (`character_edges.json` `co_duyen_bottleneck_event_bonus`) | Fortunate-encounter bonus (Progression Edges) |
-| cd_pct | float | 0 and up (100 with the edge's own row) | calculated (stat sheet `co_duyen_pct`) | Raises the cơ duyên bonus |
+| b_cd0 | float | 0.25 | data file (`character_edges.json` `co_duyen_bottleneck_event_bonus`) | Fortunate-encounter bonus (`design/gdd/progression-edges.md` Rule 6–7 & F3–F4) |
+| cd_pct | float | any (100 with the edge's own row; floored via `max(0.0, 1 + cd_pct / 100)`) | calculated (stat sheet `co_duyen_pct`) | Raises the cơ duyên bonus (Channel 1 of `progression-edges.md` F4) |
 | p_npc0 | float | 0.10 | data file *(guess)* | An NPC's pulse chance in a season |
 
 **Output Range:** 0.18 (cultivating at danger 1) to 1. The clamp only bites when exploring at danger 4 with the cơ
@@ -343,8 +343,8 @@ condition holds
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | w_base | float | > 0 | data file (the event record) | The event's base weight |
-| f_i | float | 0–10 | data file (the event's modifiers; Sects "event weights" knob; NPC Traits fate-given rows) | One modifier's factor |
-| f_lo, f_hi | float | 0.1, 10 | data file *(guess)* | Bounds on the product, so stacked modifiers cannot crowd out every other event |
+| f_i | float | 0–10 | data file (the event's modifiers; Sects "event weights" knob; NPC Traits fate-given rows; `"co_duyen"` tag factor `f_cd` from `progression-edges.md` Rule 7 & F4 Channel 2) | One modifier's factor |
+| f_lo, f_hi | float | 0.1, 10 | data file *(guess)* | Bounds on the product (`[0.1, 10.0]`, including `"co_duyen"` tag `f_cd`), so stacked modifiers cannot crowd out every other event |
 
 **Output Range:** 0, or 0.1 · w_base to 10 · w_base. A factor of 0 is an exclusion and is never clamped up.
 **Example:** a betrayal event (w_base 5) for a root in a sect at war (×2), whose sect leans to it (×1.5), against a
@@ -519,7 +519,7 @@ then the hook event; the pulse event is dropped (rule 10).
 | Combat (#21) | Hard | Fight requests and results (rule 17) | Yes |
 | NPC Traits | Hard for NPC events, soft for the player | F2 choice weights, fate-given weight modifiers, trait-gated options, trait grants | Yes |
 | Regional Economy & Trade | Hard for spirit stone grants | Formula K holders; market shocks | Yes |
-| Progression Edges (#11) | Soft | Edge, cơ duyên allowance and gifts, `b_cd0` | Quick spec |
+| Progression Edges (#11) | Soft | Edge, grant-time `co_duyen_used`, `needs_breakthrough_herb`, `"insight"` in `co_duyen_effects`, `event_validator.gd:351` warning fix, `b_cd` `max(0.0)` floor, `"co_duyen"` tag `f_cd` in `[0.1, 10.0]` (`progression-edges.md` Rules 6–7 & F3–F4) | Designed (`progression-edges.md`) |
 | Travel & Map (#25) | Soft | Travel stretches (Formula E), arrivals, discoveries, place kinds, biomes, secret realm cycles, clues, scars | Yes |
 | Sects & Missions (#26) | Soft | Membership, rank, event-weight knobs; standing, loyalty and attitude changes | Yes |
 | World Generation & History (#27) | Soft | Fixed cast, history's hidden places, chronicle as story anchors; stories started at world generation | Yes |
@@ -542,6 +542,7 @@ then the hook event; the pulse event is dropped (rule 10).
 | Codex & Karmic Carryover (#12) | Soft | The past-life pool: authored events in which someone in a reborn's `past_ties` senses the past life, at most `recognition_max` (2) a life; no tie carries by itself (`codex-karmic-carryover.md` rule 4) |
 | NPC Interaction & Dialogue (#30) | Soft | Flags and the event log for what people remember (provisional; no GDD) |
 | LLM Game Master (#29), parked | Soft | A future source through the validator |
+| Save/Load (#5) | Hard | Persists event flags, variables, scheduled follow-ups, active stories, cooldowns, and pending event state (`design/gdd/save-load.md:446`, `decision-log.md:213`, Approved) |
 | Debug Terminal, Game UI | Hard | The pending event, options, chances, outcome summaries, warnings, news |
 
 **Bidirectional check.** Character Stats, Realms (canh-gioi), Combat, Công Pháp, Đạo, Effects, Item Database, Đạo Đồ, Linh Căn, NPC Traits, Power Rankings, Quests, Regional Economy & Trade, Sects, Thiên Kiếp and Travel & Map
@@ -644,7 +645,7 @@ style is still being chosen. Review before production.
 | Rule 17, fights | combat.md | Rules 12, 14; AC-CB-62, AC-CB-63 | Ownership handoff (Combat the result, this system the consequences) |
 | Rule 17, NPC fights; keyed seeds | power-rankings.md | Rules 12, 13 | Rule dependency |
 | Rule 8, streams | docs/architecture/adr-0002-random-streams.md | Decisions 1, 3, 4 | Rule dependency |
-| Formulas A, cơ duyên | design/quick-specs/progression-and-edges.md | `co_duyen_bottleneck_event_bonus`, `co_duyen_per_realm` | Data dependency |
+| Formulas A–B, cơ duyên | design/gdd/progression-edges.md | Rules 6–7, F3–F4 (`b_cd` `max(0.0)` floor, `"co_duyen"` tag `f_cd` in `[0.1, 10.0]`, grant-time `co_duyen_used`, `needs_breakthrough_herb`, `"insight"` in `co_duyen_effects`, `event_validator.gd:351` warning fix); supersedes `design/quick-specs/progression-and-edges.md` | Rule & data dependency |
 | Formulas C, item caps | item-database.md | Item grants | Data dependency |
 | Rule 21, quest stage events | quests.md | Rules 2, 5; stage kind `event` | Ownership handoff |
 | `on_tribulation_end` | thien-kiep.md | The result as an event | State trigger |

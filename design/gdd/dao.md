@@ -274,7 +274,7 @@ Heavenly Tribulation and Quests have GDDs. Every other interface is provisional.
 | NPC Builds, Living World Tick | out / in | an NPC's Dao roll at Core Formation, and its `power_mult` (Formulas D3) | NPC Builds |
 | World Database | out | a glimpse and each capstone bought are recorded as events; an NPC's Dao is recorded as a fact on its record (Pillar 5) | World Database |
 | Save/Load | out | per character: the Daos glimpsed and the nodes bought; per NPC: its Dao id | Save/Load |
-| Guidance Layer, Debug Terminal, Game UI | out | the Dao list, each graph with costs, what is buyable and what is unaffordable, the glimpse notice, and the unused-glimpse heads-up | Guidance Layer |
+| Guidance Layer, Debug Terminal, Game UI | out | the Dao list, each graph with costs, what is buyable and what is unaffordable, the glimpse notice, and migrated Advisor hints (unused glimpse `dao_glimpse_unused`, pre-buy marginal-gain preview on curved stats, duplicate shared-node dead-end marker; `design/gdd/guidance-layer.md`) | Guidance Layer (Designed, `guidance-layer.md`) |
 
 ### Catalogue (provisional)
 
@@ -620,14 +620,14 @@ power_mult = (209 + 138) ÷ 209 = **1.660**, +24.8 %.
 - **If a node costs more than the character's unspent points:** the buy is refused and the
   shortfall is shown. A glimpsed Dao is always visible, with every cost.
 - **If a node's stat line is on a curve key** (lifespan, herb growth, alchemy; Character Stats rule 14): it adds
-  through the curve like every other source, and before the buy the Advisor shows its marginal gain. On a key that
+  through the curve like every other source, and before the buy the Advisor shows its marginal gain (`design/gdd/guidance-layer.md`, migrated pre-buy marginal-gain preview on curved stats). On a key that
   still clamps (the q-extras ceiling, crit caps) it is clamped and the sheet shows the clamp line.
 - **If a Dao's Effect does the same thing as a Đạo Đồ keystone or another host's Effect:** both
   apply and stack, unless the Effect's own `limits` say otherwise (Effects System). A Dao's capstones and
   `major` Effects have their own ids (rule 12).
 - **If a character already holds a shared `minor` through one Dao and tries to buy it in another:** the buy is
   refused and the screen names the Dao it is held through (rule 3). The node stays buyable for the path's sake only
-  if it also carries a stat line; otherwise it is a dead end the Advisor marks.
+  if it also carries a stat line; otherwise it is a dead end the Advisor marks (`design/gdd/guidance-layer.md`, migrated duplicate shared-node dead-end marker).
 - **If a node is not joined to anything bought:** the buy is refused and the screen shows the nearest
   bought node it could be reached from.
 - **If the character has points but no glimpsed Dao:** the points go to the Đạo Đồ as
@@ -713,7 +713,7 @@ it must list the Way in its own Dependencies section.
 | 9 | Cultivation Techniques | Open Question 11 closes: no shipped template names a relocated id |
 | 23 | Event Engine | A new effect, `dao_glimpse`, with a per-realm limit |
 | 21 | Combat | Way arts and fight Effects |
-| 35 / 36 / 37 | Guidance Layer, Debug Terminal, Game UI | The Dao list, trees with costs and the glimpse offer |
+| 35 / 36 / 37 | Guidance Layer (`Designed`, `guidance-layer.md`), Debug Terminal, Game UI | The Dao list, trees with costs, the glimpse offer, and migrated Advisor hints (unused glimpse `dao_glimpse_unused`, pre-buy marginal-gain preview on curved stats, duplicate shared-node dead-end marker) |
 | 5 | Save/Load | The Daos glimpsed and the nodes bought |
 
 **Cycle and how it is broken:** the Way and the Đạo Đồ share one pool of points. The

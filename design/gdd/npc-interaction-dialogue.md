@@ -178,7 +178,8 @@ voice, #46 owns bonds; talk is free and deeds take time; a layered line library;
 
 **Voice**
 
-16. **The line library.** Every reply is an authored Vietnamese line, chosen by keys: verb × result (accept, refuse,
+16. **The line library.** Every reply is an authored line (Vietnamese source locale `vi`, localized via
+    `design/gdd/localization.md` `#34` Rule 10 & F4), chosen by keys: verb × result (accept, refuse,
     nothing new, first meeting) × attitude band × **tone** × **seniority**. A person's tone comes from their personality
     traits (each trait maps to one tone: courteous, blunt, haughty, gentle, sly, pious, wild, cold; the first held
     trait in catalogue order wins). Seniority is senior, peer or junior by realm gap and, within a sect, rank. Lookup
@@ -187,7 +188,8 @@ voice, #46 owns bonds; talk is free and deeds take time; a layered line library;
 17. **Forms of address.** Lines use placeholders for how the speaker addresses the player and themselves, chosen by
     seniority, sect, attitude and kinship: tiền bối / vãn bối, đạo hữu / tại hạ, sư huynh / sư tỷ / sư đệ / sư muội in
     one sect, sư phụ / đồ nhi between master and disciple, the plain ngươi / ta for the hostile and the haughty. The
-    table of forms is data.
+    table of forms is data, driven by the multi-locale `address_table` in `design/gdd/localization.md` Rule 10 & F4
+    (`vi` 12-row relational, `en` `{vocative}` + natural `I`/`you`, `zh` relational mirror; per `design/ux/person.md:483, 559`).
 18. **Authored scenes.** A person (any fixed-cast person, or anyone carrying a flag an event set) may have authored
     conversation scenes: Event Engine events listed under the `on_talk` hook, with their own conditions. When the player
     greets them and a scene's conditions hold, the scene fires instead of the library line. Scenes are how famous people
@@ -464,6 +466,7 @@ then a follow-up
 | Combat (#21), Power Rankings | Soft | Spars, fight odds for threats | Yes |
 | Travel & Map (#25) | Soft | Place knowledge, clues | Yes |
 | Công Pháp (#9) | Soft | Manual copies and fit for teaching | Yes |
+| Localization (#34) | Soft | Multi-locale `address_table` (`vi` 12-row relational, `en` `{vocative}` + natural `I`/`you`, `zh` relational mirror; `localization.md` Rule 10 & F4, per `person.md:483, 559`) | Yes (Designed — `localization.md`) |
 
 **Downstream**
 
@@ -473,6 +476,7 @@ then a follow-up
 | Market (#20) | Soft | `BarterWindow` attitude gates (`warm`/`friendly`), Rule 9 no-equipped-gear ban, `_exec_trade` Tier-1 haggle clamp, `Ask for teaching` `bound: true` manuals |
 | Quests (#31) | Soft | Conversation completes `visit` |
 | Event Engine (#23) | Soft | Known list (its rule 19), `on_talk` scenes, flags from deeds |
+| Save/Load (#5) | Hard | Persists NPC attitudes, known list, interaction cooldowns, active loans, and deed flags (`design/gdd/save-load.md:446`, `decision-log.md:213`, Approved) |
 | Game UI | Hard | The person card, known list, and Z6 `BarterWindow` |
 
 **Bidirectional check.** NPC Traits, Quests, and Market (#20) already list #30. **Event Engine** gets `on_talk` in its
@@ -562,6 +566,8 @@ beasts/colonies).
 | Rules 8, 9, Edge Cases | artifact-refining.md (`#16`, Approved) | Rules 5–9 (`bound: true`, Natal `c.natal_item_id`, tradable duplicate `artifact_blueprint`s) | Rule dependency |
 | Rules 8, 9, Edge Cases | talismans.md (`#18`, Approved) | Rules 5d, 6 (`reserved: true` escrow, *Phù Bảo* `charges >= 1` / spent refusal, `talisman_pattern`) | Rule dependency |
 | Rules 1, 8, 9, Edge Cases | spirit-beasts.md (`#19`, Approved) | Rules 5, 6, 8 (non-tradable living beasts/colonies; `beast_egg` / `insect_brood` Trade/Barter) | Rule dependency |
+| Rules 16, 17 | localization.md (`#34`, Designed) | Rule 10 & F4 multi-locale `address_table` (`vi` 12-row, `en` `{vocative}` + `I`/`you`, `zh` relational mirror; `person.md:483, 559`) | Localization contract |
+| Dependencies | save-load.md (`#5`, Approved) | Persistence of attitudes, known list, cooldowns, loans, deed flags (`save-load.md:446`, `decision-log.md:213`) | Persistence contract |
 
 ## Acceptance Criteria
 

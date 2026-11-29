@@ -145,8 +145,12 @@ target design, and the debug terminal runs them (`src/gameplay/cultivation/ladde
        bonuses (fortuitous encounters [cơ duyên]). Their sum is capped character-wide at
        `q_extras_ceiling_pp` (10 pp; Formulas C; user decision 2026-11-04, cross-GDD
        review 04g, F14);
-     - outside that ceiling: destiny-perk (thiên mệnh) bonuses such as Đạo Cốt, the
-       step's failure insight (rule 10), a breakthrough talisman, each bounded on its
+     - outside that ceiling: destiny-perk (thiên mệnh) bonuses such as Đạo Cốt, the Part 4
+       protagonist gate bonus `breakthrough_bonus_by_gate = [18, 9, 2, 4]` pp (unified
+       `StatSheet.build()`, itemized `KIND_PERK` `"Thiên mệnh: nhân vật chính"`,
+       `design/gdd/progression-edges.md` Rule 8 & F2), the
+       step's failure insight (rule 10), a breakthrough talisman (locked `pha_canh`,
+       `design/gdd/talismans.md`), each bounded on its
        own, and the Way's Effects that change breakthrough odds (`dao.md` rule 4, user decision 2026-11-10, review
        D3), each with a bot fixture (AC-DAO-29); all still under the 0.95 clamp.
 
@@ -492,7 +496,7 @@ attempts made earlier in the realm step, #23's extra roll included (rule 10).
 | q_way | float | 0+ | calculated (the Way) | Breakthrough odds from the Way's Effects (`dao.md` rule 4), outside X_q (review D3); each has a bot fixture |
 | q_event | float | 0+ | calculated | Item and event bonuses (fortuitous encounters), the Primordial Chaos root variant's `breakthrough_chance` (Spiritual Roots Formulas E) and any Dao node's `breakthrough_chance` (`dao.md` rule 4), counted under X_q |
 | X_q | float | 0.10 | data file (`breakthrough.q_extras_ceiling_pp`, 10) | Character-wide ceiling on the summed q extras (**new** 2026-11-04, cross-GDD review 04g, F14). Sized in the entry-age model so a fully built life with no edge stays at or below about 0.55 per gate (Formulas E) |
-| q_destiny | float | 0–0.30 | calculated | Destiny-perk (thiên mệnh) bonuses, e.g. Đạo Cốt +0.12. Outside X_q: they are the edge |
+| q_destiny | float | 0–0.30 | calculated | Destiny-perk (thiên mệnh) bonuses, e.g. Đạo Cốt +0.12, plus Part 4 protagonist gate bonus `breakthrough_bonus_by_gate = [18, 9, 2, 4]` pp (unified `StatSheet.build()`, itemized `KIND_PERK` `"Thiên mệnh: nhân vật chính"`, `progression-edges.md` Rule 8 & F2). Outside X_q: they are the edge |
 | ι_j | float | 0–0.04 | calculated (rule 10) | Failure insight on the step's pill attempt after j failed ones. Outside X_q; bounded by its own cap |
 | ι_pp, ι_cap | float | 0.02, 0.04 | data file (`breakthrough.failure_insight_pp` 2, `breakthrough.failure_insight_cap` 4, in percentage points) | Insight per failed pill attempt, and its cap (**new** 2026-11-04, 04g F13) |
 | τ | float | 0.05 | data file (`crafting_talismans.json`) | Breakthrough talisman (Phá Cảnh Phù), on at most one pill attempt per realm step (rule 8). Outside X_q. **Change** 2026-11-04: one per realm step (04f; was one per attempt), and 0.05 (eighth pass; was 0.10) |
@@ -515,6 +519,8 @@ extras E = 0.0625 (guess; under X_q):
 | With the realm step's one talisman, on that attempt | +0.05 | +0.05 | +0.05 | +0.05 |
 | Heavenly suppression f, on all of the above | ×1 | ×1 | ×0.32 | ×0.20 |
 | Edge q_pill after f, first attempt | 0.2225 | 0.2275 | 0.0648 | 0.041 |
+
+*(Note: in live play, Part 4 protagonist gate bonus `breakthrough_bonus_by_gate = [18, 9, 2, 4]` pp enters `q_destiny` via unified `StatSheet.build()` as itemized `KIND_PERK` `"Thiên mệnh: nhân vật chính"`, outside `q_extras_ceiling_pp`; see `design/gdd/progression-edges.md` Rule 8 & F2.)*
 
 - **Pill rank 1 is typical at the first gate only.** Recipes at `min_age` average rank 0 at
   the later gates, which gives about 0.27 baseline and 0.67 / 0.30 / 0.19 with the edge, inside
@@ -551,7 +557,7 @@ extras E = 0.0625 (guess; under X_q):
 
 The npc_fate formula is defined as:
 
-`p_step = clamp(base_g + min(e, 1)^k_g · (max_g − base_g) + p_add, base_g, max_g)`
+`p_step = clamp(base_g + min(e, 1)^k_g · (max_g − base_g) + p_add + p_hall, base_g, max_g)`
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
@@ -560,7 +566,8 @@ The npc_fate formula is defined as:
 | base_g | float | 0.123 / 0.078 / 0.059 / 0.032 | data file (`npc.gate_steps`) | Fate at e = 0, solved for the arrival targets |
 | max_g | float | 0.70 / 0.70 / 0.30 / 0.20 | data file (`npc.gate_steps`) | Fate at e ≥ 1, equal to the player's edge target |
 | k_g | float | 6 at every gate | data file (`npc.gate_steps`, `edge_power`) | Edge power. Most of an edge's value comes near e = 1 (*guess*) |
-| p_add | float | 0–0.15 | calculated (Đạo Đồ Formulas G) | The sum of the held capabilities' `p_step_add` (#6, #22 and #23, 0.05 each). Effect on the mean is under 0.001 |
+| p_add | float | 0–0.13 | calculated (Đạo Đồ Formulas G; `progression-edges.md` Rule 9) | The sum of the held capabilities' `p_step_add`: `#6 = 0.03`, `#22 = 0.05`, `#23 = 0.05` (0–0.13 total). Effect on the mean is under 0.001 |
+| p_hall | float | 0+ | calculated (Provinces `#48`; `progression-edges.md` Rule 9) | Live `meditation_chamber` province hall bonus (`+0.005/level`) |
 | p_step | float | 0.032–0.70 | calculated | The NPC's chance to be fated at this gate |
 
 **Output Range:** 0.123–0.70, 0.078–0.70, 0.059–0.30 and 0.032–0.20 at the four gates. The
@@ -627,7 +634,8 @@ then two companion herbs.
 **B_remaining (Advisor).** Mid-realm, the Advisor recomputes from the current plot state
 (the herbs in the ground and their ages, the empty plots) and the years left: the brews
 the plots can still finish under the counting rule. It shows B_remaining, the pills held
-and the chance of brewing no pill, (1 − p_brew)^B_remaining.
+and the chance of brewing no pill, (1 − p_brew)^B_remaining (see `design/gdd/guidance-layer.md`
+Rule 4 & F2 for live `B_remaining`, `+1` plot delta, and next `herb_growth_pct` step hint).
 
 The spiritual root enters through all three terms (added 2026-11-04, cross-GDD review D1):
 - Earth adds plots and Wood speeds herbs (Character Stats, Formulas G).
@@ -759,11 +767,13 @@ technique mastery stall.
   early as the plots allow. In the FE→CF example below the three plots grow K-K-C, K-C-K
   and C-K-K (K Kim Tủy Quả, C the companion), which completes recipes at 42, 84 and 102,
   exactly T_1 to T_3. After a failed brew the bot keeps the same plan.
-- **The Advisor's plant plan** (user decision 2026-11-04, cross-GDD review 04g, F16).
+- **The Advisor's plant plan** (user decision 2026-11-04, cross-GDD review 04g, F16;
+  specified in `design/gdd/guidance-layer.md` Rule 4 & F2).
   Order matters: at FE→CF's 10th-percentile W of 94 the staggered layout brews 2, but
   K-K-C in every plot brews 0 (no companion ripens) and C-K-K in every plot brews 1. So
-  the Advisor offers a one-click plant plan: the bot's layout (best B at the current W,
-  staggered), with its B and S shown before any seed goes in. A manual layout is scored
+  the Advisor offers a one-click staggered multi-plot plant plan (applied via delegated
+  `GameSession.apply_plant_plan()`): the bot's layout (best B at the current W,
+  staggered), with its B and S (plus `+1` plot delta) shown before any seed goes in. A manual layout is scored
   the same way; if its B is below the plan's, the Advisor warns before sowing ("this
   layout brews 0; the plan brews 2, 14 %"). The calibration's best play is the plan, so a
   player who takes it gets the targets.
@@ -816,7 +826,7 @@ factor h gathers:
 
 **Growth pays in steps.** Everything except the root term (Wood's purity) shares Character Stats' `herb_growth_pct` curve (scale 10). A plot ripens one more herb only when ⌊h · W⌋ crosses the next sum of
 herb ages, so between steps extra growth is worth nothing. The Advisor names the next step
-("+4 % herb growth: one more brew"). Pricing growth by steps rather than linearly is open
+("+4 % herb growth: one more brew"; `design/gdd/guidance-layer.md` Rule 4 & F2). Pricing growth by steps rather than linearly is open
 (cross-GDD review 04f, F7; Open Question 15).
 
 ### E. Realm-step success
@@ -944,8 +954,9 @@ about 0.85, which is what the q-extras ceiling was sized for (Formulas C; cross-
     table), and gift pills ignore it, so it moves the baseline more than the edge.
   - Raising `min_age` past the brew guarantee's bound is not allowed.
 - **The Deity Transformation lever** is the condition.
-  - Fortuitous encounters can grant the edge the insight (P_C = 1), while baseline lives
-    depend on the enlightenment event rate.
+  - Fortuitous encounters can grant the edge the insight (P_C = 1) — resolved by
+    `design/gdd/progression-edges.md` Rule 6 (`co_duyen_ngo_dao`, `weight = 50`) — while
+    baseline lives depend on the enlightenment event rate.
   - At P_C 0.6 and f = 1, a mean of 0.30 needs a per-life S of 0.50, which is about a first-attempt
     q of 0.31 with three brews and failure insight. So the DT `pill_chance` is re-set once
     P_C is known (Open Question 10).
@@ -967,10 +978,11 @@ about 0.85, which is what the q-extras ceiling was sized for (Formulas C; cross-
   keeps the gifts and talisman but not the +0.12, and lands at about 0.43–0.47 (0.16 and 0.10
   after suppression). So 0.70 / 0.70 / 0.30 / 0.20 are calibrated on Đạo Cốt; other perks
   trade odds for their own strengths.
-- **Fortuitous encounter weights must change.** The edge needs about 1.2–1.4 gift pills
-  per gate, but today's fortuitous encounters give a pill only about a third of the
-  time. Their weights should favour pills and herbs already at age (data, Progression
-  Edges).
+- **Fortuitous encounter weights (resolved in `design/gdd/progression-edges.md` Rule 6).**
+  The edge needs about 1.2–1.4 gift pills per gate; the re-weighted *cơ duyên* pool now
+  uses weights `45` breakthrough pill / `40` missing herb / `15` breakthrough talisman
+  (`×0.5` if already holding or having used `pha_canh` this realm step), alongside DT
+  insight template `co_duyen_ngo_dao` (`weight = 50`).
 - **Sample size.** Verifying 0.30 ± 0.05 and 0.70 ± 0.05 at 95 % needs about 330
   bottleneck arrivals per arm per gate (1.96² × 0.21 ÷ 0.05²). About 35–50 lives are
   enough if the bot logs B, p_brew and q per life and averages the analytic S.
@@ -1333,10 +1345,10 @@ written, it must list Realms & Bottlenecks in its own Dependencies section.
 |---|---|---|
 | 1 | Data-Driven Config | `cultivation_realms.json` (bands, costs, chances, conditions), `character_attributes.json` (curve, heart demon decay) |
 | 2 | Deterministic Simulation Core | The seeded RNG for attempts and NPC fate; Breakdown for every rate and chance |
-| 4 | Time & Turn | Seasons, age, death by old age; a one-click "retreat until ripe" at the bottleneck (Open Question 18) |
+| 4 | Time & Turn | Seasons, age, death by old age; a one-click "retreat until ripe" at the bottleneck (Open Question 18, specified & ratified in `design/gdd/time-and-turn.md` Rule 8 / `OQ-TT-1` Option A, `AC-TT-28`) |
 | 6 | Spiritual Roots (Linh Căn) | `n_eff` (its Formulas B) and the curve factor by realm and stage; Earth, Wood and Fire purity (uncapped) for plots, growth and brew success |
 | 7 | Character Stats | Comprehension, Dao heart, heart demon, vitality and the stat sheet (`breakthrough_chance`, `cultivation_speed_pct`, flags); it receives the stage multiplier |
-| 13 | Item Database & Generation | Breakthrough pills (tag, quality), breakthrough talismans |
+| 13 | Item Database & Generation | Breakthrough pills (tag, quality), breakthrough talismans (locked `pha_canh`, `design/gdd/talismans.md`) |
 
 **Upstream: needed for a part of the system (soft)**
 
@@ -1365,11 +1377,11 @@ written, it must list Realms & Bottlenecks in its own Dependencies section.
 | 47 | Cave Abode & Home Works | The owner's realm: grades 4 and 5 need Core Formation and Nascent Soul, and costs scale by `linh_thach_max[realm]` (`design/gdd/cave-abode.md` rules 2, 6, F1, F2) |
 | 9 | Cultivation Techniques | The realm, for the technique tier cap |
 | 39 | The Way (Đạo) | The realm, for the one glimpse a realm from Foundation Establishment (`dao.md` rule 6). The Way adds no cap raise or root factor (rule 4); its stat lines' breakthrough chance counts under X_q, and its Effects on breakthrough and heart-demon odds sit outside it (q_way) and re-run this calibration (Open Question 23) |
-| 20 | Market | Realm price tiers, breakthrough pill stock, and the recipes' main herbs, which it leaves out of random stock (Formulas D) |
+| 20 | Market | Realm price tiers, breakthrough pill stock, and the recipes' main herbs, which it leaves out of random stock (Formulas D; Tier-1 breakthrough main herb/pill exclusion in `design/gdd/market.md`) |
 | 23 | Event Engine | The bottleneck flag (event chance, protagonist-only templates) and realm-keyed budgets |
-| 32 | Achievements (Thành Tựu) | Realms reached |
+| 32 | Achievements (Thành Tựu) | Realms reached; `Character.breakthrough_ages[r]` recorded at `enter_next_realm()` (immune to S11 pruning and Cap `#23` age burn; `design/gdd/achievements.md` Rule 6 & F2) |
 | 33 | Balance Simulation Harness | The gate targets (Formulas E), the headcount targets (Formulas C2) and the per-life attempt log |
-| 35 / 36 / 37 | Guidance Layer, Debug Terminal, Game UI | Bar, ETA, bottleneck state, conditions met or unmet, the attempt breakdown |
+| 35 / 36 / 37 | Guidance Layer, Debug Terminal, Game UI | Bar, ETA, bottleneck state, conditions met or unmet, the attempt breakdown; Guidance Layer (`design/gdd/guidance-layer.md` Rule 4 & F2) adds live `B_remaining`, staggered multi-plot Plant Plan (`GameSession.apply_plant_plan()`), manual-sow downgrade warning, `+1` plot delta, and next `herb_growth_pct` step hint |
 | 5 | Save/Load | Level, bar, attempt log, insight, failure insight count, per-realm capability use |
 
 **Cycles and how they are broken:**
@@ -1502,7 +1514,7 @@ These apply to the Debug Terminal now and to the Game UI later.
 | `design/gdd/linh-can.md` | The element-count curve (Formulas B), the generating-pair speed bonus (Formulas C), Mutation Awakening on `breakthrough_succeeded` (rule 10), and the birth mix the 0.30 / 0.70 targets average over (Formulas A) |
 | `design/gdd/character-stats.md` | The stat sheet (`cultivation_speed_pct` stacking, Formulas I), the comprehension factor (Formulas J), the bonus ceilings and lifespan bonus (rule 14, Formulas I), comprehension, Dao heart, heart demon and vitality keys shared with this GDD |
 | `design/gdd/cong-phap.md` | Technique speed `tech` in the rate (Formulas A, including the tier cap and crude floor), slot-dependent bonuses (rule 12) that rule 14's confirmation covers, and the breakthrough-preview ×0.25 warning |
-| `design/quick-specs/progression-and-edges.md` | The 0.30 / 0.70 targets and the NPC edge curve. Its round-3 values (FE→CF pill 0.20, bare 0.005 / 0.01, heart demon +10, talisman +25) are superseded by Formulas C and F |
+| `design/gdd/progression-edges.md` | The 0.30 / 0.70 targets, Part 4 protagonist gate bonus (`breakthrough_bonus_by_gate`, Rule 8 & F2), re-weighted *cơ duyên* pool & DT insight (`co_duyen_ngo_dao`, Rule 6), and the NPC edge curve (`p_step_add` + `meditation_chamber`, Rule 9). Supersedes the retired `design/quick-specs/progression-and-edges.md` |
 | `design/glossary.md` | Terms and realm abbreviations |
 | `design/gdd/systems-index.md` | System 8; the changes proposed under Dependencies |
 | `assets/data/cultivation_realms.json`, `character_attributes.json`, `crafting_talismans.json`, `items_recipes.json` | Data the parameter keys change |
@@ -2038,7 +2050,7 @@ Drafted with `qa-lead`, which recomputed every GDD number.
 | 15 | Growth pays in steps under discrete brews (cross-GDD review 04f, F7), but the Đạo Đồ prices `herb_growth_pct` (0.9 W per %), `field_plots` (10 W) and lifespan linearly. Should those prices follow the steps? Under the q-extras ceiling (04g, F14), the tree's `breakthrough_chance` also stops paying past about 5.75 pp on a typical life (the other extras are 4.25 pp of the 10), so its price may need to follow the ceiling too | Đạo Đồ, user | Đạo Đồ Formulas F prices |
 | 16 | ~~The talisman with #22 (rule 8): the Đạo Đồ's E2 guard divides by 1 − q, so a talisman on the same attempt lets #22 lift S by up to δ_max · (1 − q) ÷ (1 − q − τ) = 0.106 at q 0.1225. Should E2 use 1 − q − τ in its fourth term (which restores the 0.10 bound exactly), or should a talisman be barred from #22's attempt?~~ **Answered 2026-11-04: the Đạo Đồ's Formulas E2 now uses (1 − q − τ) in the #22 guard term when a talisman is on the attempt, so the lift stays at δ_max (user decision).** Rule 8 agrees | Đạo Đồ, user | AC-KMD guard bound with a talisman |
 | 17 | ~~#23 and failure insight (rule 18, Formulas H): the extra roll's failure adds +0.02 to the next pill attempt, outside the Đạo Đồ's q_retry term, so #23's lift could exceed δ_max (worst case 0.1009 at the CF→NS baseline, 0.111 at q 0.30).~~ **Answered 2026-11-04 (user decision):** the Đạo Đồ's E2 uses q_retry = min(q, (δ_max − ι) ÷ (1 − S)), ι the insight the roll's failure would add (0.02, or 0 at the cap), which restores the bound by construction (0.097 and 0.092 in those cases). Applied in dao-do by its owner | — | — |
-| 18 | Time & Turn's one-click "retreat until ripe" (cross-GDD review 04g, F2, accepted as partial): at a full bar the years waiting for herbs stay at 54 % (CF→NS) and 57 % (NS→DT) of W for a root-free 3-element life at the median W (48 % and 41 % at QR→FE and FE→CF). The wait must cost no attention: one action advances seasons until the next brew can be made or an event, attack or warning needs the player. What interrupts it, and how it shows the years skipped? | Time & Turn, Guidance Layer | Pillar 4 at the CF and NS bottlenecks |
+| 18 | ~~Time & Turn's one-click "retreat until ripe" (cross-GDD review 04g, F2, accepted as partial): at a full bar the years waiting for herbs stay at 54 % (CF→NS) and 57 % (NS→DT) of W for a root-free 3-element life at the median W (48 % and 41 % at QR→FE and FE→CF). The wait must cost no attention: one action advances seasons until the next brew can be made or an event, attack or warning needs the player. What interrupts it, and how it shows the years skipped?~~ **Specified & ratified** in `design/gdd/time-and-turn.md` Rule 8 / `OQ-TT-1` Option A (`AC-TT-28`) | Time & Turn, Guidance Layer | — (specified in `time-and-turn.md`) |
 | 19 | ~~Does #22 and #23's +0.10 guard swamp the last two gates?~~ **Answered 2026-11-05 (independent review):** no. E2 works on suppressed values, so its 2q term holds the lift to about +0.06 and +0.04 (Formulas H) | — | — |
 | 20 | ~~Core Formation pile-up~~ **Answered 2026-11-05 (user decision):** NPC odds of 1 in 8 / 12 / 15 / 20 settle Core Formation at about 4 % of cultivators | — | — |
 | 21 | The world of 5,000 simulated cultivators (never fewer than 3,000; 2026-11-25: floor 5,000) is built: world generation places them from the settled realm shares, and the season tick runs at about 60–90 ms. ~~Sect leaders' realm~~ **Answered 2026-11-10:** Nascent Soul leads great sects and Core Formation may lead lesser ones, so `leader_realm_min` stays Core Formation; sect tiers come with the Sects system (#26) | World Generation, Living World Tick | Sect leaders' realm |

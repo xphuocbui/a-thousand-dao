@@ -273,7 +273,7 @@ Quantic Foundry: primary **Strategy + Completion**, secondary **Fantasy + Design
 
 ### Flow State Design
 
-- **Onboarding curve**: the first life rolls a simple single or dual root (Đơn or Song linh căn) and opens with one plot, one recipe and one cultivation technique; the first harvest, first pill and first breakthrough land within the first 15 minutes.
+- **Onboarding curve**: *Ten Thousand Daos* uses Paradox/PoE-style contextual *"teach where it is used"* hints (`design/gdd/guidance-layer.md`, Rule 10 / Q3b) with **no forced tutorial scenario and no rigged first-life spiritual-root (linh căn) roll**; `new_player_hints` defaults to ON on Life 1 and OFF on Life 2+ (user-overridable in Settings), surfacing unobtrusive one-line contextual hints on first use of core systems and linking directly into the in-game Wiki (`F1`/`W`).
 - **Difficulty scaling**: bottlenecks demand rarer resources each realm; tribulations scale; harder world settings after a first Core Formation (Kết Đan).
 - **Feedback clarity**: every decision shows its projected effect (harvest value, pill yield, cultivation-speed change, combat power); the combat log shows every term.
 - **Recovery from failure**: death ends the life but yields karmic carryover, Codex entries and a chronicle; a new life (new world, new spiritual root) starts immediately, and failures are explainable from the log.

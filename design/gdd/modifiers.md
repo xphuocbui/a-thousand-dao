@@ -112,7 +112,10 @@ system. An Effect grants modifiers from this catalogue as its payload.
 
 7. **Caps and ceilings belong to the stat's owner.** A lower-is-better stat (formation upkeep, talisman ink, status
    duration on you, buy price, shield recharge delay and the like) may not leave Pending until its owner names a
-   floor, because two or three notables would otherwise make the cost free (re-review MD 5). Combat's layer caps (400/300/250/150/100 and the L1
+   floor, because two or three notables would otherwise make the cost free (re-review MD 5). Owner floors now defined:
+   `talisman_ink_pct` asymptotic floor `min_ink_mult = 0.50` (`talismans.md` Rule 10, F2); `buy_price_pct` /
+   `sell_price_pct` universal Tier-1 finished combined bounds `f_buy_floor = 0.56` and `f_sell_ceil = 1.32`
+   (`market.md` Rule 6, F1). Combat's layer caps (400/300/250/150/100 and the L1
    knee), the crit, evade, escape and pierce caps (resistance and regeneration are uncapped since 2026-11-10), art cost reduction's 0.5 and
    reservation efficiency's 50, and Character Stats' ceilings (`breakthrough_chance`,
    `herb_growth_pct`, `alchemy_success`, lifespan) all apply after the modifiers are summed. A clipped sum
@@ -393,25 +396,26 @@ decision 2026-11-07); the rest come from Formulas A, which marks each as derived
 | Artifact defence | `artifact_defense_pct` | I | artifact (`ward_gear`, `body_gear`) | higher | 0.6 | Item DB | Live |
 | Element affinity | `element_affinity_pct` | I | artifact | higher | 1.3 | Item DB | Live |
 | ~~Artifact thần thức cost~~ | `than_thuc_cost_pct` | I | artifact; scope [weapon] allowed (suggestion 7, 2026-11-11) | lower | 0.8 | Item DB | Retired 2026-11-13 (Item DB rule 11: no piece costs thần thức; Linh gives `than_thuc_pct` instead) |
-| Art slots | `bonus_slots` | F, rare | none | higher | 20 | Combat A2 | Designed |
+| Art slots | `bonus_slots` | F, rare | none (`out_of_fight`) | higher | 20 | Combat A2; `CHARACTER_MODS.out_of_fight` structural build-file field (also written `-1` by Cap `#17` via `StatSheet._add_capability_mods()`, `spirit-beasts.md` Rule 11) | Designed |
 | Kind-locked slots | `free_slots[kind]` (talisman, artifact_active, escape, pill, feint) | F, rare (integer) | none | higher | 10 per slot (G, half an art slot) | Combat rule 13; no total cap (Đạo shared rule R4, 2026-11-11) | Designed |
 | Artifact slots | — | F, rare | none | higher | 25 | Item DB (capability #2 today) | Pending |
 
-**Preparation and companions**: domain `combat`. Families: preparation (formations, pills, talismans), companion (power share, beast slots).
+**Preparation and companions**: domain `combat`. Families: preparation (formations, pills, talismans), companion (power share, beast slots, swarm control).
 
 | Stat | Key | Ops | Target | Better | W | Owner | Status |
 |---|---|---|---|---|---|---|---|
 | Formation power | `formation_power_pct` | I | none | higher | 1.0 | Formations | Live |
 | Pill effect | `pill_effect_pct` | I | none | higher | 1.0 | Alchemy / Character Stats | Live |
-| Talisman power | — | I | none | higher | 0.7 | Talismans | Pending |
-| Talisman keep chance | — | F (pp) | none | higher | 0.3 | Talismans (capability #13 today) | Pending |
-| Talisman stock | — | F, rare | none | higher | 10 | Talismans | Pending |
-| Companion power share | `companion_power_pct` | F (pp) | none | higher | 0.4 | Spirit Beasts / Combat J (suggestion 7, 2026-11-11) | Designed |
-| Companion speed | `companion_speed_pct` | I | companion | higher | 0.4 (G) | Combat A2 (suggestion 6, 2026-11-11) | Designed |
-| Companion health | `companion_health_pct` | I | companion | higher | 0.4 (G) | Combat J (suggestion 7, 2026-11-11) | Designed |
-| Beast slots | — | F, rare | none | higher | 15 | Spirit Beasts (capability #16 today) | Pending |
+| Talisman power | `talisman_power_pct` | I | none | higher | 0.7 | Talismans (`talismans.md` Rule 10, F3: L4 / `W4_tal` / Fight-Start Prep scaling; never scales *Phá Cảnh Phù*) | Designed |
+| Talisman keep chance | `talisman_keep_pct` | F (pp) | none | higher | 0.3 | Talismans (`talismans.md` Rule 10, F4: dampened `keep_raw / (keep_raw + 100)`; subsumes capability #13) | Designed |
+| Talisman stock | `talisman_stock` | F, rare | none | higher | 10 | Talismans (`talismans.md` Rule 10, F4: uncapped `+1` per-fight use cap above `base_stock = 3`; never *Phù Bảo*) | Designed |
+| Companion power share | `companion_power_pct` | I (multiplicative runtime factor `max(0.0, 1.0 + total/100)`) | none | higher | 0.4 | Spirit Beasts / Combat J (`spirit-beasts.md` Rule 11, F3/F5; switched from `F (pp)` to multiplicative `I`) | Designed |
+| Companion speed | `companion_speed_pct` | I | companion | higher | 0.4 (G) | Combat A2 / Spirit Beasts (`spirit-beasts.md` Rule 11) | Designed |
+| Companion Vitality / Endurance (was Companion health) | `companion_health_pct` | I | none (`out_of_fight`) | higher | 0.4 (G) | Spirit Beasts (`spirit-beasts.md` Rule 11, F3/F5/F6: strictly `CHARACTER_MODS.out_of_fight` attrition/injury/loyalty mitigation & growth/breeding speed; label `"Companion Vitality / Endurance"`) | Designed |
+| Beast slots | `beast_slots` | F, rare | none (`out_of_fight`) | higher | 15 | Spirit Beasts (`spirit-beasts.md` Rule 11, F1: `CHARACTER_MODS.out_of_fight`, `+1` Beast Slot per point; subsumes capability #16) | Designed / Active |
+| Swarm control budget | `swarm_control_pct` | I | none (`out_of_fight`, `0.25×` floor) | higher | 0.35 | Spirit Beasts (`spirit-beasts.md` Rule 11, F1: `CHARACTER_MODS.out_of_fight`, scales `B_swarm`) | Designed |
 | Formation upkeep | `formation_upkeep_pct` | I | none | lower | 0.15 | Formations (`upkeep_lt_per_level`) (variety 2026-11-08) | Pending |
-| Talisman ink cost | `talisman_ink_pct` | I | none | lower | 0.15 | Talismans (`ink_lt`) (variety 2026-11-08) | Pending |
+| Talisman ink cost | `talisman_ink_pct` | I | none | lower | 0.15 | Talismans (`talismans.md` Rule 10, F2: canonical `talisman_ink_pct`, asymptotic discount toward `min_ink_mult = 0.50` floor, rule 7) | Designed |
 
 **Escape and fortune**: domain `combat` (escape, stealth) and `travel` (encounter rate). Families: escape, fortune.
 
@@ -419,7 +423,7 @@ decision 2026-11-07); the rest come from Formulas A, which marks each as derived
 |---|---|---|---|---|---|---|---|
 | Escape chance | `escape_pct` (feeds `escape_bonus`) | F (pp) | none | higher | 1.0 | Combat I | Designed |
 | Stealth | `stealth` | F | none | higher | 1.5 | Character Stats | Live |
-| Fortuitous encounter rate (cơ duyên) | `co_duyen_pct` | I | none | higher | 0.3 | Progression Edges | Live |
+| Fortuitous encounter rate (cơ duyên) | `co_duyen_pct` | I | none | higher | 0.3 | Progression Edges (`progression-edges.md` Rule 7, F3–F4: Q1 three-channel semantics — bottleneck pulse bonus, `co_duyen`-tagged event weight `[0.1, 10.0]`, and Travel & Map discovery `m_disc ∈ [1.0, 2.0]` capped at `p_detect_eff ≤ 0.99`) | Live |
 
 **Cultivation and life**: domain `cultivation`. Families: cultivation (speed, density), realm (breakthrough), lifespan, heart_demon (heart demon, qi deviation), toxicity.
 
@@ -441,17 +445,17 @@ decision 2026-11-07); the rest come from Formulas A, which marks each as derived
 |---|---|---|---|---|---|---|---|
 | Alchemy success (luyện đan) | `alchemy_success` | D (dampens the brew's failure chance: fail ÷ (1 + total/100), total floored at 0; Character Stats rule 14, 2026-11-10) | none | higher | 2.7 | Alchemy | Live |
 | Pills per brew | `alchemy_yield` | F, rare | none | higher | 20 | Alchemy | Live |
-| Refining success (luyện khí) | `refining_success` | F (pp) | none | higher | 2.0 | Artifact Refining | Live |
+| Refining success (luyện khí) | `refining_success` | D (dampens refinement failure chance: fail ÷ (1 + max(0, total)/100); `artifact-refining.md` F1) | none | higher | 2.0 | Artifact Refining (`artifact-refining.md`) | Live |
 | Herb growth | `herb_growth_pct` | I | none | higher | 0.9 | Spirit Herbs | Live |
 | Spirit field plots (linh điền) | `field_plots` | F, rare | none | higher | 20 | Spirit Herbs | Live |
-| Talisman drawing success | — | F (pp) | none | higher | 2.0 | Talismans | Pending |
-| Taming chance | — | F (pp) | none | higher | 1.0 | Spirit Beasts | Pending |
+| Talisman drawing success | `talisman_success` | D (dampens drawing/sealing failure chance: fail ÷ (1 + max(0, total)/100); `talismans.md` Rule 10, F1) | none | higher | 2.0 | Talismans (`talismans.md`) | Designed |
+| Taming chance | `taming_chance` | D (dampens wild taming, advancement, and evolution failure chance; `out_of_fight`; `spirit-beasts.md` Rule 11, F2) | none (`out_of_fight`) | higher | 0.4 | Spirit Beasts (`spirit-beasts.md`, retires draft `taming_success`) | Designed / Active |
 | Mission income | `mission_income_pct` | I | none | higher | 0.7 | Sects | Live |
 | Travel speed | `travel_speed_pct` | I | none | higher | 0.3 | Travel | Live |
 | Pill quality chance | `pill_quality_chance` | F (pp) | none | higher | 1.0 | Alchemy; Item DB `quality` 0–3 (one grade up, never past 3) (variety 2026-11-08) | Pending |
-| Artifact grade chance | `refine_grade_chance` | F (pp) | none | higher | 1.5 | Artifact Refining; shifts the grade roll one step up (variety 2026-11-08) | Pending |
-| Buy price | `buy_price_pct` | I | none | lower | 0.3 | Market (#20) (variety 2026-11-08) | Pending |
-| Sell price | `sell_price_pct` | I | none | higher | 0.3 | Market (#20). Guard: the sell price never reaches the buy price (variety 2026-11-08) | Pending |
+| Artifact grade chance | `refine_grade_chance` | F (pp) | none | higher | 1.5 | Artifact Refining (`artifact-refining.md` Rule 1, F3: shifts `grade_cap` and grade roll weights upward) | Live / Defined |
+| Buy price | `buy_price_pct` | I | none | lower | 0.3 | Market (`#20`, `market.md` Rule 6, F1: Tier-1 finished/specialty stalls + `#30` Tier-1 finished haggle only; universal combined floor `f_buy_floor = 0.56`, rule 7) | Designed / Active |
+| Sell price | `sell_price_pct` | I | none | higher | 0.3 | Market (`#20`, `market.md` Rule 6, F1: Tier-1 finished/specialty stalls + `#30` Tier-1 finished haggle only; universal combined ceiling `f_sell_ceil = 1.32`; guard: sell price never reaches buy price) | Designed / Active |
 
 **Attributes (thiên phú)**: flat points on the effective talent (Character Stats Formulas B). Domain `cultivation`; family attribute.
 
@@ -637,11 +641,11 @@ and are not here.
 |---|---|---|---|---|---|---|
 | Formation power (`formation_power_pct`) | — | universal | +1.2 % | +8.0 % | Live | 1 |
 | Pill effect (`pill_effect_pct`) | — | universal | +1.2 % | +8.0 % | Live | 1 |
-| Talisman power | — | universal | +1.7 % | +11.4 % | Pending | 1 |
-| Talisman keep chance | — | universal | +4.0 pp | +26.6 pp | Pending | 1 |
+| Talisman power (`talisman_power_pct`) | — | universal | +1.7 % | +11.4 % | Designed (`talismans.md`) | 1 |
+| Talisman keep chance (`talisman_keep_pct`) | — | universal | +4.0 pp | +26.6 pp | Designed (`talismans.md`) | 1 |
 | Formation upkeep (`formation_upkeep_pct`) | — | universal | -8.0 % | -53.3 % | Pending | 1 |
-| Talisman ink cost (`talisman_ink_pct`) | — | universal | -8.0 % | -53.3 % | Pending | 1 |
-| Companion power share | — | universal | +3.0 pp | +20.0 pp | Pending | 1 |
+| Talisman ink cost (`talisman_ink_pct`) | — | universal | -8.0 % | -53.3 % | Designed (`talismans.md`, `0.50` asymptote) | 1 |
+| Companion power share (`companion_power_pct`) | — | universal | +3.0 % (I) | +20.0 % (I) | Designed (`spirit-beasts.md`, multiplicative `I`) | 1 |
 
 **Escape and fortune**
 
@@ -649,7 +653,7 @@ and are not here.
 |---|---|---|---|---|---|---|
 | Escape chance (`escape_pct`) | — | universal | +1.2 pp | +8.0 pp | Designed | 1 |
 | Stealth (`stealth`) | — | universal | +0.8 | +5.3 | Live | 1 |
-| Cơ duyên rate (`co_duyen_pct`) | — | universal | +4.0 % | +26.6 % | Live | 1 |
+| Cơ duyên rate (`co_duyen_pct`) | — | universal | +4.0 % | +26.6 % | Live (`progression-edges.md` Q1 three-channel, `0.3 W/%`) | 1 |
 
 **Cultivation and life**
 
@@ -670,16 +674,16 @@ and are not here.
 | Modifier | Scope | Tier | Small (1.2 W) | Notable (8 W) | Status | Count |
 |---|---|---|---|---|---|---|
 | Alchemy success (`alchemy_success`) | — | universal | +0.4 pp | +2.9 pp | Live | 1 |
-| Refining success (`refining_success`) | — | universal | +0.6 pp | +4.0 pp | Live | 1 |
-| Talisman drawing success | — | universal | +0.6 pp | +4.0 pp | Pending | 1 |
-| Taming chance | — | universal | +1.2 pp | +8.0 pp | Pending | 1 |
+| Refining success (`refining_success`) | — | universal | +0.6 (D) | +4.0 (D) | Live (op `D` failure-divider, `artifact-refining.md` F1) | 1 |
+| Talisman drawing success (`talisman_success`) | — | universal | +0.6 (D) | +4.0 (D) | Designed (op `D`, `talismans.md` F1) | 1 |
+| Taming chance (`taming_chance`) | — | universal | +3.0 (D) | +20.0 (D) | Designed / Active (op `D`, `0.4 W`, `out_of_fight`, `spirit-beasts.md` F2) | 1 |
 | Herb growth (`herb_growth_pct`) | — | universal | +1.3 % | +8.8 % | Live | 1 |
 | Mission income (`mission_income_pct`) | — | universal | +1.7 % | +11.4 % | Live | 1 |
 | Travel speed (`travel_speed_pct`) | — | universal | +4.0 % | +26.6 % | Live | 1 |
 | Pill quality chance (`pill_quality_chance`) | — | universal | +1.2 pp | +8.0 pp | Pending | 1 |
-| Artifact grade chance (`refine_grade_chance`) | — | universal | +0.8 pp | +5.3 pp | Pending | 1 |
-| Buy price (`buy_price_pct`) | — | universal | -4.0 % | -26.6 % | Pending | 1 |
-| Sell price (`sell_price_pct`) | — | universal | +4.0 % | +26.6 % | Pending | 1 |
+| Artifact grade chance (`refine_grade_chance`) | — | universal | +0.8 pp | +5.3 pp | Live / Defined (`artifact-refining.md` F3) | 1 |
+| Buy price (`buy_price_pct`) | — | universal | -4.0 % | -26.6 % | Designed / Active (`market.md` F1: Tier-1 finished + `#30` haggle, `0.56` floor) | 1 |
+| Sell price (`sell_price_pct`) | — | universal | +4.0 % | +26.6 % | Designed / Active (`market.md` F1: Tier-1 finished + `#30` haggle, `1.32` ceiling) | 1 |
 
 **Attributes (thiên phú)**
 
@@ -1033,13 +1037,13 @@ measures the drift first, and no deflator is applied until it has.
 | Character Stats (#7) | Hard | The sheet sums, precision grid, ceilings, the provider interface | In review | Not yet: its Parameter keys need the new stats |
 | Đạo Đồ (#10) | Soft (reads this) | Catalogue, prices, breadth; owns its own budgets and mix. The W weight table moves here from its Formulas F | Redesign planned | Not yet: its Formulas F should point here |
 | The Way (#39), Cultivation Techniques (#9) | Soft (read this) | Catalogue modifiers, including `more` L2 | Approved; in review | Not yet |
-| Item DB (#13), Artifact Refining (#16) | Soft (read this) | Affix modifiers; rare modifiers on named items only | Approved; built | Not yet |
-| Alchemy (#15), Formations (#17), Talismans (#18), Spirit Beasts (#19) | Soft (read this) | Preparation stats and `more` L4; Pending stats need their keys | Implemented, quick specs | Not yet |
-| Progression Edges (#11), Spiritual Roots (#6) | Soft (read this) | Perk and root bonuses as catalogue modifiers | Implemented; in review | Not yet |
+| Item DB (#13), Artifact Refining (#16) | Soft (read this) | Affix modifiers; rare modifiers on named items only; `refining_success` (op `D`) & `refine_grade_chance` (`W = 1.5`, `F (pp)`) live in `artifact-refining.md` | Approved; Approved (`artifact-refining.md`) | Yes (`artifact-refining.md`) |
+| Alchemy (#15), Formations (#17), Talismans (#18), Spirit Beasts (#19) | Soft (read this) | Preparation stats and `more` L4; all 5 Talismans keys (`talismans.md`) and Spirit Beasts keys (`spirit-beasts.md`) finalized | Designed (`#15`, `#19`); Approved (`#17`, `#18`) | Yes (`formations.md`, `talismans.md`, `spirit-beasts.md`) |
+| Progression Edges (#11), Spiritual Roots (#6) | Soft (read this) | Perk and root bonuses as catalogue modifiers; Q1 three-channel `co_duyen_pct` semantics (`0.3 W/%`, `progression-edges.md` Rule 7, F3–F4) | Designed (`progression-edges.md`); in review (`#6`) | Yes (`progression-edges.md`); not yet (`#6`) |
 | Quests (#31), LLM Game Master | Soft (read this) | W prices; catalogue-only grants | Approved; implemented | Partly: Quests cites `stat_power_weights` |
-| Effects System (#41) | Soft (reads this) | Effects grant catalogue modifiers; the four flag and scaling keys move there | Needs revision | Yes |
-| NPC Builds | Soft (reads this) | The same catalogue and prices | Implemented | Not yet |
-| Market (#20), Time & Turn, Realms, Spirit Herbs, Sects, Travel | Soft (read this) | Their Stat List rows; Market and Time & Turn owe keys for Pending rows | Various | Not yet (re-review MD 8) |
+| Effects System (#41) | Soft (reads this) | Effects grant catalogue modifiers; the four flag and scaling keys move there | Approved | Yes |
+| NPC Builds (#24) | Soft (reads this) | The same catalogue and prices | Designed (`npc-builds.md`) | Yes (`npc-builds.md`) |
+| Market (#20), Time & Turn, Realms, Spirit Herbs, Sects, Travel | Soft (read this) | Their Stat List rows; Market (`market.md`) closes `buy_price_pct` / `sell_price_pct` Active (`0.56`/`1.32` Tier-1 finished bounds); Time & Turn owes activity-tag keys | Approved (`#20`, `#4`, `#14`, `#26`); Designed (`#25`); in review (`#8`) | Yes (`market.md`); partial (re-review MD 8) |
 
 **Back-links written 2026-11-25** (world-depth rulings, `design/world/depth/DECISIONS-2026-11-25.md`):
 - **Combat** (#21, rules 25, 26) and **Effects** (#41, rule 17): the `[companion]` scope and four reading tags (`field`, `composed`,
@@ -1184,7 +1188,7 @@ them. Changing a price, tier multiplier or grade means regenerating the General 
 | 1 | Realm drift: one W of L1 is worth about 5.5 × less at Deity Transformation, so own-multiplier stats (crit, evade, art speed, soul, `more`) grow cheap. The bot measures it before any deflator (user decision 2026-11-08) | systems-designer | Balance harness |
 | 2 | ~~Derived art tags need Combat to adopt them~~ **Closed 2026-11-08:** the Combat revision (#43) adopted `basic`, `quick`, `slow`, `cheap` and `costly` (D5); the basic attack carries only `basic` (C4) | — | Closed |
 | 3 | The Đạo Đồ's Formulas F must point to this GDD's price table, and Character Stats' Parameter keys must list the new stats (with the 0.01 grid for both regeneration stats). The other reader GDDs' back-references are added in the Combat revision (#43) and Đạo Đồ sweeps (re-review MD 9) | user | Đạo Đồ redesign; Character Stats revision; #43 |
-| 4 | Pending stats need keys from their owners: basic attack speed, status duration and stack cap (Combat); talisman power, keep chance, stock and drawing (Talismans); companion power share, beast slots, taming (Spirit Beasts); artifact slots (Item DB). From the 2026-11-08 variety rows: status duration on you and foe tags (Combat); typed block, the body shield I op, recharge delay and cast ward duration (Combat Defence & Healing); formation upkeep (Formations); talisman ink (Talismans); pill quality (Alchemy); artifact grade (Artifact Refining); buy and sell price (Market); activity tags (Time & Turn, Realms); the [body_shield] scope (Combat Defence & Healing). A lower-is-better row also needs its owner's floor (rule 7) | user | Each owner's GDD |
+| 4 | Pending stats still needing keys from their owners: basic attack speed, status duration and stack cap (Combat); artifact slots (Item DB). From the 2026-11-08 variety rows: status duration on you and foe tags (Combat); typed block, the body shield I op, recharge delay and cast ward duration (Combat Defence & Healing); formation upkeep (Formations); pill quality (Alchemy); activity tags (Time & Turn, Realms); the [body_shield] scope (Combat Defence & Healing). **Closed 2026-11-29 (Group-2 backfill):** Artifact Refining (`#16`: `refine_grade_chance` Live/Defined `W = 1.5`, `refining_success` op `D`), Talismans (`#18`: `talisman_power_pct`, `talisman_keep_pct`, `talisman_stock`, `talisman_ink_pct` [`0.50` asymptote], `talisman_success` [op `D`]), Spirit Beasts (`#19`: `companion_power_pct` [multiplicative `I`], `companion_health_pct` [Target `none` / `out_of_fight` / `"Companion Vitality / Endurance"`], `beast_slots`, `taming_chance` [op `D`, `0.4 W`], `swarm_control_pct` [`0.35 W`, `out_of_fight`], `bonus_slots` `out_of_fight` note), and Market (`#20`: `buy_price_pct` & `sell_price_pct` Active with universal `0.56`/`1.32` Tier-1 finished bounds). Remaining lower-is-better rows still need their owner's floor (rule 7) | user | Each owner's GDD |
 | 5 | Sizes to watch (health regeneration has no cap since #44): a notable of crit chance is 8 pp; art speed and crit are cheap late (question 1) | systems-designer | Balance harness |
 | 6 | Closed 2026-11-08: Chaos resistance is rare by its row (rule 13, Rare table) | — | Closed |
 | 7 | Overnight content: filter the 192 special modifiers and 210 plain rows in `modifier-inventory.md` against this catalogue, keeping only what passes the four tests; the rest are Effects or dropped | user + game-designer | Effects System design |

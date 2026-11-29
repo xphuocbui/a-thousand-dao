@@ -128,12 +128,12 @@ loss, and so the Achiever's urge to collect has a home.
 
 **Achievements**
 
-11. Achievements stay as built (earned in Fated-birth, uncheated lives, kept across lives) and count in both modes; a
-    successor's deeds count like any life's. **A small set of One Life achievements** (user decision 2026-11-21:
-    prestige, marked `one_life` in `meta_achievements.json`) is earned only in a One Life playthrough whose save has
+11. Achievements (`design/gdd/achievements.md`, `#32`) stay as built (earned in Fated-birth, uncheated lives, kept across lives) and count in both modes; a
+    successor's deeds count like any life's, subject to `achievements.md` Rule 5's Continue-heir anti-exploit gate (mirroring Formula A's `start_realm_this_life`). **A small set of One Life achievements** (user decision 2026-11-21:
+    prestige, marked `one_life` in `meta_achievements.json`) is earned only in a One Life playthrough with a non-empty OS-entropy `playthrough_id` (empty-ID denial, `achievements.md` Rule 3) whose save has
     not been reloaded past a death: loading a save whose `playthrough_id` already has a Lives entry in the Codex (each
     Lives entry records its `playthrough_id`) marks that save `death_reloaded`, and a marked save earns no One Life
-    achievement.
+    achievement. Achievements also display as the 11th *Thiên Thư* tab in `CodexWindow` with `counts_for_karma: false` (`achievements.md` Rule 10).
 
 ### States and Transitions
 
@@ -160,12 +160,14 @@ A Codex entry never goes back down; karma never goes below 0.
 | **NPC Relationships** (#46) | in | Rule 13 runs at the death first; an heir successor keeps their own ties (answers #46 Open Question 5) | #46 |
 | **Living World Tick** (#28) | in / out | The estate at the death (rule 9 there); the `rebirth_years` of ticks before a reborn enters | Tick |
 | **Sects & Missions** (#26) | in | If the dead player led a sect, Sects' succession picks the new head as for anyone; an heir successor may or may not be it | Sects |
-| **Progression Edges** (#11) | out | The successor's destiny perk pick (`3 + perk_extra`), the edge, a reborn's starting talismans | Progression Edges |
+| **Progression Edges** (#11) | out | The successor's destiny perk pick (`3 + perk_extra`), two-step reload-safe `pending_perk_offer`/`commit_perk()` and `perks`/`unheld_perks`/`total_perks` view emission (`progression-edges.md` Rule 4), the edge, a reborn's starting talismans | Progression Edges (`progression-edges.md`) |
 | **World Generation** (#27) | in | Stable authored ids; hidden places' candidate sites; origins | World Gen |
-| **Item Database** (#13), **Alchemy** (#15) and the crafts | in / out | Recipes seen and crafted; a known recipe is known at the start of a life | Item DB, crafts |
+| **Item Database** (#13), **Alchemy** (#15) and the crafts | in / out | Recipes seen and crafted; a known recipe is known at the start of a life; repeatable named `artifact_blueprint`s (`#16`) and rare `talisman_pattern`s (`#18`) | Item DB, crafts |
+| **Spirit Beasts** (#19) | in / out | `Codex._authored_catalogue(BOOK_BEASTS)` (21 authored beasts + 8 Beast Families + 8 Insect Species); Continue-mode deterministic inheritance (`<= min(4, heir.realm_index + 1)`, heir Cap `#17` + `+1` beast guard, `heirloom_locked` dormancy exemption) and Rebirth wild release | Spirit Beasts (`spirit-beasts.md`) |
+| **Market** (#20) | in / out | One-Life vs. Continue auction escrow & Claim Box death handling (`on_person_death` strictly before `_settle_player_purse`) and post-merge `_codex_note_item` | Market (`market.md`) |
 | **Spiritual Roots** (#6) | in | Variant roots seen and owned; formation conditions shown | Spiritual Roots |
-| **Achievements** (#32) | — | The same writing gate (Fated birth, not cheated); achievements unchanged | Achievements |
-| **Guidance Layer** (#35), **Game UI** (#37) | out | Codex knowledge shown in the advisor, craft lists and the map, marked as remembered | Guidance, UI |
+| **Achievements** (#32) | in / out | Shared Fated + uncheated writing gate; Rule 5 Continue-heir anti-exploit mirroring Formula A `start_realm_this_life`; Rule 10 11th *Thiên Thư* tab (`counts_for_karma: false`); OS-entropy `playthrough_id` + empty-ID denial | Achievements (`achievements.md`) |
+| **Guidance Layer** (#35), **Debug Terminal** (#36), **Game UI** (#37) | out | Codex knowledge shown in the advisor (`Designed (guidance-layer.md)`), Debug Terminal (`debug-terminal.md:428`, `decision-log.md:213`), craft lists and the map, marked as remembered | Guidance, Terminal, UI |
 
 ## Formulas
 
@@ -287,25 +289,28 @@ never adds stat power beyond what a lucky Fated roll gives.
 | World Database (#3) | Hard | People, kin, events, stable ids | No (built) |
 | NPC Relationships (#46) | Hard | Children and disciples (heir candidates); rule 13 at the death | Yes |
 | Living World Tick (#28) | Hard | Estate at the death (rule 9); the ticks before a rebirth | Yes |
-| Progression Edges (#11) | Hard | Destiny perks, the edge, starting talismans | Quick spec |
+| Progression Edges (#11) | Hard | Destiny perks, two-step reload-safe `pending_perk_offer`/`commit_perk()`, `perks`/`unheld_perks`/`total_perks` view emission (`progression-edges.md` Rule 4), the edge, starting talismans | Yes (`progression-edges.md`) |
 | World Generation & History (#27) | Hard | Fixed authored ids, candidate sites, origins, history entries | Yes |
-| Item Database (#13), Alchemy (#15) and the crafts | Soft | Recipes seen and crafted | Yes (Item DB); built |
+| Item Database (#13), Alchemy (#15), Artifact Refining (#16), Talismans (#18) | Soft | Recipes seen and crafted; Codex discovery tracking for repeatable named `artifact_blueprint`s (`#16`, `artifact-refining.md`) and rare `talisman_pattern`s (`#18`, `talismans.md`) | Yes (`item-database.md`, `alchemy.md`, `artifact-refining.md`, `talismans.md`) |
+| Spirit Beasts (#19) | Soft | `Codex._authored_catalogue(BOOK_BEASTS)` (21 authored beasts + 8 Beast Families + 8 Insect Species); Continue-mode deterministic inheritance (`<= min(4, heir.realm_index + 1)`, heir Cap `#17` + `+1` beast guard, `heirloom_locked` dormancy exemption); Rebirth wild release | Yes (`spirit-beasts.md`) |
+| Market (#20) | Soft | One-Life vs. Continue auction escrow & Claim Box death handling (`on_person_death` strictly before `_settle_player_purse`) and post-merge `_codex_note_item` | Yes (`market.md`) |
 | Spiritual Roots (#6) | Soft | Variant roots and their formation conditions | Yes |
 | Sects & Missions (#26) | Soft | Succession of a sect the player led; a lineage rebirth's sect | Yes |
-| Achievements (#32) | Soft | The shared writing gate | Quick spec |
+| Achievements (#32) | Soft | Shared Fated + uncheated gate; Rule 5 Continue-heir anti-exploit mirroring Formula A `start_realm_this_life`; Rule 10 11th *Thiên Thư* tab (`counts_for_karma: false`); OS-entropy `playthrough_id` + empty-ID denial | Yes (`achievements.md`) |
 
 **Downstream (they read this system)**
 
 | System | Hard / Soft | Interface |
 |---|---|---|
-| Guidance Layer (#35) | Soft | Codex knowledge in the advisor, marked as remembered |
+| Guidance Layer (#35) | Soft | Codex knowledge in the advisor, marked as remembered (`Designed (guidance-layer.md)`) |
+| Debug Terminal (#36) | Soft | `Codex`, `CodexStore`, `KarmicRules`, `succeed_heir`, `succeed_rebirth`, `end_playthrough` (`decision-log.md:213`, `debug-terminal.md:428`) |
 | Game UI (#37) | Soft | The mode choice, the succession screen, the Codex screens |
 | NPC Relationships (#46) | Soft | Its Open Question 5 (successor play) is answered by rule 4 |
 
-**Back-links written 2026-11-21:** NPC Relationships Open Question 5 (answered by rule 4); Achievements (the shared
-gate, the `one_life` set and `death_reloaded`; `design/quick-specs/phu-luc-linh-thu-thanh-tuu.md`); Progression Edges
-(the successor's perk pick, talismans only for a reborn, the heir's birth mode;
-`design/quick-specs/progression-and-edges.md`); Event Engine (the past-life pool); NPC Traits (an heir's traits);
+**Back-links written 2026-11-21 (updated for Group-2 GDDs):** NPC Relationships Open Question 5 (answered by rule 4); Achievements (the shared
+gate, the `one_life` set, `death_reloaded`, Rule 5 Continue-heir anti-exploit mirroring Formula A `start_realm_this_life`, Rule 10 11th *Thiên Thư* tab with `counts_for_karma: false`, and OS-entropy `playthrough_id` + empty-ID denial; `design/gdd/achievements.md`); Progression Edges
+(the successor's perk pick, two-step reload-safe `pending_perk_offer`/`commit_perk()` and `perks`/`unheld_perks`/`total_perks` view emission per Rule 4, talismans only for a reborn, the heir's birth mode;
+`design/gdd/progression-edges.md`); Event Engine (the past-life pool); NPC Traits (an heir's traits);
 Living World Tick (the estate and the rebirth ticks); World Generation (stable ids and candidate sites).
 
 **Back-link written 2026-11-25** (world-depth rulings, `design/world/depth/DECISIONS-2026-11-25.md` group 12): World
@@ -346,8 +351,12 @@ short chronicle of the years passing (the news of those years), so the gap reads
 |---|---|---|---|
 | Rule 4 | Rule 13 (inheritance), Open Question 5 | `npc-relationships.md` | Ties at the death; successor play |
 | Rule 4 | Rule 9 (death and estate); closed-door ticks, AC-LW-40 | `living-world-tick.md` | The estate; the rebirth gap |
-| Rule 5 | Destiny perk, edge parts 1–4 | `design/quick-specs/progression-and-edges.md` | What a successor gets |
-| Rules 7, 9 | Achievements' file and gate | `design/quick-specs/phu-luc-linh-thu-thanh-tuu.md` | The same profile pattern and gate |
+| Rule 5 | Destiny perk, edge parts 1–4; Rule 4 two-step reload-safe `pending_perk_offer`/`commit_perk()` and `perks`/`unheld_perks`/`total_perks` view emission | `design/gdd/progression-edges.md` | What a successor gets |
+| Rules 7, 9, 11 | Achievements' file and gate; Rule 5 Continue-heir anti-exploit (`start_realm_this_life`); Rule 10 11th *Thiên Thư* tab (`counts_for_karma: false`); OS-entropy `playthrough_id` + empty-ID denial | `design/gdd/achievements.md` | The same profile pattern and gate |
+| Rule 8; Dependencies | Repeatable named `artifact_blueprint`s (`#16`) & rare `talisman_pattern`s (`#18`) | `artifact-refining.md`, `talismans.md` | Codex discovery tracking |
+| Rule 8; Dependencies | `Codex._authored_catalogue(BOOK_BEASTS)` (21 authored beasts + 8 Beast Families + 8 Insect Species); Continue inheritance & Rebirth wild release | `spirit-beasts.md` | Beast book & succession |
+| Rules 3, 4; Dependencies | One-Life vs. Continue auction escrow & Claim Box death handling (`on_person_death` strictly before `_settle_player_purse`) + post-merge `_codex_note_item` | `market.md` | Death settlement & discovery |
+| Dependencies | Debug Terminal (`#36`) & Guidance Layer (`#35`, `Designed`) | `debug-terminal.md:428`, `guidance-layer.md` | Terminal commands & Advisor Codex hints (`decision-log.md:213`) |
 | Rule 8 | Fixed world, candidate sites, origins | `world-generation.md` | What the Codex may store as true |
 | Rule 8 | Variant roots | `linh-can.md` | Seen and known variant roots |
 

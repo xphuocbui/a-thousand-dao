@@ -384,11 +384,11 @@ Without this system the other systems have a map but no past, no population and 
 | **Config** (#1), **Simulation Core** (#2) | in | The authored data files; keyed random streams (ADR-0002) | Config; this GDD for the keys |
 | **Time & Turn** (#4) | in | The authored starting date, which every game uses | Time & Turn |
 | **World Database** (#3) | out | Regions, places, sects, people, items, the chronicle (as events) and the Power Rankings table; plus the per-game ledger of rolled hidden spots and reserves | World Database for the tables; this GDD for what is written |
-| **Save/Load** (#5) | out | The built world in one write, the game seed and the authored-data version | Save/Load |
+| **Save/Load** (#5) | out | The built world in one write, the game seed and the authored-data version (Approved, `design/gdd/save-load.md`) | Save/Load |
 | **Travel & Map** (#25) | out / in | In: the authored continent, the 28 hidden slots with their candidate tiles, the 80 tile secrets, and the site reserve sizes. Out: the rolled spot for each, in the ledger | Travel & Map owns candidate rules (rules 15, 28, 29); this GDD owns the roll |
 | **Sects & Missions** (#26) | out / in | Out: the 30 sects, leaders, vassal ties and authored starting state (Core Rule 7). In: the F1 settle levels that cap that state | Sects & Missions owns F1; this GDD owns the starting table |
 | **Realms & Bottlenecks** (#8) | in | `world_cultivators` and its minimum, realm shares, and the minimum age for each realm | Realms |
-| **NPC Builds** (#24) | in | Builds for the random cultivators; the validator that checks every fixed character's authored build | NPC Builds |
+| **NPC Builds** (#24) | in | Builds for the random cultivators, Tier-C `thien_phu` backfill, `ProvinceBuildings.tally_halls` before `_step_random_fill` for `scripture_pavilion`, `export_world.py` `sects[].lineage` & 3 QR held set pieces, and the validator that checks every fixed character's authored build (`design/gdd/npc-builds.md` Rules 2b, 4, 5e) | NPC Builds |
 | **NPC Traits** (#42) | in / out | Out: the fixed cast's authored traits, parents and masters. In: trait rolls for the random cultivators | NPC Traits owns the rolls; this GDD owns the authored values |
 | **Item Database** (#13) | in / out | Out: where each unique named item starts (rule 20d). In: the item templates and their tiers | Item Database |
 | **Power Rankings** (#44) | out | Every person created; provisional ratings, plus the capped coarse panels (rule 16, `worldgen_fight_budget`) | Power Rankings |
@@ -717,10 +717,10 @@ fight budget (`worldgen_fight_budget`) belongs to Power Rankings.
 | Deterministic Simulation Core (#2) | Hard | Keyed streams (ADR-0002) | no GDD |
 | World Database (#3) | Hard | The tables written (Interactions) | no GDD |
 | Time & Turn (#4) | Hard | The calendar that the starting year sits in | no GDD |
-| Save/Load (#5) | Hard | The one-write save and the data version | no GDD |
+| Save/Load (#5) | Hard | The one-write save and the data version | Approved (`save-load.md`) |
 | Realms & Bottlenecks (#8) | Hard | World size, realm targets and minimum ages | yes (Realms' integration table) |
 | Item Database (#13) | Hard | Unique named item templates and placement rule 20d | yes (hard) |
-| NPC Builds (#24) | Hard | Random builds and the validator that checks fixed ones | no GDD |
+| NPC Builds (#24) | Hard | Random builds, `ProvinceBuildings.tally_halls` before `_step_random_fill` for `scripture_pavilion`, Tier-C `thien_phu` backfill, `export_world.py` `sects[].lineage` & 3 QR held set pieces, and the validator that checks fixed ones (`npc-builds.md` Rules 2b, 4, 5e) | Designed (`npc-builds.md`) |
 | Travel & Map (#25) | Hard | The authored base, the slots, candidate rules and secrets | yes (hard) |
 | Sects & Missions (#26) | Hard | The sect formats and the F1 settle cap on start state | yes (hard) |
 | NPC Traits (#42) | Soft | The trait catalogue and the rolls for random people | yes (soft) |
@@ -728,7 +728,7 @@ fight budget (`worldgen_fight_budget`) belongs to Power Rankings.
 | Provinces (#48) (new, 2026-11-25) | Hard | Each birthplace's province and land qi; the moved seats' seat provinces (rule 2a) | yes (Provinces rule 2a names "World Generation, seats on fitting land") |
 | Sects & Missions (#26), admission (new, 2026-11-25) | Hard | The admission test by rank (R2), the no-lean rule (R3), leans and lineage elements, read by the fill (rule 8a) and Checking | owed (Sects' R2 amendment) |
 | Travel & Map (#25), Formula M (new, 2026-11-25) | Hard | `settle_weight`, reused as the birth weight (Formula E); place qi shares and variants for the seat fit test (Formula F); land density and kind bonus (Formula G) | owed |
-| NPC Builds (#24), BuildGenerator (new, 2026-11-25) | Hard | Tier C trees from an authored start, keyed on the person (rule 6) | no GDD |
+| NPC Builds (#24), BuildGenerator (new, 2026-11-25) | Hard | Tier C trees from an authored start, keyed on the person (rule 6; `npc-builds.md` Rule 5e) | Designed (`npc-builds.md`) |
 
 **Depends on this system (downstream)**
 
@@ -752,6 +752,8 @@ fight budget (`worldgen_fight_budget`) belongs to Power Rankings.
 | Sects & Missions (#26), membership (new, 2026-11-25) | Hard | Random members who passed its admission, each with a birthplace; a sect possibly under its F17 target at the start (rule 8a) | owed (back-link) |
 | Event Engine (#23), Living World Tick (#28) (new, 2026-11-25) | Soft | The founder's arrays as hooks (breaking one sets it to 0, rule 16a); the ~260 `N-` events as story anchors | owed (Event Engine); no GDD (Tick) |
 | Spiritual Roots (#6) (new, 2026-11-25) | Soft | The birthplace of each person created (rule 8a) | yes |
+| Spirit Beasts (#19) | Soft | 21 authored beasts in `world_history.json` placed via `_step_beasts()` fix (`design/gdd/spirit-beasts.md` Appendix A) | Approved (`spirit-beasts.md`) |
+| Market (#20) | Soft | Initial `stock_guaranteed` (`w_meta["par_manual_ids"]`) placement & `"market": true` across settlement kinds in `world_generation.json` (`design/gdd/market.md`) | Approved (`market.md`) |
 
 **Rows added in other GDDs (2026-11-15):** Power Rankings, Regional Economy & Trade and Trade Goods each now list #27
 in their Dependencies.

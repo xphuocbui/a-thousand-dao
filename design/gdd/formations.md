@@ -100,7 +100,7 @@ A fight never consumes a diagram. The lay fuel is paid when the fight begins, so
 | Regional Economy #43 | out | Stones burnt (laid diagrams, array and diagram build and raise stones, upkeep, triggers) as sinks in Formula H; jump fees stay in `burn_fees`; NPC fuel as an aggregate | Regional Economy owns the ledger |
 | Travel & Map | out | Tụ Linh as a layer-1 work; teleport arrays as links between sites | Travel & Map owns travel time and density; Formations owns the array |
 | Sects | in/out | Sect-owned arrays use this record shape; sects teach diagrams | Sects |
-| NPC Builds | out | The catalogue and fit score; NPC Builds owns who gets which | NPC Builds |
+| NPC Builds (#24) | out | The catalogue and fit score; `npc-builds.md` Rule 9a & F6 own `person.diagram` pre-selection (`sects_teaching.json` rank filter, flag-gated on `npc_use` behind OQ `#6` `diagram_share_max <= 25%` census gate) | NPC Builds (`npc-builds.md`) |
 | Events | in | A raid or attack on a site triggers its protective array | Events |
 | UI (preparation screen) | out | Diagram shape, node rules, fuel cost and share to display | Formations owns data; UI owns layout |
 
@@ -223,7 +223,7 @@ The diagram_reservation formula is defined as:
 **Nodes and links**
 
 - **If a node is empty**: its rule and its links as a source are inert, its links as a target do nothing, and adjacency reads see "empty". A drawback cannot be dodged by an empty node, because the empty node still costs an art slot, and a rule that grants a bonus to neighbours needs an art in it to work.
-- **If the art in a node is used up or killed mid-fight** (a talisman spent): the node counts as empty from then on.
+- **If the art in a node is used up or killed mid-fight** (a talisman spent): the node counts as empty from then on. For talismans (`talismans.md` Rule 3, F5): kind-locked `free_slots[talisman]` sit outside Combat Formation diagrams (running after diagram nodes with no node rules or links); placing any `source: talisman` art (normal or `ARMED` *Phù Bảo*) in a negative-polarity `+X%` `art_cost_pct` node (read post-`carried_ground_share`) converts that drawback into a `round_ms` cooldown penalty (`round_ms(cd_eff × (1 + X / 100))`, or `round_ms(pb_ready_cd × (1 + X / 100))`); an unarmed *Phù Bảo* (`SAFE` / `blind_auto_arm == false`) counts as `"empty"`; an `ARMED` *Phù Bảo* with remaining fight charge obeys Gate open conditions, satisfies adjacency (`"occupied"`, matching `pb.compiled_tags`), takes negative `-damage` (floored at `0.50×`), and is exempt from positive `+damage`, `±art_speed_pct`, Feed links, and extra-fire node effects.
 - **If a feed's target is ready already**: nothing happens. **If it is cooling**: its timer drops by the amount, floored at `cooldown_min`.
 - **If feeds form a cycle (A→B→A)**: each feed is one hop per instant; the second hop waits for the next firing.
 - **If two sources feed one target in the same instant**: both apply in node-index order, with the floor applied after each.
@@ -249,15 +249,18 @@ The diagram_reservation formula is defined as:
 | Effects System (#41) | Hard | Effect nodes, the keystone +2 levels, Earth Vein Tap | GDD approved | Yes |
 | Combat (#21) | Hard | Takes the diagram as the loadout; owns `slot_count`, share, guards, `cooldown_min` | GDD approved | Yes; rules 12 and 13 amended 2026-11-21 |
 | Combat Defence & Healing (#21a) | Hard | Rule 10 reservation holds a diagram's `reserve_share` and caps the total; wards read half of `formation_power_pct` (Field Walls); protective array defence | GDD approved | Yes (rule 10 already allows other Effects to reserve) |
-| Time & Turn (#4) | Soft | Yearly upkeep tick, season of a build | Built, no GDD | n/a |
+| Time & Turn (#4) | Soft | Yearly upkeep tick, season of a build | GDD approved (`time-and-turn.md`) | Yes (`time-and-turn.md`) |
+| Save/Load (#5) | Soft | Persists `Character` diagram selection, presets (`diagram_preset_foreseen` / `diagram_preset_ambush`), diagram levels, and standing arrays (`save-load.md:446`, `decision-log.md:213`) | GDD approved (`save-load.md`) | Yes (`save-load.md`) |
 | Regional Economy (#43) | Hard (out) | Every stone burnt booked in Formula H as `burn_formation`; NPC fuel aggregate | GDD approved | Yes (added 2026-11-21) |
 | Travel & Map (#25) | Soft | Tụ Linh as a layer-1 work; teleport arrays, fee Formula K | GDD designed | Yes |
 | Sects (#26) | Soft | Sect-owned arrays use the record; sects teach diagrams | GDD approved | Yes (added 2026-11-21) |
-| Cave Abode & Home Works (#47) | Soft | The abode's slots and the grade's price for the standing arrays' levels | Designed 2026-11-21, pending review | Yes |
-| Spirit Herbs & Fields (#14) | Soft | Thanh Mộc's `herb_growth_pct` read by the field's growth (F1) | Designed 2026-11-21, pending review | Yes |
+| Cave Abode & Home Works (#47) | Soft | The abode's slots and the grade's price for the standing arrays' levels | GDD approved (`cave-abode.md`) | Yes |
+| Spirit Herbs & Fields (#14) | Soft | Thanh Mộc's `herb_growth_pct` read by the field's growth (F1) | GDD approved (`spirit-herbs.md`) | Yes |
+| Talismans (#18) | Soft | `free_slots[talisman]` outside diagrams; post-`carried_ground_share` `+art_cost_pct → round_ms` cooldown conversion; unarmed *Phù Bảo* = `"empty"`, `ARMED` *Phù Bảo* exemptions & Gate/adjacency rules (`talismans.md` Rule 3, F5) | GDD approved (`talismans.md`) | Yes (`talismans.md`) |
 | Cultivation Techniques (công pháp) | Soft | Taught diagrams | GDD in review | Yes (added 2026-11-21) |
-| NPC Builds (#24) | Soft | Catalogue, fit score, diagram per NPC | Built, no GDD | n/a |
-| Event Engine (#23) | Soft | Raids trigger protective arrays; `linh_thach_max` budgets | Built, no GDD | n/a |
+| NPC Builds (#24) | Soft | Catalogue, fit score, `person.diagram` pre-selection (`sects_teaching.json` rank filter, OQ `#6` `diagram_share_max <= 25%` census gate, `npc-builds.md` Rule 9a & F6) | Designed (`npc-builds.md`) | Yes (`npc-builds.md`) |
+| Event Engine (#23) | Soft | Raids trigger protective arrays; `linh_thach_max` budgets | Designed (`event-engine.md`) | Yes (`event-engine.md`) |
+| Guidance Layer (#35) | Soft | Separate Foreseen vs. Ambush/Blind presets (`diagram_preset_foreseen`, `diagram_preset_ambush`) and preset fuel/validity alerts (`guidance-layer.md` Rule 6, closing OQ `#8`) | Designed (`guidance-layer.md`) | Yes (`guidance-layer.md`) |
 | Game UI (#37) | Soft | Preparation screen shows the diagram | Not started | n/a |
 
 **Circularity:** none added. Formations reads Combat's constants and exposes a diagram record; Combat compiles it and never writes back (systems index, circular dependency 2 and 4).
@@ -368,8 +371,8 @@ All of these work in the Debug Terminal first, with numbered menus as elsewhere.
 | 3 | Combat Formulas B's L4 "typical +20 from formations": ground-laid L4 formations now come only from node rules and home arrays. Does the typical +20 still hold? | Combat + harness | With the first catalogue |
 | 4 | **Closed 2026-11-24:** the first catalogue, 50 diagrams drafted by Claude and approved by the user (`assets/data/crafting_diagrams.json`, sheet `design/formations/catalogue-draft-50-2026-11-24.png`), `cost_lt` [160, 1200, 10000, 80000, 600000]; NPCs stay on the default line until a census (`npc_use` false) | user | Done |
 | 5 | Crafting: node count range by grade and the pool of rolled node rules | Item Database + Formations | With the first catalogue |
-| 6 | Starting values (`grade_mult`, `level_growth`, `fuel_frac`, `fuel_growth`, `trigger_frac`, `reserve_share`), and a diversity check: no single diagram (the default line excepted) is Set by more than `diagram_share_max` (guess 25 %) of NPCs at any realm, so the catalogue keeps distinct builds (Pillar 1) | Balance Harness (#33) | Harness pass after the catalogue |
+| 6 | Starting values (`grade_mult`, `level_growth`, `fuel_frac`, `fuel_growth`, `trigger_frac`, `reserve_share`), and a diversity check: no single diagram (the default line excepted) is Set by more than `diagram_share_max` (guess 25 %) of NPCs at any realm, so the catalogue keeps distinct builds (Pillar 1); NPC pre-selection (`person.diagram` + `sects_teaching.json` rank filter) is now specified in `npc-builds.md` Rule 9a & F6 behind `npc_use = false` until this census gate passes | Balance Harness (#33) + NPC Builds (#24) | Harness pass after the catalogue |
 | 7 | Which Event kinds count as an attack that triggers a protective array, and whether sect-seat arrays matter while sect wars stay abstract | Events + Sects | With the Sects follow-up |
-| 8 | May the Advisor preset a different diagram for ambush and blind fights than for foreseen ones? | user | Before the preparation UX spec |
+| 8 | **Closed 2026-11-29 (`guidance-layer.md` Rule 6, Q4b):** Separate `diagram_preset_foreseen` and `diagram_preset_ambush` stored on `Character`, auto-selected on fight entry by effective `situation` without altering `#17` combat rules, with Advisor alerts for unset, invalid, or fuel-short presets | — | Closed |
 | 10 | Should a feed ever be able to make an art ready at once (no remaining-timer floor), so a chain can fire the centre art in the same instant? Today a feed floors at `cooldown_min` (rule 6, round 1 decision) | user + Combat | With the first catalogue and the harness |
 | 9 | A per-node contribution tally after a fight (seconds fed, extra fires, gate waits) so the result can name the strongest node | UX + Combat | With `/ux-design` for the diagram editor |

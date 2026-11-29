@@ -124,16 +124,19 @@ Named values are defined in Formulas and live in `tribulation_rules.json` (rules
 
 ### Interactions with Other Systems
 
-Event Engine, Alchemy, Talismans and Formations have no GDD yet. Rows marked **provisional** hold the contract this
-GDD expects.
+Event Engine (`#23`, `event-engine.md`), Alchemy (`#15`, `alchemy.md`), Talismans (`#18`, `talismans.md`),
+Formations (`#17`, `formations.md`), Spirit Beasts (`#19`, `spirit-beasts.md`), Travel & Map (`#25`,
+`travel-map.md`), and Guidance Layer (`#35`, `guidance-layer.md`) now have their own GDDs (synced 2026-11-29).
 
 | System | Direction | What flows | Owner of the interface |
 |---|---|---|---|
 | Combat (#21) | out / in | Out: one fight request per wave (the compiled profile, the boss profile, situation Foreseen, the player as requesting side, ground tags, a fight id, starting health and linh lực shares). In: the result of the fight | Combat (fight engine and result); this GDD (waves, carry-over) |
 | Realms & Bottlenecks (#8) | in / out | In: the hand-off after a successful roll on a listed step. Out: survival or death. The survival chance feeds the Deity Transformation roll target `0.20 ÷ max(p_t_ref, 0.20)` | Realms (steps, roll, level change); this GDD (`p_t`, outcome) |
 | Character Stats (#7) | out | The `tribulation_tempered` sheet line after survival | Character Stats (keys); this GDD (the buff) |
-| Item Database (#13), Talismans (#18), Alchemy (#15) | in / out | In: stock used in the waves; pill timed effects, which hold for every wave whatever duration Alchemy later defines (**provisional**). Out: the chosen reward item | the preparing system; Item Database (reward bounds) |
-| Formations (#17), Travel & Map (#25) | in | The place's ground tags and any laid formation (**provisional**) | Formations; Travel & Map |
+| Item Database (#13), Talismans (#18), Alchemy (#15) | in / out | In: multi-wave talisman stock carry-over (`AC-TK-31`), all-wave Fight-Start Prep & Foreseen *Phù Bảo* Safety Latch (`1` charge/wave max), post-run deduction (`AC-TK-53`) with isolated `(tribulation_id, "talisman_keep")` RNG stream & fixed draw order (`Offense Prep → Defense Prep → Slotted`, `AC-TK-20`, `talismans.md` Edge Cases & F4–F5); pill timed effects lasting through all waves (`alchemy.md`). Out: the chosen reward item | the preparing system (`talismans.md`, `alchemy.md`); Item Database (reward bounds) |
+| Formations (#17), Travel & Map (#25) | in | The place's ground tags (`travel-map.md`, subject to Combat rule 26) and any laid combat diagram (`formations.md`) | Formations; Travel & Map |
+| Spirit Beasts (#19) | in / out | Companions participate across all waves (`0` inter-wave attrition) with a single post-run F6 roll (`narrow_win` on full knockout survival; `loss` before Continue-mode heir inheritance on any non-knockout wave, `spirit-beasts.md` Rule 10 & Edge Cases) | Spirit Beasts (`spirit-beasts.md`) |
+| Guidance Layer (#35) | out | Tribulation readiness & slotted escape-art warning (`tribulation_escape_art`, `AC-TK-80`/`AC-TK-81`, `guidance-layer.md` Rule 8) without disclosing the wave draw | Guidance Layer (`guidance-layer.md`) |
 | Event Engine (#23) | out | The result as an event for the news and the death or survival record | Event Engine |
 | World Database (#3) | out | The event record of the tribulation | World DB |
 | LLM Game Master (#29) | out | The result, boss names and wave summaries for narration and the epitaph (numbers checked as elsewhere) | LLM Game Master |
@@ -342,10 +345,12 @@ The tempered_buff formula is defined as:
 | Combat (#21) | Hard | The fight engine, enemy profiles, starting shares, the result | Approved for rules; build on hold |
 | Realms & Bottlenecks (#8) | Hard | Hand-off, level change, `breakthrough_succeeded`, Dead | GDD in review; lists this system |
 | Character Stats (#7) | Hard | The `tribulation_tempered` modifier source (a sheet line, using existing stat keys); `stat_power_weights` | GDD in review; lists this system as a modifier source |
-| Sim Core (#2), Config (#1) | Hard | Seeded stream, `tribulation_rules.json`, `tribulation_bosses.json` | Built, no GDD |
+| Sim Core (#2), Config (#1) | Hard | Seeded stream, `tribulation_rules.json`, `tribulation_bosses.json` | Approved (`data-driven-config.md`, `deterministic-sim-core.md`) |
+| Save/Load (#5) | Hard | Atomic pre-attempt save boundary (nothing saved between waves), persistent `tribulation_tempered` sheet line, and deterministic post-reload `tribulation_id` (`save-load.md:446`, `decision-log.md:213`) | Approved (`save-load.md`) |
 | Item Database (#13) | Soft | Consumable stock; reward bounds | GDD approved; lists this system as a downstream reader of its bounds |
-| Talismans (#18), Alchemy (#15), Formations (#17) | Soft | Prepared items | Quick spec or no GDD; **provisional** |
-| Travel & Map (#25) | Soft | The place's ground tags | Built, no GDD; **provisional** |
+| Talismans (#18), Alchemy (#15), Formations (#17) | Soft | Multi-wave talisman stock carry-over (`AC-TK-31`), all-wave Fight-Start Prep & Safety Latch, `1`/wave *Phù Bảo*, post-run deduction (`AC-TK-53`), and isolated `(tribulation_id, "talisman_keep")` RNG stream & draw order (`AC-TK-20`, `talismans.md`); all-wave prepared pills (`alchemy.md`); combat diagram (`formations.md`) | Approved (`#17`, `#18`); Designed (`#15`) |
+| Spirit Beasts (#19) | Soft | Multi-wave companion participation (`0` inter-wave attrition) + single post-run F6 roll (`narrow_win` on full knockout survival; `loss` before Continue-mode heir inheritance on any non-knockout wave, `spirit-beasts.md` Rule 10) | Designed (`spirit-beasts.md`) |
+| Travel & Map (#25) | Soft | The place's ground tags (subject to Combat rule 26) | Designed (`travel-map.md`) |
 | Quests (#31) | Soft | None at runtime. The reward content pass waits on it (Open Question 9) | GDD in review |
 
 **Downstream (these need this system).**
@@ -353,12 +358,13 @@ The tempered_buff formula is defined as:
 | System | Type | Interface | State |
 |---|---|---|---|
 | Realms & Bottlenecks (#8) | Hard | Survival or death; `p_t` for the roll target | Open Question 2 there waits on the measurement |
-| Event Engine (#23) | Soft | The event for the news and records | Built, no GDD |
+| Event Engine (#23) | Soft | The event for the news and records | Designed (`event-engine.md`) |
 | The Way (#39) | Soft | Lôi, Kiếp and Nghịch Đạo facets act on the tribulation; breakthrough and heart-demon Effects carry bot fixtures | In review (`dao.md`) |
-| World Database (#3) | Soft | The tribulation record | Built, no GDD |
+| World Database (#3) | Soft | The tribulation record | Approved (`world-database.md`) |
 | LLM Game Master (#29) | Soft | Result and summaries for narration and the epitaph | Built, no GDD |
-| Balance Harness (#33) | Hard | Headless tribulation runs | Built, no GDD |
-| Debug Terminal (#36), Game UI (#37) | Soft | Pool, preparation data, wave log | Terminal built, Game UI not started |
+| Balance Harness (#33) | Hard | Headless tribulation runs | Approved (`balance-harness.md`) |
+| Guidance Layer (#35) | Soft | Tribulation readiness & slotted escape-art warning hooks (`tribulation_escape_art`, `AC-TK-80`/`AC-TK-81`, `guidance-layer.md` Rule 8) | Designed (`guidance-layer.md`) |
+| Debug Terminal (#36), Game UI (#37) | Soft | Pool, preparation data, wave log | Approved (`debug-terminal.md`), Game UI built |
 
 **Bidirectional check.** Realms and Combat already list this system. The systems index names the Event Engine as a
 dependency: it is a soft, downstream one here, because Combat lets this system open fights directly.
@@ -481,7 +487,7 @@ Evidence: `tests/unit/tribulation/`, `tests/integration/tribulation/`, `producti
 - **AC-TK-17** Rules 4, 11. Given the same setup twice, then the lists are identical. Given 20 setups that each differ by one slot, then at least 5 distinct lists appear.
 - **AC-TK-18** Rule 4. Given a run, when wave 1 begins, then the log names no later boss.
 - **AC-TK-19** Rule 11. Given one tribulation id, when waves 1–3 run, then the fight seeds differ.
-- **AC-TK-20** Rule 11. Given an outer generator, when a run completes, then its state is unchanged.
+- **AC-TK-20** Rule 11. Given an outer generator, when a run completes, then its state is unchanged (including post-run talisman keep rolls, which draw strictly from the isolated `(tribulation_id, "talisman_keep")` RNG stream in fixed order `Offense Prep → Defense Prep → Slotted` by ascending slot/firing index, `talismans.md` Edge Cases & F4).
 - **AC-TK-21** Rule 4. Given a save, when it is reloaded with no setup change, then the tribulation id is the same.
 
 **Setup** [Logic]. When waves are requested:
@@ -498,7 +504,7 @@ Evidence: `tests/unit/tribulation/`, `tests/integration/tribulation/`, `producti
 - **AC-TK-28** Formulas B. Given 2,400, then q is 1.0.
 - **AC-TK-29** Edge. Given 0, then q is 0.16; at `rest_pulses` 0, q is 0.
 - **AC-TK-30** Edge. Given 300 and a regeneration curse active at wave end, then q is 0.27538.
-- **AC-TK-31** Rule 7. Given 3 talismans and wave 1 spending 2, then stock is 1.
+- **AC-TK-31** Rule 7. Given 3 talismans and wave 1 spending 2, then stock is 1 (per-wave `fight_stock_cap` bounded by `run_remaining`, all-wave prep & Foreseen *Phù Bảo* Safety Latch at `1` charge/wave max, `talismans.md` Edge Cases & F4–F5).
 - **AC-TK-32** Rule 7. Given a prepared pill, then all 3 requests carry its effect.
 - **AC-TK-33** [Integration] Edge. Given v 0.3, then wave 1 starts at 640 health; wave 1 ending at 500, wave 2 starts at 500.
 - **AC-TK-34** [Integration] Rule 7. Given a status and curse at wave end, then neither is present next wave.
@@ -526,7 +532,7 @@ Evidence: `tests/unit/tribulation/`, `tests/integration/tribulation/`, `producti
 - **AC-TK-50** Rule 10. Given a failure, then no buff and no reward are granted.
 - **AC-TK-51** Rule 9. Given bosses B1, Q1 and S1 beaten, then the choice lists their 3 rewards and exactly the chosen one enters the inventory.
 - **AC-TK-52** Edge. Given two beaten bosses with the same `reward`, then the choice lists it once.
-- **AC-TK-53** Rules 9, 10. Given 2 talismans spent, on survival or on death, then stock falls by 2 once, after the run.
+- **AC-TK-53** Rules 9, 10. Given 2 talismans spent, on survival or on death, then stock falls by 2 once, after the run (after isolated `(tribulation_id, "talisman_keep")` keep rolls, `max(0, owned_qty − unkept)`, `talismans.md` Edge Cases & F4).
 - **AC-TK-54** Rule 9. Given survival, then World DB holds one record with 3 bosses and 3 waves cleared.
 - **AC-TK-55** Rule 10. Given wave 2 lost to Q1, then the character is Dead, cause `tribulation`, waves cleared 1, boss Q1.
 - **AC-TK-56** Rule 10. Given capability #9 and 3 boss knockouts, then Realms receives no defeat.
@@ -562,8 +568,8 @@ Evidence: `tests/unit/tribulation/`, `tests/integration/tribulation/`, `producti
 
 **Terminal** [UI]. Screenshots retained in `production/qa/evidence/debug-terminal/`.
 
-- **AC-TK-80** Rule 5. Given the confirmation screen, then it shows chance, warning, `wave_count`, each pool boss's full profile and draw weight, and setup, but no draw.
-- **AC-TK-81** Rule 8. Given a slotted escape art, then the confirmation warns of it.
+- **AC-TK-80** Rule 5. Given the confirmation screen, then it shows chance, warning, `wave_count`, each pool boss's full profile and draw weight, and setup, but no draw (`guidance-layer.md` Rule 8, `AC-GL-19`: tribulation readiness preview never discloses the wave draw).
+- **AC-TK-81** Rule 8. Given a slotted escape art, then the confirmation warns of it (`guidance-layer.md` Rule 8, `AC-GL-19`: emits `tribulation_escape_art` warning hook).
 - **AC-TK-82** Given a run, then each header shows wave number, boss, starting health and linh lực.
 - **AC-TK-83** Rule 9. Given survival, then the result screen shows the buff and the reward choice.
 
