@@ -508,7 +508,7 @@ Evidence: `tests/unit/tribulation/`, `tests/integration/tribulation/`, `producti
 - **AC-TK-30** Edge. Given 300 linh lực and a regeneration curse active at wave end, then curses do not carry and q is 0.39538 (`(300 + 8 × 91) / 2,600`).
 - **AC-TK-31** Rule 7. Given 3 talismans and wave 1 spending 2, then stock is 1 (per-wave `fight_stock_cap` bounded by `run_remaining`, all-wave prep & Foreseen *Phù Bảo* Safety Latch at `1` charge/wave max, `talismans.md` Edge Cases & F4–F5).
 - **AC-TK-32** Rule 7. Given a prepared pill, then all 3 requests carry its effect.
-- **AC-TK-33** [Integration] Edge. Given v 0.3, then wave 1 starts at 640 health; wave 1 ending at 500, wave 2 starts at 500.
+- **AC-TK-33** [Integration] Edge. Given v 0.3 (`FX-P` `health_max` 6,400, vitality floor 0.4), then wave 1 starts at 2,560 health (`6,400 × 0.4`); wave 1 ending at 500, wave 2 starts at exact 500 health with no floor.
 - **AC-TK-34** [Integration] Rule 7. Given a status and curse at wave end, then neither is present next wave.
 - **AC-TK-35** [Integration] Rule 7. Given wave 2 at t = 0, then every art timer is at full cooldown.
 - **AC-TK-36** [Integration] Edge. Given a once-per-fight trigger spent in wave 1, then it can fire in wave 2.

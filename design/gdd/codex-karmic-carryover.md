@@ -57,63 +57,88 @@ loss, and so the Achiever's urge to collect has a home.
 
 **Succession (Continue mode)**
 
-4. **The succession step.** When the player dies in Continue mode, the world first settles the death as it does for
-   anyone: NPC Relationships rule 13 passes ties to heirs, and the estate passes by Living World Tick rule 9 subject to
-   the Continue-mode estate inheritance cap/tax below (rule 4a, Formulas D). Then the player enters the saveable
-   `playthrough_status == "succession"` holding window and chooses one successor:
+4. **The succession step.** When the player dies in Continue mode, `GameSession._end_life()` first runs NPC
+   Relationships rule 13 (passing ties to heirs) and pre-estate death refunds (`MarketAuctions.on_person_death` and
+   talisman `sealing_job` refund), then **holds** both the dead player's post-refund material estate (`purse_dead` and
+   items, rule 4a) and surviving companions (rule 4b) intact on `last_death.player_id` across the saveable
+   `playthrough_status == "succession"` holding window until the player chooses one successor:
    - **An heir:** any living child or disciple of the dead player (NPC Relationships kin as parent, or sư đồ as
-     master). Play moves to that person as they are: their realm, build, items, ties, sect and place, plus their
-     bounded Continue-mode estate share (rule 4a). **An heir costs karma by their realm** (`heir_cost`, Formulas B;
-     user decision 2026-11-21 & Locked Ruling A2): a Luyện Khí (`r_heir = 0`) heir remains free (`0` Karma) to keep
-     Continue mode accessible, while a stronger heir must be paid for by what the lives before did, so a groomed
-     disciple is not a free spare life. An heir the karma cannot pay for is shown greyed with the cost.
-     - **4a. Continue-Mode Estate Inheritance Cap & Tax (Locked Ruling A2 — anti-skip guard for `0`-Karma heirs):** To
-       keep `0`-Karma Luyện Khí heirs accessible without letting a Continue player funnel an endgame fortune, stockpiled
-       breakthrough pills, or century-old herbs into a fresh Qi Refining heir to skip early-game Spirit Field / Alchemy
-       / lifespan gates (Pillar 4) and break the per-life `0.70 / 0.70 / 0.30 / 0.20` pacing targets:
+     master). Play moves to that person (`heir_id`) as they are: their realm, build, items, ties, sect and place, plus
+     their bounded Continue-mode estate share (rule 4a, Formulas D) and eligible held companions (rule 4b) both settled
+     to that same chosen `heir_id` inside `succeed_heir(heir_id, opts)`. **An heir costs karma by their realm**
+     (`heir_cost`, Formulas B; user decision 2026-11-21 & Locked Ruling A2): a Luyện Khí (`r_heir = 0`) heir remains
+     free (`0` Karma) to keep Continue mode accessible, while a stronger heir must be paid for by what the lives before
+     did, so a groomed disciple is not a free spare life. An heir the karma cannot pay for is shown greyed with the
+     cost.
+     - **4a. Continue-Mode Estate Holding Window, Cap & Tax (Locked Ruling A2 — anti-skip guard for `0`-Karma heirs):**
+       To keep `0`-Karma Luyện Khí heirs accessible without letting a Continue player funnel an endgame fortune,
+       stockpiled breakthrough pills, or century-old herbs into a fresh Qi Refining heir to skip early-game Spirit Field
+       / Alchemy / lifespan gates (Pillar 4) and break the per-life `0.70 / 0.70 / 0.30 / 0.20` pacing targets, material
+       estate settlement is unified with Rule 4b's saveable Continue `"succession"` holding window:
+       0. **Unified `"succession"` holding window & resolution paths:** In Continue mode, `GameSession._end_life()`
+          (strictly **after** `MarketAuctions.on_person_death` and talisman `sealing_job` refund restore escrowed stones
+          and items) **holds** `dead_player`'s post-refund `purse_dead` and items intact alongside Rule 4b's surviving
+          companions across saveable `playthrough_status == "succession"` (never settling `_settle_player_purse` or
+          `items_on_death` prematurely before succession is chosen; One-Life death still settles immediately inside
+          `_end_life()`). On **`succeed_heir(heir_id, opts)`**, apply Formula D (`continue_heir_estate` using the
+          chosen `heir_id`'s `r_heir`) and clauses 1–3 below to that **same chosen `heir_id`** (routing
+          `purse_dead − heir_purse` via Living World Tick Formula F and moving excluded/over-cap unbound items to Lost
+          at the place of death via `WorldDB.items_on_death`, alongside Rule 4b companion transfer). On
+          **`succeed_rebirth(opts)` or `end_playthrough()`**, settle the held material estate via standard Living World
+          Tick Rule 9 / Formula F (`Inheritance.heir_of` if any, else sect treasury / `W_dead`, plus
+          `WorldDB.items_on_death`) alongside Rule 4b companion wild release / colony clearing.
        1. **Breakthrough pills & aged breakthrough main herbs excluded:** Player-brewed breakthrough pills
           (`effect.type == "breakthrough"`) are bound to the brewer (`bound: true`) on creation, and any remaining
           un-brewed/gifted breakthrough pills as well as breakthrough main herbs (`breakthrough_main_herbs(gd)`) are
-          excluded from Continue-mode heir estate transfer (staying Lost at the place of death per World DB
-          `items_on_death`).
-       2. **Taxed & realm-capped spirit stone purse (Formula D, Formula H-conserving):** The heir receives at most
+          excluded from Continue-mode heir estate transfer (moving to Lost at the place of death via World DB
+          `items_on_death` when `succeed_heir(heir_id)` runs).
+       2. **Taxed & realm-capped spirit stone purse (Formula D, Formula H-conserving):** On `succeed_heir(heir_id)`,
+          the chosen heir receives at most
           `heir_purse = min(floor(purse_dead × (1 − estate_tax_rate)), heir_purse_cap_by_realm[r_heir])` (defaults
           `estate_tax_rate = 0.50` *(guess)*, `heir_purse_cap_by_realm = [200, 1200, 10000, 80000, 300000]` *(guess)*).
           The taxed/excess remainder `purse_dead − heir_purse` routes strictly through Living World Tick Formula F (to
           the dead player's sect treasury if a member, else `W_dead` burned from the region so Formula H `|gap| == 0`).
-       3. **Signature heirloom continuity vs. capped bulk stockpile:** Up to `heir_heirloom_max` (`3` *(guess)*) unbound
-          equipped/signature items (prioritizing unique/named artifacts, *Phù Bảo*, and highest-tier equipped gear,
-          still gated by the heir's realm equip rules; bound items stay bound per Item DB Rule 14) plus up to
-          `heir_misc_item_cap` (`5` *(guess)*) non-breakthrough unbound items (manuals gated by `tier <= r_heir + 1`,
-          strictly excluding breakthrough pills and breakthrough main herbs) transfer to the heir. Any excess unbound
-          items become Lost at the place of death via `items_on_death`.
+       3. **Signature heirloom continuity vs. capped bulk stockpile:** On `succeed_heir(heir_id)`, up to
+          `heir_heirloom_max` (`3` *(guess)*) unbound equipped/signature items (prioritizing unique/named artifacts,
+          *Phù Bảo*, and highest-tier equipped gear, still gated by the heir's realm equip rules; bound items stay bound
+          and become Lost per Item DB Rule 14) plus up to `heir_misc_item_cap` (`5` *(guess)*) non-breakthrough unbound
+          items (manuals gated by `tier <= r_heir + 1`, strictly excluding breakthrough pills and breakthrough main
+          herbs) transfer to the chosen `heir_id`. Any excluded or over-cap unbound items become Lost at the place of
+          death via `items_on_death`.
      - **4b. Companion `"succession"` Holding Window (`spirit-beasts.md` Rule 6 & Edge Cases):** Because
        `playthrough_status == "succession"` is saveable (`save-load.md` Rule 10) and precedes the player's choice:
-       1. In Continue mode, `GameSession._end_life()` (after any post-combat/tribulation F6 attrition) clears
-          `is_natal = false` on any Natal Beast and **holds** all surviving living beasts (`owner_id == dead_player.id`,
-          preserving prior `was_natal` / `bond_years` for deterministic priority sorting) and
-          `dead_player.insect_colonies` intact across the `"succession"` holding window — never releasing them to wilds
-          during Continue `_end_life()`. *(One-Life death releases surviving beasts to wilds and clears colonies
-          immediately inside `_end_life()`.)*
-       2. On **`succeed_heir(heir_id, opts)`**, transfer eligible beasts (`realm_index <= min(4, heir.realm_index + 1)`)
-          and eligible / `heirloom_locked` `insect_colonies` from `last_death.player_id` to the player-chosen `heir_id`
-          per `spirit-beasts.md` Edge Cases (deterministic priority, heir slot caps, combined Cap `#17` & `+1` beast
-          roster guard), then release all uninherited/excess beasts to the wilds (`owner_id = ""`, `is_natal = false`)
-          and disband over-slot colonies. **Explicit precedence:** player-chosen-heir companion transfer intentionally
-          follows the player's chosen `heir_id` (even if `Inheritance.heir_of` directed the default NPC estate to a
-          different sibling/disciple).
-       3. On **both `succeed_rebirth(opts)` AND `end_playthrough()`**, immediately release all held surviving beasts of
-          `last_death.player_id` to the wilds (`owner_id = ""`, `is_natal = false`) and clear
-          `dead_player.insect_colonies` so no companions remain orphaned on a dead owner record.
+       1. In Continue mode, `GameSession._end_life()` (after any post-combat/tribulation F6 attrition,
+          `MarketAuctions.on_person_death`, and talisman `sealing_job` refund) clears `is_natal = false` on any Natal
+          Beast and **holds** BOTH the post-refund material estate (`purse_dead`/items, Rule 4a) AND all surviving
+          living beasts (`owner_id == dead_player.id`, preserving prior `was_natal` / `bond_years` for deterministic
+          priority sorting) and `dead_player.insect_colonies` intact across the `"succession"` holding window — never
+          releasing companions to wilds or settling the estate prematurely during Continue `_end_life()`. *(One-Life
+          death settles the estate via Living World Tick Rule 9 / Formula F + `items_on_death`, releases surviving
+          beasts to wilds, and clears colonies immediately inside `_end_life()`.)*
+       2. On **`succeed_heir(heir_id, opts)`**, settle BOTH the held material estate (Rule 4a Formula D, using
+          `heir_id`'s `r_heir`) AND eligible held beasts (`realm_index <= min(4, heir.realm_index + 1)`) and eligible /
+          `heirloom_locked` `insect_colonies` from `last_death.player_id` to the **same player-chosen `heir_id`** per
+          Rule 4a and `spirit-beasts.md` Edge Cases (deterministic priority, heir slot caps, combined Cap `#17` & `+1`
+          beast roster guard), then release all uninherited/excess beasts to the wilds (`owner_id = ""`,
+          `is_natal = false`) and disband over-slot colonies. **Unified chosen-heir settlement:** both material estate
+          and companion inheritance follow the player's chosen `heir_id` together (even when `Inheritance.heir_of`
+          would have named a different default sibling/disciple).
+       3. On **both `succeed_rebirth(opts)` AND `end_playthrough()`**, settle the held material estate via standard
+          Living World Tick Rule 9 / Formula F (`Inheritance.heir_of` if any, else sect treasury / `W_dead`, plus
+          `items_on_death`) AND immediately release all held surviving beasts of `last_death.player_id` to the wilds
+          (`owner_id = ""`, `is_natal = false`) and clear `dead_player.insect_colonies` so no estate or companions remain
+          orphaned on a dead owner record.
      - **4c. Core Formation+ Heir Natal Treasure Tenure Handoff (`npc-builds.md` Rule 7 & `artifact-refining.md` Rule 9):**
        Core Formation+ NPCs store Natal Treasure tenure lazily in `(natal_base_seasons, natal_anchor_season)` while
        player tenure ticks per season in `player.natal_seasons` (`_pass_season` Step 9b). Inside
        `GameSession.succeed_heir(heir_id, opts)`, strictly **before** handing control to `heir`, materialize:
-       - If `heir.natal_item_id != ""`: set `heir.natal_seasons = natal_seasons_eff(heir, season_index())` — equal to
-         `heir.natal_base_seasons` if `heir.natal_paused` or `heir.natal_anchor_season < 0`, else
+       - If `heir.natal_item_id != ""`: set
+         `heir.natal_seasons = heir.natal_base_seasons if heir.natal_paused else natal_seasons_eff(heir, season_index())`
+         (matching `npc-builds.md:140` and `artifact-refining.md:91`, so paused NPC heirs retain their banked
+         `natal_base_seasons` instead of reading `0` from `natal_seasons_eff`, while unpaused heirs materialize
          `heir.natal_base_seasons + max(0, season_index() - heir.natal_anchor_season) × (2 if heir.has_capability(3) else 1)`
-         — and reset **`heir.natal_base_seasons = 0`** and **`heir.natal_anchor_season = -1`** (preserving
-         `heir.natal_paused`).
+         when `heir.natal_anchor_season >= 0`), and reset **`heir.natal_base_seasons = 0`** and
+         **`heir.natal_anchor_season = -1`** (preserving `heir.natal_paused`).
        - If `heir.natal_item_id == ""`: ensure `heir.natal_seasons = 0`, `heir.natal_base_seasons = 0`,
          `heir.natal_anchor_season = -1`, and `heir.natal_paused = false`.
        This preserves 100% of an NPC heir's accumulated Natal bond tenure with zero wipe-to-0 and zero double-counting.
@@ -193,9 +218,9 @@ loss, and so the Achiever's urge to collect has a home.
 |---|---|---|---|---|
 | Playthrough | — | Active (life 1) | New game: mode, birth mode, origin chosen | 1 |
 | Playthrough | Active | Ended | Death in One Life | 3 |
-| Playthrough | Active | Succession | Death in Continue (surviving beasts & `insect_colonies` held on `last_death.player_id` with `is_natal = false`) | 4, 4b |
-| Playthrough | Succession | Ended | The player ends a Continue playthrough at succession (held beasts released to wilds, colonies cleared) | 4, 4b |
-| Playthrough | Succession | Active (life n + 1) | An heir chosen (play moves at once; bounded estate per 4a, companions transferred/excess released per 4b, `heir.natal_seasons` materialized per 4c) or a rebirth chosen (held beasts released/colonies cleared per 4b; after `rebirth_years` of world ticks) | 4–4c |
+| Playthrough | Active | Succession | Death in Continue (after `MarketAuctions.on_person_death` & talisman `sealing_job` refund; post-refund `purse_dead`/items & surviving beasts/`insect_colonies` held intact on `last_death.player_id` with `is_natal = false`) | 4, 4a, 4b |
+| Playthrough | Succession | Ended | The player ends a Continue playthrough at succession (held estate settled via Living World Tick Rule 9 / Formula F + `items_on_death`; held beasts released to wilds, colonies cleared) | 4, 4a, 4b |
+| Playthrough | Succession | Active (life n + 1) | An heir chosen (play moves at once; held estate settled to chosen `heir_id` via 4a Formula D, companions transferred/excess released to same `heir_id` per 4b, `heir.natal_seasons` materialized per 4c) or a rebirth chosen (held estate settled via Living World Tick Rule 9 / Formula F + `items_on_death`, held beasts released/colonies cleared per 4b; after `rebirth_years` of world ticks) | 4–4c |
 | Codex entry | none | Seen | A seeing event in a writing life | 7–9 |
 | Codex entry | Seen or none | Known | A knowing event in a writing life | 7–9 |
 | Karma | 0 | k | A Continue life ends | 6 |
@@ -281,23 +306,23 @@ seasons within 60 s, so 64 seasons take about 10 s).
 
 ### D. Continue-mode heir estate cap & tax (Locked Ruling A2)
 
-The `continue_heir_estate` formula is defined as:
+In Continue mode, `GameSession._end_life()` (after `MarketAuctions.on_person_death` and talisman `sealing_job` refund) holds the dead player's post-refund `purse_dead` and items intact alongside Rule 4b's surviving companions across saveable `playthrough_status == "succession"`. When the player chooses `succeed_heir(heir_id)`, the `continue_heir_estate` formula runs against that held estate using the chosen `heir_id`'s `r_heir`:
 
 `heir_purse = min(floor(purse_dead × (1 − estate_tax_rate)), heir_purse_cap_by_realm[r_heir])` ; `purse_remainder = purse_dead − heir_purse` (routed to the dead player's sect treasury if a member, else `W_dead` per Living World Tick Formula F, preserving Formula H `|gap| == 0`).
 
-Unbound item transfer to the heir is capped at `heir_heirloom_max` equipped/signature heirloom items (prioritizing unique/named gear, *Phù Bảo*, and highest-tier equipped artifacts) plus `heir_misc_item_cap` non-breakthrough unbound items (`tier <= r_heir + 1` for manuals). Player-brewed breakthrough pills carry `bound: true` on creation, and all breakthrough pills (`effect.type == "breakthrough"`) and breakthrough main herbs (`breakthrough_main_herbs(gd)`) are excluded from heir transfer; excluded and over-cap unbound items become Lost at the place of death via `WorldDB.items_on_death`.
+Unbound item transfer to the chosen `heir_id` is capped at `heir_heirloom_max` equipped/signature heirloom items (prioritizing unique/named gear, *Phù Bảo*, and highest-tier equipped artifacts) plus `heir_misc_item_cap` non-breakthrough unbound items (`tier <= r_heir + 1` for manuals). Player-brewed breakthrough pills carry `bound: true` on creation, and all breakthrough pills (`effect.type == "breakthrough"`) and breakthrough main herbs (`breakthrough_main_herbs(gd)`) are excluded from heir transfer; excluded and over-cap unbound items become Lost at the place of death via `WorldDB.items_on_death` (while bound items stay bound and become Lost per Item DB Rule 14). If the player chooses `succeed_rebirth()` or `end_playthrough()` instead, Formula D does not run: the held material estate settles via standard Living World Tick Rule 9 / Formula F (`Inheritance.heir_of` if any, else sect treasury / `W_dead`, plus `WorldDB.items_on_death`) alongside Rule 4b companion wild release / colony clearing.
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| purse_dead | int | ≥ 0 | dead player (`linh_thach`) | Spirit stones held at death (after auction/sealing refunds) |
-| estate_tax_rate | float | 0.50 (safe 0.25–0.75) | data file *(guess)* | Share of purse taxed away on Continue death |
-| heir_purse_cap_by_realm | int[5] | 200 / 1,200 / 10,000 / 80,000 / 300,000 by `r_heir` | data file *(guess)* | Maximum spirit stones an heir of realm `r_heir` can inherit |
-| heir_heirloom_max | int | 3 (safe 1–5) | data file *(guess)* | Maximum unbound equipped/signature heirlooms preserved for the heir |
-| heir_misc_item_cap | int | 5 (safe 2–10) | data file *(guess)* | Maximum additional non-breakthrough unbound items transferred |
+| purse_dead | int | ≥ 0 | dead player (`linh_thach`) | Spirit stones held across `"succession"` after `MarketAuctions.on_person_death` & talisman `sealing_job` refund |
+| estate_tax_rate | float | 0.50 (safe 0.25–0.75) | data file *(guess)* | Share of purse taxed away on Continue heir succession |
+| heir_purse_cap_by_realm | int[5] | 200 / 1,200 / 10,000 / 80,000 / 300,000 by `r_heir` | data file *(guess)* | Maximum spirit stones the chosen `heir_id` of realm `r_heir` can inherit |
+| heir_heirloom_max | int | 3 (safe 1–5) | data file *(guess)* | Maximum unbound equipped/signature heirlooms preserved for the chosen `heir_id` |
+| heir_misc_item_cap | int | 5 (safe 2–10) | data file *(guess)* | Maximum additional non-breakthrough unbound items transferred to the chosen `heir_id` |
 
 **Output Range:** `heir_purse` in `[0, min(purse_dead, heir_purse_cap_by_realm[r_heir])]`; `heir_purse + purse_remainder == purse_dead` exactly (Formula H conserved).
-**Example:** a Nascent Soul player dies with `purse_dead = 120,000` LT, `2` player-brewed *Hóa Anh Đan*, `3` aged `anh_tam_lien` herbs, `3` equipped signature artifacts, and `20` miscellaneous unbound items, and selects a `0`-Karma Luyện Khí (`r_heir = 0`) heir: `heir_purse = min(floor(120,000 × 0.50), 200) = 200` LT (remaining `119,800` LT routes to sect treasury or `W_dead`), the `3` signature artifacts transfer as heirlooms (unequippable until the heir reaches their tier), up to `5` non-breakthrough misc items transfer, and the breakthrough pills, breakthrough main herbs, and remaining `15` misc items do not transfer (becoming Lost at the death place).
+**Example:** a Nascent Soul player dies in Continue mode with post-refund `purse_dead = 120,000` LT, `2` player-brewed *Hóa Anh Đan*, `3` aged `anh_tam_lien` herbs, `3` equipped signature artifacts, and `20` miscellaneous unbound items; all remain held intact on `last_death.player_id` across saveable `playthrough_status == "succession"`. When `succeed_heir(heir_id)` selects a `0`-Karma Luyện Khí (`r_heir = 0`) heir, Formula D settles to that chosen `heir_id`: `heir_purse = min(floor(120,000 × 0.50), 200) = 200` LT (remaining `119,800` LT routes via Formula F to sect treasury or `W_dead`), the `3` signature artifacts transfer to `heir_id` as heirlooms (unequippable until the heir reaches their tier), up to `5` non-breakthrough misc items transfer to `heir_id`, and the breakthrough pills, breakthrough main herbs, and remaining `15` misc items move to Lost at the death place via `items_on_death` (alongside Rule 4b companion transfer to the same `heir_id`). Choosing `succeed_rebirth()` or `end_playthrough()` instead settles the held estate via Living World Tick Rule 9 / Formula F (`Inheritance.heir_of` if any, else sect treasury / `W_dead`, plus `items_on_death`) and releases/clears held companions per Rule 4b.
 
 **Feedback loop.** Karma buys more perk options, a better perk can make a stronger life, and a stronger life earns more
 karma. It is mild and capped: `perk_extra_max` 3, and a perk is one of the eight existing birth perks, so the loop
@@ -345,8 +370,8 @@ gates.
   again in that save, the earlier death stays in the Codex, and the save is marked `death_reloaded`: it earns no One
   Life achievement (rule 11).
 
-- **If the player saves and reloads while in Continue-mode `"succession"` with surviving beasts / `insect_colonies`:** Rule 4b holds `dead_player`'s surviving beasts (`owner_id == last_death.player_id`, `is_natal = false`) and `insect_colonies` across the saveable `"succession"` window until the player completes their choice; choosing `succeed_heir(heir_id)` transfers eligible companions to `heir_id` (and releases excess), while choosing either `succeed_rebirth()` or `end_playthrough()` releases all held beasts to wilds and clears colonies.
-- **If the chosen heir is Core Formation+ and already attuned to a Natal Treasure as an NPC:** Rule 4c materializes `heir.natal_seasons = natal_seasons_eff(heir, season_index())` and clears `natal_base_seasons = 0, natal_anchor_season = -1` inside `succeed_heir()` before player control begins, so decades of NPC Natal bond tenure neither wipe to `0` nor double-count once `_pass_season` Step 9b starts ticking.
+- **If the player saves and reloads while in Continue-mode `"succession"` with held estate or surviving beasts / `insect_colonies`:** Rules 4a and 4b hold BOTH `dead_player`'s post-refund material estate (`purse_dead` and items, after `MarketAuctions.on_person_death` and talisman `sealing_job` refund) AND surviving beasts (`owner_id == last_death.player_id`, `is_natal = false`) and `insect_colonies` intact across the saveable `"succession"` window until the player completes their choice; choosing `succeed_heir(heir_id)` settles both the held material estate (Formula D using `heir_id`'s `r_heir`, routing remainder via Formula F and excluded/over-cap unbound items to Lost via `items_on_death`) and eligible companions to that same `heir_id` (and releases excess), while choosing either `succeed_rebirth()` or `end_playthrough()` settles the held material estate via standard Living World Tick Rule 9 / Formula F (`Inheritance.heir_of` if any, else sect treasury / `W_dead`, plus `items_on_death`) and releases all held beasts to wilds and clears colonies.
+- **If the chosen heir is Core Formation+ and already attuned to a Natal Treasure as an NPC:** Rule 4c materializes `heir.natal_seasons = heir.natal_base_seasons if heir.natal_paused else natal_seasons_eff(heir, season_index())` and clears `natal_base_seasons = 0, natal_anchor_season = -1` (preserving `heir.natal_paused`) inside `succeed_heir()` before player control begins, so decades of NPC Natal bond tenure neither wipe to `0` nor double-count once `_pass_season` Step 9b starts ticking.
 
 **Degenerate strategies**
 - **Grooming a strong disciple as a spare life:** priced, not banned: an heir costs `heir_cost` karma by their realm
@@ -457,11 +482,17 @@ screenshot in `production/qa/evidence/`. Tests use a Codex file in a temporary f
   the Lives entry is written, and no successor is offered.
 - **AC-CK-03** [Integration] Rule 2. **GIVEN** One Life with a save from before the death, **WHEN** it is loaded,
   **THEN** play resumes, and the Codex still holds the death's Lives entry.
-- **AC-CK-04** [Integration] Rule 4. **GIVEN** Continue and a player with 2 living children and 3 living disciples,
-  one of whom is the known killer, **WHEN** the player dies, **THEN** the succession step offers the 2 children, the
-  2 other disciples, rebirth and "end"; NPC Relationships rule 13 and Tick rule 9 ran before it.
-- **AC-CK-05** [Integration] Rules 4, 4a. **GIVEN** an heir is chosen, **THEN** play moves to that person with their own
-  realm, items and ties unchanged, plus their bounded Continue-mode estate share (rule 4a, Formulas D).
+- **AC-CK-04** [Integration] Rules 4, 4a, 4b. **GIVEN** Continue and a player with 2 living children and 3 living
+  disciples, one of whom is the known killer, **WHEN** the player dies, **THEN** the succession step offers the 2
+  children, the 2 other disciples, rebirth and "end"; NPC Relationships rule 13 and pre-estate death refunds
+  (`MarketAuctions.on_person_death` and talisman `sealing_job` refund) ran before it, while post-refund
+  `purse_dead`/items and surviving companions remain held on `last_death.player_id` across saveable
+  `playthrough_status == "succession"` until a succession choice resolves.
+- **AC-CK-05** [Integration] Rules 4, 4a, 4b. **GIVEN** a Continue-mode death holding post-refund `purse_dead`/items and
+  surviving companions across `playthrough_status == "succession"`, **WHEN** `succeed_heir(heir_id)` is chosen, **THEN**
+  play moves to `heir_id` with their own realm, items and ties unchanged, plus their bounded Continue-mode estate share
+  settled to `heir_id` using `heir_id`'s `r_heir` (Rule 4a, Formulas D) and eligible companions transferred to that same
+  `heir_id` (Rule 4b).
 - **AC-CK-06** [Integration] Rules 4, Formulas C. **GIVEN** a rebirth is chosen, **THEN** 64 seasons of world ticks
   run, and a new person at age 16 with no ties enters the same world; the world's history shows those years.
 - **AC-CK-07** [Logic] Rule 5. **GIVEN** an heir successor in Fated birth with karma 0, **THEN** they pick one of 3
@@ -499,28 +530,42 @@ screenshot in `production/qa/evidence/`. Tests use a Codex file in a temporary f
 - **AC-CK-22** [Integration] Rule 4. **GIVEN** a rebirth after a death with 5 `past_ties`, **WHEN** the reborn's
   life runs, **THEN** at most `recognition_max` (2) past-life events fire, each naming one of those 5, and no tie
   exists between the reborn and them unless an event's effect made it.
-- **AC-CK-23** [Integration] Rule 4a, Formulas D (Locked Ruling A2 — Continue Heir Estate Cap & Tax). **GIVEN** a
-  Nascent Soul player dying in Continue mode with `purse_dead = 120,000` LT, `2` player-brewed breakthrough pills
-  (`bound: true`), `2` aged breakthrough main herbs, `3` unbound equipped signature artifacts, and `10` miscellaneous
-  unbound items, **WHEN** the player selects a `0`-Karma Luyện Khí (`r_heir = 0`) heir, **THEN** the heir costs `0`
-  Karma, inherits exactly `heir_purse = min(floor(120,000 × (1 − estate_tax_rate)), heir_purse_cap_by_realm[0])`
-  (`200` LT) while the remaining `119,800` LT routes to the sect treasury or `W_dead` (`Formula H |gap| == 0`),
+- **AC-CK-23** [Integration] Rules 4, 4a, 4b, Formulas D (Locked Ruling A2 — Unified Continue `"succession"` Estate
+  Holding Window, Cap & Tax). **GIVEN** a Nascent Soul player dying in Continue mode with post-refund
+  `purse_dead = 120,000` LT (after `MarketAuctions.on_person_death` and talisman `sealing_job` refund), `2`
+  player-brewed breakthrough pills (`bound: true`), `2` aged breakthrough main herbs, `3` unbound equipped signature
+  artifacts, and `10` miscellaneous unbound items who saves and reloads while in `playthrough_status == "succession"`,
+  **THEN** `purse_dead` and all held items remain intact on `last_death.player_id` across the reload (not prematurely
+  settled into `Inheritance.heir_of` or Lost during `_end_life()`); **WHEN** `succeed_heir(heir_id)` selects a
+  `0`-Karma Luyện Khí (`r_heir = 0`) heir (even when `Inheritance.heir_of` would have named a different NPC), **THEN**
+  the heir costs `0` Karma, inherits exactly
+  `heir_purse = min(floor(120,000 × (1 − estate_tax_rate)), heir_purse_cap_by_realm[0])` (`200` LT) while the remaining
+  `119,800` LT routes via Living World Tick Formula F to the sect treasury or `W_dead` (`Formula H |gap| == 0`),
   inherits up to `heir_heirloom_max` (`3`) signature heirlooms and `heir_misc_item_cap` (`5`) non-breakthrough items,
-  and inherits **0** breakthrough pills and **0** breakthrough main herbs (excluded/over-cap unbound items become Lost
-  at the death place).
-- **AC-CK-24** [Integration] Rule 4b (Companion `"succession"` Holding Window). **GIVEN** a Continue-mode player with
-  `2` living Spirit Beasts (one Natal) and `1` Spirit Insect Colony who dies and saves while in
-  `playthrough_status == "succession"`, **WHEN** reloaded, **THEN** both beasts remain held on `last_death.player_id`
-  with `is_natal == false` and the colony remains intact; **WHEN** `succeed_heir(chosen_heir_id)` is called, **THEN**
-  eligible companions transfer to `chosen_heir_id` (and excess release to wilds / disband); **AND GIVEN** a second
-  reload where `succeed_rebirth()` or `end_playthrough()` is called instead, **THEN** all held beasts release to wilds
-  (`owner_id == ""`, `is_natal == false`) and `dead_player.insect_colonies` is cleared.
+  and inherits **0** breakthrough pills and **0** breakthrough main herbs (excluded/over-cap unbound items move to Lost
+  at the death place via `items_on_death`, alongside Rule 4b companion transfer to the same `heir_id`); **AND GIVEN** a
+  second reload from `"succession"` where `succeed_rebirth()` or `end_playthrough()` is called instead, **THEN** the
+  held material estate settles via standard Living World Tick Rule 9 / Formula F (`Inheritance.heir_of` if any, else
+  sect treasury / `W_dead`, plus `items_on_death`, `Formula H |gap| == 0`) alongside Rule 4b companion wild release /
+  colony clearing.
+- **AC-CK-24** [Integration] Rules 4a, 4b (Unified Estate & Companion `"succession"` Holding Window). **GIVEN** a
+  Continue-mode player with `2` living Spirit Beasts (one Natal) and `1` Spirit Insect Colony who dies and saves while
+  in `playthrough_status == "succession"`, **WHEN** reloaded, **THEN** both beasts remain held on
+  `last_death.player_id` with `is_natal == false`, the colony remains intact, and post-refund `purse_dead`/items remain
+  held; **WHEN** `succeed_heir(chosen_heir_id)` is called, **THEN** BOTH the bounded material estate (Rule 4a Formula D)
+  AND eligible companions transfer to `chosen_heir_id` (and excess release to wilds / disband); **AND GIVEN** a second
+  reload where `succeed_rebirth()` or `end_playthrough()` is called instead, **THEN** the held material estate settles
+  via standard Living World Tick Rule 9 / Formula F (`Inheritance.heir_of` if any, else sect/`W_dead` +
+  `items_on_death`), all held beasts release to wilds (`owner_id == ""`, `is_natal == false`), and
+  `dead_player.insect_colonies` is cleared.
 - **AC-CK-25** [Integration] Rule 4c (Core Formation+ Heir Natal Tenure Materialization). **GIVEN** a Core Formation
   NPC heir holding `natal_item_id != ""` with lazy `natal_base_seasons = 40`, `natal_anchor_season = 1200`,
   `natal_paused = false`, and `has_capability(3) == false`, **WHEN** `succeed_heir(heir_id)` runs at
   `season_index() == 1240`, **THEN** `player.natal_seasons` materializes to `80` (`40 + (1240 - 1200) × 1`),
   `player.natal_base_seasons == 0`, `player.natal_anchor_season == -1`, and advancing 1 season ticks
-  `player.natal_seasons` to `81` (zero wipe and zero double-count).
+  `player.natal_seasons` to `81` (zero wipe and zero double-count); **AND GIVEN** `natal_paused = true` with
+  `natal_base_seasons = 40` and `natal_anchor_season = -1`, **THEN** `player.natal_seasons` materializes to `40`
+  (`heir.natal_base_seasons`, preserving `heir.natal_paused == true` rather than reading `0` from `natal_seasons_eff`).
 - **AC-CK-18** [UI] **GIVEN** a Continue death, **THEN** the succession screen shows the epitaph, the candidates,
   rebirth with its origins and costs, the karma and the perk options. Screenshot: `codex-succession.png`.
 - **AC-CK-19** [UI] **GIVEN** a Codex with seen and known entries in each book, **THEN** the Codex screen shows them

@@ -505,7 +505,7 @@ place left by history, rule 15).
 | Combat | out | Encounters on the way; a flier's linh lực after the trip | Combat |
 | Item Database | in / out | Maps, jade slips and told secrets as clue items; resources mapped to materials and herbs | Item Database |
 | Quests | out | Places, arrival, travel time for its visit and deliver stages | Quests |
-| Heavenly Tribulation | out | The place's ground tags (biome, element shares) | Heavenly Tribulation |
+| Heavenly Tribulation | out | Location identity & laid formation preparation only (zero biome/element-share or place ground tags passed into fights per Combat rule 26; `travel-map.md:1201–1202`, `thien-kiep.md:356, 383`) | Heavenly Tribulation |
 | Đạo Đồ capabilities | in | #8 (seasons spent travelling also cultivate) and #21 (Blink Mark) | Đạo Đồ / Effects |
 | Debug Terminal, Game UI | out | The map display, stat blocks with each layer's line, the known map | UI |
 | Save/Load (#5) | out | Full 20-table snapshot of world state (scars, reserves, ownership, homes, works, secrets known, known maps) plus `game_seed`, not the static terrain — reconciled from seed-plus-delta (`TR-save-003`) to ratified `design/gdd/save-load.md` OQ `#4` Option A (Required ADR #1) | Save/Load (Approved, `save-load.md`) |
@@ -1182,7 +1182,7 @@ late in life; that shifts how many reach Nascent Soul and Hóa Thần (about 27 
 | Combat (#21) | Soft | Encounters on the way; a flier's pool on arrival | Approved; **no row for this system yet** |
 | Item Database (#13) | Soft | Maps, jade slips and told secrets as clue items; resources mapped to materials and herbs | GDD in review; **no row for this system yet** |
 | Quests (#31) | Soft | Places, arrival, travel time | Approved; lists this system |
-| Heavenly Tribulation (#22) | Soft | Ground tags (biome, element shares) | Approved for rules; lists this system |
+| Heavenly Tribulation (#22) | Soft | Location identity & laid formation preparation only (zero biome/element-share or place ground tags passed into fights per Combat rule 26; `thien-kiep.md:356, 383`) | Approved for rules; lists this system |
 | Đạo Đồ (#10) / Effects (#41) | Soft | Capabilities #8 (travel cultivates) and #21 (Blink Mark) act on travel | In review / approved; Đạo Đồ lists it |
 | Debug Terminal (#36), Game UI (#37), Guidance (#35) | Soft | The map, stat blocks with each layer's line, the known map, herb fit lines | `#36` Approved (`debug-terminal.md`), `#35` Designed (`guidance-layer.md`), `#37` UX specs |
 | Balance Harness (#33) | Hard | Map targets on the one map; the Realms re-run with the uncapped match | Approved (`design/gdd/balance-harness.md`) |
@@ -1281,7 +1281,7 @@ finished (with the user's approval). Realms' existing rows also need wording for
 | `design/gdd/character-stats.md` | `travel_speed_pct`; divine sense (Formulas C); `density_bonus` (tree and items only) |
 | `design/gdd/combat.md`, `combat-defence.md` | Encounters on the way; the linh lực pool a flier arrives with |
 | `design/gdd/item-database.md` | Maps, jade slips and told secrets as clue items; material and herb values; the `linh_thach_max` ladder (`events_budgets.json`) |
-| `design/gdd/quests.md`, `thien-kiep.md` | Travel time for visit stages; ground tags |
+| `design/gdd/quests.md`, `thien-kiep.md` | Travel time for visit stages; tribulation location identity & laid formation preparation only (no biome/place ground tags per Combat rule 26) |
 | `design/gdd/dao-do.md`, `effects.md` | Capabilities #8 (travel cultivates), #15 (formation levels) and #21 (Blink Mark) |
 | `design/gdd/talismans.md` | `#18` (**Approved**): F7 World Utility travel toggles — `suc_dia` (Formula D piecewise `2.0` s cutoff), `an_than` (Formula E `s ≤ 3` `0.50×` hazard), departure `p_keep` RNG order `(1) suc_dia → (2) an_than`, universal multi-stack deduction order |
 | `design/gdd/spirit-beasts.md` | `#19` (**Approved**): Rule 6 single highest eligible (`injured_seasons == 0` AND `loyalty >= loyalty_min`) `mount` `travel_speed_pct` (Formula D, non-stacking) & automatic owned-beast relocation on `travel()`, `teleport()`, `blink()` |
@@ -1782,7 +1782,7 @@ Evidence: `tests/unit/travel_map/`, `tests/integration/travel_map/`, `production
 - **AC-TM-124** [Harness] The Realms bot re-run with the match in holds the NPC targets: 1 in 8 / 12 / 15 / 20. Realms
   owns the numbers. This GDD blocks on the run.
 - **AC-TM-125** [Integration] Quests and Heavenly Tribulation. A Quests `visit` stage's travel time equals Formula D's T
-  for the same route. Tribulation reads the biome and stacked shares of the place where it happens.
+  for the same route. Tribulation passes strictly `["tribulation"]` plus laid formation preparation at the place where it happens (zero biome/element-share or place ground tags per Combat rule 26; `thien-kiep.md` `AC-TK-23`).
 
 ### Map targets [Harness], FX-TM-MAP
 

@@ -341,25 +341,35 @@ Remembers", needs a death to leave a feud, a rescue to leave a debt, and a disci
     - **`errands_max` counts errands in progress at once** (sent this season or earlier and not yet resolved), set by
       the **player's** realm whatever the disciple count, with at most one per disciple. Each is a Quests Errand-tier quest that a disciple completes for the player, resolved
       by the Event Engine.
-    - Sending costs `errand_cost` in linh thạch, set by the **higher of the player's and the disciple's realm**. It
-      is paid when sent and **burned** (CD-GDD-ALIGN, Pillar 4). The stone share of a resolved errand's reward is
-      refunded out of that burn (it is the payer), so the net burn is the cost less the stone share. **The items are
-      minted** as raw commons at their Item Database price when the errand resolves; no market stock and no NPC purse
-      is touched. Conservation: goods minted at price equal the net stones burned (a 1:1 stone-to-goods sink, with no
-      leakage). The stone share is `floor(0.2 × B_errand)` and the items take at most `B_errand` less that share.
+    - Sending costs `errand_cost` in linh thạch, set by the **higher of the player's and the disciple's realm**. On
+      send, `errand_cost` is **escrowed** from the player's purse onto the pending errand record (**not burned yet**,
+      `ΔM == 0`, `player_net == 0`, Formula H `|gap| == 0`). On successful resolution (CD-GDD-ALIGN, Pillar 4;
+      amended 2026-11-29 for Formula H conservation), `stone_share = floor(0.2 × B_errand)` is **refunded** from the
+      escrow to the player's purse, and the net remainder `net_burn = errand_cost − stone_share` is burned via
+      **`MoneyLedger.player_pay(db, c, "", net_burn, "burn_fees")`** (deducting from escrow, crediting
+      `burned["burn_fees"] += net_burn`, and decrementing `player_net -= net_burn` together so Formula H `|gap| == 0`
+      and `ΔM == 0` on-continent, with zero reverse-burn or off-ledger stone minting). **The items are sourced from
+      regional market stock/production** (`WorldEconomy` regional raw-common stock at the errand's region) rather than
+      minted off-ledger, valued at Item Database price up to `B_errand − stone_share` (clamped to available regional
+      supply; no NPC purse is touched).
     - The reward budget is `B_errand = floor(errand_margin × errand_cost)` (1.0 × cost; Formula F, round 5: no
-      `min` with `B_quests`, which always exceeds the cost at the Errand tier). The reward is money and items from
-      that budget only, the items being raw market commons: no outcome that Quests does not charge to B (relationship, access, `tu_vi`, insight, lasting
-      gain) and no world outcome of Quests rule 17 (`wealth`, `standing`).
-    - Errand items are a goods faucet, owed to the world-economy plan.
+      `min` with `B_quests`, which always exceeds the cost at the Errand tier). The reward is money (refunded from
+      escrow) and raw market commons (drawn from regional market stock/production) from that budget only: no outcome
+      that Quests does not charge to B (relationship, access, `tu_vi`, insight, lasting gain) and no world outcome of
+      Quests rule 17 (`wealth`, `standing`).
+    - Errand items draw from regional market stock/production (never off-ledger minting), and net errand stone burns
+      route via `MoneyLedger.player_pay(..., "burn_fees")` (Formula H `|gap| == 0`; Open Question 7).
     - Errands are worth sending for the travel they save: at Item Database price an errand returns at most its cost,
       about 0.68 of it if sold, and raw commons are bought at the Market's bulk price (`bulk` 1.10), so stones and
       goods the player would otherwise buy are worth up to about 1.08 × the cost, a small discount on goods fetched
       without travelling, bounded by `errands_max` a season (Formula F; `errand_margin` is tuned by the Open Question
       3 balance run).
-    - A disciple on an errand cannot be sent again until it resolves. An errand that fails or lapses pays nothing
-      (its whole cost stays burned), like a disciple's death.
-    - If a disciple dies on an errand, its cost is not refunded and its reward is lost.
+    - A disciple on an errand cannot be sent again until it resolves. An errand that fails or lapses pays nothing:
+      its **full `errand_cost`** is burned from escrow via `MoneyLedger.player_pay(db, c, "", errand_cost, "burn_fees")`
+      (`|gap| == 0`), like a disciple's death.
+    - If a disciple dies on an errand, its full `errand_cost` is burned from escrow via
+      `MoneyLedger.player_pay(db, c, "", errand_cost, "burn_fees")` (`|gap| == 0`), nothing is refunded, and its
+      reward is lost.
 
     **Help calls (kết nghĩa):**
     - Each sworn sibling within one travel step rolls `p_help` (Formula F). Of those who answer, the one with the
@@ -649,8 +659,8 @@ The tie_hooks are defined as:
 | errands_max | int | 2 / 3 / 4 / 6 / 8 by the player's realm | data file *(guess)* | Errands in progress at once (sent this season or earlier, not yet resolved), whatever the disciple count, one per disciple (a payout bound, not a bond cap; user decision 2026-11-21) |
 | errand_margin | float | 1.0 (safe 0.6–1.0) | data file *(guess)* | An errand's reward budget (at Item Database price) as a multiple of its cost. At 1.0 the budget never exceeds the cost at price; goods used rather than sold are worth up to 1.08 of it at bulk prices (a small bounded discount, not a stone profit); above 1.0 errands would be a profit |
 | B_quests | int | Quests Formulas A | Quests | Not used by `B_errand`; Quests' Errand-tier budget is far above `errand_cost`, so the errand budget is set here |
-| errand_cost, favour_cost | int | `stip_r` × the multiplier | calculated | Linh thạch, burned when paid (an errand's stone share is refunded from its burn when it resolves); `stip_r` is the Sects stipend per season by realm (3 / 20 / 50 / 325 / 2,500, Sects anchors) |
-| errand_cost_mult | float | 1.0 | data file *(guess)* | One season's stipend per errand, at the higher of the two realms: a price scale only, burned when paid; nobody receives it (no NPC purse is credited) |
+| errand_cost, favour_cost | int | `stip_r` × the multiplier | calculated | Linh thạch: `errand_cost` is escrowed on send (`ΔM == 0`), refunds `stone_share = floor(0.2 × B_errand)` from escrow on success, and burns net `errand_cost − stone_share` (or full `errand_cost` on fail/lapse/death) via `MoneyLedger.player_pay(db, c, "", net_burn, "burn_fees")` (Formula H `|gap| == 0`); `favour_cost` burns via `MoneyLedger.player_pay(db, c, "", favour_cost, "burn_fees")` when paid; `stip_r` is the Sects stipend per season by realm (3 / 20 / 50 / 325 / 2,500, Sects anchors) |
+| errand_cost_mult | float | 1.0 | data file *(guess)* | One season's stipend per errand, at the higher of the two realms: a price scale only, escrowed on send and net-burned via `MoneyLedger.player_pay(..., "burn_fees")` on resolution; nobody receives it (no NPC purse is credited) |
 | avenger_max, gratitude_max | int | 1 each a season | data file *(guess)* | Event Engine draws from the avenger and gratitude pools (rule 15b) |
 | op | int | −100 – 100 | NPC Traits F3 | The sibling's opinion of the caller |
 
@@ -659,7 +669,7 @@ The tie_hooks are defined as:
 price, so at that price no more than the cost. The items are raw market commons, bought at the bulk price (1.10), so
 stones plus goods are worth 0.2 + 0.8 × 1.10 = **1.08** of the cost to a player who would otherwise buy them (retail
 goods at `buy_markup` 1.5 would be 1.40, which is why errand items are limited to commons): a small discount on
-goods, not a stone profit, since the stone share is paid out of the burn. Sold at Quests' 20 % stones and
+goods, not a stone profit, since the stone share is refunded from escrow and the remainder burned via `burn_fees`. Sold at Quests' 20 % stones and
 80 % items with items at 0.6 of price (Quests Formulas A, value check), it returns at most 0.68 × 1.0 = **0.68** of
 its cost, however many disciples. What they buy is goods fetched without the player travelling.
 **Example:** a Kết Đan sworn sibling with opinion 65 (kết nghĩa 40 + friend 25 at full): (65 − 30) / 70 = **0.5**.
@@ -757,7 +767,7 @@ avenger and gratitude events, at most `avenger_max` and `gratitude_max` a season
   `favour_call_seasons`; refusing is a slight (rule 15a). Sixteen siblings give sixteen calls, each repaid in deeds.
 - **Farming disciples for errands:** pinned overflow lets a player take any number of disciples, so the count of
   disciples is not the bound. `errands_max` (by the player's realm) and one errand per disciple bound the errands a
-  season; each costs `errand_cost` at the higher realm, burned; and the reward is money and items only, capped at
+  season; each costs `errand_cost` at the higher realm, escrowed on send and net-burned via `burn_fees` on resolution; and the reward is money and items only, capped at
   `errand_margin` (1.0) × the cost at price, no more than the cost at price, a loss once sold, and a discount on goods when used at market prices (Formula F). Owner of the reward contents:
   Quests and Event Engine.
 - **Farming standing or cultivation through errands:** errands carry no relationship, access, `tu_vi`, insight,
@@ -792,7 +802,7 @@ avenger and gratitude events, at most `avenger_max` and `gratitude_max` a season
 | NPC Interaction & Dialogue (#30) | Soft | The player's bond verbs and their acceptance gates (rule 11 there); the repay verb asks the creditor for a deed that clears a debt (rule 14) or, optionally, pays `favour_cost` to clear an owed favour (rule 15a); meeting writes the met list (rule 6) | Yes |
 | Power Rankings (#44) | Soft | World-fight results: rating gap, injury, kill | Yes |
 | Sects & Missions (#26) | Soft | Taking disciples, ranks (notability) and rank loss, sect succession | Yes |
-| World economy plan (`production/plans/world-economy.md`) | Soft | Errand items are a goods faucet; the `errand_cost` and `favour_cost` burns are stone sinks not on the user's sink list (Open Question 7) | Plan |
+| World economy plan (`production/plans/world-economy.md`) & Regional Economy (#43) | Soft | Errand raw-common items draw from regional market stock/production (never off-ledger minting); net `errand_cost` and `favour_cost` burns route via `MoneyLedger.player_pay(..., "burn_fees")` with Formula H `|gap| == 0` (Open Question 7) | Plan / Approved |
 | World Generation & History (#27) | Soft | Authored ties of the cast (10 master ties, parents); generated kin and masters (`master_share`) | Yes |
 | Realms & Bottlenecks (#8) | Soft | Realms for notability and the master hook; deaths by lifespan | Yes |
 
@@ -1288,9 +1298,8 @@ of their group.
   - **GIVEN** a Trúc Cơ player (`errands_max` 3) with 5 Trúc Cơ disciples (stipend 20), 100 linh thạch and
     `B_quests` 60, **WHEN** the player sends errands in one season, **THEN**:
     - 3 are sent and a 4th is refused, and a disciple already out on an errand cannot be sent again;
-    - each sent errand lowers the world's stone total by 20 at send and raises it by the stone share of its reward
-      (4 of 20) when it resolves;
-    - each reward budget is 20 (`floor(1.0 × 20)`, whatever `B_quests` is), and no errand plan holds a relationship, access, `tu_vi`, insight, lasting-gain,
+    - each sent errand escrows `20` linh thạch from the player's purse on send (`ΔM == 0`, `burned == 0`, Formula H `|gap| == 0`); on successful resolution (`B_errand = 20`), `stone_share = floor(0.2 × 20) = 4` is refunded from escrow to the player's purse and `net_burn = 16` is burned via `MoneyLedger.player_pay(db, c, "", 16, "burn_fees")` (`burned["burn_fees"] += 16`, `player_net -= 16`, `ΔM == 0`, `|gap| == 0`), while on fail, lapse, or disciple death the full `20` burns via `MoneyLedger.player_pay(db, c, "", 20, "burn_fees")` (`|gap| == 0`);
+    - each reward budget is 20 (`floor(1.0 × 20)`, whatever `B_quests` is), raw-common reward items are sourced from regional market stock/production (never off-ledger minted), and no errand plan holds a relationship, access, `tu_vi`, insight, lasting-gain,
       `wealth` or `standing` outcome.
   - A Luyện Khí disciple of this player costs 20, not 3.
   - **GIVEN** a purse of 19, **THEN** no errand can be sent and the purse stays 19.
@@ -1344,4 +1353,4 @@ of their group.
 | 4 | A person as a Combat companion source needs a power share (Combat Formula J reads Spirit Beasts' share). Who owns it, and is it the companion's power number over the owner's? | Combat | Before building rule 15a |
 | 5 | ~~Successor play~~ **Answered 2026-11-21 by Codex & Karmic Carryover (#12) rule 4:** in Continue mode the player may go on as a living child or disciple (rule 13 runs first; the heir keeps their own ties, at a karma cost by realm) or as a reborn stranger | user | Answered |
 | 6 | Do NPC-to-NPC sworn siblings and đạo lữ fight for each other in Power Rankings world fights (rating rolls), or only in the player's fight events? | Power Rankings | Later |
-| 7 | The `errand_cost` and `favour_cost` burns are stone sinks from the CD-GDD-ALIGN gate, not from the user's sink list (formation fuel, crafting, cave abode, fields). Keep them as fees, or route them into a listed sink? | user | Before building rule 15a |
+| 7 | **Conservation fixed 2026-11-29 (Locked Ruling A3 / R2-4):** `errand_cost` is escrowed on send (`ΔM == 0`), refunds `stone_share = floor(0.2 × B_errand)` from escrow on success, and burns net `errand_cost − stone_share` (or full `errand_cost` on fail/lapse/death) via `MoneyLedger.player_pay(db, c, "", net_burn, "burn_fees")` (`|gap| == 0`), while errand raw-common items draw from regional market stock/production (no off-ledger minting). Remaining policy choice: keep `errand_cost` and `favour_cost` under `burn_fees`, or route them into a listed sink (formation fuel, crafting, cave abode, fields)? | user | Before building rule 15a |
