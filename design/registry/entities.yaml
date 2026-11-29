@@ -322,7 +322,7 @@ formulas:
     source: design/gdd/canh-gioi.md
     referenced_by:
       - design/gdd/canh-gioi.md
-      - design/quick-specs/progression-and-edges.md
+      - design/gdd/progression-edges.md
     variables:
       - P_C
       - B
@@ -421,7 +421,7 @@ formulas:
     source: design/gdd/dao-do.md
     referenced_by:
       - design/gdd/dao-do.md
-      - design/quick-specs/progression-and-edges.md
+      - design/gdd/progression-edges.md
       - design/gdd/canh-gioi.md
     variables:
       - S
@@ -442,7 +442,7 @@ formulas:
     source: design/gdd/dao-do.md
     referenced_by:
       - design/gdd/dao-do.md
-      - design/quick-specs/progression-and-edges.md
+      - design/gdd/progression-edges.md
     variables:
       - a_max
       - base_step
@@ -3591,6 +3591,87 @@ formulas:
     notes: "NPC Builds F8, Rules 9c & 11b. Closes #19 OQ #1 (flag-gated bounded procedural beasts/colonies + 21 authored beasts with conserved BeastKeeper.npc_season upkeep) and wires dedicated is_beast creature compilation in FighterCompiler."
     added: 2026-11-29
     revised: ""
+  - name: co_duyen_pulse_and_weights
+    status: active
+    source: design/gdd/progression-edges.md
+    referenced_by:
+      - design/gdd/progression-edges.md
+      - design/gdd/event-engine.md
+      - design/gdd/travel-map.md
+      - design/gdd/modifiers.md
+      - design/gdd/linh-can.md
+    variables:
+      - b_cd0
+      - co_duyen_pct
+      - co_duyen_per_realm
+      - co_duyen_used
+      - f_lo
+      - f_hi
+      - discovery_scale
+      - discovery_mult_max
+      - detect_chance_cap
+      - DS
+      - H
+    output_range: "b_cd >= 0.0; f_cd in [0.1, 10.0]; m_disc in [1.0, 2.0]; p_detect_eff in [0.0, 0.99]"
+    expression: "co_duyen_left(r) = max(0, co_duyen_per_realm[r] - co_duyen_used[r]); b_cd = b_cd0 * max(0.0, 1.0 + co_duyen_pct / 100.0) if (edge_on and at_bottleneck and co_duyen_left(r) > 0) else 0.0; f_cd = clamp(1.0 + co_duyen_pct / 100.0, f_lo, f_hi); m_disc = clamp(1.0 + discovery_scale * max(0.0, co_duyen_pct) / 100.0, 1.0, discovery_mult_max); p_detect_eff = min(detect_chance_cap, (DS / (DS + H)) * m_disc)"
+    notes: "Progression Edges F3-F4 (Q1 3-channel co_duyen_pct semantics + Q3a grant-time co_duyen_used): bottleneck pulse bonus, Event Engine #23 co_duyen pulse weight inside Formula B, and Travel & Map #25 discovery lift inside Formula F. Closes modifiers.md:1038 and informs linh-can.md OQ #2."
+    added: 2026-11-29
+    revised: ""
+  - name: npc_edge_score
+    status: active
+    source: design/gdd/progression-edges.md
+    referenced_by:
+      - design/gdd/progression-edges.md
+      - design/gdd/npc-builds.md
+      - design/gdd/canh-gioi.md
+    variables:
+      - elements
+      - variants
+      - sect_rank
+      - background
+      - perks
+    output_range: "[0.0, 1.0]"
+    expression: "e_root = clamp((avg(elements) - 60) / 30, 0.0, 1.0) * 0.35; e_var = min(len(variants) * 0.10, 0.20); e_sect = sect_rank_weight.get(sect_rank, 0.0); e_family = 0.30 if background == 'rich_family' else 0.0; e_blessing = count(valid perks) * 0.35; e = min(e_root + e_var + e_sect + e_family + e_blessing, 1.0)"
+    notes: "Progression Edges F5 (Q4, Rule 9): evaluates strictly innate rec.linh_can.elements purity (ignoring Dao Do road purity) and derives cast rich_family from rich_family_upbringings = ['clan_heir', 'mortal_noble'] (93 living cast, closing #24 OQ #5)."
+    added: 2026-11-29
+    revised: ""
+  - name: npc_step_chance_extended
+    status: active
+    source: design/gdd/progression-edges.md
+    referenced_by:
+      - design/gdd/progression-edges.md
+      - design/gdd/canh-gioi.md
+      - design/gdd/dao-do.md
+      - design/gdd/living-world-tick.md
+    variables:
+      - base_g
+      - max_g
+      - e_raw
+      - k_g
+      - p_cap
+      - lv_med
+      - step_per_level
+    output_range: "[0.032, 0.70]"
+    expression: "p_cap = sum(p_step_add(id) for id in rec.capabilities) (Cap #6=0.03, #22=0.05, #23=0.05; max 0.13); p_hall = lv_med * step_per_level; p_step = clamp(base_g + min(e_raw, 1.0)^k_g * (max_g - base_g) + p_cap + p_hall, base_g, max_g)"
+    notes: "Progression Edges F6 (Q4 + PE-B04 + PE-B05): extends canh-gioi.md Formula C2 with canonical Cap #6 p_step_add = 0.03 (max sum +0.13), live meditation_chamber (+0.005/lvl via consistent db passing), and authored p.fates[g] override (0 RNG draws when authored)."
+    added: 2026-11-29
+    revised: ""
+  - name: npc_perk_lifespan
+    status: active
+    source: design/gdd/progression-edges.md
+    referenced_by:
+      - design/gdd/progression-edges.md
+      - design/gdd/living-world-tick.md
+      - design/gdd/character-stats.md
+    variables:
+      - base_life
+      - lifespan_bonus_curved
+      - perk_life_pct
+    output_range: "[0.0, 2400.0+]"
+    expression: "L_npc = (base_life[r] + lifespan_bonus_curved(r, p.lifespan_bonus)) * max(0.0, 1.0 + perk_life_pct(p) / 100.0)"
+    notes: "Progression Edges F7 (PE-B07, Rule 9f): lightweight O(1)-when-empty NPC perk lifespan_pct multiplier in WorldTicker.tick() (tho_nguyen +20%) without constructing a StatSheet."
+    added: 2026-11-29
+    revised: ""
 constants:
   - name: root_count_weights
     status: active
@@ -3886,7 +3967,7 @@ constants:
     source: design/gdd/canh-gioi.md
     referenced_by:
       - design/gdd/canh-gioi.md
-      - design/quick-specs/progression-and-edges.md
+      - design/gdd/progression-edges.md
     value: [0.04, 0.045, 0.02, 0.0225]
     unit: chance per pill attempt
     notes: "QR->FE, FE->CF, CF->NS, NS->DT. Changed 2026-11-04 (cross-GDD review 04g: failure insight and the q-extras ceiling; was 0.06 x4, earlier 0.06 / 0.16 / 0.20 / 0.15). First-attempt q 0.1025 / 0.1075 / 0.0825 / 0.085 (0.2225 / 0.2275 / 0.2025 / 0.205 with Dao Cot)."
@@ -3920,7 +4001,7 @@ constants:
     source: design/gdd/canh-gioi.md
     referenced_by:
       - design/gdd/canh-gioi.md
-      - design/quick-specs/progression-and-edges.md
+      - design/gdd/progression-edges.md
     value: [0.004, 0.0037, 0.0037, 0.003]
     unit: chance per bare attempt
     notes: "No bonuses apply; bare_attempt_cap bounds the total at about 0.012 per realm step."
@@ -3932,7 +4013,7 @@ constants:
     referenced_by:
       - design/gdd/canh-gioi.md
       - design/gdd/character-stats.md
-      - design/quick-specs/progression-and-edges.md
+      - design/gdd/progression-edges.md
     value: 15
     unit: heart demon per failed attempt
     notes: "Lands before the qi deviation roll; bare failures too."
@@ -4295,7 +4376,7 @@ constants:
     source: design/gdd/canh-gioi.md
     referenced_by:
       - design/gdd/canh-gioi.md
-      - design/quick-specs/progression-and-edges.md
+      - design/gdd/progression-edges.md
     value: 5
     unit: percentage points
     notes: "Phá Cảnh Phù; on at most one held pill attempt per realm step (per_realm_step 1), never on bare attempts or #23's extra roll; worth about +0.04 on a gate's mean. Changed 2026-11-04 (cross-GDD review 04f and the canh-gioi eighth pass; was 10 pp, one per attempt)."
@@ -4339,7 +4420,7 @@ constants:
     referenced_by:
       - design/gdd/canh-gioi.md
       - design/gdd/dao-do.md
-      - design/quick-specs/progression-and-edges.md
+      - design/gdd/progression-edges.md
     value: "player edge 0.70/0.70/0.30/0.20; no edge 0.30 at the first two gates; NPC arrival means 1 in 8 / 12 / 15 / 20"
     unit: realm-step success
     notes: "Baseline / player edge, as means over the birth mix (per element count 1-5 at QR->FE: baseline 0.25/0.30/0.36/0.42/0.49, edge 0.66/0.71/0.75/0.79/0.84; the edge needs about 1.2-1.4 gift pills per gate (1.42 / 1.19 / 1.35 / 1.29); figures from the canh-gioi entry-age model, 2026-11-04); the Deity Transformation target includes the Heavenly Tribulation."
@@ -4538,7 +4619,7 @@ constants:
     source: design/gdd/dao-do.md
     referenced_by:
       - design/gdd/dao-do.md
-      - design/quick-specs/progression-and-edges.md
+      - design/gdd/progression-edges.md
     value: 0.15
     unit: share of NPCs per realm
     notes: "Target ceiling for NPCs holding any hidden cluster."
@@ -8157,3 +8238,95 @@ constants:
     notes: "Retired in Phase B1 (NPC Builds rule 3c): BuildGenerator stops writing legacy c.traits in favor of NpcTraits v2 c.npc_traits while preserving legacy read compatibility."
     added: 2026-11-29
     revised: "2026-11-29"
+  - name: protagonist_breakthrough_bonus_by_gate
+    status: active
+    source: design/gdd/progression-edges.md
+    referenced_by:
+      - design/gdd/progression-edges.md
+      - design/gdd/canh-gioi.md
+      - design/gdd/character-stats.md
+    value: [18, 9, 2, 4]
+    unit: percentage points
+    notes: "Protagonist gate bonus ('Thien menh: nhan vat chinh') at Gates 0..3 (pill attempts only; 0 at DT r=4), emitted as KIND_PERK in unified StatSheet.build()."
+    added: 2026-11-29
+    revised: ""
+  - name: co_duyen_per_realm
+    status: active
+    source: design/gdd/progression-edges.md
+    referenced_by:
+      - design/gdd/progression-edges.md
+      - design/gdd/event-engine.md
+    value: [3, 3, 2, 2]
+    unit: gifts per realm
+    notes: "Max granted bottleneck co duyen gifts per realm (gates 0..3; r=4 deprecated). Charged strictly on gift grant (Q3a)."
+    added: 2026-11-29
+    revised: ""
+  - name: co_duyen_template_weights
+    status: active
+    source: design/gdd/progression-edges.md
+    referenced_by:
+      - design/gdd/progression-edges.md
+      - design/gdd/event-engine.md
+      - design/gdd/canh-gioi.md
+    value: {co_duyen_di_dan: 45, co_duyen_linh_duoc: 40, co_duyen_chi_diem: 15, co_duyen_ngo_dao: 50, cooldown_seasons: 2}
+    unit: weight and seasons
+    notes: "Bottleneck co duyen template weights (45 pill / 40 missing herb / 15 talisman with 0.5x if holding/spent pha_canh / 50 DT insight co_duyen_ngo_dao at realm==3 & !has_insight) and 2-season per-template cooldown (Q3b-c; closes canh-gioi.md:947, 970-973)."
+    added: 2026-11-29
+    revised: ""
+  - name: co_duyen_discovery_params
+    status: active
+    source: design/gdd/progression-edges.md
+    referenced_by:
+      - design/gdd/progression-edges.md
+      - design/gdd/travel-map.md
+    value: {discovery_scale: 0.5, discovery_mult_max: 2.0, detect_chance_cap: 0.99}
+    unit: multiplier and chance
+    notes: "Q1 Channel 3 parameters in character_edges.json:co_duyen converting positive co_duyen_pct into Travel & Map Formula F secret/clue detection lift while preserving p_detect_eff < 1.0."
+    added: 2026-11-29
+    revised: ""
+  - name: safe_failure_tam_ma_mult
+    status: active
+    source: design/gdd/progression-edges.md
+    referenced_by:
+      - design/gdd/progression-edges.md
+      - design/gdd/canh-gioi.md
+      - design/gdd/effects.md
+    value: 0.5
+    unit: multiplier
+    notes: "Externalized heart-demon multiplier on failed breakthrough when safe_failure (Bat Diet Dao Tam) is active (15 * 0.5 = 7.5 raw tam ma)."
+    added: 2026-11-29
+    revised: ""
+  - name: plan_herb_age_search_cap
+    status: active
+    source: design/gdd/progression-edges.md
+    referenced_by:
+      - design/gdd/progression-edges.md
+      - design/gdd/event-engine.md
+    value: 500.0
+    unit: years
+    notes: "Externalized loop cap in character_edges.json:player for EventResolver plan_herb age search (previously hardcoded 500.0 in event_resolver.gd)."
+    added: 2026-11-29
+    revised: ""
+  - name: npc_cap_p_step_add
+    status: active
+    source: design/gdd/progression-edges.md
+    referenced_by:
+      - design/gdd/progression-edges.md
+      - design/gdd/dao-do.md
+      - design/gdd/canh-gioi.md
+    value: {cap_6: 0.03, cap_22: 0.05, cap_23: 0.05, max_sum: 0.13}
+    unit: probability
+    notes: "Q4 canonical Capability gate-fate bonuses in dao_do_capabilities.json (Cap #6=0.03, #22=0.05, #23=0.05; max sum +0.13)."
+    added: 2026-11-29
+    revised: ""
+  - name: destiny_perk_ids
+    status: active
+    source: design/gdd/progression-edges.md
+    referenced_by:
+      - design/gdd/progression-edges.md
+      - design/gdd/codex-karmic-carryover.md
+    value: [dao_cot, co_ngoc_tan_hon, linh_can_thuan_tinh, to_truyen_linh_dien, dan_tam, tho_nguyen, bat_diet_dao_tam, thien_do_ky_duyen]
+    unit: stable perk IDs
+    notes: "Q2 frozen 8-perk pool preserved verbatim for #12 Codex 3 + perk_extra (max 6/8)."
+    added: 2026-11-29
+    revised: ""
