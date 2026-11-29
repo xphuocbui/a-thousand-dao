@@ -249,7 +249,7 @@ author's reading and wait for confirmation (Open Questions).
 
     | Effect | Lowest tier | Limit |
     |---|---|---|
-    | `wealth` | Errand | An NPC gains or loses spirit stones, at most `world_wealth_share` of B |
+    | `wealth` | Errand | An NPC gains or loses spirit stones, at most `world_wealth_share` of B, routed strictly through `MoneyLedger.transfer` between real holders (Formula H; balance-clamped, zero off-ledger minting) |
     | `standing` | Errand | The player's standing with a sect moves by up to `world_standing_max`; Sects owns the per-(sect, player) float table (`design/gdd/sects.md` F10) |
     | `injury` | Ordinary | An NPC loses up to `world_injury_max` of its vitality |
     | `rank` | Major | An NPC's `sect_rank` moves one step. A sect head's rank never moves, and nobody becomes head this way |
@@ -265,6 +265,11 @@ author's reading and wait for confirmation (Open Questions).
     A plan holds at most `world_effects_max` entries for each ending (`death` counts under `completed`), across all
     roles. The player is never affected. An effect on a dead NPC is skipped. The `wealth` limit applies to each entry,
     and the `offerer_ties` split is one entry. These write fields the Living World owns (**provisional**).
+
+    **`outcomes` `wealth` conservation (`MoneyLedger`, Locked Ruling A3, 2026-11-29).** Every `wealth` outcome (gain or loss) moves spirit stones strictly through `MoneyLedger.transfer(from_holder, to_holder, amount, "quest_outcome")` between real holders, clamped to `from_holder`'s live balance — **zero off-ledger World DB minting** — preserving Regional Economy Formula H (`|gap| == 0`; off-continent when `WorldEconomy` has `0` markets, purse updates fall back to direct adjustment):
+    - **Positive `wealth` gain (`offerer`, `offerer_ties`, `adversary`, `adversary_ties`):** If the same ending also carries an opposing-side `wealth` loss, draw from the losing party's purse (`"person:<id>"`) first (balance-clamped); any remaining positive gain draws from the local market's commons pool (`"pool:<sect_id>"` of the offer place's market, or the recipient's home market if none), balance-clamped (`actual = min(amount, balance(from))`; if the pool is empty or off-market, `0` transfers).
+    - **Negative `wealth` loss:** Transfers from the affected NPC's purse (`"person:<id>"`) to the opposing party's purse when paired with an opposite-side gain, otherwise to the local market's commons pool (`"pool:<sect_id>"`), clamped to the NPC's live purse balance (never negative).
+    - **Tie splits (`offerer_ties` / `adversary_ties`):** Split `actual` evenly and rounded down (`floor(actual / k)` per living tie) across the living ties via `MoneyLedger.transfer`, so total moved never exceeds the payer's available balance.
 
     Every ending is logged as a new World DB event naming the people involved, and the source fact follows rule 7. The
     new event can source later offers from anyone who passes rule 15. An NPC turned hostile cannot offer the player a
@@ -424,7 +429,7 @@ allows.
 
 An Errand pays a little below missions in money, an Ordinary quest about level, and the two rare tiers above them. The
 edge of a low-tier quest is the items themselves, access and relationships. At the default `stage_reward_share` 0.30, stage pay is below mission income (0.375 to 0.75 `I_r` per season at face value). At the 0.4 limit, Legendary face value reaches 1.0 `I_r`, and 0.68 once sold,
-so taking a quest only for its stage pay and abandoning always loses to missions. The value check is gross: a `deliver` stage hands over goods worth up to `deliver_share` of B and a `craft` stage costs materials, so the net is lower. Gains from an `outcomes` `wealth` entry are not drawn from anywhere: an NPC's `wealth` rises as a World DB write with no source, up to `world_wealth_share` of B, which is small against the economy (Open Question 9).
+so taking a quest only for its stage pay and abandoning always loses to missions. The value check is gross: a `deliver` stage hands over goods worth up to `deliver_share` of B and a `craft` stage costs materials, so the net is lower. Every `outcomes` `wealth` entry (up to `world_wealth_share` of B) routes strictly through `MoneyLedger.transfer` between real holders — drawing from the opposing party's purse (when paired) or the local market's commons pool (`"pool:<sect_id>"`), balance-clamped with zero off-ledger World DB minting — so world money `M` is conserved under Regional Economy Formula H (`|gap| == 0`, Locked Ruling A3, 2026-11-29; Rule 17, Open Question 9).
 
 **Examples:**
 - Qi Refining ordinary, `event`, `craft`, `deliver`, no travel: S_plan 4, B = min(60, 80) = **60**. Stages pay 4 and 9, the last pays **47**, and at most 12 of the 60 may be stones.
@@ -652,6 +657,7 @@ its master **−15** and its sect head **−7**.
 | Localization (#34) | Soft | Rule 7 (`TR-quests-001`): `(template_id, variant_idx, bound_params)` persistence for mid-save locale switching while keeping frozen quest plans unchanged | Designed (`localization.md`); lists this system |
 | Artifact Refining (#16) | Soft | `craft` stages satisfied by Custom or Named Forging; `bound: true` artifact `Discard / Relinquish` guard refuses active quest targets | Approved (`artifact-refining.md`); lists this system |
 | Talismans (#18) | Soft | `craft` stages satisfied by talisman crafting; *Phù Bảo* reward drops | Approved (`talismans.md`); lists this system |
+| Regional Economy & Trade (#43) | Hard | `MoneyLedger.transfer` conservation (Formula H) for all `outcomes` `wealth` gains and losses from real holders (opposing purse or local `"pool:<sect_id>"`, balance-clamped; zero off-ledger minting, Locked Ruling A3) | Approved (`regional-economy-trade.md`); lists this system |
 
 **Downstream (these need this system).**
 
@@ -721,6 +727,7 @@ All of these work in the Debug Terminal first, with numbered menus as elsewhere.
 | Rules 3, 4 | localization.md Rule 7 (`TR-quests-001`) | `(template_id, variant_idx, bound_params)` persistence for mid-save locale switching on frozen quest plans | Read / render contract |
 | Rules 5, 10 | artifact-refining.md | `craft` stages satisfied by Custom/Named Forging; `bound: true` discard guard against active quest targets | Bidirectional |
 | Rules 5, 9 | talismans.md | `craft` stages satisfied by talisman crafting; *Phù Bảo* reward drops | Bidirectional |
+| Rule 17, Formulas A | regional-economy-trade.md Formula H | `MoneyLedger.transfer` balance-clamped transfers for `outcomes` `wealth` (zero off-ledger minting, Locked Ruling A3) | Bidirectional |
 
 ## Acceptance Criteria
 
@@ -909,10 +916,10 @@ Evidence: `tests/unit/quests/`, `tests/integration/quests/`, `production/qa/evid
 
 **Quest format** [Logic]
 
-- **AC-QS-120** Rule 18. With FX-PLAN, `offerer` `wealth` of 30 on `completed` is paid on Completed. On Failed and on Lapsed it is not.
-- **AC-QS-121** Rule 18. `offerer` `wealth` of −20 on `failed` applies on Failed and Lapsed, and not on Completed, Dropped, Declined or Withdrawn.
+- **AC-QS-120** Rule 17, 18. With FX-PLAN, `offerer` `wealth` of 30 on `completed` transfers 30 via `MoneyLedger.transfer` from the paired adversary purse (if present) or local `"pool:<sect_id>"` on Completed, leaving world money `M` unchanged (`|gap| == 0`, zero off-ledger minting); when the payer holds only 10, exactly 10 transfers (balance-clamped). On Failed and on Lapsed nothing transfers.
+- **AC-QS-121** Rule 17, 18. `offerer` `wealth` of −20 on `failed` transfers up to 20 (clamped to the offerer's live purse balance, never negative) via `MoneyLedger.transfer` to the paired adversary purse or local `"pool:<sect_id>"` on Failed and Lapsed (`|gap| == 0`), and does not apply on Completed, Dropped, Declined or Withdrawn.
 - **AC-QS-122** Rule 18. Abandoning in stage 1 applies no `failed` outcomes. Abandoning in stage 2 applies them.
-- **AC-QS-123** Rule 18. `offerer_ties` `wealth` of 30 with 4 ties pays 7 each. `injury` of 0.40 gives a master or disciple 0.20.
+- **AC-QS-123** Rule 17, 18. `offerer_ties` `wealth` of 30 with 4 ties transfers `floor(actual / 4)` each (7 each when payer holds ≥ 30, total 28 moved through `MoneyLedger.transfer`, `|gap| == 0`). `injury` of 0.40 gives a master or disciple 0.20.
 - **AC-QS-124** Rule 18. A `completed` loss on `offerer`, a `failed` gain on `offerer`, `death` on `failed`, `death` on `offerer`, and `rank` on a sect role are each rejected.
 - **AC-QS-125** Rule 17. `standing` 10 passes and 11 is rejected. `sect_standing` stays within −100 and 100.
 - **AC-QS-126** Rule 18. On a board at a sect's place, `offerer_sect` resolves to that sect. At a town with no sect, the entry is dropped and not shown.
@@ -969,7 +976,7 @@ Evidence: `tests/unit/quests/`, `tests/integration/quests/`, `production/qa/evid
 | 6 | Which stat keys may a `quest_boon` use? | user, systems-designer | Content pass |
 | 7 | Feasibility was not checked against the pinned engine: there is no `scripting` module under `docs/engine-reference/godot/modules/` | technical-director | Architecture |
 | 8 | The Item Database's `realm_rarity_cap` must name the Legendary exception (rule 14). Rarity 6 items are also scarce today, so this reward needs more hand-authored top items | user, economy-designer | Content pass |
-| 9 | World effects write NPC wealth, vitality, rank and life. Confirm those fields and that deaths keep Realms' headcount targets when the Living World is documented | systems-designer | Implementation |
+| 9 | **Partly closed 2026-11-29 (Locked Ruling A3):** `outcomes` `wealth` routes strictly through `MoneyLedger.transfer` from real holders (opposing purse or local `"pool:<sect_id>"`, balance-clamped, zero off-ledger minting; Rule 17, Formula H). Still open: confirm NPC vitality, rank, and death headcount targets against Living World Tick (#28) | systems-designer | Implementation |
 | 10 | **Answered 2026-11-14 by `design/gdd/sects.md`** (rule 21, Formulas F10–F11): standing sets offers, prices, recruitment, manual sales and hostility. ~~`sect_standing` is new and nothing reads it yet. What should it change: offers, prices, recruits, or sect wars?~~ | user, game-designer | Effect of `standing` |
 | 11 | A `recipe` reward has nothing to teach: Alchemy has no recipe knowledge today, and an `items_recipes.json` `price` is the pill's price, not the knowledge's. Decide whether recipes become learnable, then set the reward's price and rarity (rule 11) | user, economy-designer | `recipe` rewards |
 | 12 | Template volume: how many templates per tier and per source-fact kind does the first playable need (the no-LLM audit guesses 40 to 80 in all), and which Legendary templates tie to which fixed-cast person or history site | user | Before content authoring |

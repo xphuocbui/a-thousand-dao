@@ -167,7 +167,7 @@ Numbers are not set here; named values such as `rarity_max` are defined in Formu
       - **plus one for each full `artifact_slot_sense_step` × `ds_ref[r]` of thần thức, with no cap**, the same shape
         as the ward slots of Combat Defence & Healing rule 6 (user decision 2026-11-13). Thần thức buys reach, not
         upkeep;
-      - plus `artifact_slots`.
+      - plus `artifact_slots` (the combined extra-slot sum is floored at `0` so negative `artifact_slots` never reduces the `5` base slots).
     - Extra pieces fill the extra slots in equip order. A piece past the count stays equipped but adds nothing, until
       a slot frees up (the count rises, or an earlier extra piece is unequipped).
     - `artifact_slots` is a Character Stats key (its rule 15; flat, integer, rare in the Modifier System) that adds
@@ -484,8 +484,7 @@ acceptance criteria that fail today are listed so the build scope is visible.
 | 19 (the lint tool) | `tools/design/items/lint_items.py` stops before checking anything: it loads `tools/design/dao_do_rework/editor/export_catalogue.py`, removed with the Đạo Đồ editor on 2026-11-19 (`FileNotFoundError`, reproduced 2026-11-25). It also reads only `design/items/catalogue-*.json`, not the depth files' `{items, sets}` shape, and has no set checks (Open Question 28) | 88, 107 |
 | 3, 9, 10, 13, 22a, Formulas A/D/G (`#16/#18/#19/#20` sync, 2026-11-29) | `items_artifacts.json` still ships legacy `grade.value_mult` `[1, 2, 4, 9, 20]` and `item_factory.gd:147, 173` uses `int()` truncation instead of `round_half_up()` (needs `WorldEconomy._calibrate()` re-run); `ItemFactory.diagram_manual` (`item_factory.gd:291–294`) omits `"value"`; `ItemSets.set_of(gd, named_id)` does not exist yet; `add_or_merge` lacks full 8-key `stack_key`; `artifact_blueprint`, `talisman_pattern`, `is_phu_bao`, `beast_egg`, `insect_brood`, `storage` schemas/`ItemRarity.of()` branches and `shelf_protected`/`consigned`/`shelf_origin`/`market_bought`/`auction_bought_s`/`destroyed_year` flags await Phase C implementation | 05, 12, 22, 28, 29, 49 |
 
-Migration: removing stored `value` and herb `rarity` and adding `bound` needs a save `version` bump (today 3) and a migration of
-version 3 records (`bound` set from the template, `value` dropped, `damage_type` set to Physical). Combat's AC-ID-70 is on hold with the full fight.
+Migration (reconciled 2026-11-29 with ratified `design/gdd/save-load.md` `AC-SL-07` & OQ `#3` Option A): saves stay on hybrid `SAVE_VERSION = 3` with fail-closed `w_meta` version stamps and additive idempotent field defaults on load (`bound` defaulted from template, `damage_type` defaulted to Physical, `reserved`/`origin_market` defaulted cleanly; no `version > 3` bump and no legacy v1 pass requirement — reconciled in Required ADR #1). Combat's AC-ID-70 is on hold with the full fight.
 
 ## Formulas
 
@@ -613,7 +612,7 @@ The artifact formulas are defined as:
 
 The item_slots formula (rule 11) is defined as:
 
-`item_slots = 5 + extra_slots_by_realm[r] + floor(than_thuc / (artifact_slot_sense_step · ds_ref[r])) + artifact_slots`, where the 5 are the base slots and every slot is free. A thần thức or `artifact_slots` grant counts toward it from any source except a piece in an extra slot
+`item_slots = 5 + max(0, extra_slots_by_realm[r] + floor(than_thuc / (artifact_slot_sense_step · ds_ref[r])) + artifact_slots)`, where the 5 are the base slots (never reduced below 5 by negative `artifact_slots`) and every slot is free. A thần thức or `artifact_slots` grant counts toward it from any source except a piece in an extra slot
 
 **Variables:**
 
@@ -1257,7 +1256,7 @@ under `production/qa/evidence/balance/`, terminal evidence under `production/qa/
 - **AC-ID-65** Retired 2026-11-10 (the Đạo Ấn seal and the Đạo Đồ's hidden clusters are retired).
 - **AC-ID-66** [Integration] Market. Given FX-O with `value_of` stubbed to 100 and FX-N, the buy price is 150 and the sell price 60. A bound item is refused at sale.
 - **AC-ID-67** [Integration] Event Engine. Given the keys replaced by `realm_rarity_cap`, the event validator, Market stock and explore loot use the AC-ID-07 caps for each realm. A seeded 100-year run gives identical item records before and after the change.
-- **AC-ID-68** [Integration] Save/Load. Given a save with every kind, `bound`, `reserved`, `qty`, affixes, `plot` and `lost`, a round trip is deep-equal and the save `version` is above 3. A version 3 save loads with records migrated. *(Reconciliation note 2026-11-29: ratified `design/gdd/save-load.md` OQ `#3` Option A keeps hybrid `SAVE_VERSION = 3` + fail-closed `w_meta` schema checks; `AC-ID-68`'s `version > 3` check is reconciled in Required ADR #1.)*
+- **AC-ID-68** [Integration] Save/Load. Given a save with every kind, `bound`, `reserved`, `qty`, affixes, `plot` and `lost`, a round trip at `SAVE_VERSION == 3` with matching fail-closed `w_meta` stamps is deep-equal, and a `SAVE_VERSION == 3` save missing additive item fields (`bound`, `reserved`, `damage_type`, `origin_market`) loads cleanly with idempotent field defaults applied (no `version > 3` bump and no legacy v1 pass requirement, reconciled with ratified `design/gdd/save-load.md` `AC-SL-07` and OQ `#3` Option A in Required ADR #1).
 - **AC-ID-69** [Integration] Combat, today's duel. Given one seeded build, chiến lực and duel results are identical before and after role tags land.
 - **AC-ID-70** [Integration] Combat, on hold. Given grade-0, tier-0 Thuẫn and Giáp at B_p 100, stage 1.00, `a_w` is 0.35, `a_b` is 0.30 and the gear adds 10.5 to `ws` and `we`. Adding Kỳ makes `a_w` 0.50. A piece tagged ward_gear and body_gear feeds `a_b` only. Block and body shield follow Combat Defence & Healing (12 block per a, 0.60 body shield per `a_b`; gear block uses min(a_w, 1) + a_b).
 

@@ -357,12 +357,12 @@ formulas:
       - w_target
       - grade_small
       - grade_notable
-    # 2026-11-10: lint rewritten for graph Ways (110-170 nodes, cost 1; per stat-node band; slot table; capstone depth). Was: 19-22 nodes, branch and keystone-route means.
+    # 2026-11-29 (Locked Ruling A1): c = 2, m = 1.0 for exact W/pt parity with Dao Do #10.
     output_range: [1.92, 19.2]
-    expression: "W_small = dao_premium * dao_node_cost * grade_small (2.4 W), W_notable = dao_premium * dao_node_cost * grade_notable (16 W); lint: 110-170 nodes, connected, no crossings, capstones >= dao_capstone_depth points; each small/road node and stat notable within dao_node_tol (20 %) of its budget; W per point >= 0.72 * premium * w_target; slot table per facet (<=1 major, <=2 minor Effects on notables); 2-6 capstones; cultivation_speed_pct <= dao_rate_cap_pct per Dao (the key-headroom check was dropped 2026-11-10, review D-01)"
-    notes: "Every node costs a flat 1 point (the start is free); w_target is the Đạo Đồ's 2.58 W per point (2.07 before 2026-11-19). Stat nodes carry the x2 premium node by node; Effects and capstones are unpriced (the Sword pilot measures 3.38 W per point over all points, 1.63x the map). output_range spans the small and notable bands at the defaults (cost 1, premium 2)."
+    expression: "cost(n) = c (2); W_small = dao_premium * dao_node_cost * grade_small (2.4 W, 1.2 W/pt), W_notable = dao_premium * dao_node_cost * grade_notable (16 W, 8.0 W/pt); lint: 110-170 nodes, connected, no crossings, capstones >= dao_capstone_depth (10 nodes = 20 pts); each small/road node and stat notable within dao_node_tol (20 %) of its budget; W per point >= 0.72 * dao_premium * w_target (1.86 W/pt); slot table per facet (<=1 major, <=2 minor Effects on notables); 2-6 capstones; cultivation_speed_pct <= dao_rate_cap_pct per Dao (the key-headroom check was dropped 2026-11-10, review D-01)"
+    notes: "Locked Ruling A1 (2026-11-29): every node costs a flat 2 points (c = 2, start free) at m = dao_premium = 1.0 for exact W/pt parity with Đạo Đồ #10 (1.2 W/pt small, 8.0 W/pt notable; floor 1.86 W/pt over priced nodes; w_target = 2.58 W/pt). Effects and capstones remain unpriced and slot-bounded. output_range spans small (1.92-2.88) and notable (12.8-19.2) node budgets at c = 2, m = 1.0."
     added: 2026-11-05
-    revised: 2026-11-06
+    revised: "2026-11-29"
   - name: dao_offer
     status: active
     source: design/gdd/dao.md
@@ -386,11 +386,11 @@ formulas:
       - npc_dao_share
       - dao_premium
       - dao_full_points
-    output_range: [1.0, 1.667]
+    output_range: [1.0, 1.333]
     expression: "P_npc = min(dao_full_points, floor(npc_dao_share * points_total(level))); map_points = points_total - P_npc; power_mult = (map_points + dao_premium * P_npc) / map_points"
-    notes: "An NPC's simplified Dao effect on combat power; rolls once per realm from Core Formation until the first success (one Dao per NPC). P_npc is deducted from the Đạo Đồ allocation, and those points earn the player's dao_premium (user decision 2026-11-06), about 25 % over a Dao-less NPC of the level (16 % from the stat lines alone); assumes map power near linear in points, a bot run must confirm."
+    notes: "An NPC's simplified Dao effect on combat power; rolls once per realm from Core Formation until the first success (one Dao per NPC). P_npc is deducted from the Đạo Đồ allocation, and those points earn dao_premium = 1.0 (Locked Ruling A1, 2026-11-29: exact W/pt parity, flat-stat-neutral 1.00x overall vs Dao-less NPC of same level; power_mult up to 1.333 over map_points restores exact W); unpriced Effects/capstones wait for bot confirmation."
     added: 2026-11-05
-    revised: 2026-11-06
+    revised: "2026-11-29"
     # was: power_mult = points_total / map_points, output_range [1.0, 1.334] (before user decision 2026-11-06)
     # earlier: power_mult = 1 + npc_dao_power_max * P_npc / C_dao, output_range [1.0, 1.12]; no point deduction (design-review 2026-11-05)
   - name: guard_success
@@ -616,13 +616,14 @@ formulas:
       - health_units
       - qi_units
       - U_r
+      - d_r
       - boss_pool_mult
       - v
-    output_range: "health 25 to 32,152; linh luc 41 to 52,247, before boss_pool_mult"
-    expression: "n_k = clamp(stat_k/ref_k[r], 0.25, 8); health_max = health_units*U_r*n_body*boss_pool_mult; qi_max = qi_units*U_r*n_qi*boss_pool_mult; health_start = health_max*max(v, 0.4), or health_max*start_health_share; qi_use = qi_max*(1 - sum reserved); qi_start = qi_use, or qi_use*start_qi_share, when a request carries starting shares"
-    notes: "Only health ends a fight. Divine sense is not a pool. Linh luc starts at the usable maximum (Combat revision D6, 2026-11-08)."
+    output_range: "health 101 to 128,600 (before d_4 = 2.74 and boss_pool_mult); linh luc 41 to 52,250, before boss_pool_mult"
+    expression: "n_k = clamp(stat_k/ref_k[r], 0.25, 8); health_max = health_units*U_r*d_r*n_body*boss_pool_mult; qi_max = qi_units*U_r*n_qi*boss_pool_mult; health_start = health_max*max(v, 0.4), or health_max*start_health_share; qi_use = qi_max*(1 - sum reserved); qi_start = qi_use, or qi_use*start_qi_share, when a request carries starting shares"
+    notes: "Only health ends a fight. Divine sense is not a pool. Linh luc starts at the usable maximum (Combat revision D6, 2026-11-08). health_units raised 16 -> 64 (2026-11-09, #44); realm defence factor d_r = [1, 1.28, 1.67, 2.25, 2.74] added 2026-11-11 (combat.md:658 omits d_4 = 2.74 on upper bound)."
     added: 2026-11-06
-    revised: 2026-11-08
+    revised: "2026-11-29"
   - name: combat_layer_total
     status: active
     source: design/gdd/combat.md
@@ -730,11 +731,11 @@ formulas:
       - A_r
       - R_a
       - R_b
-    output_range: "E in (0, 1); anchors measured, about 4,400 apart (illustrative 1000/5400/9800/14200/18300)"
+    output_range: "E in (0, 1); live 2026-11-28 measured anchors [1000.0, 21324.495, 43303.673, 65475.097, 79232.577] (illustrative test anchors 1000/5400/9800/14200/18300)"
     expression: "E = 1/(1+10^((R_b-R_a)/400)); A_0 = 1000; A_r (r >= 1) measured by ladder_calibration"
-    notes: "Power Rankings Formulas A. Revised 2026-11-14 from measured fights: true Elo, anchors measured (was A_r = A_0 + 400*r)."
+    notes: "Power Rankings Formulas A. Revised 2026-11-28 (post-Dao-Do calibration, data_version 6c829cf0107774f4): true Elo, realm steps 20,324.5 / 21,979.2 / 22,171.4 / 13,757.5. Locked Ruling A4 follow-up (2026-11-29): NS->DT step compression (-38%) and DT reference re-simulation scheduled for Phase C Milestone 0 via Balance Harness (OQ 10)."
     added: 2026-11-14
-    revised: 2026-11-14
+    revised: "2026-11-29"
   - name: panel_base
     status: active
     source: design/gdd/power-rankings.md
@@ -778,11 +779,11 @@ formulas:
       - calibration_probe_fights
       - prior_games
       - S
-    output_range: "rung gaps about 200-280; health_elo about 3,000"
+    output_range: "live 2026-11-28 rung gaps 19.9-357.1 Elo (56-153 near typical; illustrative 200-280); health_elo 2,088.614 (illustrative ~3,000)"
     expression: "gap_{r,k} = 400*log10(s'/(1-s')), s' = (S + prior_games*0.5)/(N + prior_games); L_{r,k+1} = L_{r,k} + gap; A_{r+1} = panel_base search of typical r+1 on ladder r; health_elo = gap(health x1.2)/log10(1.2)"
-    notes: "Power Rankings Formulas C; export tool, once per data version; fails when an adjacent-rung share is above 0.99."
+    notes: "Power Rankings Formulas C; export tool, once per data version; fails when an adjacent-rung share is above 0.99. Live 2026-11-28 calibration (rung_div = 32, k_max = 256): 2,560 rung gaps, 0 saturation errors, ladder span -27,265.8..99,162.1."
     added: 2026-11-14
-    revised: ""
+    revised: "2026-11-29"
   - name: offset_update
     status: active
     source: design/gdd/power-rankings.md
@@ -1057,7 +1058,7 @@ formulas:
       - rest_pulses
       - regen_base
       - regen_bonus
-      - regen_cap
+      - regen_k
     output_range: "h above 0 to 1; q 0 to 1"
     expression: "h_next = health_end/health_max; q_next = min(qi_max, qi_end + rest_pulses*qi_max*(regen_base + regen_k*ln(1 + regen_bonus/regen_k)))/qi_max (2026-11-10)"
     notes: "Later waves start from these shares with no vitality floor. Needs Combat to accept starting shares (thien-kiep.md Open Question 1)."
@@ -1227,17 +1228,13 @@ formulas:
       - R_all
       - R_type
       - pen_part
-      - resist_floor
-      - cap_part
-      - resist_cap
-      - resist_cap_max
-      - cap_raise
       - ws
-    output_range: [-0.5, 0.9]
-    expression: "R_j = R_all + R_type(j) - pen_j (points, no cap or floor); a_j = D_j*100/(100+R_j) if R_j >= 0, else D_j*(1 - R_j/100); R_x = R_x,other + sum_w R_w,x*(1 + ws/100) (2026-11-10)"
-    notes: "All resistance plus the part's final damage type (combat-damage-types.md). Elements never enter resistance. Was general + kind + element (2026-11-07, same day); variables list updated 2026-11-08."
+      - bs_mult
+    output_range: "a_j > 0 for any R (0.1825*D at typical 448) and grows without limit as R falls below 0"
+    expression: "R_j = R_all + R_type(j) - pen_j (points, no cap or floor); a_j = D_j*100/(100+R_j) if R_j >= 0, else D_j*(1 - R_j/100); R_x = R_x,body*bs_mult + R_x,other + sum_w R_w,x*(1 + ws/100)"
+    notes: "All resistance plus the part's final damage type (combat-damage-types.md). Elements never enter resistance. Resistance caps/floors (resist_floor, cap_part, resist_cap, resist_cap_max, cap_raise) retired 2026-11-10; R_x,body*bs_mult added 2026-11-11."
     added: 2026-11-07
-    revised: 2026-11-08
+    revised: "2026-11-29"
   - name: defence_shield
     status: active
     source: design/gdd/combat-defence.md
@@ -1267,8 +1264,6 @@ formulas:
       - we
       - rho
       - res_eff
-      - u
-      - upkeep_growth
       - phi
       - drain_base
       - ws
@@ -1304,17 +1299,13 @@ formulas:
     variables:
       - healing_pct
       - taken_pct
-      - heal_decay_floor
-      - heal_decay_end
       - c_heal
-      - heal_pulse_cap
       - heal_lint_ratio
-      - hregen_cap
-    output_range: 0 to 0.04 x health_max per pulse window
+    output_range: "0 up to health missing (health never rises above health_max); no cap per pulse and no decay (#44 items C1, C3)"
     expression: "heal = base*(1+healing_pct/100)*(1+taken_pct/100), no decay and no cap (#44); heal art base = U*stage*c_heal*(health_units/16), refunding the linh luc paid when it heals"
     notes: "No healing on Down sides or with no_heal (every Tribulation wave). Healing never raises vitality. Formulas E."
     added: 2026-11-07
-    revised: ""
+    revised: "2026-11-29"
   - name: ward_price_check
     status: active
     source: design/gdd/combat-defence.md
@@ -1348,11 +1339,11 @@ formulas:
       - f
       - H
       - S_std
-    output_range: "P/1.5 (resistance at the floor, no block) to 50 x P"
+    output_range: "unbounded above 0 (falls toward 0 as R falls; P/2 at R -100, no block) to 50 x P"
     expression: "x = Q_use/b (wards never fall when b = 0, then ehp = P/lambda_all); lambda_s = max(lambda_min, 1 - r_s - B_s/D_ref); P = H + S_std + S_body (minus shields the type passes); ehp = P/lambda_all if x*lambda_all >= P else x + (P - x*lambda_all)/lambda_fix"
-    notes: "Replaces Combat Formulas A ehp once the Combat revision (#43) lands. Typical QR 297.8 (was 298.1 with body guard); thể tu 570.4 Physical / 368.5 Force / 221.3 Chaos. Range and b = 0 case fixed 2026-11-08 (re-review CD 7, CD 13)."
+    notes: "Replaces Combat Formulas A ehp once the Combat revision (#43) lands. Typical QR ehp = 1,376.2 (#44; pre-#44 297.8); thể tu Physical 2,098.8 (pre-#44 570.4 Physical / 368.5 Force / 221.3 Chaos). Range and b = 0 case fixed 2026-11-08 (re-review CD 7, CD 13)."
     added: 2026-11-07
-    revised: 2026-11-07
+    revised: "2026-11-29"
   - name: defence_block
     status: active
     source: design/gdd/combat-defence.md
@@ -1375,6 +1366,23 @@ formulas:
     notes: "Flat block, once per hit, split by after-resistance size, never on ticks or Soul. A hit loses exactly min(B_hit, sum a_j)."
     added: 2026-11-07
     revised: ""
+  - name: soul_shield
+    status: active
+    source: design/gdd/combat-defence.md
+    referenced_by:
+      - design/gdd/combat-defence.md
+    variables:
+      - sigma_soul
+      - s_soul
+      - qi_max
+      - ws
+      - L_h
+      - L_q
+    output_range: "each soul-hit loss falls by at most s_soul (<= 0.75), while the bar lasts"
+    expression: "S_soul = sigma_soul*qi_max*(1 + ws/100); after Combat E2's pct: soak_x = min(S_soul_left, s_soul*L_x) for x = health then linh luc; L_x -= soak_x; s_soul <= soul_shield_share_max"
+    notes: "Moved from constants: to formulas: (2026-11-29). Ward strength scales the bar, never the share. Soul-Guarding Lamp: s_soul 0.50, sigma_soul 0.10 (guess). User decision 2026-11-08 (re-review CD 1)."
+    added: 2026-11-08
+    revised: "2026-11-29"
   - name: damage_parts
     status: active
     source: design/gdd/combat-damage-types.md
@@ -2555,14 +2563,15 @@ formulas:
     source: design/gdd/formations.md
     referenced_by:
       - design/gdd/formations.md
+      - design/gdd/npc-builds.md
     variables:
       - node_score
       - fit_min
     output_range: ["signed sum of node_score", "below fit_min (0) -> default line"]
     expression: "fit(d) = sum_n node_score[n] * m(art_n, n), m = 1 if the placed art fits the node's tag scope; greedy placement by |node_score|; best fit among allowed diagrams, ties fewer nodes then lower id"
-    notes: "Formations F4, rule 12. Read by NPC Builds (#24, no GDD)."
+    notes: "Formations F4, rule 12. Read by NPC Builds (#24, design/gdd/npc-builds.md)."
     added: 2026-11-21
-    revised: ""
+    revised: "2026-11-29"
   - name: abode_grade_cost
     status: active
     source: design/gdd/cave-abode.md
@@ -2590,9 +2599,9 @@ formulas:
       - grade_fade_seasons
     output_range: ["1 stone a season (grade 1, Qi Refining)", "3,000 a season (grade 5, Deity Transformation)"]
     expression: "grade_upkeep(g) = max(1, ceil(linh_thach_max[realm] * upkeep_frac[g] * (1 - tho_cut))), tho_cut = clamp(Tho purity * 0.004, 0, 0.9) (0.4 at most in play); unpaid grade_fade_seasons (4) consecutive seasons -> grade - 1 and the clock resets; grade 1 is a floor (stays the home, not Left)"
-    notes: "Cave Abode F2. upkeep_frac 0.0005 / 0.001 / 0.0025 / 0.005 / 0.01 (guesses). The perpetual high-realm stone sink; residences pay rent (Travel & Map Formula M) instead."
+    notes: "Cave Abode F2, Rule 14 (amended 2026-11-29). upkeep_frac 0.0005 / 0.001 / 0.0025 / 0.005 / 0.01 (guesses). Abode & non-craft works route via MoneyLedger.player_pay(..., 'burn_abode'); craft/companion works (earth_fire_furnace, talisman_altar, beast_pen) route via 'burn_craft'; standing arrays via 'burn_formation' (|gap| == 0). Residences pay rent (Travel & Map Formula M)."
     added: 2026-11-21
-    revised: ""
+    revised: "2026-11-29"
   - name: abode_slot_limit
     status: active
     source: design/gdd/cave-abode.md
@@ -2604,9 +2613,9 @@ formulas:
       - level_margin
     output_range: ["2 to 6 slots", "free level 3 (grade 1) to 7 (grade 5), no highest level"]
     expression: "slots(g) = slots_by_grade[g] (2/3/4/5/6); free_level(g) = g + level_margin 2; level cost x grade_surcharge 2 per level above it, no max (2026-11-24); sum of work.slots <= slots(g)"
-    notes: "Cave Abode F3, rules 3-5. Home works include Formations' standing arrays (one slot each) and fields (mechanics stay with Spirit Herbs #14). Guesses."
+    notes: "Cave Abode F3, rules 3-5 & 9 (synced 2026-11-29). Works have no level ceiling even after a grade fall (AC-CA-20: active works above lower free_level keep counting/upkeeping at full level; further raises pay grade_surcharge). Includes Formations' standing arrays (Tu Linh, Thanh Moc, Ho Son, canh_gioi_tran, 1 slot each) and fields (Spirit Herbs #14). Guesses."
     added: 2026-11-21
-    revised: ""
+    revised: "2026-11-29"
   - name: abode_claim_fee
     status: active
     source: design/gdd/cave-abode.md
@@ -2654,6 +2663,27 @@ formulas:
     notes: "Codex & Karmic Carryover Formula B. Spent at a Continue succession; karma is per playthrough, never crosses playthroughs."
     added: 2026-11-21
     revised: ""
+  - name: continue_heir_estate
+    status: active
+    source: design/gdd/codex-karmic-carryover.md
+    referenced_by:
+      - design/gdd/codex-karmic-carryover.md
+      - design/gdd/living-world-tick.md
+      - design/gdd/alchemy.md
+      - design/gdd/item-database.md
+      - design/gdd/regional-economy-trade.md
+    variables:
+      - purse_dead
+      - estate_tax_rate
+      - heir_purse_cap_by_realm
+      - r_heir
+      - heir_heirloom_max
+      - heir_misc_item_cap
+    output_range: "0 <= heir_purse <= heir_purse_cap_by_realm[r_heir]; up to 3 heirlooms + 5 non-breakthrough unbound items"
+    expression: "heir_purse = min(floor(purse_dead * (1 - estate_tax_rate)), heir_purse_cap_by_realm[r_heir]); remainder (purse_dead - heir_purse) routes via Living World Tick Formula F; player-brewed breakthrough pills bound: true on creation and all breakthrough pills/main herbs excluded from heir transfer"
+    notes: "Codex & Karmic Carryover Rule 4a, Formulas D (Locked Ruling A2, 2026-11-29): keeps 0-Karma Qi Refining heirs accessible while blocking wholesale endgame fortune/pill/herb funneling across Continue generations (Formula H |gap| == 0)."
+    added: 2026-11-29
+    revised: ""
   - name: herb_growth_rate
     status: active
     source: design/gdd/spirit-herbs.md
@@ -2675,6 +2705,7 @@ formulas:
     source: design/gdd/spirit-herbs.md
     referenced_by:
       - design/gdd/spirit-herbs.md
+      - design/gdd/character-stats.md
       - design/gdd/canh-gioi.md
       - design/gdd/cave-abode.md
     variables:
@@ -2684,10 +2715,10 @@ formulas:
       - field_level
       - plots_per_field_level
     output_range: ["1", "no upper bound (Character Stats rule 14, max_plots removed 2026-11-10)"]
-    expression: "plots = max(1, floor(base_plots 3 + tho_purity * 0.04 + total(field_plots))) (Character Stats Formulas G, read by Realms Formula D; one floor on the whole sum); total(field_plots) = tree and edges + field_level * plots_per_field_level (1, raw) from the Linh Dien field work (Cave Abode slot, a modifier with source home work)"
-    notes: "Spirit Herbs F2, rules 3-4. No change owed in Realms D. The built max_plots 12 in session_actions.json is stale. plots_per_field_level is a guess."
+    expression: "plots = max(1, base_plots 3 + floor(tho_purity * 0.04) + total(field_plots)) (Character Stats Formulas G, Spirit Herbs F2, Realms Formula D; deterministic integer formula, algebraically identical to floor(base_plots + tho_purity * 0.04 + total(field_plots))); total(field_plots) = integer tree/edges + field_level * plots_per_field_level (1, int) from Linh Dien home work"
+    notes: "Spirit Herbs F2, rules 3-4; Character Stats Formulas G (precision_overrides: 1, AC-CS-34). Aligned 2026-11-29: field_plots and plots_per_field_level are strictly integers (field_level >= 0 uncapped, 0 if dormant). The built max_plots 12 in session_actions.json is stale. plots_per_field_level is a guess."
     added: 2026-11-21
-    revised: ""
+    revised: "2026-11-29"
   - name: linh_dien_mastery
     status: active
     source: design/gdd/spirit-herbs.md
@@ -2986,13 +3017,15 @@ formulas:
       - design/gdd/combat.md
       - design/gdd/combat-defence.md
       - design/gdd/dao-do.md
+      - design/gdd/codex-karmic-carryover.md
+      - design/gdd/npc-builds.md
     variables:
       - natal_seasons
       - seasons_per_year
       - natal_k
     output_range: [0, "no maximum"]
     expression: "natal_bonus_pct = 5.0 * sqrt(max(0, natal_seasons / 4.0)); effective_stat = base_stat * (1 + natal_bonus_pct / 100)"
-    notes: "Artifact Refining F7. Supersedes legacy nurtured_id/nurture_years/0-season nurture (legacy migration on owned equipped WorldDB item: natal_seasons = nurture_years*4). Step 9b seasonal tick (0 after attune season; refuses 0/0 jewellery); updates both EquipSlots.assign (slots.extra[0]) and CombatPower.controlled (single_artifact selects slots.extra[0]); pause trigger via negative artifact_slots modifier reducing extra_limit to 0 (no wipe); multiplicative with single_artifact 2.5x in FighterCompiler (a_b/a_w routing); Cap #3 gives +1 extra slot & 2x rate (equip_slots.gd:90-92 reconciliation in OQ #3); confirmed voluntary reset (+0 HD), involuntary loss (+8 HD)."
+    notes: "Artifact Refining F7. Supersedes legacy nurtured_id/nurture_years/0-season nurture (legacy migration on owned equipped WorldDB item: natal_seasons = nurture_years*4). Step 9b seasonal tick (0 after attune season; refuses 0/0 jewellery); updates both EquipSlots.assign (slots.extra[0]) and CombatPower.controlled (single_artifact selects slots.extra[0]); pause trigger via negative artifact_slots modifier reducing extra_limit to 0 (no wipe; NPCs via BuildGenerator.sync_natal_pause); Continue-mode GameSession.succeed_heir() materializes heir.natal_seasons = natal_seasons_eff(heir, season_index()) before clearing NPC lazy fields (codex-karmic-carryover.md Rule 4c); multiplicative with single_artifact 2.5x in FighterCompiler (a_b/a_w routing); Cap #3 gives +1 extra slot & 2x rate (equip_slots.gd:90-92 reconciliation in OQ #3); confirmed voluntary reset (+0 HD), involuntary loss (+8 HD)."
     added: 2026-11-29
     revised: "2026-11-29"
   - name: khi_dao_xp
@@ -3106,6 +3139,8 @@ formulas:
       - design/gdd/combat.md
       - design/gdd/item-database.md
       - design/gdd/canh-gioi.md
+      - design/gdd/time-and-turn.md
+      - design/gdd/save-load.md
     variables:
       - tier
       - V_mat_talisman
@@ -3128,7 +3163,7 @@ formulas:
       - Dp
     output_range: "tier [2, 4]; 3 fixed charges; max 1 slotted; 1 charge/fight"
     expression: "V_struct >= 4*V_mat_talisman[tier] (exact qty split into reserved: true records in sealing_job.reserved_items); ink_pb = max(1, ceil(1.25*pb_unit_value*3 - 1e-6)) escrowed in sealing_job.reserved_ink (c.linh_thach -= ink_pb at start; GameSession._end_life() root death-cleanup hook BEFORE _settle_player_purse & items_on_death; restore-first on Cancelled/Drawn; MoneyLedger.player_pay once on Drawn); sealer_l4_raw = 2*L + max(0, tp)*0.25; sealed_l4_pts = round_half_up(40*sealer_l4_raw/(sealer_l4_raw + 28)); c_pb = clamp(2.8 + 0.25*sealed_art.c_art, 3.0, 4.5); M_pb = pb_base_M[tier]*(1 + sealed_l4_pts/100); pb_ready_cd = 2.5 s (paused during Sleep stop_clock); pb_windup = max(0.5, (0.5 + 0.75*gap)/(1 + max(0, tp)/100)) if gap > 0 else 0; pb_qi_share = min(0.35, (0.12*gap)/(1 + (10*L + max(0, tp))/100)) if gap > 0 else 0; qi_cost = pb_qi_share*qi_use; hp_need = pb_blood_ratio*(shortfall/max(1e-6, qi_use))*health_max (pb_blood_ratio = 0.50; requires full affordability live_hp - 1.0 >= hp_need - 1e-6)"
-    notes: "Talismans F5. Core Formation+ (tier >= 2, L >= 5) seals direct-hit-only whitelisted combat art (excluding pure over_time, Corpse Rot, Qi Disruption, pure-curse; donor attached Effects/conditional bonuses omitted; pb.compiled_tags, positive Formation +damage ignored, Gate/adjacency, Final Clause effects.md:665 exclusion) over phu_bao_seasons = [2, 3, 4] with 8-field persisted sealing_job (tier, sealed_art_id, sealed_element, pattern_id, seasons_remaining, reserved_ink, reserved_items, pending_resolution) + load-time orphan sanitizer; reserved_ink escrow (phu_bao_ink_frac = 1.25, ink_cut-exempt, - 1e-6) + partial-stack reserved: true split; live stats at Drawn, final-tick seasons_remaining = 0, pending_resolution = true (Continue -> Drawn with 0 extra seasons; Cancel/death -> Cancelled before Drawn; GameSession._end_life() death hook BEFORE game_session.gd:3153, 3175), and Sealing Exhaustion (4s success / 2s fail, -30% cultivation_speed_pct) applied after final season tick; smooth asymptotic sealed_l4_pts (sealer_l4_asym = 40, sealer_l4_half_k = 28.0) & qi_mit_per_level = 10; pb_base_M = [45.0, 62.0, 80.0] (#44 EHP-calibrated); pb_ready_cd = 2.5 s (pre-activation Silence/Charmed/Sleep gate for both gap == 0 & gap >= 1; Sleep stop_clock pauses pb_ready_cd; mid-channel aborts strictly for newly applied curses while pb_windup > 0, resetting pb_ready_cd = 2.5 s); pb_windup 0.5 + 0.75*gap, pb_qi_share 0.12*gap cap 0.35 with pb_blood_ratio = 0.50 full-affordability blood-essence ignition (exempt from Debt of Stone effects.md:667, Shield Pays the Blood :732, Whetstone Vow :737); Safety Latch (SAFE default on Foreseen/Ambush; persistent blind_auto_arm = true on Blind; default guard Own Health <= 50%; unarmed Phu Bao = \"empty\" on Formation nodes); max 1 slotted & 1 charge/fight; non-merging is_phu_bao; explicit 3-branch collector resale settlement from pool:<m.sect_id> with crafted-class Dp = max(1.0, max(m.crafted[\"talisman4\"].d, m.crafted[\"talisman4\"].d_min) * w_p / max(1.0, sum w_{p'})) (fallback slip_eff = 1.0 when absent, market.gd:292-300 back-link) and AC-TG-26 capped-offer preview (isolated from (talisman, 4) sell_pl/S, AC-TG-33)."
+    notes: "Talismans F5. Core Formation+ (tier >= 2, L >= 5) seals direct-hit-only whitelisted combat art (excluding pure over_time, Corpse Rot, Qi Disruption, pure-curse; donor attached Effects/conditional bonuses omitted; pb.compiled_tags, positive Formation +damage ignored, Gate/adjacency, Final Clause effects.md:665 exclusion) over phu_bao_seasons = [2, 3, 4] as registered stepped multi-season kind 'seal_phu_bao' (time-and-turn.md Rules 3 & 7) with 8-field persisted sealing_job (tier, sealed_art_id, sealed_element, pattern_id, seasons_remaining, reserved_ink, reserved_items, pending_resolution) + load-time orphan sanitizer; to_dict()/shutdown()/multi_end() non-cancelling invariant (releases only transient _multi_run/_rating_batch handles, preserving sealing_job across blocking-event saves so post-reload multi_continue() resumes cleanly); reserved_ink escrow (phu_bao_ink_frac = 1.25, ink_cut-exempt, - 1e-6) + partial-stack reserved: true split; live stats at Drawn, final-tick seasons_remaining = 0, pending_resolution = true (Continue -> Drawn with 0 extra seasons; Cancel/death -> Cancelled before Drawn; GameSession._end_life() death hook BEFORE game_session.gd:3153, 3175), and Sealing Exhaustion (4s success / 2s fail, -30% cultivation_speed_pct) applied after final season tick; smooth asymptotic sealed_l4_pts (sealer_l4_asym = 40, sealer_l4_half_k = 28.0) & qi_mit_per_level = 10; pb_base_M = [45.0, 62.0, 80.0] (#44 EHP-calibrated); pb_ready_cd = 2.5 s (pre-activation Silence/Charmed/Sleep gate for both gap == 0 & gap >= 1; Sleep stop_clock pauses pb_ready_cd; mid-channel aborts strictly for newly applied curses while pb_windup > 0, resetting pb_ready_cd = 2.5 s); pb_windup 0.5 + 0.75*gap, pb_qi_share 0.12*gap cap 0.35 with pb_blood_ratio = 0.50 full-affordability blood-essence ignition (exempt from Debt of Stone effects.md:667, Shield Pays the Blood :732, Whetstone Vow :737); Safety Latch (SAFE default on Foreseen/Ambush; persistent blind_auto_arm = true on Blind; default guard Own Health <= 50%; unarmed Phu Bao = \"empty\" on Formation nodes); max 1 slotted & 1 charge/fight; non-merging is_phu_bao; explicit 3-branch collector resale settlement from pool:<m.sect_id> with crafted-class Dp = max(1.0, max(m.crafted[\"talisman4\"].d, m.crafted[\"talisman4\"].d_min) * w_p / max(1.0, sum w_{p'})) (fallback slip_eff = 1.0 when absent, market.gd:292-300 back-link) and AC-TG-26 capped-offer preview (isolated from (talisman, 4) sell_pl/S, AC-TG-33)."
     added: 2026-11-29
     revised: "2026-11-29"
   - name: phu_dao_xp
@@ -3287,7 +3322,7 @@ formulas:
       - pack_resonance
     output_range: "c_comp_base >= 0 uncapped, cd_eff_ms >= 500 ms, payload_scale >= 0 uncapped"
     expression: "S_N,i = (N_eff,i / N_ref[t_i])^0.35; z_i = (U[t_i] / U[r_owner])^(1 / 0.35) * (N_eff,i / N_ref[t_i]); colony_split_mult_i = (z_i / sum_{j: N_eff,j>=1} z_j)^0.65; payload_split_mult_i = 0 if N_eff,i < N_deploy_min[t_i] else (z_i / sum_{j: N_eff,j>=N_deploy_min[t_j]} z_j)^0.65; c_comp_base,swarm,i = max(0, 0.45 * (2.0 if has_cap17 else 1.0) * (U[t_i] / U[r_owner]) * S_N,i * colony_split_mult_i * (1.15 if sovereign_i else 1.0)); cd_swarm_base,i = (species_cd_mult_i * 1.0) / (1 + 0.25 * ln(1 + S_N,i)); payload_scale_i = 0 if N_eff,i < N_deploy_min[t_i] else S_N,i * payload_split_mult_i * (U[t_i] / U[r_owner]) * (1.15 if sovereign_i else 1.0) * (1.10 if pack_resonance_i else 1.0)"
-    notes: "Spirit Beasts F5. Compiles deployed Spirit Insect colonies (max 1 owned colony per species_id) into FighterProfile.companions with share-weighted Holder conjugate (z_i, colony_split_mult_i, payload_split_mult_i), F1 Overload Trim k > 0 secondary-only sub-N_deploy_min stump zeroing (preserving k == 0 direct strikes), uncapped S_N,i and c_comp_eff, multiplicative runtime companion_power_pct/speed_pct, Cap #17 2x on c_swarm_base only, tier-scaled payload_scale with N_deploy_min = ceil(0.10*N_ref[t] - 1e-9) threshold, g_breed_base = 0.16, feed_per_ref [3,15,110,750,5500], diet_val_per_ref [12,48,190,760,3000], 3.5x stone_substitute + diet_credit cap, (held_value > max(60, 3 * V_diet_season) OR (item.kind == 'herb' and held_value > 2 * herb_credit)) rare-item auto-feed guard, max(1, floor(base_value * min(1.0, E(age)))) herb credit, prepaid_feed_lt: int, mode != 'dormant' and evolved_this_season same-turn Step 9b skip on evolve_swarm, and ceil(... - 1e-9)."
+    notes: "Spirit Beasts F5. Compiles deployed Spirit Insect colonies (max 1 owned colony per species_id) into FighterProfile.companions with share-weighted Holder conjugate (z_i, colony_split_mult_i, payload_split_mult_i), F1 Overload Trim k > 0 secondary-only sub-N_deploy_min stump zeroing (preserving k == 0 direct strikes), uncapped S_N,i and c_comp_eff, multiplicative runtime companion_power_pct/speed_pct, Cap #17 2x on c_swarm_base only, tier-scaled payload_scale with N_deploy_min = ceil(0.10*N_ref[t] - 1e-9) threshold, g_breed_base = 0.16, feed_per_ref [3,15,110,750,5500], diet_val_per_ref [12,48,190,760,3000], 3.5x stone_substitute + diet_credit cap, (held_value > max(60, 3 * V_diet_season) OR (item.kind == 'herb' and held_value > 2 * herb_credit)) rare-item auto-feed guard, max(1, floor(base_value * min(1.0, E(age)))) herb credit, prepaid_feed_lt: int, mode != 'dormant' and evolved_this_season same-turn Step 13b skip on evolve_swarm (post-WorldTicker companion tick, distinct from Step 9b #16 Natal tick), and ceil(... - 1e-9)."
     added: 2026-11-29
     revised: "2026-11-29"
   - name: vitality_mitigation
@@ -3532,6 +3567,7 @@ formulas:
       - design/gdd/npc-builds.md
       - design/gdd/artifact-refining.md
       - design/gdd/power-rankings.md
+      - design/gdd/codex-karmic-carryover.md
     variables:
       - age
       - age_min_by_realm
@@ -3544,7 +3580,7 @@ formulas:
       - cap3_mult
     output_range: "natal_seasons_eff >= 0; natal_mult >= 1.000; natal_sig_bucket >= 0"
     expression: "worldgen: natal_base_seasons = floor(natal_tenure_frac * max(0.0, age - age_min_by_realm[2]) * seasons_per_year) * cap3_mult, natal_anchor_season = now_season; pause: natal_base_seasons = natal_seasons_eff, natal_anchor_season = -1; resume: natal_anchor_season = now_season; mid-life Cap #3: natal_base_seasons += max(0, now_season - natal_anchor_season), natal_anchor_season = now_season; natal_seasons_eff = 0 if (unbound or paused or natal_anchor_season < 0) else natal_base_seasons + max(0, now_season - natal_anchor_season) * cap3_mult; natal_mult = 1.0 + 0.05 * sqrt(natal_seasons_eff / float(seasons_per_year)); natal_sig_bucket = floor(sqrt(natal_seasons_eff / float(seasons_per_year)) / natal_sig_step)"
-    notes: "NPC Builds F5, Rules 7 & 12. Two-field zero-write lazy Natal nourishment for Core Formation+ (r >= 2) NPCs (closes #16 OQ #5) with exact pause/resume banking (0 paused seasons credited), non-retroactive mid-life Cap #3 banking, and quantized build_sig(p) bucket preventing per-season #44 panel churn."
+    notes: "NPC Builds F5, Rules 7 & 12. Two-field zero-write lazy Natal nourishment for Core Formation+ (r >= 2) NPCs (closes #16 OQ #5) with exact pause/resume banking via targeted BuildGenerator.sync_natal_pause(db, pid, now_season) hook on S8/S8b(_hook_dirty)/S9/try_equip_acquired artifact_slots shifts (0 paused seasons credited, 0 full-world tick scans), non-retroactive mid-life Cap #3 banking, GameSession.succeed_heir() lazy-to-ticked materialization (codex-karmic-carryover.md Rule 4c), and quantized build_sig(p) bucket preventing per-season #44 panel churn."
     added: 2026-11-29
     revised: "2026-11-29"
   - name: npc_diagram_diversity_and_talisman_pouch
@@ -3636,17 +3672,18 @@ formulas:
       - design/gdd/progression-edges.md
       - design/gdd/npc-builds.md
       - design/gdd/canh-gioi.md
+      - design/gdd/balance-harness.md
     variables:
       - elements
       - variants
       - sect_rank
       - background
       - perks
-    output_range: "[0.0, 1.0]"
-    expression: "e_root = clamp((avg(elements) - 60) / 30, 0.0, 1.0) * 0.35; e_var = min(len(variants) * 0.10, 0.20); e_sect = sect_rank_weight.get(sect_rank, 0.0); e_family = 0.30 if background == 'rich_family' else 0.0; e_blessing = count(valid perks) * 0.35; e = min(e_root + e_var + e_sect + e_family + e_blessing, 1.0)"
-    notes: "Progression Edges F5 (Q4, Rule 9): evaluates strictly innate rec.linh_can.elements purity (ignoring Dao Do road purity) and derives cast rich_family from rich_family_upbringings = ['clan_heir', 'mortal_noble'] (93 living cast, closing #24 OQ #5)."
+    output_range: "e_raw in [0.0, 1.55+] (unclamped .total); e = min(e_raw, 1.0) in [0.0, 1.0]"
+    expression: "e_root = clamp((avg(elements) - 60) / 30, 0.0, 1.0) * 0.35; e_var = min(len(variants) * 0.10, 0.20); e_sect = sect_rank_weight.get(sect_rank, 0.0); e_family = 0.30 if background == 'rich_family' else 0.0; e_blessing = count(valid perks) * 0.35; e_raw = e_root + e_var + e_sect + e_family + e_blessing; e = min(e_raw, 1.0)"
+    notes: "Progression Edges F5 (Q4, Rule 9): evaluates strictly innate rec.linh_can.elements purity (ignoring Dao Do road purity) and derives cast rich_family from rich_family_upbringings = ['clan_heir', 'mortal_noble'] (93 living cast, closing #24 OQ #5); returns unclamped .total for balance-harness.md binning and clamped e inside npc_step_chance."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: npc_step_chance_extended
     status: active
     source: design/gdd/progression-edges.md
@@ -3907,6 +3944,7 @@ formulas:
     source: design/gdd/localization.md
     referenced_by:
       - design/gdd/localization.md
+      - design/gdd/achievements.md
     variables:
       - min_ui_coverage_alpha
       - min_data_p0_coverage_alpha
@@ -3915,7 +3953,7 @@ formulas:
       - max_diacritic_line_height_ratio
     output_range: "C_ui(L), C_data(L,T) in [0.0, 1.0]; G_tofu(L), K_collision >= 0; rendered_glyph_bbox_h <= effective_line_height; 1.35 <= H_diacritic_ratio <= 1.55"
     expression: "Alpha: C_ui(L)==1.0, C_data(L,'P0')==1.0, G_tofu(L)==0, K_collision==0 (0 bare tr() calls in src/ui/), 0 tofu across 24 src/ui/ symbols, rendered_glyph_bbox_h <= effective_line_height, 1.35 <= H_diacritic_ratio <= 1.55, data_bin_l10n_bytes==0 across vi/en; Launch: Alpha + C_data(L,'P1')==1.0"
-    notes: "Localization F6 (tools/l10n/ CI gate): enforces 100% UI + P0/P1 overlay coverage, 0 bare tr() calls in src/ui/, 0 tofu glyphs across name_han and 24 src/ui/ symbols, 0 glossary collisions C1-C10, rendered_glyph_bbox_h <= effective_line_height, and two-sided 1.35 <= H_diacritic_ratio <= 1.55 line-height invariant."
+    notes: "Localization F6 (tools/l10n/ CI gate): enforces 100% UI + P0/P1 overlay coverage (P0 Tier-2 overlays include meta_achievements [40 achievement names/descriptions] per localization.md:123), 0 bare tr() calls in src/ui/, 0 tofu glyphs across name_han and 24 src/ui/ symbols, 0 glossary collisions C1-C10, rendered_glyph_bbox_h <= effective_line_height, and two-sided 1.35 <= H_diacritic_ratio <= 1.55 line-height invariant."
     added: 2026-11-29
     revised: "2026-11-29"
 constants:
@@ -4322,35 +4360,35 @@ constants:
     source: design/gdd/dao.md
     referenced_by:
       - design/gdd/dao.md
-    # was: 60 (20 nodes) before 2026-11-10; graph Ways of about 45 nodes.
-    # was: 135 earlier on 2026-11-10 (45 nodes at 3).
-    value: 149
+    # was: 60 (20 nodes) before 2026-11-10; 149 at 1 pt/node before 2026-11-29 Locked Ruling A1.
+    value: 298
     unit: points
-    notes: "Points a Mastered Dao costs at 1 point a node, the start free; range 109-169."
+    notes: "Points a Mastered Dao costs at 2 points a node (149 buyable nodes, start free; Locked Ruling A1, 2026-11-29); range 218-338."
     added: 2026-11-05
-    revised: 2026-11-10
+    revised: "2026-11-29"
   - name: dao_node_cost
     status: active
     source: design/gdd/dao.md
     referenced_by:
       - design/gdd/dao.md
-    # was: 3 before 2026-11-10 (graph grew to about 150 nodes).
-    value: 1
+      - design/gdd/dao-do.md
+    # was: 3 before 2026-11-10; 1 before 2026-11-29 Locked Ruling A1.
+    value: 2
     unit: points per node
-    notes: "1 point a node, whatever it gives; the start is free (user decision 2026-11-10, Sword pilot v2)."
+    notes: "2 points a node, whatever it gives; the start is free (Locked Ruling A1, 2026-11-29, raised from 1 for exact W/pt parity with Đạo Đồ #10)."
     added: 2026-11-05
-    revised: 2026-11-10
+    revised: "2026-11-29"
   - name: dao_premium
     status: active
     source: design/gdd/dao.md
     referenced_by:
       - design/gdd/dao.md
       - design/gdd/combat.md
-    value: 2
+    value: 1.0
     unit: multiple of what the same points buy on the map
-    notes: "User decision 2026-11-06, so a Dao feels special."
+    notes: "Exact W/pt parity with Đạo Đồ #10 at dao_node_cost = 2 (Locked Ruling A1, 2026-11-29; was 2 at cost 1)."
     added: 2026-11-06
-    revised: ""
+    revised: "2026-11-29"
   - name: dao_node_count
     status: active
     source: design/gdd/dao.md
@@ -4414,9 +4452,9 @@ constants:
     # was: 12 nodes through 2+ facets earlier on 2026-11-10.
     value: 10
     unit: nodes
-    notes: "Fewest points from the start to any capstone (Sword pilot 11-12); the outer band has no roads."
+    notes: "Fewest nodes from the start to any capstone (10 nodes = 20 points at dao_node_cost = 2; Sword pilot 11-12 nodes = 22-24 points); the outer band has no roads."
     added: 2026-11-10
-    revised: 2026-11-10
+    revised: "2026-11-29"
   - name: dao_keystone_count
     status: active
     source: design/gdd/dao.md
@@ -4779,11 +4817,11 @@ constants:
       - design/gdd/combat.md
       - design/gdd/quests.md
       - design/gdd/thien-kiep.md
-    value: "Keyed by stat key and operation (re-review MD 6). attack_pct I 1.0 (damage_more M in points, Formulas D); crit_chance_pct 1.0; crit_damage_pct 0.3; accuracy_pct 0.5; pierce_pct 1.0; resist_pen_pct 3.0; x_soul 1.0; art_speed_pct 0.6; art_cost_pct 1.2; convert_pct 0.8 (G); basic attack speed 0.4 (Pending); status duration 0.6 (Pending); status stack cap 10 rare (Pending); resist_pct 1.25 (one stored price; effective 1.0 Physical/Force, 0.83 others); resist_cap_pct 5 rare; block_rating 0.4; body_shield_pct F 0.51, I 0.6 (Pending); recharge_delay_pct 0.6; cast_ward_duration_pct 0.5; defense_pct 1.0; ward_efficiency_pct 1.0; khi_huyet_pct 0.6; evade_pct 1.5; soul_res_pct 0.6; status_resist_pct 0.4; status_duration_taken_pct 0.3; health_regen_pct 3.0; healing_pct 0.5; healing_taken_pct 0.5; bonus_ward_slots 30 rare; linh_luc_pct 1.0; linh_luc_regen_pct 8; than_thuc_pct 1.3; reserve_eff_pct 0.8; artifact_power_pct 1.3; artifact_attack_pct 0.6; artifact_defense_pct 0.6; element_affinity_pct 1.3; than_thuc_cost_pct 0.8; bonus_slots 20 rare; artifact slots 25 rare (Pending); formation_power_pct 1.0; pill_effect_pct 1.0; talisman power 0.7, keep chance 0.3, stock 10 rare, drawing 2.0 (Pending); companion share 0.4, beast slots 15 rare, taming 1.0 (Pending); formation_upkeep_pct 0.15; talisman_ink_pct 0.15; escape_pct 1.0; stealth 1.5; co_duyen_pct 0.3; cultivation_speed_pct 2.2; breakthrough_chance 5; lifespan_years 300/L_r; lifespan_pct 3.0; tam_ma_resist_pct 1.5; qi_deviation_pct 1.0; dan_doc_resist_pct 1.6; dan_doc_decay 8; density_bonus 140; alchemy_success 2.7; alchemy_yield 20 rare; refining_success 2.0; herb_growth_pct 0.9; field_plots 20 rare (no tree Dao mark can hold a plot at launch values); mission_income_pct 0.7; travel_speed_pct 0.3; pill_quality_chance 1.0; refine_grade_chance 1.5; buy_price_pct 0.3; sell_price_pct 0.3; ngo_tinh 5; khi_van 5; can_cot 3.0; than_hon 3.0; dao_tam 3.0; mi_luc 1.0"
+    value: "Keyed by stat key and operation (re-review MD 6). attack_pct I 1.0 (damage_more M in points, Formulas D); crit_chance_pct 1.0; crit_damage_pct 0.3; accuracy_pct 0.5; pierce_pct 1.0; resist_pen_pct 3.0; x_soul 1.0; art_speed_pct 0.6; art_cost_pct 1.2; convert_pct 0.8 (G); basic attack speed 0.4 (Pending); status duration 0.6 (Pending); status stack cap 10 rare (Pending); resist_pct 1.25 (one stored price; effective 1.0 Physical/Force, 0.83 others); block_rating 0.4; body_shield_pct F 0.51, I 0.6 (Pending); recharge_delay_pct 0.6; cast_ward_duration_pct 0.5; defense_pct 1.0; ward_efficiency_pct 1.0; khi_huyet_pct 0.6; evade_pct 1.5; soul_res_pct 0.6; status_resist_pct 0.4; status_duration_taken_pct 0.3; health_regen_pct 3.0; healing_pct 0.5; healing_taken_pct 0.5; bonus_ward_slots 30 rare; linh_luc_pct 1.0; linh_luc_regen_pct 8; than_thuc_pct 1.3; reserve_eff_pct 0.8; artifact_power_pct 1.3; artifact_attack_pct 0.6; artifact_defense_pct 0.6; element_affinity_pct 1.3; than_thuc_cost_pct 0.8; bonus_slots 20 rare; artifact_slots 25 rare (Live); formation_power_pct 1.0; pill_effect_pct 1.0; talisman_power_pct 0.7 (Designed); talisman_keep_pct 0.3 (Designed); talisman_stock 10 rare (Designed); talisman_success 2.0 (Designed); companion_power_pct 0.4 (Designed); companion_speed_pct 0.4 (Designed); companion_health_pct 0.4 (Designed); beast_slots 15 rare (Designed/Active); swarm_control_pct 0.35 (Designed); taming_chance 0.4 (Designed/Active); formation_upkeep_pct 0.15; talisman_ink_pct 0.15 (Designed); escape_pct 1.0; stealth 1.5; co_duyen_pct 0.3; cultivation_speed_pct 2.2; breakthrough_chance 5; lifespan_years 300/L_r; lifespan_pct 3.0; tam_ma_resist_pct 1.5; qi_deviation_pct 1.0; dan_doc_resist_pct 1.6; dan_doc_decay 8; density_bonus 140; alchemy_success 2.7; alchemy_yield 20 rare; refining_success 2.0; herb_growth_pct 0.9; field_plots 20 rare (no tree Dao mark can hold a plot at launch values); mission_income_pct 0.7; travel_speed_pct 0.3; pill_quality_chance 1.0; refine_grade_chance 1.5; buy_price_pct 0.3; sell_price_pct 0.3; ngo_tinh 5; khi_van 5; can_cot 3.0; than_hon 3.0; dao_tam 3.0; mi_luc 1.0"
     unit: W per displayed unit
-    notes: "Shared by the fill validator, NPC Builds and Character Stats; guesses (G in Formulas A) until the bot confirms. Full table registered 2026-11-08 (re-review MD 13)."
+    notes: "Shared by the fill validator, NPC Builds and Character Stats; guesses (G in Formulas A) until the bot confirms. Full table registered 2026-11-08 (re-review MD 13); artifact_slots marked Live and #18/#19 keys synced to modifiers.md (retired resist_cap_pct removed) 2026-11-29."
     added: 2026-11-03
-    revised: 2026-11-08
+    revised: "2026-11-29"
   - name: hidden_cluster_count
     # 2026-11-10 (Đạo Đồ major revision): hidden clusters scrapped (user decision 2026-11-09).
     status: deprecated
@@ -5018,6 +5056,7 @@ constants:
       - design/gdd/cong-phap.md
       - design/gdd/dao-do.md
       - design/gdd/linh-can.md
+      - design/gdd/living-world-tick.md
     value: {herb_growth_pct: 10, lifespan_frac: 0.15}
     unit: curve scale (pct) / share of the realm's base lifespan
     notes: "total = k ln(1 + sum of positive modifiers / k) + sum of negatives (rule 14, Formulas I; user decision 2026-11-10, replacing bonus_ceilings). k for lifespan = lifespan_frac x the realm's base lifespan. alchemy_success is not a curve: it dampens failure (fail / (1 + total/100), total floored at 0). Realms calibrates first, then only the scales are retuned."
@@ -5388,23 +5427,6 @@ constants:
     notes: "Removed by #44 item C3: ticks have no cap."
     added: 2026-11-06
     revised: 2026-11-09
-  - name: soul_shield
-    status: active
-    source: design/gdd/combat-defence.md
-    referenced_by:
-      - design/gdd/combat-defence.md
-    variables:
-      - sigma_soul
-      - s_soul
-      - qi_max
-      - ws
-      - L_h
-      - L_q
-    output_range: "each soul-hit loss falls by at most s_soul (<= 0.75), while the bar lasts"
-    expression: "S_soul = sigma_soul*qi_max*(1 + ws/100); after Combat E2's pct: soak_x = min(S_soul_left, s_soul*L_x) for x = health then linh luc; L_x -= soak_x; s_soul <= soul_shield_share_max"
-    notes: "Ward strength scales the bar, never the share. Soul-Guarding Lamp: s_soul 0.50, sigma_soul 0.10 (guess). User decision 2026-11-08 (re-review CD 1)."
-    added: 2026-11-08
-    revised: ""
   - name: soul_shield_share_max
     status: active
     source: design/gdd/combat-defence.md
@@ -6046,11 +6068,12 @@ constants:
     source: design/gdd/quests.md
     referenced_by:
       - design/gdd/quests.md
+      - design/gdd/regional-economy-trade.md
     value: 0.5
     unit: share of B per wealth entry
-    notes: "Guess. Range 0 to 1. The offerer_ties split is one entry."
+    notes: "Guess. Range 0 to 1. The offerer_ties split is one entry. Locked Ruling A3 (2026-11-29): all outcomes wealth entries route strictly through MoneyLedger.transfer from real holders (opposing party purse or local commons pool 'pool:<sect_id>', balance-clamped, zero off-ledger World DB minting) preserving Formula H |gap| == 0."
     added: 2026-11-07
-    revised: ""
+    revised: "2026-11-29"
   - name: world_injury_max
     status: active
     source: design/gdd/quests.md
@@ -6301,11 +6324,11 @@ constants:
     source: design/gdd/combat-defence.md
     referenced_by:
       - design/gdd/combat-defence.md
-    value: 0.61
+    value: 3.05
     unit: prevented points per linh luc
-    notes: "Anchored to the Common Ward (1 / 1.64); the ward price check's base rate."
+    notes: "Anchored to the Common Ward (1 / 0.328; was 0.61 before #44 x5 drain cut); the ward price check's base rate."
     added: 2026-11-07
-    revised: ""
+    revised: "2026-11-29"
   - name: block_unit
     status: active
     source: design/gdd/combat-defence.md
@@ -6737,21 +6760,21 @@ constants:
     source: design/gdd/power-rankings.md
     referenced_by:
       - design/gdd/power-rankings.md
-    value: 4
+    value: 32
     unit: rungs per doubling of strength
-    notes: "Power Rankings Formulas B; about 240 Elo a rung; safe 3-8."
+    notes: "Power Rankings Formulas B; 32 live (illustrative 4); 56-153 Elo a rung near typical."
     added: 2026-11-14
-    revised: ""
+    revised: "2026-11-29"
   - name: rankings_k_max
     status: active
     source: design/gdd/power-rankings.md
     referenced_by:
       - design/gdd/power-rankings.md
-    value: 32
+    value: 256
     unit: rungs either side of typical
-    notes: "Power Rankings Formulas B; x1/256 to x256 at rung_div 4."
+    notes: "Power Rankings Formulas B; 256 live (was 192 in 2026-11-14; illustrative 32); x1/256 to x256 at rung_div 32."
     added: 2026-11-14
-    revised: ""
+    revised: "2026-11-29"
   - name: rankings_probe_fights
     status: active
     source: design/gdd/power-rankings.md
@@ -6777,31 +6800,31 @@ constants:
     source: design/gdd/power-rankings.md
     referenced_by:
       - design/gdd/power-rankings.md
-    value: 2
+    value: 16
     unit: rungs
-    notes: "Power Rankings Formulas B; first step of a warm search."
+    notes: "Power Rankings Formulas B; first step of a warm search (16 live; illustrative 2)."
     added: 2026-11-14
-    revised: ""
+    revised: "2026-11-29"
   - name: rankings_cold_step
     status: active
     source: design/gdd/power-rankings.md
     referenced_by:
       - design/gdd/power-rankings.md
-    value: 8
+    value: 64
     unit: rungs
-    notes: "Power Rankings Formulas B; first step of a cold search."
+    notes: "Power Rankings Formulas B; first step of a cold search (64 live; illustrative 8)."
     added: 2026-11-14
-    revised: ""
+    revised: "2026-11-29"
   - name: rankings_coarse_bracket
     status: active
     source: design/gdd/power-rankings.md
     referenced_by:
       - design/gdd/power-rankings.md
-    value: 4
+    value: 32
     unit: rungs
-    notes: "Power Rankings Formulas B, rule 16; where a coarse search stops."
+    notes: "Power Rankings Formulas B, rule 16; where a coarse search stops (32 live; illustrative 4)."
     added: 2026-11-14
-    revised: ""
+    revised: "2026-11-29"
   - name: rankings_prior_games
     status: active
     source: design/gdd/power-rankings.md
@@ -7163,8 +7186,19 @@ constants:
       - design/gdd/codex-karmic-carryover.md
     value: "realm_karma 0 / 1 / 2 / 4 / 6 by realm / known_per_karma 10 / perk_extra_max 3 / lineage_cost 3 / heir_cost 0 / 1 / 3 / 6 / 10 by the heir's realm / recognition_max 2"
     unit: karma; new known Codex entries per karma; extra destiny perk options; karma; karma; past-life events a reborn's life
-    notes: "Codex & Karmic Carryover Formulas A and B (2026-11-21). Guesses for the balance pass."
+    notes: "Codex & Karmic Carryover Formulas A and B (2026-11-21). Guesses for the balance pass. See continue_heir_estate and continue_heir_estate_values for Locked Ruling A2 (2026-11-29) Continue-mode 0-Karma heir estate cap/tax and brewer-bound breakthrough pills."
     added: 2026-11-21
+    revised: "2026-11-29"
+  - name: continue_heir_estate_values
+    status: active
+    source: design/gdd/codex-karmic-carryover.md
+    referenced_by:
+      - design/gdd/codex-karmic-carryover.md
+      - design/gdd/living-world-tick.md
+    value: {estate_tax_rate: 0.50, heir_purse_cap_by_realm: [200, 1200, 10000, 80000, 300000], heir_heirloom_max: 3, heir_misc_item_cap: 5}
+    unit: tax rate, linh thach purse caps by realm, item counts
+    notes: "Locked Ruling A2 (2026-11-29): Continue-mode heir estate tax & realm purse/item caps (guesses for Phase C balance pass; see continue_heir_estate)."
+    added: 2026-11-29
     revised: ""
   - name: rebirth_years
     status: active
@@ -7544,11 +7578,11 @@ constants:
       - design/gdd/sects.md
       - design/gdd/travel-map.md
       - design/gdd/event-engine.md
-    value: "per seat, 0 - 0.65 (proposed)"
+    value: "per seat, 0 - 0.75 (authored)"
     unit: place density
-    notes: "World Generation rule 16a, Formula G (ruling group 2): a moved seat's founder's array, ~max(0, d_old - d_seat) rounded to 0.05; joins Travel & Map Formula B as part of ΔD2p; breaking it (a hook) sets it to 0. Values per seat in Formula G's table. (world-depth rulings, design/world/depth/DECISIONS-2026-11-25.md)"
+    notes: "World Generation rule 16a, Formula G (ruling group 2): a moved seat's founder's array, ~max(0, d_old - d_seat) rounded to 0.05 (Bang Tam Jade Vessel Array re-sized to +0.75 on 2026-11-25, matching sects.md AC-SM-66); joins Travel & Map Formula B as part of ΔD2p; breaking it (a hook) sets it to 0. Values per seat in Formula G's table. (world-depth rulings, design/world/depth/DECISIONS-2026-11-25.md)"
     added: 2026-11-25
-    revised: ""
+    revised: "2026-11-29"
   - name: companion_share
     status: active
     source: design/gdd/combat.md
@@ -7872,9 +7906,10 @@ constants:
       - design/gdd/artifact-refining.md
       - design/gdd/cave-abode.md
       - design/gdd/dao-do.md
+      - design/gdd/regional-economy-trade.md
     value: {slots: 1, stat: "refining_furnace", material_elements: ["hoa", "kim"], seasons_per_level: 0, cost_lt: 1000, cost_growth: 2.5, upkeep: 15, fade_seasons: 2, success_per_level: 4, grade_heat_per_level: 0.08, fuel_cut_raw_per_level: 0.03}
     unit: Cave Abode layer-1 work
-    notes: "Artifact Refining Rule 4, F8. Two-step caller pre-guards matching map_works.gd:72-74 (c.location_id == c.home_id, not entry.get(\"left\", false), level > 0) before uncapped CaveAbode.eff_level (cave_abode.gd:119-125) 1-slot upkept Cave Abode layer-1 work (Địa Hỏa Lò); seasons_per_level: 0 matching live upkept works; mixed-element MapWorks.build units (hoa/kim rarity >= 2); active only at home (not portable via Cap #14); feeds asymptotic fuel_cut (< 0.40); direct c.linh_thach deduction via MapWorks.build/upkeep outside MoneyLedger (map_works.gd:202, 248; cave-abode.md Rule 14). Guess."
+    notes: "Artifact Refining Rule 4, F8. Two-step caller pre-guards matching map_works.gd:72-74 (c.location_id == c.home_id, not entry.get(\"left\", false), level > 0) before uncapped CaveAbode.eff_level (cave_abode.gd:119-125) 1-slot upkept Cave Abode layer-1 work (Địa Hỏa Lò); seasons_per_level: 0 matching live upkept works; mixed-element MapWorks.build units (hoa/kim rarity >= 2); active only at home (not portable via Cap #14); feeds asymptotic fuel_cut (< 0.40); routed via MoneyLedger.player_pay(db, c, \"\", cost, \"burn_craft\") on-continent (direct c.linh_thach deduction off-continent; cave-abode.md Rule 14, Formula H gap == 0). Guess."
     added: 2026-11-29
     revised: "2026-11-29"
   - name: artifact_blueprint
@@ -7971,9 +8006,10 @@ constants:
       - design/gdd/talismans.md
       - design/gdd/cave-abode.md
       - design/gdd/dao-do.md
+      - design/gdd/regional-economy-trade.md
     value: {stat: "talisman_altar", slots: 1, cost_lt: 800, cost_growth: 2.4, upkeep: 12, materials_per_level: 1, rarity_min: 2, material_elements: ["thuy", "moc"], fade_seasons: 2, seasons_per_level: 0, success_per_level: 4, ink_cut_per_level: 0.03, yield_half_k: 10}
     unit: Cave Abode layer-1 work
-    notes: "Talismans rule 4, F1, F2, F6. Uncapped 1-slot upkept Cave Abode work (Phù Án), priced proportionally (0.8x earth_fire_furnace / talisman_hall); active via CaveAbode.eff_level (cave-abode.md:67-68: Active, Fading while level > 0, raise-in-progress Building); non-stacking with sect talisman_hall; p_altar = altar_level_eff / (altar_level_eff + 10); upkeep uses Cave Abode F2 ceil(snappedf(..., 0.000001)) rounding (cave_abode.gd:38) with tho_cut, paid by direct MapWorks deduction c.linh_thach -= cost/bill (map_works.gd:202, 248) outside M (never decrementing m_books.player_net without a burn line; NO burn_abode)."
+    notes: "Talismans rule 4, F1, F2, F6. Uncapped 1-slot upkept Cave Abode work (Phù Án), priced proportionally (0.8x earth_fire_furnace / talisman_hall); active via CaveAbode.eff_level (cave-abode.md:67-68: Active, Fading while level > 0, raise-in-progress Building); non-stacking with sect talisman_hall; p_altar = altar_level_eff / (altar_level_eff + 10); upkeep uses Cave Abode F2 ceil(snappedf(..., 0.000001)) rounding (cave_abode.gd:38) with tho_cut, routed via MoneyLedger.player_pay(db, c, \"\", cost, \"burn_craft\") on-continent (direct c.linh_thach deduction off-continent; cave-abode.md Rule 14, Formula H gap == 0; NO burn_abode)."
     added: 2026-11-29
     revised: "2026-11-29"
   - name: phu_bao_sealing_exhaustion
@@ -8043,9 +8079,10 @@ constants:
       - design/gdd/spirit-beasts.md
       - design/gdd/cave-abode.md
       - design/gdd/dao-do.md
+      - design/gdd/regional-economy-trade.md
     value: {stat: "beast_pen", slots: 1, cost_lt: 250, cost_growth: 2.4, upkeep: 4, fade_seasons: 4, seasons_per_level: 0, materials_per_level: 1, rarity_min: 2, growth_pct_per_level: 12, swarm_breed_pct_per_level: 8, taming_per_level: 4, feed_cut_per_level: 0.03, extra_colony_slots: 1}
     unit: Cave Abode layer-1 work
-    notes: "Spirit Beasts rule 4, F2-F5. Uncapped 1-slot upkept Cave Abode work (Linh Thú Viên) with split pen_eff_here (at-home growth/breed/taming/feed) vs has_active_pen (+1 colony slot & 0 dormancy decay whenever Active/Fading; heirloom_locked colonies are also decay-exempt and pause dormant_seasons), non-portable under Cap #14, MapWorks Rule 14 purse deduction (no burn_abode)."
+    notes: "Spirit Beasts rule 4, F2-F5. Uncapped 1-slot upkept Cave Abode work (Linh Thú Viên) with split pen_eff_here (at-home growth/breed/taming/feed) vs has_active_pen (+1 colony slot & 0 dormancy decay whenever Active/Fading; heirloom_locked colonies are also decay-exempt and pause dormant_seasons), non-portable under Cap #14, routed via MoneyLedger.player_pay(db, c, \"\", cost, \"burn_craft\") on-continent (direct c.linh_thach deduction off-continent; cave-abode.md Rule 14, Formula H gap == 0; no burn_abode)."
     added: 2026-11-29
     revised: "2026-11-29"
   - name: cross_realm_companion_bounds
@@ -8897,5 +8934,19 @@ constants:
     value: 48
     unit: characters
     notes: "ui_windows.json saves.name_max bound onto GameMenu _name_field.max_length."
+    added: 2026-11-29
+    revised: ""
+  - name: canh_gioi_tran
+    status: active
+    source: design/gdd/formations.md
+    referenced_by:
+      - design/gdd/formations.md
+      - design/gdd/cave-abode.md
+      - design/gdd/event-engine.md
+      - design/gdd/guidance-layer.md
+      - design/gdd/combat.md
+    value: {slots: 1, cost_lt: 120, cost_growth: 2.5, materials_per_level: 1, material_rarity: 1, upkeep_lt_per_level: 8, tho_upkeep_cut_per_purity: 0.004}
+    unit: standing abode array
+    notes: "Formations Rule 14, F3 (registered 2026-11-29): Alarm Array (Canh Gioi Tran) gated by CaveAbode.eff_level > 0; when fight occurs at own home (player.location_id == player.home_id), passed via Side A combat preparation (zero retired 'own_abode' ground tag) and steps Side A situation up one tier (BLIND->AMBUSH->FORESEEN) while keeping Side B at raw_sit."
     added: 2026-11-29
     revised: ""

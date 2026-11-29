@@ -1194,7 +1194,7 @@ finished (with the user's approval). Realms' existing rows also need wording for
 
 **Back-links written 2026-11-25** (world-depth rulings, `design/world/depth/DECISIONS-2026-11-25.md`):
 - **Sects & Missions** (#26, rule 3a, F22) and **World Generation** (#27, rule 16a, Formula G): a moved seat's founder's
-  array, `seat_array_density` (authored per seat, 0–0.65), is a permanent shared work and joins Formula B as part of
+  array, `seat_array_density` (authored per seat, 0–0.75), is a permanent shared work and joins Formula B as part of
   `ΔD2p`; breaking the array (a hook) sets it to 0.
 - **Spiritual Roots** (#6, Formulas A2, D4): province land qi is computed at map export from this system's tile qi
   (mean element shares over a province's tiles; its strongest variant tile).

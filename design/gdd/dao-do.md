@@ -153,7 +153,7 @@ their values and ranges are in Formulas.
     - Every great and small breakthrough also raises base stats.
 
    **Shared with the Way (Đạo).** The same points also buy Dao nodes (`design/gdd/dao.md`
-   rule 7), at the same 1 point a node. This system owns the total. The Way keeps its own count
+   rule 7), at 2 points a node (Locked Ruling A1, W/pt parity). This system owns the total. The Way keeps its own count
    of points spent, and a character's unspent points are the total minus the Dao marks opened
    minus the Way's count. A point spent on a Dao node is never returned to the map. For an
    NPC, the Way deducts its Dao points from the points the allocator receives (dao.md Formulas D3).

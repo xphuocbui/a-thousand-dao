@@ -1,5 +1,12 @@
 # Quick spec: Artifact refining (Luyện Khí, making magic treasures) and formations (Trận Pháp, at the cave abode)
 
+> **100% SUPERSEDED (2026-11-29):** Every section of this early quick spec is now completely superseded and retired by full GDDs across all three domains:
+> 1. **Artifact Refining (*Luyện Khí*):** [`design/gdd/artifact-refining.md`](../gdd/artifact-refining.md) (`#16`, `APPROVED` 2026-11-29)
+> 2. **Formations & Standing Arrays (*Trận Pháp*):** [`design/gdd/formations.md`](../gdd/formations.md) (`#17`, `APPROVED`, including standing arrays & `canh_gioi_tran` build cost/upkeep/cap)
+> 3. **Cave Abode Works & Upkeep (*Động Phủ*):** [`design/gdd/cave-abode.md`](../gdd/cave-abode.md) (`#47`, `APPROVED`, Rules 3–14 & F1–F4)
+>
+> *Historical text preserved verbatim below for auditability only — do not cite as active specification.*
+
 *Status: implemented in the debug terminal build, 2026-11-03, pending design review.
 Source: game-concept.md § Core Mechanics 3 ("luyện chế pháp bảo … trận pháp … crafting
 affinity comes from linh căn") and § Pillar 3 (Power Is Built, Not Given). The concept's

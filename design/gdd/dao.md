@@ -11,8 +11,9 @@
 The Way (Đạo) is the system of Daos: Sword, Space, Time, Yin and Yang, and many more. A
 character glimpses a Dao through an event, picks it from three offered, and builds its graph
 of about 150 nodes, drawn in clusters like a Đạo Đồ land, with the same skill points that buy Dao marks,
-at a flat 1 point a node. A node is worth about twice the same node on the map, so a
-Dao feels special. A Dao defines builds with stat lines, Effects and several capstones (an art is rare), and
+at a flat 2 points a node (Locked Ruling A1, 2026-11-29). Each stat node carries twice a single map node's
+value for twice the point cost (exact W/pt parity with the Đạo Đồ), so Ways win on unique Effects and capstones
+rather than 2× raw flat stats. A Dao defines builds with stat lines, Effects and several capstones (an art is rare), and
 NPCs from Core Formation hold Daos too. It exists because Pillar 1 wants distinct builds, and
 a Dao is the strongest way to tell two lives apart.
 
@@ -23,10 +24,10 @@ a Dao is the strongest way to tell two lives apart.
 The Way (Đạo) is the system of comprehended Daos (ngộ đạo): Sword, Space, Time, Yin and
 Yang, and many more. A Dao is not rolled into the root. An event gives a character a glimpse
 of one, and the character then builds it up by spending skill points on its graph: stat
-lines, Effects (rules) and capstones (keystones) that define the build; arts come from cultivation techniques, and a Dao holds one only rarely. A Dao is a
-specialisation the character pays for, and its premium is deliberate. Every node costs 1 of the same points that buy Dao marks
-on the Đạo Đồ; a stat node is worth about twice the same node on the map, and the
-Effects come on top, so a point spent on a Dao is the best point a life spends. The root and the cultivation technique (công pháp)
+lines, Effects (rules) and capstones (keystones) that define the build; arts come from cultivation techniques, and a Dao holds one only rarely. A Dao is a specialisation the character pays for. Every node costs 2 of the same points that buy Dao marks
+on the Đạo Đồ (Locked Ruling A1, 2026-11-29); a stat node holds twice a single map node's W for twice the point
+cost (exact W/pt parity with Đạo Đồ `#10`), so Ways earn their points through unique Effects and build-defining
+capstones rather than raw 2× flat stat inflation. The root and the cultivation technique (công pháp)
 are prerequisites, never the source. One glimpse a realm caps a life at four Daos, and the
 points cap how deep each one goes. From Core Formation (Kết Đan), an NPC may hold one Dao,
 rolled abstractly like its breakthrough fate, so a Sword master or a Space god can exist in
@@ -44,8 +45,9 @@ home, consolidated into broad Ways with new Daos beside them, each hosting sever
 A Way is not given. One season, in a waterfall's noise or a dying master's last words, the character glimpses
 something larger than a technique: the turning of the four seasons, the loneliness of a sword, the patience of an
 old man fishing a cold river. Three Ways show themselves and one is taken. From then on the player owns a map of
-that idea, a constellation of small truths with a few great ones at its edges, and every point spent there feels
-like understanding, not bookkeeping: a node is worth twice its weight on the Đạo Đồ because it means more.
+that idea, a constellation of small truths with a few great ones at its edges, and every node bought there feels
+like understanding, not bookkeeping: each step costs two points and buys a heavier stat mark leading toward
+rules and capstones no ordinary Đạo Đồ land can grant.
 
 Two lives with the same root and the same technique stop being the same person once their Ways differ, and two
 lives on the same Way part again at its capstones. The name a build earns (One Sword, Winter Never Ends, the Lone
@@ -128,9 +130,10 @@ before you are waiting in it.
    reward, rerolled odds, heart demon gain or decay) may go beyond that ceiling (user decision 2026-11-10, review
    D-05): each such Effect carries a bot fixture (AC-DAO-29), and the Realms calibration is re-run with them
    (Realms & Bottlenecks' recalibration open question).
-   **Cap shifts** (Đạo shared rule R14, user decision 2026-11-11): stat lines still never raise a cap, but a
-   **capstone** may shift one of Combat's caps (the crit multiplier, pierce, L5 on one hit, `cooldown_min`, the evade
-   cap, the resistance cap, `soul_lockout`, `c_comp_cap` and the like). A Dao holds **at most one cap-shift
+   **Cap shifts** (Đạo shared rule R14, user decision 2026-11-11; retired caps scrubbed 2026-11-29): stat lines still never raise a cap, but a
+   **capstone** may shift one of Combat's live caps (the crit multiplier, pierce, L5 on one hit, `cooldown_min`, the evade
+   cap, `soul_lockout` and the like; retired combat caps such as `resist_cap_pct` and `c_comp_cap` are never valid
+   targets). A Dao holds **at most one cap-shift
    capstone**, and its `closes` must cost something the build feels. A capstone that writes a layer total
    (R15d, Effects rule 6) is held to the same one per Dao. Like every Effect they stay unpriced until the game is
    finished (Effects rule 4).
@@ -152,12 +155,13 @@ before you are waiting in it.
    Requirements; user decision 2026-11-06). The Way reserves nothing.
 7. **Points buy nodes.** A node is bought with the same skill points that buy Đạo Đồ
    Dao marks (Đạo Đồ points, paid by Realms & Bottlenecks' levels and breakthroughs). Every
-   node costs a flat `dao_node_cost`, 1 point, whatever it gives (user decision 2026-11-10, replacing 3 when the
-   graph grew to about 150 nodes).
+   node costs a flat `dao_node_cost`, **2 points**, whatever it gives (Locked Ruling A1, 2026-11-29, raised from 1 to
+   give exact W/pt parity with Đạo Đồ `#10` so Ways win on unique Effects and capstones rather than 2× raw flat stats).
    There is no separate currency and no study time (user decision 2026-11-05). A character buys a node only in a Dao it has glimpsed.
 8. **Order within a graph.** A node can be bought if it shares an edge with a
    node already bought, as on the Đạo Đồ. Each capstone is placed so that every route to it is
-   long: the shortest path from the start to any capstone costs at least `dao_capstone_depth` (10) points,
+   long: the shortest path from the start to any capstone holds at least `dao_capstone_depth` (10) nodes (costing at
+   least `20` points at `dao_node_cost = 2`),
    and the outer band has no roads, so it runs through clusters (the data lint checks the depth; 2026-11-10,
    replacing "one whole branch and one node in each other branch"). A bought node is never refunded (as on the Đạo Đồ).
 9. **Glimpses cap the count, points cap the depth.** One glimpse a realm from Foundation
@@ -171,11 +175,13 @@ before you are waiting in it.
    **Nothing carries to a new life by default** (R15a, 2026-11-11). Only pieces of Luân Hồi (Memory of Lives) and
    Sư (Pass the Lamp) pass on a small inheritance named in their records (one remembered technique, a lineage
    bonus), reported when the character dies.
-10. **A Dao node beats the Dao marks it replaces, and a facet's rules are bounded by slots.**
-    - **Stat nodes carry the premium.** A small or road node is worth twice a map small node (2.4 W against
-      1.2) and a stat notable twice a map notable (16 W against 8) (user decisions 2026-11-06 and 2026-11-10),
-      so a Dao feels special and is extra power by design. Formulas D1 lints every
-      stat-line node, not only the average, so the premium holds for the nodes a player actually buys.
+10. **Stat nodes match the Đạo Đồ per point, and a facet's rules are bounded by slots.**
+    - **Stat nodes match Đạo Đồ W/pt (Locked Ruling A1, 2026-11-29).** At `dao_node_cost = 2` and `dao_premium = 1.0`,
+      a small or road node is worth `2.4 W` (`1.2 W/pt`, matching a 1-point map small node) and a stat notable `16 W`
+      (`8.0 W/pt`, matching a 1-point map notable). Each individual node is twice a single map node's size because it
+      costs twice as many points, so Ways compete on their unique Effects and build-defining capstones rather than
+      strictly dominating Đạo Đồ `#10` on raw flat stats. Formulas D1 lints every
+      stat-line node, not only the average, so the parity band holds for the nodes a player actually buys.
     - **Effects and arts are bounded by the facet slot table** (user decision 2026-11-10, "Balanced";
       Effects System rule 4 asks each host for one):
 
@@ -203,8 +209,8 @@ before you are waiting in it.
     (user decision 2026-11-05). An NPC holds **at most one Dao**: it keeps its first
     successful roll and later rolls are ignored (review decision 2026-11-05). The Dao points
     `P_npc` (Formulas D3) are deducted from the points the Đạo Đồ allocator gives the
-    NPC, and those points are worth `dao_premium` times what they buy on the map, the same
-    premium the player gets (rule 10; user decision 2026-11-06). The Dao's effect is a power
+    NPC, and those points are worth `dao_premium` (`1.0`, exact W/pt parity under Locked Ruling A1) times what they buy
+    on the map, the same W/pt rate the player gets (rule 10). The Dao's effect is a power
     multiplier, not the graph, and it emits no per-season simulation. The Dao's id is stored in
     the NPC's record and written to the World Database as a fact when it is rolled, so the
     world can name a Sword master (Pillar 5; AC-DAO-25).
@@ -239,8 +245,8 @@ Each Dao is in one of four states for a character. Nothing is ever lost.
 |---|---|---|---|
 | Unknown | Glimpsed | A `dao_glimpse` event effect resolves on this Dao | The requirement is met, the Dao is not already glimpsed, and this realm's glimpses are under `dao_glimpses_per_realm` |
 | Glimpsed | Glimpsed (node bought) | The player buys a node | The node shares an edge with a bought node (the start is owned from the glimpse), and the character has `dao_node_cost` unspent points |
-| Glimpsed | Keystoned | A first capstone is bought while other nodes remain | The capstone shares an edge with a bought node (the layout makes that at least `dao_capstone_depth` nodes in) and no rival of it is held |
-| Glimpsed or Keystoned | Mastered | The last remaining buyable node is bought | Every node of the graph is bought except the rivals of capstones held (a full graph costs about `dao_full_points`, less 1 point per rival given up) |
+| Glimpsed | Keystoned | A first capstone is bought while other nodes remain | The capstone shares an edge with a bought node (the layout makes that at least `dao_capstone_depth` [10] nodes / 20 points in) and no rival of it is held |
+| Glimpsed or Keystoned | Mastered | The last remaining buyable node is bought | Every node of the graph is bought except the rivals of capstones held (a full graph costs about `dao_full_points` [298], less `dao_node_cost` [2] points per rival given up) |
 | Mastered | — | Terminal | A Dao is never lost and never refunded. The one exception is a data change that adds nodes: states are derived, so the Dao reads as Keystoned until the new nodes are bought (Edge Cases) |
 
 Keystoned and Mastered are derived from the nodes bought, not stored. A capstone can be the
@@ -250,7 +256,7 @@ bought, whatever else is bought**, so that purchase writes exactly one event whe
 nodes or completes the graph (AC-DAO-14). Reaching Mastered by any other node writes none.
 
 "Fully built" in this GDD means Mastered. Keystoned is reachable far earlier: the shortest route to
-a capstone is at least 10 points of a default graph's 149. "Keystone" and "capstone" name
+a capstone is at least 10 nodes (20 points) of a default graph's 149 buyable nodes (298 points). "Keystone" and "capstone" name
 the same nodes; the state keeps its name. **Each capstone bought writes its own World Database event**
 (revised 2026-11-10 with several capstones). An NPC goes Unknown → Glimpsed by
 its roll (rule 11) and has no per-node state.
@@ -466,17 +472,19 @@ The dao_node_value formula is defined as:
 
 `cost(n) = c` ; `W_small = m · c · s` ; `W_notable = m · c · b` ; `C_dao = c · (N − 1)`
 
-and a data lint on every Dao, five parts (revised 2026-11-10, Sword pilot v2: 1 point a node, small and notable
-nodes as on the Đạo Đồ, Effects and arts bounded by slots, consistency N4):
+and a data lint on every Dao, five parts (revised 2026-11-10 for graph Ways; updated 2026-11-29 per Locked Ruling A1
+to 2 points a node at exact W/pt parity with Đạo Đồ `#10`, keeping the 2.4 W small and 16 W notable node sizes, with
+Effects and arts bounded by slots):
 1. **size and shape:** `110 ≤ N ≤ 170`; the graph is connected and every node is reachable from the start; no two
    edges cross and no node sits closer than 0.6 to another or on a link (the Đạo Đồ kit's checks); each
    facet's clusters lie in its own sector; every capstone's shortest route from the start holds at least
-   `dao_capstone_depth` points; the Dao holds 2–6 capstones;
+   `dao_capstone_depth` (10) nodes (20 points at `c = 2`); the Dao holds 2–6 capstones;
 2. **each stat node:** a small or road node is `(1 ± t) · W_small` and a stat notable is `(1 ± t) · W_notable`, with
    `t` = `dao_node_tol` 0.2, so no node is a trap or a jackpot. Capstones' stat lines, if any, are not held to a band;
-3. **the mean:** the W per point over the Dao's priced nodes is at least `0.72 · m · w̄` (3.72 W; the factor was 0.9 while w̄ was 2.07, lowered on 2026-11-19 when w̄ rose to 2.58 so the floor holds), so the premium
-   holds for the graph as a whole. This implies a floor of about 10 % stat notables among priced nodes
-   (2.4(1 − f) + 16f ≥ 3.72 gives f ≥ 0.097; the Sword pilot has 15 of 136, 11 %), so a Dao heavy in Effect
+3. **the mean:** the W per point over the Dao's priced nodes (`W_node / c`) is at least `0.72 · m · w̄` (`1.86 W/pt`
+   at `m = 1.0`, `w̄ = 2.58`; was `3.72 W/pt` when `m = 2`, `c = 1`), so stat-node parity holds for the graph as a whole.
+   This implies the same floor of about 10 % stat notables among priced nodes (`(2.4(1 − f) + 16f) / 2 ≥ 1.86` gives
+   `f ≥ 0.097`; the Sword pilot has 15 of 136, 11 %), so a Dao heavy in Effect
    notables must still carry stat notables (re-review D-R11);
 4. **the slot table** (rule 10): Effects and arts sit only on notables; per facet at most 1 `major` Effect and
    2 `minor` Effects (an art's rider counts as one); per Dao at most 1 art, or 2 if the Catalogue names the Dao as
@@ -492,41 +500,44 @@ nodes as on the Đạo Đồ, Effects and arts bounded by slots, consistency N4)
    D-01): Character Stats rule 14 turned those ceilings into diminishing-return curves with no clamp, so the curves
    keep stacking in check and AC-DAO-10 guards the gates.
 
-The cost is flat, so strong and weak nodes cost the same, as on the Đạo Đồ. Stat nodes carry the premium
-node by node; Effects and the rare art carry no W (Effects System rule 4) and are held by the slot table. The
+The cost is flat (`2` points per node), so strong and weak nodes cost the same, as on the Đạo Đồ. Stat nodes match
+Đạo Đồ W/pt node by node (`1.2 W/pt` small, `8.0 W/pt` notable); Effects and the rare art carry no W (Effects System
+rule 4) and are held by the slot table. The
 curves are character-wide, so several Daos on one key share their diminishing return; the Advisor shows the
 marginal gain before a buy (Edge Cases).
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
-| c | int | 1 | data file (`dao_node_cost`) | Points per node, flat (user decision 2026-11-10, replacing 3) |
-| m | float | 2 | data file (`dao_premium`) | How much a Dao node beats the same node on the map (user decision 2026-11-06) |
+| c | int | 2 | data file (`dao_node_cost`) | Points per node, flat (Locked Ruling A1, 2026-11-29, raised from 1 for exact W/pt parity with Đạo Đồ `#10`) |
+| m | float | 1.0 | data file (`dao_premium`) | W/pt multiple against the Đạo Đồ (`1.0` = exact W/pt parity under Locked Ruling A1; was `2` at `c = 1`) |
 | s, b | float | 1.2, 8 | Modifier System (`grade_small`, `grade_notable`) | The map's small and notable budgets in W |
 | w̄ | float | 2.58 | Đạo Đồ Formulas A2 (`w̄_target`; 2.07 before 2026-11-19) | Mean W per point on the map |
 | `dao_rate_cap_pct` | float | 10 | data file, *guess* | Most `cultivation_speed_pct` one Dao may give, in percent (user decision 2026-11-06) |
 | N | int | 110–170 | data file (`dao_node_count` 150) | Nodes in a Dao, the start included (user decision 2026-11-10: ×2–3 the 45-node graph; the Sword pilot holds 158) |
 | K | int | 2–6 | data file (`dao_keystone_count` 5) | Capstones in a Dao |
 | t | float | 0.2 | data file (`dao_node_tol`), *guess* | How far one stat node may sit from its budget |
-| `dao_capstone_depth` | int | 10 | data file, *guess* | Fewest points on any route from the start to any capstone (the Sword pilot: 11–12) |
-| W(n) | float | small 1.9–2.9, notable 12.8–19.2 | calculated | A stat node's value: its modifiers priced by the Modifier System (Formulas C) |
-| C_dao | int | 109–169 | calculated (`dao_full_points` 149) | Points a fully built (Mastered) Dao costs; the start is free |
+| `dao_capstone_depth` | int | 10 | data file, *guess* | Fewest nodes on any route from the start to any capstone (`20` points at `c = 2`; Sword pilot: `11–12` nodes = `22–24` points) |
+| W(n) | float | small 1.92–2.88, notable 12.8–19.2 | calculated | A stat node's value: its modifiers priced by the Modifier System (Formulas C); `1.2 W/pt` small and `8.0 W/pt` notable at `c = 2` |
+| C_dao | int | 218–338 | calculated (`dao_full_points` 298) | Points a fully built (Mastered) Dao costs at `c = 2`; the start is free |
 
-**Output Range:** at the defaults (c 1, m 2), small and road nodes are 2.4 W ± 20 % and stat notables 16 W ± 20 %;
-the bands move with the knobs. A default Mastered Dao costs about 149 points, a little over a quarter of a life's
-566. With the Sword pilot's mix (121 small or road nodes, 15 stat notables) its stat lines are worth about
-121 × 2.4 + 15 × 16 = 530 W against the 325 W its 157 points buy on the map, plus its 15 Effects and its capstones.
-Over all of its points the pilot's stat lines are 530 ÷ 157 = 3.38 W per point,
-1.63 × the map: its 15 Effect notables and 6 capstones (21 points) carry no W, and they are the unpriced rest of the
-×2 premium (review D-02). Four Mastered Daos would need about 600 points, more than a life holds, so a life masters one or two and goes
-part-way into the rest. Open Question 4 measures the whole with the balance harness.
+**Output Range:** at the defaults (`c = 2`, `m = 1.0`), small and road nodes are `2.4 W ± 20 %` (`1.2 W/pt`) and stat
+notables `16 W ± 20 %` (`8.0 W/pt`); the bands move with the knobs. A default Mastered Dao (`149` buyable nodes) costs
+**298 points**, a little over half of a life's 566. With the Sword pilot's mix (121 small or road nodes, 15 stat
+notables) its stat lines are worth about `121 × 2.4 + 15 × 16 = 530 W` (`1.95 W/pt` over its 136 priced nodes / 272
+points, passing the `1.86 W/pt` floor; `1.69 W/pt` over all 314 mastery points against `810 W` on Đạo Đồ v5 at
+`w̄ = 2.58`, because its 15 Effect notables and 6 capstones — 42 points — carry unpriced rules instead of flat W).
+Four Mastered Daos would need about **1,192 points** (more than twice a life's 566), so a life masters at most one or
+commits to selected facets and capstones across 2–4 glimpsed Daos while still building deeply in the Đạo Đồ. Open
+Question 4 measures the whole with the balance harness.
 
 **Example:** the Sword pilot (`tools/design/dao_do_rework/regions/dao_sword.py`, approved 2026-11-10):
-158 nodes, the start free, so 157 points to master. A facet holds a big constellation at the end of its road,
-one figure chained beyond it and one or two figures on its road nodes; Sword Intent's notables are 2 `minor`
-Effects, 1 `major` (Flowing Water) and stat notables at 16 W, which the slot table allows. Its capstones sit 11–12
-points from the start, so `dao_capstone_depth` 10 holds. A small node of +1.8 pp sword crit chance and +1.8 %
-sword damage is 1.8 × 1.0 ÷ 1.5 + 1.8 × 1.0 ÷ 1.5 = 2.4 W, inside 1.9–2.9.
+158 nodes, the start free, so **314 points** to master (`157` buyable nodes × `2` pts). A facet holds a big
+constellation at the end of its road, one figure chained beyond it and one or two figures on its road nodes; Sword
+Intent's notables are 2 `minor` Effects, 1 `major` (Flowing Water) and stat notables at 16 W (`8.0 W/pt`), which the
+slot table allows. Its capstones sit `11–12` nodes (`22–24` points) from the start, so `dao_capstone_depth` 10 nodes
+holds. A small node of +1.8 pp sword crit chance and +1.8 % sword damage is `1.8 × 1.0 ÷ 1.5 + 1.8 × 1.0 ÷ 1.5 = 2.4 W`
+(`1.2 W/pt`), inside `1.92–2.88`.
 
 ### D2. The glimpse offer
 
@@ -567,10 +578,9 @@ The npc_dao formula is defined as:
 An NPC rolls once per realm entered from Core Formation, with chance `npc_dao_chance`, until
 its first success (rule 11: at most one Dao). On success it takes one Dao uniformly from those
 it qualifies for. The Đạo Đồ allocator gets `map_points`, and `power_mult` multiplies the
-resulting combat power, as a capability's `npc_effect` does. `power_mult` restores the W the
-deducted points would have bought on the map and adds the premium, so an NPC with a Dao is
-stronger than one without, as a player's is (user decision 2026-11-06, on the deduction from
-review decision 2026-11-05). It assumes map power is close to linear in points, which a bot run
+resulting combat power, as a capability's `npc_effect` does. `power_mult` restores the W the deducted points would have bought on the map scaled by `dao_premium` (`1.0`, exact W/pt
+parity under Locked Ruling A1, 2026-11-29), so an NPC with a Dao is flat-stat-neutral against one without until its
+unpriced Effects/capstones are modelled. It assumes map power is close to linear in points, which a bot run
 must confirm (Open Question 5).
 
 **Variables:**
@@ -578,28 +588,26 @@ must confirm (Open Question 5).
 |----------|------|-------|--------|-------------|
 | `npc_dao_chance` | float | 0.5 | data file, *guess* | Chance of a Dao per realm from Core Formation, until the first success |
 | `npc_dao_share` | float | 0.25 | data file, *guess* | Share of an NPC's points it has put into its Dao |
-| `dao_premium` | float | 2 | data file (Formulas D1) | What a Dao point is worth against a map point, the player's value |
+| `dao_premium` | float | 1.0 | data file (Formulas D1) | What a Dao point is worth against a map point (`1.0` = exact W/pt parity under Locked Ruling A1; was `2`) |
 | points_total(level) | int | 161–566 | Đạo Đồ Formulas A | The NPC's points: an NPC's level is the first level of its stage |
 | P_npc | int | 40–141 | calculated | Points put into the Dao, deducted from the map |
 | map_points | int | 121–425 | calculated | Points the Đạo Đồ allocator gets |
 
-**Output Range:** `power_mult` 1.00 (no Dao) to about 1.67. Below the cap it is a plateau
-of 1.660–1.667 at the Đạo Đồ's stage totals (161 points, Core Formation early: 1.661; 216, Core Formation
-great perfection: 1.667; 278, Nascent Soul early: 1.660; 458, Deity Transformation early: 1.663; 566: 1.664). With a 149-point Dao
-(revised 2026-11-10) the cap would bind only from 596 points, past a life's 566, so it never binds.
-The ratio `P_npc ÷ points_total` never exceeds `npc_dao_share`, so `power_mult` never exceeds
-1 + 2 × 0.25 ÷ 0.75 = 1.667.
-`power_mult` acts on the smaller map allocation, so the gain over an NPC of the same level with
-no Dao is `(points_total + (dao_premium − 1) · P_npc) ÷ points_total`: about +25 % at every level,
-+24.9 % at 566 points. `npc_dao_power_max` is retired. The NPC model prices only the points; a Dao's
-unpriced Effects (and rare art) are not in it, so the harness check (Open Question 5) covers them too. The NPC's
-full 2.0 × assumes the Effects and capstones make up the 0.37 × that the stat lines leave (D1 Output Range; user
-decision 2026-11-10, review D-02).
+**Output Range:** `power_mult` `1.00` (no Dao) to `1.333` (at `dao_premium = 1.0`, `npc_dao_share = 0.25`). Below the
+cap it is a plateau of `1.330–1.333` at the Đạo Đồ's stage totals (161 points, Core Formation early: `1.331`; 216, Core
+Formation great perfection: `1.333`; 278, Nascent Soul early: `1.330`; 458, Deity Transformation early: `1.331`; 566:
+`1.332`). With a 298-point Dao (`c = 2`, `N = 150`) the cap would bind only from 1,192 points, well past a life's 566,
+so it never binds. The ratio `P_npc ÷ points_total` never exceeds `npc_dao_share`, so `power_mult` never exceeds
+`1 + 1.0 × 0.25 ÷ 0.75 = 1.333`.
+`power_mult` acts on the smaller map allocation, so the raw-stat gain over an NPC of the same level with no Dao is
+`(points_total + (dao_premium − 1) · P_npc) ÷ points_total = 1.00` (exact W/pt parity at `dao_premium = 1.0`).
+`npc_dao_power_max` is retired. The NPC model prices only the points; a Dao's unpriced Effects (and rare art) are not
+in it, so the harness check (Open Question 5) measures their real combat uplift once Ways are built.
 
-**Example:** a Core Formation NPC at level 41 has 161 points, so P_npc = min(149, ⌊40.25⌋) = 40,
-map_points = 121 and power_mult = (121 + 80) ÷ 121 = **1.661**, about +25 % over a Dao-less NPC
-of that level. A Nascent Soul NPC at its first level has 278 points, so P_npc = ⌊69.5⌋ = 69, map_points = 209 and
-power_mult = (209 + 138) ÷ 209 = **1.660**, +24.8 %.
+**Example:** a Core Formation NPC at level 41 has 161 points, so `P_npc = min(298, ⌊40.25⌋) = 40`,
+`map_points = 121` and `power_mult = (121 + 40) ÷ 121 =` **1.331** (exact W/pt parity with a Dao-less NPC of that
+level). A Nascent Soul NPC at its first level has 278 points, so `P_npc = ⌊69.5⌋ = 69`, `map_points = 209` and
+`power_mult = (209 + 69) ÷ 209 =` **1.330**.
 
 ## Edge Cases
 
@@ -735,10 +743,10 @@ Question 4, 5).
 
 | Knob | Value | Safe range | What it moves |
 |---|---|---|---|
-| `dao_node_cost` | 1 | 1–2 | Points per node, flat. Moves a Dao's total cost and the stat-node budgets (Formulas D1) with it |
-| `dao_premium` | 2 | 1.5–3 | How much a stat node beats the Dao marks it replaces, for the player and for NPCs. 3 lets Daos outshine the map |
-| `dao_node_count`, `dao_full_points` | 150, 149 | 110–170, 109–169 at cost 1 | How much of a life's points a Dao takes (4 Mastered Daos ≈ 600 of 566, so a life masters one or two), and the authoring load |
-| `dao_capstone_depth` | 10 | 8–16 | How deep the signatures sit: points before a Dao names the build |
+| `dao_node_cost` | 2 | 1–3 | Points per node, flat (Locked Ruling A1, 2026-11-29, raised from 1). Moves a Dao's total cost and stat-node budgets (Formulas D1) with it |
+| `dao_premium` | 1.0 | 1.0–1.5 | W/pt ratio against Đạo Đồ `#10` (`1.0` = exact W/pt parity under Locked Ruling A1; higher lets raw Dao flat stats outshine the map) |
+| `dao_node_count`, `dao_full_points` | 150, 298 | 110–170, 218–338 at cost 2 | How much of a life's points a Dao takes (1 Mastered Dao ≈ 298 of 566, 4 Mastered ≈ 1,192, so a life masters at most one or dips into facets/capstones), and the authoring load |
+| `dao_capstone_depth` | 10 | 8–16 | How deep the signatures sit: minimum nodes from start (`20` points at `c = 2`) before a Dao names the build |
 | `dao_keystone_count` | 5 | 2–6 | How many signatures a Dao offers, and so how many builds it names |
 | `dao_shared_minor_max` | 4 | 2–6 | How many of a Dao's `minor` slots may hold shared-pool Effects (rule 3, re-review D-R04). Higher makes Daos blur together |
 | `dao_rate_cap_pct` | 10 | 5–15 | Most cultivation speed one Dao may give (Formulas D1 part 5). Higher lets a Dao speed the climb and could shift the gate calibration |
@@ -752,7 +760,7 @@ Question 4, 5).
 | `dao_offer_size` | 3 | 2–4 | Choice at a glimpse; the invariant in Formulas D2 must hold (at 4 it needs `dao_open_min` ≥ 7) |
 | `dao_open_min` | 6 | 6–10, and never below `dao_offer_size + 4·dao_glimpses_per_realm − 1` | How many Daos anyone can be offered |
 | `npc_dao_chance` | 0.5 | 0.2–0.8 | How common Dao-holding NPCs are |
-| `npc_dao_share` | 0.25 | 0.1–0.30 | NPC points in the Dao; `power_mult` caps at 1 + `dao_premium` × share ÷ (1 − share), so 0.30 gives 1.86 |
+| `npc_dao_share` | 0.25 | 0.1–0.30 | NPC points in the Dao; `power_mult` caps at `1 + dao_premium × share ÷ (1 − share)`, so `0.30` at `dao_premium = 1.0` gives `1.429` |
 
 ## Visual/Audio Requirements
 
@@ -763,7 +771,7 @@ are designed.
 
 Not specified at this tier. Intent for later work:
 - **A glimpse** is a moment: `dao_offer_size` Daos offered, one chosen, and a graph to look at whose shape is the Dao.
-- **A node** feels like a real purchase: clearly better than the same node on the map.
+- **A node** feels like a real commitment: two points buy a heavier themed stat mark on the path toward unique Effects and capstones.
 - **A facet's far end** pays off: its `major` Effect changes how the build plays.
 - **A capstone** is the payoff that names the build; a Dao offers several, so two lives in one Dao can be named differently.
 - **A graph** reads as its Dao: every node sounds like Sword, or Time, and like nothing else.
@@ -782,7 +790,7 @@ Specified for the Debug Terminal now and the Game UI later.
   nodes, as the Đạo Đồ viewer does) and must stay responsive at that size (review D-17).
 - **The unused-glimpse heads-up:** from Foundation Establishment, while the realm's glimpse is
   unused, the Advisor says so, shows the character's unspent points, and notes that a Dao graph
-  is 110–170 nodes (109–169 points) and its first capstone at least 10. It is information only and never forces or blocks a spend.
+  is 110–170 nodes (218–338 points at 2 points/node) and its first capstone at least 10 nodes (20 points). It is information only and never forces or blocks a spend.
 - **The shared pool:** the unspent count is the same figure the Đạo Đồ shows.
 
 ## Cross-References
@@ -804,13 +812,15 @@ and UI transcripts under `production/qa/evidence/debug-terminal/`.
 
 **Costs and data**
 
-- **AC-DAO-01** [Config/Data] Every Dao in `dao.json` has 110–170 nodes; at the defaults (cost 1, premium 2)
-  every small and road node is 1.92–2.88 W and every stat notable 12.8–19.2 W, and the W per point over priced
-  nodes is at least 3.72 (Formulas D1 parts 2–3). A fixture small node at 1.8 W or 3.0 W fails, and so does a
-  notable at 12 W or 20 W. With `dao_premium` 3 the bands scale to 2.88–4.32 and 19.2–28.8 W.
+- **AC-DAO-01** [Config/Data] Every Dao in `dao.json` has 110–170 nodes; at the defaults (`dao_node_cost = 2`,
+  `dao_premium = 1.0`, Locked Ruling A1) every small and road node is `1.92–2.88 W` (`1.2 W/pt ± 20 %`) and every stat
+  notable `12.8–19.2 W` (`8.0 W/pt ± 20 %`), and the W per point over priced nodes (`W_node / c`) is at least `1.86`
+  (`0.72 · 1.0 · 2.58`, Formulas D1 parts 2–3). A fixture small node at `1.8 W` or `3.0 W` fails, and so does a
+  notable at `12 W` or `20 W`. With `dao_premium = 1.5` at `c = 2`, the bands scale to `2.88–4.32` and `19.2–28.8 W`.
 - **AC-DAO-27** [Config/Data] Graph lint (Formulas D1 part 1). A fixture Dao fails if: a node is
-  unreachable from the start; two edges cross; two nodes sit closer than 0.6; a capstone is 9 points from the
-  start; or the Dao holds 1 or 7 capstones. The Sword pilot passes (capstones at 11–12).
+  unreachable from the start; two edges cross; two nodes sit closer than 0.6; a capstone is `9` nodes (`18` points at
+  `c = 2`) from the start; or the Dao holds 1 or 7 capstones. The Sword pilot passes (capstones at `11–12` nodes /
+  `22–24` points).
   The Formulas D1 example Dao passes.
 - **AC-DAO-28** [Config/Data] Slot table (rule 10, Formulas D1 part 4). A fixture facet with 2 `major`
   Effects, or 3 `minor` (an art's rider counting as one) fails; a Dao with 2 arts not named as an exception, or
@@ -834,11 +844,13 @@ and UI transcripts under `production/qa/evidence/debug-terminal/`.
   appears in two Daos; a `minor` Effect may, and lists every hosting Dao in `host_dao` (a fixture `minor` shared by
   two Daos passes; a shared `major` fails). A Dao with five shared `minor` Effects fails (`dao_shared_minor_max` 4).
   A character holding a shared `minor` through one Dao is refused it in a second Dao (rule 3).
-- **AC-DAO-02** [Logic] Formulas D1: every node costs 1 point, whether a small node, a notable, an Effect, an
-  art or a capstone; the start is free; W_small is 2.4 W and W_notable 16 W.
-- **AC-DAO-03** [Logic] The Formulas D1 example (the Sword pilot) has 158 nodes and costs 157 points to master
-  (the start free); it holds 121 small or road nodes, 15 stat notables, 15 Effect notables (1 `major` and 2 `minor`
-  per facet), no art and 6 capstones, each 11–12 points from the start; it passes the lint.
+- **AC-DAO-02** [Logic] Formulas D1 (Locked Ruling A1): every node costs `2` points (`dao_node_cost = 2`), whether a
+  small node, a notable, an Effect, an art or a capstone; the start is free; `W_small` is `2.4 W` (`1.2 W/pt`) and
+  `W_notable` is `16 W` (`8.0 W/pt`) at `dao_premium = 1.0`.
+- **AC-DAO-03** [Logic] The Formulas D1 example (the Sword pilot) has 158 nodes and costs `314` points to master
+  (`157` buyable nodes × `2` pts; the start free); it holds 121 small or road nodes, 15 stat notables, 15 Effect
+  notables (1 `major` and 2 `minor` per facet), no art and 6 capstones, each `11–12` nodes (`22–24` points) from the
+  start; it passes the lint.
 
 **Glimpses**
 
@@ -856,8 +868,8 @@ and UI transcripts under `production/qa/evidence/debug-terminal/`.
   any other node is refused until a node sharing an edge with it is bought. A capstone is refused until
   a neighbour of it is bought, and while its rival is held. A buy below cost is refused and names the shortfall. No node is ever
   refunded.
-- **AC-DAO-08** [Integration] A character with 200 points who masters a 149-point Dao has 51
-  left, and the Đạo Đồ allocation sees 51. The map refuses a 52nd Dao mark.
+- **AC-DAO-08** [Integration] A character with 350 points who masters a 298-point Dao (`149` buyable nodes at `2`
+  points each) has 52 left, and the Đạo Đồ allocation sees 52. The map refuses a 53rd Dao mark.
 - **AC-DAO-09** [Logic] A Dao's breakthrough-chance line above the q-extras ceiling is clamped and the sheet shows
   the clamp line. A Dao's herb-growth line adds through Character Stats' curve (no clamp line).
 - **AC-DAO-10** [Integration, Bot: `autoplay.gd`] `autoplay.gd --edge on --perk dao_cot --dao <id>` (the Đạo Cốt perk is
@@ -866,8 +878,8 @@ and UI transcripts under `production/qa/evidence/debug-terminal/`.
   node-id order (each joined to one already bought) as the points allow; the graph is Mastered only from Core
   Formation on. The three stat-line-only test Daos are fixtures in the test data: one whose lines are all
   cultivation speed (held to the rate cap), one all alchemy and brewing success, and one all Dao heart and
-  comprehension, each at the top of the bands (121 small nodes at 2.88 W and 36 stat notables at 19.2 W, about
-  6.6 W per point) so they are the worst case for rule 10. They check the gate calibration beyond what shipped
+  comprehension, each at the top of the bands (121 small nodes at 2.88 W and 36 stat notables at 19.2 W across 314
+  points, about 3.31 W per point) so they are the worst case for rule 10. They check the gate calibration beyond what shipped
   data can reach. At each gate (Foundation Establishment to Core Formation, Core Formation to Nascent Soul, Nascent
   Soul to Deity Transformation) the Realms gate runs stay inside AC-CG-31's windows. The run is repeated with four
   such Daos (a glimpse in every realm from Foundation Establishment), so the per-Dao rate cap summed over Daos has
@@ -878,10 +890,12 @@ and UI transcripts under `production/qa/evidence/debug-terminal/`.
 
 **NPCs**
 
-- **AC-DAO-11** [Logic] Formulas D3 at `dao_full_points` 149, on the Đạo Đồ's stage totals: 161 points
-  (Core Formation early) gives P_npc 40, map_points 121, power_mult 1.661; 216 (Core Formation great perfection)
-  P_npc 54, 162, 1.667; 278 (Nascent Soul early) P_npc 69, 209, 1.660; 458 (Deity Transformation early) P_npc 114,
-  344, 1.663; 566 P_npc 141, 425, 1.664 (each ±0.001; the cap never binds). An NPC with no Dao has power_mult 1.000.
+- **AC-DAO-11** [Logic] Formulas D3 at `dao_full_points = 298` and `dao_premium = 1.0`, on the Đạo Đồ's stage totals:
+  161 points (Core Formation early) gives `P_npc = 40`, `map_points = 121`, `power_mult = 1.331`; 216 (Core Formation
+  great perfection) `P_npc = 54`, `map_points = 162`, `power_mult = 1.333`; 278 (Nascent Soul early) `P_npc = 69`,
+  `map_points = 209`, `power_mult = 1.330`; 458 (Deity Transformation early) `P_npc = 114`, `map_points = 344`,
+  `power_mult = 1.331`; 566 `P_npc = 141`, `map_points = 425`, `power_mult = 1.332` (each ±0.001; the cap never binds).
+  An NPC with no Dao has `power_mult = 1.000`.
 - **AC-DAO-12** [Logic] Over 16,000 NPC rolls at `npc_dao_chance` 0.5, 50 % ± 1.6 pp succeed. An
   NPC generated at Core Formation rolls once, for its current realm only. An NPC that has a Dao
   makes no further roll in later realms and still holds exactly that one Dao. With test data
@@ -936,8 +950,8 @@ and UI transcripts under `production/qa/evidence/debug-terminal/`.
 | 1 | The `dao_glimpse` contract: which events grant it, how often (the rate), and what the validator checks. The Event Engine is already implemented, so read its code before settling the contract. The rate also decides how often the unused-glimpse heads-up fires | Event Engine | Any Dao in play |
 | 2 | The catalogue (in progress 2026-11-10): the consolidated roster, then a graph of about 150 nodes for each Way (Sword pilot v2 approved 2026-11-10), each from its theme (rule 12), with each Way's requirement and `theme_stats`. Pilot: Sword. Graphs live in `tools/design/dao_do_rework/regions/dao_<slug>.py` | game-designer, user | Content pass |
 | 3 | **Closed 2026-11-10:** Combat is designed; arts follow Combat rule 13 and are bounded by its art rules and the slot table, so they need no W credit | — | — |
-| 4 | The slot table, `dao_node_tol` 0.2, `dao_capstone_depth` 10 and `dao_keystone_count` 5 are guesses (several capstones in one life may stack strongly: the harness checks a Dao with all its non-rival capstones), and Effects and arts are unpriced. `dao_premium` 2 already puts a Mastered Dao's stat lines above what its points buy on the map (the Sword pilot: about 530 W against the 325 W its points buy on the map, Formulas D1), and the Effects, capstones and rare art come on top. Measure a life with one, two and four Daos against combat and NPC power with the balance harness once the pilot and a few Ways exist | systems-designer | A content pass and a bot run |
-| 5 | `npc_dao_chance` and `npc_dao_share` are guesses, and so is the assumption behind `power_mult` (map power close to linear in points). A bot run must confirm that a Dao-holding NPC ends up about 25 % above a Dao-less NPC of its level (16 % if only the stat lines count: 1 + 0.63 × 0.25), check the joint NPC uplift with the Đạo Đồ's road purity and keystones (Đạo Đồ Open Question 8), and re-run the world census, since stronger NPCs may change who dies | NPC Builds, bot run | AC-DAO-11, 12 |
+| 4 | The slot table, `dao_node_tol` 0.2, `dao_capstone_depth` 10 nodes (20 points) and `dao_keystone_count` 5 are guesses (several capstones in one life may stack strongly: the harness checks a Dao with all its non-rival capstones), and Effects and arts are unpriced. Under Locked Ruling A1 (`dao_node_cost = 2`, `dao_premium = 1.0`), stat nodes match Đạo Đồ W/pt (`1.2` small / `8.0` notable; the Sword pilot's stat lines give about `530 W` over `314` mastery points vs `810 W` on the map, with its 15 Effect notables and 6 capstones providing the unique build payoff). Measure a life with one, two and four Daos against combat and NPC power with the balance harness once the pilot and a few Ways exist | systems-designer | A content pass and a bot run |
+| 5 | `npc_dao_chance` and `npc_dao_share` are guesses, and so is the assumption behind `power_mult` (map power close to linear in points). At `dao_premium = 1.0`, `power_mult` is stat-neutral against a Dao-less NPC of the same level; a bot run must measure the real combat uplift of unpriced Effects/capstones, check the joint NPC uplift with the Đạo Đồ's road purity and keystones (Đạo Đồ Open Question 8), and re-run the world census, since stronger NPCs may change who dies | NPC Builds, bot run | AC-DAO-11, 12 |
 | 6 | May a perk or a sect grant an early glimpse (a birth edge)? It would touch Progression Edges | game-designer | The edge |
 | 7 | Do Dao trees sit on the Đạo Đồ screen or on their own? | ux-designer | The UI |
 | 8 | **Closed 2026-11-10:** Combat is designed, so the Way ships with arts and Effects; its tier in the index stays Alpha (provisional) | — | — |

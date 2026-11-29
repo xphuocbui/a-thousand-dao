@@ -1079,15 +1079,16 @@ the Bound curse).
 
 ### J. Companions and creatures
 
-The companion_hit formula is defined as (`c_comp_cap` retired in `spirit-beasts.md` F3/F5; `companion_power_pct` is multiplicative `I`):
+The companion_hit formula is defined as (`c_comp_cap` retired in `spirit-beasts.md` F3/F5; `companion_power_pct` is multiplicative `I`; reconciled 2026-11-29 to accept dimensionless `c_comp` directly from `spirit-beasts.md` F3/F5 without `/ (B_p · stage_mult)` or double cross-realm multiplication):
 
-`c_comp = share / (B_p · stage_mult)` (uncapped; multiplied at runtime by `max(0.0, 1.0 + companion_power_pct / 100.0)`) ; `companion_hit = U_comp · stage_comp · c_comp · max(0.0, 1.0 + companion_power_pct / 100.0) · M(companion tags) · supp`, then the defence path (`DefencePath.extra_wards(is_companion=true)`) as any hit
+`c_comp_eff = c_comp · max(0.0, 1.0 + companion_power_pct / 100.0)` (uncapped) ; `companion_hit = U_owner · stage_owner · c_comp · max(0.0, 1.0 + companion_power_pct / 100.0) · M(companion tags) · supp`, then the defence path (`DefencePath.extra_wards(is_companion=true)`) as any hit
 
 **Variables:**
 
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
-| share | float | ≥ 0 | calculated (`spirit-beasts.md` F3/F5, `BeastKeeper.power_shares`) | The beast or insect swarm's compiled power share (uncapped; `c_comp_cap` removed per `scale-without-caps.md`) |
+| c_comp | float | ≥ 0 | calculated (`spirit-beasts.md` F3/F5 `c_comp_base,b` / `c_comp_base,swarm,i`) | Dimensionless compile-time companion share on the `U[r]` ladder, already folding `(U[r_comp] / U[r_owner]) · (stage_comp / stage_owner)`; uncapped (`c_comp_cap` and legacy `/ (B_p · stage_mult)` removed per `scale-without-caps.md`) |
+| U_owner, stage_owner | float | `U[r_owner]` (`6.31..251.19`), `stage_mult` (`1.00..1.45`) | Formulas A / Realms | Owner's realm fight unit and stage multiplier; multiplying by `c_comp` scales cross-realm companions linearly (`~2.512×` per realm step) without squaring cross-realm ratios |
 | companion_power_pct | float | any (clamped at `0.0×` factor) | Modifier System (`I`, multiplicative) | Runtime multiplier `max(0.0, 1.0 + mod("companion_power") / 100.0)` in `fight.gd`/`engine.py` (`spirit-beasts.md` Rule 11) |
 | creature_mult | float | 1.1 | data file (`beast.power_mult = 1.1`, `npc-builds.md` Rule 11b) | A creature enemy (`is_beast: true`) has dedicated compilation with `base` and pools × 1.1, applied with `boss_pool_mult` |
 
@@ -1100,7 +1101,7 @@ crit, deals at least 1 when anything reaches health, and counts as direct damage
 
 **Output Range:** `c_comp ≥ 0` (uncapped). A companion hits on its own timer (`basic_cooldown` / `companion_speed_pct`) for no linh lực (rule 19).
 
-**Example:** share 40 at Qi Refining, stage 1.00: c_comp = 0.4, so D = 6.31 × 0.4 × 3.273 = 8.26, which deals 8.26 × 0.1825 − 0.946 = 0.56, so the floor gives **1.00**, against FX-T with the
+**Example:** dimensionless `c_comp = 0.40` (from `spirit-beasts.md` F3/F5) on a Qi Refining owner (`U_owner = 6.31`, `stage_owner = 1.00`, `companion_power_pct = 0`): `D = 6.31 × 1.00 × 0.40 × 1.00 × 3.273 = 8.26`, which deals `8.26 × 0.1825 − 0.946 = 0.56`, so the floor gives **1.00**, against FX-T with the
 Common Ward.
 
 ### K. Rating profile and power score
@@ -1665,7 +1666,7 @@ steps. Tolerance is ±0.01 unless stated. A pointer uses its owner's tolerance (
 **Realm and companions**
 
 - **AC-CB-44** [Logic] Formulas H, rule 20. supp(0, 0) is 1, supp(1, 0) 0.90, supp(2, 0.5) 0.875, supp(3, 0) 0.50, supp(4, 0) 0.25. `pierce_pct` 90 stops at P 0.75. An actor above its target has g 0 and supp 1.
-- **AC-CB-45** [Logic] Rule 19, Formulas J (reconciled with `spirit-beasts.md` F3/F5). **GIVEN** share 40 at Qi Refining against FX-T (`companion_power_pct = 0`), **THEN** `c_comp` is 0.4, D is 8.26 and the hit deals 1.00 (8.26 × 0.1825 − 0.946 = 0.56, raised to the hit floor of 1; Formulas J). `c_comp_cap` is retired (`spirit-beasts.md` F3/F5: share is uncapped and scales multiplicatively with `companion_power_pct` `I`). The companion hits on its own timer (`basic_cooldown` / `companion_speed_pct`) for no linh lực with its authored damage type, cannot crit or be targeted, can be evaded, and stops when its owner is Down.
+- **AC-CB-45** [Logic] Rule 19, Formulas J (reconciled with `spirit-beasts.md` F3/F5). **GIVEN** dimensionless `c_comp = 0.40` (from `spirit-beasts.md` F3/F5) on a Qi Refining owner (`U_owner = 6.31`, `stage_owner = 1.00`, `companion_power_pct = 0`) against FX-T, **THEN** `companion_hit` uses `U_owner · stage_owner · c_comp` directly (no `/ (B_p · stage_mult)` division and no double cross-realm `U_comp · stage_comp` multiplication), D is 8.26 and the hit deals 1.00 (8.26 × 0.1825 − 0.946 = 0.56, raised to the hit floor of 1; Formulas J). **GIVEN** a +1 realm companion whose F3 `c_comp` already carries `U[r_comp] / U[r_owner] ≈ 2.512`, **THEN** `companion_hit` scales by `~2.512×` (not `2.512² = 6.31×`). `c_comp_cap` is retired (`spirit-beasts.md` F3/F5: `c_comp` is uncapped and scales multiplicatively with `companion_power_pct` `I`). The companion hits on its own timer (`basic_cooldown` / `companion_speed_pct`) for no linh lực with its authored damage type, cannot crit or be targeted, can be evaded, and stops when its owner is Down.
 - **AC-CB-46** [Logic] Rule 18, Formulas A, J. An FX-U creature has health 111.05, linh lực 180.45 and base damage ×1.1. A creature with no realm uses its stated equivalent for g. **GIVEN** n 8 and `boss_pool_mult` 10 at Qi Refining, **THEN** health is 32,305.2 and linh lực 13,123.9 (±0.5). (The 4-second boss check needs a top-end build and lives in AC-CB-54.)
 
 **Preparation**

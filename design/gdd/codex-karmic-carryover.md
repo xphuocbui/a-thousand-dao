@@ -58,14 +58,65 @@ loss, and so the Achiever's urge to collect has a home.
 **Succession (Continue mode)**
 
 4. **The succession step.** When the player dies in Continue mode, the world first settles the death as it does for
-   anyone: NPC Relationships rule 13 passes ties to heirs, and the estate passes by Living World Tick rule 9 (items
-   and purse to `Inheritance.heir_of`, else the sect treasury or the region). Then the player chooses one successor:
+   anyone: NPC Relationships rule 13 passes ties to heirs, and the estate passes by Living World Tick rule 9 subject to
+   the Continue-mode estate inheritance cap/tax below (rule 4a, Formulas D). Then the player enters the saveable
+   `playthrough_status == "succession"` holding window and chooses one successor:
    - **An heir:** any living child or disciple of the dead player (NPC Relationships kin as parent, or sư đồ as
-     master). Play moves to that person as they are: their realm, build, items, ties, sect and place. Whatever the
-     estate gave them, they hold (user decision 2026-11-21: normal estate rules). **An heir costs karma by their
-     realm** (`heir_cost`, Formulas B; user decision 2026-11-21): a Luyện Khí heir is free, a strong heir must be paid
-     for by what the lives before did, so a groomed disciple is not a free spare life. An heir the karma cannot pay for
-     is shown greyed with the cost.
+     master). Play moves to that person as they are: their realm, build, items, ties, sect and place, plus their
+     bounded Continue-mode estate share (rule 4a). **An heir costs karma by their realm** (`heir_cost`, Formulas B;
+     user decision 2026-11-21 & Locked Ruling A2): a Luyện Khí (`r_heir = 0`) heir remains free (`0` Karma) to keep
+     Continue mode accessible, while a stronger heir must be paid for by what the lives before did, so a groomed
+     disciple is not a free spare life. An heir the karma cannot pay for is shown greyed with the cost.
+     - **4a. Continue-Mode Estate Inheritance Cap & Tax (Locked Ruling A2 — anti-skip guard for `0`-Karma heirs):** To
+       keep `0`-Karma Luyện Khí heirs accessible without letting a Continue player funnel an endgame fortune, stockpiled
+       breakthrough pills, or century-old herbs into a fresh Qi Refining heir to skip early-game Spirit Field / Alchemy
+       / lifespan gates (Pillar 4) and break the per-life `0.70 / 0.70 / 0.30 / 0.20` pacing targets:
+       1. **Breakthrough pills & aged breakthrough main herbs excluded:** Player-brewed breakthrough pills
+          (`effect.type == "breakthrough"`) are bound to the brewer (`bound: true`) on creation, and any remaining
+          un-brewed/gifted breakthrough pills as well as breakthrough main herbs (`breakthrough_main_herbs(gd)`) are
+          excluded from Continue-mode heir estate transfer (staying Lost at the place of death per World DB
+          `items_on_death`).
+       2. **Taxed & realm-capped spirit stone purse (Formula D, Formula H-conserving):** The heir receives at most
+          `heir_purse = min(floor(purse_dead × (1 − estate_tax_rate)), heir_purse_cap_by_realm[r_heir])` (defaults
+          `estate_tax_rate = 0.50` *(guess)*, `heir_purse_cap_by_realm = [200, 1200, 10000, 80000, 300000]` *(guess)*).
+          The taxed/excess remainder `purse_dead − heir_purse` routes strictly through Living World Tick Formula F (to
+          the dead player's sect treasury if a member, else `W_dead` burned from the region so Formula H `|gap| == 0`).
+       3. **Signature heirloom continuity vs. capped bulk stockpile:** Up to `heir_heirloom_max` (`3` *(guess)*) unbound
+          equipped/signature items (prioritizing unique/named artifacts, *Phù Bảo*, and highest-tier equipped gear,
+          still gated by the heir's realm equip rules; bound items stay bound per Item DB Rule 14) plus up to
+          `heir_misc_item_cap` (`5` *(guess)*) non-breakthrough unbound items (manuals gated by `tier <= r_heir + 1`,
+          strictly excluding breakthrough pills and breakthrough main herbs) transfer to the heir. Any excess unbound
+          items become Lost at the place of death via `items_on_death`.
+     - **4b. Companion `"succession"` Holding Window (`spirit-beasts.md` Rule 6 & Edge Cases):** Because
+       `playthrough_status == "succession"` is saveable (`save-load.md` Rule 10) and precedes the player's choice:
+       1. In Continue mode, `GameSession._end_life()` (after any post-combat/tribulation F6 attrition) clears
+          `is_natal = false` on any Natal Beast and **holds** all surviving living beasts (`owner_id == dead_player.id`,
+          preserving prior `was_natal` / `bond_years` for deterministic priority sorting) and
+          `dead_player.insect_colonies` intact across the `"succession"` holding window — never releasing them to wilds
+          during Continue `_end_life()`. *(One-Life death releases surviving beasts to wilds and clears colonies
+          immediately inside `_end_life()`.)*
+       2. On **`succeed_heir(heir_id, opts)`**, transfer eligible beasts (`realm_index <= min(4, heir.realm_index + 1)`)
+          and eligible / `heirloom_locked` `insect_colonies` from `last_death.player_id` to the player-chosen `heir_id`
+          per `spirit-beasts.md` Edge Cases (deterministic priority, heir slot caps, combined Cap `#17` & `+1` beast
+          roster guard), then release all uninherited/excess beasts to the wilds (`owner_id = ""`, `is_natal = false`)
+          and disband over-slot colonies. **Explicit precedence:** player-chosen-heir companion transfer intentionally
+          follows the player's chosen `heir_id` (even if `Inheritance.heir_of` directed the default NPC estate to a
+          different sibling/disciple).
+       3. On **both `succeed_rebirth(opts)` AND `end_playthrough()`**, immediately release all held surviving beasts of
+          `last_death.player_id` to the wilds (`owner_id = ""`, `is_natal = false`) and clear
+          `dead_player.insect_colonies` so no companions remain orphaned on a dead owner record.
+     - **4c. Core Formation+ Heir Natal Treasure Tenure Handoff (`npc-builds.md` Rule 7 & `artifact-refining.md` Rule 9):**
+       Core Formation+ NPCs store Natal Treasure tenure lazily in `(natal_base_seasons, natal_anchor_season)` while
+       player tenure ticks per season in `player.natal_seasons` (`_pass_season` Step 9b). Inside
+       `GameSession.succeed_heir(heir_id, opts)`, strictly **before** handing control to `heir`, materialize:
+       - If `heir.natal_item_id != ""`: set `heir.natal_seasons = natal_seasons_eff(heir, season_index())` — equal to
+         `heir.natal_base_seasons` if `heir.natal_paused` or `heir.natal_anchor_season < 0`, else
+         `heir.natal_base_seasons + max(0, season_index() - heir.natal_anchor_season) × (2 if heir.has_capability(3) else 1)`
+         — and reset **`heir.natal_base_seasons = 0`** and **`heir.natal_anchor_season = -1`** (preserving
+         `heir.natal_paused`).
+       - If `heir.natal_item_id == ""`: ensure `heir.natal_seasons = 0`, `heir.natal_base_seasons = 0`,
+         `heir.natal_anchor_season = -1`, and `heir.natal_paused = false`.
+       This preserves 100% of an NPC heir's accumulated Natal bond tenure with zero wipe-to-0 and zero double-counting.
    - **A rebirth (chuyển thế):** a new person, created as at a new game (birth mode, origin, roll), enters the same
      world `rebirth_years` after the death. The world ticks through those years first (Living World Tick, as the
      closed-door command does). The reborn is a stranger to the world: no ties, no estate. **Recognition** (user
@@ -87,8 +138,9 @@ loss, and so the Achiever's urge to collect has a home.
    - if reborn, also receives the two starting Phá Cảnh Phù (Progression Edges part 2). An heir does not: they are
      not newly born.
 
-   Nothing else carries: no stats, no purity, no cultivation base, no items beyond what the world's own estate rules
-   hand an heir (Pillar 3; the breakthrough targets 0.70 / 0.70 / 0.30 / 0.20 are measured per life with the edge).
+   Nothing else carries: no stats, no purity, no cultivation base, no items beyond what rule 4a's bounded Continue-mode
+   heir estate rules hand an heir (Pillar 3 & Locked Ruling A2; the breakthrough targets 0.70 / 0.70 / 0.30 / 0.20 are
+   measured per life with the edge).
 6. **Karma (nghiệp duyên) is per playthrough.** Each life that ends in Continue mode earns karma from what it did
    (Formulas), subject to the rule 9 gate (a Self-made, `cheated`, `debug` or `buildgen` life earns 0). Karma is spent only at that playthrough's next succession, on starting options:
    - an heir (`heir_cost` by the heir's realm, rule 4);
@@ -141,9 +193,9 @@ loss, and so the Achiever's urge to collect has a home.
 |---|---|---|---|---|
 | Playthrough | — | Active (life 1) | New game: mode, birth mode, origin chosen | 1 |
 | Playthrough | Active | Ended | Death in One Life | 3 |
-| Playthrough | Succession | Ended | The player ends a Continue playthrough at succession | 4 |
-| Playthrough | Active | Succession | Death in Continue | 4 |
-| Playthrough | Succession | Active (life n + 1) | An heir chosen (play moves at once) or a rebirth chosen (after `rebirth_years` of world ticks) | 4 |
+| Playthrough | Active | Succession | Death in Continue (surviving beasts & `insect_colonies` held on `last_death.player_id` with `is_natal = false`) | 4, 4b |
+| Playthrough | Succession | Ended | The player ends a Continue playthrough at succession (held beasts released to wilds, colonies cleared) | 4, 4b |
+| Playthrough | Succession | Active (life n + 1) | An heir chosen (play moves at once; bounded estate per 4a, companions transferred/excess released per 4b, `heir.natal_seasons` materialized per 4c) or a rebirth chosen (held beasts released/colonies cleared per 4b; after `rebirth_years` of world ticks) | 4–4c |
 | Codex entry | none | Seen | A seeing event in a writing life | 7–9 |
 | Codex entry | Seen or none | Known | A knowing event in a writing life | 7–9 |
 | Karma | 0 | k | A Continue life ends | 6 |
@@ -163,7 +215,8 @@ A Codex entry never goes back down; karma never goes below 0.
 | **Progression Edges** (#11) | out | The successor's destiny perk pick (`3 + perk_extra`), two-step reload-safe `pending_perk_offer`/`commit_perk()` and `perks`/`unheld_perks`/`total_perks` view emission (`progression-edges.md` Rule 4), the edge, a reborn's starting talismans | Progression Edges (`progression-edges.md`) |
 | **World Generation** (#27) | in | Stable authored ids; hidden places' candidate sites; origins | World Gen |
 | **Item Database** (#13), **Alchemy** (#15) and the crafts | in / out | Recipes seen and crafted; a known recipe is known at the start of a life; repeatable named `artifact_blueprint`s (`#16`) and rare `talisman_pattern`s (`#18`) | Item DB, crafts |
-| **Spirit Beasts** (#19) | in / out | `Codex._authored_catalogue(BOOK_BEASTS)` (21 authored beasts + 8 Beast Families + 8 Insect Species); Continue-mode deterministic inheritance (`<= min(4, heir.realm_index + 1)`, heir Cap `#17` + `+1` beast guard, `heirloom_locked` dormancy exemption) and Rebirth wild release | Spirit Beasts (`spirit-beasts.md`) |
+| **Spirit Beasts** (#19) | in / out | `Codex._authored_catalogue(BOOK_BEASTS)` (21 authored beasts + 8 Beast Families + 8 Insect Species); Continue-mode `"succession"` holding window (Rule 4b), deterministic inheritance to player-chosen `heir_id` (`<= min(4, heir.realm_index + 1)`, heir Cap `#17` + `+1` beast guard, `heirloom_locked` dormancy exemption), and wild release on Rebirth / `end_playthrough()` / One-Life death | Spirit Beasts (`spirit-beasts.md`) |
+| **Artifact Refining** (#16) & **NPC Builds** (#24) | in / out | Rule 4c `succeed_heir()` Natal Treasure handoff materializing `heir.natal_seasons` from NPC lazy `(natal_base_seasons, natal_anchor_season)` before player control begins | Artifact Refining (`artifact-refining.md`), NPC Builds (`npc-builds.md`) |
 | **Market** (#20) | in / out | One-Life vs. Continue auction escrow & Claim Box death handling (`on_person_death` strictly before `_settle_player_purse`) and post-merge `_codex_note_item` | Market (`market.md`) |
 | **Spiritual Roots** (#6) | in | Variant roots seen and owned; formation conditions shown | Spiritual Roots |
 | **Achievements** (#32) | in / out | Shared Fated + uncheated writing gate; Rule 5 Continue-heir anti-exploit mirroring Formula A `start_realm_this_life`; Ruling A2 `fated_continue_generation` (`ke_thua_tam_dai`); Rule 10 synthetic 11th *Thiên Thư* tab appended by `GameQuery.codex_view()` (`counts_for_karma: false`, not stored in `meta_codex.json` or `CodexStore`); OS-entropy `playthrough_id` + empty-ID denial | Achievements (`achievements.md`) |
@@ -226,9 +279,31 @@ seasons within 60 s, so 64 seasons take about 10 s).
 
 `recognition_max` = 2 *(guess)*: past-life recognition events a reborn's life may draw (rule 4).
 
+### D. Continue-mode heir estate cap & tax (Locked Ruling A2)
+
+The `continue_heir_estate` formula is defined as:
+
+`heir_purse = min(floor(purse_dead × (1 − estate_tax_rate)), heir_purse_cap_by_realm[r_heir])` ; `purse_remainder = purse_dead − heir_purse` (routed to the dead player's sect treasury if a member, else `W_dead` per Living World Tick Formula F, preserving Formula H `|gap| == 0`).
+
+Unbound item transfer to the heir is capped at `heir_heirloom_max` equipped/signature heirloom items (prioritizing unique/named gear, *Phù Bảo*, and highest-tier equipped artifacts) plus `heir_misc_item_cap` non-breakthrough unbound items (`tier <= r_heir + 1` for manuals). Player-brewed breakthrough pills carry `bound: true` on creation, and all breakthrough pills (`effect.type == "breakthrough"`) and breakthrough main herbs (`breakthrough_main_herbs(gd)`) are excluded from heir transfer; excluded and over-cap unbound items become Lost at the place of death via `WorldDB.items_on_death`.
+
+**Variables:**
+| Variable | Type | Range | Source | Description |
+|----------|------|-------|--------|-------------|
+| purse_dead | int | ≥ 0 | dead player (`linh_thach`) | Spirit stones held at death (after auction/sealing refunds) |
+| estate_tax_rate | float | 0.50 (safe 0.25–0.75) | data file *(guess)* | Share of purse taxed away on Continue death |
+| heir_purse_cap_by_realm | int[5] | 200 / 1,200 / 10,000 / 80,000 / 300,000 by `r_heir` | data file *(guess)* | Maximum spirit stones an heir of realm `r_heir` can inherit |
+| heir_heirloom_max | int | 3 (safe 1–5) | data file *(guess)* | Maximum unbound equipped/signature heirlooms preserved for the heir |
+| heir_misc_item_cap | int | 5 (safe 2–10) | data file *(guess)* | Maximum additional non-breakthrough unbound items transferred |
+
+**Output Range:** `heir_purse` in `[0, min(purse_dead, heir_purse_cap_by_realm[r_heir])]`; `heir_purse + purse_remainder == purse_dead` exactly (Formula H conserved).
+**Example:** a Nascent Soul player dies with `purse_dead = 120,000` LT, `2` player-brewed *Hóa Anh Đan*, `3` aged `anh_tam_lien` herbs, `3` equipped signature artifacts, and `20` miscellaneous unbound items, and selects a `0`-Karma Luyện Khí (`r_heir = 0`) heir: `heir_purse = min(floor(120,000 × 0.50), 200) = 200` LT (remaining `119,800` LT routes to sect treasury or `W_dead`), the `3` signature artifacts transfer as heirlooms (unequippable until the heir reaches their tier), up to `5` non-breakthrough misc items transfer, and the breakthrough pills, breakthrough main herbs, and remaining `15` misc items do not transfer (becoming Lost at the death place).
+
 **Feedback loop.** Karma buys more perk options, a better perk can make a stronger life, and a stronger life earns more
 karma. It is mild and capped: `perk_extra_max` 3, and a perk is one of the eight existing birth perks, so the loop
-never adds stat power beyond what a lucky Fated roll gives.
+never adds stat power beyond what a lucky Fated roll gives. Formula D prevents the companion wealth loop where a
+`0`-Karma Qi Refining heir could inherit a high-realm ancestor's entire cash/pill/herb stockpile to bypass early realm
+gates.
 
 ## Edge Cases
 
@@ -270,10 +345,18 @@ never adds stat power beyond what a lucky Fated roll gives.
   again in that save, the earlier death stays in the Codex, and the save is marked `death_reloaded`: it earns no One
   Life achievement (rule 11).
 
+- **If the player saves and reloads while in Continue-mode `"succession"` with surviving beasts / `insect_colonies`:** Rule 4b holds `dead_player`'s surviving beasts (`owner_id == last_death.player_id`, `is_natal = false`) and `insect_colonies` across the saveable `"succession"` window until the player completes their choice; choosing `succeed_heir(heir_id)` transfers eligible companions to `heir_id` (and releases excess), while choosing either `succeed_rebirth()` or `end_playthrough()` releases all held beasts to wilds and clears colonies.
+- **If the chosen heir is Core Formation+ and already attuned to a Natal Treasure as an NPC:** Rule 4c materializes `heir.natal_seasons = natal_seasons_eff(heir, season_index())` and clears `natal_base_seasons = 0, natal_anchor_season = -1` inside `succeed_heir()` before player control begins, so decades of NPC Natal bond tenure neither wipe to `0` nor double-count once `_pass_season` Step 9b starts ticking.
+
 **Degenerate strategies**
 - **Grooming a strong disciple as a spare life:** priced, not banned: an heir costs `heir_cost` karma by their realm
   (rule 4), so a Nguyên Anh heir needs a life that reached about Nguyên Anh and discovered much, and a Hóa Thần heir
   needs karma saved over lives. A weak heir and a rebirth stay free.
+- **Using a `0`-Karma Luyện Khí heir as an estate vessel to skip early-game gates:** blocked by rule 4a & Formulas D
+  (Locked Ruling A2): player-brewed breakthrough pills bind to the brewer, breakthrough pills and breakthrough main
+  herbs never transfer, spirit stones are taxed and capped at `heir_purse_cap_by_realm[r_heir]` (`200` LT at Luyện Khí,
+  remainder conserved via Formula F), and unbound inventory transfers only up to `heir_heirloom_max` (`3`) signature
+  heirlooms plus `heir_misc_item_cap` (`5`) non-breakthrough items (with high-tier heirlooms still realm-gated on equip).
 - **Farming karma from the Codex:** `K_new` counts only entries known for the first time on the profile, a finite
   set, so karma from discovery runs out (Formulas A).
 - **Reloading to farm Codex entries:** the set of entries is finite and entries give knowledge only; accepted.
@@ -292,7 +375,8 @@ never adds stat power beyond what a lucky Fated roll gives.
 | Progression Edges (#11) | Hard | Destiny perks, two-step reload-safe `pending_perk_offer`/`commit_perk()`, `perks`/`unheld_perks`/`total_perks` view emission (`progression-edges.md` Rule 4), the edge, starting talismans | Yes (`progression-edges.md`) |
 | World Generation & History (#27) | Hard | Fixed authored ids, candidate sites, origins, history entries | Yes |
 | Item Database (#13), Alchemy (#15), Artifact Refining (#16), Talismans (#18) | Soft | Recipes seen and crafted; Codex discovery tracking for repeatable named `artifact_blueprint`s (`#16`, `artifact-refining.md`) and rare `talisman_pattern`s (`#18`, `talismans.md`) | Yes (`item-database.md`, `alchemy.md`, `artifact-refining.md`, `talismans.md`) |
-| Spirit Beasts (#19) | Soft | `Codex._authored_catalogue(BOOK_BEASTS)` (21 authored beasts + 8 Beast Families + 8 Insect Species); Continue-mode deterministic inheritance (`<= min(4, heir.realm_index + 1)`, heir Cap `#17` + `+1` beast guard, `heirloom_locked` dormancy exemption); Rebirth wild release | Yes (`spirit-beasts.md`) |
+| Artifact Refining (#16) & NPC Builds (#24) | Soft | Recipes/blueprints seen and crafted; Rule 4c `succeed_heir()` handoff materializing `heir.natal_seasons` from NPC lazy `(natal_base_seasons, natal_anchor_season)` | Yes (`artifact-refining.md`, `npc-builds.md`) |
+| Spirit Beasts (#19) | Soft | `Codex._authored_catalogue(BOOK_BEASTS)` (21 authored beasts + 8 Beast Families + 8 Insect Species); Rule 4b Continue-mode `"succession"` holding window, deterministic inheritance to chosen `heir_id` (`<= min(4, heir.realm_index + 1)`, heir Cap `#17` + `+1` beast guard, `heirloom_locked` dormancy exemption); Rebirth & `end_playthrough()` wild release | Yes (`spirit-beasts.md`) |
 | Market (#20) | Soft | One-Life vs. Continue auction escrow & Claim Box death handling (`on_person_death` strictly before `_settle_player_purse`) and post-merge `_codex_note_item` | Yes (`market.md`) |
 | Spiritual Roots (#6) | Soft | Variant roots and their formation conditions | Yes |
 | Sects & Missions (#26) | Soft | Succession of a sect the player led; a lineage rebirth's sect | Yes |
@@ -354,7 +438,8 @@ short chronicle of the years passing (the news of those years), so the gap reads
 | Rule 5 | Destiny perk, edge parts 1–4; Rule 4 two-step reload-safe `pending_perk_offer`/`commit_perk()` and `perks`/`unheld_perks`/`total_perks` view emission | `design/gdd/progression-edges.md` | What a successor gets |
 | Rules 7, 9, 11 | Achievements' file and gate; Rule 5 Continue-heir anti-exploit (`start_realm_this_life`); Ruling A2 `fated_continue_generation` (`ke_thua_tam_dai`); Rule 10 synthetic 11th *Thiên Thư* tab appended by `GameQuery.codex_view()` (`counts_for_karma: false`, not stored in `meta_codex.json` or `CodexStore`); OS-entropy `playthrough_id` + empty-ID denial | `design/gdd/achievements.md` | The same profile pattern and gate |
 | Rule 8; Dependencies | Repeatable named `artifact_blueprint`s (`#16`) & rare `talisman_pattern`s (`#18`) | `artifact-refining.md`, `talismans.md` | Codex discovery tracking |
-| Rule 8; Dependencies | `Codex._authored_catalogue(BOOK_BEASTS)` (21 authored beasts + 8 Beast Families + 8 Insect Species); Continue inheritance & Rebirth wild release | `spirit-beasts.md` | Beast book & succession |
+| Rule 4, 4b, 8; Dependencies | `Codex._authored_catalogue(BOOK_BEASTS)` (21 authored beasts + 8 Beast Families + 8 Insect Species); `"succession"` holding window, Continue inheritance to chosen `heir_id`, & Rebirth / `end_playthrough()` wild release | `spirit-beasts.md` | Beast book & succession |
+| Rule 4c; Dependencies | `succeed_heir()` Natal Treasure tenure materialization from NPC lazy `(natal_base_seasons, natal_anchor_season)` | `npc-builds.md`, `artifact-refining.md` | Core Formation+ heir Natal continuity |
 | Rules 3, 4; Dependencies | One-Life vs. Continue auction escrow & Claim Box death handling (`on_person_death` strictly before `_settle_player_purse`) + post-merge `_codex_note_item` | `market.md` | Death settlement & discovery |
 | Dependencies | Debug Terminal (`#36`) & Guidance Layer (`#35`, `Designed`) | `debug-terminal.md:428`, `guidance-layer.md` | Terminal commands & Advisor Codex hints (`decision-log.md:213`) |
 | Rule 8 | Fixed world, candidate sites, origins | `world-generation.md` | What the Codex may store as true |
@@ -375,8 +460,8 @@ screenshot in `production/qa/evidence/`. Tests use a Codex file in a temporary f
 - **AC-CK-04** [Integration] Rule 4. **GIVEN** Continue and a player with 2 living children and 3 living disciples,
   one of whom is the known killer, **WHEN** the player dies, **THEN** the succession step offers the 2 children, the
   2 other disciples, rebirth and "end"; NPC Relationships rule 13 and Tick rule 9 ran before it.
-- **AC-CK-05** [Integration] Rule 4. **GIVEN** an heir is chosen, **THEN** play moves to that person with their own
-  realm, items and ties unchanged, plus whatever the estate gave them.
+- **AC-CK-05** [Integration] Rules 4, 4a. **GIVEN** an heir is chosen, **THEN** play moves to that person with their own
+  realm, items and ties unchanged, plus their bounded Continue-mode estate share (rule 4a, Formulas D).
 - **AC-CK-06** [Integration] Rules 4, Formulas C. **GIVEN** a rebirth is chosen, **THEN** 64 seasons of world ticks
   run, and a new person at age 16 with no ties enters the same world; the world's history shows those years.
 - **AC-CK-07** [Logic] Rule 5. **GIVEN** an heir successor in Fated birth with karma 0, **THEN** they pick one of 3
@@ -414,6 +499,28 @@ screenshot in `production/qa/evidence/`. Tests use a Codex file in a temporary f
 - **AC-CK-22** [Integration] Rule 4. **GIVEN** a rebirth after a death with 5 `past_ties`, **WHEN** the reborn's
   life runs, **THEN** at most `recognition_max` (2) past-life events fire, each naming one of those 5, and no tie
   exists between the reborn and them unless an event's effect made it.
+- **AC-CK-23** [Integration] Rule 4a, Formulas D (Locked Ruling A2 — Continue Heir Estate Cap & Tax). **GIVEN** a
+  Nascent Soul player dying in Continue mode with `purse_dead = 120,000` LT, `2` player-brewed breakthrough pills
+  (`bound: true`), `2` aged breakthrough main herbs, `3` unbound equipped signature artifacts, and `10` miscellaneous
+  unbound items, **WHEN** the player selects a `0`-Karma Luyện Khí (`r_heir = 0`) heir, **THEN** the heir costs `0`
+  Karma, inherits exactly `heir_purse = min(floor(120,000 × (1 − estate_tax_rate)), heir_purse_cap_by_realm[0])`
+  (`200` LT) while the remaining `119,800` LT routes to the sect treasury or `W_dead` (`Formula H |gap| == 0`),
+  inherits up to `heir_heirloom_max` (`3`) signature heirlooms and `heir_misc_item_cap` (`5`) non-breakthrough items,
+  and inherits **0** breakthrough pills and **0** breakthrough main herbs (excluded/over-cap unbound items become Lost
+  at the death place).
+- **AC-CK-24** [Integration] Rule 4b (Companion `"succession"` Holding Window). **GIVEN** a Continue-mode player with
+  `2` living Spirit Beasts (one Natal) and `1` Spirit Insect Colony who dies and saves while in
+  `playthrough_status == "succession"`, **WHEN** reloaded, **THEN** both beasts remain held on `last_death.player_id`
+  with `is_natal == false` and the colony remains intact; **WHEN** `succeed_heir(chosen_heir_id)` is called, **THEN**
+  eligible companions transfer to `chosen_heir_id` (and excess release to wilds / disband); **AND GIVEN** a second
+  reload where `succeed_rebirth()` or `end_playthrough()` is called instead, **THEN** all held beasts release to wilds
+  (`owner_id == ""`, `is_natal == false`) and `dead_player.insect_colonies` is cleared.
+- **AC-CK-25** [Integration] Rule 4c (Core Formation+ Heir Natal Tenure Materialization). **GIVEN** a Core Formation
+  NPC heir holding `natal_item_id != ""` with lazy `natal_base_seasons = 40`, `natal_anchor_season = 1200`,
+  `natal_paused = false`, and `has_capability(3) == false`, **WHEN** `succeed_heir(heir_id)` runs at
+  `season_index() == 1240`, **THEN** `player.natal_seasons` materializes to `80` (`40 + (1240 - 1200) × 1`),
+  `player.natal_base_seasons == 0`, `player.natal_anchor_season == -1`, and advancing 1 season ticks
+  `player.natal_seasons` to `81` (zero wipe and zero double-count).
 - **AC-CK-18** [UI] **GIVEN** a Continue death, **THEN** the succession screen shows the epitaph, the candidates,
   rebirth with its origins and costs, the karma and the perk options. Screenshot: `codex-succession.png`.
 - **AC-CK-19** [UI] **GIVEN** a Codex with seen and known entries in each book, **THEN** the Codex screen shows them
@@ -425,6 +532,6 @@ screenshot in `production/qa/evidence/`. Tests use a Codex file in a temporary f
 |---|---|---|---|
 | 1 | ~~Spare-life heirs~~ **Answered 2026-11-21:** an heir costs karma by realm (`heir_cost` 0 / 1 / 3 / 6 / 10; rule 4, Formulas B) | user | Answered |
 | 2 | ~~One Life achievements~~ **Answered 2026-11-21:** all achievements count in both modes, plus a small `one_life` set, lost to a save reloaded past a death (rule 11) | user | Answered |
-| 3 | Values marked *(guess)*: `realm_karma`, `known_per_karma` 10, `perk_extra_max` 3, `lineage_cost` 3, `heir_cost`, `recognition_max` 2. Kept as first guesses (user 2026-11-21); tuned by autoplay runs of Continue playthroughs | systems-designer | Balance pass |
+| 3 | Values marked *(guess)*: `realm_karma`, `known_per_karma` 10, `perk_extra_max` 3, `lineage_cost` 3, `heir_cost`, `recognition_max` 2, `estate_tax_rate` 0.50, `heir_purse_cap_by_realm` `[200, 1200, 10000, 80000, 300000]`, `heir_heirloom_max` 3, `heir_misc_item_cap` 5. Kept as first guesses (user 2026-11-21 & Locked Ruling A2); tuned by autoplay runs of Continue playthroughs | systems-designer | Balance pass |
 | 4 | ~~An NPC heir's traits~~ **Answered 2026-11-21:** stat rows kept, and trait-gated event options appear for the player; nothing forced (Edge Cases) | user | Answered |
 | 5 | ~~A reborn's link to the past life~~ **Answered 2026-11-21:** a stranger, but a past-life event pool fed by `past_ties`, at most `recognition_max` a life; no tie carries by itself (rule 4) | user | Answered |

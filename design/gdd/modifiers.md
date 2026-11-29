@@ -157,6 +157,10 @@ system. An Effect grants modifiers from this catalogue as its payload.
    - **ward**: ward strength and ward efficiency are unscoped; they scale every ward's payloads and payments
      (Combat Defence & Healing rule 6). Shield recharge delay and cast ward duration are unscoped too (Pending).
    - **artifact**: artifact stats match the artifact's role tags (`weapon`, `ward_gear`, `body_gear`, `utility`).
+   - **companion** (registered 2026-11-29; Combat rule 25, Effects rule 17): the `[companion]` scope (the `companion`
+     source tag) scopes companion-only modifiers (`companion_speed_pct`, companion-hit damage/L5) and routes Effect
+     strike payloads that name companions (damage, art speed / timer speed, fury stacks) to each active companion at
+     `companion_share` (half).
    - **foe** (Pending, variety 2026-11-08): an outgoing hit also matches the **defender's** foe tag, and resistance
      the **attacker's**. Combat stamps one foe tag on each fight profile at compile (rule 9's foe family), so
      this is a fixed tag match, like a damage type, never a condition.
@@ -165,8 +169,9 @@ system. An Effect grants modifiers from this catalogue as its payload.
    - **none**: sheet stats such as maximum health or ngộ tính cannot be scoped.
 
    A scope holds at most **two** tags, drawn from the damage type family, Combat's families (element,
-   form, mode, source, effect), the derived art tags (rule 10), the artifact role family, the status family, the
-   heal source family and the Pending foe and activity families (rule 9). There is one stat per idea, never one key per tag:
+   form, mode, source — including `[companion]` — and effect), companion kind, duel reading (`movement` on arts;
+   `field`, `composed`, `pressing` on R29 states), the derived art tags (rule 10), the artifact role family, the
+   status family, the heal source family and the Pending foe and activity families (rule 9). There is one stat per idea, never one key per tag:
    "+12 % Fire damage" and "+12 % sword damage" are the same stat with different scopes. A scope the
    stat's target can never match fails validation. For example, damage scoped [soul] never applies,
    because soul attacks skip the damage layers and use soul attack damage instead (Combat E2).
@@ -193,8 +198,9 @@ system. An Effect grants modifiers from this catalogue as its payload.
    | form | sword, palm, seal, beast, formation, song, bow, mist (new, 2026-11-25), fan (new, 2026-11-26) | Combat rule 6 |
    | companion kind | crane, bird (new, 2026-11-26): on companion records and their hit events, never on arts (Effects System rule 9b) | Spirit Beasts; Effects System rule 9b |
    | mode | hit, over_time, curse, ward | Combat rule 6 |
-   | source | art, artifact, talisman, formation, companion | Combat rule 6 |
+   | source | art, artifact, talisman, formation, companion (`[companion]` scope also routes Effects rule 17 strike payloads to companions at `companion_share`) | Combat rules 6, 25; Effects System rule 17 |
    | effect | pierce, lock, poison, cleanse, escape, bleed, seal (cleanse tags, Combat revision D17) | Combat rule 6 |
+   | duel reading | field, composed, pressing (on R29 states, Effects rules 16–17), movement (on arts: dash, step, flourish, escape art; rewritten 2026-11-26, no spatial fight) | Combat rule 25; Effects System rules 16–17 |
    | derived art tags | basic, quick, slow, cheap, costly | proposed to Combat (rule 10) |
    | artifact role | weapon, ward_gear, body_gear, utility | Item DB (Combat's role tags; Item DB renamed `ward`/`body`, D2 done 2026-11-08) |
    | foe | cultivator, creature (Pending: Combat stamps them on profiles only when content needs them, Combat rule 6, user decision CB-08; `demonic` and `tribulation` held) | Combat rules 2, 18 (variety 2026-11-08) |
@@ -398,7 +404,7 @@ decision 2026-11-07); the rest come from Formulas A, which marks each as derived
 | ~~Artifact thần thức cost~~ | `than_thuc_cost_pct` | I | artifact; scope [weapon] allowed (suggestion 7, 2026-11-11) | lower | 0.8 | Item DB | Retired 2026-11-13 (Item DB rule 11: no piece costs thần thức; Linh gives `than_thuc_pct` instead) |
 | Art slots | `bonus_slots` | F, rare | none (`out_of_fight`) | higher | 20 | Combat A2; `CHARACTER_MODS.out_of_fight` structural build-file field (also written `-1` by Cap `#17` via `StatSheet._add_capability_mods()`, `spirit-beasts.md` Rule 11) | Designed |
 | Kind-locked slots | `free_slots[kind]` (talisman, artifact_active, escape, pill, feint) | F, rare (integer) | none | higher | 10 per slot (G, half an art slot) | Combat rule 13; no total cap (Đạo shared rule R4, 2026-11-11) | Designed |
-| Artifact slots | — | F, rare | none | higher | 25 | Item DB (capability #2 today) | Pending |
+| Artifact slots | `artifact_slots` | F, rare (integer) | none | higher | 25 | Item DB (`item-database.md` rule 11, Formulas E; capabilities #2 & #3, `npc-builds.md` F1, `artifact-refining.md` rule 9) | Live |
 
 **Preparation and companions**: domain `combat`. Families: preparation (formations, pills, talismans), companion (power share, beast slots, swarm control).
 
@@ -721,7 +727,7 @@ have no grade sizes here.
 | Ward slots (`bonus_ward_slots`) | +1 slot | 30 | same | Designed |
 | ~~Resistance cap raise (`resist_cap_pct`)~~ | — | retired 2026-11-10 | — | Retired |
 | Chaos resistance (`resist_pct` [chaos]) | per pp | 1.25 / pp stored (0.83 effective) | same, and Chaos-themed named items | Designed |
-| Artifact slots | +1 slot | 25 | same | Pending |
+| Artifact slots (`artifact_slots`) | +1 slot (integer) | 25 | same | Live |
 | Beast slots | +1 beast kept | 15 | same | Pending |
 | Talisman stock | +1 use | 10 | same, and named talisman sleeves | Pending |
 | Status stack cap | +1 stack | 10 | same | Pending |
@@ -1047,8 +1053,8 @@ measures the drift first, and no deflator is applied until it has.
 
 **Back-links written 2026-11-25** (world-depth rulings, `design/world/depth/DECISIONS-2026-11-25.md`):
 - **Combat** (#21, rules 25, 26) and **Effects** (#41, rule 17): the `[companion]` scope and four reading tags (`field`, `composed`,
-  `pressing`, `movement`; rewritten 2026-11-26, no spatial fight, Combat's Dependencies row) are owed to rule 9's
-  vocabulary; "ground tags" on L4, W4 and B4 are a side's own laid or carried ground only (since group 11: "your own
+  `pressing`, `movement`; rewritten 2026-11-26, no spatial fight, Combat's Dependencies row) are registered in Rules 8–9's
+  scope and tag vocabulary (closed 2026-11-29); "ground tags" on L4, W4 and B4 are a side's own laid or carried ground only (since group 11: "your own
   laid arrays and carried ground"; `own_abode` and `vein` removed, Combat Open Question 30).
 - **Combat** (#21, rule 6) owes the form tags `song`, `bow` and `mist` (rule 9, new 2026-11-25) in its own form list.
 - **Item Database** (#13, rule 22, Formulas J): set bonus lines are catalogue modifiers with source `set:<id>`.
@@ -1188,7 +1194,7 @@ them. Changing a price, tier multiplier or grade means regenerating the General 
 | 1 | Realm drift: one W of L1 is worth about 5.5 × less at Deity Transformation, so own-multiplier stats (crit, evade, art speed, soul, `more`) grow cheap. The bot measures it before any deflator (user decision 2026-11-08) | systems-designer | Balance harness |
 | 2 | ~~Derived art tags need Combat to adopt them~~ **Closed 2026-11-08:** the Combat revision (#43) adopted `basic`, `quick`, `slow`, `cheap` and `costly` (D5); the basic attack carries only `basic` (C4) | — | Closed |
 | 3 | The Đạo Đồ's Formulas F must point to this GDD's price table, and Character Stats' Parameter keys must list the new stats (with the 0.01 grid for both regeneration stats). The other reader GDDs' back-references are added in the Combat revision (#43) and Đạo Đồ sweeps (re-review MD 9) | user | Đạo Đồ redesign; Character Stats revision; #43 |
-| 4 | Pending stats still needing keys from their owners: basic attack speed, status duration and stack cap (Combat); artifact slots (Item DB). From the 2026-11-08 variety rows: status duration on you and foe tags (Combat); typed block, the body shield I op, recharge delay and cast ward duration (Combat Defence & Healing); formation upkeep (Formations); pill quality (Alchemy); activity tags (Time & Turn, Realms); the [body_shield] scope (Combat Defence & Healing). **Closed 2026-11-29 (Group-2 backfill):** Artifact Refining (`#16`: `refine_grade_chance` Live/Defined `W = 1.5`, `refining_success` op `D`), Talismans (`#18`: `talisman_power_pct`, `talisman_keep_pct`, `talisman_stock`, `talisman_ink_pct` [`0.50` asymptote], `talisman_success` [op `D`]), Spirit Beasts (`#19`: `companion_power_pct` [multiplicative `I`], `companion_health_pct` [Target `none` / `out_of_fight` / `"Companion Vitality / Endurance"`], `beast_slots`, `taming_chance` [op `D`, `0.4 W`], `swarm_control_pct` [`0.35 W`, `out_of_fight`], `bonus_slots` `out_of_fight` note), and Market (`#20`: `buy_price_pct` & `sell_price_pct` Active with universal `0.56`/`1.32` Tier-1 finished bounds). Remaining lower-is-better rows still need their owner's floor (rule 7) | user | Each owner's GDD |
+| 4 | Pending stats still needing keys from their owners: basic attack speed, status duration and stack cap (Combat). From the 2026-11-08 variety rows: status duration on you and foe tags (Combat); typed block, the body shield I op, recharge delay and cast ward duration (Combat Defence & Healing); formation upkeep (Formations); pill quality (Alchemy); activity tags (Time & Turn, Realms); the [body_shield] scope (Combat Defence & Healing). **Closed 2026-11-29 (Group-2 backfill & holistic fix pass):** Item DB (`#13`: `artifact_slots` Live, `F, rare`, integer, `W = 25`), Artifact Refining (`#16`: `refine_grade_chance` Live/Defined `W = 1.5`, `refining_success` op `D`), Talismans (`#18`: `talisman_power_pct`, `talisman_keep_pct`, `talisman_stock`, `talisman_ink_pct` [`0.50` asymptote], `talisman_success` [op `D`]), Spirit Beasts (`#19`: `companion_power_pct` [multiplicative `I`], `companion_health_pct` [Target `none` / `out_of_fight` / `"Companion Vitality / Endurance"`], `beast_slots`, `taming_chance` [op `D`, `0.4 W`], `swarm_control_pct` [`0.35 W`, `out_of_fight`], `bonus_slots` `out_of_fight` note), and Market (`#20`: `buy_price_pct` & `sell_price_pct` Active with universal `0.56`/`1.32` Tier-1 finished bounds). Remaining lower-is-better rows still need their owner's floor (rule 7) | user | Each owner's GDD |
 | 5 | Sizes to watch (health regeneration has no cap since #44): a notable of crit chance is 8 pp; art speed and crit are cheap late (question 1) | systems-designer | Balance harness |
 | 6 | Closed 2026-11-08: Chaos resistance is rare by its row (rule 13, Rare table) | — | Closed |
 | 7 | Overnight content: filter the 192 special modifiers and 210 plain rows in `modifier-inventory.md` against this catalogue, keeping only what passes the four tests; the rest are Effects or dropped | user + game-designer | Effects System design |

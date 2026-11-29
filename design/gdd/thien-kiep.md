@@ -2,7 +2,7 @@
 
 > **Status**: Approved for rules (lean design re-review 2026-11-06); numbers provisional until the Balance Harness measures `p_t` (Open Question 2)
 > **Author**: user + agents
-> **Last Updated**: 2026-11-06; 2026-11-10 (#44 follow-up: regeneration, health ×4, time limit and fatigue)
+> **Last Updated**: 2026-11-29 (Holistic Fix Pass: removed retired `vein`/place ground tags [Combat Rule 26, Locked Ruling A4]; reconciled Formulas B/`FX-P`/`AC-TK-29`/`30`/`43` to `#44` `regen_base = 0.035` & `health_max = 6,400` and specified non-blocking `claim_tribulation_reward` ordering [B4]; scheduled post-Đạo-Đồ boss lint recalibration for Phase C Milestone 0 [Locked Ruling A4])
 > **Last Verified**: 2026-11-06
 > **Build status**: On hold with the full fight (Combat). Until `tribulation_enabled` is true, no tribulation runs and Realms' fallback stands: the roll's success stands
 > **Implements Pillar**: Power Is Built, Not Given (3); Every Number Is Bounded and Visible (2)
@@ -24,8 +24,7 @@ Deity Transformation step succeeds, the heavens answer: the character faces a sh
 full Combat fight (Combat GDD) against a tribulation boss drawn at random from an authored pool. Health carries
 from one wave to the next, nothing about the build can change between them, and a character that clears every
 wave crosses into the new realm, comes out whole, and gains a lasting buff and a special reward. A character that loses any wave dies. The player's choices are all made before
-the attempt, in the build and the preparation (formations, talismans, pills, ward, slot order, and the place the
-attempt is made), and the pool is visible while the draw is not, so a build that answers only one kind of threat
+the attempt, in the build and the preparation (laid combat formation diagram and active standing home arrays if at the defender's own home, talismans, pills, ward, and slot order), and the pool is visible while the draw is not, so a build that answers only one kind of threat
 is punished and a prepared, rounded build survives at the edge target (Pillar 3). Every wave explains itself through
 Combat's Breakdown (Pillar 2).
 
@@ -67,8 +66,7 @@ Named values are defined in Formulas and live in `tribulation_rules.json` (rules
    prepared, and the setup is fixed when the player confirms the attempt, which is the commitment. The compiled
    profile, ward, slot order and prepared items serve every wave, and nothing can be changed between waves. While
    preparing, the player sees the pool for the step: each boss's full profile, as Combat's preparation shows an
-   enemy, and its draw `weight`, but not the draw (user decision 2026-11-06). The ground tags are those of the place of the attempt plus the tag `tribulation`, so a place
-   with a vein or a laid formation counts.
+   enemy, and its draw `weight`, but not the draw (user decision 2026-11-06). Per Combat rule 26 (`no-environment-conditions.md`, 2026-11-25 ruling), the fight's place is never read and retired place ground tags (such as `vein` or biome tags) are never passed or applied. The request passes strictly the ground tag `tribulation` plus the defender's laid formation preparation (combat formation diagram and, when attempting at the player's own home, active non-dormant standing abode arrays passed via Side A preparation, Combat rule 12).
 6. **The player fights as the realm being left.** The profile compiles at the pre-breakthrough realm and stage.
    The boss's realm for the gap `g` is always the step's destination realm, so the player is
    one realm below and suppression applies, with pierce reducing it (Combat rule 20).
@@ -88,7 +86,13 @@ Named values are defined in Formulas and live in `tribulation_rules.json` (rules
    - **The tempered buff.** A lasting sheet line, `tribulation_tempered`, for the rest of the life. Its stat keys and
      amounts are data, held to a budget of `tempered_buff_w` W (Formulas E).
    - **A special reward.** The player chooses one reward from the `reward` entries of the bosses it beat, which are
-     authored on the boss records with the pool. Rarity and value bounds come from the Item Database.
+     authored on the boss records with the pool. Rarity and value bounds come from the Item Database. Claiming via
+     `claim_tribulation_reward` / `choose_tribulation_reward` is **non-blocking** (`guidance-layer.md` Rule 11.5) and
+     is **explicitly exempt from `GameSession._guard()`'s `has_pending_event()` refusal** (`time-and-turn.md` Rule 2):
+     if the post-survival same-turn `_pass_season("")` (Steps 11/14) queues an incoming event (`on_secret_realm` /
+     `on_season_start`) before the player dismisses the Tribulation Result screen, the player can still claim their
+     reward directly on the Tribulation Result screen (or anytime later) without being blocked by `has_pending_event()`,
+     and any queued Step 11/14 event presents cleanly immediately after the Tribulation Result screen closes.
 
    This system decrements spent stock once, after the run, and the World DB records the event with the bosses
    faced and the waves cleared.
@@ -134,7 +138,7 @@ Formations (`#17`, `formations.md`), Spirit Beasts (`#19`, `spirit-beasts.md`), 
 | Realms & Bottlenecks (#8) | in / out | In: the hand-off after a successful roll on a listed step. Out: survival or death. The survival chance feeds the Deity Transformation roll target `0.20 ÷ max(p_t_ref, 0.20)` | Realms (steps, roll, level change); this GDD (`p_t`, outcome) |
 | Character Stats (#7) | out | The `tribulation_tempered` sheet line after survival | Character Stats (keys); this GDD (the buff) |
 | Item Database (#13), Talismans (#18), Alchemy (#15) | in / out | In: multi-wave talisman stock carry-over (`AC-TK-31`), all-wave Fight-Start Prep & Foreseen *Phù Bảo* Safety Latch (`1` charge/wave max), post-run deduction (`AC-TK-53`) with isolated `(tribulation_id, "talisman_keep")` RNG stream & fixed draw order (`Offense Prep → Defense Prep → Slotted`, `AC-TK-20`, `talismans.md` Edge Cases & F4–F5); pill timed effects lasting through all waves (`alchemy.md`). Out: the chosen reward item | the preparing system (`talismans.md`, `alchemy.md`); Item Database (reward bounds) |
-| Formations (#17), Travel & Map (#25) | in | The place's ground tags (`travel-map.md`, subject to Combat rule 26) and any laid combat diagram (`formations.md`) | Formations; Travel & Map |
+| Formations (#17), Travel & Map (#25) | in | The defender's laid formation preparation (combat diagram and, when at own home, active non-dormant standing abode arrays via Side A preparation, `formations.md`); zero place ground tags (`vein`/biome retired per Combat rule 26) | Formations |
 | Spirit Beasts (#19) | in / out | Companions participate across all waves (`0` inter-wave attrition) with a single post-run F6 roll (`narrow_win` on full knockout survival; `loss` before Continue-mode heir inheritance on any non-knockout wave, `spirit-beasts.md` Rule 10 & Edge Cases) | Spirit Beasts (`spirit-beasts.md`) |
 | Guidance Layer (#35) | out | Tribulation readiness & slotted escape-art warning (`tribulation_escape_art`, `AC-TK-80`/`AC-TK-81`, `guidance-layer.md` Rule 8) without disclosing the wave draw | Guidance Layer (`guidance-layer.md`) |
 | Event Engine (#23) | out | The result as an event for the news and the death or survival record | Event Engine |
@@ -146,9 +150,9 @@ Formations (`#17`, `formations.md`), Spirit Beasts (`#19`, `spirit-beasts.md`), 
 ## Formulas
 
 All values are guesses until the Balance Harness runs real tribulations. Combat's own win rates are provisional
-(Combat Open Questions 6 and 20), and the full fight is on hold, so nothing here has been simulated.
+(Combat Open Questions 6 and 20), and nothing here has been simulated against live post-Đạo-Đồ builds yet. **Locked Ruling A4 (2026-11-29):** Post-Đạo-Đồ boss lint and reward recalibration (`r_b` power band `[band_min, band_max]`, `m_eff` wave ramp, and `tempered_buff_w` against live `~1,460 W` Đạo Đồ v5 builds and restored `NS → DT` Elo scaling) is explicitly scheduled for **Phase C Milestone 0 / Balance Harness re-simulation** (see Open Question 2).
 
-**Reference builds.** "Edge" means the Combat Formulas B top-end anchors and "baseline" means the typical anchors,
+**Reference builds (pre-Đạo-Đồ provisional baseline; recalibrated in Phase C Milestone 0).** "Edge" means the Combat Formulas B top-end anchors and "baseline" means the typical anchors,
 both at the end of Nascent Soul. Combat's anchor table gives ehp in fight units (94 typical and 315 top-end), and
 `U_r` is 100 at Nascent Soul, so the figures below (9,400 and 31,500) are those units times 100. With the suppression of g = 1 and assumed attack rates, top-end has Off about
 90,000 per second and ehp 31,500, and typical has Off about 1,500 and ehp 9,400. Fight power F = Off × ehp is
@@ -204,9 +208,8 @@ refills in 13, and carried linh lực must still matter.
 
 **Output Range:** h above 0 to 1. q at least `rest_pulses · regen_base`, up to 1.
 
-**Example:** `qi_max` 2,600, `health_max` 1,600. A wave ends at 700 health and 300 linh lực. With no bonus the rest adds
-8 × 52 = 416, so the next wave starts at **h 0.4375** and **q 0.275**. A full sustain build adds 1,664 and starts at
-**q 0.755**.
+**Example:** `qi_max` 2,600, `health_max` 6,400 (`×4` since `#44`). A wave ends at 2,800 health and 300 linh lực. With no bonus (`regen_base = 0.035`), the rest adds
+8 × 91 = 728, so the next wave starts at **h 0.4375** (`2,800 / 6,400`) and **q 0.39538** (`1,028 / 2,600`, matching `AC-TK-25` and `AC-TK-26`). With `regen_bonus = 0.06` (`regen_k = 0.08`), the rest adds 1,659.2 and starts at **q 0.75354** (`AC-TK-27`).
 
 ### C. Survival chance
 
@@ -258,7 +261,7 @@ harness measures edge at 0.99, the fix is bosses that counter more builds, not m
 
 ### D. Boss lint
 
-The data lint checks every record in `tribulation_bosses.json`. Each of the values below is a data file key and a guess.
+The data lint checks every record in `tribulation_bosses.json`. Each of the values below is a data file key and a guess (**Locked Ruling A4:** post-Đạo-Đồ boss lint recalibration of `r_b`, `m_eff`, and `tempered_buff_w` is scheduled for **Phase C Milestone 0 / Balance Harness re-simulation**).
 
 | Check | Rule |
 |---|---|
@@ -285,7 +288,7 @@ The tempered_buff formula is defined as:
 |---|---|---|---|---|
 | amount_key | float | ≥ 0 | data file (`tribulation_steps` row) | Each stat key's amount in the buff |
 | W_key | float | > 0 | data file (Character Stats `stat_power_weights`) | The W price of a point of that key |
-| tempered_buff_w | float | 0–120, default 60 (guess) | data file | The buff's budget, about 5 % of the 1,172 W a full tree holds at Deity Transformation |
+| tempered_buff_w | float | 0–120, default 60 (guess) | data file | The buff's budget, about 5 % of the pre-Đạo-Đồ 1,172 W tree at Deity Transformation (recalibration against live `~1,460 W` Đạo Đồ v5 builds scheduled for Phase C Milestone 0 / Balance Harness re-simulation, Locked Ruling A4) |
 
 **Output Range:** 0 to `tempered_buff_w`. A row over budget fails the lint.
 
@@ -350,7 +353,7 @@ The tempered_buff formula is defined as:
 | Item Database (#13) | Soft | Consumable stock; reward bounds | GDD approved; lists this system as a downstream reader of its bounds |
 | Talismans (#18), Alchemy (#15), Formations (#17) | Soft | Multi-wave talisman stock carry-over (`AC-TK-31`), all-wave Fight-Start Prep & Safety Latch, `1`/wave *Phù Bảo*, post-run deduction (`AC-TK-53`), and isolated `(tribulation_id, "talisman_keep")` RNG stream & draw order (`AC-TK-20`, `talismans.md`); all-wave prepared pills (`alchemy.md`); combat diagram (`formations.md`) | Approved (`#17`, `#18`); Designed (`#15`) |
 | Spirit Beasts (#19) | Soft | Multi-wave companion participation (`0` inter-wave attrition) + single post-run F6 roll (`narrow_win` on full knockout survival; `loss` before Continue-mode heir inheritance on any non-knockout wave, `spirit-beasts.md` Rule 10) | Designed (`spirit-beasts.md`) |
-| Travel & Map (#25) | Soft | The place's ground tags (subject to Combat rule 26) | Designed (`travel-map.md`) |
+| Travel & Map (#25) | Soft | Location identity only (zero place ground tags passed into tribulation fights per Combat rule 26) | Designed (`travel-map.md`) |
 | Quests (#31) | Soft | None at runtime. The reward content pass waits on it (Open Question 9) | GDD in review |
 
 **Downstream (these need this system).**
@@ -377,8 +380,7 @@ systems split out of Combat depend on each other as follows.
 - **Effects System (#41):** refusals and last acts run at Down as in any fight (the Down step).
 
 **Back-links written 2026-11-25** (world-depth rulings, `design/world/depth/DECISIONS-2026-11-25.md`):
-- **Combat** (#21, rule 26; user ruling 2026-11-25 keeps `tribulation` as a kind of fight and removes the `vein` bonus): the place's ground tags a tribulation sends (`vein`, the biome) apply nothing in the
-  fight; whether `tribulation` stays as a request tag is Combat Open Question 30.
+- **Combat** (#21, rule 26; user ruling 2026-11-25 & Locked Ruling A4): `vein` and all place-derived ground tags are completely removed from Rule 5 and `AC-TK-23`. A tribulation request passes strictly `["tribulation"]` plus the defender's laid formation preparation (combat diagram and, when at own home, active non-dormant standing abode arrays via Side A preparation).
 - **NPC Traits** (#42, rule 11a): a tribulation crossed may grant a path trait (Tribulation survivor,
   Lightning-scarred) through the Event Engine's grant.
 
@@ -455,7 +457,7 @@ Evidence: `tests/unit/tribulation/`, `tests/integration/tribulation/`, `producti
 **Fixtures.** Used throughout unless stated; full precision, tolerance ±0.0001.
 
 - **FX-R:** `wave_count` 3, `pool_ramp` 1.5, `bm_max` 1.5, `m_cap` 10, `rest_pulses` 8, `regen_base` 0.035, `regen_k` 0.08, band 0.10–0.35, `stall_time` 60, `soul_share_max` 0.5, `kind_share_max` 0.5, `pool_target` 6, `tempered_buff_w` 60, `tribulation_enabled` true.
-- **FX-P:** Nascent Soul great perfection, `health_max` 1,600, `qi_max` 2,600, v 1.0, `regen_bonus` 0, Off 1,500, ehp 9,400 (also the lint baseline).
+- **FX-P:** Nascent Soul great perfection, `health_max` 6,400 (`×4` since `#44`), `qi_max` 2,600, v 1.0, `regen_bonus` 0, Off 1,500, ehp 9,400 (also the lint baseline).
 - **FX-B:** boss, Off 400, ehp 8,000, `boss_pool_mult` 1.0, 2 arts, soul share 0.25, a fixture `reward`.
 - **FX-POOL:** six FX-B: B1, B2 (`main_kind` body), Q1, Q2 (qi), S1, S2 (soul), weights 2, 1, 2, 1, 2, 1, each with its own `reward` and its offence shares set to match.
 - **FX-STUB:** injected fight function; records requests, returns scripted results (default: player knockout win).
@@ -493,7 +495,7 @@ Evidence: `tests/unit/tribulation/`, `tests/integration/tribulation/`, `producti
 **Setup** [Logic]. When waves are requested:
 
 - **AC-TK-22** Rule 5. Given a confirmed attempt, then profile, ward, slot order and items match across requests.
-- **AC-TK-23** Rule 5. Given a place tagged `vein`, then the situation is Foreseen, the player is the requesting side, and ground tags are exactly `vein`, `tribulation`.
+- **AC-TK-23** Rule 5. Given an attempt at a place carrying a `vein` (or any biome) tag with a laid combat formation diagram, then the situation is Foreseen, the player is the requesting side, ground tags are strictly `["tribulation"]` (no retired `vein` or place tag passed per Combat rule 26), and the defender's laid formation is passed via Side A preparation.
 - **AC-TK-24** Rule 6. Given FX-P and FX-B, then the profile is compiled at Nascent Soul great perfection with gap `g` 1.
 
 **Carry-over** (all OQ1) [Logic]. Integration ACs here use real Combat. When the next wave is requested:
@@ -502,8 +504,8 @@ Evidence: `tests/unit/tribulation/`, `tests/integration/tribulation/`, `producti
 - **AC-TK-26** Formulas B. Given 300 linh lực at wave end, then q is 0.39538 (8 pulses at 3.5 %).
 - **AC-TK-27** Formulas B. Given 300 and `regen_bonus` 0.06, then q is 0.75354; given 0.10, q is 0.91438 (log curve, `regen_k` 0.08).
 - **AC-TK-28** Formulas B. Given 2,400, then q is 1.0.
-- **AC-TK-29** Edge. Given 0, then q is 0.16; at `rest_pulses` 0, q is 0.
-- **AC-TK-30** Edge. Given 300 and a regeneration curse active at wave end, then q is 0.27538.
+- **AC-TK-29** Edge. Given 0 linh lực at wave end, then q is 0.28 (`8 × 0.035`); at `rest_pulses` 0, q is 0.
+- **AC-TK-30** Edge. Given 300 linh lực and a regeneration curse active at wave end, then curses do not carry and q is 0.39538 (`(300 + 8 × 91) / 2,600`).
 - **AC-TK-31** Rule 7. Given 3 talismans and wave 1 spending 2, then stock is 1 (per-wave `fight_stock_cap` bounded by `run_remaining`, all-wave prep & Foreseen *Phù Bảo* Safety Latch at `1` charge/wave max, `talismans.md` Edge Cases & F4–F5).
 - **AC-TK-32** Rule 7. Given a prepared pill, then all 3 requests carry its effect.
 - **AC-TK-33** [Integration] Edge. Given v 0.3, then wave 1 starts at 640 health; wave 1 ending at 500, wave 2 starts at 500.
@@ -519,7 +521,7 @@ Evidence: `tests/unit/tribulation/`, `tests/integration/tribulation/`, `producti
 - **AC-TK-40** Edge. Given a wave still running at 66 s with both sides falling to fatigue together (a draw), then Failed; given a boss pool larger than the player's at 60 s and no damage dealt after, then the player falls to fatigue first and the tribulation is Failed.
 - **AC-TK-41** Edge. Given the player Fled with boss health above 0, then Failed.
 - **AC-TK-42** Edge. Given the player Fled, boss health 0, Combat reporting a knockout win, then the wave clears.
-- **AC-TK-43** Edge, OQ1. Given a double-knockout win at 1 health, then the wave clears and next h is 0.000625.
+- **AC-TK-43** Edge, OQ1. Given a double-knockout win at 1 health (`health_max` 6,400), then the wave clears and next h is 0.00015625.
 
 **Outcome** [Integration], real Realms on FX-STUB. When the run ends:
 
@@ -530,7 +532,7 @@ Evidence: `tests/unit/tribulation/`, `tests/integration/tribulation/`, `producti
 - **AC-TK-48** Rule 9. Given waves ending at 1,200, 800, 400, then vitality is full after the run and no vitality loss is applied.
 - **AC-TK-49** Rule 9. Given survival, then the sheet holds `tribulation_tempered` with the step's keys, and it is still there after a save and reload.
 - **AC-TK-50** Rule 10. Given a failure, then no buff and no reward are granted.
-- **AC-TK-51** Rule 9. Given bosses B1, Q1 and S1 beaten, then the choice lists their 3 rewards and exactly the chosen one enters the inventory.
+- **AC-TK-51** Rule 9. Given bosses B1, Q1 and S1 beaten, then the choice lists their 3 rewards, `claim_tribulation_reward` succeeds as a non-blocking action even if same-turn `_pass_season("")` queued a pending event (and any queued Step 11/14 event presents cleanly after the Tribulation Result screen closes), and exactly the chosen reward enters the inventory.
 - **AC-TK-52** Edge. Given two beaten bosses with the same `reward`, then the choice lists it once.
 - **AC-TK-53** Rules 9, 10. Given 2 talismans spent, on survival or on death, then stock falls by 2 once, after the run (after isolated `(tribulation_id, "talisman_keep")` keep rolls, `max(0, owned_qty − unkept)`, `talismans.md` Edge Cases & F4).
 - **AC-TK-54** Rule 9. Given survival, then World DB holds one record with 3 bosses and 3 waves cleared.
@@ -578,7 +580,7 @@ Evidence: `tests/unit/tribulation/`, `tests/integration/tribulation/`, `producti
 | # | Question | Owner | Blocks |
 |---|---|---|---|
 | 1 | **Closed 2026-11-06:** Combat rule 3 and Formulas A now accept starting shares for health and linh lực with no floor (AC-CB-78) | — | — |
-| 2 | Measure `p_t` with real builds, then re-fit `wave_count`, `pool_ramp`, `rest_pulses` and the power band. Depends on Combat Open Questions 6 and 20. The rules can be approved first, as Combat's were, and this run then approves the numbers; AC-TK-67 stays provisional until it does (user decision 2026-11-06) | systems-designer, Balance Harness | Approval of the numbers; Realms Open Question 2 |
+| 2 | **Scheduled for Phase C Milestone 0 / Balance Harness re-simulation (Locked Ruling A4, 2026-11-29):** Measure `p_t` against live post-Đạo-Đồ v5 builds (`~1,460 W`) and restored `NS → DT` Elo scaling (`power-rankings.md`), then recalibrate boss lint/reward parameters (`r_b` power band `[band_min, band_max]`, `m_eff` ramp, `wave_count`, `pool_ramp`, `rest_pulses`, and `tempered_buff_w`). Depends on Combat Open Questions 6 and 20; AC-TK-67 stays provisional until the Phase C Milestone 0 Balance Harness pass completes (user decision 2026-11-06 & Locked Ruling A4) | systems-designer, Balance Harness | Phase C Milestone 0; approval of numbers & Realms Open Question 2 |
 | 3 | Boss content: the pool, 6 or more bosses for the first step, each with a threat identity | game-designer | Content pass |
 | 4 | **Closed 2026-11-06:** the player sees every pool boss's full profile and draw weight, but not the draw (rule 5). This follows Combat Open Question 4's working default | — | — |
 | 5 | **Closed 2026-11-06:** pill effects taken in preparation last through all waves (rule 7). Alchemy must honour this when its GDD is written | — | — |

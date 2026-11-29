@@ -51,8 +51,10 @@ a won fight); curiosity about who is above them and why; never confusion about w
 ### Core Rules
 
 1. **Who is rated.** Every living character the fight compiler can compile (Combat rule 2): every NPC, the player and
-   spirit beasts. Beasts are rated (their power number is shown and read by their owners' power shares),
-   panel-rated at their own realm, but never listed in a ranking and never matched.
+   spirit beasts. Beasts are panel-rated at their own realm (their power number is shown on their own card; under
+   `--ratings on`, owned beasts compile directly into the owner's `FighterProfile` via `creatures_linh_thu.json` F3
+   formulas rather than reading the beast's standalone Elo rating — `BeastKeeper.power_shares` applies only in
+   `--ratings off` fallback mode, per `npc-builds.md` Rule 11), and are never listed in a ranking or matched.
 2. **One rating per fighter.** A fighter's **rating** is `base + offset` on an Elo-style scale (Formulas A). `base`
    comes from the ladder panel (rule 4); `offset` is learned from fights against real opponents (rules 6-8).
 3. **Anchors and ladders.** Each realm's post-Đạo-Đồ typical reference fighter (`POST_DAO_DO_TYPICAL`, `r = 0..4`,
@@ -70,7 +72,12 @@ a won fight); curiosity about who is above them and why; never confusion about w
    rating that best explains those results against the rungs' known ratings (Formulas B). A panel runs when the fighter is created and again
    whenever its build changes (rule 5).
 5. **What changes a build.** A stage change; a technique learned, slotted, unslotted or raised a layer; an
-   item equipped or removed; a Đạo Đồ point spent; a capability gained; a change to talents or linh căn. The
+   item equipped or removed; a Đạo Đồ point spent; a capability gained; a change to talents or linh căn; or a change
+   to the active combat formation diagram (`diagram_preset_foreseen` for the player, per `guidance-layer.md` Rule 6;
+   `c.diagram` for NPCs). Both `Diagrams.panel_payload()` and `RatingService.build_sig(p)` read
+   `diagram_preset_foreseen` for the player (falling back to `c.diagram` for NPCs and pre-migration saves), so the
+   player's Elo panel rates the Foreseen setup and re-rates whenever `diagram_preset_foreseen` changes (edits to
+   `diagram_preset_ambush` do not change `build_sig(p)` or invalidate the rating). The
    fighter's state becomes Stale (States below) and it keeps its current rating until the new panel runs. A
    breakthrough to a new realm is not a Stale change: the fighter becomes Provisional at its new realm (Formulas G,
    Edge Cases).
@@ -97,7 +104,9 @@ a won fight); curiosity about who is above them and why; never confusion about w
    ones", which left the board nearly empty early on). Ties in rating break by more rated fights, then by age (older first), then by id.
 10. **The power number.** A fighter's rating converts to the one **power number** the game shows and stores
     (Formulas E). It replaces chiến lực and Combat Formulas K's `display_power` wherever one number is shown or
-    stored: character sheets, NPC records, beast power shares, and members ranked in a mass clash (the stored value is the
+    stored: character sheets, NPC records, beast cards (with `BeastKeeper.power_shares` reading it strictly in
+    `--ratings off` fallback mode; under `--ratings on`, owned beasts compile directly via `spirit-beasts.md` F3),
+    and members ranked in a mass clash (the stored value is the
     rating; the number is derived from it on read, Formulas E).
 11. **World fights.** An NPC-against-NPC fight in the Living World Tick (duel, feud, ambush) is decided by one roll
     from the two ratings (Formulas F), one draw from the session stream as the duel was. No fight runs. Each side's
@@ -161,7 +170,8 @@ a won fight); curiosity about who is above them and why; never confusion about w
     `world_history_version` matching `world_history.json`; `export_cast_ratings.gd --check` also checks `asset_digest`
     over `CAST_ASSET_FILES` — `combat_library`, `dao_do_map`, `items_sets`, `items_named`, `items_cong_phap`,
     `traits`, `combat_rules`, plus `creatures_linh_thu` and `creatures_linh_trung` per `spirit-beasts.md` and
-    `npc-builds.md` Rule 12) and each living non-player entry's `realm` and live `RatingService.build_sig(p)` (including
+    `npc-builds.md` Rule 12) and each living non-player entry's `realm` and live `RatingService.build_sig(p)` (reading
+    `diagram_preset_foreseen` for the player and `c.diagram` for NPCs in lockstep with `Diagrams.panel_payload()`, plus
     full companion state hash with resolved primary element per `spirit-beasts.md`, and quantized `natal_sig_bucket` per
     `npc-builds.md` Rule 12) against the stored `realm` and `sig`. Every matching fighter loads instantaneously as **Rated** with `base = _snap(entry.base)`, `offset = 0`,
     `n = 0` (`panels = 1`, `0` load-time fights; `entry.fights` records the offline panel fight count for diagnostics
@@ -192,7 +202,7 @@ matchmaking or round-robin fight updates its offset as usual.
 |---|---|---|---|
 | Combat | in | `FighterCompiler.compile`, `CombatService` fights, the reference fighters, `rating_clash` for wars | Combat |
 | Realms | in | Realm and stage (anchors, provisional ratings, the panel's realms), power base `B_p` | Realms |
-| Character Stats, Cultivation Techniques, Item Database, Đạo Đồ | in | Build-change signals (rule 5) | each system raises; Power Rankings listens |
+| Character Stats, Cultivation Techniques, Item Database, Đạo Đồ, Formations (#17), Guidance Layer (#35) | in | Build-change signals (rule 5); `Diagrams.panel_payload()` and `RatingService.build_sig(p)` read `diagram_preset_foreseen` for the player (`c.diagram` for NPCs) | each system raises; Power Rankings listens |
 | NPC Build Generation (#24) | in | New NPCs (`Provisional`), plus `npc-builds.md` Rules 11–12 (sole combat power authority in `world_ticker.gd:129, 134`, dedicated `is_beast` compilation + `beast.power_mult = 1.1`, quantized `natal_sig_bucket` in `build_sig(p)`, `CAST_ASSET_FILES` additions, `cast_ratings.json` regeneration gate `AC-PR-58`) | NPC Build Generation (`npc-builds.md`) |
 | Spirit Beasts (#19) | in | `RatingService.build_sig()` full companion state hash (incl. resolved primary element), `CAST_ASSET_FILES` adding `creatures_linh_thu` & `creatures_linh_trung`, plain-dict `RatingWorker` compilation, and F6 attrition/injury skip (`spirit-beasts.md` Rule 10 & Dependencies) | Spirit Beasts (`spirit-beasts.md`) |
 | Market (#20) | in / out | `rating_worker.gd` `"m"` opcode piggybacked in `T−2` `SeasonBatch` (strictly outside `budget`/`panel_budget`, returning `"mirrors"` in `results_to_dict()`) + pre-compiled `WorkerThreadPool` for late consignments (`market.md` Rule 11 & Dependencies) | Market (`market.md`); Power Rankings (worker pool) |
@@ -228,7 +238,7 @@ data, so a realm's typical fighter rates the same in every world and every seaso
 | r | int | 0–4 | Realms | Realm index |
 | A_0 | int | 1000 | data file | Rating of Luyện Khí's typical fighter (the scale's origin) |
 | A_r | float | measured; *illustrative* 1000 / 5400 / 9800 / 14200 / 18300 | calibration (Formulas C) | Rating of realm r's typical fighter |
-| realm_step_r | float | about 4,400 (2026-11-14 data) | calculated | Gap between adjacent anchors; typical r+1 is about ×29 typical r in health terms |
+| realm_step_r | float | measured `20,324.5 / 21,979.2 / 22,171.4 / 13,757.5` (2026-11-28 data; *illustrative* ~4,400) | calculated | Gap between adjacent anchors; see Formulas C calibration follow-up for the `NS → DT` step |
 | R_a, R_b | float | about −7,000 to 26,000 | calculated | The two fighters' ratings, `base + offset` |
 | E | float | (0, 1) | calculated | a's expected score against b |
 
@@ -267,7 +277,7 @@ answer when a fighter wins or loses every probe, off the end of the ladder.
 
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
-| k_p, n_p, S_p | int, int, float | rung ±k_max; 2 or 4; 0–n_p | the search | Each probe's rung, fights and score (1 a win, 0.5 a draw or the time limit, 0 a loss) |
+| k_p, n_p, S_p | int, int, float | rung ±k_max; 2 or 4; 0–n_p | the search | Each probe's rung, fights and score (1 a win, 0.5 a `draw` — including mutual fatigue draws per Combat `AC-CB-58`; `time_limit` retired, 0 a loss) |
 | L_{r,k} | float | live −27,266 to 99,162 (*illustrative* A_r ± 7,700) | Formulas C | Calibrated rung ratings |
 | rung_div | int | 32 (*illustrative* 4) | data file | Rungs per doubling of strength |
 | k_max | int | 256 (*illustrative* 32) | data file | Rungs either side of typical (×1/256 to ×256 at rung_div 32; same reach at 32 / 4) |
@@ -325,6 +335,14 @@ measure; calibration fails and names the realm and rungs, and `rung_div` is rais
 - **Seed-101 live cohort probe (2026-11-28):** **`0/2` authored Hóa Thần** clipping rung `+256` (`thoi_khinh_hong
   90,609.0 > mac_quy_khu 86,650.1`, generated `Doãn Tùng 67,796.1`) and **`0/27` Nguyên Anh** clipping
   (`cu_thuy_bach 85,122.5` down to `phuong_truc_ngon 50,498.2`).
+- **Endgame `NS → DT` calibration follow-up (Locked Ruling A4, 2026-11-29 — scheduled for Phase C Milestone 0 / Balance
+  Harness re-simulation):** The 2026-11-28 `NS → DT` anchor step (`+13,757.5` Elo vs. `~20–22k` Elo across
+  `QR → FE → CF → NS`) is compressed by ~38% (`M` ×1.54×, `n_body` ×1.16×), allowing top authored Nguyên Anh
+  (`cu_thuy_bach 85,122.5`) to out-rate both the DT typical anchor (`A_4 = 79,232.6`) and generated DT cultivators
+  (`Doãn Tùng 67,796.1`). Re-simulating DT reference scaling (`POST_DAO_DO_TYPICAL`), recalibrating
+  `combat_rankings.json`, and regenerating `cast_ratings.json` so DT sits cleanly above top NS at `~20k+` Elo
+  separation (restoring non-overlapping realms) is scheduled for **Phase C Milestone 0** via the Balance Harness (Open
+  Question 10).
 
 **Earlier baseline (2026-11-14, pre-Đạo-Đồ typicals)** (`rung_div` 32, `k_max` 192): rung gaps near typical 110–144
 Elo; anchors 1,000 / 14,195 / 29,506 / 46,842 / 61,627; `health_elo` 3,134; single-threaded calibration took 36 min
@@ -352,7 +370,7 @@ The offset_update formula is defined as:
 
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
-| s_a | float | 0, 0.5, 1 | the fight | a's result (a draw or the time limit is 0.5) |
+| s_a | float | 0, 0.5, 1 | the fight | a's result (a `draw` — including a mutual fatigue draw per Combat `AC-CB-58` — is 0.5; `time_limit` retired) |
 | n_a | int | ≥ 0 | state | a's rated fights (panel fights do not count) |
 | K_0 | int | 48 | data file | K for a fighter with no rated fights |
 | n_half | int | 10 | data file | Rated fights at which K halves |
@@ -496,7 +514,7 @@ truncated season leaves a random, not id-ordered, share of pairs unplayed.
   their offsets. After the 2026-11-28 post-Đạo-Đồ reference refresh at `k_max = 256` (`rung_div = 32`), the seed-`101`
   live probe measured `0/2` authored Hóa Thần and `0/27` Nguyên Anh off-top (the 2026-11-14 pre-Đạo-Đồ probe had
   found no generated NPC beyond ×64).
-- **If a fight ends at the time limit or in a draw**: it scores 0.5 for both sides in panels and offsets. World
+- **If a fight ends in a `draw`** (including a mutual fatigue draw per Combat `AC-CB-58`; `time_limit` is retired under Combat's unbounded fatigue): it scores 0.5 for both sides in panels and offsets. World
   fights (Formulas F) have no draws.
 - **If a fighter cannot compile** (the compiler refuses an art or field): it keeps its current rating and state, the
   refusal is logged with the fighter's id, and its panel is retried the next season. It never blocks the batch.
@@ -549,7 +567,7 @@ truncated season leaves a random, not id-ordered, share of pairs unplayed.
 | Combat (#21) | Hard, upstream | The fight engine, `FighterCompiler.compile`, `CombatService`, the reference fighters; `rating_clash` for wars | Approved; engine built (ADR-0001). Formulas K's `display_power` is replaced by this GDD's power number (user decision 2026-11-14), and rule 17's "individual NPC duels run the full fight" by Core Rules rule 11's rating roll for world fights. **Combat amended 2026-11-14** (combat.md rule 17, Formulas K, AC-CB-65) |
 | Combat Defence & Healing (#21a) | Hard, upstream | The defence the compiled fighters carry | Approved; built |
 | Realms & Bottlenecks (#8) | Hard, upstream | Realm, stage, `power_base` | In review |
-| Character Stats, Cultivation Techniques, Item Database, Đạo Đồ | Hard, upstream | The build every panel compiles, and the build-change signals of Core Rules rule 5 | Approved or in review; built |
+| Character Stats, Cultivation Techniques, Item Database, Đạo Đồ, Formations (#17), Guidance Layer (#35) | Hard, upstream | The build every panel compiles, the build-change signals of Core Rules rule 5, and `diagram_preset_foreseen` (`c.diagram` fallback for NPCs) read by `Diagrams.panel_payload()` and `RatingService.build_sig(p)` | Approved or in review; built |
 | NPC Build Generation (#24) | Hard, upstream | New NPCs (`Provisional`); Rules 11–12 enforce sole combat power authority in `world_ticker.gd:129, 134`, dedicated `is_beast` compilation + `beast.power_mult = 1.1`, quantized `natal_sig_bucket` in `build_sig(p)`, `CAST_ASSET_FILES` additions, and `cast_ratings.json` regeneration gate (`AC-PR-58`) | Designed (`npc-builds.md`) |
 | Spirit Beasts (#19) | Soft, upstream | `RatingService.build_sig()` full companion state hash (incl. resolved primary element), `CAST_ASSET_FILES` adding `creatures_linh_thu` & `creatures_linh_trung`, plain-dict `RatingWorker` compilation, and F6 post-fight attrition/injury skip (`spirit-beasts.md` Rule 10) | Designed (`spirit-beasts.md`) |
 | Market (#20) | Soft, both ways | `rating_worker.gd` `"m"` opcode piggybacked in `T−2` `SeasonBatch` (strictly outside `budget`/`panel_budget`, emitting `"mirrors"` in `results_to_dict()`) + pre-compiled `WorkerThreadPool` for late consignments (`market.md` Rule 11) | Approved (`market.md`) |
@@ -656,7 +674,7 @@ Ratings compare within ±0.05 (the stored 0.1).
 - **AC-PR-04** [Logic] Rule 3. **GIVEN** anchors, ladders and `health_elo` stored for the data version, **WHEN** a game loads and runs a season, **THEN** calibration runs 0 fights and the stored values are used.
 - **AC-PR-05** [Logic] Rule 4. **GIVEN** fighters at Luyện Khí, Trúc Cơ and Hóa Thần, **WHEN** their panels run, **THEN** every probe is a rung of the fighter's own realm's ladder, within `±k_max` (`±256` at `rung_div = 32`; `±32` on the illustrative `rung_div = 4` test ladder), and rung `k`'s fighter is that realm's typical reference fighter with `stage_mult`, `n_body` and `n_qi` multiplied by `g = 2^(k / (2 · rung_div))` and `block`/`body_block` divided by `g`.
 - **AC-PR-06** [Logic] Rule 4, Formulas B. **GIVEN** a scripted fighter that wins every probe at rung 4 or below and loses above, **WHEN** a cold panel runs, **THEN** it probes rungs 0, 8, 4, 6, 5 in that order, 4 fights each with 2 on each side of the coin order (20 fights, none counted in n), ending at bracket [4, 5]; **WHEN** a warm panel runs from rung 3, **THEN** it probes 3, 5, 4 (12 fights); **WHEN** a coarse panel runs cold, **THEN** it probes 0, 8, 4 at 2 fights each (6 fights).
-- **AC-PR-07** [Logic] Rule 5 (parametrised over its causes other than a breakthrough, which is AC-PR-37). **GIVEN** a Rated fighter at R, **WHEN** any build change of rule 5 happens, **THEN** it is Stale and still rated R until a panel runs.
+- **AC-PR-07** [Logic] Rule 5 (parametrised over its causes other than a breakthrough, which is AC-PR-37). **GIVEN** a Rated fighter at R, **WHEN** any build change of rule 5 happens, **THEN** it is Stale and still rated R until a panel runs. **GIVEN** the player Rated, **WHEN** `diagram_preset_foreseen` changes, **THEN** `RatingService.build_sig(p)` changes, the player becomes Stale, and `Diagrams.panel_payload()` compiles `diagram_preset_foreseen`; **WHEN** only `diagram_preset_ambush` changes, **THEN** `build_sig(p)` and rating state are unchanged (NPCs read `c.diagram`).
 - **AC-PR-08** [Logic] Rule 5. **GIVEN** a Rated fighter, **WHEN** it ages a season, travels or gains khí vận, **THEN** it stays Rated and no panel is queued.
 - **AC-PR-09** [Logic] Rule 6, Formulas D. **GIVEN** offset +195, n 0, E 0.5, **WHEN** it wins a rated fight, **THEN** its offset is +200.0 (not +219); the mirror gives −200.0.
 - **AC-PR-10** [Logic] Rule 6. **GIVEN** offset +40.0 and n 15, **WHEN** a new panel replaces its base, **THEN** its offset is +20.0 and n is 7.
@@ -667,7 +685,7 @@ Ratings compare within ±0.05 (the stored 0.1).
 - **AC-PR-15** [Logic] Rule 8. **GIVEN** 200 Kết Đan NPCs unchanged for a year and an ample budget, **WHEN** its 4 seasons run, **THEN** 19,900 pairs run, each once, 4,975 a season; **AND GIVEN** a budget that truncates each season's slice to 35 %, **THEN** the played pairs follow the keyed shuffle (identical for the same seed) and over 20 seeds no id band (a tenth of the realm's NPCs in id order) plays fewer than 25 % or more than 45 % of its pairs.
 - **AC-PR-16** [Logic] Rule 9. **GIVEN** NPCs all at 1500.0 (n 10, age 50, id 7), (n 10, age 80, id 9), (n 12, age 30, id 3) and a Provisional NPC at 1600, **WHEN** the ranking is built, **THEN** the order is the Provisional NPC (marked), id 3, id 9, id 7.
 - **AC-PR-17** [Logic] Rule 9. **GIVEN** a realm with a Gone NPC and the player, **WHEN** its ranking is built, **THEN** the player is listed, the Gone NPC is not, and the top list is exactly the Nguyên Anh and Hóa Thần ranking.
-- **AC-PR-18** [Integration] Rule 10. **GIVEN** the flag on, the test anchors and a fighter at R 6,500, **WHEN** the character sheet, the NPC record, the owner's beast power share and a mass-clash member ranking read power, **THEN** all read 1,780 and none reads chiến lực.
+- **AC-PR-18** [Integration] Rule 10. **GIVEN** the flag on, the test anchors and a fighter at R 6,500, **WHEN** the character sheet, the NPC record, a beast's own card, and a mass-clash member ranking read power, **THEN** all read 1,780 and none reads chiến lực (under `--ratings on`, owned beasts compile directly via `spirit-beasts.md` F3; `BeastKeeper.power_shares` applies only in `--ratings off` fallback mode).
 - **AC-PR-19** [Logic] Rule 11. **GIVEN** NPCs at 1450 and 1400 with +10 khí vận for A, **WHEN** the world tick resolves their duel, **THEN** 0 fights run, the session stream advances exactly 1 draw, and a draw of 0.580 gives A, 0.582 gives B.
 - **AC-PR-20** [Integration] Rule 11. **GIVEN** a sect war, **WHEN** it resolves, **THEN** it uses `rating_clash` with members ordered by power number.
 - **AC-PR-21** [Integration] Rule 12. **GIVEN** the player (R 1450, n 4) against a rated NPC (R 1400, n 14), **WHEN** the player takes the event fight and loses, **THEN** a full fight ran, the player's offset moves −19.6 and the NPC's +11.4, and both n rise by 1.
@@ -701,7 +719,7 @@ Ratings compare within ±0.05 (the stored 0.1).
 - **AC-PR-37** [Logic] **GIVEN** a Rated Luyện Khí stage-3 NPC with offset +40, **WHEN** it breaks through to Trúc Cơ stage 0, **THEN** it is Provisional at 5400 + 40 = 5,440 (test anchors), shown provisional; **WHEN** its Trúc Cơ panel then runs, it is a cold search, **THEN** its offset becomes +20.
 - **AC-PR-38** [Logic] **GIVEN** 3 build changes in one season, **WHEN** the batch runs, **THEN** exactly 1 panel runs, compiled from the final build.
 - **AC-PR-39** [Integration] **GIVEN** the player Rated, **WHEN** an action changes the player's build and the power number is then opened twice with no build change between, **THEN** 1 panel runs, at the end of that action; opening the number runs none and leaves `to_dict()` unchanged; and the season budget count is unchanged. (Revised 2026-11-22, ADR-0006 decision 1.)
-- **AC-PR-40** [Logic] **GIVEN** a panel fight and a rated fight that each end at the time limit, **WHEN** scored, **THEN** each is 0.5 for both sides.
+- **AC-PR-40** [Logic] **GIVEN** a panel fight and a rated fight that each end in a `draw` (including a mutual fatigue draw per Combat `AC-CB-58`; `time_limit` retired), **WHEN** scored, **THEN** each is 0.5 for both sides.
 - **AC-PR-41** [Logic] **GIVEN** the compiler refuses fighter X, **WHEN** the batch runs, **THEN** it completes, X's state and rating are unchanged, the log names X's id, and X's panel is queued next season.
 - **AC-PR-42** [Logic] **GIVEN** a realm with 1 rated NPC, **WHEN** a season runs, **THEN** that realm has 0 matchmaking and round-robin fights and the NPC's rating is unchanged.
 - **AC-PR-43** [Logic] **GIVEN** an NPC with pending fights and one already applied, **WHEN** it dies mid-season, **THEN** its pending fights drop, the applied result stands, and it is Gone with its last rating kept, absent from rankings.
@@ -739,3 +757,4 @@ Ratings compare within ±0.05 (the stored 0.1).
 | 9 | Thread scaling: an integer-keyed hot loop (modifier keys, statuses and hit contexts as integers and typed objects instead of string-keyed dictionaries) would speed fights single-threaded and on threads. Revisit once rankings run end to end, if measured season or load times call for it | lead-programmer | After the first playable rankings |
 | 8 | ~~Is a warm search as accurate as a cold one, and a coarse one good enough to order a new world?~~ **Resolved 2026-11-14 (user):** measured on 50 NPCs, warm within ×1.19 of cold 100 %, coarse within ×1.68 88 %; AC-PR-55 rescaled to strength, coarse at 85 %; no knob change | systems-designer | Done |
 | 6 | Which world events read ranks (challenges for a top-10 place, sect recruitment of high-ranked rogues, rivalries) is for the Living World Tick and Sects to design | world-builder | With the Living World Tick GDD |
+| 10 | **Endgame `NS → DT` Elo anchor compression & cast overlap (Locked Ruling A4, 2026-11-29):** Post-Đạo-Đồ `NS → DT` step compresses to `+13,757.5` Elo (vs. `~20–22k` Elo on earlier realms), allowing top authored Nguyên Anh (`cu_thuy_bach 85,122.5`) to out-rate `A_4` (`79,232.6`) and generated DT (`Doãn Tùng 67,796.1`). Re-simulate DT reference scaling (`POST_DAO_DO_TYPICAL`), recalibrate `combat_rankings.json`, and regenerate `cast_ratings.json` to restore `~20k+` Elo `NS → DT` separation and non-overlapping realms | systems-designer | Phase C Milestone 0 / Balance Harness re-simulation |

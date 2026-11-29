@@ -175,7 +175,10 @@ NPC-capable run for NPCs, and only for some people; a chain or story shares **on
       flat `stealth` on an Event hide/sneak check (`stealth_eff = stealth + 25`, `apply_for_check`).
     The check's chance and its Breakdown are shown on the option before the player chooses.
 17. **A fight is a request to Combat.** The option names the enemy (the `other` scope), the **situation**: foreseen,
-    ambush or blind (Combat rule 12), the ground tags (`own_abode` among them), and optionally `no_heal`. A win takes the
+    ambush or blind (Combat rule 12), ground tags (zero retired place-derived tags such as `own_abode` or `vein` per
+    Combat rule 26; whenever `player.location_id == player.home_id`, the caller passes the defender's active non-dormant
+    standing abode arrays via **Side A preparation** per `combat.md:304`, never via an `own_abode` ground tag), and
+    optionally `no_heal`. A win takes the
     success outcome; a loss, a draw or a flight takes the failure outcome (Combat AC-CB-62). The option shows the fight
     engine's odds before the choice (as built). After a win over a cultivator, if the option allows, the player chooses
     **mercy**: kill (the foe dies, recorded) or spare (a flag on the foe, `spared_by`). After a win over an eligible wild
@@ -191,8 +194,10 @@ NPC-capable run for NPCs, and only for some people; a chain or story shares **on
       or `event_id` for non-combat event tames); on success, binds the beast (`owner_id = c.id`, `loyalty = 80`, added to
       `c.beasts`, respecting Cap `#17` auto-bench, logged in `Codex.BOOK_BEASTS`, awarding `xp_per_tame = 60.0`).
     The consequences outside the fight are applied here, once (Combat rule 14). A
-    source of a situation step (the build ledger's Alarm Array, Challenge Letter) may raise the root's side one step
-    (blind → ambush → foreseen), never lower the other side's. When the root is an NPC, the fight is a rating roll
+    source of a situation step — specifically an active non-dormant standing Alarm Array (`canh_gioi_tran`,
+    `formations.md` Rule 14, `CaveAbode.eff_level > 0`) checked directly via `player.location_id == player.home_id`
+    (never via a retired `own_abode` ground tag), or a Challenge Letter — may raise the root's side one step
+    (blind → ambush → foreseen), never lower the other side's (`sits.b == raw_sit`). When the root is an NPC, the fight is a rating roll
     (Power Rankings rule 12).
 18. **Death.** When vitality reaches 0 after the effects, the root dies (Character Stats rule 9), unless a capability
     saves them (capability #5, as built). The death cause names the event.
@@ -217,10 +222,15 @@ NPC-capable run for NPCs, and only for some people; a chain or story shares **on
     validator: it clamps numbers to the budget, drops unknown effects, registers any new person in the World Database
     before they appear, and adds a free exit when every option costs spirit stones (as built). It reports every change
     as a warning that the debug terminal shows.
-22. **Text stands alone.** Every title, text, option label and outcome text is Vietnamese data, with placeholders for
+22. **Text stands alone & mid-save locale switching (`localization.md` Rules 7 & 10).** Every title, text, option label and outcome text is Vietnamese data (with per-locale P0 Tier-2 overlays under `assets/data/l10n/<locale>/`), with placeholders for
     the scopes' names, realms, place, region, sect, the `other` person's latest history line and the variables. A text
     may carry two or three variants, drawn by a keyed draw. A resolved event's World Database record is a sentence
-    built from the event's `log` line, so the news and the chronicle read without an LLM.
+    built from the event's `log` line, so the news and the chronicle read without an LLM. On every `db.log_event()` call
+    (resolved player events, `mercy_spare`, `mercy_kill`, and resolved NPC events), **`EventResolver` populates
+    `text_key`** (e.g., `"event.log." + template_id`, `"history.mercy_spare"`, `"history.mercy_kill"`) **and typed
+    `text_params`** (entity/place/sect/item IDs and scalars) alongside the fallback `text` string so WorldDB chronicles,
+    News logs, and `DialogueVoice`'s `{history}` token re-render cleanly in the active locale across mid-save locale
+    switches (`vi <-> en <-> zh_CN`, `localization.md` Rules 7 & 10).
 23. **What is shown (Pillar 2).** Before choosing, each option shows its always costs, its check with chance and
     Breakdown (or the fight odds), any trait that added it (NPC Traits rule 9), and a summary of each outcome: the
     reward and risk kinds with their ranges. An outcome may be marked `hidden` ("?"), but a hidden outcome that can kill
@@ -566,7 +576,7 @@ GDD's dependencies (2026-11-15).
   `seat_array_density` to 0; who can break it and how is this GDD's and the Living World Tick's), and the ~260 dated
   `N-` events join the chronicle and annals as story anchors.
 - **Combat** (#21, rule 26): a fight request's ground tags carry no place-derived tag; one that reaches a fight
-  applies nothing. **Answered 2026-11-25** (Combat Open Question 30, user ruling): the `own_abode` bonus is removed from fights; what counts at home is the defender's own laid arrays (Combat AC-CB-104). Rule 17 may still send `own_abode` as a request tag for the event's text, and the fight reads nothing from it.
+  applies nothing. **Answered 2026-11-25** (Combat Open Question 30, user ruling; harmonized 2026-11-29): the `own_abode` bonus and ground tag are fully retired from fights and Rule 17/`AC-EV-29`; own-abode detection checks `player.location_id == player.home_id` directly and passes active non-dormant standing abode arrays (`Hộ Sơn`, `canh_gioi_tran`, etc.) via Side A preparation (`combat.md:304`, `AC-CB-104`, `formations.md` Rule 14).
 - **NPC Traits** (#42, rules 8a, 11a): 60 `event:` hooks over 54 tags (catalogue § Hooks by consumer) as option show
   conditions or event weights, each needing a template here (NPC Traits Open Question 15); outcomes may grant or
   remove path, lifestyle, health and coping traits, and coping traits name their trigger ids. *(Group 12, 2026-11-25:)*
@@ -737,13 +747,18 @@ lint check; [UI] retained screenshot; [Playtest] a documented playtest question.
 
 - **AC-EV-28** [Logic] Rule 16. **GIVEN** stat 60 vs difficulty 50 and fortune 50, **THEN** the chance is 0.60 and the
   option shows it with its Breakdown before choosing.
-- **AC-EV-29** [Integration] Rule 17, Combat. **GIVEN** a fight option with situation ambush and ground tag `own_abode`,
-  **WHEN** resolved, **THEN** Combat receives both, a win takes success, and a loss, a draw or a flight takes failure.
+- **AC-EV-29** [Integration] Rule 17, Combat. **GIVEN** a fight option with situation ambush at the player's own home
+  (`player.location_id == player.home_id`) with an active non-dormant standing abode array (e.g., `Hộ Sơn` L2),
+  **WHEN** resolved, **THEN** Combat receives the ambush situation (or stepped-up Side A if `canh_gioi_tran` is active)
+  and the active standing abode array via Side A preparation with zero retired `own_abode` tag in `ground_tags`
+  (`combat.md:304`, Rule 26), a win takes success, and a loss, a draw or a flight takes failure.
 - **AC-EV-30** [Integration] Rule 17. **GIVEN** a won fight against a cultivator with mercy allowed, **WHEN** the player
   spares, **THEN** the foe lives with flag `spared_by` = player; **WHEN** the player kills, **THEN** the foe is dead in
   the World Database with a record. A won creature fight offers taming; a draw offers neither.
-- **AC-EV-31** [Logic] Rule 17. **GIVEN** an Alarm Array at the root's abode and a blind fight there, **THEN** the root's
-  side fights as ambush and the other side stays blind.
+- **AC-EV-31** [Logic] Rule 17. **GIVEN** an active non-dormant standing Alarm Array (`canh_gioi_tran`, `formations.md`
+  Rule 14, `CaveAbode.eff_level > 0`) at the root's own home (`player.location_id == player.home_id`) and a blind fight
+  there (with zero retired `own_abode` ground tag), **THEN** the root's side fights as ambush and the other side stays
+  blind.
 - **AC-EV-32** [Logic] Rule 18. **GIVEN** vitality 0.3 and an outcome of −30 %, **THEN** the root dies with the event's
   title in the cause; with capability #5 unused, the root lives one stage lower (as built).
 
@@ -770,7 +785,8 @@ lint check; [UI] retained screenshot; [Playtest] a documented playtest question.
 - **AC-EV-39** [Logic] Rule 21. **GIVEN** a raw event that creates a new person, **THEN** the person exists in the World
   Database before the event is shown.
 - **AC-EV-40** [Logic] Rule 22. **GIVEN** a template with `{npc}`, `{place}` and `{other_history}`, **THEN** the shown
-  text has no unreplaced `{…}`; a resolved event's World Database record is its `log` line filled from data.
+  text has no unreplaced `{…}`; a resolved event's World Database record stores its `log` line fallback `text` alongside
+  `text_key` and typed `text_params` so mid-save locale switches re-render it cleanly (`localization.md` Rules 7 & 10).
 - **AC-EV-41** [Config/Data] Rule 22. **GIVEN** the shipped event data, **THEN** every title, text, label and outcome text
   is non-empty, and no record needs an LLM to produce player text.
 - **AC-EV-42** [UI] Rule 23. **GIVEN** an event with a stat check, a fight option, a trait-added option, a hidden outcome

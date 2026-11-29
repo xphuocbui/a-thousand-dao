@@ -292,7 +292,7 @@ here but not built yet.
     `character_stat_labels.json` `precision_overrides` `"artifact_slots": 1`, `"beast_slots": 1`, `"bonus_slots": 1`,
     and `"talisman_stock": 1`; v5 Đạo Đồ content keys such as `refine_grade_chance`, `taming_chance`, `talisman_power_pct`,
     `companion_power_pct`, `companion_speed_pct`, and `companion_health_pct` retain their `0.01` `precision_overrides`).
-    **`field_plots`, `artifact_slots`, `talisman_stock`, `beast_slots`, and `bonus_slots` are integers.**
+    **`field_plots`, `artifact_slots`, `talisman_stock`, `beast_slots`, and `bonus_slots` are integers** (precision `1`, `precision_overrides: 1`; all `field_plots` sources, including Spirit Herbs' `plots_per_field_level` from the Linh Điền field work, are strictly integers, and off-grid fractional values fail validation per AC-CS-34).
 
     | Group | Keys (unit) |
     |---|---|
@@ -603,7 +603,7 @@ The element_multipliers formulas are defined as:
 
 `mission_income = (1 + k_m · purity_metal) · max(0, 1 + mission_income_pct/100)`
 
-`plots = max(1, base_plots + ⌊k_f · purity_earth⌋ + total(field_plots))` (no upper bound since 2026-11-10; `total(field_plots)` includes the Linh Điền field work's plots, `design/gdd/spirit-herbs.md` rule 4)
+`plots = max(1, base_plots + ⌊k_f · purity_earth⌋ + total(field_plots))` (deterministic integer formula, aligned with `design/gdd/spirit-herbs.md` Rule 3 & F2 and Realms Formulas D; no upper bound since 2026-11-10). Because `base_plots`, `plots_per_field_level` (`int`, default `1`), and `total(field_plots)` (including the Linh Điền field work's integer `field_level × plots_per_field_level`, `design/gdd/spirit-herbs.md` rule 4) are all strictly integers (`precision_overrides: 1`, AC-CS-34), flooring the Earth-purity term `⌊k_f · purity_earth⌋` and flooring the whole sum `⌊base_plots + k_f · purity_earth + total(field_plots)⌋` are algebraically identical; `CharacterRules.field_plots` also applies `floor` defensively on `sheet.total("field_plots")`.
 
 Toxicity decay is in D. `total(field_plots)` is the stat sheet's `field_plots` total.
 Herb growth and mission income multiply; field plots and toxicity decay add (rule 11).
@@ -617,7 +617,7 @@ Herb growth and mission income multiply; field plots and toxicity decay add (rul
 | base_plots | int | 3 | data file | `max_plots` 12 removed 2026-11-10 (no caps) |
 | herb_growth_pct | float | after the rule 14 curve (scale 10); negative allowed | calculated (stat sheet total after Formulas I) | Herb growth bonus, curved, with penalties added after the curve (rule 14); the factor `max(0, 1 + herb_growth_pct/100)` floors at 0 |
 | mission_income_pct | float | no ceiling (not a rule 14 key), negative allowed | calculated (stat sheet total after Formulas I) | Mission income bonus; the factor floors at 0 |
-| total(field_plots) | int | any; the result is floored at 1 | calculated (stat sheet) | Extra plots |
+| total(field_plots) | int | any integer (precision `1`); final `plots` clamped to `≥ 1` | calculated (stat sheet) | Extra integer plots (tree, edges, and Linh Điền field work `field_level × plots_per_field_level`) |
 
 **Output Range:** the purity term is 1.0–1.8 at birth purities, and keeps rising past purity 100 (no cap). Herb growth is 0 and up, with no upper bound (the bonus follows rule 14's curve); it reaches 0 when `herb_growth_pct` is −100 or below. Mission
 income is ≥ 0, with no upper bound set here because `mission_income_pct` has no ceiling.
@@ -634,8 +634,8 @@ eight variants' keys is on a rule 14 curve. For example, Thunder at purity 47 gi
 `attack_pct` +14.1.
 
 **Example:** Wood 60 with `herb_growth_pct` +10 (curved to +6.9) → 1.48 × 1.0693 = **1.583**.
-Earth 60 with
-`field_plots` +3 → 3 + 2 + 3 = **8** plots.
+Earth 60 (`60 × 0.04 = 2.4 → ⌊2.4⌋ = 2`) with
+`field_plots` +3 → 3 + 2 + 3 = **8** plots (Earth 40 with `field_plots` +1 and field level 3 → 3 + `⌊1.6⌋` + 1 + 3 = **8** plots).
 
 ### H. Fortune and presence factors
 
