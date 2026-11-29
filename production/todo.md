@@ -65,7 +65,7 @@ Sources: `production/session-state/active.md`, `design/gdd/systems-index.md`,
       `production/session-logs/decision-log.md` for the 36 `INTENT UNKNOWN` OQs awaiting author ratification and each
       GDD's Follow-Up Work (plus `decision-log.md`) for surfaced P0/P1 shipped code defects & ADR gaps.
 - [x] **Craft redesign GDDs (`#16`, `#18`):** `#16` Artifact Refining (`design/gdd/artifact-refining.md`, R4 `full`, `0` blocking, 1 non-blocking OQ #4 rec, 20/20 ACs PASS) & `#18` Talismans (`design/gdd/talismans.md`, R5 `lean`, `0` blocking, `0` recommended, 19/19 ACs PASS) `APPROVED` 2026-11-29.
-- [x] **Companion & Market GDDs (`#19`, `#20`):** `#19` Spirit Beasts & Spirit Insects (`design/gdd/spirit-beasts.md`, `CD-GDD-ALIGN APPROVED` 2026-11-29, UX flag `design/ux/beasts-window.md`) & `#20` Market & Spirit Stone Economy (`design/gdd/market.md`, reverse-doc + half-redesign, `CD-GDD-ALIGN APPROVED` 2026-11-29, UX flag `design/ux/market-window.md`), pending independent `/design-review`.
+- [x] **Companion & Market GDDs (`#19`, `#20`):** `#19` Spirit Beasts & Spirit Insects (`design/gdd/spirit-beasts.md`, R5 `full` `APPROVED` 2026-11-29, `0B / 6R / 11N`, `28/28` ACs PASS, UX flag `design/ux/beasts-window.md`) & `#20` Market & Spirit Stone Economy (`design/gdd/market.md`, reverse-doc + half-redesign, R6 `full` `APPROVED` 2026-11-29, `0B / 0R / 7N`, `30/30` ACs PASS, UX flag `design/ux/market-window.md`), pending commit.
 - [ ] `#34` Localization & Hán-Việt Glossary (not started).
 - [ ] Remaining 4 built systems without full GDDs (queued as reverse-doc candidates: `#11`, `#24`, `#32`, `#35`).
 - [ ] Author ratification of the 36 `INTENT UNKNOWN` OQs across `#1–5`, `#33`, `#36` (and triage of P0/P1 code defects
@@ -111,14 +111,21 @@ Sources: `production/session-state/active.md`, `design/gdd/systems-index.md`,
       `map_resources.json` with Continent 11 `S_own > 0` sourcing).
 - [ ] **Deferred combat records**: 31 multi-fighter / ally-counting records remain parked in
       `design/world/depth/builds/postponed-2026-11-26.json` until multi-fighter combat is built.
-- [ ] **Art backlog (parallel art session — do not touch here)**: 21 Spirit Beast portraits + 80 v2 trait medallions
-      (currently rendered cleanly with `PlaceholderArt`).
+- [ ] **Art backlog (parallel art session — do not touch here)**: 21 Spirit Beast portraits remaining (rendered cleanly
+      with `PlaceholderArt`); the 80 v2 trait medallions + full OpenAI icon set & 63 sect silhouettes merged to `main`
+      in `ea068afd`.
 - [x] **Non-blocking Stage 11 minor advisories**: resolved 2026-11-28 — removed legacy `"still"` tag on `the-pivot-does-not-turn`, added 2 place-catalogue `levels` each for moved seats `214` (Băng Tâm Các), `184` (Lê Hoa Am), and `193` (Lễ Tuyền Phái), and confirmed the 12 unmoved minor seats were already fixed in `cc1a2233`.
 
 ## 5. Housekeeping
 
 - [x] `production/session-state/active.md` rotated (1,475 lines -> `production/session-logs/session-state-2026-11-28.md`,
       2026-11-28).
+- [ ] **Trim unused `art_*@256.png` copies (`assets/icons/arts/`)**: 615 `art_*@256.png` files (77.88 MiB) + 615
+      `.png.import` sidecars (0.58 MiB) have zero runtime references in `src/`, `assets/data/`, or `tests/`; safe to
+      delete before release (all `1024×1024` OpenAI masters are preserved in `tools/asset-pipeline/icons/ai/openai/art/`).
+- [ ] **Remove merged worktree & push when ready**: `feat/ui-art-and-polish` is merged into `main` at `ea068afd`
+      (gitignored `1024×1024` OpenAI masters and QC grids already copied into `C:\Users\xphuo\IdeaProjects\my-game\`);
+      delete the T3 worktree/branch and `git push` whenever convenient.
 
 ## 6. Next Session Continuity Plan (Start Here)
 
@@ -129,8 +136,8 @@ Sources: `production/session-state/active.md`, `design/gdd/systems-index.md`,
 - **Phase B — Complete GDD coverage & single holistic review gate (start here next session)**
   - [x] Reverse-document & `full` `/design-review` the 7 core/plumbing systems (`#1–5`, `#33`, `#36` — all 7 `APPROVED` R3/R4, `0` blocking, 2026-11-28/29; see `production/session-logs/decision-log.md` for the 36 `INTENT UNKNOWN` OQs awaiting author ratification and consolidated P0/P1 code-defect / ADR backlog).
   - [x] Redesign & `APPROVED` `#16` Artifact Refining (R4 `full`, `0` blocking) & `#18` Talismans (R5 `lean`, `0` blocking) — 2026-11-29 (commit `7b8db322`).
-  - [x] **`#19` Spirit Beasts & Spirit Insects (*Linh Thú & Linh Trùng*)** — redesigned in `design/gdd/spirit-beasts.md` (`CD-GDD-ALIGN APPROVED` 2026-11-29; UX flag `design/ux/beasts-window.md`; pending independent `/design-review` & commit).
-  - [x] **`#20` Market & Spirit Stone Economy** — reverse-documented + half-redesigned in `design/gdd/market.md` (`CD-GDD-ALIGN APPROVED` 2026-11-29; UX flag `design/ux/market-window.md`; closes provisional `#16`/`#18`/`#19` market links, `Công Pháp` Rule 18, `modifiers.md` `buy_price_pct`/`sell_price_pct`, and `#43` OQ 3; pending independent `/design-review` & commit).
+  - [x] **`#19` Spirit Beasts & Spirit Insects (*Linh Thú & Linh Trùng*)** — **DONE (pending commit):** `design/gdd/spirit-beasts.md` unanimous R5 `full` `APPROVED` (2026-11-29, `0B / 6R / 11N`, `28/28` ACs PASS, `design/gdd/reviews/spirit-beasts-review-log.md`; UX flag `design/ux/beasts-window.md`).
+  - [x] **`#20` Market & Spirit Stone Economy** — **DONE (pending commit):** `design/gdd/market.md` (reverse-doc + half-redesign) unanimous R6 `full` `APPROVED` (2026-11-29, `0B / 0R / 7N`, `30/30` ACs PASS, `design/gdd/reviews/market-review-log.md`; UX flag `design/ux/market-window.md`; closes provisional `#16`/`#18`/`#19` market links, `Công Pháp` Rule 18, `modifiers.md` `buy_price_pct`/`sell_price_pct`, and `#43` OQ 3).
   - [ ] **`#11` Progression Edges** (*Thiên Mệnh*, *Cơ Duyên*, NPC edges) — currently quick spec `design/quick-specs/progression-and-edges.md`.
   - [ ] **`#24` NPC Build Generation** — no GDD yet (v5 Đạo Đồ allocator + `#16` OQ #5 NPC simulated `natal_seasons`).
   - [ ] **`#32` Achievements (*Thành Tựu*)** — currently quick spec `design/quick-specs/phu-luc-linh-thu-thanh-tuu.md`.
@@ -147,6 +154,6 @@ Sources: `production/session-state/active.md`, `design/gdd/systems-index.md`,
   - [ ] **Spirit insects** inside `#19`, **side-tree tab** for cultivation techniques & items, and the **4 pending out-of-fight Đạo Đồ Effects**.
   - [ ] *(Optional)* Integer-keyed combat hot loop (`design/gdd/power-rankings.md` OQ 9).
 - **Phase D — Art integration & release polish**
-  - [ ] Verify and wire the 21 Spirit Beast portraits + 80 v2 trait medallions once finished by the parallel art session (**do NOT edit `assets/portraits/` outside the art session**).
+  - [ ] Verify and wire the remaining 21 Spirit Beast portraits once finished by the parallel art session (**do NOT edit `assets/portraits/` outside the art session**; the 80 v2 trait medallions + OpenAI icons & 63 sect silhouettes are already wired and merged in `ea068afd`).
   - [ ] *(Optional)* Multi-fighter combat for the 31 parked records (`design/world/depth/builds/postponed-2026-11-26.json`).
   - [ ] Pre-release checklists (`/release-checklist`, `/launch-checklist`, art bible 7.9 deferred icon polish).

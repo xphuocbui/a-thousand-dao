@@ -235,18 +235,20 @@ formulas:
     added: 2026-11-04
     revised: ""
   - name: presence_price
-    status: active
+    status: deprecated
+    superseded_by: market_retail_modifiers
     source: design/gdd/character-stats.md
     referenced_by:
       - design/gdd/character-stats.md
+      - design/gdd/market.md
     variables:
       - mi_luc
       - value
     output_range: [1, inf]
     expression: "charm = (eff(mi_luc)-50)*0.004; buy = ceil(value*1.5*(1-charm)); sell = max(1, floor(value*0.6*(1+charm)))"
-    notes: "Market consumer; buy rounds up and sell rounds down so loops never profit."
+    notes: "Deprecated by Regional Economy (#43) shop_price and Market (#20) market_retail_modifiers (F1). Replaced by Formula G + clamped charm (+-0.20) + universal bounds (f_buy_mod >= 0.56, f_sell_mod <= 1.32) for Tier-1 finished retail goods."
     added: 2026-11-04
-    revised: ""
+    revised: "2026-11-29"
   - name: level_cost
     status: active
     source: design/gdd/canh-gioi.md
@@ -3115,14 +3117,16 @@ formulas:
       - design/gdd/spirit-beasts.md
       - design/gdd/dao-do.md
       - design/gdd/modifiers.md
+      - design/gdd/effects.md
     variables:
       - max_beasts_base
       - than_hon_per_extra_beast
       - beast_slots
       - cap16_extra_beasts
+      - has_spirit_garden
     output_range: "[1, inf)"
-    expression: "max_beasts_base + floor(eff(than_hon) / than_hon_per_extra_beast) + max(0, floor(beast_slots)) + (cap16_extra_beasts if has_cap16 else 0)"
-    notes: "Spirit Beasts F1. Structural owned Spirit Beast slot count (max_beasts_base 1, than_hon_per_extra_beast 40, Cap #16 +2, rare beast_slots modifier)."
+    expression: "beast_slots_raw = max_beasts_base + floor(eff(than_hon) / than_hon_per_extra_beast) + max(0, floor(beast_slots)) + (cap16_extra_beasts if has_cap16 else 0); beast_slots_total = min(1, beast_slots_raw) if has_spirit_garden else beast_slots_raw"
+    notes: "Spirit Beasts F1. Structural owned Spirit Beast slot count (max_beasts_base 1, than_hon_per_extra_beast 40, Cap #16 +2, rare beast_slots modifier, Wood keystone Spirit Garden 1-beast ceiling; colony_slots_total = 1 + floor(L/3) + has_active_pen + has_cap16)."
     added: 2026-11-29
     revised: "2026-11-29"
   - name: swarm_control_budget
@@ -3132,6 +3136,7 @@ formulas:
       - design/gdd/spirit-beasts.md
       - design/gdd/combat.md
       - design/gdd/dao-do.md
+      - design/gdd/character-stats.md
     variables:
       - than_thuc
       - swarm_budget_per_level
@@ -3139,9 +3144,10 @@ formulas:
       - unit_load
       - cross_realm_load_mult
       - sovereign_load_mult
+      - pack_resonance
     output_range: "[1, inf)"
-    expression: "B_swarm = max(1, floor(max(1.0, than_thuc) * (1 + 0.12 * L) * max(0.25, 1 + (swarm_control_pct + (50 if has_cap16 else 0)) / 100))); load_i = ceil(N_deploy,i * unit_load[t_i] * (3.0 if t_i > owner_realm else 1.0) * (0.85 if sovereign_i else 1.0))"
-    notes: "Spirit Beasts F1. Divine Sense (than_thuc) control budget governing deployed Spirit Insect swarms (unit_load [0.25, 0.5, 1.0, 2.0, 4.0]). Excess deployment trims deterministically in reverse colony order at compile."
+    expression: "B_swarm = max(1, floor(max(1.0, than_thuc) * (1 + 0.12 * L) * max(0.25, 1 + (swarm_control_pct + (50 if has_cap16 else 0)) / 100))); eff_unit_load_i = unit_load[t_i] * (3.0 if t_i > owner_realm else 1.0) * (0.85 if sovereign_i else 1.0) * (0.90 if pack_resonance_i else 1.0); load_i = 0 if N_deploy,i == 0 else ceil(N_deploy,i * eff_unit_load_i - 1e-9)"
+    notes: "Spirit Beasts F1. Canonical CharacterRules.than_thuc (with stage_mult) control budget governing deployed Spirit Insect swarms (defensive N_deploy,i = 0 if mode == 'dormant' else clamp(deploy_count_i, 0, count_i); unit_load [0.25, 0.5, 1.0, 2.0, 4.0]; symmetric variant-to-base Pack Resonance 0.90x with realm gate r_b >= max(0, tier - 1)). Excess deployment trims deterministically in reverse colony order at compile (with k > 0 secondary-only sub-N_deploy_min stump zeroing during F1 Overload Trim, preserving sole/primary colony k == 0 direct strikes) without mutating saved deploy_count."
     added: 2026-11-29
     revised: "2026-11-29"
   - name: tame_chance
@@ -3156,10 +3162,11 @@ formulas:
       - than_hon_neutral
       - than_hon_per_point
       - tame_per_level
-      - taming_success
+      - taming_chance
+      - pen_eff_here
     output_range: [0.02, 0.95]
     expression: "p_raw = clamp(0.15 + (eff(than_hon) - 50) * 0.004 + L * 0.05 + (0.05 if craft:beasts else 0), 0.02, 0.80); tame_chance = clamp(1 - (1 - p_raw) / (1 + max(0, S_tame) / 100) + min(0, S_tame) / 100, 0.02, 0.95)"
-    notes: "Spirit Beasts F2. Wild beast taming (refuses wild beasts with beast_realm > owner_realm). Failure-divider structure shared with Beast Advancement (adv_base [0.55..0.25]) and Insect Devouring Evolution (evolve_base [0.65..0.35]) plus +4 * pen_eff."
+    notes: "Spirit Beasts F2. Wild beast taming (refuses wild beasts with beast_realm > owner_realm with 0 RNG draws). Shared failure-divider structure with Beast Advancement (adv_base [0.55..0.25]) and Insect Devouring Evolution (evolve_base [0.65..0.35]) using (max(0, S_tame) + 4 * pen_eff_here) in denominator so negative S_tame never double-penalizes."
     added: 2026-11-29
     revised: "2026-11-29"
   - name: beast_combat_share
@@ -3169,15 +3176,19 @@ formulas:
       - design/gdd/spirit-beasts.md
       - design/gdd/combat.md
       - design/gdd/dao-do.md
+      - design/gdd/effects.md
     variables:
-      - base_share_b
-      - companion_power_pct
+      - U_r
+      - stage_mult
+      - beast_base_share
       - bond_years
       - loyalty_mult
       - injured_seasons
-    output_range: [0.0, 1.0]
-    expression: "natal_bond_pct = 5 * sqrt(bond_years); share_b = B_p[r_b] * stage_mult[stage_b] * base_share_b * (1 + (companion_power_pct + natal_bond_pct + cap17_natal_bonus) / 100) * loyalty_mult * (0.70 if injured else 1.0); c_comp,b = min(1.0, share_b / (B_p[r_owner] * stage_mult[stage_owner]))"
-    notes: "Spirit Beasts F3. Feeds Combat Formulas J companion_hit (c_comp_cap 1.0); Blood-Soul Contract Natal Beast grows uncapped 5 * sqrt(bond_years); Cap #17 lifts strongest/Natal base_share from 0.5 to 1.0 (+20% synergy bonus when combined with Natal)."
+      - companion_power_pct
+      - companion_speed_pct
+    output_range: "[0.0, inf) uncapped"
+    expression: "natal_bond_pct = 5 * sqrt(max(0, bond_years)); base_share_b = 0.35 * (2.0 if has_cap17 else 1.0); c_comp_base,b = max(0, (U[r_b]/U[r_owner]) * (stage_mult[stage_b]/stage_mult[stage_owner]) * base_share_b * (1 + (natal_bond_pct + cap17_natal_bonus)/100) * loyalty_mult * (0.70 if injured else 1.0)); cd_b_base = basic_cooldown / max(0.01, 1.0 + natal_bond_pct / 100.0); runtime c_comp_eff = comp.c * max(0.0, 1.0 + mod('companion_power') / 100.0); cd_eff_ms = round_ms(max(0.5, comp.cd / max(0.01, 1 + mod('companion_speed')/100))); beast_hook_scale = (sqrt(U[r_b]/U[r_owner]) if r_b > r_owner else (U[r_b]/U[r_owner])) * (0.70 if injured else 1.0)"
+    notes: "Spirit Beasts F3. Uses Combat U[r] (2.512x) ladder and removes hard c_comp_cap ceiling (scale-without-caps); single-sources companion_power_pct (multiplicative I) and companion_speed_pct (I divider, including initial comp_ready[j]) strictly at runtime in fight.gd/engine.py, with beast_hook_scale = (sqrt(U[r_b]/U[r_owner]) if r_b > r_owner else (U[r_b]/U[r_owner])) * (0.70 if injured else 1.0) (sqrt dampened at +1 realm); Cap #17 lifts base_share 0.35 -> 0.70 (+20% Natal synergy) with closing cost (unified 'bonus_slots': -1 routed via StatSheet._add_capability_mods(), 'max_companions': 1 in BuildFileCompiler.KEYS & fight.py TOP_KEYS with fatal fight.py:858-859 raise BadInput(...); 1 companion & auto-bench) and mutual exclusivity with Cap #16."
     added: 2026-11-29
     revised: "2026-11-29"
   - name: feed_discount
@@ -3189,12 +3200,12 @@ formulas:
       - design/gdd/regional-economy-trade.md
     variables:
       - Moc
-      - pen_eff
+      - pen_eff_here
       - feed_cut_asym
       - feed_cut_half
     output_range: [0.0, 0.45]
-    expression: "feed_cut_raw = max(0, max(0, Moc) * 0.0025 + pen_eff * 0.03 + (0.20 if craft:beasts else 0)); feed_cut = 0.45 * feed_cut_raw / (feed_cut_raw + 0.45)"
-    notes: "Spirit Beasts F4. Asymptotic (< 45%) feeding and evolution fuel discount for Wood purity, Cave Abode beast_pen, and craft:beasts traits. All player beast/swarm stone costs book to MoneyLedger.player_pay(..., 'burn_craft')."
+    expression: "feed_cut_raw = max(0, max(0, Moc) * 0.0025 + pen_eff_here * 0.03 + (0.20 if craft:beasts else 0)); feed_cut = 0.45 * feed_cut_raw / (feed_cut_raw + 0.45)"
+    notes: "Spirit Beasts F4. Asymptotic (< 45%) feeding, tend_cost (IEEE-754 ceil(... - 1e-9)), beast_feed_season (CF+ ceil(... - 1e-9)), and beast_advance_fuel (ceil(... - 1e-9)) using pen_eff_here (physically at home); QR/FE beast feed uses half-up rounding. All player beast/swarm stone costs book upfront to MoneyLedger.player_pay(..., 'craft_fuel'), and NPC batched costs use MoneyLedger.burn_many(..., 'craft_fuel') (booking into Formula H burn_craft)."
     added: 2026-11-29
     revised: "2026-11-29"
   - name: swarm_combat
@@ -3205,14 +3216,21 @@ formulas:
       - design/gdd/combat.md
       - design/gdd/effects.md
     variables:
-      - N_deploy
+      - N_eff
       - N_ref
+      - N_deploy_min
+      - U_r
+      - z_i
+      - colony_split_mult_i
+      - payload_split_mult_i
+      - has_cap17
       - c_swarm_base
       - companion_power_pct
       - companion_speed_pct
-    output_range: "c_comp in (0, 1.0], cd >= 0.5 s, payload_scale > 0 uncapped"
-    expression: "S_N = (N_deploy / N_ref[t])^0.35; c_comp,swarm = min(1.0, 0.45 * (U[t] / U[r_owner]) * min(1.5, S_N) * (1 + companion_power_pct / 100) * (1.15 if sovereign else 1.0)); cd_swarm = max(0.5, (species_cd_mult * 1.0) / ((1 + 0.25 * ln(1 + S_N)) * max(0.01, 1 + companion_speed_pct / 100))); payload_scale = S_N * (1.15 if sovereign else 1.0)"
-    notes: "Spirit Beasts F5. Compiles deployed Spirit Insect colonies into FighterProfile.companions (c_comp_cap 1.0 preserved; N_ref [50, 120, 300, 750, 1800]; species on-hit Effect payloads scale with payload_scale across 8 species)."
+      - pack_resonance
+    output_range: "c_comp_base >= 0 uncapped, cd_eff_ms >= 500 ms, payload_scale >= 0 uncapped"
+    expression: "S_N,i = (N_eff,i / N_ref[t_i])^0.35; z_i = (U[t_i] / U[r_owner])^(1 / 0.35) * (N_eff,i / N_ref[t_i]); colony_split_mult_i = (z_i / sum_{j: N_eff,j>=1} z_j)^0.65; payload_split_mult_i = 0 if N_eff,i < N_deploy_min[t_i] else (z_i / sum_{j: N_eff,j>=N_deploy_min[t_j]} z_j)^0.65; c_comp_base,swarm,i = max(0, 0.45 * (2.0 if has_cap17 else 1.0) * (U[t_i] / U[r_owner]) * S_N,i * colony_split_mult_i * (1.15 if sovereign_i else 1.0)); cd_swarm_base,i = (species_cd_mult_i * 1.0) / (1 + 0.25 * ln(1 + S_N,i)); payload_scale_i = 0 if N_eff,i < N_deploy_min[t_i] else S_N,i * payload_split_mult_i * (U[t_i] / U[r_owner]) * (1.15 if sovereign_i else 1.0) * (1.10 if pack_resonance_i else 1.0)"
+    notes: "Spirit Beasts F5. Compiles deployed Spirit Insect colonies (max 1 owned colony per species_id) into FighterProfile.companions with share-weighted Holder conjugate (z_i, colony_split_mult_i, payload_split_mult_i), F1 Overload Trim k > 0 secondary-only sub-N_deploy_min stump zeroing (preserving k == 0 direct strikes), uncapped S_N,i and c_comp_eff, multiplicative runtime companion_power_pct/speed_pct, Cap #17 2x on c_swarm_base only, tier-scaled payload_scale with N_deploy_min = ceil(0.10*N_ref[t] - 1e-9) threshold, g_breed_base = 0.16, feed_per_ref [3,15,110,750,5500], diet_val_per_ref [12,48,190,760,3000], 3.5x stone_substitute + diet_credit cap, (held_value > max(60, 3 * V_diet_season) OR (item.kind == 'herb' and held_value > 2 * herb_credit)) rare-item auto-feed guard, max(1, floor(base_value * min(1.0, E(age)))) herb credit, prepaid_feed_lt: int, mode != 'dormant' and evolved_this_season same-turn Step 9b skip on evolve_swarm, and ceil(... - 1e-9)."
     added: 2026-11-29
     revised: "2026-11-29"
   - name: vitality_mitigation
@@ -3227,8 +3245,8 @@ formulas:
       - base_loss
       - base_injure
     output_range: "V_mit in (0, 4.0], loss_rate in [0, 0.60], p_injure in [0, 0.90]"
-    expression: "V_mit = 1.0 / max(0.25, 1.0 + companion_health_pct / 100.0); loss_rate = clamp(base_loss[outcome] * V_mit, 0, 0.60); p_injure = clamp(base_injure[outcome] * V_mit, 0, 0.90)"
-    notes: "Spirit Beasts F6. Repurposes companion_health_pct as Companion Vitality/Endurance preserving pool-less Combat Rule 19; applies strictly after real fights on narrow win (<50% HP), flee, or loss (0 on clean wins, rating sims, and spars)."
+    expression: "V_mit = 1.0 / max(0.25, 1.0 + companion_health_pct / 100.0); loss_rate = clamp(base_loss[outcome] * V_mit, 0, 0.60); lost_i = 0 if (loss_rate == 0 or N_i <= 1 or N_eff,i <= 0) else max(1, floor(N_eff,i * loss_rate)); p_injure = clamp(base_injure[outcome] * V_mit, 0, 0.90)"
+    notes: "Spirit Beasts F6. Repurposes companion_health_pct (out_of_fight, Target none, 'Companion Vitality / Endurance') preserving pool-less Combat Rule 19; applies strictly after real fights on narrow_win (live FighterEnd.crossed == true / Boss / Tribulation), draw_time, owner flee (gated strictly on ending == Ending.FLIGHT / win == 'flight', AC-TK-42; 4-state FightResult.fled_side: fled_side == owner_side or fled_side == 'both'), or loss (0 on clean win, opponent flee, rating sims, spars, and GameQuery.practice_fight()); see thien-kiep.md Rules 8 & 10 for tribulation death/Continue-mode F6 ordering."
     added: 2026-11-29
     revised: "2026-11-29"
   - name: market_retail_modifiers
@@ -3241,12 +3259,13 @@ formulas:
     variables:
       - b_pct
       - s_pct
-      - buy_discount_asym
-      - sell_bonus_asym
-      - P_buy_same_place
-    output_range: "m_buy in (0.70, inf), m_sell in [0.50, 1.35), 1 <= P_sell_final <= P_buy"
-    expression: "m_buy = 1 - 0.30*(-b/100)/((-b/100)+0.30) if b<0 else 1+b/100; m_sell = 1 + 0.35*(s/100)/((s/100)+0.35) if s>0 else max(0.50, 1+s/100); P_sell_final = min(P_sell_raw, max(1, floor(0.95 * P_buy_same_place)))"
-    notes: "Market F1. Applies buy_price_pct and sell_price_pct to finished/specialty goods only (raw bulk spread untouched); wires live sect standing st and clamps off-continent charm to +-0.20; guarantees zero same-place arbitrage."
+      - ch
+      - st
+      - f_buy_floor
+      - f_sell_ceil
+    output_range: "f_buy_mod >= 0.56 (min_buy 0.84), f_sell_mod <= 1.32 (max_sell 0.792), 1 <= P_sell <= P_buy globally"
+    expression: "ch = clamp((eff(mi_luc)-50)*0.004, -0.20, 0.20); m_buy = 1 - 0.30*(-b/100)/((-b/100)+0.30) if b<0 else 1+b/100; m_sell = 1 + 0.35*(s/100)/((s/100)+0.35) if s>0 else max(0.50, 1+s/100); f_buy_mod = max(0.56, (1-ch)*stp*m_buy); f_sell_mod = min(1.32, (1+ch)*sts*m_sell); single-rounded P_buy/P_sell over raw Formula G; #30 haggle_prices (0.90/1.05) clamps strictly inside universal bounds (P_buy_haggled >= P_buy_floor_universal, P_sell_haggled <= P_sell_ceil_universal)"
+    notes: "Market F1. Tier-1 finished/specialty retail goods only (raw bulk spread & linh_thach_khoang 9/7 untouched; Tier-2 ignores F1). Universal combined bounds f_buy_mod >= 0.56 (min_buy 0.84) and f_sell_mod <= 1.32 (max_sell 0.792) guarantee zero arbitrage across gear swaps, settlements (AC-RE-49), and standings while keeping crafting Formula J intact; #30 InteractionService._exec_trade haggle_prices (0.90/1.05) on Tier-1 finished goods clamps strictly inside universal 0.84 buy floor and 0.792 sell ceiling."
     added: 2026-11-29
     revised: "2026-11-29"
   - name: bulk_trade_total
@@ -3255,13 +3274,16 @@ formulas:
     referenced_by:
       - design/gdd/market.md
       - design/gdd/regional-economy-trade.md
+      - design/gdd/trade-goods.md
     variables:
       - k
       - q_sold_start
       - V_unit
+      - Dp
+      - eps
     output_range: "[k, inf)"
-    expression: "total_buy(k) = k * P_buy; total_sell(k) = sum_{j=0..k-1} sell_price_at(q_sold_start + j * V_unit, V_unit)"
-    notes: "Market F2. Exact iterative Formula G slippage on bulk sells prevents single-click slippage bypass; atomic pool-balance check before transfer."
+    expression: "total_buy(k) = k * P_buy; total_sell(k) = sum_{j=0..k-1} sell_price_at(q_sold_start + j * V_unit, V_unit) with unit == 1 early exit and crafted-class guard (not m.crafted.has(ctx.k) -> slip = 1.0)"
+    notes: "Market F2. Exact iterative Formula G slippage on bulk sells (both raw and crafted classes per AC-TG-46, with not m.crafted.has(ctx.k) -> slip = 1.0 guard fixing 'artifact1') with k in [1, stack.qty] guard, AC-TG-45 cargo cap, AC-TG-51b raw pre-draw cap, and atomic pool-balance refusal on bulk shortfalls."
     added: 2026-11-29
     revised: "2026-11-29"
   - name: phu_bao_collector_payout
@@ -3272,12 +3294,13 @@ formulas:
       - design/gdd/talismans.md
       - design/gdd/trade-goods.md
     variables:
-      - V_pb
+      - value_of
+      - q_sold
       - Dp_talisman4
       - pool_balance
-    output_range: "0 (refused) or [1, min(pool_balance, floor(0.60 * V_pb))]"
-    expression: "offer_raw = max(1, floor(V_pb * 0.60 * slip_eff)); Branch 1 off-continent = offer_raw; Branch 2 marketless = 0; Branch 3 on-continent market = min(floor(pool_balance), offer_raw) if floor(pool_balance) >= 1 else 0"
-    notes: "Market F4, synced with Talismans F5. Private collector resale for unbound Phù Bảo (sr_fin 0.60, mg_sell 1.0, charm 0, st 0, tar_in 0; never mutates (talisman, 4) sell_pl/S/q_sold)."
+    output_range: "0 (refused) or [1, min(floor(pool_balance), max(1, floor(0.60 * value_of)))]"
+    expression: "slip_eff = (1 + q_sold / Dp_talisman4)^(-eps['talisman']); offer_raw = max(1, floor(value_of * 0.60 * slip_eff)); Branch 1 off-continent = offer_raw; Branch 2 marketless = 0; Branch 3 on-continent market = min(floor(pool_balance), offer_raw) if floor(pool_balance) >= 1 else 0"
+    notes: "Market F4, exact sync with Talismans F5 (talismans.md:389-392). Refuses charges <= 0, bound, reserved, or Embargoed/Closed; read-only slip_read_only(q_sold, V=0, Dp_talisman4) never mutates (talisman, 4) sell_pl/S/q_sold; displays AC-TG-26 shortfall preview + Confirm in place when capped."
     added: 2026-11-29
     revised: "2026-11-29"
   - name: decompose_lt
@@ -3287,10 +3310,11 @@ formulas:
       - design/gdd/market.md
       - design/gdd/regional-economy-trade.md
     variables:
-      - n
-    output_range: "lossless 4-tuple (cuc, thuong, trung, ha)"
-    expression: "cuc = floor(n/1000000); thuong = floor((n%1000000)/10000); trung = floor((n%10000)/100); ha = n%100"
-    notes: "Market F5. Closes Regional Economy OQ 3: pure presentation-only 100x Spirit Stone display denominations over single integer linh_thach currency."
+      - val
+      - spirit_stone_format
+    output_range: "lossless 4-tuple (cuc, thuong, trung, ha); non-empty string for all signed ints"
+    expression: "d = int(floor(val)) [balance] or int(trunc(val)) [delta]; m = abs(d); if m == 0 -> '0 Ha'/'0 Lower'; else cuc = m//1000000; thuong = (m%1000000)//10000; trung = (m%10000)//100; ha = m%100"
+    notes: "Market F5. Closes Regional Economy OQ 3: pure presentation-only 100x Spirit Stone formatting over single integer linh_thach currency, with 0 guard, signed deltas, locale-aware separators, and Z1 Compact Graded exact unsigned integer tenths (m >= 0) printing 1 truncated decimal only when < 10 and integer-only at >= 10 ('9,9Tr' -> '10Tr'..'99Tr', '1kC' at >= 10^9; <= 4-5 chars, <= 42 px VI / <= 36 px EN inside compact ResourceBox 52 px text budget)."
     added: 2026-11-29
     revised: "2026-11-29"
   - name: non_fungible_appraisal
@@ -3300,15 +3324,19 @@ formulas:
       - design/gdd/market.md
       - design/gdd/item-database.md
       - design/gdd/npc-interaction-dialogue.md
+      - design/gdd/sects.md
     variables:
-      - V_base
-      - n_affix
-      - n_effect_or_set
-      - unique_mult
+      - base_value
+      - value_scale
+      - grade_value_mult
+      - tier2_class_mult
+      - is_set_piece
       - pawn_rate
-    output_range: "V_appraised >= V_base >= 1; pawn_offer in [0, min(pool_balance, floor(0.55 * V_appraised))]"
-    expression: "V_appraised = max(1, round_half_up(V_base * (1 + 0.12 * n_affix + 0.35 * n_effect_or_set) * unique_mult)); pawn_offer = min(floor(pool_balance), max(1, floor(V_appraised * pawn_rate * slip_eff)))"
-    notes: "Market F6, Rule 10. Reference appraisal for Tier-2 non-fungible & unique treasures (T2+ gear, grade >= 3, named/unique, rare manuals/eggs; Phù Bảo uses F4 V_pb at 0.60); Pavilion Broker pawn never mutates commodity sell_pl/S/q_sold."
+      - pawn_season_pool_frac
+      - showcase_markup
+    output_range: "V_appraised >= 1; pawn_payout in [0, min(pool_balance, pawn_cap_rem, pawn_offer_raw)]; P_showcase = ceil(1.80 * V_appraised)"
+    expression: "artifact V_appraised = max(1, round_half_up(base.get('base_value', 1) * tier.value_scale * grade.value_mult * tier2_class_mult * (1 + 0.15 * is_set_piece))) (tier2_class_mult = 1.00 / 1.20 / 1.45); pawn_offer_raw = max(1, floor(V_appraised * 0.55)); pawn_season_cap = max(1, floor(0.25 * pool_start_of_season)) if pool_start_of_season >= 1 else 0; P_showcase = max(1, ceil(V_appraised * 1.80 - 1e-6))"
+    notes: "Market F6, Rule 10. Option A global #13 grade.value_mult ([1.0, 1.35, 1.9, 2.8, 4.0] Hard Prerequisite on #13) compression across all 10 Tier-2 kinds (incl. storage r >= 3; item_factory.gd:147, 173 uses round_half_up()) + ItemSets.set_of(gd, named_id) reverse index; qty == 1 splitting; two-way Van Bao Lau Pavilion Desk (Pawn 0.55x with 25% seasonal pool cap where pool_start_of_season snapshots at end of WorldEconomy.build() (world_economy.gd:114) and WorldMoney.season() (world_money.gd:44) + Showcase 1.80x arbitrage-proof, no auto-spawn of grade >= 3/unique/max_uses pills on Showcase, 0-slot regional vault forwarding; slip_eff = 1.0 non-Phu Bao; 1.5x outside-territory sect-forbidden manual only when not shelf_origin and not market_bought per sects.md Rule 23a)."
     added: 2026-11-29
     revised: "2026-11-29"
   - name: npc_item_wtp
@@ -3318,15 +3346,37 @@ formulas:
       - design/gdd/market.md
       - design/gdd/power-rankings.md
       - design/gdd/npc-interaction-dialogue.md
+      - design/gdd/sects.md
     variables:
-      - delta_rating
-      - rating_half
       - fit_raw
+      - g_eval
+      - eval_half
+      - collector_or_heir_fit
+      - ask_mult
       - purse
       - reserve
-    output_range: "WTP_mult in [0.55, 1.45), 0 <= WTP_npc <= disposable_purse"
-    expression: "WTP_mult = 1 + 0.45 * (delta_rating / (delta_rating + 80)) if (delta_rating > 0 and fit_raw >= 0) else (0.55 + (0.25 if collector_or_heir_fit else 0)); WTP_npc = min(max(0, floor(purse - reserve)), max(1, floor(V_appraised * WTP_mult)))"
-    notes: "Market F7, Rule 11. 2-Stage NPC Build-Upgrade Funnel (Stage 1 O(1) root/tag/set/slot filter -> Stage 2 FighterCompiler + #44 delta_rating on finalists); NPCs pay upgrade premiums only for true upgrades and circulate off-build loot into Barter & Auctions."
+      - sect_support_frac
+    output_range: "WTP_mult in [0.55, 1.15] Barter / [0.55, 1.35] Auction (incl. consignor_id == '' House max_uses lots) / [0.55, 0.79] Barter & player-consigned max_uses pills; V_npc >= 1; 0 <= WTP_eff <= cash_max + sect_auction_budget_rem[sid]"
+    expression: "fodder = 0.55 + (0.25 if collector_or_heir_fit else 0); u = (1.35 * g_eval) / (g_eval + 0.35); WTP_mult = min(upgrade_cap, fodder + max(0.0, upgrade_cap - fodder) * u) if (g_eval > 0 and fit_raw >= 0) else min(upgrade_cap, fodder) (with max_uses upgrade_cap = 1.35 strictly on consignor_id == '' House Great-Seat Auction lots, 0.79 on Barter & player-consigned max_uses, and NPC consignment of max_uses banned; provenance caps 0.55 shelf_origin/market_bought and 0.80 auction_bought_s < 4 seasons in Barter); V_npc = max(1, floor(V_appraised * WTP_mult)); V_npc_ask = max(1, ceil(V_appraised * 1.25 - 1e-6)); WTP_eff = min(V_npc, cash_max + sect_support)"
+    notes: "Market F7, Rule 11. 2-Stage NPC Build-Upgrade Funnel: Stage 1 O(1) static filter (fit_raw in [-0.35, 1.40], NpcTraits.held(npc).has(...), live origin == 'authored' / cp.names == [] 0.0 / npc.skills['tran_phap'].level / unlock <= 1 schemas, normalized diagram_manual fit(d) / max(20, best_known_fit)) -> R4-B2 pre-truncation before K_bidders = 8 (Stage-2B Auctions fire-time T sequential per-Lot i selection using g_eval > 0.0 AND fit_raw >= 0.0-gated sect_support_2b reading live cash_max & sect_auction_budget_rem[sid] matching fire-time sect_support to filter WTP_eff >= lot.reserve & sort (WTP_eff desc, V_npc desc, npc_id asc); T-2 Stage-2A Auctions pre-filter scoped strictly to un-gated sect_support_est with cash_max + sect_support_est >= floor(0.90 * max(lot.reserve, floor(0.55 * V_appraised))) & sort (fit_raw desc, cash_max + sect_support_est desc, npc_id asc); egg.realm_index <= npc.realm_index & 1-per-species colony ban) -> Stage 2 N_mirror=6 seeded ADR-0001 mirror duels (artifacts, R4-B1: T-2 SeasonBatch 'm' populating both clone A npc_id & clone B '%s|m|%s' in batch.builds & batch.profiles with Diagrams.panel_payload() (rating_service.gd:693-695) attached to clone B, executing 'm' outside budget/panel_budget after _run_pairs before pool.end() while checking _cancelled in _run_mirrors, 'mirrors' in results_to_dict(), plus pre-compiled WorkerThreadPool with post-join eval_cache for late consignments & BackgroundCall) / Stage-2B domain rubric (other Tier-2 kinds); smooth continuous u(g_eval) with zero cliff; warm (att >= 10) Barter entry, cash_max=0 works with 30% boot cap & #30 Rule 9 no-equipped-gear ban; Great-Seat Elders (npc.sect_rank in ['truong_lao', 'tong_chu']) draw <= 15% per-sect sect_auction_budget_rem[sid] with npc.sect_id != consignor_sect_id anti-embezzlement ban."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: auction_resolution
+    status: active
+    source: design/gdd/market.md
+    referenced_by:
+      - design/gdd/market.md
+      - design/gdd/sects.md
+      - design/gdd/regional-economy-trade.md
+    variables:
+      - V_appraised
+      - WTP_eff
+      - reserve
+      - house_fee
+      - listing_fee_rate
+    output_range: "exact integer MoneyLedger conservation (gap == 0)"
+    expression: "fires when posmod(year*4 + season + RngUtils.stable_hash(place_id), 16) == 0; step(b) = max(10, ceil(0.05 * b)); NPC-only hammer = min(WTP_eff_1, max(reserve, WTP_eff_2 + step(WTP_eff_2))); player-side reserved_listing_fee escrowed at consign and restored strictly per-lot inside Lot i's settlement step (immediately after Lot i bidding closes and before Lot i's MoneyLedger transfer — never bulk-restored at T; also restored on cancel/fallen/death); fee_eff = max(listing_fee, floor(hammer * 0.10)); seller_net = hammer - fee_eff; 4-leg integer transfer skipping from == to"
+    notes: "Market F8, Rule 10 (Channel 2C). Staggered quadrennial Great-Seat/City auctions with 4-season notice, season-T 'open' window + end-of-T MoneyLedger.new(db, player) auto-resolve strictly before season += 1/ticker.tick(), reserves (1.15x house / 0.90x NPC / player [listing_fee, 10x]), WTP == reserve opening & strict all-in-only partial bid, consignor self-bid ban, sequential lot budget deduction, WorldDB.TABLES['auctions'] = 'c', db.set_owner(), 'claim:<place_id>:<player_id>', sect['auction_fee_income'] = 0.0 fold into gross_income and immediate reset strictly inside WorldMoney._mines() (world_money.gd:97-98), and on_person_death(db, person_id, player) cancelling across both 'announced' and 'open' auctions, crediting live player.linh_thach + sweeping 'claim:*:<person_id>' strictly before _settle_player_purse & WorldMoney.settle_death."
     added: 2026-11-29
     revised: "2026-11-29"
 constants:
@@ -7403,15 +7453,26 @@ constants:
     added: 2026-11-29
     revised: "2026-11-29"
   - name: taming_success
+    status: deprecated
+    superseded_by: taming_chance
+    source: design/gdd/spirit-beasts.md
+    referenced_by:
+      - design/gdd/spirit-beasts.md
+    value: {w_price: 0.3, pen_per_level: 4}
+    unit: failure-divider points (deprecated)
+    notes: "Deprecated in Spirit Beasts Round 1 review (SB-B11) in favor of the live shipped StatSheet key taming_chance."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: taming_chance
     status: active
     source: design/gdd/spirit-beasts.md
     referenced_by:
       - design/gdd/spirit-beasts.md
       - design/gdd/modifiers.md
       - design/gdd/character-stats.md
-    value: {w_price: 0.3, pen_per_level: 4}
-    unit: failure-divider points (I)
-    notes: "Spirit Beasts rule 11, F2. Closes Pending 'taming' key in modifiers.md OQ 4; failure-chance divider in wild taming, Beast Advancement, and Spirit Insect Devouring Evolution."
+    value: {w_price: 0.4, pen_per_level: 4, domain: "out_of_fight"}
+    unit: failure-divider points (D)
+    notes: "Spirit Beasts rule 11, F2. Live canonical key (superseding taming_success) closing Pending 'taming' in modifiers.md OQ 4; failure-divider op D in wild taming, Beast Advancement, and Spirit Insect Devouring Evolution."
     added: 2026-11-29
     revised: "2026-11-29"
   - name: swarm_control_pct
@@ -7422,7 +7483,7 @@ constants:
       - design/gdd/modifiers.md
       - design/gdd/character-stats.md
       - design/gdd/dao-do.md
-    value: {min_mult: 0.25, cap16_bonus_pct: 50, w_price: 0.35}
+    value: {min_mult: 0.25, cap16_bonus_pct: 50, w_price: 0.35, domain: "out_of_fight"}
     unit: percent (I)
     notes: "Spirit Beasts rule 5, 11, F1. Scales Divine Sense Swarm Control Budget B_swarm; Cap #16 grants +50%."
     added: 2026-11-29
@@ -7433,9 +7494,9 @@ constants:
     referenced_by:
       - design/gdd/spirit-beasts.md
       - design/gdd/cave-abode.md
-    value: {stat: "beast_pen", slots: 1, cost_lt: 250, cost_growth: 2.4, upkeep: 4, fade_seasons: 4, seasons_per_level: 0, materials_per_level: 1, rarity_min: 2, growth_pct_per_level: 12, taming_per_level: 4, feed_cut_per_level: 0.03, extra_colony_slots: 1}
+    value: {stat: "beast_pen", slots: 1, cost_lt: 250, cost_growth: 2.4, upkeep: 4, fade_seasons: 4, seasons_per_level: 0, materials_per_level: 1, rarity_min: 2, growth_pct_per_level: 12, swarm_breed_pct_per_level: 8, taming_per_level: 4, feed_cut_per_level: 0.03, extra_colony_slots: 1}
     unit: Cave Abode layer-1 work
-    notes: "Spirit Beasts rule 4, F2-F5. Uncapped 1-slot upkept Cave Abode work (Linh Thú Viên) with two-step CaveAbode.eff_level pre-guard (at_home, not left, level > 0), non-portable under Cap #14, MapWorks Rule 14 purse deduction (no burn_abode), 0 dormancy decay at home."
+    notes: "Spirit Beasts rule 4, F2-F5. Uncapped 1-slot upkept Cave Abode work (Linh Thú Viên) with split pen_eff_here (at-home growth/breed/taming/feed) vs has_active_pen (+1 colony slot & 0 dormancy decay whenever Active/Fading; heirloom_locked colonies are also decay-exempt and pause dormant_seasons), non-portable under Cap #14, MapWorks Rule 14 purse deduction (no burn_abode)."
     added: 2026-11-29
     revised: "2026-11-29"
   - name: cross_realm_companion_bounds
@@ -7445,9 +7506,10 @@ constants:
       - design/gdd/spirit-beasts.md
       - design/gdd/combat.md
       - design/gdd/dao-do.md
-    value: {max_realm_delta: 1, cross_realm_feed_mult: 2.5, cross_realm_load_mult: 3.0, cross_realm_loyalty_min: 60, swarm_backlash_cull: 0.15, swarm_backlash_heart_demon: 5}
+      - design/gdd/codex-karmic-carryover.md
+    value: {max_realm_delta: 1, max_living_plus1_beasts: 1, max_active_plus1_beasts: 1, cross_realm_feed_mult: 2.0, cross_realm_load_mult: 3.0, cross_realm_loyalty_min: 60, cross_realm_unrest_unfed_only: 5, same_realm_hunger_cull: 0.10, swarm_backlash_cull: 0.15, swarm_backlash_heart_demon: 5, stone_substitute_mult: 3.5}
     unit: cross-realm companion safeguards
-    notes: "Spirit Beasts rule 5, 7, 8, 11. Allows +1 realm (never +2) for a Natal Spirit Beast, Cap #17 strongest beast, or devour-evolved Spirit Insect Colony, gated by 2.5x feed, 3.0x Swarm Control Load, loyalty >= 60 unrest floor, and Swarm Backlash."
+    notes: "Spirit Beasts rule 5, 7, 8, 11, Edge Cases. Allows +1 realm (never +2) for Natal Beast, Cap #17 sole beast, or devour-evolved Insect Colony (and Continue-mode heirloom cap), gated by 2.0x feed, 3.0x Swarm Control Load, loyalty >= 60 unrest floor (unfed-only -5), Hunger Shock / Swarm Backlash, and 3.5x stone_substitute; advance_beast refuses +1 if owner already owns >= 1 living +1 Spirit Beast, and FighterCompiler caps simultaneous combat-active +1 Spirit Beasts at 1."
     added: 2026-11-29
     revised: "2026-11-29"
   - name: buy_price_pct
@@ -7457,9 +7519,9 @@ constants:
       - design/gdd/market.md
       - design/gdd/modifiers.md
       - design/gdd/character-stats.md
-    value: {asymptotic_floor_mult: 0.70, half_point: 0.30, w_price: 0.3, finished_only: true}
+    value: {asymptotic_floor_mult: 0.70, half_point: 0.30, f_buy_floor: 0.56, min_buy_factor: 0.84, w_price: 0.3, tier1_finished_only: true}
     unit: "percent (I, lower=better)"
-    notes: "Market rule 6, F1. Closes Pending buy_price_pct in modifiers.md:453; applies to finished & specialty retail goods only (raw bulk untouched), asymptotically bounded above 0.70x."
+    notes: "Market rule 6, F1. Closes Pending buy_price_pct in modifiers.md:453; applies strictly to Tier-1 finished & specialty retail stalls (raw bulk & Tier-2 untouched), with universal combined floor f_buy_mod >= 0.56 (min_buy_factor 0.84) + #30 _exec_trade Tier-1 finished (on-continent raw goods & linh_thach_khoang strictly exempt from haggle_prices)."
     added: 2026-11-29
     revised: "2026-11-29"
   - name: sell_price_pct
@@ -7469,9 +7531,9 @@ constants:
       - design/gdd/market.md
       - design/gdd/modifiers.md
       - design/gdd/character-stats.md
-    value: {asymptotic_ceil_mult: 1.35, min_mult: 0.50, half_point: 0.35, same_place_buy_cap_frac: 0.95, w_price: 0.3, finished_only: true}
+    value: {asymptotic_ceil_mult: 1.35, min_mult: 0.50, half_point: 0.35, f_sell_ceil: 1.32, max_sell_factor: 0.792, w_price: 0.3, tier1_finished_only: true}
     unit: "percent (I, higher=better)"
-    notes: "Market rule 6, F1. Closes Pending sell_price_pct in modifiers.md:454; applies to finished & specialty retail goods only, clamped by same-place anti-arbitrage guard P_sell <= max(1, floor(0.95 * P_buy))."
+    notes: "Market rule 6, F1. Closes Pending sell_price_pct in modifiers.md:454; applies strictly to Tier-1 finished & specialty retail stalls (raw bulk & Tier-2 untouched), with universal combined ceiling f_sell_mod <= 1.32 (max_sell_factor 0.792, globally arbitrage-free & crafting Formula J safe) + #30 _exec_trade Tier-1 finished (on-continent raw goods & linh_thach_khoang strictly exempt from haggle_prices)."
     added: 2026-11-29
     revised: "2026-11-29"
   - name: settlement_shelf_profile
@@ -7483,9 +7545,9 @@ constants:
       - design/gdd/formations.md
       - design/gdd/talismans.md
       - design/gdd/spirit-beasts.md
-    value: {village_max_tier: 1, town_max_tier: 2, city_max_tier: 3, great_seat_max_tier: 4, common_gear_max_tier: 1, common_gear_max_grade: 2, ban_breakthrough_pills: true, ban_pha_canh: true}
+    value: {village_max_tier: 1, town_sect_hall_minor_seat_max_tier: 2, market_city_max_tier: 3, great_seat_max_tier: 4, w_place_market: 3, common_gear_max_tier: 1, common_gear_max_grade: 2, ban_breakthrough_pills: true, ban_max_uses_pills: true, ban_pha_canh: true, ban_herb_seeds: true, ban_truong_xa: true, scaled_and_fixed_talismans: true, pill_tier_offset: -1, stock_storage_pouches_r1_2: true, stock_talisman_patterns_r2_3: true}
     unit: Tier-1 settlement shelf bounds
-    notes: "Market rule 4, F3. Two-Tier Market split: countable consumables scale T0-T4 by settlement kind while ordinary-stall rolled gear caps strictly at common T0-T1 grade <= 2; all T2+/Thượng/Cực/named/unique treasures route to Tier-2 Appraisal, Broker Pawn, NPC Barter, & Periodic Auctions."
+    notes: "Market rule 4, F3. Two-Tier Market split across all 7 settlement kinds: countable consumables scale T0-T4 by settlement kind (1-indexed CraftEconomy.tier_of - 1 via pill_tier_offset: -1; scaled and fixed talismans) while ordinary-stall rolled gear caps strictly at common T0-T1 grade <= 2; bans breakthrough/max_uses pills, pha_canh, herb seeds, and universal truong_xa diagrams; all T2+/Thượng/Cực/named/unique treasures route to Tier-2 Appraisal, Pavilion Pawn/Showcase, NPC Barter, & Periodic Auctions."
     added: 2026-11-29
     revised: "2026-11-29"
   - name: auction_house_rules
@@ -7495,8 +7557,8 @@ constants:
       - design/gdd/market.md
       - design/gdd/sects.md
       - design/gdd/regional-economy-trade.md
-    value: {period_years: 4, announce_seasons: 2, lots_min: 4, lots_max: 8, max_npc_bidders: 8, house_fee: 0.10, min_bid_step_pct: 0.05, min_bid_step_lt: 10}
-    unit: Periodic Great-Seat / City Auctions
-    notes: "Market rule 10 (Channel 2C, Phase C2 module). Quadrennial conserved English auctions funded from real NPC purses via MoneyLedger; 10% house_fee paid to sect:<holder_id> on sale, 0 fee on unsold player consignments."
+    value: {period_years: 4, stagger_mod_seasons: 16, announce_seasons: 4, lots_min: 4, lots_max: 8, max_npc_bidders: 8, consign_max_lots: 2, house_fee: 0.10, listing_fee_rate: 0.02, house_reserve_mult: 1.15, npc_reserve_mult: 0.90, min_bid_step_pct: 0.05, min_bid_step_lt: 10, pawn_rate: 0.55, pawn_season_pool_frac: 0.25, barter_bid_cap: 1.15, barter_ask_mult: 1.25, auction_bid_cap: 1.35, showcase_markup: 1.80, max_uses_upgrade_cap: 0.79, auction_resale_lock_seasons: 4, auction_resale_barter_cap: 0.80, barter_min_band: "warm", tier2_class_mult: [1.00, 1.20, 1.45], grade_value_mult_option_a: [1.0, 1.35, 1.9, 2.8, 4.0], sect_support_frac: 0.15}
+    unit: Tier-2 Pavilion & Periodic Auctions
+    notes: "Market rule 10, F6-F8. Quadrennial staggered Great-Seat/City auctions with player-side reserved_listing_fee escrow + Two-way Van Bao Lau Pavilion Desk (Pawn 0.55x / Showcase 1.80x), 5-band no-flip hierarchy (0.55 < 1.15 < 1.215 < 1.25 < 1.80), max_uses_upgrade_cap: 0.79 on Barter & player-consigned max_uses pills (House consignor_id == '' Great-Seat lots use 1.35; NPC consignment of max_uses banned), <= 15% surplus sect-backed Elder bidding, exact MoneyLedger gap==0 conservation."
     added: 2026-11-29
     revised: "2026-11-29"
