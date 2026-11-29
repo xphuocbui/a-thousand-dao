@@ -3,10 +3,11 @@
 > **Status**: In Review (design-review 2026-11-10: NEEDS REVISION, 4 blocking; answers and fixes applied the same day, see `reviews/character-stats-review-2026-11-10.md`; confirming re-review 2026-11-10 (NEEDS REVISION) answered and fixed the same day, see `reviews/character-stats-rereview-2026-11-10.md`).
 > **Creative Director Review (CD-GDD-ALIGN)**: skipped (Lean mode)
 > **Author**: user + Claude
-> **Last Updated**: 2026-11-10 (re-review fixes); 2026-11-09 (#44 part 5: stat keys; accepted 2026-11-10)
+> **Last Updated**: 2026-11-29 (`#16`, `#18`, `#19`, `#20` Approved back-links: `presence_price` deprecated by `#43`/`#20` F1, craft & companion stat keys/labels synced, Approved deps updated); 2026-11-10 (re-review fixes); 2026-11-09 (#44 part 5: stat keys; accepted 2026-11-10)
 > **Last Verified**: 2026-11-10
 > **Implements Pillar**: Pillar 2 (Every Number Is Bounded and Visible), Pillar 3 (Power Is Built, Not Given); touches Pillar 1 (Your Dao, Your Name)
 > **Amended 2026-11-25** (user rulings, world-depth pass: `design/world/depth/DECISIONS-2026-11-25.md` group 12): a talent's grade is shown from its effective value, with the base grade beside it (rule 5, Formula B, AC-CS-08).
+> **Amended 2026-11-29** (`#16`, `#18`, `#19`, `#20` Approved back-links): `presence_price` deprecated/superseded by Regional Economy (`#43`) `shop_price` and Market (`#20`) F1 `market_retail_modifiers` (`entities.yaml:237`); live craft, companion, and Tier-1 retail stat keys/labels synced (rule 15, Formulas H, Parameter keys, Dependencies, Cross-References, AC-CS-44).
 
 ## Summary
 
@@ -241,7 +242,10 @@ here but not built yet.
       10 · ln 7 − 20 = −0.5, not 10 · ln(1 + 40 / 10) = 16.1.
     - **A negative `alchemy_success` total does nothing past zero** (user decision 2026-11-10, review D3): the
       dampened sum is floored at 0 (Modifier System rule 6a), so penalties cancel bonuses but never raise the failure
-      chance. `alchemy_success` is a dampened (`D`) stat in the Stat List.
+      chance. `alchemy_success` is a dampened (`D`) stat in the Stat List. *(Synced 2026-11-29: `refining_success`
+      [`#16` Rule 10], `talisman_success` [`#18` Rule 7], and `taming_chance` [`#19` Rule 11, superseding
+      `taming_success`] use the same `D` failure-chance divider `fail ÷ (1 + max(0, total) / 100)` in their own craft
+      formulas.)*
     - **A negative lifespan bonus is allowed** (no earlier rule bounded it). It lowers the
       cap below the realm's base lifespan. A change the player makes that would put the
       cap at or below the character's age needs Realms rule 14's confirmation; a loss
@@ -283,17 +287,20 @@ here but not built yet.
     `than_hon`, `khi_van`, `dao_tam`, `mi_luc`), `dan_doc_decay`, `density_bonus`, and the two regeneration keys
     `health_regen_pct` and `linh_luc_regen_pct` (Modifier System re-review MD 16, 2026-11-08); 0.001 for the three
     linh lực-on-event keys (#44); 0.01 for `basic_coef_add` and `art_coef_add`; 1 for `stack_grant`, `free_slots`, `field_plots`,
-    `alchemy_yield`, `block_rating`, `convert_pct` (whole pp; user decision 2026-11-08b, DT-10) and flags, as in
-    the registry's `stat_precision_grid`. **`field_plots` is
-    an integer.**
+    `alchemy_yield`, `artifact_slots`, `talisman_stock`, `beast_slots`, `bonus_slots`, `block_rating`, `convert_pct`
+    (whole pp; user decision 2026-11-08b, DT-10) and flags, as in the registry's `stat_precision_grid` (with
+    `character_stat_labels.json` `precision_overrides` `"artifact_slots": 1`, `"beast_slots": 1`, `"bonus_slots": 1`,
+    and `"talisman_stock": 1`; v5 Đạo Đồ content keys such as `refine_grade_chance`, `taming_chance`, `talisman_power_pct`,
+    `companion_power_pct`, `companion_speed_pct`, and `companion_health_pct` retain their `0.01` `precision_overrides`).
+    **`field_plots`, `artifact_slots`, `talisman_stock`, `beast_slots`, and `bonus_slots` are integers.**
 
     | Group | Keys (unit) |
     |---|---|
     | Cultivation | `cultivation_speed_pct`, `cultivation_speed_per_element_pct` (pct, × the root's base element count), `density_bonus` (flat qi density), `breakthrough_chance` (pct, pill attempts only) |
-    | Combat | `attack_pct`, `defense_pct` (ward strength: Combat Formulas D), `khi_huyet_pct`, `linh_luc_pct`, `than_thuc_pct`, `artifact_power_pct` (pct); artifact-local: `artifact_attack_pct`, `artifact_defense_pct`, `element_affinity_pct` (pct, applied by Combat only; `than_thuc_cost_pct` retired 2026-11-13, Item DB rule 11); `single_artifact` (flag); `artifact_slots` (flat, integer, rare: Item DB rule 11); fight rolls and sustain (added by the Combat GDD 2026-11-06): `crit_chance_pct`, `crit_damage_pct`, `evade_pct`, `accuracy_pct`, `pierce_pct`, `art_cost_pct`, `linh_luc_regen_pct`, `status_resist_pct`, `ward_efficiency_pct`, `soul_res_pct` (pct); `body_guard_pct` retired (Combat revision #43); the rest of Combat's Parameter keys (consistency C14, added 2026-11-09): `art_speed_pct`, `x_soul`, `escape_pct`, `resist_pct` and `resist_pen_pct` (points), `body_shield_pct`, `recharge_delay_pct`, `cast_ward_duration_pct`, `status_duration_taken_pct`, `health_regen_pct`, `healing_pct`, `healing_taken_pct`, `reserve_eff_pct` (pct); `block_rating`, `convert_pct`, `damage_more` (layer points), `bonus_slots`, `bonus_ward_slots` (flat); Combat economy revision #44 (2026-11-09): `linh_luc_regen_inc_pct`, `health_regen_inc_pct`, `art_cost_health_pct`, `leech_linh_luc_pct`, `leech_health_pct` (pct); `linh_luc_on_hit_pct`, `linh_luc_on_crit_pct`, `linh_luc_on_kill_pct` (pp of maximum linh lực per event); element stack keys `stack_effect_pct`, `stack_duration_pct` (pct) and `stack_grant` (flat, integer), each scoped by element (Effects System rule 9a); Đạo shared rules and build-run suggestions (2026-11-11): `opening_haste_pct`, `basic_speed_pct`, `companion_speed_pct`, `timer_resist_pct`, `curse_effect_pct`, `ward_bill_pct`, `companion_health_pct`, `companion_power_pct`, `status_duration_pct` (pct); `free_slots` (flat, integer, keyed by kind: talisman, artifact_active, escape, pill, feint); `basic_coef_add`, `art_coef_add` (flat coefficient; `art_coef_add` is an Effect payload only) |
+    | Combat | `attack_pct`, `defense_pct` (ward strength: Combat Formulas D), `khi_huyet_pct`, `linh_luc_pct`, `than_thuc_pct`, `artifact_power_pct` (pct); artifact-local: `artifact_attack_pct`, `artifact_defense_pct`, `element_affinity_pct` (pct, applied by Combat only; `than_thuc_cost_pct` retired 2026-11-13, Item DB rule 11); `single_artifact` (flag); `artifact_slots` (flat, integer, rare: Item DB rule 11; `#16` Artifact Refining Rule 9 Cap `#3` `+1` slot, `precision_overrides: 1`); fight rolls and sustain (added by the Combat GDD 2026-11-06): `crit_chance_pct`, `crit_damage_pct`, `evade_pct`, `accuracy_pct`, `pierce_pct`, `art_cost_pct`, `linh_luc_regen_pct`, `status_resist_pct`, `ward_efficiency_pct`, `soul_res_pct` (pct); `body_guard_pct` retired (Combat revision #43); the rest of Combat's Parameter keys (consistency C14, added 2026-11-09): `art_speed_pct`, `x_soul`, `escape_pct`, `resist_pct` and `resist_pen_pct` (points), `body_shield_pct`, `recharge_delay_pct`, `cast_ward_duration_pct`, `status_duration_taken_pct`, `health_regen_pct`, `healing_pct`, `healing_taken_pct`, `reserve_eff_pct` (pct); `block_rating`, `convert_pct`, `damage_more` (layer points), `bonus_slots` (flat, integer, `CHARACTER_MODS.out_of_fight`, `character_stat_labels.json` `{"name": "art slots", "unit": "flat"}`, `precision_overrides` `"bonus_slots": 1`, written by `StatSheet._add_capability_mods()` for `#19` Cap `#17` `−1`), `bonus_ward_slots` (flat); Combat economy revision #44 (2026-11-09): `linh_luc_regen_inc_pct`, `health_regen_inc_pct`, `art_cost_health_pct`, `leech_linh_luc_pct`, `leech_health_pct` (pct); `linh_luc_on_hit_pct`, `linh_luc_on_crit_pct`, `linh_luc_on_kill_pct` (pp of maximum linh lực per event); element stack keys `stack_effect_pct`, `stack_duration_pct` (pct) and `stack_grant` (flat, integer), each scoped by element (Effects System rule 9a); Đạo shared rules and build-run suggestions (2026-11-11, synced with `#19` Rule 11 on 2026-11-29): `opening_haste_pct`, `basic_speed_pct`, `companion_speed_pct` (`I`, pct, `CHARACTER_MODS.passive`), `timer_resist_pct`, `curse_effect_pct`, `ward_bill_pct`, `companion_health_pct` (`I`, pct, `CHARACTER_MODS.out_of_fight`, UI label `"Companion Vitality / Endurance"` in `character_stat_labels.json` — strictly out-of-combat attrition/injury/loyalty mitigation & growth/breeding boost), `companion_power_pct` (multiplicative `I`, pct, `CHARACTER_MODS.passive`, runtime `comp.c × max(0.0, 1.0 + mod("companion_power") / 100.0)`), `status_duration_pct` (pct); `free_slots` (flat, integer, keyed by kind: talisman, artifact_active, escape, pill, feint); `basic_coef_add`, `art_coef_add` (flat coefficient; `art_coef_add` is an Effect payload only) |
     | Toxicity and heart demon | `tam_ma_resist_pct`, `dan_doc_resist_pct`, `pill_effect_pct` (pct); `dan_doc_decay` (flat per season); `dan_doc_no_penalty`, `safe_failure` (flag); `qi_deviation_pct` (pct: the qi deviation chance is × (1 + total ÷ 100); +100 doubles it) |
     | Lifespan | `lifespan_years` (years), `lifespan_pct` (pct) |
-    | Crafts and economy | `alchemy_success` (pct, dampened: rule 14), `refining_success`, `formation_power_pct`, `herb_growth_pct`, `mission_income_pct`, `formation_upkeep_pct`, `talisman_ink_pct`, `buy_price_pct`, `sell_price_pct` (pct); `alchemy_yield` (flat pills); `field_plots` (flat, integer) |
+    | Crafts and economy | `alchemy_success` (`D`, pct, dampened: rule 14), `refining_success` (`D`, pct, failure-divider: `#16` Rule 10; `character_stat_labels.json` label flagged for rename from `"luyện khí success"` to `Khí Đạo`/`Luyện Bảo`), `refine_grade_chance` (`F (pp)`, flat, `W = 1.5`: `#16` Rule 10), `talisman_success` (`D`, pct, failure-divider: `#18` Rule 7), `talisman_power_pct` (`I`, pct: `#18` Rule 7), `talisman_keep_pct` (`F (pp)`, dampened preservation: `#18` Rule 7), `talisman_stock` (`F, rare`, flat, integer, `+1` per-fight use cap on normal combat talismans: `#18` Rule 7), `talisman_ink_pct` (`I`, pct, lower=better: `#18` Rule 7), `taming_chance` (`D`, flat/pp, failure-divider, `CHARACTER_MODS.out_of_fight`, live key superseding draft `taming_success`: `#19` Rule 11), `beast_slots` (`F, rare`, flat, integer, `CHARACTER_MODS.out_of_fight`, `character_stat_labels.json` `{"name": "beast slots", "unit": "flat"}`, `precision_overrides` `"beast_slots": 1`: `#19` Rule 11), `swarm_control_pct` (`I`, pct, `CHARACTER_MODS.out_of_fight`, `character_stat_labels.json` `{"name": "swarm control budget", "unit": "pct"}`: `#19` Rule 11), `formation_power_pct`, `herb_growth_pct`, `mission_income_pct`, `formation_upkeep_pct` (pct); `buy_price_pct` (`I`, pct, lower=better) and `sell_price_pct` (`I`, pct, higher=better) — strictly scoped to Tier-1 finished retail stalls + `#30` Tier-1 finished haggle only (`#20` Rule 6 & F1, universal bounds `0.56`/`1.32`); `alchemy_yield` (flat pills); `field_plots` (flat, integer) |
     | World | `travel_speed_pct`, `co_duyen_pct` (pct); `stealth` (flat) |
     | Talents | `ngo_tinh`, `can_cot`, `than_hon`, `khi_van`, `dao_tam`, `mi_luc` (flat, onto the effective talent) |
 
@@ -356,8 +363,9 @@ Vitality bands, for display and the Advisor:
 
 Spiritual Roots, Realms & Bottlenecks, Cultivation Techniques, the Đạo Đồ, the Way, the Item Database,
 Combat (with Combat Defence & Healing and Combat Damage Types), the Modifier System, the Effects System, Heavenly
-Tribulation and Quests have GDDs. Time & Turn, the Event Engine and the crafts have none yet; their interfaces are
-provisional.
+Tribulation, Quests, Artifact Refining (`#16`, Approved), Talismans (`#18`, Approved), Spirit Beasts & Spirit
+Insects (`#19`, Approved), and Market & Spirit Stone Economy (`#20`, Approved) have GDDs. Any remaining
+unwritten interfaces are provisional.
 
 | System | Direction | Data | Interface owner |
 |---|---|---|---|
@@ -373,8 +381,8 @@ provisional.
 | Formations | in | formation modifiers (`density_bonus` and others) | Formations |
 | Combat | out / in | out: attack, defense, the four derived values, artifact-local keys; in: vitality loss | Combat |
 | Event Engine | in / out | in: heart demon, talent and vitality effects inside budget; out: fortune (reward ceiling), heart demon thresholds (event eligibility) | Event Engine |
-| Market, NPC Interaction | out | presence (prices, attitude) | Market, NPC Interaction |
-| Crafts (Alchemy, Artifact Refining, Talismans, Spirit Fields, Beast Taming) | out / in | out: craft mastery levels, element multipliers, craft stat keys; in: modifiers a craft grants from its mastery level (Spirit Fields: `herb_growth_pct`, through the rule 14 curve) | each craft |
+| Market (`#20`, Approved), NPC Interaction | out | `eff(mi_luc)`, `buy_price_pct`, `sell_price_pct` (Tier-1 finished retail stalls + `#30` Tier-1 finished haggle via `#20` F1 `market_retail_modifiers`); presence attitude term (`eff(mi_luc) − 50`) | Market (`#20`), NPC Interaction |
+| Crafts (Alchemy, Artifact Refining `#16` Approved, Talismans `#18` Approved, Spirit Fields, Spirit Beasts & Spirit Insects `#19` Approved) | out / in | out: craft mastery levels (`luyen_khi`, `phu_luc`, `ngu_thu`, etc.), element multipliers, finalized craft & companion stat keys (rule 15); in: modifiers a craft grants from its mastery level (Spirit Fields: `herb_growth_pct`, through the rule 14 curve) | each craft |
 | Guidance Layer, Debug Terminal, Game UI | out | the sheet, `explain` breakdowns, grades, thresholds | Guidance Layer |
 | Save/Load | out | talents, state values, craft mastery, the capability set, the lifespan bonus from pills (`pill_years`), per-life use counts of every pill with `max_uses` | Save/Load |
 
@@ -640,21 +648,15 @@ the listed systems consume them.
 | Check chance = `clamp(0.5 + (stat − difficulty) · 0.01 + (eff(khi_van) − 50) · 0.002 [+ stealth · 0.01 when evading], 0.05, 0.95)`. The fortune term is omitted when the checked stat is fortune | Event Engine |
 | Every fight roll that is not 0 or 1 (crit, evade, status, trigger, escape) gains `(fortune_self − fortune_other) · 0.001`, added before the roll's own cap. A rating clash gains `(fortune_A − fortune_B) · 0.001`, clamped 0.02–0.98 (Combat Formulas I, K) | Combat |
 | Alchemy crit chance = `eff(khi_van) · 0.0015` | Alchemy |
-| `charm = (eff(mi_luc) − 50) · 0.004`; buy = ⌈value × 1.5 × (1 − charm)⌉; sell = max(1, ⌊value × 0.6 × (1 + charm)⌋). Buy rounds up and sell rounds down, so rounding never favours the player in a loop | Market |
+| **[DEPRECATED — `presence_price`, superseded 2026-11-29 by Regional Economy (`#43`) `shop_price` and Market (`#20`, Approved) F1 `market_retail_modifiers`, matching `entities.yaml:237`]:** ~~`charm = (eff(mi_luc) − 50) · 0.004`; buy = ⌈value × 1.5 × (1 − charm)⌉; sell = max(1, ⌊value × 0.6 × (1 + charm)⌋)~~. Replaced for Tier-1 finished retail stalls (incl. unbought `shelf_protected: true` Rule 18 par manuals) and `#30` Tier-1 finished haggle by Formula G + clamped `ch = clamp((eff(mi_luc) − 50) × 0.004, −0.20, +0.20)` (both on-continent and off-continent) + live sect standing `st` + asymptotic `buy_price_pct`/`sell_price_pct` under universal combined bounds `f_buy_mod = max(0.56, (1 − ch) × stp × m_buy)` (`min_buy = 0.84`) and `f_sell_mod = min(1.32, (1 + ch) × sts × m_sell)` (`max_sell = 0.792`). Never applies to on-continent raw goods, `linh_thach_khoang`, or Tier-2 channels | Market (`#20`, Approved) / Regional Economy (`#43`) |
 | NPC attitude: this GDD publishes `eff(mi_luc) − 50`; the scale belongs to NPC Interaction (not built) | NPC Interaction |
 
-**Output Range:** reward ceiling 0.755–1.5 (1.0 at fortune 50); charm −0.196 to +0.40.
-**Derived limit:** a buy-and-sell loop profits when charm > 0.9 ÷ 2.1 = 0.4286. At
-presence 150 the price factor must stay below 0.00429 per point; 0.004 is just under it.
-The limit holds only while the effective talent clamp stays at or below 157 (0.004 × 107 =
-0.428); raise the clamp and the price factor must fall with it (Tuning Knobs).
+**Output Range:** reward ceiling 0.755–1.5 (1.0 at fortune 50); clamped retail charm `ch ∈ [−0.20, +0.20]` (replacing legacy unclamped `−0.196` to `+0.40`).
+**Derived limit:** under Market (`#20`) F1 `market_retail_modifiers`, `ch` clamps to `[−0.20, +0.20]` and universal combined bounds `f_buy_mod >= 0.56` (`min_buy = 0.84`) / `f_sell_mod <= 1.32` (`max_sell = 0.792`, ratio `0.792 / 0.84 = 0.9429 < 0.95`) guarantee zero Tier-1 finished-good arbitrage loops unconditionally across every `eff(mi_luc)`, standing, modifier, and `#30` haggle state (superseding the legacy unclamped presence `157` / `0.00429` bound).
 
-**Rounding:** buy and sell are computed from the exact products with the Formula I
-tolerance: buy = ⌈x − 1e-6⌉, sell = ⌊x + 1e-6⌋, so a product that is an integer in
-exact arithmetic is not pushed to the next integer by floating-point error.
+**Rounding:** buy and sell are computed from unrounded float Formula G inputs with a single final rounding using the Formula I tolerance (`buy = ⌈x − 1e-6⌉`, `sell = ⌊x + 1e-6⌋`), owned by Market (`#20`) F1.
 
-**Example:** fortune 55 → reward ceiling 1.025, alchemy crit 8.25 %. Presence 70 →
-charm 0.08, so buying costs ×1.38 and selling pays ×0.648.
+**Example:** fortune 55 → reward ceiling 1.025, alchemy crit 8.25 %. Presence 70 → `ch = +0.08`; presence 100 or 150 → `ch` clamps at `+0.20` (`market.md` F1).
 
 ### I. Stat sheet stacking and precision
 
@@ -774,8 +776,7 @@ effect kinds "root" and "ceiling_raise" were removed with the relocated mutation
 - `combat_rules.json`: `duel.khi_van_per_point` 0.001, `duel.min_win_chance` 0.02,
   `duel.max_win_chance` 0.98, `duel.injured_power_floor` 0.4.
 - `items_recipes.json`: `alchemy.khi_van_crit_per_point` 0.15 (%).
-- `session_actions.json`: `market.mi_luc_price_per_point` 0.004, `market.buy_markup` 1.5,
-  `market.sell_ratio` 0.6; `pill.toxicity_effect_divisor` 100, `pill.quality_effect_step`
+- `session_actions.json`: *(deprecated legacy `presence_price` keys `market.mi_luc_price_per_point` 0.004, `market.buy_markup` 1.5, `market.sell_ratio` 0.6 — superseded by Regional Economy `#43` `shop_price` and Market `#20` `economy.json` `shop` F1 `market_retail_modifiers`: `ch ∈ [−0.20, +0.20]`, `f_buy_floor = 0.56`, `f_sell_ceil = 1.32`)*; `pill.toxicity_effect_divisor` 100, `pill.quality_effect_step`
   0.25, `pill.realm_scale_penalty` 0.1.
 
 **`cultivation_realms.json`:**
@@ -788,7 +789,13 @@ effect kinds "root" and "ceiling_raise" were removed with the relocated mutation
 - `cultivation.ngo_tinh_divisor` 200 (owned here, Formulas J).
 
 **`character_stat_labels.json`:** every rule 15 key has an entry with its unit. Talent
-display names come from `character_attributes.json` (rule 15).
+display names come from `character_attributes.json` (rule 15). Synced craft & companion
+label/precision contracts (`#16`, `#18`, `#19`, `#20`, Approved):
+- `precision_overrides`: integer overrides `"artifact_slots": 1`, `"beast_slots": 1`, `"bonus_slots": 1`, `"talisman_stock": 1` (alongside existing `"field_plots": 1`, `"alchemy_yield": 1`).
+- `#16`: `refining_success` (flagged to rename legacy `"luyện khí success"` label to `Khí Đạo`/`Luyện Bảo` per `artifact-refining.md:589`), `refine_grade_chance` (`unit: "flat"`), `artifact_slots` (`unit: "flat"`).
+- `#18`: `talisman_success`, `talisman_power_pct`, `talisman_keep_pct`, `talisman_stock`, `talisman_ink_pct`.
+- `#19`: `taming_chance` (live key, superseding draft `taming_success`), `beast_slots` (`{"name": "beast slots", "unit": "flat"}`), `swarm_control_pct` (`{"name": "swarm control budget", "unit": "pct"}`), `companion_power_pct` (multiplicative `I`), `companion_speed_pct`, `companion_health_pct` (display label updated to `"Companion Vitality / Endurance"`, `out_of_fight`), `bonus_slots` (`{"name": "art slots", "unit": "flat"}`).
+- `#20`: `buy_price_pct`, `sell_price_pct` (Tier-1 finished retail stalls + `#30` Tier-1 finished haggle only).
 
 ## Edge Cases
 
@@ -884,9 +891,11 @@ display names come from `character_attributes.json` (rule 15).
 
 ## Dependencies
 
-Spiritual Roots, Realms & Bottlenecks, Cultivation Techniques, the Đạo Đồ and the Way
-(Đạo) have GDDs among the systems below; every other interface is provisional. When each GDD is written, it must list Character Stats in
-its own Dependencies section.
+Spiritual Roots, Realms & Bottlenecks, Cultivation Techniques, the Đạo Đồ, the Way
+(Đạo), Artifact Refining (`#16`, Approved), Talismans (`#18`, Approved), Spirit Beasts &
+Spirit Insects (`#19`, Approved), and Market & Spirit Stone Economy (`#20`, Approved)
+have GDDs among the systems below; any remaining unwritten interface is provisional. When
+each GDD is written, it must list Character Stats in its own Dependencies section.
 
 **Upstream (hard):**
 
@@ -945,6 +954,27 @@ systems split out of Combat depend on each other as follows.
   0.10). **Answered 2026-11-25** (NPC Traits Open Question 16, ruling group 12): the grade shown is the effective
   value's, with the base beside it, e.g. "Upper (base Middle, Genius +20)" (rule 5 here owns the display).
 
+**Back-links written 2026-11-29** (`#16`, `#18`, `#19`, `#20` Approved GDDs):
+- **Artifact Refining (`#16`, Approved — `design/gdd/artifact-refining.md` Rules 9–10):** stores `luyen_khi` (*Khí Đạo*)
+  mastery (`0–9`); reads `ngo_tinh`, `khi_van`, `heart_demon`, `refining_success` (`D` failure-divider; UI label flagged
+  for rename from `"luyện khí success"` to `Khí Đạo`/`Luyện Bảo`), `refine_grade_chance` (`F (pp)`, `W = 1.5`), and
+  `artifact_slots` (integer, `precision_overrides: 1`; Capability `#3` `+1` slot).
+- **Talismans (`#18`, Approved — `design/gdd/talismans.md` Rules 7–8):** stores `phu_luc` (*Phù Đạo*) mastery (`0–9`);
+  finalizes and reads `talisman_success` (`D` failure-divider), `talisman_power_pct` (`I`), `talisman_keep_pct` (`F (pp)`,
+  dampened preservation), `talisman_stock` (`F, rare`, flat integer), and `talisman_ink_pct` (`I`, lower=better).
+- **Spirit Beasts & Spirit Insects (`#19`, Approved — `design/gdd/spirit-beasts.md` Rule 11 & OQ #2):** stores `ngu_thu`
+  (*Ngự Thú*) mastery (`0–9`); closes and reads `taming_chance` (`D` failure-divider, live key superseding draft
+  `taming_success`), `beast_slots` (`F, rare`, integer, `precision_overrides: 1`, `CHARACTER_MODS.out_of_fight`),
+  `swarm_control_pct` (`I`, `CHARACTER_MODS.out_of_fight`), `companion_power_pct` (multiplicative `I`,
+  `CHARACTER_MODS.passive`), `companion_speed_pct` (`I`, `CHARACTER_MODS.passive`), `companion_health_pct` (`I`,
+  `CHARACTER_MODS.out_of_fight`, UI display label `"Companion Vitality / Endurance"`), and `bonus_slots` (`F`, integer,
+  `precision_overrides: 1`, `CHARACTER_MODS.out_of_fight`, written by `StatSheet._add_capability_mods()` for Cap `#17` `−1`).
+- **Market & Spirit Stone Economy (`#20`, Approved — `design/gdd/market.md` Rule 6 & F1):** deprecates and supersedes
+  `presence_price` with Regional Economy (`#43`) `shop_price` and Market (`#20`) F1 `market_retail_modifiers` (clamped
+  `ch ∈ [−0.20, +0.20]` + universal bounds `f_buy_mod >= 0.56` / `f_sell_mod <= 1.32`, matching `entities.yaml:237`);
+  activates `buy_price_pct` and `sell_price_pct` strictly for Tier-1 finished retail stalls + `#30` Tier-1 finished
+  haggle only.
+
 ## Tuning Knobs
 
 Ranges marked *derived* follow from another constraint in this GDD or an approved one.
@@ -953,7 +983,7 @@ Ranges marked *derived* follow from another constraint in this GDD or an approve
 |---|---|---|---|
 | `roll.mean` / `roll.sd` | 45 / 16 | 40–50 / 12–20 | Talent rarity: Supreme 0.54 %, Heavenly 0.033 % |
 | `grade_bands` | 30 / 60 / 85 / 99 / 100 | keep in order | How talents are labelled |
-| Effective talent clamp | 1–150 | upper 120–157; *derived*: presence above 157 with `mi_luc_price_per_point` 0.004 lets buy-sell loops profit (charm 0.4286 at 157). Raising the clamp past 157 needs the price knob lowered to ≤ 0.4286 ÷ (clamp − 50) | How far modifiers can push a talent |
+| Effective talent clamp | 1–150 | upper 120–157 (legacy `presence_price` loop constraint superseded 2026-11-29 by Market `#20` F1 `ch ∈ [−0.20, +0.20]` clamp and universal `0.56`/`1.32` bounds) | How far modifiers can push a talent |
 | `stage_power_step` (Realms & Bottlenecks) | 0.15 | 0.10–0.20; *derived* hard limit < 0.244 | The in-realm ladder against the great-breakthrough jump |
 | Realm multipliers and bases | as Formulas C | each realm ratio ≥ (1 + 3 × step)² (*derived*) | Realm jumps |
 | `than_thuc_per_than_hon`, `khi_huyet_per_can_cot` | 1.0, 10 | ±50 % | How much soul strength and physique matter |
@@ -976,7 +1006,7 @@ Ranges marked *derived* follow from another constraint in this GDD or an approve
 | `field_plots_per_purity` | 0.04 | 0.02–0.06 (a guess) | Land; `max_plots` removed 2026-11-10 (no caps) |
 | Fortune reward ceiling | 0.75 + 0.005 × fortune | base 0.6–0.9 | LLM reward size |
 | Fortune in checks, duels | 0.002, 0.001 per point | 0–0.004, 0–0.002 | Luck against skill |
-| `mi_luc_price_per_point` | 0.004 | 0.002–0.004; *derived*: ≤ 0.4286 ÷ (effective talent clamp − 50), which is 0.00429 at clamp 150, or buy-sell loops profit | Prices |
+| `mi_luc_price_per_point` *(deprecated legacy `presence_price`)* | 0.004 | Superseded 2026-11-29 by Regional Economy (`#43`) `shop_price` and Market (`#20`, Approved) F1 `market_retail_modifiers` (`ch = clamp((eff(mi_luc) − 50) × 0.004, −0.20, +0.20)`, universal `f_buy_mod >= 0.56` / `f_sell_mod <= 1.32`) | Tier-1 finished retail prices (`#20`) |
 | Precision grid | 0.1 / 0.01 / 1 | fixed (Đạo Đồ, Formulas F) | Stacking |
 | `ngo_tinh_divisor` | 200 | 150–300 | How much comprehension speeds cultivation: ×1.225 at 45 (200), ×1.30 at 45 (150). Moving it moves every realm's years (Realms years table) |
 | `bonus_curves` (was `bonus_ceilings`) | `herb_growth_pct` 10, `lifespan_frac` 0.15 as curve scales; `alchemy_success` now dampens failure (2026-11-10) | `herb_growth_pct` k 5–10 and `lifespan_frac` 0.10–0.15, at most the current values until the bot run (AC-CG-60) confirms headroom; *derived*: the derived limit is Realms' `bonus_ceiling_target`: with `gate_factor` set to 1, each gate's birth-mix mean S at the reference stack through the curves, best plot play and one talisman ≤ 0.45, measured ≤ 0.48 (Realms AC-CG-60), which owns the computed figures. The target covers lives without extra plots; those are builds outside the target, per Realms AC-CG-60. Penalties apply after the curve (rule 14) | How far a dedicated alchemy build can push breakthrough odds and lifespan |
@@ -1019,6 +1049,10 @@ These apply to the Debug Terminal now and to the Game UI later.
 | `design/gdd/dao-do.md` | Dao mark modifiers, stat weights and precision (Formulas F), capabilities #4 and #25, the tree's breakthrough curve (`tree_breakthrough_k`) |
 | `design/gdd/linh-can.md` | Element purities, base element count, root variant role lines and the generating-pair `cultivation_speed_pct` modifiers that enter the sheet |
 | `design/gdd/cong-phap.md` | Technique bonuses through the provider interface, `tech_power` (Formulas C), and the slot-dependent lifespan years that Realms rule 14's confirmation covers |
+| `design/gdd/artifact-refining.md` (`#16`, Approved) | `luyen_khi` mastery (0–9), `refining_success` (`D`, `Khí Đạo`/`Luyện Bảo` label rename), `refine_grade_chance` (`F (pp)`), `artifact_slots` (Cap `#3` `+1` slot, `precision_overrides: 1`) |
+| `design/gdd/talismans.md` (`#18`, Approved) | `phu_luc` mastery (0–9), finalized keys `talisman_success` (`D`), `talisman_power_pct` (`I`), `talisman_keep_pct` (`F (pp)`), `talisman_stock` (`F`, integer), `talisman_ink_pct` (`I`, lower=better) |
+| `design/gdd/spirit-beasts.md` (`#19`, Approved) | `ngu_thu` mastery (0–9), finalized keys `taming_chance` (`D`, superseding `taming_success`), `beast_slots` (`precision_overrides: 1`), `swarm_control_pct`, `companion_power_pct` (multiplicative `I`), `companion_speed_pct`, `companion_health_pct` (`"Companion Vitality / Endurance"`, `out_of_fight`), `bonus_slots` (`precision_overrides: 1`, Cap `#17` `−1`) |
+| `design/gdd/market.md` (`#20`, Approved) & `regional-economy-trade.md` (`#43`) | Supersedes `presence_price` via `#43` `shop_price` and `#20` F1 `market_retail_modifiers` (`ch ∈ [−0.20, +0.20]`, universal `0.56`/`1.32` bounds); activates `buy_price_pct`/`sell_price_pct` for Tier-1 finished stalls + `#30` Tier-1 finished haggle only |
 | `design/glossary.md` | Terms |
 | `assets/data/character_attributes.json`, `character_stat_labels.json`, `character_elements.json` | The data this GDD's keys change |
 | `src/gameplay/character/stat_sheet.gd`, `character_rules.gd`, `src/gameplay/items/pill_effects.gd` | The code that builds this GDD |
@@ -1249,17 +1283,10 @@ Drafted with `qa-lead`, which recomputed every GDD number in double precision.
   - A fortune check omits the fortune term: fortune 70, difficulty 50 → 0.70, not 0.74.
   - The chance clamps to 0.95 and 0.05.
   - Duel fortune 80 against 30 → +0.05, kept within 0.02–0.98.
-- **AC-CS-44** [Logic] Formula H, presence, on value 1,000.
-  - Presence 70 → buy 1,380, sell 648.
-  - Presence 150 → buy 900, sell 840; no loop profit.
-  - Presence 1 → value 1 sells for 1.
-  - Value 100 at charm 0.08 → buy ⌈138⌉ = 138, sell ⌊64.8⌋ = 64.
-  - The attitude term published is presence − 50.
-  - A product that is exactly an integer in exact arithmetic is not pushed up or down by
-    floating-point error (the 1e-6 tolerance): value 1,000 at presence 150 buys for exactly
-    900, not 901.
-  - At every effective presence from 1 to 157 and values 1–10,000, the buy price is never
-    below the sell price.
+- **AC-CS-44** [Logic] Formula H, presence (`presence_price` pricing **deprecated / superseded 2026-11-29** by Regional Economy `#43` `shop_price` and Market `#20` F1 `market_retail_modifiers`, `entities.yaml:237` — active retail pricing & anti-arbitrage verification owned by `market.md` `AC-MK-07a` / `AC-MK-07b` with clamped `ch ∈ [−0.20, +0.20]` and universal bounds `f_buy_mod >= 0.56` / `f_sell_mod <= 1.32`).
+  - **Active:** The NPC attitude term published is `eff(mi_luc) − 50`.
+  - **Active:** Retail charm clamps cleanly to `ch = clamp((eff(mi_luc) − 50) × 0.004, −0.20, +0.20)` (presence 70 → `+0.08`; presence 100 and 150 both clamp to `+0.20`; presence 1 → `−0.196`).
+  - *(Legacy `presence_price` baseline on value 1,000, superseded by `AC-MK-07a`/`AC-MK-07b`)*: presence 70 → buy 1,380, sell 648; presence 1 → value 1 sells for 1; single-rounded Formula I `1e-6` tolerance keeps exact integer products exact, and buy never falls below sell.
 
 **Persistence**
 

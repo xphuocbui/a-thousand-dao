@@ -858,14 +858,18 @@ formulas:
     source: design/gdd/item-database.md
     referenced_by:
       - design/gdd/item-database.md
+      - design/gdd/artifact-refining.md
+      - design/gdd/talismans.md
+      - design/gdd/spirit-beasts.md
+      - design/gdd/market.md
     variables:
       - kind_rank
       - kind_offset
     output_range: [1, 6]
     expression: "rarity = kind_rank + kind_offset[kind], clamped by lint to 1..rarity_max; pill band = 1 + edges strictly below price"
-    notes: "Offsets: herb 0, material 1, artifact 1, technique 2, pill 1, talisman 1, treasure 0."
+    notes: "Offsets: herb 0, material 1, artifact 1, technique 2, pill 1, talisman 1, treasure 0, diagram_manual: 0 (grade+1), artifact_blueprint: 2, talisman_pattern: 0, is_phu_bao (tier+2), beast_egg: 0, insect_brood: 1, storage: 0."
     added: 2026-11-06
-    revised: ""
+    revised: "2026-11-29"
   - name: herb_potency
     status: active
     source: design/gdd/item-database.md
@@ -921,15 +925,16 @@ formulas:
       - design/gdd/item-database.md
       - design/gdd/trade-goods.md
       - design/gdd/artifact-refining.md
+      - design/gdd/market.md
     variables:
       - grade
       - tier
       - base
     output_range: "see item-database.md Formulas D"
-    expression: "scale = power_mult*power_scale; attack = base.attack*scale; defense = base.defense*scale; value = int(base_value*value_mult*value_scale); than_thuc_cost = base*than_thuc_mult"
-    notes: "Built."
+    expression: "scale = power_mult*power_scale; attack = base.attack*scale; defense = base.defense*scale; value = max(1, round_half_up(base_value*value_mult*value_scale))"
+    notes: "Built. Uses max(1, round_half_up(base_value*value_mult*value_scale)) under Option A grade.value_mult = [1.0, 1.35, 1.9, 2.8, 4.0] (replacing legacy int(base_value*value_mult*value_scale) and obsolete than_thuc_cost)."
     added: 2026-11-06
-    revised: ""
+    revised: "2026-11-29"
   - name: default_role
     status: active
     source: design/gdd/item-database.md
@@ -2930,6 +2935,7 @@ formulas:
       - design/gdd/item-database.md
       - design/gdd/combat.md
       - design/gdd/combat-defence.md
+      - design/gdd/dao-do.md
     variables:
       - natal_seasons
       - seasons_per_year
@@ -3215,6 +3221,7 @@ formulas:
       - design/gdd/spirit-beasts.md
       - design/gdd/combat.md
       - design/gdd/effects.md
+      - design/gdd/dao-do.md
     variables:
       - N_eff
       - N_ref
@@ -3256,6 +3263,7 @@ formulas:
       - design/gdd/market.md
       - design/gdd/modifiers.md
       - design/gdd/regional-economy-trade.md
+      - design/gdd/npc-interaction-dialogue.md
     variables:
       - b_pct
       - s_pct
@@ -4263,9 +4271,9 @@ constants:
       - design/gdd/dao-do.md
     value: 25
     unit: capabilities
-    notes: "Authored catalogue (Đạo Đồ rule 17); each sits on a notable or keystone with cap_realm_min Core Formation. Six have effects.md records; the rest are provisional one-liners (re-review D-R1, 2026-11-10). The sealed-cluster placement is retired."
+    notes: "Authored catalogue (Đạo Đồ rule 17); each sits on a notable or keystone with cap_realm_min Core Formation. Capabilities #3, #13, #16, and #17 now follow their Approved #16/#18/#19 host GDDs and (#16, #17) are mutually exclusive rival keystones. Six have effects.md records; the rest are provisional one-liners (re-review D-R1, 2026-11-10). The sealed-cluster placement is retired."
     added: 2026-11-03
-    revised: ""
+    revised: "2026-11-29"
   - name: road_purity
     status: active
     source: design/gdd/dao-do.md
@@ -6839,11 +6847,12 @@ constants:
     source: design/gdd/item-database.md
     referenced_by:
       - design/gdd/item-database.md
+      - design/gdd/market.md
     value: "items_sets.json"
     unit: data file
-    notes: "Item DB rule 22: the set records (id, name, pieces, bonus lines, full-set Effect). Proposals in design/world/depth/**/*.items.json. (world-depth rulings, design/world/depth/DECISIONS-2026-11-25.md)"
+    notes: "Item DB rule 22: the set records (id, name, pieces, bonus lines, full-set Effect) with cached reverse index ItemSets.set_of(gd, named_id). Proposals in design/world/depth/**/*.items.json. (world-depth rulings, design/world/depth/DECISIONS-2026-11-25.md)"
     added: 2026-11-25
-    revised: ""
+    revised: "2026-11-29"
   - name: artifacts_max
     status: active
     source: design/gdd/world-generation.md
@@ -7325,6 +7334,7 @@ constants:
     referenced_by:
       - design/gdd/artifact-refining.md
       - design/gdd/cave-abode.md
+      - design/gdd/dao-do.md
     value: {slots: 1, stat: "refining_furnace", material_elements: ["hoa", "kim"], seasons_per_level: 0, cost_lt: 1000, cost_growth: 2.5, upkeep: 15, fade_seasons: 2, success_per_level: 4, grade_heat_per_level: 0.08, fuel_cut_raw_per_level: 0.03}
     unit: Cave Abode layer-1 work
     notes: "Artifact Refining Rule 4, F8. Two-step caller pre-guards matching map_works.gd:72-74 (c.location_id == c.home_id, not entry.get(\"left\", false), level > 0) before uncapped CaveAbode.eff_level (cave_abode.gd:119-125) 1-slot upkept Cave Abode layer-1 work (Địa Hỏa Lò); seasons_per_level: 0 matching live upkept works; mixed-element MapWorks.build units (hoa/kim rarity >= 2); active only at home (not portable via Cap #14); feeds asymptotic fuel_cut (< 0.40); direct c.linh_thach deduction via MapWorks.build/upkeep outside MoneyLedger (map_works.gd:202, 248; cave-abode.md Rule 14). Guess."
@@ -7423,6 +7433,7 @@ constants:
     referenced_by:
       - design/gdd/talismans.md
       - design/gdd/cave-abode.md
+      - design/gdd/dao-do.md
     value: {stat: "talisman_altar", slots: 1, cost_lt: 800, cost_growth: 2.4, upkeep: 12, materials_per_level: 1, rarity_min: 2, material_elements: ["thuy", "moc"], fade_seasons: 2, seasons_per_level: 0, success_per_level: 4, ink_cut_per_level: 0.03, yield_half_k: 10}
     unit: Cave Abode layer-1 work
     notes: "Talismans rule 4, F1, F2, F6. Uncapped 1-slot upkept Cave Abode work (Phù Án), priced proportionally (0.8x earth_fire_furnace / talisman_hall); active via CaveAbode.eff_level (cave-abode.md:67-68: Active, Fading while level > 0, raise-in-progress Building); non-stacking with sect talisman_hall; p_altar = altar_level_eff / (altar_level_eff + 10); upkeep uses Cave Abode F2 ceil(snappedf(..., 0.000001)) rounding (cave_abode.gd:38) with tho_cut, paid by direct MapWorks deduction c.linh_thach -= cost/bill (map_works.gd:202, 248) outside M (never decrementing m_books.player_net without a burn line; NO burn_abode)."
@@ -7494,6 +7505,7 @@ constants:
     referenced_by:
       - design/gdd/spirit-beasts.md
       - design/gdd/cave-abode.md
+      - design/gdd/dao-do.md
     value: {stat: "beast_pen", slots: 1, cost_lt: 250, cost_growth: 2.4, upkeep: 4, fade_seasons: 4, seasons_per_level: 0, materials_per_level: 1, rarity_min: 2, growth_pct_per_level: 12, swarm_breed_pct_per_level: 8, taming_per_level: 4, feed_cut_per_level: 0.03, extra_colony_slots: 1}
     unit: Cave Abode layer-1 work
     notes: "Spirit Beasts rule 4, F2-F5. Uncapped 1-slot upkept Cave Abode work (Linh Thú Viên) with split pen_eff_here (at-home growth/breed/taming/feed) vs has_active_pen (+1 colony slot & 0 dormancy decay whenever Active/Fading; heirloom_locked colonies are also decay-exempt and pause dormant_seasons), non-portable under Cap #14, MapWorks Rule 14 purse deduction (no burn_abode)."
@@ -7560,5 +7572,29 @@ constants:
     value: {period_years: 4, stagger_mod_seasons: 16, announce_seasons: 4, lots_min: 4, lots_max: 8, max_npc_bidders: 8, consign_max_lots: 2, house_fee: 0.10, listing_fee_rate: 0.02, house_reserve_mult: 1.15, npc_reserve_mult: 0.90, min_bid_step_pct: 0.05, min_bid_step_lt: 10, pawn_rate: 0.55, pawn_season_pool_frac: 0.25, barter_bid_cap: 1.15, barter_ask_mult: 1.25, auction_bid_cap: 1.35, showcase_markup: 1.80, max_uses_upgrade_cap: 0.79, auction_resale_lock_seasons: 4, auction_resale_barter_cap: 0.80, barter_min_band: "warm", tier2_class_mult: [1.00, 1.20, 1.45], grade_value_mult_option_a: [1.0, 1.35, 1.9, 2.8, 4.0], sect_support_frac: 0.15}
     unit: Tier-2 Pavilion & Periodic Auctions
     notes: "Market rule 10, F6-F8. Quadrennial staggered Great-Seat/City auctions with player-side reserved_listing_fee escrow + Two-way Van Bao Lau Pavilion Desk (Pawn 0.55x / Showcase 1.80x), 5-band no-flip hierarchy (0.55 < 1.15 < 1.215 < 1.25 < 1.80), max_uses_upgrade_cap: 0.79 on Barter & player-consigned max_uses pills (House consignor_id == '' Great-Seat lots use 1.35; NPC consignment of max_uses banned), <= 15% surplus sect-backed Elder bidding, exact MoneyLedger gap==0 conservation."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: grade_value_mult
+    status: active
+    source: design/gdd/item-database.md
+    referenced_by:
+      - design/gdd/item-database.md
+      - design/gdd/artifact-refining.md
+      - design/gdd/market.md
+    value: [1.0, 1.35, 1.9, 2.8, 4.0]
+    unit: multiplier per grade
+    notes: "Option A grade.value_mult across item grades (used by Item DB, Artifact Refining, and Market)."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: diagram_manual_base_value
+    status: active
+    source: design/gdd/item-database.md
+    referenced_by:
+      - design/gdd/item-database.md
+      - design/gdd/formations.md
+      - design/gdd/market.md
+    value: [40, 200, 1200, 6000, 30000]
+    unit: linh thach
+    notes: "Base value per grade for diagram_manual items."
     added: 2026-11-29
     revised: "2026-11-29"

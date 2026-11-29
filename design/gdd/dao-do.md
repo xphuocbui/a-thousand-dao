@@ -17,8 +17,8 @@
 > Kinh Mạch points → Đạo Đồ points. Not The Way (Đạo): the two stay separate systems. Text only; no rule changed.
 > **Creative Director Review (CD-GDD-ALIGN)**: skipped (Lean mode)
 > **Author**: user + Claude
-> **Last Updated**: 2026-11-28 (synced for shipped v5 loader, `DaoDoScreen` UI, and `AC-KMD-60` frozen-map measurements)
-> **Last Verified**: 2026-11-28
+> **Last Updated**: 2026-11-29 (applied Approved `#16`/`#18`/`#19`/`#20` back-links: Capabilities `#3`, `#13`, `#14`, `#16`, `#17`, `#16`/`#17` mutual exclusivity, Dependencies & Cross-References)
+> **Last Verified**: 2026-11-29
 > **Implements Pillar**: Pillar 1 (Your Dao, Your Name), Pillar 3 (Power Is Built, Not Given); touches Pillar 2 (Every
 > Number Is Bounded and Visible)
 
@@ -234,20 +234,22 @@ their values and ranges are in Formulas.
 
 16. **A capability** is a rule change, not a stat: it lets the character do something the rules otherwise forbid.
     Its rule text, numbers and closing cost move to `effects.md` (user decision 2026-11-10). Six have records there
-    (#5, #9, #11, #15, #17, #25); until the others do, their one-line rule from the 2026-11-05 catalogue stands here,
-    marked provisional (user decision 2026-11-10, re-review D-R1), and #22 and #23 keep their numbers in Formulas E2. This GDD owns the placement: which notable or keystone holds which capability, in
+    (#5, #9, #11, #15, #17, #25), and #3, #13, #16 and #17 now follow their Approved host GDDs (`artifact-refining.md`
+    #16, `talismans.md` #18, `spirit-beasts.md` #19) pending final `effects.md` sync; until the remaining entries have
+    records, their one-line rule from the 2026-11-05 catalogue stands here, marked provisional (user decision 2026-11-10,
+    re-review D-R1), and #22 and #23 keep their numbers in Formulas E2. This GDD owns the placement: which notable or keystone holds which capability, in
     `dao_do_capabilities.json`, and the capability-set contract (Character Stats stores the set). A capability
     notable carries a realm minimum of Core Formation (`cap_realm_min`), so none can affect the first two
     breakthroughs; this replaces the old sealed-cluster size gate. Opening it grants the capability for the rest of
     the life. Placements are part of the content pass.
-17. **The launch catalogue** (25 entries; a row with an `effects.md` record follows it, and #1, #4, #17 and #25 follow
+17. **The launch catalogue** (25 entries; a row with an `effects.md` record or Approved host GDD follows it, and #1, #4, #17 and #25 follow
     `effects.md` where the two texts differed; the rest are provisional one-liners until their records exist):
 
     | # | Capability | System touched | Rule and closing cost |
     |---|---|---|---|
     | 1 | Twin Arms in Harmony (Song Khí Hợp Bích) | Magic treasures, Combat | **Provisional:** Two magic treasures (pháp bảo) of the same kind work as a pair: both at full power, +15% attack for the pair; closing cost set at the content pass |
     | 2 | Divided Divine Sense (Thần Thức Phân Hóa) | Magic treasures, Character Stats | **Provisional:** `artifact_slots` +1 and +20% divine sense; closing cost set at the content pass |
-    | 3 | Treasure Nurtured Within (Dưỡng Bảo Nội Thể) | Magic treasures | **Provisional:** One chosen magic treasure is nurtured within the body: it takes no item slot (+1 extra slot; Item Database rule 11, user decision 2026-11-13, replacing "costs no divine sense", which no piece pays now) and grows +1% per year carried, up to +50%; choosing another, or unequipping it, restarts the growth; closing cost set at the content pass |
+    | 3 | Treasure Nurtured Within (Dưỡng Bảo Nội Thể) | Magic treasures (Artifact Refining #16, Approved) | Per Approved `artifact-refining.md` (Rule 9, F7): `+1` extra `artifact_slots` and `2×` seasonal `natal_seasons` nourishment rate (`natal_seasons += 2` per active season at Step 9b into uncapped `natal_mult = 1 + 0.05 × sqrt(natal_seasons / 4)`), subsuming legacy `nurture_years`. *Open ratification (`artifact-refining.md` OQ #3):* confirm attuned-only vs. unconditional `+1` `artifact_slots` gating (live `equip_slots.gd:90–92` currently grants `+1` unconditionally when `c.has_capability(3)`) and v5 tree-Effect / closing-cost mapping |
     | 4 | Blood Commands Spirit (Huyết Ngự Linh) | Character Stats, Combat | **Provisional:** 20% of vitality counts as spiritual power; below 30% vitality, −20% in combat; closing cost set at the content pass |
     | 5 | Soul Leaves the Body (Linh Hồn Xuất Khiếu) | Event Engine, Realms | effects.md record (one-liner: Once per realm, survive a death in an event at 5% vitality, losing one stage) |
     | 6 | Twin Technique Cultivation (Song Tu Công Pháp) | Cultivation Techniques (Công Pháp) | **Provisional:** Cultivate a second cultivation technique at 50% speed with its full bonuses; closing cost set at the content pass |
@@ -257,11 +259,11 @@ their values and ranges are in Formulas.
     | 10 | Divided Furnace Flame (Đan Hỏa Phân Lô) | Alchemy (Luyện Đan) | **Provisional:** Brew two recipes in one season; closing cost set at the content pass |
     | 11 | Strange Pill Reborn (Dị Đan Hóa Sinh) | Alchemy | effects.md record (one-liner: A failed brew has a 30% chance of a random mutated pill within budget instead of ash) |
     | 12 | Hundred Herbs Kept Alive (Bách Thảo Tàng Linh) | Herbs | **Provisional:** Harvested herbs keep aging in the bag at half speed; closing cost set at the content pass |
-    | 13 | Endless Talismans (Phù Lục Bất Tận) | Talismans (Phù Lục) | **Provisional:** 30% chance a used talisman is not consumed; closing cost set at the content pass |
-    | 14 | Portable Cave Abode (Động Phủ Tùy Thân) | Formations (Trận Pháp), Spirit Fields | **Provisional:** Formations and spirit fields work wherever the character is; the field can be tended anywhere; closing cost set at the content pass |
+    | 13 | Endless Talismans (Phù Lục Bất Tận) | Talismans (Phù Lục, #18 Approved) | Per Approved `talismans.md` (Rule 7, F4): grants `+30` `talisman_keep_pct` on the character sheet feeding F4's uncapped dampened preservation curve `p_keep = keep_raw / (keep_raw + 100)` (`23.08%` standalone; never applies to *Phù Bảo*). *Open migration (`talismans.md` OQ #3):* retire special-case `has_capability(13)` check in `talismans.gd`; closing cost pending `effects.md` record |
+    | 14 | Portable Cave Abode (Động Phủ Tùy Thân) | Formations (Trận Pháp), Spirit Fields | **Provisional:** Formations and spirit fields work wherever the character is; the field can be tended anywhere; closing cost set at the content pass. **Non-portable Cave Abode layer-1 works (ratified by Approved `#16`/`#18`/`#19`):** `earth_fire_furnace` (`#16` Rule 4), `talisman_altar` (`#18` Rule 4), and `beast_pen` (`#19` Rule 4) do **not** travel with `#14` (for `beast_pen`, local at-home `pen_eff_here` bonuses apply at home only [`0` away], while persistent `has_active_pen` protects `+1` Colony Slot and `0` dormancy decay anywhere whenever Active/Fading) |
     | 15 | Formation Within a Formation (Trận Trung Trận) | Formations | effects.md record (one-liner: Formations may exceed their maximum by 2 levels; upkeep for those levels ×2) |
-    | 16 | Ten Thousand Beasts, One Heart (Vạn Thú Đồng Tâm) | Spirit Beasts (Linh Thú) | **Provisional:** +2 spirit beasts (linh thú) kept; loyalty never drops below 30; closing cost set at the content pass |
-    | 17 | Beast Soul Union (Thú Hồn Hợp Thể) | Spirit Beasts, Combat | effects.md record (one-liner: The strongest spirit beast adds its full combat power (chiến lực) instead of half) |
+    | 16 | Ten Thousand Beasts, One Heart (Vạn Thú Đồng Tâm) | Spirit Beasts (Linh Thú, #19 Approved) | Per Approved `spirit-beasts.md` (Rule 11): `+2` Beast Slots, loyalty floor `30` on all owned Spirit Beasts, `+1` Colony Slot, `+50%` `swarm_control_pct` (obeys `#19` Rule 5's max `1` living / `1` combat-active `+1` realm Spirit Beast cap). **Closes:** `−15%` owner non-companion `art`/`basic` damage (`dmg_more: -0.15` on `kind: "art"` and `kind: "basic"`) and `+15%` owner art *linh lực* cost via `cost_red: -0.15` (3 explicit `"mod"` actions on `"on": "always"`). **Mutually exclusive with `#17`** (`AC-EF-32` / `AC-SB-13`) |
+    | 17 | Beast Soul Union (Thú Hồn Hợp Thể) | Spirit Beasts (#19 Approved), Combat | Per Approved `spirit-beasts.md` (Rule 11) & `effects.md:721`: `×2` base strike share on the owner's sole deployed companion (`0.35 → 0.70` Spirit Beast; `0.45 → 0.90` `c_swarm_base` ONLY on a sole Insect Swarm, `payload_scale` stays `1×`), unlocking `+1` realm advancement eligibility on that Spirit Beast (`+20%` compile-time Natal synergy bonus `cap17_natal_bonus` when combined with a Natal Spirit Beast, holding the realm ceiling strictly at `owner.realm_index + 1`). **Closes:** `bonus_slots: -1` (`−1` art slot routed via `StatSheet._add_capability_mods()` and validated via `max_art_slots = max(1, slots_by_realm[r] + bonus_slots)` in `BuildFileCompiler`/`fight.py`), `max_companions: 1` (only one companion fights; unlocking `#17` and subsequent `try_tame`/`hatch_beast`/`hatch_insect` auto-bench extras so `Blind` ambushes never brick; `AC-EF-62`). **Mutually exclusive with `#16`** (`AC-EF-32` / `AC-SB-13`) |
     | 18 | Reading Heaven's Secrets (Thiên Cơ Diễn Toán) | Event Engine | **Provisional:** See every choice's success and failure outcomes before choosing; closing cost set at the content pass |
     | 19 | Child of Fortune (Khí Vận Chi Tử) | Event Engine | **Provisional:** Once per realm, reroll a failed event check; closing cost set at the content pass |
     | 20 | Concealed Breath (Liễm Tức Ẩn Thân) | Event Engine, NPCs | **Provisional:** Others see the character two stages lower; hostile events −30% frequency; closing cost set at the content pass |
@@ -271,7 +273,7 @@ their values and ranges are in Formulas.
     | 24 | Mutation Awakening (Biến Dị Khai Mở) | Spiritual Root | **Provisional:** Each completed realm breakthrough gives one more roll to every unowned, non-declined derived variant root (biến dị) whose requirement is met (Spiritual Roots rule 10; pricing open, see its Open Question 3); closing cost set at the content pass |
     | 25 | Heart Demon Turned to Strength (Tâm Ma Hóa Lực) | Heart Demon, Combat | effects.md record (one-liner: Heart demon above 50 adds attack (+heart demon ÷ 2 %); backlash chance ×2) |
 
-    #14 sits between the Formations and Spirit Fields districts (Earth and Wood), where it reads as both.
+    #14 sits between the Formations and Spirit Fields districts (Earth and Wood), where it reads as both; it does not make Cave Abode layer-1 crafting/housing works (`earth_fire_furnace`, `talisman_altar`, `beast_pen`) portable.
 
     Capabilities 22 and 23 act on breakthrough odds. Each is usable once per realm, and at most one of them acts per
     realm step. #22's gain is capped, and #23 costs the greater of 10 years and 5% of the realm's lifespan
@@ -280,7 +282,9 @@ their values and ranges are in Formulas.
     applies to NPCs too.
 18. **Capabilities do not stack with themselves.** A capability is held or not. Two
     capabilities that touch the same number apply in catalogue order, and each
-    catalogue entry names any capability it cannot be combined with.
+    catalogue entry names any capability it cannot be combined with. **Capabilities `#16` (*Ten Thousand Beasts, One
+    Heart*) and `#17` (*Beast Soul Union*) are explicitly mutually exclusive rival keystones** (`spirit-beasts.md`
+    Rule 11, `AC-EF-32`, `AC-SB-13`): taking one locks out the other.
 
 **Growing the map**
 
@@ -760,7 +764,9 @@ fill keys, `variant_sector_size` and the H2–H4 keys.
 - **If a capability has nothing to act on** (e.g. +1 magic treasure [pháp bảo] slot with no magic treasure): it is
   held and listed, with no effect until it can act.
 - **If two held capabilities are marked incompatible:** the notable that grants the second can still be opened for
-  its stats; its capability is shown as suppressed while the first is held.
+  its stats; its capability is shown as suppressed while the first is held. *(Exception for rival keystones declared
+  mutually exclusive under `effects.md` `AC-EF-32` — specifically Capabilities `#16` and `#17` per Spirit Beasts `#19`
+  Rule 11 / `AC-SB-13`: taking the second rival keystone is rejected outright rather than suppressed.)*
 - **If #5 Soul Leaves the Body would trigger on death by old age:** it does not; it covers deaths in events and
   fights only.
 - **If #23 Burning Life to Break Through's burn cost is equal to or greater than the remaining lifespan:** the retry is
@@ -788,9 +794,11 @@ fill keys, `variant_sector_size` and the H2–H4 keys.
 ## Dependencies
 
 Spiritual Roots, Character Stats, Realms & Bottlenecks, Cultivation Techniques, the Way, the Modifier System, the
-Effects System, Combat (with Damage Types and Defence & Healing), the Item Database, Quests and Heavenly Tribulation
-have GDDs. Every other system below has none yet, so its interface is provisional; when its GDD is written, it must
-list the Đạo Đồ in its own Dependencies section.
+Effects System, Combat (with Damage Types and Defence & Healing), the Item Database, Quests, Heavenly Tribulation,
+**Artifact Refining (`#16`, Approved)**, **Talismans (`#18`, Approved)**, **Spirit Beasts & Spirit Insects (`#19`,
+Approved)**, and **Market & Spirit Stone Economy (`#20`, Approved)** have GDDs (alongside the other Approved system
+GDDs in `systems-index.md`). Every system below that still lacks a GDD keeps a provisional interface; when its GDD is
+written, it must list the Đạo Đồ in its own Dependencies section.
 
 **Upstream: this system cannot work without them (hard)**
 
@@ -830,14 +838,14 @@ list the Đạo Đồ in its own Dependencies section.
 set, the same way they read stat modifiers; this breaks what would otherwise be cycles with the upstream hosts. Each
 capability is owned by exactly one host (all 25 appear once):
 
-- Magic treasures (inside Artifact Refining #16): #1, #2, #3
+- Magic treasures (inside Artifact Refining `#16`, Approved): #1, #2, #3 (`+1` `artifact_slots` + `2×` `natal_seasons`; OQ #3 open on attuned-only vs. unconditional slot gating)
 - Cultivation Techniques #9: #6
 - Time & Turn #4: #7, #8
 - Alchemy #15: #10, #11
 - Spirit Herbs & Spirit Fields #14: #12
-- Talismans #18: #13
-- Formations #17: #14 (publishes a location-independent flag that Spirit Fields reads), #15
-- Spirit Beasts #19: #16, #17
+- Talismans `#18` (Approved): #13 (`+30` `talisman_keep_pct` → dampened `p_keep = 23.08%`; OQ #3 migration from special-case `has_capability(13)`)
+- Formations #17: #14 (publishes a location-independent flag that Spirit Fields reads; non-portable for Cave Abode layer-1 works `earth_fire_furnace` `#16`, `talisman_altar` `#18`, and `beast_pen` `#19`), #15
+- Spirit Beasts & Spirit Insects `#19` (Approved): #16, #17 (mutually exclusive rival keystones, `AC-EF-32` / `AC-SB-13`)
 - Event Engine #23: #5, #18, #19, #20
 - Travel & Map #25: #21
 - Realms & Bottlenecks #8: #9 (Combat reports the knockout; the heart demon change goes through Character Stats),
@@ -854,6 +862,12 @@ Techniques (seal lists), LLM Game Master (fills), Progression Edges (NPC unseals
 **Back-link written 2026-11-25** (world-depth rulings): **Sects & Missions** (#26, rule 20b) gives each sect lineage a
 `tree_route` of 2–4 notable ids that NPC build generation prefers for that sect's members. It reads node ids only; the
 tree is unchanged (ruling group 4: wishes that add nodes go onto items, sets and techniques instead).
+
+**Back-links written 2026-11-29** (Approved `#16`, `#18`, `#19`, `#20` sync):
+- **Artifact Refining (`#16`, Approved):** ratified Capability `#3` (*Treasure Nurtured Within*: `+1` `artifact_slots` + `2×` `natal_seasons`, `artifact-refining.md` Rule 9 & OQ #3) and confirmed `earth_fire_furnace` is non-portable under Capability `#14` (Rule 4).
+- **Talismans (`#18`, Approved):** ratified Capability `#13` (*Endless Talismans*: `+30` `talisman_keep_pct` → dampened `p_keep = 23.08%`, `talismans.md` Rule 7, F4 & OQ #3) and confirmed `talisman_altar` is non-portable under Capability `#14` (Rule 4).
+- **Spirit Beasts & Spirit Insects (`#19`, Approved):** finalized Capabilities `#16` and `#17` as mutually exclusive rival keystones with explicit closing costs and Cap `#17` auto-bench (`spirit-beasts.md` Rule 11, OQ #2, `AC-EF-32` / `AC-SB-13`), and confirmed `beast_pen` is non-portable under Capability `#14` (`pen_eff_here` at home only; `has_active_pen` protects colony slots & `0` dormancy decay anywhere while Active/Fading, Rule 4).
+- **Market & Spirit Stone Economy (`#20`, Approved):** reads Đạo Đồ `buy_price_pct` / `sell_price_pct` modifiers indirectly through Character Stats (`#7`) and triggers deterministic `ensure_stock` after Capability `#21` `blink()` destination updates (`market.md` Rule 2).
 
 ## Tuning Knobs
 
@@ -932,6 +946,10 @@ These apply to the Debug Terminal now and to the Game UI later.
 | `src/gameplay/dao_do/dao_do_tree.gd`, `src/ui/dao_do/dao_do_screen.gd` | Shipped v5 loader (`DaoDoTree.load_map()`, ADR-0004) and PoE-style full-screen Godot tree UI (`DaoDoScreen`, `DaoDoCanvas`, `DaoDoMinimap`) |
 | `design/gdd/linh-can.md` | Purities, variants and the purity roads grant (its rule 8a) |
 | `design/gdd/modifiers.md`, `design/gdd/effects.md` | Prices of every Dao mark; capability and keystone rules |
+| `design/gdd/artifact-refining.md` | System 16 (**Approved**): Capability `#3` (*Treasure Nurtured Within*, Rule 9, OQ #3) and `earth_fire_furnace` non-portability under Capability `#14` (Rule 4) |
+| `design/gdd/talismans.md` | System 18 (**Approved**): Capability `#13` (*Endless Talismans*, `+30` `talisman_keep_pct` → `23.08%` `p_keep`, Rule 7, F4, OQ #3) and `talisman_altar` non-portability under Capability `#14` (Rule 4) |
+| `design/gdd/spirit-beasts.md` | System 19 (**Approved**): Capabilities `#16` and `#17` (mutually exclusive rival keystones, closing costs, auto-bench; Rule 11, OQ #2, `AC-EF-32` / `AC-SB-13`) and `beast_pen` non-portability under Capability `#14` (Rule 4) |
+| `design/gdd/market.md` | System 20 (**Approved**): Market & Spirit Stone Economy (`buy_price_pct`/`sell_price_pct` via Character Stats `#7`; `ensure_stock` on Capability `#21` `blink()`) |
 | `design/gdd/dao.md` | The shared point pool |
 | `design/quick-specs/progression-and-edges.md` | Breakthrough targets; the calibration must be rerun on the drawn map |
 | `assets/data/cultivation_realms.json` | The 110-level ladder, owned by Realms & Bottlenecks |
@@ -1064,11 +1082,13 @@ Drafted with qa-lead.
 - **AC-KMD-40** [Logic] Formula E with N0 = 8: T1 gives 4.0 W, T2 2.0 W and T3 0 W before the purity multiplier;
   a capability notable's authored power is ≤ f_tier·N0.
 - **AC-KMD-41** [Config/Data] The catalogue.
-    - 25 entries with unique ids; #5, #9, #11, #15, #17 and #25 each have an `effects.md` record, and every other
-      entry has its provisional one-line rule in rule 17 (a record replaces it when written); every tier is T1, T2 or T3 (the launch
-      assignment is provisional, compared with a golden list changed in the same commit as any re-tiering).
+    - 25 entries with unique ids; #5, #9, #11, #15, #17 and #25 each have an `effects.md` record, #3, #13, #16 and #17
+      match their Approved host GDDs (`#16`/`#18`/`#19`), and every other entry has its provisional one-line rule in rule
+      17 (a record replaces it when written); every tier is T1, T2 or T3 (the launch assignment is provisional, compared
+      with a golden list changed in the same commit as any re-tiering).
     - Each capability sits on exactly one notable or keystone in `dao_do_capabilities.json`, and that Dao mark
-      carries `cap_realm_min`. Incompatibility lists are symmetric.
+      carries `cap_realm_min`. Incompatibility lists are symmetric and include the mutually exclusive rival keystones
+      `(#16, #17)` (`AC-EF-32` / `AC-SB-13`).
 - **AC-KMD-42** [Logic] Holding capabilities.
     - Opening the notable adds the id to the character's capability set, and it survives
       level loss and save/load.
@@ -1190,7 +1210,7 @@ Drafted with qa-lead.
 | 2 | What comes after Deity Transformation (Hóa Thần) (an end, more realms, or ascension)? **Deferred by the user 2026-11-03.** Points no longer depend on it | user + Cảnh Giới GDD | Nothing for launch |
 | 3 | ~~Level bands and stat rises~~ **Resolved 2026-11-05:** Realms & Bottlenecks holds them | — | — |
 | 4 | ~~Cluster themes and stat whitelists~~ **Retired 2026-11-10:** the drawn map's themes are placeholders filled in the content pass (Open Question 20) | — | — |
-| 5 | Capability tiers by measurement (only 5 of 25 have a provisional tier) and the list of incompatible pairs | systems-designer + bot | Formulas E; rule 18 |
+| 5 | Capability tiers by measurement (only 5 of 25 have a provisional tier) and the list of incompatible pairs *(mutually exclusive rival keystones `#16`/`#17` ratified by Approved Spirit Beasts `#19`, `AC-EF-32` / `AC-SB-13`; remaining incompatible pairs open)* | systems-designer + bot | Formulas E; rule 18 |
 | 6 | ~~Content plan for sealed clusters~~ **Retired 2026-11-10** with the hidden clusters; the keystones' content moves to Open Question 20 | — | — |
 | 7 | ~~Is φ_r a dead parameter?~~ **Retired 2026-11-10** with the fill budget | — | — |
 | 8 | Recalibrate breakthrough targets and NPC cohorts on the drawn map (Formulas A, A2; AC-KMD-07, -50, -101, with NPC road purity included), and bound the joint NPC uplift from the tree's road purity and keystones with the Way's (`dao.md` Open Question 5) inside the NPC targets, together with Realms & Bottlenecks' recalibration after the bonus curves and the Way's breakthrough Effects | Balance harness | Implementation sign-off |

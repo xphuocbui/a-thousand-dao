@@ -136,10 +136,17 @@ Sources: `production/session-state/active.md`, `design/gdd/systems-index.md`,
 - **Phase B — Complete GDD coverage & single holistic review gate (start here next session)**
   - [x] Reverse-document & `full` `/design-review` the 7 core/plumbing systems (`#1–5`, `#33`, `#36` — all 7 `APPROVED` R3/R4, `0` blocking, 2026-11-28/29; see `production/session-logs/decision-log.md` for the 36 `INTENT UNKNOWN` OQs awaiting author ratification and consolidated P0/P1 code-defect / ADR backlog).
   - [x] Redesign & `APPROVED` `#16` Artifact Refining (R4 `full`, `0` blocking) & `#18` Talismans (R5 `lean`, `0` blocking) — 2026-11-29 (commit `7b8db322`).
-  - [x] **`#19` Spirit Beasts & Spirit Insects (*Linh Thú & Linh Trùng*)** — **DONE (pending commit):** `design/gdd/spirit-beasts.md` unanimous R5 `full` `APPROVED` (2026-11-29, `0B / 6R / 11N`, `28/28` ACs PASS, `design/gdd/reviews/spirit-beasts-review-log.md`; UX flag `design/ux/beasts-window.md`).
-  - [x] **`#20` Market & Spirit Stone Economy** — **DONE (pending commit):** `design/gdd/market.md` (reverse-doc + half-redesign) unanimous R6 `full` `APPROVED` (2026-11-29, `0B / 0R / 7N`, `30/30` ACs PASS, `design/gdd/reviews/market-review-log.md`; UX flag `design/ux/market-window.md`; closes provisional `#16`/`#18`/`#19` market links, `Công Pháp` Rule 18, `modifiers.md` `buy_price_pct`/`sell_price_pct`, and `#43` OQ 3).
-  - [ ] **`#11` Progression Edges** (*Thiên Mệnh*, *Cơ Duyên*, NPC edges) — currently quick spec `design/quick-specs/progression-and-edges.md`.
+  - [x] **`#19` Spirit Beasts & Spirit Insects (*Linh Thú & Linh Trùng*)** — **DONE (committed 1e650a32):** `design/gdd/spirit-beasts.md` unanimous R5 `full` `APPROVED` (2026-11-29, `0B / 6R / 11N`, `28/28` ACs PASS, `design/gdd/reviews/spirit-beasts-review-log.md`; UX flag `design/ux/beasts-window.md`).
+  - [x] **`#20` Market & Spirit Stone Economy** — **DONE (committed 1e650a32):** `design/gdd/market.md` (reverse-doc + half-redesign) unanimous R6 `full` `APPROVED` (2026-11-29, `0B / 0R / 7N`, `30/30` ACs PASS, `design/gdd/reviews/market-review-log.md`; UX flag `design/ux/market-window.md`; closes provisional `#16`/`#18`/`#19` market links, `Công Pháp` Rule 18, `modifiers.md` `buy_price_pct`/`sell_price_pct`, and `#43` OQ 3).
+  - [x] **Group-1 backfill of #16/#18/#19/#20 into 9 In-Review/Designed GDDs** (`#7`, `#9`, `#10`, `#13`, `#15`, `#23`, `#25`, `#28`, `#30`) — **UNCOMMITTED (ready to commit first next session):** 11 tracked files (`#7`, `#9`, `#10`, `#13`, `#15`, `#23`, `#25`, `#28`, `#30`, `design/registry/entities.yaml`, `production/todo.md`) + 3 updated routing-rule files (`GEMINI.md`, `.agents/rules/subagent-routing.md`, `.claude/rules/subagent-routing.md`) via `git commit -- <own paths>` (excluding art/audio/`.import` files).
+  - **Remaining Phase B execution order:**
+    1. **Commit pending Group-1 backfill + routing rules** (14 tracked own paths above).
+    2. **Remaining 5 GDDs** (listed below in recommended order: `#24` NPC Build Generation, `#11` Progression Edges, `#32` Achievements, `#35` Guidance Layer, `#34` Localization).
+    3. **Ratify 36 `INTENT UNKNOWN` OQs + triage P0/P1 code defects/ADRs** (`production/session-logs/decision-log.md`).
+    4. **Single Group-2 backfill pass** on already-Approved GDDs (deferred until after `#24`/`#11`/`#32`/`#35`/`#34`).
+    5. **`/consistency-check` + `/review-all-gdds` + `/gate-check`** (Systems Design / Vertical Slice gates).
   - [ ] **`#24` NPC Build Generation** — no GDD yet (v5 Đạo Đồ allocator + `#16` OQ #5 NPC simulated `natal_seasons`).
+  - [ ] **`#11` Progression Edges** (*Thiên Mệnh*, *Cơ Duyên*, NPC edges) — currently quick spec `design/quick-specs/progression-and-edges.md`.
   - [ ] **`#32` Achievements (*Thành Tựu*)** — currently quick spec `design/quick-specs/phu-luc-linh-thu-thanh-tuu.md`.
   - [ ] **`#35` Guidance Layer** (Advisor, change line, tutorial role) — no GDD yet.
   - [ ] **`#34` Localization & Hán-Việt Glossary** GDD (not started).

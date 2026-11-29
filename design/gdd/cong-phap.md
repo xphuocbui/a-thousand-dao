@@ -3,7 +3,7 @@
 > **Status**: In Review (design-review 2026-11-10: NEEDS REVISION, 2 blocking; answers and fixes applied the same day, see `reviews/cong-phap-review-2026-11-10.md`; confirming re-review 2026-11-10 answered and fixed the same day, see `reviews/cong-phap-rereview-2026-11-10.md`).
 > **Creative Director Review (CD-GDD-ALIGN)**: skipped (Lean mode)
 > **Author**: user + Claude
-> **Last Updated**: 2026-11-27
+> **Last Updated**: 2026-11-29 (Market `#20` Approved back-link: Rule 18 `shelf_protected: true` great-seat placement, Tier-1 Buy exemption, seasonal Open-market fallback, and `AC-CP-49` sync)
 > **Last Verified**: 2026-11-10
 > **Implements Pillar**: Pillar 3 (Power Is Built, Not Given); touches Pillar 1 (Your Dao, Your Name) and Pillar 4 (Every Season Counts)
 
@@ -276,20 +276,50 @@ which technique you commit your seasons to. The decision has two sides:
       flavour name, and nothing else.
 18. **A next-tier source is always reachable.** Beyond its ceiling a main method runs
     at ×0.25 (rule 10), so a life without a next-tier technique stalls. Each world
-    guarantees, for every realm from Core Formation up and for each of the five base
-    elements, at least one reachable par-tier main method (Formulas A) that names
-    only that element. Any root therefore has a next step.
-    - "Reachable" means a sect library, a market stock or a quest reward in the
-      starting province.
-    - **The guaranteed copy is reserved.** NPCs never buy, take or learn from it, and
-      no market restock removes it.
-    - **If its source is lost** (the sect is destroyed or closed to the player, or the
-      quest fails or expires), the same technique appears in a market stock in the
-      starting province at the next season start, at its normal price (Formulas E),
-      and stays there until bought. The World Database records the new location.
-      (User decision 2026-11-04, cross-GDD review T2.)
-    - World Generation, Sects & Missions and Market own where each one appears. This
-      GDD owns the guarantee and the fallback.
+    guarantees, for every realm from Core Formation up (`CF`, `NS`, `DT`) and for each of
+    the five base elements (`kim`, `moc`, `thuy`, `hoa`, `tho`), one reachable par-tier
+    single-element main method (Formulas A) — **15 guaranteed par manuals** in all — so
+    any root has a next step. *(Amended 2026-11-29 to sync with Approved Market `#20`
+    Rules 5, 6, 10 & F1, `OQ #2e`.)*
+    - **Primary placement at Open `great_seat` markets:** At deterministic world
+      generation (`ADR-0002`), each of the 15 par manuals is placed at an Open
+      `great_seat` market whose holding sect's primary element matches the manual's
+      element (falling back lexicographically to the largest Open `great_seat`/`city`
+      market if no sect matches), tracked in `w_meta["par_manual_ids"]` (`O(1)` lookup).
+      The Places panel and Cultivation bottleneck preview signpost the holding seat's
+      current location (`AC-CP-50`).
+    - **Dedicated `shelf_protected: true` flag (distinct from `reserved: true`):**
+      Guaranteed shelf copies carry **`shelf_protected: true`** — NEVER `reserved: true`,
+      keeping them strictly distinct from Talismans (`#18`) `talismans.md` Rule 5d's
+      load-time `sealing_job == null` orphan sanitizer. A `shelf_protected: true` copy:
+      1. **survives every yearly market restock** (`ensure_stock` clear);
+      2. carries a **strict NPC buy/barter/loot/learn/auction ban** (NPCs never buy,
+         barter, take, loot, learn from, or auction it); and
+      3. enforces **zero duplication while non-destroyed in `WorldDB`**: Market checks
+         all 15 IDs at every season start (`_pass_season`) and spawns a single
+         replacement copy ONLY if the manual's record is missing or carries
+         `destroyed_year` (a manual left Lost at a place after heirless death still
+         exists in `WorldDB` and is NOT duplicated).
+    - **Tier-1 Buy pricing exemption & `0.55×` Tier-2 resale cap:** While unbought
+      (`shelf_protected: true`), Earth and Heaven (`tier >= 2`) guaranteed par manuals
+      are **exempt from Tier-2 Buy pricing** — they appear on the Market Tier-1 Buy tab
+      and are bought via **Tier-1 F1 `P_buy`** from their Formulas E `value`. On player
+      purchase, `shelf_protected: true` is cleared and replaced by `shelf_origin: true`
+      and **`market_bought: true`**; once player-owned, outbound resale routes via
+      Market Tier-2 channels capped at **`0.55×`** (`market_bought: true`, blocking
+      free-learn-and-flip).
+    - **Seasonal fallback relocation (`AC-CP-49`):** Whenever an unbought
+      `shelf_protected: true` manual sits in a holding seat that is **destroyed, fell
+      (`Closed`), or became `Embargoed` (`openness == 0`)** to the player (or if an
+      alternate sect-library / quest source is lost), Market relocates it at the **next
+      season start** via `db.set_owner(manual, "market:" + dest_place_id)` to the
+      nearest **Open** market (preferring an Open market in the player's starting
+      province if reachable, else the nearest Open market on the continent), keeping
+      `shelf_protected: true` until bought and logging a non-blocking News chronicle line
+      naming the destination Open market. *(User decision 2026-11-04, cross-GDD review
+      T2; reconciled with Approved Market `#20` Rule 5 on 2026-11-29.)*
+    - World Generation, Sects & Missions and Market (`#20`, Approved) own placement and
+      relocation mechanics. This GDD owns the guarantee and the fallback contract.
 19. **NPCs.** NPCs follow the same rules: same slots, layers and mastery. NPC Build
     Generation picks their techniques and sets their layers to fit their realm and
     age.
@@ -325,7 +355,7 @@ every transition. Losing the manual item never unlearns a technique.
 | Combat Damage Types | out | each ability's art declares typed damage parts | Combat Damage Types |
 | Modifier System | in | keys, tags, `more` on L2; the W budgets bonuses move to | Modifier System |
 | Effects System | in | the Effects a technique hosts; enablers | Effects System |
-| Market | out | manuals for sale, priced by tier (`value`) | Market |
+| Market (`#20`, Approved) | out | manuals for sale (Tier-1 commons & unbought `shelf_protected: true` Rule 18 par manuals priced via F1 `P_buy` from Formulas E `value`; Tier-2 channels & `0.55×` `market_bought: true` resale cap; seasonal Open-market relocation) | Market (`#20`) |
 | Event Engine / LLM GM | out | catalogue ids and generated commons that events may grant, within budget | Event Engine (budgets); this GDD (what may be granted) |
 | NPC Build Generation | out | the same templates, slots and layer rules for NPCs | NPC Build Generation |
 | World Generation & History / Sects | out | authored techniques placed in histories, ruins and sect libraries | those systems |
@@ -793,9 +823,11 @@ This section was drafted without `systems-designer` (lean mode). Several design 
 
 **Items and economy**
 - **If a learned manual is sold:** the seller keeps the technique. The buyer can
-  learn it. Buying and reselling cannot profit, because Market buy prices round up
-  and sell prices round down (Character Stats Formulas H). Market must keep a
-  manual's sell price below its buy price.
+  learn it. Buying and reselling cannot profit: Market (`#20`, Approved) enforces
+  universal Tier-1 F1 bounds (`f_buy_mod >= 0.56`, `f_sell_mod <= 1.32`, single-rounded
+  ceil buy / floor sell) and stamps `market_bought: true` on non-consumed purchased
+  `cong_phap` manuals, capping outbound Tier-2 resale at `0.55×` (`market.md` Rules 5,
+  6, 10 & F1).
 - **If the same technique is learned again from a second manual:** nothing happens.
   The second manual is still an item that can be sold.
 - **If a character dies** (player or NPC): their known list, layers and stored
@@ -808,10 +840,12 @@ This section was drafted without `systems-designer` (lean mode). Several design 
   table).
 - **If no par-tier technique for the root's elements has been found when a tier
   ceiling is reached:** this cannot happen under rule 18 for a base element, because
-  the guaranteed copy is reserved and, if its source is lost, reappears in a market
-  stock the next season. The player may still not have bought it yet; the
-  breakthrough preview then warns (UI Requirements). It can happen for an authored
-  variant technique. The life then switches to a base-element
+  the guaranteed copy carries `shelf_protected: true` at an Open `great_seat` market
+  and, if its holding seat is destroyed, `Closed`, or `Embargoed`, relocates to an Open
+  market stock at the next season start (and respawns only if missing or marked
+  `destroyed_year` in `WorldDB`, never duplicating a Lost copy). The player may still
+  not have bought it yet; the breakthrough preview then warns (UI Requirements). It can
+  happen for an authored variant technique. The life then switches to a base-element
   par method and pays the ramp.
 
 **Content validation (load-time errors)**
@@ -861,7 +895,7 @@ This section was drafted without `systems-designer` (lean mode). Several design 
 | 21a | Combat Defence & Healing | Body techniques' block, body shield and resistance (rule 2) |
 | 17 | Formations | Which technique or manual teaches which combat diagram (`design/gdd/formations.md` rule 8) |
 | 21b | Combat Damage Types | Typed damage parts on each ability's art |
-| 20 | Market | Manuals for sale; commons with root bias; prices from Formulas E; the rule 18 reserved copy and its fallback stock |
+| 20 | Market & Spirit Stone Economy (`design/gdd/market.md`, **Approved**) | Manuals for sale; Tier-1 commons with root bias and unbought `shelf_protected: true` Rule 18 par manuals priced via F1 `P_buy` from Formulas E `value` (exempt from Tier-2 Buy pricing while unbought); Tier-2 channels and `0.55×` `market_bought: true` resale cap; seasonal Open-market relocation and non-destroyed `WorldDB` uniqueness |
 | 23, 29 | Event Engine, LLM GM | The catalogue and the commons an event may grant; validation of technique effects |
 | 24 | NPC Build Generation | Templates, slots and layer rules for NPCs |
 | 39 | The Way (Đạo) | Daos that may name a technique kind and tier as a requirement (`dao.md` rule 5); an open question on relocated mutation ids is closed (OQ 11) |
@@ -886,7 +920,7 @@ This section was drafted without `systems-designer` (lean mode). Several design 
   Character Stats (the capability-host rule); since the seals were retired (rule 15) nothing flows back.
 
 **Bidirectionality.** The related GDDs list this system: Spiritual Roots, Character Stats, Realms, the Đạo Đồ,
-Combat, Combat Defence & Healing, Combat Damage Types, the Modifier and Effects Systems, the Way and Item DB.
+Combat, Combat Defence & Healing, Combat Damage Types, the Modifier and Effects Systems, the Way, Item DB, and Market (`#20`, Approved).
 
 **Combat sub-systems (back-references added by the Combat revision #43, 2026-11-08).** This system and the four
 systems split out of Combat depend on each other as follows.
@@ -903,6 +937,14 @@ systems split out of Combat depend on each other as follows.
 - **Combat** (#21, rule 26) and **Effects** (#41, rule 18): no technique fight rule reads terrain, place, weather, time
   of day or season; time-of-day cultivation rules become flavour, place-gated cultivation gates are removed (the
   land-match speed carries them), and season-paced rules stay (ruling group 6).
+
+**Back-links written 2026-11-29** (Market `#20` Approved sync, `design/gdd/market.md` Rules 5, 6, 10, F1 & OQ #2d/e):
+- **Market & Spirit Stone Economy (`#20`, Approved):** owns primary placement of Rule 18's 15 guaranteed par manuals
+  at Open `great_seat` markets with `shelf_protected: true` (distinct from `talismans.md` `reserved: true` sanitizer;
+  survives yearly restocks; NPC buy/barter/loot/learn/auction ban; zero duplication while non-destroyed in `WorldDB`,
+  including Lost after heirless death), Tier-1 F1 `P_buy` pricing exemption for unbought `shelf_protected: true`
+  `tier >= 2` manuals, `market_bought: true` `0.55×` Tier-2 outbound resale cap, and seasonal fallback relocation to
+  an Open market whenever the holding seat is destroyed, `Closed`, or `Embargoed`.
 
 ## Tuning Knobs
 
@@ -994,7 +1036,8 @@ These apply to the Debug Terminal now and to the Game UI later.
 | `design/gdd/game-concept.md` | Cultivation techniques (core mechanic 4), the ~40 content target, onboarding (one technique at start) |
 | `design/gdd/linh-can.md` | Rule 8 (the purity scale of named ids, a locked contract); the fallback that rule leaves to this GDD is rule 8 here |
 | `design/gdd/canh-gioi.md` | Formulas I (the `tech` term), rule 13 (the ×0.25 tier cap), rule 14 (the lifespan confirmation for slot changes), the years-per-realm table that Formulas A calibrates against |
-| `design/gdd/character-stats.md` | The provider interface, the bonus curves (rule 14, Formulas I), spiritual power (`tech_power`, range 0.5–3.355), effective Comprehension and Physique, the precision and tolerance rules, Market rounding |
+| `design/gdd/character-stats.md` | The provider interface, the bonus curves (rule 14, Formulas I), spiritual power (`tech_power`, range 0.5–3.355), effective Comprehension and Physique, the precision and tolerance rules |
+| `design/gdd/market.md` (`#20`, Approved) | Tier-1 retail F1 `P_buy` pricing (incl. unbought `shelf_protected: true` `tier >= 2` Rule 18 par manuals), Tier-2 `0.55×` `market_bought: true` resale cap, Rule 5 `stock_guaranteed` great-seat placement & seasonal Open-market fallback (`AC-MK-06`, `AC-MK-07a`) |
 | `design/gdd/dao-do.md` | Capability #6 (the second main slot); rule 7's technique seals are retired |
 | `design/gdd/combat.md`, `combat-defence.md`, `combat-damage-types.md` | Art records (rule 13), body defence (rule 2, Iron Body tiers), typed damage parts |
 | `design/gdd/modifiers.md`, `effects.md` | Modifier keys, tags and `more` on L2; the Effects techniques host |
@@ -1366,8 +1409,8 @@ applied above).
   - The ability list Combat reads equals AC-CP-09's unlocked list at each step.
   - A slotted Profound body technique at great completion gives Combat's profile block 30, σ_b 0.30 and Physical
     resistance 25 points, unscaled by Physique, Comprehension or ws (rule 2; Combat AC-CB-60).
-- **AC-CP-40** [Integration] Market.
-  - For every presence value 1–150 and every price in 26–35 and 170–230, plus 1,500
+- **AC-CP-40** [Integration] Market (`#20`, Approved).
+  - Under Market (`#20`) F1 universal bounds (`f_buy_mod >= 0.56`, `f_sell_mod <= 1.32`) and Rule 10 (`market_bought: true` `0.55×` Tier-2 resale cap), for every presence value 1–150 and every price in 26–35 and 170–230, plus 1,500
     and 12,000, a manual's sell price is at least 1 below its buy price. A buy-and-resell loop never makes a
     profit.
   - Player-offer stock follows AC-CP-26's rates.
@@ -1387,26 +1430,43 @@ applied above).
 
   An NPC and a player with the same root, technique, k, realm and Comprehension get
   the same `tech`, `tech_power` and per-season gain.
-- **AC-CP-43** [Integration] Rule 18 (provisional: World Generation, Sects & Missions
-  and Market have no GDDs). In 20 seeded worlds, for CF, NS and DT and each of the five
-  base elements, at least one par-tier main method naming only that element sits in a
-  sect library, a market stock or a quest reward in the starting province.
+- **AC-CP-43** [Integration] Rule 18 (Market `#20` Approved — Rule 5 `stock_guaranteed`;
+  World Generation and Sects & Missions own any alternate non-market placements). In 20
+  seeded worlds, for CF, NS and DT and each of the five base elements, all 15 guaranteed
+  par-tier single-element main methods spawn at Open `great_seat` markets matching each
+  element (or lexicographically largest Open `great_seat`/`city` fallback) with
+  `shelf_protected: true` (tracked in `w_meta["par_manual_ids"]`).
 - **AC-CP-44** [Integration] Save/Load. A round trip keeps:
   - the known list, k and stored mastery (exactly);
   - every slot, including #6;
   - generated common records.
 
   A save taken while a technique is held at a gate reloads with stored = cost.
-- **AC-CP-49** [Integration] Rule 18, reservation and fallback. In a seeded world with
-  a guaranteed Profound [Earth] method:
-  - over 100 seasons of NPC market purchases, no NPC buys, takes or learns from the
-    reserved copy;
-  - if the sect holding it is destroyed at season N, the same technique is in a
-    starting-province market stock at season N + 1, at its Formulas E price, and the
-    World Database records the move;
-  - the same holds when the quest offering it fails, and when the sect closes to the
-    player;
-  - a restock never removes the fallback copy before it is bought.
+- **AC-CP-49** [Integration] Rule 18, `shelf_protected: true` placement, Tier-1 Buy
+  exemption, uniqueness, and seasonal fallback (`market.md` Rule 5 & `AC-MK-06`). In a
+  seeded world with the 15 guaranteed par manuals (including Profound, Earth, and Heaven
+  single-element main methods):
+  - each unbought guaranteed copy sits at an Open `great_seat` market with
+    `shelf_protected: true` and `reserved == false` (surviving Save/Load's `talismans.md`
+    `sealing_job == null` orphan sanitizer and yearly `ensure_stock` restocks);
+  - over 100 seasons of NPC market activity, no NPC buys, barters, takes, loots, learns
+    from, or auctions any `shelf_protected: true` copy;
+  - an unbought `shelf_protected: true` `tier >= 2` (Earth/Heaven) par manual is exempt
+    from Tier-2 Buy pricing and buys on the Tier-1 Buy tab via Market F1 `P_buy` (from
+    Formulas E `value`); on player purchase, `shelf_protected: true` clears and
+    `shelf_origin: true` + `market_bought: true` are stamped, routing subsequent outbound
+    resale through Tier-2 capped at `0.55×`;
+  - zero duplication occurs while the manual remains non-destroyed in `WorldDB`
+    (including when left Lost at a place after heirless death); a single replacement
+    spawns at the next season start ONLY if the record is missing or carries
+    `destroyed_year`;
+  - if the holding seat of an unbought `shelf_protected: true` manual is destroyed, falls
+    (`Closed`), or becomes `Embargoed` (`openness == 0`) to the player at season `N` (or
+    an alternate quest/sect source fails or closes), the manual relocates at season
+    `N + 1` via `db.set_owner` to the nearest Open market (preferring an Open market in
+    the player's starting province if reachable, else nearest Open market on the
+    continent), retaining `shelf_protected: true` until bought and logging a News
+    chronicle line naming the destination Open market.
 
 **UI**
 
@@ -1491,7 +1551,7 @@ tail shares and cannot show the strongest-purity gain that `g` divides out. The
 | 6 | Rule 18 guarantees base-element par methods only. Should a variant root also get a guaranteed variant technique path, or is a switch back to a base element its intended cost? | game-designer | Rule 18 |
 | 7 | Whether known techniques carry over between lives | Codex & Karmic Carryover | — |
 | 8 | Built: the speed factor, layers and mastery, slots, the speed and power split, bonuses and harmony, commons, seal counting (retired by rule 15; to remove from the code) and the crude floor. Display still unbuilt: <ul><li>the `explain` split of the technique line, and the ×0.25 in it;</li><li>each art's harmony relation and multiplier;</li><li>the missing id on unusable techniques and in the refusal;</li><li>the preview before learning or slotting (speed, bonus, seasons to catch up);</li><li>the breakthrough-preview warning with the source location (AC-CP-50).</li></ul> | implementation story | UI Requirements, AC-CP-45, AC-CP-50 |
-| 9 | Rule 18 needs at least 10 authored single-element par methods (5 Earth, 5 Heaven; the Profound ones can be commons) out of about 40. Those 10 now exist in the data, and the build stocks all 15 as reserved market copies. Placing one per element per realm through sects and quests in every world would still strain the 15 / 5 Earth and Heaven rarity weights. Options: allow generated Earth and Heaven methods for guarantee placements only; guarantee only the elements present in the starting province; or grow the catalogue | game-designer, content | Rules 17 and 18 |
+| 9 | Rule 18 needs at least 10 authored single-element par methods (5 Earth, 5 Heaven; the Profound ones can be commons) out of about 40. Those 10 now exist in the data, and Approved Market (`#20`) Rule 5 codifies stocking all 15 at matching Open `great_seat` markets with `shelf_protected: true` (exempt from Tier-2 Buy pricing while unbought; seasonal Open-market relocation on destruction/`Closed`/`Embargoed`). Placing additional copies per element per realm through sects and quests in every world would still strain the 15 / 5 Earth and Heaven rarity weights. Options: keep great-seat `shelf_protected: true` placement as canonical (Market `#20` Rule 5); allow generated Earth and Heaven methods for alternate sect/quest placements; or grow the catalogue | game-designer, content | Rules 17 and 18 |
 | 10 | There is no Player Fantasy section (advisory at the standard tier) | game-designer | — |
 | 11 | Techniques naming a relocated mutation (Spiritual Roots rule 16) are re-pointed when the Way (Đạo) is designed. Until then such a template would fail the `names` validation; no shipped template names one | game-designer, the Way | Rule 17 catalogue |
 | 12 | ~~Rule 15's interim sector rule~~ **Closed 2026-11-10:** the seals are retired with the Đạo Đồ's sealed clusters | — | — |

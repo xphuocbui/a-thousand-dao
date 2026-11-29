@@ -2,9 +2,10 @@
 
 > **Status**: In Review (design-review 2026-11-10: NEEDS REVISION, 3 blocking; answers and fixes applied the same day, see `reviews/item-database-review-2026-11-10.md`; confirming re-review 2026-11-10 answered and fixed the same day, see `reviews/item-database-rereview-2026-11-10.md`). D2 applied 2026-11-08: the role tags `ward` and `body` are now `ward_gear` and `body_gear`. **2026-11-12:** rule 20 (named items) expanded with user decisions (copies by rarity, the same plain-modifier budget as a rolled artifact, four sources), Formulas I added, with Edge Cases, Tuning Knobs, AC-ID-88 to 91 and Open Questions 17 to 19. **2026-11-12:** rule 11 (equipping) redesigned with the user: base slots (1 weapon, 1 armour, 2 rings, 1 necklace) cost no thần thức; extra slots take any piece, grow by realm (2 / 3 / 4 / 5 / 6) plus `artifact_slots`, and cost thần thức; `ring` and `necklace` roles and two worn bases added (rule 6, Formulas E). **2026-11-12:** Open Questions 4, 5, 7, 13, 15, 17, 18 closed and 20 partly; **2026-11-13:** 8, 19, 20, 21, 23, 24 closed and 10 narrowed (`named_W_tolerance` 1.05, jewellery affix pool, art power through the gear layers), 22 kept for the harness (user decisions: edible herbs, Lost-item decay, timed effects on the character, rank names, no manual reissue, refining named items up, unique items return, the robe). **2026-11-12:** rule 21 added (user decisions): weapons give attack arts, armour and ward gear ward arts, rings, necklaces and utility an Effect or modifiers and optionally a reserve art; every rolled weapon and ward piece gives its base's common art; item arts use the art slots; the piece's number powers its art; the rule is a blueprint, and authored exceptions are marked and listed by the lint. **2026-11-13 (with the user):** rule 11 changed: no piece costs thần thức; extra slots are free and thần thức adds more (one per `artifact_slot_sense_step` × `ds_ref`, no cap); the Linh affix gives thần thức % (Formulas D, Edge Cases, AC-ID-12, 41, 42, 43, 80 and Open Question 21 follow).
 > **Author**: user + agents
-> **Last Updated**: 2026-11-25 (world-depth amendment: signature items and item sets)
+> **Last Updated**: 2026-11-29 (back-links synced from Approved `#16` Artifact Refining, `#18` Talismans, `#19` Spirit Beasts, and `#20` Market)
 > **Last Verified**: 2026-11-10
 > **Amended 2026-11-25** (user rulings, world-depth pass: `design/world/depth/DECISIONS-2026-11-25.md` groups 1, 4, 6, 8 and 11; proposal `design/world/depth/rules-proposals.md` R7): **the authored cast carries signature items, and named items may form sets** whose pieces count only while worn: 2 pieces give plain Modifiers, the full set a hand-written Effect, and the cast's growing gear list makes a set a growth goal (rules 20f, 20g, 22; Formulas J). The 490 proposed items and 166 sets live in `design/world/depth/**/*.items.json`, unpriced until the item pass. Group 11: the set growth goal binds the cast and NPCs only; the player's slots follow rule 11 (rule 22e, Open Question 26).
+> **Amended 2026-11-29** (back-links from Approved `#16` `artifact-refining.md`, `#18` `talismans.md`, `#19` `spirit-beasts.md`, and `#20` `market.md`): **Option A `grade.value_mult` compression** (`[1.0, 1.35, 1.9, 2.8, 4.0]` + `round_half_up()` + `WorldEconomy._calibrate()` re-run; `item.value == V_appraised` with `market.md` F6 `tier2_class_mult = [1.00, 1.20, 1.45]`); **Formation `diagram_manual` base valuation** (`[40, 200, 1200, 6000, 30000]`); **cached reverse set index `ItemSets.set_of(gd, named_id)`**; **8-key `stack_key` / `add_or_merge`** (`kind, template, quality, tier, grade, bound, reserved, origin_market`) with explicit non-merging kinds; **new/updated kinds & `ItemRarity.of()` branches** (`artifact_blueprint`, `talisman_pattern`, `is_phu_bao`, `beast_egg`, `insect_brood`, `storage`); and **standard item lifecycle/provenance flags** (`bound`, `reserved` distinct from `shelf_protected`, `consigned`, `shelf_origin`, `market_bought`, `auction_bought_s`, `destroyed_year`).
 > **Implements Pillar**: Power Is Built, Not Given (3); Every Number Is Bounded and Visible (2); Every Season Counts (4)
 
 ## Summary
@@ -26,7 +27,9 @@ step away. A rare find reads as luck you can use, waiting reads as saving, and n
 
 The Item Database is the one record of everything a cultivator can hold, find, trade, craft, wear or use
 up: herbs (linh thảo), pills (đan dược), artifacts (pháp khí, pháp bảo), technique manuals (công pháp),
-materials, talismans (phù lục), treasures, and key items (the Dao Seal, Đạo Ấn, is retired: see rule 3). It
+formation diagram manuals (trận đồ), artifact blueprints (đồ phổ), talisman patterns (phù lục đồ), materials,
+talismans (phù lục) and Talisman Treasures (Phù Bảo), spirit-beast eggs (thú đản) and spirit-insect broods (trùng noãn),
+storage pouches and spatial rings (trữ vật đại, trữ vật giới), treasures, and key items (the Dao Seal, Đạo Ấn, is retired: see rule 3). It
 decides what an item *is* (its record and its categories), how new items are *made* (generated within
 budgets the engine sets), how an item is *valued*, and what happens when it is *used, equipped, consumed or
 traded*. Every other economy system, the crafts, the Market, events and the Way read items through it and
@@ -75,14 +78,26 @@ Numbers are not set here; named values such as `rarity_max` are defined in Formu
 
    | Kind | Categories |
    |---|---|
-   | Herb, material | Crafting |
-   | Pill, talisman, treasure | Consumable |
-   | Artifact | Equippable |
-   | Technique manual | Other |
+   | Herb (`herb`), material (`material`) | Crafting |
+   | Pill (`pill`), talisman (`talisman`, including multi-charge `is_phu_bao: true` Talisman Treasures), treasure (`treasure`) | Consumable |
+   | Artifact (`artifact`) | Equippable |
+   | Technique manual (`cong_phap`), formation diagram manual (`diagram_manual`) | Other |
+   | Artifact blueprint (`artifact_blueprint`, `#16`), talisman pattern (`talisman_pattern`, `#18`) | Consumable (0-season learn verb) |
+   | Spirit-beast egg (`beast_egg`), spirit-insect brood (`insect_brood`, `#19`) | Consumable (1-season hatch verb) |
+   | Storage item (`storage`, `#45` / `#20`: `rarity 1–2` Tier-1 pouches/bags, `rarity ≥ 3` Tier-2 spatial rings; no equip slot) | Other |
    | Đạo Ấn seal (**retired 2026-11-10**: the Đạo Đồ's hidden clusters are gone, so it has nothing to open; generation never makes it, and an old save's keys lose `bound` and sell at their value, with a note) | Consumable and other |
 
    An item's categories come from its kind and template, and a template may add one. A new category is an
    engine change; a new item or tag is data.
+
+   **Synced kind schemas (2026-11-29 back-links from Approved `#16`, `#18`, `#19`, `#20`):**
+   - `artifact_blueprint` (`#16` Rule 6): `{id, kind: "artifact_blueprint", name, template /* = repeatable named_id */, grade (1..3), qty, value, bound, reserved, owner_id}`; repeatable non-unique `"craft"` templates only; stackable under 8-key `stack_key` (Formulas G).
+   - `talisman_pattern` (`#18` Rule 6): `{id, kind: "talisman_pattern", name, template_id, tier_hint, is_phu_bao_pattern, rarity (2..6), qty: 1, value, bound, reserved, owner_id}`; non-stacking.
+   - `talisman` with `is_phu_bao: true` (`#18` Rule 5d, F5): non-stacking rare Talisman Treasure instance carrying `{tier (2..4), rarity (tier + 2 = 4..6), is_phu_bao: true, sealed_art_id, sealed_element, sealed_l4_pts, charges, max_charges (default 3), maker_id, origin_market, blind_auto_arm (default true)}`; burns to ash and is removed when `charges == 0` (refused by Market when `charges <= 0`). Normal scaled/fixed talismans carry `tier (0..4)` and stack under 8-key `stack_key`.
+   - `diagram_manual` (`#17` / `#20` F3): `{id, kind: "diagram_manual", name, diagram_id, grade (0..4), qty: 1, value, owner_id}`; non-stacking; `ItemFactory.diagram_manual` stamps `"value": diagram_manual_base_value[grade]`.
+   - `beast_egg` (`#19` Rule 6): `{id, kind: "beast_egg", template, family_id, species, element, realm_index (0..3), rarity (1..5), value, tags, bound, reserved, owner_id}`; uses **`"value"`** (NOT `"base_value"`), canonical Hán-Việt `"element"`, and `"tags": ["companion", "beast", ...family_tags]`; non-stacking.
+   - `insect_brood` (`#19` Rule 8): `{id, kind: "insect_brood", template, species_id, element, tier (0..4), start_count (default 20), value, tags, bound, reserved, owner_id}`; uses **`"value"`** (NOT `"base_value"`), canonical Hán-Việt `"element"`, and `"tags": ["companion", "insect", "swarm", species_id]`; non-stacking.
+   - `storage` (`#45` Rule 16a / `#20` Rules 3–4, 10): non-stacking, slotless carry-capacity item (`rarity 1–6` → `150 / 400 / 1,000 / 2,500 / 6,000 / 15,000` wt; highest owned counts; `rarity 1–2` pouches/bags trade on Tier-1 stalls, `rarity >= 3` spatial rings route strictly to Tier-2 channels).
 4. **The action decides what an item does.** Each category grants actions: a consumable can be *used*,
    an equippable *equipped* and *unequipped*, a crafting item *put in* a craft, and a manual *studied*. Every item can also be *held*, *sold* and
    *given*, unless it is bound (rule 13). The player picks the action, so a herb that is crafting and also
@@ -120,14 +135,24 @@ Numbers are not set here; named values such as `rarity_max` are defined in Formu
    the same inputs always give the same item.
 9. **Value.** Every item has a value in spirit stones (linh thạch) per unit, at least 1, computed by its
    kind: a herb from its base value and equivalents (Formula B), a pill from its recipe price and quality, an artifact
-   from its base, grade and tier, the rest from data. Value is the price input: the Market adds its own
-   margin and computes no price from other fields, though it reads rarity, template and flags to choose
-   stock.
+   from its base, compressed Option A grade `value_mult` (`[1.0, 1.35, 1.9, 2.8, 4.0]`) and tier via `round_half_up()`
+   (Formulas D — unifying `item.value == V_appraised` for rolled artifacts; named/unique/set artifacts layer `market.md` F6's
+   `tier2_class_mult = [1.00, 1.20, 1.45]` and `× (1.0 + 0.15 × is_set_piece)`), a `diagram_manual` from
+   `diagram_manual_base_value[grade]` (`[40, 200, 1200, 6000, 30000]`, stamped onto `"value"` by `ItemFactory.diagram_manual` so
+   `value_of` is never `1` LT), `beast_egg` and `insect_brood` from their `"value"` field (NOT `"base_value"`: eggs
+   `[120, 450, 2200, 12000, 45000]`, broods `[120, 500, 2600, 15000, 60000]`), `artifact_blueprint` from `artifact-refining.md`
+   Rule 6, `talisman_pattern` from `talismans.md` Rule 6, `is_phu_bao` Talisman Treasures prorated by
+   `round_half_up(full_value · charges / max(1, max_charges))` (`talismans.md` F5), and the rest from data. Value is the price
+   input: the Market adds its own margin or Tier-2 channel spread and computes no base value from other fields, though it reads
+   rarity, template, set membership (`ItemSets.set_of`) and flags to choose stock and channel.
 10. **Stacks and instances.** An item with state that differs per unit (a herb's age, an artifact's
-    affixes, a manual's progress) is an **instance**: one record per item. An item whose units are
-    identical (the same pill recipe and quality, the same material, the same talisman) is a **stack**:
-    one record with a `qty`. Two stacks merge when their keys match (Formulas G), and a stack with `qty` 0 is
-    removed.
+    affixes, a manual's progress, a *Phù Bảo*'s sealed art and charges) is an **instance**: one record per item. An item whose
+    units are identical (`pill`, `material`, normal `talisman` with `is_phu_bao != true`, and `artifact_blueprint`) is a
+    **stack**: one record with a `qty`. Two stacks merge in `add_or_merge` only when all 8 `stack_key` fields match (Formulas G;
+    within the same `owner_id`), and a stack with `qty` 0 is removed. `is_phu_bao: true` instances, rolled/named `artifact`s,
+    `herb`s, `cong_phap` manuals, `diagram_manual`s, `talisman_pattern`s, `storage` items, `beast_egg`s, `insect_brood`s and
+    `treasure`s never merge. Stackable Tier-2 items (`max_uses` pills, `grade >= 2` `artifact_blueprint`s) split atomically to
+    `qty == 1` on Tier-2 market channels (`market.md` Rule 9).
 11. **Equipping: base slots and extra slots** (user decisions 2026-11-06, 2026-11-10 review D2, 2026-11-12 and
     2026-11-13). A character wears two kinds of slot, and **no piece costs thần thức to wear** (user decision
     2026-11-13, replacing the per-piece cost of 2026-11-12).
@@ -167,12 +192,15 @@ Numbers are not set here; named values such as `rarity_max` are defined in Formu
     unequips, gives or sells an equipped item, the Item Database asks Character Stats for the resulting
     lifespan cap. If that would end the life it shows the cap and the player confirms; otherwise no
     preview appears.
-13. **Protected items** (confirmed with rule 12 by the user, 2026-11-06). An item may carry the flag **bound** (it cannot be sold or given:
-    a quest's bound token stays with its holder) or **reserved** (NPCs never buy, take or learn from it and
-    no Market restock removes it: Cultivation Techniques rule 18, the guaranteed next-tier manual). `bound` is authored on the template and copied
-    to the record, and `reserved` is set by the system that creates the record, as it is today. A bound
-    item can still be found, looted or stolen; only selling and giving are refused. Neither stops a player
-    using the item.
+13. **Protected items & standard lifecycle/provenance flags** (confirmed with rule 12 by the user, 2026-11-06; expanded 2026-11-29 from Approved `#16`, `#18`, `#19`, `#20`). Item records carry standardized lifecycle and provenance flags read uniformly across Inventory, Crafting and Market:
+    - **`bound: true`** — personal soul-imprint or non-tradable token: cannot be sold, gifted, bartered, pawned, consigned, or used for `deliver` quests. Authored on templates (copied to the record), stamped permanently on `#16` Personal Custom Forging, Named Forging (Bind-on-Forge), Tier Raising, and Affix Tempering Mode B (Bind-on-Reforge), and on `#30` gifted manual copies. Permanent across owner death (becomes Lost at the place of death, never decays, and may still be found, looted or stolen; only selling and giving remain refused). Neither `bound` nor `reserved` stops a player using the item. To clear outgrown soul-imprinted gear without touching quest tokens, `InventoryWindow` exposes a `0`-LT confirmed `Discard / Relinquish` verb strictly for `kind == "artifact" && bound == true` (`artifact-refining.md` Rule 7a).
+    - **`reserved: true`** — active crafting escrow (distinct from `shelf_protected: true`): set on partial-stack records split into `#18` *Phù Bảo* `sealing_job.reserved_items` (`talismans.md` Rule 5d, F5). Refused by all outbound Market channels (`sell`, `pawn`, `barter`, `consign`) and NPCs; unflagged and re-merged by `stack_key` on job cancel or `#18`'s load-time `sealing_job == null` orphan sanitizer.
+    - **`shelf_protected: true`** — dedicated flag for Cultivation Techniques (`#9`) Rule 18 guaranteed par manuals in Market stock (`market.md` Rule 5). Survives yearly `ensure_stock` refreshes and blocks NPC buy/barter/loot/auction; **never** uses `reserved: true` so it cannot collide with `#18`'s load-time orphan sanitizer. Cleared on player purchase and replaced by `shelf_origin: true` and `market_bought: true`.
+    - **`consigned: true`** — active Auction consignment escrow (`market.md` Rule 10; paired with `owner_id = "auction:<auction_id>"` and `consignor_id`). Refused by sell, pawn, barter and duplicate consignment until cancelled or settled.
+    - **`shelf_origin: true`** — anti-flip provenance flag stamped on `cong_phap`, `artifact_blueprint`, `diagram_manual` and `talisman_pattern` items bought from Tier-1 Stalls or Sect Libraries (`market.md` Rule 10). Caps Barter/Auction `WTP_mult` at `0.55×` and disables outside-territory *chân truyền* `×1.5` Pawn bonus (looted/quested duplicates carry no `shelf_origin` and stay fully tradable).
+    - **`market_bought: true`** — anti-flip provenance flag stamped on non-consumed `cong_phap` manuals bought via Tier-1, Showcase, Barter or Auction (`market.md` Rule 10). Caps Barter/Auction `WTP_mult` at `0.55×` and disables the `×1.5` *chân truyền* Pawn bonus.
+    - **`auction_bought_s: int`** — absolute season `S_abs = year × 4 + season` when an item was won at Auction (`market.md` Rule 10). Caps Direct NPC Barter resale `WTP_mult` at `0.80×` while `S_abs - auction_bought_s < 4` seasons, expiring cleanly after 4 seasons.
+    - **`destroyed_year: int`** — simulation year an item was permanently removed from circulation (destroyed unique return tracking under rule 20c, black-market absorption of outside-territory forbidden manuals, or expired Showcase carryover in `market.md` Rule 10; aligns `WorldDB` history and Continue-mode Rule 18 checks with `item_factory.gd:195–199`).
 14. **Ownership.** An item has exactly one owner at any time: a person, a place (a lost item waiting to
     be found), a Market (stock) or no one. **When an NPC dies** (user decisions 2026-11-06 and 2026-11-13), their
     unbound items go to the first of:
@@ -331,7 +359,10 @@ Numbers are not set here; named values such as `rarity_max` are defined in Formu
       (Hán-Việt)"), `pieces` (**2 to 5** named template ids), `bonuses` and `story` (who made it, and why it is whole or
       split). A piece belongs to one set at most. A set never changes a piece's own modifiers, Effects or arts; it adds
       lines of its own. Set records export to a new `items_sets.json` (**change**); until the item pass they sit under
-      `sets` in the depth items files (rule 20f).
+      `sets` in the depth items files (rule 20f). **`ItemSets.set_of(gd, named_id)` (2026-11-29, `market.md` F6 / OQ #3e):**
+      exposes a cached `O(1)` reverse lookup index built once over `items_sets.json`, returning the owning set ID (`String`)
+      for `named_id` or `""` when the named template belongs to no set (consumed by Market `#20` F6 `is_set_piece` appraisal
+      and F7 Stage-1 set-piece progression).
     - **b. Bonuses by pieces worn** (Formulas J1, J2):
       - **2 pieces worn:** plain Modifiers (Modifier System catalogue keys, with scopes), about **half one item's
         budget**.
@@ -393,8 +424,9 @@ Market. Consumed also covers sale to no one, destruction and a dead herb: the re
 
 ### Interactions with Other Systems
 
-Alchemy, Artifact Refining, Formations, Talismans, Spirit Beasts, Market, Events, NPC Builds and the Living
-World have no GDD yet (quick specs at most). Rows marked **provisional** hold the contract this GDD expects.
+Alchemy, Spirit Herbs, Formations, Events, NPC Builds and the Living World are either in review or have no full approved
+GDD yet; Artifact Refining (`#16`), Talismans (`#18`), Spirit Beasts (`#19`) and Market (`#20`) are Approved GDDs (synced
+2026-11-29). Rows marked **provisional** hold the contract this GDD expects.
 
 | System | Direction | What flows | Owner of the interface |
 |---|---|---|---|
@@ -411,8 +443,11 @@ World have no GDD yet (quick specs at most). Rows marked **provisional** hold th
 | Effects System (#41) | in | The Effect records named items host (rule 20) and the full-set Effects sets host (rule 22; 2026-11-25) | Effects System |
 | The Way (#39) | in | `artifact_slots` from Kim Đạo's facet (rule 11) | the Way |
 | Alchemy (#15), Spirit Herbs (#14) | in / out | Herbs and pills created and consumed; a Planted herb's age advanced on the tick (**provisional**); harvested ages fixed (rule 15) | Alchemy, Spirit Herbs |
-| Artifact Refining (#16), Formations (#17), Talismans (#18), Spirit Beasts (#19) | in / out | Crafted items created and ingredients consumed (**provisional**) | each crafting system |
-| Market (#20) | out | Value, the reserved and bound flags (**provisional**) | Market (price and stock); this GDD (value) |
+| Artifact Refining (#16) | in / out | 22 bases, 10-entry affix pool, 131 craftable repeatable named templates, `artifact_blueprint` (`kind_offset: 2`, 8-key `stack_key`), permanent `bound: true` + `0`-LT `Discard / Relinquish`, Tier Raising (Rule 20b), Natal `natal_seasons` (Approved 2026-11-29) | Item DB (schemas, uniqueness, slots); Artifact Refining (forging, raising, tempering, nourishing) |
+| Formations (#17) | in / out | `diagram_manual` item kind (`value = diagram_manual_base_value[grade]`, `grade 0–4 → rarity 1–5`) (**provisional** pending `#17` review) | Formations (diagrams); this GDD (item record, valuation) |
+| Talismans (#18) | in / out | Scaled/fixed normal talismans (8-key `stack_key` with `tier`), non-stacking `is_phu_bao: true` Talisman Treasures (`charges`/`max_charges`, `rarity = tier + 2`, prorated `value_of`), `talisman_pattern`, `reserved: true` escrow (Approved 2026-11-29) | Talismans (drawing, sealing, combat compile); this GDD (schemas, flags, stacks) |
+| Spirit Beasts (#19) | in / out | Non-stacking `beast_egg` and `insect_brood` (`value`, `element`, `tags`, explicit `ItemRarity.of()` / `kind_offset` branches) (Approved 2026-11-29) | Spirit Beasts (taming, hatching, evolution); this GDD (item records, rarity) |
+| Market (#20) | out / in | Option A `grade.value_mult` (`item.value == V_appraised` + `tier2_class_mult`), `diagram_manual` valuation, `ItemSets.set_of(gd, named_id)`, 8-key `add_or_merge`, `storage` (`r 1–2` Tier-1 / `r >= 3` Tier-2), and lifecycle/provenance flags (`bound`, `reserved`, `shelf_protected`, `consigned`, `shelf_origin`, `market_bought`, `auction_bought_s`, `destroyed_year`) (Approved 2026-11-29) | Market (price, shelves, Tier-2 channels); this GDD (base value, schemas, sets, flags) |
 | Event Engine (#23) | in / out | Item requests within a budget; rewards created through generation (**provisional**) | Event Engine (the request); this GDD (the record) |
 | NPC Builds (#24), Living World (#28) | in | Items generated for NPCs and moved by the world (**provisional**) | NPC Builds, Living World |
 | World Generation (#27), NPC Builds (#24) | in / out | In: signature items' authored holders and the cast's gear list (`1 + realm index` pieces, at most 3) that set sizes follow. Out: set records and the count worn. NPC Builds equips a held set piece when a cast member's gear list grows at a breakthrough (rules 20f, 22e; **provisional**, 2026-11-25) | World Generation (the cast and its builds); NPC Builds (equipping); this GDD (sets and what counts) |
@@ -447,6 +482,7 @@ acceptance criteria that fail today are listed so the build scope is visible.
 | Formulas D | No `damage_type` on bases | 87 |
 | 20f, 20g, 22, Formulas J | No `set` field, set records, `items_sets.json`, set bonus lines or set lint; the 490 signature items and 166 sets exist only as proposals in `design/world/depth/` (2026-11-25) | 98 to 106, 108, 109 |
 | 19 (the lint tool) | `tools/design/items/lint_items.py` stops before checking anything: it loads `tools/design/dao_do_rework/editor/export_catalogue.py`, removed with the Đạo Đồ editor on 2026-11-19 (`FileNotFoundError`, reproduced 2026-11-25). It also reads only `design/items/catalogue-*.json`, not the depth files' `{items, sets}` shape, and has no set checks (Open Question 28) | 88, 107 |
+| 3, 9, 10, 13, 22a, Formulas A/D/G (`#16/#18/#19/#20` sync, 2026-11-29) | `items_artifacts.json` still ships legacy `grade.value_mult` `[1, 2, 4, 9, 20]` and `item_factory.gd:147, 173` uses `int()` truncation instead of `round_half_up()` (needs `WorldEconomy._calibrate()` re-run); `ItemFactory.diagram_manual` (`item_factory.gd:291–294`) omits `"value"`; `ItemSets.set_of(gd, named_id)` does not exist yet; `add_or_merge` lacks full 8-key `stack_key`; `artifact_blueprint`, `talisman_pattern`, `is_phu_bao`, `beast_egg`, `insect_brood`, `storage` schemas/`ItemRarity.of()` branches and `shelf_protected`/`consigned`/`shelf_origin`/`market_bought`/`auction_bought_s`/`destroyed_year` flags await Phase C implementation | 05, 12, 22, 28, 29, 49 |
 
 Migration: removing stored `value` and herb `rarity` and adding `bound` needs a save `version` bump (today 3) and a migration of
 version 3 records (`bound` set from the template, `value` dropped, `damage_type` set to Physical). Combat's AC-ID-70 is on hold with the full fight.
@@ -469,8 +505,8 @@ The rarity formula is defined as:
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
 | rarity_max | int | 6 | data file (**change**: new `items_rarity.json`) | Top of the ladder; herbs already reach 6 |
-| kind_rank | int | herb rarity 1–6, material rarity 1–4, artifact grade 0–4, technique tier 0–3, pill band 1–5, talisman `material_rarity` 1–3, treasure rarity 4–5 | data file | The kind's own rank, unchanged |
-| kind_offset | int | herb 0, material 1, artifact 1, technique 2, pill 1, talisman 1, treasure 0 | data file (**change**) | Aligns each kind onto the ladder |
+| kind_rank | int | herb rarity 1–6, material rarity 1–4, artifact grade 0–4, technique (`cong_phap`) tier 0–3, `diagram_manual` `grade + 1` (1–5), `artifact_blueprint` grade 1–3 (`#16`), pill band 1–5, normal talisman `tier` / `material_rarity` 0–4 / 1–3 (`is_phu_bao: true` uses `tier + 2` = 4–6 directly, `#18`), `talisman_pattern` rarity 2–6 (`#18`), `beast_egg` rarity 1–5 (`#19`), `insect_brood` tier 0–4 (`#19`), `storage` rarity 1–6 (`#45`/`#20`), treasure rarity 4–5 | data file | The kind's own rank, unchanged for legacy kinds; explicit `ItemRarity.of()` match branches for synced `#16/#18/#19/#20` kinds |
+| kind_offset | int | herb 0, material 1, artifact 1, `cong_phap` 2, `diagram_manual` 0, `artifact_blueprint` 2, pill 1, talisman 1 (`is_phu_bao` bypasses offset via `tier + 2`), `talisman_pattern` 0, `beast_egg` 0, `insect_brood` 1, `storage` 0, treasure 0 | data file (**change**: `items_rarity.json`) | Aligns each kind onto the shared 1–6 ladder (e.g., `artifact_blueprint` grades 1/2/3 → rarity 3/4/5; `beast_egg` `realm_index 0..3` → rarity 1–2 / 3 / 4 / 5; `insect_brood` `tier 0..4` → rarity 1..5; `storage` `r 1–2` pouches / `r 3–6` spatial rings → rarity 1..6) |
 | pill band | int | 1–5 | calculated | 1 + the number of `pill_band_edges` [20, 150, 1,500, 8,000, 60,000] strictly below the recipe's price. A recipe above the top edge would be rank 7, and the load lint rejects it until the ladder grows |
 
 **Output Range:** an integer from 1 to 6. No built number changes. Pill quality is state, not rarity.
@@ -573,7 +609,7 @@ Thiết Tuyến Thảo at age 1, yield 2, price 15: 1.82), uses the new Metal he
 
 The artifact formulas are defined as:
 
-`scale = grade.power_mult · tier.power_scale` ; `attack = base.attack · scale` ; `defense = base.defense · scale` ; `value = int(base.base_value · grade.value_mult · tier.value_scale)` ; no piece has a thần thức cost (rule 11, user decision 2026-11-13)
+`scale = grade.power_mult · tier.power_scale` ; `attack = base.attack · scale` ; `defense = base.defense · scale` ; `value = max(1, round_half_up(base.base_value · grade.value_mult · tier.value_scale))` where `round_half_up(x) = floor(x + 0.5)` (**change** 2026-11-29, `#20` F6 / OQ #2a & #3e: switches `item_factory.gd:147, 173` from `int()` truncation to `round_half_up()`, compresses `grade.value_mult` to Option A `[1.0, 1.35, 1.9, 2.8, 4.0]`, and requires a `WorldEconomy._calibrate()` re-run on implementation; rolled artifacts keep `item.value == V_appraised` as the single source of truth, while named/unique/set artifacts apply `market.md` F6's `tier2_class_mult = [1.00, 1.20, 1.45]` and `× (1.0 + 0.15 × is_set_piece)` via `ItemSets.set_of(gd, named_id)`); no piece has a thần thức cost (rule 11, user decision 2026-11-13)
 
 The item_slots formula (rule 11) is defined as:
 
@@ -584,7 +620,7 @@ The item_slots formula (rule 11) is defined as:
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
 | grade | int | 0–4 | data file or caller | Phàm to Cực phẩm; rolled by weights 40 / 30 / 18 / 9 / 3 among the grades at or under the cap, so a cap renormalises the odds |
-| power_mult, value_mult | float | 1 / 1.3 / 1.7 / 2.2 / 3; 1 / 2 / 4 / 9 / 20 | data file | Per grade |
+| power_mult, value_mult | float | 1 / 1.3 / 1.7 / 2.2 / 3; **1.0 / 1.35 / 1.9 / 2.8 / 4.0** (**change** 2026-11-29, Option A; was 1 / 2 / 4 / 9 / 20) | data file (`items_artifacts.json`) | Per grade; Option A eliminates the Grade 2→3 cliff and same-base cross-tier inversions (`market.md` F6, OQ #2a) and pairs with `tier2_class_mult = [1.00, 1.20, 1.45]` (`WorldEconomy._calibrate()` re-run required on implementation) |
 | affix count | int | 0 / 1 / 2 / 3 / 4 | data file | Per grade |
 | tier | int | 0–4 | caller | The realm the item is made for |
 | damage_type | enum | Physical (default), any Combat Damage Types type but Soul (Soul comes only from soul arts, Combat Damage Types' type table and Combat rule 24) | data file (base) | The type of the piece's attack; its element is a tag (review D5) |
@@ -618,9 +654,15 @@ element-bound affix on an item with no element skips that slot, so the item has 
 `snapped(uniform(min, max), 0.1)`. Affixes change neither attack, defense nor value; they apply through Character Stats
 and Combat.
 
-**Output Range:** Phi Kiếm's attack runs 30 to 900,000 and its value 20 to 1,200,000 across grades and tiers.
+**Output Range:** Phi Kiếm's attack runs 30 to 900,000 and its value **20 to 240,000** across grades and tiers under Option A (was 20 to 1,200,000 under legacy `value_mult`).
 
-**Example:** Phi Kiếm at tier 1, grade 2: scale 17, attack **510**, value 20 × 4 × 8 = **640**, two affixes. A Kết Đan character with thần thức 800 (1.78 × `ds_ref` 450) wears 5 + 4 + floor(800 / 787.5) = **10** pieces.
+**Example:** Phi Kiếm at tier 1, grade 2: scale 17, attack **510**, value `round_half_up(20 × 1.9 × 8) =` **304**, two affixes. Ấn (`base_value = 25`) at tier 0, grade 1: attack 52, defense 6.5, value `round_half_up(25 × 1.35 × 1) =` **34**. A Kết Đan character with thần thức 800 (1.78 × `ds_ref` 450) wears 5 + 4 + floor(800 / 787.5) = **10** pieces.
+
+**Non-artifact kind base valuations (synced 2026-11-29 from Approved `#16`, `#18`, `#19`, `#20`):**
+- **`diagram_manual` (`#20` F3 / OQ #3e):** `ItemFactory.diagram_manual` stamps `"value": diagram_manual_base_value[grade]` with **`diagram_manual_base_value = [40, 200, 1200, 6000, 30000]`** for grades `0..4` (`crafting_diagrams.json`), so `value_of` is never `1` LT.
+- **`beast_egg` & `insect_brood` (`#19` Rules 6, 8):** store `"value"` (NOT `"base_value"`): eggs **`[120, 450, 2200, 12000, 45000]`** LT for rarity `1..5`; broods **`[120, 500, 2600, 15000, 60000]`** LT for tier `0..4`.
+- **`artifact_blueprint` (`#16` Rule 6):** `max(1, ceil(base.base_value · tier[blueprint_min_tier[grade]].value_scale · grade.value_mult · 1.5 − 1e-6))` (`blueprint_min_tier = [0, 0, 1, 2]`, using Option A `grade.value_mult`).
+- **`talisman_pattern` & `is_phu_bao` (`#18` Rule 6, F5):** standard rare patterns (`rarity 2..5`) `[150, 600, 2400, 9000]` LT; *Phù Bảo* patterns (`T2..T4`, `rarity 4..6`) `[2400, 6000, 12000]` LT; *Phù Bảo* instances (`charges ≥ 1`) prorate `value_of = round_half_up(full_value · charges / max(1, max_charges))` (`full_value = 6,300 / 36,000 / 216,000` LT for `T2 / T3 / T4`).
 
 ### E. Role tags
 
@@ -689,17 +731,15 @@ ladder is too coarse above Core Formation), `herb_age_max`, `linh_thach_max`, th
 rarity cap: Linh Căn Quả is rank 5 and allowed from Foundation Establishment) and the Market's stock keys. Where the
 Market reads `material_rarity_max` today, it reads the derived material cap. Pills, talismans and treasures have no rarity cap.
 
-**Known gap (user decision 2026-11-06: leave and measure).** The rarity cap bounds an artifact's power, not its value. At
-the cap, one artifact is worth 0.75× to 6× the realm's `linh_thach_max`, depending on its base, and selling returns 60 % of that, so artifacts
-are the real wealth tap. Formulas H watches it.
+**Known gap (user decision 2026-11-06: leave and measure; compressed 2026-11-29 under Option A).** The rarity cap bounds an artifact's power, not its value. Under legacy `value_mult` (`[1, 2, 4, 9, 20]`), one artifact at the cap ran 0.75× to 6× the realm's `linh_thach_max`; Option A compression (`[1.0, 1.35, 1.9, 2.8, 4.0]`, `market.md` F6) lowers peak rolled artifact value to ~0.48×–1.20× `linh_thach_max` and removes the Grade 2→3 cliff. Formulas H and `WorldEconomy._calibrate()` continue to watch it.
 
 **Example:** at Foundation Establishment, an artifact's grade cap is 4 − 1 = **3**, and the default grade is 3 − 1 = **2**.
 
 ### G. Stacks
 
-The stack_key formula is defined as:
+The stack_key formula (`add_or_merge`, synced 2026-11-29 with `market.md` Rule 9 / OQ #2h, `artifact-refining.md` Rule 6, and `talismans.md` Rule 6) is defined as:
 
-`stack_key = (kind, template, quality, owner_id, bound, reserved)` ; two stacks merge when their keys are equal ; `qty = qty_a + qty_b`
+`stack_key = (kind, template, quality, tier, grade, bound, reserved, origin_market)` (with safe `item.get("template", "")` defaulting; scoped to the same `owner_id` inside `add_or_merge` / `WorldDB`) ; two stackable records owned by the same owner merge iff all 8 keys are equal ; `qty = qty_a + qty_b`
 
 The stack_value formula is defined as:
 
@@ -709,14 +749,18 @@ The stack_value formula is defined as:
 
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
-| kind | string | pill, material, talisman | record | Kinds that stack; treasures stay instances, as built, because their effects remove the whole record |
-| quality | int | 0–3 | record | Pills only |
-| bound, reserved | bool | — | record | **Change:** part of the key, so a bound stack never merges with a free one |
+| kind | string | `pill`, `material`, normal `talisman` (`is_phu_bao != true`), `artifact_blueprint` | record | Kinds that stack in `add_or_merge` (`artifact_blueprint` stacks on `template = named_id` and `grade`, splitting atomically to `qty == 1` on Tier-2 market channels per `market.md` Rule 9) |
+| template | string | template ID or `""` | record | `item.get("template", "")` (`named_id` for `artifact_blueprint`) |
+| quality | int | 0–3 | record | Pills only (`0` otherwise) |
+| tier | int | 0–4 | record | **Change (2026-11-29):** talisman tier (`0` otherwise), keeping T0–T4 talismans distinct (`talismans.md` Rule 6) |
+| grade | int | 0–3 | record | **Change (2026-11-29):** blueprint grade (`1–3` for `artifact_blueprint`, `0` otherwise; `market.md` Rule 9) |
+| bound, reserved | bool | — | record | **Change:** part of the key, so a bound or crafting-escrow (`reserved`) stack never merges with a free one |
+| origin_market | string | market ID or `""` | record | **Change (2026-11-29):** Trade Goods (`#45`) / Market (`#20`) provenance key so tariff origins never mix |
 | qty | int | ≥ 1 | record | Units |
 
-**Output Range:** herbs, artifacts, manuals and treasures are instances and never merge. A pill's unit value truncates before it is multiplied.
+**Output Range:** Strictly non-merging instance kinds — **`is_phu_bao: true` Talisman Treasures, rolled/named `artifact`s, `herb`s (individual ages), `cong_phap` technique manuals, `diagram_manual`s, `talisman_pattern`s, `storage` pouches/bags/rings, `beast_egg`s, `insect_brood`s, and `treasure`s** — NEVER merge in `add_or_merge`. Stackable Tier-2 items (`max_uses` permanent `pill`s and `grade >= 2` `artifact_blueprint`s) split atomically to `qty == 1` on every Tier-2 market verb (`pawn`, `buy_showcase`, `barter`, `consign`; `market.md` Rule 9). A pill's unit value truncates before it is multiplied.
 
-**Example:** three Hồi Xuân Đan at quality 1: 3 × 27 = **81**.
+**Example:** three Hồi Xuân Đan at quality 1 with matching `origin_market`, `bound = false`, `reserved = false`: 3 × 27 = **81**.
 
 ### H. Harness measures
 
@@ -803,7 +847,7 @@ The n_worn formula is defined as:
 
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
-| s | set record | — | `items_sets.json` (**change**: new) | The set |
+| s | set record | — | `items_sets.json` (**change**: new; cached reverse lookup `ItemSets.set_of(gd, named_id)` → set ID or `""`, `market.md` F6 / OQ #3e) | The set |
 | c | character | — | World Database | The wearer |
 | pieces(s) | set of template ids | 2–5 ids | set record | The set's distinct pieces; two records of one template count once |
 | n_worn | int | 0–5 | calculated | Distinct pieces `c` wears that count under rule 11 (base slot, extra slot within the count, or the one `single_artifact` piece) |
@@ -963,8 +1007,11 @@ set's Modifiers and Effect both switch on.
 | Cultivation Techniques (#9) | Hard | Manuals, generated commons, the reserved flag | GDD in review; lists Item DB |
 | Đạo Đồ (#10) | — | Retired 2026-11-10 with the Đạo Ấn key (hidden clusters retired) | — |
 | Spirit Herbs (#14), Alchemy (#15) | Hard | Herbs, pills, potency | Built, no GDD |
-| Artifact Refining (#16), Formations (#17), Talismans (#18), Spirit Beasts (#19) | Hard | Crafted items, ingredients, roles; Refining's recipes for repeatable named items and, if Open Question 17 holds, raising a named item's tier (rule 20) | Quick specs only |
-| Market (#20) | Hard | Value, flags, stock generation | Built, no GDD |
+| Artifact Refining (#16) | Hard | 22 bases, 10-entry affix pool, 131 repeatable named templates (`is_unique`, `"craft"`), `artifact_blueprint` (`kind_offset: 2`, 8-key `stack_key`), permanent `bound: true` (Personal Custom / Named / Tier Raise / Mode-B Elevation) + `0`-LT `Discard / Relinquish`, Tier Raising (Rule 20b), Natal `natal_seasons` (Rule 15) | Approved 2026-11-29 (`design/gdd/artifact-refining.md`) |
+| Formations (#17) | Hard | `diagram_manual` item kind (`ItemFactory.diagram_manual` stamping `"value": diagram_manual_base_value[grade]`, `grade 0–4 → rarity 1–5`) | GDD designed (`design/gdd/formations.md`), pending review |
+| Talismans (#18) | Hard | Scaled/fixed normal talismans (8-key `stack_key` with `tier`), non-stacking `is_phu_bao: true` Talisman Treasures (`charges`/`max_charges`, `rarity = tier + 2`, prorated `value_of`), `talisman_pattern` (`kind_offset: 0`), `reserved: true` escrow (`sealing_job.reserved_items`, distinct from `shelf_protected: true`) | Approved 2026-11-29 (`design/gdd/talismans.md`) |
+| Spirit Beasts (#19) | Hard | Non-stacking `beast_egg` and `insect_brood` (`"value"` NOT `"base_value"`, `"element"`, `"tags"`, explicit `ItemRarity.of()` / `items_rarity.json` `kind_offset` branches `0` / `1`) | Approved 2026-11-29 (`design/gdd/spirit-beasts.md`) |
+| Market (#20) | Hard | Option A `grade.value_mult` (`[1.0, 1.35, 1.9, 2.8, 4.0]`) + `round_half_up()` + `tier2_class_mult = [1.00, 1.20, 1.45]`, `diagram_manual` valuation, `ItemSets.set_of(gd, named_id)`, 8-key `stack_key` / `add_or_merge`, `storage` (`r 1–2` Tier-1 / `r >= 3` Tier-2), lifecycle/provenance flags (`bound`, `reserved`, `shelf_protected`, `consigned`, `shelf_origin`, `market_bought`, `auction_bought_s`, `destroyed_year`) | Approved 2026-11-29 (`design/gdd/market.md`) |
 | Trade Goods (#45) | Hard | Templates, values and rarity of the 23 trade goods; the `trade` block; the craft margin lint (its Formula J replaces `pill_margin`); harvested herb ages fixed and wild ages by its Formula K (rule 15, Formula B) | Approved 2026-11-15 (design-review 12); its Open Question 14 amendments applied here 2026-11-15 |
 | Combat (#21) | Hard for the full fight | Role tags, attack, defence, consumable arts; item arts by role, in the art slots, powered by the piece's number (rule 21, Open Question 23) | GDD designed, build on hold; today's duel reads artifacts directly |
 | Combat Defence & Healing (#21a) | Hard for the full fight | Role tags and defence numbers, mapped to `a_w` and `a_b`; a second body_gear piece may be worn in an extra slot and counts (rule 11, Open Question 22) | Approved; build on hold |
@@ -992,9 +1039,8 @@ source `set:<id>`), Combat (set lines read at loadout compile) and NPC Builds wh
 set piece at a breakthrough). World Generation becomes a two-way dependency: it already lists this system for rule 20d.
 *(Written 2026-11-25 in World Generation, Effects, the Modifier System and Combat; NPC Builds has no GDD yet.)*
 
-**Back-link written 2026-11-25** (world-depth rulings): **NPC Traits** (#42, rule 8a) opens `craft:refining`
-(`forge_scarred`) on a refiner; what the edge gives is the refining rule's (Artifact Refining #16), still to write
-(NPC Traits Open Question 15).
+**Back-link written 2026-11-25** (world-depth rulings; synced 2026-11-29): **NPC Traits** (#42, rule 8a) opens `craft:refining`
+(`forge_scarred`) on a refiner; its effects (clamp-upward grade floor and `1.0×` Mode-A affix lock) are defined in Approved **Artifact Refining (`#16`)** Rule 10 (`artifact-refining.md`).
 
 **Combat sub-systems (back-references added by the Combat revision #43, 2026-11-08).** This system and the four
 systems split out of Combat depend on each other as follows.
@@ -1012,10 +1058,11 @@ the Market's margin, stay with their owners.
 
 | Knobs | What they affect |
 |---|---|
-| `rarity_max`, `kind_offset`, `pill_band_edges` | The shared ladder |
+| `rarity_max`, `kind_offset` (incl. `diagram_manual: 0`, `artifact_blueprint: 2`, `talisman_pattern: 0`, `beast_egg: 0`, `insect_brood: 1`, `storage: 0`), `pill_band_edges` | The shared ladder |
 | Formula B's `s`, `x_k`, `d`, each herb's `mature_years` and `base_value` | Herb value over time: the harvest age, the plateau, where old herbs start to compound |
 | Each recipe's `price`, `yield` and quality step | Pill value |
-| Grade `power_mult`, `value_mult`, `weight`, affix count; tier `power_scale`, `value_scale` | Artifact power and price |
+| Grade `power_mult`, Option A `value_mult` (`[1.0, 1.35, 1.9, 2.8, 4.0]`), `weight`, affix count; tier `power_scale`, `value_scale` | Artifact power and price (coupled with `market.md` F6 `tier2_class_mult = [1.00, 1.20, 1.45]` and `WorldEconomy._calibrate()`) |
+| `diagram_manual_base_value` (`[40, 200, 1200, 6000, 30000]`), `beast_egg` `"value"` (`[120, 450, 2200, 12000, 45000]`), `insect_brood` `"value"` (`[120, 500, 2600, 15000, 60000]`) | Base spirit-stone valuations for formation diagram manuals, spirit-beast eggs and spirit-insect broods (synced 2026-11-29 from `#19` and `#20`) |
 | `element_chance`, the affix pool and its weights | What generated artifacts look like |
 | `equip.base_slots` (1 weapon, 1 armour, 2 rings, 1 necklace), `equip.extra_slots_by_realm` (2 / 3 / 4 / 5 / 6), both replacing `equip.max_slots`; `artifact_slot_sense_step` (1.75, safe 1.5–2.0: thần thức per further extra slot, as a multiple of `ds_ref`; lower gives soul cultivators more pieces); `artifact_slots` (a Character Stats key, rare, 25 W per extra slot in the Modifier catalogue) | How many pieces a build wears |
 | `weapon_min`, `ward_max`, each base's `roles` | Equippable roles |
@@ -1078,6 +1125,10 @@ All of these work in the Debug Terminal first, with numbered menus as elsewhere.
 | Formulas D | character-stats.md | Affix stat keys | Read only |
 | Rules 20f, 22e, Formulas J3 | world-generation.md rule 6; `design/world/cast_builds.json` `_doc` | The cast's builds, signature items' holders and the gear list of `1 + realm index` pieces (at most 3) | World Generation owns the cast; this GDD owns sets (2026-11-25) |
 | Rules 20f, 20g, 22 | `design/world/depth/DECISIONS-2026-11-25.md` groups 1, 4, 6, 8; `rules-proposals.md` R7; `schema.md` | The rulings and the authored items and sets | The depth files are the authored source |
+| Rules 3, 9, 10, 13, 20b, Formulas A, D, G | `artifact-refining.md` Rules 5–9, F2, F5–F7 (Approved) | `artifact_blueprint` (`kind_offset: 2`, 8-key `stack_key`), permanent `bound: true` + `0`-LT `Discard / Relinquish`, Tier Raising & Natal `natal_seasons` | Synced 2026-11-29 |
+| Rules 3, 9, 10, 13, Formulas A, D, G | `talismans.md` Rules 5d, 6, F5 (Approved) | `talisman_pattern`, non-stacking `is_phu_bao: true` (`charges`/`max_charges`, `rarity = tier + 2`, prorated `value_of`), `reserved: true` escrow (distinct from `shelf_protected: true`), `tier` in 8-key `stack_key` | Synced 2026-11-29 |
+| Rules 3, 9, 10, Formulas A, D, G | `spirit-beasts.md` Rules 6, 8, OQ #2 (Approved) | Non-stacking `beast_egg` & `insect_brood` (`"value"` NOT `"base_value"`, `"element"`, `"tags"`, `ItemRarity.of()` / `kind_offset` `0` / `1`) | Synced 2026-11-29 |
+| Rules 3, 9, 10, 13, 22a, Formulas A, D, F, G, J1 | `market.md` Rules 5, 9, 10, F3, F6, OQ #2a/h, #3e (Approved) | Option A `grade.value_mult` (`[1.0, 1.35, 1.9, 2.8, 4.0]`) + `round_half_up()` + `tier2_class_mult`, `diagram_manual` valuation, `ItemSets.set_of(gd, named_id)`, 8-key `add_or_merge`, `storage` (`r 1–2` / `r ≥ 3`), lifecycle/provenance flags | Synced 2026-11-29 |
 
 ## Acceptance Criteria
 
@@ -1117,7 +1168,7 @@ under `production/qa/evidence/balance/`, terminal evidence under `production/qa/
 
 - **AC-ID-10** [Logic] Rule 8. Given a fresh generator with seed S and the same inputs, when an artifact, a common manual, a random herb and a random material are each generated twice, then the records are deep-equal before `db.add`, and the generator's state afterward is equal. Over 20 seeds, at least two artifacts differ.
 - **AC-ID-11** [Integration] Rule 8. Given an event asking for an artifact with `attack` 99,999 and `value` 99,999, then the record's attack and value are the Formulas D results.
-- **AC-ID-12** [Logic] Formulas D. Given a fixed base and element `kim`: Phi Kiếm tier 1 grade 2 is attack 510, value 640, 2 affixes; Phi Kiếm tier 0 grade 0 is 30, 20, 0 affixes; Phi Kiếm tier 4 grade 4 is 900,000, 1,200,000, 4 affixes; Ấn tier 0 grade 1 is attack 52, defense 6.5, value 50, 1 affix; Giáp tier 2 grade 3 is defense 6,600, value 9,720, 3 affixes. No record carries a thần thức cost.
+- **AC-ID-12** [Logic] Formulas D (updated 2026-11-29 for Option A `grade.value_mult` + `round_half_up()`). Given a fixed base and element `kim`: Phi Kiếm tier 1 grade 2 is attack 510, value 304, 2 affixes; Phi Kiếm tier 0 grade 0 is 30, 20, 0 affixes; Phi Kiếm tier 4 grade 4 is 900,000, 240,000, 4 affixes; Ấn tier 0 grade 1 is attack 52, defense 6.5, value 34 (`round_half_up(25 × 1.35)`), 1 affix; Giáp tier 2 grade 3 is defense 6,600, value 3,024, 3 affixes. No record carries a thần thức cost.
 - **AC-ID-13** [Logic] Formulas D, affixes. Given 1,000 seeds at grade 4 with element `kim`, each artifact has 4 affixes with distinct ids, each value in range and a multiple of 0.1. Given element `none`, `nguyen_to` never appears and the count is 3 exactly when it was the rolled slot. Attack, defense and value equal the no-affix result.
 - **AC-ID-14** [Logic] Formulas D, rolls. Over 100,000 seeds, `roll_grade` with cap 4 gives 40 / 30 / 18 / 9 / 3 % (±1 point). With cap 2, shares are 45.5 / 34.1 / 20.5 % (±1 point). An artifact rolling its own element has one 60 % of the time (±1 point).
 - **AC-ID-15** [Logic] Rule 8. A flavour name of 41 characters is cut to 40. A name of 40 is unchanged. Each composed Vietnamese character counts as 1.
@@ -1130,8 +1181,8 @@ under `production/qa/evidence/balance/`, terminal evidence under `production/qa/
 - **AC-ID-19** [Logic] Formulas B. Hoàng Tinh Sâm at age 5 is 0.5, value 10; age 10 is 1.0, 20; age 20 is 1.5, 30; age 40 is 2.0, 40. Age 2,560 and age 100,000 are 5.0, value 100. Kim Tủy Quả at age 42 is 0.8742, value 131. At age 0, Ngưng Khí Thảo is 0.1, value 1, and Hóa Thần Quả is 0.1, value 300.
 - **AC-ID-20** [Logic] Formulas C. Hồi Xuân Đan at quality 0 is 18, at 1 is 27, at 3 is 45. Hóa Thần Đan at 3 is 100,000. An FX-O recipe at price 15, quality 1, is 22.
 - **AC-ID-21** [Logic] Formulas C, lint (revised 2026-11-14 with Trade Goods Formula J and the recipe revision). Given FX-D at raw buy 1.10 and 100 % success, margins (±0.01) are Tụ Khí 3.27, Thanh Độc 3.64, Hồi Xuân 2.45, Hoàng Long 2.81, Tĩnh Tâm 1.15, Trúc Cơ 2.30, Huyết Khí 1.45, Ngưng Nguyên 1.89, Tẩy Tủy 1.89, Diên Thọ 1.91, Hóa Anh 1.81, Hóa Thần 1.77, Thiết Cốt 1.82; no warning is logged, and the game loads. The lint tests the unrounded margin: an FX-O recipe at 2.51 with a profit of 600 warns and loads; at exactly 2.50, or with a profit of 599, it does not warn.
-- **AC-ID-22** [Logic] Rule 9. Every item in FX-D has a value of at least 1. Tinh Thiết is 15, Linh Căn Quả 4,000, FX-K's key 800, Hỏa Cầu Phù 12, Phá Cảnh Phù 300. Given FX-N, a quality-1 Hồi Xuân Đan (27) buys at 41 and sells at 16, and a 640 artifact buys at 960 and sells at 384.
-- **AC-ID-23** [Logic] Rule 2, Edge Cases. Given a saved Phi Kiếm (attack 510, value 640) and a generated manual, when reloaded under FX-O with base attack, multipliers, scales and manual pricing changed, both records and their `value_of` are unchanged.
+- **AC-ID-22** [Logic] Rule 9 (updated 2026-11-29 for Option A + `#19`/`#20` valuations). Every item in FX-D has a value of at least 1. Tinh Thiết is 15, Linh Căn Quả 4,000, FX-K's key 800, Hỏa Cầu Phù 12, Phá Cảnh Phù 300; `ItemFactory.diagram_manual` stamps `"value"` from `[40, 200, 1200, 6000, 30000]` by grade (never `1` LT); `beast_egg` and `insect_brood` carry `"value"` (`[120, 450, 2200, 12000, 45000]` and `[120, 500, 2600, 15000, 60000]`), `"element"` and `"tags"`. Given FX-N, a quality-1 Hồi Xuân Đan (27) buys at 41 and sells at 16, and a 304 artifact buys at 456 and sells at 182.
+- **AC-ID-23** [Logic] Rule 2, Edge Cases. Given a saved Phi Kiếm (attack 510, value 304) and a generated manual, when reloaded under FX-O with base attack, multipliers, scales and manual pricing changed, both records and their `value_of` are unchanged.
 - **AC-ID-24** [Logic] Rule 2, Formula B. Given FX-O with Hoàng Tinh Sâm `base_value` 30 (mature 10), an age-40 herb counts as E 5.6 and is worth 168. With `mature_years` 20 as well, E 1.1 and value 33. With Hồi Xuân Đan `price` 20, quality 1 is worth 30.
 - **AC-ID-25** [Logic] Rule 2 change. Given FX-O with Tinh Thiết 20, Linh Căn Quả 5,000 and Hỏa Cầu Phù 14, existing records are worth those values and none stores a `value` key.
 
@@ -1142,8 +1193,8 @@ under `production/qa/evidence/balance/`, terminal evidence under `production/qa/
 
 **Stacks**
 
-- **AC-ID-28** [Logic] Formulas G. Given two stacks of qty 2 and 3 with equal keys, one record remains with qty 5, for pill, material and talisman. Given a difference in any one key field, two records remain.
-- **AC-ID-29** [Logic] Formulas G. Given two herbs of equal template and age, two identical artifacts, two identical manuals or two FX-K keys with one owner, they stay separate records.
+- **AC-ID-28** [Logic] Formulas G (updated 2026-11-29 for 8-key `stack_key`). Given two stacks of qty 2 and 3 with the same owner and equal 8-key `stack_key = (kind, template, quality, tier, grade, bound, reserved, origin_market)`, one record remains with qty 5, for `pill`, `material`, normal `talisman` (`is_phu_bao != true`) and `artifact_blueprint`. Given a difference in any one of the 8 key fields (or `owner_id`), two records remain.
+- **AC-ID-29** [Logic] Formulas G (updated 2026-11-29). Given two records with the same owner of any non-merging kind (`is_phu_bao: true` Talisman Treasures, rolled/named `artifact`s, `herb`s of equal template and age, `cong_phap` manuals, `diagram_manual`s, `talisman_pattern`s, `storage` items, `beast_egg`s, `insect_brood`s, `treasure`s, or FX-K keys), they stay separate records and never merge in `add_or_merge`.
 - **AC-ID-30** [Logic] Rule 10, Formulas G. Given a stack of qty 1, when used or sold, the record is gone. No record with qty 0 or below exists after any step. Three quality-1 Hồi Xuân Đan have stack value 81. Three FX-O pills at price 15, quality 1, have stack value 66.
 - **AC-ID-31** [Logic] Edge Cases. Given FX-N and a stack of 3 in stock, when one is bought, stock is 2 and the buyer has 1 with every field kept, merged into a matching stack if one exists. Buying the last unit also merges, for pill, material and talisman alike. Selling 1 of 3 leaves 2.
 - **AC-ID-32** [Integration] Rule 10. Given a character holding a stack, when the same key arrives by event reward, craft, explore or purchase, its qty rises and no second record appears.
@@ -1175,7 +1226,7 @@ under `production/qa/evidence/balance/`, terminal evidence under `production/qa/
 **Flags**
 
 - **AC-ID-48** [Logic] Rule 13. Given a bound FX-K key, sell and give are refused and spirit stones and the record are unchanged. Use still consumes it. Every record of a template with `bound` is bound, and the flag survives save and load.
-- **AC-ID-49** [Integration] Rule 13. Given a reserved manual in Market stock, after 5 yearly restocks it is still there. The player can buy it and learn from it. An NPC buy, take or learn attempt is refused.
+- **AC-ID-49** [Integration] Rule 13 (synced 2026-11-29 with `#18` / `#20`). Given a `shelf_protected: true` Rule 18 par manual in Market stock (distinct from `#18`'s crafting-escrow `reserved: true`), after 5 yearly restocks it is still there; the player can buy it (clearing `shelf_protected` and stamping `shelf_origin: true` + `market_bought: true`) and learn from it, while any NPC buy, barter, loot or auction attempt is refused. Given a `reserved: true` `#18` `sealing_job` split stack, all outbound Market channels refuse it until unflagged.
 
 **Ownership, time and states**
 
@@ -1319,7 +1370,7 @@ unless a criterion fills them first.
 | # | Question | Owner | Blocks |
 |---|---|---|---|
 | 1 | ~~Confirm the bound and reserved flags (rule 13) and the rule 12 removal preview~~ **Closed 2026-11-06** (design review: user confirmed both) | user | — |
-| 2 | Artifact value runs 0.75× to 6× the realm's stone cap. Left as built (user decision 2026-11-06); revisit after the first wealth measure | economy-designer, Balance Harness | Formulas F, H |
+| 2 | Artifact value ran 0.75× to 6× the realm's stone cap under legacy `value_mult`; compressed 2026-11-29 under Option A (`[1.0, 1.35, 1.9, 2.8, 4.0]`, `market.md` F6) to ~0.48×–1.20× `linh_thach_max`. Revisit after `WorldEconomy._calibrate()` and the first wealth measure | economy-designer, Balance Harness | Formulas F, H |
 | 3 | ~~Where do Đạo Ấn keys come from?~~ **Retired 2026-11-10:** the item is retired with the Đạo Đồ's hidden clusters | — | — |
 | 4 | ~~Should any herb have an edible effect?~~ **Closed 2026-11-12:** a few, weaker than the pill they make (rule 4) | — | — |
 | 5 | ~~Should ordinary items of dead NPCs be removed?~~ **Closed 2026-11-12:** ordinary Lost items decay after `lost_decay_years` untouched (rule 14). The Formulas H measure still needs data | Balance Harness | Formulas H |
@@ -1334,7 +1385,7 @@ unless a criterion fills them first.
 | 14 | What Formulas H means by drift and unrestricted recipes, whether windows roll, and whether NPCs count | economy-designer, at the Balance Harness world-scale run (blocks AC-ID-71 to 77) | AC-ID-71 to 77 |
 | 15 | ~~Should a sold reserved manual be reissued?~~ **Closed 2026-11-12:** no; it stays reserved Market stock (no NPC takes it) and the player can buy it back | — | — |
 | 16 | ~~Đạo Ấn bound to its cluster~~ **Closed 2026-11-06:** bound to its holder; retired with the item 2026-11-10 | — | — |
-| 17 | ~~May Artifact Refining raise a named item's tier?~~ **Closed 2026-11-12:** yes, keeping its modifiers, Effects and art (rule 20b); the cost waits on the Artifact Refining GDD | Artifact Refining | — |
+| 17 | ~~May Artifact Refining raise a named item's tier?~~ **Closed 2026-11-12; cost finalized 2026-11-29:** yes, keeping its modifiers, Effects and art (rule 20b); power-scaled cost and Bind-on-Reforge defined in Approved `artifact-refining.md` Rule 7 / F5 | — | — |
 | 18 | ~~May a destroyed unique item return?~~ **Closed 2026-11-12:** yes, after `unique_return_years` (rule 20c) | — | — |
 | 19 | ~~`named_W_tolerance` 1.25 is a guess~~ **Closed 2026-11-13:** 1.05 (Formulas I); the 168 items top out at 1.03 | — | — |
 | 20 | ~~Ring and necklace values, thần thức cost and affix pool; the robe~~ **Closed:** values and costs in `design/items/bases.json` (ring 15 and 8, necklace 18 and 10); jewellery rolls the pool without Liệt and Kiên (Formulas D, 2026-11-13); robe decided 2026-11-12 | — | — |
@@ -1342,7 +1393,7 @@ unless a criterion fills them first.
 | 22 | Extra slots take any piece (rule 11), so armour can stack: each worn armour adds its body defence to `a_b` (Combat Defence & Healing Formulas A2) and, since 2026-11-13, a ward slot of its own. Allowed; measure it at the harness run before limiting anything (user decision 2026-11-13). The option weighed: only the best piece's body defence counts | Balance Harness, Combat Defence & Healing owner | Rule 11 |
 | 23 | ~~How an item art's power reads its piece's number~~ **Closed 2026-11-13:** through the gear layers as today (rule 21): attack feeds L3, defence feeds `a_w` / `a_b`; an item art is an ordinary art | — | — |
 | 24 | ~~Common arts, common wards, reserve arts~~ **Closed 2026-11-12/13:** each weapon base has a common art (`design/items/common-arts.json`), armour and ward gear use the starter wards, named items carry their reserve arts | — | — |
-| 25 | **Hand-off from Regional Economy & Trade (#43, 2026-11-14), pending:** items gain an `origin_market` tag (the market where they were bought, gathered or looted; empty on old saves, which then pay no tariff). Selling an item in another market pays that market's import tariff (#43 rule 16, Formula G). Raw goods also need their **good class** (herb, ore, beast, special) and finished goods their **main input's class** (#43 rule 4) **Hand-off from Trade Goods (#45, 2026-11-14), pending:** each raw herb and material template gains a `trade` block (`good_class`, `element`, `source`, `weight`; Trade Goods rule 1); 6 new templates (Thiết Tuyến Thảo, Tử Kim Sa, Yêu Cốt, Yêu Thú Bì, Linh Tuyền Thủy, Địa Hỏa Tinh; values are Trade Goods guesses); every catalogue good needs a recipe that uses it (Trade Goods rule 4a); a crafted item takes its main input's `origin_market` (Trade Goods Formula I); the three margin outliers need recipe changes (Trade Goods Open Question 1); Linh Thạch Khoáng stays outside trade. **Decided 2026-11-14 (user):** the 6 goods' values (3 maturing in 1 year, 180, 10, 12, 8, 80); the recipe revision for the three outliers and the new Thiết Cốt Đan (Formula C's margins); a storage-item kind with capacities by rarity 150 / 400 / 1,000 / 2,500 / 6,000 / 15,000 (30 with none; the best one counts; no slot; trade goods only for MVP; Trade Goods rule 16a). **Applied 2026-11-15 (Trade Goods Open Question 14):** a harvested herb's age is fixed and only a Planted herb ages (rule 15, Formula B, States); wild-gathered ages by Trade Goods Formula K; the Ngưng Nguyên margin corrected to 1.73 (Formula C). The `trade` block, the 6 templates, the recipe changes and the storage-item kind still wait on the data revision | Item Database, #43 | The Item Database revision |
+| 25 | **Hand-off from Regional Economy & Trade (#43, 2026-11-14) & Trade Goods (#45, 2026-11-14):** items gain an `origin_market` tag (synced 2026-11-29 into 8-key `stack_key` in Formulas G; empty on old saves, which then pay no tariff). Selling an item in another market pays that market's import tariff (#43 rule 16, Formula G). Raw goods also need their **good class** (herb, ore, beast, special) and finished goods their **main input's class** (#43 rule 4). Each raw herb and material template gains a `trade` block (`good_class`, `element`, `source`, `weight`; Trade Goods rule 1); 6 new templates (Thiết Tuyến Thảo, Tử Kim Sa, Yêu Cốt, Yêu Thú Bì, Linh Tuyền Thủy, Địa Hỏa Tinh; values are Trade Goods guesses); every catalogue good needs a recipe that uses it (Trade Goods rule 4a); a crafted item takes its main input's `origin_market` (Trade Goods Formula I); the three margin outliers need recipe changes (Trade Goods Open Question 1); Linh Thạch Khoáng stays outside trade. **Decided 2026-11-14 (user):** the 6 goods' values (3 maturing in 1 year, 180, 10, 12, 8, 80); the recipe revision for the three outliers and the new Thiết Cốt Đan (Formula C's margins); a `storage` item kind with capacities by rarity 150 / 400 / 1,000 / 2,500 / 6,000 / 15,000 (30 with none; the best one counts; no slot; `r 1–2` Tier-1 pouches/bags and `r >= 3` Tier-2 spatial rings registered 2026-11-29 in Rule 3 & Formulas A, synced with `market.md` Rules 3–4, 10). **Applied 2026-11-15 (Trade Goods Open Question 14):** a harvested herb's age is fixed and only a Planted herb ages (rule 15, Formula B, States); wild-gathered ages by Trade Goods Formula K; the Ngưng Nguyên margin corrected to 1.73 (Formula C). The `trade` block, the 6 templates, the recipe changes and the `storage` item data records still wait on the data revision | Item Database, #43 | The Item Database revision |
 | 26 | ~~**Does the set growth goal bind the player? (2026-11-25)**~~ **Answered 2026-11-25** (ruling group 11): option (a), the growth goal binds the **cast and NPCs only**; the player's slots follow rule 11 (rule 22e amended). **Still open:** the related `artifacts_max` 3 (a cap against the no-caps rule; whether the cast's list grows to 4 / 5 at Nguyên Anh / Hóa Thần, rule 22f). The question as asked: The ruling (DECISIONS group 4: "the set bonus switches on when they reach Trúc Cơ and gain a slot") was made on the cast build's gear list, `1 + realm index` pieces at most 3. Under rule 11 a Qi Refining player wears 5 base pieces and 2 extra, so they can wear a whole 2-piece or 3-piece set at once. Options: (a) **cast only**, as rule 22e is written: the player wears sets freely; (b) a new `set_pieces_by_realm` count (1 / 2 / 3 / …) of set pieces that count for anyone, which makes sets a growth goal for the player too. Related: `artifacts_max` 3 is a cap, against the standing no-caps rule, and it means no authored person can wear a 4-5 piece set whole (rule 22f); raising the list to 4 / 5 at Nguyên Anh / Hóa Thần would open them | user, game-designer | Rule 22e, f; AC-ID-102 |
 | 27 | **Missing bases (2026-11-25).** The authored items wanted bases that `design/items/bases.json` lacks: spear, halberd, tally, bow, staff, umbrella, flute, panpipe, whisk, sash, scabbard, hook, spade, pole and fishing rod. Writers used the nearest base, or `base: null` for 5 items: `mf-peach-spring-painting`, `lh-scribes-reed-brush`, `tx-pha-quan-spear`, `tx-iron-horse-tally`, `ttg-wolf-winter-bow` (the summary of the pass counted 4; recounted 2026-11-25). Three of them are set pieces, so `tx-breaker-harness`, `tx-iron-horse` and `ttg-three-nights` cannot be whole. Add the bases (roles, attack and defence, `damage_type`, a common art or ward per rule 21), or map each item to an existing base. The `bow` tag already goes onto the library arts (ruling group 8) | game-designer, at the item pass | AC-ID-105; the 3 sets |
 | 28 | **The item lint is broken (2026-11-25; build gap).** `tools/design/items/lint_items.py` loads `tools/design/dao_do_rework/editor/export_catalogue.py`, removed with the Đạo Đồ editor on 2026-11-19, so it stops with `FileNotFoundError` before reading any item. The repair: take the modifier prices from where they live now, read the depth files' `{items, sets}` shape as well as `design/items/catalogue-*.json`, and add the set checks (rule 19, Formulas J2) | tools-programmer | AC-ID-88, 104 to 107; pricing the 490 proposals |

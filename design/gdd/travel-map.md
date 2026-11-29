@@ -14,7 +14,7 @@
 > Plan, evidence and the acceptance-criteria audit: `production/plans/continent-world.md`,
 > `production/qa/evidence/continent-world/` (04-ac-coverage.md).
 > **Author**: user + Claude
-> **Last Updated**: 2026-11-23
+> **Last Updated**: 2026-11-29
 > **Last Verified**: 2026-11-20
 > **Implements Pillar**: Pillar 5 (A World That Remembers), Pillar 4 (Every Season Counts); touches Pillar 1 (Your Dao, Your Name) and Pillar 2 (Every Number Is Bounded and Visible)
 
@@ -223,10 +223,16 @@ names rather than a place.
     tiles a season and up). It drains linh lực per tile, so a flier may arrive with a low pool (**as built
     2026-11-20, user-accepted:** flight needs only the realm until flying artifacts exist in the item data, and the
     landing pool is reported, not yet carried into a fight). `travel_speed_pct` applies to
-    every mode. The numbers are in Formulas.
+    every mode (including the single highest eligible Spirit Beast `mount` passive bonus from `#19`, non-stacking,
+    and opt-in Earth-Shrinking Talisman `suc_dia` `+100` on non-teleport departures from `#18`; see Formula D). The
+    numbers are in Formulas.
 11. **Teleport arrays** (truyền tống trận) join some great cities. Sects own them and charge a fee in linh thạch that
     grows with distance, and a jump takes 0.05 of a season. The owner decides who may use one (Sects #26). Capability
-    #21 (Blink Mark) still works as today.
+    #21 (Blink Mark) still works as today. Owned Spirit Beasts (`#19`, `spirit-beasts.md` Rule 6) relocate
+    automatically with their owner on `travel()`, `teleport()`, and `blink()`. Arriving at any settlement with
+    `place.market == true` via `travel()`, `teleport()` (after `player.location_id = dest_id`), or `blink()` (after
+    `player.location_id = dest_id`) fires `Market.ensure_stock` (`#20`, `market.md` Rule 3 & OQ #3h; also fired on
+    `new_game`/`rebirth`/`succeed_heir()` and post-`_check_secret_realm_transitions()` in `_pass_season`).
 12. **Travel uses part of a season.** A trip's length is a fraction of a season. A short hop leaves the rest of the
     season free, and the cultivator can cultivate at the destination at a reduced rate (in Formulas). A long trip runs
     over several seasons and ages the character like any other. An encounter can interrupt a trip (**as built
@@ -237,7 +243,8 @@ names rather than a place.
     not everything. The biome filters which events can happen (a sandstorm needs a desert). On a mixed tile the
     encounter's biome is rolled by share, and a fight takes place on that part. A character who knows the tile's mix
     may **keep to one part**: the crossing then costs that part's terrain and danger, and its biome sets the encounter
-    (user decision 2026-11-13).
+    (user decision 2026-11-13). Toggling an opt-in Concealment Talisman (`an_than`, `#18`, `talismans.md` F7) at
+    departure halves encounter hazard (`0.50×`) across the first `3` stretches (`s ≤ 3`; Formula E).
 
 **Knowing and finding**
 
@@ -483,7 +490,10 @@ place left by history, rule 15).
 | Spiritual Roots | in | The root's purities, owned and road-raised, for the element match | Spiritual Roots |
 | Character Stats | in | `travel_speed_pct`; divine sense (thần thức) for sight range, search and secret-finding chance; realm for flight | Character Stats |
 | Spirit Herbs & Fields | out | Herb fit at the field's place (rule 18), through the layer stack | This GDD (fit); Spirit Herbs (growth) |
-| Regional Economy & Trade (#43), Market | out | Production by resource per region and territory, and population, once a season (rule 25) | This GDD (production); #43 (stock, prices, flow) |
+| Regional Economy & Trade (#43) | out | Production by resource per region and territory, and population, once a season (rule 25) | This GDD (production); #43 (stock, prices, flow) |
+| Market & Spirit Stone Economy (#20) | out | Settlement `place.market` arrivals trigger `Market.ensure_stock` on `travel()`, `teleport()`, and `blink()` (after `player.location_id = dest_id`), alongside `new_game`/`rebirth`/`succeed_heir()` and post-`_check_secret_realm_transitions()` in `_pass_season` (`market.md` Rule 3, OQ #3h) | This GDD (places, movement); #20 (`ensure_stock`, shelves) |
+| Talismans (#18) | in | Opt-in departure toggles (OFF by default): Earth-Shrinking (`suc_dia`, T2) adds `+100` `tsp` piecewise up to `2.0` boosted seasons in Formula D (non-teleport); Concealment (`an_than`, T1) applies `0.50×` Formula E hazard for stretches `s ≤ 3`; combined departure order Formula D → Formula E with `p_keep` RNG order `(1) suc_dia → (2) an_than` and universal multi-stack deduction order (`talismans.md` F7) | Talismans (#18); this GDD (Formulas D & E) |
+| Spirit Beasts & Spirit Insects (#19) | in / out | In: single highest eligible (`injured_seasons == 0` AND `loyalty >= loyalty_min`) `mount` `travel_speed_pct` (`+15..+55`, non-stacking) via `StatSheet.build()` into Formula D. Out: automatic relocation of owned beasts with owner on `travel()`, `teleport()`, and `blink()` (`spirit-beasts.md` Rule 6) | Spirit Beasts (#19); this GDD (Formula D, movement) |
 | Sects & Missions | in / out | In: who owns which regions, sites and teleport arrays; sect works on their land (layer 2). Out: the territory's production and towns; sect seats and famous blessed lands as places | Sects (ownership changes, taxes, array access); this GDD (the land and its layers) |
 | Formations (#17) | in / out | In: gathering formations and other works on layers 1 and 2. Out: the land's values the works start from | Formations (the formations); this GDD (the layer they change) |
 | Cave Abode & Home Works (#47) | in / out | In: layer-1 density, share and match from the active home works. Out: `settled_density_cap`, abode opening (rule 8), home states, residence grades | Cave Abode (the works, slots and the grade's price); this GDD (Formula B) |
@@ -727,7 +737,7 @@ The flight_drain formula is defined as:
 | c_p (c_biome) | float | 1.0–2.5 | data file | A part's cost, from its biome: grassland, steppe, salt flats 1.0; badlands 1.25; forest, bamboo, desert, tundra, highland 1.5; jungle, swamp, mangrove, karst, volcano, miasma 2.0; high mountain, glacier 2.5; lake and sea are walked around, and a sea tile is impassable on foot |
 | w_p | float | 0.10–1 | calculated (rule 2) | A part's share of its tile |
 | r_share | float | 0.25 | data file (`road_terrain_share`) | How much terrain slows a road |
-| tsp | float | any | calculated (`travel_speed_pct`) | Every mode but teleport |
+| tsp | float | any | calculated (`travel_speed_pct`, incl. `#19` single highest eligible `mount` bonus via `StatSheet.build()`) | Every mode but teleport |
 | f_min | float | 0.25 | data file (`travel_speed_floor`) | A negative tsp never stops travel |
 | T | float | 0+ | calculated | Trip length in seasons |
 | u | float | 0–1 | calculated | Share of the last season spent travelling |
@@ -748,15 +758,24 @@ Flying the 50 tiles: 50 / 162 = 0.309 s; drain 0.6 × 50 / 162 = 0.185, landing 
 **1.6**. Keeping to the grassland part costs 1.0; keeping to the mountain costs 2.5. A tile that is grassland 56, sea 44
 costs 1.0: the sea part is walked around.
 
+**World Utility Talisman (`#18`, `talismans.md` F7) & Mount (`#19`, `spirit-beasts.md` Rule 6) Hooks:**
+- **Spirit Beast Mount (`#19`):** Any living owned Spirit Beast carrying `"mount"` in `tags` with **`injured_seasons == 0` AND `loyalty >= loyalty_min`** (whether Active or Benched for combat) grants passive `travel_speed_pct` (`+15 / +25 / +35 / +45 / +55` for beast realms `0..4`) into `tsp` via `StatSheet.build()`. **Non-stacking:** only the single highest eligible mount bonus applies across all owned mounts. Owned beasts relocate automatically with their owner on `travel()`, `teleport()`, and `blink()`.
+- **Earth-Shrinking Talisman (`suc_dia`, fixed Tier 2, `#18` F7, non-teleport only, opt-in OFF by default):** Toggling `suc_dia` ON at departure adds `suc_dia_travel_speed_pct = 100` to `tsp` piecewise over ordered route tiles `t = 1..N` up to `S_max = suc_dia_max_seasons = 2.0` boosted seasons. Let `Δt_boost(t) = c_t / (v_mode · max(f_min, 1 + (tsp + 100) / 100))` and `Δt_base(t) = c_t / (v_mode · max(f_min, 1 + tsp / 100))`:
+  - If `Σ_{t=1..N} Δt_boost(t) ≤ S_max`: `T_eff = Σ_{t=1..N} Δt_boost(t)`.
+  - If `Σ_{t=1..N} Δt_boost(t) > S_max`: let `k` be the first tile where `Σ_{t=1..k} Δt_boost(t) ≥ S_max`, let `rem = S_max − Σ_{t < k} Δt_boost(t)`, and let **`α = clamp(rem / Δt_boost(k), 0.0, 1.0)`** be the boosted fraction of tile `k` (clamped for IEEE-754 safety). Then `T_eff = S_max + (1 − α) · Δt_base(k) + Σ_{t > k} Δt_base(t)` (flight drain reads `v_fly_eff(tsp + 100)` on boosted tiles/fraction and `v_fly_eff(tsp)` on post-cap tiles/fraction; consumed on departure).
+- **Combined `suc_dia` + `an_than` departure order, `p_keep` RNG order, & deduction order (`#18` Rule 5 & F7):** At most `1` `suc_dia` and `1` `an_than` may be toggled per non-teleport departure. When both are ON, `suc_dia` computes compressed tile durations and stretches `s = 1..ceil(T_eff)` FIRST (Formula D), `an_than` then applies `m_conceal(s) = 0.50` to stretches `s ≤ 3` of that compressed itinerary (Formula E), and departure `p_keep` RNG rolls execute in fixed order: **(1) `suc_dia` → (2) `an_than`**. Unkept talismans deduct via `#18`'s **universal multi-stack deduction order**: `bound: true` stacks first, then lexicographically smallest `origin_market`, then lowest `item_id`.
+
 ### E. Encounters (rule 13)
 
 The encounter_chance formula is defined as:
 
-`P_stretch = 1 − exp(−Σ_tiles h[d_t] · m_mode · Δt_t)`
+`P_stretch = 1 − exp(−m_conceal(s) × Σ_tiles h[d_t] · m_mode · Δt_t)` (baseline `m_conceal(s) = 1.0`)
 
-A stretch is the part of a trip inside one season, and it draws at most one encounter; the Event Engine picks it,
+A stretch is the part of a trip inside one season (`s = 1, 2, …, ceil(T_eff)`), and it draws at most one encounter; the Event Engine picks it,
 filtered by biome. On a mixed tile `h[d_t]` is `Σ_p w_p · h[d_p] / Σ_p w_p` over its land parts, and the encounter's
 biome is rolled by share; a character keeping to one part uses that part's `h[d_p]` and biome (rule 13).
+
+**Concealment Talisman (`an_than`, fixed Tier 1, `#18`, `talismans.md` F7, opt-in OFF by default):** When toggled ON at departure (consumed on departure), applies piecewise stretch multiplier **`m_conceal(s) = conceal_hazard_mult (0.50)` if `s ≤ conceal_max_seasons (3)`, else `1.0`** (`s = 4+` runs unmodified). When combined with `suc_dia`, Formula D compresses stretches first, `an_than` halves hazard on stretches `s ≤ 3` of the compressed itinerary, and departure `p_keep` RNG draws run **(1) `suc_dia` → (2) `an_than`** with the universal multi-stack deduction order (`bound: true` → smallest `origin_market` → lowest `item_id`).
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
@@ -765,6 +784,7 @@ biome is rolled by share; a character keeping to one part uses that part's `h[d_
 | h[d] | float | 0.15 / 0.35 / 0.70 / 1.20 | data file (`hazard_per_season`) | Hazard per season of wilderness exposure *(guess)* |
 | m_mode | float | wilderness and search 1.0; road 0.4; river 0.3; sea 0.5; flight 0.25 | data file (`mode_factor`) | Mode factor *(guess)* |
 | Δt_t | float | 0+ | calculated (D) | Time on the tile, c_t / v_eff |
+| m_conceal(s) | float | 0.50 (`s ≤ 3`) or 1.0 | Talismans (`#18`, `crafting_talismans.json` `conceal_hazard_mult` / `conceal_max_seasons`) | `0.50` on stretches `s ≤ 3` when opt-in `an_than` is toggled ON at departure; `1.0` otherwise |
 
 **Output Range:** 0 up to, never reaching, 1. A full wilderness season gives 14 / 30 / 50 / 70 % at danger 1–4; a road
 season at danger 1 gives 5.8 %. Hazard is per unit of time, so speed lowers exposure.
@@ -1144,6 +1164,8 @@ late in life; that shifts how many reach Nascent Soul and Hóa Thần (about 27 
 | Sects & Missions (#26) | Soft | Who holds regions, sites and arrays; who may rent or use them; tax and conflict | GDD designed 2026-11-14 (`design/gdd/sects.md`), pending re-review |
 | Formations (#17) | Soft | Gathering formations as works on layers 1 and 2 | Quick spec only |
 | Event Engine (#23) | Soft | Encounters, clue items, secret realm openings, scars | Built, no GDD |
+| Talismans (#18) | Soft | Opt-in departure toggles: `suc_dia` (`+100` `tsp` piecewise `≤ 2.0` s in Formula D), `an_than` (`0.50×` Formula E hazard for `s ≤ 3`), combined departure order `(1) suc_dia → (2) an_than` & universal multi-stack deduction order | Approved 2026-11-29 (`design/gdd/talismans.md`); lists this system |
+| Spirit Beasts & Spirit Insects (#19) | Soft | Single highest eligible `mount` (`injured_seasons == 0` AND `loyalty >= loyalty_min`) `travel_speed_pct` (`+15..+55`, non-stacking) into Formula D; owned-beast relocation on `travel()`, `teleport()`, `blink()` | Approved 2026-11-29 (`design/gdd/spirit-beasts.md`); lists this system |
 
 **Downstream (these need this system)**
 
@@ -1153,7 +1175,7 @@ late in life; that shifts how many reach Nascent Soul and Hóa Thần (about 27 
 | Spirit Herbs & Fields (#14) | Hard | Herb fit at the field's place | Built, no GDD |
 | Regional Economy & Trade (#43) | Hard | The seasonal production contract; the demand hook (`price_index`) | GDD designed 2026-11-14 (`design/gdd/regional-economy-trade.md`), in review; it reads the contract and writes `price_index` per region (its local price). Trade Goods (#45, 2026-11-14) splits each site's `value_lt` among named goods (contract v2 `by_good`, Trade Goods Formula A); `unit_value[k]` becomes only a value-to-count conversion |
 | Trade Goods (#45) | Soft | Reads site kinds, biomes, features, density and herb fit; adds the `by_good` split to the production contract (v2, Formula L), the per-site `rem[s,g]` carry and gathered herb ages (rule 18, its Formula K) | Approved 2026-11-15 (design-review 12; `design/gdd/trade-goods.md`); its Open Question 14 amendments applied here 2026-11-15 |
-| Market (#20) | Soft | Market places; regional production until #43 replaces it | Built, no GDD |
+| Market (#20) | Soft | Market places (`place.market == true`); `Market.ensure_stock` triggers on `travel()`, `teleport()`, `blink()` (after `player.location_id = dest_id`), `new_game`/`rebirth`/`succeed_heir()`, and post-`_check_secret_realm_transitions()` in `_pass_season` | Approved 2026-11-29 (`design/gdd/market.md`); lists this system |
 | Living World Tick (#28), NPC Builds (#24) | Hard | NPC homes (settled share, graded residences, hermit picks), reserves, cycles, fading works | Built, no GDD |
 | Combat (#21) | Soft | Encounters on the way; a flier's pool on arrival | Approved; **no row for this system yet** |
 | Item Database (#13) | Soft | Maps, jade slips and told secrets as clue items; resources mapped to materials and herbs | GDD in review; **no row for this system yet** |
@@ -1176,6 +1198,11 @@ finished (with the user's approval). Realms' existing rows also need wording for
   (mean element shares over a province's tiles; its strongest variant tile).
 - **Combat** (#21, rule 26): place-derived tags (biome, `vein`) sent with a fight request apply nothing in the fight
   (Combat Open Question 30, answered 2026-11-25: place tags never act in fights; `tribulation` is a kind of fight).
+
+**Back-links written 2026-11-29** (`#18`, `#19`, `#20` all Approved):
+- **Talismans** (`#18`, Approved, `design/gdd/talismans.md` Rule 5 & F7): `suc_dia` (Earth-Shrinking, T2) piecewise `α = clamp(rem / Δt_boost(k), 0.0, 1.0)` cutoff at `2.0` boosted seasons in Formula D; `an_than` (Concealment, T1) piecewise `m_conceal(s) = 0.50` for stretches `s ≤ 3` in Formula E; combined departure evaluation Formula D → Formula E, `p_keep` RNG draw order **(1) `suc_dia` → (2) `an_than`**, and universal multi-stack deduction order (`bound: true` → smallest `origin_market` → lowest `item_id`).
+- **Spirit Beasts & Spirit Insects** (`#19`, Approved, `design/gdd/spirit-beasts.md` Rule 6 & OQ #2): single highest eligible (`injured_seasons == 0` AND `loyalty >= loyalty_min`, Active or Benched) `mount` `travel_speed_pct` (`+15..+55`, non-stacking) feeds Formula D via `StatSheet.build()`, and owned beasts relocate automatically on `travel()`, `teleport()`, and `blink()`.
+- **Market & Spirit Stone Economy** (`#20`, Approved, `design/gdd/market.md` Rule 3 & OQ #3h): `Market.ensure_stock` fires on `travel()`, `teleport()` (after `player.location_id = dest_id`), and `blink()` (after `player.location_id = dest_id`), alongside `new_game`/`rebirth`/`succeed_heir()` and post-`_check_secret_realm_transitions()` in `_pass_season`, via `ADR-0002` `game_seed`-keyed RNG.
 
 ## Visual/Audio Requirements
 
@@ -1254,6 +1281,9 @@ finished (with the user's approval). Realms' existing rows also need wording for
 | `design/gdd/item-database.md` | Maps, jade slips and told secrets as clue items; material and herb values; the `linh_thach_max` ladder (`events_budgets.json`) |
 | `design/gdd/quests.md`, `thien-kiep.md` | Travel time for visit stages; ground tags |
 | `design/gdd/dao-do.md`, `effects.md` | Capabilities #8 (travel cultivates), #15 (formation levels) and #21 (Blink Mark) |
+| `design/gdd/talismans.md` | `#18` (**Approved**): F7 World Utility travel toggles — `suc_dia` (Formula D piecewise `2.0` s cutoff), `an_than` (Formula E `s ≤ 3` `0.50×` hazard), departure `p_keep` RNG order `(1) suc_dia → (2) an_than`, universal multi-stack deduction order |
+| `design/gdd/spirit-beasts.md` | `#19` (**Approved**): Rule 6 single highest eligible (`injured_seasons == 0` AND `loyalty >= loyalty_min`) `mount` `travel_speed_pct` (Formula D, non-stacking) & automatic owned-beast relocation on `travel()`, `teleport()`, `blink()` |
+| `design/gdd/market.md` | `#20` (**Approved**): Rule 3 & OQ #3h `Market.ensure_stock` triggers on `travel()`, `teleport()`, `blink()`, `new_game`/`rebirth`/`succeed_heir()`, and post-`_check_secret_realm_transitions()` in `_pass_season` |
 | `design/quick-specs/luyen-khi-and-tran-phap.md` | Tụ Linh Trận: cost, +0.15 per level, upkeep (kept, now a layer 1 upkept work) |
 | `design/gdd/systems-index.md` | #43 Regional Economy & Trade (the contract's reader), #26 Sects, #17 Formations, #37 Game UI (art style open) |
 | `assets/data/world_generation.json`, `crafting_formations.json`, `items_herbs.json` | Replaced travel keys; formation upkeep becomes seasonal; new herb climate keys |

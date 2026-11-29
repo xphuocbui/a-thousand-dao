@@ -10,6 +10,14 @@ them: `docs/studio-layers.md`.
    then every memory file relevant to your task. They bind as much as AGENTS.md. Read only, never edit.
 2. `production/session-state/active.md` (long; read the end first).
 
+## Orchestrator & Subagent Routing (Default)
+- The parent session is strictly an **orchestrator** (delegation, gating, verification summaries, and commits). Do NOT edit GDDs, `entities.yaml`, continuity files, or source code directly in the parent thread.
+- Always call `orchestrator_capabilities` once per thread and delegate via **`delegate_task`** (on Windows when not directly bound as an MCP tool, pipe JSON to `& C:\Users\xphuo\.t3\userdata\acp\acp-mcp-call.cmd delegate_task -`) instead of native `invoke_subagent` so model/effort options apply explicitly and T3 subagent threads settle cleanly.
+- **Substantive work** (GDD authoring, `/design-review`, complex fixes, coding, audits): `antigravity` / `gemini-4-neon` with `options: {"thought_level": "high"}`.
+- **Mechanical / housekeeping syncs** (`entities.yaml`, `systems-index.md`, `todo.md`, `decision-log.md`, `active.md`, simple edits): `antigravity` / `gemini-4-hydrogen` with `options: {"thought_level": "medium"}` (or `"high"` for cross-file synthesis; never `"low"`).
+- **Parallelism & barriers:** Up to 6 non-overlapping lanes; never run concurrent writers on overlapping paths (`entities.yaml` and continuity files run serially after parallel lanes finish).
+- See `.agents/rules/subagent-routing.md` for full routing rules.
+
 ## Headless jobs
 A task that waives the ask-first protocol ("May I write...", drafts, approval) waives it
 whether it names CLAUDE.md or AGENTS.md: write the files the task names without asking.

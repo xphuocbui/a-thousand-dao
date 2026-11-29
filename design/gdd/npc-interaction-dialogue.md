@@ -2,8 +2,8 @@
 
 > **Status**: In Design
 > **Author**: user + Claude
-> **Last Updated**: 2026-11-22 (person window spec: rule 4 timed verbs tax the season's focus; the person card shows all traits)
-> **Earlier**: 2026-11-20 (NPC Relationships #46 designed: rule 11, loans, Dependencies, OQ 2 answered)
+> **Last Updated**: 2026-11-29 (back-links from Approved #16, #18, #19, #20: Tier-1 clamped haggle & raw/ore exemption, Tier-2 Direct NPC Barter via Z6 `BarterWindow`, `bound: true` on `Ask for teaching` manuals, uniform trade/gift item guards, and Approved Dependencies/Cross-References)
+> **Earlier**: 2026-11-22 (person window spec: rule 4 timed verbs tax the season's focus; the person card shows all traits); 2026-11-20 (NPC Relationships #46 designed: rule 11, loans, Dependencies, OQ 2 answered)
 > **Last Verified**: 2026-11-15
 > **Implements Pillar**: Pillar 5, A World That Remembers; Pillar 2, Every Number Is Bounded and Visible
 
@@ -16,7 +16,7 @@ standing, with no dice. Replies come from an authored Vietnamese line library by
 forms of address, and famous people have authored scenes. Attitude, flags and records remember what was done; lasting
 bonds belong to NPC Relationships (#46).
 
-> **Quick reference** — Layer: `Presentation` · Priority: `Vertical Slice` · Key deps: `World Database, NPC Traits, Character Stats, Event Engine, Time & Turn; soft: Quests, Sects & Missions, Market, Combat, Power Rankings, Travel & Map, NPC Relationships (#46, not designed)`
+> **Quick reference** — Layer: `Presentation` · Priority: `Vertical Slice` · Key deps: `World Database, NPC Traits, Character Stats, Event Engine, Time & Turn; soft: Quests, Sects & Missions, Market (#20), Artifact Refining (#16), Talismans (#18), Spirit Beasts (#19), Combat, Power Rankings, Travel & Map, NPC Relationships (#46, not designed)`
 
 ## Overview
 
@@ -88,7 +88,11 @@ voice, #46 owns bonds; talk is free and deeds take time; a layered line library;
    - **Ask about someone (Hỏi về người).** Accepted by score. The person tells what they know of a third person: their
      realm, sect, last place, their personality traits (shown), and their own opinion of them (NPC Traits F3).
    - **Give a gift (Tặng lễ).** Always accepted unless their attitude is hostile. Spirit stones or an item; the attitude
-     gain follows Formulas B (value against their realm's wealth, their greed, presence, and a yearly fall-off).
+     gain follows Formulas B (value against their realm's wealth, their greed, presence, and a yearly fall-off). Refuses
+     items flagged `bound: true` (`#16`, `#20`, or taught manuals below), `reserved: true` (`#18` active `sealing_job`
+     escrow), `consigned: true` (`#20` auction escrow), equipped items, planted herbs, or living `#19` Spirit Beasts /
+     Insect Colonies; gifting an unbound Natal Treasure (`item_id == c.natal_item_id`) requires `Confirm in place`
+     (`artifact-refining.md` Rule 9).
    - **Ask for work (Xin việc).** Hands to Quests: if the person has an offer, Quests' rules decide it (Quests rule 2,
      `offers_per_season`). Talking to a person who is the target of a `visit` stage completes it (Quests).
 9. **Favours.**
@@ -96,13 +100,44 @@ voice, #46 owns bonds; talk is free and deeds take time; a layered line library;
      the player lacks. Takes 0.25 of a season. On accept, the player chooses one lesson the teacher can give: a copy of
      a technique manual the teacher has mastered (only to the teacher's sect-mates if it is a sect technique; Công
      Pháp's own rules for fit), or insight: a cultivation speed bonus for the next season (Formulas C). One lesson per
-     teacher per year.
+     teacher per year. Any gifted manual copy created by `Ask for teaching` is stamped **`bound: true`**
+     (`market.md` Rule 10 / OQ #2c; `item-database.md` Rule 13) so it cannot be flipped into Market stalls, Pavilion
+     Pawn, Direct NPC Barter, or Auctions.
    - **Ask for help (Nhờ giúp).** One of: a loan of spirit stones from their purse (Regional Economy & Trade Formula K;
      repaid within a term, rule 15), a guide (travel to a place they know at their knowledge, Travel & Map), or an
      introduction to their sect (a standing step toward joining, Sects & Missions owns the join).
-   - **Trade (Giao dịch).** Barter with the person's own spare goods at Market prices with the presence factor (Character
-     Stats H). Attitude changes **what** they show, never the price (Formulas D; user decision 2026-11-15: a price
-     factor on top of presence would open a buy-sell loop). Equipped items are never on offer.
+   - **Trade (Giao dịch).** Exchange with the person's own spare goods; attitude changes **what** they show, never a
+     separate attitude price factor (Formulas D; user decision 2026-11-15: a price factor on top of presence would open
+     a buy-sell loop). **Equipped items are never on offer** (preserved strictly across both tiers). Mutating trade and
+     barter commits enforce the **Look-only guard** (`_guard(true)` / `_guard_mutating()`, refusing with
+     `{ok: false, reason: "event_waiting"}` whenever a blocking modal event or mercy decision is pending; browsing stays
+     unlocked), `market.md` Rule 7's uniform refusal guards (`bound: true`, `reserved: true` [`#18`], `consigned: true`,
+     equipped, planted, spent `charges <= 0` *Phù Bảo*, and living `#19` Spirit Beasts / Insect Colonies), and
+     `artifact-refining.md` Rule 9's `Confirm in place` on unbound Natal Treasures (`item_id == c.natal_item_id`):
+     - **Tier-1 Spare Goods (`InteractionService._exec_trade`):** Uses Market `#20` F1 / Formula G prices (presence
+       `eff(mi_luc)`, live sect standing `st`, `#40` `buy_price_pct`/`sell_price_pct`). When
+       `InteractionRules.haggle_prices` (`0.90` buy / `1.05` sell) applies to **Tier-1 finished goods**, post-haggle
+       prices clamp strictly inside `#20` F1 universal anti-arbitrage bounds (`P_buy_haggled >= P_buy_floor_universal`
+       [`0.84×`], `P_sell_haggled <= P_sell_ceil_universal` [`0.792×`]), enforce carry cargo capacity (`AC-TG-45`), and
+       preserve `origin_market`. **On-continent raw goods (`ctx.raw == true`) and `linh_thach_khoang` (`9` buy / `7`
+       sell, `AC-TG-01b`) are strictly exempt from `haggle_prices`** (trading at un-haggled Formula G `1.10 / 0.90` raw
+       prices and fixed `9 / 7` respectively; `market.md` Rule 6, F1, OQ #2i / OQ #3c).
+     - **Tier-2 Direct NPC Barter (*Dĩ Vật Dịch Vật* via Z6 `BarterWindow`):** Non-fungible & unique treasures
+       (`market.md` Rule 10: `T2+` gear, `grade >= 3`, named/unique artifacts, *Phù Bảo*, `T2+` or `origin == "authored"`
+       manuals, `grade >= 2` diagrams/blueprints, `rarity >= 4` or *Phù Bảo* patterns, `rarity >= 3` storage rings,
+       `rarity >= 3` beast eggs / `T1+` insect broods, permanent `max_uses > 0` pills, `rarity >= 3` treasures — split
+       atomically to `qty == 1` if stackable) open in the dedicated Z6 **`BarterWindow`** (`0.62` width, async
+       `BackgroundCall` Stage-2 mirror appraisal under `ADR-0006`'s one-job guard; `market.md` Rule 10 Ch. 2B, Rule 11,
+       F7). Entry opens at **`warm` (`att >= 10`)** for unequipped non-unique Tier-2 surplus and **`friendly`
+       (`att >= 30`)** for named/unique unequipped pieces (all unequipped treasures at `close`; Formulas D). Both sides
+       value items via `#20` F7 (`V_npc(item)` independent of NPC cash purse so `0`-cash NPCs still barter): up to
+       **`1.15×`** `V_appraised` (clamped to **`0.79×`** for permanent `max_uses > 0` pills; **`0.55×`** for
+       `shelf_origin: true` or `market_bought: true` manuals/blueprints/diagrams/patterns; **`0.80×`** for
+       `auction_bought_s` items while `S_abs - auction_bought_s < 4` seasons), NPC unequipped surplus Ask at **`1.25×`**
+       `V_appraised`, and bidirectional spirit-stone boot via `MoneyLedger` (`player_boot ∈ [0, c.linh_thach]` or
+       `npc_boot ∈ [0, min(cash_max, floor(0.30 × V_npc_received))]`, `0` money minted). Preserves `origin_market`,
+       stamps `market_bought: true` on bartered `cong_phap`, and arms `sects.md` F16 on outside-territory
+       `sect_owner_id != ""` manuals.
 10. **Conflict.**
     - **Spar (Luận bàn).** A foreseen, non-lethal fight through Combat (Event Engine rule 17): it ends at the first
       knockout, no one dies, and the loser's vitality loss is `spar_loss_share` (0.5) of normal. Takes 0.1 season. The
@@ -202,7 +237,10 @@ written off (when the lender dies; loans do not pass to heirs, #46 rule 13).
 | Time & Turn (#4) | out | Season shares for teaching, spars, guides | Time & Turn |
 | Quests (#31) | in / out | Ask for work hands to an offer; a conversation completes a `visit` stage | Quests |
 | Sects & Missions (#26) | in / out | Rank and standing in scores; introductions; reactions to a provocation in sect grounds | Sects |
-| Market | in | Prices and the presence factor for trade | Market (no GDD) |
+| Market (#20) | in / out | Tier-1 F1 prices & clamped `_exec_trade` haggle bounds (raw goods & `linh_thach_khoang` exempt); Tier-2 `V_appraised`, F7 `V_npc` / `V_npc_ask`, 30% boot cap, provenance flags, Z6 `BarterWindow`, Look-only lock; `bound: true` on `Ask for teaching` manuals | Market (#20) (pricing, appraisal, provenance); this GDD (verbs, attitude gates, Rule 9) |
+| Artifact Refining (#16) | in | `bound: true` non-tradable/non-giftable artifacts, unbound Natal Treasure (`c.natal_item_id`) `Confirm in place`, tradable duplicate `artifact_blueprint`s | Artifact Refining (#16) |
+| Talismans (#18) | in | `reserved: true` `sealing_job` trade/gift refusal; *Phù Bảo* (`charges >= 1` Tier-2 Barter; spent `charges <= 0` refused) & `talisman_pattern` Barter | Talismans (#18) |
+| Spirit Beasts & Spirit Insects (#19) | in | Living beasts growl only (Rule 1) and living beasts/colonies are non-tradable/non-giftable; `beast_egg` & `insect_brood` eligible in Trade/Barter | Spirit Beasts (#19) |
 | Regional Economy & Trade | in | Formula K: loans and yields draw on the person's purse | Regional Economy & Trade |
 | Combat (#21), Power Rankings | out / in | Spar as a non-lethal foreseen fight; threat odds from fight odds; spars rated | Combat; Power Rankings |
 | Travel & Map (#25) | out | Places heard of, clues shared, guided travel | Travel & Map |
@@ -291,17 +329,32 @@ The teaching_insight formula is defined as:
 
 The trade_offer formula is defined as:
 
-`shown(item) = band(att) ≥ band_needed(item)` · prices are the Market's with the presence factor, unchanged
+- **Visibility:** `shown(item) = (not equipped(item)) and (band(att) ≥ band_needed(item))`
+- **Tier-1 Spare Goods (`_exec_trade`, `market.md` Rule 6 & F1):** Prices equal Market `#20` F1 / Formula G prices (presence `eff(mi_luc)`, live sect standing `st`, `#40` `buy_price_pct`/`sell_price_pct`). When `InteractionRules.haggle_prices` (`0.90` buy / `1.05` sell) applies to **Tier-1 finished goods**:
+  `P_buy_haggled = max(P_buy_floor_universal, max(1, ceil(P_buy × 0.90 − 1e-6)))` *(where `P_buy_floor_universal` uses `0.84×`)*
+  `P_sell_haggled = min(P_sell_ceil_universal, max(1, floor(P_sell × 1.05 + 1e-6)))` *(where `P_sell_ceil_universal` uses `0.792×`)*
+  On-continent raw goods (`ctx.raw == true`) and `linh_thach_khoang` (`9 / 7`, `AC-TG-01b`) are **strictly exempt** from `haggle_prices`. Enforces carry cargo capacity (`AC-TG-45`) and preserves `origin_market`.
+- **Tier-2 Direct NPC Barter (*Dĩ Vật Dịch Vật*, Z6 `BarterWindow`, `market.md` Rule 10 Ch. 2B & F7):**
+  `V_npc(item) = max(1, floor(V_appraised × WTP_mult))` · `V_npc_ask(item) = max(1, ceil(V_appraised × 1.25 − 1e-6))`
+  `boot_max = min(cash_max, floor(0.30 × V_npc_received))` *(NPC → player boot cap; `cash_max = max(0, floor(purse − reserve))`)*
+  Trade executes iff `V_npc(player_items) + player_boot ≥ V_npc_ask(npc_items) + npc_boot`.
 
 **Variables:**
 | Variable | Type | Range | Source | Description |
 |----------|------|-------|--------|-------------|
 | band(att) | enum | hostile … close | rule 13 | Their attitude band |
-| band_needed | enum | common spare goods: neutral; their better goods (above the median rarity they hold): friendly; a treasure they keep: close | data file *(guess)* | What it takes to be shown an item |
+| band_needed | enum | Tier-1 common spare goods: `neutral` (`att ≥ −9`); Tier-2 non-unique unequipped surplus: `warm` (`att ≥ 10`); Tier-1 better goods (above median rarity) & Tier-2 named/unique unequipped pieces: `friendly` (`att ≥ 30`); all remaining unequipped treasures: `close` (`att ≥ 60`) | data file / `market.md` Rule 10 Ch. 2B | What it takes to be shown an unequipped item (equipped items are never shown, rule 9) |
+| P_buy_floor_universal, P_sell_ceil_universal | int | `≥ 1` (`0.84×` / `0.792×`) | `market.md` F1 | Universal Tier-1 finished-good anti-arbitrage bounds clamping `_exec_trade` `haggle_prices` |
+| V_appraised, WTP_mult | int, float | `≥ 1`; `[0.55, 1.15]` (caps: `0.79` permanent `max_uses > 0` pills; `0.55` `shelf_origin`/`market_bought`; `0.80` `auction_bought_s` `< 4` seasons) | `market.md` F6, F7 | Reference Tier-2 appraisal and smooth Stage-2 NPC valuation multiplier |
+| V_npc_received, cash_max, boot_max | int | `≥ 0` | `market.md` F7; World DB purse | Total NPC valuation of player items (`Σ V_npc`), disposable NPC stones, and 30% NPC-to-player boot cap |
 
-**Output Range:** a hostile or cold person trades nothing; a close one shows everything not equipped. No price term, so
-no buy-sell loop beyond Character Stats' (user decision 2026-11-15).
-**Example:** a warm herbalist shows 5 common herbs; at friendly, also her 80-year Blood Ginseng.
+**Output Range:** a hostile or cold person trades nothing; a close one shows everything not equipped. No separate
+attitude price factor, so no buy-sell loop beyond Market F1's universal bounds (`0.792 / 0.84 < 0.95`) and Market's
+monotone 5-Band Tier-2 hierarchy (user decision 2026-11-15; `market.md` Rules 6, 10).
+**Example:** a warm herbalist (`att ≥ 10`) shows 5 common herbs (Tier-1) and unequipped non-unique Tier-2 surplus; at
+friendly (`att ≥ 30`), also her 80-year Blood Ginseng and any named/unique unequipped piece. In Tier-2 Barter, a Sword
+Elder valuing a player's blade at `V_npc = 7,388` (`cash_max = 4,000`) caps cash boot at `min(4,000, floor(0.30 × 7,388))
+= 2,216` LT and asks `1.25 × V_appraised` for any unequipped surplus piece he offers.
 
 ### E. Threat check (rule 10)
 
@@ -368,6 +421,21 @@ then a follow-up
 - **If presence is extreme** (1 or 150): the score term is −12 or +25 and the gain factor ×0.51 or ×2.0; both stay
   inside the bounds above.
 - **If the player is in disguise or unknown to a sect** (stealth, false identity): out of scope; Open Questions.
+- **If the player tries to trade, barter, or gift a `bound: true`, `reserved: true`, `consigned: true`, equipped,
+  planted, spent *Phù Bảo* (`charges <= 0`), or living Spirit Beast/Colony item**: refused atomically with `0` stones
+  paid and item untouched (`market.md` Rule 7, `#16`, `#18`, `#19`); an unbound Natal Treasure
+  (`item_id == c.natal_item_id`) requires `Confirm in place` (`#16` Rule 9).
+- **If a blocking modal event or mercy decision is pending during Trade or Barter**: mutating commits hit
+  `_guard(true)` / `_guard_mutating()` and refuse in `0` seasons with `{ok: false, reason: "event_waiting"}` while
+  browsing stays unlocked (`market.md` Rule 3, `AC-MK-10b`).
+- **If the NPC has `cash_max == 0` in Tier-2 Barter**: `V_npc(item)` remains `>= 1` so item-for-item barter still
+  executes; NPC-to-player boot caps at `0` (`boot_max = 0`), while player-to-NPC boot remains allowed (`market.md`
+  Rule 10 Ch. 2B).
+- **Degenerate: teaching-manual flipping or haggle arbitrage.** Manual copies created by `Ask for teaching` carry
+  `bound: true` (`market.md` OQ #2c) and cannot enter Market, Barter, Pawn, Auctions, or gifts; `_exec_trade` Tier-1
+  finished haggles clamp inside F1's `0.84` / `0.792` bounds (`0.792 / 0.84 < 0.95`), raw goods & `linh_thach_khoang`
+  (`9 / 7`) are strictly exempt from haggle, and Tier-2 Barter obeys `#20`'s monotone 5-Band hierarchy with `0.55×`
+  `shelf_origin`/`market_bought`, `0.79×` `max_uses` pill, and `0.80×` 4-season `auction_bought_s` provenance clamps.
 - **Degenerate: gift-farming attitude.** Gifts halve each time within a year and scale with the person's realm wealth,
   so maxing a person takes years or a large share of a fortune; attitude also drifts back toward opinion yearly.
 - **Degenerate: spar-farming a weak person for rating.** Spars are rated fights: beating a much weaker person moves
@@ -388,7 +456,10 @@ then a follow-up
 | Time & Turn (#4) | Hard | Season shares for time-taking verbs | No (built) |
 | Sects & Missions (#26) | Soft | Rank, standing (F10), joining by introduction | Yes |
 | Quests (#31) | Soft | Offers and `visit` stages | Yes |
-| Market | Soft | Prices and the presence factor | No (built) |
+| Market (#20) | Soft | Tier-1 F1 prices & clamped `_exec_trade` haggle bounds (raw goods & `linh_thach_khoang` exempt); Tier-2 `V_appraised`, F7 `V_npc` / `V_npc_ask`, 30% boot cap, provenance flags, Z6 `BarterWindow`, Rule 7 guards, Look-only lock; `bound: true` on `Ask for teaching` manuals | Yes (Approved — `market.md`) |
+| Artifact Refining (#16) | Soft | `bound: true` non-tradable/non-giftable artifacts, unbound Natal Treasure (`c.natal_item_id`) `Confirm in place`, tradable duplicate `artifact_blueprint`s | Yes (Approved — `artifact-refining.md`) |
+| Talismans (#18) | Soft | `reserved: true` `sealing_job` trade/gift refusal; *Phù Bảo* (`charges >= 1` Tier-2 Barter; spent refused) & `talisman_pattern` Barter | Yes (Approved — `talismans.md`) |
+| Spirit Beasts & Spirit Insects (#19) | Soft | Living beasts growl only (Rule 1) and living beasts/colonies are non-tradable/non-giftable; `beast_egg` & `insect_brood` Trade/Barter | Yes (Approved — `spirit-beasts.md`) |
 | Regional Economy & Trade | Soft | Purses as holders (Formula K) for loans and yields | Yes |
 | Combat (#21), Power Rankings | Soft | Spars, fight odds for threats | Yes |
 | Travel & Map (#25) | Soft | Place knowledge, clues | Yes |
@@ -399,18 +470,33 @@ then a follow-up
 | System | Hard / Soft | Interface |
 |---|---|---|
 | NPC Relationships (#46) | Hard (for bond verbs) | Bond requests, flags and records |
+| Market (#20) | Soft | `BarterWindow` attitude gates (`warm`/`friendly`), Rule 9 no-equipped-gear ban, `_exec_trade` Tier-1 haggle clamp, `Ask for teaching` `bound: true` manuals |
 | Quests (#31) | Soft | Conversation completes `visit` |
 | Event Engine (#23) | Soft | Known list (its rule 19), `on_talk` scenes, flags from deeds |
-| Game UI | Hard | The person card and known list |
+| Game UI | Hard | The person card, known list, and Z6 `BarterWindow` |
 
-**Bidirectional check.** NPC Traits and Quests already list #30. **Event Engine** gets `on_talk` in its rule 6 hook list
-(edited with this GDD). **Character Stats** names "NPC Interaction" as owner of the presence scale (row 363 and Formulas
-H), which this GDD now fills. Sects, Regional Economy & Trade, Combat, Power Rankings, Travel & Map, Công Pháp and the
-World Database do not name #30; their rows are small and listed in Open Questions rather than edited now.
+**Bidirectional check.** NPC Traits, Quests, and Market (#20) already list #30. **Event Engine** gets `on_talk` in its
+rule 6 hook list (edited with this GDD). **Character Stats** names "NPC Interaction" as owner of the presence scale
+(row 363 and Formulas H), which this GDD now fills. Sects, Regional Economy & Trade, Combat, Power Rankings, Travel &
+Map, Công Pháp and the World Database do not name #30; their rows are small and listed in Open Questions rather than
+edited now.
 
 **Back-link written 2026-11-25** (world-depth rulings, group 5: dialogue verbs are the first `opens` consumer): **NPC
 Traits** (#42, rule 8a; F3) opens 19 `verb:` hooks with a proposed side (self, other, either; catalogue § Hooks by
 consumer), each needing its record here (requirements, `b_v`, cooldown, line keys); opinion gains the likes term `lk`.
+
+**Back-links written 2026-11-29** (from Approved `#16` `artifact-refining.md`, `#18` `talismans.md`, `#19`
+`spirit-beasts.md`, and `#20` `market.md`): (1) `_exec_trade` Tier-1 finished `haggle_prices` (`0.90` / `1.05`) clamps
+strictly inside `#20` F1 universal bounds (`0.84×` buy floor / `0.792×` sell ceiling), enforces `AC-TG-45` cargo cap,
+preserves `origin_market`, and strictly exempts on-continent raw goods and `linh_thach_khoang` (`9 / 7`, `AC-TG-01b`);
+(2) Tier-2 non-fungible & unique treasures route through Z6 `BarterWindow` (`0.62` width, async `BackgroundCall` Stage-2
+mirror appraisal), opening at `warm` (`att >= 10`) for non-unique surplus and `friendly` (`att >= 30`) for named/unique
+pieces while preserving Rule 9 (equipped NPC gear never offered), F7 valuation (`1.15×` cap; `0.79×` `max_uses` pills;
+`0.55×` `shelf_origin`/`market_bought`; `0.80×` `auction_bought_s` `< 4` seasons; `1.25×` NPC Ask; `30%` NPC boot cap),
+and Look-only `_guard(true)` / `_guard_mutating()` (`"reason": "event_waiting"`); (3) `Ask for teaching` manual copies
+stamp `bound: true` (`#20` OQ #2c); and (4) uniform Trade/Gift refusal guards sync `#16` (`bound: true`, unbound Natal
+`c.natal_item_id` `Confirm in place`), `#18` (`reserved: true`, spent *Phù Bảo*), and `#19` (non-tradable living
+beasts/colonies).
 
 ## Visual/Audio Requirements
 
@@ -441,11 +527,22 @@ consumer), each needing its record here (requirements, `b_v`, cooldown, line key
 - **The reply** under the card: the line, then any effect lines (attitude change with its presence factor, items, the
   clue shared).
 - **The known list:** everyone met, with attitude band, last place seen, open loans and flags the player knows of.
-- **Trade view:** their goods by band (locked goods show the band needed).
+- **Trade view (Z6 `BarterWindow`, `market.md` UI Requirements / `AC-MK-11b`):** Dedicated Z6 Side Panel (`0.62` width,
+  `"barter": 0.62` in `ui_windows.json`) launched directly from `CharacterWindow` → `Trade` (max 2-level nesting). Shows
+  `Will / won't badge` + attitude bands (`neutral` Tier-1; `warm` `att >= 10` Tier-2 non-unique; `friendly` Tier-2
+  named/unique; locked goods show the band needed) and explicit Rule 9 `"Equipped items are never offered"` copy across
+  2 tabs (**Tier-1 Spare Goods** vs **Tier-2 Barter Tray**). Tier-2 Barter runs off-main-thread `BackgroundCall` Stage-2
+  mirror appraisal on `"Propose / Appraise Barter"` (`ADR-0006` one-job guard, `"Appraising…"` busy state, stale-appraisal
+  badge when trays change), with `You add` / `They add` Spirit Stone Boot controls (live balance update without
+  invalidating cached appraisal, `0`-cash NPC note when `cash_max == 0`), `0.55×`/`0.79×`/`0.80×` provenance/pill cap
+  badges & pre-purchase `market_bought` manual tooltip, colorblind-safe `✓ Will accept` / `✗ Short by <X>` meter,
+  `Confirm in place` on commit, stale moved/dead NPC read-only banner on `WindowHost` Back, and `🔒` Look-only badges
+  during `event_waiting`.
 - **Debug terminal:** the same as text, plus the line key chosen and its fallback level.
 
 > **📌 UX Flag — NPC Interaction & Dialogue**: this system has UI requirements. In Pre-Production, run `/ux-design` for
-> the person card, the known list and the trade view before writing epics.
+> the person card, the known list and the trade view (`design/ux/barter-window.md`, or shared in
+> `design/ux/market-window.md`) before writing epics.
 
 ## Cross-References
 
@@ -456,11 +553,15 @@ consumer), each needing its record here (requirements, `b_v`, cooldown, line key
 | Rules 5, 18, 20 | event-engine.md | Rules 4, 6 (`on_talk`), 7, 13, 17, 19, 21 | Rule dependency |
 | Formulas B, F | design/registry `event_budget_linh_thach_max` | W_r | Data dependency |
 | Rule 8 | quests.md | Rule 2, `offers_per_season`, `visit` stage | Ownership handoff |
-| Formulas A | sects.md | F10 standing; rank ladder rule 19 | Data dependency |
+| Formulas A | sects.md | F10 standing; rank ladder rule 19; F16 forbidden manual leak | Data dependency |
 | Rule 9, Formulas F | regional-economy-trade.md | Formula K | Rule dependency |
 | Rule 10, Formulas E | combat.md, power-rankings.md | Rules 12, 14; rule 12 | Rule dependency |
 | Rule 8 | travel-map.md | Rules 14, 16 | Data dependency |
 | Rule 9 | cong-phap.md | Manuals and fit | Rule dependency |
+| Rule 9, Formulas D, Edge Cases, UI | market.md (`#20`, Approved) | Rules 3, 6, 7, 10 (Ch. 2B), 11; F1, F6, F7; UI `BarterWindow`; OQ #2c/i, OQ #3c/g | Bidirectional contract |
+| Rules 8, 9, Edge Cases | artifact-refining.md (`#16`, Approved) | Rules 5–9 (`bound: true`, Natal `c.natal_item_id`, tradable duplicate `artifact_blueprint`s) | Rule dependency |
+| Rules 8, 9, Edge Cases | talismans.md (`#18`, Approved) | Rules 5d, 6 (`reserved: true` escrow, *Phù Bảo* `charges >= 1` / spent refusal, `talisman_pattern`) | Rule dependency |
+| Rules 1, 8, 9, Edge Cases | spirit-beasts.md (`#19`, Approved) | Rules 5, 6, 8 (non-tradable living beasts/colonies; `beast_egg` / `insect_brood` Trade/Barter) | Rule dependency |
 
 ## Acceptance Criteria
 
@@ -498,8 +599,10 @@ screenshot; [Playtest].
 - **AC-NI-15** [Integration] Formulas F, Regional Economy. **GIVEN** a Trúc Cơ lender with 1,000, **THEN** the loan is at
   most 300, drawn from their purse (no money created); unpaid after 8 seasons, attitude falls 30 and a follow-up event
   is scheduled.
-- **AC-NI-16** [Logic] Formulas D. **GIVEN** a warm person with common and better goods, **THEN** only common goods are
-  shown; at friendly the better ones too; prices equal the Market's with presence.
+- **AC-NI-16** [Logic] Formulas D. **GIVEN** a warm person with common Tier-1 spare goods and better/named-unique goods,
+  **THEN** common Tier-1 spare goods (and any non-unique Tier-2 surplus) are shown; at friendly the better Tier-1 and
+  named/unique unequipped goods are shown too; Tier-1 prices equal the Market's with presence (see `AC-NI-29`/`30` for
+  clamped haggle and Tier-2 Barter).
 - **AC-NI-17** [Integration] Rule 10, Combat. **GIVEN** an accepted spar, **THEN** the fight is foreseen, ends at the
   first knockout, no one dies, the loser's vitality loss is half the normal amount, 0.1 season passes and the result is
   rated.
@@ -526,6 +629,25 @@ screenshot; [Playtest].
   will / won't accept with breakdown, costs, time, and a greyed bond verb with its missing requirement.
 - **AC-NI-28** [Playtest] Game Feel. Do players say people "sound different" and that refusals made sense? Is the
   gift fall-off felt as fair?
+- **AC-NI-29** [Logic] Rule 9, Formulas D, Market `#20` F1 (Tier-1 `_exec_trade` haggle clamp & raw/ore exemption).
+  **GIVEN** `InteractionService._exec_trade` with `haggle_prices` (`0.90` buy / `1.05` sell): (1) on Tier-1 finished
+  goods, `P_buy_haggled >= P_buy_floor_universal` (`0.84×`) and `P_sell_haggled <= P_sell_ceil_universal` (`0.792×`),
+  carry cargo capacity (`AC-TG-45`) is enforced, and `origin_market` is preserved; (2) on on-continent raw goods
+  (`ctx.raw == true`) and `linh_thach_khoang` (`AC-TG-01b`), `haggle_prices` is strictly skipped (raw goods keep
+  Formula G `1.10 / 0.90`; `linh_thach_khoang` stays fixed `9 / 7`).
+- **AC-NI-30** [Integration] Rule 9, Formulas D, Market `#20` Rule 10 Ch. 2B / F7 / `BarterWindow`. **GIVEN** Tier-2
+  Direct NPC Barter in Z6 `BarterWindow` (`0.62` width, async `BackgroundCall` Stage-2 mirror appraisal): (1) unequipped
+  non-unique Tier-2 surplus opens at `warm` (`att >= 10`), named/unique unequipped pieces open at `friendly`
+  (`att >= 30`), and equipped NPC gear is never offered (Rule 9); (2) `V_npc(item)` caps at `1.15× V_appraised`
+  (`0.79×` for permanent `max_uses > 0` pills; `0.55×` for `shelf_origin`/`market_bought`; `0.80×` for
+  `auction_bought_s` `< 4` seasons), NPC surplus Ask is `1.25× V_appraised`, and NPC-to-player spirit-stone boot caps at
+  `min(cash_max, floor(0.30 × V_npc_received))` (`0`-cash NPC still barters item-for-item); (3) `bound: true`,
+  `reserved: true`, `consigned: true`, equipped, planted, spent *Phù Bảo*, and living beasts/colonies are refused
+  atomically (unbound Natal `c.natal_item_id` requires `Confirm in place`); and (4) mutating Trade/Barter commits
+  during `event_waiting` hit `_guard(true)` / `_guard_mutating()` and refuse with `{ok: false, reason: "event_waiting"}`.
+- **AC-NI-31** [Logic] Rule 9, Market `#20` OQ #2c (`Ask for teaching` manual anti-flip). **GIVEN** an accepted `Ask for
+  teaching` lesson granting a technique manual copy, **THEN** the created manual copy is stamped `bound: true` and is
+  refused by Market stalls, Pavilion Pawn, Direct NPC Barter, Auctions, and `Give a gift`.
 
 ## Open Questions
 

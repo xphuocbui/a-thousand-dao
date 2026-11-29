@@ -2,7 +2,7 @@
 
 > **Status**: In Design
 > **Author**: user + Claude
-> **Last Updated**: 2026-11-21
+> **Last Updated**: 2026-11-29
 > **Last Verified**: 2026-11-21
 > **Implements Pillar**: 3 (Power Is Built, Not Given), 4 (Every Season Counts), 2 (Every Number Is Bounded and Visible)
 > **Creative Director Review (CD-GDD-ALIGN)**: REVISED 2026-11-21 — breakthrough pills keep a named main herb (Pillar 2 concern closed) and a scarcity price (Pillar 3 concern closed), both after the Realms re-run
@@ -37,6 +37,9 @@ Alchemy is where seasons of herb growing become power. It is the last step of th
 10. **Đan Đạo mastery** (đạo nghệ, levels 0–9). Level n + 1 costs `xp_per_level × (n + 1)`, and each level adds `skill_success_per_level` to the base chance (Character Stats storage; not a sheet modifier, so not curved).
 11. **Breakthrough recipes are calibrated.** The four breakthrough pills keep a named **main herb** with the calibrated quantity and `min_age` (rule 5), and their companion herb becomes an element value (Formulas F5). The Realms re-run of 2026-11-21 showed that a value-form main ingredient roughly doubles pill supply at every gate (compounding basic herbs; buying cheap basics off the shelf), so the main herb stays exactly as Realms calibrates it, and Realms' rule that no market stocks a main herb stands. A change to a main herb re-runs Realms Formula D.
 12. **Price follows the margin, not the reverse.** A recipe that sells is priced so Trade Goods Formula J's craft margin, fuel included, sits in 1.2–2.0; the lint reads ingredient values directly. Where a recipe's ingredients are fixed (rule 11, or by design), its price moves instead. *(User decision 2026-11-21: this replaces the "raise their inputs and keep their prices" part of the 2026-11-14 decision for Tẩy Tủy and Diên Thọ Đan; their built ingredients stand and their prices fall. Trade Goods is amended.)* **Breakthrough pills have a scarcity price instead** (user decision 2026-11-21, after the M_market check): the four keep their prices (Trúc Cơ 400, Ngưng Nguyên 3,000, Hóa Anh 12,000, Hóa Thần 40,000) and the margin lint skips them, because Realms counts on almost no bought pills (`M_market ≈ 0`: a pill stocked about 1 restock in 10 at 11–15 years of missions). At 1,140 a Core Formation pill would cost 4–6 years of missions and fall inside a Foundation Establishment life.
+    - **Market (`#20`, Approved) Pill Channel Split & Tier-1 Content Prerequisite (`market.md` Rules 4 & 10, F3, F7, OQ #2b):**
+      - *Tier-1 ordinary stalls (`market.md` Rule 4 & F3):* Stock repeatable pills scaled to settlement tier (`village` `T0–T1`, `town`/`sect_hall`/`minor_seat` `T0–T2`, `market`/`city` `T0–T3`, `great_seat` `T0–T4`; recipe tier maps via `int(r.tier)` if present, else `clampi(CraftEconomy.tier_of(gd, float(r.price)) - 1, 0, 4)`), and **strictly exclude** both **breakthrough pills (`effect.type == "breakthrough"`)** (superseding legacy `stock_breakthrough_pill_chance = 0.30` and preserving `M_market ≈ 0`) and **permanent `max_uses > 0` pills (`huyet_khi_dan`, `tay_tuy_dan`, `dien_tho_dan`)**. **Hard Content Prerequisite (`#20` OQ #2b / F3):** add repeatable `T2–T4` pill recipes to `alchemy.md` / `assets/data/items_recipes.json` (until populated, Market F3 falls back step-by-step down to `T0–T1`; Open Question 7).
+      - *Tier-2 routing for permanent `max_uses > 0` pills (`market.md` Rule 10 & F7):* Permanent `max_uses > 0` pills (`huyet_khi_dan`, `tay_tuy_dan`, `dien_tho_dan`) route strictly to Tier-2 channels (split `qty == 1` per Tier-2 verb), are **banned from auto-generated *Vạn Bảo Lâu* Showcase slots** (appearing on Showcase only if player-pawned) and **banned from NPC Auction consignment**, and clamp **`WTP_mult ≤ 0.79`** (`upgrade_cap = 0.79` across both `if` and `else` branches — even for collectors — capping Direct NPC Barter at **`0.79× V_appraised`** and player-consigned Auctions at **`0.711×` net**) to prevent brew-flipping while preserving Formula J. Pavilion-authenticated **House-supplied Great-Seat Auction lots (`consignor_id == ""`)** allow `upgrade_cap = 1.35` (clearing up to **`1.35× V_appraised`**, above `house_reserve = 1.15×`).
 13. **NPC workshops** brew through Trade Goods' craft plan and pay fuel the same way, booked as one aggregate burn in Formula H. A workshop sources an element value from the ingredient's `usual` herb (the herb the recipe used before the rework), so Trade Goods' calibrated demand for each herb good is unchanged; only players substitute by value.
 14. **Visibility** (Pillar 2). Before lighting the fire, the screen shows the herbs to be used with their ages and values against each ingredient's value, the fuel, the chance with each term on its own line, the quality that ρ will give, and the toxicity; after the brew, the roll and the result.
 
@@ -65,6 +68,7 @@ Alchemy is where seasons of herb growing become power. It is the last step of th
 | Realms & Bottlenecks #8 | out / in | Out: breakthrough pills by tag and quality; `p_brew0`. In: the calibration that fixes the four breakthrough recipes (Formula D) | Realms (the gate and calibration); this GDD (the recipes) |
 | Trade Goods #45 | out / in | Out: recipes as a crafted class's inputs; the margin lint's inputs. In: NPC workshops' craft plan | Trade Goods (plan, lint); this GDD (recipes, fuel) |
 | Regional Economy #43 | out | Fuel burned (player per brew; NPC workshops as one aggregate) in Formula H; pill prices | Regional Economy |
+| Market & Spirit Stone Economy #20 | out | Tier-1 settlement-tiered shelves stock repeatable `T0–T4` pills (Hard Content Prerequisite OQ #2b: add repeatable `T2–T4` recipes so shelves do not collapse to `T0–T1`) and strictly exclude breakthrough (`effect.type == "breakthrough"`) and permanent `max_uses > 0` pills (`huyet_khi_dan`, `tay_tuy_dan`, `dien_tho_dan`); permanent `max_uses` pills route to Tier-2 (banned from auto-Showcase & NPC consignment; capped at `0.79× V_appraised` in Barter & player-consigned Auctions; House Great-Seat Auction lots clear up to `1.35×`) | Market (`#20`, Approved); this GDD (recipes, prices) |
 | Time & Turn #4 | in | The season a brew takes | Time & Turn |
 | Đạo Đồ #10 | in | Capabilities #10 (second brew a season) and #11 (strange pill on failure) | Đạo Đồ |
 | Sects #26 | out | Pills as kind stipends (Trade Goods' kind share) | Sects |
@@ -225,6 +229,10 @@ The dan_dao_xp formula is defined as: a success gives the recipe's `xp`, a failu
 | Event Engine (#23) | Soft | Gifted pills | Designed | Yes |
 | Sects (#26) | Soft | Pills as kind stipends | Approved | **No: note owed** |
 | Game UI (#37) | Soft | The brew screen | Not started | n/a |
+| Market & Spirit Stone Economy (#20) | Soft (out) | Tier-1 repeatable `T0–T4` shelves (Hard Content Prerequisite OQ #2b for `T2–T4` recipes); Tier-1 bans on `effect.type == "breakthrough"` & permanent `max_uses` pills; Tier-2 `0.79×` Barter/player-Auction cap & `1.35×` House Great-Seat Auction cap | Approved 2026-11-29 (`design/gdd/market.md`) | Yes |
+| Artifact Refining (#16) | Soft (sibling craft) | Shared `burn_craft` sink (Formula H) & Trade Goods Formula J craft-margin policy | Approved 2026-11-29 (`design/gdd/artifact-refining.md`) | Yes |
+| Talismans (#18) | Soft (sibling craft) | Shared `burn_craft` sink, `market_shelved = false` breakthrough exclusion (`pha_canh` mirrors breakthrough pills), & optional unplanted-herb elemental ink catalyst | Approved 2026-11-29 (`design/gdd/talismans.md`) | Yes |
+| Spirit Beasts & Spirit Insects (#19) | Soft (shared supply) | Shared `items_herbs.json` supply with `breakthrough_main_herbs(gd)` excluded and aged alchemy herbs (`held_value > 2 × herb_credit`) protected from auto-feed | Approved 2026-11-29 (`design/gdd/spirit-beasts.md`) | Yes |
 
 **Circularity:** none added. Alchemy reads herbs and stats and writes pills; Realms' calibration constrains the recipes but is a design-time check, not a runtime loop.
 
@@ -233,6 +241,10 @@ The dan_dao_xp formula is defined as: a success gives the recipe's `xp`, a failu
 **Back-link written 2026-11-25** (world-depth rulings): **NPC Traits** (#42, rule 8a) opens `craft:alchemy`
 (`pill_master_tongue`) on an alchemist; what the edge gives is this GDD's rule, still to write (NPC Traits Open
 Question 15).
+
+**Back-links written 2026-11-29** (`#16`, `#18`, `#19`, `#20` all Approved):
+- **Market & Spirit Stone Economy** (`#20`, Approved, `design/gdd/market.md` Rules 4 & 10, F3, F7, OQ #2b): (1) **Hard Content Prerequisite** queued in Open Question 7 to add repeatable `T2–T4` pill recipes to `alchemy.md` / `assets/data/items_recipes.json` (feeding F3 settlement-tiered Tier-1 shelves so `town`/`city`/`great_seat` shelves do not fall back step-by-step to `T0–T1`); (2) Tier-1 stalls strictly exclude both breakthrough pills (`effect.type == "breakthrough"`) and permanent `max_uses > 0` pills (`huyet_khi_dan`, `tay_tuy_dan`, `dien_tho_dan`); (3) permanent `max_uses` pills route to Tier-2 (banned from auto-Showcase & NPC consignment, capped at `0.79× V_appraised` in Barter and player-consigned Auctions to prevent brew-flipping, while House-supplied Great-Seat Auction lots clear up to `1.35×`).
+- **Artifact Refining** (`#16`, Approved, `design/gdd/artifact-refining.md`), **Talismans** (`#18`, Approved, `design/gdd/talismans.md`), and **Spirit Beasts & Spirit Insects** (`#19`, Approved, `design/gdd/spirit-beasts.md`): sibling crafts/companion systems aligned on `burn_craft`, Formula J margins, `breakthrough_main_herbs(gd)` protection, and `market_shelved = false` breakthrough parity.
 
 ## Visual/Audio Requirements
 
@@ -274,6 +286,10 @@ All of these work in the debug terminal first, with numbered menus.
 | Rules 3, 8 | Đạo Đồ capabilities #10, #11 | Second brew, strange pill |
 | Rule 1 | Spirit Herbs & Fields | Herb supply |
 | Overall | `production/plans/herb-element-rework.md` | The element-value recipe decision |
+| Rule 12; OQ 7 | `design/gdd/market.md` (`#20`, **Approved**) | Rules 4 & 10, F3, F7, OQ #2b: Tier-1 repeatable `T0–T4` shelves & `T2–T4` recipe prerequisite, Tier-1 breakthrough & `max_uses` pill exclusions, Tier-2 `0.79×` Barter/player-Auction cap & `1.35×` House Great-Seat Auction cap |
+| Rules 6, 12; F2, F4 | `design/gdd/artifact-refining.md` (`#16`, **Approved**) | Shared `burn_craft` sink & Formula J craft-margin policy |
+| Rules 6, 12 | `design/gdd/talismans.md` (`#18`, **Approved**) | Shared `burn_craft` sink, `market_shelved = false` breakthrough parity (`pha_canh`), & unplanted-herb ink catalyst |
+| Rules 5, 11 | `design/gdd/spirit-beasts.md` (`#19`, **Approved**) | Shared `items_herbs.json` supply with `breakthrough_main_herbs(gd)` exclusion & aged-herb auto-feed guard |
 
 ## Acceptance Criteria
 
@@ -307,7 +323,7 @@ All of these work in the debug terminal first, with numbered menus.
 
 - **AC-AL-17** [UI] **GIVEN** the brew screen for a recipe with a multi-element herb and an old treasure herb available, **THEN** a screenshot in `production/qa/evidence/` shows the value bars per element, the treasure warning, the fuel and the chance lines, with no meaning carried by colour alone.
 
-**Gaps noted (not criteria):** the breakthrough values' fairness waits on the Formula B re-tune and the Realms re-run; recipe content (more recipes, multi-element herbs) waits on the catalogue rework.
+**Gaps noted (not criteria):** the breakthrough values' fairness waits on the Formula B re-tune and the Realms re-run; recipe content (more recipes, multi-element herbs, and repeatable `T2–T4` pill recipes required by Market `#20` OQ #2b / F3) waits on the catalogue rework.
 
 ## Open Questions
 
@@ -319,3 +335,4 @@ All of these work in the debug terminal first, with numbered menus.
 | 4 | **Closed 2026-11-21:** six multi-element herbs (Xích Huyết Đằng Fire+Wood, Băng Tâm Thảo Water+Metal, Kim Tủy Quả Metal+Earth, Vạn Niên Mộc Linh Wood+Earth, Anh Tâm Liên Water+Wood, Hóa Thần Quả Fire+Metal); new recipes for them are content work | user | Done |
 | 5 | `fuel_frac` (0.05) and the sink size: is crafting fuel worth keeping as a sink, or only as a cost? **Partly closed 2026-11-22:** the harness A/B found fuel on breakthrough pills cut the Foundation gate, so they burn none (rule 6); fuel stays on market pills | Balance Harness | Sink size still open |
 | 6 | **Implemented 2026-11-21:** recipes by element value with a strict main herb, fuel, the designed `p_brew` form. Still lagging, in Character Stats' code: the stat sheet caps `alchemy_success` at 3 (rule 14 replaced the cap with the failure divider on 2026-11-10) | implementer (Character Stats) | Next Character Stats build pass |
+| 7 | **Hard Content Prerequisite (`#20` Market OQ #2b / F3, queued 2026-11-29):** Add repeatable `T2–T4` pill recipes (excluding `effect.type == "breakthrough"` and permanent `max_uses > 0`) to `alchemy.md` and `assets/data/items_recipes.json` to feed Market `#20` F3 settlement-tiered Tier-1 shelves (`town`/`sect_hall`/`minor_seat` up to `T2`, `market`/`city` up to `T3`, `great_seat` up to `T4`, which otherwise fall back step-by-step down to `T0–T1`) | game-designer / content | Before Phase C1 Market implementation |

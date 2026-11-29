@@ -2,9 +2,10 @@
 
 > **Status**: In Design
 > **Author**: user + Claude
-> **Last Updated**: 2026-11-15
+> **Last Updated**: 2026-11-29
 > **Last Verified**: 2026-11-15
 > **Implements Pillar**: Pillar 2, Every Number Is Bounded and Visible; Pillar 5, A World That Remembers
+> **Amended 2026-11-29** (back-links synced from Approved `#16`, `#18`, `#19`, `#20` GDDs): Talismans (`#18`) Swift-Step (`than_hanh`) dual-use Combat escape stack & `flee_score` coupling (`talismans.md` F7); Spirit Beasts (`#19`) post-combat opt-in `try_tame` modal (`event_resolver.gd`, zero RNG draw when `beast.realm_index > owner.realm_index`) and `events_budgets.json` `beast_egg`/`insect_brood` schema; Market (`#20`) 4-season staggered non-blocking Auction News announcements (`T−4`).
 
 ## Summary
 
@@ -130,7 +131,7 @@ NPC-capable run for NPCs, and only for some people; a chain or story shares **on
     (World Generation & History), the fixed cast, the sects' quarrels.
 13. **The effect vocabulary.** Effects an outcome may carry: spirit stones (linh thạch), cultivation base (tu vi),
     vitality loss (khí huyết, as a percentage), heart demon (tâm ma), pill toxicity (đan độc), attitude of a person to
-    the player, a herb, a material, an artifact, a technique (công pháp), a pill, a talisman, a treasure, a Đạo Đồ
+    the player, a herb, a material, an artifact, a technique (công pháp), a pill, a talisman, a treasure, a spirit beast egg (`beast_egg`) or spirit insect brood (`insect_brood`, Spirit Beasts `#19`, registered in `events_budgets.json` per Formulas C), a Đạo Đồ
     point, the Deity Transformation insight, unsealing a cluster, a breakthrough pill or missing herb for a protagonist
     (cơ duyên gifts, Progression Edges), grant or remove a gained trait (NPC Traits rules 11 and 13), raise a trait's
     trigger id (NPC Traits rule 12), a sect standing change, a sect loyalty or attitude change within Sects' own bounds,
@@ -158,14 +159,38 @@ NPC-capable run for NPCs, and only for some people; a chain or story shares **on
 **Checks and fights**
 
 16. **A stat check** compares a talent with a difficulty (Character Stats' check chance, owned there). Talismans for
-    checks (Talismans), capability #19's reroll and stealth for evading work as built. The check's chance and its
-    Breakdown are shown on the option before the player chooses.
+    checks (Talismans `#18`, `talismans.md` Rule 5c & F7), capability #19's reroll and stealth for evading work as
+    built, with the following finalized `#18` check-talisman couplings (opt-in OFF by default, allowed in-context on
+    Event Cards under `Look-only lock`, exempt from the combat `tier ≤ realm_index` gate, unscaled by
+    `talisman_power_pct`, subject to `p_keep` in the universal multi-stack deduction order):
+    - **Swift-Step Talisman (`than_hanh`, *Thần Hành Phù*, fixed Tier 1, `use: "evade"`, `dual_use_combat: true`, `talismans.md` F7):**
+      shares its owned stack pool with Combat's guarded `0`-spiritual-power `escape` art (`e_art = 0.55`,
+      `escape_channel = 1.0 s`, `cooldown = 6.0 s`) and couples that dual-use Combat escape stack into Event flee checks
+      via `flee_score`: activating/consuming `than_hanh` on an Event flee check adds `than_hanh_event_bonus = 20` plus
+      the character's `+escape_pct` coupling into `flee_score` (`flee_score_eff = flee_score + than_hanh_event_bonus`
+      with `+escape_pct` active when `than_hanh` is engaged/consumed; never applies to stealth/hide checks). Consuming
+      the last unit of a dual-use `than_hanh` stack on an Event flee check immediately unslots it from Combat
+      (`Exhausted`, `talismans.md` `AC-TL-11`).
+    - **Concealment Talisman (`an_than`, *Ẩn Thân Phù*, fixed Tier 1, `use: "conceal"`):** adds `an_than_stealth_bonus = 25`
+      flat `stealth` on an Event hide/sneak check (`stealth_eff = stealth + 25`, `apply_for_check`).
+    The check's chance and its Breakdown are shown on the option before the player chooses.
 17. **A fight is a request to Combat.** The option names the enemy (the `other` scope), the **situation**: foreseen,
     ambush or blind (Combat rule 12), the ground tags (`own_abode` among them), and optionally `no_heal`. A win takes the
     success outcome; a loss, a draw or a flight takes the failure outcome (Combat AC-CB-62). The option shows the fight
     engine's odds before the choice (as built). After a win over a cultivator, if the option allows, the player chooses
-    **mercy**: kill (the foe dies, recorded) or spare (a flag on the foe, `spared_by`). After a win over a creature,
-    taming is offered (Spirit Beasts). The consequences outside the fight are applied here, once (Combat rule 14). A
+    **mercy**: kill (the foe dies, recorded) or spare (a flag on the foe, `spared_by`). After a win over an eligible wild
+    beast (`is_beast == true`, `owner_id == ""`, `alive == true`), **`event_resolver.gd` runs the post-combat opt-in
+    `try_tame` modal flow** (Spirit Beasts `#19`, `spirit-beasts.md` Rules 2, 6, 10 & F2):
+    - **Pre-roll eligibility & zero-RNG gate:** if `beast.realm_index > owner.realm_index` or the owner has no free Beast
+      Slot, taming is refused/not offered before rolling, consuming **zero RNG draws**. NPC-owned beasts cannot be tamed
+      mid-encounter unless freed by event or owner death.
+    - **Opt-in modal & keyed roll:** when `beast.realm_index <= owner.realm_index` and a free Beast Slot exists,
+      `event_resolver.gd` opens an **opt-in `try_tame` modal prompt** (0 extra seasons) displaying the full `F2`
+      `tame_chance` `Breakdown` before the player commits. Committing rolls `tame_chance` on the canonical keyed stream
+      `(game_seed, "beast_tame", season_index, str(fight_seed_or_event_id), beast_id)` (`fight_seed` after a wild fight,
+      or `event_id` for non-combat event tames); on success, binds the beast (`owner_id = c.id`, `loyalty = 80`, added to
+      `c.beasts`, respecting Cap `#17` auto-bench, logged in `Codex.BOOK_BEASTS`, awarding `xp_per_tame = 60.0`).
+    The consequences outside the fight are applied here, once (Combat rule 14). A
     source of a situation step (the build ledger's Alarm Array, Challenge Letter) may raise the root's side one step
     (blind → ambush → foreseen), never lower the other side's. When the root is an NPC, the fight is a rating roll
     (Power Rankings rule 12).
@@ -201,6 +226,13 @@ NPC-capable run for NPCs, and only for some people; a chain or story shares **on
     reward and risk kinds with their ranges. An outcome may be marked `hidden` ("?"), but a hidden outcome that can kill
     shows that it can, and after resolution every roll and effect is shown in full (as built). An item may reveal
     hidden outcomes (the Star Chart idea, design/builds).
+24. **Non-blocking world announcements — Market Periodic Auctions (*Đấu Giá Hội*, Market `#20` Rule 10 Ch. 2C & F8,
+    added 2026-11-29).** Staggered Periodic Great-Seat and Trade-City Auctions (firing on
+    `posmod(S_abs + RngUtils.stable_hash(place_id), 16) == 0`) post announcements **`auction_announce_seasons = 4`
+    seasons ahead (`T−4`)** as **non-blocking `#23` News events** (`news: true` log lines). These announcements
+    **never** open blocking Z7 modal event cards, **never** interrupt `closed_door` seclusion, and **never** consume the
+    `player_events_per_season_max` pacing cap; when an auction opens (`status = "open"` at `S_abs == T`) in the player's
+    current or consigned settlement, it pairs with a non-blocking Z1a alert.
 
 ### States and Transitions
 
@@ -252,7 +284,10 @@ Each ending writes one World Database record. A `once_per_world` story never sta
 | Simulation Core (#2), ADR-0002 | in | The session stream for player events; keyed streams for NPC events | ADR-0002 |
 | Character Stats (#7) | in / out | In: talents, fortune (the reward ceiling), heart demon, vitality, the check chance. Out: vitality loss, heart demon, toxicity, death | Character Stats (formulas); this GDD (when they apply) |
 | Realms & Bottlenecks (#8), Progression Edges (#11) | in / out | In: realm, stage, bottleneck, edge and cơ duyên allowance. Out: cultivation base, insight, cơ duyên gifts, the `on_breakthrough` and `on_realm_enter` hooks | Realms; Progression Edges quick spec |
-| Item Database (#13), Alchemy, Talismans, Spirit Beasts | out / in | Out: item grants within budget, taming after a creature fight. In: check talismans, items held for conditions | Each item system |
+| Item Database (#13), Alchemy (#15), Artifact Refining (#16) | out / in | Out: item, pill, artifact, and blueprint grants within budget. In: items held for conditions | Each item system |
+| Talismans (#18) | in / out | In: opt-in Swift-Step (`than_hanh`) `flee_score` (+`than_hanh_event_bonus` / dual-use Combat `escape_pct` stack coupling) & Concealment (`an_than`) `stealth` event check bonuses (`apply_for_check`). Out: talisman, pattern, and *Phù Bảo* grants within budget | Talismans |
+| Spirit Beasts & Spirit Insects (#19) | out / in | Out: post-combat opt-in `try_tame` modal (`event_resolver.gd`, zero RNG draw when `beast.realm_index > owner.realm_index`), `beast_egg` & `insect_brood` drops within `events_budgets.json` per-realm caps. In: beast scopes & `tame_chance` `Breakdown` | Spirit Beasts |
+| Market & Spirit Stone Economy (#20) | in | 4-season staggered Great-Seat / Trade-City Auction announcements (`T−4`) posted as non-blocking `#23` News events (rule 24) | Market (schedule); this GDD (News channel) |
 | Combat (#21) | out / in | Out: a fight request (enemy, situation, ground tags, `no_heal`). In: the result; this system applies death, mercy, taming | Combat (the result); this GDD (the request and consequences) |
 | Power Rankings | out / in | NPC-rooted fights are rating rolls; rated player fights take keyed seeds (Power Rankings rule 13) | Power Rankings |
 | Heavenly Tribulation (#22) | in | The result, as the `on_tribulation_end` hook and a news record | Thiên Kiếp |
@@ -343,6 +378,11 @@ On entering a new realm: `B_left[k]' = (B_left[k] / B_ch[k]) · B_ch'[k]` at the
 | m, m_story_max | float | 1–3 | data file (story record; cap *guess*) | A story's multiplier and its cap |
 | n_items | int | chain 2; story its own, at most 4 | data file *(guess)* | Item grants allowed in one chain or story |
 | balance[source] | int | ≥ 0 | Regional Economy & Trade | The holder a spirit stone grant draws on |
+| `beast_egg_rarity_max` | int | `2 / 3 / 4 / 5 / 5` (`luyen_khi..hoa_than`) | data file (`events_budgets.json` `per_realm.<realm>.beast_egg_rarity_max`) | Per-realm rarity ceiling on `beast_egg` grants (enforcing `egg.realm_index <= player.realm_index`, Spirit Beasts `#19` Rule 6) |
+| `insect_brood_tier_max` | int | `0 / 1 / 2 / 3 / 4` (`luyen_khi..hoa_than`) | data file (`events_budgets.json` `per_realm.<realm>.insect_brood_tier_max`) | Per-realm tier ceiling on `insect_brood` grants (Spirit Beasts `#19` Rule 8) |
+| `companion_drops_per_outcome_max` | int | `1` | data file (`events_budgets.json` top-level) | Max companion egg/brood item grants per event outcome |
+
+**Companion drop schema in `assets/data/events_budgets.json` (`spirit-beasts.md` Rules 6 & 8):** register `"beast_egg"` and `"insect_brood"` in both `allowed_effect_types` and `item_effect_types`, paired with the scalar `per_realm.<realm>` keys `beast_egg_rarity_max` (`[2, 3, 4, 5, 5]`, enforcing `egg.realm_index <= player.realm_index`) and `insect_brood_tier_max` (`[0, 1, 2, 3, 4]`), plus top-level `companion_drops_per_outcome_max: 1`.
 
 **Output Range:** a grant from 0 to one event's ceiling; a chain from 0 to 1.5 ceilings; a story from 0 to 3 ceilings.
 At fortune 0 the ceiling is 0.75 of the cap; at 100 it is 1.25. Fortune above 100 keeps raising it by 0.005 a point
@@ -484,7 +524,11 @@ then the hook event; the pulse event is dropped (rule 10).
 | Sects & Missions (#26) | Soft | Membership, rank, event-weight knobs; standing, loyalty and attitude changes | Yes |
 | World Generation & History (#27) | Soft | Fixed cast, history's hidden places, chronicle as story anchors; stories started at world generation | Yes |
 | Power Rankings | Soft | Rating rolls for NPC fights; keyed seeds for rated player fights | Yes |
-| Alchemy, Talismans, Spirit Beasts | Soft | Pills, check talismans, taming | No (built) |
+| Alchemy (#15) | Soft | Pill grants within budget | Yes |
+| Artifact Refining (#16) | Soft | Artifact & blueprint grants within budget (`artifact-refining.md`) | Approved 2026-11-29 |
+| Talismans (#18) | Soft | Opt-in Swift-Step (`than_hanh`) `flee_score` & dual-use Combat `escape_pct` stack coupling, Concealment (`an_than`) `stealth` check bonuses (`apply_for_check`), talisman/*Phù Bảo*/pattern drops (`talismans.md`) | Approved 2026-11-29 |
+| Spirit Beasts & Spirit Insects (#19) | Soft | Post-combat opt-in `try_tame` modal (`event_resolver.gd`, zero RNG draw when `beast.realm_index > owner.realm_index`), `events_budgets.json` `beast_egg`/`insect_brood` caps (`spirit-beasts.md`) | Approved 2026-11-29 |
+| Market & Spirit Stone Economy (#20) | Soft | 4-season staggered Great-Seat / Trade-City Auction announcements (`T−4`) posted as non-blocking `#23` News events (`market.md`) | Approved 2026-11-29 |
 
 **Downstream (they need this system)**
 
@@ -493,6 +537,7 @@ then the hook event; the pulse event is dropped (rule 10).
 | Heavenly Tribulation (#22) | Soft | `on_tribulation_end` and the news record |
 | Quests (#31) | Hard | Stage events through the validator, budgets, check results |
 | Living World Tick (#28) | Soft | Calls the NPC event step (rule 19) |
+| Market & Spirit Stone Economy (#20) | Soft | Publishes 4-season staggered (`T−4`) Great-Seat & Trade-City Auction announcements via non-blocking `#23` News events (rule 24, `market.md` Approved 2026-11-29) |
 | NPC Relationships (#46) | Soft | `tie_add`, `tie_strengthen`, `tie_weaken`, `tie_end` effects and tie conditions; the favour call-in event (one per favour, outside the draw budgets, B = 0); the avenger and gratitude pools, at most `avenger_max` and `gratitude_max` a season, counted against `player_events_per_season_max` and the per-chain budget (`npc-relationships.md` rules 15a, 15b) |
 | Codex & Karmic Carryover (#12) | Soft | The past-life pool: authored events in which someone in a reborn's `past_ties` senses the past life, at most `recognition_max` (2) a life; no tie carries by itself (`codex-karmic-carryover.md` rule 4) |
 | NPC Interaction & Dialogue (#30) | Soft | Flags and the event log for what people remember (provisional; no GDD) |
@@ -531,6 +576,12 @@ GDD's dependencies (2026-11-15).
   tier. An outcome here may **uncover** one by naming its id; from then on it shows in the annals with its secret flag
   cleared (World Generation Open Question 15). The outcome record that does this is owed here.
 
+**Back-links written 2026-11-29** (approved `#16`, `#18`, `#19`, `#20` GDDs):
+- **Artifact Refining** (#16, `artifact-refining.md`, **Approved 2026-11-29**): status synced in Dependencies & Cross-References.
+- **Talismans** (#18, `talismans.md` Rule 5c & F7, **Approved 2026-11-29**): Swift-Step Talisman (`than_hanh`, `dual_use_combat: true`) couples its dual-use Combat escape stack into Event flee checks via `flee_score` (`flee_score_eff = flee_score + than_hanh_event_bonus` [`+20`] with `+escape_pct` coupling when `than_hanh` is active/consumed; never hide/stealth; consuming the last unit unslots from Combat); Concealment Talisman (`an_than`) adds `+25` `stealth` on hide/sneak checks.
+- **Spirit Beasts & Spirit Insects** (#19, `spirit-beasts.md` Rules 2, 6, 8, 10 & F2, **Approved 2026-11-29**): post-combat opt-in `try_tame` modal in `event_resolver.gd` (refused with zero RNG draw when `beast.realm_index > owner.realm_index` or no free Beast Slot; `F2` `Breakdown` preview before committing; keyed stream `(game_seed, "beast_tame", season_index, str(fight_seed_or_event_id), beast_id)`); `events_budgets.json` registers `"beast_egg"` and `"insect_brood"` in `allowed_effect_types`/`item_effect_types` with scalar `per_realm.<realm>` caps `beast_egg_rarity_max` (`[2, 3, 4, 5, 5]`) and `insect_brood_tier_max` (`[0, 1, 2, 3, 4]`), plus `companion_drops_per_outcome_max: 1`.
+- **Market & Spirit Stone Economy** (#20, `market.md` Rule 10 Ch. 2C & F8, **Approved 2026-11-29**): 4-season staggered (`T−4`, `auction_announce_seasons = 4`) Great-Seat & Trade-City Auction announcements post as non-blocking `#23` News events (never blocking Z7 modals, never interrupting `closed_door` seclusion, never spending `player_events_per_season_max`).
+
 ## Visual/Audio Requirements
 
 `art-director` not consulted (Lean mode; events are read as text, not watched). There is no art bible yet, and the map
@@ -567,9 +618,12 @@ style is still being chosen. Review before production.
   (reward and risk kinds with ranges, or "?" for a hidden outcome; a deadly hidden outcome says it can kill). An
   option the player cannot pay for is shown but disabled, with the reason.
 - **The result view:** check line, effect lines, outcome text, then the mercy choice after a won fight against a
-  cultivator, or taming after one against a creature.
+  cultivator, or the opt-in `try_tame` modal (showing `F2` `tame_chance` `Breakdown`, 0 extra seasons; hidden/refused
+  with zero RNG draw when `beast.realm_index > owner.realm_index`) after a win against an eligible wild beast.
 - **The stories panel:** each active story with its name, stage, the last event, and its budget left (Pillar 2).
-- **The news:** NPC event records about people the player knows, and `newsworthy` ones (rule 20).
+- **The news:** NPC event records about people the player knows, `newsworthy` ones (rule 20), and non-blocking 4-season
+  (`T−4`) Great-Seat / Trade-City Auction announcements (rule 24, never opening blocking Z7 modals or interrupting
+  `closed_door` seclusion).
 - **The debug terminal** additionally shows validator warnings, the eligible pool with weights, and scheduled follow-ups.
 
 > **📌 UX Flag — Event Engine**: this system has UI requirements. In Pre-Production, run `/ux-design` for the event
@@ -594,6 +648,10 @@ style is still being chosen. Review before production.
 | Formulas C, item caps | item-database.md | Item grants | Data dependency |
 | Rule 21, quest stage events | quests.md | Rules 2, 5; stage kind `event` | Ownership handoff |
 | `on_tribulation_end` | thien-kiep.md | The result as an event | State trigger |
+| Rule 13, artifact/blueprint event drops | artifact-refining.md (Approved 2026-11-29) | Artifact & blueprint schemas (`#16`) | Data dependency |
+| Rule 16, `than_hanh` `flee_score` & dual-use `escape_pct` coupling; `an_than` `stealth` | talismans.md (Approved 2026-11-29) | Rule 5c, F7 (`#18`) | Rule & formula dependency |
+| Rules 13, 17, Formulas C, `try_tame` modal & `events_budgets.json` `beast_egg`/`insect_brood` caps | spirit-beasts.md (Approved 2026-11-29) | Rules 2, 6, 8, 10; F2 (`#19`) | Ownership handoff & schema dependency |
+| Rule 24, non-blocking 4-season (`T−4`) Great-Seat / City Auction News announcements | market.md (Approved 2026-11-29) | Rule 10 Ch. 2C; F8 (`#20`) | News channel handoff |
 
 ## Acceptance Criteria
 
