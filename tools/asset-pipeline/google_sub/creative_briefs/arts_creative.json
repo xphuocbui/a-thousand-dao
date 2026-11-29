@@ -1,0 +1,1253 @@
+{
+  "a-thousand-years": {
+    "composition_type": "still_emblem",
+    "framing": "Symmetric front-on close study centered in quiet stillness with zero motion blur around the relic.",
+    "mood_lighting": "Pale bone mist, cold stagnant dusk, faint jade frost sheen",
+    "subject": "An ancient cracked hourglass of tarnished bronze and cloud-veined mutton-fat jade sits motionless amidst gnarled winter roots, its narrow waist choked by pale crystalline frost while suspended grains of bone-white sand hang frozen mid-air inside foggy glass, moss creeping slowly across weathered brass pillars."
+  },
+  "add-a-voice": {
+    "composition_type": "radial_burst",
+    "framing": "Centered mid-shot angled slightly upward as overlapping acoustic rings expand evenly toward all four corners.",
+    "mood_lighting": "Chilly autumn twilight, faint ivory acoustic shimmer, wind-swept reed shadows",
+    "subject": "Half-buried stone grave chimes and verdigris bronze funeral bells sway along a barren autumn ridge of dry reeds, each hollow clapper shivering to send overlapping concentric ripples of pearl-pale mist expanding outward through chill dusk like unseen mourners joining a solemn chorus."
+  },
+  "anchor-drop": {
+    "composition_type": "vertical_plunge",
+    "framing": "Low upward-gazing camera centered beneath the falling weight as heavy mass plunges straight downward.",
+    "mood_lighting": "Grim storm gloom, stark chalky dust bloom, cold iron rim glare",
+    "subject": "A colossal rusted river-anchor trailing thick iron chain links drops like dead weight straight onto splintered oak planks, crushing limestone cobblestones underneath its blunt flukes while a violent halo of chalky dust, wet mud, and snapped timber splinters erupts outward."
+  },
+  "assay": {
+    "composition_type": "close_up_gesture",
+    "framing": "Tight tabletop macro crop angled down onto poised hands testing metal above a dark slate bench.",
+    "mood_lighting": "Crisp lamp focus, sharp steel glint, muted charcoal shadows",
+    "subject": "Iron tongs hold an unpolished ore lump steady against a wet black touchstone while a slim hardened chisel shaves away flaky dull tarnish, spilling powdery grey grit across brass scale pans to reveal a clean gleaming alabaster-silver core beneath."
+  },
+  "bind-the-flame": {
+    "composition_type": "converging_pincer",
+    "framing": "Symmetric side-closing perspective clamping inward from left and right onto a trapped central lantern.",
+    "mood_lighting": "Taut tallow-gold glow, soot-dark chamber, sharp metallic wire gleam",
+    "subject": "Braided iron wire and damp hemp cords draw inward from opposing sides around a battered brass oil lamp, cinching tight across cracked horn panes until the caged pale-gold flame compresses into a stubborn burning bead resisting encroaching soot."
+  },
+  "borrowed-sleep": {
+    "composition_type": "curving_s_arc",
+    "framing": "Gentle winding S-curve drifting from upper left down toward a quiet low bedside corner.",
+    "mood_lighting": "Drowsy midnight indigo, pale ivory orchid mist, soft pillow-shadow haze",
+    "subject": "Drooping dark-stemmed night orchids release heavy slumberous incense that ribbons softly in a languid serpentine coil across shadowed silk curtains, pooling over a cold carved porcelain headrest as translucent bone-white moth dust settles across closed eyelids in hush."
+  },
+  "close-the-file": {
+    "composition_type": "converging_pincer",
+    "framing": "Tight front-level view watching both outer flanks slam inward toward a locked central seam.",
+    "mood_lighting": "Crisp battle dust, harsh bleached rim light, deep iron-grey haze",
+    "subject": "Twin lacquered oak mallets pound a taut cowhide war-drum at center while overlapping rows of iron-strapped rectangular shields lock shoulder to shoulder from both flanks, squeezing muddy ground mist skyward between bristling ashwood spear shafts."
+  },
+  "cloud-in-the-pane": {
+    "composition_type": "still_emblem",
+    "framing": "Level straight-on close crop centered behind frosted latticework glass with soft suspended mist.",
+    "mood_lighting": "Milky overcast daylight, quiet frosted parchment, cold mica gleam",
+    "subject": "Translucent split mica panes set inside dark cedar latticework hold swirling wisps of milky fog frozen beneath cold glass, where a crisp carved ivory palm-seal rests flat against the center pane, holding back dim drifting shadows outside."
+  },
+  "clouds-rise": {
+    "composition_type": "vertical_ascent",
+    "framing": "Low meditative shot anchored near a rocky cliff edge as vapor columns climb straight overhead.",
+    "mood_lighting": "Serene mountain dawn, luminous alabaster clouds, slate cliff shadow",
+    "subject": "Cross-legged in coarse unbleached linen robes upon a jagged basalt ledge, a still cultivator sits silent while unhurried breath and pale valley vapor spiral steadily straight upward behind quiet shoulders into towering sunlit cumulus pillars."
+  },
+  "coin-shot": {
+    "composition_type": "close_up_gesture",
+    "framing": "Extreme close-up on coiled fingertips snapping forward horizontally from the right edge.",
+    "mood_lighting": "Sharp brass spark flash, dim alley haze, cold pewter gleam",
+    "subject": "Calloused thumb and middle finger release their pent coil in mid-snap, launching a weathered square-holed bronze cash coin spinning edge-first through humid night air, trailing a razor-thin ivory slipstream and bright struck sparks past wet eaves."
+  },
+  "fan-gust": {
+    "composition_type": "horizontal_sweep",
+    "framing": "Side-on mid-shot sweeping broadly left to right across the center in crisp horizontal motion.",
+    "mood_lighting": "Crisp courtyard afternoon, pale salt-white wind-streaks, crisp slate shadows",
+    "subject": "An unfolded iron-ribbed paper folding fan whips sideways in one clean wrist snap, unleashing a wide razor-edged sheet of gale wind that shreds dry willow leaves and curls pale dust plumes across damp dark courtyard flagstones."
+  },
+  "geese-stance": {
+    "composition_type": "converging_pincer",
+    "framing": "Elevated front-angled view watching twin flanking wings angle tightly inward toward a sharp prow.",
+    "mood_lighting": "Cool marshland mist, bleached linen pennants, muted slate river haze",
+    "subject": "Staggered left and right ranks of braced ashwood polearms and weathered bone-colored linen pennants angle steeply toward one vanguard point like wild geese cleaving autumn sky, sharing strain down linked leather shoulder straps over wet reeds."
+  },
+  "general-last-coin-flick": {
+    "composition_type": "diagonal_up_left",
+    "framing": "Tight dynamic launch from an empty pouch surging fiercely upward toward the upper left.",
+    "mood_lighting": "Desperate stark rim light, dark tattered cloth, blinding ivory spark tail",
+    "subject": "A slashed empty silk coin purse hangs upturned in shadow while the lone notched brass coin left inside hurtles fiercely toward upper left sky, tearing a shearing cone of white-hot friction vapor behind battered square edges."
+  },
+  "general-threading-rain": {
+    "composition_type": "curving_s_arc",
+    "framing": "Fluid S-curved path looping back smoothly across dark drizzle in paired glistening passes.",
+    "mood_lighting": "Cold silver rain sheen, murky slate storm, crisp parchment-pale gleam",
+    "subject": "Dozens of slender tempered steel sewing needles weave through falling cold sleet along an unbroken curving ribbon, banking gracefully mid-air to thread back in an overlapping return loop that stitches pale raindrop streaks across dim rainy twilight."
+  },
+  "gourd-spout": {
+    "composition_type": "radial_burst",
+    "framing": "Tight frontal angle just ahead of the unstoppered mouth as spray erupts radially outward.",
+    "mood_lighting": "Harsh tavern oil glare, creamy froth mist, dark lacquered shadow",
+    "subject": "A scarred lacquered bottle-gourd whose red wooden plug pops free blasts a foaming fan of chalk-white iron grit, sharp rice liquor mist, and swirling sediment outward from its narrow pinched neck into dark turbulent night air."
+  },
+  "haul-in": {
+    "composition_type": "converging_pincer",
+    "framing": "Tight tense view pulling inward from sea spray toward braced hands locked at center.",
+    "mood_lighting": "Briny dusk haze, salt-crusted bone highlights, dark timber shadow",
+    "subject": "Salt-raw knuckles wrench back on braided whale-line coiled around a grooved oak capstan, both fists and straining hemp strands converging tightly as drenched white sea spray explodes off taut knotted rope dragging heavy unseen weight shoreward."
+  },
+  "hold-it-down": {
+    "composition_type": "vertical_plunge",
+    "framing": "High steep perspective following a heavy jade mass slamming straight downward onto cracked stone.",
+    "mood_lighting": "Crushing slate shadow, pale mutton-fat jade sheen, sour black mist",
+    "subject": "A massive square block of milky pale mutton-fat jade slams straight downward onto writhing ink-black vapor tendrils, flattening bitter fumes beneath immense stone weight as hairline fissures race cleanly across dark grey temple flagstones."
+  },
+  "lighter-than-a-horse": {
+    "composition_type": "grounded_low_angle",
+    "framing": "Ground-grazing low camera beside wet cobblestones showing featherlight stride ahead of a heavy hoof.",
+    "mood_lighting": "Crisp dawn reflection, silver-bone mist, damp slate courtyard",
+    "subject": "Skimming barely a hair above unbroken rain puddle water, a single woven straw sandal glides swiftly past a trailing heavy iron horseshoe splashing mud behind, leaving calm mirrored sky ripples utterly untouched beneath featherweight footwork."
+  },
+  "line-of-lamps": {
+    "composition_type": "horizontal_sweep",
+    "framing": "Wide horizontal eye-level span connecting three glowing lanterns across dark fog from left to right.",
+    "mood_lighting": "Taut pearly lamp glow, smoky charcoal gloom, crackling white threads",
+    "subject": "Three battered wrought-iron vigil lanterns spaced evenly across murky darkness snap into tense alignment, linked side to side by quivering bone-white silk filaments humming rigid as bright oil sparks streak briskly along the stretched cord."
+  },
+  "mountain-cleave": {
+    "composition_type": "vertical_plunge",
+    "framing": "Low dramatic angle gazing up as a towering iron axe drops vertically through split rock.",
+    "mood_lighting": "Stark cliff glare, dusty limestone rock spray, deep granite shadow",
+    "subject": "An enormous broad-bearded mountain axe cleaves straight down into a veined granite boulder, splitting solid stone clean down the seam while jagged rock shards and thick clouds of chalky limestone dust blast left and right."
+  },
+  "neither-wind-nor-rain": {
+    "composition_type": "grounded_low_angle",
+    "framing": "Low rain-soaked ground view looking upward past a planted staff toward a steady bamboo hat.",
+    "mood_lighting": "Storm-washed slate grey, pale rain-curtain sheen, quiet warm dry pocket",
+    "subject": "Planted upright in flooded gravel beside swirling storm puddles, an ironwood staff anchors a lone cloaked traveler whose wide woven bamboo sedge hat turns driving sleet into a pale hollow veil, leaving dry dust underneath."
+  },
+  "night-moth-ink": {
+    "composition_type": "overhead_spiral",
+    "framing": "Top-down overhead view centered above a round inkstone as pale wings spiral inward.",
+    "mood_lighting": "Karst cavern gloom, dusty chalk moth scales, glossy pitch-black ink",
+    "subject": "Ghost-pale cave moths funnel downward in a tightening vortex over a wet black karst slate inkwell, shedding fine chalky wing dust across glossy pooling ink while dry withered fern fronds curl around dark carved rims."
+  },
+  "not-counting-the-steps": {
+    "composition_type": "grounded_low_angle",
+    "framing": "Low shoreline angle skimming calm tidal shallows behind fading footsteps toward distant mist.",
+    "mood_lighting": "Quiet overcast shore, pale silver water glint, soft misty twilight",
+    "subject": "Bare wet heels lift silently above glassy tidal sandbars where shallow ripples linger only for a breath, tracing an unhurried trail of pale vanishing footprints beside swaying marsh reeds as a trailing hem disappears into fog."
+  },
+  "one-breath-down-the-file": {
+    "composition_type": "curving_s_arc",
+    "framing": "Sinuous side-tracking S-curve weaving along shoulder height through murky grey ash fog.",
+    "mood_lighting": "Bleached cloth highlights, heavy ash fog, clean pearl breath vapor",
+    "subject": "A long dampened linen cloth snakes across a file of bowed marching faces in thick grey ash fog, rippling in a bright S-shaped banner as clean pearl-white breath flows down the wet fabric clearing soot."
+  },
+  "one-straw-cape": {
+    "composition_type": "still_emblem",
+    "framing": "Tight centered close portrait of woven straw armor standing firm against slanting hail.",
+    "mood_lighting": "Cold river gale, bone-bright wet straw tips, muted leaden gloom",
+    "subject": "Thick overlapping tiers of braided palm fiber and split bamboo reed cloak stand motionless under lashing sleet, every stiff pale-bone bristle shedding icy hailstones cleanly sideways while dark damp cloth shoulders stay completely dry underneath."
+  },
+  "part-the-dross": {
+    "composition_type": "radial_burst",
+    "framing": "Close anvil-level view centered on glowing steel as slag scatters radially in every direction.",
+    "mood_lighting": "Soot-black smithy gloom, blinding ivory-white steel core, dull cinder glow",
+    "subject": "A heavy flat-faced smith hammer strikes down onto a glowing iron billet resting across dark anvil horn, shattering brittle black furnace scale outward in bright radial arcs to uncover pure bone-white forged steel gleaming underneath."
+  },
+  "pill-smoke": {
+    "composition_type": "vertical_ascent",
+    "framing": "Level medium view anchored on a squat bronze censer while thick smoke rises straight upward.",
+    "mood_lighting": "Warm dusty sunbeam, pale herbal incense haze, dark patinated bronze",
+    "subject": "From a three-legged bronze censer crowned by a pierced lotus lid, dense bone-colored herbal smoke unfurls upward through quiet study shadows, bearing tiny crackling ember specks from a melting elixir pellet inside glowing ash."
+  },
+  "seal-slam": {
+    "composition_type": "vertical_plunge",
+    "framing": "Low floor-level angle peering up under an oversized descending square brass seal block.",
+    "mood_lighting": "Heavy dusty spotlight, cold antique brass glint, stark stone shadow",
+    "subject": "Swollen to boulder scale, a square carved brass magistrate seal capped by a coiled stone tortoise slams flat onto cracked slate tiles, blasting pale mortar dust and chipped stone flakes radially outward around its descending weight."
+  },
+  "set-the-lamp": {
+    "composition_type": "close_up_gesture",
+    "framing": "Intimate tabletop crop focusing directly on slender brass forceps pinching a lamp wick.",
+    "mood_lighting": "Warm tallow flame core, deep alcove dusk, soft soapstone glow",
+    "subject": "Steady soot-stained fingers hold slim brass tweezers inside a carved soapstone shrine lantern, trimming charred hemp wick fibers until a calm pearl-white bead of oil flame settles steadily beneath a protective perforated copper wind hood."
+  },
+  "soul-song-seal-ledger-stamp": {
+    "composition_type": "close_up_gesture",
+    "framing": "Overhead-tilted close-up showing a clenched fist pressing a tall ivory stamp onto bamboo slips.",
+    "mood_lighting": "Warm desk lantern light, vivid scarlet wax pop, weathered ivory stone",
+    "subject": "A gloved fist drives a tall carved ivory seal squarely onto bound bamboo ledger slips beside an open porcelain vermilion paste dish, squeezing bright cinnabar red wax crumbs cleanly around a sharp square sunken impression."
+  },
+  "streak-on-the-stone": {
+    "composition_type": "diagonal_up_right",
+    "framing": "Tight macro angle tilted across dark slate as one bright metallic slash climbs upward right.",
+    "mood_lighting": "Wet slate darkness, crisp bright gold-bone scratch, sharp mineral glint",
+    "subject": "Drawn sharply from dark stone toward the upper right across wet black touchstone grain, the jagged edge of a pale spirit-alloy shard scores an unmistakable blazing ivory-gold streak through damp stone dust and iron filings."
+  },
+  "string-cut": {
+    "composition_type": "horizontal_sweep",
+    "framing": "Low close profile along a dark zither board as a sound blade slices horizontally.",
+    "mood_lighting": "Crisp moonlit shadow, bright silver-bone acoustic crescent, polished dark paulownia",
+    "subject": "Poised pale fingers snap free from a taut braided silk zither string, sending fierce trembling ripples across dark lacquered paulownia wood that coalesce into a razor-thin horizontal crescent of condensed air slicing cleanly into night air."
+  },
+  "the-furnace-shows": {
+    "composition_type": "radial_burst",
+    "framing": "Steep mouth-level view peering straight into a roaring crucible flaring outward in radial heat.",
+    "mood_lighting": "Blinding white-hot core, soot-rimmed brick shadow, peeling cinder flakes",
+    "subject": "Inside the gaping round throat of a brick alchemy furnace, fierce bone-white heat radiates outward in shattering pressure waves, blistering brittle crusted slag off a bare glowing crucible cup until only pure polished metal endures."
+  },
+  "the-held-rest": {
+    "composition_type": "still_emblem",
+    "framing": "Centered tranquil medium shot locking hand and stone chime in dead silent suspension.",
+    "mood_lighting": "Quiet temple incense beam, warm stone dust motes, deep sanctuary shadow",
+    "subject": "A quiet monk's open palm rests flat against the beveled edge of a suspended stone chime, quenching its swing into total silence while pale golden-bone dust motes hang utterly motionless inside a soft slanting temple sunbeam."
+  },
+  "the-herd-turns": {
+    "composition_type": "overhead_spiral",
+    "framing": "High overhead bird-eye view centered above a bronze horn as spectral mounts wheel inward.",
+    "mood_lighting": "Wild steppe twilight, kicked pale alkali dust, cold bone mane streaks",
+    "subject": "Viewed from high above dry steppe grass, swift phantom bone-white horses gallop nose-to-tail in a tightening clockwise wheel around a curved dark bronze horn, whipping torn sod and luminous alkali dust clouds inward toward center."
+  },
+  "the-lamp-stays-lit": {
+    "composition_type": "vertical_ascent",
+    "framing": "Low heroic ground shot looking up at an unbroken lantern flame rising straight skyward.",
+    "mood_lighting": "Raging pitch-black gale, steadfast tallow beacon flame, cold granite sheen",
+    "subject": "Perched atop a cracked mossy milestone amidst howling pitch-black night wind, a battered iron-caged vigil lantern lifts an unbroken slender spire of bright tallow fire straight upward against storm sleet in steadfast pale gold glow."
+  },
+  "the-leader-first": {
+    "composition_type": "diagonal_up_right",
+    "framing": "Tight dynamic launch streaking sharply upward toward the upper right through driving winter sleet.",
+    "mood_lighting": "Biting winter frost haze, cold iron arrowhead glint, pale sleet trails",
+    "subject": "Fletched in coarse grey wolf-tail hairs, a heavy broadhead iron war-arrow punches steeply toward upper right through freezing twilight sleet, tearing crisp concentric snow rings behind a scarred ash shaft marked for the pack alpha."
+  },
+  "the-rear-guard-faces-back": {
+    "composition_type": "grounded_low_angle",
+    "framing": "Low boot-level angle behind a pivoted spearman bracing backward against swirling grey ash.",
+    "mood_lighting": "Murky retreat fog, hard silver-bone spear edge, trampled mud shadow",
+    "subject": "Mud-caked leather boots plant wide across churned wheel ruts as a tattered cloaked rear guard pivots squarely backward, gripping a notched iron spear crosswise in grey mist while trailing dust eddies swirl fiercely around weathered shins."
+  },
+  "the-silent-place": {
+    "composition_type": "close_up_gesture",
+    "framing": "Macro close-up on two pale fingertips pressing against a quiet hairline bronze bell crack.",
+    "mood_lighting": "Hushed slate stillness, subtle hairline bronze gleam, misty bone aura",
+    "subject": "Two sensitive pale fingertips rest softly against the cold curved flank of a tarnished temple bell right where faint luminous sound ripples part cleanly around a dead quiet hairline seam inside dark heavy cast bronze."
+  },
+  "the-water-has-ended": {
+    "composition_type": "vertical_ascent",
+    "framing": "Low riverbed perspective watching tranquil gossamer steam lift vertically above moss-rimmed stone pools.",
+    "mood_lighting": "Serene dawn calm, translucent pearl mist ribbons, cool mossy slate",
+    "subject": "Where a thin mountain brook vanishes completely beneath smooth wet river pebbles and mossy boulders, delicate ribbons of pearl-pale vapor curl straight upward into open air, leaving dark wet stone bathed in quiet stillness."
+  },
+  "throw-the-iron": {
+    "composition_type": "diagonal_up_left",
+    "framing": "Dramatic ocean-level shot tracking a barbed harpoon streaking upward toward upper left spray.",
+    "mood_lighting": "Stormy sea slate, white foam spray burst, cold forged iron gleam",
+    "subject": "Flung hard through breaking dark sea crests, a heavy single-barbed blackened iron harpoon hurtles steeply toward the upper left sky, unspooling fierce whipping coils of damp bone-white braided hemp rope behind parted mist and spray."
+  },
+  "trading-the-point": {
+    "composition_type": "overhead_spiral",
+    "framing": "Overhead rotating angle looking straight down on twin round bucklers crossing smoothly past.",
+    "mood_lighting": "Dusty ivory cloak swirl, dark brass rims, crisp slate earth",
+    "subject": "Seen straight from above, two brass-rimmed round shields and swept dusty ivory cloaks wheel cleanly past one another in a tight spiral dance, fresh vanguard boots stepping forward as weary footprints circle gracefully backward."
+  },
+  "walk-slowly": {
+    "composition_type": "curving_s_arc",
+    "framing": "Elevated winding path view curling down in a gentle S-curve through misty bamboo.",
+    "mood_lighting": "Gentle morning drizzle, pale stone path sheen, soft mossy haze",
+    "subject": "A gnarled bamboo walking staff taps unhurriedly along damp grey flagstone steps winding in a graceful S-curve through misty bamboo stalks, shaking tiny loose raindrops off glossy wet leaves into calm still mountain morning fog."
+  },
+  "who-is-afraid": {
+    "composition_type": "horizontal_sweep",
+    "framing": "Wide mid-level arc slicing cleanly horizontally across pelting storm rain from left to right.",
+    "mood_lighting": "Bright defiant alabaster flash, heavy storm grey, flying rain spray",
+    "subject": "Swung wide in a fearless level sweep across driving gale rain, a thick dark ironwood staff shears a solid wall of storm sleet sideways into a luminous billowing fan of bone-white water spray and scattered bamboo leaves."
+  },
+  "wolf-ring": {
+    "composition_type": "overhead_spiral",
+    "framing": "Overhead circular view directly above a spinning pine staff sweeping needles into ring.",
+    "mood_lighting": "Deep pine-forest night, whirling pale snow halo, crisp bone staff blur",
+    "subject": "Looking straight down into dark winter pinewoods, a whirling heavy pinewood quarterstaff draws a complete luminous ring of swept snow and pale frost-tipped pine needles around a rooted figure, fending back crouching timber shadows outside."
+  },
+  "alarm-line": {
+    "composition_type": "horizontal_sweep",
+    "framing": "Wide eye-level horizontal composition stretching left to right across taut suspension cables bearing ringing bronze bells.",
+    "mood_lighting": "Dusty watchtower amber light cut by cold mountain wind",
+    "subject": "Weathered bronze signal bells bound along a stretched hemp watch-line jerk violently in unison, shaking loose dried mud and fine ochre grit into horizontal shock ripples that race across gray parapet masonry while resonant brass vibrations blur the cordage."
+  },
+  "ash-sweep-palm": {
+    "composition_type": "horizontal_sweep",
+    "framing": "Low side-on horizontal composition grazing black hearth stones as soot and glowing cinders whip sharply rightward.",
+    "mood_lighting": "Dim smoky palace hearth light with warm ember undertones",
+    "subject": "A soot-stained palm sweeps just above cracked kitchen hearth stones, driving a curling crescent wave of pale gray charcoal ash, scattered millet husks, and winking amber cinders across dark basalt tiles before billowing into dry golden smoke."
+  },
+  "call-the-debt": {
+    "composition_type": "converging_pincer",
+    "framing": "Slightly elevated front composition capturing twin columns of brass tally tokens slamming inward toward center.",
+    "mood_lighting": "Dry vault lantern gloom lit by tarnished gold glare",
+    "subject": "Iron-bound bamboo ledger slips and stamped ochre clay tokens surge inward from opposite flanks to crush an open bronze abacus, snapping crimson silk binding cords and grinding dusty wooden beads into sparks and swirling limestone powder at the middle."
+  },
+  "counterweight-palm": {
+    "composition_type": "still_emblem",
+    "framing": "Dead-center symmetrical straight-on composition holding a heavy brass beam scale in poised motionless equilibrium.",
+    "mood_lighting": "Soft apothecary courtyard daylight diffused through warm ochre dust",
+    "subject": "Suspended from an engraved brass pivot hook, a balanced beam cradles a palm-shaped kiln terracotta block on the left dish and a forged raw-iron ingot on the right, subtle wisps of golden sandstone powder hovering perfectly still beneath both chains."
+  },
+  "crucible-guard": {
+    "composition_type": "radial_burst",
+    "framing": "Centered straight-on composition bursting outward in jagged rays from a blazing clay-lined smelting cauldron.",
+    "mood_lighting": "Intense orange kiln furnace glare against dark soot shadows",
+    "subject": "Thick firebrick walls of a glowing earthenware crucible vent molten ochre slag radially outward, launching half-forged brass spearheads, iron nails, and vitrified ceramic shards into a protective starburst ring surrounded by drifting charcoal smoke."
+  },
+  "dust-in-the-last-light": {
+    "composition_type": "diagonal_up_right",
+    "framing": "Low waist-level composition angled sharply from lower center toward upper right through slanting sunset beams.",
+    "mood_lighting": "Low-angle evening amber sunbeams cutting hazy dusk shadow",
+    "subject": "Open calloused fingers whip upward from shadowed cobblestones, flinging a glittering fan of pulverized yellow sandstone grit directly into slanting twilight sunbeams so thousands of bright dust motes catch blinding amber fire across the hazy air."
+  },
+  "earth-mooring-drop": {
+    "composition_type": "vertical_plunge",
+    "framing": "High vertical composition tracking a colossal iron anchor plunging straight downward into fractured sandstone strata.",
+    "mood_lighting": "Harsh midday canyon sunlight contrasting deep quarry cleft shadow",
+    "subject": "Trailing thick rusted anchor links, a jagged black-iron mountain fluke slams vertically into layered terracotta canyon rock, shattering fossilized shale beds and blasting twin columns of pulverized ochre limestone gravel and pale chalk dust skyward around its buried crown."
+  },
+  "earth-mountain-presses-sky": {
+    "composition_type": "vertical_plunge",
+    "framing": "Wide monumental vertical composition showing a massive cliff slab descending straight down from top center.",
+    "mood_lighting": "Heavy storm-pressed copper dusk beneath bruised ochre cloudbanks",
+    "subject": "An overturned mesa of terraced basalt and raw sienna strata drops relentlessly from the upper sky, squashing swirling white mist sheets flat against trembling canyon bedrock while loose scree boulders rain down beside steaming fissure cracks."
+  },
+  "earth-pick-fall": {
+    "composition_type": "vertical_plunge",
+    "framing": "Tight vertical overhead-to-ground composition following a heavy miner's pick crashing straight onto raw ore stone.",
+    "mood_lighting": "Crisp shaft-mouth sunlight striking dusty cavern slate shadow",
+    "subject": "A broad granite-headed iron mining mattock with an ash-wood haft drops vertically onto an iron-veined quarry boulder, cleaving crisp pale fracture veins deep into the rock while sharp amber flint splinters and stone flour spray cleanly away."
+  },
+  "earth-sand-needle-prick": {
+    "composition_type": "diagonal_up_left",
+    "framing": "Sleek rising composition flying from lower right toward upper left across wind-scoured desert dune air.",
+    "mood_lighting": "Bright bleached noon glare over warm desert ochre haze",
+    "subject": "Compressed from crystalline yellow quartz sand and red desert mica, a razor-slender earthen spire darts upward toward the upper left, leaving taut spiral sleeves of airborne grit and shimmering golden dust hanging along its whistling flight path."
+  },
+  "fired-mould": {
+    "composition_type": "close_up_gesture",
+    "framing": "Intimate close-up composition centered squarely on a raised gauntlet armored in kiln-baked clay plating.",
+    "mood_lighting": "Warm kiln-mouth charcoal radiance against smoky workshop twilight",
+    "subject": "Bent elbow and clenched fist emerge wrapped in interlocking plates of vitrified stoneware clay, hair-thin terracotta glaze cracks glowing faintly amber beneath curling heat shimmer while dry brick dust clings to scarred knuckle ridges."
+  },
+  "fixed-pole": {
+    "composition_type": "grounded_low_angle",
+    "framing": "Dramatic worm's-eye low-angle composition looking steeply up an immovable granite pillar wedged into stone blocks.",
+    "mood_lighting": "Cool twilight slate haze warmed by bronze ochre highlights",
+    "subject": "An octagonal basalt pole banded with thick riveted brass collars rises uncompromisingly from deeply grooved limestone paving blocks, shedding drifting clouds of yellow quarry dust from its unmoved shaft while evening mist streams steadily past either flank."
+  },
+  "furrow-palm": {
+    "composition_type": "curving_s_arc",
+    "framing": "Sweeping S-curve composition winding gracefully from foreground soil toward distant terraced hillside ridges.",
+    "mood_lighting": "Humid overcast dawn light tinting rich loamy ochre soil",
+    "subject": "A curving palm strike carves a sinuous dark-earth furrow straight through terraced hillside loam, tossing up clods of wet clay alongside creeping pale-green briar vines and speckled toadstool dust winding smoothly along the freshly split trench."
+  },
+  "geese-startled-by-the-cold": {
+    "composition_type": "converging_pincer",
+    "framing": "Wide sweeping pincer composition where paired V-formations sweep inward from opposing flanks over frosted earthworks.",
+    "mood_lighting": "Cold wintry frost-pale sunlight over muted amber reed marshes",
+    "subject": "Opposing wedge chevrons of iron-shod earthen rampart shields slam inward across frost-crusted marsh dykes, startling wild grey geese upward into beating flocks whose wingbeats scatter frozen silt crystals and dry reed chaff into golden-brown cloudbanks."
+  },
+  "gold-buys-the-blow": {
+    "composition_type": "close_up_gesture",
+    "framing": "Tight close-up composition focused on heavy knuckles crushing square-holed bronze vault coins into earthen dust.",
+    "mood_lighting": "Buried treasury torchlight glinting off weathered gold and clay",
+    "subject": "Thick scarred fingers snap three heavy ancient bronze and gold vault coins together at close quarters, shearing warm metallic flakes into dense swirling ochre clay smoke that condenses into a jagged coin-stamped ward across the foreground."
+  },
+  "hold-the-line": {
+    "composition_type": "grounded_low_angle",
+    "framing": "Low ankle-height composition braced firmly behind tiered burlap sandbags and iron-shod timber stakes.",
+    "mood_lighting": "Harsh desert noon glare cutting through swirling ochre duststorms",
+    "subject": "Coarse hemp sandbags piled waist-high behind angled iron-tipped oak stakes hold steady against biting desert crosswinds, drifting yellow loess grit piling thick against weathered wagon wheels and rawhide lashings planted solidly into hardpan earth."
+  },
+  "hold-the-sand": {
+    "composition_type": "overhead_spiral",
+    "framing": "Top-down overhead composition spiraling outward around a broad sabre blade driven vertically into sand.",
+    "mood_lighting": "Bright sun-bleached courtyard light casting crisp radial sand shadows",
+    "subject": "Viewed directly from above, a broad-backed steel sabre stands upright in deep courtyard sand while concentric ochre ripples wind outward like coiled serpents, whipping heavier quartz grains into a tight swirling ring around its brass guard."
+  },
+  "hot-rock": {
+    "composition_type": "grounded_low_angle",
+    "framing": "Low ground-hugging composition looking upward across cracked volcanic slabs steaming with sulfurous mineral haze.",
+    "mood_lighting": "Smoldering volcanic fissure glow beneath heavy ash-gray twilight",
+    "subject": "Jagged black basalt slabs jut upward above deep geothermal vents where incandescent orange-amber magma lines glow along split stone veins, curling thin sulfurous ochre steam around heaped cairn stones and parched volcanic gravel."
+  },
+  "last-light-on-the-field": {
+    "composition_type": "vertical_plunge",
+    "framing": "Monumental vertical composition watching an enormous copper-lit cloud wall collapse directly downward onto terraced crops.",
+    "mood_lighting": "Blazing burnt-copper sunset light silhouetting dusty rural terraces",
+    "subject": "Heavy sunset cloudbanks burning deep rust and molten amber crash downward onto stepped hillside millet terraces, bending golden harvest stalks flat beneath rushing curtains of warm terracotta dust and billowing evening mist."
+  },
+  "leaf-basket-guard": {
+    "composition_type": "close_up_gesture",
+    "framing": "Close hand-level composition studying weathered knuckles braced tightly along a woven bamboo harvest basket rim.",
+    "mood_lighting": "Dappled afternoon orchard sunbeams filtering through mulberry leaves",
+    "subject": "Sinewy forearms flex as calloused palms steady a broad split-bamboo basket brimming with fresh mulberry leaves, fine yellow footpath clay swirling gently upward from dusty hemp-sandaled steps between sunken terraced orchard rows."
+  },
+  "lift-the-lid": {
+    "composition_type": "vertical_ascent",
+    "framing": "Explosive upward vertical composition tracking a heavy domed bronze cauldron lid rocketing skyward.",
+    "mood_lighting": "Violent kiln-fire amber burst piercing thick brick-red cinder smoke",
+    "subject": "An iron-strapped bronze furnace dome rockets vertically off a brick earthen kiln, unleashing towering plumes of glowing cinnabar ash, shattered terracotta plug shards, and superheated ochre steam blasting skyward from the gaping stone mouth below."
+  },
+  "no-crossing-the-line": {
+    "composition_type": "converging_pincer",
+    "framing": "Balanced wide pincer composition linking twin stone steles standing opposite across a fractured gorge path.",
+    "mood_lighting": "Stark overcast canyon light sharpening bright amber dust threads",
+    "subject": "Paired moss-etched granite boundary steles lean slightly inward from opposite limestone ledges, snapping taut humming lines of crushed amber gravel and white chalk powder straight across the rocky trail to seal the mountain pass."
+  },
+  "one-colour": {
+    "composition_type": "horizontal_sweep",
+    "framing": "Boundless horizon-wide horizontal composition drifting steadily leftward to rightward across unbroken loess plateau expanses.",
+    "mood_lighting": "Seamless dusty golden-ochre haze drowning distant earth and sky",
+    "subject": "Endless wind-sculpted loess mesas and dry plateau gullies vanish beneath a single sweeping veil of suspended yellow silt, blending terraced clay ridges and overcast clouds into one unbroken amber-ochre vista devoid of sharp horizons."
+  },
+  "pan-the-grains": {
+    "composition_type": "curving_s_arc",
+    "framing": "Fluid S-curved composition curling from tilted wooden sluice pan edges across wet stream cobbles.",
+    "mood_lighting": "Clear mountain creek daylight gleaming on wet red-ochre silt",
+    "subject": "Swirling muddy creek water and heavy scarlet-ochre cinnabar gravel surge in a sinuous S-bend out of a tilted willow washing pan, leaving shimmering streaks of dense vermilion sand settling onto dark river cobbles."
+  },
+  "pillar-in-the-current": {
+    "composition_type": "grounded_low_angle",
+    "framing": "Waterline low-angle composition staring upward at a stone bridge pier splitting turbulent muddy river rapids.",
+    "mood_lighting": "Overcast river mist lit by warm sandstone ochre reflections",
+    "subject": "Cut from massive interlocking granite blocks, an upright river pier stands wholly unshaken as roaring ochre floodwaters smash against its wedge-shaped prow, erupting sideways in thick muddy foam and stinging spray around moss-dark masonry."
+  },
+  "plant-the-stele": {
+    "composition_type": "vertical_ascent",
+    "framing": "Steep upward vertical composition following a rough-chiseled sandstone monolith erupting cleanly through cracked clay soil.",
+    "mood_lighting": "Clean morning hill light casting crisp dark monolith shadows",
+    "subject": "A tall rough-hewn sandstone slab shoots straight upward out of splitting dry pasture clay, peeling back thick curling clods of damp loam and scattering chalky limestone splinters while roots of compacted earth cling to its rising plinth."
+  },
+  "read-the-water": {
+    "composition_type": "still_emblem",
+    "framing": "Centered top-down still composition staring straight into rainwater pooled inside a carved dark basin stone.",
+    "mood_lighting": "Quiet nocturnal courtyard dusk warmed by soft ochre lantern glow",
+    "subject": "Still dark rainwater trapped inside a hollowed slate basin mirrors seven pinpoint golden stars floating cleanly beside drifting amber incense smoke, every windless pebble around the stone rim resting completely crisp and undisturbed."
+  },
+  "relay-the-grid": {
+    "composition_type": "overhead_spiral",
+    "framing": "Elevated overhead spiral composition winding around a central brass shuttle across inlaid slate tiles.",
+    "mood_lighting": "Warm lantern-lit courtyard dusk illuminating taut copper threadwork",
+    "subject": "Sweeping overhead across dark slate paving slabs, taut copper wires and knotted ochre silk cords wind outward in an expanding courtyard loom from a spinning brass shuttle, sparkling faintly where tensioned knots cross carved stone grooves."
+  },
+  "ring-of-the-hour": {
+    "composition_type": "still_emblem",
+    "framing": "Centered symmetrical emblem composition gazing down at nested bronze sundial hoops resting on sandstone slabs.",
+    "mood_lighting": "Clear crisp solar noon casting sharp copper dial shadows",
+    "subject": "Concentric patinated bronze armillary rings rest flat around an upright sandstone sundial gnomon, sharp shadow lines bisecting engraved notch marks across fine dry ochre dust while tiny brass pinions glint quietly along each nested hoop."
+  },
+  "seven-steps": {
+    "composition_type": "diagonal_up_right",
+    "framing": "Rising path composition stepping crookedly from bottom center toward upper right across sunken stone slabs.",
+    "mood_lighting": "Cool twilight terrace mist lit by warm stepstone ember dust",
+    "subject": "Seven weathered slate stepping stones laid in a crooked Dipper ladle climb steadily toward the upper right terrace, each heel-cracked slab steaming with fine golden-ochre grit as dry wind scours pale footprints into dark moss seams."
+  },
+  "shoulder-the-yoke": {
+    "composition_type": "horizontal_sweep",
+    "framing": "Wide ground-level horizontal sweep showing an ash-wood carrying pole driving twin millstones violently sideways.",
+    "mood_lighting": "Harsh quarry-road daylight cutting through thick airborne limestone flour",
+    "subject": "Bent into a taut bow across broad linen-wrapped shoulders, an iron-banded ash carrying pole swings twin suspended stone mill-wheels horizontally through dusty air, kicking thick clouds of crushed limestone grit upward from planted hemp sandals."
+  },
+  "spread-the-canopy": {
+    "composition_type": "radial_burst",
+    "framing": "Centered radial composition exploding outward like ribbed bronze umbrella spokes over cracked courtyard pavement.",
+    "mood_lighting": "Bright furnace-gold dome radiance over deep terracotta courtyard shadow",
+    "subject": "Heavy ribbed bronze umbrella plates snap outward in a wide protective burst from a glowing hearth finial, showering crackling terracotta embers and thick protective curtains of warm amber smoke across fractured courtyard masonry below."
+  },
+  "stand-in-the-ash": {
+    "composition_type": "vertical_ascent",
+    "framing": "Low vertical ascent composition tracking glowing ember wisps rising from scorched boots planted in deep ash.",
+    "mood_lighting": "Smoldering twilight charcoal glow lifting softly through pale wood ash",
+    "subject": "Scarred iron-shod greaves stand buried ankle-deep inside pale white-gray hearth ash while buoyant crimson-amber ember wisps spiral straight upward from cracked scorched ground, fusing cooling basalt fissures back into glowing terracotta stone."
+  },
+  "steady-shoulder": {
+    "composition_type": "diagonal_up_left",
+    "framing": "Braced ascending composition driving an ironwood timber beam upward toward upper left against crumbling cliffside.",
+    "mood_lighting": "Dusty quarry shade sliced by pale overhead canyon light",
+    "subject": "Thick bark-rough ironwood timber wedges sharply upward toward the upper left beneath a cracking sandstone overhang, flexing taut against tons of sliding ochre scree while chipped bark splinters and dry gravel trickle past sturdy shoulders."
+  },
+  "the-handle-turns": {
+    "composition_type": "radial_burst",
+    "framing": "Centered radial burst composition radiating stone sparks outward from interlocking bronze gears and crank handles.",
+    "mood_lighting": "Dusty bronze observatory shaft glow pierced by amber sparks",
+    "subject": "A heavy cast-bronze crank arm wrenches toothed sandstone cogwheels across a recessed observatory pit, spitting radial showers of bright yellow sparks and pulverized ochre limestone flour from the grinding stone gear teeth."
+  },
+  "the-pivot-does-not-turn": {
+    "composition_type": "still_emblem",
+    "framing": "Locked central emblem composition pinning an unmoving black iron axle post squarely at the middle.",
+    "mood_lighting": "Still dusk slate light contrasting faint rotating bronze glint",
+    "subject": "Anchored deep into square sandstone bedrock, an unmoving black iron pivot post stands utterly still at dead center while blurred concentric rings of flying brass spokes and fine ochre dust whip smoothly around its quiet square cap."
+  },
+  "the-stars-bow": {
+    "composition_type": "grounded_low_angle",
+    "framing": "Steep grounded low-angle composition looking upward past tilted pillars bowing toward a central sunlit earthen altar.",
+    "mood_lighting": "Solemn golden dusk sunbeams pouring down onto dark basalt pillars",
+    "subject": "Eight weathered basalt pillars and hanging brass star-lanterns lean slightly inward around a raised terracotta stone dais, slow golden incense smoke settling downward through thick dusk shafts while windblown yellow sand pools motionless at every pedestal."
+  },
+  "the-sunset-clouds-fly-with-the-lone-duck": {
+    "composition_type": "vertical_ascent",
+    "framing": "Sweeping upward vertical composition tracking a lone wild duck climbing past monumental sunset cloud towers.",
+    "mood_lighting": "Luminous copper-vermilion sunset radiance mirrored in flooded ochre terraces",
+    "subject": "Climbing smoothly upward between towering copper-amber sunset cloudbanks, a lone dark wild duck cuts cleanly through drifting golden vapor directly above stepped earthen rice terraces gleaming like warm bronze mirrors in dying evening light."
+  },
+  "voices-on-the-empty-mountain": {
+    "composition_type": "radial_burst",
+    "framing": "Centered radial composition rippling outward across sheer limestone cliff walls shrouded in canyon mist.",
+    "mood_lighting": "Cool misty mountain shade brightened by lingering sunlit ochre silt",
+    "subject": "Sheer moss-streaked limestone cliff walls ring an empty misty gorge as invisible resonant shockwaves stir concentric translucent ripples of golden ochre silt outward from the quiet valley floor, drifting silently across damp fern ledges."
+  },
+  "walking-ward": {
+    "composition_type": "close_up_gesture",
+    "framing": "Tight close-up composition gripping lashed terracotta pavise shields braced upright across cracked desert hardpan.",
+    "mood_lighting": "Low windy desert glare casting long warm ochre dust shadows",
+    "subject": "Calloused knuckles grip the oak cross-bar behind iron-rimmed clay pavise shields lashed snugly edge to edge with waxed hemp cordage, fine yellow desert silt sweeping around their scarred lower rims as heavy boots march across cracked clay hardpan."
+  },
+  "weighed-palm": {
+    "composition_type": "still_emblem",
+    "framing": "Centered straight-on emblem composition presenting a calibrated brass steelyard balanced evenly above stone weights.",
+    "mood_lighting": "Warm dusty market-porch sunlight across scrubbed sandstone slabs",
+    "subject": "Poised cleanly above three tiered octagonal limestone market weights, a polished brass steelyard rod rests in quiet balance beside a palm-dusted granite counter while golden millet flour drifts gently over notched brass calibration marks."
+  },
+  "ash-feather-gale": {
+    "composition_type": "overhead_spiral",
+    "framing": "High bird's-eye angle centered on fan blades whipping ash inward into a spinning vortex",
+    "mood_lighting": "Charcoal haze lit by stinging orange cinder ribbons",
+    "subject": "An open iron-ribbed palm fan of blackened phoenix feathers whips clockwise through choked grey soot, dragging glowing tangerine cinder needles into a tightening whirlwind. Torn scraps of charred parchment and pale ash-fluff spiral around its brass pivot while fierce dry heat warps the darkened air."
+  },
+  "bank-the-coal": {
+    "composition_type": "close_up_gesture",
+    "framing": "Tight macro angle low beside a cupped hand hovering above frost-crusted hearth ash",
+    "mood_lighting": "Cold silver twilight cradling snug amber hearth glow",
+    "subject": "Bare fingers curve gently downward over a bed of pale wood-ash dusted with crisp winter frost. Beneath the undisturbed white crust, buried lump-charcoal glows deep persimmon-red, sending faint tendrils of melting steam up into the palm's hollow while frost crystals cling along the outer wrist."
+  },
+  "bank-the-kiln-stance": {
+    "composition_type": "grounded_low_angle",
+    "framing": "Grounded low-angle power surge compressing incandescent flame inward around a dark silhouette",
+    "subject": "a dark silhouetted cultivator planted in a deep composed stance while a blazing molten orange-white furnace core roars inside their chest, coiled rings of heat-haze and banked embers pulsing tightly around them"
+  },
+  "burning-thread": {
+    "composition_type": "horizontal_sweep",
+    "framing": "Side-on medium closeup following a taut filament stretched straight across the dark void",
+    "mood_lighting": "Deep obsidian gloom pierced by incandescent scarlet wire gleam",
+    "subject": "Drawn wire-taut from side to side, a hair-thin copper-silk filament burns fierce vermilion-orange as tiny white-hot beads race briskly along its spun twist. Coiled slack on the far side heats to molten gold, throwing hairline smoke trails and blistered air ripples across empty shadow."
+  },
+  "crescent-of-red-sand": {
+    "composition_type": "curving_s_arc",
+    "framing": "Wide low-rimmed perspective tracing a curved sabre crescent gliding through midnight haze",
+    "mood_lighting": "Midnight indigo darkness slashed by blood-orange steel glare",
+    "subject": "Sweeping in a graceful double-curved flourish, a single-edged sabre trails a razor-thin crescent of glowing crimson desert grit and incandescent iron filings. Drops of heated steel-rust hiss into bright scarlet steam along the curved wake, shining against dark dune wind like an ominous blood moon."
+  },
+  "cut-the-horse": {
+    "composition_type": "horizontal_sweep",
+    "framing": "Low stirrup-height lateral angle following a heavy sabre shearing flat across kicked dust",
+    "mood_lighting": "Scorched ochre noon glare under blinding blade-edge sparks",
+    "subject": "Unsheathed mid-stride in a brutal horizontal draw-cut, a long-hilted horse-cleaving sabre cleaves flat across sun-baked red earth. Thick grit hangs frozen behind the scorched steel wake while shimmering furnace ripples peel off the iron back, snapping dry sagebrush and parched sand into bright flying streaks."
+  },
+  "dawn-call-palm": {
+    "composition_type": "diagonal_up_right",
+    "framing": "Side-angled view rising toward the upper-right sky behind an open sunlit palm",
+    "mood_lighting": "Crisp apricot sunrise backlight warming pale jade leaves",
+    "subject": "An open martial palm pushes smoothly upward toward a gnarled wutong branch bursting with young pale-green leaves. Soft golden morning breath streams from the sunlit fingertips, gilding tender leaf veins in warm tangerine mist as waking dew vaporizes into bright copper dust."
+  },
+  "fanning-embers": {
+    "composition_type": "horizontal_sweep",
+    "framing": "Level waist-high vantage following a woven bamboo fan snapping laterally over a brazier",
+    "mood_lighting": "Warm hearth amber flare against soot-dark kitchen shadows",
+    "subject": "A notched split-bamboo palm fan snaps briskly sideways across an iron grate heaped with gray-crusted coals. Fresh draft air strips pale ash off the coal bed, tossing bright apricot sparks and tiny glowing bark-flakes in a swift horizontal streamer across the hearth."
+  },
+  "feathers-burn": {
+    "composition_type": "close_up_gesture",
+    "framing": "Intimate punch-level angle tight on a forward-lunging knuckle clad in scorched feather scales",
+    "mood_lighting": "Blinding white-orange furnace bloom slicing smoky slate darkness",
+    "subject": "Knuckles wrapped in overlapping ash-black quill-scales slam straight toward the foreground, each keratin ridge glowing dull forge-red at the edges. Singed down curls away in smoky wisps from the wrist while scorching wind compresses surrounding mist into a taut halo of bright tangerine shimmer."
+  },
+  "fire-silk-weave": {
+    "composition_type": "converging_pincer",
+    "framing": "Balanced medium shot of twin shuttles crossing inward to interlace a luminous cloth shield",
+    "mood_lighting": "Warm vermilion loom light gleaming against cool twilight shadows",
+    "subject": "Twin polished rosewood shuttles dart inward from left and right, interlacing taut fire-asbestos threads into a dense lattice of glowing brocade. Stray falling sparks glance harmlessly off the shimmering amber warp while fine golden-red sheen ripples softly across the freshly woven protective cloth."
+  },
+  "five-colour-plumage": {
+    "composition_type": "still_emblem",
+    "framing": "Centered straight-on iconic composition displaying five fanned phoenix tail plumes in balanced poise",
+    "mood_lighting": "Radiant warm rim glow illuminating jewel-toned feather barbs",
+    "subject": "Five stately phoenix tail-plumes stand symmetrically fanned like an imperial crown spanning cinnabar scarlet, verdigris jade, sovereign gold, bone white, and deep ink-indigo. Each iridescent eye-spot shimmers softly with living hearth warmth while fine golden down gleams serene and motionless against dark lacquered shadow."
+  },
+  "gourd-swallows-flame": {
+    "composition_type": "overhead_spiral",
+    "framing": "High oblique vantage looking down onto an unstoppered gourd inhaling spiraling flame ribbons",
+    "mood_lighting": "Fierce orange-white vortex brightness against charred timber gloom",
+    "subject": "Tilted open at the neck, a seasoned dark-red calabash gourd ringed with tarnished brass drinks roaring tongues of wildfire downward into its hollow belly. Swirling ribbons of molten yellow flame twist tighter like bathwater down a drain, leaving scorched air spirals around its rim."
+  },
+  "hard-as-a-bell": {
+    "composition_type": "still_emblem",
+    "framing": "Frontal symmetrical view centered on a freshly cast bronze temple bell standing upright",
+    "mood_lighting": "Dull cherry casting glow cooling beneath dark foundry rafters",
+    "subject": "Freshly freed from split clay casting molds, a thick-walled bronze temple bell stands motionless on soot-blackened foundry bricks. Its heavy skirt still radiates stubborn cherry-orange heat beneath flaking gray slag while concentric shimmer waves cling tight around its carved dragon-loop crown like invisible armor."
+  },
+  "hundred-plumes": {
+    "composition_type": "radial_burst",
+    "framing": "Dynamic central hub perspective with blazing feathers radiating outward in a wide arc",
+    "mood_lighting": "Crisp sunrise gold backlighting sharp streaks of blazing amber",
+    "subject": "Flicked open at full span, an ivory-handled feather fan launches dozens of ignited quill-darts outward like glowing spokes from a wheel. Each blazing plume cuts a sharp orange wake through morning mist, leaving trailing wisps of white smoke radiating clean across the bright sky."
+  },
+  "into-the-vent": {
+    "composition_type": "vertical_plunge",
+    "framing": "Steep downward plunge view trailing a figure diving headfirst into a volcanic crevice",
+    "mood_lighting": "Sulfurous magma glare rising from deep obsidian rock fissures",
+    "subject": "A slender martial silhouette plunges straight down into a jagged volcanic fumarole bristling with crusty yellow sulfur needles. Blistering steam vents lick over bare shoulders whose skin cracks with glowing orange magma veins, drinking raw furnace fury from the roaring red abyss below."
+  },
+  "nine-shao-eighth-movement": {
+    "composition_type": "still_emblem",
+    "framing": "Calm centered composition of upright bamboo panpipes suspended before a looming mist silhouette",
+    "mood_lighting": "Hushed amber mist pierced by luminous golden sound-rings",
+    "subject": "Graduated bamboo panpipes bound with red silk cord hover perfectly still in breathless air while a faint golden acoustic ring lingers around the reeds. Beyond the pipes, swirling incense vapor parts to reveal the vast translucent shadow of long phoenix tail feathers drawing softly near."
+  },
+  "nine-shao-fifth-movement": {
+    "composition_type": "overhead_spiral",
+    "framing": "Elevated top-down vantage over stone chimes encircled by swirling spectral beast forms",
+    "mood_lighting": "Warm lantern gold spinning through solemn courtyard twilight",
+    "subject": "Hanging jade stone chimes ring atop a carved timber rack while translucent silhouettes of prancing stags, leopards, and cranes woven from warm orange flame circle slowly overhead. Their measured spectral footsteps stir pale incense dust into a hypnotic ring around the silent courtyard stone."
+  },
+  "nine-shao-first-movement": {
+    "composition_type": "diagonal_up_left",
+    "framing": "Slanted close view rising toward the upper-left corner as first light wakes dark reeds",
+    "mood_lighting": "Quiet predawn gloom broken by one tender amber spark",
+    "subject": "Darkened lacquered bamboo panpipes lie tilted upward across mossy slate as a single slender thread of pale apricot breath-fire curls gently out of the shortest pipe. Fine dust motes kindle warm bronze in its path, waking sleeping bronze bell clappers nearby from long silence."
+  },
+  "nine-shao-next-movement": {
+    "composition_type": "curving_s_arc",
+    "framing": "Medium flowing view tracing an undulating bright tone-ribbon across stepped reed mouths",
+    "mood_lighting": "Steady brass sheen softened by rhythmic saffron torchlight",
+    "subject": "Across tiered rows of polished brass mouth-organ reeds and hanging bronze bells, an undulating S-shaped ribbon of warm saffron light threads smoothly from one chamber to the next. Tiny sparks hop cleanly between tuned pipes in unbroken cadence, leaving fading ember echoes behind."
+  },
+  "nine-shao-ninth-movement": {
+    "composition_type": "grounded_low_angle",
+    "framing": "Monumental low-angle shot looking up at an eclipse altar as a phoenix alights",
+    "mood_lighting": "Solar-eclipse twilight crowned with regal vermilion and gold radiance",
+    "subject": "Crowned by a black-cored solar eclipse halo above silent stone steps, an immense vermilion-and-gold phoenix folds towering wings gently onto an ancient chime terrace. Long tail-streamers drape still across dark slate while calm celestial radiance hushes drifting ash and wind across the mountain peak."
+  },
+  "nirvana-of-the-red-wall": {
+    "composition_type": "vertical_ascent",
+    "framing": "Uplifting upward angle trailing a reborn silhouette bursting skyward from shattered bricks",
+    "mood_lighting": "Blinding white-gold rebirth flare cracking scorched terracotta twilight",
+    "subject": "Shattered terracotta fortress bricks tumble outward as a soot-darkened figure surges straight upward out of smoking rubble. Peeling charcoal husks flake away from glowing skin in blinding white-gold light while roaring crimson fire billows skyward beneath trailing bare heels like an awakening kiln."
+  },
+  "pay-in-blood": {
+    "composition_type": "diagonal_up_left",
+    "framing": "Tight side view tilted upward toward the upper-left corner from a bronze ritual cup",
+    "mood_lighting": "Deep scarlet lamp flare flickering inside pitch-black ritual gloom",
+    "subject": "Dark crimson droplets spill from a nicked thumb into a hammered bronze ritual dish where a white-hot iron needle touches the surface. Without lamp oil or wick, the blood bursts into jagged carmine flames that lick steeply upward along the needle's shaft with thick acrid smoke."
+  },
+  "phoenix-sings-high-ridge": {
+    "composition_type": "radial_burst",
+    "framing": "Wide panoramic vantage centered on a mountain crest radiating concentric flame ripples",
+    "mood_lighting": "Golden crest radiance echoing across wind-swept dusk ridges",
+    "subject": "High atop a jagged basalt spine above curling valley clouds, a solitary crimson-gold crest cries out into cold mountain wind. Concentric shock-ripples of translucent amber and scarlet flame expand radially from the rocky pinnacle, igniting drifting cloud banks along their sunlit rim."
+  },
+  "pour-molten-bronze": {
+    "composition_type": "vertical_plunge",
+    "framing": "Close foundry perspective watching incandescent liquid metal plunge straight into an open trench",
+    "mood_lighting": "Dazzling yellow-white molten brilliance inside smoky brick shadows",
+    "subject": "Long iron forge-tongs tilt a crusted clay crucible so a thick, blindingly bright column of liquid bronze plunges vertically into a dark sand-trench mold. Star-bright metal droplets spatter outward off wet clay while shimmering heat-waves distort the dark foundry walls behind the glowing cascade."
+  },
+  "red-sun-descends": {
+    "composition_type": "vertical_plunge",
+    "framing": "Low oppressive viewpoint staring straight up beneath a colossal crimson disc descending slowly",
+    "mood_lighting": "Heavy blood-red solar haze crushing parched ochre air",
+    "subject": "Weighing down heavy through thick sulfur-ochre clouds, a monumental red-gold sun-disc with an obsidian eclipse core sinks inexorably straight downward like a giant brass seal. Scorching mirage ripples flatten desert scrub beneath its descent while glowing ember dust rains sluggishly from its blistering crown."
+  },
+  "shake-off-the-ash": {
+    "composition_type": "close_up_gesture",
+    "framing": "Intimate forearm closeup capturing a brisk open-handed sweep flicking gray cinders clear",
+    "mood_lighting": "Soft soothing peach hearth warmth easing cool smoke shadows",
+    "subject": "With a quiet unhurried flick of pale fingers, a bare arm brushes dry gray volcanic cinders off a coarse hemp sleeve. Weightless ash flakes drift clear in slow curls, revealing calm unscarred skin tinted warm peach by gentle lingering furnace light below."
+  },
+  "shed-feathers-burn": {
+    "composition_type": "radial_burst",
+    "framing": "Off-center action angle following torn fan quills bursting forward in a wide fan",
+    "mood_lighting": "Sharp orange flash illuminating charred quill barbs mid-air",
+    "subject": "Ragged copper-bound ribs snap forward, shaking four weathered moulted tail-quills loose from the worn mount. Mid-flight, the frayed dry feathers catch brisk orange fire simultaneously, splitting outward in a sharp whistling cone of blazing shafts trailing tattered curls of black smoke."
+  },
+  "simmered-broth": {
+    "composition_type": "vertical_ascent",
+    "framing": "Warm hearthside eye-level view watching fragrant pale steam rise gently from a clay pot",
+    "mood_lighting": "Cozy golden-amber stove embers warming dim timber shadows",
+    "subject": "A round soot-kissed clay medicine pot simmers peacefully atop low white-ash twigs tucked inside a brick cook-stove. Gentle saffron-tinted steam curls slowly upward past dried herbal roots bobbing near the rim, casting comforting hearth warmth across damp stoneware."
+  },
+  "smoke-over-the-burner": {
+    "composition_type": "vertical_ascent",
+    "framing": "Measured level perspective watching dense violet smoke rise straight from a bronze censer",
+    "mood_lighting": "Velvety plum shadow edged with subtle copper vent light",
+    "subject": "Resting quiet on carved dark-wood legs, a three-legged bronze alchemy censer breathes velvety violet-purple smoke upward through its pierced lotus lid. Orange coal glow licks faintly beneath the brass lip while thick fragrant plumes braid lazily into a protective canopy overhead."
+  },
+  "the-pot-is-finished": {
+    "composition_type": "converging_pincer",
+    "framing": "Balanced split-level view holding rising hearth flame and descending cool steam in poise",
+    "mood_lighting": "Clear aquamarine mist meeting tidy orange wood-fire brilliance",
+    "subject": "Clear spring water simmers inside a wide cast-iron cauldron suspended evenly between tidy orange firewood flames licking from below and cool aquamarine mist curling softly back down from above. Water and fire balance in quiet harmony without boiling dry or snuffing out."
+  },
+  "unbroken-thread": {
+    "composition_type": "converging_pincer",
+    "framing": "Tight medium shot centering two converging glowing filaments drawn toward a spinning reel",
+    "mood_lighting": "Amber lantern warmth gleaming off steamed silk and dark water",
+    "subject": "From a steaming copper silk-reeling basin and an ivory spindle opposite it, paired glowing tangerine threads converge smoothly into an unbroken taut snare. Continuous spun filament vibrates with faint singing tension, casting rhythmic golden reflections across quiet dark air without ever snapping."
+  },
+  "wall-of-red-rock": {
+    "composition_type": "grounded_low_angle",
+    "framing": "Low grounded perspective gazing upward at jagged basalt columns erupting from cracked slate",
+    "mood_lighting": "Smoldering magma-veined darkness beneath drifting cinder smoke",
+    "subject": "Hexagonal columns of scorched crimson-black basalt heave upward out of fractured slate bedrock in a steep semicircular rampart. Thick ribbons of sluggish bright-orange magma ooze along the vertical joints, fusing fallen stone splinters into an unyielding furnace wall humming with dry subterranean heat."
+  },
+  "white-heat": {
+    "composition_type": "diagonal_up_right",
+    "framing": "Tight forge-side perspective tilted upward toward upper right as tongs raise glowing steel",
+    "mood_lighting": "Blinding straw-white forge core with cool indigo anvil shadows",
+    "subject": "Gripped in heavy blackened iron tongs above roaring leather bellows, a newly hammered meteoric blade rises upward out of white-hot charcoal. Its razor edge shines blinding straw-white while tiny pale-blue starlight sparks snap off the molten bevel against dark stone smithy walls."
+  },
+  "wing-screen": {
+    "composition_type": "curving_s_arc",
+    "framing": "Close shield-level perspective capturing a broad folded fan curved like a guardian wing",
+    "mood_lighting": "Warm copper rim highlight slicing smoky incoming spark haze",
+    "subject": "Snapped wide across the foreground in a sweeping S-curved arc, a broad pleated feather fan spreads like a sheltering crane wing. Its overlapping copper-rimmed plumes flash warm orange at the tips, deflecting stray incoming cinders into harmless golden streaks behind the curved screen."
+  },
+  "blade-sword-rain": {
+    "composition_type": "vertical_plunge",
+    "framing": "Medium-wide vertical view capturing spectral blades plummeting straight downward from high mist into darkness",
+    "mood_lighting": "Cold silver moonlight slicing through damp slate storm clouds",
+    "subject": "Dozens of translucent silver-white spirit swords streak straight downward like a torrential metal downpour into swirling valley mist, each crisp steel fuller trailing faint ghostly afterimage ribbons behind it while pale silver droplets scatter where unseen blade-tips pierce wet black slate stones."
+  },
+  "final-count": {
+    "composition_type": "converging_pincer",
+    "framing": "Tight central close-up with twin blade edges closing inward from opposite sides onto shattered tallies",
+    "mood_lighting": "Harsh cold steel gleam under bleak twilight forge shadow",
+    "subject": "A heavy pale-silver execution blade snaps cleanly shut against its gleaming spectral counterweight edge like iron shears, slicing neatly through five splintered bronze contract tallies and shattering translucent shield plates into bright tumbling metallic shards suspended against dark ash."
+  },
+  "flying-sword-strike": {
+    "composition_type": "horizontal_sweep",
+    "framing": "Wide horizontal profile tracking a lone flying sword streaking cleanly from left edge to right",
+    "mood_lighting": "Crisp high-altitude silver daylight against smoky mountain stone",
+    "subject": "An unadorned tempered steel spirit sword flies unattended from left to right across chill mountain air, its narrow silver-white blade leaving a razor-sharp ribbon of parted mist and a fluttering grey-silk pommel tassel streaming tautly behind its plain iron hilt."
+  },
+  "ring-the-flaw": {
+    "composition_type": "horizontal_sweep",
+    "framing": "Razor-sharp horizontal fracture tearing cleanly left-to-right across the square",
+    "subject": "a single blinding white-hot sonic spark striking the heart of a dark silhouetted bronze wall, tearing a jagged horizontal fissure of blazing silver light clean across the frame in erupting shards"
+  },
+  "soul-ledger-chime": {
+    "composition_type": "grounded_low_angle",
+    "framing": "Steep low-angle view gazing upward beneath a towering bronze bell shrouded in chill river fog",
+    "mood_lighting": "Pale silver ghost-lantern glow under somber underworld mist",
+    "subject": "Hanging low over misty dark waters, an immense verdigris-patina bronze bell trembles as pale silver wisps of spirit breath curl outward from its cavernous mouth, drifting downward toward dim funeral lanterns glimmering faintly across wet river stones."
+  },
+  "spring-quench": {
+    "composition_type": "vertical_plunge",
+    "framing": "Centered eye-level angle as a glowing blade plunges straight downward into a dark quenching trough",
+    "mood_lighting": "Incandescent white-steel glare piercing billowing grey forge steam",
+    "subject": "White-hot from the hearth, a freshly hammered silver spirit blade dives straight downward into a stone basin of dark quenching water, sending billowing plumes of dense scalding steam and glistening silver water beads bursting upward around its hissing fuller."
+  },
+  "step-back": {
+    "composition_type": "curving_s_arc",
+    "framing": "Sweeping curved motion arc receding swiftly across the square from foreground into dark mist",
+    "subject": "a dark silhouetted swordsman darting backward in a blinding blur, leaving three translucent glowing silver-white afterimages curving away along a sharp trail of wind-sparks and one blazing vertical parry slash"
+  },
+  "struck-it-answers": {
+    "composition_type": "radial_burst",
+    "framing": "Off-center burst capturing shattered iron exploding outward off an unyielding silver bell flank",
+    "mood_lighting": "Blinding silver shock-flare against deep charcoal temple shadow",
+    "subject": "An iron crossbow bolt shatters cleanly upon contact against the thick silver-white flank of an unmoved bell dome, unleashing jagged retaliatory shockwaves of ringing light and flying metallic fragments back outward along the attacker's path."
+  },
+  "the-bell-that-rings-itself": {
+    "composition_type": "radial_burst",
+    "framing": "Explosive radial shockwave bursting outward from a dark centre across all four edges",
+    "subject": "a dark silhouetted temple bell violently shuddering mid-toll with no striker, blinding concentric rings of incandescent silver-white soundwave energy tearing outward from its rim in blazing sparks and shattered mist"
+  },
+  "the-blade-answers": {
+    "composition_type": "vertical_ascent",
+    "framing": "Dynamic upward view following a lone sabre erupting straight skyward from split scabbard wood",
+    "mood_lighting": "Fierce silver edge-glint cutting across dark slate twilight",
+    "subject": "Bursting straight upward from a split iron-bound scabbard, a broad silver-white sabre cleaves cleanly through drifting silver feathers toward open twilight sky, trailing a razor-thin plume of bright metallic sparks along its curved back."
+  },
+  "the-handle-points-east": {
+    "composition_type": "horizontal_sweep",
+    "framing": "Wide celestial sweep moving strictly horizontally from left to right beneath seven linked stars",
+    "mood_lighting": "Piercing silver starlight against deep midnight indigo sky",
+    "subject": "Seven bright silver-white Dipper stars linked by gossamer starlight threads align behind an outstretched sword sweeping horizontally toward the eastern horizon, leaving crisp luminous vapour streaks and cold star-dust glittering across velvet night clouds."
+  },
+  "the-makers-fold": {
+    "composition_type": "converging_pincer",
+    "framing": "Dramatic close-up impact from two opposing directions slamming together at dead centre",
+    "subject": "a blazing white-hot sword blade folded in blinding molten silver-white energy as a dark silhouetted hammer-force crashes down onto its glowing spine, erupting in a violent star-spray of incandescent sparks"
+  },
+  "the-seventh-star-falls": {
+    "composition_type": "vertical_plunge",
+    "framing": "Dramatic vertical plummet tracking a falling war spear descending straight from upper night sky",
+    "mood_lighting": "Blinding pale-silver comet radiance against dark battlefield smoke",
+    "subject": "Like a plummeting seventh star, a long silver-tasseled war spear dives straight downward out of smoky night clouds, driving its razor spearhead cleanly through splintered iron tower shields and shattering pale defensive barriers beneath a blazing metallic tail."
+  },
+  "the-star-goes-out": {
+    "composition_type": "overhead_spiral",
+    "framing": "Top-down overhead view gazing straight into a round dark mirror rippling inward",
+    "mood_lighting": "Fading silver starlight dying into cold mercury blackness",
+    "subject": "Gazing straight down into a circular bronze Star-Lake mirror, concentric ripples of dark liquid mercury spiral inward toward a lone silver pinpoint star guttering cleanly out into cold grey ash and thin curls of pale smoke."
+  },
+  "the-treasure-answers": {
+    "composition_type": "overhead_spiral",
+    "framing": "Top-down swirling vortex pulling blazing luminous orbits inward toward a bright centre",
+    "subject": "a dark silhouetted spirit relic igniting at the eye of a roaring silver-white qi maelstrom, blinding orbits of glowing metal-light and razor sparks spiralling outward across deep near-black shadow"
+  },
+  "third-price": {
+    "composition_type": "foreshortened_thrust",
+    "framing": "Sharp foreshortened piercing strike driving straight inward toward a fracturing centre",
+    "subject": "three blinding needles of white-hot silver qi piercing straight through a dark silhouetted iron bulwark, splitting its surface into a blazing spiderweb of luminous cracks and exploding sparks"
+  },
+  "turn-the-furrow": {
+    "composition_type": "diagonal_up_right",
+    "framing": "Grounded angle watching a heavy iron ploughshare surging upward toward the upper right corner",
+    "mood_lighting": "Cool overcast silver reflection on freshly polished ploughshare iron",
+    "subject": "Surging powerfully upward toward the right ridge, a broad forged-iron ploughshare turns dark soil and cracked slate pebbles aside in heavy clods while cool silver vapor trails cleanly along its freshly scoured bevel edge."
+  },
+  "vault-coin-toss": {
+    "composition_type": "vertical_plunge",
+    "framing": "High-speed vertical spin streaking straight top-to-bottom down the centre",
+    "subject": "a dark silhouetted ancient square-holed coin flipping end-over-end at blinding speed, carving a blazing vertical vortex ribbon of white-hot silver-white light while twin glowing shock-rings erupt beneath its drop"
+  },
+  "ward-peal": {
+    "composition_type": "vertical_ascent",
+    "framing": "Low-angle upward dome of glowing light arching high across the upper square",
+    "subject": "a dark silhouetted robed figure shielded beneath a roaring curved dome of blazing silver-white soundwaves erupting upward from a shadowed bell, glowing chime-ripples deflecting scattered sparks into dark mist"
+  },
+  "weigh-the-heart": {
+    "composition_type": "still_emblem",
+    "framing": "Balanced front-on emblem centered squarely on an antique silver-brass judgement scale",
+    "mood_lighting": "Calm silver-white balance beam cutting through solemn slate darkness",
+    "subject": "Suspended symmetrically against deep slate gloom, an antique silvered-brass balance scale dips decisively to one side beneath the heavy radiance of a compact pale-silver core stone while faint scattered elemental embers drift upward off the empty opposite pan."
+  },
+  "where-it-will-be": {
+    "composition_type": "curving_s_arc",
+    "framing": "Sweeping mid-shot tracing an S-curved steel ribbon cutting cleanly across empty air",
+    "mood_lighting": "Sleek silver blade-flash slicing through dim twilight haze",
+    "subject": "A lean hunter's blade carves a swift S-shaped ribbon of pale silver wind across empty dusk air, slicing precisely ahead of a fluttering silk phantom-veil so its keen edge arrives first at the empty spot where the target steps."
+  },
+  "where-the-drop-falls": {
+    "composition_type": "curving_s_arc",
+    "framing": "Close dynamic shot following a silver blade gliding through falling rain chain droplets",
+    "mood_lighting": "Reflective pale-silver storm sheen over wet temple iron chains",
+    "subject": "Linked iron rain-chains drip slow silver beads down through hushed storm mist as a poised blade sweeps smoothly along an S-curved arc through the falling water curtain, cleanly cleaving one suspended droplet right before it strikes stone."
+  },
+  "wire-snare-needle": {
+    "composition_type": "diagonal_up_left",
+    "framing": "Tight angle capturing a flying steel needle surging upward toward the upper left edge",
+    "mood_lighting": "Glinting silver wire highlights catching crisp twilight shadow",
+    "subject": "Trailing gossamer strands of taut spring-steel wire, a sleek silver embroidery needle darts swiftly upward toward the upper left edge, weaving a crisp intersecting lattice of razor-fine metallic threads that snap tight around dark vapor."
+  },
+  "black-frost-seal": {
+    "composition_type": "vertical_plunge",
+    "framing": "Centered vertical descent watching a carved black-ice stamp plummet straight onto frozen stone",
+    "mood_lighting": "Eerie frost white-cyan glow leaking from cracked obsidian ice",
+    "subject": "Crashing straight downward onto pale limestone flags, a heavy carved block of blackened obsidian frost splits the stone beneath it with jagged veins of pale cyan rime while winter reeds nearby blacken, wither, and snap like brittle glass."
+  },
+  "clear-heart-mirror": {
+    "composition_type": "still_emblem",
+    "framing": "Centered upright emblem showcasing an unblemished circular ice mirror throwing frost outward",
+    "mood_lighting": "Pure glacial white-cyan reflection piercing shadowy dark vapor",
+    "subject": "Set upright in frosted silver filigree, a flawless circular mirror carved from pale white-cyan glacier ice reflects an encroaching shadowy wisp cleanly back as jagged needles of radiant frost bursting away from its calm glassy surface."
+  },
+  "cold-light-on-iron-mail": {
+    "composition_type": "horizontal_sweep",
+    "framing": "Wide horizontal close-up sweeping cleanly left to right across frosted iron scale armor",
+    "mood_lighting": "Biting cyan-white blade gleam over dull dark iron plates",
+    "subject": "Gliding horizontally from left to right across dark riveted iron armor scales, a frost-edged steel sword leaves a luminous hanging ribbon of cold white-cyan moonlight hovering inches off the metal before shattering into needle-fine ice splinters."
+  },
+  "eighth-month-snow": {
+    "composition_type": "overhead_spiral",
+    "framing": "High overhead spiral looking down into swirling frost-rimmed pear petals around cold steel",
+    "mood_lighting": "Luminous white-cyan winter shimmer circling deep autumn shadow",
+    "subject": "Looking straight down into a silent whirlwind of frost-coated white pear blossoms and sparkling cyan ice dust, delicate pale petals spiral cleanly around a narrow upright sword poised calmly in the quiet storm eye over dark stone."
+  },
+  "five-petals-of-cold": {
+    "composition_type": "converging_pincer",
+    "framing": "Centered tight view with five narrow icy slashes snapping inward onto one focal point",
+    "mood_lighting": "Sharp frost white-cyan sparks against dark wintry void",
+    "subject": "Five slender ribbons of frosted steel-light converge simultaneously inward from five outer arcs toward a single frozen center, meeting in an instantaneous burst of five sharp translucent ice-plum petals floating delicately in still cold air."
+  },
+  "glacier-bastion": {
+    "composition_type": "grounded_low_angle",
+    "framing": "Steep low-angle shot looking up at towering white-cyan glacier battlements rising from earth",
+    "mood_lighting": "Cold high-altitude cyan sunlight glowing inside translucent ice walls",
+    "subject": "Towering upward from dark frozen earth, massive jagged ramparts of translucent white-cyan glacier ice interlock into an impassable fortified wall, crowned by crystalline lotus crests and cold mist spilling gently down sheer vertical ice faces."
+  },
+  "heart-in-the-jade-vessel": {
+    "composition_type": "still_emblem",
+    "framing": "Serene centered front view of a frosted jade vessel cradling suspended ice",
+    "mood_lighting": "Soft pale white-cyan luminescence glowing through translucent celadon jade",
+    "subject": "Resting upright in total quiet, a smooth pale jade vessel holds a suspended faceted heart of pure white-cyan frost floating inside misty ice-water, subtle ribbons of compressed winter vapor coiling slowly beneath the sealed translucent porcelain rim."
+  },
+  "hidden-fragrance": {
+    "composition_type": "curving_s_arc",
+    "framing": "Fluid mid-shot following an S-curved pale frost trail left over dark mirror water",
+    "mood_lighting": "Ghostly frost white-cyan mist glowing faintly over black water",
+    "subject": "Drifting across dark still water, an S-curved ribbon of pale cyan snow-fog and lone winter plum blossoms marks the vanished passage of a cold blade, leaving a fragile ice-crystal silhouette standing empty to draw strikes."
+  },
+  "ice-frost-tithe-gust": {
+    "composition_type": "horizontal_sweep",
+    "framing": "Dynamic horizontal sweep rushing left to right across frosted black stone columns",
+    "mood_lighting": "Piercing cyan-white gale glow through shadowed winter stone",
+    "subject": "A fierce horizontal blast of frost white-cyan gale winds rips from left to right past weathered slate pillars, tearing loose sharp sheaths of crystalline hoarfrost and carrying jagged silver-blue ice splinters down the howling slipstream."
+  },
+  "ice-hoarfrost-prick": {
+    "composition_type": "diagonal_up_right",
+    "framing": "Crisp upward angle following a slender ice needle streaking toward the upper right corner",
+    "mood_lighting": "Razor-bright white-cyan sparkle cutting through midnight blue gloom",
+    "subject": "Lancing briskly upward toward the upper right edge, a needle-slender dart of compressed white-cyan hoarfrost slices cleanly through midnight air, trailing feather-fine crystal barbs and sparkling frost-dust along its razor-keen point into dark winter vapor beyond."
+  },
+  "ice-moon-stills-tide": {
+    "composition_type": "horizontal_sweep",
+    "framing": "Wide sweeping horizon angle gliding horizontally above dark sea swells turning to ice",
+    "mood_lighting": "Silver-cyan full moonlight freezing dark midnight ocean waves",
+    "subject": "Beneath a cold white-cyan full moon, a horizontal sword gleam glides effortlessly across surging black ocean swells, instantly petrifying crashing crests into translucent glass-smooth cyan ice sculptures suspended unmoving above quiet dark water."
+  },
+  "ice-stilled-thread-prick": {
+    "composition_type": "close_up_gesture",
+    "framing": "Macro close-up on frost-dusted fingers pulling crystalline thread through frozen raindrops",
+    "mood_lighting": "Delicate frost white-cyan glint illuminating suspended crystal droplets",
+    "subject": "Pale frost-touched fingertips guide a glistening cyan ice needle smoothly through midair, drawing gossamer crystalline threads taut between falling raindrops so every liquid bead freezes abruptly into motionless diamond droplets against deep winter dark."
+  },
+  "ice-toll-stamp": {
+    "composition_type": "vertical_plunge",
+    "framing": "Heavy vertical plunge angle beneath a faceted glacier seal crashing straight downward",
+    "mood_lighting": "Stark white-cyan ice flare erupting across dark frosted slate",
+    "subject": "Plummeting straight downward like a winter verdict, a massive square seal carved from raw white-cyan glacier stone slams squarely into black slate slabs, raising jagged crowns of frozen ice spikes and crisp concentric frost rings around its heavy base."
+  },
+  "lay-the-seal": {
+    "composition_type": "close_up_gesture",
+    "framing": "Close-up gesture centered on an open palm pressing frost outward over invisible air",
+    "mood_lighting": "Translucent white-cyan frost bloom spreading through cool dusk air",
+    "subject": "An austere palm presses gently forward against empty winter air, blooming geometric facets of frost white-cyan outward from calm fingertips across a shimmering invisible barrier that stills drifting snow dust into motionless icy crystals."
+  },
+  "lotus-seal-ground": {
+    "composition_type": "overhead_spiral",
+    "framing": "Direct overhead view looking straight down upon a vast frozen lotus courtyard floor",
+    "mood_lighting": "Even white-cyan frost luminescence glowing across dark stone",
+    "subject": "Seen straight from above, a vast eight-petaled frost-lotus pattern spreads across dark slate courtyard tiles in interlocking arcs of translucent white-cyan ice, with curling rime vines spiraling calmly outward to coat every stone seam in silent winter chill."
+  },
+  "plum-falls-on-snow": {
+    "composition_type": "vertical_plunge",
+    "framing": "Clean vertical plunge tracking a falling sword piercing deep into fresh blue snow",
+    "mood_lighting": "Quiet pale white-cyan snowlight contrasting deep crimson plum petals",
+    "subject": "Dropping straight downward in one decisive stroke, a frost-rimmed pale blade sinks cleanly into an untouched drift of powdery white-cyan snow, scattering vivid crimson winter plum petals and frozen vapor dust into total winter stillness."
+  },
+  "rime-lotus": {
+    "composition_type": "radial_burst",
+    "framing": "Symmetrical low bloom view radiating five crystal petals outward from dark stone",
+    "mood_lighting": "Sharp cyan-white crystal radiance blooming against blackened frost floor",
+    "subject": "Five translucent petals of crystalline frost white-cyan burst gracefully outward across dark frozen earth like an opening winter lotus, delicate needles of hoarfrost radiating symmetrically from a luminous icy stamen that locks surrounding mist solid."
+  },
+  "sit-against-the-door": {
+    "composition_type": "grounded_low_angle",
+    "framing": "Low grounded angle behind a seated figure braced calmly against frosted temple doors",
+    "mood_lighting": "Quiet cyan rime light creeping along sealed dark iron doors",
+    "subject": "Seated cross-legged in unshakable stillness before towering iron-studded sanctuary doors, a lone robed cultivator leans calmly against cold dark wood while pale white-cyan rime creeps cleanly across every crack and threshold plank to lock winter inside."
+  },
+  "watchmans-gong": {
+    "composition_type": "vertical_ascent",
+    "framing": "Upward vertical angle following frost chimes rising skyward off a struck watchman gong",
+    "mood_lighting": "Crisp frost white-cyan resonance gleaming off cold midnight bronze",
+    "subject": "A frost-rimmed steel sword strikes a rime-coated bronze watchman clapper-gong, sending sharp white-cyan acoustic ripples and shimmering plumes of winter chill soaring straight upward into dark night air like visible icy chimes."
+  },
+  "a-thousand-sleeves": {
+    "composition_type": "overhead_spiral",
+    "framing": "High top-down angle looking into a tight clockwise swirl centered in dark space.",
+    "mood_lighting": "Crisp pale-mint gale glow cutting through slate mist.",
+    "subject": "Dozens of trailing pale-mint silk scholar sleeves whip clockwise around a blurred jian sword arc, leaving hollow ghostly sleeve silhouettes suspended in dark air while slender kite-ribbons peel away from spinning cuffs and dissolve into luminous frost-green vapor trails."
+  },
+  "brush-the-sleeve": {
+    "composition_type": "horizontal_sweep",
+    "framing": "Eye-level medium shot sweeping briskly from left edge across a deep empty center.",
+    "mood_lighting": "Cool silver-mint rim light against smoky charcoal twilight.",
+    "subject": "One heavy ash-grey Daoist sleeve snaps rightward across darkness, deflecting three incoming steel dart streaks aside in midair as its hem unfurls a razor-sharp pale-mint wind blade and curled silk eddies scatter pale sparks into dim shadow."
+  },
+  "crane-descends": {
+    "composition_type": "vertical_plunge",
+    "framing": "Steep upward-tilted camera catching a sharp headlong drop straight down the center axis.",
+    "mood_lighting": "Bright icy-mint wind flash against storm-dark mountain crags.",
+    "subject": "A slender white spirit-crane dives vertically with wings folded tight like twin blades, parting pale-mint cloud ribbons behind its outstretched beak while crisp gale-feather streaks and swirling mist needles plunge directly toward jagged dark rock peaks below."
+  },
+  "cry-in-the-nine-marshes": {
+    "composition_type": "vertical_ascent",
+    "framing": "Low marsh-level viewpoint looking skyward as rising sound-rings climb past dark reeds.",
+    "mood_lighting": "Clear moonlit pale-mint shimmer over shadowy wet fens.",
+    "subject": "Black reed silhouettes part around a tall crane tilting its head straight toward high night sky, sending rippling pale-mint breath rings ascending from its open bill into layered marsh fog where wind-bent sedge tips glow faintly along mist-veiled banks."
+  },
+  "plum-falls-between-notes": {
+    "composition_type": "curving_s_arc",
+    "framing": "Intimate medium-close view following a graceful serpentine ribbon winding up toward upper right.",
+    "mood_lighting": "Soft pale-mint blossom luminescence against cold nocturnal blue-black.",
+    "subject": "An S-curved ribbon of sword wind glides effortlessly between drifting winter plum blossoms, slicing pale-mint sonic ripples suspended in dark air like silent pauses along an unseen bamboo flute while delicate petals shear cleanly along the glowing silver trail."
+  },
+  "the-fifth-month-tune": {
+    "composition_type": "close_up_gesture",
+    "framing": "Tight macro focus on poised hands and flute mouthpiece angled gently across center.",
+    "mood_lighting": "Serene misty pale-mint radiance veiled in shadowed air.",
+    "subject": "Pale scholar fingers rest softly over dark seasoned bamboo flute holes as luminous mint-green breath curls from the mouthpiece, braiding thin sonic ribbons around a hanging jade sword-tassel whose silk fringes sway gently in the chilled stillness."
+  },
+  "wind-fanning-gust": {
+    "composition_type": "radial_burst",
+    "framing": "Frontal centered vantage thrusting outward in all directions from one crisp focal point.",
+    "mood_lighting": "Vivid pale-mint wind flare against deep slate gloom.",
+    "subject": "An iron-ribbed paper folding fan snaps wide open straight ahead, launching a radiant starburst of sharp pale-mint crescent gusts and trailing silk kite-streamers outward across dark space while pale-green dust whorls spiral rapidly from its lacquered ribs."
+  },
+  "wind-heron-takes-wing": {
+    "composition_type": "diagonal_up_right",
+    "framing": "Low sweeping angle tracking fierce upward ascent from left foreground toward upper right.",
+    "mood_lighting": "Sharp brisk pale-mint surge cutting dusk-grey river mist.",
+    "subject": "Five glowing pale-mint heron quills ignite behind a sleek white bird vaulting toward the upper right sky, trailing taut wind-streamers and torn courier scroll-ribbons over black riverside reeds as gusting silver mist rips upward in its wake."
+  },
+  "wind-stitch-the-hour": {
+    "composition_type": "still_emblem",
+    "framing": "Balanced straight-on close view holding the pinned needle motionless at center.",
+    "mood_lighting": "Hushed icy-mint glow suspended inside deep indigo shadow.",
+    "subject": "A hair-thin silver needle stands pinned straight through knotted loops of pale-mint wind thread, halting falling hourglass sand grains and suspended dew beads motionless in midair around a faint cracked bronze sundial edge veiled in dark mist."
+  },
+  "autumn-comes": {
+    "composition_type": "vertical_plunge",
+    "framing": "Centered straight-down descent capturing falling leaves above a locked stone dial.",
+    "mood_lighting": "Cold pale-lavender twilight over hushed frosted stone shadows.",
+    "subject": "Brittle pale autumn leaves and translucent lavender spirit wisps drop straight down around an ancient weathered stone sundial whose darkened pin freezes mid-shadow, trapping swirling graveyard fog and pale ghostly filaments in silent still air."
+  },
+  "dawn-call": {
+    "composition_type": "diagonal_up_left",
+    "framing": "Low angle aimed upward toward the upper left edge across drifting incense smoke.",
+    "mood_lighting": "Piercing lavender-white dawn beam splitting shadowy incense gloom.",
+    "subject": "A slender carved bone-and-jade reed pipe angles upward toward the upper left sky, blowing a sharp lavender-white beam of morning resonance that shears apart thick dark temple incense clouds and silhouettes distant upturned tiled eaves."
+  },
+  "far-watch": {
+    "composition_type": "horizontal_sweep",
+    "framing": "Wide horizontal vantage gliding steadily left to right across open dark water.",
+    "mood_lighting": "Cool luminous lavender-violet beam cutting black sea fog.",
+    "subject": "A translucent ribbon of lavender spirit gaze sweeps steadily across midnight ocean swells, exposing jagged submerged reef silhouettes beneath dark glassy troughs while ghostly lantern-light strips away clinging mist banks along the distant horizon."
+  },
+  "ghosts-sing-old-poems": {
+    "composition_type": "converging_pincer",
+    "framing": "Symmetrical side-inward shot drawing drifting lanterns from both edges toward center.",
+    "mood_lighting": "Eerie lavender-tinted lantern haze inside damp tomb shadow.",
+    "subject": "Pale paper funerary lanterns drift inward from opposite dark edges toward a cracked mossy grave stele, trailing delicate lavender incense threads and curling smoke ribbons that quiver like hushed phantom voices chanting across cold nocturnal stone."
+  },
+  "read-the-swell": {
+    "composition_type": "still_emblem",
+    "framing": "Calm centered front view poised slightly above a dark rolling wave crest.",
+    "mood_lighting": "Still glassy lavender reflection over deep midnight indigo water.",
+    "subject": "An ornate shadowed bronze water-mirror hovers upright above dark curling ocean swells, holding a razor-clear lavender reflection of a towering unseen wave poised right before breaking while faint spirit mist wreaths its carved rim."
+  },
+  "soul-song-seal-raindrop-pluck": {
+    "composition_type": "close_up_gesture",
+    "framing": "Extreme close-up on fingertips and taut string centered in dark space.",
+    "mood_lighting": "Delicate lavender-white gleam inside quiet rainy dusk shadow.",
+    "subject": "Slender pale fingertips draw back a single glowing lavender silk zither string just as one luminous night raindrop strikes the dark paulownia bridge, sending crisp concentric violet sound rings rippling delicately through misted air."
+  },
+  "soul-song-seal-thousand-string-dirge": {
+    "composition_type": "radial_burst",
+    "framing": "Centered outward expansion radiating from a bright hollow bronze core into darkness.",
+    "mood_lighting": "Resonant blazing lavender-white flare amid deep plum void.",
+    "subject": "Hundreds of hair-fine lavender spirit strings snap taut from a shadowed hollow bronze temple bell at center, radiating blinding concentric harmonic rings and drifting incense ash shreds outward across endless midnight purple gloom."
+  },
+  "soul-song-seal-tolled-prick": {
+    "composition_type": "grounded_low_angle",
+    "framing": "Dramatic low-angle upward shot beneath a towering shadowed bronze temple bell rim.",
+    "mood_lighting": "Sharp lavender-violet flash lighting dark bronze shadow inside.",
+    "subject": "Looking steeply upward beneath an immense cracked bronze temple bell, a slender lavender spirit needle pierces its inner lip from below, unleashing tight shivering violet shockwaves that climb the cast-iron ribs into swirling incense gloom."
+  },
+  "sweep-the-stones": {
+    "composition_type": "curving_s_arc",
+    "framing": "Elevated sweeping angle gliding along a winding stone path through pine fog.",
+    "mood_lighting": "Dim misty lavender glow across wet charcoal granite.",
+    "subject": "Thin lavender incense trails weave in a slow S-curve over rain-slick granite tomb flagstones, peeling away brittle pale ash coatings so cold pitted stone fractures shine faintly beneath fallen dark pine needles and quiet ground haze."
+  },
+  "body-bone-splitting-chop": {
+    "composition_type": "vertical_plunge",
+    "framing": "Dead-center vertical drop capturing heavy blade impact straight down onto dark marrow.",
+    "mood_lighting": "Harsh crimson-bronze spark flare in smoky iron gloom.",
+    "subject": "A thick notched iron butcher cleaver slams straight downward through jagged crimson-bronze impact flares, biting deep into thick dark bone plates while glowing marrow splinters and heavy blood-tinted dust erupt outward under intense weight."
+  },
+  "body-flesh-seal-slam": {
+    "composition_type": "close_up_gesture",
+    "framing": "Tight forceful close-up pressing downward against taut sinew at dead center.",
+    "mood_lighting": "Searing crimson-bronze heat glow against dark scorched skin.",
+    "subject": "A vascular scarred forearm drives a heavy square blood-bronze stamp flat into taut iron-hard shoulder sinews, raising concentric crimson shock welts and glowing rib-like tendon ridges while hot steam hisses outward from the dark iron face."
+  },
+  "body-pledge-drop": {
+    "composition_type": "grounded_low_angle",
+    "framing": "Ground-hugging low viewpoint looking up as a massive anchor slams cracked stone.",
+    "mood_lighting": "Grim crimson-bronze ember glare under heavy slate dust.",
+    "subject": "A scarred rusted iron ship-anchor crashes upright onto fractured basalt slabs bound in thick crimson-bronze vow chains, tossing heavy stone splinters and hot crimson-bronze sparks skyward around dark splayed flukes and taut coiled links."
+  },
+  "body-splitting-the-mountain": {
+    "composition_type": "diagonal_up_right",
+    "framing": "Heroic low vantage sweeping sharply upward toward the upper right mountain ridge.",
+    "mood_lighting": "Blazing crimson-bronze forge glare against shattered dark granite.",
+    "subject": "Held by a towering dark silhouette, a colossal crimson-bronze bearded battle-axe arcs skyward toward the upper right, splitting an ancient black granite summit cleanly apart while glowing crimson-bronze dust clouds and rolling boulders tear across the sky."
+  },
+  "bridle-hand": {
+    "composition_type": "converging_pincer",
+    "framing": "Focused centered squeeze pulling twin reins inward from opposite left and right edges.",
+    "mood_lighting": "Hot crimson-bronze sweat sheen inside dusty twilight haze.",
+    "subject": "Two iron-knuckled gauntlets yank thick braided dark leather reins sharply inward from left and right, locking a glowing crimson bit-ring against steaming dark warhorse jaws while clenched forearm tendons bulge beneath scarred iron bracers."
+  },
+  "ninth-fathom": {
+    "composition_type": "overhead_spiral",
+    "framing": "Overhead vertical gaze looking deep into swirling dark water around a seated body.",
+    "mood_lighting": "Deep muted crimson-bronze sheen beneath black abyssal murk.",
+    "subject": "Viewed from directly above, a cross-legged iron-skinned cultivator sinks serenely through black river depths inside a slow swirling eddy, shedding dark mud ribbons as faint crimson-bronze meridian warmth seals taut shoulder muscles against crushing pressure."
+  },
+  "run-with-the-herd": {
+    "composition_type": "horizontal_sweep",
+    "framing": "Dynamic side profile racing swiftly from left edge across open steppe dust.",
+    "mood_lighting": "Fiery crimson-bronze dust glow against dark storm horizon.",
+    "subject": "An armored iron-ribbed spearman and a horned steppe spirit-steed surge shoulder-to-shoulder from left to right in stark dark silhouette, kicking up burning crimson-bronze hoof sparks and billowing dust plumes beneath a heavy lowered iron-shod lance."
+  },
+  "the-long-ride": {
+    "composition_type": "curving_s_arc",
+    "framing": "Wide sweeping view tracing a long winding ridge path from distance toward center.",
+    "mood_lighting": "Smoldering crimson-bronze sunset haze over dark windswept plains.",
+    "subject": "A lone leather-cloaked rider bends low over a galloping black steed along an S-curved highland trail, trailing an unbroken ribbon of crimson-bronze dust sparks and taut muscular heat waves stretching across endless twilight steppe grass."
+  },
+  "wash-the-feet": {
+    "composition_type": "grounded_low_angle",
+    "framing": "Ankle-level low camera planted above dark river pebbles and rushing clear foam.",
+    "mood_lighting": "Steady warm crimson-bronze radiance against cool river shadow.",
+    "subject": "Bare muscular feet sink firm and unyielding onto smooth wet river cobbles as rushing dark current parts cleanly around taut corded ankles, glowing warm crimson-bronze beneath swirling foam while calm water droplets bead along hardened shins."
+  },
+  "echo-wall": {
+    "composition_type": "converging_pincer",
+    "framing": "Symmetrical cupped vantage curving inward from both mossy rocky sides toward center.",
+    "mood_lighting": "Tranquil emerald-jade glow bathing cool damp moss shadow.",
+    "subject": "Curved emerald-jade lotus cliff walls arch inward from left and right around a serene zither bridge, catching jagged stray spark streaks and folding them smoothly back as soft soothing jade light ripples across damp cavern stone."
+  },
+  "hearth-ember-breath": {
+    "composition_type": "vertical_ascent",
+    "framing": "Cozy hearth-level angle watching luminous emerald-jade steam lift steadily upward.",
+    "mood_lighting": "Gentle soothing emerald-jade ember glow inside warm dark ash.",
+    "subject": "Soft emerald-jade warmth drifts upward from glowing embers buried deep under silver charcoal ash inside a clay stove mouth, lifting curling herbal steam tendrils gently past dark iron kettle hooks toward quiet timber rafters."
+  },
+  "hold-the-fume": {
+    "composition_type": "still_emblem",
+    "framing": "Steady centered front view isolating the sealed medicine gourd inside swirling fumes.",
+    "mood_lighting": "Clean steady emerald-jade halo shining amidst murky ash haze.",
+    "subject": "A polished emerald-jade medicine gourd bound tight with dark braided cord sits motionless at center, wrapped in a crisp circular dome of clean jade breath that holds murky ash-grey sulphur wisps and noxious dust cleanly outside."
+  },
+  "second-night": {
+    "composition_type": "grounded_low_angle",
+    "framing": "Low roadside angle resting near mossy stones beneath tall shadowed night pines.",
+    "mood_lighting": "Peaceful emerald-jade firefly light drifting through nocturnal forest mist.",
+    "subject": "An iron-shod traveling staff leans beside an unstrung horn bow against a mossy milestone under dark mountain pines, while gentle emerald-jade herb dew and quiet fireflies gather softly over weathered stone in still midnight air."
+  },
+  "skimming-the-broth": {
+    "composition_type": "overhead_spiral",
+    "framing": "Direct overhead view looking straight down into a steaming dark iron pot.",
+    "mood_lighting": "Warm tranquil emerald-jade broth glow inside smoky kitchen shadows.",
+    "subject": "A wide iron-mesh skimmer glides in a slow clockwise spiral across a heavy cast-iron cauldron seen from above, lifting away pale foam to unveil shimmering emerald-jade medicinal broth swirling with tender herb roots and soft rising steam."
+  },
+  "warm-hands": {
+    "composition_type": "close_up_gesture",
+    "framing": "Intimate macro focus centered directly on two cupped weathered hands.",
+    "mood_lighting": "Tender gentle emerald-jade glow softening cold winter dusk shadow.",
+    "subject": "Two weathered, toil-worn hands cup tenderly together in close darkness, cradling a small buoyant orb of emerald-jade hearth warmth and fine herbal dew mist that radiates quiet soothing vitality across stiff, frost-chilled knuckles and palms."
+  },
+  "wash-the-hat-strings": {
+    "composition_type": "horizontal_sweep",
+    "framing": "Water-surface level view streaming swiftly from left to right through clear ripples.",
+    "mood_lighting": "Refreshing cool emerald-jade glint through icy dark river current.",
+    "subject": "Twin braided silk official hat strings trail horizontally through clear rushing river water, shedding brittle white frost crystals downstream as a calm emerald-jade acupuncture lotus glow blooms steadily around a submerged carved jade bead toggle."
+  },
+  "whistle-home": {
+    "composition_type": "curving_s_arc",
+    "framing": "Sweeping hillside perspective tracing a glowing ribbon winding across dark twilight pasture.",
+    "mood_lighting": "Clear soothing emerald-jade shimmer piercing damp twilight fog.",
+    "subject": "An S-curved stream of clear emerald-jade reed-whistle light winds swiftly across misty evening grass, shattering creeping dark thorn wisps along the ground while shadowy horned sheep silhouettes trot eagerly back toward pale village lantern light."
+  },
+  "open-the-sky": {
+    "composition_type": "vertical_plunge",
+    "framing": "Tall centered plunge tracking a massive bolt straight down into a dark figure.",
+    "mood_lighting": "Blinding electric-violet storm flash cleaving pitch-black thunderheads.",
+    "subject": "A jagged pillar of incandescent electric-violet lightning rips straight down from torn zenith thunderclouds onto a lone upright cultivator silhouette, bursting outward on impact in blinding twin storm forks and razor-sharp sparks of pure white plasma."
+  },
+  "sword-raised-to-the-cloud": {
+    "composition_type": "vertical_ascent",
+    "framing": "Steep upward gaze beneath dark storm bellies as static threads climb skyward.",
+    "mood_lighting": "Crackling electric-violet charge humming under brooding storm-slate clouds.",
+    "subject": "A slim dark flying sword hovers hilt-down high beneath swollen anvil clouds, pulling luminous branching electric-violet static threads vertically upward from a shadowed brass cloud-gong below moments before the towering storm canopy discharges."
+  },
+  "the-chain-carries-it-down": {
+    "composition_type": "vertical_plunge",
+    "framing": "Vertical plunge following heavy iron links straight down through pouring rain.",
+    "mood_lighting": "Stark electric-violet arc glare illuminating silver rain sheets.",
+    "subject": "Heavy wet iron chain links hang vertically through slashing midnight downpour as jagged electric-violet lightning leaps furiously from link to link downward, vaporizing falling raindrops into sizzling silver halos around a dark grounding spike."
+  },
+  "thunder-forked-slash": {
+    "composition_type": "diagonal_up_left",
+    "framing": "Crisp sweeping angle slicing swiftly upward toward the upper left darkness.",
+    "mood_lighting": "Razor-sharp electric-violet flash bursting out of midnight squall.",
+    "subject": "One blinding silver sword blade tears cleanly upward toward the upper left across heavy storm haze, forking abruptly mid-stroke into twin jagged electric-violet lightning prongs that snap through misty rain-streaks and leave hot ozone sparks behind."
+  },
+  "thunder-ninth-verdict": {
+    "composition_type": "still_emblem",
+    "framing": "Monumental straight-on view anchoring an octagonal seal squarely in heavy storm center.",
+    "mood_lighting": "Ominous electric-violet static humming inside frozen storm stillness.",
+    "subject": "A heavy dark octagonal thunder seal hangs utterly motionless under boiling storm clouds, etched with nine interlocking lightning crests blazing electric-violet at the heart while silver raindrops stall midair in crackling static tension."
+  },
+  "thunder-quench": {
+    "composition_type": "radial_burst",
+    "framing": "Explosive centered impact blasting outward from the anvil strike into forge shadow.",
+    "mood_lighting": "Incandescent electric-violet flash over blinding anvil white heat.",
+    "subject": "A fierce electric-violet lightning bolt slams squarely onto a glowing iron anvil face, blasting concentric shock-rings of snapping violet sparks, scorched quench steam, and jagged metal shards outward across a blackened open-air forge."
+  },
+  "thunder-spark-prick": {
+    "composition_type": "close_up_gesture",
+    "framing": "Extreme close-up centered on poised fingertips and a slim static needle.",
+    "mood_lighting": "Sharp pinpoint electric-violet spark flaring inside dark air.",
+    "subject": "Two dark silhouetted fingertips snap past a slender iron acupuncture needle, igniting a razor-fine electric-violet static spark at the tip that fractures into bright branching hair-bolts and sizzling violet crackles inside close black space."
+  },
+  "empty-ravine": {
+    "composition_type": "horizontal_sweep",
+    "framing": "Clean side-to-side horizontal sweep slicing across a narrow shadowed stone gorge.",
+    "mood_lighting": "Crisp luminous rose shock-glow cutting dead gorge darkness.",
+    "subject": "A razor-flat translucent rose shockwave sweeps horizontally between sheer black canyon walls, shattering lingering sonic haze ripples and snapping dangling dark temple chimes into sudden hushed stillness as sheared stone dust drops cleanly downward."
+  },
+  "force-chaos-resonant-shockwave": {
+    "composition_type": "radial_burst",
+    "framing": "Tight centered burst radiating outward from an open palm above dark wood.",
+    "mood_lighting": "Vibrant rose gravitational flare rippling across velvet darkness.",
+    "subject": "An open palm strikes just above a dark silk-strung zither sounding board at center, unleashing dense concentric rose shockwave halos that visibly warp suspended dust motes outward in rolling gravitational ripples across deep black air."
+  },
+  "plucked-pitch": {
+    "composition_type": "vertical_ascent",
+    "framing": "Low upturned camera chasing a sharp upward shot past dark pine boughs.",
+    "mood_lighting": "Bright rose-pink kinetic flash soaring through dark pine needles.",
+    "subject": "A taut zither string snaps free a single dense sphere of compressed rose force air, rocketing straight upward past gnarled black pine branches with crisp concentric shock-rings peeling rapidly off its blazing rose-white leading tip."
+  },
+  "ten-thousand-ravines": {
+    "composition_type": "grounded_low_angle",
+    "framing": "Low canyon-floor viewpoint gazing upward at towering cliffs closing overhead.",
+    "mood_lighting": "Intense reverberating rose glare echoing inside deep cliff shadows.",
+    "subject": "Seen from the shadowed ravine floor, overlapping rose-lit sound arcs rebound forcefully off towering jagged obsidian cliffs on every side, crashing together directly above a lone dark zither in one heavy crushing gravitational collar."
+  },
+  "force-chaos-foreclose": {
+    "composition_type": "converging_pincer",
+    "framing": "Tight inward-clamping focus pinching fractured shards from opposite sides toward center.",
+    "mood_lighting": "Harsh electric-magenta crystal glow splitting shadowy void dust.",
+    "subject": "Jagged magenta void-crystal fangs clamp tightly inward from left and right like iron ledger clasps, crushing a crumbling dark wax seal while glowing magenta threads fray cleanly into fractured dark mirror splinters and hollow soot."
+  },
+  "force-chaos-settle-the-account": {
+    "composition_type": "overhead_spiral",
+    "framing": "High vertical gaze swirling clockwise over shattered balance scales at center.",
+    "mood_lighting": "Swirling blazing magenta duality glare against abyssal black void.",
+    "subject": "From straight overhead, a split dark abacus and tilted balance pan twist inside a tight magenta vortex, dissolving shattered crystal beads, burnt bamboo tally slips, and pale-magenta smoke into one spinning dual-colored void eye."
+  }
+}

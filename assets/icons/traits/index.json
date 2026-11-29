@@ -1,5 +1,5 @@
 {
- "_doc": "Trait medallions (tools/asset-pipeline/icons/gen_traits.py): trait id -> group and the icon under assets/icons/.",
+ "_doc": "Trait medallions (gen_traits.py + google_sub/slice_install.py): trait id -> group and icon under assets/icons/.",
  "icons": {
   "brave": {
    "group": "personality",
@@ -205,30 +205,6 @@
    "group": "callings",
    "file": "traits/wanderer.png"
   },
-  "heaven_favoured": {
-   "group": "fate",
-   "file": "traits/heaven_favoured.png"
-  },
-  "ill_starred": {
-   "group": "fate",
-   "file": "traits/ill_starred.png"
-  },
-  "wise_born": {
-   "group": "fate",
-   "file": "traits/wise_born.png"
-  },
-  "dull_witted": {
-   "group": "fate",
-   "file": "traits/dull_witted.png"
-  },
-  "iron_boned": {
-   "group": "fate",
-   "file": "traits/iron_boned.png"
-  },
-  "frail": {
-   "group": "fate",
-   "file": "traits/frail.png"
-  },
   "spirit_eyed": {
    "group": "fate",
    "file": "traits/spirit_eyed.png"
@@ -244,6 +220,30 @@
   "demon_seeded": {
    "group": "fate",
    "file": "traits/demon_seeded.png"
+  },
+  "wise_born": {
+   "group": "fate",
+   "file": "traits/wise_born.png"
+  },
+  "iron_boned": {
+   "group": "fate",
+   "file": "traits/iron_boned.png"
+  },
+  "heaven_favoured": {
+   "group": "fate",
+   "file": "traits/heaven_favoured.png"
+  },
+  "ill_starred": {
+   "group": "fate",
+   "file": "traits/ill_starred.png"
+  },
+  "dull_witted": {
+   "group": "fate",
+   "file": "traits/dull_witted.png"
+  },
+  "frail": {
+   "group": "fate",
+   "file": "traits/frail.png"
   },
   "scarred": {
    "group": "gained",
@@ -308,6 +308,326 @@
   "demon_tainted": {
    "group": "gained",
    "file": "traits/demon_tainted.png"
+  },
+  "sect_raised": {
+   "group": "upbringing",
+   "file": "traits/sect_raised.png"
+  },
+  "clan_heir": {
+   "group": "upbringing",
+   "file": "traits/clan_heir.png"
+  },
+  "mortal_noble": {
+   "group": "upbringing",
+   "file": "traits/mortal_noble.png"
+  },
+  "scholar_family": {
+   "group": "upbringing",
+   "file": "traits/scholar_family.png"
+  },
+  "street_orphan": {
+   "group": "upbringing",
+   "file": "traits/street_orphan.png"
+  },
+  "village_born": {
+   "group": "upbringing",
+   "file": "traits/village_born.png"
+  },
+  "merchant_child": {
+   "group": "upbringing",
+   "file": "traits/merchant_child.png"
+  },
+  "temple_raised": {
+   "group": "upbringing",
+   "file": "traits/temple_raised.png"
+  },
+  "wild_raised": {
+   "group": "upbringing",
+   "file": "traits/wild_raised.png"
+  },
+  "war_orphan": {
+   "group": "upbringing",
+   "file": "traits/war_orphan.png"
+  },
+  "servant_born": {
+   "group": "upbringing",
+   "file": "traits/servant_born.png"
+  },
+  "hermit_taught": {
+   "group": "upbringing",
+   "file": "traits/hermit_taught.png"
+  },
+  "quick_minded": {
+   "group": "talent",
+   "file": "traits/quick_minded.png"
+  },
+  "slow_witted": {
+   "group": "talent",
+   "file": "traits/slow_witted.png"
+  },
+  "sturdy_frame": {
+   "group": "talent",
+   "file": "traits/sturdy_frame.png"
+  },
+  "frail_frame": {
+   "group": "talent",
+   "file": "traits/frail_frame.png"
+  },
+  "keen_soul": {
+   "group": "talent",
+   "file": "traits/keen_soul.png"
+  },
+  "thin_soul": {
+   "group": "talent",
+   "file": "traits/thin_soul.png"
+  },
+  "comely": {
+   "group": "talent",
+   "file": "traits/comely.png"
+  },
+  "homely": {
+   "group": "talent",
+   "file": "traits/homely.png"
+  },
+  "lucky": {
+   "group": "talent",
+   "file": "traits/lucky.png"
+  },
+  "unlucky": {
+   "group": "talent",
+   "file": "traits/unlucky.png"
+  },
+  "steady_heart": {
+   "group": "talent",
+   "file": "traits/steady_heart.png"
+  },
+  "restless_heart": {
+   "group": "talent",
+   "file": "traits/restless_heart.png"
+  },
+  "sword_heart": {
+   "group": "path",
+   "file": "traits/sword_heart.png"
+  },
+  "pill_fed": {
+   "group": "path",
+   "file": "traits/pill_fed.png"
+  },
+  "perfect_foundation": {
+   "group": "path",
+   "file": "traits/perfect_foundation.png"
+  },
+  "flawed_foundation": {
+   "group": "path",
+   "file": "traits/flawed_foundation.png"
+  },
+  "body_tempered": {
+   "group": "path",
+   "file": "traits/body_tempered.png"
+  },
+  "formation_mind": {
+   "group": "path",
+   "file": "traits/formation_mind.png"
+  },
+  "beast_bonded": {
+   "group": "path",
+   "file": "traits/beast_bonded.png"
+  },
+  "frost_veined": {
+   "group": "path",
+   "file": "traits/frost_veined.png"
+  },
+  "fire_tempered": {
+   "group": "path",
+   "file": "traits/fire_tempered.png"
+  },
+  "thunder_struck": {
+   "group": "path",
+   "file": "traits/thunder_struck.png"
+  },
+  "poison_proof": {
+   "group": "path",
+   "file": "traits/poison_proof.png"
+  },
+  "deviation_survivor": {
+   "group": "path",
+   "file": "traits/deviation_survivor.png"
+  },
+  "heart_demon_victor": {
+   "group": "path",
+   "file": "traits/heart_demon_victor.png"
+  },
+  "long_seclusion": {
+   "group": "path",
+   "file": "traits/long_seclusion.png"
+  },
+  "dual_cultivator": {
+   "group": "path",
+   "file": "traits/dual_cultivator.png"
+  },
+  "demonic_path": {
+   "group": "path",
+   "file": "traits/demonic_path.png"
+  },
+  "buddhist_path": {
+   "group": "path",
+   "file": "traits/buddhist_path.png"
+  },
+  "tribulation_survivor": {
+   "group": "path",
+   "file": "traits/tribulation_survivor.png"
+  },
+  "bloodline_awakened": {
+   "group": "path",
+   "file": "traits/bloodline_awakened.png"
+  },
+  "reborn_soul": {
+   "group": "path",
+   "file": "traits/reborn_soul.png"
+  },
+  "pure_root_devotee": {
+   "group": "path",
+   "file": "traits/pure_root_devotee.png"
+  },
+  "array_bound": {
+   "group": "path",
+   "file": "traits/array_bound.png"
+  },
+  "pill_master_tongue": {
+   "group": "path",
+   "file": "traits/pill_master_tongue.png"
+  },
+  "forge_scarred": {
+   "group": "path",
+   "file": "traits/forge_scarred.png"
+  },
+  "tea_master": {
+   "group": "lifestyle",
+   "file": "traits/tea_master.png"
+  },
+  "poet": {
+   "group": "lifestyle",
+   "file": "traits/poet.png"
+  },
+  "calligrapher": {
+   "group": "lifestyle",
+   "file": "traits/calligrapher.png"
+  },
+  "qin_player": {
+   "group": "lifestyle",
+   "file": "traits/qin_player.png"
+  },
+  "go_player": {
+   "group": "lifestyle",
+   "file": "traits/go_player.png"
+  },
+  "collector": {
+   "group": "lifestyle",
+   "file": "traits/collector.png"
+  },
+  "gambler": {
+   "group": "lifestyle",
+   "file": "traits/gambler.png"
+  },
+  "hunter": {
+   "group": "lifestyle",
+   "file": "traits/hunter.png"
+  },
+  "gardener": {
+   "group": "lifestyle",
+   "file": "traits/gardener.png"
+  },
+  "drinker": {
+   "group": "lifestyle",
+   "file": "traits/drinker.png"
+  },
+  "chronicler": {
+   "group": "lifestyle",
+   "file": "traits/chronicler.png"
+  },
+  "duel_seeker": {
+   "group": "lifestyle",
+   "file": "traits/duel_seeker.png"
+  },
+  "teacher_at_heart": {
+   "group": "lifestyle",
+   "file": "traits/teacher_at_heart.png"
+  },
+  "pilgrim": {
+   "group": "lifestyle",
+   "file": "traits/pilgrim.png"
+  },
+  "old_wound": {
+   "group": "health",
+   "file": "traits/old_wound.png"
+  },
+  "cracked_dantian": {
+   "group": "health",
+   "file": "traits/cracked_dantian.png"
+  },
+  "meridian_scar": {
+   "group": "health",
+   "file": "traits/meridian_scar.png"
+  },
+  "lingering_poison": {
+   "group": "health",
+   "file": "traits/lingering_poison.png"
+  },
+  "cold_toxin": {
+   "group": "health",
+   "file": "traits/cold_toxin.png"
+  },
+  "fire_poison": {
+   "group": "health",
+   "file": "traits/fire_poison.png"
+  },
+  "soul_wound": {
+   "group": "health",
+   "file": "traits/soul_wound.png"
+  },
+  "maimed": {
+   "group": "health",
+   "file": "traits/maimed.png"
+  },
+  "blind": {
+   "group": "health",
+   "file": "traits/blind.png"
+  },
+  "waning_years": {
+   "group": "health",
+   "file": "traits/waning_years.png"
+  },
+  "drowns_in_wine": {
+   "group": "coping",
+   "file": "traits/drowns_in_wine.png"
+  },
+  "buried_in_seclusion": {
+   "group": "coping",
+   "file": "traits/buried_in_seclusion.png"
+  },
+  "rage_flares": {
+   "group": "coping",
+   "file": "traits/rage_flares.png"
+  },
+  "obsessive_training": {
+   "group": "coping",
+   "file": "traits/obsessive_training.png"
+  },
+  "cold_detachment": {
+   "group": "coping",
+   "file": "traits/cold_detachment.png"
+  },
+  "vengeance_vow": {
+   "group": "coping",
+   "file": "traits/vengeance_vow.png"
+  },
+  "faith_found": {
+   "group": "coping",
+   "file": "traits/faith_found.png"
+  },
+  "hoarding": {
+   "group": "coping",
+   "file": "traits/hoarding.png"
   }
  }
 }

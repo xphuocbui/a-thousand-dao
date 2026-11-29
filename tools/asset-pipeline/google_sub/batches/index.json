@@ -1,0 +1,41 @@
+{
+  "categories": {
+    "traits": {
+      "remaining_items": 0,
+      "batch_count": 0,
+      "batches": []
+    },
+    "sects": {
+      "remaining_items": 0,
+      "batch_count": 0,
+      "batches": []
+    },
+    "ui": {
+      "remaining_items": 0,
+      "batch_count": 0,
+      "batches": []
+    },
+    "effects": {
+      "remaining_items": 0,
+      "batch_count": 0,
+      "batches": []
+    },
+    "techniques": {
+      "remaining_items": 0,
+      "batch_count": 0,
+      "batches": []
+    },
+    "arts": {
+      "remaining_items": 0,
+      "batch_count": 0,
+      "batches": []
+    },
+    "named_items": {
+      "remaining_items": 0,
+      "batch_count": 0,
+      "batches": []
+    }
+  },
+  "total_remaining_items": 0,
+  "total_batches": 0
+}

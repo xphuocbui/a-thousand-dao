@@ -1,0 +1,11 @@
+__pycache__/
+qc/
+refs/
+prompts/
+prompts_1x1/
+meta/
+manifests/
+batches/*.json
+batches/*.md
+!batches/index.json
+pre_flight_0540.md

@@ -1,5 +1,5 @@
 {
- "_doc": "Painted portraits (tools/asset-pipeline/portraits/gen_portraits.py). type: key = sex_look_attire_tier_variant; cast: key = world_history.json people key. Files: assets/portraits/<set>/<key>.webp (400x600).",
+ "_doc": "Painted portraits (tools/asset-pipeline/portraits/gen_portraits.py). type: key = sex_look_attire_tier_variant; cast: key = world_history.json people key. Files: assets/portraits/<set>/<key>.webp (1024x1536).",
  "type": [
   "f_elder_bang_tam_high_0",
   "f_elder_bang_tam_low_0",
