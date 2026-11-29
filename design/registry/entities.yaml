@@ -3672,6 +3672,123 @@ formulas:
     notes: "Progression Edges F7 (PE-B07, Rule 9f): lightweight O(1)-when-empty NPC perk lifespan_pct multiplier in WorldTicker.tick() (tho_nguyen +20%) without constructing a StatSheet."
     added: 2026-11-29
     revised: ""
+  - name: achievement_eligibility_gates
+    status: active
+    source: design/gdd/achievements.md
+    referenced_by:
+      - design/gdd/achievements.md
+      - design/gdd/codex-karmic-carryover.md
+      - design/gdd/save-load.md
+      - design/gdd/debug-terminal.md
+    variables:
+      - birth_mode
+      - cheated
+      - playthrough_mode
+      - death_reloaded
+      - playthrough_id
+      - tribulation_enabled
+      - requires_tribulation
+    output_range: "{false, true}"
+    expression: "E_base = (birth_mode == 'thien_dinh') and not cheated; E_one_life = (playthrough_mode == 'one_life') and not death_reloaded and (playthrough_id != ''); E_trib = (not a.requires_tribulation) or tribulation_enabled; E_ach = E_base and ((not a.one_life) or E_one_life) and E_trib"
+    notes: "Achievements F1 (Q2a-c): multi-gate eligibility predicate; CLI --set taints cheated=true; tribulation_enabled=false blocks one_life_hoa_than and tribulation badges only; empty playthrough_id denies one_life prestige."
+    added: 2026-11-29
+    revised: ""
+  - name: achievement_heir_anti_exploit_gate
+    status: active
+    source: design/gdd/achievements.md
+    referenced_by:
+      - design/gdd/achievements.md
+      - design/gdd/codex-karmic-carryover.md
+      - design/gdd/canh-gioi.md
+    variables:
+      - is_heir_life
+      - start_realm_this_life
+      - breakthrough_ages
+      - heir_baselines
+      - player_milestones
+      - max_age
+    output_range: "{false, true} and age_bt in [0.0, inf)"
+    expression: "H_realm = (c.realm_index >= target) and ((not is_heir_life) or (target > start_realm_this_life) or breakthrough_ages.has(target)); H_up = (val >= req) and ((not is_heir_life) or (heir_baselines.get(key, 0) < req) or player_milestones.has(key)); age_bt = breakthrough_ages[r] (<= max_age=45.0 for thieu_nien_truc_co)"
+    notes: "Achievements F2 (Q2b/Q2d): Continue-heir player-earned progression gates mirroring #12 Formula A start_realm_this_life + heir_baselines + durable player_milestones + exact breakthrough_ages[r] captured at enter_next_realm()."
+    added: 2026-11-29
+    revised: ""
+  - name: guidance_lifespan_severity
+    status: active
+    source: design/gdd/guidance-layer.md
+    referenced_by:
+      - design/gdd/guidance-layer.md
+      - design/ux/hud.md
+    variables:
+      - L_cap
+      - age
+      - lifespan_warn_share
+      - lifespan_urgent_share
+      - lifespan_urgent_years
+    output_range: "{none, warn, urgent}"
+    expression: "left = max(0.0, L_cap - age); share = left / max(1.0, L_cap); life_sev = 'urgent' if (share <= 0.03 or left <= 5.0) else ('warn' if share <= 0.10 else 'none')"
+    notes: "Guidance Layer F4: unified lifespan warning threshold shared identically by Advisor.alerts() and HUD Z1 Lifespan Box."
+    added: 2026-11-29
+    revised: ""
+  - name: guidance_plant_plan_b_remaining
+    status: active
+    source: design/gdd/guidance-layer.md
+    referenced_by:
+      - design/gdd/guidance-layer.md
+      - design/gdd/canh-gioi.md
+      - design/gdd/spirit-herbs.md
+      - design/gdd/alchemy.md
+    variables:
+      - n_plots
+      - h
+      - L_cap
+      - age
+      - Y_climb_rem
+      - Y_refill
+      - p_brew
+    output_range: "B_remaining in [0, inf), P_none in [0.0, 1.0]"
+    expression: "t_1 = age + max(T_1, Y_climb_rem); t_k = max(age + T_k, t_{k-1} + Y_refill + season_len); B_remaining = max{k >= 0 : t_k <= L_cap - season_len}; P_none = (1 - p_brew)^B_remaining; h <= 0 or n_plots <= 0 -> B_remaining = B_held"
+    notes: "Guidance Layer F2 (Q3c): live remaining breakthrough brews with exact herb instance reservation (zero multi-element double-counting), LPT staggered schedule, manual-sow downgrade warning, +1 plot delta, and next herb_growth_pct step hint."
+    added: 2026-11-29
+    revised: ""
+  - name: guidance_combat_choice_preview
+    status: active
+    source: design/gdd/guidance-layer.md
+    referenced_by:
+      - design/gdd/guidance-layer.md
+      - design/gdd/combat.md
+      - design/gdd/power-rankings.md
+      - design/gdd/event-engine.md
+    variables:
+      - sits_a
+      - odds_samples
+      - R_p
+      - R_e
+      - ambush_elo_shift
+      - blind_elo_shift
+    output_range: "Foreseen: p_hat in [0.0, 1.0] +/- CI_95; Ambush/Blind: 5 qualitative bands"
+    expression: "Foreseen: N=24 keyed trials -> p_hat=wins/N, CI_95=1.96*sqrt(p_hat*(1-p_hat)/N); Ambush/Blind: 0 trials, dR_eff=(R_p - R_e) + shift (-120/-200), E_qual=1/(1+10^(-dR_eff/400)) -> band"
+    notes: "Guidance Layer F3 (Q4a, closes combat.md OQ #7 & AC-CB-64): Foreseen uses 24 cached keyed trials with Alarm Array step-up; Ambush/Blind uses qualitative #44 rating bands only with 0 spoilers and deletes CombatPower.duel fallback."
+    added: 2026-11-29
+    revised: ""
+  - name: guidance_focus_risk_band
+    status: active
+    source: design/gdd/guidance-layer.md
+    referenced_by:
+      - design/gdd/guidance-layer.md
+      - design/ux/hud.md
+    variables:
+      - d_eff
+      - p_pulse_eff
+      - p_death_eff
+      - risk_enc_low
+      - risk_enc_med
+      - risk_enc_high
+      - can_kill_min_chance
+    output_range: "{none, low, medium, high, can_kill}"
+    expression: "rank = max(band_danger(d_eff), band_encounter(p_pulse_eff), 4 if p_death_eff >= 0.01 else 0); maps {0:none, 1:low, 2:medium, 3:high, 4:can_kill}"
+    notes: "Guidance Layer F4 (Rule 7): Focus Preview risk classification for HUD Z5 End Turn & focus tooltips; multi-season commands take max rank across steps."
+    added: 2026-11-29
+    revised: ""
 constants:
   - name: root_count_weights
     status: active
@@ -3794,7 +3911,6 @@ constants:
     source: design/gdd/linh-can.md
     referenced_by:
       - design/gdd/linh-can.md
-      - design/quick-specs/phu-luc-linh-thu-thanh-tuu.md
     value: "Tay Tuy Dan: 6 purity x potency (min +1), max 3 per life; Linh Can Qua: new element at 20-35, or +8 when all five are owned"
     unit: purity points
     notes: "Item values are owned by Item DB; this system owns the rules (rule 13). Linh Can Qua is rare by design (no per-life counter): frequency is owned by the Event Engine budgets."
@@ -8328,5 +8444,72 @@ constants:
     value: [dao_cot, co_ngoc_tan_hon, linh_can_thuan_tinh, to_truyen_linh_dien, dan_tam, tho_nguyen, bat_diet_dao_tam, thien_do_ky_duyen]
     unit: stable perk IDs
     notes: "Q2 frozen 8-perk pool preserved verbatim for #12 Codex 3 + perk_extra (max 6/8)."
+    added: 2026-11-29
+    revised: ""
+  - name: achievement_catalogue_roster
+    status: active
+    source: design/gdd/achievements.md
+    referenced_by:
+      - design/gdd/achievements.md
+      - design/gdd/codex-karmic-carryover.md
+    value: "40 badges across 6 categories (18 legacy IDs preserved + 22 new); strictly badge-only (0 stats, 0 karma, 0 starting items)"
+    unit: badges
+    notes: "Q1a-c: rejects missing-pieces.md:151 Legacy meta-power proposal; surfaced as 11th CodexWindow tab + HUD unlock toast."
+    added: 2026-11-29
+    revised: ""
+  - name: achievement_store_atomic_contract
+    status: active
+    source: design/gdd/achievements.md
+    referenced_by:
+      - design/gdd/achievements.md
+      - design/gdd/save-load.md
+    value: {schema_version: 1, swap_suffix: ".swap", quarantine_pattern: ".corrupt.<ts>.bak", meta_fields: ["hoa_than_root_tiers"]}
+    unit: store contract
+    notes: "Rule 3 & Bundled #4: aligns user://achievements.json with save-load.md AC-SL-04/25a/25b/27 atomic swap, corrupt quarantine banner, and meta.hoa_than_root_tiers [1..5] tracking."
+    added: 2026-11-29
+    revised: ""
+  - name: achievement_tuning_thresholds
+    status: active
+    source: design/gdd/achievements.md
+    referenced_by:
+      - design/gdd/achievements.md
+    value: {thieu_nien_truc_co_max_age: 45.0, truong_tho_age: 300, dan_su_level: 6, craft_master_level: 5, song_di_can_variants: 2, di_linh_can_variants: 3, bach_van_dao_do_nodes: 100, van_dinh_thap_cuong_max_rank: 10, ke_thua_tam_dai_min_gen: 3}
+    unit: mixed thresholds
+    notes: "meta_achievements.json milestone thresholds; requires_tribulation=true on do_kiep_thanh_cong and one_life_hoa_than."
+    added: 2026-11-29
+    revised: ""
+  - name: guidance_lifespan_thresholds
+    status: active
+    source: design/gdd/guidance-layer.md
+    referenced_by:
+      - design/gdd/guidance-layer.md
+      - design/ux/hud.md
+    value: {lifespan_warn_share: 0.10, lifespan_urgent_share: 0.03, lifespan_urgent_years: 5.0}
+    unit: fraction and years
+    notes: "session_advisor.json unified with ui_hud.json:4 for both Advisor.alerts() and HUD Z1 Lifespan Box."
+    added: 2026-11-29
+    revised: ""
+  - name: guidance_combat_preview_bands
+    status: active
+    source: design/gdd/guidance-layer.md
+    referenced_by:
+      - design/gdd/guidance-layer.md
+      - design/gdd/combat.md
+      - design/gdd/power-rankings.md
+    value: {odds_samples: 24, ambush_elo_shift: -120, blind_elo_shift: -200, combat_bands: [0.15, 0.38, 0.62, 0.85]}
+    unit: trials, Elo, and win-probability cutoffs
+    notes: "Q4a (closes combat.md OQ #7): Foreseen runs 24 cached keyed trials; Ambush/Blind maps E_qual across [0.15, 0.38, 0.62, 0.85] into deadly/risky/even/favored/overwhelming."
+    added: 2026-11-29
+    revised: ""
+  - name: guidance_escalation_and_onboarding
+    status: active
+    source: design/gdd/guidance-layer.md
+    referenced_by:
+      - design/gdd/guidance-layer.md
+      - design/gdd/game-concept.md
+      - design/ux/hud.md
+    value: {reminder_escalate_seasons: 2, hint_max_shows: 3, can_kill_min_chance: 0.01, age_burn_epsilon: 0.05}
+    unit: seasons, views, probability, years
+    notes: "session_advisor.json & state_snapshot.gd parameters: Z5 Check-Focus escalation (2 seasons), Paradox/PoE contextual hints (max 3 views, Life 1 ON / Life 2+ OFF), lethal focus risk floor (0.01), and age-burn delta epsilon (0.05y)."
     added: 2026-11-29
     revised: ""
