@@ -65,9 +65,9 @@ Sources: `production/session-state/active.md`, `design/gdd/systems-index.md`,
       `production/session-logs/decision-log.md` for the 36 `INTENT UNKNOWN` OQs awaiting author ratification and each
       GDD's Follow-Up Work (plus `decision-log.md`) for surfaced P0/P1 shipped code defects & ADR gaps.
 - [x] **Craft redesign GDDs (`#16`, `#18`):** `#16` Artifact Refining (`design/gdd/artifact-refining.md`, R4 `full`, `0` blocking, 1 non-blocking OQ #4 rec, 20/20 ACs PASS) & `#18` Talismans (`design/gdd/talismans.md`, R5 `lean`, `0` blocking, `0` recommended, 19/19 ACs PASS) `APPROVED` 2026-11-29.
+- [x] **Companion & Market GDDs (`#19`, `#20`):** `#19` Spirit Beasts & Spirit Insects (`design/gdd/spirit-beasts.md`, `CD-GDD-ALIGN APPROVED` 2026-11-29, UX flag `design/ux/beasts-window.md`) & `#20` Market & Spirit Stone Economy (`design/gdd/market.md`, reverse-doc + half-redesign, `CD-GDD-ALIGN APPROVED` 2026-11-29, UX flag `design/ux/market-window.md`), pending independent `/design-review`.
 - [ ] `#34` Localization & Hán-Việt Glossary (not started).
-- [ ] Remaining 6 built systems without full GDDs (queued as redesign candidates: `#11`, `#19`, `#20`, `#24`, `#32`,
-      `#35`).
+- [ ] Remaining 4 built systems without full GDDs (queued as reverse-doc candidates: `#11`, `#24`, `#32`, `#35`).
 - [ ] Author ratification of the 36 `INTENT UNKNOWN` OQs across `#1–5`, `#33`, `#36` (and triage of P0/P1 code defects
       & ADR gaps), then the one review pass over all GDDs (`/consistency-check` + `/review-all-gdds`), then the Systems
       Design gate.
@@ -105,6 +105,10 @@ Sources: `production/session-state/active.md`, `design/gdd/systems-index.md`,
       `systems-index.md`, `game-concept.md`, and `production/todo.md`.
 - [ ] **Unbuilt systems**: The Way (`#39`), Audio (`#38`), Localization (`#34`), spirit insects (`#19`), and the
       side-tree tab for techniques & items.
+- [ ] **Approved craft builds & UX specs (`#16`, `#18`)**: Phase 4 `/ux-design` specs (`design/ux/refining-window.md`,
+      `design/ux/talisman-screen.md`) and full implementation of `#16` Artifact Refining & `#18` Talismans from their
+      approved GDDs (replacing early stubs + adding the 8 R2–R4 prerequisite materials in `items_materials.json` /
+      `map_resources.json` with Continent 11 `S_own > 0` sourcing).
 - [ ] **Deferred combat records**: 31 multi-fighter / ally-counting records remain parked in
       `design/world/depth/builds/postponed-2026-11-26.json` until multi-fighter combat is built.
 - [ ] **Art backlog (parallel art session — do not touch here)**: 21 Spirit Beast portraits + 80 v2 trait medallions
@@ -122,20 +126,27 @@ Sources: `production/session-state/active.md`, `design/gdd/systems-index.md`,
   - [x] Đạo Đồ v5 filled content review (`design/dao-do/content-decisions.md` #1–35, approved; Metal 6/200 breakthrough notables intentionally kept sparse).
   - [x] Rule on the 2 remaining non-Darkness unscoped modifier lines (`red-debt-rite` -> `attack_pct 10 [bleed]`, `lone-branch-sword` -> `pierce_pct 4 []`).
   - [x] Resolve Stage 11 minor advisories (`the-pivot-does-not-turn` legacy `"still"` tag removed; 2 `levels` added for seats 214/184/193; 12 minor seats confirmed fixed in `cc1a2233`).
-- **Phase B — Complete GDD coverage & single holistic review gate (in progress)**
+- **Phase B — Complete GDD coverage & single holistic review gate (start here next session)**
   - [x] Reverse-document & `full` `/design-review` the 7 core/plumbing systems (`#1–5`, `#33`, `#36` — all 7 `APPROVED` R3/R4, `0` blocking, 2026-11-28/29; see `production/session-logs/decision-log.md` for the 36 `INTENT UNKNOWN` OQs awaiting author ratification and consolidated P0/P1 code-defect / ADR backlog).
-  - [ ] Author ratification of the 36 `INTENT UNKNOWN` OQs across `#1–5`, `#33`, `#36`, plus triage/remediation of P0/P1 shipped code defects & ADR gaps (`Required ADR #1`, `Required ADR #5`, `ADR-0002` D4, `ADR-0005`, `ADR-0006`, `ADR-0007`, `ADR-0008:111`).
-  - [ ] Author `#34` Localization & Hán-Việt Glossary GDD.
-  - [x] Redesign & `APPROVED` `#16` Artifact Refining (R4 `full`, `0` blocking) & `#18` Talismans (R5 `lean`, `0` blocking) — 2026-11-29.
-  - [ ] Design / reverse-document the 6 remaining built systems queued as redesign candidates (`#11`, `#19`, `#20`, `#24`, `#32`, `#35`).
-  - [ ] Optional: Great Projects GDD handoff (`production/plans/handoff-great-projects.md`).
-  - [ ] Run the single end-of-design review gate: `/consistency-check` + `/review-all-gdds`, followed by the Systems Design / Vertical Slice gates.
-- **Phase C — Unbuilt systems & perf**
-  - [ ] `#39` The Way (Đạo — draw the remaining 93 of 94 Ways & implement).
-  - [ ] `#38` Audio and `#34` Localization implementation.
-  - [ ] Spirit insects inside `#19`, side-tree tab for cultivation techniques & items, and the 4 out-of-fight Đạo Đồ Effects.
-  - [ ] Optional: integer-keyed combat hot loop (`design/gdd/power-rankings.md` OQ 9).
+  - [x] Redesign & `APPROVED` `#16` Artifact Refining (R4 `full`, `0` blocking) & `#18` Talismans (R5 `lean`, `0` blocking) — 2026-11-29 (commit `7b8db322`).
+  - [x] **`#19` Spirit Beasts & Spirit Insects (*Linh Thú & Linh Trùng*)** — redesigned in `design/gdd/spirit-beasts.md` (`CD-GDD-ALIGN APPROVED` 2026-11-29; UX flag `design/ux/beasts-window.md`; pending independent `/design-review` & commit).
+  - [x] **`#20` Market & Spirit Stone Economy** — reverse-documented + half-redesigned in `design/gdd/market.md` (`CD-GDD-ALIGN APPROVED` 2026-11-29; UX flag `design/ux/market-window.md`; closes provisional `#16`/`#18`/`#19` market links, `Công Pháp` Rule 18, `modifiers.md` `buy_price_pct`/`sell_price_pct`, and `#43` OQ 3; pending independent `/design-review` & commit).
+  - [ ] **`#11` Progression Edges** (*Thiên Mệnh*, *Cơ Duyên*, NPC edges) — currently quick spec `design/quick-specs/progression-and-edges.md`.
+  - [ ] **`#24` NPC Build Generation** — no GDD yet (v5 Đạo Đồ allocator + `#16` OQ #5 NPC simulated `natal_seasons`).
+  - [ ] **`#32` Achievements (*Thành Tựu*)** — currently quick spec `design/quick-specs/phu-luc-linh-thu-thanh-tuu.md`.
+  - [ ] **`#35` Guidance Layer** (Advisor, change line, tutorial role) — no GDD yet.
+  - [ ] **`#34` Localization & Hán-Việt Glossary** GDD (not started).
+  - [ ] *(Optional)* **Great Projects** GDD (`production/plans/handoff-great-projects.md`).
+  - [ ] **Author ratification of the 36 `INTENT UNKNOWN` OQs** across `#1–5`, `#33`, `#36` + triage/remediation of surfaced P0/P1 shipped code defects & ADR gaps (`Required ADR #1`, `Required ADR #5`, `ADR-0002` D4, `ADR-0005`, `ADR-0006`, `ADR-0007`, `ADR-0008:111`) in `production/session-logs/decision-log.md`.
+  - [ ] **Single end-of-design review gate:** `/consistency-check` + `/review-all-gdds` across all GDDs (including the 13 `Designed`/`In Review` systems: `#6–10`, `#13`, `#15`, `#23`, `#25`, `#27`, `#28`, `#30`, `#39`), followed by `/gate-check` (Systems Design / Vertical Slice gates).
+- **Phase C — UX specs, approved craft implementations, unbuilt systems & perf**
+  - [ ] **Phase 4 `/ux-design` specs** for the two newly approved workshops: `design/ux/refining-window.md` (`#16`) and `design/ux/talisman-screen.md` (`#18`).
+  - [ ] **Implement `#16` Artifact Refining & `#18` Talismans** from their approved GDDs (replacing early stubs + adding the 8 R2–R4 prerequisite materials in `items_materials.json` / `map_resources.json` with Continent 11 `S_own > 0` sourcing).
+  - [ ] **`#39` The Way (*Đạo*)** — draw the remaining 93 of 94 Ways & implement.
+  - [ ] **`#38` Audio** *(separate thread in progress)* and **`#34` Localization** implementation.
+  - [ ] **Spirit insects** inside `#19`, **side-tree tab** for cultivation techniques & items, and the **4 pending out-of-fight Đạo Đồ Effects**.
+  - [ ] *(Optional)* Integer-keyed combat hot loop (`design/gdd/power-rankings.md` OQ 9).
 - **Phase D — Art integration & release polish**
   - [ ] Verify and wire the 21 Spirit Beast portraits + 80 v2 trait medallions once finished by the parallel art session (**do NOT edit `assets/portraits/` outside the art session**).
-  - [ ] Optional: multi-fighter combat for the 31 parked records (`design/world/depth/builds/postponed-2026-11-26.json`).
+  - [ ] *(Optional)* Multi-fighter combat for the 31 parked records (`design/world/depth/builds/postponed-2026-11-26.json`).
   - [ ] Pre-release checklists (`/release-checklist`, `/launch-checklist`, art bible 7.9 deferred icon polish).

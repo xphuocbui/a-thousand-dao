@@ -1919,6 +1919,7 @@ formulas:
       - design/gdd/sects.md
       - design/gdd/item-database.md
       - design/gdd/trade-goods.md
+      - design/gdd/market.md
     variables:
       - V
       - P
@@ -3105,6 +3106,191 @@ formulas:
     output_range: "fixed-tier exempt from combat tier <= realm_index gate; opt-in OFF by default; unscaled by talisman_power_pct; subject to p_keep"
     expression: "than_hanh (T1, y=3, bv=40): flee_score + 20 or combat escape e_art = 0.55; an_than (T1, y=3, bv=42): hazard * 0.50 for stretches s <= 3 (1.0 after) or stealth + 25; suc_dia (T2, y=3, bv=215): tsp + 100 non-teleport piecewise up to 2.0 boosted seasons with alpha = clamp(0, 1)"
     notes: "Talismans F7. Fixed-tier World Utility templates (realm-gate exempt; y=3, bv=40/42/215): Swift-Step (than_hanh T1, dual-use Combat escape stack coupling, event-engine.md flee_score back-link owed), Concealment (an_than T1, Travel Formula E piecewise stretch cutoff s <= 3), Earth-Shrinking (suc_dia T2, Travel Formula D piecewise alpha-fraction clamp(0, 1) cutoff at 2.0 boosted seasons; combined Travel departure p_keep RNG draw order (1) suc_dia -> (2) an_than and universal multi-stack deduction order)."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: beast_slots_total
+    status: active
+    source: design/gdd/spirit-beasts.md
+    referenced_by:
+      - design/gdd/spirit-beasts.md
+      - design/gdd/dao-do.md
+      - design/gdd/modifiers.md
+    variables:
+      - max_beasts_base
+      - than_hon_per_extra_beast
+      - beast_slots
+      - cap16_extra_beasts
+    output_range: "[1, inf)"
+    expression: "max_beasts_base + floor(eff(than_hon) / than_hon_per_extra_beast) + max(0, floor(beast_slots)) + (cap16_extra_beasts if has_cap16 else 0)"
+    notes: "Spirit Beasts F1. Structural owned Spirit Beast slot count (max_beasts_base 1, than_hon_per_extra_beast 40, Cap #16 +2, rare beast_slots modifier)."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: swarm_control_budget
+    status: active
+    source: design/gdd/spirit-beasts.md
+    referenced_by:
+      - design/gdd/spirit-beasts.md
+      - design/gdd/combat.md
+      - design/gdd/dao-do.md
+    variables:
+      - than_thuc
+      - swarm_budget_per_level
+      - swarm_control_pct
+      - unit_load
+      - cross_realm_load_mult
+      - sovereign_load_mult
+    output_range: "[1, inf)"
+    expression: "B_swarm = max(1, floor(max(1.0, than_thuc) * (1 + 0.12 * L) * max(0.25, 1 + (swarm_control_pct + (50 if has_cap16 else 0)) / 100))); load_i = ceil(N_deploy,i * unit_load[t_i] * (3.0 if t_i > owner_realm else 1.0) * (0.85 if sovereign_i else 1.0))"
+    notes: "Spirit Beasts F1. Divine Sense (than_thuc) control budget governing deployed Spirit Insect swarms (unit_load [0.25, 0.5, 1.0, 2.0, 4.0]). Excess deployment trims deterministically in reverse colony order at compile."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: tame_chance
+    status: active
+    source: design/gdd/spirit-beasts.md
+    referenced_by:
+      - design/gdd/spirit-beasts.md
+      - design/gdd/modifiers.md
+      - design/gdd/npc-traits.md
+    variables:
+      - tame_base
+      - than_hon_neutral
+      - than_hon_per_point
+      - tame_per_level
+      - taming_success
+    output_range: [0.02, 0.95]
+    expression: "p_raw = clamp(0.15 + (eff(than_hon) - 50) * 0.004 + L * 0.05 + (0.05 if craft:beasts else 0), 0.02, 0.80); tame_chance = clamp(1 - (1 - p_raw) / (1 + max(0, S_tame) / 100) + min(0, S_tame) / 100, 0.02, 0.95)"
+    notes: "Spirit Beasts F2. Wild beast taming (refuses wild beasts with beast_realm > owner_realm). Failure-divider structure shared with Beast Advancement (adv_base [0.55..0.25]) and Insect Devouring Evolution (evolve_base [0.65..0.35]) plus +4 * pen_eff."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: beast_combat_share
+    status: active
+    source: design/gdd/spirit-beasts.md
+    referenced_by:
+      - design/gdd/spirit-beasts.md
+      - design/gdd/combat.md
+      - design/gdd/dao-do.md
+    variables:
+      - base_share_b
+      - companion_power_pct
+      - bond_years
+      - loyalty_mult
+      - injured_seasons
+    output_range: [0.0, 1.0]
+    expression: "natal_bond_pct = 5 * sqrt(bond_years); share_b = B_p[r_b] * stage_mult[stage_b] * base_share_b * (1 + (companion_power_pct + natal_bond_pct + cap17_natal_bonus) / 100) * loyalty_mult * (0.70 if injured else 1.0); c_comp,b = min(1.0, share_b / (B_p[r_owner] * stage_mult[stage_owner]))"
+    notes: "Spirit Beasts F3. Feeds Combat Formulas J companion_hit (c_comp_cap 1.0); Blood-Soul Contract Natal Beast grows uncapped 5 * sqrt(bond_years); Cap #17 lifts strongest/Natal base_share from 0.5 to 1.0 (+20% synergy bonus when combined with Natal)."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: feed_discount
+    status: active
+    source: design/gdd/spirit-beasts.md
+    referenced_by:
+      - design/gdd/spirit-beasts.md
+      - design/gdd/cave-abode.md
+      - design/gdd/regional-economy-trade.md
+    variables:
+      - Moc
+      - pen_eff
+      - feed_cut_asym
+      - feed_cut_half
+    output_range: [0.0, 0.45]
+    expression: "feed_cut_raw = max(0, max(0, Moc) * 0.0025 + pen_eff * 0.03 + (0.20 if craft:beasts else 0)); feed_cut = 0.45 * feed_cut_raw / (feed_cut_raw + 0.45)"
+    notes: "Spirit Beasts F4. Asymptotic (< 45%) feeding and evolution fuel discount for Wood purity, Cave Abode beast_pen, and craft:beasts traits. All player beast/swarm stone costs book to MoneyLedger.player_pay(..., 'burn_craft')."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: swarm_combat
+    status: active
+    source: design/gdd/spirit-beasts.md
+    referenced_by:
+      - design/gdd/spirit-beasts.md
+      - design/gdd/combat.md
+      - design/gdd/effects.md
+    variables:
+      - N_deploy
+      - N_ref
+      - c_swarm_base
+      - companion_power_pct
+      - companion_speed_pct
+    output_range: "c_comp in (0, 1.0], cd >= 0.5 s, payload_scale > 0 uncapped"
+    expression: "S_N = (N_deploy / N_ref[t])^0.35; c_comp,swarm = min(1.0, 0.45 * (U[t] / U[r_owner]) * min(1.5, S_N) * (1 + companion_power_pct / 100) * (1.15 if sovereign else 1.0)); cd_swarm = max(0.5, (species_cd_mult * 1.0) / ((1 + 0.25 * ln(1 + S_N)) * max(0.01, 1 + companion_speed_pct / 100))); payload_scale = S_N * (1.15 if sovereign else 1.0)"
+    notes: "Spirit Beasts F5. Compiles deployed Spirit Insect colonies into FighterProfile.companions (c_comp_cap 1.0 preserved; N_ref [50, 120, 300, 750, 1800]; species on-hit Effect payloads scale with payload_scale across 8 species)."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: vitality_mitigation
+    status: active
+    source: design/gdd/spirit-beasts.md
+    referenced_by:
+      - design/gdd/spirit-beasts.md
+      - design/gdd/modifiers.md
+      - design/gdd/npc-traits.md
+    variables:
+      - companion_health_pct
+      - base_loss
+      - base_injure
+    output_range: "V_mit in (0, 4.0], loss_rate in [0, 0.60], p_injure in [0, 0.90]"
+    expression: "V_mit = 1.0 / max(0.25, 1.0 + companion_health_pct / 100.0); loss_rate = clamp(base_loss[outcome] * V_mit, 0, 0.60); p_injure = clamp(base_injure[outcome] * V_mit, 0, 0.90)"
+    notes: "Spirit Beasts F6. Repurposes companion_health_pct as Companion Vitality/Endurance preserving pool-less Combat Rule 19; applies strictly after real fights on narrow win (<50% HP), flee, or loss (0 on clean wins, rating sims, and spars)."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: market_retail_modifiers
+    status: active
+    source: design/gdd/market.md
+    referenced_by:
+      - design/gdd/market.md
+      - design/gdd/modifiers.md
+      - design/gdd/regional-economy-trade.md
+    variables:
+      - b_pct
+      - s_pct
+      - buy_discount_asym
+      - sell_bonus_asym
+      - P_buy_same_place
+    output_range: "m_buy in (0.70, inf), m_sell in [0.50, 1.35), 1 <= P_sell_final <= P_buy"
+    expression: "m_buy = 1 - 0.30*(-b/100)/((-b/100)+0.30) if b<0 else 1+b/100; m_sell = 1 + 0.35*(s/100)/((s/100)+0.35) if s>0 else max(0.50, 1+s/100); P_sell_final = min(P_sell_raw, max(1, floor(0.95 * P_buy_same_place)))"
+    notes: "Market F1. Applies buy_price_pct and sell_price_pct to finished/specialty goods only (raw bulk spread untouched); wires live sect standing st and clamps off-continent charm to +-0.20; guarantees zero same-place arbitrage."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: bulk_trade_total
+    status: active
+    source: design/gdd/market.md
+    referenced_by:
+      - design/gdd/market.md
+      - design/gdd/regional-economy-trade.md
+    variables:
+      - k
+      - q_sold_start
+      - V_unit
+    output_range: "[k, inf)"
+    expression: "total_buy(k) = k * P_buy; total_sell(k) = sum_{j=0..k-1} sell_price_at(q_sold_start + j * V_unit, V_unit)"
+    notes: "Market F2. Exact iterative Formula G slippage on bulk sells prevents single-click slippage bypass; atomic pool-balance check before transfer."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: phu_bao_collector_payout
+    status: active
+    source: design/gdd/market.md
+    referenced_by:
+      - design/gdd/market.md
+      - design/gdd/talismans.md
+      - design/gdd/trade-goods.md
+    variables:
+      - V_pb
+      - Dp_talisman4
+      - pool_balance
+    output_range: "0 (refused) or [1, min(pool_balance, floor(0.60 * V_pb))]"
+    expression: "offer_raw = max(1, floor(V_pb * 0.60 * slip_eff)); Branch 1 off-continent = offer_raw; Branch 2 marketless = 0; Branch 3 on-continent market = min(floor(pool_balance), offer_raw) if floor(pool_balance) >= 1 else 0"
+    notes: "Market F4, synced with Talismans F5. Private collector resale for unbound Phù Bảo (sr_fin 0.60, mg_sell 1.0, charm 0, st 0, tar_in 0; never mutates (talisman, 4) sell_pl/S/q_sold)."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: decompose_lt
+    status: active
+    source: design/gdd/market.md
+    referenced_by:
+      - design/gdd/market.md
+      - design/gdd/regional-economy-trade.md
+    variables:
+      - n
+    output_range: "lossless 4-tuple (cuc, thuong, trung, ha)"
+    expression: "cuc = floor(n/1000000); thuong = floor((n%1000000)/10000); trung = floor((n%10000)/100); ha = n%100"
+    notes: "Market F5. Closes Regional Economy OQ 3: pure presentation-only 100x Spirit Stone display denominations over single integer linh_thach currency."
     added: 2026-11-29
     revised: "2026-11-29"
 constants:
@@ -6737,6 +6923,7 @@ constants:
     referenced_by:
       - design/gdd/combat.md
       - design/gdd/effects.md
+      - design/gdd/spirit-beasts.md
       - design/gdd/modifiers.md
     value: 0.5
     unit: share
@@ -7164,5 +7351,104 @@ constants:
     value: {cultivation_speed_pct: -30, success_seasons: 4, fail_seasons: 2, blocks_new_sealing: true}
     unit: "Effect (#41)"
     notes: "Talismans rule 5d, F5. Timed Effect #41 applied after the final (2nd/3rd/4th) Phù Bảo sealing season tick sets seasons_remaining = 0, pending_resolution = true (non-fatal blocking-event Continue -> Drawn applies full 4/2 seasons; Cancel or GameSession._end_life() death -> Cancelled with 0 exhaustion); applies -30% cultivation_speed_pct and blocks starting a new Phù Bảo seal."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: beast_slots
+    status: active
+    source: design/gdd/spirit-beasts.md
+    referenced_by:
+      - design/gdd/spirit-beasts.md
+      - design/gdd/modifiers.md
+      - design/gdd/character-stats.md
+      - design/gdd/dao-do.md
+    value: {max_beasts_base: 1, than_hon_per_extra_beast: 40, w_price_rare: 15}
+    unit: slots (F, rare)
+    notes: "Spirit Beasts rule 5, 11, F1. Closes Pending 'Beast slots' key in modifiers.md:412; +1 owned Spirit Beast slot per point."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: taming_success
+    status: active
+    source: design/gdd/spirit-beasts.md
+    referenced_by:
+      - design/gdd/spirit-beasts.md
+      - design/gdd/modifiers.md
+      - design/gdd/character-stats.md
+    value: {w_price: 0.3, pen_per_level: 4}
+    unit: failure-divider points (I)
+    notes: "Spirit Beasts rule 11, F2. Closes Pending 'taming' key in modifiers.md OQ 4; failure-chance divider in wild taming, Beast Advancement, and Spirit Insect Devouring Evolution."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: swarm_control_pct
+    status: active
+    source: design/gdd/spirit-beasts.md
+    referenced_by:
+      - design/gdd/spirit-beasts.md
+      - design/gdd/modifiers.md
+      - design/gdd/character-stats.md
+      - design/gdd/dao-do.md
+    value: {min_mult: 0.25, cap16_bonus_pct: 50, w_price: 0.35}
+    unit: percent (I)
+    notes: "Spirit Beasts rule 5, 11, F1. Scales Divine Sense Swarm Control Budget B_swarm; Cap #16 grants +50%."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: beast_pen
+    status: active
+    source: design/gdd/spirit-beasts.md
+    referenced_by:
+      - design/gdd/spirit-beasts.md
+      - design/gdd/cave-abode.md
+    value: {stat: "beast_pen", slots: 1, cost_lt: 250, cost_growth: 2.4, upkeep: 4, fade_seasons: 4, seasons_per_level: 0, materials_per_level: 1, rarity_min: 2, growth_pct_per_level: 12, taming_per_level: 4, feed_cut_per_level: 0.03, extra_colony_slots: 1}
+    unit: Cave Abode layer-1 work
+    notes: "Spirit Beasts rule 4, F2-F5. Uncapped 1-slot upkept Cave Abode work (Linh Thú Viên) with two-step CaveAbode.eff_level pre-guard (at_home, not left, level > 0), non-portable under Cap #14, MapWorks Rule 14 purse deduction (no burn_abode), 0 dormancy decay at home."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: cross_realm_companion_bounds
+    status: active
+    source: design/gdd/spirit-beasts.md
+    referenced_by:
+      - design/gdd/spirit-beasts.md
+      - design/gdd/combat.md
+      - design/gdd/dao-do.md
+    value: {max_realm_delta: 1, cross_realm_feed_mult: 2.5, cross_realm_load_mult: 3.0, cross_realm_loyalty_min: 60, swarm_backlash_cull: 0.15, swarm_backlash_heart_demon: 5}
+    unit: cross-realm companion safeguards
+    notes: "Spirit Beasts rule 5, 7, 8, 11. Allows +1 realm (never +2) for a Natal Spirit Beast, Cap #17 strongest beast, or devour-evolved Spirit Insect Colony, gated by 2.5x feed, 3.0x Swarm Control Load, loyalty >= 60 unrest floor, and Swarm Backlash."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: buy_price_pct
+    status: active
+    source: design/gdd/market.md
+    referenced_by:
+      - design/gdd/market.md
+      - design/gdd/modifiers.md
+      - design/gdd/character-stats.md
+    value: {asymptotic_floor_mult: 0.70, half_point: 0.30, w_price: 0.3, finished_only: true}
+    unit: "percent (I, lower=better)"
+    notes: "Market rule 6, F1. Closes Pending buy_price_pct in modifiers.md:453; applies to finished & specialty retail goods only (raw bulk untouched), asymptotically bounded above 0.70x."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: sell_price_pct
+    status: active
+    source: design/gdd/market.md
+    referenced_by:
+      - design/gdd/market.md
+      - design/gdd/modifiers.md
+      - design/gdd/character-stats.md
+    value: {asymptotic_ceil_mult: 1.35, min_mult: 0.50, half_point: 0.35, same_place_buy_cap_frac: 0.95, w_price: 0.3, finished_only: true}
+    unit: "percent (I, higher=better)"
+    notes: "Market rule 6, F1. Closes Pending sell_price_pct in modifiers.md:454; applies to finished & specialty retail goods only, clamped by same-place anti-arbitrage guard P_sell <= max(1, floor(0.95 * P_buy))."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: settlement_shelf_profile
+    status: active
+    source: design/gdd/market.md
+    referenced_by:
+      - design/gdd/market.md
+      - design/gdd/artifact-refining.md
+      - design/gdd/formations.md
+      - design/gdd/talismans.md
+      - design/gdd/spirit-beasts.md
+    value: {village_max_tier: 1, town_max_tier: 2, city_max_tier: 3, great_seat_max_tier: 4, ban_breakthrough_pills: true, ban_pha_canh: true}
+    unit: settlement shelf tiers
+    notes: "Market rule 4, F3. Replaces player-realm scaling on yearly finished shelves; adds Grade-1 artifact_blueprint, T0-T1 diagram_manual, tiered talismans (excluding pha_canh), and city/great-seat beast_egg & insect_brood; bans breakthrough pills, main herbs, and living beasts/colonies."
     added: 2026-11-29
     revised: "2026-11-29"
