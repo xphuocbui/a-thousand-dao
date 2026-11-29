@@ -129,11 +129,11 @@ loss, and so the Achiever's urge to collect has a home.
 **Achievements**
 
 11. Achievements (`design/gdd/achievements.md`, `#32`) stay as built (earned in Fated-birth, uncheated lives, kept across lives) and count in both modes; a
-    successor's deeds count like any life's, subject to `achievements.md` Rule 5's Continue-heir anti-exploit gate (mirroring Formula A's `start_realm_this_life`). **A small set of One Life achievements** (user decision 2026-11-21:
+    successor's deeds count like any life's, subject to `achievements.md` Rule 5's Continue-heir anti-exploit gate (mirroring Formula A's `start_realm_this_life`) and Ruling A2 `fated_continue_generation` for `ke_thua_tam_dai`. **A small set of One Life achievements** (user decision 2026-11-21:
     prestige, marked `one_life` in `meta_achievements.json`) is earned only in a One Life playthrough with a non-empty OS-entropy `playthrough_id` (empty-ID denial, `achievements.md` Rule 3) whose save has
     not been reloaded past a death: loading a save whose `playthrough_id` already has a Lives entry in the Codex (each
     Lives entry records its `playthrough_id`) marks that save `death_reloaded`, and a marked save earns no One Life
-    achievement. Achievements also display as the 11th *Thiên Thư* tab in `CodexWindow` with `counts_for_karma: false` (`achievements.md` Rule 10).
+    achievement. Achievements also display as a synthetic 11th *Thiên Thư* tab appended by `GameQuery.codex_view()` (not stored in `meta_codex.json` or `CodexStore`) with `counts_for_karma: false` (`achievements.md` Rule 10).
 
 ### States and Transitions
 
@@ -166,7 +166,7 @@ A Codex entry never goes back down; karma never goes below 0.
 | **Spirit Beasts** (#19) | in / out | `Codex._authored_catalogue(BOOK_BEASTS)` (21 authored beasts + 8 Beast Families + 8 Insect Species); Continue-mode deterministic inheritance (`<= min(4, heir.realm_index + 1)`, heir Cap `#17` + `+1` beast guard, `heirloom_locked` dormancy exemption) and Rebirth wild release | Spirit Beasts (`spirit-beasts.md`) |
 | **Market** (#20) | in / out | One-Life vs. Continue auction escrow & Claim Box death handling (`on_person_death` strictly before `_settle_player_purse`) and post-merge `_codex_note_item` | Market (`market.md`) |
 | **Spiritual Roots** (#6) | in | Variant roots seen and owned; formation conditions shown | Spiritual Roots |
-| **Achievements** (#32) | in / out | Shared Fated + uncheated writing gate; Rule 5 Continue-heir anti-exploit mirroring Formula A `start_realm_this_life`; Rule 10 11th *Thiên Thư* tab (`counts_for_karma: false`); OS-entropy `playthrough_id` + empty-ID denial | Achievements (`achievements.md`) |
+| **Achievements** (#32) | in / out | Shared Fated + uncheated writing gate; Rule 5 Continue-heir anti-exploit mirroring Formula A `start_realm_this_life`; Ruling A2 `fated_continue_generation` (`ke_thua_tam_dai`); Rule 10 synthetic 11th *Thiên Thư* tab appended by `GameQuery.codex_view()` (`counts_for_karma: false`, not stored in `meta_codex.json` or `CodexStore`); OS-entropy `playthrough_id` + empty-ID denial | Achievements (`achievements.md`) |
 | **Guidance Layer** (#35), **Debug Terminal** (#36), **Game UI** (#37) | out | Codex knowledge shown in the advisor (`Designed (guidance-layer.md)`), Debug Terminal (`debug-terminal.md:428`, `decision-log.md:213`), craft lists and the map, marked as remembered | Guidance, Terminal, UI |
 
 ## Formulas
@@ -296,7 +296,7 @@ never adds stat power beyond what a lucky Fated roll gives.
 | Market (#20) | Soft | One-Life vs. Continue auction escrow & Claim Box death handling (`on_person_death` strictly before `_settle_player_purse`) and post-merge `_codex_note_item` | Yes (`market.md`) |
 | Spiritual Roots (#6) | Soft | Variant roots and their formation conditions | Yes |
 | Sects & Missions (#26) | Soft | Succession of a sect the player led; a lineage rebirth's sect | Yes |
-| Achievements (#32) | Soft | Shared Fated + uncheated gate; Rule 5 Continue-heir anti-exploit mirroring Formula A `start_realm_this_life`; Rule 10 11th *Thiên Thư* tab (`counts_for_karma: false`); OS-entropy `playthrough_id` + empty-ID denial | Yes (`achievements.md`) |
+| Achievements (#32) | Soft | Shared Fated + uncheated gate; Rule 5 Continue-heir anti-exploit mirroring Formula A `start_realm_this_life`; Ruling A2 `fated_continue_generation` (`ke_thua_tam_dai`); Rule 10 synthetic 11th *Thiên Thư* tab appended by `GameQuery.codex_view()` (`counts_for_karma: false`, not stored in `meta_codex.json` or `CodexStore`); OS-entropy `playthrough_id` + empty-ID denial | Yes (`achievements.md`) |
 
 **Downstream (they read this system)**
 
@@ -308,7 +308,7 @@ never adds stat power beyond what a lucky Fated roll gives.
 | NPC Relationships (#46) | Soft | Its Open Question 5 (successor play) is answered by rule 4 |
 
 **Back-links written 2026-11-21 (updated for Group-2 GDDs):** NPC Relationships Open Question 5 (answered by rule 4); Achievements (the shared
-gate, the `one_life` set, `death_reloaded`, Rule 5 Continue-heir anti-exploit mirroring Formula A `start_realm_this_life`, Rule 10 11th *Thiên Thư* tab with `counts_for_karma: false`, and OS-entropy `playthrough_id` + empty-ID denial; `design/gdd/achievements.md`); Progression Edges
+gate, the `one_life` set, `death_reloaded`, Rule 5 Continue-heir anti-exploit mirroring Formula A `start_realm_this_life`, Ruling A2 `fated_continue_generation` (`ke_thua_tam_dai`), Rule 10 synthetic 11th *Thiên Thư* tab appended by `GameQuery.codex_view()` with `counts_for_karma: false` and not stored in `meta_codex.json` or `CodexStore`, and OS-entropy `playthrough_id` + empty-ID denial; `design/gdd/achievements.md`); Progression Edges
 (the successor's perk pick, two-step reload-safe `pending_perk_offer`/`commit_perk()` and `perks`/`unheld_perks`/`total_perks` view emission per Rule 4, talismans only for a reborn, the heir's birth mode;
 `design/gdd/progression-edges.md`); Event Engine (the past-life pool); NPC Traits (an heir's traits);
 Living World Tick (the estate and the rebirth ticks); World Generation (stable ids and candidate sites).
@@ -352,7 +352,7 @@ short chronicle of the years passing (the news of those years), so the gap reads
 | Rule 4 | Rule 13 (inheritance), Open Question 5 | `npc-relationships.md` | Ties at the death; successor play |
 | Rule 4 | Rule 9 (death and estate); closed-door ticks, AC-LW-40 | `living-world-tick.md` | The estate; the rebirth gap |
 | Rule 5 | Destiny perk, edge parts 1–4; Rule 4 two-step reload-safe `pending_perk_offer`/`commit_perk()` and `perks`/`unheld_perks`/`total_perks` view emission | `design/gdd/progression-edges.md` | What a successor gets |
-| Rules 7, 9, 11 | Achievements' file and gate; Rule 5 Continue-heir anti-exploit (`start_realm_this_life`); Rule 10 11th *Thiên Thư* tab (`counts_for_karma: false`); OS-entropy `playthrough_id` + empty-ID denial | `design/gdd/achievements.md` | The same profile pattern and gate |
+| Rules 7, 9, 11 | Achievements' file and gate; Rule 5 Continue-heir anti-exploit (`start_realm_this_life`); Ruling A2 `fated_continue_generation` (`ke_thua_tam_dai`); Rule 10 synthetic 11th *Thiên Thư* tab appended by `GameQuery.codex_view()` (`counts_for_karma: false`, not stored in `meta_codex.json` or `CodexStore`); OS-entropy `playthrough_id` + empty-ID denial | `design/gdd/achievements.md` | The same profile pattern and gate |
 | Rule 8; Dependencies | Repeatable named `artifact_blueprint`s (`#16`) & rare `talisman_pattern`s (`#18`) | `artifact-refining.md`, `talismans.md` | Codex discovery tracking |
 | Rule 8; Dependencies | `Codex._authored_catalogue(BOOK_BEASTS)` (21 authored beasts + 8 Beast Families + 8 Insect Species); Continue inheritance & Rebirth wild release | `spirit-beasts.md` | Beast book & succession |
 | Rules 3, 4; Dependencies | One-Life vs. Continue auction escrow & Claim Box death handling (`on_person_death` strictly before `_settle_player_purse`) + post-merge `_codex_note_item` | `market.md` | Death settlement & discovery |

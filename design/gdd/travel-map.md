@@ -798,7 +798,7 @@ has a hazard of 0.6 × 0.15 + 0.4 × 0.70 = **0.37** a season.
 
 The sense_radius formula is defined as: `r = min(r_max, round(r_k · sqrt(DS / DS_ref)))`
 
-The detect formula is defined as: `p_detect = DS / (DS + H)` ; with `co_duyen_pct` Channel 3 (`design/gdd/progression-edges.md` Rule 7 & F4): `m_disc = clamp(1 + 0.5 × max(0, co_duyen_pct) / 100, 1.0, 2.0)` and `p_detect_eff = min(0.99, p_detect × m_disc)` (used in `P_season` and `P_tile` whenever `co_duyen_pct > 0`).
+The detect formula is defined as: `p_detect = DS / (DS + H)` ; with `co_duyen_pct` Channel 3 (`design/gdd/progression-edges.md` Rule 7 & F4): `m_disc = clamp(1 + 0.5 × max(0, co_duyen_pct) / 100, 1.0, 2.0)` and `p_detect_eff = p_detect` when `m_disc <= 1.0`, else `min(max(p_detect, 0.99), p_detect × m_disc)` (used in `P_season` and `P_tile`).
 
 The search_chance formula is defined as: `P_season = 1 − exp(−q · (v_wild_eff / c_area) · (2r + 1) · p_detect_eff / A)`; a false clue gives 0, which the engine knows and never shows.
 
@@ -816,7 +816,7 @@ The tile_search formula is defined as: `P_tile = 1 − (1 − p_detect_eff)^n_ro
 | v_wild_eff, c_area | float | 18 × speed factor; 1–2.5 | calculated; data file | Search speed and the area's mean tile cost (D) |
 | n_rolls | int | 3 | data file (`tile_search_rolls`) | Rolls for a season spent searching one tile |
 | fly_detect_mult | float | 0.5 | data file | A flier passing over a tile *(guess)* |
-| m_disc, p_detect_eff | float | 1.0–2.0; 0–0.99 | calculated (`progression-edges.md` Rule 7 & F4 Channel 3) | Secret-realm / hidden-spot discovery multiplier from `co_duyen_pct` (`m_disc = clamp(1 + 0.5 × max(0, co_duyen_pct)/100, 1.0, 2.0)`, `p_detect_eff = min(0.99, p_detect × m_disc)`) |
+| m_disc, p_detect_eff | float | 1.0–2.0; 0–max(p_detect, 0.99) (< 1.0) | calculated (`progression-edges.md` Rule 7 & F4 Channel 3) | Secret-realm / hidden-spot discovery multiplier from `co_duyen_pct` (`m_disc = clamp(1 + 0.5 × max(0, co_duyen_pct)/100, 1.0, 2.0)`, `p_detect_eff = p_detect when m_disc <= 1.0, else min(max(p_detect, 0.99), p_detect × m_disc)`) |
 
 **Output Range:** each chance is 0 up to, never reaching, 1, so the deepest caches stay hidden from the weak. The square
 root compresses divine sense's ×100 range over the realms to about ×6 in radius.
@@ -1162,7 +1162,7 @@ late in life; that shifts how many reach Nascent Soul and Hóa Thần (about 27 
 | Config (#1), Sim Core (#2), Save/Load (#5) | Hard | `world_map.json`, `map_resources.json`, `map_works.json`; seeded streams for the per-game rolls; full 20-table snapshot persistence (`TR-save-003` reconciled to ratified `save-load.md` OQ `#4` Option A, Required ADR #1) | Approved (`data-driven-config.md`, `deterministic-sim-core.md`, `save-load.md`) |
 | Spiritual Roots (#6) | Hard | Purities, owned and road-raised, for the element match | GDD in review (`design/gdd/linh-can.md`); lists this system |
 | Character Stats (#7) | Hard | `travel_speed_pct`, divine sense, realm, `density_bonus`, `co_duyen_pct` | GDD in review; lists this system |
-| Progression Edges (#11) | Soft | Secret-realm / hidden-spot discovery multiplier Channel 3 (`m_disc = clamp(1 + 0.5 × max(0, co_duyen_pct)/100, 1.0, 2.0)`, `p_detect_eff = min(0.99, p_detect × m_disc)`, Formula F) | Designed (`design/gdd/progression-edges.md` Rule 7 & F4) |
+| Progression Edges (#11) | Soft | Secret-realm / hidden-spot discovery multiplier Channel 3 (`m_disc = clamp(1 + 0.5 × max(0, co_duyen_pct)/100, 1.0, 2.0)`, `p_detect_eff = p_detect when m_disc <= 1.0, else min(max(p_detect, 0.99), p_detect × m_disc)`, Formula F) | Designed (`design/gdd/progression-edges.md` Rule 7 & F4) |
 | Sects & Missions (#26) | Soft | Who holds regions, sites and arrays; who may rent or use them; tax and conflict | Approved (`design/gdd/sects.md`, amended 2026-11-25) |
 | Formations (#17) | Soft | Gathering formations as works on layers 1 and 2 | Approved (`design/gdd/formations.md`) |
 | Event Engine (#23) | Soft | Encounters, clue items, secret realm openings, scars | Designed (`design/gdd/event-engine.md`) |

@@ -1035,7 +1035,7 @@ except for the rule 12 preview, which is a read.
 build's gear list, `1 + realm index` pieces at most 3, that sets are sized to, and that signature items start with
 their authored holders; its export check should refuse a gear list of the wrong length), the Effects System (full-set
 Effects as a new host, and rule 20g's no-environment and no-caps limits), the Modifier System (set bonus lines with
-source `set:<id>`), Combat (set lines read at loadout compile) and NPC Builds when its GDD is written (equipping a held
+source `set:<id>`), Combat (set lines read at loadout compile) and NPC Builds (`npc-builds.md`, equipping a held
 set piece at a breakthrough). World Generation becomes a two-way dependency: it already lists this system for rule 20d.
 *(Written 2026-11-25 in World Generation, Effects, the Modifier System and Combat; synced 2026-11-29 in Designed `npc-builds.md` Rules 4d & 6b.)*
 

@@ -67,14 +67,24 @@ last_updated: "2026-11-29"
 #   (health, damage, drops, faction, etc.)
 
 entities:
-  - name: natal_attuned_season
+  - name: natal_base_seasons
     status: active
     source: design/gdd/npc-builds.md
     referenced_by:
       - design/gdd/npc-builds.md
       - design/gdd/artifact-refining.md
       - design/gdd/save-load.md
-    notes: "Persisted integer season index on Core Formation+ (r >= 2) NPC people records for zero-write lazy Natal Treasure tenure evaluation (closes #16 OQ #5; -1 when unbound)."
+    notes: "Persisted int >= 0 on Core Formation+ (r >= 2) NPC people records holding banked effective Natal Treasure nourishment seasons prior to the current active segment (0 when unbound; closes #16 OQ #5)."
+    added: 2026-11-29
+    revised: ""
+  - name: natal_anchor_season
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/artifact-refining.md
+      - design/gdd/save-load.md
+    notes: "Persisted int <= now_season (or -1 when unbound/paused) on Core Formation+ (r >= 2) NPC people records marking the absolute season index when the current active Natal nourishment segment began."
     added: 2026-11-29
     revised: ""
   - name: natal_sig_bucket
@@ -94,9 +104,9 @@ entities:
       - design/gdd/talismans.md
       - design/gdd/combat.md
       - design/gdd/save-load.md
-    notes: "NPC real-fight talisman pouch (1-2 normal templates, 1-3 qty, zero Phu Bao) for phu_luc >= 1 or talisman_maker NPCs; compiled by CombatService for live fights and strictly excluded from #44 Power Rankings."
+    notes: "NPC real-fight talisman pouch (1-2 normal templates, 1-3 qty, zero Phu Bao) for phu_luc >= 1 or talisman_maker NPCs; compiled by CombatService for live fights, excluded from #44 Power Rankings and #30 Rule 9 Barter/Auction offers (still lootable via items_on_death), with obsolete stacks replaced cleanly on breakthrough replenish."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: alloc_timeout_count
     status: active
     source: design/gdd/npc-builds.md
@@ -3443,14 +3453,15 @@ formulas:
       - slot_than_thuc
       - artifact_slot_sense_step
       - ds_ref
-      - artifact_slots_total
+      - artifact_slots_sheet
+      - artifact_slots_base_items
       - cap2_slots
       - cap3_slots
     output_range: "n_start in {1, 2, 3}; slots_runtime >= 5 (uncapped above)"
-    expression: "n_start(r) = min(artifacts_base + r * artifacts_per_realm, artifacts_max); extra_limit(c) = max(0, extra_slots_by_realm[r] + floor(slot_than_thuc(c) / (artifact_slot_sense_step * ds_ref[r]) + 1e-9) + artifact_slots_total + cap2_slots + cap3_slots); slots_runtime(c) = 5 + extra_limit(c)"
-    notes: "NPC Builds F1, Rule 4d. Closes #13 OQ #26: 1/2/3 applies strictly to worldgen starting gear budget, while runtime equip capacity uses player Rule 11 EquipSlots capacity under scale-without-caps.md."
+    expression: "n_start(r) = min(artifacts_base + r * artifacts_per_realm, artifacts_max); extra_base(c) = max(0, extra_slots_by_realm[r] + floor(slot_than_thuc(c) / (artifact_slot_sense_step * ds_ref[r]) + 1e-9) + artifact_slots_sheet + cap2_slots + cap3_slots); extra_limit(c) = max(0, extra_base(c) + artifact_slots_base_items); slots_runtime(c) = 5 + extra_limit(c)"
+    notes: "NPC Builds F1, Rule 4d. Closes #13 OQ #26: 1/2/3 applies strictly to worldgen starting gear budget, while runtime equip capacity matches equip_slots.gd:93, 136 (clamping extra_base at 0 before adding artifact_slots_base_items) under scale-without-caps.md."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: npc_technique_tier_and_layer_cap
     status: active
     source: design/gdd/npc-builds.md
@@ -3468,10 +3479,10 @@ formulas:
       - tech_layers_per_realm
       - L_max
     output_range: "tier_roll in {0, 1, 2, 3}; layer_cap in [1, L_max]"
-    expression: "lib = tier_per_level * sect_hall(db, sect_id, 'scripture_pavilion'); tier_roll = clamp(floor(r * cong_phap_tier_per_realm + u + lib), 0, cong_phap_tier_max); layer_cap = min(tech_layers_per_realm * (r + 1), L_max)"
+    expression: "lib = tier_per_level * sect_hall(db, sect_id, 'scripture_pavilion'); tier_roll = clamp(floor(r * cong_phap_tier_per_realm + u + lib), 0, cong_phap_tier_max); layer_cap = clamp(tech_layers_per_realm * (r + 1), 1, L_max)"
     notes: "NPC Builds F2, Rules 2b & 3d. WorldBuilder & WorldTicker._intake ensure scripture_pavilion tally_halls runs before _equip_build so lib > 0 is live."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: npc_dao_do_frontier_score
     status: active
     source: design/gdd/npc-builds.md
@@ -3489,9 +3500,9 @@ formulas:
       - tree_alloc_max_pops
     output_range: "score(nd) in [0.25, ~25.0]"
     expression: "focus_match(nd, focus) = (int(nd.area_kind) == AREA_CHAOS and 'hon_don' in focus) or any(f in nd.area_ids or f in keys(nd.grants) for f in focus); score(nd) = kind_score(nd.kind) * (tree_focus_weight if focus_match else 1.0) * node_scale(nd, linh_can, gd) + u * tree_score_jitter"
-    notes: "NPC Builds F3, Rules 5a-c. Fixes AREA_CHAOS focus matching, applies Dao Do Rule 4 purity_mult via cached node_scale, filters npc:false Effects (AC-EF-34) & Cap #16/#17 mutual exclusivity, and enforces wall-clock/pop safety caps."
+    notes: "NPC Builds F3, Rules 5a-c. Fixes AREA_CHAOS focus matching, applies Dao Do Rule 4 purity_mult via cached node_scale with scales cache invalidation on road grants or st.gate flip and lazy scoring of parked Chaos node IDs upon unpark, filters npc:false Effects (AC-EF-34) & Cap #16/#17 mutual exclusivity, and enforces wall-clock/pop safety caps."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: npc_progression_deltas_and_skills
     status: active
     source: design/gdd/npc-builds.md
@@ -3526,15 +3537,16 @@ formulas:
       - age_min_by_realm
       - seasons_per_year
       - now_season
-      - natal_attuned_season
+      - natal_base_seasons
+      - natal_anchor_season
       - natal_tenure_frac
       - natal_sig_step
       - cap3_mult
     output_range: "natal_seasons_eff >= 0; natal_mult >= 1.000; natal_sig_bucket >= 0"
-    expression: "natal_attuned_season = now_season - floor(natal_tenure_frac * max(0.0, age - age_min_by_realm[2]) * seasons_per_year); natal_seasons_eff = 0 if unbound_or_paused else max(0, now_season - natal_attuned_season) * cap3_mult; natal_mult = 1.0 + 0.05 * sqrt(natal_seasons_eff / float(seasons_per_year)); natal_sig_bucket = floor(sqrt(natal_seasons_eff / float(seasons_per_year)) / natal_sig_step)"
-    notes: "NPC Builds F5, Rules 7 & 12. Zero per-season WorldDB writes for Core Formation+ (r >= 2) NPCs (closes #16 OQ #5) with quantized build_sig(p) bucket preventing per-season #44 panel churn."
+    expression: "worldgen: natal_base_seasons = floor(natal_tenure_frac * max(0.0, age - age_min_by_realm[2]) * seasons_per_year) * cap3_mult, natal_anchor_season = now_season; pause: natal_base_seasons = natal_seasons_eff, natal_anchor_season = -1; resume: natal_anchor_season = now_season; mid-life Cap #3: natal_base_seasons += max(0, now_season - natal_anchor_season), natal_anchor_season = now_season; natal_seasons_eff = 0 if (unbound or paused or natal_anchor_season < 0) else natal_base_seasons + max(0, now_season - natal_anchor_season) * cap3_mult; natal_mult = 1.0 + 0.05 * sqrt(natal_seasons_eff / float(seasons_per_year)); natal_sig_bucket = floor(sqrt(natal_seasons_eff / float(seasons_per_year)) / natal_sig_step)"
+    notes: "NPC Builds F5, Rules 7 & 12. Two-field zero-write lazy Natal nourishment for Core Formation+ (r >= 2) NPCs (closes #16 OQ #5) with exact pause/resume banking (0 paused seasons credited), non-retroactive mid-life Cap #3 banking, and quantized build_sig(p) bucket preventing per-season #44 panel churn."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: npc_diagram_diversity_and_talisman_pouch
     status: active
     source: design/gdd/npc-builds.md
@@ -3569,9 +3581,9 @@ formulas:
       - duel_kill_p_max
     output_range: "ratio_eff in [0.01, 100.0]; kp in [0.0005, 0.25]"
     expression: "is_lesser_winner = R_win < R_lose; delta_R = R_win - R_lose; ratio_eff = pow(10.0, clamp(delta_R / elo_kill_scale, -2.0, 2.0)); kp = min(duel_kill_p * ratio_eff, duel_kill_p_max)"
-    notes: "NPC Builds F7, Rule 11a. Routes world_ticker.gd:129, 134 humbled & duel kill probability through #44 RatingService when ratings.enabled(), falling back to legacy power when --ratings off."
+    notes: "NPC Builds F7, Rule 11a. Routes world_ticker.gd:129, 134 humbled & duel kill probability through #44 RatingService (unbounded calibrated Elo span -27,265.8..+99,162.1 per power-rankings.md:322-324) when ratings.enabled(), falling back to legacy power when --ratings off."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: npc_bounded_procedural_companions
     status: active
     source: design/gdd/npc-builds.md
@@ -3586,11 +3598,11 @@ formulas:
       - npc_generated_beasts_max
       - npc_generated_colonies_max
       - beast_power_mult
-    output_range: "worldgen beasts in [21, 101]; worldgen colonies in [0, 40]; beast_combat_mult = 1.1"
-    expression: "beast.realm_index = clamp(r - (1 if u_r < 0.4 and r > 0 else 0), 0, r) if u_b < npc_beast_tamer_spawn_chance and spawned_beasts < npc_generated_beasts_max; colony.tier = clamp(min(1, r), 0, 1) if u_i < npc_insect_tamer_spawn_chance and spawned_colonies < npc_generated_colonies_max; beast_combat_mult = beast.power_mult"
-    notes: "NPC Builds F8, Rules 9c & 11b. Closes #19 OQ #1 (flag-gated bounded procedural beasts/colonies + 21 authored beasts with conserved BeastKeeper.npc_season upkeep) and wires dedicated is_beast creature compilation in FighterCompiler."
+    output_range: "worldgen beasts in [21, 101]; worldgen colonies in [0, 40]; net beast solo power = 1.10x"
+    expression: "beast.realm_index = clamp(r - (1 if u_r < 0.4 and r > 0 else 0), 0, r) if u_b < npc_beast_tamer_spawn_chance and spawned_beasts < npc_generated_beasts_max; colony.tier = clamp(min(1, r), 0, 1) if u_i < npc_insect_tamer_spawn_chance and spawned_colonies < npc_generated_colonies_max; m_beast = sqrt(max(0.01, beast.power_mult)); stage_mult = Ladder.stage_mult(gd, c.stage) * m_beast; n_body = base.n_body * m_beast (net 1.10x solo power)"
+    notes: "NPC Builds F8, Rules 9c & 11b (Author Ruling A1 Option A). Closes #19 OQ #1 (flag-gated bounded procedural beasts/colonies + 21 authored beasts with conserved BeastKeeper.npc_season upkeep) and wires standalone is_beast creature compilation in FighterCompiler (m_beast = sqrt(beast.power_mult) on stage_mult & n_body -> 1.10x net solo power, 2 creature-native strike arts beast_quick/beast_heavy + inline family innate hook, canonical tags, zero new BuildFileCompiler.KEYS)."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: co_duyen_pulse_and_weights
     status: active
     source: design/gdd/progression-edges.md
@@ -3612,11 +3624,11 @@ formulas:
       - detect_chance_cap
       - DS
       - H
-    output_range: "b_cd >= 0.0; f_cd in [0.1, 10.0]; m_disc in [1.0, 2.0]; p_detect_eff in [0.0, 0.99]"
-    expression: "co_duyen_left(r) = max(0, co_duyen_per_realm[r] - co_duyen_used[r]); b_cd = b_cd0 * max(0.0, 1.0 + co_duyen_pct / 100.0) if (edge_on and at_bottleneck and co_duyen_left(r) > 0) else 0.0; f_cd = clamp(1.0 + co_duyen_pct / 100.0, f_lo, f_hi); m_disc = clamp(1.0 + discovery_scale * max(0.0, co_duyen_pct) / 100.0, 1.0, discovery_mult_max); p_detect_eff = min(detect_chance_cap, (DS / (DS + H)) * m_disc)"
-    notes: "Progression Edges F3-F4 (Q1 3-channel co_duyen_pct semantics + Q3a grant-time co_duyen_used): bottleneck pulse bonus, Event Engine #23 co_duyen pulse weight inside Formula B, and Travel & Map #25 discovery lift inside Formula F. Closes modifiers.md:1038 and informs linh-can.md OQ #2."
+    output_range: "b_cd >= 0.0; f_cd in [0.1, 10.0]; m_disc in [1.0, 2.0]; p_detect_eff in [0.0, max(p_detect, 0.99)) < 1.0"
+    expression: "co_duyen_left(r) = max(0, co_duyen_per_realm[r] - co_duyen_used[r]); b_cd = b_cd0 * max(0.0, 1.0 + co_duyen_pct / 100.0) if (edge_on and at_bottleneck and co_duyen_left(r) > 0) else 0.0; f_cd = clamp(1.0 + co_duyen_pct / 100.0, f_lo, f_hi); m_disc = clamp(1.0 + discovery_scale * max(0.0, co_duyen_pct) / 100.0, 1.0, discovery_mult_max); p_detect = DS / (DS + H); p_detect_eff = p_detect if m_disc <= 1.0 else min(max(p_detect, detect_chance_cap), p_detect * m_disc)"
+    notes: "Progression Edges F3-F4 (Q1 3-channel co_duyen_pct semantics + Q3a grant-time co_duyen_used): bottleneck pulse bonus, Event Engine #23 co_duyen pulse weight inside Formula B, and Travel & Map #25 discovery lift inside Formula F. Closes modifiers.md:1042 and informs linh-can.md OQ #2."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: npc_edge_score
     status: active
     source: design/gdd/progression-edges.md
@@ -3707,11 +3719,13 @@ formulas:
       - heir_baselines
       - player_milestones
       - max_age
+      - hoa_than_root_tier
+      - fated_continue_generation
     output_range: "{false, true} and age_bt in [0.0, inf)"
-    expression: "H_realm = (c.realm_index >= target) and ((not is_heir_life) or (target > start_realm_this_life) or breakthrough_ages.has(target)); H_up = (val >= req) and ((not is_heir_life) or (heir_baselines.get(key, 0) < req) or player_milestones.has(key)); age_bt = breakthrough_ages[r] (<= max_age=45.0 for thieu_nien_truc_co)"
-    notes: "Achievements F2 (Q2b/Q2d): Continue-heir player-earned progression gates mirroring #12 Formula A start_realm_this_life + heir_baselines + durable player_milestones + exact breakthrough_ages[r] captured at enter_next_realm()."
+    expression: "H_realm = (c.realm_index >= target) and ((not is_heir_life) or (target > start_realm_this_life) or breakthrough_ages.has(target)); H_up = (val >= req) and ((not is_heir_life) or (heir_baselines.get(key, 0) < req) or player_milestones.has(key)); age_bt = breakthrough_ages[r] (<= max_age=45.0 for thieu_nien_truc_co); continue_gen_ok = fated_continue_generation >= 3"
+    notes: "Achievements F2-F3 (Q2b/Q2d, Ruling A2): Continue-heir player-earned progression gates mirroring #12 Formula A start_realm_this_life + flat 'skill:<skill_id>' heir_baselines keys + durable player_milestones + exact breakthrough_ages[r] captured at enter_next_realm(); owned_abode_grade covers open/claimed via CaveAbode.is_abode; unified #44 RatingService.ranking van_dinh_rank; snapshot hoa_than_root_tier once at r==4; ke_thua_tam_dai gates on fated_continue_generation >= 3."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: guidance_lifespan_severity
     status: active
     source: design/gdd/guidance-layer.md
@@ -3740,16 +3754,17 @@ formulas:
     variables:
       - n_plots
       - h
+      - fit_growth
       - L_cap
       - age
       - Y_climb_rem
       - Y_refill
       - p_brew
     output_range: "B_remaining in [0, inf), P_none in [0.0, 1.0]"
-    expression: "t_1 = age + max(T_1, Y_climb_rem); t_k = max(age + T_k, t_{k-1} + Y_refill + season_len); B_remaining = max{k >= 0 : t_k <= L_cap - season_len}; P_none = (1 - p_brew)^B_remaining; h <= 0 or n_plots <= 0 -> B_remaining = B_held"
-    notes: "Guidance Layer F2 (Q3c): live remaining breakthrough brews with exact herb instance reservation (zero multi-element double-counting), LPT staggered schedule, manual-sow downgrade warning, +1 plot delta, and next herb_growth_pct step hint."
+    expression: "C_{k,live} = max_{p in Used(k)} load_p(fit_growth); T_k = C_{k,live} / h; t_1 = age + max(T_1, Y_climb_rem); t_k = max(age + T_k, t_{k-1} + Y_refill + season_len); B_remaining = max{k >= 0 : t_k <= L_cap - season_len}; P_none = (1 - p_brew)^B_remaining; h <= 0 or n_plots <= 0 -> B_remaining = B_held; next_growth_step_pct unrolled over j in 1..B' with u > 20.0 -> inf"
+    notes: "Guidance Layer F2 (Q3c): live remaining breakthrough brews with exact herb instance reservation (zero multi-element double-counting), Used(k) plot isolation, climate fit_growth work scaling, LPT staggered schedule, evaluate_manual_sow + evaluate_manual_layout downgrade warnings, +1 plot delta, and exact unrolled F2 Step 6 next_growth_step_pct feasibility with u > 20.0 overflow guard."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: guidance_combat_choice_preview
     status: active
     source: design/gdd/guidance-layer.md
@@ -3766,10 +3781,10 @@ formulas:
       - ambush_elo_shift
       - blind_elo_shift
     output_range: "Foreseen: p_hat in [0.0, 1.0] +/- CI_95; Ambush/Blind: 5 qualitative bands"
-    expression: "Foreseen: N=24 keyed trials -> p_hat=wins/N, CI_95=1.96*sqrt(p_hat*(1-p_hat)/N); Ambush/Blind: 0 trials, dR_eff=(R_p - R_e) + shift (-120/-200), E_qual=1/(1+10^(-dR_eff/400)) -> band"
-    notes: "Guidance Layer F3 (Q4a, closes combat.md OQ #7 & AC-CB-64): Foreseen uses 24 cached keyed trials with Alarm Array step-up; Ambush/Blind uses qualitative #44 rating bands only with 0 spoilers and deletes CombatPower.duel fallback."
+    expression: "Foreseen: pass raw_sit into fight_odds (Side A at sits.a, Enemy Side B at raw_sit under Alarm Array step-up), seed_odds = stable_hash(world_seed, season_idx, c.id, enemy.id, sits.a, sits.b, preset_key), N=24 keyed trials off-thread via BackgroundCall + GameSession._read_cache(state_revision, choice_key, preset_hash) -> p_hat=wins/N, CI_95=1.96*sqrt(p_hat*(1-p_hat)/N); Ambush/Blind: 0 trials, dR_eff=(R_p - R_e) + shift (-120/-200), E_qual=1/(1+10^(-dR_eff/400)) -> band"
+    notes: "Guidance Layer F3 (Q4a, closes combat.md OQ #7 & AC-CB-64): Foreseen passes raw_sit (preserving Enemy Side B at raw_sit under Alarm Array step-up), keys seed_odds on (world_seed, season_idx, c.id, enemy.id, sits.a, sits.b, preset_key), and runs 24 trials off-thread in BackgroundCall cached in bounded GameSession._read_cache keyed by (state_revision, choice_key, preset_hash); Ambush/Blind uses qualitative #44 rating bands only with 0 spoilers and deletes CombatPower.duel fallback."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: guidance_focus_risk_band
     status: active
     source: design/gdd/guidance-layer.md
@@ -3779,16 +3794,17 @@ formulas:
     variables:
       - d_eff
       - p_pulse_eff
+      - E_qual_eff
       - p_death_eff
       - risk_enc_low
       - risk_enc_med
       - risk_enc_high
       - can_kill_min_chance
     output_range: "{none, low, medium, high, can_kill}"
-    expression: "rank = max(band_danger(d_eff), band_encounter(p_pulse_eff), 4 if p_death_eff >= 0.01 else 0); maps {0:none, 1:low, 2:medium, 3:high, 4:can_kill}"
-    notes: "Guidance Layer F4 (Rule 7): Focus Preview risk classification for HUD Z5 End Turn & focus tooltips; multi-season commands take max rank across steps."
+    expression: "rank = max(band_danger(d_eff), band_encounter(p_pulse_eff), band_fight_odds(E_qual_eff), 4 if p_death_eff >= 0.01 else 0) (deadly -> 3, risky -> 2, even -> 1, favored/overwhelming -> 0); maps {0:none, 1:low, 2:medium, 3:high, 4:can_kill}"
+    notes: "Guidance Layer F4 (Rule 7, Author Ruling A3): Focus Preview risk classification for HUD Z5 End Turn & focus tooltips; multi-season commands take max rank across steps; breakthrough lethality requires tam_ma_after_fail >= 90; persisted focus baselines & stop flags owned by #37 ADR-0007 frontend save block (cleared on succession)."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: l10n_fallback_and_plural_resolution
     status: active
     source: design/gdd/localization.md
@@ -3805,10 +3821,10 @@ formulas:
       - default_fallback_locale
       - strict_missing_markers
     output_range: "Non-empty UTF-8 NFC String; [MISSING:...] sentinel on unresolved key"
-    expression: "Tier-1: Cat[L][ctx,k,plural_index(L,n)] -> Cat['en'] -> '[MISSING:...]'; Tier-2: Overlay[L][D][id][field] -> base_rec[field+'_'+L] -> base_rec[field] (L==base_locale) -> Overlay['en'] -> base_rec[field] -> '[MISSING:...]'; single-pass {token} substitution"
-    notes: "Localization F1 (Loc.resolve_ui / Loc.resolve_data): deterministic two-tier .po + JSON sidecar overlay resolution with vi/zh nplurals=1, en nplurals=2, and non-recursive token substitution."
+    expression: "if L == 'en_PSEUDO': resolve L_eff='en' then apply en_PSEUDO(template) BEFORE {token} substitution; plural_index('en', n) = 0 if is_equal_approx(absf(float(n)), 1.0) else 1 (vi/zh = 0); Tier-1: Cat[L_eff][ctx,k,plural_index] -> Cat['en'] -> '[MISSING:...]'; Tier-2: Overlay[L_eff][D][id][field] -> base_rec[field+'_'+L_eff] -> base_rec[field] (L_eff==base_locale) -> Overlay['en'] -> base_rec[field] (and not strict_missing_markers) -> '[MISSING:...]'; single-pass {token} substitution"
+    notes: "Localization F1 (Loc.resolve_ui / Loc.resolve_data): deterministic two-tier .po + JSON sidecar overlay resolution with en_PSEUDO template-before-substitution dispatch, float-capable plural_index, Tier-2 Step 5 gated on 'and not strict_missing_markers', vi/zh nplurals=1, en nplurals=2, and non-recursive token substitution."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: locale_unified_number_currency_ordinal_date
     status: active
     source: design/gdd/localization.md
@@ -3822,15 +3838,16 @@ formulas:
     variables:
       - sep_thou
       - sep_dec
+      - short_tiers
       - lt_units_full
       - lt_units_z1
       - spirit_stone_format
       - season_idx
     output_range: "Lossless 4-tuple decompose_lt; Z1 compact <= 42 px (vi) / <= 36 px (en); deterministic UTF-8 string"
-    expression: "format_int/decimal via locale_profiles[L]; decompose_lt(val) -> (cuc,thuong,trung,ha) + integer-tenths Z1 compact; format_ordinal(n) -> 'Hang %s' (vi) / st-nd-rd-th (en); format_date -> posmod(season_idx,4)"
-    notes: "Localization F2 (LocaleFormat): unifies #20 F5 spirit-stone formatting, #1 OQ #4 display helpers, #2 Breakdown._fmt replacement, #44 ordinal ranks, and #4 calendar dates."
+    expression: "format_int/decimal/short_number via data-driven locale_profiles[L].short_tiers (10_000 / 100_000_000 in ZH); decompose_lt(val) -> (cuc,thuong,trung,ha) + integer-tenths Z1 compact; format_ordinal(n) -> '—' (em-dash) if n <= 0 else 'Hang ' + format_int(n) (vi) / format_int(n) + st-nd-rd-th (en); format_date -> posmod(season_idx,4)"
+    notes: "Localization F2 (LocaleFormat): data-driven short_tiers (10_000 / 100_000_000 in ZH), unified n <= 0 -> em-dash ordinal guard + format_int(n) grouping in format_ordinal(n); unifies #20 F5 spirit-stone formatting, #1 OQ #4 display helpers, #2 Breakdown._fmt replacement, #44 ordinal ranks, and #4 calendar dates."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: l10n_expansion_budget_and_pseudo_loc
     status: active
     source: design/gdd/localization.md
@@ -3845,10 +3862,10 @@ formulas:
       - pseudo_expansion_pct
       - resource_box_width_compact
     output_range: "W_budget >= ceil(1.40 * W_en); W_text_z1_compact == 52 px; len_mut(en_PSEUDO(s)) == ceil(1.40 * L_mut) + 4"
-    expression: "W_budget = ceil(W_en * (1.0 + expansion_budget_pct)); W_text_z1_compact = 112 - 60 = 52 px; en_PSEUDO(s) = '[⟦' + stress_glyphs(M_j) + pad(ceil(L_mut * pseudo_expansion_pct)) + '⟧]' preserving {token}, [bbcode], [[key| links"
-    notes: "Localization F3: reconciles +30% vs +40% expansion discrepancy to +40% project-wide (sole exception Z1 compact ResourceBox 52 px text cap with ui_hud.json:7 100 -> 112 px sync) and defines deterministic en_PSEUDO."
+    expression: "W_budget = ceil(W_en * (1.0 + expansion_budget_pct)); W_text_z1_compact = 112 - 60 = 52 px; en_PSEUDO(s) = '\u00AB\u00AB' + stress_glyphs(M_j) + pad(ceil(L_mut * pseudo_expansion_pct)) + '\u00BB\u00BB' preserving {token}, [bbcode], [[key|, ]], [[key]]"
+    notes: "Localization F3: reconciles +30% vs +40% expansion discrepancy to +40% project-wide (sole exception Z1 compact ResourceBox 52 px text cap with ui_hud.json:7 100 -> 112 px sync) and defines BBCode-safe deterministic en_PSEUDO using guillemet wrapper (U+00AB U+00AB ... U+00BB U+00BB) and expanded protected spans {token}, [bbcode], [[key|, ]], [[key]]."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: dialogue_multilocale_address_resolution
     status: active
     source: design/gdd/localization.md
@@ -3863,9 +3880,9 @@ formulas:
       - variant_count
     output_range: "forms dict with non-null String slots; variant_idx in [0, |V|-1]; 0 orphan punctuation"
     expression: "row(npc,player,band,tone,sen) in 12-row precedence -> relational {you,self,vocative} (vi/zh) or vocative_en {vocative,you='you',self='I'} with {vocative_lead} collapse; variant_idx = posmod(stable_hash(to_nfc(seed|season|who|verb|result|chosen_key)), |V|)"
-    notes: "Localization F4 (DialogueVoice): preserves 12-row relational precedence across locales while giving English natural I/you + {vocative_lead} and locale-independent variant selection."
+    notes: "Localization F4 (DialogueVoice): preserves 12-row relational precedence across locales with complete 12-row EN {vocative} table + natural I/you + {vocative_lead}, localized _default_tokens(), sentence-boundary _capitalize_start(), and locale-independent variant selection."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: text_norm_nfc_fold_and_safe_slot_stem
     status: active
     source: design/gdd/localization.md
@@ -3876,14 +3893,15 @@ formulas:
       - design/gdd/save-load.md
     variables:
       - s
+      - slot_stem_max_bytes
       - max_bytes
       - VI_FOLD_MAP
       - RESERVED
     output_range: "to_nfc(s) -> UTF-8 NFC; fold(s) -> lowercase ASCII-folded; safe_slot_stem(s, 64) -> [a-z0-9_] in 1..64 bytes not in RESERVED"
-    expression: "to_nfc(s) composes decomposed base+combining marks; fold(s) = map_chars(to_nfc(s).to_lower(), VI_FOLD_MAP); safe_slot_stem strips controls, collapses non-[a-z0-9] to '_', guards RESERVED Windows device names with 'slot_', caps at 64 bytes"
-    notes: "Localization F5 (src/core/text_norm.gd, closes #3 OQ #6 Option B & #5 AC-SL-03b/22, enforces #2 Rule 2 NFC invariance): shared stateless text normalization for core, gameplay, and UI."
+    expression: "cap = maxi(16, max_bytes); to_nfc(s) composes decomposed base+combining marks; fold(s) = map_chars(to_nfc(s).to_lower(), VI_FOLD_MAP); safe_slot_stem folds, strips controls, collapses non-[a-z0-9] to '_', falls back to 'save', truncates/trims to <= cap bytes BEFORE RESERVED prefixing ('slot_' + t)"
+    notes: "Localization F5 (src/core/text_norm.gd, closes #3 OQ #6 Option B & #5 AC-SL-03b/22, enforces #2 Rule 2 NFC invariance): shared stateless text normalization for core, gameplay, and UI with cap clamped >= 16 and truncate/trim executed strictly before RESERVED prefixing."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: l10n_ci_completeness_and_glyph_gates
     status: active
     source: design/gdd/localization.md
@@ -3893,12 +3911,13 @@ formulas:
       - min_ui_coverage_alpha
       - min_data_p0_coverage_alpha
       - min_data_p1_coverage_launch
+      - min_diacritic_line_height_ratio
       - max_diacritic_line_height_ratio
-    output_range: "C_ui(L), C_data(L,T) in [0.0, 1.0]; G_tofu(L), K_collision >= 0; H_diacritic_ratio <= 1.40"
-    expression: "Alpha: C_ui(L)==1.0, C_data(L,'P0')==1.0, G_tofu(L)==0, K_collision==0, H_diacritic_ratio<=1.40, data_bin_l10n_bytes==0 across vi/en; Launch: Alpha + C_data(L,'P1')==1.0"
-    notes: "Localization F6 (tools/l10n/ CI gate): enforces 100% UI + P0/P1 overlay coverage, 0 tofu glyphs across name_han/UI, 0 glossary collisions C1-C10, and <= 1.40 diacritic line-height ratio."
+    output_range: "C_ui(L), C_data(L,T) in [0.0, 1.0]; G_tofu(L), K_collision >= 0; rendered_glyph_bbox_h <= effective_line_height; 1.35 <= H_diacritic_ratio <= 1.55"
+    expression: "Alpha: C_ui(L)==1.0, C_data(L,'P0')==1.0, G_tofu(L)==0, K_collision==0 (0 bare tr() calls in src/ui/), 0 tofu across 24 src/ui/ symbols, rendered_glyph_bbox_h <= effective_line_height, 1.35 <= H_diacritic_ratio <= 1.55, data_bin_l10n_bytes==0 across vi/en; Launch: Alpha + C_data(L,'P1')==1.0"
+    notes: "Localization F6 (tools/l10n/ CI gate): enforces 100% UI + P0/P1 overlay coverage, 0 bare tr() calls in src/ui/, 0 tofu glyphs across name_han and 24 src/ui/ symbols, 0 glossary collisions C1-C10, rendered_glyph_bbox_h <= effective_line_height, and two-sided 1.35 <= H_diacritic_ratio <= 1.55 line-height invariant."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
 constants:
   - name: root_count_weights
     status: active
@@ -8501,9 +8520,9 @@ constants:
       - design/gdd/canh-gioi.md
     value: {co_duyen_di_dan: 45, co_duyen_linh_duoc: 40, co_duyen_chi_diem: 15, co_duyen_ngo_dao: 50, cooldown_seasons: 2}
     unit: weight and seasons
-    notes: "Bottleneck co duyen template weights (45 pill / 40 missing herb / 15 talisman with 0.5x if holding/spent pha_canh / 50 DT insight co_duyen_ngo_dao at realm==3 & !has_insight) and 2-season per-template cooldown (Q3b-c; closes canh-gioi.md:947, 970-973)."
+    notes: "Bottleneck co duyen template weights (45 pill / 40 missing herb / 15 talisman with 0.5x if holding/spent pha_canh / 50 DT insight co_duyen_ngo_dao at realm==3 & !has_insight) and 2-season per-template cooldown (Q3b-c; closes canh-gioi.md:957, 981-985)."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: co_duyen_discovery_params
     status: active
     source: design/gdd/progression-edges.md
@@ -8569,9 +8588,9 @@ constants:
       - design/gdd/codex-karmic-carryover.md
     value: "40 badges across 6 categories (18 legacy IDs preserved + 22 new); strictly badge-only (0 stats, 0 karma, 0 starting items)"
     unit: badges
-    notes: "Q1a-c: rejects missing-pieces.md:151 Legacy meta-power proposal; surfaced as 11th CodexWindow tab + HUD unlock toast."
+    notes: "Q1a-c: rejects missing-pieces.md:151 Legacy meta-power proposal; surfaced as synthetic 11th tab via GameQuery.codex_view() (NOT stored in meta_codex.json / CodexStore) + HUD unlock toast."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: achievement_store_atomic_contract
     status: active
     source: design/gdd/achievements.md
@@ -8580,9 +8599,9 @@ constants:
       - design/gdd/save-load.md
     value: {schema_version: 1, swap_suffix: ".swap", quarantine_pattern: ".corrupt.<ts>.bak", meta_fields: ["hoa_than_root_tiers"]}
     unit: store contract
-    notes: "Rule 3 & Bundled #4: aligns user://achievements.json with save-load.md AC-SL-04/25a/25b/27 atomic swap, corrupt quarantine banner, and meta.hoa_than_root_tiers [1..5] tracking."
+    notes: "Rule 3 & Bundled #4: aligns user://achievements.json with save-load.md AC-SL-04/25a/25b/27 atomic swap, corrupt quarantine banner, Godot-safe is_json_int float-vs-int validation (schema_version == 1, hoa_than_root_tiers normalized to Array[int]), DirAccess.dir_exists_absolute directory refusal, and meta_changed save persistence when fresh == [] for meta.hoa_than_root_tiers [1..5] tracking."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: achievement_tuning_thresholds
     status: active
     source: design/gdd/achievements.md
@@ -8590,9 +8609,9 @@ constants:
       - design/gdd/achievements.md
     value: {thieu_nien_truc_co_max_age: 45.0, truong_tho_age: 300, dan_su_level: 6, craft_master_level: 5, song_di_can_variants: 2, di_linh_can_variants: 3, bach_van_dao_do_nodes: 100, van_dinh_thap_cuong_max_rank: 10, ke_thua_tam_dai_min_gen: 3}
     unit: mixed thresholds
-    notes: "meta_achievements.json milestone thresholds; requires_tribulation=true on do_kiep_thanh_cong and one_life_hoa_than."
+    notes: "meta_achievements.json milestone thresholds; ke_thua_tam_dai_min_gen: 3 counts Fated (thien_dinh) generations (fated_continue_generation); requires_tribulation=true on do_kiep_thanh_cong and one_life_hoa_than."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: guidance_lifespan_thresholds
     status: active
     source: design/gdd/guidance-layer.md
@@ -8623,11 +8642,11 @@ constants:
       - design/gdd/guidance-layer.md
       - design/gdd/game-concept.md
       - design/ux/hud.md
-    value: {reminder_escalate_seasons: 2, hint_max_shows: 3, can_kill_min_chance: 0.01, age_burn_epsilon: 0.05}
-    unit: seasons, views, probability, years
-    notes: "session_advisor.json & state_snapshot.gd parameters: Z5 Check-Focus escalation (2 seasons), Paradox/PoE contextual hints (max 3 views, Life 1 ON / Life 2+ OFF), lethal focus risk floor (0.01), and age-burn delta epsilon (0.05y)."
+    value: {reminder_escalate_seasons: 2, hint_max_shows: 3, can_kill_min_chance: 0.01, age_burn_epsilon: 0.05, read_cache_max_entries: 128}
+    unit: seasons, views, probability, years, entries
+    notes: "session_advisor.json & state_snapshot.gd parameters: Z5 Check-Focus escalation (2 seasons), Paradox/PoE contextual hints persisted in PlayerSettings (user://settings.cfg) with per-(season_idx, screen_open) view rate-limiting on hint_max_shows = 3 (Life 1 ON / Life 2+ OFF), lethal focus risk floor (0.01), age-burn delta epsilon (0.05y), and bounded read_cache_max_entries = 128 on GameSession."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: l10n_active_locales
     status: active
     source: design/gdd/localization.md
@@ -8636,9 +8655,9 @@ constants:
       - design/gdd/data-driven-config.md
     value: {launch: ["vi", "en"], post_launch: ["zh_CN", "zh_TW"], qa_pseudo: "en_PSEUDO", default_fallback: "en"}
     unit: locale codes
-    notes: "L10N-Q1: Launch ships vi + en; zh_CN + zh_TW queued post-launch with subset OFL CJK serif (~2-4 MB) scoped under res://assets/fonts/cjk/."
+    notes: "L10N-Q1: Launch ships vi + en with l10n_config.json:enabled_locales as single SSOT dynamically injected into PlayerSettings; zh_CN + zh_TW queued post-launch with subset OFL CJK serif (<= 4.0 MB) scoped under res://assets/fonts/cjk/."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: l10n_expansion_and_pseudo_params
     status: active
     source: design/gdd/localization.md
@@ -8647,11 +8666,11 @@ constants:
       - design/gdd/market.md
       - design/ux/hud.md
       - design/ux/person.md
-    value: {expansion_budget_pct: 0.40, pseudo_expansion_pct: 0.40, z1_compact_text_budget_px: 52, max_diacritic_line_height_ratio: 1.40}
+    value: {expansion_budget_pct: 0.40, pseudo_expansion_pct: 0.40, z1_compact_text_budget_px: 52, min_diacritic_line_height_ratio: 1.35, max_diacritic_line_height_ratio: 1.55}
     unit: fraction, pixels, ratio
-    notes: "L10N-Q4: Unified +40% expansion budget & en_PSEUDO pad factor, Z1 compact ResourceBox 52 px text cap (ui_hud.json:7 100 -> 112 px), and 1.40 max uppercase double-diacritic line-height ratio."
+    notes: "L10N-Q4: Unified +40% expansion budget & en_PSEUDO pad factor, Z1 compact ResourceBox 52 px text cap (ui_hud.json:7 100 -> 112 px), and two-sided [1.35, 1.55] diacritic line-height ratio (min_diacritic_line_height_ratio: 1.35 floor for stacked uppercase diacritics, max_diacritic_line_height_ratio: 1.55 ceiling above Literata's native 1.485x)."
     added: 2026-11-29
-    revised: ""
+    revised: "2026-11-29"
   - name: l10n_collision_rule_count
     status: active
     source: design/gdd/localization.md

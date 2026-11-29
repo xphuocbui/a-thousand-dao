@@ -71,7 +71,7 @@ author's reading and wait for confirmation (Open Questions).
    example "the nearest living person of this calling" or "a known place of this kind within travel range"); its
    **stages** (rule 5) naming slots and windows; **parameter ranges** (item class, amounts, seasons) drawn inside the
    tier's limits; its `if_target_lost` per stage; its `outcomes` (rule 18); and its localized text keys (the offer, each
-   stage, the ending lines — authored in Vietnamese and English per `localization.md` Rule 7, `TR-quests-001`), with placeholders for the slots and two or three variants. At an offer the engine:
+   stage, the ending lines — authored in Vietnamese and English per `design/gdd/localization.md` `#34` Rule 7, `TR-quests-001`), with placeholders for the slots and two or three variants. At an offer the engine:
    1. chooses the source fact (rule 2);
    2. lists the templates whose offer kind, fact kind, place kind and realm band fit;
    3. binds each template's slots from the fact and the World DB, and drops a template whose slot cannot bind;
@@ -99,7 +99,7 @@ author's reading and wait for confirmation (Open Questions).
    `quest_rules.json`) exceed `deadline_max`; all other limits are checked at the offer, where travel is known. A plan
    over any limit is rejected, not trimmed: the event clamp at payment stays as the last guard and should never bite on
    a validated plan. Once offered, the plan never changes, and it is stored with the quest, so a reload gives the same
-   quest. Stage text is rendered from the template's localized strings via persisted `(template_id, variant_idx, bound_params)` (`localization.md` Rule 7, `TR-quests-001`), enabling mid-save locale switching while keeping the bound quest plan frozen (pre-`#34` saves without `template_id` fall back to stored raw text).
+   quest. Stage and offer text render from the template's localized strings via persisted multi-stage `(template_id, offer_variant_idx, stages[i].text_variant_idx, slots, params, source_fact)` (`design/gdd/localization.md` `#34` Rule 7, `TR-quests-001`), enabling mid-save locale switching while keeping the bound quest plan frozen (with retained raw-text fallbacks for pre-`#34` saves and retired templates).
 5. **Stages.** A quest has `stages_min` to `stages_max` stages by tier (rule 14), taken in order. Each stage has one
    kind from a closed list, a place if it needs one, a season window and an effect set:
 

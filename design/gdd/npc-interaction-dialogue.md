@@ -189,7 +189,7 @@ voice, #46 owns bonds; talk is free and deeds take time; a layered line library;
     seniority, sect, attitude and kinship: tiền bối / vãn bối, đạo hữu / tại hạ, sư huynh / sư tỷ / sư đệ / sư muội in
     one sect, sư phụ / đồ nhi between master and disciple, the plain ngươi / ta for the hostile and the haughty. The
     table of forms is data, driven by the multi-locale `address_table` in `design/gdd/localization.md` Rule 10 & F4
-    (`vi` 12-row relational, `en` `{vocative}` + natural `I`/`you`, `zh` relational mirror; per `design/ux/person.md:483, 559`).
+    (`vi` 12-row relational, complete 12-row `en` `{vocative}` table + natural `I`/`you`, `zh` relational mirror; plus localized `_default_tokens()` and sentence-boundary `_capitalize_start()` per `design/ux/person.md:483, 559`).
 18. **Authored scenes.** A person (any fixed-cast person, or anyone carrying a flag an event set) may have authored
     conversation scenes: Event Engine events listed under the `on_talk` hook, with their own conditions. When the player
     greets them and a scene's conditions hold, the scene fires instead of the library line. Scenes are how famous people

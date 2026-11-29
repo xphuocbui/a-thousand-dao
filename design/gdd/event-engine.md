@@ -519,7 +519,7 @@ then the hook event; the pulse event is dropped (rule 10).
 | Combat (#21) | Hard | Fight requests and results (rule 17) | Yes |
 | NPC Traits | Hard for NPC events, soft for the player | F2 choice weights, fate-given weight modifiers, trait-gated options, trait grants | Yes |
 | Regional Economy & Trade | Hard for spirit stone grants | Formula K holders; market shocks | Yes |
-| Progression Edges (#11) | Soft | Edge, grant-time `co_duyen_used`, `needs_breakthrough_herb`, `"insight"` in `co_duyen_effects`, `event_validator.gd:351` warning fix, `b_cd` `max(0.0)` floor, `"co_duyen"` tag `f_cd` in `[0.1, 10.0]` (`progression-edges.md` Rules 6–7 & F3–F4) | Designed (`progression-edges.md`) |
+| Progression Edges (#11) | Soft | Edge, grant-time `co_duyen_used`, `needs_breakthrough_herb`, `co_duyen_effects = ["breakthrough_pill", "plan_herb", "talisman:pha_canh"]` (excluding `"insight"` so baseline `don_ngo` is unaffected), `requires_edge` `"insight"` `false -> true` grant tracking, `it.template` in `has_item`, `talisman_used`/`has_insight` in `allowed_conditions`, `event_validator.gd:351` warning fix, `b_cd` `max(0.0)` floor, `"co_duyen"` tag `f_cd` in `[0.1, 10.0]` (`progression-edges.md` Rules 6–7 & F3–F4) | Designed (`progression-edges.md`) |
 | Travel & Map (#25) | Soft | Travel stretches (Formula E), arrivals, discoveries, place kinds, biomes, secret realm cycles, clues, scars | Yes |
 | Sects & Missions (#26) | Soft | Membership, rank, event-weight knobs; standing, loyalty and attitude changes | Yes |
 | World Generation & History (#27) | Soft | Fixed cast, history's hidden places, chronicle as story anchors; stories started at world generation | Yes |
@@ -645,7 +645,7 @@ style is still being chosen. Review before production.
 | Rule 17, fights | combat.md | Rules 12, 14; AC-CB-62, AC-CB-63 | Ownership handoff (Combat the result, this system the consequences) |
 | Rule 17, NPC fights; keyed seeds | power-rankings.md | Rules 12, 13 | Rule dependency |
 | Rule 8, streams | docs/architecture/adr-0002-random-streams.md | Decisions 1, 3, 4 | Rule dependency |
-| Formulas A–B, cơ duyên | design/gdd/progression-edges.md | Rules 6–7, F3–F4 (`b_cd` `max(0.0)` floor, `"co_duyen"` tag `f_cd` in `[0.1, 10.0]`, grant-time `co_duyen_used`, `needs_breakthrough_herb`, `"insight"` in `co_duyen_effects`, `event_validator.gd:351` warning fix); supersedes `design/quick-specs/progression-and-edges.md` | Rule & data dependency |
+| Formulas A–B, cơ duyên | design/gdd/progression-edges.md | Rules 6–7, F3–F4 (`b_cd` `max(0.0)` floor, `"co_duyen"` tag `f_cd` in `[0.1, 10.0]`, grant-time `co_duyen_used`, `needs_breakthrough_herb`, `co_duyen_effects = ["breakthrough_pill", "plan_herb", "talisman:pha_canh"]` excluding `"insight"`, `requires_edge` `"insight"` `false -> true` grant tracking, `it.template` in `has_item`, `talisman_used`/`has_insight` in `allowed_conditions`, `event_validator.gd:351` warning fix); supersedes `design/quick-specs/progression-and-edges.md` | Rule & data dependency |
 | Formulas C, item caps | item-database.md | Item grants | Data dependency |
 | Rule 21, quest stage events | quests.md | Rules 2, 5; stage kind `event` | Ownership handoff |
 | `on_tribulation_end` | thien-kiep.md | The result as an event | State trigger |
