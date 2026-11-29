@@ -3293,6 +3293,42 @@ formulas:
     notes: "Market F5. Closes Regional Economy OQ 3: pure presentation-only 100x Spirit Stone display denominations over single integer linh_thach currency."
     added: 2026-11-29
     revised: "2026-11-29"
+  - name: non_fungible_appraisal
+    status: active
+    source: design/gdd/market.md
+    referenced_by:
+      - design/gdd/market.md
+      - design/gdd/item-database.md
+      - design/gdd/npc-interaction-dialogue.md
+    variables:
+      - V_base
+      - n_affix
+      - n_effect_or_set
+      - unique_mult
+      - pawn_rate
+    output_range: "V_appraised >= V_base >= 1; pawn_offer in [0, min(pool_balance, floor(0.55 * V_appraised))]"
+    expression: "V_appraised = max(1, round_half_up(V_base * (1 + 0.12 * n_affix + 0.35 * n_effect_or_set) * unique_mult)); pawn_offer = min(floor(pool_balance), max(1, floor(V_appraised * pawn_rate * slip_eff)))"
+    notes: "Market F6, Rule 10. Reference appraisal for Tier-2 non-fungible & unique treasures (T2+ gear, grade >= 3, named/unique, rare manuals/eggs; Phù Bảo uses F4 V_pb at 0.60); Pavilion Broker pawn never mutates commodity sell_pl/S/q_sold."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: npc_item_wtp
+    status: active
+    source: design/gdd/market.md
+    referenced_by:
+      - design/gdd/market.md
+      - design/gdd/power-rankings.md
+      - design/gdd/npc-interaction-dialogue.md
+    variables:
+      - delta_rating
+      - rating_half
+      - fit_raw
+      - purse
+      - reserve
+    output_range: "WTP_mult in [0.55, 1.45), 0 <= WTP_npc <= disposable_purse"
+    expression: "WTP_mult = 1 + 0.45 * (delta_rating / (delta_rating + 80)) if (delta_rating > 0 and fit_raw >= 0) else (0.55 + (0.25 if collector_or_heir_fit else 0)); WTP_npc = min(max(0, floor(purse - reserve)), max(1, floor(V_appraised * WTP_mult)))"
+    notes: "Market F7, Rule 11. 2-Stage NPC Build-Upgrade Funnel (Stage 1 O(1) root/tag/set/slot filter -> Stage 2 FighterCompiler + #44 delta_rating on finalists); NPCs pay upgrade premiums only for true upgrades and circulate off-build loot into Barter & Auctions."
+    added: 2026-11-29
+    revised: "2026-11-29"
 constants:
   - name: root_count_weights
     status: active
@@ -7447,8 +7483,20 @@ constants:
       - design/gdd/formations.md
       - design/gdd/talismans.md
       - design/gdd/spirit-beasts.md
-    value: {village_max_tier: 1, town_max_tier: 2, city_max_tier: 3, great_seat_max_tier: 4, ban_breakthrough_pills: true, ban_pha_canh: true}
-    unit: settlement shelf tiers
-    notes: "Market rule 4, F3. Replaces player-realm scaling on yearly finished shelves; adds Grade-1 artifact_blueprint, T0-T1 diagram_manual, tiered talismans (excluding pha_canh), and city/great-seat beast_egg & insect_brood; bans breakthrough pills, main herbs, and living beasts/colonies."
+    value: {village_max_tier: 1, town_max_tier: 2, city_max_tier: 3, great_seat_max_tier: 4, common_gear_max_tier: 1, common_gear_max_grade: 2, ban_breakthrough_pills: true, ban_pha_canh: true}
+    unit: Tier-1 settlement shelf bounds
+    notes: "Market rule 4, F3. Two-Tier Market split: countable consumables scale T0-T4 by settlement kind while ordinary-stall rolled gear caps strictly at common T0-T1 grade <= 2; all T2+/Thượng/Cực/named/unique treasures route to Tier-2 Appraisal, Broker Pawn, NPC Barter, & Periodic Auctions."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: auction_house_rules
+    status: active
+    source: design/gdd/market.md
+    referenced_by:
+      - design/gdd/market.md
+      - design/gdd/sects.md
+      - design/gdd/regional-economy-trade.md
+    value: {period_years: 4, announce_seasons: 2, lots_min: 4, lots_max: 8, max_npc_bidders: 8, house_fee: 0.10, min_bid_step_pct: 0.05, min_bid_step_lt: 10}
+    unit: Periodic Great-Seat / City Auctions
+    notes: "Market rule 10 (Channel 2C, Phase C2 module). Quadrennial conserved English auctions funded from real NPC purses via MoneyLedger; 10% house_fee paid to sect:<holder_id> on sale, 0 fee on unsold player consignments."
     added: 2026-11-29
     revised: "2026-11-29"

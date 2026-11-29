@@ -10,21 +10,21 @@
 
 ## Summary
 
-Market & Spirit Stone Economy (*Phường Thị & Linh Thạch*, `#20`) is the player-facing trading and currency contract sitting directly atop Regional Economy & Trade (`#43`) and Trade Goods (`#45`). It specifies how every settlement market (`owner_id = "market:<place_id>"`) builds seasonal raw-good pool views (`restock_raw`) alongside settlement-tiered yearly finished and specialty shelves (artifacts, pills, tiered talismans, Grade-1 `artifact_blueprint`s, starter `diagram_manual`s, `cong_phap`, and city/great-seat `beast_egg` / `insect_brood` stock while strictly excluding breakthrough pills, breakthrough main herbs, and Realm-Breaking Talismans [*Phá Cảnh Phù*]), how Rule 18 guaranteed par-tier cultivation manuals are distributed across matching great seats, how Spirit Stones (*linh thạch*) stay a pure single-integer currency with optional 100× xianxia UI denominations (closing `#43` OQ 3), how `buy_price_pct` / `sell_price_pct` (`#40`) apply safely with a hard same-place no-arbitrage clamp, how bulk trades preserve Formula G slippage and `MoneyLedger` conservation, and how `bound: true`, `reserved: true`, Natal Treasures, and 3-branch *Phù Bảo* private collector resales are guarded.
+Market & Spirit Stone Economy (*Phường Thị & Linh Thạch*, `#20`) is the player-facing trading and currency contract sitting atop Regional Economy & Trade (`#43`) and Trade Goods (`#45`), split into a **Two-Tier Market** separating countable commodities from bespoke/unique treasures. **Tier 1 (Ordinary *Phường Thị* Stalls)** handles seasonal raw-good pool views (`restock_raw`), countable consumables (settlement-tiered non-breakthrough pills and non-`pha_canh` talismans), mass-produced common `T0–T1` rolled *pháp khí* & armor (`grade <= 2`), Grade-1 `artifact_blueprint`s, starter `diagram_manual`s, starter `T0` eggs/broods, and Rule 18's `15` guaranteed par manuals distributed across matching great seats — strictly banning breakthrough pills, breakthrough main herbs, `pha_canh`, *Phù Bảo*, and living beasts/colonies. **Tier 2 (Non-Fungible & Unique Treasure Channels)** keeps `T2+` *pháp bảo*, *Thượng/Cực phẩm* gear, named/unique treasures, *Phù Bảo*, and rare manuals/eggs off flat-priced grocery shelves, instead computing a reference **Appraisal (`V_appraised`)** traded through (a) instant **Pavilion Broker / Pawn** (pool-capped `0.55×`, or `0.60×` 3-branch for *Phù Bảo*), (b) **Direct NPC Barter (*Dĩ Vật Dịch Vật*)**, and (c) **Periodic Great-Seat / City Auctions (*Đấu Giá Hội*)**, driven by a **2-Stage NPC Build-Upgrade Funnel** (`O(1)` root/tag/set filter → exact `FighterCompiler` / `#44` `ΔRating` verification) so NPCs pay premiums only for genuine build upgrades and circulate off-build loot back into trade. Spirit Stones (*linh thạch*) remain a pure single-integer currency with optional 100× UI display denominations (closing `#43` OQ 3), and `buy_price_pct` / `sell_price_pct` (`#40`) close with a hard `sell <= floor(0.95 × buy)` anti-arbitrage guard.
 
-> **Quick reference** — Layer: `Feature` · Priority: `MVP` · Key deps: `World Database (#3), Time & Turn (#4), Item Database (#13), Regional Economy & Trade (#43), Trade Goods (#45), Sects & Missions (#26), Character Stats (#7), Modifier System (#40), Cultivation Techniques (#9), Realms & Bottlenecks (#8), Alchemy (#15), Artifact Refining (#16), Formations (#17), Talismans (#18), Spirit Beasts & Spirit Insects (#19), Travel & Map (#25), World Generation (#27)`
+> **Quick reference** — Layer: `Feature` · Priority: `MVP` · Key deps: `World Database (#3), Time & Turn (#4), Item Database (#13), Regional Economy & Trade (#43), Trade Goods (#45), Sects & Missions (#26), Character Stats (#7), Modifier System (#40), Power Rankings (#44), NPC Interaction & Dialogue (#30), NPC Traits (#42), NPC Relationships (#46), Cultivation Techniques (#9), Realms & Bottlenecks (#8), Alchemy (#15), Artifact Refining (#16), Formations (#17), Talismans (#18), Spirit Beasts & Spirit Insects (#19), Travel & Map (#25), World Generation (#27)`
 
 ## Overview
 
-Every settlement marked `place.market == true` hosts a local market (*phường thị*) that turns regional production and crafting economies into concrete items a cultivator can buy, sell, and haul across the continent. **Spirit Stones (*linh thạch*)** are the game's sole currency — a single conserved integer balance (`linh-thach-money-only.md`, never a priced trade good) whose stone sinks live in Formations, Alchemy, Artifact Refining, Talismans, Spirit Beasts, and Cave Abode, and whose high-realm readability is handled via pure UI denomination formatting (*Hạ / Trung / Thượng / Cực phẩm*).
+Every settlement marked `place.market == true` hosts a local market (*phường thị*) that turns regional production and crafting economies into concrete trades. **Spirit Stones (*linh thạch*)** are the game's sole currency — a single conserved integer balance (`linh-thach-money-only.md`, never a priced trade good) whose permanent sinks live in crafting, formations, companions, and cave abodes, and whose late-game numbers display cleanly through optional 100× xianxia denominations (*Hạ / Trung / Thượng / Cực phẩm*).
 
-This GDD splits cleanly into two reconciled layers:
-- **Part A — Live Baseline (shipped at `7b8db322`):** place-owned shelves (`market:<place_id>`), seasonal raw-good pool views (`restock_raw`), yearly finished-good restock (`ensure_stock`), breakthrough main-herb exclusion, Formula G on-continent pricing (`bm_raw 1.1 / sr_raw 0.9`, `bm_fin 1.5 / sr_fin 0.6`, place margins, import tariffs, seasonal sell slippage) and `MoneyLedger` commons-pool settlement (`pool:<sect_id>`), off-continent fallback pricing, and `WorldDB` item ownership transfers.
-- **Part B — User-Ratified Half-Redesign (target contract):** settlement-tiered finished & specialty shelves (`village` T0–T1 through `great_seat` T0–T4) covering all modern craft/companion drops while banning breakthrough pills and `pha_canh` from generic shelves; wiring live sect standing (`st`) and closing `modifiers.md`'s Pending `buy_price_pct` / `sell_price_pct` with an asymptotic floor and hard `sell <= floor(0.95 × buy)` anti-arbitrage clamp; strict `bound: true` / `reserved: true` / Natal-confirm / non-stacking *Phù Bảo* & 3-branch collector-resale guards; bulk buy/sell with exact iterative slippage; distributed great-seat placement for Cultivation Techniques Rule 18 guaranteed par manuals; and optional 100× Spirit Stone UI display denominations.
+Because countable commodities (herbs, ores, pills, basic talismans) behave completely differently from bespoke gear and unique treasures (*pháp khí*, armor with rolled affixes, named/unique *pháp bảo*, *Phù Bảo*), this GDD pairs the **Part A Live Baseline** (`7b8db322`: `restock_raw` pool views, `MoneyLedger` pools, Formula G pricing) with a **Part B Two-Tier Market Half-Redesign**:
+- **Tier 1 — Ordinary *Phường Thị* Stalls:** Countable commodities + mass-produced common `T0–T1` rolled gear (`grade <= 2`), plus starter manuals/blueprints/diagrams/broods and Rule 18 guaranteed par manuals, priced via Formula G + live sect standing + `#40` `buy_price_pct`/`sell_price_pct` (with a hard same-place no-arbitrage clamp) and bulk iterative slippage.
+- **Tier 2 — Non-Fungible & Unique Treasure Channels:** `T2+` artifacts/armor, `grade >= 3` (*Thượng/Cực phẩm*), named/unique items, *Phù Bảo*, and rare eggs/broods never sit on ordinary flat-priced shelves. They receive a build-aware **Reference Appraisal (`V_appraised`)** and trade through **Pavilion Broker / Pawn** (instant pool-capped fallback), **NPC Barter (*Dĩ Vật Dịch Vật*)**, and **Periodic Great-Seat / City Auctions (*Đấu Giá Hội*, Phase C2 module)** — backed by a **2-Stage NPC Build-Upgrade Funnel** (`FighterCompiler` + `#44` `ΔRating`) so NPCs recognize true build upgrades versus off-build deviations.
 
 ## Player Fantasy
 
-Walking into a frontier village stall feels nothing like stepping into a Great Sect's grand bazaar. In a remote mining hamlet you buy cheap bulk iron and sell pelts before local coin runs dry; in a grand sect city you browse Tier-3 artifacts, hunt a rare Grade-1 refining blueprint or starter Spirit Insect brood, leverage hard-won sect standing and charm to shave retail spreads, and haul regional specialties across borders while weighing road danger and import tariffs (Pillar 5, Pillar 4). Every coin in your purse, every tariff line, every slippage step, and every pool liquidity limit is printed in plain ink — no hidden vendor magic, no infinite-gold loop, and no shortcut around the breakthrough resources you must grow or earn yourself (Pillar 2, Pillar 3).
+A village stall sells dried spirit grass, iron billets, and mass-forged Qi Refining blades at posted prices — never a Nascent Soul heirloom sitting beside cabbages. When you hold a bespoke Core Formation sword or a unique named treasure, its true worth isn't a grocery sticker: you can pawn it immediately to a Pavilion Broker if you need cash tonight, barter it face-to-face (*Dĩ Vật Dịch Vật*) with a Sword Elder whose actual combat build gains real strength from it, or consign it to the Great Seat's quadrennial Auction House (*Đấu Giá Hội*) and watch rival elders bid from their own purses (Pillar 1, Pillar 3, Pillar 5). Every appraisal term, tariff, slippage step, pool balance, and auction increment is printed in plain ink — zero hidden vendor magic and zero infinite-money loops (Pillar 2, Pillar 4).
 
 ## Detailed Design
 
@@ -46,19 +46,18 @@ Walking into a frontier village stall feels nothing like stepping into a Great S
      - On the continent, once per regional market season (`place.shelf_season != m.season`), all non-reserved `"herb"` and `"material"` items owned by `"market:<place_id>"` are cleared and rebuilt as a deterministic **view** (never a withdrawal) of `m.classes[cid].pool` scaled by settlement weight `share = w_place[kind] / Σ w_place` (`city`/`great_seat` `8`, `town`/`sect_hall`/`market`/`minor_seat` `4`, `village` `1`).
      - Each shelved good (`pool[g] >= unit_value`) spawns `units = floor(share × pool[g] / unit_value)`: herbs as individual mature-age (`mature_years`) items capped at `shelf.herb_max = 6`; materials as one stack capped at `shelf.material_max = 20`. Un-shelved goods (`pool[g] < unit_value`) do not appear.
      - Breakthrough main herbs (`breakthrough_main_herbs(gd)` per `canh-gioi.md` Formulas D) remain strictly excluded from random stock.
-   - **Track 2 — Yearly Finished & Specialty Shelves (`ensure_stock`, Part B half-redesign):**
+   - **Track 2 — Yearly Tier-1 Common & Consumable Shelves (`ensure_stock`, Part B Two-Tier Split):**
      - Regenerates every `restock_every_years = 1` year (`year - place.stock_year >= 1`), clearing only non-reserved non-raw stock (on-continent) or all non-reserved stock (off-continent).
-     - **Settlement-tiered stock table (replaces legacy player-`realm_index` scaling everywhere):** Each settlement kind sets `max_tier` and item counts/roll chances (Formulas F3) so visiting cities and great seats is mechanically meaningful:
-       - `village`: `max_tier = 1` (`T0..T1`), `1` artifact, `2` pills, `1` talisman, `0` manuals/blueprints/diagrams/eggs/broods.
-       - `town` / `sect_hall` / `minor_seat`: `max_tier = 2` (`T0..T2`), `2` artifacts, `3` pills, `2` talismans, `1` `cong_phap`, `1` Grade-1 `artifact_blueprint` (`35%`), `1` T0–T1 `diagram_manual` (`25%`), `0` eggs/broods.
-       - `market` / `city`: `max_tier = 3` (`T0..T3`), `3` artifacts, `4` pills, `3` talismans, `1` `cong_phap`, `1` Grade-1 `artifact_blueprint` (`60%`), `1` T0–T1 `diagram_manual` (`45%`), specialty `beast_egg` (`20%`, max rarity `3`) and `insect_brood` (`20%`, Tier `0` starter brood).
-       - `great_seat`: `max_tier = 4` (`T0..T4`), `4` artifacts, `4` pills, `3` talismans, `2` `cong_phap`, `2` Grade-1 `artifact_blueprint` (`75%` each), `1` T0–T1 `diagram_manual` (`60%`), specialty `beast_egg` (`30%`, max rarity `4`) and `insect_brood` (`30%`, Tier `0–1` brood).
-     - **Strict Generic-Shelf Exclusions (hard invariants):**
-       1. **Breakthrough pills (`effect.type == "breakthrough"`)** are **strictly excluded** from generic market shelves (superseding legacy `market.gd:89`'s `stock_breakthrough_pill_chance = 0.30`; preserves `alchemy.md` Rule 12's `M_market ≈ 0` scarcity pricing and `canh-gioi.md` breakthrough calibration).
-       2. **Breakthrough main herbs (`breakthrough_main_herbs`)** are **strictly excluded** from generic shelves (`canh-gioi.md` Formulas D).
-       3. **Realm-Breaking Talisman (`pha_canh`)** and **Talisman Treasures (*Phù Bảo*, `is_phu_bao: true`)** are **strictly excluded** from generic shelves (`talismans.md` Rules 5c–5d; bespoke *Phù Bảo* only enter via events/elders/ruins or future authored auctions).
-       4. **Grade 2–3 `artifact_blueprint`s** and **unique/signature items** are **strictly excluded** from generic shelves (`artifact-refining.md` Rule 6, `item-database.md` Rule 20c; Grade-1 repeatable blueprints only).
-       5. **Living Spirit Beasts & Spirit Insect Colonies** are **strictly non-marketable** on generic shelves (`spirit-beasts.md` Rule 8; only starter `beast_egg` and `insect_brood` items appear on specialty city/great-seat shelves).
+     - **Countable consumables scale with settlement tier (`T0–T4`), while rolled gear on ordinary stalls is strictly capped at common mass-produced `T0–T1` (`grade <= 2`, *Phàm / Hạ / Trung*)** (Formulas F3):
+       - `village`: consumable `max_tier = 1`, `1` common `T0–T1` artifact (`grade <= 2`), `2` pills, `1` talisman, `0` manuals/blueprints/diagrams/eggs/broods.
+       - `town` / `sect_hall` / `minor_seat`: consumable `max_tier = 2`, `2` common `T0–T1` artifacts (`grade <= 2`), `3` pills, `2` talismans, `1` common `T0–T1` `cong_phap`, `1` Grade-1 `artifact_blueprint` (`35%`), `1` T0–T1 `diagram_manual` (`25%`), `0` eggs/broods.
+       - `market` / `city`: consumable `max_tier = 3`, `2` common `T0–T1` artifacts (`grade <= 2`), `4` pills, `3` talismans, `1` common `T0–T1` `cong_phap`, `1` Grade-1 `artifact_blueprint` (`60%`), `1` T0–T1 `diagram_manual` (`45%`), starter `T0` `beast_egg` (`20%`, `rarity <= 2`) and `T0` `insect_brood` (`20%`).
+       - `great_seat`: consumable `max_tier = 4`, `3` common `T0–T1` artifacts (`grade <= 2`), `4` pills, `3` talismans, `2` common `T0–T1` `cong_phap`, `2` Grade-1 `artifact_blueprint` (`75%` each), `1` T0–T1 `diagram_manual` (`60%`), starter `T0` `beast_egg` (`30%`, `rarity <= 2`) and `T0` `insect_brood` (`30%`).
+     - **Strict Tier-1 Generic-Shelf Exclusions (hard invariants):**
+       1. **All Tier-2 non-fungible & high-rarity treasures** (`tier >= 2` artifacts/armor, `grade >= 3` *Thượng/Cực phẩm* gear, named/unique/signature items, `T2+` `cong_phap` outside Rule 18, Grade 2–3 `artifact_blueprint`s, `is_phu_bao: true` *Phù Bảo*, `rarity >= 3` `beast_egg`, `T1+` `insect_brood`) **NEVER spawn on ordinary flat-priced shelves** — they move strictly through Tier-2 channels (Rule 10: Pavilion Broker, NPC Barter, Periodic Auctions, plus crafting/sects/events/ruins).
+       2. **Breakthrough pills (`effect.type == "breakthrough"`)** are **strictly excluded** from generic market shelves (superseding legacy `market.gd:89`'s `stock_breakthrough_pill_chance = 0.30`; preserves `alchemy.md` Rule 12's `M_market ≈ 0` scarcity pricing and `canh-gioi.md` breakthrough calibration).
+       3. **Breakthrough main herbs (`breakthrough_main_herbs`)** and **Realm-Breaking Talisman (`pha_canh`)** are **strictly excluded** from generic shelves (`canh-gioi.md` Formulas D, `talismans.md` Rule 5c).
+       4. **Living Spirit Beasts & Spirit Insect Colonies** are **strictly non-marketable** on generic shelves (`spirit-beasts.md` Rule 8).
 
 5. **Cultivation Techniques Rule 18 Guaranteed Par Manuals (`stock_guaranteed`, `cong-phap.md` Rule 18).**
    - **Duty:** Ensure one `reserved: true` copy of every par-tier single-element main cultivation method exists in the world for realms Core Formation (`2`), Nascent Soul (`3`), and Deity Transformation (`4`) × 5 base elements (`kim`, `moc`, `thuy`, `hoa`, `tho`) = **15 guaranteed manuals**.
@@ -96,6 +95,23 @@ Walking into a frontier village stall feels nothing like stepping into a Great S
 9. **Safe Stack Merging (`add_or_merge`, Part B bugfix):**
    - Merges stackable items (`pill`, `material`, normal `talisman`, `artifact_blueprint`) ONLY when **all** of the following match: `kind`, `template`, `quality`, `tier`, `bound`, `reserved`, and `origin_market`.
    - **Strict non-stacking exclusion:** `is_phu_bao == true` instances, rolled/named `artifact`s, `herb`s (individual ages), `cong_phap`, `diagram_manual`, `beast_egg`, and `insect_brood` **never** merge in `add_or_merge`.
+
+10. **Tier-2 Non-Fungible & Unique Treasure Trading: Appraisal, Broker Pawn, NPC Barter (*Dĩ Vật Dịch Vật*), & Periodic Auctions (*Đấu Giá Hội*).**
+    - **Non-Fungible Classification (`is_non_fungible(item)`):** True for any rolled artifact with `tier >= 2` or `grade >= 3` (*Thượng / Cực phẩm*), any named / unique / signature item, `is_phu_bao == true`, `T2+` `cong_phap` / `diagram_manual`, Grade 2–3 `artifact_blueprint`, `rarity >= 3` `beast_egg`, or `T1+` `insect_brood`.
+    - **Reference Appraisal (`V_appraised`, Formulas F6):** Computes a transparent build-aware valuation from `ItemFactory.value_of(item)` plus affix/Effect/set-piece weights and uniqueness class (`1.0×` rolled, `1.25×` repeatable named, `1.60×` unique/signature; `V_pb` verbatim for *Phù Bảo*). `V_appraised` is a reference anchor for Pawn, Barter, and Auction reserves — never a guaranteed flat retail sticker.
+    - **Channel 2A — Pavilion Broker / Pawn (Instant Fallback, Available at All Markets):** Any unbound, unreserved non-fungible item may be pawned immediately at `pawn_rate = 0.55` (`0.60` for *Phù Bảo* per Rule 7's exact 3-branch contract), pool-capped at `min(floor(pool_balance), offer_raw)` on-continent (`0` mutation to commodity `sell_pl`/`S`/`q_sold`; refuses if `floor(pool_balance) < 1` or on-continent marketless).
+    - **Channel 2B — Direct NPC Barter (*Dĩ Vật Dịch Vật* — `#30` Interaction Integration):** Players may offer unbound non-fungible treasures directly to an NPC in exchange for the NPC's unequipped treasures and/or spirit stones (`MoneyLedger.transfer`, `0` money created). The NPC evaluates both sides using their personal valuation `V_npc(item)` from Rule 11's **2-Stage Build-Upgrade Funnel** — paying a premium (`1.0×–1.45× V_appraised`) for genuine build upgrades while valuing off-build items only at resale fodder (`0.55×`), and valuing their own **unequipped off-build surplus** at `0.90–1.00× V_appraised` (their own **equipped** build gear is valued at `1.60×` or refused outright if Natal / sole weapon / unique heirloom).
+    - **Channel 2C — Periodic Great-Seat & Trade-City Auctions (*Đấu Giá Hội*, Phase C2 Module):**
+      - Scheduled deterministically every **`auction_period_years = 4`** years at each `great_seat` and major `city` (announced `2` seasons ahead via News/Event Engine; `0`-season attendance when physically present in the auction season).
+      - **Lot Pool (`4–8` lots per auction):** Combines (a) unequipped off-build rare items consigned by regional NPCs (`ΔRating <= 0`), (b) pavilion/sect rare lots (`T2–T4` non-unique gear, bespoke *Phù Bảo*, Grade 2–3 blueprints, `rarity 3–4` eggs, `T1` broods — never breakthrough main herbs or duplicate unique items), and (c) **Player Consignments** (player consigns unbound non-fungible items up to `1` season before the auction with a chosen `reserve_price`, paying `house_fee = 10%` to `sect:<holder_id>` on sale, or reclaiming unsold lots at `0` fee).
+      - **Conserved Ascending-Bid Resolution:** Selects up to `K_bidders = 8` living regional NPCs via Stage-1 filter, evaluates Stage-2 `WTP_i <= disposable_purse_i` (`purse - reserve`), and runs deterministic English ascending bidding (step `max(10, ceil(0.05 × current_bid))`) with named NPC bidders visible to the player. Hammer price settles atomically via `MoneyLedger.transfer` (`winner → seller` minus `10%` `house_fee → sect:<holder_id>`, or `100% → pool:<holder_id>` for house lots; `0` money created).
+
+11. **2-Stage NPC Build-Upgrade Funnel (Shared with `#24` NPC Builds, `#30` Interaction, & `#44` Power Rankings).**
+    - Prevents brittle item-score heuristics and prevents NPCs from derailing their builds with off-element high-rarity gear:
+      - **Stage 1 — Fast Static Filter (`O(1)`, runs across regional candidate pools):** Checks usability (`item.tier <= npc.realm_index + (1 if at_peak_stage else 0)`), slot comparison (empty slot OR `tier >= weakest_in_slot.tier` OR `grade > weakest_in_slot.grade`), and `fit_raw` (element match against owned spiritual root & main `cong_phap`, combat tag overlap `[sword]`/`[fire]`/`[bleed]`/`[ward]`/`[companion]` against slotted arts/archetype, and active Item Set completion). Drops `~95%` of irrelevant NPCs immediately.
+      - **Stage 2 — Exact Build-Upgrade Verification (`< 2 ms`, runs ONLY on the `<= 8` auction finalists or active barter partner):** Temporarily equips the candidate item (swapping out the weakest occupied slot of that kind), compiles `FighterProfile` via `FighterCompiler`, and computes `ΔRating = rating(with_item) - rating(current)` using `#44` Power Rankings' fast analytical score (or 3-fighter same-realm reference panel):
+        - **True Build Upgrade (`ΔRating > 0` and `fit_raw >= 0`):** NPC knows it genuinely strengthens their build; `WTP_mult ∈ (1.0, 1.45]` (Formulas F7), and if won/bartered they equip it immediately (displaced piece becomes surplus).
+        - **Build Deviation (`ΔRating <= 0`):** NPC recognizes it hurts or fails to improve their build (even if high rarity/stats) and **never** equips it or bids an upgrade premium; `WTP_mult = 0.55` resale fodder (plus `+0.25` only if the NPC holds a `collector`/`refiner` trait or has a living disciple/heir via `#46` Relationships who passes Stage 1). When an NPC acquires off-build loot in world events (`ΔRating <= 0`), it stays unequipped and enters their Barter / Auction consignment surplus.
 
 ### States and Transitions
 
@@ -176,26 +192,27 @@ The `bulk_trade_total` formula is defined as:
 
 ---
 
-### F3. Settlement-Tiered Finished & Specialty Shelf Table (Part B)
+### F3. Settlement-Tiered Tier-1 Common & Consumable Shelf Table (Part B)
 
-The `settlement_shelf_profile` lookup is defined as:
+The `settlement_shelf_profile` lookup is defined as (ordinary stalls carry countable consumables scaled to `max_tier_consumable` and common mass-produced rolled gear strictly capped at `T0–T1, grade <= 2`; all `T2+`/high-grade/named/unique gear routes to Tier-2 channels in Rule 10):
 
-| Settlement `kind` | `max_tier` | Artifacts | Pills (non-breakthrough) | Talismans (non-`pha_canh`) | `cong_phap` | Grade-1 `artifact_blueprint` | T0–T1 `diagram_manual` | Specialty `beast_egg` / `insect_brood` |
+| Settlement `kind` | `max_tier_consumable` | Common Rolled Gear (`T0–T1, grade <= 2`) | Pills (non-breakthrough) | Talismans (non-`pha_canh`) | Common `cong_phap` (`T0–T1`) | Grade-1 `artifact_blueprint` | T0–T1 `diagram_manual` | Starter `T0` `beast_egg` / `insect_brood` |
 |---|---|---|---|---|---|---|---|---|
 | `village` | `1` (`T0–T1`) | `1` | `2` | `1` | `0` | `0` | `0` | `0` / `0` |
 | `town` / `sect_hall` / `minor_seat` | `2` (`T0–T2`) | `2` | `3` | `2` | `1` | `1` (`35%`) | `1` (`25%`) | `0` / `0` |
-| `market` / `city` | `3` (`T0–T3`) | `3` | `4` | `3` | `1` | `1` (`60%`) | `1` (`45%`) | `1` (`20%`, `r ≤ 3`) / `1` (`20%`, `T0`) |
-| `great_seat` | `4` (`T0–T4`) | `4` | `4` | `3` | `2` | `2` (`75%` ea.) | `1` (`60%`) | `1` (`30%`, `r ≤ 4`) / `1` (`30%`, `T0–T1`) |
+| `market` / `city` | `3` (`T0–T3`) | `2` | `4` | `3` | `1` | `1` (`60%`) | `1` (`45%`) | `1` (`20%`, `r ≤ 2`) / `1` (`20%`) |
+| `great_seat` | `4` (`T0–T4`) | `3` | `4` | `3` | `2` | `2` (`75%` ea.) | `1` (`60%`) | `1` (`30%`, `r ≤ 2`) / `1` (`30%`) |
 
 **Variables:**
 
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
-| `max_tier` | int | `1–4` | data file (`session_actions.json` `market.by_place_kind`) | Maximum tier rolled for finished goods at this settlement kind (`tier` weighted `0..max_tier`, favoring lower tiers `[40, 30, 18, 9, 3]` truncated to `max_tier`) |
-| `restock_every_years` | int | `1` (safe `1–2`) | data file (`session_actions.json` `market`) | Years between finished/specialty shelf refreshes |
+| `max_tier_consumable` | int | `1–4` | data file (`session_actions.json` `market.by_place_kind`) | Maximum tier rolled for countable consumables (`pill`, `talisman`) at this settlement kind (`tier` weighted `[40, 30, 18, 9, 3]` truncated to `max_tier_consumable`) |
+| `common_gear_max_tier`, `common_gear_max_grade` | int | `1`, `2` | data file (`session_actions.json` `market`) | Strict cap keeping ordinary stalls to mass-produced `T0–T1`, `Phàm/Hạ/Trung` rolled gear |
+| `restock_every_years` | int | `1` (safe `1–2`) | data file (`session_actions.json` `market`) | Years between finished/consumable shelf refreshes |
 
-**Output Range:** Deterministic per-visit seeded shelf count bounded by settlement kind (`4` items in a village up to `18` finished/specialty items in a great seat, plus seasonal raw pool view and any `reserved: true` Rule 18 manual).
-**Example:** A `city` rolls `3` artifacts (`T0–T3`), `4` non-breakthrough pills, `3` non-`pha_canh` talismans, `1` `cong_phap`, `60%` chance of `1` Grade-1 `artifact_blueprint`, `45%` chance of `1` T0–T1 `diagram_manual`, `20%` chance of `1` `beast_egg` (`rarity ≤ 3`), and `20%` chance of `1` Tier-0 `insect_brood`.
+**Output Range:** Deterministic per-visit seeded shelf count bounded by settlement kind (`4` items in a village up to `17` Tier-1 items in a great seat, plus seasonal raw pool view and any `reserved: true` Rule 18 manual).
+**Example:** A `city` rolls `2` common `T0–T1` (`grade <= 2`) artifacts, `4` non-breakthrough pills (`T0–T3`), `3` non-`pha_canh` talismans (`T0–T3`), `1` common `cong_phap`, `60%` chance of `1` Grade-1 `artifact_blueprint`, `45%` chance of `1` T0–T1 `diagram_manual`, `20%` chance of `1` starter `beast_egg` (`rarity ≤ 2`), and `20%` chance of `1` Tier-0 `insect_brood`. Any `T2+` artifact or named treasure appears only via Tier-2 channels (Rule 10).
 
 ---
 
@@ -237,6 +254,54 @@ The `decompose_lt` display function is defined as (for integer `n >= 0`, pure UI
 **Output Range:** Exact lossless decomposition (`1,000,000 × cuc + 10,000 × thuong + 100 × trung + ha == n`).
 **Example:** `n = 124,500` formats as `"12 Thượng 45 Trung"` (graded mode) or `"124,500 linh thạch"` (plain mode); hover tooltip always prints the exact integer.
 
+---
+
+### F6. Non-Fungible Reference Appraisal (`V_appraised`) & Pavilion Broker Pawn
+
+The `non_fungible_appraisal` formula is defined as (for `is_phu_bao == true`, `V_appraised = V_pb` per F4; for all other non-fungible items):
+
+`V_appraised = max(1, round_half_up(V_base × (1.0 + 0.12 × n_affix + 0.35 × n_effect_or_set) × unique_mult))`
+
+`pawn_offer = max(1, floor(V_appraised × pawn_rate × slip_eff))` *(capped at `min(floor(pool_balance), pawn_offer)` on-continent; refused if `floor(pool_balance) < 1` or on-continent marketless; zero mutation to commodity `sell_pl`/`S`/`q_sold`)*
+
+**Variables:**
+
+| Variable | Type | Range | Source | Description |
+|---|---|---|---|---|
+| `V_base` | int | `≥ 1` | calculated (`ItemFactory.value_of`, `#13`) | Intrinsic base value by tier & grade |
+| `n_affix` | int | `0–6` | calculated (item `affixes.size()`) | Number of rolled stat affixes on the item |
+| `n_effect_or_set` | int | `0–3` | calculated (authored Effects + set membership count) | Number of bespoke Effects / set-piece hooks |
+| `unique_mult` | float | `1.0` / `1.25` / `1.60` | data file (`economy.json` `appraisal`) | Rolled (`1.0`), repeatable named (`1.25`), or unique/signature (`1.60`) multiplier |
+| `pawn_rate` | float | `0.55` (`0.60` for *Phù Bảo*) | data file (`economy.json` `appraisal`) | Instant Pavilion Broker payout share of `V_appraised` |
+
+**Output Range:** `V_appraised >= V_base >= 1`; `pawn_offer ∈ [0, min(pool_balance, floor(0.55 × V_appraised))]`.
+**Example:** A unique Tier-3 sword (`V_base = 8,000`, `n_affix = 2`, `n_effect_or_set = 1`, `unique_mult = 1.60`): `V_appraised = round(8000 × (1 + 0.24 + 0.35) × 1.60) = 20,352` spirit stones. Instant Pavilion Broker pawn pays up to `floor(20,352 × 0.55) = 11,193` (pool-capped), whereas consigning it to a Great Seat Auction or bartering with a Sword Elder can clear `20,000–29,000`.
+
+---
+
+### F7. 2-Stage NPC Build-Upgrade Willingness-to-Pay (`WTP_npc`)
+
+The `npc_item_wtp` formula is defined as (after Stage-1 static filter passes and Stage-2 `FighterCompiler` computes `ΔRating`):
+
+`WTP_mult = 1.0 + 0.45 × (ΔRating / (ΔRating + rating_half))` if (`ΔRating > 0` AND `fit_raw >= 0`), else `0.55 + (0.25 if collector_or_heir_fit else 0.0)`
+
+`WTP_npc = min(max(0, floor(purse - reserve)), max(1, floor(V_appraised × WTP_mult)))`
+
+*(For an NPC's **own** item offered in Barter: `ask_mult = 1.60` if equipped and tradable [Natal/unique/sole-weapon refused], or `0.95` if unequipped off-build surplus.)*
+
+**Variables:**
+
+| Variable | Type | Range | Source | Description |
+|---|---|---|---|---|
+| `ΔRating` | float | any | calculated (`FighterCompiler` + `#44` Rating delta on temporary slot swap) | Exact combat rating gain/loss if the NPC equips the item |
+| `rating_half` | float | `80.0` (safe `40–150`) | data file (`economy.json` `appraisal`) | Rating delta giving half of the max `+45%` upgrade premium (`+22.5%`) |
+| `fit_raw` | float | `[-0.35, 1.40]` | calculated (Stage-1 element + tag + set overlap) | Build compatibility score preventing off-element distortion |
+| `purse`, `reserve` | float | `≥ 0` | calculated (`WorldDB` NPC purse & `#43` realm reserve) | Real disposable spirit stones the NPC can spend (`0` minted) |
+| `house_fee` | float | `0.10` (safe `0.05–0.15`) | data file (`economy.json` `auction`) | Auction house commission paid to `sect:<holder_id>` on successful lot sale |
+
+**Output Range:** `WTP_mult ∈ [0.55, 1.45)`; `0 <= WTP_npc <= disposable_purse`. Denominator `ΔRating + rating_half > 0` whenever `ΔRating > 0` (zero division by zero).
+**Example:** A Core Formation Sword Elder (`disposable_purse = 30,000`) inspects the unique Metal sword (`V_appraised = 20,352`): Stage 1 passes (`fit_raw = +0.75`), Stage 2 measures `ΔRating = +120` → `WTP_mult = 1.0 + 0.45 × 120 / 200 = 1.27`, so `WTP_npc = min(30,000, floor(20,352 × 1.27)) = 25,847`. An Alchemist Elder inspecting the same sword measures `ΔRating = -18` → `WTP_mult = 0.55`, capping their interest at `11,193` (and skipping the auction).
+
 ## Edge Cases
 
 - **If a player attempts to buy/sell at a non-market place (`place.market == false`):** refused in `0` seasons (`"There is no market here"`), nothing mutated.
@@ -249,6 +314,8 @@ The `decompose_lt` display function is defined as (for integer `n >= 0`, pure UI
 - **If `add_or_merge` receives a `is_phu_bao: true` talisman, a `bound: true` item, or an item from a different `origin_market`:** `is_phu_bao: true` NEVER merges; stackables with differing `bound`, `reserved`, `tier`, `quality`, or `origin_market` stay in separate stacks so import tariffs (`tar_in`) and bind rules are never corrupted.
 - **If `restock_raw` sees an unshelved raw good (`pool[g] < unit_value`):** that good is omitted from the shelf cleanly (never displays `0`-qty stacks).
 - **If a Rule 18 `reserved: true` par manual is bought from a great seat:** `ensure_stock` does not duplicate it while it exists in the world; only if the manual record is removed/destroyed from `WorldDB` does `stock_guaranteed` spawn one replacement copy on the next yearly check.
+- **If a player consigns a non-fungible item to an Auction and no bidder meets `reserve_price`:** the lot goes unsold and returns cleanly to the player's inventory at `0` house fee; if the player dies before the auction fires, consigned lots return to the estate/heir under Continue mode (`#12`).
+- **If an NPC wins an auction or barter for an item whose Stage-2 `ΔRating > 0`:** the NPC equips it immediately and moves the displaced piece to their unequipped surplus; if an NPC ever holds an off-build item (`ΔRating <= 0`), they never equip it over their cohesive build and instead mark it available for Barter / Auction consignment.
 - **If `buy` or `sell` runs off-continent (`db.count(WorldEconomy.TABLE) == 0`):** uses clamped `mi_luc` charm (`±0.20`), `buy_price_pct`/`sell_price_pct`, and the `0.95×` anti-arbitrage guard, adjusting `c.linh_thach` directly without calling `MoneyLedger` pools.
 
 ## Dependencies
@@ -257,16 +324,15 @@ The `decompose_lt` display function is defined as (for integer `n >= 0`, pure UI
 |---|---|---|---|---|
 | **Regional Economy & Trade (`#43`)** | Upstream | Hard | Formula G (`buy_price`, `sell_price`, `slip`, `tariff`), `p_loc`, `pool:<sect_id>`, `MoneyLedger`, `P_eff`, `turnover_player`, `sold_at`; closes `#43` OQ 3 | Approved (`regional-economy-trade.md`) |
 | **Trade Goods (`#45`)** | Upstream | Hard | `unit_value`, scarcity factor `sf`, crafted classes (`CraftEconomy`), raw pool shelf views | Approved (`trade-goods.md`) |
-| **World Database (`#3`) & Item Database (`#13`)** | Upstream | Hard | `"market:<place_id>"` shelf records, `ItemFactory`, `value_of`, `bound: true`, `reserved: true` | Approved (`#3`) / In Review (`#13`) |
-| **Time & Turn (`#4`)** | Upstream | Hard | 0-season trades, Look-only modal event guard | Approved (`time-and-turn.md`) |
-| **Sects & Missions (`#26`)** | Upstream | Hard | Holding `sect_id`, `openness` tariff dial, live player standing `st` | Approved (`sects.md`) |
+| **World Database (`#3`) & Item Database (`#13`)** | Upstream | Hard | `"market:<place_id>"` shelf records, `ItemFactory`, `value_of`, `bound: true`, `reserved: true`, `items_sets.json` | Approved (`#3`) / In Review (`#13`) |
+| **Time & Turn (`#4`)** | Upstream | Hard | 0-season trades, Look-only modal event guard, quadrennial Auction calendar | Approved (`time-and-turn.md`) |
+| **Sects & Missions (`#26`)** | Upstream | Hard | Holding `sect_id`, `openness` tariff dial, live player standing `st`, auction house fee recipient (`sect:<holder_id>`) | Approved (`sects.md`) |
 | **Modifier System (`#40`) & Character Stats (`#7`)** | Bidirectional | Hard | `eff(mi_luc)`; closes Pending `buy_price_pct` & `sell_price_pct` (`modifiers.md:453–454`) | Approved (`#40`) / In Review (`#7`) |
+| **Power Rankings (`#44`) & Combat (`#21`)** | Upstream | Hard (Tier 2) | `FighterCompiler` + fast rating delta `ΔRating` powering Rule 11's Stage-2 NPC Build-Upgrade Funnel | Approved (`power-rankings.md`, `combat.md`) |
+| **NPC Interaction (`#30`), Traits (`#42`), Relationships (`#46`)** | Bidirectional | Soft | Direct NPC Barter (*Dĩ Vật Dịch Vật*), `collector`/`refiner` traits, disciple/heir gift fit | Designed (`#30`) / Approved (`#42`, `#46`) |
 | **Cultivation Techniques (`#9`)** | Bidirectional | Hard | Distributes & protects all 15 Rule 18 `reserved: true` par-tier manuals across matching great seats | In Review (`cong-phap.md` — closes Rule 18 Market duty) |
 | **Realms (`#8`) & Alchemy (`#15`)** | Upstream | Hard | Excludes breakthrough main herbs & breakthrough pills from generic market shelves (`M_market ≈ 0`) | In Review (`#8`) / Designed (`#15`) |
-| **Artifact Refining (`#16`)** | Bidirectional | Soft | Grade-1 `artifact_blueprint` stock, `bound: true` refusal, shared Natal `Confirm in place` guard | Approved (`artifact-refining.md` — closes provisional `#20` link) |
-| **Formations (`#17`)** | Bidirectional | Soft | Starter T0–T1 `diagram_manual` shelf stock | Approved (`formations.md`) |
-| **Talismans (`#18`)** | Bidirectional | Soft | Tiered talisman stock (excluding `pha_canh`), non-stacking *Phù Bảo*, 3-branch collector resale | Approved (`talismans.md` — closes provisional `#20` link) |
-| **Spirit Beasts & Spirit Insects (`#19`)** | Bidirectional | Soft | Specialty city/great-seat `beast_egg` & `insect_brood` stock; non-marketable living beasts/colonies | Designed (`spirit-beasts.md` — closes provisional `#20` link) |
+| **Artifact Refining (`#16`), Formations (`#17`), Talismans (`#18`), Spirit Beasts (`#19`)** | Bidirectional | Soft | Closes all provisional `#20` links: Tier-1 Grade-1 blueprints, starter diagrams, tiered talismans (no `pha_canh`), starter `T0` eggs/broods; Tier-2 Appraisal, Broker Pawn, 3-branch *Phù Bảo* collector, Barter, & Auctions for `T2+`/rare/unique items | Approved (`#16`, `#17`, `#18`) / Designed (`#19`) |
 | **Travel & Map (`#25`) & World Gen (`#27`)** | Upstream | Soft | `place.market`, `place.kind`, regional market assignments, initial `stock_guaranteed` placement | Designed (`travel-map.md`, `world-generation.md`) |
 
 ## Tuning Knobs
@@ -277,7 +343,8 @@ The `decompose_lt` display function is defined as (for integer `n >= 0`, pure UI
 | `sell_bonus_asym`, `sell_bonus_half` | `economy.json` (`shop`) | `0.35`, `0.35` | `0.20–0.40`, `0.20–0.45` | Always hits `0.95×` anti-arbitrage clamp | `sell_price_pct` feels inert | `sr_fin`, `0.95` guard |
 | `shelf.herb_max`, `shelf.material_max` | `economy.json` (`shelf`) | `6`, `20` | `4–12`, `10–50` | Clutters market window with huge item lists | Makes bulk crafting purchases tedious | `w_place`, `buy_bulk` |
 | `restock_every_years` | `session_actions.json` (`market`) | `1` | `1–2` | Finished shelves feel frozen across a decade | Encourages spam-waiting at one city for rare blueprints/eggs | `by_place_kind` roll chances |
-| `by_place_kind` blueprint/diagram/egg/brood roll chances | `session_actions.json` (`market`) | `0.20–0.75` (F3 table) | `0.10–0.85` | Floods every market with rare blueprints/eggs, weakening exploration | Players never encounter specialty stock in a 60–120 min life | `restock_every_years`, Event Engine drops |
+| `unique_mult`, `pawn_rate` | `economy.json` (`appraisal`) | `1.0 / 1.25 / 1.60`, `0.55` | `1.0–2.0`, `0.45–0.65` | Pawn makes Auctions & Barter irrelevant | Pawn feels punitive when liquidating loot | `house_fee`, `WTP_mult` |
+| `rating_half`, `auction_period_years`, `house_fee` | `economy.json` (`auction`) | `80.0`, `4`, `0.10` | `40–150`, `3–6`, `0.05–0.15` | NPCs overpay trivially or auctions feel too rare / taxed | No bidding excitement or auction spam every year | `disposable_purse`, `pawn_rate` |
 
 *(Formula G spreads `bm_raw`, `sr_raw`, `bm_fin`, `sr_fin`, `ch_step`, `ch_max`, `mg_buy`, `mg_sell`, and `w_place` remain owned by Regional Economy & Trade `#43` and are referenced without duplication.)*
 
@@ -330,18 +397,20 @@ The `decompose_lt` display function is defined as (for integer `n >= 0`, pure UI
 
 ### Part B — Half-Redesign Target ACs (Implementation Queue)
 
-- **AC-MK-05** [Logic] Rule 4, F3 (Settlement-Tiered Shelves & Strict Exclusions). **GIVEN** `ensure_stock` across `village`, `town`, `city`, and `great_seat`, **WHEN** yearly stock generates, **THEN** finished item tiers obey `max_tier` (`1 / 2 / 3 / 4` respectively), `village` spawns `0` blueprints/diagrams/eggs/broods, `city`/`great_seat` can spawn Grade-1 `artifact_blueprint`, T0–T1 `diagram_manual`, `beast_egg`, and `insect_brood`, AND **zero** breakthrough pills (`effect.type == "breakthrough"`), **zero** `pha_canh`, **zero** *Phù Bảo*, and **zero** Grade 2–3 blueprints ever spawn on generic shelves.
+- **AC-MK-05** [Logic] Rule 4, F3 (Two-Tier Settlement Shelves & Strict Exclusions). **GIVEN** `ensure_stock` across `village`, `town`, `city`, and `great_seat`, **WHEN** yearly stock generates, **THEN** countable consumables (`pill`, `talisman`) obey `max_tier_consumable` (`1 / 2 / 3 / 4`), ordinary-stall rolled gear is strictly capped at `T0–T1, grade <= 2`, `village` spawns `0` blueprints/diagrams/eggs/broods, `city`/`great_seat` can spawn Grade-1 `artifact_blueprint`, T0–T1 `diagram_manual`, starter `T0` `beast_egg` (`rarity <= 2`), and starter `T0` `insect_brood`, AND **zero** `tier >= 2` artifacts, **zero** `grade >= 3` gear, **zero** named/unique items, **zero** breakthrough pills (`effect.type == "breakthrough"`), **zero** `pha_canh`, **zero** *Phù Bảo*, and **zero** Grade 2–3 blueprints ever spawn on ordinary shelves.
 - **AC-MK-06** [Logic] Rule 5 (Rule 18 Great-Seat Par Manuals). **GIVEN** a newly generated world, **WHEN** `stock_guaranteed` runs, **THEN** all `15` `reserved: true` single-element par manuals (`CF/NS/DT × 5 elements`) are placed across matching-element great seats (fallback lexicographical major market), survive yearly `ensure_stock` clears, and do not duplicate while owned by a living character in `WorldDB`.
 - **AC-MK-07** [Logic] Rule 6, F1 (`st`, `buy_price_pct`, `sell_price_pct`, & Anti-Arbitrage Grid). **GIVEN** the full grid `mi_luc ∈ [0..200]`, live sect standing `st ∈ [-100..100]`, `buy_price_pct ∈ [-500..100]`, `sell_price_pct ∈ [-100..500]`, `V ∈ [1..10,000]`, both on-continent and off-continent, **WHEN** computing finished-good buy and sell prices at the same place, **THEN** raw bulk prices remain unaffected by charm/standing/`buy_price_pct`/`sell_price_pct`, off-continent charm clamps to `±0.20`, `m_buy > 0.70`, `m_sell < 1.35`, and `P_sell,final <= P_buy` everywhere (strictly `< P_buy` for `P_buy >= 2`).
 - **AC-MK-08** [Logic] Rule 7, F4 (`bound`/`reserved` Refusal, Natal Confirm, Non-Stacking *Phù Bảo*, & 3-Branch Collector Resale). **GIVEN** `bound: true` or `reserved: true` items, **WHEN** `sell` runs, **THEN** refused atomically; **GIVEN** two `is_phu_bao: true` instances or two materials with different `origin_market`/`bound`, **WHEN** `add_or_merge` runs, **THEN** they never merge; **AND GIVEN** an unbound `2/3`-charge *Phù Bảo* (`V_pb = 4,200`), **WHEN** sold via private collector across all 3 branches (off-continent / marketless / on-continent pool `2,000`), **THEN** payouts are `2,520` / refused / `2,000` (capped) with zero mutation to `(talisman, 4)` `sell_pl`, `S`, or `q_sold`.
 - **AC-MK-09** [Logic] Rule 8, F2 (Bulk Buy & Exact Iterative Bulk Sell Slippage). **GIVEN** a stack of `5` raw herbs (`V_unit = 120`) at a city (`Dp = 2,000`, `q_sold_start = 0`), **WHEN** `sell_bulk(item_id, 5)` executes, **THEN** total payout equals the exact sum of `5` sequential single-unit sells (`0` slippage bypass) and refuses atomically if `balance(pool) < total_payout`.
 - **AC-MK-10** [Logic] Rule 2, F5 (Spirit Stone Display Denominations & Look-Only Lock). **GIVEN** `n = 1,234,567` spirit stones, **WHEN** `decompose_lt(n)` formats it, **THEN** `1,000,000 × cuc + 10,000 × thuong + 100 × trung + ha == n` (`1 Cực 23 Thượng 45 Trung 67 Hạ`) with `c.linh_thach` unchanged; **AND GIVEN** a pending modal event, **WHEN** `buy` or `sell` runs, **THEN** refused with `{ok: false, reason: "event_waiting"}`.
-- **AC-MK-11** [UI] UI Requirements (`MarketWindow`). **GIVEN** `MarketWindow` open at a `great_seat` at `1280×720` and `1920×1080`, **WHEN** toggling Plain vs. Graded Spirit Stone display, adjusting bulk quantity steppers, inspecting a `Breakdown` tooltip, and viewing disabled `Bound`/`Reserved` items and capped *Phù Bảo* collector previews, **THEN** retained screenshots in `production/qa/evidence/` confirm crisp printed figures, zero clipping, and zero color-only state cues.
+- **AC-MK-11** [UI] UI Requirements (`MarketWindow`). **GIVEN** `MarketWindow` open at a `great_seat` at `1280×720` and `1920×1080`, **WHEN** toggling Plain vs. Graded Spirit Stone display, adjusting bulk quantity steppers, inspecting a `Breakdown` tooltip, and viewing disabled `Bound`/`Reserved` items and capped *Phù Bảo* / Pavilion Broker previews, **THEN** retained screenshots in `production/qa/evidence/` confirm crisp printed figures, zero clipping, and zero color-only state cues.
+- **AC-MK-12** [Logic] Rules 4, 10, F6 (Two-Tier Split & Non-Fungible Appraisal / Broker Pawn). **GIVEN** `ensure_stock` at a `great_seat`, **THEN** zero `tier >= 2` rolled artifacts, zero `grade >= 3` gear, and zero named/unique items appear on the ordinary stall shelf (`common_gear_max_tier == 1, common_gear_max_grade == 2`); **AND GIVEN** a unique Tier-3 sword (`V_base = 8,000`, `2` affixes, `1` Effect, `unique_mult = 1.60`), **WHEN** appraised and pawned to a Pavilion Broker with `pool_balance = 9,000`, **THEN** `V_appraised == 20,352`, raw pawn offer is `11,193`, capped payout is `9,000` drawn from `pool:<sect_id>` with zero mutation to commodity `sell_pl`/`S`/`q_sold`.
+- **AC-MK-13** [Integration] Rules 10–11, F7 (2-Stage NPC Build-Upgrade Funnel, Barter, & Conserved Auctions). **GIVEN** the same unique Metal sword (`V_appraised = 20,352`) evaluated by a Sword Elder (`ΔRating = +120`, `fit_raw = +0.75`, disposable purse `30,000`) and an Alchemist Elder (`ΔRating = -18`), **WHEN** running Stage 1 + Stage 2, **THEN** the Sword Elder values it at `25,847` (`WTP_mult = 1.27`) and equips it on win/barter, while the Alchemist values it at fodder `11,193` (`WTP_mult = 0.55`) and never equips it; **AND GIVEN** a consigned player item sold at a Great Seat Auction for `24,000` to that Sword Elder, **THEN** `MoneyLedger` transfers `21,600` to the player and `2,400` (`10%` `house_fee`) to `sect:<holder_id>` with Formula H `|gap| < 1e-6`.
 
 ## Open Questions
 
 | # | Question | Owner | Target Resolution |
 |---|---|---|---|
-| 1 | **Periodic Grand Auctions (*Đấu Giá Hội*):** Whether future Alpha/Beta content adds periodic multi-year Great Seat auctions for bespoke *Phù Bảo*, Grade-2/3 blueprints, rare `beast_egg`s, or breakthrough pills (strictly outside generic market shelves, bounded by Event Engine budgets). | `economy-designer` | Post-Phase C expansion (Event Engine `#23`) |
-| 2 | **Cross-GDD back-link sync:** Remove `"provisional"` tags on Market (`#20`) in `artifact-refining.md`, `talismans.md`, `spirit-beasts.md`, and `cong-phap.md`, mark `buy_price_pct` / `sell_price_pct` Active in `modifiers.md`, and close `#43` OQ 3 in `regional-economy-trade.md`. | `game-designer` | Holistic `/consistency-check` + `/review-all-gdds` pass |
-| 3 | **Part B code implementation defects queued from `market.gd` (`7b8db322`):** Wire live sect standing `st`, clamp off-continent `_charm`, remove legacy `stock_breakthrough_pill_chance = 0.30` from `ensure_stock`, implement `by_place_kind` shelf table, add `bound`/`reserved`/`is_phu_bao` guards + `add_or_merge` key isolation, and add `buy_bulk` / `sell_bulk`. | `gameplay-programmer` | Phase C implementation story |
+| 1 | **Phase C implementation split:** Implement Tier-1 shelves + Appraisal + Pavilion Broker Pawn + NPC Barter valuation hook in Phase C1, and the periodic Great-Seat/City Auction UI & bidding loop (*Đấu Giá Hội*) as self-contained Phase C2 module. | `producer` / `gameplay-programmer` | Phase C sprint planning |
+| 2 | **Cross-GDD back-link sync:** Remove `"provisional"` tags on Market (`#20`) in `artifact-refining.md`, `talismans.md`, `spirit-beasts.md`, and `cong-phap.md`, mark `buy_price_pct` / `sell_price_pct` Active in `modifiers.md`, close `#43` OQ 3 in `regional-economy-trade.md`, and link NPC Barter valuation in `npc-interaction-dialogue.md` (`#30`) & `npc-builds` (`#24`). | `game-designer` | Holistic `/consistency-check` + `/review-all-gdds` pass |
+| 3 | **Part B code implementation defects queued from `market.gd` (`7b8db322`):** Wire live sect standing `st`, clamp off-continent `_charm`, remove legacy `stock_breakthrough_pill_chance = 0.30` from `ensure_stock`, cap ordinary-stall rolled gear to `T0–T1, grade <= 2`, add `bound`/`reserved`/`is_phu_bao` guards + `add_or_merge` key isolation, add `buy_bulk`/`sell_bulk`, and wire `V_appraised` + 2-Stage NPC upgrade funnel. | `gameplay-programmer` | Phase C implementation story |
