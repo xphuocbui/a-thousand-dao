@@ -53,6 +53,11 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	super.show_view(v, section, is_locked)
 
 
+func _update_scroll_cue() -> void:
+	# Styled brass scrollbars carry overflow cleanly without a bottom fade caret artifact.
+	_more.visible = false
+
+
 func _rebuild() -> void:
 	var y: int = scroll.scroll_vertical
 	show_view(view, "", locked)
@@ -83,40 +88,57 @@ func _build() -> void:
 	if bool(v.get("off", false)):
 		line(tr("Relationships are switched off in this build (npc_relationships.json is not loaded)."))
 		return
+	header.add_theme_constant_override("separation", 3)
+	var summary_row := HBoxContainer.new()
+	summary_row.add_theme_constant_override("separation", 12)
+	header.add_child(summary_row)
 	var cap_line := Label.new()
 	cap_line.text = tr("Ties %d / %d") % [int(v.get("held", 0)), int(v.get("cap", 0))] + \
 		((" (" + tr("+%d outside the cap") % int(v.outside_cap) + ")") if int(v.get("outside_cap", 0)) > 0 else "") + \
 		"  ·  " + tr("Soft slots %d / %d") % [int(v.get("soft_used", 0)), int(v.get("soft_limit", 0))]
-	cap_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cap_line.theme_type_variation = &"RowLabel"
+	cap_line.add_theme_color_override("font_color", Illustrated.INK)
 	TooltipLayer.set_tip(cap_line, {"title": tr("The cap"), "summary": tr("Pinned ties (kin, master and disciple, sworn siblings, Dao companions, companions, blood feuds) are never pushed out. Soft ties and debts share the rest, and the weakest goes first when a new one needs room.")})
-	header.add_child(cap_line)
+	summary_row.add_child(cap_line)
 	var ev: Dictionary = v.get("next_evict", {})
 	var evl := Label.new()
+	evl.theme_type_variation = &"RowLabel"
+	evl.add_theme_color_override("font_color", Color(Illustrated.INK, 0.8))
+	evl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	evl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if not compact else HORIZONTAL_ALIGNMENT_LEFT
 	evl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if not ev.is_empty():
 		evl.text = tr("Next to go if a new tie forms: %s (%s, %s)") % [str(ev.partner), kind_label(str(ev.kind)), tr(str(ev.band))]
 	else:
 		evl.text = tr("Room for %d more soft ties or debts.") % int(v.get("room", 0))
 	TooltipLayer.set_tip(evl, {"title": tr("Who goes first"), "summary": tr("The weakest soft tie or debt, then the oldest, then the lower id (rule 7).")})
-	header.add_child(evl)
+	summary_row.add_child(evl)
+	var search_row := HBoxContainer.new()
+	search_row.add_theme_constant_override("separation", 6)
+	header.add_child(search_row)
 	_search.placeholder_text = tr("Search people…  (Ctrl+F)")
 	_search.accessibility_name = tr("Search people")
+	_search.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if not _search.text_changed.is_connected(_on_search):
 		_search.text_changed.connect(_on_search)
-	header.add_child(_search)
+	search_row.add_child(_search)
 	_count.accessibility_live = AccessibilityServer.LIVE_POLITE
-	header.add_child(_count)
-	var tools := HFlowContainer.new()
-	header.add_child(tools)
+	_count.theme_type_variation = &"RowLabel"
+	search_row.add_child(_count)
 	var sort := OptionButton.new()
 	sort.name = "Sort"
+	sort.get_popup().max_size = Vector2i(360, 320)
 	for i in SORTS.size():
 		sort.add_item(tr("Sort: %s") % tr(SORTS[i]), i)
 		if SORTS[i] == _sort:
 			sort.select(i)
 	sort.accessibility_name = tr("Sort by")
 	sort.item_selected.connect(_on_sort)
-	tools.add_child(sort)
+	search_row.add_child(sort)
+	var tools := HFlowContainer.new()
+	tools.add_theme_constant_override("h_separation", 4)
+	tools.add_theme_constant_override("v_separation", 4)
+	header.add_child(tools)
 	for g in GROUPS:
 		var chip := Button.new()
 		chip.toggle_mode = true
@@ -129,7 +151,7 @@ func _build() -> void:
 	var ties: Array = Array(v.get("ties", []))
 	if ties.is_empty():
 		line(tr("You hold no ties yet."))
-	var ground: VBoxContainer = Illustrated.ground(body)
+	var ground: VBoxContainer = Illustrated.ground(body, 6)
 	for g in GROUPS:
 		var gk: String = str(g[0])
 		if _groups_off.has(gk):
@@ -142,7 +164,7 @@ func _build() -> void:
 		if rows.is_empty():
 			line("  " + tr("none"), box)
 			continue
-		var grid: GridContainer = Illustrated.grid(box, 1 if compact else 2, 8)
+		var grid: GridContainer = Illustrated.grid(box, 1 if compact else 2, 6)
 		for r in rows:
 			if gk == "met":
 				_met_row(r, grid)
@@ -179,69 +201,103 @@ const BADGE := {"feud": "#84191B", "enmity": "#6E2A22", "debt": "#8A6420", "mast
 const BADGE_SOFT := "#2F5D58"
 
 
-# A person card: the portrait medallion, the name link, who they are, and [param badges] under it.
+# A person card: the portrait medallion, the name link + mood row, who they are, and compact 1-line tie pills with
+# clean secondary ink detail lines below.
 func _card(parent: Control, node_name: String, id: String, name_text: String, d: Dictionary, badges: Array, att: int, medal: float) -> PanelContainer:
 	var card := PanelContainer.new()
 	card.name = node_name
-	card.add_theme_stylebox_override("panel", Illustrated.box(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 8.0, 2))
+	card.add_theme_stylebox_override("panel", Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.72), 1, 6.0, 2))
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.focus_mode = Control.FOCUS_ALL
 	parent.add_child(card)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 8)
 	card.add_child(row)
 	row.add_child(Illustrated.medallion(PortraitPicker.texture_for(d.get("portrait", {})), medal, not bool(d.get("alive", true))))
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 1)
+	col.add_theme_constant_override("separation", 2)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(col)
+	var top_row := HBoxContainer.new()
+	top_row.add_theme_constant_override("separation", 8)
+	col.add_child(top_row)
 	var name := LinkButton.new()
 	name.text = name_text + ("" if bool(d.get("alive", true)) else " †")
+	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	LinkStyle.apply(name, "person", "friend" if att >= 30 else ("hostile" if att <= -30 else "neutral"), "paper")
 	name.pressed.connect(func(): open_requested.emit("person", id, ""))
 	name.accessibility_name = tr("Open %s") % name_text
-	col.add_child(name)
+	top_row.add_child(name)
+	var mood := Label.new()
+	mood.text = "%s %+d" % [tr(str(d.get("band_word", ""))), att] + ("" if bool(d.get("alive", true)) else " · " + tr("died"))
+	mood.theme_type_variation = &"RowLabel"
+	mood.add_theme_color_override("font_color", Color(Illustrated.INK, 0.85))
+	mood.size_flags_horizontal = Control.SIZE_SHRINK_END
+	top_row.add_child(mood)
 	var who := Label.new()
 	who.text = " · ".join([str(d.get("realm", "")), str(d.get("sect", "")) if str(d.get("sect", "")) != "" else tr("loose cultivator"),
 		(tr("at %s") % str(d.place)) if str(d.get("place", "")) != "" else ""].filter(func(x): return str(x) != ""))
 	who.theme_type_variation = &"RowLabel"
 	who.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(who)
-	var mood := Label.new()
-	mood.text = "%s %+d" % [tr(str(d.get("band_word", ""))), att] + ("" if bool(d.get("alive", true)) else "  · " + tr("died"))
-	col.add_child(mood)
 	if not badges.is_empty():
-		var flow := HFlowContainer.new()
-		flow.add_theme_constant_override("h_separation", 4)
-		flow.add_theme_constant_override("v_separation", 4)
-		col.add_child(flow)
+		var simple_flow: HFlowContainer = null
 		for b in badges:
-			var pill := PanelContainer.new()
-			pill.add_theme_stylebox_override("panel", Illustrated.box(Color(str(b[1])), Illustrated.BRASS_DIM, 1, 4.0, 3))
-			var pr := HBoxContainer.new()
-			pr.add_theme_constant_override("separation", 4)
-			pill.add_child(pr)
-			if b.size() > 2 and str(b[2]) != "":   # the tie kind's painted icon
-				var ti := TextureRect.new()
-				ti.texture = Illustrated.tex(str(b[2]))
-				ti.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-				ti.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-				ti.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-				ti.custom_minimum_size = Vector2(22, 22)
-				pr.add_child(ti)
-			var bl := Label.new()
-			bl.text = str(b[0])
-			bl.add_theme_color_override("font_color", Illustrated.BONE)
-			bl.add_theme_font_size_override("font_size", 16)   # the 16 px text floor (round-2 review)
-			# a long badge (a feud with its cause) wraps at 280 px: unwrapped it set its column's width and a full page
-			# grew the window over the map's buttons (the --crowded evidence, 2026-11-24)
-			var bw: float = bl.get_theme_font(&"font").get_string_size(bl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-			if bw > 280.0:
-				bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-				bl.custom_minimum_size = Vector2(280, 0)
-			pr.add_child(bl)
-			flow.add_child(pill)
+			var detail: String = str(b[3]) if b.size() > 3 else ""
+			var pill: PanelContainer = _badge_pill(str(b[0]), Color(str(b[1])), str(b[2]) if b.size() > 2 else "")
+			if detail == "":
+				if simple_flow == null:
+					simple_flow = HFlowContainer.new()
+					simple_flow.add_theme_constant_override("h_separation", 4)
+					simple_flow.add_theme_constant_override("v_separation", 3)
+					col.add_child(simple_flow)
+				simple_flow.add_child(pill)
+			else:
+				simple_flow = null
+				var block := VBoxContainer.new()
+				block.add_theme_constant_override("separation", 2)
+				col.add_child(block)
+				pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+				block.add_child(pill)
+				var dl := Label.new()
+				dl.name = "BadgeDetail"
+				dl.text = detail
+				dl.theme_type_variation = &"RowLabel"
+				dl.add_theme_color_override("font_color", Color(Illustrated.INK, 0.85))
+				dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				dl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				block.add_child(dl)
 	return card
+
+
+# A sleek 1-line status badge pill (never a tall multi-line brick).
+func _badge_pill(text: String, bg: Color, icon_path: String) -> PanelContainer:
+	var pill := PanelContainer.new()
+	pill.name = "BadgePill"
+	var sb: StyleBoxFlat = Illustrated.recess(bg, Illustrated.BRASS_DIM, 1, 2.0, 3)
+	sb.content_margin_left = 7.0
+	sb.content_margin_right = 7.0
+	sb.content_margin_top = 2.0
+	sb.content_margin_bottom = 2.0
+	pill.add_theme_stylebox_override("panel", sb)
+	var pr := HBoxContainer.new()
+	pr.add_theme_constant_override("separation", 4)
+	pill.add_child(pr)
+	if icon_path != "":
+		var ti := TextureRect.new()
+		ti.texture = Illustrated.tex(icon_path)
+		ti.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ti.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ti.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		ti.custom_minimum_size = Vector2(18, 18)
+		ti.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pr.add_child(ti)
+	var bl := Label.new()
+	bl.text = text
+	bl.add_theme_color_override("font_color", Illustrated.BONE)
+	bl.add_theme_font_size_override("font_size", 16)   # the 16 px text floor (round-2 review)
+	pr.add_child(bl)
+	return pill
 
 
 func _tie_row(t: Dictionary, parent: Control) -> void:
@@ -249,23 +305,27 @@ func _tie_row(t: Dictionary, parent: Control) -> void:
 	var spoken: Array = []
 	var tip_lines: Array = []
 	for k in Array(t.get("kinds", [])):
-		var words: Array = [kind_label(str(k.kind))]
-		if str(k.get("band", "")) != "":
-			words.append(tr(str(k.band)) + " " + band_pips(str(k.band)))   # GDD: 1-3 strokes, drawn as pips
-		elif str(k.kind) == "feud":
-			words.append(tr("does not fade"))
+		var kind_key: String = str(k.kind)
+		var pill_words: Array = [kind_label(kind_key)]
+		var detail_words: Array = []
+		if kind_key == "feud":
+			# Keep the crimson feud pill to a compact 1-line badge; put permanence, direction and inheritance in ink below.
+			detail_words.append(tr("does not fade"))
+		elif str(k.get("band", "")) != "":
+			pill_words.append(tr(str(k.band)) + " " + band_pips(str(k.band)))   # GDD: 1-3 strokes, drawn as pips
 		if str(k.get("direction", "")) != "":
-			words.append(tr(str(DIRECTIONS.get(str(k.direction), k.direction))))
+			detail_words.append(tr(str(DIRECTIONS.get(str(k.direction), k.direction))))
 		if bool(k.get("inherited", false)):
-			words.append(tr("inherited") + ((": " + str(k.cause)) if str(k.get("cause", "")) != "" else ""))
-		badges.append([" · ".join(words), BADGE.get(str(k.kind), BADGE_SOFT), kind_icon(str(k.kind))])
-		spoken.append(", ".join(words))
-		tip_lines.append(" · ".join(words) + ((" — " + tr("strength %d") % int(k.strength)) if int(k.get("strength", -1)) >= 0 else "") +
+			detail_words.append(tr("inherited") + ((": " + str(k.cause)) if str(k.get("cause", "")) != "" else ""))
+		var all_words: Array = pill_words + detail_words
+		badges.append([" · ".join(pill_words), BADGE.get(kind_key, BADGE_SOFT), kind_icon(kind_key), " · ".join(detail_words)])
+		spoken.append(", ".join(all_words))
+		tip_lines.append(" · ".join(all_words) + ((" — " + tr("strength %d") % int(k.strength)) if int(k.get("strength", -1)) >= 0 else "") +
 			((" — " + str(k.cause)) if str(k.get("cause", "")) != "" and not bool(k.get("inherited", false)) else ""))
 	if str(t.get("favour", "")) != "":
-		badges.append([tr("favour owed: %s") % str(t.favour), BADGE.debt])
+		badges.append([tr("favour owed: %s") % str(t.favour), BADGE.debt, "", ""])
 	var pid: String = str(t.partner_id)
-	var card: PanelContainer = _card(parent, "Tie_" + pid, pid, str(t.partner), t, badges, int(t.get("attitude", 0)), 64.0)
+	var card: PanelContainer = _card(parent, "Tie_" + pid, pid, str(t.partner), t, badges, int(t.get("attitude", 0)), 50.0 if compact else 56.0)
 	var fav: Dictionary = t.get("favour_info", {})
 	if not fav.is_empty():
 		tip_lines.append(tr("Favour owed to %s: awaiting call-in (presented within %d seasons of joining; presented and accepted are not recorded yet).") % [str(t.favour), int(fav.call_seasons)])
@@ -277,7 +337,7 @@ func _tie_row(t: Dictionary, parent: Control) -> void:
 
 func _met_row(m: Dictionary, parent: Control) -> void:
 	var pid: String = str(m.id)
-	var card: PanelContainer = _card(parent, "Met_" + pid, pid, str(m.name), m, [], int(m.get("attitude", 0)), 52.0)
+	var card: PanelContainer = _card(parent, "Met_" + pid, pid, str(m.name), m, [], int(m.get("attitude", 0)), 42.0 if compact else 48.0)
 	card.accessibility_name = "%s, %s" % [str(m.name), str(m.get("realm", ""))]
 	_rows.append([card, WorldDB.fold(str(m.name))])
 
@@ -307,11 +367,12 @@ func _on_search(text: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if is_visible_in_tree() and event is InputEventKey and event.is_pressed() and (event as InputEventKey).ctrl_pressed \
-			and (event as InputEventKey).physical_keycode == KEY_F:
-		_search.grab_focus()
-		get_viewport().set_input_as_handled()
-		return
+	if is_visible_in_tree() and event is InputEventKey:
+		var ke := event as InputEventKey
+		if ke.is_pressed() and not ke.is_echo() and ke.ctrl_pressed and ke.physical_keycode == KEY_F:
+			_search.grab_focus()
+			get_viewport().set_input_as_handled()
+			return
 	super._unhandled_input(event)
 
 

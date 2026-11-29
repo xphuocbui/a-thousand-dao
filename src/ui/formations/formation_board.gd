@@ -22,7 +22,7 @@ const POL := {"+": Color(0.43, 0.75, 0.41), "-": Color(0.86, 0.37, 0.33), "?": C
 ## The view drawn ({} draws an empty board).
 var view: Dictionary = {}
 ## The node radius in px at scale 1 (the board shrinks it to fit).
-var node_px: float = 30.0
+var node_px: float = 22.0
 ## Dim the whole drawing (a carried formation on the fight screen).
 var dim: float = 1.0
 ## The selected node (1-based, 0 none): its ring glows.
@@ -37,6 +37,32 @@ var thumb: bool = false
 var _buttons: Array = []
 var _font: Font = null
 var _attached: Dictionary = {}   # node (1-based) -> a Control laid over it (the fight screen's live art slot)
+var _label_rects: Array[Rect2] = []   # feed label boxes from the last draw (for collision checks)
+
+
+## The bounding rectangles of feed labels placed during the last draw.
+func feed_label_rects() -> Array[Rect2]:
+	return _label_rects.duplicate()
+
+
+## Draws [param tex] clipped cleanly inside a circle at [param center] with radius [param radius].
+static func draw_circle_icon(ci: CanvasItem, tex: Texture2D, center: Vector2, radius: float, modulate: Color = Color.WHITE, segments: int = 36) -> void:
+	if tex == null or radius <= 0.0:
+		return
+	var n: int = maxi(8, segments)
+	var pts := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var cols := PackedColorArray()
+	pts.resize(n)
+	uvs.resize(n)
+	cols.resize(n)
+	for i in n:
+		var a: float = TAU * float(i) / float(n)
+		var dir := Vector2(cos(a), sin(a))
+		pts[i] = center + dir * radius
+		uvs[i] = Vector2(0.5, 0.5) + dir * 0.5
+		cols[i] = modulate
+	ci.draw_polygon(pts, cols, uvs, tex)
 
 
 ## Lays [param c] over node [param n] (it becomes this board's child and follows its layout).
@@ -50,7 +76,8 @@ func attach(n: int, c: Control) -> void:
 func _init() -> void:
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_PASS
-	custom_minimum_size = Vector2(200, 160)
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	custom_minimum_size = Vector2(180, 120)
 
 
 ## Shows [param v] (a diagram view).
@@ -100,7 +127,7 @@ func _notification(what: int) -> void:
 # --- the board's own transform: the view's positions (and figure) fitted into this control ---------------------
 var _sc: float = 1.0
 var _off := Vector2.ZERO
-var _r: float = 30.0
+var _r: float = 22.0
 
 
 func _fit() -> void:
@@ -120,13 +147,15 @@ func _fit() -> void:
 		lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.y))
 		hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.y))
 	var span := Vector2(maxf(hi.x - lo.x, 0.8), maxf(hi.y - lo.y, 0.8))
-	var pad: float = node_px * 2.2 if not thumb else 6.0
-	var pad_y: float = node_px * 1.5 if not thumb else 6.0
+	var pad: float = node_px * 1.85 if not thumb else 6.0
+	var pad_y: float = node_px * 1.45 if not thumb else 6.0
 	# a flat shape (a row, a line) is fitted by its width only: its height must not shrink it to nothing
 	var sy: float = (size.y - pad_y * 2.0) / span.y if hi.y - lo.y > 0.05 else INF
 	_sc = minf((size.x - pad * 2.0) / span.x, sy)
+	if not thumb:
+		_sc = minf(_sc, node_px * 4.4)
 	_sc = maxf(_sc, 1.0)
-	_r = clampf(minf(node_px, _sc * 0.32), 12.0 if not thumb else 2.0, node_px)
+	_r = clampf(minf(node_px, _sc * 0.32), 11.0 if not thumb else 2.0, node_px)
 	_off = size * 0.5 - (lo + hi) * 0.5 * _sc
 
 
@@ -167,6 +196,8 @@ func _draw() -> void:
 		_font = get_theme_default_font()
 	if not thumb:
 		draw_rect(Rect2(Vector2.ZERO, size), BOARD)
+		draw_rect(Rect2(Vector2.ZERO, size).grow(-0.5), Color(GOLD, 0.45 * dim), false, 1.0)
+	_label_rects.clear()
 	if view.is_empty():
 		return
 	if thumb:
@@ -187,6 +218,7 @@ func _draw() -> void:
 				var rr: float = float(f.r) * sqrt(rnd.randf_range(0.05, 1.0))
 				draw_circle(_t([c.x + rr * cos(ang), c.y + rr * sin(ang)]), 1.6, Color(0.94, 0.88, 0.7, 0.85 * a))
 	var nodes: Array = view.get("nodes", [])
+	var pending_labels: Array = []
 	for l in Array(view.get("links", [])):
 		var pa: Vector2 = _t(nodes[int(l.a) - 1].pos)
 		var pb: Vector2 = _t(nodes[int(l.b) - 1].pos)
@@ -212,32 +244,103 @@ func _draw() -> void:
 			for da in [2.6, -2.6]:
 				draw_line(e, e + d.rotated(da) * 10.0, col, 2.4, true)
 			if labels:
-				var m: Vector2 = cut[cut.size() / 2]
-				draw_string(_font, m + Vector2(5, -5), ("%.1fs" % float(l.seconds)) + ("" if open else "  L%d" % int(l.unlock)), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.7, 0.88, 1.0, a))
+				var mid_i: int = cut.size() / 2
+				var m: Vector2 = cut[mid_i]
+				var p_prev: Vector2 = cut[maxi(0, mid_i - 1)]
+				var p_next: Vector2 = cut[mini(cut.size() - 1, mid_i + 1)]
+				var tang: Vector2 = (p_next - p_prev).normalized()
+				if tang.length_squared() < 0.01:
+					tang = (pb - pa).normalized()
+				var cut_len: float = cut[0].distance_to(cut[cut.size() - 1])
+				var tight: bool = cut_len < 48.0 or _r < 24.0
+				var txt: String = ("%.1fs" % float(l.seconds)) + ("" if open or tight else " L%d" % int(l.unlock))
+				pending_labels.append({"mid": m, "nrm": Vector2(-tang.y, tang.x), "tang": tang, "text": txt, "open": open})
+	var node_circles: Array = []   # [center, padded_radius] for feed-label collision avoidance
 	for nd in nodes:
 		var c: Vector2 = _t(nd.pos)
+		var collar: float = clampf(_r * 0.15, 2.5, 4.0)
+		node_circles.append([c, _r + collar + 2.0])
 		var open: bool = bool(nd.open)
 		var pol: Color = POL.get(str(nd.polarity), GOLD)
-		draw_circle(c, _r + 5.0, Color(0.43, 0.32, 0.16, a) if open else Color(0.22, 0.2, 0.19, a))
+		draw_circle(c, _r + collar, Color(0.43, 0.32, 0.16, a) if open else Color(0.22, 0.2, 0.19, a))
 		draw_circle(c, _r, Color(0.06, 0.05, 0.08, a))
 		if int(nd.n) == selected:
-			draw_arc(c, _r + 8.0, 0.0, TAU, 40, Color(1.0, 0.86, 0.45, a), 3.0, true)
+			draw_arc(c, _r + collar + 2.5, 0.0, TAU, 40, Color(1.0, 0.86, 0.45, a), 2.5, true)
 		var tex: Texture2D = Illustrated.tex(str(nd.get("icon", ""))) if str(nd.get("icon", "")) != "" else null
 		if tex != null and open and draw_icons:
-			var s: float = _r * 1.62
-			draw_texture_rect(tex, Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), false, Color(1, 1, 1, a))
+			draw_circle_icon(self, tex, c, maxf(1.0, _r - 1.5), Color(1, 1, 1, a))
 		if open:
-			draw_arc(c, _r, 0.0, TAU, 40, Color(pol, a), 3.0, true)
+			draw_arc(c, _r, 0.0, TAU, 40, Color(pol, a), 2.4 if _r < 24.0 else 2.8, true)
 		else:
 			for k in 12:
 				draw_arc(c, _r, TAU * k / 12.0, TAU * (k + 0.55) / 12.0, 4, Color(0.6, 0.56, 0.5, a), 2.0, true)
 		if str(nd.polarity) != "":   # a plain slot (the Plain Row) has no polarity badge
-			var bp: Vector2 = c + Vector2(_r * 0.72, -_r * 0.72)
-			draw_circle(bp, 9.0, Color(pol, a) if open else Color(0.4, 0.38, 0.36, a))
+			var pip_r: float = clampf(_r * 0.34, 6.5, 8.5)
+			var pip_fs: int = 12 if _r < 23.0 else 14
+			var bp: Vector2 = c + Vector2(_r * 0.74, -_r * 0.74)
+			node_circles.append([bp, pip_r + 2.0])
+			draw_circle(bp, pip_r, Color(pol, a) if open else Color(0.4, 0.38, 0.36, a))
 			var mark: String = {"+": "+", "-": "−", "?": "?"}.get(str(nd.polarity), "")
-			draw_string(_font, bp + Vector2(-4.5, 5.5), mark, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 0.98, 0.92, a))
+			if mark != "":
+				var ms: Vector2 = _font.get_string_size(mark, HORIZONTAL_ALIGNMENT_LEFT, -1, pip_fs)
+				var my: float = bp.y + (_font.get_ascent(pip_fs) - _font.get_descent(pip_fs)) * 0.5
+				draw_string(_font, Vector2(bp.x - ms.x * 0.5, my), mark, HORIZONTAL_ALIGNMENT_LEFT, -1, pip_fs, Color(1, 0.98, 0.92, a))
 		if not open and labels:
-			draw_string(_font, c + Vector2(-9, 5), "L%d" % int(nd.unlock), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.9, 0.84, 0.66, a))
+			var lock_fs: int = 12 if _r < 22.0 else 14
+			var ltxt: String = "L%d" % int(nd.unlock)
+			var ls: Vector2 = _font.get_string_size(ltxt, HORIZONTAL_ALIGNMENT_LEFT, -1, lock_fs)
+			var ly: float = c.y + (_font.get_ascent(lock_fs) - _font.get_descent(lock_fs)) * 0.5
+			draw_string(_font, Vector2(c.x - ls.x * 0.5, ly), ltxt, HORIZONTAL_ALIGNMENT_LEFT, -1, lock_fs, Color(0.9, 0.84, 0.66, a))
+	_draw_feed_labels(pending_labels, node_circles, a)
+
+
+# Places each feed label cleanly offset along the link's perpendicular normal, avoiding every node circle and
+# previously placed label, with a crisp dark micro-backing plate so it never clips or overlaps a node.
+func _draw_feed_labels(pending: Array, node_circles: Array, a: float) -> void:
+	if pending.is_empty():
+		return
+	var fs: int = 12 if _r < 24.0 else 13
+	var bounds := Rect2(Vector2(4.0, 4.0), Vector2(maxf(8.0, size.x - 8.0), maxf(8.0, size.y - 8.0)))
+	for item in pending:
+		var txt: String = str(item.text)
+		var ts: Vector2 = _font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+		var box_sz := Vector2(ts.x + 8.0, float(fs) + 5.0)
+		var mid: Vector2 = item.mid
+		var nrm: Vector2 = item.nrm
+		var tang: Vector2 = item.tang
+		var best_rect := Rect2(mid - box_sz * 0.5, box_sz)
+		var best_cost: float = INF
+		# Prefer close perpendicular offsets above/below the link; widen if tight against a node circle
+		for dist in [14.0, 22.0, 30.0, 38.0]:
+			for sign in [-1.0, 1.0]:
+				for shift in [0.0, -10.0, 10.0]:
+					var center: Vector2 = mid + nrm * (dist * sign) + tang * shift
+					var cand := Rect2(center - box_sz * 0.5, box_sz)
+					cand.position.x = clampf(cand.position.x, bounds.position.x, maxf(bounds.position.x, bounds.end.x - cand.size.x))
+					cand.position.y = clampf(cand.position.y, bounds.position.y, maxf(bounds.position.y, bounds.end.y - cand.size.y))
+					var cost: float = dist * 0.1 + absf(shift) * 0.05
+					for nc in node_circles:
+						var nc_c: Vector2 = nc[0]
+						var nc_r: float = float(nc[1])
+						var closest := Vector2(clampf(nc_c.x, cand.position.x, cand.end.x), clampf(nc_c.y, cand.position.y, cand.end.y))
+						var pen: float = nc_r - closest.distance_to(nc_c)
+						if pen > 0.0:
+							cost += 1000.0 + pen * 50.0
+					for prev in _label_rects:
+						if cand.grow(2.0).intersects(prev):
+							cost += 800.0
+					if cost < best_cost:
+						best_cost = cost
+						best_rect = cand
+		_label_rects.append(best_rect)
+		var open: bool = bool(item.open)
+		var plate_bg := Color(0.04, 0.05, 0.09, 0.90 * a)
+		var plate_edge := Color(FEED, (0.65 if open else 0.42) * a)
+		draw_rect(best_rect, plate_bg)
+		draw_rect(best_rect, plate_edge, false, 1.0)
+		var ty: float = best_rect.position.y + (best_rect.size.y + _font.get_ascent(fs) - _font.get_descent(fs)) * 0.5
+		draw_string(_font, Vector2(best_rect.position.x + 4.0, ty), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
+			Color(0.84, 0.95, 1.0, (0.98 if open else 0.78) * a))
 
 
 # A thumbnail: the figure and links in thin gold, the nodes as dots.

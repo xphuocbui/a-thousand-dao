@@ -71,3 +71,84 @@ func test_free_and_season_actions() -> void:
 		assert_true(BubbleModel.is_free_here(k), "%s opens its window at once" % k)
 	for k in ["work", "explore"]:
 		assert_false(BubbleModel.is_free_here(k), "%s goes through the focus comparison" % k)
+
+
+func test_bubble_layout_sorts_canonically() -> void:
+	var unsorted: Array = ["explore", "people", "abode", "work", "sect", "player", "market"]
+	assert_eq(BubbleLayout.sort_bubbles(unsorted), ["player", "abode", "market", "sect", "work", "people", "explore"],
+		"player first, abode second, then BubbleModel.KINDS")
+	var dicts: Array = [{"kind": "work"}, {"kind": "player"}, {"kind": "market"}, {"kind": "abode"}]
+	var sorted_dicts: Array = BubbleLayout.sort_bubbles(dicts)
+	assert_eq(sorted_dicts.map(func(d): return d.kind), ["player", "abode", "market", "work"],
+		"sort_bubbles works on dictionaries without mutating the caller array")
+	assert_eq(dicts[0].kind, "work", "caller array is not mutated")
+
+
+func test_bubble_layout_never_covers_place_origin_or_silhouette() -> void:
+	var all_kinds: Array = ["player", "abode", "market", "sect", "work", "people", "explore"]
+	for sym_cfg in [[0.0, 0.0], [64.0, 1.0], [46.0, 0.7]]:
+		var sym_px: float = float(sym_cfg[0])
+		var zw: float = float(sym_cfg[1])
+		var anchor := Vector2(0.0, -sym_px * 0.44 * zw) if sym_px > 0.0 and zw > 0.2 else Vector2.ZERO
+		for n in range(1, all_kinds.size() + 1):
+			var placed: Array = BubbleLayout.compute_offsets(all_kinds.slice(0, n), sym_px, zw, MapBubble.PLAYER_PX, MapBubble.AREA_PX)
+			assert_eq(placed.size(), n, "one offset per bubble (n=%d)" % n)
+			for entry in placed:
+				var off: Vector2 = entry.offset
+				assert_true(off.length() >= 24.0, "bubble %s never sits on place origin (0,0) (n=%d, sym=%.0f, len=%.1f)" % [entry.kind, n, sym_px, off.length()])
+				if sym_px > 0.0 and zw > 0.2:
+					var dist_anchor: float = off.distance_to(anchor)
+					assert_true(dist_anchor >= sym_px * 0.5 * zw + MapBubble.AREA_PX * 0.5,
+						"bubble %s orbits clear of silhouette footprint (n=%d, d=%.1f)" % [entry.kind, n, dist_anchor])
+				assert_near((entry.anchor_dir as Vector2).length(), 1.0, 0.01, "anchor_dir is normalized")
+
+
+func test_bubble_layout_enforces_minimum_separation_for_n_1_to_7() -> void:
+	var all_kinds: Array = ["player", "abode", "market", "sect", "work", "people", "explore"]
+	var min_sep: float = maxf(MapBubble.PLAYER_PX, MapBubble.AREA_PX) + 6.0
+	for sym_cfg in [[0.0, 0.0], [64.0, 1.0]]:
+		var sym_px: float = float(sym_cfg[0])
+		var zw: float = float(sym_cfg[1])
+		var anchor := Vector2(0.0, -sym_px * 0.44 * zw) if sym_px > 0.0 and zw > 0.2 else Vector2.ZERO
+		for n in range(1, all_kinds.size() + 1):
+			var placed: Array = BubbleLayout.compute_offsets(all_kinds.slice(0, n), sym_px, zw, MapBubble.PLAYER_PX, MapBubble.AREA_PX)
+			for i in placed.size():
+				if n <= 4:
+					assert_true((placed[i].offset as Vector2).y <= anchor.y + 1.0,
+						"n=%d keeps bottom name-label slot clear (y=%.1f vs anchor %.1f)" % [n, (placed[i].offset as Vector2).y, anchor.y])
+				for j in range(i + 1, placed.size()):
+					var dist: float = (placed[i].offset as Vector2).distance_to(placed[j].offset as Vector2)
+					assert_true(dist >= min_sep - 0.05,
+						"n=%d bubbles %d & %d separated by %.1f >= %.1f" % [n, i, j, dist, min_sep])
+
+
+func test_bubble_layout_avoids_neighbor_nameplate_obstacles() -> void:
+	# Place a neighbor nameplate directly over the default -135 deg slot of a 2-bubble city cluster.
+	var base: Array = BubbleLayout.compute_offsets(["market", "work"], 58.0, 1.0, MapBubble.PLAYER_PX, MapBubble.AREA_PX)
+	var first_off: Vector2 = base[0].offset
+	var neighbor_plate := Rect2(first_off - Vector2(46.0, 11.0), Vector2(92.0, 22.0))
+	var placed: Array = BubbleLayout.compute_offsets(["market", "work"], 58.0, 1.0, MapBubble.PLAYER_PX, MapBubble.AREA_PX, [neighbor_plate])
+	assert_eq(placed.size(), 2, "all bubbles still placed")
+	var min_sep: float = maxf(MapBubble.PLAYER_PX, MapBubble.AREA_PX) + 6.0
+	for entry in placed:
+		assert_true(bool(entry.clear), "bubble %s clears neighbor nameplate obstacle" % entry.kind)
+		var br := Rect2((entry.offset as Vector2) - Vector2(MapBubble.AREA_PX * 0.5, MapBubble.AREA_PX * 0.5), Vector2(MapBubble.AREA_PX, MapBubble.AREA_PX))
+		assert_false(br.intersects(neighbor_plate), "bubble %s rect does not intersect neighbor nameplate" % entry.kind)
+	assert_true((placed[0].offset as Vector2).distance_to(placed[1].offset as Vector2) >= min_sep - 0.1,
+		"avoided bubbles maintain minimum chord separation")
+
+
+func test_bubble_layout_greedy_avoidance_clears_multiple_surrounding_obstacles() -> void:
+	var base: Array = BubbleLayout.compute_offsets(["market", "sect", "work"], 46.0, 1.0, MapBubble.PLAYER_PX, MapBubble.AREA_PX)
+	var obs: Array = [
+		Rect2((base[0].offset as Vector2) - Vector2(36.0, 14.0), Vector2(72.0, 28.0)),
+		Rect2((base[2].offset as Vector2) - Vector2(36.0, 14.0), Vector2(72.0, 28.0)),
+		Rect2(Vector2(-48.0, 5.0), Vector2(96.0, 22.0)),   # own bottom nameplate
+	]
+	var placed: Array = BubbleLayout.compute_offsets(["market", "sect", "work"], 46.0, 1.0, MapBubble.PLAYER_PX, MapBubble.AREA_PX, obs)
+	var min_sep: float = maxf(MapBubble.PLAYER_PX, MapBubble.AREA_PX) + 6.0
+	for i in placed.size():
+		assert_true(bool(placed[i].clear), "bubble %s finds obstacle-free slot in crowded cluster" % placed[i].kind)
+		for j in range(i + 1, placed.size()):
+			assert_true((placed[i].offset as Vector2).distance_to(placed[j].offset as Vector2) >= min_sep - 0.1,
+				"crowded avoidance keeps bubbles %d & %d separated" % [i, j])

@@ -101,3 +101,119 @@ func test_esc_disarms_first_and_the_host_then_asks_to_go_back() -> void:
 	assert_eq(back, [], "the first Esc disarms")
 	host.escape()
 	assert_eq(back, [true], "the second goes back")
+
+
+static func _rel_lum(c: Color) -> float:
+	var lin := func(x: float) -> float: return x / 12.92 if x <= 0.03928 else pow((x + 0.055) / 1.055, 2.4)
+	return 0.2126 * lin.call(c.r) + 0.7152 * lin.call(c.g) + 0.0722 * lin.call(c.b)
+
+
+static func _contrast(a: Color, b: Color) -> float:
+	var l1: float = _rel_lum(a)
+	var l2: float = _rel_lum(b)
+	return (maxf(l1, l2) + 0.05) / (minf(l1, l2) + 0.05)
+
+
+func test_upkeep_tile_is_single_line_and_disabled_buttons_have_legible_contrast() -> void:
+	var w := _screen()
+	var tile: Control = _find(w, "UpkeepTile") as Control
+	assert_true(tile != null, "UpkeepTile present")
+	var val: Label = tile.find_child("TileValue", true, false) as Label
+	assert_eq(val.text, "40 / season", "upkeep formatted cleanly on 1 line")
+	assert_true(tile.find_child("TileNote", true, false) == null, "no wrapping bottom note on Upkeep tile")
+	for bname in ["RaiseGrade", "Leave"]:
+		var b: Button = _find(w, bname) as Button
+		assert_true(b != null and b.disabled, "%s is disabled" % bname)
+		var fg: Color = b.get_theme_color(&"font_disabled_color")
+		var sb: StyleBoxFlat = b.get_theme_stylebox(&"disabled") as StyleBoxFlat
+		assert_true(sb != null, "%s has recessed disabled stylebox" % bname)
+		assert_true(_contrast(fg, sb.bg_color) >= 3.5, "%s disabled contrast >= 3.5:1 (got %.2f)" % [bname, _contrast(fg, sb.bg_color)])
+
+
+func test_starting_abode_balances_build_a_work_in_right_column_with_all_build_cards_unclipped() -> void:
+	var start_v := {
+		"has_home": true, "here": true,
+		"home_place": {"id": "pl_start", "name": "Tùng Hạ Thị", "art": 0}, "at": "Tùng Hạ Thị",
+		"event_waiting": false, "kind": "residence", "grade": 1, "slots": 2, "used": 0,
+		"upkeep": 0, "rent_paid": 0, "origin": true, "pending": 0, "unpaid": 0, "next": {},
+		"works": [], "clamps": [],
+		"density": {"total": 1.45, "lines": ["density = 1.45"]},
+		"catalogue": [
+			{"id": "tended_abode", "name": "Dưỡng động phủ", "stat": "density", "gain": "+0.02 linh khí density",
+				"next_cost": {"lt": 300, "materials": 1, "seasons": 1}, "upkeep": 0, "max": 0, "free_level": 3, "ok": true, "reason": "", "share": false},
+			{"id": "private_spring", "name": "Linh tuyền", "stat": "share", "gain": "+2 share",
+				"next_cost": {"lt": 300, "materials": 1, "seasons": 1}, "upkeep": 0, "max": 0, "free_level": 3, "ok": true, "reason": "", "share": true},
+			{"id": "focus_array", "name": "Tụ nguyên trận", "stat": "share", "gain": "+4 share",
+				"next_cost": {"lt": 200, "materials": 1, "seasons": 1}, "upkeep": 3, "max": 0, "free_level": 3, "ok": true, "reason": "", "share": true},
+		],
+		"rent": [], "claim": {}
+	}
+	var w := _screen(start_v)
+	var left_col: Control = _find(w, "LeftCol") as Control
+	var right_col: Control = _find(w, "RightCol") as Control
+	var sec_home: Control = _find(w, "Section_home") as Control
+	var sec_clamps: Control = _find(w, "Section_clamps") as Control
+	var sec_works: Control = _find(w, "Section_works") as Control
+	var sec_build: Control = _find(w, "Section_build") as Control
+	assert_true(left_col != null and right_col != null, "two columns created at 1080p")
+	assert_true(left_col.is_ancestor_of(sec_home) and left_col.is_ancestor_of(sec_clamps), "Home and Clamps sit in LeftCol")
+	assert_true(right_col.is_ancestor_of(sec_works) and right_col.is_ancestor_of(sec_build),
+		"starting abode moves Build a work into RightCol directly below Works (0) to balance columns")
+	assert_true(sec_works.get_index() < sec_build.get_index(), "Build a work sits directly below Works (0)")
+	for cid in ["tended_abode", "private_spring", "focus_array"]:
+		var card: PanelContainer = _find(w, "CatCard_" + cid) as PanelContainer
+		assert_true(card != null, "catalogue item %s rendered as recessed parchment card" % cid)
+		var csb: StyleBoxFlat = card.get_theme_stylebox("panel") as StyleBoxFlat
+		assert_true(csb != null and csb.bg_color == Illustrated.PAPER_TILE and csb.border_color == Illustrated.BRASS_DIM,
+			"card %s uses recessed parchment palette" % cid)
+		var btn: Button = _find(w, "Build_" + cid) as Button
+		assert_true(btn != null and right_col.is_ancestor_of(btn), "Build_%s button sits in RightCol" % cid)
+	var body_txt: String = _texts(w.body)
+	assert_true(body_txt.contains("1 material, 1 season"), "clean singular formatting for cost counts")
+	assert_false(body_txt.contains("material(s)") or body_txt.contains("season(s)"), "no template (s) suffix")
+	# Lay out at 1080p FullScreenHost column dimensions (1440 x 920) and verify all 3 Build buttons sit unclipped inside scroll.
+	w.size = Vector2(1440.0, 920.0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var scroll_bottom: float = w.scroll.get_global_rect().end.y
+	for cid in ["tended_abode", "private_spring", "focus_array"]:
+		var btn: Button = _find(w, "Build_" + cid) as Button
+		assert_true(btn.get_global_rect().end.y <= scroll_bottom,
+			"Build_%s fits unclipped at 1080p (btn_end=%.1f <= scroll_end=%.1f)" % [cid, btn.get_global_rect().end.y, scroll_bottom])
+	# When many works exist (>= 2), Build a work remains in LeftCol to balance against the long Works list.
+	var busy_w := _screen(AbodeScreen.sample_view())
+	assert_true((_find(busy_w, "LeftCol") as Control).is_ancestor_of(_find(busy_w, "Section_build")),
+		"with 4 works in RightCol, Build a work stays in LeftCol")
+
+
+func test_compact_viewport_height_shrinks_hero_banner_and_tightens_margins() -> void:
+	var full_w: AbodeScreen = auto_free(AbodeScreen.new())
+	full_w.layout_h = 1080.0
+	add_child(full_w)
+	full_w.show_view(AbodeScreen.sample_view(), "", false)
+	var compact_w: AbodeScreen = auto_free(AbodeScreen.new())
+	compact_w.layout_h = 720.0
+	add_child(compact_w)
+	compact_w.show_view(AbodeScreen.sample_view(), "", false)
+	assert_false(full_w.is_compact_height(), "1080p uses full height layout")
+	assert_true(compact_w.is_compact_height(), "720p (<= 760) triggers compact height layout")
+	var full_hero: Control = _find(full_w, "Hero") as Control
+	var compact_hero: Control = _find(compact_w, "Hero") as Control
+	assert_eq(full_hero.custom_minimum_size.y, AbodeScreen.HERO_HEIGHT_FULL, "full layout keeps 180px hero banner")
+	assert_true(compact_hero.custom_minimum_size.y >= 84.0 and compact_hero.custom_minimum_size.y <= 96.0,
+		"compact 720p shrinks hero banner into ~88-96px band (got %.1f)" % compact_hero.custom_minimum_size.y)
+	assert_true(_find(compact_w, "LeftCol") != null and _find(compact_w, "RightCol") != null,
+		"720p full-screen Abode keeps balanced two-column layout")
+	var tiles: GridContainer = _find(compact_w, "StatTiles") as GridContainer
+	assert_true(tiles != null and tiles.columns == 4, "720p keeps 4-across stat tiles")
+	var full_sec_sb: StyleBoxFlat = (_find(full_w, "Section_works") as PanelContainer).get_theme_stylebox("panel") as StyleBoxFlat
+	var compact_sec_sb: StyleBoxFlat = (_find(compact_w, "Section_works") as PanelContainer).get_theme_stylebox("panel") as StyleBoxFlat
+	assert_true(compact_sec_sb.content_margin_top < full_sec_sb.content_margin_top,
+		"compact height tightens section vertical padding")
+	compact_w.size = Vector2(1200.0, 580.0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var scroll_bottom: float = compact_w.scroll.get_global_rect().end.y
+	var work2: Control = _find(compact_w, "Work_tu_linh") as Control
+	assert_true(work2 != null and work2.get_global_rect().position.y < scroll_bottom - 20.0,
+		"second work card sits cleanly above the fold at 720p (top=%.1f < scroll=%.1f)" % [work2.get_global_rect().position.y, scroll_bottom])

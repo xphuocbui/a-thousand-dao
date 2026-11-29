@@ -1,75 +1,258 @@
 class_name FocusComparison
 extends PanelContainer
-## A first version of the focus comparison (design/ux/hud.md, element 29): every season focus the player can take,
-## one preselected, set only when the player confirms. Unavailable focuses show greyed with their reason. The preview
-## numbers (gain, seasons, lifespan, risk) wait on the session's preview contract, so each row carries only a note.
+## Season focus comparison modal (design/ux/hud.md, element 29): presents every seasonal focus the player can take as
+## recessed parchment comparison cards inside a Rosewood & Brass modal panel. One option is preselected and set only
+## when the player confirms; unavailable focuses render muted with their reason.
 
 ## The player confirmed focus [param option_id] (an option's "id").
 signal confirmed(option_id: String)
 ## The player closed the window without choosing.
 signal cancelled
 
+const SCRIM_COLOR := Color(0.04, 0.02, 0.01, 0.60)
+const MODAL_WIDTH := 540.0
+const LIST_WIDTH := 488.0
+const CARD_TEXT_WIDTH := 420.0
+const LIST_MIN_HEIGHT := 120.0
+const LIST_MAX_HEIGHT_1080 := 540.0
+const LIST_MAX_HEIGHT_720 := 324.0
+const COMPACT_LAYOUT_H := 760.0
+const CHROME_RESERVE_H := 240.0
+const CHROME_RESERVE_COMPACT_H := 340.0
+
+const CARD_BG := Color("#E5D7B4")
+const CARD_HOVER_BG := Color("#ECE0C2")
+const CARD_SELECTED_BG := Color("#EFE2BE")
+const CARD_DISABLED_BG := RosewoodTheme.DISABLED_PAPER_BG
+const CARD_BORDER := Illustrated.SEPIA           # #7A5C38 1px sepia hairline
+const ACTIVE_BORDER := Illustrated.BRASS         # #C9A25A 2px antique-brass highlight
+const CURRENT_BADGE_BG := Color("#2A1A12")
+const CURRENT_BADGE_TEXT := Color("#F0D99E")
+
+const TONE_INK := Illustrated.INK                # #2B2118
+const TONE_GILT := Illustrated.GILT              # #5E4316
+const TONE_JADE := Color("#1E5E3A")
+const TONE_CINNABAR := Illustrated.CINNABAR      # #84191B
+
+const SCROLL_TRACK_BG := Color(0.165, 0.102, 0.071, 0.22)
+const SCROLL_TRACK_BORDER := Color(0.369, 0.263, 0.086, 0.35)
+const SCROLL_THUMB_BG := Color("#9E7C40")
+const SCROLL_THUMB_HI := Illustrated.BRASS
+const SCROLL_THUMB_HI_BORDER := Color("#E6C882")
+const SCROLL_THUMB_DOWN := Color("#7D602E")
+
+var _root := VBoxContainer.new()
 var _title := Label.new()
+var _close := Button.new()
+var _hint := Label.new()
+var _well := PanelContainer.new()
+var _scroll := ScrollContainer.new()
 var _rows := VBoxContainer.new()
+var _cancel := Button.new()
 var _confirm := Button.new()
 var _group := ButtonGroup.new()
+
 var _selected: String = ""
+var _current_id: String = ""
+var _cards: Dictionary = {}   # option_id -> {card: PanelContainer, content: VBoxContainer, button: Button, enabled: bool, hovered: bool}
+var _option_count: int = 0
+var _layout_h: float = 1080.0
+var _compact: bool = false
 
 
 func _init() -> void:
 	visible = false
-	custom_minimum_size = Vector2(460, 0)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
-	add_child(box)
+	theme_type_variation = &"WindowPanel"
+	custom_minimum_size = Vector2(MODAL_WIDTH, 0)
+
+	_root.name = "ModalRoot"
+	_root.add_theme_constant_override(&"separation", 8)
+	add_child(_root)
+
+	var header := HBoxContainer.new()
+	header.name = "HeaderRow"
+	header.add_theme_constant_override(&"separation", 8)
+	_root.add_child(header)
+
+	_title.name = "HeaderTitle"
 	_title.text = tr("Season focus")
 	_title.theme_type_variation = &"HeadingLabel"
-	box.add_child(_title)
-	var hint := Label.new()
-	hint.text = tr("Pick what this season is for; End turn then resolves it.")
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(hint)
-	box.add_child(_rows)
+	_title.add_theme_color_override(&"font_color", TONE_INK)
+	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_title.custom_minimum_size = Vector2(CARD_TEXT_WIDTH, 0)
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(_title)
+
+	_close.name = "CloseButton"
+	_close.text = "×"
+	_close.custom_minimum_size = Vector2(30, 30)
+	_close.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_close.accessibility_name = tr("Close")
+	TooltipLayer.set_tip(_close, tr("Close (Esc)"))
+	_close.pressed.connect(cancel)
+	header.add_child(_close)
+
+	var header_rule := ColorRect.new()
+	header_rule.name = "HeaderDivider"
+	header_rule.color = Illustrated.BRASS_DIM   # #8A6D3B 1px antique-brass divider
+	header_rule.custom_minimum_size = Vector2(0, 1)
+	header_rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(header_rule)
+
+	_hint.name = "HintLabel"
+	_hint.text = tr("Pick what this season is for; End turn then resolves it.")
+	_hint.add_theme_color_override(&"font_color", Color(TONE_INK, 0.84))
+	_hint.add_theme_font_size_override(&"font_size", 14)
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint.custom_minimum_size = Vector2(LIST_WIDTH - 8.0, 0)
+	_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_root.add_child(_hint)
+
+	_well.name = "OptionsWell"
+	_well.add_theme_stylebox_override(&"panel", Illustrated.recess(Illustrated.PAPER_TILE, Color(CARD_BORDER, 0.72), 1, 8.0, 2))
+	_well.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_root.add_child(_well)
+
+	_scroll.name = "OptionsScroll"
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_scroll.custom_minimum_size = Vector2(LIST_WIDTH, LIST_MIN_HEIGHT)
+	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_style_scrollbar(_scroll.get_v_scroll_bar())
+	_well.add_child(_scroll)
+
+	_rows.name = "OptionRows"
+	_rows.add_theme_constant_override(&"separation", 8)
+	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(_rows)
+
+	var footer_rule := ColorRect.new()
+	footer_rule.name = "FooterDivider"
+	footer_rule.color = Color(Illustrated.BRASS_DIM, 0.6)
+	footer_rule.custom_minimum_size = Vector2(0, 1)
+	footer_rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(footer_rule)
+
 	var buttons := HBoxContainer.new()
-	box.add_child(buttons)
+	buttons.name = "FooterButtons"
+	buttons.alignment = BoxContainer.ALIGNMENT_END
+	buttons.add_theme_constant_override(&"separation", 8)
+	_root.add_child(buttons)
+
+	_cancel.name = "CancelButton"
+	_cancel.text = tr("Cancel")
+	_cancel.custom_minimum_size = Vector2(108, 36)
+	_cancel.pressed.connect(cancel)
+	buttons.add_child(_cancel)
+
+	_confirm.name = "ConfirmButton"
 	_confirm.text = tr("Confirm")
-	_confirm.pressed.connect(func(): _finish(true))
+	_confirm.theme_type_variation = &"CommitButton"
+	_confirm.custom_minimum_size = Vector2(150, 36)
+	_confirm.pressed.connect(confirm)
 	buttons.add_child(_confirm)
-	var cancel := Button.new()
-	cancel.text = tr("Cancel")
-	cancel.pressed.connect(func(): _finish(false))
-	buttons.add_child(cancel)
 
 
-## Shows [param options] ([{id, label, note, enabled, reason}]) with [param preselect_id] selected.
+func _ready() -> void:
+	_apply_scrim()
+	if get_viewport() != null and not get_viewport().size_changed.is_connected(_on_viewport_resized):
+		get_viewport().size_changed.connect(_on_viewport_resized)
+
+
+## Shows [param options] ([{id, label, note, enabled, reason, current?, deltas?, gain?, seasons?, lifespan?, risk?}])
+## with [param preselect_id] selected.
 func open(options: Array, preselect_id: String) -> void:
 	for c in _rows.get_children():
 		_rows.remove_child(c)
 		c.queue_free()
+	_cards.clear()
+	_group = ButtonGroup.new()
 	_selected = ""
+	_current_id = ""
+	_option_count = options.size()
+	_scroll.scroll_vertical = 0
+
+	var explicit_current: String = ""
+	var has_preselect: bool = false
+	for raw_opt in options:
+		if not (raw_opt is Dictionary):
+			continue
+		var opt: Dictionary = raw_opt
+		var oid: String = str(opt.get("id", ""))
+		if bool(opt.get("current", false)) or bool(opt.get("active", false)):
+			explicit_current = oid
+		if oid == preselect_id and preselect_id != "":
+			has_preselect = true
+	_current_id = explicit_current if explicit_current != "" else (preselect_id if has_preselect else "")
+
 	var focus_target: Button = null
 	var target_id: String = ""
-	for o in options:
-		var b := Button.new()
-		b.toggle_mode = true
-		b.button_group = _group
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.text = str(o.label) + (("   — " + str(o.note)) if str(o.get("note", "")) != "" else "")
-		var id: String = str(o.id)
-		if not bool(o.get("enabled", true)):
-			b.disabled = true
-			TooltipLayer.set_tip(b, str(o.get("reason", "")))
-		else:
-			b.toggled.connect(func(on: bool): if on: _selected = id)
+	for raw_opt in options:
+		if not (raw_opt is Dictionary):
+			continue
+		var o: Dictionary = raw_opt
+		var id: String = str(o.get("id", ""))
+		var enabled: bool = bool(o.get("enabled", true))
+		var built: Dictionary = _build_option_card(o, id, enabled, id != "" and id == _current_id)
+		var card: PanelContainer = built.card
+		var content: VBoxContainer = built.content
+		var btn: Button = built.button
+		_cards[id] = {"card": card, "content": content, "button": btn, "enabled": enabled, "hovered": false}
+		if enabled:
 			if id == preselect_id or focus_target == null:
-				focus_target = b
+				focus_target = btn
 				target_id = id
-		_rows.add_child(b)
+		_rows.add_child(card)
+
+	if _current_id == "" and target_id != "":
+		_current_id = target_id
+		if _cards.has(_current_id):
+			var badge: Node = (_cards[_current_id].card as Node).find_child("CurrentBadge", true, false)
+			if badge is Control:
+				(badge as Control).visible = true
+
 	if focus_target != null:
-		focus_target.button_pressed = true
+		focus_target.set_pressed_no_signal(true)
 		_selected = target_id
+	_confirm.disabled = _selected == ""
+	_refresh_card_styles()
+	_apply_scrim()
 	visible = true
-	(focus_target if focus_target != null else _confirm).grab_focus.call_deferred()
+	fit_height()
+	_refit_current.call_deferred()
+	_trap_focus()
+	accessibility_name = _title.text
+	var initial_focus: Control = focus_target if focus_target != null else _close
+	_focus_now.bind(initial_focus).call_deferred()
+
+
+func _trap_focus() -> void:
+	var focusables: Array[Control] = []
+	_collect_focusables(self, focusables)
+	if focusables.is_empty():
+		return
+	var first: Control = focusables[0]
+	var last: Control = focusables[-1]
+	first.focus_previous = first.get_path_to(last)
+	last.focus_next = last.get_path_to(first)
+	focus_next = get_path_to(first)
+	focus_previous = get_path_to(last)
+
+
+func _collect_focusables(node: Node, out: Array[Control]) -> void:
+	for child in node.get_children():
+		if child is Control:
+			var ctl := child as Control
+			ctl.focus_next = NodePath()
+			ctl.focus_previous = NodePath()
+			if not ctl.visible:
+				continue
+			if ctl.focus_mode == Control.FOCUS_ALL:
+				out.append(ctl)
+		_collect_focusables(child, out)
 
 
 ## The option id currently selected ("" when none).
@@ -82,9 +265,51 @@ func confirm() -> void:
 	_finish(true)
 
 
-## Closes without choosing, as Cancel or Esc does.
+## Closes without choosing, as Cancel, Close or Esc does.
 func cancel() -> void:
 	_finish(false)
+
+
+## Clamps the scrollable option list so the modal fits cleanly inside [param layout_h] (e.g. 720p or 1080p) with its
+## antique-brass vertical scrollbar active whenever options exceed the clamped viewport.
+func fit_height(layout_h: float = 0.0) -> void:
+	var vh: float = layout_h
+	if vh <= 0.0:
+		vh = get_viewport_rect().size.y if is_inside_tree() else _layout_h
+	if vh <= 0.0:
+		vh = 1080.0
+	_layout_h = vh
+	var compact: bool = vh <= COMPACT_LAYOUT_H
+	_compact = compact
+	_root.add_theme_constant_override(&"separation", 5 if compact else 8)
+	_well.add_theme_stylebox_override(&"panel", Illustrated.recess(Illustrated.PAPER_TILE, Color(CARD_BORDER, 0.72), 1, 6.0 if compact else 8.0, 2))
+	_rows.add_theme_constant_override(&"separation", 5 if compact else 8)
+	_cancel.custom_minimum_size = Vector2(108, 32 if compact else 36)
+	_confirm.custom_minimum_size = Vector2(150, 32 if compact else 36)
+	_refresh_card_styles()
+	var cap: float = LIST_MAX_HEIGHT_720 if compact else LIST_MAX_HEIGHT_1080
+	var reserve: float = CHROME_RESERVE_COMPACT_H if compact else CHROME_RESERVE_H
+	var max_h: float = clampf(vh - reserve, LIST_MIN_HEIGHT, cap)
+	var content_h: float = _rows.get_combined_minimum_size().y
+	if content_h <= 0.0:
+		content_h = maxf(LIST_MIN_HEIGHT, float(maxi(1, _option_count)) * 88.0)
+	var target_h: float = clampf(content_h + 6.0, LIST_MIN_HEIGHT, max_h)
+	_scroll.custom_minimum_size = Vector2(LIST_WIDTH, target_h)
+
+
+func _refit_current() -> void:
+	if visible:
+		fit_height(_layout_h)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event is InputEventKey and event.is_pressed() and not event.is_echo():
+		var kev := event as InputEventKey
+		if kev.keycode == KEY_ESCAPE or kev.physical_keycode == KEY_ESCAPE:
+			cancel()
+			get_viewport().set_input_as_handled()
 
 
 func _finish(ok: bool) -> void:
@@ -95,3 +320,401 @@ func _finish(ok: bool) -> void:
 		confirmed.emit(_selected)
 	else:
 		cancelled.emit()
+
+
+func _apply_scrim() -> void:
+	var p: Node = get_parent()
+	while p != null:
+		for dim_name in ["CentreDim", "FocusDim", "ModalDim"]:
+			var dim: Node = p.get_node_or_null(dim_name)
+			if dim is ColorRect:
+				(dim as ColorRect).color = SCRIM_COLOR
+				return
+		p = p.get_parent()
+
+
+func _build_option_card(o: Dictionary, id: String, enabled: bool, is_current: bool) -> Dictionary:
+	var safe_id: String = _safe_node_name(id)
+	var label_text: String = str(o.get("label", id))
+	var note_text: String = str(o.get("note", ""))
+	var reason_text: String = str(o.get("reason", ""))
+
+	var card := PanelContainer.new()
+	card.name = "OptionCard_" + safe_id
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	card.set_meta(&"option_id", id)
+
+	var col := VBoxContainer.new()
+	col.name = "CardContent"
+	col.add_theme_constant_override(&"separation", 4)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.add_child(col)
+
+	var top := HBoxContainer.new()
+	top.name = "CardHeader"
+	top.add_theme_constant_override(&"separation", 8)
+	top.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_child(top)
+
+	var title_lbl := Label.new()
+	title_lbl.name = "OptionTitle"
+	title_lbl.text = label_text
+	title_lbl.theme_type_variation = &"HeadingLabel"
+	title_lbl.add_theme_font_size_override(&"font_size", 18)
+	title_lbl.add_theme_color_override(&"font_color", TONE_INK if enabled else RosewoodTheme.DISABLED_PAPER_INK)
+	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title_lbl.custom_minimum_size = Vector2(180.0, 0)
+	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(title_lbl)
+
+	var badge: PanelContainer = _make_current_badge()
+	badge.visible = is_current
+	top.add_child(badge)
+
+	var btn := Button.new()
+	btn.name = "OptionSelect_" + safe_id
+	btn.toggle_mode = true
+	btn.button_group = _group
+	btn.custom_minimum_size = Vector2(96, 30)
+	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	btn.text = tr("Select") if enabled else tr("Unavailable")
+	if not enabled:
+		btn.disabled = true
+		btn.accessibility_name = "%s: %s" % [label_text, reason_text] if reason_text != "" else label_text
+		if reason_text != "":
+			TooltipLayer.set_tip(btn, {"title": label_text, "summary": reason_text})
+			TooltipLayer.set_tip(card, {"title": label_text, "summary": reason_text})
+	else:
+		btn.accessibility_name = label_text + ((", " + tr("Current")) if is_current else "") + ((", " + note_text) if note_text != "" else "")
+		btn.toggled.connect(func(on: bool):
+			if on:
+				_select_option(id))
+		card.gui_input.connect(func(event: InputEvent):
+			if event is InputEventMouseButton:
+				var mb := event as InputEventMouseButton
+				if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+					if not btn.button_pressed:
+						btn.button_pressed = true
+					else:
+						_select_option(id)
+					btn.grab_focus())
+		card.mouse_entered.connect(func():
+			if _cards.has(id):
+				_cards[id].hovered = true
+				_apply_card_style(id))
+		card.mouse_exited.connect(func():
+			if _cards.has(id):
+				_cards[id].hovered = false
+				_apply_card_style(id))
+	top.add_child(btn)
+
+	if note_text != "":
+		var note_lbl := Label.new()
+		note_lbl.name = "OptionNote"
+		note_lbl.text = note_text
+		note_lbl.add_theme_font_size_override(&"font_size", 14)
+		note_lbl.add_theme_color_override(&"font_color", Color(TONE_INK, 0.82) if enabled else RosewoodTheme.DISABLED_PAPER_INK)
+		note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note_lbl.custom_minimum_size = Vector2(CARD_TEXT_WIDTH, 0)
+		note_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		note_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_child(note_lbl)
+
+	var deltas: Array = _option_deltas(o, enabled)
+	if not deltas.is_empty():
+		var flow := HFlowContainer.new()
+		flow.name = "OptionDeltas"
+		flow.add_theme_constant_override(&"h_separation", 6)
+		flow.add_theme_constant_override(&"v_separation", 4)
+		flow.custom_minimum_size = Vector2(CARD_TEXT_WIDTH, 0)
+		flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for i in deltas.size():
+			var d: Dictionary = deltas[i]
+			flow.add_child(_make_delta_chip(i, str(d.get("text", "")), str(d.get("tone", "ink")), enabled))
+		col.add_child(flow)
+
+	if not enabled and reason_text != "":
+		var reason_lbl := Label.new()
+		reason_lbl.name = "OptionReason"
+		reason_lbl.text = reason_text
+		reason_lbl.add_theme_font_size_override(&"font_size", 13)
+		reason_lbl.add_theme_color_override(&"font_color", TONE_CINNABAR)
+		reason_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		reason_lbl.custom_minimum_size = Vector2(CARD_TEXT_WIDTH, 0)
+		reason_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		reason_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_child(reason_lbl)
+
+	return {"card": card, "content": col, "button": btn}
+
+
+func _select_option(id: String) -> void:
+	if not _cards.has(id) or not bool(_cards[id].enabled):
+		return
+	_selected = id
+	_confirm.disabled = false
+	_refresh_card_styles()
+
+
+func _refresh_card_styles() -> void:
+	for id in _cards:
+		_apply_card_style(str(id))
+
+
+func _apply_card_style(id: String) -> void:
+	if not _cards.has(id):
+		return
+	var entry: Dictionary = _cards[id]
+	var card: PanelContainer = entry.card
+	var content: VBoxContainer = entry.content
+	var btn: Button = entry.button
+	var enabled: bool = bool(entry.enabled)
+	var is_selected: bool = enabled and id == _selected
+	var is_hovered: bool = enabled and bool(entry.hovered)
+	var pad_x: float = 8.0 if _compact else 9.0
+	var pad_y: float = 5.0 if _compact else 9.0
+	var sel_pad_x: float = 7.0 if _compact else 8.0
+	var sel_pad_y: float = 4.0 if _compact else 8.0
+
+	if content != null and is_instance_valid(content):
+		content.add_theme_constant_override(&"separation", 2 if _compact else 4)
+
+	var sb := StyleBoxFlat.new()
+	sb.set_corner_radius_all(3)
+	if not enabled:
+		sb.bg_color = CARD_DISABLED_BG
+		sb.border_color = Color(CARD_BORDER, 0.55)
+		sb.set_border_width_all(1)
+		sb.content_margin_left = pad_x
+		sb.content_margin_right = pad_x
+		sb.content_margin_top = pad_y
+		sb.content_margin_bottom = pad_y
+	elif is_selected:
+		sb.bg_color = CARD_SELECTED_BG
+		sb.border_color = ACTIVE_BORDER   # #C9A25A 2px antique-brass border
+		sb.set_border_width_all(2)
+		sb.content_margin_left = sel_pad_x
+		sb.content_margin_right = sel_pad_x
+		sb.content_margin_top = sel_pad_y
+		sb.content_margin_bottom = sel_pad_y
+	else:
+		sb.bg_color = CARD_HOVER_BG if is_hovered else CARD_BG
+		sb.border_color = CARD_BORDER     # #7A5C38 1px sepia hairline
+		sb.set_border_width_all(1)
+		sb.content_margin_left = pad_x
+		sb.content_margin_right = pad_x
+		sb.content_margin_top = pad_y
+		sb.content_margin_bottom = pad_y
+	card.add_theme_stylebox_override(&"panel", sb)
+
+	if enabled:
+		btn.text = tr("Selected") if is_selected else tr("Select")
+
+
+func _focus_now(c: Control) -> void:
+	if is_instance_valid(c) and c.is_inside_tree() and c.is_visible_in_tree():
+		c.grab_focus()
+
+
+func _on_viewport_resized() -> void:
+	if visible:
+		fit_height()
+
+
+static func _make_current_badge() -> PanelContainer:
+	var pill := PanelContainer.new()
+	pill.name = "CurrentBadge"
+	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = CURRENT_BADGE_BG
+	sb.border_color = ACTIVE_BORDER
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = 8.0
+	sb.content_margin_right = 8.0
+	sb.content_margin_top = 2.0
+	sb.content_margin_bottom = 2.0
+	pill.add_theme_stylebox_override(&"panel", sb)
+	var lbl := Label.new()
+	lbl.name = "CurrentBadgeLabel"
+	lbl.text = TranslationServer.translate("Current")
+	lbl.theme_type_variation = &"RowLabel"
+	lbl.add_theme_font_size_override(&"font_size", 12)
+	lbl.add_theme_color_override(&"font_color", CURRENT_BADGE_TEXT)
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_child(lbl)
+	return pill
+
+
+static func _make_delta_chip(index: int, text: String, tone: String, enabled: bool) -> PanelContainer:
+	var pill := PanelContainer.new()
+	pill.name = "DeltaChip_%d" % index
+	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var fg: Color = TONE_INK
+	var bg: Color = Illustrated.PAPER_TILE
+	var edge: Color = Color(CARD_BORDER, 0.65)
+	match tone:
+		"jade":
+			fg = TONE_JADE
+			bg = Color("#D3DFCE")
+			edge = Color("#4E7D5E", 0.72)
+		"cinnabar":
+			fg = TONE_CINNABAR
+			bg = Color("#E6C5BC")
+			edge = Color(TONE_CINNABAR, 0.55)
+		"gilt":
+			fg = TONE_GILT
+			bg = Color("#E4CE9C")
+			edge = Color(Illustrated.BRASS_DIM, 0.72)
+		_:
+			fg = TONE_INK
+			bg = Illustrated.PAPER_TILE
+			edge = Color(CARD_BORDER, 0.65)
+	if not enabled:
+		fg = RosewoodTheme.DISABLED_PAPER_INK
+		bg = Color("#CFC09C")
+		edge = Color(CARD_BORDER, 0.45)
+
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = edge
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = 7.0
+	sb.content_margin_right = 7.0
+	sb.content_margin_top = 2.0
+	sb.content_margin_bottom = 2.0
+	pill.add_theme_stylebox_override(&"panel", sb)
+
+	var lbl := Label.new()
+	lbl.name = "DeltaLabel"
+	lbl.text = text
+	lbl.theme_type_variation = &"RowLabel"
+	lbl.add_theme_font_size_override(&"font_size", 12)
+	lbl.add_theme_color_override(&"font_color", fg)
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_child(lbl)
+	return pill
+
+
+static func _option_deltas(o: Dictionary, enabled: bool) -> Array:
+	var out: Array = []
+	if o.has("deltas") and o.deltas is Array:
+		for raw in Array(o.deltas):
+			if raw is Dictionary:
+				var d: Dictionary = raw
+				var txt: String = str(d.get("text", "")).strip_edges()
+				if txt == "":
+					var lbl: String = str(d.get("label", "")).strip_edges()
+					var val: String = str(d.get("value", "")).strip_edges()
+					txt = ("%s %s" % [lbl, val]).strip_edges()
+				if txt != "":
+					out.append({"text": txt, "tone": str(d.get("tone", _infer_tone(txt)))})
+			else:
+				var s: String = str(raw).strip_edges()
+				if s != "":
+					out.append({"text": s, "tone": _infer_tone(s)})
+		if not out.is_empty():
+			return out
+
+	for spec in [["gain", "jade"], ["yield", "jade"], ["seasons", "gilt"], ["lifespan", "gilt"], ["risk", "cinnabar"]]:
+		var k: String = spec[0]
+		var val: String = str(o.get(k, "")).strip_edges()
+		if val != "":
+			var tone: String = _infer_tone(val, spec[1])
+			out.append({"text": val, "tone": tone})
+	if not out.is_empty():
+		return out
+
+	if not enabled:
+		return out
+
+	var id: String = str(o.get("id", ""))
+	if id == TurnController.FOCUS_CULTIVATE:
+		return [
+			{"text": TranslationServer.translate("Cultivation gain"), "tone": "jade"},
+			{"text": TranslationServer.translate("1 season"), "tone": "gilt"},
+			{"text": TranslationServer.translate("Low risk"), "tone": "ink"},
+		]
+	if id == TurnController.FOCUS_EXPLORE:
+		return [
+			{"text": TranslationServer.translate("Discovery & herbs"), "tone": "jade"},
+			{"text": TranslationServer.translate("1 season"), "tone": "gilt"},
+			{"text": TranslationServer.translate("Encounter risk"), "tone": "cinnabar"},
+		]
+	if id == TurnController.FOCUS_MISSION:
+		return [
+			{"text": TranslationServer.translate("Stones & contribution"), "tone": "jade"},
+			{"text": TranslationServer.translate("1 season"), "tone": "gilt"},
+			{"text": TranslationServer.translate("Task risk"), "tone": "cinnabar"},
+		]
+	if id.begins_with(TurnController.FOCUS_TRAVEL):
+		return [
+			{"text": TranslationServer.translate("Journey"), "tone": "gilt"},
+			{"text": TranslationServer.translate("Road risk"), "tone": "cinnabar"},
+		]
+	return out
+
+
+static func _infer_tone(text: String, fallback: String = "ink") -> String:
+	var low: String = text.to_lower()
+	if text.begins_with("+") or low.contains("gain") or low.contains("safe") or low.contains("low risk"):
+		return "jade"
+	if text.begins_with("-") or text.begins_with("−") or low.contains("risk") or low.contains("danger") or low.contains("cost"):
+		return "cinnabar"
+	if low.contains("season") or low.contains("year") or low.contains("journey"):
+		return "gilt"
+	return fallback
+
+
+static func _style_scrollbar(sb: VScrollBar) -> void:
+	if sb == null:
+		return
+	var track := StyleBoxFlat.new()
+	track.bg_color = SCROLL_TRACK_BG
+	track.border_color = SCROLL_TRACK_BORDER
+	track.set_border_width_all(1)
+	track.set_corner_radius_all(4)
+	track.content_margin_left = 4.0
+	track.content_margin_right = 4.0
+	track.content_margin_top = 2.0
+	track.content_margin_bottom = 2.0
+
+	var grab := StyleBoxFlat.new()
+	grab.bg_color = SCROLL_THUMB_BG
+	grab.border_color = ACTIVE_BORDER
+	grab.set_border_width_all(1)
+	grab.set_corner_radius_all(3)
+	grab.set_content_margin_all(4.0)
+
+	var grab_hi := grab.duplicate() as StyleBoxFlat
+	grab_hi.bg_color = SCROLL_THUMB_HI
+	grab_hi.border_color = SCROLL_THUMB_HI_BORDER
+
+	var grab_down := grab.duplicate() as StyleBoxFlat
+	grab_down.bg_color = SCROLL_THUMB_DOWN
+	grab_down.border_color = ACTIVE_BORDER
+
+	sb.add_theme_stylebox_override(&"scroll", track)
+	sb.add_theme_stylebox_override(&"scroll_focus", track)
+	sb.add_theme_stylebox_override(&"grabber", grab)
+	sb.add_theme_stylebox_override(&"grabber_highlight", grab_hi)
+	sb.add_theme_stylebox_override(&"grabber_pressed", grab_down)
+
+
+static func _safe_node_name(raw: String) -> String:
+	var out: String = ""
+	for ch in raw:
+		var c: int = ch.unicode_at(0)
+		if (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or ch == "_":
+			out += ch
+		else:
+			out += "_"
+	return out if out != "" else "item"

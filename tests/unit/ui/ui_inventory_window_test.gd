@@ -183,3 +183,109 @@ func test_the_equipped_panel_shows_every_slot_and_the_selected_item_opens_in_its
 	w.row_of("p1").pressed.emit()
 	var sel: Node = _find(w, "Selected")
 	assert_true(sel.find_child("Verbs", true, false) != null, "the chosen item's verbs sit in the Selected panel")
+
+
+func test_compact_720p_keeps_grid_and_equipped_visible_side_by_side() -> void:
+	var w: InventoryWindow = auto_free(InventoryWindow.new())
+	w.cfg = CFG
+	w.compact = true
+	add_child(w)
+	w.show_view(_view(), "", false)
+	w.row_of("a2").pressed.emit()
+	assert_true(w._side_scroll.visible, "compact 720p keeps side pane open so Selected never hides the item grid")
+	assert_true(w.side.is_ancestor_of(_find(w, "Selected")), "Selected sits in the side pane, not above the grid")
+	assert_true(w.side.is_ancestor_of(_find(w, "Equipped")), "Equipped sits in the side pane")
+	assert_true(w.body.is_ancestor_of(w.row_of("a2")), "item grid tiles remain directly in the scrolling body")
+	# Compact 720p tiles: ~44px icon + 2-line 12px wrapped name with vertical expansion
+	var tile: Button = w.row_of("a2")
+	var ic: TextureRect = tile.find_child("ItemIcon", true, false) as TextureRect
+	var nm: Label = tile.find_child("ItemName", true, false) as Label
+	assert_true(ic != null and ic.custom_minimum_size.x <= 44.0, "compact tile uses ~44px icon")
+	assert_true(nm != null and nm.max_lines_visible == 2 and nm.get_theme_font_size("font_size") == 12,
+		"compact tile uses 2-line 12px wrapped item name")
+	assert_eq(nm.size_flags_vertical, Control.SIZE_EXPAND_FILL, "tile name expands vertically so 2 lines never collapse to 1-line ellipsis")
+	# Compact Selected places action buttons directly below stats (above flavor text)
+	var sel: VBoxContainer = _find(w, "Selected") as VBoxContainer
+	var verbs: Control = sel.find_child("Verbs", true, false) as Control
+	var flavor: Control = sel.find_child("FlavorText", true, false) as Control
+	assert_true(verbs != null and flavor != null, "Selected has both Verbs and FlavorText")
+	assert_true(verbs.get_index() < flavor.get_index(), "compact Selected places action buttons above flavor text so they stay above the fold")
+
+
+func test_no_raw_warning_emoji_and_clean_tile_wrapping() -> void:
+	var w := _window()
+	for lbl in w.find_children("*", "Label", true, false):
+		assert_false((lbl as Label).text.contains("⚠"), "no raw OS warning emoji: %s" % (lbl as Label).text)
+	assert_true(_find(w, "UnslottedBadge") != null, "themed unslotted warning badge shown")
+	var nm: Label = w.row_of("a2").find_child("ItemName", true, false) as Label
+	assert_true(nm != null and nm.max_lines_visible >= 2, "item tile wraps cleanly over multiple lines")
+	assert_eq(nm.get_theme_font_size("font_size"), 14, "tile name uses 14 px floor to avoid premature ellipsis")
+	assert_eq(nm.size_flags_vertical, Control.SIZE_EXPAND_FILL, "tile name fills available vertical space")
+
+
+func test_1080p_long_artifact_titles_step_down_font_size_for_clean_wrapping() -> void:
+	var w := _window(InventoryWindow.sample_view(true))
+	var tortoise_tile: Button = w.row_of("c1")
+	var phoenix_tile: Button = w.row_of("c0")
+	var tortoise_nm: Label = tortoise_tile.find_child("ItemName", true, false) as Label
+	var phoenix_nm: Label = phoenix_tile.find_child("ItemName", true, false) as Label
+	assert_eq(phoenix_tile.custom_minimum_size, Vector2(142, 120), "1080p tile height fits 4 rows cleanly in viewport")
+	assert_true(tortoise_nm != null and tortoise_nm.get_theme_font_size("font_size") == 13 and tortoise_nm.max_lines_visible == 2,
+		"long title (~41 chars) steps down to 13px clamped to 2 lines")
+	assert_true(phoenix_nm != null and phoenix_nm.get_theme_font_size("font_size") == 12 and phoenix_nm.max_lines_visible == 2,
+		"ultra-long title (~63 chars) steps down to 12px clamped to 2 lines so ellipsis triggers cleanly")
+	assert_eq(phoenix_nm.text_overrun_behavior, TextServer.OVERRUN_TRIM_ELLIPSIS, "long item name uses clean ellipsis trim")
+	assert_true(phoenix_nm.clip_text, "long item name enables clip_text so text never bleeds past card edge")
+
+
+func test_active_category_chip_has_2px_antique_brass_highlight_border() -> void:
+	var w := _window()
+	var chip_all: Button = _find(w, "Chip_all") as Button
+	var chip_art: Button = _find(w, "Chip_artifact") as Button
+	var chip_pill: Button = _find(w, "Chip_pill") as Button
+	assert_true(chip_all != null and chip_art != null and chip_pill != null, "category chips present")
+	var all_sb: StyleBoxFlat = chip_all.get_theme_stylebox(&"normal") as StyleBoxFlat
+	assert_true(all_sb != null and all_sb.border_color == Illustrated.BRASS and all_sb.border_width_left == 2 and all_sb.border_width_top == 2 and all_sb.border_width_right == 2 and all_sb.border_width_bottom == 2,
+		"All chip carries crisp 2px antique-brass (#C9A25A) highlight border when all categories are shown")
+	var art_idle_sb: StyleBoxFlat = chip_art.get_theme_stylebox(&"pressed") as StyleBoxFlat
+	assert_true(art_idle_sb != null and art_idle_sb.border_width_left == 1 and art_idle_sb.border_color != Illustrated.BRASS,
+		"individual category chips stay secondary while All is the active tab")
+	# Filtering to a subset moves the 2px antique-brass highlight onto active category chips and off All.
+	w._on_chip(false, "pill")
+	var all_off_sb: StyleBoxFlat = (_find(w, "Chip_all") as Button).get_theme_stylebox(&"normal") as StyleBoxFlat
+	var art_on_sb: StyleBoxFlat = (_find(w, "Chip_artifact") as Button).get_theme_stylebox(&"pressed") as StyleBoxFlat
+	var pill_off_btn: Button = _find(w, "Chip_pill") as Button
+	var pill_off_sb: StyleBoxFlat = pill_off_btn.get_theme_stylebox(&"normal") as StyleBoxFlat
+	assert_true(all_off_sb != null and all_off_sb.border_width_left == 1 and all_off_sb.border_color != Illustrated.BRASS,
+		"All drops active highlight when a category filter is narrowed")
+	assert_true(art_on_sb != null and art_on_sb.border_color == Illustrated.BRASS and art_on_sb.border_width_left == 2,
+		"shown category chip carries 2px antique-brass (#C9A25A) border when filtering")
+	assert_true(pill_off_sb != null and pill_off_sb.border_width_left == 1 and pill_off_btn.modulate.a < 1.0,
+		"hidden category chip stays muted with 1px dim border")
+	# Restoring All returns the 2px antique-brass border to Chip_all.
+	(_find(w, "Chip_all") as Button).pressed.emit()
+	var all_back_sb: StyleBoxFlat = (_find(w, "Chip_all") as Button).get_theme_stylebox(&"normal") as StyleBoxFlat
+	assert_true(all_back_sb != null and all_back_sb.border_color == Illustrated.BRASS and all_back_sb.border_width_left == 2,
+		"clicking All restores 2px antique-brass highlight to All")
+
+
+func test_unslotted_warning_uses_singular_and_plural_grammar() -> void:
+	# Singular (1 unslotted piece)
+	var v1 := _view()
+	v1.gear["unslotted"] = 1
+	var w1 := _window(v1)
+	var warn1: Label = _find(w1, "UnslottedWarning") as Label
+	assert_true(warn1 != null, "unslotted warning label rendered for count 1")
+	assert_eq(warn1.text, "1 equipped piece unslotted: it adds nothing until a slot is free.",
+		"singular unslotted grammar uses piece / it adds")
+	assert_false(warn1.text.contains("piece(s)"), "no piece(s) placeholder")
+
+	# Plural (2 unslotted pieces)
+	var v2 := _view()
+	v2.gear["unslotted"] = 2
+	var w2 := _window(v2)
+	var warn2: Label = _find(w2, "UnslottedWarning") as Label
+	assert_true(warn2 != null, "unslotted warning label rendered for count 2")
+	assert_eq(warn2.text, "2 equipped pieces unslotted: they add nothing until a slot is free.",
+		"plural unslotted grammar uses pieces / they add")
+	assert_false(warn2.text.contains("piece(s)"), "no piece(s) placeholder")

@@ -41,11 +41,14 @@ func test_the_window_shows_the_name_holder_and_four_numbers() -> void:
 	# Assert
 	assert_eq(w.kind(), "provinces", "its kind in the host")
 	assert_eq(w.window_title(w.view), "Thử Trấn", "the province's name is the title")
-	var texts: Array = w.header.get_children().filter(func(c): return c is Label).map(func(c): return (c as Label).text)
-	assert_true(texts.any(func(t): return str(t).contains("試鎮")), "the Chinese name in the header")
-	assert_true(texts.any(func(t): return str(t).contains("Thử Tông")), "the holder in the sub line")
-	var strip: HBoxContainer = w.header.get_children().filter(func(c): return c is HBoxContainer)[0]
+	var texts: Array = w.header.find_children("*", "Label", true, false).map(func(c): return (c as Label).text)
+	assert_true(texts.any(func(t): return str(t).contains("試鎮")), "the Chinese name in the header banner cartouche")
+	assert_true(texts.any(func(t): return str(t).contains("Thử Tông")), "the holder in the banner subtitle")
+	var strip: GridContainer = w.header.find_child("StatStrip", true, false) as GridContainer
+	assert_true(strip != null, "Illustrated stat tile strip exists")
 	assert_eq(strip.get_child_count(), 4, "population, development, access, main good")
+	var tabs: HBoxContainer = w.header.find_child("SectionTabs", true, false) as HBoxContainer
+	assert_true(tabs != null and tabs.get_child_count() == 5, "five sticky section jump tabs on one line")
 
 
 func test_each_section_shows_its_part_of_the_record() -> void:
@@ -53,6 +56,7 @@ func test_each_section_shows_its_part_of_the_record() -> void:
 	assert_eq(w.section_keys(), ["overview", "places", "economy", "works", "modifiers"], "five sections, jump targets")
 	assert_true(w.section_text("overview").contains("A town of trials."), "Overview: the lore")
 	assert_true(w.section_text("places").contains("Thiết Khoáng"), "Places: every place")
+	assert_true(w.section_text("places").contains("NEW"), "Places: new place shows NEW badge")
 	assert_true(w.section_text("economy").contains("50 from the wilds"), "Economy: the gathered share is its own line")
 	assert_true(w.section_text("works").contains("2 / 3"), "Works: buildings standing of slots")
 	assert_true(w.section_text("works").contains("empty slot"), "and the empty slot")
@@ -75,8 +79,8 @@ func test_a_wilderness_province_shows_what_it_passes_on_and_no_population() -> v
 	v.passes_to = [{"province": "prov_a", "share": 0.75}, {"province": "prov_b", "share": 0.25}]
 	var w := _window(v)
 	assert_true(w.section_text("economy").contains("prov_a  75 %"), "its output's share to each gatherer")
-	var strip: HBoxContainer = w.header.get_children().filter(func(c): return c is HBoxContainer)[0]
-	assert_eq((strip.get_child(0).get_child(1) as Label).text, "—", "no population in the wilderness")
+	var pop_tile: PanelContainer = w.header.find_child("Stat_population", true, false) as PanelContainer
+	assert_eq((pop_tile.find_child("TileValue", true, false) as Label).text, "—", "no population in the wilderness")
 
 
 func test_the_shipped_provinces_all_have_a_key_and_a_start_record() -> void:
@@ -199,8 +203,8 @@ func test_the_placeholder_is_obvious() -> void:
 
 
 func test_new_places_show_by_kind_and_zoom() -> void:
-	# user 2026-11-24: new sect seats at every zoom, new holdings from v2_holdings_from_px, new wild places from
-	# v2_places_from_px; authored places always
+	# anti-measles progressive LOD (MapView._place_hidden_at): great_seat always shows; villages wait for near zoom
+	# (villages_from_px = 10.5); v2 wild landmarks wait for v2_places_from_px (14.0); authored landmarks show from 8.0
 	var v := MapView.new()
 	auto_free(v)
 	var mk := func(kind: String, v2: bool) -> Dictionary:
@@ -208,12 +212,15 @@ func test_new_places_show_by_kind_and_zoom() -> void:
 		if v2:
 			rec["v2_slot"] = "s"
 		return {"id": "x", "kind": kind, "rec": rec}
-	assert_false(v._v2_hidden_at(mk.call("minor_seat", true), 3.0), "a new sect seat shows far out")
-	assert_true(v._v2_hidden_at(mk.call("village", true), 3.0), "a new village waits for region zoom")
-	assert_false(v._v2_hidden_at(mk.call("village", true), 8.0), "and shows from 8 px")
+	assert_false(v._v2_hidden_at(mk.call("great_seat", false), 3.0), "a great sect seat always shows far out")
+	assert_false(v._v2_hidden_at(mk.call("minor_seat", true), 3.0), "a minor seat shows once past fit threshold")
+	assert_true(v._v2_hidden_at(mk.call("village", true), 3.0), "a new village waits for near zoom")
+	assert_true(v._v2_hidden_at(mk.call("village", true), 8.0), "villages stay hidden at 8 px (anti-measles)")
+	assert_false(v._v2_hidden_at(mk.call("village", true), 11.0), "and show from 10.5 px")
 	assert_true(v._v2_hidden_at(mk.call("peak", true), 10.0), "a new peak waits for close zoom")
 	assert_false(v._v2_hidden_at(mk.call("peak", true), 14.0), "and shows from 14 px")
-	assert_false(v._v2_hidden_at(mk.call("village", false), 3.0), "an authored village always shows")
+	assert_true(v._v2_hidden_at(mk.call("village", false), 3.0), "an authored village hides at continent zoom")
+	assert_false(v._v2_hidden_at(mk.call("village", false), 11.0), "an authored village shows at near zoom")
 
 
 func test_label_overlap_checks_only_nearby_boxes() -> void:
@@ -273,3 +280,211 @@ func test_fund_asks_for_the_action_and_modifiers_show_states_stage_8() -> void:
 	var m: String = w.section_text("modifiers")
 	assert_true(m.contains("Struck") and m.contains("Under-connected"), "the states: %s" % m)
 	assert_true(m.contains("Blight (dịch hại)"), "each modifier with its source")
+
+
+func test_illustrated_province_uses_painted_stat_icons_gloss_separator_and_fund_buttons() -> void:
+	var st: Dictionary = _settlement().stats
+	var v := _view({
+		"places": [{"id": 5, "name": "Tùng Chi Thôn", "name_han": "松脂村", "kind": "village", "new": true,
+			"gloss": "Pine Resin Village", "lore": "Stands among tall pines."}],
+		"stats": st,
+		"orders": [
+			{"kind": "road", "name": "Road", "level": 2, "cost": 1200, "repair": false, "affordable": true},
+			{"kind": "granary", "name": "Granary", "level": 3, "cost": 90000, "repair": true, "affordable": false},
+		],
+	})
+	var w := _window(v)
+	# Painted stat icons loaded on the Illustrated tiles
+	for k in ["population", "development", "access"]:
+		var tile: PanelContainer = w.header.find_child("Stat_" + k, true, false) as PanelContainer
+		var ic: TextureRect = tile.find_child("TileIcon", true, false) as TextureRect
+		assert_true(ic != null and ic.texture != null, "painted medallion icon loaded for %s" % k)
+	# Illustrated dark wood ground wraps the 5 parchment section insets
+	assert_true(w.body.get_child_count() == 1 and w.body.get_child(0) is PanelContainer, "Illustrated.ground wraps body")
+	# Place gloss separated from lore with em-dash and NEW badge shown
+	var places_txt: String = w.section_text("places")
+	assert_true(places_txt.contains("Pine Resin Village — Stands among tall pines."), "gloss separated from lore: %s" % places_txt)
+	assert_true(places_txt.contains("NEW"), "new place badge rendered")
+	# Fund order visual cards with action buttons
+	var got: Array = []
+	w.action_requested.connect(func(a: String, args: Array): got.append([a, args]))
+	var fund_ok: Button = w.body.find_child("Fund_road", true, false) as Button
+	var fund_no: Button = w.body.find_child("Fund_granary", true, false) as Button
+	assert_true(fund_ok != null and not fund_ok.disabled, "affordable order has live Fund button")
+	assert_true(fund_no != null and fund_no.disabled, "unaffordable order button is disabled")
+	fund_ok.pressed.emit()
+	assert_eq(got, [["fund_building", ["v7", "road"]]])
+
+
+func test_province_compact_720p_header_stays_trim_with_sticky_tabs() -> void:
+	var w_full := _window(_view())
+	var full_strip: GridContainer = w_full.header.find_child("StatStrip", true, false) as GridContainer
+	assert_eq(full_strip.columns, 2, "1080p uses 2x2 StatStrip")
+
+	var w: ProvinceWindow = auto_free(ProvinceWindow.new())
+	w.compact = true
+	add_child(w)
+	w.show_view(_view(), "", false)
+	var banner: Control = w.header.find_child("Banner", true, false) as Control
+	var strip: GridContainer = w.header.find_child("StatStrip", true, false) as GridContainer
+	var tabs: HBoxContainer = w.header.find_child("SectionTabs", true, false) as HBoxContainer
+	assert_true(banner != null and banner.custom_minimum_size.y >= 74.0 and banner.custom_minimum_size.y <= 80.0,
+		"compact banner shrinks to ~74-80px so Overview + Land sit above the fold at 720p")
+	assert_true(strip != null and strip.columns == 4 and strip.get_child_count() == 4,
+		"compact 720p collapses StatStrip into a 1-row 4-cell horizontal strip")
+	for k in ["population", "development", "access", "main_good"]:
+		var cell: PanelContainer = strip.find_child("Stat_" + k, true, false) as PanelContainer
+		assert_true(cell != null, "compact stat cell exists: %s" % k)
+		assert_true(cell.find_child("TileLabel", true, false) is Label, "compact cell label: %s" % k)
+		assert_true(cell.find_child("TileValue", true, false) is Label, "compact cell value: %s" % k)
+	for k in ["population", "development", "access"]:
+		var ic: TextureRect = (strip.find_child("Stat_" + k, true, false) as Node).find_child("TileIcon", true, false) as TextureRect
+		assert_true(ic != null and ic.texture != null, "compact stat cell keeps painted icon: %s" % k)
+	assert_true(tabs != null and tabs.get_child_count() == 5, "all 5 section tabs stay on one crisp sticky row")
+
+
+func test_compact_720p_stat_labels_never_truncate_and_tabs_1_to_4_are_crisp() -> void:
+	var st: Dictionary = _settlement().stats
+	st["buildings"] = [
+		{"kind": "road", "name": "Road", "level": 1, "target": 2, "state": "building"},
+		{"kind": "granary", "name": "Granary", "level": 7, "target": 7, "state": "ruined"},
+	]
+	st["states"] = ["struck", "under_connected"]
+	st["modifiers"] = [{"text": "production of herb -70 % (3 seasons)", "source": "Blight (dịch hại)", "event": "blight"}]
+	var v: Dictionary = _view({
+		"stats": st,
+		"orders": [
+			{"kind": "road", "name": "Road", "level": 2, "cost": 1200, "repair": false, "affordable": true},
+			{"kind": "granary", "name": "Granary", "level": 7, "cost": 90000, "repair": true, "affordable": false},
+		],
+	})
+	var w: ProvinceWindow = auto_free(ProvinceWindow.new())
+	w.compact = true
+	w.position = Vector2.ZERO
+	w.size = Vector2(364, 560)
+	add_child(w)
+	w.show_view(v, "", false)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	# Every compact StatStrip label must fit inside its rendered label width at 720p compact width (0 truncation).
+	var strip: GridContainer = w.header.find_child("StatStrip", true, false) as GridContainer
+	assert_true(strip != null and strip.columns == 4)
+	for k in ["population", "development", "access", "main_good"]:
+		var cell: PanelContainer = strip.find_child("Stat_" + k, true, false) as PanelContainer
+		var ll: Label = cell.find_child("TileLabel", true, false) as Label
+		assert_true(ll != null and ll.text != "")
+		assert_false(ll.text.ends_with("...") or ll.text.ends_with("…"), "label text must not contain ellipsis: %s" % ll.text)
+		var font: Font = ll.get_theme_font("font")
+		var fs: int = ll.get_theme_font_size("font_size")
+		var needed_w: float = font.get_string_size(ll.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		assert_true(needed_w <= ll.size.x + 1.0,
+			"compact stat label '%s' (%s) truncated at 720p: needs %.1f px, available %.1f px" % [ll.text, k, needed_w, ll.size.x])
+
+	# Development keeps full "Development" in tooltip and accessibility_name while using a compact label.
+	var dev_cell: PanelContainer = strip.find_child("Stat_development", true, false) as PanelContainer
+	var dev_tip: Dictionary = Dictionary(dev_cell.get_meta(TooltipLayer.META, {}))
+	assert_eq(str(dev_tip.get("title", "")), "Development", "tooltip keeps full Development title")
+	assert_true(dev_cell.accessibility_name.contains("Development"), "accessibility_name keeps full Development label")
+
+	# Tabs 1-4 (Places, Economy, Works, Modifiers) build structured compact content cleanly.
+	assert_true(w.section_text("places").contains("Cổ Tự") and w.section_text("places").contains("NEW"))
+	assert_true(w.section_text("economy").contains("Production a season") and w.section_text("economy").contains("50 from the wilds")
+		and w.section_text("economy").contains("Market access"))
+	assert_true(w.section_text("works").contains("ruined: needs a repair") and w.section_text("works").contains("Fund"))
+	assert_true(w.section_text("modifiers").contains("Struck") and w.section_text("modifiers").contains("Blight (dịch hại)"))
+
+
+func test_active_section_tab_shows_antique_brass_border_and_lit_wood_fill() -> void:
+	var w := _window(_view())
+	var ov: Button = w.header.find_child("Tab_overview", true, false) as Button
+	var wk: Button = w.header.find_child("Tab_works", true, false) as Button
+	assert_true(ov != null and wk != null, "section tabs exist")
+	assert_true(ov.button_pressed and not wk.button_pressed, "Overview starts active")
+	var prs: StyleBoxFlat = ov.get_theme_stylebox(&"pressed") as StyleBoxFlat
+	var norm: StyleBoxFlat = ov.get_theme_stylebox(&"normal") as StyleBoxFlat
+	assert_true(prs != null and norm != null, "explicit active and inactive styleboxes set")
+	assert_eq(prs.border_color, Color("#C9A25A"), "active tab uses antique-brass #C9A25A highlight border")
+	assert_eq(prs.border_width_left, 2, "active tab border is crisp 2 px")
+	assert_eq(prs.bg_color, Color("#422819"), "active tab uses lit wood fill")
+	assert_eq(norm.border_width_left, 1, "inactive tab border stays 1 px")
+	w.jump_to("works")
+	assert_true(wk.button_pressed and not ov.button_pressed, "jumping to Works highlights Tab_works")
+
+
+func test_works_groups_identical_buildings_and_shows_over_cap_badge() -> void:
+	# Normal (under cap): no over-cap badge, singletons have no multiplier badge
+	var w_ok := _window(_view())
+	assert_true(w_ok.body.find_child("OverCapBadge", true, false) == null, "no over-cap badge when within slot cap")
+	assert_true(w_ok.body.find_child("CountBadge", true, false) == null, "no multiplier badge for single buildings")
+
+	# Over cap with repeated identical buildings
+	var st: Dictionary = _settlement().stats
+	st["slots"] = 4
+	st["buildings"] = [
+		{"kind": "road", "name": "Road", "level": 4, "state": "active"},
+		{"kind": "road", "name": "Road", "level": 4, "state": "active"},
+		{"kind": "road", "name": "Road", "level": 4, "state": "active"},
+		{"kind": "spirit_garden", "name": "Spirit Garden", "level": 1, "state": "active"},
+		{"kind": "spirit_garden", "name": "Spirit Garden", "level": 1, "state": "active"},
+		{"kind": "road", "name": "Road", "level": 1, "target": 2, "state": "building"},
+	]
+	var grouped: Array = ProvinceWindow.group_buildings(st["buildings"])
+	assert_eq(grouped.size(), 3, "6 buildings collapse into 3 distinct grouped rows")
+	assert_eq(int(grouped[0]["count"]), 3, "3 identical Road lv 4 grouped together")
+	assert_eq(int(grouped[1]["count"]), 2, "2 identical Spirit Garden lv 1 grouped together")
+	assert_eq(int(grouped[2]["count"]), 1, "Road lv 1 under construction stays its own row")
+
+	var w := _window(_view({"stats": st}))
+	var over_badge: PanelContainer = w.body.find_child("OverCapBadge", true, false) as PanelContainer
+	assert_true(over_badge != null, "over-cap badge shown when buildings exceed slot cap")
+	var card0: PanelContainer = w.body.find_child("BuildingCard_0", true, false) as PanelContainer
+	var card1: PanelContainer = w.body.find_child("BuildingCard_1", true, false) as PanelContainer
+	var card2: PanelContainer = w.body.find_child("BuildingCard_2", true, false) as PanelContainer
+	assert_true(card0 != null and card1 != null and card2 != null, "3 grouped cards built")
+	assert_true(w.body.find_child("BuildingCard_3", true, false) == null, "duplicates do not emit extra cards")
+	assert_eq(((card0.find_child("CountBadge", true, false) as Node).get_child(0) as Label).text, "×3")
+	assert_eq(((card1.find_child("CountBadge", true, false) as Node).get_child(0) as Label).text, "×2")
+	assert_true(card2.find_child("CountBadge", true, false) == null, "singleton row omits count badge")
+	var txt: String = w.section_text("works")
+	assert_true(txt.contains("6 / 4") and txt.contains("over cap"), "header reports count and over cap: %s" % txt)
+	assert_true(txt.contains("Spirit Garden") and txt.contains("×2") and txt.contains("level 1"), txt)
+	assert_true(txt.contains("building to level 2"), "non-active building state preserved")
+
+
+func test_grouped_works_building_names_render_on_one_horizontal_line() -> void:
+	var st: Dictionary = _settlement().stats
+	st["slots"] = 4
+	st["buildings"] = [
+		{"kind": "road", "name": "Road", "level": 4, "state": "active"},
+		{"kind": "road", "name": "Road", "level": 4, "state": "active"},
+		{"kind": "road", "name": "Road", "level": 4, "state": "active"},
+		{"kind": "market_hall", "name": "Market hall", "level": 3, "state": "active"},
+		{"kind": "market_hall", "name": "Market hall", "level": 3, "state": "active"},
+		{"kind": "gathering_array", "name": "Gathering array", "level": 2, "state": "active"},
+	]
+	for cfg in [[false, Vector2(540, 800)], [true, Vector2(364, 560)]]:
+		var is_compact: bool = bool(cfg[0])
+		var sz: Vector2 = cfg[1] as Vector2
+		var w: ProvinceWindow = auto_free(ProvinceWindow.new())
+		w.compact = is_compact
+		w.position = Vector2.ZERO
+		w.size = sz
+		add_child(w)
+		w.show_view(_view({"stats": st}), "", false)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		for idx in 3:
+			var card: PanelContainer = w.body.find_child("BuildingCard_%d" % idx, true, false) as PanelContainer
+			assert_true(card != null, "grouped card %d exists (compact=%s)" % [idx, str(is_compact)])
+			var nm: Label = card.find_child("BuildingName", true, false) as Label
+			assert_true(nm != null, "BuildingName label exists on card %d" % idx)
+			assert_eq(nm.autowrap_mode, TextServer.AUTOWRAP_OFF,
+				"BuildingName '%s' disables autowrap so it never wraps 1 char per line" % nm.text)
+			assert_true(nm.size.y > 0.0 and nm.size.y <= 32.0,
+				"BuildingName '%s' single-line height %.1f px must be <= 32 px (compact=%s)" % [nm.text, nm.size.y, str(is_compact)])
+			assert_true(nm.size.x >= 24.0,
+				"BuildingName '%s' renders horizontally (width %.1f px >= 24 px)" % [nm.text, nm.size.x])
+
+
+

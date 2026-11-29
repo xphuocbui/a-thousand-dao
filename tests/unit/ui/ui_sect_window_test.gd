@@ -116,3 +116,125 @@ func test_the_loose_view_shows_great_sect_cards_that_ask_to_travel_to_the_seat()
 	(_find(w, "Visit_s1") as Button).pressed.emit()
 	assert_eq(got, [["travel_place", ["l7"]]], "Visit the seat asks for travel there")
 	assert_true(_texts(w).contains("standing -40"), "standing is a meter with its number")
+
+
+func test_loose_empty_boxes_collapse_into_compact_status_banner() -> void:
+	var v: Dictionary = {"mode": "loose", "in_sect": false, "sect": {}, "join": {}, "others": [],
+		"great": [{"id": "s1", "name": "Thiên Xu Tông", "seat": "Thiên Xu Tông", "seat_id": "pl1", "region": "Thiên Tuyền Nguyên",
+			"alignment": "Trung lập", "seat_art": -1, "name_han": "天樞宗", "specialty_name": "Trận sư", "members": 576, "here": false}]}
+	var w := _window(v)
+	var banner: Control = _find(w, "LooseStatusBanner") as Control
+	assert_true(banner != null, "empty SECT HERE and OTHER SECTS collapse into one compact status banner")
+	assert_true(_texts(banner).contains("Sect here: none · Other sects here: none"), _texts(banner))
+	assert_false(w.section_keys().has("here"), "no bulky empty SECT HERE box")
+	assert_false(w.section_keys().has("others"), "no bulky empty OTHER SECTS box")
+	assert_true(w.section_keys().has("great"), "Great sects section stays")
+
+
+func test_outsider_detail_view_uses_header_pill_founded_yr_and_separated_join_button() -> void:
+	var v := _loose()
+	v["mode"] = "outsider"
+	v.sect["founded_year"] = 120
+	var w := _window(v)
+	var pill: Control = _find(w, "StatusPill") as Control
+	assert_true(pill != null and w.header.is_ancestor_of(pill), "standing folds into compact header pill")
+	assert_true(_texts(pill).contains("Standing: 0"), _texts(pill))
+	var body_t: String = _texts(w.body)
+	assert_true(body_t.contains("founded yr\u00a0120"), body_t)
+	assert_false(body_t.contains("since 120"), "replaces ambiguous since 120")
+	var spacer: Control = _find(w, "BarSpacer") as Control
+	var join_btn: Button = _find(w, "BarJump_here") as Button
+	assert_true(spacer != null and join_btn != null, "Join commit button separated by spacer")
+	assert_eq(join_btn.get_index(), w.bar.get_child_count() - 1, "Join sits cleanly on the far right away from breadcrumbs")
+
+
+func test_your_place_colors_met_jade_unmet_cinnabar_and_accents_current_rank() -> void:
+	var w := _window(_member(false))
+	var r0: Label = _find(w, "GateRow_0") as Label
+	var r1: Label = _find(w, "GateRow_1") as Label
+	var r2: Label = _find(w, "GateRow_2") as Label
+	assert_true(r0 != null and r1 != null and r2 != null, "gate rows exist")
+	assert_eq(r0.get_theme_color(&"font_color"), Color("#1F6B3A"), "met realm row uses high-contrast jade ink")
+	assert_eq(r1.get_theme_color(&"font_color"), Color("#84191B"), "unmet contribution row uses cinnabar on parchment")
+	assert_eq(r2.get_theme_color(&"font_color"), Color("#1F6B3A"), "met standing row uses high-contrast jade ink")
+	var pill: PanelContainer = _find(w, "CurrentRankPill") as PanelContainer
+	var cur: Label = _find(w, "CurrentRankLabel") as Label
+	assert_true(pill != null and cur != null, "current rank gets an accented ladder pill")
+	assert_eq(cur.text, "▶ outer disciple")
+	assert_eq(cur.theme_type_variation, &"RowLabel", "current rank uses bold strong font variation")
+	var psb: StyleBoxFlat = pill.get_theme_stylebox(&"panel") as StyleBoxFlat
+	assert_true(psb != null and psb.border_color == Illustrated.BRASS, "current rank pill has antique-brass accent border")
+
+
+func test_promote_button_uses_subdued_style_until_eligible_then_commit_button() -> void:
+	var unmet := _window(_member(false))
+	var bar_unmet: Button = _find(unmet, "BarJump_place") as Button
+	var inline_unmet: Button = _find(unmet, "Promote") as Button
+	assert_true(bar_unmet != null and inline_unmet != null)
+	assert_eq(bar_unmet.theme_type_variation, &"", "unmet Promote jump button is NOT bright cinnabar CommitButton")
+	assert_true(bar_unmet.has_theme_stylebox_override(&"normal"), "unmet Promote jump button uses subdued outline wood style")
+	assert_true(bar_unmet.accessibility_name.contains("contribution 85 of 400"), "unmet Promote jump button explains missing gate")
+	assert_true(inline_unmet.disabled and inline_unmet.theme_type_variation != &"CommitButton")
+
+	var met := _window(_member(true))
+	var bar_met: Button = _find(met, "BarJump_place") as Button
+	var inline_met: Button = _find(met, "Promote") as Button
+	assert_eq(bar_met.theme_type_variation, &"CommitButton", "eligible Promote jump button uses CommitButton")
+	assert_eq(inline_met.theme_type_variation, &"CommitButton", "eligible inline Promote button uses CommitButton")
+	assert_false(inline_met.disabled, "eligible inline Promote button is enabled")
+
+
+func test_compact_720p_member_layout_tightens_hero_portrait_and_uses_four_across_fact_strip() -> void:
+	var v := _member(false)
+	v.sect["gloss"] = "Sect of the Heavenly Pivot"
+	v.sect["specialty_name"] = "Trận sư"
+	v.sect["lore"] = "High stone terraces overlooking a sea of cloud."
+	var full_w := _window(v)
+	var full_hero: Control = _find(full_w, "Hero") as Control
+	var full_head: Control = _find(full_w, "HeadPortrait") as Control
+	var w: SectWindow = auto_free(SectWindow.new())
+	w.compact = true
+	add_child(w)
+	w.show_view(v, "", false)
+	var hero: Control = _find(w, "Hero") as Control
+	var head: Control = _find(w, "HeadPortrait") as Control
+	var tiles: GridContainer = _find(w, "FactTiles") as GridContainer
+	assert_true(hero != null and hero.custom_minimum_size.y <= 96.0 and hero.custom_minimum_size.y < full_hero.custom_minimum_size.y,
+		"compact hero shrinks cleanly (got %.1f vs full %.1f)" % [hero.custom_minimum_size.y, full_hero.custom_minimum_size.y])
+	assert_true(head != null and head.custom_minimum_size.x <= 110.0 and head.custom_minimum_size.y <= 130.0,
+		"compact head portrait shrinks cleanly (got %s)" % str(head.custom_minimum_size))
+	assert_true(head.custom_minimum_size.y < full_head.custom_minimum_size.y, "compact head portrait is shorter than full")
+	assert_true(tiles != null and tiles.columns == 4 and tiles.get_child_count() == 4,
+		"compact fact cells sit in a single 4-across strip (Path | Craft | Members | Treasury)")
+	assert_true(_texts(tiles).contains("founded yr\u00a0400"), "compact Members tile preserves founded yr NBSP note")
+	w.size = Vector2(780.0, 505.0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var scroll_bottom: float = w.scroll.get_global_rect().end.y
+	var rank_pill: Control = _find(w, "CurrentRankPill") as Control
+	var gate0: Control = _find(w, "GateRow_0") as Control
+	var gate2: Control = _find(w, "GateRow_2") as Control
+	assert_true(rank_pill != null and rank_pill.get_global_rect().end.y <= scroll_bottom,
+		"YOUR PLACE ladder fits above the fold at 720p (end=%.1f <= scroll=%.1f)" % [rank_pill.get_global_rect().end.y, scroll_bottom])
+	assert_true(gate0 != null and gate0.get_global_rect().end.y <= scroll_bottom,
+		"first rank gate row fits above the fold at 720p (end=%.1f <= scroll=%.1f)" % [gate0.get_global_rect().end.y, scroll_bottom])
+	assert_true(gate2 != null and gate2.get_global_rect().end.y <= scroll_bottom,
+		"all rank gate rows fit above the fold at 720p (end=%.1f <= scroll=%.1f)" % [gate2.get_global_rect().end.y, scroll_bottom])
+
+
+func test_sect_founded_icon_is_wired_and_founded_year_binds_with_nbsp() -> void:
+	assert_true(ResourceLoader.exists(SectWindow.SECT_FOUNDED_ICON), "sect_founded.png asset exists")
+	for is_compact in [false, true]:
+		var w: SectWindow = auto_free(SectWindow.new())
+		w.compact = is_compact
+		add_child(w)
+		w.show_view(_member(false), "", false)
+		var tiles: GridContainer = _find(w, "FactTiles") as GridContainer
+		assert_true(tiles != null and tiles.get_child_count() == 4, "4 fact tiles preserved (compact=%s)" % str(is_compact))
+		var ic: TextureRect = _find(tiles, "FoundedIcon") as TextureRect
+		assert_true(ic != null and ic.texture != null, "sect_founded.png displays beside founded year (compact=%s)" % str(is_compact))
+		assert_eq(ic.texture.resource_path, SectWindow.SECT_FOUNDED_ICON, "FoundedIcon uses sect_founded.png")
+		var t: String = _texts(tiles)
+		assert_true(t.contains("yr\u00a0400"), "founded year uses NBSP so year never orphan-wraps: %s" % t)
+		assert_false(t.contains("yr 400"), "no breakable space between yr and year")
+

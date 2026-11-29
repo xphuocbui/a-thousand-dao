@@ -1,85 +1,265 @@
 class_name PlacesPanel
 extends PanelContainer
-## The Places panel (design/ux/hud.md, Places panel): every place the player knows as a searchable list, grouped by
-## region, the keyboard and screen-reader path to the custom-drawn map. Selecting a row centres the map on it and shows
-## its route as text; "Travel here" opens the focus comparison; Enter (or Details) opens the place's details. The
-## current place's free actions are buttons at the top. Display only: every action is a request through a signal.
+## The Places panel (design/ux/hud.md, Places panel): every place the player knows as a searchable, filterable
+## Rosewood & Brass browser grouped by region, the keyboard and screen-reader path to the custom-drawn map. Selecting
+## a row centres the map on it and shows its route as text; "Travel here" opens the focus comparison; Enter, double-
+## click, or Details opens the place's details. The current place's free actions sit in the top card. Display only:
+## every action is a request through a signal.
 
 ## The player selected [param place_id] (the screen centres the map on it).
 signal place_selected(place_id: String)
 ## "Travel here" on [param place_id].
 signal travel_requested(place_id: String)
-## Details (or Enter) on [param place_id].
+## Details (or Enter / double-click) on [param place_id].
 signal details_requested(place_id: String)
 ## A free action button at the current place: [param kind] is a map bubble kind ("market", "sect", "people").
 signal action_requested(kind: String)
 ## The panel was closed.
 signal closed
 
+## Quick filter chips below the search bar: [key, display label].
+const FILTER_CHIPS := [
+	["all", "All"],
+	["seats", "Seats"],
+	["towns", "Towns"],
+	["markets", "Markets"],
+	["natural", "Natural"],
+]
+
+const SEAT_KINDS := ["great_seat", "minor_seat", "sect_hall"]
+const TOWN_KINDS := ["city", "town", "village"]
+const NATURAL_KINDS := [
+	"peak", "spirit_vein", "hot_spring", "lake", "forest", "beast_lair",
+	"gorge", "volcano", "lava_vent", "lightning_wood", "island", "mine", "ruin",
+]
+const KIND_LABELS := {
+	"great_seat": "Great seat",
+	"minor_seat": "Minor seat",
+	"sect_hall": "Sect hall",
+	"city": "City",
+	"town": "Town",
+	"village": "Village",
+	"market": "Market",
+	"mine": "Mine",
+	"ruin": "Ruin",
+	"peak": "Peak",
+	"spirit_vein": "Spirit vein",
+	"hot_spring": "Hot spring",
+	"lake": "Lake",
+	"forest": "Forest",
+	"beast_lair": "Beast lair",
+	"gorge": "Gorge",
+	"volcano": "Volcano",
+	"lava_vent": "Lava vent",
+	"lightning_wood": "Lightning wood",
+	"island": "Island",
+}
+
+const REGION_BAND_BG := Color("#D4C299")
+const WELL_BG := Color("#D4C39B")
+const ROW_BG := Color("#E5D7B4")
+const ROW_HOVER_BG := Color("#ECE0C2")
+const ROW_SELECTED_BG := Color("#EFE2BE")
+const ROW_SELECTED_RIM := Color("#B58938")
+const QI_PILL_BG := Color("#D3DFCE")
+const QI_PILL_INK := Color("#1E4D45")
+const DANGER_LOW_BG := Color("#D9C9A3")
+const DANGER_MID_BG := Color("#E4CE9C")
+const DANGER_MID_INK := Color("#6E4514")
+const DANGER_HIGH_BG := Color("#E6C5BC")
+const DANGER_HIGH_INK := Color("#84191B")
+
+var _compact: bool = false
+var _compact_explicit: bool = false
+var _last_effective_compact: bool = false
+
+## True in compact layouts (e.g. 1280×720): tightens padding, card spacing, and chip margins so rows never crowd.
+## When left unset, automatically adapts to narrow panel widths (< 500 px) while keeping [member compact] false by default.
+var compact: bool:
+	get:
+		return _compact
+	set(value):
+		_compact_explicit = true
+		if _compact != value:
+			_compact = value
+			_apply_compact()
+			if not _rows.is_empty():
+				_fill()
+
+var _outer := VBoxContainer.new()
+var _title := Label.new()
+var _count := Label.new()
+var _close := Button.new()
+var _here_card := PanelContainer.new()
+var _here_col := VBoxContainer.new()
 var _here := Label.new()
-var _actions := HBoxContainer.new()
+var _actions := HFlowContainer.new()
+var _clues_box := PanelContainer.new()
 var _clues := Label.new()
 var _search := LineEdit.new()
-var _list := ItemList.new()
+var _filter_row := HFlowContainer.new()
+var _chip_buttons: Dictionary = {}   # filter_key -> Button
+var _list_well := PanelContainer.new()
+var _scroll := ScrollContainer.new()
+var _list_box := VBoxContainer.new()
+var _route_box := PanelContainer.new()
 var _route := Label.new()
 var _travel := Button.new()
 var _details := Button.new()
-var _rows: Array = []        # [{id, name, region, text, seasons, ...}]
-var _shown: Array = []       # the ids in list order (search applied)
+
+var _rows: Array = []           # [{id, name, region, kind, danger, match, holder, ...}]
+var _by_id: Dictionary = {}     # place_id -> row Dictionary
+var _shown: Array = []          # visible place_ids in display order (no empty region placeholders)
+var _row_nodes: Dictionary = {} # place_id -> {card: PanelContainer, sub: Label, hovered: bool}
+var _active_filter: String = "all"
+var _selected_id: String = ""
 var _opener: Control = null
 var _here_name: String = ""
+var _scroll_reset_token: int = 0
 
 
 func _init() -> void:
 	visible = false
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
-	add_child(box)
+	_outer.name = "PlacesRoot"
+	_outer.add_theme_constant_override("separation", 6)
+	add_child(_outer)
+
 	var head := HBoxContainer.new()
-	box.add_child(head)
-	var title := Label.new()
-	title.text = tr("Places")
-	title.theme_type_variation = &"HeadingLabel"
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(title)
-	var close := Button.new()
-	close.text = "×"
-	TooltipLayer.set_tip(close, tr("Close (Esc)"))
-	close.pressed.connect(close_panel)
-	head.add_child(close)
+	head.name = "HeaderRow"
+	head.add_theme_constant_override("separation", 6)
+	_outer.add_child(head)
+	_title.name = "TitleLabel"
+	_title.text = tr("Places")
+	_title.theme_type_variation = &"HeadingLabel"
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(_title)
+	_count.name = "CountLabel"
+	_count.theme_type_variation = &"RowLabel"
+	_count.add_theme_color_override("font_color", Color(Illustrated.INK, 0.78))
+	_count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_count.accessibility_live = AccessibilityServer.LIVE_POLITE
+	head.add_child(_count)
+	_close.name = "CloseButton"
+	_close.text = "×"
+	_close.accessibility_name = tr("Close")
+	TooltipLayer.set_tip(_close, tr("Close (Esc)"))
+	_style_chrome_button(_close)
+	_close.pressed.connect(close_panel)
+	head.add_child(_close)
+
+	var head_rule := ColorRect.new()
+	head_rule.color = Color(Illustrated.BRASS_DIM, 0.55)
+	head_rule.custom_minimum_size = Vector2(0, 1)
+	_outer.add_child(head_rule)
+
+	_here_card.name = "HereCard"
+	_here_card.add_theme_stylebox_override("panel", Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.78), 1, 6.0, 3))
+	_outer.add_child(_here_card)
+	_here_col.add_theme_constant_override("separation", 4)
+	_here_card.add_child(_here_col)
+	_here.name = "HereLabel"
 	_here.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(_here)
-	box.add_child(_actions)
+	_here.theme_type_variation = &"RowLabel"
+	_here.add_theme_color_override("font_color", Illustrated.INK)
+	_here_col.add_child(_here)
+	_actions.name = "HereActions"
+	_actions.add_theme_constant_override("h_separation", 6)
+	_actions.add_theme_constant_override("v_separation", 4)
+	_here_col.add_child(_actions)
+
+	_clues_box.name = "CluesCard"
+	_clues_box.add_theme_stylebox_override("panel", Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.65), 1, 5.0, 2))
+	_clues_box.visible = false
 	_clues.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_clues.visible = false
-	box.add_child(_clues)
-	_search.placeholder_text = tr("Search places")
-	_search.text_changed.connect(func(_t: String): _fill())
-	box.add_child(_search)
-	_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_list.custom_minimum_size = Vector2(0, 160)
-	_list.item_selected.connect(_on_selected)
-	# The whole row as a tooltip (the panel can be too narrow to show it): the row under the pointer, or the selected
-	# row for Q.
-	TooltipLayer.set_tip(_list, func(at: Vector2) -> Variant:
-		var i: int = (_list.get_selected_items()[0] if not _list.get_selected_items().is_empty() else -1) if at == Vector2.INF else _list.get_item_at_position(at, true)
-		if i < 0 or i >= _shown.size() or str(_shown[i]) == "":
-			return ""   # a region header
-		return {"id": _shown[i], "title": _row_text(_find(_shown[i]))})
-	_list.item_activated.connect(func(i: int): details_requested.emit(_shown[i]))
-	box.add_child(_list)
+	_clues.theme_type_variation = &"RowLabel"
+	_clues.add_theme_color_override("font_color", Illustrated.INK)
+	_clues_box.add_child(_clues)
+	_outer.add_child(_clues_box)
+
+	_search.name = "SearchInput"
+	_search.placeholder_text = tr("Search places... (Ctrl+F)")
+	_search.accessibility_name = tr("Search places")
+	_search.clear_button_enabled = true
+	_search.text_changed.connect(func(_t: String): _fill(true))
+	_outer.add_child(_search)
+
+	_filter_row.name = "FilterChips"
+	_filter_row.add_theme_constant_override("h_separation", 4)
+	_filter_row.add_theme_constant_override("v_separation", 4)
+	_outer.add_child(_filter_row)
+	for spec in FILTER_CHIPS:
+		var key: String = str(spec[0])
+		var chip := Button.new()
+		chip.name = "Filter_" + key
+		chip.text = tr(str(spec[1]))
+		chip.toggle_mode = true
+		chip.button_pressed = key == _active_filter
+		chip.accessibility_name = tr("Filter: %s") % tr(str(spec[1]))
+		chip.pressed.connect(_on_filter_chip.bind(key))
+		_filter_row.add_child(chip)
+		_chip_buttons[key] = chip
+	_style_filter_chips()
+
+	_list_well.name = "ListWell"
+	_list_well.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_list_well.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list_well.custom_minimum_size = Vector2(0, 120)
+	_list_well.add_theme_stylebox_override("panel", Illustrated.recess(WELL_BG, Color(Illustrated.SEPIA, 0.72), 1, 4.0, 3))
+	_outer.add_child(_list_well)
+
+	_scroll.name = "PlaceScroll"
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_scroll.follow_focus = false
+	_list_well.add_child(_scroll)
+
+	_list_box.name = "PlaceList"
+	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list_box.add_theme_constant_override("separation", 4)
+	_scroll.add_child(_list_box)
+
+	_route_box.name = "RouteCard"
+	_route_box.add_theme_stylebox_override("panel", Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.72), 1, 5.0, 3))
+	_route_box.visible = false
+	_route.name = "RouteLabel"
 	_route.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	box.add_child(_route)
+	_route.theme_type_variation = &"RowLabel"
+	_route.add_theme_color_override("font_color", Illustrated.INK)
+	_route_box.add_child(_route)
+	_outer.add_child(_route_box)
+
 	var buttons := HBoxContainer.new()
-	box.add_child(buttons)
+	buttons.name = "FooterActions"
+	buttons.add_theme_constant_override("separation", 8)
+	_outer.add_child(buttons)
+	_travel.name = "TravelButton"
 	_travel.text = tr("Travel here")
+	_travel.theme_type_variation = &"CommitButton"
+	_travel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_travel.disabled = true
-	_travel.pressed.connect(func(): if _selected() != "": travel_requested.emit(_selected()))
+	_travel.pressed.connect(func():
+		if _selected_id != "" and not _travel.disabled:
+			travel_requested.emit(_selected_id))
 	buttons.add_child(_travel)
+	_details.name = "DetailsButton"
 	_details.text = tr("Details (Enter)")
+	_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_details.disabled = true
-	_details.pressed.connect(func(): if _selected() != "": details_requested.emit(_selected()))
+	_details.pressed.connect(func():
+		if _selected_id != "" and not _details.disabled:
+			details_requested.emit(_selected_id))
 	buttons.add_child(_details)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED and not _compact_explicit:
+		var eff: bool = _effective_compact()
+		if eff != _last_effective_compact:
+			_apply_compact()
+			if visible and not _rows.is_empty():
+				_fill()
 
 
 ## Opens the panel. [param here_name] is the current place; [param here_actions] the free action kinds there (with
@@ -90,36 +270,52 @@ func open_panel(here_name: String, here_actions: Array, locked: bool, rows: Arra
 	_opener = opener
 	_here_name = here_name
 	_here.text = tr("You are here:") + " " + here_name
-	for c in _actions.get_children():
-		_actions.remove_child(c)
-		c.queue_free()
+	_clear_children(_actions)
 	for k in here_actions:
+		var kind_s: String = str(k)
 		var b := Button.new()
-		b.text = _kind_word(str(k)) + (" 🔒" if locked else "")
+		b.name = "HereAction_" + kind_s
+		b.text = _kind_word(kind_s) + ((" [" + tr("Locked") + "]") if locked else "")
 		TooltipLayer.set_tip(b, tr("locked while an event waits (look only)") if locked else "")
-		b.pressed.connect(func(): action_requested.emit(str(k)))
+		b.pressed.connect(func(): action_requested.emit(kind_s))
 		_actions.add_child(b)
+	_actions.visible = not here_actions.is_empty()
 	_clues.text = (tr("Clue search areas:") + "\n" + "\n".join(clue_lines)) if not clue_lines.is_empty() else ""
-	_clues.visible = not clue_lines.is_empty()
+	_clues_box.visible = not clue_lines.is_empty()
 	_rows = rows
+	_by_id.clear()
 	for r in _rows:
 		r["seasons"] = float(r.get("seasons", -1.0))
-	_fill()
+		_by_id[str(r.id)] = r
+	_active_filter = "all"
+	_selected_id = ""
+	_search.text = ""
+	_apply_compact()
+	_sync_filter_chips()
+	_fill(true)
 	visible = true
-	(_list if _list.item_count > 0 else _search).grab_focus.call_deferred()
+	_reset_scroll_top()
+	_focus_initial_deferred.call_deferred(_scroll_reset_token)
 
 
 ## Fills in a row's route time once it is worked out ([param seasons] -1 when there is no route).
 func set_seasons(place_id: String, seasons: float) -> void:
-	for r in _rows:
-		if r.id == place_id:
-			r.seasons = seasons
-			r["seasons_known"] = true
-	var i: int = _shown.find(place_id)
-	if i >= 0:
-		_list.set_item_text(i, _row_text(_find(place_id)))
-		if _list.is_selected(i):
-			_on_selected(i)
+	var r: Dictionary = _find(place_id)
+	if r.is_empty():
+		return
+	r["seasons"] = seasons
+	r["seasons_known"] = true
+	if _row_nodes.has(place_id):
+		var entry: Dictionary = _row_nodes[place_id]
+		var sub: Label = entry.sub
+		var sub_text: String = _row_sub_text(r)
+		sub.text = sub_text
+		sub.visible = sub_text != ""
+		var card: Control = entry.card
+		TooltipLayer.set_tip(card, _row_tooltip(r))
+		card.accessibility_name = _row_accessibility_name(r)
+	if _selected_id == place_id:
+		_update_route_card(r)
 
 
 ## The name of the place the panel was opened at ("You are here").
@@ -132,13 +328,43 @@ func pending_ids() -> Array:
 	return _rows.filter(func(r): return not bool(r.get("seasons_known", false))).map(func(r): return r.id)
 
 
-## Selects the row of [param place_id] (keyboard, tests, the demo).
+## Selects the row of [param place_id] (keyboard, tests, the demo) and emits [signal place_selected].
 func select_place(place_id: String) -> void:
-	var i: int = _shown.find(place_id)
-	if i >= 0:
-		_list.select(i)
-		_list.ensure_current_is_visible()
-		_on_selected(i)
+	if not _shown.has(place_id):
+		return
+	_scroll_reset_token += 1
+	_apply_selection(place_id, true)
+	if _row_nodes.has(place_id):
+		_scroll_card_into_view(_row_nodes[place_id].card)
+
+
+## Returns the currently selected place id ("" when none).
+func selected_place_id() -> String:
+	return _selected_id
+
+
+## Returns the active quick-filter key ("all", "seats", "towns", "markets", "natural").
+func active_filter() -> String:
+	return _active_filter
+
+
+## Activates quick-filter [param filter_key] and refreshes the visible place list.
+func set_filter(filter_key: String) -> void:
+	if not _chip_buttons.has(filter_key):
+		return
+	_active_filter = filter_key
+	_sync_filter_chips()
+	_fill(true)
+
+
+## Returns the visible place ids in display order.
+func visible_place_ids() -> Array:
+	return _shown.duplicate()
+
+
+## Returns the row card control for [param place_id], or null when not currently displayed.
+func row_of(place_id: String) -> Control:
+	return _row_nodes[place_id].card if _row_nodes.has(place_id) else null
 
 
 ## Closes the panel and returns focus to its opener.
@@ -151,59 +377,611 @@ func close_panel() -> void:
 	closed.emit()
 
 
-func _fill() -> void:
-	var q: String = _search.text.strip_edges().to_lower()
-	_list.clear()
+func _effective_compact() -> bool:
+	if _compact_explicit:
+		return _compact
+	return is_inside_tree() and anchor_right > 0.0 and get_viewport_rect().size.x > 0.0 and get_viewport_rect().size.x < 1500.0
+
+
+func _apply_compact() -> void:
+	var c: bool = _effective_compact()
+	_last_effective_compact = c
+	_outer.add_theme_constant_override("separation", 4 if c else 6)
+	_here_col.add_theme_constant_override("separation", 3 if c else 4)
+	_here_card.add_theme_stylebox_override("panel", Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.78), 1, 4.0 if c else 6.0, 3))
+	_list_box.add_theme_constant_override("separation", 3 if c else 4)
+	_list_well.add_theme_stylebox_override("panel", Illustrated.recess(WELL_BG, Color(Illustrated.SEPIA, 0.72), 1, 3.0 if c else 4.0, 3))
+	_route_box.add_theme_stylebox_override("panel", Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.BRASS_DIM, 0.72), 1, 4.0 if c else 5.0, 3))
+	_close.custom_minimum_size = Vector2(26, 26) if c else Vector2(30, 30)
+	_style_filter_chips()
+
+
+func _on_filter_chip(key: String) -> void:
+	_active_filter = key
+	_sync_filter_chips()
+	_fill(true)
+
+
+func _sync_filter_chips() -> void:
+	for k in _chip_buttons:
+		var b: Button = _chip_buttons[k]
+		b.set_pressed_no_signal(str(k) == _active_filter)
+
+
+func _style_filter_chips() -> void:
+	var c: bool = _effective_compact()
+	var hpad: float = 6.0 if c else 8.0
+	var vpad: float = 2.0 if c else 3.0
+	var fs: int = 13 if c else 14
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Illustrated.PAPER_TILE
+	normal.border_color = Color(Illustrated.BRASS_DIM, 0.78)
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(3)
+	normal.content_margin_left = hpad
+	normal.content_margin_right = hpad
+	normal.content_margin_top = vpad
+	normal.content_margin_bottom = vpad
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = ROW_HOVER_BG
+	hover.border_color = Illustrated.BRASS
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color("#2A1A12")
+	pressed.border_color = Illustrated.BRASS
+	var ring := RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER)
+	for k in _chip_buttons:
+		var b: Button = _chip_buttons[k]
+		b.add_theme_stylebox_override(&"normal", normal)
+		b.add_theme_stylebox_override(&"hover", hover)
+		b.add_theme_stylebox_override(&"pressed", pressed)
+		b.add_theme_stylebox_override(&"hover_pressed", pressed)
+		b.add_theme_stylebox_override(&"focus", ring)
+		b.add_theme_color_override(&"font_color", Illustrated.INK)
+		b.add_theme_color_override(&"font_hover_color", Illustrated.INK)
+		b.add_theme_color_override(&"font_focus_color", Illustrated.INK)
+		b.add_theme_color_override(&"font_pressed_color", Color("#F2E0B6"))
+		b.add_theme_color_override(&"font_hover_pressed_color", Color("#F2E0B6"))
+		b.add_theme_font_size_override(&"font_size", fs)
+
+
+func _fill(reset_scroll: bool = false) -> void:
+	var q: String = _fold_text(_search.text.strip_edges())
+	_clear_children(_list_box)
 	_shown = []
-	var rows: Array = _rows.duplicate()
-	rows.sort_custom(func(a, b):
-		if str(a.region) != str(b.region):
-			return str(a.region) < str(b.region)
-		return str(a.name) < str(b.name))
-	var region: String = "~"   # no region yet (no region name starts with it)
-	for r in rows:
-		if q != "" and not str(r.name).to_lower().contains(q) and not str(r.region).to_lower().contains(q):
+	_row_nodes.clear()
+
+	var has_here_region: bool = false
+	var here_region: String = ""
+	var reg_fold_cache: Dictionary = {}
+	var name_fold_cache: Dictionary = {}
+	for r in _rows:
+		var reg: String = str(r.get("region", ""))
+		if not reg_fold_cache.has(reg):
+			reg_fold_cache[reg] = _fold_text(reg)
+		var nm: String = str(r.get("name", ""))
+		if not name_fold_cache.has(nm):
+			name_fold_cache[nm] = _fold_text(nm)
+		if not has_here_region and bool(r.get("here", false)):
+			has_here_region = true
+			here_region = reg
+
+	var sorted: Array = _rows.duplicate()
+	sorted.sort_custom(func(a, b):
+		var ra: String = str(a.get("region", ""))
+		var rb: String = str(b.get("region", ""))
+		if ra != rb:
+			if has_here_region:
+				var a_cur: bool = ra == here_region
+				var b_cur: bool = rb == here_region
+				if a_cur != b_cur:
+					return a_cur
+			if (ra == "") != (rb == ""):
+				return rb == ""
+			var rfa: String = str(reg_fold_cache.get(ra, ""))
+			var rfb: String = str(reg_fold_cache.get(rb, ""))
+			if rfa != rfb:
+				return rfa < rfb
+			return ra < rb
+		var ah: bool = bool(a.get("here", false))
+		var bh: bool = bool(b.get("here", false))
+		if ah != bh:
+			return ah
+		var na: String = str(a.get("name", ""))
+		var nb: String = str(b.get("name", ""))
+		var nfa: String = str(name_fold_cache.get(na, ""))
+		var nfb: String = str(name_fold_cache.get(nb, ""))
+		if nfa != nfb:
+			return nfa < nfb
+		if na != nb:
+			return na < nb
+		return str(a.get("id", "")) < str(b.get("id", "")))
+
+	var matched: Array = []
+	for r in sorted:
+		if not _matches_filter(r, _active_filter):
 			continue
-		if str(r.region) != region:
-			region = str(r.region)
-			var h: int = _list.add_item("— " + region + " —")
-			_list.set_item_selectable(h, false)
-			_list.set_item_disabled(h, true)
-			_shown.append("")
-		var i: int = _list.add_item(_row_text(r))
-		_list.set_item_tooltip_enabled(i, false)
-		_shown.append(str(r.id))
-	_travel.disabled = true
-	_details.disabled = true
-	_route.text = ""
+		if q != "" and not _matches_search(r, q):
+			continue
+		matched.append(r)
 
-
-func _row_text(r: Dictionary) -> String:
-	var parts: PackedStringArray = []
-	parts.append(str(r.name) + (" (" + tr("you are here") + ")" if bool(r.get("here", false)) else ""))
-	parts.append(str(r.kind).replace("_", " "))
-	var s: float = float(r.get("seasons", -1.0))
-	if bool(r.get("here", false)):
-		pass
-	elif not bool(r.get("seasons_known", false)):
-		parts.append("…")
-	elif s < 0.0:
-		parts.append(tr("no route"))
+	if _rows.is_empty():
+		_count.text = ""
+	elif matched.size() == _rows.size():
+		_count.text = tr("%d places") % matched.size()
 	else:
-		parts.append(tr("%.1f season(s)") % s)
-	parts.append(tr("danger") + " %d" % int(r.get("danger", 0)))
-	parts.append(tr("qi match") + " ×%.2f" % float(r.get("match", 0.0)))
-	if str(r.get("holder", "")) != "":
-		parts.append(tr("held by") + " " + str(r.holder))
+		_count.text = tr("%d / %d") % [matched.size(), _rows.size()]
+
+	if matched.is_empty():
+		var empty_lbl := Label.new()
+		empty_lbl.name = "EmptyLabel"
+		empty_lbl.text = tr("No places match this filter.")
+		empty_lbl.theme_type_variation = &"RowLabel"
+		empty_lbl.add_theme_color_override("font_color", Color(Illustrated.INK, 0.78))
+		empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		empty_lbl.custom_minimum_size = Vector2(0, 48)
+		empty_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_list_box.add_child(empty_lbl)
+		_selected_id = ""
+		_travel.disabled = true
+		_details.disabled = true
+		_route.text = ""
+		_route_box.visible = false
+		if reset_scroll:
+			_reset_scroll_top()
+		return
+
+	var region_counts: Dictionary = {}
+	for r in matched:
+		var reg: String = str(r.get("region", ""))
+		region_counts[reg] = int(region_counts.get(reg, 0)) + 1
+
+	var current_region: String = "~"
+	var region_idx: int = 0
+	var here_visible_id: String = ""
+	for r in matched:
+		var reg: String = str(r.get("region", ""))
+		if reg != current_region:
+			current_region = reg
+			_list_box.add_child(_build_region_header(reg, int(region_counts.get(reg, 0)), region_idx))
+			region_idx += 1
+		var pid: String = str(r.id)
+		var built: Dictionary = _build_place_row(r)
+		_list_box.add_child(built.card)
+		_row_nodes[pid] = built
+		_shown.append(pid)
+		if bool(r.get("here", false)) and here_visible_id == "":
+			here_visible_id = pid
+
+	# Preserve selection if still visible; otherwise auto-select player's current place or first visible place.
+	var next_id: String = ""
+	if _selected_id != "" and _shown.has(_selected_id):
+		next_id = _selected_id
+	elif here_visible_id != "":
+		next_id = here_visible_id
+	elif not _shown.is_empty():
+		next_id = str(_shown[0])
+	if next_id != "":
+		_apply_selection(next_id, false)
+	if reset_scroll:
+		_reset_scroll_top()
+
+
+func _build_region_header(region: String, count: int, idx: int) -> PanelContainer:
+	var c: bool = _effective_compact()
+	var band := PanelContainer.new()
+	band.name = "RegionHeader_" + str(idx)
+	band.set_meta("region_name", region)
+	band.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = REGION_BAND_BG
+	sb.border_color = Illustrated.BRASS_DIM
+	sb.border_width_left = 3
+	sb.border_width_bottom = 1
+	sb.border_width_top = 0
+	sb.border_width_right = 0
+	sb.set_corner_radius_all(2)
+	sb.content_margin_left = 7.0 if c else 8.0
+	sb.content_margin_right = 7.0 if c else 8.0
+	sb.content_margin_top = 2.0 if c else 3.0
+	sb.content_margin_bottom = 2.0 if c else 3.0
+	band.add_theme_stylebox_override("panel", sb)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	band.add_child(row)
+	var lbl := Label.new()
+	lbl.name = "RegionTitle"
+	lbl.text = region if region != "" else tr("Uncharted")
+	lbl.theme_type_variation = &"RowLabel"
+	lbl.add_theme_color_override("font_color", Illustrated.INK)
+	lbl.add_theme_font_size_override("font_size", 13 if c else 14)
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(lbl)
+	var cnt := Label.new()
+	cnt.name = "RegionCount"
+	cnt.text = str(count)
+	cnt.theme_type_variation = &"RowLabel"
+	cnt.add_theme_color_override("font_color", Color(Illustrated.INK, 0.72))
+	cnt.add_theme_font_size_override("font_size", 12 if c else 13)
+	cnt.size_flags_horizontal = Control.SIZE_SHRINK_END
+	row.add_child(cnt)
+	return band
+
+
+func _build_place_row(r: Dictionary) -> Dictionary:
+	var c: bool = _effective_compact()
+	var pid: String = str(r.id)
+	var is_here: bool = bool(r.get("here", false))
+	var card := PanelContainer.new()
+	card.name = "PlaceRow_" + pid
+	card.set_meta("place_id", pid)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.focus_mode = Control.FOCUS_ALL
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 2 if c else 3)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(col)
+
+	# Line 1: Place title (bold ink) + compact kind pill (+ Here highlight pill) | right-aligned Qi & Danger tags.
+	var line1 := HBoxContainer.new()
+	line1.name = "Line1"
+	line1.add_theme_constant_override("separation", 4 if c else 6)
+	line1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line1.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(line1)
+
+	var left_flow := HFlowContainer.new()
+	left_flow.add_theme_constant_override("h_separation", 4 if c else 5)
+	left_flow.add_theme_constant_override("v_separation", 2)
+	left_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line1.add_child(left_flow)
+
+	var title := Label.new()
+	title.name = "PlaceName"
+	title.text = str(r.get("name", pid))
+	title.theme_type_variation = &"RowLabel"
+	title.add_theme_color_override("font_color", Illustrated.INK)
+	title.add_theme_font_size_override("font_size", 14 if c else 15)
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left_flow.add_child(title)
+
+	var kind_label: String = _human_kind(str(r.get("kind", "")))
+	if kind_label != "":
+		left_flow.add_child(_make_pill("KindPill", kind_label, Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), Color(Illustrated.INK, 0.88), c))
+
+	if is_here:
+		left_flow.add_child(_make_pill("HerePill", tr("Here"), Illustrated.CINNABAR, Illustrated.BRASS, Illustrated.BONE, c))
+
+	var tags := HBoxContainer.new()
+	tags.name = "StatTags"
+	tags.add_theme_constant_override("separation", 4)
+	tags.size_flags_horizontal = Control.SIZE_SHRINK_END
+	tags.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line1.add_child(tags)
+
+	var qi_text: String = tr("Qi ×%.2f") % float(r.get("match", 0.0))
+	tags.add_child(_make_pill("QiTag", qi_text, QI_PILL_BG, Color(QI_PILL_INK, 0.45), QI_PILL_INK, c))
+
+	var danger: int = int(r.get("danger", 0))
+	var d_bg: Color = DANGER_HIGH_BG if danger >= 4 else (DANGER_MID_BG if danger >= 2 else DANGER_LOW_BG)
+	var d_ink: Color = DANGER_HIGH_INK if danger >= 4 else (DANGER_MID_INK if danger >= 2 else Illustrated.INK)
+	tags.add_child(_make_pill("DangerTag", tr("Danger %d") % danger, d_bg, Color(d_ink, 0.45), d_ink, c))
+
+	# Line 2: Muted ink held by ... + route info when computed + mission/event markers if present.
+	var sub := Label.new()
+	sub.name = "PlaceSub"
+	var sub_text: String = _row_sub_text(r)
+	sub.text = sub_text
+	sub.visible = sub_text != ""
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sub.add_theme_color_override("font_color", Color(Illustrated.INK, 0.78))
+	sub.add_theme_font_size_override("font_size", 12 if c else 13)
+	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(sub)
+
+	card.accessibility_name = _row_accessibility_name(r)
+	TooltipLayer.set_tip(card, _row_tooltip(r))
+	card.gui_input.connect(_on_row_gui_input.bind(pid))
+	card.mouse_entered.connect(_on_row_hover.bind(pid, true))
+	card.mouse_exited.connect(_on_row_hover.bind(pid, false))
+
+	var entry := {"card": card, "sub": sub, "hovered": false, "here": is_here}
+	_style_row_card(card, false, false, is_here)
+	return entry
+
+
+func _make_pill(node_name: String, text: String, bg: Color, edge: Color, fg: Color, is_compact: bool) -> PanelContainer:
+	var pill := PanelContainer.new()
+	pill.name = node_name
+	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = edge
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = 4.0 if is_compact else 6.0
+	sb.content_margin_right = 4.0 if is_compact else 6.0
+	sb.content_margin_top = 1.0
+	sb.content_margin_bottom = 1.0
+	pill.add_theme_stylebox_override("panel", sb)
+	var lbl := Label.new()
+	lbl.text = text
+	lbl.add_theme_color_override("font_color", fg)
+	lbl.add_theme_font_size_override("font_size", 12 if is_compact else 13)
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_child(lbl)
+	return pill
+
+
+func _style_row_card(card: PanelContainer, selected: bool, hovered: bool, is_here: bool) -> void:
+	var c: bool = _effective_compact()
+	var sb := StyleBoxFlat.new()
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = 6.0 if c else 8.0
+	sb.content_margin_right = 6.0 if c else 8.0
+	sb.content_margin_top = 4.0 if c else 5.0
+	sb.content_margin_bottom = 4.0 if c else 5.0
+	if selected:
+		sb.bg_color = ROW_SELECTED_BG
+		sb.border_color = ROW_SELECTED_RIM
+		sb.set_border_width_all(2)
+		sb.border_width_left = 4
+	elif hovered:
+		sb.bg_color = ROW_HOVER_BG
+		sb.border_color = Illustrated.BRASS
+		sb.set_border_width_all(1)
+		if is_here:
+			sb.border_width_left = 3
+	else:
+		sb.bg_color = ROW_BG
+		sb.border_color = Color(Illustrated.CINNABAR, 0.78) if is_here else Color(Illustrated.BRASS_DIM, 0.55)
+		sb.set_border_width_all(1)
+		if is_here:
+			sb.border_width_left = 3
+	card.add_theme_stylebox_override("panel", sb)
+
+
+func _on_row_hover(place_id: String, hovered: bool) -> void:
+	if not _row_nodes.has(place_id):
+		return
+	var entry: Dictionary = _row_nodes[place_id]
+	entry.hovered = hovered
+	_style_row_card(entry.card, place_id == _selected_id, hovered, bool(entry.here))
+
+
+func _on_row_gui_input(event: InputEvent, place_id: String) -> void:
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+			_scroll_reset_token += 1
+			_apply_selection(place_id, true)
+			if _row_nodes.has(place_id):
+				(_row_nodes[place_id].card as Control).grab_focus()
+			if mb.double_click:
+				details_requested.emit(place_id)
+			accept_event()
+	elif event is InputEventKey:
+		var ke := event as InputEventKey
+		if not ke.pressed or ke.echo:
+			return
+		match ke.keycode:
+			KEY_ENTER, KEY_KP_ENTER:
+				if _selected_id != place_id:
+					_apply_selection(place_id, true)
+				details_requested.emit(place_id)
+				accept_event()
+			KEY_SPACE:
+				_apply_selection(place_id, true)
+				accept_event()
+			KEY_DOWN:
+				_move_selection(1)
+				accept_event()
+			KEY_UP:
+				_move_selection(-1)
+				accept_event()
+			KEY_HOME:
+				if not _shown.is_empty():
+					_focus_and_select(str(_shown[0]))
+				accept_event()
+			KEY_END:
+				if not _shown.is_empty():
+					_focus_and_select(str(_shown[-1]))
+				accept_event()
+
+
+func _move_selection(delta: int) -> void:
+	if _shown.is_empty():
+		return
+	var idx: int = _shown.find(_selected_id)
+	var target: int = clampi((0 if idx < 0 else idx + delta), 0, _shown.size() - 1)
+	_focus_and_select(str(_shown[target]))
+
+
+func _focus_and_select(place_id: String) -> void:
+	_scroll_reset_token += 1
+	_apply_selection(place_id, true)
+	if _row_nodes.has(place_id):
+		var card: Control = _row_nodes[place_id].card
+		card.grab_focus()
+		_scroll_card_into_view(card)
+
+
+func _apply_selection(place_id: String, emit_signal: bool) -> void:
+	if not _row_nodes.has(place_id):
+		return
+	var prev: String = _selected_id
+	_selected_id = place_id
+	if prev != "" and prev != place_id and _row_nodes.has(prev):
+		var pe: Dictionary = _row_nodes[prev]
+		_style_row_card(pe.card, false, bool(pe.hovered), bool(pe.here))
+	var cur: Dictionary = _row_nodes[place_id]
+	_style_row_card(cur.card, true, bool(cur.hovered), bool(cur.here))
+	var r: Dictionary = _find(place_id)
+	_travel.disabled = bool(r.get("here", false))
+	_details.disabled = false
+	_update_route_card(r)
+	if emit_signal:
+		place_selected.emit(place_id)
+
+
+func _update_route_card(r: Dictionary) -> void:
+	var route: String = _route_summary_text(r)
+	_route.text = route
+	_route_box.visible = route != ""
+
+
+func _route_summary_text(r: Dictionary) -> String:
+	if bool(r.get("here", false)):
+		return tr("You are here.")
+	if not bool(r.get("seasons_known", false)):
+		return ""
+	var s: float = float(r.get("seasons", -1.0))
+	if s < 0.0:
+		return tr("No route you know of.")
+	var text: String = tr("Route:") + " %s, %s %d" % [_format_route_duration(r), tr("danger"), int(r.get("danger", 0))]
+	if int(r.get("fee", -1)) >= 0:
+		text += ", " + tr("teleport fee") + " %d %s" % [int(r.fee), tr("linh thạch")]
+	return text
+
+
+func _format_route_duration(r: Dictionary) -> String:
+	var s: float = float(r.get("seasons", -1.0))
+	var unit: String = tr("season") if absf(s - 1.0) < 0.05 else tr("seasons")
+	var base: String = "%.1f %s" % [s, unit]
+	var hops: int = int(r.get("hops", -1))
+	if hops > 0:
+		base += " (%d %s)" % [hops, tr("hop") if hops == 1 else tr("hops")]
+	return base
+
+
+func _row_sub_text(r: Dictionary) -> String:
+	var parts: PackedStringArray = []
+	var holder: String = str(r.get("holder", "")).strip_edges()
+	if holder != "":
+		parts.append(tr("Held by %s") % holder)
+	if not bool(r.get("here", false)) and bool(r.get("seasons_known", false)):
+		var s: float = float(r.get("seasons", -1.0))
+		if s < 0.0:
+			parts.append(tr("No route"))
+		else:
+			parts.append(_format_route_duration(r))
 	var people: int = int(r.get("people", -1))
-	parts.append(tr("known people") + " " + (str(people) if people >= 0 else "—"))
-	parts.append(tr("prices seen") + " —")
-	var marks: PackedStringArray = []
-	for k in r.get("actions", []):
-		marks.append(_kind_word(str(k)))
-	if not marks.is_empty():
-		parts.append(", ".join(marks))
+	if people >= 0:
+		parts.append((tr("%d person") if people == 1 else tr("%d people")) % people)
+	var markers: PackedStringArray = _row_markers(r, people >= 0)
+	if not markers.is_empty():
+		parts.append(" · ".join(markers))
 	return " · ".join(parts)
+
+
+func _row_markers(r: Dictionary, has_people_count: bool) -> PackedStringArray:
+	var out: PackedStringArray = []
+	var seen: Dictionary = {}
+	for k in Array(r.get("actions", [])):
+		var ks: String = str(k)
+		if ks == "people" and has_people_count:
+			continue
+		var label: String = _kind_word(ks)
+		if label != "" and not seen.has(label):
+			seen[label] = true
+			out.append(label)
+	var mission_v: Variant = r.get("mission", "")
+	if (mission_v is String and str(mission_v) != "") or bool(r.get("has_mission", false)) or int(r.get("missions", 0)) > 0:
+		var m_lbl: String = str(mission_v) if (mission_v is String and str(mission_v) != "") else tr("Missions")
+		if not seen.has(m_lbl) and not seen.has(tr("Missions")):
+			seen[m_lbl] = true
+			out.append(m_lbl)
+	var event_v: Variant = r.get("event", "")
+	if (event_v is String and str(event_v) != "") or bool(r.get("has_event", false)):
+		var e_lbl: String = str(event_v) if (event_v is String and str(event_v) != "") else tr("Event")
+		if not seen.has(e_lbl):
+			seen[e_lbl] = true
+			out.append(e_lbl)
+	return out
+
+
+func _row_tooltip(r: Dictionary) -> Dictionary:
+	var lines: Array = []
+	if str(r.get("region", "")) != "":
+		lines.append(tr("Region: %s") % str(r.region))
+	var kind_s: String = _human_kind(str(r.get("kind", "")))
+	if kind_s != "":
+		lines.append(tr("Kind: %s") % kind_s)
+	lines.append(tr("Danger %d · Qi ×%.2f") % [int(r.get("danger", 0)), float(r.get("match", 0.0))])
+	if str(r.get("holder", "")) != "":
+		lines.append(tr("Held by: %s") % str(r.holder))
+	if bool(r.get("here", false)):
+		lines.append(tr("You are here."))
+	elif bool(r.get("seasons_known", false)):
+		var s: float = float(r.get("seasons", -1.0))
+		lines.append(tr("Route: %s") % (tr("No route") if s < 0.0 else _format_route_duration(r)))
+	var people: int = int(r.get("people", -1))
+	if people >= 0:
+		lines.append(tr("Known people: %d") % people)
+	var markers: PackedStringArray = _row_markers(r, false)
+	if not markers.is_empty():
+		lines.append(tr("Available: %s") % ", ".join(markers))
+	return {"id": str(r.id), "title": str(r.get("name", r.id)), "lines": lines}
+
+
+func _row_accessibility_name(r: Dictionary) -> String:
+	var bits: PackedStringArray = [str(r.get("name", r.id))]
+	if bool(r.get("here", false)):
+		bits.append(tr("Here"))
+	var k: String = _human_kind(str(r.get("kind", "")))
+	if k != "":
+		bits.append(k)
+	bits.append(tr("Qi ×%.2f") % float(r.get("match", 0.0)))
+	bits.append(tr("Danger %d") % int(r.get("danger", 0)))
+	var sub: String = _row_sub_text(r)
+	if sub != "":
+		bits.append(sub)
+	return ", ".join(bits)
+
+
+func _matches_filter(r: Dictionary, key: String) -> bool:
+	if key == "" or key == "all":
+		return true
+	var k: String = str(r.get("kind", "")).to_lower()
+	match key:
+		"seats":
+			return k in SEAT_KINDS
+		"towns":
+			return k in TOWN_KINDS
+		"markets":
+			return k == "market" or bool(r.get("market", false)) or Array(r.get("actions", [])).has("market")
+		"natural":
+			return k in NATURAL_KINDS or (k != "" and not (k in SEAT_KINDS) and not (k in TOWN_KINDS) and k != "market")
+	return true
+
+
+func _matches_search(r: Dictionary, q_folded: String) -> bool:
+	return _fold_text(str(r.get("name", ""))).contains(q_folded) \
+		or _fold_text(str(r.get("region", ""))).contains(q_folded) \
+		or _fold_text(str(r.get("holder", ""))).contains(q_folded) \
+		or _fold_text(_human_kind(str(r.get("kind", "")))).contains(q_folded)
+
+
+static func _fold_text(s: String) -> String:
+	return WorldDB.fold(s)
+
+
+func _human_kind(kind: String) -> String:
+	if kind == "":
+		return ""
+	if KIND_LABELS.has(kind):
+		return tr(str(KIND_LABELS[kind]))
+	var pretty: String = kind.replace("_", " ")
+	return pretty.substr(0, 1).to_upper() + pretty.substr(1)
 
 
 func _kind_word(kind: String) -> String:
@@ -217,37 +995,88 @@ func _kind_word(kind: String) -> String:
 
 
 func _find(place_id: String) -> Dictionary:
-	for r in _rows:
-		if r.id == place_id:
-			return r
-	return {}
+	return _by_id.get(place_id, {})
 
 
-func _selected() -> String:
-	var sel: PackedInt32Array = _list.get_selected_items()
-	if sel.is_empty():
-		return ""
-	return str(_shown[sel[0]])
+func _reset_scroll_top() -> void:
+	_scroll_reset_token += 1
+	_scroll.scroll_vertical = 0
+	if is_inside_tree():
+		_apply_scroll_top_deferred.call_deferred(_scroll_reset_token, 2)
 
 
-func _on_selected(i: int) -> void:
-	var id: String = str(_shown[i]) if i < _shown.size() else ""
-	if id == "":
+func _apply_scroll_top_deferred(token: int, remaining: int) -> void:
+	if token != _scroll_reset_token or not is_inside_tree():
 		return
-	var r: Dictionary = _find(id)
-	_travel.disabled = bool(r.get("here", false))
-	_details.disabled = false
-	var s: float = float(r.get("seasons", -1.0))
-	var route: String
-	if bool(r.get("here", false)):
-		route = tr("You are here.")
-	elif not bool(r.get("seasons_known", false)):
-		route = tr("Working out the route…")
-	elif s < 0.0:
-		route = tr("No route you know of.")
-	else:
-		route = tr("Route:") + " %.1f %s, %s %d" % [s, tr("season(s) on the ground"), tr("danger"), int(r.get("danger", 0))]
-		if int(r.get("fee", -1)) >= 0:
-			route += ", " + tr("teleport fee") + " %d %s" % [int(r.fee), tr("linh thạch")]
-	_route.text = route
-	place_selected.emit(id)
+	_scroll.scroll_vertical = 0
+	if remaining > 1:
+		_apply_scroll_top_deferred.call_deferred(token, remaining - 1)
+
+
+func _focus_initial_deferred(token: int) -> void:
+	if token != _scroll_reset_token or not is_inside_tree() or not visible:
+		return
+	if _selected_id != "" and _row_nodes.has(_selected_id):
+		var card: Control = _row_nodes[_selected_id].card
+		if is_instance_valid(card) and card.is_inside_tree() and card.is_visible_in_tree():
+			card.grab_focus()
+	elif is_instance_valid(_search) and _search.is_inside_tree() and _search.is_visible_in_tree():
+		_search.grab_focus()
+
+
+func _scroll_card_into_view(card: Control) -> void:
+	if not is_instance_valid(card) or card.is_queued_for_deletion():
+		return
+	if _scroll.is_ancestor_of(card):
+		_scroll.ensure_control_visible(card)
+
+
+static func _clear_children(parent: Node) -> void:
+	for c in parent.get_children():
+		parent.remove_child(c)
+		c.free()
+
+
+static func _style_chrome_button(b: Button) -> void:
+	b.custom_minimum_size = Vector2(30, 30)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color("#2A1A12")
+	normal.border_color = Illustrated.BRASS
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(3)
+	normal.content_margin_left = 4.0
+	normal.content_margin_right = 4.0
+	normal.content_margin_top = 2.0
+	normal.content_margin_bottom = 2.0
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color("#3B251A")
+	hover.border_color = Color("#E6C882")
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color("#1C110B")
+	b.add_theme_stylebox_override(&"normal", normal)
+	b.add_theme_stylebox_override(&"hover", hover)
+	b.add_theme_stylebox_override(&"pressed", pressed)
+	b.add_theme_stylebox_override(&"hover_pressed", pressed)
+	b.add_theme_stylebox_override(&"focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER))
+	b.add_theme_color_override(&"font_color", Illustrated.BONE)
+	b.add_theme_color_override(&"font_hover_color", Color("#F6ECD4"))
+	b.add_theme_color_override(&"font_focus_color", Illustrated.BONE)
+	b.add_theme_color_override(&"font_pressed_color", Illustrated.BRASS)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or not (event is InputEventKey):
+		return
+	var ke := event as InputEventKey
+	if not ke.is_pressed() or ke.is_echo():
+		return
+	if ke.ctrl_pressed and ke.physical_keycode == KEY_F:
+		_search.grab_focus()
+		get_viewport().set_input_as_handled()
+	elif ke.keycode in [KEY_ENTER, KEY_KP_ENTER] and _selected_id != "":
+		var owner_ctl: Control = get_viewport().gui_get_focus_owner()
+		if owner_ctl != null and (owner_ctl == self or is_ancestor_of(owner_ctl)) \
+				and not (owner_ctl is LineEdit) and not (owner_ctl is Button):
+			details_requested.emit(_selected_id)
+			get_viewport().set_input_as_handled()

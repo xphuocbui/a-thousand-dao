@@ -121,14 +121,24 @@ func _rebuild() -> void:
 func _build() -> void:
 	var v: Dictionary = view
 	_rows.clear()
+	add_theme_constant_override("separation", 3 if compact else 6)
+	header.add_theme_constant_override("separation", 3 if compact else 6)
 	var gear: Dictionary = v.get("gear", {})
+	var top_row := HBoxContainer.new()
+	top_row.add_theme_constant_override("separation", 8)
+	header.add_child(top_row)
 	var top := Label.new()
 	top.text = tr("Linh thạch %s") % HudReadouts.stones_text(float(v.get("stones", 0))) + "  ·  " + \
-		tr("Gear %d of %d base, %d of %d extra") % [int(gear.get("base_used", 0)), int(gear.get("base_total", 0)), int(gear.get("extra_used", 0)), int(gear.get("extra_limit", 0))] + \
-		(("  ·  ⚠ " + tr("%d unslotted") % int(gear.unslotted)) if int(gear.get("unslotted", 0)) > 0 else "")
+		tr("Gear %d of %d base, %d of %d extra") % [int(gear.get("base_used", 0)), int(gear.get("base_total", 0)), int(gear.get("extra_used", 0)), int(gear.get("extra_limit", 0))]
 	top.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	top.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	TooltipLayer.set_tip(top, {"title": tr("Gear slots"), "summary": tr("Base slots: 1 weapon, 1 armour, 2 rings, 1 necklace. Extra slots grow by realm and with artifact slots. Equipping costs no thần thức. A piece past the extra count stays equipped but adds nothing (unslotted).")})
-	header.add_child(top)
+	top_row.add_child(top)
+	if int(gear.get("unslotted", 0)) > 0:
+		var uw := _warning_badge(tr("%d unslotted") % int(gear.unslotted))
+		uw.name = "UnslottedBadge"
+		TooltipLayer.set_tip(uw, {"title": tr("Unslotted gear"), "summary": tr("Equipped pieces beyond your extra slot limit add nothing until a slot is free.")})
+		top_row.add_child(uw)
 	# search + count (Searchable list): highlight in place
 	_search.placeholder_text = tr("Search items…  (Ctrl+F)")
 	_search.accessibility_name = tr("Search items")
@@ -139,46 +149,57 @@ func _build() -> void:
 	header.add_child(_count)
 	var items: Array = Array(v.get("items", []))
 	var chips := HFlowContainer.new()
+	chips.name = "CategoryChips"
+	chips.add_theme_constant_override("h_separation", 6)
+	chips.add_theme_constant_override("v_separation", 4)
 	header.add_child(chips)
 	var present: Dictionary = {}
 	for it in items:
 		present[str(it.kind)] = true
+	var all_active: bool = _chips_off.is_empty()
 	if present.size() > 1:
 		var all := Button.new()
 		all.name = "Chip_all"
 		all.text = tr("All")
-		all.accessibility_name = tr("Show all kinds")
+		all.accessibility_name = tr("Show all kinds") + (", " + tr("selected") if all_active else "")
+		_style_chip_button(all, all_active)
 		all.pressed.connect(_show_all)
 		chips.add_child(all)
 	for pair in _kind_order():
 		if not present.has(str(pair[0])):
 			continue
 		var chip := Button.new()
+		var k: String = str(pair[0])
+		chip.name = "Chip_" + k
 		chip.toggle_mode = true
 		chip.text = tr(str(pair[1]))
-		var k: String = str(pair[0])
-		chip.button_pressed = not _chips_off.has(k)
-		chip.modulate.a = 1.0 if chip.button_pressed else 0.6
-		chip.accessibility_name = "%s, %s" % [chip.text, tr("shown") if chip.button_pressed else tr("hidden")]
+		var shown: bool = not _chips_off.has(k)
+		chip.button_pressed = shown
+		var chip_active: bool = shown and (not all_active or present.size() <= 1)
+		_style_chip_button(chip, chip_active)
+		chip.modulate.a = 1.0 if shown else 0.6
+		chip.accessibility_name = "%s, %s" % [chip.text, tr("shown") if shown else tr("hidden")]
 		chip.toggled.connect(_on_chip.bind(k))
 		chips.add_child(chip)
-	_g = Illustrated.ground(body)
+	_g = Illustrated.ground(body, 6 if compact else 10)
+	if compact and _g.get_parent() is PanelContainer:
+		(_g.get_parent() as PanelContainer).add_theme_stylebox_override("panel", Illustrated.box(Illustrated.GROUND, Illustrated.BRASS_DIM, 1, 5.0, 3))
 	var left: VBoxContainer = _g
-	# the Equipped and Selected panels pinned beside the grid (they stay in view while the bag scrolls); compact:
-	# Selected heads the body and Equipped follows the bag
-	var right: VBoxContainer = null
-	if compact:
-		right = VBoxContainer.new()
-		right.add_theme_constant_override("separation", 10)
-	else:
-		use_side(380)
-		right = Illustrated.ground(side)
+	# Keep a side-by-side split at BOTH 1080p and 720p (compact) so the Item Grid is NEVER hidden by Selected!
+	use_side(236 if compact else 360)
+	var right: VBoxContainer = Illustrated.ground(side, 6 if compact else 10)
+	if compact and right.get_parent() is PanelContainer:
+		(right.get_parent() as PanelContainer).add_theme_stylebox_override("panel", Illustrated.box(Illustrated.GROUND, Illustrated.BRASS_DIM, 1, 5.0, 3))
 	_into = left
 	if items.is_empty():
 		line(tr("You carry nothing yet."), left)
-	# Selected first (its verbs stay in view), Equipped under it
-	_detail_box = Illustrated.inset(right if not compact else left, tr("Selected"))
+	# Selected first (compact at 720p so Equipped also fits visibly right below it), Equipped under it
+	_detail_box = Illustrated.inset(right, tr("Selected"))
 	_detail_box.name = "Selected"
+	if compact:
+		_detail_box.add_theme_constant_override("separation", 3)
+		if _detail_box.get_parent() is PanelContainer:
+			(_detail_box.get_parent() as PanelContainer).add_theme_stylebox_override("panel", Illustrated.box(Illustrated.PAPER, Illustrated.BRASS_DIM, 1, 5.0, 2))
 	var picked: Dictionary = {}
 	for it in items:
 		if str(it.id) == _expanded:
@@ -203,14 +224,65 @@ func _build() -> void:
 		var sec: VBoxContainer = section_in(left, k, "%s (%d)" % [tr(str(pair[1])), of_kind.size()])
 		_into = HFlowContainer.new()
 		_into.name = "Grid_" + k
-		_into.add_theme_constant_override("h_separation", 8)
-		_into.add_theme_constant_override("v_separation", 8)
+		_into.add_theme_constant_override("h_separation", 6 if compact else 8)
+		_into.add_theme_constant_override("v_separation", 6 if compact else 8)
 		sec.add_child(_into)
 		for it in of_kind:
 			_item_row(it)
-	_build_equipped(left if compact else right)
+	_build_equipped(right)
 	bar_open(tr("Character"), "character")
 	_on_search(_search.text)
+
+
+## Styles a category filter chip with a crisp 2 px antique-brass (#C9A25A) active border when selected.
+static func _style_chip_button(b: Button, active: bool) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#3A2416") if active else Color("#24160F")
+	sb.border_color = Illustrated.BRASS if active else Color(Illustrated.BRASS_DIM, 0.65)
+	sb.set_border_width_all(2 if active else 1)
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = 10.0
+	sb.content_margin_right = 10.0
+	sb.content_margin_top = 4.0
+	sb.content_margin_bottom = 4.0
+	var hov := sb.duplicate() as StyleBoxFlat
+	hov.bg_color = Color("#472C1B") if active else Color("#332015")
+	hov.border_color = Illustrated.BRASS
+	var prs := sb.duplicate() as StyleBoxFlat
+	prs.bg_color = Color("#3A2416") if active else Color("#2A1A12")
+	prs.border_color = Illustrated.BRASS if active else Color(Illustrated.BRASS_DIM, 0.85)
+	b.add_theme_stylebox_override(&"normal", sb)
+	b.add_theme_stylebox_override(&"hover", hov)
+	b.add_theme_stylebox_override(&"pressed", prs)
+	b.add_theme_stylebox_override(&"hover_pressed", hov)
+	var fg: Color = Color("#F6E2B3") if active else Illustrated.BONE
+	b.add_theme_color_override(&"font_color", fg)
+	b.add_theme_color_override(&"font_hover_color", Color("#FFF0CC"))
+	b.add_theme_color_override(&"font_focus_color", fg)
+	b.add_theme_color_override(&"font_pressed_color", fg)
+	b.add_theme_color_override(&"font_hover_pressed_color", Color("#FFF0CC"))
+
+
+## Themed brass-and-cinnabar warning pill replacing raw OS warning emoji.
+static func _warning_badge(text: String = "") -> PanelContainer:
+	var pill := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Illustrated.CINNABAR
+	sb.border_color = Illustrated.BRASS
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = 6
+	sb.content_margin_right = 6
+	sb.content_margin_top = 1
+	sb.content_margin_bottom = 1
+	pill.add_theme_stylebox_override(&"panel", sb)
+	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var lbl := Label.new()
+	lbl.text = "[!]" if text == "" else "[!] " + text
+	lbl.add_theme_color_override("font_color", Illustrated.BONE)
+	lbl.add_theme_font_size_override("font_size", 13)
+	pill.add_child(lbl)
+	return pill
 
 
 var _g: VBoxContainer = null   # the wood ground of this build
@@ -221,14 +293,18 @@ var _detail_box: VBoxContainer = null   # the Selected panel
 # The Equipped panel: each gear slot (EquipSlots base slots, then extra) with its pieces, empty places as sockets.
 func _build_equipped(parent: Control) -> void:
 	var box: VBoxContainer = Illustrated.inset(parent, tr("Equipped"))
+	box.add_theme_constant_override("separation", 4)
 	box.get_parent().name = "Equipped"
+	var sock_px: int = 36 if compact else 42
+	var label_w: int = 68 if compact else 82
+	var glyphs := {"weapon": "◇", "armour": "◈", "ring": "○", "necklace": "❖", "extra": "+"}
 	for sl in Array(view.get("slots", [])):
 		var r := HBoxContainer.new()
-		r.add_theme_constant_override("separation", 6)
+		r.add_theme_constant_override("separation", 5)
 		var l := Label.new()
 		l.text = tr(str(sl.slot)).capitalize()
 		l.theme_type_variation = &"RowLabel"
-		l.custom_minimum_size = Vector2(86, 0)
+		l.custom_minimum_size = Vector2(label_w, 0)
 		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		r.add_child(l)
 		var held: Array = Array(sl.get("items", []))
@@ -237,36 +313,60 @@ func _build_equipped(parent: Control) -> void:
 				var h: Dictionary = held[i]
 				var b := Button.new()
 				b.name = "Socket_%s_%d" % [str(sl.slot), i]
-				b.custom_minimum_size = Vector2(48, 48)
+				b.custom_minimum_size = Vector2(sock_px, sock_px)
 				b.icon = _icon_tex(str(h.get("icon", "")))
 				b.expand_icon = true
-				b.add_theme_stylebox_override("normal", Illustrated.box(Color("#1B120C"), _rarity_colour(int(h.get("rarity", 1))), 2, 3.0, 3))
+				b.add_theme_stylebox_override("normal", Illustrated.box(Color("#1B120C"), _rarity_colour(int(h.get("rarity", 1)), "wood"), 2, 2.0, 3))
 				b.accessibility_name = "%s: %s" % [l.text, str(h.name)]
 				TooltipLayer.set_tip(b, {"title": str(h.name), "fact": l.text})
 				var hid: String = str(h.id)
 				b.pressed.connect(_toggle_row.bind(hid))
 				r.add_child(b)
 			else:
-				var empty := PanelContainer.new()   # a recessed empty socket
-				empty.custom_minimum_size = Vector2(48, 48)
-				empty.add_theme_stylebox_override("panel", Illustrated.box(Color("#BFAE84"), Illustrated.BRASS_DIM, 1, 0.0, 3))
+				var empty := PanelContainer.new()   # a recessed empty socket with a subtle slot glyph
+				empty.custom_minimum_size = Vector2(sock_px, sock_px)
+				empty.add_theme_stylebox_override("panel", Illustrated.box(Color("#C9B890"), Illustrated.BRASS_DIM, 1, 0.0, 3))
+				var gl := Label.new()
+				gl.text = str(glyphs.get(str(sl.slot), "·"))
+				gl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				gl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				gl.add_theme_color_override("font_color", Color(Illustrated.GILT, 0.45))
+				gl.add_theme_font_size_override("font_size", 15)
+				empty.add_child(gl)
 				TooltipLayer.set_tip(empty, {"title": l.text, "summary": tr("Empty: equip a piece that fits it.")})
 				r.add_child(empty)
 		box.add_child(r)
 	var gear: Dictionary = view.get("gear", {})
-	if int(gear.get("unslotted", 0)) > 0:
-		line("⚠ " + tr("%d equipped piece(s) unslotted: they add nothing until a slot is free.") % int(gear.unslotted), box)
+	var unslotted_cnt: int = int(gear.get("unslotted", 0))
+	if unslotted_cnt > 0:
+		var wrow := HBoxContainer.new()
+		wrow.add_theme_constant_override("separation", 6)
+		wrow.add_child(_warning_badge())
+		var wl := Label.new()
+		wl.name = "UnslottedWarning"
+		if unslotted_cnt == 1:
+			wl.text = tr("1 equipped piece unslotted: it adds nothing until a slot is free.")
+		else:
+			wl.text = tr("%d equipped pieces unslotted: they add nothing until a slot is free.") % unslotted_cnt
+		wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		wl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		wl.add_theme_font_size_override("font_size", 14)
+		wrow.add_child(wl)
+		box.add_child(wrow)
 
 
 # The Selected panel: the item large, its name in its rarity colour, kind and rarity in words, its facts and text, the
-# comparison, then its verbs (built by _verbs into this panel).
+# comparison, then its verbs (in compact 720p mode, verbs sit right below stats and above flavor text so actions stay
+# visible above the fold without scrolling).
 func _build_detail(it: Dictionary) -> void:
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 10)
+	top.add_theme_constant_override("separation", 6 if compact else 10)
 	_detail_box.add_child(top)
 	var frame := PanelContainer.new()
-	frame.add_theme_stylebox_override("panel", Illustrated.box(Color("#1B120C"), _rarity_colour(int(it.rarity)), 3, 3.0, 3))
-	frame.custom_minimum_size = Vector2(96, 96)
+	frame.add_theme_stylebox_override("panel", Illustrated.box(Color("#1B120C"), _rarity_colour(int(it.rarity), "wood"), 3, 2.0, 3))
+	var fpx: int = 44 if compact else 80
+	frame.custom_minimum_size = Vector2(fpx, fpx)
+	frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var ic := TextureRect.new()
 	ic.texture = _icon_tex(str(it.get("icon", "")))
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -276,32 +376,64 @@ func _build_detail(it: Dictionary) -> void:
 	top.add_child(frame)
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 1 if compact else 2)
 	top.add_child(col)
 	var n := Label.new()
 	n.text = str(it.name)
 	n.theme_type_variation = &"HeadingLabel"
+	if compact:
+		n.add_theme_font_size_override("font_size", 15)
+		n.add_theme_constant_override("line_spacing", -2)
 	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	n.add_theme_color_override("font_color", _rarity_colour(int(it.rarity)).darkened(0.25))
+	n.add_theme_color_override("font_color", _rarity_colour(int(it.rarity), "paper"))
 	col.add_child(n)
 	var k := Label.new()
 	k.text = "%s · %s" % [tr(_kind_title(str(it.kind))), rarity_word(int(it.rarity))] + \
 		((" · " + (tr("unslotted (adds nothing)") if str(it.get("slot", "")) == "unslotted" else tr("equipped: %s") % tr(str(it.slot)))) if bool(it.get("equipped", false)) else "")
 	k.theme_type_variation = &"RowLabel"
+	if compact:
+		k.add_theme_font_size_override("font_size", 12)
+		k.add_theme_constant_override("line_spacing", -2)
 	k.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(k)
 	if str(it.get("fact", "")) != "":
-		line(str(it.fact), col)
-	if str(it.get("text", "")) != "":
-		line(str(it.text), _detail_box)
-	for c in Array(it.get("compare", [])):
-		var d: float = float(c.mine) - float(c.equipped)
-		line("%s %s %s  (%s %s)" % [str(c.label), num(float(c.mine)), ("▲ +" + num(d)) if d > 0.0 else (("▼ " + num(d)) if d < 0.0 else "="), tr("vs"), str(c.against)], _detail_box)
-	_into = _detail_box
-	_verbs(it)
+		var fl := Label.new()
+		fl.text = str(it.fact)
+		fl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if compact:
+			fl.add_theme_font_size_override("font_size", 13)
+		col.add_child(fl)
+	if compact:
+		for c in Array(it.get("compare", [])):
+			var d: float = float(c.mine) - float(c.equipped)
+			var cl: Label = line("%s %s %s  (%s %s)" % [str(c.label), num(float(c.mine)), ("▲ +" + num(d)) if d > 0.0 else (("▼ " + num(d)) if d < 0.0 else "="), tr("vs"), str(c.against)], _detail_box)
+			cl.add_theme_font_size_override("font_size", 13)
+		_into = _detail_box
+		_verbs(it)
+		if str(it.get("text", "")) != "":
+			var tl := Label.new()
+			tl.name = "FlavorText"
+			tl.text = str(it.text)
+			tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			tl.add_theme_font_size_override("font_size", 13)
+			tl.add_theme_constant_override("line_spacing", -1)
+			_detail_box.add_child(tl)
+	else:
+		if str(it.get("text", "")) != "":
+			var tl := Label.new()
+			tl.name = "FlavorText"
+			tl.text = str(it.text)
+			tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_detail_box.add_child(tl)
+		for c in Array(it.get("compare", [])):
+			var d: float = float(c.mine) - float(c.equipped)
+			line("%s %s %s  (%s %s)" % [str(c.label), num(float(c.mine)), ("▲ +" + num(d)) if d > 0.0 else (("▼ " + num(d)) if d < 0.0 else "="), tr("vs"), str(c.against)], _detail_box)
+		_into = _detail_box
+		_verbs(it)
 
 
-func _rarity_colour(r: int) -> Color:
-	var st: Dictionary = LinkStyle.style_of("item", str(r), "paper")
+func _rarity_colour(r: int, surface: String = "paper") -> Color:
+	var st: Dictionary = LinkStyle.style_of("item", str(r), surface)
 	return st.colour if st.colour is Color else Illustrated.BRASS
 
 
@@ -322,48 +454,58 @@ func rarity_word(r: int) -> String:
 
 func _item_row(it: Dictionary) -> void:
 	var marks: Array = []
-	if str(it.get("slot", "")) == "unslotted":
-		marks.append("⚠ " + tr("unslotted (adds nothing)"))
+	var unslotted: bool = str(it.get("slot", "")) == "unslotted"
+	if unslotted:
+		marks.append("[!] " + tr("unslotted (adds nothing)"))
 	elif bool(it.get("equipped", false)):
 		marks.append("[%s]" % tr(str(it.slot)))
 	var iid: String = str(it.id)
-	# the tile: the painted icon over the name, framed in the item's rarity colour; gold and thicker when equipped,
-	# brass when selected
+	var name_s: String = str(it.name)
+	# the tile: the painted icon over a cleanly wrapped name, framed in the wood-surface rarity colour; gold when equipped
 	var b := Button.new()
 	b.name = "Item_" + iid
-	b.custom_minimum_size = Vector2(116, 132)   # room for a 64 px icon and two 16 px lines of name
-	var rc: Color = _rarity_colour(int(it.rarity))
+	b.custom_minimum_size = Vector2(136, 94) if compact else Vector2(142, 120)
+	var rc: Color = _rarity_colour(int(it.rarity), "wood")
 	var edge: Color = Color("#E3B860") if bool(it.get("equipped", false)) else rc
 	var w: int = 3 if bool(it.get("equipped", false)) or _expanded == iid else 2
 	for st in ["normal", "hover", "pressed", "focus"]:
-		var sb: StyleBoxFlat = Illustrated.box(Color("#2A1C12") if st != "hover" else Color("#3A2718"), edge if _expanded != iid else Color("#F4D28A"), w, 6.0, 3)
+		var sb: StyleBoxFlat = Illustrated.box(Color("#2A1C12") if st != "hover" else Color("#3A2718"), edge if _expanded != iid else Color("#F4D28A"), w, 4.0, 3)
 		b.add_theme_stylebox_override(st, sb)
-	# a fixed 64 px icon over the name (two lines at most), so a long name never shrinks the picture
 	var col := VBoxContainer.new()
 	col.set_anchors_preset(Control.PRESET_FULL_RECT)
-	col.offset_left = 6
-	col.offset_right = -6
-	col.offset_top = 6
-	col.add_theme_constant_override("separation", 2)
+	col.offset_left = 5
+	col.offset_right = -5
+	col.offset_top = 4 if compact else 6
+	col.offset_bottom = -4
+	col.add_theme_constant_override("separation", 2 if compact else 3)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(col)
+	var ipx: int = 44 if compact else 48
 	var pic := TextureRect.new()
+	pic.name = "ItemIcon"
 	pic.texture = _icon_tex(str(it.get("icon", "")))
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if not PlaceholderArt.is_placeholder(pic.texture) else TextureRect.STRETCH_TILE
 	pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	pic.custom_minimum_size = Vector2(64, 64)
+	pic.custom_minimum_size = Vector2(ipx, ipx)
 	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(pic)
 	var nm := Label.new()
-	nm.text = str(it.name)
+	nm.name = "ItemName"
+	nm.text = name_s
 	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nm.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var tile_fs: int = 12 if compact else (12 if name_s.length() > 44 else (13 if name_s.length() > 28 else 14))
 	nm.max_lines_visible = 2
+	nm.clip_text = true
 	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	nm.add_theme_color_override("font_color", Illustrated.BONE)
-	nm.add_theme_font_size_override("font_size", 16)
+	nm.add_theme_font_size_override("font_size", tile_fs)
+	nm.add_theme_constant_override("line_spacing", -2)
 	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(nm)
 	b.accessibility_name = "%s, %s, %s, %s%s" % [str(it.name), tr(_kind_title(str(it.kind))), rarity_word(int(it.rarity)), str(it.get("fact", "")),
@@ -373,19 +515,42 @@ func _item_row(it: Dictionary) -> void:
 	b.set_meta(&"search", WorldDB.fold(str(it.name) + " " + _kind_title(str(it.kind)) + " " + rarity_word(int(it.rarity))))
 	b.set_meta(&"text", str(it.get("text", "")))
 	b.gui_input.connect(_row_input.bind(b))
-	if int(it.get("qty", 1)) > 1 or not marks.is_empty():   # the count and the unslotted mark in the icon's corner
+	if int(it.get("qty", 1)) > 1:   # crisp near-black stack plate (art bible §7.6)
+		var qbox := PanelContainer.new()
+		var qsb := StyleBoxFlat.new()
+		qsb.bg_color = Color(0.043, 0.051, 0.063, 0.90)
+		qsb.border_color = Color("#1E2227")
+		qsb.set_border_width_all(1)
+		qsb.set_corner_radius_all(2)
+		qsb.content_margin_left = 4
+		qsb.content_margin_right = 4
+		qsb.content_margin_top = 0
+		qsb.content_margin_bottom = 0
+		qbox.add_theme_stylebox_override(&"panel", qsb)
+		qbox.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		qbox.offset_top = 6
+		qbox.offset_right = -6
+		qbox.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		qbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var q := Label.new()
-		q.text = ("×%d" % int(it.qty) if int(it.get("qty", 1)) > 1 else "") + (" ⚠" if str(it.get("slot", "")) == "unslotted" else "")
-		q.add_theme_color_override("font_color", Illustrated.BONE)
-		q.add_theme_color_override("font_outline_color", Color.BLACK)
-		q.add_theme_constant_override("outline_size", 4)
-		q.add_theme_font_size_override("font_size", 16)   # the 16 px text floor
-		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		q.set_anchors_preset(Control.PRESET_TOP_WIDE)
-		q.offset_top = 52
-		q.offset_right = -8
+		q.text = "×%d" % int(it.qty)
+		q.add_theme_color_override("font_color", Color("#F4F1E8"))
+		q.add_theme_font_size_override("font_size", 12)
 		q.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.add_child(q)
+		qbox.add_child(q)
+		b.add_child(qbox)
+	if unslotted:
+		var wb := _warning_badge()
+		wb.name = "UnslottedPill"
+		wb.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		wb.offset_top = 6
+		wb.offset_right = -6
+		wb.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		wb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for ch in wb.get_children():
+			if ch is Control:
+				(ch as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(wb)
 	_into.add_child(b)
 	_rows[iid] = b
 
@@ -436,8 +601,17 @@ func _toggle_row(item_id: String) -> void:
 func _verbs(it: Dictionary) -> void:
 	var box := VBoxContainer.new()
 	box.name = "Verbs"
+	if compact:
+		box.add_theme_constant_override("separation", 3)
 	_into.add_child(box)
-	var row := HBoxContainer.new()
+	var row: Container
+	if compact:
+		var flow := HFlowContainer.new()
+		flow.add_theme_constant_override("h_separation", 4)
+		flow.add_theme_constant_override("v_separation", 4)
+		row = flow
+	else:
+		row = HBoxContainer.new()
 	box.add_child(row)
 	var verbs: Array = Array(it.get("verbs", []))
 	if verbs.is_empty():
@@ -495,12 +669,25 @@ func _verb_button(text: String, parent: Control, reason: String) -> Button:
 	var why: String = reason
 	if why == "" and locked:
 		why = tr("locked while an event waits")
-	b.text = ("🔒 " if locked else "") + text + ((" — " + why) if why != "" and not locked else "")
+	b.text = text + ((" — " + why) if why != "" and not locked else "")
 	b.disabled = why != ""
+	if compact:
+		b.add_theme_font_size_override("font_size", 13)
 	b.accessibility_name = text + ((": " + why) if why != "" else "")
-	if why != "":
-		TooltipLayer.set_tip(b, {"title": text, "summary": why})
-	parent.add_child(b)
+	var tip: Variant = {"title": text, "summary": why} if why != "" else null
+	if tip != null:
+		TooltipLayer.set_tip(b, tip)
+	if locked:
+		var wrap := HBoxContainer.new()
+		wrap.name = "LockedActionRow"
+		wrap.add_theme_constant_override(&"separation", 6)
+		wrap.add_child(b)
+		var badge: PanelContainer = lock_badge(tip)
+		wrap.add_child(badge)
+		b.set_meta(&"lock_badge", badge)
+		parent.add_child(wrap)
+	else:
+		parent.add_child(b)
 	return b
 
 
@@ -583,11 +770,12 @@ func _on_search(text: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if is_visible_in_tree() and event is InputEventKey and event.is_pressed() and (event as InputEventKey).ctrl_pressed \
-			and (event as InputEventKey).physical_keycode == KEY_F:
-		_search.grab_focus()
-		get_viewport().set_input_as_handled()
-		return
+	if is_visible_in_tree() and event is InputEventKey:
+		var ke := event as InputEventKey
+		if ke.is_pressed() and not ke.is_echo() and ke.ctrl_pressed and ke.physical_keycode == KEY_F:
+			_search.grab_focus()
+			get_viewport().set_input_as_handled()
+			return
 	super._unhandled_input(event)
 
 

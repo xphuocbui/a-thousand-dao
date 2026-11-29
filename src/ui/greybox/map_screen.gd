@@ -32,6 +32,7 @@ var _alerts := Label.new()
 const BAR_TOP := 16.0                 # Z1's top edge: edge_margin (hud.md Layout Zones, safe zone)
 var _bar_h: float = 56.0              # top_bar_height (ui_hud.json; applied by _apply_topbar)
 var _z1 := Control.new()
+var _z1_boxes := HBoxContainer.new()
 var _strip := TextureRect.new()       # the carved strip, tiled sideways (art bible 7.13)
 var _dividers: Array[TextureRect] = []
 var _sect_divider: TextureRect = null # hidden with the contextual sect box
@@ -39,6 +40,12 @@ var _cartouche := TextureRect.new()   # element 3's frame
 var _season_icon := TextureRect.new()
 var _season_tex: Dictionary = {}      # season index -> its medallion
 var _alert_row := PanelContainer.new()
+var _z3 := PanelContainer.new()
+var _z4 := HBoxContainer.new()
+var _z5 := PanelContainer.new()
+var _mode_buttons: Dictionary = {}    # map mode key ("", "development", "goods") -> Button
+var _active_map_mode: String = ""
+var _mode_legend := PanelContainer.new()
 # Z1 resource boxes (design/ux/hud.md elements 2, 8, 10, 33-35; the glyphs stand in for the painted icons)
 var _stones := ResourceBox.new("Linh thạch", "◆")
 var _box_life := ResourceBox.new("Lifespan", "⧖")
@@ -62,6 +69,7 @@ var _end_turn := Button.new()
 var _turn_note := Label.new()
 var _sheet_button := Button.new()
 var _portrait := Button.new()
+var _hud_portrait_src: Texture2D = null
 var _panel := TextPanel.new()
 var _province := ProvinceWindow.new()   # the province window in the host (design/ux/province-panel.md, draft)
 var _fight := FightScreen.new()
@@ -71,7 +79,10 @@ var _places_button: Button = null
 var _win := WindowHost.new()            # Z6 windows (src/ui/windows/; ui_windows.json): character sheet, ...
 var _wcfg: Dictionary = {}              # ui_windows.json
 var _win_buttons: Dictionary = {}       # window kind -> its Z2 button
+var _win_btn_meta: Dictionary = {}      # window kind -> {label, key, built, badge}
 var _z2_box: VBoxContainer = null
+var _outliner_plate: PanelContainer = null
+var _rail_compact: bool = false
 var _win_action: String = ""            # the window action whose job runs
 var _win_args: Array = []
 var _last_action_line: String = ""      # the last window action's first answer line (the actions smoke)
@@ -140,8 +151,11 @@ func _ready() -> void:
 	LinkStyle.set_fonts(paper.fonts.strong, RosewoodTheme.variation(load(str(tcfg.get("fonts", {}).get("italic", ""))) if ResourceLoader.exists(str(tcfg.get("fonts", {}).get("italic", ""))) else null, 400, true))
 	LinkStyle.configure(_cfg.get("link_styles", {}))
 	_apply_topbar(paper.fonts.strong)
-	# The readouts with a tooltip, styled once the table is loaded (hud.md Tooltips: Link styles).
-	LinkStyle.apply(_season, "term")
+	# The date cartouche carries a tooltip on hover; keep warm gold lettering without a cluttering underline.
+	_season.add_theme_color_override("font_color", Color("#E8C268"))
+	_style_z5_end_turn()
+	_layout_right_rail.call_deferred()
+	_layout_bottom_toolbar.call_deferred()
 	_tips.chain.resolve = func(key: String) -> Dictionary: return TooltipLayer.term_content(gd.file("ui_terms").get("terms", {}), key)
 	# Power Rankings runs (rule 13 one season late and worker processes, 2026-11-22); --ratings-off switches its fights
 	# off for this run. Test runs (--demo, --shot-and-quit) default to off, since they press through seasons with no
@@ -179,13 +193,54 @@ func _apply_scale() -> void:
 	if not is_equal_approx(win.content_scale_factor, f):
 		win.content_scale_factor = f
 	_scaling = false
+	_layout_right_rail.call_deferred()
+	_layout_bottom_toolbar.call_deferred()
+	_sync_compact_windows.call_deferred(true)
 
 
 ## --shot-and-quit=<path>: closes the first summary, saves one frame of the map screen and quits, printing the window
 ## size, the layout size and the content scale (the scaling rule's on-screen check).
 func _shot_and_quit(path: String) -> void:
-	_centre.hide_window()
-	_on_centre_closed()
+	if not _args.has("--keep-centre"):
+		_centre.hide_window()
+		_on_centre_closed()
+	if _args.has("--event-fixture"):   # display only: deterministic Z7 choice event with mixed odds + locked choice
+		turn.window_open = true
+		_centre.show_event({
+			"title": tr("An Ancient Stele by the Mist Gorge"),
+			"text": tr("Half-buried beneath gnarled pines stands a cracked jade stele, its weathered glyphs still humming with old sword-intent.\n\nA thin mist pools around the plinth. Nearby, a forgotten formation stone flickers faintly — enough to reward a careful hand, or wound a reckless one."),
+			"choices": [
+				{"label": tr("Trace the outer inscription carefully and withdraw")},
+				{"label": tr("Channel linh lực into the core to awaken the remnant manual")},
+				{"label": tr("Force open the sealed stone chamber beneath the stele")},
+				{"label": tr("Invoke a Kim Đan seal to claim the array intact")},
+			],
+		}, [
+			{"ok": true, "chance": 0.84, "text": tr("High chance: steady spirit sense reads the outer glyphs safely."), "reason": ""},
+			{"ok": true, "chance": 0.55, "text": tr("Even chance: success yields deeper insight; backlash drains vitality."), "reason": ""},
+			{"ok": true, "chance": 0.22, "text": tr("Low chance: the guardian array still carries lethal sword-intent."), "reason": ""},
+			{"ok": false, "chance": -1.0, "text": "", "reason": tr("Requires Kim Đan realm or higher.")},
+		])
+		_centre.fit_height()
+		await _frames(4)
+	if _args.has("--open-focus-comparison"):   # display only: Z7 FocusComparison modal for screenshot audit
+		_open_comparison(turn.focus, _nearest_known_place())
+		await _frames(4)
+	if _args.has("--open-market"):   # display only: TextPanel Market view for the player's current place
+		_sync_compact_windows(false)
+		_open_market(_here_id())
+		await _frames(4)
+	if _args.has("--open-people"):   # display only: TextPanel People Here view for the player's current place
+		_sync_compact_windows(false)
+		_open_people_here(_here_id())
+		await _frames(4)
+	if _args.has("--sect-member-fixture"):   # display only: real Great Sect member view with rank ladder + formations taught
+		_open_window("sect", "", "", _end_turn)
+		await _frames(2)
+		var sw: SectWindow = _win.window("sect") as SectWindow
+		if sw != null:
+			sw.show_view(_sect_member_fixture(), "", false)
+		await _frames(4)
 	# --open-window=kind[:section]: a Z6 window open in the shot; --window-chooser=slot:index opens the character
 	# sheet's công pháp chooser there (design/ux/character-sheet.md screenshot criteria)
 	var ow: PackedStringArray = _arg_value("--open-window", "").split(":")
@@ -327,7 +382,7 @@ func _shot_and_quit(path: String) -> void:
 	# --zoom-px=N: N screen px per tile, centred on the player (hud.md Map zoom); --cb: the red-green palette
 	var zpx: float = float(_arg_value("--zoom-px", "0"))
 	if zpx > 0.0 or _args.has("--cb"):
-		_map.set_accessibility(true, _args.has("--cb"))
+		_apply_accessibility(true, _args.has("--cb"))
 		_refresh()
 	if zpx > 0.0:
 		var here: Dictionary = GameQuery.here(session)
@@ -402,7 +457,7 @@ func _shot_and_quit(path: String) -> void:
 	# --shots=tag:px,tag:px: several zoom states from one launch, saved as <path without .png>-<tag>.png (px 0 = the fit)
 	var shots: String = _arg_value("--shots", "")
 	if shots != "":
-		_map.set_accessibility(true, _args.has("--cb"))
+		_apply_accessibility(true, _args.has("--cb"))
 		# --alive-at=S: the alive layer runs in the shots, its clock at S seconds (smoke and clouds show; zooms stay
 		# instant); --season=N shows season N's snow (0 Xuan .. 3 Dong)
 		if _arg_value("--alive-at", "") != "" and _map.alive_layer() != null:
@@ -533,11 +588,13 @@ func _process(_delta: float) -> void:
 
 
 func _on_world_ready(out: Dictionary) -> void:
-	print("World ready in %d ms" % (Time.get_ticks_msec() - _world_start_msec))
+	if OS.is_debug_build() and (DisplayServer.get_name() == "headless" or _args.has("--demo") or int(_arg_value("--pan-bench", "0")) > 0 or _args.has("--bench")):
+		print("World ready in %d ms" % (Time.get_ticks_msec() - _world_start_msec))
 	session = out.session
 	turn = TurnController.new(session)
 	var grid: ContinentGrid = out.grid
 	if grid.errors.is_empty():
+		_update_map_safe_margins()
 		_map.setup(grid, _greybox(), float(_bubble_cfg().get("region_zoom", 4.0)))
 	_loading.visible = false
 	_refresh()
@@ -583,8 +640,7 @@ func _build_layout() -> void:
 	bar.add_theme_constant_override("separation", 6)
 	_z1.add_child(bar)
 	# One left-anchored group: the contextual sect box is last, so its appearing never moves the others.
-	var boxes := HBoxContainer.new()
-	boxes.add_theme_constant_override("separation", 6)
+	_z1_boxes.add_theme_constant_override("separation", 6)
 	var first := true
 	for pair in [[_stones, _tip_stones], [_box_life, _tip_lifespan], [_box_cult, _tip_cultivation],
 			[_box_power, _tip_power], [_box_renown, _tip_renown], [_box_sect, _tip_sect]]:
@@ -594,19 +650,19 @@ func _build_layout() -> void:
 			dv.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 			dv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_dividers.append(dv)
-			boxes.add_child(dv)
+			_z1_boxes.add_child(dv)
 			if box == _box_sect:
 				_sect_divider = dv
 		first = false
 		TooltipLayer.set_tip(box, pair[1])
-		boxes.add_child(box)
+		_z1_boxes.add_child(box)
 	for pair in [[_box_life, "lifespan"], [_box_cult, "cultivation"], [_box_renown, "fate"]]:
 		# the character sheet (several boxes share it: intended), each at its own section (character-sheet.md)
 		(pair[0] as ResourceBox).pressed.connect(_open_window.bind("character", "", pair[1], pair[0]))
 	_stones.pressed.connect(_open_window.bind("inventory", "", "", _stones))   # hud.md element 2: click opens the inventory
 	_box_power.pressed.connect(_open_window.bind("rankings", "", "", _box_power))   # hud.md element 33: click opens rankings
 	_box_sect.pressed.connect(_open_window.bind("sect", "", "", _box_sect))   # hud.md element 35: click opens the sect window
-	bar.add_child(boxes)
+	bar.add_child(_z1_boxes)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -625,6 +681,7 @@ func _build_layout() -> void:
 	date_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_season_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_season_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_season_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_season_icon.custom_minimum_size = Vector2(28, 28)
 	_season_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_season_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -634,26 +691,20 @@ func _build_layout() -> void:
 	_cartouche.add_child(date_row)
 	bar.add_child(_cartouche)
 	var cgap := Control.new()
-	cgap.custom_minimum_size = Vector2(8, 0)
+	cgap.custom_minimum_size = Vector2(6, 0)
 	cgap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.add_child(cgap)
-	for t in [["W", tr("Wiki (F1): terms, traits, realms, elements, ties"), "wiki"], ["≡", tr("Game menu (Esc): save, load, settings, quit"), "menu"]]:
-		var b := Button.new()
-		b.text = t[0]
-		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		b.custom_minimum_size = Vector2(40, 40)   # as big as a resource socket (weak-point review #8: they read as afterthoughts)
-		b.add_theme_font_size_override("font_size", 20)
-		TooltipLayer.set_tip(b, t[1])
-		b.accessibility_name = tr("Wiki") if t[2] == "wiki" else tr("Game menu")
-		if t[2] == "menu":
+	for t in [[tr("Wiki (F1): terms, traits, realms, elements, ties"), "wiki"], [tr("Game menu (Esc): save, load, settings, quit"), "menu"]]:
+		var b := _make_topbar_icon_button(t[1], t[0])
+		if t[1] == "menu":
 			b.pressed.connect(func(): _open_menu("menu", b))
 			_menu_button = b
 		else:
 			b.pressed.connect(func(): _open_wiki(""))
 		bar.add_child(b)
-		if t[2] == "wiki":
+		if t[1] == "wiki":
 			var gap := Control.new()
-			gap.custom_minimum_size = Vector2(2, 0)
+			gap.custom_minimum_size = Vector2(3, 0)
 			gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			bar.add_child(gap)
 	# Element 1: the alert row, below the bar, centred between Z6's width and Z2; only while alerts are open.
@@ -665,23 +716,42 @@ func _build_layout() -> void:
 
 	var note := Label.new()
 	note.name = "GreyboxNote"
-	# a developer note, not part of the HUD (weak-point review #9: "greybox debug line on the map"): only when this run
-	# has rating fights off (test and screenshot runs), small and dim; the game has no LLM by design (llm parked)
-	note.text = tr("Dev: rating fights off for this run.") if _ratings_off() else ""
-	note.add_theme_color_override("font_color", Color(1, 0.85, 0.4, 0.7))
-	note.add_theme_font_size_override("font_size", 14)
+	# Discreet compact developer tag tucked strictly above the Z3 portrait frame so it never overlaps map labels.
+	note.text = tr("Dev: ratings off") if _ratings_off() else ""
+	note.visible = note.text != ""
+	note.clip_text = false
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.add_theme_color_override("font_color", Color(0.91, 0.84, 0.70, 0.82))
+	note.add_theme_color_override("font_shadow_color", Color(0.06, 0.04, 0.02, 0.78))
+	note.add_theme_constant_override("shadow_offset_x", 1)
+	note.add_theme_constant_override("shadow_offset_y", 1)
+	note.add_theme_font_size_override("font_size", 10)
+	var note_sb := StyleBoxFlat.new()
+	note_sb.bg_color = Color(0.10, 0.06, 0.04, 0.72)
+	note_sb.border_color = Color(0.66, 0.52, 0.27, 0.44)
+	note_sb.set_border_width_all(1)
+	note_sb.set_corner_radius_all(3)
+	note_sb.content_margin_left = 6
+	note_sb.content_margin_right = 6
+	note_sb.content_margin_top = 2
+	note_sb.content_margin_bottom = 2
+	note.add_theme_stylebox_override(&"normal", note_sb)
 	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	note.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	note.offset_left = 24
-	note.offset_top = BAR_TOP + _bar_h + 8
+	note.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	note.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	note.offset_left = 16
+	note.offset_right = 112
+	note.offset_top = -131
+	note.offset_bottom = -114
 	add_child(note)
 
-	# Z2 window buttons
+	# Z2 window buttons (full rail >= 1500px; compact carved brass-medallion icon rail < 1500px)
 	var z2 := VBoxContainer.new()
 	z2.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	z2.offset_left = -196   # room for the icon and the longest label, "Relationships (R)"
+	z2.offset_left = -236
 	z2.offset_right = -16
-	z2.offset_top = BAR_TOP + _bar_h + 20   # clear of the hanging date cartouche
+	z2.offset_top = BAR_TOP + _bar_h + 18   # clear of the hanging date cartouche
+	z2.add_theme_constant_override("separation", 4)
 	add_child(z2)
 	_zones.append(z2)
 	_sheet_button.text = tr("Character") + " (C)"
@@ -694,42 +764,65 @@ func _build_layout() -> void:
 	_outliner.abode_requested.connect(func(): _open_full("abode"))
 	_outliner.event_requested.connect(_show_event)
 	_outliner.unpin_requested.connect(_on_pin.bind(false))
-	_outliner.toggled.connect(func(on: bool): if _settings != null: _settings.set_value("outliner_open", on))
+	_outliner.toggled.connect(func(on: bool):
+		if _settings != null:
+			_settings.set_value("outliner_open", on)
+		_layout_right_rail.call_deferred())
 
-	# Z3 portrait cluster
-	var z3 := PanelContainer.new()
-	z3.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	z3.offset_left = 16
-	z3.offset_bottom = -16
-	z3.offset_top = -112
-	z3.offset_right = 112   # the portrait only: realm, cultivation and lifespan moved to Z1 (2026-11-23)
-	add_child(z3)
-	_zones.append(z3)
+	# Z3 portrait cluster: carved Rosewood & Brass double frame with hover highlight.
+	_z3.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_z3.offset_left = 16
+	_z3.offset_bottom = -16
+	_z3.offset_top = -112
+	_z3.offset_right = 112   # the portrait only: realm, cultivation and lifespan moved to Z1 (2026-11-23)
+	var z3_frame := StyleBoxFlat.new()
+	z3_frame.bg_color = Color("#2A1A12")
+	z3_frame.border_color = Color("#C9A25A")
+	z3_frame.set_border_width_all(2)
+	z3_frame.set_corner_radius_all(4)
+	z3_frame.set_content_margin_all(4)
+	z3_frame.shadow_color = Color(0.05, 0.03, 0.02, 0.55)
+	z3_frame.shadow_size = 6
+	_z3.add_theme_stylebox_override(&"panel", z3_frame)
+	add_child(_z3)
+	_zones.append(_z3)
 	var row := HBoxContainer.new()
-	z3.add_child(row)
+	_z3.add_child(row)
 	# Element 7: the portrait is a button; a click (or Enter / gamepad A on it) opens the character sheet.
 	_portrait.custom_minimum_size = Vector2(80, 80)
+	_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	TooltipLayer.set_tip(_portrait, tr("Your character: click to open the sheet (C)"))
 	var face := StyleBoxFlat.new()
-	face.bg_color = Color(0.3, 0.3, 0.35)
+	face.bg_color = Color("#1A100B")
+	face.border_color = Color("#8C6A36")
+	face.set_border_width_all(1)
+	face.set_corner_radius_all(2)
+	face.set_content_margin_all(2)
 	_portrait.add_theme_stylebox_override(&"normal", face)
 	var face_hover := face.duplicate() as StyleBoxFlat
-	face_hover.bg_color = Color(0.38, 0.38, 0.45)
+	face_hover.bg_color = Color("#342116")
+	face_hover.border_color = Color("#F6DC8A")
+	face_hover.set_border_width_all(2)
 	_portrait.add_theme_stylebox_override(&"hover", face_hover)
-	_portrait.add_theme_stylebox_override(&"pressed", face_hover)
+	_portrait.add_theme_stylebox_override(&"focus", face_hover)
+	var face_pressed := face_hover.duplicate() as StyleBoxFlat
+	face_pressed.bg_color = Color("#24150E")
+	_portrait.add_theme_stylebox_override(&"pressed", face_pressed)
 	_portrait.pressed.connect(_open_sheet_from.bind(_portrait))
 	row.add_child(_portrait)
 
-	# Z4 map modes
-	var z4 := HBoxContainer.new()
-	z4.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	z4.offset_bottom = -16
-	z4.offset_top = -52
-	z4.offset_left = -300
-	z4.offset_right = 300
-	add_child(z4)
-	_zones.append(z4)
+	# Z4 map modes (anchored & positioned responsively by _layout_bottom_toolbar so it never collides with Z5 at 720p)
+	_z4.anchor_left = 0.0
+	_z4.anchor_right = 0.0
+	_z4.anchor_top = 1.0
+	_z4.anchor_bottom = 1.0
+	_z4.offset_bottom = -16
+	_z4.offset_top = -54
+	_z4.add_theme_constant_override("separation", 4)
+	add_child(_z4)
+	_zones.append(_z4)
 	var modes := ButtonGroup.new()   # one map mode at a time
+	_mode_buttons = {}
 	for m in [["Terrain", true, ""], ["Sect", false, ""], ["Qi", false, ""], ["Prices", false, ""],
 			["Development", true, "development"], ["Goods", true, "goods"]]:
 		var b := Button.new()
@@ -738,66 +831,97 @@ func _build_layout() -> void:
 		b.button_pressed = m[0] == "Terrain"
 		b.disabled = not m[1]
 		b.visible = m[1] or _args.has("--show-unbuilt")   # unbuilt map modes are hidden in play (weak-point review)
+		_style_z4_button(b, true)
 		if m[1]:
 			b.button_group = modes
 			var mode: String = m[2]
+			_mode_buttons[mode] = b
 			b.pressed.connect(func(): _set_province_mode(mode))
 		var tips := {"Terrain": "Map mode", "Development": "Map mode: provinces by development (built levels and people)",
 			"Goods": "Map mode: provinces by their main good"}
 		TooltipLayer.set_tip(b, tr(tips.get(m[0], "Not in the greybox yet")))
-		z4.add_child(b)
+		_z4.add_child(b)
 	_zoom_button.text = tr("Region view")
+	_style_z4_button(_zoom_button, false)
 	TooltipLayer.set_tip(_zoom_button, tr("Zoom in around you to see what you can do nearby (+ / −, or the mouse wheel)"))
 	_zoom_button.pressed.connect(_toggle_zoom)
-	z4.add_child(_zoom_button)
+	_z4.add_child(_zoom_button)
 	# the zoom buttons (hud.md Z4; Map zoom and the political map): +, − about the centre, and the fit
 	for zb in [["−", tr("Zoom out (−, or the wheel)"), func(): _map.zoom_by(1.0 / float(_greybox().get("map_zoom", {}).get("zoom_step", 1.25)))],
 			["+", tr("Zoom in (+, or the wheel)"), func(): _map.zoom_by(float(_greybox().get("map_zoom", {}).get("zoom_step", 1.25)))],
 			["⤢", tr("The whole continent (0)"), func(): _map.zoom_fit()]]:
 		var b := Button.new()
 		b.text = zb[0]
+		_style_z4_button(b, false)
 		TooltipLayer.set_tip(b, zb[1])
 		b.pressed.connect(zb[2])
-		z4.add_child(b)
+		_z4.add_child(b)
 	# element 13's Borders toggle: region and province lines on the painted map, a player setting for all saves (it stays
 	# its own button when the compact layout folds the map modes)
 	_borders_button.text = tr("Borders")
 	_borders_button.toggle_mode = true
 	_borders_button.button_pressed = true
+	_style_z4_button(_borders_button, true)
 	TooltipLayer.set_tip(_borders_button, tr("Region and province borders on the map (a setting for all saves); the great sects' borders always show"))
 	_borders_button.toggled.connect(func(on: bool): if _settings != null: _settings.set_value("borders", on))
-	z4.add_child(_borders_button)
+	_z4.add_child(_borders_button)
 	# the Names toggle (user 2026-11-24): every village's name on the map; off, a village is named only on hover
 	var names_button := Button.new()
 	names_button.text = tr("Names")
 	names_button.toggle_mode = true
+	_style_z4_button(names_button, true)
 	TooltipLayer.set_tip(names_button, tr("Show every village's name on the map (off: a village is named on hover)"))
 	names_button.toggled.connect(func(on: bool): _map.set_all_names(on))
-	z4.add_child(names_button)
+	_z4.add_child(names_button)
 
-	# Z5 the season turn
-	var z5 := PanelContainer.new()
-	z5.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	z5.offset_right = -16
-	z5.offset_bottom = -16
-	z5.offset_left = -340
-	z5.offset_top = -150
-	z5.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	z5.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	add_child(z5)
-	_zones.append(z5)
+	# Compact Rosewood & Brass map-mode legend micro-pill positioned just above Z4 (development / goods modes only).
+	_mode_legend.name = "MapModeLegend"
+	_mode_legend.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mode_legend.anchor_left = 0.0
+	_mode_legend.anchor_right = 0.0
+	_mode_legend.anchor_top = 1.0
+	_mode_legend.anchor_bottom = 1.0
+	_mode_legend.visible = false
+	var legend_sb := StyleBoxFlat.new()
+	legend_sb.bg_color = Color("#1F130C", 0.92)
+	legend_sb.border_color = Color("#B68F48", 0.88)
+	legend_sb.set_border_width_all(1)
+	legend_sb.set_corner_radius_all(4)
+	legend_sb.content_margin_left = 10
+	legend_sb.content_margin_right = 10
+	legend_sb.content_margin_top = 3
+	legend_sb.content_margin_bottom = 3
+	legend_sb.shadow_color = Color(0.05, 0.03, 0.02, 0.48)
+	legend_sb.shadow_size = 4
+	_mode_legend.add_theme_stylebox_override(&"panel", legend_sb)
+	add_child(_mode_legend)
+
+	# Z5 the season turn (carved rosewood & brass corner trim, sleek focus dropdown, bevelled cinnabar seal button)
+	_z5.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_z5.offset_right = -16
+	_z5.offset_bottom = -16
+	_z5.offset_left = -336
+	_z5.offset_top = -124
+	_z5.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_z5.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	add_child(_z5)
+	_zones.append(_z5)
 	var turn_box := VBoxContainer.new()
-	z5.add_child(turn_box)
+	turn_box.add_theme_constant_override("separation", 6)
+	_z5.add_child(turn_box)
 	TooltipLayer.set_tip(_focus, tr("Season focus: opens the focus comparison"))
 	_focus.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_focus.pressed.connect(func(): _open_comparison(turn.focus, turn.destination_id))
 	turn_box.add_child(_focus)
-	_end_turn.custom_minimum_size = Vector2(300, 52)
+	_end_turn.custom_minimum_size = Vector2(296, 48)
 	_end_turn.theme_type_variation = &"CommitButton"   # the cinnabar seal: committing the season (art bible Section 4)
 	_end_turn.pressed.connect(_try_end_turn)
 	turn_box.add_child(_end_turn)
 	_turn_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_turn_note.custom_minimum_size = Vector2(300, 0)
+	_turn_note.custom_minimum_size = Vector2(296, 0)
+	_turn_note.add_theme_font_size_override("font_size", 11)
+	_turn_note.add_theme_color_override("font_color", Color("#D8C6A0", 0.88))
+	_turn_note.visible = false
 	turn_box.add_child(_turn_note)
 
 	# Z6 panel
@@ -827,9 +951,19 @@ func _build_layout() -> void:
 	_win.is_locked = func() -> bool: return session != null and not _busy() and session.has_pending_event()
 	_win.action_requested.connect(_on_window_action)
 	_win.unknown_requested.connect(_on_unknown_window)
+	_win.shown.connect(_on_window_shown)
+	_win.closed.connect(_on_window_closed)
 	_win.visibility_changed.connect(_on_window_visibility)
 	_panel.visibility_changed.connect(_on_panel_visibility)
-	_panel.closed.connect(func(): if not _person_open(): _people_list.visible = false)
+	_panel.closed.connect(_hide_legacy_people_list)
+	_panel.person_requested.connect(func(pid: String): _open_person(pid, _end_turn))
+	_panel.practice_fight_requested.connect(_open_practice_fight)
+	_panel.pin_toggled.connect(_on_pin)
+	_panel.link_activated.connect(func(kind: String, target_id: String):
+		if kind == "sect" and target_id != "":
+			_open_window("sect", target_id, "", _end_turn)
+		elif kind == "place" and target_id != "":
+			_open_place_details(target_id))
 	_places.set_anchors_preset(Control.PRESET_LEFT_WIDE)
 	_places.anchor_right = 0.33
 	_places.offset_left = 16
@@ -909,6 +1043,10 @@ func _build_layout() -> void:
 	_menu.quit_requested.connect(_on_quit_requested)
 	_menu.wiki_requested.connect(_on_menu_wiki)
 	_fight.settings_requested.connect(func(): _open_menu("settings", null, true))
+	_fight.formation_diagram_toggled.connect(func(shown: bool):
+		if _settings != null and bool(_settings.value("fight_formation_diagram")) != shown:
+			_settings.set_value("fight_formation_diagram", shown))
+	_fight.modal_open_check = func() -> bool: return (_menu != null and _menu.visible) or (_tips != null and _tips.is_open())
 	# The tooltip layer, above everything (Layout Zones: Tooltip layer)
 	add_child(_tips)
 	_tips.fallback_focus = func() -> Control: return _end_turn
@@ -958,7 +1096,8 @@ func _refresh() -> void:
 	_alert_row.offset_right = _alert_row.size.x / 2.0
 	_alert_row.offset_top = BAR_TOP + _bar_h + float(_cfg.get("alert_row_gap", 6))
 	# Z1a never reaches past the cartouche or Z2 (hud.md Z1): shift left when it would
-	var limit: float = minf(_cartouche.get_global_rect().position.x, get_viewport_rect().size.x - 160.0) - 8.0
+	var rail_right_guard: float = 84.0 if _rail_compact else 244.0
+	var limit: float = minf(_cartouche.get_global_rect().position.x, get_viewport_rect().size.x - rail_right_guard) - 8.0
 	var right: float = get_viewport_rect().size.x / 2.0 + _alert_row.size.x / 2.0
 	if right > limit:
 		_alert_row.offset_left -= right - limit
@@ -997,11 +1136,13 @@ func _refresh_boxes(snap: Dictionary) -> void:
 	_seen_values = vals
 	var delta := func(key: String) -> float: return float(_baseline.get(key, 0.0))
 	var compact: bool = _is_compact()
-	var w: float = float(_cfg.get("resource_box_width_compact" if compact else "resource_box_width", 112.0 if compact else 144.0))
+	_z1_boxes.add_theme_constant_override("separation", 3 if compact else 6)
+	var w: float = float(_cfg.get("resource_box_width_compact" if compact else "resource_box_width", 100.0 if compact else 144.0))
 	for box: ResourceBox in [_stones, _box_life, _box_power, _box_renown, _box_sect]:
 		box.set_width(w)
-	_box_cult.set_width(float(_cfg.get("cultivation_box_factor", 2.25)) * w)
-	var icon_only: bool = get_viewport_rect().size.x < float(_cfg.get("boxes_icon_below", 1360))   # drop step 5
+	var cult_w: float = float(_cfg.get("cultivation_box_width_compact", 304.0)) if compact else (float(_cfg.get("cultivation_box_factor", 2.25)) * w)
+	_box_cult.set_width(cult_w)
+	var icon_only: bool = get_viewport_rect().size.x < float(_cfg.get("boxes_icon_below", 0))   # drop step 5
 	for box: ResourceBox in [_box_power, _box_renown]:
 		box.set_icon_only(icon_only)
 		if icon_only:
@@ -1017,20 +1158,25 @@ func _refresh_boxes(snap: Dictionary) -> void:
 	d = delta.call("lifespan")
 	var warn: bool = HudReadouts.lifespan_warning(float(snap.age), float(snap.lifespan), float(_cfg.get("lifespan_warn_share", 0.1)))
 	var left: String = HudReadouts.years_left_text(float(snap.age), float(snap.lifespan))
-	_box_life.show_value(left + (" ⌛" if warn else ""), shown.call(d, 0, " y"), tr("Lifespan") + " " + left + said.call(d) + ((", " + tr("little lifespan left")) if warn else ""))
-	_box_life.set_warning(warn, Color.from_string(str(_cfg.get("theme", {}).get("palette", {}).get("amber", "#E0A030")), Color(0.88, 0.63, 0.19)))
+	_box_life.show_value(left + (" (!)" if warn else ""), shown.call(d, 0, " y"), tr("Lifespan") + " " + left + said.call(d) + ((", " + tr("little lifespan left")) if warn else ""))
+	_box_life.set_warning(warn, Color.from_string(str(_cfg.get("theme", {}).get("palette", {}).get("amber_wood", "#E0A040")), Color(0.88, 0.63, 0.25)))
 	var pct: String = HudReadouts.cultivation_text(float(snap.tu_vi), req)
 	var rate: float = 0.0 if bool(res.held) else float(res.rate_pct)   # held: no change (its tooltip says why)
-	_box_cult.show_value(str(snap.realm_label) + "  " + pct, shown.call(rate, 1, "%"),
-		tr("Cultivation:") + " %s, %s" % [str(snap.realm_label), pct] + ((", " + tr("up %s a season here") % HudReadouts.change_text(rate, 1, "%").substr(3)) if HudReadouts.change_text(rate, 1) != "" else ""))
+	var rate_str: String = HudReadouts.change_text(rate, 1, "%")
+	_box_cult.show_value(str(snap.realm_label) + "  " + pct, rate_str,
+		tr("Cultivation:") + " %s, %s" % [str(snap.realm_label), pct] + ((", " + tr("up %s a season here") % rate_str.substr(3)) if rate_str != "" else ""))
 	_box_cult.bar.value = HudReadouts.cultivation_share(float(snap.tu_vi), req) * 100.0
 	if int(res.power) < 0:
 		_box_power.show_value("—", "", tr("Rating: not rated yet"))
+		if compact and not icon_only:
+			_box_power.set_width(82.0)
 	else:
 		d = delta.call("power")
 		var pn: String = ("~" if bool(res.provisional) else "") + short.call(float(res.power))
 		_box_power.show_value(pn, shown.call(d), tr("Rating") + " " + pn + said.call(d))
 	_box_renown.show_value("—", "", tr("Renown: not tracked yet"))
+	if compact and not icon_only:
+		_box_renown.set_width(82.0)
 	_box_sect.visible = bool(res.in_sect)
 	if _sect_divider != null:
 		_sect_divider.visible = bool(res.in_sect)
@@ -1091,6 +1237,7 @@ func _is_compact() -> bool:
 func _refresh_focus() -> void:
 	_focus.text = tr("Focus:") + " " + turn.focus_label() + "  ▾"
 	_zoom_button.text = tr("Continent view") if _map.is_region_zoom() else tr("Region view")
+	_layout_bottom_toolbar.call_deferred()
 
 
 func _refresh_turn_button() -> void:
@@ -1098,6 +1245,7 @@ func _refresh_turn_button() -> void:
 	var g: Dictionary = turn.gate()
 	TooltipLayer.set_tip(_end_turn, g.reason if not g.ok else tr("End the season (Enter)"))
 	_turn_note.text = turn.fallback_note
+	_turn_note.visible = _turn_note.text != ""
 
 
 func _refresh_map(location_id: String) -> void:
@@ -1115,9 +1263,26 @@ func _refresh_map(location_id: String) -> void:
 	_map.set_state(places, tile, location_id, turn.destination_id)
 	_map.set_season(_season_shot if _season_shot >= 0 else int(GameQuery.clock(session).season))   # the alive layer's snow line
 	_map.set_bubbles(_bubbles(places, location_id, tile))
+	_sync_map_blocked_rects()
+
+
+## Pushes current visible HUD and Z6 panel screen rectangles to MapView so map bubbles and place nameplates clear them.
+func _sync_map_blocked_rects() -> void:
+	if not is_inside_tree() or _map == null:
+		return
 	var rects: Array = []
 	for z in _zones:
-		rects.append((z as Control).get_global_rect())
+		if (z as Control).visible:
+			rects.append((z as Control).get_global_rect())
+	if _alert_row.visible:
+		rects.append(_alert_row.get_global_rect())
+	var note_ctl: Control = get_node_or_null("GreyboxNote") as Control
+	if note_ctl != null and note_ctl.visible:
+		rects.append(note_ctl.get_global_rect())
+	if _mode_legend.visible:
+		rects.append(_mode_legend.get_global_rect())
+	if _win.visible:
+		rects.append(_win.get_global_rect())
 	if _panel.visible:
 		rects.append(_panel.get_global_rect())
 	if _places.visible:
@@ -1168,18 +1333,123 @@ func _relationships_fixture() -> Dictionary:
 		"next_evict": {}, "ties": ties, "met": met}
 
 
+## The --sect-member-fixture view: a real Great Sect (real seat art, portraits, and formations taught) overlaid with a
+## deterministic member rank ladder, promotion checklist, and standing meters. Display only; nothing in the world changes.
+func _sect_member_fixture() -> Dictionary:
+	var loose_v: Dictionary = GameQuery.sect(session, "")
+	var greats: Array = Array(loose_v.get("great", []))
+	var chosen: Dictionary = {}
+	var chosen_id: String = ""
+	for g in greats:
+		var sid: String = str(g.get("id", ""))
+		if sid == "":
+			continue
+		var cand: Dictionary = GameQuery.sect(session, sid)
+		if not Array(cand.get("teaching", [])).is_empty():
+			chosen = cand.duplicate(true)
+			chosen_id = sid
+			break
+	if chosen.is_empty() and not greats.is_empty():
+		chosen_id = str(greats[0].get("id", ""))
+		chosen = GameQuery.sect(session, chosen_id).duplicate(true)
+	if chosen.is_empty():
+		return loose_v
+	var mcfg: Dictionary = gd.file("sects_members")
+	var rnames: Dictionary = mcfg.get("rank_names", {})
+	var raw_ladder: Array = Array(gd.world_gen().get("sects", {}).get("rank_ladder", ["outer", "inner", "core", "elder", "head"]))
+	var cur_rank: String = str(raw_ladder[1]) if raw_ladder.size() > 1 else str(raw_ladder[0])
+	var nxt_rank: String = str(raw_ladder[2]) if raw_ladder.size() > 2 else ""
+	var ladder: Array = []
+	for r in raw_ladder:
+		var rk: String = str(r)
+		ladder.append({"rank": rk, "name": str(rnames.get(rk, rk)), "current": rk == cur_rank})
+	var pgate: Dictionary = Dictionary(mcfg.get("promotion", {})).get(nxt_rank, {})
+	var need_realm_idx: int = int(pgate.get("realm", 1))
+	var need_realm: String = str(gd.realm(need_realm_idx).get("name", "Trúc Cơ"))
+	var need_contrib: int = int(pgate.get("contribution", 600))
+	var need_standing: int = int(float(pgate.get("standing", 25)))
+	var cur_contrib: int = maxi(120, int(need_contrib * 0.7))
+	var cur_standing: int = maxi(30, need_standing + 12)
+	var hostile_th: float = float(mcfg.get("hostile_threshold", -30))
+	chosen["mode"] = "member"
+	chosen["in_sect"] = true
+	chosen["join"] = {}
+	chosen["great"] = []
+	chosen["you"] = {
+		"rank": cur_rank,
+		"rank_name": str(rnames.get(cur_rank, cur_rank)),
+		"contribution": cur_contrib,
+		"standing": cur_standing,
+		"hostile": false,
+	}
+	chosen["ladder"] = ladder
+	chosen["next"] = {
+		"rank": nxt_rank,
+		"rank_name": str(rnames.get(nxt_rank, nxt_rank)) if nxt_rank != "" else "",
+		"top": nxt_rank == "",
+		"reachable": nxt_rank != "",
+		"cost": need_contrib,
+		"missing": [tr("needs %d contribution (have %d)") % [need_contrib, cur_contrib]],
+		"gate": [
+			{"label": "realm", "have": need_realm, "need": need_realm, "met": true},
+			{"label": "contribution", "have": cur_contrib, "need": need_contrib, "met": false},
+			{"label": "standing", "have": cur_standing, "need": need_standing, "met": true},
+		],
+	}
+	chosen["leave_preview"] = {
+		"standing_now": float(cur_standing),
+		"desert_standing": hostile_th,
+		"desert_hostile": true,
+		"hostile_threshold": hostile_th,
+	}
+	var others: Array = []
+	var other_vals: Array = [28.0, -36.0]
+	for g in greats:
+		if str(g.get("id", "")) == chosen_id:
+			continue
+		var st_v: float = float(other_vals[others.size()])
+		others.append({
+			"id": str(g.get("id", "")),
+			"name": str(g.get("name", "")),
+			"standing": st_v,
+			"hostile": st_v <= hostile_th,
+		})
+		if others.size() >= other_vals.size():
+			break
+	chosen["others"] = others
+	var teach: Array = Array(chosen.get("teaching", []))
+	for i in teach.size():
+		var item: Dictionary = Dictionary(teach[i])
+		if i == 0:
+			item["known"] = true
+			item["ok"] = false
+			item["reason"] = ""
+		elif i == 1:
+			item["known"] = false
+			item["ok"] = true
+			item["reason"] = ""
+		else:
+			item["known"] = false
+			item["ok"] = false
+			item["reason"] = tr("Requires %s rank") % str(item.get("rank_name", ""))
+		teach[i] = item
+	chosen["teaching"] = teach
+	return chosen
+
+
 ## HUD Z3: the player's painted portrait (PortraitPicker; the grey face stays while none is installed).
 func _set_hud_portrait(f: Dictionary) -> void:
 	var t: Texture2D = PortraitPicker.texture_for(f)
 	if t == null:   # no portrait: the obvious placeholder (.claude/rules/ui-code.md, user 2026-11-24)
 		t = PlaceholderArt.texture()
 		TooltipLayer.set_tip(_portrait, tr("PLACEHOLDER") + " · " + tr("No portrait yet"))
-	if t == _portrait.icon:
+	if t == _hud_portrait_src and _portrait.icon != null:
 		return
-	_portrait.icon = t
+	_hud_portrait_src = t
+	_portrait.icon = Illustrated.top_crop_square(t) if t.get_height() > t.get_width() else t
 	_portrait.expand_icon = true
 	_portrait.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_portrait.add_theme_constant_override("icon_max_width", 80)
+	_portrait.add_theme_constant_override("icon_max_width", 76)
 
 
 ## The bubbles for the map (design/ux/hud.md, Map bubbles): yours, the abode's, and the area bubbles from BubbleModel
@@ -1187,9 +1457,10 @@ func _set_hud_portrait(f: Dictionary) -> void:
 func _bubbles(places: Array, here_id: String, here_tile: Vector2i) -> Array:
 	var out: Array = []
 	var c: Dictionary = GameQuery.player(session)
+	var ptex: Texture2D = PortraitPicker.texture_for(c.get("portrait", {}))
 	_set_hud_portrait(c.get("portrait", {}))
 	if here_tile.x >= 0:
-		out.append({"kind": "player", "place_id": here_id, "tile": here_tile,
+		out.append({"kind": "player", "place_id": here_id, "tile": here_tile, "player_tex": ptex,
 			"tooltip": "%s — %s — %s (%s)" % [c.name, c.realm_label, str(GameQuery.here(session).get("name", "")), tr("click: character sheet")]})
 	var home: Dictionary = GameQuery.place(session, str(c.home_id)) if str(c.home_id) != "" else {}
 	if not home.is_empty() and home.has("tile"):
@@ -1278,6 +1549,7 @@ func _toggle_places(opener: Control) -> void:
 			"people": met_here if is_here else -1, "actions": acts, "here": is_here, "seasons": 0.0 if is_here else -1.0,
 			"seasons_known": is_here, "fee": int(fee.get("fee", -1)) if not fee.is_empty() else -1})
 	var clues: Array = session.clue_lines() if GameQuery.has_clues(session) else []
+	_sync_compact_windows(false)
 	_places.open_panel(str(here.get("name", "")), here_actions, session.has_pending_event(), rows, clues, opener)
 	_refresh()
 
@@ -1321,6 +1593,7 @@ func _open_place_details(place_id: String) -> void:
 			lines.append("")
 	lines.append_array(GameQuery.place_lines(session, place_id))
 	_places.close_panel()
+	_sync_compact_windows(false)
 	_panel.open_panel(tr("Place"), lines, _places_button, _map.place_art(int(rec.get("continent_id", -1))))
 
 
@@ -1350,14 +1623,98 @@ func _set_province_mode(mode: String) -> void:
 			var c := Color(0.96, 0.9, 0.72).lerp(Color(0.62, 0.12, 0.08), sqrt(clampf(d, 0.0, 1.0)))
 			colours[int(r.id)] = Color(c, 0.85 if str(r.get("kind", "")) == "settlement" else 0.35)
 	elif mode == "goods":
-		var hue := {"herb": Color(0.36, 0.6, 0.28), "ore": Color(0.42, 0.48, 0.58), "beast": Color(0.55, 0.36, 0.2), "special": Color(0.5, 0.32, 0.6)}
+		var hue: Dictionary = MapView.goods_palette(_map.is_colourblind())
 		for r in provs:
 			var g: String = str(r.get("stats", {}).get("main_good", ""))
 			for k in hue:
 				if g.begins_with(k):
 					var c: Color = hue[k]
 					colours[int(r.id)] = Color(c, 0.85 if str(r.get("kind", "")) == "settlement" else 0.45)
-	_map.set_province_colours(colours)
+	_active_map_mode = mode
+	for k in _mode_buttons:
+		(_mode_buttons[k] as Button).set_pressed_no_signal(k == mode)
+	_map.set_province_colours(colours, mode)
+	_update_mode_legend(mode)
+	_layout_bottom_toolbar()
+	_layout_bottom_toolbar.call_deferred()
+
+
+## Updates the compact Rosewood & Brass legend micro-pill above Z4 for "development" and "goods" modes; hides in terrain mode.
+func _update_mode_legend(mode: String) -> void:
+	for c in _mode_legend.get_children():
+		_mode_legend.remove_child(c)
+		c.queue_free()
+	if mode != "development" and mode != "goods":
+		_mode_legend.visible = false
+		return
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 6)
+	_mode_legend.add_child(row)
+	var title := Label.new()
+	title.text = tr("Dev:") if mode == "development" else tr("Goods:")
+	title.add_theme_font_size_override("font_size", 11)
+	title.add_theme_color_override("font_color", Color("#E8C87A"))
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(title)
+	if mode == "development":
+		var low_lbl := Label.new()
+		low_lbl.text = tr("Low")
+		low_lbl.add_theme_font_size_override("font_size", 11)
+		low_lbl.add_theme_color_override("font_color", Color("#E8D9B5"))
+		low_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(low_lbl)
+		var grad := Control.new()
+		grad.name = "DevGradientBar"
+		grad.custom_minimum_size = Vector2(68, 10)
+		grad.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		grad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		grad.draw.connect(func():
+			var steps: int = 16
+			var sw: float = grad.size.x / float(steps)
+			for i in steps:
+				var t: float = float(i) / float(steps - 1)
+				var col: Color = Color(0.96, 0.9, 0.72).lerp(Color(0.62, 0.12, 0.08), sqrt(t))
+				grad.draw_rect(Rect2(Vector2(float(i) * sw, 0.0), Vector2(ceilf(sw), grad.size.y)), col)
+			grad.draw_rect(Rect2(Vector2.ZERO, grad.size), Color("#C9A25A", 0.85), false, 1.0))
+		row.add_child(grad)
+		var high_lbl := Label.new()
+		high_lbl.text = tr("High")
+		high_lbl.add_theme_font_size_override("font_size", 11)
+		high_lbl.add_theme_color_override("font_color", Color("#E8D9B5"))
+		high_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(high_lbl)
+	else:
+		var gpal: Dictionary = MapView.goods_palette(_map.is_colourblind())
+		var entries: Array = [
+			[gpal["herb"], tr("Herbs")],
+			[gpal["ore"], tr("Ore")],
+			[gpal["beast"], tr("Beasts")],
+			[gpal["special"], tr("Specialties")],
+		]
+		for entry in entries:
+			var item := HBoxContainer.new()
+			item.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			item.add_theme_constant_override("separation", 4)
+			var chip := PanelContainer.new()
+			chip.custom_minimum_size = Vector2(10, 10)
+			chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var csb := StyleBoxFlat.new()
+			csb.bg_color = entry[0] as Color
+			csb.border_color = Color("#C9A25A", 0.78)
+			csb.set_border_width_all(1)
+			csb.set_corner_radius_all(2)
+			chip.add_theme_stylebox_override(&"panel", csb)
+			item.add_child(chip)
+			var lbl := Label.new()
+			lbl.text = str(entry[1])
+			lbl.add_theme_font_size_override("font_size", 11)
+			lbl.add_theme_color_override("font_color", Color("#E8D9B5"))
+			lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			item.add_child(lbl)
+			row.add_child(item)
+	_mode_legend.visible = not _full.visible
 
 
 ## Opens the place panel of the place with continent id [param cid] (from the province panel's Places tab).
@@ -1423,10 +1780,12 @@ func _on_bubble_pressed(kind: String, place_id: String) -> void:
 		return
 	match kind:
 		"market":
-			_panel.open_panel(tr("Market"), _market_lines(here), _end_turn)
+			_sync_compact_windows(false)
+			_open_market(here)
 		"sect":
 			_open_window("sect", "", "", _end_turn)   # the sect window (design/ux/sect-window.md)
 		"people":
+			_sync_compact_windows(false)
 			_open_people_here(here)
 		"work":
 			_open_comparison(TurnController.FOCUS_MISSION, "")
@@ -1434,47 +1793,87 @@ func _on_bubble_pressed(kind: String, place_id: String) -> void:
 			_open_comparison(TurnController.FOCUS_EXPLORE, "")
 
 
-## The market's current stock, read only (stocking it would draw from the game's random streams, which the UI must
-## not do); the trade window is not in the greybox yet.
+## Opens the Rosewood & Brass Market panel for [param place_id] via TextPanel.open_market (read-only stock preview;
+## stocking it would draw from the game's random streams, which the UI must not do).
+func _open_market(place_id: String) -> void:
+	_hide_legacy_people_list()
+	var place_rec: Dictionary = GameQuery.place(session, place_id)
+	var snap: Dictionary = StateSnapshot.take(session)
+	var stock_lines: Array = GameQuery.market_lines(session, place_id)
+	var buy_goods: Array = []
+	for idx in stock_lines.size():
+		buy_goods.append(TextPanel.parse_market_item_line(str(stock_lines[idx]), idx))
+	_panel.open_market({
+		"title": tr("Market"),
+		"place_name": str(place_rec.get("name", "")),
+		"trader": tr("Local Exchange"),
+		"spirit_stones": float(snap.get("linh_thach", -1.0)),
+		"locked": session.has_pending_event(),
+		"can_trade": false,
+		"notice": tr("The trade window is not in the greybox yet."),
+		"buy_goods": buy_goods,
+	}, _end_turn)
+
+
+## The market's current stock, read only (kept for legacy callers; TextPanel renders the empty-stock notice itself).
 func _market_lines(place_id: String) -> Array:
 	var lines: Array = [tr("The trade window is not in the greybox yet."), ""]
-	var stock: Array = GameQuery.market_lines(session, place_id)
-	if stock.is_empty():
-		lines.append(tr("No stock seen yet: it appears when you trade here."))
-	lines.append_array(stock)
+	lines.append_array(GameQuery.market_lines(session, place_id))
 	return lines
 
 
-## The people at a place as a list of names; one opens their person window (design/ux/person.md). With one person
-## it opens their window at once, as the HUD's people bubble does.
+## Opens the scrollable Rosewood & Brass People Here panel via TextPanel.open_people_here with all cultivators present.
+## With one person it opens their window at once, as the HUD's people bubble does (design/ux/person.md).
 func _open_people_here(place_id: String) -> void:
+	_hide_legacy_people_list()
 	var people: Array = GameQuery.people_at(session, place_id)
 	if people.size() == 1:
 		_open_person(str(people[0].id), _end_turn)
 		return
-	var lines: Array = [tr("Click a name in the list on the left to open their window.")]
-	_panel.open_panel(tr("People here"), lines, _end_turn)
-	_show_people_buttons(people)
+	var place_rec: Dictionary = GameQuery.place(session, place_id)
+	var cards: Array = []
+	for x in people:
+		var pid: String = str(x.get("id", ""))
+		var pv: Dictionary = GameQuery.person(session, pid)
+		var pspec: Variant = pv.get("portrait", {})
+		var tex: Texture2D = PortraitPicker.texture_for(pspec as Dictionary) if (pspec is Dictionary and not (pspec as Dictionary).is_empty()) else null
+		var sect_str: String = str(pv.get("sect", ""))
+		var rank_str: String = str(pv.get("rank", ""))
+		if sect_str != "" and rank_str != "":
+			sect_str = "%s · %s" % [sect_str, rank_str]
+		var is_met: bool = bool(pv.get("met", x.get("met", false)))
+		var is_pinned: bool = _pins != null and _pins.has(_world_key(), pid)
+		var band: String = str(pv.get("band", "")).strip_edges()
+		var stance_label: String = (band.substr(0, 1).to_upper() + band.substr(1)) if band != "" else ""
+		var entry: Dictionary = {
+			"id": pid,
+			"name": str(pv.get("name", x.get("name", ""))),
+			"realm_label": str(pv.get("realm_label", x.get("realm_label", ""))),
+			"sect": sect_str,
+			"sect_id": str(pv.get("sect_id", "")),
+			"met": is_met,
+			"pinned": is_pinned,
+			"portrait": tex,
+		}
+		if is_met:
+			if stance_label != "":
+				entry["stance"] = stance_label
+			elif pv.has("attitude"):
+				entry["attitude"] = int(pv.get("attitude", 0))
+		cards.append(entry)
+	_panel.open_people_here({
+		"title": tr("People here"),
+		"place_name": str(place_rec.get("name", "")),
+		"locked": session.has_pending_event(),
+		"people": cards,
+	}, _end_turn)
 
 
-func _show_people_buttons(people: Array) -> void:
+func _hide_legacy_people_list() -> void:
+	_people_list.visible = false
 	for c in _people_list.get_children():
 		_people_list.remove_child(c)
 		c.queue_free()
-	if _people_list.get_parent() == null:
-		_people_list.set_anchors_preset(Control.PRESET_TOP_LEFT)
-		_people_list.position = Vector2(32, 150)
-		add_child(_people_list)
-	_people_list.visible = true
-	for x in people.slice(0, 14):
-		var b := Button.new()
-		b.text = "%s · %s%s" % [str(x.name), str(x.realm_label), "" if bool(x.met) else "  (not met)"]
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var pid: String = str(x.id)
-		b.pressed.connect(func(): _open_person(pid, b))
-		_people_list.add_child(b)
-	if _people_list.get_child_count() > 0:
-		(_people_list.get_child(0) as Control).grab_focus.call_deferred()
 
 
 ## Opens the person window for [param person_id]; the player's own name opens the character sheet instead.
@@ -1608,6 +2007,7 @@ func _try_end_turn() -> void:
 		if session.has_pending_event():
 			_show_event()
 		_turn_note.text = g.reason
+		_turn_note.visible = _turn_note.text != ""
 		return
 	turn.resolving = true
 	_tips.close_all()   # a season change closes every tooltip, locked or not
@@ -1704,32 +2104,55 @@ func _setup_windows() -> void:
 		if c != _sheet_button:
 			_z2_box.remove_child(c)
 			c.queue_free()
+	_win_btn_meta.clear()
 	for w in Array(_wcfg.get("window_buttons", {}).get("list", [])):
 		var kind: String = str(w.get("kind", ""))
+		var label: String = tr(str(w.get("label", kind)))
+		var key_str: String = str(w.get("key", ""))
+		var built: bool = bool(w.get("built", false))
 		if kind == "character":
 			_win_icon(_sheet_button, str(w.get("icon", "")))
+			var badge_c: Control = _attach_hotkey_badge(_sheet_button, key_str)
+			_win_btn_meta[kind] = {"label": label, "key": key_str, "built": true, "badge": badge_c}
 			continue
 		var b := Button.new()
-		b.text = tr(str(w.get("label", kind))) + ((" (%s)" % str(w.key)) if bool(w.get("built", false)) and str(w.get("key", "")) != "" else "")
+		b.text = label + ((" (%s)" % key_str) if built and key_str != "" else "")
 		if kind == "places":
 			b.pressed.connect(func(): _toggle_places(b))
 			_places_button = b
-		elif bool(w.get("built", false)):
+		elif built:
 			b.pressed.connect(func(): _toggle_window(kind, b))
 		else:
 			b.disabled = true
 			TooltipLayer.set_tip(b, tr(str(w.get("reason", "Not in the game screens yet."))))
 			b.visible = _args.has("--show-unbuilt")   # dead buttons are hidden in play (weak-point review #7)
 		_win_icon(b, str(w.get("icon", "")))
+		var badge: Control = _attach_hotkey_badge(b, key_str if built else "")
+		_win_btn_meta[kind] = {"label": label, "key": key_str, "built": built, "badge": badge}
 		_win_buttons[kind] = b
 		_z2_box.add_child(b)
-	var plate := PanelContainer.new()   # the outliner on a wood plate, readable over the bright map (art bible 7.13)
-	plate.theme_type_variation = &"WoodPanel"
-	plate.add_child(_outliner)
-	_z2_box.add_child(plate)
+	if _outliner_plate == null:
+		_outliner_plate = PanelContainer.new()   # the outliner on a carved wood plate, positioned cleanly below Z2
+		_outliner_plate.theme_type_variation = &"WoodPanel"
+		_outliner_plate.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		var out_st := StyleBoxFlat.new()
+		out_st.bg_color = Color("#22140D", 0.94)
+		out_st.border_color = Color("#A88444")
+		out_st.set_border_width_all(1)
+		out_st.set_corner_radius_all(4)
+		out_st.content_margin_left = 8
+		out_st.content_margin_right = 8
+		out_st.content_margin_top = 6
+		out_st.content_margin_bottom = 6
+		_outliner_plate.add_theme_stylebox_override(&"panel", out_st)
+		_outliner_plate.add_child(_outliner)
+		add_child(_outliner_plate)
+		move_child(_outliner_plate, _z2_box.get_index() + 1)
+		_zones.append(_outliner_plate)
 	_pins = OutlinerPins.new("" if test_run else "user://outliner_pins.cfg", int(_wcfg.get("outliner_pins_max", 12)))
 	_dao_do_screen.cfg = _wcfg.get("dao_do", {})
 	_dao_do_screen.tree = DaoDoTree.load_map(gd)   # the static v5 map, the screen's own copy (no session object)
+	_layout_right_rail.call_deferred()
 
 
 ## Puts the window's painted medallion on its Z2 button, left of the label (weak-point review 2026-11-24 #7).
@@ -1766,13 +2189,40 @@ func _open_window(kind: String, subject: String = "", section: String = "", open
 	if rk != null:
 		rk.cfg = _wcfg
 		rk.realm_names = gd.realms().map(func(r): return str(r.get("name", "")))
-	for k in ["character", "inventory", "relationships", "rankings", "sect", "wiki"]:
-		if _win.window(k) != null:
-			_win.window(k).compact = get_viewport_rect().size.x < float(_wcfg.get("compact_width", 1500))
+	_sync_compact_windows(false)
 	var w: CharacterWindow = _win.window("character") as CharacterWindow
 	if w != null:
 		w.lifespan_warn_share = float(_cfg.get("lifespan_warn_share", 0.1))
 	_win.open(kind, subject, section, opener)
+
+
+## Syncs compact mode (< compact_width, e.g. 1280x720) to all Z6 windows (including ProvinceWindow) and PlacesPanel;
+## when [param refresh_open] is true (viewport resize), rebuilds any currently open window whose compact flag flipped.
+func _sync_compact_windows(refresh_open: bool = false) -> void:
+	if not is_inside_tree():
+		return
+	var is_compact: bool = get_viewport_rect().size.x < float(_wcfg.get("compact_width", 1500))
+	var win_changed: bool = false
+	for k in ["character", "inventory", "relationships", "rankings", "sect", "wiki", "provinces", "places"]:
+		var win_node: GameWindow = _win.window(k)
+		if win_node != null:
+			if win_node.compact != is_compact:
+				win_node.compact = is_compact
+				if _win.visible and _win.current_kind() == k:
+					win_changed = true
+	var places_changed: bool = false
+	if _places != null and "compact" in _places:
+		if bool(_places.get("compact")) != is_compact:
+			_places.set("compact", is_compact)
+			places_changed = _places.visible
+	if _panel != null and "compact" in _panel:
+		if bool(_panel.get("compact")) != is_compact:
+			_panel.set("compact", is_compact)
+	if refresh_open and session != null and not _busy():
+		if win_changed:
+			_win.refresh()
+		if places_changed:
+			_rebuild_places()
 
 
 ## The window button / hotkey: opens [param kind], or closes the host when that window is already showing.
@@ -1960,11 +2410,386 @@ func _on_window_visibility() -> void:
 		_places.close_panel()
 		_people_list.visible = false
 		_tips.close_all()
+	_sync_map_blocked_rects()
+
+
+## Syncs the map's selected-province border highlight whenever a Z6 window activates via open, back, or forward.
+func _on_window_shown(kind: String, subject: String) -> void:
+	if kind == "provinces":
+		var pid: int = int(subject)
+		if pid <= 0 and _win.window("provinces") != null:
+			pid = int(_win.window("provinces").view.get("id", 0))
+		_map.set_selected_province(pid)
+	else:
+		_map.set_selected_province(0)
+
+
+## Clears the selected-province map highlight when the Z6 window host closes.
+func _on_window_closed() -> void:
+	_map.set_selected_province(0)
+	_sync_map_blocked_rects()
+
+
+## Builds a carved Rosewood-and-Brass framed icon button for the top bar ("wiki" scroll/book or "menu" bars).
+func _make_topbar_icon_button(icon_kind: String, tip: String) -> Button:
+	var b := Button.new()
+	b.text = ""
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.custom_minimum_size = Vector2(40, 40)
+	TooltipLayer.set_tip(b, tip)
+	b.accessibility_name = tr("Wiki") if icon_kind == "wiki" else tr("Game menu")
+	var base := StyleBoxFlat.new()
+	base.bg_color = Color("#24150E")
+	base.border_color = Color("#C9A25A")
+	base.set_border_width_all(2)
+	base.set_corner_radius_all(5)
+	b.add_theme_stylebox_override(&"normal", base)
+	var hov := base.duplicate() as StyleBoxFlat
+	hov.bg_color = Color("#392216")
+	hov.border_color = Color("#F6DC8A")
+	b.add_theme_stylebox_override(&"hover", hov)
+	b.add_theme_stylebox_override(&"focus", hov)
+	var prs := base.duplicate() as StyleBoxFlat
+	prs.bg_color = Color("#1B100A")
+	prs.border_color = Color("#E8C87A")
+	b.add_theme_stylebox_override(&"pressed", prs)
+	var glyph := Control.new()
+	glyph.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	glyph.draw.connect(func():
+		var c: Vector2 = glyph.size * 0.5
+		var lit: bool = b.is_hovered() or b.has_focus()
+		var brass: Color = Color("#F6DC8A") if lit else Color("#E8D9B5")
+		var trim: Color = Color("#C9A25A")
+		if icon_kind == "wiki":
+			# Carved open-scroll / codex emblem matching Rosewood top bar medallions.
+			glyph.draw_rect(Rect2(c + Vector2(-9, -7), Vector2(8, 14)), Color("#3B2418"))
+			glyph.draw_rect(Rect2(c + Vector2(1, -7), Vector2(8, 14)), Color("#3B2418"))
+			glyph.draw_rect(Rect2(c + Vector2(-9, -7), Vector2(8, 14)), brass, false, 1.5)
+			glyph.draw_rect(Rect2(c + Vector2(1, -7), Vector2(8, 14)), brass, false, 1.5)
+			glyph.draw_line(c + Vector2(0, -8), c + Vector2(0, 8), trim, 1.6, true)
+			for dy in [-3.0, 0.5, 4.0]:
+				glyph.draw_line(c + Vector2(-7, dy), c + Vector2(-3, dy), trim, 1.2)
+				glyph.draw_line(c + Vector2(3, dy), c + Vector2(7, dy), trim, 1.2)
+		else:
+			# Three carved brass bars with diamond end-caps for the game menu.
+			for dy in [-6.0, 0.0, 6.0]:
+				glyph.draw_line(c + Vector2(-8.5, dy), c + Vector2(8.5, dy), brass, 2.2, true)
+				glyph.draw_circle(c + Vector2(-9.5, dy), 1.5, trim, true, -1.0, true)
+				glyph.draw_circle(c + Vector2(9.5, dy), 1.5, trim, true, -1.0, true))
+	b.mouse_entered.connect(glyph.queue_redraw)
+	b.mouse_exited.connect(glyph.queue_redraw)
+	b.focus_entered.connect(glyph.queue_redraw)
+	b.focus_exited.connect(glyph.queue_redraw)
+	b.add_child(glyph)
+	return b
+
+
+## Styles a bottom Z4 toolbar button so active map modes and toggles show a crisp lit antique-brass border & fill.
+func _style_z4_button(b: Button, is_toggle: bool) -> void:
+	var norm := StyleBoxFlat.new()
+	norm.bg_color = Color("#24160F")
+	norm.border_color = Color("#876738")
+	norm.set_border_width_all(1)
+	norm.set_corner_radius_all(3)
+	norm.content_margin_left = 9
+	norm.content_margin_right = 9
+	norm.content_margin_top = 5
+	norm.content_margin_bottom = 5
+	var hov := norm.duplicate() as StyleBoxFlat
+	hov.bg_color = Color("#362116")
+	hov.border_color = Color("#DFB967")
+	var prs := norm.duplicate() as StyleBoxFlat
+	prs.bg_color = Color("#422819") if is_toggle else Color("#1C100B")
+	prs.border_color = Color("#F6DC8A")
+	prs.set_border_width_all(2 if is_toggle else 1)
+	if is_toggle:
+		prs.border_width_bottom = 3
+	b.add_theme_stylebox_override(&"normal", norm)
+	b.add_theme_stylebox_override(&"hover", hov)
+	b.add_theme_stylebox_override(&"pressed", prs)
+	b.add_theme_stylebox_override(&"hover_pressed", prs)
+	b.add_theme_color_override(&"font_color", Color("#E8D9B5"))
+	b.add_theme_color_override(&"font_hover_color", Color("#FFF3D0"))
+	b.add_theme_color_override(&"font_pressed_color", Color("#FFF5D6"))
+
+
+## Centres Z4 along the bottom edge while keeping at least a 16 px clear gap from Z3 (left) and Z5 End Turn (right).
+func _layout_bottom_toolbar() -> void:
+	if not is_inside_tree():
+		return
+	var vw: float = get_viewport_rect().size.x
+	if vw <= 0.0:
+		return
+	var z4_w: float = _z4.get_combined_minimum_size().x
+	if z4_w <= 0.0:
+		return
+	var min_x: float = _z3.offset_right + 16.0
+	var max_x: float = vw + _z5.offset_left - 16.0
+	var left_x: float = (vw - z4_w) * 0.5
+	if left_x + z4_w > max_x:
+		left_x = max_x - z4_w
+	if left_x < min_x:
+		left_x = min_x
+	_z4.offset_left = left_x
+	_z4.offset_right = left_x + z4_w
+	_z4.offset_top = -54.0
+	_z4.offset_bottom = -16.0
+	if _mode_legend != null and _mode_legend.visible:
+		var leg_sz: Vector2 = _mode_legend.get_combined_minimum_size()
+		var leg_w: float = maxf(120.0, leg_sz.x)
+		var leg_h: float = maxf(24.0, leg_sz.y)
+		var leg_x: float = left_x + (z4_w - leg_w) * 0.5
+		if leg_x + leg_w > max_x:
+			leg_x = max_x - leg_w
+		if leg_x < min_x:
+			leg_x = min_x
+		_mode_legend.offset_left = leg_x
+		_mode_legend.offset_right = leg_x + leg_w
+		_mode_legend.offset_bottom = _z4.offset_top - 6.0
+		_mode_legend.offset_top = _mode_legend.offset_bottom - leg_h
+	_sync_map_blocked_rects()
+
+
+## Attaches a compact bottom-right hotkey badge pill to Z2 button [param b] (shown in compact icon-rail mode).
+func _attach_hotkey_badge(b: Button, key_str: String) -> Control:
+	var old: Node = b.get_node_or_null("HotkeyBadge")
+	if old != null:
+		b.remove_child(old)
+		old.queue_free()
+	var pill := PanelContainer.new()
+	pill.name = "HotkeyBadge"
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	pill.offset_right = -2
+	pill.offset_bottom = -2
+	pill.offset_left = -18
+	pill.offset_top = -15
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color("#160D08", 0.92)
+	st.border_color = Color("#A88444")
+	st.set_border_width_all(1)
+	st.set_corner_radius_all(2)
+	st.content_margin_left = 3
+	st.content_margin_right = 3
+	st.content_margin_top = 0
+	st.content_margin_bottom = 0
+	pill.add_theme_stylebox_override(&"panel", st)
+	var lbl := Label.new()
+	lbl.text = key_str
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 9)
+	lbl.add_theme_color_override("font_color", Color("#F6DC8A"))
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_child(lbl)
+	pill.visible = false
+	b.add_child(pill)
+	return pill
+
+
+## Styles a Z2 navigation rail button for either compact carved brass-medallion icon rail or crisp full rail.
+func _style_z2_button(b: Button, compact_icon: bool) -> void:
+	var norm := StyleBoxFlat.new()
+	norm.bg_color = Color("#24150E", 0.95)
+	norm.border_color = Color("#B68F48") if compact_icon else Color("#8C6A36")
+	norm.set_border_width_all(2 if compact_icon else 1)
+	norm.set_corner_radius_all(5 if compact_icon else 3)
+	norm.content_margin_left = 4 if compact_icon else 8
+	norm.content_margin_right = 4 if compact_icon else 8
+	norm.content_margin_top = 4
+	norm.content_margin_bottom = 4
+	var hov := norm.duplicate() as StyleBoxFlat
+	hov.bg_color = Color("#392216", 0.98)
+	hov.border_color = Color("#F6DC8A")
+	var prs := norm.duplicate() as StyleBoxFlat
+	prs.bg_color = Color("#1B100A", 0.98)
+	prs.border_color = Color("#DFB967")
+	b.add_theme_stylebox_override(&"normal", norm)
+	b.add_theme_stylebox_override(&"hover", hov)
+	b.add_theme_stylebox_override(&"focus", hov)
+	b.add_theme_stylebox_override(&"pressed", prs)
+	b.add_theme_color_override(&"font_color", Color("#EDE0C2"))
+	b.add_theme_color_override(&"font_hover_color", Color("#FFF4D4"))
+
+
+## Switches the right navigation rail between a sleek 56px brass-medallion icon rail (< 1500px) and a crisp 220px
+## labelled rail (>= 1500px), positions the Outliner cleanly below it, and pushes exact HUD safe insets to MapView.
+func _layout_right_rail() -> void:
+	if not is_inside_tree() or _z2_box == null:
+		return
+	var vw: float = get_viewport_rect().size.x
+	if vw <= 0.0:
+		return
+	var compact_w: float = float(_wcfg.get("compact_width", 1500))
+	var compact_rail: bool = vw < compact_w
+	_rail_compact = compact_rail
+	var rail_w: float = 56.0 if compact_rail else 220.0
+	var btn_h: float = 38.0 if compact_rail else 34.0
+	var sep: int = 3 if compact_rail else 4
+	_z2_box.add_theme_constant_override("separation", sep)
+	_z2_box.offset_right = -16.0
+	_z2_box.offset_left = -16.0 - rail_w
+	_z2_box.offset_top = BAR_TOP + _bar_h + (16.0 if compact_rail else 18.0)
+	var visible_btns: int = 0
+	for kind in _win_buttons:
+		var b: Button = _win_buttons[kind]
+		var meta: Dictionary = _win_btn_meta.get(kind, {})
+		var label: String = str(meta.get("label", kind))
+		var key_str: String = str(meta.get("key", ""))
+		var built: bool = bool(meta.get("built", true))
+		var badge: Control = meta.get("badge", null) as Control
+		_style_z2_button(b, compact_rail)
+		if compact_rail:
+			b.text = ""
+			b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+			b.custom_minimum_size = Vector2(rail_w, btn_h)
+			b.add_theme_constant_override("icon_max_width", 26)
+			var tip_txt: String = ("%s (%s)" % [label, key_str]) if key_str != "" else label
+			if built:
+				TooltipLayer.set_tip(b, tip_txt)
+			b.accessibility_name = tip_txt
+			if badge != null:
+				badge.visible = built and key_str != ""
+		else:
+			b.text = label + ((" (%s)" % key_str) if built and key_str != "" else "")
+			b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			b.custom_minimum_size = Vector2(rail_w, btn_h)
+			b.add_theme_constant_override("icon_max_width", 24)
+			if built:
+				TooltipLayer.set_tip(b, "")
+			if badge != null:
+				badge.visible = false
+		if b.visible:
+			visible_btns += 1
+	var rail_h: float = float(visible_btns) * btn_h + float(maxi(0, visible_btns - 1)) * float(sep)
+	_z2_box.offset_bottom = _z2_box.offset_top + rail_h
+	if _outliner_plate != null:
+		var out_w: float = 228.0 if (not compact_rail or _outliner.is_open()) else 108.0
+		_outliner_plate.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		_outliner_plate.grow_vertical = Control.GROW_DIRECTION_END
+		_outliner_plate.offset_right = -16.0
+		_outliner_plate.offset_left = -16.0 - out_w
+		_outliner_plate.offset_top = _z2_box.offset_bottom + 6.0
+		var out_h: float = _outliner_plate.get_combined_minimum_size().y
+		_outliner_plate.offset_bottom = _outliner_plate.offset_top + out_h
+	_update_map_safe_margins()
+	_sync_map_blocked_rects()
+
+
+## Sends exact HUD safe insets (top bar + cartouche overhang, right nav rail, bottom toolbar, left margin) to MapView
+## so continent fit zoom keeps Băng Tâm Các clear below Z1 and the eastern coast clear of the right rail.
+func _update_map_safe_margins() -> void:
+	if _map == null:
+		return
+	var top_m: float = BAR_TOP + _bar_h + float(_cfg.get("cartouche_overhang", 12)) + 6.0
+	var right_m: float = (56.0 if _rail_compact else 220.0) + 16.0 + 8.0
+	var bottom_m: float = 54.0 + 10.0
+	var left_m: float = 16.0
+	_map.set_safe_margins(left_m, top_m, right_m, bottom_m)
+
+
+## Polishes Z5 End Turn card with carved Rosewood-and-Brass corner trim, sleek Focus dropdown, and bevelled cinnabar seal.
+func _style_z5_end_turn() -> void:
+	var card := StyleBoxFlat.new()
+	card.bg_color = Color("#22140D", 0.96)
+	card.border_color = Color("#C9A25A")
+	card.set_border_width_all(2)
+	card.set_corner_radius_all(4)
+	card.content_margin_left = 10
+	card.content_margin_right = 10
+	card.content_margin_top = 8
+	card.content_margin_bottom = 8
+	card.shadow_color = Color(0.05, 0.03, 0.02, 0.62)
+	card.shadow_size = 8
+	_z5.add_theme_stylebox_override(&"panel", card)
+	if _z5.get_node_or_null("CornerTrim") == null:
+		var trim := Control.new()
+		trim.name = "CornerTrim"
+		trim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		trim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		trim.draw.connect(func():
+			var r := Rect2(Vector2.ZERO, trim.size)
+			if r.size.x < 24.0 or r.size.y < 24.0:
+				return
+			# Subtle inner antique-brass hairline inset
+			trim.draw_rect(r.grow(-4.0), Color("#C9A25A", 0.28), false, 1.0)
+			# Carved brass corner L-brackets
+			var col := Color("#E8C87A", 0.92)
+			var arm: float = 10.0
+			var m: float = 3.0
+			for pt in [
+				[Vector2(m, m), Vector2(m + arm, m), Vector2(m, m + arm)],
+				[Vector2(r.size.x - m, m), Vector2(r.size.x - m - arm, m), Vector2(r.size.x - m, m + arm)],
+				[Vector2(m, r.size.y - m), Vector2(m + arm, r.size.y - m), Vector2(m, r.size.y - m - arm)],
+				[Vector2(r.size.x - m, r.size.y - m), Vector2(r.size.x - m - arm, r.size.y - m), Vector2(r.size.x - m, r.size.y - m - arm)],
+			]:
+				trim.draw_line(pt[0], pt[1], col, 1.8)
+				trim.draw_line(pt[0], pt[2], col, 1.8))
+		_z5.add_child(trim)
+	# Sleek Focus selector dropdown
+	var foc_norm := StyleBoxFlat.new()
+	foc_norm.bg_color = Color("#180F0A", 0.95)
+	foc_norm.border_color = Color("#8C6A36")
+	foc_norm.set_border_width_all(1)
+	foc_norm.set_corner_radius_all(3)
+	foc_norm.content_margin_left = 10
+	foc_norm.content_margin_right = 10
+	foc_norm.content_margin_top = 5
+	foc_norm.content_margin_bottom = 5
+	var foc_hov := foc_norm.duplicate() as StyleBoxFlat
+	foc_hov.bg_color = Color("#2D1B12")
+	foc_hov.border_color = Color("#E8C87A")
+	_focus.add_theme_stylebox_override(&"normal", foc_norm)
+	_focus.add_theme_stylebox_override(&"hover", foc_hov)
+	_focus.add_theme_stylebox_override(&"focus", foc_hov)
+	_focus.add_theme_stylebox_override(&"pressed", foc_norm)
+	_focus.add_theme_color_override(&"font_color", Color("#EDE0C2"))
+	_focus.add_theme_color_override(&"font_hover_color", Color("#FFF4D4"))
+	_focus.add_theme_font_size_override("font_size", 14)
+	# Tactile cinnabar seal button with subtle inner bevel highlight & shadow
+	var seal_norm := StyleBoxFlat.new()
+	seal_norm.bg_color = Color("#8A1A1C")
+	seal_norm.border_color = Color("#DFB967")
+	seal_norm.set_border_width_all(2)
+	seal_norm.set_corner_radius_all(3)
+	seal_norm.shadow_color = Color(0.06, 0.02, 0.02, 0.55)
+	seal_norm.shadow_size = 3
+	var seal_hov := seal_norm.duplicate() as StyleBoxFlat
+	seal_hov.bg_color = Color("#A32225")
+	seal_hov.border_color = Color("#F6DC8A")
+	var seal_prs := seal_norm.duplicate() as StyleBoxFlat
+	seal_prs.bg_color = Color("#6B1214")
+	seal_prs.border_color = Color("#C9A25A")
+	_end_turn.add_theme_stylebox_override(&"normal", seal_norm)
+	_end_turn.add_theme_stylebox_override(&"hover", seal_hov)
+	_end_turn.add_theme_stylebox_override(&"focus", seal_hov)
+	_end_turn.add_theme_stylebox_override(&"pressed", seal_prs)
+	_end_turn.add_theme_color_override(&"font_color", Color("#F6EFE0"))
+	_end_turn.add_theme_color_override(&"font_hover_color", Color("#FFF9EA"))
+	if _end_turn.get_node_or_null("SealBevel") == null:
+		var bevel := Control.new()
+		bevel.name = "SealBevel"
+		bevel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		bevel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bevel.draw.connect(func():
+			var s: Vector2 = bevel.size
+			if s.x < 16.0 or s.y < 16.0:
+				return
+			# Subtle top/left warm inner highlight + bottom/right deep shadow for tactile wax-seal bevel
+			bevel.draw_line(Vector2(3, 3), Vector2(s.x - 3, 3), Color(1.0, 0.90, 0.68, 0.30), 1.0)
+			bevel.draw_line(Vector2(3, 3), Vector2(3, s.y - 3), Color(1.0, 0.90, 0.68, 0.22), 1.0)
+			bevel.draw_line(Vector2(3, s.y - 3), Vector2(s.x - 3, s.y - 3), Color(0.14, 0.02, 0.02, 0.50), 1.2)
+			bevel.draw_line(Vector2(s.x - 3, 3), Vector2(s.x - 3, s.y - 3), Color(0.14, 0.02, 0.02, 0.38), 1.2))
+		_end_turn.add_child(bevel)
 
 
 ## A short note for a request the screen cannot answer yet (the toast stack is not built: the turn note shows it).
 func _toast_or_note(text: String) -> void:
 	_turn_note.text = text
+	_turn_note.visible = text != ""
 
 
 # --- Game menu, saves and settings (design/ux/game-menu.md) --------------------------------------------------------
@@ -1995,8 +2820,22 @@ func _apply_settings() -> void:
 	_map.set_borders(borders)
 	_borders_button.set_pressed_no_signal(borders)
 	_borders_button.accessibility_name = tr("Borders, on") if borders else tr("Borders, off")
+	if _fight != null and _fight.has_method("set_show_formation_diagram"):
+		var show_diagram: bool = not _args.has("--no-formation-diagram") and bool(_settings.value("fight_formation_diagram"))
+		_fight.call("set_show_formation_diagram", show_diagram)
 	if _arg_value("--shots", "") == "":   # the shot runs set the map's accessibility themselves
-		_map.set_accessibility(bool(_settings.value("reduced_motion")), str(_settings.value("colourblind")) == "red_green")
+		var cb: bool = _args.has("--cb") or str(_settings.value("colourblind")) == "red_green"
+		_apply_accessibility(bool(_settings.value("reduced_motion")), cb)
+
+
+## Propagates reduced-motion and colourblind mode to MapView, Goods mode/legend, and FightScreen.
+func _apply_accessibility(reduced_motion: bool, colourblind: bool) -> void:
+	_map.set_accessibility(reduced_motion, colourblind)
+	if _fight != null and _fight.has_method("set_colourblind"):
+		_fight.call("set_colourblind", colourblind)
+	if _active_map_mode == "goods" and session != null:
+		_set_province_mode("goods")
+	_map.queue_redraw()
 
 
 ## Opens the game menu at [param page]; [param settings_only] in a fight (hud.md Esc rules).
@@ -2152,6 +2991,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## Routes key input while FullScreenHost is visible (returns "tooltip", "escape", "menu_save", "menu_load",
+## "close_hotkey", or "" when ignored). Esc closes open tooltips before backing out; single-letter close ignores
+## Ctrl/Alt shortcuts and active text-input focus.
+static func route_full_screen_key(ke: InputEventKey, owner_ctl: Control, tooltip_open: bool, letter_hotkeys: bool,
+		current_kind: String, key_kind: String) -> String:
+	var fk: Key = ke.physical_keycode
+	if fk == KEY_ESCAPE:
+		return "tooltip" if tooltip_open else "escape"
+	if ke.ctrl_pressed and fk == KEY_S:
+		return "menu_save"
+	if ke.ctrl_pressed and fk == KEY_L:
+		return "menu_load"
+	if not ke.ctrl_pressed and not ke.alt_pressed and not (owner_ctl is LineEdit or owner_ctl is TextEdit) \
+			and letter_hotkeys and current_kind != "" and key_kind == current_kind:
+		return "close_hotkey"
+	return ""
+
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not (event is InputEventKey) or not event.pressed or event.echo:
 		return
@@ -2162,19 +3019,29 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return   # the modal menu owns the keys while it is up
 	if _fight.visible:
 		return   # the fight screen owns the keys while it is up (its Esc opens the settings-only menu)
-	if _full.visible:
-		# a full screen owns the keys (hud.md: Z1 stays, its boxes tooltip-only); Esc backs out, the screen's own key
-		# closes it again, Ctrl+S / Ctrl+L still reach the menu
-		var fk: Key = (event as InputEventKey).physical_keycode
-		if fk == KEY_ESCAPE:
-			_full.escape()
-			get_viewport().set_input_as_handled()
-		elif (event as InputEventKey).ctrl_pressed and fk in [KEY_S, KEY_L]:
-			_open_menu("save" if fk == KEY_S else "load", _menu_button)
-			get_viewport().set_input_as_handled()
-		elif _letter_hotkeys() and _full.current() != null and _window_for_key(fk) == _full.current().kind():
-			_close_full()
-			get_viewport().set_input_as_handled()
+	if _full != null and _full.visible:
+		# a full screen owns the keys (hud.md: Z1 stays, its boxes tooltip-only); Esc closes open tooltips first,
+		# then backs out; the screen's own key closes it again (without Ctrl/Alt or text focus); Ctrl+S / Ctrl+L reach the menu
+		var ke := event as InputEventKey
+		var fk: Key = ke.physical_keycode
+		var owner_full: Control = get_viewport().gui_get_focus_owner()
+		var cur_kind: String = _full.current().kind() if _full.current() != null else ""
+		match route_full_screen_key(ke, owner_full, _tips != null and _tips.is_open(), _letter_hotkeys(), cur_kind, _window_for_key(fk)):
+			"tooltip":
+				_tips.close_top()
+				get_viewport().set_input_as_handled()
+			"escape":
+				_full.escape()
+				get_viewport().set_input_as_handled()
+			"menu_save":
+				_open_menu("save", _menu_button)
+				get_viewport().set_input_as_handled()
+			"menu_load":
+				_open_menu("load", _menu_button)
+				get_viewport().set_input_as_handled()
+			"close_hotkey":
+				_close_full()
+				get_viewport().set_input_as_handled()
 		return
 	var key: Key = (event as InputEventKey).physical_keycode
 	if (event as InputEventKey).ctrl_pressed and key in [KEY_S, KEY_L]:
@@ -2221,6 +3088,7 @@ func _on_panel_visibility() -> void:
 		_places.close_panel()
 		_win.close_panel()
 		_tips.close_all()
+	_sync_map_blocked_rects()
 
 
 ## Esc does one thing (EscRouter): the focused window first, then the ranked list. The greybox has no banner, confirm
@@ -2294,7 +3162,7 @@ func _tip_lifespan(_at: Vector2) -> Variant:
 	var snap: Dictionary = StateSnapshot.take(session)
 	var life: Dictionary = GameQuery.breakdown(session, "lifespan")
 	var warn: bool = HudReadouts.lifespan_warning(float(snap.age), float(life.total), float(_cfg.get("lifespan_warn_share", 0.1)))
-	return {"title": tr("Lifespan (thọ nguyên)"), "fact": HudReadouts.lifespan_text(float(snap.age), float(life.total)) + ((" · " + tr("little lifespan left") + " ⌛") if warn else ""),
+	return {"title": tr("Lifespan (thọ nguyên)"), "fact": HudReadouts.lifespan_text(float(snap.age), float(life.total)) + ((" · " + tr("little lifespan left") + " (!)") if warn else ""),
 		"summary": tr("When age reaches lifespan, this life ends."),
 		"body": TooltipLayer.parse_body(tr("Every [[mua|season]] costs a quarter year of [[tho_nguyen|lifespan]].")),
 		"lines": Array(life.lines), "wiki": "tho_nguyen"}
@@ -2348,7 +3216,10 @@ func _arg_value(name: String, fallback: String) -> String:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE or what == NOTIFICATION_WM_CLOSE_REQUEST:
+	if what == NOTIFICATION_RESIZED:
+		_layout_right_rail.call_deferred()
+		_layout_bottom_toolbar.call_deferred()
+	elif what == NOTIFICATION_PREDELETE or what == NOTIFICATION_WM_CLOSE_REQUEST:
 		if _job.is_running():
 			_job.finish()
 		if session != null:
@@ -2571,12 +3442,10 @@ func _demo_person_and_fight(dir: String, tag: String) -> void:
 	if bubble != null:
 		await _click(bubble.get_global_rect().get_center())
 		await _frames(5)
-		if not _person_open() and _people_list.visible:
-			var want: String = str(GameQuery.person(session, pick).get("name", ""))
-			for b in _people_list.get_children():
-				if str(b.text).begins_with(want + " ·"):
-					await _click(b.get_global_rect().get_center())
-					break
+		if not _person_open() and _panel.visible and _panel.mode() == "people":
+			var link := _panel.find_child("NameLink_" + pick, true, false) as Control
+			if link != null and link.is_visible_in_tree():
+				await _click(link.get_global_rect().get_center())
 			await _frames(5)
 	if not _person_open():
 		_open_person(pick, _end_turn)
@@ -2958,6 +3827,8 @@ func _clickable_known_place() -> String:
 	for p in GameQuery.known_places(session):
 		if bool(p.here):
 			continue
+		if _map.is_place_hidden({"id": str(p.id), "kind": str(p.get("kind", "")), "rec": p}):
+			continue
 		var at: Vector2 = _map.global_position + _map.tile_to_local(Vector2i(int(p.tile[0]), int(p.tile[1])))
 		var covered: bool = false
 		for b in _map.visible_bubbles():
@@ -3060,6 +3931,7 @@ func _refresh_outliner() -> void:
 	# the player's setting wins; the compact layout only collapses it while the setting has never been touched
 	_outliner.set_open(bool(_settings.value("outliner_open")) and not (compact and not _settings_touched("outliner_open")))
 	_outliner.show_view(GameQuery.outliner(session, _pins.pins(_world_key())))
+	_layout_right_rail.call_deferred()
 
 
 func _settings_touched(key: String) -> bool:
@@ -3105,3 +3977,4 @@ func _set_zones_shown(on: bool) -> void:
 	var note: Node = get_node_or_null("GreyboxNote")
 	if note is Control:
 		(note as Control).visible = on and (note as Label).text != ""
+	_mode_legend.visible = on and (_active_map_mode == "development" or _active_map_mode == "goods")

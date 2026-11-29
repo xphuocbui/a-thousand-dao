@@ -10,6 +10,8 @@ extends PanelContainer
 
 ## A window asked for a session command; the map screen runs it as a job and calls [method refresh] after.
 signal action_requested(kind: String, action: String, args: Array)
+## A window became active (through open, back, forward, or refresh).
+signal shown(kind: String, subject: String)
 ## The host was closed.
 signal closed
 ## A window kind the host does not have was asked for (e.g. a full screen the map screen owns).
@@ -44,15 +46,18 @@ func _init() -> void:
 	box.add_theme_constant_override("separation", 6)
 	add_child(box)
 	var frame := HBoxContainer.new()
+	frame.add_theme_constant_override("separation", 4)
 	box.add_child(frame)
 	_back.text = "<"
 	_back.accessibility_name = tr("Back")
 	TooltipLayer.set_tip(_back, tr("Back (Alt+←)"))
+	_style_chrome_button(_back)
 	_back.pressed.connect(back)
 	frame.add_child(_back)
 	_fwd.text = ">"
 	_fwd.accessibility_name = tr("Forward")
 	TooltipLayer.set_tip(_fwd, tr("Forward (Alt+→)"))
+	_style_chrome_button(_fwd)
 	_fwd.pressed.connect(forward)
 	frame.add_child(_fwd)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -60,11 +65,55 @@ func _init() -> void:
 	_title.clip_text = true
 	frame.add_child(_title)
 	_close.text = "×"
+	_close.accessibility_name = tr("Close")
 	TooltipLayer.set_tip(_close, tr("Close (Esc)"))
+	_style_chrome_button(_close)
 	_close.pressed.connect(close_panel)
 	frame.add_child(_close)
 	_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(_holder)
+
+
+## Styles header chrome icon buttons (<, >, ×) as uniform carved rosewood and antique-brass buttons in all states,
+## including disabled, so history arrows match the close button instead of fading into pale rectangles on parchment.
+static func _style_chrome_button(b: Button) -> void:
+	b.custom_minimum_size = Vector2(30, 30)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color("#2A1A12")
+	normal.border_color = Illustrated.BRASS
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(3)
+	normal.content_margin_left = 4.0
+	normal.content_margin_right = 4.0
+	normal.content_margin_top = 2.0
+	normal.content_margin_bottom = 2.0
+	normal.shadow_color = Color(0.06, 0.03, 0.02, 0.35)
+	normal.shadow_size = 1
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color("#3B251A")
+	hover.border_color = Color("#E6C882")
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color("#1C110B")
+	pressed.border_color = Illustrated.BRASS
+	pressed.content_margin_top = 3.0
+	pressed.content_margin_bottom = 1.0
+	var disabled := normal.duplicate() as StyleBoxFlat
+	disabled.bg_color = Color("#241710")
+	disabled.border_color = Illustrated.SEPIA
+	disabled.shadow_size = 0
+	b.add_theme_stylebox_override(&"normal", normal)
+	b.add_theme_stylebox_override(&"hover", hover)
+	b.add_theme_stylebox_override(&"pressed", pressed)
+	b.add_theme_stylebox_override(&"hover_pressed", pressed)
+	b.add_theme_stylebox_override(&"disabled", disabled)
+	b.add_theme_stylebox_override(&"focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER))
+	b.add_theme_color_override(&"font_color", Illustrated.BONE)
+	b.add_theme_color_override(&"font_hover_color", Color("#F6ECD4"))
+	b.add_theme_color_override(&"font_focus_color", Illustrated.BONE)
+	b.add_theme_color_override(&"font_pressed_color", Illustrated.BRASS)
+	b.add_theme_color_override(&"font_hover_pressed_color", Illustrated.BRASS)
+	b.add_theme_color_override(&"font_disabled_color", Color("#9E8E72"))
 
 
 ## Adds window [param w] under its kind.
@@ -225,6 +274,7 @@ func _show(kind: String, subject: String, section: String) -> bool:
 	w.show_view(v, section, bool(is_locked.call()))
 	_title.text = w.window_title(v)
 	accessibility_name = _title.text
+	shown.emit(kind, subject)
 	return true
 
 

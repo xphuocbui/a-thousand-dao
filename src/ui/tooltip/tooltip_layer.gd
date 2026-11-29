@@ -30,6 +30,12 @@ var busy: Callable = func() -> bool: return false
 
 ## The input action that opens the focused element's tooltip (Q and F2 by default; rebindable through the InputMap).
 const ACTION := &"tooltip_open"
+## Minimum top Y coordinate so tooltips anchored near the Z1 top bar never overlap Z1 (BAR_TOP 16 + bar height 56 + 2 px clearance).
+const TOP_BAR_SAFE_Y := 74.0
+## Narrow-viewport threshold below which clamped deep child tooltips cascade so ancestor headers stay clickable.
+const NARROW_CASCADE_WIDTH := 1450.0
+const CASCADE_STEP_X := 24.0
+const CASCADE_STEP_Y := 28.0
 
 var _width: float = 340.0
 var _margin: float = 16.0
@@ -285,8 +291,9 @@ func _sync() -> void:
 		if focus_back != null:
 			focus_back.grab_focus()
 	for i in n:
-		var mark: Label = _views[i].get_meta(&"lock_mark")
-		mark.visible = bool(chain.levels[i].locked)
+		var mark: Control = _views[i].get_meta(&"lock_mark") as Control
+		if mark != null:
+			mark.visible = bool(chain.levels[i].locked)
 	_place_all()
 
 
@@ -303,78 +310,164 @@ func _identity(i: int) -> String:
 
 func _build_view(i: int) -> Control:
 	var c: Dictionary = chain.levels[i].content
+	var content_w: float = maxf(120.0, _width - 24.0)
+	var inner_w: float = maxf(120.0, _width - 36.0)
 	var panel := PanelContainer.new()
 	panel.theme_type_variation = &"TooltipPanel"   # the parchment card (art bible 7.10); plain when no theme is set
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	panel.focus_mode = Control.FOCUS_ALL
 	panel.custom_minimum_size = Vector2(_width, 0)
+	panel.size.x = _width
 	panel.accessibility_name = str(c.get("title", ""))
 	panel.accessibility_description = str(c.get("summary", ""))
 	var box := VBoxContainer.new()
+	box.add_theme_constant_override(&"separation", 5)
+	box.size.x = content_w
 	panel.add_child(box)
 	var head := HBoxContainer.new()
+	head.add_theme_constant_override(&"separation", 8)
+	head.size.x = content_w
 	box.add_child(head)
 	var title := Label.new()
+	title.name = "TooltipTitle"
 	title.text = str(c.get("title", ""))
+	title.theme_type_variation = &"RowLabel"
+	title.add_theme_font_size_override(&"font_size", 16)
+	title.add_theme_color_override(&"font_color", Illustrated.INK)
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.size.x = content_w
 	head.add_child(title)
+	var lock_pill := PanelContainer.new()
+	lock_pill.name = "LockBadge"
+	lock_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lock_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lock_sb := StyleBoxFlat.new()
+	lock_sb.bg_color = Color("#2A1A12")
+	lock_sb.border_color = Illustrated.BRASS
+	lock_sb.set_border_width_all(1)
+	lock_sb.set_corner_radius_all(3)
+	lock_sb.content_margin_left = 6.0
+	lock_sb.content_margin_right = 6.0
+	lock_sb.content_margin_top = 1.0
+	lock_sb.content_margin_bottom = 1.0
+	lock_pill.add_theme_stylebox_override(&"panel", lock_sb)
 	var mark := Label.new()
-	mark.text = tr("locked")
-	mark.add_theme_font_size_override(&"font_size", 14)
-	mark.add_theme_color_override(&"font_color", Color("#84191B"))   # cinnabar on parchment (art bible Section 4)
-	mark.visible = false
-	head.add_child(mark)
-	panel.set_meta(&"lock_mark", mark)
-	for k in ["fact", "summary"]:
-		if str(c.get(k, "")) != "":
-			var l := Label.new()
-			l.text = str(c.get(k))
-			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			l.custom_minimum_size = Vector2(_width - 24, 0)
-			if k == "fact":
-				l.modulate = Color(1.0, 0.92, 0.7)
-			box.add_child(l)
+	mark.name = "LockLabel"
+	mark.text = tr("Locked")
+	mark.add_theme_font_size_override(&"font_size", 12)
+	mark.add_theme_color_override(&"font_color", Illustrated.BONE)
+	lock_pill.add_child(mark)
+	lock_pill.visible = false
+	head.add_child(lock_pill)
+	panel.set_meta(&"lock_mark", lock_pill)
+	var fact_text: String = str(c.get("fact", ""))
+	if fact_text != "":
+		var fact_lbl := Label.new()
+		fact_lbl.name = "TooltipFact"
+		fact_lbl.text = fact_text
+		fact_lbl.theme_type_variation = &"RowLabel"
+		fact_lbl.add_theme_font_size_override(&"font_size", 14)
+		fact_lbl.add_theme_color_override(&"font_color", Illustrated.GILT)   # warm dark sepia on parchment (>= 6.2:1)
+		fact_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		fact_lbl.custom_minimum_size = Vector2(content_w, 0)
+		fact_lbl.size.x = content_w
+		box.add_child(fact_lbl)
+	var summary_text: String = str(c.get("summary", ""))
 	var body: Array = Array(c.get("body", []))
-	var focusables: Array = []
-	if not body.is_empty():
-		var flow := HFlowContainer.new()
-		flow.custom_minimum_size = Vector2(_width - 24, 0)
-		# No gap of its own: the spaces of the text are kept in the word labels, so punctuation hugs a highlighted word.
-		flow.add_theme_constant_override(&"h_separation", 0)
-		box.add_child(flow)
-		var wiki_level: bool = chain.is_wiki_level(i)
-		for seg in body:
-			if seg is Dictionary:
-				var w := LinkButton.new()
-				w.text = str(seg.get("text", "")) + (" ↗" if wiki_level else "")
-				LinkStyle.apply(w, str(seg.get("kind", LinkStyle.kind_of_key(str(seg.get("key", ""))))), str(seg.get("variant", "")), "paper")
-				w.focus_mode = Control.FOCUS_ALL
-				w.set_meta(WORD_META, str(seg.get("key", "")))
-				w.accessibility_description = tr("opens in the wiki") if wiki_level else tr("has details: Q")
-				w.pressed.connect(_press_word.bind(w, false))
-				flow.add_child(w)
-				focusables.append(w)
-			else:
-				for word in _words_with_spaces(str(seg)):
-					var l := Label.new()
-					l.text = word
-					flow.add_child(l)
 	var lines: Array = Array(c.get("lines", []))
-	if not lines.is_empty():
-		box.add_child(HSeparator.new())
-		for line in lines:
-			var l := Label.new()
-			l.text = str(line)
-			l.add_theme_font_size_override(&"font_size", 14)
-			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			l.custom_minimum_size = Vector2(_width - 24, 0)
-			box.add_child(l)
-	if str(c.get("wiki", "")) != "":
+	var wiki_key: String = str(c.get("wiki", ""))
+	var has_scroll_body: bool = summary_text != "" or not body.is_empty() or not lines.is_empty()
+	var has_body_content: bool = has_scroll_body or wiki_key != ""
+	if has_body_content:
+		var divider := ColorRect.new()
+		divider.name = "HeaderDivider"
+		divider.color = Illustrated.BRASS_DIM   # #8A6D3B crisp 1px antique-brass hairline
+		divider.custom_minimum_size = Vector2(0, 1)
+		divider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(divider)
+	var focusables: Array = []
+	if has_scroll_body:
+		var body_scroll := ScrollContainer.new()
+		body_scroll.name = "BodyScroll"
+		body_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		body_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		body_scroll.follow_focus = true
+		body_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		body_scroll.custom_minimum_size = Vector2(content_w, 0)
+		body_scroll.size.x = content_w
+		body_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
+		box.add_child(body_scroll)
+		var body_box := VBoxContainer.new()
+		body_box.name = "BodyContent"
+		body_box.add_theme_constant_override(&"separation", 5)
+		body_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		body_box.size.x = inner_w
+		body_scroll.add_child(body_box)
+		panel.set_meta(&"body_scroll", body_scroll)
+		panel.set_meta(&"body_box", body_box)
+		if summary_text != "":
+			var summary_lbl := Label.new()
+			summary_lbl.name = "TooltipSummary"
+			summary_lbl.text = summary_text
+			summary_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
+			summary_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			summary_lbl.custom_minimum_size = Vector2(inner_w, 0)
+			summary_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			summary_lbl.size.x = inner_w
+			body_box.add_child(summary_lbl)
+		if not body.is_empty():
+			var flow := HFlowContainer.new()
+			flow.custom_minimum_size = Vector2(inner_w, 0)
+			flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			flow.size.x = inner_w
+			# No gap of its own: the spaces of the text are kept in the word labels, so punctuation hugs a highlighted word.
+			flow.add_theme_constant_override(&"h_separation", 0)
+			body_box.add_child(flow)
+			var wiki_level: bool = chain.is_wiki_level(i)
+			for seg in body:
+				if seg is Dictionary:
+					var w := LinkButton.new()
+					w.text = str(seg.get("text", "")) + (" ↗" if wiki_level else "")
+					LinkStyle.apply(w, str(seg.get("kind", LinkStyle.kind_of_key(str(seg.get("key", ""))))), str(seg.get("variant", "")), "paper")
+					w.focus_mode = Control.FOCUS_ALL
+					w.set_meta(WORD_META, str(seg.get("key", "")))
+					w.accessibility_description = tr("opens in the wiki") if wiki_level else tr("has details: Q")
+					w.pressed.connect(_press_word.bind(w, false))
+					flow.add_child(w)
+					focusables.append(w)
+				else:
+					for word in _words_with_spaces(str(seg)):
+						var l := Label.new()
+						l.text = word
+						l.add_theme_color_override(&"font_color", Illustrated.INK)
+						flow.add_child(l)
+		if not lines.is_empty():
+			if summary_text != "" or not body.is_empty():
+				var sub_div := ColorRect.new()
+				sub_div.name = "LinesDivider"
+				sub_div.color = Color(Illustrated.BRASS_DIM, 0.55)
+				sub_div.custom_minimum_size = Vector2(0, 1)
+				sub_div.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				sub_div.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				body_box.add_child(sub_div)
+			for line in lines:
+				var l := Label.new()
+				l.text = str(line)
+				l.add_theme_font_size_override(&"font_size", 14)
+				l.add_theme_color_override(&"font_color", Illustrated.INK)
+				l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				l.custom_minimum_size = Vector2(inner_w, 0)
+				l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				l.size.x = inner_w
+				body_box.add_child(l)
+	if wiki_key != "":
 		var wiki := Button.new()
+		wiki.name = "WikiButton"
 		wiki.text = tr("Open in wiki")
 		wiki.size_flags_horizontal = Control.SIZE_SHRINK_CENTER   # a wood plaque on the card (art bible 7.12)
-		wiki.pressed.connect(func(): wiki_requested.emit(str(c.get("wiki"))))
+		wiki.pressed.connect(func(): wiki_requested.emit(wiki_key))
 		box.add_child(wiki)
 		focusables.append(wiki)
 	# Tab and Shift+Tab move between the highlighted words and wrap around inside the tooltip.
@@ -433,35 +526,131 @@ func _focus_into(i: int) -> void:
 		(buttons[0] if not buttons.is_empty() else view(i)).grab_focus()
 
 
-## Places every level beside what it describes, inside the edge margin, never over it: the root beside its source,
-## each child beside its parent (right first, then left).
+## Caps a tooltip card's scrollable body height so tall breakdowns fit inside [param max_total_h] (keeping header and
+## "Open in wiki" visible on screen at 720p); compact tooltips that already fit stay unscrollable with exact height.
+func _fit_view_height(panel: Control, max_total_h: float) -> void:
+	if not panel.has_meta(&"body_scroll") or not panel.has_meta(&"body_box"):
+		return
+	var scroll: ScrollContainer = panel.get_meta(&"body_scroll") as ScrollContainer
+	var body_box: Control = panel.get_meta(&"body_box") as Control
+	if scroll == null or body_box == null:
+		return
+	if max_total_h <= 0.0:
+		if scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED or not is_equal_approx(scroll.custom_minimum_size.y, 0.0):
+			scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+			scroll.custom_minimum_size.y = 0.0
+			scroll.update_minimum_size()
+			panel.update_minimum_size()
+		return
+	# Compute chrome height directly without toggling scroll.visible (hiding BodyScroll destroys keyboard focus on child LinkButtons).
+	var chrome_h: float = 0.0
+	var sb: StyleBox = panel.get_theme_stylebox(&"panel")
+	if sb != null:
+		chrome_h += sb.get_margin(SIDE_TOP) + sb.get_margin(SIDE_BOTTOM)
+	var box: Control = scroll.get_parent() as Control
+	if box != null:
+		var sep: float = float(box.get_theme_constant(&"separation"))
+		var visible_cnt: int = 0
+		for child in box.get_children():
+			if child is Control and (child as Control).visible:
+				visible_cnt += 1
+				if child != scroll:
+					chrome_h += (child as Control).get_combined_minimum_size().y
+		chrome_h += sep * float(maxi(0, visible_cnt - 1))
+	if not panel.has_meta(&"body_measured") or body_box.get_combined_minimum_size().y <= 0.0:
+		body_box.update_minimum_size()
+		panel.set_meta(&"body_measured", true)
+	var content_h: float = body_box.get_combined_minimum_size().y
+	var max_body_h: float = maxf(48.0, max_total_h - chrome_h)
+	var target_mode: ScrollContainer.ScrollMode = ScrollContainer.SCROLL_MODE_AUTO if content_h > max_body_h + 0.5 else ScrollContainer.SCROLL_MODE_DISABLED
+	var target_min_y: float = max_body_h if target_mode == ScrollContainer.SCROLL_MODE_AUTO else 0.0
+	if scroll.vertical_scroll_mode != target_mode or not is_equal_approx(scroll.custom_minimum_size.y, target_min_y):
+		scroll.vertical_scroll_mode = target_mode
+		scroll.custom_minimum_size.y = target_min_y
+		scroll.update_minimum_size()
+		panel.update_minimum_size()
+
+
+## Places every level beside what it describes, inside the edge margin and below the Z1 top bar, never over it:
+## the root beside its source, each child beside its parent (right first, then left, cascading on narrow viewports).
 func _place_all() -> void:
-	var area := Rect2(Vector2(_margin, _margin), size - Vector2(_margin, _margin) * 2.0)
+	var top_y: float = maxf(_margin, TOP_BAR_SAFE_Y)
+	var vp_sz: Vector2 = size
+	if (vp_sz.x <= 0.0 or vp_sz.y <= 0.0) and is_inside_tree():
+		vp_sz = get_viewport_rect().size
+	var area := Rect2(Vector2(_margin, top_y), Vector2(maxf(0.0, vp_sz.x - _margin * 2.0), maxf(0.0, vp_sz.y - top_y - _margin)))
+	var placed: Array = []
 	for i in _views.size():
 		var v: Control = _views[i]
+		_fit_view_height(v, area.size.y)
 		v.size = v.get_combined_minimum_size()
 		var anchor: Rect2
 		if i == 0:
 			anchor = _root_source.get_global_rect() if _root_source != null and is_instance_valid(_root_source) else Rect2(get_global_mouse_position(), Vector2.ONE)
 		else:
-			anchor = (_views[i - 1] as Control).get_global_rect()
+			anchor = placed[i - 1]
 			var src_word: String = str(chain.levels[i].source)
 			for w in words(i - 1):
 				if str(w.get_meta(WORD_META, "")) == src_word:
 					anchor = Rect2(Vector2(anchor.position.x, (w as Control).get_global_rect().position.y), Vector2(anchor.size.x, (w as Control).size.y))
-		v.global_position = _beside(anchor, v.size, area, i == 0)
+		v.global_position = _beside(anchor, v.size, area, i == 0, placed)
+		placed.append(Rect2(v.global_position, v.size))
 
 
-static func _beside(anchor: Rect2, sz: Vector2, area: Rect2, allow_vertical: bool) -> Vector2:
+static func _overlaps_any(r: Rect2, rects: Array) -> bool:
+	for e in rects:
+		if (e as Rect2).intersects(r):
+			return true
+	return false
+
+
+static func _overlaps_any_header(r: Rect2, rects: Array) -> bool:
+	for e in rects:
+		var er: Rect2 = e
+		var hdr := Rect2(er.position, Vector2(er.size.x, minf(er.size.y, CASCADE_STEP_Y)))
+		if hdr.intersects(r):
+			return true
+	return false
+
+
+static func _beside(anchor: Rect2, sz: Vector2, area: Rect2, allow_vertical: bool, existing: Array = []) -> Vector2:
 	var gap: float = 6.0
-	var y: float = clampf(anchor.position.y, area.position.y, maxf(area.position.y, area.end.y - sz.y))
-	if anchor.end.x + gap + sz.x <= area.end.x:
-		return Vector2(anchor.end.x + gap, y)
-	if anchor.position.x - gap - sz.x >= area.position.x:
-		return Vector2(anchor.position.x - gap - sz.x, y)
+	var max_x: float = maxf(area.position.x, area.end.x - sz.x)
+	var max_y: float = maxf(area.position.y, area.end.y - sz.y)
+	var y: float = clampf(anchor.position.y, area.position.y, max_y)
+	var right_fits: bool = anchor.end.x + gap + sz.x <= area.end.x
+	var left_fits: bool = anchor.position.x - gap - sz.x >= area.position.x
+	var right_pos := Vector2(anchor.end.x + gap, y)
+	var left_pos := Vector2(anchor.position.x - gap - sz.x, y)
+	if right_fits and not _overlaps_any(Rect2(right_pos, sz), existing):
+		return right_pos
+	if left_fits and not _overlaps_any(Rect2(left_pos, sz), existing):
+		return left_pos
 	if allow_vertical:
-		var x: float = clampf(anchor.position.x, area.position.x, maxf(area.position.x, area.end.x - sz.x))
+		var x: float = clampf(anchor.position.x, area.position.x, max_x)
 		if anchor.position.y - gap - sz.y >= area.position.y:
 			return Vector2(x, anchor.position.y - gap - sz.y)
-		return Vector2(x, minf(anchor.end.y + gap, area.end.y - sz.y))
-	return Vector2(clampf(anchor.end.x + gap, area.position.x, maxf(area.position.x, area.end.x - sz.x)), y)
+		return Vector2(x, clampf(anchor.end.y + gap, area.position.y, max_y))
+	var narrow: bool = area.size.x < NARROW_CASCADE_WIDTH
+	if not narrow:
+		if right_fits:
+			return right_pos
+		if left_fits:
+			return left_pos
+		return Vector2(clampf(anchor.end.x + gap, area.position.x, max_x), y)
+	var pos: Vector2
+	if right_fits:
+		pos = right_pos
+	elif left_fits:
+		pos = left_pos
+	else:
+		pos = Vector2(clampf(anchor.position.x, area.position.x, max_x), y)
+	var check_rects: Array = existing if not existing.is_empty() else [anchor]
+	var steps: int = 0
+	while steps <= check_rects.size() and _overlaps_any_header(Rect2(pos, sz), check_rects):
+		steps += 1
+		pos = Vector2(
+			clampf(pos.x + CASCADE_STEP_X, area.position.x, max_x),
+			clampf(pos.y + CASCADE_STEP_Y, area.position.y, max_y)
+		)
+	return pos

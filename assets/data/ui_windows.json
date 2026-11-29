@@ -11,7 +11,7 @@
   "menu": {"_doc": "The game menu (src/ui/windows/game_menu.gd). banner: the painting over the main page (a place-catalogue painting).", "banner": "res://assets/art/places/5.webp"},
   "illustrated": {"_doc": "The illustrated windows (round-3 mock-ups, user 2026-11-24; src/ui/windows/illustrated.gd). element_colours: the linh căn gauge fills; element_icons: a technique card's icon by its first element when it has no painted icon of its own; vital_icons: the vitals tiles; talent_icons: the Thiên phú tiles (absent: no icon).",
     "element_colours": {"moc": "#3E9F62", "hoa": "#C8452E", "tho": "#B98A3E", "kim": "#D8C27A", "thuy": "#4C79C8"},
-    "element_icons": {"moc": "status/buff_earth.png", "hoa": "status/buff_fire.png", "tho": "status/buff_earth.png", "kim": "status/buff_metal.png", "thuy": "status/buff_water.png"},
+    "element_icons": {"moc": "status/buff_wood.png", "hoa": "status/buff_fire.png", "tho": "status/buff_earth.png", "kim": "status/buff_metal.png", "thuy": "status/buff_water.png"},
     "vital_icons": {"health": "hud/res_lifespan.png", "linh_luc": "hud/res_cultivation.png", "than_thuc": "hud/res_renown.png", "vitality": "hud/res_rating.png"},
     "talent_icons": {"ngo_tinh": "ui/tp_ngo_tinh.png", "can_cot": "ui/tp_can_cot.png", "than_hon": "ui/tp_than_hon.png", "khi_van": "ui/tp_khi_van.png", "dao_tam": "ui/tp_dao_tam.png", "mi_luc": "ui/tp_mi_luc.png"}},
   "settings": {
@@ -27,6 +27,7 @@
     "lock_click": {"default": true},
     "letter_hotkeys": {"default": true},
     "borders": {"default": true},
+    "fight_formation_diagram": {"default": true},
     "outliner_open": {"default": true}
   },
   "rarity_words": {"_doc": "The six rarity ranks' words (design/gdd/item-database.md Formulas A; Open Question 13 closed 2026-11-12); the art bible: the word always shows beside the rarity colour.", "1": "Phàm", "2": "Hạ", "3": "Trung", "4": "Thượng", "5": "Cực", "6": "Thánh"},

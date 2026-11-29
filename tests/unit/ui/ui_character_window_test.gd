@@ -390,3 +390,384 @@ func test_traits_view_renders_all_ten_kinds_and_scoped_lines() -> void:
 			assert_true((r as Dictionary).has(k), "trait row has %s" % k)
 		var chip: PanelContainer = auto_free(Illustrated.trait_chip(r))
 		assert_true(chip != null)
+
+
+# --- UI Art & Polish Pass: TIES contrast, top-cropped portraits, Vitals/Variant roots, 720p compact, Formations ---
+
+func test_ties_links_use_dark_high_contrast_colors_on_parchment() -> void:
+	var gd := game_data()
+	LinkStyle.configure(gd.file("ui_hud").get("link_styles", {}))
+	var v := _other()
+	v.person.ties = [
+		{"partner_id": "p_e", "partner": "Hạng Dạ Bội", "kinds": ["enmity"], "portrait": {}},
+		{"partner_id": "p_f", "partner": "Lâm Dã Hạc", "kinds": ["friend"], "portrait": {}},
+		{"partner_id": "p_r", "partner": "Cố Lăng Sương", "kinds": ["rival"], "portrait": {}},
+	]
+	var w := _window(v)
+	var e_link: LinkButton = _find(w, "TieLink_p_e") as LinkButton
+	var f_link: LinkButton = _find(w, "TieLink_p_f") as LinkButton
+	var r_link: LinkButton = _find(w, "TieLink_p_r") as LinkButton
+	assert_true(e_link != null and f_link != null and r_link != null, "all tie links exist")
+	assert_eq(e_link.get_theme_color(&"font_color"), Color("#8E1B2A"), "enmity uses dark hostile crimson on parchment")
+	assert_eq(f_link.get_theme_color(&"font_color"), Color("#1F6B3A"), "friend uses deep jade on parchment")
+	assert_eq(r_link.get_theme_color(&"font_color"), Color("#2B2118"), "rival/neutral uses iron-gall ink on parchment")
+	for lb in [e_link, f_link, r_link]:
+		var col: Color = (lb as LinkButton).get_theme_color(&"font_color")
+		assert_true(col.get_luminance() < 0.40, "dark ink/semantic link on light parchment (never pale white): %s" % col.to_html())
+	assert_true(e_link.get_theme_color(&"font_color").srgb_to_linear().get_luminance() < 0.12, "hostile crimson has >= 4.5:1 WCAG contrast on parchment")
+	assert_true(r_link.get_theme_color(&"font_color").srgb_to_linear().get_luminance() < 0.05, "neutral iron-gall ink has >= 9:1 WCAG contrast on parchment")
+
+
+func test_portrait_frame_top_crops_tall_portraits_from_y_zero() -> void:
+	var tall_img := Image.create(400, 600, false, Image.FORMAT_RGB8)
+	var tall_tex := ImageTexture.create_from_image(tall_img)
+	var frame: PanelContainer = auto_free(Illustrated.portrait_frame(tall_tex, Vector2(204, 204)))
+	var art: TextureRect = frame.find_child("Art", true, false) as TextureRect
+	assert_true(art != null, "portrait frame has Art TextureRect")
+	assert_true(art.texture is AtlasTexture, "tall portrait in shorter frame uses top-cropped AtlasTexture")
+	var at := art.texture as AtlasTexture
+	assert_eq(at.region.position.y, 0.0, "crop is anchored at top (y = 0) so heads are never cut off")
+	assert_near(at.region.size.x, 400.0, 0.5)
+	assert_near(at.region.size.y, 400.0, 0.5, "square inner frame crops to 400x400 upper region")
+	# Landscape art should not be vertically top-cropped into an AtlasTexture when top_crop is false
+	var wide_tex := ImageTexture.create_from_image(Image.create(600, 300, false, Image.FORMAT_RGB8))
+	var wide_frame: PanelContainer = auto_free(Illustrated.framed(wide_tex, Vector2(304, 154)))
+	var wide_art: TextureRect = wide_frame.find_child("Art", true, false) as TextureRect
+	assert_eq(wide_art.texture, wide_tex, "landscape painting keeps original texture")
+
+
+func test_vitals_short_labels_large_numbers_and_variant_root_row() -> void:
+	var v := _view()
+	v["vitals"] = [
+		{"key": "health", "label": "Health (khí huyết)", "value": 56407.0, "max": 56407.0},
+		{"key": "dan_doc", "label": "Pill toxicity (đan độc)", "value": 12.0, "note": "pills −12 %"},
+		{"key": "backlash", "label": "Heart demon (tâm ma)", "value": 5.0, "note": "backlash 8 %"},
+	]
+	v.roots["variants"] = [{"id": "bang", "name": "Ice [Băng]", "purity": 19.1, "origin": "transmutation", "lines": ["+19.1% cold damage"]}]
+	v.breakdowns["health"] = {"total": 56407.0, "lines": ["base = 56407"]}
+	var w := _window(v)
+	var hp_tile: PanelContainer = _find(w, "Vital_health") as PanelContainer
+	assert_true(hp_tile != null)
+	assert_eq((hp_tile.find_child("TileLabel", true, false) as Label).text, "Health", "concise tile label")
+	assert_eq((hp_tile.find_child("TileValue", true, false) as Label).text, "56,407 / 56,407", "large vital fits cleanly without ellipsis")
+	assert_eq((hp_tile.find_child("TileValue", true, false) as Label).text_overrun_behavior, TextServer.OVERRUN_NO_TRIMMING)
+	var hp_tip: Dictionary = hp_tile.get_meta(TooltipLayer.META, {})
+	assert_eq(str(hp_tip.get("title", "")), "Health (khí huyết)", "full Hán-Việt label preserved in tooltip")
+	assert_eq(((_find(w, "Vital_dan_doc") as Node).find_child("TileLabel", true, false) as Label).text, "Pill toxicity")
+	assert_eq(((_find(w, "Vital_backlash") as Node).find_child("TileLabel", true, false) as Label).text, "Heart demon")
+	var vcard: PanelContainer = _find(w, "Variant_bang") as PanelContainer
+	assert_true(vcard != null, "variant spirit root gets its own dedicated full-width card")
+	assert_eq(vcard.size_flags_horizontal, Control.SIZE_EXPAND_FILL)
+	assert_true(str(vcard.accessibility_name).contains("Ice [Băng]") and str(vcard.accessibility_name).contains("transmutation"))
+
+
+func test_compact_720p_layout_scales_portrait_and_keeps_roots_and_vitals_side_by_side() -> void:
+	var w: CharacterWindow = auto_free(CharacterWindow.new())
+	w.compact = true
+	add_child(w)
+	w.show_view(_view(), "", false)
+	var left: Control = _find(w, "LeftColumn") as Control
+	var portrait: Control = _find(w, "Portrait") as Control
+	var mid: Node = _find(w, "RootsAndVitals")
+	var empty_traits: Node = _find(w, "EmptyTraitsRow")
+	var can_cot_lbl: Label = (_find(w, "Talent_can_cot") as Node).find_child("TileLabel", true, false) as Label
+	assert_true(left != null and left.custom_minimum_size.x <= 180.0, "compact portrait column scales down cleanly")
+	assert_true(portrait != null and portrait.custom_minimum_size.y <= 120.0, "compact portrait shrinks so Thiên phú & Vitals fit above the fold")
+	assert_true(mid is HBoxContainer, "compact layout keeps Linh căn and Vitals side by side above the fold")
+	assert_true(empty_traits is HBoxContainer, "empty TRAITS collapses into a slim 1-line compact row at 720p")
+	assert_true(can_cot_lbl != null and can_cot_lbl.text == "Căn cốt" and can_cot_lbl.text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING,
+		"Căn cốt label never truncates to Căn cố at 720p")
+
+
+func test_header_omits_redundant_duplicate_character_name() -> void:
+	for v in [_view(), _other()]:
+		var w := _window(v)
+		var meta: Node = _find(w, "HeaderMeta")
+		assert_true(meta != null, "HeaderMeta row exists")
+		for l in meta.find_children("*", "Label", true, false):
+			assert_false((l as Label).text.contains(str(v.name)), "header meta omits duplicate character name: %s" % (l as Label).text)
+
+
+func test_tiered_talent_medallions_render_roman_numeral_micro_badges() -> void:
+	var gd := game_data()
+	var nt := {
+		"personality": ["brave"],
+		"upbringing": "sect_raised",
+		"talent": [{"id": "steady_heart", "tier": 3}, {"id": "keen_soul", "tier": 2}, {"id": "quick_minded", "tier": 1}],
+	}
+	var trait_rows: Array = GameQuery.traits_view(gd, nt)
+	# Verify on NPC Interact tab
+	var npc_v := _other()
+	npc_v["traits"] = trait_rows
+	var w_npc := _window(npc_v)
+	var expected := {"steady_heart": "III", "keen_soul": "II", "quick_minded": "I"}
+	for tid in expected:
+		var chip: PanelContainer = _find(w_npc, "TraitChip_" + tid) as PanelContainer
+		assert_true(chip != null, "NPC trait chip exists: %s" % tid)
+		var badge: PanelContainer = chip.find_child("TierBadge", true, false) as PanelContainer
+		var lbl: Label = chip.find_child("TierLabel", true, false) as Label
+		assert_true(badge != null and lbl != null, "tiered talent has micro-badge: %s" % tid)
+		assert_eq(lbl.text, str(expected[tid]), "Roman numeral matches tier for %s" % tid)
+		var sb: StyleBoxFlat = badge.get_theme_stylebox(&"panel") as StyleBoxFlat
+		assert_true(sb != null and sb.bg_color.r < 0.08 and sb.bg_color.g < 0.08 and sb.bg_color.b < 0.09,
+			"TierBadge uses Art Bible s7.6 near-black #0B0D10 plate")
+	# Untiered traits must NOT get a TierBadge
+	var brave_chip: PanelContainer = _find(w_npc, "TraitChip_brave") as PanelContainer
+	assert_true(brave_chip != null and brave_chip.find_child("TierBadge", true, false) == null, "personality trait has no tier badge")
+	# Also verify on Player Overview tab
+	var pv := _view()
+	pv["traits"] = trait_rows
+	var w_p := _window(pv)
+	var p_badge: Label = (_find(w_p, "TraitChip_steady_heart") as Node).find_child("TierLabel", true, false) as Label
+	assert_true(p_badge != null and p_badge.text == "III", "player Overview traits row also shows Roman tier pips")
+
+
+func test_formation_and_art_cards_expand_and_wrap_without_truncation() -> void:
+	var v := _view()
+	v["formations"] = _formations()
+	var w := _window(v)
+	w.open_tab("combat")
+	var f_card: Button = _find(w, "Formation_fx") as Button
+	var a_card: Button = _find(w, "Art_a1") as Button
+	var f_name: Label = f_card.find_child("FormationName", true, false) as Label
+	var a_name: Label = a_card.find_child("ArtName", true, false) as Label
+	var lay_btn: Button = _find(w, "LayToggle") as Button
+	assert_eq(f_name.autowrap_mode, TextServer.AUTOWRAP_WORD_SMART, "formation names wrap instead of ellipsizing")
+	assert_eq(a_name.autowrap_mode, TextServer.AUTOWRAP_WORD_SMART, "art names wrap instead of ellipsizing")
+	assert_eq((f_name.get_parent() as Control).size_flags_horizontal, Control.SIZE_EXPAND_FILL, "formation text column expands to fill card")
+	assert_eq((a_name.get_parent() as Control).size_flags_horizontal, Control.SIZE_EXPAND_FILL, "art text column expands to fill card")
+	assert_true(a_card.custom_minimum_size.y >= 72.0, "art card gives enough vertical room so 'in node 1' clears bottom border")
+	assert_true(lay_btn != null and lay_btn.size_flags_vertical == Control.SIZE_SHRINK_CENTER and lay_btn.custom_minimum_size.y <= 36.0,
+		"Lay when foreseen toggle is a compact brass-bordered plaque, not a stretched brick")
+
+
+func test_active_tab_shows_antique_brass_border_and_lit_wood_fill() -> void:
+	var w := _window(_view())
+	var ov: Button = _find(w, "Tab_overview") as Button
+	var ft: Button = _find(w, "Tab_fate") as Button
+	assert_true(ov != null and ft != null, "section tabs exist")
+	assert_true(ov.button_pressed and not ft.button_pressed, "Overview starts active")
+	var prs: StyleBoxFlat = ov.get_theme_stylebox(&"pressed") as StyleBoxFlat
+	var norm: StyleBoxFlat = ov.get_theme_stylebox(&"normal") as StyleBoxFlat
+	assert_true(prs != null and norm != null, "explicit active and inactive tab styleboxes set")
+	assert_eq(prs.border_color, Color("#C9A25A"), "active tab uses antique-brass #C9A25A highlight border")
+	assert_eq(prs.border_width_left, 2, "active tab border is crisp 2 px")
+	assert_eq(prs.bg_color, Color("#422819"), "active tab uses lit wood fill")
+	assert_eq(norm.border_width_left, 1, "inactive tab border stays 1 px")
+	w.open_tab("fate")
+	assert_true((_find(w, "Tab_fate") as Button).button_pressed, "opening Fate & life activates its tab")
+	assert_false((_find(w, "Tab_overview") as Button).button_pressed, "Overview deactivates")
+
+
+func test_open_cong_phap_chooser_highlights_target_slot_card_with_brass_rim() -> void:
+	var w := _window(_view())
+	(_find(w, "Change_aux_0") as Button).pressed.emit()
+	var active_card: PanelContainer = _find(w, "SlotCard_aux_0") as PanelContainer
+	var other_card: PanelContainer = _find(w, "SlotCard_main_0") as PanelContainer
+	var active_btn: Button = _find(w, "Change_aux_0") as Button
+	assert_true(active_card != null and other_card != null, "slot cards exist")
+	var act_sb: StyleBoxFlat = active_card.get_theme_stylebox(&"panel") as StyleBoxFlat
+	var oth_sb: StyleBoxFlat = other_card.get_theme_stylebox(&"panel") as StyleBoxFlat
+	assert_eq(act_sb.border_color, Color("#C9A25A"), "target slot card gets antique-brass border")
+	assert_eq(act_sb.border_width_left, 2, "target slot card border is 2 px")
+	assert_true(act_sb.bg_color.get_luminance() > oth_sb.bg_color.get_luminance(), "target slot card has subtle warm highlight")
+	assert_eq(oth_sb.border_width_left, 1, "non-target slot card keeps 1 px border")
+	var btn_sb: StyleBoxFlat = active_btn.get_theme_stylebox(&"normal") as StyleBoxFlat
+	assert_true(btn_sb != null and btn_sb.border_color == Color("#C9A25A") and btn_sb.border_width_left == 2,
+		"active slot Change button matches 2 px brass highlight")
+	assert_true(w.cancel_inline(), "Esc closes chooser")
+	var reset_sb: StyleBoxFlat = (_find(w, "SlotCard_aux_0") as PanelContainer).get_theme_stylebox(&"panel") as StyleBoxFlat
+	assert_eq(reset_sb.border_width_left, 1, "closing chooser clears slot card highlight")
+
+
+func test_fate_lifespan_breakdown_renders_aligned_label_and_value_columns() -> void:
+	var p_total: Dictionary = CharacterWindow.parse_breakdown_line("Thọ nguyên = 120")
+	assert_eq(p_total, {"label": "Thọ nguyên", "value": "120", "is_step": false})
+	var p_base: Dictionary = CharacterWindow.parse_breakdown_line("    Luyện Khí lifespan                 = 120")
+	assert_eq(p_base, {"label": "Luyện Khí lifespan", "value": "120", "is_step": true})
+	var p_add: Dictionary = CharacterWindow.parse_breakdown_line("    Longevity pill                     +20  -> 140")
+	assert_eq(p_add, {"label": "Longevity pill", "value": "+20 → 140", "is_step": true})
+	var p_mul: Dictionary = CharacterWindow.parse_breakdown_line("    Trait (+10.0%)                     x1.1  -> 154")
+	assert_eq(p_mul, {"label": "Trait (+10.0%)", "value": "×1.1 → 154", "is_step": true})
+
+	var v := _view()
+	v.breakdowns["lifespan"] = {
+		"total": 140.0,
+		"lines": [
+			"Thọ nguyên = 140",
+			"    Luyện Khí lifespan                 = 120",
+			"    Longevity pill                     +20  -> 140",
+		],
+	}
+	var w := _window(v)
+	w.open_tab("fate")
+	var bd_col: Node = _find(w, "LifespanBreakdown")
+	assert_true(bd_col != null and bd_col.get_child_count() == 3, "each breakdown line is its own aligned row")
+	var r0: HBoxContainer = _find(w, "LifespanBreakdownRow_0") as HBoxContainer
+	var r1: HBoxContainer = _find(w, "LifespanBreakdownRow_1") as HBoxContainer
+	var r2: HBoxContainer = _find(w, "LifespanBreakdownRow_2") as HBoxContainer
+	assert_eq((r0.find_child("BreakdownLabel", true, false) as Label).text, "Thọ nguyên")
+	assert_eq((r0.find_child("BreakdownValue", true, false) as Label).text, "140")
+	assert_eq((r1.find_child("BreakdownLabel", true, false) as Label).text, "Luyện Khí lifespan")
+	assert_eq((r1.find_child("BreakdownValue", true, false) as Label).text, "120")
+	assert_eq((r2.find_child("BreakdownLabel", true, false) as Label).text, "Longevity pill")
+	assert_eq((r2.find_child("BreakdownValue", true, false) as Label).text, "+20 → 140")
+	for r in [r0, r1, r2]:
+		var val_lbl: Label = (r as Node).find_child("BreakdownValue", true, false) as Label
+		assert_eq(val_lbl.horizontal_alignment, HORIZONTAL_ALIGNMENT_RIGHT, "breakdown values align cleanly in right column")
+
+
+func test_tab_of_maps_both_gear_and_equipment_to_equipment_tab() -> void:
+	assert_true(CharacterWindow.SECTIONS.has("gear"), "gear remains canonical section id")
+	assert_eq(CharacterWindow.tab_of("gear"), "equipment")
+	assert_eq(CharacterWindow.tab_of("equipment"), "equipment")
+	assert_eq(CharacterWindow.tab_of("Equipment"), "equipment")
+	assert_eq(CharacterWindow.tab_of("GEAR"), "equipment")
+	assert_eq(CharacterWindow.tab_of("dao_do"), "equipment")
+	assert_eq(CharacterWindow.tab_of("overview"), "overview")
+	assert_eq(CharacterWindow.tab_of("unknown"), "")
+	var w_eq: CharacterWindow = auto_free(CharacterWindow.new())
+	add_child(w_eq)
+	w_eq.show_view(_view(), "equipment", false)
+	assert_eq(w_eq.tab(), "equipment", "--open-window=character:equipment opens Equipment tab")
+	assert_true(w_eq.section_keys().has("gear"), "Equipment tab renders gear section")
+	assert_true((_find(w_eq, "Tab_equipment") as Button).button_pressed, "Equipment tab toggle is active")
+	var w_gear: CharacterWindow = auto_free(CharacterWindow.new())
+	add_child(w_gear)
+	w_gear.show_view(_view(), "gear", false)
+	assert_eq(w_gear.tab(), "equipment", "--open-window=character:gear also opens Equipment tab")
+	var w_jump := _window(_view())
+	assert_eq(w_jump.tab(), "overview")
+	w_jump.jump_to("equipment")
+	assert_eq(w_jump.tab(), "equipment", "jump_to('equipment') switches to Equipment tab")
+
+
+func test_character_gear_includes_icon_and_equipment_tab_displays_icon_tiles() -> void:
+	var c := TestFixtures.character({"hoa": 60}, 45, 0)
+	var s := _mini_session(c)
+	s.items = ItemFactory.new(game_data())
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 42
+	var sword: Dictionary = s.items.artifact(rng, 0, 1, "kim", "phi_kiem")
+	sword["id"] = "it_sw_1"
+	sword["name"] = "Thanh Phong Kiếm"
+	sword["owner_id"] = c.id
+	s.db.add("items", sword)
+	c.equipped.append("it_sw_1")
+	var v: Dictionary = GameQuery.character(s)
+	assert_eq(Array(v.gear).size(), 1)
+	var gear_icon: String = str(v.gear[0].get("icon", ""))
+	assert_true(gear_icon.ends_with("artifact_phi_kiem.png"), "GameQuery.character attaches item.icon to gear rows: %s" % gear_icon)
+	var w := _window(v)
+	w.open_tab("equipment")
+	var g_icon: PanelContainer = _find(w, "GearIcon") as PanelContainer
+	assert_true(g_icon != null, "Equipment tab renders compact GearIcon tile beside equipped gear row")
+	assert_eq(g_icon.custom_minimum_size, Vector2(24, 24))
+	var g_tex: TextureRect = g_icon.find_child("Icon", true, false) as TextureRect
+	assert_true(g_tex != null and g_tex.texture != null, "GearIcon carries painted artifact texture")
+	var found_name: bool = false
+	for l in g_icon.get_parent().find_children("*", "Label", true, false):
+		if str((l as Label).text) == "Thanh Phong Kiếm":
+			found_name = true
+	assert_true(found_name, "equipped gear row preserves item name text")
+
+
+func test_known_unslotted_cong_phap_rows_display_24px_tech_icon_tiles() -> void:
+	var v := _view()
+	v.known[1]["icon"] = "res://assets/icons/techniques/tech_main_moc_low.png"
+	v.known[2]["icon"] = ""
+	var w := _window(v)
+	var icons: Array = w.find_children("KnownTechIcon", "PanelContainer", true, false)
+	assert_eq(icons.size(), 1, "only non-empty known unslotted tech.icon renders a compact tile")
+	var tile: PanelContainer = icons[0] as PanelContainer
+	assert_eq(tile.custom_minimum_size, Vector2(24, 24), "known unslotted technique icon tile is 24x24")
+	var tr_node: TextureRect = tile.find_child("Icon", true, false) as TextureRect
+	assert_true(tr_node != null and tr_node.texture != null, "KnownTechIcon carries painted technique texture")
+
+
+func test_125_scale_mid_layout_h_reduces_portrait_height_above_fold() -> void:
+	var w_full: CharacterWindow = auto_free(CharacterWindow.new())
+	w_full.layout_h = 1080.0
+	add_child(w_full)
+	w_full.show_view(_view(), "", false)
+	var p_full: Control = _find(w_full, "Portrait") as Control
+	assert_eq(p_full.custom_minimum_size.y, 295.0, "full 1080p layout keeps 295 px portrait")
+
+	var w_125: CharacterWindow = auto_free(CharacterWindow.new())
+	w_125.layout_h = 864.0   # 1920x1080 at --ui-scale=125 -> 1536x864
+	add_child(w_125)
+	w_125.show_view(_view(), "", false)
+	var p_125: Control = _find(w_125, "Portrait") as Control
+	assert_eq(p_125.custom_minimum_size.y, 236.0, "non-compact layout_h < 920 shrinks portrait to 236 px")
+
+	var w_compact: CharacterWindow = auto_free(CharacterWindow.new())
+	w_compact.compact = true
+	w_compact.layout_h = 720.0
+	add_child(w_compact)
+	w_compact.show_view(_view(), "", false)
+	var p_compact: Control = _find(w_compact, "Portrait") as Control
+	assert_eq(p_compact.custom_minimum_size.y, 114.0, "compact 720p layout keeps 114 px portrait")
+
+
+func test_lifespan_warning_uses_themed_badge_without_raw_emoji_and_inventory_drops_sword_emoji() -> void:
+	var v := _view()
+	v["age"] = 115.0
+	v["lifespan"] = 120.0
+	var w := _window(v)
+	for lbl in w.find_children("*", "Label", true, false):
+		assert_false((lbl as Label).text.contains("⌛"), "CharacterWindow has no raw hourglass emoji: %s" % (lbl as Label).text)
+	var badge: PanelContainer = _find(w, "LifespanWarnBadge") as PanelContainer
+	assert_true(badge != null and w.header.is_ancestor_of(badge), "low lifespan displays themed warning badge in header")
+	var blbl: Label = _find(badge, "LifespanWarnLabel") as Label
+	assert_true(blbl != null and blbl.text.contains("low"), "warning badge reads [!] low")
+	var sb: StyleBoxFlat = badge.get_theme_stylebox(&"panel") as StyleBoxFlat
+	assert_true(sb != null and sb.bg_color == Illustrated.CINNABAR and sb.border_color == Illustrated.BRASS,
+		"warning badge uses themed cinnabar-and-brass palette")
+
+	var inv: InventoryWindow = auto_free(InventoryWindow.new())
+	add_child(inv)
+	inv.show_view({"stones": 100, "gear": {"base_used": 0, "base_total": 5, "extra_used": 0, "extra_limit": 0, "unslotted": 0},
+		"slots": [{"slot": "weapon", "size": 1, "items": []}], "items": []}, "", false)
+	var found_glyph: bool = false
+	for lbl in inv.find_children("*", "Label", true, false):
+		var t: String = (lbl as Label).text
+		assert_false(t.contains("⚔"), "InventoryWindow has no raw sword emoji: %s" % t)
+		if t == "◇":
+			found_glyph = true
+	assert_true(found_glyph, "empty weapon socket renders clean monochrome diamond glyph")
+
+
+func test_125_scale_vitals_row_3_fits_above_fold_and_caches_fallback_icons() -> void:
+	var v := _view()
+	v["vitals"] = [
+		{"key": "health", "label": "Health (khí huyết)", "value": 420.0, "max": 420.0},
+		{"key": "linh_luc", "label": "Linh lực", "value": 360.0, "max": 360.0},
+		{"key": "than_thuc", "label": "Thần thức", "value": 120.0},
+		{"key": "vitality", "label": "Vitality", "value": 100.0},
+		{"key": "dan_doc", "label": "Pill toxicity (đan độc)", "value": 12.0, "note": "pills −12 %"},
+		{"key": "backlash", "label": "Heart demon (tâm ma)", "value": 5.0, "note": "backlash 8 %"},
+	]
+	var gd := GameData.load_from("res://assets/data")
+	var built: Dictionary = RosewoodTheme.build(gd.file("ui_hud").get("theme", {}), {}, "paper")
+	var w: CharacterWindow = auto_free(CharacterWindow.new())
+	w.theme = built.theme
+	w.layout_h = 864.0   # 1920x1080 @ 125% -> 1536x864
+	w.size = Vector2(940.0, 720.0)
+	add_child(w)
+	w.show_view(v, "", false)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var scroll_bottom: float = w.scroll.get_global_rect().end.y
+	for vkey in ["Vital_dan_doc", "Vital_backlash"]:
+		var tile: Control = _find(w, vkey) as Control
+		assert_true(tile != null, "%s exists" % vkey)
+		assert_true(tile.get_global_rect().end.y <= scroll_bottom + 0.5,
+			"%s bottom (%.1f) sits cleanly above 125%% fold (scroll=%.1f)" % [vkey, tile.get_global_rect().end.y, scroll_bottom])
+
+	var probe := "res://assets/icons/nonexistent_cache_probe.png"
+	CharacterWindow._icon_fallback_cache.erase(probe)
+	assert_true(CharacterWindow._load_icon_tex(probe) == null, "missing fallback icon returns null cleanly")
+	assert_true(CharacterWindow._icon_fallback_cache.has(probe), "missing icon lookup is recorded in static fallback cache")
+	CharacterWindow._icon_fallback_cache.erase(probe)
+
+

@@ -7,12 +7,37 @@ extends RefCounted
 ## "item:<kind>_<template>" (the item templates with a painted icon: artifact bases, herbs, materials, pills, talismans,
 ## treasures); a bare term id (from a tooltip) resolves to "term:<id>". Entries carry "icon" (a res:// path or "").
 
-const TRAIT_GROUPS := [["personality", "Personality traits"], ["callings", "Callings"], ["fate", "Fate traits"], ["gained", "Gained traits"]]
+const TRAIT_GROUPS := [
+	["personality", "Personality traits"],
+	["callings", "Callings"],
+	["upbringing", "Upbringing"],
+	["talent", "Talents"],
+	["path", "Paths"],
+	["lifestyle", "Lifestyles"],
+	["health", "Health traits"],
+	["coping", "Coping"],
+	["fate", "Fate traits"],
+	["gained", "Gained traits"],
+]
+const TRAIT_INDEX_PATH := "res://assets/icons/traits/index.json"
 ## Item templates by kind: [kind, data file, list key, category title] (the items with a painted icon,
 ## tools/asset-pipeline/icons/gen_item_icons.py).
 const ITEM_GROUPS := [["artifact", "items_artifacts", "bases", "Artifacts"], ["pill", "items_recipes", "recipes", "Pills"],
 	["herb", "items_herbs", "herbs", "Herbs"], ["material", "items_materials", "materials", "Materials"],
 	["talisman", "crafting_talismans", "talismans", "Talismans"], ["treasure", "items_treasures", "treasures", "Treasures"]]
+
+static var _trait_index_loaded: bool = false
+static var _trait_index: Dictionary = {}
+
+
+static func _load_trait_index() -> Dictionary:
+	if not _trait_index_loaded:
+		_trait_index_loaded = true
+		if FileAccess.file_exists(TRAIT_INDEX_PATH):
+			var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(TRAIT_INDEX_PATH))
+			if parsed is Dictionary:
+				_trait_index = parsed.get("icons", {})
+	return _trait_index
 
 
 ## The painted icon of item template [param kind]_[param id], or "placeholder" when its file is missing (the window
@@ -22,8 +47,18 @@ static func item_icon(kind: String, id: String) -> String:
 	return p if ResourceLoader.exists(p) else "placeholder"   # should have art: the window shows the stripes
 
 
-## The trait medallion of [param id], or "placeholder" when its file is missing.
+## The trait medallion of [param id] resolved via assets/icons/traits/index.json (falling back to traits/<id>.png),
+## or "placeholder" when its file is missing.
 static func trait_icon(id: String) -> String:
+	var idx: Dictionary = _load_trait_index()
+	if idx.has(id):
+		var rec: Variant = idx[id]
+		if rec is Dictionary:
+			var rel: String = str((rec as Dictionary).get("file", ""))
+			if rel != "":
+				var p_idx: String = "res://assets/icons/" + rel
+				if ResourceLoader.exists(p_idx):
+					return p_idx
 	var p: String = "res://assets/icons/traits/%s.png" % id
 	return p if ResourceLoader.exists(p) else "placeholder"
 
@@ -101,8 +136,8 @@ static func categories(gd: GameData) -> Array:
 	for g in TRAIT_GROUPS:
 		var rows: Array = []
 		for t in Array(gd.file("traits").get(str(g[0]), [])):
-			rows.append({"key": "trait:" + str(t.id), "title": str(t.get("name", t.id)), "name_vi": str(t.get("name_vi", "")), "summary": "",
-				"icon": trait_icon(str(t.id))})
+			rows.append({"key": "trait:" + str(t.id), "title": str(t.get("name", t.id)), "name_vi": str(t.get("name_vi", "")),
+				"summary": str(t.get("meaning", "")), "icon": trait_icon(str(t.id))})
 		out.append({"id": str(g[0]), "title": str(g[1]), "entries": rows})
 	var realms: Array = []
 	var rl: Array = gd.realms()
@@ -167,14 +202,42 @@ static func _formation_entry(gd: GameData, key: String, d: Dictionary) -> Dictio
 		"body": [], "facts": facts, "links": []}
 
 
+static func _fmt_mod_row(gd: GameData, r: Dictionary) -> String:
+	var s: String = gd.format_mod(str(r.get("stat", "")), float(r.get("value", 0.0)))
+	var scope: Array = Array(r.get("scope", []))
+	if not scope.is_empty():
+		var parts: Array = []
+		for sc in scope:
+			parts.append(str(sc))
+		s += " [%s]" % ", ".join(parts)
+	return s
+
+
 static func _trait_entry(gd: GameData, key: String, group: String, t: Dictionary) -> Dictionary:
 	var facts: Array = []
 	for b in Array(t.get("boon", [])):
-		facts.append("Boon: " + gd.format_mod(str(b.stat), float(b.value)))
+		facts.append("Boon: " + _fmt_mod_row(gd, b))
 	for c in Array(t.get("cost", [])):
-		facts.append("Cost: " + gd.format_mod(str(c.stat), float(c.value)))
+		facts.append("Cost: " + _fmt_mod_row(gd, c))
 	for r in Array(t.get("rows", [])):
-		facts.append(gd.format_mod(str(r.stat), float(r.value)))
+		facts.append(_fmt_mod_row(gd, r))
+	var tiers: Array = Array(t.get("tiers", []))
+	var tnames: Array = Array(t.get("tier_names", []))
+	var tnames_vi: Array = Array(t.get("tier_names_vi", []))
+	for i in tiers.size():
+		var td: Dictionary = tiers[i]
+		var parts: Array = []
+		var t_adds: Dictionary = td.get("talent", {})
+		for stat_k in t_adds:
+			parts.append(gd.format_mod(str(stat_k), float(t_adds[stat_k])))
+		for r in Array(td.get("rows", [])):
+			parts.append(_fmt_mod_row(gd, r))
+		if str(td.get("world_price", "")) != "":
+			parts.append("price: " + str(td.world_price))
+		var tlabel: String = str(tnames[i]) if i < tnames.size() else "Tier %d" % (i + 1)
+		if i < tnames_vi.size() and str(tnames_vi[i]) != "":
+			tlabel += " (%s)" % str(tnames_vi[i])
+		facts.append("Tier %d — %s: %s" % [i + 1, tlabel, ", ".join(parts)])
 	var tags: Dictionary = t.get("tags", {})
 	var more: Array = []
 	var less: Array = []
@@ -193,7 +256,14 @@ static func _trait_entry(gd: GameData, key: String, group: String, t: Dictionary
 	if str(t.get("grade", "")) != "":
 		facts.append("Grade: " + str(t.grade))
 	var links: Array = []
+	var tid: String = str(t.get("id", ""))
 	if str(t.get("opposed", "")) != "":
 		links.append({"key": "trait:" + str(t.opposed), "title": "Opposed: " + str(t.opposed)})
-	return {"key": key, "category": group.trim_suffix("s"), "title": str(t.get("name", t.get("id", ""))), "name_vi": str(t.get("name_vi", "")),
-		"summary": "", "body": [], "facts": facts, "links": links, "icon": trait_icon(str(t.get("id", "")))}
+	for pair in Array(gd.file("traits").get("opposed_v2", [])):
+		if pair is Array and (pair as Array).size() == 2:
+			if str(pair[0]) == tid:
+				links.append({"key": "trait:" + str(pair[1]), "title": "Opposed: " + str(pair[1])})
+			elif str(pair[1]) == tid:
+				links.append({"key": "trait:" + str(pair[0]), "title": "Opposed: " + str(pair[0])})
+	return {"key": key, "category": group.trim_suffix("s"), "title": str(t.get("name", tid)), "name_vi": str(t.get("name_vi", "")),
+		"summary": str(t.get("meaning", "")), "body": [], "facts": facts, "links": links, "icon": trait_icon(tid)}

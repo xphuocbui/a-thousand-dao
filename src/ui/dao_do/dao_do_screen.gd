@@ -22,10 +22,22 @@ var tree: DaoDoTree = null
 ## ui_windows.json dao_do (families, colours, open_scale, icons).
 var cfg: Dictionary = {}
 
-const CLASS_COLOURS := {"notable": Color("#e9c46a"), "keystone": Color("#ff8a5c"), "start": Color("#f4f1ea"),
-	"small": Color("#c8c2b4"), "road": Color("#b9a987")}
-const STAT_COLOUR := Color("#8f9cff")      # PoE's mod blue
-const NOTE_COLOUR := Color("#a79f8f")
+const CLASS_COLOURS := {"notable": Color("#E9C46A"), "keystone": Color("#FF8A5C"), "start": Color("#F4F1EA"),
+	"small": Color("#E8D9B5"), "road": Color("#C9B997")}
+const STAT_COLOUR := Color("#E8C678")      # warm antique gold for stat bonuses on dark rosewood (~11.4:1)
+const AFFINITY_COLOUR := Color("#7EC8A4")  # muted jade for element affinity, purity scale and capabilities (~9.5:1)
+const HINT_COLOUR := Color("#D7C29E")      # warm parchment/brass for subtle action hints (~10.5:1)
+const NOTE_COLOUR := Color("#C9B99A")
+const TOOLBAR_CONTROL_H := 34.0
+const TOOLBAR_GROUP_H := 44.0
+const TOOLBAR_GAP := 8
+const ACTIVE_START_BG := Color("#342116")
+const ACTIVE_START_BORDER := Illustrated.BRASS
+const LAND_LABELS := {
+	"kim": "Metal (Kim)", "moc": "Wood (Mộc)", "thuy": "Water (Thủy)", "hoa": "Fire (Hỏa)", "tho": "Earth (Thổ)",
+	"bang": "Ice (Băng)", "loi": "Thunder (Lôi)", "phong": "Wind (Phong)", "quang": "Light (Quang)", "am": "Darkness (Ám)",
+	"chaos": "Chaos", "hub": "Central Hub"
+}
 
 var _canvas := DaoDoCanvas.new()
 var _card := PanelContainer.new()
@@ -132,11 +144,11 @@ func _set_up_layout() -> void:
 	_canvas.colours = cfg.get("colours", {})
 	_canvas.families = cfg.get("families", {})
 	holder.add_child(_canvas)
-	# the PoE-style hover card: a dark plate with a gold edge; it ignores the mouse so it never blocks the tree
+	# the Rosewood-and-Brass hover card: dark rosewood plate with brass border; ignores mouse so it never blocks the tree
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.03, 0.03, 0.05, 0.94)
-	sb.border_color = Color("#8a6d3b")
-	sb.set_border_width_all(1)
+	sb.bg_color = Color(0.11, 0.07, 0.05, 0.96)
+	sb.border_color = Color("#C9A25A")
+	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(3)
 	sb.set_content_margin_all(10)
 	_card.add_theme_stylebox_override("panel", sb)
@@ -168,9 +180,25 @@ func _set_up_layout() -> void:
 	_canvas.hovered.connect(_on_hover)
 	_canvas.selected.connect(_on_click)
 	_canvas.gui_input.connect(_canvas_keys)
-	_search.placeholder_text = tr("Search marks by name or stat…  (Ctrl+F; Enter: next)")
+	_search.placeholder_text = tr("Search (Ctrl+F)")
 	_search.accessibility_name = tr("Search the Đạo Đồ")
-	_search.custom_minimum_size = Vector2(340, 0)
+	_search.custom_minimum_size = Vector2(220, TOOLBAR_CONTROL_H)
+	_search.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var search_sb := StyleBoxFlat.new()
+	search_sb.bg_color = Color("#150D09")
+	search_sb.border_color = Illustrated.BRASS_DIM
+	search_sb.set_border_width_all(1)
+	search_sb.set_corner_radius_all(3)
+	search_sb.content_margin_left = 10.0
+	search_sb.content_margin_right = 10.0
+	search_sb.content_margin_top = 5.0
+	search_sb.content_margin_bottom = 5.0
+	_search.add_theme_stylebox_override(&"normal", search_sb)
+	_search.add_theme_stylebox_override(&"read_only", search_sb)
+	_search.add_theme_color_override(&"font_color", Illustrated.BONE)
+	_search.add_theme_color_override(&"font_placeholder_color", Color(Illustrated.BRASS, 0.78))
+	_search.add_theme_color_override(&"caret_color", Illustrated.BONE)
+	TooltipLayer.set_tip(_search, tr("Search marks by name or stat (Ctrl+F; Enter: next match)"))
 	_search.text_changed.connect(_on_search)
 	_search.text_submitted.connect(_on_search_enter)
 
@@ -189,31 +217,73 @@ func _build_bar() -> void:
 	var v: Dictionary = view
 	var cost: int = _plan.size()
 	var pts: int = int(v.get("points", 0))
-	# the bar in groups, left to right (weak-point review 2026-11-24 #11: "toolbar overloaded"): Points, Search, Plan
-	# (Apply, the gold primary, and Reset), View; groups wrap whole at 1280x720
-	var row := HFlowContainer.new()
-	row.add_theme_constant_override("h_separation", 14)
-	row.add_theme_constant_override("v_separation", 6)
-	header.add_child(row)
+	# One balanced carved header strip housing Points (left), Search + Plan (centre) and View (right) with consistent
+	# vertical alignment; falls back to wrapping below 1100 px.
+	var strip := PanelContainer.new()
+	strip.name = "ToolbarStrip"
+	var strip_sb := StyleBoxFlat.new()
+	strip_sb.bg_color = Color("#1E120C")
+	strip_sb.border_color = Color(Illustrated.BRASS_DIM, 0.75)
+	strip_sb.set_border_width_all(1)
+	strip_sb.set_corner_radius_all(3)
+	strip_sb.content_margin_left = 12.0
+	strip_sb.content_margin_right = 12.0
+	strip_sb.content_margin_top = 6.0
+	strip_sb.content_margin_bottom = 6.0
+	strip.add_theme_stylebox_override(&"panel", strip_sb)
+	header.add_child(strip)
+	var strip_col := VBoxContainer.new()
+	strip_col.add_theme_constant_override("separation", 6)
+	strip.add_child(strip_col)
+	var vw: float = get_viewport_rect().size.x
+	var use_flow: bool = vw > 0.0 and vw < 1100.0
+	var row: Container = HFlowContainer.new() if use_flow else HBoxContainer.new()
+	row.name = "ToolbarRow"
+	if use_flow:
+		(row as HFlowContainer).add_theme_constant_override("h_separation", 10)
+		(row as HFlowContainer).add_theme_constant_override("v_separation", 6)
+	else:
+		(row as HBoxContainer).add_theme_constant_override("separation", 10)
+	strip_col.add_child(row)
 	var group := func(gname: String) -> HBoxContainer:
 		var plate := PanelContainer.new()
 		plate.name = "Group_" + gname
-		plate.theme_type_variation = &"WoodPanel"
+		var gsb := Illustrated.recess(Color("#2A1A12"), Color(Illustrated.BRASS_DIM, 0.65), 1, 0.0, 3)
+		gsb.content_margin_left = 10.0
+		gsb.content_margin_right = 10.0
+		gsb.content_margin_top = 4.0
+		gsb.content_margin_bottom = 4.0
+		plate.add_theme_stylebox_override(&"panel", gsb)
+		plate.size_flags_vertical = Control.SIZE_FILL
+		plate.custom_minimum_size = Vector2(0, TOOLBAR_GROUP_H)
 		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 6)
+		h.add_theme_constant_override("separation", TOOLBAR_GAP)
+		h.alignment = BoxContainer.ALIGNMENT_CENTER
+		h.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		plate.add_child(h)
 		row.add_child(plate)
 		return h
+	var add_spacer := func() -> void:
+		if not use_flow:
+			var sp := Control.new()
+			sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			row.add_child(sp)
 	var g_pts: HBoxContainer = group.call("points")
-	_counters.text = tr("%d points unspent") % pts + (("  ·  " + tr("plan %d (%s)") % [cost, tr("covered") if cost <= pts else tr("%d short") % (cost - pts)]) if cost > 0 else "")
+	_counters.text = tr("%s unspent") % points_text(pts) + (("  ·  " + tr("plan %d (%s)") % [cost, tr("covered") if cost <= pts else tr("%d short") % (cost - pts)]) if cost > 0 else "")
 	_counters.theme_type_variation = &"WoodHeading"
+	_counters.add_theme_font_size_override("font_size", 18)
+	_counters.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_counters.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_counters.mouse_filter = Control.MOUSE_FILTER_STOP
 	# where the next point comes from lives in the points' tooltip, not a loose line in the bar
 	TooltipLayer.set_tip(_counters, {"title": tr("Đạo Đồ points"), "summary": (tr("Next:") + " " + str(v.next_points)) if str(v.get("next_points", "")) != "" else tr("Points you can spend opening marks.")})
 	g_pts.add_child(_counters)
+	add_spacer.call()
 	var g_find: HBoxContainer = group.call("search")
 	g_find.add_child(_search)
 	_count.theme_type_variation = &"WoodLabel"
+	_count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_count.visible = _count.text != ""
 	g_find.add_child(_count)
 	var g_plan: HBoxContainer = group.call("plan")
@@ -224,9 +294,11 @@ func _build_bar() -> void:
 	elif cost == 0:
 		why = tr("click marks to plan a route first")
 	elif cost > pts:
-		why = tr("the plan costs %d points; you have %d (rule 3: nothing is spent partway)") % [cost, pts]
+		why = tr("the plan costs %s; you have %d (rule 3: nothing is spent partway)") % [points_text(cost), pts]
 	_apply.disabled = why != ""
 	_apply.theme_type_variation = &"CommitButton"
+	_apply.custom_minimum_size = Vector2(0, TOOLBAR_CONTROL_H)
+	_apply.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_apply.accessibility_name = _apply.text + ((": " + why) if why != "" else "")
 	TooltipLayer.set_tip(_apply, {"title": tr("Apply the plan"), "summary": why if why != "" else tr("Opens the planned marks in order. Permanent: the Đạo Đồ is never refunded.")})
 	if not _apply.pressed.is_connected(_arm_apply):
@@ -234,36 +306,56 @@ func _build_bar() -> void:
 	g_plan.add_child(_apply)
 	_reset.text = tr("Reset")
 	_reset.disabled = cost == 0
+	_reset.custom_minimum_size = Vector2(0, TOOLBAR_CONTROL_H)
+	_reset.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if not _reset.pressed.is_connected(reset_plan):
 		_reset.pressed.connect(reset_plan)
 	g_plan.add_child(_reset)
+	add_spacer.call()
 	var g_view: HBoxContainer = group.call("view")
 	for zb in [["−", func(): _canvas.zoom_by(1.0 / 1.4)], ["+", func(): _canvas.zoom_by(1.4)], [tr("Whole tree"), func(): _canvas.fit()],
 			[tr("My marks"), func(): _canvas.centre_on_set(Array(view.get("open", [])), float(cfg.get("open_scale", 18.0)))]]:
 		var b := Button.new()
 		b.text = str(zb[0])
+		b.custom_minimum_size = Vector2(TOOLBAR_CONTROL_H, TOOLBAR_CONTROL_H) if str(zb[0]).length() <= 1 else Vector2(0, TOOLBAR_CONTROL_H)
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		b.pressed.connect(zb[1])
 		g_view.add_child(b)
 	if _armed == "apply":
-		_confirm_row(tr("Open %d marks for %d points? Permanent: the Đạo Đồ is never refunded.") % [cost, cost],
-			[[tr("Confirm"), "ConfirmApply", _apply_plan], [tr("Cancel"), "CancelApply", cancel_inline]])
+		_confirm_row(tr("Open %d %s for %s? Permanent: the Đạo Đồ is never refunded.") % [cost, tr("mark") if cost == 1 else tr("marks"), points_text(cost)],
+			[[tr("Confirm"), "ConfirmApply", _apply_plan], [tr("Cancel"), "CancelApply", cancel_inline]], strip_col)
 	elif _armed == "leave":
-		_confirm_row(tr("You have a plan of %d marks. Keep it for next time, discard it, or stay?") % cost,
+		_confirm_row(tr("You have a plan of %d %s. Keep it for next time, discard it, or stay?") % [cost, tr("mark") if cost == 1 else tr("marks")],
 			[[tr("Keep the plan"), "Leave_keep", _leave_choice.bind("keep")], [tr("Discard"), "Leave_discard", _leave_choice.bind("discard")],
-			[tr("Stay"), "Leave_stay", _leave_choice.bind("stay")]])
+			[tr("Stay"), "Leave_stay", _leave_choice.bind("stay")]], strip_col)
 	var starts: Array = Array(v.get("starts", []))
 	if bool(v.get("can_change_start", false)) and starts.size() > 1:
-		var sr := HFlowContainer.new()
-		header.add_child(sr)
+		var rule := ColorRect.new()
+		rule.color = Color(Illustrated.BRASS_DIM, 0.35)
+		rule.custom_minimum_size = Vector2(0, 1)
+		strip_col.add_child(rule)
+		var sr := HBoxContainer.new()
+		sr.name = "StartRow"
+		sr.add_theme_constant_override("separation", TOOLBAR_GAP)
+		sr.alignment = BoxContainer.ALIGNMENT_BEGIN
+		strip_col.add_child(sr)
 		var sl := Label.new()
 		sl.text = tr("Start (until your first mark):")
 		sl.theme_type_variation = &"WoodLabel"
+		sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		sr.add_child(sl)
 		for st in starts:
-			var b3 := Button.new()
-			b3.text = str(st.name) + (" ✓" if bool(st.get("current", false)) else "")
-			b3.disabled = bool(st.get("current", false)) or locked
+			var is_current: bool = bool(st.get("current", false))
 			var key: String = str(st.key)
+			var b3 := Button.new()
+			b3.name = "Start_" + key
+			b3.text = str(st.name) + (" ✓" if is_current else "")
+			b3.disabled = is_current or locked
+			b3.custom_minimum_size = Vector2(0, TOOLBAR_CONTROL_H)
+			b3.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			if is_current:
+				b3.set_meta(&"active_start", true)
+				b3.accessibility_name = str(st.name) + ", " + tr("selected")
 			if _armed == "start:" + key:
 				b3.text = tr("Confirm: start at %s") % str(st.name)
 				b3.pressed.connect(_choose_start.bind(key))
@@ -274,19 +366,34 @@ func _build_bar() -> void:
 
 
 # The bar sits on the full screen's dark wood, but the screen takes the parchment theme: its disabled buttons get the
-# wood look (an opaque dim plaque with faded bone text), or their ink-on-parchment disabled text would vanish.
+# wood look (an opaque dim plaque with muted bone text), or their ink-on-parchment disabled text would vanish.
+# The active Start option keeps a bright antique-brass accent border and full bone text so it reads as selected.
 func _wood_disabled() -> void:
 	for b in header.find_children("*", "Button", true, false):
-		(b as Button).add_theme_color_override("font_disabled_color", Color(Illustrated.BONE, 0.5))
-		(b as Button).add_theme_stylebox_override("disabled", Illustrated.box(Color("#241810"), Illustrated.BRASS_DIM, 1, 6.0, 3))
+		var btn := b as Button
+		if bool(btn.get_meta(&"active_start", false)):
+			var active_sb := Illustrated.box(ACTIVE_START_BG, ACTIVE_START_BORDER, 2, 0.0, 3)
+			active_sb.content_margin_left = 10.0
+			active_sb.content_margin_right = 10.0
+			active_sb.content_margin_top = 4.0
+			active_sb.content_margin_bottom = 4.0
+			btn.add_theme_stylebox_override(&"disabled", active_sb)
+			btn.add_theme_color_override(&"font_disabled_color", Illustrated.BONE)
+		else:
+			btn.add_theme_color_override(&"font_disabled_color", Color(Illustrated.BONE, 0.68))
+			btn.add_theme_stylebox_override(&"disabled", Illustrated.box(Color("#241810"), Illustrated.BRASS_DIM, 1, 6.0, 3))
 
 
-func _confirm_row(text: String, buttons: Array) -> void:
+func _confirm_row(text: String, buttons: Array, parent: Control = null) -> void:
+	var into: Control = parent if parent != null else header
 	var r := HFlowContainer.new()
-	header.add_child(r)
+	r.add_theme_constant_override("h_separation", TOOLBAR_GAP)
+	r.add_theme_constant_override("v_separation", 4)
+	into.add_child(r)
 	var ask := Label.new()
 	ask.text = text
 	ask.theme_type_variation = &"WoodLabel"
+	ask.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ask.accessibility_name = text
 	r.add_child(ask)
 	var last: Button = null
@@ -294,6 +401,8 @@ func _confirm_row(text: String, buttons: Array) -> void:
 		var btn := Button.new()
 		btn.text = str(b[0])
 		btn.name = str(b[1])
+		btn.custom_minimum_size = Vector2(0, TOOLBAR_CONTROL_H)
+		btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		btn.pressed.connect(b[2])
 		r.add_child(btn)
 		last = btn
@@ -419,38 +528,38 @@ func _show_card(id: int, at: Vector2) -> void:
 		var title: String = str(nd.get("name", ""))
 		if title == "" or title == "Đạo văn":
 			title = {"small": tr("Small mark (đạo văn)"), "road": tr("Road"), "notable": tr("Notable"), "keystone": tr("Keystone")}.get(k, tr("Mark"))
-		_card_label(title, CLASS_COLOURS.get(k, Color.WHITE), 20 if k in ["notable", "keystone", "start"] else 17)
-		_card_label("%s · %s" % [tr(k).capitalize(), _area_words(str(nd.get("area", "")))], NOTE_COLOUR, 16)
+		_card_label(title, CLASS_COLOURS.get(k, Color("#E8D9B5")), 20 if k in ["notable", "keystone", "start"] else 17)
+		_card_label("%s · %s" % [tr(k).capitalize(), _area_words(str(nd.get("area", "")))], AFFINITY_COLOUR, 16)
 		_card_box.add_child(HSeparator.new())
 		for st in Array(nd.get("stats", [])):
 			_card_label(str(st), STAT_COLOUR, 16)
 		if Array(nd.get("stats", [])).is_empty() and int(nd.get("cap", 0)) == 0 and str(nd.get("effect", "")) == "":
 			_card_label(tr("No stats"), NOTE_COLOUR, 16)
 		if not is_equal_approx(float(nd.get("scale", 1.0)), 1.0):
-			_card_label(tr("×%.2f from your root's purity in this land") % float(nd.scale), NOTE_COLOUR, 16)
+			_card_label(tr("×%.2f from your root's purity in this land") % float(nd.scale), AFFINITY_COLOUR, 16)
 		if int(nd.get("cap", 0)) > 0:
-			_card_label(tr("Capability: %s") % str(nd.cap_name), Color("#5fd0b4"), 16)
+			_card_label(tr("Capability: %s") % str(nd.cap_name), AFFINITY_COLOUR, 16)
 			if str(nd.get("cap_desc", "")) != "":
 				_card_label(str(nd.cap_desc), NOTE_COLOUR, 16)
 		if str(nd.get("effect", "")) != "":
-			_card_label("%s: %s" % [tr("Keystone") if k == "keystone" else tr("Effect"), str(nd.effect)], Color("#f08cc0"), 16)
+			_card_label("%s: %s" % [tr("Keystone") if k == "keystone" else tr("Effect"), str(nd.effect)], Color("#E8A878"), 16)
 			if str(nd.get("effect_rule", "")) != "":
 				_card_label(str(nd.effect_rule), NOTE_COLOUR, 16)
 		if str(nd.get("closes", "")) != "":
-			_card_label(tr("Price: %s") % str(nd.closes), Color("#ff8a5c"), 16)
+			_card_label(tr("Price: %s") % str(nd.closes), Color("#FF8A5C"), 16)
 		_card_box.add_child(HSeparator.new())
 		if bool(nd.get("open", false)):
-			_card_label(tr("Allocated"), Color("#e3b860"), 16)
+			_card_label(tr("Allocated"), STAT_COLOUR, 16)
 		elif bool(nd.get("planned", false)):
-			_card_label(tr("In the plan: click to take it out"), Color("#9fd3ff"), 16)
+			_card_label(tr("In the plan: click to take it out"), HINT_COLOUR, 16)
 		elif not bool(nd.get("ok", false)):
-			_card_label("✗ " + str(nd.get("reason", "")), Color("#ff8a5c"), 16)
+			_card_label("✗ " + str(nd.get("reason", "")), Color("#FF8A5C"), 16)
 		else:
-			_card_label(tr("Click to plan: %d point(s)") % int(nd.cost) + ((" " + tr("after the plan")) if not _plan.is_empty() else ""), Color("#9fd3ff"), 16)
+			_card_label(tr("Click to plan: %s") % points_text(int(nd.cost)) + ((" " + tr("after the plan")) if not _plan.is_empty() else ""), HINT_COLOUR, 16)
 			var gains: Dictionary = nd.get("gains", {})
 			var now_p: Dictionary = nd.get("purity_now", {})
 			for e in gains:
-				_card_label("  %s %s → %s" % [str(e), LinhCan.fmt(float(now_p.get(e, 0.0))), LinhCan.fmt(float(now_p.get(e, 0.0)) + float(gains[e]))], NOTE_COLOUR, 16)
+				_card_label("  %s %s → %s" % [str(e), LinhCan.fmt(float(now_p.get(e, 0.0))), LinhCan.fmt(float(now_p.get(e, 0.0)) + float(gains[e]))], AFFINITY_COLOUR, 16)
 		_card.accessibility_name = title
 		_card.reset_size()
 	_card.visible = true
@@ -475,16 +584,46 @@ func _card_label(text: String, col: Color, px: int) -> void:
 	_card_box.add_child(l)
 
 
+## Formats a point count with proper singular/plural wording ("1 point" vs "%d points").
+static func points_text(n: int) -> String:
+	return "%d %s" % [n, TranslationServer.translate("point") if n == 1 else TranslationServer.translate("points")]
+
+
+## Turns a raw area key ("el:kim", "var:loi", "border:kim:thuy", "chaos") into player-facing text ("Metal Land (Kim)").
+static func area_label(area: String) -> String:
+	var a: String = area.strip_edges()
+	if a == "chaos":
+		return TranslationServer.translate("Chaos Land")
+	if a == "exact" or a == "":
+		return TranslationServer.translate("Neutral")
+	if a.begins_with("el:") or a.begins_with("var:"):
+		var k: String = a.get_slice(":", 1).to_lower()
+		return _land_phrase(k)
+	if a.begins_with("border:"):
+		var k1: String = a.get_slice(":", 1).to_lower()
+		var k2: String = a.get_slice(":", 2).to_lower()
+		return TranslationServer.translate("Border of %s & %s") % [_element_label(k1), _element_label(k2)]
+	return _land_phrase(a.to_lower()) if LAND_LABELS.has(a.to_lower()) else a
+
+
+static func _element_label(key: String) -> String:
+	return str(LAND_LABELS.get(key, key.replace("_", " ").replace("-", " ").capitalize()))
+
+
+static func _land_phrase(key: String) -> String:
+	if key == "chaos":
+		return TranslationServer.translate("Chaos Land")
+	if key == "hub":
+		return TranslationServer.translate("Central Hub")
+	var label: String = _element_label(key)
+	var paren: int = label.find(" (")
+	if paren > 0:
+		return "%s %s %s" % [label.substr(0, paren), TranslationServer.translate("Land"), label.substr(paren + 1)]
+	return "%s %s" % [label, TranslationServer.translate("Land")]
+
+
 func _area_words(area: String) -> String:
-	if area == "chaos":
-		return tr("the Chaos land")
-	if area == "exact" or area == "":
-		return tr("no land")
-	if area.begins_with("el:") or area.begins_with("var:"):
-		return tr("the %s land") % area.get_slice(":", 1)
-	if area.begins_with("border:"):
-		return tr("the border of %s and %s") % [area.get_slice(":", 1), area.get_slice(":", 2)]
-	return area
+	return area_label(area)
 
 
 func _on_search(text: String) -> void:
@@ -497,7 +636,7 @@ func _on_search(text: String) -> void:
 	_matches.sort()
 	_match_at = -1
 	_canvas.set_matches(_matches)
-	_count.text = "" if q == "" else tr("%d matches") % _matches.size()
+	_count.text = "" if q == "" else ("%d %s" % [_matches.size(), tr("match") if _matches.size() == 1 else tr("matches")])
 	_count.visible = _count.text != ""
 
 
@@ -579,10 +718,11 @@ func _step_selection(dir: Vector2) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if is_visible_in_tree() and event is InputEventKey and event.is_pressed() and (event as InputEventKey).ctrl_pressed \
-			and (event as InputEventKey).physical_keycode == KEY_F:
-		_search.grab_focus()
-		get_viewport().set_input_as_handled()
+	if is_visible_in_tree() and event is InputEventKey:
+		var ke := event as InputEventKey
+		if ke.is_pressed() and not ke.is_echo() and ke.ctrl_pressed and ke.physical_keycode == KEY_F:
+			_search.grab_focus()
+			get_viewport().set_input_as_handled()
 
 
 func _notification(what: int) -> void:

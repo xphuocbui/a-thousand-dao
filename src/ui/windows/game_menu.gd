@@ -16,6 +16,17 @@ signal wiki_requested
 signal closed
 
 const PAGES := ["menu", "save", "load", "settings"]
+const SCRIM_COLOR := Color(0.04, 0.02, 0.01, 0.60)
+const MENU_BANNER_HEIGHT := 150.0
+const MENU_BANNER_HEIGHT_COMPACT := 88.0
+const COMPACT_HEIGHT := 760.0
+const COMPACT_SUBPAGE_RESERVE := 350.0
+const SCROLL_TRACK_BG := Color(0.165, 0.102, 0.071, 0.22)
+const SCROLL_TRACK_BORDER := Color(0.369, 0.263, 0.086, 0.35)
+const SCROLL_THUMB_BG := Color("#9E7C40")
+const SCROLL_THUMB_HI := Color("#C9A25A")
+const SCROLL_THUMB_HI_BORDER := Color("#E6C882")
+const SCROLL_THUMB_DOWN := Color("#7D602E")
 
 ## The settings store the Settings page edits (set before opening).
 var settings: PlayerSettings = null
@@ -30,8 +41,10 @@ var seed_text: String = ""
 
 var _page: String = "menu"
 var _title := Label.new()
+var _close := Button.new()
 var _body := VBoxContainer.new()
 var _scroll := ScrollContainer.new()
+var _back := Button.new()
 var _footer := Label.new()
 var _status := Label.new()
 var _opener: Control = null
@@ -40,7 +53,11 @@ var _armed: String = ""          # "quit", or "overwrite:<slot>": the confirm-in
 var _name_field: LineEdit = null
 var _settings_only: bool = false  # in a fight or tribulation Esc opens settings only (hud.md Esc rules)
 var _copy := Button.new()
+var _root_box: VBoxContainer = null
+var _ground: VBoxContainer = null
 var _box: Control = null          # the page's parchment inset (rebuilt with the page)
+var _banner: PanelContainer = null
+var _layout_h: float = 1080.0
 static var _cfg_cache: Dictionary = {}
 
 
@@ -56,46 +73,124 @@ func _init() -> void:
 	visible = false
 	custom_minimum_size = Vector2(520, 0)
 	var box := VBoxContainer.new()
+	_root_box = box
 	box.add_theme_constant_override("separation", 8)
 	add_child(box)
 	var frame := HBoxContainer.new()
 	_title.theme_type_variation = &"HeadingLabel"
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	frame.add_child(_title)
-	var close := Button.new()
-	close.text = "×"
-	close.accessibility_name = tr("Close the game menu")
-	TooltipLayer.set_tip(close, tr("Resume (Esc)"))
-	close.pressed.connect(close_menu)
-	frame.add_child(close)
+	_close.name = "CloseButton"
+	_close.text = "×"
+	_close.custom_minimum_size = Vector2(30, 30)
+	_close.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_close.accessibility_name = tr("Close the game menu")
+	TooltipLayer.set_tip(_close, tr("Resume (Esc)"))
+	_close.pressed.connect(close_menu)
+	frame.add_child(_close)
 	box.add_child(frame)
 	box.add_child(HSeparator.new())
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.custom_minimum_size = Vector2(0, 520)   # room for the banner and every button without scrolling (fit_height trims it on short screens)
+	_scroll.custom_minimum_size = Vector2(480, 410)   # snug fit for the menu page without dead parchment space
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_style_scrollbar(_scroll.get_v_scroll_bar())
 	box.add_child(_scroll)
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_theme_constant_override("separation", 6)
 	_scroll.add_child(_body)
 	box.add_child(HSeparator.new())
 	var foot := HBoxContainer.new()
+	foot.name = "FooterRow"
+	foot.add_theme_constant_override("separation", 8)
+	_back.name = "BackButton"
+	_back.text = tr("Back")
+	_back.custom_minimum_size = Vector2(84, 34)
+	_back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_back.visible = false
+	_back.pressed.connect(func(): show_page("menu"))
+	foot.add_child(_back)
+	_footer.custom_minimum_size = Vector2(200, 0)
 	_footer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_footer.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	foot.add_child(_footer)
 	_copy.text = tr("Copy seed")
+	_copy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_copy.accessibility_name = tr("Copy the world seed")
 	_copy.pressed.connect(_copy_seed)
 	foot.add_child(_copy)
 	box.add_child(foot)
+	_status.custom_minimum_size = Vector2(440, 0)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.accessibility_live = AccessibilityServer.LIVE_POLITE
+	_status.visible = false
 	box.add_child(_status)
 
 
-## Keeps the menu inside a short layout area (1280x720: the menu touched the screen edges, round-2 review): the
-## scroll area is at most the layout height minus the frame, title and footer.
-func fit_height(layout_h: float) -> void:
-	_scroll.custom_minimum_size.y = clampf(layout_h - 260.0, 280.0, 520.0)
+func _ready() -> void:
+	_apply_scrim()
+	if get_viewport() != null and not get_viewport().size_changed.is_connected(_on_viewport_resized):
+		get_viewport().size_changed.connect(_on_viewport_resized)
+
+
+## Darkens the modal dim scrim behind this menu to ~60% warm umber opacity so the modal reads cleanly above the map.
+func _apply_scrim() -> void:
+	var p: Node = get_parent()
+	while p != null:
+		var dim: Node = p.get_node_or_null("MenuDim")
+		if dim is ColorRect:
+			(dim as ColorRect).color = SCRIM_COLOR
+			return
+		p = p.get_parent()
+
+
+## Keeps the menu inside a short layout area (1280x720: the menu touched the screen edges, round-2 review): on the main
+## menu page the scroll viewport dynamically fits the banner and all six buttons unclipped with comfortable bottom
+## margin at both 1080p and 720p; sub-pages size snugly to their content up to the available height while keeping Back
+## and the seed footer pinned below the scroll well.
+func fit_height(layout_h: float = 0.0) -> void:
+	if layout_h > 0.0:
+		_layout_h = layout_h
+	elif is_inside_tree() and get_viewport_rect().size.y > 0.0:
+		_layout_h = get_viewport_rect().size.y
+	elif _layout_h <= 0.0:
+		_layout_h = 1080.0
+	var compact: bool = _layout_h <= COMPACT_HEIGHT
+	if _root_box != null and is_instance_valid(_root_box):
+		_root_box.add_theme_constant_override("separation", 6 if compact else 8)
+	if _banner != null and is_instance_valid(_banner):
+		var bh: float = MENU_BANNER_HEIGHT_COMPACT if compact else MENU_BANNER_HEIGHT
+		_banner.custom_minimum_size.y = bh
+		for ch in _banner.get_children():
+			if ch is Control:
+				(ch as Control).custom_minimum_size.y = maxf(0.0, bh - 4.0)
+	if _page == "menu" and not _settings_only:
+		if _ground != null and is_instance_valid(_ground):
+			_ground.add_theme_constant_override("separation", 4 if compact else 8)
+			if _ground.get_parent() is PanelContainer:
+				(_ground.get_parent() as PanelContainer).add_theme_stylebox_override("panel", Illustrated.recess(Illustrated.GROUND, Illustrated.SEPIA, 1, 4.0 if compact else 6.0, 2))
+		if _box != null and is_instance_valid(_box):
+			if _box is VBoxContainer:
+				(_box as VBoxContainer).add_theme_constant_override("separation", 4 if compact else 5)
+			if _box.get_parent() is PanelContainer:
+				(_box.get_parent() as PanelContainer).add_theme_stylebox_override("panel", Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 5.0 if compact else 8.0, 2))
+			for ch in _box.get_children():
+				if ch is Button:
+					(ch as Button).custom_minimum_size.y = 34.0 if compact else 38.0
+		var reserve: float = COMPACT_SUBPAGE_RESERVE if compact else 190.0
+		var max_h: float = maxf(280.0, _layout_h - reserve)
+		var content_h: float = _body.get_combined_minimum_size().y + (6.0 if compact else 12.0)
+		_scroll.custom_minimum_size.y = clampf(content_h, 280.0, minf(max_h, 540.0))
+	elif _page == "settings":
+		var reserve: float = COMPACT_SUBPAGE_RESERVE if compact else 240.0
+		var max_h: float = clampf(_layout_h - reserve, 220.0, 720.0)
+		var content_h: float = _body.get_combined_minimum_size().y + 16.0
+		_scroll.custom_minimum_size.y = clampf(content_h, 200.0, max_h)
+	else:
+		var reserve: float = COMPACT_SUBPAGE_RESERVE if compact else 240.0
+		var max_h: float = clampf(_layout_h - reserve, 200.0, 540.0)
+		var content_h: float = _body.get_combined_minimum_size().y + 12.0
+		_scroll.custom_minimum_size.y = clampf(content_h, 120.0, max_h)
 
 
 ## Opens the menu at [param page]; [param opener] gets focus back on close. [param settings_only]: the fight and
@@ -103,11 +198,13 @@ func fit_height(layout_h: float) -> void:
 func open_menu(page: String = "menu", opener: Control = null, settings_only: bool = false) -> void:
 	_opener = opener
 	_status.text = ""
+	_status.visible = false
 	_armed = ""
 	_settings_only = settings_only
 	visible = true
-	if is_inside_tree():
-		fit_height(get_viewport_rect().size.y)
+	_apply_scrim()
+	if is_inside_tree() and get_viewport_rect().size.y > 0.0:
+		_layout_h = get_viewport_rect().size.y
 	show_page("settings" if settings_only else page)
 
 
@@ -150,12 +247,14 @@ func close_menu() -> void:
 func set_busy(on: bool, text: String = "") -> void:
 	_busy = on
 	_status.text = text
+	_status.visible = text != ""
 	_build()
 
 
 ## Shows [param text] in the status line (announced politely).
 func show_status(text: String) -> void:
 	_status.text = text
+	_status.visible = text != ""
 
 
 ## The status line's text.
@@ -167,16 +266,24 @@ func _build() -> void:
 	for c in _body.get_children():
 		_body.remove_child(c)
 		c.queue_free()
+	_banner = null
+	_ground = null
 	# the illustrated windows (user 2026-11-24): a painted banner over the main page, each page on parchment
 	var g: VBoxContainer = Illustrated.ground(_body)
+	_ground = g
 	if _page == "menu" and not _settings_only:
 		var art: Texture2D = Illustrated.tex(str(_menu_cfg().get("banner", "")))
-		var hero: PanelContainer = Illustrated.framed(art, Vector2(0, 150), "")
+		var bh: float = MENU_BANNER_HEIGHT_COMPACT if _layout_h <= COMPACT_HEIGHT else MENU_BANNER_HEIGHT
+		var hero: PanelContainer = Illustrated.framed(art, Vector2(0, bh), "")
 		hero.name = "Banner"
+		_banner = hero
 		g.add_child(hero)
 	_box = Illustrated.inset(g, "")
 	_name_field = null
 	_footer.text = footer_text
+	_back.visible = (_page != "menu") and (not _settings_only)
+	_back.disabled = _busy
+	_scroll.scroll_vertical = 0
 	match _page:
 		"menu":
 			_title.text = tr("Game menu")
@@ -190,10 +297,49 @@ func _build() -> void:
 		"settings":
 			_title.text = tr("Settings")
 			_build_settings()
+	fit_height(_layout_h)
+	_refit_current.call_deferred()
+	_trap_focus()
 	accessibility_name = _title.text
 	var first: Control = _first_focusable(_body)
 	if first != null:
 		_focus_now.bind(first).call_deferred()
+
+
+func _trap_focus() -> void:
+	var focusables: Array[Control] = []
+	_collect_focusables(self, focusables)
+	if focusables.is_empty():
+		return
+	var first: Control = focusables[0]
+	var last: Control = focusables[-1]
+	first.focus_previous = first.get_path_to(last)
+	last.focus_next = last.get_path_to(first)
+	focus_next = get_path_to(first)
+	focus_previous = get_path_to(last)
+
+
+func _collect_focusables(node: Node, out: Array[Control]) -> void:
+	for child in node.get_children():
+		if child is Control:
+			var ctl := child as Control
+			ctl.focus_next = NodePath()
+			ctl.focus_previous = NodePath()
+			if not ctl.visible:
+				continue
+			if ctl.focus_mode == Control.FOCUS_ALL:
+				out.append(ctl)
+		_collect_focusables(child, out)
+
+
+func _refit_current() -> void:
+	if visible:
+		fit_height(_layout_h)
+
+
+func _on_viewport_resized() -> void:
+	if visible and get_viewport_rect().size.y > 0.0:
+		fit_height(get_viewport_rect().size.y)
 
 
 func _focus_now(c: Control) -> void:
@@ -214,11 +360,25 @@ func _first_focusable(n: Node) -> Control:
 
 func _button(text: String, parent: Control, on: Callable, hint: String = "") -> Button:
 	var b := Button.new()
-	b.text = text + (("    " + hint) if hint != "" else "")
+	b.text = text
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.custom_minimum_size = Vector2(0, 38)
 	b.disabled = _busy
-	b.accessibility_name = text
+	b.accessibility_name = text if hint == "" else "%s (%s)" % [text, hint]
 	b.pressed.connect(on)
+	if hint != "":
+		var hl := Label.new()
+		hl.name = "Hint"
+		hl.text = hint
+		hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		hl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		hl.set_anchors_preset(Control.PRESET_FULL_RECT)
+		hl.offset_left = 14
+		hl.offset_right = -14
+		hl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hl.add_theme_color_override("font_color", Illustrated.BRASS)
+		hl.add_theme_font_size_override("font_size", 14)
+		b.add_child(hl)
 	parent.add_child(b)
 	return b
 
@@ -247,34 +407,47 @@ func _build_menu() -> void:
 
 func _build_save() -> void:
 	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
 	_box.add_child(row)
 	_name_field = LineEdit.new()
 	_name_field.name = "SaveName"
 	_name_field.text = default_name
 	_name_field.max_length = 48
 	_name_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_name_field.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_name_field.accessibility_name = tr("Save name")
 	_name_field.editable = not _busy
 	_name_field.text_submitted.connect(func(t: String): _save_as(t, ""))
 	row.add_child(_name_field)
-	_button(tr("Save"), row, func(): _save_as(_name_field.text, "")).name = "SaveNew"
+	var save_btn := _button(tr("Save"), row, func(): _save_as(_name_field.text, ""))
+	save_btn.name = "SaveNew"
+	save_btn.custom_minimum_size = Vector2(76, 34)
+	save_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if saves.is_empty():
 		_line(tr("No saves yet."))
 	for s in saves:
-		var r := HBoxContainer.new()
-		_box.add_child(r)
+		var slot: String = str(s.slot)
+		var r := _slot_card("SaveCard_" + slot)
 		var l := Label.new()
 		l.text = _row_text(s)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(260, 0)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		r.add_child(l)
-		var slot: String = str(s.slot)
 		if _armed == "overwrite:" + slot:
-			_button(tr("Overwrite?"), r, func(): _save_as(str(s.get("name", slot)), slot)).name = "ConfirmOverwrite"
-			_button(tr("Cancel"), r, _disarm)
+			var ok_btn := _button(tr("Overwrite?"), r, func(): _save_as(str(s.get("name", slot)), slot))
+			ok_btn.name = "ConfirmOverwrite"
+			ok_btn.custom_minimum_size = Vector2(0, 34)
+			ok_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var cancel_btn := _button(tr("Cancel"), r, _disarm)
+			cancel_btn.custom_minimum_size = Vector2(0, 34)
+			cancel_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		else:
-			_button(tr("Overwrite"), r, _arm.bind("overwrite:" + slot))
-	_button(tr("Back"), _box, show_page.bind("menu"))
+			var ow_btn := _button(tr("Overwrite"), r, _arm.bind("overwrite:" + slot))
+			ow_btn.name = "Overwrite_" + slot
+			ow_btn.custom_minimum_size = Vector2(0, 34)
+			ow_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 
 func _save_as(name: String, slot: String) -> void:
@@ -312,27 +485,46 @@ func _build_load() -> void:
 	if saves.is_empty():
 		_line(tr("No saves yet."))
 	for s in saves:
-		var r := HBoxContainer.new()
-		_box.add_child(r)
+		var slot: String = str(s.slot)
+		var r := _slot_card("LoadCard_" + slot)
 		var l := Label.new()
 		l.text = _row_text(s) + ("" if bool(s.get("ok", true)) else "\n" + str(s.get("reason", "")))
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(260, 0)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		r.add_child(l)
-		var slot: String = str(s.slot)
 		l.focus_mode = Control.FOCUS_ALL   # a greyed row stays reachable, its reason in its name
-		l.accessibility_name = l.text.replace("
-", ", ")
+		l.accessibility_name = l.text.replace("\n", ", ")
 		if _armed == "load:" + slot:
 			var ask := _button(tr("Load? Unsaved progress is lost."), r, func(): load_requested.emit(slot))
 			ask.name = "ConfirmLoad"
-			_button(tr("Cancel"), r, _disarm).name = "CancelLoad"
+			ask.custom_minimum_size = Vector2(0, 34)
+			ask.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var cancel_btn := _button(tr("Cancel"), r, _disarm)
+			cancel_btn.name = "CancelLoad"
+			cancel_btn.custom_minimum_size = Vector2(0, 34)
+			cancel_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		else:
 			var b := _button(tr("Load"), r, _arm.bind("load:" + slot))
 			b.name = "Load_" + slot
+			b.custom_minimum_size = Vector2(0, 34)
+			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			b.disabled = _busy or not bool(s.get("ok", true))
 			b.accessibility_name = tr("Load %s") % str(s.get("name", slot))
-	_button(tr("Back"), _box, show_page.bind("menu"))
+
+
+func _slot_card(card_name: String) -> HBoxContainer:
+	var card := PanelContainer.new()
+	card.name = card_name
+	card.add_theme_stylebox_override(&"panel", Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), 1, 8.0, 3))
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_box.add_child(card)
+	var r := HBoxContainer.new()
+	r.add_theme_constant_override("separation", 10)
+	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.add_child(r)
+	return r
 
 
 func _row_text(s: Dictionary) -> String:
@@ -343,39 +535,63 @@ func _build_settings() -> void:
 	if settings == null:
 		_line(tr("Settings are not available."))
 		return
+	if _box is VBoxContainer:
+		(_box as VBoxContainer).add_theme_constant_override("separation", 4)
 	var labels := {"ui_scale": tr("UI scale"), "reduced_motion": tr("Reduced motion"), "colourblind": tr("Colourblind mode"),
 		"tooltip_delay": tr("Tooltip delay"), "tooltip_lock_delay": tr("Tooltip lock delay"), "tooltip_close_grace": tr("Tooltip close grace"),
 		"lock_timer": tr("Tooltips lock after the delay"), "lock_middle": tr("Tooltips lock on a middle click"),
 		"lock_click": tr("Tooltips lock on a click"), "letter_hotkeys": tr("Single-letter window hotkeys (Q and V stay on)"),
-		"borders": tr("Region and province borders on the map"), "outliner_open": tr("Outliner shown")}
+		"borders": tr("Region and province borders on the map"), "fight_formation_diagram": tr("Show formation diagram in fights"), "outliner_open": tr("Outliner shown")}
 	var words := {"off": tr("off"), "red_green": tr("red-green")}
 	for key in settings.keys():
 		var d: Dictionary = settings.def(key)
 		var v: Variant = settings.value(key)
+		if key == "ui_scale":
+			v = _effective_ui_scale_pct(int(float(v)))
 		var r := HBoxContainer.new()
 		r.name = "Setting_" + key
+		r.add_theme_constant_override("separation", 8)
 		_box.add_child(r)
 		var l := Label.new()
 		l.text = str(labels.get(key, key))
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size = Vector2(220, 0)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		r.add_child(l)
 		if v is bool:
 			var t := CheckButton.new()
 			t.button_pressed = bool(v)
 			t.text = tr("on") if bool(v) else tr("off")
+			t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			t.accessibility_name = "%s, %s" % [l.text, t.text]
 			t.toggled.connect(_on_toggle.bind(key, t, l.text))
 			r.add_child(t)
 		elif d.has("options"):
 			var o := OptionButton.new()
+			o.name = "Option_" + key
+			o.get_popup().max_size = Vector2i(360, 320)
 			var opts: Array = Array(d.options)
+			var matched_idx: int = -1
+			var best_idx: int = -1
+			var best_diff: float = INF
 			for i in opts.size():
 				var shown: String = (str(int(opts[i])) + " %") if (opts[i] is float or opts[i] is int) else str(words.get(str(opts[i]), opts[i]))
 				o.add_item(shown, i)
-				if (opts[i] is float or opts[i] is int) and (v is float or v is int) and is_equal_approx(float(opts[i]), float(v)) or str(opts[i]) == str(v):
-					o.select(i)
+				if (opts[i] is float or opts[i] is int) and (v is float or v is int):
+					var diff: float = absf(float(opts[i]) - float(v))
+					if is_equal_approx(float(opts[i]), float(v)):
+						matched_idx = i
+					elif diff < best_diff:
+						best_diff = diff
+						best_idx = i
+				elif str(opts[i]) == str(v):
+					matched_idx = i
+			if matched_idx >= 0:
+				o.select(matched_idx)
+			elif best_idx >= 0:
+				o.select(best_idx)
+			o.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			o.accessibility_name = l.text
 			o.item_selected.connect(func(i: int): settings.set_value(key, opts[i]))
 			r.add_child(o)
@@ -386,22 +602,47 @@ func _build_settings() -> void:
 			s.step = 0.05
 			s.value = float(v)
 			s.custom_minimum_size = Vector2(160, 0)
+			s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			var n := Label.new()
 			n.text = "%.2f s" % float(v)
+			n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			s.accessibility_name = "%s, %s" % [l.text, n.text]
 			s.value_changed.connect(_on_slider.bind(key, s, n, l.text))
 			r.add_child(s)
 			r.add_child(n)
-	_line(tr("Coming with the settings pass: key bindings, brightness, End turn input, toast duration and alerts by kind."))
-	if not _settings_only:
-		_button(tr("Back"), _box, show_page.bind("menu"))
 
 
-func _line(text: String) -> void:
+func _effective_ui_scale_pct(stored_pct: int) -> int:
+	var cli_pct: int = _cli_ui_scale_pct()
+	if is_inside_tree():
+		var win: Window = get_tree().root
+		if win != null and win.size.x > 0 and win.size.y > 0 and win.content_scale_factor > 0.0:
+			var auto_f: float = maxf(1.0, UiScale.auto_factor(win.size.x, win.size.y))
+			var runtime_pct: int = roundi(win.content_scale_factor / auto_f * 100.0)
+			if cli_pct > 0 or not is_equal_approx(win.content_scale_factor, auto_f):
+				return runtime_pct
+	if cli_pct > 0:
+		return cli_pct
+	return stored_pct
+
+
+static func _cli_ui_scale_pct() -> int:
+	for arg in OS.get_cmdline_args() + OS.get_cmdline_user_args():
+		if str(arg).begins_with("--ui-scale="):
+			var val: int = int(str(arg).get_slice("=", 1))
+			if val > 0:
+				return val
+	return 0
+
+
+func _line(text: String) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(400, 0)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_box.add_child(l)
+	return l
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -435,3 +676,38 @@ func _on_slider(x: float, key: String, sl: HSlider, n: Label, label: String) -> 
 func _copy_seed() -> void:
 	DisplayServer.clipboard_set(seed_text)
 	show_status(tr("Seed copied: %s") % seed_text)
+
+
+static func _style_scrollbar(sb: VScrollBar) -> void:
+	if sb == null:
+		return
+	var track := StyleBoxFlat.new()
+	track.bg_color = SCROLL_TRACK_BG
+	track.border_color = SCROLL_TRACK_BORDER
+	track.set_border_width_all(1)
+	track.set_corner_radius_all(4)
+	track.content_margin_left = 4.0
+	track.content_margin_right = 4.0
+	track.content_margin_top = 2.0
+	track.content_margin_bottom = 2.0
+
+	var grab := StyleBoxFlat.new()
+	grab.bg_color = SCROLL_THUMB_BG
+	grab.border_color = Illustrated.BRASS
+	grab.set_border_width_all(1)
+	grab.set_corner_radius_all(3)
+	grab.set_content_margin_all(4.0)
+
+	var grab_hi := grab.duplicate() as StyleBoxFlat
+	grab_hi.bg_color = SCROLL_THUMB_HI
+	grab_hi.border_color = SCROLL_THUMB_HI_BORDER
+
+	var grab_down := grab.duplicate() as StyleBoxFlat
+	grab_down.bg_color = SCROLL_THUMB_DOWN
+	grab_down.border_color = Illustrated.BRASS
+
+	sb.add_theme_stylebox_override(&"scroll", track)
+	sb.add_theme_stylebox_override(&"scroll_focus", track)
+	sb.add_theme_stylebox_override(&"grabber", grab)
+	sb.add_theme_stylebox_override(&"grabber_highlight", grab_hi)
+	sb.add_theme_stylebox_override(&"grabber_pressed", grab_down)

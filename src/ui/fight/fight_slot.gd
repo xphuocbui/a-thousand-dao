@@ -2,7 +2,7 @@ class_name FightSlot
 extends Control
 ## A loadout icon on the fight screen (design/ux/interaction-patterns.md, Loadout icon): an art or ward slot with its
 ## painted icon, a cooldown fill that sweeps up as it charges, a flash when it fires, and badges (step number,
-## ⚡ empowered, a dim veil when it cannot be paid). An empty slot draws a dashed frame. Display only.
+## gold empowered diamond, a dim veil when it cannot be paid). An empty slot draws a dashed frame. Display only.
 
 ## The icon, or null for an empty slot.
 var icon: Texture2D = null
@@ -23,6 +23,7 @@ var badge: String = ""
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	focus_mode = Control.FOCUS_ALL
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 
 ## Sets the slot size in pixels (square).
@@ -69,34 +70,34 @@ func _draw() -> void:
 	if step > 0:
 		_badge(font, Vector2(3, 3), str(step), Color(0.2, 0.45, 0.9))
 	if empowered:
-		_badge(font, Vector2(size.x - 17, 3), "⚡", Color(0.85, 0.6, 0.1))
+		_empowered_badge(Vector2(size.x - 17, 3))
 	if badge != "":
 		_badge(font, Vector2(size.x - 6 - font.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, size.y - 18), badge, Color(0.15, 0.15, 0.18))
 
 
-# A slot on a formation node: the icon inscribed in the ring, a dim veil while it charges, the charge as a gold arc
+# A slot on a formation node: the icon clipped inside the ring, a dim veil while it charges, the charge as a gold arc
 # sweeping clockwise from the top, a bright ring when it fires.
 func _draw_node() -> void:
 	var c: Vector2 = size * 0.5
 	var rad: float = minf(size.x, size.y) * 0.5
+	var art_r: float = maxf(1.0, rad - 1.5)
 	if icon != null:
-		var s: float = rad * 1.46
-		draw_texture_rect(icon, Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), false)
+		FormationBoard.draw_circle_icon(self, icon, c, art_r)
 	if charge < 1.0:
-		draw_circle(c, rad * 0.74, Color(0, 0, 0, 0.5 * (1.0 - clampf(charge, 0.0, 1.0)) + 0.1))
-		draw_arc(c, rad - 1.5, -PI / 2, -PI / 2 + TAU * clampf(charge, 0.0, 1.0), 40, Color(0.95, 0.8, 0.45, 0.95), 3.0, true)
+		draw_circle(c, art_r, Color(0, 0, 0, 0.5 * (1.0 - clampf(charge, 0.0, 1.0)) + 0.1))
+		draw_arc(c, rad - 1.0, -PI / 2, -PI / 2 + TAU * clampf(charge, 0.0, 1.0), 40, Color(0.95, 0.8, 0.45, 0.95), 2.5, true)
 	if not affordable:
-		draw_circle(c, rad * 0.74, Color(0.05, 0.05, 0.1, 0.5))
+		draw_circle(c, art_r, Color(0.05, 0.05, 0.1, 0.5))
 	if flash > 0.0:
-		draw_arc(c, rad + 2.0, 0.0, TAU, 40, Color(1.0, 0.95, 0.7, flash), 4.0, true)
-		draw_circle(c, rad * 0.74, Color(1.0, 0.95, 0.7, flash * 0.3))
+		draw_arc(c, rad + 1.5, 0.0, TAU, 40, Color(1.0, 0.95, 0.7, flash), 3.0, true)
+		draw_circle(c, art_r, Color(1.0, 0.95, 0.7, flash * 0.3))
 	if has_focus():
-		draw_arc(c, rad + 4.0, 0.0, TAU, 40, Color(0.95, 0.9, 0.75), 2.0, true)
+		draw_arc(c, rad + 3.0, 0.0, TAU, 40, Color(0.95, 0.9, 0.75), 2.0, true)
 	var font: Font = get_theme_default_font()
 	if step > 0:
 		_badge(font, Vector2(0, 0), str(step), Color(0.2, 0.45, 0.9))
 	if empowered:
-		_badge(font, Vector2(size.x - 17, size.y - 17), "⚡", Color(0.85, 0.6, 0.1))
+		_empowered_badge(Vector2(size.x - 15.0, size.y - 15.0))
 
 
 ## A theme colour of FightSlot (the Rosewood theme sets them), else [param fallback].
@@ -114,6 +115,22 @@ func _badge(font: Font, at: Vector2, text: String, bg: Color) -> void:
 	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 6.0
 	draw_rect(Rect2(at, Vector2(w, 15)), bg)
 	draw_string(font, at + Vector2(3, 12), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1))
+
+
+## Compact geometric gold diamond pip for empowered slots (avoids OS color emoji).
+func _empowered_badge(at: Vector2) -> void:
+	var box := Rect2(at, Vector2(15.0, 15.0))
+	draw_rect(box, Color("#B87D18"))
+	draw_rect(box, Color("#1A100B"), false, 1.0)
+	var c: Vector2 = box.get_center()
+	var r: float = 4.5
+	var diamond := PackedVector2Array([
+		c + Vector2(0.0, -r),
+		c + Vector2(r, 0.0),
+		c + Vector2(0.0, r),
+		c + Vector2(-r, 0.0),
+	])
+	draw_colored_polygon(diamond, Color("#FFF6D6"))
 
 
 func _chamfer(r: Rect2, c: Color) -> void:

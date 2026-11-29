@@ -8,9 +8,27 @@ extends GameWindow
 ## claim_abode).
 
 const ELEMENTS := [["kim", "Kim 金"], ["moc", "Mộc 木"], ["thuy", "Thủy 水"], ["hoa", "Hỏa 火"], ["tho", "Thổ 土"]]
+const DISABLED_BTN_BG := Color("#CFC09A")
+const DISABLED_BTN_BORDER := Color("#7A5C38")
+const DISABLED_BTN_TEXT := Color("#4A3A2A")   # >= 5.9:1 muted sepia ink on recessed parchment (never faint tan-on-tan)
+const COMPACT_LAYOUT_H := 760.0
+const HERO_HEIGHT_FULL := 180.0
+const HERO_HEIGHT_COMPACT := 92.0
 
+## Optional layout height override (<= 0 reads the viewport height); used by tests and layout callers.
+var layout_h: float = 0.0
 var _armed: Dictionary = {}     # {action, args, text}
 var _element_for: String = ""   # the share work whose element chooser is open ("" when none)
+
+
+## True when compact mode is active or the viewport height is at or below [constant COMPACT_LAYOUT_H] (e.g. 1280x720).
+func is_compact_height() -> bool:
+	if compact:
+		return true
+	var vh: float = layout_h
+	if vh <= 0.0 and is_inside_tree():
+		vh = get_viewport_rect().size.y
+	return vh > 0.0 and vh <= COMPACT_LAYOUT_H
 
 
 func kind() -> String:
@@ -43,29 +61,42 @@ var _into: Control = null          # the inset the builders write into
 
 func _sec(key: String, title: String) -> void:
 	_into = section_in(_col if _col != null else _g, key, title)
+	if _into.get_parent() is Control:
+		(_into.get_parent() as Control).name = "Section_" + key
+	if is_compact_height():
+		_into.add_theme_constant_override("separation", 3)
+		if _into.get_parent() is PanelContainer:
+			var sb := Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 7.0, 2)
+			sb.content_margin_top = 5.0
+			sb.content_margin_bottom = 5.0
+			(_into.get_parent() as PanelContainer).add_theme_stylebox_override("panel", sb)
 
 
 var _col: VBoxContainer = null     # the column the sections go into (two columns when wide)
 
 
-## Two columns on a full screen (weak-point review 2026-11-24: "a narrow column hiding the whole map"): your home, its
-## clamps and what you can build, rent or claim on the left; the works, the longest list, on the right.
+## Two columns on a full screen (weak-point review 2026-11-24: "a narrow column hiding the whole map"): your home and
+## clamps on the left; works on the right. When works are empty or few (<= 1, e.g. a starting room), Build a work moves
+## under Works in the right column so both columns balance vertically and all Build cards stay unclipped at 1080p.
 func column_width() -> int:
 	return 900 if compact else 1440
 
 
-func _columns() -> Array:
+func _columns(build_in_right: bool = false) -> Array:
 	if compact:
 		return [_g, _g]
+	var compact_h: bool = is_compact_height()
 	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 12)
+	cols.name = "Columns"
+	cols.add_theme_constant_override("separation", 10 if compact_h else 12)
 	_g.add_child(cols)
 	var out: Array = []
 	for i in 2:
 		var c := VBoxContainer.new()
+		c.name = "LeftCol" if i == 0 else "RightCol"
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		c.size_flags_stretch_ratio = 1.15 if i == 0 else 1.0
-		c.add_theme_constant_override("separation", 8)
+		c.size_flags_stretch_ratio = (1.0 if i == 0 else 1.15) if build_in_right else (1.15 if i == 0 else 1.0)
+		c.add_theme_constant_override("separation", 6 if compact_h else 8)
 		cols.add_child(c)
 		out.append(c)
 	return out
@@ -95,11 +126,19 @@ func _away_reason() -> String:
 
 func _build() -> void:
 	var v: Dictionary = view
+	var compact_h: bool = is_compact_height()
+	add_theme_constant_override("separation", 3 if compact_h else 6)
+	header.add_theme_constant_override("separation", 2 if compact_h else 4)
 	var head := Label.new()
 	head.theme_type_variation = &"HeadingLabel"
 	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	header.add_child(head)
-	_g = Illustrated.ground(body)
+	_g = Illustrated.ground(body, 5 if compact_h else 8)
+	if compact_h and _g.get_parent() is PanelContainer:
+		var gsb := Illustrated.recess(Illustrated.GROUND, Illustrated.SEPIA, 1, 6.0, 2)
+		gsb.content_margin_top = 4.0
+		gsb.content_margin_bottom = 4.0
+		(_g.get_parent() as PanelContainer).add_theme_stylebox_override("panel", gsb)
 	_into = _g
 	_col = null
 	if not bool(v.get("has_home", false)):
@@ -112,25 +151,37 @@ func _build() -> void:
 	var line1 := Label.new()
 	var cost_txt: String = ""
 	if ab:
-		cost_txt = " · " + tr("upkeep %s linh thạch a season") % HudReadouts.stones_text(float(v.upkeep))
+		cost_txt = " · " + tr("upkeep\u00a0%s linh thạch a season") % HudReadouts.stones_text(float(v.upkeep))
 	elif int(v.get("rent_paid", 0)) > 0:
-		cost_txt = " · " + tr("rent %s linh thạch a season") % HudReadouts.stones_text(float(v.rent_paid))
-	line1.text = tr("Grade %d · %d of %d slots") % [int(v.grade), int(v.used), int(v.slots)] + cost_txt + \
-		((" · " + tr("raising to grade %d (next season)") % int(v.pending)) if int(v.get("pending", 0)) > 0 else "")
+		cost_txt = " · " + tr("rent\u00a0%s linh thạch a season") % HudReadouts.stones_text(float(v.rent_paid))
+	line1.text = tr("Grade\u00a0%d · %d\u00a0of\u00a0%d\u00a0slots") % [int(v.grade), int(v.used), int(v.slots)] + cost_txt + \
+		((" · " + tr("raising to grade\u00a0%d (next season)") % int(v.pending)) if int(v.get("pending", 0)) > 0 else "")
 	line1.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	TooltipLayer.set_tip(line1, {"title": tr("Grade and slots"), "summary": tr("Each work takes one slot; the grade sets the slots and prices the levels: above its free level each level costs x2 more. A cave abode pays grade upkeep each season; three unpaid seasons drop it a grade (grade 1 never falls).")})
 	header.add_child(line1)
 	if int(v.get("unpaid", 0)) > 0:
-		var warn := Label.new()
-		warn.text = "⚠ " + tr("Upkeep unpaid for %d season(s): the abode falls a grade if it stays unpaid.") % int(v.unpaid)
-		warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		header.add_child(warn)
-	var where := Label.new()
-	where.text = tr("You are here.") if bool(v.get("here", false)) else ("🔒 " + tr("You are away (at %s): changes need you here.") % str(v.get("at", "")))
-	where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	header.add_child(where)
+		header.add_child(_warning_row(tr("Upkeep unpaid for %d season(s): the abode falls a grade if it stays unpaid.") % int(v.unpaid)))
+	if bool(v.get("here", false)):
+		var where := Label.new()
+		where.text = tr("You are here.")
+		where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		header.add_child(where)
+	else:
+		var away_row := HBoxContainer.new()
+		away_row.name = "AwayStatusRow"
+		away_row.add_theme_constant_override("separation", 6)
+		var away_msg: String = tr("You are away (at %s): changes need you here.") % str(v.get("at", ""))
+		away_row.add_child(lock_badge({"title": tr("Away from home"), "summary": away_msg}))
+		var where := Label.new()
+		where.text = away_msg
+		where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		where.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		away_row.add_child(where)
+		header.add_child(away_row)
 	_build_hero(v, ab)
-	var two: Array = _columns()
+	var works: Array = Array(v.get("works", []))
+	var build_in_right: bool = works.size() <= 1
+	var two: Array = _columns(build_in_right)
 	_col = two[0]
 	# Home
 	_sec("home", tr("Home"))
@@ -163,13 +214,13 @@ func _build() -> void:
 	leave.accessibility_name = tr("Leave this home: not in the game yet")
 	TooltipLayer.set_tip(leave, {"title": tr("Leave this home"), "summary": tr("Not in the game yet: a home is left when you open, claim or rent another (cave-abode.md rule 10).")})
 	leave.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_style_disabled_button(leave)
 	_into.add_child(leave)
 	# Works
-	var works: Array = Array(v.get("works", []))
-	_col = two[1]   # the works, the longest list, fill the right column
+	_col = two[1]   # the works sit in the right column
 	_sec("works", tr("Works (%d)") % works.size())
 	if works.any(func(w): return bool(w.dormant)):
-		_ln("⚠ " + tr("A slot is short, so a work sleeps. Choose which one sleeps with Sleep / Wake (the latest built sleeps by default)."))
+		_into.add_child(_warning_row(tr("A slot is short, so a work sleeps. Choose which one sleeps with Sleep / Wake (the latest built sleeps by default).")))
 	if works.is_empty():
 		_ln(tr("none yet: build one below"))
 	for w in works:
@@ -181,23 +232,20 @@ func _build() -> void:
 	if clamps.is_empty():
 		_ln(tr("none: no cap holds a gain back"))
 	for c in clamps:
-		# the player reads the cap; the GDD formula it comes from goes to the tooltip
-		var txt: String = str(c)
-		var ref: String = ""
-		var at: int = txt.rfind(" (Formula ")
-		if at >= 0 and txt.ends_with(")"):
-			ref = txt.substr(at + 2, txt.length() - at - 3)
-			txt = txt.substr(0, at)
-		var cl := _ln("  " + txt)
-		if ref != "":
-			TooltipLayer.set_tip(cl, {"title": tr("A cap holds this gain back"), "summary": tr("From cave-abode.md %s.") % ref})
-	# Build a work
+		# the player reads the cap in plain language; the GDD formula it comes from goes to the tooltip
+		var parsed: Dictionary = format_clamp_line(str(c))
+		var cl := _ln("  " + str(parsed.text))
+		if str(parsed.ref) != "":
+			TooltipLayer.set_tip(cl, {"title": tr("A cap holds this gain back"), "summary": tr("From cave-abode.md %s.") % str(parsed.ref)})
+	# Build a work: balances into the right column below Works when works are empty or few (<= 1)
+	_col = two[1] if build_in_right else two[0]
 	_sec("build", tr("Build a work"))
 	var cat: Array = Array(v.get("catalogue", []))
 	if cat.is_empty():
 		_ln(tr("Every home work is built."))
 	for c in cat:
 		_catalogue_row(c)
+	_col = two[0]
 	if not Array(v.get("rent", [])).is_empty():
 		_build_rent(v)
 	if not (v.get("claim", {}) as Dictionary).is_empty():
@@ -207,56 +255,142 @@ func _build() -> void:
 # The banner: the home place's own painting (the place catalogue) with its name, then the grade, slots, upkeep and
 # density as icon tiles (the illustrated windows, user 2026-11-24).
 func _build_hero(v: Dictionary, ab: bool) -> void:
+	var compact_h: bool = is_compact_height()
 	var hp: Dictionary = v.get("home_place", {})
-	var hero: PanelContainer = Illustrated.framed(PortraitPicker.place_painting(int(hp.get("art", -1))), Vector2(0, 180), str(hp.get("name", "")))
+	var hero_h: float = HERO_HEIGHT_COMPACT if compact_h else HERO_HEIGHT_FULL
+	var hero: PanelContainer = Illustrated.framed(PortraitPicker.place_painting(int(hp.get("art", -1))), Vector2(0, hero_h), str(hp.get("name", "")))
 	hero.name = "Hero"
 	_g.add_child(hero)
 	var plate := PanelContainer.new()
-	plate.add_theme_stylebox_override("panel", Illustrated.box(Color(0.06, 0.05, 0.04, 0.86), Illustrated.BRASS, 2, 10.0, 2))
+	var plate_sb: StyleBoxFlat = Illustrated.box(Color(0.06, 0.05, 0.04, 0.86), Illustrated.BRASS, 2, 10.0, 2)
+	if compact_h:
+		plate_sb.content_margin_left = 8.0
+		plate_sb.content_margin_right = 8.0
+		plate_sb.content_margin_top = 4.0
+		plate_sb.content_margin_bottom = 4.0
+	plate.add_theme_stylebox_override("panel", plate_sb)
 	plate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	plate.size_flags_vertical = Control.SIZE_SHRINK_END
 	var nm := Label.new()
 	nm.text = str(hp.get("name", "")) + "  ·  " + (tr("cave abode (động phủ)") if ab else (tr("starting room") if bool(v.get("origin", false)) else tr("residence")))
 	nm.theme_type_variation = &"TitleLabel"
 	nm.add_theme_color_override("font_color", Illustrated.BONE)
+	if compact_h:
+		nm.add_theme_font_size_override("font_size", 18)
 	plate.add_child(nm)
 	var pad := MarginContainer.new()
-	pad.add_theme_constant_override("margin_left", 18)
-	pad.add_theme_constant_override("margin_bottom", 14)
+	pad.add_theme_constant_override("margin_left", 12 if compact_h else 18)
+	pad.add_theme_constant_override("margin_bottom", 8 if compact_h else 14)
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pad.add_child(plate)
 	hero.add_child(pad)
-	var tiles: GridContainer = Illustrated.grid(_g, 2 if compact else 4, 8)
+	var tiles: GridContainer = Illustrated.grid(_g, 2 if compact else 4, 6 if compact_h else 8)
+	tiles.name = "StatTiles"
 	tiles.add_child(Illustrated.tile(Illustrated.tex("res://assets/icons/hud/res_sect.png"), tr("Grade"), "%d" % int(v.get("grade", 1)), "", 0.0))
 	tiles.add_child(Illustrated.tile(null, tr("Slots"), "%d / %d" % [int(v.get("used", 0)), int(v.get("slots", 0))], "", 0.0))
 	var cost: String = HudReadouts.stones_text(float(v.get("upkeep", 0))) if ab else HudReadouts.stones_text(float(v.get("rent_paid", 0)))
-	tiles.add_child(Illustrated.tile(Illustrated.tex("res://assets/icons/hud/res_linh_thach.png"), tr("Upkeep") if ab else tr("Rent"), cost, tr("a season"), 0.0))
+	var upkeep_tile: PanelContainer = Illustrated.tile(Illustrated.tex("res://assets/icons/hud/res_linh_thach.png"), tr("Upkeep") if ab else tr("Rent"), "%s / %s" % [cost, tr("season")], "", 0.0)
+	upkeep_tile.name = "UpkeepTile"
+	tiles.add_child(upkeep_tile)
 	tiles.add_child(Illustrated.tile(Illustrated.tex("res://assets/icons/hud/res_cultivation.png"), tr("Density"), num(float(v.get("density", {}).get("total", 0.0))), "", 0.0))
+	if compact_h:
+		for t in tiles.get_children():
+			var tp := t as PanelContainer
+			if tp != null:
+				var tsb := Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), 1, 6.0, 2)
+				tsb.content_margin_top = 3.0
+				tsb.content_margin_bottom = 3.0
+				tp.add_theme_stylebox_override("panel", tsb)
+				var ic: TextureRect = tp.find_child("TileIcon", true, false) as TextureRect
+				if ic != null:
+					ic.custom_minimum_size = Vector2(26, 26)
+
+
+## Themed brass-and-cinnabar warning row replacing raw OS warning emoji.
+static func _warning_row(msg: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	var pill := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Illustrated.CINNABAR
+	sb.border_color = Illustrated.BRASS
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = 6
+	sb.content_margin_right = 6
+	sb.content_margin_top = 1
+	sb.content_margin_bottom = 1
+	pill.add_theme_stylebox_override(&"panel", sb)
+	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var badge := Label.new()
+	badge.text = "[!]"
+	badge.add_theme_color_override("font_color", Illustrated.BONE)
+	badge.add_theme_font_size_override("font_size", 13)
+	pill.add_child(badge)
+	row.add_child(pill)
+	var lbl := Label.new()
+	lbl.text = msg
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(lbl)
+	return row
+
+
+## Turns internal clamp strings ("Layer 1 upkept density +0.85 clamped at 0.75 (Formula B)") into readable player text
+## plus an optional tooltip formula reference: {text, ref}.
+static func format_clamp_line(raw: String) -> Dictionary:
+	var txt: String = raw.strip_edges()
+	var ref: String = ""
+	var at: int = txt.rfind(" (Formula ")
+	if at >= 0 and txt.ends_with(")"):
+		ref = txt.substr(at + 2, txt.length() - at - 3)
+		txt = txt.substr(0, at).strip_edges()
+	var rx := RegEx.new()
+	rx.compile("^Layer\\s+\\d+\\s+upkept\\s+density\\s+([+\\-]?[0-9.]+)\\s+clamped\\s+at\\s+([0-9.]+)$")
+	var m := rx.search(txt)
+	if m != null:
+		return {"text": "Home array density: %s total (clamped at %s max)" % [m.get_string(1), m.get_string(2)], "ref": ref}
+	txt = txt.replace("Layer 1 upkept density", "Home array density")
+	txt = txt.replace("home_array_density", "home array density")
+	return {"text": txt, "ref": ref}
 
 
 func _work_row(w: Dictionary) -> void:
+	var compact_h: bool = is_compact_height()
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", Illustrated.box(Color("#D9C9A3"), Illustrated.BRASS_DIM, 1, 5.0 if compact_h else 8.0, 2))
+	_into.add_child(card)
 	var box := VBoxContainer.new()
 	box.name = "Work_" + str(w.id)
-	_into.add_child(box)
-	var state: String = ""
-	if bool(w.dormant):
-		state = tr("dormant: gives nothing")
+	box.add_theme_constant_override("separation", 2 if compact_h else 4)
+	card.add_child(box)
+	var state: String = tr("dormant: gives nothing") if bool(w.dormant) else ""
+	var gain_str: String = str(w.gain)
+	var parts: PackedStringArray = [str(w.name), (tr("level %d") % int(w.level) if int(w.max) == 0 else tr("level %d / %d") % [int(w.level), int(w.max)])]
+	if gain_str != "":
+		parts.append(gain_str)
+	elif state == "":
+		parts.append(tr("nothing"))
+	if state != "":
+		parts.append(state)
+	if int(w.get("upkeep", 0)) > 0:
+		parts.append(tr("upkeep %d") % int(w.upkeep))
 	var l := Label.new()
-	l.text = "  %s  ·  %s  ·  %s%s%s" % [str(w.name), (tr("level %d") % int(w.level) if int(w.max) == 0 else tr("level %d / %d") % [int(w.level), int(w.max)]), str(w.gain) if str(w.gain) != "" else tr("nothing"),
-		("  ·  " + state) if state != "" else "", ("  ·  " + tr("upkeep %d") % int(w.upkeep)) if int(w.get("upkeep", 0)) > 0 else ""]
+	l.text = "  ·  ".join(parts)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.accessibility_name = l.text.strip_edges()
 	box.add_child(l)
 	var row2 := HBoxContainer.new()
+	row2.add_theme_constant_override("separation", 6)
 	box.add_child(row2)
 	var why: String = _away_reason()
 	if int(w.max) == 0 or int(w.level) < int(w.max):   # max 0: no highest level (works scale without a cap, 2026-11-24)
 		var nc: Dictionary = w.get("next_cost", {})
 		var action: String = "build_work" if str(w.kind) == "work" else "formation_build"
 		var args: Array = [str(w.id), str(w.get("element", ""))] if str(w.kind) == "work" else [str(w.id)]
-		var cost_text: String = (tr("%s linh thạch, %d material(s), %d season(s)") % [HudReadouts.stones_text(float(nc.get("lt", 0))), int(nc.get("materials", 0)), int(nc.get("seasons", 0))]) if not nc.is_empty() else tr("its array cost")
+		var cost_text: String = _cost_summary(nc) if not nc.is_empty() else tr("its array cost")
 		if str(_armed.get("key", "")) == "raise:" + str(w.id):
-			_confirm_rows()
+			_confirm_rows(box)
 		else:
 			_act(tr("Raise to level %d…") % (int(w.level) + 1), row2, why, {"action": action, "args": args, "key": "raise:" + str(w.id),
 				"text": tr("Raise %s to level %d? %s.") % [str(w.name), int(w.level) + 1, cost_text]}).name = "Raise_" + str(w.id)
@@ -279,17 +413,33 @@ func _work_row(w: Dictionary) -> void:
 	else:
 		var sleep_id: String = str(w.id)
 		sleep.pressed.connect(func(): action_requested.emit("abode_sleep", [sleep_id, ""]))
+	_style_disabled_button(sleep)
 	row2.add_child(sleep)
 
 
+## Formats a work cost dictionary with clean singular/plural counts.
+static func _cost_summary(nc: Dictionary) -> String:
+	var mats: int = int(nc.get("materials", 0))
+	var seas: int = int(nc.get("seasons", 0))
+	var m_word: String = TranslationServer.translate("material") if mats == 1 else TranslationServer.translate("materials")
+	var s_word: String = TranslationServer.translate("season") if seas == 1 else TranslationServer.translate("seasons")
+	return "%s linh thạch, %d %s, %d %s" % [HudReadouts.stones_text(float(nc.get("lt", 0))), mats, m_word, seas, s_word]
+
+
 func _catalogue_row(c: Dictionary) -> void:
+	var compact_h: bool = is_compact_height()
+	var card := PanelContainer.new()
+	card.name = "CatCard_" + str(c.id)
+	card.add_theme_stylebox_override("panel", Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 5.0 if compact_h else 7.0, 2))
+	_into.add_child(card)
 	var box := VBoxContainer.new()
 	box.name = "Cat_" + str(c.id)
-	_into.add_child(box)
+	box.add_theme_constant_override("separation", 2 if compact_h else 4)
+	card.add_child(box)
 	var nc: Dictionary = c.get("next_cost", {})
 	var l := Label.new()
-	l.text = "  %s  ·  %s %s  ·  %s  ·  %s" % [str(c.name), str(c.gain), tr("per level"),
-		tr("%s linh thạch, %d material(s), %d season(s)") % [HudReadouts.stones_text(float(nc.get("lt", 0))), int(nc.get("materials", 0)), int(nc.get("seasons", 0))],
+	l.text = "%s  ·  %s %s  ·  %s  ·  %s" % [str(c.name), str(c.gain), tr("per level"),
+		_cost_summary(nc),
 		(tr("max %d") % int(c.max) if int(c.get("max", 0)) > 0 else tr("free level %d here; each level above costs x2 more") % int(c.get("free_level", 0)))] + ((" · " + tr("upkeep %d") % int(c.upkeep)) if int(c.get("upkeep", 0)) > 0 else "")
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(l)
@@ -309,12 +459,14 @@ func _catalogue_row(c: Dictionary) -> void:
 			ch.add_child(b)
 		focus_later(ch.get_child(0))
 	elif str(_armed.get("key", "")) == "build:" + str(c.id):
-		_confirm_rows()
+		_confirm_rows(box)
 	else:
 		var row2 := HBoxContainer.new()
 		box.add_child(row2)
+		var mats: int = int(nc.get("materials", 0))
+		var m_word: String = tr("material") if mats == 1 else tr("materials")
 		var b := _act(tr("Build…"), row2, why, {"action": "build_work", "args": [str(c.id), ""], "key": "build:" + str(c.id),
-			"text": tr("Build %s? %s linh thạch, %d material(s).") % [str(c.name), HudReadouts.stones_text(float(nc.get("lt", 0))), int(nc.get("materials", 0))]})
+			"text": tr("Build %s? %s linh thạch, %d %s.") % [str(c.name), HudReadouts.stones_text(float(nc.get("lt", 0))), mats, m_word]})
 		b.name = "Build_" + str(c.id)
 		if bool(c.get("share", false)) and why == "":
 			# a share work asks for its element first (cave-abode.md UI Requirements: the work picker)
@@ -375,15 +527,43 @@ func _build_claim(v: Dictionary) -> void:
 ## A button that arms [param confirm] ({action, args, text, key}); disabled with [param why].
 func _act(text: String, parent: Control, why: String, confirm: Dictionary) -> Button:
 	var b := Button.new()
-	b.text = ("🔒 " if why != "" and (locked or why.begins_with(tr("you are away"))) else "") + text + ((" — " + why) if why != "" and not locked else "")
+	var is_locked_state: bool = why != "" and (locked or why.begins_with(tr("you are away")))
+	b.text = text + ((" — " + why) if why != "" and not locked else "")
 	b.disabled = why != ""
 	b.accessibility_name = text + ((": " + why) if why != "" else "")
-	if why != "":
-		TooltipLayer.set_tip(b, {"title": text, "summary": why})
+	var tip: Variant = {"title": text, "summary": why} if why != "" else null
+	if tip != null:
+		TooltipLayer.set_tip(b, tip)
 	b.pressed.connect(_arm.bind(confirm))
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN   # buttons keep their own width in the column
-	parent.add_child(b)
+	_style_disabled_button(b)
+	if is_locked_state:
+		var wrap := HBoxContainer.new()
+		wrap.name = "LockedActionRow"
+		wrap.add_theme_constant_override(&"separation", 6)
+		wrap.add_child(b)
+		var badge: PanelContainer = lock_badge(tip)
+		wrap.add_child(badge)
+		b.set_meta(&"lock_badge", badge)
+		parent.add_child(wrap)
+	else:
+		parent.add_child(b)
 	return b
+
+
+## Styles disabled buttons inside parchment cards with legible muted sepia ink (>= 5.9:1) on a recessed parchment box.
+static func _style_disabled_button(b: Button) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = DISABLED_BTN_BG
+	sb.border_color = DISABLED_BTN_BORDER
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = 10.0
+	sb.content_margin_right = 10.0
+	sb.content_margin_top = 5.0
+	sb.content_margin_bottom = 5.0
+	b.add_theme_stylebox_override(&"disabled", sb)
+	b.add_theme_color_override(&"font_disabled_color", DISABLED_BTN_TEXT)
 
 
 func _arm(confirm: Dictionary) -> void:
@@ -392,11 +572,13 @@ func _arm(confirm: Dictionary) -> void:
 	_rebuild()
 
 
-func _confirm_rows() -> void:
-	var ask := _ln("  " + str(_armed.text))
+func _confirm_rows(parent: Control = null) -> void:
+	var p: Control = parent if parent != null else _into
+	var ask := line(("  " if parent == null else "") + str(_armed.text), p)
 	ask.accessibility_name = str(_armed.text) + " " + tr("Confirm or Cancel")
 	var r := HBoxContainer.new()
-	_into.add_child(r)
+	r.add_theme_constant_override("separation", 6)
+	p.add_child(r)
 	var ok := Button.new()
 	ok.name = "Confirm"
 	ok.text = tr("Confirm")

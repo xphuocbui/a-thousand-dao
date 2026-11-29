@@ -116,3 +116,16 @@ func test_the_relations_entry_turns_groups_back_on_and_fills_the_search() -> voi
 	assert_true(_find(w, "Met_m1") != null, "the met group is back")
 	assert_eq(_find(w, "Met_m1").modulate.a, 1.0, "the match is full")
 	assert_true(_find(w, "Tie_p1").modulate.a < 1.0, "others dimmed")
+
+
+func test_feud_renders_compact_one_line_pill_and_secondary_ink_detail_line() -> void:
+	var w := _window()
+	var card: Control = _find(w, "Tie_p2") as Control
+	var pills: Array = card.find_children("BadgePill*", "PanelContainer", true, false)
+	var details: Array = card.find_children("BadgeDetail*", "Label", true, false)
+	assert_true(pills.size() >= 1 and details.size() >= 1, "feud card separates compact pill and secondary ink detail line")
+	var feud_pill_text: String = _texts(pills[0])
+	assert_true(feud_pill_text.contains("Huyết thù (blood feud)"), feud_pill_text)
+	assert_false(feud_pill_text.contains("inherited:"), "long feud cause stays out of the crimson pill")
+	var detail_text: String = (details[0] as Label).text
+	assert_true(detail_text.contains("does not fade") and detail_text.contains("inherited: your master was slain"), detail_text)

@@ -29,8 +29,10 @@ const DEFAULTS := {"map": "#070a12", "map_glow": "#141b2c", "line": "#3a3226", "
 	"line_route": "#cfe6ff", "dot": "#5a5244", "notable": "#deb25c", "key": "#e15f50", "start": "#f0f0f0", "chaos": "#9b6bff",
 	"match": "#5fd0b4", "ring_frontier": "#e8d9a8", "fam_offence": "#ff7a59", "fam_defence": "#6aa9ff", "fam_sustain": "#63d68f",
 	"fam_cultivation": "#c792ea", "fam_craft": "#e6c55a"}
-## Brightness of a node's icon by state (PoE: unallocated nodes are dark).
-const DIM := {"open": 1.0, "planned": 0.95, "frontier": 0.78, "rest": 0.55}
+## Brightness of a node's icon by state (unallocated nodes stay gently legible against cosmic navy).
+const DIM := {"open": 1.0, "planned": 0.95, "frontier": 0.80, "rest": 0.66}
+const REST_RIM_COLOUR := Color("#9A7E4D", 0.42)
+const REST_GATED_RIM_COLOUR := Color("#9274B8", 0.42)
 
 var _ids := PackedInt32Array()
 var _pos := PackedVector2Array()
@@ -149,7 +151,8 @@ func load_icons(json_path: String) -> int:
 		return 0
 	var dir: String = json_path.get_base_dir()
 	for sh in Array(d.get("sheets", [])):
-		var tex: Texture2D = load(dir.path_join(str(sh[0])))
+		var sheet_path: String = dir.path_join(str(sh[0]))
+		var tex: Texture2D = load(sheet_path) if ResourceLoader.exists(sheet_path) else null
 		if tex == null:
 			_sheets.append(null)
 			continue
@@ -440,14 +443,18 @@ func _draw() -> void:
 				drawn_icons += 1
 				# the enamel ring in the land's colour, inside the frame (the viewer's ring)
 				var hole: float = float(_hole.get(str(ic[2]), 0.3))
-				draw_arc(sp, (hole + 0.007) * dpx, 0.0, TAU, 28, Color(ic[3], 0.85 * bright), maxf(1.0, 0.012 * dpx))
+				var ring_a: float = minf(1.0, 0.85 * bright + (0.14 if state == "rest" else 0.0))
+				draw_arc(sp, (hole + 0.007) * dpx, 0.0, TAU, 28, Color(ic[3], ring_a), maxf(1.0, 0.014 * dpx))
 		else:
 			var r: float = maxf(1.2, _dot_r(k) * _scale)
 			var col: Color = _dot_colour(i, k)
-			draw_circle(sp, r, col if state != "rest" else col.darkened(0.45))
+			draw_circle(sp, r, col if state != "rest" else col.darkened(0.32))
 			if _gated[i] == 1 and state != "open":
 				draw_circle(sp, r, Color(_c("chaos"), 0.5))
 		var rr: float = (_icon_d(id, k) * 0.5 if icons_on else _dot_r(k)) * _scale
+		if state == "rest" and icons_on:
+			var rim_c: Color = REST_GATED_RIM_COLOUR if _gated[i] == 1 else REST_RIM_COLOUR
+			draw_arc(sp, rr, 0.0, TAU, 28, rim_c, maxf(1.0, _scale * 0.028))
 		if state == "frontier":
 			draw_arc(sp, rr + maxf(1.0, _scale * 0.05), 0.0, TAU, 28, Color(_c("ring_frontier"), 0.7), maxf(1.0, _scale * 0.04))
 		if _matches.has(id):

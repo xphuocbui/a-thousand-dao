@@ -33,3 +33,228 @@ func test_term_content_reads_an_authored_entry_and_unknown_keys_give_nothing() -
 	assert_eq(c.wiki, "mua")
 	assert_eq(Array(c.body).size(), 3)
 	assert_true(TooltipLayer.term_content(terms, "nope").is_empty(), "unknown key")
+
+
+func test_tooltip_card_uses_high_contrast_fact_title_divider_and_locked_badge_pill() -> void:
+	var layer: TooltipLayer = auto_free(TooltipLayer.new())
+	add_child(layer)
+	layer.chain.open_keyboard("s1", {
+		"title": "Qi Deviation",
+		"fact": "Risk +12%",
+		"summary": "A dangerous setback.",
+		"body": ["Costs ", {"text": "lifespan", "key": "tho_nguyen"}],
+		"lines": ["Base: 10%"],
+	})
+	layer._sync()
+	var card: Control = layer.view(0)
+	assert_true(card != null, "tooltip card built")
+	var title: Label = card.find_child("TooltipTitle", true, false) as Label
+	assert_true(title != null, "title label exists")
+	assert_eq(title.theme_type_variation, &"RowLabel", "title uses strong bold face")
+	assert_eq(title.get_theme_font_size(&"font_size"), 16, "title uses 16px hierarchy")
+	assert_eq(title.get_theme_color(&"font_color"), Illustrated.INK, "title uses high-contrast dark ink")
+	var fact: Label = card.find_child("TooltipFact", true, false) as Label
+	assert_true(fact != null, "fact label exists")
+	assert_eq(fact.modulate, Color.WHITE, "fact label never washes out ink via pale modulate")
+	assert_eq(fact.get_theme_color(&"font_color"), Illustrated.GILT, "fact uses explicit high-contrast dark sepia on parchment")
+	var divider: ColorRect = card.find_child("HeaderDivider", true, false) as ColorRect
+	assert_true(divider != null, "1px antique-brass divider separates header from body")
+	assert_eq(divider.color, Illustrated.BRASS_DIM, "divider uses #8A6D3B antique brass")
+	assert_eq(divider.custom_minimum_size.y, 1.0, "divider is crisp 1px hairline")
+	var badge: PanelContainer = card.find_child("LockBadge", true, false) as PanelContainer
+	assert_true(badge != null and badge.visible, "keyboard-opened tooltip shows compact locked badge pill")
+	var sb := badge.get_theme_stylebox(&"panel") as StyleBoxFlat
+	assert_true(sb != null, "locked badge uses StyleBoxFlat")
+	assert_eq(sb.bg_color, Color("#2A1A12"), "locked badge background is dark rosewood")
+	assert_eq(sb.border_color, Illustrated.BRASS, "locked badge border is antique brass")
+	var badge_lbl: Label = badge.find_child("LockLabel", true, false) as Label
+	assert_true(badge_lbl != null, "locked badge has label")
+	assert_eq(badge_lbl.get_theme_color(&"font_color"), Illustrated.BONE, "locked badge text is warm bone on dark rosewood")
+
+
+func test_title_only_tooltip_omits_dangling_header_divider() -> void:
+	var layer: TooltipLayer = auto_free(TooltipLayer.new())
+	add_child(layer)
+	layer.chain.open_keyboard("s1", {"title": "Close (Esc)"})
+	layer._sync()
+	var card: Control = layer.view(0)
+	assert_true(card != null, "title-only card built")
+	assert_true(card.find_child("HeaderDivider", true, false) == null, "no dangling divider without body content")
+
+
+func test_top_bar_anchor_clamps_card_one_below_z1() -> void:
+	var layer: TooltipLayer = auto_free(TooltipLayer.new())
+	layer.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	layer.size = Vector2(1280, 720)
+	add_child(layer)
+	var top_box: Control = auto_free(Control.new())
+	top_box.position = Vector2(28, 16)
+	top_box.size = Vector2(144, 56)
+	add_child(top_box)
+	layer._root_source = top_box
+	layer.chain.open_keyboard("z1_stones", {
+		"title": "Spirit stones (linh thạch)",
+		"fact": "Held: 30",
+		"summary": "The only money.",
+	})
+	layer._sync()
+	layer._place_all()
+	var card: Control = layer.view(0)
+	assert_true(card != null, "card 1 built")
+	assert_true(card.global_position.y >= 74.0, "card 1 top y must clamp >= 74.0 below Z1, got %.1f" % card.global_position.y)
+
+	# Full-width top-bar fallback (vertical placement branch) must also clamp >= 74.0.
+	var safe_area := Rect2(Vector2(16.0, 74.0), Vector2(1248.0, 630.0))
+	var wide_top := Rect2(Vector2(16.0, 16.0), Vector2(1248.0, 56.0))
+	var placed: Vector2 = TooltipLayer._beside(wide_top, Vector2(340.0, 180.0), safe_area, true)
+	assert_true(placed.y >= 74.0, "vertical fallback must clamp >= 74.0 below Z1, got %.1f" % placed.y)
+
+
+func test_long_tooltip_caps_height_with_scroll_container_at_720p_keeping_wiki_visible() -> void:
+	var layer: TooltipLayer = auto_free(TooltipLayer.new())
+	layer.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	layer.size = Vector2(1280, 720)
+	add_child(layer)
+	var src: Control = auto_free(Control.new())
+	src.position = Vector2(40, 120)
+	src.size = Vector2(100, 40)
+	add_child(src)
+	layer._root_source = src
+	var many_lines: Array = []
+	for i in 35:
+		many_lines.append("Modifier line %d: +%.1f%% cultivation rate from spiritual vein resonance" % [i + 1, float(i + 1) * 1.5])
+	layer.chain.open_keyboard("tall_tip", {
+		"title": "Cultivation Rate Breakdown",
+		"fact": "+184.0 / season",
+		"summary": "Total spiritual qi intake per season.",
+		"body": ["Governed by ", {"text": "linh lực", "key": "linh_luc"}, " and local vein quality."],
+		"lines": many_lines,
+		"wiki": "tu_vi",
+	})
+	layer._sync()
+	layer._place_all()
+	var card: Control = layer.view(0)
+	assert_true(card != null, "tall tooltip card built")
+	var max_usable_h: float = 720.0 - TooltipLayer.TOP_BAR_SAFE_Y - 16.0
+	assert_true(card.size.y <= max_usable_h + 1.0,
+		"tall 720p tooltip height (%.1f) capped <= usable height (%.1f)" % [card.size.y, max_usable_h])
+	assert_true(card.global_position.y >= TooltipLayer.TOP_BAR_SAFE_Y, "card top clears Z1")
+	assert_true(card.global_position.y + card.size.y <= 720.0 - 16.0 + 1.0, "card bottom stays inside 720p viewport")
+	var scroll: ScrollContainer = card.find_child("BodyScroll", true, false) as ScrollContainer
+	assert_true(scroll != null, "BodyScroll container wraps body and lines")
+	assert_eq(scroll.vertical_scroll_mode, ScrollContainer.SCROLL_MODE_AUTO, "overflowing tooltip enables vertical scroll")
+	var wiki_btn: Button = card.find_child("WikiButton", true, false) as Button
+	assert_true(wiki_btn != null, "Open in wiki button exists")
+	assert_false(scroll.is_ancestor_of(wiki_btn), "Open in wiki stays pinned outside scroll so it never clips off-screen")
+
+	# Compact tooltip that already fits stays unscrollable and compact.
+	layer.close_all()
+	layer._root_source = src
+	layer.chain.open_keyboard("short_tip", {
+		"title": "Spirit Stones",
+		"fact": "Held: 42",
+		"summary": "The only money.",
+		"lines": ["Base upkeep: 0"],
+		"wiki": "linh_thach",
+	})
+	layer._sync()
+	layer._place_all()
+	var short_card: Control = layer.view(0)
+	var short_scroll: ScrollContainer = short_card.find_child("BodyScroll", true, false) as ScrollContainer
+	assert_eq(short_scroll.vertical_scroll_mode, ScrollContainer.SCROLL_MODE_DISABLED,
+		"compact tooltip that fits keeps scroll disabled")
+	assert_true(short_card.size.y < 320.0, "compact tooltip stays compact (%.1f)" % short_card.size.y)
+
+
+func test_deep_nested_tooltips_cascade_offset_on_narrow_viewport_preserving_parent_headers() -> void:
+	# Direct _beside check on narrow 1280x720 usable area (width 1248 < 1450) when level 4 clamps leftward onto level 2.
+	var area := Rect2(Vector2(16.0, 74.0), Vector2(1248.0, 630.0))
+	var sz := Vector2(340.0, 180.0)
+	var r0 := Rect2(Vector2(178.0, 74.0), sz)
+	var r1 := Rect2(Vector2(524.0, 74.0), sz)
+	var r2 := Rect2(Vector2(870.0, 74.0), sz)
+	var p3: Vector2 = TooltipLayer._beside(r2, sz, area, false, [r0, r1, r2])
+	assert_near(p3.x, 524.0 + TooltipLayer.CASCADE_STEP_X, 0.5,
+		"clamped level-4 tooltip cascades +24 px horizontally over level 2 (got %.1f)" % p3.x)
+	assert_near(p3.y, 74.0 + TooltipLayer.CASCADE_STEP_Y, 0.5,
+		"clamped level-4 tooltip cascades +28 px vertically so level 2 header stays clickable (got %.1f)" % p3.y)
+
+	# Ultra-narrow area where neither right nor left fits: clamped child still cascades (+24, +28) from anchor.
+	var tight := Rect2(Vector2(16.0, 74.0), Vector2(680.0, 630.0))
+	var mid := Rect2(Vector2(200.0, 74.0), sz)
+	var clamped: Vector2 = TooltipLayer._beside(mid, sz, tight, false, [mid])
+	assert_near(clamped.x, 200.0 + TooltipLayer.CASCADE_STEP_X, 0.5, "ultra-narrow clamp offsets +24 px X")
+	assert_near(clamped.y, 74.0 + TooltipLayer.CASCADE_STEP_Y, 0.5, "ultra-narrow clamp offsets +28 px Y")
+
+	# Live 5-level chain at 1280x720: every card fits inside viewport and no deep child covers an ancestor's header.
+	var layer: TooltipLayer = auto_free(TooltipLayer.new())
+	layer.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	layer.size = Vector2(1280, 720)
+	layer.chain.resolve = func(key: String) -> Dictionary:
+		var next_i: int = int(key.substr(1)) + 1
+		return {
+			"id": key,
+			"title": "Term " + key,
+			"summary": "Summary for " + key,
+			"body": ["See ", {"text": "next", "key": "t%d" % next_i}],
+		}
+	add_child(layer)
+	var src: Control = auto_free(Control.new())
+	src.position = Vector2(28, 16)
+	src.size = Vector2(144, 56)
+	add_child(src)
+	layer._root_source = src
+	layer.chain.open_keyboard("root", {
+		"id": "t0",
+		"title": "Term t0",
+		"summary": "Root summary",
+		"body": ["See ", {"text": "next", "key": "t1"}],
+	})
+	for lvl in 4:
+		layer.chain.press_word(lvl, "t%d" % (lvl + 1), true)
+	layer._sync()
+	layer._place_all()
+	assert_eq(layer.chain.levels.size(), 5, "5-level chain opened")
+	for i in 5:
+		var vi: Control = layer.view(i)
+		var ri := Rect2(vi.global_position, vi.size)
+		assert_true(area.encloses(ri.grow(-0.5)), "level %d stays inside 720p usable bounds" % i)
+		for j in i:
+			var vj: Control = layer.view(j)
+			var hdr := Rect2(vj.global_position, Vector2(vj.size.x, minf(vj.size.y, TooltipLayer.CASCADE_STEP_Y)))
+			assert_false(hdr.intersects(ri),
+				"level %d (%s) leaves ancestor level %d header (%s) visible and clickable" % [i, str(ri), j, str(hdr)])
+
+
+func test_place_all_preserves_keyboard_focus_on_link_inside_body_scroll() -> void:
+	var layer: TooltipLayer = auto_free(TooltipLayer.new())
+	layer.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	layer.size = Vector2(1280, 720)
+	add_child(layer)
+	var src: Control = auto_free(Control.new())
+	src.position = Vector2(28, 16)
+	src.size = Vector2(144, 56)
+	add_child(src)
+	layer._root_source = src
+	layer.chain.open_keyboard("stones", {
+		"title": "Spirit stones (linh thạch)",
+		"fact": "Held: 30",
+		"summary": "The only money.",
+		"body": ["Pays for ", {"text": "cultivation", "key": "tu_vi"}, " and ", {"text": "lifespan", "key": "tho_nguyen"}, "."],
+		"wiki": "linh_thach",
+	})
+	layer._sync()
+	var card: Control = layer.view(0)
+	var scroll: ScrollContainer = card.find_child("BodyScroll", true, false) as ScrollContainer
+	var ws: Array = layer.words(0)
+	assert_true(scroll != null and not ws.is_empty(), "BodyScroll and LinkButton exist")
+	var link_btn: LinkButton = ws[0] as LinkButton
+	assert_true(scroll.is_ancestor_of(link_btn), "LinkButton lives inside BodyScroll")
+	link_btn.grab_focus()
+	assert_eq(get_viewport().gui_get_focus_owner(), link_btn, "LinkButton holds focus before _place_all")
+	for _frame in 5:
+		layer._place_all()
+		assert_eq(get_viewport().gui_get_focus_owner(), link_btn, "repeated _place_all preserves keyboard focus on LinkButton")
+	await get_tree().process_frame
+	layer._place_all()
+	assert_eq(get_viewport().gui_get_focus_owner(), link_btn, "keyboard focus survives across frames and _place_all")

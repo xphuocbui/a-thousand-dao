@@ -23,12 +23,26 @@ var _subject: String = ""
 var _title := Label.new()
 var _back := Button.new()
 var _column := PanelContainer.new()
+var _backdrop: ColorRect = null
+
+
+const BACKDROP := Color("#1A0F0A")
+const TOP_BAR_BOTTOM := 72.0   # Z1 top bar (BAR_TOP 16 + bar_h 56): flush below it with zero map bleed
 
 
 func _init() -> void:
 	visible = false
 	theme_type_variation = &"WoodPanel"   # opaque: the map and the other zones are hidden behind it (hud.md full screens)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	var bg := StyleBoxFlat.new()   # opaque dark rosewood backdrop edge-to-edge (eliminates outer sea bleed)
+	bg.bg_color = BACKDROP
+	bg.border_color = Illustrated.BRASS_DIM
+	bg.border_width_top = 1
+	bg.content_margin_left = 14
+	bg.content_margin_right = 14
+	bg.content_margin_top = 10
+	bg.content_margin_bottom = 12
+	add_theme_stylebox_override(&"panel", bg)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	add_child(box)
@@ -40,6 +54,7 @@ func _init() -> void:
 	_back.pressed.connect(request_back)
 	top.add_child(_back)
 	_title.theme_type_variation = &"WoodHeading"
+	_title.add_theme_color_override("font_color", Illustrated.BONE)   # crisp 12:1 contrast on dark rosewood
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	top.add_child(_title)
@@ -76,6 +91,86 @@ func has_kind(kind: String) -> bool:
 	return _screens.has(kind)
 
 
+func _ready() -> void:
+	_apply_full_bleed()
+	_sync_backdrop()
+
+
+func _exit_tree() -> void:
+	if _backdrop != null and is_instance_valid(_backdrop):
+		_backdrop.visible = false
+		_backdrop.queue_free()
+	_backdrop = null
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED:
+		if visible:
+			_apply_full_bleed()
+		_sync_backdrop()
+
+
+## The opaque full-viewport backdrop behind Z1 (covers y = 0..H, x = 0..W so no map sliver leaks on any edge).
+func backdrop() -> ColorRect:
+	return _backdrop
+
+
+## Anchors this host edge-to-edge horizontally and to the bottom, and flush below Z1 at the top, while the sibling
+## backdrop extends opaque #1A0F0A all the way to y = 0 behind Z1 so zero blue map sea leaks on any of the 4 edges.
+func _apply_full_bleed() -> void:
+	if anchor_left == 0.0 and anchor_right == 1.0 and anchor_top == 0.0 and anchor_bottom == 1.0:
+		offset_left = 0.0
+		offset_right = 0.0
+		offset_bottom = 0.0
+		if offset_top > TOP_BAR_BOTTOM:
+			offset_top = TOP_BAR_BOTTOM
+
+
+func _sync_backdrop() -> void:
+	if not visible:
+		if _backdrop != null and is_instance_valid(_backdrop):
+			_backdrop.visible = false
+		return
+	var parent: Node = get_parent()
+	if parent == null:
+		return
+	if not parent.is_node_ready():
+		_sync_backdrop.call_deferred()
+		return
+	if _backdrop == null or not is_instance_valid(_backdrop):
+		_backdrop = ColorRect.new()
+		_backdrop.name = "FullScreenBackdrop"
+		_backdrop.color = BACKDROP
+		_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+		_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		parent.add_child(_backdrop)
+	elif _backdrop.get_parent() != parent:
+		if _backdrop.get_parent() != null:
+			_backdrop.get_parent().remove_child(_backdrop)
+		parent.add_child(_backdrop)
+	_backdrop.color = BACKDROP
+	_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_backdrop.offset_left = 0.0
+	_backdrop.offset_right = 0.0
+	_backdrop.offset_top = 0.0
+	_backdrop.offset_bottom = 0.0
+	# Place behind the Z1 top bar (top-wide sibling) so Z1 draws on top and stays clickable while y = 0..16 and the
+	# side gutters around Z1 are completely covered by opaque dark rosewood.
+	var target_idx: int = get_index()
+	for child in parent.get_children():
+		if child == self or child == _backdrop or not (child is Control):
+			continue
+		var c := child as Control
+		if c.anchor_left == 0.0 and c.anchor_right == 1.0 and c.anchor_top == 0.0 and c.anchor_bottom == 0.0:
+			target_idx = c.get_index()
+			break
+	if _backdrop.get_index() > target_idx:
+		parent.move_child(_backdrop, target_idx)
+	elif _backdrop.get_index() < target_idx - 1:
+		parent.move_child(_backdrop, target_idx - 1)
+	_backdrop.visible = true
+
+
 ## Opens screen [param kind] about [param subject]. Returns false when it could not be read.
 func open(kind: String, subject: String = "", section: String = "") -> bool:
 	if not _screens.has(kind):
@@ -83,9 +178,11 @@ func open(kind: String, subject: String = "", section: String = "") -> bool:
 	var v: Dictionary = reader.call(kind, subject)
 	if v.is_empty():
 		return false
+	_apply_full_bleed()
 	_show(kind, v, section)
 	_subject = subject
 	visible = true
+	_sync_backdrop()
 	var f: Control = _current.first_focus()
 	_current.focus_later(f if f != null else _back)
 	return true
@@ -93,8 +190,10 @@ func open(kind: String, subject: String = "", section: String = "") -> bool:
 
 ## Shows screen [param kind] from a view given directly (the fixture shots: nothing is read).
 func open_view(kind: String, v: Dictionary) -> void:
+	_apply_full_bleed()
 	_show(kind, v, "")
 	visible = true
+	_sync_backdrop()
 
 
 ## Re-reads the shown screen (after a job).

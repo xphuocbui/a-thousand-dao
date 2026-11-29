@@ -71,33 +71,12 @@ func _init() -> void:
 	_side_scroll.add_child(side)
 	_split_row.add_child(_side_scroll)
 	wrap.add_child(scroll)
+	# ScrollCue overlay disabled: styled antique-brass scrollbars clearly indicate overflow without dimming bottom lines.
 	_more.name = "ScrollCue"
 	_more.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_more.size_flags_vertical = Control.SIZE_SHRINK_END
-	_more.custom_minimum_size = Vector2(0, 40)
-	var grad := Gradient.new()
-	grad.set_color(0, Color(0, 0, 0, 0.0))
-	grad.set_color(1, Color(0, 0, 0, 0.45))
-	var gt := GradientTexture2D.new()
-	gt.gradient = grad
-	gt.fill_from = Vector2(0, 0)
-	gt.fill_to = Vector2(0, 1)
-	_more.texture = gt
-	_more.stretch_mode = TextureRect.STRETCH_SCALE
-	_more.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	var chev := Label.new()
-	chev.text = "▾"
-	chev.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	chev.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	chev.set_anchors_preset(Control.PRESET_FULL_RECT)
-	chev.add_theme_color_override("font_color", Color("#F2E6C8"))
-	chev.add_theme_font_size_override("font_size", 20)
-	chev.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_more.add_child(chev)
+	_more.custom_minimum_size = Vector2.ZERO
 	_more.visible = false
 	wrap.add_child(_more)
-	scroll.get_v_scroll_bar().changed.connect(_update_scroll_cue)
-	scroll.get_v_scroll_bar().value_changed.connect(func(_v): _update_scroll_cue())
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 3)
 	scroll.add_child(body)
@@ -362,19 +341,57 @@ func bar_jump(text: String, key: String, reason: String = "") -> Button:
 	return b
 
 
-## A button that requests [param action]; disabled with a lock mark and reason while look-only.
+## A compact dark rosewood & antique-brass badge pill marking an action locked while an event waits (zero raw OS emoji).
+static func lock_badge(tip: Variant = null) -> PanelContainer:
+	var pill := PanelContainer.new()
+	pill.name = "LockBadge"
+	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#2A1A12")
+	sb.border_color = Illustrated.BRASS
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = 6.0
+	sb.content_margin_right = 6.0
+	sb.content_margin_top = 1.0
+	sb.content_margin_bottom = 1.0
+	pill.add_theme_stylebox_override(&"panel", sb)
+	var lbl := Label.new()
+	lbl.name = "LockLabel"
+	lbl.text = TranslationServer.translate("Locked")
+	lbl.add_theme_font_size_override(&"font_size", 12)
+	lbl.add_theme_color_override(&"font_color", Illustrated.BONE)
+	pill.add_child(lbl)
+	if tip != null:
+		TooltipLayer.set_tip(pill, tip)
+	return pill
+
+
+## A button that requests [param action]; disabled with a themed brass lock badge and reason while look-only.
 func action_button(text: String, action: String, args: Array, parent: Control, reason: String = "") -> Button:
 	var b := Button.new()
 	var why: String = reason
 	if why == "" and locked:
 		why = tr("locked while an event waits")
-	b.text = ("🔒 " if why != "" and locked else "") + text
+	var is_event_locked: bool = why != "" and locked
+	b.text = text
 	b.disabled = why != ""
 	b.accessibility_name = text + ((": " + why) if why != "" else "")
-	if why != "":
-		TooltipLayer.set_tip(b, {"title": text, "summary": why})
+	var tip: Variant = {"title": text, "summary": why} if why != "" else null
+	if tip != null:
+		TooltipLayer.set_tip(b, tip)
 	b.pressed.connect(func(): action_requested.emit(action, args))
-	parent.add_child(b)
+	if is_event_locked:
+		var wrap := HBoxContainer.new()
+		wrap.name = "LockedActionRow"
+		wrap.add_theme_constant_override(&"separation", 6)
+		wrap.add_child(b)
+		var badge: PanelContainer = lock_badge(tip)
+		wrap.add_child(badge)
+		b.set_meta(&"lock_badge", badge)
+		parent.add_child(wrap)
+	else:
+		parent.add_child(b)
 	return b
 
 
@@ -401,12 +418,11 @@ func _focus_now(c: Control) -> void:
 		c.grab_focus()
 
 
-## Shows the scroll cue while the body has more below the visible part.
+## Scroll cue overlay is disabled: styled antique-brass scrollbars clearly indicate overflow without dimming content.
 func _update_scroll_cue() -> void:
-	var bar: VScrollBar = scroll.get_v_scroll_bar()
-	_more.visible = bar.max_value - bar.page > 4.0 and bar.value < bar.max_value - bar.page - 4.0
+	_more.visible = false
 
 
-## True while the scroll cue shows (for tests).
+## True while the scroll cue shows (always false; kept for subclass and test compatibility).
 func shows_scroll_cue() -> bool:
 	return _more.visible

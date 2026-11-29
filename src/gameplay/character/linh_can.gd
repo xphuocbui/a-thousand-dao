@@ -539,16 +539,16 @@ func describe(gd: GameData) -> String:
 	var parts: PackedStringArray = []
 	for e in gd.element_cycle():
 		if elements.has(e):
-			parts.append("%s %s" % [gd.element_label(e), fmt(purity(e))])
+			parts.append("%s\u00a0%s" % [gd.element_label(e), fmt(purity(e))])
 	var s: String = "%s: %s" % [tier_name(gd), ", ".join(parts)]
 	var v: PackedStringArray = []
 	for def in gd.variant_defs():
 		if variants.has(def.id):
-			v.append("%s %s" % [gd.element_label(str(def.id)), fmt(purity(str(def.id)))])
+			v.append("%s\u00a0%s" % [gd.element_label(str(def.id)), fmt(purity(str(def.id)))])
 	if not v.is_empty():
 		s += " + " + ", ".join(v)
 	if n_eff(gd) != base_count():
-		s += " (counts as %d)" % n_eff(gd)
+		s += " (counts as\u00a0%d)" % n_eff(gd)
 	return s
 
 

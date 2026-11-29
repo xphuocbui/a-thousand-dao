@@ -23,7 +23,61 @@ func test_a_pinned_person_shows_where_they_are_and_the_band() -> void:
 	var o := _panel({"people": [{"id": "p1", "name": "Trần Vân", "alive": true, "place": "Thanh Vân", "travelling": false, "attitude": 18, "band": "warm", "realm": "Trúc Cơ"}],
 		"home": {}, "seat": {}, "event": {}})
 	assert_eq(o.person_rows(), 1)
-	assert_true(_texts(o).contains("Thanh Vân · warm"))
+	var t: String = _texts(o)
+	assert_true(t.contains("Trần Vân") and t.contains("Thanh Vân") and t.contains("warm"), "person card shows name, place, and band pill: %s" % t)
+	var pin_card: Node = o.find_child("Pin_p1", true, false)
+	assert_true(pin_card is VBoxContainer, "person entry is a compact 2-line vertical card")
+	var top_line: Node = pin_card.find_child("TopLine", true, false)
+	assert_true(top_line is HBoxContainer, "Line 1 groups name, attitude pill, and unpin button horizontally")
+	var name_btn := pin_card.find_child("NameButton", true, false) as Button
+	assert_true(name_btn != null, "Line 1 has NameButton")
+	assert_eq(name_btn.text, "Trần Vân", "Line 1 shows person name cleanly without inline place concatenation")
+	assert_eq(name_btn.autowrap_mode, TextServer.AUTOWRAP_OFF, "Line 1 name button stays single-line")
+	var place_lbl := pin_card.find_child("PlaceLine", true, false) as Label
+	assert_true(place_lbl != null, "Line 2 has dedicated PlaceLine label")
+	assert_eq(place_lbl.text, "Thanh Vân", "Line 2 shows full place name")
+	assert_false(place_lbl.clip_text, "Line 2 place name never clips/truncates")
+	assert_eq(place_lbl.text_overrun_behavior, TextServer.OVERRUN_NO_TRIMMING, "Line 2 place name never trims with ellipsis")
+	var unpin := pin_card.find_child("Unpin", true, false) as Button
+	assert_true(unpin != null, "Line 1 has Unpin button")
+	assert_true(unpin.get_theme_color("font_color").get_luminance() > 0.65, "Unpin × uses bright high-contrast brass")
+
+
+func test_long_pinned_person_and_home_keep_place_untruncated_and_home_single_line() -> void:
+	var o := _panel({
+		"people": [{"id": "p1", "name": "Khâu Phục Linh", "alive": true, "place": "Tùng Hạ Thị", "travelling": false, "attitude": 0, "band": "neutral", "realm": "Luyện Khí"}],
+		"home": {"id": "h", "name": "Tùng Hạ Thị", "here": true, "seasons": 0.0},
+		"seat": {},
+		"event": {},
+	})
+	var pin_card: Node = o.find_child("Pin_p1", true, false)
+	var name_btn := pin_card.find_child("NameButton", true, false) as Button
+	var place_lbl := pin_card.find_child("PlaceLine", true, false) as Label
+	assert_eq(name_btn.text, "Khâu Phục Linh", "Line 1 keeps full person name")
+	assert_eq(place_lbl.text, "Tùng Hạ Thị", "Line 2 keeps full Tùng Hạ Thị place name without 2-char truncation")
+	assert_false(place_lbl.clip_text, "Tùng Hạ Thị never clips")
+	var clicked: Array = []
+	o.person_requested.connect(func(id: String): clicked.append(id))
+	name_btn.pressed.emit()
+	assert_eq(clicked, ["p1"], "clicking person name emits person_requested")
+	# Home row stays crisp on 1 horizontal line with 'here' pill.
+	var home_btn: Button = null
+	for b in o.find_children("*", "Button", true, false):
+		if (b as Button).text == "Home: Tùng Hạ Thị":
+			home_btn = b as Button
+			break
+	assert_true(home_btn != null, "Home: Tùng Hạ Thị button present")
+	assert_true(home_btn.get_parent() is HBoxContainer, "Home row stays on a single horizontal line with its pill")
+
+
+func test_hairline_divider_separates_people_and_places() -> void:
+	var o := _panel({
+		"people": [{"id": "p1", "name": "Khâu Phục Linh", "alive": true, "place": "Tùng Hạ Thị", "travelling": false, "attitude": 0, "band": "neutral", "realm": "Luyện Khí"}],
+		"home": {"id": "h", "name": "Tùng Hạ Thị", "here": true, "seasons": 0.0},
+		"seat": {},
+		"event": {},
+	})
+	assert_true(o.find_child("SectionDivider", true, false) != null, "hairline divider inserted between PEOPLE and PLACES")
 
 
 func test_a_dead_pin_says_died() -> void:

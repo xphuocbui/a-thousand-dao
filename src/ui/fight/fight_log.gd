@@ -19,6 +19,31 @@ const GROUPS := {"art": "arts", "step": "arts", "empower": "arts", "hit": "damag
 const FILTER_GROUPS := ["damage", "arts", "stacks", "status", "feeds", "qi"]
 ## Row kinds whose recorded amount is damage dealt, and where it sits in the row's values.
 const DEALT_AT := {"hit": 1, "tick": 1, "reflect": 1, "return": 1, "soul": 0}
+## Special engine tokens mapped to player-facing labels.
+const HUMAN_TOKENS := {"trigger": "Triggered Effect", "basic": "Basic Attack", "companion": "Companion", "phys": "Physical"}
+
+
+## Turns a raw engine id (kebab-case / snake_case / prefixed like "eff:seed-sow") into readable Title Case.
+## Already-authored display names (with spaces and capital letters) are preserved as-is.
+static func humanize_id(raw: String) -> String:
+	var s: String = raw.strip_edges()
+	if s == "":
+		return ""
+	for prefix in ["eff:", "status:", "trigger:", "art:"]:
+		if s.begins_with(prefix):
+			s = s.substr(prefix.length()).strip_edges()
+	var low: String = s.to_lower()
+	if HUMAN_TOKENS.has(low):
+		return str(HUMAN_TOKENS[low])
+	# Already human-readable display text (has spaces and any uppercase letter, without raw dashes/underscores)
+	if s.contains(" ") and s != low and not s.contains("_"):
+		return s
+	var clean: String = s.replace("-", " ").replace("_", " ")
+	var parts: PackedStringArray = clean.split(" ", false)
+	var out: PackedStringArray = []
+	for p in parts:
+		out.append(p.left(1).to_upper() + p.substr(1))
+	return " ".join(out)
 
 
 ## Default options: both sides, every group, the fold gap and foldable kinds from [param cfg] (ui_hud.json

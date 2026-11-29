@@ -8,34 +8,47 @@ extends RefCounted
 
 const BRASS := Color("#C9A25A")
 const BRASS_DIM := Color("#8A6D3B")
+const SEPIA := Color("#7A5C38")
 const PAPER := Color("#E3D4AE")
-const PAPER_TILE := Color("#D6C59C")
+const PAPER_TILE := Color("#D9C9A3")
 const INK := Color("#2B2118")
 const GILT := Color("#5E4316")
 const BONE := Color("#E8D9B5")
 const CINNABAR := Color("#84191B")
-const GROUND := Color("#24160F")
+const GROUND := Color("#D9C9A3")
 
 static var _round: Shader = null
 
 
 ## A flat box: [param bg] fill, [param edge] border of [param w] px, [param pad] content margin.
-static func box(bg: Color, edge: Color, w: int = 2, pad: float = 8.0, radius: int = 2) -> StyleBoxFlat:
+static func box(bg: Color, edge: Color, w: int = 1, pad: float = 8.0, radius: int = 2) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
 	sb.border_color = edge
 	sb.set_border_width_all(w)
 	sb.set_corner_radius_all(radius)
 	sb.set_content_margin_all(pad)
-	sb.shadow_color = Color(0, 0, 0, 0.35)
-	sb.shadow_size = 2 if w > 0 else 0
+	sb.shadow_color = Color(0.08, 0.05, 0.03, 0.14)
+	sb.shadow_size = 1 if w > 0 and bg.get_luminance() < 0.25 else 0
 	return sb
 
 
-## The dark wood ground of an illustrated window, added to [param parent]; returns its column.
-static func ground(parent: Control, gap: int = 10) -> VBoxContainer:
+## A recessed flat well with no outer drop shadow and a subtle antique-brass border (for tiles and sub-cards).
+static func recess(bg: Color, edge: Color, w: int = 1, pad: float = 6.0, radius: int = 2) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = edge
+	sb.set_border_width_all(w)
+	sb.set_corner_radius_all(radius)
+	sb.set_content_margin_all(pad)
+	sb.shadow_size = 0
+	return sb
+
+
+## The recessed parchment ground of an illustrated window, added to [param parent]; returns its column.
+static func ground(parent: Control, gap: int = 8) -> VBoxContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", box(GROUND, BRASS_DIM, 1, 12.0, 3))
+	p.add_theme_stylebox_override("panel", recess(GROUND, SEPIA, 1, 6.0, 2))
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	parent.add_child(p)
 	var col := VBoxContainer.new()
@@ -48,12 +61,12 @@ static func ground(parent: Control, gap: int = 10) -> VBoxContainer:
 ## returns its content column.
 static func inset(parent: Control, title: String, expand: bool = true) -> VBoxContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", box(PAPER, BRASS, 2, 10.0, 2))
+	p.add_theme_stylebox_override("panel", recess(PAPER, Color(SEPIA, 0.85), 1, 8.0, 2))
 	if expand:
 		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	parent.add_child(p)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
+	col.add_theme_constant_override("separation", 5)
 	p.add_child(col)
 	if title != "":
 		var h := Label.new()
@@ -61,31 +74,68 @@ static func inset(parent: Control, title: String, expand: bool = true) -> VBoxCo
 		h.theme_type_variation = &"RowLabel"
 		col.add_child(h)
 		var rule := ColorRect.new()
-		rule.color = Color(BRASS, 0.7)
+		rule.color = Color(SEPIA, 0.55)
 		rule.custom_minimum_size = Vector2(0, 1)
 		col.add_child(rule)
 	return col
 
 
 ## A framed painting [param tex] at [param min_size] (cropped to cover); when [param tex] is null an ink emblem with
-## [param fallback] stands in. Returns the frame.
-static func framed(tex: Texture2D, min_size: Vector2, fallback: String = "") -> PanelContainer:
+## [param fallback] stands in. When [param top_crop] is true (or [param tex] is a tall portrait with explicit frame
+## dimensions), crops from the top edge (y = 0) via an AtlasTexture so faces and heads are never sliced off.
+static func framed(tex: Texture2D, min_size: Vector2, fallback: String = "", top_crop: bool = false) -> PanelContainer:
 	var f := PanelContainer.new()
-	f.add_theme_stylebox_override("panel", box(Color("#120B07"), BRASS, 3, 3.0, 2))
+	f.add_theme_stylebox_override("panel", box(Color("#1A110B"), BRASS, 2, 2.0, 2))
 	f.custom_minimum_size = min_size
+	var inner := Vector2(maxf(0.0, min_size.x - 4.0), maxf(0.0, min_size.y - 4.0))
 	if tex != null:
 		var r := TextureRect.new()
-		r.texture = tex
+		r.name = "Art"
+		var do_top: bool = top_crop or (tex.get_height() > tex.get_width())
+		r.texture = _top_crop_texture(tex, inner) if (do_top and inner.x > 0.0 and inner.y > 0.0) else tex
 		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		r.custom_minimum_size = min_size - Vector2(6, 6)
+		r.custom_minimum_size = inner
 		r.clip_contents = true
 		f.add_child(r)
 	else:   # missing art is shown as missing (.claude/rules/ui-code.md, user 2026-11-24)
 		var what: String = fallback if fallback not in ["", "?"] else TranslationServer.translate("No painting yet")
-		f.add_child(PlaceholderArt.make(min_size - Vector2(6, 6), what))
+		f.add_child(PlaceholderArt.make(inner, what))
 	return f
+
+
+## A portrait frame: crops from the top (y = 0) so tall character portraits never have their heads or faces cut off.
+static func portrait_frame(tex: Texture2D, min_size: Vector2, fallback: String = "") -> PanelContainer:
+	return framed(tex, min_size, fallback, true)
+
+
+## Returns the upper head-and-shoulders square of a tall portrait (anchored at y = 0) via an AtlasTexture.
+static func top_crop_square(tex: Texture2D) -> Texture2D:
+	return _top_crop_texture(tex, Vector2(1.0, 1.0)) if tex != null else null
+
+
+## Returns an upper-aligned AtlasTexture subrect anchored at y = 0 when [param tex] is taller than [param target]
+## requires; otherwise returns [param tex] unchanged.
+static func _top_crop_texture(tex: Texture2D, target: Vector2) -> Texture2D:
+	var tw: float = float(tex.get_width())
+	var th: float = float(tex.get_height())
+	if tw <= 0.0 or th <= 0.0 or target.x <= 0.0 or target.y <= 0.0:
+		return tex
+	var target_aspect: float = target.x / target.y
+	var tex_aspect: float = tw / th
+	if tex_aspect >= target_aspect - 0.001:
+		return tex
+	var crop_h: float = clampf(tw / target_aspect, 1.0, th)
+	var at := AtlasTexture.new()
+	if tex is AtlasTexture:
+		var src := tex as AtlasTexture
+		at.atlas = src.atlas
+		at.region = Rect2(src.region.position.x, src.region.position.y, src.region.size.x, crop_h)
+	else:
+		at.atlas = tex
+		at.region = Rect2(0.0, 0.0, tw, crop_h)
+	return at
 
 
 ## A round portrait medallion of [param tex] [param d] px across with a brass ring; a faded one for the dead.
@@ -144,13 +194,15 @@ static func _square(t: Texture2D) -> Texture2D:
 	return _squares[key]
 
 
-## A name plaque: [param text] in the title face on cinnabar lacquer with a brass edge.
+## A name plaque: [param text] in the heading face on carved rosewood with a brass edge (art bible Section 4 reserves
+## cinnabar for commit buttons).
 static func plaque(text: String) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", box(CINNABAR, BRASS, 2, 6.0, 2))
+	p.add_theme_stylebox_override("panel", box(Color("#2A1A12"), BRASS, 2, 5.0, 2))
 	var l := Label.new()
+	l.name = "PlaqueLabel"
 	l.text = text
-	l.theme_type_variation = &"TitleLabel"
+	l.theme_type_variation = &"HeadingLabel"
 	l.add_theme_color_override("font_color", BONE)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(l)   # no wrapping: a plaque is a short name or a rank and takes the width it needs
@@ -161,7 +213,7 @@ static func plaque(text: String) -> PanelContainer:
 ## for its tooltip); [param note] is a third small line under the value.
 static func tile(icon: Texture2D, label: String, value: String, note: String = "", min_w: float = 140.0) -> PanelContainer:
 	var t := PanelContainer.new()
-	t.add_theme_stylebox_override("panel", box(PAPER_TILE, BRASS_DIM, 1, 8.0, 2))
+	t.add_theme_stylebox_override("panel", recess(PAPER_TILE, Color(SEPIA, 0.72), 1, 6.0, 2))
 	t.custom_minimum_size = Vector2(min_w, 0)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t.focus_mode = Control.FOCUS_ALL
@@ -169,14 +221,16 @@ static func tile(icon: Texture2D, label: String, value: String, note: String = "
 	outer.add_theme_constant_override("separation", 2)
 	t.add_child(outer)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 6)
 	outer.add_child(row)
 	if icon != null:
 		var ic := TextureRect.new()
+		ic.name = "TileIcon"
 		ic.texture = icon
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ic.custom_minimum_size = Vector2(38, 38)
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		ic.custom_minimum_size = Vector2(34, 34)
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(ic)
 	var col := VBoxContainer.new()
@@ -184,20 +238,27 @@ static func tile(icon: Texture2D, label: String, value: String, note: String = "
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(col)
 	var l := Label.new()
+	l.name = "TileLabel"
 	l.text = label
 	l.theme_type_variation = &"RowLabel"
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	col.add_child(l)
 	var v := Label.new()
+	v.name = "TileValue"
 	v.text = value
 	v.theme_type_variation = &"HeadingLabel"
+	if value.length() >= 12:
+		v.add_theme_font_size_override("font_size", 16)
+	elif value.length() >= 9:
+		v.add_theme_font_size_override("font_size", 18)
 	v.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	col.add_child(v)
 	if note != "":
 		var n := Label.new()
+		n.name = "TileNote"
 		n.text = note
 		n.theme_type_variation = &"RowLabel"
-		n.add_theme_color_override("font_color", Color(INK, 0.7))
+		n.add_theme_color_override("font_color", Color(INK, 0.72))
 		n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		outer.add_child(n)
@@ -226,9 +287,8 @@ static func gauge(share: float, fill: Color, h: float = 14.0) -> ProgressBar:
 	pb.custom_minimum_size = Vector2(0, h)
 	pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	pb.add_theme_stylebox_override("background", box(Color("#3A2A1C"), BRASS_DIM, 1, 0.0, 2))
-	var f := box(fill, Color(fill.lightened(0.25), 0.9), 1, 0.0, 2)
-	f.shadow_size = 0
+	pb.add_theme_stylebox_override("background", recess(Color("#3A2A1C"), BRASS_DIM, 1, 0.0, 2))
+	var f := recess(fill, Color(fill.lightened(0.25), 0.9), 1, 0.0, 2)
 	pb.add_theme_stylebox_override("fill", f)
 	return pb
 
@@ -236,15 +296,15 @@ static func gauge(share: float, fill: Color, h: float = 14.0) -> ProgressBar:
 ## A slot card: [param icon] (or an empty recessed frame), the slot's [param kind] and the [param title] under it.
 static func card(icon: Texture2D, kind: String, title: String, sub: String = "") -> PanelContainer:
 	var t := PanelContainer.new()
-	t.add_theme_stylebox_override("panel", box(PAPER_TILE, BRASS, 2, 8.0, 2))
+	t.add_theme_stylebox_override("panel", recess(PAPER_TILE, SEPIA, 1, 6.0, 2))
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t.focus_mode = Control.FOCUS_ALL
 	var col := VBoxContainer.new()
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	t.add_child(col)
 	var frame := PanelContainer.new()
-	frame.add_theme_stylebox_override("panel", box(Color("#1B120C") if icon != null else Color("#BFAE84"), BRASS_DIM, 2, 2.0, 2))
-	frame.custom_minimum_size = Vector2(72, 72)
+	frame.add_theme_stylebox_override("panel", box(Color("#1B120C") if icon != null else Color("#C4B38B"), BRASS_DIM, 1, 2.0, 2))
+	frame.custom_minimum_size = Vector2(64, 64)
 	frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(frame)
 	if icon != null:
@@ -261,13 +321,13 @@ static func card(icon: Texture2D, kind: String, title: String, sub: String = "")
 	var n := Label.new()
 	n.text = title
 	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	n.custom_minimum_size = Vector2(110, 0)
+	n.custom_minimum_size = Vector2(96, 0)
 	col.add_child(n)
 	if sub != "":
 		var s := Label.new()
 		s.text = sub
 		s.theme_type_variation = &"RowLabel"
-		s.add_theme_color_override("font_color", Color(INK, 0.7))
+		s.add_theme_color_override("font_color", Color(INK, 0.72))
 		s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(s)
 	t.accessibility_name = "%s: %s%s" % [kind, title, (", " + sub) if sub != "" else ""]

@@ -5,6 +5,9 @@ extends RefCounted
 ## World DB record or a live service object, and never change the world (tests/unit/session/session_reads_test.gd).
 ## A frontend calls them only while no session job runs (decision 6). They grow screen by screen.
 
+static var _inline_effect_art_cache: Dictionary = {}   # inline effect id -> parent art id
+static var _inline_effect_art_gd_id: int = 0
+
 
 ## The clock: {year, season, index, label, season_name}.
 static func clock(s: GameSession) -> Dictionary:
@@ -571,7 +574,7 @@ static func character(s: GameSession, person_id: String = "") -> Dictionary:
 		var slot: String = str(placed.slot_of.get(iid, ""))
 		if Array(placed.unslotted).has(iid):
 			slot = "unslotted"
-		out.gear.append({"id": str(iid), "name": str(it.get("name", iid)), "slot": slot, "text": s.items.describe(it)})
+		out.gear.append({"id": str(iid), "name": str(it.get("name", iid)), "slot": slot, "text": s.items.describe(it), "icon": item_icon(it)})
 	for k in c.skills:
 		out.crafts.append({"id": str(k), "level": int(c.skills[k].get("level", 0))})
 	for pid in c.perks:
@@ -1214,9 +1217,24 @@ static func practice_fight(s: GameSession, person_id: String) -> Dictionary:
 		var effect_info := {}
 		for e in prof.effects:
 			effect_info[str(e.id)] = effect_of(s.gd, str(e.id))
+		for x in prof.arts:
+			var aid: String = str(x.id)
+			var rec: Dictionary = lib.get(aid, {})
+			for ef in Array(rec.get("effects", [])):
+				if ef is Dictionary:
+					var eid: String = str((ef as Dictionary).get("id", ""))
+					if eid != "":
+						var einfo: Dictionary = effect_info.get(eid, effect_of(s.gd, eid))
+						einfo["art_id"] = aid
+						var aicon: String = art_icon(aid)
+						if aicon != "":
+							einfo["art_icon"] = aicon
+						else:
+							einfo.erase("art_icon")
+						effect_info[eid] = einfo
 		var dnames: Dictionary = {}
 		for x in arts:
-			dnames[str(x.id)] = {"name": str(x.name), "icon": "res://assets/icons/arts/art_%s.png" % str(x.id).replace("-", "_").to_lower()}
+			dnames[str(x.id)] = {"name": str(x.name), "icon": art_icon(str(x.id))}
 		var di: Dictionary = dinfo.get("a" if c == s.player else "b", {})
 		var drec: Dictionary = Diagrams.record_of(s.gd, str(di.get("id", ""))) if bool(di.get("applied", false)) else {}
 		var dview: Dictionary = diagram_view(s.gd, c, drec, int(c.diagram.get("level", 1)), Array(c.diagram.get("placement", [])), dnames)
@@ -1297,7 +1315,7 @@ static func formations(s: GameSession) -> Dictionary:
 	if prof != null:
 		for a in prof.arts:
 			var aid: String = str(a.id)
-			names[aid] = {"name": str(lib.get(aid, {}).get("name", aid)), "icon": "res://assets/icons/arts/art_%s.png" % aid.replace("-", "_").to_lower()}
+			names[aid] = {"name": str(lib.get(aid, {}).get("name", aid)), "icon": art_icon(aid)}
 			pool.append({"id": aid, "name": names[aid].name, "icon": names[aid].icon, "tags": Array(a.tags_s), "node": 0})
 	var set_id: String = str(c.diagram.get("id", ""))
 	var placement: Array = Array(c.diagram.get("placement", []))
@@ -1334,9 +1352,42 @@ static func formations(s: GameSession) -> Dictionary:
 		"event_waiting": s.has_pending_event()}
 
 
+## The painted icon of combat art [param art_id] (assets/icons/arts/art_<slug>.png), or "" when none is installed.
+static func art_icon(art_id: String) -> String:
+	var slug: String = art_id.strip_edges().replace("-", "_").to_lower()
+	if slug == "":
+		return ""
+	var path: String = "res://assets/icons/arts/art_%s.png" % slug
+	if ResourceLoader.exists(path) or FileAccess.file_exists(path):
+		return path
+	return ""
+
+
+## Cached lookup of inline art effect id (combat_library.json arts[aid].effects[].id) -> parent art id.
+static func _inline_effect_art_map(gd: GameData) -> Dictionary:
+	var gid: int = gd.get_instance_id()
+	if gid == _inline_effect_art_gd_id and not _inline_effect_art_cache.is_empty():
+		return _inline_effect_art_cache
+	var out: Dictionary = {}
+	var arts: Dictionary = gd.file("combat_library").get("arts", {})
+	for aid in arts:
+		var rec: Variant = arts[aid]
+		if not (rec is Dictionary):
+			continue
+		for ef in Array((rec as Dictionary).get("effects", [])):
+			if ef is Dictionary:
+				var eid: String = str((ef as Dictionary).get("id", ""))
+				if eid != "" and not out.has(eid):
+					out[eid] = str(aid)
+	_inline_effect_art_cache = out
+	_inline_effect_art_gd_id = gid
+	return _inline_effect_art_cache
+
+
 ## The Effect a fight record id belongs to (combat_effects.json): a record id is "eff:<Effect name>" with an optional
 ## suffix (" phase 2", " (closes)", " closes"), so the longest Effect name it starts with is its Effect. Returns {name,
-## rule}; an unknown id comes back as its own name with no rule.
+## rule} plus art_id and art_icon (when non-empty) for inline art effects; an unknown id comes back as its own name
+## with no rule.
 static func effect_of(gd: GameData, record_id: String) -> Dictionary:
 	var body: String = record_id.trim_prefix("eff:")
 	var lib: Dictionary = gd.file("combat_effects").get("effects", {})
@@ -1345,9 +1396,15 @@ static func effect_of(gd: GameData, record_id: String) -> Dictionary:
 		var n: String = str(name)
 		if n.length() > best.length() and (body == n or body.begins_with(n + " ")):
 			best = n
-	if best == "":
-		return {"name": body, "rule": ""}
-	return {"name": best, "rule": str(lib[best].get("rule", ""))}
+	var out: Dictionary = {"name": body, "rule": ""} if best == "" else {"name": best, "rule": str(lib[best].get("rule", ""))}
+	var inline_map: Dictionary = _inline_effect_art_map(gd)
+	var parent_art: String = str(inline_map.get(body, inline_map.get(record_id, "")))
+	if parent_art != "":
+		out["art_id"] = parent_art
+		var aicon: String = art_icon(parent_art)
+		if aicon != "":
+			out["art_icon"] = aicon
+	return out
 
 
 ## A sect's notable members for its window (the round-3 mock-up): the head, then the elders and the highest ranks after,
@@ -1374,9 +1431,11 @@ static func _sect_notables(s: GameSession, rec: Dictionary) -> Array:
 ## tech_<kind>_<element>_<band>.png (kind main / secret / body; element the one it names, "multi" for several; band low
 ## for Hoàng and Huyền giai, high for Địa and Thiên). "" when neither exists.
 static func tech_icon(d: Dictionary) -> String:
-	var own: String = "res://assets/icons/techniques/tech_%s.png" % str(d.get("tech_id", d.get("id", "")))
-	if ResourceLoader.exists(own):
-		return own
+	var tid: String = str(d.get("tech_id", d.get("id", ""))).replace("-", "_").to_lower()
+	if tid != "":
+		var own: String = "res://assets/icons/techniques/tech_%s.png" % tid
+		if ResourceLoader.exists(own):
+			return own
 	var kind: String = str(d.get("tech_kind", "main"))
 	var els: Array = Array(d.get("names", d.get("elements", [])))
 	var el: String = "body" if kind == "body" else (str(els[0]) if els.size() == 1 else "multi")
@@ -1400,6 +1459,10 @@ static func item_icon(it: Dictionary) -> String:
 			if str(it.get("named", "")) != "":   # a named item's own icon, or none yet: the placeholder, never its base's
 				return named if ResourceLoader.exists(named) else ""
 		"cong_phap":
+			if str(it.get("tech_id", "")) != "":
+				var ticon: String = tech_icon(it)
+				if ticon != "":
+					return ticon
 			var els: Array = Array(it.get("elements", it.get("names", [])))
 			var e: String = str(els[0]).to_lower() if not els.is_empty() else ""
 			key = "cong_phap_" + str({"metal": "kim", "wood": "moc", "water": "thuy", "fire": "hoa", "earth": "tho"}.get(e, e))

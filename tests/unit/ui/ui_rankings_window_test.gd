@@ -111,3 +111,189 @@ func test_the_change_cell_reads_up_down_held_new_and_none_yet() -> void:
 	assert_true(_find(w, "ColumnHead") != null)
 	assert_true(w.row_of_rank(1).accessibility_name.contains("up 2"), "the change is spoken")
 
+
+func test_podium_spacing_and_framed_off_state() -> void:
+	var w := _window()
+	var podium: HBoxContainer = _find(w, "Podium") as HBoxContainer
+	assert_true(podium != null, "podium shown at 1080p")
+	assert_true(podium.get_theme_constant("separation") >= 12, "podium cards have balanced spacing")
+	var p1: Control = _find(w, "Podium_1") as Control
+	var p2: Control = _find(w, "Podium_2") as Control
+	assert_true(p1.custom_minimum_size.y > p2.custom_minimum_size.y, "1st place card stands taller than 2nd")
+	var w_off := _window({"on": false, "player_realm": 0})
+	assert_true(w_off.body.find_children("*", "PanelContainer", true, false).size() >= 1, "off state shows a framed explanation card")
+	assert_true(_find(w_off, "OffEmblem") != null, "off state displays centered brass emblem")
+	var hint: Control = _find(w_off, "SettingsHint") as Control
+	assert_true(hint != null, "off state shows new-run ratings hint")
+	var hint_texts: PackedStringArray = []
+	for l in hint.find_children("*", "Label", true, false):
+		hint_texts.append((l as Label).text)
+	var joined_hint: String = "\n".join(hint_texts)
+	assert_true(joined_hint.contains("starting a new run"), joined_hint)
+	assert_false(joined_hint.contains("Game Menu → Settings"), "does not point players to a non-existent Settings toggle")
+
+
+func test_off_state_editorial_hint_and_compact_720p_sizing() -> void:
+	var w_off := _window({"on": false, "player_realm": 0})
+	var hint: PanelContainer = _find(w_off, "SettingsHint") as PanelContainer
+	var hsb: StyleBoxFlat = hint.get_theme_stylebox("panel") as StyleBoxFlat
+	assert_true(hsb != null and hsb.border_width_left >= 2 and hsb.border_width_top == 0 and hsb.border_width_right == 0 and hsb.border_width_bottom == 0,
+		"SettingsHint uses a left-ruled editorial callout rather than a 4-sided button outline")
+	var margin_1080: MarginContainer = _find(w_off, "OffCardMargin") as MarginContainer
+	var medal_1080: Control = (_find(w_off, "OffEmblem") as Control).get_child(0) as Control
+	assert_eq(margin_1080.get_theme_constant("margin_left"), 44)
+	assert_eq(medal_1080.custom_minimum_size, Vector2(72.0, 72.0))
+	var w_720: RankingsWindow = auto_free(RankingsWindow.new())
+	w_720.cfg = CFG
+	w_720.realm_names = REALMS
+	w_720.compact = true
+	add_child(w_720)
+	w_720.show_view({"on": false, "player_realm": 0}, "", false)
+	var margin_720: MarginContainer = _find(w_720, "OffCardMargin") as MarginContainer
+	var medal_720: Control = (_find(w_720, "OffEmblem") as Control).get_child(0) as Control
+	assert_true(margin_720.get_theme_constant("margin_left") < margin_1080.get_theme_constant("margin_left"), "compact 720p uses tighter side margins")
+	assert_eq(medal_720.custom_minimum_size, Vector2(56.0, 56.0), "compact 720p scales down off-state emblem")
+
+
+func test_active_ranking_column_alignment_compact_sizing_and_player_frame() -> void:
+	var w := _window()
+	var head: HBoxContainer = _find(w, "ColumnHead") as HBoxContainer
+	var row1: HBoxContainer = w.row_of_rank(1) as HBoxContainer
+	assert_eq(head.get_theme_constant("separation"), 8)
+	assert_eq(row1.get_theme_constant("separation"), 8)
+	assert_eq((head.get_child(1) as Control).custom_minimum_size.x, 36.0, "medallion header aligns with 36px medallion")
+	var me_frame: PanelContainer = w.row_of_rank(8).get_parent() as PanelContainer
+	assert_true(me_frame.theme_type_variation != &"BoardPanel", "player row uses clean brass highlight frame instead of heavy window BoardPanel")
+	var fsb: StyleBoxFlat = me_frame.get_theme_stylebox("panel") as StyleBoxFlat
+	assert_true(fsb != null and fsb.border_color == Illustrated.BRASS and fsb.expand_margin_left > 0.0,
+		"player row brass frame expands outward to preserve column alignment")
+	var w_720: RankingsWindow = auto_free(RankingsWindow.new())
+	w_720.cfg = CFG
+	w_720.realm_names = REALMS
+	w_720.compact = true
+	add_child(w_720)
+	w_720.show_view(_view(), "", false)
+	assert_true(_find(w_720, "Podium") == null, "podium omitted in compact 720p")
+	assert_true(_find(w_720, "RealmPick") is OptionButton, "compact 720p folds realm tabs into dropdown")
+	var head_720: HBoxContainer = _find(w_720, "ColumnHead") as HBoxContainer
+	var row1_720: HBoxContainer = w_720.row_of_rank(1) as HBoxContainer
+	assert_eq(head_720.get_theme_constant("separation"), 6)
+	assert_eq(row1_720.get_theme_constant("separation"), 6)
+	assert_eq((head_720.get_child(1) as Control).custom_minimum_size.x, 30.0, "compact medallion column uses 30px")
+	var jump_720: Button = _find(w_720, "JumpToMe") as Button
+	assert_eq(w_720._search.custom_minimum_size.y, jump_720.custom_minimum_size.y, "search and JumpToMe share height in compact mode")
+
+
+func test_stage_column_fits_full_vietnamese_stage_on_one_line_at_1080p_and_720p() -> void:
+	var base_font: Font = load("res://assets/fonts/literata/literata_vf.ttf") as Font
+	var body_font: Font = RosewoodTheme.variation(base_font, 400, true)
+	var stage_text: String = "Luyện Khí Đại viên mãn"
+	var needed_w: float = body_font.get_string_size(stage_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	var v := _view()
+	v.rows[0].stage = stage_text
+	var w_1080 := _window(v)
+	var head_1080: HBoxContainer = _find(w_1080, "ColumnHead") as HBoxContainer
+	var stage_head_1080: Label = head_1080.get_child(4) as Label
+	var stage_cell_1080: Label = w_1080.row_of_rank(1).get_child(4) as Label
+	assert_eq(stage_head_1080.text, "Stage")
+	assert_eq(stage_cell_1080.text, stage_text)
+	assert_true(stage_head_1080.custom_minimum_size.x >= needed_w,
+		"1080p Stage width (%.1f) fits '%s' (%.1f px) on one line" % [stage_head_1080.custom_minimum_size.x, stage_text, needed_w])
+	assert_eq(stage_cell_1080.custom_minimum_size.x, stage_head_1080.custom_minimum_size.x, "1080p Stage cell matches header")
+	var w_720: RankingsWindow = auto_free(RankingsWindow.new())
+	w_720.cfg = CFG
+	w_720.realm_names = REALMS
+	w_720.compact = true
+	add_child(w_720)
+	w_720.show_view(v, "", false)
+	var head_720: HBoxContainer = _find(w_720, "ColumnHead") as HBoxContainer
+	var stage_head_720: Label = head_720.get_child(3) as Label
+	var stage_cell_720: Label = w_720.row_of_rank(1).get_child(3) as Label
+	assert_eq(stage_head_720.text, "Stage")
+	assert_eq(stage_cell_720.text, stage_text)
+	assert_true(stage_head_720.custom_minimum_size.x >= needed_w,
+		"720p Stage width (%.1f) fits '%s' (%.1f px) on one line" % [stage_head_720.custom_minimum_size.x, stage_text, needed_w])
+	assert_eq(stage_cell_720.custom_minimum_size.x, stage_head_720.custom_minimum_size.x, "720p Stage cell matches header")
+
+
+func test_selected_realm_tab_has_2px_antique_brass_highlight_border() -> void:
+	var w := _window(_view(12, 8, "1"))
+	var active_tab: Button = _find(w, "Tab_1") as Button
+	var idle_tab: Button = _find(w, "Tab_0") as Button
+	assert_true(active_tab != null and active_tab.button_pressed, "selected realm tab is pressed")
+	assert_true(idle_tab != null and not idle_tab.button_pressed, "unselected realm tab is unpressed")
+	for st in [&"normal", &"pressed"]:
+		var sb: StyleBoxFlat = active_tab.get_theme_stylebox(st) as StyleBoxFlat
+		assert_true(sb != null and sb.border_color == Illustrated.BRASS and sb.border_width_left == 2 and sb.border_width_top == 2 and sb.border_width_right == 2 and sb.border_width_bottom == 2,
+			"selected realm tab '%s' stylebox has 2px antique-brass (#C9A25A) border" % str(st))
+	var idle_sb: StyleBoxFlat = idle_tab.get_theme_stylebox(&"normal") as StyleBoxFlat
+	assert_true(idle_sb != null and idle_sb.border_width_left == 1 and idle_sb.border_color != Illustrated.BRASS,
+		"unselected realm tab keeps subtle 1px muted brass border")
+	var w_top := _window(_view(5, 0, "top"))
+	var top_sb: StyleBoxFlat = (_find(w_top, "Tab_top") as Button).get_theme_stylebox(&"pressed") as StyleBoxFlat
+	assert_true(top_sb != null and top_sb.border_color == Illustrated.BRASS and top_sb.border_width_left == 2,
+		"Vấn Đỉnh Bảng tab highlights with 2px antique-brass border when selected")
+
+
+func test_sect_column_fits_phuong_minh_cung_on_one_line_at_1080p() -> void:
+	var base_font: Font = load("res://assets/fonts/literata/literata_vf.ttf") as Font
+	var body_font: Font = RosewoodTheme.variation(base_font, 400, true)
+	var sect_text: String = "Phượng Minh Cung"
+	var needed_w: float = body_font.get_string_size(sect_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	var v := _view()
+	v.rows[0].sect = sect_text
+	var w_1080 := _window(v)
+	var head_1080: HBoxContainer = _find(w_1080, "ColumnHead") as HBoxContainer
+	var sect_head: Label = head_1080.get_child(3) as Label
+	var sect_cell: Label = w_1080.row_of_rank(1).get_child(3) as Label
+	assert_eq(sect_head.text, "Sect")
+	assert_eq(sect_cell.text, sect_text)
+	assert_true(sect_head.custom_minimum_size.x >= needed_w,
+		"1080p Sect width (%.1f) fits '%s' (%.1f px) on one line" % [sect_head.custom_minimum_size.x, sect_text, needed_w])
+	assert_eq(sect_cell.custom_minimum_size.x, sect_head.custom_minimum_size.x, "1080p Sect cell matches header")
+	var cw: Dictionary = w_1080._col_widths()
+	var fixed_top: int = int(cw.rank) + int(cw.medal) + int(cw.sect) + int(cw.realm) + int(cw.stage) + int(cw.power) + int(cw.change) + int(cw.fights) + int(cw.sep) * 8
+	assert_true(1110 - fixed_top >= 240, "even Vấn Đỉnh Bảng leaves >= 240px for Name (remaining %d px)" % (1110 - fixed_top))
+
+
+func test_wrapped_numeric_headers_bind_with_nbsp_and_option_popups_are_bounded() -> void:
+	var w := _window()
+	var hdr_lines: PackedStringArray = []
+	for l in w.header.find_children("*", "Label", true, false):
+		hdr_lines.append((l as Label).text)
+	var hdr: String = "\n".join(hdr_lines)
+	assert_true(hdr.contains("power\u00a0"), "Rankings header binds power + number with NBSP: %s" % hdr)
+	assert_true(hdr.contains("4\u00a0of\u00a05"), "Rankings batch header binds panel counts with NBSP: %s" % hdr)
+	assert_true(hdr.contains("52\u00a0fights"), "Rankings batch header binds fight count with NBSP: %s" % hdr)
+
+	var w_720: RankingsWindow = auto_free(RankingsWindow.new())
+	w_720.cfg = CFG
+	w_720.realm_names = REALMS
+	w_720.compact = true
+	add_child(w_720)
+	w_720.show_view(_view(), "", false)
+	var realm_pick: OptionButton = _find(w_720, "RealmPick") as OptionButton
+	assert_true(realm_pick != null, "compact Rankings has RealmPick OptionButton")
+	assert_eq(realm_pick.get_popup().max_size, Vector2i(360, 320), "RealmPick popup enforces Vector2i(360, 320) max_size")
+
+	var ab: AbodeScreen = auto_free(AbodeScreen.new())
+	add_child(ab)
+	var av: Dictionary = AbodeScreen.sample_view()
+	av["pending"] = 4
+	ab.show_view(av, "", false)
+	var ab_hdr: PackedStringArray = []
+	for l in ab.header.find_children("*", "Label", true, false):
+		ab_hdr.append((l as Label).text)
+	var ab_txt: String = "\n".join(ab_hdr)
+	assert_true(ab_txt.contains("Grade\u00a03"), "Abode header binds Grade + number with NBSP: %s" % ab_txt)
+	assert_true(ab_txt.contains("3\u00a0of\u00a03\u00a0slots"), "Abode header binds slots with NBSP: %s" % ab_txt)
+	assert_true(ab_txt.contains("upkeep\u00a040"), "Abode header binds upkeep with NBSP: %s" % ab_txt)
+	assert_true(ab_txt.contains("grade\u00a04"), "Abode header binds pending grade with NBSP: %s" % ab_txt)
+
+	var rw: RelationshipsWindow = auto_free(RelationshipsWindow.new())
+	add_child(rw)
+	rw.show_view({"held": 0, "cap": 16, "soft_used": 0, "soft_limit": 10, "room": 10, "ties": [], "met": []}, "", false)
+	var sort_opt: OptionButton = _find(rw, "Sort") as OptionButton
+	assert_true(sort_opt != null, "RelationshipsWindow has Sort OptionButton")
+	assert_eq(sort_opt.get_popup().max_size, Vector2i(360, 320), "Relationships Sort popup enforces Vector2i(360, 320) max_size")
+

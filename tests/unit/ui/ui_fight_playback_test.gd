@@ -74,3 +74,132 @@ func test_recent_rows_drive_floating_numbers() -> void:
 	var recent: Array = pb.state_at(1500.0, 900.0).recent
 	assert_true(recent.any(func(r): return str(r.kind) == "hit"), "a hit 0.5 s ago is recent")
 	assert_true(pb.state_at(2500.0, 900.0).recent.all(func(r): return str(r.kind) != "hit"), "1.5 s later it is gone")
+
+
+func test_uniconed_fight_chip_sizes_as_readable_pill() -> void:
+	var chip: FightChip = auto_free(FightChip.new())
+	chip.short = "Seed Sow"
+	chip.count = "2"
+	chip.icon = null
+	chip.fit_size(32)
+	assert_true(chip.custom_minimum_size.x >= 64.0, "un-iconed chip expands into a horizontal pill instead of a 32x32 square")
+	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	chip.icon = ImageTexture.create_from_image(img)
+	chip.fit_size(32)
+	assert_eq(chip.custom_minimum_size, Vector2(32, 32), "iconed chip stays a 32x32 square")
+
+
+func test_formation_board_feed_labels_stay_within_bounds_and_separate_at_720p() -> void:
+	var fb: FormationBoard = auto_free(FormationBoard.new())
+	fb.node_px = 22.0
+	fb.size = Vector2(360, 104)
+	add_child(fb)
+	fb.show_view({
+		"nodes": [
+			{"n": 1, "polarity": "+", "words": "a", "pos": [-1.5, -0.2], "open": true, "unlock": 1, "icon": ""},
+			{"n": 2, "polarity": "+", "words": "b", "pos": [-0.5, 0.3], "open": true, "unlock": 1, "icon": ""},
+			{"n": 3, "polarity": "+", "words": "c", "pos": [0.5, -0.3], "open": false, "unlock": 2, "icon": ""},
+			{"n": 4, "polarity": "-", "words": "d", "pos": [1.5, 0.2], "open": false, "unlock": 3, "icon": ""},
+		],
+		"links": [
+			{"a": 1, "b": 2, "kind": "feed", "seconds": 0.8, "open": true, "unlock": 1, "bend": 0.0},
+			{"a": 2, "b": 3, "kind": "feed", "seconds": 0.8, "open": false, "unlock": 2, "bend": 0.0},
+			{"a": 3, "b": 4, "kind": "feed", "seconds": 0.8, "open": false, "unlock": 3, "bend": 0.0},
+		],
+		"figure": [],
+	})
+	fb.queue_redraw()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var rects: Array[Rect2] = fb.feed_label_rects()
+	assert_eq(rects.size(), 3, "all three feed labels placed")
+	var bounds := Rect2(Vector2.ZERO, fb.size)
+	for i in rects.size():
+		assert_true(bounds.encloses(rects[i]), "label %d stays inside board bounds: %s" % [i, str(rects[i])])
+		for j in range(i + 1, rects.size()):
+			assert_false(rects[i].intersects(rects[j]), "feed labels %d and %d must not overlap" % [i, j])
+
+
+func test_ward_icon_mapping_direct_match_and_model_fallback() -> void:
+	var gd := GameData.load_from("res://assets/data")
+	var fcfg: Dictionary = gd.file("ui_hud").get("fight_screen", {})
+	var ward_icons: Dictionary = fcfg.get("ward_icons", {})
+	assert_true(ward_icons.size() >= 40, "ward_icons maps all authored ward ids")
+	var used_files: Dictionary = {}
+	for wid in ward_icons:
+		if str(wid).begins_with("_"):
+			continue
+		var rel: String = str(ward_icons[wid])
+		var full: String = "res://assets/icons/" + rel
+		assert_true(ResourceLoader.exists(full) or FileAccess.file_exists(full), "ward icon exists for %s -> %s" % [wid, rel])
+		used_files[rel] = true
+	for expected in [
+		"wards/ward_black_tortoise_shell.png", "wards/ward_clear_heart_ward.png", "wards/ward_common_ward.png",
+		"wards/ward_fire_shunning_veil.png", "wards/ward_flame_quelling_aura.png", "wards/ward_golden_bell.png",
+		"wards/ward_golden_light_shield.png", "wards/ward_iron_shirt.png", "wards/ward_mountain_screen.png",
+		"wards/ward_qi_scattering_robe.png", "wards/ward_resist.png", "wards/ward_shield.png",
+		"wards/ward_soul_guarding_lamp.png", "wards/ward_still_lake_aura.png", "wards/ward_surging_tide.png",
+		"wards/ward_thousand_layer_cloud.png",
+	]:
+		assert_true(used_files.has(expected), "painted ward icon is reachable via ward_icons: %s" % expected)
+	var fs: FightScreen = auto_free(FightScreen.new())
+	fs.configure(fcfg)
+	add_child(fs)
+	var mapped: Texture2D = fs._ward_icon({"id": "blade-tortoise-edge-shell", "model": "drain"})
+	assert_true(mapped != null and mapped.resource_path.ends_with("wards/ward_black_tortoise_shell.png"))
+	var direct: Texture2D = fs._ward_icon({"id": "golden-bell", "model": "drain"})
+	assert_true(direct != null and direct.resource_path.ends_with("wards/ward_golden_bell.png"))
+	var shield_fb: Texture2D = fs._ward_icon({"id": "unknown-ward-xyz", "model": "shield"})
+	assert_true(shield_fb != null and shield_fb.resource_path.ends_with("wards/ward_shield.png"))
+	var resist_fb: Texture2D = fs._ward_icon({"id": "unknown-ward-xyz", "model": "resist"})
+	assert_true(resist_fb != null and resist_fb.resource_path.ends_with("wards/ward_resist.png"))
+	var default_fb: Texture2D = fs._ward_icon({"id": "unknown-ward-xyz", "model": "cast"})
+	assert_true(default_fb != null and default_fb.resource_path.ends_with("wards/ward_default.png"))
+
+
+func test_fight_slot_replaces_raw_emoji_with_empowered_diamond() -> void:
+	var src: String = FileAccess.get_file_as_string("res://src/ui/fight/fight_slot.gd")
+	assert_false(src.contains("⚡"), "FightSlot must not contain raw lightning emoji")
+	var slot: FightSlot = auto_free(FightSlot.new())
+	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	img.fill(Color("#C9A25A"))
+	slot.icon = ImageTexture.create_from_image(img)
+	slot.set_px(48)
+	slot.empowered = true
+	add_child(slot)
+	slot.frame = "art"
+	slot.queue_redraw()
+	await get_tree().process_frame
+	slot.frame = "node"
+	slot.queue_redraw()
+	await get_tree().process_frame
+	assert_true(slot.empowered, "empowered FightSlot draws both art and node frames cleanly")
+
+
+func test_formation_board_circle_icon_and_compact_default_radius() -> void:
+	var fb: FormationBoard = auto_free(FormationBoard.new())
+	assert_true(fb.node_px <= 24.0, "default FormationBoard node_px is compact (%.1f <= 24)" % fb.node_px)
+	assert_true(fb.custom_minimum_size.y <= 130.0, "default FormationBoard min height is compact")
+	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	img.fill(Color("#C9A25A"))
+	var tex: ImageTexture = ImageTexture.create_from_image(img)
+	var canvas_probe: Control = auto_free(Control.new())
+	canvas_probe.draw.connect(func(): FormationBoard.draw_circle_icon(canvas_probe, tex, Vector2(16, 16), 14.0))
+	add_child(canvas_probe)
+	fb.size = Vector2(280, 128)
+	add_child(fb)
+	fb.show_view({
+		"nodes": [{"n": 1, "polarity": "+", "words": "a", "pos": [0.0, 0.0], "open": true, "unlock": 1, "icon": "res://assets/icons/arts/art_seed_of_spring.png"}],
+		"links": [],
+		"figure": [],
+	})
+	var slot: FightSlot = auto_free(FightSlot.new())
+	slot.icon = tex
+	slot.frame = "node"
+	slot.set_px(36)
+	add_child(slot)
+	canvas_probe.queue_redraw()
+	fb.queue_redraw()
+	slot.queue_redraw()
+	await get_tree().process_frame
+	assert_true(fb.node_rect(1).size.x > 0.0 and fb.node_rect(1).size.x <= 48.0, "rendered node rect diameter is compact (<= 48 px)")

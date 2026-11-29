@@ -99,3 +99,32 @@ func test_an_entry_shows_the_contents_pane_with_its_category_open() -> void:
 	assert_eq(opened.size(), 1, "only the entry's own category is open")
 	var article: Node = w.find_child("Article", true, false)
 	assert_true(article != null and article.find_child("Body", true, false) != null, "the article holds the text")
+
+
+func test_v2_trait_categories_appear_with_medallions_and_active_contents_highlight() -> void:
+	var gd := _data()
+	var cats: Dictionary = {}
+	for c in WikiData.categories(gd):
+		cats[str(c.id)] = c
+	for g in ["upbringing", "talent", "path", "lifestyle", "health", "coping"]:
+		assert_true(cats.has(g), "missing v2 trait category: " + g)
+		assert_eq(Array(cats[g].entries).size(), Array(gd.file("traits")[g]).size(), g)
+	# Live medallions from assets/icons/traits/index.json resolve cleanly for v2 traits
+	for tid in ["sect_raised", "quick_minded", "pill_fed", "poet", "old_wound", "cold_detachment"]:
+		assert_true(WikiData.trait_icon(tid).ends_with(".png"), "live medallion for " + tid)
+	# Tiered talent entry exposes its meaning and tier facts
+	var tv: Dictionary = WikiData.view(gd, "trait:quick_minded")
+	assert_false(bool(tv.get("unknown", false)))
+	assert_true(str(tv.get("summary", "")) != "", "v2 trait meaning fills summary")
+	assert_true("\n".join(Array(tv.facts)).contains("Tier 1"), str(tv.facts))
+	# Contents pane highlights the active section and updates on click
+	var w: WikiWindow = auto_free(WikiWindow.new())
+	add_child(w)
+	w.show_view(WikiData.view(gd, ""), "", false)
+	assert_eq(w.active_category(), "terms", "first category starts highlighted on the index")
+	var nav_up: Button = w.find_child("Nav_upbringing", true, false) as Button
+	assert_true(nav_up != null, "Upbringing sits in CONTENTS")
+	nav_up.pressed.emit()
+	assert_eq(w.active_category(), "upbringing", "clicking a category highlights it in CONTENTS")
+	assert_true(bool(nav_up.get_meta("active_category", false)), "active category metadata set on button")
+	assert_false(w.shows_scroll_cue(), "bottom fade caret stays suppressed when scrollbars carry overflow")

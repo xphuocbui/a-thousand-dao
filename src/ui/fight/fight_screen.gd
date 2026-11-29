@@ -3,7 +3,7 @@ extends ColorRect
 ## The fight screen (design/ux/fight-screen.md), greybox: plays back a recorded fight ([method GameQuery.practice_fight])
 ## in the approved layout: a header (situation, clock, pulse, the foe's realm); two mirrored columns, each with a
 ## portrait, name, realm and roots, the stat bars (health, body shield, ward shield, linh lực with its reserved share),
-## the FORMATION row of art slots (painted icons, cooldown fill, fire flash, step and ⚡ badges, a dim veil when it
+## the FORMATION row of art slots (painted icons, cooldown fill, fire flash, step and empowered badges, a dim veil when it
 ## cannot be paid), WARDS, ITEMS, BUFFS, DEBUFFS and STATUS; the fight log in the middle ([FightLog], [FightLogView]):
 ## newest at the top, coloured by side, Summary (folded repeats) or Full (one line per pulse), filter chips by side and
 ## kind, and the result-and-reasons line first once the fight has ended; one floating number per side per pulse over
@@ -18,11 +18,31 @@ extends ColorRect
 signal settings_requested
 ## The player closed the screen after the fight.
 signal closed
+## The player toggled between the combat formation diagram and classic combat art boxes.
+signal formation_diagram_toggled(shown: bool)
 
 const SPEEDS := [1.0, 2.0, 4.0]
 const ICONS := "res://assets/icons/"
+const CALLOUT_BG := Color("#1A0F0A")
+const CALLOUT_BLOCKED_TEXT := Color("#E8D9B5")
+const CALLOUT_BLOCKED_BORDER := Color("#8A6D3B")
+const CALLOUT_HIT_BORDER := Color("#84191B")
+const CB_BUFF := Color("#2B7BBA")
+const CB_DEBUFF := Color("#D55E00")
+const CB_WARD := Color("#56B4E9")
+const CB_QI := Color("#1F5498")
+const CB_SIDE_A_WOOD := Color("#56B4E9")
+const CB_SIDE_B_WOOD := Color("#F09248")
+const CB_SIDE_A_PAPER := Color("#1B5A8C")
+const CB_SIDE_B_PAPER := Color("#B34700")
+const QI_TEXT := Color("#F8F4EC")
+const QI_OUTLINE := Color("#140D08")
+
+## Optional gate checked before handling fight hotkeys (returns true when a modal or locked tooltip owns input).
+var modal_open_check: Callable = Callable()
 
 var _cfg: Dictionary = {}
+var _colourblind: bool = false
 var _fight: Dictionary = {}
 var _pb: FightPlayback = null
 var _state: Dictionary = {}
@@ -30,6 +50,7 @@ var _t: float = 0.0
 var _playing: bool = false
 var _speed: float = 1.0
 var _log_key: String = ""
+var _show_formation_diagram: bool = true
 ## The log's mode ("summary" or "full"), its filters ([method FightLog.default_options]) and the expanded entries.
 var _log_mode: String = "summary"
 var _log_opts: Dictionary = {}
@@ -37,10 +58,18 @@ var _expanded: Dictionary = {}
 ## Shown line id -> the entry it stands for (expand and detail on activation).
 var _line_entries: Dictionary = {}
 var _icon_cache: Dictionary = {}
+var _effect_icon_cache: Dictionary = {}
+var _effect_icon_patterns: Array[String] = [
+	"res://assets/icons/status/effect_%s.png",
+	"res://assets/icons/effects/%s.png",
+]
 
 var _situation := Label.new()
 var _clock := Label.new()
 var _pulse := Label.new()
+var _playback_pill := PanelContainer.new()
+var _playback_state := Label.new()
+var _diagram_toggle := Button.new()
 var _foe_realm := Label.new()
 var _cols := {}
 var _log := FightLogView.new()
@@ -94,7 +123,7 @@ func _init() -> void:
 	root.add_theme_constant_override("separation", 6)
 	add_child(root)
 	var head: HBoxContainer = _strip_row(root)   # the header on the top bar's carved strip
-	head.add_theme_constant_override("separation", 24)
+	head.add_theme_constant_override("separation", 12)
 	_situation.theme_type_variation = &"WoodHeading"
 	head.add_child(_situation)
 	for l in [_clock, _pulse]:
@@ -103,6 +132,32 @@ func _init() -> void:
 		head.add_child(l)
 	TooltipLayer.set_tip(_clock, tr("The fight clock: seconds since the fight began"))
 	TooltipLayer.set_tip(_pulse, tr("Pulses so far: once a second each side regenerates and its ticks resolve"))
+	var pb_sb := StyleBoxFlat.new()
+	pb_sb.bg_color = Color("#1A0F0A")
+	pb_sb.border_color = Color("#C9A25A")
+	pb_sb.set_border_width_all(1)
+	pb_sb.set_corner_radius_all(4)
+	pb_sb.content_margin_left = 10
+	pb_sb.content_margin_right = 10
+	pb_sb.content_margin_top = 2
+	pb_sb.content_margin_bottom = 2
+	_playback_pill.name = "PlaybackPill"
+	_playback_pill.add_theme_stylebox_override(&"panel", pb_sb)
+	_playback_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_playback_state.name = "PlaybackState"
+	_playback_state.theme_type_variation = &"WoodLabel"
+	_playback_state.add_theme_font_size_override("font_size", 14)
+	_playback_state.add_theme_color_override("font_color", Color("#E8D9B5"))
+	_playback_pill.add_child(_playback_state)
+	head.add_child(_playback_pill)
+	_diagram_toggle.name = "DiagramToggle"
+	_diagram_toggle.toggle_mode = true
+	_diagram_toggle.button_pressed = _show_formation_diagram
+	_diagram_toggle.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	TooltipLayer.set_tip(_diagram_toggle, tr("Toggle between the combat formation diagram and classic combat art boxes"))
+	_diagram_toggle.toggled.connect(_on_diagram_toggle_pressed)
+	_sync_diagram_toggle_ui()
+	head.add_child(_diagram_toggle)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(spacer)
@@ -183,6 +238,7 @@ func _init() -> void:
 	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_overlay.draw.connect(_draw_overlay)
+	_overlay.resized.connect(_overlay.queue_redraw)
 	add_child(_overlay)
 
 
@@ -223,6 +279,21 @@ func _strip_row(parent: Control) -> HBoxContainer:
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(bg)
 	_strips.append(bg)
+	var scrim := Panel.new()   # continuous dark rosewood scrim so bar text separates cleanly from the carved fret strip
+	scrim.name = "StripScrim"
+	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scrim.offset_left = 6
+	scrim.offset_right = -6
+	scrim.offset_top = 5
+	scrim.offset_bottom = -5
+	var ssb := StyleBoxFlat.new()
+	ssb.bg_color = Color(CALLOUT_BG, 0.88)
+	ssb.border_color = Color(CALLOUT_BLOCKED_BORDER, 0.55)
+	ssb.set_border_width_all(1)
+	ssb.set_corner_radius_all(3)
+	scrim.add_theme_stylebox_override(&"panel", ssb)
+	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(scrim)
 	var row := HBoxContainer.new()
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
 	row.offset_left = 14
@@ -249,6 +320,7 @@ static func _diamond_texture(px: int, fill: Color, edge: Color) -> ImageTexture:
 ## Sets the screen's knobs (ui_hud.json "fight_screen").
 func configure(cfg: Dictionary) -> void:
 	_cfg = cfg
+	_effect_icon_cache.clear()
 	_log.configure(cfg.get("log", {}))
 	_log_opts = FightLog.default_options(cfg.get("log", {}))
 
@@ -306,9 +378,82 @@ func _process(delta: float) -> void:
 	_render()
 
 
+## Toggles Okabe-Ito red-green colourblind-safe accents (#2B7BBA sky-blue vs #D55E00 vermilion) with explicit borders.
+func set_colourblind(on: bool) -> void:
+	if _colourblind == on:
+		return
+	_colourblind = on
+	_apply_colourblind_styles()
+	if _pb != null:
+		_log_key = ""
+		_render()
+
+
+## True when red-green colourblind-safe accents are active on the fight screen.
+func is_colourblind() -> bool:
+	return _colourblind
+
+
+## Switches between the combat formation diagram and classic box-in-section combat art slots; rebuilds open columns
+## in place without disturbing playback time or log state.
+func set_show_formation_diagram(on: bool) -> void:
+	if _show_formation_diagram == on:
+		_sync_diagram_toggle_ui()
+		return
+	_show_formation_diagram = on
+	_sync_diagram_toggle_ui()
+	if not _fight.is_empty() and _pb != null:
+		for side in ["A", "B"]:
+			_build_column(side, _fight.a if side == "A" else _fight.b)
+		_render()
+
+
+## True when the fight screen displays arts on the formation diagram rather than classic box slots.
+func is_showing_formation_diagram() -> bool:
+	return _show_formation_diagram
+
+
+## The header button toggling between the formation diagram and classic box slots.
+func diagram_toggle_button() -> Button:
+	return _diagram_toggle
+
+
+func _on_diagram_toggle_pressed(on: bool) -> void:
+	set_show_formation_diagram(on)
+	formation_diagram_toggled.emit(on)
+
+
+func _sync_diagram_toggle_ui() -> void:
+	_diagram_toggle.set_pressed_no_signal(_show_formation_diagram)
+	_diagram_toggle.text = tr("Diagram: On") if _show_formation_diagram else tr("Diagram: Off")
+	_diagram_toggle.accessibility_name = tr("Show formation diagram, on") if _show_formation_diagram else tr("Show formation diagram, off")
+	_diagram_toggle.add_theme_font_size_override("font_size", 13)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#3A2518") if _show_formation_diagram else Color("#1A0F0A")
+	sb.border_color = Color("#C9A25A") if _show_formation_diagram else Color("#8A6D3B")
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 2
+	sb.content_margin_bottom = 2
+	var hover := sb.duplicate() as StyleBoxFlat
+	hover.bg_color = sb.bg_color.lightened(0.10)
+	hover.border_color = Color("#E6C882")
+	for st in [&"normal", &"pressed", &"focus"]:
+		_diagram_toggle.add_theme_stylebox_override(st, sb)
+	for st in [&"hover", &"hover_pressed"]:
+		_diagram_toggle.add_theme_stylebox_override(st, hover)
+	var txt_col := Color("#E8D9B5") if _show_formation_diagram else Color("#B8A583")
+	for ck in [&"font_color", &"font_pressed_color", &"font_hover_color", &"font_hover_pressed_color", &"font_focus_color"]:
+		_diagram_toggle.add_theme_color_override(ck, txt_col)
+
+
 ## The screen's keys are read before the focused button sees them, so Space on a focused Play button toggles once.
 func _input(event: InputEvent) -> void:
-	if not visible or not (event is InputEventKey) or not event.pressed or event.echo:
+	if not visible or (modal_open_check.is_valid() and bool(modal_open_check.call())):
+		return
+	if not (event is InputEventKey) or not event.pressed or event.echo:
 		return
 	match (event as InputEventKey).physical_keycode:
 		KEY_SPACE:
@@ -376,17 +521,18 @@ func _render() -> void:
 	_render_log()
 	for side in ["A", "B"]:
 		_render_column(side)
-	_clock.text = "⏱ %.1f s" % (_t / 1000.0)
-	_pulse.text = "%s %d" % [tr("pulse"), int(_state.pulses)]
+	_clock.text = "%.1f\u00a0s" % (_t / 1000.0)
+	_pulse.text = "%s\u00a0%d" % [tr("pulse"), int(_state.pulses)]
 	_syncing = true
 	_scrub.value = _t
 	_syncing = false
-	_time.text = "%.1f / %.1f s" % [_t / 1000.0, float(_pb.end_ms) / 1000.0]
+	_time.text = "%.1f / %.1f\u00a0s" % [_t / 1000.0, float(_pb.end_ms) / 1000.0]
 	_play.text = tr("Pause") if _playing else tr("Play")
+	_playback_state.text = tr("Ended") if ended() else (tr("Playing") if _playing else tr("Paused"))
 	if ended():
 		var w: String = str(_fight.get("winner", ""))
 		var who: String = tr("you won") if w == "A" else (tr("you lost") if w == "B" else tr("no winner"))
-		_result.text = "%s: %s  (%.1f s)" % [tr(str(_fight.get("ending", "")).capitalize()), who, float(_fight.get("seconds", 0.0))]
+		_result.text = "%s: %s" % [tr(str(_fight.get("ending", "")).capitalize()), who]
 	else:
 		_result.text = ""
 	_back.visible = ended()
@@ -427,6 +573,8 @@ func _render_column(side: String) -> void:
 		status.append(_effect_chip(side, eid, int(st.effects[eid]), st.bank.get(eid, null)))
 	_set_chips(col.status, status)
 	col.down.text = tr("DOWN") if bool(st.down) else ""
+	if col.has("down_pill"):
+		(col.down_pill as Control).visible = bool(st.down)
 
 
 func _last_fire(side: String, art_id: String) -> float:
@@ -443,7 +591,7 @@ static func _reserved_amount(info: Dictionary, qi_max: float) -> float:
 
 
 func _stack_chip(side: String, el: String, tot: Dictionary, buff: bool) -> Dictionary:
-	var left: String = tr("no time limit") if float(tot.until) < 0.0 else tr("%.1f s left") % ((float(tot.until) - _t) / 1000.0)
+	var left: String = tr("no time limit") if float(tot.until) < 0.0 else tr("%.1f\u00a0s left") % ((float(tot.until) - _t) / 1000.0)
 	var word: String = tr("Buff") if buff else tr("Debuff")
 	return {"key": "%s:%s" % ["b" if buff else "d", el], "icon": _icon("status/%s_%s.png" % ["buff" if buff else "debuff", el]),
 		"count": str(int(round(float(tot.n)))), "polarity": "buff" if buff else "debuff", "short": _pretty(el),
@@ -454,7 +602,7 @@ func _stack_chip(side: String, el: String, tot: Dictionary, buff: bool) -> Dicti
 
 
 func _status_chip(sid: String, st: Dictionary) -> Dictionary:
-	var left: String = tr("no time limit") if float(st.until) < 0.0 else tr("%.1f s left") % ((float(st.until) - _t) / 1000.0)
+	var left: String = tr("no time limit") if float(st.until) < 0.0 else tr("%.1f\u00a0s left") % ((float(st.until) - _t) / 1000.0)
 	return {"key": "s:" + sid, "icon": _status_icon(sid),
 		"count": str(int(round(float(st.stacks)))), "polarity": "debuff", "short": _pretty(sid),
 		"tip": {"title": _pretty(sid), "fact": "%s ×%d · %s" % [tr("Status"), int(round(float(st.stacks))), left],
@@ -465,20 +613,103 @@ func _effect_chip(side: String, eid: String, n: int, bank: Variant) -> Dictionar
 	var info: Dictionary = _effect_info(side, eid)
 	var lines: Array = [tr("Fired %d times so far") % n]
 	if bank != null:
-		lines.append(tr("Banked scale %s") % HudReadouts.stones_text(float(bank)))
-	var rel: String = str(_cfg.get("effect_icons", {}).get(str(info.name), ""))
-	return {"key": "e:" + eid, "icon": _icon(rel) if rel != "" else null,
-		"count": str(n), "polarity": "neutral", "short": str(info.name),
+		lines.append(tr("Stored %s") % HudReadouts.stones_text(float(bank)))
+	return {"key": "e:" + eid, "icon": _effect_icon(eid, info),
+		"count": str(n), "polarity": "neutral", "short": str(info.name), "tint": _effect_tint(eid, str(info.name)),
 		"tip": {"title": str(info.name), "fact": tr("Effect"), "summary": str(info.rule) if str(info.rule) != "" else tr("An Effect of this side's build that has fired."),
 			"lines": lines}}
 
 
-## The Effect a fight record id belongs to ({name, rule}, from the fight's effect_info), else the id made readable.
+## Cached 3-tier effect icon resolver:
+## 1) ui_hud.json fight_screen.effect_icons override (by display name or raw id)
+## 2) Auto-probe res://assets/icons/status/effect_<slug>.png and res://assets/icons/effects/<slug>.png
+## 3) Parent art icon from info["art_icon"] (e.g. res://assets/icons/arts/art_seed_of_spring.png)
+func _effect_icon(eid: String, info: Dictionary) -> Texture2D:
+	var ename: String = str(info.get("name", ""))
+	var art_path: String = str(info.get("art_icon", ""))
+	var cache_key: String = "%s|%s|%s" % [eid, ename, art_path]
+	if _effect_icon_cache.has(cache_key):
+		return _effect_icon_cache[cache_key] as Texture2D
+	var tex: Texture2D = null
+	# Tier 1: explicit override in ui_hud.json fight_screen.effect_icons
+	var overrides: Dictionary = _cfg.get("effect_icons", {})
+	var clean_id: String = eid.trim_prefix("eff:")
+	var rel: String = str(overrides.get(ename, overrides.get(eid, overrides.get(clean_id, ""))))
+	if rel != "":
+		tex = _icon(rel)
+	# Tier 2: auto-probe effect_<slug>.png under status/ and <slug>.png under effects/
+	if tex == null:
+		var slugs: Array[String] = []
+		for candidate in [clean_id, ename]:
+			var slug: String = _effect_slug(str(candidate))
+			if slug != "" and not slugs.has(slug):
+				slugs.append(slug)
+		for slug in slugs:
+			for pattern in _effect_icon_patterns:
+				tex = _load_texture(pattern % slug)
+				if tex != null:
+					break
+			if tex != null:
+				break
+	# Tier 3: parent art icon fallback (inline art effects such as Seed Sow / Seed Bank)
+	if tex == null and art_path != "":
+		tex = _icon(art_path)
+	_effect_icon_cache[cache_key] = tex
+	return tex
+
+
+static func _effect_slug(raw: String) -> String:
+	var s: String = raw.trim_prefix("eff:").strip_edges().to_lower()
+	var out: String = ""
+	var prev_us: bool = true
+	for i in s.length():
+		var cp: int = s.unicode_at(i)
+		var is_alnum: bool = (cp >= 97 and cp <= 122) or (cp >= 48 and cp <= 57)
+		if is_alnum:
+			out += s.substr(i, 1)
+			prev_us = false
+		elif not prev_us:
+			out += "_"
+			prev_us = true
+	if out.ends_with("_"):
+		out = out.left(out.length() - 1)
+	return out
+
+
+## Subtle elemental/semantic tint for an un-iconed effect fallback pill.
+func _effect_tint(eid: String, ename: String) -> Color:
+	var key: String = (eid + " " + ename).to_lower()
+	if key.contains("seed") or key.contains("wood") or key.contains("sap") or key.contains("root") or key.contains("garden"):
+		return Color("#22B07A")
+	if key.contains("fire") or key.contains("ember") or key.contains("ash") or key.contains("heat") or key.contains("flame") or key.contains("furnace"):
+		return Color("#FF7A1A")
+	if key.contains("water") or key.contains("tide") or key.contains("wave"):
+		return Color("#4A8CE6")
+	if key.contains("metal") or key.contains("whet") or key.contains("sheath") or key.contains("sword") or key.contains("blade"):
+		return Color("#D6DCE5")
+	if key.contains("earth") or key.contains("mountain") or key.contains("strata"):
+		return Color("#B47A40")
+	if key.contains("ice") or key.contains("frost") or key.contains("cold"):
+		return Color("#C8F8FF")
+	if key.contains("thunder") or key.contains("lightning") or key.contains("storm"):
+		return Color("#B060FF")
+	if key.contains("wind") or key.contains("gale"):
+		return Color("#B5F5E0")
+	return Color("#C9A25A")
+
+
+## The Effect a fight record id belongs to ({name, rule, art_id, art_icon}, from the fight's effect_info), always humanized for players.
 func _effect_info(side: String, eid: String) -> Dictionary:
 	var info: Dictionary = (_fight.a if side == "A" else _fight.b).get("effect_info", {}).get(eid, {})
 	if info.is_empty():
-		return {"name": _pretty(eid.trim_prefix("eff:")), "rule": ""}
-	return info
+		return {"name": FightLog.humanize_id(eid), "rule": ""}
+	var nm: String = str(info.get("name", ""))
+	var out: Dictionary = {"name": FightLog.humanize_id(nm if nm != "" else eid), "rule": str(info.get("rule", ""))}
+	if str(info.get("art_id", "")) != "":
+		out["art_id"] = str(info.get("art_id", ""))
+	if str(info.get("art_icon", "")) != "":
+		out["art_icon"] = str(info.get("art_icon", ""))
+	return out
 
 
 ## A status's icon: the status_icons table (ui_hud.json) where an engine id and its icon file differ, else
@@ -490,17 +721,18 @@ func _status_icon(sid: String) -> Texture2D:
 
 ## Shows [param items] in [param flow]; rebuilds the chips only when the set changes, else updates them in place.
 func _set_chips(flow: Control, items: Array) -> void:
+	var px: int = int(_cfg.get("chip_px", 32))
 	var keys: Array = items.map(func(x): return str(x.key))
 	var have: Array = flow.get_children().map(func(c): return str(c.get_meta("key", "")))
 	if keys != have:
 		for c in flow.get_children():
 			flow.remove_child(c)
 			c.queue_free()
-		var px: int = int(_cfg.get("chip_px", 32))
 		for x in items:
 			var chip := FightChip.new()
 			chip.custom_minimum_size = Vector2(px, px)
 			chip.set_meta("key", str(x.key))
+			chip.draw.connect(_draw_chip_cb_overlay.bind(chip))
 			flow.add_child(chip)
 	var kids: Array = flow.get_children()
 	for i in items.size():
@@ -510,6 +742,14 @@ func _set_chips(flow: Control, items: Array) -> void:
 		chip.count = str(x.count)
 		chip.polarity = str(x.polarity)
 		chip.short = str(x.short)
+		var default_tint: Color = x.get("tint", Color("#C9A25A"))
+		if _colourblind and chip.polarity == "buff":
+			chip.tint = CB_BUFF
+		elif _colourblind and chip.polarity == "debuff":
+			chip.tint = CB_DEBUFF
+		else:
+			chip.tint = default_tint
+		chip.fit_size(px)
 		TooltipLayer.set_tip(chip, x.tip)
 		chip.queue_redraw()
 
@@ -526,9 +766,9 @@ func _line(r: Dictionary) -> String:
 			return tr("{t}  {who} ◈ {art}").format(slots)
 		"hit":
 			slots.art = slots.art if str(r.art) != "" else _hit_kind_name(str(r.get("hit_kind", "")))
-			return tr("{t}  {who} hits with {art}: {dealt}").format(slots)
+			return tr("{t}  {who} hits with {art}:\u00a0{dealt}").format(slots)
 		"tick":
-			return tr("{t}  {id} ticks on {target}: {dealt}").format(slots)
+			return tr("{t}  {id} ticks on {target}:\u00a0{dealt}").format(slots)
 		"qi_tick":
 			slots.n = _amount(float(v[0]) if v.size() > 0 else 0.0)
 			return tr("{t}  {who}: {id} drains {n} linh lực from {target}").format(slots)
@@ -538,16 +778,16 @@ func _line(r: Dictionary) -> String:
 		"reflect":
 			return tr("{t}  {who} reflects {dealt} back at {target}").format(slots)
 		"return":
-			return tr("{t}  {who} strikes back at {target}: {dealt}").format(slots)
+			return tr("{t}  {who} strikes back at {target}:\u00a0{dealt}").format(slots)
 		"step":
-			return tr("{t}  {who}: {art} reaches step {n}").format(slots)
+			return tr("{t}  {who}: {art} reaches step\u00a0{n}").format(slots)
 		"empower":
-			return tr("{t}  {who}: {art} ⚡ empowered").format(slots)
+			return tr("{t}  {who}: {art} ◆ empowered").format(slots)
 		"feed":
 			slots.to = _slot_art(str(r.side), int(v[1]) if v.size() > 1 else -1)
 			slots.s = "%.1f" % ((float(v[2]) if v.size() > 2 else 0.0) / 1000.0)
 			slots.art = _slot_art(str(r.side), int(v[0]) if v.size() > 0 else -1)
-			return tr("{t}  {who}: {art} feeds {to}  −{s} s").format(slots)
+			return tr("{t}  {who}: {art} feeds {to}  −{s}\u00a0s").format(slots)
 		"stacks":
 			slots.kind = tr("buff") if v.size() > 2 and float(v[2]) > 0.5 else tr("debuff")
 			return tr("{t}  {who}: +{n} {id} {kind} on {target}").format(slots)
@@ -561,7 +801,7 @@ func _line(r: Dictionary) -> String:
 		"bank":
 			slots.id = str(_effect_info(str(r.side), str(r.art)).name)
 			slots.n = HudReadouts.stones_text(float(v[0]) if v.size() > 0 else 0.0)
-			return tr("{t}  {who}: {id} banks scale {n}").format(slots)
+			return tr("{t}  {who}: {id} stores\u00a0{n}").format(slots)
 		"cull":
 			return tr("{t}  {who} culls").format(slots)
 		"down":
@@ -579,9 +819,9 @@ func _entry_text(e: Dictionary) -> String:
 		"dealt": _amount(float(e.total)), "n": str(int(e.count)), "hits": str(int(e.hits))}
 	if str(e.kind) == "art":
 		if int(e.hits) > 1:
-			return tr("{t}  {who} ◈ {art}: {dealt} in {hits} hits").format(slots)
+			return tr("{t}  {who} ◈ {art}:\u00a0{dealt} in {hits}\u00a0hits").format(slots)
 		if int(e.hits) == 1:
-			return tr("{t}  {who} ◈ {art}: {dealt}").format(slots)
+			return tr("{t}  {who} ◈ {art}:\u00a0{dealt}").format(slots)
 		return tr("{t}  {who} ◈ {art}").format(slots)
 	if int(e.count) > 1:
 		if FightLog.DEALT_AT.has(str(e.kind)):
@@ -623,7 +863,7 @@ func _result_line() -> String:
 	var res: Dictionary = FightLog.result(_fight, _type_of(), 3, float(_cfg.get("log", {}).get("qi_low_share", 0.5)))
 	var w: String = str(res.winner)
 	var who: String = tr("you won") if w == "A" else (tr("you lost") if w == "B" else tr("no winner"))
-	var head: String = tr("{ending} at {s} s: {result}").format({"ending": tr(str(res.ending).capitalize()),
+	var head: String = tr("{ending} at {s}\u00a0s: {result}").format({"ending": tr(str(res.ending).capitalize()),
 		"s": "%.1f" % float(res.seconds), "result": who})
 	var subj: String = str(res.subject)
 	var whose: String = tr("your") if subj == "A" else tr("{name}'s").format({"name": str(_fight.b.name)})
@@ -631,10 +871,10 @@ func _result_line() -> String:
 	for r in res.reasons:
 		match str(r.key):
 			"qi_low":
-				said.append(tr("{whose} linh lực was below the cheapest art's cost for {share} % of the fight").format(
+				said.append(tr("{whose} linh lực was below the cheapest art's cost for {share}\u00a0% of the fight").format(
 					{"whose": whose, "share": "%d" % roundi(float(r.share) * 100.0)}))
 			"taken_share":
-				said.append(tr("{share} % of the damage {who} took was {label}").format(
+				said.append(tr("{share}\u00a0% of the damage {who} took was {label}").format(
 					{"share": "%d" % roundi(float(r.share) * 100.0), "who": _who(subj), "label": _type_name(str(r.label))}))
 			"top_source":
 				var src: String = str(r.art)
@@ -643,7 +883,7 @@ func _result_line() -> String:
 					src_name = tr("Basic attacks")
 				elif src.contains(":"):
 					src_name = _pretty(src.get_slice(":", 1))
-				said.append(tr("{art} dealt {share} % of it").format({"art": src_name, "share": "%d" % roundi(float(r.share) * 100.0)}))
+				said.append(tr("{art} dealt {share}\u00a0% of it").format({"art": src_name, "share": "%d" % roundi(float(r.share) * 100.0)}))
 			"dealt_taken":
 				said.append(tr("{who} dealt {dealt} and took {taken}").format(
 					{"who": _who(subj), "dealt": _amount(float(r.dealt)), "taken": _amount(float(r.taken))}))
@@ -774,12 +1014,14 @@ func _build_log_filters(parent: Control, title_row: Control) -> void:
 	_filter_button(seg, "summary", tr("Summary"), tr("One line per event; repeats fold (click a line to open it)"), group)
 	_filter_button(seg, "full", tr("Full"), tr("One line per pulse: arts, damage by type, health and linh lực after"), group)
 	var flow := HFlowContainer.new()   # the filters: light chips by side and by kind (interaction-patterns.md)
-	flow.add_theme_constant_override("h_separation", 4)
+	flow.name = "LogFilterFlow"
+	flow.add_theme_constant_override("h_separation", 3)
 	flow.add_theme_constant_override("v_separation", 4)
 	parent.add_child(flow)
 	var show := Label.new()
 	show.text = tr("Show:")
 	show.theme_type_variation = &"RowLabel"
+	show.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	flow.add_child(show)
 	_filter_button(flow, "A", tr("You"), tr("Show your lines"), null)
 	_filter_button(flow, "B", tr("Foe"), tr("Show the foe's lines"), null)
@@ -807,38 +1049,41 @@ func _filter_button(flow: Control, key: String, text: String, tip: String, grp: 
 	_dim_off(b)
 
 
-## A light parchment chip (a filter) or a part of the mode switch ([param mode]: pressed is ink-dark with bone text);
-## the text stays ink or bone in every state, so it never turns into the wood theme's colours.
+## A light parchment chip (a filter) or a part of the mode switch: active filters render as lit dark-wood plaques with
+## brass rims and bone text; inactive filters render as recessed parchment chips with ink text for unmistakable contrast.
 func _chip_style(b: Button, mode: bool) -> void:
 	var ink := Color("#2B2118")
 	var bone := Color("#E8D9B5")
+	var brass := Color("#C9A25A")
+	var hpad: int = 8 if mode else 5
 	var mk := func(bg: Color, border: Color) -> StyleBoxFlat:
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = bg
 		sb.border_color = border
 		sb.set_border_width_all(1)
 		sb.set_corner_radius_all(0 if mode else 3)
-		sb.content_margin_left = 8
-		sb.content_margin_right = 8
+		sb.content_margin_left = hpad
+		sb.content_margin_right = hpad
 		sb.content_margin_top = 2
 		sb.content_margin_bottom = 2
 		return sb
 	var off: Color = Color("#D8C7A0")
-	var on: Color = Color("#5E4316") if mode else Color("#C9B183")
+	var on: Color = Color("#5E4316") if mode else Color("#2A1A12")
+	var on_edge: Color = Color("#C9A25A") if not mode else Color(0.37, 0.26, 0.09, 0.95)
 	b.add_theme_stylebox_override(&"normal", mk.call(off, Color(0.37, 0.26, 0.09, 0.55)))
-	b.add_theme_stylebox_override(&"hover", mk.call(off.lightened(0.08), Color(0.37, 0.26, 0.09, 0.8)))
-	b.add_theme_stylebox_override(&"pressed", mk.call(on, Color(0.37, 0.26, 0.09, 0.9)))
-	b.add_theme_stylebox_override(&"hover_pressed", mk.call(on.lightened(0.06), Color(0.37, 0.26, 0.09, 0.9)))
+	b.add_theme_stylebox_override(&"hover", mk.call(off.lightened(0.08), Color(0.37, 0.26, 0.09, 0.85)))
+	b.add_theme_stylebox_override(&"pressed", mk.call(on, on_edge))
+	b.add_theme_stylebox_override(&"hover_pressed", mk.call(on.lightened(0.08), brass))
 	for k: StringName in [&"font_color", &"font_hover_color", &"font_focus_color"]:
 		b.add_theme_color_override(k, ink)
 	for k: StringName in [&"font_pressed_color", &"font_hover_pressed_color"]:
-		b.add_theme_color_override(k, bone if mode else ink)
+		b.add_theme_color_override(k, bone)
 
 
-## An off filter is drawn dimmed as well as unpressed, so its state does not rest on the button shade alone.
+## An off filter is drawn slightly recessed as well as unpressed, while staying readable.
 func _dim_off(b: Button) -> void:
 	if b.button_group == null:
-		b.modulate.a = 1.0 if b.button_pressed else 0.45
+		b.modulate.a = 1.0 if b.button_pressed else 0.72
 
 
 func _type_of() -> Callable:
@@ -904,18 +1149,27 @@ func _draw_overlay() -> void:
 		var bar: Control = _cols[str(g.target)].hp
 		var rect: Rect2 = Rect2(bar.global_position - _overlay.global_position, bar.size)
 		var share: float = clampf((_t - float(g.t)) / recent_ms, 0.0, 1.0)
-		var text: String = HudReadouts.stones_text(float(g.sum)) if float(g.sum) > 0.0 else tr("stopped")
-		var c: Color = _hit_colour(g.row)
-		c.a = 1.0 - share
-		var fs: int = 22 if bool(g.hit) else 16
+		var alpha: float = 1.0 if ended() else clampf(1.0 - maxf(0.0, share - 0.78) / 0.22, 0.0, 1.0)
+		if alpha <= 0.02:
+			continue
+		var spec: Dictionary = _callout_spec(g, alpha)
+		var text: String = str(spec.text)
+		var c: Color = spec.text_color
+		var fs: int = int(spec.font_size)
 		var tw: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		# on the struck bar's far end (the foe's bar is mirrored), rising a little as it fades
+		var ph: float = font.get_height(fs) + 4.0
+		var pw: float = tw + 16.0
+		# Docked cleanly ABOVE the struck Health bar in its dedicated callout lane (never overlapping the Health bar)
 		var mirrored: bool = str(g.target) == "B"
-		var x: float = rect.position.x + 14.0 if mirrored else rect.end.x - tw - 14.0
-		var at := Vector2(x, rect.get_center().y + font.get_ascent(fs) * 0.4 - share * 16.0)
-		var plate := Rect2(at + Vector2(-8, -font.get_ascent(fs) - 2), Vector2(tw + 16, font.get_height(fs) + 4))
-		_plate.bg_color.a = 0.8 * c.a   # on a plate, so it reads over any bar (fight-screen.md Accessibility)
-		_plate.border_color = Color(c.r, c.g, c.b, 0.7 * c.a)
+		var px_raw: float = rect.position.x if mirrored else rect.end.x - pw
+		var px: float = clampf(px_raw, rect.position.x, maxf(rect.position.x, rect.end.x - pw))
+		var rise: float = 0.0 if ended() else share * 4.0
+		var plate_bottom: float = rect.position.y - 3.0 - rise
+		var plate_top: float = plate_bottom - ph
+		var plate := Rect2(Vector2(px, plate_top), Vector2(pw, ph))
+		var at := Vector2(px + 8.0, plate_top + (ph + font.get_ascent(fs) - font.get_descent(fs)) * 0.5)
+		_plate.bg_color = spec.bg_color
+		_plate.border_color = spec.border_color
 		_overlay.draw_style_box(_plate, plate)
 		draw_string_outline_on(font, at, text, fs, c)
 	for r in _state.recent:
@@ -934,7 +1188,24 @@ func _draw_overlay() -> void:
 				var dir: Vector2 = (b - a).normalized()
 				_overlay.draw_line(b - dir * 14.0, b - dir * 24.0 + dir.orthogonal() * 7.0, c2, 3.0)
 				_overlay.draw_line(b - dir * 14.0, b - dir * 24.0 - dir.orthogonal() * 7.0, c2, 3.0)
-				draw_string_outline_on(font, b + Vector2(-16, -30), "−%.1f s" % ((float(v[2]) if v.size() > 2 else 0.0) / 1000.0), 14, c2)
+				draw_string_outline_on(font, b + Vector2(-16, -30), "−%.1f\u00a0s" % ((float(v[2]) if v.size() > 2 else 0.0) / 1000.0), 14, c2)
+
+
+## Builds the text, colours and font size for one CalloutLane damage or blocked pill.
+func _callout_spec(g: Dictionary, alpha: float) -> Dictionary:
+	var dealt_sum: float = float(g.sum)
+	if dealt_sum > 0.0:
+		var prefix: String = tr("Hit") if bool(g.hit) else tr("Tick")
+		var c: Color = _hit_colour(g.row).lightened(0.18)
+		c.a = alpha
+		var hit_edge: Color = CB_DEBUFF if _colourblind else CALLOUT_HIT_BORDER
+		return {"text": "%s −%s" % [prefix, HudReadouts.stones_text(dealt_sum)], "text_color": c,
+			"bg_color": Color(CALLOUT_BG, 0.94 * alpha), "border_color": Color(hit_edge, 0.95 * alpha),
+			"font_size": 16 if bool(g.hit) else 14}
+	var blk_edge: Color = CB_BUFF if _colourblind else CALLOUT_BLOCKED_BORDER
+	return {"text": tr("Blocked"), "text_color": Color(CALLOUT_BLOCKED_TEXT, alpha),
+		"bg_color": Color(CALLOUT_BG, 0.94 * alpha), "border_color": Color(blk_edge, 0.95 * alpha),
+		"font_size": 14}
 
 
 func draw_string_outline_on(font: Font, at: Vector2, text: String, fs: int, c: Color) -> void:
@@ -952,6 +1223,8 @@ func _hit_colour(r: Dictionary) -> Color:
 	for art in info.arts:
 		if str(art.id) == str(r.art):
 			dtype = str(art.get("dtype", "phys"))
+	if _colourblind and dtype == "heal":
+		return CB_BUFF
 	return Color.from_string(str(cols.get(dtype, "#DDDDDD")), Color(0.87, 0.87, 0.87))
 
 
@@ -994,6 +1267,7 @@ func _build_column(side: String, info: Dictionary) -> void:
 	nm.text = str(info.name) + ("  " + tr("(You)") if side == "A" else "")
 	nm.theme_type_variation = &"WoodHeading"
 	nm.add_theme_color_override("font_color", _side_colour(side))
+	col.name_lbl = nm
 	var rl := Label.new()
 	rl.text = "%s · %s" % [str(info.realm), str(info.get("roots", ""))]
 	rl.theme_type_variation = &"WoodLabel"
@@ -1009,9 +1283,16 @@ func _build_column(side: String, info: Dictionary) -> void:
 	else:
 		top.add_child(portrait)
 		top.add_child(names)
+	# dedicated callout lane above Health so floating damage/blocked plates never overlap the Health bar or roots text
+	var callout_lane := Control.new()
+	callout_lane.name = "CalloutLane"
+	callout_lane.custom_minimum_size = Vector2(0, 26 if not short else 24)
+	callout_lane.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(callout_lane)
 	# bars
 	var bc: Dictionary = _cfg.get("bar_colors", {})
 	col.hp = _bar(box, tr("Health"), str(bc.get("health", "#C04040")), mirror, tr("Health: at 0 this side is down."))
+	col.hp.item_rect_changed.connect(_overlay.queue_redraw)
 	var body: float = float(info.get("body_shield", 0.0))
 	if body > 0.0:
 		var b := _bar(box, tr("Body shield"), str(bc.get("body", "#B08A5A")), mirror,
@@ -1022,61 +1303,102 @@ func _build_column(side: String, info: Dictionary) -> void:
 	for sh in Array(info.get("shields", [])):
 		if not bool(sh.get("body", false)):
 			ward_total += float(sh.get("size", 0.0))
+	col.ward = null
 	if ward_total > 0.0:
 		var w := _bar(box, tr("Ward shield"), str(bc.get("ward", "#7AB8D8")), mirror,
 			tr("Ward shields in slot order. Their soaking is not in the record yet."))
 		w.hatched = true
 		w.note = tr("(start)")
 		w.set_reading(ward_total, ward_total)
-	col.qi = _bar(box, tr("Linh lực"), str(bc.get("qi", "#4A8CE6")), mirror,
+		col.ward = w
+	col.qi = _bar(box, tr("Linh lực"), str(bc.get("qi", "#1F5498")), mirror,
 		tr("Linh lực pays for arts and wards; the hatched end is reserved (wards and formation)."))
+	col.qi.add_theme_color_override(&"text", QI_TEXT)
+	col.qi.draw.connect(_draw_qi_outline.bind(col.qi))
 	# the formation (Formations rule 11; the user's pick 2026-11-24, mock-up r5-fight-b2): the side's formation drawn on
 	# its board with the live art slots on its nodes, plain slots under it; the Plain Row is a row of slots
 	var dg: Dictionary = info.get("diagram", {})
 	var share: float = float(dg.get("share", 1.0))
-	var ftitle: String = (tr("FORMATION · %s · %s %.0f %%") % [str(dg.name), tr("laid") if share >= 1.0 else tr("carried"), share * 100.0]) if not dg.is_empty() else (tr("FORMATION · Plain Row"))
-	var fh := _row_title(box, ftitle, mirror, &"WoodRowLabel",
-		(tr("%s (%s): %s") % [str(dg.name), str(dg.get("name_vi", "")), str(dg.get("idea", ""))]) if not dg.is_empty() else tr("Plain slots: no formation set, no rules, no reservation."))
+	var ftitle: String = (tr("FORMATION · %s · %s\u00a0%.0f\u00a0%%") % [str(dg.name), tr("laid") if share >= 1.0 else tr("carried"), share * 100.0]) if not dg.is_empty() else (tr("FORMATION · Plain Row"))
+	var ftitle_tip: String = (tr("%s (%s): %s") % [str(dg.name), str(dg.get("name_vi", "")), str(dg.get("idea", ""))]) if not dg.is_empty() else tr("Plain slots: no formation set, no rules, no reservation.")
+	var fh := _row_title(box, ftitle, mirror, &"WoodRowLabel", ftitle_tip)
 	fh.name = "FormationTitle"
 	col.slots = []
+	col.board = null
+	col.board_cb_overlay = null
+	col.arts_section = null
 	var spx: int = int(_cfg.get("slot_px", 48))
-	var board: FormationBoard = null
-	var node_of_slot: Dictionary = {}   # art index -> formation node (1-based)
-	if dg.is_empty() and not Array(info.arts).is_empty():   # the Plain Row on the same board: a straight row of plain nodes
-		var pn: Array = []
+	if _show_formation_diagram:
+		var board: FormationBoard = null
+		var node_of_slot: Dictionary = {}   # art index -> formation node (1-based)
+		if dg.is_empty() and not Array(info.arts).is_empty():   # the Plain Row on the same board: a straight row of plain nodes
+			var pn: Array = []
+			for i in Array(info.arts).size():
+				pn.append({"n": i + 1, "polarity": "", "words": tr("a plain slot: no rule"), "pos": [i, 0], "open": true, "unlock": 1, "art": "", "art_name": "", "icon": "", "slot": i})
+			dg = {"plain": true, "name": tr("Plain Row"), "nodes": pn, "links": [], "figure": [{"shape": "poly", "points": [[-0.6, 0], [Array(info.arts).size() - 0.4, 0]], "closed": false}]}
+		if not dg.is_empty():
+			board = FormationBoard.new()
+			board.name = "FormationBoard"
+			board.draw_icons = false
+			board.node_px = float(_cfg.get("formation_node_px", 20.0)) if not short else float(_cfg.get("formation_node_px_short", 16.0))
+			board.dim = 1.0 if share >= 1.0 else 0.78   # a carried formation is drawn a little dimmer (GDD Visual)
+			board.size_flags_vertical = Control.SIZE_FILL
+			board.custom_minimum_size = Vector2(0, int(_cfg.get("formation_board_h", 148)) if not short else int(_cfg.get("formation_board_h_short", 96)))
+			board.show_view(dg)
+			var cb_overlay := Control.new()
+			cb_overlay.name = "FormationCbOverlay"
+			cb_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+			cb_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			cb_overlay.draw.connect(_draw_formation_cb_overlay.bind(board, cb_overlay))
+			board.add_child(cb_overlay)
+			board.resized.connect(cb_overlay.queue_redraw)
+			box.add_child(board)
+			col.board = board
+			col.board_cb_overlay = cb_overlay
+			for nd in Array(dg.nodes):
+				if int(nd.get("slot", -1)) >= 0:
+					node_of_slot[int(nd.slot)] = int(nd.n)
+		var arts_flow := _flow(box, mirror)
 		for i in Array(info.arts).size():
-			pn.append({"n": i + 1, "polarity": "", "words": tr("a plain slot: no rule"), "pos": [i, 0], "open": true, "unlock": 1, "art": "", "art_name": "", "icon": "", "slot": i})
-		dg = {"plain": true, "name": tr("Plain Row"), "nodes": pn, "links": [], "figure": [{"shape": "poly", "points": [[-0.6, 0], [Array(info.arts).size() - 0.4, 0]], "closed": false}]}
-	if not dg.is_empty():
-		board = FormationBoard.new()
-		board.name = "FormationBoard"
-		board.draw_icons = false
-		board.node_px = 30.0 if not short else 22.0
-		board.dim = 1.0 if share >= 1.0 else 0.78   # a carried formation is drawn a little dimmer (GDD Visual)
-		board.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		board.size_flags_stretch_ratio = 1.6
-		board.custom_minimum_size = Vector2(0, 170 if not short else 104)
-		board.show_view(dg)
-		box.add_child(board)
-		for nd in Array(dg.nodes):
-			if int(nd.get("slot", -1)) >= 0:
-				node_of_slot[int(nd.slot)] = int(nd.n)
-	var arts_flow := _flow(box, mirror)
-	for i in Array(info.arts).size():
-		var art: Dictionary = info.arts[i]
-		var slot := FightSlot.new()
-		slot.icon = _icon("arts/art_%s.png" % _file_id(str(art.id)))
-		var sd: String = side
-		var idx: int = i
-		TooltipLayer.set_tip(slot, func(_at: Vector2) -> Dictionary: return _art_tip(sd, idx))
-		if board != null and node_of_slot.has(i):
-			slot.frame = "node"
-			board.attach(int(node_of_slot[i]), slot)
+			var art: Dictionary = info.arts[i]
+			var slot := FightSlot.new()
+			slot.icon = _icon("arts/art_%s.png" % _file_id(str(art.id)))
+			var sd: String = side
+			var idx: int = i
+			TooltipLayer.set_tip(slot, func(_at: Vector2) -> Dictionary: return _art_tip(sd, idx))
+			if board != null and node_of_slot.has(i):
+				slot.frame = "node"
+				board.attach(int(node_of_slot[i]), slot)
+			else:
+				slot.set_px(spx)
+				arts_flow.add_child(slot)
+			col.slots.append(slot)
+		arts_flow.visible = arts_flow.get_child_count() > 0
+	else:
+		var arts_flow: HFlowContainer = _slot_row(box, tr("ARTS"), mirror, ftitle_tip)
+		var section: PanelContainer = arts_flow.get_meta(&"rim") as PanelContainer
+		section.name = "CombatArtsSection"
+		section.size_flags_vertical = Control.SIZE_FILL
+		col.arts_section = section
+		var arts_arr: Array = Array(info.arts)
+		if arts_arr.is_empty():
+			var empty_art := FightSlot.new()
+			empty_art.set_px(spx)
+			empty_art.frame = "empty"
+			TooltipLayer.set_tip(empty_art, tr("No combat arts equipped"))
+			arts_flow.add_child(empty_art)
 		else:
-			slot.set_px(spx)
-			arts_flow.add_child(slot)
-		col.slots.append(slot)
-	arts_flow.visible = arts_flow.get_child_count() > 0
+			for i in arts_arr.size():
+				var art: Dictionary = arts_arr[i]
+				var slot := FightSlot.new()
+				slot.set_px(spx)
+				slot.frame = "art"
+				slot.icon = _icon("arts/art_%s.png" % _file_id(str(art.id)))
+				var sd: String = side
+				var idx: int = i
+				TooltipLayer.set_tip(slot, func(_at: Vector2) -> Dictionary: return _art_tip(sd, idx))
+				arts_flow.add_child(slot)
+				col.slots.append(slot)
 	# wards, items
 	var rows := VBoxContainer.new()   # one parchment band per row, together filling the column (the picked mock-up)
 	rows.add_theme_constant_override("separation", 4)
@@ -1100,10 +1422,10 @@ func _build_column(side: String, info: Dictionary) -> void:
 		var ws := FightSlot.new()
 		ws.set_px(wpx)
 		ws.frame = "ward"
-		ws.icon = _first_icon(["wards/ward_%s.png" % _file_id(str(w.id)), "wards/ward_default.png"])
+		ws.icon = _ward_icon(w)
 		TooltipLayer.set_tip(ws, {"title": _pretty(str(w.id)), "fact": "%s · %s" % [tr("Ward"), _pretty(str(w.model))],
 			"lines": ["%s %s" % [tr("Cost"), HudReadouts.stones_text(float(w.cost))], "%s %s" % [tr("Drain"), HudReadouts.stones_text(float(w.drain))],
-				"%s %.1f s · %s %.1f s" % [tr("Cooldown"), float(w.cooldown), tr("up"), float(w.up)],
+				"%s %.1f\u00a0s · %s %.1f\u00a0s" % [tr("Cooldown"), float(w.cooldown), tr("up"), float(w.up)],
 				"%s %s · %s %s" % [tr("Shield"), HudReadouts.stones_text(float(w.shield)), tr("block"), HudReadouts.stones_text(float(w.block))]]})
 		wflow.add_child(ws)
 	var iflow := _slot_row(pair1, tr("ITEMS"), mirror, tr("Fight items are not in the game yet."))
@@ -1113,13 +1435,21 @@ func _build_column(side: String, info: Dictionary) -> void:
 		it.frame = "empty"
 		TooltipLayer.set_tip(it, tr("Item slot: fight items are not in the game yet"))
 		iflow.add_child(it)
+	if mirror and pair1.get_child_count() >= 2:
+		pair1.move_child(pair1.get_child(1), 0)
 	# buffs, debuffs, status
 	var pair2 := HBoxContainer.new()
 	pair2.add_theme_constant_override("separation", 4)
 	pair2.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(pair2)
 	col.buffs = _slot_row(pair2, tr("BUFFS"), mirror, tr("Element stacks that help this side: icon and count, green halo, ↑"))
+	col.buffs_rim = col.buffs.get_meta(&"rim")
+	col.buffs_title = col.buffs.get_meta(&"title_lbl")
 	col.debuffs = _slot_row(pair2, tr("DEBUFFS"), mirror, tr("Element stacks that hurt this side: icon and count, red dashed halo, ↓"))
+	col.debuffs_rim = col.debuffs.get_meta(&"rim")
+	col.debuffs_title = col.debuffs.get_meta(&"title_lbl")
+	if mirror and pair2.get_child_count() >= 2:
+		pair2.move_child(pair2.get_child(1), 0)
 	var pair3 := HBoxContainer.new()
 	pair3.add_theme_constant_override("separation", 4)
 	pair3.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1130,9 +1460,11 @@ func _build_column(side: String, info: Dictionary) -> void:
 	nums.add_theme_constant_override("separation", 3)
 	nums.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pair3.add_child(nums)
+	if mirror and pair3.get_child_count() >= 2:
+		pair3.move_child(nums, 0)
 	var sh: Dictionary = info.get("sheet", {})
 	for kv in [[tr("Ward"), _amount(float(sh.get("ward_pts", 0.0)))], [tr("Block"), "%.2f" % float(info.get("block", 0.0))],
-			[tr("Evade"), "%.0f %%" % (float(info.get("evade", 0.0)) * 100.0)], [tr("Crit"), "%.0f %%" % (float(info.get("crit", 0.0)) * 100.0)]]:
+			[tr("Evade"), "%.0f\u00a0%%" % (float(info.get("evade", 0.0)) * 100.0)], [tr("Crit"), "%.0f\u00a0%%" % (float(info.get("crit", 0.0)) * 100.0)]]:
 		var t := PanelContainer.new()
 		t.theme_type_variation = &"PaperPanel"
 		var tv := VBoxContainer.new()
@@ -1149,33 +1481,53 @@ func _build_column(side: String, info: Dictionary) -> void:
 		tv.add_child(vl)
 		t.custom_minimum_size = Vector2(64, 0)
 		nums.add_child(t)
+	# DOWN indicator: bone #E8D9B5 on cinnabar #84191B seal plaque (7.0:1; never cinnabar text on rosewood, art bible §4)
+	var down_row := HBoxContainer.new()
+	down_row.alignment = BoxContainer.ALIGNMENT_END if mirror else BoxContainer.ALIGNMENT_BEGIN
+	box.add_child(down_row)
+	var down_pill := PanelContainer.new()
+	down_pill.name = "DownPill"
+	var dsb := StyleBoxFlat.new()
+	dsb.bg_color = Color("#84191B")
+	dsb.border_color = Color("#C9A25A")
+	dsb.set_border_width_all(1)
+	dsb.set_corner_radius_all(3)
+	dsb.content_margin_left = 10
+	dsb.content_margin_right = 10
+	dsb.content_margin_top = 2
+	dsb.content_margin_bottom = 2
+	down_pill.add_theme_stylebox_override(&"panel", dsb)
+	down_pill.visible = false
+	down_row.add_child(down_pill)
+	col.down_pill = down_pill
 	col.down = Label.new()
 	col.down.theme_type_variation = &"HeadingLabel"
-	col.down.add_theme_color_override("font_color", Color("#84191B"))
-	col.down.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if mirror else HORIZONTAL_ALIGNMENT_LEFT
-	box.add_child(col.down)
+	col.down.add_theme_color_override("font_color", Color("#E8D9B5"))
+	col.down.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	down_pill.add_child(col.down)
+	_apply_colourblind_styles()
 
 
 ## The portrait's tooltip: the side's fight sheet (spec Component Inventory, Portrait) as the fight record has it.
 func _sheet_tip(side: String, info: Dictionary) -> Dictionary:
 	var sh: Dictionary = info.get("sheet", {})
 	var lines: Array = [
-		tr("Health {hp} · linh lực {qi}").format({"hp": _amount(float(_pb.max_hp[side])), "qi": _amount(float(_pb.max_qi[side]))}),
-		tr("Ward {pts} points, layer {layer}, drain {drain}").format({"pts": _amount(float(sh.get("ward_pts", 0.0))),
+		tr("Health\u00a0{hp} · linh lực\u00a0{qi}").format({"hp": _amount(float(_pb.max_hp[side])), "qi": _amount(float(_pb.max_qi[side]))}),
+		tr("Ward\u00a0{pts} points, layer\u00a0{layer}, drain\u00a0{drain}").format({"pts": _amount(float(sh.get("ward_pts", 0.0))),
 			"layer": "%.2f" % float(sh.get("ward_layer", 1.0)), "drain": _amount(float(sh.get("drain", 0.0)))}),
-		tr("Body shield {share} % of health · block {block} points").format({"share": "%.0f" % (float(info.get("body_shield", 0.0)) * 100.0),
+		tr("Body shield {share}\u00a0% of health · block\u00a0{block} points").format({"share": "%.0f" % (float(info.get("body_shield", 0.0)) * 100.0),
 			"block": _amount(float(info.get("block", 0.0)))}),
-		tr("Crit {crit} % (×{mult}) · evade {evade} %").format({"crit": "%.0f" % (float(info.get("crit", 0.0)) * 100.0),
+		tr("Crit {crit}\u00a0% (×{mult}) · evade {evade}\u00a0%").format({"crit": "%.0f" % (float(info.get("crit", 0.0)) * 100.0),
 			"mult": "%.2f" % float(sh.get("crit_mult", 1.7)), "evade": "%.0f" % (float(info.get("evade", 0.0)) * 100.0)})]
 	var res: Dictionary = sh.get("resist", {})
 	if not res.is_empty():
 		var parts: PackedStringArray = []
 		for k in res:
-			parts.append("%s %s" % [_type_name(str(k)), _amount(float(res[k]))])
+			parts.append("%s\u00a0%s" % [_type_name(str(k)), _amount(float(res[k]))])
 		lines.append(tr("Resistance: {list}").format({"list": ", ".join(parts)}))
 	else:
 		lines.append(tr("Resistance: none by type"))
-	lines.append(tr("Thần thức {ds} · soul resistance {soul}").format({"ds": "%.2f" % float(sh.get("divine_sense", 1.0)),
+	lines.append(tr("Thần thức\u00a0{ds} · soul resistance\u00a0{soul}").format({"ds": "%.2f" % float(sh.get("divine_sense", 1.0)),
 		"soul": _amount(float(sh.get("soul_res", 0.0)))}))
 	var fact: String = "%s · %s" % [str(info.realm), str(info.get("roots", ""))]
 	if str(sh.get("power", "")) != "":
@@ -1188,19 +1540,19 @@ func _art_tip(side: String, i: int) -> Dictionary:
 	var art: Dictionary = info.arts[i]
 	var a: Dictionary = _state.get("sides", {}).get(side, {}).get("arts", {}).get(str(art.id), {})
 	var lines: Array = [
-		"%s %d · %s %s" % [tr("Fired"), int(a.get("count", 0)), tr("damage so far"), HudReadouts.stones_text(float(a.get("dmg", 0.0)))],
-		"%s %.0f %%" % [tr("Charged"), _pb.charge(side, str(art.id), _t) * 100.0]]
+		"%s\u00a0%d · %s\u00a0%s" % [tr("Fired"), int(a.get("count", 0)), tr("damage so far"), HudReadouts.stones_text(float(a.get("dmg", 0.0)))],
+		"%s %.0f\u00a0%%" % [tr("Charged"), _pb.charge(side, str(art.id), _t) * 100.0]]
 	if int(art.get("steps", 0)) > 0:
 		lines.append("%s %d / %d" % [tr("Step"), int(a.get("step", 0)), int(art.steps)])
 	if bool(a.get("empowered", false)):
-		lines.append(tr("⚡ Empowered for its next firing"))
+		lines.append(tr("Empowered for its next firing"))
 	var kind: String = _pretty(str(art.get("dtype", "phys")))
 	if str(art.get("element", "")) != "":
 		kind = "%s · %s" % [_pretty(str(art.element)), kind]
 	if str(art.get("rule", "")) != "":
 		lines.push_front(str(art.rule))
 	return {"id": "%s:%d" % [side, i], "title": _art_name(side, str(art.id)),
-		"fact": "%s %.1f s · %s %s %s" % [tr("Cooldown"), float(art.cd), tr("costs"), HudReadouts.stones_text(float(art.cost)), tr("linh lực")],
+		"fact": "%s %.1f\u00a0s · %s %s %s" % [tr("Cooldown"), float(art.cd), tr("costs"), HudReadouts.stones_text(float(art.cost)), tr("linh lực")],
 		"summary": kind, "lines": lines}
 
 
@@ -1255,6 +1607,8 @@ func _slot_row(box: Control, text: String, mirror: bool, tip: String) -> HFlowCo
 		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var f := _flow(inner, mirror)
 	f.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	f.set_meta(&"rim", rim)
+	f.set_meta(&"title_lbl", l)
 	if compact and mirror:
 		inner.move_child(f, 0)
 	return f
@@ -1270,11 +1624,30 @@ func _flow(box: Control, mirror: bool) -> HFlowContainer:
 	return f
 
 
+func _load_texture(path: String) -> Texture2D:
+	if path == "":
+		return null
+	if _icon_cache.has(path):
+		return _icon_cache[path] as Texture2D
+	var tex: Texture2D = null
+	if ResourceLoader.exists(path):
+		tex = load(path) as Texture2D
+	elif FileAccess.file_exists(path):
+		var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+		if img != null and not img.is_empty():
+			tex = ImageTexture.create_from_image(img)
+	_icon_cache[path] = tex
+	return tex
+
+
 func _icon(rel: String) -> Texture2D:
+	if rel == "":
+		return null
+	if rel.begins_with("res://") or rel.begins_with("user://"):
+		return _load_texture(rel)
 	if _icon_cache.has(rel):
-		return _icon_cache[rel]
-	var path: String = ICONS + rel
-	var tex: Texture2D = load(path) as Texture2D if ResourceLoader.exists(path) else null
+		return _icon_cache[rel] as Texture2D
+	var tex: Texture2D = _load_texture(ICONS + rel)
 	_icon_cache[rel] = tex
 	return tex
 
@@ -1287,13 +1660,182 @@ func _first_icon(rels: Array) -> Texture2D:
 	return null
 
 
+## Resolves a ward's painted icon: ui_hud.json fight_screen.ward_icons override, then wards/ward_<id>.png,
+## then model fallback (wards/ward_shield.png / wards/ward_resist.png), then wards/ward_default.png.
+func _ward_icon(w: Dictionary) -> Texture2D:
+	var wid: String = str(w.get("id", ""))
+	var overrides: Dictionary = _cfg.get("ward_icons", {})
+	var candidates: Array = []
+	var mapped: String = str(overrides.get(wid, overrides.get(_file_id(wid), "")))
+	if mapped != "":
+		candidates.append(mapped)
+	if wid != "":
+		candidates.append("wards/ward_%s.png" % _file_id(wid))
+	var model: String = str(w.get("model", "")).to_lower()
+	if model.contains("shield"):
+		candidates.append("wards/ward_shield.png")
+	elif model.contains("resist"):
+		candidates.append("wards/ward_resist.png")
+	candidates.append("wards/ward_default.png")
+	return _first_icon(candidates)
+
+
+## Draws a crisp 2 px dark outline behind the Linh lực bar readout so white numerals exceed 4.5:1 over azure fill.
+func _draw_qi_outline(bar: FightStatBar) -> void:
+	var font: Font = bar.get_theme_default_font()
+	if font == null:
+		return
+	var fs: int = 14
+	var text: String = "%s  %s / %s%s" % [bar.title, HudReadouts.stones_text(bar.value), HudReadouts.stones_text(bar.max_value),
+		("   " + bar.note) if bar.note != "" else ""]
+	var tw: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var tx: float = bar.size.x - tw - 6.0 if bar.mirrored else 6.0
+	var ty: float = (bar.size.y + font.get_ascent(fs) - font.get_descent(fs)) * 0.5
+	bar.draw_string_outline(font, Vector2(tx, ty), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 2, QI_OUTLINE)
+	bar.draw_string(font, Vector2(tx, ty), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, QI_TEXT)
+
+
+## Draws Okabe-Ito sky-blue (#2B7BBA) vs vermilion (#D55E00) ring + ↑/↓ badge overlays on buff/debuff chips in colourblind mode.
+func _draw_chip_cb_overlay(chip: FightChip) -> void:
+	if not _colourblind or not (chip.polarity in ["buff", "debuff"]):
+		return
+	var is_buff: bool = chip.polarity == "buff"
+	var c: Color = CB_BUFF if is_buff else CB_DEBUFF
+	var glyph: String = "↑" if is_buff else "↓"
+	var font: Font = chip.get_theme_default_font()
+	if chip.icon != null:
+		if is_buff:
+			chip.draw_arc(chip.size * 0.5, chip.size.x * 0.5 - 1.0, 0.0, TAU, 32, Color(c, 0.98), 2.0, true)
+		else:
+			for i in 12:
+				var a0: float = TAU * i / 12.0
+				chip.draw_arc(chip.size * 0.5, chip.size.x * 0.5 - 1.0, a0, a0 + TAU / 24.0, 4, Color(c, 0.98), 2.2, true)
+		var pr := Rect2(Vector2(0, 0), Vector2(13, 15))
+		chip.draw_rect(pr, Color(0.043, 0.051, 0.063, 0.95))
+		chip.draw_rect(pr, c, false, 1.5)
+		if font != null:
+			chip.draw_string(font, Vector2(2, 12), glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, c.lightened(0.35))
+	else:
+		chip.draw_rect(Rect2(Vector2.ZERO, chip.size), c, false, 2.0)
+		if font != null:
+			var cy: float = (chip.size.y + font.get_ascent(12) - font.get_descent(12)) * 0.5
+			chip.draw_string(font, Vector2(6.0, cy), glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, c.lightened(0.35))
+
+
+## Polarity ring/pip colour for open FormationBoard nodes: Okabe-Ito sky-blue (#2B7BBA) / vermilion (#D55E00) in
+## colourblind mode, or standard FormationBoard.POL colours otherwise.
+func _formation_polarity_color(polarity: String) -> Color:
+	if _colourblind:
+		if polarity == "+":
+			return CB_BUFF
+		if polarity == "-":
+			return CB_DEBUFF
+	return FormationBoard.POL.get(polarity, FormationBoard.GOLD)
+
+
+## Overlays Okabe-Ito sky-blue (#2B7BBA) and vermilion (#D55E00) rings and +/− pips over open FormationBoard nodes
+## when red-green colourblind mode is active (drawn on a child Control so it renders strictly after FormationBoard._draw).
+func _draw_formation_cb_overlay(board: FormationBoard, overlay: Control) -> void:
+	if not _colourblind or board.thumb or board.view.is_empty():
+		return
+	var font: Font = board.get_theme_default_font()
+	var a: float = board.dim
+	for nd in Array(board.view.get("nodes", [])):
+		if not bool(nd.get("open", false)):
+			continue
+		var pol_key: String = str(nd.get("polarity", ""))
+		if pol_key != "+" and pol_key != "-":
+			continue
+		var nr: Rect2 = board.node_rect(int(nd.get("n", 0)))
+		if nr.size.x <= 0.0:
+			continue
+		var c: Vector2 = nr.get_center()
+		var r: float = nr.size.x * 0.5
+		# Opaque lerp against BOARD prevents any underlying green/red ring or pip pixels from bleeding through.
+		var col: Color = FormationBoard.BOARD.lerp(_formation_polarity_color(pol_key), a)
+		overlay.draw_arc(c, r, 0.0, TAU, 40, col, 3.2 if r < 24.0 else 3.6, true)
+		var pip_r: float = clampf(r * 0.34, 6.5, 8.5) + 0.5
+		var pip_fs: int = 12 if r < 23.0 else 14
+		var bp: Vector2 = c + Vector2(r * 0.74, -r * 0.74)
+		overlay.draw_circle(bp, pip_r, col)
+		if font != null:
+			var mark: String = "+" if pol_key == "+" else "−"
+			var ms: Vector2 = font.get_string_size(mark, HORIZONTAL_ALIGNMENT_LEFT, -1, pip_fs)
+			var my: float = bp.y + (font.get_ascent(pip_fs) - font.get_descent(pip_fs)) * 0.5
+			overlay.draw_string(font, Vector2(bp.x - ms.x * 0.5, my), mark, HORIZONTAL_ALIGNMENT_LEFT, -1, pip_fs, Color(1, 0.98, 0.92, a))
+
+
+## Applies or clears red-green colourblind-safe Okabe-Ito accents across bars, formation nodes, buff/debuff bands, chips and headers.
+func _apply_colourblind_styles() -> void:
+	var bc: Dictionary = _cfg.get("bar_colors", {})
+	_foe_realm.add_theme_color_override("font_color", _side_colour("B"))
+	for side in ["A", "B"]:
+		if not _cols.has(side):
+			continue
+		var col: Dictionary = _cols[side]
+		if not col.has("hp"):
+			continue
+		var hp_bar: FightStatBar = col.hp
+		hp_bar.fill = CB_DEBUFF if _colourblind else Color.from_string(str(bc.get("health", "#C04040")), Color("#C04040"))
+		hp_bar.queue_redraw()
+		if col.get("ward") != null:
+			var ward_bar: FightStatBar = col.ward
+			ward_bar.fill = CB_WARD if _colourblind else Color.from_string(str(bc.get("ward", "#7AB8D8")), Color("#7AB8D8"))
+			ward_bar.queue_redraw()
+		if col.has("qi"):
+			var qi_bar: FightStatBar = col.qi
+			qi_bar.fill = CB_QI if _colourblind else Color.from_string(str(bc.get("qi", "#1F5498")), CB_QI)
+			qi_bar.queue_redraw()
+		if col.has("name_lbl"):
+			(col.name_lbl as Label).add_theme_color_override("font_color", _side_colour(side))
+		if col.has("buffs_rim"):
+			var bsb: StyleBoxFlat = (col.buffs_rim as PanelContainer).get_theme_stylebox(&"panel") as StyleBoxFlat
+			if bsb != null:
+				bsb.border_color = CB_BUFF if _colourblind else Color(0.37, 0.26, 0.09, 0.6)
+				bsb.set_border_width_all(2 if _colourblind else 1)
+			var blbl: Label = col.buffs_title
+			blbl.text = tr("BUFFS ↑") if _colourblind else tr("BUFFS")
+			if _colourblind:
+				blbl.add_theme_color_override("font_color", CB_BUFF.darkened(0.25))
+			else:
+				blbl.remove_theme_color_override("font_color")
+		if col.has("debuffs_rim"):
+			var dsb_rim: StyleBoxFlat = (col.debuffs_rim as PanelContainer).get_theme_stylebox(&"panel") as StyleBoxFlat
+			if dsb_rim != null:
+				dsb_rim.border_color = CB_DEBUFF if _colourblind else Color(0.37, 0.26, 0.09, 0.6)
+				dsb_rim.set_border_width_all(2 if _colourblind else 1)
+			var dlbl: Label = col.debuffs_title
+			dlbl.text = tr("DEBUFFS ↓") if _colourblind else tr("DEBUFFS")
+			if _colourblind:
+				dlbl.add_theme_color_override("font_color", CB_DEBUFF.darkened(0.25))
+			else:
+				dlbl.remove_theme_color_override("font_color")
+		if col.has("down_pill"):
+			var dsb: StyleBoxFlat = (col.down_pill as PanelContainer).get_theme_stylebox(&"panel") as StyleBoxFlat
+			if dsb != null:
+				dsb.bg_color = CB_DEBUFF.darkened(0.15) if _colourblind else Color("#84191B")
+		if col.get("board") != null:
+			(col.board as Control).queue_redraw()
+		if col.get("board_cb_overlay") != null:
+			(col.board_cb_overlay as Control).queue_redraw()
+		for row_key in ["buffs", "debuffs", "status"]:
+			if col.has(row_key):
+				for c in (col[row_key] as Control).get_children():
+					(c as Control).queue_redraw()
+	_overlay.queue_redraw()
+
+
 ## A side's colour on wood (names, the header), from fight_screen "side_colors".
 func _side_colour(side: String) -> Color:
+	if _colourblind:
+		return CB_SIDE_A_WOOD if side == "A" else CB_SIDE_B_WOOD
 	return Color.from_string(str(_cfg.get("side_colors", {}).get(side, "#DDDDDD")), Color(0.87, 0.87, 0.87))
 
 
 ## A side's colour on parchment (log lines), from fight_screen "side_colors_paper" (art bible Section 4).
 func _side_paper(side: String) -> Color:
+	if _colourblind:
+		return CB_SIDE_A_PAPER if side == "A" else CB_SIDE_B_PAPER
 	return Color.from_string(str(_cfg.get("side_colors_paper", {}).get(side, "#2B2118")), Color("#2B2118"))
 
 
@@ -1309,12 +1851,14 @@ func _type_name(label: String) -> String:
 	return str(names.get(label, _pretty(label)))
 
 
-## An art's shown name: its library name, else the id made readable; a basic attack's or companion's hit kind by name.
+## An art's shown name: its library name, else the id made readable; a basic attack's, companion's or trigger's name.
 func _art_name(side: String, id: String) -> String:
 	if id == "basic":
 		return tr("basic attack")
 	if id == "companion":
 		return tr("companion")
+	if id.to_lower() == "trigger":
+		return tr("a triggered effect")
 	var info: Dictionary = _fight.a if side == "A" else _fight.b
 	for art in info.get("arts", []):
 		if str(art.id) == id and str(art.get("name", "")) != "":
@@ -1323,7 +1867,7 @@ func _art_name(side: String, id: String) -> String:
 
 
 static func _pretty(id: String) -> String:
-	return id.replace("-", " ").replace("_", " ").capitalize()
+	return FightLog.humanize_id(id)
 
 
 func _button(parent: Control, text: String, tip: String, fn: Callable) -> Button:

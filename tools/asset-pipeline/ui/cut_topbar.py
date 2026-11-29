@@ -9,13 +9,13 @@ usage:
                                                                       assets/icons/hud/
   python -I tools/asset-pipeline/ui/cut_topbar.py <repo> check        art bible 8.6 for HUD medallions: prints
                                                                       each problem (a missing or extra file, a size
-                                                                      other than 64 x 64, a name outside the
+                                                                      other than 128 x 128, a name outside the
                                                                       convention, a non-zero alpha on the border)
                                                                       and exits 1 if any; prints the checked count
 
 Masters (tools/asset-pipeline/ui/masters/, prompts beside them in prompts/): kit-topbar-m1.png (strip, date
 cartouche, icon socket, divider), kit-res-icons-m1.png (12 resource candidates, 4 x 3), kit-season-icons-m1.png
-(8 season candidates, 4 x 2). Exports are 2x the shown size (art bible 8.1); the engine scales down.
+(8 season candidates, 4 x 2). Exports are 4x the shown size (128x128 for 32 px top_bar_icon); the engine scales down with mipmaps.
 """
 import json
 import os
@@ -26,7 +26,7 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MASTERS = os.path.join(HERE, "masters")
-ICON_PX = 64      # resource and season icons: shown at 32 px (top_bar_icon), exported at 2x
+ICON_PX = 128     # resource and season icons: shown at 32 px (top_bar_icon), exported at 4x for crisp mipmaps
 STRIP_H = 112     # the strip's exported height (2x the 56 px bar)
 RES_NAMES = ["crystals", "stones", "incense", "peach", "qi_orb", "lotus", "sword", "swords", "bell", "scroll",
              "jade_token", "jade_disc"]

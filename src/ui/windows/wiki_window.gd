@@ -14,6 +14,13 @@ var _search := LineEdit.new()
 var _count := Label.new()
 var _entry_rows: Array = []   # [Control, folded text] on the index
 var _pane: Control = null     # the right pane the index or the article builds into
+var _nav_buttons: Dictionary = {}   # category id -> Button in Contents
+var _active_cat: String = ""        # currently selected/visible category in Contents
+
+
+func _update_scroll_cue() -> void:
+	# Visible brass scrollbars cleanly carry overflow without bottom fade caret artifacts.
+	_more.visible = false
 
 
 func kind() -> String:
@@ -34,12 +41,21 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	for c in [_search, _count]:
 		if c.get_parent() != null:
 			c.get_parent().remove_child(c)
+	_active_cat = section
 	super.show_view(v, section, is_locked)
+	if bool(v.get("index", false)):
+		var vbar: VScrollBar = scroll.get_v_scroll_bar()
+		if not vbar.value_changed.is_connected(_on_scroll_changed):
+			vbar.value_changed.connect(_on_scroll_changed)
+		if _active_cat == "" and not _heading_order.is_empty():
+			_active_cat = str(_heading_order[0])
+		_refresh_nav_highlight()
 
 
 func _build() -> void:
 	var v: Dictionary = view
 	_entry_rows.clear()
+	_nav_buttons.clear()
 	var right: VBoxContainer = Illustrated.ground(body)
 	var nav: Array = Array(v.get("categories", v.get("nav", [])))
 	if not compact and not nav.is_empty():   # the Contents pinned on the left, scrolling on its own
@@ -54,6 +70,10 @@ func _build() -> void:
 		_link(tr("← Index"), "")
 	else:
 		_build_entry(v)
+	var pad_bottom := Control.new()
+	pad_bottom.custom_minimum_size = Vector2(0, 8)
+	pad_bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.add_child(pad_bottom)
 
 
 func _build_index(v: Dictionary) -> void:
@@ -92,40 +112,99 @@ func _build_index(v: Dictionary) -> void:
 
 
 # The Contents pane: each category as a text button; the current entry's category open with its entries, the
-# current one marked.
+# current one marked, and the active/selected category clearly highlighted.
 func _build_nav(parent: Control, nav: Array, v: Dictionary) -> void:
 	var box: VBoxContainer = Illustrated.inset(parent, tr("Contents"))
+	box.add_theme_constant_override("separation", 2)
 	box.get_parent().name = "Contents"
 	var index: bool = bool(v.get("index", false))
 	var cur: String = str(v.get("key", ""))
+	if index and _active_cat == "" and not nav.is_empty():
+		_active_cat = str(nav[0].id)
 	for cat in nav:
 		var entries: Array = Array(cat.get("entries", []))
+		var cid: String = str(cat.id)
 		var mine: bool = entries.any(func(e): return str(e.get("key", "")) == cur)
+		if mine:
+			_active_cat = cid
 		var b := Button.new()
-		b.name = "Nav_" + str(cat.id)
+		b.name = "Nav_" + cid
 		b.theme_type_variation = &"TextButton"
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.text = ("▾ " if mine else "") + "%s (%d)" % [tr(str(cat.title)), entries.size()]
-		var cid: String = str(cat.id)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if index:
 			b.accessibility_name = tr("%s: go to the section") % tr(str(cat.title))
-			b.pressed.connect(func(): jump_to(cid))
+			b.pressed.connect(_select_category.bind(cid))
 		else:
 			b.accessibility_name = tr("%s: back to the index") % tr(str(cat.title))
-			b.pressed.connect(func(): open_requested.emit("wiki", "", ""))
+			b.pressed.connect(func(): open_requested.emit("wiki", "", cid))
 		box.add_child(b)
+		_nav_buttons[cid] = b
 		if mine:
 			for e in entries:
 				if str(e.key) == cur:
 					var here := Label.new()
 					here.text = "    ▸ " + str(e.title)
 					here.theme_type_variation = &"RowLabel"
+					here.add_theme_color_override("font_color", Illustrated.CINNABAR)
 					box.add_child(here)
 				else:   # indented by a margin, not spaces (spaces would be underlined with the link)
 					var m := MarginContainer.new()
 					m.add_theme_constant_override("margin_left", 18)
 					box.add_child(m)
 					_link(str(e.title), str(e.key), m).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_refresh_nav_highlight()
+
+
+## The active/selected category id in Contents (for tests).
+func active_category() -> String:
+	return _active_cat
+
+
+func _select_category(cid: String) -> void:
+	_active_cat = cid
+	_refresh_nav_highlight()
+	jump_to(cid)
+
+
+func _on_scroll_changed(_val: float) -> void:
+	if not bool(view.get("index", false)) or _heading_order.is_empty():
+		return
+	var idx: int = _current_heading_index()
+	if idx >= 0 and idx < _heading_order.size():
+		var cid: String = str(_heading_order[idx])
+		if cid != _active_cat:
+			_active_cat = cid
+			_refresh_nav_highlight()
+
+
+func _refresh_nav_highlight() -> void:
+	for cid in _nav_buttons:
+		var b: Button = _nav_buttons[cid] as Button
+		if not is_instance_valid(b):
+			continue
+		var active: bool = str(cid) == _active_cat
+		b.set_meta("active_category", active)
+		if active:
+			var hi := StyleBoxFlat.new()
+			hi.bg_color = Color(Illustrated.CINNABAR, 0.14)
+			hi.border_color = Illustrated.CINNABAR
+			hi.border_width_left = 3
+			hi.set_corner_radius_all(2)
+			hi.content_margin_left = 7.0
+			hi.content_margin_right = 6.0
+			hi.content_margin_top = 3.0
+			hi.content_margin_bottom = 3.0
+			b.add_theme_stylebox_override(&"normal", hi)
+			b.add_theme_stylebox_override(&"hover", hi)
+			b.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
+			b.add_theme_color_override(&"font_hover_color", Illustrated.INK)
+		else:
+			b.remove_theme_stylebox_override(&"normal")
+			b.remove_theme_stylebox_override(&"hover")
+			b.remove_theme_color_override(&"font_color")
+			b.remove_theme_color_override(&"font_hover_color")
 
 
 func _build_entry(v: Dictionary) -> void:
@@ -197,11 +276,12 @@ func _on_search(text: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if is_visible_in_tree() and event is InputEventKey and event.is_pressed() and (event as InputEventKey).ctrl_pressed \
-			and (event as InputEventKey).physical_keycode == KEY_F and _search.is_inside_tree():
-		_search.grab_focus()
-		get_viewport().set_input_as_handled()
-		return
+	if is_visible_in_tree() and event is InputEventKey:
+		var ke := event as InputEventKey
+		if ke.is_pressed() and not ke.is_echo() and ke.ctrl_pressed and ke.physical_keycode == KEY_F and _search.is_inside_tree():
+			_search.grab_focus()
+			get_viewport().set_input_as_handled()
+			return
 	super._unhandled_input(event)
 
 

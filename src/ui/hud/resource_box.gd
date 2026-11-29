@@ -29,9 +29,9 @@ func _init(title: String = "", icon: String = "", width: float = 144.0, with_bar
 	clip_contents = true
 	custom_minimum_size = Vector2(width, 0)
 	_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_row.offset_left = 8
-	_row.offset_right = -8
-	_row.add_theme_constant_override("separation", 6)
+	_row.offset_left = 6
+	_row.offset_right = -6
+	_row.add_theme_constant_override("separation", 5)
 	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_row)
 	_icon.text = icon
@@ -48,9 +48,11 @@ func _init(title: String = "", icon: String = "", width: float = 144.0, with_bar
 	_socket.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_socket.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_socket.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_socket.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_socket.add_child(_art)
 	_row.add_child(_socket)
@@ -72,7 +74,7 @@ func _init(title: String = "", icon: String = "", width: float = 144.0, with_bar
 	if with_bar:
 		bar = ProgressBar.new()
 		bar.show_percentage = false
-		bar.custom_minimum_size = Vector2(0, 6)   # 6 px with a brass rim: readable at 0 % too (weak-point review #8)
+		bar.custom_minimum_size = Vector2(0, 5)   # 5 px with a brass rim: readable at 0 % too (weak-point review #8)
 		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bar.focus_mode = Control.FOCUS_NONE
 		var trough := StyleBoxFlat.new()   # flat and thin: the theme's trough is taller than the strip
@@ -87,6 +89,8 @@ func _init(title: String = "", icon: String = "", width: float = 144.0, with_bar
 		bar.add_theme_stylebox_override(&"fill", fill)
 		text_col.add_child(bar)
 	_change.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_change.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_change.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_change.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_row.add_child(_change)
 
