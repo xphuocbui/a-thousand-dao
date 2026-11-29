@@ -1,318 +1,317 @@
 # Ten Thousand Daos — Master Architecture
 
 ## Document Status
-- Version: 1
-- Last Updated: 2026-11-13
-- Engine: Godot 4.7.1 (installed; `docs/engine-reference/godot/VERSION.md` pins the 4.7 line), GDScript
-- GDDs Covered (15): `linh-can`, `character-stats`, `canh-gioi`, `cong-phap`, `dao-do`, `item-database`,
-  `combat`, `combat-defence`, `combat-damage-types`, `modifiers`, `effects`, `dao`, `thien-kiep`, `quests`,
-  `travel-map`; plus the Technical Considerations of `game-concept.md`. Not scanned as GDDs: `systems-index.md`
-  (used for the layer map), `gdd-cross-review-2026-11-05.md` (a review record).
-- ADRs Referenced: ADR-0001 (Accepted, amended 2026-11-13: the order two sides act in at the same moment is a coin
-  from the fight's seeded stream, with a fixed order for exact parity tests only)
-- TR registry: empty. Every requirement ID below is **provisional** until `/architecture-review` registers it.
-- TD-ARCHITECTURE: 2026-11-13 — skipped — Lean mode
-- LP-FEASIBILITY: 2026-11-13 — skipped — Lean mode
+- **Version:** 2
+- **Last Updated:** 2026-11-29
+- **Engine:** Godot 4.7.1 (installed `4.7.1.stable.official.a13da4feb`; `docs/engine-reference/godot/VERSION.md` pins the 4.7 line), GDScript
+- **Workflow / Rigor:** `standard` (`project.yaml`; `project.stage: Technical Setup`)
+- **GDDs Covered:** All **47 system GDDs** in `design/gdd/systems-index.md` (`#1`–`#28`, `#21a`, `#21b`, `#30`–`#36`, `#39`–`#48`), plus `design/gdd/game-concept.md`. Five non-system files in `design/gdd/` (`52` top-level `.md` files total) are not counted as systems: `game-concept.md` (concept), `systems-index.md` (index), `npc-traits-catalogue.md` (companion catalogue for `#42`), and the holistic review logs `gdd-cross-review-2026-11-05.md` and `gdd-cross-review-2026-11-29.md`. Of the remaining three catalogued entries in `systems-index.md`: `#29` LLM Game Master is **Parked (2026-11-15)**, `#37` Game UI is governed by UX specs in `design/ux/`, and `#38` Audio is Full Vision (authored in a separate thread).
+- **ADRs Referenced:** **`ADR-0001` through `ADR-0014` — all 14 `Accepted`, 0 dependency cycles.**
+- **TR Registry & Traceability:** `docs/architecture/tr-registry.yaml` (`30` registered TRs: `28` active, `2` deprecated for parked `#29` LLM) and `docs/architecture/requirements-traceability.md` (pending Wave 3 `/architecture-review` refresh across all 47 GDDs and 14 ADRs).
+- **Validation:** `TD-ADR` and `godot-specialist` validated `2026-11-29` across the Milestone 0 ADR batch (`ADR-0005`, `0006`, `0010`–`0014`) and amendments (`ADR-0002`, `0003`, `0007`, `0008`), backed by empirical Godot 4.7.1 API and release-export probes (`production/qa/evidence/tech-setup/godot-471-api-probes-2026-11-29.md`, `production/qa/evidence/tech-setup/export-probe-2026-11-29.md`).
 
 ## Engine Knowledge Gap Summary
-The model's training data covers Godot to about 4.3; 4.5, 4.6 and 4.7 are post-cutoff.
+The model's training data covers Godot to about 4.3; 4.5, 4.6 and 4.7 are post-cutoff (`docs/engine-reference/godot/VERSION.md`). All high-risk runtime assumptions for this game were empirically probed on `4.7.1.stable.official.a13da4feb` on `2026-11-29`.
 
-| Risk | Domain | What matters for this game |
+| Risk | Domain | What matters for this game (verified 2026-11-29 where noted) |
 |---|---|---|
-| HIGH | GDScript 4.7 | An override of a typed-return method inherits the type and needs an explicit `return`; writing one element of a packed array no longer calls the property's setter (our fields are plain `var`s, so this was read from `breaking-changes.md`, not tested) |
-| HIGH | UI 4.6–4.7 | Mouse/touch focus is separate from keyboard/gamepad focus; `Control.offset_transform_*`; `RichTextLabel` image units. The Game UI is not built, so none of this is exercised yet |
-| HIGH | Core resources 4.5 | `duplicate_deep()` exists; `deprecated-apis.md` says to use it for nested copies. The code has 14 `Array`/`Dictionary` `.duplicate(true)` calls whose 4.7 behaviour is **NEEDS VERIFICATION** |
-| MEDIUM | Rendering | `CanvasItem` lines are thinner in 4.7 (matters for the ink-wash look); D3D12 is the default on Windows since 4.6; Shader Baker |
-| MEDIUM | Input | Mouse and keyboard report `DEVICE_ID_MOUSE` / `DEVICE_ID_KEYBOARD`, not `0` |
-| MEDIUM | Audio | `area_mask` defaults to 0; Full Vision only |
-| LOW / unused | Physics, Navigation, multiplayer Networking | No system uses them |
-| **NOT SOURCEABLE** | `HTTPClient` / `HTTPRequest` / threads | `LlmClient` uses a blocking `HTTPClient` loop. No file in `docs/engine-reference` covers it, so nothing here is asserted about it beyond what the code does today |
+| HIGH | GDScript 4.7 | An override of a typed-return method inherits the type and requires an explicit `return`; writing one element of a packed array no longer invokes the property setter (`breaking-changes.md`). Typed `Dictionary[K, V]` is not covered by the engine reference and remains unused. |
+| HIGH | UI 4.5–4.7, AccessKit & IME | Dual focus (`modules/ui.md`: hover/touch focus is separate from keyboard focus; `ADR-0005`). **Probed 4.7.1 (Probe #4):** `AccessibilityServer` singleton and `Control.accessibility_name` / `accessibility_description` / `accessibility_live` exist, with `Control.accessibility_live` typed as `AccessibilityServer.AccessibilityLiveMode` (`LIVE_OFF=0`, `LIVE_POLITE=1`, `LIVE_ASSERTIVE=2`, moved from `DisplayServer` in 4.7). **Gotchas:** (1) `DisplayServer.accessibility_should_increase_contrast()` (and reduce-animation/transparency/screen-reader) return **tri-state `int`** (`1` enabled, `0` disabled, `-1` unsupported/headless) — always test `== 1`, never truthiness; (2) `DisplayServer.ime_get_text()` logs an `ERROR` unless guarded by `DisplayServer.has_feature(DisplayServer.FEATURE_IME)` (`ADR-0005`, `ADR-0010`). |
+| HIGH | Localization 4.7 | **Probed 4.7.1 (Probe #5):** `TranslationPO` does not exist; both raw `.po` and compiled `.mo` load directly via `ResourceLoader.load()` as `Translation` without editor `.import` files (for both `res://` and OS paths), preserving UTF-8 Vietnamese diacritics, `msgctxt`, and `Plural-Forms`. `TranslationDomain` isolates cleanly. **Gotcha:** `OptimizedTranslation.generate()` returns `bool` (`true`) **but drops all `msgctxt` contextual messages** with warnings — `OptimizedTranslation` is explicitly forbidden (`ADR-0010`). |
+| MEDIUM | Core Containers & Binary IPC (4.4–4.7) | **Former `.duplicate(true)` `NOT SOURCEABLE` risk retired (Probe #1):** `Dictionary.duplicate(true)` / `Array.duplicate(true)` cleanly deep-copy 3+ level pure JSON trees without mutating source (equivalent to `duplicate_deep(Resource.DEEP_DUPLICATE_NONE)`), while `duplicate_deep(deep_subresources_mode := 1)` exists on `Dictionary`, `Array`, and `Resource` for duplicating nested `Resource` subresources (`ADR-0006`, `ADR-0011`, `ADR-0013`). **Gotchas (Probes #2–#3):** (1) `make_read_only()` is **strictly shallow** — static config requires recursive post-order `freeze()` (`ADR-0012`); (2) `FileAccess.store_var() -> bool` / `store_string() -> bool` return `TYPE_BOOL`, `get_var(false)` returns **mutable** containers (`is_read_only() == false`), and **`store_var(rc, false)` / `get_var(false)` silently encodes `RefCounted`/`Object` as `EncodedObjectAsID` with `err == 0`** — explicit recursive `TYPE_OBJECT` payload validation (`DataRegistry.validate_json_value()`) is mandatory (`ADR-0012`). |
+| MEDIUM | Concurrency & Release Exports | `Thread`, `WorkerThreadPool`, and `OS.create_process` remain **NOT SOURCEABLE** in `docs/engine-reference/godot/`. **Probed 4.7.1 (`export-probe-2026-11-29.md`):** Godot 4.7.1 release export templates **strip `-s` / `--script` and `--path`** (causing `RatingWorkerPool`'s `-s` invocation to fork-bomb `map_screen.tscn`); `ADR-0003` Decision 13a mandates `-- --rating-worker` bootstrap user-arg dispatch + `TTD_RATING_WORKER=1` recursion guard. Release preset `[preset.1] "Windows Desktop"` (`build/windows/TenThousandDaos.exe`) exported cleanly (`2.06 GB` `.pck` after `exclude_filter` trim, `67/67` JSONs, `3/3` fonts) and passed headless smoke boot with `-- --ratings-off`. |
+| MEDIUM | Rendering | `CanvasItem` lines are thinner in 4.7; D3D12 is the default on Windows since 4.6 (`renderer/rendering_method="forward_plus"`); Shader Baker available. |
+| MEDIUM | Input | Mouse and keyboard report `DEVICE_ID_MOUSE` / `DEVICE_ID_KEYBOARD`, not `0`. |
+| MEDIUM | Audio | `area_mask` defaults to `0`; Full Vision only (`#38` Audio in separate thread). |
+| LOW / unused | Physics, Navigation, Multiplayer Networking | No gameplay system uses them. |
+| **PARKED** | `HTTPClient` / `HTTPRequest` (`#29` LLM GM) | `#29` LLM Game Master was **parked 2026-11-15**; the shipped game runs 100% offline on authored data. `LlmClient`'s blocking `HTTPClient` poll loop stays dormant and is never invoked during gameplay (`NOT SOURCEABLE` risk no longer on the shipping path). |
 
-The 4.7 release used for the timing spike is `4.7.1.stable.official.a13da4feb` with the official release export
-template (`production/qa/evidence/combat-port/timing-spike-2026-11-13.md`).
+Release-export verification builds use `4.7.1.stable.official.a13da4feb` with the official release export templates (`production/qa/evidence/combat-port/timing-spike-2026-11-13.md`, `production/qa/evidence/tech-setup/export-probe-2026-11-29.md`).
 
 ## System Layer Map
-Platform (Godot, Windows) is the engine and OS, not code we write. Within our code:
+Platform (Godot 4.7.1, Windows) is the engine and OS, not code we write. Within our code (covering all 47 system GDDs plus `#29` Parked, `#37` Game UI, and `#38` Audio):
 
 | Layer | Systems | Owns exclusively |
 |---|---|---|
-| **Foundation** | #1 Config, #2 Sim Core (seeded RNG, `Breakdown`), #3 World DB, #4 Time & Turn, #5 Save/Load, LLM transport (`LlmClient`) | Data files, random streams, the one record of the world, saved state, the network call |
-| **Core (rules kernel)** | #6 Spiritual Roots, #7 Character Stats (stat sheet), #40 Modifiers, #41 Effects, #8 Realms, #13 Item DB, #9 Cultivation Techniques | The stat sheet and every number that is summed |
-| **Feature** | #14 Herbs, #15 Alchemy, #16–19 Refining / Formations / Talismans / Beasts, #10 Đạo Đồ, #11 Edges, #24 NPC Builds, #27 World Gen, #25 Travel & Map, #20 Market, #26 Sects, #21 / #21a / #21b Combat (ADR-0001), #22 Tribulation, #23 Event Engine, #28 Living World, #39 The Way, #43 Regional Economy, #31 Quests, #42 NPC Traits | Each system's own rules and records |
-| **Application facade** (top of Feature) | `GameSession` | The turn loop, the pending event, the save/load API |
-| **Presentation** | #29 LLM Game Master and #30 Dialogue (narration only), #35 Guidance, #36 Debug Terminal, #37 Game UI, #38 Audio, #34 Localization, #32 Achievements, #12 Codex | Text, screens, sound |
-| **Tooling** (outside the shipped game) | #33 Balance Harness, the Python combat sim, the parity suite, the map build tool | Design-time measurement |
+| **Foundation** | `#1` Config (`DataRegistry`/`GameData`), `#2` Sim Core (`RngUtils`, `Breakdown`), `TextNorm` (`src/core/text_norm.gd`, `ADR-0010`), `#3` World DB, `#4` Time & Turn, `#5` Save/Load (`SaveStore`), profile persistence halves of `#12` Codex (`CodexStore`) & `#32` Achievements (`AchievementStore`, `ADR-0011`), dormant LLM transport (`LlmClient`, **Parked 2026-11-15**) | Data files & frozen registry, seeded streams, UTF-8 NFC/folding, the one record of the world, crash-safe slot & profile persistence |
+| **Core (rules kernel)** | `#6` Spiritual Roots, `#7` Character Stats (`StatSheet`, `ADR-0013`), `#40` Modifiers, `#41` Effects, `#8` Realms & Bottlenecks (`Ladder`, `ADR-0013`), `#13` Item DB, `#9` Cultivation Techniques | The stat sheet, the 1..110 realm ladder contract, and every number that is summed |
+| **Feature** | `#10` Đạo Đồ (`ADR-0004`), `#11` Progression Edges, `#14` Spirit Herbs & Spirit Fields, `#15` Alchemy, `#16` Artifact Refining, `#17` Formations, `#18` Talismans, `#19` Spirit Beasts & Spirit Insects, `#20` Market & Spirit Stone Economy, `#21` / `#21a` / `#21b` Combat (`ADR-0001`), `#22` Heavenly Tribulation, `#23` Event Engine, `#24` NPC Build Generation, `#25` Travel & Map, `#26` Sects & Missions, `#27` World Generation & History (`ADR-0009`), `#28` Living World Tick (`ADR-0014`), `#30` NPC Interaction & Dialogue (verbs/rules), `#31` Quests, `#39` The Way (unbuilt, M3), `#42` NPC Traits, `#43` Regional Economy & Trade, `#44` Power Rankings (`ADR-0003`), `#45` Trade Goods, `#46` NPC Relationships, `#47` Cave Abode & Home Works, `#48` Provinces (`ADR-0008`) | Each system's own rules, records, and seasonal/action logic |
+| **Application facade** (top of Feature) | `GameSession` (`ADR-0006`) | The turn loop (`S0` rollover & stepped multi-season), pending blockers/events, save/load & session job API |
+| **Presentation** | `#37` Game UI (built map-centric HUD & illustrated carved-hardwood/brass windows, `TooltipLayer` `ADR-0005`), `#35` Guidance Layer (`GameQuery`, `Advisor`, `StateSnapshot`, onboarding hints), `#34` Localization (`Loc`, `LocaleFormat`, `ADR-0010`), `#36` Debug Terminal (permanent raw-access exemption `ADR-0006` D5), UI halves of `#12` Codex (`CodexWindow`/`SuccessionScreen`), `#32` Achievements (book/toasts) & `#30` Dialogue (`CharacterWindow` Interact tab), `#38` Audio (Full Vision, separate thread), `#29` LLM Game Master (**Parked 2026-11-15**, dormant fallback-only) | Screens, windows, tooltips, localization formatting, text I/O, sound |
+| **Tooling** (outside the shipped game) | `#33` Balance Simulation Harness (`tools/balance/`), Python combat sim (`tools/design/combat_sim/`), parity suite, content exporters (`export_world.py`, `export_game.py`, `export_cast_ratings.gd`, `tools/asset-pipeline/map/`) | Design-time measurement, parity verification, and authored-data compilation |
 
-Three judgement calls:
-1. Modifiers (#40) and Effects (#41) sit in **Core**, not Feature as the systems index lists them. Nearly every
-   system reads them and the stat sheet cannot be built without them. Combat depends on Core; nothing in Core
-   depends on Combat.
-2. The LLM Game Master is Presentation, but **bounded**: the Event Engine and its budgets (Feature) decide what can
-   happen; the LLM only narrates and proposes events inside them (Pillar 2).
-3. The Balance Harness is **Tooling**: it calls `GameSession` headlessly like any frontend.
+Four judgement calls:
+1. Modifiers (`#40`) and Effects (`#41`) sit in **Core**, not Feature as the systems index groups them. Nearly every system reads them and `StatSheet` cannot be built without them. Combat depends on Core; nothing in Core depends on Combat.
+2. Codex (`#12`) and Achievements (`#32`) **span Foundation and Presentation**: their profile stores (`CodexStore` at `user://codex.json`, `AchievementStore` at `user://achievements.json`) live in Foundation outside any save slot (`ADR-0011`, `TR-codex-001`), while their screens, tabs, and unlock toasts live in Presentation.
+3. The LLM Game Master (`#29`) is **Parked (2026-11-15)**: the shipped game plays 100% offline on authored Event Engine templates, chains, stories, quests, and NPC interactions. Dormant `LlmClient` / `Narrator` code remains bounded by `EventValidator` budgets if ever unparked.
+4. The Balance Harness (`#33`) is **Tooling**: it drives `GameSession` headlessly like any frontend.
 
-## Module Ownership
-Dependencies point down only. Gameplay code is plain `RefCounted` logic: no `Node`, scene or autoload, and no thread
-of its own; the rating batch's threads and worker processes (ADR-0003 decision 13) and the frontend's one background
-job (ADR-0006 decision 6) are the only concurrency (the
-terminal entry point is a `SceneTree` script).
+## Module Ownership & Concurrency Model
+Dependencies point down only. All gameplay code under `GameSession` is plain, single-threaded `RefCounted` GDScript: no `Node`, no scene, no autoload, and no self-spawned threads. The shipped game uses **exactly two bounded concurrency boundaries**:
+1. **`BackgroundCall` (`ADR-0006` Decision 6):** the Game UI runs at most **one** session action or job (`new_game`, `load_dict`, `to_dict` + `SaveStore.write`, `shutdown`, turns) at a time on a single worker `Thread`, with **zero reads** from the UI while a job is active (`TooltipLayer.busy`, `TurnController` busy guard).
+2. **`RatingService` (`ADR-0003` Decisions 13 & 13a):** seasonal Power Rankings batches (up to 10,000 fights/season) run off the main thread in desktop **worker processes** spawned via `OS.create_process` with `-- --rating-worker` bootstrap user-arg dispatch and `TTD_RATING_WORKER=1` recursion guard (never `-s`), reading atomic `data.bin` / `batch.bin` snapshots produced from recursively frozen `GameData` (`ADR-0012`); `WorkerThreadPool` is first fallback and main-thread time-slicing is second fallback, and completed batches apply deterministically on the next season.
 
-```
-Presentation:  Debug Terminal   Game UI   Guidance   LLM Narrator   Audio   Localization
-                    \             |          |           |             /
-                     v            v          v           v            v
-Application:                    GameSession (one method per action)
-                                     |
-Feature:  Event Engine  Combat  Travel/Map  Crafts  World Gen  Living World  Quests ...
-                \          \        |          /         /          /
-                 v          v       v         v         v          v
-Core:           Character Stats <- Modifiers <- Effects <- Realms, Roots, Item DB, Techniques
-                                     |
-Foundation:  Config   Sim Core(RNG)   World DB   Time   Save/Load   LLM transport
+*(The debug terminal entry point is a `SceneTree` script running synchronously.)*
+
+```text
+Presentation:  Game UI (MapScreen, Windows, TooltipLayer)   Guidance (GameQuery, Advisor, StateSnapshot)
+               Localization (Loc, LocaleFormat)   Codex/Ach UI   Debug Terminal (exempt)   Audio (FV)
+                         \                  |                  /
+                          v                 v                 v
+Application:                        GameSession (ADR-0006: Actions, Jobs, Read-only peeks)
+                                            |
+Feature:  Event Engine · Combat/Ratings · Travel/Map/Provinces · Crafts/Market/Abode · WorldGen/WorldTicker · Sects/Ties/Quests ...
+                    \            \              |              /            /              /
+                     v            v             v             v            v              v
+Core:            StatSheet (ADR-0013) <- Modifiers (#40) <- Effects (#41) <- Ladder/Realms (#8), Roots, Item DB, Techniques
+                                            |
+Foundation:  Config (DataRegistry/GameData) · Sim Core (RngUtils/Breakdown) · TextNorm · World DB · Time · SaveStore · CodexStore/AchievementStore
 ```
 
 **Foundation**
 
 | Module | Owns | Exposes | Consumes | Engine APIs (risk) |
 |---|---|---|---|---|
-| Config (`GameData`, `DataRegistry`) | The 30 JSON files in `assets/data`, validated at load | Typed accessors (`gd.combat()`, `gd.realm(i)`, `gd.file(id)`) | — | `FileAccess`, `DirAccess`, `JSON` (LOW; numbers arrive as floats) |
-| Sim Core (`RngUtils`, `Breakdown`) | Seeded streams; the explainable-number record | `Breakdown`, helpers | — | `RandomNumberGenerator` (LOW); `Breakdown` uses `.duplicate(true)` (NEEDS VERIFICATION) |
-| World DB | All people, places, items, events, tables | `add`, `get_record`, `find`, `log_event`, `to_dict` | Config | Signals only (LOW) |
-| Time & Turn | The season clock held by `GameSession` | `season_index`, `clock_label` | Config | none |
-| Save/Load (`SaveStore`) | Slots under `user://saves`; `SAVE_VERSION` 3 (reads 1 and 3) | `write`, `read`, `list_slots` | World DB, session state | `FileAccess`, `ProjectSettings` (LOW) |
-| LLM transport (`LlmClient`) | The HTTP exchange and its latency average | `chat(messages, json_mode)` | Config | `HTTPClient`, a blocking poll loop: **NOT SOURCEABLE** |
+| Config (`DataRegistry`, `GameData`, `ADR-0012`) | **67 top-level JSON files** in `assets/data/` (flat sorted scan; `assets/data/l10n/<locale>/` Tier-2 overlays strictly excluded from `_files` & `data.bin`), envelope-validated (`schema_version >= 1`) and recursively frozen via post-order `make_read_only()` | `DataRegistry.load_dir/freeze/validate_json_value`, typed `GameData` accessors (`gd.combat()`, `gd.realm(i)`, `gd.file(id)`, 10 O(1) indexes) | — | `FileAccess`, `DirAccess`, `JSON`, `make_read_only` (LOW; shallow `make_read_only` & `store_var` `EncodedObjectAsID` gotchas closed by `ADR-0012`) |
+| Sim Core (`RngUtils`, `Breakdown`, `ADR-0002`, `ADR-0013`) | Seeded RNG helpers (`stable_hash` with string-embedded `game_seed`), explainable-number `Breakdown` (structured `to_dict().steps` + terminal `lines()`/`fmt()`) | `RngUtils`, `Breakdown` | — | `RandomNumberGenerator` (LOW); `Array.duplicate(true)` verified clean on 4.7.1 (Probe #1) |
+| `TextNorm` (`src/core/text_norm.gd`, `ADR-0010`) | Pure-GDScript UTF-8 NFC normalization, Vietnamese/Latin diacritic folding, safe slot stems | `to_nfc`, `fold`, `safe_slot_stem` | — | Pure `String` / `PackedByteArray` (LOW; zero gameplay or UI imports) |
+| World DB (`WorldDB`, `ADR-0011`, `ADR-0014`) | All people, provinces, places, sects, items, ties, quests, events, and 20 baseline tables + Phase C2 21st table (`"auctions": "c"`); lazy indexes (`_living`, `_owner_ix`, `_tie_ix`, `_tie_pair`, `_tie_hook`, `_hook_dirty`, `_kids_ix`, `_event_index`) | `add`, `get_record`, `find`, `living`, `items_of`, `ties_of`, `tie_between`, `hook_ties`, `mark_hook_dirty`, `events_of`, `prune_events`, `to_dict`, `from_dict` | — *(zero Config dependency)* | Signals only (LOW) |
+| Time & Turn (`#4`, `ADR-0014`) | Season clock held by `GameSession`, `S0` rollover (`OQ-TT-4`), stepped multi-season handles | `season_index`, `clock_label`, `multi_begin/step/continue/end` | Config, Sim Core, World DB | none |
+| Save/Load & Profile Stores (`SaveStore`, `CodexStore`, `AchievementStore`, `ADR-0011`, `ADR-0007`) | Slot saves under `user://saves/<slot>.json` (`SAVE_VERSION = 3` + fail-closed `w_meta`, full `WorldDB` snapshot, `64 MiB` read cap) and profile stores (`user://codex.json`, `user://achievements.json`, outside saves); crash-safe `<dst>.tmp` → `<dst>.swap` → `<dst>` writes + profile `<dst>.corrupt.<ts>.bak` quarantine | `SaveStore.write/read/list_slots/delete`, `CodexStore`, `AchievementStore` (`take_notice()`) | `TextNorm`, World DB, session state (opaque to `SaveStore`) | `FileAccess`, `DirAccess`, `JSON`, `ProjectSettings` (LOW; `store_string() -> bool` verified 4.7.1) |
+| LLM transport (`LlmClient`, **Parked 2026-11-15**) | Dormant HTTP exchange code only; never invoked in shipped offline gameplay | `chat(messages, json_mode)` (dormant) | Config | `HTTPClient` (dormant / off shipping path) |
 
 **Core (rules kernel)**
 
 | Module | Owns | Exposes | Consumes |
 |---|---|---|---|
-| Character Stats (`StatSheet`) | The sum of every stat and where it came from | `total(key)`, `has_flag(key)`, `effective(id, c)` | Roots, Modifiers, every provider through one interface |
-| Modifiers (#40) | The catalogue of stats, scopes and operations | Modifier records and prices | Config |
-| Effects (#41) | The Effect record format and the status catalogue | Records only (ADR-0001 puts the fight interpreter in Combat) | Modifiers |
-| Roots, Realms, Item DB, Techniques | Their records and ladders | Stat providers | Config, World DB |
+| Character Stats (`StatSheet`, `ADR-0013`) | Single unidirectional modifier-provider hub (`StatSheet.build()` 8-phase acyclic order), ephemeral value object never cached across turns/jobs, kind partitioning & positive-sum curves | `build`, `add_mod`, `total`, `mult`, `total_except_kind`, `effective`, `tree_breakthrough`, `scoped_lines`, `Breakdown` | Roots, Modifiers, Realms/`Ladder`, every provider through `add_mod()` |
+| Realms & Bottlenecks (`Ladder`, `#8`, `ADR-0013`) | Authoritative `cultivation_realms.json` (`1..110` levels, 5 realms, 4 stages) and all level/stage/cost/point arithmetic | `Ladder` static API + `GameData.realm*()` | Config |
+| Modifiers (`#40`) | Catalogue of stats, scopes, layers (`L1`–`L5`), and operations | Modifier records and scopes | Config |
+| Effects (`#41`) | Shared JSON Effect record format and Status Catalogue | Records only (`ADR-0001` puts the fight interpreter in Combat) | Modifiers |
+| Roots (`#6`), Item DB (`#13`), Techniques (`#9`) | Their records, sets, and stat providers | Provider lines to `StatSheet` | Config, World DB |
 
 **Feature (where ownership is easy to get wrong)**
 
 | Module | Owns | Must not |
 |---|---|---|
-| Combat engine (`Fight`, `DefencePath`, the Effect runner, `RatingProfile`) | The timeline, fighters' fight state, the defence path | Touch World DB, the session or scenes; mutate a profile; apply life costs (the caller applies them) |
-| `FighterCompiler` (Combat's adapter) | Turning a Character into an immutable `FighterProfile` | Write to World DB; it may read `Character` and `WorldDB` **read-only** (ADR-0001) |
-| Event Engine | Templates, budgets, the validator, the resolver | Let the LLM set a number outside a budget |
-| World Gen, Living World | The per-game rolls on the fixed world; the seasonal tick | Run full fights for NPC-against-NPC duels (rating profile only) |
-| Crafts, Herbs, Market | Their own stock and recipes | Read Combat; they expose a read-only combat contribution only |
+| Combat engine (`Fight`, `DefencePath`, `EffectRunner`, `RatingProfile`, `ADR-0001`) | Timeline, fight state, defence path, `CombatConstants.from_game_data(gd)` | Touch `WorldDB`, `GameSession`, or scenes; mutate a profile; apply life costs (caller applies them); bypass `GameData` via `FileAccess` |
+| `FighterCompiler` (Combat's adapter) | Compiling `Character` + `StatSheet` into serializable build-file dicts and immutable `FighterProfile`s | Write to `WorldDB`; it reads `Character` and `WorldDB` **read-only** (`ADR-0001`, `ADR-0013`) |
+| Power Rankings (`RatingService`, `RatingWorkerPool`, `ADR-0003`) | Off-process `-- --rating-worker` fight batches, Elo ladder, `cast_ratings.json` precompute + digest validation, O(1) `world_fight`, closed-form `rating_clash` (wars only) | Spawn workers with `-s` (stripped in 4.7.1 release templates); run full fights on the main thread during seasonal batches; mutate `WorldDB` from a worker |
+| Đạo Đồ (`DaoDoTree`, `#10`, `ADR-0004`) | Loading frozen hand-drawn v5 map `assets/data/dao_do_map.json` (8,051 nodes / 7,289 Dao marks / 55 tree Effects) and NPC allocation (`TR-meridian-001`) | Re-introduce the retired procedural tree generator or read JSON outside `GameData` |
+| Event Engine (`#23`, `#31` Quests) | Authored offline templates, chains, stories, flags, hooks, NPC events, budgets, validator, resolver | Block on network calls (`#29` LLM parked) or allow any event value outside its budget |
+| World Gen (`#27`, `ADR-0009`), Provinces (`#48`, `ADR-0008`), Living World (`#28`, `ADR-0014`) | Authored `world_continent.json` (705 provinces) & `world_history.json` (1,909 cast, 50 active / 11 fallen sects), per-life fills (`>= 5,000` cultivators), canonical `S1..S11` seasonal tick | Instantiate `Character`/`StatSheet` per NPC inside `WorldTicker.tick()`; run full fights for NPC-vs-NPC world duels |
+| Crafts (`#14`–`#19`), Market (`#20`), Regional Economy (`#43`), Trade Goods (`#45`), Cave Abode (`#47`), Relationships (`#46`) | Their own stock, recipes, diagrams, home works, and sparse `6/16` ties (`S8b`) | Read Combat internals directly (expose read-only combat/stat contributions only); violate `MoneyLedger` conservation |
 
-**Application facade: `GameSession`.** It owns the clock, the player, the pending event and one
-`RandomNumberGenerator` stream, and exposes one method per player action returning `{ok, lines, …}`. No other module
-holds a back-pointer to it.
+**Application facade: `GameSession` (`ADR-0006`).** Owns the season clock, the player, pending blockers/events, and one `RandomNumberGenerator` stream, exposing marked `## Action.`, `## Job.`, and `## Read-only.` methods returning `{ok, lines, events, ...}`. No lower module holds a back-pointer to `GameSession`.
 
 **Presentation**
 
 | Module | Owns | Consumes |
 |---|---|---|
-| LLM Game Master / `Narrator` | Prompts and narration only | Event Engine output; never changes state |
-| Guidance (`Advisor`, `StateSnapshot`) | Read-only views of state | `GameSession` |
-| Debug Terminal | Text I/O (a `SceneTree` script, not a scene) | The `GameSession` API; it is exempt from the frontend rule (see API Boundaries) |
-| Game UI (not built) | Scenes and themes | The same API as the terminal, under the frontend rule |
+| Game UI (`#37`, **built**; `ADR-0005`, `ADR-0006`, `ADR-0007`) | Map-centric 2D HUD (`MapScreen` over painted far paper + near relief continent), carved-hardwood & brass illustrated windows (`WindowHost`/`FullScreenHost`, `RosewoodTheme`, `UiScale`), `TooltipLayer` + `TooltipChain`, `DaoDoScreen`, `AbodeScreen`, `TribulationScreen`, `SuccessionScreen`, B2 fight screen, `"frontend"` save block | `GameSession` actions/jobs/peeks + `GameQuery`/`StateSnapshot`/`Advisor` (zero direct `WorldDB` or `session.player` access; zero reads during active `BackgroundCall` jobs) |
+| Guidance Layer (`#35`: `GameQuery`, `Advisor`, `StateSnapshot`, onboarding hints) | Read-only 3-module query/diff/hint facade returning deep-copied pure-JSON snapshots | `GameSession` (read-only; zero `TerminalViews`/`TerminalIO` coupling) |
+| Localization (`#34`: `Loc`, `LocaleFormat`, `ADR-0010`) | Dependency-injected `RefCounted` catalog/overlay loader (`TranslationDomain` + Tier-1 `.po`/`.mo` + Tier-2 `assets/data/l10n/<locale>/`) and locale-aware numeric/short-tier formatters (no Autoload, no `OptimizedTranslation`) | `l10n` config (`GameData`), `TextNorm`, `Breakdown.to_dict().steps` |
+| Codex & Achievements UI (`#12`, `#32`) | `CodexWindow`, `SuccessionScreen`, Achievements book/toasts | Foundation `CodexStore` / `AchievementStore` via session/query APIs |
+| Debug Terminal (`#36`) | Text I/O (`SceneTree` script, not a scene) and debug/cheat commands | `GameSession` API plus **permanent raw-access exemption** (`ADR-0006` D5); never sets the standard for Game UI |
+| Audio (`#38`, Full Vision) | Sound & music (separate thread, not yet integrated) | Game UI, Event Engine |
+| LLM Game Master / `Narrator` (`#29`, **Parked 2026-11-15**) | Dormant prompt/narration fallback wrapper only | Event Engine output; never changes state or runs in shipped offline play |
 
 ## Data Flow
-This game has no frame loop. The equivalents are turn-based. A shipped frontend runs one session action or job at a
-time on a worker thread and reads nothing while it runs (ADR-0006 decision 6); the rating batch runs in the background
-on its own snapshot (ADR-0003 decision 13).
+This game has no gameplay frame loop; simulation is turn-based. Shipped frontends run at most one session action or job at a time on `BackgroundCall`'s worker thread with zero UI reads during execution (`ADR-0006` D6), while seasonal Power Rankings batches run off-process on atomic immutable snapshots (`ADR-0003` D13/13a, `ADR-0012`).
 
-**1. The turn path.**
+**1. The turn path (`S0` rollover + `S1..S11` tick, `ADR-0014`).**
+```text
+Frontend ── action / multi_step() ─► BackgroundCall worker thread ─► GameSession.<action>(args)
+                                                                        │ _guard(): game? life_over? perk_pick? event? mercy?
+                                                                        ▼
+                                                                 S0 Outgoing Player Season (_pass_season)
+                                                                   Core: StatSheet.build() → CultivationRules, CongPhap
+                                                                   Feature: herbs, crafts, upkeep, Step 17 fresh sh=sheet() before old-age check
+                                                                        │
+                                                                        ▼
+                                                                 Clock Advance (season += 1; year rollover)
+                                                                        │
+                                                                        ▼
+                                                                 Incoming _yearly() (Spring) + WorldTicker.tick(rng, year, season)
+                                                                   Fixed S1..S11 order: S6 Provinces.season → S7 WorldMoney.season,
+                                                                   S8b TieTick (_hook_dirty), S11 Spring compaction & prune_events()
+                                                                        │
+                                                                        ▼
+                                                                 Offline Event Engine: authored templates/chains/stories/hooks
+                                                                   EventValidator clamps every number to budgets (#29 LLM parked)
+Frontend ◄── {ok, lines, events, ...} (ADR-0006 D7) ◄──────────────────┘
 ```
-Frontend ── command / button ─► GameSession.<action>(args)        synchronous call
-                                   │ _guard(): game exists? life over? event pending?
-                                   ▼
-                            _pass_season(mode)   Core: stat sheet → rates (CultivationRules, CongPhap)
-                                   │             Feature: herbs grow, WorldTicker.tick(rng, year, season)
-                                   │             Foundation: season/year clock, yearly upkeep
-                                   ▼
-                            maybe an event: Narrator.generate_event → LLM first, template fallback;
-                                   │         EventValidator clamps it to the budgets
-Frontend ◄── {ok, lines, ...} ◄────┘
-```
-A *shipped* frontend never reads or writes `db` or `player` directly (ADR-0006); it uses the facade's return values,
-its read methods and `GameQuery`, plus
-`StateSnapshot` / `Advisor`.
+- Multi-season actions (`closed_door`, `travel`, `retreat_until_ripe`, `seal_phu_bao`) run via the stepped handle protocol (`multi_begin` / `multi_step` / `multi_continue` / `multi_end`, `ADR-0006`, `ADR-0014`) so bulk waits stay interruptible without violating Formula I budgets or blocking UI frames.
+- A *shipped* frontend never reads or writes `db` or `player` directly (`ADR-0006`); it reads exclusively through action returns (`result.events`), marked `GameSession` read peeks, and the `#35` Guidance facade (`GameQuery` / `StateSnapshot` / `Advisor`).
 
-**2. Events and signals.** Systems communicate by return value and by one collected-notices array that the next
-action's output drains. There are four signals (`life_ended`, `breakthrough_succeeded`, two in `WorldDB`). Signals
-are only for telling a presentation layer something happened; gameplay rules never depend on a listener, so a
-headless run cannot differ from a UI run. A fight (once ADR-0001 is wired in): the Event Engine builds a
-`FightRequest`, `CombatService.resolve` compiles both fighters and runs one `Fight` seeded with `rng.randi()` from
-the session stream, and returns a `FightResult`; the caller applies `life_costs`. A fight therefore consumes exactly
-one value from the session stream.
+**2. Events, signals, and fights.**
+Systems communicate by return value and `result.events` (`ADR-0006` D7) plus a drained notice queue. Gameplay rules never depend on a signal listener, so headless and UI runs are bit-for-bit identical; `life_ended`, `breakthrough_succeeded`, and `WorldDB`'s two signals are retained for the Debug Terminal and tests only, whereas shipped Game UI reads `result.events`. For player fights (`ADR-0001`, `ADR-0002`), the Event Engine builds a `FightRequest`, `CombatService.resolve` compiles both fighters and runs one `Fight` seeded with exactly one `rng.randi()` draw from the session stream, and returns a `FightResult`; the caller applies `life_costs`. NPC-vs-NPC world duels resolve in O(1) via `RatingService` fight-based ratings (`ADR-0003`, 1 session draw on a keyed seed; closed-form `rating_clash` stays only for wars).
 
-**3. Save / load.**
-```
-GameSession.to_dict() → { version 3, seed, rng_seed, rng_state (strings), year, season, player_id, db.to_dict(),
-                          pending_event/meta, life_over, epitaph, cheated, edge, co_duyen_used }
-SaveStore.write(slot, dict) → user://saves/<slot>
-load: SaveStore.read → GameSession.load_dict(d): version check (reads 1 and 3), WorldDB.from_dict, per-record
-      migrations, _wire() rebuilds every service, Character.from_dict(player record)
-```
-`GameSession` decides what is saved, `WorldDB` serialises its tables, `SaveStore` only writes files. RNG state is
-stored as a string to avoid float precision loss. Cached state is never saved: compiled `FighterProfile`s are
-dropped on load and rebuilt. The fixed-world decision (2026-11-12) moves the map, sects and history out of the save,
-and `item-database.md` AC-ID-68 already requires a version above 3: that is `SAVE_VERSION` 4 (ADR list, item 1).
+**3. Save / load and profile stores (`ADR-0011`, `ADR-0007`).**
+```text
+Save (off-main-thread job):
+  Main thread: MapScreen deep-copies 4-key "frontend" block (ADR-0007) → passes into BackgroundCall job
+  Worker:      GameSession.to_dict() (drains in-flight rating batch first; SAVE_VERSION = 3; stringified 64-bit
+                 seed/rng_seed/rng_state; full 20/21-table WorldDB.to_dict(); w_meta compatibility stamps;
+                 pending_event/meta, life_over, epitaph, cheated, edge, co_duyen_used, rating_current)
+               → attaches out["frontend"] → SaveStore.write(slot, out)
+               → crash-safe Windows backup-swap: <dst>.tmp → <dst>.swap → <dst> (user://saves/<slot>.json)
 
-**4. Initialisation order.**
+Load (off-main-thread job):
+  Worker:      SaveStore.read(slot) (64 MiB defensive cap; orphan .swap recovery; corrupt saves untouched → null)
+               → GameSession.load_dict(d): pre-mutation version check (v1 migrates, v2 refused, v3 loads) +
+                 fail-closed w_meta gates (provinces_version, world_data_version; ADR-0008/0009/0011)
+               → WorldDB.from_dict → per-record migrations → _wire() rebuilds services → Character.from_dict
+  Main thread: applies returned "frontend" block (outliner_pins & UI convenience keys)
 ```
-1. GameData.load_from()  → reads every JSON in assets/data (including combat_engine.json) → validated
-2. LlmService(gd)        → provider config; mock or real client
-3. DaoDoTree.generate(gd)
-4. GameSession._init     → holds gd, llm, tree
-5. new_game(seed, spec)  → rng.seed → WorldGenerator.generate → db → _wire() → player → place → sync_player
-   load_dict(d)          → the same wiring, state from the save
+- `SAVE_VERSION` stays `3` with fail-closed `w_meta` version gates (`ADR-0011` D3 — superseding the v1 proposal for a `SAVE_VERSION = 4` bump). Authored static world data (`world_continent.json`, `world_history.json`, `dao_do_map.json`) lives in `assets/data/`, while the save persists the mutated live `WorldDB` tables without worldgen replay (`TR-save-003` reconciled in `ADR-0011` D4).
+- Cached objects (`FighterProfile`, `StatSheet`) are never serialized and always rebuilt on demand.
+- **Profile stores (`CodexStore` `user://codex.json`, `AchievementStore` `user://achievements.json`):** live outside any save slot (`TR-codex-001`, `ADR-0011` D5), use the identical `<dst>.swap` write protocol, and quarantine corrupt files to `<dst>.corrupt.<ts>.bak` with a one-time `take_notice()` alert.
+
+**4. Initialisation order (`ADR-0012`, `ADR-0004`, `ADR-0010`).**
+```text
+1. GameData.load_from()   → DataRegistry.load_dir("res://assets/data"): sorted flat scan of 67 JSONs
+                            (fail-fast full-scan error accumulation; schema_version >= 1; excludes assets/data/l10n/)
+                          → optional pre-session CLI --set / test overrides → setup() (10 O(1) indexes)
+                          → freeze() (idempotent post-order recursive make_read_only())
+2. CombatConstants        → CombatConstants.from_game_data(gd) (single-reader; load_file() retired per ADR-0012)
+3. DaoDoTree.load_map(gd) → loads frozen hand-drawn v5 map assets/data/dao_do_map.json (ADR-0004; generator retired)
+4. Profile & Loc init     → CodexStore & AchievementStore load (quarantine-safe); Loc(l10n_cfg) loads Tier-1 .po/.mo
+                            into TranslationDomain + Tier-2 assets/data/l10n/<locale>/ overlays (ADR-0010)
+5. LlmService(gd)         → dormant parked stub (#29 parked 2026-11-15)
+6. GameSession._init(...) → holds frozen gd, llm, tree, codex, achievements
+7. new_game(seed, spec)   → off-thread job: rng.seed → WorldGenerator.generate → db → _wire() → player → sync_player
+   load_dict(d)           → off-thread job: fail-closed version & w_meta gates → WorldDB.from_dict → _wire()
 ```
-Services need `db`, so they exist only after `new_game` or `load_dict`. Two follow-ups: `CombatConstants.load_file()`
-reads its JSON directly with `FileAccess`, but Config is the only reader, so it should be built from
-`gd.file("combat_engine")` when combat is integrated; and the one blocking call, `LlmClient.chat`, freezes the caller
-for the whole round trip, which is acceptable in a terminal and not in a Godot UI (ADR list, item 8).
+Services depend on `db` and therefore exist only after `new_game` or `load_dict`. Direct `FileAccess` reads of `assets/data/*.json` outside `DataRegistry` (`CombatConstants.load_file()`, `game_menu.gd:80`, `character_window.gd:1569`) are retired under `ADR-0012`.
 
 ## API Boundaries
-Engine types in these interfaces are `RefCounted`, `RandomNumberGenerator`, `Signal`, `Dictionary`, `Array` and
-`Packed*Array`. No `Node` or `Resource` crosses a boundary, and no `Dictionary[K, V]` is used (not covered by the
-engine reference).
+Engine types crossing gameplay boundaries are `RefCounted`, `RandomNumberGenerator`, `Signal`, `Dictionary`, `Array`, and `Packed*Array`. No `Node` or `Resource` crosses a gameplay boundary (Godot `Translation` / `TranslationDomain` resources live strictly inside Presentation's `Loc` service), and `Dictionary[K, V]` is unused.
 
-**1. `GameSession`, the application facade**
+**1. `GameSession`, the application facade (`ADR-0006`)**
 ```gdscript
-# One method per player action. Returns {ok: bool, lines: Array[String], ...}. Never throws, never prints.
+# Actions (## Action.) — return {ok: bool, lines: Array[String], events: Array, ...}. Never throw, never print.
+func cultivate(seasons: int) -> Dictionary                      # also closed_door, travel, craft, equip, breakthrough, choose ...
+func multi_begin(kind: String, params: Dictionary) -> Dictionary
+func multi_step() -> Dictionary
+func multi_continue() -> Dictionary
+func multi_end(opts: Dictionary = {}) -> Dictionary
+# Jobs (## Job.) — one at a time, off the main thread via BackgroundCall
 func new_game(seed_v: int, spec: Dictionary) -> Dictionary
-func cultivate(seasons: int) -> Dictionary      # also closed_door, travel, craft, equip, breakthrough, choose ...
-func to_dict() -> Dictionary                    # version-stamped; load_dict(d) -> {ok, lines}
-signal life_ended(summary: Dictionary)          # presentation hints only
-signal breakthrough_succeeded(realm_index: int)
+func load_dict(d: Dictionary) -> Dictionary
+func to_dict() -> Dictionary                                    # SAVE_VERSION = 3; drains rating batch first
+func shutdown() -> void
+# Read-only peeks (## Read-only.) — never mutate to_dict() or RNG state
+func pending_blocker() -> Dictionary                            # life_over -> perk_pick -> event -> mercy -> none
+func clock_label() -> String
+func player_power() -> Dictionary                               # pure peek; "?" when stale/provisional
+func sheet() -> StatSheet                                       # ephemeral per call; never cached across jobs
 ```
-- Callers: one action at a time; a pending event blocks time-passing actions; `new_game` or `load_dict` first.
-- Guarantees: a failed action returns `ok: false` and leaves state unchanged; every time-passing action goes through
-  `_pass_season`; the same seed and action sequence give the same life.
-- **Frontend rule** (formalised by ADR-0006: actions, jobs and read methods marked in `game_session.gd`, reads through
-  `GameQuery` / `StateSnapshot` / `Advisor`, checked by `tests/integration/ui/ui_frontend_rule_test.gd`). A *shipped*
-  frontend (the Game UI) uses only these methods plus `StateSnapshot` / `Advisor`
-  reads. The **debug terminal is exempt**: it is a debug and cheat tool, and it reads `session.player` and
-  `session.db` about 113 times today and writes `session.player.tree_visibility` directly
-  (`terminal_app.gd:775`). The terminal does not set the standard for the Game UI. (User decision 2026-11-13: the
-  terminal is not required to be refactored.)
+- **Frontend rule (`ADR-0006`):** Shipped frontends (`src/ui/`) interact strictly through these methods and the `#35` Guidance boundary (enforced by `tests/integration/ui/ui_frontend_rule_test.gd` and a zero-`WorldDB`-import lint).
+- **Permanent Debug Terminal exemption (`ADR-0006` Decision 5):** The Debug Terminal (`#36`) holds a **permanent** raw-access exemption for debugging/cheats (user rulings 2026-11-13 & 2026-11-29) and never sets the standard for Game UI.
 
-**2. `GameData` (Config)** — `func file(file_id: String) -> Dictionary`; typed accessors per system. Data is
-read-only after load; a malformed file stops the load with the file named.
+**2. Guidance 3-module read boundary (`#35`: `GameQuery`, `StateSnapshot`, `Advisor`, `ADR-0006`)**
+- `GameQuery` (`src/gameplay/session/game_query.gd`): static, read-only queries returning pure-JSON deep copies (`duplicate(true)` verified on 4.7.1) with zero `TerminalViews`/`TerminalIO` coupling.
+- `StateSnapshot` & `Advisor`: read-only diff/change-line snapshots and guidance hints; never mutate ratings or world state.
 
-**3. `StatSheet` (Core)** — `total(stat) -> float`, `has_flag(stat) -> bool`, `effective(thien_phu_id, c) -> float`.
-Every provider (Đạo Đồ, Way, techniques, items, edges) contributes through one provider interface; no system
-reads another's records to compute a stat. Every total comes with its `Breakdown`.
+**3. `DataRegistry` & `GameData` (`#1` Config, `ADR-0012`)**
+- `DataRegistry`: `load_dir(dir_path) -> bool`, `freeze()`, `is_frozen()`, `validate_json_value(v)` (rejects `TYPE_OBJECT` / `EncodedObjectAsID`), `is_json_int(v)` (`[-2^53, 2^53]`).
+- `GameData`: `load_from(dir)`, `setup(reg)`, `freeze()`, `file(file_id) -> Dictionary`, and typed system accessors; `CombatConstants.from_game_data(gd)` is the sole runtime combat-constants loader.
 
-**4. Event Engine** — `Narrator.generate_event(ctx, rng, template_id) -> Dictionary`,
-`EventValidator.normalize(raw, ctx, rng, source) -> Dictionary`, `EventResolver.resolve(c, sheet, rng, event, index)
--> Dictionary`. An LLM-proposed event passes `normalize` before it exists, which clamps every number to its budget
-and drops unknown effects; narration cannot change an outcome, and invented numbers fall back to the template.
+**4. `StatSheet` & `Ladder` (`#7`, `#8`, `#40`, `ADR-0013`)**
+- `StatSheet.build(c, gd, db, tree) -> StatSheet`: single unidirectional Core provider hub (acyclic 8-phase order); exposes `add_mod`, `total`, `mult`, `total_except_kind`, `effective`, `tree_breakthrough`, `perk_breakthrough`, `scoped_lines`.
+- `Breakdown`: every derived number carries an explainable `Breakdown`; UI consumes structured `to_dict().steps` formatted via `LocaleFormat`, while plain-text `lines()`/`fmt()` are restricted to Debug Terminal/logs/tests.
+- `Ladder` & `GameData.realm*()`: authoritative `1..110` realm-ladder contract (`TR-realms-001`); no caller hardcodes realm counts or level bounds.
 
-**5. `LlmService`** — `use(feature) -> bool`, `json_call(system_prompt, payload) -> Dictionary`,
-`text_call(system_prompt, user_text) -> Dictionary`. It always returns, with an error field on failure, and callers
-always have the template fallback. The call blocks today; the signature must stay stable if it becomes
-asynchronous, and the async form needs its own ADR.
+**5. `TextNorm` (Foundation) & `Loc` / `LocaleFormat` (Presentation) (`#34`, `ADR-0010`)**
+- `TextNorm` (`src/core/text_norm.gd`): `to_nfc(text)`, `fold(text)`, `safe_slot_stem(text, max_bytes = 64)` — stateless Foundation utility shared without violating `ADR-0006`.
+- `Loc` (`src/ui/l10n/loc.gd`, dependency-injected `RefCounted`, no Autoload): `set_locale`, `t`, `tn`, `resolve_data`, `render_quest` (`TR-quests-001`), `render_chronicle`, `locale_changed` signal; owns `LocaleFormat` (`format_int`, `format_decimal`, `format_pct`, `format_short_number`).
 
-**6. Combat (ADR-0001)** — `CombatService.resolve(FightRequest) -> FightResult`: pure, synchronous and seeded; the
-caller applies `life_costs`. Details are in the ADR.
+**6. Event Engine (`#23`, `#31`)**
+- `Narrator.generate_event(ctx, rng, template_id) -> Dictionary`, `EventValidator.normalize(raw, ctx, rng, source) -> Dictionary`, `EventResolver.resolve(c, sheet, rng, event, index) -> Dictionary`. Runs 100% offline on authored templates/chains/stories/hooks; `EventValidator` clamps every value to its budget and drops unknown effects.
 
-**7. `SaveStore`** — `write(slot, data) -> int` (error code) and `read(slot) -> Variant`. It stores opaque data and
-never interprets it.
+**7. Combat & Power Ratings (`ADR-0001`, `ADR-0003`)**
+- `CombatService.resolve(FightRequest) -> FightResult`: pure, synchronous, seeded (1 session draw); caller applies `life_costs`.
+- `RatingService`: off-process `-- --rating-worker` seasonal batches (atomic `data.bin` / `batch.bin`), digest-validated `cast_ratings.json` precompute + Rule 16 fallback, O(1) `world_fight` (1 session draw), closed-form `rating_clash` for wars.
+
+**8. `SaveStore` & Profile Stores (`ADR-0011`, `ADR-0007`)**
+- `SaveStore`: `write(slot, data) -> int`, `read(slot) -> Variant`, `list_slots() -> PackedStringArray`, `delete(slot) -> int` (opaque JSON, `<dst>.swap` backup-swap, `64 MiB` cap, injectable file-ops seam).
+- `CodexStore` & `AchievementStore`: profile-scoped persistence outside saves with `<dst>.corrupt.<ts>.bak` quarantine and `take_notice() -> String`.
+
+**9. `LlmService` (`#29`, Parked 2026-11-15)**
+- Dormant interface (`use`, `json_call`, `text_call`) retained as fallback-safe mock/stub only; never required by shipped gameplay.
 
 ## ADR Audit
+The 2026-11-22 review (`docs/architecture/architecture-review-2026-11-22.md`) returned `FAIL` with 6 ADRs (`4` Accepted, `2` Proposed) and `12` coverage gaps across Foundation, Core, and World Scale. As of `2026-11-29`, **all 14 ADRs (`ADR-0001` through `ADR-0014`) are `Accepted`** with **0 dependency cycles**, closing every 2026-11-22 blocking gap ahead of the Wave 3 `/architecture-review` re-run.
 
-Full review 2026-11-22: `docs/architecture/architecture-review-2026-11-22.md` (verdict FAIL: no save-format,
-stat-sheet or world-scale ADR yet). ADRs written since this audit: ADR-0002 random streams (Accepted), ADR-0003
-fight-based power ratings (Accepted; decision 13 worker processes 2026-11-22), ADR-0004 Đạo Đồ from the drawn map
-(Accepted), ADR-0005 tooltip layer (Proposed), ADR-0006 GameSession facade and frontend rule (Proposed). This
-document's layer map and GDD list still cover 15 of 34 GDDs; the traceability now lives in
-`docs/architecture/requirements-traceability.md` and `tr-registry.yaml`.
-
-| ADR | Engine compat | Version | GDD linkage | Conflicts | Valid |
+| ADR | Layer | Status | Engine Compat (4.7.1) | GDD / TR Coverage | Track 2 / Pre-Production Follow-ups |
 |---|---|---|---|---|---|
-| ADR-0001 Combat engine in Godot | ✅ | ✅ (4.7, 4.7.1 installed) | ✅ (nine GDD rows) | ⚠️ one wording point, resolved: the pure engine must not touch World DB, while `FighterCompiler` may read it read-only (the ADR already says this) | ✅ |
+| `ADR-0001` Combat Engine in Godot | Core | **Accepted** | ✅ (HIGH risk; pure GDScript, release bench 5.5 ms p95 slice 1) | `#21`, `#21a`, `#21b`, `#40`, `#41`, `#13`, `#7`; `TR-combat-001`, `002`, `TR-effects-001`, `TR-sim-001` | Post-Effect-slice release-export 50 ms bench check |
+| `ADR-0002` Random Streams | Foundation / Core | **Accepted** *(amended 2026-11-29)* | ✅ (LOW risk; `RandomNumberGenerator`, project `stable_hash`) | `#2`, `#23`, `#31`, `#44`; `TR-sim-001`, `TR-sim-002` (D6), `TR-quests-001`, `TR-power-002` | Enforce D4 string-embedded `game_seed` & zero `stable_hash % N` in Track 2 |
+| `ADR-0003` Fight-Based Power Ratings | Feature | **Accepted** *(amended 2026-11-22, 2026-11-29)* | ⚠️ MEDIUM (`OS.create_process`/`WorkerThreadPool` NOT SOURCEABLE; `-s` stripped in 4.7.1 release templates) | `#44`, `#21`; `TR-combat-003`, `TR-power-001`, `TR-power-002` | **Critical Track 2 fix (D13a):** replace `-s` with `-- --rating-worker` bootstrap user-arg dispatch + `TTD_RATING_WORKER=1` sentinel; re-verify release export |
+| `ADR-0004` Đạo Đồ from the Drawn Map | Feature | **Accepted** | ✅ (LOW risk; JSON + `Dictionary`) | `#10`; `TR-dao-002`, `TR-meridian-001` (with `ADR-0014`) | 4 remaining out-of-fight tree Effects; release-export `TR-meridian-001` timing check |
+| `ADR-0005` Tooltip Layer | Presentation | **Accepted** *(2026-11-29, with `ADR-0006`)* | ⚠️ HIGH (4.6 dual focus; 4.7 `AccessibilityServer.AccessibilityLiveMode` & tri-state `int` verified Probe #4) | `#37`, `design/ux/hud.md`; `TR-ui-001`, `TR-ui-002` | **Pre-Production QA gate:** visible-window release-export tooltip demo (`1280x720` & `1920x1080`) + NVDA/Narrator screen-reader check |
+| `ADR-0006` `GameSession` Facade & Frontend Rule | Application / Presentation | **Accepted** *(2026-11-29, with `ADR-0005`)* | ✅ LOW facade / MEDIUM `Thread` (`duplicate(true)` verified Probe #1; `BackgroundCall` error checked on 4.7.1) | `#4`, `#35`, `#36`, `#37`; `TR-session-001`, `TR-sim-001` | Track 2 compliance fixes (`WorldDB` UI ban, `GameQuery -> TerminalViews` removal, `TurnController` guards, off-thread `old.shutdown()` reaping) |
+| `ADR-0007` Frontend's Own Block in Save Files | Presentation | **Accepted** *(amended 2026-11-29)* | ✅ (LOW risk; plain `Dictionary` + `JSON`) | `#5`, `#37` | Land pre-job main-thread `"frontend"` snapshot + 4-key typed schema in Track 2 |
+| `ADR-0008` Provinces as World Records | Feature / World | **Accepted** *(amended 2026-11-29)* | ✅ (LOW risk; `WorldDB` + `JSON`) | `#48`, `#43`, `#25`; partial `TR-travel-001` | Reconciled `provinces_version` & `Provinces.season` errata; monitor `AC-PV-24` (`<= 5 ms`) |
+| `ADR-0009` The World-Depth Export | Tooling / Feature | **Accepted** | ✅ (LOW risk; Python exporters + `JSON`) | `#27`, `#26`, `#42`, `#46`; partial `TR-travel-001` | `world_data_version` fail-closed gate wired under `ADR-0011` |
+| `ADR-0010` String Externalization, Localization & `TextNorm` | Presentation / Foundation | **Accepted** *(2026-11-29)* | ✅ HIGH risk **empirically verified** (Probes #4 & #5: raw `.po`/`.mo`, `TranslationDomain`, no `OptimizedTranslation`, tri-state AccessKit, `FEATURE_IME`) | `#34`, `#37`, `#3`, `#5`, `#31`; `TR-ui-001`, `TR-quests-001` | Land `TextNorm` (`src/core/text_norm.gd`) in Track 2; build `Loc`/`LocaleFormat` + `.po`/overlay catalogs in M3 |
+| `ADR-0011` Save Format & `WorldDB` Persistence | Foundation | **Accepted** *(2026-11-29)* | ✅ (LOW I/O; MEDIUM `BackgroundCall` `Thread`; `store_string()->bool` & `duplicate(true)` verified) | `#3`, `#5`, `#12`, `#32`, `#31`, `#20`; `TR-save-001`, `002`, `003`, `TR-codex-001`, `TR-quests-001` | Track 2 P0s: `<dst>.swap` backup-swap, fail-closed `w_meta`, 64-bit stringified `seed`, slot deletion + rolling autosave, `64 MiB` cap, profile `.corrupt.<ts>.bak` quarantine |
+| `ADR-0012` Data-Driven Config & Worker Snapshot Contract | Foundation | **Accepted** *(2026-11-29)* | ✅ LOW I/O / MEDIUM IPC **empirically verified** (Probes #1–#3: shallow `make_read_only`, `store_var` `EncodedObjectAsID` guard) | `#1`, `#41`, `#44`; `TR-effects-001`, `TR-sim-001` (+ new Foundation config TRs in Wave 3) | Track 2 P0s: `DataRegistry.freeze()`, `schema_version >= 1`, `validate_json_value()` `TYPE_OBJECT` guard, retire `CombatConstants.load_file()` & UI `FileAccess` bypasses, atomic `data.bin` |
+| `ADR-0013` `StatSheet`, Provider Interface & Realm Ladder Contract | Core | **Accepted** *(2026-11-29)* | ✅ (LOW risk; `duplicate(true)` verified Probe #1) | `#7`, `#8`, `#40`, `#2`, `#11`; `TR-stats-001`, `TR-modifiers-001`, `TR-realms-001`, `TR-sim-001` | Track 2 P0s: Step 17 fresh `sh = sheet()` rebuild, `Breakdown` structured `to_dict().steps` & `1e-6` epsilon, `ProgressionEdges.add_protagonist_mods` inside `StatSheet.build()`, remove hardcoded realm bounds |
+| `ADR-0014` World Scale, Tick Order & Simulation Budget | Foundation / Feature | **Accepted** *(2026-11-29)* | ⚠️ MEDIUM (`Thread` / `OS.create_process` NOT SOURCEABLE; shares `ADR-0003` D13a & `ADR-0006` D6) | `#3`, `#4`, `#8`, `#13`, `#24`, `#28`, `#46`, `#48`; `TR-world-001..004`, `TR-items-001`, `TR-meridian-001`, `TR-combat-003`, `TR-power-001`, `002` | **Milestone 0 Track 2 profiling gate:** optimize `WorldTicker.tick()` from `~459 ms` baseline to `<= 150 ms` mean / `<= 250 ms` p99 at `>= 5,000` cultivators & `~200,000` items; add `WorldDB.prune_events()` & S11 compaction |
 
-Possible update, not yet made: add the step 1 timing result to ADR-0001 (worst p95 5.5 ms of 50 in a release export
-build, slice 1 only; the post-Effect-slice bench is still required).
+**Acyclic ADR Dependency Order (verified 0 cycles, 2026-11-29):**
+- **Root:** `ADR-0001`
+- **Tier 1:** `ADR-0002` → `0001`; `ADR-0003` → `0001, 0002`; `ADR-0004` → `0001, 0002`
+- **Tier 2:** `ADR-0012` → `0003`; `ADR-0010` → `0002, 0012`; `ADR-0013` → `0001, 0004, 0012`
+- **Tier 3:** `ADR-0006` → `0002, 0003, 0010, 0012, 0013`; `ADR-0005` → `0006, 0010, 0013`; `ADR-0008` → `0002, 0006`; `ADR-0009` → `0001, 0002, 0004, 0006, 0008`
+- **Tier 4:** `ADR-0011` → `0002, 0006, 0008, 0009, 0010, 0012`; `ADR-0007` → `0006, 0011`; `ADR-0014` → `0001, 0002, 0003, 0004, 0006, 0008, 0009, 0011, 0012, 0013`
 
-**Technical Requirements Baseline** (provisional IDs, system-contract level; the 1,110 acceptance-criteria rows in
-the 15 GDDs are traced story by story by `/architecture-review`). `combat-damage-types.md` and `modifiers.md`
-produced no performance, determinism or persistence lines in the scan and contribute only data-shape requirements.
+## Technical Requirements & Required ADRs
+The single source of truth for Technical Requirements is **`docs/architecture/tr-registry.yaml`** (`30` registered TRs: `28` active, `2` deprecated `TR-llm-001`/`TR-llm-002` while `#29` LLM Game Master is parked) paired with the traceability matrix in **`docs/architecture/requirements-traceability.md`**. This document intentionally avoids duplicating the row-by-row TR table so requirement text cannot drift; Wave 3 `/architecture-review` will refresh `requirements-traceability.md` against all 47 GDDs and all 14 Accepted ADRs.
 
-| Req ID | Source | Requirement | Domain | ADR coverage |
-|---|---|---|---|---|
-| TR-sim-001 | combat, linh-can, character-stats, item-database, effects (AC-EF-02) | Everything is deterministic from the seed | Core | ADR-0001 (fights only) |
-| TR-sim-002 | effects, quests | A counted chance consumes no random draw; sampling tests use fixed seed lists | Core | gap |
-| TR-save-001 | canh-gioi, character-stats, cong-phap, item-database, dao-do, linh-can | A save/load round trip is deep-equal for every record kind | Save/Load | gap |
-| TR-save-002 | canh-gioi, item-database | Save versions: 1 migrates, 2 is refused, 3 loads; version above 3 required | Save/Load | gap |
-| TR-save-003 | travel-map | Saving stores the seed and the changes; map and authored history come from data | Save/Load | gap |
-| TR-combat-001 | combat:394, ADR-0001 | No clock, no engine nodes, no global state; headless | Core | ADR-0001 |
-| TR-combat-002 | ADR-0001 | One full fight under 50 ms in a headless export build | Performance | ADR-0001 |
-| TR-combat-003 | combat Formulas K | NPC and mass fights use the rating profile | Performance | ADR-0001 |
-| TR-effects-001 | effects, ADR-0001 | Effects are validated JSON records | Core | ADR-0001 |
-| TR-modifiers-001 | modifiers, character-stats | Every stat total comes from one provider interface with a `Breakdown` | Core | gap (combat part by ADR-0001) |
-| TR-items-001 | item-database | About 200,000 items at 5,000 cultivators | Performance | gap |
-| TR-world-001 | canh-gioi, item-database, travel-map | 5,000 cultivators (never under 3,000), per-region work once a season | Performance | gap |
-| TR-meridian-001 | dao-do | NPC allocation at most 50 ms at 566 points, 5 ms at 120 | Performance | gap |
-| TR-dao-001 | dao | 94 Ways, each a graph of about 150 nodes | Core | gap |
-| TR-travel-001 | travel-map | One authored tile continent from index images, stored by a build tool | Core / Rendering | gap |
-| TR-quests-001 | quests | A stored quest brief is fixed; the LLM plan is saved, not regenerated | Save/Load | gap |
-| TR-llm-001 | concept, `LlmClient` | The LLM acts inside engine budgets; the template fallback always works | Core | gap |
-| TR-llm-002 | concept | Structured-output reliability; no UI blocking during a call | Networking | gap (NOT SOURCEABLE) |
-| TR-ui-001 | concept, ui module | 2D ink-wash UI; Vietnamese, Chinese and English; accessibility | UI | gap |
-| TR-realms-001 | canh-gioi | The realm ladder is a data contract owned by Realms | Core | gap |
-| TR-stats-001 | systems-index | Character Stats' provider interface is the single stability point (about 20 dependents) | Core | gap |
+**Status of the 10 Required ADRs identified in Version 1:**
 
-Coverage: 6 of 20 covered (all by ADR-0001; shared rows counted only for their combat part), 14 gaps.
+| v1 Item | Architecture Area | TRs Covered | Current Status (2026-11-29) |
+|---|---|---|---|
+| **#1** | Save format, migration policy & profile stores | `TR-save-001..003`, `TR-codex-001`, `TR-quests-001` | **Accepted:** `ADR-0011` (with `ADR-0007` for `"frontend"` block; retains `SAVE_VERSION = 3` + fail-closed `w_meta`) |
+| **#2** | `GameSession` facade, frontend rule & terminal exemption | `TR-session-001` | **Accepted:** `ADR-0006` (accepted with `ADR-0005`; permanent terminal exemption) |
+| **#3** | Random-stream policy | `TR-sim-001`, `TR-sim-002`, `TR-quests-001`, `TR-power-002` | **Accepted:** `ADR-0002` (amended 2026-11-29 for D4 & D6) |
+| **#4** | Stat sheet, provider interface & realm ladder | `TR-stats-001`, `TR-modifiers-001`, `TR-realms-001` | **Accepted:** `ADR-0013` |
+| **#5** | Data loading, validation & worker snapshots (`GameData`) | `TR-effects-001`, `TR-sim-001` | **Accepted:** `ADR-0012` |
+| **#6** | World scale, tick order & simulation budget | `TR-world-001..004`, `TR-items-001`, `TR-meridian-001`, `TR-combat-003`, `TR-power-001` | **Accepted:** `ADR-0014` (with `ADR-0003` for off-process rating batches) |
+| **#7** | Fixed-world map pipeline & 94 Ways | `TR-travel-001`, `TR-dao-001` | **Split:** continent provinces & world-depth pipeline covered by **Accepted `ADR-0008`** & **`ADR-0009`**; `#39` The Way (`TR-dao-001`, 94-Way ~150-node graph architecture) **deferred to Milestone 3 (`Alpha`)** |
+| **#8** | LLM transport & async calls | `TR-llm-001`, `TR-llm-002` *(deprecated)* | **Parked (2026-11-15)** with `#29` LLM Game Master; no ADR needed unless unparked |
+| **#9** | Game UI framework, localization & accessibility | `TR-ui-001`, `TR-ui-002`, `TR-quests-001` | **Accepted:** `ADR-0005` (tooltips & AccessKit) + **`ADR-0010`** (string externalization, typography, `Loc`/`LocaleFormat`, `TextNorm`, AccessKit/IME) |
+| **#10** | Combat presentation (fight log & UI) | — | **Built** (B2 fight screen & formation diagram editor shipped); optional future ADR only if presentation architecture changes |
 
-## Required ADRs
-**Must decide before the next work that builds on it**
-1. Save format and migration policy (`SAVE_VERSION` 4): TR-save-001, 002, 003, TR-quests-001
-2. `GameSession` facade as the API boundary, including the frontend rule and the terminal exemption. **Written:
-   ADR-0006, Proposed 2026-11-22** (accept together with ADR-0005).
-3. Random-stream policy: one session stream, derived streams for fights, world generation and NPC allocation, no
-   global random: TR-sim-001, 002. **Written: ADR-0002, Accepted 2026-11-14.**
-4. Stat sheet and provider interface: TR-modifiers-001, TR-stats-001, TR-realms-001
-
-**Should decide before its system is built**
-5. Data loading and validation (`GameData`, JSON float-to-int, schema versions, `CombatConstants` through
-   `GameData`), before the combat integration story
-6. World scale and simulation budget: TR-world-001, TR-items-001, TR-meridian-001, TR-combat-003, before ADR-0001
-   step 5
-7. Fixed-world map pipeline: TR-travel-001, TR-dao-001, before the Travel & Map rework
-8. LLM transport and async calls: TR-llm-001, 002, before the Game UI or real-model testing; **needs a spike against
-   real Godot 4.7 behaviour first, since the engine reference does not cover it**
-9. Game UI framework, localization and accessibility: TR-ui-001, after the art bible
-10. Combat presentation (fight log and UI), after ADR-0001 step 4
-
-**Can defer to implementation**
-- A verification test for `.duplicate(true)` against `duplicate_deep()` on 4.7
-- The GDExtension fallback for the Effect runner, only if the post-Effect-slice bench misses 50 ms
-- Audio (Full Vision; needs the Game UI first)
+**Deferred to implementation / later milestones:**
+- The GDExtension fallback for `EffectRunner`, only if the post-Effect-slice release bench misses 50 ms (`ADR-0001`).
+- `#38` Audio architecture & implementation (Full Vision; separate thread).
+- `#39` The Way (`TR-dao-001`) 94-Way graph loader & UI architecture (Milestone 3).
 
 ## Architecture Principles
-1. **The simulation is headless and deterministic; every frontend is a client.** The same seed and the same actions
-   give the same life (TR-sim-001). Nothing under `GameSession` knows whether a terminal or a Godot UI is attached.
-2. **Every number is data and every number explains itself.** Values come from `assets/data` through `GameData`,
-   and every total carries a `Breakdown` (Pillar 2).
-3. **Dependencies point down, and cross-system rules go through one provider interface.** No system computes
-   another system's stat by reading its records, and all player actions enter through `GameSession`.
-4. **The LLM proposes; the engine disposes.** Events are clamped to budgets by the validator, narration cannot change
-   an outcome, and a template fallback always exists.
-5. **Full fights are rare, and the world is cheap.** Player fights use the full engine; NPC-against-NPC and mass
-   fights use the rating profile (ADR-0001). Post-cutoff engine behaviour is verified by a test or a measurement,
-   never by memory.
+1. **The simulation is headless and deterministic; every frontend is a client.** Gameplay code under `GameSession` is single-threaded `RefCounted` logic with zero UI, scene, or thread knowledge (`TR-sim-001`). Bounded concurrency lives exclusively at the two documented boundaries: `BackgroundCall`'s single-job worker thread (`ADR-0006` D6) and `RatingService`'s off-process workers (`ADR-0003` D13/13a).
+2. **Every number is data and every number explains itself.** All gameplay values load from `assets/data/*.json` through frozen `GameData` (`ADR-0012`), and every derived character/cultivation total carries a `Breakdown` (`ADR-0013`) formatted by `LocaleFormat` in Presentation (`ADR-0010`, Pillar 2).
+3. **Dependencies point down, and cross-system rules go through one provider interface.** No system reads another system's records to compute a stat (`StatSheet`, `ADR-0013`); all player actions enter through `GameSession`, shipped UI reads stay behind `GameQuery`/`StateSnapshot`/`Advisor` (`ADR-0006`), and shared UTF-8 helpers live in Foundation `TextNorm` (`ADR-0010`).
+4. **Authored data and engine budgets are the truth (`#29` LLM parked).** The shipped game runs 100% offline on authored templates, chains, stories, quests, and visible budgets (`#29` LLM Game Master parked 2026-11-15). If an LLM narrator is ever unparked, it remains strictly bounded by `EventValidator` ("the LLM proposes; the engine disposes") and can never change an outcome outside engine budgets.
+5. **Full fights are rare, the world is cheap, and engine behavior is measured.** Player fights use `ADR-0001`; NPC-vs-NPC world duels use `ADR-0003` fight-based ratings (wars use `rating_clash`); `WorldTicker` targets `<= 150 ms/season` mean / `<= 250 ms` p99 (`ADR-0014`); and post-cutoff Godot 4.7 behavior is verified by empirical probes and release-export tests, never by memory.
 
 ## Open Questions
-- **Async LLM calls:** `HTTPRequest` on the main thread versus a worker thread. NOT SOURCEABLE from the engine
-  reference. Closed by ADR 8, after a spike.
-- **`duplicate(true)` versus `duplicate_deep()` on 4.7:** the 14 existing uses are unverified. Closed by the deferred
-  verification test.
-- **What leaves the save in version 4:** exactly which fixed-world data moves to authored files, and the version 3
-  migration. Closed by ADR 1.
-- **How long the debug terminal keeps its raw-access exemption:** until the Game UI ships, or permanently. Closed by
-  ADR 2.
-- **Platforms beyond Windows:** the only export preset is Windows; the concept mentions Steam but records no platform
-  decision. Closed before the first release checklist.
-- **Typed `Dictionary[K, V]`:** not covered by the engine reference, so unused. Revisit if the compiled-profile code
-  wants it.
+
+**Resolved since Version 1 (Closed 2026-11-29):**
+- **`duplicate(true)` vs `duplicate_deep()` on 4.7.1:** Closed (`godot-471-api-probes-2026-11-29.md` Probe #1; safe for pure JSON trees, `duplicate_deep()` reserved for nested `Resource`s).
+- **`SAVE_VERSION` 4 & what leaves the save:** Closed by `ADR-0011` (`SAVE_VERSION = 3` retained with fail-closed `w_meta` gates; full live `WorldDB` tables saved while static continent/history/tree stay in `assets/data`).
+- **Debug terminal raw-access exemption duration:** Closed by `ADR-0006` D5 (permanent exemption; never sets the standard for Game UI).
+- **Async LLM calls (`HTTPRequest` vs worker thread):** Closed / Parked (`#29` LLM Game Master parked 2026-11-15; `TR-llm-001`/`002` deprecated).
+- **Windows Desktop release export preset:** Closed (`[preset.1] "Windows Desktop"` configured in `export_presets.cfg` and `project.yaml`, verified `2026-11-29`).
+- **Typed `Dictionary[K, V]`:** Closed (unused across all boundaries; plain `Dictionary` / `Array` standardized in `ADR-0006`, `ADR-0012`, `ADR-0013`).
+
+**Remaining Phase C / Pre-Release Open Items:**
+- **`WorldTicker` performance optimization (`~459 ms` → `<= 150 ms` mean / `<= 250 ms` p99):** Tracked as a Milestone 0 Track 2 profiling & optimization gate (`ADR-0014`).
+- **`ADR-0003` Decision 13a release-export worker dispatch:** Replace `-s` in `RatingWorkerPool.begin()` with `-- --rating-worker` bootstrap user-arg dispatch + `TTD_RATING_WORKER=1` recursion guard, and re-verify `[preset.1] "Windows Desktop"` export with ratings enabled (Milestone 0 Track 2).
+- **`ADR-0005` desktop QA validation gates:** Run the visible-window release-export tooltip demo (`1280x720` and `1920x1080`) and NVDA/Narrator screen-reader announcement verification before Pre-Production closeout.
+- **`TR-dao-001` (`#39` The Way — 94-Way ~150-node graph architecture):** Deferred to Milestone 3 (`Alpha`), alongside `#38` Audio (Full Vision, separate thread).
+- **Platforms beyond Windows:** `[preset.1] "Windows Desktop"` is the only release export preset today; Linux/macOS targets must be decided before the first release checklist.
+- **Wave 3 `/architecture-review` & `/create-control-manifest`:** Refresh `docs/architecture/requirements-traceability.md`, register any new Foundation/Localization TRs in `docs/architecture/tr-registry.yaml`, and generate `docs/architecture/control-manifest.md` from all 14 Accepted ADRs.

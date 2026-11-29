@@ -1,19 +1,22 @@
 # ADR-0006: GameSession Facade and Frontend Rule
 
 ## Status
-Proposed
+Accepted (2026-11-29, user ruling A2, accepted together with ADR-0005; TD-ADR & godot-specialist validated 2026-11-29; Track 2 code-hardening items tracked under Implementation Notes)
 
 ## Date
 2026-11-22
 
 ## Last Verified
-2026-11-22
+2026-11-29 (against Godot 4.7.1 empirical Probe #1 in `production/qa/evidence/tech-setup/godot-471-api-probes-2026-11-29.md` and ratified GDDs `#2`, `#3`, `#4`, `#5`, `#34`, `#35`, `#36`)
 
 ## Decision Makers
 The user (the facade and the terminal exemption, 2026-11-13; "query module", "one job, nothing read meanwhile",
-"pure peek, refresh in actions", "events in the result" and "revise all", 2026-11-22), with the assistant drafting;
-reviewed by godot-specialist (one blocking issue, resolved by decision 6) and technical-director (TD-ADR: CONCERNS;
-both blocking concerns resolved by decisions 1 and 7, the rest folded in).
+"pure peek, refresh in actions", "events in the result" and "revise all", 2026-11-22; 2026-11-29 ratifications of
+`#3` OQ #6 Option B `WorldDB` UI ban, `#36` OQ-1 Option C & OQ-2 Option A permanent terminal exemption + `GameQuery`
+decoupling, `#2` OQ-2 structured Breakdown caching, `#35` Q3a/A3 3-module read-only boundary, and `#4`/`#5` TurnController
+& off-thread save/shutdown fixes), with the assistant drafting; reviewed by godot-specialist (one blocking issue,
+resolved by decision 6) and technical-director (TD-ADR: CONCERNS; both blocking concerns resolved by decisions 1 and 7,
+the rest folded in).
 
 ## Summary
 Every frontend (the debug terminal, the Game UI) talks to the headless simulation through `GameSession`, but the rule
@@ -31,18 +34,18 @@ in each action's result; and the debug terminal still exempt.
 | **Domain** | Core (scripting architecture; threading) |
 | **Layer** | Presentation (the application facade and the Guidance reads, `docs/architecture/architecture.md` Module Ownership) |
 | **Knowledge Risk** | LOW for the facade (plain `RefCounted` GDScript); MEDIUM for the threading rule: the engine reference has nothing on `Thread`, `Mutex`, `call_deferred` or signals across threads (godot-specialist grep, 2026-11-22) |
-| **References Consulted** | `docs/engine-reference/godot/VERSION.md`, `breaking-changes.md`, `deprecated-apis.md`, `current-best-practices.md` |
-| **Post-Cutoff APIs Used** | None |
-| **Verification Required** | (1) `RefCounted` session objects made on the main thread and used by one worker thread at a time are safe: NOT SOURCEABLE; the one-job rule is what guarantees single access. (2) A GDScript runtime error inside a job's Callable makes `BackgroundCall.finish()` return `null`: NOT SOURCEABLE; **checked 2026-11-22 on 4.7.1** (a probe script hit an invalid key inside the job: `finish()` returned `Nil`), and the frontend treats any non-Dictionary result as a failed action. (3) `Dictionary.duplicate(true)` gives a deep copy of nested Dictionaries and Arrays on 4.7 (the master architecture's deferred `.duplicate(true)` vs `duplicate_deep()` check, moved here because `GameQuery` relies on it): NOT SOURCEABLE; the `GameQuery` copy test mutates a nested value. |
+| **References Consulted** | `docs/engine-reference/godot/VERSION.md`, `breaking-changes.md`, `deprecated-apis.md`, `current-best-practices.md`, `production/qa/evidence/tech-setup/godot-471-api-probes-2026-11-29.md` (Probe #1) |
+| **Post-Cutoff APIs Used** | None (pure-JSON `GameQuery` copies use `Dictionary.duplicate(true)` / `Array.duplicate(true)`; Godot 4.5+ `duplicate_deep()` is reserved for nested `Resource` subresources and not used across the JSON-only `GameQuery` boundary) |
+| **Verification Required** | (1) `RefCounted` session objects made on the main thread and used by one worker thread at a time are safe: NOT SOURCEABLE; the one-job rule is what guarantees single access. (2) A GDScript runtime error inside a job's Callable makes `BackgroundCall.finish()` return `null`: NOT SOURCEABLE; **checked 2026-11-22 on 4.7.1** (a probe script hit an invalid key inside the job: `finish()` returned `Nil`), and the frontend treats any non-Dictionary result as a failed action. (3) **RESOLVED / VERIFIED 2026-11-29 on Godot 4.7.1 (`godot-471-api-probes-2026-11-29.md`, Probe #1):** `Dictionary.duplicate(true)` and `Array.duplicate(true)` cleanly deep-copy 3-level nested JSON containers (`{a: [{b: 1, c: {d: [10, 20]}}]}`) without mutating the source (equivalent to `duplicate_deep(Resource.DEEP_DUPLICATE_NONE)`), while `duplicate_deep(deep_subresources_mode := 1)` also exists on `Dictionary`, `Array`, and `Resource` for duplicating nested `Resource` subresources (not used across the pure-JSON `GameQuery` boundary). The former `NOT SOURCEABLE` `.duplicate(true)` open risk is **retired**. |
 
 ## ADR Dependencies
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0002 (random streams: one session stream; Accepted). ADR-0003 decision 13 (the background rating batch works on its own snapshot; Accepted). ADR-0005 (the tooltip layer's `busy` guard, one of the read paths decision 5 relies on; Proposed). ADR-0005 and this ADR depend on each other: 0005's greybox exemption ends here, and this ADR's "nothing read during a job" relies on 0005's guard for tooltips; they can be Accepted together. |
-| **Enables** | Required ADR #9 (Game UI framework). Every window spec (person, sect, trade, abode) builds on `GameQuery`. |
+| **Depends On** | **ADR-0002** (random streams: one session stream; Accepted). **ADR-0003** decision 13 (the background rating batch works on its own snapshot; Accepted). **ADR-0010** (`docs/architecture/adr-0010-string-externalization.md`, `src/core/text_norm.gd` `TextNorm.fold()` replacing `src/ui/` `WorldDB.fold()` calls, plus `LocaleFormat`/`Loc`; Accepted). **ADR-0012** (`docs/architecture/adr-0012-data-driven-config-and-registry.md`, lock-free recursively frozen `GameData` shared safely across `BackgroundCall` and main UI thread; Accepted). **ADR-0013** (`docs/architecture/adr-0013-stat-sheet-and-provider-interface.md`, ephemeral `StatSheet` lifecycle and structured `Breakdown.to_dict().steps` contract; Accepted). |
+| **Enables** | **ADR-0005** (`docs/architecture/adr-0005-tooltip-layer.md`, Tooltip Layer, Accepted — `TooltipLayer.busy` implements `ADR-0006` Decision 6's "nothing read during a job" guard and tooltip Callables read strictly through `StateSnapshot` / `Advisor` / `GameQuery`). **ADR-0007** (`docs/architecture/adr-0007-frontend-block-in-saves.md`, Accepted — amended 2026-11-29 for pre-job `"frontend"` snapshot + off-thread write). **ADR-0011** (`docs/architecture/adr-0011-save-format-and-worlddb-persistence.md`, Accepted — off-main-thread save/load/shutdown and pre-mutation validation). Game UI (#37) screens and windows (every window spec — person, sect, trade, abode — builds on `GameQuery`). |
 | **Blocks** | The real windows of the Game UI (#37): they must not be built on direct reads. |
-| **Ordering Note** | Migration Plan order: the power-read fix and the deferred-safety test come before the greybox migration. |
+| **Ordering Note** | Accepted together with `ADR-0005` on 2026-11-29 (user ruling A2; mutual operational coupling — `TooltipLayer.busy` implements `ADR-0006` Decision 6 while `ADR-0005` reads strictly through `GameQuery`/`StateSnapshot`/`Advisor`, listed under `Enables` to keep the ADR dependency graph acyclic); coordinate Milestone 0 Track 2 compliance fixes (`WorldDB` UI ban, `GameQuery -> TerminalViews` removal, `TurnController` guards, off-thread save & `old.shutdown()` reaping) with `ADR-0007`, `ADR-0010`, `ADR-0011`, `ADR-0012`, and `ADR-0013`. |
 
 ## Context
 
@@ -86,25 +89,36 @@ use_item, tree_allocate, set_slot, breakthrough …) and in `_pass_season`, so t
 actions give the same world.
 
 **2. `GameSession` has three kinds of method,** each doc comment saying which:
-- **Actions** (`## Action.`), one per player action (`cultivate`, `travel`, `choose`, `buy` …): return
-  `{ok: bool, lines: Array[String], events: Array, …}`, never throw, never print; `ok: false` leaves state unchanged;
-  every time-passing action goes through `_pass_season`.
-- **Jobs** (`## Job.`): `new_game`, `load_dict`, `to_dict` and `shutdown`. They do not take a turn but can be long, so
-  they follow the one-job rule like actions. `to_dict` finishes the in-flight rating batch before it saves (up to
-  about 50 s pressed back to back, ADR-0003), so saving runs off the main thread.
-- **Read methods** (`## Read-only.`): `clock_label`, `season_index`, `has_pending_event`, `teleport_fee`, `clue_lines`,
+- **Actions** (`## Action.`), one per player action (`cultivate`, `travel`, `choose`, `buy` …) plus the ratified stepped
+  multi-season turn protocol (`multi_begin`, `multi_step`, `multi_continue`, `multi_end` — `design/gdd/time-and-turn.md`
+  Rules 7 & 15): return `{ok: bool, lines: Array[String], events: Array, …}`, never throw, never print; `ok: false`
+  leaves state unchanged; every time-passing action goes through `_pass_season`. Transient stepped bulk handles
+  (`_multi_run`, `_bulk_left`, `_bulk_share`) are released by `multi_end()` inside `to_dict()` and `shutdown()` without
+  cancelling any persisted `seal_phu_bao` `sealing_job`.
+- **Jobs** (`## Job.`): `new_game`, `load_dict`, `to_dict`, `shutdown`, and `run`. They do not take a single instant
+  action or can be long, so they follow the one-job rule like actions. `to_dict` finishes the in-flight rating batch
+  before it saves (up to about 50 s pressed back to back, ADR-0003), so saving and `old.shutdown()` teardown run off
+  the main thread (Decision 6, `ADR-0007`, `ADR-0011`).
+- **Read methods** (`## Read-only.`): `clock_label`, `season_index`, `has_pending_event`, `has_pending_mercy`,
+  `is_life_over`, `pending_blocker` (returning `{kind, title, reason}` in strict precedence
+  `life_over → perk_pick → event → mercy → none`, `time-and-turn.md` Rules 2 & 15–16), `teleport_fee`, `clue_lines`,
   `abode_lines`, `work_lines`, `array_lines`, `ratings_on`, `player_power`, `power_of_person`, `death_lines`,
-  `place_density`, `tree_starts`, `talisman_available`, `local_density`, `sheet`. `sheet()` builds a fresh `StatSheet`
-  on each call (a frontend may read it, and must not keep one across a job); because it is rebuilt each time, a
-  screen calls it once per refresh, not per readout.
+  `place_density`, `tree_starts`, `talisman_available`, `local_density`, `sheet`.
+  - **`StatSheet` & `Breakdown` caching discipline (Amended 2026-11-29 — `#2` OQ-2, `#35` A3, `ADR-0013`):** `sheet()`
+    builds a fresh ephemeral `StatSheet` on each call (never kept across a job or shared across threads). Screens and
+    tooltips **must build `StatSheet` and `Breakdown` once per refresh** (or cache structured payloads in non-serialized
+    `GameSession._read_cache` keyed by monotonic `state_revision`, with zero `static var` caches on `Advisor` /
+    `GameQuery`), **never per hover frame** (retiring the per-hover-frame `GameQuery.breakdown()` rebuild at
+    `game_query.gd:249` in Milestone 0 Track 2).
 - Methods that are neither are **internal** and a frontend never calls them: `start_event`, `meet`, `sync_player`,
-  `event_context`, `migrate_tree_record`, `prune_removed_tree_nodes`. `sect_status()` uses the action shape for a read;
-  it is split into a read method `sect_lines()` (Migration Plan).
+  `event_context`, `migrate_tree_record`, `prune_removed_tree_nodes`. `sect_status()` was split into read method
+  `sect_lines()`.
 
-**3. `GameQuery` holds every other read.** A new module beside `StateSnapshot` and `Advisor` in the Guidance layer
-(`src/gameplay/session/game_query.gd`): static functions that take the session and return **deep copies** built for
-the purpose, never a `WorldDB` record or a live service object. It is the one place a frontend's reads meet `db`,
-`player` and the services, and it grows by need, screen by screen. It starts with what the greybox reads today:
+**3. `GameQuery` holds every other read.** A module beside `StateSnapshot` and `Advisor` in the `#35` Guidance layer
+(`src/gameplay/session/game_query.gd`, `design/gdd/guidance-layer.md` Rule 1): static functions that take the session
+and return **deep copies** built for the purpose, never a `WorldDB` record or a live service object. It is the one place
+a frontend's reads meet `db`, `player` and the services, and it grows by need, screen by screen. It starts with what the
+greybox reads today:
 
 | Function | Returns |
 |---|---|
@@ -117,30 +131,66 @@ the purpose, never a `WorldDB` record or a live service object. It is the one pl
 | `has_clues(s)` | whether there are clue search areas to show |
 | `pending_event(s)` | a copy of the pending event (title, text, choices) or `{}` |
 | `market_lines(s, place_id)` | the market's goods there as display lines (stand-in until the trade window) |
-| `breakdown(s, what)` | `{total, lines}` of a derived number: `"rate"`, `"lifespan"` |
+| `breakdown(s, what)` | structured `Breakdown.to_dict()` (`{label, total, steps}` with `lo`/`hi`/`bound_kind`/`clamped_side`/`pct` per `ADR-0005`/`ADR-0013`) cached per refresh — never rebuilt per hover frame |
 | `level_requirement(s)` / `travel_factor(s)` | the cultivation bar's full mark; the player's travel speed factor |
-| `place_lines(s, id)` / `sheet_lines(s)` | display lines for the stand-in panels (from the terminal's views), removed when their windows are designed |
+| `place_lines(s, id)` / `sheet_lines(s)` | stand-in display lines removed/replaced by pure `GameQuery` data without `TerminalViews`/`TerminalIO` coupling (Decision 4) |
 
-`StateSnapshot` and `Advisor` follow the same rules: `Advisor.best_pill()` returns a copy. `Advisor.choice_odds()`
-runs keyed trial fights (their own seeded stream, the session stream untouched) on the caller's thread; it is allowed
-as a read and its cost is noted (Performance Implications).
+`StateSnapshot` and `Advisor` follow the same rules: `Advisor.best_pill()` and `Advisor.herb_ground_for()` (`GL-B05`)
+return deep copies, never live `WorldDB` records. `Advisor.choice_odds()` runs keyed trial fights (their own seeded
+stream, the session stream untouched) for **Foreseen** fights (off-thread via `BackgroundCall` and cached in ephemeral
+`GameSession._read_cache`, `guidance-layer.md` Rule 5) and `O(1)` qualitative `#44` rating bands for Ambush/Blind fights.
 
-**4. The frontend rule.** A shipped frontend (the Game UI, `src/ui/`) calls `GameSession` actions, jobs and read
-methods, and reads through `StateSnapshot`, `Advisor` and `GameQuery`, nothing else: no other session member, no
-`WorldDB` or service object, and none of the debug terminal's code (`TerminalViews`, `TerminalIO`). A scan test
-(`tests/integration/ui/ui_frontend_rule_test.gd`) checks every `session.<member>` in `src/ui/` against the allowlist
-of decision 2's actions, jobs and read methods, and fails on the terminal's names.
+**4. The frontend rule & Guidance 3-module boundary (Amended 2026-11-29 — `#3` OQ #6 Option B & `#36` OQ-2 Option A).**
+- **Shipped Game UI (`src/ui/`):** Calls only Decision 2's allowlisted `GameSession` actions, jobs and read methods, and
+  reads through the `#35` Guidance 3-module read-only boundary (`StateSnapshot`, `Advisor`, `GameQuery`), nothing else:
+  no direct session member reads (such as `_session.life_over` or `session.db`), no `WorldDB` or service object, and
+  none of the debug terminal's code (`TerminalViews`, `TerminalIO`).
+- **Formal `"WorldDB"` ban in `src/ui/` (`#3` OQ #6 Option B, ratified 2026-11-29):** `tests/integration/ui/ui_frontend_rule_test.gd`
+  checks every `session.<member>` in `src/ui/` against Decision 2's allowlist and **`BANNED_NAMES` must include
+  `"WorldDB"`** alongside `"TerminalViews"` and `"TerminalIO"`. In Milestone 0 Track 2, all `8` shipped UI scripts
+  (`19` lines / `20` call expressions: `dao_do_screen.gd`, `codex_window.gd`, `inventory_window.gd`, `news_window.gd`,
+  `places_panel.gd`, `rankings_window.gd`, `relationships_window.gd`, `wiki_window.gd`) migrate off `WorldDB.fold()`
+  onto neutral `src/core/text_norm.gd` (`TextNorm.fold()`, `ADR-0010`), keeping `WorldDB.fold()` only as a thin
+  delegating wrapper for non-UI callers.
+- **Zero reverse `GameQuery -> TerminalViews`/`TerminalIO` coupling (`#36` OQ-2 Option A & `#35` `GL-B06`, ratified
+  2026-11-29):** No file in `src/gameplay/` — including the `#35` Guidance 3-module read-only boundary (`Advisor`,
+  `StateSnapshot`, `GameQuery`) — may reference `src/debug_terminal/` (`TerminalViews`, `TerminalIO`, `TerminalApp`) or
+  any `Node`/UI class. Milestone 0 Track 2 removes all `4` reverse calls in `src/gameplay/session/game_query.gd`
+  (`lines 69, 290, 470, 1518` on current HEAD — `66, 287, 467, 1515` at `1f0a5fda`: `TerminalViews.person_line`,
+  `TerminalViews.stat_block`, `TerminalViews.sheet` + `TerminalIO.new()`, and `TerminalViews.next_points_line`) by
+  extracting pure data helpers into `GameQuery` / `DaoDoTree`, and guards `src/gameplay/` mechanically against terminal
+  imports.
 
-**5. The terminal exemption stays.** The debug terminal (`src/debug_terminal/`) is a debug and cheat tool: it may read
-and write the session's members directly, and it does not set the standard for the Game UI (user decision
-2026-11-13).
+**5. The terminal exemption is permanent (Ratified 2026-11-29 — `#36` OQ-2 Option A & OQ-1 Option C).** The debug
+terminal (`src/debug_terminal/`) is permanently retained as a **hybrid dev/QA + targeted headless verification and
+automation tool** (`design/gdd/debug-terminal.md` OQ-1 Option C, without requiring 1:1 Game UI screen parity). Its
+raw-access exemption is **permanent** (author ratification 2026-11-29, `#36` OQ-2 Option A): it may read and write
+`GameSession`'s members directly and connect to session signals, and it does not set the boundary standard for the
+shipped Game UI.
 
-**6. Threading.** A frontend runs **at most one action or job at a time**, off the main thread (`BackgroundCall`), so
-the screen keeps drawing. **While it runs, the frontend reads nothing from the session**: no read method, no Guidance
-read, no `StatSheet` it kept from before; the HUD turns inert (hud.md, The turn) and the tooltip layer's `busy` guard
-is on (ADR-0005). A result that is not a Dictionary is a failed action (Verification Required 2). The job's owner calls
-`BackgroundCall.finish()` before it is freed (on `NOTIFICATION_PREDELETE` and the window's close request). ADR-0003's
-background rating batch is not a session job: it works on its own snapshot (ADR-0003 decision 13).
+**6. Threading, `TurnController`, and Off-Thread Save/Teardown Compliance (Amended 2026-11-29).** A frontend runs **at
+most one action or job at a time**, off the main thread (`BackgroundCall`), so the screen keeps drawing. **While it
+runs, the frontend reads nothing from the session**: no read method, no Guidance read, no `StatSheet` it kept from
+before; the HUD turns inert (hud.md, The turn) and the tooltip layer's `busy` guard is on (ADR-0005). A result that is
+not a Dictionary is a failed action (Verification Required 2). The job's owner calls `BackgroundCall.finish()` before it
+is freed (on `NOTIFICATION_PREDELETE` and the window's close request). ADR-0003's background rating batch is not a
+session job: it works on its own snapshot (ADR-0003 decision 13). Milestone 0 Track 2 closes three live compliance gaps:
+- **`TurnController` (`src/ui/turn/turn_controller.gd`, `design/gdd/time-and-turn.md` Rule 15):**
+  1. `button_label()` **must** check `if resolving:` **first** and read **nothing** from `_session` while a job is
+     running (fixing the live line-88 `_session.has_pending_event()` race).
+  2. `gate()` **must** enforce every `hud.md:544-549` inhibitor in order (`resolving` → `multi_run_active` →
+     `post_turn_pending` / `end_turn_cooldown` → `window_open` → `_session.is_life_over()` →
+     `_session.pending_blocker()` [`perk_pick` / `event` / `mercy`] → `check_focus` → `checking_preview` → `can_do`),
+     never reading mutable `_session.life_over` directly.
+  3. `after_turn(result, here_id)` resets `focus_yield_pct = 100` **only** when `bool(result.get("ok", false)) == true`.
+- **Off-main-thread save (`design/gdd/save-load.md` Rule 12, `ADR-0007`, `ADR-0011`):** `MapScreen` snapshots a deep
+  copy of the ADR-0007 `"frontend"` block and sidecar metadata on the main thread *before* starting the save job; the
+  worker job runs `session.to_dict()` + `"frontend"` attach + `JSON.stringify` + `SaveStore.write()` + sidecar write +
+  `_save_rows()` off the main thread (eliminating main-thread multi-MB serialization and disk I/O hitches).
+- **Off-main-thread `old.shutdown()` & thread reaping (`save-load.md` Rule 12, `ADR-0011`):** Replacing `session` on
+  load or new game runs `old.shutdown()` off the main thread, tracks every pending shutdown `Thread`, reaps completed
+  handles periodically in `_process()`, and joins both active `_job` (shutting down any newly returned `out.session`)
+  and all remaining pending shutdown threads on `NOTIFICATION_WM_CLOSE_REQUEST` / `NOTIFICATION_PREDELETE`.
 
 **7. Events travel in the result.** What a frontend reacts to (a breakthrough, the end of a life, later others) is in
 the action's result as `events: [{kind, …}]`, and the frontend acts on it after the job ends. The session's signals
@@ -165,21 +215,28 @@ job's thread, and **a shipped frontend does not connect to them**.
 ```gdscript
 # GameSession: actions (## Action.)
 func cultivate(seasons: int) -> Dictionary          # {ok, lines, events, ...}; also travel, choose, buy, equip ...
+func multi_begin(kind: String, params: Dictionary) -> Dictionary   # stepped multi-season handle (closed_door, travel, retreat_until_ripe, seal_phu_bao)
+func multi_step() -> Dictionary
+func multi_continue() -> Dictionary
+func multi_end(opts: Dictionary = {}) -> Dictionary  # releases transient bulk handle only; keeps persisted sealing_job
 # GameSession: jobs (## Job.) — one at a time, off the main thread
 func new_game(seed_v: int, spec: Dictionary) -> Dictionary
 func load_dict(d: Dictionary) -> Dictionary
-func to_dict() -> Dictionary                        # finishes the in-flight rating batch first
-func shutdown() -> void
+func to_dict() -> Dictionary                        # finishes the in-flight rating batch first; off-thread with SaveStore.write()
+func shutdown() -> void                             # runs off-thread on session replacement; reaped in _process() / close
 # GameSession: read methods (## Read-only.) — never change to_dict() or the RNG state
 func has_pending_event() -> bool
+func has_pending_mercy() -> bool
+func is_life_over() -> bool
+func pending_blocker() -> Dictionary                # {kind, title, reason}: life_over -> perk_pick -> event -> mercy -> none
 func clock_label() -> String
 func player_power() -> Dictionary                   # a peek: the stored rating, "?" when stale or provisional
-func sheet() -> StatSheet                           # fresh per call; never kept across a job
+func sheet() -> StatSheet                           # fresh per call; build once per refresh, never per hover frame or across a job
 # Signals: terminal and tests only; a shipped frontend reads result.events instead
 signal life_ended(summary: Dictionary)
 signal breakthrough_succeeded(realm_index: int)
 
-# GameQuery (src/gameplay/session/game_query.gd): static, read-only, deep copies
+# GameQuery (src/gameplay/session/game_query.gd): static, read-only, deep copies, zero TerminalViews/TerminalIO coupling
 static func clock(s: GameSession) -> Dictionary
 static func player(s: GameSession) -> Dictionary
 static func here(s: GameSession) -> Dictionary
@@ -190,7 +247,7 @@ static func route_seasons(s: GameSession, dest_id: String) -> float
 static func has_clues(s: GameSession) -> bool
 static func pending_event(s: GameSession) -> Dictionary
 static func market_lines(s: GameSession, place_id: String) -> Array
-static func breakdown(s: GameSession, what: String) -> Dictionary   # {total, lines}
+static func breakdown(s: GameSession, what: String) -> Dictionary   # structured Breakdown.to_dict() (ADR-0005 / ADR-0013); cached per refresh
 static func level_requirement(s: GameSession) -> float
 static func travel_factor(s: GameSession) -> float
 static func place_lines(s: GameSession, place_id: String) -> Array
@@ -207,18 +264,28 @@ func sect_lines() -> Array                          # ## Read-only. (the read ha
 - A read **must never** run fights on the session stream or a rating panel; keyed trial fights on their own stream are
   allowed.
 - Rating sync and refresh **must** happen inside actions (after a build or realm change, and in `_pass_season`).
-- A shipped frontend **must** reach the simulation only through decision 2's allowlisted methods and the Guidance
-  reads; it **must never** name another session member, a `WorldDB` or service object, `TerminalViews` or
-  `TerminalIO`.
-- `GameQuery`, `StateSnapshot` and `Advisor` **must** return deep copies, never a `WorldDB` record or live object.
+- A shipped frontend (`src/ui/`) **must** reach the simulation only through Decision 2's allowlisted methods and the
+  `#35` Guidance 3-module read-only boundary (`StateSnapshot`, `Advisor`, `GameQuery`); it **must never** name another
+  session member, `WorldDB` (`"WorldDB"` enforced in `ui_frontend_rule_test.gd` `BANNED_NAMES`; text folding routes
+  through `src/core/text_norm.gd` `TextNorm.fold()`, `ADR-0010`), a service object, `TerminalViews`, or `TerminalIO`.
+- `GameQuery`, `StateSnapshot`, and `Advisor` **must** return deep copies (never a live `WorldDB` record or service
+  object), **must** stay stateless `static func` modules (ephemeral memoization lives strictly in non-serialized
+  `GameSession._read_cache` keyed by `state_revision`), and **must never** call `TerminalViews`, `TerminalIO`, or any
+  `src/debug_terminal/` / `src/ui/` class.
+- Frontends **must** build `StatSheet` / `Breakdown` payloads once per refresh (or read cached structured `Breakdown`
+  results from `GameSession._read_cache`), **never** per hover frame (`ADR-0005`, `ADR-0013`).
 - A new read a screen needs **must** be added to `GameQuery` with a unit test, not read in the screen.
 - Every `GameSession` method **must** carry `## Action.`, `## Job.` or `## Read-only.`, or be internal; a method that
   both reads for the UI and acts is split.
 - A frontend **must** run at most one action or job at a time and **must not** read anything from the session while
-  it runs; it **must** treat a non-Dictionary result as a failure and call `finish()` before freeing the job.
+  it runs (including `TurnController.button_label()`); it **must** treat a non-Dictionary result as a failure, run
+  `SaveStore.write()` and `old.shutdown()` off the main thread (`ADR-0007`, `ADR-0011`), reap finished shutdown
+  threads in `_process()`, and join `_job` and all pending shutdown threads before close/free.
 - A shipped frontend **must not** connect to session signals; it acts on `result.events`.
-- Gameplay code **must never** reference a frontend, a `Node` or a scene.
-- The debug terminal is exempt from all of the above except the last.
+- Gameplay code (`src/gameplay/`) **must never** reference a frontend (`src/ui/`, `src/debug_terminal/`), a `Node`, or
+  a scene.
+- The debug terminal (`src/debug_terminal/`) is **permanently exempt** from the frontend allowlist and threading rules
+  above (`#36` OQ-2 Option A, ratified 2026-11-29), except that gameplay code still never references the terminal.
 
 ## Alternatives Considered
 
@@ -277,8 +344,10 @@ func sect_lines() -> Array                          # ## Read-only. (the read ha
   tooltip layer's `busy` guard, and the scan test.
 - **A missed refresh point** leaves the shown power stale after some build change. Mitigation: the read-only test
   plus a test per build-changing action that the rating record is refreshed by the action.
-- **`Advisor.choice_odds()` is costly on the main thread** (24 trial fights per option). Mitigation: computed once
-  when the card opens and cached for the card's life.
+- **`Advisor.choice_odds()` is costly if run on the main thread** (24 trial fights per Foreseen option). Mitigation:
+  Foreseen trial fights run off-thread in `BackgroundCall` and are cached in ephemeral non-serialized
+  `GameSession._read_cache` keyed by `state_revision`, while Ambush/Blind fights use `O(1)` qualitative `#44` rating
+  bands (`design/gdd/guidance-layer.md` Rules 1 & 5).
 
 ## GDD Requirements Addressed
 
@@ -292,8 +361,11 @@ func sect_lines() -> Array                          # ## Read-only. (the read ha
 
 ## Performance Implications
 - **CPU**: Copies on each read: negligible for one record, a few milliseconds for every known place (about 100 in a
-  life); screens cache lists between turns. `sheet()` is rebuilt per call, so a screen calls it once per refresh.
-  `Advisor.choice_odds()` runs its trial fights once per card. The HUD no longer runs rating panels on refresh.
+  life); screens cache lists between turns. `sheet()` and structured `Breakdown` payloads are built once per refresh
+  (or cached in `GameSession._read_cache`), never per hover frame. `Advisor.choice_odds()` runs Foreseen 24-trial
+  fights off-thread via `BackgroundCall` and caches results per `(state_revision, choice, preset_hash)` while
+  Ambush/Blind previews are `O(1)`. The HUD no longer runs rating panels, multi-MB `SaveStore.write()`, or
+  `old.shutdown()` on the main thread.
 - **Memory**: Short-lived copies only.
 - **Load Time**: None.
 - **Network**: None.
@@ -314,24 +386,49 @@ func sect_lines() -> Array                          # ## Read-only. (the read ha
 7. Update ADR-0005 (its greybox exemption ends) and `docs/architecture/architecture.md` (Data Flow 1's "none of them
    crosses a thread boundary today" → decision 6; API Boundaries 1 → this ADR).
 
-## Implementation Notes (2026-11-22)
-- Built: the power reads are peeks (`RatingService.peek_person`); the sync, refresh and player panel run at the end
-  of the build-changing actions (`_sync_and_rate`: use_item, equip, nurture, unequip, learn, set_slot, breakthrough,
-  tree_allocate, tree_choose_start, choose, join_sect, promote, leave_sect); `GameSession.run(action)` hands back
-  `events`; every public method carries its mark; `sect_lines()`; `Advisor.best_pill()` copies; `GameQuery`; the
-  greybox migrated (`TurnController.after_turn(result, here_id)`); the allowlist scan (seen failing on a planted
+## Implementation Notes (2026-11-22; Amended 2026-11-29)
+- Built (2026-11-22): the power reads are peeks (`RatingService.peek_person`); the sync, refresh and player panel run at
+  the end of the build-changing actions (`_sync_and_rate`: use_item, equip, nurture, unequip, learn, set_slot,
+  breakthrough, tree_allocate, tree_choose_start, choose, join_sect, promote, leave_sect); `GameSession.run(action)`
+  hands back `events`; every public method carries its mark; `sect_lines()`; `Advisor.best_pill()` copies; `GameQuery`;
+  the greybox migrated (`TurnController.after_turn(result, here_id)`); the allowlist scan (seen failing on a planted
   `session.db`); `tests/unit/session/session_reads_test.gd` (seen failing on the old `player_power`).
-- Not yet done: the UI-driven against headless replay comparison (Validation Criteria 4).
+- Tracked for Milestone 0 Track 2 (2026-11-29 amendments):
+  1. Add `"WorldDB"` to `tests/integration/ui/ui_frontend_rule_test.gd` `BANNED_NAMES` and migrate all `8` UI scripts
+     (`19` lines / `20` expressions) off `WorldDB.fold()` onto `src/core/text_norm.gd` (`TextNorm.fold()`, `ADR-0010`).
+  2. Remove all `4` reverse `GameQuery -> TerminalViews`/`TerminalIO` calls (`src/gameplay/session/game_query.gd:69,
+     290, 470, 1518` — `66, 287, 467, 1515` at `1f0a5fda`, `GL-B06`) and fix `Advisor.herb_ground_for()` live-record
+     leak (`GL-B05`).
+  3. Add `is_life_over()`, `pending_blocker()`, `has_pending_mercy()` (allowlisted), and stepped `multi_begin` /
+     `multi_step` / `multi_continue` / `multi_end`; cache `StatSheet` / structured `Breakdown` per refresh instead of
+     per hover frame (`game_query.gd:249`).
+  4. Fix `TurnController` compliance (`button_label()` `if resolving:` first, complete `gate()` inhibitors without
+     reading `_session.life_over`, `after_turn()` resetting `focus_yield_pct` only on `ok == true`), move
+     `SaveStore.write()` + sidecar write off the main thread (`ADR-0007`, `ADR-0011`), and run/reap `old.shutdown()`
+     off the main thread on load, new game, and window close.
+  5. Complete the UI-driven against headless replay comparison (Validation Criteria 4).
 
 ## Validation Criteria
 - `tests/unit/session/session_reads_test.gd` passes (and was seen failing on the old `player_power`).
-- `tests/integration/ui/ui_frontend_rule_test.gd` passes on `src/ui/` and fails on a planted member read.
-- `GameQuery` unit tests prove deep copies (a nested change leaves the `WorldDB` record unchanged).
+- `tests/integration/ui/ui_frontend_rule_test.gd` passes on `src/ui/` (including `"WorldDB"` in `BANNED_NAMES` and zero
+  `src/gameplay/ -> src/debug_terminal/` reverse calls) and fails on a planted member or `WorldDB` read.
+- `GameQuery` unit tests prove deep copies (a nested change leaves the `WorldDB` record unchanged; Godot 4.7.1
+  `Dictionary.duplicate(true)` / `Array.duplicate(true)` deep-copy semantics empirically verified in Probe #1,
+  2026-11-29).
 - A UI-driven and a headless run of the same seed and actions give the same `to_dict()` (the greybox demo's actions
   replayed headless).
 - The greybox demo passes its real-input checks at 1280×720 and 1920×1080 after the migration.
 
 ## Related
 - `docs/architecture/architecture.md` (Module Ownership, Data Flow 1–2, API Boundaries 1, Required ADRs #2)
-- ADR-0002 (random streams), ADR-0003 (background rating batch), ADR-0005 (tooltip layer; its exemption)
-- `design/ux/hud.md` (The turn), `src/ui/turn/background_call.gd`, `src/gameplay/session/`
+- `docs/architecture/adr-0002-random-streams.md`, `docs/architecture/adr-0003-fight-based-power-ratings.md`,
+  `docs/architecture/adr-0005-tooltip-layer.md`, `docs/architecture/adr-0007-frontend-block-in-saves.md`,
+  `docs/architecture/adr-0010-string-externalization.md` (`TextNorm.fold()` & `LocaleFormat`),
+  `docs/architecture/adr-0011-save-format-and-worlddb-persistence.md`,
+  `docs/architecture/adr-0012-data-driven-config-and-registry.md`,
+  `docs/architecture/adr-0013-stat-sheet-and-provider-interface.md`
+- `design/ux/hud.md` (The turn), `design/gdd/guidance-layer.md` (3-module boundary & `GL-B01..B09`),
+  `design/gdd/world-database.md` (OQ #6 Option B), `design/gdd/time-and-turn.md` (Rules 7 & 15),
+  `design/gdd/save-load.md` (Rule 12), `design/gdd/debug-terminal.md` (OQ-1 Option C, OQ-2 Option A)
+- `production/qa/evidence/tech-setup/godot-471-api-probes-2026-11-29.md` (Probe #1),
+  `src/ui/turn/background_call.gd`, `src/ui/turn/turn_controller.gd`, `src/gameplay/session/`

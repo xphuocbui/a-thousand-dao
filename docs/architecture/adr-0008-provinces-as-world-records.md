@@ -3,13 +3,16 @@
 ## Status
 Accepted (the user's decisions D1, D3, D4, D5, D6 and D7, 2026-11-24, and the same day's building decisions: one
 catalogue, three added kinds, prices instead of caps, prebuilt density as land; the user approved writing this ADR).
+Amended 2026-11-29 (errata reconciling Decision 10 `provinces_version` key name and Decision 4 / Key Interfaces
+`Provinces.season` signature against shipped code, `ADR-0011`, and `ADR-0014`).
 
 ## Date
 2026-11-24
 
 ## Last Verified
-2026-11-24 (Godot 4.7.1; read against `world_ticker.gd`, `game_session.gd` `load_dict`, `map_works.gd`, `sect_works.gd`,
-`map_production.gd`, `assets/data/world_provinces.json`)
+2026-11-29 (Godot 4.7.1; verified against `src/gameplay/world/provinces.gd:209`, `src/gameplay/world/world_ticker.gd:48`,
+`src/gameplay/world/world_builder.gd:120`, `src/gameplay/session/game_session.gd:3787`, `assets/data/provinces.json:4`,
+`assets/data/world_provinces.json`, `ADR-0011`, and `ADR-0014`)
 
 ## Decision Makers
 The user (D1, D3, D4, D5, D6, D7 in `production/plans/provinces-runtime.md`, and the building decisions, 2026-11-24),
@@ -76,7 +79,10 @@ updates, the economy reads per-region totals with access by distance, and shared
    access}`. It is saved and loaded with the rest of WorldDB.
 3. **Place link.** Every place record gets `province_id`. A lake (or any place a later map leaves outside) takes the
    province of its nearest land tile, lowest province id on a tie, fixed at world generation.
-4. **Tick (D1: one-season lag).** `Provinces.season(gd, db, year, season)` runs after `MapProduction.season` and before
+4. **Tick (D1: one-season lag).** `Provinces.season(gd, db, season_i = -1, year = 0) -> void` *(2026-11-29 erratum:
+   reconciled from the drafted `Provinces.season(gd, db, year, season)` to the shipped signature in
+   `src/gameplay/world/provinces.gd:209`, called as `Provinces.season(_gd, _db, season, year)` in
+   `src/gameplay/world/world_ticker.gd:48`, matching `ADR-0014`)* runs after `MapProduction.season` and before
    `WorldEconomy.season`. It reads only what is written earlier in the tick or last season, so sect orders and upkeep
    (paid in `WorldMoney`, after the economy) act at the next season's province step. Provinces rule 13 is amended to
    say so (a GDD delta for the user).
@@ -108,12 +114,17 @@ updates, the economy reads per-region totals with access by distance, and shared
 9. **Site growth (D5).** On a grade step the reserve keeps its fraction of the new maximum; a wilderness site with no
    matching building grows only after its holder builds the matching outpost in the wilderness slot. Nothing is placed
    at the start.
-10. **Old saves (D7: refuse).** Save meta gains `provinces_version` (`provinces.json`'s `schema_version`). A save
-    without it, or with another value, is refused by `load_dict` with the existing "cannot be loaded" message.
+10. **Old saves (D7: refuse).** Save meta (`w_meta`) gains `provinces_version` (`assets/data/provinces.json`'s
+    `provinces_version` — *2026-11-29 erratum: corrected from `schema_version` to match `assets/data/provinces.json:4`,
+    `src/gameplay/world/world_builder.gd:120`, `src/gameplay/session/game_session.gd:3787`, and `ADR-0011` Section 3.2*).
+    A save without it, or with another value, is refused by `load_dict` with the existing "cannot be loaded" message
+    (enforced fail-closed in `ADR-0011` Section 3.2, with `provinces_version >= 1` guarded at data load in `ADR-0012`).
 
 ### Key Interfaces
 - `Provinces.build(gd, db)`: world generation, after places.
-- `Provinces.season(gd, db, year, season) -> Array` (news lines).
+- `Provinces.season(gd, db, season_i: int = -1, year: int = 0) -> void` *(2026-11-29 erratum: reconciled from
+  `(gd, db, year, season) -> Array`; writes the contract onto province records directly, matching
+  `src/gameplay/world/provinces.gd:209`, `src/gameplay/world/world_ticker.gd:48`, and `ADR-0014`)*.
 - `Provinces.of_place(db, place_id) -> Dictionary`.
 - `GameQuery.province(id)` reads the live record (shared file, coordinated).
 
@@ -171,8 +182,7 @@ One pass over 705 provinces and 1,494 places a season; measured in Stage 1 again
 5 ms guess (D8).
 
 ## Migration Plan
-Saves: refused (decision 10). Data: `qi.layer2` and `qi.prebuilt` move to province buildings at world generation in
-Stage 2 (decision 6).
+Saves: refused (decision 10). Data: `qi.layer2` moves to province buildings at world generation in Stage 2 (decision 6; `qi.prebuilt` is **not** migrated and stays on each settlement as part of the land).
 
 ## Validation Criteria
 - Stage 1: the shadow identities of decision 5 as a property test over seeds; census and sim unchanged; the step timed.
@@ -181,4 +191,5 @@ Stage 2 (decision 6).
 
 ## Related
 `production/plans/provinces-runtime.md`; `design/gdd/provinces.md`; `design/gdd/regional-economy-trade.md`;
-ADR-0002; ADR-0006.
+ADR-0002; ADR-0006; ADR-0011 (`docs/architecture/adr-0011-save-format-and-worlddb-persistence.md`);
+ADR-0014 (`docs/architecture/adr-0014-world-scale-and-simulation-budget.md`).

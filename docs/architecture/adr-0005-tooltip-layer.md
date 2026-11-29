@@ -1,19 +1,20 @@
 # ADR-0005: Tooltip Layer
 
 ## Status
-Proposed. Conditions for Accepted: a screen-reader check of an open tooltip, and a release-export run of the tooltip
-demo steps (Validation Criteria).
+Accepted (2026-11-29, user ruling A2, accepted together with ADR-0006; TD-ADR & godot-specialist validated 2026-11-29; desktop release-export demo & NVDA/Narrator checks tracked as Track 2 / Pre-Production QA Validation Gates)
 
 ## Date
 2026-11-22
 
 ## Last Verified
-2026-11-22 (against Godot 4.7.1 in the greybox; see Engine Compatibility for what the engine reference does not cover)
+2026-11-29 (against Godot 4.7.1 empirical Probe #4 and release export probe; see `production/qa/evidence/tech-setup/godot-471-api-probes-2026-11-29.md` and `production/qa/evidence/tech-setup/export-probe-2026-11-29.md`)
 
 ## Decision Makers
 The user (the tooltip rules in `design/ux/hud.md`, approved 2026-11-22; "short ADR now" and "revise the ADR and make
-the small fixes", 2026-11-22), with the assistant drafting; reviewed by godot-specialist (no blocking issues) and
-technical-director (TD-ADR: CONCERNS, all addressed in this revision).
+the small fixes", 2026-11-22; 2026-11-29 ratifications of `#2` OQ-2 Option A structured `Breakdown` contract, `#34`
+Localization `LocaleFormat`/`Loc`, and Technical Setup ruling A2 on screen-reader check staging), with the assistant
+drafting; reviewed by godot-specialist (no blocking issues) and technical-director (TD-ADR: CONCERNS, all addressed in
+the 2026-11-22 revision).
 
 ## Summary
 The HUD's tooltips must nest, lock, be hovered into and be reachable from the keyboard and a screen reader, which
@@ -29,18 +30,18 @@ an injected clock) and a thin view (`TooltipLayer`), with every source carrying 
 | **Domain** | UI |
 | **Layer** | Presentation |
 | **Knowledge Risk** | HIGH (4.5–4.7 are past the model's training cutoff; VERSION.md) |
-| **References Consulted** | `docs/engine-reference/godot/VERSION.md`, `modules/ui.md`, `breaking-changes.md`, `deprecated-apis.md` |
-| **Post-Cutoff APIs Used** | 4.6 dual focus (`modules/ui.md`: hover is separate from keyboard focus). 4.5+ AccessKit `Control.accessibility_name` / `accessibility_description`: the reference names AccessKit support (`breaking-changes.md`) but not these properties, so they are NOT SOURCEABLE by name; checked present on 4.7.1 with `ClassDB`. |
-| **Verification Required** | (1) `Viewport.gui_get_hovered_control()`: NOT SOURCEABLE; present on 4.7.1 (`ClassDB.class_has_method`). (2) Hover follows the real OS cursor, not motion events pushed with `Viewport.push_input`: NOT SOURCEABLE; measured in the greybox 2026-11-22. (3) `gui_get_focus_owner()` returns the keyboard focus under 4.6 dual focus: NOT SOURCEABLE; the demo's Q / Tab / Esc focus checks pass on 4.7.1. (4) `_input` runs before GUI controls get a click, so `set_input_as_handled()` there consumes it: NOT SOURCEABLE; the demo's outside-click check passes. (5) The 4.5 recursive mouse-filter behaviour (`modules/ui.md`) is not switched on for the layer, whose IGNORE must not reach its STOP panels: the controlling property is not named in the reference (NOT SOURCEABLE); the panels take clicks in the demo. (6) AccessKit reads `LinkButton`s in an `HFlowContainer` and announces an opened tooltip: NOT SOURCEABLE, not checked (condition for Accepted). If announcements use `accessibility_live`, its 4.7 type is `AccessibilityServer.AccessibilityLiveMode` (`deprecated-apis.md`). (7) Release export: not checked (condition for Accepted). |
+| **References Consulted** | `docs/engine-reference/godot/VERSION.md`, `modules/ui.md`, `breaking-changes.md`, `deprecated-apis.md`, `production/qa/evidence/tech-setup/godot-471-api-probes-2026-11-29.md` (Probe #4), `production/qa/evidence/tech-setup/export-probe-2026-11-29.md` (§3d) |
+| **Post-Cutoff APIs Used** | 4.6 dual focus (`modules/ui.md`: hover is separate from keyboard focus). 4.5+ AccessKit (`AccessibilityServer` singleton, `Control.accessibility_name`, `Control.accessibility_description`, `Control.accessibility_live`) and 4.7 `AccessibilityServer.AccessibilityLiveMode` (`LIVE_OFF = 0`, `LIVE_POLITE = 1`, `LIVE_ASSERTIVE = 2`): **empirically verified on Godot 4.7.1** (`godot-471-api-probes-2026-11-29.md`, Probe #4; note `Control.accessibility_live` is typed `AccessibilityServer.AccessibilityLiveMode` even though `DisplayServer.AccessibilityLiveMode` remains for backward compatibility — always use `AccessibilityServer.LIVE_*`). **Critical 4.7.1 tri-state `int` gotcha (Probe #4):** `DisplayServer.accessibility_should_increase_contrast()`, `accessibility_should_reduce_animation()`, `accessibility_should_reduce_transparency()`, and `accessibility_screen_reader_active()` return **tri-state `int`** (`1` = enabled, `0` = disabled, `-1` = unsupported/headless), NOT `bool` — UI code MUST check `== 1` and **never** use GDScript truthiness (since `-1` is truthy). Guard `DisplayServer.ime_get_text()` with `DisplayServer.has_feature(DisplayServer.FEATURE_IME)` to avoid headless `ERROR` logs. |
+| **Verification Required** | (1) `Viewport.gui_get_hovered_control()`: NOT SOURCEABLE; present on 4.7.1 (`ClassDB.class_has_method`). (2) Hover follows the real OS cursor, not motion events pushed with `Viewport.push_input`: NOT SOURCEABLE; measured in the greybox 2026-11-22. (3) `gui_get_focus_owner()` returns the keyboard focus under 4.6 dual focus: NOT SOURCEABLE; the demo's Q / Tab / Esc focus checks pass on 4.7.1. (4) `_input` runs before GUI controls get a click, so `set_input_as_handled()` there consumes it: NOT SOURCEABLE; the demo's outside-click check passes. (5) The 4.5 recursive mouse-filter behaviour (`modules/ui.md`) is not switched on for the layer, whose IGNORE must not reach its STOP panels: the controlling property is not named in the reference (NOT SOURCEABLE); the panels take clicks in the demo. (6) AccessKit API surface (`AccessibilityServer.AccessibilityLiveMode`, `Control.accessibility_name` / `accessibility_description` / `accessibility_live`, and `DisplayServer.accessibility_*()` tri-state `int` returns): **empirically verified on 4.7.1 (2026-11-29, Probe #4)**; live NVDA/Narrator reading of `LinkButton`s in an `HFlowContainer` and opened-tooltip announcements is tracked as a **Track 2 / Pre-Production & Release QA Validation Gate** per user ruling A2 (2026-11-29) rather than blocking Technical Setup acceptance. (7) Release export (`Windows Desktop`, `build/windows/TenThousandDaos.console.exe`): export and headless smoke boot (`--ratings-off`) verified 2026-11-29 (`export-probe-2026-11-29.md`); visible desktop execution of the exported tooltip demo steps is tracked as a **Track 2 / Pre-Production & Release QA Validation Gate** per user ruling A2 (2026-11-29; see Validation Criteria) rather than blocking Technical Setup acceptance. |
 
 ## ADR Dependencies
 
 | Field | Value |
 |-------|-------|
-| **Depends On** | ADR-0006 (GameSession facade and frontend rule; Proposed). The two depend on each other and are accepted together (architecture review 2026-11-22). Earlier wording: every state-reading tip builds on Required ADR #2 (the `GameSession` facade and frontend rule, `docs/architecture/architecture.md`), which is in the "must decide before the next work that builds on it" tier and is not written; the greybox's tips run under a named exemption until it is (Implementation Guidelines). |
+| **Depends On** | **ADR-0006** (`docs/architecture/adr-0006-game-session-facade.md`, GameSession Facade and Frontend Rule; Accepted — accepted together with ADR-0005: ADR-0005's tooltip Callables read strictly through `StateSnapshot` / `Advisor` / `GameQuery` and `TooltipLayer.busy` implements ADR-0006 Decision 6's "nothing read during a job" guard). **ADR-0010** (`docs/architecture/adr-0010-string-externalization.md`, `Loc` / `LocaleFormat` localization formatting and `AccessibilityServer.AccessibilityLiveMode` accessibility wiring; Accepted). **ADR-0013** (`docs/architecture/adr-0013-stat-sheet-and-provider-interface.md`, `StatSheet` & `Breakdown` structured `to_dict().steps` contract; Accepted). |
 | **Enables** | Every later screen's tooltips (person, sect, trade, abode windows; the Đạo Đồ screen; the in-game wiki's links) |
 | **Blocks** | None (the layer is built; screens that add tooltips use it) |
-| **Ordering Note** | Required ADR #9 (Game UI framework, after the art bible) references this ADR rather than absorbing it. Fonts and the art bible's look come later; the layer takes its look from the theme. |
+| **Ordering Note** | `ADR-0010` (`docs/architecture/adr-0010-string-externalization.md`) and the Game UI framework (after the art bible) reference this ADR rather than absorbing it. Fonts and the art bible's look come later; the layer takes its look from the theme. Track 2 migrates Breakdown tooltip rows from plain-text `Breakdown.lines()` to structured `Breakdown.to_dict().steps` formatted via `LocaleFormat` / `Loc` (`ADR-0010`, `ADR-0013`). |
 
 ## Context
 
@@ -101,16 +102,26 @@ filter IGNORE) feeds the chain and draws it.
   focus was inside one, focus goes to where the lowest closing level came from (its parent's word or its source), else
   to `fallback_focus` (End turn).
 - **Views:** each level is a `PanelContainer` holding labels, an `HFlowContainer` of word labels and flat underlined
-  `LinkButton`s (one per highlighted word), the Breakdown lines at the 14 px detail size, and an "Open in wiki"
-  button; the first and last focusable controls wrap Tab. Levels are placed beside what they describe (the root beside
-  its source, each child beside its parent), inside `edge_margin`.
+  `LinkButton`s (one per highlighted word), the structured Breakdown rows at the `>= 14 px` detail size, and an "Open in
+  wiki" button; the first and last focusable controls wrap Tab. Levels are placed beside what they describe (the root
+  beside its source, each child beside its parent), inside `edge_margin`.
+- **Structured Breakdown rendering (Amendment 2026-11-29 — `#2` OQ-2 Option A, `ADR-0010`, `ADR-0013`):** Game UI
+  tooltips render structured `Breakdown.to_dict().steps` metadata (`op`, `label`, `value`, `after`, plus raw `lo`, `hi`,
+  `bound_kind`, `clamped_side`, `pct`, with `add_pct` keeping `"op": "x"` and custom `step_label` taking precedence over
+  generic `"clamp"`) formatted through `LocaleFormat` / `Loc` (`ADR-0010`, `design/gdd/localization.md` Rule 11 — e.g.
+  `×` / `→` / `−`, localized clamp bounds, per-row `accessibility_name`, no duplicate header). This replaces direct
+  `Breakdown._fmt` and plain-text `Breakdown.lines()` coupling in `src/ui/` (retiring monospaced `%-34s` ASCII
+  `"clamp [0..inf]"` / `"x"` / `"->"` rows in the Game UI). `Breakdown.lines()` and public `Breakdown.fmt()` are kept
+  strictly for the Debug Terminal (`#36`) and plain-text logs (`design/gdd/deterministic-sim-core.md` OQ-2).
 - **Coordinates:** positions are in the root canvas's layout coordinates. This holds because the screen sets the
   window's stretch at run time (`canvas_items` mode, `expand` aspect, content scale size = the window size, factor =
   `UiScale.factor`); `project.godot` sets no stretch keys.
 
-Content is a Dictionary `{id, title, fact, summary, body, lines, wiki}`; `body` is plain text segments and
-`{text, key}` highlighted words. Authored text marks words as `[[key|shown words]]` (`TooltipLayer.parse_body`).
-Concept entries live in `assets/data/ui_terms.json`; the knobs in `assets/data/ui_hud.json` `"tooltips"`.
+Content is a Dictionary `{id, title, fact, summary, body, breakdown, lines, wiki}`; `body` is plain text segments and
+`{text, key}` highlighted words; `breakdown` carries structured `Breakdown.to_dict()` (`{label, total, steps}`) rendered
+through `LocaleFormat` / `Loc` (retiring legacy plain-text `lines` in `src/ui/` during Milestone 0 Track 2). Authored
+text marks words as `[[key|shown words]]` (`TooltipLayer.parse_body`). Concept entries live in
+`assets/data/ui_terms.json`; the knobs in `assets/data/ui_hud.json` `"tooltips"`.
 
 Esc is not handled by the layer alone: the screen asks `EscRouter.pick(state)` (`src/ui/hud/esc_router.gd`, pure),
 which puts "focus inside a tooltip" before every window and "a tooltip is open" third in the ranked list (hud.md
@@ -136,7 +147,9 @@ static func TooltipLayer.set_tip(c: Control, tip: Variant) -> void   # String | 
 # Vector2.INF is passed to a Callable for a keyboard open (describe the focused or selected item).
 const TooltipLayer.ACTION := &"tooltip_open"                          # InputMap action; Q and F2 by default
 
-# Content: {id?, title, fact?, summary?, body?: Array[String | {text, key}], lines?: Array, wiki?: String}
+# Content: {id?, title, fact?, summary?, body?: Array[String | {text, key}], breakdown?: Dictionary, lines?: Array, wiki?: String}
+# breakdown = Breakdown.to_dict() ({label, total, steps: [{op, label, value, after, lo?, hi?, bound_kind?, clamped_side?, pct?}]})
+# rendered via LocaleFormat / Loc (ADR-0010, ADR-0013); plain-text lines kept only during Track 2 transition.
 static func TooltipLayer.parse_body(text: String) -> Array        # "[[key|shown]]" -> {key, text}
 static func TooltipLayer.term_content(terms: Dictionary, key: String) -> Dictionary
 
@@ -185,6 +198,14 @@ static func EscRouter.pick(state: Dictionary) -> String
   onto a high `CanvasLayer` or give the popup its own tooltips through the layer, because embedded windows draw above
   the root canvas and the layer cannot hover them.
 - The tooltip key **must** be read through the `tooltip_open` action, never a hard-coded keycode.
+- Game UI tooltips and readouts (`src/ui/`) **must** render structured `Breakdown.to_dict().steps` metadata (`lo`, `hi`,
+  `bound_kind`, `clamped_side`, `pct`) formatted through `LocaleFormat` / `Loc` (`ADR-0010`, `ADR-0013`) and **must
+  never** call `Breakdown._fmt` or couple to plain-text `Breakdown.lines()` (reserved for Debug Terminal `#36` and logs).
+- Any AccessKit live-region announcement **must** use `AccessibilityServer.AccessibilityLiveMode`
+  (`AccessibilityServer.LIVE_OFF`, `LIVE_POLITE`, `LIVE_ASSERTIVE`), and any `DisplayServer.accessibility_*()` query
+  (`accessibility_should_increase_contrast`, `accessibility_should_reduce_animation`,
+  `accessibility_should_reduce_transparency`, `accessibility_screen_reader_active`) **must** test `== 1` explicitly
+  (tri-state `int`: `1` enabled, `0` disabled, `-1` unsupported/headless; never GDScript truthiness on `-1`).
 
 ## Alternatives Considered
 
@@ -221,7 +242,9 @@ static func EscRouter.pick(state: Dictionary) -> String
   the demo. The screen-reader path is built (focusable words, accessible names, "Open in wiki") but **not yet checked
   with a screen reader**.
 - Settings (delay, lock mode, grace) apply at once through `configure`.
-- Content is data: authored terms in `ui_terms.json`, Breakdowns straight from the rules (`Breakdown.lines()`).
+- Content is data: authored terms in `ui_terms.json`, structured Breakdowns straight from `Breakdown.to_dict().steps`
+  formatted via `LocaleFormat` / `Loc` (`ADR-0010`, `ADR-0013`), while Debug Terminal retains plain-text
+  `Breakdown.lines()`.
 
 ### Negative
 - The game owns placement, focus wrapping and hit testing that Godot would otherwise provide.
@@ -235,8 +258,10 @@ static func EscRouter.pick(state: Dictionary) -> String
   the rest of the HUD's gamepad layer; until then a gamepad has no tooltip path.
 
 ## Risks
-- **AccessKit may not announce a flow of labels and link buttons as one text.** Mitigation: the panel carries an
-  accessible name and description; a screen-reader check is a condition for Accepted.
+- **AccessKit may not announce a flow of labels and link buttons as one text.** Mitigation: the panel carries
+  `accessibility_name`, `accessibility_description`, and `accessibility_live` (`AccessibilityServer.LIVE_*`, empirically
+  verified on 4.7.1 in Probe #4); live NVDA/Narrator verification is tracked as a Pre-Production/Release QA validation
+  item (user ruling A2, 2026-11-29).
 - **No room at a high UI scale** (deep chains at 150 %). Mitigation: the spec's title strips (older levels shrink),
   deferred; placement already flips sides and stays inside `edge_margin`.
 - **Hover or input-order behaviour changes in a later 4.x.** Mitigation: the demo's real-input checks (hover, nested,
@@ -252,7 +277,8 @@ static func EscRouter.pick(state: Dictionary) -> String
 | GDD System | Requirement | How This ADR Addresses It |
 |------------|-------------|--------------------------|
 | `design/ux/hud.md` (Game UI #37) | Tooltips: one chain; open after `tooltip_delay`; lock by timer, middle click or click; close grace; depth 5 then the wiki; Esc closes only the top | `TooltipChain` rules with injected `dt`; 15 unit tests; demo real-input checks |
-| `design/ux/hud.md` | HUD Philosophy rule 4: highlighted words open their own tooltip; Content: name, key fact, summary, then the Breakdown | Content Dictionary; `[[key|text]]` words; `lines` from `Breakdown.lines()` |
+| `design/ux/hud.md` | HUD Philosophy rule 4: highlighted words open their own tooltip; Content: name, key fact, summary, then the Breakdown | Content Dictionary; `[[key|text]]` words; structured `Breakdown.to_dict().steps` (`lo`, `hi`, `bound_kind`, `clamped_side`, `pct`) formatted via `LocaleFormat` / `Loc` (`ADR-0010`, `ADR-0013`) |
+| `design/gdd/deterministic-sim-core.md` (`#2` OQ-2) | Structured Pillar 2 Breakdown UI contract vs. Debug Terminal plain-text formatting | Game UI tooltips consume `Breakdown.to_dict().steps` via `LocaleFormat`/`Loc`, retiring `Breakdown._fmt` / `Breakdown.lines()` in `src/ui/` |
 | `design/ux/hud.md` | Tooltips, Keyboard: Q (or F2) opens the focused element's tooltip locked; Tab wraps; Esc returns focus | The `tooltip_open` action; Tab wrap; focus returned on every close |
 | `design/ux/hud.md` | Platform Adaptation: Esc acts on the focused window first, then the ranked list (tooltip third) | `EscRouter.pick`, 9 unit tests |
 | `design/accessibility-requirements.md` | Tooltip timing settings; 14 px tooltip detail; screen-reader reachable content | Settings via `configure`; detail labels at 14 px; focusable `LinkButton` words and "Open in wiki" (screen-reader check pending) |
@@ -268,8 +294,12 @@ static func EscRouter.pick(state: Dictionary) -> String
 ## Migration Plan
 Done in greybox slice 3 (`bbe01751`): every `tooltip_text` in `src/ui/` was moved to `TooltipLayer.set_tip`, and the
 Places list's item tooltips to a Callable tip. The ADR review fixes (layer busy guard, focus return on every close,
-the `tooltip_open` action, the scan test) follow in the commit that adds this ADR. The greybox tips move to the read
-API of Required ADR #2 when it is written.
+the `tooltip_open` action, the scan test) and the greybox migration onto `StateSnapshot` / `GameQuery` (`ADR-0006`)
+landed on 2026-11-22. Milestone 0 Track 2 migrates tooltip Breakdown rows (and live UI callers `map_screen.gd:3535`,
+`game_window.gd:401`, `character_window.gd:1236-1242, 1940-1941`, and `src/ui/windows/character_window.gd:2546`
+`parse_breakdown_line` on current HEAD) off `Breakdown._fmt` / plain-text `Breakdown.lines()`
+onto structured `Breakdown.to_dict().steps` formatted through `LocaleFormat` / `Loc` (`ADR-0010`, `ADR-0013`), and
+caches Breakdown payloads per refresh (`ADR-0006`) rather than rebuilding per hover frame.
 
 ## Validation Criteria
 - `tests/unit/ui/ui_tooltip_chain_test.gd` (15), `ui_tooltip_layer_test.gd` (4), `ui_esc_router_test.gd` (9) and
@@ -280,10 +310,31 @@ API of Required ADR #2 when it is written.
   well as pushing the motion event, and wait in seconds, not frames, because hover follows the real cursor and the
   delay is in seconds.
 - A nested tooltip at 150 % UI scale is placed correctly (`scaling/1920x1080-scale150-tooltip.png`).
-- **Conditions for Accepted:** a screen-reader check (NVDA or Narrator) that an opened tooltip and its words are read;
-  a release-export run of the demo's tooltip steps.
+- Godot 4.7.1 AccessKit API probe passes (`production/qa/evidence/tech-setup/godot-471-api-probes-2026-11-29.md`, Probe
+  #4: `AccessibilityServer.AccessibilityLiveMode`, `Control.accessibility_*`, and `DisplayServer.accessibility_*() == 1`
+  tri-state `int` contract).
+- **Track 2 / Pre-Production & Release QA Validation Gate (Release-Export Tooltip Demo Run — User Ruling A2, 2026-11-29):** Execute the exported release build (`Windows Desktop`,
+  `export-probe-2026-11-29.md` §3d) in a visible desktop session (cannot run headless because viewport screenshots and
+  `Input.warp_mouse` require a visible window; `--shot-dir` must be an absolute OS path because `res://` is read-only
+  inside `.pck`; **keep `--ratings-off` until `ADR-0003` Track 2 bootstrap dispatch lands**; tracked as a Track 2 /
+  Pre-Production & Release QA gate rather than blocking Technical Setup acceptance):
+  ```powershell
+  # 1280x720 full demo + tooltip real-input checks
+  & "build/windows/TenThousandDaos.console.exe" --windowed --resolution 1280x720 -- --ratings-off --demo --shot-dir "C:/Users/xphuo/IdeaProjects/my-game/production/qa/evidence/hud-greybox-release"
+
+  # 1920x1080 full demo + tooltip real-input checks
+  & "build/windows/TenThousandDaos.console.exe" --windowed --resolution 1920x1080 -- --ratings-off --demo --shot-dir "C:/Users/xphuo/IdeaProjects/my-game/production/qa/evidence/hud-greybox-release"
+  ```
+- **Track 2 / Pre-Production & Release QA Validation Gate (Screen-Reader Check — User Ruling A2, 2026-11-29):** Manual screen-reader check (NVDA or
+  Windows Narrator) verifying that an opened tooltip, its structured Breakdown rows, and its `LinkButton` words are
+  announced cleanly. Tracked as a Track 2 / Pre-Production & Release QA gate rather than blocking Technical Setup acceptance of this
+  ADR.
 
 ## Related
-- `design/ux/hud.md` (Tooltips, Platform Adaptation, Open Questions), `design/accessibility-requirements.md`
-- `docs/architecture/architecture.md` Required ADRs #2 and #9
-- `production/qa/evidence/hud-greybox/README.md`
+- `design/ux/hud.md` (Tooltips, Platform Adaptation, Open Questions), `design/accessibility-requirements.md`,
+  `design/gdd/deterministic-sim-core.md` (`#2` OQ-2), `design/gdd/localization.md` (Rule 11)
+- `docs/architecture/adr-0006-game-session-facade.md`, `docs/architecture/adr-0010-string-externalization.md` (`Loc`/`LocaleFormat` & AccessKit),
+  `docs/architecture/adr-0013-stat-sheet-and-provider-interface.md`
+- `production/qa/evidence/hud-greybox/README.md`,
+  `production/qa/evidence/tech-setup/godot-471-api-probes-2026-11-29.md` (Probe #4),
+  `production/qa/evidence/tech-setup/export-probe-2026-11-29.md` (§3d)

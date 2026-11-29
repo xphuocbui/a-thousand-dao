@@ -40,7 +40,7 @@
 #   unsupported layout, with its number.
 
 version: 1
-last_updated: "2026-11-22"
+last_updated: "2026-11-29"
 
 # ─── STATE OWNERSHIP ─────────────────────────────────────────────────────────
 # Who is the authoritative owner of each piece of shared game state.
@@ -63,6 +63,87 @@ state_ownership:
       - docs/architecture/adr-0006-game-session-facade.md
       - docs/architecture/adr-0002-random-streams.md
     added: 2026-11-22
+  - state: config_data
+    status: active
+    owner_system: data-driven-config
+    adr: docs/architecture/adr-0012-data-driven-config-and-registry.md
+    interface: "DataRegistry.load_dir() / GameData.file() and 10 O(1) index accessors; mutable only before session/worker handoff, then recursively frozen via gd.freeze()"
+    write_access: pre-handoff-only
+    description: "All 67 top-level assets/data/*.json config files and GameData's 10 derived index dictionaries"
+    referenced_by:
+      - docs/architecture/adr-0012-data-driven-config-and-registry.md
+      - docs/architecture/adr-0001-combat-engine-in-godot.md
+      - docs/architecture/adr-0003-fight-based-power-ratings.md
+      - docs/architecture/adr-0006-game-session-facade.md
+      - docs/architecture/adr-0010-string-externalization.md
+      - docs/architecture/adr-0011-save-format-and-worlddb-persistence.md
+      - docs/architecture/adr-0013-stat-sheet-and-provider-interface.md
+      - docs/architecture/adr-0014-world-scale-and-simulation-budget.md
+    added: 2026-11-29
+    revised: ""
+  - state: save_and_profile_stores
+    status: active
+    owner_system: save-load
+    adr: docs/architecture/adr-0011-save-format-and-worlddb-persistence.md
+    interface: "SaveStore reads/writes user://saves/<slot>.json (SAVE_VERSION = 3 + w_meta refusal); CodexStore (user://codex.json) and AchievementStore (user://achievements.json) persist outside save slots; Game UI owns top-level \"frontend\" block and meta/<slot>.json sidecars"
+    write_access: store-owners-only
+    description: "Per-playthrough 20/21-table WorldDB save snapshots, UI-only \"frontend\" convenience block, and non-rolled-back profile meta stores"
+    referenced_by:
+      - docs/architecture/adr-0011-save-format-and-worlddb-persistence.md
+      - docs/architecture/adr-0007-frontend-block-in-saves.md
+      - docs/architecture/adr-0003-fight-based-power-ratings.md
+      - docs/architecture/adr-0006-game-session-facade.md
+      - docs/architecture/adr-0008-provinces-as-world-records.md
+      - docs/architecture/adr-0009-world-depth-export.md
+      - docs/architecture/adr-0010-string-externalization.md
+    added: 2026-11-29
+    revised: ""
+  - state: provinces_table
+    status: active
+    owner_system: provinces
+    adr: docs/architecture/adr-0008-provinces-as-world-records.md
+    interface: "WorldBuilder builds provinces from world_provinces.json and Provinces.season(gd, db, season_i, year) updates them; frontends read only deep copies via GameQuery.province()"
+    write_access: world-gen-and-ticker-only
+    description: "The 705 live province records in WorldDB (production, buildings, population, slots, access) and place province_id links"
+    referenced_by:
+      - docs/architecture/adr-0008-provinces-as-world-records.md
+      - docs/architecture/adr-0006-game-session-facade.md
+      - docs/architecture/adr-0011-save-format-and-worlddb-persistence.md
+      - docs/architecture/adr-0014-world-scale-and-simulation-budget.md
+    added: 2026-11-29
+    revised: ""
+  - state: stat_sheet_contract
+    status: active
+    owner_system: character-stats
+    adr: docs/architecture/adr-0013-stat-sheet-and-provider-interface.md
+    interface: "Ephemeral StatSheet.build(c, gd, db, tree) / GameSession.sheet() with integer-grid quantization and Breakdown; realm ladder queried exclusively via GameData and Ladder from cultivation_realms.json"
+    write_access: stat-sheet-build-only
+    description: "Core stat-aggregation hub (unidirectional add_mod providers, KIND_* partitions, scoped lines) and the 5-realm 110-level cultivation ladder contract"
+    referenced_by:
+      - docs/architecture/adr-0013-stat-sheet-and-provider-interface.md
+      - docs/architecture/adr-0001-combat-engine-in-godot.md
+      - docs/architecture/adr-0004-dao-do-from-the-drawn-map.md
+      - docs/architecture/adr-0005-tooltip-layer.md
+      - docs/architecture/adr-0006-game-session-facade.md
+      - docs/architecture/adr-0012-data-driven-config-and-registry.md
+      - docs/architecture/adr-0014-world-scale-and-simulation-budget.md
+    added: 2026-11-29
+    revised: ""
+  - state: l10n_catalogs
+    status: active
+    owner_system: localization
+    adr: docs/architecture/adr-0010-string-externalization.md
+    interface: "Loc (DI RefCounted at MapScreen) loads assets/l10n/ui/<locale>.po into TranslationDomain and lazily reads assets/data/l10n/<locale>/<domain>.json; strictly excluded from DataRegistry and data.bin"
+    write_access: localization-only
+    description: "Tier-1 Gettext UI catalogs and Tier-2 per-locale domain JSON overlays, isolated from gameplay state and worker snapshots"
+    referenced_by:
+      - docs/architecture/adr-0010-string-externalization.md
+      - docs/architecture/adr-0005-tooltip-layer.md
+      - docs/architecture/adr-0006-game-session-facade.md
+      - docs/architecture/adr-0011-save-format-and-worlddb-persistence.md
+      - docs/architecture/adr-0012-data-driven-config-and-registry.md
+    added: 2026-11-29
+    revised: ""
 
 # Example:
 #
@@ -156,6 +237,118 @@ interfaces:
       - docs/architecture/adr-0006-game-session-facade.md
     added: 2026-11-22
     revised: ""
+  - contract: text_norm
+    status: active
+    pattern: direct_call
+    producer: text-norm
+    consumers:
+      - game-ui
+      - world-db
+      - save-load
+      - random-streams
+    adr: docs/architecture/adr-0010-string-externalization.md
+    signal_signature: "TextNorm (src/core/text_norm.gd) static pure-GDScript helpers: to_nfc(text) -> String, fold(text) -> String, safe_slot_stem(text, max_bytes = 64) -> String (truncates before DOS reserved-name check); zero WorldDB/UI dependencies"
+    referenced_by:
+      - docs/architecture/adr-0010-string-externalization.md
+      - docs/architecture/adr-0002-random-streams.md
+      - docs/architecture/adr-0006-game-session-facade.md
+      - docs/architecture/adr-0011-save-format-and-worlddb-persistence.md
+    added: 2026-11-29
+    revised: ""
+  - contract: loc_service
+    status: active
+    pattern: direct_call
+    producer: localization
+    consumers:
+      - game-ui
+      - tooltip-layer
+      - guidance
+    adr: docs/architecture/adr-0010-string-externalization.md
+    signal_signature: "DI RefCounted Loc (loc.t/tn/resolve_data/render_quest/render_chronicle/set_locale, signal locale_changed) + LocaleFormat (loc.fmt: format_int/decimal/pct/short_number, decompose_lt, format_ordinal, format_date, element_display); no Autoload"
+    referenced_by:
+      - docs/architecture/adr-0010-string-externalization.md
+      - docs/architecture/adr-0005-tooltip-layer.md
+      - docs/architecture/adr-0006-game-session-facade.md
+      - docs/architecture/adr-0012-data-driven-config-and-registry.md
+      - docs/architecture/adr-0013-stat-sheet-and-provider-interface.md
+    added: 2026-11-29
+    revised: ""
+  - contract: save_write_swap
+    status: active
+    pattern: direct_call
+    producer: save-load
+    consumers:
+      - game-ui
+      - codex
+      - achievements
+      - debug-terminal
+    adr: docs/architecture/adr-0011-save-format-and-worlddb-persistence.md
+    signal_signature: "Windows-safe backup-swap (<dst>.tmp -> store_string==true/flush/get_error==OK/close -> dst to <dst>.swap -> tmp to dst -> rm .swap; never delete .tmp after dst->.swap; corrupt profile -> <dst>.corrupt.<ts>.bak); MapScreen snapshots \"frontend\" pre-job and runs JSON.stringify(d, \"\", false, true) + SaveStore.write() off-thread"
+    referenced_by:
+      - docs/architecture/adr-0011-save-format-and-worlddb-persistence.md
+      - docs/architecture/adr-0007-frontend-block-in-saves.md
+      - docs/architecture/adr-0006-game-session-facade.md
+    added: 2026-11-29
+    revised: ""
+  - contract: data_registry_snapshot
+    status: active
+    pattern: shared_resource
+    producer: data-driven-config
+    consumers:
+      - game-session
+      - rating-service
+      - world-ticker
+      - game-ui
+    adr: docs/architecture/adr-0012-data-driven-config-and-registry.md
+    signal_signature: "DataRegistry.freeze() (recursive post-order make_read_only()) + validate_json_value(v) == \"\" (rejects TYPE_OBJECT/EncodedObjectAsID) + is_json_int(v) + atomic data.bin.tmp -> rename_absolute -> data.bin (store_var(..., false)==true + flush + get_error==OK)"
+    referenced_by:
+      - docs/architecture/adr-0012-data-driven-config-and-registry.md
+      - docs/architecture/adr-0003-fight-based-power-ratings.md
+      - docs/architecture/adr-0006-game-session-facade.md
+      - docs/architecture/adr-0011-save-format-and-worlddb-persistence.md
+      - docs/architecture/adr-0014-world-scale-and-simulation-budget.md
+    added: 2026-11-29
+    revised: ""
+  - contract: stat_sheet_providers
+    status: active
+    pattern: direct_call
+    producer: character-stats
+    consumers:
+      - combat-system
+      - cultivation
+      - guidance
+      - game-ui
+      - tooltip-layer
+    adr: docs/architecture/adr-0013-stat-sheet-and-provider-interface.md
+    signal_signature: "StatSheet.build(c, gd, db, tree) acyclic 8-phase provider hub via add_mod(source, stat, value, kind, scope); Breakdown.to_dict() returns {label, total, steps} with structured op/pct/lo/hi/bound_kind/clamped_side metadata for Game UI / LocaleFormat"
+    referenced_by:
+      - docs/architecture/adr-0013-stat-sheet-and-provider-interface.md
+      - docs/architecture/adr-0005-tooltip-layer.md
+      - docs/architecture/adr-0006-game-session-facade.md
+      - docs/architecture/adr-0010-string-externalization.md
+    added: 2026-11-29
+    revised: ""
+  - contract: world_tick_order
+    status: active
+    pattern: direct_call
+    producer: world-ticker
+    consumers:
+      - game-session
+      - provinces
+      - sects
+      - npc-builds
+      - npc-relationships
+      - rating-service
+    adr: docs/architecture/adr-0014-world-scale-and-simulation-budget.md
+    signal_signature: "Serial single-thread S0 (GameSession._pass_season Steps 1-12) -> WorldTicker.tick(rng, year, season) S1..S11 (S6 MapProduction/Provinces before S7 WorldEconomy/WorldMoney; S8 before S8b TieTick; S11 Spring compaction/prune_events) -> Steps 13b-17"
+    referenced_by:
+      - docs/architecture/adr-0014-world-scale-and-simulation-budget.md
+      - docs/architecture/adr-0003-fight-based-power-ratings.md
+      - docs/architecture/adr-0008-provinces-as-world-records.md
+      - docs/architecture/adr-0011-save-format-and-worlddb-persistence.md
+      - docs/architecture/adr-0013-stat-sheet-and-provider-interface.md
+    added: 2026-11-29
+    revised: ""
 
 # Example:
 #
@@ -184,7 +377,49 @@ interfaces:
 # Register a budget when an ADR explicitly claims a frame time allocation.
 # The registry lets /architecture-review verify the total doesn't exceed the target.
 
-performance_budgets: []
+performance_budgets:
+  - system: world_ticker
+    status: active
+    budget_ms: 150.0
+    p99_ms: 250.0
+    adr: docs/architecture/adr-0014-world-scale-and-simulation-budget.md
+    notes: "Non-frame seasonal tick budget (<= 150.0 ms mean, <= 250.0 ms p99 at >= 5,000 cultivators, 705 provinces, ~200,000 items; baseline ~459 ms tracked in Phase C M0 Track 2)"
+    referenced_by:
+      - docs/architecture/adr-0014-world-scale-and-simulation-budget.md
+      - docs/architecture/adr-0008-provinces-as-world-records.md
+    added: 2026-11-29
+    revised: ""
+  - system: combat_fight
+    status: active
+    budget_ms: 50.0
+    adr: docs/architecture/adr-0001-combat-engine-in-godot.md
+    notes: "Non-frame single 1v1 fight resolution budget in headless release export (measured worst p95 23.4 ms)"
+    referenced_by:
+      - docs/architecture/adr-0001-combat-engine-in-godot.md
+      - docs/architecture/adr-0003-fight-based-power-ratings.md
+    added: 2026-11-29
+    revised: ""
+  - system: dao_do_npc_alloc
+    status: active
+    budget_ms: 50.0
+    adr: docs/architecture/adr-0014-world-scale-and-simulation-budget.md
+    notes: "Non-frame Dao Do NPC allocation budget (<= 50.0 ms at 566 pts, <= 5.0 ms at 120 pts; tree_alloc_max_pops = 2000 deterministic cap, tree_alloc_budget_ms <= 0.0 in deterministic cast/CI)"
+    referenced_by:
+      - docs/architecture/adr-0014-world-scale-and-simulation-budget.md
+      - docs/architecture/adr-0004-dao-do-from-the-drawn-map.md
+    added: 2026-11-29
+    revised: ""
+  - system: save_load_off_thread
+    status: active
+    budget_ms: 2000.0
+    adr: docs/architecture/adr-0011-save-format-and-worlddb-persistence.md
+    notes: "Non-frame off-main-thread save and load p95 latency at >= 5,000 cultivators (<= 25 MiB uncompressed JSON; excludes mid-season RatingService batch drain; Game Menu _save_rows < 200 ms)"
+    referenced_by:
+      - docs/architecture/adr-0011-save-format-and-worlddb-persistence.md
+      - docs/architecture/adr-0006-game-session-facade.md
+      - docs/architecture/adr-0007-frontend-block-in-saves.md
+    added: 2026-11-29
+    revised: ""
 
 # Example:
 #
@@ -235,6 +470,41 @@ api_decisions:
     referenced_by:
       - docs/architecture/adr-0006-game-session-facade.md
     added: 2026-11-22
+    revised: ""
+  - purpose: rating_worker_dispatch
+    status: active
+    api: "OS.create_process(OS.get_executable_path(), [\"--headless\", \"--\", \"--rating-worker\", ...]) intercepted in minimal bootstrap main_scene via OS.get_cmdline_user_args(), guarded by TTD_RATING_WORKER=1 env sentinel (appending --path only when not OS.has_feature(\"template\"))"
+    not: "-s or --script CLI flag or --path in exported release builds"
+    adr: docs/architecture/adr-0003-fight-based-power-ratings.md
+    reason: "Godot 4.7.1 release export templates strip -s/--script and --path, causing -s worker launches to boot map_screen.tscn and fork-bomb recursively"
+    referenced_by:
+      - docs/architecture/adr-0003-fight-based-power-ratings.md
+      - docs/architecture/adr-0014-world-scale-and-simulation-budget.md
+    added: 2026-11-29
+    revised: ""
+  - purpose: l10n_catalog_loader
+    status: active
+    api: "ResourceLoader.load(path) as Translation loaded directly from .po (or compiled .mo) into a dedicated TranslationDomain via TranslationServer.get_or_add_domain(&\"game_ui\") (or isolated TranslationDomain.new() in tests)"
+    not: "OptimizedTranslation.generate(); TranslationPO (absent in Godot 4.7.1); Godot CSV translations; global Autoload"
+    adr: docs/architecture/adr-0010-string-externalization.md
+    reason: "Empirical Probe #5 on Godot 4.7.1 proved OptimizedTranslation.generate() silently drops all msgctxt entries, while direct ResourceLoader.load() of .po/.mo preserves msgctxt and plurals with zero .import files"
+    referenced_by:
+      - docs/architecture/adr-0010-string-externalization.md
+      - docs/architecture/adr-0005-tooltip-layer.md
+    added: 2026-11-29
+    revised: ""
+  - purpose: keyed_rng_seed_mixing
+    status: active
+    api: "Seed a local RandomNumberGenerator with RngUtils.stable_hash(\"<domain>:<game_seed>:<entity_keys>\") (NFC-normalized via TextNorm.to_nfc() for user/localized text; 64-bit streams via (hi << 32) | lo)"
+    not: "Direct stable_hash(s) % N or posmod(stable_hash(s), N); Godot hash(String); XOR mixing (except frozen legacy dao_do_tree variant_seed_keys)"
+    adr: docs/architecture/adr-0002-random-streams.md
+    reason: "String-embedded game_seed gives full 32-bit FNV-1a avalanche without XOR cancellation, and seeding a local RNG avoids power-of-two bit-0 modulo bias in FNV-1a"
+    referenced_by:
+      - docs/architecture/adr-0002-random-streams.md
+      - docs/architecture/adr-0003-fight-based-power-ratings.md
+      - docs/architecture/adr-0010-string-externalization.md
+      - docs/architecture/adr-0014-world-scale-and-simulation-budget.md
+    added: 2026-11-29
     revised: ""
 
 # Example:
@@ -328,6 +598,54 @@ forbidden_patterns:
     why: "The signals fire partway through an action on the job thread; a handler could run before the action finishes."
     adr: docs/architecture/adr-0006-game-session-facade.md
     added: 2026-11-22
+  - pattern: worker_script_flag_in_export
+    status: active
+    description: "RatingWorkerPool.begin() must never pass -s or --script (or --path in template builds) to OS.create_process(); workers launch via -- --rating-worker user-arg dispatch in the bootstrap scene with TTD_RATING_WORKER=1 set."
+    why: "Godot 4.7.1 release export templates strip -s/--script and --path, causing the child binary to boot map_screen.tscn and spawn an exponential recursive worker fork bomb."
+    adr: docs/architecture/adr-0003-fight-based-power-ratings.md
+    added: 2026-11-29
+  - pattern: optimized_translation_with_msgctxt
+    status: active
+    description: "Catalog loaders must never call OptimizedTranslation.generate() on project translation catalogs; load .po (or .mo) directly as Translation into a dedicated TranslationDomain."
+    why: "Empirically verified on Godot 4.7.1 (Probe #5) that OptimizedTranslation.generate() returns true while silently dropping every msgctxt contextual entry and contextualized plural."
+    adr: docs/architecture/adr-0010-string-externalization.md
+    added: 2026-11-29
+  - pattern: raw_tr_in_ui
+    status: active
+    description: "Shipped UI code in src/ui/ must never call bare tr(), tr_n(), or TranslationServer.translate() directly, nor branch with hardcoded 2-locale checks (if locale == \"vi\"); route all strings through injected Loc.t()/Loc.tn() and LocaleFormat."
+    why: "Direct global TranslationServer calls break unit-test domain isolation, missing-key sentinels, BBCode-safe en_PSEUDO testing, and zero-refactor zh_CN/zh_TW locale expansion."
+    adr: docs/architecture/adr-0010-string-externalization.md
+    added: 2026-11-29
+  - pattern: worlddb_in_ui
+    status: active
+    description: "Shipped Game UI scripts in src/ui/ must never reference WorldDB (including WorldDB.fold()); text normalization and diacritic folding route through Foundation TextNorm (src/core/text_norm.gd) and world reads route through GameQuery."
+    why: "Coupling UI to WorldDB violates ADR-0006 Decision 4's frontend boundary and prevents adding WorldDB to ui_frontend_rule_test.gd BANNED_NAMES."
+    adr: docs/architecture/adr-0006-game-session-facade.md
+    added: 2026-11-29
+  - pattern: displayserver_a11y_truthiness
+    status: active
+    description: "UI and input code must never use GDScript truthiness on DisplayServer.accessibility_should_increase_contrast(), accessibility_should_reduce_animation(), accessibility_should_reduce_transparency(), or accessibility_screen_reader_active() (must test == 1), and must never call DisplayServer.ime_get_text() or ime_get_selection() without DisplayServer.has_feature(DisplayServer.FEATURE_IME)."
+    why: "Godot 4.7.1 Probe #4 proved accessibility_*() return tri-state int (-1 unsupported/headless, 0 disabled, 1 enabled) where -1 is truthy, and unguarded ime_get_text() logs engine ERRORs in headless CI."
+    adr: docs/architecture/adr-0010-string-externalization.md
+    added: 2026-11-29
+  - pattern: shallow_make_read_only_or_unvalidated_store_var
+    status: active
+    description: "Config and IPC code must never rely on top-level Dictionary/Array.make_read_only() to freeze nested containers (must use DataRegistry.freeze() post-order recursion) and must never assume FileAccess.store_var(v, false)/get_var(false) rejects Object/RefCounted values without DataRegistry.validate_json_value()."
+    why: "Godot 4.7.1 Probes #2 and #3 proved make_read_only() is strictly shallow and store_var(v, false) silently marshals Objects as dangling EncodedObjectAsID handles with err == 0."
+    adr: docs/architecture/adr-0012-data-driven-config-and-registry.md
+    added: 2026-11-29
+  - pattern: destructive_save_overwrite
+    status: active
+    description: "SaveStore, CodexStore, and AchievementStore must never overwrite <dst> directly without staging <dst>.tmp and swapping <dst> to <dst>.swap, must never delete <dst>.tmp once <dst> has moved to <dst>.swap, and must never reuse .swap for corrupt-file quarantine (<dst>.corrupt.<ts>.bak)."
+    why: "Direct writes or deleting .tmp/.dst during Windows rename failures create a double-deletion data-loss window, and mixing .swap with quarantine risks auto-recovering or deleting corrupt profiles."
+    adr: docs/architecture/adr-0011-save-format-and-worlddb-persistence.md
+    added: 2026-11-29
+  - pattern: hand_edit_world_history
+    status: active
+    description: "Never edit assets/data/world_history.json by hand; all cast, beast, tie, and chronicle event changes must be authored in the design sources and written through tools/design/world/export_world.py."
+    why: "Hand edits in assets/data/world_history.json diverge from design/world/ sources and get silently reverted by the next export_world.py run."
+    adr: docs/architecture/adr-0009-world-depth-export.md
+    added: 2026-11-29
 
 # Example:
 #

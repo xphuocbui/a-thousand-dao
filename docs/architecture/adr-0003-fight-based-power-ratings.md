@@ -3,13 +3,18 @@
 ## Status
 Accepted (2026-11-14, by the user). Drafted the same day by the assistant from the user's Power Rankings decisions.
 Amended 2026-11-22 (decision 13, worker processes; user decision). Amended 2026-11-22 again: decision 13's batch-time
-target accepted as measured (user decision).
+target accepted as measured (user decision). Amended 2026-11-29: reconciled Engine Compatibility and Fallback sections
+with decision 13, added decision 13a (critical release-export bootstrap user-arg dispatch replacing `-s`, plus recursion
+sentinel), and cross-linked ADR-0011 (`rating_current` save continuity) and ADR-0012 (atomic `data.bin` & `TYPE_OBJECT`
+validation).
 
 ## Date
 2026-11-14
 
 ## Last Verified
-2026-11-14 (decision 13 added 2026-11-22)
+2026-11-29 (Godot 4.7.1; verified against `src/gameplay/combat/ranking/rating_worker_pool.gd`,
+`src/gameplay/combat/ranking/rating_worker.gd`, `production/qa/evidence/tech-setup/export-probe-2026-11-29.md`,
+`ADR-0011`, and `ADR-0012`)
 
 ## Decision Makers
 The user (the design decisions, in `design/gdd/power-rankings.md`), with the assistant drafting.
@@ -25,11 +30,11 @@ Migration Plan step 5, which planned a closed-form rating profile for the world 
 | Field | Value |
 |-------|-------|
 | **Engine** | Godot 4.7 (4.7.1 installed) |
-| **Domain** | Core (scripting, threading) |
-| **Knowledge Risk** | MEDIUM: background work uses Godot's `WorkerThreadPool`, which is NOT SOURCEABLE: `docs/engine-reference/godot/` does not cover threading. **Since decision 13 (2026-11-22) the season batch runs in worker processes** (`OS.create_process` with `-s`, also NOT SOURCEABLE); `WorkerThreadPool` remains the fallback when a worker fails |
-| **References Consulted** | `docs/engine-reference/godot/VERSION.md`; ADR-0001 (engine, timing); ADR-0002 (streams) |
-| **Post-Cutoff APIs Used** | None knowingly; `WorkerThreadPool` exists since Godot 4.0 but its 4.7 behaviour is unverified here; `OS.create_process` and the `-s` script entry (decision 13) are pre-cutoff APIs whose release-export behaviour is unverified |
-| **Verification Required** | (1) A spike: 1,000 fights on `WorkerThreadPool` tasks in a release export, results identical to a single-threaded run, no main-thread frame over 33 ms. (2) If (1) fails, the time-sliced fallback below (3) Decision 13: the worker-process path in a release export (not yet checked; ADR-0005 shares this check). |
+| **Domain** | Core (scripting, multiprocessing, threading) |
+| **Knowledge Risk** | MEDIUM: seasonal batches run primarily in desktop **worker processes** (`OS.create_process` + user-arg dispatch per decisions 13 & 13a), with **`WorkerThreadPool`** as first fallback and **main-thread time-slicing** as second fallback. Neither `OS.create_process` nor `WorkerThreadPool` is covered in `docs/engine-reference/godot/` (NOT SOURCEABLE). Empirical 2026-11-29 export probing proved Godot 4.7.1 release export templates strip `-s` / `--script` and `--path` (see decision 13a). |
+| **References Consulted** | `docs/engine-reference/godot/VERSION.md`; `docs/engine-reference/godot/breaking-changes.md`; `production/qa/evidence/tech-setup/export-probe-2026-11-29.md`; ADR-0001 (engine, timing); ADR-0002 (streams); ADR-0011 (mid-season persistence); ADR-0012 (atomic `data.bin` & `TYPE_OBJECT` guard) |
+| **Post-Cutoff APIs Used** | None (`OS.create_process`, `OS.get_cmdline_user_args`, `OS.get_environment`/`OS.set_environment`, and `WorkerThreadPool` are pre-cutoff; relies on Godot 4.4's `FileAccess.store_var() -> bool` return per `ADR-0012`). **Release-export constraint (verified 2026-11-29):** `-s` / `--script` and `--path` are editor/debug-only and stripped in 4.7.1 release export templates; decision 13a replaces `-s` with bootstrap `--rating-worker` user-arg dispatch. |
+| **Verification Required** | (1) `WorkerThreadPool` fallback spike (1,000 fights, identical to single-thread, no main-thread frame > 33 ms): **passed 2026-11-14**. (2) Worker-process batch parity and forced worker-failure fallback to `WorkerThreadPool` (`tests/unit/ranking/rating_workers_test.gd`): **passed 2026-11-22 in editor**. (3) **Decision 13a release-export verification (Track 2 P0):** exported `Windows Desktop` release build completes a full season batch via `--rating-worker` user-arg dispatch with zero recursive worker spawning, bit-identical parity against `WorkerThreadPool` / single-thread, verified `TTD_RATING_WORKER=1` recursion guard, verified `ADR-0012` atomic `data.bin` + `TYPE_OBJECT` guards, and verified `ADR-0011` mid-season `rating_current` save/load parity. |
 
 ## ADR Dependencies
 
@@ -142,7 +147,8 @@ fighter, panel 16 ms a fighter, a Nguyên Anh and Hóa Thần round robin 1.7 s.
     - **Platforms:** desktop only; where child processes are not allowed (consoles, mobile) or the knob is 0, threads.
     - **Not sourceable:** that `-s` script entry and `OS.create_process` behave the same in an exported release build is
       NOT SOURCEABLE from `docs/engine-reference/godot/`; the 2026-11-15 spike observed it with the release preset, and
-      a release-export check is part of validation.
+      a release-export check is part of validation. *(Resolved 2026-11-29 — see decision 13a: Godot 4.7.1 release
+      templates strip `-s` and `--path`, so `-s` is replaced by bootstrap `--rating-worker` user-arg dispatch.)*
     - **Validation:** (1) a full season batch gives results identical to threads; (2) a 10,000-fight batch within 20 s
       on the development PC; (3) back-to-back End turns measured with ratings on; (4) a forced worker failure falls back
       cleanly.
@@ -160,12 +166,53 @@ fighter, panel 16 ms a fighter, a Nguyên Anh and Hóa Thần round robin 1.7 s.
       `DataRegistry.files()`, so in-memory changes reach the workers and no data hash is needed); one batch at a time
       uses workers.
 
-### Fallback if `WorkerThreadPool` does not verify
-*(Context, 2026-11-22: decision 13 moved the season batch to worker processes; a failed worker falls back to the
-`WorkerThreadPool` threads, and this section is the fallback below both.)*
-Run the batch time-sliced on the main thread: a fixed number of fights per frame (about 2 at 6 ms within a 16.7 ms
-frame) spread across the season. The result is identical (same order of application, same seeds); only wall time
-grows.
+13a. **Critical Release-Export Amendment (2026-11-29): bootstrap user-arg dispatch replacing `-s` (Phase C Milestone 0
+     Track 2 P0).**
+     - **Empirical finding (`production/qa/evidence/tech-setup/export-probe-2026-11-29.md`, Wave 0 Lane 0A):** Godot
+       4.7.1 release export templates (`Windows Desktop`, `build/windows/TenThousandDaos.exe` / `.console.exe`) **strip
+       `-s` / `--script` and `--path`** (both are editor/debug-only CLI flags omitted from the release template's `R`
+       flag set). Calling `OS.create_process(OS.get_executable_path(), ["--headless", "-s", WORKER_SCRIPT, ...])`
+       (`src/gameplay/combat/ranking/rating_worker_pool.gd:105-109`) in an exported release build silently ignores `-s`,
+       boots `run/main_scene` (`map_screen.tscn`), finishes world generation, and triggers an exponential recursive
+       worker fork bomb (`1 → 12 → 144 → ...`, ~200 MB RAM per process). *(The 2026-11-15 spike missed this because
+       `tests/performance/combat/process_workers_probe.gd` used `-- --fight-worker` user arguments dispatched inside the
+       main scene rather than `-s`.)*
+     - **Mandatory user-arg launch (never `-s`):** `RatingWorkerPool.begin()` MUST launch workers via user arguments
+       after `--` — `["--headless", "--", "--rating-worker", "--dir=" + _batch_dir, "--slice=%d" % wi, "--of=%d" % workers]`
+       (appending `--path <res://>` only when `not OS.has_feature("template")`) — and MUST NEVER pass `-s` / `--script`.
+     - **Minimal bootstrap dispatch:** A minimal bootstrap `main_scene` (or earliest `_init`/`_ready` entry point running
+       strictly before loading/instantiating `map_screen.tscn`, UI themes, fonts, or textures) MUST inspect
+       `OS.get_cmdline_user_args()` for `--rating-worker`, invoke `RatingWorker._run(args)` (already packed as
+       `rating_worker.gdc` + `.gd.remap` under `script_export_mode=2`), and exit immediately with its return code
+       (`get_tree().quit(code)`).
+     - **Defense-in-depth recursion guard:** `RatingWorkerPool.begin()` MUST set an environment sentinel
+       (`TTD_RATING_WORKER=1`) on spawned worker processes (restoring the parent environment immediately while holding
+       `_gate`), and MUST check `OS.get_environment("TTD_RATING_WORKER") == "1"` before spawning any pool — refusing
+       nested process spawning by falling back cleanly to `WorkerThreadPool` (or exiting non-zero if invoked inside a
+       worker context).
+     - **IPC & persistence hardening cross-links (2026-11-29):**
+       - **`ADR-0012` (Section 6) atomic `data.bin` write & `TYPE_OBJECT` guard:** `RatingWorkerPool._prepare()` must
+         freeze `GameData`, verify `DataRegistry.validate_json_value(_gd.registry.files()) == ""` before
+         `store_var(..., false)` (closing Godot 4.7.1's silent `EncodedObjectAsID` marshalling hazard), check
+         `store_var() -> bool` + `flush()` + `get_error() == OK` + `close()`, stage to `data.bin.tmp` and commit via
+         `DirAccess.rename_absolute()`, and assign `_data_file` only after rename succeeds; `RatingWorker._run()`
+         validates `files` after `get_var(false)` and calls `gd.freeze()` after `setup()`.
+       - **`ADR-0011` (Section 4.4) mid-season `rating_current` persistence:** Saves drain and persist both finished
+         `_rating_prev` (`"rating_pending"`) and the current season's `_rating_batch` (`"rating_current"`) via
+         profile-free `SeasonBatch.results_to_dict()` (stringifying 64-bit `game_seed`), restoring
+         `_rating_batch = SeasonBatch.from_results()` on load so mid-season save/reload preserves identical ratings
+         without re-planning against mutated mid-season `WorldDB`.
+
+### Fallback Hierarchy (Worker Processes → `WorkerThreadPool` → Main-Thread Time-Slicing)
+1. **Primary (decisions 13 & 13a):** Desktop worker processes (`RatingWorkerPool` launched via bootstrap `--rating-worker`
+   user-arg dispatch, never `-s`).
+2. **First fallback (`WorkerThreadPool`, verified 2026-11-14):** Used automatically when a worker crashes, times out
+   (`rating_worker_timeout`), returns invalid data, fails `data.bin` validation, runs on a platform without child
+   processes (consoles, mobile, web), has `rating_workers == 0`, or trips the `TTD_RATING_WORKER=1` recursion guard.
+3. **Second fallback (main-thread time-slicing):** If `WorkerThreadPool` is unavailable or fails verification on a
+   target platform, run the batch time-sliced on the main thread: a fixed number of fights per frame (about 2 at 6 ms
+   within a 16.7 ms frame) spread across the season. Results are identical across all three tiers (same seeds, same
+   fixed application order); only wall time grows.
 
 ### Architecture Diagram
 ```
@@ -221,12 +268,22 @@ var a_wins: bool = rs.world_fight(a_id, b_id, session.rng)
 - The closed-form profile stays for mass clashes only.
 
 ## Risks
+- **Release-export `-s` stripping / recursive worker fork bomb (CRITICAL — discovered 2026-11-29).** Empirically observed
+  in `production/qa/evidence/tech-setup/export-probe-2026-11-29.md`: Godot 4.7.1 release export templates strip `-s` and
+  `--path`, causing `RatingWorkerPool`'s current `-s` launch to fork-bomb `map_screen.tscn`. Mitigation: Decision 13a
+  (bootstrap `--rating-worker` user-arg dispatch + `TTD_RATING_WORKER=1` recursion guard, Phase C Milestone 0 Track 2 P0;
+  until landed, exported smoke runs pass `--ratings-off`).
 - **`WorkerThreadPool` unverified (NOT SOURCEABLE).** *Verified 2026-11-14:* the spike passed (identical results,
-  main-thread gaps under 7.1 ms).
-- **Thread scaling.** GDScript threads scale only about ×2.5 here: string, StringName and dictionary reference traffic
-  and allocations serialise cores, and the fight engine is string-keyed (probe in the spike evidence). Mitigation:
-  budgets are counted in fights and the load set is capped; an integer-keyed hot loop is Power Rankings Open
-  Question 9.
+  main-thread gaps under 7.1 ms); remains the first fallback beneath worker processes.
+- **Cross-process `data.bin` partial writes or `EncodedObjectAsID` leakage.** Mitigation: `ADR-0012` Section 6 atomic
+  `.tmp` + rename write protocol and `DataRegistry.validate_json_value()` before `store_var(..., false)` and after
+  `get_var(false)`.
+- **Mid-season save/reload rating drift.** Mitigation: `ADR-0011` Section 4.4 drains and persists `"rating_current"`
+  alongside `"rating_pending"` with decimal-string `game_seed`.
+- **Thread scaling (fallback tier).** GDScript threads scale only about ×2.5 here: string, StringName and dictionary
+  reference traffic and allocations serialise cores, and the fight engine is string-keyed (probe in the spike evidence).
+  Mitigation: worker processes (decision 13, ×6.6 measured) are primary on desktop; budgets are counted in fights and
+  the load set is capped; an integer-keyed hot loop is Power Rankings Open Question 9.
 - **Budget starvation** (the Kết Đan yearly round robin uses about 60 % of a season's budget). Mitigation: Power
   Rankings Open Question 5.
 - **Calibration out of date** after a combat data change. Mitigation: the data version hash marks fighters Stale.
@@ -242,21 +299,35 @@ var a_wins: bool = rs.world_fight(a_id, b_id, session.rng)
 | combat.md | Formulas K (`display_power`) | Replaced by the power number; `rating_clash` kept for wars |
 
 ## Performance Implications
-- **CPU**: about 10,000 fights a season (about 60 s on one core, less across worker threads), off the main thread.
-- **Memory**: compiled profiles for a season's fighters (a few MB at 5,000 fighters).
+- **CPU**: about 10,000 fights a season (~49 s wall time across 12 desktop worker processes per decision 13, ~116 s on
+  `WorkerThreadPool` fallback), off the main thread and hidden behind one-season-late application (`~3 s` End turn after
+  a normal pause).
+- **Memory**: compiled profiles for a season's fighters (a few MB at 5,000 fighters); ~16.55 MB shared `data.bin`
+  snapshot written once per pool (`ADR-0012` Section 6); worker processes run headless via the minimal bootstrap scene
+  (decision 13a) so they do not load UI themes, fonts, or textures.
 - **Load Time**: none (calibration is data).
 
 ## Migration Plan
 1. Accept this ADR (done 2026-11-14); amend ADR-0001's Migration Plan step 5 to point here (done).
-2. The `WorkerThreadPool` spike.
-3. `RatingService` with panels and provisional ratings, behind the flag.
-4. Matchmaking, round robins, the season batch and saves.
-5. The power number on screens and records; world fights by rating; sign off; remove `CombatPower.duel`.
+2. The `WorkerThreadPool` spike (done 2026-11-14).
+3. `RatingService` with panels and provisional ratings, behind the flag (done).
+4. Matchmaking, round robins, the season batch, worker processes (decision 13, done 2026-11-22), and saves.
+5. **Phase C Milestone 0 Track 2 P0 (added 2026-11-29):** Implement Decision 13a (minimal bootstrap `main_scene`
+   intercepting `--rating-worker` user args, remove `-s` from `RatingWorkerPool.begin()`, add `TTD_RATING_WORKER=1`
+   recursion guard), land `ADR-0012` atomic `data.bin` / `TYPE_OBJECT` validation and `ADR-0011` `"rating_current"`
+   mid-season persistence, and verify in the exported `Windows Desktop` release build.
+6. The power number on screens and records; world fights by rating; sign off; remove `CombatPower.duel`.
 
 ## Validation Criteria
 - Power Rankings AC-PR-51 (performance) and AC-PR-52 (determinism) pass.
-- The spike in Engine Compatibility passes, or the fallback is in place.
+- Decision 13 validation: full season batch on worker processes matches `WorkerThreadPool` and single-thread bit-for-bit;
+  forced worker failure falls back cleanly to `WorkerThreadPool`; ~50 s for a 10,000-fight batch on 12 workers on the
+  development PC.
+- Decision 13a release-export validation: exported `Windows Desktop` build completes a full season batch via
+  `--rating-worker` user-arg dispatch with `0` recursive spawns, passes the `TTD_RATING_WORKER=1` guard test, passes
+  `ADR-0012` atomic `data.bin` / `TYPE_OBJECT` tests, and passes `ADR-0011` mid-season `rating_current` save/load parity.
 
 ## Related
-- `design/gdd/power-rankings.md`, `design/gdd/combat.md` (Formulas K), ADR-0001, ADR-0002,
-  `design/research/fighter-compiler-questions.md`
+- `design/gdd/power-rankings.md`, `design/gdd/combat.md` (Formulas K), ADR-0001, ADR-0002, ADR-0011, ADR-0012,
+  `design/research/fighter-compiler-questions.md`, `production/qa/evidence/tech-setup/export-probe-2026-11-29.md`,
+  `src/gameplay/combat/ranking/rating_worker_pool.gd`, `src/gameplay/combat/ranking/rating_worker.gd`
