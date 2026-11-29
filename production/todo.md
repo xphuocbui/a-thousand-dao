@@ -66,8 +66,9 @@ Sources: `production/session-state/active.md`, `design/gdd/systems-index.md`,
       GDD's Follow-Up Work (plus `decision-log.md`) for surfaced P0/P1 shipped code defects & ADR gaps.
 - [x] **Craft redesign GDDs (`#16`, `#18`):** `#16` Artifact Refining (`design/gdd/artifact-refining.md`, R4 `full`, `0` blocking, 1 non-blocking OQ #4 rec, 20/20 ACs PASS) & `#18` Talismans (`design/gdd/talismans.md`, R5 `lean`, `0` blocking, `0` recommended, 19/19 ACs PASS) `APPROVED` 2026-11-29.
 - [x] **Companion & Market GDDs (`#19`, `#20`):** `#19` Spirit Beasts & Spirit Insects (`design/gdd/spirit-beasts.md`, R5 `full` `APPROVED` 2026-11-29, `0B / 6R / 11N`, `28/28` ACs PASS, UX flag `design/ux/beasts-window.md`) & `#20` Market & Spirit Stone Economy (`design/gdd/market.md`, reverse-doc + half-redesign, R6 `full` `APPROVED` 2026-11-29, `0B / 0R / 7N`, `30/30` ACs PASS, UX flag `design/ux/market-window.md`), pending commit.
+- [x] **`#24` NPC Build Generation (`design/gdd/npc-builds.md`):** Hybrid Reverse-Doc + Targeted Redesign (Part A `d154b047` baseline + Part B Phases B1–B4, CD-GDD-ALIGN self-check `APPROVED` 2026-11-29, pending `/design-review` & commit).
 - [ ] `#34` Localization & Hán-Việt Glossary (not started).
-- [ ] Remaining 4 built systems without full GDDs (queued as reverse-doc candidates: `#11`, `#24`, `#32`, `#35`).
+- [ ] Remaining 3 built systems without full GDDs (queued as reverse-doc candidates: `#11`, `#32`, `#35`).
 - [ ] Author ratification of the 36 `INTENT UNKNOWN` OQs across `#1–5`, `#33`, `#36` (and triage of P0/P1 code defects
       & ADR gaps), then the one review pass over all GDDs (`/consistency-check` + `/review-all-gdds`), then the Systems
       Design gate.
@@ -141,11 +142,12 @@ Sources: `production/session-state/active.md`, `design/gdd/systems-index.md`,
   - [x] **Group-1 backfill of #16/#18/#19/#20 into 9 In-Review/Designed GDDs** (`#7`, `#9`, `#10`, `#13`, `#15`, `#23`, `#25`, `#28`, `#30`) — **UNCOMMITTED (ready to commit first next session):** 11 tracked files (`#7`, `#9`, `#10`, `#13`, `#15`, `#23`, `#25`, `#28`, `#30`, `design/registry/entities.yaml`, `production/todo.md`) + 3 updated routing-rule files (`GEMINI.md`, `.agents/rules/subagent-routing.md`, `.claude/rules/subagent-routing.md`) via `git commit -- <own paths>` (excluding art/audio/`.import` files).
   - **Remaining Phase B execution order:**
     1. **Commit pending Group-1 backfill + routing rules** (14 tracked own paths above).
-    2. **Remaining 5 GDDs** (listed below in recommended order: `#24` NPC Build Generation, `#11` Progression Edges, `#32` Achievements, `#35` Guidance Layer, `#34` Localization).
+    2. **Remaining 4 GDDs** (listed below in recommended order: `#11` Progression Edges, `#32` Achievements, `#35` Guidance Layer, `#34` Localization; plus independent `/design-review` on `#24` `design/gdd/npc-builds.md`).
     3. **Ratify 36 `INTENT UNKNOWN` OQs + triage P0/P1 code defects/ADRs** (`production/session-logs/decision-log.md`).
-    4. **Single Group-2 backfill pass** on already-Approved GDDs (deferred until after `#24`/`#11`/`#32`/`#35`/`#34`).
+    4. **Single Group-2 backfill pass** on already-Approved GDDs (deferred until after `#11`/`#32`/`#35`/`#34`; includes the 10 `#24` `npc-builds.md` cross-GDD back-links closing `#13` OQ `#26`/`#30`, `#16` OQ `#5`, `#19` OQ `#1`, and updating `#24` status across `#10`, `#17`, `#18`, `#20`, `#21`, `#26`, `#27`, `#28`, `#41`, `#42`, `#44`).
     5. **`/consistency-check` + `/review-all-gdds` + `/gate-check`** (Systems Design / Vertical Slice gates).
-  - [ ] **`#24` NPC Build Generation** — no GDD yet (v5 Đạo Đồ allocator + `#16` OQ #5 NPC simulated `natal_seasons`).
+  - [x] **`#24` NPC Build Generation (`design/gdd/npc-builds.md`)** — Hybrid Reverse-Doc + Targeted Redesign authored (`CD-GDD-ALIGN` self-check `APPROVED` 2026-11-29; pending `/design-review` & commit).
+    - [ ] **Implement `#24` Phases B1–B4 + regenerate `cast_ratings.json` (`1,769 / 1,769` hits, `AC-PR-58`):** Phase B1 (tree-before-equip, `1,312` Tier-C `thien_phu` backfill, `rich_family_upbringings` / `cast_fate`, Chaos/`purity_mult`/cap/`npc: false`/Cap `#16/#17`, `on_stage_up`/`on_breakthrough` + `#13` OQ `#30` & uncapped Rule 11 slots `#13` OQ `#26`, `RatingService` world duels, `c.traits` retirement & 5 externalized constants); Phase B2 (lazy `natal_attuned_season` `#16` OQ `#5`, 6-skill `_train_skills` + `16/16` beast-owner `ngu_thu` backfill, `scripture_pavilion` ordering, `sects.md` Rule 20b `lineage`/`tree_route`, QR 2-piece 1-worn/2nd-held); Phase B3 (unified `#20` Rule 11 `try_equip_acquired` + `is_beast` `FighterCompiler` branch); Phase B4 (census-gated `#17` `person.diagram` `<= 25%`, `#18` `talisman_pouch`, `#19` bounded procedural companions `80/40` `#19` OQ `#1`).
   - [ ] **`#11` Progression Edges** (*Thiên Mệnh*, *Cơ Duyên*, NPC edges) — currently quick spec `design/quick-specs/progression-and-edges.md`.
   - [ ] **`#32` Achievements (*Thành Tựu*)** — currently quick spec `design/quick-specs/phu-luc-linh-thu-thanh-tuu.md`.
   - [ ] **`#35` Guidance Layer** (Advisor, change line, tutorial role) — no GDD yet.

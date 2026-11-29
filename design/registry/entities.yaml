@@ -66,7 +66,47 @@ last_updated: "2026-11-29"
 # Attribute fields: any key stats that could appear in another GDD
 #   (health, damage, drops, faction, etc.)
 
-entities: []
+entities:
+  - name: natal_attuned_season
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/artifact-refining.md
+      - design/gdd/save-load.md
+    notes: "Persisted integer season index on Core Formation+ (r >= 2) NPC people records for zero-write lazy Natal Treasure tenure evaluation (closes #16 OQ #5; -1 when unbound)."
+    added: 2026-11-29
+    revised: ""
+  - name: natal_sig_bucket
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/power-rankings.md
+    notes: "Quantized Natal nourishment bucket floor(sqrt(natal_seasons_eff / seasons_per_year) / natal_sig_step) included in RatingService.build_sig(p) to prevent per-season Stale churn."
+    added: 2026-11-29
+    revised: ""
+  - name: talisman_pouch
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/talismans.md
+      - design/gdd/combat.md
+      - design/gdd/save-load.md
+    notes: "NPC real-fight talisman pouch (1-2 normal templates, 1-3 qty, zero Phu Bao) for phu_luc >= 1 or talisman_maker NPCs; compiled by CombatService for live fights and strictly excluded from #44 Power Rankings."
+    added: 2026-11-29
+    revised: ""
+  - name: alloc_timeout_count
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/dao-do.md
+      - design/gdd/balance-harness.md
+    notes: "BuildGenerator telemetry counter incremented whenever allocate() trips tree_alloc_budget_ms or tree_alloc_max_pops (dao-do.md:781)."
+    added: 2026-11-29
+    revised: ""
 
 # Example (remove when first real entry is added):
 #
@@ -3387,6 +3427,170 @@ formulas:
     notes: "Market F8, Rule 10 (Channel 2C). Staggered quadrennial Great-Seat/City auctions with 4-season notice, season-T 'open' window + end-of-T MoneyLedger.new(db, player) auto-resolve strictly before season += 1/ticker.tick(), reserves (1.15x house / 0.90x NPC / player [listing_fee, 10x]), WTP == reserve opening & strict all-in-only partial bid, consignor self-bid ban, sequential lot budget deduction, WorldDB.TABLES['auctions'] = 'c', db.set_owner(), 'claim:<place_id>:<player_id>', sect['auction_fee_income'] = 0.0 fold into gross_income and immediate reset strictly inside WorldMoney._mines() (world_money.gd:97-98), and on_person_death(db, person_id, player) cancelling across both 'announced' and 'open' auctions, crediting live player.linh_thach + sweeping 'claim:*:<person_id>' strictly before _settle_player_purse & WorldMoney.settle_death."
     added: 2026-11-29
     revised: "2026-11-29"
+  - name: npc_starting_gear_vs_runtime_slots
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/item-database.md
+      - design/gdd/world-generation.md
+    variables:
+      - r
+      - artifacts_base
+      - artifacts_per_realm
+      - artifacts_max
+      - extra_slots_by_realm
+      - slot_than_thuc
+      - artifact_slot_sense_step
+      - ds_ref
+      - artifact_slots_total
+      - cap2_slots
+      - cap3_slots
+    output_range: "n_start in {1, 2, 3}; slots_runtime >= 5 (uncapped above)"
+    expression: "n_start(r) = min(artifacts_base + r * artifacts_per_realm, artifacts_max); extra_limit(c) = max(0, extra_slots_by_realm[r] + floor(slot_than_thuc(c) / (artifact_slot_sense_step * ds_ref[r]) + 1e-9) + artifact_slots_total + cap2_slots + cap3_slots); slots_runtime(c) = 5 + extra_limit(c)"
+    notes: "NPC Builds F1, Rule 4d. Closes #13 OQ #26: 1/2/3 applies strictly to worldgen starting gear budget, while runtime equip capacity uses player Rule 11 EquipSlots capacity under scale-without-caps.md."
+    added: 2026-11-29
+    revised: ""
+  - name: npc_technique_tier_and_layer_cap
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/cong-phap.md
+      - design/gdd/provinces.md
+    variables:
+      - r
+      - cong_phap_tier_per_realm
+      - cong_phap_tier_max
+      - u
+      - tier_per_level
+      - scripture_pavilion_level
+      - tech_layers_per_realm
+      - L_max
+    output_range: "tier_roll in {0, 1, 2, 3}; layer_cap in [1, L_max]"
+    expression: "lib = tier_per_level * sect_hall(db, sect_id, 'scripture_pavilion'); tier_roll = clamp(floor(r * cong_phap_tier_per_realm + u + lib), 0, cong_phap_tier_max); layer_cap = min(tech_layers_per_realm * (r + 1), L_max)"
+    notes: "NPC Builds F2, Rules 2b & 3d. WorldBuilder & WorldTicker._intake ensure scripture_pavilion tally_halls runs before _equip_build so lib > 0 is live."
+    added: 2026-11-29
+    revised: ""
+  - name: npc_dao_do_frontier_score
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/dao-do.md
+      - design/gdd/effects.md
+    variables:
+      - nd
+      - focus
+      - tree_focus_weight
+      - linh_can
+      - tree_score_jitter
+      - tree_alloc_budget_ms
+      - tree_alloc_max_pops
+    output_range: "score(nd) in [0.25, ~25.0]"
+    expression: "focus_match(nd, focus) = (int(nd.area_kind) == AREA_CHAOS and 'hon_don' in focus) or any(f in nd.area_ids or f in keys(nd.grants) for f in focus); score(nd) = kind_score(nd.kind) * (tree_focus_weight if focus_match else 1.0) * node_scale(nd, linh_can, gd) + u * tree_score_jitter"
+    notes: "NPC Builds F3, Rules 5a-c. Fixes AREA_CHAOS focus matching, applies Dao Do Rule 4 purity_mult via cached node_scale, filters npc:false Effects (AC-EF-34) & Cap #16/#17 mutual exclusivity, and enforces wall-clock/pop safety caps."
+    added: 2026-11-29
+    revised: ""
+  - name: npc_progression_deltas_and_skills
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/living-world-tick.md
+      - design/gdd/dao-do.md
+      - design/gdd/market.md
+    variables:
+      - new_level
+      - level_peak
+      - r
+      - skill_level_base
+      - skill_level_per_realm
+      - skill_level_jitter_max
+      - skill_level_min
+      - skill_level_max
+    output_range: "delta_pts in [0, 101]; L_init, L_bt, L_backfill in [1, 9]"
+    expression: "delta_pts = max(0, Ladder.points_total(gd, new_level) - Ladder.points_total(gd, level_peak)); L_init(r) = clamp(skill_level_base + r * skill_level_per_realm + jitter + synergy_bonus, skill_level_min, skill_level_max); L_bt(L_old) = min(skill_level_max, L_old + skill_level_per_realm); L_backfill(r) = clamp(skill_level_base + r, skill_level_min, skill_level_max)"
+    notes: "NPC Builds F4, Rules 6 & 8. Incremental on_stage_up / on_breakthrough (no double-pay on stage loss; closes #13 OQ #30 / AC-ID-102 held-gear set equip) + all 6 craft skills and 16/16 cast beast-owner ngu_thu backfill."
+    added: 2026-11-29
+    revised: ""
+  - name: npc_lazy_natal_nourishment
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/artifact-refining.md
+      - design/gdd/power-rankings.md
+    variables:
+      - age
+      - age_min_by_realm
+      - seasons_per_year
+      - now_season
+      - natal_attuned_season
+      - natal_tenure_frac
+      - natal_sig_step
+      - cap3_mult
+    output_range: "natal_seasons_eff >= 0; natal_mult >= 1.000; natal_sig_bucket >= 0"
+    expression: "natal_attuned_season = now_season - floor(natal_tenure_frac * max(0.0, age - age_min_by_realm[2]) * seasons_per_year); natal_seasons_eff = 0 if unbound_or_paused else max(0, now_season - natal_attuned_season) * cap3_mult; natal_mult = 1.0 + 0.05 * sqrt(natal_seasons_eff / float(seasons_per_year)); natal_sig_bucket = floor(sqrt(natal_seasons_eff / float(seasons_per_year)) / natal_sig_step)"
+    notes: "NPC Builds F5, Rules 7 & 12. Zero per-season WorldDB writes for Core Formation+ (r >= 2) NPCs (closes #16 OQ #5) with quantized build_sig(p) bucket preventing per-season #44 panel churn."
+    added: 2026-11-29
+    revised: ""
+  - name: npc_diagram_diversity_and_talisman_pouch
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/formations.md
+      - design/gdd/talismans.md
+    variables:
+      - count_r_d
+      - N_r
+      - diagram_share_max
+      - r
+      - talisman_lower_tier_chance
+      - phu_luc_level
+    output_range: "share(r, d) in [0.0, 1.0]; n_templates in {1, 2}; pouch_tier in [0, r]; pouch_qty in {1, 2, 3}"
+    expression: "share(r, d) = count_r(d) / max(1, N_r) <= diagram_share_max; n_templates = 1 if r <= 1 else 2; pouch_tier = clamp(r - (1 if u < talisman_lower_tier_chance and r > 0 else 0), 0, r); pouch_qty = clamp(1 + floor(phu_luc_level / 3), 1, 3)"
+    notes: "NPC Builds F6, Rule 9a-b. Pre-selected person.diagram Phase C census gate (<= 25%, #17 OQ #6) and real-fight-only talisman pouch for phu_luc >= 1 / talisman_maker (excluded from #44; zero random Phu Bao)."
+    added: 2026-11-29
+    revised: ""
+  - name: npc_rating_backed_world_duel
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/power-rankings.md
+      - design/gdd/living-world-tick.md
+    variables:
+      - R_win
+      - R_lose
+      - elo_kill_scale
+      - duel_kill_p
+      - duel_kill_p_max
+    output_range: "ratio_eff in [0.01, 100.0]; kp in [0.0005, 0.25]"
+    expression: "is_lesser_winner = R_win < R_lose; delta_R = R_win - R_lose; ratio_eff = pow(10.0, clamp(delta_R / elo_kill_scale, -2.0, 2.0)); kp = min(duel_kill_p * ratio_eff, duel_kill_p_max)"
+    notes: "NPC Builds F7, Rule 11a. Routes world_ticker.gd:129, 134 humbled & duel kill probability through #44 RatingService when ratings.enabled(), falling back to legacy power when --ratings off."
+    added: 2026-11-29
+    revised: ""
+  - name: npc_bounded_procedural_companions
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/spirit-beasts.md
+      - design/gdd/combat.md
+    variables:
+      - npc_companions_enabled
+      - npc_beast_tamer_spawn_chance
+      - npc_insect_tamer_spawn_chance
+      - npc_generated_beasts_max
+      - npc_generated_colonies_max
+      - beast_power_mult
+    output_range: "worldgen beasts in [21, 101]; worldgen colonies in [0, 40]; beast_combat_mult = 1.1"
+    expression: "beast.realm_index = clamp(r - (1 if u_r < 0.4 and r > 0 else 0), 0, r) if u_b < npc_beast_tamer_spawn_chance and spawned_beasts < npc_generated_beasts_max; colony.tier = clamp(min(1, r), 0, 1) if u_i < npc_insect_tamer_spawn_chance and spawned_colonies < npc_generated_colonies_max; beast_combat_mult = beast.power_mult"
+    notes: "NPC Builds F8, Rules 9c & 11b. Closes #19 OQ #1 (flag-gated bounded procedural beasts/colonies + 21 authored beasts with conserved BeastKeeper.npc_season upkeep) and wires dedicated is_beast creature compilation in FighterCompiler."
+    added: 2026-11-29
+    revised: ""
 constants:
   - name: root_count_weights
     status: active
@@ -3778,14 +3982,15 @@ constants:
     revised: ""
   - name: archetype_keep_chance
     status: active
-    source: design/gdd/linh-can.md
+    source: design/gdd/npc-builds.md
     referenced_by:
+      - design/gdd/npc-builds.md
       - design/gdd/linh-can.md
     value: 0.2
     unit: chance
-    notes: "Chance an NPC keeps an archetype whose elements its root lacks any of (rule 15). Data: world_generation.json npc_builds. Owned by NPC Builds; a guess."
+    notes: "Chance an NPC keeps an archetype whose elements its root lacks any of (Linh Can rule 15, NPC Builds rule 3a). Data: world_generation.json npc_builds."
     added: 2026-11-05
-    revised: ""
+    revised: "2026-11-29"
   - name: dao_full_points
     status: active
     source: design/gdd/dao.md
@@ -6855,15 +7060,16 @@ constants:
     revised: "2026-11-29"
   - name: artifacts_max
     status: active
-    source: design/gdd/world-generation.md
+    source: design/gdd/npc-builds.md
     referenced_by:
+      - design/gdd/npc-builds.md
       - design/gdd/world-generation.md
       - design/gdd/item-database.md
     value: 3
-    unit: gear pieces (cast build gear list)
-    notes: "Gear list = 1 + realm index, at most 3 (artifacts_base 1, artifacts_per_realm 1, world_generation.json). World Generation owns it, Item DB reads it (rule 22, Formulas J3). (world-depth rulings, design/world/depth/DECISIONS-2026-11-25.md)"
+    unit: gear pieces (worldgen starting budget)
+    notes: "Worldgen starting gear budget cap n_start(r) = min(artifacts_base + r * artifacts_per_realm, artifacts_max) -> 1/2/3 only; NEVER caps runtime equip capacity, which is uncapped to player Rule 11 EquipSlots capacity under scale-without-caps.md (closes #13 OQ #26; NPC Builds rule 4d, F1)."
     added: 2026-11-25
-    revised: ""
+    revised: "2026-11-29"
   - name: admit_min
     status: active
     source: design/gdd/sects.md
@@ -7596,5 +7802,358 @@ constants:
     value: [40, 200, 1200, 6000, 30000]
     unit: linh thach
     notes: "Base value per grade for diagram_manual items."
+    added: 2026-11-29
+    revised: "2026-11-29"
+  - name: artifacts_base
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/world-generation.md
+    value: 1
+    unit: gear pieces
+    notes: "Base worldgen starting artifact count in n_start(r) = min(artifacts_base + r * artifacts_per_realm, artifacts_max) (world_generation.json:npc_builds)."
+    added: 2026-11-29
+    revised: ""
+  - name: artifacts_per_realm
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/world-generation.md
+    value: 1
+    unit: gear pieces per realm
+    notes: "Per-realm increment for worldgen starting gear budget only (world_generation.json:npc_builds)."
+    added: 2026-11-29
+    revised: ""
+  - name: cong_phap_tier_per_realm
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/cong-phap.md
+    value: 0.75
+    unit: tier per realm
+    notes: "Procedural cultivation technique tier scaling per realm index (world_generation.json:npc_builds)."
+    added: 2026-11-29
+    revised: ""
+  - name: cong_phap_tier_max
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/cong-phap.md
+    value: 3
+    unit: tier index (0..3)
+    notes: "Maximum procedurally rolled cultivation technique tier (externalized from build_generator.gd:199, 214 into world_generation.json:npc_builds)."
+    added: 2026-11-29
+    revised: ""
+  - name: tech_layers_per_realm
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/cong-phap.md
+    value: 3
+    unit: layers per realm
+    notes: "Slotted technique layers unlocked per realm (3/6/9/12/15; externalized from build_generator.gd:207, 231 into world_generation.json:npc_builds)."
+    added: 2026-11-29
+    revised: ""
+  - name: aux_retry_attempts
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+    value: 3
+    unit: attempts
+    notes: "Dedup retry cap when rolling distinct auxiliary techniques (externalized from build_generator.gd:219 into world_generation.json:npc_builds)."
+    added: 2026-11-29
+    revised: ""
+  - name: artifact_grade_cap_base
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/item-database.md
+    value: 1
+    unit: grade index
+    notes: "Base artifact grade cap at realm 0 before +realm_index (externalized from build_generator.gd:238 into world_generation.json:npc_builds)."
+    added: 2026-11-29
+    revised: ""
+  - name: artifact_grade_cap_max
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/item-database.md
+    value: 4
+    unit: grade index
+    notes: "Maximum rolled artifact grade cap across realms (externalized from build_generator.gd:238 into world_generation.json:npc_builds)."
+    added: 2026-11-29
+    revised: ""
+  - name: artifact_root_element_chance
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+    value: 0.60
+    unit: chance
+    notes: "Probability a procedurally rolled NPC artifact adopts the NPC's strongest Spiritual Root element (world_generation.json:npc_builds)."
+    added: 2026-11-29
+    revised: ""
+  - name: tree_focus_weight
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/dao-do.md
+    value: 2.0
+    unit: multiplier
+    notes: "Frontier score multiplier for Dao Do nodes matching the NPC's focus land or grant (world_generation.json:npc_builds)."
+    added: 2026-11-29
+    revised: ""
+  - name: tree_kind_scores
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/dao-do.md
+    value: {start: 1, road: 1, small: 1, notable: 4, keystone: 1.5}
+    unit: score weights by node kind
+    notes: "Base greedy allocator priority weights by Dao Do node kind (world_generation.json:npc_builds)."
+    added: 2026-11-29
+    revised: ""
+  - name: tree_score_jitter
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/dao-do.md
+    value: 0.5
+    unit: score jitter amplitude
+    notes: "Random tie-break amplitude in allocate() frontier scoring (externalized from build_generator.gd:298 into world_generation.json:npc_builds)."
+    added: 2026-11-29
+    revised: ""
+  - name: tree_alloc_budget_ms
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/dao-do.md
+    value: 50.0
+    unit: milliseconds per allocate() call
+    notes: "Wall-clock safety cap per NPC Dao Do allocation (dao-do.md:728, 781; <= 0 disables wall-clock cutoff in deterministic CI replay)."
+    added: 2026-11-29
+    revised: ""
+  - name: tree_alloc_max_pops
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/dao-do.md
+    value: 2000
+    unit: frontier pops
+    notes: "Deterministic hard step ceiling per allocate() call, strictly above the 566-point max life budget (world_generation.json:npc_builds)."
+    added: 2026-11-29
+    revised: ""
+  - name: skill_level_base
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/character-stats.md
+    value: 1
+    unit: mastery grade
+    notes: "Base starting craft mastery level before realm scaling (world_generation.json:npc_builds)."
+    added: 2026-11-29
+    revised: ""
+  - name: skill_level_per_realm
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/character-stats.md
+    value: 2
+    unit: mastery grades per realm
+    notes: "Craft mastery growth per realm index at creation and per breakthrough in on_breakthrough (world_generation.json:npc_builds)."
+    added: 2026-11-29
+    revised: ""
+  - name: skill_level_jitter_max
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+    value: 1
+    unit: mastery grade jitter
+    notes: "Maximum random 0..jitter craft level offset at creation (externalized from build_generator.gd:322 into world_generation.json:npc_builds)."
+    added: 2026-11-29
+    revised: ""
+  - name: skill_level_min
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/character-stats.md
+    value: 1
+    unit: mastery grade
+    notes: "Minimum clamped trained craft mastery grade (externalized from build_generator.gd:322 into world_generation.json:npc_builds)."
+    added: 2026-11-29
+    revised: ""
+  - name: skill_level_max
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/character-stats.md
+    value: 9
+    unit: mastery grade
+    notes: "Maximum clamped trained craft mastery grade (externalized from build_generator.gd:322 into world_generation.json:npc_builds)."
+    added: 2026-11-29
+    revised: ""
+  - name: calling_skills
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/npc-traits.md
+      - design/gdd/market.md
+    value: {alchemist: "dan_dao", herbalist: "linh_thuc", formation_master: "tran_phap", refiner: "luyen_khi", talisman_maker: "phu_luc", beast_tamer: "ngu_thu"}
+    unit: trait calling to craft skill map
+    notes: "Expands _train_skills() across all 6 craft masteries via NpcTraits.calling (world_generation.json:npc_builds)."
+    added: 2026-11-29
+    revised: ""
+  - name: rich_family_upbringings
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/npc-traits.md
+      - design/gdd/world-generation.md
+    value: ["clan_heir", "mortal_noble"]
+    unit: trait upbringing IDs
+    notes: "Authored cast upbringing traits mapped deterministically to background = 'rich_family' (93 living cast; OQ #5 flags mortal_noble confirmation)."
+    added: 2026-11-29
+    revised: ""
+  - name: natal_tenure_frac
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/artifact-refining.md
+    value: 0.50
+    unit: fraction of post-CF years
+    notes: "Fraction of post-Core-Formation lifespan (age - 80) credited as lazy Natal Treasure tenure at worldgen (closes #16 OQ #5)."
+    added: 2026-11-29
+    revised: ""
+  - name: natal_sig_step
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/power-rankings.md
+    value: 0.50
+    unit: sqrt(years) step
+    notes: "Quantization step for natal_sig_bucket in RatingService.build_sig(p) (0.50 = +2.5% natal_mult per bucket, eliminating per-season Stale churn)."
+    added: 2026-11-29
+    revised: ""
+  - name: elo_kill_scale
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/power-rankings.md
+      - design/gdd/living-world-tick.md
+    value: 800.0
+    unit: Elo points per 10x kill ratio
+    notes: "Elo gap scale in world_ticker.gd:134 duel_kill_p (2 * 400 logistic scale matching legacy power_a / power_b algebraically)."
+    added: 2026-11-29
+    revised: ""
+  - name: diagram_share_max
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/formations.md
+      - design/gdd/balance-harness.md
+    value: 0.25
+    unit: share of realm NPCs
+    notes: "Phase C Balance Harness diversity gate (#17 OQ #6) per realm before flipping crafting_diagrams.json:npc_use = true."
+    added: 2026-11-29
+    revised: ""
+  - name: talisman_lower_tier_chance
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/talismans.md
+    value: 0.35
+    unit: chance
+    notes: "Chance an NPC talisman pouch slot holds a (r - 1) workhorse talisman rather than top realm tier (world_generation.json:npc_builds)."
+    added: 2026-11-29
+    revised: ""
+  - name: npc_companions_enabled
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/spirit-beasts.md
+    value: false
+    unit: boolean feature gate
+    notes: "Gates procedural worldgen Spirit Beasts & Insect Colonies behind Phase C census & cast_ratings.json recalibration (closes #19 OQ #1)."
+    added: 2026-11-29
+    revised: ""
+  - name: npc_beast_tamer_spawn_chance
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/spirit-beasts.md
+    value: 0.25
+    unit: chance
+    notes: "Worldgen spawn chance for 1 generated Spirit Beast on eligible ngu_thu / beast_tamer procedural NPCs when npc_companions_enabled == true."
+    added: 2026-11-29
+    revised: ""
+  - name: npc_insect_tamer_spawn_chance
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/spirit-beasts.md
+    value: 0.10
+    unit: chance
+    notes: "Worldgen spawn chance for 1 starter Spirit Insect Colony on eligible ngu_thu / beast_tamer procedural NPCs when npc_companions_enabled == true."
+    added: 2026-11-29
+    revised: ""
+  - name: npc_generated_beasts_max
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/spirit-beasts.md
+    value: 80
+    unit: procedural beasts
+    notes: "Hard worldgen cap on procedural NPC Spirit Beasts (on top of 21 authored beasts; closes #19 OQ #1)."
+    added: 2026-11-29
+    revised: ""
+  - name: npc_generated_colonies_max
+    status: active
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/spirit-beasts.md
+    value: 40
+    unit: procedural colonies
+    notes: "Hard worldgen cap on procedural NPC Spirit Insect Colonies (closes #19 OQ #1)."
+    added: 2026-11-29
+    revised: ""
+  - name: traits_per_person
+    status: deprecated
+    source: design/gdd/npc-builds.md
+    referenced_by:
+      - design/gdd/npc-builds.md
+      - design/gdd/npc-traits.md
+    value: 2
+    unit: legacy flavor traits
+    notes: "Retired in Phase B1 (NPC Builds rule 3c): BuildGenerator stops writing legacy c.traits in favor of NpcTraits v2 c.npc_traits while preserving legacy read compatibility."
     added: 2026-11-29
     revised: "2026-11-29"
