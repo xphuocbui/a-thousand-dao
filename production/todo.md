@@ -64,8 +64,9 @@ Sources: `production/session-state/active.md`, `design/gdd/systems-index.md`,
       `world-database.md`, `time-and-turn.md`, `save-load.md`, `balance-harness.md`, `debug-terminal.md`). See
       `production/session-logs/decision-log.md` for the 36 `INTENT UNKNOWN` OQs awaiting author ratification and each
       GDD's Follow-Up Work (plus `decision-log.md`) for surfaced P0/P1 shipped code defects & ADR gaps.
+- [x] **Craft redesign GDDs (`#16`, `#18`):** `#16` Artifact Refining (`design/gdd/artifact-refining.md`, R4 `full`, `0` blocking, 1 non-blocking OQ #4 rec, 20/20 ACs PASS) & `#18` Talismans (`design/gdd/talismans.md`, R5 `lean`, `0` blocking, `0` recommended, 19/19 ACs PASS) `APPROVED` 2026-11-29.
 - [ ] `#34` Localization & Hán-Việt Glossary (not started).
-- [ ] Remaining 8 built systems without full GDDs (queued as redesign candidates: `#11`, `#16`, `#18–20`, `#24`, `#32`,
+- [ ] Remaining 6 built systems without full GDDs (queued as redesign candidates: `#11`, `#19`, `#20`, `#24`, `#32`,
       `#35`).
 - [ ] Author ratification of the 36 `INTENT UNKNOWN` OQs across `#1–5`, `#33`, `#36` (and triage of P0/P1 code defects
       & ADR gaps), then the one review pass over all GDDs (`/consistency-check` + `/review-all-gdds`), then the Systems
@@ -125,7 +126,8 @@ Sources: `production/session-state/active.md`, `design/gdd/systems-index.md`,
   - [x] Reverse-document & `full` `/design-review` the 7 core/plumbing systems (`#1–5`, `#33`, `#36` — all 7 `APPROVED` R3/R4, `0` blocking, 2026-11-28/29; see `production/session-logs/decision-log.md` for the 36 `INTENT UNKNOWN` OQs awaiting author ratification and consolidated P0/P1 code-defect / ADR backlog).
   - [ ] Author ratification of the 36 `INTENT UNKNOWN` OQs across `#1–5`, `#33`, `#36`, plus triage/remediation of P0/P1 shipped code defects & ADR gaps (`Required ADR #1`, `Required ADR #5`, `ADR-0002` D4, `ADR-0005`, `ADR-0006`, `ADR-0007`, `ADR-0008:111`).
   - [ ] Author `#34` Localization & Hán-Việt Glossary GDD.
-  - [ ] Design / reverse-document the 8 remaining built systems queued as redesign candidates (`#11`, `#16`, `#18–20`, `#24`, `#32`, `#35`).
+  - [x] Redesign & `APPROVED` `#16` Artifact Refining (R4 `full`, `0` blocking) & `#18` Talismans (R5 `lean`, `0` blocking) — 2026-11-29.
+  - [ ] Design / reverse-document the 6 remaining built systems queued as redesign candidates (`#11`, `#19`, `#20`, `#24`, `#32`, `#35`).
   - [ ] Optional: Great Projects GDD handoff (`production/plans/handoff-great-projects.md`).
   - [ ] Run the single end-of-design review gate: `/consistency-check` + `/review-all-gdds`, followed by the Systems Design / Vertical Slice gates.
 - **Phase C — Unbuilt systems & perf**
