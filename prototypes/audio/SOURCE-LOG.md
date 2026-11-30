@@ -223,3 +223,18 @@ A solo harp only, no other instruments. A simple, gentle melody over soft flowin
 ```
 A solo guzheng only, no other instruments. A simple, flowing pentatonic melody with soft plucked arpeggios and gentle glissandi, plenty of silence between phrases, close and intimate recording with a hint of natural room reverb. 58 BPM, E minor pentatonic, gentle enough for hours of background listening. No layering, no accompaniment, no modern synths. Instrumental only, no vocals, no humming.
 ```
+
+## Batch 3 (2026-11-30): "more exciting" map_peace, Flow Music
+
+User feedback: earlier tracks felt too calming. Prompts raised tempo (108-132 BPM), added driving rhythm and hooks, kept the standard exclusion line and "Instrumental only". Cost 6 x 5 = 30 credits (balance 30,510 afterwards).
+
+| File | Flow title | Idea | BPM / key | Verdict |
+|---|---|---|---|---|
+| flow-exciting-01.mp3 | Rising Sect Across the Mist | taiko + pipa/guzheng ostinato, dizi hook | 118 D Dorian | pending |
+| flow-exciting-02.mp3 | Sweeping Ambition | powerful taiko, galloping, erhu/dizi heroic | 108 E minor | pending |
+| flow-exciting-03.mp3 | Morning of the New Era | fast guzheng arpeggios, joyful dizi | 126 G major pent. | pending |
+| flow-exciting-04.mp3 | Caravan at Dawn | medieval folk dance, lute/fiddle/whistle | 132 A Mixolydian | pending |
+| flow-exciting-05.mp3 | Rival Sect Gathering | syncopated pipa/guqin groove, tense | 112 C minor pent. | pending |
+| (not downloaded) | Celestial Peaks | majestic celestial, harp/guzheng runs | 120 F Lydian | dropped: user said "extra bad" |
+
+Exact prompts: see the first sentence of each row; the full text is in the Flow session history (titles above).

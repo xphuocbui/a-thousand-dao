@@ -102,6 +102,64 @@ The tracks were made by an agent driving the **T3 Code preview browser**. Notes 
 - Two Playwright extension tokens were pasted into the chat during that attempt. Treat them as exposed and rotate them at the
   extension's manage page. No token is stored in the repo.
 
+## 5b. Flow Music from T3 Code, end to end
+
+Flow Music is a separate site from Google Flow (`flow.google.com`, the video and image tool, which links to it from its top bar).
+It uses the same Google account. The Member plan came with the Google AI Ultra subscription; no separate purchase was made.
+
+### One-time access (needs the user)
+
+1. **Open the site in the T3 preview browser** (agent, from the shell, because `preview_open` is not exposed as a tool here):
+   `'{"url":"https://www.flowmusic.app/"}' | & $env:T3_ACP_MCP_CALL preview_open -`.
+   The shell of a T3 Antigravity session has these variables: `T3_ACP_MCP_CALL` (the command), `T3_ACP_MCP_NODE`,
+   `T3_ACP_MCP_ENTRYPOINT`, `T3_ACP_MCP_ENDPOINT` and `T3_ACP_MCP_AUTHORIZATION`. The last one is a bearer secret: never print or log it.
+2. **The user signs in.** In the thread's Preview panel the user clicks Log in, chooses Continue with Google and approves.
+   The agent must not enter credentials. A signed-out page shows "Welcome to the studio" with Log in and Sign up buttons.
+3. **Verify.** When signed in, the sidebar bottom shows the account name with a `MEMBER` badge and the composer reads
+   `Let's create...`. The login then persisted across tabs and days. If the landing page returns, ask the user to sign in again.
+
+### Tools to use with the opened tab
+
+The other preview tools are exposed as normal tools and take the `tabId` from `preview_status`: `preview_status`,
+`preview_evaluate` (page scripts), `preview_wait_for`, `preview_snapshot`, and `t3_preview_close`. There is no exposed click tool,
+so clicks are done with page scripts as below.
+
+### Working script recipes (run through `preview_evaluate`, one call each, under about 15 s)
+
+```js
+// Click helper. Flow Music menus need the full pointer sequence; a plain .click() is ignored.
+const click = el => { const r = el.getBoundingClientRect();
+  for (const t of ['pointerdown','mousedown','pointerup','mouseup','click'])
+    el.dispatchEvent(new MouseEvent(t, {bubbles:true, cancelable:true, clientX:r.left+8, clientY:r.top+8, view:window})); };
+const btn = label => [...document.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === label);
+
+// 1. Start a new session inside the app (keeps the script context) and submit a prompt
+click(document.querySelector('a[href="/session"]'));            // then wait ~2.5 s
+const ta = document.querySelector('textarea');                   // placeholder "Let's create..."
+ta.focus();
+Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(ta, PROMPT);
+ta.dispatchEvent(new Event('input', {bubbles:true}));            // React needs the native setter plus an input event
+click(btn('Send message'));                                      // the URL becomes /session/<id>; wait ~4 s, then move on
+
+// 2. Later, list the finished songs (newest first) and their durations
+click(document.querySelector('a[href="/library/my-songs"]'));
+[...new Set([...document.querySelectorAll('button')]
+  .map(b => b.getAttribute('aria-label') || '').filter(l => /^More options for /.test(l)))];
+
+// 3. Download one song as MP3 (the menu also offers WAV, M4A, stems and video)
+click(btn('More options for ' + TITLE));
+click([...document.querySelectorAll('[role=menuitem]')].find(e => /^Download/.test(e.innerText.trim())));
+click([...document.querySelectorAll('[role=menuitem]')].find(e => e.innerText.trim() === 'MP3'));  // wait ~1.5 s per item
+
+// 4. Read the credit balance: open the account button, then read the menu item that contains "credits"
+click([...document.querySelectorAll('button')].find(e => /MEMBER/.test(e.innerText)));
+[...document.querySelectorAll('[role=menuitem]')].map(e => e.innerText.trim()).find(t => /credits/.test(t));
+```
+
+After the clicks, the file appears in the `preview_status` downloads list a few seconds later; copy it as described in section 6.
+Three downloads fit in one script call (about 3 s each). The full 13-track batch used one submit call per track, then four
+download calls.
+
 ## 6. File handling
 
 - Folders: `prototypes/audio/gemini/` and `prototypes/audio/flow/`. `.gdignore` stops Godot importing them.
