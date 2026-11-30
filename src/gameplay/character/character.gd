@@ -47,6 +47,8 @@ var diagram: Dictionary = {}
 ## Formations rule 8: the diagrams this character knows, [{id, level}] (taught; crafting comes later). The default
 ## line is known to everyone and never listed.
 var known_diagrams: Array = []
+## Artifact Refining rule 6: repeatable named-item blueprint template ids learned this life (Array of Strings).
+var known_blueprints: Array = []
 ## True for demon beasts (no sect, no items, no tree).
 var is_beast: bool = false
 
@@ -207,15 +209,35 @@ func skill_level(skill_id: String) -> int:
 	return int(skills.get(skill_id, {}).get("level", 0))
 
 
+## True if repeatable named-item blueprint [param named_id] has been learned this life.
+func has_blueprint(named_id: String) -> bool:
+	return named_id != "" and known_blueprints.has(named_id)
+
+
+## Records repeatable named-item blueprint [param named_id] on this character; returns true if newly added.
+func learn_blueprint_id(named_id: String) -> bool:
+	if named_id == "" or known_blueprints.has(named_id):
+		return false
+	known_blueprints.append(named_id)
+	return true
+
+
 ## Adds skill XP and levels up using [param xp_per_level]; returns levels gained.
+## Multi-level overflow carries across levels and surplus XP clamps to 0.0 at [param max_level] (F8).
 func add_skill_xp(skill_id: String, xp: float, xp_per_level: float, max_level: int) -> int:
 	var s: Dictionary = skills.get(skill_id, {"level": 0, "xp": 0.0})
 	var gained: int = 0
-	s.xp = float(s.xp) + xp
+	if int(s.level) >= max_level:
+		s.xp = 0.0
+		skills[skill_id] = s
+		return 0
+	s.xp = maxf(0.0, float(s.xp) + maxf(0.0, xp))
 	while int(s.level) < max_level and float(s.xp) >= xp_per_level * float(int(s.level) + 1):
 		s.xp = float(s.xp) - xp_per_level * float(int(s.level) + 1)
 		s.level = int(s.level) + 1
 		gained += 1
+	if int(s.level) >= max_level:
+		s.xp = 0.0
 	skills[skill_id] = s
 	return gained
 
@@ -231,7 +253,7 @@ func to_dict() -> Dictionary:
 	return {
 		"id": id, "name": name, "gender": gender, "age": age, "alive": alive,
 		"death_cause": death_cause, "is_player": is_player, "birth_mode": birth_mode,
-		"origin": origin, "archetype": archetype, "traits": traits.duplicate(), "npc_traits": npc_traits.duplicate(true), "tie_rows": tie_rows.duplicate(true), "met_list": met_list.duplicate(), "diagram": diagram.duplicate(true), "known_diagrams": known_diagrams.duplicate(true), "is_beast": is_beast,
+		"origin": origin, "archetype": archetype, "traits": traits.duplicate(), "npc_traits": npc_traits.duplicate(true), "tie_rows": tie_rows.duplicate(true), "met_list": met_list.duplicate(), "diagram": diagram.duplicate(true), "known_diagrams": known_diagrams.duplicate(true), "known_blueprints": known_blueprints.duplicate(), "is_beast": is_beast,
 		"thien_phu": thien_phu.duplicate(), "linh_can": linh_can.to_dict(),
 		"realm_index": realm_index, "stage": stage, "level": level, "level_peak": level_peak, "tu_vi": tu_vi,
 		"bare_attempts": bare_attempts, "failed_pills": failed_pills, "talisman_used": talisman_used,
@@ -269,7 +291,7 @@ static func validate_dict(d: Variant) -> String:
 			"techniques", "equip_slots", "skills", "pill_uses", "bt_fate", "formations", "interaction_flags"]:
 		if data.has(k) and not (data[k] is Dictionary):
 			return "Character '%s' must be a Dictionary." % k
-	for k in ["traits", "tie_rows", "met_list", "known_diagrams", "attempt_log", "aux_tech",
+	for k in ["traits", "tie_rows", "met_list", "known_diagrams", "known_blueprints", "attempt_log", "aux_tech",
 			"equipped", "tree_nodes", "capabilities", "visited", "beasts", "perks",
 			"interaction_buffs", "active_visits", "tribulation_buffs", "quest_boons"]:
 		if data.has(k) and not (data[k] is Array):
@@ -353,6 +375,11 @@ static func from_dict(d: Dictionary) -> Character:
 	for kd in c.known_diagrams:
 		if kd is Dictionary and (kd as Dictionary).has("level"):
 			(kd as Dictionary)["level"] = _as_int(kd as Dictionary, "level", 1)
+	c.known_blueprints = []
+	for bp in _as_arr(d, "known_blueprints"):
+		var s_bp: String = str(bp)
+		if s_bp != "" and not c.known_blueprints.has(s_bp):
+			c.known_blueprints.append(s_bp)
 	c.is_beast = _as_bool(d, "is_beast", false)
 	var tp: Dictionary = _as_dict(d, "thien_phu")
 	for k in tp.keys():

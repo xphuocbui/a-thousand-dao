@@ -23,6 +23,8 @@ static func of(gd: GameData, item: Dictionary) -> int:
 			rank = int(item.get("grade", 0))
 		"cong_phap":
 			rank = int(item.get("tier", 0))
+		"artifact_blueprint":
+			rank = int(item.get("grade", 1))
 		"diagram_manual":   # a formation manual: its formation's grade 0-4 as rarity 1-5
 			rank = int(item.get("grade", 0)) + 1
 		"pill":

@@ -381,12 +381,14 @@ func sell(c: Character, sheet: StatSheet, place_id: String, item_id: String) -> 
 	return {"ok": true, "message": "Sold %s for %d linh thạch." % [item.name, price]}
 
 
-## Gives [param item] to [param c], stacking pills and materials onto an existing stack.
+## Gives [param item] to [param c], stacking pills, materials, talismans, and artifact blueprints
+## onto an existing stack matching the canonical 8-key stack key (item-database.md Formulas G).
 ## Returns the id of the stack or new item.
 func add_or_merge(c: Character, item: Dictionary) -> String:
-	if item.kind in ["pill", "material", "talisman"]:
+	if item.kind in ["pill", "material", "talisman", "artifact_blueprint"]:
+		var key: Array = ItemFactory.stack_key(item)
 		for own in _db.items_of(c.id):
-			if own.kind == item.kind and own.template == item.template and int(own.get("quality", 0)) == int(item.get("quality", 0)):
+			if ItemFactory.stack_key(own) == key:
 				own["qty"] = int(own.qty) + int(item.get("qty", 1))
 				return own.id
 	return _db.add("items", item)

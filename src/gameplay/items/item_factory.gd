@@ -110,7 +110,10 @@ func pill_value(item: Dictionary) -> int:
 ## A pháp khí/pháp bảo. [param realm_tier] = realm index the item is made for,
 ## [param grade] = 0..4 (Phàm..Cực phẩm). Empty [param element]/[param base_id] roll randomly
 ## ("none" forces no element). [param flavor_name] overrides the generated name.
-func artifact(rng: RandomNumberGenerator, realm_tier: int, grade: int, element: String = "", base_id: String = "", flavor_name: String = "") -> Dictionary:
+## When [param affix_weights] is non-empty (Artifact Refining F4), eligible affixes are filtered
+## (including element_bound when elementless), sorted by affix id ascending, and sampled without
+## replacement using [param affix_weights] in strict ADR-0002 draw order.
+func artifact(rng: RandomNumberGenerator, realm_tier: int, grade: int, element: String = "", base_id: String = "", flavor_name: String = "", affix_weights: Dictionary = {}) -> Dictionary:
 	var cfg: Dictionary = _gd.artifacts_file()
 	var base: Dictionary = _gd.artifact_base(base_id)
 	if base.is_empty():
@@ -127,18 +130,44 @@ func artifact(rng: RandomNumberGenerator, realm_tier: int, grade: int, element: 
 	# A ring or necklace has no attack or defence, so it never rolls Liệt or Kiên (Formulas D, `exclude_roles`).
 	var base_roles: Array = base.get("roles", [])
 	var pool: Array = cfg.affixes.filter(func(a): return not Array(a.get("exclude_roles", [])).any(func(r): return base_roles.has(r)))
-	for i in int(g.affixes):
-		if pool.is_empty():
-			break
-		var a: Dictionary = RngUtils.weighted_pick(rng, pool)
-		pool.erase(a)
-		if bool(a.get("element_bound", false)) and elem == "":
-			continue
-		var v: float = snappedf(rng.randf_range(float(a.min), float(a.max)), 0.1)
-		var affix := {"id": a.id, "word": a.word, "stat": a.stat, "value": v}
-		if a.has("scope"):
-			affix["scope"] = Array(a.scope).duplicate()
-		affixes.append(affix)
+	if not affix_weights.is_empty():
+		var weighted_pool: Array = []
+		for a in pool:
+			if bool(a.get("element_bound", false)) and elem == "":
+				continue
+			var w: float = float(affix_weights.get(str(a.id), float(a.weight)))
+			if w > 0.0:
+				weighted_pool.append(a)
+		weighted_pool.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.id) < str(b.id))
+		for i in int(g.affixes):
+			if weighted_pool.is_empty():
+				break
+			var weights: Array = []
+			for a in weighted_pool:
+				weights.append(float(affix_weights.get(str(a.id), float(a.weight))))
+			var pick_i: int = RngUtils.weighted_index(rng, weights)
+			if pick_i < 0:
+				break
+			var a: Dictionary = weighted_pool[pick_i]
+			weighted_pool.remove_at(pick_i)
+			var v: float = snappedf(rng.randf_range(float(a.min), float(a.max)), 0.1)
+			var affix := {"id": a.id, "word": a.word, "stat": a.stat, "value": v}
+			if a.has("scope"):
+				affix["scope"] = Array(a.scope).duplicate()
+			affixes.append(affix)
+	else:
+		for i in int(g.affixes):
+			if pool.is_empty():
+				break
+			var a: Dictionary = RngUtils.weighted_pick(rng, pool)
+			pool.erase(a)
+			if bool(a.get("element_bound", false)) and elem == "":
+				continue
+			var v: float = snappedf(rng.randf_range(float(a.min), float(a.max)), 0.1)
+			var affix := {"id": a.id, "word": a.word, "stat": a.stat, "value": v}
+			if a.has("scope"):
+				affix["scope"] = Array(a.scope).duplicate()
+			affixes.append(affix)
 	var item := {
 		"kind": "artifact", "base": base.id, "grade": int(g.rank), "tier": realm_tier,
 		"element": elem, "attack": float(base.attack) * scale, "defense": float(base.defense) * scale,
@@ -181,6 +210,82 @@ func is_unique(named_id: String) -> bool:
 	if bool(_gd.named_item(named_id).get("unique", false)):   # a signature item, whatever its grade (rule 20f, 2026-11-26)
 		return true
 	return int(_gd.named_item(named_id).get("grade", 0)) + int(cfg.rarity_offset) >= int(cfg.unique_rarity_min)
+
+
+## True iff [param named_id] is a repeatable, craftable named template (present in items_named.json,
+## [method is_unique] is false, and "craft" appears in [code]sources[/code]; artifact-refining.md Rule 6).
+func is_craftable_named(named_id: String) -> bool:
+	var t: Dictionary = _gd.named_item(named_id)
+	if t.is_empty():
+		return false
+	if is_unique(named_id):
+		return false
+	return Array(t.get("sources", [])).has("craft")
+
+
+## Valuation of an [code]artifact_blueprint[/code] for [param named_id] (artifact-refining.md Rule 6):
+## [code]max(1, ceil((base.base_value * tier[blueprint_min_tier[grade]].value_scale * grade.value_mult * blueprint_value_mult) - 1e-6))[/code].
+## Degrades to [code]1[/code] when [param named_id] is missing or removed from data.
+func blueprint_value_for(named_id: String) -> int:
+	var t: Dictionary = _gd.named_item(named_id)
+	if t.is_empty():
+		return 1
+	var base: Dictionary = _gd.artifact_base(str(t.get("base", "")))
+	if base.is_empty():
+		return 1
+	var grade: int = int(t.get("grade", 1))
+	var cfg: Dictionary = _gd.file("crafting_refining")
+	var min_tiers: Array = cfg.get("blueprint_min_tier", [0, 0, 1, 2])
+	var min_t: int = int(min_tiers[clampi(grade, 0, min_tiers.size() - 1)])
+	var tier_rec: Dictionary = _gd.artifact_tier(min_t)
+	var grade_rec: Dictionary = _gd.artifact_grade(grade)
+	var mult: float = float(cfg.get("blueprint_value_mult", 1.5))
+	var raw: float = float(base.get("base_value", 1)) * float(tier_rec.get("value_scale", 1.0)) * float(grade_rec.get("value_mult", 1.0)) * mult
+	return maxi(1, int(ceil(raw - 1e-6)))
+
+
+## Market value of an [code]artifact_blueprint[/code] item record (degrades to 1 for removed templates).
+func blueprint_value(item: Dictionary) -> int:
+	return blueprint_value_for(str(item.get("template", "")))
+
+
+## Constructs a repeatable [code]artifact_blueprint[/code] item record for [param named_id] (artifact-refining.md Rule 6).
+## Returns [code]{}[/code] when [param named_id] is unknown, unique, or non-craftable.
+func artifact_blueprint(named_id: String, qty: int = 1, opts: Dictionary = {}) -> Dictionary:
+	if not is_craftable_named(named_id):
+		return {}
+	var t: Dictionary = _gd.named_item(named_id)
+	var g: int = int(t.get("grade", 1))
+	var rec := {
+		"kind": "artifact_blueprint",
+		"name": "%s Blueprint (Đồ Phổ)" % str(t.get("name", named_id)),
+		"template": named_id,
+		"grade": g,
+		"qty": maxi(qty, 1),
+		"value": blueprint_value_for(named_id),
+		"bound": bool(opts.get("bound", false)),
+		"reserved": bool(opts.get("reserved", false)),
+		"owner_id": str(opts.get("owner_id", "")),
+	}
+	var om: String = str(opts.get("origin_market", ""))
+	if om != "":
+		rec["origin_market"] = om
+	return rec
+
+
+## Canonical 8-key item stack key (item-database.md Formulas G, synced with market.md add_or_merge):
+## [code][kind, template, quality, tier, grade, bound, reserved, origin_market][/code].
+static func stack_key(item: Dictionary) -> Array:
+	return [
+		str(item.get("kind", "")),
+		str(item.get("template", "")),
+		int(item.get("quality", 0)),
+		int(item.get("tier", 0)),
+		int(item.get("grade", 0)),
+		bool(item.get("bound", false)),
+		bool(item.get("reserved", false)),
+		str(item.get("origin_market", "")),
+	]
 
 
 ## Whether a source may make [param named_id] now (rule 20c): a repeatable template always; a unique one only while
@@ -377,6 +482,8 @@ func value_of(item: Dictionary) -> int:
 			return herb_value(item)
 		"pill":
 			return pill_value(item)
+		"artifact_blueprint":
+			return blueprint_value(item)
 		_:
 			return int(item.get("value", 1))
 
@@ -446,6 +553,8 @@ func describe(item: Dictionary) -> String:
 			return "%s — %s" % [item.name, str(_gd.treasure(str(item.template)).get("desc", ""))]
 		"talisman":
 			return "%s x%d — %s" % [item.name, int(item.qty), str(Talismans.def_of(_gd, str(item.template)).get("desc", ""))]
+		"artifact_blueprint":
+			return "%s x%d (%s)" % [str(item.get("name", item.get("template", "?"))), int(item.get("qty", 1)), _gd.artifact_grade(int(item.get("grade", 1))).name]
 	return str(item.get("name", "?"))
 
 

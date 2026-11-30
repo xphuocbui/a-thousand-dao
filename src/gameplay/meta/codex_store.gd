@@ -25,6 +25,7 @@ const SCHEMA_VERSION := 1
 const LEVEL_NONE := ""
 const LEVEL_SEEN := "seen"
 const LEVEL_KNOWN := "known"
+const BOOK_RECIPES := "recipes"
 
 ## Path of the JSON file, or "" for pure in-memory storage.
 var path: String = ""
@@ -189,6 +190,17 @@ func add_cast_fate(cast_key: String, fate_entry: Dictionary) -> bool:
 func add_life(life_rec: Dictionary) -> bool:
 	lives.append(life_rec.duplicate(true))
 	return save()
+
+
+## Records a discovered repeatable artifact blueprint [param named_id] in the profile Codex
+## ([constant BOOK_RECIPES] / Đan & Khí Phương book) at [constant LEVEL_KNOWN], strictly outside save slots.
+func record_blueprint(named_id: String, info: Dictionary = {}) -> Dictionary:
+	return promote(BOOK_RECIPES, named_id, LEVEL_KNOWN, info)
+
+
+## True if repeatable artifact blueprint [param named_id] is recorded as known in the profile Codex.
+func has_blueprint(named_id: String) -> bool:
+	return level_of(BOOK_RECIPES, named_id) == LEVEL_KNOWN
 
 
 ## True if any recorded life in [member lives] belongs to [param playthrough_id] (Rule 11).
