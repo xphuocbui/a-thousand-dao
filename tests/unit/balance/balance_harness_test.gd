@@ -1,0 +1,376 @@
+extends DaoTestSuite
+## Unit and integration tests for #33 Balance Simulation Harness (Option B P0 fixes, AC-BH-18..28).
+## Covers CLI parsing (--json, --tsv, --tribulation, --ratings, --policy, --out parent dir),
+## autoplay Gate-3 don_ngo.place_kinds, has_pending_mercy resolution, unknown-place livelock guard,
+## structured breakthrough odds (no %.0f%% zeroing), world_sim MoneyLedger .gap/.burned &
+## seasons_per_year & event_engine wiring & prune-safe event IDs, world_census db passing
+## (PE-B04) & event_engine wiring, and npc_cohort shutdown & freeze hygiene.
+
+const Autoplay := preload("res://tools/balance/autoplay.gd")
+const NpcCohort := preload("res://tools/balance/npc_cohort.gd")
+const WorldSim := preload("res://tools/balance/world_sim.gd")
+const WorldCensus := preload("res://tools/balance/world_census.gd")
+
+var _tmp_dirs: Array[String] = []
+
+
+func after_test() -> void:
+	for dir_path in _tmp_dirs:
+		_rm_tree_abs(dir_path)
+	_tmp_dirs.clear()
+
+
+func _rm_tree_abs(abs_dir: String) -> void:
+	if not DirAccess.dir_exists_absolute(abs_dir):
+		return
+	var da := DirAccess.open(abs_dir)
+	if da == null:
+		return
+	da.list_dir_begin()
+	var name: String = da.get_next()
+	while name != "":
+		if name != "." and name != "..":
+			var child: String = abs_dir.path_join(name)
+			if da.current_is_dir():
+				_rm_tree_abs(child)
+			else:
+				DirAccess.remove_absolute(child)
+		name = da.get_next()
+	da.list_dir_end()
+	DirAccess.remove_absolute(abs_dir)
+
+
+func _fresh_frozen_gd(world_size: int = 30, ratings_on: bool = false) -> GameData:
+	var gd := GameData.load_from(GameData.DEFAULT_DIR)
+	assert_eq(gd.registry.errors.size(), 0, "GameData loads cleanly without registry errors")
+	gd.file("combat_rankings")["enabled"] = ratings_on
+	gd.world_gen().people.world_cultivators = world_size
+	gd.world_gen().people.world_cultivators_min = world_size
+	gd.setup(gd.registry)
+	gd.freeze()
+	return gd
+
+
+# --- 1. CLI Flag Parsing & --out Parent Directory Creation --------------------------------
+
+func test_cli_flag_parsing_all_probes() -> void:
+	var nc: Dictionary = NpcCohort.parse_args(PackedStringArray(["--size", "25", "--seed", "19", "--ratings", "off", "--json"]))
+	assert_eq(nc.size, 25, "npc_cohort --size")
+	assert_eq(nc.seed, 19, "npc_cohort --seed")
+	assert_false(nc.ratings_on, "npc_cohort --ratings off")
+	assert_true(nc.json, "npc_cohort --json")
+	assert_false(nc.tsv, "npc_cohort --tsv false")
+	var nc_zero: Dictionary = NpcCohort.parse_args(PackedStringArray(["--size", "0", "--ratings", "on", "--tsv"]))
+	assert_eq(nc_zero.size, 1, "npc_cohort --size 0 clamped to 1")
+	assert_true(nc_zero.ratings_on, "npc_cohort --ratings on")
+	assert_true(nc_zero.tsv, "npc_cohort --tsv")
+
+	var ap: Dictionary = Autoplay.parse_args(PackedStringArray([
+		"--seeds", "11,22", "--origins", "tan_tu", "--tribulation", "off",
+		"--policy", "bare", "--ratings", "off", "--perk", "any", "--json", "--world", "120"
+	]))
+	assert_eq(ap.seeds, [11, 22], "autoplay --seeds")
+	assert_eq(ap.origins, ["tan_tu"], "autoplay --origins")
+	assert_false(ap.tribulation_on, "autoplay --tribulation off")
+	assert_eq(ap.policy, "bare", "autoplay --policy bare")
+	assert_false(ap.ratings_on, "autoplay --ratings off")
+	assert_eq(ap.perk_id, "", "autoplay --perk any maps to empty string")
+	assert_true(ap.json, "autoplay --json")
+	assert_eq(ap.world_size, 120, "autoplay --world")
+
+	var ap_perk: Dictionary = Autoplay.parse_args(PackedStringArray(["--perk", "company_perk", "--tribulation", "on", "--policy", "ceiling", "--tsv"]))
+	assert_eq(ap_perk.perk_id, "company_perk", "autoplay --perk uses exact match, not substring replace")
+	assert_true(ap_perk.tribulation_on, "autoplay --tribulation on")
+	assert_eq(ap_perk.policy, "ceiling", "autoplay --policy ceiling")
+	assert_true(ap_perk.tsv, "autoplay --tsv")
+
+	var ap_empty: Dictionary = Autoplay.parse_args(PackedStringArray(["--seeds", "", "--elements", ""]))
+	assert_true(ap_empty.seeds.size() > 0, "autoplay empty --seeds falls back safely")
+	assert_eq(ap_empty.elements, 0, "autoplay empty --elements falls back to 0")
+
+	var ws: Dictionary = WorldSim.parse_args(PackedStringArray(["--years", "15", "--seed", "alpha", "--out", "user://x/y.md", "--ratings", "off", "--json"]))
+	assert_eq(ws.years, 15, "world_sim --years")
+	assert_eq(ws.seed_s, "alpha", "world_sim raw seed_s")
+	assert_true(int(ws.seed_int) != 0, "world_sim non-integer seed hashes instead of coercing to 0")
+	assert_eq(ws.out_path, "user://x/y.md", "world_sim --out")
+	assert_false(ws.ratings_on, "world_sim --ratings off")
+	assert_true(ws.json, "world_sim --json")
+
+	var wc: Dictionary = WorldCensus.parse_args(PackedStringArray(["--every", "0", "--years", "10", "--burn", "5", "--ratings", "on", "--tsv", "--out", "user://c/out.tsv"]))
+	assert_eq(wc.every, 1, "world_census --every 0 clamped to 1 (no modulo-by-zero)")
+	assert_true(wc.ratings_on, "world_census --ratings on")
+	assert_true(wc.tsv, "world_census --tsv")
+	assert_eq(wc.out_path, "user://c/out.tsv", "world_census --out")
+
+
+func test_out_parent_dir_creation() -> void:
+	var base_rel: String = "user://_test_bh_out_%d" % Time.get_ticks_usec()
+	_tmp_dirs.append(ProjectSettings.globalize_path(base_rel))
+	var nested_sim: String = base_rel + "/deep/nested/sim.md"
+	var wr1: Dictionary = WorldSim.write_chronicle(nested_sim, "# test chronicle\n")
+	assert_true(bool(wr1.ok), "WorldSim.write_chronicle creates missing parent directories")
+	assert_true(FileAccess.file_exists(nested_sim), "chronicle file created at nested path")
+	assert_eq(FileAccess.get_file_as_string(nested_sim), "# test chronicle\n", "chronicle contents match")
+
+	var nested_census: String = base_rel + "/census/sub/out.json"
+	var wr2: Dictionary = WorldCensus.write_output(nested_census, "{\"ok\":true}\n")
+	assert_true(bool(wr2.ok), "WorldCensus.write_output creates missing parent directories")
+	assert_true(FileAccess.file_exists(nested_census), "census output created at nested path")
+
+
+# --- 2. Autoplay P0 Fixes: Gate-3 don_ngo, Mercy, Unknown-Place Livelock, Odds ------------
+
+func test_autoplay_don_ngo_gate3_insight_chase_no_crash() -> void:
+	var gd: GameData = _fresh_frozen_gd(20, false)
+	var kinds: Array = Autoplay.Runner.don_ngo_place_kinds(gd)
+	assert_true(not kinds.is_empty(), "don_ngo_place_kinds reads canonical place_kinds")
+	assert_true(kinds.has("peak"), "don_ngo place_kinds contains 'peak'")
+
+	var tree := DaoDoTree.load_map(gd)
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, tree)
+	s.ratings_background = false
+	s.new_game(101, {"mode": "roll", "name": "InsightTest", "origin": "tan_tu", "edge": false, "tribulation_enabled": false})
+	var c: Character = s.player
+	# Place player at Nascent Soul (realm 3) bottleneck with insight unmet.
+	c.realm_index = 3
+	c.stage = gd.stage_count(3) - 1
+	c.tu_vi = CultivationRules.level_requirement(c, gd)
+	c.has_insight = false
+	# Ensure at least one known place has kind "peak" and player starts at a non-matching "town".
+	var town_id: String = ""
+	var peak_id: String = ""
+	for p in s.db.all("places"):
+		var pk: String = EventConditions.place_kind_of(p, gd)
+		if town_id == "" and not kinds.has(pk) and not bool(p.get("sealed", false)):
+			town_id = str(p.id)
+		if peak_id == "" and kinds.has(pk) and not bool(p.get("sealed", false)):
+			peak_id = str(p.id)
+	assert_true(town_id != "" and peak_id != "", "continent has both non-insight and insight places")
+	if s.knowledge != null:
+		s.knowledge.places[town_id] = true
+		s.knowledge.places[peak_id] = true
+	c.location_id = town_id
+	var runner := Autoplay.Runner.new(gd, tree, {"tribulation_on": false})
+	var st: Dictionary = Autoplay.Runner.make_state(101, "tan_tu")
+	var acted: bool = runner.chase_condition(s, st)
+	assert_true(acted, "chase_condition sets target toward a known matching insight place")
+	assert_true(str(st.target) != "", "st.target populated with a matching place")
+	var target_rec: Dictionary = s.db.get_record("places", str(st.target))
+	assert_true(kinds.has(EventConditions.place_kind_of(target_rec, gd)), "target place matches don_ngo place_kinds")
+	# Now move to peak_id and verify chase_condition explores instead of crashing.
+	st.target = ""
+	c.location_id = peak_id
+	var acted_here: bool = runner.chase_condition(s, st)
+	assert_true(acted_here, "chase_condition acts when already at a matching insight place")
+	assert_true(int(st.use.get("seek_insight", 0)) >= 1, "seek_insight action recorded")
+	s.shutdown()
+
+
+func test_autoplay_pending_mercy_resolves_without_deadlock() -> void:
+	var gd: GameData = _fresh_frozen_gd(20, false)
+	var tree := DaoDoTree.load_map(gd)
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, tree)
+	s.ratings_background = false
+	s.new_game(202, {"mode": "roll", "name": "MercyTest", "origin": "tan_tu", "edge": false, "tribulation_enabled": false})
+	var foe_id: String = ""
+	for p in s.db.living():
+		if not bool(p.get("is_player", false)) and not bool(p.get("is_beast", false)):
+			foe_id = str(p.id)
+			break
+	assert_true(foe_id != "", "found living NPC for mercy fixture")
+	s.pending_mercy = {"target_id": foe_id, "title": "Duel Mercy Fixture"}
+	assert_true(s.has_pending_mercy(), "session enters pending_mercy state")
+	var runner := Autoplay.Runner.new(gd, tree, {})
+	var st: Dictionary = Autoplay.Runner.make_state(202, "tan_tu")
+	runner.step(s, st)
+	assert_false(s.has_pending_mercy(), "autoplay step clears pending_mercy cleanly")
+	assert_eq(int(st.mercy_events), 1, "mercy_events counter incremented")
+	s.shutdown()
+
+
+func test_autoplay_unknown_place_livelock_prevented_and_gather_preserves_target() -> void:
+	var gd: GameData = _fresh_frozen_gd(20, false)
+	var tree := DaoDoTree.load_map(gd)
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, tree)
+	s.ratings_background = false
+	s.new_game(303, {"mode": "roll", "name": "NavTest", "origin": "tan_tu", "edge": false, "tribulation_enabled": false})
+	var runner := Autoplay.Runner.new(gd, tree, {})
+	var st: Dictionary = Autoplay.Runner.make_state(303, "tan_tu")
+	# Force travel_step against an unknown place: must fail cleanly, clear target, and mark unreachable.
+	var unknown_place: String = ""
+	if s.knowledge != null:
+		for p in s.db.all("places"):
+			var pid: String = str(p.id)
+			if not s.knowledge.knows_place(pid):
+				unknown_place = pid
+				break
+	assert_true(unknown_place != "", "continent has unknown places")
+	st.target = unknown_place
+	runner.travel_step(s, st)
+	assert_eq(str(st.target), "", "failed travel clears st.target")
+	assert_true(st.unreachable.has(unknown_place), "failed destination marked unreachable for current year")
+	# _gather with an unknown gather_at skips it; with a known gather_at sets st.target and returns true.
+	var pl_unknown := {"statuses": [{"gather_at": unknown_place, "ready": false}]}
+	assert_false(runner.gather(s, st, pl_unknown), "gather skips unknown site rather than livelocking")
+	var known_other: String = ""
+	if s.knowledge != null:
+		for pid in s.knowledge.places:
+			var sid: String = str(pid)
+			var prec: Dictionary = s.db.get_record("places", sid)
+			if sid != s.player.location_id and not prec.is_empty() and not bool(prec.get("sealed", false)):
+				known_other = sid
+				break
+	if known_other != "":
+		var pl_known := {"statuses": [{"gather_at": known_other, "ready": false}]}
+		var g_ret: bool = runner.gather(s, st, pl_known)
+		assert_true(g_ret, "gather returns true when setting st.target so later steps cannot clobber it")
+		assert_eq(str(st.target), known_other, "gather sets st.target to known site")
+	s.shutdown()
+
+
+func test_autoplay_odds_no_zeroing_and_json_tsv_formatting() -> void:
+	var gd: GameData = _fresh_frozen_gd(20, false)
+	var tree := DaoDoTree.load_map(gd)
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, tree)
+	s.ratings_background = false
+	s.new_game(404, {"mode": "roll", "name": "OddsTest", "origin": "tan_tu", "edge": false, "tribulation_enabled": false})
+	assert_false(s.tribulation_enabled, "tribulation_enabled=false propagates to GameSession")
+	var c: Character = s.player
+	c.realm_index = 2
+	c.stage = gd.stage_count(2) - 1
+	c.tu_vi = CultivationRules.level_requirement(c, gd)
+	# Ensure player holds no breakthrough pill -> bare attempt (sub-1% odds).
+	for it in s.db.items_of(c.id):
+		if it.kind == "pill":
+			s.db.remove("items", it.id)
+	var bare_odds: float = Autoplay.Runner.compute_breakthrough_odds(s, c, gd, s.sheet())
+	assert_true(bare_odds > 0.0 and bare_odds < 0.01, "bare Gate-2 odds are positive and sub-1%% (got %.5f)" % bare_odds)
+	# Even when GameSession prose rounds to "Roll 42 vs 0%.", resolve_breakthrough_odds preserves exact float!
+	var resolved_fallback: float = Autoplay.Runner.resolve_breakthrough_odds({"ok": true, "lines": ["Roll 42 vs 0%."]}, bare_odds)
+	assert_near(resolved_fallback, bare_odds, 1e-9, "fallback preserves exact sub-1%% float instead of zeroing")
+	var resolved_struct: float = Autoplay.Runner.resolve_breakthrough_odds({"ok": true, "chance": 0.0037, "lines": ["Roll 42 vs 0%."]}, bare_odds)
+	assert_near(resolved_struct, 0.0037, 1e-9, "structured chance field takes precedence over prose")
+
+	var runner := Autoplay.Runner.new(gd, tree, {"tribulation_on": false, "edge_on": false, "policy": "bare"})
+	var fake_row: Dictionary = Autoplay.Runner.make_state(404, "tan_tu", "Kim", 1.0)
+	fake_row["arrived"] = {2: 80.0}
+	fake_row["odds"] = {2: [0.0037]}
+	fake_row["death_age"] = 95.0
+	fake_row["final"] = "Kết Đan"
+	fake_row["final_realm"] = 2
+	fake_row["lt"] = 10
+	fake_row["dan_dao"] = 1
+	fake_row["cause"] = "old_age"
+	var summary: Dictionary = runner.build_summary([fake_row], ["tan_tu"], 0.1)
+	var lines: PackedStringArray = runner.format_summary_lines([fake_row], ["tan_tu"], summary)
+	var joined: String = "\n".join(lines)
+	assert_true(joined.contains("0.37%"), "summary prints exact 0.37%% instead of 0%%")
+	var parsed: Variant = JSON.parse_string(runner.format_json([fake_row], summary))
+	assert_true(parsed is Dictionary and (parsed as Dictionary).has("summary") and (parsed as Dictionary).has("lives"), "autoplay --json output parses cleanly")
+	var tsv_lines: PackedStringArray = runner.format_tsv([fake_row]).split("\n", false)
+	assert_eq(tsv_lines.size(), 2, "autoplay --tsv emits header + 1 life row")
+	s.shutdown()
+
+
+# --- 3. World Sim & World Census Fixes ----------------------------------------------------
+
+func test_world_sim_wiring_growth_prune_safe_events_and_ledger() -> void:
+	var gd: GameData = _fresh_frozen_gd(50, false)
+	var tree := DaoDoTree.load_map(gd)
+	var db := WorldDB.new()
+	var ticker_off: WorldTicker = WorldSim.wire_ticker(gd, db, tree, false)
+	assert_true(ticker_off.event_engine != null, "world_sim wires ticker.event_engine")
+	assert_true(ticker_off.ratings == null, "world_sim ratings off leaves ticker.ratings null")
+	var ticker_on: WorldTicker = WorldSim.wire_ticker(gd, db, tree, true)
+	assert_true(ticker_on.ratings != null, "world_sim ratings on wires ticker.ratings")
+
+	# Partial-decade growth & negative-base guard (AC-BH-19).
+	var g5: float = WorldSim.compute_annualized_growth(1000.0, 1000.0 * pow(1.03, 5.0), 5)
+	assert_near(g5, 0.03, 1e-6, "5-year partial window uses exponent 1/5, not 1/10")
+	var g_neg: float = WorldSim.compute_annualized_growth(1000.0, -50.0, 10)
+	assert_false(is_nan(g_neg), "negative m_now never produces NaN")
+	assert_near(g_neg, -1.0, 1e-9, "negative m_now clamps safely to -1.0")
+
+	# Stable event IDs survive WorldDB.prune_events() compaction (AC-BH-24).
+	var eid1: String = db.log_event(1, 0, "sect_war", "War 1", [], [], [])
+	var seen_ids := {}
+	var ev1: Dictionary = WorldSim.events_since(db, seen_ids)
+	assert_eq(ev1.get("sect_war", []).size(), 1, "first event observed")
+	db.prune_events([eid1])
+	var eid2: String = db.log_event(2, 0, "sect_war", "War 2", [], [], [])
+	var ev2: Dictionary = WorldSim.events_since(db, seen_ids)
+	assert_eq(ev2.get("sect_war", []).size(), 1, "new event after prune_events is not skipped")
+	assert_eq(str(ev2.sect_war[0]), "War 2", "exact post-prune event returned")
+	assert_true(seen_ids.has(eid2), "seen_ids tracks stable event IDs")
+
+	# 1-year continent run verifies MoneyLedger .gap/.burned, seasons_per_year, JSON & TSV.
+	var sim_cfg := {"years": 1, "seed_s": "11", "seed_int": 11, "ratings_on": false}
+	var sim_res: Dictionary = WorldSim.run_sim(gd, tree, sim_cfg, false)
+	assert_true(bool(sim_res.event_engine_wired), "world_sim run wires event_engine")
+	assert_eq(int(sim_res.seasons_per_year), int(gd.cultivation_rules().seasons_per_year), "world_sim uses data-driven seasons_per_year")
+	assert_eq(sim_res.snapshots.size(), 2, "year 0 + final year snapshots collected")
+	var snap_end: Dictionary = sim_res.snapshots[1]
+	assert_true(snap_end.has("gap_max_abs") and snap_end.has("burned_per_season") and snap_end.has("burned_by_cause"), "MoneyLedger gap & burned fields surfaced")
+	assert_true(str(sim_res.markdown).contains("ledger gap max |Δ|="), "Markdown reports MoneyLedger conservation gap")
+	assert_true(str(sim_res.markdown).contains("sinks burned"), "Markdown reports burned sinks")
+	var parsed_sim: Variant = JSON.parse_string(WorldSim.format_json(sim_res))
+	assert_true(parsed_sim is Dictionary and (parsed_sim as Dictionary).get("probe", "") == "world_sim", "world_sim --json valid")
+	var tsv_sim: PackedStringArray = WorldSim.format_tsv(sim_res).split("\n", false)
+	assert_eq(tsv_sim.size(), 3, "world_sim --tsv has header + 2 snapshot rows")
+
+
+func test_world_census_event_engine_and_db_in_npc_step_chance() -> void:
+	var gd: GameData = _fresh_frozen_gd(50, false)
+	var tree := DaoDoTree.load_map(gd)
+	var db := WorldDB.new()
+	var ticker: WorldTicker = WorldCensus.wire_ticker(gd, db, tree, false)
+	assert_true(ticker.event_engine != null, "world_census wires ticker.event_engine")
+
+	# Verify PE-B04: note_fates passes db to ProgressionEdges.npc_step_chance so meditation_chamber bonus applies!
+	db.put("places", {"id": "p_seat", "name": "Seat"})
+	db.put("sects", {"id": "s_test", "name": "Test Sect", "seat": "p_seat", "halls": {"meditation_chamber": 4}, "status": "active"})
+	var npc := {
+		"id": "n_1", "alive": true, "is_beast": false, "is_player": false,
+		"realm_index": 0, "stage": 0, "sect_id": "s_test", "sect_rank": "ngoai_mon",
+		"linh_can": {"elements": {"kim": 50.0}, "variants": {}},
+		"background": "", "perks": [], "capabilities": [],
+		"bt_fate": {"realm": 0, "ok": true},
+	}
+	db.put("people", npc)
+	var p_no_db: float = ProgressionEdges.npc_step_chance(npc, gd, null).total
+	var p_with_db: float = ProgressionEdges.npc_step_chance(npc, gd, db).total
+	assert_true(p_with_db > p_no_db, "meditation_chamber raises npc_step_chance when db is passed")
+	var seen := {}
+	var stats := {"arrivals": [0.0, 0.0, 0.0, 0.0], "fated": [0.0, 0.0, 0.0, 0.0], "p": [0.0, 0.0, 0.0, 0.0]}
+	WorldCensus.note_fates(gd, db, seen, stats, true)
+	assert_eq(int(stats.arrivals[0]), 1, "note_fates counts gate-0 arrival")
+	assert_near(float(stats.p[0]), p_with_db, 1e-9, "world_census.note_fates passes db to npc_step_chance (PE-B04)")
+
+
+# --- 4. NPC Cohort Shutdown, Freeze & Per-Gate mean_p Hygiene -----------------------------
+
+func test_npc_cohort_shutdown_freeze_and_per_gate_output() -> void:
+	var gd: GameData = _fresh_frozen_gd(0, false)
+	var tree := DaoDoTree.load_map(gd)
+	var shutdowns: Array = []
+	var res: Dictionary = NpcCohort.run_cohorts(gd, tree, {"size": 2, "seed": 7, "max_seasons": 4, "ratings_on": false}, shutdowns)
+	assert_eq(shutdowns, ["no edge", "all edges"], "npc_cohort calls s.shutdown() on every cohort session")
+	assert_false(bool(res.ratings), "npc_cohort runs with ratings off")
+	assert_eq(int(res.seasons_per_year), int(gd.cultivation_rules().seasons_per_year), "npc_cohort uses data-driven seasons_per_year")
+	assert_eq(res.cohorts.size(), 2, "both cohort arms executed")
+	var expected_gates: int = gd.realms().size() - 1
+	assert_eq(res.cohorts[0].mean_p_by_gate.size(), expected_gates, "per-gate mean_p computed for all gates")
+	assert_true(float(res.cohorts[1].mean_p_by_gate[0]) > float(res.cohorts[0].mean_p_by_gate[0]), "all edges has higher gate-0 mean_p than no edge")
+	var parsed: Variant = JSON.parse_string(NpcCohort.format_json(res))
+	assert_true(parsed is Dictionary and (parsed as Dictionary).get("probe", "") == "npc_cohort", "npc_cohort --json valid")
+	var tsv_lines: PackedStringArray = NpcCohort.format_tsv(res).split("\n", false)
+	assert_eq(tsv_lines.size(), 1 + 2 * expected_gates, "npc_cohort --tsv has header + 2 cohorts x 4 gates rows")
+

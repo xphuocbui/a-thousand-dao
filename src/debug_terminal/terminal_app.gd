@@ -40,15 +40,16 @@ const HELP := [
 		["cul [seasons]", "tu luyện (default 1 season)"], ["bequan <years>", "closed-door cultivation, no events"],
 		["mission", "sect mission at your sect HQ, or bounty in a town"], ["explore", "search this place (events, lost treasures)"],
 		["go [place id]", "travel along a road (no id: pick from a list)"], ["craft [recipe id]", "luyện đan, one season (no id: pick)"],
-		["breakthrough [notalisman] [burn]", "attempt the great breakthrough into the next realm"],
-		["tech", "known techniques, layers, slots"], ["slot main|aux1|aux2|second <row> | slot clear <slot>", "change technique slots"],
+		["breakthrough [notalisman] [burn] [confirm]", "attempt the great breakthrough into the next realm"],
+		["work build <id> [element]", "build a work on the land here (costs time; bare 'work'/'works' inspects)"],
 	]],
 	["Actions (free)", [
+		["tech", "known techniques, layers, slots"], ["slot main|aux1|aux2|second <row> | slot clear <slot>", "change technique slots"],
 		["plant [herb id|item id]", "buy a seed / transplant a herb (at home)"], ["harvest [plot|all]", "harvest herbs"],
 		["use [item id]", "eat a pill"], ["equip|unequip [item id] [slot]", "pháp bảo; slot: weapon armour ring necklace extra"], ["nurture <item id>", "capability #3: the treasure nurtured within"], ["learn [item id]", "switch công pháp"],
-		["market / buy [id] / sell [id]", "trade at a market"], ["talk [person id] [what you say]", "conversation (LLM or template)"],
-		["(any id left out)", "shows a numbered list to pick from"],
+		["market / buy [id] / sell [id]", "trade at a market (market & buy picker are read-only)"], ["talk [person id] [what you say]", "conversation (LLM or template)"],
 		["event / choose <n>", "read / answer the pending event"],
+		["mercy [spare|kill]", "resolve a pending post-duel Mercy decision (spare or kill)"],
 	]],
 	["Crafts", [
 		["refine [design] [tier]", "luyện khí: refine a pháp bảo, one season (no design: pick); 'explain refine'"],
@@ -58,9 +59,9 @@ const HELP := [
 		["beasts / release <id>", "linh thú: your beasts (tame them by beating them in events), feeding, loyalty"],
 	]],
 	["World", [
-		["look", "this place, people, roads"], ["map", "all regions and roads"], ["travel <place> [fly]", "go anywhere you know of by the quickest way; 'fly' from Trúc Cơ"], ["search", "a season searching this region with your clues"], ["teleport <city>", "jump between teleport-array cities for a fee ('arrays' lists them)"], ["work [build <id> [element]]", "works on the land here (layer 2 where you hold it, layer 1 at home)"], ["abode <x> <y> [part]", "open a cave abode on a wilderness tile"], ["residence rent|buy <grade>", "a home in a settlement or sect ground"], ["clues", "rumours, jade slips and maps you hold"], ["news [n]", "recent world events"],
-		["legends [n]", "history of the world"], ["db stats|people|sects|places|items|events [filter]", "database queries"],
-		["db show <id>", "any record with its history"],
+		["look", "this place, people, roads"], ["map", "all regions and roads"], ["travel <place> [fly]", "go anywhere you know of by the quickest way; 'fly' from Trúc Cơ"], ["search", "a season searching this region with your clues"], ["teleport [city] / array [city]", "jump between teleport-array cities for a fee (no arg lists arrays)"], ["work / works [build <id> [element]]", "inspect or build works on the land here (layer 2 where you hold it, layer 1 at home)"], ["abode [<x> <y> [part]|raise|claim|sleep]", "inspect, open, raise, claim, or sleep a cave abode"], ["residence rent|buy <grade>", "a home in a settlement or sect ground (grades by place, rent by Formula M)"], ["clues", "rumours, jade slips and maps you hold"], ["news [n]", "recent world events"],
+		["legends [n]", "history of the world"], ["db stats|people|sects|places|items|events [filter]", "dev/QA inspection oracle: unredacted database queries (does not set cheated)"],
+		["db show <id>", "dev/QA inspection oracle: any record with its history (redacts w_meta ledger)"],
 	]],
 	["Đạo Đồ", [
 		["tree", "points and openable đạo văn"], ["tree map [all]", "ASCII map (around your start, or all)"], ["tree targets", "notables/keystones by cost"], ["tree start <element>", "move your start before opening a Dao mark"],
@@ -94,6 +95,8 @@ var quit_requested: bool = false
 var next_seed: int = 0
 ## Show the numbered menu after each turn ('menu on|off').
 var show_menu: bool = true
+## Set by terminal_main when CLI --set overrides were applied (achievements.md Rule 2 / Q2c).
+var force_cheated: bool = false
 
 ## Commands behind the numbers of the last menu shown.
 var _menu_commands: Array = []
@@ -109,7 +112,7 @@ func _init(game_data: GameData, llm_service: LlmService, terminal_io: TerminalIO
 	codex_store = CodexStore.new("")
 
 
-## Read-eval-print loop.
+## Read-eval-print loop. Always shuts down any active session before returning.
 func run() -> void:
 	_welcome()
 	while not quit_requested:
@@ -118,6 +121,8 @@ func run() -> void:
 			io.out("(end of input)")
 			break
 		execute(str(line))
+	if session != null:
+		session.shutdown()
 
 
 ## Executes one command line.
@@ -132,7 +137,21 @@ func execute(line: String) -> void:
 			_welcome()
 		return
 	if text.is_valid_int():
-		var picked: String = "choose " + text if session != null and session.has_pending_event() else _menu_command(int(text))
+		var picked: String = ""
+		if session == null or session.player == null:
+			picked = _menu_command(int(text))
+		elif _is_life_over(session):
+			_menu_commands = _turn_actions(session).map(func(a): return str(a.command))
+			picked = _menu_command(int(text))
+		elif session.has_pending_event():
+			picked = "choose " + text
+		elif session.has_pending_mercy():
+			_menu_commands = _turn_actions(session).map(func(a): return str(a.command))
+			picked = _menu_command(int(text))
+		else:
+			if _menu_commands.is_empty():
+				_menu_commands = _turn_actions(session).map(func(a): return str(a.command))
+			picked = _menu_command(int(text))
 		if picked == "":
 			io.out("No menu entry %s. Enter shows the menu." % text)
 			return
@@ -154,17 +173,27 @@ func _dispatch(text: String) -> void:
 			_help(args)
 		"quit", "exit", "q":
 			quit_requested = true
+			if session != null:
+				session.shutdown()
 		"color":
-			io.color = args.size() > 0 and args[0] == "on"
-			io.out("Colour %s." % ("on" if io.color else "off"))
-		"menu":
-			if args.size() > 0:
-				show_menu = args[0] != "off"
-				io.out("Menu after each turn: %s." % ("on" if show_menu else "off"))
-			elif session != null and session.player != null:
-				_show_turn(true)
+			if args.is_empty():
+				io.out("Colour %s." % ("on" if io.color else "off"))
+			elif str(args[0]).to_lower() in ["on", "off"]:
+				io.color = str(args[0]).to_lower() == "on"
+				io.out("Colour %s." % ("on" if io.color else "off"))
 			else:
-				_welcome()
+				io.out("Usage: color [on|off]")
+		"menu":
+			if args.is_empty():
+				if session != null and session.player != null:
+					_show_turn(true)
+				else:
+					_welcome()
+			elif str(args[0]).to_lower() in ["on", "off"]:
+				show_menu = str(args[0]).to_lower() == "on"
+				io.out("Menu after each turn: %s." % ("on" if show_menu else "off"))
+			else:
+				io.out("Usage: menu [on|off]")
 		"new":
 			_new(args)
 		"save":
@@ -177,6 +206,8 @@ func _dispatch(text: String) -> void:
 			_llm(args)
 		"codex", "thienthu":
 			_codex_command(args)
+		"achievements", "thanhtuu":
+			io.out_lines(TerminalViews.achievements(session, achievements, io))
 		_:
 			if session == null or session.player == null:
 				io.out("No life in progress. 'new' to begin, 'load' to continue, 'help' for commands.")
@@ -184,15 +215,81 @@ func _dispatch(text: String) -> void:
 			_game_command(cmd, args, text)
 
 
-## Commands that pass time: with an event waiting they cannot run, so skip their pickers.
-const TIME_COMMANDS := ["go", "travel", "search", "teleport", "work", "abode", "craft", "refine", "luyenkhi", "talisman", "phu", "phuluc", "cul", "cultivate", "bequan", "closed", "mission", "work", "explore", "breakthrough", "bt"]
+## Commands that always pass time: blocked while a pending event or mercy decision waits, before pickers open.
+## Subcommand-gated time commands (teleport/array <city>, work/works build, abode <x> <y>|raise|claim, formation build)
+## are handled by [method _is_time_command].
+const TIME_COMMANDS := ["go", "travel", "search", "craft", "refine", "luyenkhi", "talisman", "phu", "phuluc", "cul", "cultivate", "bequan", "closed", "mission", "explore", "breakthrough", "bt"]
+
+## Free gameplay commands that mutate live character/world state (blocked when life_over).
+const LIVE_FREE_COMMANDS := ["join", "promote", "leave", "residence", "plant", "harvest", "use", "eat", "equip", "nurture", "unequip", "learn", "blink", "slot", "release", "buy", "sell", "talk", "choose", "ch", "mercy", "choose_mercy"]
+
+
+static func _is_life_over(s: GameSession) -> bool:
+	if s == null or s.player == null:
+		return false
+	return s.life_over or s.playthrough_status == KarmicRules.STATUS_SUCCESSION or s.playthrough_status == KarmicRules.STATUS_ENDED or not s.player.alive
+
+
+static func _is_time_command(cmd: String, args: Array) -> bool:
+	if cmd in TIME_COMMANDS:
+		return true
+	var sub: String = str(args[0]).to_lower() if args.size() > 0 else ""
+	if cmd in ["teleport", "array"] and not args.is_empty():
+		return true
+	if cmd in ["work", "works"] and sub == "build":
+		return true
+	if cmd == "abode" and not args.is_empty() and sub != "sleep":
+		return true
+	if cmd in ["formation", "formations", "tran"] and sub == "build":
+		return true
+	return false
+
+
+static func _is_live_gameplay_action(cmd: String, args: Array) -> bool:
+	if _is_time_command(cmd, args):
+		return true
+	if cmd in LIVE_FREE_COMMANDS:
+		return true
+	var sub: String = str(args[0]).to_lower() if args.size() > 0 else ""
+	if cmd == "abode" and sub == "sleep":
+		return true
+	if cmd == "tree" and sub in ["start", "alloc", "open", "go", "path"]:
+		return true
+	if cmd in ["tribulation", "tk", "thienkiep"] and sub in ["reward", "claim"]:
+		return true
+	return false
+
+
+static func _is_int_arg(raw: String) -> bool:
+	return raw.strip_edges().is_valid_int()
+
+
+static func _is_float_arg(raw: String) -> bool:
+	var t: String = raw.strip_edges()
+	return (t.is_valid_int() or t.is_valid_float()) and is_finite(float(t))
 
 
 func _game_command(cmd: String, args: Array, raw: String) -> void:
 	var s: GameSession = session
-	var builds_formation: bool = cmd in ["formation", "formations", "tran"] and _arg(args, 0, "") == "build"
-	if (cmd in TIME_COMMANDS or builds_formation) and s.has_pending_event():
-		io.out(io.paint("An event is waiting: answer it first (type 1-%d, or event to read it)." % s.pending_event.choices.size(), "33"))
+	# Modal-state precedence (debug-terminal.md Rule 5 / AC-DBG-T01):
+	# 1. life_over / STATUS_SUCCESSION (blocks all live gameplay actions; succession & read-only stay active)
+	if _is_life_over(s):
+		var is_succ_mutator: bool = cmd in ["heir", "rebirth", "end_playthrough"]
+		if _is_live_gameplay_action(cmd, args) or (is_succ_mutator and s.playthrough_status != KarmicRules.STATUS_SUCCESSION):
+			if s.playthrough_status == KarmicRules.STATUS_SUCCESSION:
+				io.out(io.paint("This life has ended; succession awaits ('succession', 'heir <id>', 'rebirth', or 'end_playthrough').", "1;33"))
+			else:
+				io.out(io.paint("This life has ended. Use 'new' to begin another.", "1;33"))
+			return
+	# 2. pending_event (blocks time-passing commands & mercy unless interaction:mercy_choice)
+	elif s.has_pending_event():
+		var is_mercy_cmd: bool = cmd in ["mercy", "choose_mercy"] and str(s.pending_event.get("source", "")) != "interaction:mercy_choice"
+		if _is_time_command(cmd, args) or is_mercy_cmd:
+			io.out(io.paint("An event is waiting: answer it first (type 1-%d, or event to read it)." % s.pending_event.choices.size(), "33"))
+			return
+	# 3. pending_mercy (blocks time-passing commands before pickers open)
+	elif s.has_pending_mercy() and _is_time_command(cmd, args):
+		io.out(io.paint("A mercy decision is waiting: resolve it first (type 'mercy', 'mercy spare', or 'mercy kill').", "33"))
 		return
 	match cmd:
 		"status", "st", "hud":
@@ -202,7 +299,7 @@ func _game_command(cmd: String, args: Array, raw: String) -> void:
 		"sheet", "char", "c":
 			io.out_lines(TerminalViews.sheet(s, io))
 		"explain", "why":
-			io.out_lines(TerminalViews.explain(s, _arg(args, 0, "rate")))
+			io.out_lines(TerminalViews.explain(s, _arg(args, 0, "rate"), io))
 		"inv", "inventory", "i":
 			io.out_lines(TerminalViews.inventory(s))
 		"field":
@@ -227,10 +324,22 @@ func _game_command(cmd: String, args: Array, raw: String) -> void:
 				if e.data.has("narration"):
 					io.out("    " + str(e.data.narration))
 		"cul", "cultivate":
-			_r(s.cultivate(int(_arg(args, 0, "1"))))
+			var seasons_n: int = 1
+			if args.size() > 0:
+				if not _is_int_arg(str(args[0])) or int(str(args[0]).strip_edges()) < 1:
+					io.out("Usage: cul [seasons] (seasons must be a positive integer).")
+					return
+				seasons_n = int(str(args[0]).strip_edges())
+			_r(s.cultivate(seasons_n))
 		"bequan", "closed":
-			_r(s.closed_door(int(_arg(args, 0, "1"))))
-		"mission", "work":
+			var years_n: int = 1
+			if args.size() > 0:
+				if not _is_int_arg(str(args[0])) or int(str(args[0]).strip_edges()) < 1:
+					io.out("Usage: bequan [years] (years must be a positive integer).")
+					return
+				years_n = int(str(args[0]).strip_edges())
+			_r(s.closed_door(years_n))
+		"mission":
 			_r(s.mission())
 		"explore":
 			_r(s.explore())
@@ -244,27 +353,39 @@ func _game_command(cmd: String, args: Array, raw: String) -> void:
 		"arrays":
 			io.out("\n".join(PackedStringArray(s.array_lines())))
 		"work", "works":
-			if args.size() >= 2 and str(args[0]) == "build":
-				_r(s.build_work(str(args[1]), str(args[2]) if args.size() > 2 else ""))
+			if args.size() >= 1 and str(args[0]).to_lower() == "build":
+				if args.size() < 2:
+					io.out("Usage: work build <id> [element]")
+				else:
+					_r(s.build_work(str(args[1]), str(args[2]) if args.size() > 2 else ""))
 			else:
 				io.out("\n".join(PackedStringArray(s.work_lines())))
 		"abode":
-			if args.size() >= 1 and str(args[0]) == "raise":
-				_r(s.raise_abode())
-			elif args.size() >= 1 and str(args[0]) == "claim":
-				_r(s.claim_abode())
-			elif args.size() >= 2 and str(args[0]) == "sleep":
-				_r(s.abode_sleep(str(args[1]), str(args[2]) if args.size() > 2 else ""))
-			elif args.size() >= 2:
-				_r(s.open_abode(int(args[0]), int(args[1]), int(args[2]) if args.size() > 2 else -1))
-			else:
+			if args.is_empty():
 				io.out("\n".join(PackedStringArray(s.abode_lines())))
 				io.out("abode <x> <y> [part]: open a cave abode on a wilderness tile (it becomes your home); abode raise: raise its grade; abode claim: claim a left or ruined abode here; abode sleep <work> [<dormant work>]: choose which work sleeps.")
-		"residence":
-			if args.size() >= 2:
-				_r(s.take_residence(int(args[1]), str(args[0]) == "buy"))
+			elif str(args[0]).to_lower() == "raise":
+				_r(s.raise_abode())
+			elif str(args[0]).to_lower() == "claim":
+				_r(s.claim_abode())
+			elif str(args[0]).to_lower() == "sleep":
+				if args.size() < 2:
+					io.out("Usage: abode sleep <work> [<dormant work>]")
+				else:
+					_r(s.abode_sleep(str(args[1]), str(args[2]) if args.size() > 2 else ""))
+			elif args.size() >= 2:
+				if not _is_int_arg(str(args[0])) or not _is_int_arg(str(args[1])) or (args.size() > 2 and not _is_int_arg(str(args[2]))):
+					io.out("Usage: abode <x> <y> [part] | abode raise | abode claim | abode sleep <work> [<dormant work>]")
+					return
+				_r(s.open_abode(int(str(args[0]).strip_edges()), int(str(args[1]).strip_edges()), int(str(args[2]).strip_edges()) if args.size() > 2 else -1))
 			else:
-				io.out("residence rent|buy <grade>: a home in a settlement or sect ground (grades by place, rent by Formula M).")
+				io.out("Usage: abode <x> <y> [part] | abode raise | abode claim | abode sleep <work> [<dormant work>]")
+		"residence":
+			var r_mode: String = str(args[0]).to_lower() if args.size() >= 1 else ""
+			if args.size() >= 2 and r_mode in ["rent", "buy"] and _is_int_arg(str(args[1])) and int(str(args[1]).strip_edges()) >= 1:
+				_r(s.take_residence(int(str(args[1]).strip_edges()), r_mode == "buy"))
+			else:
+				io.out("Usage: residence rent|buy <grade> (grade must be a positive integer).")
 		"clues":
 			io.out("\n".join(PackedStringArray(s.clue_lines())))
 		"go", "travel":
@@ -289,22 +410,21 @@ func _game_command(cmd: String, args: Array, raw: String) -> void:
 			if tk_active and not skip_tk_prompt:
 				io.out_lines(TerminalViews.tribulation_preview_for(s, io))
 				var tk_yes: Variant = io.read_line("  Confirm Heavenly Tribulation attempt? (yes/no): ")
-				if str(tk_yes).strip_edges().to_lower() != "yes":
+				if tk_yes == null or str(tk_yes).strip_edges().to_lower() != "yes":
 					io.out("Cancelled.")
 					return
 			var bt: Dictionary = s.breakthrough(false, not no_talisman, burn)
 			if bool(bt.get("needs_confirm", false)):
 				io.out_lines(bt.lines)
 				var yes: Variant = io.read_line("  Attempt anyway? (yes/no): ")
-				if str(yes) == "yes":
+				if yes != null and str(yes).strip_edges().to_lower() == "yes":
 					bt = s.breakthrough(true, not no_talisman, burn)
 				else:
+					io.out("Cancelled.")
 					return
 			_r(bt)
 			if tk_active and not s.last_tribulation.is_empty():
 				io.out_lines(TerminalViews.tribulation_result_for(s, io))
-			if s.playthrough_status == KarmicRules.STATUS_SUCCESSION:
-				io.out(io.paint("Succession awaits: type 'succession' to inspect heirs/rebirth, 'heir <id>', 'rebirth', or 'end_playthrough'.", "1;33"))
 		"tribulation", "tk", "thienkiep":
 			_tribulation_command(args)
 		"succession", "succeed":
@@ -320,8 +440,13 @@ func _game_command(cmd: String, args: Array, raw: String) -> void:
 			if what != "":
 				_r(s.plant(what))
 		"harvest":
-			var a: String = _arg(args, 0, "all")
-			_r(s.harvest(-1 if a == "all" else int(a)))
+			var a: String = _arg(args, 0, "all").strip_edges().to_lower()
+			if a == "all":
+				_r(s.harvest(-1))
+			elif _is_int_arg(a) and int(a) >= 0:
+				_r(s.harvest(int(a)))
+			else:
+				io.out("Usage: harvest [plot|all] (plot must be a non-negative integer).")
 		"use", "eat":
 			var u: String = _arg(args, 0, "") if args.size() > 0 else _pick_item("Use which pill or treasure?", func(it): return it.kind in ["pill", "treasure"])
 			if u != "":
@@ -347,13 +472,25 @@ func _game_command(cmd: String, args: Array, raw: String) -> void:
 		"slot":
 			_slot_command(s, args)
 		"refine", "luyenkhi":
+			var tier_v: int = -1
+			if args.size() > 1:
+				if not _is_int_arg(str(args[1])):
+					io.out("Usage: refine [design] [tier] (tier must be an integer).")
+					return
+				tier_v = int(str(args[1]).strip_edges())
 			var design: String = _arg(args, 0, "") if args.size() > 0 else _pick_design()
 			if design != "":
-				_r(s.refine(design, int(_arg(args, 1, "-1"))))
+				_r(s.refine(design, tier_v))
 		"beasts", "linhthu", "pets":
 			io.out_lines(TerminalViews.beasts(s, io))
 		"fightlog":
-			io.out_lines(TerminalViews.fight_log(s, io, int(_arg(args, 0, "40"))))
+			var fl_n: int = 40
+			if args.size() > 0:
+				if not _is_int_arg(str(args[0])) or int(str(args[0]).strip_edges()) < 1:
+					io.out("Usage: fightlog [n] (n must be a positive integer).")
+					return
+				fl_n = int(str(args[0]).strip_edges())
+			io.out_lines(TerminalViews.fight_log(s, io, fl_n))
 		"release":
 			_r(s.release_beast(_arg(args, 0, "")))
 		"talisman", "phu", "phuluc":
@@ -361,7 +498,7 @@ func _game_command(cmd: String, args: Array, raw: String) -> void:
 			if tid != "":
 				_r(s.draw_talisman(tid))
 		"formation", "formations", "tran":
-			if _arg(args, 0, "") == "build":
+			if _arg(args, 0, "").to_lower() == "build":
 				var fid: String = _arg(args, 1, "") if args.size() > 1 else _pick_formation()
 				if fid != "":
 					_r(s.formation_build(fid))
@@ -391,19 +528,38 @@ func _game_command(cmd: String, args: Array, raw: String) -> void:
 		"event":
 			io.out_lines(TerminalViews.event(s, io))
 		"choose", "ch":
+			if args.is_empty() or not _is_int_arg(str(args[0])) or int(str(args[0]).strip_edges()) < 1:
+				io.out("Usage: choose <1-N> (choice must be a positive integer).")
+				return
 			if llm.use("narration"):
 				io.out("(the story unfolds...)")
-			_r(s.choose(int(_arg(args, 0, "1")) - 1))
+			_r(s.choose(int(str(args[0]).strip_edges()) - 1))
+		"mercy", "choose_mercy":
+			_mercy_command(args)
 		"look", "here", "l":
 			io.out_lines(TerminalViews.here(s))
 		"map", "places":
 			io.out_lines(TerminalViews.map(s))
 		"news":
-			var n: int = int(_arg(args, 0, "10"))
+			var n: int = 10
+			if args.size() > 0:
+				if not _is_int_arg(str(args[0])) or int(str(args[0]).strip_edges()) < 0:
+					io.out("Usage: news [n] (n must be a non-negative integer).")
+					return
+				n = int(str(args[0]).strip_edges())
+			if n == 0:
+				return
 			for e in s.db.all("events").filter(func(x): return x.data.get("news", false)).slice(-n):
 				io.out("năm %d: %s" % [int(e.year), e.text])
 		"legends", "history":
-			var n2: int = int(_arg(args, 0, "25"))
+			var n2: int = 25
+			if args.size() > 0:
+				if not _is_int_arg(str(args[0])) or int(str(args[0]).strip_edges()) < 0:
+					io.out("Usage: legends [n] (n must be a non-negative integer).")
+					return
+				n2 = int(str(args[0]).strip_edges())
+			if n2 == 0:
+				return
 			# World Generation rule 3: a secret event is hidden from the codex, rumours and talk until discovered
 			for e in s.db.all("events").filter(func(x): return int(x.year) < s.year - 0 and not x.data.get("news", false) and not bool(x.data.get("secret", false))).slice(-n2):
 				io.out("năm %d: %s" % [int(e.year), e.text])
@@ -414,13 +570,9 @@ func _game_command(cmd: String, args: Array, raw: String) -> void:
 		"tree":
 			_tree(args)
 		"buildgen":
-			s.cheated = true
 			_buildgen(args)
 		"debug":
-			s.cheated = true
 			_debug(args)
-		"achievements", "thanhtuu":
-			io.out_lines(TerminalViews.achievements(s, achievements, io))
 		_:
 			io.out("Unknown command '%s'. 'help' lists commands." % cmd)
 
@@ -457,7 +609,7 @@ func _after(before_session: GameSession, before: Dictionary) -> void:
 	if session == null or session.player == null or quit_requested:
 		return
 	if session != before_session:
-		_show_turn(false)
+		_show_turn(session.has_pending_event())
 		return
 	for a in achievements.check(session):
 		io.out(io.paint("  ★ Thành tựu: %s — %s" % [a.name, a.desc], "1;35"))
@@ -470,19 +622,83 @@ func _after(before_session: GameSession, before: Dictionary) -> void:
 	_show_turn(false)
 
 
-## HUD, then the event reminder or the numbered menu. [param full] repeats the event card.
+## Builds the numbered menu entries in strict modal-state precedence:
+## 1) life_over / STATUS_SUCCESSION -> 2) pending_event -> 3) pending_mercy -> 4) normal (+ pending_tribulation_reward).
+func _turn_actions(s: GameSession) -> Array:
+	if s == null or s.player == null:
+		return []
+	if _is_life_over(s):
+		if s.playthrough_status == KarmicRules.STATUS_SUCCESSION:
+			var out: Array = [{"label": "Inspect succession (heirs & rebirth)", "command": "succession", "group": "goal"}]
+			var sv: Dictionary = GameQuery.succession_view(s)
+			var shown_heirs: int = 0
+			for raw_h in Array(sv.get("heirs", [])):
+				if shown_heirs >= 3:
+					break
+				if not (raw_h is Dictionary):
+					continue
+				var hd: Dictionary = raw_h as Dictionary
+				if bool(hd.get("affordable", false)):
+					out.append({
+						"label": "Heir: %s (%s, %d karma)" % [str(hd.get("name", hd.get("id", "?"))), str(hd.get("relation", "heir")), int(hd.get("cost", 0))],
+						"command": "heir %s" % str(hd.get("id", "")),
+						"group": "life",
+					})
+					shown_heirs += 1
+			out.append({"label": "Rebirth (+%d years)" % int(sv.get("rebirth_years", 16)), "command": "rebirth", "group": "life"})
+			out.append({"label": "End playthrough", "command": "end_playthrough", "group": "life"})
+			out.append({"label": "Begin a new life", "command": "new", "group": "life"})
+			return out
+		return Advisor.actions(s)
+	if s.has_pending_event():
+		return Advisor.actions(s)
+	var actions: Array = Advisor.actions(s)
+	if s.has_pending_mercy():
+		var has_mercy: bool = not actions.is_empty() and str(actions[0].get("command", "")) == "mercy"
+		if not has_mercy:
+			var m_tid: String = str(s.pending_mercy.get("target_id", ""))
+			var m_name: String = str(s.db.get_record("people", m_tid).get("name", m_tid)) if s.db != null and m_tid != "" else "your foe"
+			actions.push_front({"label": "Decide fate of %s (spare or kill)" % m_name, "command": "mercy", "group": "goal"})
+		return actions
+	if not s.pending_tribulation_reward.is_empty():
+		var has_rew: bool = actions.any(func(a): return str(a.get("command", "")).begins_with("tribulation reward"))
+		if not has_rew:
+			actions.push_front({"label": "Claim Heavenly Tribulation reward", "command": "tribulation reward", "group": "goal"})
+	return actions
+
+
+## HUD, then modal prompt or numbered menu in exact precedence:
+## life_over / STATUS_SUCCESSION -> pending_event -> pending_mercy -> normal (with pending_tribulation_reward guidance).
 func _show_turn(full: bool) -> void:
 	io.out("")
 	io.out_lines(TerminalViews.hud(session, io))
-	var actions: Array = Advisor.actions(session)
+	var actions: Array = _turn_actions(session)
 	_menu_commands = actions.map(func(a): return str(a.command))
+	if _is_life_over(session):
+		if session.playthrough_status == KarmicRules.STATUS_SUCCESSION:
+			io.out(io.paint("Succession awaits: type 'succession' to inspect heirs/rebirth, 'heir <id>', 'rebirth', or 'end_playthrough'.", "1;33"))
+		io.out_lines(TerminalViews.menu(io, actions))
+		return
 	if session.has_pending_event():
 		if full or _event_started:
 			io.out_lines(TerminalViews.event(session, io))
 		else:
 			io.out(io.paint(" An event waits: type 1-%d to choose ('event' shows it again)." % session.pending_event.choices.size(), "33"))
+		if not session.pending_tribulation_reward.is_empty():
+			io.out(io.paint(" Tribulation reward also waits: type 'tribulation reward' (or 'tribulation claim <n>').", "36"))
 		return
-	if session.life_over or show_menu or full:
+	if session.has_pending_mercy():
+		var m_tid: String = str(session.pending_mercy.get("target_id", ""))
+		var m_name: String = str(session.db.get_record("people", m_tid).get("name", m_tid)) if session.db != null and m_tid != "" else "your foe"
+		io.out(io.paint(" A mercy decision waits for %s: type 'mercy' (or '1'), 'mercy spare', or 'mercy kill'." % m_name, "33"))
+		if not session.pending_tribulation_reward.is_empty():
+			io.out(io.paint(" Tribulation reward also waits: type 'tribulation reward' (or 'tribulation claim <n>').", "36"))
+		if show_menu or full:
+			io.out_lines(TerminalViews.menu(io, actions))
+		return
+	if not session.pending_tribulation_reward.is_empty():
+		io.out(io.paint(" Tribulation reward awaits: type 'tribulation reward' (or 'tribulation claim <n>').", "36"))
+	if show_menu or full:
 		io.out_lines(TerminalViews.menu(io, actions))
 
 
@@ -579,17 +795,17 @@ func _pick_person() -> String:
 	var s: GameSession = session
 	var rows: Array = []
 	for p in s.db.find("people", func(x): return x.alive and not x.get("is_player", false) and not x.get("is_beast", false) and str(x.location_id) == s.player.location_id):
-		rows.append({"label": TerminalViews.person_line(s, p).substr(7), "value": p.id})
+		rows.append({"label": TerminalViews.person_line(s, p).trim_prefix(str(p.id)).strip_edges(), "value": p.id})
 	return _pick("Talk to whom?", rows)
 
 
+## Read-only market picker: inspects existing shelf stock without mutating WorldDB or session.rng (ADR-0002 / ADR-0006).
 func _pick_market() -> String:
 	var s: GameSession = session
 	var place: Dictionary = s.db.get_record("places", s.player.location_id)
 	if not bool(place.get("market", false)):
 		io.out("No market at %s." % place.name)
 		return ""
-	s.market.ensure_stock(s.rng, place.id, s.year, s.player.realm_index)
 	var sh: StatSheet = s.sheet()
 	var rows: Array = []
 	for it in s.market.stock(place.id):
@@ -602,9 +818,9 @@ func _arg(args: Array, i: int, default: String) -> String:
 
 
 func _help(args: Array) -> void:
-	var want: String = _arg(args, 0, "")
+	var want: String = _arg(args, 0, "").strip_edges().to_lower()
 	for group in HELP:
-		var rows: Array = group[1].filter(func(r): return want == "" or str(r[0]).begins_with(want))
+		var rows: Array = group[1].filter(func(r): return want == "" or str(r[0]).to_lower().contains(want))
 		if rows.is_empty():
 			continue
 		io.out(io.paint(group[0], "1"))
@@ -635,23 +851,47 @@ func _new(args: Array) -> void:
 		return
 	var nm2: Variant = io.read_line("Tên (name) [Vô Danh]: ")
 	if nm2 == null:
+		io.out("Cancelled.")
 		return
 	var gender_in: Variant = io.read_line("Giới tính m/f [m]: ")
+	if gender_in == null:
+		io.out("Cancelled.")
+		return
 	var gender: String = "female" if str(gender_in).strip_edges().to_lower().begins_with("f") else "male"
 	io.out("Xuất thân (origin):")
 	var origins: Array = gd.origins()
 	for i in origins.size():
 		io.out("  %d) %s — %s" % [i + 1, origins[i].name, origins[i].desc])
 	var o_in: Variant = io.read_line("Choose 1-%d [1]: " % origins.size())
-	var oi: int = clampi(int(str(o_in)) - 1, 0, origins.size() - 1) if str(o_in).is_valid_int() else 0
+	if o_in == null:
+		io.out("Cancelled.")
+		return
+	var o_str: String = str(o_in).strip_edges()
+	var oi: int = clampi(int(o_str) - 1, 0, origins.size() - 1) if o_str.is_valid_int() else 0
 	var seed_in: Variant = io.read_line("World seed [%d]: " % seed_v)
-	if str(seed_in).is_valid_int():
-		seed_v = int(seed_in)
+	if seed_in == null:
+		io.out("Cancelled.")
+		return
+	var seed_str: String = str(seed_in).strip_edges()
+	if seed_str.is_valid_int():
+		seed_v = int(seed_str)
 	var pt_in: Variant = io.read_line("Playthrough mode: 1) One Life (Nhất Sinh)   2) Continue (Luân Hồi Kế Thừa)  [1]: ")
+	if pt_in == null:
+		io.out("Cancelled.")
+		return
 	var pt_mode2: String = KarmicRules.MODE_CONTINUE if str(pt_in).strip_edges() == "2" else KarmicRules.MODE_ONE_LIFE
-	var tk_in: Variant = io.read_line("Heavenly Tribulation (Thiên Kiếp): 1) On (default)   2) Off  [1]: ")
-	var tk_on2: bool = str(tk_in).strip_edges() != "2"
+	var tk_def: bool = TribulationRules.is_enabled(gd)
+	var tk_def_n: int = 1 if tk_def else 2
+	var tk_in: Variant = io.read_line("Heavenly Tribulation (Thiên Kiếp): 1) On   2) Off  [%d]: " % tk_def_n)
+	if tk_in == null:
+		io.out("Cancelled.")
+		return
+	var tk_s: String = str(tk_in).strip_edges()
+	var tk_on2: bool = tk_def if tk_s == "" else (tk_s != "2")
 	var mode_in: Variant = io.read_line("Birth mode: 1) Thiên Định — roll, achievements on   2) Tự Định — choose, casual  [1]: ")
+	if mode_in == null:
+		io.out("Cancelled.")
+		return
 	var spec := {"name": str(nm2).strip_edges() if str(nm2).strip_edges() != "" else "Vô Danh", "gender": gender, "origin": origins[oi].id, "playthrough_mode": pt_mode2, "tribulation_enabled": tk_on2}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_v
@@ -673,7 +913,6 @@ func _new(args: Array) -> void:
 	spec["character"] = c.to_dict()
 	var perk: String = _pick_perk(rng, c.birth_mode == "thien_dinh")
 	if perk == "":
-		io.out("Cancelled.")
 		return
 	spec["perk"] = perk
 	_start(seed_v, spec)
@@ -698,16 +937,29 @@ func _pick_perk(rng: RandomNumberGenerator, rolled: bool) -> String:
 ## slot main <n> | slot aux1 <n> | slot aux2 <n> | slot second <n> | slot clear <slot>, where n
 ## is the row number shown by 'tech'.
 func _slot_command(s: GameSession, args: Array) -> void:
-	var name: String = _arg(args, 0, "")
+	var name: String = _arg(args, 0, "").strip_edges().to_lower()
 	var clear: bool = name == "clear"
 	if clear:
-		name = _arg(args, 1, "")
+		name = _arg(args, 1, "").strip_edges().to_lower()
+	if name == "":
+		io.out("Usage: slot main|aux1|aux2|second <row from 'tech'>, or slot clear <slot>.")
+		return
 	var slot: String = "aux" if name.begins_with("aux") else name
-	var index: int = int(name.substr(3)) - 1 if slot == "aux" else 0
+	var index: int = 0
+	if slot == "aux":
+		var idx_s: String = name.substr(3)
+		if not _is_int_arg(idx_s) or int(idx_s) < 1:
+			io.out("Usage: slot main|aux1|aux2|second <row from 'tech'>, or slot clear <slot>.")
+			return
+		index = int(idx_s) - 1
 	var key: String = ""
 	if not clear:
 		var keys: Array = s.player.techniques.keys()
-		var row: int = int(_arg(args, 1, "0")) - 1
+		var row_s: String = _arg(args, 1, "")
+		if not _is_int_arg(row_s):
+			io.out("Usage: slot main|aux1|aux2|second <row from 'tech'>, or slot clear <slot>.")
+			return
+		var row: int = int(row_s.strip_edges()) - 1
 		if row < 0 or row >= keys.size():
 			io.out("Usage: slot main|aux1|aux2|second <row from 'tech'>, or slot clear <slot>.")
 			return
@@ -716,9 +968,10 @@ func _slot_command(s: GameSession, args: Array) -> void:
 	if bool(r.get("needs_confirm", false)):
 		io.out_lines(r.lines)
 		var yes: Variant = io.read_line("  Confirm? (yes/no): ")
-		if str(yes) == "yes":
+		if yes != null and str(yes).strip_edges().to_lower() == "yes":
 			r = s.set_slot(slot, index, key, true)
 		else:
+			io.out("Cancelled.")
 			return
 	_r(r)
 
@@ -730,7 +983,8 @@ func _custom_character(spec: Dictionary, rng: RandomNumberGenerator) -> Characte
 		var v: Variant = io.read_line("  %s (%s): " % [def.name, def.desc])
 		if v == null:
 			return null
-		tp[def.id] = int(v) if str(v).is_valid_int() else 50
+		var vs: String = str(v).strip_edges()
+		tp[def.id] = int(vs) if vs.is_valid_int() else 50
 	var purities: Dictionary = {}
 	var picks: Array = []
 	while true:
@@ -768,6 +1022,8 @@ func _start(seed_v: int, spec: Dictionary) -> void:
 		old.shutdown()
 	session = GameSession.new(gd, llm, null, codex_store)
 	var r: Dictionary = session.new_game(seed_v, spec)
+	if force_cheated:
+		session.cheated = true
 	io.out_lines(r.lines)
 	io.out("")
 	io.out_lines(TerminalViews.sheet(session, io))
@@ -801,24 +1057,31 @@ func _load(args: Array) -> void:
 	var r: Dictionary = s.load_dict(d)
 	io.out_lines(r.lines)
 	if r.ok:
+		if force_cheated:
+			s.cheated = true
 		var old: GameSession = session
 		session = s
 		if old != null:
 			old.shutdown()
+	else:
+		s.shutdown()
 
 
 # --- Market ---------------------------------------------------------------------------
 
+## Read-only market listing: reads current shelf stock without mutating WorldDB or session.rng (ADR-0002 / ADR-0006).
 func _market() -> void:
 	var s: GameSession = session
 	var place: Dictionary = s.db.get_record("places", s.player.location_id)
 	if not bool(place.get("market", false)):
 		io.out("No market at %s. 'map' marks markets with M." % place.name)
 		return
-	s.market.ensure_stock(s.rng, place.id, s.year, s.player.realm_index)
 	var sh: StatSheet = s.sheet()
+	var shelf: Array = s.market.stock(place.id)
 	io.out("Market of %s (Mị lực adjusts prices). buy <id>, sell <id>:" % place.name)
-	for it in s.market.stock(place.id):
+	if shelf.is_empty():
+		io.out("  (no goods on the shelves right now)")
+	for it in shelf:
 		io.out("  %-6s %5d LT  %s" % [it.id, s.market.buy_price(s.player, sh, it), s.items.describe(it)])
 	io.out("Seeds are bought with 'plant <herb id>' at home. You have %d linh thạch." % s.player.linh_thach)
 
@@ -881,7 +1144,7 @@ func _match(rec: Dictionary, filter: String) -> bool:
 
 func _tree(args: Array) -> void:
 	var s: GameSession = session
-	match _arg(args, 0, ""):
+	match _arg(args, 0, "").to_lower():
 		"start":
 			_r(s.tree_choose_start(_arg(args, 1, "")))
 		"":
@@ -891,13 +1154,26 @@ func _tree(args: Array) -> void:
 		"targets":
 			io.out_lines(TerminalViews.tree_targets(s))
 		"node":
-			io.out_lines(TerminalViews.tree_node(s, int(_arg(args, 1, "-1"))))
+			if args.size() < 2 or not _is_int_arg(str(args[1])):
+				io.out("Usage: tree node <id> (id must be an integer).")
+				return
+			io.out_lines(TerminalViews.tree_node(s, int(str(args[1]).strip_edges())))
 		"alloc", "open":
-			var nid: String = _arg(args, 1, "") if args.size() > 1 else _pick_huyet()
+			var nid: String = ""
+			if args.size() > 1:
+				if not _is_int_arg(str(args[1])):
+					io.out("Usage: tree alloc [id] (id must be an integer).")
+					return
+				nid = str(args[1]).strip_edges()
+			else:
+				nid = _pick_huyet()
 			if nid != "":
 				_r(s.tree_allocate(int(nid), false))
 		"go", "path":
-			_r(s.tree_allocate(int(_arg(args, 1, "-1")), true))
+			if args.size() < 2 or not _is_int_arg(str(args[1])):
+				io.out("Usage: tree go <id> (id must be an integer).")
+				return
+			_r(s.tree_allocate(int(str(args[1]).strip_edges()), true))
 		_:
 			io.out("tree | tree map [all] | tree targets | tree node <id> | tree alloc <id> | tree go <id> | tree start <element>")
 
@@ -980,49 +1256,99 @@ func _llm(args: Array) -> void:
 func _debug(args: Array) -> void:
 	var s: GameSession = session
 	var c: Character = s.player
-	match _arg(args, 0, ""):
+	var sub: String = _arg(args, 0, "").to_lower()
+	match sub:
 		"event":
+			s.cheated = true
 			_r({"lines": s.start_event(_arg(args, 1, ""))})
 		"templates":
 			for t in gd.event_templates().templates:
 				io.out("  %-22s %s (places: %s)" % [t.id, t.title, ", ".join(t.get("place_types", []))])
+			return
 		"tuvi":
-			var res: Dictionary = CultivationRules.add_tu_vi(c, gd, float(_arg(args, 1, "100")))
+			var amt_tv: float = 100.0
+			if args.size() > 1:
+				if not _is_float_arg(str(args[1])):
+					io.out("Usage: debug tuvi [n] (n must be a number).")
+					return
+				amt_tv = float(str(args[1]).strip_edges())
+			s.cheated = true
+			var res: Dictionary = CultivationRules.add_tu_vi(c, gd, amt_tv)
 			io.out("tu vi added; +%d stages; now %s %.0f" % [res.stages, gd.realm_label(c.realm_index, c.stage), c.tu_vi])
 		"lt":
-			c.linh_thach += int(_arg(args, 1, "100"))
+			var amt_lt: int = 100
+			if args.size() > 1:
+				if not _is_int_arg(str(args[1])):
+					io.out("Usage: debug lt [n] (n must be an integer).")
+					return
+				amt_lt = int(str(args[1]).strip_edges())
+			s.cheated = true
+			c.linh_thach += amt_lt
 			io.out("Linh thạch %d." % c.linh_thach)
 		"herb":
-			var h: Dictionary = s.items.herb(_arg(args, 1, "ngung_khi_thao"), float(_arg(args, 2, "1")))
+			var age_h: float = 1.0
+			if args.size() > 2:
+				if not _is_float_arg(str(args[2])):
+					io.out("Usage: debug herb <id> [age] (age must be a number).")
+					return
+				age_h = float(str(args[2]).strip_edges())
+			s.cheated = true
+			var h: Dictionary = s.items.herb(_arg(args, 1, "ngung_khi_thao"), age_h)
 			h["owner_id"] = c.id
 			io.out("Gave %s [%s]." % [s.items.describe(h), s.db.add("items", h)])
 		"material":
-			var m: Dictionary = s.items.material(_arg(args, 1, "huyen_hoang_thach"), int(_arg(args, 2, "1")))
+			var qty_m: int = 1
+			if args.size() > 2:
+				if not _is_int_arg(str(args[2])) or int(str(args[2]).strip_edges()) < 1:
+					io.out("Usage: debug material <id> [n] (n must be a positive integer).")
+					return
+				qty_m = int(str(args[2]).strip_edges())
+			s.cheated = true
+			var m: Dictionary = s.items.material(_arg(args, 1, "huyen_hoang_thach"), qty_m)
 			m["owner_id"] = c.id
 			io.out("Gave %s [%s]." % [s.items.describe(m), s.db.add("items", m)])
 		"tp":
-			c.tree_points += int(_arg(args, 1, "5"))
+			var amt_tp: int = 5
+			if args.size() > 1:
+				if not _is_int_arg(str(args[1])):
+					io.out("Usage: debug tp [n] (n must be an integer).")
+					return
+				amt_tp = int(str(args[1]).strip_edges())
+			s.cheated = true
+			c.tree_points += amt_tp
 			io.out("Đạo Đồ points: %d." % c.tree_points)
 		"heal":
+			s.cheated = true
 			c.vitality = 1.0
 			c.dan_doc = 0.0
 			c.tam_ma = 0.0
 			io.out("Healed.")
 		"item":
-			var kind: String = _arg(args, 1, "artifact")
+			var kind: String = _arg(args, 1, "artifact").to_lower()
 			var it: Dictionary = {}
 			if kind == "named":
 				it = s.items.named_artifact(_arg(args, 2, ""), c.realm_index, s.db, s.year)
 				if it.is_empty():
 					io.out("No such named item, or a unique one already exists.")
 					return
-			else:
-				var grade: int = int(_arg(args, 2, "2"))
+				s.cheated = true
+			elif kind in ["artifact", "cong_phap"]:
+				var grade: int = 2
+				if args.size() > 2:
+					if not _is_int_arg(str(args[2])):
+						io.out("Usage: debug item artifact|cong_phap [grade] [base] (grade must be an integer).")
+						return
+					grade = int(str(args[2]).strip_edges())
+				s.cheated = true
 				it = s.items.cong_phap(s.rng, grade) if kind == "cong_phap" else s.items.artifact(s.rng, c.realm_index, grade, "", _arg(args, 3, ""))
+			else:
+				io.out("Usage: debug item artifact|cong_phap [grade] [base] | named <id>")
+				return
 			it["owner_id"] = c.id
 			io.out("Gave %s [%s]." % [s.items.describe(it), s.db.add("items", it)])
 		_:
 			io.out("debug event [id] | templates | tuvi <n> | lt <n> | herb <id> <age> | material <id> [n] | tp <n> | heal | item artifact|cong_phap [grade] [base] | named <id>")
+			return
 	s.sync_player()
 
 
@@ -1032,7 +1358,18 @@ func _buildgen(args: Array) -> void:
 	if gd.archetype(arch).is_empty():
 		io.out("Archetypes: %s" % ", ".join(gd.world_gen().archetypes.map(func(a): return a.id)))
 		return
-	var realm: int = clampi(int(_arg(args, 1, "1")), 0, gd.realms().size() - 1)
+	var max_realm: int = maxi(0, gd.realms().size() - 1)
+	var realm: int = 1
+	if args.size() > 1:
+		if not _is_int_arg(str(args[1])):
+			io.out("Usage: buildgen <archetype> [realm 0-%d] (realm must be an integer)." % max_realm)
+			return
+		var parsed_r: int = int(str(args[1]).strip_edges())
+		if parsed_r < 0 or parsed_r > max_realm:
+			io.out("Usage: buildgen <archetype> [realm 0-%d] (realm out of range)." % max_realm)
+			return
+		realm = parsed_r
+	s.cheated = true
 	var pid: String = s.builds.create_person(s.rng, {"realm_index": realm, "archetype": arch, "location_id": s.player.location_id, "created_by": "debug"})
 	var c := Character.from_dict(s.db.get_record("people", pid))
 	io.out_lines(TerminalViews.show(s, pid))
@@ -1042,7 +1379,35 @@ func _buildgen(args: Array) -> void:
 	io.out("(registered as %s at your location; 'talk %s' works)" % [pid, pid])
 
 
-# --- Heavenly Tribulation (#22), Codex & Succession (#12) ------------------------------
+# --- Post-Duel Mercy (#23), Heavenly Tribulation (#22), Codex & Succession (#12) --------
+
+func _mercy_command(args: Array) -> void:
+	var s: GameSession = session
+	var is_interaction_mercy: bool = s.has_pending_event() and str(s.pending_event.get("source", "")) == "interaction:mercy_choice"
+	if not s.has_pending_mercy() and not is_interaction_mercy:
+		io.out("No mercy decision is waiting.")
+		return
+	var m_tid: String = str(s.pending_mercy.get("target_id", s.pending_event.get("npc_id", "")))
+	var m_name: String = str(s.db.get_record("people", m_tid).get("name", m_tid)) if s.db != null and m_tid != "" else "your foe"
+	var m_title: String = str(s.pending_mercy.get("title", s.pending_event.get("title", "Mercy decision")))
+	var choice: String = _arg(args, 0, "").strip_edges().to_lower()
+	if choice == "":
+		choice = _pick("Mercy decision — %s (%s):" % [m_name, m_title], [
+			{"label": "Spare %s (show mercy)" % m_name, "value": "spare"},
+			{"label": "Kill %s (end their life)" % m_name, "value": "kill"},
+		])
+		if choice == "":
+			return
+	var kill: bool = false
+	if choice in ["spare", "mercy", "1", "false"]:
+		kill = false
+	elif choice in ["kill", "execute", "2", "true"]:
+		kill = true
+	else:
+		io.out("Usage: mercy [spare|kill]")
+		return
+	_r(s.choose_mercy(kill))
+
 
 func _tribulation_command(args: Array) -> void:
 	var s: GameSession = session
@@ -1070,10 +1435,10 @@ func _tribulation_command(args: Array) -> void:
 				pick_str = _pick("Choose one tribulation reward:", rows)
 				if pick_str == "":
 					return
-			if not pick_str.is_valid_int():
+			if not _is_int_arg(pick_str) or int(pick_str.strip_edges()) < 1 or int(pick_str.strip_edges()) > choices.size():
 				io.out("Usage: tribulation reward <1-%d>" % choices.size())
 				return
-			_r(s.choose_tribulation_reward(int(pick_str) - 1))
+			_r(s.choose_tribulation_reward(int(pick_str.strip_edges()) - 1))
 		"":
 			if not s.pending_tribulation_reward.is_empty() or (not s.last_tribulation.is_empty() and not bool(GameQuery.tribulation_preview(s).get("active", false))):
 				io.out_lines(TerminalViews.tribulation_result_for(s, io))
@@ -1208,8 +1573,11 @@ func _heir_command(args: Array) -> void:
 		io.out("Usage: heir <heir_id> [perk_extra] [perk_id]")
 		return
 	var opts: Dictionary = {}
-	if args.size() > 1 and str(args[1]).is_valid_int():
-		opts["perk_extra"] = int(args[1])
+	if args.size() > 1:
+		if not _is_int_arg(str(args[1])):
+			io.out("Usage: heir <heir_id> [perk_extra] [perk_id] (perk_extra must be an integer).")
+			return
+		opts["perk_extra"] = int(str(args[1]).strip_edges())
 	if args.size() > 2:
 		opts["perk"] = str(args[2])
 	_r(session.succeed_heir(hid, opts))
@@ -1234,6 +1602,9 @@ func _rebirth_command(args: Array) -> void:
 			opts["name"] = tok.substr(5)
 		elif low.begins_with("gender="):
 			opts["gender"] = low.substr(7)
-		elif low.is_valid_int():
-			opts["perk_extra"] = int(low)
+		elif _is_int_arg(low):
+			opts["perk_extra"] = int(low.strip_edges())
+		else:
+			io.out("Unknown rebirth option '%s'. Usage: rebirth [origin] [sect|clan] [thien_dinh|tu_dinh] [name=...] [gender=...] [perk_extra]" % tok)
+			return
 	_r(session.succeed_rebirth(opts))

@@ -170,10 +170,13 @@ static func rule(io: TerminalIO, title: String, ch: String = "─") -> String:
 ## A filled bar of [param width] cells for a 0..1 fraction. [param stacked] uses
 ## shorter glyphs so bars on consecutive lines stay visually separate.
 static func bar(io: TerminalIO, frac: float, width: int, ansi: String, stacked: bool = false) -> String:
+	if width <= 0:
+		return ""
 	var f: float = clampf(frac, 0.0, 1.0)
 	var full: int = int(roundf(f * float(width)))
 	if f > 0.0 and full == 0:
 		full = 1
+	full = mini(full, width)
 	var fill: String = "▆" if stacked else "█"
 	var empty: String = "▁" if stacked else "░"
 	return io.paint(fill.repeat(full), ansi) + io.paint(empty.repeat(width - full), C_DIM)
@@ -207,9 +210,10 @@ static func wrap_text(text: String, width: int) -> Array:
 
 
 static func _seasons_text(n: int, per_year: int) -> String:
-	if n <= per_year:
+	var py: int = maxi(per_year, 1)
+	if n <= py:
 		return "%d season%s" % [n, "" if n == 1 else "s"]
-	return "%.1f years" % (float(n) / float(per_year))
+	return "%.1f years" % (float(n) / float(py))
 
 
 ## Short one-line status for the prompt area.
@@ -217,10 +221,17 @@ static func status_line(s: GameSession) -> String:
 	var c: Character = s.player
 	var sh: StatSheet = s.sheet()
 	var place: Dictionary = s.db.get_record("places", c.location_id)
+	var tag: String = ""
+	if s.life_over or not c.alive:
+		tag = " | SUCCESSION" if s.playthrough_status == KarmicRules.STATUS_SUCCESSION else " | ENDED"
+	elif s.has_pending_event():
+		tag = " | EVENT"
+	elif s.has_pending_mercy():
+		tag = " | MERCY"
 	return "[%s | %s | %s %.0f/%.0f | tuổi %d/%d | KH %d%% | LT %d | %s%s]" % [
 		s.clock_label(), c.name, s.gd.realm_label(c.realm_index, c.stage), c.tu_vi, CultivationRules.level_requirement(c, s.gd),
 		int(c.age), int(CultivationRules.lifespan(c, s.gd, sh).total), int(c.vitality * 100.0), c.linh_thach, place.get("name", "?"),
-		" | EVENT" if s.has_pending_event() else ""]
+		tag]
 
 
 ## The root with a bar per element and any variants: the sheet's and the birth card's block.
@@ -315,40 +326,90 @@ static func sheet(s: GameSession, io: TerminalIO) -> Array:
 
 
 ## 'explain power' with ratings on (Power Rankings Formulas A, D, E): rating = base + offset, state, rated fights, the
-## realm's anchor and where the power number comes from.
+## realm's anchor and where the power number comes from. Strictly read-only (never mutates WorldDB or RNG).
 static func power_lines(s: GameSession) -> Array:
+	if s == null or s.player == null or s.ratings == null:
+		return []
 	var shown: Dictionary = s.player_power()
-	var rec: Dictionary = s.ratings.ensure(s.player)
+	var pdict: Dictionary = s.player.to_dict()
+	var rec: Dictionary = s.ratings.peek_person(pdict)
+	var stored: Dictionary = s.db.get_record(RatingService.TABLE, s.player.id)
 	var r: float = float(rec.base) + float(rec.offset)
-	var realm: int = int(rec.realm)
 	var lad: RatingLadder = s.ratings.ladder
+	var max_realm: int = maxi(0, lad.anchors.size() - 1)
+	var raw_realm: int = int(stored.get("realm", s.player.realm_index)) if not stored.is_empty() and str(rec.state) != RatingService.PROVISIONAL else s.player.realm_index
+	var realm: int = clampi(raw_realm, 0, max_realm)
+	var n_fights: int = int(stored.get("n", 0))
+	var anchor: float = float(lad.anchors[realm]) if realm < lad.anchors.size() else 0.0
+	var rung_factor: float = pow(2.0, 1.0 / float(lad.rung_div)) if float(lad.rung_div) > 0.0 else 1.0
 	var lines: Array = ["Power %s  (Power Rankings: the power number of your rating)" % str(shown.text).trim_prefix("power ")]
-	lines.append("  rating %.1f = base %.1f (ladder panel) + offset %+.1f (from %d rated fights)" % [r, float(rec.base), float(rec.offset), int(rec.n)])
+	lines.append("  rating %.1f = base %.1f (ladder panel) + offset %+.1f (from %d rated fights)" % [r, float(rec.base), float(rec.offset), n_fights])
 	lines.append("  state %s%s" % [str(rec.state), "  (a provisional rating from your realm and stage until your first panel at this realm)" if str(rec.state) == RatingService.PROVISIONAL else ""])
-	lines.append("  %s's typical fighter rates %.0f and shows power %s; each realm is ×10 power" % [s.gd.realm(realm).name, lad.anchors[realm], GameSession._thousands(lad.power_number(lad.anchors[realm]))])
-	lines.append("  your rating is %+.0f from it, rung %d of the realm's ladder (each rung is ×%.3f strength)" % [r - lad.anchors[realm], lad.nearest_rung(realm, r), pow(2.0, 1.0 / float(lad.rung_div))])
+	lines.append("  %s's typical fighter rates %.0f and shows power %s; each realm is ×10 power" % [s.gd.realm(realm).name, anchor, GameSession._thousands(lad.power_number(anchor))])
+	lines.append("  your rating is %+.0f from it, rung %d of the realm's ladder (each rung is ×%.3f strength)" % [r - anchor, lad.nearest_rung(realm, r), rung_factor])
 	return lines
 
 
 ## Power Rankings rule 9: a realm's ranking ([param which] a realm number 0-4 or name; "" the player's realm; "top"
-## the Vấn Đỉnh Bảng, Nguyên Anh and Hóa Thần), with the last season batch's work.
+## the Vấn Đỉnh Bảng, Nguyên Anh and Hóa Thần), with the last season batch's work. Strictly read-only.
 static func rankings(s: GameSession, which: String) -> Array:
 	if not s.ratings_on():
 		return ["Power Rankings is off (combat_rankings.json enabled is false)."]
-	var realms: Array = [s.player.realm_index]
-	var title: String = "%s ranking" % s.gd.realm(s.player.realm_index).name
-	if which == "top":
+	var max_realm: int = maxi(0, s.gd.realms().size() - 1)
+	var realms: Array = [clampi(s.player.realm_index, 0, max_realm)]
+	var title: String = "%s ranking" % s.gd.realm(int(realms[0])).name
+	var w_clean: String = which.strip_edges()
+	if w_clean == "top":
 		realms = RatingService.TOP_REALMS
 		title = "Vấn Đỉnh Bảng (the Summit-Asking List)"
-	elif which.is_valid_int():
-		realms = [clampi(int(which), 0, 4)]
-		title = "%s ranking" % s.gd.realm(int(realms[0])).name
-	elif which != "":
+	elif w_clean.is_valid_int():
+		var r_idx: int = int(w_clean)
+		if r_idx < 0 or r_idx > max_realm:
+			return ["Usage: rankings [0-%d|realm name|top]" % max_realm]
+		realms = [r_idx]
+		title = "%s ranking" % s.gd.realm(r_idx).name
+	elif w_clean != "":
+		var matched: bool = false
 		for r in s.gd.realms().size():
-			if WorldDB.fold(str(s.gd.realm(r).name)).contains(WorldDB.fold(which)):
+			if WorldDB.fold(str(s.gd.realm(r).name)).contains(WorldDB.fold(w_clean)):
 				realms = [r]
 				title = "%s ranking" % s.gd.realm(r).name
-	var rows: Array = s.ratings.ranking(realms, s.player.id)
+				matched = true
+				break
+		if not matched:
+			return ["Unknown realm '%s'. Usage: rankings [0-%d|realm name|top]" % [w_clean, max_realm]]
+	var rows: Array = []
+	var me: Dictionary = s.player.to_dict()
+	for p in s.db.all("people"):
+		if not bool(p.get("alive", true)) or bool(p.get("is_beast", false)):
+			continue
+		var is_me: bool = str(p.id) == s.player.id
+		if bool(p.get("is_player", false)) and not is_me:
+			continue
+		var src: Dictionary = me if is_me else p
+		if not realms.has(int(src.get("realm_index", 0))):
+			continue
+		var rec: Dictionary = s.ratings.peek_person(src)
+		if str(rec.state) == RatingService.GONE:
+			continue
+		var stored: Dictionary = s.db.get_record(RatingService.TABLE, str(p.id))
+		var r_val: float = float(rec.base) + float(rec.offset)
+		rows.append({
+			"id": str(p.id),
+			"rating": r_val,
+			"power": s.ratings.ladder.power_number(r_val),
+			"state": str(rec.state),
+			"n": int(stored.get("n", 0)),
+			"age": float(src.get("age", 0.0)),
+		})
+	rows.sort_custom(func(x, y):
+		if x.rating != y.rating:
+			return x.rating > y.rating
+		if x.n != y.n:
+			return x.n > y.n
+		if x.age != y.age:
+			return x.age > y.age
+		return RatingService.id_less(x.id, y.id))
 	var lines: Array = ["%s: %d listed" % [title, rows.size()]]
 	var mine: int = -1
 	for i in rows.size():
@@ -358,7 +419,7 @@ static func rankings(s: GameSession, which: String) -> Array:
 		if i >= 20 and absi(i - mine) > 2:
 			continue
 		var row: Dictionary = rows[i]
-		var p: Dictionary = s.db.get_record("people", row.id)
+		var p: Dictionary = me if row.id == s.player.id else s.db.get_record("people", row.id)
 		lines.append("  %4d. %-6s %-20s %-22s power %10s  rating %8.1f  %s%s" % [i + 1, row.id, str(p.get("name", "")),
 			s.gd.realm_label(int(p.realm_index), int(p.stage)), GameSession._thousands(int(row.power)), float(row.rating),
 			"" if row.state == RatingService.RATED else "[%s] " % row.state, "<- you" if row.id == s.player.id else ""])
@@ -369,7 +430,7 @@ static func rankings(s: GameSession, which: String) -> Array:
 	return lines
 
 
-## The authored continent, read only (assets/data/world_continent.json; the game is not played on it yet):
+## The authored continent, read only (assets/data/world_continent.json):
 ## [param args] [] the regions and great sects; [region id] that region's places; ["place", id] one place and its
 ## routes with Travel & Map Formula D trip times at the player's travel speed.
 static func continent(s: GameSession, args: Array) -> Array:
@@ -379,7 +440,7 @@ static func continent(s: GameSession, args: Array) -> Array:
 	var lines: Array = []
 	var gs: Dictionary = cd.great_sects
 	if args.is_empty():
-		lines.append("The continent (authored; not yet the world you play in): %d regions, %d great and %d minor sects, %d places, %d routes." % [
+		lines.append("The continent: %d regions, %d great and %d minor sects, %d places, %d routes." % [
 			cd.regions.size(), gs.size(), cd.minor_sects.size(), cd.places.size(), cd.routes.size()])
 		var keys: Array = gs.keys()
 		keys.sort_custom(func(x, y): return int(gs[x].tier) < int(gs[y].tier) or (int(gs[x].tier) == int(gs[y].tier) and str(x) < str(y)))
@@ -397,8 +458,10 @@ static func continent(s: GameSession, args: Array) -> Array:
 			lines.append("  %2d %-18s %-14s %3d places" % [id, str(r.name), str(gs.get(str(r.holder), {}).get("name", r.holder)), n])
 		lines.append("'continent <region id>' lists a region's places; 'continent place <id>' shows a place and its routes.")
 		return lines
-	if str(args[0]) == "place" and args.size() > 1:
-		var pid: int = int(args[1])
+	if str(args[0]) == "place":
+		if args.size() < 2 or not str(args[1]).strip_edges().is_valid_int():
+			return ["Usage: continent place <id> (id must be an integer)."]
+		var pid: int = int(str(args[1]).strip_edges())
 		if not cd.places.has(pid):
 			return ["No place %d." % pid]
 		var p: Dictionary = cd.places[pid]
@@ -407,13 +470,13 @@ static func continent(s: GameSession, args: Array) -> Array:
 		if str(p.get("gloss", "")) != "":
 			lines.append("  %s %s" % [str(p.get("name_han", "")), str(p.gloss)])
 		var grid := ContinentGrid.from_continent(s.gd)
-		if grid.errors.is_empty():
+		if grid.errors.is_empty() and p.has("tile") and (p.tile is Array) and (p.tile as Array).size() >= 2:
 			var x: int = int(p.tile[0])
 			var y: int = int(p.tile[1])
 			var mix: Array = grid.biome_mix(x, y).map(func(part): return "%s %d%%" % [grid.biome_name(int(part[0])), int(part[1])])
 			lines.append("  tile %d,%d: %s; %d m, %.1f °C, %d mm rain" % [x, y, ", ".join(mix), grid.elevation_m(x, y),
 				grid.temperature_c(x, y), grid.rainfall_mm(x, y)])
-		else:
+		elif not grid.errors.is_empty():
 			lines.append("  (tile grid unavailable: %s)" % grid.errors[0])
 		var travel: Dictionary = s.gd.file("travel_rules")
 		var tsp: float = s.sheet().total("travel_speed_pct") if s.player != null else 0.0
@@ -423,7 +486,9 @@ static func continent(s: GameSession, args: Array) -> Array:
 		if cd.neighbours(pid).is_empty():
 			lines.append("  no road or sea lane reaches it")
 		return lines
-	var rid: int = int(args[0])
+	if not str(args[0]).strip_edges().is_valid_int():
+		return ["Usage: continent [region id | place <id>] (region id must be an integer)."]
+	var rid: int = int(str(args[0]).strip_edges())
 	if not cd.regions.has(rid):
 		return ["No region %s." % str(args[0])]
 	var reg: Dictionary = cd.regions[rid]
@@ -440,7 +505,7 @@ static func continent(s: GameSession, args: Array) -> Array:
 
 
 ## Breakdown of any derived number or stat key.
-static func explain(s: GameSession, what: String) -> Array:
+static func explain(s: GameSession, what: String, io: TerminalIO = null) -> Array:
 	var c: Character = s.player
 	var gd: GameData = s.gd
 	var sh: StatSheet = s.sheet()
@@ -475,7 +540,7 @@ static func explain(s: GameSession, what: String) -> Array:
 		"refine", "luyen_khi":
 			return Array(s.refinery.success_chance(c, sh, c.realm_index).lines()) + ["(%s; fuel per design: 'refine' lists them)" % gd.artifact_tier(c.realm_index).name]
 		"upkeep", "formation":
-			return formations(s, TerminalIO.new())
+			return formations(s, io if io != null else TerminalIO.new())
 	for def in gd.thien_phu_defs():
 		if what == def.id:
 			return Array(sh.explain_thien_phu(def.id, c, def.name).lines())
@@ -518,7 +583,8 @@ static func beasts(s: GameSession, io: TerminalIO) -> Array:
 		lines.append(io.paint("  None yet. Beat a yêu thú in an event and you may tame it (%.0f%% now)." % (k.tame_chance(c, sh, "").total * 100.0), C_DIM))
 	var share: float = float(k.config().power_share)
 	for b in owned:
-		var loy: float = float(b.get("loyalty", 0)) / float(k.config().loyalty.max)
+		var loy_max: float = maxf(float(k.config().loyalty.max), 1.0)
+		var loy: float = float(b.get("loyalty", 0)) / loy_max
 		var col: String = C_GREEN if loy >= 0.6 else (C_YELLOW if loy >= 0.3 else C_RED)
 		var bp: String = str(s.power_of_person(str(b.id)).text) if s.ratings_on() else "chiến lực %6.0f (+%.0f to yours)" % [float(b.get("power", 0.0)), float(b.get("power", 0.0)) * share]
 		lines.append("  %-6s %-18s %-22s %s  loyalty %s %d" % [b.id, b.name, s.gd.realm_label(int(b.realm_index), int(b.stage)), bp, bar(io, loy, 10, col, true), int(b.get("loyalty", 0))])
@@ -539,8 +605,9 @@ static func formations(s: GameSession, io: TerminalIO) -> Array:
 		var cost: Dictionary = f.build_cost(d.id, lv + 1)
 		var now: String = s.gd.format_mod(str(d.stat), float(d.per_level) * float(lv)) if lv > 0 else io.paint("not built", C_DIM)
 		var where: String = " (at home)" if str(d.applies) == "home" else ""
+		var max_lv: float = maxf(float(d.max_level), 1.0)
 		var next: String = "max" if lv >= int(d.max_level) else "next %d LT + %d material(s) ≥ rarity %d" % [int(cost.lt), int(cost.materials), int(cost.rarity)]
-		lines.append("  %-15s %s %d/%d  %s%s · %s" % [d.name, bar(io, float(lv) / float(d.max_level), 5, C_MAGENTA, true), lv, int(d.max_level), now, where, next])
+		lines.append("  %-15s %s %d/%d  %s%s · %s" % [d.name, bar(io, float(lv) / max_lv, 5, C_MAGENTA, true), lv, int(d.max_level), now, where, next])
 		lines.append(io.paint("                  " + str(d.desc), C_DIM))
 	lines.append(io.paint(" 'formation build <id>' at home, one season. Unpaid upkeep lowers a formation one level a year.", C_DIM))
 	return lines
@@ -1027,7 +1094,9 @@ static func fight_log(s: GameSession, io: TerminalIO, n: int) -> Array:
 	if r == null:
 		return [io.paint("No event fight yet (set combat_rules.json fight_engine.enabled to true to run real fights).", C_DIM)]
 	var names: Array = s.resolver.last_fight_names
-	var lines: Array = [io.paint("Fight: %s (A) vs %s (B)" % [names[0], names[1]], C_BOLD) + " · %.1f s · %s · %d rows" % [r.seconds, r.win_code(), r.log_rows.size()]]
+	var name_a: String = str(names[0]) if names.size() > 0 else "A"
+	var name_b: String = str(names[1]) if names.size() > 1 else "B"
+	var lines: Array = [io.paint("Fight: %s (A) vs %s (B)" % [name_a, name_b], C_BOLD) + " · %.1f s · %s · %d rows" % [r.seconds, r.win_code(), r.log_rows.size()]]
 	var start: int = maxi(0, r.log_rows.size() - maxi(1, n))
 	for i in range(start, r.log_rows.size()):
 		var row: Array = r.log_rows[i].to_array()
@@ -1085,7 +1154,7 @@ static func tribulation_preview(preview: Dictionary, io: TerminalIO = null, odds
 	lines.append(io.paint(" WARNING: Clearing all %d waves enters the next realm; losing any wave is DEATH." % wave_count, "1;31"))
 	if not odds.is_empty():
 		var ch: float = float(odds.get("chance", 0.0))
-		var pct: float = ch * 100.0 if ch <= 1.0 else ch
+		var pct: float = clampf(ch, 0.0, 1.0) * 100.0
 		var pill_d: Dictionary = odds.get("pill", {}) if odds.get("pill") is Dictionary else {}
 		var pill_txt: String = ("%s (quality %d)" % [str(pill_d.get("name", "")), int(pill_d.get("quality", 0))]) if not pill_d.is_empty() else str(odds.get("pill_name", "none (bare)"))
 		lines.append(" Breakthrough roll: %.1f%% · Pill: %s" % [pct, pill_txt])
@@ -1093,7 +1162,7 @@ static func tribulation_preview(preview: Dictionary, io: TerminalIO = null, odds
 			lines.append(" Qi deviation if roll fails: %.0f%%" % float(odds.get("backlash", 0.0)))
 	elif preview.has("chance"):
 		var ch2: float = float(preview.get("chance", 0.0))
-		var pct2: float = ch2 * 100.0 if ch2 <= 1.0 else ch2
+		var pct2: float = clampf(ch2, 0.0, 1.0) * 100.0
 		lines.append(" Breakthrough roll: %.1f%%" % pct2)
 	lines.append(" Waves: %d (Foreseen · no healing between waves · health carries exactly)" % wave_count)
 	if bool(preview.get("has_escape_art", false)):
@@ -1131,7 +1200,7 @@ static func tribulation_preview(preview: Dictionary, io: TerminalIO = null, odds
 		if not (raw_b is Dictionary):
 			continue
 		var b: Dictionary = raw_b as Dictionary
-		var w: float = float(b.get("weight", 1.0))
+		var w: float = maxf(0.0, float(b.get("weight", 0.0)))
 		var share_s: String = _tk_pct(w / total_w) if total_w > 0.0 else "—"
 		var b_arts: Array = Array(b.get("arts", []))
 		var shares: Dictionary = b.get("off_shares", {}) if b.get("off_shares") is Dictionary else {}

@@ -470,13 +470,14 @@ func sheet() -> StatSheet:
 ## Read-only. Never changes the world (ADR-0006 decision 1).
 func clock_label() -> String:
 	var names: Array = gd.world_gen().season_names
-	return "%s năm %d, %s" % [gd.world_gen().calendar_name, year, names[season]]
+	var s_label: String = str(names[season]) if (season >= 0 and season < names.size()) else str(season)
+	return "%s năm %d, %s" % [gd.world_gen().calendar_name, year, s_label]
 
 
 ## Absolute season counter (used for once-per-season limits).
 ## Read-only. Never changes the world (ADR-0006 decision 1).
 func season_index() -> int:
-	return year * int(gd.cultivation_rules().seasons_per_year) + season
+	return year * maxi(1, int(gd.cultivation_rules().seasons_per_year)) + season
 
 
 ## True while an event waits for a choice.
@@ -669,17 +670,27 @@ func fund_building(province_id: String, kind: String) -> Dictionary:
 		ProvinceBuildings.build_seasons(gd, kind, int(c.level)), int(rw.contribution), str(sect.name)]]}
 
 
-## Passes one season. [param mode]: "cultivate", "closed_door" or "" (time passes only).
+## Passes one season. [param mode]: "cultivate", "closed_door", "travel", or "" (time passes only).
+## [param travel_share]: exact fraction of this season spent travelling (0..1) for Cap #8 interval-overlap proration;
+## when negative (default), falls back to [code]focus_yield_share[/code] for full-season travel.
 ## Returns {tu_vi, stages, points, news: [event ids], died}.
-func _pass_season(mode: String) -> Dictionary:
+func _pass_season(mode: String, travel_share: float = -1.0) -> Dictionary:
 	var sh: StatSheet = sheet()
 	var out := {"tu_vi": 0.0, "stages": 0, "points": 0, "news": [], "died": false}
 	var yield_share: float = InteractionRules.focus_yield_share(season_time_used)
 	var cultivating: bool = mode == "cultivate" or mode == "closed_door"
-	out["techniques"] = CongPhap.season_tick(player, gd, sh.effective("ngo_tinh", player), cultivating)
+	var tech_adv: Array = CongPhap.season_tick(player, gd, sh.effective("ngo_tinh", player), cultivating)
+	out["techniques"] = tech_adv
+	if not tech_adv.is_empty():
+		sh = sheet()
+	if knowledge != null:   # Formula M rent before Step 2 cultivation: unpaid leases downgrade before density is read
+		var rent_lines: Array = _bill_residence()
+		if not rent_lines.is_empty():
+			_notices.append_array(rent_lines)
+			sh = sheet()
 	if cultivating:
 		var density: float = float(db.get_record("places", player.location_id).get("density", 1.0))
-		var gain: float = CultivationRules.rate_per_season(player, gd, db, sh, density, mode == "closed_door", db.get_record("places", player.location_id).get("qi", {})).total * yield_share
+		var gain: float = maxf(0.0, CultivationRules.rate_per_season(player, gd, db, sh, density, mode == "closed_door", db.get_record("places", player.location_id).get("qi", {})).total) * yield_share
 		var res: Dictionary = CultivationRules.add_tu_vi(player, gd, gain)
 		out.tu_vi = gain
 		out.stages = res.stages
@@ -688,25 +699,30 @@ func _pass_season(mode: String) -> Dictionary:
 			sh = sheet()
 	elif mode == "travel" and player.has_capability(8):
 		var density_t: float = float(db.get_record("places", player.location_id).get("density", 1.0))
-		var r8: Dictionary = CultivationRules.add_tu_vi(player, gd, float(gd.capability(8).params.rate_mult) * CultivationRules.rate_per_season(player, gd, db, sh, density_t, false, db.get_record("places", player.location_id).get("qi", {})).total * yield_share)
+		var share_t: float = clampf(travel_share, 0.0, 1.0) if travel_share >= 0.0 else yield_share
+		var rate_t: float = maxf(0.0, CultivationRules.rate_per_season(player, gd, db, sh, density_t, false, db.get_record("places", player.location_id).get("qi", {})).total)
+		var mult_t: float = clampf(float(gd.capability(8).params.rate_mult), 0.0, 1.0)
+		var r8: Dictionary = CultivationRules.add_tu_vi(player, gd, mult_t * share_t * rate_t)
 		out.tu_vi = r8.gained
 		out.stages = r8.stages
 		out.points = r8.tree_points
+		if r8.stages > 0:
+			sh = sheet()
 	field.grow(player, sh, 1)
-	if knowledge != null:   # Formula J upkeep and Formula M rent, once a season
+	if knowledge != null:   # Formula J upkeep once a season (routed to _notices so Step 13 out.news never overwrites them)
 		var home_p: Dictionary = db.get_record("places", player.home_id)
 		if not home_p.get("qi", {}).is_empty():   # Cave Abode rules 6, 8, 9: the grade upkeep is paid before the works'
-			out.news.append_array(CaveAbode.season(gd, db, player, home_p.qi))
-		out.news.append_array(CaveAbode.fade_left(gd, db, player.id))   # rule 10: arrays left behind fade
-		out.news.append_array(MapWorks.upkeep(gd, db, player))
-		out.news.append_array(_bill_residence())
+			_notices.append_array(CaveAbode.season(gd, db, player, home_p.qi))
+		_notices.append_array(CaveAbode.fade_left(gd, db, player.id))   # rule 10: arrays left behind fade
+		_notices.append_array(MapWorks.upkeep(gd, db, player))
 		_sect_residence()
 	var d: Dictionary = gd.attributes().derived
-	player.dan_doc = maxf(player.dan_doc - CharacterRules.dan_doc_decay(player, gd, sh).total, 0.0)
-	player.tam_ma = maxf(player.tam_ma - float(d.tam_ma_natural_decay), 0.0)
-	player.vitality = minf(player.vitality + float(d.injury_recovery_frac_per_season), 1.0)
-	var aging: float = float(gd.capability(7).params.age_mult) if mode == "closed_door" and player.has_capability(7) else 1.0
-	player.age += aging / float(gd.cultivation_rules().seasons_per_year)
+	player.dan_doc = maxf(player.dan_doc - maxf(0.0, CharacterRules.dan_doc_decay(player, gd, sh).total), 0.0)
+	player.tam_ma = maxf(player.tam_ma - maxf(0.0, float(d.tam_ma_natural_decay)), 0.0)
+	player.vitality = clampf(player.vitality + maxf(0.0, float(d.injury_recovery_frac_per_season)), 0.0, 1.0)
+	var spy: int = maxi(1, int(gd.cultivation_rules().seasons_per_year))
+	var aging: float = clampf(float(gd.capability(7).params.age_mult), 1e-6, 1.0) if mode == "closed_door" and player.has_capability(7) else 1.0
+	player.age += aging / float(spy)
 	# Snapshot cycled secret realms before WorldTicker advances MapChange.season() (AC-EV-45).
 	var realm_was_open: Dictionary = {}
 	for p in db.all("places"):
@@ -714,7 +730,7 @@ func _pass_season(mode: String) -> Dictionary:
 			realm_was_open[str(p.id)] = bool(p.get("open", false))
 	season += 1
 	var year_rolled: bool = false
-	if season >= int(gd.cultivation_rules().seasons_per_year):
+	if season >= spy:
 		season = 0
 		year += 1
 		year_rolled = true
@@ -722,6 +738,7 @@ func _pass_season(mode: String) -> Dictionary:
 	season_time_used = 0.0
 	player.season_time_used = 0.0
 	player.heart_demon_used = 0.0
+	player.cap_used.erase("10_brew")   # sanitize legacy Cap #10 split-furnace save key (time-and-turn.md Rule 11)
 	var s_idx: int = season_index()
 	if not player.interaction_buffs.is_empty():
 		player.interaction_buffs = player.interaction_buffs.filter(func(b): return b is Dictionary and int((b as Dictionary).get("expires_season", 0)) > s_idx)
@@ -732,7 +749,7 @@ func _pass_season(mode: String) -> Dictionary:
 	if year_rolled:
 		_yearly()
 	if event_engine != null:
-		event_engine.on_season_start(player, sh, rng, year, season, _event_extras())
+		event_engine.on_season_start(player, sheet(), rng, year, season, _event_extras())
 	_roll_ratings()   # rule 13, one season late: the previous season's batch applies; this season's waits a season
 	db.mark_hook_dirty(player.id)   # NPC Relationships rule 15a: the player's realm and place change often
 	out.news = ticker.tick(rng, year, season)
@@ -751,7 +768,9 @@ func _pass_season(mode: String) -> Dictionary:
 	if _bulk_left > 0:
 		_bulk_left -= 1
 	_start_ratings()
-	if player.age >= CultivationRules.lifespan(player, gd, sh).total:
+	# Step 17 (ADR-0013 / time-and-turn.md AC-TT-22): rebuild StatSheet fresh before old-age death check.
+	sh = sheet()
+	if not life_over and player.age >= maxf(CultivationRules.lifespan(player, gd, sh).total, 0.0):
 		_end_life("Thọ nguyên cạn kiệt ở tuổi %d" % int(player.age))
 		out.died = true
 	sync_player()
@@ -1094,16 +1113,19 @@ func travel(dest_id: String, how: String = "ground") -> Dictionary:
 		for pid in route.path:
 			if not player.visited.has(pid):
 				player.visited.append(pid)
-	if season_time_used > 0.0:
-		t += season_time_used
-	var split: Dictionary = Travel.split(t)
+	var used_before: float = clampf(season_time_used, 0.0, 1.0)
+	var t_base: float = maxf(0.0, t)
+	var t_eff: float = t_base + used_before
+	t = t_eff
+	var split: Dictionary = Travel.split(t_eff)
 	var seasons: int = int(split.seasons)
 	var news: Array = []
 	var died: bool = false
 	var encounter: Dictionary = {}
 	_bulk_begin(seasons)
 	for i in seasons:
-		var r: Dictionary = _pass_season("travel")
+		var share_i: float = maxf(0.0, minf(float(i + 1), t_eff) - maxf(float(i), used_before))
+		var r: Dictionary = _pass_season("travel", share_i)
 		news.append_array(r.news)
 		if r.died:
 			died = true
@@ -1140,8 +1162,8 @@ func travel(dest_id: String, how: String = "ground") -> Dictionary:
 		lines.append("You land with %d%% of your linh lực (Formula D flight drain)." % int(round(pool * 100.0)))
 	var left: float = 1.0 - float(split.last_share)
 	if left > 0.0 and not CultivationRules.at_bottleneck(player, gd):
-		var eta: float = float(gd.file(Travel.RULES_FILE).get("partial_season_efficiency", 1.0))
-		var rate: float = CultivationRules.rate_per_season(player, gd, db, sheet(), float(dest.get("density", 1.0)), false, dest.get("qi", {})).total
+		var eta: float = clampf(float(gd.file(Travel.RULES_FILE).get("partial_season_efficiency", 1.0)), 0.0, 1.0)
+		var rate: float = maxf(0.0, CultivationRules.rate_per_season(player, gd, db, sheet(), float(dest.get("density", 1.0)), false, dest.get("qi", {})).total)
 		var res: Dictionary = CultivationRules.add_tu_vi(player, gd, rate * left * eta)
 		lines.append("The rest of the season (%d%%) you cultivate there: +%.1f tu vi." % [int(round(left * 100.0)), float(res.gained)])
 	sync_player()
@@ -1195,26 +1217,25 @@ func _road_encounter(st: Dictionary) -> Array:
 func _gather_herbs(place: Dictionary) -> Array:
 	var grounds: Array = place.get("herb_grounds", [])
 	var hg: Dictionary = gd.file(MapProduction.DATA_FILE).get("herb_ground", {})
-	if grounds.is_empty() or rng.randf() >= float(hg.get("gather_chance", 0.6)):
+	if grounds.is_empty() or not RngUtils.chance(rng, float(hg.get("gather_chance", 0.6))):
 		return []
-	var total: float = 0.0
+	var weights: Array = []
 	for g in grounds:
-		total += float(g.fit)
-	var x: float = rng.randf() * total
-	var pick: Dictionary = grounds[-1]
-	for g in grounds:
-		x -= float(g.fit)
-		if x <= 0.0:
-			pick = g
-			break
+		weights.append(float(g.fit))
+	var idx: int = RngUtils.weighted_index(rng, weights)
+	if idx < 0:
+		return []
+	var pick: Dictionary = grounds[idx]
 	var herb: Dictionary = gd.herb(str(pick.herb))
 	var q: float = minf(float(hg.get("q_max", 0.5)), float(hg.get("q_base", 0.15)) * float(place.get("density", 1.0)) * (1.0 - float(hg.get("access_default", 0.5))))
 	var units: int = rng.randi_range(int(hg.get("units_min", 1)), int(hg.get("units_max", 2)))
+	var s_idx: int = season_index()
 	var out: Array = []
 	for u in units:
 		var j: int = 0
-		var key: String = "%s:herb:%s:%d:%s:%d" % [str(seed_value), str(place.id), year * 4 + season, str(pick.herb), u]
-		while j < 8 and float(RngUtils.stable_hash("%s:%d" % [key, j]) % 100000) / 100000.0 < q:
+		var key: String = "%s:herb:%s:%d:%s:%d" % [str(seed_value), str(place.id), s_idx, str(pick.herb), u]
+		var hrng: RandomNumberGenerator = RngUtils.keyed_rng(key)
+		while j < 8 and RngUtils.chance(hrng, q):
 			j += 1
 		var age: float = float(herb.get("mature_years", 1)) * pow(2.0, float(j))
 		var item: Dictionary = items.herb(str(pick.herb), age)
@@ -1317,21 +1338,43 @@ func teleport(dest_id: String) -> Dictionary:
 	var keeper: String = str(db.get_record("places", player.location_id).get("holder", ""))
 	MoneyLedger.player_pay(db, player, "sect:%s" % keeper if keeper != "" else "", int(fee.fee) - burned, "array_fees")
 	var dest: Dictionary = db.get_record("places", dest_id)
-	var r: Dictionary = _pass_season("travel")
-	if r.died:
+	var used_before: float = clampf(season_time_used, 0.0, 1.0)
+	var t_base: float = maxf(0.0, float(fee.seasons))
+	var t_eff: float = t_base + used_before
+	var split: Dictionary = Travel.split(t_eff)
+	var seasons: int = int(split.seasons)
+	var news: Array = []
+	var died: bool = false
+	if seasons >= 2:
+		_bulk_begin(seasons)
+	for i in seasons:
+		var share_i: float = maxf(0.0, minf(float(i + 1), t_eff) - maxf(float(i), used_before))
+		var r: Dictionary = _pass_season("travel", share_i)
+		news.append_array(r.news)
+		if r.died:
+			died = true
+			break
+	if seasons >= 2:
+		_bulk_end()
+	if died:
 		return {"ok": true, "lines": ["You die before the array takes you."] + death_lines()}
 	player.location_id = dest_id
 	if not player.visited.has(dest_id):
 		player.visited.append(dest_id)
+	for b in beasts.owned(player):
+		b["location_id"] = dest_id
 	if knowledge != null:
 		knowledge.places[dest_id] = true
 	var lines: Array = ["The array flares: %d tiles in %.2f of a season, for %d linh thạch. You arrive at %s." % [int(fee.tiles), float(fee.seasons), int(fee.fee), dest.name]]
-	var left: float = 1.0 - float(fee.seasons)
-	if not CultivationRules.at_bottleneck(player, gd):
-		var rate: float = CultivationRules.rate_per_season(player, gd, db, sheet(), float(dest.get("density", 1.0)), false, dest.get("qi", {})).total
-		var res: Dictionary = CultivationRules.add_tu_vi(player, gd, rate * left * float(gd.file(Travel.RULES_FILE).get("partial_season_efficiency", 1.0)))
+	var left: float = 1.0 - float(split.last_share)
+	if left > 0.0 and not CultivationRules.at_bottleneck(player, gd):
+		var eta: float = clampf(float(gd.file(Travel.RULES_FILE).get("partial_season_efficiency", 1.0)), 0.0, 1.0)
+		var rate: float = maxf(0.0, CultivationRules.rate_per_season(player, gd, db, sheet(), float(dest.get("density", 1.0)), false, dest.get("qi", {})).total)
+		var res: Dictionary = CultivationRules.add_tu_vi(player, gd, rate * left * eta)
 		lines.append("The rest of the season you cultivate there: +%.1f tu vi." % float(res.gained))
 	sync_player()
+	if market != null:
+		market.ensure_stock(rng, dest_id, year, player.realm_index, player.linh_can)
 	if quests != null:
 		var q_tp: Array = quests.on_arrive_place(player, dest_id, year, season, {"season_idx": season_index()})
 		for qa in q_tp:
@@ -1341,7 +1384,7 @@ func teleport(dest_id: String) -> Dictionary:
 		quests.on_reach(player, sheet(), year, season, {"season_idx": season_index()})
 	if quest_board != null and quest_board.has_board(dest_id):
 		quest_board.refresh_place(dest_id, player, sheet(), seed_value, season_index())
-	lines.append_array(_news_lines(r.news))
+	lines.append_array(_news_lines(news))
 	lines.append_array(_raise_event_hook("on_arrive", {"place_id": dest_id}))
 	return {"ok": true, "lines": lines}
 
@@ -1436,11 +1479,17 @@ func open_abode(x: int, y: int, part: int = -1) -> Dictionary:
 		return {"ok": false, "lines": ["You cannot reach tile %d,%d on foot." % [x, y]]}
 	if player.linh_thach < cost:
 		return {"ok": false, "lines": ["Opening a cave abode costs %d linh thạch; you have %d." % [cost, player.linh_thach]]}
-	var seasons: int = int(Travel.split(float(trip.seasons)).seasons) + 1
+	var used_before: float = clampf(season_time_used, 0.0, 1.0)
+	var t_base: float = maxf(0.0, float(trip.seasons))
+	var t_eff: float = t_base + used_before
+	var travel_seasons: int = int(Travel.split(t_eff).seasons)
+	var seasons: int = travel_seasons + 1
 	var lines: Array = ["You walk %.2f season(s) to tile %d,%d and open a cave abode there (%d linh thạch, a season's work)." % [float(trip.seasons), x, y, cost]]
 	_bulk_begin(seasons)
 	for i in seasons:
-		var r: Dictionary = _pass_season("travel" if i < seasons - 1 else "")
+		var is_travel: bool = i < travel_seasons
+		var share_i: float = maxf(0.0, minf(float(i + 1), t_eff) - maxf(float(i), used_before)) if is_travel else -1.0
+		var r: Dictionary = _pass_season("travel" if is_travel else "", share_i)
 		lines.append_array(_news_lines(r.news))
 		if r.died:
 			_bulk_end()
@@ -1614,11 +1663,22 @@ func take_residence(grade: int, buy: bool = false) -> Dictionary:
 	var d_res: float = float(LandQi.stacked_density(gd, player, place.qi, float(place.density), 0.0).total) + float(cfg.furnish_per_grade) * grade
 	var rent: int = MapWorks.rent(gd, player.realm_index, d_res)
 	var price: int = rent * int(cfg.buy_seasons)
+	var s_now: int = season_index()
+	var existing_res: Dictionary = place.qi.get("residences", {}).get(player.id, {})
+	var paid_this_season: int = 0
+	if not buy and player.home_id == str(place.id) and not existing_res.is_empty() and not bool(existing_res.get("own", false)) and int(existing_res.get("rent_paid_season", -1)) == s_now:
+		paid_this_season = int(existing_res.get("rent_paid_amount", existing_res.get("rent", 0)))
+	var due_now: int = maxi(0, rent - paid_this_season)
 	if buy and player.linh_thach < price:
 		return {"ok": false, "lines": ["A grade %d residence here sells for %d linh thạch; you have %d." % [grade, price, player.linh_thach]]}
+	if not buy and player.linh_thach < due_now:
+		return {"ok": false, "lines": ["A grade %d residence here rents for %d linh thạch upfront (%d due now); you have %d." % [grade, rent, due_now, player.linh_thach]]}
 	if buy:   # paid to the sect that holds the place (burned where none does)
 		var seller: String = str(place.get("holder", ""))
 		MoneyLedger.player_pay(db, player, "sect:%s" % seller if seller != "" else "", price, "residence")
+	elif due_now > 0:   # collect first season's rent upfront (or upgrade delta on same-place same-season upgrade)
+		var landlord: String = str(place.get("holder", ""))
+		MoneyLedger.player_pay(db, player, "sect:%s" % landlord if landlord != "" else "", due_now, "rent")
 	if player.home_id != str(place.id):   # Cave Abode rule 10: the old home is left (a residence returns to its holder)
 		CaveAbode.leave(gd, player, db.get_record("places", player.home_id))
 	if not place.qi.has("residences"):
@@ -1627,6 +1687,12 @@ func take_residence(grade: int, buy: bool = false) -> Dictionary:
 	res["grade"] = grade
 	res["own"] = buy
 	res["rent"] = rent
+	if buy:
+		res.erase("rent_paid_season")
+		res.erase("rent_paid_amount")
+	else:
+		res["rent_paid_season"] = s_now
+		res["rent_paid_amount"] = paid_this_season + due_now
 	res.erase("origin")
 	place.qi.residences[player.id] = res
 	player.home_id = str(place.id)
@@ -1661,14 +1727,21 @@ func _sect_residence() -> void:
 
 
 ## Formula M: bills the season's rent of a rented residence; one unpaid season ends the lease.
+## Skips billing when [code]rent_paid_season == season_index()[/code] (already paid upfront in [method take_residence]).
 func _bill_residence() -> Array:
+	var s_now: int = season_index()
 	for p in db.all("places"):
 		var res: Dictionary = p.get("qi", {}).get("residences", {}).get(player.id, {})
 		if res.is_empty() or bool(res.get("own", false)):
 			continue
+		if int(res.get("rent_paid_season", -1)) == s_now:
+			continue
 		if player.linh_thach >= int(res.rent):
 			var landlord: String = str(p.get("holder", ""))
-			MoneyLedger.player_pay(db, player, "sect:%s" % landlord if landlord != "" else "", int(res.rent), "rent")
+			if int(res.rent) > 0:
+				MoneyLedger.player_pay(db, player, "sect:%s" % landlord if landlord != "" else "", int(res.rent), "rent")
+			res["rent_paid_season"] = s_now
+			res["rent_paid_amount"] = int(res.rent)
 			return []
 		# Cave Abode: the home keeps a record, so its slots and ceiling hold: the rooms fall back to the free grade-1
 		# terms of a starting residence (works over the slots go dormant, rule 9)
@@ -1698,12 +1771,37 @@ func blink(dest_id: String) -> Dictionary:
 	return {"ok": true, "lines": ["You step through the mark to %s." % db.get_record("places", dest_id).get("name", dest_id)]}
 
 
-## Luyện đan one recipe (one season; with capability #10 two recipes share a season).
+## Luyện đan one recipe (or two atomically in the same season when holding Đạo Đồ capability #10).
 ## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
-func craft(recipe_id: String) -> Dictionary:
+func craft(recipe_id: String, extra_recipe_id: String = "") -> Dictionary:
 	var g: Dictionary = _guard(true)
 	if not g.ok:
 		return g
+	if extra_recipe_id != "":
+		if not player.has_capability(10):
+			return {"ok": false, "lines": ["A second furnace requires Đạo Đồ capability #10 (Đan Hỏa Phân Lô)."]}
+		var rec1: Dictionary = gd.recipe(recipe_id)
+		if rec1.is_empty():
+			return {"ok": false, "lines": ["Unknown recipe '%s'." % recipe_id]}
+		var rec2: Dictionary = gd.recipe(extra_recipe_id)
+		if rec2.is_empty():
+			return {"ok": false, "lines": ["Unknown recipe '%s'." % extra_recipe_id]}
+		if player.skill_level(Alchemy.SKILL) + 1 < int(rec1.min_level):
+			return {"ok": false, "lines": ["%s needs Đan Đạo level %d (you have %d; level 0 can attempt level-1 recipes)." % [rec1.name, int(rec1.min_level), player.skill_level(Alchemy.SKILL)]]}
+		if player.skill_level(Alchemy.SKILL) + 1 < int(rec2.min_level):
+			return {"ok": false, "lines": ["%s needs Đan Đạo level %d (you have %d; level 0 can attempt level-1 recipes)." % [rec2.name, int(rec2.min_level), player.skill_level(Alchemy.SKILL)]]}
+		var plan1: Dictionary = alchemy.find_ingredients(player, rec1)
+		if not plan1.ok:
+			return {"ok": false, "lines": ["Missing for %s: %s" % [rec1.name, ", ".join(plan1.missing)]]}
+		var reserved: Dictionary = {}
+		for iid in plan1.items:
+			reserved[iid] = true
+		var plan2: Dictionary = alchemy.find_ingredients(player, rec2, reserved)
+		if not plan2.ok:
+			return {"ok": false, "lines": ["Missing for second furnace %s: %s" % [rec2.name, ", ".join(plan2.missing)]]}
+		var total_fuel: int = alchemy.fuel(rec1) + alchemy.fuel(rec2)
+		if player.linh_thach < total_fuel:
+			return {"ok": false, "lines": ["Lighting both cauldrons costs %d linh thạch of fuel; you have %d." % [total_fuel, player.linh_thach]]}
 	var r: Dictionary = alchemy.craft(player, sheet(), rng, recipe_id)
 	if not r.ok:
 		return {"ok": false, "lines": [r.message]}
@@ -1714,9 +1812,18 @@ func craft(recipe_id: String) -> Dictionary:
 	else:
 		_codex_note(Codex.BOOK_RECIPES, recipe_id, CodexStore.LEVEL_SEEN)
 	var lines: Array = [r.message]
-	if player.has_capability(10) and not player.cap_used.has("10_brew"):
-		player.cap_used["10_brew"] = true
-		return {"ok": true, "lines": lines + ["The second furnace is still lit: one more brew fits this season."]}
+	if extra_recipe_id != "":
+		var r2: Dictionary = alchemy.craft(player, sheet(), rng, extra_recipe_id)
+		if bool(r2.get("ok", false)):
+			if bool(r2.get("success", false)):
+				_codex_note(Codex.BOOK_RECIPES, extra_recipe_id, CodexStore.LEVEL_KNOWN)
+				if quests != null and str(r2.get("pill_id", "")) != "":
+					quests.on_item_crafted(player, str(r2.pill_id), season_index())
+			else:
+				_codex_note(Codex.BOOK_RECIPES, extra_recipe_id, CodexStore.LEVEL_SEEN)
+			lines.append("Second furnace: " + str(r2.message))
+		else:
+			lines.append("Second furnace failed to start: " + str(r2.message))
 	player.cap_used.erase("10_brew")
 	var t: Dictionary = _pass_season("")
 	lines.append_array(_news_lines(t.news))
@@ -2717,6 +2824,8 @@ func interact(person_id: String, verb_id: String, opts: Dictionary = {}) -> Dict
 	var g: Dictionary = _guard(false)
 	if not g.ok:
 		return g
+	if has_pending_mercy():
+		return {"ok": false, "reason": "event_waiting", "lines": ["An event is waiting: '%s' (Mercy decision). Use 'choose_mercy' to spare or kill." % str(pending_mercy.get("title", "duel"))]}
 	var res: Dictionary = interactions.execute(self, person_id, verb_id, opts)
 	sync_player()
 	return res
@@ -2734,6 +2843,8 @@ func talk(npc_id: String, player_line: String) -> Dictionary:
 	var g: Dictionary = _guard(false)
 	if not g.ok:
 		return g
+	if has_pending_mercy():
+		return {"ok": false, "reason": "event_waiting", "lines": ["An event is waiting: '%s' (Mercy decision). Use 'choose_mercy' to spare or kill." % str(pending_mercy.get("title", "duel"))]}
 	var npc: Dictionary = db.get_record("people", npc_id)
 	if npc.is_empty() or not npc.alive or npc.get("is_player", false):
 		return {"ok": false, "lines": ["No living person %s." % npc_id]}
@@ -3494,6 +3605,9 @@ func end_playthrough() -> Dictionary:
 
 ## Action. Records an uncovered hidden chronicle/history entry in the Codex (World Generation rule 3a back-link).
 func uncover_history(event_id: String) -> Dictionary:
+	var g: Dictionary = _guard(false)
+	if not g.ok:
+		return g
 	if event_id == "":
 		return {"ok": false, "lines": ["No history entry specified."]}
 	_codex_note(Codex.BOOK_HISTORY, event_id, CodexStore.LEVEL_KNOWN)

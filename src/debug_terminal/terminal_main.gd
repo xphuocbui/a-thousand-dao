@@ -32,6 +32,7 @@ static func run(args: PackedStringArray) -> int:
 		for e in gd.registry.errors:
 			printerr("DATA ERROR: " + e)
 		return 1
+	var has_overrides: bool = false
 	for ai in args.size():
 		if args[ai] == "--set":
 			if ai + 1 >= args.size():
@@ -41,49 +42,83 @@ static func run(args: PackedStringArray) -> int:
 			if err != "":
 				printerr("--set %s: %s" % [args[ai + 1], err])
 				return 1
+			has_overrides = true
 	# Rebuild all 10 GameData indexes after pre-session overrides, then seal read-only before handoff (ADR-0012).
 	gd.setup(gd.registry)
 	gd.freeze()
 	var io := TerminalIO.new()
-	# Colour by default in an interactive console; --color forces it (pipes), --no-color disables it.
-	io.color = args.has("--color") or (OS.get_stdin_type() == OS.STD_HANDLE_CONSOLE and not args.has("--no-color"))
+	# Colour by default when stdout is an interactive console (unless NO_COLOR or TERM=dumb);
+	# explicit --color / --no-color resolved in CLI order (last flag wins).
+	var stdout_tty: bool = OS.get_stdout_type() == OS.STD_HANDLE_CONSOLE
+	var env_no_color: bool = OS.get_environment("NO_COLOR") != "" or OS.get_environment("TERM").to_lower() == "dumb"
+	var use_color: bool = stdout_tty and not env_no_color
+	for a in args:
+		if a == "--color":
+			use_color = true
+		elif a == "--no-color":
+			use_color = false
+	io.color = use_color
 	# Echo input when it does not come from an interactive console (pipes, files).
 	io.echo = args.has("--echo") or OS.get_stdin_type() != OS.STD_HANDLE_CONSOLE
 	var llm := LlmService.new(gd)
-	# --no-llm and --llm-url/--llm-model affect this run only (user config untouched).
-	if args.has("--no-llm"):
-		llm.enabled = false
-	var u: int = args.find("--llm-url")
-	if u != -1 and u + 1 < args.size():
-		llm.client.base_url = args[u + 1]
-		llm.enabled = true
-	var mdl: int = args.find("--llm-model")
-	if mdl != -1 and mdl + 1 < args.size():
-		llm.client.model = args[mdl + 1]
+	# --no-llm and --llm-url/--llm-model affect this run only (user config untouched), applied in CLI order.
+	var ai_llm: int = 0
+	while ai_llm < args.size():
+		var flag: String = args[ai_llm]
+		if flag == "--no-llm":
+			llm.enabled = false
+		elif flag == "--llm-url":
+			if ai_llm + 1 >= args.size():
+				printerr("--llm-url: missing URL")
+				return 1
+			llm.client.base_url = args[ai_llm + 1]
+			llm.enabled = true
+			ai_llm += 1
+		elif flag == "--llm-model":
+			if ai_llm + 1 >= args.size():
+				printerr("--llm-model: missing model name")
+				return 1
+			llm.client.model = args[ai_llm + 1]
+			ai_llm += 1
+		ai_llm += 1
 	var app := TerminalApp.new(gd, llm, io)
+	app.force_cheated = has_overrides
 	# Achievements persist for real play; scripted runs (--commands) keep them in memory so
 	# tests never write into the player's record. --achievements-file overrides either way.
 	var ach_path: String = "" if args.has("--commands") else "user://achievements.json"
 	var af: int = args.find("--achievements-file")
-	if af != -1 and af + 1 < args.size():
+	if af != -1:
+		if af + 1 >= args.size():
+			printerr("--achievements-file: missing file path")
+			return 1
 		ach_path = args[af + 1]
 	app.achievements = Achievements.new(gd, AchievementStore.new(ach_path))
 	# Codex persists for real play; scripted runs (--commands) keep it in memory unless --codex-file is passed.
 	var codex_path: String = "" if args.has("--commands") else "user://codex.json"
 	var cf: int = args.find("--codex-file")
-	if cf != -1 and cf + 1 < args.size():
+	if cf != -1:
+		if cf + 1 >= args.size():
+			printerr("--codex-file: missing file path")
+			return 1
 		codex_path = args[cf + 1]
 	app.codex_store = CodexStore.new(codex_path)
 	var i: int = args.find("--seed")
-	if i != -1 and i + 1 < args.size():
-		app.next_seed = int(args[i + 1])
+	if i != -1:
+		if i + 1 >= args.size() or not args[i + 1].strip_edges().is_valid_int():
+			printerr("--seed: expected an integer")
+			return 1
+		app.next_seed = int(args[i + 1].strip_edges())
 	var c: int = args.find("--commands")
-	if c != -1 and c + 1 < args.size():
+	if c != -1:
+		if c + 1 >= args.size():
+			printerr("--commands: missing file path")
+			return 1
 		if not io.queue_file(args[c + 1]):
 			printerr("Cannot read command file %s" % args[c + 1])
 			return 1
 		io.echo = true
-		io.scripted_only = args.has("--exit-after-commands")
+	if args.has("--exit-after-commands"):
+		io.scripted_only = true
 	app.run()
 	if app.session != null:
 		app.session.shutdown()   # a season batch may still run on its background thread

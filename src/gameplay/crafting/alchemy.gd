@@ -111,12 +111,13 @@ func herb_value_of(item: Dictionary) -> float:
 ## Picks herbs for each ingredient (Alchemy rule 5): a main herb takes qty herbs of that herb, each at least min_age
 ## (youngest qualifying first, never substituted); an element value takes unplanted herbs listing the element, basic
 ## herbs before multi-element ones and the youngest first, until their values reach it; a herb fills one ingredient
-## and is never split. Returns {ok, items, missing, need, put} (need and put in value, for pill quality, F3).
-func find_ingredients(c: Character, recipe: Dictionary) -> Dictionary:
-	var used: Dictionary = {}
+## and is never split. [param exclude_ids] skips item ids already reserved (e.g. for Cap #10 atomic dual-furnace craft).
+## Returns {ok, items, missing, need, put} (need and put in value, for pill quality, F3).
+func find_ingredients(c: Character, recipe: Dictionary, exclude_ids: Dictionary = {}) -> Dictionary:
+	var used: Dictionary = exclude_ids.duplicate()
 	var chosen: Array = []
 	var missing: Array = []
-	var owned: Array = _db.items_of(c.id).filter(func(i): return i.kind == "herb" and int(i.get("plot", -1)) < 0)
+	var owned: Array = _db.items_of(c.id).filter(func(i): return i.kind == "herb" and int(i.get("plot", -1)) < 0 and not exclude_ids.has(i.id))
 	owned.sort_custom(func(a, b): return float(a.age) < float(b.age) or (float(a.age) == float(b.age) and str(a.id) < str(b.id)))
 	var need_tot: float = 0.0
 	var put_tot: float = 0.0

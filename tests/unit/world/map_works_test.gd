@@ -85,17 +85,18 @@ func test_a_residence_is_rented_by_formula_m_and_billed_each_season() -> void:
 	var city: Dictionary = s.db.find("places", func(p): return str(p.get("kind", "")) == "city")[0]
 	s.player.location_id = str(city.id)
 	s.player.linh_thach = 1000
+	var lt0: int = s.player.linh_thach
 	var r: Dictionary = s.take_residence(2)
 	assert_true(r.ok, "rented: %s" % str(r.lines))
 	var res: Dictionary = city.qi.residences[s.player.id]
 	assert_eq(int(res.grade), 2, "grade 2")
 	assert_eq(s.player.home_id, str(city.id), "home there")
-	var lt: int = s.player.linh_thach
+	assert_eq(s.player.linh_thach, lt0 - int(res.rent), "first season's rent collected upfront (AC-TT-24)")
 	var t0: int = s.year * 4 + s.season
 	s.cultivate(4)   # an event may stop the cultivation early: count the seasons that passed
 	var passed: int = s.year * 4 + s.season - t0
 	assert_true(int(res.rent) > 0 and passed > 0, "a rent is charged over %d season(s)" % passed)
-	assert_eq(s.player.linh_thach, lt - int(res.rent) * passed, "one rent a season")
+	assert_eq(s.player.linh_thach, lt0 - int(res.rent) * passed, "one rent a season (no same-season double-bill)")
 	assert_false(s.take_residence(4).ok, "grade 4 needs Kết Đan")
 
 

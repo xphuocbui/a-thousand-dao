@@ -75,7 +75,8 @@ func list_verbs(
 	year_now: int,
 	season_time_used: float,
 	event_waiting: bool,
-	knowledge: MapKnowledge = null
+	knowledge: MapKnowledge = null,
+	mercy_waiting: bool = false
 ) -> Array:
 	var npc: Dictionary = _db.get_record("people", npc_id)
 	if npc.is_empty() or not bool(npc.get("alive", false)) or bool(npc.get("is_player", false)) or bool(npc.get("is_beast", false)):
@@ -141,6 +142,9 @@ func list_verbs(
 		elif not disabled and vid == "teach" and int(meta.get("teach_year", -9999)) == year_now:
 			disabled = true
 			disabled_reason = "Already taught you this year."
+		elif not disabled and mercy_waiting:
+			disabled = true
+			disabled_reason = "A mercy decision is waiting."
 		elif not disabled and v_time > 0.0 and event_waiting:
 			disabled = true
 			disabled_reason = "An event is waiting."
@@ -270,6 +274,8 @@ func execute(session: GameSession, npc_id: String, verb_id: String, params: Dict
 	var season_now: int = session.season_index()
 	var year_now: int = session.year
 	var v_time: float = float(verb.get("time", 0.0))
+	if session.has_pending_mercy():
+		return {"ok": false, "reason": "event_waiting", "lines": ["A mercy decision is waiting: cannot interact with %s." % str(npc.name)]}
 	if v_time > 0.0 and session.has_pending_event():
 		return {"ok": false, "reason": "event_waiting", "lines": ["An event is waiting: cannot spend season time on %s." % str(verb.name)]}
 	if v_time > 0.0 and not InteractionRules.has_focus_time(session.season_time_used, v_time):
@@ -434,7 +440,7 @@ func _exec_greet(session: GameSession, npc: Dictionary, _sh: StatSheet, pr: floa
 	# Rule 18 / AC-NI-25: fire an eligible authored on_talk scene (greeting gain still applies once).
 	var scene_started: bool = false
 	var scene_banner: String = ""
-	if not session.has_pending_event():
+	if not session.has_pending_event() and not session.has_pending_mercy():
 		var ctx: Dictionary = session.event_context()
 		var raw_scene: Dictionary = _templates.generate_on_talk(ctx, npc, session.rng)
 		if not raw_scene.is_empty():
@@ -929,7 +935,7 @@ func _exec_threaten(session: GameSession, npc: Dictionary, verb: Dictionary, sh:
 	var ambushes: bool = held.has("brave") or held.has("wrathful") or held.has("warlike") or agg_w >= float(fx.get("ambush_weight_min", 1.5))
 	var scene_started: bool = false
 	var scene_banner: String = ""
-	if ambushes and not session.has_pending_event():
+	if ambushes and not session.has_pending_event() and not session.has_pending_mercy():
 		var ctx: Dictionary = session.event_context()
 		var raw_ev: Dictionary = _templates.generate_for_npc(ctx, npc, session.rng, str(fx.get("ambush_template", "threat_ambush")))
 		if not raw_ev.is_empty():
