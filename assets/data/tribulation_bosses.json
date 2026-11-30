@@ -24,18 +24,18 @@
         "lightning": 40.0
       },
       "build": {
-        "layers": [220, 35, 30, 15, 10],
-        "n_body": 1.10,
-        "n_qi": 1.05,
+        "layers": [50, 35, 25, 10, 5],
+        "n_body": 0.354,
+        "n_qi": 0.336,
         "ward": {
-          "ws_base": 75.0,
-          "block": 16.0
+          "ws_base": 90.0,
+          "block": 5.1
         },
         "purity": {
           "thunder": 80.0,
           "metal": 60.0
         },
-        "divine_sense": 4.0,
+        "divine_sense": 1.6,
         "stage_mult": 1.0,
         "arts": [
           {"lib": "iron-spark"},
@@ -73,18 +73,18 @@
         "lightning": 30.0
       },
       "build": {
-        "layers": [230, 35, 35, 15, 10],
-        "n_body": 1.15,
-        "n_qi": 1.00,
+        "layers": [54, 37, 25, 11, 5],
+        "n_body": 0.369,
+        "n_qi": 0.329,
         "ward": {
-          "ws_base": 72.0,
-          "block": 18.0
+          "ws_base": 88.0,
+          "block": 5.7
         },
         "purity": {
           "thunder": 75.0,
           "metal": 70.0
         },
-        "divine_sense": 3.5,
+        "divine_sense": 1.5,
         "stage_mult": 1.0,
         "arts": [
           {"lib": "iron-spark"},
@@ -122,18 +122,18 @@
         "lightning": 40.0
       },
       "build": {
-        "layers": [225, 40, 30, 15, 10],
-        "n_body": 1.05,
-        "n_qi": 1.15,
+        "layers": [51, 35, 25, 10, 5],
+        "n_body": 0.340,
+        "n_qi": 0.364,
         "ward": {
-          "ws_base": 82.0,
-          "block": 12.0
+          "ws_base": 94.0,
+          "block": 4.6
         },
         "purity": {
           "thunder": 85.0,
           "fire": 75.0
         },
-        "divine_sense": 4.2,
+        "divine_sense": 1.7,
         "stage_mult": 1.0,
         "arts": [
           {"lib": "forked-light"},
@@ -171,18 +171,18 @@
         "lightning": 35.0
       },
       "build": {
-        "layers": [215, 40, 30, 15, 10],
-        "n_body": 1.08,
-        "n_qi": 1.18,
+        "layers": [50, 35, 25, 10, 4],
+        "n_body": 0.349,
+        "n_qi": 0.371,
         "ward": {
-          "ws_base": 85.0,
-          "block": 12.0
+          "ws_base": 96.0,
+          "block": 4.6
         },
         "purity": {
           "thunder": 80.0,
           "water": 75.0
         },
-        "divine_sense": 4.2,
+        "divine_sense": 1.7,
         "stage_mult": 1.0,
         "arts": [
           {"lib": "rolling-peal"},
@@ -220,17 +220,17 @@
         "lightning": 35.0
       },
       "build": {
-        "layers": [210, 35, 25, 15, 10],
-        "n_body": 1.00,
-        "n_qi": 1.15,
+        "layers": [5, 0, 0, 0, 0],
+        "n_body": 0.103,
+        "n_qi": 0.136,
         "ward": {
           "ws_base": 78.0,
-          "block": 10.0
+          "block": 1.7
         },
         "purity": {
           "thunder": 80.0
         },
-        "divine_sense": 5.5,
+        "divine_sense": 1.60,
         "stage_mult": 1.0,
         "arts": [
           {"lib": "heart-lamp-lance"},
@@ -268,17 +268,17 @@
         "lightning": 35.0
       },
       "build": {
-        "layers": [215, 35, 25, 15, 10],
-        "n_body": 1.02,
-        "n_qi": 1.18,
+        "layers": [10, 0, 0, 0, 0],
+        "n_body": 0.111,
+        "n_qi": 0.150,
         "ward": {
           "ws_base": 80.0,
-          "block": 10.0
+          "block": 1.7
         },
         "purity": {
           "thunder": 85.0
         },
-        "divine_sense": 5.8,
+        "divine_sense": 2.50,
         "stage_mult": 1.0,
         "arts": [
           {"lib": "mountain-splitting-thought"},

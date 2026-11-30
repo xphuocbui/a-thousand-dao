@@ -4,7 +4,7 @@
  "beast_count": 21,
  "cast_count": 1748,
  "count": 1769,
- "data_version": "6c829cf0107774f4",
+ "data_version": "a66febe64e386d70",
  "entries": {
   "an_chieu_nguyet": {
    "base": -8407.0,
@@ -5467,7 +5467,7 @@
    "sig": "3765099025"
   },
   "mac_quy_khu": {
-   "base": 86650.1,
+   "base": 102487.8,
    "fights": 40,
    "realm": 4,
    "sig": "953644413"
@@ -8815,7 +8815,7 @@
    "sig": "3322208594"
   },
   "thoi_khinh_hong": {
-   "base": 90388.0,
+   "base": 105851.2,
    "fights": 40,
    "realm": 4,
    "sig": "2522034446"

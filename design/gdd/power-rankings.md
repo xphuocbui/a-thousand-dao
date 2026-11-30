@@ -2,10 +2,10 @@
 
 > **Status**: Approved 2026-11-14 (lean re-review of the ladder revision; the earlier reviews' blockers resolved). **Changed after approval, 2026-11-14 (user decision after the ADR-0003 threading spike):** rule 16 coarse-panels only Kết Đan and above and the player's starting place at load, capped by `worldgen_fight_budget`; the rest start Provisional; Open Questions 7 (resolved) and 9 (new). Calibration (ADR-0003 step 3) raised `rung_div` to 32 by the saturation guard's own remedy and rescaled the rung-counted knobs (Tuning Knobs). A re-review of these changes is recommended. The ladder revision (user decisions from measured fights: ladder panel, measured anchors, coarse panels at load; `design/research/power-rankings-measurements.md`) was re-reviewed and approved the same day. Decisions by the user in-session; specialists consulted in lean mode: `systems-designer` (Formulas), `qa-lead` (Acceptance Criteria). CD-GDD-ALIGN skipped (lean mode)
 > **Changed 2026-11-22 (user decision, HUD design):** rule 13 applies each season's batch one season late, so End turn does not wait for the rating fights. **Built 2026-11-22:** `game_session.gd` holds two batches (`_rating_prev`, `_rating_batch`; `_roll_ratings` at the season's end); a save keeps the unapplied previous batch's results; AC-PR-25's test checks the one-season lag and AC-PR-48's the saved batch; batches run in worker processes (ADR-0003 decision 13; evidence `production/qa/evidence/combat-port/worker-processes-2026-11-22.md`).
-> **Changed 2026-11-28 (user decision, Batch 1):** (1) `combat_reference_fighters.json` refreshed to post-Đạo-Đồ typical reference fighters (`POST_DAO_DO_TYPICAL` via `tools/design/combat_sim/export_reference_fighters.py`, distinct from `combat_library.json`'s pre-Đạo-Đồ character-compiler stand-in base) with `t6_typical_mirror_r0..r4` kept in lockstep; (2) `combat_rankings.json` recalibrated at `k_max = 256`, `rung_div = 32` (`data_version = "6c829cf0107774f4"`, `health_elo = 2088.614`, anchors `[1000.0, 21324.495, 43303.673, 65475.097, 79232.577]`, `0` saturation errors across `2,560` rung gaps); (3) **Rule 16a** added for offline precomputed full-panel base ratings of all `1,748` living authored cast + `21` living authored spirit beasts (`1,769` entries in `assets/data/cast_ratings.json`, written by `tools/design/ranking/export_cast_ratings.gd`), with graceful fallback to rule 16 on version or build-signature mismatch.
+> **Changed 2026-11-28 (user decision, Batch 1) & 2026-11-30 (Locked Ruling A4 — Option B Real Hóa Thần Buff & Truthful Calibration):** (1) Real Hóa Thần (R4) combat scaling buffed in `assets/data/combat_engine.json` (`U[4]: 251.19 → 1758.33`, `BLOCK_UNIT[4]: 6.883 → 48.181`, exact `×7.0` preserving same-realm R4 pacing and ADR-0001 dual-engine parity) so real compiled Hóa Thần cultivators genuinely beat top Nguyên Anh in 1v1 fights; (2) `combat_reference_fighters.json` refreshed with truthful real-median `POST_DAO_DO_TYPICAL[4]` (`M = 77.42`, `n_body = 7.07`, `n_qi = 6.84`, `ward_pts = 922.9`, `block = 124.8`; `t6_typical_mirror_r4` `37.83 s`, kept in lockstep with `combat_reference_fighters.json`, distinct from `combat_library.json`'s pre-Đạo-Đồ character-compiler stand-in base); (3) `combat_rankings.json` recalibrated at `k_max = 256`, `rung_div = 32` (`data_version = "a66febe64e386d70"`, `health_elo = 2123.349`, anchors `[1000.0, 21324.495, 43303.673, 65475.097, 87646.024]`, realm steps `20,324.5 / 21,979.2 / 22,171.4 / 22,170.9` Elo, `0` saturation errors across `2,560` rung gaps); (4) **Rule 16a** offline precomputed `assets/data/cast_ratings.json` regenerated (`1,748` living cast + `21` living spirit beasts = `1,769` entries, `0` off-top clipping across all 5 realms; `thoi_khinh_hong 105,851.2 > mac_quy_khu 102,487.8 > A_4 87,646.0 > cu_thuy_bach 84,751.1`), with graceful fallback to rule 16 on version or build-signature mismatch.
 > **Author**: the user + Claude
-> **Last Updated**: 2026-11-28 (post-Đạo-Đồ reference fighters & `k_max = 256` calibration; Rule 16a offline cast precompute; AC-PR-05/26/56/58/59)
-> **Last Verified**: 2026-11-28
+> **Last Updated**: 2026-11-30 (Locked Ruling A4 Option B real R4 scaling + truthful `NS → DT` Elo anchor recalibration & OQ 10 closure; `data_version = "a66febe64e386d70"`; `cast_ratings.json` regenerated `1,769/1,769` with `0` clipping; evidence `production/qa/evidence/tech-setup/a4-calibration-2026-11-30.md`)
+> **Last Verified**: 2026-11-30
 > **Implements Pillar**: Pillar 1 (Your Dao, Your Name), Pillar 3 (Power Is Built, Not Given), Pillar 5 (A World That Remembers)
 
 ## Summary
@@ -238,7 +238,7 @@ data, so a realm's typical fighter rates the same in every world and every seaso
 | r | int | 0–4 | Realms | Realm index |
 | A_0 | int | 1000 | data file | Rating of Luyện Khí's typical fighter (the scale's origin) |
 | A_r | float | measured; *illustrative* 1000 / 5400 / 9800 / 14200 / 18300 | calibration (Formulas C) | Rating of realm r's typical fighter |
-| realm_step_r | float | measured `20,324.5 / 21,979.2 / 22,171.4 / 13,757.5` (2026-11-28 data; *illustrative* ~4,400) | calculated | Gap between adjacent anchors; see Formulas C calibration follow-up for the `NS → DT` step |
+| realm_step_r | float | measured `20,324.5 / 21,979.2 / 22,171.4 / 22,170.9` (2026-11-30 A4 Option B data; *illustrative* ~4,400) | calculated | Gap between adjacent anchors (`NS → DT` restored from `13,757.5` to `22,170.9` Elo via real R4 `U[4]`/`BLOCK_UNIT[4]` ×7.0 + truthful `POST_DAO_DO_TYPICAL[4]`, Locked Ruling A4 Option B) |
 | R_a, R_b | float | about −7,000 to 26,000 | calculated | The two fighters' ratings, `base + offset` |
 | E | float | (0, 1) | calculated | a's expected score against b |
 
@@ -278,7 +278,7 @@ answer when a fighter wins or loses every probe, off the end of the ladder.
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
 | k_p, n_p, S_p | int, int, float | rung ±k_max; 2 or 4; 0–n_p | the search | Each probe's rung, fights and score (1 a win, 0.5 a `draw` — including mutual fatigue draws per Combat `AC-CB-58`; `time_limit` retired, 0 a loss) |
-| L_{r,k} | float | live −27,266 to 99,162 (*illustrative* A_r ± 7,700) | Formulas C | Calibrated rung ratings |
+| L_{r,k} | float | live −27,266 to 109,813 (*illustrative* A_r ± 7,700) | Formulas C | Calibrated rung ratings |
 | rung_div | int | 32 (*illustrative* 4) | data file | Rungs per doubling of strength |
 | k_max | int | 256 (*illustrative* 32) | data file | Rungs either side of typical (×1/256 to ×256 at rung_div 32; same reach at 32 / 4) |
 | probe_fights / coarse_probe_fights | int | 4 / 2 | data file | Fights a probe |
@@ -317,32 +317,27 @@ measure; calibration fails and names the realm and rungs, and `rung_div` is rais
 | s' | float | (0, 1) | calculated | The prior-shrunk share |
 | gap_{r,k} | float | about 200–280 | calculated | Elo between adjacent rungs |
 | calibration_probe_fights | int | 40 | data file | Fights a probe when measuring an anchor |
-| health_elo | float | measured `2,088.614` (*illustrative* ~3,000) | calculated | Elo per tenfold of health (Formulas F) |
+| health_elo | float | measured `2,123.349` (*illustrative* ~3,000) | calculated | Elo per tenfold of health (Formulas F) |
 
-**Measured 2026-11-28 (post-Đạo-Đồ calibration, live shipped data)** (`assets/data/combat_reference_fighters.json` +
-`assets/data/combat_rankings.json`, `data_version = "6c829cf0107774f4"`, `rung_div = 32`, `k_max = 256`):
-- **Reference fighters (`POST_DAO_DO_TYPICAL`, `export_reference_fighters.py`):** 5 post-Đạo-Đồ typical profiles
-  layered on `fight.enemy_file("typical", r)` (`M = 4.59 / 11.66 / 31.08 / 93.74 / 144.45`, `n_body = 1.44 / 2.78 /
-  5.77 / 12.19 / 14.15`, `ward_pts = 499.4 / 614.7 / 777.2 / 1,037.8 / 1,347.5`, keeping the 3-art reference kit;
+**Measured 2026-11-30 (Locked Ruling A4 Option B post-Đạo-Đồ calibration, live shipped data)** (`assets/data/combat_engine.json` +
+`assets/data/combat_reference_fighters.json` + `assets/data/combat_rankings.json`, `data_version = "a66febe64e386d70"`, `rung_div = 32`, `k_max = 256`; evidence
+`production/qa/evidence/tech-setup/a4-calibration-2026-11-30.md`):
+- **Genuine Hóa Thần (R4) combat scaling (`combat_engine.json`):** `U[4]` raised `251.19 → 1758.33` and `BLOCK_UNIT[4]` raised `6.883 → 48.181` (exact `×7.0`, preserving same-realm R4 pacing and ADR-0001 dual-engine parity) to counter the R3 ceiling on artifact count (`3`), grade (`4`), technique tier (`3`), and `L1` hard cap (`+400`).
+- **Reference fighters (`POST_DAO_DO_TYPICAL`, `export_reference_fighters.py`):** 5 truthful post-Đạo-Đồ typical profiles
+  layered on `fight.enemy_file("typical", r)` (`M = 4.59 / 11.66 / 31.08 / 93.74 / 77.42`, `n_body = 1.44 / 2.78 /
+  5.77 / 12.19 / 7.07`, `ward_pts = 499.4 / 614.7 / 777.2 / 1,037.8 / 922.9`, keeping the 3-art reference kit;
+  `POST_DAO_DO_TYPICAL[4]` truthfully matches real median compiled Hóa Thần pools/layers rather than inflating synthetic stats;
   `combat_library.json`'s pre-Đạo-Đồ `typical` stays untouched as the character-compiler stand-in base). Synced
-  `t6_typical_mirror_r0..r4` 10,000-seed mean fight lengths: **`34.17 / 39.05 / 47.22 / 51.42 / 56.07 s`** (all 5
+  `t6_typical_mirror_r0..r4` 10,000-seed mean fight lengths: **`34.17 / 39.05 / 47.22 / 51.42 / 37.83 s`** (all 5
   cleanly within `30–60 s`).
 - **Calibrated ladders (`export_rankings_calibration.py --workers 8`, deterministic `ProcessPoolExecutor`):**
-  `5 × 512 = 2,560` rung gaps, **`0` saturation errors** (gaps near typical `56–153` Elo; full range `19.9–357.1`
-  Elo); anchors **`[1000.0, 21324.495, 43303.673, 65475.097, 79232.577]`** (realm steps `20,324.5 / 21,979.2 /
-  22,171.4 / 13,757.5` Elo); **`health_elo = 2088.614`**; ladder spans `−27,265.8..28,283.4` (R0) up to
-  `61,368.6..99,162.1` (R4).
-- **Seed-101 live cohort probe (2026-11-28):** **`0/2` authored Hóa Thần** clipping rung `+256` (`thoi_khinh_hong
-  90,609.0 > mac_quy_khu 86,650.1`, generated `Doãn Tùng 67,796.1`) and **`0/27` Nguyên Anh** clipping
-  (`cu_thuy_bach 85,122.5` down to `phuong_truc_ngon 50,498.2`).
-- **Endgame `NS → DT` calibration follow-up (Locked Ruling A4, 2026-11-29 — scheduled for Phase C Milestone 0 / Balance
-  Harness re-simulation):** The 2026-11-28 `NS → DT` anchor step (`+13,757.5` Elo vs. `~20–22k` Elo across
-  `QR → FE → CF → NS`) is compressed by ~38% (`M` ×1.54×, `n_body` ×1.16×), allowing top authored Nguyên Anh
-  (`cu_thuy_bach 85,122.5`) to out-rate both the DT typical anchor (`A_4 = 79,232.6`) and generated DT cultivators
-  (`Doãn Tùng 67,796.1`). Re-simulating DT reference scaling (`POST_DAO_DO_TYPICAL`), recalibrating
-  `combat_rankings.json`, and regenerating `cast_ratings.json` so DT sits cleanly above top NS at `~20k+` Elo
-  separation (restoring non-overlapping realms) is scheduled for **Phase C Milestone 0** via the Balance Harness (Open
-  Question 10).
+  `5 × 512 = 2,560` rung gaps, **`0` saturation errors**; anchors **`[1000.0, 21324.495, 43303.673, 65475.097, 87646.024]`** (realm steps `20,324.5 / 21,979.2 /
+  22,171.4 / 22,170.9` Elo, matching `CF → NS` to within `0.5` Elo); **`health_elo = 2123.349`**; ladder spans
+  `−27,265.8..28,283.4` (R0) up to `64,269.8..109,813.1` (R4).
+- **Precomputed cast & live cohort check (2026-11-30, `cast_ratings.json` + seeds 101–105):** `1,748` cast + `21` beasts = `1,769`
+  entries (`0/1,769` off-top clipping across all 5 realms; `asset_digest = d342e015864dcedc`); **`0/2` authored Hóa
+  Thần** clipping (`thoi_khinh_hong 105,851.2 > mac_quy_khu 102,487.8 > A_4 87,646.0`, both beating top Nguyên Anh `100%` in 1v1 fights) and **`0/27` Nguyên Anh**
+  clipping (`cu_thuy_bach 84,751.1 < A_4 87,646.0`, down to `phuong_truc_ngon 50,498.2`); generated R4 median across seeds 101–105 is `89,667.1` (`4/5` generated R4s `89,009–90,554 > A_4 87,646.0 > cu_thuy_bach 84,751.1`, closing Open Question 10).
 
 **Earlier baseline (2026-11-14, pre-Đạo-Đồ typicals)** (`rung_div` 32, `k_max` 192): rung gaps near typical 110–144
 Elo; anchors 1,000 / 14,195 / 29,506 / 46,842 / 61,627; `health_elo` 3,134; single-threaded calibration took 36 min
@@ -423,7 +418,7 @@ A wins when one draw from the session stream is below P(A). World fights have no
 | eff_khi_van | float | as the duel | Character Stats | Effective khí vận of each side |
 | v | float | 0.05–1 | Combat Formulas K (vitality fraction) | A side's current vitality as a share of full; 1 when uninjured |
 | v_c | float | 0.4 | data file (`combat_rules.json` duel `injured_power_floor`) | Floor on v: at most −1,194 rating for the roll (3,000 · log10 0.4) |
-| health_elo | float | measured `2,088.614` (*illustrative* ~3,000) | Formulas C | Elo per tenfold of health, measured |
+| health_elo | float | measured `2,123.349` (*illustrative* ~3,000) | Formulas C | Elo per tenfold of health, measured |
 | khi_van_per_point | float | 0.001 | data file (`combat_rules.json` duel) | Win chance per point of khí vận |
 | p_min, p_max | float | 0.02, 0.98 | data file (`combat_rules.json` duel `min_win_chance`, `max_win_chance`) | Clamp: a Hóa Thần still loses to a Luyện Khí 2 % of the time |
 
@@ -601,7 +596,7 @@ All in `combat_rankings.json` unless noted. Ranges are starting points to be con
 | `worldgen_fight_budget` | 8,000 | 2,000–20,000 | Coarse-panel fights at a new game's load (rule 16): about 40 s at 200 fights a second; higher orders more of the world at load and lengthens it |
 | `prior_games` | 1 | 0.5–2 | Finite result off the ladder end; pull toward the start rung |
 | `calibration_fights` / `calibration_probe_fights` | 400 / 40 | 200–800 / 20–80 | Rung-gap and anchor accuracy, once per data version |
-| `health_elo` | measured (`2,088.614`, 2026-11-28 calibration) | not tuned | Injury on a world-fight roll; written by calibration (Formulas C) |
+| `health_elo` | measured (`2,123.349`, 2026-11-30 A4 Option B calibration) | not tuned | Injury on a world-fight roll; written by calibration (Formulas C) |
 | `K_0` / `K_min` / `n_half` | 48 / 16 / 10 | K 8–64; n_half 5–20 | How fast offsets move and settle |
 | `offset_cap` | 200 | 100–300 | How far real fights can move a rating from its panel base |
 | `offset_keep` | 0.5 | 0.25–0.75 | How much a fighter's earned offset survives a build change |
@@ -757,4 +752,4 @@ Ratings compare within ±0.05 (the stored 0.1).
 | 9 | Thread scaling: an integer-keyed hot loop (modifier keys, statuses and hit contexts as integers and typed objects instead of string-keyed dictionaries) would speed fights single-threaded and on threads. Revisit once rankings run end to end, if measured season or load times call for it | lead-programmer | After the first playable rankings |
 | 8 | ~~Is a warm search as accurate as a cold one, and a coarse one good enough to order a new world?~~ **Resolved 2026-11-14 (user):** measured on 50 NPCs, warm within ×1.19 of cold 100 %, coarse within ×1.68 88 %; AC-PR-55 rescaled to strength, coarse at 85 %; no knob change | systems-designer | Done |
 | 6 | Which world events read ranks (challenges for a top-10 place, sect recruitment of high-ranked rogues, rivalries) is for the Living World Tick and Sects to design | world-builder | With the Living World Tick GDD |
-| 10 | **Endgame `NS → DT` Elo anchor compression & cast overlap (Locked Ruling A4, 2026-11-29):** Post-Đạo-Đồ `NS → DT` step compresses to `+13,757.5` Elo (vs. `~20–22k` Elo on earlier realms), allowing top authored Nguyên Anh (`cu_thuy_bach 85,122.5`) to out-rate `A_4` (`79,232.6`) and generated DT (`Doãn Tùng 67,796.1`). Re-simulate DT reference scaling (`POST_DAO_DO_TYPICAL`), recalibrate `combat_rankings.json`, and regenerate `cast_ratings.json` to restore `~20k+` Elo `NS → DT` separation and non-overlapping realms | systems-designer | Phase C Milestone 0 / Balance Harness re-simulation |
+| 10 | ~~Endgame `NS → DT` Elo anchor compression & cast overlap (Locked Ruling A4, 2026-11-29)~~ **Resolved 2026-11-30 (Locked Ruling A4 Option B; `production/qa/evidence/tech-setup/a4-calibration-2026-11-30.md`):** Buffed real R4 Hóa Thần combat scaling in `combat_engine.json` (`U[4]: 251.19 → 1758.33`, `BLOCK_UNIT[4]: 6.883 → 48.181`, exact `×7.0`), matched `POST_DAO_DO_TYPICAL[4]` truthfully to real median R4 builds (`M = 77.42`, `n_body = 7.07`, `t6_typical_mirror_r4` `37.83 s`), recalibrated `combat_rankings.json` (`data_version = "a66febe64e386d70"`, `A_4 = 87,646.024`, `NS → DT` step `+22,170.9` Elo, `health_elo = 2,123.349`, `0` saturation errors across `2,560` gaps), and regenerated `cast_ratings.json` (`1,769/1,769`, `0` clipping; `cu_thuy_bach 84,751.1 < A_4 87,646.0 < gen R4 median 89,667.1 < mac_quy_khu 102,487.8 < thoi_khinh_hong 105,851.2`) | systems-designer | Done |

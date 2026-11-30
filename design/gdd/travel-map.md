@@ -508,7 +508,7 @@ place left by history, rule 15).
 | Heavenly Tribulation | out | Location identity & laid formation preparation only (zero biome/element-share or place ground tags passed into fights per Combat rule 26; `travel-map.md:1201–1202`, `thien-kiep.md:356, 383`) | Heavenly Tribulation |
 | Đạo Đồ capabilities | in | #8 (seasons spent travelling also cultivate) and #21 (Blink Mark) | Đạo Đồ / Effects |
 | Debug Terminal, Game UI | out | The map display, stat blocks with each layer's line, the known map | UI |
-| Save/Load (#5) | out | Full 20-table snapshot of world state (scars, reserves, ownership, homes, works, secrets known, known maps) plus `game_seed`, not the static terrain — reconciled from seed-plus-delta (`TR-save-003`) to ratified `design/gdd/save-load.md` OQ `#4` Option A (Required ADR #1) | Save/Load (Approved, `save-load.md`) |
+| Save/Load (#5) | out | Full 20-table snapshot of world state (21 tables with Phase C2 `#20` `"auctions"`; scars, reserves, ownership, homes, works, secrets known, known maps) plus `game_seed`, not the static terrain — reconciled from seed-plus-delta (`TR-save-003`) to ratified `design/gdd/save-load.md` OQ `#4` Option A and Accepted `ADR-0011` Decision 4 | Save/Load (Approved, `save-load.md`) |
 | Map build and map check (new tool) | in | The index images (fine map and tiles) and hand corrections, turned into the stored map (each tile's mix, rule 2; Formulas C); the map targets report | Map build (tool); this GDD (the rules it computes) |
 
 ## Formulas
@@ -1843,7 +1843,7 @@ Evidence: `tests/unit/travel_map/`, `tests/integration/travel_map/`, `production
     and p95 ≤ 50 ms over 400 seasons;
   - the stacked D · M for all 5,000 cultivators takes ≤ 10 ms a season;
   - one route query across the full grid takes ≤ 50 ms;
-  - after 400 seasons the save's map delta is ≤ 500 KB, and a load including the stored map takes ≤ 3 s.
+  - full 20/21-table `WorldDB` snapshot persistence (`ADR-0011` Decision 4 & `save-load.md` `AC-SL-26`, retiring legacy seed-plus-delta persistence) stays ≤ 25 MiB uncompressed JSON (static continent terrain, province polygons, and authored history remain in `assets/data/*.json`, guarded by `w_meta`, never duplicated in save files), with off-main-thread save/load ≤ 2.0 s p95 (excluding in-flight rating batch drain wait).
 
 - **AC-TM-151** Formula H2. GIVEN the worked example's town (weight 4, livability 1.03, density 1.1, three fitting herbs,
   Metal share 38), D_f and S_f 1, THEN it makes **364** of herbs, split among the three by fit × ω^(rarity − 1), and

@@ -655,6 +655,14 @@ realm and no build could cross a realm. With exponent 0.4 the base gap is ×6.3 
 and technique power a higher realm holds lift it to about ×10, the concept's "roughly 10× power per
 major realm".
 
+**Hóa Thần (R4) live combat scaling (2026-11-30, Locked Ruling A4 Option B):** Because artifact slot count (`3`),
+max artifact grade (`4`), technique tier (`3`), and `L1` (`+400` hard cap) all saturate by Nguyên Anh (R3), the
+live dual-engine table (`assets/data/combat_engine.json`) applies an exact `×7.0` Deity Transformation ascension
+factor to `U[4]` (`251.19 → 1758.33`) and `BLOCK_UNIT[4]` (`6.883 → 48.181`). Same-realm R4 pacing and
+`t6_typical_mirror_r4` remain invariant (`37.83 s`), while real compiled Hóa Thần fighters beat top Nguyên Anh by
+`~20k+` Elo in actual 1v1 fights (evidence: `production/qa/evidence/tech-setup/a4-calibration-2026-11-30.md`; the
+pre-Đạo-Đồ `#44` reference anchors above stay intact for `sim.py` / `fight.py --selftest`).
+
 **Output Range:** health runs from about 101 to about 128,600 and linh lực from 41 to about 52,250, before
 `boss_pool_mult`. Linh lực starts at most at its usable maximum. Only health ends a fight.
 

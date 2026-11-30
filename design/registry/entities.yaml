@@ -731,11 +731,11 @@ formulas:
       - A_r
       - R_a
       - R_b
-    output_range: "E in (0, 1); live 2026-11-28 measured anchors [1000.0, 21324.495, 43303.673, 65475.097, 79232.577] (illustrative test anchors 1000/5400/9800/14200/18300)"
+    output_range: "E in (0, 1); live 2026-11-30 A4 Option B measured anchors [1000.0, 21324.495, 43303.673, 65475.097, 87646.024] (illustrative test anchors 1000/5400/9800/14200/18300)"
     expression: "E = 1/(1+10^((R_b-R_a)/400)); A_0 = 1000; A_r (r >= 1) measured by ladder_calibration"
-    notes: "Power Rankings Formulas A. Revised 2026-11-28 (post-Dao-Do calibration, data_version 6c829cf0107774f4): true Elo, realm steps 20,324.5 / 21,979.2 / 22,171.4 / 13,757.5. Locked Ruling A4 follow-up (2026-11-29): NS->DT step compression (-38%) and DT reference re-simulation scheduled for Phase C Milestone 0 via Balance Harness (OQ 10)."
+    notes: "Power Rankings Formulas A. Revised 2026-11-30 (Locked Ruling A4 Option B: combat_engine.json U[4]=1758.33 & BLOCK_UNIT[4]=48.181 [x7.0 real R4 buff] + truthful real-median POST_DAO_DO_TYPICAL[4], data_version a66febe64e386d70, health_elo 2123.349): true Elo, realm steps 20,324.5 / 21,979.2 / 22,171.4 / 22,170.9 (NS->DT compression resolved; 0 saturation errors across 2,560 gaps; 0/1,769 cast_ratings clipping; OQ 10 closed)."
     added: 2026-11-14
-    revised: "2026-11-29"
+    revised: "2026-11-30"
   - name: panel_base
     status: active
     source: design/gdd/power-rankings.md

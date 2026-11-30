@@ -1,0 +1,120 @@
+name: Automated Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  registry-and-python-parity:
+    name: Registry & Python Combat Parity
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Validate Studio Registries
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$(bash .agents/scripts/registry.sh validate)"
+          printf '%s\n' "$out"
+          bad="$(printf '%s\n' "$out" | awk -F'\t' '$1 ~ /^(duplicate|tr_unknown|path_missing|status|layout)$/ && $2 != "0" { print }')"
+          if [ -n "$bad" ]; then
+            echo "::error::Registry validation reported non-zero issues"
+            printf '%s\n' "$bad"
+            exit 1
+          fi
+
+      - name: Run Python Combat Parity Tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I tools/design/combat_sim/test_engine.py
+
+  godot-gdunit4:
+    name: Run GdUnit4 Tests (Godot 4.7.1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GODOT_VERSION: "4.7.1"
+      GODOT_RELEASE: "4.7.1-stable"
+      GODOT_BIN_NAME: "Godot_v4.7.1-stable_linux.x86_64"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          lfs: true
+
+      - name: Cache Godot 4.7.1 Linux Binary
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/godot/${{ env.GODOT_RELEASE }}
+          key: godot-linux-x86_64-${{ env.GODOT_RELEASE }}
+
+      - name: Download Godot 4.7.1 Linux Binary
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.cache/godot/${GODOT_RELEASE}"
+          zip_path="${RUNNER_TEMP}/${GODOT_BIN_NAME}.zip"
+          curl -fSL --retry 3 --retry-delay 5 \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/${GODOT_BIN_NAME}.zip" \
+            -o "$zip_path"
+          unzip -q -o "$zip_path" -d "$HOME/.cache/godot/${GODOT_RELEASE}"
+          chmod +x "$HOME/.cache/godot/${GODOT_RELEASE}/${GODOT_BIN_NAME}"
+          rm -f "$zip_path"
+
+      - name: Export Godot Binary Path
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot_bin="$HOME/.cache/godot/${GODOT_RELEASE}/${GODOT_BIN_NAME}"
+          chmod +x "$godot_bin"
+          echo "GODOT_CONSOLE=${godot_bin}" >> "$GITHUB_ENV"
+          "$godot_bin" --version
+
+      # A fresh clone has no class cache; import first or class_name lookups fail.
+      - name: Import Godot Project Resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_CONSOLE" --headless --path . --import --quit
+
+      - name: Verify Precomputed Cast Ratings
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_CONSOLE" --headless --path . -s res://tools/design/ranking/export_cast_ratings.gd -- --check
+
+      # Runs the committed addons/gdUnit4 copy in parallel across tests/unit,
+      # tests/integration, and tests/parity (including ## test-shards: N files).
+      - name: Run GdUnit4 Parallel Suite
+        shell: bash
+        env:
+          JOBS: "4"
+        run: |
+          set -euo pipefail
+          bash tools/run-tests-parallel.sh
+
+      - name: Upload Test Reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gdunit4-test-reports
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 14

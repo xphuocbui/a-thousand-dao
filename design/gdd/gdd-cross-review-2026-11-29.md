@@ -8,6 +8,8 @@ Systems Covered: `achievements.md`, `artifact-refining.md`, `alchemy.md`, `balan
 > **Post-Fix Status (2026-11-29):** All **28 Blocking findings** surfaced in the initial holistic scan (2 `/consistency-check` conflicts, 9 Phase-2 blockers, 5 Phase-3 blockers resolved via Locked Rulings A1–A4, and 12 Phase-4 scenario blockers B1–B12) plus **15 stale/misfiled `entities.yaml` entries**, the `diagram_fit_score` metadata note, and the `luyen-khi-and-tran-phap.md` supersession banner were **RESOLVED** in the 2026-11-29 5-lane Holistic Fix Pass (across 27 GDDs + quick-spec) and Serial Post-Barrier Registry Sync (`design/registry/entities.yaml`: **674 entries**, `registry.sh validate`: **0 errors**). **0 Blocking issues remain.** Non-blocking warnings below are tracked for Phase C Milestone 0 and pre-implementation polish.
 >
 > **Round-2 Independent Verification (2026-11-29):** Independent Round-2 ripple verification surfaced and **RESOLVED** all **5 Round-2 ripple blockers** (`R2-1` Continue estate holding window, `R2-2` `burn_craft` unification, `R2-3` `GameSession.multi_begin(kind, params)` / `multi_step()` `lifespan_warn_acknowledged` / `lifespan_warn_triggered` / `lifespan_warn_reset` contract across `guidance-layer.md`, `time-and-turn.md`, and `save-load.md`, `R2-4` `npc-relationships.md` errand escrow, net `burn_fees` via `MoneyLedger.player_pay`, and regional market stock/production sourcing, and `R2-5` `thien-kiep.md` `AC-TK-33` `2,560` starting health at `FX-P` `health_max = 6,400` with exact wave-2 carry-over and no floor) plus all **5 Round-2 warnings (`W-R2-1..5`)** (including `time-and-turn.md` / `living-world-tick.md` S-step label harmonization, `BuildGenerator.sync_natal_pause` notes on `living-world-tick.md` S8/S8b/S9, `canh_gioi_tran` in `cave-abode.md:35`, and `travel-map.md` Heavenly Tribulation laid-formation-only rows). **0 Blocking issues remain across Round 1 and Round 2.**
+>
+> **Milestone 0 Owner Assignment & Hygiene Sync (2026-11-30):** All 10 cross-system Scenario Warnings (`W1–W10`) now have explicit specialist owners, target milestones (`M0`–`M3`), and verification hooks tracked in both the table below and [phase-c-milestones.md](file:///C:/Users/xphuo/IdeaProjects/my-game/production/plans/phase-c-milestones.md) (closing `gate-technical-setup-2026-11-29.md` Risks #1, #3 [owner assignment], and #4). Zero warnings remain unowned.
 
 ---
 
@@ -111,25 +113,40 @@ Scenarios walked: **5**
 
 #### Warnings
 
-⚠️ **W1 (`talismans.md`):** Mirror `market.md:167` on death by restoring `reserved_ink` onto both `p_rec["linh_thach"]` and live `player.linh_thach` before `_settle_player_purse`, and track `run_pb_charges` across multi-wave tribulations (deducting spent charges strictly before `_end_life()` / `db.items_on_death`).
+*Owner & Target Milestone Assignment (`2026-11-30`, tracked in `production/plans/phase-c-milestones.md` — `10/10` owned, `0` unowned):*
 
-⚠️ **W2 (`guidance-layer.md` / `time-and-turn.md`):** Add `seed_rarity_by_realm` and open-home-market checks to `Advisor.plant_plan()`, and register `GameSession.apply_plant_plan()` in `time-and-turn.md` Rules 2 & 3 with atomic pre-validation before mutating plots.
+| ID | GDD(s) | Owner Role(s) | Target Milestone | Verification Hook |
+|---|---|---|---|---|
+| **W1** | `talismans.md` | `gameplay-programmer` (+ `economy-designer`) | **M1** | Unit test: death restores `reserved_ink` onto `p_rec` & `player.linh_thach` before `_settle_player_purse`; `run_pb_charges` deducted before `_end_life()` |
+| **W2** | `guidance-layer.md`, `time-and-turn.md` | `gameplay-programmer` (+ `ux-designer`) | **M2** | Unit/integration test: `Advisor.plant_plan()` realm-rarity & open-home-market gates + atomic `GameSession.apply_plant_plan()` |
+| **W3** | `regional-economy-trade.md` (`#15/#16/#18`) | `economy-designer` & `gameplay-programmer` | **M1** | Deterministic `WorldMoney.season()` `_workshop_fuel()` order test + Formula H `|gap| == 0` property test |
+| **W4** | `artifact-refining.md` | `economy-designer` & `gameplay-programmer` | **M1** | Unit test: embargo/hostile-sect refusal gates on Master Refiner Commission + Cap `#3` keyed on `c.natal_item_id != ""` |
+| **W5** | `time-and-turn.md` | `lead-programmer` (+ `economy-designer`) | **M0** | Ledger boundary spec & test verifying `_yearly()` vs. `MoneyLedger.open_season()` (`AC-RE-07`) |
+| **W6** | `guidance-layer.md` | `gameplay-programmer` & `ui-programmer` | **M2** | Unit + UI screenshot test: `EventResolver.fight_odds(..., opts)` + Ambush/Blind *Phù Bảo*/`talisman_pouch` caution chip |
+| **W7** | `living-world-tick.md`, `world-database.md` | `gameplay-programmer` | **M0** | Integration test: 16-year rebirth gap preserves `event.people.has(player_id)`, prior player lives & `past_ties` through S11 |
+| **W8** | `save-load.md` | `gameplay-programmer` & `localization-lead` | **M3** | Integration test: `meta/<slot>.json` raw typed `{year, season, realm_index, stage}` re-renders `GameMenu` Load list on live locale switch |
+| **W9** | `localization.md` | `localization-lead` & `gameplay-programmer` | **M3** | Unit test: distinct non-ASCII/CJK slot names produce distinct deterministic hash-suffixed stems in `TextNorm.safe_slot_stem()` |
+| **W10** | `living-world-tick.md`, `event-engine.md` | `gameplay-programmer` & `localization-lead` | **M3** | Integration test: runtime `db.log_event()` `text_key`/`text_params` re-render News & `{history}` NPC dialogue across `vi ↔ en` |
 
-⚠️ **W3 (`regional-economy-trade.md` / `#15/#16/#18`):** Define one unified `_workshop_fuel()` execution order (`alchemy → artifact → talisman` or pro-rata burn per `"pool:<sect_id>"`) inside `WorldMoney.season()` after `_baskets`.
+⚠️ **W1 (`talismans.md`) — Owner: `gameplay-programmer` (+ `economy-designer`) · Target: M1:** Mirror `market.md:167` on death by restoring `reserved_ink` onto both `p_rec["linh_thach"]` and live `player.linh_thach` before `_settle_player_purse`, and track `run_pb_charges` across multi-wave tribulations (deducting spent charges strictly before `_end_life()` / `db.items_on_death`).
 
-⚠️ **W4 (`artifact-refining.md`):** Add `market.md:47` embargo/hostile-sect refusal gates to Master Refiner Commission (`artifact-refining.md:82`), and ratify Cap `#3`'s `+1` extra slot as keyed on `c.natal_item_id != ""` (never `not c.natal_paused`) to avoid `EquipSlots.assign` circularity.
+⚠️ **W2 (`guidance-layer.md` / `time-and-turn.md`) — Owner: `gameplay-programmer` (+ `ux-designer`) · Target: M2:** Add `seed_rarity_by_realm` and open-home-market checks to `Advisor.plant_plan()`, and register `GameSession.apply_plant_plan()` in `time-and-turn.md` Rules 2 & 3 with atomic pre-validation before mutating plots.
 
-⚠️ **W5 (`time-and-turn.md`):** Document the exact `_yearly()` vs. `MoneyLedger.open_season()` ledger-season boundary (`AC-RE-07` seasonal sink attribution for Spring stipends/formations vs. Step 13b companion tick).
+⚠️ **W3 (`regional-economy-trade.md` / `#15/#16/#18`) — Owner: `economy-designer` & `gameplay-programmer` · Target: M1:** Define one unified `_workshop_fuel()` execution order (`alchemy → artifact → talisman` or pro-rata burn per `"pool:<sect_id>"`) inside `WorldMoney.season()` after `_baskets`.
 
-⚠️ **W6 (`guidance-layer.md`):** Extend `EventResolver.fight_odds(..., opts)` to accept optional `prep_offense_id`, `prep_defense_id`, and `phu_bao_armed: bool`, and display a non-spoiler qualitative caution chip on Ambush/Blind previews when an enemy carries a known *Phù Bảo* or `talisman_pouch`.
+⚠️ **W4 (`artifact-refining.md`) — Owner: `economy-designer` & `gameplay-programmer` · Target: M1:** Add `market.md:47` embargo/hostile-sect refusal gates to Master Refiner Commission (`artifact-refining.md:82`), and ratify Cap `#3`'s `+1` extra slot as keyed on `c.natal_item_id != ""` (never `not c.natal_paused`) to avoid `EquipSlots.assign` circularity.
 
-⚠️ **W7 (`living-world-tick.md` / `world-database.md`):** Add `event.people.has(player_id)`, prior player life IDs, and `session.past_ties` IDs to the S11 never-prune / never-compact allow-list across the 16-year rebirth gap.
+⚠️ **W5 (`time-and-turn.md`) — Owner: `lead-programmer` (+ `economy-designer`) · Target: M0:** Document the exact `_yearly()` vs. `MoneyLedger.open_season()` ledger-season boundary (`AC-RE-07` seasonal sink attribution for Spring stipends/formations vs. Step 13b companion tick).
 
-⚠️ **W8 (`save-load.md`):** Persist raw typed `{year, season, realm_index, stage}` in `meta/<slot>.json` alongside fallback display strings so the `GameMenu` Load list re-renders cleanly on mid-save locale switches.
+⚠️ **W6 (`guidance-layer.md`) — Owner: `gameplay-programmer` & `ui-programmer` · Target: M2:** Extend `EventResolver.fight_odds(..., opts)` to accept optional `prep_offense_id`, `prep_defense_id`, and `phu_bao_armed: bool`, and display a non-spoiler qualitative caution chip on Ambush/Blind previews when an enemy carries a known *Phù Bảo* or `talisman_pouch`.
 
-⚠️ **W9 (`localization.md`):** Append a deterministic short hash suffix in `TextNorm.safe_slot_stem()` when non-ASCII non-Vietnamese text (e.g., CJK) would collapse to `"save"`, avoiding `zh_CN`/`zh_TW` filename collisions.
+⚠️ **W7 (`living-world-tick.md` / `world-database.md`) — Owner: `gameplay-programmer` · Target: M0:** Add `event.people.has(player_id)`, prior player life IDs, and `session.past_ties` IDs to the S11 never-prune / never-compact allow-list across the 16-year rebirth gap.
 
-⚠️ **W10 (`living-world-tick.md` / `event-engine.md`):** Populate `text_key` + typed `text_params` alongside fallback `text` on runtime `WorldTicker` / `EventResolver` `db.log_event()` calls so `{history}` NPC dialogue re-renders across locale switches.
+⚠️ **W8 (`save-load.md`) — Owner: `gameplay-programmer` & `localization-lead` · Target: M3:** Persist raw typed `{year, season, realm_index, stage}` in `meta/<slot>.json` alongside fallback display strings so the `GameMenu` Load list re-renders cleanly on mid-save locale switches.
+
+⚠️ **W9 (`localization.md`) — Owner: `localization-lead` & `gameplay-programmer` · Target: M3:** Append a deterministic short hash suffix in `TextNorm.safe_slot_stem()` when non-ASCII non-Vietnamese text (e.g., CJK) would collapse to `"save"`, avoiding `zh_CN`/`zh_TW` filename collisions.
+
+⚠️ **W10 (`living-world-tick.md` / `event-engine.md`) — Owner: `gameplay-programmer` & `localization-lead` · Target: M3:** Populate `text_key` + typed `text_params` alongside fallback `text` on runtime `WorldTicker` / `EventResolver` `db.log_event()` calls so `{history}` NPC dialogue re-renders across locale switches.
 
 #### Info
 
@@ -155,4 +172,4 @@ Scenarios walked: **5**
 
 ### Verdict: **CONCERNS**
 
-**0 Blocking issues remain across Round 1 and Round 2** (Consistency Check, Phase 2 [2a–2f], Phase 3 [3a–3g], Phase 4 [5 end-to-end scenarios], Round-2 Independent Verification [`R2-1..R2-5`, `W-R2-1..5`], and `registry.sh validate` [`674` entries, `0` errors]). All non-blocking Warnings (including Locked Rulings A3/A4 Phase C Milestone 0 `world_sim.gd` & `NS → DT` / Tribulation re-simulations, Phase-3 attention/economy warnings, Phase-2 doc hygiene/reciprocity, and Scenario W1–W10 hardening) are cleanly tracked for Phase C Milestone 0 and pre-implementation polish.
+**0 Blocking issues remain across Round 1 and Round 2** (Consistency Check, Phase 2 [2a–2f], Phase 3 [3a–3g], Phase 4 [5 end-to-end scenarios], Round-2 Independent Verification [`R2-1..R2-5`, `W-R2-1..5`], and `registry.sh validate` [`674` entries, `0` errors]). All non-blocking Warnings — including Locked Rulings A3/A4 Phase C calibration, Phase-3 attention/economy warnings, Phase-2 doc hygiene/reciprocity, and all 10 Scenario Warnings (`W1–W10`, `10/10` owned across `M0`–`M3`) — are assigned and tracked in `production/plans/phase-c-milestones.md`.

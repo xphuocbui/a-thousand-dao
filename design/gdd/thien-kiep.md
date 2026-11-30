@@ -2,7 +2,7 @@
 
 > **Status**: Approved for rules (lean design re-review 2026-11-06); numbers provisional until the Balance Harness measures `p_t` (Open Question 2)
 > **Author**: user + agents
-> **Last Updated**: 2026-11-29 (Holistic Fix Pass: removed retired `vein`/place ground tags [Combat Rule 26, Locked Ruling A4]; reconciled Formulas B/`FX-P`/`AC-TK-29`/`30`/`43` to `#44` `regen_base = 0.035` & `health_max = 6,400` and specified non-blocking `claim_tribulation_reward` ordering [B4]; scheduled post-Đạo-Đồ boss lint recalibration for Phase C Milestone 0 [Locked Ruling A4])
+> **Last Updated**: 2026-11-30 (Locked Ruling A4 Option B Calibration: recalibrated starter 6-boss builds in `tribulation_bosses.json` for post-Đạo-Đồ NS builds under `U[4] = 1758.33` / `BLOCK_UNIT[4] = 48.181` — `N = 2,000` `TribulationHarness.evaluate_targets()` **PASS** [`edge_mean = 0.8908`, `edge_min = 0.8655`, `base_mean = 0.4845`, `roll_target = 0.2245`]; confirmed `r_b` `[0.10, 0.35]`, `m_eff` `pool_ramp = 1.5` / `m_cap = 10.0`, and `tempered_buff_w = 60.0` [`4.11%` of `~1,460 W` DT tree] within target bands with `0` lint errors; evidence `production/qa/evidence/tech-setup/a4-calibration-2026-11-30.md`. Earlier 2026-11-29 Holistic Fix Pass: removed retired `vein`/place ground tags, reconciled `#44` `regen_base = 0.035` & `health_max = 6,400`, specified non-blocking `claim_tribulation_reward` [B4])
 > **Last Verified**: 2026-11-06
 > **Build status**: On hold with the full fight (Combat). Until `tribulation_enabled` is true, no tribulation runs and Realms' fallback stands: the roll's success stands
 > **Implements Pillar**: Power Is Built, Not Given (3); Every Number Is Bounded and Visible (2)
@@ -150,7 +150,7 @@ Formations (`#17`, `formations.md`), Spirit Beasts (`#19`, `spirit-beasts.md`), 
 ## Formulas
 
 All values are guesses until the Balance Harness runs real tribulations. Combat's own win rates are provisional
-(Combat Open Questions 6 and 20), and nothing here has been simulated against live post-Đạo-Đồ builds yet. **Locked Ruling A4 (2026-11-29):** Post-Đạo-Đồ boss lint and reward recalibration (`r_b` power band `[band_min, band_max]`, `m_eff` wave ramp, and `tempered_buff_w` against live `~1,460 W` Đạo Đồ v5 builds and restored `NS → DT` Elo scaling) is explicitly scheduled for **Phase C Milestone 0 / Balance Harness re-simulation** (see Open Question 2).
+(Combat Open Questions 6 and 20). **Locked Ruling A4 Option B Calibration (2026-11-30, `production/qa/evidence/tech-setup/a4-calibration-2026-11-30.md`):** Measured via `TribulationHarness.measure()` (`N = 2,000`) against post-Đạo-Đồ Nascent Soul reference builds (`typical-r3`, `top_end-r3`, `top_end_the_tu-r3`) under the Option B Hóa Thần combat scaling (`U[4] = 1758.33`, `BLOCK_UNIT[4] = 48.181`). The dimensionless lint bands (`r_b in [0.10, 0.35]`, `pool_ramp = 1.5`, `bm_max = 1.5`, `m_cap = 10.0`, `stall_time = 60.0 s`) and `tempered_buff_w = 60.0` (`4.11%` of live `~1,460 W` Đạo Đồ v5 DT tree; full reward pass deferred to OQ 9) were confirmed within target bands (`0` lint errors); scaling the 6 starter boss `build` blocks in `assets/data/tribulation_bosses.json` cleanly by `1/7` in effective layers, pools, and block achieved **PASS** (`edge_mean = 0.8908`, `edge_min = 0.8655`, `base_mean = 0.4845`, `roll_target = 0.2245`, failures across `soul`/`body`/`qi`; see Open Question 2).
 
 **Reference builds (pre-Đạo-Đồ provisional baseline; recalibrated in Phase C Milestone 0).** "Edge" means the Combat Formulas B top-end anchors and "baseline" means the typical anchors,
 both at the end of Nascent Soul. Combat's anchor table gives ehp in fight units (94 typical and 315 top-end), and
@@ -261,7 +261,7 @@ harness measures edge at 0.99, the fix is bosses that counter more builds, not m
 
 ### D. Boss lint
 
-The data lint checks every record in `tribulation_bosses.json`. Each of the values below is a data file key and a guess (**Locked Ruling A4:** post-Đạo-Đồ boss lint recalibration of `r_b`, `m_eff`, and `tempered_buff_w` is scheduled for **Phase C Milestone 0 / Balance Harness re-simulation**).
+The data lint checks every record in `tribulation_bosses.json`. Each of the values below is a data file key (**Locked Ruling A4 calibrated 2026-11-30:** lint bands `r_b in [0.10, 0.35]`, `m_eff` ramp `1.5`/`m_cap 10.0`, and `tempered_buff_w = 60.0` confirmed within target bands at `N = 2,000` with `0` lint errors; see `production/qa/evidence/tech-setup/a4-calibration-2026-11-30.md`).
 
 | Check | Rule |
 |---|---|
@@ -288,7 +288,7 @@ The tempered_buff formula is defined as:
 |---|---|---|---|---|
 | amount_key | float | ≥ 0 | data file (`tribulation_steps` row) | Each stat key's amount in the buff |
 | W_key | float | > 0 | data file (Character Stats `stat_power_weights`) | The W price of a point of that key |
-| tempered_buff_w | float | 0–120, default 60 (guess) | data file | The buff's budget, about 5 % of the pre-Đạo-Đồ 1,172 W tree at Deity Transformation (recalibration against live `~1,460 W` Đạo Đồ v5 builds scheduled for Phase C Milestone 0 / Balance Harness re-simulation, Locked Ruling A4) |
+| tempered_buff_w | float | 0–120, default 60 | data file | The buff's budget: ~5 % of the pre-Đạo-Đồ 1,172 W tree and **4.11 %** of live `~1,460 W` Đạo Đồ v5 DT builds (confirmed within target band in 2026-11-30 Locked Ruling A4 calibration; full reward pass deferred to OQ 9) |
 
 **Output Range:** 0 to `tempered_buff_w`. A row over budget fails the lint.
 
@@ -580,7 +580,7 @@ Evidence: `tests/unit/tribulation/`, `tests/integration/tribulation/`, `producti
 | # | Question | Owner | Blocks |
 |---|---|---|---|
 | 1 | **Closed 2026-11-06:** Combat rule 3 and Formulas A now accept starting shares for health and linh lực with no floor (AC-CB-78) | — | — |
-| 2 | **Scheduled for Phase C Milestone 0 / Balance Harness re-simulation (Locked Ruling A4, 2026-11-29):** Measure `p_t` against live post-Đạo-Đồ v5 builds (`~1,460 W`) and restored `NS → DT` Elo scaling (`power-rankings.md`), then recalibrate boss lint/reward parameters (`r_b` power band `[band_min, band_max]`, `m_eff` ramp, `wave_count`, `pool_ramp`, `rest_pulses`, and `tempered_buff_w`). Depends on Combat Open Questions 6 and 20; AC-TK-67 stays provisional until the Phase C Milestone 0 Balance Harness pass completes (user decision 2026-11-06 & Locked Ruling A4) | systems-designer, Balance Harness | Phase C Milestone 0; approval of numbers & Realms Open Question 2 |
+| 2 | **Phase C Milestone 0 A4 Option B Calibration Completed (2026-11-30; evidence `production/qa/evidence/tech-setup/a4-calibration-2026-11-30.md`):** Measured via `TribulationHarness.measure()` (`N = 2,000`) against post-Đạo-Đồ NS builds (`typical-r3`, `top_end-r3`, `top_end_the_tu-r3`) under Option B `U[4] = 1758.33` / `BLOCK_UNIT[4] = 48.181`. Confirmed lint bands (`r_b in [0.10, 0.35]`, `pool_ramp = 1.5`, `bm_max = 1.5`, `m_cap = 10.0`, `rest_pulses = 8`, `tempered_buff_w = 60.0` at `4.11%` of `~1,460 W` DT tree) with `0` lint errors, and recalibrated the 6 starter boss `build` blocks in `assets/data/tribulation_bosses.json` so `evaluate_targets()` passes (`edge_mean = 0.8908`, `edge_min = 0.8655`, `base_mean = 0.4845`, `roll_target = 0.2245`). Re-verify once final boss content (OQ 3) and reward content (OQ 9) land | systems-designer, Balance Harness | Starter pool calibrated; re-check after OQ 3/OQ 9 content pass |
 | 3 | Boss content: the pool, 6 or more bosses for the first step, each with a threat identity | game-designer | Content pass |
 | 4 | **Closed 2026-11-06:** the player sees every pool boss's full profile and draw weight, but not the draw (rule 5). This follows Combat Open Question 4's working default | — | — |
 | 5 | **Closed 2026-11-06:** pill effects taken in preparation last through all waves (rule 7). Alchemy must honour this when its GDD is written | — | — |
