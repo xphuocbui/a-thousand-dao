@@ -141,7 +141,8 @@ static func holds(db: WorldDB, c: Character, place: Dictionary) -> bool:
 
 
 ## Builds (or raises) work [param id] at [param place] for [param c], paying linh thach and materials (rarity_min,
-## of [param element] for a share work). Returns {ok, lines, seasons}: the caller passes the seasons.
+## of [param element] for a share work or any element listed in [code]material_elements[/code]). Returns
+## {ok, lines, seasons}: the caller passes the seasons.
 static func build(gd: GameData, db: WorldDB, c: Character, place: Dictionary, id: String, element: String = "") -> Dictionary:
 	var w: Dictionary = work(gd, id)
 	if w.is_empty():
@@ -184,12 +185,29 @@ static func build(gd: GameData, db: WorldDB, c: Character, place: Dictionary, id
 			price["lt"] = int(round(float(price.lt) * CaveAbode.price_mult(gd, CaveAbode.grade_of(hr), lv)))
 	if c.linh_thach < int(price.lt):
 		return {"ok": false, "lines": ["Level %d of %s costs %d linh thạch; you have %d." % [lv, w.name, int(price.lt), c.linh_thach]]}
-	var mats: Array = db.items_of(c.id).filter(func(it): return str(it.kind) == "material" and int(it.get("rarity", _rarity(gd, it))) >= int(price.rarity_min) and (str(w.stat) != "share" or str(it.get("element", "")) == element))
+	var mat_elems: Array = Array(w.get("material_elements", []))
+	var mats: Array = db.items_of(c.id).filter(func(it):
+		if str(it.get("kind", "")) != "material" or str(it.get("template", "")) == "linh_thach_khoang":
+			return false
+		if int(it.get("rarity", _rarity(gd, it))) < int(price.rarity_min):
+			return false
+		var it_el: String = _element(gd, it)
+		if str(w.stat) == "share":
+			return it_el == element
+		if not mat_elems.is_empty():
+			return mat_elems.has(it_el)
+		return true
+	)
 	var have: int = 0
 	for m in mats:
 		have += int(m.get("qty", 1))
 	if have < int(price.materials):
-		return {"ok": false, "lines": ["Level %d of %s needs %d units of materials of rarity %d or more%s; you have %d." % [lv, w.name, int(price.materials), int(price.rarity_min), (" (" + element + ")") if str(w.stat) == "share" else "", have]]}
+		var elem_hint: String = ""
+		if str(w.stat) == "share":
+			elem_hint = " (" + element + ")"
+		elif not mat_elems.is_empty():
+			elem_hint = " (" + "/".join(PackedStringArray(mat_elems)) + ")"
+		return {"ok": false, "lines": ["Level %d of %s needs %d units of materials of rarity %d or more%s; you have %d." % [lv, w.name, int(price.materials), int(price.rarity_min), elem_hint, have]]}
 	var need: int = int(price.materials)
 	for m in mats:
 		if need <= 0:
@@ -214,6 +232,12 @@ static func build(gd: GameData, db: WorldDB, c: Character, place: Dictionary, id
 
 static func _rarity(gd: GameData, item: Dictionary) -> int:
 	return int(gd.material(str(item.get("template", ""))).get("rarity", 1))
+
+
+static func _element(gd: GameData, item: Dictionary) -> String:
+	if item.has("element"):
+		return str(item.get("element", ""))
+	return str(gd.material(str(item.get("template", ""))).get("element", ""))
 
 
 ## Formula J upkeep for [param c]'s upkept works (layer 1 at home, layer 2 at places they hold) for one season,

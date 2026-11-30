@@ -31,7 +31,7 @@ func test_refine_spends_fuel_and_materials_and_passes_a_season() -> void:
 	var s := _session()
 	_give_material(s, "tinh_thiet", 3)
 	s.player.linh_thach = 1000
-	var fuel: int = s.refinery.fuel_cost("phi_kiem", 0)
+	var fuel: int = s.refinery.fuel_cost("phi_kiem", 0, s.player, s.sheet())
 	var arts_before: int = s.db.items_of(s.player.id).filter(func(i): return i.kind == "artifact").size()
 	var season_before: int = s.season_index()
 	var r: Dictionary = s.refine("phi_kiem", 0)
