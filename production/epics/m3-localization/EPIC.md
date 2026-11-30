@@ -1,0 +1,63 @@
+# Epic: Localization & Hán-Việt Glossary (Bản Địa Hóa & Từ Điển Hán-Việt)
+
+> **Milestone**: M3 (Localization, Audio & Scoped Alpha `#39` The Way)
+> **Layer**: Foundation *(Foundation `TextNorm` + Presentation `Loc` / `LocaleFormat`, Tier-1 `.po`/`.mo`, Tier-2 lazy overlays)*
+> **GDD**: `design/gdd/localization.md` (`#34`, Approved 2026-11-29)
+> **UX Spec**: Cross-cutting across `design/ux/hud.md`, `design/ux/game-menu.md`, `design/ux/person.md`, `design/accessibility-requirements.md`
+> **Architecture Module**: Foundation `TextNorm` & Presentation Localization (`src/core/text_norm.gd`, `src/ui/l10n/loc.gd`, `locale_format.gd`, `src/ui/theme/rosewood_theme.gd`, `assets/l10n/`, `assets/data/l10n/`, `tools/l10n/`)
+> **Control Manifest**: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-11-29`)
+> **Status**: Ready
+> **Stories**: Not yet created — run `/create-stories m3-localization`
+
+## Overview
+
+Delivers **Phases L1–L4** of *Localization & Hán-Việt Glossary (`#34`)*, shipping full **Vietnamese (`vi`)** and **English (`en`)** P0 UI/Guidance/Core data localization with live mid-save switching (`< 50 ms`, zero simulation or RNG side effects) while wiring zero-refactor `zh_CN`/`zh_TW` pipeline readiness. **Phase L1** constructs `Loc` and `LocaleFormat` at `MapScreen` and injects them via DI (zero Autoloads), establishes `assets/data/l10n_config.json` (single `enabled_locales` SSOT, zero 2-branch `if locale == "vi"` switches) and `assets/data/glossary.json` (5-tier Hán-Việt taxonomy + 10 canonical collision pairs), migrates `#1` OQ `#4` display helpers and `#2` `Breakdown._fmt` to `LocaleFormat`, replaces uncovered `ui_windows.json:tie_kinds` and `24` `src/ui/` symbols/emojis with dark-tile icons / `< 50 KB` symbol subset + `<= 4.0 MB` OFL CJK serif subset + `literata_italic_vf.ttf` wiring in `RosewoodTheme`, and implements **`W9`** deterministic short-hash suffixing in `TextNorm.safe_slot_stem()` so distinct non-ASCII/CJK slot names never collapse to `"save"`.
+
+**Phase L2** syncs `ui_hud.json:7` (`100 → 112 px`), externalizes 100% of `src/ui/` strings into Tier-1 Gettext `.po`/`.mo` catalogs loaded directly via `ResourceLoader.load() as Translation` into an isolated `TranslationDomain` (`&"game_ui"`, strictly forbidding `OptimizedTranslation` per `ADR-0010`), routes all calls through `loc.t()`/`loc.tn()` (banning bare `tr()`), verifies `en_PSEUDO` `+40%` expansion (`0` clipped labels), enables live `PlayerSettings.locale` `vi ↔ en` switching (blocked while `BackgroundCall` is busy), implements **`W8`** typed `{year, season, realm_index, stage}` in `meta/<slot>.json` for `GameMenu` Load list re-render, and completes Windows desktop AccessKit (NVDA/Narrator `LIVE_POLITE`, tri-state `== 1` queries) + Telex/Unikey/EVKey IME (`FEATURE_IME` guard + `Esc` focus) QA. **Phase L3** adds lazy Tier-2 JSON sidecar overlays (`assets/data/l10n/<locale>/`, strictly excluded from `DataRegistry._files` and `data.bin`), `meta_achievements` P0 overlay, `DialogueVoice` 12-row `address_table`, `#31` Quests frozen `(template_id, variant_idx, bound_params)` re-rendering (`TR-quests-001`), and **`W10`** runtime `text_key` + typed `text_params` alongside fallback `text` on `WorldTicker`/`EventResolver` `db.log_event()` calls so News logs and `{history}` dialogue re-render cleanly across locale switches. **Phase L4** delivers `tools/l10n/` CI completeness, `G_tofu == 0`, `C1–C10` collision, and `1.35–1.55×` (`~1.40×`) diacritic line-height gates, plus `world_history.json:text_en` Tier-2 realm cleanup.
+
+### Explicit Non-Goals / Phase D Deferrals
+- **Full `zh_CN` / `zh_TW` copy translation & post-Alpha P1 lore translation pass** stays deferred to **Phase D** once `vi`/`en` text freezes (M3 verifies the zero-refactor pipeline hook, `name_han` CJK fallback subset, and `W9` slot collision safety).
+- **`#36` Debug Terminal and `#33` Balance Simulation Harness** remain permanently unlocalized dev tools.
+- **Audio voice-over / localized audio banks** are out of scope.
+
+## Governing ADRs
+
+| ADR | Decision Summary | Engine Risk |
+|-----|------------------|-------------|
+| `ADR-0002: Random Streams` | Live locale switching (`vi ↔ en`) and NFC hashing consume `0` `session.rng` draws and never mutate simulation state. | LOW |
+| `ADR-0005: Tooltip Layer` | Validates Godot 4.7.1 `AccessibilityServer.AccessibilityLiveMode`, tri-state `== 1` `DisplayServer.accessibility_*()` queries, and `Esc` routing with Vietnamese IME active. | HIGH |
+| `ADR-0006: GameSession Facade & Frontend Rule` | Blocks live locale switches during active `BackgroundCall` jobs, keeps `TextNorm` in Foundation (closing `WorldDB.fold()` UI leaks), and never adds `Loc` imports to `src/gameplay/`. | MEDIUM |
+| `ADR-0010: String Externalization, Localization & TextNorm` | Mandates DI `Loc`/`LocaleFormat` (no Autoload), direct `.po`/`.mo` loading into `TranslationDomain` (forbidding `OptimizedTranslation` and `TranslationPO`), lazy Tier-2 overlays, `TextNorm`, CJK/symbol typography fallbacks, `FEATURE_IME` guards, and `.pck` export filters (`*.po, *.mo`). | HIGH |
+| `ADR-0011: Save Format & WorldDB Persistence` | Persists frozen quest `(template_id, variant_idx, bound_params)` (`TR-quests-001`), chronicle `(text_key, text_params)` (`W10`), and typed `{year, season, realm_index, stage}` in `meta/<slot>.json` (`W8`) with `W9` CJK-safe slot stems. | MEDIUM |
+| `ADR-0012: Data-Driven Config & Worker Snapshot Contract` | Keeps `DataRegistry` flat top-level scanning so `assets/data/l10n/<locale>/` contributes strictly `0` bytes to `_files` and `data.bin`; loads `l10n_config.json` and `glossary.json` through frozen `GameData`. | MEDIUM |
+| `ADR-0013: StatSheet, Provider Interface & Realm Ladder Contract` | Formats all `Breakdown.to_dict().steps` in `src/ui/` through `LocaleFormat` (retiring `Breakdown._fmt()`/`lines()` from UI). | LOW |
+| `ADR-0014: World Scale, Tick Order & Simulation Budget` | Populates `text_key` + `text_params` on `WorldTicker` `db.log_event()` calls (`W10`) with negligible tick overhead (`<= 150 ms` mean / `<= 250 ms` p99). | MEDIUM |
+
+## GDD Requirements
+
+| TR-ID | Requirement | ADR Coverage |
+|-------|-------------|--------------|
+| `TR-l10n-001` | Two-tier localization (direct .po/.mo Translation in isolated TranslationDomain without OptimizedTranslation, plus lazy assets/data/l10n overlays excluded from data.bin), dependency-injected Loc/LocaleFormat, pure-GDScript Foundation TextNorm (NFC, fold, safe_slot_stem), and AccessKit/IME guards | `ADR-0010`, `ADR-0012` ✅ |
+| `TR-ui-001` | 2D ink-wash UI in Vietnamese, Chinese and English, with accessibility | `ADR-0010`, `ADR-0005`, `ADR-0006`, `ADR-0007` ✅ |
+| `TR-ui-002` | One tooltip chain with delay, lock, close grace and depth 5; keyboard open, Tab wrap and Esc routing; accessibility timing settings | `ADR-0005` ✅ |
+| `TR-quests-001` | A quest is an authored template with slots; once made, its brief is stored in the save and not regenerated | `ADR-0002`, `ADR-0010`, `ADR-0011` ✅ |
+| `TR-config-001` | All runtime reads of assets/data/*.json pass through DataRegistry/GameData with fail-fast startup envelope validation (schema_version >= 1), recursive post-order freeze at session handoff, and pure-JSON atomic data.bin worker snapshots | `ADR-0012` ✅ |
+| `TR-save-001` | A save/load round trip is deep-equal for every record kind under JSON-normalized numeric equivalence (including stringified 64-bit seeds and RNG state) | `ADR-0011`, `ADR-0002`, `ADR-0012` ✅ |
+| `TR-save-004` | Crash-safe Windows backup-swap (.tmp to .swap to target) slot persistence with 64 MiB read cap, <= 25 MiB snapshot and <= 2.0 s p95 off-main-thread save/load, rolling autosave, slot deletion, and validated 4-key frontend block | `ADR-0011`, `ADR-0006` ✅ |
+| `TR-sim-001` | Everything is deterministic from the seed: the same seed and actions give the same life | `ADR-0002`, `ADR-0006`, `ADR-0011`, `ADR-0012`, `ADR-0014` ✅ |
+
+## Owned Scenario Warnings
+
+| Warning | Owner | Resolution & Verification Hook |
+|---------|-------|--------------------------------|
+| **W8** | `gameplay-programmer` & `localization-lead` | Persist raw typed `{year, season, realm_index, stage}` in `meta/<slot>.json` alongside fallback display strings so `GameMenu` Load list re-renders cleanly on mid-save locale switches. Verified via GdUnit4 live-switch integration test. |
+| **W9** | `localization-lead` & `gameplay-programmer` | Append deterministic short hash suffix in `TextNorm.safe_slot_stem()` when non-ASCII non-Vietnamese text (e.g., CJK) would collapse to `"save"`, preventing `zh_CN`/`zh_TW` slot collisions. Verified via GdUnit4 unit test. |
+| **W10** | `gameplay-programmer` & `localization-lead` | Populate `text_key` + typed `text_params` alongside fallback `text` on runtime `WorldTicker` / `EventResolver` `db.log_event()` calls so News logs and `{history}` NPC dialogue re-render cleanly across `vi ↔ en` locale switches. Verified via GdUnit4 live-switch integration test. |
+
+## Definition of Done
+
+- Every story implemented, reviewed and closed with `/story-done`
+- `tools/l10n/` CI suite passes: `0` missing keys in `vi`/`en`, `G_tofu == 0` across all `146` Vietnamese letters / `name_han` / UI chrome, `C1–C10` glossary collision rules green, `1.35–1.55×` diacritic line-height check green, `0` bare `tr()` calls in `src/ui/`, and `0` bytes from `assets/data/l10n/` inside `data.bin`
+- Mid-save `vi ↔ en` live-switch integration test (`< 50 ms`, `0` RNG/WorldDB diffs) passes across HUD, `GameMenu` (`W8`), Codex/Achievements, News, Quests (`TR-quests-001`), and `{history}` dialogue (`W10`); `W9` CJK slot-stem collision test passes
+- Retained Windows desktop QA evidence for NVDA/Narrator screen-reader announcements (`LIVE_POLITE` toasts + tooltips) and live Telex/Unikey/EVKey IME + `Esc` focus handling
+- `en_PSEUDO` (`+40%` expansion) and `vi`/`en` screens verified via run-and-observe (`0` clipped labels) with retained screenshots in `production/qa/evidence/`, and `[preset.1] "Windows Desktop"` release export boots cleanly with `.po`/`.mo` and Tier-2 overlays packaged
