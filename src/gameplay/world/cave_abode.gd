@@ -438,26 +438,105 @@ static func ruin(place: Dictionary) -> void:
 ## an NPC that cannot pay advances only its own fade clock (p.abode_unpaid, rule 8). Every payment is burned in one
 ## burn_abode aggregate ([param money] may be null in a world without books: the stones are still taken). Returns
 ## the aggregate paid.
-static func npc_season(gd: GameData, db: WorldDB, money: MoneyLedger, seed_s: String, abs_season: int) -> float:
-	var takes: Array = []
+static func npc_season(gd: GameData, db: WorldDB, money: MoneyLedger, seed_s: String, abs_season: int, loose_recs_opt: Variant = null) -> float:
+	var c: Dictionary = cfg(gd)
+	var fade: int = int(c.grade_fade_seasons)
+	var min_g: int = int(c.get("ruin_min_grade", 3))
+	var res_mult: float = float(c.npc_reserve_mult)
+	var raise_p: float = float(c.npc_raise_p)
+	var top_arr: Array = c.top_grade_by_realm
+	var up_arr: Array = c.upkeep_frac
+	var gc_frac: Dictionary = c.grade_cost_frac
+	var tho_cut_k: float = float(MapWorks.cfg(gd).get("tho_upkeep_cut_per_purity", 0.004))
+	var n_rl: int = gd.realms().size()
+	var budgets := PackedFloat64Array()
+	var top_g := PackedInt32Array()
+	budgets.resize(n_rl)
+	top_g.resize(n_rl)
+	for ri in n_rl:
+		budgets[ri] = float(gd.realm_budget(ri).get("linh_thach_max", 0))
+		top_g[ri] = int(top_arr[clampi(ri, 0, top_arr.size() - 1)])
+	var up_f := PackedFloat64Array()
+	up_f.resize(up_arr.size())
+	for i in up_arr.size():
+		up_f[i] = float(up_arr[i])
+	var up_max_i: int = up_f.size() - 1
+	var gc_f := PackedFloat64Array()
+	gc_f.resize(6)
+	for g in range(2, 6):
+		gc_f[g] = float(gc_frac.get(str(g), 0.0))
+
+	if not db.has_record("world", "w_abode_npcs"):
+		db.put("world", {"id": "w_abode_npcs", "tracked": {}})
+	var tracked: Dictionary = db.get_record("world", "w_abode_npcs").tracked
+	# Handle dead or newly-admitted tracked hermits first (same order as npc_ruins)
+	for pid in tracked.keys():
+		var dp: Dictionary = db.get_record("people", str(pid))
+		if dp.is_empty() or not bool(dp.get("alive", true)):
+			_npc_ruin(gd, db, dp, int(tracked[pid]), abs_season)
+			tracked.erase(pid)
+		elif str(dp.get("sect_id", "")) != "" or bool(dp.get("is_player", false)) or bool(dp.get("is_beast", false)):
+			tracked.erase(pid)
+
+	var recs: Array = []
+	var amts_list: Array[float] = []
 	var total: float = 0.0
-	var fade: int = int(cfg(gd).grade_fade_seasons)
-	for p in db.living():
-		if not bool(p.get("alive", true)) or bool(p.get("is_player", false)) or bool(p.get("is_beast", false)):
+	var rng := RandomNumberGenerator.new()
+	var prefix: String = "abode:%s:" % seed_s
+	var suffix: String = ":%d" % abs_season
+	var cand_list: Array = loose_recs_opt as Array if loose_recs_opt is Array else db.living_raw()
+	for p in cand_list:
+		if not bool(p.get("alive", true)):
 			continue
-		if str(p.get("sect_id", "")) != "":
+		if str(p.get("sect_id", "")) != "" or bool(p.get("is_player", false)) or bool(p.get("is_beast", false)):
 			continue
-		var pay: float = npc_pay(gd, p, npc_roll(seed_s, str(p.id), abs_season), fade)
+		var pid_s: String = str(p.id)
+		if db._any_purse_dirty:
+			db.sync_purse(pid_s)
+		var g: int = int(p.get("abode_grade", 1))
+		var realm: int = clampi(int(p.get("realm_index", 0)), 0, n_rl - 1)
+		var purse: float = float(p.get("linh_thach", 0.0))
+		var bud: float = budgets[realm]
+		var raise_cost: float = 0.0
+		if g < top_g[realm]:
+			var next_cost: float = float(int(round(bud * gc_f[clampi(g + 1, 0, 5)])))
+			if purse >= next_cost * res_mult:
+				rng.seed = RngUtils.stable_hash(prefix + pid_s + suffix)
+				if rng.randf() < raise_p:
+					raise_cost = next_cost
+		var tho: float = _npc_tho(p)
+		var cut: float = clampf(tho * tho_cut_k, 0.0, 0.9)
+		var up_v: float = snappedf(bud * up_f[clampi(g - 1, 0, up_max_i)] * (1.0 - cut), 0.000001)
+		var up: float = float(maxi(1, int(ceil(up_v))))
+		var pay: float = raise_cost
+		if purse - raise_cost >= up:
+			pay += up
+			p["abode_unpaid"] = 0
+		else:
+			var unp: int = int(p.get("abode_unpaid", 0)) + 1
+			p["abode_unpaid"] = unp
+			if g > 1 and unp >= fade:
+				g -= 1
+				p["abode_unpaid"] = 0
+		if raise_cost > 0.0:
+			g += 1
+		p["abode_grade"] = g
+		if g >= min_g:
+			tracked[pid_s] = g
+		elif tracked.has(pid_s):
+			tracked.erase(pid_s)
 		if pay > 0.0:
-			takes.append(["npc:%s" % p.id, pay])
+			recs.append(p)
+			amts_list.append(pay)
 			total += pay
-	npc_ruins(gd, db, abs_season)
-	if money != null:
-		money.burn_many(takes, "abode")
-	else:
-		for e in takes:
-			var p: Dictionary = db.get_record("people", str(e[0]).substr(4))
-			p["linh_thach"] = float(p.get("linh_thach", 0.0)) - float(e[1])
+	if not recs.is_empty():
+		var amts := PackedFloat64Array(amts_list)
+		if money != null:
+			money.burn_many_npcs(recs, amts, "abode")
+		else:
+			for i in recs.size():
+				var pr: Dictionary = recs[i]
+				pr["linh_thach"] = float(pr.get("linh_thach", 0.0)) - amts[i]
 	return total
 
 

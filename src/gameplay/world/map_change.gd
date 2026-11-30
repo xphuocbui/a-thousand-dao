@@ -58,6 +58,7 @@ static func season(db: WorldDB, year: int, season_i: int, game_seed: String) -> 
 ## Moves a place or a region (by World DB id) to the sect [param sect_id] and records it (rule 26). A region moves
 ## its places with it. Returns false for an unknown id.
 static func transfer(db: WorldDB, target_id: String, sect_id: String, year: int, season_i: int, cause: String) -> bool:
+	ProvinceBuildings.invalidate_bills(db)
 	var table: String = db.table_of(target_id)
 	if table != "places" and table != "regions":
 		return false

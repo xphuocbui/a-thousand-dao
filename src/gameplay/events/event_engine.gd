@@ -648,21 +648,31 @@ func run_npc_season(_rng: RandomNumberGenerator, year: int, season: int, game_se
 	if pool_templates.is_empty() or cap_n <= 0:
 		return news
 
-	var candidates: Array = select_npc_candidates(game_seed, abs_season, sample_n, player_id)
+	var pl_rec: Dictionary = _db.get_record("people", player_id) if player_id != "" else {}
+	var met_set := {}
+	for mid in Array(pl_rec.get("met_list", [])):
+		met_set[str(mid)] = true
+	var season_cast := {}
+	var candidates: Array = _select_npc_candidates_and_index(game_seed, abs_season, sample_n, met_set, null, null, season_cast)
 	var fired: int = 0
+	var r_pulse := RandomNumberGenerator.new()
+	var r_pick := RandomNumberGenerator.new()
+	var h_pulse_pref: int = RngUtils.stable_hash("npc_pulse:%d:" % game_seed)
+	var pulse_suf_bytes: PackedByteArray = (":%d" % abs_season).to_utf8_buffer()
+	_templates.set_npc_season_cache({}, [], season_cast, true)
 	for npc_rec in candidates:
 		if fired >= cap_n:
 			break
 		var pid: String = str(npc_rec.id)
-		var r_pulse := RandomNumberGenerator.new()
-		r_pulse.seed = RngUtils.stable_hash("npc_pulse:%d:%s:%d" % [game_seed, pid, abs_season])
+		r_pulse.seed = RngUtils.stable_hash_bytes(RngUtils.stable_hash_continue(h_pulse_pref, pid), pulse_suf_bytes)
 		if r_pulse.randf() >= p_npc0:
 			continue
-		var ev_res: Dictionary = _run_single_npc_event(npc_rec, pool_templates, year, season, abs_season, game_seed, player_id)
+		var ev_res: Dictionary = _run_single_npc_event(npc_rec, pool_templates, year, season, abs_season, game_seed, player_id, r_pick, met_set)
 		if bool(ev_res.get("ok", false)):
 			fired += 1
 			if bool(ev_res.get("reaches_news", false)) and str(ev_res.get("event_log_id", "")) != "":
 				news.append(str(ev_res.event_log_id))
+	_templates.end_npc_season_cache()
 	last_npc_fired = fired
 	return news
 
@@ -675,38 +685,80 @@ func select_npc_candidates(game_seed: int, abs_season: int, sample_n: int, playe
 	var met_set := {}
 	for mid in Array(pl_rec.get("met_list", [])):
 		met_set[str(mid)] = true
+	return _select_npc_candidates_and_index(game_seed, abs_season, sample_n, met_set, null, null, null)
 
-	var must_check: Dictionary = {}
-	var others: Array = []
-	for p in _db.living():
-		if not bool(p.get("alive", false)) or bool(p.get("is_player", false)) or bool(p.get("is_beast", false)):
+
+func _select_npc_candidates_and_index(
+	game_seed: int,
+	abs_season: int,
+	sample_n: int,
+	met_set: Dictionary,
+	out_by_sect: Variant,
+	out_known: Variant,
+	out_cast: Variant
+) -> Array:
+	var build_sect: bool = out_by_sect is Dictionary
+	var build_known: bool = out_known is Array
+	var build_cast: bool = out_cast is Dictionary
+	var by_sect: Dictionary = out_by_sect as Dictionary if build_sect else {}
+	var known_arr: Array = out_known as Array if build_known else []
+	var cast_map: Dictionary = out_cast as Dictionary if build_cast else {}
+	var has_met: bool = not met_set.is_empty()
+	var by_id: Dictionary = {}
+	var must_ids: Array[String] = []
+	var other_ids: Array[String] = []
+	for p in _db.living_raw():
+		if not bool(p.get("alive", false)) or bool(p.get("is_beast", false)):
 			continue
 		var pid: String = str(p.id)
-		var is_cast: bool = str(p.get("cast_key", "")) != ""
-		var is_known: bool = met_set.has(pid) or bool(p.get("met_player", false)) or int(p.get("attitude", 0)) != 0
-		if is_cast or is_known:
-			must_check[pid] = p
+		var ck: String = str(p.get("cast_key", ""))
+		var met_or_att: bool = bool(p.get("met_player", false)) or int(p.get("attitude", 0)) != 0
+		if build_sect:
+			var sid: String = str(p.get("sect_id", ""))
+			if sid != "":
+				var slist: Variant = by_sect.get(sid)
+				if slist == null:
+					by_sect[sid] = [p]
+				else:
+					(slist as Array).append(p)
+		if build_known and (met_or_att or _db.has_events(pid)):
+			known_arr.append(p)
+		if build_cast and ck != "":
+			cast_map[ck] = p
+		if bool(p.get("is_player", false)):
+			continue
+		by_id[pid] = p
+		if ck != "" or met_or_att or (has_met and met_set.has(pid)):
+			must_ids.append(pid)
 		else:
-			others.append(p)
+			other_ids.append(pid)
 
-	others.sort_custom(func(a, b): return str(a.id) < str(b.id))
-	var chosen: Array = must_check.values()
-	if sample_n > 0 and not others.is_empty():
-		var take: int = mini(sample_n, others.size())
-		if take == others.size():
-			chosen.append_array(others)
+	other_ids.sort()
+	var chosen_ids: Array[String] = must_ids
+	if sample_n > 0 and not other_ids.is_empty():
+		var take: int = mini(sample_n, other_ids.size())
+		if take == other_ids.size():
+			chosen_ids.append_array(other_ids)
 		else:
 			var r_s := RandomNumberGenerator.new()
 			r_s.seed = RngUtils.stable_hash("npc_sample:%d:%d" % [game_seed, abs_season])
-			var idxs: Array = range(others.size())
+			var idxs: PackedInt32Array = PackedInt32Array()
+			var n_o: int = other_ids.size()
+			idxs.resize(n_o)
+			for i in n_o:
+				idxs[i] = i
 			for i in take:
-				var j: int = r_s.randi_range(i, idxs.size() - 1)
-				var tmp: int = int(idxs[i])
+				var j: int = r_s.randi_range(i, n_o - 1)
+				var tmp: int = idxs[i]
 				idxs[i] = idxs[j]
 				idxs[j] = tmp
-				chosen.append(others[int(idxs[i])])
+				chosen_ids.append(other_ids[idxs[i]])
 
-	chosen.sort_custom(func(a, b): return str(a.id) < str(b.id))
+	chosen_ids.sort()
+	var chosen: Array = []
+	chosen.resize(chosen_ids.size())
+	for i in chosen_ids.size():
+		chosen[i] = by_id[chosen_ids[i]]
 	return chosen
 
 
@@ -883,33 +935,34 @@ func _materialize_story_stage(srec: Dictionary, event_id: String, player: Charac
 	return norm.event
 
 
-func _pick_and_fill_from_pool(pool: Array, ctx: Dictionary, env: Dictionary, rng: RandomNumberGenerator, bound_npc_id: String) -> Dictionary:
-	var work: Array = pool.duplicate()
-	var tries: int = mini(maxi(work.size(), 1), 16)
-	for _i in tries:
-		if work.is_empty():
-			return {}
-		var weighted: Array = []
-		for t in work:
+func _pick_and_fill_from_pool(pool: Array, ctx: Dictionary, env: Dictionary, rng: RandomNumberGenerator, bound_npc_id: String, preweighted: Variant = null) -> Dictionary:
+	var weighted: Array = []
+	if preweighted is Array:
+		weighted = (preweighted as Array).duplicate()
+	else:
+		for t in pool:
 			var w: float = _EventConditions.effective_weight(t, env, _gd, _db)
 			if w > 0.0:
 				weighted.append({"rec": t, "weight": w})
+	var tries: int = mini(maxi(weighted.size(), 1), 16)
+	for _i in tries:
 		if weighted.is_empty():
 			return {}
-		var chosen: Dictionary = RngUtils.weighted_pick(rng, weighted).rec
+		var entry: Dictionary = RngUtils.weighted_pick(rng, weighted)
+		var chosen: Dictionary = entry.rec
 		var npc_id: String = _templates.bind_other_scope(chosen, ctx, rng, bound_npc_id)
 		if npc_id == "!":
-			work.erase(chosen)
+			weighted.erase(entry)
 			continue
-		var filled: Dictionary = _templates.fill_template(chosen, ctx, npc_id, rng)
+		var filled: Dictionary = _templates.fill_template(chosen, ctx, npc_id, rng, {}, {}, env if npc_id == "" else {})
 		if filled.is_empty():
-			work.erase(chosen)
+			weighted.erase(entry)
 			continue
 		return filled
 	return {}
 
 
-func _run_single_npc_event(npc_rec: Dictionary, pool_templates: Array, year: int, season: int, abs_season: int, game_seed: int, player_id: String) -> Dictionary:
+func _run_single_npc_event(npc_rec: Dictionary, pool_templates: Array, year: int, season: int, abs_season: int, game_seed: int, player_id: String, r_pick_opt: RandomNumberGenerator = null, met_set_opt: Variant = null) -> Dictionary:
 	var pid: String = str(npc_rec.id)
 	var place_id: String = str(npc_rec.get("location_id", ""))
 	var place: Dictionary = _db.get_record("places", place_id) if place_id != "" else {}
@@ -922,6 +975,7 @@ func _run_single_npc_event(npc_rec: Dictionary, pool_templates: Array, year: int
 	rb["ceiling"] = c_kv
 	rb["linh_thach_max"] = int(float(rb.get("linh_thach_max", 80)) * c_kv)
 	rb["tu_vi_max"] = int(float(rb.get("tu_vi_pct_max", 0.5)) * c_kv * 100.0)
+	_db.sync_purse(pid)
 	var ctx := {
 		"year": year,
 		"season": season,
@@ -955,15 +1009,18 @@ func _run_single_npc_event(npc_rec: Dictionary, pool_templates: Array, year: int
 	var env: Dictionary = _templates.env_from_ctx(ctx)
 	var ptype: String = str(ctx.place.type)
 	var pkind: String = _EventConditions.place_kind_of(env.place, _gd)
-	var eligible: Array = pool_templates.filter(func(t):
+	var weighted: Array = []
+	for t in pool_templates:
 		if not _EventStore.can_fire_pacing(_db, _gd, t, pid, abs_season, false):
-			return false
-		return _templates.is_template_eligible(t, ctx, env, ptype, pkind))
-	if eligible.is_empty():
+			continue
+		var w: float = _templates.eligible_weight(t, ctx, env, ptype, pkind)
+		if w > 0.0:
+			weighted.append({"rec": t, "weight": w})
+	if weighted.is_empty():
 		return {"ok": false}
-	var r_pick := RandomNumberGenerator.new()
+	var r_pick: RandomNumberGenerator = r_pick_opt if r_pick_opt != null else RandomNumberGenerator.new()
 	r_pick.seed = RngUtils.stable_hash("npc_pick:%d:%s:%d" % [game_seed, pid, abs_season])
-	var raw_ev: Dictionary = _pick_and_fill_from_pool(eligible, ctx, env, r_pick, "")
+	var raw_ev: Dictionary = _pick_and_fill_from_pool([], ctx, env, r_pick, "", weighted)
 	if raw_ev.is_empty():
 		return {"ok": false}
 	var norm: Dictionary = _validator.normalize(raw_ev, ctx, r_pick, str(raw_ev.source), {"env": env, "npc_mode": true})
@@ -971,7 +1028,7 @@ func _run_single_npc_event(npc_rec: Dictionary, pool_templates: Array, year: int
 		return {"ok": false}
 	var ev: Dictionary = norm.event
 	_EventStore.mark_fired(_db, str(ev.get("template_id", "")), pid, abs_season, bool(ev.get("once_per_life", false)), bool(ev.get("once_per_world", false)))
-	return _resolver.resolve_npc(npc_rec, ev, year, season, game_seed, ratings, player_id)
+	return _resolver.resolve_npc(npc_rec, ev, year, season, game_seed, ratings, player_id, met_set_opt)
 
 
 func _build_ctx(c: Character, sheet: StatSheet, year: int, season: int, extras: Dictionary) -> Dictionary:

@@ -118,6 +118,98 @@ func collect_in(takes: Array, to: String, cause: String) -> float:
 	return moved
 
 
+## Record-direct batch payout from [param from] to NPC records [param recs] with matching [param amounts].
+## Identical conservation and books to [method pay_out] without per-NPC string formatting or slot lookups.
+func pay_out_npcs(from: String, recs: Array, amounts: PackedFloat64Array, cause: String) -> float:
+	var at: Array = _slot(from)
+	if at.is_empty():
+		return 0.0
+	var left: float = float(at[0].get(at[1], 0.0))
+	var moved: float = 0.0
+	for i in recs.size():
+		var n: float = minf(maxf(0.0, amounts[i]), left)
+		if n <= 0.0:
+			continue
+		var rec: Dictionary = recs[i]
+		rec["linh_thach"] = float(rec.get("linh_thach", 0.0)) + n
+		left -= n
+		moved += n
+	at[0][at[1]] = left
+	_note(cause, moved)
+	return moved
+
+
+## Record-direct batch collection from NPC records [param recs] into [param to].
+## Identical conservation and books to [method collect_in].
+func collect_in_npcs(recs: Array, amounts: PackedFloat64Array, to: String, cause: String) -> float:
+	var at: Array = _slot(to)
+	if at.is_empty():
+		return 0.0
+	var moved: float = 0.0
+	for i in recs.size():
+		var amt: float = amounts[i]
+		if amt <= 0.0:
+			continue
+		var rec: Dictionary = recs[i]
+		var have: float = float(rec.get("linh_thach", 0.0))
+		var n: float = minf(amt, have)
+		if n <= 0.0:
+			continue
+		rec["linh_thach"] = have - n
+		moved += n
+	at[0][at[1]] = float(at[0].get(at[1], 0.0)) + moved
+	_note(cause, moved)
+	return moved
+
+
+## Record-direct batch burn from NPC records [param recs]. Identical books to [method burn_many].
+func burn_many_npcs(recs: Array, amounts: PackedFloat64Array, cause: String) -> float:
+	var total: float = 0.0
+	for i in recs.size():
+		var amt: float = amounts[i]
+		if amt <= 0.0:
+			continue
+		var rec: Dictionary = recs[i]
+		var have: float = float(rec.get("linh_thach", 0.0))
+		var n: float = minf(amt, have)
+		if n <= 0.0:
+			continue
+		rec["linh_thach"] = have - n
+		total += n
+	if total > 0.0:
+		var b: Dictionary = _books()
+		b.burned[cause] = float(b.burned.get(cause, 0.0)) + total
+	return total
+
+
+## Direct single-pass booking when caller already debited NPC purses for baskets and stones (identical conservation).
+func book_npc_baskets_and_stones(pool: String, basket_moved: float, stones_burned: float) -> void:
+	if basket_moved > 0.0:
+		var at: Array = _slot(pool)
+		if not at.is_empty():
+			at[0][at[1]] = float(at[0].get(at[1], 0.0)) + basket_moved
+			_note("basket", basket_moved)
+	if stones_burned > 0.0:
+		var b: Dictionary = _books()
+		b.burned["stones"] = float(b.burned.get("stones", 0.0)) + stones_burned
+
+
+## Direct single-pass booking when caller already moved money from [param from] to NPCs.
+func slot_of(holder: String) -> Array:
+	return _slot(holder)
+
+
+func book_moved(cause: String, amount: float) -> void:
+	_note(cause, amount)
+
+
+func book_burned(cause: String, amount: float) -> void:
+	if cause == "" or amount <= 0.0:
+		return
+	var b: Dictionary = _books()
+	b.burned[cause] = float(b.burned.get(cause, 0.0)) + amount
+
+
 func _note(cause: String, n: float) -> void:
 	if cause == "" or n <= 0.0:
 		return
@@ -219,9 +311,21 @@ func money_in_world() -> float:
 	var m: float = 0.0
 	for s in db.all("sects"):
 		m += float(s.get("treasury", 0.0))
-	for p in db.living():
-		if bool(p.get("alive", true)) and not bool(p.get("is_player", false)):   # the player's own record is outside M
-			m += float(p.get("linh_thach", 0.0))
+	if db._any_purse_dirty:
+		var pslot: Dictionary = db._person_slot
+		var pbuf: PackedFloat64Array = db._purse_buf
+		var pdirty: PackedByteArray = db._purse_dirty
+		for p in db.living_raw():
+			if bool(p.get("alive", true)) and not bool(p.get("is_player", false)):
+				var sl_v: Variant = pslot.get(p.id)
+				if sl_v != null and pdirty[int(sl_v)] == 1:
+					m += pbuf[int(sl_v)]
+				else:
+					m += float(p.get("linh_thach", 0.0))
+	else:
+		for p in db.living_raw():
+			if bool(p.get("alive", true)) and not bool(p.get("is_player", false)):   # the player's own record is outside M
+				m += float(p.get("linh_thach", 0.0))
 	for r in db.all(TABLE):
 		if str(r.id) != BOOKS:
 			m += float(r.get("balance", 0.0))
@@ -267,6 +371,8 @@ func _books() -> Dictionary:
 
 # [record, field] for a holder's balance, created on first use for pools and stashes; [] for an unknown holder.
 func _slot(holder: String) -> Array:
+	if db._any_purse_dirty and holder.begins_with("npc:"):
+		db.sync_purse(holder.substr(4))
 	var hit = _slots.get(holder)
 	if hit != null:
 		return hit

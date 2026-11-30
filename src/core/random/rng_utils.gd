@@ -129,6 +129,20 @@ static func stable_hash(s: String) -> int:
 	return h
 
 
+## Continues an FNV-1a [method stable_hash] state [param h] with suffix [param s] (bit-identical to hashing `a + b`).
+static func stable_hash_continue(h: int, s: String) -> int:
+	for b in s.to_utf8_buffer():
+		h = ((h ^ b) * 16777619) & 0xFFFFFFFF
+	return h
+
+
+## Continues an FNV-1a [method stable_hash] state [param h] with pre-encoded UTF-8 [param bytes].
+static func stable_hash_bytes(h: int, bytes: PackedByteArray) -> int:
+	for b in bytes:
+		h = ((h ^ b) * 16777619) & 0xFFFFFFFF
+	return h
+
+
 ## Returns a local [RandomNumberGenerator] seeded via [method stable_hash] of [param key]
 ## (ADR-0002 decision 4). Prefer this over direct [code]stable_hash(key) % N[/code].
 static func keyed_rng(key: String) -> RandomNumberGenerator:

@@ -61,6 +61,149 @@ var _kids_ix: Dictionary = {}   # parent id -> [child ids] (children_of)
 var _parent_of: Dictionary = {}   # child id -> indexed parent id (inverse map for _kids_ix)
 var _kids_on: bool = false
 var _tie_on: bool = false
+## Lazy index of Lost items (`item_id -> true`) for O(k) Spring decay instead of scanning ~200k items (ADR-0014).
+var _lost_ix: Dictionary = {}
+var _lost_on: bool = false
+## Packed SoA provision & stone_boost multiplier written by WorldMoney on the WorldTicker path;
+## flushed back onto person Dictionaries automatically in [method to_dict] so saves stay bit-identical.
+var _econ_recs: Array = []
+var _econ_mult := PackedFloat64Array()
+var _econ_slots := PackedInt32Array()
+var _econ_prov_max: float = 0.0
+var _econ_dirty: bool = false
+## Permanent append-only person slot table and packed purse cache for WorldMoney on the WorldTicker path.
+## External readers call [method sync_purse] (O(1)) or [method flush_all_purses] (in to_dict / total audits).
+var _person_slot: Dictionary = {}
+var _slot_recs: Array = []
+var _purse_buf := PackedFloat64Array()
+var _purse_dirty := PackedByteArray()
+var _any_purse_dirty: bool = false
+var _slots_on: bool = false
+
+
+func ensure_person_slots() -> void:
+	if _slots_on:
+		return
+	_person_slot.clear()
+	_slot_recs.clear()
+	var people_tbl: Dictionary = _tables.people
+	var n: int = people_tbl.size()
+	_slot_recs.resize(n)
+	_purse_buf.resize(n)
+	_purse_dirty.resize(n)
+	_purse_dirty.fill(0)
+	var i: int = 0
+	for pid in people_tbl:
+		_person_slot[pid] = i
+		_slot_recs[i] = people_tbl[pid]
+		i += 1
+	_slots_on = true
+
+
+func sync_purse(pid: String) -> void:
+	if not _any_purse_dirty:
+		return
+	var sl_v: Variant = _person_slot.get(pid)
+	if sl_v == null:
+		return
+	var sl: int = int(sl_v)
+	if sl < _purse_dirty.size() and _purse_dirty[sl] == 1:
+		var rec: Variant = _slot_recs[sl]
+		if rec is Dictionary:
+			(rec as Dictionary)["linh_thach"] = _purse_buf[sl]
+		_purse_dirty[sl] = 0
+
+
+func flush_all_purses() -> void:
+	if not _any_purse_dirty:
+		return
+	var n: int = _purse_dirty.size()
+	for sl in n:
+		if _purse_dirty[sl] == 1:
+			var rec: Variant = _slot_recs[sl]
+			if rec is Dictionary:
+				(rec as Dictionary)["linh_thach"] = _purse_buf[sl]
+			_purse_dirty[sl] = 0
+	_any_purse_dirty = false
+
+
+func set_econ_cache(recs: Array, mult: PackedFloat64Array, prov_max: float, slots: PackedInt32Array = PackedInt32Array()) -> void:
+	_econ_recs = recs
+	_econ_mult = mult
+	_econ_slots = slots
+	_econ_prov_max = prov_max
+	_econ_dirty = true
+
+
+func _flush_econ_one(p: Dictionary, m: float) -> void:
+	if m < 0.0:
+		return
+	var pmax: float = _econ_prov_max
+	var one_p_pmax: float = 1.0 + pmax
+	var inv_one_p_pmax: float = 1.0 / one_p_pmax if one_p_pmax > 0.0 else 1.0
+	if m >= one_p_pmax - 1e-12:
+		p["prov"] = pmax
+		var sb: float = m * inv_one_p_pmax - 1.0
+		p["stone_boost"] = sb if sb > 1e-12 else 0.0
+	else:
+		var pv: float = m - 1.0
+		p["prov"] = pv if pv > 1e-12 else 0.0
+		p["stone_boost"] = 0.0
+
+
+## Flushes deferred `prov` and `stone_boost` onto a single person record (O(log N) via person slot) so
+## dying records retain the exact fields they would have after a save/load flush.
+func flush_econ_for(rid: String) -> void:
+	if not _econ_dirty or rid == "":
+		return
+	var n: int = _econ_recs.size()
+	if n == 0:
+		return
+	var sl_v: Variant = _person_slot.get(rid)
+	if sl_v != null and _econ_slots.size() == n:
+		var sl: int = int(sl_v)
+		var lo: int = 0
+		var hi: int = n - 1
+		while lo <= hi:
+			var mid: int = (lo + hi) >> 1
+			var mv: int = _econ_slots[mid]
+			if mv == sl:
+				var p: Dictionary = _econ_recs[mid]
+				if str(p.get("id", "")) == rid:
+					_flush_econ_one(p, _econ_mult[mid])
+					return
+				break
+			elif mv < sl:
+				lo = mid + 1
+			else:
+				hi = mid - 1
+	for i in n:
+		var p: Dictionary = _econ_recs[i]
+		if str(p.get("id", "")) == rid:
+			_flush_econ_one(p, _econ_mult[i])
+			return
+
+
+func flush_econ_fields() -> void:
+	if not _econ_dirty:
+		return
+	var n: int = _econ_recs.size()
+	var pmax: float = _econ_prov_max
+	var one_p_pmax: float = 1.0 + pmax
+	var inv_one_p_pmax: float = 1.0 / one_p_pmax if one_p_pmax > 0.0 else 1.0
+	for i in n:
+		var m: float = _econ_mult[i]
+		if m >= 0.0:
+			var p: Dictionary = _econ_recs[i]
+			if m >= one_p_pmax - 1e-12:
+				p["prov"] = pmax
+				var sb: float = m * inv_one_p_pmax - 1.0
+				p["stone_boost"] = sb if sb > 1e-12 else 0.0
+			else:
+				var pv: float = m - 1.0
+				p["prov"] = pv if pv > 1e-12 else 0.0
+				p["stone_boost"] = 0.0
+	_econ_dirty = false
 
 
 func _init() -> void:
@@ -88,9 +231,15 @@ func add(table: String, record: Dictionary) -> String:
 		_bump_next_id(table, rid)
 	if table == "people":
 		_note_person(rid, record)
-	elif table == "items" and _ix_on:
-		_ix_drop(rid)
-		_ix_set(rid, _str_field(record, "owner_id"))
+	elif table == "items":
+		if _ix_on:
+			_ix_drop(rid)
+			_ix_set(rid, _str_field(record, "owner_id"))
+		if _lost_on:
+			if bool(record.get("lost", false)):
+				_lost_ix[rid] = true
+			else:
+				_lost_ix.erase(rid)
 	elif table == "ties":
 		_note_tie_write(rid, record)
 	_tables[table][rid] = record
@@ -110,9 +259,15 @@ func put(table: String, record: Dictionary) -> void:
 	_bump_next_id(table, rid)
 	if table == "people":
 		_note_person(rid, record)
-	elif table == "items" and _ix_on:
-		_ix_drop(rid)
-		_ix_set(rid, _str_field(record, "owner_id"))
+	elif table == "items":
+		if _ix_on:
+			_ix_drop(rid)
+			_ix_set(rid, _str_field(record, "owner_id"))
+		if _lost_on:
+			if bool(record.get("lost", false)):
+				_lost_ix[rid] = true
+			else:
+				_lost_ix.erase(rid)
 	elif table == "ties":
 		_note_tie_write(rid, record)
 	_tables[table][rid] = record
@@ -120,6 +275,18 @@ func put(table: String, record: Dictionary) -> void:
 
 # Keeps the living view and parent-child index in step with an add or put of person [param rid] (called before the table write).
 func _note_person(rid: String, record: Dictionary) -> void:
+	if _slots_on:
+		var sl_v: Variant = _person_slot.get(rid)
+		if sl_v == null:
+			var nsl: int = _slot_recs.size()
+			_person_slot[rid] = nsl
+			_slot_recs.append(record)
+			_purse_buf.append(0.0)
+			_purse_dirty.append(0)
+		else:
+			var sl: int = int(sl_v)
+			_slot_recs[sl] = record
+			_purse_dirty[sl] = 0
 	if _kids_on:
 		_kids_set(rid, _str_field(record, "parent_id"))
 	if not _living_ok:
@@ -137,9 +304,15 @@ func _note_person(rid: String, record: Dictionary) -> void:
 		_living[rid] = record
 
 
-## The living people (records whose alive is not false), in the people table's insertion order: what a scan of
-## [method all] that skips the dead sees, without walking the dead. A fresh Array each call.
-func living() -> Array:
+## Removes [param rid] from the live-people index immediately when a record is marked dead in place.
+func mark_dead(rid: String) -> void:
+	flush_econ_for(rid)
+	_living.erase(rid)
+
+
+## Fast C++ snapshot of the living index values (callers must check `alive` if external code could mutate records
+## in place without calling [method put] or [method mark_dead]). Zero per-entry GDScript loop overhead.
+func living_raw() -> Array:
 	if not _living_ok:
 		_living = {}
 		for key in _tables.people:
@@ -147,17 +320,22 @@ func living() -> Array:
 			if r is Dictionary and bool((r as Dictionary).get("alive", true)):
 				_living[str(key)] = r
 		_living_ok = true
-	var out: Array = []
+	return _living.values()
+
+
+## The living people (records whose alive is not false), in the people table's insertion order: what a scan of
+## [method all] that skips the dead sees, without walking the dead. A fresh Array each call.
+func living() -> Array:
+	var vals: Array = living_raw()
 	var dead: Array = []
-	for rid in _living:
-		var r: Dictionary = _living[rid]
-		if bool(r.get("alive", true)):
-			out.append(r)
-		else:
-			dead.append(rid)
+	for r in vals:
+		if not bool((r as Dictionary).get("alive", true)):
+			dead.append(str((r as Dictionary).id))
+	if dead.is_empty():
+		return vals
 	for rid in dead:
 		_living.erase(rid)
-	return out
+	return _living.values()
 
 
 ## Record by id, or an empty Dictionary.
@@ -216,9 +394,12 @@ func remove(table: String, record_id: String) -> void:
 	if not TABLES.has(table):
 		push_error("WorldDB.remove: unknown table %s" % table)
 		return
-	if table == "items" and _ix_on:
-		_ix_drop(record_id)
-		_ord.erase(record_id)
+	if table == "items":
+		if _ix_on:
+			_ix_drop(record_id)
+			_ord.erase(record_id)
+		if _lost_on:
+			_lost_ix.erase(record_id)
 	elif table == "ties":
 		_note_tie_remove(record_id)
 	elif table == "events":
@@ -317,6 +498,49 @@ func _ix_drop(item_id: String) -> void:
 			_owner_ix.erase(o)
 
 
+## Marks [param item] as Lost (or not Lost) and keeps the lazy Lost-item index in step (ADR-0014).
+func mark_lost(item: Dictionary, is_lost: bool = true) -> void:
+	var iid: String = _str_field(item, "id")
+	if is_lost:
+		item["lost"] = true
+		if _lost_on and iid != "" and _tables.items.has(iid):
+			_lost_ix[iid] = true
+	else:
+		item.erase("lost")
+		item.erase("lost_since")
+		if _lost_on and iid != "":
+			_lost_ix.erase(iid)
+
+
+## All currently Lost item records (`lost == true`), read from the lazy Lost-item index (O(k) instead of O(N) over 200k items).
+func lost_items() -> Array:
+	if not _lost_on:
+		_build_lost_index()
+	var out: Array = []
+	var stale: Array = []
+	var items_tbl: Dictionary = _tables.items
+	for raw_id in _lost_ix:
+		var iid: String = str(raw_id)
+		var r: Variant = items_tbl.get(iid, null)
+		if r is Dictionary and bool((r as Dictionary).get("lost", false)):
+			out.append(r)
+		else:
+			stale.append(iid)
+	for iid in stale:
+		_lost_ix.erase(iid)
+	return out
+
+
+func _build_lost_index() -> void:
+	_lost_ix = {}
+	var items_tbl: Dictionary = _tables.items
+	for key in items_tbl:
+		var r: Variant = items_tbl[key]
+		if r is Dictionary and bool((r as Dictionary).get("lost", false)):
+			_lost_ix[str(key)] = true
+	_lost_on = true
+
+
 ## Sets an item's owner (transfer). Returns false if the item is missing.
 func give_item(item_id: String, owner_id: String) -> bool:
 	var item: Dictionary = get_record("items", item_id)
@@ -324,8 +548,7 @@ func give_item(item_id: String, owner_id: String) -> bool:
 		return false
 	set_owner(item, owner_id)
 	if table_of(owner_id) != "places":   # a person or a market takes it: it is no longer Lost (rule 14 decay)
-		item.erase("lost")
-		item.erase("lost_since")
+		mark_lost(item, false)
 	return true
 
 
@@ -339,10 +562,8 @@ func items_on_death(person_id: String, place_id: String, killer_id: String = "",
 	for item in items_of(person_id):
 		var to_taker: bool = taker != "" and not bool(item.get("bound", false))
 		set_owner(item, taker if to_taker else place_id)
-		item.erase("lost")
 		item.erase("lost_since")
-		if not to_taker:
-			item["lost"] = true
+		mark_lost(item, not to_taker)
 		moved.append(_str_field(item, "id"))
 	var person: Dictionary = get_record("people", person_id)
 	if not person.is_empty():
@@ -378,10 +599,29 @@ func ties_of(person_id: String) -> Array:
 func ties_of_any(person_id: String) -> Array:
 	if not _tie_on:
 		_build_tie_index()
+	var bucket: Variant = _tie_ix.get(person_id, null)
+	if bucket == null:
+		return []
 	var out: Array = []
-	for rid in Dictionary(_tie_ix.get(person_id, {})):
-		var rec: Dictionary = get_record("ties", str(rid))
-		if not rec.is_empty():
+	var ties_tbl: Dictionary = _tables.ties
+	for rid in (bucket as Dictionary):
+		var rec: Variant = ties_tbl.get(rid, null)
+		if rec is Dictionary:
+			out.append(rec)
+	return out
+
+
+## Hook ties (`su_do` or `dao_lu`) involving [param person_id] in no set order (fast path for TieTick.hook_pass).
+func hook_ties_of(person_id: String) -> Array:
+	if not _tie_on:
+		_build_tie_index()
+	var bucket: Variant = _tie_ix.get(person_id, null)
+	if bucket == null:
+		return []
+	var out: Array = []
+	for rid in (bucket as Dictionary):
+		var rec: Variant = _tie_hook.get(rid, null)
+		if rec is Dictionary:
 			out.append(rec)
 	return out
 
@@ -469,12 +709,7 @@ func tie_between(a: String, b: String) -> Dictionary:
 func hook_ties() -> Array:
 	if not _tie_on:
 		_build_tie_index()
-	var out: Array = []
-	for rid in _tie_hook:
-		var rec: Dictionary = get_record("ties", str(rid))
-		if not rec.is_empty():
-			out.append(rec)
-	return out
+	return _tie_hook.values()
 
 
 ## The pair key of a tie record: the two ids, the lower first.
@@ -575,7 +810,7 @@ func _tie_set(rid: String, r: Dictionary, mark_dirty: bool = true) -> void:
 		_tie_pair[tie_key(a, b)] = rid
 	var is_hook: bool = _is_hook_tie(r)
 	if is_hook:
-		_tie_hook[rid] = true
+		_tie_hook[rid] = r
 		if mark_dirty:
 			_mark_hook_endpoints(a, b)
 	_tie_meta[rid] = [a, b, is_hook]
@@ -634,6 +869,12 @@ func log_event(year: int, season: int, type: String, text: String, people: Array
 	_index_event_refs(eid, people, places, items)
 	event_logged.emit(eid)
 	return eid
+
+
+## True when at least one stored event mentions [param entity_id] (O(1), zero allocations).
+func has_events(entity_id: String) -> bool:
+	var bucket: Variant = _event_index.get(entity_id, null)
+	return bucket is Array and not (bucket as Array).is_empty()
 
 
 ## Events mentioning an entity, oldest first.
@@ -706,6 +947,9 @@ func prune_events(event_ids: Array) -> int:
 
 ## Whole database as a JSON-safe Dictionary.
 func to_dict() -> Dictionary:
+	flush_econ_fields()
+	flush_all_purses()
+	Provinces.flush_values(self)
 	return {"tables": _tables.duplicate(true), "next_id": _next_id.duplicate()}
 
 
@@ -746,10 +990,11 @@ static func from_dict(d: Dictionary, copy_tables: bool = true) -> WorldDB:
 				validated[t] = clean
 		for t in TABLES.keys():
 			db._tables[t] = validated[t]
-	db._living_ok = false   # rebuilt lazily on first use, as are owner, tie and kids indexes
+	db._living_ok = false   # rebuilt lazily on first use, as are owner, tie, kids and lost indexes
 	db._ix_on = false
 	db._tie_on = false
 	db._kids_on = false
+	db._lost_on = false
 	db._hook_dirty = {}
 	var nid_v: Variant = d.get("next_id", {})
 	var nid: Dictionary = nid_v if nid_v is Dictionary else {}

@@ -400,7 +400,8 @@ func resolve_npc(
 	season: int,
 	game_seed: int,
 	ratings_svc: RatingService = null,
-	player_id: String = ""
+	player_id: String = "",
+	met_set_opt: Variant = null
 ) -> Dictionary:
 	var cfg: Dictionary = _gd.budgets()
 	var spy: int = int(_gd.cultivation_rules().get("seasons_per_year", 4))
@@ -412,6 +413,7 @@ func resolve_npc(
 		return {"ok": false, "choice_index": -1, "event_log_id": ""}
 
 	# Filter affordable choices for the NPC.
+	_db.sync_purse(pid)
 	var purse: float = float(npc_rec.get("linh_thach", 0.0))
 	var pick_list: Array = []
 	var index_map: Array = []
@@ -487,7 +489,7 @@ func resolve_npc(
 	if log_text == "":
 		log_text = "%s: %s." % [str(npc_rec.get("name", pid)), str(event.get("title", eid))]
 	var is_newsworthy: bool = bool(event.get("newsworthy", false))
-	var reaches_news: bool = is_newsworthy or _player_knows_any(people, player_id)
+	var reaches_news: bool = is_newsworthy or _player_knows_any(people, player_id, met_set_opt)
 	var ev_data := {
 		"template_id": eid,
 		"npc_event": true,
@@ -1363,7 +1365,19 @@ func _direct_end_story(story_instance_id: String, status: String, year: int, sea
 	return {"ok": true, "story": rec, "event_id": log_id}
 
 
-func _player_knows_any(person_ids: Array, player_id: String) -> bool:
+func _player_knows_any(person_ids: Array, player_id: String, met_set_opt: Variant = null) -> bool:
+	if met_set_opt is Dictionary:
+		var mset: Dictionary = met_set_opt as Dictionary
+		for id_v in person_ids:
+			var s: String = str(id_v)
+			if s == "" or s == player_id:
+				continue
+			if mset.has(s):
+				return true
+			var rec: Dictionary = _db.get_record("people", s)
+			if bool(rec.get("met_player", false)) or int(rec.get("attitude", 0)) != 0:
+				return true
+		return false
 	var pid: String = player_id if player_id != "" else _find_player_id()
 	var pl_rec: Dictionary = _db.get_record("people", pid) if pid != "" else {}
 	var met_list: Array = Array(pl_rec.get("met_list", []))

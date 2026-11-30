@@ -65,6 +65,172 @@ static func compute(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet) -
 	return {"total": total.total, "offense": offense.total, "defense": defense.total, "lines": lines, "used_artifacts": control.used, "overflow": overflow, "extra_used": control.extra_used, "extra_limit": control.limit}
 
 
+## Computes both chiến lực and a stage/realm-invariant power profile for [BuildGenerator] fast stage-up refreshes.
+## Returns `{total, profile}` where `profile` is empty when the build has dynamic terms (overflow artifacts, beasts, cap 4/25).
+static func compute_total_with_profile(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet) -> Dictionary:
+	var combat_cfg: Dictionary = gd.combat()
+	var cfg: Dictionary = combat_cfg.power
+	var realm: Dictionary = gd.realm(c.realm_index)
+	var stage_mult: float = Ladder.stage_mult(gd, c.stage)
+	var base: float = float(realm.power_base) * stage_mult
+
+	var offense: float = base * float(cfg.base_offense_share)
+	var defense: float = base * float(cfg.base_defense_share)
+
+	var main: Dictionary = CongPhap.main_entry(c)
+	var has_main: bool = not main.is_empty()
+	var ngo: float = sheet.effective("ngo_tinh", c)
+	var tech_p: float = CongPhap.tech_power(c, gd, ngo)
+	if has_main:
+		offense += base * float(cfg.cong_phap_share) * tech_p
+
+	var art_atks := PackedFloat64Array()
+	var art_defs := PackedFloat64Array()
+	var has_overflow: bool = false
+	if db != null and not c.equipped.is_empty():
+		var control: Dictionary = sheet._cached_control as Dictionary if sheet._cached_control is Dictionary else controlled(c, gd, db, sheet)
+		has_overflow = not (control.overflow as Array).is_empty()
+		if not (control.used as Array).is_empty():
+			for n in artifact_numbers(c, gd, db, sheet, control):
+				var atk: float = float(n.attack)
+				var dfn: float = float(n.defense)
+				if atk > 0.0:
+					art_atks.append(atk)
+					offense += atk
+				if dfn > 0.0:
+					art_defs.append(dfn)
+					defense += dfn
+	if db != null and not c.beasts.is_empty():
+		for b in BeastKeeper.power_shares(c, gd, db):
+			offense += float(b.power)
+
+	var atk_pct: float = sheet.total("attack_pct")
+	var atk_mul: float = (1.0 + atk_pct / 100.0) if not is_zero_approx(atk_pct) else 1.0
+	offense *= atk_mul
+	var def_pct: float = sheet.total("defense_pct")
+	var def_mul: float = (1.0 + def_pct / 100.0) if not is_zero_approx(def_pct) else 1.0
+	defense *= def_mul
+
+	var d: Dictionary = gd.attributes().derived
+	var eff_cc: float = sheet.effective("can_cot", c)
+	var kh_pct_mul: float = sheet.mult("khi_huyet_pct")
+	var ll_pct_mul: float = sheet.mult("linh_luc_pct")
+	var kh: float = maxf(1.0, eff_cc * float(d.khi_huyet_per_can_cot) * float(realm.khi_huyet_mult) * stage_mult * kh_pct_mul)
+	var ll: float = float(realm.linh_luc_base) * stage_mult * tech_p * ll_pct_mul
+	var has_cap4: bool = c.has_capability(4)
+	if has_cap4:
+		ll += float(d.linh_luc_conversion) * kh
+	defense += kh * float(cfg.khi_huyet_weight)
+	offense += ll * float(cfg.linh_luc_weight)
+
+	var total: float = offense + defense
+	if c.vitality < 1.0:
+		total *= maxf(c.vitality, float(combat_cfg.duel.injured_power_floor))
+	if c.is_beast:
+		total *= float(combat_cfg.beast.power_mult)
+
+	var prof: Dictionary = {}
+	if not has_overflow and c.beasts.is_empty() and not has_cap4 and not c.has_capability(25):
+		prof = {
+			"has_main": has_main,
+			"tech_p": tech_p,
+			"art_atks": art_atks,
+			"art_defs": art_defs,
+			"atk_mul": atk_mul,
+			"def_mul": def_mul,
+			"eff_cc": eff_cc,
+			"kh_pct_mul": kh_pct_mul,
+			"ll_pct_mul": ll_pct_mul,
+		}
+	return {"total": total, "profile": prof}
+
+
+## Exact arithmetic evaluation of a cached stage/realm-invariant power profile at [param realm_index], [param stage], [param vitality].
+static func eval_profile(prof: Dictionary, realm_index: int, stage: int, vitality: float, is_beast: bool, gd: GameData) -> float:
+	var combat_cfg: Dictionary = gd.combat()
+	var cfg: Dictionary = combat_cfg.power
+	var realm: Dictionary = gd.realm(realm_index)
+	var stage_mult: float = Ladder.stage_mult(gd, stage)
+	var base: float = float(realm.power_base) * stage_mult
+	var offense: float = base * float(cfg.base_offense_share)
+	var defense: float = base * float(cfg.base_defense_share)
+	var tech_p: float = float(prof.tech_p)
+	if bool(prof.has_main):
+		offense += base * float(cfg.cong_phap_share) * tech_p
+	for a_v in prof.art_atks as PackedFloat64Array:
+		offense += a_v
+	for d_v in prof.art_defs as PackedFloat64Array:
+		defense += d_v
+	offense *= float(prof.atk_mul)
+	defense *= float(prof.def_mul)
+	var d: Dictionary = gd.attributes().derived
+	var kh: float = maxf(1.0, float(prof.eff_cc) * float(d.khi_huyet_per_can_cot) * float(realm.khi_huyet_mult) * stage_mult * float(prof.kh_pct_mul))
+	var ll: float = float(realm.linh_luc_base) * stage_mult * tech_p * float(prof.ll_pct_mul)
+	defense += kh * float(cfg.khi_huyet_weight)
+	offense += ll * float(cfg.linh_luc_weight)
+	var total: float = offense + defense
+	if vitality < 1.0:
+		total *= maxf(vitality, float(combat_cfg.duel.injured_power_floor))
+	if is_beast:
+		total *= float(combat_cfg.beast.power_mult)
+	return total
+
+
+## Fast numeric-only chiến lực computation with identical arithmetic to [method compute]
+## (no Breakdown objects or formatted lines). Used by BuildGenerator.power_of during world ticks.
+static func compute_total(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet) -> float:
+	var combat_cfg: Dictionary = gd.combat()
+	var cfg: Dictionary = combat_cfg.power
+	var realm: Dictionary = gd.realm(c.realm_index)
+	var stage_mult: float = Ladder.stage_mult(gd, c.stage)
+	var base: float = float(realm.power_base) * stage_mult
+
+	var offense: float = base * float(cfg.base_offense_share)
+	var defense: float = base * float(cfg.base_defense_share)
+
+	var main: Dictionary = CongPhap.main_entry(c)
+	var ngo: float = sheet.effective("ngo_tinh", c)
+	var tech_p: float = CongPhap.tech_power(c, gd, ngo)
+	if not main.is_empty():
+		offense += base * float(cfg.cong_phap_share) * tech_p
+
+	if db != null and not c.equipped.is_empty():
+		var control: Dictionary = sheet._cached_control as Dictionary if sheet._cached_control is Dictionary else controlled(c, gd, db, sheet)
+		if not control.used.is_empty():
+			for n in artifact_numbers(c, gd, db, sheet, control):
+				var atk: float = float(n.attack)
+				var dfn: float = float(n.defense)
+				if atk > 0.0:
+					offense += atk
+				if dfn > 0.0:
+					defense += dfn
+	if db != null and not c.beasts.is_empty():
+		for b in BeastKeeper.power_shares(c, gd, db):
+			offense += float(b.power)
+
+	var atk_pct: float = sheet.total("attack_pct")
+	if not is_zero_approx(atk_pct):
+		offense *= 1.0 + atk_pct / 100.0
+	var def_pct: float = sheet.total("defense_pct")
+	if not is_zero_approx(def_pct):
+		defense *= 1.0 + def_pct / 100.0
+
+	var d: Dictionary = gd.attributes().derived
+	var kh: float = maxf(1.0, sheet.effective("can_cot", c) * float(d.khi_huyet_per_can_cot) * float(realm.khi_huyet_mult) * stage_mult * sheet.mult("khi_huyet_pct"))
+	var ll: float = float(realm.linh_luc_base) * stage_mult * tech_p * sheet.mult("linh_luc_pct")
+	if c.has_capability(4):
+		ll += float(d.linh_luc_conversion) * kh
+	defense += kh * float(cfg.khi_huyet_weight)
+	offense += ll * float(cfg.linh_luc_weight)
+
+	var total: float = offense + defense
+	if c.vitality < 1.0:
+		total *= maxf(c.vitality, float(combat_cfg.duel.injured_power_floor))
+	if c.is_beast:
+		total *= float(combat_cfg.beast.power_mult)
+	return total
+
+
 ## Splits the equipped pieces into those that count and those that do not (item-database.md rule 11). No piece costs
 ## thần thức: every piece in a base slot counts, and extra pieces count in equip order up to the extra-slot count
 ## (thần thức adds slots); a piece past it adds nothing. Under the one-treasure keystone (`single_artifact`) the base
@@ -76,6 +242,7 @@ static func controlled(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet
 	var single: bool = sheet.has_flag("single_artifact")
 	var slots: Dictionary = EquipSlots.assign(c, gd, db, sheet)
 	var extra_seen: bool = false
+	var extra_used: int = 0
 	for item_id in c.equipped:
 		if not slots.slot_of.has(item_id):
 			continue
@@ -83,10 +250,12 @@ static func controlled(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet
 		if slots.unslotted.has(item_id) or (single and extra and extra_seen):
 			overflow.append(item_id)
 			continue
-		extra_seen = extra_seen or extra
+		if extra:
+			extra_seen = true
+			extra_used += 1
 		used.append(item_id)
 	return {"used": used, "overflow": overflow, "slot_of": slots.slot_of, "limit": slots.limit,
-		"extra_used": used.filter(func(id): return slots.slot_of[id] == EquipSlots.EXTRA).size()}
+		"extra_used": extra_used}
 
 
 ## The attack and defence of each artifact [param c] controls, as built: the piece's numbers with its own
@@ -135,7 +304,11 @@ static func duel(power_a: float, power_b: float, khi_van_a: float, khi_van_b: fl
 static func _pair_count(c: Character, db: WorldDB, base: String) -> int:
 	if db == null or base == "":
 		return 0
-	return c.equipped.filter(func(id): return str(db.get_record("items", id).get("base", "")) == base).size()
+	var n: int = 0
+	for id in c.equipped:
+		if str(db.get_record("items", id).get("base", "")) == base:
+			n += 1
+	return n
 
 
 ## A stat summed over a piece's affixes and unscoped named modifiers.

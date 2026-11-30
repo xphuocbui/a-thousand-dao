@@ -146,6 +146,8 @@ static func evaluate(cond: Dictionary, env: Dictionary, gd: GameData, db: WorldD
 			return false
 		"linh_thach_min":
 			var p: Dictionary = _person(cond, env, db, "root")
+			if not p.is_empty() and db != null:
+				db.sync_purse(str(p.get("id", "")))
 			return not p.is_empty() and float(p.get("linh_thach", 0.0)) >= float(cond.get("value", 0.0))
 		"place_kind":
 			var pl: Dictionary = Dictionary(env.get("place", {}))
@@ -350,6 +352,8 @@ static func render_text(raw_text: Variant, subs: Dictionary, seed_key: String = 
 	else:
 		chosen = str(raw_text) if raw_text != null else ""
 	var out: String = chosen
+	if out == "" or not out.contains("{"):
+		return out
 	for k in subs:
 		var ks: String = str(k)
 		var token: String = ks if (ks.begins_with("{") and ks.ends_with("}")) else ("{%s}" % ks)

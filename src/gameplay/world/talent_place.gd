@@ -17,6 +17,22 @@ extends RefCounted
 ## [/codeblock]
 
 const RECORD := "w_talent"
+## Per-world cache of each person's n_eff (base elements + innate variants, clamped to n_cap; immutable after birth).
+static var _n_eff_cache: Dictionary = {}   # db_id -> {pid: int}
+## Per-GameData flat curve LUT: gd_id -> PackedFloat64Array[ (n_cap+1) * realm_count * 4 ]
+static var _curve_lut_cache: Dictionary = {}
+## Per-world place stacked-density cache: db_id -> {place_id: float}, invalidated when ProvinceBuildings.project runs.
+static var _place_q_world: Dictionary = {}
+
+
+static func invalidate_place_q(db: WorldDB, place_id: String = "") -> void:
+	var db_id: int = db.get_instance_id()
+	if place_id == "":
+		_place_q_world.erase(db_id)
+	else:
+		var sub: Variant = _place_q_world.get(db_id)
+		if sub is Dictionary:
+			(sub as Dictionary).erase(place_id)
 
 
 static func _cfg(gd: GameData) -> Dictionary:
@@ -73,25 +89,186 @@ static func s_of(gd: GameData, raw_i: float, mean_raw: float) -> float:
 	return clampf(pow(maxf(raw_i, 1e-9) / mean_raw, g), float(c.get("talent_min", 0.5)), float(c.get("talent_max", 2.0)))
 
 
+## Builds a season-scoped cache dictionary for [method mult_fast] and [method recompute], hoisting
+## all static GameData lookups and sect-seat densities once instead of repeating them 5,000+ times.
+static func season_ctx(gd: GameData, db: WorldDB, q_cache: Dictionary) -> Dictionary:
+	var c: Dictionary = _cfg(gd)
+	var attr: Dictionary = gd.attributes()
+	var n_cap: int = int(attr.linh_can.n_cap)
+	var gid: int = gd.get_instance_id()
+	var lut_v: Variant = _curve_lut_cache.get(gid)
+	var curve_lut: PackedFloat64Array
+	var r_count: int = gd.realms().size()
+	var innate_vars: Dictionary = {}
+	for vdef in gd.variant_defs():
+		if str(vdef.get("origin", "")) == "innate":
+			innate_vars[str(vdef.id)] = true
+	if lut_v != null:
+		curve_lut = lut_v as PackedFloat64Array
+	else:
+		var elem_curve: Dictionary = attr.element_count_curve
+		curve_lut = PackedFloat64Array()
+		curve_lut.resize((n_cap + 1) * r_count * 4)
+		for ni in n_cap + 1:
+			var cn: Dictionary = elem_curve.get(str(ni), {})
+			for ri in r_count:
+				var groups: Array = gd.realm(ri).stage_curve_groups
+				var gmax: int = groups.size() - 1
+				for si in 4:
+					var grp: String = str(groups[mini(si, gmax)])
+					curve_lut[(ni * r_count + ri) * 4 + si] = float(cn.get(grp, 1.0))
+		_curve_lut_cache[gid] = curve_lut
+	var sect_seat: Dictionary = {}
+	for s in db.all("sects"):
+		var seat: String = str(s.get("hq_place_id", ""))
+		if seat != "":
+			sect_seat[str(s.id)] = seat
+	var db_id: int = db.get_instance_id()
+	var ne_map: Variant = _n_eff_cache.get(db_id)
+	if ne_map == null:
+		ne_map = {}
+		_n_eff_cache[db_id] = ne_map
+	var pq_map: Variant = _place_q_world.get(db_id)
+	if pq_map == null:
+		pq_map = {}
+		_place_q_world[db_id] = pq_map
+	var means: Dictionary = db.get_record("world", RECORD)
+	var mean_raw: float = float(means.get("mean_raw", 1.0)) if not means.is_empty() else 1.0
+	var mean_s: float = float(means.get("mean_s", 1.0)) if not means.is_empty() else 1.0
+	var gamma: float = float(c.get("talent_gamma", 0.5))
+	return {
+		"gd": gd,
+		"db": db,
+		"q_cache": pq_map,
+		"n_cap": n_cap,
+		"r_count": r_count,
+		"curve_lut": curve_lut,
+		"innate_vars": innate_vars,
+		"n_eff_map": ne_map,
+		"sect_seat": sect_seat,
+		"gamma": gamma,
+		"is_sqrt": absf(gamma - 0.5) < 1e-9,
+		"m_lo": float(c.get("talent_min", 0.5)),
+		"m_hi": float(c.get("talent_max", 2.0)),
+		"has_means": not means.is_empty(),
+		"mean_raw": mean_raw,
+		"inv_mean_raw": 1.0 / mean_raw if mean_raw > 0.0 else 1.0,
+		"mean_s": mean_s,
+		"inv_mean_s": 1.0 / mean_s if mean_s > 0.0 else 1.0,
+	}
+
+
+static func _root_factor_ctx(ctx: Dictionary, p: Dictionary) -> float:
+	var pid: String = str(p.id)
+	var ne_map: Dictionary = ctx.n_eff_map
+	var nv: Variant = ne_map.get(pid)
+	var n: int
+	if nv != null:
+		n = int(nv)
+	else:
+		n = 0
+		var lc_v: Variant = p.get("linh_can", null)
+		if lc_v is Dictionary:
+			var lc: Dictionary = lc_v
+			var els_v: Variant = lc.get("elements", null)
+			if els_v is Dictionary:
+				n = (els_v as Dictionary).size()
+			var vars_v: Variant = lc.get("variants", null)
+			if vars_v is Dictionary and not (vars_v as Dictionary).is_empty():
+				var innate: Dictionary = ctx.innate_vars
+				for v in (vars_v as Dictionary):
+					if innate.has(str(v)):
+						n += 1
+		var n_cap: int = int(ctx.n_cap)
+		if n > n_cap:
+			n = n_cap
+		ne_map[pid] = n
+	var r_idx: int = int(p.get("realm_index", 0))
+	var st: int = clampi(int(p.get("stage", 0)), 0, 3)
+	return (ctx.curve_lut as PackedFloat64Array)[(n * int(ctx.r_count) + r_idx) * 4 + st]
+
+
+static func _place_q_ctx(ctx: Dictionary, p: Dictionary) -> float:
+	var sid: String = str(p.get("sect_id", ""))
+	var pid: String
+	if sid != "":
+		var seat: Variant = (ctx.sect_seat as Dictionary).get(sid)
+		pid = str(seat) if seat != null else str(p.get("location_id", ""))
+	else:
+		pid = str(p.get("location_id", ""))
+	var cache: Dictionary = ctx.q_cache
+	var hit: Variant = cache.get(pid)
+	if hit != null:
+		return float(hit)
+	var q: float = 1.0
+	var db: WorldDB = ctx.db
+	if pid != "" and db.has_record("places", pid):
+		var place: Dictionary = db.get_record("places", pid)
+		var d4: float = float(place.get("density", 1.0))
+		var qi_v: Variant = place.get("qi", null)
+		if qi_v is Dictionary and not (qi_v as Dictionary).is_empty():
+			q = float(LandQi.stacked_density(ctx.gd, null, qi_v as Dictionary, d4, 0.0).total)
+		else:
+			q = d4
+	cache[pid] = q
+	return q
+
+
 ## Spring: recomputes mean_raw and mean(s) over living non-beast NPCs and stores them in the world record. With no
 ## such NPC both are 1 (every m_i is 1). Returns {mean_raw, mean_s, n}.
-static func recompute(gd: GameData, db: WorldDB, cache: Dictionary) -> Dictionary:
-	var raws: Array = []
-	for p in db.living():
+static func recompute(gd: GameData, db: WorldDB, cache: Dictionary, living_list: Variant = null) -> Dictionary:
+	var ctx: Dictionary = season_ctx(gd, db, cache)
+	var people: Array = living_list if living_list is Array else db.living()
+	var raws := PackedFloat64Array()
+	var sum_r: float = 0.0
+	for p in people:
 		if bool(p.get("alive", false)) and not bool(p.get("is_beast", false)) and not bool(p.get("is_player", false)):
-			raws.append(raw(gd, db, p, cache))
-	var out := {"id": RECORD, "mean_raw": 1.0, "mean_s": 1.0, "n": raws.size()}
-	if not raws.is_empty():
-		var sum_r: float = 0.0
-		for r in raws:
-			sum_r += float(r)
-		out.mean_raw = sum_r / float(raws.size())
+			var rv: float = _root_factor_ctx(ctx, p) * maxf(_place_q_ctx(ctx, p), 0.1)
+			raws.append(rv)
+			sum_r += rv
+	var n: int = raws.size()
+	var out := {"id": RECORD, "mean_raw": 1.0, "mean_s": 1.0, "n": n}
+	if n > 0:
+		var mean_r: float = sum_r / float(n)
+		out.mean_raw = mean_r
+		var g: float = float(ctx.gamma)
+		var m_lo: float = float(ctx.m_lo)
+		var m_hi: float = float(ctx.m_hi)
+		var inv_mr: float = 1.0 / mean_r if mean_r > 0.0 else 1.0
+		var is_sq: bool = bool(ctx.is_sqrt)
 		var sum_s: float = 0.0
-		for r in raws:
-			sum_s += s_of(gd, float(r), float(out.mean_raw))
-		out.mean_s = maxf(sum_s / float(raws.size()), 1e-9)
+		if g <= 0.0 or mean_r <= 0.0:
+			sum_s = float(n)
+		elif is_sq:
+			for i in n:
+				sum_s += clampf(sqrt(maxf(raws[i], 1e-9) * inv_mr), m_lo, m_hi)
+		else:
+			for i in n:
+				sum_s += clampf(pow(maxf(raws[i], 1e-9) * inv_mr, g), m_lo, m_hi)
+		out.mean_s = maxf(sum_s / float(n), 1e-9)
 	db.put("world", out)
 	return out
+
+
+## Fast-path m_i using a prebuilt [method season_ctx] (exact same formula as [method mult]).
+static func mult_fast(ctx: Dictionary, p: Dictionary) -> float:
+	if bool(p.get("is_beast", false)):
+		return 1.0
+	if not bool(ctx.has_means):
+		var m_rec: Dictionary = recompute(ctx.gd, ctx.db, ctx.q_cache)
+		ctx["has_means"] = true
+		ctx["mean_raw"] = float(m_rec.mean_raw)
+		ctx["inv_mean_raw"] = 1.0 / float(m_rec.mean_raw) if float(m_rec.mean_raw) > 0.0 else 1.0
+		ctx["mean_s"] = float(m_rec.mean_s)
+		ctx["inv_mean_s"] = 1.0 / float(m_rec.mean_s) if float(m_rec.mean_s) > 0.0 else 1.0
+	var g: float = float(ctx.gamma)
+	var mean_r: float = float(ctx.mean_raw)
+	if g <= 0.0 or mean_r <= 0.0:
+		return float(ctx.inv_mean_s)
+	var raw_i: float = _root_factor_ctx(ctx, p) * maxf(_place_q_ctx(ctx, p), 0.1)
+	var ratio: float = maxf(raw_i, 1e-9) * float(ctx.inv_mean_raw)
+	var s_i: float = clampf(sqrt(ratio) if bool(ctx.is_sqrt) else pow(ratio, g), float(ctx.m_lo), float(ctx.m_hi))
+	return s_i * float(ctx.inv_mean_s)
 
 
 ## m_i for the NPC record [param p]: s_i / mean(s) with this year's means (computed now if the world has none yet);

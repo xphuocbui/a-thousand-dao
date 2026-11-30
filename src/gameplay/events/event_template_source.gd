@@ -22,12 +22,101 @@ const _EventConditions = preload("res://src/gameplay/events/event_conditions.gd"
 var _gd: GameData
 var _db: WorldDB
 var _builds: BuildGenerator
+var _npc_capable_cache: Array = []
+var _npc_capable_built: bool = false
+var _season_cache_active: bool = false
+var _season_by_sect_built: bool = false
+var _season_known_built: bool = false
+var _season_by_sect: Dictionary = {}
+var _season_known: Array = []
+var _season_cast_by_key: Dictionary = {}
 
 
 func _init(gd: GameData, db: WorldDB, builds: BuildGenerator) -> void:
 	_gd = gd
 	_db = db
 	_builds = builds
+
+
+## Prebuilds O(1) sect/known/cast indexes for the NPC seasonal event pass so _bind_npc never scans 5,000+ people.
+func begin_npc_season_cache() -> void:
+	_season_by_sect = {}
+	_season_known = []
+	_season_cast_by_key = {}
+	_season_by_sect_built = true
+	_season_known_built = true
+	if _db == null:
+		_season_cache_active = true
+		return
+	for p in _db.living():
+		if not bool(p.get("alive", false)) or bool(p.get("is_beast", false)):
+			continue
+		var sid: String = str(p.get("sect_id", ""))
+		if sid != "":
+			var slist: Variant = _season_by_sect.get(sid)
+			if slist == null:
+				_season_by_sect[sid] = [p]
+			else:
+				(slist as Array).append(p)
+		var pid: String = str(p.get("id", ""))
+		if bool(p.get("met_player", false)) or int(p.get("attitude", 0)) != 0 or _db.has_events(pid):
+			_season_known.append(p)
+		var ck: String = str(p.get("cast_key", ""))
+		if ck != "":
+			_season_cast_by_key[ck] = p
+	_season_cache_active = true
+
+
+## Sets prebuilt seasonal lookup indexes (passing empty by_sect/known defers building them lazily until first needed).
+func set_npc_season_cache(by_sect: Dictionary, known: Array, cast_by_key: Dictionary, lazy_sect_known: bool = false) -> void:
+	_season_by_sect = by_sect
+	_season_known = known
+	_season_cast_by_key = cast_by_key
+	_season_by_sect_built = not lazy_sect_known
+	_season_known_built = not lazy_sect_known
+	_season_cache_active = true
+
+
+func _ensure_season_by_sect() -> void:
+	if _season_by_sect_built:
+		return
+	_season_by_sect = {}
+	if _db != null:
+		for p in _db.living_raw():
+			if not bool(p.get("alive", false)) or bool(p.get("is_beast", false)):
+				continue
+			var sid: String = str(p.get("sect_id", ""))
+			if sid != "":
+				var slist: Variant = _season_by_sect.get(sid)
+				if slist == null:
+					_season_by_sect[sid] = [p]
+				else:
+					(slist as Array).append(p)
+	_season_by_sect_built = true
+
+
+func _ensure_season_known() -> void:
+	if _season_known_built:
+		return
+	_season_known = []
+	if _db != null:
+		for p in _db.living_raw():
+			if not bool(p.get("alive", false)) or bool(p.get("is_beast", false)):
+				continue
+			var pid: String = str(p.id)
+			if bool(p.get("met_player", false)) or int(p.get("attitude", 0)) != 0 or _db.has_events(pid):
+				_season_known.append(p)
+	_season_known_built = true
+
+
+## Clears the seasonal NPC lookup cache at the end of run_npc_season.
+func end_npc_season_cache() -> void:
+	_season_cache_active = false
+	_season_by_sect_built = false
+	_season_known_built = false
+	_season_by_sect = {}
+	_season_known = []
+	_season_cast_by_key = {}
 
 
 ## Returns all templates combined across [code]events_templates.json[/code],
@@ -106,8 +195,15 @@ func hook_templates(hook_id: String, include_templates_file: bool = true) -> Arr
 
 ## Returns all NPC-capable pulse templates ([code]npc_capable == true[/code], [code]kind == "pulse"[/code]).
 func npc_capable_templates() -> Array:
-	return pulse_templates(true).filter(func(t):
-		return bool(t.get("npc_capable", false)) or (typeof(t.get("npc")) == TYPE_BOOL and bool(t.get("npc"))))
+	if _npc_capable_built:
+		return _npc_capable_cache
+	var out: Array = []
+	for t in pulse_templates(true):
+		if bool(t.get("npc_capable", false)) or (typeof(t.get("npc")) == TYPE_BOOL and bool(t.get("npc"))):
+			out.append(t)
+	_npc_capable_cache = out
+	_npc_capable_built = true
+	return _npc_capable_cache
 
 
 ## Builds an [EventConditions] evaluation environment dictionary from an [EventContext] [param ctx]
@@ -161,39 +257,43 @@ func eligible(ctx: Dictionary) -> Array:
 ## Checks whether one template record [param t] passes place, legacy requirement, condition AST,
 ## and positive effective weight checks for [param ctx] / [param env].
 func is_template_eligible(t: Dictionary, ctx: Dictionary, env: Dictionary, ptype: String = "", pkind: String = "") -> bool:
+	return eligible_weight(t, ctx, env, ptype, pkind) > 0.0
+
+
+## Returns the positive effective weight of [param t] if eligible, or 0.0 when ineligible.
+func eligible_weight(t: Dictionary, ctx: Dictionary, env: Dictionary, ptype: String = "", pkind: String = "") -> float:
 	var pk_now: String = pkind if pkind != "" else _EventConditions.place_kind_of(Dictionary(env.get("place", {})), _gd)
 	var pt_now: String = ptype if ptype != "" else str(Dictionary(ctx.get("place", {})).get("type", ""))
 	if t.has("place_kinds") and t.place_kinds is Array and not (t.place_kinds as Array).is_empty():
 		var pks: Array = t.place_kinds as Array
 		if not (pks.has("any") or pks.has(pk_now) or (pt_now != "" and pks.has(pt_now))):
-			return false
+			return 0.0
 	elif t.has("place_types") and t.place_types is Array and not (t.place_types as Array).is_empty():
 		var pts: Array = t.place_types as Array
 		if not (pts.has("any") or pts.has(pt_now) or pts.has(pk_now)):
-			return false
+			return 0.0
 	var sect_id: String = str(Dictionary(ctx.get("sect", {})).get("id", Dictionary(env.get("root", {})).get("sect_id", "")))
 	if bool(t.get("requires_sect", false)) and sect_id == "":
-		return false
+		return 0.0
 	var realm_idx: int = int(Dictionary(ctx.get("player", {})).get("realm_index", Dictionary(env.get("root", {})).get("realm_index", 0)))
 	if int(t.get("requires_realm_min", 0)) > realm_idx:
-		return false
+		return 0.0
 	if bool(t.get("requires_edge", false)) and not (bool(ctx.get("edge", false)) and int(ctx.get("co_duyen_left", 0)) > 0):
-		return false
+		return 0.0
 	if bool(t.get("requires_bottleneck", false)) and not bool(Dictionary(ctx.get("player", {})).get("at_bottleneck", false)):
-		return false
+		return 0.0
 	if float(t.get("requires_tam_ma", 0)) > float(Dictionary(ctx.get("player", {})).get("tam_ma", Dictionary(env.get("root", {})).get("tam_ma", 0.0))):
-		return false
+		return 0.0
 	if bool(t.get("requires_past_ties", false)):
 		if int(ctx.get("recognition_left", 0)) <= 0:
-			return false
+			return 0.0
 		if not _has_living_past_tie(ctx):
-			return false
+			return 0.0
 	if t.has("conditions") and t.conditions is Dictionary and not (t.conditions as Dictionary).is_empty():
 		if not _EventConditions.evaluate(t.conditions as Dictionary, env, _gd, _db):
-			return false
-	if _EventConditions.effective_weight(t, env, _gd, _db) <= 0.0:
-		return false
-	return true
+			return 0.0
+	var w: float = _EventConditions.effective_weight(t, env, _gd, _db)
+	return w if w > 0.0 else 0.0
 
 
 ## Returns authored [code]on_talk[/code] scene templates from [code]events_templates.json[/code]
@@ -298,10 +398,11 @@ func fill_template(
 	npc_id: String,
 	rng: RandomNumberGenerator,
 	extra_subs: Dictionary = {},
-	story_rec: Dictionary = {}
+	story_rec: Dictionary = {},
+	env_opt: Dictionary = {}
 ) -> Dictionary:
 	var npc: Dictionary = _db.get_record("people", npc_id) if (_db != null and npc_id != "") else {}
-	var env: Dictionary = env_from_ctx(ctx, npc, story_rec)
+	var env: Dictionary = env_opt if not env_opt.is_empty() else env_from_ctx(ctx, npc, story_rec)
 	var root_id: String = str(Dictionary(ctx.get("player", {})).get("id", ""))
 	var root_name: String = str(Dictionary(ctx.get("player", {})).get("name", ""))
 	var root_realm: String = str(Dictionary(ctx.get("player", {})).get("realm", ""))
@@ -464,19 +565,47 @@ func _bind_npc(spec: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator, bo
 		"existing_sect", "sect_mate":
 			if sect_id == "":
 				return "!"
-			var mates: Array = _db.find("people", func(p):
-				return bool(p.get("alive", false)) and str(p.get("id", "")) != root_id and not bool(p.get("is_beast", false)) and str(p.get("sect_id", "")) == sect_id)
+			var mates: Array = []
+			if _season_cache_active:
+				_ensure_season_by_sect()
+				for p in _season_by_sect.get(sect_id, []):
+					if bool(p.get("alive", false)) and str(p.get("id", "")) != root_id:
+						mates.append(p)
+			else:
+				for p in _db.living():
+					if bool(p.get("alive", false)) and str(p.get("id", "")) != root_id and not bool(p.get("is_beast", false)) and str(p.get("sect_id", "")) == sect_id:
+						mates.append(p)
 			return str(RngUtils.pick(rng, mates).id) if not mates.is_empty() else "!"
 		"existing_any", "known":
-			var known: Array = _db.find("people", func(p):
-				if not bool(p.get("alive", false)) or str(p.get("id", "")) == root_id or bool(p.get("is_beast", false)):
-					return false
-				if bool(p.get("met_player", false)) or int(p.get("attitude", 0)) != 0:
-					return true
-				return not _db.events_of(str(p.id)).is_empty())
-			if known.is_empty():
-				return "!"
-			var pick: Dictionary = RngUtils.pick(rng, known)
+			var pick: Dictionary = {}
+			if _season_cache_active:
+				_ensure_season_known()
+				var kn_n: int = _season_known.size()
+				if kn_n == 0:
+					return "!"
+				# Fast O(1) uniform pick from seasonal cache when root_id isn't hit; fallback to filtered array if needed
+				var idx: int = rng.randi_range(0, kn_n - 1)
+				var cand: Dictionary = _season_known[idx]
+				if bool(cand.get("alive", false)) and str(cand.get("id", "")) != root_id:
+					pick = cand
+				else:
+					var known_f: Array = []
+					for p in _season_known:
+						if bool(p.get("alive", false)) and str(p.get("id", "")) != root_id:
+							known_f.append(p)
+					if known_f.is_empty():
+						return "!"
+					pick = RngUtils.pick(rng, known_f)
+			else:
+				var known: Array = []
+				for p in _db.living():
+					if not bool(p.get("alive", false)) or str(p.get("id", "")) == root_id or bool(p.get("is_beast", false)):
+						continue
+					if bool(p.get("met_player", false)) or int(p.get("attitude", 0)) != 0 or _db.has_events(str(p.id)):
+						known.append(p)
+				if known.is_empty():
+					return "!"
+				pick = RngUtils.pick(rng, known)
 			if mode == "existing_any" and place_id != "":
 				pick["location_id"] = place_id
 				_db.mark_hook_dirty(str(pick.id))   # NPC Relationships rule 15a: a đạo lữ may have moved
@@ -493,6 +622,11 @@ func _bind_npc(spec: Dictionary, ctx: Dictionary, rng: RandomNumberGenerator, bo
 		"cast_key":
 			var ck: String = str(spec.get("key", spec.get("cast_key", "")))
 			if ck == "":
+				return "!"
+			if _season_cache_active:
+				var cp: Variant = _season_cast_by_key.get(ck)
+				if cp is Dictionary and bool((cp as Dictionary).get("alive", false)) and str((cp as Dictionary).get("id", "")) != root_id:
+					return str((cp as Dictionary).id)
 				return "!"
 			for p in _db.living():
 				if str(p.get("cast_key", "")) == ck and bool(p.get("alive", false)) and str(p.get("id", "")) != root_id:
@@ -555,6 +689,8 @@ func _amounts(effects: Array, ctx: Dictionary, rng: RandomNumberGenerator) -> Ar
 func _history_line(npc_id: String) -> String:
 	if npc_id == "" or _db == null:
 		return ""
+	if not _db.has_events(npc_id):
+		return "sống ẩn dật"
 	var events: Array = _db.events_of(npc_id).filter(func(e):
 		return str(e.get("type", "")) != "hidden" and not bool(Dictionary(e.get("data", {})).get("secret", false)))
 	if events.is_empty():

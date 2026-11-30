@@ -237,8 +237,16 @@ static func fill_claims(gd: GameData, sects_in_order: Array, claims: Dictionary,
 		pids[i] = _person_id(p)
 		lcs[i] = _person_lc(p)
 		tps[i] = _person_tp(p)
+	var c: Dictionary = cfg(gd)
+	var min_p: float = float(c.get("admit_min", 30))
+	var var_bonus: float = float(c.get("variant_bonus", 100))
+	var kin_bonus: float = float(c.get("kin_bonus", 1000))
+	var home_bonus: float = float(c.get("home_bonus", 500))
+	var has_home: bool = home_fn.is_valid()
+	var has_kin: bool = kin_fn.is_valid()
 	var admitted: Dictionary = {}
-	var taken: Dictionary = {}
+	var taken := PackedByteArray()
+	taken.resize(n)
 	for s in sects_in_order:
 		var sect: Dictionary = s
 		var sid: String = str(sect.get("id", sect.get("key", "")))
@@ -247,30 +255,75 @@ static func fill_claims(gd: GameData, sects_in_order: Array, claims: Dictionary,
 		var want: int = int(claims.get(sid, 0))
 		if want <= 0:
 			continue
+		var elems: Array = elements_of(gd, sect)
+		var no_lean: bool = elems.is_empty()
+		var bases: Array = []
+		var vars: Array = []
+		if not no_lean:
+			for id_e in elems:
+				var es: String = str(id_e)
+				if not gd.element(es).is_empty():
+					bases.append(es)
+				elif not gd.variant(es).is_empty():
+					vars.append(es)
+		var talent: String = recruit_talent(sect) if no_lean else ""
+		var rec_kin: bool = recruit_kin(sect)
 		var cands: Array = []
 		for i in n:
-			if taken.has(i):
+			if taken[i] == 1:
 				continue
-			if not admits_outer(gd, sect, lcs[i]):
-				continue
-			var is_home: bool = bool(home_fn.call(sect, pool[i])) if home_fn.is_valid() else false
-			var is_kin: bool = bool(kin_fn.call(sect, pool[i])) if kin_fn.is_valid() else false
-			var sc: float = candidate_score(gd, sect, lcs[i], tps[i], is_kin, is_home)
-			cands.append({"idx": i, "score": sc, "pid": pids[i]})
-		cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-			var sa: float = float(a.score)
-			var sb: float = float(b.score)
-			if sa != sb:
-				return sa > sb
-			return str(a.pid) < str(b.pid))
+			var lc_i: LinhCan = lcs[i]
+			var q: float = 0.0
+			if no_lean:
+				q = float(tps[i].get(talent, 0.0)) if talent != "" else 0.0
+			else:
+				if lc_i == null:
+					continue
+				var passed: bool = false
+				var has_v: bool = false
+				var best_v: float = 0.0
+				for v_id in vars:
+					var vs: String = v_id
+					if lc_i.has(vs):
+						var vp: float = lc_i.purity(vs)
+						if vp > 0.0:
+							passed = true
+						if not has_v or vp > best_v:
+							best_v = vp
+							has_v = true
+				var best_b: float = 0.0
+				for b_id in bases:
+					var bs: String = b_id
+					if lc_i.has(bs):
+						var bp: float = lc_i.purity(bs)
+						if bp >= min_p:
+							passed = true
+						if bp > best_b:
+							best_b = bp
+				if not passed:
+					continue
+				q = (var_bonus + best_v) if has_v else best_b
+			var sc: float = q
+			if rec_kin and has_kin and bool(kin_fn.call(sect, pool[i])):
+				sc += kin_bonus
+			if has_home and bool(home_fn.call(sect, pool[i])):
+				sc += home_bonus
+			cands.append([i, sc, pids[i]])
+		if cands.size() > 1:
+			cands.sort_custom(func(a: Array, b: Array) -> bool:
+				var sa: float = float(a[1])
+				var sb: float = float(b[1])
+				if sa != sb:
+					return sa > sb
+				return str(a[2]) < str(b[2]))
 		var take_n: int = mini(want, cands.size())
 		for k in take_n:
-			var idx: int = int(cands[k].idx)
-			taken[idx] = true
+			var idx: int = int(cands[k][0])
+			taken[idx] = 1
 			picked.append(pool[idx])
 	var loose: Array = []
 	for i in n:
-		if not taken.has(i):
+		if taken[i] == 0:
 			loose.append(pool[i])
 	return {"admitted": admitted, "loose": loose}
 

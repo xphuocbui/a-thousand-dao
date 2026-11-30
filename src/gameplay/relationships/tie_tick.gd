@@ -434,11 +434,10 @@ static func hook_pass(gd: GameData, db: WorldDB, season: int, full: bool = false
 	var marked: Array = db.take_hook_dirty()
 	last_counts = [marked.size(), 0, 0]
 	for pid in marked:   # a marked person and their hook partners (whose rows read the person's realm/place)
-		todo[str(pid)] = true
-		for rec in db.ties_of_any(str(pid)):
-			var pin: Dictionary = rec.get("pin", {})
-			if pin.has("su_do") or pin.has("dao_lu"):
-				todo[Ties._other(rec, str(pid))] = true
+		var spid: String = str(pid)
+		todo[spid] = true
+		for rec in db.hook_ties_of(spid):
+			todo[Ties._other(rec, spid)] = true
 	if full or not bool(meta.get("inc", false)):
 		for pid in meta.get("holders", {}):
 			todo[str(pid)] = true
@@ -453,17 +452,63 @@ static func hook_pass(gd: GameData, db: WorldDB, season: int, full: bool = false
 			todo[str(hooks[i].b)] = true
 	last_counts[1] = todo.size()
 	var holders: Dictionary = meta.get("holders", {})
+	var m_pct: float = float(c.master_cult_pct)
+	var d_pct: float = float(c.daolu_cult_pct)
 	for pid in todo:
-		var p: Dictionary = db.get_record("people", str(pid))
+		var spid: String = str(pid)
+		var p: Dictionary = db.get_record("people", spid)
 		if p.is_empty():
 			holders.erase(pid)
 			continue
-		var rows: Array = rows_for(c, db, p)
+		if not bool(p.get("alive", false)):
+			if p.has("tie_rows"):
+				p.erase("tie_rows")
+			holders.erase(pid)
+			continue
+		var p_hooks: Array = db.hook_ties_of(spid)
+		if p_hooks.is_empty():
+			if p.has("tie_rows"):
+				p.erase("tie_rows")
+			holders.erase(pid)
+			continue
+		var p_realm: int = int(p.get("realm_index", 0))
+		var p_loc: String = str(p.get("location_id", ""))
+		var rows: Array = []
+		for rec in p_hooks:
+			var pin: Dictionary = rec.get("pin", {})
+			var ra: String = str(rec.a)
+			var oid: String = str(rec.b) if ra == spid else ra
+			var o: Dictionary = db.get_record("people", oid)
+			if not bool(o.get("alive", false)):
+				continue
+			if pin.has("su_do") and str(pin.su_do) == oid and int(o.get("realm_index", 0)) > p_realm:
+				rows.append({"stat": "cultivation_speed_pct", "value": m_pct, "source": "master", "with": oid})
+			if pin.has("dao_lu") and p_loc != "" and p_loc == str(o.get("location_id", "")):
+				rows.append({"stat": "cultivation_speed_pct", "value": d_pct, "source": "dao_lu", "with": oid})
 		if rows.is_empty():
-			p.erase("tie_rows")
+			if p.has("tie_rows"):
+				p.erase("tie_rows")
 			holders.erase(pid)
 		else:
-			if p.get("tie_rows", []) != rows:   # unchanged rows are not rewritten
+			if rows.size() > 1:
+				rows.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
+					var sx: String = str(x.source)
+					var sy: String = str(y.source)
+					if sx != sy:
+						return sx < sy
+					return str(x.with) < str(y.with))
+			var prev_v: Variant = p.get("tie_rows", null)
+			var changed: bool = true
+			if prev_v is Array:
+				var prev_a: Array = prev_v as Array
+				if prev_a.size() == rows.size():
+					if rows.size() == 1:
+						var r0: Dictionary = rows[0]
+						var p0: Dictionary = prev_a[0]
+						changed = p0.with != r0.with or p0.source != r0.source or float(p0.value) != float(r0.value)
+					else:
+						changed = prev_a != rows
+			if changed:
 				p["tie_rows"] = rows
 			holders[pid] = true
 	meta["holders"] = holders
@@ -475,19 +520,30 @@ static func rows_for(c: Dictionary, db: WorldDB, p: Dictionary) -> Array:
 	if not bool(p.get("alive", false)):
 		return rows
 	var pid: String = str(p.id)
-	for rec in db.ties_of_any(pid):
+	var hooks: Array = db.hook_ties_of(pid)
+	if hooks.is_empty():
+		return rows
+	var p_realm: int = int(p.get("realm_index", 0))
+	var p_loc: String = str(p.get("location_id", ""))
+	var m_pct: float = float(c.master_cult_pct)
+	var d_pct: float = float(c.daolu_cult_pct)
+	for rec in hooks:
 		var pin: Dictionary = rec.get("pin", {})
-		if not (pin.has("su_do") or pin.has("dao_lu")):
-			continue
-		var o: Dictionary = db.get_record("people", Ties._other(rec, pid))
+		var oid: String = Ties._other(rec, pid)
+		var o: Dictionary = db.get_record("people", oid)
 		if not bool(o.get("alive", false)):
 			continue
-		if pin.has("su_do") and str(pin.su_do) == str(o.id) and int(o.get("realm_index", 0)) > int(p.get("realm_index", 0)):
-			rows.append({"stat": "cultivation_speed_pct", "value": float(c.master_cult_pct), "source": "master", "with": str(o.id)})
-		if pin.has("dao_lu") and str(p.get("location_id", "")) != "" and str(p.get("location_id", "")) == str(o.get("location_id", "")):
-			rows.append({"stat": "cultivation_speed_pct", "value": float(c.daolu_cult_pct), "source": "dao_lu", "with": str(o.id)})
+		if pin.has("su_do") and str(pin.su_do) == oid and int(o.get("realm_index", 0)) > p_realm:
+			rows.append({"stat": "cultivation_speed_pct", "value": m_pct, "source": "master", "with": oid})
+		if pin.has("dao_lu") and p_loc != "" and p_loc == str(o.get("location_id", "")):
+			rows.append({"stat": "cultivation_speed_pct", "value": d_pct, "source": "dao_lu", "with": oid})
 	if rows.size() > 1:
-		rows.sort_custom(func(x, y): return [str(x.source), str(x.with)] < [str(y.source), str(y.with)])
+		rows.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
+			var sx: String = str(x.source)
+			var sy: String = str(y.source)
+			if sx != sy:
+				return sx < sy
+			return str(x.with) < str(y.with))
 	return rows
 
 

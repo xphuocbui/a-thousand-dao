@@ -55,6 +55,9 @@ static func link(gd: GameData, db: WorldDB, child: Dictionary, parent: Dictionar
 		if not idx.kids.has(pid):
 			idx.kids[pid] = []
 		idx.kids[pid].append(cid)
+		var ok_cache: Variant = idx.get("_ok_star")
+		if ok_cache is Array and (idx.kids[pid] as Array).size() >= int(idx.get("_ok_cap", 3)):
+			(ok_cache as Array).erase(parent)
 	child["parent_id"] = pid
 	db.note_child(pid, cid)
 	if not keep_name:
@@ -78,33 +81,96 @@ static func _rename_line(gd: GameData, db: WorldDB, p: Dictionary, surname: Stri
 static func index(db: WorldDB) -> Dictionary:
 	var kids := {}
 	var by_region := {}
-	for p in db.living():
+	var place_region: Dictionary = WorldEconomy.place_region_map(db)
+	for p in db.living_raw():
 		if not bool(p.get("alive", true)):
 			continue
 		var par: String = str(p.get("parent_id", ""))
 		if par != "":
-			if not kids.has(par):
-				kids[par] = []
-			kids[par].append(str(p.id))
+			var klist: Variant = kids.get(par)
+			if klist == null:
+				kids[par] = [str(p.id)]
+			else:
+				(klist as Array).append(str(p.id))
 		if bool(p.get("is_beast", false)) or bool(p.get("is_player", false)) or p.has("cast_key"):
 			continue
-		var rid: String = str(db.get_record("places", str(p.get("location_id", ""))).get("region_id", ""))
-		if not by_region.has(rid):
-			by_region[rid] = []
-		by_region[rid].append(p)
+		var rid: String = str(place_region.get(str(p.get("location_id", "")), ""))
+		var rlist: Variant = by_region.get(rid)
+		if rlist == null:
+			by_region[rid] = [p]
+		else:
+			(rlist as Array).append(p)
 	var everyone: Array = []
 	for rid in by_region:
 		everyone.append_array(by_region[rid])
 	return {"kids": kids, "by_region": by_region, "all": everyone}
 
 
+## Fast single-pass index for seasonal births (region == "*" only): skips place_region/by_region and pre-builds _ok_star.
+static func index_star(gd: GameData, db: WorldDB, child_age: float = 16.0) -> Dictionary:
+	var c: Dictionary = cfg(gd)
+	var min_age: float = child_age + float(c.get("parent_age_gap", 18))
+	var cap: int = int(c.get("children_max", 3))
+	var kids := {}
+	var eligible: Array = []
+	for p in db.living_raw():
+		if not bool(p.get("alive", true)):
+			continue
+		var par: String = str(p.get("parent_id", ""))
+		if par != "":
+			var klist: Variant = kids.get(par)
+			if klist == null:
+				kids[par] = [str(p.id)]
+			else:
+				(klist as Array).append(str(p.id))
+		if bool(p.get("is_beast", false)) or bool(p.get("is_player", false)) or p.has("cast_key"):
+			continue
+		if float(p.get("age", 0.0)) >= min_age:
+			eligible.append(p)
+	var ok_s: Array = []
+	for p in eligible:
+		var klist: Variant = kids.get(str(p.id))
+		if klist == null or (klist as Array).size() < cap:
+			ok_s.append(p)
+	return {"kids": kids, "by_region": {}, "all": eligible, "_ok_star": ok_s, "_ok_min_age": min_age, "_ok_cap": cap}
+
+
 ## A parent for a child of [param age] in region [param region] ("*": anywhere, for a birth): at least parent_age_gap older, fewer than
 ## children_max children, picked by [param key] among those eligible ({} when none). [method link] counts the child.
 static func pick_parent(gd: GameData, idx: Dictionary, region: String, age: float, key: String) -> Dictionary:
 	var c: Dictionary = cfg(gd)
-	var gap: float = float(c.get("parent_age_gap", 18))
+	var min_age: float = age + float(c.get("parent_age_gap", 18))
 	var cap: int = int(c.get("children_max", 3))
-	var ok: Array = Array(idx.all if region == "*" else idx.by_region.get(region, [])).filter(func(p): return bool(p.get("alive", true)) and float(p.get("age", 0.0)) >= age + gap and Array(idx.kids.get(str(p.id), [])).size() < cap)
+	if region == "*":
+		var cached_ok: Variant = idx.get("_ok_star")
+		if cached_ok is Array and is_equal_approx(float(idx.get("_ok_min_age", -1.0)), min_age) and int(idx.get("_ok_cap", -1)) == cap:
+			var cok: Array = cached_ok as Array
+			return {} if cok.is_empty() else cok[RngUtils.keyed_index(key, cok.size())]
+		var kids_s: Dictionary = idx.kids
+		var ok_s: Array = []
+		for p in idx.all:
+			if not bool(p.get("alive", true)):
+				continue
+			if float(p.get("age", 0.0)) < min_age:
+				continue
+			var klist: Variant = kids_s.get(str(p.id))
+			if klist == null or (klist as Array).size() < cap:
+				ok_s.append(p)
+		idx["_ok_star"] = ok_s
+		idx["_ok_min_age"] = min_age
+		idx["_ok_cap"] = cap
+		return {} if ok_s.is_empty() else ok_s[RngUtils.keyed_index(key, ok_s.size())]
+	var src: Array = idx.by_region.get(region, [])
+	var kids: Dictionary = idx.kids
+	var ok: Array = []
+	for p in src:
+		if not bool(p.get("alive", true)):
+			continue
+		if float(p.get("age", 0.0)) < min_age:
+			continue
+		var klist: Variant = kids.get(str(p.id))
+		if klist == null or (klist as Array).size() < cap:
+			ok.append(p)
 	if ok.is_empty():
 		return {}
 	return ok[RngUtils.keyed_index(key, ok.size())]

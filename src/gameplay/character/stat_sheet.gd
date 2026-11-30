@@ -49,50 +49,147 @@ var _mods: Dictionary = {}
 ## Scoped lines, in order: {source, stat, value, kind, scope}
 var _scoped: Array = []
 var _gd: GameData = null
+var _units_cache: Dictionary = {}
+## Numeric-only fast mode for CombatPower.compute_total (no Breakdown/source strings; exact integer grid sums).
+var _numeric: bool = false
+var _num_sums: Dictionary = {}
+var _cached_control: Variant = null
+static var _gd_units_cache: Dictionary = {}
+
+
+## Fast numeric-only StatSheet for CombatPower / BuildGenerator.power_of (exact integer-grid totals,
+## zero Breakdown/source dict allocations). Do not use when Breakdown/sources() or breakthrough_chance are needed.
+static func build_numeric(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTree) -> StatSheet:
+	var sheet := StatSheet.new()
+	sheet._gd = gd
+	sheet._numeric = true
+	if gd != null:
+		var gid: int = gd.get_instance_id()
+		if not _gd_units_cache.has(gid):
+			_gd_units_cache[gid] = {}
+		sheet._units_cache = _gd_units_cache[gid]
+	if not c.linh_can.variants.is_empty():
+		for def in gd.variant_defs():
+			if c.linh_can.variants.has(def.id):
+				for line in c.linh_can.variant_lines(gd, str(def.id)):
+					sheet.add_mod_num(str(line.stat), float(line.value))
+	var held_fx: Array = []
+	if tree != null:
+		tree.add_mods_numeric(c, gd, sheet)
+		held_fx = tree.held_effects(c)
+		if not held_fx.is_empty():
+			var lib: Dictionary = gd.file("combat_effects").get("effects", {})
+			for ename in held_fx:
+				var e: Dictionary = lib.get(str(ename).split(" (")[0], {})
+				if e.is_empty() or e.get("not_run"):
+					continue
+				for ln in e.get("lines", []):
+					var sc: Variant = ln.get("scope", null)
+					if sc == null or (sc is Array and (sc as Array).is_empty()):
+						sheet.add_mod_num(str(ln.key), float(ln.value))
+	ProgressionEdges.add_perk_mods(c, gd, sheet)
+	if not c.formations.is_empty():
+		Formations.add_mods(c, gd, sheet, db)
+	if not c.npc_traits.is_empty() and gd.registry.has_file(NpcTraits.FILE):
+		for row in NpcTraits.stat_rows(gd, {"npc_traits": c.npc_traits}, c.linh_can):
+			var sc: Variant = row.get("scope", null)
+			if sc == null or (sc is Array and (sc as Array).is_empty()):
+				sheet.add_mod_num(str(row.stat), float(row.value))
+	if not c.tribulation_buffs.is_empty():
+		sheet._add_tribulation_mods(c)
+	for line in CongPhap.bonus_lines(c, gd, sheet.effective("can_cot", c), sheet.effective("ngo_tinh", c)):
+		sheet.add_mod_num(str(line.stat), float(line.value))
+	if not c.capabilities.is_empty():
+		sheet._add_capability_mods(c)
+	if not c.tie_rows.is_empty():
+		for row in c.tie_rows:
+			sheet.add_mod_num(str(row.stat), float(row.value))
+	if not c.quest_boons.is_empty():
+		sheet._add_quest_boon_mods(c)
+	if not c.interaction_buffs.is_empty():
+		sheet._add_interaction_buff_mods(c)
+	if db != null and c.sect_id != "":
+		sheet._add_hall_mods(c, db)
+	if db != null and not c.equipped.is_empty():
+		var labels: Dictionary = gd.file("character_stat_labels").get("labels", {})
+		var ctrl: Dictionary = CombatPower.controlled(c, gd, db, sheet)
+		sheet._cached_control = ctrl
+		var used: Array = ctrl.used
+		if not used.is_empty():
+			sheet._add_set_lines(gd, db, used, labels)
+			for item_id in used:
+				var art: Dictionary = db.get_record("items", item_id)
+				for line in ItemStats.lines(art):
+					var lst: String = str(line.stat)
+					if not ARTIFACT_LOCAL_STATS.has(lst) and labels.has(lst) and not labels[lst].get("fight_only", false):
+						sheet.add_mod_num(lst, float(line.value))
+	if not held_fx.is_empty():
+		sheet._add_tree_effect_from_list(held_fx)
+	return sheet
+
+
+## Fast integer-grid accumulator for numeric-only sheets (identical quantization to add_mod + _sum).
+func add_mod_num(stat: String, value: float) -> void:
+	var u: float = _units(stat)
+	_num_sums[stat] = int(_num_sums.get(stat, 0)) + int(floorf(value * u + 1e-6))
 
 
 ## Collects all modifiers for [param c]. [param db] resolves item ids; [param tree] may be null.
 static func build(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTree) -> StatSheet:
 	var sheet := StatSheet.new()
 	sheet._gd = gd
+	if gd != null:
+		var gid: int = gd.get_instance_id()
+		if not _gd_units_cache.has(gid):
+			_gd_units_cache[gid] = {}
+		sheet._units_cache = _gd_units_cache[gid]
 	var pair_pct: float = float(gd.attributes().linh_can.pair_bonus_pct)
 	for pair in c.linh_can.generating_pairs(gd):
 		sheet.add_mod("Tương sinh: %s → %s" % [gd.element_name(pair.from), gd.element_name(pair.to)], "cultivation_speed_pct", pair_pct)
-	for def in gd.variant_defs():
-		if c.linh_can.variants.has(def.id):
-			for line in c.linh_can.variant_lines(gd, str(def.id)):
-				sheet.add_mod("Biến dị: %s" % def.name, str(line.stat), float(line.value))
+	if not c.linh_can.variants.is_empty():
+		for def in gd.variant_defs():
+			if c.linh_can.variants.has(def.id):
+				for line in c.linh_can.variant_lines(gd, str(def.id)):
+					sheet.add_mod("Biến dị: %s" % def.name, str(line.stat), float(line.value))
+	var held_fx: Array = []
 	if tree != null:
-		for m in tree.collect_mods(c, gd):
-			sheet.add_mod(m.source, m.stat, m.value, KIND_TREE, m.scope)
-		sheet._add_tree_effect_lines(c, tree)
+		tree.add_mods_to_sheet(c, gd, sheet)
+		held_fx = tree.held_effects(c)
+		if not held_fx.is_empty():
+			sheet._add_tree_effect_lines_list(held_fx)
 	ProgressionEdges.add_perk_mods(c, gd, sheet)
 	Formations.add_mods(c, gd, sheet, db)
 	sheet._add_trait_mods(c)
-	sheet._add_tribulation_mods(c)
+	if not c.tribulation_buffs.is_empty():
+		sheet._add_tribulation_mods(c)
 	# Physique and comprehension may be raised by anything above (including talent tiers), so techniques come after them.
 	for line in CongPhap.bonus_lines(c, gd, sheet.effective("can_cot", c), sheet.effective("ngo_tinh", c)):
 		sheet.add_mod(line.source, line.stat, line.value)
-	sheet._add_capability_mods(c)
-	sheet._add_tie_mods(c)
-	sheet._add_quest_boon_mods(c)
-	sheet._add_interaction_buff_mods(c)
-	if db != null:
+	if not c.capabilities.is_empty():
+		sheet._add_capability_mods(c)
+	if not c.tie_rows.is_empty():
+		sheet._add_tie_mods(c)
+	if not c.quest_boons.is_empty():
+		sheet._add_quest_boon_mods(c)
+	if not c.interaction_buffs.is_empty():
+		sheet._add_interaction_buff_mods(c)
+	if db != null and c.sect_id != "":
 		sheet._add_hall_mods(c, db)
 	# Last, because control is limited by thần thức, which everything above can raise. No affix
 	# touches thần thức, so reading it here is not circular (item-database.md rule 11).
-	if db != null:
+	if db != null and not c.equipped.is_empty():
 		# Named pieces may carry combat keys (art speed, crit) the game does not run yet; they stay on the record.
 		var labels: Dictionary = gd.file("character_stat_labels").get("labels", {})
 		var used: Array = CombatPower.controlled(c, gd, db, sheet).used
-		sheet._add_set_lines(gd, db, used, labels)
-		for item_id in used:
-			var art: Dictionary = db.get_record("items", item_id)
-			for line in ItemStats.lines(art):
-				if not ARTIFACT_LOCAL_STATS.has(line.stat) and labels.has(line.stat) and not labels[line.stat].get("fight_only", false):
-					sheet.add_mod("Pháp bảo: %s" % art.get("name", "?"), line.stat, line.value, KIND_ITEM)
-	if tree != null:
-		sheet._add_tree_effect_from(c, tree)
+		if not used.is_empty():
+			sheet._add_set_lines(gd, db, used, labels)
+			for item_id in used:
+				var art: Dictionary = db.get_record("items", item_id)
+				for line in ItemStats.lines(art):
+					if not ARTIFACT_LOCAL_STATS.has(line.stat) and labels.has(line.stat) and not labels[line.stat].get("fight_only", false):
+						sheet.add_mod("Pháp bảo: %s" % art.get("name", "?"), line.stat, line.value, KIND_ITEM)
+	if not held_fx.is_empty():
+		sheet._add_tree_effect_from_list(held_fx)
 	return sheet
 
 
@@ -100,15 +197,17 @@ static func build(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTree) -> S
 ## worn (counted from the pieces that count under rule 11), as item lines under "Bộ: <name> (n/N)", so the
 ## Breakdown shows the set and its count. The full-set Effect reaches fights through the build file (BuildFileCompiler).
 func _add_set_lines(gd: GameData, db: WorldDB, used: Array, labels: Dictionary) -> void:
-	var data: Dictionary = gd.file("items_sets")
-	if data.get("sets", []).is_empty():
-		return
-	var need: int = int(data.get("constants", {}).get("set_bonus_min_pieces", 2))
 	var worn := {}
 	for item_id in used:
 		var named: String = str(db.get_record("items", item_id).get("named", ""))
 		if named != "":
 			worn[named] = true
+	if worn.is_empty():
+		return
+	var data: Dictionary = gd.file("items_sets")
+	if data.get("sets", []).is_empty():
+		return
+	var need: int = int(data.get("constants", {}).get("set_bonus_min_pieces", 2))
 	for s in data.sets:
 		var n: int = 0
 		for pc in s.pieces:
@@ -212,8 +311,12 @@ func _add_trait_mods(c: Character) -> void:
 ## combat_effects.json "lines"), under the source "Đạo Đồ: <Effect>". An Effect whose host is outside fights
 ## (not_run) adds nothing. ADR-0004 decision 3.
 func _add_tree_effect_lines(c: Character, tree: DaoDoTree) -> void:
+	_add_tree_effect_lines_list(tree.held_effects(c))
+
+
+func _add_tree_effect_lines_list(held_fx: Array) -> void:
 	var lib: Dictionary = _gd.file("combat_effects").get("effects", {})
-	for name in tree.held_effects(c):
+	for name in held_fx:
 		var e: Dictionary = lib.get(str(name).split(" (")[0], {})
 		if e.is_empty() or e.get("not_run"):
 			continue
@@ -224,8 +327,12 @@ func _add_tree_effect_lines(c: Character, tree: DaoDoTree) -> void:
 ## Lines computed from another stat after every other source (Hundred Refinements: half your artifact power counts as
 ## attack; combat_effects.json "sheet_from").
 func _add_tree_effect_from(c: Character, tree: DaoDoTree) -> void:
+	_add_tree_effect_from_list(tree.held_effects(c))
+
+
+func _add_tree_effect_from_list(held_fx: Array) -> void:
 	var lib: Dictionary = _gd.file("combat_effects").get("effects", {})
-	for name in tree.held_effects(c):
+	for name in held_fx:
 		var e: Dictionary = lib.get(str(name).split(" (")[0], {})
 		for f in e.get("sheet_from", []):
 			add_mod("Đạo Đồ: %s" % name, str(f.key), total(str(f.from)) * float(f.factor), KIND_TREE)
@@ -247,6 +354,10 @@ func _add_capability_mods(c: Character) -> void:
 ## Adds one modifier, quantized to its key's grid. [param kind] marks tree or perk sources. A non-empty
 ## [param scope] keeps the line out of the totals ([method scoped_lines]).
 func add_mod(source: String, stat: String, value: float, kind: String = "", scope: Array = []) -> void:
+	if _numeric:
+		if scope.is_empty():
+			add_mod_num(stat, value)
+		return
 	if not scope.is_empty():
 		_scoped.append({"source": source, "stat": stat, "value": _quantize(stat, value), "kind": kind, "scope": scope.duplicate()})
 		return
@@ -257,6 +368,17 @@ func add_mod(source: String, stat: String, value: float, kind: String = "", scop
 
 ## Total of a stat, after any cap or ceiling that applies to it.
 func total(stat: String) -> float:
+	if _numeric:
+		var nv: Variant = _num_sums.get(stat)
+		if nv == null:
+			return 0.0
+		return float(int(nv)) / _units(stat)
+	var list: Variant = _mods.get(stat)
+	if list == null:
+		return 0.0
+	var arr: Array = list as Array
+	if arr.is_empty():
+		return 0.0
 	if stat == "breakthrough_chance":
 		return tree_breakthrough() + other_breakthrough() + perk_breakthrough()
 	var k: float = _curve(stat)
@@ -266,7 +388,11 @@ func total(stat: String) -> float:
 	var ceiling: float = _ceiling(stat)
 	if ceiling >= 0.0:
 		return minf(positive(stat), ceiling) + negative(stat)
-	return _sum(stat, func(_m): return true)
+	var units: float = _units(stat)
+	var t: int = 0
+	for m in arr:
+		t += int(roundf(float(m.value) * units))
+	return float(t) / units
 
 
 ## max(0, 1 + total / 100): the single multiplier of a _pct key.
@@ -276,17 +402,43 @@ func mult(stat: String) -> float:
 
 ## A stat's total without the modifiers of one kind (no ceiling applied).
 func total_except_kind(stat: String, kind: String) -> float:
-	return _sum(stat, func(m): return m.kind != kind)
+	var list: Variant = _mods.get(stat)
+	if list == null:
+		return 0.0
+	var units: float = _units(stat)
+	var t: int = 0
+	for m in list as Array:
+		if str(m.kind) != kind:
+			t += int(roundf(float(m.value) * units))
+	return float(t) / units
 
 
 ## Sum of a stat's positive modifiers.
 func positive(stat: String) -> float:
-	return _sum(stat, func(m): return float(m.value) > 0.0)
+	var list: Variant = _mods.get(stat)
+	if list == null:
+		return 0.0
+	var units: float = _units(stat)
+	var t: int = 0
+	for m in list as Array:
+		var v: float = float(m.value)
+		if v > 0.0:
+			t += int(roundf(v * units))
+	return float(t) / units
 
 
 ## Sum of a stat's negative modifiers.
 func negative(stat: String) -> float:
-	return _sum(stat, func(m): return float(m.value) < 0.0)
+	var list: Variant = _mods.get(stat)
+	if list == null:
+		return 0.0
+	var units: float = _units(stat)
+	var t: int = 0
+	for m in list as Array:
+		var v: float = float(m.value)
+		if v < 0.0:
+			t += int(roundf(v * units))
+	return float(t) / units
 
 
 ## The tree's share of breakthrough_chance on its curve (percentage points): k * ln(1 + raw / k), Đạo Đồ Formulas F.
@@ -300,7 +452,15 @@ func tree_breakthrough() -> float:
 
 ## The tree's summed breakthrough_chance before the curve (percentage points).
 func tree_breakthrough_raw() -> float:
-	return _sum("breakthrough_chance", func(m): return m.kind == KIND_TREE)
+	var list: Variant = _mods.get("breakthrough_chance")
+	if list == null:
+		return 0.0
+	var units: float = _units("breakthrough_chance")
+	var t: int = 0
+	for m in list as Array:
+		if str(m.kind) == KIND_TREE:
+			t += int(roundf(float(m.value) * units))
+	return float(t) / units
 
 
 ## Every scoped line, in the order added: {source, stat, value, kind, scope}.
@@ -310,17 +470,38 @@ func scoped_lines() -> Array:
 
 ## Scoped lines of one stat.
 func scoped(stat: String) -> Array:
-	return _scoped.filter(func(m): return m.stat == stat)
+	var out: Array = []
+	for m in _scoped:
+		if str(m.stat) == stat:
+			out.append(m)
+	return out
 
 
 ## Destiny perks' share of breakthrough_chance (percentage points).
 func perk_breakthrough() -> float:
-	return _sum("breakthrough_chance", func(m): return m.kind == KIND_PERK)
+	var list: Variant = _mods.get("breakthrough_chance")
+	if list == null:
+		return 0.0
+	var units: float = _units("breakthrough_chance")
+	var t: int = 0
+	for m in list as Array:
+		if str(m.kind) == KIND_PERK:
+			t += int(roundf(float(m.value) * units))
+	return float(t) / units
 
 
 ## Everything else on breakthrough_chance (percentage points).
 func other_breakthrough() -> float:
-	return _sum("breakthrough_chance", func(m): return m.kind != KIND_TREE and m.kind != KIND_PERK)
+	var list: Variant = _mods.get("breakthrough_chance")
+	if list == null:
+		return 0.0
+	var units: float = _units("breakthrough_chance")
+	var t: int = 0
+	for m in list as Array:
+		var mk: String = str(m.kind)
+		if mk != KIND_TREE and mk != KIND_PERK:
+			t += int(roundf(float(m.value) * units))
+	return float(t) / units
 
 
 ## Individual modifiers for a stat.
@@ -405,4 +586,9 @@ func _quantize(stat: String, value: float) -> float:
 func _units(stat: String) -> float:
 	if _gd == null:
 		return 100.0
-	return 1.0 / _gd.stat_precision(stat)
+	var cached: Variant = _units_cache.get(stat)
+	if cached != null:
+		return float(cached)
+	var u: float = 1.0 / _gd.stat_precision(stat)
+	_units_cache[stat] = u
+	return u

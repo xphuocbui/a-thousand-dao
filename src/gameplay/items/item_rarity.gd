@@ -50,7 +50,7 @@ static func can_decay(gd: GameData, item: Dictionary) -> bool:
 static func decay_lost(gd: GameData, db: WorldDB, year: int) -> Array:
 	var wait: int = int(gd.file("items_rarity").lost_decay_years)
 	var gone: Array = []
-	for item in db.find("items", func(i): return bool(i.get("lost", false))):
+	for item in db.lost_items():
 		if not item.has("lost_since"):
 			item["lost_since"] = year
 			continue

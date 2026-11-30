@@ -781,6 +781,7 @@ func _exec_trade(session: GameSession, npc: Dictionary, verb: Dictionary, sh: St
 		var base_b: int = _market.buy_price(player, sh, item, player.location_id)
 		var base_s: int = _market.sell_price(player, sh, item, player.location_id)
 		var price: int = int(InteractionRules.haggle_prices(_gd, base_b, base_s, haggled).sell)
+		_db.sync_purse(npc_id)
 		if int(floorf(float(npc.get("linh_thach", 0.0)))) < price:
 			return {"ok": false, "lines": ["%s cannot afford %d linh thạch." % [str(npc.name), price]]}
 		MoneyLedger.new(_db, player).transfer("npc:" + npc_id, "player", float(price), "npc_trade")
@@ -911,6 +912,7 @@ func _exec_threaten(session: GameSession, npc: Dictionary, verb: Dictionary, sh:
 	_set_cooldown(meta, "threaten", season_now + int(verb.get("cooldown", 2)))
 
 	if succeeded:
+		_db.sync_purse(npc_id)
 		var w_r: float = float(_gd.realm_budget(int(npc.get("realm_index", 0))).get("linh_thach_max", 80))
 		var demand: int = mini(int(floorf(float(fx.get("yield_share", 0.25)) * w_r)), maxi(0, int(floorf(float(npc.get("linh_thach", 0.0))))))
 		var moved: int = int(MoneyLedger.new(_db, player).transfer("npc:" + npc_id, "player", float(demand), "threat")) if demand > 0 else 0
@@ -1285,10 +1287,29 @@ func _exec_trait_verb(session: GameSession, npc: Dictionary, verb: Dictionary, s
 
 # --- Season / Yearly / Death Lifecycle Hooks --------------------------------------------------------------------------
 
+static var _dirty_interaction_seeded: Dictionary = {}   # db_id -> true
+static var _dirty_interaction_ids: Dictionary = {}      # db_id -> {pid: true}
+
+
+static func _tick_person_interaction_fields(p: Dictionary, abs_season: int) -> bool:
+	var still_active: bool = false
+	var buffs: Variant = p.get("interaction_buffs", null)
+	if buffs is Array and not (buffs as Array).is_empty():
+		var kept: Array = (buffs as Array).filter(func(b): return b is Dictionary and int((b as Dictionary).get("expires_season", 0)) > abs_season)
+		p["interaction_buffs"] = kept
+		if not kept.is_empty():
+			still_active = true
+	if float(p.get("season_time_used", 0.0)) > 0.0:
+		p["season_time_used"] = 0.0
+	if float(p.get("heart_demon_used", 0.0)) > 0.0:
+		p["heart_demon_used"] = 0.0
+	return still_active
+
+
 ## Processes season-boundary interaction housekeeping: marks overdue loans (dropping lender attitude by
 ## [code]loan_overdue[/code] and scheduling [code]loan_collection[/code] follow-ups — AC-NI-15), and prunes
 ## expired temporary [code]interaction_buffs[/code] on stored person records. Returns logged WorldDB event ids.
-static func tick_world_season(gd: GameData, db: WorldDB, abs_season: int, year_now: int, season_in_year: int) -> Array:
+static func tick_world_season(gd: GameData, db: WorldDB, abs_season: int, year_now: int, season_in_year: int, player_id_opt: String = "") -> Array:
 	var news: Array = []
 	if db == null or gd == null or not gd.registry.has_file(InteractionRules.INTERACTIONS_FILE):
 		return news
@@ -1335,15 +1356,32 @@ static func tick_world_season(gd: GameData, db: WorldDB, abs_season: int, year_n
 			)
 			news.append(eid)
 
-	# Expire temporary interaction buffs on stored records (fast skip for people without buffs).
-	for p in db.living():
-		var buffs: Variant = p.get("interaction_buffs", null)
-		if buffs is Array and not (buffs as Array).is_empty():
-			p["interaction_buffs"] = (buffs as Array).filter(func(b): return b is Dictionary and int((b as Dictionary).get("expires_season", 0)) > abs_season)
-		if float(p.get("season_time_used", 0.0)) > 0.0:
-			p["season_time_used"] = 0.0
-		if float(p.get("heart_demon_used", 0.0)) > 0.0:
-			p["heart_demon_used"] = 0.0
+	# Expire temporary interaction buffs on stored records (O(k) at world scale; full scan for small test DBs).
+	var db_id: int = db.get_instance_id()
+	if db.count("people") <= 250 or not _dirty_interaction_seeded.has(db_id):
+		var dirty: Dictionary = {}
+		for p in db.living_raw():
+			if _tick_person_interaction_fields(p, abs_season):
+				dirty[str(p.id)] = true
+		_dirty_interaction_ids[db_id] = dirty
+		_dirty_interaction_seeded[db_id] = true
+	else:
+		var dirty: Dictionary = _dirty_interaction_ids.get(db_id, {})
+		if player_id_opt != "":
+			var pl_rec: Dictionary = db.get_record("people", player_id_opt)
+			if not pl_rec.is_empty() and _tick_person_interaction_fields(pl_rec, abs_season):
+				dirty[player_id_opt] = true
+		if not dirty.is_empty():
+			var next_dirty: Dictionary = {}
+			for pid in dirty:
+				if pid == player_id_opt:
+					continue
+				var prec: Dictionary = db.get_record("people", str(pid))
+				if not prec.is_empty() and _tick_person_interaction_fields(prec, abs_season):
+					next_dirty[pid] = true
+			if player_id_opt != "" and dirty.has(player_id_opt):
+				next_dirty[player_id_opt] = true
+			_dirty_interaction_ids[db_id] = next_dirty
 	return news
 
 

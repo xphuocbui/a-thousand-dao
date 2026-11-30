@@ -13,57 +13,129 @@ extends RefCounted
 ## [/codeblock]
 
 
+## Builds a one-pass seasonal lookup index `{by_master: {mid: [p]}, by_sect: {sid: [p]}}` over [param living_list].
+## Avoids scanning all 5,000+ living people on every NPC death in S2.
+static func season_index(living_list: Array) -> Dictionary:
+	var by_master := {}
+	var by_sect := {}
+	for p in living_list:
+		if not bool(p.get("alive", false)):
+			continue
+		var mid: String = str(p.get("master_id", ""))
+		if mid != "":
+			var ml: Variant = by_master.get(mid)
+			if ml == null:
+				by_master[mid] = [p]
+			else:
+				(ml as Array).append(p)
+		if not bool(p.get("is_beast", false)) and not bool(p.get("is_player", false)):
+			var sid: String = str(p.get("sect_id", ""))
+			if sid != "":
+				var sl: Variant = by_sect.get(sid)
+				if sl == null:
+					by_sect[sid] = [p]
+				else:
+					(sl as Array).append(p)
+	return {"by_master": by_master, "by_sect": by_sect}
+
+
 ## The person who inherits [param dead]'s unbound items when there is no killer, or "".
-static func heir_of(db: WorldDB, gd: GameData, dead: Dictionary) -> String:
-	var disciples: Array = db.living().filter(func(p): return p.alive and str(p.get("master_id", "")) == str(dead.id))
-	if not disciples.is_empty():
-		return str(_strongest(disciples).id)
-	var master: Dictionary = db.get_record("people", str(dead.get("master_id", "")))
-	if not master.is_empty() and master.alive:
-		return str(master.id)
-	return sect_successor(db, gd, dead)
+static func heir_of(db: WorldDB, gd: GameData, dead: Dictionary, living_list: Variant = null, inh_idx: Variant = null) -> String:
+	var dead_id: String = str(dead.id)
+	var best_disc: Dictionary = {}
+	if inh_idx is Dictionary:
+		var discs: Variant = ((inh_idx as Dictionary).by_master as Dictionary).get(dead_id)
+		if discs is Array:
+			for p in discs as Array:
+				if bool(p.get("alive", false)) and str(p.get("master_id", "")) == dead_id:
+					if best_disc.is_empty() or _stronger_than(p, best_disc):
+						best_disc = p
+	else:
+		var people: Array = living_list if living_list is Array else db.living()
+		for p in people:
+			if bool(p.get("alive", false)) and str(p.get("master_id", "")) == dead_id:
+				if best_disc.is_empty() or _stronger_than(p, best_disc):
+					best_disc = p
+	if not best_disc.is_empty():
+		return str(best_disc.id)
+	var mid: String = str(dead.get("master_id", ""))
+	if mid != "":
+		var master: Dictionary = db.get_record("people", mid)
+		if not master.is_empty() and bool(master.get("alive", false)):
+			return str(master.id)
+	return sect_successor(db, gd, dead, living_list, inh_idx)
 
 
 ## The living member of [param dead]'s sect who takes their place: the same rank first (highest realm), then the
 ## nearest rank above, then the nearest rank below (`sects.rank_ladder`). "" when not in a sect or nobody is left.
-static func sect_successor(db: WorldDB, gd: GameData, dead: Dictionary) -> String:
+static func sect_successor(db: WorldDB, gd: GameData, dead: Dictionary, living_list: Variant = null, inh_idx: Variant = null) -> String:
 	var sid: String = str(dead.get("sect_id", ""))
 	if sid == "":
 		return ""
+	var dead_id: String = str(dead.id)
 	var ladder: Array = gd.world_gen().sects.rank_ladder
-	# the player is never picked: they stand for an open seat by their own choice (Sects & Missions rule 28)
-	var members: Array = db.living().filter(func(p): return p.alive and str(p.get("sect_id", "")) == sid \
-		and str(p.id) != str(dead.id) and not p.get("is_beast", false) and not bool(p.get("is_player", false)))
-	if members.is_empty():
+	var people: Array
+	if inh_idx is Dictionary:
+		var sl: Variant = ((inh_idx as Dictionary).by_sect as Dictionary).get(sid)
+		if sl == null:
+			return ""
+		people = sl as Array
+	else:
+		people = living_list if living_list is Array else db.living()
+	# Single-pass bucketed strongest by rank (the player is never picked: Sects & Missions rule 28).
+	var best_by_rank: Dictionary = {}
+	var best_any: Dictionary = {}
+	for p in people:
+		if not bool(p.get("alive", false)) or str(p.get("sect_id", "")) != sid:
+			continue
+		if str(p.id) == dead_id or bool(p.get("is_beast", false)) or bool(p.get("is_player", false)):
+			continue
+		if best_any.is_empty() or _stronger_than(p, best_any):
+			best_any = p
+		var rk: String = str(p.get("sect_rank", ""))
+		if not best_by_rank.has(rk) or _stronger_than(p, best_by_rank[rk]):
+			best_by_rank[rk] = p
+	if best_any.is_empty():
 		return ""
 	var at: int = ladder.find(str(dead.get("sect_rank", "")))
-	var order: Array = []
 	if at < 0:
-		order = ladder.duplicate()
-		order.reverse()
+		for i in range(ladder.size() - 1, -1, -1):
+			var rks: String = str(ladder[i])
+			if best_by_rank.has(rks):
+				return str(best_by_rank[rks].id)
 	else:
-		order.append(ladder[at])
+		var r0: String = str(ladder[at])
+		if best_by_rank.has(r0):
+			return str(best_by_rank[r0].id)
 		for i in range(at + 1, ladder.size()):
-			order.append(ladder[i])
+			var ri: String = str(ladder[i])
+			if best_by_rank.has(ri):
+				return str(best_by_rank[ri].id)
 		for i in range(at - 1, -1, -1):
-			order.append(ladder[i])
-	for rank in order:
-		var same: Array = members.filter(func(p): return str(p.get("sect_rank", "")) == str(rank))
-		if not same.is_empty():
-			return str(_strongest(same).id)
-	return str(_strongest(members).id)
+			var rj: String = str(ladder[i])
+			if best_by_rank.has(rj):
+				return str(best_by_rank[rj].id)
+	return str(best_any.id)
+
+
+## True when [param a] ranks strictly ahead of [param b] (higher realm, then higher stage, then earlier record id).
+static func _stronger_than(a: Dictionary, b: Dictionary) -> bool:
+	var ra: int = int(a.realm_index)
+	var rb: int = int(b.realm_index)
+	if ra != rb:
+		return ra > rb
+	var sa: int = int(a.get("stage", 0))
+	var sb: int = int(b.get("stage", 0))
+	if sa != sb:
+		return sa > sb
+	return _num(a.id) < _num(b.id)
 
 
 ## The highest realm, then stage, then the earlier record id.
 static func _strongest(people: Array) -> Dictionary:
 	var best: Dictionary = {}
 	for p in people:
-		if best.is_empty():
-			best = p
-			continue
-		var a: Array = [int(p.realm_index), int(p.get("stage", 0))]
-		var b: Array = [int(best.realm_index), int(best.get("stage", 0))]
-		if a[0] > b[0] or (a[0] == b[0] and a[1] > b[1]) or (a == b and _num(p.id) < _num(best.id)):
+		if best.is_empty() or _stronger_than(p, best):
 			best = p
 	return best
 

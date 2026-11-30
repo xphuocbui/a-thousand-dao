@@ -25,14 +25,28 @@ const WARS := "w_wars"
 # The season's map facts, built once by [method _begin] (region adjacency by continent id, and each sect's held
 # regions), so the pairwise formulas do not re-read the continent.
 static var _adj: Dictionary = {}
+static var _adj_gd_id: int = 0
 static var _held: Dictionary = {}
 static var _for_db: int = 0   # the world the cache was built for: another world rebuilds it
 static var _bp: Dictionary = {}   # this season's balance-of-power term toward the strongest great sect {sect id: bp}
-static var _pulls: Dictionary = {}   # this season's leader pulls by sect id (NPC Traits, Sects F15)
+static var _pulls: Dictionary = {}   # persistent per-world leader pulls cache: sid -> [leader_id, gained_n, coping_s, health_n, pulls_dict]
 static var _season_key: int = 0
 static var _seed_s: String = ""
 static var _fr: Dictionary = {}   # this season's site friction by pair "<id>|<id>" (F7)
 static var _site_v: Dictionary = {}   # continent region id -> its resource sites' base output a season (F7's friction)
+static var _site_v_db: int = 0
+static var _site_v_nplaces: int = -1
+## Number of living cultivators killed by war losses during the most recent [method season] call (for S4 intake count).
+static var last_war_deaths: int = 0
+## Records of living cultivators killed by war losses during the most recent [method season] call (for S2->S7 counters).
+static var last_war_dead_recs: Array = []
+## Records of any founders who joined a newly founded minor sect during [method season] (for S2->S7 counters).
+static var last_founded_founders: Array = []
+
+
+static func invalidate_site_v(db: WorldDB) -> void:
+	if _site_v_db == db.get_instance_id():
+		_site_v_nplaces = -1
 
 
 static func _cfg(gd: GameData) -> Dictionary:
@@ -40,39 +54,61 @@ static func _cfg(gd: GameData) -> Dictionary:
 
 
 static func _begin(gd: GameData, db: WorldDB) -> void:
-	_for_db = db.get_instance_id()
+	var new_db: int = db.get_instance_id()
+	if _for_db != new_db:
+		_for_db = new_db
+		_pulls = {}
 	_bp = {}   # set again by season() once the strengths are known
-	_pulls = {}
-	_adj = {}
-	for r in gd.file(ContinentData.DATA_FILE).get("regions", []):
-		_adj[int(r.id)] = Array(r.get("neighbours", [])).map(func(n): return int(n.region))
+	var gid: int = gd.get_instance_id()
+	if _adj_gd_id != gid or _adj.is_empty():
+		_adj = {}
+		for r in gd.file(ContinentData.DATA_FILE).get("regions", []):
+			var nbs: Array = []
+			for n in r.get("neighbours", []):
+				nbs.append(int(n.region))
+			_adj[int(r.id)] = nbs
+		_adj_gd_id = gid
 	_held = {}
 	var cid_of := {}
 	for r in db.all("regions"):
 		var h: String = str(r.get("holder", ""))
-		if not _held.has(h):
-			_held[h] = {}
-		_held[h][int(r.get("continent_id", -1))] = true
-		cid_of[str(r.id)] = int(r.get("continent_id", -1))
+		var hdict: Variant = _held.get(h)
+		if hdict == null:
+			hdict = {}
+			_held[h] = hdict
+		var rcid: int = int(r.get("continent_id", -1))
+		(hdict as Dictionary)[rcid] = true
+		cid_of[str(r.id)] = rcid
 	_fr = {}
-	_site_v = {}   # F7's site friction: each region's resource sites, their base output a season in base value, summed
-	var unit: Dictionary = gd.file(MapProduction.DATA_FILE).get("unit_value", {})
-	for p in db.all("places"):
-		var site: Dictionary = p.get("site", {})
-		if site.is_empty() or bool(p.get("hidden", false)):
-			continue
-		var cid: int = int(cid_of.get(str(p.get("region_id", "")), -1))
-		_site_v[cid] = float(_site_v.get(cid, 0.0)) + float(site.get("base_output", 0.0)) * float(unit.get(str(site.get("resource", "")), 1.0))
+	var n_pl: int = db.count("places")
+	if _site_v_db != new_db or _site_v_nplaces != n_pl:
+		_site_v = {}   # F7's site friction: each region's resource sites, their base output a season in base value, summed
+		var unit: Dictionary = gd.file(MapProduction.DATA_FILE).get("unit_value", {})
+		for p in db.all("places"):
+			var site: Dictionary = p.get("site", {})
+			if site.is_empty() or bool(p.get("hidden", false)):
+				continue
+			var cid: int = int(cid_of.get(str(p.get("region_id", "")), -1))
+			_site_v[cid] = float(_site_v.get(cid, 0.0)) + float(site.get("base_output", 0.0)) * float(unit.get(str(site.get("resource", "")), 1.0))
+		_site_v_db = new_db
+		_site_v_nplaces = n_pl
 
 
 static func _active(db: WorldDB) -> Array:
-	var out: Array = db.find("sects", func(s): return str(s.get("status", "")) == "active")
-	out.sort_custom(func(a, b): return str(a.id) < str(b.id))
+	var out: Array = []
+	for s in db.all("sects"):
+		if str(s.get("status", "")) == "active":
+			out.append(s)
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.id) < str(b.id))
 	return out
 
 
 static func _greats(db: WorldDB) -> Array:
-	return _active(db).filter(func(s): return str(s.get("kind", "")) == "great")
+	var out: Array = []
+	for s in _active(db):
+		if str(s.get("kind", "")) == "great":
+			out.append(s)
+	return out
 
 
 ## Once at world generation: attitudes start at their target, authored grudges (World Generation rule 7) are loaded,
@@ -125,25 +161,135 @@ static func loyalty_state(gd: GameData, loy: float) -> String:
 
 
 ## F8: every active sect's war strength: mil_mult · Σ members · p_r, plus for a great sect lv · loy_f of each vassal's.
-static func strengths(gd: GameData, db: WorldDB) -> Dictionary:
-	var c: Dictionary = _cfg(gd)
-	var p_r: Array = c.p_r
-	var own := {}
-	for p in db.living():
-		if not bool(p.get("alive", false)) or bool(p.get("is_beast", false)) or bool(p.get("is_player", false)):
+## When [param war_sects] and [param out_war_members] are supplied, also collects warring sects' living members in the
+## same single pass over `db.living_raw()`, avoiding a duplicate 5,000-person scan in `_resolve_wars`.
+# Collects living non-cast members of one warring sect sorted by (realm_index asc, id asc) using C++ String sort
+# per realm bucket (avoids O(N log N) GDScript sort_custom lambda overhead) and prunes dead/departed entries from sect.members.
+static func _sorted_war_members(db: WorldDB, sid: String) -> Array:
+	var srec: Dictionary = db.get_record("sects", sid)
+	var mem_ids: Array = srec.get("members", [])
+	var buckets: Array = [[], [], [], [], []]
+	var rec_by_id: Dictionary = {}
+	if not mem_ids.is_empty():
+		var live_ids: Array = []
+		var pruned: bool = false
+		for pid in mem_ids:
+			var spid: String = str(pid)
+			var p: Dictionary = db.get_record("people", spid)
+			if p.is_empty() or not bool(p.get("alive", false)) or str(p.get("sect_id", "")) != sid:
+				pruned = true
+				continue
+			live_ids.append(spid)
+			if not bool(p.get("is_beast", false)) and not bool(p.get("is_player", false)) and not p.has("cast_key"):
+				var rl: int = clampi(int(p.get("realm_index", 0)), 0, 4)
+				(buckets[rl] as Array).append(spid)
+				rec_by_id[spid] = p
+		if pruned:
+			srec["members"] = live_ids
+	else:
+		for p in db.living_raw():
+			if not bool(p.get("alive", false)) or bool(p.get("is_beast", false)) or bool(p.get("is_player", false)) or p.has("cast_key"):
+				continue
+			if str(p.get("sect_id", "")) == sid:
+				var spid: String = str(p.id)
+				var rl: int = clampi(int(p.get("realm_index", 0)), 0, 4)
+				(buckets[rl] as Array).append(spid)
+				rec_by_id[spid] = p
+	var out: Array = []
+	for rl in 5:
+		var b: Array = buckets[rl]
+		if b.is_empty():
 			continue
-		var sid: String = str(p.get("sect_id", ""))
-		if sid != "":
-			own[sid] = float(own.get(sid, 0.0)) + float(p_r[clampi(int(p.get("realm_index", 0)), 0, p_r.size() - 1)])
+		if b.size() > 1:
+			b.sort()   # Native C++ lexicographical String sort
+		for spid in b:
+			out.append(rec_by_id[spid])
+	return out
+
+
+static func strengths(gd: GameData, db: WorldDB, active_opt: Variant = null, war_sects: Dictionary = {}, out_war_members: Variant = null, sect_realm_counts: Variant = null) -> Dictionary:
+	var c: Dictionary = _cfg(gd)
+	var p_r_arr: Array = c.p_r
+	var p_r := PackedFloat64Array()
+	p_r.resize(p_r_arr.size())
+	for i in p_r_arr.size():
+		p_r[i] = float(p_r_arr[i])
+	var pr_max: int = p_r.size() - 1
+	var own := {}
+	var collect_war: bool = out_war_members is Dictionary and not war_sects.is_empty()
+	var wm: Dictionary = out_war_members as Dictionary if collect_war else {}
+	if sect_realm_counts is Dictionary:
+		var src: Dictionary = sect_realm_counts as Dictionary
+		for sid in src:
+			var cnt: Array = src[sid]
+			var s_val: float = 0.0
+			for rl in mini(cnt.size(), p_r.size()):
+				var n_r: int = int(cnt[rl])
+				if n_r > 0:
+					s_val += float(n_r) * p_r[rl]
+			own[sid] = s_val
+		if collect_war:
+			for sid in war_sects:
+				var wlist: Array = _sorted_war_members(db, str(sid))
+				if not wlist.is_empty():
+					wm[str(sid)] = wlist
+	else:
+		for p in db.living_raw():
+			if not bool(p.get("alive", false)) or bool(p.get("is_beast", false)) or bool(p.get("is_player", false)):
+				continue
+			var sid: String = str(p.get("sect_id", ""))
+			if sid != "":
+				own[sid] = float(own.get(sid, 0.0)) + p_r[clampi(int(p.get("realm_index", 0)), 0, pr_max)]
+				if collect_war and war_sects.has(sid) and not p.has("cast_key"):
+					var wl: Variant = wm.get(sid)
+					if wl == null:
+						wm[sid] = [p]
+					else:
+						(wl as Array).append(p)
+		if collect_war:
+			for sid in wm:
+				var buckets: Array = [[], [], [], [], []]
+				var rbi: Dictionary = {}
+				for p in wm[sid] as Array:
+					var spid: String = str(p.id)
+					(buckets[clampi(int(p.get("realm_index", 0)), 0, 4)] as Array).append(spid)
+					rbi[spid] = p
+				var sorted_w: Array = []
+				for rl in 5:
+					var b: Array = buckets[rl]
+					if b.size() > 1:
+						b.sort()
+					for spid in b:
+						sorted_w.append(rbi[spid])
+				wm[sid] = sorted_w
+	var active: Array = active_opt as Array if active_opt is Array else _active(db)
 	var out := {}
-	for s in _active(db):
-		var m: float = 1.0 + float(c.m) * float(s.get("levels", {}).get("military", 0))
-		out[str(s.id)] = m * float(own.get(str(s.id), 0.0))
-	for s in _greats(db):
+	var m_k: float = float(c.m)
+	var vassals_by_lord := {}
+	var greats: Array = []
+	for s in active:
+		var sid: String = str(s.id)
+		var m: float = 1.0 + m_k * float(s.get("levels", {}).get("military", 0))
+		out[sid] = m * float(own.get(sid, 0.0))
+		var sk: String = str(s.get("kind", ""))
+		if sk == "great":
+			greats.append(s)
+		elif sk == "minor":
+			var lid: String = str(s.get("lord_id", ""))
+			if lid != "":
+				var vl: Variant = vassals_by_lord.get(lid)
+				if vl == null:
+					vassals_by_lord[lid] = [s]
+				else:
+					(vl as Array).append(s)
+	var lv_k: float = float(c.lv)
+	var loy_f: Dictionary = c.loy_f
+	for s in greats:
+		var sid: String = str(s.id)
 		var levy: float = 0.0
-		for v in SectEconomy.vassals(db, s):
-			levy += float(c.lv) * float(c.loy_f.get(str(v.get("loyalty_state", "loyal")), 0.0)) * float(out.get(str(v.id), 0.0))
-		out[str(s.id)] = float(out[str(s.id)]) + levy
+		for v in vassals_by_lord.get(sid, []):
+			levy += lv_k * float(loy_f.get(str(v.get("loyalty_state", "loyal")), 0.0)) * float(out.get(str(v.id), 0.0))
+		out[sid] = float(out[sid]) + levy
 	return out
 
 
@@ -189,14 +335,31 @@ static func friction(gd: GameData, db: WorldDB, a: Dictionary, b: Dictionary) ->
 	return fr
 
 
-## A sect's leader's Sects F15 pulls (NPC Traits), cached for the season.
+## A sect's leader's Sects F15 pulls (NPC Traits), cached across seasons until leader or leader traits change.
 static func pulls_of(gd: GameData, db: WorldDB, s: Dictionary) -> Dictionary:
 	var sid: String = str(s.get("id", ""))
-	if _for_db == db.get_instance_id() and _pulls.has(sid):
-		return _pulls[sid]
+	var lid: String = str(s.get("leader_id", ""))
+	var same_db: bool = _for_db == db.get_instance_id()
+	if same_db:
+		var cached: Variant = _pulls.get(sid)
+		if cached is Array:
+			var ca: Array = cached as Array
+			if str(ca[0]) == lid:
+				var head: Dictionary = db.get_record("people", lid) if lid != "" else {}
+				var nt: Dictionary = head.get("npc_traits", {})
+				var gn: int = Array(nt.get("gained", [])).size() if nt.has("gained") else 0
+				var hv: Variant = nt.get("health", null)
+				var hn: int = (hv as Array).size() if hv is Array else (1 if hv is String and str(hv) != "" else 0)
+				if int(ca[1]) == gn and int(ca[2]) == hn:
+					return ca[3] as Dictionary
 	var p := NpcTraits.leader_pulls(gd, db, s) if gd.registry.has_file(NpcTraits.FILE) else {}
-	if _for_db == db.get_instance_id():
-		_pulls[sid] = p
+	if same_db:
+		var head2: Dictionary = db.get_record("people", lid) if lid != "" else {}
+		var nt2: Dictionary = head2.get("npc_traits", {})
+		var gn2: int = Array(nt2.get("gained", [])).size() if nt2.has("gained") else 0
+		var hv2: Variant = nt2.get("health", null)
+		var hn2: int = (hv2 as Array).size() if hv2 is Array else (1 if hv2 is String and str(hv2) != "" else 0)
+		_pulls[sid] = [lid, gn2, hn2, p]
 	return p
 
 
@@ -259,37 +422,68 @@ static func attitude_step(gd: GameData, a_now: float, tgt: float, speed: Diction
 
 
 ## One season of politics (States' steps 3, 5 and 6). Returns the ids of events logged.
-static func season(gd: GameData, db: WorldDB, money: MoneyLedger, year: int, season_i: int, game_seed: String) -> Array:
+static func season(gd: GameData, db: WorldDB, money: MoneyLedger, year: int, season_i: int, game_seed: String, sect_realm_counts: Variant = null) -> Array:
+	last_war_deaths = 0
+	last_war_dead_recs = []
+	last_founded_founders = []
 	var news: Array = []
 	if not db.has_record("world", WARS):
 		return news
 	_begin(gd, db)
 	_season_key = MapChange.abs_season(year, season_i)
 	_seed_s = game_seed
-	for s in _active(db):   # NPC Traits rule 12: leaders' gained traits fade
+	var active: Array = _active(db)
+	var greats: Array = []
+	for s in active:
+		if str(s.get("kind", "")) == "great":
+			greats.append(s)
 		var head: Dictionary = db.get_record("people", str(s.get("leader_id", "")))
 		if not head.is_empty():
-			NpcTraits.fade(head, _season_key)
-	var strength := strengths(gd, db)
+			var nt: Dictionary = head.get("npc_traits", {})
+			if not nt.is_empty():
+				NpcTraits.fade(head, _season_key)
+	var wars_rec: Dictionary = db.get_record("world", WARS)
+	var pre_war_sects := {}
+	for w in wars_rec.get("wars", []):
+		pre_war_sects[str(w.a)] = true
+		pre_war_sects[str(w.d)] = true
+	var pre_war_members: Dictionary = {}
+	var strength := strengths(gd, db, active, pre_war_sects, pre_war_members, sect_realm_counts)
 	_bp = _season_bp(db, strength)
-	_set_states(gd, db)
-	_set_dials(gd, db, strength)
-	news.append_array(_attitudes(gd, db, strength, year, season_i))
-	news.append_array(_declare_wars(gd, db, strength, year, season_i))
-	news.append_array(_resolve_wars(gd, db, money, strength, year, season_i, game_seed))
-	news.append_array(_loyalty(gd, db, strength, year, season_i))
-	news.append_array(_found_sects(gd, db, money, year, season_i, game_seed))
+	_set_states(gd, db, active)
+	_set_dials(gd, db, strength, active, greats)
+	news.append_array(_attitudes(gd, db, strength, year, season_i, active))
+	var declared: Array = _declare_wars(gd, db, strength, year, season_i, greats)
+	news.append_array(declared)
+	if not declared.is_empty():
+		for w in wars_rec.get("wars", []):
+			for wsid in [str(w.a), str(w.d)]:
+				if not pre_war_members.has(wsid):
+					var wlist: Array = _sorted_war_members(db, wsid)
+					if not wlist.is_empty():
+						pre_war_members[wsid] = wlist
+	news.append_array(_resolve_wars(gd, db, money, strength, year, season_i, game_seed, pre_war_members))
+	news.append_array(_loyalty(gd, db, strength, year, season_i, active, greats))
+	news.append_array(_found_sects(gd, db, money, year, season_i, game_seed, active, greats))
 	return news
 
 
 # Rule 30: in a great sect's territory that holds fewer minor sects than it started with, a strong loose cultivator may
 # found one (a keyed chance a season): the seat is the territory's densest unclaimed place, the founder heads it and
 # pays its starting treasury from their own purse (at most what they hold), and it becomes the great sect's vassal.
-static func _found_sects(gd: GameData, db: WorldDB, money: MoneyLedger, year: int, season_i: int, game_seed: String) -> Array:
+static func _found_sects(gd: GameData, db: WorldDB, money: MoneyLedger, year: int, season_i: int, game_seed: String, active_opt: Variant = null, greats_opt: Variant = null) -> Array:
 	var c: Dictionary = _cfg(gd)
 	var news: Array = []
-	for g in _greats(db):
-		if SectEconomy.vassals(db, g).size() >= int(g.get("minor_start", 0)):
+	var active: Array = active_opt as Array if active_opt is Array else _active(db)
+	var greats: Array = greats_opt as Array if greats_opt is Array else _greats(db)
+	var vassal_counts := {}
+	for s in active:
+		if str(s.get("kind", "")) == "minor":
+			var lid: String = str(s.get("lord_id", ""))
+			if lid != "":
+				vassal_counts[lid] = int(vassal_counts.get(lid, 0)) + 1
+	for g in greats:
+		if int(vassal_counts.get(str(g.id), 0)) >= int(g.get("minor_start", 0)):
 			continue
 		var r := RandomNumberGenerator.new()
 		r.seed = RngUtils.stable_hash("%s:found:%s:%d" % [game_seed, str(g.id), MapChange.abs_season(year, season_i)])
@@ -315,7 +509,7 @@ static func _found_sects(gd: GameData, db: WorldDB, money: MoneyLedger, year: in
 		if best_place.is_empty():
 			continue
 		var founder: Dictionary = {}
-		for p in db.living():
+		for p in db.living_raw():
 			if not bool(p.get("alive", false)) or bool(p.get("is_player", false)) or bool(p.get("is_beast", false)) or str(p.get("sect_id", "")) != "":
 				continue
 			if int(p.get("realm_index", 0)) < int(c.found_realm_min) or not regions.has(str(place_region.get(str(p.get("location_id", "")), ""))):
@@ -350,8 +544,10 @@ static func _found_sects(gd: GameData, db: WorldDB, money: MoneyLedger, year: in
 		money.transfer("npc:%s" % founder.id, "sect:%s" % sid, float(c.found_treasury), "sect_founding")
 		founder["sect_id"] = sid
 		founder["sect_rank"] = str(gd.world_gen().sects.rank_ladder[-1])
+		last_founded_founders.append(founder)
 		best_place["sect_id"] = sid
 		best_place["holder"] = sid
+		ProvinceBuildings.invalidate_bills(db)
 		news.append(db.log_event(year, season_i, "sect_founded_new", "%s lập %s tại %s, quy phục %s." % [founder.get("name", founder.id), nm, best_place.name, g.name],
 			[str(founder.id), sid, str(g.id)], [str(best_place.id)], []))
 	return news
@@ -359,17 +555,27 @@ static func _found_sects(gd: GameData, db: WorldDB, money: MoneyLedger, year: in
 
 # States: Thriving (treasury >= R, no track fell lately), Strained (cannot cover next season's stipends), Collapsing
 # (Strained 4 seasons in a row), else Steady.
-static func _set_states(gd: GameData, db: WorldDB) -> void:
+static func _set_states(gd: GameData, db: WorldDB, active_opt: Variant = null) -> void:
 	var stip: Dictionary = db.get_record(MoneyLedger.TABLE, "m_stipends").get("by_sect", {})
 	var rm: float = float(gd.file(WorldEconomy.FILE).money.reserve_mult)
-	for s in _active(db):
-		var cost: float = float(stip.get(str(s.id), 0.0)) + float(s.get("cash_costs", 0.0))
+	var collapse_s: int = int(_cfg(gd).collapse_seasons)
+	var active: Array = active_opt as Array if active_opt is Array else _active(db)
+	for s in active:
+		var sid: String = str(s.id)
+		var st_v: float = float(stip.get(sid, 0.0))
+		var cost: float = st_v + float(s.get("cash_costs", 0.0))
 		var tr: float = float(s.get("treasury", 0.0))
-		var fell: bool = Dictionary(s.get("track_trouble", {})).values().any(func(v): return int(v) > 0)
+		var fell: bool = false
+		var tt: Dictionary = s.get("track_trouble", {})
+		for k in tt:
+			if int(tt[k]) > 0:
+				fell = true
+				break
 		var st: String = "steady"
-		if tr < float(stip.get(str(s.id), 0.0)):
-			s["strained_for"] = int(s.get("strained_for", 0)) + 1
-			st = "collapsing" if int(s.strained_for) >= int(_cfg(gd).collapse_seasons) else "strained"
+		if tr < st_v:
+			var sf: int = int(s.get("strained_for", 0)) + 1
+			s["strained_for"] = sf
+			st = "collapsing" if sf >= collapse_s else "strained"
 		else:
 			s["strained_for"] = 0
 			if tr >= rm * cost and not fell:
@@ -378,13 +584,23 @@ static func _set_states(gd: GameData, db: WorldDB) -> void:
 
 
 # F6: each dial moves one step toward clamp(2 + needs + pulls, 0, 4) (pulls wait for NPC Traits #42).
-static func _set_dials(gd: GameData, db: WorldDB, strength: Dictionary) -> void:
-	for s in _active(db):
+static func _set_dials(gd: GameData, db: WorldDB, strength: Dictionary, active_opt: Variant = null, greats_opt: Variant = null) -> void:
+	var c: Dictionary = _cfg(gd)
+	var bold_abs: float = float(c.get("bold_abs_sum", 3))
+	var bold_extra: int = int(c.get("bold_extra_step", 1))
+	var active: Array = active_opt as Array if active_opt is Array else _active(db)
+	var greats: Array = greats_opt as Array if greats_opt is Array else _greats(db)
+	var dial_keys := ["tax", "expansion", "openness", "war_readiness", "recruitment"]
+	for s in active:
 		var dials: Dictionary = s.get("dials", {})
 		var st: String = str(s.get("state", "steady"))
 		var at_war: bool = not Array(s.get("wars", [])).is_empty()
-		var feuds: int = Dictionary(s.get("relation", {})).values().filter(func(r): return str(r) == "feud").size()
-		var need := {"tax": 0, "expansion": 0, "openness": 0, "war_readiness": 0, "recruitment": 0}
+		var feuds: int = 0
+		var s_rel: Dictionary = s.get("relation", {})
+		for rk in s_rel:
+			if str(s_rel[rk]) == "feud":
+				feuds += 1
+		var need := {"tax": 0, "expansion": 0, "openness": 0, "war_readiness": feuds, "recruitment": 0}
 		if st == "strained" or st == "collapsing":
 			need.tax += 2
 			need.openness -= 1
@@ -394,67 +610,190 @@ static func _set_dials(gd: GameData, db: WorldDB, strength: Dictionary) -> void:
 			need.openness -= 1
 			need.war_readiness += 2
 			need.expansion -= 2
-		need.war_readiness += feuds
 		if st == "thriving" and str(s.get("kind", "")) == "great":
-			for o in _greats(db):
-				if str(o.id) != str(s.id) and _borders(gd, db, s, o) > 0 and float(strength.get(str(o.id), 0.0)) * 1.5 < float(strength.get(str(s.id), 0.0)):
+			var sid: String = str(s.id)
+			var ss: float = float(strength.get(sid, 0.0))
+			for o in greats:
+				var oid: String = str(o.id)
+				if oid != sid and float(strength.get(oid, 0.0)) * 1.5 < ss and _borders(gd, db, s, o) > 0:
 					need.expansion += 1
 					break
 		var pl: Dictionary = pulls_of(gd, db, s)
-		var bold: bool = (bool(pl.get("bold", false)) or float(pl.get("abs_sum", 0.0)) >= float(_cfg(gd).get("bold_abs_sum", 3))) and not bool(pl.get("never_bold", false))
+		var bold: bool = (bool(pl.get("bold", false)) or float(pl.get("abs_sum", 0.0)) >= bold_abs) and not bool(pl.get("never_bold", false))
 		var fickle_d: String = ""
 		var fickle_v: int = 0
 		if bool(pl.get("fickle", false)):   # a seeded drift of one dial a season
 			var fr := RandomNumberGenerator.new()
 			fr.seed = RngUtils.stable_hash("fickle:%s:%s:%d" % [_seed_s, str(s.id), _season_key])
-			fickle_d = ["tax", "expansion", "openness", "war_readiness", "recruitment"][fr.randi() % 5]
+			fickle_d = dial_keys[fr.randi() % 5]
 			fickle_v = fr.randi_range(-1, 1)
-		for d in need:
+		var needs_halved: bool = bool(pl.get("needs_halved", false))
+		var pl_dials: Dictionary = pl.get("dials", {})
+		var pl_thriving: Dictionary = pl.get("dial_when_thriving", {}) if st == "thriving" else {}
+		var max_step: int = 1 + (bold_extra if bold else 0)
+		for d in dial_keys:
 			var nd: int = clampi(int(need[d]), -2, 2)
-			if bool(pl.get("needs_halved", false)):
+			if needs_halved:
 				nd = int(nd / 2)
-			var pull: float = float(pl.get("dials", {}).get(d, 0.0))
-			if st == "thriving":
-				pull += float(pl.get("dial_when_thriving", {}).get(d, 0.0))
+			var pull: float = float(pl_dials.get(d, 0.0))
+			if not pl_thriving.is_empty():
+				pull += float(pl_thriving.get(d, 0.0))
 			if d == fickle_d:
 				pull += fickle_v
 			var tgt: int = clampi(2 + nd + int(round(pull)), 0, 4)
 			var cur: int = int(dials.get(d, 2))
-			var step: int = mini(absi(tgt - cur), 1 + (int(_cfg(gd).get("bold_extra_step", 1)) if bold else 0))
+			var step: int = mini(absi(tgt - cur), max_step)
 			dials[d] = cur + signi(tgt - cur) * step
 		s["dials"] = dials
 
 
 # F7: attitudes move; pacts form at A >= pact line both ways, feuds start at A <= feud line one way and end at A >=
 # feud_end; a truce counts down.
-static func _attitudes(gd: GameData, db: WorldDB, strength: Dictionary, year: int, season_i: int) -> Array:
+static func _attitudes(gd: GameData, db: WorldDB, strength: Dictionary, year: int, season_i: int, active_opt: Variant = null) -> Array:
 	var c: Dictionary = _cfg(gd)
 	var news: Array = []
-	var sects := _active(db)
-	for s in sects:
-		for o in sects:
-			var oid: String = str(o.id)
-			if oid == str(s.id):
+	var sects: Array = active_opt as Array if active_opt is Array else _active(db)
+	var n: int = sects.size()
+	if n == 0:
+		return news
+	var align_same: float = float(c.align_same)
+	var align_opposed: float = float(c.align_opposed)
+	var p_k: float = float(c.p_k)
+	var b_k: float = float(c.b_k)
+	var k_a: float = float(c.k_a)
+	var pact_line_def: float = float(c.pact_line)
+	var pact_drop: float = pact_line_def - float(c.pact_hysteresis)
+	var feud_line: float = float(c.feud_line)
+	var feud_end: float = float(c.feud_end)
+
+	# Pre-extract per-sect properties once (n ~= 61) instead of inside the n*(n-1) loop (~3,660 pairs)
+	var ids := PackedStringArray()
+	var align_code := PackedInt32Array()   # 0=chinh, 1=ma, 2=other
+	var is_great := PackedByteArray()
+	var align_factors := PackedFloat64Array()
+	var bias_all := PackedFloat64Array()
+	var bias_rivals := PackedFloat64Array()
+	var bias_opp := PackedFloat64Array()
+	var bias_from_right := PackedFloat64Array()
+	var spd_hostile := PackedFloat64Array()
+	var spd_friendly := PackedFloat64Array()
+	var bp_vals := PackedFloat64Array()
+	var pact_lines := PackedFloat64Array()
+	var s_atts: Array = []
+	var s_rels: Array = []
+	ids.resize(n)
+	align_code.resize(n)
+	is_great.resize(n)
+	align_factors.resize(n)
+	bias_all.resize(n)
+	bias_rivals.resize(n)
+	bias_opp.resize(n)
+	bias_from_right.resize(n)
+	spd_hostile.resize(n)
+	spd_friendly.resize(n)
+	bp_vals.resize(n)
+	pact_lines.resize(n)
+	for i in n:
+		var s: Dictionary = sects[i]
+		var sid: String = str(s.id)
+		ids[i] = sid
+		var al_s: String = str(s.get("alignment", ""))
+		align_code[i] = 0 if al_s == "chinh" else (1 if al_s == "ma" else 2)
+		is_great[i] = 1 if str(s.get("kind", "")) == "great" else 0
+		var pl: Dictionary = pulls_of(gd, db, s)
+		align_factors[i] = float(pl.get("alignment_factor", 1.0))
+		bias_all[i] = float(pl.get("bias_from_all", 0.0))
+		var bd: Dictionary = pl.get("bias_dir", {})
+		bias_rivals[i] = float(bd.get("rivals", 0.0))
+		bias_opp[i] = float(bd.get("opposite", 0.0))
+		bias_from_right[i] = float(bd.get("from_righteous", 0.0))
+		var spd: Dictionary = pl.get("attitude_speed", {})
+		spd_hostile[i] = float(spd.get("hostile", 1.0))
+		spd_friendly[i] = float(spd.get("friendly", 1.0))
+		bp_vals[i] = float(_bp.get(sid, 0.0))
+		var pline: float = float(pl.get("pact_line", pact_line_def))
+		pact_lines[i] = pact_line_def if pline == INF else pline
+		s_atts.append(s.attitude)
+		s_rels.append(s.get("relation", {}))
+
+	for i in n:
+		var s: Dictionary = sects[i]
+		var ac_i: int = align_code[i]
+		var af_i: float = align_factors[i]
+		var br_i: float = bias_rivals[i]
+		var bo_i: float = bias_opp[i]
+		var sh_i: float = spd_hostile[i]
+		var sf_i: float = spd_friendly[i]
+		var great_i: bool = is_great[i] == 1
+		var is_chinh_i: bool = ac_i == 0
+		var s_rel: Dictionary = s_rels[i]
+		var s_grudge: Dictionary = s.get("grudge", {})
+		var s_truce: Dictionary = s.get("truce", {})
+		var has_truce: bool = not s_truce.is_empty()
+		var has_grudge: bool = not s_grudge.is_empty()
+		var has_pact: bool = false
+		for rk in s_rel:
+			if s_rel[rk] == "pact":
+				has_pact = true
+				break
+		var s_att: Dictionary = s_atts[i]
+		var al_same_scaled: float = align_same * af_i
+		var al_opp_scaled: float = align_opposed * af_i
+		for j in n:
+			if j == i:
 				continue
-			var tgt: float = attitude_target(gd, db, s, o, strength)
-			if int(s.get("truce", {}).get(oid, 0)) > 0:
-				tgt = 0.0
-			s.attitude[oid] = attitude_step(gd, float(s.attitude.get(oid, 0.0)), tgt, pulls_of(gd, db, s).get("attitude_speed", {}))
+			var oid: String = ids[j]
+			var tgt: float = 0.0
+			if not has_truce or int(s_truce.get(oid, 0)) <= 0:
+				var ac_j: int = align_code[j]
+				var al: float = 0.0
+				var pull: float = bias_all[j]
+				if ac_i == ac_j:
+					if ac_i < 2 or str(s.get("alignment", "")) == str(sects[j].get("alignment", "")):
+						al = al_same_scaled
+				elif (ac_i == 0 and ac_j == 1) or (ac_i == 1 and ac_j == 0):
+					al = al_opp_scaled
+					pull += bo_i
+				if is_chinh_i:
+					pull += bias_from_right[j]
+				var bord: int = 0
+				var fric: float = 0.0
+				if great_i and is_great[j] == 1:
+					bord = _borders(gd, db, s, sects[j])
+					if bord > 0:
+						pull += br_i
+						fric = friction(gd, db, s, sects[j])
+				var pact: float = p_k if (has_pact and s_rel.get(oid) == "pact") else 0.0
+				var g_val: float = float(s_grudge.get(oid, 0.0)) if has_grudge else 0.0
+				tgt = al + b_k * bord + pact + g_val + pull - bp_vals[j] - fric
+			var a_now: float = float(s_att.get(oid, 0.0))
+			var d: float = tgt - a_now
+			if d > 1e-9:
+				var k_val: float = k_a * d * sf_i
+				var stp: float = minf(5.0, minf(d, maxf(1.0, float(roundi(k_val)))))
+				s_att[oid] = a_now + stp
+			elif d < -1e-9:
+				var ad: float = -d
+				var k_val: float = k_a * ad * sh_i
+				var stp: float = minf(5.0, minf(ad, maxf(1.0, float(roundi(k_val)))))
+				s_att[oid] = a_now - stp
 	if season_i == 0:   # authored grudges fade toward 0 by grudge_fade a year
+		var g_fade: float = float(c.grudge_fade)
 		for s in sects:
-			for oid in s.get("grudge", {}).keys():
-				var g: float = float(s.grudge[oid])
-				s.grudge[oid] = minf(0.0, g + float(c.grudge_fade))
-	for i in sects.size():
-		for j in range(i + 1, sects.size()):
-			var a: Dictionary = sects[i]
-			var b: Dictionary = sects[j]
-			var aid: String = str(a.id)
-			var bid: String = str(b.id)
-			var rel: String = str(a.relation.get(bid, "peace"))
-			var ab: float = float(a.attitude.get(bid, 0.0))
-			var ba: float = float(b.attitude.get(aid, 0.0))
+			var sg: Dictionary = s.get("grudge", {})
+			for oid in sg.keys():
+				sg[oid] = minf(0.0, float(sg[oid]) + g_fade)
+	for i in n:
+		var a: Dictionary = sects[i]
+		var aid: String = ids[i]
+		var a_rel: Dictionary = s_rels[i]
+		var a_att: Dictionary = s_atts[i]
+		var la: float = pact_lines[i]
+		for j in range(i + 1, n):
+			var bid: String = ids[j]
+			var rel: String = str(a_rel.get(bid, "peace"))
 			if rel == "truce":
+				var b: Dictionary = sects[j]
 				var left: int = int(a.truce.get(bid, 0)) - 1
 				a.truce[bid] = left
 				b.truce[aid] = left
@@ -463,19 +802,28 @@ static func _attitudes(gd: GameData, db: WorldDB, strength: Dictionary, year: in
 				continue
 			if rel == "war":
 				continue
-			var la: float = float(pulls_of(gd, db, a).get("pact_line", c.pact_line))
-			var lb: float = float(pulls_of(gd, db, b).get("pact_line", c.pact_line))
-			var line: float = minf(la if la != INF else float(c.pact_line), lb if lb != INF else float(c.pact_line))
-			if rel == "peace" and ab >= line and ba >= line:
-				_set_relation(a, b, "pact")
-				news.append(db.log_event(year, season_i, "sect_pact", "%s và %s kết minh ước." % [a.name, b.name], [aid, bid], [], []))
-			elif rel == "pact" and (ab < float(c.pact_line) - float(c.pact_hysteresis) or ba < float(c.pact_line) - float(c.pact_hysteresis)):
-				_set_relation(a, b, "peace")
-			elif rel != "feud" and (ab <= float(c.feud_line) or ba <= float(c.feud_line)):
-				_set_relation(a, b, "feud")
-				news.append(db.log_event(year, season_i, "sect_feud", "%s và %s trở mặt thành thù." % [a.name, b.name], [aid, bid], [], []))
-			elif rel == "feud" and ab >= float(c.feud_end) and ba >= float(c.feud_end):
-				_set_relation(a, b, "peace")
+			var ab: float = float(a_att.get(bid, 0.0))
+			var ba: float = float((s_atts[j] as Dictionary).get(aid, 0.0))
+			var line: float = minf(la, pact_lines[j])
+			if rel == "peace":
+				if ab >= line and ba >= line:
+					var b: Dictionary = sects[j]
+					_set_relation(a, b, "pact")
+					news.append(db.log_event(year, season_i, "sect_pact", "%s và %s kết minh ước." % [a.name, b.name], [aid, bid], [], []))
+				elif ab <= feud_line or ba <= feud_line:
+					var b: Dictionary = sects[j]
+					_set_relation(a, b, "feud")
+					news.append(db.log_event(year, season_i, "sect_feud", "%s và %s trở mặt thành thù." % [a.name, b.name], [aid, bid], [], []))
+			elif rel == "pact":
+				if ab < pact_drop or ba < pact_drop:
+					_set_relation(a, sects[j], "peace")
+				elif ab <= feud_line or ba <= feud_line:
+					var b: Dictionary = sects[j]
+					_set_relation(a, b, "feud")
+					news.append(db.log_event(year, season_i, "sect_feud", "%s và %s trở mặt thành thù." % [a.name, b.name], [aid, bid], [], []))
+			elif rel == "feud":
+				if ab >= feud_end and ba >= feud_end:
+					_set_relation(a, sects[j], "peace")
 	return news
 
 
@@ -486,23 +834,24 @@ static func _set_relation(a: Dictionary, b: Dictionary, rel: String) -> void:
 
 # F7 / F18: a great sect in a feud declares war when War readiness >= 3 and its strength over the target's (with the
 # target's defence-pact partners) is at least war_odds' (lowered by Expansion above 2); it names a goal by Expansion.
-static func _declare_wars(gd: GameData, db: WorldDB, strength: Dictionary, year: int, season_i: int) -> Array:
+static func _declare_wars(gd: GameData, db: WorldDB, strength: Dictionary, year: int, season_i: int, greats_opt: Variant = null) -> Array:
 	var c: Dictionary = _cfg(gd)
 	var news: Array = []
 	var rec: Dictionary = db.get_record("world", WARS)
-	for s in _greats(db):
+	var greats: Array = greats_opt as Array if greats_opt is Array else _greats(db)
+	for s in greats:
 		if not Array(s.wars).is_empty() or int(s.dials.get("war_readiness", 2)) < int(c.war_readiness_min):
 			continue
 		var base_odds: float = float(pulls_of(gd, db, s).get("war_odds", c.war_odds))   # Sects F15: the leader's replaces it
 		var odds: float = maxf(float(c.war_odds_min), base_odds - float(c.war_odds_step) * maxf(0.0, float(s.dials.get("expansion", 2)) - 2.0))
 		var best: Dictionary = {}
 		var best_s: float = INF
-		for o in _greats(db):
+		for o in greats:
 			var oid: String = str(o.id)
 			if str(s.relation.get(oid, "")) != "feud" or _borders(gd, db, s, o) == 0:
 				continue
 			var so: float = float(strength.get(oid, 0.0))
-			for p in _greats(db):
+			for p in greats:
 				if str(p.id) != oid and str(p.id) != str(s.id) and str(o.relation.get(str(p.id), "")) == "pact":
 					so += float(strength.get(str(p.id), 0.0))
 			if float(strength.get(str(s.id), 0.0)) / maxf(so, 1e-9) >= odds and so < best_s:
@@ -575,14 +924,22 @@ static func _border_regions(gd: GameData, db: WorldDB, a: Dictionary, d: Diction
 # F9: each war resolves a season: the score moves on strength and fortune, both sides lose members and weariness
 # grows, the war costs half the stipends (to the commons), the goal falls at its threshold, the attack fails at the
 # mirror threshold, and weariness ends it in a truce or a concession.
-static func _resolve_wars(gd: GameData, db: WorldDB, money: MoneyLedger, strength: Dictionary, year: int, season_i: int, game_seed: String) -> Array:
+static func _resolve_wars(gd: GameData, db: WorldDB, money: MoneyLedger, strength: Dictionary, year: int, season_i: int, game_seed: String, pre_members: Variant = null) -> Array:
 	var c: Dictionary = _cfg(gd)
 	var news: Array = []
 	var rec: Dictionary = db.get_record("world", WARS)
 	var stip: Dictionary = db.get_record(MoneyLedger.TABLE, "m_stipends").get("by_sect", {})
 	var still: Array = []
 	_fallen = {}
-	var members: Dictionary = _members_by_sect(db) if not rec.wars.is_empty() else {}
+	var members: Dictionary = {}
+	if pre_members is Dictionary:
+		members = pre_members as Dictionary
+	elif not rec.wars.is_empty():
+		var war_sects := {}
+		for w in rec.wars:
+			war_sects[str(w.a)] = true
+			war_sects[str(w.d)] = true
+		members = _members_by_sect(db, war_sects)
 	for w in rec.wars:
 		var a: Dictionary = db.get_record("sects", str(w.a))
 		var d: Dictionary = db.get_record("sects", str(w.d))
@@ -662,6 +1019,7 @@ static func _war_losses(gd: GameData, db: WorldDB, money: MoneyLedger, s: Dictio
 		var p: Dictionary = alive[i]
 		WorldMoney.settle_death(gd, db, money, p, "")
 		p["alive"] = false
+		db.mark_dead(str(p.id))
 		p["death_cause"] = "Tử trận"
 		p["death_year"] = year
 		TieTick.enqueue(db, {"kind": "death", "dead": str(p.id), "killer": "", "known": false, "cause": "war",
@@ -669,6 +1027,8 @@ static func _war_losses(gd: GameData, db: WorldDB, money: MoneyLedger, s: Dictio
 		p["equipped"] = []
 		p["equip_slots"] = {}
 		_fallen[str(p.id)] = str(p.get("location_id", ""))
+		last_war_deaths += 1
+		last_war_dead_recs.append(p)
 	return []
 
 
@@ -679,28 +1039,34 @@ static var _fallen: Dictionary = {}
 static func _drop_fallen_items(db: WorldDB) -> void:
 	if _fallen.is_empty():
 		return
-	for item in db.all("items"):
-		var o: String = str(item.get("owner_id", ""))
-		if _fallen.has(o):
-			db.set_owner(item, _fallen[o])
-			item["lost"] = true
+	for pid in _fallen:
+		var loc: String = str(_fallen[pid])
+		for item in db.items_of(str(pid)):
+			db.set_owner(item, loc)
+			db.mark_lost(item)
 	_fallen = {}
 
 
-# Each sect's living members (not the player, beasts or the cast), lowest realm first, for the season's war losses.
-static func _members_by_sect(db: WorldDB) -> Dictionary:
+# Each warring sect's living members (not the player, beasts or the cast), lowest realm first, for the season's war losses.
+static func _members_by_sect(db: WorldDB, only_sects: Dictionary = {}) -> Dictionary:
 	var out := {}
-	for p in db.living():
+	var filter_sects: bool = not only_sects.is_empty()
+	for p in db.living_raw():
 		if not bool(p.get("alive", false)) or bool(p.get("is_player", false)) or bool(p.get("is_beast", false)) or p.has("cast_key"):
 			continue
 		var sid: String = str(p.get("sect_id", ""))
-		if sid == "":
+		if sid == "" or (filter_sects and not only_sects.has(sid)):
 			continue
-		if not out.has(sid):
-			out[sid] = []
-		out[sid].append(p)
+		var list: Variant = out.get(sid)
+		if list == null:
+			out[sid] = [p]
+		else:
+			(list as Array).append(p)
 	for sid in out:
-		out[sid].sort_custom(func(x, y): return int(x.get("realm_index", 0)) < int(y.get("realm_index", 0)) or (int(x.get("realm_index", 0)) == int(y.get("realm_index", 0)) and str(x.id) < str(y.id)))
+		out[sid].sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
+			var rx: int = int(x.get("realm_index", 0))
+			var ry: int = int(y.get("realm_index", 0))
+			return rx < ry or (rx == ry and str(x.id) < str(y.id)))
 	return out
 
 
@@ -793,44 +1159,75 @@ static func _check_fall(gd: GameData, db: WorldDB, money: MoneyLedger, d: Dictio
 	for v in SectEconomy.vassals(db, d):
 		v["lord_id"] = str(victor.id)
 	d["status"] = "fallen"
+	ProvinceBuildings.invalidate_bills(db)
 	return [db.log_event(year, season_i, "sect_fallen", "%s diệt vong." % d.name, [str(d.id), str(victor.id)], [], [])]
 
 
 # F5 and F5b: vassals' loyalty moves; a Defiant vassal seeks a new lord or pays late (a rebellion waits for its war
 # rules: Open Question in the plan).
-static func _loyalty(gd: GameData, db: WorldDB, strength: Dictionary, year: int, season_i: int) -> Array:
+static func _loyalty(gd: GameData, db: WorldDB, strength: Dictionary, year: int, season_i: int, active_opt: Variant = null, greats_opt: Variant = null) -> Array:
 	var c: Dictionary = _cfg(gd)
 	var news: Array = []
-	for v in _active(db).filter(func(s): return str(s.get("kind", "")) == "minor"):
-		var lord: Dictionary = db.get_record("sects", str(v.get("lord_id", "")))
+	var active: Array = active_opt as Array if active_opt is Array else _active(db)
+	var greats: Array = []
+	var minors: Array = []
+	if greats_opt is Array:
+		greats = greats_opt as Array
+		for s in active:
+			if str(s.get("kind", "")) == "minor":
+				minors.append(s)
+	else:
+		for s in active:
+			if str(s.get("kind", "")) == "great":
+				greats.append(s)
+			elif str(s.get("kind", "")) == "minor":
+				minors.append(s)
+	# Precompute top-1 and top-2 great sect strengths for O(1) max-other-great threat lookup
+	var top1_id: String = ""
+	var top1_s: float = 0.0
+	var top2_s: float = 0.0
+	for g in greats:
+		var gid: String = str(g.id)
+		var gs: float = float(strength.get(gid, 0.0))
+		if gs > top1_s:
+			top2_s = top1_s
+			top1_s = gs
+			top1_id = gid
+		elif gs > top2_s:
+			top2_s = gs
+	var k_tax: float = float(c.k_tax)
+	var k_prot: float = float(c.k_prot)
+	var k_rest: float = float(c.k_rest)
+	var k_refuse: float = float(c.k_refuse)
+	var inv_ln2: float = 1.0 / log(2.0)
+	for v in minors:
+		var lid: String = str(v.get("lord_id", ""))
+		var lord: Dictionary = db.get_record("sects", lid)
 		if lord.is_empty() or str(lord.get("status", "")) != "active":
 			continue
 		var tax: int = int(lord.get("dials", {}).get("tax", 2))
-		var threat: float = 0.0
-		for o in _greats(db):
-			if str(o.id) != str(lord.id):
-				threat = maxf(threat, float(strength.get(str(o.id), 0.0)))
-		var prot: float = clampf(log(maxf(float(strength.get(str(lord.id), 0.0)), 1e-9) / maxf(threat, 1e-9)) / log(2.0), -1.0, 1.0)
+		var threat: float = top2_s if lid == top1_id else top1_s
+		var prot: float = clampf(log(maxf(float(strength.get(lid, 0.0)), 1e-9) / maxf(threat, 1e-9)) * inv_ln2, -1.0, 1.0)
 		var loy: float = float(v.get("loyalty", 60.0))
-		loy += float(c.k_tax) * (2 - tax) + float(c.k_prot) * prot + float(c.k_rest) * (60.0 - loy)
+		loy += k_tax * (2 - tax) + k_prot * prot + k_rest * (60.0 - loy)
 		loy += float(pulls_of(gd, db, v).get("loyalty", 0.0)) + float(pulls_of(gd, db, lord).get("loyalty", 0.0))   # both leaders' pulls (F5)
 		if not Array(lord.get("wars", [])).is_empty() and str(v.get("loyalty_state", "")) == "defiant":
-			loy -= float(c.k_refuse)   # rule 5: a Defiant vassal refuses its lord's levy
+			loy -= k_refuse   # rule 5: a Defiant vassal refuses its lord's levy
 		v["loyalty"] = clampf(loy, 0.0, 100.0)
 		v["loyalty_state"] = loyalty_state(gd, float(v.loyalty))
-		if str(v.loyalty_state) != "defiant" or Array(v.get("wars", [])).has(str(lord.id)):
+		if str(v.loyalty_state) != "defiant" or Array(v.get("wars", [])).has(lid):
 			continue
-		for b in _greats(db):   # F5b check 1: a bordering great sect that likes the vassal and not its lord
-			if str(b.id) == str(lord.id):
+		for b in greats:   # F5b check 1: a bordering great sect that likes the vassal and not its lord
+			if str(b.id) == lid:
 				continue
-			if float(b.attitude.get(str(v.id), 0.0)) >= float(c.seek_attitude) and float(b.attitude.get(str(lord.id), 0.0)) <= 0.0:
+			if float(b.attitude.get(str(v.id), 0.0)) >= float(c.seek_attitude) and float(b.attitude.get(lid, 0.0)) <= 0.0:
 				v["lord_id"] = str(b.id)
 				v["loyalty"] = float(c.new_lord_loyalty)
 				v["loyalty_state"] = loyalty_state(gd, float(v.loyalty))
 				lord.attitude[str(b.id)] = float(lord.attitude.get(str(b.id), 0.0)) - float(c.seek_lord_attitude)
-				news.append(db.log_event(year, season_i, "vassal_new_lord", "%s bỏ %s, quy phục %s." % [v.name, lord.name, b.name], [str(v.id), str(lord.id), str(b.id)], [], []))
+				news.append(db.log_event(year, season_i, "vassal_new_lord", "%s bỏ %s, quy phục %s." % [v.name, lord.name, b.name], [str(v.id), lid, str(b.id)], [], []))
 				break
-		if str(v.get("lord_id", "")) != str(lord.id):
+		if str(v.get("lord_id", "")) != lid:
 			continue
 		news.append_array(_maybe_rebel(gd, db, v, lord, strength, year, season_i))
 	return news

@@ -542,6 +542,7 @@ static func province(s: GameSession, province_id: int) -> Dictionary:
 	# population, slots); buildings, infrastructure and access stay the bake's start values until Stages 2 and 6
 	var live: Dictionary = s.db.get_record(Provinces.TABLE, Provinces.rid(province_id))
 	if not live.is_empty():
+		Provinces.flush_values(s.db)
 		var st: Dictionary = rec.get("stats", {})
 		var prod := {}
 		for k in Dictionary(live.get("production_class", {})):
@@ -807,6 +808,7 @@ static func person_verbs(s: GameSession, person_id: String) -> Dictionary:
 	var npc: Dictionary = s.db.get_record("people", person_id)
 	if npc.is_empty() or not bool(npc.get("alive", false)) or bool(npc.get("is_player", false)) or bool(npc.get("is_beast", false)):
 		return empty_out
+	s.db.sync_purse(person_id)
 
 	var sh: StatSheet = s.sheet()
 	var season_now: int = s.season_index()

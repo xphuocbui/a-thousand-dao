@@ -25,12 +25,41 @@ static func class_of(gd: GameData, good_id: String, kind: String) -> String:
 	return "%s%d" % [kind, band_of(r)]
 
 
+static var _unit_val_cache: Dictionary = {}   # gd_id -> {good_id: float}
+
+
+## Returns a cached `{good_id: float}` map for all catalogued herbs and materials in [param gd].
+static func unit_value_map(gd: GameData) -> Dictionary:
+	var gid: int = gd.get_instance_id()
+	var sub: Variant = _unit_val_cache.get(gid)
+	if sub is Dictionary and (sub as Dictionary).has("__full__"):
+		return sub as Dictionary
+	var m: Dictionary = sub as Dictionary if sub is Dictionary else {}
+	for h in gd.file("items_herbs").get("herbs", []):
+		m[str(h.id)] = maxf(1.0, float(h.get("base_value", 1)))
+	for mat in gd.materials():
+		var mid: String = str(mat.id)
+		if not m.has(mid):
+			m[mid] = maxf(1.0, float(mat.get("base_value", 1)))
+	m["__full__"] = 1.0
+	_unit_val_cache[gid] = m
+	return m
+
+
 ## A good's unit value V_g (Item Database rule 9): a herb's base value, a material's template value.
 static func unit_value(gd: GameData, good_id: String) -> float:
+	var gid: int = gd.get_instance_id()
+	var sub: Variant = _unit_val_cache.get(gid)
+	if sub == null:
+		sub = {}
+		_unit_val_cache[gid] = sub
+	var hit: Variant = (sub as Dictionary).get(good_id)
+	if hit != null:
+		return float(hit)
 	var h: Dictionary = gd.herb(good_id)
-	if not h.is_empty():
-		return maxf(1.0, float(h.get("base_value", 1)))
-	return maxf(1.0, float(gd.material(good_id).get("base_value", 1)))
+	var v: float = maxf(1.0, float(h.get("base_value", 1))) if not h.is_empty() else maxf(1.0, float(gd.material(good_id).get("base_value", 1)))
+	(sub as Dictionary)[good_id] = v
+	return v
 
 
 ## Formula B for one class pool. [param pool] {good: X'_prev} (last tick's end values), [param stock] that pool's
@@ -39,82 +68,209 @@ static func unit_value(gd: GameData, good_id: String) -> float:
 ## purchases {good: value}, [param draw] the class's shared draw (exports first, then spoilage, the rest of demand and
 ## the overflow; #43 Formulas D and F) and [param exports] the exported value, both in base value. [param v] {good:
 ## V_g}. Returns {pool: {good: X'}, shelved: Σ X' of goods at one unit or more, ex: {good: export share}}.
+static var _cmp_xpre := PackedFloat64Array()
+static var _cmp_x := PackedFloat64Array()
+static var _cmp_v := PackedFloat64Array()
+static var _cmp_inf := PackedFloat64Array()
+static var _cmp_imp := PackedFloat64Array()
+static var _cmp_sh := PackedByteArray()
+
+
 static func compose(cfg: Dictionary, pool: Dictionary, own: Dictionary, imports: Dictionary, sold: Dictionary,
-		bought: Dictionary, draw: float, exports: float, v: Dictionary) -> Dictionary:
+		bought: Dictionary, draw: float, exports: float, v: Dictionary, need_ex: bool = true) -> Dictionary:
 	var dust: float = float(cfg.goods.dust)
-	var goods: Array = []
-	for d in [pool, own, imports, sold, bought]:
-		for g in d:
-			if not goods.has(g):
-				goods.append(g)
-	goods.sort()
-	# pre-draw value of each good (X_pre): last end value + own supply + the player's sales, less the player's purchase
-	var x_pre := {}
-	for g in goods:
-		var vg: float = float(pool.get(g, 0.0)) + float(own.get(g, 0.0)) + float(sold.get(g, 0.0))
-		x_pre[g] = maxf(0.0, vg - minf(float(bought.get(g, 0.0)), vg))
-	# shelved this tick: last tick's end value at one unit or more
-	var shelved := {}
+	var has_sold: bool = not sold.is_empty()
+	var has_bought: bool = not bought.is_empty()
+	var has_imports: bool = not imports.is_empty()
+	var goods: Array
+	var fast_keys: bool = not has_sold and not pool.is_empty()
+	if fast_keys:
+		for g in own:
+			if not pool.has(g):
+				fast_keys = false
+				break
+		if fast_keys and has_imports:
+			for g in imports:
+				if not pool.has(g):
+					fast_keys = false
+					break
+		if fast_keys and has_bought:
+			for g in bought:
+				if not pool.has(g):
+					fast_keys = false
+					break
+	if fast_keys:
+		goods = pool.keys()
+	else:
+		var seen: Dictionary = {}
+		for g in pool: seen[g] = true
+		for g in own: seen[g] = true
+		if has_imports:
+			for g in imports: seen[g] = true
+		if has_sold:
+			for g in sold: seen[g] = true
+		if has_bought:
+			for g in bought: seen[g] = true
+		goods = seen.keys()
+	var n: int = goods.size()
+	if n == 0:
+		return {"pool": {}, "shelved": 0.0, "total": 0.0, "ex": {}}
+	if n > 1:
+		var is_sorted: bool = true
+		for si_k in range(1, n):
+			if str(goods[si_k - 1]) > str(goods[si_k]):
+				is_sorted = false
+				break
+		if not is_sorted:
+			goods.sort()
+	if _cmp_xpre.size() < n:
+		_cmp_xpre.resize(n)
+		_cmp_x.resize(n)
+		_cmp_v.resize(n)
+		_cmp_inf.resize(n)
+		_cmp_imp.resize(n)
+		_cmp_sh.resize(n)
 	var sh_pre: float = 0.0
-	for g in goods:
-		if float(pool.get(g, 0.0)) >= float(v.get(g, 1.0)):
-			shelved[g] = true
-			sh_pre += float(x_pre[g])
+	if not has_sold and not has_imports:
+		for i in n:
+			var g: Variant = goods[i]
+			var pv: float = float(pool.get(g, 0.0))
+			var ov: float = float(own.get(g, 0.0))
+			var vg: float = pv + ov
+			var xp: float
+			if has_bought:
+				var bv: float = float(bought.get(g, 0.0))
+				xp = maxf(0.0, vg - minf(bv, vg))
+			else:
+				xp = maxf(0.0, vg)
+			var uv: float = float(v.get(g, 1.0))
+			_cmp_xpre[i] = xp
+			_cmp_v[i] = uv
+			_cmp_inf[i] = ov
+			_cmp_imp[i] = 0.0
+			if pv >= uv:
+				_cmp_sh[i] = 1
+				sh_pre += xp
+			else:
+				_cmp_sh[i] = 0
+	else:
+		for i in n:
+			var g: Variant = goods[i]
+			var pv: float = float(pool.get(g, 0.0))
+			var ov: float = float(own.get(g, 0.0))
+			var sv: float = float(sold.get(g, 0.0)) if has_sold else 0.0
+			var bv: float = float(bought.get(g, 0.0)) if has_bought else 0.0
+			var iv: float = float(imports.get(g, 0.0)) if has_imports else 0.0
+			var uv: float = float(v.get(g, 1.0))
+			var vg: float = pv + ov + sv
+			var xp: float = maxf(0.0, vg - minf(bv, vg)) if has_bought else maxf(0.0, vg)
+			_cmp_xpre[i] = xp
+			_cmp_v[i] = uv
+			_cmp_inf[i] = ov + iv + sv
+			_cmp_imp[i] = iv
+			if pv >= uv:
+				_cmp_sh[i] = 1
+				sh_pre += xp
+			else:
+				_cmp_sh[i] = 0
 	var ex := {}
-	for g in goods:
-		ex[g] = float(x_pre[g]) / sh_pre if shelved.has(g) and sh_pre > 0.0 else 0.0
-	var x := {}
-	for g in goods:
-		x[g] = float(x_pre[g]) + float(imports.get(g, 0.0)) - exports * float(ex[g])
-	var rest: float = maxf(0.0, draw - exports)
 	var sh_x: float = 0.0
-	for g in shelved:
-		sh_x += maxf(0.0, float(x[g]))
+	if not need_ex and exports == 0.0:
+		if has_imports:
+			for i in n:
+				var xi: float = _cmp_xpre[i] + _cmp_imp[i]
+				_cmp_x[i] = xi
+				if _cmp_sh[i] == 1 and xi > 0.0:
+					sh_x += xi
+		else:
+			for i in n:
+				var xi: float = _cmp_xpre[i]
+				_cmp_x[i] = xi
+				if _cmp_sh[i] == 1 and xi > 0.0:
+					sh_x += xi
+	else:
+		var inv_sh_pre: float = 1.0 / sh_pre if sh_pre > 0.0 else 0.0
+		for i in n:
+			var ex_i: float = _cmp_xpre[i] * inv_sh_pre if _cmp_sh[i] == 1 and sh_pre > 0.0 else 0.0
+			if need_ex:
+				ex[goods[i]] = ex_i
+			var xi: float = _cmp_xpre[i] + _cmp_imp[i] - exports * ex_i
+			_cmp_x[i] = xi
+			if _cmp_sh[i] == 1 and xi > 0.0:
+				sh_x += xi
+	var rest: float = maxf(0.0, draw - exports)
 	var take: float = minf(rest, sh_x)   # the shared draw is capped at the shelved value
+	var take_ratio: float = take / sh_x if sh_x > 0.0 else 0.0
 	var out := {}
 	var stock_sh: float = 0.0
-	for g in goods:
-		var e: float = float(x[g])
-		if shelved.has(g) and sh_x > 0.0:
-			e -= take * maxf(0.0, e) / sh_x
-		e = maxf(0.0, e)
-		var inflow: float = float(own.get(g, 0.0)) + float(imports.get(g, 0.0)) + float(sold.get(g, 0.0))
-		if inflow <= 0.0 and e < dust * float(v.get(g, 1.0)):
-			e = 0.0
-		if e > 0.0:
-			out[g] = e
-			if e >= float(v.get(g, 1.0)):
-				stock_sh += e
-	return {"pool": out, "shelved": stock_sh, "ex": ex}
+	var stock_tot: float = 0.0
+	for i in n:
+		var e: float = _cmp_x[i]
+		if _cmp_sh[i] == 1 and sh_x > 0.0 and e > 0.0:
+			e -= e * take_ratio
+		if e <= 0.0:
+			continue
+		var uv: float = _cmp_v[i]
+		if _cmp_inf[i] <= 0.0 and e < dust * uv:
+			continue
+		out[goods[i]] = e
+		stock_tot += e
+		if e >= uv:
+			stock_sh += e
+	return {"pool": out, "shelved": stock_sh, "total": stock_tot, "ex": ex}
 
 
 ## Formula D: each good's scarcity factor in a class pool [param pool] {good: X'} against the world shares
 ## [param wsh] {good: share of the world's class pool}, normalised so the shelved goods' share-weighted mean is 1.
 ## [param v] {good: V_g}. Returns {good: sf}; a good absent here (and nothing to normalise against) takes the raw limit.
-static func scarcity(cfg: Dictionary, pool: Dictionary, wsh: Dictionary, v: Dictionary) -> Dictionary:
-	var sigma: float = float(cfg.goods.sigma)
-	var eta: float = float(cfg.goods.eta)
-	var wmin: float = float(cfg.goods.wsh_min)
-	var total: float = 0.0
-	for g in pool:
-		total += float(pool[g])
-	var raw := {}
-	for g in wsh:
-		var w: float = maxf(float(wsh[g]), wmin)
-		var sh: float = 0.0 if total <= 0.0 else float(pool.get(g, 0.0)) / total
-		raw[g] = pow((sh + sigma * w) / ((1.0 + sigma) * w), -eta)
-	var stock_sh: float = 0.0
-	for g in pool:
-		if float(pool[g]) >= float(v.get(g, 1.0)):
-			stock_sh += float(pool[g])
+static var _sc_rv := PackedFloat64Array()
+static var _sc_pos := PackedByteArray()
+
+
+static func scarcity(cfg: Dictionary, pool: Dictionary, wsh: Dictionary, v: Dictionary, total_opt: float = -1.0, stock_sh_opt: float = -1.0) -> Dictionary:
+	var gcfg: Dictionary = cfg.goods
+	var sigma: float = float(gcfg.sigma)
+	var eta: float = float(gcfg.eta)
+	var neg_eta: float = -eta
+	var wmin: float = float(gcfg.wsh_min)
+	var one_plus_sigma: float = 1.0 + sigma
+	var total: float = total_opt
+	var stock_sh: float = stock_sh_opt
+	if total < 0.0 or stock_sh < 0.0:
+		total = 0.0
+		stock_sh = 0.0
+		for g in pool:
+			var pv: float = float(pool[g])
+			total += pv
+			if pv >= float(v.get(g, 1.0)):
+				stock_sh += pv
+	var inv_tot: float = 1.0 / total if total > 0.0 else 0.0
+	var inv_sh: float = 1.0 / stock_sh if stock_sh > 0.0 else 0.0
+	var n_w: int = wsh.size()
+	if _sc_rv.size() < n_w:
+		_sc_rv.resize(n_w)
+		_sc_pos.resize(n_w)
+	var g_keys: Array = wsh.keys()
 	var mean: float = 0.0
-	for g in pool:
-		if float(pool[g]) >= float(v.get(g, 1.0)) and raw.has(g):
-			mean += float(pool[g]) / stock_sh * float(raw[g])
-	var out := {}
-	for g in raw:
-		out[g] = float(raw[g]) if stock_sh <= 0.0 or mean <= 0.0 or float(wsh.get(g, 0.0)) <= 0.0 else float(raw[g]) / mean
-	return out
+	for i in n_w:
+		var g: Variant = g_keys[i]
+		var wg: float = float(wsh[g])
+		var w: float = wg if wg >= wmin else wmin
+		var pv: float = float(pool.get(g, 0.0))
+		var rv: float = pow((pv * inv_tot + sigma * w) / (one_plus_sigma * w), neg_eta)
+		_sc_rv[i] = rv
+		_sc_pos[i] = 1 if wg > 0.0 else 0
+		if stock_sh > 0.0 and pv > 0.0 and pv >= float(v.get(g, 1.0)):
+			mean += pv * inv_sh * rv
+	var raw := {}
+	if stock_sh <= 0.0 or mean <= 0.0:
+		for i in n_w:
+			raw[g_keys[i]] = _sc_rv[i]
+		return raw
+	var inv_mean: float = 1.0 / mean
+	for i in n_w:
+		raw[g_keys[i]] = _sc_rv[i] * inv_mean if _sc_pos[i] == 1 else _sc_rv[i]
+	return raw
 
 
 ## Formula C: the specialties among [param by_region] {region: {good: value}}: goods 1 to N_spec regions make at

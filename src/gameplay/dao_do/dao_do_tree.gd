@@ -45,6 +45,10 @@ var baseline: String = ""
 static var _cache: Dictionary = {}
 ## Node id -> its modifier lines before the land scale (collect_mods); nodes never change after loading.
 var _lines_cache: Dictionary = {}
+## Fast pre-parsed modifier packs for nodes with non-empty plain mods: nid -> [area_str, nd, stats: PackedStringArray, vals: PackedFloat64Array]
+var _fast_plain_mods: Dictionary = {}
+## Node id -> effect string for ONLY the handful of nodes that carry an Effect (keystones & crown notables).
+var _effect_nodes: Dictionary = {}
 
 
 ## The map from game data. Built once per [GameData] and shared: the tree is read-only.
@@ -84,6 +88,19 @@ func _read(d: Dictionary) -> void:
 		rec["area_ids"] = Array(parts.slice(1))
 		rec["gated"] = str(rec.get("gate", "")) == "chaos"
 		nodes[id] = rec
+		var eff_s: String = str(rec.get("effect", ""))
+		if eff_s != "":
+			_effect_nodes[id] = eff_s
+		if rec.has("mods"):
+			var p_stats := PackedStringArray()
+			var p_vals := PackedFloat64Array()
+			for m in rec.mods:
+				var sc: Variant = m.get("scope", null)
+				if sc == null or (sc is Array and (sc as Array).is_empty()):
+					p_stats.append(str(m.stat))
+					p_vals.append(float(m.value))
+			if not p_stats.is_empty():
+				_fast_plain_mods[id] = [str(rec.get("area", "exact")), rec, p_stats, p_vals]
 	for e in d.get("edges", []):
 		var a: int = int(e[0])
 		var b: int = int(e[1])
@@ -486,18 +503,58 @@ static func _rate(owned: bool, p: float, fx: Dictionary) -> float:
 func collect_mods(c: Character, gd: GameData) -> Array:
 	var out: Array = []
 	var scales := {}   # one scale per land area in this call (an NPC's ~280 nodes sit in a handful of areas)
+	var lc: LinhCan = c.linh_can
+	var fx: Dictionary = gd.element_effects()
+	var parents: Dictionary = gd.attributes().linh_can.get("variant_parents", {})
+	var gate_checked: bool = false
+	var gate: bool = false
 	for a in c.tree_nodes:
-		var lines: Array = _node_lines(int(a))
+		var nid: int = int(a)
+		var lines: Array = _node_lines(nid)
 		if lines.is_empty():
 			continue
-		var nd: Dictionary = node(int(a))
-		var ak: String = "%d|%s" % [int(nd.get("area_kind", AREA_EXACT)), str(nd.get("area_ids", []))]
-		if not scales.has(ak):
-			scales[ak] = node_scale(int(a), c.linh_can, gd)
-		var scale: float = float(scales[ak])
+		var nd: Dictionary = nodes.get(nid, {})
+		var ak: String = str(nd.get("area", "exact"))
+		var scale: float
+		if scales.has(ak):
+			scale = float(scales[ak])
+		else:
+			if int(nd.get("area_kind", AREA_EXACT)) == AREA_CHAOS and not gate_checked:
+				gate = gate_open(lc, gd)
+				gate_checked = true
+			scale = _node_scale_cached(nd, lc, gd, fx, parents, gate)
+			scales[ak] = scale
 		for m in lines:
 			out.append({"source": m.source, "stat": m.stat, "value": float(m.value) * scale, "scope": m.scope})
 	return out
+
+
+## Direct fast path adding scaled tree modifiers straight into [param sheet] without intermediate dict allocations.
+func add_mods_to_sheet(c: Character, gd: GameData, sheet: StatSheet) -> void:
+	var scales := {}
+	var lc: LinhCan = c.linh_can
+	var fx: Dictionary = gd.element_effects()
+	var parents: Dictionary = gd.attributes().linh_can.get("variant_parents", {})
+	var gate_checked: bool = false
+	var gate: bool = false
+	for a in c.tree_nodes:
+		var nid: int = int(a)
+		var lines: Array = _node_lines(nid)
+		if lines.is_empty():
+			continue
+		var nd: Dictionary = nodes.get(nid, {})
+		var ak: String = str(nd.get("area", "exact"))
+		var scale: float
+		if scales.has(ak):
+			scale = float(scales[ak])
+		else:
+			if int(nd.get("area_kind", AREA_EXACT)) == AREA_CHAOS and not gate_checked:
+				gate = gate_open(lc, gd)
+				gate_checked = true
+			scale = _node_scale_cached(nd, lc, gd, fx, parents, gate)
+			scales[ak] = scale
+		for m in lines:
+			sheet.add_mod(m.source, m.stat, float(m.value) * scale, StatSheet.KIND_TREE, m.scope)
 
 
 # A node's modifier lines before the land scale, built once: [{source, stat, value, scope}] (callers copy the scope).
@@ -518,15 +575,65 @@ func source_name(node_id: int) -> String:
 	return "Đạo Đồ: %s #%d" % [node(node_id).get("name", "?"), node_id]
 
 
+## Direct fast path adding scaled plain tree modifiers straight into numeric [param sheet] (zero dict/string allocs).
+func add_mods_numeric(c: Character, gd: GameData, sheet: StatSheet) -> void:
+	var scales := {}
+	var lc: LinhCan = c.linh_can
+	var fx: Dictionary = gd.element_effects()
+	var parents: Dictionary = gd.attributes().linh_can.get("variant_parents", {})
+	var gate_checked: bool = false
+	var gate: bool = false
+	var fast_map: Dictionary = _fast_plain_mods
+	var sums: Dictionary = sheet._num_sums
+	var ucache: Dictionary = sheet._units_cache
+	for a in c.tree_nodes:
+		var pack: Variant = fast_map.get(int(a))
+		if pack == null:
+			continue
+		var pk: Array = pack as Array
+		var ak: String = pk[0]
+		var scale: float
+		if scales.has(ak):
+			scale = float(scales[ak])
+		else:
+			var nd: Dictionary = pk[1]
+			if int(nd.get("area_kind", AREA_EXACT)) == AREA_CHAOS and not gate_checked:
+				gate = gate_open(lc, gd)
+				gate_checked = true
+			scale = _node_scale_cached(nd, lc, gd, fx, parents, gate)
+			scales[ak] = scale
+		var stats: PackedStringArray = pk[2]
+		var vals: PackedFloat64Array = pk[3]
+		for i in stats.size():
+			var st: String = stats[i]
+			var u_v: Variant = ucache.get(st)
+			var u: float
+			if u_v != null:
+				u = float(u_v)
+			else:
+				u = 1.0 / gd.stat_precision(st)
+				ucache[st] = u
+			sums[st] = int(sums.get(st, 0)) + int(floorf(vals[i] * scale * u + 1e-6))
+
+
 ## The held Effects of the character's open nodes (keystones and crown notables), by effects.md name, in id order.
 func held_effects(c: Character) -> Array:
-	var ids: Array = c.tree_nodes.duplicate()
-	ids.sort()
+	var hits: Array = []
+	var eff_map: Dictionary = _effect_nodes
+	for a in c.tree_nodes:
+		var nid: int = int(a)
+		var e: Variant = eff_map.get(nid)
+		if e != null:
+			hits.append([nid, str(e)])
+	if hits.is_empty():
+		return []
+	if hits.size() > 1:
+		hits.sort_custom(func(x: Array, y: Array) -> bool: return int(x[0]) < int(y[0]))
 	var out: Array = []
-	for a in ids:
-		var e: String = str(node(int(a)).get("effect", ""))
-		if e != "" and not out.has(e):
-			out.append(e)
+	for h in hits:
+		var es: String = h[1]
+		if not out.has(es):
+			out.append(es)
 	return out
 
 
