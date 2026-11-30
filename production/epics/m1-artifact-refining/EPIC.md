@@ -6,8 +6,8 @@
 > **UX Spec**: `design/ux/refining-window.md` (Approved 2026-11-30)
 > **Architecture Module**: Crafts — Artifact Refining (`src/gameplay/crafting/`, `src/gameplay/world/map_works.gd`, `src/ui/windows/refining_window.*`, cross-window touchpoints)
 > **Control Manifest**: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-11-29`)
-> **Status**: Ready
-> **Stories**: 8 stories (8 Ready, 0 Blocked)
+> **Status**: In Progress
+> **Stories**: 8 stories (7 Done, 1 Ready, 0 Blocked)
 
 ## Overview
 
@@ -58,13 +58,13 @@ Integrates the Cave Abode `earth_fire_furnace` (*Địa Hỏa Lò*) home work un
 
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
-| 001 | [Refining Data Schema, R2–R4 Materials & Earth-Fire Furnace Config](story-001-refining-data-schema-and-furnace-config.md) | Config/Data | Ready | ADR-0012, ADR-0008 |
-| 002 | [Success Odds, Asymptotic Fuel, Furnace Pre-Guards & Knapsack Picker](story-002-success-fuel-furnace-and-knapsack.md) | Logic | Ready | ADR-0013, ADR-0008, ADR-0012 |
-| 003 | [Custom Forging Grade Rolls, Affix Bias, `forge_scarred` & Named Blueprints](story-003-custom-grade-affix-and-named-blueprints.md) | Logic | Ready | ADR-0002, ADR-0013, ADR-0011 |
-| 004 | [Tier Raising, Master Commissions (W4), Affix Tempering & Anti-Arbitrage](story-004-tier-raising-commissions-and-tempering.md) | Logic | Ready | ADR-0002, ADR-0008, ADR-0013 |
-| 005 | [Natal Treasure Attunement, Slot Priority, Step 9b Nourishment & Cap `#3` (W4)](story-005-natal-bond-step9b-and-cap3.md) | Logic | Ready | ADR-0013, ADR-0014 |
-| 006 | [Session Actions, `GameQuery` Facade, `MoneyLedger` Conservation & `SAVE_VERSION = 3` Persistence](story-006-session-economy-and-save-integration.md) | Integration | Ready | ADR-0006, ADR-0011, ADR-0014, ADR-0002 |
-| 007 | [`RefiningWindow` Workbench UI & Cross-Window Touchpoints](story-007-refining-window-and-cross-window-ui.md) | UI | Ready | ADR-0005, ADR-0006, ADR-0013, ADR-0010 |
+| 001 | [Refining Data Schema, R2–R4 Materials & Earth-Fire Furnace Config](story-001-refining-data-schema-and-furnace-config.md) | Config/Data | Done | ADR-0012, ADR-0008 |
+| 002 | [Success Odds, Asymptotic Fuel, Furnace Pre-Guards & Knapsack Picker](story-002-success-fuel-furnace-and-knapsack.md) | Logic | Done | ADR-0013, ADR-0008, ADR-0012 |
+| 003 | [Custom Forging Grade Rolls, Affix Bias, `forge_scarred` & Named Blueprints](story-003-custom-grade-affix-and-named-blueprints.md) | Logic | Done | ADR-0002, ADR-0013, ADR-0011 |
+| 004 | [Tier Raising, Master Commissions (W4), Affix Tempering & Anti-Arbitrage](story-004-tier-raising-commissions-and-tempering.md) | Logic | Done | ADR-0002, ADR-0008, ADR-0013 |
+| 005 | [Natal Treasure Attunement, Slot Priority, Step 9b Nourishment & Cap `#3` (W4)](story-005-natal-bond-step9b-and-cap3.md) | Logic | Done | ADR-0013, ADR-0014 |
+| 006 | [Session Actions, `GameQuery` Facade, `MoneyLedger` Conservation & `SAVE_VERSION = 3` Persistence](story-006-session-economy-and-save-integration.md) | Integration | Done | ADR-0006, ADR-0011, ADR-0014, ADR-0002 |
+| 007 | [`RefiningWindow` Workbench UI & Cross-Window Touchpoints](story-007-refining-window-and-cross-window-ui.md) | UI | Done | ADR-0005, ADR-0006, ADR-0013, ADR-0010 |
 | 008 | [Art Bible Visual Polish, `#0B0D10` Element Chips, Colourblind & Reduced-Motion Verification](story-008-art-bible-visual-and-accessibility-polish.md) | Visual/Feel | Ready | ADR-0005, ADR-0010 |
 
 ## Definition of Done

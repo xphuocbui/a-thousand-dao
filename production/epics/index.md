@@ -4,13 +4,14 @@ Last Updated: 2026-11-30
 Engine: Godot 4.7.1
 Control Manifest: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-11-29`)
 Staging Plan: `production/plans/phase-c-milestones.md` (Phase C Milestones M1–M3; Phase D deferrals excluded)
+M1 Progress: 15/35 Done, 20/35 Ready (Sprint 1: 8/8 Done)
 
 | Milestone | Epic | Layer | System | GDD | Stories | Status |
 |-----------|------|-------|--------|-----|---------|--------|
-| M1 | [m1-artifact-refining](m1-artifact-refining/EPIC.md) | Feature | `#16` Artifact Refining | `design/gdd/artifact-refining.md` | 8 stories (8 Ready) | Ready |
-| M1 | [m1-talismans](m1-talismans/EPIC.md) | Feature | `#18` Talismans | `design/gdd/talismans.md` | 8 stories (8 Ready) | Ready |
-| M1 | [m1-spirit-beasts](m1-spirit-beasts/EPIC.md) | Feature | `#19` Spirit Beasts & Spirit Insects | `design/gdd/spirit-beasts.md` | 9 stories (9 Ready) | Ready |
-| M1 | [m1-market-economy](m1-market-economy/EPIC.md) | Feature *(+ Foundation 21st table)* | `#20` Two-Tier Market & Periodic Auctions + `#43` A3 Sinks | `design/gdd/market.md`, `design/gdd/regional-economy-trade.md` | 10 stories (10 Ready) | Ready |
+| M1 | [m1-artifact-refining](m1-artifact-refining/EPIC.md) | Feature | `#16` Artifact Refining | `design/gdd/artifact-refining.md` | 8 stories (7 Done, 1 Ready) | In Progress |
+| M1 | [m1-talismans](m1-talismans/EPIC.md) | Feature | `#18` Talismans | `design/gdd/talismans.md` | 8 stories (1 Done, 7 Ready) | In Progress |
+| M1 | [m1-spirit-beasts](m1-spirit-beasts/EPIC.md) | Feature | `#19` Spirit Beasts & Spirit Insects | `design/gdd/spirit-beasts.md` | 9 stories (5 Done, 4 Ready) | In Progress |
+| M1 | [m1-market-economy](m1-market-economy/EPIC.md) | Feature *(+ Foundation 21st table)* | `#20` Two-Tier Market & Periodic Auctions + `#43` A3 Sinks | `design/gdd/market.md`, `design/gdd/regional-economy-trade.md` | 10 stories (2 Done, 8 Ready) | In Progress |
 | M2 | [m2-npc-builds](m2-npc-builds/EPIC.md) | Feature | `#24` NPC Build Generation (B1–B4) & `cast_ratings.json` | `design/gdd/npc-builds.md` | Not yet created | Ready |
 | M2 | [m2-progression-edges](m2-progression-edges/EPIC.md) | Core | `#11` Progression Edges (B1–B3) | `design/gdd/progression-edges.md` | Not yet created | Ready |
 | M2 | [m2-achievements](m2-achievements/EPIC.md) | Foundation *(+ Meta UI)* | `#32` Achievements (B1–B3) | `design/gdd/achievements.md` | Not yet created | Ready |

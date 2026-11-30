@@ -6,8 +6,8 @@
 > **UX Spec**: `design/ux/market-window.md` (Approved 2026-11-30)
 > **Architecture Module**: Market & Regional Economy (`src/core/world_db.gd` [`"auctions"`], `src/gameplay/economy/`, `src/gameplay/combat/ranking/` [`"m"` mirror wave], `src/ui/windows/market_window.*`, `barter_window.*`, `auction_house.*`)
 > **Control Manifest**: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-11-29`)
-> **Status**: Ready
-> **Stories**: 10 stories (10 Ready, 0 Blocked)
+> **Status**: In Progress
+> **Stories**: 10 stories (2 Done, 8 Ready, 0 Blocked)
 
 ## Overview
 
@@ -63,8 +63,8 @@ On **Tier 2 (Non-Fungible & Unique Treasure Channels)**, adopts Option A's unifi
 
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
-| 001 | [WorldDB `"auctions"` Table, `SAVE_VERSION = 3` Round-Trip & Option A Appraisal Foundation](story-001-worlddb-auctions-table-and-option-a-appraisal-foundation.md) | Integration | Ready | ADR-0011, ADR-0012, ADR-0002, ADR-0008 |
-| 002 | [Tier-1 Shelves, `restock_raw` Hub Floor & Rule 18 `shelf_protected` Par Manuals](story-002-tier1-shelves-restock-raw-and-rule18-par-manuals.md) | Logic | Ready | ADR-0002, ADR-0006, ADR-0012, ADR-0014 |
+| 001 | [WorldDB `"auctions"` Table, `SAVE_VERSION = 3` Round-Trip & Option A Appraisal Foundation](story-001-worlddb-auctions-table-and-option-a-appraisal-foundation.md) | Integration | Done | ADR-0011, ADR-0012, ADR-0002, ADR-0008 |
+| 002 | [Tier-1 Shelves, `restock_raw` Hub Floor & Rule 18 `shelf_protected` Par Manuals](story-002-tier1-shelves-restock-raw-and-rule18-par-manuals.md) | Logic | Done | ADR-0002, ADR-0006, ADR-0012, ADR-0014 |
 | 003 | [Tier-1 Pricing, Anti-Arbitrage Bounds, Bulk Slippage, *Phù Bảo* Resale & Access Guards](story-003-tier1-pricing-anti-arbitrage-bulk-and-access-guards.md) | Logic | Ready | ADR-0013, ADR-0006, ADR-0002, ADR-0012 |
 | 004 | [Treasure Pavilion Desk (*Vạn Bảo Lâu*) — Instant Pawn, Showcase & Regional Vault](story-004-treasure-pavilion-desk-pawn-showcase-and-vault.md) | Logic | Ready | ADR-0002, ADR-0006, ADR-0011, ADR-0012 |
 | 005 | [Tier-2 Direct NPC Barter (*Dĩ Vật Dịch Vật*) & Off-Thread `GameQuery.appraise_barter`](story-005-tier2-direct-npc-barter-and-off-thread-appraisal.md) | Integration | Ready | ADR-0006, ADR-0001, ADR-0002, ADR-0003, ADR-0013 |
