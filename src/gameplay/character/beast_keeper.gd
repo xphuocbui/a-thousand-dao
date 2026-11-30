@@ -404,6 +404,25 @@ func capacity(c: Character, sheet: StatSheet, tree: DaoDoTree = null) -> int:
 
 # --- F4: Asymptotic Feed Discount, Seasonal Feed Bill, Tend Cost, & Advance Fuel ------------
 
+## Static helper computing [param c]'s asymptotic feed discount `feed_cut` (F4) without instantiating a keeper.
+static func character_feed_cut(gd: GameData, db: WorldDB, c: Character) -> float:
+	if gd == null or c == null:
+		return 0.0
+	var cfg: Dictionary = gd.file("creatures_linh_thu")
+	var moc: float = maxf(0.0, c.linh_can.purity("moc"))
+	var pen: int = pen_eff_here(gd, db, c)
+	var raw: float = moc * float(cfg.get("feed_cut_moc_per_purity", 0.0025))
+	raw += float(pen) * float(cfg.get("feed_cut_pen_per_level", 0.03))
+	if character_has_craft_beasts(gd, c):
+		raw += float(cfg.get("feed_cut_craft_beasts", 0.20))
+	raw = maxf(0.0, raw)
+	if raw <= 0.0:
+		return 0.0
+	var asym: float = float(cfg.get("feed_cut_asym", 0.45))
+	var half: float = maxf(1e-9, float(cfg.get("feed_cut_half", 0.45)))
+	return asym * raw / (raw + half)
+
+
 ## Uncapped raw feed-discount share `feed_cut_raw` (F4):
 ## `max(0, Moc) * 0.0025 + pen_eff_here * 0.03 + (0.20 if has_craft_beasts else 0.0)`.
 func feed_cut_raw(c: Character) -> float:

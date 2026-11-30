@@ -152,6 +152,8 @@ var pill_uses: Dictionary = {}
 var formations: Dictionary = {}
 ## Owned linh thú (people ids), see BeastKeeper.
 var beasts: Array = []
+## Owned Spirit Insect colonies (Linh Trùng, lightweight dicts; never WorldDB people rows), see InsectColonyKeeper.
+var insect_colonies: Array = []
 ## Thiên mệnh perks (ids in character_edges.json): the player's birth perk, or an NPC's blessing.
 var perks: Array = []
 ## NPC background edge ("" or "rich_family").
@@ -282,7 +284,7 @@ func to_dict() -> Dictionary:
 		"natal_item_id": natal_item_id, "natal_seasons": natal_seasons, "natal_paused": natal_paused,
 		"visited": visited.duplicate(), "blink_year": blink_year,
 		"skills": skills.duplicate(true), "pill_uses": pill_uses.duplicate(), "formations": formations.duplicate(),
-		"beasts": beasts.duplicate(), "owner_id": owner_id, "loyalty": loyalty,
+		"beasts": beasts.duplicate(), "insect_colonies": insect_colonies.duplicate(true), "owner_id": owner_id, "loyalty": loyalty,
 		"perks": perks.duplicate(), "background": background, "bt_fate": bt_fate.duplicate(),
 		"sect_id": sect_id, "sect_rank": sect_rank, "location_id": location_id, "home_id": home_id,
 		"master_id": master_id, "parent_id": parent_id, "attitude": attitude, "last_talk_season": last_talk_season,
@@ -309,10 +311,14 @@ static func validate_dict(d: Variant) -> String:
 		if data.has(k) and not (data[k] is Dictionary):
 			return "Character '%s' must be a Dictionary." % k
 	for k in ["traits", "tie_rows", "met_list", "known_diagrams", "known_blueprints", "attempt_log", "aux_tech",
-			"equipped", "tree_nodes", "capabilities", "visited", "beasts", "perks",
+			"equipped", "tree_nodes", "capabilities", "visited", "beasts", "insect_colonies", "perks",
 			"interaction_buffs", "active_visits", "tribulation_buffs", "quest_boons"]:
 		if data.has(k) and not (data[k] is Array):
 			return "Character '%s' must be an Array." % k
+	if data.has("insect_colonies"):
+		for col in data["insect_colonies"]:
+			if not (col is Dictionary):
+				return "Character 'insect_colonies' entries must be Dictionaries."
 	if data.has("techniques"):
 		var techs: Dictionary = data["techniques"]
 		for tk in techs:
@@ -473,6 +479,32 @@ static func from_dict(d: Dictionary) -> Character:
 	for k in pu.keys():
 		c.pill_uses[str(k)] = _as_int(pu, str(k), 0)
 	c.beasts = _as_arr(d, "beasts").map(func(x): return str(x) if x != null else "")
+	c.insect_colonies = []
+	for raw_col in _as_arr(d, "insect_colonies"):
+		if raw_col is Dictionary:
+			var col_src: Dictionary = raw_col as Dictionary
+			var col: Dictionary = col_src.duplicate(true)
+			var col_count: int = maxi(1, _as_int(col_src, "count", 1))
+			var col_mode: String = _as_str(col_src, "mode", "maintain")
+			if col_mode != "breed" and col_mode != "maintain" and col_mode != "dormant":
+				col_mode = "maintain"
+			col["id"] = _as_str(col_src, "id", "")
+			col["species_id"] = _as_str(col_src, "species_id", "")
+			col["tier"] = clampi(_as_int(col_src, "tier", 0), 0, 4)
+			col["count"] = col_count
+			col["mode"] = col_mode
+			col["deploy_count"] = clampi(_as_int(col_src, "deploy_count", 0), 0, col_count)
+			col["breed_target"] = maxi(0, _as_int(col_src, "breed_target", 0))
+			col["diet_credit"] = maxf(0.0, _as_float(col_src, "diet_credit", 0.0))
+			col["stone_substitute"] = _as_bool(col_src, "stone_substitute", false)
+			col["sovereign"] = _as_bool(col_src, "sovereign", false)
+			col["evolve_insight_pp"] = maxf(0.0, _as_float(col_src, "evolve_insight_pp", 0.0))
+			col["dormant_seasons"] = maxi(0, _as_int(col_src, "dormant_seasons", 0))
+			col["prepaid_feed_lt"] = maxi(0, _as_int(col_src, "prepaid_feed_lt", 0))
+			col["hatched_this_season"] = _as_bool(col_src, "hatched_this_season", false)
+			col["evolved_this_season"] = _as_bool(col_src, "evolved_this_season", false)
+			col["heirloom_locked"] = _as_bool(col_src, "heirloom_locked", false)
+			c.insect_colonies.append(col)
 	c.perks = _as_arr(d, "perks").map(func(x): return str(x) if x != null else "")
 	c.background = _as_str(d, "background", "")
 	c.bt_fate = _as_dict(d, "bt_fate").duplicate(true)
