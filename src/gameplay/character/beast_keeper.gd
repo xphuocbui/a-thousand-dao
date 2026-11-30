@@ -92,9 +92,10 @@ func owned(c: Character) -> Array:
 	return c.beasts.map(func(id): return _db.get_record("people", id)).filter(func(r): return not r.is_empty() and r.alive)
 
 
-## Linh thạch a year to feed every owned beast.
+## Linh thạch a year (or season under schema_version 2) to feed every owned beast.
 func feed_cost(c: Character) -> int:
-	var by_realm: Array = config().feed_lt_by_realm
+	var cfg: Dictionary = config()
+	var by_realm: Array = cfg.get("feed_lt_by_realm", cfg.get("feed_lt_by_season", [2, 10, 75, 500, 3750]))
 	var total: int = 0
 	for b in owned(c):
 		total += int(by_realm[clampi(int(b.realm_index), 0, by_realm.size() - 1)])
@@ -105,7 +106,8 @@ func feed_cost(c: Character) -> int:
 ## beasts are dropped from the list. Returns lines for anything worth telling.
 func feed(c: Character) -> Array:
 	var cfg: Dictionary = config()
-	var by_realm: Array = cfg.feed_lt_by_realm
+	var by_realm: Array = cfg.get("feed_lt_by_realm", cfg.get("feed_lt_by_season", [2, 10, 75, 500, 3750]))
+	var xp_fed: float = float(cfg.get("xp_per_year_fed", cfg.get("xp_per_season_fed", 3.0)))
 	var lines: Array = []
 	for id in c.beasts.duplicate():
 		var b: Dictionary = _db.get_record("people", id)
@@ -117,7 +119,7 @@ func feed(c: Character) -> Array:
 		if c.linh_thach >= cost:
 			c.linh_thach -= cost
 			b["loyalty"] = mini(int(b.get("loyalty", 0)) + int(cfg.loyalty.fed_gain), int(cfg.loyalty.max))
-			c.add_skill_xp(str(cfg.skill), float(cfg.xp_per_year_fed), float(cfg.xp_per_level), int(cfg.max_level))
+			c.add_skill_xp(str(cfg.skill), xp_fed, float(cfg.xp_per_level), int(cfg.max_level))
 			continue
 		b["loyalty"] = int(b.get("loyalty", 0)) - int(cfg.loyalty.unfed_loss)
 		if c.has_capability(16):
@@ -135,7 +137,8 @@ func feed(c: Character) -> Array:
 static func power_shares(c: Character, gd: GameData, db: WorldDB) -> Array:
 	if db == null or c.beasts.is_empty():
 		return []
-	var share: float = float(gd.file("creatures_linh_thu").power_share)
+	var cfg_b: Dictionary = gd.file("creatures_linh_thu")
+	var share: float = float(cfg_b.get("power_share", cfg_b.get("beast_base_share", 0.35)))
 	var out: Array = []
 	var strongest: int = -1
 	for id in c.beasts:

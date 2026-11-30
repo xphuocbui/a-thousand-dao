@@ -195,6 +195,10 @@
       "unit": "pct",
       "fight_only": true
     },
+    "beast_slots": {
+      "name": "beast slots",
+      "unit": "flat"
+    },
     "block_rating": {
       "name": "block rating",
       "unit": "flat",
@@ -205,13 +209,17 @@
       "unit": "pct",
       "fight_only": true
     },
+    "bonus_slots": {
+      "name": "art slots",
+      "unit": "flat"
+    },
     "cast_ward_duration_pct": {
       "name": "cast ward duration",
       "unit": "pct",
       "fight_only": true
     },
     "companion_health_pct": {
-      "name": "companion health",
+      "name": "Companion Vitality / Endurance",
       "unit": "pct"
     },
     "companion_power_pct": {
@@ -368,6 +376,10 @@
       "unit": "pct",
       "fight_only": true
     },
+    "swarm_control_pct": {
+      "name": "swarm control budget",
+      "unit": "pct"
+    },
     "talisman_altar": {
       "name": "phù án level",
       "unit": "flat"
@@ -437,8 +449,10 @@
     "art_cost_pct": 0.01,
     "art_speed_pct": 0.01,
     "basic_speed_pct": 0.01,
+    "beast_slots": 1,
     "block_rating": 0.01,
     "body_shield_pct": 0.01,
+    "bonus_slots": 1,
     "cast_ward_duration_pct": 0.01,
     "companion_health_pct": 0.01,
     "companion_power_pct": 0.01,
@@ -474,6 +488,7 @@
     "stack_grant": 0.01,
     "status_duration_pct": 0.01,
     "status_resist_pct": 0.01,
+    "swarm_control_pct": 0.01,
     "talisman_altar": 1,
     "talisman_ink_pct": 0.01,
     "talisman_keep_pct": 0.1,

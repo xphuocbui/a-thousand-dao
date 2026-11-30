@@ -1,16 +1,835 @@
 {
-  "schema_version": 1,
-  "_doc": "Linh thú (spirit beasts). Spec: design/quick-specs/phu-luc-linh-thu-thanh-tuu.md. Owned beasts are people records with owner_id; they cultivate in the world tick, add power_share of their chiến lực to the owner's offense, follow the owner, and eat feed_lt_by_realm linh thạch a year. tame chance = base + (Thần hồn - than_hon_neutral) x than_hon_per_point + Ngự thú level x per_skill_level, clamped to [min, max].",
+  "schema_version": 2,
+  "_doc": "Linh thú (spirit beasts) v2 catalogue and lifecycle rules. Spec: design/gdd/spirit-beasts.md (Rules 1, 3, 5-7, 9-11; Formulas F1-F4, F6; Appendix A). Owned beasts are WorldDB people records with is_beast: true and owner_id; all combat innate family hooks compile into inline Effects using validated combat_engine.json tokens (AC-SB-24a, AC-EF-66).",
   "skill": "ngu_thu",
-  "tame": {"base": 0.15, "than_hon_neutral": 50, "than_hon_per_point": 0.004, "per_skill_level": 0.05, "min": 0.02, "max": 0.8},
+  "tame": {
+    "base": 0.15,
+    "than_hon_neutral": 50,
+    "than_hon_per_point": 0.004,
+    "per_skill_level": 0.05,
+    "craft_beasts_bonus": 0.05,
+    "min": 0.02,
+    "max_pre": 0.8,
+    "max": 0.95
+  },
   "max_beasts_base": 1,
   "than_hon_per_extra_beast": 40,
-  "power_share": 0.5,
-  "feed_lt_by_realm": [5, 40, 300, 2000, 15000],
-  "loyalty": {"start": 80, "max": 100, "unfed_loss": 25, "fed_gain": 5},
+  "beast_base_share": 0.35,
+  "feed_lt_by_season": [
+    2,
+    10,
+    75,
+    500,
+    3750
+  ],
+  "loyalty": {
+    "start": 80,
+    "hatch_start": 85,
+    "max": 100,
+    "fed_gain": 2,
+    "unfed_loss": 8,
+    "cross_realm_unrest": 5,
+    "natal_floor": 50,
+    "min_deploy": 30,
+    "min_deploy_cross_realm": 60,
+    "natal_bind_min": 70,
+    "tend_gain": 15,
+    "tend_healthy_min": 70,
+    "heir_start": 60
+  },
   "growth_per_skill_level": 0.1,
+  "growth_per_moc_purity": 0.003,
+  "growth_per_pen_level": 0.12,
+  "growth_per_vitality_pct": 0.005,
   "xp_per_tame": 60.0,
-  "xp_per_year_fed": 10.0,
+  "xp_per_hatch_beast": 60.0,
+  "xp_per_season_fed": 3.0,
+  "xp_per_advance": [
+    0,
+    80,
+    160,
+    320,
+    600
+  ],
   "xp_per_level": 100.0,
-  "max_level": 9
+  "max_level": 9,
+  "stage_req": 100.0,
+  "max_stage": 3,
+  "beast_base_tu_vi": 10.0,
+  "beast_lifespan": [
+    150,
+    260,
+    650,
+    1400,
+    3000
+  ],
+  "feed_cut_asym": 0.45,
+  "feed_cut_half": 0.45,
+  "feed_cut_moc_per_purity": 0.0025,
+  "feed_cut_pen_per_level": 0.03,
+  "feed_cut_craft_beasts": 0.2,
+  "cross_realm_feed_mult": 2.0,
+  "tend_cost_frac": 0.5,
+  "adv_fuel_frac": 0.35,
+  "adv_base": [
+    0.0,
+    0.55,
+    0.45,
+    0.35,
+    0.25
+  ],
+  "adv_per_skill_level": 0.04,
+  "adv_elem_match_per_purity": 0.0015,
+  "adv_craft_beasts_bonus": 0.05,
+  "adv_cross_realm_penalty": 0.15,
+  "adv_pen_taming_per_level": 4.0,
+  "adv_insight_step_pp": 15.0,
+  "adv_insight_cap_pp": 45.0,
+  "adv_fail_injured_seasons": 2,
+  "adv_min": 0.1,
+  "adv_max_pre": 0.9,
+  "adv_max": 0.95,
+  "v_core": [
+    0,
+    80,
+    240,
+    800,
+    2800
+  ],
+  "min_rarity": [
+    0,
+    2,
+    3,
+    4,
+    5
+  ],
+  "natal_bond_k": 5.0,
+  "natal_peaceful_tam_ma": 5.0,
+  "natal_violent_tam_ma": 15.0,
+  "natal_violent_tu_vi_loss_frac": 0.1,
+  "injured_power_mult": 0.7,
+  "injured_combat_seasons": 4,
+  "mount_travel_speed_pct": [
+    15,
+    25,
+    35,
+    45,
+    55
+  ],
+  "egg_value_by_rarity": [
+    120,
+    450,
+    2200,
+    12000,
+    45000
+  ],
+  "egg_realm_by_rarity": [
+    0,
+    0,
+    1,
+    2,
+    3
+  ],
+  "sect_hall_price_mult": 1.2,
+  "sect_hall_min_standing": 10,
+  "hook_min_threshold": 0.1,
+  "base_injure": {
+    "narrow_win": 0.25,
+    "draw_time": 0.35,
+    "flee": 0.5,
+    "loss": 0.75
+  },
+  "max_injure_chance": 0.9,
+  "wild_drop_rates": {
+    "yeu_dan_kim": {
+      "min_realm": 2,
+      "chance": 0.25
+    },
+    "yeu_hon_tinh": {
+      "min_realm": 3,
+      "chance": 0.25
+    }
+  },
+  "element_stack_map": {
+    "fire": {
+      "buff": "fire",
+      "debuff": "fire"
+    },
+    "water": {
+      "buff": "water",
+      "debuff": "ice"
+    },
+    "ice": {
+      "buff": "water",
+      "debuff": "ice"
+    },
+    "wood": {
+      "buff": "wood",
+      "debuff": "wood"
+    },
+    "metal": {
+      "buff": "metal",
+      "debuff": "metal"
+    },
+    "earth": {
+      "buff": "earth",
+      "debuff": "earth"
+    },
+    "thunder": {
+      "buff": "thunder",
+      "debuff": "thunder"
+    },
+    "wind": {
+      "buff": "wind",
+      "debuff": "wind"
+    },
+    "dark": {
+      "buff": "dark",
+      "debuff": "dark"
+    },
+    "light": {
+      "buff": null,
+      "debuff": "fire"
+    }
+  },
+  "variant_constituents": {
+    "bang": [
+      "thuy"
+    ],
+    "loi": [
+      "hoa",
+      "kim"
+    ],
+    "am": [
+      "tho",
+      "thuy"
+    ],
+    "quang": [
+      "hoa"
+    ],
+    "phong": [
+      "moc",
+      "kim"
+    ],
+    "huyet": [
+      "hoa",
+      "moc"
+    ],
+    "hu_khong": [
+      "thuy",
+      "kim"
+    ],
+    "hon_don": [
+      "kim",
+      "moc",
+      "thuy",
+      "hoa",
+      "tho"
+    ]
+  },
+  "family_inference_order": [
+    "crane_raptor",
+    "spirit_bird",
+    "wolf_hound",
+    "spirit_steed",
+    "sable_marten",
+    "lynx_tiger",
+    "cattle_turtle",
+    "seal_aquatic"
+  ],
+  "beast_families": {
+    "crane_raptor": {
+      "name": "Crane & Raptor",
+      "name_vi": "Hạc Ưng",
+      "tags": [
+        "crane",
+        "bird"
+      ],
+      "match_tags": [
+        "crane",
+        "eagle"
+      ],
+      "mount_eligible": true,
+      "mount_unlock": {
+        "min_realm": 0,
+        "min_stage": 1
+      },
+      "default_element": "phong",
+      "default_dtype": "force",
+      "hooks": {
+        "default": [
+          {
+            "slot": "a",
+            "on": "hit_landed",
+            "limit": {
+              "per_pulse": 1
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "wind",
+                  "n": 1.0,
+                  "for": 6.0,
+                  "side": "own",
+                  "kind": "buff"
+                }
+              },
+              {
+                "stacks": {
+                  "el": "wind",
+                  "n": 1.0,
+                  "for": 4.0,
+                  "side": "foe",
+                  "kind": "debuff"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "spirit_bird": {
+      "name": "Spirit Bird",
+      "name_vi": "Linh Điểu",
+      "tags": [
+        "bird"
+      ],
+      "match_tags": [
+        "luan",
+        "bird"
+      ],
+      "mount_eligible": false,
+      "mount_unlock": null,
+      "default_element": "moc",
+      "default_dtype": "chaos",
+      "hooks": {
+        "default": [
+          {
+            "slot": "a",
+            "on": "hit_landed",
+            "limit": {
+              "per_pulse": 1
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "wood",
+                  "el_from": "mapped_buff",
+                  "n": 1.0,
+                  "for": 5.0,
+                  "side": "own",
+                  "kind": "buff"
+                }
+              },
+              {
+                "stacks": {
+                  "el": "wood",
+                  "el_from": "mapped_debuff",
+                  "n": 1.0,
+                  "for": 5.0,
+                  "side": "foe",
+                  "kind": "debuff"
+                }
+              }
+            ]
+          }
+        ],
+        "quang": [
+          {
+            "slot": "a",
+            "on": "hit_landed",
+            "limit": {
+              "per_pulse": 1
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "fire",
+                  "n": 1.0,
+                  "for": 5.0,
+                  "side": "foe",
+                  "kind": "debuff"
+                }
+              }
+            ]
+          },
+          {
+            "slot": "b",
+            "on": "hit_landed",
+            "limit": {
+              "per_pulse": 1,
+              "cooldown": 2.0
+            },
+            "do": [
+              {
+                "heal": {
+                  "of": "health_max",
+                  "share": 0.008
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "wolf_hound": {
+      "name": "Wolf & Hound",
+      "name_vi": "Lang Khuyển",
+      "tags": [
+        "wolf"
+      ],
+      "match_tags": [
+        "wolf",
+        "hound"
+      ],
+      "mount_eligible": true,
+      "mount_unlock": {
+        "min_realm": 1,
+        "min_stage": 0
+      },
+      "default_element": "kim",
+      "default_dtype": "phys",
+      "hooks": {
+        "default": [
+          {
+            "slot": "a",
+            "on": "hit_landed",
+            "limit": {
+              "per_pulse": 1
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "metal",
+                  "n": 0.75,
+                  "for": 4.0,
+                  "side": "foe",
+                  "kind": "debuff"
+                }
+              }
+            ]
+          },
+          {
+            "slot": "b",
+            "on": "hit_landed",
+            "limit": {
+              "per_pulse": 1,
+              "cooldown": 2.0
+            },
+            "do": [
+              {
+                "status": {
+                  "id": "bleed",
+                  "stacks": 1,
+                  "dur": 4,
+                  "chance": 0.65,
+                  "side": "foe"
+                }
+              }
+            ]
+          }
+        ],
+        "bang": [
+          {
+            "slot": "a",
+            "on": "hit_landed",
+            "limit": {
+              "per_pulse": 1
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "ice",
+                  "n": 1.0,
+                  "for": 4.0,
+                  "side": "foe",
+                  "kind": "debuff"
+                }
+              }
+            ]
+          },
+          {
+            "slot": "b",
+            "on": "hit_landed",
+            "limit": {
+              "per_pulse": 1,
+              "cooldown": 3.0
+            },
+            "do": [
+              {
+                "status": {
+                  "id": "slowed_time",
+                  "stacks": 1,
+                  "dur": 3,
+                  "chance": 0.55,
+                  "side": "foe"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "spirit_steed": {
+      "name": "Spirit Steed",
+      "name_vi": "Linh Mã",
+      "tags": [
+        "horse",
+        "mount"
+      ],
+      "match_tags": [
+        "horse"
+      ],
+      "mount_eligible": true,
+      "mount_unlock": {
+        "min_realm": 0,
+        "min_stage": 0
+      },
+      "default_element": "phong",
+      "default_dtype": "force",
+      "hooks": {
+        "default": [
+          {
+            "slot": "a",
+            "on": "hit_landed",
+            "limit": {
+              "per_pulse": 1
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "wind",
+                  "el_from": "mapped_buff",
+                  "n": 1.0,
+                  "for": 5.0,
+                  "side": "own",
+                  "kind": "buff"
+                }
+              },
+              {
+                "mod": {
+                  "art_speed": 8.0,
+                  "for": 3.0,
+                  "stack": false
+                }
+              }
+            ]
+          }
+        ],
+        "tho": [
+          {
+            "slot": "a",
+            "on": "hit_landed",
+            "limit": {
+              "per_pulse": 1
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "earth",
+                  "n": 1.0,
+                  "for": 5.0,
+                  "side": "own",
+                  "kind": "buff"
+                }
+              },
+              {
+                "mod": {
+                  "art_speed": 8.0,
+                  "for": 3.0,
+                  "stack": false
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "sable_marten": {
+      "name": "Sable & Marten",
+      "name_vi": "Điêu Thử",
+      "tags": [
+        "sable"
+      ],
+      "match_tags": [
+        "sable",
+        "marten"
+      ],
+      "mount_eligible": false,
+      "mount_unlock": null,
+      "default_element": "bang",
+      "default_dtype": "cold",
+      "hooks": {
+        "default": [
+          {
+            "slot": "a",
+            "on": "hit_landed",
+            "limit": {
+              "per_pulse": 1
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "ice",
+                  "el_from": "mapped_debuff",
+                  "n": 1.0,
+                  "for": 5.0,
+                  "side": "foe",
+                  "kind": "debuff"
+                }
+              }
+            ]
+          },
+          {
+            "slot": "b",
+            "on": "hit_landed",
+            "limit": {
+              "per_pulse": 1,
+              "cooldown": 2.0
+            },
+            "do": [
+              {
+                "gain_qi": {
+                  "share": 0.005
+                }
+              }
+            ]
+          }
+        ],
+        "moc": [
+          {
+            "slot": "a",
+            "on": "hit_landed",
+            "limit": {
+              "per_pulse": 1
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "wood",
+                  "n": 1.0,
+                  "for": 5.0,
+                  "side": "foe",
+                  "kind": "debuff"
+                }
+              }
+            ]
+          },
+          {
+            "slot": "b",
+            "on": "hit_landed",
+            "limit": {
+              "per_pulse": 1,
+              "cooldown": 2.0
+            },
+            "do": [
+              {
+                "gain_qi": {
+                  "share": 0.005
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "lynx_tiger": {
+      "name": "Lynx & Tiger",
+      "name_vi": "Báo Hổ",
+      "tags": [
+        "lynx"
+      ],
+      "match_tags": [
+        "lynx",
+        "tiger"
+      ],
+      "mount_eligible": true,
+      "mount_unlock": {
+        "min_realm": 1,
+        "min_stage": 0
+      },
+      "default_element": "kim",
+      "default_dtype": "phys",
+      "hooks": {
+        "default": [
+          {
+            "slot": "a",
+            "on": "hit_landed",
+            "limit": {
+              "per_pulse": 1
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "metal",
+                  "n": 1.0,
+                  "for": 4.0,
+                  "side": "foe",
+                  "kind": "debuff"
+                }
+              },
+              {
+                "stacks": {
+                  "el": "metal",
+                  "el_from": "mapped_buff",
+                  "n": 1.0,
+                  "for": 5.0,
+                  "side": "own",
+                  "kind": "buff"
+                }
+              }
+            ]
+          }
+        ],
+        "moc": [
+          {
+            "slot": "a",
+            "on": "hit_landed",
+            "limit": {
+              "per_pulse": 1
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "metal",
+                  "n": 1.0,
+                  "for": 4.0,
+                  "side": "foe",
+                  "kind": "debuff"
+                }
+              },
+              {
+                "stacks": {
+                  "el": "wood",
+                  "n": 1.0,
+                  "for": 5.0,
+                  "side": "own",
+                  "kind": "buff"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "cattle_turtle": {
+      "name": "Earth Ox & Tortoise",
+      "name_vi": "Linh Ngưu / Huyền Quy",
+      "tags": [
+        "cattle"
+      ],
+      "match_tags": [
+        "cattle",
+        "turtle"
+      ],
+      "mount_eligible": true,
+      "mount_unlock": {
+        "min_realm": 1,
+        "min_stage": 0
+      },
+      "default_element": "tho",
+      "default_dtype": "phys",
+      "hooks": {
+        "default": [
+          {
+            "slot": "a",
+            "on": "hit_landed",
+            "limit": {
+              "per_pulse": 1
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "earth",
+                  "n": 1.0,
+                  "for": 6.0,
+                  "side": "own",
+                  "kind": "buff"
+                }
+              }
+            ]
+          },
+          {
+            "slot": "b",
+            "on": "hit_landed",
+            "limit": {
+              "per_pulse": 1,
+              "cooldown": 3.0
+            },
+            "do": [
+              {
+                "shield": {
+                  "body": 0.015
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "seal_aquatic": {
+      "name": "Aquatic Spirit",
+      "name_vi": "Thủy Thú",
+      "tags": [
+        "seal",
+        "aquatic"
+      ],
+      "match_tags": [
+        "seal",
+        "aquatic"
+      ],
+      "mount_eligible": false,
+      "mount_unlock": null,
+      "default_element": "thuy",
+      "default_dtype": "cold",
+      "hooks": {
+        "default": [
+          {
+            "slot": "a",
+            "on": "hit_landed",
+            "limit": {
+              "per_pulse": 1
+            },
+            "do": [
+              {
+                "stacks": {
+                  "el": "water",
+                  "n": 1.0,
+                  "for": 6.0,
+                  "side": "own",
+                  "kind": "buff"
+                }
+              },
+              {
+                "stacks": {
+                  "el": "ice",
+                  "n": 0.75,
+                  "for": 4.0,
+                  "side": "foe",
+                  "kind": "debuff"
+                }
+              }
+            ]
+          },
+          {
+            "slot": "b",
+            "on": "hit_landed",
+            "limit": {
+              "per_pulse": 1,
+              "cooldown": 3.0
+            },
+            "do": [
+              {
+                "mod": {
+                  "ward_pct": 10.0,
+                  "for": 4.0,
+                  "stack": false
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
 }

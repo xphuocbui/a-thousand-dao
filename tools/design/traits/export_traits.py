@@ -168,6 +168,11 @@ V2_CATALOGUE_OVERRIDES = {
     },
 }
 
+# Rule 11 / AC-SB-23 (design/gdd/spirit-beasts.md): v1 callings that open craft hooks
+CALLING_OPENS = {
+    "beast_tamer": ["craft:beasts"],
+}
+
 # Validation vocabularies
 CHOICE_TAG_VOCAB = {
     "aggressive", "merciful", "greedy", "generous", "deceitful", "honest",
@@ -542,6 +547,16 @@ def validate(out, text, v2_sec, all_codes, small_v1):
     c_by = {t["id"]: t for t in out["callings"]}
     if c_by["strategist"]["boon"][0] != {"stat": "escape_pct", "value": 1.2} or c_by["strategist"]["cost"][0] != {"stat": "cultivation_speed_pct", "value": -0.5}:
         err("AC-NT-37 Strategist mismatch: %s / %s" % (c_by["strategist"]["boon"], c_by["strategist"]["cost"]))
+    for cid, expected_hooks in CALLING_OPENS.items():
+        if cid not in c_by:
+            err("CALLING_OPENS names unknown calling %r" % cid)
+            continue
+        got_hooks = c_by[cid].get("opens", [])
+        for h in expected_hooks:
+            if not any(h.startswith(p) for p in VALID_HOOK_PREFIXES):
+                err("calling %s opens hook %r has invalid prefix" % (cid, h))
+            if h not in got_hooks:
+                err("calling %s missing required opens hook %r" % (cid, h))
 
     # -- Fate-given & retired_fates (Rule 2, AC-NT-35, AC-NT-49) --
     fate_ids = [t["id"] for t in out["fate"]]
@@ -782,15 +797,19 @@ def build():
         c = cells(line)
         if len(c) == 6 and c[0].isdigit():
             m = re.match(r"(.+?)\s*\((.+)\)", c[1])
-            out["callings"].append({
-                "id": slug(m.group(1)),
+            cid = slug(m.group(1))
+            rec = {
+                "id": cid,
                 "name": m.group(1),
                 "name_vi": m.group(2),
                 "boon": rows(c[2], ccodes),
                 "cost": rows(c[3], ccodes),
                 "tags": tags(c[4]),
                 "pulls": pulls(c[5]),
-            })
+            }
+            if cid in CALLING_OPENS:
+                rec["opens"] = list(CALLING_OPENS[cid])
+            out["callings"].append(rec)
         elif (len(c) == 2 and "·" in c[1]) or (len(c) == 2 and ":" in c[1]):
             arch = c[0]
             ws = {}

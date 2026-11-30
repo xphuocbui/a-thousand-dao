@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "materials": [
     {
       "id": "linh_thach_khoang",
@@ -7,6 +7,8 @@
       "element": "",
       "base_value": 8,
       "rarity": 1,
+      "resource_kind": "ore",
+      "weight": 5,
       "desc": "Raw spirit-stone ore."
     },
     {
@@ -15,6 +17,8 @@
       "element": "kim",
       "base_value": 15,
       "rarity": 1,
+      "resource_kind": "ore",
+      "weight": 5,
       "desc": "Refined iron for pháp khí."
     },
     {
@@ -23,6 +27,8 @@
       "element": "",
       "base_value": 40,
       "rarity": 2,
+      "resource_kind": "beast",
+      "weight": 1,
       "desc": "A demon beast's core."
     },
     {
@@ -31,6 +37,8 @@
       "element": "thuy",
       "base_value": 35,
       "rarity": 2,
+      "resource_kind": "ore",
+      "weight": 5,
       "desc": "Cold jade."
     },
     {
@@ -39,6 +47,8 @@
       "element": "hoa",
       "base_value": 30,
       "rarity": 2,
+      "resource_kind": "ore",
+      "weight": 5,
       "desc": "Red copper that holds fire."
     },
     {
@@ -47,6 +57,8 @@
       "element": "moc",
       "base_value": 50,
       "rarity": 3,
+      "resource_kind": "ore",
+      "weight": 5,
       "desc": "Heartwood of a spirit tree."
     },
     {
@@ -55,6 +67,8 @@
       "element": "tho",
       "base_value": 60,
       "rarity": 3,
+      "resource_kind": "ore",
+      "weight": 5,
       "desc": "Dark-yellow formation stone."
     },
     {
@@ -63,6 +77,8 @@
       "element": "moc",
       "base_value": 120,
       "rarity": 4,
+      "resource_kind": "special",
+      "weight": 4,
       "desc": "Wood struck by heavenly lightning."
     },
     {
@@ -71,6 +87,8 @@
       "element": "kim",
       "base_value": 180,
       "rarity": 4,
+      "resource_kind": "ore",
+      "weight": 5,
       "desc": "Purple-gold sand from salt flats and deserts over an ore vein (Trade Goods)."
     },
     {
@@ -79,6 +97,8 @@
       "element": "",
       "base_value": 10,
       "rarity": 1,
+      "resource_kind": "beast",
+      "weight": 2,
       "desc": "Demon-beast bone (Trade Goods)."
     },
     {
@@ -87,6 +107,8 @@
       "element": "",
       "base_value": 12,
       "rarity": 1,
+      "resource_kind": "beast",
+      "weight": 3,
       "desc": "Demon-beast hide (Trade Goods)."
     },
     {
@@ -95,6 +117,8 @@
       "element": "",
       "base_value": 8,
       "rarity": 1,
+      "resource_kind": "special",
+      "weight": 2,
       "desc": "Spirit-spring water from a hot spring (Trade Goods)."
     },
     {
@@ -103,6 +127,8 @@
       "element": "hoa",
       "base_value": 80,
       "rarity": 3,
+      "resource_kind": "special",
+      "weight": 1,
       "desc": "Earth-fire essence from a lava vent (Trade Goods)."
     },
     {
@@ -112,6 +138,7 @@
       "base_value": 35,
       "rarity": 2,
       "resource_kind": "ore",
+      "weight": 5,
       "desc": "Heavy dark iron tempered in deep veins."
     },
     {
@@ -121,6 +148,7 @@
       "base_value": 65,
       "rarity": 3,
       "resource_kind": "ore",
+      "weight": 5,
       "desc": "Cold-vein spirit iron prized for Core Formation treasures."
     },
     {
@@ -130,6 +158,7 @@
       "base_value": 65,
       "rarity": 3,
       "resource_kind": "ore",
+      "weight": 5,
       "desc": "Dense glacial ore infused with chill water qi."
     },
     {
@@ -139,6 +168,7 @@
       "base_value": 70,
       "rarity": 3,
       "resource_kind": "beast",
+      "weight": 2,
       "desc": "Dense bone harvested from a demon-beast lord."
     },
     {
@@ -158,6 +188,7 @@
       "base_value": 160,
       "rarity": 4,
       "resource_kind": "special",
+      "weight": 2,
       "desc": "Pure celestial water jade formed in ancient spirit springs."
     },
     {
@@ -167,6 +198,7 @@
       "base_value": 160,
       "rarity": 4,
       "resource_kind": "ore",
+      "weight": 5,
       "desc": "Abyssal yellow-earth stone dense enough to anchor high-tier treasures."
     },
     {
@@ -176,7 +208,48 @@
       "base_value": 160,
       "rarity": 4,
       "resource_kind": "beast",
+      "weight": 1,
       "desc": "Core of a shape-transforming demon beast."
+    },
+    {
+      "id": "yeu_dan_kim",
+      "name": "Kim Yêu Đan",
+      "element": "",
+      "base_value": 160,
+      "rarity": 3,
+      "resource_kind": "beast",
+      "weight": 1,
+      "desc": "Golden demon beast core prized for beast advancement and insect evolution."
+    },
+    {
+      "id": "yeu_hon_tinh",
+      "name": "Yêu Hồn Tinh",
+      "element": "",
+      "base_value": 180,
+      "rarity": 4,
+      "resource_kind": "beast",
+      "weight": 1,
+      "desc": "Crystallized demon-beast soul essence condensed from ancient lairs."
+    },
+    {
+      "id": "huyen_bang_tinh",
+      "name": "Huyền Băng Tinh",
+      "element": "thuy",
+      "base_value": 200,
+      "rarity": 4,
+      "resource_kind": "special",
+      "weight": 2,
+      "desc": "Profound glacial essence crystallized at deep spirit springs."
+    },
+    {
+      "id": "hau_tho_tinh",
+      "name": "Hậu Thổ Tinh",
+      "element": "tho",
+      "base_value": 190,
+      "rarity": 4,
+      "resource_kind": "ore",
+      "weight": 5,
+      "desc": "Dense primeval earth crystal drawn from ancient yellow-stone veins."
     }
   ]
 }

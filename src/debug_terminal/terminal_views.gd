@@ -581,7 +581,7 @@ static func beasts(s: GameSession, io: TerminalIO) -> Array:
 	var owned: Array = k.owned(c)
 	if owned.is_empty():
 		lines.append(io.paint("  None yet. Beat a yêu thú in an event and you may tame it (%.0f%% now)." % (k.tame_chance(c, sh, "").total * 100.0), C_DIM))
-	var share: float = float(k.config().power_share)
+	var share: float = float(k.config().get("power_share", k.config().get("beast_base_share", 0.35)))
 	for b in owned:
 		var loy_max: float = maxf(float(k.config().loyalty.max), 1.0)
 		var loy: float = float(b.get("loyalty", 0)) / loy_max

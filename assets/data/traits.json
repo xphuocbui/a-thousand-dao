@@ -1379,7 +1379,10 @@
    },
    "pulls": {
     "first_track": "holdings"
-   }
+   },
+   "opens": [
+    "craft:beasts"
+   ]
   },
   {
    "id": "herbalist",

@@ -217,11 +217,18 @@
         "type": "chien_luc_mult",
         "value": 1.05
       },
+      "mutually_exclusive_with": [
+        17
+      ],
       "params": {
         "extra_beasts": 2,
-        "loyalty_floor": 30
+        "loyalty_floor": 30,
+        "swarm_control_pct": 50,
+        "extra_colony_slots": 1,
+        "closes_non_comp_dmg_more": -0.15,
+        "closes_art_cost_pct": 15
       },
-      "desc": "+2 spirit beasts kept; loyalty never drops below 30."
+      "desc": "+2 spirit beasts kept, loyalty floor 30, +50% swarm control budget, +1 insect colony slot. Closes: -15% non-companion art/basic damage-more and +15% art linh lực cost; mutually exclusive with Beast Soul Union."
     },
     {
       "id": 17,
@@ -232,8 +239,16 @@
         "type": "chien_luc_mult",
         "value": 1.05
       },
-      "params": {},
-      "desc": "The strongest spirit beast adds its full combat power instead of half."
+      "mutually_exclusive_with": [
+        16
+      ],
+      "params": {
+        "share_mult": 2.0,
+        "natal_bonus_pct": 20.0,
+        "max_combat_companions": 1,
+        "bonus_slots": -1
+      },
+      "desc": "Doubles your sole deployed companion's base strike share (and unlocks +1 realm advancement, or +20% compile-time power & speed if Natal). Closes: -1 art slot and only 1 companion fights with you; mutually exclusive with Ten Thousand Beasts, One Heart."
     },
     {
       "id": 18,

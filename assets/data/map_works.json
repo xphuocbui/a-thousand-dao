@@ -155,6 +155,26 @@
       "seasons_per_level": 0,
       "upkeep": 12,
       "fade_seasons": 2
+    },
+    "beast_pen": {
+      "name": "Linh Thú Viên",
+      "layer": 1,
+      "kind": "upkept",
+      "stat": "beast_pen",
+      "per_level": 1.0,
+      "material_elements": [
+        "moc"
+      ],
+      "material_resource_kinds": [
+        "beast"
+      ],
+      "cost_lt": 250,
+      "cost_growth": 2.4,
+      "materials_per_level": 1,
+      "rarity_min": 2,
+      "seasons_per_level": 0,
+      "upkeep": 4,
+      "fade_seasons": 4
     }
   },
   "caps": {},

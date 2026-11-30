@@ -1,0 +1,502 @@
+{
+  "schema_version": 1,
+  "_doc": "Linh trùng (spirit insect colonies) catalogue and swarm rules. Spec: design/gdd/spirit-beasts.md (Rules 1, 5, 8-10; Formulas F1, F2, F5, F6; AC-SB-24a). Colonies live on Character.insect_colonies (max 1 owned colony per species_id); inline on-hit payloads compile strictly via validated combat_engine.json tokens with cooldowns on Effect limit and zero internal caps on burn_qi (AC-EF-66, AC-EF-87).",
+  "skill": "ngu_thu",
+  "colony_slots_base": 1,
+  "colony_slots_per_skill_levels": 3,
+  "max_colonies_per_species": 1,
+  "hatch_start_count": 20,
+  "xp_per_hatch_insect": 40.0,
+  "xp_per_season_colony": 3.0,
+  "xp_per_evolve": [
+    0,
+    80,
+    160,
+    320,
+    600
+  ],
+  "unit_load": [
+    0.25,
+    0.5,
+    1.0,
+    2.0,
+    4.0
+  ],
+  "n_ref": [
+    50,
+    120,
+    300,
+    750,
+    1800
+  ],
+  "n_deploy_min": [
+    5,
+    12,
+    30,
+    75,
+    180
+  ],
+  "feed_per_ref": [
+    3,
+    15,
+    110,
+    750,
+    5500
+  ],
+  "diet_val_per_ref": [
+    12,
+    48,
+    190,
+    760,
+    3000
+  ],
+  "evolve_min_count": [
+    100,
+    250,
+    600,
+    1500
+  ],
+  "v_evolve": [
+    0,
+    100,
+    320,
+    1100,
+    3800
+  ],
+  "min_rarity": [
+    0,
+    2,
+    3,
+    4,
+    5
+  ],
+  "evolve_base": [
+    0.0,
+    0.65,
+    0.55,
+    0.45,
+    0.35
+  ],
+  "evolve_per_skill_level": 0.04,
+  "evolve_elem_match_per_purity": 0.0015,
+  "evolve_craft_beasts_bonus": 0.05,
+  "evolve_cross_realm_penalty": 0.15,
+  "evolve_pen_taming_per_level": 4.0,
+  "evolve_insight_step_pp": 10.0,
+  "evolve_insight_cap_pp": 30.0,
+  "evolve_fail_cull_ratio": 0.4,
+  "evolve_min": 0.1,
+  "evolve_max_pre": 0.9,
+  "evolve_max": 0.95,
+  "g_breed_base": 0.16,
+  "breed_per_skill_level": 0.06,
+  "breed_per_moc_purity": 0.002,
+  "breed_per_pen_level": 0.08,
+  "breed_per_vitality_pct": 0.004,
+  "c_swarm_base": 0.45,
+  "s_n_exp": 0.35,
+  "swarm_budget_per_level": 0.12,
+  "swarm_control_min_mult": 0.25,
+  "cross_realm_load_mult": 3.0,
+  "cross_realm_feed_mult": 2.0,
+  "sovereign_load_mult": 0.85,
+  "sovereign_power_mult": 1.15,
+  "pack_resonance_load_mult": 0.9,
+  "pack_resonance_payload_mult": 1.1,
+  "sovereign_base": 0.1,
+  "sovereign_per_tier": 0.05,
+  "sovereign_per_khi_van": 0.001,
+  "sovereign_min": 0.05,
+  "sovereign_max": 0.5,
+  "maintain_feed_frac": 0.35,
+  "diet_credit_cap_mult": 2.0,
+  "auto_feed_rare_floor": 60,
+  "auto_feed_rare_mult": 3.0,
+  "auto_feed_herb_ratio_max": 2.0,
+  "stone_substitute_mult": 3.5,
+  "unpaid_cull_same_realm": 0.1,
+  "unpaid_cull_cross_realm": 0.15,
+  "unpaid_backlash_tam_ma": 5.0,
+  "dormant_grace_seasons": 8,
+  "dormant_decay_frac": 0.05,
+  "evolve_fuel_frac": 0.4,
+  "devour_ratio": 0.8,
+  "devour_survivor_floor": 10,
+  "brood_value_by_tier": [
+    120,
+    500,
+    2600,
+    15000,
+    60000
+  ],
+  "payload_min_threshold": 0.1,
+  "base_loss": {
+    "narrow_win": 0.08,
+    "draw_time": 0.12,
+    "flee": 0.2,
+    "loss": 0.3
+  },
+  "max_loss_rate": 0.6,
+  "species": {
+    "thiet_khai": {
+      "name": "Iron-Shell Beetle",
+      "name_vi": "Thiết Khải Giáp Trùng",
+      "element": "kim",
+      "dtype": "phys",
+      "species_cd_mult": 1.0,
+      "diet": {
+        "materials": [
+          "tinh_thiet",
+          "huyen_thiet",
+          "han_thiet",
+          "tu_kim_sa"
+        ],
+        "herb_elements": []
+      },
+      "hooks": [
+        {
+          "slot": "a",
+          "on": "hit_landed",
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "metal",
+                "n": 1.0,
+                "for": 4.0,
+                "side": "foe",
+                "kind": "debuff"
+              }
+            }
+          ]
+        },
+        {
+          "slot": "b",
+          "on": "hit_landed",
+          "limit": {
+            "per_pulse": 1,
+            "cooldown": 2.0
+          },
+          "do": [
+            {
+              "burn_qi": {
+                "of": "qi_max",
+                "share": 0.008
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "han_tam": {
+      "name": "Frost-Silk Worm",
+      "name_vi": "Hàn Tằm",
+      "element": "thuy",
+      "dtype": "cold",
+      "species_cd_mult": 1.0,
+      "diet": {
+        "materials": [
+          "linh_tuyen_thuy",
+          "han_ngoc",
+          "huyen_bang_thach",
+          "thien_thuy_ngoc",
+          "huyen_bang_tinh"
+        ],
+        "herb_elements": [
+          "thuy"
+        ]
+      },
+      "hooks": [
+        {
+          "slot": "a",
+          "on": "hit_landed",
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "ice",
+                "n": 1.5,
+                "for": 4.0,
+                "side": "foe",
+                "kind": "debuff"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "huyet_sat": {
+      "name": "Crimson-Leech Gnat",
+      "name_vi": "Huyết Sát Duệ",
+      "element": "moc",
+      "dtype": "phys",
+      "species_cd_mult": 1.0,
+      "diet": {
+        "materials": [
+          "yeu_cot",
+          "yeu_thu_bi",
+          "yeu_dan",
+          "yeu_vuong_cot",
+          "yeu_dan_kim",
+          "hoa_hinh_yeu_dan",
+          "yeu_hon_tinh"
+        ],
+        "herb_elements": []
+      },
+      "hooks": [
+        {
+          "slot": "a",
+          "on": "hit_landed",
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "heal": {
+                "of": "amount",
+                "share": 0.05
+              }
+            }
+          ]
+        },
+        {
+          "slot": "b",
+          "on": "hit_landed",
+          "limit": {
+            "per_pulse": 1,
+            "cooldown": 2.0
+          },
+          "do": [
+            {
+              "status": {
+                "id": "bleed",
+                "stacks": 1,
+                "dur": 4,
+                "chance": 0.5,
+                "side": "foe"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "xich_diem": {
+      "name": "Ember-Wing Moth",
+      "name_vi": "Xích Diệm Nga",
+      "element": "hoa",
+      "dtype": "fire",
+      "species_cd_mult": 0.9,
+      "diet": {
+        "materials": [
+          "xich_dong",
+          "dia_hoa_tinh",
+          "thien_hoa_tinh"
+        ],
+        "herb_elements": [
+          "hoa"
+        ]
+      },
+      "hooks": [
+        {
+          "slot": "a",
+          "on": "hit_landed",
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "fire",
+                "n": 1.5,
+                "for": 4.0,
+                "side": "foe",
+                "kind": "debuff"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "loi_cham": {
+      "name": "Thunder-Needle Hornet",
+      "name_vi": "Lôi Châm Phong",
+      "element": "loi",
+      "dtype": "lightning",
+      "species_cd_mult": 0.8,
+      "diet": {
+        "materials": [
+          "tinh_thiet",
+          "huyen_thiet",
+          "han_thiet",
+          "linh_moc_tam",
+          "dia_hoa_tinh",
+          "loi_kich_moc",
+          "tu_kim_sa",
+          "thien_hoa_tinh"
+        ],
+        "herb_elements": []
+      },
+      "hooks": [
+        {
+          "slot": "a",
+          "on": "hit_landed",
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "thunder",
+                "n": 1.0,
+                "for": 4.0,
+                "side": "foe",
+                "kind": "debuff"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "thon_linh": {
+      "name": "Spirit-Siphon Cicada",
+      "name_vi": "Thôn Linh Thiền",
+      "element": "moc",
+      "dtype": "force",
+      "species_cd_mult": 1.0,
+      "diet": {
+        "materials": [
+          "linh_tuyen_thuy",
+          "linh_moc_tam",
+          "loi_kich_moc",
+          "huyen_bang_tinh"
+        ],
+        "herb_elements": [
+          "moc"
+        ]
+      },
+      "hooks": [
+        {
+          "slot": "b",
+          "on": "hit_landed",
+          "limit": {
+            "per_pulse": 1,
+            "cooldown": 2.0
+          },
+          "do": [
+            {
+              "burn_qi": {
+                "of": "qi_max",
+                "share": 0.006,
+                "to_self": 0.5
+              }
+            },
+            {
+              "status": {
+                "id": "qi_disruption",
+                "stacks": 1,
+                "dur": 3,
+                "chance": 0.4,
+                "side": "foe"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "bich_doc": {
+      "name": "Venom-Jade Scarab",
+      "name_vi": "Bích Độc Trùng",
+      "element": "tho",
+      "dtype": "chaos",
+      "species_cd_mult": 1.0,
+      "diet": {
+        "materials": [
+          "linh_moc_tam",
+          "huyen_hoang_thach",
+          "loi_kich_moc",
+          "cuu_u_hoang_thach",
+          "hau_tho_tinh"
+        ],
+        "herb_elements": [
+          "tho",
+          "moc"
+        ]
+      },
+      "hooks": [
+        {
+          "slot": "a",
+          "on": "hit_landed",
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "wood",
+                "n": 1.0,
+                "for": 5.0,
+                "side": "foe",
+                "kind": "debuff"
+              }
+            },
+            {
+              "stacks": {
+                "el": "earth",
+                "n": 0.75,
+                "for": 4.0,
+                "side": "foe",
+                "kind": "debuff"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "u_anh": {
+      "name": "Shadow-Veil Moth",
+      "name_vi": "U Ảnh Điệp",
+      "element": "am",
+      "dtype": "chaos",
+      "species_cd_mult": 1.0,
+      "diet": {
+        "materials": [
+          "linh_tuyen_thuy",
+          "han_ngoc",
+          "huyen_hoang_thach",
+          "hau_tho_tinh",
+          "huyen_bang_tinh",
+          "yeu_cot",
+          "yeu_thu_bi",
+          "yeu_dan",
+          "yeu_dan_kim",
+          "yeu_hon_tinh"
+        ],
+        "herb_elements": []
+      },
+      "hooks": [
+        {
+          "slot": "a",
+          "on": "hit_landed",
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "dark",
+                "n": 1.0,
+                "for": 5.0,
+                "side": "foe",
+                "kind": "debuff"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
