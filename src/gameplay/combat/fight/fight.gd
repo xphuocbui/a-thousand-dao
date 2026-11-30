@@ -100,8 +100,9 @@ func _open(s: FighterState) -> void:
 		var first: float = maxf(k.cooldown_min, cd / (1.0 + (p.opening_haste_pct + m(s, "opening_haste", null)) / 100.0))
 		s.ready[i] = CombatConstants.ms(first)
 	s.basic_ready = CombatConstants.ms(basic_cd(s))
+	var cs_open: float = maxf(0.01, 1.0 + m(s, "companion_speed", null) / 100.0)
 	for j in p.companions.size():
-		s.comp_ready[j] = CombatConstants.ms(p.companions[j].cd)
+		s.comp_ready[j] = CombatConstants.ms(maxf(k.cooldown_min, p.companions[j].cd / cs_open))
 	s.body_bar *= shield_hold(s)
 
 
@@ -1070,12 +1071,14 @@ func act(s: FighterState) -> void:
 		if not (stopped or held):   # a held basic attack misses; its timer still runs
 			hit(s, o, 1.0 + p.basic_coef_add + m(s, "basic_coef", null), &"phys", null, KIND_BASIC)
 		s.basic_ready += CombatConstants.ms(basic_cd(s) * slow(s))
-	var cp: float = m(s, "companion_power", null) / 100.0
+	var cp_mult: float = maxf(0.0, 1.0 + m(s, "companion_power", null) / 100.0)
 	var cs: float = maxf(0.01, 1.0 + m(s, "companion_speed", null) / 100.0)
 	for sm in (s.summons.duplicate() if not s.summons.is_empty() else EffectRunner._NONE_A):
 		while t >= int(sm[3]) and int(sm[3]) < int(sm[4]):
+			if s.down:
+				break
 			var sm_c: float = float(sm[0])
-			var c_sm: float = minf(maxf(k.c_comp_cap, sm_c), maxf(0.0, sm_c + cp))
+			var c_sm: float = maxf(0.0, sm_c * cp_mult)
 			hit(s, o, c_sm, sm[1], null, KIND_COMPANION)
 			var base_cd: float = float(sm[5]) if (sm as Array).size() > 5 else float(sm[2]) / 1000.0
 			sm[3] = int(sm[3]) + CombatConstants.ms(maxf(k.cooldown_min, base_cd / cs))
@@ -1084,8 +1087,10 @@ func act(s: FighterState) -> void:
 	for j in p.companions.size():
 		var comp: FighterProfile.Companion = p.companions[j]
 		while t >= s.comp_ready[j]:
-			var c_comp: float = minf(k.c_comp_cap, maxf(0.0, comp.c + cp))
-			hit(s, o, c_comp, comp.dtype, null, KIND_COMPANION, false, comp.tags)
+			if s.down:
+				break
+			var c_comp: float = maxf(0.0, comp.c * cp_mult)
+			hit(s, o, c_comp, comp.dtype, null, KIND_COMPANION, false, comp.tags, false, comp.comp_id)
 			var ccd: float = comp.cd / cs
 			s.comp_ready[j] += CombatConstants.ms(maxf(k.cooldown_min, ccd))
 
@@ -1217,9 +1222,10 @@ func pay(s: FighterState, art: ArtDef) -> bool:
 ## only below the trigger depth) and payloads held until hit_landed. Returns the health removed.
 ## Public for mechanism tests.
 func hit(att: FighterState, dfn: FighterState, c: float, dtype: StringName, art: ArtDef, kind: StringName,
-		trig: bool = false, ctags: Array = [], pass_shields: bool = false) -> float:
+		trig: bool = false, ctags: Array = [], pass_shields: bool = false, comp_id: StringName = &"") -> float:
 	if dfn.window_on:   # an extended last act: the side cannot be struck (Effects rule 11)
 		return 0.0
+	var art_or_comp_id: StringName = art.id if art != null else (comp_id if comp_id != &"" else kind)
 	var ctx: Dictionary
 	if not _fx:
 		ctx = _bare_ctx   # no Effects: nothing reads the context (defend may mark it stopped; nothing reads that)
@@ -1228,25 +1234,28 @@ func hit(att: FighterState, dfn: FighterState, c: float, dtype: StringName, art:
 		ctx["dtype"] = str(dtype)
 	else:
 		var tg: Array = [str(kind)]
-		tg.append_array(ctags)   # a companion's own tags (crane, bird), 2026-11-26
-		ctx = {"dtype": str(dtype), "element": "", "tags": tg, "kind": str(kind), "art_id": str(kind)}
+		for ct in ctags:   # a companion's own tags (crane, bird), deduplicated with kind (2026-11-26)
+			var cts: String = str(ct)
+			if not tg.has(cts):
+				tg.append(cts)
+		ctx = {"dtype": str(dtype), "element": "", "tags": tg, "kind": str(kind), "art_id": str(art_or_comp_id)}
 	if pass_shields:   # a free hit that passes ward shields (2026-11-26; Move the Sickness)
 		if ctx == _bare_ctx:
 			ctx = {}
 		ctx["pass_shields"] = true
 	var am: bool = has_mods(att)
 	var dm: bool = has_mods(dfn)
-	# avoid (Combat R6): a decoy absorbs the whole hit, within the side's per-pulse avoid budget (W3, 2026-11-26)
-	if not trig and dfn.decoys > 0 and dfn.avoided < int(k.avoid_budget):
+	# avoid (Combat R6): a decoy absorbs the whole hit, within the side's per-pulse avoid budget (companion hits skip)
+	if not trig and kind != KIND_COMPANION and dfn.decoys > 0 and dfn.avoided < int(k.avoid_budget):
 		dfn.decoys -= 1
 		dfn.avoided += 1
 		if listens(dfn, "decoy_struck"):
-			_event(dfn, "decoy_struck", {"kind": str(kind), "art_id": str(art.id) if art != null else str(kind)})
+			_event(dfn, "decoy_struck", {"kind": str(kind), "art_id": str(art_or_comp_id)})
 		return 0.0
 	# Returning Wave: the first hit taken does no harm and strikes the attacker at full damage, once a fight
 	if not trig and not dfn.reflected and dm and m(dfn, "reflect_first", null) > 0.0:
 		dfn.reflected = true
-		var back: float = layers_m(att, art, ctx) if kind != KIND_COMPANION else att.p.m
+		var back: float = layers_m(att, art, ctx)
 		var d0: float = att.u_att * c * back * _supp(att, dfn, m(att, "pierce", null) / 100.0)
 		var rctx: Dictionary = ctx.duplicate()
 		rctx["kind"] = "trigger"
@@ -1290,7 +1299,7 @@ func hit(att: FighterState, dfn: FighterState, c: float, dtype: StringName, art:
 	var phys: bool = dtype == &"phys"
 	var more: float = 1.0 + att.bsum("dmg") + ((att.bsum("dmg_phys") + dfn.dsum("phys_taken")) if phys else 0.0)
 	more *= 1.0 + (m(att, "dmg_more", ctx) if am else 0.0)
-	var mm: float = att.p.m if kind == KIND_COMPANION else layers_m(att, art, ctx)
+	var mm: float = layers_m(att, art, ctx)
 	var d: float = att.u_att * c * mm * crit * more * _supp(att, dfn, (m(att, "pierce", null) if am else 0.0) / 100.0)
 	if wake_cut != 0.0:   # the hit that wakes a sleeper deals less
 		d *= 1.0 - wake_cut
@@ -1305,17 +1314,18 @@ func hit(att: FighterState, dfn: FighterState, c: float, dtype: StringName, art:
 		soul_d = d * art.soul_part
 		d -= soul_d
 	hit_id += 1
+	var is_comp: bool = kind == KIND_COMPANION
 	var dealt: float
 	if art != null and art.convert_share != 0.0:
 		# conversion: each part meets its own type's defence (Combat Damage Types); the second part's context is a copy
 		var cd_part: float = d * art.convert_share
-		dealt = DefencePath.defend(self, att, dfn, d - cd_part, dtype, art, ctx, false)
+		dealt = DefencePath.defend(self, att, dfn, d - cd_part, dtype, art, ctx, false, is_comp)
 		var ctx2: Dictionary = ctx.duplicate() if _fx else {}
 		if _fx:
 			ctx2["dtype"] = str(art.convert_to)
-		dealt += DefencePath.defend(self, att, dfn, cd_part, art.convert_to, art, ctx2, false)
+		dealt += DefencePath.defend(self, att, dfn, cd_part, art.convert_to, art, ctx2, false, is_comp)
 	else:
-		dealt = DefencePath.defend(self, att, dfn, d, dtype, art, ctx, false)
+		dealt = DefencePath.defend(self, att, dfn, d, dtype, art, ctx, false, is_comp)
 	if soul_d != 0.0:
 		var sr: float = _soul_res(att, dfn)
 		var sd: float = soul_d / (1.0 + sr / 100.0) if sr >= 0.0 else soul_d * (1.0 + absf(sr) / 100.0)
@@ -1329,7 +1339,8 @@ func hit(att: FighterState, dfn: FighterState, c: float, dtype: StringName, art:
 		att.trig_dmg += dealt
 	else:
 		att.direct_dmg += dealt
-	var on_hit: float = 0.0 if (am and m(att, "no_gain_on_hit", null) > 0.0) 			else att.p.gain_on_hit + (m(att, "gain_on_hit", null) if am else 0.0) / 100.0
+	var on_hit: float = 0.0 if (is_comp or (am and m(att, "no_gain_on_hit", null) > 0.0)) \
+			else att.p.gain_on_hit + (m(att, "gain_on_hit", null) if am else 0.0) / 100.0
 	var gain: float = on_hit * att.qi_max() \
 			+ (att.p.leech_qi + (m(att, "leech_qi", null) if am else 0.0) / 100.0) * dealt
 	att.qi = minf(att.qi_use(), att.qi + gain)
@@ -1337,7 +1348,7 @@ func hit(att: FighterState, dfn: FighterState, c: float, dtype: StringName, art:
 	if lh != 0.0:
 		heal(att, lh * dealt, "leech")   # a leech is a heal's source (2026-11-26)
 	if _log_enabled:
-		var id: StringName = art.id if art != null else kind
+		var id: StringName = art.id if art != null else (comp_id if comp_id != &"" else kind)
 		_row(FightLogRow.Kind.HIT, att.label, kind, id, [d_in, dealt, dfn.hp, dfn.qi, att.hp, att.qi])
 	if art != null and art.debuff_n != 0.0:
 		add_stacks(att, dfn, str(art.element), art.debuff_n, art.debuff_dur, false,
@@ -1477,11 +1488,11 @@ func _soul_res(att: FighterState, dfn: FighterState) -> float:
 ## source's stack_grant, lasting [param dur] seconds (-1: the fight) scaled by its stack duration %, at least
 ## min_batch; a debuff raises status_applied. Public for mechanism tests.
 func add_stacks(src: FighterState, target: FighterState, el: String, n: float, dur: float, is_buff: bool,
-		mark: String = "") -> void:
+		mark: String = "", is_companion: bool = false) -> void:
 	if n == 0.0:
 		return
 	var kind: String = "buff" if is_buff else "debuff"
-	if has_mods(src):
+	if not is_companion and has_mods(src):
 		n += float(int(m(src, "stack_grant", {"element": el, "kind": kind})))
 	if dur >= 0.0 and not src.p.stack_dur.is_empty():
 		dur = dur * (1.0 + StackMath.stack_pct(src.p.stack_dur, el, kind) / 100.0)
@@ -1920,6 +1931,7 @@ func _result() -> FightResult:
 		r.winner = FightResult.Winner.DRAW
 		r.ending = FightResult.Ending.DRAW
 		r.timed_out = true
+	r.fled_side = "both" if (a.fled and b.fled) else ("a" if a.fled else ("b" if b.fled else "none"))
 	if r.ending == FightResult.Ending.KNOCKOUT:
 		r.deciding_layer = _last_dmg_layer[1] if r.winner == FightResult.Winner.A else _last_dmg_layer[0]
 	r.a_end = FighterEnd.of(a)

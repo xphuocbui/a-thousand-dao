@@ -43,7 +43,7 @@ const WORKERS_FILE := "combat_rating_workers"
 ## Offline precomputed full-panel base ratings for living authored cast and beasts (Core Rule 16a).
 const CAST_RATINGS_FILE := "cast_ratings"
 ## Build/combat data files hashed into cast_ratings.json's asset_digest beyond combat_rankings.json data_version.
-const CAST_ASSET_FILES := ["combat_library", "dao_do_map", "items_sets", "items_named", "items_cong_phap", "traits", "combat_rules"]
+const CAST_ASSET_FILES := ["combat_library", "dao_do_map", "items_sets", "items_named", "items_cong_phap", "traits", "combat_rules", "creatures_linh_thu", "creatures_linh_trung"]
 
 var ladder: RatingLadder
 ## Callable(c: Character) -> StatSheet used to compile NPCs; defaults to a sheet without the Đạo Đồ.
@@ -171,10 +171,71 @@ func build_sig(person: Dictionary) -> String:
 	if not Dictionary(person.get("diagram", {})).is_empty():   # the Set combat diagram is part of the build (Formations,
 		var dg: Dictionary = person.diagram                      # 2026-11-24): its id, level, placement and lay; none adds nothing
 		parts.append([str(dg.get("id", "")), int(dg.get("level", 1)), Array(dg.get("placement", [])), bool(dg.get("lay", true))])
+	var comp_sig: Array = _companion_sig(person)
+	if not comp_sig.is_empty():
+		parts.append(comp_sig)
 	var sig := str(RngUtils.stable_hash(JSON.stringify(_norm(parts), "", true)))
 	if _planning:
 		_plan_sigs[person.id] = sig
 	return sig
+
+
+## Deterministic companion combat state signature (spirit-beasts.md Rule 9 & AC-SB-19):
+## hashes `ngu_thu` level, every owned beast's combat state (incl. resolved primary element), and every
+## insect colony's priority-ordered combat state. Empty when the fighter has no companions and `ngu_thu == 0`.
+func _companion_sig(person: Dictionary) -> Array:
+	var skills_v: Variant = person.get("skills", {})
+	var ngu_thu_lv: int = 0
+	if skills_v is Dictionary:
+		var nt_v: Variant = (skills_v as Dictionary).get("ngu_thu", {})
+		if nt_v is Dictionary:
+			ngu_thu_lv = int((nt_v as Dictionary).get("level", 0))
+		elif nt_v is int or nt_v is float:
+			ngu_thu_lv = int(nt_v)
+	var raw_beasts: Array = Array(person.get("beasts", [])).map(func(x): return str(x))
+	raw_beasts.sort()
+	var beasts_sig: Array = []
+	for bid in raw_beasts:
+		var brec: Dictionary = _db.get_record("people", bid) if _db != null else {}
+		if brec.is_empty():
+			beasts_sig.append([bid, false])
+			continue
+		var combat_v: Variant = brec.get("combat", {})
+		var strikes: String = str((combat_v as Dictionary).get("strikes", "")) if combat_v is Dictionary else ""
+		var btags: Array = BeastKeeper.beast_tags(brec)
+		btags.sort()
+		beasts_sig.append([
+			bid,
+			bool(brec.get("alive", false)),
+			int(brec.get("realm_index", 0)),
+			int(brec.get("stage", 0)),
+			int(brec.get("loyalty", 0)),
+			int(brec.get("injured_seasons", 0)) > 0,
+			bool(brec.get("is_natal", false)),
+			int(floor(float(brec.get("bond_years", 0.0)) * 4.0 + 1e-9)),
+			bool(brec.get("active_in_combat", true)),
+			BeastKeeper.beast_family_id(_gd, brec),
+			BeastKeeper.beast_primary_element(_gd, brec),
+			strikes,
+			btags,
+		])
+	var colonies_sig: Array = []
+	for raw_col in Array(person.get("insect_colonies", [])):
+		if not (raw_col is Dictionary):
+			continue
+		var col: Dictionary = raw_col as Dictionary
+		colonies_sig.append([
+			str(col.get("id", "")),
+			str(col.get("species_id", "")),
+			int(col.get("tier", 0)),
+			int(col.get("count", 1)),
+			str(col.get("mode", "maintain")),
+			int(col.get("deploy_count", 0)),
+			bool(col.get("sovereign", false)),
+		])
+	if ngu_thu_lv == 0 and beasts_sig.is_empty() and colonies_sig.is_empty():
+		return []
+	return ["companions", ngu_thu_lv, beasts_sig, colonies_sig]
 
 
 ## [param v] with every whole-number float made an int, recursively (JSON gives back 3 as 3.0).

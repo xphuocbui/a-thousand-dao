@@ -2003,7 +2003,7 @@ static func attitude_band(gd: GameData, attitude: int) -> String:
 ## A practice fight between the player and [param person_id] for the fight screen: keyed on the two ids and the season,
 ## so it is the same every time and draws nothing from the session stream; it changes nothing (a read, ADR-0006). Returns
 ## {ok, rows: [{kind, t_ms, side, art, values}], a/b: {name, realm, arts}, winner, ending, seconds} or {ok: false, reason}.
-static func practice_fight(s: GameSession, person_id: String) -> Dictionary:
+static func practice_fight(s: GameSession, person_id: String, fight_prep: Dictionary = {}) -> Dictionary:
 	var fe: Dictionary = s.gd.combat().get("fight_engine", {})
 	if not bool(fe.get("enabled", false)):
 		return {"ok": false, "reason": "The fight engine is switched off in this build."}
@@ -2011,14 +2011,20 @@ static func practice_fight(s: GameSession, person_id: String) -> Dictionary:
 	if p.is_empty() or not bool(p.get("alive", true)):
 		return {"ok": false, "reason": "No living person to fight."}
 	var foe := Character.from_dict(p.duplicate(true))
-	var a: FighterProfile = FighterCompiler.compile(s.player, s.gd, s.db, s.sheet())
-	var b: FighterProfile = FighterCompiler.compile(foe, s.gd, s.db, s.builds.sheet_of(foe))
+	var player_sheet: StatSheet = s.sheet()
+	var foe_sheet: StatSheet = s.builds.sheet_of(foe)
+	var compile_errs: Array = []
+	var a: FighterProfile = FighterCompiler.compile(s.player, s.gd, s.db, player_sheet, [], compile_errs, fight_prep)
+	var b: FighterProfile = FighterCompiler.compile(foe, s.gd, s.db, foe_sheet, [], compile_errs)
 	var dinfo: Dictionary = {}   # what each side's formation did in this fight (as in an event fight: foreseen, no fuel)
+	var cinfo: Dictionary = {}   # side_info.companions & UI-only side_info.overload_notes (outside Fight.log_rows)
 	if a != null and b != null:
-		dinfo["a"] = Diagrams.compile_read_info(s.gd, s.db, s.player, a, s.sheet())
-		dinfo["b"] = Diagrams.compile_read_info(s.gd, s.db, foe, b, s.builds.sheet_of(foe))
+		dinfo["a"] = Diagrams.compile_read_info(s.gd, s.db, s.player, a, player_sheet)
+		dinfo["b"] = Diagrams.compile_read_info(s.gd, s.db, foe, b, foe_sheet)
+		cinfo["a"] = FighterCompiler.compile_companions(s.player, s.gd, s.db, player_sheet, fight_prep)
+		cinfo["b"] = FighterCompiler.compile_companions(foe, s.gd, s.db, foe_sheet)
 	if a == null or b == null:
-		return {"ok": false, "reason": "A fighter could not be compiled."}
+		return {"ok": false, "reason": compile_errs[0] if not compile_errs.is_empty() else "A fighter could not be compiled."}
 	var req := FightRequest.new()
 	req.a = a
 	req.b = b
@@ -2073,11 +2079,14 @@ static func practice_fight(s: GameSession, person_id: String) -> Dictionary:
 		if not dview.is_empty():   # the share and laid state the fight really used (Diagrams.compile_for_info)
 			dview["share"] = float(di.share)
 			dview["laid"] = bool(di.laid)
+		var ci: Dictionary = cinfo.get("a" if c == s.player else "b", {})
 		return {"name": c.name, "realm": s.gd.realm_label(c.realm_index, c.stage), "roots": c.linh_can.describe(s.gd),
 			"portrait": portrait_of(s, {"id": c.id, "cast_key": str(s.db.get_record("people", c.id).get("cast_key", "")), "gender": c.gender,
 				"age": c.age, "realm_index": c.realm_index, "sect_id": c.sect_id}),
 			"diagram": dview, "diagram_lines": Array(dinfo.get("a" if c == s.player else "b", {}).get("lines", [])),
-			"arts": arts, "wards": wards, "shields": shields, "body_shield": prof.body_shield, "block": prof.block,
+			"arts": arts, "companions": Array(ci.get("side_info_companions", [])).duplicate(true),
+			"overload_notes": Array(ci.get("overload_notes", [])).duplicate(),
+			"wards": wards, "shields": shields, "body_shield": prof.body_shield, "block": prof.block,
 			"evade": prof.evade, "crit": prof.crit, "reserved": prof.reserved, "feeds": prof.feeds.duplicate(true),
 			"effects": prof.effects.map(func(e): return e.id), "effect_info": effect_info, "items": [],
 			"sheet": {"ward_pts": prof.ward_pts, "ward_layer": prof.ward_layer, "drain": prof.drain, "resist": prof.resist.duplicate(),

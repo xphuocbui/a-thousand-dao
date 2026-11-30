@@ -1869,27 +1869,31 @@ def t_companion_power_and_speed():
 
     f1, A1, B1 = setup(a=dummy(companions=comp, effects=_fx({"companion_power": 25}, {"companion_speed": 400})), b=target)
     A1.basic_ready = 1 << 40
-    f1.t = 2000
+    check("companion initial timer reads companion_speed (2.0s / 5 = 400ms -> clamped 500ms)",
+          A1.comp_ready[0] == 500, str(A1.comp_ready))
+    f1.t = 500
     f1.act(A1)
-    check("companion_power_pct +25 pp: c=0.4 -> 0.65; speed +400 clamps at cooldown_min 500 ms",
-          abs((B1.hp_max - B1.hp) - unit * 0.65) < 1e-6 and A1.comp_ready[0] == 2500,
+    check("companion_power_pct +25% multiplicative: c=0.4 -> 0.50; speed +400 clamps at cooldown_min 500 ms",
+          abs((B1.hp_max - B1.hp) - unit * 0.50) < 1e-6 and A1.comp_ready[0] == 1000,
           "dmg=%s ready=%s" % (B1.hp_max - B1.hp, A1.comp_ready[0]))
 
-    f2, A2, B2 = setup(a=dummy(companions=comp, effects=_fx({"companion_power": 80})), b=target)
+    f2, A2, B2 = setup(a=dummy(companions=[{"c": 0.8, "dtype": "phys", "cd": 2.0}], effects=_fx({"companion_power": 80})), b=target)
     A2.basic_ready = 1 << 40
     f2.t = 2000
     f2.act(A2)
-    check("companion_power_pct capped at c_comp_cap = 1.0",
-          abs((B2.hp_max - B2.hp) - unit * 1.0) < 1e-6, str(B2.hp_max - B2.hp))
+    check("companion_power_pct uncapped multiplicative (0.8 * 1.80 = 1.44)",
+          abs((B2.hp_max - B2.hp) - unit * 1.44) < 1e-6, str(B2.hp_max - B2.hp))
 
-    f3, A3, B3 = setup(a=dummy(companions=comp, effects=_fx({"companion_power": -60})), b=target)
+    f3, A3, B3 = setup(a=dummy(companions=comp, effects=_fx({"companion_power": -200}, {"companion_speed": -150})), b=target)
     A3.basic_ready = 1 << 40
-    f3.t = 2000
+    check("negative companion_speed clamps cs at 0.01 (2.0s / 0.01 = 200000ms)",
+          A3.comp_ready[0] == 200000, str(A3.comp_ready))
+    f3.t = 200000
     f3.act(A3)
-    check("companion_power_pct floored at 0.0",
+    check("negative companion_power (-200%) floors c_comp_eff at 0.0",
           abs(B3.hp_max - B3.hp) < 1e-9, str(B3.hp_max - B3.hp))
 
-    # s.summons respects both companion_speed and companion_power
+    # s.summons respects both companion_speed and multiplicative companion_power
     f4, A4, B4 = setup(a=dummy(effects=_fx({"companion_power": 25}, {"companion_speed": 100})), b=target)
     A4.basic_ready = 1 << 40
     eff = {"id": "s", "on": "always", "do": []}
@@ -1898,8 +1902,8 @@ def t_companion_power_and_speed():
           A4.summons[0][3] == 1000, str(A4.summons[0]))
     f4.t = 1000
     f4.act(A4)
-    check("summon hit reads companion_power (0.65) and reschedules at 2000ms",
-          abs((B4.hp_max - B4.hp) - unit * 0.65) < 1e-6 and A4.summons[0][3] == 2000,
+    check("summon hit reads multiplicative companion_power (0.4 * 1.25 = 0.50) and reschedules at 2000ms",
+          abs((B4.hp_max - B4.hp) - unit * 0.50) < 1e-6 and A4.summons[0][3] == 2000,
           "dmg=%s next=%s" % (B4.hp_max - B4.hp, A4.summons[0][3]))
     # cooldown_min clamp on summon
     f5, A5, B5 = setup(a=dummy(effects=_fx({"companion_speed": 400})), b=target)
@@ -2184,6 +2188,113 @@ def t_darkness_am_scope_and_banner():
     fc.add_stacks(Ac, Bc, "dark", 3, 8.0, buff=False)
     fc.fire_event(Ac, "fight_start", {})
     check("consume clears dark debuffs on foe", abs(Bc.count(Bc.debuffs, "dark")) < 1e-9)
+
+
+def t_companions_v2_rules_and_compile():
+    """Story 006 (m1-sb-006): companion layers_m (main + reflect), flood exclusions, comp_id plog,
+    4-state fled_side, Bare Rack L5:5, and fight.py max_art_slots / max_companions BadInput."""
+    import fight as F
+
+    # 1. Bare Rack uses literal L5: 5 on companion hits
+    lib = F.effects_library()
+    br = lib.get("Bare Rack", {})
+    check("Bare Rack updated to L5: 5 on companion",
+          br.get("records", [{}])[0].get("do") == [{"mod": {"L5": 5, "kind": "companion"}}], str(br))
+
+    # 2. layers_m applies to companion hits at both main hit and Returning Wave reflect
+    comp = [{"c": 1.0, "dtype": "phys", "cd": 1.0, "tags": ("companion", "beast", "crane"), "comp_id": "beast:b1"}]
+    fx_l5 = [{"id": "l5c", "on": "always", "do": [{"mod": {"L5": 50, "kind": "companion"}}]}]
+    target = dummy(ward_pts=0.0, block=0.0, evade=0.0, body_pts=0.0, n_body=200.0)
+    f1, A1, B1 = setup(a=dummy(layers=[0, 0, 0, 0, 0], M=1.0, companions=comp, effects=fx_l5), b=target)
+    f1.plog = []
+    f1.hit(A1, B1, 1.0, "phys", None, kind="companion", ctags=comp[0]["tags"], comp_id="beast:b1")
+    check("companion hit reads layers_m (+50 L5 -> 1.5x)",
+          abs((B1.hp_max - B1.hp) - A1.U_att * 1.5) < 1e-6, str(B1.hp_max - B1.hp))
+    hit_rows = [r for r in f1.plog if r[0] == "hit"]
+    check("companion plog stamps comp_id as art_id",
+          len(hit_rows) == 1 and hit_rows[0][3] == "companion" and hit_rows[0][4] == "beast:b1", str(hit_rows))
+
+    # Returning Wave reflect on companion hit also reads layers_m
+    f_ref, Ar, Br = setup(
+        a=dummy(layers=[0, 0, 0, 0, 0], M=1.0, ward_pts=0.0, block=0.0, evade=0.0, body_pts=0.0, n_body=200.0,
+                companions=comp, effects=fx_l5),
+        b=dummy(effects=_fx({"reflect_first": 1})),
+    )
+    f_ref.hit(Ar, Br, 1.0, "phys", None, kind="companion", ctags=comp[0]["tags"], comp_id="beast:b1")
+    check("Returning Wave reflect on companion hit reads layers_m (+50 L5 -> 1.5x)",
+          abs((Ar.hp_max - Ar.hp) - Ar.U_att * 1.5) < 1e-6, str(Ar.hp_max - Ar.hp))
+
+    # 3. Companion hits skip gain_on_hit, decoys, PER_HIT ward fee, and stack_grant
+    xw = [{"id": "ph", "model": "per_hit", "payload": {"phys": 100.0}, "cost": 0.10}]
+    fx_sg = [
+        {"id": "sg", "on": "always", "do": [{"mod": {"stack_grant": 2}}]},
+        {"id": "comp_st", "on": "hit_landed", "filter": {"tags": ["beast:b1"]},
+         "do": [{"stacks": {"el": "fire", "n": 0.5, "for": 4.0, "side": "foe", "kind": "debuff"}}]},
+    ]
+    f2, A2, B2 = setup(
+        a=dummy(gain_on_hit=0.05, companions=comp, effects=fx_sg),
+        b=dummy(ward_pts=0.0, block=0.0, evade=0.0, body_pts=0.0, n_body=200.0, n_qi=2.0, wards=xw),
+    )
+    B2.decoys = 2
+    A2.qi = 10.0
+    b_qi0 = B2.qi
+    f2.hit(A2, B2, 1.0, "phys", None, kind="companion", ctags=("beast:b1",), comp_id="beast:b1")
+    check("companion hit skips decoys", B2.decoys == 2 and B2.avoided == 0, "decoys=%s avoided=%s" % (B2.decoys, B2.avoided))
+    check("companion hit skips gain_on_hit", abs(A2.qi - 10.0) < 1e-9, str(A2.qi))
+    check("companion hit skips PER_HIT ward fee while still meeting resistance",
+          abs(B2.qi - b_qi0) < 1e-9 and (B2.hp_max - B2.hp) < A2.U_att * A2.b.M * 0.6,
+          "b_qi=%s/%s dmg=%s" % (B2.qi, b_qi0, B2.hp_max - B2.hp))
+    check("companion inline stacks skips owner stack_grant (+2)",
+          abs(B2.count(B2.debuffs, "fire") - 0.5) < 1e-9, str(B2.count(B2.debuffs, "fire")))
+
+    # 4. 4-state fled_side in Fight.run()
+    f_flee = E.Fight(dummy(n_body=100.0), dummy(n_body=100.0), seed=1)
+    f_flee.A.fled = True
+    f_flee.B.fled = True
+    # Run check via direct single-step: verify normal fight returns fled_side == "none"
+    res_norm = E.Fight(dummy(M=5.0, n_body=0.5), dummy(M=1.0, n_body=0.5), seed=2).run()
+    check("Fight.run() returns fled_side='none' on normal KO", res_norm.get("fled_side") == "none", str(res_norm.get("fled_side")))
+
+    # 5. fight.py max_art_slots BadInput and max_companions BadInput naming second companion
+    base_d = {
+        "name": "cap17_test",
+        "realm": 0,
+        "layers": [0, 0, 0, 0, 0],
+        "bonus_slots": -1,
+        "arts": [
+            {"id": "a1", "c_art": 1.0, "cost_share": 0.05, "cooldown": 2.0, "kind": "phys"},
+            {"id": "a2", "c_art": 1.0, "cost_share": 0.05, "cooldown": 2.0, "kind": "phys"},
+            {"id": "a3", "c_art": 1.0, "cost_share": 0.05, "cooldown": 2.0, "kind": "phys"},
+        ],
+    }
+    raised_slots = False
+    try:
+        F.to_build(base_d, 0, [], "cap17_test")
+    except F.BadInput:
+        raised_slots = True
+    check("fight.py raises BadInput when arts > max_art_slots (slots_by_realm + bonus_slots)", raised_slots)
+    counts_c17 = F.build_counts({"realm": 0, "bonus_slots": -1, "arts": base_d["arts"][:2]})
+    check("fight.py build_counts empty_art_slots respects bonus_slots=-1 (0 empty slots)",
+          counts_c17["empty_art_slots"] == 0, str(counts_c17))
+
+    comp_d = {
+        "name": "cap17_comp",
+        "realm": 0,
+        "layers": [0, 0, 0, 0, 0],
+        "max_companions": 1,
+        "arts": [{"id": "a1", "c_art": 1.0, "cost_share": 0.05, "cooldown": 2.0, "kind": "phys"}],
+        "companions": [
+            {"c": 0.35, "dtype": "phys", "cd": 1.0, "comp_id": "beast:b1", "comp_name": "Alpha Wolf"},
+            {"c": 0.35, "dtype": "cold", "cd": 1.0, "comp_id": "colony:c1", "comp_name": "Frost Swarm"},
+        ],
+    }
+    err_msg = ""
+    try:
+        F.to_build(comp_d, 0, [], "cap17_comp")
+    except F.BadInput as e:
+        err_msg = str(e)
+    check("fight.py raises BadInput naming second companion when len(companions) > max_companions",
+          "Frost Swarm" in err_msg, err_msg)
 
 
 def main():

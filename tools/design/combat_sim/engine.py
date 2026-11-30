@@ -407,7 +407,8 @@ class Fight:
                 first = max(K["cooldown_min"], cd / (1 + (s.b.opening_haste_pct + self.mod(s, "opening_haste")) / 100))
                 s.ready.append(ms(first))
             s.basic_ready = ms(self.basic_cd(s))
-            s.comp_ready = [ms(c.get("cd", K["basic_cooldown"])) for c in s.b.companions]
+            cs_open = max(0.01, 1.0 + self.mod(s, "companion_speed") / 100.0)
+            s.comp_ready = [ms(max(K["cooldown_min"], c.get("cd", K["basic_cooldown"]) / cs_open)) for c in s.b.companions]
             s.body_bar *= self.shield_hold(s)
 
     # ---------------------------------------------------------- reads
@@ -854,7 +855,8 @@ class Fight:
                    else "flight")
         else:
             win = "draw" if A.down and B.down else "A" if B.down else "B" if A.down else "time"
-        return dict(t=self.t / 1000, win=win, A=A, B=B, rows=self.rows, plog=self.plog,
+        fled_side = "both" if (A.fled and B.fled) else ("a" if A.fled else ("b" if B.fled else "none"))
+        return dict(t=self.t / 1000, win=win, fled_side=fled_side, A=A, B=B, rows=self.rows, plog=self.plog,
                     meters_a=A.end_meters(), meters_b=B.end_meters())
 
     def escape_rolls(self):
@@ -1160,11 +1162,13 @@ class Fight:
                 c = 1.0 + b.basic_coef_add + self.mod(s, "basic_coef")
                 self.hit(s, o, c, "phys", None, kind="basic")
             s.basic_ready += ms(self.basic_cd(s) * self.slow(s))
-        cp = self.mod(s, "companion_power") / 100.0
+        cp_mult = max(0.0, 1.0 + self.mod(s, "companion_power") / 100.0)
         cs = max(0.01, 1.0 + self.mod(s, "companion_speed") / 100.0)
         for sm in list(s.summons):
             while self.t >= sm[3] and sm[3] < sm[4]:
-                c_sm = min(max(K["c_comp_cap"], sm[0]), max(0.0, sm[0] + cp))
+                if s.down:
+                    break
+                c_sm = max(0.0, sm[0] * cp_mult)
                 self.hit(s, o, c_sm, sm[1], None, kind="companion")
                 base_cd = sm[5] if len(sm) > 5 else sm[2] / 1000.0
                 sm[3] += ms(max(K["cooldown_min"], base_cd / cs))
@@ -1172,8 +1176,11 @@ class Fight:
                 s.summons.remove(sm)
         for j, comp in enumerate(b.companions):
             while self.t >= s.comp_ready[j]:
-                c_comp = min(K["c_comp_cap"], max(0.0, comp["c"] + cp))
-                self.hit(s, o, c_comp, comp.get("dtype", "phys"), None, kind="companion", ctags=comp.get("tags", ()))
+                if s.down:
+                    break
+                c_comp = max(0.0, comp["c"] * cp_mult)
+                self.hit(s, o, c_comp, comp.get("dtype", "phys"), None, kind="companion",
+                         ctags=comp.get("tags", ()), comp_id=comp.get("comp_id", ""))
                 cd = comp.get("cd", K["basic_cooldown"]) / cs
                 s.comp_ready[j] += ms(max(K["cooldown_min"], cd))
 
@@ -1283,19 +1290,21 @@ class Fight:
         return True
 
     # ---------------------------------------------------------- hits
-    def hit(self, att, dfn, c, dtype, art, kind="art", trig=False, ctags=(), pass_shields=False):
+    def hit(self, att, dfn, c, dtype, art, kind="art", trig=False, ctags=(), pass_shields=False, comp_id=""):
         """One hit through the defence path. Returns the health removed."""
         if dfn.window is not None:   # an extended last act: the side cannot be struck (Effects rule 11)
             return 0.0
-        # ctags: a companion's own tags (crane, bird) ride on its hits (2026-11-26)
-        ctx = {"dtype": dtype, "element": art.element if art else "", "tags": art.tags if art else (kind,) + tuple(ctags), "kind": kind,
-               "art_id": art.name if art else kind}
+        # ctags: a companion's own tags (crane, bird) ride on its hits (2026-11-26), deduplicated with kind
+        hit_tags = art.tags if art else tuple(dict.fromkeys((kind,) + tuple(ctags)))
+        hit_id = art.name if art else (str(comp_id) if comp_id else kind)
+        ctx = {"dtype": dtype, "element": art.element if art else "", "tags": hit_tags, "kind": kind,
+               "art_id": hit_id}
         if art is not None and art.group:   # hit events carry the art's technique, as art_fired does (2026-11-26)
             ctx["group"] = art.group
         if pass_shields:   # a free hit that passes ward shields (2026-11-26; Move the Sickness)
             ctx["pass_shields"] = True
-        # avoid [R6]
-        if not trig and dfn.decoys > 0 and dfn.avoided < K["avoid_budget"]:
+        # avoid [R6] — companion hits never consume defender decoys / avoid_budget
+        if not trig and kind != "companion" and dfn.decoys > 0 and dfn.avoided < K["avoid_budget"]:
             dfn.decoys -= 1
             dfn.avoided += 1
             self.fire_event(dfn, "decoy_struck", {"kind": kind, "art_id": ctx["art_id"]})   # W3 (2026-11-26)
@@ -1303,7 +1312,7 @@ class Fight:
         # Returning Wave: the first hit taken does no harm and strikes the attacker at full damage, once a fight
         if not trig and not dfn.reflected and self.mod(dfn, "reflect_first") > 0:
             dfn.reflected = True
-            back = self.layers_M(att, art, ctx) if kind != "companion" else att.b.M
+            back = self.layers_M(att, art, ctx)
             D0 = att.U_att * c * back * supp(att, dfn, self.mod(att, "pierce") / 100)
             got = self.defend(dfn, att, D0, dtype, None, dict(ctx, kind="trigger"), is_tick=False)
             dfn.dealt += got
@@ -1356,7 +1365,7 @@ class Fight:
         phys = dtype == "phys"
         more = 1 + att.bsum("dmg") + (att.bsum("dmg_phys") + dfn.dsum("phys_taken") if phys else 0)
         more *= 1 + self.mod(att, "dmg_more", ctx)
-        M = self.layers_M(att, art, ctx) if kind != "companion" else att.b.M
+        M = self.layers_M(att, art, ctx)
         D = att.U_att * c * M * crit * more * supp(att, dfn, self.mod(att, "pierce") / 100)
         if wake_cut:   # the hit that wakes a sleeper deals less
             D *= 1 - wake_cut
@@ -1372,13 +1381,14 @@ class Fight:
             soul_D = D * art.soul_part
             D -= soul_D
         conv = art.convert if art is not None else None
+        is_comp = (kind == "companion")
         self.hit_fees = set()
         if conv and conv.get("share"):
             cD = D * conv["share"]
-            dealt = self.defend(att, dfn, D - cD, dtype, art, ctx, is_tick=False)
-            dealt += self.defend(att, dfn, cD, conv["to"], art, dict(ctx, dtype=conv["to"]), is_tick=False)
+            dealt = self.defend(att, dfn, D - cD, dtype, art, ctx, is_tick=False, is_companion=is_comp)
+            dealt += self.defend(att, dfn, cD, conv["to"], art, dict(ctx, dtype=conv["to"]), is_tick=False, is_companion=is_comp)
         else:
-            dealt = self.defend(att, dfn, D, dtype, art, ctx, is_tick=False)
+            dealt = self.defend(att, dfn, D, dtype, art, ctx, is_tick=False, is_companion=is_comp)
         if soul_D:
             ss_n = dfn.st("slackened_soul")
             ss_pts = ss_n * STATUS["slackened_soul"]["soul_res"] * self.curse_scale(dfn, "slackened_soul") if ss_n else 0.0
@@ -1394,8 +1404,8 @@ class Fight:
         else:
             att.direct_dmg += dealt
         ev = dict(ctx, amount=dealt, crit=is_crit, cost=att.last_cost if kind == "art" and not trig else 0.0)
-        # sustain on hit (a hit landed: not evaded, even if blocked to 0)
-        on_hit = 0.0 if self.mod(att, "no_gain_on_hit") > 0 else att.b.gain_on_hit + self.mod(att, "gain_on_hit") / 100
+        # sustain on hit (a hit landed: not evaded, even if blocked to 0; companions never trigger gain_on_hit)
+        on_hit = 0.0 if (is_comp or self.mod(att, "no_gain_on_hit") > 0) else att.b.gain_on_hit + self.mod(att, "gain_on_hit") / 100
         gain = on_hit * att.qi_max() + (att.b.leech_qi + self.mod(att, "leech_qi") / 100) * dealt
         att.qi = min(att.qi_use(), att.qi + gain)
         lh = att.b.leech_hp + self.mod(att, "leech_hp") / 100
@@ -1432,10 +1442,10 @@ class Fight:
             + (ex_n * STATUS["exposed"]["res_all"] * self.curse_scale(dfn, "exposed") if ex_n else 0.0)
         return Rw, Rb + Rc
 
-    def extra_wards(self, dfn, dtype, is_tick):
+    def extra_wards(self, dfn, dtype, is_tick, is_companion=False):
         """The extra wards up against this hit part: [(ward, resistance points)]. A per-hit ward pays its fee here
         once per hit (all its parts) and once per tick; every ward but a reserved one needs live linh lực, as the main
-        ward does."""
+        ward does. Companion hits skip the per-hit fee while keeping full resistance/block mitigation."""
         out = []
         for xw in dfn.xwards:
             w = xw["w"]
@@ -1444,7 +1454,7 @@ class Fight:
             pts = w["payload"].get(dtype, 0.0) + w["payload"].get("all", 0.0)
             if pts <= 0 and not w.get("block"):
                 continue
-            if w["model"] == "per_hit":
+            if w["model"] == "per_hit" and not is_companion:
                 # one fee per hit covering all its parts, and one per tick (CD&H rule 6, 2026-11-13; it was charged
                 # per part and met no ticks)
                 key = id(xw)
@@ -1458,7 +1468,7 @@ class Fight:
             out.append((w, pts * dfn.b.ward_layer))
         return out
 
-    def defend(self, att, dfn, D, dtype, art, ctx, is_tick=False):
+    def defend(self, att, dfn, D, dtype, art, ctx, is_tick=False, is_companion=False):
         """Resistance with the drain bill, block, shields, health. Returns health removed."""
         eff_dt = ELEM_TYPE.get(art.element, "") if (dtype == "elem" and art is not None) else dtype
         if eff_dt in ("chaos", "soul"):
@@ -1467,7 +1477,7 @@ class Fight:
             dfn.hp -= D
             return D
         Rw, Ro = self.resistance(dfn, dtype)
-        xs = self.extra_wards(dfn, dtype, is_tick) if dfn.xwards else []
+        xs = self.extra_wards(dfn, dtype, is_tick, is_companion) if dfn.xwards else []
         R_raw = Rw + Ro + sum(r for _, r in xs)
         # resistance penetration in points, its type scope matching this part's final type (CD&H rule 4, AC-CD-13)
         pen = self.mod(att, "pen", dict(ctx or {}, dtype=dtype)) if att is not None else 0.0
@@ -1655,11 +1665,12 @@ class Fight:
             self.fire_event(s, "heal_overflow", ev_ov)
 
     # ---------------------------------------------------------- stacks and statuses
-    def add_stacks(self, src, target, el, n, dur, buff, mark=None):
+    def add_stacks(self, src, target, el, n, dur, buff, mark=None, is_companion=False):
         if not n:
             return
-        # stack_grant: each grant of the element's stacks gives that many more (Effects rule 9a; rare, flat)
-        n += int(self.mod(src, "stack_grant", {"element": el, "kind": "buff" if buff else "debuff"}))
+        if not is_companion:
+            # stack_grant: each grant of the element's stacks gives that many more (Effects rule 9a; rare, flat)
+            n += int(self.mod(src, "stack_grant", {"element": el, "kind": "buff" if buff else "debuff"}))
         if dur is not None and src.b.stack_dur:
             dur = dur * (1 + stack_pct(src.b.stack_dur, el, "buff" if buff else "debuff") / 100)
         if dur is not None:   # the live stack_dur mod (W4, 2026-11-26; Master's Road), read when the batch is laid
@@ -1966,7 +1977,9 @@ class Fight:
             elif verb == "stacks":
                 tgt = o if arg.get("side", "foe") == "foe" else s
                 buff = arg.get("kind", "buff" if tgt is s else "debuff") == "buff"   # kind debuff on own: a Burn on yourself
-                self.add_stacks(s, tgt, arg["el"], arg["n"] * n, arg.get("for"), buff=buff, mark=arg.get("mark"))
+                from_comp = bool((ev or {}).get("kind") == "companion" or arg.get("is_companion", False))
+                self.add_stacks(s, tgt, arg["el"], arg["n"] * n, arg.get("for"), buff=buff, mark=arg.get("mark"),
+                                is_companion=from_comp)
             elif verb == "status":
                 spec = dict(arg)
                 spec["stacks"] = spec.get("stacks", 1) * n

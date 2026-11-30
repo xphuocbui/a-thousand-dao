@@ -433,13 +433,17 @@ func _art(d: Dictionary, where: String) -> ArtDef:
 
 func _companion(d: Dictionary, where: String) -> FighterProfile.Companion:
 	for key in d:
-		if not (str(key) in ["c", "dtype", "cd", "tags"]):   # tags: 2026-11-26 (crane, bird)
+		if not (str(key) in ["c", "dtype", "cd", "tags", "comp_id", "comp_name", "comp_kind", "count"]):
 			errors.append("%s: unknown companion field %s" % [where, str(key)])
 	var comp := FighterProfile.Companion.new()
 	comp.c = float(d.get("c", 0.0))
 	comp.dtype = StringName(str(d.get("dtype", "phys")))
 	comp.cd = float(d.get("cd", _k.basic_cooldown))
 	comp.tags = Array(d.get("tags", [])).duplicate()
+	comp.comp_id = StringName(str(d.get("comp_id", "")))
+	comp.comp_name = str(d.get("comp_name", ""))
+	comp.comp_kind = str(d.get("comp_kind", ""))
+	comp.count = maxi(1, int(d.get("count", 1)))
 	if not (str(comp.dtype) in DTYPES):
 		errors.append("%s: dtype %s is not one of %s" % [where, str(comp.dtype), str(DTYPES)])
 	return comp

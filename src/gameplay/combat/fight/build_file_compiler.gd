@@ -27,7 +27,8 @@ const LIBRARY_FILE := "combat_library"
 ## Build-file fields a Character's fighter may have (before and after expansion).
 const KEYS := ["name", "realm", "layers", "n_body", "n_qi", "ward", "arts", "items", "modifiers", "purity", "effects",
 	"counters", "states", "unmodelled", "wards", "reserved", "stack_eff", "stack_dur", "body", "divine_sense",
-	"stage_mult", "tree_effects", "tree_lines_on_sheet", "counts", "stack_alias", "no_ward", "diagram_always", "pill", "tech_layers", "tech_effects", "meters"]
+	"stage_mult", "tree_effects", "tree_lines_on_sheet", "counts", "stack_alias", "no_ward", "diagram_always", "pill", "tech_layers", "tech_effects", "meters",
+	"companions", "bonus_slots", "max_companions"]
 ## Base elements among slotted arts (the art_elements count: Utmost Yang, Utmost Yin).
 const BASE_ELEMENTS := ["fire", "water", "earth", "metal", "wood"]
 const WARD_KEYS := ["model", "payload", "drain_base", "ws_base", "we", "layers", "block"]
@@ -293,12 +294,16 @@ func _expand(src: Dictionary) -> Dictionary:
 ## The compile-time counts a library Effect may multiply by (fight.py build_counts): the build file's own "counts"
 ## (empty_extra_slots, carried_sword, root_elements: FighterCompiler fills them) plus empty_art_slots (the realm's
 ## art slots less the arts) and art_elements (distinct base elements among the arts).
+func _max_art_slots(d: Dictionary, r: int) -> int:
+	return maxi(1, int(_c.slots_by_realm[r]) + int(d.get("bonus_slots", 0)))
+
+
 func build_counts(d: Dictionary) -> Dictionary:
 	var out: Dictionary = (d.get("counts", {}) as Dictionary).duplicate()
 	var arts: Array = d.get("arts", [])
 	var r: int = int(d.get("realm", 0))
 	if not out.has("empty_art_slots"):
-		out["empty_art_slots"] = maxi(0, int(_c.slots_by_realm[r]) - arts.size())
+		out["empty_art_slots"] = maxi(0, _max_art_slots(d, r) - arts.size())
 	if not out.has("art_elements"):
 		var els := {}
 		for a in arts:
@@ -625,6 +630,9 @@ func _to_build(d: Dictionary, r: int, who: String) -> Dictionary:
 	var base_x: Array = layers.duplicate()
 	base_x.append_array([0, 0, 0, 0, 0])
 	var art_files: Array = d.arts
+	var max_art_slots: int = _max_art_slots(d, r)
+	if art_files.size() > max_art_slots:
+		errors.append("%s: %d arts in %d slots (slots_by_realm + bonus_slots)" % [who, art_files.size(), max_art_slots])
 	for i in art_files.size():
 		var a: Dictionary = art_files[i]
 		_check(a, ART_KEYS, "%s.arts[%d]" % [who, i])
@@ -668,6 +676,20 @@ func _to_build(d: Dictionary, r: int, who: String) -> Dictionary:
 			art["movement_counter"] = str(a.get("movement_counter", ""))
 		arts.append(art)
 	b["arts"] = arts
+	var comps: Array = Array(d.get("companions", [])).duplicate(true)
+	if d.has("max_companions") and d["max_companions"] != null:
+		var max_c: int = int(d["max_companions"])
+		if comps.size() > max_c:
+			var extra_c: Variant = comps[max_c] if (max_c >= 0 and max_c < comps.size()) else comps[comps.size() - 1]
+			var second_name: String = ""
+			if extra_c is Dictionary:
+				second_name = str((extra_c as Dictionary).get("comp_name", ""))
+				if second_name == "":
+					second_name = str((extra_c as Dictionary).get("comp_id", ""))
+			if second_name == "":
+				second_name = "companion #%d" % (max_c + 1)
+			errors.append("%s: %d companions exceed max_companions %d (rejected: %s)" % [who, comps.size(), max_c, second_name])
+	b["companions"] = comps
 	b["layers"] = _pad(layers, 5)
 	b["effects"] = Array(d.get("effects", [])).duplicate(true)
 	b["counters"] = Array(d.get("counters", [])).duplicate(true)
@@ -708,7 +730,7 @@ func _extra_wards(d: Dictionary, r: int, ws_mult: float, we: float) -> Array:
 	var main: int = 0 if str(d.get("ward", {}).get("model", "drain")) == "off" else 1
 	var ds: float = float(d.get("divine_sense", 1.0))
 	var free_ward: int = int(_c.ward_slots_by_realm[r]) + mini(2, int(floorf(ds / float(_c.ward_slot_sense_step)))) - main
-	var free_art: int = int(_c.slots_by_realm[r]) - Array(d.get("arts", [])).size()
+	var free_art: int = maxi(0, _max_art_slots(d, r) - Array(d.get("arts", [])).size())
 	var out: Array = []
 	for w in d.get("wards", []):
 		var name: String = str(w.get("name", w.get("id", "ward")))

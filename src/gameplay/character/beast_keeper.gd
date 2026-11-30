@@ -1538,23 +1538,245 @@ func feed(c: Character) -> Array:
 	return lines
 
 
-## The owner's share of each owned beast's chiến lực: [{name, power}] (used by CombatPower until Story 006).
-static func power_shares(c: Character, gd: GameData, db: WorldDB) -> Array:
-	if db == null or c.beasts.is_empty():
-		return []
-	var cfg_b: Dictionary = gd.file("creatures_linh_thu")
-	var share: float = float(cfg_b.get("beast_base_share", 0.35))
-	var out: Array = []
-	var strongest: int = -1
-	for id in c.beasts:
-		var b: Dictionary = db.get_record("people", str(id))
-		if not b.is_empty() and bool(b.get("alive", false)) and str(b.get("owner_id", "")) == c.id:
-			out.append({"name": str(b.name), "power": float(b.get("power", 0.0)) * share})
-			if strongest < 0 or float(out[-1].power) > float(out[strongest].power):
-				strongest = out.size() - 1
-	if c.has_capability(17) and strongest >= 0:
-		out[strongest].power = float(out[strongest].power) / share
+## Resolves the beast's combat `dtype` via 2-step resolution (Rule 9):
+## (1) primary element (`beast_primary_element`) -> `combat_engine.json` `CHARACTER_MODS.scope_element`,
+## (2) engine element -> `combat_engine.json` `ELEM_TYPE` extended with `metal -> phys`, `earth -> phys`,
+## falling back to the family's `default_dtype`, then `"phys"`.
+static func beast_combat_dtype(gd: GameData, rec: Dictionary) -> String:
+	var primary_el: String = beast_primary_element(gd, rec)
+	if gd != null and primary_el != "":
+		var ce: Dictionary = gd.file("combat_engine")
+		var scope_map: Dictionary = ce.get("CHARACTER_MODS", {}).get("scope_element", {})
+		var eng_el: String = str(scope_map.get(primary_el, primary_el))
+		if eng_el == "metal" or eng_el == "earth":
+			return "phys"
+		var elem_type: Dictionary = ce.get("ELEM_TYPE", {})
+		if elem_type.has(eng_el):
+			var dt: String = str(elem_type[eng_el])
+			if dt != "":
+				return dt
+	var fid: String = beast_family_id(gd, rec)
+	if fid != "" and gd != null:
+		var fdef: Dictionary = gd.file("creatures_linh_thu").get("beast_families", {}).get(fid, {})
+		var fdt: String = str(fdef.get("default_dtype", ""))
+		if fdt != "":
+			return fdt
+	return "phys"
+
+
+## Checks Đạo Đồ capability mutual exclusivity (Rule 11, AC-EF-32: e.g. `#16` vs `#17`).
+## Returns `{ok: bool, reason?, conflict_id?, message?}`.
+static func can_grant_capability(c: Character, gd: GameData, cap_id: int) -> Dictionary:
+	if c == null or gd == null:
+		return {"ok": true}
+	var cap_def: Dictionary = gd.capability(cap_id)
+	for raw_ex in Array(cap_def.get("mutually_exclusive_with", [])):
+		var ex_id: int = int(raw_ex)
+		if c.has_capability(ex_id):
+			var ex_name: String = str(gd.capability(ex_id).get("name", "#%d" % ex_id))
+			return {
+				"ok": false,
+				"reason": "mutually_exclusive",
+				"conflict_id": ex_id,
+				"message": "Capability #%d is mutually exclusive with #%d (%s)." % [cap_id, ex_id, ex_name],
+			}
+	for held_raw in c.capabilities:
+		var held_id: int = int(held_raw)
+		if held_id == cap_id:
+			continue
+		var held_def: Dictionary = gd.capability(held_id)
+		for raw_ex in Array(held_def.get("mutually_exclusive_with", [])):
+			if int(raw_ex) == cap_id:
+				var held_name: String = str(held_def.get("name", "#%d" % held_id))
+				return {
+					"ok": false,
+					"reason": "mutually_exclusive",
+					"conflict_id": held_id,
+					"message": "Capability #%d is mutually exclusive with #%d (%s)." % [cap_id, held_id, held_name],
+				}
+	return {"ok": true}
+
+
+## Enforces Capability #17 (*Beast Soul Union*) 1-active-companion invariant (Rule 11, AC-EF-62):
+## keeps the single highest-priority active companion (Natal Beast -> highest-realm active Beast by id asc ->
+## first non-dormant deployed Insect Colony) and sets all remaining beasts `active_in_combat = false`
+## and remaining colonies `deploy_count = 0` so `Blind` ambushes never fail compilation.
+static func enforce_cap17_auto_bench(c: Character, gd: GameData, db: WorldDB) -> Dictionary:
+	var out := {"kept_kind": "none", "kept_id": "", "benched_beasts": [], "benched_colonies": []}
+	if c == null or not c.has_capability(17):
+		return out
+	var active_beasts: Array = []
+	if db != null:
+		for raw_id in c.beasts:
+			var bid: String = str(raw_id)
+			var rec: Dictionary = db.get_record("people", bid)
+			if rec.is_empty() or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != c.id:
+				continue
+			if bool(rec.get("active_in_combat", true)):
+				active_beasts.append(rec)
+	if not active_beasts.is_empty():
+		active_beasts.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
+			var nx: bool = bool(x.get("is_natal", false))
+			var ny: bool = bool(y.get("is_natal", false))
+			if nx != ny:
+				return nx
+			var rx: int = int(x.get("realm_index", 0))
+			var ry: int = int(y.get("realm_index", 0))
+			if rx != ry:
+				return rx > ry
+			var sx: int = int(x.get("stage", 0))
+			var sy: int = int(y.get("stage", 0))
+			if sx != sy:
+				return sx > sy
+			return str(x.get("id", "")) < str(y.get("id", "")))
+		var kept_b: Dictionary = active_beasts[0]
+		out["kept_kind"] = "beast"
+		out["kept_id"] = str(kept_b.get("id", ""))
+		for i in range(1, active_beasts.size()):
+			var bx: Dictionary = active_beasts[i]
+			bx["active_in_combat"] = false
+			(out["benched_beasts"] as Array).append(str(bx.get("id", "")))
+		for raw_col in c.insect_colonies:
+			if raw_col is Dictionary:
+				var col: Dictionary = raw_col as Dictionary
+				if int(col.get("deploy_count", 0)) > 0:
+					col["deploy_count"] = 0
+					(out["benched_colonies"] as Array).append(str(col.get("id", "")))
+		return out
+	# No active beast: keep the first non-dormant deployed colony, bench all remaining colonies.
+	for raw_col in c.insect_colonies:
+		if not (raw_col is Dictionary):
+			continue
+		var col: Dictionary = raw_col as Dictionary
+		if str(col.get("mode", "maintain")) == "dormant" or int(col.get("deploy_count", 0)) <= 0:
+			continue
+		if str(out["kept_kind"]) == "none":
+			out["kept_kind"] = "swarm"
+			out["kept_id"] = str(col.get("id", ""))
+		else:
+			col["deploy_count"] = 0
+			(out["benched_colonies"] as Array).append(str(col.get("id", "")))
 	return out
+
+
+## Companion Vitality / Endurance mitigation factor `V_mit = 1 / max(0.25, 1 + companion_health_pct / 100)` (F6).
+static func vitality_mitigation(companion_health_pct: float) -> float:
+	return 1.0 / maxf(0.25, 1.0 + companion_health_pct / 100.0)
+
+
+## Canonical keyed stream key for post-fight Spirit Beast injury rolls (Rule 10, ADR-0002).
+static func beast_injury_stream_key(game_seed: int, fight_seed: int, beast_id: String) -> String:
+	return "%d:beast_injury:%d:%s" % [game_seed, fight_seed, beast_id]
+
+
+## Canonical keyed stream key for post-run Heavenly Tribulation Spirit Beast injury rolls (Rule 10, AC-TK-20).
+static func tribulation_beast_injury_stream_key(game_seed: int, tribulation_id: Variant, beast_id: String) -> String:
+	return "%d:tribulation_beast_injury:%s:%s" % [game_seed, str(tribulation_id), beast_id]
+
+
+## Applies F6 post-fight Spirit Beast injury and Spirit Insect swarm attrition outcomes (Rule 10, F6, AC-SB-11a/11b).
+## Skips completely on Clean Victory, opponent-only flee, RatingService, practice fights, and friendly spars (`0` RNG draws).
+## Optional [param ctx] keys: `owner_side` ("a"|"b"), `game_seed`, `fight_seed`, `is_boss`, `is_tribulation`,
+## `tribulation_id`, `is_rating`, `is_practice`, `is_spar`, `skip_f6`, `outcome_override`, `active_beast_ids`,
+## `n_eff_by_id`, `fight_prep`.
+func apply_post_fight_outcomes(c: Character, sheet: StatSheet, res: FightResult, ctx: Dictionary = {}) -> Dictionary:
+	var beast_cfg: Dictionary = config()
+	var insect_cfg: Dictionary = _gd.file("creatures_linh_trung")
+	var outcome: String = str(ctx.get("outcome_override", ""))
+	if outcome == "":
+		outcome = CombatService.classify_companion_outcome(res, str(ctx.get("owner_side", "a")), ctx)
+	var eff_sheet: StatSheet = sheet if sheet != null else StatSheet.build(c, _gd, _db, null)
+	var vit_pct: float = eff_sheet.total("companion_health_pct") if eff_sheet != null else 0.0
+	var rates: Dictionary = CombatService.compute_f6_rates(outcome, vit_pct, beast_cfg, insect_cfg)
+	var out := {
+		"outcome": outcome,
+		"skipped": (outcome == "none" or outcome == "clean"),
+		"v_mit": float(rates.v_mit),
+		"loss_rate": float(rates.loss_rate),
+		"p_injure": float(rates.p_injure),
+		"swarm_losses": [],
+		"beast_injuries": [],
+		"beast_rolls": [],
+	}
+	if bool(out.skipped) or (float(rates.loss_rate) <= 0.0 and float(rates.p_injure) <= 0.0):
+		return out
+	var active_beast_ids: Array = []
+	var n_eff_by_id: Dictionary = {}
+	if ctx.has("active_beast_ids") and ctx.has("n_eff_by_id"):
+		active_beast_ids = Array(ctx.get("active_beast_ids", [])).duplicate()
+		n_eff_by_id = Dictionary(ctx.get("n_eff_by_id", {})).duplicate()
+	else:
+		var compiled: Dictionary = FighterCompiler.compile_companions(c, _gd, _db, eff_sheet, Dictionary(ctx.get("fight_prep", {})))
+		active_beast_ids = Array(compiled.get("active_beast_ids", [])) if not ctx.has("active_beast_ids") else Array(ctx.get("active_beast_ids", [])).duplicate()
+		n_eff_by_id = Dictionary(compiled.get("n_eff_by_id", {})) if not ctx.has("n_eff_by_id") else Dictionary(ctx.get("n_eff_by_id", {})).duplicate()
+	# Swarm attrition (F6): deployed colonies only (`n_eff > 0` and `count > 1`), clamped `count_after >= 1`.
+	var loss_rate: float = float(rates.loss_rate)
+	for raw_col in c.insect_colonies:
+		if not (raw_col is Dictionary):
+			continue
+		var col: Dictionary = raw_col as Dictionary
+		var cid: String = str(col.get("id", ""))
+		var n_eff: int = int(n_eff_by_id.get(cid, 0))
+		var before: int = maxi(1, int(col.get("count", 1)))
+		var lost: int = CombatService.swarm_attrition_loss(before, n_eff, loss_rate)
+		if lost > 0:
+			var after: int = maxi(1, before - lost)
+			col["count"] = after
+			col["deploy_count"] = mini(int(col.get("deploy_count", 0)), after)
+			(out["swarm_losses"] as Array).append({
+				"colony_id": cid,
+				"species_id": str(col.get("species_id", "")),
+				"n_eff": n_eff,
+				"before": before,
+				"lost": before - after,
+				"after": after,
+			})
+	# Beast injury rolls (F6): active deployed beasts only, deterministic keyed stream, zero outer rng draws.
+	var sorted_bids: Array = active_beast_ids.map(func(x): return str(x))
+	sorted_bids.sort()
+	var game_seed: int = int(ctx.get("game_seed", 0))
+	var fight_seed: int = int(ctx.get("fight_seed", 0))
+	var is_trib: bool = bool(ctx.get("is_tribulation", false))
+	var trib_id: Variant = ctx.get("tribulation_id", "")
+	var inj_dur: int = int(beast_cfg.get("injured_combat_seasons", 4))
+	var p_inj: float = float(rates.p_injure)
+	for bid in sorted_bids:
+		var rec: Dictionary = _db.get_record("people", bid) if _db != null else {}
+		if rec.is_empty() or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != c.id:
+			continue
+		var skey: String = tribulation_beast_injury_stream_key(game_seed, trib_id, bid) if is_trib else beast_injury_stream_key(game_seed, fight_seed, bid)
+		var rng: RandomNumberGenerator = RngUtils.keyed_rng(skey)
+		var u: float = rng.randf()
+		var injured: bool = u < p_inj
+		(out["beast_rolls"] as Array).append({
+			"beast_id": bid,
+			"stream_key": skey,
+			"roll": u,
+			"p_injure": p_inj,
+			"injured": injured,
+		})
+		if injured:
+			rec["injured_seasons"] = maxi(int(rec.get("injured_seasons", 0)), inj_dur)
+			rec["injured_this_season"] = true
+			(out["beast_injuries"] as Array).append({
+				"beast_id": bid,
+				"name": str(rec.get("name", bid)),
+				"injured_seasons": int(rec["injured_seasons"]),
+				"stream_key": skey,
+				"roll": u,
+				"p_injure": p_inj,
+			})
+	return out
+
+
+## Single post-run F6 pass for multi-wave Heavenly Tribulation (Rule 10, AC-SB-11b, AC-TK-20).
+## Zero inter-wave attrition; runs once post-run on `"%d:tribulation_beast_injury:%s:%s"` (`narrow_win` on full
+## knockout survival; `loss` on any failed wave, leaving outer world `rng` byte-identical).
+func apply_tribulation_outcomes(c: Character, sheet: StatSheet, survived_all_waves: bool, ctx: Dictionary = {}) -> Dictionary:
+	var tctx: Dictionary = ctx.duplicate()
+	tctx["is_tribulation"] = true
+	tctx["outcome_override"] = CombatService.classify_tribulation_outcome(survived_all_waves, ctx)
+	return apply_post_fight_outcomes(c, sheet, null, tctx)
 
 
 ## Capability #16's extra Spirit Beast slots (`dao_do_capabilities.json` `#16`).

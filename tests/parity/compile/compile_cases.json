@@ -119292,7 +119292,7 @@
       "do": [
        {
         "mod": {
-         "dmg_more": 0.05,
+         "L5": 5,
          "kind": "companion"
         }
        }

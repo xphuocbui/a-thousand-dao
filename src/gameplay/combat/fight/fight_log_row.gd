@@ -13,8 +13,8 @@ var side: String
 var hit_kind: StringName = &""
 ## For stacks and statuses: the side that received them.
 var other: String = ""
-## The art's id; for a basic attack or companion hit, the hit kind; for a tick or status, the status or element
-## id; for stacks, the element.
+## The art's id; for a basic attack, the hit kind; for a companion hit, comp_id when present else "companion";
+## for a tick or status, the status or element id; for stacks, the element.
 var art_id: StringName = &""
 ## PULSE: hp, qi. ART: cost, hp, qi. HIT: amount before defence, dealt, defender hp, defender qi, attacker hp,
 ## attacker qi. TICK: amount, dealt, target hp, target qi. QI_TICK: amount, target hp, target qi. STACKS: count,

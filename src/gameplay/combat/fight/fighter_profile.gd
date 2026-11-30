@@ -15,6 +15,11 @@ class Companion extends RefCounted:
 	var cd: float = 1.0
 	## The companion's tags (crane, bird), carried by its hits (2026-11-26).
 	var tags: Array = []
+	## Optional identity metadata for log/playback/UI (spirit-beasts.md Rule 9).
+	var comp_id: StringName = &""
+	var comp_name: String = ""
+	var comp_kind: String = ""
+	var count: int = 1
 
 
 var id: String = ""

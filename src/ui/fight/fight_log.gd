@@ -14,9 +14,9 @@ extends RefCounted
 ## Each row kind's filter group ("pulse" rows are never shown on their own).
 const GROUPS := {"art": "arts", "step": "arts", "empower": "arts", "hit": "damage", "tick": "damage", "soul": "damage",
 	"reflect": "damage", "return": "damage", "qi_tick": "qi", "stacks": "stacks", "cleanse": "stacks", "status": "status",
-	"effect": "status", "bank": "status", "cull": "status", "down": "status", "feed": "feeds", "pulse": "pulse"}
+	"effect": "status", "bank": "status", "cull": "status", "down": "status", "feed": "feeds", "overload": "companions", "pulse": "pulse"}
 ## The filter chips' groups, in display order.
-const FILTER_GROUPS := ["damage", "arts", "stacks", "status", "feeds", "qi"]
+const FILTER_GROUPS := ["damage", "arts", "companions", "stacks", "status", "feeds", "qi"]
 ## Row kinds whose recorded amount is damage dealt, and where it sits in the row's values.
 const DEALT_AT := {"hit": 1, "tick": 1, "reflect": 1, "return": 1, "soul": 0}
 ## Special engine tokens mapped to player-facing labels.
@@ -63,11 +63,42 @@ static func dealt(r: Dictionary) -> float:
 	return float(v[at]) if at >= 0 and v.size() > at else 0.0
 
 
+## Resolves the filter group for row [param r]. Companion hits (`hit_kind == "companion"`) and UI-only Swarm
+## Overload rows (`kind == "overload"`) route strictly through `"companions"`, independent of `"damage"`.
+static func row_group(r: Dictionary) -> String:
+	var kind: String = str(r.get("kind", ""))
+	if kind == "overload":
+		return "companions"
+	if kind == "hit" and str(r.get("hit_kind", "")) == "companion":
+		return "companions"
+	return str(GROUPS.get(kind, "status"))
+
+
+## Synthesizes UI-only `t_ms = 0` Swarm Overload informational rows from `side_info.overload_notes`
+## strictly outside `Fight.log_rows` (spirit-beasts.md Rule 9, AC-SB-14a).
+static func overload_rows(fight: Dictionary) -> Array:
+	var out: Array = []
+	for side in ["A", "B"]:
+		var info: Dictionary = fight.get("a" if side == "A" else "b", {})
+		for raw_note in Array(info.get("overload_notes", [])):
+			out.append({
+				"kind": "overload",
+				"t_ms": 0,
+				"side": side,
+				"other": "",
+				"art": "overload",
+				"hit_kind": "companion",
+				"text": str(raw_note),
+				"values": [],
+			})
+	return out
+
+
 ## True when [param r] passes the side and group filters in [param opts].
 static func passes(r: Dictionary, opts: Dictionary) -> bool:
 	if not bool(opts.sides.get(str(r.side), true)):
 		return false
-	return bool(opts.groups.get(str(GROUPS.get(str(r.kind), "status")), true))
+	return bool(opts.groups.get(row_group(r), true))
 
 
 ## Summary entries for [param rows] (the rows up to the playback time), oldest first. Each entry:
@@ -173,9 +204,10 @@ static func _close_pulse(cur: Dictionary, reading: Dictionary, out: Array) -> vo
 
 
 ## A row's damage label: a hit's art element, else its damage type, from the attacker's loadout [param arts_of] ({side:
-## [art dicts]}); "phys" for a basic attack; a tick's or soul hit's own id (the element or status that ticked: the
-## record carries no damage type for it); "soul" for a Soul hit; "reflect" / "return" for those (no type recorded).
-static func type_label(r: Dictionary, arts_of: Dictionary) -> String:
+## [art dicts]}); for companion hits (`hit_kind == "companion"`), resolves exact `dtype` from [param comps_of] ({side:
+## [companion dicts]}) by `comp_id`; "phys" for a basic attack; a tick's or soul hit's own id; "soul" for a Soul hit;
+## "reflect" / "return" for those (no type recorded).
+static func type_label(r: Dictionary, arts_of: Dictionary, comps_of: Dictionary = {}) -> String:
 	var kind: String = str(r.kind)
 	if kind == "soul":
 		return "soul"
@@ -183,6 +215,17 @@ static func type_label(r: Dictionary, arts_of: Dictionary) -> String:
 		return str(r.art) if str(r.art) != "" else kind
 	if kind == "reflect" or kind == "return":
 		return kind   # the record carries no damage type for either
+	if str(r.get("hit_kind", "")) == "companion":
+		var cid: String = str(r.get("art", ""))
+		for raw_c in Array(comps_of.get(str(r.side), [])):
+			if raw_c is Dictionary:
+				var cd: Dictionary = raw_c as Dictionary
+				var id_c: String = str(cd.get("id", cd.get("comp_id", "")))
+				if id_c == cid:
+					var dt: String = str(cd.get("dtype", ""))
+					if dt != "":
+						return dt
+		return "phys"
 	if str(r.art) == "":
 		return "phys"
 	for a in Array(arts_of.get(str(r.side), [])):

@@ -1,0 +1,268 @@
+{
+  "name": "t36_companions_parity_exact",
+  "slice": 36,
+  "chance_free": true,
+  "seed": 361,
+  "doc": "M1 Spirit Beasts Story 006 (m1-sb-006), chance-free: multiplicative companion_power & companion_speed (incl. initial comp_ready), uncapped c_comp_eff, comp_id in plog, deduplicated ctags, layers_m on companion main hit and Returning Wave reflect, PER_HIT extra-ward fee exclusion, decoys exclusion, gain_on_hit exclusion, stack_grant exclusion, Cap #16 3-action closing Effect, and multi-beast + multi-colony inline Effects (2-Effect cooldown splits).",
+  "a": {
+    "name": "beast-swarm-commander",
+    "realm": 2,
+    "layers": [30, 20, 15, 10, 0],
+    "crit": 0.0,
+    "evade": 0.0,
+    "acc": 2.0,
+    "n_body": 1.8,
+    "n_qi": 2.0,
+    "ward_pts": 120.0,
+    "block": 10.0,
+    "gain_on_hit": 0.01,
+    "companions": [
+      {
+        "c": 0.45,
+        "dtype": "force",
+        "cd": 1.0,
+        "tags": ["companion", "beast", "crane", "bird", "beast:crane_1"],
+        "comp_id": "beast:crane_1",
+        "comp_name": "Bạch Hạc",
+        "comp_kind": "beast",
+        "count": 1
+      },
+      {
+        "c": 0.35,
+        "dtype": "phys",
+        "cd": 1.1,
+        "tags": ["companion", "beast", "cattle", "beast:ox_1"],
+        "comp_id": "beast:ox_1",
+        "comp_name": "Huyền Ngưu",
+        "comp_kind": "beast",
+        "count": 1
+      },
+      {
+        "c": 0.40,
+        "dtype": "light",
+        "cd": 1.2,
+        "tags": ["companion", "beast", "bird", "beast:luan_1"],
+        "comp_id": "beast:luan_1",
+        "comp_name": "Quang Loan",
+        "comp_kind": "beast",
+        "count": 1
+      },
+      {
+        "c": 0.55,
+        "dtype": "phys",
+        "cd": 0.9,
+        "tags": ["companion", "insect", "swarm", "thiet_khai", "colony:c_tk"],
+        "comp_id": "colony:c_tk",
+        "comp_name": "Thiết Khải Giáp Trùng",
+        "comp_kind": "swarm",
+        "count": 300
+      },
+      {
+        "c": 0.35,
+        "dtype": "phys",
+        "cd": 1.0,
+        "tags": ["companion", "insect", "swarm", "huyet_sat", "colony:c_hs"],
+        "comp_id": "colony:c_hs",
+        "comp_name": "Huyết Sát Duệ",
+        "comp_kind": "swarm",
+        "count": 200
+      },
+      {
+        "c": 0.30,
+        "dtype": "chaos",
+        "cd": 1.0,
+        "tags": ["companion", "insect", "swarm", "u_anh", "colony:c_ua"],
+        "comp_id": "colony:c_ua",
+        "comp_name": "U Ảnh Điệp",
+        "comp_kind": "swarm",
+        "count": 150
+      }
+    ],
+    "arts": [
+      {
+        "name": "cinder-lance",
+        "c": 1.8,
+        "cost": 0.06,
+        "cd": 3.0,
+        "element": "fire",
+        "dtype": "elem",
+        "buff": [],
+        "debuff": [1.0, 5.0],
+        "tags": ["fire", "spear"]
+      }
+    ],
+    "effects": [
+      {
+        "id": "commander-mods",
+        "on": "always",
+        "do": [
+          {"mod": {"companion_power": 40}},
+          {"mod": {"companion_speed": 25}},
+          {"mod": {"L1": 30, "kind": "companion"}},
+          {"mod": {"L5": 15, "kind": "companion"}},
+          {"mod": {"stack_grant": 2, "element": "fire", "kind": "debuff"}},
+          {"mod": {"stack_grant": 2, "element": "metal", "kind": "debuff"}}
+        ]
+      },
+      {
+        "id": "cap:16:closes",
+        "on": "always",
+        "do": [
+          {"mod": {"dmg_more": -0.15, "kind": "art"}},
+          {"mod": {"dmg_more": -0.15, "kind": "basic"}},
+          {"mod": {"cost_red": -0.15}}
+        ]
+      },
+      {
+        "id": "beast:crane_1:a",
+        "on": "hit_landed",
+        "filter": {"tags": ["beast:crane_1"]},
+        "limit": {"per_pulse": 1},
+        "do": [
+          {"stacks": {"el": "wind", "n": 1.0, "for": 6.0, "side": "own", "kind": "buff"}},
+          {"stacks": {"el": "wind", "n": 1.0, "for": 4.0, "side": "foe", "kind": "debuff"}}
+        ]
+      },
+      {
+        "id": "beast:ox_1:a",
+        "on": "hit_landed",
+        "filter": {"tags": ["beast:ox_1"]},
+        "limit": {"per_pulse": 1},
+        "do": [
+          {"stacks": {"el": "earth", "n": 1.0, "for": 6.0, "side": "own", "kind": "buff"}}
+        ]
+      },
+      {
+        "id": "beast:ox_1:b",
+        "on": "hit_landed",
+        "filter": {"tags": ["beast:ox_1"]},
+        "limit": {"per_pulse": 1, "cooldown": 3.0},
+        "do": [
+          {"shield": {"body": 0.015}}
+        ]
+      },
+      {
+        "id": "beast:luan_1:a",
+        "on": "hit_landed",
+        "filter": {"tags": ["beast:luan_1"]},
+        "limit": {"per_pulse": 1},
+        "do": [
+          {"stacks": {"el": "fire", "n": 1.0, "for": 5.0, "side": "foe", "kind": "debuff"}}
+        ]
+      },
+      {
+        "id": "beast:luan_1:b",
+        "on": "hit_landed",
+        "filter": {"tags": ["beast:luan_1"]},
+        "limit": {"per_pulse": 1, "cooldown": 2.0},
+        "do": [
+          {"heal": {"of": "health_max", "share": 0.008}}
+        ]
+      },
+      {
+        "id": "colony:c_tk:a",
+        "on": "hit_landed",
+        "filter": {"tags": ["colony:c_tk"]},
+        "limit": {"per_pulse": 1},
+        "do": [
+          {"stacks": {"el": "metal", "n": 1.0, "for": 4.0, "side": "foe", "kind": "debuff"}}
+        ]
+      },
+      {
+        "id": "colony:c_tk:b",
+        "on": "hit_landed",
+        "filter": {"tags": ["colony:c_tk"]},
+        "limit": {"per_pulse": 1, "cooldown": 2.0},
+        "do": [
+          {"burn_qi": {"of": "qi_max", "share": 0.008}}
+        ]
+      },
+      {
+        "id": "colony:c_hs:a",
+        "on": "hit_landed",
+        "filter": {"tags": ["colony:c_hs"]},
+        "limit": {"per_pulse": 1},
+        "do": [
+          {"heal": {"of": "amount", "share": 0.05}}
+        ]
+      },
+      {
+        "id": "colony:c_ua:a",
+        "on": "hit_landed",
+        "filter": {"tags": ["colony:c_ua"]},
+        "limit": {"per_pulse": 1},
+        "do": [
+          {"stacks": {"el": "dark", "n": 1.0, "for": 5.0, "side": "foe", "kind": "debuff"}}
+        ]
+      }
+    ]
+  },
+  "b": {
+    "name": "warded-foe",
+    "realm": 2,
+    "layers": [20, 15, 10, 5, 0],
+    "crit": 0.0,
+    "evade": 0.0,
+    "acc": 2.0,
+    "n_body": 2.0,
+    "n_qi": 2.0,
+    "ward_pts": 120.0,
+    "block": 10.0,
+    "wards": [
+      {
+        "id": "b-per-hit",
+        "model": "per_hit",
+        "payload": {"phys": 80.0, "all": 40.0},
+        "cost": 0.05
+      }
+    ],
+    "companions": [
+      {
+        "c": 0.40,
+        "dtype": "cold",
+        "cd": 1.0,
+        "tags": ["companion", "insect", "swarm", "han_tam", "colony:b_ht"],
+        "comp_id": "colony:b_ht",
+        "comp_name": "Hàn Tằm",
+        "comp_kind": "swarm",
+        "count": 200
+      }
+    ],
+    "arts": [
+      {
+        "name": "iron-palm",
+        "c": 1.6,
+        "cost": 0.05,
+        "cd": 2.5,
+        "element": "metal",
+        "dtype": "phys",
+        "tags": ["metal", "palm"]
+      }
+    ],
+    "effects": [
+      {
+        "id": "b-open-decoys",
+        "on": "fight_start",
+        "do": [
+          {"decoy": {"n": 2}}
+        ]
+      },
+      {
+        "id": "b-reflect",
+        "on": "always",
+        "do": [
+          {"mod": {"reflect_first": 1}}
+        ]
+      },
+      {
+        "id": "colony:b_ht:a",
+        "on": "hit_landed",
+        "filter": {"tags": ["colony:b_ht"]},
+        "limit": {"per_pulse": 1},
+        "do": [
+          {"stacks": {"el": "ice", "n": 1.5, "for": 4.0, "side": "foe", "kind": "debuff"}}
+        ]
+      }
+    ]
+  }
+}

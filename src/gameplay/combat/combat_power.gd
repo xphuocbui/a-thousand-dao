@@ -39,8 +39,8 @@ static func compute(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet) -
 			offense.add(str(n.name), float(n.attack))
 		if float(n.defense) > 0.0:
 			defense.add(str(n.name), float(n.defense))
-	for b in BeastKeeper.power_shares(c, gd, db):
-		offense.add("Linh thú %s" % b.name, float(b.power))
+	for cs in _companion_offense_shares(c, gd, db, sheet, base, cfg):
+		offense.add(str(cs.label), float(cs.power))
 	offense.add_pct("attack_pct", sheet.total("attack_pct"))
 	defense.add_pct("defense_pct", sheet.total("defense_pct"))
 
@@ -100,9 +100,9 @@ static func compute_total_with_profile(c: Character, gd: GameData, db: WorldDB, 
 				if dfn > 0.0:
 					art_defs.append(dfn)
 					defense += dfn
-	if db != null and not c.beasts.is_empty():
-		for b in BeastKeeper.power_shares(c, gd, db):
-			offense += float(b.power)
+	if db != null and (not c.beasts.is_empty() or not c.insect_colonies.is_empty()):
+		for cs in _companion_offense_shares(c, gd, db, sheet, base, cfg):
+			offense += float(cs.power)
 
 	var atk_pct: float = sheet.total("attack_pct")
 	var atk_mul: float = (1.0 + atk_pct / 100.0) if not is_zero_approx(atk_pct) else 1.0
@@ -130,7 +130,7 @@ static func compute_total_with_profile(c: Character, gd: GameData, db: WorldDB, 
 		total *= float(combat_cfg.beast.power_mult)
 
 	var prof: Dictionary = {}
-	if not has_overflow and c.beasts.is_empty() and not has_cap4 and not c.has_capability(25):
+	if not has_overflow and c.beasts.is_empty() and c.insect_colonies.is_empty() and not has_cap4 and not c.has_capability(25):
 		prof = {
 			"has_main": has_main,
 			"tech_p": tech_p,
@@ -204,9 +204,9 @@ static func compute_total(c: Character, gd: GameData, db: WorldDB, sheet: StatSh
 					offense += atk
 				if dfn > 0.0:
 					defense += dfn
-	if db != null and not c.beasts.is_empty():
-		for b in BeastKeeper.power_shares(c, gd, db):
-			offense += float(b.power)
+	if db != null and (not c.beasts.is_empty() or not c.insect_colonies.is_empty()):
+		for cs in _companion_offense_shares(c, gd, db, sheet, base, cfg):
+			offense += float(cs.power)
 
 	var atk_pct: float = sheet.total("attack_pct")
 	if not is_zero_approx(atk_pct):
@@ -298,6 +298,27 @@ static func duel(power_a: float, power_b: float, khi_van_a: float, khi_van_b: fl
 	chance = clampf(chance, float(cfg.min_win_chance), float(cfg.max_win_chance))
 	var roll: float = rng.randf()
 	return {"win": roll < chance, "chance": chance, "roll": roll}
+
+
+## Companion offense shares derived from v2 [method FighterCompiler.compile_companions] (replaces legacy BeastKeeper.power_shares).
+static func _companion_offense_shares(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, base: float, cfg: Dictionary) -> Array:
+	if db == null or (c.beasts.is_empty() and c.insect_colonies.is_empty()):
+		return []
+	var cc: Dictionary = FighterCompiler.compile_companions(c, gd, db, sheet)
+	var cp_mult: float = maxf(0.0, 1.0 + sheet.total("companion_power_pct") / 100.0)
+	var unit: float = base * float(cfg.base_offense_share)
+	var out: Array = []
+	for raw_comp in cc.get("companions", []):
+		if not (raw_comp is Dictionary):
+			continue
+		var comp: Dictionary = raw_comp as Dictionary
+		var c_eff: float = float(comp.get("c", 0.0)) * cp_mult
+		if c_eff <= 0.0:
+			continue
+		var prefix: String = "Linh trùng" if str(comp.get("comp_kind", "")) == "swarm" else "Linh thú"
+		var cname: String = str(comp.get("comp_name", comp.get("comp_id", "")))
+		out.append({"label": "%s %s" % [prefix, cname], "power": unit * c_eff})
+	return out
 
 
 ## How many equipped treasures share a base (capability #1).

@@ -450,7 +450,8 @@ static func run(f: Fight, s: FighterState, e: EffectDef, actions: Array, n: floa
 				var tgt: FighterState = o if str(arg.get("side", "foe")) == "foe" else s
 				var dur_s: float = -1.0 if arg.get("for") == null else float(arg["for"])
 				var is_buff: bool = str(arg.get("kind", "buff" if tgt == s else "debuff")) == "buff"   # kind debuff on own
-				f.add_stacks(s, tgt, str(arg.el), float(arg.n) * n, dur_s, is_buff, str(arg.get("mark", "")))
+				var from_comp: bool = str(ev.get("kind", "")) == "companion" or bool(arg.get("is_companion", false))
+				f.add_stacks(s, tgt, str(arg.el), float(arg.n) * n, dur_s, is_buff, str(arg.get("mark", "")), from_comp)
 			"status":
 				var spec := StatusSpec.new()
 				spec.id = str(arg.id)

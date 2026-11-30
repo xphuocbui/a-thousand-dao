@@ -51,3 +51,70 @@ func resolve(request: FightRequest) -> FightResult:
 	var res: FightResult = f.run()
 	res.notes = notes
 	return res
+
+
+## Classifies a [FightResult] into its F6 companion outcome tier (spirit-beasts.md Rule 10, F6):
+## `"none"` (skipped: rating/practice/spar), `"clean"` (unwounded non-boss KNOCKOUT win or opponent-only flight),
+## `"narrow_win"` (`owner_end.crossed` or boss/tribulation KNOCKOUT win), `"draw_time"` (`timed_out` or `DRAW`),
+## `"flee"` (`ending == FLIGHT` and `fled_side in [owner_side, "both"]`), or `"loss"` (owner KNOCKOUT loss).
+## Same-tick owner flee + foe HP <= 0 resolves as `KNOCKOUT` (`AC-TK-42`), so it never classifies as `"flee"`.
+static func classify_companion_outcome(res: FightResult, owner_side: String = "a", opts: Dictionary = {}) -> String:
+	if res == null:
+		return "none"
+	if bool(opts.get("is_rating", false)) or bool(opts.get("is_practice", false)) \
+			or bool(opts.get("is_spar", false)) or bool(opts.get("skip_f6", false)):
+		return "none"
+	var side: String = owner_side.to_lower()
+	var foe_side: String = "b" if side == "a" else "a"
+	var owner_winner: FightResult.Winner = FightResult.Winner.A if side == "a" else FightResult.Winner.B
+	var owner_end: FighterEnd = res.a_end if side == "a" else res.b_end
+	var is_boss: bool = bool(opts.get("is_boss", false)) or bool(opts.get("is_tribulation", false))
+	if res.ending == FightResult.Ending.FLIGHT:
+		if res.fled_side == foe_side:
+			return "clean"
+		if res.fled_side == side or res.fled_side == "both":
+			return "flee"
+		return "clean"
+	if res.timed_out or res.ending == FightResult.Ending.DRAW:
+		return "draw_time"
+	if res.ending == FightResult.Ending.KNOCKOUT:
+		if res.winner == owner_winner:
+			var wounded: bool = owner_end != null and (owner_end.crossed or owner_end.wound != FighterEnd.Wound.NONE)
+			return "narrow_win" if (is_boss or wounded) else "clean"
+		return "loss"
+	return "draw_time"
+
+
+## Classifies a completed multi-wave Heavenly Tribulation into its single post-run F6 tier (`narrow_win` on full
+## knockout survival, `loss` on any failed wave, `"none"` when preview/skipped).
+static func classify_tribulation_outcome(survived_all_waves: bool, opts: Dictionary = {}) -> String:
+	if bool(opts.get("is_preview", false)) or bool(opts.get("skip_f6", false)):
+		return "none"
+	return "narrow_win" if survived_all_waves else "loss"
+
+
+## Evaluates F6 `V_mit`, `loss_rate`, and `p_injure` purely from data tables (spirit-beasts.md Formulas F6).
+static func compute_f6_rates(outcome: String, companion_health_pct: float, beast_cfg: Dictionary, insect_cfg: Dictionary) -> Dictionary:
+	var v_mit: float = 1.0 / maxf(0.25, 1.0 + companion_health_pct / 100.0)
+	if outcome == "none" or outcome == "clean":
+		return {"outcome": outcome, "v_mit": v_mit, "loss_rate": 0.0, "p_injure": 0.0}
+	var base_loss: float = float(insect_cfg.get("base_loss", {}).get(outcome, 0.0))
+	var max_loss: float = float(insect_cfg.get("max_loss_rate", 0.60))
+	var base_inj: float = float(beast_cfg.get("base_injure", {}).get(outcome, 0.0))
+	var max_inj: float = float(beast_cfg.get("max_injure_chance", 0.90))
+	return {
+		"outcome": outcome,
+		"v_mit": v_mit,
+		"loss_rate": clampf(base_loss * v_mit, 0.0, max_loss),
+		"p_injure": clampf(base_inj * v_mit, 0.0, max_inj),
+	}
+
+
+## F6 swarm attrition loss for one colony: `0` when `loss_rate <= 0`, `count <= 1`, or `n_eff <= 0`;
+## else `max(1, floor(n_eff * loss_rate))`, clamped so surviving count stays `>= 1`.
+static func swarm_attrition_loss(count: int, n_eff: int, loss_rate: float) -> int:
+	if loss_rate <= 0.0 or count <= 1 or n_eff <= 0:
+		return 0
+	var raw_lost: int = maxi(1, int(floor(float(n_eff) * loss_rate + 1e-9)))
+	var after: int = maxi(1, count - raw_lost)
+	return count - after

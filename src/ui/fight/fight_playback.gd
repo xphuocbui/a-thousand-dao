@@ -35,6 +35,11 @@ static func from_fight(fight: Dictionary) -> FightPlayback:
 		for art in Array(info.get("arts", [])):
 			if art is Dictionary:
 				p.cooldowns[side][str(art.id)] = float(art.get("cd", 3.0))
+		for comp in Array(info.get("companions", [])):
+			if comp is Dictionary:
+				var cid: String = str((comp as Dictionary).get("id", (comp as Dictionary).get("comp_id", "")))
+				if cid != "":
+					p.cooldowns[side][cid] = float((comp as Dictionary).get("cd", 1.0))
 	for r in p.rows:
 		p.end_ms = maxi(p.end_ms, int(r.t_ms))
 		for reading in hp_qi(r):
@@ -44,6 +49,11 @@ static func from_fight(fight: Dictionary) -> FightPlayback:
 			var list: Array = p.fires[str(r.side)].get(str(r.art), [])
 			list.append(int(r.t_ms))
 			p.fires[str(r.side)][str(r.art)] = list
+		elif str(r.kind) == "hit" and str(r.get("hit_kind", "")) == "companion":
+			var ckey: String = str(r.art) if str(r.art) != "" else "companion"
+			var clist: Array = p.fires[str(r.side)].get(ckey, [])
+			clist.append(int(r.t_ms))
+			p.fires[str(r.side)][ckey] = clist
 	return p
 
 
@@ -122,8 +132,11 @@ func state_at(t: float, recent_ms: float = 900.0) -> Dictionary:
 				a.count += 1
 				a.empowered = false
 			"hit":
-				var key: String = str(r.art) if str(r.art) != "" else "basic"
+				var hkind: String = str(r.get("hit_kind", ""))
+				var key: String = str(r.art) if str(r.art) != "" else ("companion" if hkind == "companion" else "basic")
 				var a2: Dictionary = _art(sides[side], key)
+				if hkind == "companion":
+					a2.count += 1
 				a2.dmg += float(v[1]) if v.size() > 1 else 0.0
 			"step":
 				_art(sides[side], str(r.art)).step = int(v[0]) if v.size() > 0 else 0

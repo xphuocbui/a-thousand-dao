@@ -1248,26 +1248,28 @@ func test_companion_power_and_speed_on_companions_and_summons() -> void:
 	if f1 == null:
 		return
 	f1.a.basic_ready = 1000000000
-	f1.t = 2000
+	assert_eq(f1.a.comp_ready[0], 500, "companion initial timer reads companion_speed (clamped at 500ms)")
+	f1.t = 500
 	f1.act(f1.a)
-	assert_near(f1.b.hp_max - f1.b.hp, unit * 0.65, 1e-6, "companion_power 25: 0.4 -> 0.65")
-	assert_eq(f1.a.comp_ready[0], 2500, "companion_speed 400 clamps at cooldown_min 500ms")
+	assert_near(f1.b.hp_max - f1.b.hp, unit * 0.50, 1e-6, "companion_power +25% multiplicative: 0.4 -> 0.50")
+	assert_eq(f1.a.comp_ready[0], 1000, "companion_speed 400 clamps at cooldown_min 500ms")
 
-	var f2 := _try_fight(M._dummy({"companions": comp, "effects": _step1_fx([{"companion_power": 80}])}), target)
+	var f2 := _try_fight(M._dummy({"companions": [{"c": 0.8, "dtype": "phys", "cd": 2.0}], "effects": _step1_fx([{"companion_power": 80}])}), target)
 	if f2 == null:
 		return
 	f2.a.basic_ready = 1000000000
 	f2.t = 2000
 	f2.act(f2.a)
-	assert_near(f2.b.hp_max - f2.b.hp, unit * 1.0, 1e-6, "companion_power capped at c_comp_cap = 1.0")
+	assert_near(f2.b.hp_max - f2.b.hp, unit * 1.44, 1e-6, "companion_power uncapped multiplicative (0.8 * 1.80 = 1.44)")
 
-	var f3 := _try_fight(M._dummy({"companions": comp, "effects": _step1_fx([{"companion_power": -60}])}), target)
+	var f3 := _try_fight(M._dummy({"companions": comp, "effects": _step1_fx([{"companion_power": -200}, {"companion_speed": -150}])}), target)
 	if f3 == null:
 		return
 	f3.a.basic_ready = 1000000000
-	f3.t = 2000
+	assert_eq(f3.a.comp_ready[0], 200000, "companion_speed -150 clamps cs at 0.01 (200000ms)")
+	f3.t = 200000
 	f3.act(f3.a)
-	assert_near(f3.b.hp_max - f3.b.hp, 0.0, 1e-9, "companion_power floored at 0.0")
+	assert_near(f3.b.hp_max - f3.b.hp, 0.0, 1e-9, "companion_power -200 floored at 0.0")
 
 	var s_call := {"id": "call", "on": "fight_start", "do": [{"summon": {"c": 0.4, "dtype": "phys", "cd": 2.0, "for": 5.0}}]}
 	var f4 := _try_fight(M._dummy({"effects": _step1_fx([{"companion_power": 25}, {"companion_speed": 100}]) + [s_call]}), target)
@@ -1278,7 +1280,7 @@ func test_companion_power_and_speed_on_companions_and_summons() -> void:
 	assert_eq(int(f4.a.summons[0][3]), 1000, "summon initial timer reads companion_speed (2.0s / 2 = 1000ms)")
 	f4.t = 1000
 	f4.act(f4.a)
-	assert_near(f4.b.hp_max - f4.b.hp, unit * 0.65, 1e-6, "summon hit reads companion_power (0.65)")
+	assert_near(f4.b.hp_max - f4.b.hp, unit * 0.50, 1e-6, "summon hit reads multiplicative companion_power (0.50)")
 	assert_eq(int(f4.a.summons[0][3]), 2000, "summon reschedules at 2000ms")
 
 	var f5 := _try_fight(M._dummy({"effects": _step1_fx([{"companion_speed": 400}]) + [s_call]}), target)

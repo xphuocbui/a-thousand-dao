@@ -9,6 +9,8 @@ enum Ending { KNOCKOUT, DRAW, FLIGHT }
 
 var winner: Winner
 var ending: Ending
+## Which side(s) fled when an escape roll succeeded: "none", "a", "b", or "both" (spirit-beasts.md Rule 10).
+var fled_side: String = "none"
 ## True when the time limit ended the fight (a DRAW).
 var timed_out: bool = false
 var t_ms: int

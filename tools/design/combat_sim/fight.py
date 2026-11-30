@@ -160,7 +160,7 @@ def defence_layers(y, notes, who):
 TOP_KEYS = {"name", "realm", "layers", "crit", "n_body", "n_qi", "art_speed_pct", "art_cost_pct",
             "art_cost_health_pct", "regen_bonus_pp", "health_regen_pp", "healing_pct", "evade_pct",
             "accuracy_pct", "gain_on_hit_pct", "leech_qi_pct", "leech_health_pct", "ward", "body", "cleanse",
-            "keystones", "curses", "purity", "bonus_slots", "arts", "enemy", "enemy_overrides", "unmodelled",
+            "keystones", "curses", "purity", "bonus_slots", "max_companions", "arts", "enemy", "enemy_overrides", "unmodelled",
             "_comment", "effects", "counters", "companions", "shields", "basic_speed_pct", "opening_haste_pct", "pill",
             "tech_layers", "tech_effects", "meters",
             "basic_coef_add", "timer_resist_pct", "ward_bill_pct", "refusals", "divine_sense", "soul_res_pct",
@@ -245,7 +245,8 @@ def build_counts(d):
     out = dict(d.get("counts", {}) or {})
     arts = d.get("arts", [])
     r = realm_index(d.get("realm", 0))
-    out.setdefault("empty_art_slots", max(0, C["slots_by_realm"][r] + d.get("bonus_slots", 0) - len(arts)))
+    max_art_slots = max(1, C["slots_by_realm"][r] + int(d.get("bonus_slots", 0)))
+    out.setdefault("empty_art_slots", max(0, max_art_slots - len(arts)))
     out.setdefault("art_elements", len({a.get("element", "") for a in arts if isinstance(a, dict)} & set(BASE_ELEMENTS)))
     return out
 
@@ -720,7 +721,8 @@ def extra_wards(d, r, notes, who, ws_mult, we):
     main = 0 if d.get("ward", {}).get("model") == "off" else 1
     ds = d.get("divine_sense", 1.0)
     free_ward = C["ward_slots_by_realm"][r] + min(2, int(ds // C["ward_slot_sense_step"])) - main
-    free_art = C["slots_by_realm"][r] + d.get("bonus_slots", 0) - len(d.get("arts", []))
+    max_art_slots = max(1, C["slots_by_realm"][r] + int(d.get("bonus_slots", 0)))
+    free_art = max(0, max_art_slots - len(d.get("arts", [])))
     out, reserved = [], 0.0
     for w in d.get("wards", []):
         name = w.get("name", w.get("id", "ward"))
@@ -854,9 +856,9 @@ def to_build(d, r, notes, who):
         arts.append(sim.Art(aid, c, cost / sim.K["cost_scale"], cd, el, kind, tuple(a.get("buff", ())),
                             tuple(a.get("debuff", ())), a.get("c_heal", 0.0), a.get("qi_restore", 0.0),
                             int(a.get("cleanse", 0)), m_mult))
-    slots = C["slots_by_realm"][r] + d.get("bonus_slots", 0)
+    slots = max(1, C["slots_by_realm"][r] + int(d.get("bonus_slots", 0)))
     if len(arts) > slots:
-        notes.append("slots_over\t%s\t%d arts in %d slots (slots_by_realm + bonus_slots)" % (who, len(arts), slots))
+        raise BadInput("%s: %d arts in %d slots (slots_by_realm + bonus_slots)" % (who, len(arts), slots))
     kw["arts"] = arts
     old = sim.Build(d.get("name", who), **kw)
     try:
@@ -892,6 +894,13 @@ def to_build(d, r, notes, who):
     eb.tech_layers = dict(d.get("tech_layers", {}))   # technique id -> layer (own.tech_layer.<id>)
     eb.meters = {k: dict(v) for k, v in d.get("meters", {}).items()}   # kept counted chances (2026-11-26)
     eb.companions = list(d.get("companions", []))
+    if d.get("max_companions") is not None:
+        max_c = int(d["max_companions"])
+        if len(eb.companions) > max_c:
+            extra_comp = eb.companions[max_c] if 0 <= max_c < len(eb.companions) else eb.companions[-1]
+            second_name = extra_comp.get("comp_name") or extra_comp.get("comp_id") or ("companion #%d" % (max_c + 1))
+            raise BadInput("%s: %d companions exceed max_companions %d (rejected: %s)" % (
+                who, len(eb.companions), max_c, second_name))
     eb.shields = [engine.Shield(**sh) for sh in d.get("shields", [])]
     for key, field in (("basic_speed_pct", "basic_speed_pct"), ("opening_haste_pct", "opening_haste_pct"),
                        ("basic_coef_add", "basic_coef_add"), ("timer_resist_pct", "timer_resist"),

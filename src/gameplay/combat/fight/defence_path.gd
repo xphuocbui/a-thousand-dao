@@ -17,7 +17,7 @@ extends RefCounted
 ## Changes the defender's linh lực (the bill, per-hit fees), its shields and health. Returns the health removed.
 
 static func defend(f: Fight, att: FighterState, dfn: FighterState, amount: float, dtype: StringName, art: ArtDef,
-		ctx: Dictionary, is_tick: bool) -> float:
+		ctx: Dictionary, is_tick: bool, is_companion: bool = false) -> float:
 	var k: CombatConstants = f.k
 	var eff_dt: String = str(k.elem_type.get(str(art.element), "")) if (dtype == &"elem" and art != null) else str(dtype)
 	if eff_dt == "chaos" or eff_dt == "soul":
@@ -46,7 +46,7 @@ static func defend(f: Fight, att: FighterState, dfn: FighterState, amount: float
 	var xs: Array = EffectRunner._NONE_A
 	var xs_pts: PackedFloat64Array   # empty packed arrays hold no buffer, so this allocates nothing
 	if not dfn.xwards.is_empty():
-		var met: Array = extra_wards(dfn, dtype, f.hit_id)
+		var met: Array = extra_wards(dfn, dtype, f.hit_id, is_companion)
 		xs = met[0]
 		xs_pts = met[1]
 	var x_sum: float = 0.0
@@ -182,7 +182,7 @@ static func defend(f: Fight, att: FighterState, dfn: FighterState, amount: float
 ## (x ward_layer). A per-hit ward pays its fee once per [param hit_id] (all the hit's parts) and is skipped when linh
 ## lực cannot pay it; every ward but a reserved one needs live linh lực, as the main ward does. Public for mechanism
 ## tests.
-static func extra_wards(dfn: FighterState, dtype: StringName, hit_id: int) -> Array:
+static func extra_wards(dfn: FighterState, dtype: StringName, hit_id: int, is_companion: bool = false) -> Array:
 	var out: Array[FighterState.WardState] = []
 	var out_pts: PackedFloat64Array = []
 	for xw in dfn.xwards:
@@ -192,7 +192,7 @@ static func extra_wards(dfn: FighterState, dtype: StringName, hit_id: int) -> Ar
 		var pts: float = float(w.payload.get(dtype, 0.0)) + float(w.payload.get(&"all", 0.0))
 		if pts <= 0.0 and w.block == 0.0:
 			continue
-		if w.model == ExtraWardDef.Model.PER_HIT and xw.paid_hit != hit_id:
+		if w.model == ExtraWardDef.Model.PER_HIT and not is_companion and xw.paid_hit != hit_id:
 			var fee: float = w.cost * dfn.qi_max()
 			if dfn.qi + 1e-9 < fee:
 				continue

@@ -11,6 +11,8 @@ var linh_luc: float
 var linh_luc_base: float
 var wound: Wound = Wound.NONE
 var down: bool
+## True if this side fell to or below broken_threshold (25% H_max) at any point in the fight (F6 Clean Victory check).
+var crossed: bool = false
 ## Resources spent: linh lực paid for arts; damage dealt; fatigue taken; health healed; ward bills paid.
 var spent: float
 var dealt: float
@@ -31,6 +33,7 @@ static func of(s: FighterState) -> FighterEnd:
 	e.linh_luc = s.qi
 	e.linh_luc_base = s.qi_base
 	e.down = s.down
+	e.crossed = s.crossed
 	e.spent = s.spent
 	e.dealt = s.dealt
 	e.fatigue = s.fat

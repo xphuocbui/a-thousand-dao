@@ -48,6 +48,8 @@ extends RefCounted
 const REFERENCE_FILE := "combat_reference_fighters"
 ## The combat library (arts, named items' combat records, the typical build file per realm).
 const LIBRARY_FILE := "combat_library"
+## Preloaded insect colony keeper so headless runs never depend on global_script_class_cache.cfg.
+const _Colonies := preload("res://src/gameplay/character/insect_colony_keeper.gd")
 
 
 ## The reference fighter [param kind] (typical, top_end or top_end_the_tu) at [param realm] (0-4), or null with the
@@ -73,9 +75,18 @@ static func from_data(kind: String, realm: int, gd: GameData, errors: Array = []
 
 
 ## [param c]'s fighter, or null with the reasons in [param errors]. [param report] gets what the fight does not run
-## (fight.py's "unmodelled" wording) and what the compile chose for the Character.
-static func compile(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, report: Array = [], errors: Array = []) -> FighterProfile:
-	return from_build_file(character_build_file(c, gd, db, sheet, report), gd, report, errors)
+## (fight.py's "unmodelled" wording) and what the compile chose for the Character. Optional [param fight_prep]
+## carries temporary Foreseen/Ambush companion overrides (ignored when `situation == "blind"`).
+static func compile(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, report: Array = [], errors: Array = [],
+		fight_prep: Dictionary = {}) -> FighterProfile:
+	if c.has_capability(16) and c.has_capability(17):
+		errors.append("Capabilities #16 (Vạn Thú Đồng Tâm) and #17 (Thú Hồn Hợp Thể) are mutually exclusive (AC-EF-32).")
+		return null
+	var prep_chk: Dictionary = validate_fight_prep(c, gd, db, fight_prep)
+	if not bool(prep_chk.get("ok", true)):
+		errors.append(str(prep_chk.get("message", "Invalid Fight Preparation overrides.")))
+		return null
+	return from_build_file(character_build_file(c, gd, db, sheet, report, fight_prep), gd, report, errors)
 
 
 ## The profile for build file [param d] (the second half of [method compile]): a rating worker process rebuilds a fighter
@@ -99,7 +110,8 @@ static func from_build_file(d: Dictionary, gd: GameData, report: Array = [], err
 
 ## The build file [method compile] resolves for [param c] (see the class description). [param report] gets the
 ## choices it made: a realm past the engine's, pieces with no combat record, the typical kit standing in for arts.
-static func character_build_file(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, report: Array = []) -> Dictionary:
+static func character_build_file(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, report: Array = [],
+		fight_prep: Dictionary = {}) -> Dictionary:
 	var lib: Dictionary = gd.file(LIBRARY_FILE)
 	var typical: Array = lib.get("typical", [])
 	var r: int = clampi(c.realm_index, 0, typical.size() - 1)
@@ -134,7 +146,12 @@ static func character_build_file(c: Character, gd: GameData, db: WorldDB, sheet:
 	var tech_effects: Array = []
 	var meters := {}
 	var lib_tech_effects: Dictionary = lib.get("tech_effects", {})
-	var slots: int = int(lib.constants.slots_by_realm[r])
+	var bonus_slots: int = int(roundf(sheet.total("bonus_slots")))
+	if bonus_slots != 0:
+		d["bonus_slots"] = bonus_slots
+	var slots: int = maxi(1, int(lib.constants.slots_by_realm[r]) + bonus_slots)
+	if c.has_capability(17):
+		d["max_companions"] = int(gd.capability(17).get("params", {}).get("max_combat_companions", 1))
 	var control: Dictionary = CombatPower.controlled(c, gd, db, sheet)
 	for key in [c.main_tech, c.second_tech] + Array(c.aux_tech):
 		var e: Dictionary = c.techniques.get(str(key), {}) if str(key) != "" else {}
@@ -223,7 +240,7 @@ static func character_build_file(c: Character, gd: GameData, db: WorldDB, sheet:
 	if not wards.is_empty():
 		d["wards"] = wards
 	if arts.is_empty():
-		d["arts"] = base.arts
+		d["arts"] = Array(base.arts).slice(0, slots)
 		report.append("no arts of its own: fights with the typical kit")
 	else:
 		d["arts"] = arts
@@ -244,7 +261,457 @@ static func character_build_file(c: Character, gd: GameData, db: WorldDB, sheet:
 		d["tree_effects"] = held
 		d["tree_lines_on_sheet"] = true
 		d["counts"] = tree_counts(c, gd, db, control)
+	var inline_effects: Array = []
+	if c.has_capability(16):
+		var c16: Dictionary = gd.capability(16).get("params", {})
+		var dmg_pen: float = float(c16.get("closes_non_comp_dmg_more", -0.15))
+		var cost_pen: float = float(c16.get("closes_art_cost_pct", 15.0))
+		inline_effects.append({
+			"id": "cap:16:closes",
+			"on": "always",
+			"do": [
+				{"mod": {"dmg_more": dmg_pen, "kind": "art"}},
+				{"mod": {"dmg_more": dmg_pen, "kind": "basic"}},
+				{"mod": {"cost_red": -cost_pen / 100.0}},
+			],
+		})
+	var cc: Dictionary = compile_companions(c, gd, db, sheet, fight_prep)
+	if not (cc.get("companions", []) as Array).is_empty():
+		d["companions"] = cc.companions
+	inline_effects.append_array(cc.get("effects", []))
+	if not inline_effects.is_empty():
+		d["effects"] = inline_effects
 	return d
+
+
+## Validates per-fight companion overrides from Fight Preparation (Rule 9, AC-SB-14a).
+## In `"blind"` fights, all overrides are ignored (`{ok: true, ignored: true}`) and saved defaults apply.
+## In Foreseen/Ambush fights, attempting to wake or deploy (`> 0`) a `"dormant"` colony is refused.
+static func validate_fight_prep(c: Character, _gd: GameData, _db: WorldDB, fight_prep: Dictionary) -> Dictionary:
+	if fight_prep.is_empty() or c == null:
+		return {"ok": true, "ignored": false}
+	var sit: String = str(fight_prep.get("situation", "")).to_lower()
+	if sit == "blind":
+		return {"ok": true, "ignored": true}
+	var col_by_id: Dictionary = {}
+	for raw_col in c.insect_colonies:
+		if raw_col is Dictionary:
+			col_by_id[str((raw_col as Dictionary).get("id", ""))] = raw_col
+	for raw_wid in Array(fight_prep.get("wake_colonies", [])):
+		var wid: String = str(raw_wid)
+		var col: Dictionary = col_by_id.get(wid, {})
+		if not col.is_empty() and str(col.get("mode", "maintain")) == "dormant":
+			return {
+				"ok": false,
+				"reason": "dormant_colony",
+				"colony_id": wid,
+				"message": "Cannot wake dormant colony %s in Fight Preparation." % wid,
+			}
+	var dep_ov: Variant = fight_prep.get("deploy_overrides", {})
+	if dep_ov is Dictionary:
+		for raw_cid in (dep_ov as Dictionary):
+			var cid: String = str(raw_cid)
+			if int((dep_ov as Dictionary)[raw_cid]) > 0:
+				var col: Dictionary = col_by_id.get(cid, {})
+				if not col.is_empty() and str(col.get("mode", "maintain")) == "dormant":
+					return {
+						"ok": false,
+						"reason": "dormant_colony",
+						"colony_id": cid,
+						"message": "Cannot deploy dormant colony %s in Fight Preparation." % cid,
+					}
+	return {"ok": true, "ignored": false}
+
+
+## Compiles [param c]'s active loyal Spirit Beasts and non-dormant deployed Spirit Insect colonies into
+## worker-safe plain dicts (`companions`, inline `effects`, UI-only `overload_notes`, `side_info_companions`,
+## `active_beast_ids`, `n_eff_by_id`, and `swarm_metrics`) without mutating saved character/DB state.
+static func compile_companions(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet,
+		fight_prep: Dictionary = {}) -> Dictionary:
+	var out := {
+		"companions": [],
+		"effects": [],
+		"overload_notes": [],
+		"active_beasts": [],
+		"active_beast_ids": [],
+		"n_eff_by_id": {},
+		"swarm_metrics": {},
+		"side_info_companions": [],
+		"errors": [],
+	}
+	if c == null or gd == null:
+		return out
+	var sit: String = str(fight_prep.get("situation", "")).to_lower()
+	var is_blind: bool = sit == "blind"
+	var beast_ov: Dictionary = {}
+	var deploy_ov: Dictionary = {}
+	if not is_blind and not fight_prep.is_empty():
+		var bv: Variant = fight_prep.get("beast_active", {})
+		if bv is Dictionary:
+			beast_ov = bv as Dictionary
+		var dv: Variant = fight_prep.get("deploy_overrides", {})
+		if dv is Dictionary:
+			deploy_ov = dv as Dictionary
+	var u_ov: Array = Array(fight_prep.get("u_table", []))
+
+	var ce: Dictionary = gd.file("combat_engine")
+	var u_table: Array = u_ov if not u_ov.is_empty() else Array(ce.get("U", [6.31, 15.85, 39.81, 100.0, 1758.33]))
+	var basic_cd: float = float(ce.get("K", {}).get("basic_cooldown", 1.0))
+	var scope_el: Dictionary = ce.get("CHARACTER_MODS", {}).get("scope_element", {})
+	var cfg_b: Dictionary = gd.file("creatures_linh_thu")
+	var cfg_i: Dictionary = gd.file("creatures_linh_trung")
+	var has_cap17: bool = c.has_capability(17)
+	var cap17_params: Dictionary = gd.capability(17).get("params", {}) if has_cap17 else {}
+	var r_o: int = clampi(c.realm_index, 0, maxi(0, u_table.size() - 1))
+	var u_owner: float = maxf(1e-9, float(u_table[r_o]))
+	var stage_o: float = maxf(1e-9, Ladder.stage_mult(gd, c.stage))
+
+	# --- 1. Active loyal Spirit Beasts (sorted by beast_id asc; max 1 active +1 realm beast) ---
+	var candidate_ids: Array = []
+	if db != null and not c.beasts.is_empty():
+		for raw_id in c.beasts:
+			var bid: String = str(raw_id)
+			if not candidate_ids.has(bid):
+				candidate_ids.append(bid)
+	candidate_ids.sort()
+
+	var loyal_active: Array = []
+	var plus_one_recs: Array = []
+	for bid in candidate_ids:
+		var rec: Dictionary = db.get_record("people", bid)
+		if rec.is_empty() or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != c.id:
+			continue
+		var is_active: bool = bool(beast_ov[bid]) if beast_ov.has(bid) else bool(rec.get("active_in_combat", true))
+		if not is_active:
+			continue
+		var min_loy: int = BeastKeeper.loyalty_min_for(gd, c.realm_index, rec)
+		if int(rec.get("loyalty", 0)) < min_loy:
+			continue
+		loyal_active.append(rec)
+		if int(rec.get("realm_index", 0)) > c.realm_index:
+			plus_one_recs.append(rec)
+
+	# Cap simultaneous active +1 realm Spirit Beasts at 1 (Natal Beast first, else beast_id asc).
+	var kept_plus_one_id: String = ""
+	if not plus_one_recs.is_empty():
+		plus_one_recs.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
+			var nx: bool = bool(x.get("is_natal", false))
+			var ny: bool = bool(y.get("is_natal", false))
+			if nx != ny:
+				return nx
+			return str(x.get("id", "")) < str(y.get("id", "")))
+		kept_plus_one_id = str(plus_one_recs[0].get("id", ""))
+
+	var compiled_beasts: Array = []
+	var compiled_beast_ids: Array = []
+	var hook_min_b: float = float(cfg_b.get("hook_min_threshold", 0.10))
+	var base_share_b: float = float(cfg_b.get("beast_base_share", 0.35)) * (float(cap17_params.get("share_mult", 2.0)) if has_cap17 else 1.0)
+	var inj_mult_cfg: float = float(cfg_b.get("injured_power_mult", 0.70))
+	var cap17_natal_cfg: float = float(cap17_params.get("natal_bonus_pct", 20.0))
+
+	for rec in loyal_active:
+		var bid: String = str(rec.get("id", ""))
+		var r_b: int = clampi(int(rec.get("realm_index", 0)), 0, maxi(0, u_table.size() - 1))
+		if int(rec.get("realm_index", 0)) > c.realm_index and bid != kept_plus_one_id:
+			continue
+		compiled_beasts.append(rec)
+		compiled_beast_ids.append(bid)
+
+		var u_ratio: float = float(u_table[r_b]) / u_owner
+		var stage_b: float = Ladder.stage_mult(gd, int(rec.get("stage", 0)))
+		var is_natal: bool = bool(rec.get("is_natal", false))
+		var natal_pct: float = BeastKeeper.natal_bond_pct(gd, rec)
+		var cap17_natal: float = cap17_natal_cfg if (has_cap17 and is_natal) else 0.0
+		var loy: float = float(rec.get("loyalty", 0))
+		var loy_mult: float = 0.85 + 0.15 * clampf((loy - 30.0) / 70.0, 0.0, 1.0)
+		var inj_mult: float = inj_mult_cfg if int(rec.get("injured_seasons", 0)) > 0 else 1.0
+		var c_comp: float = maxf(0.0, u_ratio * (stage_b / stage_o) * base_share_b * (1.0 + (natal_pct + cap17_natal) / 100.0) * loy_mult * inj_mult)
+		var cd_base: float = basic_cd / maxf(0.01, 1.0 + natal_pct / 100.0)
+		var hook_scale: float = (sqrt(u_ratio) if int(rec.get("realm_index", 0)) > c.realm_index else u_ratio) * inj_mult
+		var dtype: String = BeastKeeper.beast_combat_dtype(gd, rec)
+		var comp_id: String = "beast:" + bid
+		var display_name: String = str(rec.get("nickname", ""))
+		if display_name == "":
+			display_name = str(rec.get("name", bid))
+
+		var pub_tags: Array = ["companion", "beast"]
+		for bt in BeastKeeper.beast_tags(rec):
+			var bts: String = str(bt)
+			if bts != "" and not pub_tags.has(bts):
+				pub_tags.append(bts)
+		var comp_tags: Array = pub_tags.duplicate()
+		if not comp_tags.has(comp_id):
+			comp_tags.append(comp_id)
+
+		(out["companions"] as Array).append({
+			"c": c_comp,
+			"dtype": dtype,
+			"cd": cd_base,
+			"tags": comp_tags,
+			"comp_id": comp_id,
+			"comp_name": display_name,
+			"comp_kind": "beast",
+			"count": 1,
+		})
+		(out["side_info_companions"] as Array).append({
+			"id": comp_id,
+			"name": display_name,
+			"kind": "beast",
+			"dtype": dtype,
+			"cd": cd_base,
+			"count": 1,
+			"tags": pub_tags,
+		})
+
+		# Compile innate Beast Family inline Effects (2-Effect cooldown split, sub-0.10 skip).
+		var fid: String = BeastKeeper.beast_family_id(gd, rec)
+		var fdef: Dictionary = cfg_b.get("beast_families", {}).get(fid, {})
+		if not fdef.is_empty():
+			var primary_el: String = BeastKeeper.beast_primary_element(gd, rec)
+			var eng_el: String = str(scope_el.get(primary_el, primary_el))
+			var el_map: Dictionary = cfg_b.get("element_stack_map", {}).get(eng_el, {})
+			var hooks_map: Dictionary = fdef.get("hooks", {})
+			var hooks: Array = Array(hooks_map.get(primary_el, hooks_map.get("default", [])))
+			for raw_h in hooks:
+				if not (raw_h is Dictionary):
+					continue
+				var eff: Dictionary = _compile_beast_hook(raw_h as Dictionary, comp_id, hook_scale, hook_min_b, el_map)
+				if not eff.is_empty():
+					(out["effects"] as Array).append(eff)
+
+	out["active_beasts"] = compiled_beasts
+	out["active_beast_ids"] = compiled_beast_ids
+
+	# --- 2. Non-dormant deployed Spirit Insect Colonies (priority order, Overload Trim + Hölder split) ---
+	if not c.insect_colonies.is_empty():
+		var col_keeper = _Colonies.new(gd, db)
+		var swarm_opts: Dictionary = {"active_beasts_override": compiled_beasts}
+		if not deploy_ov.is_empty():
+			swarm_opts["deploy_overrides"] = deploy_ov
+		if not u_ov.is_empty():
+			swarm_opts["u_table"] = u_ov
+		var metrics: Dictionary = col_keeper.evaluate_swarm_combat_metrics(c, sheet, swarm_opts)
+		out["swarm_metrics"] = metrics
+		var trim: Dictionary = metrics.get("trim", {})
+		out["n_eff_by_id"] = Dictionary(trim.get("n_eff_by_id", {})).duplicate()
+		if bool(trim.get("overloaded", false)):
+			var budget_v: int = int(trim.get("budget", 1))
+			var raw_ld: int = int(trim.get("raw_total_load", 0))
+			for raw_tr in Array(trim.get("trims", [])):
+				if not (raw_tr is Dictionary):
+					continue
+				var tr: Dictionary = raw_tr as Dictionary
+				var sid_t: String = str(tr.get("species_id", ""))
+				var sdef_t: Dictionary = cfg_i.get("species", {}).get(sid_t, {})
+				var sname: String = str(sdef_t.get("name_vi", sdef_t.get("name", sid_t)))
+				var stump_note: String = " (zeroed below N_deploy_min)" if bool(tr.get("zeroed_stump", false)) else ""
+				(out["overload_notes"] as Array).append(
+					"Swarm Overload (%d / %d Load): %s trimmed %d → %d%s" % [
+						raw_ld, budget_v, sname, int(tr.get("before", 0)), int(tr.get("after", 0)), stump_note
+					]
+				)
+		var pay_min_i: float = float(cfg_i.get("payload_min_threshold", 0.10))
+		for raw_row in Array(metrics.get("rows", [])):
+			if not (raw_row is Dictionary):
+				continue
+			var row: Dictionary = raw_row as Dictionary
+			var cid: String = str(row.get("id", ""))
+			var sid: String = str(row.get("species_id", ""))
+			var sdef: Dictionary = cfg_i.get("species", {}).get(sid, {})
+			if sdef.is_empty():
+				continue
+			var comp_id: String = "colony:" + cid
+			var dtype: String = str(sdef.get("dtype", "phys"))
+			var sname: String = str(sdef.get("name_vi", sdef.get("name", sid)))
+			var n_eff: int = int(row.get("n_eff", 0))
+			var c_comp: float = float(row.get("c_comp_base", 0.0))
+			var cd_base: float = float(row.get("cd_swarm_base", basic_cd))
+			var pub_tags: Array = ["companion", "insect", "swarm", sid]
+			var comp_tags: Array = pub_tags.duplicate()
+			comp_tags.append(comp_id)
+
+			(out["companions"] as Array).append({
+				"c": c_comp,
+				"dtype": dtype,
+				"cd": cd_base,
+				"tags": comp_tags,
+				"comp_id": comp_id,
+				"comp_name": sname,
+				"comp_kind": "swarm",
+				"count": n_eff,
+			})
+			(out["side_info_companions"] as Array).append({
+				"id": comp_id,
+				"name": sname,
+				"kind": "swarm",
+				"dtype": dtype,
+				"cd": cd_base,
+				"count": n_eff,
+				"tags": pub_tags,
+			})
+
+			if bool(row.get("payload_active", false)) and float(row.get("payload_scale", 0.0)) > 0.0:
+				var p_scale: float = float(row.get("payload_scale", 0.0))
+				for raw_h in Array(sdef.get("hooks", [])):
+					if not (raw_h is Dictionary):
+						continue
+					var eff: Dictionary = _compile_insect_hook(raw_h as Dictionary, comp_id, p_scale, pay_min_i)
+					if not eff.is_empty():
+						(out["effects"] as Array).append(eff)
+
+	return out
+
+
+## Compiles one Beast Family hook template into a concrete inline Effect dict scaled by [param scale].
+static func _compile_beast_hook(hook: Dictionary, comp_id: String, scale: float, min_thresh: float,
+		el_map: Dictionary) -> Dictionary:
+	var scaled_do: Array = []
+	for raw_act in Array(hook.get("do", [])):
+		if not (raw_act is Dictionary) or (raw_act as Dictionary).size() != 1:
+			continue
+		var act: Dictionary = raw_act as Dictionary
+		var verb: String = str(act.keys()[0])
+		var arg: Dictionary = (act[verb] as Dictionary) if act[verb] is Dictionary else {}
+		match verb:
+			"stacks":
+				var el: String = str(arg.get("el", ""))
+				var el_from: String = str(arg.get("el_from", ""))
+				if el_from == "mapped_buff":
+					var mb: Variant = el_map.get("buff", null)
+					if mb == null or str(mb) == "":
+						continue
+					el = str(mb)
+				elif el_from == "mapped_debuff":
+					var md: Variant = el_map.get("debuff", null)
+					if md == null or str(md) == "":
+						continue
+					el = str(md)
+				var n_val: float = floor(float(arg.get("n", 0.0)) * scale * 100.0 + 1e-9) / 100.0
+				if n_val < min_thresh:
+					continue
+				scaled_do.append({
+					"stacks": {
+						"el": el,
+						"n": n_val,
+						"for": float(arg.get("for", 4.0)),
+						"side": str(arg.get("side", "foe")),
+						"kind": str(arg.get("kind", "debuff")),
+					}
+				})
+			"status":
+				var raw_ch: float = float(arg.get("chance", 1.0)) * scale
+				if raw_ch < min_thresh:
+					continue
+				scaled_do.append({
+					"status": {
+						"id": str(arg.get("id", "")),
+						"stacks": int(arg.get("stacks", 1)),
+						"dur": int(arg.get("dur", 3)),
+						"chance": clampf(raw_ch, 0.05, 0.95),
+						"side": str(arg.get("side", "foe")),
+					}
+				})
+			"heal":
+				var sh: float = snappedf(float(arg.get("share", 0.0)) * scale, 0.0001)
+				if sh <= 0.0:
+					continue
+				scaled_do.append({"heal": {"of": str(arg.get("of", "health_max")), "share": sh}})
+			"gain_qi":
+				var sh_q: float = snappedf(float(arg.get("share", 0.0)) * scale, 0.0001)
+				if sh_q <= 0.0:
+					continue
+				scaled_do.append({"gain_qi": {"share": sh_q}})
+			"shield":
+				var body_s: float = snappedf(float(arg.get("body", 0.0)) * scale, 0.0001)
+				if body_s <= 0.0:
+					continue
+				scaled_do.append({"shield": {"body": body_s}})
+			"mod":
+				var mod_out: Dictionary = {}
+				var has_stat := false
+				for mk in arg:
+					var mks: String = str(mk)
+					if mks == "for" or mks == "stack":
+						mod_out[mks] = arg[mk]
+					else:
+						var mv: float = snappedf(float(arg[mk]) * scale, 0.01)
+						if not is_zero_approx(mv):
+							mod_out[mks] = mv
+							has_stat = true
+				if has_stat:
+					scaled_do.append({"mod": mod_out})
+	if scaled_do.is_empty():
+		return {}
+	return {
+		"id": "%s:%s" % [comp_id, str(hook.get("slot", "a"))],
+		"on": str(hook.get("on", "hit_landed")),
+		"filter": {"tags": [comp_id]},
+		"limit": (hook.get("limit", {"per_pulse": 1}) as Dictionary).duplicate(true),
+		"do": scaled_do,
+	}
+
+
+## Compiles one Insect Species hook template into a concrete inline Effect dict scaled by [param p_scale].
+static func _compile_insect_hook(hook: Dictionary, comp_id: String, p_scale: float, min_thresh: float) -> Dictionary:
+	var scaled_do: Array = []
+	for raw_act in Array(hook.get("do", [])):
+		if not (raw_act is Dictionary) or (raw_act as Dictionary).size() != 1:
+			continue
+		var act: Dictionary = raw_act as Dictionary
+		var verb: String = str(act.keys()[0])
+		var arg: Dictionary = (act[verb] as Dictionary) if act[verb] is Dictionary else {}
+		match verb:
+			"stacks":
+				var n_val: float = floor(float(arg.get("n", 0.0)) * p_scale * 100.0 + 1e-9) / 100.0
+				if n_val < min_thresh:
+					continue
+				scaled_do.append({
+					"stacks": {
+						"el": str(arg.get("el", "")),
+						"n": n_val,
+						"for": float(arg.get("for", 4.0)),
+						"side": str(arg.get("side", "foe")),
+						"kind": str(arg.get("kind", "debuff")),
+					}
+				})
+			"status":
+				var raw_ch: float = float(arg.get("chance", 1.0)) * p_scale
+				if raw_ch < min_thresh:
+					continue
+				scaled_do.append({
+					"status": {
+						"id": str(arg.get("id", "")),
+						"stacks": int(arg.get("stacks", 1)),
+						"dur": int(arg.get("dur", 3)),
+						"chance": clampf(raw_ch, 0.05, 0.95),
+						"side": str(arg.get("side", "foe")),
+					}
+				})
+			"burn_qi":
+				var bq_share: float = float(arg.get("share", 0.0)) * p_scale
+				if bq_share <= 0.0:
+					continue
+				var bq_out: Dictionary = {"of": str(arg.get("of", "qi_max")), "share": bq_share}
+				if arg.has("to_self"):
+					bq_out["to_self"] = float(arg.get("to_self", 0.0))
+				scaled_do.append({"burn_qi": bq_out})
+			"heal":
+				var h_of: String = str(arg.get("of", "amount"))
+				var h_share: float = float(arg.get("share", 0.0))
+				if h_of != "amount":
+					h_share = snappedf(h_share * p_scale, 0.0001)
+				if h_share <= 0.0:
+					continue
+				scaled_do.append({"heal": {"of": h_of, "share": h_share}})
+	if scaled_do.is_empty():
+		return {}
+	return {
+		"id": "%s:%s" % [comp_id, str(hook.get("slot", "a"))],
+		"on": str(hook.get("on", "hit_landed")),
+		"filter": {"tags": [comp_id]},
+		"limit": (hook.get("limit", {"per_pulse": 1}) as Dictionary).duplicate(true),
+		"do": scaled_do,
+	}
 
 
 ## The build counts a held Đạo Đồ Effect may read (BuildFileCompiler.build_counts): empty extra item slots (Open Sky),
