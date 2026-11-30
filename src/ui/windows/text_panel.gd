@@ -767,7 +767,13 @@ func _build_market_good_card(
 	name_lbl.name = "GoodName"
 	name_lbl.text = item_name
 	name_lbl.theme_type_variation = &"RowLabel"
-	name_lbl.add_theme_color_override("font_color", Illustrated.INK)
+	var item_rarity: int = int(item.get("rarity", 0))
+	var name_col: Color = Illustrated.INK
+	if item_rarity > 0:
+		var rst: Dictionary = LinkStyle.style_of("item", str(item_rarity), "paper")
+		if rst.colour is Color:
+			name_col = rst.colour
+	name_lbl.add_theme_color_override("font_color", name_col)
 	name_lbl.add_theme_font_size_override("font_size", 13 if c else 15)
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -849,6 +855,14 @@ func _build_market_good_card(
 		bottom.add_child(act_btn)
 		if not act_btn.disabled and _first_focus_target == null:
 			_first_focus_target = act_btn
+
+	var item_card: Variant = item.get("card")
+	if item_card is Dictionary and not (item_card as Dictionary).is_empty():
+		TooltipLayer.set_tip(card, {
+			"id": item_id if item_id != "" else item_name,
+			"title": item_name,
+			"item_card": item_card,
+		})
 
 	return card
 

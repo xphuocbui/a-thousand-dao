@@ -2169,10 +2169,7 @@ func _open_market(place_id: String) -> void:
 	_hide_legacy_people_list()
 	var place_rec: Dictionary = GameQuery.place(session, place_id)
 	var snap: Dictionary = StateSnapshot.take(session)
-	var stock_lines: Array = GameQuery.market_lines(session, place_id)
-	var buy_goods: Array = []
-	for idx in stock_lines.size():
-		buy_goods.append(TextPanel.parse_market_item_line(str(stock_lines[idx]), idx))
+	var buy_goods: Array = GameQuery.market_items(session, place_id)
 	_panel.open_market({
 		"title": tr("Market"),
 		"place_name": str(place_rec.get("name", "")),

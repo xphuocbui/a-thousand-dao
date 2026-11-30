@@ -389,14 +389,48 @@ func describe(item: Dictionary) -> String:
 		"pill":
 			return "%s x%d (phẩm %d)" % [item.name, int(item.qty), int(item.quality)]
 		"artifact":
-			var aff: PackedStringArray = []
-			for a in item.affixes:
-				aff.append(_gd.format_mod(str(a.stat), float(a.value)))
+			var mods: PackedStringArray = []
+			for a in item.get("affixes", []):
+				mods.append(ItemCard.format_scoped_mod(_gd, str(a.stat), float(a.value), Array(a.get("scope", []))))
+			var named_id: String = str(item.get("named", ""))
+			var named_tpl: Dictionary = _gd.named_item(named_id) if named_id != "" else {}
+			var raw_mods: Array = Array(item.get("modifiers", []))
+			if raw_mods.is_empty() and not named_tpl.is_empty():
+				raw_mods = Array(named_tpl.get("modifiers", []))
+			for m in raw_mods:
+				if m is Dictionary:
+					var md: Dictionary = m as Dictionary
+					mods.append(ItemCard.format_scoped_mod(_gd, str(md.get("key", md.get("stat", ""))), float(md.get("value", 0.0)), Array(md.get("scope", []))))
+			var eff_names: PackedStringArray = []
+			var raw_effs: Array = Array(item.get("effects", []))
+			if raw_effs.is_empty() and not named_tpl.is_empty():
+				raw_effs = Array(named_tpl.get("effects", []))
+			for ef in raw_effs:
+				var ename: String = str((ef as Dictionary).get("name", "")) if ef is Dictionary else str(ef)
+				if ename != "":
+					eff_names.append(ename)
+			var grant_parts: PackedStringArray = []
+			var lib: Dictionary = _gd.file("combat_library")
+			var lib_arts: Dictionary = lib.get("arts", {})
+			var lib_item: Dictionary = lib.get("items", {}).get(named_id, {}) if named_id != "" else {}
+			for aname in _resolve_named_grant_names(item.get("arts", []), named_tpl.get("arts", []), lib_arts, []):
+				grant_parts.append("Art: %s" % aname)
+			for wname in _resolve_named_grant_names(item.get("wards", []), named_tpl.get("wards", []), {}, lib_item.get("wards", [])):
+				grant_parts.append("Ward: %s" % wname)
+			for rname in _resolve_named_grant_names(item.get("reserve_arts", []), named_tpl.get("reserve_arts", []), {}, lib_item.get("reserve_arts", [])):
+				grant_parts.append("Reserve: %s" % rname)
+			var sections: PackedStringArray = []
+			if not mods.is_empty():
+				sections.append(", ".join(mods))
+			if not eff_names.is_empty():
+				sections.append("Effect: " + ", ".join(eff_names))
+			if not grant_parts.is_empty():
+				sections.append(", ".join(grant_parts))
 			return "%s [%s %s%s] ATK %.0f DEF %.0f%s" % [
 				item.name, _gd.artifact_grade(int(item.grade)).name, _gd.artifact_tier(int(item.tier)).name,
 				(", " + _gd.element_name(item.element)) if item.element != "" else "",
 				float(item.attack), float(item.defense),
-				(" | " + ", ".join(aff)) if not aff.is_empty() else ""]
+				(" | " + " | ".join(sections)) if not sections.is_empty() else ""]
 		"cong_phap":
 			var els: PackedStringArray = []
 			for e in item.get("names", []):
@@ -413,3 +447,25 @@ func describe(item: Dictionary) -> String:
 		"talisman":
 			return "%s x%d — %s" % [item.name, int(item.qty), str(Talismans.def_of(_gd, str(item.template)).get("desc", ""))]
 	return str(item.get("name", "?"))
+
+
+func _resolve_named_grant_names(rec_list: Variant, tpl_list: Variant, lib_map: Dictionary, lib_arr: Variant) -> PackedStringArray:
+	var out: PackedStringArray = []
+	var src: Array = Array(tpl_list) if tpl_list is Array and not (tpl_list as Array).is_empty() else (Array(rec_list) if rec_list is Array else [])
+	var lib_entries: Array = Array(lib_arr) if lib_arr is Array else []
+	for entry in src:
+		var gid: String = str((entry as Dictionary).get("id", "")) if entry is Dictionary else str(entry)
+		var gname: String = str((entry as Dictionary).get("name", "")) if entry is Dictionary else ""
+		if gname == "" and gid != "":
+			if lib_map.has(gid) and lib_map[gid] is Dictionary:
+				gname = str((lib_map[gid] as Dictionary).get("name", ""))
+			if gname == "":
+				for le in lib_entries:
+					if le is Dictionary and str((le as Dictionary).get("id", "")) == gid:
+						gname = str((le as Dictionary).get("name", ""))
+						break
+		if gname == "":
+			gname = gid
+		if gname != "":
+			out.append(gname)
+	return out

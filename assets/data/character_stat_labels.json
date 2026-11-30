@@ -171,6 +171,11 @@
       "unit": "pct",
       "fight_only": true
     },
+    "art_cost_health_pct": {
+      "name": "art health cost",
+      "unit": "pct",
+      "fight_only": true
+    },
     "art_cost_pct": {
       "name": "art cost",
       "unit": "pct",
@@ -193,6 +198,11 @@
     },
     "body_shield_pct": {
       "name": "body shield",
+      "unit": "pct",
+      "fight_only": true
+    },
+    "cast_ward_duration_pct": {
+      "name": "cast ward duration",
       "unit": "pct",
       "fight_only": true
     },
@@ -260,6 +270,11 @@
     },
     "health_regen_pct": {
       "name": "health regen",
+      "unit": "pct",
+      "fight_only": true
+    },
+    "leech_health_pct": {
+      "name": "health leech",
       "unit": "pct",
       "fight_only": true
     },
@@ -334,6 +349,11 @@
       "unit": "pct",
       "fight_only": true
     },
+    "stack_grant": {
+      "name": "bonus stack granted",
+      "unit": "flat",
+      "fight_only": true
+    },
     "status_duration_pct": {
       "name": "status duration",
       "unit": "pct",
@@ -388,11 +408,13 @@
     "refining_success": 0.1,
     "breakthrough_chance": 0.1,
     "accuracy_pct": 0.01,
+    "art_cost_health_pct": 0.01,
     "art_cost_pct": 0.01,
     "art_speed_pct": 0.01,
     "basic_speed_pct": 0.01,
     "block_rating": 0.01,
     "body_shield_pct": 0.01,
+    "cast_ward_duration_pct": 0.01,
     "companion_health_pct": 0.01,
     "companion_power_pct": 0.01,
     "companion_speed_pct": 0.01,
@@ -408,6 +430,7 @@
     "healing_taken_pct": 0.01,
     "health_regen_inc_pct": 0.01,
     "health_regen_pct": 0.01,
+    "leech_health_pct": 0.01,
     "leech_linh_luc_pct": 0.01,
     "linh_luc_on_crit_pct": 0.01,
     "linh_luc_on_hit_pct": 0.01,
@@ -423,6 +446,7 @@
     "soul_res_pct": 0.01,
     "stack_duration_pct": 0.01,
     "stack_effect_pct": 0.01,
+    "stack_grant": 0.01,
     "status_duration_pct": 0.01,
     "status_resist_pct": 0.01,
     "talisman_power_pct": 0.01,

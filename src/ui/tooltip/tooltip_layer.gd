@@ -310,6 +310,9 @@ func _identity(i: int) -> String:
 
 func _build_view(i: int) -> Control:
 	var c: Dictionary = chain.levels[i].content
+	var item_card: Dictionary = c.get("item_card", {}) if c.get("item_card") is Dictionary else {}
+	if not item_card.is_empty():
+		return _build_item_card_view(c, item_card)
 	var content_w: float = maxf(120.0, _width - 24.0)
 	var inner_w: float = maxf(120.0, _width - 36.0)
 	var panel := PanelContainer.new()
@@ -338,27 +341,7 @@ func _build_view(i: int) -> Control:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.size.x = content_w
 	head.add_child(title)
-	var lock_pill := PanelContainer.new()
-	lock_pill.name = "LockBadge"
-	lock_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	lock_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var lock_sb := StyleBoxFlat.new()
-	lock_sb.bg_color = Color("#2A1A12")
-	lock_sb.border_color = Illustrated.BRASS
-	lock_sb.set_border_width_all(1)
-	lock_sb.set_corner_radius_all(3)
-	lock_sb.content_margin_left = 6.0
-	lock_sb.content_margin_right = 6.0
-	lock_sb.content_margin_top = 1.0
-	lock_sb.content_margin_bottom = 1.0
-	lock_pill.add_theme_stylebox_override(&"panel", lock_sb)
-	var mark := Label.new()
-	mark.name = "LockLabel"
-	mark.text = tr("Locked")
-	mark.add_theme_font_size_override(&"font_size", 12)
-	mark.add_theme_color_override(&"font_color", Illustrated.BONE)
-	lock_pill.add_child(mark)
-	lock_pill.visible = false
+	var lock_pill: PanelContainer = _make_lock_pill()
 	head.add_child(lock_pill)
 	panel.set_meta(&"lock_mark", lock_pill)
 	var fact_text: String = str(c.get("fact", ""))
@@ -479,6 +462,81 @@ func _build_view(i: int) -> Control:
 		first.focus_previous = first.get_path_to(last)
 		panel.focus_next = panel.get_path_to(first)
 		return panel
+	add_child(panel)
+	return panel
+
+
+func _make_lock_pill() -> PanelContainer:
+	var lock_pill := PanelContainer.new()
+	lock_pill.name = "LockBadge"
+	lock_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lock_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lock_sb := StyleBoxFlat.new()
+	lock_sb.bg_color = Color("#2A1A12")
+	lock_sb.border_color = Illustrated.BRASS
+	lock_sb.set_border_width_all(1)
+	lock_sb.set_corner_radius_all(3)
+	lock_sb.content_margin_left = 6.0
+	lock_sb.content_margin_right = 6.0
+	lock_sb.content_margin_top = 1.0
+	lock_sb.content_margin_bottom = 1.0
+	lock_pill.add_theme_stylebox_override(&"panel", lock_sb)
+	var mark := Label.new()
+	mark.name = "LockLabel"
+	mark.text = tr("Locked")
+	mark.add_theme_font_size_override(&"font_size", 12)
+	mark.add_theme_color_override(&"font_color", Illustrated.BONE)
+	lock_pill.add_child(mark)
+	lock_pill.visible = false
+	return lock_pill
+
+
+func _build_item_card_view(c: Dictionary, item_card: Dictionary) -> Control:
+	var card_w: float = maxf(_width, 416.0)
+	var content_w: float = maxf(120.0, card_w - 24.0)
+	var inner_w: float = maxf(120.0, card_w - 36.0)
+	var hdr: Dictionary = item_card.get("header", {}) if item_card.get("header") is Dictionary else {}
+	var icon_path: String = str(c.get("icon", hdr.get("icon", "")))
+	var icon_tex: Texture2D = Illustrated.tex(icon_path) if icon_path != "" else null
+	var show_placeholder: bool = hdr.has("icon") or c.has("icon")
+	var panel := PanelContainer.new()
+	panel.theme_type_variation = &"TooltipPanel"
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	panel.focus_mode = Control.FOCUS_ALL
+	panel.custom_minimum_size = Vector2(card_w, 0)
+	panel.size.x = card_w
+	panel.accessibility_name = str(hdr.get("name", c.get("title", "")))
+	panel.accessibility_description = str(hdr.get("subtitle", c.get("summary", "")))
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override(&"separation", 6)
+	box.size.x = content_w
+	panel.add_child(box)
+	var lock_pill: PanelContainer = _make_lock_pill()
+	panel.set_meta(&"lock_mark", lock_pill)
+	box.add_child(ItemCardView.build_header(item_card, content_w, false, icon_tex, lock_pill, show_placeholder))
+	var body_scroll := ScrollContainer.new()
+	body_scroll.name = "BodyScroll"
+	body_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body_scroll.follow_focus = true
+	body_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body_scroll.custom_minimum_size = Vector2(content_w, 0)
+	body_scroll.size.x = content_w
+	body_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
+	box.add_child(body_scroll)
+	var body_box := VBoxContainer.new()
+	body_box.name = "BodyContent"
+	body_box.add_theme_constant_override(&"separation", 5)
+	body_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body_box.custom_minimum_size = Vector2(inner_w, 0)
+	body_box.size.x = inner_w
+	body_scroll.add_child(body_box)
+	panel.set_meta(&"body_scroll", body_scroll)
+	panel.set_meta(&"body_box", body_box)
+	ItemCardView.populate_body(body_box, item_card, inner_w, false)
+	var footer: Control = ItemCardView.build_footer(item_card, content_w, false)
+	if footer != null:
+		box.add_child(footer)
 	add_child(panel)
 	return panel
 

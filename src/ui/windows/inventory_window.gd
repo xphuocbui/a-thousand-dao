@@ -318,7 +318,11 @@ func _build_equipped(parent: Control) -> void:
 				b.expand_icon = true
 				b.add_theme_stylebox_override("normal", Illustrated.box(Color("#1B120C"), _rarity_colour(int(h.get("rarity", 1)), "wood"), 2, 2.0, 3))
 				b.accessibility_name = "%s: %s" % [l.text, str(h.name)]
-				TooltipLayer.set_tip(b, {"title": str(h.name), "fact": l.text})
+				var h_card: Variant = h.get("card")
+				if h_card is Dictionary and not (h_card as Dictionary).is_empty():
+					TooltipLayer.set_tip(b, {"id": str(h.id), "title": str(h.name), "icon": str(h.get("icon", "")), "item_card": h_card})
+				else:
+					TooltipLayer.set_tip(b, {"title": str(h.name), "fact": l.text})
 				var hid: String = str(h.id)
 				b.pressed.connect(_toggle_row.bind(hid))
 				r.add_child(b)
@@ -359,6 +363,35 @@ func _build_equipped(parent: Control) -> void:
 # comparison, then its verbs (in compact 720p mode, verbs sit right below stats and above flavor text so actions stay
 # visible above the fold without scrolling).
 func _build_detail(it: Dictionary) -> void:
+	var card: Variant = it.get("card")
+	if card is Dictionary and not (card as Dictionary).is_empty():
+		var cd: Dictionary = card as Dictionary
+		_detail_box.add_child(ItemCardView.build_header(cd, 0.0, compact, _icon_tex(str(it.get("icon", ""))), null, true))
+		var cmp: Dictionary = cd.get("compare", {}) if cd.get("compare") is Dictionary else {}
+		if not cmp.is_empty():
+			_detail_box.add_child(ItemCardView.build_compare(cmp, 0.0, compact))
+		_into = _detail_box
+		_verbs(it)
+		var body_col := VBoxContainer.new()
+		body_col.name = "ItemCardBody"
+		body_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		body_col.add_theme_constant_override("separation", 4 if compact else 5)
+		ItemCardView.populate_body(body_col, cd, 0.0, compact, false)
+		if body_col.get_child_count() > 0:
+			var div := ColorRect.new()
+			div.name = "VerbsDivider"
+			div.color = Color(Illustrated.BRASS_DIM, 0.70)
+			div.custom_minimum_size = Vector2(0.0, 1.0)
+			div.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			div.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_detail_box.add_child(div)
+			_detail_box.add_child(body_col)
+		else:
+			body_col.free()
+		var footer: Control = ItemCardView.build_footer(cd, 0.0, compact)
+		if footer != null:
+			_detail_box.add_child(footer)
+		return
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 6 if compact else 10)
 	_detail_box.add_child(top)
@@ -562,8 +595,16 @@ func _kind_title(k: String) -> String:
 	return k
 
 
-## The item tooltip (Item tooltip pattern): name and rarity word, the comparison first, the kind's facts, the text.
+## The item tooltip (Item tooltip pattern): rich BG3 item card when [code]it.card[/code] is present, else legacy lines.
 func _item_tip(it: Dictionary) -> Dictionary:
+	var card: Variant = it.get("card")
+	if card is Dictionary and not (card as Dictionary).is_empty():
+		return {
+			"id": str(it.id),
+			"title": "%s (%s)" % [str(it.name), rarity_word(int(it.rarity))],
+			"icon": str(it.get("icon", "")),
+			"item_card": card,
+		}
 	var lines: Array = []
 	for c in Array(it.get("compare", [])):
 		var d: float = float(c.mine) - float(c.equipped)

@@ -2416,7 +2416,16 @@ func _build_gear(v: Dictionary, parent: Control) -> void:
 	if gear.is_empty():
 		line(tr("none"), box)
 	for g in gear:
-		var r: HBoxContainer = row(tr(str(g.slot)).capitalize() if str(g.slot) != "" else tr("Piece"), str(g.name), {"title": str(g.name), "summary": str(g.text)}, box)
+		var g_card: Variant = g.get("card")
+		var tip: Dictionary = {"id": str(g.get("id", g.name)), "title": str(g.name), "item_card": g_card} \
+			if (g_card is Dictionary and not (g_card as Dictionary).is_empty()) \
+			else {"title": str(g.name), "summary": str(g.get("text", ""))}
+		var r: HBoxContainer = row(tr(str(g.slot)).capitalize() if str(g.slot) != "" else tr("Piece"), str(g.name), tip, box)
+		var g_rarity: int = int(g.get("rarity", 0))
+		if g_rarity > 0 and r.get_child_count() >= 2 and r.get_child(1) is Label:
+			var st: Dictionary = LinkStyle.style_of("item", str(g_rarity), "paper")
+			if st.colour is Color:
+				(r.get_child(1) as Label).add_theme_color_override("font_color", st.colour)
 		var icon_path: String = str(g.get("icon", ""))
 		var tex: Texture2D = _load_icon_tex(icon_path)
 		if tex != null:

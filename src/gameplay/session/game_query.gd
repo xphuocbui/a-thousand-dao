@@ -320,6 +320,115 @@ static func market_lines(s: GameSession, place_id: String) -> Array:
 	return out
 
 
+## The market's goods at [param place_id] as structured item rows with PoE2-style [ItemCard] data.
+## Strictly read-only (zero RNG draws, never calls ensure_stock / restock_raw); returns deep copies.
+static func market_items(s: GameSession, place_id: String) -> Array:
+	if s == null or s.market == null or s.player == null or s.gd == null:
+		return []
+	var gd: GameData = s.gd
+	var c: Character = s.player
+	var sh: StatSheet = s.sheet()
+	var placed: Dictionary = EquipSlots.assign(c, gd, s.db, sh)
+	var equipped_named_ids: Array = _equipped_named_ids(s.db, placed)
+	var holders: Dictionary = {}
+	for slot in EquipSlots.base_slot_names(gd):
+		holders[str(slot)] = []
+	for iid in placed.slot_of:
+		var sl: String = str(placed.slot_of[iid])
+		if holders.has(sl):
+			holders[sl].append(str(iid))
+	var out: Array = []
+	for it in s.market.stock(place_id):
+		var kind: String = str(it.get("kind", ""))
+		var text: String = s.items.describe(it)
+		var gd_info: Dictionary = _market_item_grade_detail(gd, s.items, it, text)
+		var icon_path: String = item_icon(it)
+		var card_ctx: Dictionary = {
+			"linh_can": c.linh_can,
+			"equipped_named_ids": equipped_named_ids,
+			"value": s.items.value_of(it),
+			"icon": icon_path,
+			"art_icon_fn": Callable(GameQuery, "art_icon"),
+		}
+		if kind == "artifact":
+			for slot in EquipSlots.base_slot_names(gd):
+				var sl_s: String = str(slot)
+				if EquipSlots.fits(gd, it, sl_s) and holders.has(sl_s) and not Array(holders[sl_s]).is_empty():
+					card_ctx["compare_against"] = s.db.get_record("items", str(holders[sl_s][0]))
+					card_ctx["compare_slot"] = sl_s
+					break
+		out.append({
+			"id": str(it.get("id", "")),
+			"name": str(it.get("name", "")),
+			"kind": kind,
+			"rarity": ItemRarity.of(gd, it),
+			"qty": int(it.get("qty", 1)),
+			"price": s.market.buy_price(c, sh, it, place_id),
+			"grade": str(gd_info.grade),
+			"detail": str(gd_info.detail),
+			"text": text,
+			"icon": icon_path,
+			"card": ItemCard.build(gd, it, card_ctx),
+		})
+	return out
+
+
+static func _equipped_named_ids(db: WorldDB, placed: Dictionary) -> Array:
+	if db == null:
+		return []
+	var seen: Dictionary = {}
+	var out: Array = []
+	for iid in Array(placed.get("base", [])) + Array(placed.get("extra", [])):
+		var rec: Dictionary = db.get_record("items", str(iid))
+		var nid: String = str(rec.get("named", ""))
+		if nid != "" and not seen.has(nid):
+			seen[nid] = true
+			out.append(nid)
+	return out
+
+
+static func _market_item_grade_detail(gd: GameData, items: ItemFactory, it: Dictionary, text: String) -> Dictionary:
+	var kind: String = str(it.get("kind", ""))
+	var rarity: int = ItemRarity.of(gd, it)
+	var rwords: Dictionary = gd.file("ui_windows").get("rarity_words", {})
+	var rword: String = str(rwords.get(str(rarity), str(rarity)))
+	match kind:
+		"artifact":
+			var elem: String = str(it.get("element", ""))
+			var g: String = "%s %s%s" % [
+				str(gd.artifact_grade(int(it.get("grade", 0))).get("name", "")),
+				str(gd.artifact_tier(int(it.get("tier", 0))).get("name", "")),
+				(", " + gd.element_name(elem)) if elem != "" else "",
+			]
+			var rb: int = text.find("]")
+			var d: String = text.substr(rb + 1).strip_edges() if rb >= 0 else ("ATK %.0f DEF %.0f" % [float(it.get("attack", 0.0)), float(it.get("defense", 0.0))])
+			return {"grade": g.strip_edges(), "detail": d}
+		"cong_phap":
+			var g: String = "%s %s" % [str(it.get("tier_name", "")), str(it.get("tech_kind", ""))]
+			var rb: int = text.find("]")
+			var d: String = text.substr(rb + 1).strip_edges() if rb >= 0 else ("%d layers" % int(it.get("layers", 0)))
+			return {"grade": g.strip_edges(), "detail": d}
+		"diagram_manual":
+			var drec: Dictionary = Diagrams.record_of(gd, str(it.get("diagram_id", "")))
+			return {"grade": "Grade %d" % int(drec.get("grade", it.get("grade", 0))), "detail": str(drec.get("idea", ""))}
+		"pill":
+			var rec: Dictionary = gd.recipe(str(it.get("template", "")))
+			return {"grade": "phẩm %d" % int(it.get("quality", 0)), "detail": str(rec.get("desc", ""))}
+		"herb":
+			return {
+				"grade": gd.element_name(str(it.get("element", ""))),
+				"detail": "%.1f năm, E %.2f" % [float(it.get("age", 0.0)), items.herb_equivalents(it)],
+			}
+		"treasure":
+			return {"grade": rword, "detail": str(gd.treasure(str(it.get("template", ""))).get("desc", ""))}
+		"talisman":
+			return {"grade": rword, "detail": str(Talismans.def_of(gd, str(it.get("template", ""))).get("desc", ""))}
+		"material":
+			var elem: String = str(it.get("element", ""))
+			return {"grade": gd.element_name(elem) if elem != "" else rword, "detail": "x%d" % int(it.get("qty", 1))}
+	return {"grade": rword, "detail": text}
+
+
 ## A derived number with its Breakdown: [param what] is "rate" (cultivation per season here) or "lifespan".
 ## Returns {total, lines}; {} for an unknown name.
 static func breakdown(s: GameSession, what: String) -> Dictionary:
@@ -1187,14 +1296,35 @@ static func character(s: GameSession, person_id: String = "") -> Dictionary:
 	out.speed_label = "%s = x%.2f" % [CongPhap.speed_factor(c, gd).label, float(CongPhap.speed_factor(c, gd).mult)]
 	# Gear: the equipped pieces and where EquipSlots puts them.
 	var placed: Dictionary = EquipSlots.assign(c, gd, s.db, sh)
+	var equipped_named_ids: Array = _equipped_named_ids(s.db, placed)
 	for iid in c.equipped:
 		var it: Dictionary = s.db.get_record("items", str(iid))
 		if it.is_empty():
 			continue
-		var slot: String = str(placed.slot_of.get(iid, ""))
-		if Array(placed.unslotted).has(iid):
-			slot = "unslotted"
-		out.gear.append({"id": str(iid), "name": str(it.get("name", iid)), "slot": slot, "text": s.items.describe(it), "icon": item_icon(it)})
+		var is_unslotted: bool = Array(placed.unslotted).has(iid)
+		var slot: String = "unslotted" if is_unslotted else str(placed.slot_of.get(iid, ""))
+		var nurture_yrs: int = int(c.nurture_years) if str(iid) == str(c.nurtured_id) else 0
+		var icon_path: String = item_icon(it)
+		var card: Dictionary = ItemCard.build(gd, it, {
+			"linh_can": c.linh_can,
+			"equipped": true,
+			"slot": "" if is_unslotted else slot,
+			"unslotted": is_unslotted,
+			"nurtured_years": nurture_yrs,
+			"equipped_named_ids": equipped_named_ids,
+			"value": s.items.value_of(it),
+			"icon": icon_path,
+			"art_icon_fn": Callable(GameQuery, "art_icon"),
+		})
+		out.gear.append({
+			"id": str(iid),
+			"name": str(it.get("name", iid)),
+			"slot": slot,
+			"rarity": ItemRarity.of(gd, it),
+			"text": s.items.describe(it),
+			"icon": icon_path,
+			"card": card,
+		})
 	for k in c.skills:
 		out.crafts.append({"id": str(k), "level": int(c.skills[k].get("level", 0))})
 	for pid in c.perks:
@@ -1230,6 +1360,7 @@ static func inventory(s: GameSession) -> Dictionary:
 	var gd: GameData = s.gd
 	var sh: StatSheet = s.sheet()
 	var placed: Dictionary = EquipSlots.assign(c, gd, s.db, sh)
+	var equipped_named_ids: Array = _equipped_named_ids(s.db, placed)
 	var base_total: int = 0
 	var holders: Dictionary = {}   # base slot -> [item ids in it]
 	for slot in EquipSlots.base_slot_names(gd):
@@ -1248,6 +1379,9 @@ static func inventory(s: GameSession) -> Dictionary:
 			continue
 		var iid: String = str(it.id)
 		var equipped: bool = c.equipped.has(iid)
+		var is_unslotted: bool = equipped and Array(placed.unslotted).has(iid)
+		var compare_other: Dictionary = {}
+		var compare_slot: String = ""
 		var row := {"id": iid, "kind": kind, "name": str(it.get("name", iid)), "rarity": ItemRarity.of(gd, it),
 			"text": s.items.describe(it), "qty": int(it.get("qty", 1)), "equipped": equipped, "slot": "", "known": false,
 			"fact": "", "fits": [], "displaces": {}, "compare": [], "verbs": [], "icon": item_icon(it)}
@@ -1255,7 +1389,7 @@ static func inventory(s: GameSession) -> Dictionary:
 			"artifact":
 				row.fact = "ATK %d · DEF %d" % [int(float(it.get("attack", 0.0))), int(float(it.get("defense", 0.0)))]
 				if equipped:
-					row.slot = "unslotted" if Array(placed.unslotted).has(iid) else str(placed.slot_of.get(iid, ""))
+					row.slot = "unslotted" if is_unslotted else str(placed.slot_of.get(iid, ""))
 					row.verbs = [{"id": "unequip", "label": "Unequip", "reason": ""}, {"id": "nurture", "label": "Nurture", "reason": ""}]
 				else:
 					for slot in EquipSlots.base_slot_names(gd) + [EquipSlots.EXTRA]:
@@ -1269,6 +1403,8 @@ static func inventory(s: GameSession) -> Dictionary:
 					for slot in row.fits:
 						if holders.has(slot) and not Array(holders[slot]).is_empty():
 							var other: Dictionary = s.db.get_record("items", str(holders[slot][0]))
+							compare_other = other
+							compare_slot = str(slot)
 							row.compare = [{"label": "ATK", "mine": float(it.get("attack", 0.0)), "equipped": float(other.get("attack", 0.0)), "against": str(other.get("name", ""))},
 								{"label": "DEF", "mine": float(it.get("defense", 0.0)), "equipped": float(other.get("defense", 0.0)), "against": str(other.get("name", ""))}]
 							break
@@ -1294,6 +1430,22 @@ static func inventory(s: GameSession) -> Dictionary:
 				row.fact = "%s · %.1f năm" % [gd.element_name(str(it.get("element", ""))), float(it.get("age", 0.0))]
 			"material":
 				row.fact = "x%d" % int(it.get("qty", 1))
+		var card_ctx: Dictionary = {
+			"linh_can": c.linh_can,
+			"equipped": equipped,
+			"slot": "" if is_unslotted else str(row.slot),
+			"unslotted": is_unslotted,
+			"known": bool(row.known),
+			"nurtured_years": int(c.nurture_years) if iid == str(c.nurtured_id) else 0,
+			"equipped_named_ids": equipped_named_ids,
+			"value": s.items.value_of(it),
+			"icon": str(row.icon),
+			"art_icon_fn": Callable(GameQuery, "art_icon"),
+		}
+		if not compare_other.is_empty():
+			card_ctx["compare_against"] = compare_other
+			card_ctx["compare_slot"] = compare_slot
+		row["card"] = ItemCard.build(gd, it, card_ctx)
 		out.items.append(row)
 	# the equipment panel (weak-point review 2026-11-24: "no equipment shown"): each base slot with its size and what
 	# sits in it, then the extra slots
@@ -1304,7 +1456,27 @@ static func inventory(s: GameSession) -> Dictionary:
 		for iid in placed.slot_of:
 			if str(placed.slot_of[iid]) == str(slot):
 				var it2: Dictionary = s.db.get_record("items", str(iid))
-				held.append({"id": str(iid), "name": str(it2.get("name", iid)), "icon": item_icon(it2), "rarity": ItemRarity.of(gd, it2)})
+				var is_unslotted2: bool = Array(placed.unslotted).has(iid)
+				var icon2: String = item_icon(it2)
+				var card2: Dictionary = ItemCard.build(gd, it2, {
+					"linh_can": c.linh_can,
+					"equipped": true,
+					"slot": "" if is_unslotted2 else str(slot),
+					"unslotted": is_unslotted2,
+					"nurtured_years": int(c.nurture_years) if str(iid) == str(c.nurtured_id) else 0,
+					"equipped_named_ids": equipped_named_ids,
+					"value": s.items.value_of(it2),
+					"icon": icon2,
+					"art_icon_fn": Callable(GameQuery, "art_icon"),
+				})
+				held.append({
+					"id": str(iid),
+					"name": str(it2.get("name", iid)),
+					"icon": icon2,
+					"rarity": ItemRarity.of(gd, it2),
+					"text": s.items.describe(it2),
+					"card": card2,
+				})
 		out.slots.append({"slot": str(slot), "size": size, "items": held})
 	return out
 
