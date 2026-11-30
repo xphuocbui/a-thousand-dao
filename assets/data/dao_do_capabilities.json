@@ -176,9 +176,10 @@
         "value": 0
       },
       "params": {
-        "chance": 0.3
+        "chance": 0.3,
+        "talisman_keep_pct": 30
       },
-      "desc": "30% chance a used talisman is not consumed."
+      "desc": "+30 talisman preservation (dampened chance a used talisman is not consumed)."
     },
     {
       "id": 14,

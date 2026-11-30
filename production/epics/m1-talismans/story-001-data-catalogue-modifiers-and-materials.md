@@ -1,7 +1,7 @@
 # Story 001: Talisman Data Catalogue, 8 R2–R4 Materials Sourcing & Stat Modifiers
 
 > **Epic**: Talismans (Phù Lục / Phù Đạo)
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Feature
 > **Type**: Config/Data
 > **Estimate**: M
@@ -32,9 +32,9 @@
 
 *From GDD `design/gdd/talismans.md`, scoped to this story:*
 
-- [ ] **AC-1 (`crafting_talismans.json` Schema, 12 Starter Templates, & Formula J / Art / Ward Lint Verification — `AC-TL-03b`, `AC-TL-06a`, `AC-TL-06b`)**: `assets/data/crafting_talismans.json` (`schema_version >= 1`) defines all top-level F1–F7 and `phu_bao` parameters (`V_mat_talisman = [10, 55, 300, 1600, 9000]`, `min_rarity = [1, 2, 3, 4, 4]`, `talisman_value_scale = [1, 6, 35, 200, 1200]`, `min_level_by_tier = [0, 2, 4, 6, 8]`, `xp_base = [25, 50, 100, 180, 280]`, `prep_base_pts = [12, 16, 20, 25, 30]`, `ink_frac = 0.625`, `phu_bao_ink_frac = 1.25`, `min_ink_mult = 0.50`, `talisman_equiv_cost_share = 0.05`, `base_stock = 3`, `keep_half_k = 100.0`, `phu_bao` block with `charges = 3`, `seasons = [2, 3, 4]`, `base_M = [45.0, 62.0, 80.0]`, `pb_blood_ratio = 0.50`, and pattern base values `[150, 600, 2400, 9000]` / `[2400, 6000, 12000]`) plus all 12 starter templates (`hoa_cau`, `kim_cuong`, `thanh_tam`, `liet_hoa_phu`, `canh_kim_phu`, `doc_sat_phu`, `thiet_cot_phu`, `huyen_thuan_phu`, `than_hanh`, `an_than`, `suc_dia`, `pha_canh` with `market_shelved: false`). Load-time data lint passes: every template satisfies Formula J (`sr_fin = 0.60, bm_raw = 1.10`: baseline `< 1.0`, infinite asymptote `< 2.0` for normal templates, `<= 0.425` for `pha_canh`, `<= 0.419` for *Phù Bảo*; at `sr_fin = 0.792` all infinite asymptotes `< 2.5`), shelved fixed utilities satisfy `draw_cost(0.80) <= 1.50 * base_value` both nominally and with quantized real materials, `hoa_cau` (`c_art = 2.60`, `cd = 3.0 s`) passes Talisman Art Lint (`<= 2.70`, while `c_art = 2.71` fails lint), and `kim_cuong` (`s_tal = 4.5`) passes Talisman Ward Lint (`0.1731 <= 0.1905` and `3.462 <= 3.8125` at `κ_equiv = 0.05`).
-- [ ] **AC-2 (8 R2–R4 Prerequisite Materials Continent 11 `S_own > 0` Sourcing, `talisman_altar`, & Item Kinds — `AC-TL-04`, `AC-TL-14a`, `AC-TL-14b`)**: All 8 R2–R4 prerequisite materials (`yeu_dan`, `han_ngoc`, `xich_dong`, `linh_moc_tam`, `huyen_hoang_thach`, `dia_hoa_tinh`, `loi_kich_moc`, `tu_kim_sa`) are verified present in `assets/data/items_materials.json` and `assets/data/map_resources.json` with valid rarity/element/value fields AND every one of the 8 yields positive regional own-supply `S_own > 0` across Continent 11 (`world_continent.json` / `MapProduction` / `WorldEconomy` initialization) so all 5 elements across Tiers `0..4` are craftable without `linh_thach_khoang`. `assets/data/map_works.json` registers layer-1 upkept work `talisman_altar` (`stat: "talisman_altar"`, `cost_lt: 800`, `cost_growth: 2.4`, `materials_per_level: 1`, `rarity_min: 2`, `material_elements: ["thuy", "moc"]`, `seasons_per_level: 0`, `upkeep: 12`, `fade_seasons: 2`). `ItemFactory` supports non-stacking `kind: "talisman_pattern"` (`rarity: 2..6`, `qty: 1`, `template_id`, `tier_hint`, `is_phu_bao_pattern`), tiered `kind: "talisman"` stacks (`stack_key = (kind, template, tier, quality=0, owner_id, bound, reserved, origin_market)`), and non-merging `is_phu_bao: true` instances (`rarity = tier + 2`, `charges = 3`, `max_charges = 3`, `sealed_art_id`, `sealed_element`, `sealed_l4_pts`, `maker_id`, `blind_auto_arm = true`).
-- [ ] **AC-3 (5 Finalized Modifier System Keys, Capability `#13` Migration, & Performance Budget — `AC-TL-07`, `AC-TL-14b`)**: `assets/data/character_stat_labels.json` and `StatSheet` register and finalize all five Modifier System talisman keys (`talisman_power_pct`, `talisman_keep_pct`, `talisman_stock`, `talisman_ink_pct`, `talisman_success` with op `D` dampened divider), returning itemized `Breakdown` entries without mutating frozen `GameData`. Đạo Đồ Capability `#13` (*Endless Talismans*, `assets/data/dao_do_capabilities.json`) grants `+30` to `talisman_keep_pct` inside `StatSheet.build()` Phase 6 (replacing the special-case `has_capability(13)` check in `talismans.gd`). Startup `DataRegistry` load + recursive `freeze()` stays `< 5 ms` and single `StatSheet.build()` stays `< 0.5 ms` (no per-frame performance impact expected — config loads once at startup and `StatSheet` is built on demand).
+- [x] **AC-1 (`crafting_talismans.json` Schema, 12 Starter Templates, & Formula J / Art / Ward Lint Verification — `AC-TL-03b`, `AC-TL-06a`, `AC-TL-06b`)**: `assets/data/crafting_talismans.json` (`schema_version >= 1`) defines all top-level F1–F7 and `phu_bao` parameters (`V_mat_talisman = [10, 55, 300, 1600, 9000]`, `min_rarity = [1, 2, 3, 4, 4]`, `talisman_value_scale = [1, 6, 35, 200, 1200]`, `min_level_by_tier = [0, 2, 4, 6, 8]`, `xp_base = [25, 50, 100, 180, 280]`, `prep_base_pts = [12, 16, 20, 25, 30]`, `ink_frac = 0.625`, `phu_bao_ink_frac = 1.25`, `min_ink_mult = 0.50`, `talisman_equiv_cost_share = 0.05`, `base_stock = 3`, `keep_half_k = 100.0`, `phu_bao` block with `charges = 3`, `seasons = [2, 3, 4]`, `base_M = [45.0, 62.0, 80.0]`, `pb_blood_ratio = 0.50`, and pattern base values `[150, 600, 2400, 9000]` / `[2400, 6000, 12000]`) plus all 12 starter templates (`hoa_cau`, `kim_cuong`, `thanh_tam`, `liet_hoa_phu`, `canh_kim_phu`, `doc_sat_phu`, `thiet_cot_phu`, `huyen_thuan_phu`, `than_hanh`, `an_than`, `suc_dia`, `pha_canh` with `market_shelved: false`). Load-time data lint passes: every template satisfies Formula J (`sr_fin = 0.60, bm_raw = 1.10`: baseline `< 1.0`, infinite asymptote `< 2.0` for normal templates, `<= 0.425` for `pha_canh`, `<= 0.419` for *Phù Bảo*; at `sr_fin = 0.792` all infinite asymptotes `< 2.5`), shelved fixed utilities satisfy `draw_cost(0.80) <= 1.50 * base_value` both nominally and with quantized real materials, `hoa_cau` (`c_art = 2.60`, `cd = 3.0 s`) passes Talisman Art Lint (`<= 2.70`, while `c_art = 2.71` fails lint), and `kim_cuong` (`s_tal = 4.5`) passes Talisman Ward Lint (`0.1731 <= 0.1905` and `3.462 <= 3.8125` at `κ_equiv = 0.05`).
+- [x] **AC-2 (8 R2–R4 Prerequisite Materials Continent 11 `S_own > 0` Sourcing, `talisman_altar`, & Item Kinds — `AC-TL-04`, `AC-TL-14a`, `AC-TL-14b`)**: All 8 R2–R4 prerequisite materials (`yeu_dan`, `han_ngoc`, `xich_dong`, `linh_moc_tam`, `huyen_hoang_thach`, `dia_hoa_tinh`, `loi_kich_moc`, `tu_kim_sa`) are verified present in `assets/data/items_materials.json` and `assets/data/map_resources.json` with valid rarity/element/value fields AND every one of the 8 yields positive regional own-supply `S_own > 0` across Continent 11 (`world_continent.json` / `MapProduction` / `WorldEconomy` initialization) so all 5 elements across Tiers `0..4` are craftable without `linh_thach_khoang`. `assets/data/map_works.json` registers layer-1 upkept work `talisman_altar` (`stat: "talisman_altar"`, `cost_lt: 800`, `cost_growth: 2.4`, `materials_per_level: 1`, `rarity_min: 2`, `material_elements: ["thuy", "moc"]`, `seasons_per_level: 0`, `upkeep: 12`, `fade_seasons: 2`). `ItemFactory` supports non-stacking `kind: "talisman_pattern"` (`rarity: 2..6`, `qty: 1`, `template_id`, `tier_hint`, `is_phu_bao_pattern`), tiered `kind: "talisman"` stacks (`stack_key = (kind, template, tier, quality=0, owner_id, bound, reserved, origin_market)`), and non-merging `is_phu_bao: true` instances (`rarity = tier + 2`, `charges = 3`, `max_charges = 3`, `sealed_art_id`, `sealed_element`, `sealed_l4_pts`, `maker_id`, `blind_auto_arm = true`).
+- [x] **AC-3 (5 Finalized Modifier System Keys, Capability `#13` Migration, & Performance Budget — `AC-TL-07`, `AC-TL-14b`)**: `assets/data/character_stat_labels.json` and `StatSheet` register and finalize all five Modifier System talisman keys (`talisman_power_pct`, `talisman_keep_pct`, `talisman_stock`, `talisman_ink_pct`, `talisman_success` with op `D` dampened divider), returning itemized `Breakdown` entries without mutating frozen `GameData`. Đạo Đồ Capability `#13` (*Endless Talismans*, `assets/data/dao_do_capabilities.json`) grants `+30` to `talisman_keep_pct` inside `StatSheet.build()` Phase 6 (replacing the special-case `has_capability(13)` check in `talismans.gd`). Startup `DataRegistry` load + recursive `freeze()` stays `< 5 ms` and single `StatSheet.build()` stays `< 0.5 ms` (no per-frame performance impact expected — config loads once at startup and `StatSheet` is built on demand).
 
 ---
 
@@ -67,15 +67,18 @@
 *The code and test files this story creates or changes. `/create-stories` lists the planned ones; `/dev-story` replaces the list with the files it changed; `/story-done` checks scope against it.*
 
 - `assets/data/crafting_talismans.json`
-- `assets/data/items_materials.json` (verified; updated only if Continent 11 `S_own > 0` audit reveals a gap)
-- `assets/data/map_resources.json` (verified; updated only if Continent 11 `S_own > 0` audit reveals a gap)
 - `assets/data/map_works.json`
+- `assets/data/items_rarity.json`
 - `assets/data/character_stat_labels.json`
 - `assets/data/dao_do_capabilities.json`
 - `src/gameplay/items/item_factory.gd`
+- `src/gameplay/items/item_rarity.gd`
+- `src/gameplay/economy/market.gd`
 - `src/gameplay/character/stat_sheet.gd`
 - `tests/unit/crafting/talisman_data_catalogue_test.gd` (new)
 - `production/qa/smoke-m1-talismans-data.md` (new — Config/Data smoke evidence)
+
+*(Verified unchanged: `assets/data/items_materials.json` and `assets/data/map_resources.json` already yielded Continent 11 `S_own > 0` for all 8 R2–R4 prerequisite materials.)*
 
 ---
 
@@ -107,9 +110,11 @@
 
 **Story Type**: Config/Data
 **Required evidence**:
-- Smoke check pass (`production/qa/smoke-m1-talismans-data.md`) verifying headless boot with `0` `DataRegistry` errors, plus automated unit/lint suite `tests/unit/crafting/talisman_data_catalogue_test.gd` passing under gdUnit4.
+- Smoke check pass (`production/qa/smoke-m1-talismans-data.md`) verifying headless boot (`--headless --quit-after 5`, exit code `0`, `0` `DataRegistry`/script errors), plus automated GdUnit4 verification:
+  - `tests/unit/crafting/talisman_data_catalogue_test.gd`: **5/5 PASSED** (`0 errors | 0 failures | 0 orphans`, `12s 324ms`, `reports/report_733/results.xml`)
+  - Regression batch (`talisman_data_catalogue_test.gd`, `refining_data_lint_test.gd`, `refining_grade_affix_blueprints_test.gd`, `tests/unit/items`, `tests/unit/character`): **20/20 suites, 197/197 test cases PASSED** (`0 errors | 0 failures | 0 orphans`, `3min 4s 669ms`, `reports/report_734/results.xml`)
 
-**Status**: [ ] Not yet created
+**Status**: [x] Verified (2026-11-30)
 
 ---
 

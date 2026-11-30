@@ -323,11 +323,27 @@ func artifact_blueprint(named_id: String, qty: int = 1, opts: Dictionary = {}) -
 	return rec
 
 
+## True iff [param item] is a stackable item kind (normal pills, materials, non-Phù-Bảo talismans,
+## and repeatable artifact blueprints). Non-merging instances ([code]is_phu_bao: true[/code] and
+## [code]talisman_pattern[/code]) always return false.
+static func is_stackable(item: Dictionary) -> bool:
+	var kind: String = str(item.get("kind", ""))
+	if bool(item.get("is_phu_bao", false)) or kind == "talisman_pattern":
+		return false
+	return kind in ["pill", "material", "talisman", "artifact_blueprint"]
+
+
 ## Canonical 8-key item stack key (item-database.md Formulas G, synced with market.md add_or_merge):
 ## [code][kind, template, quality, tier, grade, bound, reserved, origin_market][/code].
+## Returns an empty Array [code][][/code] for non-merging items ([code]is_phu_bao: true[/code]
+## Talisman Treasures and [code]talisman_pattern[/code] consumables) so two instances never share
+## a mergeable stack key.
 static func stack_key(item: Dictionary) -> Array:
+	var kind: String = str(item.get("kind", ""))
+	if bool(item.get("is_phu_bao", false)) or kind == "talisman_pattern":
+		return []
 	return [
-		str(item.get("kind", "")),
+		kind,
 		str(item.get("template", "")),
 		int(item.get("quality", 0)),
 		int(item.get("tier", 0)),
@@ -336,6 +352,19 @@ static func stack_key(item: Dictionary) -> Array:
 		bool(item.get("reserved", false)),
 		str(item.get("origin_market", "")),
 	]
+
+
+## True iff [param a] and [param b] are stackable records belonging to the same owner with identical
+## canonical 8-key [method stack_key]. Non-merging items (such as [code]is_phu_bao: true[/code]
+## instances or [code]talisman_pattern[/code] consumables) always return false.
+static func can_stack(a: Dictionary, b: Dictionary) -> bool:
+	if not is_stackable(a) or not is_stackable(b):
+		return false
+	if str(a.get("owner_id", "")) != str(b.get("owner_id", "")):
+		return false
+	var ka: Array = stack_key(a)
+	var kb: Array = stack_key(b)
+	return not ka.is_empty() and ka == kb
 
 
 ## Whether a source may make [param named_id] now (rule 20c): a repeatable template always; a unique one only while
@@ -508,10 +537,202 @@ func treasure(treasure_id: String) -> Dictionary:
 	return {"kind": "treasure", "template": treasure_id, "name": str(t.get("name", treasure_id)), "qty": 1, "owner_id": "", "value": int(t.get("base_value", 1))}
 
 
-## A stack of talismans (crafting_talismans.json).
-func talisman(talisman_id: String, qty: int) -> Dictionary:
+## Unit base value of a normal talisman of [param talisman_id] at [param tier] (design/gdd/talismans.md F2):
+## fixed-tier templates return [code]base_value[/code] directly; scaled templates return
+## [code]round_half_up(base_value * talisman_value_scale[tier])[/code].
+func talisman_unit_value(talisman_id: String, tier: int = 0) -> int:
+	var cfg: Dictionary = _gd.file("crafting_talismans")
 	var t: Dictionary = Talismans.def_of(_gd, talisman_id)
-	return {"kind": "talisman", "template": talisman_id, "name": str(t.get("name", talisman_id)), "qty": maxi(qty, 1), "owner_id": "", "value": int(t.get("base_value", 1))}
+	if t.is_empty():
+		return 1
+	var bv: float = float(t.get("base_value", 1))
+	if str(t.get("tier_mode", "scaled")) == "fixed":
+		return maxi(1, int(floor(bv + 0.5)))
+	var scales: Array = cfg.get("talisman_value_scale", [1, 6, 35, 200, 1200])
+	var idx: int = clampi(tier, 0, maxi(0, scales.size() - 1))
+	var sc: float = float(scales[idx]) if not scales.is_empty() else 1.0
+	return maxi(1, int(floor(bv * sc + 0.5)))
+
+
+## Assessed market value of a [code]talisman[/code] record (per unit for normal stacks, or
+## charge-proportioned value for [code]is_phu_bao: true[/code] instances).
+func talisman_value(item: Dictionary) -> int:
+	if bool(item.get("is_phu_bao", false)):
+		return phu_bao_value(item)
+	var tid: String = str(item.get("template", ""))
+	if not Talismans.def_of(_gd, tid).is_empty():
+		return talisman_unit_value(tid, int(item.get("tier", 0)))
+	return maxi(1, int(item.get("value", 1)))
+
+
+## A tiered stack of normal talismans (design/gdd/talismans.md Rule 6, Data Schema Contract).
+## Fixed-tier templates automatically resolve to their authored [code]fixed_tier[/code] regardless of
+## [param tier]; scaled templates default to tier 0 when [param tier] is negative.
+func talisman(
+	talisman_id: String,
+	qty: int = 1,
+	tier: int = -1,
+	origin_market: String = "",
+	bound: bool = false,
+	reserved: bool = false
+) -> Dictionary:
+	var t: Dictionary = Talismans.def_of(_gd, talisman_id)
+	var eff_tier: int = 0
+	if str(t.get("tier_mode", "scaled")) == "fixed" and t.get("fixed_tier", null) != null:
+		eff_tier = clampi(int(t.fixed_tier), 0, 4)
+	elif tier >= 0:
+		eff_tier = clampi(tier, 0, 4)
+	var unit_val: int = talisman_unit_value(talisman_id, eff_tier) if not t.is_empty() else maxi(1, int(t.get("base_value", 1)))
+	return {
+		"kind": "talisman",
+		"template": talisman_id,
+		"name": str(t.get("name", talisman_id)),
+		"tier": eff_tier,
+		"quality": 0,
+		"qty": maxi(qty, 1),
+		"owner_id": "",
+		"bound": bound,
+		"reserved": reserved,
+		"origin_market": origin_market,
+		"value": unit_val,
+	}
+
+
+## Market value of a [code]talisman_pattern[/code] item record (design/gdd/talismans.md Rule 6).
+func talisman_pattern_value(item: Dictionary) -> int:
+	var cfg: Dictionary = _gd.file("crafting_talismans")
+	if bool(item.get("is_phu_bao_pattern", false)):
+		var pb_vals: Array = cfg.get("phu_bao_pattern_values", [2400, 6000, 12000])
+		var pb_tier: int = clampi(int(item.get("tier_hint", 2)), 2, 4)
+		var pb_idx: int = clampi(pb_tier - 2, 0, maxi(0, pb_vals.size() - 1))
+		return maxi(1, int(pb_vals[pb_idx])) if not pb_vals.is_empty() else maxi(1, int(item.get("value", 1)))
+	var r_vals: Array = cfg.get("pattern_base_values_by_rarity", [150, 600, 2400, 9000])
+	var r: int = clampi(int(item.get("rarity", 2)), 2, 6)
+	var r_idx: int = clampi(r - 2, 0, maxi(0, r_vals.size() - 1))
+	return maxi(1, int(r_vals[r_idx])) if not r_vals.is_empty() else maxi(1, int(item.get("value", 1)))
+
+
+## Constructs a non-stacking consumable [code]talisman_pattern[/code] item record
+## (design/gdd/talismans.md Rule 6, Data Schema Contract). Enforces [code]qty == 1[/code] and
+## [code]rarity[/code] in [code]2..6[/code]; *Phù Bảo* patterns always compute [code]rarity = tier_hint + 2[/code]
+## for tiers [code]2..4[/code] and derive value from [code]crafting_talismans.json[/code].
+func talisman_pattern(
+	template_id: String,
+	tier_hint: int = 1,
+	is_phu_bao_pattern: bool = false,
+	opts: Dictionary = {}
+) -> Dictionary:
+	var cfg: Dictionary = _gd.file("crafting_talismans")
+	var eff_tier: int = clampi(tier_hint, 0, 4)
+	var r: int = 2
+	var val: int = 150
+	var pat_name: String = str(opts.get("name", ""))
+	if is_phu_bao_pattern:
+		var pb_min_r: int = int(cfg.get("phu_bao", {}).get("min_realm", 2))
+		eff_tier = clampi(tier_hint, pb_min_r, 4)
+		var pb_idx: int = clampi(eff_tier - 2, 0, 2)
+		var pb_rarities: Array = cfg.get("phu_bao_pattern_rarities", [4, 5, 6])
+		r = clampi(int(pb_rarities[clampi(pb_idx, 0, pb_rarities.size() - 1)]), 2, 6) if not pb_rarities.is_empty() else clampi(eff_tier + 2, 4, 6)
+		var pb_vals: Array = cfg.get("phu_bao_pattern_values", [2400, 6000, 12000])
+		val = maxi(1, int(pb_vals[clampi(pb_idx, 0, pb_vals.size() - 1)])) if not pb_vals.is_empty() else 2400
+		if pat_name == "":
+			pat_name = "Phù Bảo Đồ Phổ (T%d)" % eff_tier
+	else:
+		var t: Dictionary = Talismans.def_of(_gd, template_id)
+		if not t.is_empty() and str(t.get("tier_mode", "")) == "fixed" and t.get("fixed_tier", null) != null:
+			eff_tier = clampi(int(t.fixed_tier), 0, 4)
+		var default_r: int = clampi(eff_tier + 1, 2, 5)
+		r = clampi(int(opts.get("rarity", default_r)), 2, 6)
+		var r_vals: Array = cfg.get("pattern_base_values_by_rarity", [150, 600, 2400, 9000])
+		val = maxi(1, int(r_vals[clampi(r - 2, 0, r_vals.size() - 1)])) if not r_vals.is_empty() else 150
+		if pat_name == "":
+			var base_name: String = str(t.get("name", template_id)) if not t.is_empty() else template_id
+			pat_name = "%s Đồ Phổ" % base_name
+	return {
+		"kind": "talisman_pattern",
+		"name": pat_name,
+		"template_id": template_id,
+		"template": template_id,
+		"tier_hint": eff_tier,
+		"is_phu_bao_pattern": is_phu_bao_pattern,
+		"rarity": r,
+		"qty": 1,
+		"value": val,
+		"bound": bool(opts.get("bound", false)),
+		"reserved": bool(opts.get("reserved", false)),
+		"owner_id": str(opts.get("owner_id", "")),
+		"origin_market": str(opts.get("origin_market", "")),
+	}
+
+
+## Assessed market value of a [code]is_phu_bao: true[/code] Talisman Treasure record
+## (design/gdd/talismans.md F5: [code]round_half_up(full_value * charges / max(1, max_charges))[/code]).
+func phu_bao_value(item: Dictionary) -> int:
+	var cfg: Dictionary = _gd.file("crafting_talismans")
+	var pb_cfg: Dictionary = cfg.get("phu_bao", {})
+	var max_ch: int = maxi(1, int(item.get("max_charges", int(pb_cfg.get("charges", 3)))))
+	var ch: int = clampi(int(item.get("charges", max_ch)), 0, max_ch)
+	if ch <= 0:
+		return 0
+	var full_v: float = float(item.get("v_q0", 0))
+	if full_v <= 0.0:
+		var tier: int = clampi(int(item.get("tier", 2)), 2, 4)
+		var scales: Array = cfg.get("talisman_value_scale", [1, 6, 35, 200, 1200])
+		var sc: float = float(scales[clampi(tier, 0, maxi(0, scales.size() - 1))]) if not scales.is_empty() else 35.0
+		var unit_v: float = floor(float(pb_cfg.get("base_value", 60)) * sc + 0.5)
+		full_v = unit_v * float(max_ch)
+	return maxi(1, int(floor(full_v * float(ch) / float(max_ch) + 0.5)))
+
+
+## Constructs a non-merging [code]is_phu_bao: true[/code] Talisman Treasure (*Phù Bảo*) record
+## (design/gdd/talismans.md Rule 5d, F5). Enforces [code]tier[/code] in [code]2..4[/code],
+## [code]rarity = tier + 2[/code] ([code]4..6[/code]), [code]charges = max_charges = 3[/code] by default,
+## [code]blind_auto_arm = true[/code], and [code]qty = 1[/code].
+func phu_bao(
+	tier: int,
+	sealed_art_id: String,
+	sealed_element: String = "",
+	sealed_l4_pts: int = -1,
+	maker_id: String = "",
+	opts: Dictionary = {}
+) -> Dictionary:
+	var cfg: Dictionary = _gd.file("crafting_talismans")
+	var pb_cfg: Dictionary = cfg.get("phu_bao", {})
+	var min_r: int = int(pb_cfg.get("min_realm", 2))
+	var eff_tier: int = clampi(tier, min_r, 4)
+	var max_ch: int = maxi(1, int(pb_cfg.get("charges", 3)))
+	var ch: int = clampi(int(opts.get("charges", max_ch)), 0, max_ch)
+	var l4_pts: int = int(pb_cfg.get("default_loot_l4_pts", 15)) if sealed_l4_pts < 0 else sealed_l4_pts
+	var scales: Array = cfg.get("talisman_value_scale", [1, 6, 35, 200, 1200])
+	var sc: float = float(scales[clampi(eff_tier, 0, maxi(0, scales.size() - 1))]) if not scales.is_empty() else 35.0
+	var unit_v: int = maxi(1, int(floor(float(pb_cfg.get("base_value", 60)) * sc + 0.5)))
+	var full_v: int = unit_v * max_ch
+	var assessed_v: int = 0 if ch <= 0 else maxi(1, int(floor(float(full_v) * float(ch) / float(max_ch) + 0.5)))
+	var pb_name: String = str(opts.get("name", "Phù Bảo: %s" % sealed_art_id))
+	return {
+		"kind": "talisman",
+		"is_phu_bao": true,
+		"template": str(opts.get("template", "phu_bao")),
+		"name": pb_name,
+		"tier": eff_tier,
+		"rarity": eff_tier + 2,
+		"quality": 0,
+		"qty": 1,
+		"charges": ch,
+		"max_charges": max_ch,
+		"sealed_art_id": sealed_art_id,
+		"sealed_element": sealed_element,
+		"sealed_l4_pts": l4_pts,
+		"maker_id": maker_id,
+		"blind_auto_arm": bool(opts.get("blind_auto_arm", true)),
+		"default_guard": str(opts.get("default_guard", "own_health_pct <= 50")),
+		"v_q0": full_v,
+		"value": assessed_v,
+		"bound": bool(opts.get("bound", false)),
+		"reserved": bool(opts.get("reserved", false)),
+		"owner_id": str(opts.get("owner_id", "")),
+		"origin_market": str(opts.get("origin_market", "")),
+	}
 
 
 ## Random material up to a rarity, optionally matching an element.
@@ -534,6 +755,10 @@ func value_of(item: Dictionary) -> int:
 			return pill_value(item)
 		"artifact_blueprint":
 			return blueprint_value(item)
+		"talisman":
+			return talisman_value(item)
+		"talisman_pattern":
+			return talisman_pattern_value(item)
 		_:
 			return int(item.get("value", 1))
 
@@ -602,7 +827,18 @@ func describe(item: Dictionary) -> String:
 		"treasure":
 			return "%s — %s" % [item.name, str(_gd.treasure(str(item.template)).get("desc", ""))]
 		"talisman":
+			if bool(item.get("is_phu_bao", false)):
+				return "%s [Phù Bảo T%d, %d/%d] %s" % [
+					str(item.get("name", "Phù Bảo")),
+					int(item.get("tier", 2)),
+					int(item.get("charges", 3)),
+					int(item.get("max_charges", 3)),
+					str(item.get("sealed_art_id", "")),
+				]
 			return "%s x%d — %s" % [item.name, int(item.qty), str(Talismans.def_of(_gd, str(item.template)).get("desc", ""))]
+		"talisman_pattern":
+			var kind_tag: String = "Phù Bảo" if bool(item.get("is_phu_bao_pattern", false)) else "Phù Lục Đồ"
+			return "%s (%s, T%d)" % [str(item.get("name", item.get("template_id", "?"))), kind_tag, int(item.get("tier_hint", 1))]
 		"artifact_blueprint":
 			return "%s x%d (%s)" % [str(item.get("name", item.get("template", "?"))), int(item.get("qty", 1)), _gd.artifact_grade(int(item.get("grade", 1))).name]
 	return str(item.get("name", "?"))

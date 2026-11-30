@@ -368,8 +368,28 @@
       "unit": "pct",
       "fight_only": true
     },
+    "talisman_altar": {
+      "name": "phù án level",
+      "unit": "flat"
+    },
+    "talisman_ink_pct": {
+      "name": "talisman ink cost",
+      "unit": "pct"
+    },
+    "talisman_keep_pct": {
+      "name": "talisman preservation",
+      "unit": "pct"
+    },
     "talisman_power_pct": {
       "name": "talisman power",
+      "unit": "pct"
+    },
+    "talisman_stock": {
+      "name": "talisman fight stock",
+      "unit": "flat"
+    },
+    "talisman_success": {
+      "name": "phù lục success",
       "unit": "pct"
     },
     "taming_chance": {
@@ -454,7 +474,12 @@
     "stack_grant": 0.01,
     "status_duration_pct": 0.01,
     "status_resist_pct": 0.01,
+    "talisman_altar": 1,
+    "talisman_ink_pct": 0.01,
+    "talisman_keep_pct": 0.1,
     "talisman_power_pct": 0.01,
+    "talisman_stock": 1,
+    "talisman_success": 0.1,
     "taming_chance": 0.01,
     "timer_resist_pct": 0.01,
     "ward_bill_pct": 0.01,

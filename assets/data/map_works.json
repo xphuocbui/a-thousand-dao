@@ -137,6 +137,24 @@
       "seasons_per_level": 0,
       "upkeep": 15,
       "fade_seasons": 2
+    },
+    "talisman_altar": {
+      "name": "Phù Án",
+      "layer": 1,
+      "kind": "upkept",
+      "stat": "talisman_altar",
+      "per_level": 1.0,
+      "material_elements": [
+        "thuy",
+        "moc"
+      ],
+      "cost_lt": 800,
+      "cost_growth": 2.4,
+      "materials_per_level": 1,
+      "rarity_min": 2,
+      "seasons_per_level": 0,
+      "upkeep": 12,
+      "fade_seasons": 2
     }
   },
   "caps": {},

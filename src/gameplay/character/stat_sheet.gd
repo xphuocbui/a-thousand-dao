@@ -338,12 +338,16 @@ func _add_tree_effect_from_list(held_fx: Array) -> void:
 			add_mod("Đạo Đồ: %s" % name, str(f.key), total(str(f.from)) * float(f.factor), KIND_TREE)
 
 
-## Capabilities hosted by this sheet: #4 and #25 (rules 17-18).
+## Capabilities hosted by this sheet: #2, #4, #13, and #25 (rules 17-18; talismans.md Rule 7).
 func _add_capability_mods(c: Character) -> void:
 	if c.has_capability(2):
 		add_mod("Thần Thức Phân Hóa", "than_thuc_pct", float(_gd.capability(2).params.than_thuc_pct))
 	if c.has_capability(4) and int(roundf(c.vitality * 1000.0)) < 300:
 		add_mod("Huyết Ngự Linh", "attack_pct", -20.0)
+	if c.has_capability(13):
+		var cap13: Dictionary = _gd.capability(13)
+		var keep_pts: float = float(cap13.get("params", {}).get("talisman_keep_pct", 30.0))
+		add_mod(str(cap13.get("name", "Phù Lục Bất Tận")), "talisman_keep_pct", keep_pts)
 	if c.has_capability(25):
 		var hd: Dictionary = _gd.attributes().derived.heart_demon_strength
 		add_mod("Tâm Ma Hóa Lực", "qi_deviation_pct", float(hd.deviation_pct))
@@ -507,6 +511,18 @@ func other_breakthrough() -> float:
 ## Individual modifiers for a stat.
 func sources(stat: String) -> Array:
 	return _mods.get(stat, [])
+
+
+## Itemized [Breakdown] of every modifier contributing to [param stat] on this sheet.
+## Preserves signed unclamped totals for downstream formulas (such as [code]talisman_success[/code],
+## [code]talisman_keep_pct[/code], and [code]talisman_ink_pct[/code]) without mutating [GameData].
+func explain(stat: String, label: String = "") -> Breakdown:
+	var title: String = label if label != "" else (_gd.stat_name(stat) if _gd != null else stat)
+	var b := Breakdown.new(title)
+	b.base("Base", 0.0)
+	for m in sources(stat):
+		b.add(str(m.source), float(m.value))
+	return b
 
 
 ## True if any source grants a positive flag-style stat (e.g. "single_artifact").

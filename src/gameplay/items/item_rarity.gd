@@ -34,7 +34,21 @@ static func of(gd: GameData, item: Dictionary) -> int:
 				if price > float(edge):
 					rank += 1
 		"talisman":
-			rank = int(_talisman(gd, str(item.get("template", ""))).get("material_rarity", 1))
+			if bool(item.get("is_phu_bao", false)):
+				rank = clampi(int(item.get("tier", 2)), 2, 4) + 1
+			elif item.has("tier"):
+				rank = clampi(int(item.get("tier", 0)), 0, 4)
+			else:
+				var td: Dictionary = _talisman(gd, str(item.get("template", "")))
+				if str(td.get("tier_mode", "")) == "fixed" and td.get("fixed_tier", null) != null:
+					rank = clampi(int(td.fixed_tier), 0, 4)
+				else:
+					rank = clampi(int(td.get("material_rarity", 1)) - 1, 0, 4)
+		"talisman_pattern":
+			var pat_r: int = int(item.get("rarity", 2))
+			if bool(item.get("is_phu_bao_pattern", false)):
+				pat_r = clampi(int(item.get("tier_hint", 2)), 2, 4) + 2
+			return clampi(pat_r + int(cfg.kind_offset.get(kind, 0)), 2, int(cfg.rarity_max))
 		"treasure":
 			rank = int(_treasure(gd, str(item.get("template", ""))).get("rarity", 4))
 	return clampi(rank + int(cfg.kind_offset.get(kind, 0)), 1, int(cfg.rarity_max))
