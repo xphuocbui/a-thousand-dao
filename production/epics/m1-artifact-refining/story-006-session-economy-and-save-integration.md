@@ -1,7 +1,7 @@
 # Story 006: Session Actions, `GameQuery` Facade, `MoneyLedger` Conservation & `SAVE_VERSION = 3` Persistence
 
 > **Epic**: Artifact Refining (Luyện Chế Pháp Bảo) (`m1-artifact-refining`)
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Feature
 > **Type**: Integration
 > **Estimate**: L
@@ -32,9 +32,9 @@
 
 *From GDD `design/gdd/artifact-refining.md` (`AC-AR-13b`, `AC-AR-15`, `AC-AR-16`, Rules 2, 5–11) & `design/ux/refining-window.md` Sections 8–9, scoped to this story:*
 
-- [ ] **AC-1 (`GameSession` actions, `Discard / Relinquish`, & `ADR-0006` pure-peek `GameQuery` facade — `AC-AR-16`)**: `GameSession` exposes all 1-season refining actions (`custom_forge`, `named_forge`, `tier_raise`, `commission_tier_raise`, `temper_affixes`, `elevate_grade`, `attune_natal`, each running `_pass_season("")` on execution and refreshing ratings when equipped gear changes), 0-season `learn_blueprint(item_id)` (refused on `event_waiting`, allowed at `< 50%` focus), and `0`-LT `discard_bound_artifact(item_id)` restricted strictly to `kind == "artifact" && bound == true` (refusing non-artifact/quest tokens, active quest targets with `"Required by active quest"`, and `event_waiting`, destroying the item on confirm, resetting Natal bond if attuned, and starting `unique_return_years = 50` if `unique == true`); `GameQuery` exposes stateless `refining_view(session)`, `refining_preview(session, cfg)`, and `refining_autofill(session, cfg)` returning deep copies (`duplicate(true)`) memoized in `session._read_cache` by `state_revision`, leaving `session.to_dict()` and `session.rng` byte-identical before and after every read (`<= 50 ms` headless view, `<= 16 ms` preview).
-- [ ] **AC-2 (Formula I `origin_market`, `MoneyLedger` Formula H conservation `|gap| < 1e-6`, `CraftEconomy` `v_mat[t]` migration, `WorldMoney.season` step 4b, & `AC-RE-51` calibration — `AC-AR-15`)**: Formula I `origin_market` inherits strictly over `V_struct` (ignoring a higher-value low-rarity catalyst `"mkt_bad"` in favor of structural `"mkt_a"`; tied max-value structural stacks from `"mkt_a"` + `"mkt_b"` crafted in `"mkt_c"` yield `"mkt_c"`, shared `"mkt_a"` yields `"mkt_a"`, no local market yields lexicographical `"mkt_a"`); player refining fuel (on-continent AND off-continent `db.count(WorldEconomy.TABLE) == 0`), `earth_fire_furnace` build/raise/upkeep (`cave-abode.md` Rule 14), and Master Commission `1.0×` base fuel route exclusively via `MoneyLedger.player_pay(db, c, "", amount, "burn_craft")`; Master Commission `0.5×` fee routes via `player_pay(..., payee, fee, "refining_commission")` for held (`"sect:<holder_id>"`) and unheld in-market (`"pool:<sect_id>"`) seats, and explicitly via `MoneyLedger.player_pay(db, c, "", fee, "burn_craft")` for on-continent unheld off-market (`market_sect_of == ""`) or off-continent seats (never `"pool:"` under `"refining_commission"`); `CraftEconomy._build_specs()` reads `v_mat[ti]` and `min_rarity[ti]` from `crafting_refining.json` v2 (bridging `refine_0..4 → artifact2..6`); `WorldMoney.season` runs step 4b immediately after `_baskets` burning `Σ (float(m.crafted[cid].get("out", 0.0)) / max(0.1, ps_m)) * base_fuel_rate` from `"pool:<sect_id>"` clamped to pool balance (`AC-RE-29`); `MoneyLedger.season_check().gap` holds `|gap| < 1e-6` with zero negative pools; and `WorldEconomy._calibrate()` (`AC-RE-51`) passes with `v_mat[t]`, the 8 new R2–R4 materials, and `beast2`.
-- [ ] **AC-3 (Multi-season Step 9b, `succeed_heir()` lazy-to-ticked handoff, `SAVE_VERSION = 3` round-trip, & legacy `nurtured_id` migration — `AC-AR-13b`, `AC-AR-16`)**: Active Natal Treasure increments `natal_seasons` across every elapsed season of `closed_door`, `cultivate(N)`, and `travel` (and adds `0` during rebirth `_advance_world_only`); `GameSession.succeed_heir(heir_id)` materializes Core Formation+ NPC heir lazy fields before player control begins (`heir.natal_seasons = heir.natal_base_seasons` if `natal_paused` else `natal_seasons_eff(heir, season_index())` — e.g. `base=400, anchor=4800, now=4840 → 440` active or `400` paused — resetting `natal_base_seasons = 0` and `natal_anchor_season = -1` so the next Step 9b ticks `440 → 441` cleanly); saving and reloading under `SAVE_VERSION = 3` restores `known_blueprints`, `bound: true` Tier-Raised artifacts, Level 2 `earth_fire_furnace`, and Natal state identically in **both** `natal_paused = false` (`natal_seasons = 12`) AND `natal_paused = true` (`natal_seasons = 12`); and loading a pre-migration save with `nurtured_id` + `nurture_years = 10` on an owned, equipped item migrates to `natal_item_id = nurtured_id`, `natal_seasons = 40`, `natal_paused = false`, clears legacy keys, clamps corrupted negative `nurture_years = -3` to `0`, and sanitizes orphaned `nurtured_id` or `natal_item_id` (missing, unowned, or unequipped) to `""` / `0` / `false` with `+0` `heart_demon` and a load warning log.
+- [x] **AC-1 (`GameSession` actions, `Discard / Relinquish`, & `ADR-0006` pure-peek `GameQuery` facade — `AC-AR-16`)**: `GameSession` exposes all 1-season refining actions (`custom_forge`, `named_forge`, `tier_raise`, `commission_tier_raise`, `temper_affixes`, `elevate_grade`, `attune_natal`, each running `_pass_season("")` on execution and refreshing ratings when equipped gear changes), 0-season `learn_blueprint(item_id)` (refused on `event_waiting`, allowed at `< 50%` focus), and `0`-LT `discard_bound_artifact(item_id)` restricted strictly to `kind == "artifact" && bound == true` (refusing non-artifact/quest tokens, active quest targets with `"Required by active quest"`, and `event_waiting`, destroying the item on confirm, resetting Natal bond if attuned, and starting `unique_return_years = 50` if `unique == true`); `GameQuery` exposes stateless `refining_view(session)`, `refining_preview(session, cfg)`, and `refining_autofill(session, cfg)` returning deep copies (`duplicate(true)`) memoized in `session._read_cache` by `state_revision`, leaving `session.to_dict()` and `session.rng` byte-identical before and after every read (`<= 50 ms` headless view, `<= 16 ms` preview).
+- [x] **AC-2 (Formula I `origin_market`, `MoneyLedger` Formula H conservation `|gap| < 1e-6`, `CraftEconomy` `v_mat[t]` migration, `WorldMoney.season` step 4b, & `AC-RE-51` calibration — `AC-AR-15`)**: Formula I `origin_market` inherits strictly over `V_struct` (ignoring a higher-value low-rarity catalyst `"mkt_bad"` in favor of structural `"mkt_a"`; tied max-value structural stacks from `"mkt_a"` + `"mkt_b"` crafted in `"mkt_c"` yield `"mkt_c"`, shared `"mkt_a"` yields `"mkt_a"`, no local market yields lexicographical `"mkt_a"`); player refining fuel (on-continent AND off-continent `db.count(WorldEconomy.TABLE) == 0`), `earth_fire_furnace` build/raise/upkeep (`cave-abode.md` Rule 14), and Master Commission `1.0×` base fuel route exclusively via `MoneyLedger.player_pay(db, c, "", amount, "burn_craft")`; Master Commission `0.5×` fee routes via `player_pay(..., payee, fee, "refining_commission")` for held (`"sect:<holder_id>"`) and unheld in-market (`"pool:<sect_id>"`) seats, and explicitly via `MoneyLedger.player_pay(db, c, "", fee, "burn_craft")` for on-continent unheld off-market (`market_sect_of == ""`) or off-continent seats (never `"pool:"` under `"refining_commission"`); `CraftEconomy._build_specs()` reads `v_mat[ti]` and `min_rarity[ti]` from `crafting_refining.json` v2 (bridging `refine_0..4 → artifact2..6`); `WorldMoney.season` runs step 4b immediately after `_baskets` burning `Σ (float(m.crafted[cid].get("out", 0.0)) / max(0.1, ps_m)) * base_fuel_rate` from `"pool:<sect_id>"` clamped to pool balance (`AC-RE-29`); `MoneyLedger.season_check().gap` holds `|gap| < 1e-6` with zero negative pools; and `WorldEconomy._calibrate()` (`AC-RE-51`) passes with `v_mat[t]`, the 8 new R2–R4 materials, and `beast2`.
+- [x] **AC-3 (Multi-season Step 9b, `succeed_heir()` lazy-to-ticked handoff, `SAVE_VERSION = 3` round-trip, & legacy `nurtured_id` migration — `AC-AR-13b`, `AC-AR-16`)**: Active Natal Treasure increments `natal_seasons` across every elapsed season of `closed_door`, `cultivate(N)`, and `travel` (and adds `0` during rebirth `_advance_world_only`); `GameSession.succeed_heir(heir_id)` materializes Core Formation+ NPC heir lazy fields before player control begins (`heir.natal_seasons = heir.natal_base_seasons` if `natal_paused` else `natal_seasons_eff(heir, season_index())` — e.g. `base=400, anchor=4800, now=4840 → 440` active or `400` paused — resetting `natal_base_seasons = 0` and `natal_anchor_season = -1` so the next Step 9b ticks `440 → 441` cleanly); saving and reloading under `SAVE_VERSION = 3` restores `known_blueprints`, `bound: true` Tier-Raised artifacts, Level 2 `earth_fire_furnace`, and Natal state identically in **both** `natal_paused = false` (`natal_seasons = 12`) AND `natal_paused = true` (`natal_seasons = 12`); and loading a pre-migration save with `nurtured_id` + `nurture_years = 10` on an owned, equipped item migrates to `natal_item_id = nurtured_id`, `natal_seasons = 40`, `natal_paused = false`, clears legacy keys, clamps corrupted negative `nurture_years = -3` to `0`, and sanitizes orphaned `nurtured_id` or `natal_item_id` (missing, unowned, or unequipped) to `""` / `0` / `false` with `+0` `heart_demon` and a load warning log.
 
 ---
 
@@ -70,14 +70,12 @@
 - `src/gameplay/session/game_session.gd`
 - `src/gameplay/session/game_query.gd`
 - `src/gameplay/crafting/refinery.gd`
-- `src/gameplay/economy/craft_economy.gd`
 - `src/gameplay/economy/world_money.gd`
-- `src/gameplay/economy/world_economy.gd`
-- `src/gameplay/economy/money_ledger.gd` (verification; edit only if needed for `"refining_commission"` / `"burn_craft"` helper symmetry)
 - `src/gameplay/economy/market.gd`
-- `src/gameplay/world/map_works.gd`
 - `src/gameplay/world/cave_abode.gd`
+- `src/gameplay/combat/ranking/rating_service.gd`
 - `tests/integration/crafting/refining_session_economy_save_test.gd` (new)
+- *(Verified already compliant without edits: `src/gameplay/economy/craft_economy.gd`, `src/gameplay/economy/world_economy.gd`, `src/gameplay/economy/money_ledger.gd`, `src/gameplay/world/map_works.gd`)*
 
 ---
 
@@ -111,7 +109,21 @@
 **Required evidence**:
 - Integration: `tests/integration/crafting/refining_session_economy_save_test.gd` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Passed (GdUnit4 headless, Godot 4.7.1, 0 errors, 0 failures, 0 orphans):
+- `tests/integration/crafting/refining_session_economy_save_test.gd`: **9/9 PASSED** (`GameQuery.refining_view = 32.06 ms` ≤ 50 ms, `GameQuery.refining_preview = 3.08 ms` ≤ 16 ms on 201-item inventory)
+- `tests/unit/crafting/refining_natal_bond_test.gd`: **11/11 PASSED**
+- `tests/unit/crafting/refining_data_lint_test.gd`: **6/6 PASSED**
+- `tests/unit/crafting/refining_economy_invariants_test.gd`: **3/3 PASSED**
+- `tests/unit/crafting/refining_grade_affix_blueprints_test.gd`: **4/4 PASSED**
+- `tests/unit/crafting/refining_success_fuel_knapsack_test.gd`: **5/5 PASSED**
+- `tests/unit/crafting/refining_upgrade_commission_temper_test.gd`: **3/3 PASSED**
+- `tests/unit/economy/money_ledger_test.gd`: **5/5 PASSED**
+- `tests/unit/economy/world_economy_test.gd`: **6/6 PASSED**
+- `tests/unit/economy/market_shop_test.gd`: **8/8 PASSED**
+- `tests/integration/economy/money_conservation_test.gd`: **1/1 PASSED**
+- `tests/unit/session/save_load_hardening_test.gd`: **9/9 PASSED**
+- `tests/unit/session/session_reads_test.gd`: **23/23 PASSED**
+- `tests/unit/ranking/rating_workers_test.gd`: **6/6 PASSED**
 
 ---
 

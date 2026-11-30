@@ -446,6 +446,8 @@ func sell(c: Character, sheet: StatSheet, place_id: String, item_id: String) -> 
 		item["qty"] = int(item.qty) - 1
 	else:
 		_db.remove("items", item_id)
+		if c.natal_item_id == item_id:
+			Refinery.handle_natal_item_removed(_gd, c, item_id, false)
 	return {"ok": true, "message": "Sold %s for %d linh thạch." % [item.name, price]}
 
 

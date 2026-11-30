@@ -109,6 +109,10 @@ var co_duyen_used: Dictionary = {}
 ## Events of the running action (a breakthrough, the end of the life), handed back by [method run] in its result
 ## (ADR-0006 decision 7). Not saved.
 var _events: Array = []
+## Monotonic ephemeral state revision incremented on mutating actions (ADR-0006). Not saved.
+var state_revision: int = 0
+## Ephemeral read-query memoization cache keyed by [member state_revision] (ADR-0006). Not saved.
+var _read_cache: Dictionary = {}
 var epitaph_text: String = ""
 ## What the player knows of the map: known tiles and places, clues, finds (Travel & Map rule 14; null in an old world).
 var knowledge: MapKnowledge = null
@@ -290,6 +294,7 @@ func new_game(seed_v: int, spec: Dictionary) -> Dictionary:
 				tal["owner_id"] = player.id
 				db.add("items", tal)
 	sync_player()
+	_bump_state_revision()
 	_codex_note_player_variants()
 	var rated: Dictionary = {}
 	if ratings_on():   # Power Rankings rule 16, while the game loads
@@ -454,7 +459,17 @@ func sync_player() -> void:
 		rec["death_year"] = old.death_year
 	if old.has("cast_key"):
 		rec["cast_key"] = old.cast_key
+	if old.has("natal_base_seasons"):
+		rec["natal_base_seasons"] = int(old.natal_base_seasons)
+	if old.has("natal_anchor_season"):
+		rec["natal_anchor_season"] = int(old.natal_anchor_season)
 	db.put("people", rec)
+
+
+## Bumps [member state_revision] and clears ephemeral [member _read_cache] (ADR-0006).
+func _bump_state_revision() -> void:
+	state_revision += 1
+	_read_cache.clear()
 
 
 ## Fresh stat sheet for the player.
@@ -777,6 +792,7 @@ func _pass_season(mode: String, travel_share: float = -1.0) -> Dictionary:
 		_end_life("Thọ nguyên cạn kiệt ở tuổi %d" % int(player.age))
 		out.died = true
 	sync_player()
+	_bump_state_revision()
 	return out
 
 
@@ -1833,17 +1849,129 @@ func craft(recipe_id: String, extra_recipe_id: String = "") -> Dictionary:
 	return {"ok": true, "lines": lines}
 
 
-## Luyện khí: refines a pháp bảo of [param base_id] at [param tier] (-1 = own realm). One season.
+func _normalize_refining_opts(opts: Dictionary) -> Dictionary:
+	var out: Dictionary = opts.duplicate(true)
+	if out.has("mats") and not out.has("materials"):
+		var norm_mats: Array = []
+		var raw_mats: Variant = out["mats"]
+		if raw_mats is Array:
+			for m in raw_mats as Array:
+				if m is Dictionary:
+					var md: Dictionary = m as Dictionary
+					norm_mats.append({
+						"id": str(md.get("id", md.get("item_id", ""))),
+						"take": int(md.get("take", md.get("qty", 0))),
+					})
+		out["materials"] = norm_mats
+	if out.has("bound_mode") and not out.has("bound"):
+		var bm: Variant = out["bound_mode"]
+		if bm is bool:
+			out["bound"] = bool(bm)
+		else:
+			out["bound"] = str(bm).strip_edges().to_lower() in ["personal", "bound", "true", "1"]
+	out["event_waiting"] = false
+	out["pending_mercy"] = false
+	out["season_time_used"] = season_time_used
+	return out
+
+
+func _guard_refining_event() -> Dictionary:
+	var g: Dictionary = _guard(false)
+	if not bool(g.ok):
+		return g
+	if has_pending_event():
+		return {
+			"ok": false,
+			"code": "event_waiting",
+			"reason": "event_waiting",
+			"lines": ["An event is waiting: '%s'. Use 'event' to read it and 'choose <n>'." % str(pending_event.get("title", "event"))],
+		}
+	if has_pending_mercy():
+		return {
+			"ok": false,
+			"code": "event_waiting",
+			"reason": "event_waiting",
+			"lines": ["An event is waiting: '%s' (Mercy decision). Use 'choose_mercy' to spare or kill." % str(pending_mercy.get("title", "duel"))],
+		}
+	return {"ok": true, "lines": []}
+
+
+func _artifact_snapshot(item_id: String) -> Dictionary:
+	var it: Dictionary = db.get_record("items", item_id) if (db != null and item_id != "") else {}
+	if it.is_empty():
+		return {}
+	return {
+		"tier": int(it.get("tier", 0)),
+		"grade": int(it.get("grade", 0)),
+		"attack": float(it.get("attack", 0.0)),
+		"defense": float(it.get("defense", 0.0)),
+		"value": int(items.value_of(it)),
+		"bound": bool(it.get("bound", false)),
+		"affixes": Array(it.get("affixes", [])).duplicate(true),
+	}
+
+
+func _is_item_required_by_active_quest(item_id: String, item: Dictionary) -> bool:
+	if db == null or player == null or item_id == "":
+		return false
+	var named_id: String = str(item.get("named", ""))
+	var active_qs: Array = quests.active_quests(player.id) if quests != null else db.find("quests", func(q):
+		return str(q.get("owner_id", "")) == player.id and str(q.get("state", "")) in ["active", "orphaned"]
+	)
+	for raw_q in active_qs:
+		if not (raw_q is Dictionary):
+			continue
+		var q: Dictionary = raw_q as Dictionary
+		if str(q.get("item_id", "")) == item_id or str(q.get("unique_item_id", "")) == item_id or str(q.get("target_item_id", "")) == item_id:
+			return true
+		var slots_v: Variant = q.get("slots", null)
+		if slots_v is Dictionary:
+			for sv in (slots_v as Dictionary).values():
+				if str(sv) == item_id:
+					return true
+		var stage_lists: Array = []
+		var s1: Variant = q.get("stages", null)
+		if s1 is Array:
+			stage_lists.append(s1)
+		var plan_v: Variant = q.get("plan", null)
+		if plan_v is Dictionary:
+			var s2: Variant = (plan_v as Dictionary).get("stages", null)
+			if s2 is Array:
+				stage_lists.append(s2)
+		var done_n: int = maxi(0, int(q.get("stages_done", 0)))
+		for sl in stage_lists:
+			var arr: Array = sl as Array
+			for idx in range(done_n, arr.size()):
+				var st_v: Variant = arr[idx]
+				if not (st_v is Dictionary):
+					continue
+				var st: Dictionary = st_v as Dictionary
+				if str(st.get("item_id", "")) == item_id or str(st.get("unique_item_id", "")) == item_id or str(st.get("target_item_id", "")) == item_id:
+					return true
+				var ids_v: Variant = st.get("item_ids", null)
+				if ids_v is Array and (ids_v as Array).has(item_id):
+					return true
+				if named_id != "" and str(st.get("named_id", "")) == named_id:
+					return true
+	return false
+
+
+## Custom Artifact Forging (Luyện Chế Pháp Bảo, Rule 5): forges a custom pháp bảo of [param base_id]
+## at [param tier] (-1 = own realm). Consumes 1 season (Group 3 focus >= 50%), routes fuel via
+## [method MoneyLedger.player_pay] under [code]"burn_craft"[/code], and runs Step 9b via [method _pass_season].
 ## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
-func refine(base_id: String, tier: int = -1) -> Dictionary:
-	var g: Dictionary = _guard(true)
-	if not g.ok:
+func custom_forge(base_id: String, tier: int = -1, opts: Dictionary = {}) -> Dictionary:
+	var g: Dictionary = _guard_refining_event()
+	if not bool(g.ok):
 		return g
 	var t: int = player.realm_index if tier < 0 else tier
-	var r: Dictionary = refinery.refine(player, sheet(), rng, base_id, t)
-	if not r.ok:
-		return {"ok": false, "lines": [r.message]}
-	if r.success:
+	var old_lv: int = player.skill_level(refinery.skill())
+	var natal_before: int = player.natal_seasons
+	var ropts: Dictionary = _normalize_refining_opts(opts)
+	var r: Dictionary = refinery.custom_forge(player, sheet(), rng, base_id, t, ropts)
+	if not bool(r.ok):
+		return {"ok": false, "code": str(r.get("code", "")), "reason": str(r.get("reason", "")), "lines": [str(r.message)]}
+	if bool(r.success):
 		_log("player_refined", {"a": player.id, "item": r.item_id})
 		_codex_note(Codex.BOOK_RECIPES, base_id, CodexStore.LEVEL_KNOWN)
 		_codex_note_item(db.get_record("items", str(r.item_id)))
@@ -1851,12 +1979,423 @@ func refine(base_id: String, tier: int = -1) -> Dictionary:
 			quests.on_item_crafted(player, str(r.item_id), season_index())
 	else:
 		_codex_note(Codex.BOOK_RECIPES, base_id, CodexStore.LEVEL_SEEN)
-	var lines: Array = [r.message]
+	var lines: Array = [str(r.message)]
 	var p: Dictionary = _pass_season("")
 	lines.append_array(_news_lines(p.news))
-	if p.died:
+	if bool(p.died):
 		lines.append_array(death_lines())
-	return {"ok": true, "lines": lines}
+	var new_lv: int = player.skill_level(refinery.skill())
+	var outcome_kind: String = "cracked_billet"
+	if bool(r.success):
+		outcome_kind = "crit" if bool(r.get("crit", false)) else "success"
+	return {
+		"ok": true,
+		"lines": lines,
+		"success": bool(r.success),
+		"outcome_kind": outcome_kind,
+		"crit": bool(r.get("crit", false)),
+		"item_id": str(r.get("item_id", "")),
+		"grade": int(r.get("grade", -1)),
+		"grade_pre_crit": int(r.get("grade_pre_crit", -1)),
+		"element": str(r.get("element", "")),
+		"origin_market": str(r.get("origin_market", "")),
+		"fuel": int(r.get("fuel", 0)),
+		"fuel_burned": int(r.get("fuel", 0)),
+		"commission_fee": 0,
+		"chance": float(r.get("chance", 0.0)),
+		"roll": float(r.get("roll", 0.0)),
+		"levels": int(r.get("levels", 0)),
+		"old_level": old_lv,
+		"new_level": new_lv,
+		"leveled_up": new_lv > old_lv,
+		"natal_tick_delta": player.natal_seasons - natal_before,
+	}
+
+
+## Luyện khí: refines a pháp bảo of [param base_id] at [param tier] (-1 = own realm). One season.
+## Alias for [method custom_forge] preserving 2-argument compatibility.
+## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
+func refine(base_id: String, tier: int = -1, opts: Dictionary = {}) -> Dictionary:
+	return custom_forge(base_id, tier, opts)
+
+
+## Learns an owned [code]artifact_blueprint[/code] item (Rule 2, Rule 6, AC-AR-08).
+## 0-season free action (allowed at < 50% focus; refused during [code]event_waiting[/code]/[code]pending_mercy[/code]).
+## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
+func learn_blueprint(item_id: String) -> Dictionary:
+	var g: Dictionary = _guard_refining_event()
+	if not bool(g.ok):
+		return g
+	var r: Dictionary = refinery.learn_blueprint(player, item_id, {
+		"event_waiting": false,
+		"pending_mercy": false,
+		"codex": codex,
+		"codex_store": codex_store,
+		"cheated": cheated,
+		"year": year,
+	})
+	if not bool(r.ok):
+		return {"ok": false, "code": str(r.get("code", "")), "reason": str(r.get("reason", "")), "lines": [str(r.message)]}
+	sync_player()
+	_bump_state_revision()
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"template": str(r.get("template", "")),
+		"seasons": 0,
+		"lines": [str(r.message)],
+	}
+
+
+## Repeatable Named-Item Forging (Đồ Phổ Luyện Bảo, Rule 6, AC-AR-08/09): forges known blueprint [param named_id]
+## at [param tier] (-1 = own realm). Consumes 1 season, sets Bind-on-Forge ([code]bound: true[/code]), and routes fuel
+## via [method MoneyLedger.player_pay] under [code]"burn_craft"[/code].
+## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
+func named_forge(named_id: String, tier: int = -1, opts: Dictionary = {}) -> Dictionary:
+	var g: Dictionary = _guard_refining_event()
+	if not bool(g.ok):
+		return g
+	var t: int = player.realm_index if tier < 0 else tier
+	var old_lv: int = player.skill_level(refinery.skill())
+	var natal_before: int = player.natal_seasons
+	var ropts: Dictionary = _normalize_refining_opts(opts)
+	var r: Dictionary = refinery.named_forge(player, sheet(), rng, named_id, t, ropts)
+	if not bool(r.ok):
+		return {"ok": false, "code": str(r.get("code", "")), "reason": str(r.get("reason", "")), "lines": [str(r.message)]}
+	if bool(r.success):
+		_log("player_refined", {"a": player.id, "item": r.item_id})
+		_codex_note(Codex.BOOK_RECIPES, named_id, CodexStore.LEVEL_KNOWN)
+		_codex_note_item(db.get_record("items", str(r.item_id)))
+		if quests != null and str(r.get("item_id", "")) != "":
+			quests.on_item_crafted(player, str(r.item_id), season_index())
+	else:
+		_codex_note(Codex.BOOK_RECIPES, named_id, CodexStore.LEVEL_SEEN)
+	var lines: Array = [str(r.message)]
+	var p: Dictionary = _pass_season("")
+	lines.append_array(_news_lines(p.news))
+	if bool(p.died):
+		lines.append_array(death_lines())
+	var new_lv: int = player.skill_level(refinery.skill())
+	return {
+		"ok": true,
+		"lines": lines,
+		"success": bool(r.success),
+		"outcome_kind": "success" if bool(r.success) else "cracked_billet",
+		"crit": false,
+		"item_id": str(r.get("item_id", "")),
+		"origin_market": str(r.get("origin_market", "")),
+		"fuel": int(r.get("fuel", 0)),
+		"fuel_burned": int(r.get("fuel", 0)),
+		"commission_fee": 0,
+		"v_struct": int(r.get("v_struct", 0)),
+		"v_cat": int(r.get("v_cat", 0)),
+		"rho": float(r.get("rho", 1.0)),
+		"chance": float(r.get("chance", 0.0)),
+		"roll": float(r.get("roll", 0.0)),
+		"levels": int(r.get("levels", 0)),
+		"old_level": old_lv,
+		"new_level": new_lv,
+		"leveled_up": new_lv > old_lv,
+		"natal_tick_delta": player.natal_seasons - natal_before,
+	}
+
+
+## Personal Tier Raising (Thăng Giai, Rule 7a, AC-AR-10): raises owned artifact [param item_id] by +1 tier.
+## Consumes 1 season, sets permanent [code]bound: true[/code] on success, routes fuel under [code]"burn_craft"[/code],
+## safe-fails cleanly, and refreshes ratings when an equipped artifact upgrades.
+## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
+func tier_raise(item_id: String, opts: Dictionary = {}) -> Dictionary:
+	var g: Dictionary = _guard_refining_event()
+	if not bool(g.ok):
+		return g
+	var old_lv: int = player.skill_level(refinery.skill())
+	var natal_before: int = player.natal_seasons
+	var before_snap: Dictionary = _artifact_snapshot(item_id)
+	var ropts: Dictionary = _normalize_refining_opts(opts)
+	var r: Dictionary = refinery.tier_raise(player, sheet(), rng, item_id, ropts)
+	if not bool(r.ok):
+		return {"ok": false, "code": str(r.get("code", "")), "reason": str(r.get("reason", "")), "lines": [str(r.message)]}
+	if bool(r.success):
+		_log("player_tier_raised", {"a": player.id, "item": item_id})
+		_codex_note_item(db.get_record("items", item_id))
+	var after_snap: Dictionary = _artifact_snapshot(item_id)
+	var lines: Array = [str(r.message)]
+	var p: Dictionary = _pass_season("")
+	if bool(r.success) and player.equipped.has(item_id) and not life_over:
+		_sync_and_rate()
+	lines.append_array(_news_lines(p.news))
+	if bool(p.died):
+		lines.append_array(death_lines())
+	var new_lv: int = player.skill_level(refinery.skill())
+	return {
+		"ok": true,
+		"lines": lines,
+		"success": bool(r.success),
+		"outcome_kind": "success" if bool(r.success) else "safe_fail",
+		"crit": false,
+		"item_id": item_id,
+		"from_tier": int(r.get("from_tier", 0)),
+		"to_tier": int(r.get("to_tier", 0)),
+		"tier": int(r.get("tier", 0)),
+		"bound": bool(r.get("bound", false)),
+		"fuel": int(r.get("fuel", 0)),
+		"fuel_burned": int(r.get("fuel", 0)),
+		"fuel_base": int(r.get("fuel_base", 0)),
+		"commission_fee": 0,
+		"chance": float(r.get("chance", 0.0)),
+		"roll": float(r.get("roll", 0.0)),
+		"levels": int(r.get("levels", 0)),
+		"xp_gained": float(r.get("xp_gained", 0.0)),
+		"old_level": old_lv,
+		"new_level": new_lv,
+		"leveled_up": new_lv > old_lv,
+		"natal_tick_delta": player.natal_seasons - natal_before,
+		"diff": {"before": before_snap, "after": after_snap},
+	}
+
+
+## Master Refiner Commission Tier Raising (Rule 7b + W4, AC-AR-10, AC-AR-15): commissions resident seat master
+## to raise owned artifact [param item_id] by +1 tier. Consumes 1 season, awards 0 XP, routes 1.0x fuel under
+## [code]"burn_craft"[/code] and 0.5x fee under [code]"refining_commission"[/code] (or [code]"burn_craft"[/code]
+## for unheld off-market / off-continent seats), and refreshes ratings when an equipped artifact upgrades.
+## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
+func commission_tier_raise(item_id: String, opts: Dictionary = {}) -> Dictionary:
+	var g: Dictionary = _guard_refining_event()
+	if not bool(g.ok):
+		return g
+	var natal_before: int = player.natal_seasons
+	var before_snap: Dictionary = _artifact_snapshot(item_id)
+	var ropts: Dictionary = _normalize_refining_opts(opts)
+	var r: Dictionary = refinery.commission_tier_raise(player, sheet(), rng, item_id, ropts)
+	if not bool(r.ok):
+		return {"ok": false, "code": str(r.get("code", "")), "reason": str(r.get("reason", "")), "lines": [str(r.message)]}
+	if bool(r.success):
+		_log("player_commissioned_tier_raise", {"a": player.id, "item": item_id})
+		_codex_note_item(db.get_record("items", item_id))
+	var after_snap: Dictionary = _artifact_snapshot(item_id)
+	var lines: Array = [str(r.message)]
+	var p: Dictionary = _pass_season("")
+	if bool(r.success) and player.equipped.has(item_id) and not life_over:
+		_sync_and_rate()
+	lines.append_array(_news_lines(p.news))
+	if bool(p.died):
+		lines.append_array(death_lines())
+	return {
+		"ok": true,
+		"lines": lines,
+		"success": bool(r.success),
+		"outcome_kind": "success" if bool(r.success) else "safe_fail",
+		"crit": false,
+		"item_id": item_id,
+		"from_tier": int(r.get("from_tier", 0)),
+		"to_tier": int(r.get("to_tier", 0)),
+		"tier": int(r.get("tier", 0)),
+		"bound": bool(r.get("bound", false)),
+		"fuel": int(r.get("fuel", 0)),
+		"fuel_burned": int(r.get("fuel_base", 0)),
+		"fuel_base": int(r.get("fuel_base", 0)),
+		"commission_fee": int(r.get("commission_fee", 0)),
+		"fee_payee": str(r.get("fee_payee", "")),
+		"fee_cause": str(r.get("fee_cause", "")),
+		"chance": float(r.get("chance", 0.0)),
+		"roll": float(r.get("roll", 0.0)),
+		"levels": 0,
+		"xp_gained": 0.0,
+		"old_level": player.skill_level(refinery.skill()),
+		"new_level": player.skill_level(refinery.skill()),
+		"leveled_up": false,
+		"natal_tick_delta": player.natal_seasons - natal_before,
+		"diff": {"before": before_snap, "after": after_snap},
+	}
+
+
+## Affix Tempering Mode A — Re-temper Affixes (Tôi Luyện, Rule 8, AC-AR-12).
+## Consumes 1 season, routes fuel under [code]"burn_craft"[/code], preserves [code]bound[/code] & [code]origin_market[/code],
+## safe-fails cleanly, and refreshes ratings when an equipped artifact changes.
+## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
+func temper_affixes(item_id: String, opts: Dictionary = {}) -> Dictionary:
+	var g: Dictionary = _guard_refining_event()
+	if not bool(g.ok):
+		return g
+	var old_lv: int = player.skill_level(refinery.skill())
+	var natal_before: int = player.natal_seasons
+	var before_snap: Dictionary = _artifact_snapshot(item_id)
+	var ropts: Dictionary = _normalize_refining_opts(opts)
+	var r: Dictionary = refinery.temper_reroll(player, sheet(), rng, item_id, ropts)
+	if not bool(r.ok):
+		return {"ok": false, "code": str(r.get("code", "")), "reason": str(r.get("reason", "")), "lines": [str(r.message)]}
+	var after_snap: Dictionary = _artifact_snapshot(item_id)
+	var lines: Array = [str(r.message)]
+	var p: Dictionary = _pass_season("")
+	if bool(r.success) and player.equipped.has(item_id) and not life_over:
+		_sync_and_rate()
+	lines.append_array(_news_lines(p.news))
+	if bool(p.died):
+		lines.append_array(death_lines())
+	var new_lv: int = player.skill_level(refinery.skill())
+	return {
+		"ok": true,
+		"lines": lines,
+		"success": bool(r.success),
+		"outcome_kind": "success" if bool(r.success) else "safe_fail",
+		"crit": false,
+		"item_id": item_id,
+		"tier": int(r.get("tier", 0)),
+		"grade": int(r.get("grade", 0)),
+		"bound": bool(r.get("bound", false)),
+		"lock_index": int(r.get("lock_index", -1)),
+		"lock_affix_id": str(r.get("lock_affix_id", "")),
+		"fuel": int(r.get("fuel", 0)),
+		"fuel_burned": int(r.get("fuel", 0)),
+		"commission_fee": 0,
+		"chance": float(r.get("chance", 0.0)),
+		"roll": float(r.get("roll", 0.0)),
+		"levels": int(r.get("levels", 0)),
+		"xp_gained": float(r.get("xp_gained", 0.0)),
+		"old_level": old_lv,
+		"new_level": new_lv,
+		"leveled_up": new_lv > old_lv,
+		"natal_tick_delta": player.natal_seasons - natal_before,
+		"diff": {"before": before_snap, "after": after_snap},
+	}
+
+
+## Alias for [method temper_affixes].
+## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
+func temper_reroll(item_id: String, opts: Dictionary = {}) -> Dictionary:
+	return temper_affixes(item_id, opts)
+
+
+## Affix Tempering Mode B — Elevate Grade (Đề Thăng Phẩm Giai, Rule 8, AC-AR-12).
+## Consumes 1 season, sets permanent [code]bound: true[/code] on success, routes fuel under [code]"burn_craft"[/code],
+## disables Khí vận crit, safe-fails cleanly, and refreshes ratings when an equipped artifact changes.
+## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
+func elevate_grade(item_id: String, opts: Dictionary = {}) -> Dictionary:
+	var g: Dictionary = _guard_refining_event()
+	if not bool(g.ok):
+		return g
+	var old_lv: int = player.skill_level(refinery.skill())
+	var natal_before: int = player.natal_seasons
+	var before_snap: Dictionary = _artifact_snapshot(item_id)
+	var ropts: Dictionary = _normalize_refining_opts(opts)
+	var r: Dictionary = refinery.temper_elevate(player, sheet(), rng, item_id, ropts)
+	if not bool(r.ok):
+		return {"ok": false, "code": str(r.get("code", "")), "reason": str(r.get("reason", "")), "lines": [str(r.message)]}
+	var after_snap: Dictionary = _artifact_snapshot(item_id)
+	var lines: Array = [str(r.message)]
+	var p: Dictionary = _pass_season("")
+	if bool(r.success) and player.equipped.has(item_id) and not life_over:
+		_sync_and_rate()
+	lines.append_array(_news_lines(p.news))
+	if bool(p.died):
+		lines.append_array(death_lines())
+	var new_lv: int = player.skill_level(refinery.skill())
+	return {
+		"ok": true,
+		"lines": lines,
+		"success": bool(r.success),
+		"outcome_kind": "success" if bool(r.success) else "safe_fail",
+		"crit": false,
+		"item_id": item_id,
+		"tier": int(r.get("tier", 0)),
+		"from_grade": int(r.get("from_grade", 0)),
+		"to_grade": int(r.get("to_grade", 0)),
+		"grade": int(r.get("grade", 0)),
+		"bound": bool(r.get("bound", false)),
+		"added_affix": Dictionary(r.get("added_affix", {})).duplicate(true),
+		"fuel": int(r.get("fuel", 0)),
+		"fuel_burned": int(r.get("fuel", 0)),
+		"commission_fee": 0,
+		"chance": float(r.get("chance", 0.0)),
+		"roll": float(r.get("roll", 0.0)),
+		"levels": int(r.get("levels", 0)),
+		"xp_gained": float(r.get("xp_gained", 0.0)),
+		"old_level": old_lv,
+		"new_level": new_lv,
+		"leveled_up": new_lv > old_lv,
+		"natal_tick_delta": player.natal_seasons - natal_before,
+		"diff": {"before": before_snap, "after": after_snap},
+	}
+
+
+## Alias for [method elevate_grade].
+## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
+func temper_elevate(item_id: String, opts: Dictionary = {}) -> Dictionary:
+	return elevate_grade(item_id, opts)
+
+
+## 0-season, 0-LT Discard / Relinquish action restricted strictly to [code]kind == "artifact" && bound == true[/code]
+## (Artifact Refining Rule 7a, AC-AR-16). Refuses non-artifact/quest tokens, items referenced by an active quest stage
+## ([code]"Required by active quest"[/code]), and [code]event_waiting[/code]/[code]pending_mercy[/code].
+## Destroys the artifact on confirm (or records [code]destroyed_year[/code] for [code]unique_return_years = 50[/code]
+## if unique) and resets the Natal bond with +0 heart_demon if attuned.
+## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
+func discard_bound_artifact(item_id: String) -> Dictionary:
+	var g: Dictionary = _guard_refining_event()
+	if not bool(g.ok):
+		return g
+	if item_id == "":
+		return {"ok": false, "code": "invalid_item", "reason": "invalid item id", "lines": ["No artifact specified."]}
+	var item: Dictionary = db.get_record("items", item_id)
+	if item.is_empty() or str(item.get("owner_id", "")) != player.id or item.has("destroyed_year"):
+		return {"ok": false, "code": "invalid_item", "reason": "item is not owned", "lines": ["You do not own %s." % item_id]}
+	if str(item.get("kind", "")) != "artifact":
+		return {"ok": false, "code": "not_artifact", "reason": "only bound artifacts can be discarded", "lines": ["Cannot discard %s: only bound artifacts can be discarded." % str(item.get("name", item_id))]}
+	if bool(item.get("quest_token", false)) or bool(item.get("is_quest_item", false)) or str(item.get("quest_id", "")) != "":
+		return {"ok": false, "code": "quest_token", "reason": "quest tokens cannot be discarded", "lines": ["Cannot discard %s: quest tokens cannot be discarded." % str(item.get("name", item_id))]}
+	if not bool(item.get("bound", false)):
+		return {"ok": false, "code": "not_bound", "reason": "only bound artifacts can be discarded", "lines": ["Cannot discard %s: only bound artifacts can be discarded." % str(item.get("name", item_id))]}
+	if _is_item_required_by_active_quest(item_id, item):
+		return {"ok": false, "code": "active_quest_target", "reason": "Required by active quest", "lines": ["Cannot discard %s: Required by active quest." % str(item.get("name", item_id))]}
+
+	var label: String = str(item.get("name", item_id))
+	var was_equipped: bool = player.equipped.has(item_id)
+	if was_equipped:
+		player.equipped.erase(item_id)
+		player.equip_slots.erase(item_id)
+	var natal_reset: bool = false
+	var prev_natal_seasons: int = 0
+	if player.natal_item_id == item_id:
+		var brk: Dictionary = Refinery.break_natal_bond(gd, player, false)
+		natal_reset = bool(brk.broken)
+		prev_natal_seasons = int(brk.previous_seasons)
+
+	var named_id: String = str(item.get("named", ""))
+	var is_uniq: bool = bool(item.get("unique", false)) or (named_id != "" and items.is_unique(named_id))
+	var return_years: int = 0
+	if is_uniq:
+		return_years = int(gd.artifacts_file().get("named", {}).get("unique_return_years", 50))
+		db.set_owner(item, "")
+		item["destroyed_year"] = year
+		db.put("items", item)
+	else:
+		db.remove("items", item_id)
+
+	if was_equipped:
+		_sync_and_rate()
+	else:
+		sync_player()
+	_bump_state_revision()
+	_log("player_discarded_artifact", {"a": player.id, "item": item_id})
+	var msg: String = "Relinquished %s (0 linh thạch)." % label
+	if natal_reset:
+		msg += " Natal bond reset (lost %d seasons)." % prev_natal_seasons
+	if is_uniq:
+		msg += " This unique treasure may return to the world after %d years." % return_years
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"item_id": item_id,
+		"lt_gained": 0,
+		"seasons": 0,
+		"unique": is_uniq,
+		"unique_return_years": return_years,
+		"natal_reset": natal_reset,
+		"previous_natal_seasons": prev_natal_seasons,
+		"lines": [msg],
+	}
 
 
 ## Phù lục: draws one batch of talismans. One season.
@@ -2041,14 +2580,20 @@ func attune_natal(item_id: String) -> Dictionary:
 		return {"ok": false, "code": str(r.get("code", "")), "reason": str(r.get("reason", "")), "lines": [str(r.message)]}
 	var lines: Array = [str(r.message)]
 	var p: Dictionary = _pass_season("")
+	if not life_over:
+		_sync_and_rate()
 	lines.append_array(_news_lines(p.news))
 	if p.died:
 		lines.append_array(death_lines())
 	return {
 		"ok": true,
 		"lines": lines,
+		"outcome_kind": "natal_attuned",
 		"item_id": item_id,
 		"switching": bool(r.get("switching", false)),
+		"previous_natal_reset": bool(r.get("switching", false)),
+		"previous_item_id": str(r.get("previous_item_id", "")),
+		"previous_seasons": int(r.get("previous_seasons", 0)),
 		"natal_seasons": player.natal_seasons,
 		"natal_paused": player.natal_paused,
 	}
@@ -2083,6 +2628,8 @@ func learn(item_id: String) -> Dictionary:
 	if not g.ok:
 		return g
 	var item: Dictionary = db.get_record("items", item_id)
+	if not item.is_empty() and item.owner_id == player.id and item.kind == "artifact_blueprint":
+		return learn_blueprint(item_id)
 	if not item.is_empty() and item.owner_id == player.id and item.kind == "diagram_manual":   # a formation manual
 		var known: bool = player.known_diagrams.any(func(k): return str(k.id) == str(item.diagram_id))
 		if known:
@@ -2850,7 +3397,12 @@ func interact(person_id: String, verb_id: String, opts: Dictionary = {}) -> Dict
 	if has_pending_mercy():
 		return {"ok": false, "reason": "event_waiting", "lines": ["An event is waiting: '%s' (Mercy decision). Use 'choose_mercy' to spare or kill." % str(pending_mercy.get("title", "duel"))]}
 	var res: Dictionary = interactions.execute(self, person_id, verb_id, opts)
+	if bool(res.get("ok", false)) and player.natal_item_id != "":
+		var nat_it: Dictionary = db.get_record("items", player.natal_item_id)
+		if nat_it.is_empty() or str(nat_it.get("owner_id", "")) != player.id:
+			Refinery.handle_natal_item_removed(gd, player, player.natal_item_id, false)
 	sync_player()
+	_bump_state_revision()
 	return res
 
 
@@ -3451,6 +4003,27 @@ func succeed_heir(heir_id: String, opts: Dictionary = {}) -> Dictionary:
 	var new_p := Character.from_dict(heir_rec.duplicate(true))
 	new_p.is_player = true
 	new_p.birth_mode = birth_mode
+	# Artifact Refining Rule 9 / npc-builds.md Rule 7 & F5: materialize lazy NPC Natal tenure before player control begins.
+	if new_p.natal_item_id != "":
+		var has_lazy: bool = heir_rec.has("natal_base_seasons") or heir_rec.has("natal_anchor_season")
+		if has_lazy:
+			var base_s: int = maxi(0, int(heir_rec.get("natal_base_seasons", 0)))
+			if new_p.natal_paused:
+				new_p.natal_seasons = base_s
+			else:
+				new_p.natal_seasons = Refinery.natal_seasons_eff(heir_rec, season_index())
+		var nat_it: Dictionary = db.get_record("items", new_p.natal_item_id)
+		if nat_it.is_empty() or str(nat_it.get("owner_id", "")) != new_p.id or str(nat_it.get("kind", "")) != "artifact" or not new_p.equipped.has(new_p.natal_item_id):
+			new_p.natal_item_id = ""
+			new_p.natal_seasons = 0
+			new_p.natal_paused = false
+	else:
+		new_p.natal_seasons = 0
+	new_p.natal_attuned_this_season = false
+	if heir_rec.has("natal_base_seasons") or heir_rec.has("natal_anchor_season"):
+		heir_rec["natal_base_seasons"] = 0
+		heir_rec["natal_anchor_season"] = -1
+		db.put("people", heir_rec)
 	if new_p.home_id == "":
 		new_p.home_id = new_p.location_id
 	var offered_perks: Array = KarmicRules.roll_successor_perks(gd, rng, new_p.perks, perk_extra, birth_mode)
@@ -3487,6 +4060,7 @@ func succeed_heir(heir_id: String, opts: Dictionary = {}) -> Dictionary:
 	_sync_and_rate()
 	_codex_note_player_variants()
 	_start_ratings()
+	_bump_state_revision()
 	return {
 		"ok": true,
 		"lines": ["You continue as %s (%s), carrying on the legacy." % [player.name, gd.realm_label(player.realm_index, player.stage)]],
@@ -3647,6 +4221,7 @@ func run(action: Callable) -> Dictionary:
 	var out: Dictionary = r if r is Dictionary else {"ok": false, "lines": ["The action gave no result."]}
 	out["events"] = _events.duplicate(true)
 	_events = []
+	_bump_state_revision()
 	return out
 
 
@@ -4218,6 +4793,7 @@ func load_dict(d: Variant) -> Dictionary:
 	db = loaded_db
 
 	Ties.migrate(gd, db, year * spy + season)   # NPC Relationships: masters kept only in master_id
+	var load_warnings: Array = []
 	for rec in db.all("people"):
 		if rec.has("linh_can"):
 			rec["linh_can"] = LinhCan.migrate_record(rec.linh_can, gd)
@@ -4231,6 +4807,9 @@ func load_dict(d: Variant) -> Dictionary:
 			rec["tree_baseline"] = ""
 		migrate_tree_record(rec)
 		prune_removed_tree_nodes(rec)
+		var nat_warn: String = _migrate_and_sanitize_natal_record(rec, spy)
+		if nat_warn != "":
+			load_warnings.append(nat_warn)
 	_wire()
 	_reallocate_migrated()
 	player = Character.from_dict(db.get_record("people", pid))
@@ -4304,7 +4883,57 @@ func load_dict(d: Variant) -> Dictionary:
 	var out: Array = ["Loaded %s — %s, %s." % [player.name, gd.realm_label(player.realm_index, player.stage), clock_label()]]
 	if migrated:
 		out.append("The Đạo Đồ was redrawn: your open Dao marks came back as %d unspent points. %s" % [player.tree_points, _start_line()])
-	return {"ok": true, "lines": out}
+	_bump_state_revision()
+	return {"ok": true, "lines": out, "warnings": load_warnings}
+
+
+## Additive idempotent SAVE_VERSION = 3 migration for legacy `nurtured_id` / `nurture_years` keys and
+## orphaned `natal_item_id` sanitization (Artifact Refining Rule 9, AC-AR-13b, ADR-0011).
+## Returns a warning string if an orphaned Natal Treasure reference was sanitized (zero heart_demon penalty).
+func _migrate_and_sanitize_natal_record(rec: Dictionary, spy: int) -> String:
+	var has_canon: bool = rec.has("natal_item_id") or rec.has("natal_seasons") or rec.has("natal_paused")
+	if has_canon:
+		rec["natal_item_id"] = str(rec.get("natal_item_id", ""))
+		rec["natal_seasons"] = maxi(0, int(rec.get("natal_seasons", 0)))
+		rec["natal_paused"] = bool(rec.get("natal_paused", false))
+	elif rec.has("nurtured_id") or rec.has("nurture_years"):
+		var leg_id: String = str(rec.get("nurtured_id", ""))
+		if leg_id != "":
+			rec["natal_item_id"] = leg_id
+			rec["natal_seasons"] = maxi(0, int(rec.get("nurture_years", 0)) * maxi(1, spy))
+			rec["natal_paused"] = false
+		else:
+			rec["natal_item_id"] = ""
+			rec["natal_seasons"] = 0
+			rec["natal_paused"] = false
+	rec.erase("nurtured_id")
+	rec.erase("nurture_years")
+
+	var nid: String = str(rec.get("natal_item_id", ""))
+	if nid == "":
+		return ""
+	var pid: String = str(rec.get("id", ""))
+	var item: Dictionary = db.get_record("items", nid)
+	var eq: Array = Array(rec.get("equipped", []))
+	var valid: bool = (
+		not item.is_empty()
+		and not item.has("destroyed_year")
+		and str(item.get("owner_id", "")) == pid
+		and str(item.get("kind", "")) == "artifact"
+		and eq.has(nid)
+	)
+	if not valid:
+		rec["natal_item_id"] = ""
+		rec["natal_seasons"] = 0
+		rec["natal_paused"] = false
+		if rec.has("natal_base_seasons"):
+			rec["natal_base_seasons"] = 0
+		if rec.has("natal_anchor_season"):
+			rec["natal_anchor_season"] = -1
+		var warn: String = "Sanitized orphaned natal_item_id '%s' on person '%s' during save load (reset to unbound with +0 heart_demon)." % [nid, pid]
+		push_warning(warn)
+		return warn
+	return ""
 
 
 ## Rule 19: a people record from the generated map (no `tree_baseline`) is migrated once: every open node but the old

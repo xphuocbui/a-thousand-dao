@@ -125,6 +125,7 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger, year: int = 0,
 		out["stipends"] = _stipends(gd, db, money, idx)
 		out["commons_missions"] = _commons_missions(gd, db, money, idx, markets)
 		out["baskets"] = _baskets(gd, db, money, idx, markets)
+	out["workshop_fuel"] = _workshop_fuel(gd, db, money, markets)
 	out["market_income"] = _market_income(gd, db, money, markets, idx)
 	out["sects"] = SectEconomy.season(gd, db, money)   # upkeep and tribute (Sects F1, F4) before the treasury rule
 	var provs_by_payer: Dictionary = {}
@@ -1173,6 +1174,47 @@ static func _baskets(gd: GameData, db: WorldDB, money: MoneyLedger, idx: Diction
 		m["turnover_player"] = 0.0
 		total += turnover
 	return total
+
+
+# 4b. Artifact workshop aggregate fuel (artifact-refining.md Rule 11, AC-AR-15, AC-RE-29):
+# burns Σ (float(m.crafted[cid].get("out", 0.0)) / max(0.1, ps_m)) * base_fuel_rate from "pool:<sect_id>"
+# under cause "burn_craft", clamped cleanly at each pool's balance (never negative, Formula H |gap| == 0).
+static func _workshop_fuel(gd: GameData, db: WorldDB, money: MoneyLedger, markets: Array = []) -> float:
+	if gd == null or db == null or money == null:
+		return 0.0
+	if gd.registry != null and not gd.registry.has_file("crafting_refining"):
+		return 0.0
+	var base_rate: float = float(gd.file("crafting_refining").get("base_fuel_rate", 0.0))
+	if base_rate <= 0.0:
+		return 0.0
+	if markets.is_empty():
+		markets = WorldEconomy._sorted_markets(db)
+	var ps: float = float(_cfg(gd).get("crafted", {}).get("ps", 0.7))
+	var takes: Array = []
+	for m in markets:
+		var crafted_v: Variant = m.get("crafted", null)
+		if not (crafted_v is Dictionary) or (crafted_v as Dictionary).is_empty():
+			continue
+		var crafted: Dictionary = crafted_v as Dictionary
+		var art_out: float = 0.0
+		for cid in crafted:
+			var cd_v: Variant = crafted[cid]
+			if not (cd_v is Dictionary):
+				continue
+			var cd: Dictionary = cd_v as Dictionary
+			var kind: String = str(cd.get("kind", CraftEconomy.kind_of_class(str(cid))))
+			if kind != "artifact":
+				continue
+			art_out += maxf(0.0, float(cd.get("out", 0.0)))
+		if art_out <= 0.0:
+			continue
+		var ps_m: float = maxf(0.1, CraftEconomy.ps_at(gd, db, m, "artifact", ps))
+		var fuel: float = (art_out / ps_m) * base_rate
+		if fuel > 0.0:
+			takes.append(["pool:%s" % str(m.sect_id), fuel])
+	if takes.is_empty():
+		return 0.0
+	return money.burn_many(takes, "burn_craft")
 
 
 # 5. Market tax (Sects F3: tf · trade_mult · Turn_m, tf = tf0 + tf_step · Tax) and Inc_goods (Formula I: what each

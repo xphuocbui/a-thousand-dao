@@ -1460,6 +1460,46 @@ func check(c: Character, base_id: String, tier: int, sheet: StatSheet = null, op
 	}
 
 
+## Deducts spirit-stone fuel from [param c] via [method MoneyLedger.player_pay] under [code]"burn_craft"[/code]
+## (on-continent books [code]burned["burn_craft"][/code] + [code]player_net[/code] with Formula H gap == 0;
+## off-continent deducts [member Character.linh_thach] directly).
+func _pay_fuel(c: Character, amount: int) -> int:
+	if amount <= 0 or c == null:
+		return 0
+	return MoneyLedger.player_pay(_db, c, "", float(amount), "burn_craft")
+
+
+## Resolves the [MoneyLedger] payee and cause for the 0.5x Master Refiner Commission artisan fee (Rule 7b, Rule 11):
+## - Off-continent ([code]db.count(WorldEconomy.TABLE) == 0[/code]): [code]{payee: "", cause: "burn_craft"}[/code]
+## - Held seat (active holding sect): [code]{payee: "sect:<holder_id>", cause: "refining_commission"}[/code]
+## - Unheld in-market seat ([code]market_sect_of != ""[/code]): [code]{payee: "pool:<sect_id>", cause: "refining_commission"}[/code]
+## - On-continent unheld off-market seat ([code]market_sect_of == ""[/code]): explicitly [code]{payee: "", cause: "burn_craft"}[/code]
+##   (never passes [code]"pool:"[/code] under [code]"refining_commission"[/code]).
+func commission_fee_payee(c: Character, place_id: String = "") -> Dictionary:
+	var pid: String = place_id if place_id != "" else (c.location_id if c != null else "")
+	if _db == null or _db.count(WorldEconomy.TABLE) == 0:
+		return {"payee": "", "cause": "burn_craft", "label": "burn_craft"}
+	var status: Dictionary = seat_commission_status(c, pid)
+	var holder_id: String = str(status.get("holder_sect_id", ""))
+	if holder_id != "":
+		var sect: Dictionary = _db.get_record("sects", holder_id)
+		if not sect.is_empty() and str(sect.get("status", "active")) == "active":
+			return {
+				"payee": "sect:%s" % holder_id,
+				"cause": "refining_commission",
+				"label": str(sect.get("name", holder_id)),
+			}
+	var msect: String = MoneyLedger.market_sect_of(_db, pid)
+	if msect != "":
+		var msect_rec: Dictionary = _db.get_record("sects", msect)
+		return {
+			"payee": "pool:%s" % msect,
+			"cause": "refining_commission",
+			"label": str(msect_rec.get("name", msect)),
+		}
+	return {"payee": "", "cause": "burn_craft", "label": "burn_craft"}
+
+
 ## Deducts submitted material units from [member _db], removing fully exhausted stacks.
 func _consume_materials(units: Array) -> void:
 	for u in units:
@@ -1490,7 +1530,7 @@ func refine(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, base_id:
 		}
 
 	var fuel: int = int(ck.fuel)
-	c.linh_thach -= fuel
+	_pay_fuel(c, fuel)
 	var origin_mkt: String = str(ck.origin_market)
 	_consume_materials(ck.materials)
 
@@ -1834,7 +1874,7 @@ func named_forge(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, nam
 	var fuel: int = int(ck.fuel)
 	var grade: int = int(ck.grade)
 	var origin_mkt: String = str(ck.origin_market)
-	c.linh_thach -= fuel
+	_pay_fuel(c, fuel)
 	_consume_materials(ck.materials)
 
 	var sc_opts: Dictionary = opts.duplicate()
@@ -2060,7 +2100,7 @@ func tier_raise(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, item
 	var fuel: int = int(ck.fuel)
 	var from_tier: int = int(ck.from_tier)
 	var target_tier: int = int(ck.to_tier)
-	c.linh_thach -= fuel
+	_pay_fuel(c, fuel)
 	_consume_materials(ck.materials)
 
 	var chance: float = float(ck.chance)
@@ -2416,6 +2456,7 @@ func check_commission(c: Character, item_id: String, _sheet: StatSheet = null, o
 	var forge_lv: int = int(status.forge_level)
 	var l_master: int = master_level(target_tier, forge_lv)
 	var chance_bd: Breakdown = commission_success_chance(target_tier, forge_lv, float(mat_check.rho))
+	var payee_info: Dictionary = commission_fee_payee(c, place_id)
 
 	return {
 		"ok": true,
@@ -2430,6 +2471,9 @@ func check_commission(c: Character, item_id: String, _sheet: StatSheet = null, o
 		"fuel": fuel_total,
 		"fuel_base": int(split.base),
 		"commission_fee": int(split.fee),
+		"fee_payee": str(payee_info.payee),
+		"fee_cause": str(payee_info.cause),
+		"fee_payee_label": str(payee_info.label),
 		"l_master": l_master,
 		"forge_level": forge_lv,
 		"seat_max_tier": seat_max_t,
@@ -2460,9 +2504,15 @@ func commission_tier_raise(c: Character, sheet: StatSheet, rng: RandomNumberGene
 		}
 
 	var fuel_total: int = int(ck.fuel)
+	var fuel_base: int = int(ck.fuel_base)
+	var comm_fee: int = int(ck.commission_fee)
+	var fee_payee: String = str(ck.get("fee_payee", ""))
+	var fee_cause: String = str(ck.get("fee_cause", "burn_craft"))
 	var from_tier: int = int(ck.from_tier)
 	var target_tier: int = int(ck.to_tier)
-	c.linh_thach -= fuel_total
+	_pay_fuel(c, fuel_base)
+	if comm_fee > 0:
+		MoneyLedger.player_pay(_db, c, fee_payee, float(comm_fee), fee_cause)
 	_consume_materials(ck.materials)
 
 	var chance: float = float(ck.chance)
@@ -2478,7 +2528,7 @@ func commission_tier_raise(c: Character, sheet: StatSheet, rng: RandomNumberGene
 		msg = "Commission succeeded (%.0f%% vs roll %.0f): %s raised to %s." % [chance, roll, str(item.get("name", item_id)), _gd.artifact_tier(target_tier).name]
 	else:
 		msg = "Commission failed (%.0f%% vs roll %.0f): materials cracked; original treasure unharmed." % [chance, roll]
-	msg = "Commission %d linh thạch (%d fuel + %d fee). " % [fuel_total, int(ck.fuel_base), int(ck.commission_fee)] + msg
+	msg = "Commission %d linh thạch (%d fuel + %d fee). " % [fuel_total, fuel_base, comm_fee] + msg
 
 	var status: Dictionary = ck.seat_status
 	return {
@@ -2495,8 +2545,10 @@ func commission_tier_raise(c: Character, sheet: StatSheet, rng: RandomNumberGene
 		"levels": 0,
 		"xp_gained": 0.0,
 		"fuel": fuel_total,
-		"fuel_base": int(ck.fuel_base),
-		"commission_fee": int(ck.commission_fee),
+		"fuel_base": fuel_base,
+		"commission_fee": comm_fee,
+		"fee_payee": fee_payee,
+		"fee_cause": fee_cause,
 		"l_master": int(ck.l_master),
 		"forge_level": int(ck.forge_level),
 		"seat_max_tier": int(ck.seat_max_tier),
@@ -2727,7 +2779,7 @@ func temper_reroll(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, i
 	var fuel: int = int(ck.fuel)
 	var tier: int = int(ck.tier)
 	var lock_index: int = int(ck.lock_index)
-	c.linh_thach -= fuel
+	_pay_fuel(c, fuel)
 	_consume_materials(ck.materials)
 
 	var chance: float = float(ck.chance)
@@ -2805,7 +2857,7 @@ func temper_elevate(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, 
 	var tier: int = int(ck.tier)
 	var from_grade: int = int(ck.grade)
 	var target_grade: int = int(ck.target_grade)
-	c.linh_thach -= fuel
+	_pay_fuel(c, fuel)
 	_consume_materials(ck.materials)
 
 	var chance: float = float(ck.chance)
@@ -2890,6 +2942,24 @@ static func natal_mult(gd: GameData, c: Character) -> float:
 	if gd == null or c == null or c.natal_item_id == "" or c.natal_paused:
 		return 1.0
 	return natal_mult_for_seasons(gd, c.natal_seasons)
+
+
+## Computes effective lazy NPC Natal nourishment seasons from two-field storage
+## ([code]natal_base_seasons[/code], [code]natal_anchor_season[/code], [code]natal_paused[/code],
+## and Capability #3) at absolute season [param now_season] (npc-builds.md Rule 7 & F5, artifact-refining.md Rule 9).
+static func natal_seasons_eff(rec: Dictionary, now_season: int) -> int:
+	var nid: String = str(rec.get("natal_item_id", ""))
+	if nid == "":
+		return 0
+	var base_s: int = maxi(0, int(rec.get("natal_base_seasons", 0)))
+	if bool(rec.get("natal_paused", false)):
+		return base_s
+	var anchor: int = int(rec.get("natal_anchor_season", -1))
+	if anchor < 0:
+		return base_s
+	var caps: Array = Array(rec.get("capabilities", []))
+	var cap3_mult: int = 2 if caps.has(3) else 1
+	return base_s + maxi(0, now_season - anchor) * cap3_mult
 
 
 ## Pure pre-flight gate evaluator for [method attune_natal] (Rule 2, Rule 9, AC-AR-13a).

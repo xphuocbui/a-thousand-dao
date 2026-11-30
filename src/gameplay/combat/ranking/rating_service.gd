@@ -156,10 +156,18 @@ func build_sig(person: Dictionary) -> String:
 	eq.sort()
 	for id in eq:
 		worn.append(_db.get_record("items", id))
+	var nat_id: String = str(person.get("natal_item_id", person.get("nurtured_id", "")))
 	var parts: Array = [int(person.get("realm_index", 0)), int(person.get("stage", 0)), int(person.get("level", 0)),
 		talents, person.get("linh_can", {}), layers, person.get("main_tech", ""), person.get("aux_tech", []),
 		person.get("second_tech", ""), person.get("equip_slots", {}), person.get("tree_nodes", []),
-		person.get("capabilities", []), person.get("perks", []), person.get("nurtured_id", ""), worn]
+		person.get("capabilities", []), person.get("perks", []), nat_id, worn]
+	if nat_id != "":
+		var nat_seasons: int = maxi(0, int(person.get("natal_seasons", int(person.get("nurture_years", 0)) * 4)))
+		var nat_paused: bool = bool(person.get("natal_paused", false))
+		var spy: float = maxf(1.0, float(_gd.cultivation_rules().get("seasons_per_year", 4)))
+		var sig_step: float = maxf(0.01, float(_gd.world_gen().get("npc_builds", {}).get("natal_sig_step", 0.5)))
+		var nat_bucket: int = 0 if nat_paused else int(floor(sqrt(float(nat_seasons) / spy) / sig_step))
+		parts.append(["natal", nat_bucket, nat_paused])
 	if not Dictionary(person.get("diagram", {})).is_empty():   # the Set combat diagram is part of the build (Formations,
 		var dg: Dictionary = person.diagram                      # 2026-11-24): its id, level, placement and lay; none adds nothing
 		parts.append([str(dg.get("id", "")), int(dg.get("level", 1)), Array(dg.get("placement", [])), bool(dg.get("lay", true))])

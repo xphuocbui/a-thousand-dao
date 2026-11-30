@@ -303,6 +303,15 @@ static func lines(gd: GameData, qi: Dictionary, c: Character, l1u_arrays: float 
 				gain = "+%.0f%% beast growth, +%.0f%% insect breeding, +%.0f taming/adv/evolve, +%.0f%% feed-discount share, +1 colony slot, dormancy decay protected" % [b_grow, i_breed, tame_pts, feed_pct]
 			else:
 				gain = "nothing"
+		elif is_w and id == Refinery.FURNACE_WORK_ID:
+			if eff > 0:
+				var rf: Dictionary = gd.file("crafting_refining")
+				var rs_pts: float = float(rf.get("furnace_success_per_level", 4.0)) * float(eff)
+				var heat_v: float = float(rf.get("furnace_grade_heat", 0.08)) * float(eff)
+				var cut_pct: float = float(rf.get("furnace_fuel_cut_per_level", 0.03)) * 100.0 * float(eff)
+				gain = "+%.0f refining success, +%.2f grade heat, +%.0f%% fuel-cut share" % [rs_pts, heat_v, cut_pct]
+			else:
+				gain = "nothing"
 		else:
 			gain = gd.format_mod("density_bonus" if stat == "density" else stat, float(d.get("per_level", 0.0)) * eff) if eff > 0 and stat != "" else "nothing"
 		var state: String = " (dormant)" if dormant.has(k) else ""
