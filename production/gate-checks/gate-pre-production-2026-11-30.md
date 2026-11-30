@@ -4,7 +4,7 @@
 **Checked by**: `/gate-check` skill (Phase C Milestone 0 — Track 3 Lane D, report-only)  
 **Verified Base Commit**: `11d0c624` (Milestone 0 Track 1 `64cecf85`, Track 2A `c7beb4c7`, Track 2B `23859484`, Track 2C `207efe29`, Track 2D `11d0c624`) + uncommitted Track 3 Lanes A/B/C on disk  
 **Resolved Config** (`yaml-helper.sh resolve_config`): `workflow: standard` (`modes.rigor: standard`), `modes.automation: guided`, `qa.level: standard` (`rigor: standard`), `review_mode: full` (`project.local.yaml`), `team.size: individual` (`rigor: standard`), `testing.strict: default` (`logic=true`, `integration=true`), `performance.enforce: warn` (default), `system_overrides: none`, `engine: Godot 4.7.1 / GDScript`  
-**Stage Write Status**: **`project.stage` remains `Technical Setup` in both `project.yaml` and `production/stage.txt` pending explicit user sign-off on the Accepted Risks below and confirmation of the concurrent Track 3 full GdUnit4 run.**
+**Stage Write Status**: **User accepted all non-blocking concerns and signed off on advancing Technical Setup -> Pre-Production on 2026-11-30.** (`project.stage` updated to `Pre-Production` in `project.yaml` and `production/stage.txt`.)
 
 ---
 
