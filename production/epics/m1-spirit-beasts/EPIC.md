@@ -7,7 +7,7 @@
 > **Architecture Module**: Crafts — Spirit Beasts & Spirit Insects (`src/gameplay/creatures/`, `src/gameplay/world/`, `src/gameplay/combat/fight/`, `tools/design/combat_sim/`, `src/ui/windows/beasts_window.*`)
 > **Control Manifest**: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-11-29`)
 > **Status**: Ready
-> **Stories**: 9 stories (8 Ready, 1 Blocked)
+> **Stories**: 9 stories (9 Ready, 0 Blocked)
 
 ## Overview
 
@@ -70,7 +70,7 @@ None directly owned in `W1–W10` *(consumes M0 `W5` `_yearly()` vs. `MoneyLedge
 
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
-| 001 | [Companion Data v2 Schemas, Material Catalogue & Data-Lint Gate](story-001-companion-data-v2-and-supply-pipeline.md) | Config/Data | Blocked | ADR-0012, ADR-0001 |
+| 001 | [Companion Data v2 Schemas, Material Catalogue & Data-Lint Gate](story-001-companion-data-v2-and-supply-pipeline.md) | Config/Data | Ready | ADR-0012, ADR-0001 |
 | 002 | [Continent-11 Supply, Market Companion Hooks & Cave Abode Beast Pen](story-002-continent-supply-market-and-abode-beast-pen.md) | Integration | Ready | ADR-0012, ADR-0014, ADR-0002 |
 | 003 | [Spirit Beast v2 Lifecycle, Blood-Soul Contract, Mounts & Advancement](story-003-spirit-beast-lifecycle-contract-and-advancement.md) | Logic | Ready | ADR-0002, ADR-0013, ADR-0012 |
 | 004 | [Step 13b Companion Tick, WorldTicker Pre-L67 Skip & Conserved NPC Upkeep](story-004-step-13b-world-ticker-and-npc-beast-upkeep.md) | Integration | Ready | ADR-0014, ADR-0002, ADR-0006, ADR-0012 |

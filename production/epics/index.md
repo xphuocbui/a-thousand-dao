@@ -7,9 +7,9 @@ Staging Plan: `production/plans/phase-c-milestones.md` (Phase C Milestones M1–
 
 | Milestone | Epic | Layer | System | GDD | Stories | Status |
 |-----------|------|-------|--------|-----|---------|--------|
-| M1 | [m1-artifact-refining](m1-artifact-refining/EPIC.md) | Feature | `#16` Artifact Refining | `design/gdd/artifact-refining.md` | 8 stories (7 Ready, 1 Blocked) | Ready |
+| M1 | [m1-artifact-refining](m1-artifact-refining/EPIC.md) | Feature | `#16` Artifact Refining | `design/gdd/artifact-refining.md` | 8 stories (8 Ready) | Ready |
 | M1 | [m1-talismans](m1-talismans/EPIC.md) | Feature | `#18` Talismans | `design/gdd/talismans.md` | 8 stories (8 Ready) | Ready |
-| M1 | [m1-spirit-beasts](m1-spirit-beasts/EPIC.md) | Feature | `#19` Spirit Beasts & Spirit Insects | `design/gdd/spirit-beasts.md` | 9 stories (8 Ready, 1 Blocked) | Ready |
+| M1 | [m1-spirit-beasts](m1-spirit-beasts/EPIC.md) | Feature | `#19` Spirit Beasts & Spirit Insects | `design/gdd/spirit-beasts.md` | 9 stories (9 Ready) | Ready |
 | M1 | [m1-market-economy](m1-market-economy/EPIC.md) | Feature *(+ Foundation 21st table)* | `#20` Two-Tier Market & Periodic Auctions + `#43` A3 Sinks | `design/gdd/market.md`, `design/gdd/regional-economy-trade.md` | 10 stories (10 Ready) | Ready |
 | M2 | [m2-npc-builds](m2-npc-builds/EPIC.md) | Feature | `#24` NPC Build Generation (B1–B4) & `cast_ratings.json` | `design/gdd/npc-builds.md` | Not yet created | Ready |
 | M2 | [m2-progression-edges](m2-progression-edges/EPIC.md) | Core | `#11` Progression Edges (B1–B3) | `design/gdd/progression-edges.md` | Not yet created | Ready |

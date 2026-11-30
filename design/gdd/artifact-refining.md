@@ -255,7 +255,7 @@ While catalyst decoupling (`rarity ≥ 1`) immediately eliminates every Named Bl
 | R3 Metal | `han_thiet` (*Hàn Thiết*) | `kim` | `"ore"` | 3 | 65 | Site assignment or ore rarity split; unblocks T2 Metal custom forging |
 | R3 Water | `huyen_bang_thach` (*Huyền Băng Thạch*) | `thuy` | `"ore"` | 3 | 65 | Site assignment or ore rarity split; unblocks T2 Water/Ice custom forging |
 | R3 Beast | `yeu_vuong_cot` (*Yêu Vương Cốt*) | `""` | `"beast"` *(opens `beast2`)* | 3 | 70 | Auto-supplied via `MapProduction.kind_split` (`beast_lair`); unblocks T2 Beast-class custom forging |
-| R4 Fire | `thien_hoa_tinh` (*Thiên Hỏa Tinh*) | `hoa` | `"special"` | 4 | 160 | Site assignment or special rarity split; unblocks T3–T4 Fire/Light/Thunder custom forging |
+| R4 Fire | `thien_hoa_tinh` (*Thiên Hỏa Tinh*) | `hoa` | `"special"` | 4 | 220 *(ratified 2026-11-30; `weight: 1`, matching `spirit-beasts.md:138`)* | `lava_vent` `site_split["dia_hoa_tinh"]` (`spirit-beasts.md:138–141`); unblocks T3–T4 Fire/Light/Thunder custom forging |
 | R4 Water | `thien_thuy_ngoc` (*Thiên Thủy Ngọc*) | `thuy` | `"special"` | 4 | 160 | Site assignment or special rarity split; unblocks T3–T4 Water/Ice/Darkness custom forging |
 | R4 Earth | `cuu_u_hoang_thach` (*Cửu U Hoàng Thạch*) | `tho` | `"ore"` | 4 | 160 | Site assignment or ore rarity split; unblocks T3–T4 Earth/Darkness custom forging |
 | R4 Beast | `hoa_hinh_yeu_dan` (*Hóa Hình Yêu Đan*) | `""` | `"beast"` *(joins `beast2`)* | 4 | 160 | Auto-supplied via `MapProduction.kind_split` (`beast_lair`); unblocks T3–T4 Beast-class custom forging |
