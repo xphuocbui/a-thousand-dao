@@ -362,6 +362,8 @@ func sell(c: Character, sheet: StatSheet, place_id: String, item_id: String) -> 
 		return {"ok": false, "message": "You do not own %s." % item_id}
 	if c.equipped.has(item_id):
 		return {"ok": false, "message": "Unequip %s first." % item.name}
+	if bool(item.get("bound", false)):
+		return {"ok": false, "code": "bound_item", "message": "%s is bound and cannot be sold." % item.name}
 	if item.kind == "herb" and int(item.get("plot", -1)) >= 0:
 		return {"ok": false, "message": "Harvest %s before selling it." % item.name}
 	var price: int = sell_price(c, sheet, item, place_id)

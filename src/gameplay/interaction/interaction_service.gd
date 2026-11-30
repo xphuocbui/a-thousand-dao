@@ -542,6 +542,8 @@ func _exec_gift(session: GameSession, npc: Dictionary, _verb: Dictionary, _sh: S
 			return {"ok": false, "lines": ["You do not own item %s." % item_id]}
 		if player.equipped.has(item_id):
 			return {"ok": false, "lines": ["Unequip %s before gifting it." % str(item.name)]}
+		if bool(item.get("bound", false)):
+			return {"ok": false, "code": "bound_item", "lines": ["%s is bound and cannot be gifted." % str(item.name)]}
 		if str(item.get("kind", "")) == "herb" and int(item.get("plot", -1)) >= 0:
 			return {"ok": false, "lines": ["Harvest %s before gifting it." % str(item.name)]}
 		val = maxi(0, _items.value_of(item))
@@ -776,6 +778,8 @@ func _exec_trade(session: GameSession, npc: Dictionary, verb: Dictionary, sh: St
 			return {"ok": false, "lines": ["You do not own %s." % item_id]}
 		if player.equipped.has(item_id):
 			return {"ok": false, "lines": ["Unequip %s before selling." % str(item.name)]}
+		if bool(item.get("bound", false)):
+			return {"ok": false, "code": "bound_item", "lines": ["%s is bound and cannot be traded." % str(item.name)]}
 		if str(item.get("kind", "")) == "herb" and int(item.get("plot", -1)) >= 0:
 			return {"ok": false, "lines": ["Harvest %s before selling." % str(item.name)]}
 		var base_b: int = _market.buy_price(player, sh, item, player.location_id)

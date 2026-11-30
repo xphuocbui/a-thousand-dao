@@ -131,30 +131,7 @@ func artifact(rng: RandomNumberGenerator, realm_tier: int, grade: int, element: 
 	var base_roles: Array = base.get("roles", [])
 	var pool: Array = cfg.affixes.filter(func(a): return not Array(a.get("exclude_roles", [])).any(func(r): return base_roles.has(r)))
 	if not affix_weights.is_empty():
-		var weighted_pool: Array = []
-		for a in pool:
-			if bool(a.get("element_bound", false)) and elem == "":
-				continue
-			var w: float = float(affix_weights.get(str(a.id), float(a.weight)))
-			if w > 0.0:
-				weighted_pool.append(a)
-		weighted_pool.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.id) < str(b.id))
-		for i in int(g.affixes):
-			if weighted_pool.is_empty():
-				break
-			var weights: Array = []
-			for a in weighted_pool:
-				weights.append(float(affix_weights.get(str(a.id), float(a.weight))))
-			var pick_i: int = RngUtils.weighted_index(rng, weights)
-			if pick_i < 0:
-				break
-			var a: Dictionary = weighted_pool[pick_i]
-			weighted_pool.remove_at(pick_i)
-			var v: float = snappedf(rng.randf_range(float(a.min), float(a.max)), 0.1)
-			var affix := {"id": a.id, "word": a.word, "stat": a.stat, "value": v}
-			if a.has("scope"):
-				affix["scope"] = Array(a.scope).duplicate()
-			affixes.append(affix)
+		affixes = roll_weighted_affixes(rng, str(base.id), elem, int(g.affixes), affix_weights)
 	else:
 		for i in int(g.affixes):
 			if pool.is_empty():
@@ -177,6 +154,79 @@ func artifact(rng: RandomNumberGenerator, realm_tier: int, grade: int, element: 
 	}
 	item["name"] = flavor_name.substr(0, 40) if flavor_name != "" else _artifact_name(base, elem, affixes)
 	return item
+
+
+## Rolls [param count] distinct affixes for [param base_id] / [param element] using F4 effective weights
+## [param affix_weights] in strict ADR-0002 draw order: eligible affixes (honoring [code]exclude_roles[/code],
+## [code]element_bound[/code] when elementless, and [code]weight > 0[/code]) are sorted by [code]id[/code]
+## ascending and sampled without replacement (1 [method RngUtils.weighted_index] draw + 1 value draw per slot).
+## Returns fewer than [param count] entries without error if the eligible pool is exhausted.
+func roll_weighted_affixes(
+	rng: RandomNumberGenerator,
+	base_id: String,
+	element: String,
+	count: int,
+	affix_weights: Dictionary
+) -> Array:
+	var affixes: Array = []
+	if count <= 0:
+		return affixes
+	var cfg: Dictionary = _gd.artifacts_file()
+	var base: Dictionary = _gd.artifact_base(base_id)
+	var base_roles: Array = base.get("roles", [])
+	var weighted_pool: Array = []
+	for raw_a in cfg.get("affixes", []):
+		var a: Dictionary = raw_a
+		if Array(a.get("exclude_roles", [])).any(func(r): return base_roles.has(r)):
+			continue
+		if bool(a.get("element_bound", false)) and element == "":
+			continue
+		var w: float = float(affix_weights.get(str(a.id), float(a.get("weight", 0.0))))
+		if w > 0.0:
+			weighted_pool.append(a)
+	weighted_pool.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.id) < str(b.id))
+	for _i in count:
+		if weighted_pool.is_empty():
+			break
+		var weights: Array = []
+		for a in weighted_pool:
+			weights.append(float(affix_weights.get(str(a.id), float(a.get("weight", 0.0)))))
+		var pick_i: int = RngUtils.weighted_index(rng, weights)
+		if pick_i < 0:
+			break
+		var a: Dictionary = weighted_pool[pick_i]
+		weighted_pool.remove_at(pick_i)
+		var v: float = snappedf(rng.randf_range(float(a.min), float(a.max)), 0.1)
+		var affix := {"id": a.id, "word": a.word, "stat": a.stat, "value": v}
+		if a.has("scope"):
+			affix["scope"] = Array(a.scope).duplicate()
+		affixes.append(affix)
+	return affixes
+
+
+## Recomputes [code]attack[/code], [code]defense[/code], and [code]value[/code] on artifact record [param item]
+## from its current [code]base[/code], [code]grade[/code], and [code]tier[/code] (Item Database Formulas D),
+## preserving all other fields ([code]origin_market[/code], [code]maker_id[/code], [code]named[/code],
+## [code]unique[/code], [code]affixes[/code], [code]modifiers[/code], [code]effects[/code], [code]arts[/code],
+## [code]wards[/code], [code]reserve_arts[/code], [code]set_id[/code], [code]bound[/code]) untouched.
+## Returns true when recomputed, false if [param item] lacks a valid artifact base.
+func recompute_artifact_stats(item: Dictionary) -> bool:
+	var raw_base: Variant = item.get("base", null)
+	if raw_base == null:
+		return false
+	var base_id: String = str(raw_base)
+	if base_id == "":
+		return false
+	var base: Dictionary = _gd.artifact_base(base_id)
+	if base.is_empty():
+		return false
+	var g: Dictionary = _gd.artifact_grade(int(item.get("grade", 0)))
+	var t: Dictionary = _gd.artifact_tier(int(item.get("tier", 0)))
+	var scale: float = float(g.get("power_mult", 1.0)) * float(t.get("power_scale", 1.0))
+	item["attack"] = float(base.get("attack", 0.0)) * scale
+	item["defense"] = float(base.get("defense", 0.0)) * scale
+	item["value"] = int(float(base.get("base_value", 1)) * float(g.get("value_mult", 1.0)) * float(t.get("value_scale", 1.0)))
+	return true
 
 
 ## A named artifact from its template (Item Database rule 20): the base's numbers at the template's fixed grade and

@@ -376,6 +376,8 @@ static func trade_items_for(gd: GameData, db: WorldDB, npc: Dictionary) -> Dicti
 	for it in db.items_of(npc_id):
 		if equipped.has(str(it.get("id", ""))):
 			continue
+		if bool(it.get("bound", false)):
+			continue
 		if str(it.get("kind", "")) == "herb" and int(it.get("plot", -1)) >= 0:
 			continue
 		var r: int = ItemRarity.of(gd, it)
