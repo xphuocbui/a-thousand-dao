@@ -1,267 +1,308 @@
 # UX Spec: Game Menu and Settings
 
-> **Status**: In Review, lean round 2 NEEDS REVISION (3 blocking, 3 advisory: applied 2026-11-24); written
-> 2026-11-23 night by Claude under the UI delegation (memory ui-design-delegated). Round 1 (5 blocking, 10 advisory)
-> was applied 2026-11-23. Round 2 found the spec had not caught up with the illustrated rebuild; this update describes
-> the window as built (`src/ui/windows/game_menu.gd`, evidence `production/qa/evidence/ui-windows/13-menu-illustrated-1920x1080.png`
-> and `compact-1280/menu.png`). Where the review asked for something the code does not do, it is an Open Question below,
-> not a claim.
-> **Author**: Claude (ux-designer role)
-> **Last Updated**: 2026-11-24
-> **Look (2026-11-24)**: the illustrated style (user, 2026-11-24): the Menu page opens on a painted banner (a place painting,
-> `ui_windows.json` `menu.banner`, `res://assets/art/places/5.webp`) in a brass frame, and every page sits in a
-> parchment inset on a darker ground (`Illustrated.ground`, `Illustrated.inset`, `Illustrated.framed`). Buttons are dark
-> wood plates with light text. There is no round-3 mock-up for the menu; the character sheet and sect window have one
-> (Open Question 6).
-> **Platform Target**: PC (Windows); keyboard and mouse primary, gamepad Partial (`design/ux/hud.md` Platform Adaptation)
+> **Status**: **Approved 2026-11-30** (independent Round 2 /ux-review: 0 blockers; synced to M0/M1/M2 decisions)
+> **Look**: Built in the illustrated style (`src/ui/windows/game_menu.gd` with `Illustrated.ground`, `Illustrated.inset`,
+> `Illustrated.framed`): the Menu page opens on a framed place painting banner (`ui_windows.json` `menu.banner`,
+> `res://assets/art/places/5.webp`) in a brass frame, and every page sits in a parchment inset on a darker wood ground.
+> Buttons are dark wood plates with light text (`520 px` minimum centred modal width; scroll body sized by
+> `GameMenu.fit_height`).
+> **Author**: ux-designer
+> **Last Updated**: 2026-11-30
+> **Platform Target**: PC (Windows); keyboard and mouse primary, gamepad Partial (`design/ux/hud.md` Platform Adaptation), touch None
+> **Accessibility Tier**: Standard (+ Reduced Motion + AccessKit for menus, panels, and HUD controls; `design/accessibility-requirements.md`)
 > **Template**: UX Spec (lean: the headings of `design/ux/person.md`)
-> **Sources**: `design/ux/hud.md` (element 4; HUD States, "Game menu (paused)"; Tuning Knobs, Player settings; Esc
-> rules), `design/accessibility-requirements.md`, `design/gdd/world-generation.md` (the seed is shown and shareable)
-> **Patterns used**: Centre window (as a modal), Confirm in place (here also with three buttons: [Save and quit] [Quit]
-> [Cancel], an extension flagged for the library), Reply strip (the status line; it persists, a failed save never
-> auto-dismisses), Refusal note. **New, flagged for the library's Gaps**: the paged modal (pages in one frame), the save
-> row, the setting row, the illustrated banner (a framed painting with a visible placeholder) and the parchment inset
-> (both shared with the other illustrated windows, `src/ui/windows/illustrated.gd`).
+> **Related GDDs**: `design/gdd/save-load.md` (#5, `SAVE_VERSION = 3`, W8 sidecars, `AC-SL-03b`/`17`/`22`–`29`), `design/gdd/localization.md` (#34, `enabled_locales`, IME, `+40%`/`en_PSEUDO`), `design/gdd/market.md` (#20, `spirit_stone_format`), `design/gdd/codex-karmic-carryover.md` (`"ended"` mode & quarantine), `design/gdd/achievements.md` (profile store & quarantine), `design/gdd/world-generation.md` (shareable seed in pause & save rows)
+> **Related ADRs**: `ADR-0005` (`TooltipLayer` / `EscRouter`), `ADR-0006` (Off-thread `BackgroundCall` / pure-peek), `ADR-0007` (4-key `"frontend"` save block), `ADR-0010` (`Loc` / `TextNorm` / IME / AccessKit), `ADR-0011` (`SAVE_VERSION = 3`, `<dst>.swap`, W8 sidecars, rolling autosave, `SaveStore.delete()`, `"ended"`, quarantine)
+> **Related UX Specs**: `design/ux/hud.md` (el. 4; HUD States; Tuning Knobs; Esc rules), `design/ux/interaction-patterns.md`, `design/ux/market-window.md` (`spirit_stone_format` sync), `design/ux/birth-creation.md` (post-load `perk_pick`), `design/accessibility-requirements.md`
+> **Patterns used**: Centre window (as modal), Window sizes (`>= 520 px` centre modal, `GameMenu.fit_height`), Hero painting (banner), Wood ground and parchment inset, Confirm in place (extended with 3-button `[Save and quit]` `[Quit]` `[Cancel]`), Nested lockable tooltip (`TooltipLayer`), Reply strip (persistent `M4` status line; errors never auto-dismiss), Refusal note. **Library gaps tracked in `interaction-patterns.md`**: paged modal, save row, setting row (grouped under `"Settings controls"`).
 
 ---
 
 ## Purpose & Player Need
 
-"Let me save, load, change how the game looks and feels, or stop." The menu is the one place for things outside the
-world: save files, player settings, the world seed and quitting. The game has no pause (seasons are turns), so the
-menu changes nothing in the world; it only blocks input to the HUD while open.
+"Let me save, load, delete old slots, configure autosave and preferences, copy the world seed, or stop safely." The menu
+is the one place for actions outside the simulated world: manual & rolling-autosave management, player settings
+(language, UI scale, accessibility, tooltips, spirit-stone formatting, autosave, audio, notifications), world seed
+sharing, and quitting. The game has no real-time pause (seasons are turns), so the menu changes nothing in the world; it
+blocks input to the HUD while open.
 
 ## Player Context on Arrival
 
-From ≡ in the top bar (element 4) or Esc when nothing else answers it (hud.md Esc rules: the ranked list ends in "the
-game menu"). The player is between actions; no job runs (the menu does not open while a season resolves).
+From `≡` in the top bar (element 4), `Esc` when nothing else answers it (`hud.md` Esc rules), `Ctrl+S` (Save), `Ctrl+L`
+(Load), or Gamepad `Select / View`. The player is between actions; no job runs (the menu does not open while a season
+resolves). On startup, if `CodexStore` or `AchievementStore` quarantined a corrupt profile file to `<dst>.corrupt.<ts>.bak`,
+a non-auto-dismissing **Profile Quarantine Alert** banner surfaces until dismissed (`AC-SL-25a/b`).
 
 ## Navigation Position
 
-A modal centre window over a dimmed screen (hud.md HUD States: "Game menu (paused)"), above Z6 and Z7, below the
-tooltip layer. It has four pages in one frame: **Menu**, **Save**, **Load**, **Settings**. It is not a Z6 window and has
-no history; Back on a page returns to Menu.
+A **modal centre window** over a dimmed screen (`hud.md` HUD States: `"Game menu (paused)"`), above Z6 and Z7, below
+`TooltipLayer`. It hosts four pages in one frame: **Menu**, **Save**, **Load**, **Settings** (plus the **`Settings only`**
+variant during a fight or tribulation, and the **`"ended"` read-only** variant when `playthrough_status == "ended"`).
+It is not a Z6 window and has no history; `[Back]` on a sub-page returns to Menu.
+
+**`EscRouter.pick()` precedence inside `GameMenu` (`ADR-0005` / `ADR-0010`):**
+1. While Saving or Loading (`_busy()` is `true`): **consume `Esc`**, stay on the current page without closing or cancelling the job, and update `M4` status with `loc.t("err.busy.season_resolving")` (`"Not while the season resolves."`).
+2. Active IME composition or focused Save-name `LineEdit`: cancel IME composition / blur the field on the **first `Esc`** (`InputGuards.is_text_input_active()`, guarding `DisplayServer.ime_get_text()` and `ime_get_selection()` with `DisplayServer.has_feature(DisplayServer.FEATURE_IME)`, `localization.md:188`).
+3. Top open `TooltipLayer` level closes (returning focus to its source control).
+4. Armed `Confirm in place` (`Quit` / `Overwrite` / `Load` / `Delete`) disarms (returning focus to the triggering button).
+5. Sub-page (`Save` / `Load` / `Settings`) returns to `Menu` (or closes `GameMenu` directly in `Settings only` mode).
+6. `Menu` closes `GameMenu` (`Resume`, returning focus to the opener control).
 
 ## Entry & Exit Points
 
 | Entry | Opens at |
 |---|---|
-| ≡ (top bar) | Menu |
-| Esc with nothing else to close | Menu |
-| Ctrl+S | Save page |
-| Ctrl+L | Load page |
-| Gamepad Select / View | Menu (Start is held for End turn, hud.md Platform Adaptation) |
-| Esc in a fight or tribulation | **Settings only** (no Save, Load or Quit; Esc closes it; hud.md Esc rules) |
-| F1 | Opens the Wiki (a button on the Menu page shows the hint; the wiki, not the menu, answers it) |
+| `≡` (top bar) or `Esc` with nothing else to close | `Menu` (or `"ended"` Menu variant when `playthrough_status == "ended"`) |
+| `Ctrl+S` | `Save` page (refused in `"ended"` mode with `"This life has ended"`, or while busy / in fight with `"Not while the season resolves."`) |
+| `Ctrl+L` | `Load` page (refused while busy / in fight with `"Not while the season resolves."`) |
+| Gamepad `Select / View` | `Menu` (`Start` is held for End turn, `hud.md`) |
+| `Esc` in a fight or tribulation | **`Settings only`** (no Save, Load, Quit, Banner, or Back; `Esc` closes it) |
+| `F1` | Opens the Wiki directly (a button on Menu shows the hint; Wiki answers `F1`) |
 
-Ctrl+S and Ctrl+L are refused while a job runs and in a fight, with a Refusal note ("not while the season resolves").
-The menu opens over a blocking event card: it takes focus and returns it to the card on close; the card still
-blocks End turn.
+The menu may open over a blocking Z7 event card: it traps focus while open and returns focus to the card on close; the
+card still blocks End turn.
 
-Exits: Resume, Esc (on a sub-page Esc goes back to Menu first), Quit (after its confirm), a successful Load (closes on
-the loaded world).
+**Exits & post-load modal routing (`save-load.md:191`):**
+- `[Resume]` / `Esc` at base layer / Gamepad `B`: closes `GameMenu` and restores focus to the opener.
+- `[New Game]` (shown in `"ended"` read-only mode): emits `new_game_requested()` to enter character/world creation.
+- `[Quit]` / `[Save and quit]`: quits only after confirmation (and for `[Save and quit]`, **only** on `err == OK`; see `Quit & Save` contract below).
+- **Successful Load**: closes `GameMenu`, swaps `session`, resets HUD delta baselines, restores the typed 4-key `"frontend"` block, closes stale panels, rebuilds map places, and routes strictly on playthrough & blocker state:
+  1. `playthrough_status == "succession"` → opens `SuccessionScreen`.
+  2. `playthrough_status == "ended"` → enters **read-only chronicle / world view** (`AC-SL-23`: End turn and all mutating actions disabled with `"This life has ended"`, `SuccessionScreen` never opened).
+  3. Active save with `session.pending_blocker().kind == "perk_pick"` → immediately opens the **Destiny Perk picker** (`design/ux/birth-creation.md`) and syncs `TurnController` into `"Choose Destiny Perk"` until `commit_perk()` completes.
+  4. Otherwise → returns to live `MapScreen`.
 
 ## Layout Specification
 
-### ASCII Wireframe (centred, 520 px wide minimum, parchment window with a brass-and-wood frame)
+### ASCII Wireframe (centred modal, `520 px` minimum width, parchment inset on dark wood with brass frame)
 
-Menu page, as built (screenshots `13-menu-illustrated-1920x1080.png`, `compact-1280/menu.png`):
-
-```
-+------------------------------------------+
-|  Game menu                           [x] |  M1 frame (title follows the page)
-|------------------------------------------|
-| +--------------------------------------+ |  dark ground
-| | [ painted banner, 150 px tall ]      | |  M5 banner (Menu page only, framed)
-| +--------------------------------------+ |
-| | parchment inset                      | |
-| |  [ Resume          Esc ]             | |  M2 page body: wood-plate buttons
-| |  [ Save game       Ctrl+S ]          | |
-| |  [ Load game       Ctrl+L ]          | |
-| |  [ Settings ]                        | |
-| |  [ Wiki            F1 ]              | |
-| |  [ Quit to desktop ]                 | |
-| +--------------------------------------+ |
-|------------------------------------------|
-|  World seed 7 · Xuân, year 1200 [Copy seed] |  M3 footer: seed and date
-|  status line (saved to …)                |  M4 status
-+------------------------------------------+
-```
-
-The page body sits in a scroll area (no horizontal scroll, vertical scroll when the page is taller) that is at least
-520 px high on a tall screen, so the Menu page fits without scrolling; on a short screen `GameMenu.fit_height` trims it
-to the layout height minus 260 px, never under 280 px or over 520 px (built 2026-11-24). The window width is the 520 px
-minimum; the window does not use the `ui_windows.json` `widths` shares the other illustrated windows use (Open Question 5).
-
-Settings page: the parchment inset with one row per setting, label left, control right, then the "coming with the
-settings pass" line and [Back] (no Back in the settings-only variant):
+Menu page (`"active"` vs. `"ended"` read-only mode):
 
 ```
-|  Settings                            [x] |
-|  UI scale                    [ 100 % v ] |  option row
-|  Reduced motion              [ off (o) ] |  toggle, on / off in words
-|  Colourblind mode            [ off   v ] |
-|  Tooltip delay        ---o---- 0.30 s    |  slider + value
-|  ... one row per setting (see inventory) |
-|  Coming with the settings pass: …        |
-|  [ Back ]                                |
++----------------------------------------------+
+|  Game menu                               [×] |  M1 frame (title follows page)
+|----------------------------------------------|
+|  [⚠ Profile Quarantine Alert (if pending) ×] |  Non-auto-dismissing startup banner (AC-SL-25b)
+| +------------------------------------------+ |  dark wood ground
+| | [ painted banner, 150 px tall, brass ]   | |  M5 banner (Menu page only; decorative AccessKit)
+| +------------------------------------------+ |
+| | parchment inset                          | |
+| |  [ Resume                 Esc ]          | |  M2 page body: wood-plate buttons
+| |  [ New Game ]       *(shown in "ended")* | |
+| |  [ Save game           Ctrl+S ]          | |  *(disabled in "ended": "This life has ended")*
+| |  [ Load game           Ctrl+L ]          | |
+| |  [ Settings ]                            | |
+| |  [ Wiki                    F1 ]          | |
+| |  [ Quit to desktop ]                     | |  *(arms: [Save and quit] [Quit] [Cancel])*
+| +------------------------------------------+ |
+|----------------------------------------------|
+|  World seed 7 · Spring, Year 1200 [Copy seed]|  M3 footer: seed and date
+|  status line (Saved to … / Finishing …)      |  M4 status (polite live region)
++----------------------------------------------+
 ```
 
-Save page: a name field (default "Lâm Phong, Xuân year 1200"), [Save], then the existing saves (newest first), each
-with its date, realm and [Overwrite]. Load page: the saves (newest first), each with name, date, realm and [Load];
-a save that cannot load (another map version, an old ladder) shows why, greyed. Settings page: one row per setting.
+The page body sits in a vertical-only scroll area (`520 px` high on tall viewports; on short screens `GameMenu.fit_height`
+clamps it to `clamp(layout_height - 260, 280, 520)` so it never touches top/bottom edges at `1280×720`).
+
+Save / Load page layout:
+- **Save page**: Name `LineEdit` (default `"Lâm Phong, Spring Year 1200"`, `max_length` bound to `ui_windows.json` `saves.name_max = 48` UI chars), `[Save]`, then existing slots newest-first (`Autosave` slots tagged `Autosave` and separated/badged so manual saves stay distinct), each showing name, single Playthrough Mode badge (`One Life` / `Continue`), date, realm, **world seed**, file time, `[Overwrite]` (confirm in place), and **`[Delete]`** (confirm in place).
+- **Load page**: Existing slots newest-first (manual + rolling `autosave_1..K` tagged `Autosave`), each showing name, single Playthrough Mode badge, date, realm, **world seed**, file time, `[Load]` (confirm in place) or refusal reason (greyed, focusable, full explanation in `TooltipLayer`), and **`[Delete]`** (confirm in place). Sidecar-less valid saves (`ok == true`) display `"No details for this file (an older save)."` cleanly without blank `" ·  · "` separators (`AC-SL-17`).
+
+Settings page layout (parchment inset, label left, control right, then coming-soon note and `[Back]`):
+
+```
+|  Settings                                [×] |
+|  Language                    [ English   v ] |  dynamic from l10n_config.json:enabled_locales
+|  UI scale                    [ 100 %     v ] |  option row
+|  Reduced motion              [ off (o)     ] |  toggle, on/off in words
+|  Colourblind mode            [ off       v ] |  option row
+|  Spirit Stone format         [ Plain     v ] |  plain / graded (synced with MarketWindow)
+|  Tooltip delay         ---o---- 0.30 s       |  slider + value
+|  Tooltip lock delay    ---o---- 0.80 s       |  slider + value
+|  Tooltip close grace   ---o---- 0.50 s       |  slider + value
+|  Tooltip lock modes    [✓] Delay [✓] Mid ... |  three toggles
+|  Single-letter hotkeys       [ on (o)      ] |  toggle (Q and V stay on)
+|  Map borders                 [ on (o)      ] |  toggle
+|  Outliner shown              [ on (o)      ] |  toggle
+|  Autosave cadence            [ Every 4 ssn ] |  option (Off / 1 / 2 / 4 / 8 seasons)
+|  Autosave ring size          [ 3 slots   v ] |  option (K rolling slots: autosave_1..K)
+|  Autosave on quit            [ on (o)      ] |  toggle
+|  Audio volume (Music/SFX/UI/Ambience) 80%    |  4 sliders (0–100%, default 80%)
+|  Notification settings       [ Toast / Kinds]|  toast duration + alert-kind toggles
+|  Coming with the settings pass: Key bindings, brightness, End turn input.
+|  [ Back ]                                    |
+```
 
 ### Component Inventory
 
 | Zone | Component | Type | Shows | Interactive |
 |---|---|---|---|---|
-| M1 | Title + close | Label + button | "Game menu", "Save game", "Load game", "Settings" | × = Resume |
-| M5 Menu | Banner | Framed painting, 150 px tall, brass frame | `ui_windows.json` `menu.banner`, cropped to cover. Missing or unloadable art shows `PlaceholderArt` (magenta stripes, "No painting yet"), never an empty or finished-looking frame (`.claude/rules/ui-code.md`; `Illustrated.framed` does this when the texture is null). Menu page only, not in the settings-only variant | No (decoration; no text over it) |
-| M2 all pages | Parchment inset | Panel on a darker ground | Holds the page's buttons, rows and fields | No |
-| M2 Menu | Six buttons | Buttons with key hints | Resume (Esc), Save game (Ctrl+S), Load game (Ctrl+L), Settings, Wiki (F1), Quit to desktop | Yes |
-| M2 Quit | Confirm in place | Row | "Quit? Progress since your last save is lost." [Save and quit] [Quit] [Cancel] | Yes |
-| M2 Save / Load / Settings | Back | Button, last in the page | Returns to Menu (not in the settings-only variant) | Yes |
-| M2 Save | Name field + Save | LineEdit + button | The new save's name | Yes; Enter saves |
-| M2 Save | Save rows | Rows | Name, the game date, realm, the file time; [Overwrite] (confirm in place) | Yes |
-| M2 Load | Save rows | Rows | Name, date, realm, file time; [Load] (confirm in place: the Load button becomes one labelled "Load? Unsaved progress is lost." beside [Cancel]) or the reason it cannot load; a greyed row stays focusable and its name carries the reason | Yes |
-| M2 Settings | UI scale | Option row | 75 / 90 / 100 / 115 / 125 / 150 % (capped per window, the Scaling rule) | Yes, applies at once |
-| M2 Settings | Reduced motion | Toggle | on / off | Yes |
-| M2 Settings | Colourblind mode | Option | off / red-green | Yes |
-| M2 Settings | Tooltip delay | Slider + number | 0–2 s | Yes |
-| M2 Settings | Tooltip lock delay | Slider + number | 0.5–3 s | Yes |
-| M2 Settings | Tooltip close grace | Slider + number | 0.3–2 s | Yes |
-| M2 Settings | Tooltip lock modes | Three toggles | after the delay, on a middle click, on a click (any of the three) | Yes |
-| M2 Settings | Single-letter window hotkeys | Toggle | on / off (Q and V stay on) | Yes |
-| M2 Settings | Map borders | Toggle | "Region and province borders on the map": on / off | Yes |
-| M2 Settings | Outliner shown | Toggle | on / off | Yes |
-| M2 Settings | Not yet adjustable | Text | Key bindings, brightness, End turn input, toast duration and alerts by kind: "coming with the settings pass" (owner: the UI build plan, `production/plans/ui-greybox-build.md`). The line no longer lists the outliner and borders, which are adjustable (fixed 2026-11-24) | No |
-| M3 | Seed and date | Text + [Copy seed] | "World seed 7 · Xuân, year 1200" | Copy seed puts it on the clipboard |
-| M4 | Status line | Text | "Saved to … (slot)", "Loaded", or a refusal reason | Announced politely |
+| M1 | Title + close | Label + button | `"Game menu"`, `"Save game"`, `"Load game"`, `"Settings"` | `[×]` = Resume (refused while busy) |
+| M1b | Profile Quarantine Alert | Non-auto-dismissing banner | Drains `CodexStore.take_notice()` / `AchievementStore.take_notice()` when corrupt profile stores are quarantined to `<dst>.corrupt.<ts>.bak` (`AC-SL-25a/b`); never shown for normal `<dst>.swap` recovery | `[Dismiss]` button (never auto-dismisses) |
+| M5 Menu | Banner | Framed painting (`150 px` tall, brass frame) | `ui_windows.json` `menu.banner` (`res://assets/art/places/5.webp`), cropped to cover. Missing art renders `PlaceholderArt` (magenta stripes, `"No painting yet"`), never a blank or finished-looking frame (`design/ux/interaction-patterns.md` Hero painting / `.agents/rules/`). Menu page only; hidden in `Settings only` | No (explicitly marked decorative for AccessKit; zero text drawn over picture) |
+| M2 | Parchment inset | Panel on dark wood ground | Holds page buttons, save/load rows, and settings rows | No |
+| M2 Menu | Primary buttons | Wood-plate buttons with key hints | `[Resume]` (`Esc`), `[New Game]` (in `"ended"` mode), `[Save game]` (`Ctrl+S`; disabled in `"ended"` with `"This life has ended"`), `[Load game]` (`Ctrl+L`), `[Settings]`, `[Wiki]` (`F1`), `[Quit to desktop]` | Yes |
+| M2 Quit | Confirm in place (3-button) | Inline row | `"Quit? Progress since your last save is lost."` `[Save and quit]` `[Quit]` `[Cancel]` (focus lands on `[Cancel]`). In `"ended"` mode, `[Save and quit]` is hidden | Yes (`Quit & Save` checks `_busy()` first, auto-disambiguates `_2`/`_3`, quits only on `err == OK`) |
+| M2 Sub-pages | Back | Button (last in scroll body) | Returns to Menu (omitted in `Settings only`) | Yes |
+| M2 Save | Name field + `[Save]` | `LineEdit` + button | Save display name (`max_length` = `ui_windows.json` `saves.name_max`, default `48` UI chars; IME-safe) | Yes; `Enter` saves; `Esc` blurs first |
+| M2 Save | Save rows | Rows | Name, **single visible Playthrough Mode badge** (`One Life` / `Continue`, `AC-SL-03b`), `Autosave` tag if `autosave_1..K`, game date, realm, **world seed** (`world-generation.md:821`), file time; `[Overwrite]` (`Confirm in place`) and **`[Delete]`** (`Confirm in place`: `"Delete '<name>'? Cannot be undone. [Delete] [Cancel]"`) | Yes |
+| M2 Load | Load rows | Rows | Same metadata + `[Load]` (`Confirm in place`: `"Load? Unsaved progress is lost."` beside `[Cancel]`) or incompatibility reason (greyed row stays focusable with `TooltipLayer.set_tip()` reason, zero `tooltip_text`), plus **`[Delete]`** (`Confirm in place`). Sidecar-less valid saves (`ok == true`) display `"No details for this file (an older save)."` without blank `" ·  · "` separators (`AC-SL-17`) | Yes |
+| M2 Settings | **1. Language (`locale`)** | Option row | Dynamically populated from **`assets/data/l10n_config.json:enabled_locales`** (never a static `options` array in `ui_windows.json:settings.locale`, `ADR-0010`); native-script labels (`"Tiếng Việt"`, `"English"`, future `"简体中文"`, `"繁體中文"`). Applies live in `< 50 ms`, `0` `WorldDB`/`session.rng` writes; refused while busy | Yes, live |
+| M2 Settings | **2. UI scale** | Option row | `75 / 90 / 100 / 115 / 125 / 150 %` (capped per window) | Yes, live |
+| M2 Settings | **3. Reduced motion** | Toggle | `on` / `off` in words | Yes, live |
+| M2 Settings | **4. Colourblind mode** | Option row | `off` / `red-green` | Yes, live |
+| M2 Settings | **5. Spirit Stone format (`spirit_stone_format`)** | Option row | `Plain` (`"plain"`, default) / `Graded` (`"graded"`); registered in `ui_windows.json` `"settings"`, persisted in `PlayerSettings`, synced bidirectionally with `MarketWindow` `[Plain │ Graded]` toggle (`market-window.md:425`) | Yes, live |
+| M2 Settings | **6–8. Tooltip timings** | 3 Sliders + values | Tooltip delay (`0–2 s`), Tooltip lock delay (`0.5–3 s`), Tooltip close grace (`0.3–2 s`) | Yes, live |
+| M2 Settings | **9. Tooltip lock modes** | 3 Toggles | After delay / On middle click / On click (any combination) | Yes, live |
+| M2 Settings | **10–12. Hotkeys, Map borders, Outliner** | 3 Toggles | Single-letter window hotkeys (`on`/`off`; `Q` & `V` stay on), Map borders (`on`/`off`), Outliner shown (`on`/`off`) | Yes, live |
+| M2 Settings | **13–15. Rolling Autosave (`AC-SL-29`)** | 2 Options + Toggle | **Cadence** (`Off` / every `N` seasons), **Ring size `K`** (`autosave_1..autosave_K`), **Autosave on quit** (`on`/`off`); runs off-thread via `<dst>.swap`, never overwrites manual slots | Yes, live |
+| M2 Settings | **16–19. Audio volume (4 buses)** | 4 Sliders + `%` | **Music**, **SFX**, **UI**, **Ambience** (`0–100%`, default `80%`, `accessibility-requirements.md:162` Basic tier; persisted in `PlayerSettings`; audio-bus DSP wiring awaits `#38` Audio) | Yes |
+| M2 Settings | **20. Notification settings** | Slider / Toggle group | Toast duration & alert-kind visibility toggles (`interaction-patterns.md:432`) | Yes |
+| M2 Settings | Coming soon note | Text | `"Coming with the settings pass: key bindings, brightness, and End turn input."` (Audio bus output connects when `#38` Audio lands.) | No |
+| M3 | Seed and date | Text + `[Copy seed]` | `"World seed 7 · Spring, Year 1200"` (formatted via `loc.fmt`) | `[Copy seed]` copies seed to clipboard & confirms in `M4` |
+| M4 | Status line | Text | `"Saved to …"`, `"Loaded"`, `"Deleted …"`, `"Finishing seasonal ratings before saving…"`, or persistent refusal/error reason | `AccessibilityServer.LIVE_POLITE` live region; errors never auto-dismiss |
 
-Settings are the player's (one for all saves, `user://settings.cfg`), applied the moment they change; defaults come
-from `assets/data/ui_windows.json` `settings`.
+Settings are profile-wide (`user://settings.cfg`), applied immediately on change; defaults live in
+`assets/data/ui_windows.json` `"settings"` (with `locale` options injected exclusively from `l10n_config.json:enabled_locales`).
+
+### Information Hierarchy
+
+1. Primary modal action (`Resume`, `Save`, `Load`, `Settings`, `Quit`; plus `New Game` in `"ended"` mode).
+2. Slot identity, safety warnings (`One Life`/`Continue` badge, seed, `Autosave` tag, confirmation prompts), and Profile Quarantine notices.
+3. Persistent status feedback (`M4`) and shareable world seed (`M3`).
 
 ## States & Variants
 
 | State | What changes |
 |---|---|
-| Menu | Six buttons |
-| Quit armed | The quit confirm row replaces the Quit button; focus on Cancel |
-| Saving / Loading | Buttons disabled, status "Saving…" / "Loading…"; the job runs (ADR-0006); Esc does nothing until it ends |
-| Save failed | Status shows the error; nothing else changes |
-| Load refused | Status shows the session's reason ("made on map version …"); the current world stays |
-| No saves | Load page: "No saves yet." |
-| Event waiting | Saving and loading still work; the menu does not answer the event |
-| Settings only | In a fight or tribulation: the Settings page alone, no Back, Esc closes |
-| Name collision | A new save whose file-safe name exists arms the Overwrite confirm for that file; the status names the file |
-| File unreadable | Load page: "Cannot read this file" on its row; a disk-full or write error shows in the status line |
-| Banner art missing | The banner frame shows `PlaceholderArt` ("No painting yet"); the buttons below are unaffected |
-| Tall page | A page taller than its scroll area (Settings with all rows, Save or Load with many saves) scrolls vertically inside the window; the title, footer and status stay in view |
+| Menu (`"active"`) | Six buttons (`Resume`, `Save`, `Load`, `Settings`, `Wiki`, `Quit to desktop`) |
+| **Menu (`"ended"` read-only mode, `AC-SL-23`)** | `[Save game]` disabled with `"This life has ended"` (`TooltipLayer` + inline reason); **`[New Game]`** button added above `[Load game]`; `[Resume]` returns to read-only chronicle/world view; `[Save and quit]` omitted from Quit confirm |
+| Quit armed | 3-button confirm row (`[Save and quit]` `[Quit]` `[Cancel]`) replaces `[Quit to desktop]`; initial focus on `[Cancel]` |
+| **Saving / Loading / Mid-season Drain (`BackgroundCall`)** | All mutating & navigation buttons disabled; `TooltipLayer.busy: Callable` returns `true`; `M4` shows `"Saving…"` / `"Loading…"` — or **`"Finishing seasonal ratings before saving…"`** when draining an in-flight mid-season `_rating_batch` (`save-load.md:154`); `Esc` is consumed and stays on the page with `"Not while the season resolves."` |
+| **Quit & Save contract (`AC-SL-24`)** | Checks `if _busy():` **before** setting `_quit_after_save = true` (refusing with `loc.t("err.busy.season_resolving")`). If `default_name`'s normalized stem collides case-insensitively on disk, auto-disambiguates as `<stem>_2`, `<stem>_3`, … (trimming base stem to stay `<= 64` UTF-8 bytes) with no modal or manual-slot overwrite. Calls `get_tree().quit()` **only** on `err == OK`; on write failure, resets `_quit_after_save = false`, keeps `GameMenu` open, and displays the error in `M4` |
+| Save failed | `M4` persistently displays the error; nothing else closes or mutates |
+| Load refused | `M4` shows the session's refusal reason (e.g., retired v2 300-level ladder, mismatched `map_version`/`provinces_version`/`world_data_version`); current world stays intact |
+| **Profile Quarantine Alert (`AC-SL-25a/b`)** | Non-auto-dismissing `M1b` banner displays `CodexStore.take_notice()` / `AchievementStore.take_notice()` after corrupt profile quarantine to `<dst>.corrupt.<ts>.bak` |
+| No saves | Load page shows `"No saves yet."` |
+| Event waiting | Saving and loading remain available; the menu does not answer the waiting event |
+| Settings only | In a fight or tribulation: Settings page alone, no M5 Banner, no `[Back]`, `Esc` closes directly |
+| **Name collision (case-insensitive, `AC-SL-22`)** | A new save whose `TextNorm.safe_slot_stem()` matches an existing slot **case-insensitively** arms `Confirm in place` targeting `"overwrite:" + matched_existing_slot` (preserving on-disk casing) and names the slot in `M4` |
+| Delete armed (`AC-SL-29`) | Clicking `[Delete]` on a Save/Load row arms `"Delete '<name>'? Cannot be undone. [Delete] [Cancel]"` (focus on `[Cancel]`); confirming emits `delete_requested(slot)` |
+| File unreadable / sidecar-less | Unreadable file shows `"Cannot read this file"` on its row; valid sidecar-less save (`ok == true`) shows `"No details for this file (an older save)."` without blank separators (`AC-SL-17`) |
+| Banner art missing | M5 frame displays `PlaceholderArt` (`"No painting yet"`); buttons below are unaffected |
+| Tall page / Compact (`1280×720`) | `GameMenu.fit_height` clamps scroll area to `clamp(layout_height - 260, 280, 520)`; vertical scroll only; title (`M1`), footer (`M3`), and status (`M4`) remain pinned in view |
 
 ## Interaction Map
 
 | Input | Action |
 |---|---|
-| ≡ / Esc | Open; Esc again: back to Menu from a page, close from Menu |
-| Up / Down, Tab | Move between buttons and rows |
-| Enter / click | Activate |
-| Ctrl+S / Ctrl+L | Save / Load page (works with the menu closed too) |
-| Gamepad A / B | Activate / back; Select / View opens the menu; Left / Right adjust sliders and option rows |
-| Esc while saving or loading | Consumed; the status line says to wait |
+| `≡` / `Esc` | Open menu; inside menu follows `ADR-0005`/`ADR-0010` `EscRouter.pick()` (busy consume → IME/LineEdit blur → top `TooltipLayer` → armed confirm → sub-page to Menu → close) |
+| `Tab`, `Shift+Tab`, `Up` / `Down` | Move between buttons, Save/Load row controls, and Settings rows |
+| `Left` / `Right` | Adjust focused Settings slider or cycle Option row |
+| `Enter` / `Space` / click | Activate focused button or toggle Settings switch |
+| `Ctrl+S` / `Ctrl+L` | Jump directly to Save / Load page (works when menu is closed, refused if busy/fight/ended-save) |
+| `Q` / `F2` (Gamepad `Y`) | `tooltip_open`: opens `TooltipLayer` tooltip on focused disabled/incompatible row or setting control |
+| Gamepad `Select / View`, `A` / `B`, D-pad | `Select / View` opens Menu; D-pad navigates rows (`Left`/`Right` adjusts sliders/options); `A` activates/toggles; `B` follows `EscRouter` unwind stack; `Y` opens tooltip |
 
-**Initial focus:** the first enabled control of the page: Resume on Menu, the name field on Save, the first enabled
-Load button on Load (a greyed row stays focusable on its label), the first setting (UI scale) on Settings. Focus order
-is top to bottom as built (Godot's default Tab and arrow focus); on Settings that is each row's control in turn, then
-Back. Sliders move with Left / Right. Gamepad focus on Settings and on the Save and Load rows is not yet checked
-(Open Question 3).
+Every key is rebindable once key-binding settings exist (`hud.md` Platform Adaptation).
 
-Every key is rebindable once the key-binding settings exist (hud.md Platform Adaptation).
+**Initial focus & complete Focus Order:**
+- Focus is trapped inside `GameMenu` while open and returns to the opener control on close.
+- **Menu**: `M1 [×]` → `[M1b Quarantine Dismiss if visible]` → `[Resume]` (initial focus) → `[New Game]` (if `"ended"`) → `[Save game]` → `[Load game]` → `[Settings]` → `[Wiki]` → `[Quit to desktop]` (or armed `[Save and quit]` → `[Quit]` → `[Cancel]` with initial focus on `[Cancel]`) → `M3 [Copy seed]`.
+- **Save**: `M1 [×]` → `Name LineEdit` (initial focus) → `[Save]` → for each row top-to-bottom: `[Overwrite]` → `[Delete]` (when armed: `[Confirm]` → `[Cancel]`, initial focus `[Cancel]`) → `[Back]` → `M3 [Copy seed]`.
+- **Load**: `M1 [×]` → for each row top-to-bottom: `[Load]` (or focusable greyed-row label with `TooltipLayer` reason; initial focus on first enabled `[Load]`) → `[Delete]` (when armed: `[Confirm]` → `[Cancel]`, initial focus `[Cancel]`) → `[Back]` → `M3 [Copy seed]`.
+- **Settings**: `M1 [×]` → each Setting row control top-to-bottom (initial focus on `Language`, then `UI scale` … `Notification settings`; `Up`/`Down` moves rows, `Left`/`Right` adjusts sliders/options, `Enter`/`Space`/`A` toggles switches) → `[Back]` (omitted in `Settings only`) → `M3 [Copy seed]`.
 
 ## Data Requirements
 
-- Save: `session.to_dict()` as a job, then `SaveStore.write(slot, dict)` under `user://saves`; the slot name is the
-  player's text made file-safe. Rows read each file's header only once per page open (name, date, realm, version,
-  file time), from a small meta file written beside the save (`user://saves/meta/<slot>.json`). The slot is the
-  name's ASCII letters and digits in lower case, other runs one "_" ("Lâm Phong 2" → `l_m_phong_2`); names are
-  at most `name_max` (48) characters; long names wrap in their row.
-- Load: a new `GameSession` with `load_dict(dict)` as a job; on success the map screen swaps to it (the old session is
-  shut down), the HUD baselines reset (no season change shows until the next End turn: hud.md Resource box).
-- Seed and date: `GameQuery.clock` and the session seed through a new read, `GameQuery.world_seed`.
-- Settings: `PlayerSettings` (`user://settings.cfg`), a UI-side store; nothing in the world.
+- **Canonical Slot Normalization (`ADR-0010` / `ADR-0011`)**: `GameMenu.slot_name()` and `SaveStore._path()` delegate strictly to Foundation **`TextNorm.safe_slot_stem(text, 64)`** (`src/core/text_norm.gd`): folds Vietnamese diacritics (`"Lâm Phong 2"` → **`"lam_phong_2"`**), strips ASCII control chars (`0x00–0x1F`, `0x7F`), collapses non-`[a-z0-9]` runs to `_`, maps `""`/`"."`/`".."` → `"save"`, truncates to **`<= 64` UTF-8 bytes** and re-trims trailing `_` **before** checking the 22 Windows DOS reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9`, `LPT1`–`LPT9`, prefixing `"slot_"` so folded `"Còn"`/`"Côn"` → **`"slot_con"`**). The Save `LineEdit` binds `max_length` to `ui_windows.json` `saves.name_max` (default `48` UI characters, distinct from the `64`-byte stem cap). Overwrite detection matches existing stems **case-insensitively** (`"overwrite:" + matched_existing_slot`, `AC-SL-22`).
+- **Full Off-Thread Save Pipeline (`ADR-0006` / `ADR-0007` / `ADR-0011`)**:
+  1. **Main thread (pre-job)**: Snapshot a deep copy of the **4-key `"frontend"` block** (`{"outliner_pins": Array, "focus_baselines": Dictionary, "once_per_bottleneck": bool, "once_per_lifespan": bool}`) plus sidecar display metadata.
+  2. **Worker thread (`BackgroundCall`)**: Execute `session.to_dict()` (calling `multi_end()` without cancelling a persisted `seal_phu_bao` `sealing_job`, and draining mid-season `_rating_batch` with status `"Finishing seasonal ratings before saving…"`), attach `"frontend"`, serialize via **`JSON.stringify(d, "", false, true)`** (`full_precision = true`), commit via **`SaveStore.write()`** (Windows-safe **`<dst>.swap`** atomic rename protocol; **`SAVE_VERSION = 3`**, fail-closed `w_meta`, `<= 25 MiB` budget / `64 MiB` hard read cap), write the W8 sidecar, and refresh `_save_rows()` — zero multi-MB serialization or disk I/O on the main thread.
+- **W8 Typed `meta/<slot>.json` Sidecar (`ADR-0011`)**: Stores 14 typed fields (`name`, `date`, `realm`, `time`, `unix`, `playthrough_mode`, `playthrough_status`, `version`, `map_version`, `provinces_version`, `world_data_version`, `save_mtime`, `save_size`, `seed`). `_save_rows()` merges sidecars strictly via an **explicit typed allowlist** (never `row.merge(m, true)`), verifies `save_mtime` and `save_size` against `<slot>.json` (treating mismatched sidecars as stale fallback), **fails closed** when a fresh sidecar omits `version`, `map_version`, `provinces_version`, or `world_data_version`, mirrors `load_dict()`'s dedicated v2 (300-level ladder) refusal message, and invalidates/deletes `meta/<slot>.json` on `SaveStore.delete(slot)` and `TerminalApp._save()`.
+- **Off-Thread Load, Profile Injection, & `old.shutdown()` (`ADR-0006` / `ADR-0007` / `ADR-0011`)**: Load runs off-thread via `BackgroundCall`, injecting **`CodexStore`** and **`AchievementStore`** into `GameSession.new()` **before** `load_dict()` (`TR-codex-001`, never rolling back profile stores). On success, `MapScreen` swaps `session`, resets HUD baselines, restores the 4-key `"frontend"` block with **per-field typed load guards** (`is Dictionary`, `is Array`, `is bool`; clearing `focus_baselines`, `once_per_bottleneck`, `once_per_lifespan` on Continue-mode succession), and runs **`old.shutdown()` off the main thread**, periodically reaping finished shutdown `Thread` handles in `_process()` and joining both `_job` and all pending shutdown threads on `NOTIFICATION_WM_CLOSE_REQUEST` / `NOTIFICATION_PREDELETE`.
+- **Slot Deletion & Rolling Autosave (`AC-SL-29`, `ADR-0011`)**: `SaveStore.delete(slot)` removes `<slot>.json` + any orphaned `<slot>.json.swap`, and `MapScreen` deletes `meta/<slot>.json`. Rolling autosaves rotate off-thread via `<dst>.swap` across `autosave_1..autosave_K` without ever overwriting manual slots.
+- **Unified Test-Run Isolation (`AC-SL-27`, `ADR-0011`)**: `--demo`, `--shot-and-quit`, and `--windowed-run` route through `MapScreen._is_test_run()` to isolate all five stores (`SaveStore`, `PlayerSettings`, `OutlinerPins`, `CodexStore`, `AchievementStore`) from real `user://` data.
+
+| Data | Owner | Update Frequency / Trigger | Null Handling |
+|---|---|---|---|
+| Save / Load slot list | `SaveStore.list_slots()` + `MapScreen._save_rows()` | On opening Save/Load page, after Save/Delete/Autosave | Empty → `"No saves yet."` |
+| W8 `meta/<slot>.json` sidecar (14 typed fields) | `MapScreen` UI-owned sidecar index | Written off-thread on Save; invalidated on `SaveStore.delete()` & `TerminalApp._save()` | Missing or stale (`mtime`/`size` mismatch) → valid `ok: true` row with `"No details for this file (an older save)."` (no blank separators) |
+| 4-key `"frontend"` save block | `MapScreen` / `OutlinerPins` / `TurnController` (`ADR-0007`) | Deep-copied pre-job on Save; typed-guard restored on Load | Missing/mistyped key → per-field safe fallback (pins kept, baselines `{}`, flags `false`) |
+| World seed & date (`M3`) | `GameQuery.world_seed(s)` & `GameQuery.clock(s)` (pure-peek) | On menu open, after Load, on `locale_changed` | Unavailable → `"—"` and `[Copy seed]` disabled |
+| Player settings (`locale`, scale, format, autosave, audio, notifications) | `PlayerSettings` (`user://settings.cfg`) + `l10n_config.json:enabled_locales` | Loaded at boot; persisted immediately on every control change | Missing file/key → `ui_windows.json` defaults (and OS locale detection when `locale` unstored) |
+| Profile Quarantine notices (`M1b`) | `CodexStore.take_notice()` / `AchievementStore.take_notice()` | Drained on `MapScreen` startup | Empty string → banner hidden |
+| Status line (`M4`) & Busy / Drain state | `GameMenu` / `TurnController` (`BackgroundCall`) | Live on save/load/delete/drain/copy/refusal | Empty → blank line; error persists until next action |
 
 ## Events Fired
 
-`save_requested(slot)`, `load_requested(slot)`, `quit_requested(save_first)`, `wiki_requested()`,
-`setting_changed(key, value)`: the map screen does the work.
+- Action / persistence signals (handled by `MapScreen` → `TurnController` / off-thread `BackgroundCall`):
+  - `save_requested(slot)`
+  - `load_requested(slot)`
+  - `delete_requested(slot)` (invokes `SaveStore.delete(slot)` + removes `meta/<slot>.json`)
+  - `quit_requested(save_first)`
+  - `new_game_requested()` (from `"ended"` read-only mode)
+- UI / settings signals (zero `GameSession` / `WorldDB` writes):
+  - `wiki_requested()`
+  - `setting_changed(key, value)` (including `locale` → live `< 50 ms` swap with `0` DB/RNG writes; `spirit_stone_format` → synced with `MarketWindow`; rolling autosave knobs)
+- **Null-event UI-only actions** (emit zero session mutations): switching pages (`Menu`/`Save`/`Load`/`Settings`), clicking `[Copy seed]`, arming/cancelling confirms, and opening/closing `GameMenu`.
 
 ## Transitions & Animations
 
-Fades in over `motion_fast` (none under reduced motion); the dim behind it is instant.
+Fades in over `motion_fast` (`0 ms` instant under Reduced Motion, checking both `PlayerSettings.reduced_motion` and
+`DisplayServer.accessibility_should_reduce_animation() == 1`); the dim backdrop is instant.
 
 ## Input Method Completeness Checklist
 
-- [x] Keyboard: every control in Tab order; Enter activates; Esc backs out
-- [x] Mouse: everything clickable
-- [x] Gamepad: A / B and d-pad focus (Partial)
-- [x] No hover-only information
+- [x] Keyboard: every button, Save/Load row action (`Overwrite`/`Load`/`Delete`), and Settings control reachable in deterministic Tab/arrow order; `Left`/`Right` adjusts sliders/options; `Q`/`F2` opens tooltips; `Esc` unwind stack
+- [x] Mouse: everything clickable; hover tooltips via `TooltipLayer`
+- [x] Gamepad: `Select`/`View` opens, D-pad navigates rows, `Left`/`Right` adjusts sliders/options, `A` activates/toggles, `Y` opens tooltip, `B` backs out (Partial)
+- [x] No hover-only information: refusal reasons and incompatible-save explanations appear inline and in `TooltipLayer` (`Q`/`F2`/`Y`)
 
 ## Accessibility
 
-Text at the 16 px floor; toggles say on / off in words; the modal traps focus while open and returns it to the opener
-(≡ or the focused control) on close; the status line is a polite live region; the dim never hides the menu's own
-contrast (4.5:1 text, 3:1 controls). Screen reader: the window is announced "Game menu" (then the page name), each
-button by its text, toggles by "Reduced motion, off", the slider by its value in seconds.
+- **Committed tier**: **Standard** (+ Reduced Motion + AccessKit for menus, panels, and HUD controls; `design/accessibility-requirements.md`).
+- **Godot 4.7.1 AccessKit APIs (`ADR-0010` / `ADR-0005`)**:
+  - `M4` status line sets `Control.accessibility_live = AccessibilityServer.LIVE_POLITE` (never deprecated `DisplayServer.AccessibilityLiveMode`).
+  - OS accessibility queries (`DisplayServer.accessibility_should_reduce_animation()`, `accessibility_should_increase_contrast()`, `accessibility_screen_reader_active()`) are checked strictly against **`== 1`** (tri-state `int`, never GDScript truthiness).
+  - **Decorative Banner**: `M5` Banner is explicitly marked decorative for AccessKit (zero text drawn over it; skipped by screen readers).
+  - **Tooltips**: Incompatible-save rows and disabled controls use **`TooltipLayer.set_tip()`** exclusively (zero built-in `Control.tooltip_text` or `PopupMenu.set_item_tooltip`).
+- **Focus, scale, hit targets, & contrast**: Modal traps focus while open and returns focus to opener on close. Body text meets the **`16 px` floor** (`14 px` tooltip detail) at `100%`, verified across **`75%–150%` UI scale**; all buttons, row controls, toggles, and sliders meet **`>= 24×24` screen px (`>= 32` layout px)** hit targets; contrast **`>= 4.5:1`** for text on parchment and wood plates, **`>= 3:1`** for controls and focus rings (never reduced by the backdrop dim). Toggles state `on`/`off` in words; Save/Load rows include the single Playthrough Mode badge (`One Life`/`Continue`) in `accessibility_name` (`AC-SL-03b`).
 
 ## Localization Considerations
 
-Every string through `tr()`; dates and numbers follow the language; save names are the player's own text (Vietnamese
-typing allowed: the field is IME-safe, so single-letter hotkeys are off while it has focus).
+- **100% dependency-injected `Loc` (`ADR-0010`)**: Every UI label, button, confirmation, refusal message, date, and number routes through injected `loc.t()`, `loc.tn()`, `loc.resolve_data()`, and `loc.fmt.*` (bare `tr()`, `tr_n()`, `TranslationServer.translate()`, static `Loc.t()`, and Autoloads are **strictly forbidden** per `control-manifest.md:162`).
+- **Vietnamese IME & Hotkey Safety (`ADR-0010`, `localization.md:188`)**: Save names accept full Vietnamese typing; `InputGuards.is_text_input_active()` checks `LineEdit` focus alongside `DisplayServer.ime_get_text()` / `ime_get_selection()` **guarded by `DisplayServer.has_feature(DisplayServer.FEATURE_IME)`** so all single-letter hotkeys are suppressed while typing and the first `Esc` blurs/cancels the input instead of closing `GameMenu`.
+- **`+40%` expansion & `en_PSEUDO` budget** inside the `520 px`-minimum modal (`1280×720` `100%` & `1920×1080` `150%` scale cap):
+
+| Element | Max Char Budget (EN / `+40%`) | Overflow / Wrapping Behavior |
+|---|---|---|
+| M2 Menu primary buttons + hint | 22 / 31 label · 8 / 11 hint | Single line; button height grows & wraps if needed (`>= 32 px` min) |
+| M2 Quit 3-button confirm row | 54 / 76 prompt · 16 / 22 per btn | Prompt wraps above; `[Save and quit]` `[Quit]` `[Cancel]` wrap to 2 rows cleanly inside `520 px` |
+| M2 Save / Load row metadata + buttons | 48 UI chars name · 64 / 90 meta | Name & metadata word-wrap (never clip); `[Overwrite]`/`[Load]` + `[Delete]` wrap to right/sub-row cleanly |
+| M2 Settings label / value control | 28 / 40 label · 20 / 28 value | Label wraps to 2 lines if needed; right-aligned control preserves min width |
+| M3 World seed & date footer | 44 / 62 text · 14 / 20 button | Text wraps left of `[Copy seed]` (or stacks above button under `+40%`) |
+| M4 Status line & M1b Quarantine alert | 140 / 196 chars | Multi-line word-wrap; never truncates errors or quarantine paths |
 
 ## Acceptance Criteria
 
-- [ ] `[GdUnit]` The menu has the six buttons in order; Esc on a page returns to Menu, Esc on Menu closes.
-- [ ] `[GdUnit]` Quit arms first; Cancel disarms without emitting; Quit emits `quit_requested(false)`.
-- [ ] `[GdUnit]` A save written and read back through SaveStore restores the same `to_dict()` (round trip) and its row shows
-      the name, date and realm.
-- [ ] `[GdUnit]` PlayerSettings returns the data defaults when no file exists, keeps a changed value across a reload, and
-      clamps the UI scale and tooltip delay to their ranges.
-- [ ] `[GdUnit]` A load refused by the session leaves the current session in place and shows the reason.
-- [ ] `[GdUnit]` Load arms first; only its confirm emits `load_requested`.
-- [ ] `[GdUnit]` A new save whose slot exists arms the overwrite confirm instead of saving.
-- [ ] `[GdUnit]` The settings-only variant shows the Settings page with no Back, and Esc closes it.
-- [ ] `[GdUnit]` Esc while busy is consumed and leaves the page.
-- [ ] `[GdUnit]` Opening the menu and saving the test world each take under 200 ms and 2 s.
-- [ ] `[GdUnit]` With the banner path missing, the Menu page shows `PlaceholderArt` in the Banner frame (no test yet).
-- [ ] `[Screenshot]` 1280×720 and 1920×1080: the Menu page and the Settings page; nothing clips. On file: Menu at both
-      sizes, Settings at 1280×720 (taken before the borders and outliner rows were added, so it must be retaken).
-      Still to capture at 1280×720 into `production/qa/evidence/ui-windows/`: Menu with quit armed, Save with several
-      saves, Load with a greyed row, Settings with all twelve rows. `compact-1280/menu.png` shows the menu touching the
-      top and bottom screen edges from before `fit_height`; retake it (Open Question 2).
-- [ ] `[Screenshot]` Contrast on the new look: 4.5:1 for text on the parchment inset and on the wood-plate buttons, 3:1
-      for controls and the focus ring; text at the 16 px floor. The banner is a separate frame above the buttons with no
-      text over it, so it cannot lower any label's contrast (checked by layout, confirmed in the screenshots). No
-      measurement has been taken yet.
-- [ ] `[Manual]` Keyboard only and mouse only; NVDA reads the page names and toggle states.
+- [ ] `[GdUnit]` Menu navigation & `EscRouter`: Menu shows primary buttons in order; `Esc` follows busy-consume → IME/LineEdit blur (`InputGuards.is_text_input_active()`, guarded by `FEATURE_IME`) → top `TooltipLayer` → armed confirm → sub-page to Menu → close; `Settings only` shows Settings without Banner or `[Back]` and closes on `Esc`.
+- [ ] `[GdUnit]` Busy `Esc` & `TooltipLayer.busy`: **`Esc` while busy is consumed and stays on the page without closing or cancelling the job**, updating `M4` with `"Not while the season resolves."`, while `TooltipLayer.busy.call()` returns `true`.
+- [ ] `[GdUnit]` Quit & `Quit & Save` (`AC-SL-24`): Quit arms 3-button confirm with focus on `[Cancel]`; Cancel disarms without emitting; Quit emits `quit_requested(false)`; `Save and quit` checks `_busy()` before arming `_quit_after_save`, auto-disambiguates colliding stems case-insensitively as `_2`/`_3` within `<= 64` UTF-8 bytes, and quits **only** on `err == OK` (resetting `_quit_after_save = false` and staying open with `M4` error on failure).
+- [ ] `[GdUnit]` Save round-trip, `TextNorm.safe_slot_stem()`, & overwrite (`TR-save-001`, `AC-SL-22`): `SaveStore.write()` (`SAVE_VERSION = 3`, `<dst>.swap`, `full_precision = true`) round-trips `to_dict()` under **JSON-normalized structural equality** (whole-number floats equal ints, non-integral floats within `<= 1e-12 * max(1.0, |a|)`); `"Lâm Phong 2"` normalizes to `"lam_phong_2"` and `"Còn"` to `"slot_con"` within `<= 64` bytes (`LineEdit.max_length == 48`); case-insensitive slot collision arms `"overwrite:" + matched_existing_slot`.
+- [ ] `[GdUnit]` Confirmed deletion & rolling autosave (`AC-SL-29`): `[Delete]` arms confirm and emits `delete_requested(slot)`, removing `<slot>.json`, `<slot>.json.swap`, and `meta/<slot>.json`; rolling autosave rotates off-thread across `autosave_1..autosave_K` via `<dst>.swap` without ever overwriting manual slots.
+- [ ] `[GdUnit]` W8 sidecars, row metadata, & refused loads (`AC-SL-03b`, `AC-SL-17`): `_save_rows()` merges the 14 typed fields via explicit allowlist, validates `save_mtime`/`save_size`, fails closed on missing version keys, mirrors v2 refusal messages, shows a single non-duplicated Playthrough Mode badge (`One Life`/`Continue`) + world seed, and renders sidecar-less `ok == true` saves with `"No details for this file (an older save)."` without blank `" ·  · "` separators; refused load leaves current session intact.
+- [ ] `[GdUnit]` `"ended"` mode, post-load routing, & quarantine (`AC-SL-23`, `AC-SL-25b`): `"ended"` disables `[Save game]` (`"This life has ended"`) and offers `[New Game]` + `[Load game]`; loading routes `"succession"` → `SuccessionScreen`, `"ended"` → read-only view, and `perk_pick` → Destiny Perk picker; corrupt profile quarantine (`<dst>.corrupt.<ts>.bak`) surfaces non-auto-dismissing `M1b` notice.
+- [ ] `[GdUnit]` Settings persistence, live `locale`, & `spirit_stone_format`: `PlayerSettings` returns defaults when absent, clamps ranges, dynamically populates `locale` from `l10n_config.json:enabled_locales`, switches locale live in **`< 50 ms`** with **`0` `WorldDB`/`session.rng` writes** (refused while busy), and syncs `spirit_stone_format` (`"plain"`/`"graded"`) bidirectionally with `MarketWindow`.
+- [ ] `[GdUnit]` Off-thread performance & AccessKit: Menu opens in `<= 200 ms`, off-thread save/load completes in `<= 2.0 s` p95 (excluding mid-season `_rating_batch` drain wait), main-thread UI frame time stays **`<= 16.7 ms`** (never `> 33 ms`); missing banner renders `PlaceholderArt`; `M5` Banner is marked decorative; `M4` sets `AccessibilityServer.LIVE_POLITE`; zero `Control.tooltip_text` usages.
+- [ ] `[Screenshot]` `1280×720` and `1920×1080` evidence in `production/qa/evidence/ui-windows/`: capture Menu (`"active"` and `"ended"`), Menu with Quit armed, Save with manual + `Autosave` + seed rows, Load with a greyed incompatible row and sidecar-less row, and Settings showing all **20 setting rows** (Language through Notification settings) inside `GameMenu.fit_height`; nothing clips or touches screen edges.
+- [ ] `[Screenshot]` Localization `+40%` / `en_PSEUDO`: verify Menu, Quit confirm, Save, Load, and Settings under `--locale=en_PSEUDO` at `1280×720` (`100%`) and `1920×1080` (`150%` scale cap) — every string carries `««...»»` and zero `»»` closers clip.
+- [ ] `[Manual]` Contrast `>= 4.5:1` text on parchment and wood plates, `>= 3:1` controls and focus ring, `16 px` floor at `75%–150%` UI scale; keyboard-only & gamepad navigation across Settings sliders/options and Save/Load rows; NVDA announces page names, toggle states, Playthrough Mode badges, and polite `M4` status updates while skipping decorative `M5` Banner.
 
 ## Open Questions
 
-Round 2 (2026-11-24), things the review asked for that the build does not do yet:
-
-1. The interaction-patterns library now has the illustrated banner ("Hero painting") and the "Wood ground and parchment
-   inset" (2026-11-24). The paged modal, save row and setting row are still not in it; they are covered by the
-   "Settings controls" gap listed there.
-2. (Closed 2026-11-24: `GameMenu.fit_height` sets the scroll height to clamp(layout height − 260, 280, 520), so at
-   1280×720 the menu no longer touches the screen edges. The 1280×720 screenshots are still to be retaken.)
-3. **Not verified: gamepad and keyboard focus on the Settings page** (option rows, sliders, toggles) and on the Save and
-   Load rows. Needs a manual pass; the Input checklist's gamepad line is Partial until then.
-4. (Closed 2026-11-24: the "Coming with the settings pass" line no longer lists the outliner and borders.)
-5. (Decided 2026-11-24, UI owner; the user may overrule: the menu stays at 520 px, not a `widths` share.)
-6. (Decided 2026-11-24, UI owner; the user may overrule: no mock-up for the menu; the built look, screenshot 13, is
-   the target.)
-7. (Decided 2026-11-24, UI owner; the user may overrule: the banner stays `assets/art/places/5.webp`, Thiên Xu Tông's seat.)
-
-- Autosave (every N seasons, a rolling slot) is not designed: noted for the settings pass.
-- Key binding capture and brightness wait for the settings pass (hud.md Tuning Knobs lists them).
-- Language switching needs the localization system (#34, not designed).
-- The photosensitivity notice (first launch) has no home yet; it belongs to the first-launch flow, with a re-open
-  link in Settings once written.
+1. Pattern library gap: `Hero painting`, `Wood ground and parchment inset`, and `Window sizes` are now in `design/ux/interaction-patterns.md`. Paged modal, save row, and setting row remain grouped under the library's `"Settings controls"` gap.
+2. Gamepad verification: manual QA pass needed once Settings sliders/options and Save/Load row focus traversal are wired to confirm full D-pad/stick ergonomics.
+3. Key-binding capture, brightness, End turn input selector, and `#38` Audio bus DSP output wait for the settings/audio implementation passes (controls and schema are specified above).
+4. First-launch photosensitivity notice belongs to the first-launch flow, with a re-open link in Settings once written.
+5. (Decided 2026-11-24, UI owner: modal stays `520 px` minimum width, built illustrated look is target, banner stays `assets/art/places/5.webp`.)

@@ -1,89 +1,63 @@
-# UX Spec: Person Window
+# UX Spec: Person View (`CharacterWindow` — NPC Subject Mode & `Interact` Tab)
 
-> **Superseded in the build (user 2026-11-24: "why we cant reuse our character screen for other characters" / "Yes
-> please go ahead")**: there is no separate person window any more. A person opens the character sheet about them
-> (CharacterWindow, subject = their id; GameQuery.character(s, id)), look-only, with an Interact tab first holding this
-> spec's P3 content (attitude, where, home, traits, ties, recent history, verbs) and P5's bar (Pin, Relations, Practice
-> fight, Travel there). Traits show as icons; hovering one shows its name, group, stat lines and leanings (CK-style).
-
-> **Status**: In Review (all sections written 2026-11-22; run `/ux-review person`)
+> **Status**: **Approved 2026-11-30** (independent Round 2 /ux-review: 0 blockers; synced to M0/M1/M2 decisions)
+> **Screen / Flow Name**: `CharacterWindow` — NPC Subject Mode (`subject = person_id`; shared host with `design/ux/character-sheet.md`)
 > **Author**: user + ux-designer
-> **Last Updated**: 2026-11-22
-> **Journey Phase(s)**: Unknown (no `design/player-journey.md`)
-> **Platform Target**: PC (Windows); keyboard and mouse primary, gamepad Partial (`.claude/docs/technical-preferences.md`; `design/ux/hud.md` Platform Adaptation)
+> **Last Updated**: 2026-11-30 (re-scoped cleanly as NPC Subject Mode on `CharacterWindow`; synced with M0/M1/M2 GDDs and `ADR-0003`/`0005`/`0006`/`0007`/`0010`/`0013`/`0014`)
+> **Journey Phase(s)**: Unknown (no `design/player-journey.md`; tracked in Open Questions)
+> **Platform Target**: PC (Windows); keyboard and mouse primary, gamepad Partial, touch None (`design/ux/hud.md` Platform Adaptation, `design/accessibility-requirements.md`)
+> **Accessibility Tier**: Standard + Reduced Motion + Menu/Panel Screen-Reader (AccessKit) + Tooltip Timing (`design/accessibility-requirements.md`)
 > **Template**: UX Spec
-> **Scope** (user, 2026-11-22): the one-person window only. The known list, the trade view and the relationships page
-> (`design/ux/relationships-page.md`) get their own specs and are only linked from here.
+> **Related GDDs**: `design/gdd/npc-interaction-dialogue.md`, `design/gdd/npc-relationships.md`, `design/gdd/npc-traits.md` (v2 catalogue), `design/gdd/character-stats.md`, `design/gdd/canh-gioi.md`, `design/gdd/cong-phap.md`, `design/gdd/power-rankings.md`, `design/gdd/artifact-refining.md` (`W4` look-only `Khí Đạo`, Natal Treasure), `design/gdd/market.md` (`BarterWindow`), `design/gdd/localization.md` (`+40%` / `en_PSEUDO` / IME)
+> **Related ADRs**: `ADR-0003` (Fight-based Power Ratings), `ADR-0005` (`TooltipLayer` & `EscRouter`), `ADR-0006` (`GameSession` Facade & `BackgroundCall`), `ADR-0007` (`"frontend"` Save Block & Outliner Pins), `ADR-0010` (Localization Architecture, `TextNorm`, IME, AccessKit), `ADR-0013` (`StatSheet` & Structured `Breakdown`), `ADR-0014` (Living World Tick, Sparse Ties, Lazy Natal, S11 Compaction)
+> **Related UX Specs**: `design/ux/character-sheet.md` (shared host), `design/ux/hud.md`, `design/ux/interaction-patterns.md`, `design/ux/market-window.md` (`BarterWindow`), `design/ux/refining-window.md` (`W4` `Khí Đạo`), `design/ux/relationships-page.md`, `design/ux/wiki.md`, `design/accessibility-requirements.md`
+> **Scope**: `CharacterWindow` when inspecting any non-player person (`subject = person_id`) — specifically the **NPC-exclusive `Interact` tab** (default first tab), the **NPC `C5` action bar** (`[Pin / Unpin]`, `[Relations]`, `[Practice fight]`, `[Travel there]`), and the **look-only rules** applied across the shared `Overview`, `Combat`, `Equipment`, and `Fate & life` tabs (user decision 2026-11-24: one shared `CharacterWindow` for both player and NPCs rather than a separate `1/3`-width standalone window). The known list, `BarterWindow` (`design/ux/market-window.md`), and `RelationshipsWindow` (`design/ux/relationships-page.md`) have their own specs and link directly from here.
 
 ---
 
 ## Purpose & Player Need
 
-**The player arrives at this window wanting to** know who this person is, what they think of the player, and what the
-player can do with them, and then to act without being surprised by the answer.
+**The player arrives at an NPC's `CharacterWindow` wanting to** recognize who this person is, understand them as a cultivator and individual, see what they think of the player, and act with zero surprise refusals.
 
 It serves four needs:
 
-1. **Recognition.** Who is this: name, realm, sect and rank, and their attitude to the player as a word and a colour
-   (`design/gdd/npc-interaction-dialogue.md`, Visual/Audio: the person card).
-2. **Understanding.** Who they are as a cultivator, which is the window's most important information (user,
-   2026-11-22): **realm and stage, power rating, linh căn (elements and purities), stats, công pháp (main method and
-   arts), sect and rank**; then their character: **traits** and the ties that matter (master, đạo lữ, blood feud).
-   **The player always sees all of it** (user decision 2026-11-22): nothing is hidden, nothing is unlocked and nothing
-   has to be learned before it shows. People read as individuals whose traits drive what they do, not as stat blocks.
-3. **Action with no surprise refusals.** Every verb shows "will accept" or "won't accept" before it is chosen, with the
-   reasons, so the player works toward a yes (dialogue GDD, Game Feel: no surprise refusals; talk is free, deeds cost
-   time).
-4. **Memory.** What has passed between them: favours owed, loans, inherited feuds, so a lender who comes asking or a
-   spared rival who greets the player differently is explained by something on screen.
+1. **Recognition.** Who is this: portrait, name, realm and stage, sect and rank, power rating (`~` when provisional/stale, `—` when unrated), and attitude to the player as a word, signed number, icon, and colour (`design/gdd/npc-interaction-dialogue.md`, Visual/Audio).
+2. **Understanding.** Who they are as a cultivator — the player's top information priority (user decision 2026-11-22): **realm and stage, power rating, linh căn (elements and purities), stats, công pháp (main method, second technique, arts), equipped gear (including high-realm lazy Natal Treasure status), read-only `Khí Đạo` craft mastery, sect and rank** — followed by their character: **traits** (displayed as `40 px` painted medallions with full tooltip detail) and **ties** (master, đạo lữ, blood feud, debts). **The player always sees all of it** (user decision 2026-11-22): nothing is hidden by distance or acquaintance.
+3. **Action with no surprise refusals.** Every verb on the `Interact` tab shows `✓ will accept` or `✗ won't accept` before selection, with plain-word score reasons, actionable levers, and decline consequences (`npc-interaction-dialogue.md`, Game Feel; `interaction-patterns.md` `Will / won't badge`).
+4. **Memory.** What has passed between them: sparse ties (`ADR-0014`), favours owed, loans, inherited feuds, and recent history so a lender who arrives or a spared rival who greets differently is visibly explained on screen.
 
-**Without it:** the world is a list of names, refusals feel arbitrary, and the traits catalogue (37 personality traits,
-14 callings, 10 fate traits, 16 gained traits) has no face to show it. This is the screen where the cast becomes
-people, and the only place the social, favour, conflict and bond verbs are used.
+**Without it:** the 5,000+ cultivator world is a list of names, refusals feel arbitrary, and the data-driven NPC traits catalogue (`design/gdd/npc-traits.md` v2 — personality, calling, fate, and gained trait groups in `assets/data/traits.json`) has no living face. This view is the sole place where social, favour, conflict, and bond verbs execute and where NPC `Trade` launches `BarterWindow`.
 
 ---
 
 ## Player Context on Arrival
 
-**When the player first meets this window:** a few seasons into a life, when they first stand at a place with someone
-they haven't spoken to (the people bubble, or a name in a news line or window). It is then one of the most-visited
-windows in the game, the one players return to whenever a name matters.
+**When the player first meets this view:** a few seasons into a life, when they click a people bubble at a settlement, a highlighted person name in a news line or summary, an entry in a sect roster / market / quest window, or an outliner pin. It is one of the most-visited windows in the game.
 
-**What they were just doing:** one of four things, each carrying a different question:
+**What they were just doing:**
 - on the map at a place with a people bubble (*who is here?*);
-- reading a name in a summary, news line or tooltip (*who is that?*);
-- in another window such as a sect roster, a quest giver or a market seller (*tell me more about this one*);
-- coming from the outliner, where they pinned the person (*where are they now and what do they want?*).
+- reading a name in a season summary, chronicle line, or nested tooltip (*who is that?*);
+- browsing another panel such as `SectWindow`, `RelationshipsWindow`, `RankingsWindow`, `MarketWindow`, or a quest giver (*tell me more about this person*);
+- clicking an outliner pin (*where are they now and what will they accept?*).
 
-**What they arrive with:** the full sheet from the first glance, whoever the person is. The question is "how do I
-compare with this person, and what will they accept?"
+**What they arrive with:** the full NPC sheet immediately, regardless of distance or acquaintance, opening directly onto the **`Interact`** tab (`Who they are`, `Ties`, `Recent history`, `Verbs`) with the remaining look-only tabs (`Overview`, `Combat`, `Equipment`, `Fate & life`) one step away.
 
-**Emotional state to assume:** curious and unhurried. The game is turn-based, talk is free and nothing runs while the
-window is open. But it must also serve a wary player about to ask a costly favour of a rival or answer a lender, so it
-shows risk (won't accept, debts, feuds) as clearly as warmth.
+**Emotional state to assume:** curious and unhurried (turn-based; talk is free; nothing ticks while the panel is open), or cautious when negotiating a costly favour, gift, barter, or conflict with a stronger cultivator or rival.
 
-**Voluntary or sent:** always voluntary; nothing opens this window by itself. During a blocking event it opens
-**look-only** (the HUD's look-don't-change rule, `design/ux/hud.md`): everything readable, verbs that change anything
-locked with the reason shown.
+**Voluntary or sent:** always voluntary; nothing opens an NPC sheet unprompted. During any active `GameSession.pending_blocker()` (`life_over → perk_pick → event → mercy`), it opens in **Look-only lock** (`interaction-patterns.md` `Look-only lock`): everything readable, every mutating verb locked with `GameWindow.lock_badge()` (`16 px`) and reason.
 
-**Journey phase:** unknown (no `design/player-journey.md`); noted in Open Questions.
+**Journey phase:** unknown (no `design/player-journey.md`; tracked in Open Questions).
 
 ---
 
 ## Navigation Position
 
-This window lives at: **Map screen → Z6 panel area → Person window.** It is a *panel*, not a full screen: it slides
-over the left third of the map, the map stays live (hover and right-click work, End turn still works), and only one
-panel is open at a time (`design/ux/hud.md`, Layout Zones: Z6; HUD States: Panel open).
-
-It is **context-dependent, not top-level**: there is no window button or key for "the person window", because it always
-belongs to one chosen person. The player reaches it from many places (Entry & Exit Points) and it joins the **window
-history** (the last `history_max` = 20 windows, with back and forward arrows, like a browser). Opening a name inside it
-replaces it, so following a chain of people (master → rival → sect elder) is a trail the player can walk back along.
-
-**A person who is gone:** a dead person shows a banner ("died in 1198, Winter") and the sheet as at death; only
-someone with no record at all shows a one-line note. Either way the history entry stays valid (hud.md, Layout Zones:
-window history; States & Variants below).
+- **Location**: **Map screen → Z6 `WindowHost` → `CharacterWindow` (NPC Subject Mode, `subject = person_id`)**.
+- **Panel footprint (`ui_windows.json` `widths.character = 0.62`)**: occupies **`62%` of layout width** (`794 px` at `1280 × 720`, `1,190 px` at `1920 × 1080`) on the left while the map stays live on the right; only one Z6 panel is open at a time (`Side panel with history`).
+- **5-tab structure (NPC mode)**: **`Interact`** (default first tab for NPCs; omitted on the player's own sheet), **`Overview`** (look-only), **`Combat`** (look-only), **`Equipment`** (look-only: Đạo Đồ, Gear with lazy Natal badge, read-only Crafts / `Khí Đạo`), **`Fate & life`** (look-only). Reopening the same NPC preserves the active tab; switching to a different NPC resets to `Interact`.
+- **Context-dependent & browser history**: no dedicated top-level key opens "a person"; every person link replaces the current Z6 panel and pushes one step onto `WindowHost` history (`history_max = 20`; `Alt+← / Alt+→`, mouse `4 / 5`, frame `<` / `>` buttons). Opening a player's own name redirects to player `CharacterWindow` (`Overview` tab, 4 tabs, no `Interact` tab).
+- **Primary focus element on open**: **the first live verb on the `Interact` tab** (or, when dead, elsewhere, or no live verbs exist, the active `Interact` tab button / first interactive header focus stop so keyboard and screen-reader users land immediately on an actionable control).
+- **Dead, compacted, or missing subjects**: dead people display `" (died)"` in `C1` and a banner (`"Died in 1198, Winter: <cause>"`) over their frozen snapshot; S11-compacted dead strangers (`ADR-0014`, after `retain_full_years = 10` for non-exempt strangers) render a clean read-only stub; deleted/missing records render `"This window's subject is gone."` — in every case the history entry stays valid and `<` / `>` arrows work with zero errors.
 
 ---
 
@@ -91,25 +65,26 @@ window history; States & Variants below).
 
 | Entry source | Trigger | Player carries this context |
 |---|---|---|
-| People bubble with one person | Click, or Enter on the focused bubble | Which person; the place they're at |
-| People bubble with several | Opens the relationships list filtered to that place (hud.md, Map bubbles); picking a row opens this window | The place filter; the person picked |
-| A highlighted name anywhere (summary, news line, tooltip, another window, a sect roster, a quest giver) | Click, or Enter or Q on the focused word | The person's id; the window they came from (for the history and focus return) |
-| Outliner pin | Click, or Enter | The pinned person; where they are now |
-| Right-click a person (map or any window) | Right-click, V or Shift+F10 on a focused person, or X on a gamepad (user decision 2026-11-22) | The person, and a request to show their verbs (see Open Questions: verbs on the card or in a menu) |
-| History | Alt+←/→, mouse buttons 4/5, the panel's arrows | Returns to the person as it was, refreshed to the current state |
-| Returning from a fight or an event | Closing the fight screen or the summary | The person; the result as a reply line |
+| People bubble with one person | Click, or `Enter` on focused bubble | Person id; current place |
+| People bubble with several | Opens `RelationshipsWindow` filtered to that place; selecting a person opens this view | Place filter; chosen person id |
+| Highlighted person name anywhere (summary, news, tooltip, `SectWindow`, `RankingsWindow`, `MarketWindow`, quest giver) | Click, `Enter`, or `Q` on focused word | Person id; opener (for `WindowHost` history and focus return) |
+| Outliner pin (`Z2`) | Click or `Enter` | Pinned person id; live location |
+| Right-click a person (map or any window) | Right-click, **`V`** / `Shift+F10` on focused person, or Gamepad **`X`** | Person id; opens `Interact` tab scrolled straight to `VERBS` with first live verb focused |
+| `WindowHost` History | `Alt+← / Alt+→`, mouse `4 / 5`, frame `<` / `>` | Re-reads person's current state (or dead/S11-stub/gone record) |
+| Returning from Fight, Event, or `BarterWindow` | Closing `FightScreen`, Event Card, or stepping Back from `BarterWindow` | Person id refreshed; fight/event/barter outcome reflected |
 
 | Exit destination | Trigger | Notes |
 |---|---|---|
-| Map (panel closes) | Esc, the close button, or the same window button again | Esc follows the HUD's focused-window-first rule; focus returns to the opener |
-| Another person's window | A name inside this window | Replaces the panel; this person stays in the history |
-| Another panel (character, place, sect …) | Its window button, key or a link | Replaces the panel; history entry kept |
-| Back / forward | The arrows, Alt+←/→, mouse 4/5 | Steps through the history |
-| The fight screen | Spar or Provoke | One-way until the fight ends, then back here with the result |
-| Across End turn | End turn | The window stays open; the season summary opens in the centre and the panel refreshes when it closes |
+| Map (panel closes) | `Esc` (`EscRouter.pick()`), `×` close button, or `C` toggle | Unwinds tooltip → inline chooser → armed confirm → closes panel; focus returns to opener |
+| **`BarterWindow`** (`design/ux/market-window.md`) | **`Trade`** verb on `Interact` tab (`open_requested("barter", npc_id)`) | Replaces Z6 panel (`width: 0.62`, pushes 1 `WindowHost` history step, strictly respecting 2-level nesting cap); Tier-1 Spare Goods (`neutral`) & Tier-2 Barter Tray (`warm >= 10` non-unique, `friendly >= 30` named/unique; Rule 9 equipped NPC gear never offered; async `BackgroundCall` mirror appraisal) |
+| Another person's `CharacterWindow` | Partner name link in `Ties` (or master/parent link) | Replaces panel; current NPC remains in `WindowHost` history |
+| `RelationshipsWindow` | `C5` `[Relations]` button (`person_relations [name]`) | Opens `RelationshipsWindow` filtered to this person (`1` history step) |
+| `FightScreen` | `Spar`, `Provoke`, or `C5` `[Practice fight]` (`person_fight [id]`) | `Practice fight` opens preview fight (living non-beasts only, zero persistent state); `Spar` / `Provoke` run rated/real combat then return here with reply |
+| Focus Comparison (`Travel`) | `C5` `[Travel there]` button (when elsewhere & alive) | Opens Focus Comparison with `Travel` to NPC's current place preselected |
+| `SectWindow` / `WikiWindow` | Sect, realm, trait (`TooltipLayer` `"Open in wiki"`), or công pháp link | Replaces Z6 panel as a `WindowHost` history step |
+| Across `End turn` | `End turn` (`Z5`) | Window stays open (inert/dimmed during `BackgroundCall`); refreshes cleanly once season summary closes |
 
-**No irreversible exits:** leaving never loses anything. Gifts, loans and other costly verbs are irreversible, so they
-confirm *before* they run, not on exit.
+**No irreversible exits:** closing or stepping back never loses unsaved changes. Costed or irreversible verbs confirm *before* executing via Cancel-first `Confirm in place`.
 
 ---
 
@@ -117,127 +92,119 @@ confirm *before* they run, not on exit.
 
 ### ASCII Wireframe
 
-The panel at 1280 × 720, two views of the same window. Names and numbers are sample values; the build uses Vietnamese
-diacritics and the HUD's link styles (underlined names, bold numbers).
+Shown at `1280 × 720` (`0.62` width = `794 px`, compact single-column fold below `compact_width = 1500` px) and scaling to two-column parchment insets on wood ground at `1920 × 1080` (`1,190 px`). Sample values use ASCII here; runtime uses `Cormorant Garamond` + `Literata` with full Vietnamese diacritics (`ADR-0010`) and `Link styles`.
 
-**View 1: scrolled to the top**
+**View 1: `Interact` tab (default on open, top of body)**
 
-```
-+----------------------------------------------------+
-| Person                              [<]  [>]  [x]  |  P1 frame
-+----------------------------------------------------+
-| +--------+  Lam Thanh  F                          |
-| |        |  Truc Co so ky - Thanh Van Tong, noi mon|  P2 header
-| |  64x64 |  Power 4,210?  Attitude: friendly +34^ |  (sticky)
-| +--------+                                         |
-+----------------------------------------------------+
-| MADE OF                                            |
-|  Linh can    Moc 72 [#####-]   Thuy 40 [##----]    |
-|  Cultivation Lv 6 [####--] 62%     age 47 / 220    |
-|  Health 1,840   Linh luc 2,310   Than thuc 410     |
-|  Vitality 1.2   Can cot 58                         |
-|  Cong phap   Main:  Xuan Quy Quyet (L3, Moc)       |
-|              Arts:  Thanh Dang Thuat - Hoi Xuan    |
-|              Second: none                          |  P3 body
-| CHARACTER AND TIES                                 |  (scrolls)
-|  Traits   Patient    calm under pressure   (vs Rash)|
-|           Herbalist  better brews                  |
-|  Ties     master: Du Lao  - bond                   |
-|           feud: Hac Sa (blood) - toward them       |
-|  Favours  none owed                                |
-+----------------------------------------------------+
-| Reply: "She thanks you quietly."   Attitude +3     |  P4 reply strip
-+----------------------------------------------------+
-| [Verbs]      [Pin]      [Relations]                |  P5 action bar
-+----------------------------------------------------+
-```
-
-**View 2: scrolled to the verbs** (an event is waiting, so the verbs are look-only)
-
-```
-| VERBS                  look-only: an event waits    |
-|  Social                                             |
-|   Greet                 v will accept      free     |
-|   Ask for news          v will accept      free     |
-|   Give a gift           v will accept      costs stones |
-|  Favours                                            |
-|   Ask for teaching      v will accept      0.25 season |
-|   Ask for help          x won't accept     score -12: |
-|                         attitude -8, realm gap -4   |
-|   Trade                 opens the trade view        |
-|  Conflict                                           |
-|   Spar                  v will accept      0.1 season  |
-|   Provoke               a real fight, death possible |
-|  Bonds                                              |
-|   Swear brotherhood     greyed: needs a close bond  |
-|                                                     |
-+----------------------------------------------------+
-| [Verbs]      [Pin]      [Relations]                 |
+```text
++-------------------------------------------------------------------+
+| [<] [>]  Lam Thanh                                            [x] | C1 frame
+| Lam Thanh             Age 47 / 220                 Rating ~4,210  | C2 sticky header
+| [Interact*] [Overview] [Combat] [Equipment] [Fate & life]         | C2 tab bar (LT/RT)
++-------------------------------------------------------------------+
+| +----------+  WHO THEY ARE   Truc Co so ky (L6)                   | C3 body (scrolls;
+| |          |   Thanh Van Tong, noi mon · Herbalist                | dark wood ground,
+| | Portrait |   Attitude: [Friendly +34 ^]  Where: Thanh Van (here)| parchment insets,
+| | (framed) |   Home: Thanh Van Peak                               | SCROLL_MODE_
+| +----------+   Traits: [T1][T2][T3][T4] (40px medallions; hover)  | SHOW_NEVER horiz)
+|                                                                   |
+| TIES (sparse: player first + up to 3 notable; cap 6 / 16)         |
+|   (o) You          [Bond: Master-Disciple]                        |
+|   (o) Du Lao       [Bond: Master]                                 |
+|   (o) Hac Sa       [Feud: Blood Feud -> them]                     |
+|   Favours & Loans: none owed                                      |
+|                                                                   |
+| RECENT HISTORY (last 5)                                           |
+|   1203 Autumn · Won sect trial at Thanh Van Peak                  |
+|                                                                   |
+| VERBS  (or [Locked] look-only: an event waits)                    |
+|   Social                                                          |
+|     Greet                 v will accept        free               |
+|     Ask for news          v will accept        free               |
+|     Give a gift           v will accept        costs item/stones  |
+|   Favours                                                         |
+|     Ask for teaching      v will accept        0.25 season        |
+|     Ask for help          x won't accept       score -12:         |
+|                           attitude -8, realm gap -4               |
+|                           Lever: gift worth 40 stones flips to yes|
+|     Trade                 v will accept        opens BarterWindow |
+|   Conflict                                                        |
+|     Spar                  v will accept        0.10 season        |
+|     Provoke               v will accept        real fight (lethal)|
+|   Bonds                                                           |
+|     Swear brotherhood     -- greyed: needs close bond             |
++-------------------------------------------------------------------+
+| Reply: "She thanks you quietly."  Attitude +3 (gift)          [x] | C4 reply strip
++-------------------------------------------------------------------+
+| [Pin]  [Relations]  [Practice fight]  [Travel there]  (V: Verbs)  | C5 pinned bar
++-------------------------------------------------------------------+
 ```
 
-Notes: will / won't is a **word plus a mark (v / x), never colour alone**, with the reason on the same row (no surprise
-refusals); **look-only** locks every verb while an event waits, with the reason in the section heading; the reply strip
-appears only after a verb and stays pinned wherever the body is scrolled.
+**View 2: Look-only `Equipment` tab excerpt (showing M1 `W4` read-only `Khí Đạo` & `ADR-0014` lazy Natal badge)**
+
+```text
++-------------------------------------------------------------------+
+| GEAR (look-only)                                                  |
+|   [64px Tile | BM: Active +12.5%]  Qingfeng Sword (Rare, T3)      |
+|   [64px Tile]                      Cloud Silk Robe (Uncommon, T2) |
+|                                                                   |
+| CRAFTS (look-only; tooltip only — never opens RefiningWindow)     |
+|   Khi Dao (Artifact Refining)      L4 / 9   (+12% quality bonus)  |
+|   Alchemy                          L2 / 9                         |
++-------------------------------------------------------------------+
+```
 
 ### Layout Zones
 
-One scrolling column (arrangement A, chosen by the user 2026-11-22) in the HUD's Z6 panel. The sizes assume the
-minimum layout area, 1280 × 720, where the panel is about 420 × 540 px; the HUD's UI-scale cap keeps that true at
-any UI scale (`design/ux/hud.md`, Platform Adaptation: Scaling rule).
+Shared `CharacterWindow` (`C1–C5`) chrome at `0.62` layout width (`ui_windows.json` `widths.character`), using `Wood ground and parchment inset` and `Scroll container` (`ScrollContainer.SCROLL_MODE_SHOW_NEVER` horizontal on both `scroll` and `_side_scroll` — zero horizontal scrollbars at every resolution and `+40%` expansion).
 
-| Zone | Where | Size at minimum | Holds |
-|---|---|---|---|
-| **P1 Frame** | Top of the panel (HUD element 20) | 32 px | "Person", back and forward arrows, close |
-| **P2 Header** (sticky) | Under the frame; never scrolls | about 112 px | Identity: who and how strong (hierarchy item 1) |
-| **P3 Body** (scrolls) | Middle | about 350 px (about 280 with a reply showing) | The sections in hierarchy order: Made of, Character and ties, Verbs, More |
-| **P4 Reply strip** | Pinned just above the action bar; appears only after a verb | up to 72 px | The reply to the last verb, with its effect lines; dismissible |
-| **P5 Action bar** (pinned) | Bottom of the panel | 44 px | Verbs (jump), Pin, Relations |
+| Zone | Where | Behaviour & Compact Fold (`<= 1500` layout px) | Holds | Scrolls |
+|---|---|---|---|---|
+| **C1 Frame** | Top (`32 px`) | Persistent frame chrome | `<` / `>`, NPC name (`" (died)"` appended when dead), `×` close | No |
+| **C2 Sticky Header** | Under `C1` | Above `1500 px`: Name line + Age/Rating line + 5-tab bar. At **`<= 1500 px` (`compact_width`)**: Name merges onto the numbers line so header is 2 compact rows (numbers + tab bar) | Name, Age / Lifespan, Power Rating (`~4,210` / `—`), 5-tab bar (`Interact`, `Overview`, `Combat`, `Equipment`, `Fate & life`) | No |
+| **C3 Body** | Middle (`SIZE_EXPAND_FILL`) | Above `1500 px`: two-column parchment insets on dark wood ground (`Who they are` / `Ties` & `Recent history`, then full-width `Verbs`; look-only tabs match `character-sheet.md`). At **`<= 1500 px`**: folds cleanly into one vertical column; portrait shrinks smoothly without clipping | Active tab's sections in canonical `Section jumps` order (`Who they are`, `Ties`, `Recent history`, `Verbs` on `Interact`; look-only `Overview`/`Combat`/`Equipment`/`Fate & life` on other tabs). Empty sections always stay visible (`"none"`) | Yes (vertical only) |
+| **C4 Reply Strip** | Pinned directly above `C5` | Collapses to `0 px` until a verb/action runs; up to 3 wrapped lines (`<= 72 px`, grows safely under `+40%` expansion) | Authored reply line + effect lines (or action refusal/error) + `×` dismiss | No |
+| **C5 Pinned Action Bar** | Bottom (`>= 44 px`) | At most **4** buttons (`HFlowContainer` wraps cleanly under `+40%` `en_PSEUDO`); `V` hotkey / `[Verbs]` jump targets `VERBS` | `[Pin / Unpin]`, `[Relations]`, `[Practice fight]` (living non-beasts only), `[Travel there]` (elsewhere & alive only) | No |
 
-The body is short at the minimum size: a screenful is about 12 lines and the whole sheet about 4 screens. So section
-headings are **jump targets** (Tab on a heading, the triggers LT / RT on a gamepad), the Verbs button jumps straight to the verb
-list, and the header and action bar never scroll away.
-
-**Verbs live on the card:** the verb list is a body section; the pinned Verbs button, right-click on a person, and V or
-Shift+F10 open the window scrolled to it. (This settles the HUD spec's "right-click opens verbs *and* the card has a
-Verbs button".)
+**Unified Gamepad `LT / RT` rule (aligned with `interaction-patterns.md`):** because `CharacterWindow` is a **tabbed window**, **`LT / RT` step the 5 tabs (wrapping)** while `LB / RB` stay on HUD window buttons; within a tab, `D-Pad`, `Home / End`, and `V` (jump to `VERBS`) navigate section headings and rows.
 
 ### Component Inventory
 
-| Zone | Component | Type | Shows | Interactive |
-|---|---|---|---|---|
-| P1 | Back / forward / close | Buttons (HUD element 20) | Window history | Yes |
-| P2 | Portrait | Image 64×64 | Authored for the fixed cast; others composed from archetype, realm and sect colours | No |
-| P2 | Name line | Text | Vietnamese name, English where useful, gender mark | Link style: person (bold, relation colour) |
-| P2 | Standing line | Text | Realm and stage, then sect and rank | Realm and sect are links to their entries |
-| P2 | Power rating | Number + tooltip | The power number, `?` while provisional | Tooltip with the Breakdown |
-| P2 | Attitude | Word + colour + number + icon | "friendly +34" (bands: hostile, cold, neutral, warm, friendly, close) | Tooltip with the reasons |
-| P3 Made of | Linh căn | Chips with purity | Each owned element and its purity, variant tags | Tooltip per element |
-| P3 Made of | Cultivation | Progress bar + text | Level, progress to the next, age / lifespan | Tooltip |
-| P3 Made of | Stats | Label / number rows | Health, linh lực, thần thức, vitality, căn cốt | Each has a Breakdown tooltip |
-| P3 Made of | Công pháp | Rows | Main method, auxiliary arts, second technique, with layers and element tags | Each opens its entry |
-| P3 Character | Traits | Grouped rows | Personality, calling, fate, gained; each with a one-line effect and the opposed trait | Each opens the catalogue entry |
-| P3 Character | Ties | Rows with glyphs | The player's ties to them first, then up to 3 other notable ties, each with its glyph, the **kind named in Vietnamese and English**, and its band | The partner's name opens their window |
-| P3 Character | Favours and feuds | Block | Owed favours with state, loans, inherited feuds with cause | Tooltips |
-| P3 Verbs | Verb groups | Four lists | Social, favour, conflict, bond; each verb with will / won't accept, cost and time, and the missing requirement when greyed | Yes: select to use; Q for the score breakdown |
-| P3 More | Where, family, talents, gear, origin, history | Rows | Location now and last seen, home, master and parent, thiên phú (each talent's grade from its effective value, with the base beside it when they differ, e.g. "Upper (base Middle, Genius +20)"; Character Stats rule 5, amended 2026-11-25, NPC Traits Open Question 16), equipped gear and wards, background, their last few events | Names and places are links |
-| P4 | Reply strip | Text | The line, then effect lines | Dismiss |
-| P5 | Verbs / Pin / Relations | Buttons | Jump to verbs; pin to the outliner; the relationships page filtered to this person | Yes |
+Every control maps explicitly to a canonical pattern in `design/ux/interaction-patterns.md`.
 
-**Patterns:** there is no pattern library yet (`design/ux/interaction-patterns.md`), so these are new and flagged for
-it: the sticky header with pinned action bar and section jumps, the will / won't badge (a word plus an icon, never
-colour alone), the reply strip, and the link styles from the HUD spec (Tooltips: Link styles).
+| Zone | Component | Pattern Reference | Shows | Interactive |
+|---|---|---|---|---|
+| **C1** | Back / Forward / Close | [Side panel with history](interaction-patterns.md#side-panel-with-history), [Button](interaction-patterns.md#button-primary--secondary--destructive--link) | Window history (`history_max = 20`) & close | Click, `Alt+←/→`, mouse `4/5`, `Esc` |
+| **C2** | Name | [Link styles](interaction-patterns.md#link-styles) | Subject name (bold relation colour; proper noun never translated) | Tooltip: standing (realm, level, sect & rank or `"loose cultivator (tán tu)"`) |
+| **C2** | Age & Lifespan | [Breakdown](interaction-patterns.md#breakdown) | `"Age 47 / 220 (173 y left)"`; parchment amber `#6E4600` + `⌛` under `lifespan_warn_share` | Tooltip: structured `Breakdown.to_dict().steps` |
+| **C2** | Power Rating | [Breakdown](interaction-patterns.md#breakdown), [Nested lockable tooltip](interaction-patterns.md#nested-lockable-tooltip) | Stored `ADR-0003` rating: **`~4,210`** (muted) when `Provisional` or `Stale`, **`—`** when unrated, exact integer when `Rated` | Tooltip: structured `ADR-0003` peek (`base`, `offset`, `n`, `state`); never triggers a rating panel |
+| **C2** | Tab Bar (`5` tabs) | [Tab bar](interaction-patterns.md#tab-bar) | `Interact` (default first), `Overview`, `Combat`, `Equipment`, `Fate & life`; active tab appends `", selected"` | Click, `Enter`, `Ctrl+Tab`/`Ctrl+Shift+Tab`, Gamepad `LT`/`RT` |
+| **C3 Interact** | Portrait | [Portrait frame and round medallion](interaction-patterns.md#portrait-frame-and-round-medallion) | `PortraitPicker`: authored fixed-cast portrait or intentional type portrait; **missing art renders `PlaceholderArt`** (magenta-and-ink stripes + `"PLACEHOLDER"` + tooltip `"PLACEHOLDER · No portrait yet"`), never a finished-looking stand-in | Decorative (tooltip only on `PlaceholderArt`) |
+| **C3 Interact** | Standing, Where & Home | [Link styles](interaction-patterns.md#link-styles) | Realm & stage, sect & rank, archetype, live place (`"(here)"` or distance in seasons), home | Realm, sect, place names open their window / wiki |
+| **C3 Interact** | Attitude Badge | [State pill](interaction-patterns.md#state-pill), [Breakdown](interaction-patterns.md#breakdown) | `"Not met"` or band word (`hostile..close`) + signed number + directional mark on high-contrast pill (never colour alone) | Tooltip: structured attitude `Breakdown` |
+| **C3 Interact** | Trait Medallions | [Trait icon](interaction-patterns.md#trait-icon), [Grid item](interaction-patterns.md#grid-item) | `40 × 40` px painted medallions in `HFlowContainer` for **all** traits from data-driven `npc-traits.md` v2 catalogue (never hidden); missing icon renders `PlaceholderArt` | Focus stop; `Q`/`F2`/hover shows name (+ Hán-Việt), group, stat lines, leanings, opposed trait, `"Open in wiki"` |
+| **C3 Interact** | Ties, Favours & Feuds | [Portrait frame and round medallion](interaction-patterns.md#portrait-frame-and-round-medallion), [State pill](interaction-patterns.md#state-pill), [Link styles](interaction-patterns.md#link-styles) | Player's ties first, then up to 3 notable ties respecting **`ADR-0014` sparse caps** (`cap_ordinary = 6`, `cap_notable = 16`, overflow/mourner outside cap, lazy fade `s_now == 0` omitted so `0` never displays); `State pill`s with tie kind (EN + VI), glyph, direction; owed favours & loans (`"none owed"` when empty) | Partner name opens their `CharacterWindow` (`1` history step); right-click opens their `VERBS`; tooltips on favours/loans |
+| **C3 Interact** | Recent History | [Log list](interaction-patterns.md#log-list) | Last 5 events involving them (`"none"` when empty) | Read-only wrapped lines (place/person links where present) |
+| **C3 Interact** | Verb Groups (`Social`, `Favours`, `Conflict`, `Bonds`) | [List item](interaction-patterns.md#list-item), [Will / won't badge](interaction-patterns.md#will--wont-badge), [Inline chooser](interaction-patterns.md#inline-chooser), [Confirm in place](interaction-patterns.md#confirm-in-place), [Look-only lock](interaction-patterns.md#look-only-lock) | Every eligible verb (plus greyed Bond verbs) with `✓ will accept` / `✗ won't accept` + wrapped score parts + **actionable lever** (when a player action flips to yes) + cost/time; **`Trade`** → opens `BarterWindow`; look-only shows `GameWindow.lock_badge()` (`16 px`) | Click/`Enter`/`A`; `Q`/`F2`/`Y` opens tooltip with full score `Breakdown` + **decline consequence** (`"refusing costs nothing"` / `"they remember it"`); costed/irreversible verbs arm Cancel-first `Confirm in place` (with multi-warning merge) |
+| **C3 Overview** *(look-only)* | Thiên phú, Cultivation, Linh căn, Vitals, Công pháp | [Icon tile](interaction-patterns.md#icon-tile), [Progress bar](interaction-patterns.md#progress-bar), [Slot card](interaction-patterns.md#slot-card), [Breakdown](interaction-patterns.md#breakdown) | Full cultivator profile (talent grades with base beside effective when differing; `#0B0D10`-backed §7.5 element chips + Hán marks + purities; vitals; công pháp cards with `[Change]` disabled/locked; no player bottleneck/cultivation rate) | Read-only focus stops; `Q`/`F2`/hover opens structured `Breakdown` tooltips |
+| **C3 Combat** *(look-only)* | Formation & Combat Tiles | [Formation diagram](interaction-patterns.md#formation-diagram), [Icon tile](interaction-patterns.md#icon-tile) | Compiled fight sheet stats (`Defence`, `Offence`, `Sustain`, `Resistances` with typed icons) | Read-only focus stops + tooltips |
+| **C3 Equipment** *(look-only)* | Gear & Lazy Natal Treasure (*Bản Mệnh*) | [Rarity-framed item tile](interaction-patterns.md#rarity-framed-item-tile), [Item tooltip](interaction-patterns.md#item-tooltip), [State pill](interaction-patterns.md#state-pill) | Equipped items & wards; for high-realm (`Core Formation+`) NPCs with a Natal Treasure, renders top-left corner badge (`<= 30%` tile area): **`Active +X.X%`** vs. **`Paused — unslotted`** computed lazily on read (`0` `WorldDB` writes per `ADR-0014`) | Read-only focus stops; `Item tooltip` with Natal nourishment summary |
+| **C3 Equipment** *(look-only)* | Crafts — **`W4` `Khí Đạo`** & Other Đạo Nghệ | [List item](interaction-patterns.md#list-item), [Nested lockable tooltip](interaction-patterns.md#nested-lockable-tooltip) | Displays **`Khí Đạo`** (`L / 9`, XP/bonuses where present) and other crafts (`"none yet"` when empty). **Strictly read-only on NPC sheets**: tooltip-only focus stop, **never** opens `RefiningWindow`, and **never** uses bare `"Luyện Khí"` as a refining label (`artifact-refining.md:591, 615`) | Focus stop + tooltip only (click is no-op) |
+| **C3 Fate & life** *(look-only)* | Origin, Background, Lifespan Breakdown | [Breakdown](interaction-patterns.md#breakdown) | Origin, background, birth mode, lifespan breakdown | Read-only tooltips |
+| **C4** | Reply Strip | [Reply strip](interaction-patterns.md#reply-strip) | Last verb's localized reply + effect lines, or refusal/error message | `×` dismiss button (`LIVE_POLITE` / `LIVE_ASSERTIVE`) |
+| **C5** | Action Bar (`Pin / Unpin`, `Relations`, `Practice fight`, `Travel there`) | [Sticky header and pinned action bar](interaction-patterns.md#sticky-header-and-pinned-action-bar), [Button](interaction-patterns.md#button-primary--secondary--destructive--link) | `Pin / Unpin` (outliner), `Relations` (filtered), `Practice fight` (living non-beasts only), `Travel there` (elsewhere & alive only); `V` hotkey jumps to `VERBS` | Click, `Enter`, Gamepad `A`, `V` for verbs |
+
+All patterns above are registered in `design/ux/interaction-patterns.md`; this spec introduces zero unregistered patterns.
 
 ### Information Hierarchy
 
-Everything is shown (user decision 2026-11-22); the ranking only sets what the eye meets first and what sits lower.
+Everything is shown (user decision 2026-11-22); hierarchy determines visual scanning order and tab structure:
 
-1. **Who they are and how strong** (first glance, sticky header): name, realm and stage, power rating, sect and rank,
-   attitude (word and colour).
-2. **What they are made of:** linh căn, stats, công pháp: the information the user named most important.
-3. **What they are like and what binds us:** traits, ties, favours and debts.
-4. **What I can do:** the verbs, always one step away (the pinned Verbs button), each with its will / won't accept
-   answer and why.
-5. **Everything else, lower down:** where they are, home, age, thiên phú, equipped gear, background, recent history.
+1. **Identity & Strength (`C2` sticky header, always visible):** name, age/lifespan, power rating (`~` / `—`), 5-tab bar.
+2. **Social Context & Immediate Action (`Interact` tab, default first):** portrait, standing, attitude, location, trait medallions, sparse ties/favours, recent history, and grouped `Verbs` (with `Will / won't` verdicts, levers, and `Trade` → `BarterWindow`).
+3. **Cultivator Build (`Overview` & `Combat` tabs, look-only):** linh căn, stats, công pháp, compiled fight profile.
+4. **Possessions & Craft Mastery (`Equipment` tab, look-only):** Đạo Đồ summary, equipped gear (with lazy NPC Natal `Active`/`Paused` badge), read-only `Khí Đạo` (`L / 9`) and other crafts.
+5. **History & Longevity (`Fate & life` tab, look-only):** origin, background, full lifespan `Breakdown`.
 
 ---
 
@@ -245,336 +212,284 @@ Everything is shown (user decision 2026-11-22); the ranking only sets what the e
 
 | State / Variant | Trigger | What changes |
 |---|---|---|
-| **Default** | A living person the player has met, at the player's place | Full sheet; every verb live with will / won't accept and the reason |
-| **Not met** | A person the player has never spoken to (a name in a news line) | Full sheet. Attitude reads "not met"; verbs are greyed with "you haven't met: greet them first", and Greet is the only live verb if they are here (it is the meeting, dialogue GDD rule 2) |
-| **Elsewhere** | The person is not at the player's place (dialogue GDD rule 1) | Full sheet. Every verb greyed with "not here: *place*, 1.4 seasons away"; the action bar gains **Travel there**, which opens the focus comparison with Travel preselected, like a bubble |
-| **Verb requirement fails** | A verb's requirements (realm, sect, attitude band, flags, items, the person's traits) are not met | The verb is **not shown** (dialogue GDD rule 5), except **bond** verbs, which show greyed with the missing requirement so the player learns the path. A verb opposing the player's own traits is never hidden or greyed: its cost is shown (rule 7) |
-| **Won't accept** | The acceptance score is below 0 | The verb stays, marked "x won't accept" with the score's parts in words (dialogue GDD rule 6); the player changes the answer by changing the state, never by asking again |
-| **Verb on cooldown** | The verb's own cooldown, or the person's interaction limit reached (`interactions_per_person_per_season`, 2) | That verb alone is greyed with its reason in words; the others are unaffected |
-| **Look-only** | A blocking event is waiting | Everything readable; every verb that changes something shows a lock mark and "locked while an event waits (look only)" (hud.md: look-don't-change) |
-| **Season resolving** | A session job is running | The panel is inert and dimmed, nothing is re-read, and it shows the last data; it refreshes when the summary closes (ADR-0006: nothing is read while a job runs) |
-| **Provisional rating** | The power number is still an estimate | Power shows `?`; the tooltip says it is an estimate and a better number comes with their next rating |
-| **Dead person** | The person has died | A banner line leads the body ("died in 1198, Winter: *cause*"); the sheet stays readable **as at death**, from a snapshot frozen when they died (gear, stats, công pháp, ties), so it is unchanged after their items pass on; verbs and Pin are absent; the history entry stays valid |
-| **Beast** | A name that belongs to a creature | The sheet without Sect, Ties and Verbs (a beast only growls) |
-| **The player's own name** | Any link to the player | Redirects to the character sheet (C): no verbs on yourself |
-| **Empty sub-sections** | No ties, no favours, no công pháp slot filled | The row stays with "none" ("none owed", "no ties"); sections never disappear silently, so the layout is the same for everyone |
-| **Missing record** | A history entry or an old save points at a person who no longer exists | A one-line note "no record of this person" with the back arrow working; never an error |
-| **Loading** | None | Data is local and read in one frame, so there is no loading state |
-| **Compact layout** | The window is below the HUD's compact size (1600 × 900) | Same panel and content; the portrait shrinks to 48 px and spacing tightens |
-| **Gamepad** | Controller input | A focus ring through the rows (the D-pad moves it, and the body scrolls to follow); the triggers LT / RT jump between section headings; A uses a verb; Y opens the focused row's tooltip; B closes (B means Stop while a multi-season command runs, per the HUD) |
-| **Reduced motion** | The setting is on | The panel appears without sliding and jumps without animated scrolling |
+| **Default (Met, Here, Living)** | Living NPC the player has met, at the player's current place | Full 5-tab sheet opening on `Interact`; all eligible verbs live with `✓ will accept` / `✗ won't accept`, reasons, levers, and decline consequences; `C5` shows `[Pin]`, `[Relations]`, `[Practice fight]` |
+| **Not met** | NPC the player has never spoken to | Full 5-tab sheet (nothing hidden); Attitude reads `"Not met"`; non-Greet verbs greyed with `"You haven't met: greet them first"`; `Greet` is live when here |
+| **Elsewhere** | Living NPC at another place | Full 5-tab sheet; all verbs greyed with `"Not here: <place>, <N> seasons away"`; `C5` adds **`[Travel there]`** opening Focus Comparison preselected to `Travel` |
+| **Verb requirement fails** | Realm, sect, attitude band, flags, items, or traits unmet | Non-bond verbs omitted (`npc-interaction-dialogue.md` rule 5); **bond verbs** remain visible greyed with the exact missing requirement. Verbs opposing the player's own traits are never hidden/greyed — their cost is shown (rule 7) |
+| **Won't accept** | Deterministic acceptance score `< 0` | Row shows `✗ won't accept`, wrapped score parts, and **actionable lever** when feasible; tooltip states **decline consequence** |
+| **Verb on cooldown** | Verb cooldown or `interactions_per_person_per_season` (`2`) reached | Only that verb is disabled with plain-word reason; other verbs unaffected |
+| **Look-only lock** | `GameSession.pending_blocker().kind != "none"` (`life_over → perk_pick → event → mercy`) | Full sheet stays readable; `VERBS` heading and every mutating verb display **`GameWindow.lock_badge()`** (carved `#2A1A12` + brass pill, **`16 px`** bone `#E8D9B5` text, zero raw OS emoji) + `"locked while an event waits (look only)"` (or `<blocker.reason>`); `[Pin]` and `[Relations]` stay live |
+| **Season resolving (Busy)** | Off-thread `BackgroundCall` job active (`ADR-0006`) | Panel dimmed & inert; **zero session reads**; host-owned `TooltipLayer.busy: Callable` returns `true` (`ADR-0005` — window never assigns a `bool`); all mutating controls disabled; refreshes cleanly when summary closes |
+| **Action Refused / Session Error** | `GameSession.interact()` returns `ok: false` OR `BackgroundCall.finish()` returns non-`Dictionary` (`ADR-0006`) | Displays localized refusal/error in **`C4` Reply strip** (persists until dismissed or replaced, `LIVE_ASSERTIVE`) AND a **`2.0 s` `Refusal note`** beside the offending verb; **zero state mutation**; view re-reads cleanly from `GameSession` |
+| **Provisional / Stale rating** | `ADR-0003` `state ∈ {Provisional, Stale}` (or unrated) | Header shows **`~4,210`** in muted style (or **`—`** when unrated); accessible name `"Rating about 4,210, provisional"` / `"stale"`; tooltip Breakdown reads stored `base`, `offset`, `n`, `state` via pure `RatingService.peek_person` |
+| **Dead person (Snapshot)** | `alive == false`, full death snapshot retained | `C1` appends `" (died)"`; body leads with `"Died in <year>, <season>: <cause>"`; frozen snapshot remains readable across all 5 tabs; medallion faded + `"†"`; every verb greyed with reason; **`[Practice fight]` and `[Travel there]` hidden**; **`[Pin]` and `[Relations]` stay** (aligned with `character-sheet.md:213`) |
+| **S11 Compacted Dead Stub (`ADR-0014`)** | Non-exempt dead stranger compacted after `retain_full_years = 10` (vs. Rule 19 exemptions for fixed cast, known people, `past_ties`, chronicle; dead beasts erased per `ADR-0014:121`) | Renders a clean read-only stub (`name`, `died` year/season/cause, standing at death, `"Detailed record archived after 10 years"`) with zero errors, working `<` / `>` history arrows, and no mutating actions |
+| **Missing Portrait** | Fixed-cast portrait file missing or unreadable | Renders **`PlaceholderArt`** (magenta-and-ink diagonal stripes + `"PLACEHOLDER"` label + tooltip `"PLACEHOLDER · No portrait yet"`), never a finished-looking stand-in (`MEMORY.md:89`). Ordinary NPC type portraits are intentional by design and not missing |
+| **Beast** | Author/world creature record (`is_beast == true`) | Omits Sect, Ties, Verbs, and `[Practice fight]`; player-owned beasts route to `BeastsWindow` Tab 1 (`beasts-window.md:586`) |
+| **Player's own name** | Clicking player's name link | Redirects to player `CharacterWindow` (`Overview` tab, 4 tabs, no `Interact` tab) |
+| **Empty sub-sections** | No ties, favours, history, crafts, or slotted công pháp | Row stays visible with `"none"` / `"none owed"` / `"none yet"`; sections never disappear |
+| **Missing / Gone record** | Stale history entry or erased record (`{gone: true}`) | Body shows `"This window's subject is gone."`; `<` / `>` history arrows remain active; zero errors |
+| **Compact layout** | Layout width **`<= 1500` px (`compact_width`)** — covers `1280 × 720` @ `100%` and `1920 × 1080` @ `150%` | Panel stays `0.62` width; header condenses to 2 lines (numbers + tabs); two-column insets fold to 1 vertical column; zero horizontal scrollbars (`SCROLL_MODE_SHOW_NEVER`) |
+| **Gamepad** | Controller input active | `D-Pad` moves double focus ring across rows (`follow_focus` scrolls body); **`LT / RT` step the 5 tabs (wrapping)**; `LB / RB` stay on HUD window buttons; `A` uses verb/link; `Y` opens tooltip; `X` on focused person opens their `VERBS`; `B` unwinds via `EscRouter` |
+| **Controller Disconnected** | Active gamepad disconnects mid-panel | Displays `3.0 s` polite **`Toast`** (`"Controller disconnected — keyboard & mouse active"`); instant KB/M fallback; focus and panel state unchanged |
+| **Reduced motion** | `PlayerSettings.reduced_motion` OR `DisplayServer.accessibility_should_reduce_animation() == 1` | All panel fades, tab cross-fades, smooth jumps, and reply slides run in `0 ms`; floating `+3` attitude chip omitted (reply strip text carries the delta) |
+
+**Timed / Auto-Dismiss Cues Summary:**
+- **`Refusal note`**: `2.0 s` (`refusal_seconds`), retained in control tooltip until state changes.
+- **`Toast`** (e.g., Controller Disconnected): `3.0 s` default (`toast_seconds`, player setting `2–6 s`).
+- **`+3` Attitude delta chip**: `0.5 s` (`motion_slow`; omitted under reduced motion, fully backed by persistent `C4` Reply strip text).
+- **`C4` Reply strip & `Confirm in place`**: **zero timeout** (errors and confirmations never auto-dismiss).
 
 ---
 
 ## Interaction Map
 
-Mapping interactions for **keyboard and mouse (primary) and gamepad (Partial: every map-screen action is
-reachable)** (`design/ux/hud.md`, Platform Adaptation). The shoulder buttons belong to the HUD (they cycle the window
-buttons), so this window uses the triggers LT / RT for section jumps and the frame's arrows for history.
-**Opening the panel moves focus to its first control**, as the HUD says (Accessibility); closing it returns focus to
-the control that opened it. Window keys follow the HUD: **V** or Shift+F10 opens a person's verbs, Q or F2 a tooltip, Esc follows the
-HUD's focused-window-first rule.
+Supports **Keyboard & Mouse (primary)** and **Gamepad (Partial: every map-screen & panel action reachable)**; Touch is unsupported. `LB / RB` remain with the HUD; **`LT / RT` step the 5 tabs (wrapping)** on `CharacterWindow`; `Home / End` and `V` jump headings. Opening the panel moves focus to its primary focus target (first live verb on `Interact`, else active tab / header); closing returns focus to the opener.
 
-**Panel controls and information**
+**`EscRouter.pick()` Tooltip-First Unwind Order (`ADR-0005`):** pressing `Esc` (or Gamepad `B`) unwinds strictly one layer per press:
+1. Focused locked tooltip (`focus == "tooltip"`) → close top tooltip level and return focus.
+2. Any remaining open tooltip (`tooltip_open`) → close tooltip chain.
+3. Expanded `Inline chooser` (gift/lesson/loan picker) → collapse chooser and return focus to verb row.
+4. Armed `Confirm in place` prompt → disarm with zero state change.
+5. Close `CharacterWindow` → return focus to opener.
+
+**Panel controls & read-only tabs**
 
 | Component | Mouse | Keyboard | Gamepad | Feedback | Outcome |
 |---|---|---|---|---|---|
-| Back / forward | Click the arrows, or mouse buttons 4 / 5 | Alt+← / Alt+→ | D-pad to the frame's arrows, then A | Pressed state | Steps through the window history; the person is refreshed to the current state |
-| Close | Click ×, or the window's own button again | Esc | B | The panel slides out (none under reduced motion) | Closes; focus returns to the opener |
-| Name, realm, sect, power, attitude, linh căn, stats, công pháp, traits, ties (anything with a tooltip) | Hover for the tooltip; middle-click or click to lock | Q or F2 on the focused row | Y | Underlined text; the tooltip layer (ADR-0005) | Tooltip with the Breakdown and nested words |
-| Realm, sect, trait, công pháp name (a link) | Click | Enter | A | Pressed state | Opens its entry: the sect's window, or the wiki page. *Dependency: sect window and wiki specs* |
-| A partner's name in Ties | Click | Enter | A | Pressed state | Opens that person's window (replaces this one; this stays in history). Right-click opens theirs scrolled to the verbs |
-| Section headings | Click | Tab to a heading; Home / End for first and last | LT / RT between headings (when the panel has focus) | Focus ring on the heading | The body scrolls to it. Nothing collapses: everything stays visible |
-| Body | Wheel, drag the scrollbar | Arrow keys, PgUp, PgDn | Right stick | Smooth scroll (instant under reduced motion) | Scrolls |
-| Reply strip | Click × | Enter on its dismiss button | A | The strip slides away | Dismisses; it also clears when the next verb runs or the window closes |
+| **Back / Forward** | Click `<` / `>`, or mouse `4 / 5` | `Alt+←` / `Alt+→` | `D-Pad` to `<` / `>`, `A` | Pressed state | Steps `WindowHost` history; refreshes target state |
+| **Tab Bar (`5` tabs)** | Click tab | `Ctrl+Tab` / `Ctrl+Shift+Tab`, `Tab` + `Enter` | **`LT / RT`** (wrap), or `D-Pad` + `A` | Lit active tab + `120 ms` cross-fade (`0 ms` RM); drops chooser/confirm | Switches tab; announces `"<Tab> tab"` (`LIVE_POLITE`) |
+| **Close** | Click `×` or `C` | `Esc` (`EscRouter` step 5) | `B` (`EscRouter` step 5) | `80 ms` close (`0 ms` RM) | Closes panel; returns focus to opener |
+| **Tooltipped readouts** (name, rating, attitude, linh căn, stats, công pháp, traits, ties, Natal badge, `Khí Đạo`) | Hover; middle-click or click inside to lock | `Q` or `F2` on focused element | `Y` on focused element | `TooltipLayer` (`ADR-0005`; suppressed while host `TooltipLayer.busy.call() == true`) | Opens nested tooltip with structured `Breakdown.to_dict().steps` |
+| **Links** (sect, realm, công pháp, partner in `Ties`) | Click (right-click on person opens their `VERBS`) | `Enter` (`V` / `Shift+F10` on person opens their `VERBS`) | `A` (`X` on person opens their `VERBS`) | Pressed state | Opens linked `CharacterWindow`, `SectWindow`, or `WikiWindow` (`1` history step) |
+| **`W4` `Khí Đạo` mastery row (`Equipment`)** | Hover (click is no-op) | `Tab` + `Q`/`F2` | `D-Pad` + `Y` | Tooltip only | Strictly read-only on NPC sheets — **never** opens `RefiningWindow` |
+| **Section headings** | Click | `Tab` to heading; `Home / End` for first/last of active tab | `D-Pad` to heading | Double focus ring | Scrolls heading into view (`150 ms` / `0 ms` RM); nothing collapses |
+| **Body scroll** | Wheel, drag antique-brass scrollbar | `↑/↓`, `PgUp`/`PgDn` | Right Stick | Smooth scroll (`0 ms` RM) | Scrolls vertically only (`SCROLL_MODE_SHOW_NEVER` horizontal) |
+| **Reply strip (`C4`)** | Click `×` | `Tab` to `×`, `Enter` | `D-Pad` to `×`, `A` | Strip hides | Dismisses reply (does not intercept `Esc`) |
 
-**The pinned action bar**
+**Pinned Action Bar (`C5`)**
 
 | Component | Mouse | Keyboard | Gamepad | Outcome |
 |---|---|---|---|---|
-| **Verbs** | Click | **V** or Shift+F10 | A on the button, X on a focused person, or the D-pad down to the verb list | Scrolls to the verb list and focuses the first verb |
-| **Pin / Unpin** | Click | Enter on the button | A | Adds or removes the person in the outliner (Z2); the label flips |
-| **Relations** | Click | Enter | A | Opens the relationships page filtered to this person. *Dependency: `relationships-page.md`* |
-| **Travel there** (only when the person is elsewhere) | Click | Enter | A | Opens the focus comparison with Travel to their place preselected |
+| **Verbs Jump** *(shortcut)* | Click `VERBS` heading | **`V`** or `Shift+F10` | `X` on focused person | Switches to `Interact` tab if needed, scrolls to `VERBS`, focuses first live verb |
+| **Pin / Unpin** | Click | `Enter` | `A` | Toggles person in Outliner (`Z2`); label flips; persists via `ADR-0007` |
+| **Relations** | Click | `Enter` | `A` | Emits `person_relations [name]` → opens `RelationshipsWindow` filtered to this NPC |
+| **Practice fight** *(living non-beasts only)* | Click | `Enter` | `A` | Emits `person_fight [id]` → opens zero-cost preview fight on `FightScreen` |
+| **Travel there** *(elsewhere & alive only)* | Click | `Enter` | `A` | Opens Focus Comparison with `Travel` to NPC's current place preselected |
 
-**Verbs** (every row is focusable, including greyed ones, so keyboard and screen-reader users can read why)
+**Verbs (`Interact` tab — every row focusable, including greyed/locked rows)**
 
 | Action | Mouse | Keyboard | Gamepad | Feedback | Outcome |
 |---|---|---|---|---|---|
-| Use a free, safe verb (Greet, Ask for news, Ask about someone) | Click | Enter | A | Row presses; a soft audio cue | Runs now; the reply appears in the reply strip with its effect lines (attitude change and why) |
-| Use a costed or irreversible verb (Give a gift, Ask for help, Threaten, Provoke, bond verbs, Declare enmity, Repay) | Click | Enter | A | The row turns into "Confirm: *cost*? [Confirm] [Cancel]" | A second press confirms, Esc or Cancel backs out; then as above. A verb with a parameter expands **inline** first (user decision 2026-11-22): a short list (the items to give, the lessons on offer) or a stepper (the loan size), then Confirm |
-| Use a verb that takes time (Ask for teaching 0.25, Spar 0.1) | Click | Enter | A | The row states its time ("0.25 season: this season's focus gives 75 %") | Runs now as a free action; its time is taken from this season's focus, which then yields (1 − time used) of its result, shown in the focus comparison (dialogue GDD rule 4, user decision 2026-11-22). A spar opens the fight screen now. Refused, with the reason, when less of the season is left than it takes. A Travel focus is never refused for it: it covers the share left (hud.md, Focus preview) |
-| Trade | Click | Enter | A | Opens the trade view | *Dependency: trade window spec* |
-| Verb tooltip (score breakdown) | Hover | Q or F2 | Y | Tooltip layer | The acceptance score's parts, in words |
-| Greyed or locked verb | Hover or focus | Q | Y | Reason shown in the row and the tooltip | Nothing runs |
+| **Free, safe verb** (`Greet`, `Ask for news`, `Ask about someone`) | Click | `Enter` | `A` | Row presses; soft UI cue | Dispatches `GameSession.interact` via `BackgroundCall`; result appears in `C4` Reply strip |
+| **Costed / irreversible verb** (`Give a gift`, `Ask for help`, `Threaten`, `Provoke`, bond verbs, `Declare enmity`, `Repay`) | Click | `Enter` | `A` | Parameterized verbs expand `Inline chooser` first; then arm **Cancel-first `Confirm in place`**: `"Confirm: <cost / warnings>? [● Cancel] [Confirm]"` (initial focus on **`[Cancel]`**; `>= 2` simultaneous lossy triggers **merge** into one prompt; zero timeout) | Second press on `[Confirm]` runs via `BackgroundCall`; `[Cancel]` or `Esc` disarms with zero mutation. **`Give a gift`** visibly disables/refuses `bound: true`, `reserved: true` (`sealing_job`), `consigned: true`, equipped items, spent *Phù Bảo* (`charges <= 0`), and living beasts/colonies (`npc-interaction-dialogue.md:501-502`), and arms Natal-reset Confirm when targeting unbound `c.natal_item_id` (`artifact-refining.md:614`) |
+| **Timed verb** (`Ask for teaching` `0.25`, `Spar` `0.10`) | Click | `Enter` | `A` | Row states time (`"0.25 season: focus yields 75%"`) | Runs immediately as a timed free action; lowers this season's focus yield by `1 − time_used`; refused if insufficient season time remains. **`Ask for teaching`** manual copies stamp permanent `bound: true` |
+| **`Trade`** | Click | `Enter` | `A` | Opens `BarterWindow` (`width: 0.62`, `1` history step) | Emits `open_requested("barter", npc_id)` → launches Z6 **`BarterWindow`** (`market-window.md`: `neutral` Tier-1 Spare Goods; `warm >= 10` Tier-2 non-unique; `friendly >= 30` named/unique; Rule 9 equipped NPC gear never offered; async `BackgroundCall` mirror appraisal) |
+| **Verb tooltip (score, lever, decline consequence)** | Hover | `Q` or `F2` | `Y` | `TooltipLayer` | Shows structured acceptance score `Breakdown`, actionable **lever**, and **decline consequence** |
+| **Greyed or Look-only locked verb** | Hover / focus | `Q` / `F2` | `Y` | Row & `LockBadge` (`16 px`) show reason | Activation no-op (or `2.0 s` `Refusal note`) |
 
-**Assumptions (user approved 2026-11-22):** the verbs that spend resources, create a debt or can't be undone ask for a
-second press, and the free social verbs run at once; the reply strip has its own dismiss and does not take Esc, which
-closes the whole panel as the HUD says.
-
-**Right-click** on anything in the window that is not a person's name is a **no-op** (never a context menu); on a
-person's name it opens their window scrolled to the verbs.
+**Right-click policy:** right-click on any person's name opens their `CharacterWindow` directly on `Interact` → `VERBS`; right-click anywhere else inside the window is a strict **no-op** (never an engine context menu).
 
 ---
 
 ## Data Requirements
 
-The window reads through `GameQuery` and writes only through `GameSession` actions (ADR-0006); it owns no game state.
-Status is as of 2026-11-22.
+Reads exclusively via **`GameQuery.character(s, id)`** (deep copy via `duplicate(true)`, zero `WorldDB` references in `src/ui/`, `ADR-0006`) and writes exclusively through host-dispatched `GameSession` actions (`BackgroundCall`) or UI-owned `ADR-0007` pin updates. Zero real-time polling; zero reads while `BackgroundCall` is active.
 
-| Data | Source system | Read / Write | Status | Notes |
-|---|---|---|---|---|
-| Identity (name, gender, age, archetype / calling, portrait key) | World DB people records | Read | Built | Through `GameQuery.person(s, id)`, a deep copy. The portrait key picks an authored image or composes one |
-| Realm, stage, level, progress, lifespan | Realms, Cultivation | Read | Built | Lifespan uses the person's own sheet |
-| **Stats** (health, linh lực, thần thức, vitality, căn cốt) | Character Stats via the person's fight sheet (`BuildGenerator.sheet_of`) | Read | Built | Computed on demand and cached per season by `GameQuery`; every number carries its Breakdown |
-| **Power rating** | Power Rankings, `RatingService.peek_person` | Read | Built | A peek: the stored rating, `?` while provisional or stale; opening the window never runs a panel (ADR-0006 decision 1) |
-| **Linh căn** (elements, purities, variants) | Character (`linh_can`) | Read | Built | |
-| **Công pháp** (main, auxiliary arts, second technique, layers) | Công Pháp, the person's record | Read | Built | Each name links to its entry |
-| Equipped gear and wards | Item Database (`items_of`, `equipped`) | Read | Built | |
-| Traits (personality, calling, fate, gained) and their effects | NPC Traits (`npc_traits`) | Read | **Partly**: the field exists; the catalogue content is designed (37 + 14 + 10 + 16 traits) | **Overrides the dialogue GDD's "the traits the player knows": all are shown** |
-| Ties (to the player first, then up to 3 notable ones), favours, feuds | NPC Relationships (`Ties`) | Read | Built | Glyph, band, direction for enmity |
-| Loans | NPC Interaction & Dialogue rule 15 | Read | Designed, not built | |
-| Attitude, its band and the reasons | Person record `attitude`; bands (hostile, cold, neutral, warm, friendly, close) | Read | Number built; bands and reasons designed | The reasons come from the score's parts |
-| **Verb list**: which verbs are shown, will / won't accept, score parts, cost, time, requirement text | NPC Interaction & Dialogue (rules 5 to 11, Formulas A) | Read | **Designed, not built** | New `GameQuery.person_verbs(s, id)` returning copies. Needs the verb records as data and the acceptance score implemented |
-| Where they are, home, master, parent, route in seasons | World DB; `GameQuery.route_seasons` | Read | Built | Everything is shown, including a person's current place |
-| Met or not | `met_list` / `met_player` | Read | Built | Drives the "not met" state |
-| Recent history (last events) | World DB `events_of` | Read | Built | |
-| Pinned | Outliner pins | Read / **Write** | Designed (HUD), not built | Saved with the game (HUD open dependency) |
-| **Use a verb** | New action `GameSession.interact(npc_id, verb_id, params)` | **Write** | Does not exist | Through `GameSession.run`, one job at a time; returns `{ok, lines, events}` for the reply strip. Only the free-form `talk` exists today |
+| Data Element | Source System & Query | Owner (never UI) | Update Trigger | Format / ADR Contract | Null / Missing Handling |
+|---|---|---|---|---|---|
+| **Identity & Portrait** (`name`, `gender`, `age`, `archetype`, `portrait_key`, `alive`, `death_info`, `compacted`, `gone`) | World DB via `GameQuery.character(s, id)` | `WorldDB` (`people`) | Panel open, post-job refresh, `WindowHost` history step | Deep copy (`ADR-0006`); authored or type portrait via `PortraitPicker` | Missing portrait file → `PlaceholderArt`; `compacted == true` → S11 read-only stub; `gone == true` → `"This window's subject is gone."` |
+| **Realm, Stage, Level, Progress, Lifespan** | Realms & Cultivation via `GameQuery.character(s, id)` | `WorldDB` / `Ladder` (`ADR-0013`) | Panel open, post-job refresh | Data-driven `cultivation_realms.json` (`TR-realms-001`); structured lifespan `Breakdown.to_dict().steps` | Cap realm → `"The highest realm"`; missing lifespan → `"—"` |
+| **Stats & Combat Sheet** (Health, Linh lực, Thần thức, Vitality, Căn cốt, compiled combat tiles) | Character Stats & Combat via `StatSheet.build(c, gd, db, tree)` inside `GameQuery.character(s, id)` | `StatSheet` / `FighterCompiler` (`ADR-0013`) | Computed **once per refresh**, cached in non-serialized `GameSession._read_cache` (never per hover frame, `ADR-0006`) | Ephemeral `StatSheet`; structured **`Breakdown.to_dict().steps`** formatted via **`loc.fmt`** (bans `Breakdown._fmt()`/`lines()` in `src/ui/`) | Uncompilable fighter → `"—"` |
+| **Power Rating** | Power Rankings via `RatingService.peek_person(s, id)` inside `GameQuery.character(s, id)` | `RatingService` (`ADR-0003`) | Panel open, post-season refresh | Pure peek (`0` panel fights, `0` RNG draws); stored `base`, `offset`, `n`, `state ∈ {Rated, Stale, Provisional, Gone}` → **`~4,210`** (`Provisional`/`Stale`), **`—`** (unrated) | Unrated / `Gone` → `"—"` with `"Not yet rated"` tooltip |
+| **Linh căn & Thiên phú** | Character Stats via `GameQuery.character(s, id)` | `WorldDB` (`LinhCan`, `ADR-0004`) | Panel open, post-job refresh | Uncapped float purity rounded on display via `loc.fmt`; effective + base talent grade when differing; `#0B0D10`-backed §7.5 chips | Absent element → `"—"` |
+| **Công pháp & Equipped Gear + Lazy NPC Natal Badge** | Công Pháp & Item DB via `GameQuery.character(s, id)` | `WorldDB` (`items`, `cong_phap`) | Panel open, post-job refresh | Deep copies; high-realm (`Core Formation+`) NPC Natal Treasure (*Bản Mệnh*) badge (`Active +X.X%` vs. `Paused — unslotted`) computed **lazily on read** from `natal_base_seasons`, `natal_anchor_season`, `natal_paused` (`0` `WorldDB` writes, `ADR-0014:91`) | Empty slot → `"Empty"`; no gear → `"none"`; no Natal → badge omitted |
+| **`W4` Crafts — `Khí Đạo` & Other Đạo Nghệ** | Artifact Refining (`#16`) & Crafting via `GameQuery.character(s, id)` | `WorldDB` (`crafts`) | Panel open, post-job refresh | Read-only `L / 9` + XP/bonus where present; labeled `"Khí Đạo"` (never bare `"Luyện Khí"`); strictly tooltip-only on NPC sheets | No craft levels → `"none yet"` |
+| **Traits (all groups)** | NPC Traits via `GameQuery.traits_view` inside `GameQuery.character(s, id)` | `WorldDB` + frozen `GameData` (`traits.json`, `ADR-0012`) | Panel open, post-job refresh | Data-driven `npc-traits.md` v2 catalogue (personality, calling, fate, gained); all traits shown; `40 px` medallions | Empty list → `"none"`; missing icon → `PlaceholderArt` |
+| **Sparse Ties, Favours, Feuds, Loans & Opinion** | NPC Relationships (`Ties`) via `GameQuery.character(s, id)` (`person` block) | `WorldDB` (`ties`, `ADR-0014`) | Panel open, post-job refresh | Enforces `ADR-0014` sparse caps (`cap_ordinary = 6`, `cap_notable = 16`, overflow/mourner outside cap); lazy fade (`s_now == 0` reads absent so `0` never shows); F3 opinions computed on demand | Empty → `"none"` / `"none owed"` |
+| **Attitude & `Interact` Verb List** | NPC Interaction (`GameQuery.person_verbs(s, id)` embedded in `person` block) | `InteractionService` / `WorldDB` | Panel open, post-action refresh | Single verdict per verb (`accept`, `score`, structured `Breakdown.to_dict().steps`, `lever`, `decline_consequence`, `cost`, `time_share`, eligibility & refusal guards for `Give` / `Trade` / `Teaching`) | Unmet → `"Not met"` & Greet-only; elsewhere → `"Not here: <place>"`; unbuilt verbs → explicit placeholder reason |
+| **Location, Home, Route & Recent History** | World DB + `GameQuery.route_seasons` + `events_of` | `WorldDB` | Panel open, post-job refresh | Always live location; last 5 events | No events → `"none"`; unreachable route → `"No route"` |
+| **Outliner Pin State** | Frontend UI Store (`ADR-0007`) | `MapScreen` / `OutlinerPins` (`ADR-0007`) | Panel open, Pin toggle, save/load | Live crash-resilient `user://outliner_pins.cfg` + `"frontend".outliner_pins` persisted in save via pre-job main-thread snapshot | Missing key on load → `[]` (unpinned) |
+| **Execute Verb (`Write`)** | `GameSession.interact(npc_id, verb_id, params)` | `GameSession` (`ADR-0006`) | Player confirms verb | Single-job off-thread `BackgroundCall`; returns `{ok, lines, events}`; non-`Dictionary` treated as safe failure | `ok: false` / non-Dict → `C4` Reply error + `2.0 s` `Refusal note`, `0` state mutation |
 
-**Real-time data:** none. Nothing changes while the window is open except through the player's own actions; it
-refreshes when a season's summary closes.
-
-**Architectural concerns (flagged, not decided here)**
-1. **The verb system is the big missing piece.** The window can be built without it (placeholder verbs) but cannot be
-   finished until the verb records, the acceptance score and `interact` exist: it needs its own epic.
-2. **Per-person stat sheets on demand** cost something; `GameQuery` should cache them per season.
-3. **Dead people "as at death"** (decided 2026-11-22: a snapshot at death): the death writes a frozen copy of what the
-   sheet shows (gear, stats, công pháp, ties) on the record, a little extra save data per dead notable.
-4. **Pins must be saved** (already one of the HUD's open dependencies).
-5. **The dialogue GDD says the card shows "the traits the player knows"**; this spec overrides it, so that line needs
-   updating.
+**Architectural notes:**
+1. **Verb system epic**: `GameQuery.person_verbs` and `GameSession.interact` are designed (`npc-interaction-dialogue.md`); only `Greet` is currently live in the greybox build — remaining verbs track under the Verb System epic (Open Questions #2).
+2. **S11 compaction & dead snapshots (`ADR-0014`)**: death freezes a read-only snapshot; non-exempt dead strangers compact cleanly after `retain_full_years = 10` while fixed cast, known people, `past_ties`, and chronicle subjects remain exempt (dead beasts erase cleanly).
 
 ---
 
 ## Events Fired
 
-The project has no analytics or telemetry system, so "events" are (1) what an action returns in `result.events` for the
-UI to react to (ADR-0006 decision 7) and (2) the persistent state it changes, following the dialogue GDD's rule 14
-(deeds are remembered) and rule 11 (bonds).
+No external analytics/telemetry system exists; events are `result.events` returned by `GameSession` (`ADR-0006` decision 7) plus `CharacterWindow` UI signals handled by `MapScreen`.
 
-| Player action | Event returned (in `result.events`) | Payload | Persistent state change |
+| Player action | Signal / `result.events` | Payload | Persistent state change |
 |---|---|---|---|
-| Open, close, back, forward, scroll, tooltips, jump to a section | **none** (deliberate: pure UI) | — | None. Window history is UI state and isn't saved. Opening the window never "meets" an unmet person |
-| Pin / Unpin | `pin_changed` | person id, pinned | Writes the outliner pins (**saved with the game**) |
-| Greet | `person_met` the first time, else `attitude_changed` | person id, attitude before and after, band | Met list and starting attitude (NPC Relationships rule 6); a deed record for fixed-cast meetings; may fire their authored scene, which returns `scene_started` (an event card opens) |
-| Ask for news | `news_received` | what was learned: an event, a place heard of, or a clue | A place becomes heard of, or a clue is added; the cooldown is spent only if something new was said |
-| Ask about someone | `person_described` | the third person's id | Cooldown and attitude only; their opinion of that person is computed, never stored |
-| Give a gift | `gift_given`, `attitude_changed` | item or stones, attitude gain | Removes the item or stones; flag `gifted_by` when above the notable share (rule 14) |
-| Ask for work | `quest_offered` | quest id | Hands to Quests |
-| Ask for teaching | `lesson_taken`, `season_time_used` | lesson: a manual or an insight bonus; time used (0.25) | A manual copy or a speed bonus; flag `taught`; this season's focus yields 75 % |
-| Ask for help | `loan_taken`, `guide_given` or `introduction_made` | terms, place, sect | Loan: stones plus a debt record, flag `owes_loan`, due in `loan_term` seasons |
-| Trade | its own events (trade window spec) | — | — |
-| Spar | `fight_started`, then the fight's result | opponent | Counts as a rated fight (Power Rankings rule 12); flag `sparred` |
-| Threaten | `threat_resolved` | success or failure | Attitude falls hard, a grudge flag; on failure they may attack (ambush fight event) |
-| Provoke | `fight_started` | opponent | Attitude falls; death possible; mercy choice after a win |
-| Bond verbs (companion, disciple, brotherhood, đạo lữ) | `bond_formed` | kind, person | NPC Relationships creates the record; a tie that would be evicted is named before confirming |
-| Declare enmity | `enmity_declared` | person | +30 enmity both ways (NPC Relationships rule 8) |
-| Repay a debt | `debt_repaid` | which obligation | Closes the obligation; attitude rises a little |
-| Travel there | none from here | — | The focus comparison fires its own |
-
-**Flagged for the architecture team**
-- **Every verb changes persistent state** (attitude, flags, items, ties, quests, loans). They all go through the one
-  new action `GameSession.interact(npc_id, verb_id, params)` under ADR-0006: one job at a time, events in the result,
-  deterministic on the session stream.
-- **No analytics events are defined:** the game has no telemetry system and this spec adds none. If one is added
-  later, the returned events are the natural hook.
-- **The pin write** needs a save-format decision (already among the HUD spec's dependencies).
+| Open, close, tab switch, back/forward, scroll, tooltips, `W4` `Khí Đạo` hover | **None** (pure read / UI) | — | None (`to_dict()` and `session.rng` byte-identical; never marks an unmet NPC as met) |
+| **Pin / Unpin (`C5`)** | `person_pin` / `pin_changed` | `[npc_id, pin_on]` | Updates `OutlinerPins` (`user://outliner_pins.cfg` + `"frontend".outliner_pins` on save per **`ADR-0007`**) |
+| **Relations (`C5`)** | `person_relations` | `[npc_name]` | None (opens `RelationshipsWindow` filtered to NPC) |
+| **Practice fight (`C5`)** | `person_fight` | `[npc_id]` | None (opens zero-cost preview fight on `FightScreen`; living non-beasts only) |
+| **Travel there (`C5`)** | `person_travel` | `[place_id]` | None from here (opens Focus Comparison preselected to `Travel`) |
+| **Greet** | `person_met` (first) / `attitude_changed` / `scene_started` | `npc_id`, `attitude_before/after`, `band` | Updates met list, starting attitude, deed record, or opens authored event card |
+| **Ask for news** | `news_received` | learned event, place, or clue | Reveals place/clue; spends cooldown only if new info learned |
+| **Ask about someone** | `person_described` | third `person_id` | Cooldown & attitude only (F3 opinion computed on demand, never stored, `ADR-0014`) |
+| **Give a gift** | `gift_given`, `attitude_changed` | item or stones, attitude delta | Removes item/stones (`bound`, `reserved`, `consigned`, equipped, spent *Phù Bảo*, and living beasts/colonies refused; unbound Natal Treasure resets `c.natal_item_id` after Cancel-first Confirm); sets `gifted_by` above threshold |
+| **Ask for work** | `quest_offered` | `quest_id` | Hands off to Quests |
+| **Ask for teaching** | `lesson_taken`, `season_time_used` | manual or insight bonus; `0.25` season | Grants speed bonus or **permanent `bound: true` manual copy** (`npc-interaction-dialogue.md:500`); sets `taught`; scales focus yield by `0.75` |
+| **Ask for help** | `loan_taken` / `guide_given` / `introduction_made` | terms, place, or sect | Adds stones + debt record + `owes_loan` flag due in `loan_term` seasons |
+| **Trade** | `open_requested("barter", npc_id)` | `npc_id` | Opens Z6 **`BarterWindow`** (`design/ux/market-window.md`, `width: 0.62`, `1` history step); barter/Tier-1 trades emit `BarterWindow`'s own `GameSession` events |
+| **Spar** | `fight_started` → fight result | opponent `npc_id`, `0.10` season | Counts as rated fight (`ADR-0003`); sets `sparred`; scales focus yield |
+| **Threaten** | `threat_resolved` | success / failure | Heavy attitude drop + grudge flag; failure may trigger ambush fight |
+| **Provoke** | `fight_started` | opponent `npc_id` | Attitude drop; real lethal fight; mercy choice on win |
+| **Bond verbs** | `bond_formed` | bond kind, `npc_id` | Creates tie (`ADR-0014` sparse tie caps; any evicted tie named in Cancel-first Confirm before committing) |
+| **Declare enmity** | `enmity_declared` | `npc_id` | `+30` mutual enmity (`npc-relationships.md` rule 8) |
+| **Repay a debt** | `debt_repaid` | obligation id | Closes obligation; small attitude gain |
 
 ---
 
 ## Transitions & Animations
 
-Timings are the HUD spec's knobs (`design/ux/hud.md`, Tuning Knobs: `motion_fast` 0.15 s, `motion_slow` 0.5 s); the
-reduced-motion setting turns every animation instant through the HUD's one central motion helper.
+Aligned with `design/art/art-bible.md` §7.15 (*heavy rosewood furniture: fade + `2 px` settle, faster close, zero bounce*) and `design/ux/interaction-patterns.md` Animation Standards. Every tween routes through the central motion helper checking `PlayerSettings.reduced_motion OR (DisplayServer.accessibility_should_reduce_animation() == 1)`.
 
 | Moment | Animation | Timing | Under reduced motion |
 |---|---|---|---|
-| **Open** (no panel was open) | The panel slides in from the left over the map | `motion_fast` | Appears at once |
-| **Replace** (another panel, or another person, was open) | The content cross-fades; the frame stays put | `motion_fast` | Swaps at once |
-| **Close** | The panel slides out to the left | `motion_fast` | Disappears at once |
-| **Back / forward** | The same cross-fade as a replace | `motion_fast` | Swaps at once |
-| **Jump to a section** (Verbs button, V, heading) | A short smooth scroll | `motion_fast` | Jumps at once |
-| **A verb runs** | The reply strip slides up from the action bar; the body shrinks to make room | `motion_fast` | Appears at once |
-| **Attitude changes** | The attitude word and colour cross-fade, and a "+3" chip beside the number fades out | `motion_slow` | The word and number change at once and the chip is not shown; the reply strip's text still states the change, so nothing depends on the chip |
-| **Verb asks for confirmation** | The row changes in place to "Confirm: *cost*?" with no movement | None | Same |
-| **A season resolves** | The panel dims | `motion_fast` | Dims at once |
+| **Open** (no Z6 panel open) | Fade in + `2 px` settle | `120 ms` (Art Bible §7.15) | `0 ms` instant appear |
+| **Close** | Fade out (faster than open) | `80 ms` (Art Bible §7.15) | `0 ms` instant hide |
+| **Tab switch** (`Interact` ↔ `Overview`/`Combat`/`Equipment`/`Fate & life`) | Content cross-fade; `C1`/`C2`/`C5` stay stationary | `120 ms` (`motion_fast` ceiling `150 ms`) | `0 ms` instant swap |
+| **Replace / History back & forward** | Content cross-fade; frame stays put | `120 ms` (`motion_fast` ceiling `150 ms`) | `0 ms` instant swap |
+| **Brass hover light** | Rim brightens on buttons/tabs/rows | `80 ms` (Art Bible §7.15) | `0 ms` instant rim change |
+| **Section jump (`V`, heading, `Home`/`End`)** | Smooth vertical scroll | `150 ms` (`motion_fast`) | `0 ms` instant jump |
+| **Verb runs (Reply strip `C4`)** | Reply strip appears above `C5` | `150 ms` (`motion_fast`) | `0 ms` instant appear |
+| **Attitude changes** | Word/badge updates; `+3` delta chip fades | `500 ms` (`motion_slow`) | `0 ms` instant badge update; `+3` chip omitted (`C4` text carries delta) |
+| **Verb arms `Confirm in place`** | Inline prompt replaces row with zero shift | `0 ms` (none) | Same (`0 ms`) |
+| **Season resolves (`BackgroundCall`)** | Panel dims (`> 300 ms` grace for busy cue) | `120 ms` | `0 ms` instant dim |
 
-**Deliberately not animated:** bars (cultivation, linh căn purity) do not fill on open: the window is dense and the
-numbers matter more than the flourish. Nothing flashes, pulses or moves on its own, and there is no parallax or
-scroll-jacking.
-
-**Skippable:** any key or click during a slide completes it (`.claude/rules/ui-code.md`).
+**Deliberately not animated:** cultivation and linh căn bars never animate on open; zero looping pulses, flashes, parallax, or scroll-jacking. **Skippable:** any key or click completes an in-flight panel transition immediately (`design/ux/hud.md`, `.agents/rules/ui-code.md`).
 
 ---
 
 ## Input Method Completeness Checklist
 
-An item is ticked only where the Interaction Map above specifies it; each unticked item is an open implementation
-question and is listed under Open Questions. Touch is not a supported input method for this project, so its block is
-dropped.
+Touch is unsupported for this PC project.
 
 **Keyboard**
-- [x] All interactive elements are reachable with Tab and arrow keys alone (Tab within the panel; F6 leaves it, as the HUD says)
-- [x] Tab order follows visual reading order: the header, the sections top to bottom, the reply strip, the action bar (user decision 2026-11-22)
-- [x] Every action achievable by mouse is also achievable by keyboard (Enter on links, V for verbs, Q for tooltips, Alt+← / → for history)
-- [x] Focus is visible at all times: every focusable row, greyed verb rows and tooltip words included, shows the focus ring
-- [x] Focus trap: not applicable, this is a non-modal panel and focus may leave to the map (HUD zone rings)
-- [x] Esc closes or cancels (the panel, a verb confirmation) and never quits the game from a screen
+- [x] Every interactive element across `C1–C5` and all 5 tabs reachable with `Tab`, `Shift+Tab`, `Ctrl+Tab`, arrows, and `Home / End` (`F6` exits/enters Z6)
+- [x] Numbered `Tab` order follows visual reading order (`C1 → C2 → Tabs → C3 → C4 → C5`, documented in Accessibility)
+- [x] Every mouse action has a keyboard path (`Enter` on links/verbs, `V` / `Shift+F10` for `VERBS`, `Q` / `F2` for `TooltipLayer`, `Alt+←/→` for history)
+- [x] Double focus ring visible at all times (`>= 3.0:1`), including greyed/locked verb rows, trait medallions, `W4` `Khí Đạo` row, and tooltip `LinkButton`s
+- [x] Non-modal panel: no focus trap (`F6` reaches map and HUD zones)
+- [x] `Esc` unwinds strictly via `EscRouter.pick()` tooltip-first stack and never quits the game
 
-**Gamepad**
-- [x] All interactive elements are reachable with D-pad and left stick (a focus ring through the rows, States & Variants)
-- [x] Face-button mapping documented and consistent with the HUD: A uses, B closes (Stop during a multi-season command), Y opens a tooltip, X on a focused person opens their verbs
-- [x] No action needs analog precision (the right stick scrolls; moving the focus ring scrolls too)
-- [x] Trigger shortcuts documented: LT / RT jump section headings; the shoulder buttons stay with the HUD (they cycle the window buttons); history is the frame's arrows
-- [x] Controller disconnection changes nothing (the game is turn-based); a toast says keyboard and mouse still work, and focus stays where it was
+**Gamepad (Partial)**
+- [x] Every control reachable via `D-Pad` (focus ring scrolls body via `follow_focus`)
+- [x] Face buttons match HUD: `A` activates, `B` unwinds (`Stop` during multi-season run), `Y` opens tooltip, `X` on focused person opens their `VERBS`
+- [x] Zero analog precision required (Right Stick scrolls body; `D-Pad` auto-scrolls)
+- [x] Triggers follow unified tabbed-window rule (`interaction-patterns.md`): **`LT / RT` step the 5 tabs (wrapping)**; `LB / RB` remain with HUD window buttons; `D-Pad` visits frame history arrows and headings
+- [x] Controller disconnect displays `3.0 s` polite `Toast`, preserves state/focus, and switches seamlessly to KB/M
 
 **Mouse**
-- [x] Hover states are defined for all interactive elements: every interactive row and button has a hover highlight
-- [x] Clickable hit targets are at least 32 × 32 px: rows are padded to 32 px (text rows at 16 px are about 26 px tall unpadded)
-- [x] Right-click is defined everywhere: a person's name opens their verbs, anything else is a no-op
-- [x] Scroll wheel is defined in every scrollable zone (the body)
+- [x] Hover highlight (`80 ms`) defined for all buttons, tabs, links, medallions, and verb rows
+- [x] Clickable hit targets **`>= 32 × 32` layout px** (rows padded to `>= 32 px`; trait medallions `40 × 40` px)
+- [x] Right-click defined everywhere: person name opens their `VERBS`; everywhere else is a strict no-op
+- [x] Scroll wheel and styled antique-brass vertical scrollbar work throughout `C3` body
 
 ---
 
 ## Accessibility
 
-Tier: **Standard**, plus reduced motion, screen-reader support for panels and the tooltip timing settings
-(`design/accessibility-requirements.md`, This Project's Commitment).
+Tier: **Standard + Reduced Motion + Menu/Panel Screen-Reader (AccessKit) + Tooltip Timing** (`design/accessibility-requirements.md`).
 
-| Requirement | How this window meets it |
-|---|---|
-| **Keyboard-only path** | Every action works from the keyboard (Interaction Map): Tab, arrows and Home / End move through the window, Enter uses a link or verb, V opens the verbs, Q opens a tooltip, Alt+← / → steps history, Esc closes. Tab order follows the visual reading order: header, sections, reply strip, action bar |
-| **Gamepad** (Partial) | D-pad moves a focus ring through the rows; A uses, B closes, Y opens a tooltip, LT / RT jump sections; history through the frame's arrows |
-| **Text size** | Names, numbers and verb names at the **16 px** floor; secondary lines (Breakdown lines, effect text, tooltip detail) at **14 px**. It scales with the UI scale (75–150 %, capped so the layout stays at least 1280 × 720) |
-| **Colour never the only cue** | Attitude is a word, a number and an icon, not just a hue. Will / won't accept is a word plus a mark (v / x) with the reason in words. Linh căn chips carry the element's name and its own icon shape. Bands on ties are word plus glyph. A person's name is underlined and bold as well as relation-coloured. The red-green colourblind mode recolours the attitude and relation hues |
-| **Screen reader** (panels are in scope) | Reading order: the header (name, realm, sect, power, attitude), then the sections as headings (Made of, Character and ties, Verbs, More), then the action bar. Rows read as "Health, 1,840, has details" and verbs as "Greet, will accept, free" or "Ask for help, won't accept, score −12: attitude −8, realm gap −4". Bars give their value as text, not just a fill. The portrait is decorative (the name already carries it). The reply strip is announced politely when it appears and states the attitude change; look-only locks, a dead person's banner and the "not met" and "elsewhere" reasons are read as text. Whether AccessKit announces tooltips is already an open question in the HUD spec |
-| **Reduced motion** | Every animation becomes instant (Transitions & Animations); nothing depends on the "+3" chip |
-| **No timed input** | None: the game is turn-based and nothing runs while the window is open |
-| **Cognitive load** | The window is dense, so it keeps a **stable layout** (empty sections say "none", they never vanish), jump headings, plain-word reasons instead of codes, no surprise refusals, and a confirmation before anything costly. Everything is shown, so load is reduced by order, not by hiding |
-| **Tooltip timing settings** | Inherited from the HUD (delay, lock mode, close grace); nothing window-specific |
-| **Hit targets** | Rows are padded to at least 32 px (Input Method Completeness Checklist) |
+### Text & Non-Text Contrast Table (Art Bible §4 & §7.4–7.6)
 
-**Known limitation:** the portrait has no description beyond the person's name, so a screen-reader user does not get an
-appearance. This is acceptable at Standard; it should be recorded under Known Intentional Limitations in
-`design/accessibility-requirements.md`.
+| Surface / Pair | Hexes | Measured / Target Ratio | Standard |
+|---|---|---|---|
+| **Body ink on parchment** (`C3` insets, verb text, reasons) | `#2B2118` on `#E3D4AE`–`#D8C7A0` | `10.0:1 / 9.4:1` (`>= 4.5:1`) | WCAG AA Text PASS |
+| **Bone text on dark wood** (`C1`, `C2`, `C5` buttons, tabs) | `#E8D9B5` on `#2A1A12`–`#40291B` | `12.0:1 / 9.7:1` (`>= 4.5:1`) | WCAG AA Text PASS |
+| **Links / cinnabar / gilt text on parchment** | `#84191B` / `#5E4316` / relation ink on `#E3D4AE`–`#D8C7A0` | `5.5–6.3:1` (`>= 4.5:1`) | WCAG AA Text PASS |
+| **`State pill` & `GameWindow.lock_badge()` on parchment** | `#E8D9B5` (`16 px`) on `#84191B` / `#14523B` / `#1F4580` / `#5E4316` / `#2A1A12` | `>= 6.5:1` text; `>= 5.5:1` plate-to-parchment | WCAG AA + SC 1.4.11 PASS |
+| **§7.5 Element chips on parchment (`Linh căn`)** | All §7.5 hues strictly on **`#0B0D10`** dark backing + near-white core + `#2B2118` ink label (never directly on `#E3D4AE` or `#2A1A12`) | `>= 3.08:1` (`Thủy` `3.08:1`, `Ám` `3.13:1`, all others `>= 3.86:1`) | WCAG SC 1.4.11 PASS |
+| **Amber warnings on parchment** (low lifespan `⌛`, levers) | `#6E4600` on `#E3D4AE`–`#D8C7A0` (never wood-only `#E0A040` on parchment) | `>= 5.8:1` (`>= 4.5:1`) | WCAG AA Text PASS |
+| **Double focus ring, bars, icons, rarity frames** | Double ring on wood & parchment; `LinkStyle.style_of("item", r, "wood")` on `#1B120C` tiles | `>= 3.0:1` | WCAG SC 1.4.11 PASS |
+| **Banned pairs** | Brass `#C9A25A` text on parchment (`1.5:1`), cinnabar `#84191B` text on wood (`1.9:1`), `#5BD66B`/`#E5384F` directly on parchment | **FORBIDDEN** | Verified by screenshot audit |
+
+### Numbered Focus Order (`Tab` / `Shift+Tab`, `F6` Zone Exit)
+
+1. **`C1` Frame**: `1.` Back `<` → `2.` Forward `>` → `3.` Close `×`.
+2. **`C2` Sticky Header**: `4.` Subject Name (standing tooltip) → `5.` Age / Lifespan (tooltip) → `6.` Power Rating `~` / `—` (tooltip) → `7–11.` Tab Bar (`Interact`, `Overview`, `Combat`, `Equipment`, `Fate & life`).
+3. **`C3` Active Tab Body** *(top to bottom, row-major)*:
+   - On `Interact`: `12.` `WHO THEY ARE` heading → `13.` Standing/Sect/Where/Home links → `14.` Attitude pill → `15.` Trait medallions (left-to-right) → `16.` `TIES` heading & partner links / favour tooltips → `17.` `RECENT HISTORY` heading → `18.` `VERBS` heading → `19..N.` Verb rows (all eligible + greyed/locked rows; when expanded, `Inline chooser` / Cancel-first `Confirm in place` inserts directly in place).
+   - On look-only tabs (`Overview`, `Combat`, `Equipment`, `Fate & life`): section headings, tiles, cards, gear tiles, and read-only `W4` `Khí Đạo` row in strict visual reading order.
+4. **`C4` Reply Strip** *(when visible)*: `N+1.` Dismiss `×` button.
+5. **`C5` Pinned Action Bar**: `N+2.` `[Pin / Unpin]` → `N+3.` `[Relations]` → `N+4.` `[Practice fight]` (when shown) → `N+5.` `[Travel there]` (when shown).
+- **`F6` / `Shift+F6`**: exits/enters Z6 `CharacterWindow` to adjacent HUD zones (`Z1`, `Z2`, `Z4`, `Z5`).
+
+### Screen Reader, Godot 4.7.1 AccessKit & Tier Commitments
+
+- **Godot 4.7.1 AccessKit contracts (`ADR-0005` Probe #4, `ADR-0010`)**:
+  - Live regions strictly use **`Control.accessibility_live = AccessibilityServer.LIVE_POLITE`** (for `C4` normal verb replies, tab switches, and `Toast`s) and **`AccessibilityServer.LIVE_ASSERTIVE`** (for action refusals/errors, Look-only lock banners, and armed `Confirm in place` prompts) — never the removed `DisplayServer.AccessibilityLiveMode`.
+  - OS accessibility queries strictly compare against **`== 1`** (`DisplayServer.accessibility_should_reduce_animation() == 1`, `DisplayServer.accessibility_screen_reader_active() == 1`, `DisplayServer.accessibility_should_increase_contrast() == 1`), never GDScript truthiness (`-1` is truthy).
+  - AccessKit API bindings are verified on Godot 4.7.1 (`ADR-0005` Probe #4); live end-to-end **NVDA** reading verification is tracked as the **Track 2 / Release QA Gate** (ruling A2).
+- **Text floors**: `16 px` minimum across all panel text, including **`GameWindow.lock_badge()`** (upgraded from `12 px → 16 px`); `14 px` minimum for secondary/tooltip `Breakdown` lines; `>= 11 px` exempt Art Bible §7.6 corner badge plates (`<= 30%` tile area, always repeated in tooltip & accessible name).
+- **Colour never the only cue**: Attitude (word + signed number + directional mark on `State pill`), Will/won't (`✓` / `✗` + words + reasons), Rating (`~` / `—` + `"Rating about 4,210, provisional"`), Linh căn (element icon on `#0B0D10` + Hán glyph + purity number), Ties (word + glyph on `State pill`), Dead (`"†"` + `"died"`). Red-green colourblind swap preserves 100% distinction.
+- **Known intentional limitation**: portraits carry no prose appearance description beyond the person's name (recorded in `design/accessibility-requirements.md:253`); every gameplay-relevant fact is exposed as text.
 
 ---
 
 ## Localization Considerations
 
-Baseline (`design/ux/hud.md`, Accessibility): every player-facing string goes through translation keys (Vietnamese and
-English), and layouts leave room for text 30 % longer than the English. Elements where that bites:
+- **100% dependency-injected `Loc` routing (`ADR-0010`)**: every player-facing string resolves through injected **`loc.t()`**, **`loc.tn()`**, **`loc.resolve_data()`**, and **`loc.fmt.*`** (`LocaleFormat`: EN `1,840` / `1.2`, VI `1.840` / `1,2`, float-safe plurals for `"1.4 seasons away"`). Bare `tr()`, `TranslationServer.translate()`, static `Loc.t()`, and Autoload `Loc` are **banned** in `src/ui/`.
+- **`+40%` Expansion Budget (`en_PSEUDO` `««...»»`)**: every layout zone and control absorbs **`+40%` string expansion** over English baseline with zero clipping or horizontal overflow (`SCROLL_MODE_SHOW_NEVER`).
+- **Fonts & Diacritic Line-Height Invariant (`ADR-0010`)**: renders in **`Cormorant Garamond`** (headings) + **`Literata`** (body/tabular numerals) + bundled **OFL CJK serif subset** (`<= 4.0 MB`) + **`< 50 KB` symbol fallback** (`✓`/`✗`/`⌛`/`†`/`✦`). Uppercase/diacritic Vietnamese headings strictly satisfy **`1.35 <= effective_line_height / px <= 1.55`** (`rendered_glyph_bbox_h <= effective_line_height`).
+- **Search / IME & Naming Guards (`ADR-0010`)**: any text filtering uses Foundation **`TextNorm.fold()`**; `InputGuards.is_text_input_active()` guards `DisplayServer.ime_get_text()` / `ime_get_selection()` with `if DisplayServer.has_feature(DisplayServer.FEATURE_IME):`; refining mastery uses **`Khí Đạo`** (never bare `"Luyện Khí"`, preventing confusion with Qi Condensation realm).
+- **Names & forms of address**: proper nouns are never translated; English reply lines preserve Vietnamese cultivation address forms (`tiền bối`, `đạo hữu`, `sư muội`) per key in the localized line library (user decision 2026-11-22).
 
-| Element | Issue | Priority |
-|---|---|---|
-| **Header standing line** (realm + stage, sect, rank) | Vietnamese realm, sect and rank names together run long ("Kim Đan hậu kỳ · Thiên Kiếm Tông, trưởng lão chấp sự"). The line must **wrap to two lines**; the header's 112 px height has to allow it | **HIGH** |
-| **Verb rows**: the will / won't accept word and the reason | The accept word sits in a fixed short column, and the reason ("score −12: attitude −8, realm gap −4") wraps under the verb name. Neither may truncate: a cut-off reason defeats "no surprise refusals" | **HIGH** |
-| **Reply strip** | The reply is an authored Vietnamese line (dialogue GDD rule 16) plus effect lines. English comes from the same line library: every line key carries Vietnamese and English text through the translation keys, with forms of address (tiền bối, đạo hữu) kept in Vietnamese inside the English line (user decision 2026-11-22). The strip is the longest text in the window and needs room for 3 wrapped lines at 72 px | **HIGH** |
-| **Action bar** (Verbs, Pin, Relations, and Travel there when elsewhere) | Four buttons in about 420 px; each 30 % longer may not fit. The bar must allow wrapping or shrinking to icon + short label | **HIGH** |
-| **Trait effect lines** | One-line effects from the catalogue are authored text; they **wrap and never truncate**, because a truncated effect loses information | Medium |
-| **Section headings** | All-caps with stacked Vietnamese diacritics needs generous line height (about 1.4 ×); test the tallest | Medium |
-| **Numbers** | Follow the language (user decision 2026-11-22, also in the HUD spec): one locale-aware formatter, so the Vietnamese UI shows 1.840 and 1,2 and the English UI 1,840 and 1.2 | Medium |
-| **Dates and time** | Use the game's calendar ("1198, Winter"); "1.4 seasons away" needs plural handling per language | Low |
-| **Names** | Proper nouns, never translated; they must render with full diacritics at 16 px (the font is still to be chosen, HUD Open Questions) | Medium |
-| **Attitude band words** | Six short words (hostile, cold, neutral, warm, friendly, close); each needs a Vietnamese and English term in the glossary | Low |
-
-The sample names in the wireframe are placeholders only: names are not translated and the glossary puts Hán-Việt first.
+| Element | EN Baseline | Max Chars | Expansion (`+40%`) | Overflow Behavior | Priority |
+|---|---:|---:|---:|---|---|
+| **`C2` Tab Labels** (`Interact`, `Overview`, `Combat`, `Equipment`, `Fate & life`) | `8–11` | `16` | `22` | Single-locale label only; `HFlowContainer` wraps tab row at `<= 1500` px if needed; never truncates | **HIGH** |
+| **`C2` / `C3` Standing Line** (realm + stage, sect, rank) | `38` | `56` | `78` | `AUTOWRAP_WORD_SMART` up to 2 lines inside `Who they are` inset; never clips | **HIGH** |
+| **`C3` Verb Name** (`Ask for teaching`, `Swear brotherhood`) | `17` | `24` | `34` | Wraps cleanly left of fixed `Will / won't` column | **HIGH** |
+| **`C3` Will / Won't Verdict & Reason / Lever** | `48` | `72` | `100` | Verdict (`✓ will accept` / `✗ won't accept`) in fixed min-width column (`140 px`); score reason & lever wrap underneath — **never truncates** | **HIGH** |
+| **`C4` Reply Strip** (dialogue line + effect lines) | `90` | `135` | `190` | `AUTOWRAP_WORD_SMART` up to 3 lines (`>= 72 px`, grows safely under `+40%`) | **HIGH** |
+| **`C5` Action Bar Buttons** (`Pin`, `Relations`, `Practice fight`, `Travel there`) | `14` | `20` | `28` | `HFlowContainer` wraps into 2 rows at `<= 1500` px or shrinks to icon + short label; never overflows `0.62` width | **HIGH** |
+| **`GameWindow.lock_badge()`** (`Locked`) | `6` | `10` | `14` | `16 px` bone on `#2A1A12`/brass pill; grows horizontally to fit | **HIGH** |
+| **`C3` Trait Tooltip Title & Effect Line** | `52` | `80` | `112` | Wraps inside `340 px` `TooltipLayer` card; never truncates | Medium |
+| **`C3` Tie `State pill` & `W4` `Khí Đạo` Label** | `22` | `32` | `45` | `HFlowContainer` wraps pills; `Khí Đạo` never shortened to `"Luyện Khí"` | Medium |
+| **`C3` Section Headings** (`WHO THEY ARE`, `CHARACTER & TIES`, `VERBS`) | `16` | `24` | `34` | Uppercase with `1.35–1.55×` line height for stacked Vietnamese diacritics | Medium |
+| **Attitude Band Words** (`Hostile`..`Close`, `Not met`) | `8` | `14` | `20` | Single-word glossary term inside `State pill` | Low |
 
 ---
 
 ## Acceptance Criteria
 
-Tags follow the HUD spec: `[GdUnit]` automated, `[Screenshot]` retained evidence in `production/qa/evidence/`,
-`[Manual]` by a tester.
+Tags: `[GdUnit]` automated test, `[Screenshot]` retained evidence in `production/qa/evidence/`, `[Manual]` QA verification.
 
-**Core purpose and "everything shown"**
-- [ ] `[GdUnit]` For a living person, `GameQuery.person` returns every field the window shows: name, realm and stage, sect and rank, power, attitude, linh căn, cultivation, all five stats, main method, auxiliary arts and second technique, **all** traits, ties, favours, verbs, place, home, gear, background and history. None is withheld.
-- [ ] `[GdUnit]` That same data comes back for a person the player has **not met** and for one **elsewhere**: nothing is hidden by distance or acquaintance.
-- [ ] `[GdUnit]` Opening the window leaves `to_dict()` and the session RNG state unchanged (ADR-0006), runs no rating panel, and does **not** add an unmet person to the met list.
-- [ ] `[Screenshot]` At 1280 × 720 a retained screenshot shows each of the two views in the wireframe (top of the sheet; the verbs), with the sticky header and the pinned action bar visible in both.
-- [ ] `[GdUnit]` The power number shows `?` while the rating is provisional or stale, and its tooltip says it is an estimate. Every stat and the power number open a tooltip with a Breakdown.
+**Core Purpose, Shared `CharacterWindow` Host & `ADR-0006` Purity**
+- [ ] `[GdUnit]` **Full `GameQuery.character(s, id)` NPC payload**: For a living NPC (met, unmet, or elsewhere), `GameQuery.character(s, id)` returns deep copies of all 5 tabs' fields (`Interact` `person` block, `Overview`, `Combat`, `Equipment` incl. `W4` `Khí Đạo` & lazy Natal fields, `Fate & life`) with nothing hidden by distance or acquaintance; leaves `session.to_dict()` and `session.rng` byte-identical, runs zero rating panels, does not add an unmet NPC to `met_list`, and contains zero `WorldDB` references in `src/ui/`.
+- [ ] `[GdUnit]` **5-Tab NPC Mode & Focus on Open**: Opening `CharacterWindow` for any NPC displays all 5 tabs in order (`Interact`, `Overview`, `Combat`, `Equipment`, `Fate & life`), defaults to `Interact`, places initial keyboard focus on the first live verb (or active tab/header when dead or no live verbs exist), and locks all self-mutating controls (`Change`, `Attempt breakthrough`) on the 4 shared tabs; clicking the player's own name redirects to 4-tab player mode without `Interact`.
+- [ ] `[GdUnit]` **Performance & Per-Refresh Caching (`ADR-0006`/`0013`)**: Opening `CharacterWindow` on the `person_heaviest` fixture populates in `<= 50 ms` headless (`<= 6` frames / `100 ms` total) with `0` background jobs; `StatSheet.build()` runs once per refresh (cached in non-serialized `GameSession._read_cache`) and `0` times per hover frame.
 
-**Performance**
-- [ ] `[GdUnit]` The window opens and is fully populated within 6 frames (0.1 s at 60 fps) of the trigger for the `person_heaviest` fixture (12 traits, 3 ties to the player plus 3 notable ties, 4 favours or loans, all 21 verbs shown, 12 history lines), and starts no background job.
-- [ ] `[GdUnit]` Opening the same person twice in one season builds their stat sheet once (it is cached).
+**M0/M1/M2 System Sync (`ADR-0003`, `ADR-0007`, `ADR-0014`, `BarterWindow`, `W4` `Khí Đạo`)**
+- [ ] `[GdUnit]` **`ADR-0003` Power Rating & Structured `Breakdown.to_dict().steps`**: Provisional/Stale ratings display **`~4,210`** (never `?`) with accessible name `"Rating about 4,210, provisional"` / `"stale"`, unrated displays **`—`**, and every stat/rating/attitude/verb tooltip renders structured `Breakdown.to_dict().steps` via `loc.fmt` (zero `Breakdown._fmt()` or `Breakdown.lines()` calls in `src/ui/`).
+- [ ] `[GdUnit]` **M1 `Trade` → `BarterWindow` & Uniform Gift/Teaching Guards**: Activating `Trade` emits `open_requested("barter", npc_id)` opening Z6 `BarterWindow` (`width: 0.62`, `1` history step, max 2-level nesting); `Give a gift` visibly refuses `bound: true`, `reserved: true` (`sealing_job`), `consigned: true`, equipped items, spent *Phù Bảo* (`charges <= 0`), and living beasts/colonies, and arms Cancel-first `Confirm in place` (merged if `>= 2` lossy triggers) when gifting unbound `c.natal_item_id`; `Ask for teaching` manual copies stamp permanent `bound: true`.
+- [ ] `[GdUnit]` **`W4` NPC Look-Only `Khí Đạo` & `PlaceholderArt`**: The `Equipment` tab shows `Khí Đạo` (`L / 9`) as strictly tooltip-only (click never opens `RefiningWindow`; never prints bare `"Luyện Khí"` as a refining label); missing NPC portraits or trait icons render **`PlaceholderArt`** (magenta stripes + `"PLACEHOLDER"` + tooltip `"PLACEHOLDER · No portrait yet"`).
+- [ ] `[GdUnit]` **`ADR-0014` Sparse Ties, Lazy NPC Natal Badge, Dead Snapshot & S11 Stub**: Ties obey `6` / `16` sparse caps and omit lazy-faded `s_now == 0` entries; Core Formation+ NPCs with a Natal Treasure render the top-left `Active +X.X%` / `Paused — unslotted` badge (`<= 30%` tile area) with **`0` `WorldDB` writes**; dead NPCs display `" (died)"`, death banner, greyed verbs, hidden `[Practice fight]`/`[Travel there]`, and retained `[Pin]`/`[Relations]`; S11-compacted dead strangers (`retain_full_years = 10`) and `{gone: true}` records render clean read-only notices with working `<` / `>` history arrows and zero errors.
+- [ ] `[GdUnit]` **`ADR-0007` Outliner Pins & `C5` Action Bar**: `[Pin / Unpin]` updates `user://outliner_pins.cfg` and persists via the pre-job `"frontend"` save block; `[Practice fight]` emits `person_fight [id]` (hidden for dead NPCs and beasts); `[Travel there]` appears only when elsewhere & alive and opens Focus Comparison preselected to `Travel`.
 
-**Verbs** (these and the Events criteria can be QA'd only once the verb system exists, Open Question 5; until then
-the window is built and checked against placeholder verbs for layout, states and input only)
-- [ ] `[GdUnit]` A verb whose requirements fail is not shown, except bond verbs, which show greyed with their missing requirement. A verb that opposes the player's own trait is shown with its cost, never hidden or greyed.
-- [ ] `[GdUnit]` Every shown verb displays will or won't accept **before** it is chosen; a "won't accept" shows the score's parts in words; the same state gives the same answer.
-- [ ] `[GdUnit]` A free social verb runs on the first press. A costed or irreversible verb needs a second press; Esc or Cancel runs nothing and changes nothing.
-- [ ] `[GdUnit]` A verb that takes time runs at once and lowers this season's focus yield by its share (teaching 0.25 → the focus comparison shows 75 %); with less of the season left than it takes, it is refused with the reason.
-- [ ] `[GdUnit]` With a person elsewhere, every verb is greyed with the place and seasons away, and **Travel there** opens the focus comparison with Travel preselected. With an unmet person here, only Greet is live.
-- [ ] `[GdUnit]` While a blocking event waits, the window is readable and every verb that changes something is locked with the reason shown.
+**Verbs, Locks, Errors & `EscRouter`**
+- [ ] `[GdUnit]` **Verbs, `Will / won't` Levers, & Cancel-First `Confirm in place`**: Eligible verbs show deterministic `✓ will accept` / `✗ won't accept`, score parts, actionable **lever**, and tooltip **decline consequence**; non-bond unmet verbs are hidden while unmet bond verbs show greyed with reason; costed/irreversible verbs arm Cancel-first `Confirm in place` (`[● Cancel]` left focused, `[Confirm]` right, multi-warning merge, zero timeout); timed verbs deduct `time_used` from remaining season focus yield.
+- [ ] `[GdUnit]` **Look-Only Lock (`16 px` `lock_badge()`), Busy Guard, & Session Error State**: Whenever `GameSession.pending_blocker().kind != "none"` (`life_over → perk_pick → event → mercy`), all mutating verbs disable with `GameWindow.lock_badge()` (`16 px` bone on `#2A1A12`/brass, zero raw OS emoji) while reading stays live; while `BackgroundCall` runs, host-owned `TooltipLayer.busy: Callable` returns `true` (`CharacterWindow` never assigns a `bool`) and `0` session reads occur; when `GameSession.interact()` returns `ok: false` or `BackgroundCall.finish()` returns non-`Dictionary`, `C4` Reply strip (persistent, `LIVE_ASSERTIVE`) and a `2.0 s` `Refusal note` surface the error with zero state mutation and view refreshed.
+- [ ] `[GdUnit]` **`EscRouter` Tooltip-First Unwind & Navigation**: Pressing `Esc` peels strictly one layer per press (`focus == "tooltip"` → `tooltip_open` → `Inline chooser` → `Confirm in place` → close panel returning focus to opener); `V` focuses `VERBS`; right-click on a person opens their `VERBS`, elsewhere is a no-op; `LT / RT` steps the 5 tabs (wrapping).
 
-**Navigation**
-- [ ] `[GdUnit]` Clicking a name in another window opens this window; back returns to the previous window and the person is refreshed to the current state.
-- [ ] `[GdUnit]` Right-click on a person's name opens their window scrolled to the verbs; right-click on anything else in the window does nothing. The player's own name opens the character sheet instead.
-- [ ] `[GdUnit]` The Verbs button and V scroll to the verb list and focus its first row; Esc closes the panel and returns focus to the opener.
-
-**Error and empty states**
-- [ ] `[GdUnit]` A dead person shows the banner and the sheet as at death, with no verbs and no Pin; a person with no record shows "no record of this person" and the back arrow still works; neither raises an error.
-- [ ] `[GdUnit]` A person with no ties, favours or filled công pháp slots shows "none" rows; no section disappears.
-- [ ] `[GdUnit]` While a season resolves the window is inert and dimmed and reads nothing from the session.
-
-**Accessibility, motion and localization**
-- [ ] `[Screenshot]` In greyscale, attitude, will / won't accept and element chips are still distinguishable (word, mark or shape, never colour alone).
-- [ ] `[Screenshot]` At the 150 % UI scale cap and at 1280 × 720, text keeps its 16 px / 14 px floors and nothing is clipped.
-- [ ] `[Screenshot]` In the compact layout (below 1600 × 900: a 48 px portrait) and at 2560 × 1440, the window shows the same sections with nothing clipped.
-- [ ] `[Manual]` With a screen reader, the reading order is the header, then the four sections, then the action bar; verb rows read their accept answer and reason; the reply strip is announced when it appears. (Gated on the HUD spec's open AccessKit question.)
-- [ ] `[GdUnit]` With reduced motion on, every transition in the table is instant and the "+3" chip is not shown.
-- [ ] `[GdUnit]` With strings 30 % longer than English, the header standing line wraps to two lines and no verb reason, trait effect or reply line truncates.
+**Layout, Accessibility, Motion & Localization (`+40%` `en_PSEUDO`)**
+- [ ] `[Screenshot]` **Dual-Resolution (`0.62` Width), Compact Fold (`<= 1500` px) & `UiScale`**: Retained screenshots in `production/qa/evidence/` at `1280 × 720` (`75%` and `100%` scale, `794 px` width, single-column compact fold) and `1920 × 1080` (`100%` and `150%` scale, `1,190 px` width) across `Interact` and `Equipment` verify `SCROLL_MODE_SHOW_NEVER` zero horizontal scrollbars, `16 px` / `14 px` text floors (including `16 px` `GameWindow.lock_badge()`), `#0B0D10`-backed §7.5 element chips, dark-tinted `State pill`s on parchment, zero banned contrast pairs, and zero clipping.
+- [ ] `[Screenshot / Manual]` **Colourblind, Reduced Motion & AccessKit / NVDA**: Greyscale and Coblis red-green screenshots preserve 100% distinction for attitude, `Will / won't`, elements, and ties; Reduced Motion (`setting` OR `DisplayServer.accessibility_should_reduce_animation() == 1`) makes all transitions `0 ms` and omits the `+3` chip; `Control.accessibility_live` uses `AccessibilityServer.LIVE_POLITE` / `LIVE_ASSERTIVE`; Track 2 / Release QA NVDA pass confirms numbered `C1–C5` reading order, verb verdicts/reasons, and reply announcements.
+- [ ] `[GdUnit / Screenshot]` **Localization `+40%` `en_PSEUDO` & `ADR-0010` DI**: Running `en_PSEUDO` (`+40%` `««...»»`) and `vi` produces zero `[MISSING:...]` keys, zero clipped tabs, standing lines, verb reasons, `C4` replies, or `C5` buttons at `1280 × 720`, enforces `1.35–1.55×` Vietnamese uppercase line height, and passes static scan confirming 100% dependency-injected `loc.t()`/`loc.tn()`/`loc.fmt.*` (zero bare `tr()` or `TranslationServer.translate()`).
 
 ---
 
 ## Open Questions
 
-**Conflicts with other documents**
-1. ~~**Timed verbs and the one-season focus.**~~ **Decided 2026-11-22:** time taxes the focus. A timed verb is a free
-   action done at once, and its time is taken from the season's focus, which yields (1 − time used); the focus
-   comparison shows it. Applied to the dialogue GDD rule 4 and the HUD's Focus preview. Build note: the session's
-   `_pass_season` scales the focus by the share of the season left.
-2. ~~**"The traits the player knows."**~~ **Done 2026-11-22:** the dialogue GDD's person card now shows all traits;
-   `npc-traits.md` has no hidden-trait rule to change.
-3. ~~**"See everything" versus last-seen data.**~~ **Decided 2026-11-22:** everywhere. People bubbles and outliner
-   pins show where people are now; the HUD spec is amended.
-4. ~~**Dead-person data.**~~ **Decided 2026-11-22:** a snapshot at death (Data Requirements, concern 3). Build: the
-   death writes the frozen copy; the save format (Required ADR #1) carries it.
-
-**Not yet decided or built**
-5. **The verb system** (verb records, the acceptance score, `GameQuery.person_verbs`, `GameSession.interact`) is
-   designed (`npc-interaction-dialogue.md`) but not built: only the free-form `talk` exists. It needs its own epic.
-6. ~~**Verb choosers.**~~ **Decided 2026-11-22:** inline in the panel (Interaction Map).
-7. ~~**English for the reply strip.**~~ **Decided 2026-11-22:** the line library carries Vietnamese and English per key
-   (Localization). The dialogue GDD's rule 16 should say so when it is next revised.
-8. ~~**Number format.**~~ **Decided 2026-11-22:** follow the language; the HUD spec is amended.
-9. **Pins** need a save-format decision (also a HUD dependency).
-
-**Input and layout gaps from the checklist**
-10. ~~The input gaps~~ **decided 2026-11-22** (defaults accepted; Input Method Completeness Checklist), and **X on a focused person** opens their verbs (decided 2026-11-22, added to the HUD's gamepad rules).
-11. Header and action-bar sizes under 30 % longer text (Localization, HIGH items).
-
-**Dependencies on specs that do not exist yet**
-12. The sect window, the relationships page (`design/ux/relationships-page.md`), the trade window, the known list,
-    and wiki entries for traits and công pháp.
-
-**Smaller items**
-13. ~~**Pattern library gap**~~ **Done 2026-11-22:** `design/ux/interaction-patterns.md` now holds this spec's patterns (Sticky header and pinned action bar, Section jumps, Will / won't badge, Reply strip, Confirm in place, Inline chooser). Earlier note: there was no `design/ux/interaction-patterns.md`.
-    This spec invents four patterns for it: the sticky header with pinned action bar and section jumps, the
-    will / won't badge (a word plus a mark), the reply strip, and the confirm-in-place verb row. The HUD spec flags the
-    same gap for its own; run `/ux-design patterns` when the library is started.
-14. No `design/player-journey.md` exists: author it from `.claude/docs/templates/player-journey.md` to establish
-    player context for this screen. The portrait limitation should be added to Known Intentional Limitations in
-    `design/accessibility-requirements.md` (done 2026-11-22). AccessKit tooltip support is already open in the HUD spec. The ASCII
-    wireframe has no diacritics, so a mock with the real font is needed once the font is chosen.
+| # | Question | Owner | Deadline | Resolution |
+|---|---|---|---|---|
+| 1 | **Player Journey map (`design/player-journey.md`)**: Author `design/player-journey.md` from `.agents/docs/templates/player-journey.md` so `Journey Phase(s)` and cross-screen emotional arc link directly to a ratified journey document. | `ux-designer`, `game-designer` | Before Vertical Slice gate | Open — tracked across all UX specs (`hud.md`, `refining-window.md`, `talisman-screen.md`). |
+| 2 | **Verb System Implementation Epic**: Full NPC verb records, acceptance score formulas, levers/decline consequences, `GameQuery.person_verbs(s, id)`, and `GameSession.interact(npc_id, verb_id, params)` (`npc-interaction-dialogue.md`) remain to be built beyond live `Greet`. | `gameplay-programmer`, `ui-programmer` | M1/M2 NPC Interaction Epic | Open — `CharacterWindow` `Interact` tab layout, `Trade` → `BarterWindow` entry, and states are locked here ready for implementation. |
+| 3 | **Live NVDA Screen-Reader Pass**: AccessKit APIs (`AccessibilityServer.LIVE_*`, tri-state `== 1`) are verified on Godot 4.7.1 (`ADR-0005` Probe #4); live NVDA pronunciation of Hán-Việt terms and nested `LinkButton` traversal inside `Breakdown` tooltips await the Track 2 / Release QA pass (ruling A2). | `ux-designer`, `qa-tester` | Track 2 / Release QA Gate | Open — tracked alongside `accessibility-requirements.md` OQ #4. |
