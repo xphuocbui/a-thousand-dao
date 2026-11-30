@@ -118,6 +118,7 @@ func generate(rng: RandomNumberGenerator, game_seed: String = "") -> WorldDB:
 		"world_data_version": int(_hist.get("world_data_version", 0)),   # ADR-0009 decision 9: load_dict compares it
 		"map_version": str(_gd.file(ContinentData.DATA_FILE).get("map_version", "")), "seed": _seed, "ledger": ledger,
 		"provinces_version": int(_gd.file(Provinces.FILE).get("provinces_version", 0))})
+	Market.new(_gd, _db, ItemFactory.new(_gd)).stock_guaranteed()
 	return _db
 
 

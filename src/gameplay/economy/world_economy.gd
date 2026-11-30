@@ -155,6 +155,8 @@ static func build(gd: GameData, db: WorldDB, grid: TravelGrid = null) -> void:
 			continue
 		var m: Dictionary = db.get_record(TABLE, mid)
 		m.regions[str(r.id)] = {"d": _hub_distance(r, m, grid), "p_loc": {}}
+	for m in _sorted_markets(db):
+		Market.resolve_primary_market_place(gd, db, m, true)
 	_build_links(gd, db, grid)
 	_calibrate(gd, db)
 	_world_shares(db)
@@ -702,10 +704,13 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger = null, shared_
 		money = MoneyLedger.new(db)
 	var idx_d: Dictionary = shared_idx as Dictionary if shared_idx is Dictionary else {}
 	if not bool(idx_d.get("regions_synced", false)):
-		_sync_regions(db)
+		_sync_regions(db, gd)
 	var markets: Array = idx_d.get("markets", [])
 	if markets.is_empty():
 		markets = _sorted_markets(db)
+	for m in markets:
+		if str(m.get("primary_market_place_id", "")) == "":
+			Market.resolve_primary_market_place(gd, db, m, true)
 	var ins := {}
 	var pre := {}
 	var heads_all: Dictionary = idx_d.get("heads_by_region", {}) if not idx_d.is_empty() else _heads(db)
@@ -1011,7 +1016,7 @@ static func _goods(a: Dictionary, b: Dictionary, c: Dictionary = {}, d: Dictiona
 	return out
 
 
-static func _sync_regions(db: WorldDB) -> void:
+static func _sync_regions(db: WorldDB, gd: GameData = null) -> void:
 	var db_id: int = db.get_instance_id()
 	var n_tbl: int = db.count(TABLE)
 	var sc_v: Variant = _sync_cache.get(db_id)
@@ -1029,6 +1034,10 @@ static func _sync_regions(db: WorldDB) -> void:
 					clean = false
 					break
 		if clean:
+			if gd != null:
+				for m_c in _sorted_markets(db):
+					if str(m_c.get("primary_market_place_id", "")) == "":
+						Market.resolve_primary_market_place(gd, db, m_c, true)
 			return
 	var where := {}
 	for m in _sorted_markets(db):
@@ -1037,6 +1046,7 @@ static func _sync_regions(db: WorldDB) -> void:
 	var reg_snaps: Array = []
 	var sect_snaps: Array = []
 	var seen_sects := {}
+	var dirty_primary := {}
 	for r in db.all("regions"):
 		var rid: String = str(r.id)
 		var holder_s: String = str(r.get("holder", ""))
@@ -1049,11 +1059,13 @@ static func _sync_regions(db: WorldDB) -> void:
 				var old: Dictionary = db.get_record(TABLE, have)
 				entry = old.regions[rid]
 				old.regions.erase(rid)
+				dirty_primary[have] = true
 			if want != "":
 				var m: Dictionary = db.get_record(TABLE, want)
 				entry["d"] = Vector2(float(r.centre_tile[0]), float(r.centre_tile[1])).distance_to(Vector2(float(m.hub_tile[0]), float(m.hub_tile[1])))
 				entry["trades"] = {}
 				m.regions[rid] = entry
+				dirty_primary[want] = true
 		if holder_s != "" and not seen_sects.has(holder_s):
 			seen_sects[holder_s] = true
 			var srec: Dictionary = db.get_record("sects", holder_s)
@@ -1064,6 +1076,11 @@ static func _sync_regions(db: WorldDB) -> void:
 		if m.regions.is_empty():
 			db.remove(TABLE, str(m.id))
 			removed_any = true
+		elif dirty_primary.has(str(m.id)) or str(m.get("primary_market_place_id", "")) == "":
+			if gd != null:
+				Market.resolve_primary_market_place(gd, db, m, true)
+			else:
+				m.erase("primary_market_place_id")
 	if removed_any:
 		_markets_cache.erase(db_id)
 	_sync_cache[db_id] = [db.count(TABLE), reg_snaps, sect_snaps]
