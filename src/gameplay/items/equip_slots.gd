@@ -77,8 +77,8 @@ static func slot_than_thuc(c: Character, gd: GameData, sheet: StatSheet, base_pc
 
 
 ## Extra slots: by realm, plus one per full sense step of thần thức (no cap), plus `artifact_slots` on [param sheet]
-## (the sheet never carries the stat from worn pieces; see [method assign]), plus the slots of capabilities #2 and #3
-## (#3's nurtured treasure is carried within the body, so it takes no slot).
+## (the sheet never carries the stat from worn pieces; see [method assign]), plus Capability #2 unconditionally and
+## Capability #3 (Treasure Nurtured Within) strictly when attuned ([code]c.natal_item_id != ""[/code], active or paused; W4).
 static func extra_limit(c: Character, gd: GameData, sheet: StatSheet, base_pct: float = 0.0) -> int:
 	var by_realm: Array = gd.artifacts_file().equip.extra_slots_by_realm
 	var n: int = int(by_realm[clampi(c.realm_index, 0, by_realm.size() - 1)])
@@ -87,15 +87,18 @@ static func extra_limit(c: Character, gd: GameData, sheet: StatSheet, base_pct: 
 		var step: float = sense_step(c, gd)
 		if step > 0.0:
 			n += int(floor(slot_than_thuc(c, gd, sheet, base_pct) / step + 1e-9))
-	for cap in [2, 3]:
-		if c.has_capability(cap):
-			n += int(gd.capability(cap).params.get("slots", 0))
+	if c.has_capability(2):
+		n += int(gd.capability(2).params.get("slots", 0))
+	if c.has_capability(3) and c.natal_item_id != "":
+		n += int(gd.capability(3).params.get("slots", 0))
 	return maxi(n, 0)
 
 
 ## Places every equipped piece. Pinned base pieces go first, then the rest in equip order; base-slot pieces may add
 ## `artifact_slots` and `than_thuc_pct` toward the count, extra pieces never do, and extra pieces past the count are
-## unslotted. Returns {slot_of, base, extra, unslotted, limit}.
+## unslotted. When [member Character.natal_item_id] sits in the extra-slot pool, it is prioritized at index 0
+## ([code]slots.extra[0][/code]) whenever [code]limit >= 1[/code] (Artifact Refining rule 9).
+## Returns {slot_of, base, extra, unslotted, limit}.
 static func assign(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet) -> Dictionary:
 	var free: Dictionary = {}
 	for slot in base_slot_names(gd):
@@ -133,12 +136,18 @@ static func assign(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet) ->
 			base.append(item_id)
 			bonus += int(ItemStats.total(arts[item_id], "artifact_slots"))
 			base_pct += ItemStats.total(arts[item_id], "than_thuc_pct")
-	var limit: int = extra_limit(c, gd, sheet, base_pct) + bonus
-	var extra: Array = []
-	var unslotted: Array = []
+	var limit: int = maxi(0, extra_limit(c, gd, sheet, base_pct) + bonus)
+	var extra_pool: Array = []
 	for item_id in c.equipped:
 		if slot_of.get(item_id, "") != EXTRA:
 			continue
+		if c.natal_item_id != "" and str(item_id) == c.natal_item_id:
+			extra_pool.push_front(item_id)
+		else:
+			extra_pool.append(item_id)
+	var extra: Array = []
+	var unslotted: Array = []
+	for item_id in extra_pool:
 		if extra.size() < limit:
 			extra.append(item_id)
 		else:

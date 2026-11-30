@@ -118,10 +118,26 @@ var tree_points: int = 0
 var tree_baseline: String = DaoDoTree.BASELINE
 ## Capability ids held (Character Stats rule 16). Only the Đạo Đồ adds to it.
 var capabilities: Array = []
-## Years the nurtured treasure has been carried (capability #3).
-var nurture_years: int = 0
-## The treasure chosen for nurturing (capability #3), an equipped item id, or "".
-var nurtured_id: String = ""
+## Artifact Refining rule 9: equipped artifact item id attuned as Natal Treasure (Bản Mệnh Pháp Bảo), or "".
+var natal_item_id: String = ""
+## Artifact Refining rule 9: accumulated active seasons nourished on the attuned Natal Treasure (uncapped; Step 9b).
+var natal_seasons: int = 0
+## Artifact Refining rule 9: true while Natal Treasure sits past extra_limit == 0 at Step 9b (freezes natal_seasons).
+var natal_paused: bool = false
+## Transient same-season flag (never serialized): skips Step 9b during the attunement season itself (zero off-by-one).
+var natal_attuned_this_season: bool = false
+## Legacy compatibility alias for [member natal_item_id] (Story 006/007 migrates remaining readers).
+var nurtured_id: String:
+	get:
+		return natal_item_id
+	set(v):
+		natal_item_id = v
+## Legacy compatibility alias for [member natal_seasons] in whole years (4 seasons/year).
+var nurture_years: int:
+	get:
+		return int(natal_seasons / 4)
+	set(v):
+		natal_seasons = maxi(0, v) * 4
 ## Place ids visited, for Blink Mark (capability #21).
 var visited: Array = []
 ## The year Blink Mark was last used.
@@ -263,7 +279,8 @@ func to_dict() -> Dictionary:
 		"aux_tech": aux_tech.duplicate(), "second_tech": second_tech, "equipped": equipped.duplicate(), "equip_slots": equip_slots.duplicate(),
 		"tree_nodes": tree_nodes.duplicate(), "tree_points": tree_points, "tree_baseline": tree_baseline,
 		"capabilities": capabilities.duplicate(),
-		"nurture_years": nurture_years, "nurtured_id": nurtured_id, "visited": visited.duplicate(), "blink_year": blink_year,
+		"natal_item_id": natal_item_id, "natal_seasons": natal_seasons, "natal_paused": natal_paused,
+		"visited": visited.duplicate(), "blink_year": blink_year,
 		"skills": skills.duplicate(true), "pill_uses": pill_uses.duplicate(), "formations": formations.duplicate(),
 		"beasts": beasts.duplicate(), "owner_id": owner_id, "loyalty": loyalty,
 		"perks": perks.duplicate(), "background": background, "bt_fate": bt_fate.duplicate(),
@@ -430,8 +447,19 @@ static func from_dict(d: Dictionary) -> Character:
 	for cap_v in _as_arr(d, "capabilities"):
 		if cap_v is int or cap_v is float:
 			c.capabilities.append(int(cap_v))
-	c.nurture_years = _as_int(d, "nurture_years", 0)
-	c.nurtured_id = _as_str(d, "nurtured_id", "")
+	if d.has("natal_item_id") or d.has("natal_seasons") or d.has("natal_paused"):
+		c.natal_item_id = _as_str(d, "natal_item_id", "")
+		c.natal_seasons = maxi(0, _as_int(d, "natal_seasons", 0))
+		c.natal_paused = _as_bool(d, "natal_paused", false)
+	elif _as_str(d, "nurtured_id", "") != "":
+		c.natal_item_id = _as_str(d, "nurtured_id", "")
+		c.natal_seasons = maxi(0, _as_int(d, "nurture_years", 0) * 4)
+		c.natal_paused = false
+	else:
+		c.natal_item_id = ""
+		c.natal_seasons = 0
+		c.natal_paused = false
+	c.natal_attuned_this_season = false
 	c.visited = _as_arr(d, "visited").map(func(x): return str(x) if x != null else "")
 	c.blink_year = _as_int(d, "blink_year", -1)
 	c.skills = {}

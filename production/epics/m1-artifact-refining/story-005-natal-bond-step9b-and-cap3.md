@@ -1,7 +1,7 @@
 # Story 005: Natal Treasure Attunement, Slot Priority, Step 9b Nourishment & Cap `#3` (W4)
 
 > **Epic**: Artifact Refining (Luyện Chế Pháp Bảo) (`m1-artifact-refining`)
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Feature
 > **Type**: Logic
 > **Estimate**: M
@@ -32,9 +32,9 @@
 
 *From GDD `design/gdd/artifact-refining.md` (`AC-AR-13a`, Rule 9, Formula F7) & Scenario Warning `W4`, scoped to this story:*
 
-- [ ] **AC-1 (1-season `attune_natal`, same-season skip flag, & uncapped `natal_mult` in `CombatPower`/`FighterCompiler` — `AC-AR-13a`)**: `attune_natal(item_id)` replaces legacy 0-season `nurture(item_id)` and legacy `nurtured_id`/`nurture_years` fields with canonical `c.natal_item_id`, `c.natal_seasons`, `c.natal_paused`, and transient `natal_attuned_this_season`; refuses unequipped items, unslotted/inactive items, non-artifacts, the already-attuned item, and pure `0/0` jewellery (`item.attack == 0 && item.defense == 0`) in `0` seasons with explicit reasons; on valid active equipped artifact, consumes `1` season (`0` RNG draws), sets `natal_item_id = item_id`, `natal_seasons = 0`, `natal_paused = false`, and skips Step 9b during the attunement season itself so `natal_seasons == 0` immediately after attunement (zero off-by-one); `natal_mult = 1 + (5.0 / 100.0) * sqrt(max(0, natal_seasons / 4.0))` evaluates uncapped (`40` seasons → `1.1581 ± 0.0005`; `4,000` seasons → `2.5811 ± 0.0005`) and multiplies `item.attack` and `item.defense` multiplicatively inside `CombatPower.artifact_numbers` and `FighterCompiler` (routing `compiled_defense` to `a_b` for `body_gear` and `a_w` for all other roles, never multiplying non-ATK/DEF modifiers, Effects, arts, or set bonuses).
-- [ ] **AC-2 (Dual slot priority in `EquipSlots.assign` + `CombatPower.controlled` & `W4` Cap `#3` `c.natal_item_id != ""` gating — `AC-AR-13a` + `W4`)**: When a cultivator holds `single_artifact` (`2.5×`) with another extra artifact equipped **first** and `c.natal_item_id` equipped **second** in `c.equipped`, `EquipSlots.assign` places `c.natal_item_id` at `slots.extra[0]` whenever it sits in the extra-slot pool and `limit >= 1`, AND `CombatPower.controlled` selects `slots.extra[0]` (`c.natal_item_id`) into `control.used` with combined `2.5 × natal_mult` while placing the first-equipped extra piece in `control.overflow`; AND **`W4` Cap `#3` gating** updates `EquipSlots.extra_limit` so Đạo Đồ Capability `#3` (*Treasure Nurtured Within*) grants its `+1` extra artifact slot strictly when **`c.natal_item_id != ""`** (0 bonus slots when `c.natal_item_id == ""`, staying `+1` even when `c.natal_paused == true`, never circularly keyed on `not c.natal_paused`), while Step 9b increments `natal_seasons += 2` (vs. `+1` without Cap `#3`) whenever active (`40` active seasons → `80` with Cap `#3`).
-- [ ] **AC-3 (Step 9b pause/resume, mid-combat immunity, voluntary vs. involuntary break, & performance budget — `AC-AR-13a`)**: At `_pass_season` Step 9b, rebuilding `EquipSlots.assign` out-of-combat sets `natal_paused = true` and **freezes `natal_seasons` without resetting to `0`** (disabling `natal_mult` while paused) whenever a negative `artifact_slots` modifier (`<= -extra_slots_by_realm[r]`, e.g., `-2` at Qi Refining with `0` thần thức slots) drives `extra_limit == 0` while `natal_item_id` sits in the extra-slot pool, and auto-resumes (`natal_paused = false`) on a later Step 9b when `extra_limit >= 1`; temporary mid-combat `thần thức` debuffs never pause or break the Natal bond; voluntary unequip, switch, sell, gift, or discard resets `natal_item_id = ""`, `natal_seasons = 0`, `natal_paused = false` with `+0` `heart_demon`; involuntary theft/destruction breaks the bond (`natal_seasons = 0`) and inflicts `+8` `heart_demon` (`natal_break_heart_demon`); Tier Raising and Affix Tempering preserve the bond (and Step 9b still ticks `40 → 41` on the season spent); `Step 9b` + `EquipSlots.assign` run in `< 0.5 ms` with zero world-tick loop overhead.
+- [x] **AC-1 (1-season `attune_natal`, same-season skip flag, & uncapped `natal_mult` in `CombatPower`/`FighterCompiler` — `AC-AR-13a`)**: `attune_natal(item_id)` replaces legacy 0-season `nurture(item_id)` and legacy `nurtured_id`/`nurture_years` fields with canonical `c.natal_item_id`, `c.natal_seasons`, `c.natal_paused`, and transient `natal_attuned_this_season`; refuses unequipped items, unslotted/inactive items, non-artifacts, the already-attuned item, and pure `0/0` jewellery (`item.attack == 0 && item.defense == 0`) in `0` seasons with explicit reasons; on valid active equipped artifact, consumes `1` season (`0` RNG draws), sets `natal_item_id = item_id`, `natal_seasons = 0`, `natal_paused = false`, and skips Step 9b during the attunement season itself so `natal_seasons == 0` immediately after attunement (zero off-by-one); `natal_mult = 1 + (5.0 / 100.0) * sqrt(max(0, natal_seasons / 4.0))` evaluates uncapped (`40` seasons → `1.1581 ± 0.0005`; `4,000` seasons → `2.5811 ± 0.0005`) and multiplies `item.attack` and `item.defense` multiplicatively inside `CombatPower.artifact_numbers` and `FighterCompiler` (routing `compiled_defense` to `a_b` for `body_gear` and `a_w` for all other roles, never multiplying non-ATK/DEF modifiers, Effects, arts, or set bonuses).
+- [x] **AC-2 (Dual slot priority in `EquipSlots.assign` + `CombatPower.controlled` & `W4` Cap `#3` `c.natal_item_id != ""` gating — `AC-AR-13a` + `W4`)**: When a cultivator holds `single_artifact` (`2.5×`) with another extra artifact equipped **first** and `c.natal_item_id` equipped **second** in `c.equipped`, `EquipSlots.assign` places `c.natal_item_id` at `slots.extra[0]` whenever it sits in the extra-slot pool and `limit >= 1`, AND `CombatPower.controlled` selects `slots.extra[0]` (`c.natal_item_id`) into `control.used` with combined `2.5 × natal_mult` while placing the first-equipped extra piece in `control.overflow`; AND **`W4` Cap `#3` gating** updates `EquipSlots.extra_limit` so Đạo Đồ Capability `#3` (*Treasure Nurtured Within*) grants its `+1` extra artifact slot strictly when **`c.natal_item_id != ""`** (0 bonus slots when `c.natal_item_id == ""`, staying `+1` even when `c.natal_paused == true`, never circularly keyed on `not c.natal_paused`), while Step 9b increments `natal_seasons += 2` (vs. `+1` without Cap `#3`) whenever active (`40` active seasons → `80` with Cap `#3`).
+- [x] **AC-3 (Step 9b pause/resume, mid-combat immunity, voluntary vs. involuntary break, & performance budget — `AC-AR-13a`)**: At `_pass_season` Step 9b, rebuilding `EquipSlots.assign` out-of-combat sets `natal_paused = true` and **freezes `natal_seasons` without resetting to `0`** (disabling `natal_mult` while paused) whenever a negative `artifact_slots` modifier (`<= -extra_slots_by_realm[r]`, e.g., `-2` at Qi Refining with `0` thần thức slots) drives `extra_limit == 0` while `natal_item_id` sits in the extra-slot pool, and auto-resumes (`natal_paused = false`) on a later Step 9b when `extra_limit >= 1`; temporary mid-combat `thần thức` debuffs never pause or break the Natal bond; voluntary unequip, switch, sell, gift, or discard resets `natal_item_id = ""`, `natal_seasons = 0`, `natal_paused = false` with `+0` `heart_demon`; involuntary theft/destruction breaks the bond (`natal_seasons = 0`) and inflicts `+8` `heart_demon` (`natal_break_heart_demon`); Tier Raising and Affix Tempering preserve the bond (and Step 9b still ticks `40 → 41` on the season spent); `Step 9b` + `EquipSlots.assign` run in `< 0.5 ms` with zero world-tick loop overhead.
 
 ---
 
@@ -73,9 +73,9 @@
 - `src/gameplay/items/equip_slots.gd`
 - `src/gameplay/combat/combat_power.gd`
 - `src/gameplay/combat/fight/fighter_compiler.gd`
-- `src/gameplay/combat/fight/build_file_compiler.gd`
-- `src/gameplay/session/game_session.gd` (`_pass_season` Step 9b hook & replacing legacy `nurture`)
+- `src/gameplay/session/game_session.gd` (`_pass_season` Step 9b hook, `attune_natal`, replacing legacy `_yearly` `nurture_years`)
 - `tests/unit/crafting/refining_natal_bond_test.gd` (new)
+- `tests/unit/items/session_equip_test.gd` (updated Cap `#3` test for W4 `natal_item_id != ""` & `attune_natal`)
 
 ---
 
@@ -109,7 +109,13 @@
 **Required evidence**:
 - Logic: `tests/unit/crafting/refining_natal_bond_test.gd` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Verified (2026-11-30, Godot 4.7.1 GdUnit4):
+- `res://tests/unit/crafting/refining_natal_bond_test.gd`: **11/11 PASSED** (0 errors, 0 failures, 0 orphans)
+- `res://tests/unit/items/equip_slots_test.gd`: **13/13 PASSED** (0 errors, 0 failures, 0 orphans)
+- `res://tests/unit/items/session_equip_test.gd`: **5/5 PASSED** (0 errors, 0 failures, 0 orphans)
+- `res://tests/unit/combat` (7 suites): **154/154 PASSED** (0 errors, 0 failures, 0 orphans)
+- `res://tests/unit/crafting/refining_upgrade_commission_temper_test.gd`: **3/3 PASSED** (0 errors, 0 failures, 0 orphans)
+- `res://tests/unit/items/item_card_test.gd`: **8/8 PASSED** (0 errors, 0 failures, 0 orphans)
 
 ---
 

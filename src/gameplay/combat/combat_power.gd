@@ -232,58 +232,58 @@ static func compute_total(c: Character, gd: GameData, db: WorldDB, sheet: StatSh
 
 
 ## Splits the equipped pieces into those that count and those that do not (item-database.md rule 11). No piece costs
-## thần thức: every piece in a base slot counts, and extra pieces count in equip order up to the extra-slot count
+## thần thức: every piece in a base slot counts, and extra pieces count up to the extra-slot count
 ## (thần thức adds slots); a piece past it adds nothing. Under the one-treasure keystone (`single_artifact`) the base
-## slots count as usual and only the first extra piece does.
+## slots count as usual and only `slots.extra[0]` counts (prioritizing [member Character.natal_item_id] when in the
+## extra-slot pool, Artifact Refining rule 9).
 ## Returns {used, overflow, slot_of, limit, extra_used}.
 static func controlled(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet) -> Dictionary:
 	var used: Array = []
 	var overflow: Array = []
 	var single: bool = sheet.has_flag("single_artifact")
 	var slots: Dictionary = EquipSlots.assign(c, gd, db, sheet)
-	var extra_seen: bool = false
+	var single_extra_id: String = str(slots.extra[0]) if (single and not (slots.extra as Array).is_empty()) else ""
 	var extra_used: int = 0
 	for item_id in c.equipped:
 		if not slots.slot_of.has(item_id):
 			continue
 		var extra: bool = slots.slot_of[item_id] == EquipSlots.EXTRA
-		if slots.unslotted.has(item_id) or (single and extra and extra_seen):
+		if slots.unslotted.has(item_id) or (single and extra and str(item_id) != single_extra_id):
 			overflow.append(item_id)
 			continue
 		if extra:
-			extra_seen = true
 			extra_used += 1
 		used.append(item_id)
 	return {"used": used, "overflow": overflow, "slot_of": slots.slot_of, "limit": slots.limit,
 		"extra_used": extra_used}
 
 
-## The attack and defence of each artifact [param c] controls, as built: the piece's numbers with its own
+## The attack and defence of each artifact [param c] controls, as built: the piece's numbers times uncapped
+## [method Refinery.natal_mult] (when attuned and not paused; Artifact Refining F7), times its own
 ## artifact_attack_pct / artifact_defense_pct, times artifact_power_pct, element affinity, the single-artifact keystone,
-## nurturing (#3) and pairing (#1). Returns [{id, name, base, attack, defense}] in equip order; chiến lực and the fight
+## and pairing (#1). Returns [{id, name, base, attack, defense}] in equip order; chiến lực and the fight
 ## compiler's gear layer (Combat Formulas B, L3) both read it. [param control] is [method controlled]'s result, or {}.
 static func artifact_numbers(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, control: Dictionary = {}) -> Array:
 	if control.is_empty():
 		control = controlled(c, gd, db, sheet)
 	var single: bool = sheet.has_flag("single_artifact")
 	var art_cfg: Dictionary = gd.artifacts_file()
+	var active_natal_mult: float = Refinery.natal_mult(gd, c)
 	var out: Array = []
 	for item_id in control.used:
 		var art: Dictionary = db.get_record("items", item_id)
-		var nurtured: bool = c.has_capability(3) and item_id == c.nurtured_id
+		var is_natal: bool = c.natal_item_id != "" and str(item_id) == c.natal_item_id and not c.natal_paused
+		var n_mult: float = active_natal_mult if is_natal else 1.0
 		var mult: float = 1.0 + sheet.total("artifact_power_pct") / 100.0
 		if art.element != "" and c.linh_can.has(art.element):
 			mult += (float(art_cfg.element_match_bonus_pct) + _affix(art, "element_affinity_pct")) / 100.0
 		if single and control.slot_of.get(item_id, "") == EquipSlots.EXTRA:   # the one bonded treasure (rule 11)
 			mult *= float(art_cfg.equip.single_artifact_keystone_mult)
-		if nurtured:
-			var p3: Dictionary = gd.capability(3).params
-			mult += minf(float(c.nurture_years) * float(p3.per_year_pct), float(p3.max_pct)) / 100.0
 		if c.has_capability(1) and _pair_count(c, db, str(art.get("base", ""))) >= 2:
 			mult += float(gd.capability(1).params.attack_pct) / 100.0
 		out.append({"id": item_id, "name": str(art.name), "base": str(art.get("base", "")),
-			"attack": float(art.attack) * (1.0 + _affix(art, "artifact_attack_pct") / 100.0) * mult,
-			"defense": float(art.defense) * (1.0 + _affix(art, "artifact_defense_pct") / 100.0) * mult})
+			"attack": float(art.attack) * n_mult * (1.0 + _affix(art, "artifact_attack_pct") / 100.0) * mult,
+			"defense": float(art.defense) * n_mult * (1.0 + _affix(art, "artifact_defense_pct") / 100.0) * mult})
 	return out
 
 

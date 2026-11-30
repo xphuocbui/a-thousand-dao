@@ -2860,3 +2860,222 @@ func temper_elevate(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, 
 ## Alias for [method temper_elevate] matching GDD Rule 2 action name.
 func elevate_grade(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, item_id: String, opts: Dictionary = {}) -> Dictionary:
 	return temper_elevate(c, sheet, rng, item_id, opts)
+
+
+# --- Rule 9 & Formula F7: Natal Treasure Nourishing (Ôn Dưỡng Bản Mệnh Pháp Bảo) ---------------
+
+## Computes uncapped Natal Treasure percentage bonus [code]natal_k * sqrt(max(0, seasons / seasons_per_year))[/code]
+## (Artifact Refining Formula F7, AC-AR-13a). Reads [code]natal_k[/code] from [code]crafting_refining.json[/code]
+## and [code]seasons_per_year[/code] from [code]cultivation_rules.json[/code].
+static func natal_bonus_pct(gd: GameData, seasons: int) -> float:
+	if gd == null:
+		return 0.0
+	var cr: Dictionary = gd.file("crafting_refining")
+	var k: float = float(cr.get("natal_k", 0.0))
+	if k <= 0.0 or seasons <= 0:
+		return 0.0
+	var spy: float = maxf(1.0, float(gd.cultivation_rules().get("seasons_per_year", 4)))
+	return k * sqrt(float(seasons) / spy)
+
+
+## Computes uncapped Natal Treasure combat multiplier [code]1 + natal_bonus_pct / 100[/code] for [param seasons]
+## (Artifact Refining Formula F7).
+static func natal_mult_for_seasons(gd: GameData, seasons: int) -> float:
+	return 1.0 + natal_bonus_pct(gd, seasons) / 100.0
+
+
+## Computes live uncapped Natal Treasure multiplier for [param c] (Formula F7).
+## Returns [code]1.0[/code] when unattuned or paused ([member Character.natal_paused] == true).
+static func natal_mult(gd: GameData, c: Character) -> float:
+	if gd == null or c == null or c.natal_item_id == "" or c.natal_paused:
+		return 1.0
+	return natal_mult_for_seasons(gd, c.natal_seasons)
+
+
+## Pure pre-flight gate evaluator for [method attune_natal] (Rule 2, Rule 9, AC-AR-13a).
+## Refuses modal/mercy event waits, Group 3 focus < 50%, unowned/non-artifact items, already-attuned items,
+## unequipped items, pure 0/0 jewellery ([code]attack <= 0 and defense <= 0[/code]), and unslotted/inactive
+## extra items past [method EquipSlots.assign]'s active limit. Never mutates state or draws RNG.
+func check_attune_natal(c: Character, item_id: String, sheet: StatSheet = null, opts: Dictionary = {}) -> Dictionary:
+	if bool(opts.get("event_waiting", false)) or bool(opts.get("pending_mercy", false)):
+		return {"ok": false, "code": "event_waiting", "reason": "event_waiting"}
+	var stu: float = float(opts.get("season_time_used", c.season_time_used if c != null else 1.0))
+	if not InteractionRules.has_focus_time(stu, FOCUS_TIME_REQUIRED):
+		return {
+			"ok": false,
+			"code": "insufficient_focus_time",
+			"reason": "not enough season focus remaining (< 50%%; %.0f%% left)" % [maxf(0.0, 1.0 - stu) * 100.0],
+		}
+	if c == null or item_id == "":
+		return {"ok": false, "code": "invalid_item", "reason": "invalid artifact id"}
+	var item: Dictionary = _db.get_record("items", item_id)
+	if item.is_empty() or str(item.get("owner_id", "")) != c.id:
+		return {"ok": false, "code": "invalid_item", "reason": "item '%s' is not owned" % item_id}
+	if str(item.get("kind", "")) != "artifact":
+		return {"ok": false, "code": "not_artifact", "reason": "only artifacts can be attuned as a Natal Treasure"}
+	if c.natal_item_id == item_id:
+		return {"ok": false, "code": "already_attuned", "reason": "item '%s' is already your Natal Treasure" % item_id}
+	if not c.equipped.has(item_id):
+		return {"ok": false, "code": "not_equipped", "reason": "artifact '%s' must be equipped before attuning" % item_id}
+	if float(item.get("attack", 0.0)) <= 0.0 and float(item.get("defense", 0.0)) <= 0.0:
+		return {"ok": false, "code": "zero_combat_stats", "reason": "this artifact has no base attack or defense to nourish"}
+	var sh: StatSheet = sheet if sheet != null else StatSheet.build(c, _gd, _db, null)
+	var slots: Dictionary = EquipSlots.assign(c, _gd, _db, sh)
+	if not (slots.slot_of as Dictionary).has(item_id) or (slots.unslotted as Array).has(item_id):
+		return {"ok": false, "code": "unslotted_item", "reason": "artifact '%s' is past your active extra slots and cannot be attuned" % item_id}
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"item_id": item_id,
+		"switching": c.natal_item_id != "",
+		"previous_item_id": c.natal_item_id,
+		"previous_seasons": c.natal_seasons,
+	}
+
+
+## Attunes [param item_id] as [param c]'s Natal Treasure (Rule 9, AC-AR-13a). Consumes 0 RNG draws,
+## sets [code]natal_item_id = item_id[/code], [code]natal_seasons = 0[/code], [code]natal_paused = false[/code],
+## and arms [member Character.natal_attuned_this_season] so Step 9b skips the attunement season itself
+## (zero off-by-one). Switching from an existing Natal Treasure resets tenure to 0 with +0 heart_demon.
+func attune_natal(c: Character, sheet: StatSheet, item_id: String, opts: Dictionary = {}) -> Dictionary:
+	var ck: Dictionary = check_attune_natal(c, item_id, sheet, opts)
+	if not bool(ck.ok):
+		return {
+			"ok": false,
+			"code": str(ck.get("code", "")),
+			"reason": str(ck.reason),
+			"message": "Cannot attune Natal Treasure: %s." % str(ck.reason),
+		}
+	var prev_id: String = str(ck.previous_item_id)
+	var prev_seasons: int = int(ck.previous_seasons)
+	var switching: bool = bool(ck.switching)
+	c.natal_item_id = item_id
+	c.natal_seasons = 0
+	c.natal_paused = false
+	c.natal_attuned_this_season = true
+	var label: String = str(_db.get_record("items", item_id).get("name", item_id))
+	var suffix: String = "; the previous Natal bond resets to 0 seasons" if switching else ""
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"item_id": item_id,
+		"switching": switching,
+		"previous_item_id": prev_id,
+		"previous_seasons": prev_seasons,
+		"natal_seasons": 0,
+		"natal_paused": false,
+		"message": "You attune %s as your Natal Treasure%s." % [label, suffix],
+	}
+
+
+## Breaks [param c]'s Natal Treasure bond (Rule 9, AC-AR-13a).
+## Voluntary breaks (unequip, switch, sell, gift, discard) reset state with +0 heart_demon.
+## Involuntary breaks (theft, destruction) reset state and add [code]natal_break_heart_demon[/code] (8) to [member Character.tam_ma].
+static func break_natal_bond(gd: GameData, c: Character, involuntary: bool = false) -> Dictionary:
+	if c == null or c.natal_item_id == "":
+		return {"broken": false, "previous_item_id": "", "previous_seasons": 0, "heart_demon_added": 0.0}
+	var prev_id: String = c.natal_item_id
+	var prev_seasons: int = c.natal_seasons
+	c.natal_item_id = ""
+	c.natal_seasons = 0
+	c.natal_paused = false
+	c.natal_attuned_this_season = false
+	var hd_added: float = 0.0
+	if involuntary:
+		var hd_penalty: float = float(gd.file("crafting_refining").get("natal_break_heart_demon", 0)) if gd != null else 0.0
+		var before_tm: float = c.tam_ma
+		c.tam_ma = clampf(c.tam_ma + hd_penalty, 0.0, 100.0)
+		hd_added = c.tam_ma - before_tm
+	return {
+		"broken": true,
+		"previous_item_id": prev_id,
+		"previous_seasons": prev_seasons,
+		"heart_demon_added": hd_added,
+	}
+
+
+## Handles removal of [param item_id] from [param c]'s possession or equipment (Rule 9, AC-AR-13a).
+## On involuntary loss (theft/destruction), clears dangling equip references and inflicts [code]natal_break_heart_demon[/code]
+## when [param item_id] is the attuned Natal Treasure.
+static func handle_natal_item_removed(gd: GameData, c: Character, item_id: String, involuntary: bool = false) -> Dictionary:
+	if c == null or item_id == "":
+		return {"broken": false, "previous_item_id": "", "previous_seasons": 0, "heart_demon_added": 0.0}
+	if involuntary:
+		c.equipped.erase(item_id)
+		c.equip_slots.erase(item_id)
+	if c.natal_item_id != item_id:
+		return {"broken": false, "previous_item_id": "", "previous_seasons": 0, "heart_demon_added": 0.0}
+	return break_natal_bond(gd, c, involuntary)
+
+
+## Executes out-of-combat S0 Step 9b Natal Treasure nourishment tick for [param c] (Rule 9, AC-AR-13a, W4).
+## Called strictly from [method GameSession._pass_season] Step 9b (and directly in unit tests).
+## - Skips the attunement season when [member Character.natal_attuned_this_season] is set (zero off-by-one).
+## - Pauses ([code]natal_paused = true[/code]) and freezes [code]natal_seasons[/code] when [method EquipSlots.assign]
+##   leaves the Natal Treasure unslotted (e.g. negative [code]artifact_slots[/code] driving [code]extra_limit == 0[/code]).
+## - Resumes automatically when a slot re-opens and ticks [code]+2[/code] with Capability #3 or [code]+1[/code] without.
+## - Severs with [code]+natal_break_heart_demon[/code] if the attuned item was destroyed or lost from WorldDB.
+static func step_natal_nourishment(gd: GameData, db: WorldDB, c: Character, sheet: StatSheet = null) -> Dictionary:
+	if gd == null or db == null or c == null:
+		return {"ticked": false, "status": "none", "delta": 0, "natal_seasons": 0, "natal_paused": false, "heart_demon_added": 0.0}
+	if c.natal_item_id == "":
+		c.natal_attuned_this_season = false
+		c.natal_paused = false
+		return {"ticked": false, "status": "none", "delta": 0, "natal_seasons": 0, "natal_paused": false, "heart_demon_added": 0.0}
+	if c.natal_attuned_this_season:
+		c.natal_attuned_this_season = false
+		return {
+			"ticked": false,
+			"status": "attuned_this_season",
+			"delta": 0,
+			"natal_seasons": c.natal_seasons,
+			"natal_paused": c.natal_paused,
+			"heart_demon_added": 0.0,
+		}
+	var item: Dictionary = db.get_record("items", c.natal_item_id)
+	if item.is_empty() or str(item.get("owner_id", "")) != c.id:
+		var brk: Dictionary = handle_natal_item_removed(gd, c, c.natal_item_id, true)
+		return {
+			"ticked": false,
+			"status": "severed",
+			"delta": 0,
+			"natal_seasons": 0,
+			"natal_paused": false,
+			"heart_demon_added": float(brk.heart_demon_added),
+		}
+	if not c.equipped.has(c.natal_item_id):
+		break_natal_bond(gd, c, false)
+		return {
+			"ticked": false,
+			"status": "unequipped",
+			"delta": 0,
+			"natal_seasons": 0,
+			"natal_paused": false,
+			"heart_demon_added": 0.0,
+		}
+	var sh: StatSheet = sheet if sheet != null else StatSheet.build(c, gd, db, null)
+	var slots: Dictionary = EquipSlots.assign(c, gd, db, sh)
+	if not (slots.slot_of as Dictionary).has(c.natal_item_id) or (slots.unslotted as Array).has(c.natal_item_id):
+		c.natal_paused = true
+		return {
+			"ticked": false,
+			"status": "paused",
+			"delta": 0,
+			"natal_seasons": c.natal_seasons,
+			"natal_paused": true,
+			"heart_demon_added": 0.0,
+		}
+	var was_paused: bool = c.natal_paused
+	c.natal_paused = false
+	var delta: int = 2 if c.has_capability(3) else 1
+	c.natal_seasons += delta
+	return {
+		"ticked": true,
+		"status": "resumed" if was_paused else "active",
+		"delta": delta,
+		"natal_seasons": c.natal_seasons,
+		"natal_paused": false,
+		"heart_demon_added": 0.0,
+	}

@@ -742,6 +742,9 @@ func _pass_season(mode: String, travel_share: float = -1.0) -> Dictionary:
 	var s_idx: int = season_index()
 	if not player.interaction_buffs.is_empty():
 		player.interaction_buffs = player.interaction_buffs.filter(func(b): return b is Dictionary and int((b as Dictionary).get("expires_season", 0)) > s_idx)
+	# Step 9b (Artifact Refining #16 Rule 9, ADR-0014): out-of-combat Natal Treasure nourishment tick.
+	if player.natal_item_id != "" or player.natal_attuned_this_season:
+		out["natal"] = Refinery.step_natal_nourishment(gd, db, player, sheet())
 	# Event Engine (#23): expire flags and clear prior-season leftovers BEFORE yearly/new-season hooks enqueue.
 	_EventStore.expire_flags(db, s_idx)
 	if event_engine != null:
@@ -778,8 +781,6 @@ func _pass_season(mode: String, travel_share: float = -1.0) -> Dictionary:
 
 
 func _yearly() -> void:
-	if player.has_capability(3) and player.equipped.has(player.nurtured_id):
-		player.nurture_years += 1
 	if player.sect_id != "":
 		var stipend: int = int(gd.session().sect.stipend_per_year_by_realm.get(gd.realm(player.realm_index).id, 0))
 		var got: int = MoneyLedger.player_take(db, player, "sect:%s" % player.sect_id, stipend, "stipend")   # paid by the treasury (Formula H)
@@ -2018,27 +2019,48 @@ func equip(item_id: String, slot: String = "") -> Dictionary:
 	return {"ok": true, "lines": lines}
 
 
-## Chooses the equipped pháp bảo to nurture (capability #3). Choosing another restarts the growth.
+## Attunes an active equipped non-0/0 pháp bảo as the player's Natal Treasure (Bản Mệnh Pháp Bảo; Artifact Refining rule 9).
+## Consumes 1 season (Group 3 focus >= 50%; 0 RNG draws from attunement itself) and skips Step 9b during the attunement
+## season so natal_seasons == 0 immediately after attunement. Switching replaces the old bond and resets natal_seasons to 0
+## with +0 heart_demon.
 ## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
-func nurture(item_id: String) -> Dictionary:
+func attune_natal(item_id: String) -> Dictionary:
 	var g: Dictionary = _guard(false)
 	if not g.ok:
 		return g
-	if not player.has_capability(3):
-		return {"ok": false, "lines": ["You have not opened Dưỡng Bảo Nội Thể."]}
-	if not player.equipped.has(item_id):
-		return {"ok": false, "lines": ["%s is not equipped." % item_id]}
-	if player.nurtured_id == item_id:
-		return {"ok": false, "lines": ["Already nurtured (%d years)." % player.nurture_years]}
-	var restarted: bool = player.nurtured_id != ""
-	player.nurtured_id = item_id
-	player.nurture_years = 0
-	_sync_and_rate()
-	var label: String = str(db.get_record("items", item_id).get("name", item_id))
-	return {"ok": true, "lines": ["You begin nurturing %s within your body%s." % [label, "; the old growth is lost" if restarted else ""]]}
+	if has_pending_event():
+		return {"ok": false, "code": "event_waiting", "reason": "event_waiting", "lines": ["An event is waiting: '%s'. Use 'event' to read it and 'choose <n>'." % str(pending_event.get("title", "event"))]}
+	if has_pending_mercy():
+		return {"ok": false, "code": "event_waiting", "reason": "event_waiting", "lines": ["An event is waiting: '%s' (Mercy decision). Use 'choose_mercy' to spare or kill." % str(pending_mercy.get("title", "duel"))]}
+	var r: Dictionary = refinery.attune_natal(player, sheet(), item_id, {
+		"event_waiting": false,
+		"pending_mercy": false,
+		"season_time_used": season_time_used,
+	})
+	if not bool(r.ok):
+		return {"ok": false, "code": str(r.get("code", "")), "reason": str(r.get("reason", "")), "lines": [str(r.message)]}
+	var lines: Array = [str(r.message)]
+	var p: Dictionary = _pass_season("")
+	lines.append_array(_news_lines(p.news))
+	if p.died:
+		lines.append_array(death_lines())
+	return {
+		"ok": true,
+		"lines": lines,
+		"item_id": item_id,
+		"switching": bool(r.get("switching", false)),
+		"natal_seasons": player.natal_seasons,
+		"natal_paused": player.natal_paused,
+	}
 
 
-## Unequips a pháp bảo.
+## Deprecated alias for [method attune_natal] retained until Story 007 migrates UI/terminal callers.
+## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
+func nurture(item_id: String) -> Dictionary:
+	return attune_natal(item_id)
+
+
+## Unequips a pháp bảo. Voluntarily unequipping the Natal Treasure resets natal_seasons to 0 with +0 heart_demon.
 ## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
 func unequip(item_id: String) -> Dictionary:
 	var g: Dictionary = _guard(false)
@@ -2048,9 +2070,8 @@ func unequip(item_id: String) -> Dictionary:
 		return {"ok": false, "lines": ["%s is not equipped." % item_id]}
 	player.equipped.erase(item_id)
 	player.equip_slots.erase(item_id)
-	if player.nurtured_id == item_id:   # capability #3: the growth restarts with the next chosen treasure
-		player.nurtured_id = ""
-		player.nurture_years = 0
+	if player.natal_item_id == item_id:
+		Refinery.break_natal_bond(gd, player, false)
 	_sync_and_rate()
 	return {"ok": true, "lines": ["Unequipped %s." % db.get_record("items", item_id).get("name", item_id)]}
 
@@ -2786,6 +2807,8 @@ func sell(item_id: String) -> Dictionary:
 	if not g.ok:
 		return g
 	var r: Dictionary = market.sell(player, sheet(), player.location_id, item_id)
+	if bool(r.ok) and player.natal_item_id == item_id:
+		Refinery.handle_natal_item_removed(gd, player, item_id, false)
 	sync_player()
 	return {"ok": r.ok, "lines": [r.message]}
 

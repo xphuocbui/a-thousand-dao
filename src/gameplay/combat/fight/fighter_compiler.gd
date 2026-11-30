@@ -302,8 +302,9 @@ static func gear_defence(c: Character, gd: GameData, db: WorldDB, sheet: StatShe
 	var a_w := 0.0
 	var a_b := 0.0
 	for n in CombatPower.artifact_numbers(c, gd, db, sheet):
-		var roles: Array = gd.artifact_base(str(n.base)).get("roles", [])
-		if not roles.is_empty() and str(roles[0]) == "body_gear":
+		var art_rec: Dictionary = db.get_record("items", str(n.id)) if db != null else {}
+		var roles: Array = EquipSlots.roles(gd, art_rec) if not art_rec.is_empty() else gd.artifact_base(str(n.base)).get("roles", [])
+		if roles.has("body_gear"):
 			a_b += float(n.defense) / unit
 		else:
 			a_w += float(n.defense) / unit

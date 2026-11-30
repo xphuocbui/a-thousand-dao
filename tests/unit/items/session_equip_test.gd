@@ -64,26 +64,36 @@ func test_unequip_forgets_the_pinned_slot() -> void:
 
 
 func test_capability_3_adds_an_extra_slot_and_grows_only_the_chosen_treasure() -> void:
-	# Đạo Đồ capability #3 (user decision 2026-11-13): +1 extra slot; one chosen treasure grows yearly; choosing
-	# another or unequipping it restarts the growth.
+	# Đạo Đồ capability #3 (W4 + Artifact Refining Rule 9): +1 extra slot strictly when attuned
+	# (natal_item_id != ""); attune_natal consumes 1 season with 0 off-by-one; choosing another or
+	# unequipping resets natal_seasons to 0 with +0 heart_demon.
 	var s := _session()
 	var gd := game_data()
 	var before: int = EquipSlots.extra_limit(s.player, gd, s.sheet())
 	s.player.capabilities.append(3)
-	assert_eq(EquipSlots.extra_limit(s.player, gd, s.sheet()), before + 1, "+1 extra slot")
+	assert_eq(EquipSlots.extra_limit(s.player, gd, s.sheet()), before, "Cap #3 adds 0 slots before attuning (W4)")
 	var sword: String = _give(s, "phi_kiem")
 	var bell: String = _give(s, "chuong")
 	s.equip(sword)
 	s.equip(bell)
-	assert_true(s.nurture(bell).ok, "a chosen treasure")
+	assert_true(s.attune_natal(bell).ok, "attuning an active equipped artifact succeeds")
+	assert_eq(s.player.natal_item_id, bell, "bell is attuned")
+	assert_eq(s.player.natal_seasons, 0, "zero off-by-one on attunement season")
+	assert_eq(EquipSlots.extra_limit(s.player, gd, s.sheet()), before + 1, "+1 extra slot once attuned (W4)")
 	var fresh: float = CombatPower.compute(s.player, gd, s.db, s.sheet()).total
-	s.player.nurture_years = 10
+	s.player.natal_seasons = 40
 	var grown: float = CombatPower.compute(s.player, gd, s.db, s.sheet()).total
-	assert_true(grown > fresh, "ten years of nurture raise the chosen treasure's power")
-	assert_true(s.nurture(sword).ok, "choosing another")
-	assert_eq(s.player.nurture_years, 0, "restarts the growth")
-	s.player.nurture_years = 10
+	assert_true(grown > fresh, "40 seasons of Natal nourishment raise the attuned treasure's power")
+	s.pending_event = {}
+	s.pending_mercy = {}
+	assert_true(s.attune_natal(sword).ok, "switching Natal Treasure succeeds")
+	assert_eq(s.player.natal_item_id, sword, "sword is now attuned")
+	assert_eq(s.player.natal_seasons, 0, "switching restarts natal_seasons at 0")
+	s.player.natal_seasons = 40
+	s.pending_event = {}
+	s.pending_mercy = {}
 	s.unequip(sword)
-	assert_eq(s.player.nurtured_id, "", "unequipping clears the choice")
-	assert_eq(s.player.nurture_years, 0, "and the growth")
-	assert_false(s.nurture(bell + "x").ok, "an unequipped item cannot be chosen")
+	assert_eq(s.player.natal_item_id, "", "unequipping clears the Natal bond")
+	assert_eq(s.player.natal_seasons, 0, "and resets natal_seasons")
+	assert_eq(EquipSlots.extra_limit(s.player, gd, s.sheet()), before, "Cap #3 +1 slot drops when unattuned (W4)")
+	assert_false(s.attune_natal(bell + "x").ok, "an unequipped item cannot be attuned")
