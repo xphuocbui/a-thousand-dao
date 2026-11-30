@@ -12,6 +12,7 @@ extends GameWindow
 ## its verbs.
 
 ## ui_windows.json (rarity_words, inventory.kind_order).
+const _RefiningWindow = preload("res://src/ui/windows/refining_window.gd")
 var cfg: Dictionary = {}
 
 var _search := LineEdit.new()
@@ -476,8 +477,112 @@ func _icon_tex(path: String) -> Texture2D:
 
 
 func _kind_order() -> Array:
-	return Array(cfg.get("inventory", {}).get("kind_order", [["artifact", "Pháp bảo"], ["cong_phap", "Công pháp"], ["pill", "Đan dược"],
-		["treasure", "Bảo vật"], ["talisman", "Phù lục"], ["herb", "Linh thảo"], ["material", "Tài liệu"]]))
+	return Array(cfg.get("inventory", {}).get("kind_order", [["artifact", "Pháp bảo"], ["cong_phap", "Công pháp"], ["diagram_manual", "Trận đồ"],
+		["artifact_blueprint", "Đồ phổ"], ["pill", "Đan dược"], ["treasure", "Bảo vật"], ["talisman", "Phù lục"], ["herb", "Linh thảo"], ["material", "Tài liệu"]]))
+
+
+## Enriches a pure-peek [method GameQuery.inventory] view with [method GameQuery.refining_view] data (ADR-0006):
+## adds Natal status, bound/unique flags, Blueprint learn verbs, Upgrade/Temper & Attune Natal deep-links,
+## Discard / Relinquish guards, and displaces_natal flags without touching simulation state.
+static func enrich_from_refining(inv_view: Dictionary, ref_view: Dictionary) -> Dictionary:
+	if inv_view.is_empty():
+		return inv_view
+	var out: Dictionary = inv_view.duplicate(true)
+	if ref_view.is_empty():
+		return out
+	out["refining_ready"] = true
+	out["refining_locks"] = Dictionary(ref_view.get("locks", {})).duplicate(true)
+	var natal: Dictionary = Dictionary(ref_view.get("natal", {})).duplicate(true)
+	out["natal"] = natal
+	var natal_id: String = str(natal.get("natal_item_id", ""))
+	var natal_seasons: int = int(natal.get("natal_seasons", 0))
+	var natal_paused: bool = bool(natal.get("natal_paused", false))
+	var natal_pct: float = float(natal.get("natal_bonus_pct", 0.0))
+
+	var ref_arts: Dictionary = {}
+	for raw_a in Array(ref_view.get("artifacts", [])):
+		if raw_a is Dictionary:
+			ref_arts[str((raw_a as Dictionary).get("item_id", ""))] = raw_a
+	var ref_bps: Dictionary = {}
+	for raw_b in Array(ref_view.get("blueprint_items", [])):
+		if raw_b is Dictionary:
+			ref_bps[str((raw_b as Dictionary).get("item_id", ""))] = raw_b
+
+	# Map equipped slot -> item_id so Replace confirms know if the displaced item is natal_item_id.
+	var slot_holders: Dictionary = {}
+	for raw_sl in Array(out.get("slots", [])):
+		if raw_sl is Dictionary:
+			var sl_k: String = str((raw_sl as Dictionary).get("slot", ""))
+			var sl_ids: Array = []
+			for raw_h in Array((raw_sl as Dictionary).get("items", [])):
+				if raw_h is Dictionary:
+					sl_ids.append(str((raw_h as Dictionary).get("id", "")))
+			slot_holders[sl_k] = sl_ids
+
+	for raw_it in Array(out.get("items", [])):
+		if not (raw_it is Dictionary):
+			continue
+		var it: Dictionary = raw_it as Dictionary
+		var iid: String = str(it.get("id", ""))
+		var k: String = str(it.get("kind", ""))
+		if k == "artifact":
+			var ra: Dictionary = Dictionary(ref_arts.get(iid, {}))
+			var is_nat: bool = bool(ra.get("is_natal", iid == natal_id and natal_id != ""))
+			var is_bnd: bool = bool(ra.get("bound", it.get("bound", false)))
+			var is_unq: bool = bool(ra.get("unique", it.get("unique", false)))
+			var can_disc: bool = bool(ra.get("can_discard", false))
+			var rkey: String = str(ra.get("refusal_key", ""))
+			it["bound"] = is_bnd
+			it["unique"] = is_unq
+			it["is_natal"] = is_nat
+			it["natal_seasons"] = natal_seasons if is_nat else 0
+			it["natal_paused"] = natal_paused if is_nat else false
+			it["natal_bonus_pct"] = natal_pct if is_nat else 0.0
+			it["can_discard"] = can_disc
+			it["refusal_key"] = rkey
+			if it.get("card") is Dictionary and (it["card"] as Dictionary).get("header") is Dictionary:
+				(it["card"]["header"] as Dictionary)["is_natal"] = is_nat
+				(it["card"]["header"] as Dictionary)["natal_paused"] = natal_paused if is_nat else false
+			# Replace legacy "nurture" with "attune_natal", add "upgrade_temper" & conditional "discard_bound"
+			var new_verbs: Array = []
+			for raw_vb in Array(it.get("verbs", [])):
+				if not (raw_vb is Dictionary):
+					continue
+				var vb: Dictionary = raw_vb as Dictionary
+				if str(vb.get("id", "")) == "nurture":
+					new_verbs.append({"id": "attune_natal", "label": "Attune Natal… (1 season)", "reason": ""})
+				else:
+					new_verbs.append(vb)
+			new_verbs.append({"id": "upgrade_temper", "label": "Upgrade / Temper…", "reason": ""})
+			if is_bnd:
+				var disc_reason: String = ""
+				if rkey == "err.refining.active_quest_target":
+					disc_reason = "Required by active quest"
+				elif not can_disc:
+					disc_reason = "Cannot discard quest token"
+				new_verbs.append({"id": "discard_bound", "label": "Discard / Relinquish", "reason": disc_reason})
+			it["verbs"] = new_verbs
+			# Detect whether any fitting slot would displace the Natal Treasure
+			var disp_nat: Dictionary = {}
+			var disp: Dictionary = Dictionary(it.get("displaces", {}))
+			for sl_name in disp:
+				var ids_in_slot: Array = Array(slot_holders.get(str(sl_name), []))
+				if natal_id != "" and not ids_in_slot.is_empty() and str(ids_in_slot[0]) == natal_id:
+					disp_nat[str(sl_name)] = true
+			it["displaces_natal"] = disp_nat
+		elif k == "artifact_blueprint":
+			var rb: Dictionary = Dictionary(ref_bps.get(iid, {}))
+			var is_kn: bool = bool(rb.get("known", it.get("known", false)))
+			var is_val: bool = bool(rb.get("valid", true))
+			var bp_why: String = ""
+			if not is_val:
+				bp_why = "Unavailable blueprint"
+			elif is_kn:
+				bp_why = "Already known"
+			it["known"] = is_kn
+			it["fact"] = "blueprint · grade %d%s" % [int(rb.get("grade", 1)), " · known" if is_kn else ""]
+			it["verbs"] = [{"id": "learn_blueprint", "label": "Learn Blueprint", "reason": bp_why}]
+	return out
 
 
 ## The rarity word of rank [param r] (item-database.md Formulas A; ui_windows.json rarity_words).
@@ -488,6 +593,12 @@ func rarity_word(r: int) -> String:
 func _item_row(it: Dictionary) -> void:
 	var marks: Array = []
 	var unslotted: bool = str(it.get("slot", "")) == "unslotted"
+	var natal_block: Dictionary = Dictionary(view.get("natal", {}))
+	var natal_id_v: String = str(natal_block.get("natal_item_id", ""))
+	var is_natal: bool = bool(it.get("is_natal", false)) or (natal_id_v != "" and str(it.id) == natal_id_v)
+	var natal_paused: bool = bool(it.get("natal_paused", natal_block.get("natal_paused", false))) if is_natal else false
+	if is_natal:
+		marks.append("Natal Treasure (%s)" % ("Paused — unslotted" if natal_paused else "Active"))
 	if unslotted:
 		marks.append("[!] " + tr("unslotted (adds nothing)"))
 	elif bool(it.get("equipped", false)):
@@ -548,6 +659,12 @@ func _item_row(it: Dictionary) -> void:
 	b.set_meta(&"search", TextNorm.fold(str(it.name) + " " + _kind_title(str(it.kind)) + " " + rarity_word(int(it.rarity))))
 	b.set_meta(&"text", str(it.get("text", "")))
 	b.gui_input.connect(_row_input.bind(b))
+	if is_natal:   # Top-left Bản Mệnh Active/Paused plate (Art Bible §7.6; <= 30% tile, zero overlap with top-right ×N / unslotted)
+		var nplate: PanelContainer = ItemCardView.make_natal_tile_badge(natal_paused, compact)
+		nplate.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		nplate.offset_left = 6
+		nplate.offset_top = 6
+		b.add_child(nplate)
 	if int(it.get("qty", 1)) > 1:   # crisp near-black stack plate (art bible §7.6)
 		var qbox := PanelContainer.new()
 		var qsb := StyleBoxFlat.new()
@@ -661,6 +778,13 @@ func _verbs(it: Dictionary) -> void:
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(note)
 	var iid: String = str(it.id)
+	var ref_locks: Dictionary = Dictionary(view.get("refining_locks", {}))
+	var focus_share: float = float(ref_locks.get("focus_yield_share", 1.0))
+	var low_focus: bool = focus_share < 0.50 - 1e-6 or (ref_locks.has("can_timed_action") and not bool(ref_locks.get("can_timed_action", true)) and not locked)
+	var natal_d: Dictionary = Dictionary(view.get("natal", {}))
+	var natal_id: String = str(natal_d.get("natal_item_id", ""))
+	var natal_seasons: int = int(it.get("natal_seasons", natal_d.get("natal_seasons", 0)))
+	var natal_pct: float = float(it.get("natal_bonus_pct", natal_d.get("natal_bonus_pct", 0.0)))
 	for vb in verbs:
 		var reason: String = str(vb.get("reason", ""))
 		var b: Button
@@ -669,6 +793,44 @@ func _verbs(it: Dictionary) -> void:
 				b = _verb_button(tr(str(vb.label)), row, reason)
 				b.name = "Verb_equip"
 				b.pressed.connect(_open_slots)
+			"unequip":
+				b = _verb_button(tr(str(vb.label)), row, reason)
+				b.name = "Verb_unequip"
+				var unq_guard: Dictionary = _RefiningWindow.check_outbound_item_guard(it, natal_id, natal_seasons, natal_pct, "unequip")
+				if bool(unq_guard.get("needs_confirm", false)):
+					b.pressed.connect(_arm.bind("unequip", [iid], str(unq_guard.confirm_text)))
+				else:
+					b.pressed.connect(func(): action_requested.emit("unequip", [iid]))
+			"attune_natal":
+				var nat_why: String = reason
+				if locked:
+					nat_why = "Resolve pending event first (locked)"
+				elif low_focus and nat_why == "":
+					nat_why = "Not enough season focus remaining (< 50%)"
+				b = _verb_button(tr(str(vb.label)), row, nat_why)
+				b.name = "Verb_attune_natal"
+				b.pressed.connect(func(): open_requested.emit("refining", "tab:3|item:" + iid + "|return:map", ""))
+			"upgrade_temper":
+				b = _verb_button(tr(str(vb.label)), row, reason, false)
+				b.name = "Verb_upgrade_temper"
+				b.pressed.connect(func(): open_requested.emit("refining", "tab:2|item:" + iid + "|return:map", ""))
+			"learn_blueprint":
+				# 0-season free action: locked on event_waiting ONLY; stays enabled at < 50% focus!
+				b = _verb_button(tr(str(vb.label)), row, reason)
+				b.name = "Verb_learn_blueprint"
+				b.pressed.connect(func(): action_requested.emit("learn_blueprint", [iid]))
+			"discard_bound":
+				# 0-season, 0-LT discard strictly for bound artifacts: locked on event_waiting ONLY (not < 50% focus)
+				var is_valid_disc: bool = str(it.get("kind", "")) == "artifact" and bool(it.get("bound", false))
+				var d_why: String = reason if is_valid_disc else "Only bound artifacts can be discarded"
+				b = _verb_button(tr(str(vb.label)), row, d_why)
+				b.name = "Verb_discard_bound"
+				var ask_parts: PackedStringArray = ["Permanently destroys bound artifact %s (0 LT)." % str(it.name)]
+				if (natal_id != "" and iid == natal_id) or bool(it.get("is_natal", false)):
+					ask_parts.append("Resets Natal bond (%s, +%.1f%% ATK/DEF) to 0 seasons (+0 heart demon)." % [_RefiningWindow.format_natal_tenure(natal_seasons), natal_pct])
+				if bool(it.get("unique", false)):
+					ask_parts.append("Unique artifact may return to the world after 50 years (unique_return_years = 50).")
+				b.pressed.connect(_arm.bind("discard_bound_artifact", [iid], " ".join(ask_parts)))
 			"use_item":
 				b = _verb_button(tr(str(vb.label)), row, reason)
 				b.name = "Verb_use_item"
@@ -705,11 +867,11 @@ func _verbs(it: Dictionary) -> void:
 		focus_later(cancel)
 
 
-func _verb_button(text: String, parent: Control, reason: String) -> Button:
+func _verb_button(text: String, parent: Control, reason: String, lock_on_event: bool = true) -> Button:
 	var b := Button.new()
 	var why: String = reason
-	if why == "" and locked:
-		why = tr("locked while an event waits")
+	if why == "" and locked and lock_on_event:
+		why = tr("Resolve pending event first (locked)")
 	b.text = text + ((" — " + why) if why != "" and not locked else "")
 	b.disabled = why != ""
 	if compact:
@@ -718,7 +880,7 @@ func _verb_button(text: String, parent: Control, reason: String) -> Button:
 	var tip: Variant = {"title": text, "summary": why} if why != "" else null
 	if tip != null:
 		TooltipLayer.set_tip(b, tip)
-	if locked:
+	if locked and lock_on_event:
 		var wrap := HBoxContainer.new()
 		wrap.name = "LockedActionRow"
 		wrap.add_theme_constant_override(&"separation", 6)
@@ -743,6 +905,10 @@ func _slot_chooser(it: Dictionary, box: Control) -> void:
 	box.add_child(ch)
 	var iid: String = str(it.id)
 	var disp: Dictionary = it.get("displaces", {})
+	var disp_natal: Dictionary = Dictionary(it.get("displaces_natal", {}))
+	var natal_d: Dictionary = Dictionary(view.get("natal", {}))
+	var natal_seasons: int = int(natal_d.get("natal_seasons", 0))
+	var natal_pct: float = float(natal_d.get("natal_bonus_pct", 0.0))
 	var first: Button = null
 	for slot in Array(it.get("fits", [])):
 		var b := Button.new()
@@ -752,7 +918,11 @@ func _slot_chooser(it: Dictionary, box: Control) -> void:
 		b.text = "    %s — %s" % [tr(str(slot)), (tr("replaces %s") % held) if held != "" else tr("free")]
 		var sl: String = str(slot)
 		if held != "":
-			b.pressed.connect(_arm.bind("equip", [iid, sl], tr("Replace %s with %s?") % [held, str(it.name)]))
+			var ask_rep: String = tr("Replace %s with %s?") % [held, str(it.name)]
+			if bool(disp_natal.get(sl, false)):
+				ask_rep = "Warning: Replacing %s breaks your Natal Treasure bond (%s, +%.1f%% ATK/DEF) and resets nourishment to 0 seasons (+0 heart demon). Equip %s?" % [
+					held, _RefiningWindow.format_natal_tenure(natal_seasons), natal_pct, str(it.name)]
+			b.pressed.connect(_arm.bind("equip", [iid, sl], ask_rep))
 		else:
 			b.pressed.connect(_pick.bind("equip", [iid, sl]))
 		ch.add_child(b)

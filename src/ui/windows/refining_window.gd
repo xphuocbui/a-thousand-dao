@@ -1,0 +1,3951 @@
+class_name RefiningWindow
+extends GameWindow
+## Artifact Refining Workbench (design/ux/refining-window.md, GDD #16, AC-AR-17).
+##
+## Stateless presentation view hosted inside [FullScreenHost] (column_width = 1440 layout px, collapsing cleanly to
+## single-column stacked compact below 1500 layout px) under the persistent Z1 top bar.
+## Reads exclusively from pure-peek [method GameQuery.refining_view], [method GameQuery.refining_preview], and
+## [method GameQuery.refining_autofill] deep copies (ADR-0006); dispatches 1-season commits off-thread via
+## [signal GameWindow.action_requested] -> MapScreen [BackgroundCall]. Zero built-in Godot tooltips (ADR-0005);
+## AccessKit live regions use Godot 4.7.1 [enum AccessibilityServer.AccessibilityLiveMode] (ADR-0010).
+
+## Requested navigation back to map or caller screen ("map" | "abode").
+signal back_requested(return_to: String)
+## Requested wiki navigation from a nested tooltip.
+signal wiki_requested(term_key: String)
+
+## Canonical shared refusal text for bound items across Inventory, NPC Give/Sell, and MarketWindow (AC-3e).
+const BOUND_REFUSAL_TEXT := "Bound — cannot be sold, pawned, bartered, consigned, or gifted; use Discard in Inventory to remove"
+
+## Tab indices matching design/ux/refining-window.md Section 5.
+const TAB_FORGE := 0
+const TAB_BLUEPRINTS := 1
+const TAB_UPGRADE := 2
+const TAB_NATAL := 3
+
+## Tab 3 sub-modes.
+const SUB_TIER_RAISE := "tier_raise"
+const SUB_TEMPER_A := "temper_a"
+const SUB_TEMPER_B := "temper_b"
+
+## Tab 1 Role filter chips (all 5 artifact roles + All).
+const ROLE_CHIPS := [
+	["all", "All"],
+	["weapon", "Weapon"],
+	["body_gear", "Armour"],
+	["ward_gear", "Ward Gear"],
+	["jewellery", "Jewellery"],
+	["utility", "Utility"],
+]
+
+## Canonical Art Bible §7.5 element hues — ALWAYS rendered on near-black #0B0D10 backing with near-white emblem core.
+const ELEMENT_CHIP_BG := Color("#0B0D10")
+const ELEMENT_CHIP_BORDER := Color("#1E2227")
+const ELEMENT_CORE_WHITE := Color("#F4F1E8")
+const ELEMENT_META := {
+	"kim": {"label": "Kim", "en": "Metal", "glyph": "金", "color": Color("#FFFFFF")},
+	"moc": {"label": "Mộc", "en": "Wood", "glyph": "木", "color": Color("#22B07A")},
+	"thuy": {"label": "Thủy", "en": "Water", "glyph": "水", "color": Color("#2A50E0")},
+	"hoa": {"label": "Hỏa", "en": "Fire", "glyph": "火", "color": Color("#FF7A1A")},
+	"tho": {"label": "Thổ", "en": "Earth", "glyph": "土", "color": Color("#B47A40")},
+	"bang": {"label": "Băng", "en": "Ice", "glyph": "冰", "color": Color("#C8F8FF")},
+	"loi": {"label": "Lôi", "en": "Lightning", "glyph": "雷", "color": Color("#B060FF")},
+	"phong": {"label": "Phong", "en": "Wind", "glyph": "風", "color": Color("#B5F5E0")},
+	"quang": {"label": "Quang", "en": "Light", "glyph": "光", "color": Color("#FFFBE0")},
+	"am": {"label": "Ám", "en": "Darkness", "glyph": "暗", "color": Color("#8A3AB8")},
+	"hon_don": {"label": "Hỗn Độn", "en": "Chaos", "glyph": "混", "color": Color("#C02CA8")},
+}
+
+## Grade / Rarity names & Art Bible §4 paper-surface ink colours (>= 5.5:1 on #E3D4AE parchment).
+const GRADE_WORDS := ["Phàm", "Hạ", "Trung", "Thượng", "Cực"]
+const GRADE_COLORS_PAPER := [
+	Color("#2B2118"),
+	Color("#14523B"),
+	Color("#1F4580"),
+	Color("#5E2A84"),
+	Color("#5E4316"),
+]
+const GRADE_BAR_COLORS := [
+	Color("#6B5B4A"),
+	Color("#1F7A54"),
+	Color("#2A5DA8"),
+	Color("#7A3CA6"),
+	Color("#A67724"),
+]
+
+const DISABLED_BG := Color("#CFC09A")
+const DISABLED_BORDER := Color("#7A5C38")
+const DISABLED_TEXT := Color("#594A3C")   # >= 5.2:1 muted ink on #E3D4AE/#CFC09A
+const SAFE_SHIELD_BG := Color("#D1E0D4")
+const SAFE_SHIELD_INK := Color("#14523B")
+const WARN_BANNER_BG := Color("#E8D2AA")
+const WARN_BANNER_BORDER := Color("#8B5A1E")
+const CRIT_SEAL_BG := Color("#E3D4AE")
+const CRIT_SEAL_INK := Color("#5E4316")   # gilt on parchment (5.8:1; never #C9A25A on parchment)
+
+## Pure-peek preview callback: func(cfg: Dictionary) -> Dictionary (wired to GameQuery.refining_preview).
+var preview_reader: Callable = Callable()
+## Pure-peek auto-fill callback: func(cfg: Dictionary) -> Dictionary (wired to GameQuery.refining_autofill).
+var autofill_reader: Callable = Callable()
+## Optional layout width override (<= 0 reads viewport width); used by tests and layout checks.
+var layout_w: float = 0.0
+## Reduced motion flag (also checks DisplayServer.accessibility_should_reduce_animation() == 1).
+var reduced_motion: bool = false
+
+# Ephemeral UI-only configuration state (zero gameplay state owned; ADR-0006).
+var tab_idx: int = TAB_FORGE
+var sub_mode: String = SUB_TIER_RAISE
+var selected_base_id: String = ""
+var selected_blueprint_id: String = ""
+var selected_artifact_id: String = ""
+var selected_natal_id: String = ""
+var tier: int = 0
+var forge_bound_mode: bool = false   # false = Unbound Tradeable (default), true = Personal Soul-Imprint
+var use_commission: bool = false
+var selected_mats: Dictionary = {}   # item_id -> qty_take: int
+var locked_affix_id: String = ""
+var tie_break_elem: String = ""
+var variant_elem: String = ""
+var role_filter: String = "all"
+var bp_grade_filter: int = 0         # 0 = all, 1..3 = blueprint grade
+var show_unknown_codex: bool = false
+var search_text: String = ""
+var return_to: String = "map"
+var inspect_mode: bool = false
+
+var _preview: Dictionary = {}
+var _armed_confirm: Dictionary = {}  # {action, args, text, focus_cancel}
+var _result_card: Dictionary = {}    # R6 overlay payload (empty when hidden)
+var _busy_job: bool = false
+var _busy_started_msec: int = 0
+var _last_action_verb: String = ""
+var _last_action_tab: int = TAB_FORGE
+var _stepper_live_timer: Timer = null
+var _pending_polite_text: String = ""
+var _refusal_timer: Timer = null
+var _toast_timer: Timer = null
+
+# Persistent shell nodes built inside RefiningWindow.
+var _workbench_root: Control = null
+var _r1_tabs: HFlowContainer = null
+var _r2_header: PanelContainer = null
+var _r3_scroll: ScrollContainer = null
+var _r3_col: VBoxContainer = null
+var _r4_scroll: ScrollContainer = null
+var _r4_col: VBoxContainer = null
+var _r5_bar: PanelContainer = null
+var _r6_overlay: Control = null
+var _search_edit: LineEdit = null
+var _live_polite := Label.new()
+var _live_assertive := Label.new()
+var _refusal_strip: PanelContainer = null
+var _refusal_label: Label = null
+var _toast_strip: PanelContainer = null
+var _toast_label: Label = null
+var _busy_label: Label = null
+
+# Fast preview-update caches (avoid rebuilding R3 on stepper clicks -> <= 16 ms budget).
+var _mat_qty_labels: Dictionary = {}   # item_id -> Label
+var _v_struct_summary: Label = null
+var _v_cat_summary: Label = null
+var _mode_unbound_btn: Button = null
+var _mode_personal_btn: Button = null
+var _savings_lbl: Label = null
+var _r3_headings: Array = []
+var _r4_headings: Array = []
+var _zone_stops: Array = []
+var _crit_pulse_tween: Tween = null
+
+
+func _init() -> void:
+	super._init()
+	# Replace default single-column body scroll & separators with RefiningWindow's R3/R4/R5/R6 workbench area.
+	body_area().visible = false
+	if body_area().get_parent() != null:
+		body_area().get_parent().visible = false
+	bar.visible = false
+	for ch in get_children():
+		if ch is HSeparator:
+			(ch as Control).visible = false
+
+	_workbench_root = Control.new()
+	_workbench_root.name = "WorkbenchRoot"
+	_workbench_root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_workbench_root.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_child(_workbench_root)
+
+	# Keep AccessKit live labels inside _workbench_root (plain Control, not VBoxContainer) so they occupy 0 layout height.
+	_live_polite.name = "AccessKitPolite"
+	_live_polite.accessibility_live = AccessibilityServer.LIVE_POLITE
+	_live_polite.custom_minimum_size = Vector2.ZERO
+	_live_polite.size = Vector2.ZERO
+	_live_polite.modulate.a = 0.0
+	_live_polite.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_live_assertive.name = "AccessKitAssertive"
+	_live_assertive.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
+	_live_assertive.custom_minimum_size = Vector2.ZERO
+	_live_assertive.size = Vector2.ZERO
+	_live_assertive.modulate.a = 0.0
+	_live_assertive.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_workbench_root.add_child(_live_polite)
+	_workbench_root.add_child(_live_assertive)
+
+	_stepper_live_timer = Timer.new()
+	_stepper_live_timer.one_shot = true
+	_stepper_live_timer.wait_time = 0.2
+	_stepper_live_timer.timeout.connect(_flush_polite_announcement)
+	add_child(_stepper_live_timer)
+
+	_refusal_timer = Timer.new()
+	_refusal_timer.one_shot = true
+	_refusal_timer.wait_time = 2.0
+	_refusal_timer.timeout.connect(func():
+		if _refusal_strip != null and is_instance_valid(_refusal_strip):
+			_refusal_strip.visible = false)
+	add_child(_refusal_timer)
+
+	_toast_timer = Timer.new()
+	_toast_timer.one_shot = true
+	_toast_timer.wait_time = 3.0
+	_toast_timer.timeout.connect(func():
+		if _toast_strip != null and is_instance_valid(_toast_strip):
+			_toast_strip.visible = false)
+	add_child(_toast_timer)
+
+
+func _ready() -> void:
+	if not Input.joy_connection_changed.is_connected(_on_joy_connection_changed):
+		Input.joy_connection_changed.connect(_on_joy_connection_changed)
+
+
+func _exit_tree() -> void:
+	if Input.joy_connection_changed.is_connected(_on_joy_connection_changed):
+		Input.joy_connection_changed.disconnect(_on_joy_connection_changed)
+
+
+func _process(_delta: float) -> void:
+	if _busy_job and _busy_label != null and is_instance_valid(_busy_label):
+		if Time.get_ticks_msec() - _busy_started_msec >= 300:
+			_busy_label.text = "Resolving season…"
+
+
+func kind() -> String:
+	return "refining"
+
+
+func window_title(_v: Dictionary) -> String:
+	return "Artifact Refining (Luyện Bảo)"
+
+
+func column_width() -> int:
+	return 1440
+
+
+## Returns the destination ("map" or "abode") requested when this screen was opened.
+func return_to_target() -> String:
+	return return_to
+
+
+## True when Layout Width < 1500 px (1280x720 @ 100% or 1920x1080 @ 150% scale).
+func is_compact_layout() -> bool:
+	if compact:
+		return true
+	var vw: float = layout_w
+	if vw <= 0.0 and is_inside_tree():
+		vw = get_viewport_rect().size.x
+	return vw > 0.0 and vw < 1500.0
+
+
+## True when Reduced Motion is active via settings OR Godot 4.7.1 OS tri-state accessibility query (strict == 1).
+func is_reduced_motion() -> bool:
+	return reduced_motion or (DisplayServer.accessibility_should_reduce_animation() == 1)
+
+
+## Godot 4.7.1 IME-safe text input check (ADR-0010 Probe #4: guards ime_get_text with FEATURE_IME).
+static func is_text_input_active(owner_ctl: Control) -> bool:
+	if owner_ctl is LineEdit or owner_ctl is TextEdit:
+		return true
+	if DisplayServer.has_feature(DisplayServer.FEATURE_IME):
+		if DisplayServer.ime_get_text() != "":
+			return true
+	return false
+
+
+## Shared outbound item guard for InventoryWindow, CharacterWindow (NPC Give/Sell), and future MarketWindow
+## (Sell / Pawn / Barter / Consign) — AC-3(e) & design/ux/refining-window.md Section 5.5.
+static func check_outbound_item_guard(
+	item: Dictionary,
+	natal_item_id: String,
+	natal_seasons: int,
+	natal_bonus_pct: float,
+	channel: String
+) -> Dictionary:
+	var ch: String = channel.strip_edges().to_lower()
+	var is_bound: bool = bool(item.get("bound", false))
+	if is_bound and ch in ["sell", "pawn", "barter", "consign", "give"]:
+		return {
+			"blocked": true,
+			"needs_confirm": false,
+			"reason": BOUND_REFUSAL_TEXT,
+			"confirm_text": "",
+			"focus_cancel": false,
+		}
+	var iid: String = str(item.get("id", item.get("item_id", "")))
+	if natal_item_id != "" and iid == natal_item_id:
+		var nm: String = str(item.get("name", iid))
+		var tenure: String = format_natal_tenure(natal_seasons)
+		return {
+			"blocked": false,
+			"needs_confirm": true,
+			"reason": "",
+			"confirm_text": "Warning: %s is your Natal Treasure (%s, +%.1f%% ATK/DEF). Proceeding breaks the Natal bond and resets nourishment to 0 seasons (+0 heart demon)." % [nm, tenure, natal_bonus_pct],
+			"focus_cancel": true,
+		}
+	return {
+		"blocked": false,
+		"needs_confirm": false,
+		"reason": "",
+		"confirm_text": "",
+		"focus_cancel": false,
+	}
+
+
+## Formats [param seasons] into "X years, Y seasons" (canonical Natal tenure display).
+static func format_natal_tenure(seasons: int) -> String:
+	var s: int = maxi(0, seasons)
+	var yrs: int = int(s / 4)
+	var rem: int = s % 4
+	var y_word: String = "year" if yrs == 1 else "years"
+	var s_word: String = "season" if rem == 1 else "seasons"
+	return "%d %s, %d %s" % [yrs, y_word, rem, s_word]
+
+
+## Formats a structured [Breakdown.to_dict] steps array into clean display lines without calling Breakdown.lines()/fmt()
+## (ADR-0013, ADR-0005).
+static func format_breakdown_steps(bd_dict: Dictionary) -> Array:
+	var out: Array = []
+	var steps: Array = Array(bd_dict.get("steps", []))
+	for raw_s in steps:
+		if not (raw_s is Dictionary):
+			continue
+		var s: Dictionary = raw_s as Dictionary
+		var lbl: String = str(s.get("label", ""))
+		var op: String = str(s.get("op", ""))
+		var after_v: float = float(s.get("after", 0.0))
+		match op:
+			"=":
+				out.append("%s: %s" % [lbl, _fmt_clean(float(s.get("value", 0.0)))])
+			"+":
+				var dv: float = float(s.get("value", 0.0))
+				var sign_s: String = "+" if dv >= 0.0 else "−"
+				out.append("%s: %s%s  →  %s" % [lbl, sign_s, _fmt_clean(absf(dv)), _fmt_clean(after_v)])
+			"x":
+				if s.has("pct"):
+					var p: float = float(s.get("pct", 0.0))
+					var ps: String = ("+%.1f%%" % p) if p >= 0.0 else ("−%.1f%%" % absf(p))
+					out.append("%s (%s): ×%s  →  %s" % [lbl, ps, _fmt_clean(float(s.get("value", 1.0))), _fmt_clean(after_v)])
+				else:
+					out.append("%s: ×%s  →  %s" % [lbl, _fmt_clean(float(s.get("value", 1.0))), _fmt_clean(after_v)])
+			"clamp":
+				var clbl: String = lbl if (lbl != "" and lbl != "clamp") else "Clamped"
+				if s.has("lo") and s.has("hi"):
+					out.append("%s [%s..%s]  →  %s" % [clbl, _fmt_clean(float(s.get("lo", 0.0))), _fmt_clean(float(s.get("hi", 100.0))), _fmt_clean(after_v)])
+				else:
+					out.append("%s  →  %s" % [clbl, _fmt_clean(after_v)])
+			_:
+				out.append("%s  →  %s" % [lbl, _fmt_clean(after_v)])
+	return out
+
+
+static func _fmt_clean(v: float) -> String:
+	if is_nan(v):
+		return "0"
+	if absf(v - roundf(v)) <= 1e-4:
+		return "%d" % int(roundf(v))
+	return "%.1f" % v if absf(v) >= 10.0 else "%.2f" % v
+
+
+static func _fmt_int(v: int) -> String:
+	return HudReadouts.stones_text(float(v))
+
+
+static func _personal_savings_text(sav: int) -> String:
+	if sav > 0:
+		return "Saves %s LT · Binds permanently (cannot sell, gift, or deliver for quests)" % _fmt_int(sav)
+	return "Binds permanently (cannot sell, gift, or deliver for quests; fuel discount scales at higher grade heat)"
+
+
+## Builds an Art Bible §7.5 element chip strictly backed by near-black #0B0D10 with near-white emblem core + ink label.
+static func make_element_chip(elem_id: String, show_word: bool = true, extra_text: String = "") -> HBoxContainer:
+	var row_box := HBoxContainer.new()
+	row_box.name = "ElementChip_" + (elem_id if elem_id != "" else "none")
+	row_box.add_theme_constant_override(&"separation", 5)
+	row_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var meta: Dictionary = ELEMENT_META.get(elem_id, {"label": elem_id.capitalize() if elem_id != "" else "Neutral", "en": "Neutral", "glyph": "◇", "color": Color("#E8D9B5")})
+	var hue: Color = meta.color as Color
+
+	var badge := PanelContainer.new()
+	badge.name = "ElementBacking"
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = ELEMENT_CHIP_BG   # strictly #0B0D10 (>= 3.08:1 across all 11 hues)
+	sb.border_color = hue
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = 5.0
+	sb.content_margin_right = 5.0
+	sb.content_margin_top = 1.0
+	sb.content_margin_bottom = 1.0
+	badge.add_theme_stylebox_override(&"panel", sb)
+	var glyph := Label.new()
+	glyph.name = "ElementGlyph"
+	glyph.text = str(meta.glyph)
+	glyph.add_theme_color_override(&"font_color", ELEMENT_CORE_WHITE)
+	glyph.add_theme_font_size_override(&"font_size", 14)
+	glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.add_child(glyph)
+	row_box.add_child(badge)
+
+	if show_word:
+		var lbl := Label.new()
+		lbl.name = "ElementWord"
+		var wtxt: String = str(meta.label)
+		if extra_text != "":
+			wtxt += " " + extra_text
+		lbl.text = wtxt
+		lbl.add_theme_color_override(&"font_color", Illustrated.INK)
+		lbl.add_theme_font_size_override(&"font_size", 14)
+		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row_box.add_child(lbl)
+	return row_box
+
+
+## Applies a deep-link directive string ("tab:2|item:it_1|return:abode").
+func apply_deeplink(spec: String) -> void:
+	if spec == "":
+		return
+	var target_item: String = ""
+	for part in spec.split("|", false):
+		var kv: PackedStringArray = part.split(":", false, 1)
+		if kv.size() < 2:
+			continue
+		var k: String = kv[0].strip_edges().to_lower()
+		var val: String = kv[1].strip_edges()
+		match k:
+			"tab":
+				tab_idx = clampi(int(val), TAB_FORGE, TAB_NATAL)
+			"item":
+				target_item = val
+			"return":
+				return_to = val if val != "" else "map"
+			"sub":
+				if val in [SUB_TIER_RAISE, SUB_TEMPER_A, SUB_TEMPER_B]:
+					sub_mode = val
+	if target_item != "":
+		if tab_idx == TAB_UPGRADE:
+			selected_artifact_id = target_item
+			_auto_select_upgrade_submode(target_item)
+		elif tab_idx == TAB_NATAL:
+			selected_natal_id = target_item
+
+
+func _auto_select_upgrade_submode(item_id: String) -> void:
+	var art: Dictionary = _find_artifact(item_id)
+	if art.is_empty():
+		return
+	if bool(art.get("can_tier_raise", false)):
+		sub_mode = SUB_TIER_RAISE
+	elif bool(art.get("can_temper_a", false)):
+		sub_mode = SUB_TEMPER_A
+	elif bool(art.get("can_temper_b", false)):
+		sub_mode = SUB_TEMPER_B
+	else:
+		sub_mode = SUB_TIER_RAISE
+
+
+## True while an inline Confirm in place prompt is armed in R5.
+func is_confirm_armed() -> bool:
+	return not _armed_confirm.is_empty()
+
+
+## True while the R6 Post-Attempt Result Card overlay is open.
+func is_result_card_open() -> bool:
+	return not _result_card.is_empty()
+
+
+## True while an off-thread BackgroundCall refining job is running.
+func is_busy() -> bool:
+	return _busy_job
+
+
+## Sets off-thread job busy state (called by MapScreen before/after BackgroundCall; never touches TooltipLayer.busy).
+func set_busy(busy: bool) -> void:
+	_busy_job = busy
+	if busy:
+		_busy_started_msec = Time.get_ticks_msec()
+		_armed_confirm = {}
+		_announce_polite("Refining in progress, 1 season.")
+	_refresh_commit_bar()
+	if _r3_col != null and is_instance_valid(_r3_col):
+		_r3_col.modulate = Color(1, 1, 1, 0.6) if busy else Color(1, 1, 1, 1)
+	if _r4_col != null and is_instance_valid(_r4_col):
+		_r4_col.modulate = Color(1, 1, 1, 0.6) if busy else Color(1, 1, 1, 1)
+
+
+## Shows the R6 Post-Attempt Result Card after a 1-season BackgroundCall resolves.
+func show_attempt_result(result: Dictionary) -> void:
+	_busy_job = false
+	_armed_confirm = {}
+	if result.is_empty() or (not bool(result.get("ok", false)) and str(result.get("outcome_kind", "")) == ""):
+		var err_lines: Array = Array(result.get("lines", []))
+		var msg: String = str(err_lines[0]) if not err_lines.is_empty() else "Action failed to resolve — no state assumed."
+		_show_refusal(msg)
+		_refresh_commit_bar()
+		return
+	_result_card = result.duplicate(true)
+	var fallback_tab: int = _last_action_tab if _last_action_verb != "" else tab_idx
+	_result_card["tab_idx"] = int(result.get("tab_idx", fallback_tab))
+	_result_card["action_verb"] = str(result.get("action_verb", _last_action_verb))
+	_build_r6_overlay()
+	_announce_r6_outcome(_result_card)
+
+
+## Dismisses R6 Result Card back to the workbench on the same tab with refreshed preview.
+func dismiss_result_card() -> void:
+	if _result_card.is_empty():
+		return
+	_result_card = {}
+	if _crit_pulse_tween != null and _crit_pulse_tween.is_valid():
+		_crit_pulse_tween.kill()
+		_crit_pulse_tween = null
+	if _r6_overlay != null and is_instance_valid(_r6_overlay):
+		if _r6_overlay.get_parent() != null:
+			_r6_overlay.get_parent().remove_child(_r6_overlay)
+		_r6_overlay.queue_free()
+		_r6_overlay = null
+	_update_preview_only()
+	var ff: Control = first_focus()
+	if ff != null:
+		focus_later(ff)
+
+
+## Single-layer Esc / Gamepad B unwind (ADR-0005 / refining-window.md Section 3).
+## Persistent inline Tie-Break and Variant radios are NOT on the Esc stack.
+func cancel_inline() -> bool:
+	if _busy_job:
+		return true   # never exit mid-job
+	var owner_ctl: Control = get_viewport().gui_get_focus_owner() if get_viewport() != null else null
+	var act: String = EscRouter.pick({
+		"tooltip_first": true,
+		"text_input_active": is_text_input_active(owner_ctl),
+		"confirm_armed": is_confirm_armed(),
+		"result_card_open": is_result_card_open(),
+	})
+	match act:
+		"text_blur":
+			if owner_ctl != null:
+				owner_ctl.release_focus()
+			return true
+		"confirm":
+			_disarm_confirm()
+			return true
+		"result_card":
+			dismiss_result_card()
+			return true
+	return false
+
+
+## Handles full Esc unwind when caller supplies tooltip state (used by MapScreen & unit tests).
+func handle_escape_with_tooltips(tooltip_open: bool, tooltip_focused: bool) -> String:
+	if _busy_job:
+		return "busy"
+	var owner_ctl: Control = get_viewport().gui_get_focus_owner() if get_viewport() != null else null
+	var pick: String = EscRouter.pick({
+		"tooltip_first": true,
+		"focus": "tooltip" if tooltip_focused else "",
+		"text_input_active": is_text_input_active(owner_ctl),
+		"tooltip_open": tooltip_open,
+		"confirm_armed": is_confirm_armed(),
+		"result_card_open": is_result_card_open(),
+	})
+	match pick:
+		"text_blur":
+			if owner_ctl != null:
+				owner_ctl.release_focus()
+		"confirm":
+			_disarm_confirm()
+		"result_card":
+			dismiss_result_card()
+		"exit":
+			back_requested.emit(return_to)
+	return pick
+
+
+## Switches active workbench tab (0..3) and refreshes R3/R4/R5.
+func select_tab(idx: int) -> void:
+	if _busy_job:
+		return
+	var next_t: int = clampi(idx, TAB_FORGE, TAB_NATAL)
+	if next_t == tab_idx and _r3_col != null:
+		return
+	tab_idx = next_t
+	_armed_confirm = {}
+	selected_mats.clear()
+	locked_affix_id = ""
+	tie_break_elem = ""
+	variant_elem = ""
+	_ensure_defaults()
+	_rebuild_workbench()
+	var tab_names := ["Forge", "Blueprints", "Upgrade & Temper", "Natal Bond"]
+	_announce_polite("%s, selected." % tab_names[tab_idx])
+
+
+## Switches Tab 3 sub-mode ("tier_raise" | "temper_a" | "temper_b").
+func select_sub_mode(mode: String) -> void:
+	if _busy_job or not (mode in [SUB_TIER_RAISE, SUB_TEMPER_A, SUB_TEMPER_B]):
+		return
+	sub_mode = mode
+	_armed_confirm = {}
+	selected_mats.clear()
+	locked_affix_id = ""
+	if sub_mode != SUB_TIER_RAISE:
+		use_commission = false
+	_ensure_defaults()
+	_rebuild_workbench()
+	var names := {SUB_TIER_RAISE: "Tier Raise", SUB_TEMPER_A: "Temper Affixes", SUB_TEMPER_B: "Elevate Grade"}
+	_announce_polite("%s, selected." % str(names.get(sub_mode, sub_mode)))
+
+
+## Returns the pure configuration dictionary passed to [member preview_reader] / [member autofill_reader].
+func current_cfg() -> Dictionary:
+	var op: String = _current_op()
+	var mats_arr: Array = []
+	var keys: Array = selected_mats.keys()
+	keys.sort()
+	for iid in keys:
+		var q: int = int(selected_mats[iid])
+		if q > 0:
+			mats_arr.append({"item_id": str(iid), "qty": q})
+	var cfg := {
+		"op": op,
+		"tier": tier,
+		"mats": mats_arr,
+	}
+	match tab_idx:
+		TAB_FORGE:
+			cfg["base_id"] = selected_base_id
+			cfg["bound"] = forge_bound_mode
+			if tie_break_elem != "":
+				cfg["tie_break_elem"] = tie_break_elem
+			if variant_elem != "":
+				cfg["variant_elem"] = variant_elem
+		TAB_BLUEPRINTS:
+			cfg["named_id"] = selected_blueprint_id
+		TAB_UPGRADE:
+			cfg["item_id"] = selected_artifact_id
+			if sub_mode == SUB_TEMPER_A and locked_affix_id != "":
+				cfg["lock_affix_id"] = locked_affix_id
+		TAB_NATAL:
+			cfg["item_id"] = selected_natal_id
+	return cfg
+
+
+## Returns the latest pure-peek preview dictionary (read-only snapshot for tests).
+func current_preview() -> Dictionary:
+	return _preview.duplicate(true)
+
+
+## Runs deterministic minimal-overshoot Auto-Fill (Gamepad X / button) with zero state mutation.
+func run_autofill() -> void:
+	if _busy_job or tab_idx == TAB_NATAL:
+		return
+	if not autofill_reader.is_valid():
+		_show_refusal("Auto-Fill unavailable in fixture mode.")
+		return
+	var cfg: Dictionary = current_cfg()
+	cfg.erase("mats")
+	var res: Dictionary = autofill_reader.call(cfg)
+	selected_mats.clear()
+	for raw_m in Array(res.get("mats", [])):
+		if raw_m is Dictionary:
+			var md: Dictionary = raw_m as Dictionary
+			var iid: String = str(md.get("item_id", md.get("id", "")))
+			var q: int = int(md.get("qty", md.get("take", 0)))
+			if iid != "" and q > 0:
+				selected_mats[iid] = q
+	_armed_confirm = {}
+	_update_preview_only()
+	if not bool(res.get("ok", false)) and str(res.get("missing", "")) != "":
+		_show_refusal(str(res.get("missing", "")))
+
+
+## Clears all selected materials and updates preview in place (<= 16 ms).
+func clear_materials() -> void:
+	if _busy_job:
+		return
+	selected_mats.clear()
+	_armed_confirm = {}
+	_update_preview_only()
+
+
+## Steps material [param item_id] quantity by [param delta] (or sets exact qty when [param exact] >= 0), clamped to [0, owned].
+func step_material(item_id: String, delta: int, exact: int = -1) -> void:
+	if _busy_job:
+		return
+	var m: Dictionary = _find_material(item_id)
+	if m.is_empty():
+		return
+	var owned: int = maxi(0, int(m.get("qty", 0)))
+	var cur: int = int(selected_mats.get(item_id, 0))
+	var next_q: int = clampi(exact if exact >= 0 else (cur + delta), 0, owned)
+	if next_q <= 0:
+		selected_mats.erase(item_id)
+	else:
+		selected_mats[item_id] = next_q
+	_armed_confirm = {}
+	_update_preview_only()
+	_queue_stepper_announcement()
+
+
+func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
+	if v.has("_deeplink"):
+		apply_deeplink(str(v.get("_deeplink", "")))
+	if section != "":
+		apply_deeplink(section)
+	view = v
+	locked = is_locked
+	_armed_confirm = {}
+	_ensure_defaults()
+	super.show_view(v, "", is_locked)
+	var ctx: Dictionary = Dictionary(v.get("context", {}))
+	var locks_d: Dictionary = Dictionary(v.get("locks", {}))
+	var focus_pct: int = int(roundf(float(locks_d.get("focus_yield_share", 1.0)) * 100.0))
+	var tab_names := ["Forge", "Blueprints", "Upgrade & Temper", "Natal Bond"]
+	_announce_polite("Artifact Refining workbench, %s. %s. Season focus %d%%." % [
+		tab_names[clampi(tab_idx, 0, 3)],
+		str(ctx.get("place_name", "")),
+		focus_pct,
+	])
+
+
+func first_focus() -> Control:
+	if is_result_card_open() and _r6_overlay != null:
+		var bk: Control = _r6_overlay.find_child("R6BackBtn", true, false) as Control
+		if bk != null:
+			return bk
+	if _r3_col != null:
+		for btn in _r3_col.find_children("*", "Button", true, false):
+			var b := btn as Button
+			if b.visible and not b.disabled:
+				return b
+	if _r1_tabs != null and _r1_tabs.get_child_count() > 0:
+		return _r1_tabs.get_child(clampi(tab_idx, 0, _r1_tabs.get_child_count() - 1)) as Control
+	return null
+
+
+func _build() -> void:
+	_ensure_defaults()
+	_build_r1_and_r2()
+	_rebuild_workbench()
+	if is_result_card_open():
+		_build_r6_overlay()
+
+
+# --- Defaults & Lookups ---------------------------------------------------------------------------------------
+
+func _current_op() -> String:
+	match tab_idx:
+		TAB_FORGE:
+			return "custom"
+		TAB_BLUEPRINTS:
+			return "named"
+		TAB_UPGRADE:
+			if sub_mode == SUB_TIER_RAISE:
+				return "commission" if use_commission else "tier_raise"
+			return sub_mode
+		TAB_NATAL:
+			return "attune_natal"
+	return "custom"
+
+
+func _ensure_defaults() -> void:
+	var crafter: Dictionary = Dictionary(view.get("crafter", {}))
+	var max_realm: int = clampi(int(crafter.get("realm_index", 0)), 0, 4)
+	if selected_base_id == "" or _find_base(selected_base_id).is_empty():
+		var bases: Array = Array(view.get("bases", []))
+		if not bases.is_empty():
+			selected_base_id = str((bases[0] as Dictionary).get("id", ""))
+			tier = max_realm
+	tier = clampi(tier, 0, 4)
+	if selected_blueprint_id == "" or _find_blueprint(selected_blueprint_id).is_empty():
+		var bps: Array = Array(view.get("blueprints", []))
+		var picked_bp: String = ""
+		for raw_bp in bps:
+			if raw_bp is Dictionary and bool((raw_bp as Dictionary).get("known", false)):
+				picked_bp = str((raw_bp as Dictionary).get("id", ""))
+				break
+		if picked_bp == "" and not bps.is_empty():
+			picked_bp = str((bps[0] as Dictionary).get("id", ""))
+		selected_blueprint_id = picked_bp
+	if selected_artifact_id == "" or _find_artifact(selected_artifact_id).is_empty():
+		var arts: Array = Array(view.get("artifacts", []))
+		var picked_a: String = ""
+		for raw_a in arts:
+			if raw_a is Dictionary and _is_artifact_eligible_for_submode(raw_a as Dictionary):
+				picked_a = str((raw_a as Dictionary).get("item_id", ""))
+				break
+		if picked_a == "" and not arts.is_empty():
+			picked_a = str((arts[0] as Dictionary).get("item_id", ""))
+		selected_artifact_id = picked_a
+	if selected_natal_id == "" or _find_artifact(selected_natal_id).is_empty():
+		var arts2: Array = Array(view.get("artifacts", []))
+		var picked_n: String = ""
+		for raw_n in arts2:
+			if raw_n is Dictionary and bool((raw_n as Dictionary).get("can_attune_natal", false)):
+				picked_n = str((raw_n as Dictionary).get("item_id", ""))
+				break
+		if picked_n == "":
+			for raw_n2 in arts2:
+				if raw_n2 is Dictionary and bool((raw_n2 as Dictionary).get("equipped", false)):
+					picked_n = str((raw_n2 as Dictionary).get("item_id", ""))
+					break
+		selected_natal_id = picked_n
+	# Prune selected_mats for stacks no longer owned or shrunk
+	var mat_ids: Dictionary = {}
+	for raw_m in Array(view.get("materials", [])):
+		if raw_m is Dictionary:
+			mat_ids[str((raw_m as Dictionary).get("item_id", ""))] = int((raw_m as Dictionary).get("qty", 0))
+	for k in selected_mats.keys():
+		if not mat_ids.has(k) or int(mat_ids[k]) <= 0:
+			selected_mats.erase(k)
+		else:
+			selected_mats[k] = mini(int(selected_mats[k]), int(mat_ids[k]))
+	# Disable commission toggle if seat no longer allows commission
+	var seat: Dictionary = Dictionary(view.get("seat", {}))
+	if not bool(seat.get("commission_allowed", false)):
+		use_commission = false
+
+
+func _find_base(bid: String) -> Dictionary:
+	for b in Array(view.get("bases", [])):
+		if b is Dictionary and str((b as Dictionary).get("id", "")) == bid:
+			return b as Dictionary
+	return {}
+
+
+func _find_blueprint(nid: String) -> Dictionary:
+	for bp in Array(view.get("blueprints", [])):
+		if bp is Dictionary and str((bp as Dictionary).get("id", "")) == nid:
+			return bp as Dictionary
+	return {}
+
+
+func _find_artifact(iid: String) -> Dictionary:
+	for a in Array(view.get("artifacts", [])):
+		if a is Dictionary and str((a as Dictionary).get("item_id", "")) == iid:
+			return a as Dictionary
+	return {}
+
+
+func _find_material(iid: String) -> Dictionary:
+	for m in Array(view.get("materials", [])):
+		if m is Dictionary and str((m as Dictionary).get("item_id", "")) == iid:
+			return m as Dictionary
+	return {}
+
+
+func _is_artifact_eligible_for_submode(a: Dictionary) -> bool:
+	match sub_mode:
+		SUB_TIER_RAISE:
+			return bool(a.get("can_tier_raise", false))
+		SUB_TEMPER_A:
+			return bool(a.get("can_temper_a", false))
+		SUB_TEMPER_B:
+			return bool(a.get("can_temper_b", false))
+	return false
+
+
+func _icon_tex(path: String) -> Texture2D:
+	var t: Texture2D = Illustrated.tex(path)
+	return t if t != null else PlaceholderArt.texture()
+
+
+func _make_icon_frame(path: String, px: float, rarity: int = 1, missing_tip: bool = true) -> PanelContainer:
+	var frame := PanelContainer.new()
+	frame.name = "IconFrame"
+	var st: Dictionary = LinkStyle.style_of("item", str(clampi(rarity, 1, 6)), "wood")
+	var edge: Color = st.colour if st.colour is Color else Illustrated.BRASS_DIM
+	frame.add_theme_stylebox_override(&"panel", Illustrated.box(Color("#1B120C"), edge, 2, 2.0, 3))
+	frame.custom_minimum_size = Vector2(px, px)
+	frame.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var tex: Texture2D = _icon_tex(path)
+	var is_ph: bool = PlaceholderArt.is_placeholder(tex)
+	var ic := TextureRect.new()
+	ic.name = "ItemIcon"
+	ic.texture = tex
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_TILE if is_ph else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(ic)
+	if is_ph and missing_tip:
+		frame.set_meta(&"placeholder", true)
+		TooltipLayer.set_tip(frame, "PLACEHOLDER: No icon painted for this item yet.")
+	return frame
+
+
+# --- R1 Sticky Tab Bar & R2 Sticky Workshop Context Header ----------------------------------------------------
+
+func _build_r1_and_r2() -> void:
+	var comp: bool = is_compact_layout()
+	add_theme_constant_override(&"separation", 4 if comp else 6)
+	header.add_theme_constant_override(&"separation", 4 if comp else 6)
+
+	# R1 Tab Bar (4 primary tabs)
+	var r1_panel := PanelContainer.new()
+	r1_panel.name = "R1TabBar"
+	r1_panel.add_theme_stylebox_override(&"panel", Illustrated.box(Color("#2A1A12"), Illustrated.BRASS_DIM, 1, 4.0 if comp else 6.0, 3))
+	header.add_child(r1_panel)
+
+	_r1_tabs = HFlowContainer.new()
+	_r1_tabs.name = "WorkbenchTabs"
+	_r1_tabs.add_theme_constant_override(&"h_separation", 6)
+	_r1_tabs.add_theme_constant_override(&"v_separation", 4)
+	r1_panel.add_child(_r1_tabs)
+
+	var tab_defs: Array = [
+		[TAB_FORGE, "1. Forge" if comp else "1. Forge (Luyện Chế)"],
+		[TAB_BLUEPRINTS, "2. Blueprints" if comp else "2. Blueprints (Đồ Phổ)"],
+		[TAB_UPGRADE, "3. Upgrade" if comp else "3. Upgrade & Temper"],
+		[TAB_NATAL, "4. Natal Bond"],
+	]
+	for td in tab_defs:
+		var idx: int = int(td[0])
+		var lbl: String = str(td[1])
+		var b := Button.new()
+		b.name = "Tab_%d" % idx
+		b.text = lbl
+		b.toggle_mode = true
+		b.button_pressed = (tab_idx == idx)
+		b.custom_minimum_size = Vector2(0, 36 if comp else 40)
+		b.accessibility_name = "%s, tab %d of 4%s" % [lbl, idx + 1, ", selected" if tab_idx == idx else ""]
+		_style_tab_button(b, tab_idx == idx)
+		b.pressed.connect(select_tab.bind(idx))
+		TooltipLayer.set_tip(b, {"title": lbl, "summary": "Switch tab (Ctrl+Tab or LB/RB)."})
+		_r1_tabs.add_child(b)
+
+	# R2 Sticky Workshop Context Header (NO duplicate Linh thạch — Z1 top bar already displays it!)
+	_r2_header = PanelContainer.new()
+	_r2_header.name = "R2ContextHeader"
+	_r2_header.add_theme_stylebox_override(&"panel", Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 6.0 if comp else 8.0, 2))
+	header.add_child(_r2_header)
+
+	var ctx: Dictionary = Dictionary(view.get("context", {}))
+	var seat: Dictionary = Dictionary(view.get("seat", {}))
+	var crafter: Dictionary = Dictionary(view.get("crafter", {}))
+	var locks_d: Dictionary = Dictionary(view.get("locks", {}))
+
+	var r2_col := VBoxContainer.new()
+	r2_col.add_theme_constant_override(&"separation", 3 if comp else 4)
+	_r2_header.add_child(r2_col)
+
+	var row1 := HFlowContainer.new()
+	row1.name = "R2Line1"
+	row1.add_theme_constant_override(&"h_separation", 12 if not comp else 8)
+	row1.add_theme_constant_override(&"v_separation", 3)
+	r2_col.add_child(row1)
+
+	# Place & Home Earth-Fire Furnace
+	var place_name: String = str(ctx.get("place_name", "Unknown Place"))
+	var at_home: bool = bool(ctx.get("at_home", false))
+	var f_eff: int = int(ctx.get("furnace_level_eff", 0))
+	var f_state: String = str(ctx.get("furnace_state", "none"))
+	var f_bon: Dictionary = Dictionary(ctx.get("bonuses", {}))
+	var furn_short: String = ""
+	var furn_full: String = ""
+	if f_state == "active" and f_eff > 0:
+		furn_short = "Địa Hỏa Lò Lv.%d (+%.0f%%)" % [f_eff, float(f_bon.get("rs", 0.0))]
+		furn_full = "Furnace: Địa Hỏa Lò Lv.%d (+%.0f%% success, +%.2f heat, +%.0f%% cut)" % [
+			f_eff, float(f_bon.get("rs", 0.0)), float(f_bon.get("heat", 0.0)), float(f_bon.get("cut_raw", 0.0)) * 100.0]
+	elif f_state == "dormant":
+		furn_short = "Furnace: Dormant"
+		furn_full = "Home Earth-Fire Furnace is dormant (slot short) — portable furnace active."
+	elif f_state == "away":
+		furn_short = "Furnace: Away (Portable)"
+		furn_full = "Away from home abode — portable furnace active."
+	else:
+		furn_short = "Portable Furnace"
+		furn_full = "No home Earth-Fire Furnace built — portable furnace active."
+
+	var place_lbl := Label.new()
+	place_lbl.name = "PlaceContextLabel"
+	place_lbl.text = "%s%s  ·  %s" % [place_name, " (Home)" if at_home else "", furn_short if comp else furn_full]
+	place_lbl.focus_mode = Control.FOCUS_ALL
+	place_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
+	place_lbl.add_theme_font_size_override(&"font_size", 16)
+	TooltipLayer.set_tip(place_lbl, {"title": place_name, "fact": furn_short, "summary": furn_full})
+	row1.add_child(place_lbl)
+
+	# Seat Forge & W4 Closed/Embargoed/Hostile status badge plate
+	var forge_lv: int = int(seat.get("forge_level", 0))
+	var seat_max_t: int = int(seat.get("seat_max_tier", 0))
+	var seat_box := HBoxContainer.new()
+	seat_box.name = "SeatForgeContext"
+	seat_box.add_theme_constant_override(&"separation", 6)
+	seat_box.focus_mode = Control.FOCUS_ALL
+	var seat_lbl := Label.new()
+	if forge_lv > 0:
+		seat_lbl.text = "Seat Forge: Luyện khí phòng Lv.%d (Max T%d)" % [forge_lv, seat_max_t]
+	else:
+		seat_lbl.text = "Seat Forge: None"
+	seat_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
+	seat_lbl.add_theme_font_size_override(&"font_size", 14 if comp else 16)
+	seat_box.add_child(seat_lbl)
+
+	var w4_badge_text: String = _seat_w4_badge_text(seat)
+	if w4_badge_text != "":
+		var wb := _make_dark_badge(w4_badge_text, Color("#DB686A"))
+		wb.name = "W4SeatBadge"
+		seat_box.add_child(wb)
+	TooltipLayer.set_tip(seat_box, _seat_forge_tip(seat))
+	row1.add_child(seat_box)
+
+	var row2 := HFlowContainer.new()
+	row2.name = "R2Line2"
+	row2.add_theme_constant_override(&"h_separation", 12 if not comp else 8)
+	row2.add_theme_constant_override(&"v_separation", 3)
+	r2_col.add_child(row2)
+
+	# Khí Đạo Mastery Level + XP Bar
+	var lv: int = int(crafter.get("level", 0))
+	var max_lv: int = int(crafter.get("max_level", 9))
+	var xp: float = float(crafter.get("xp", 0.0))
+	var xp_next: float = float(crafter.get("xp_next", 100.0))
+	var kd_box := HBoxContainer.new()
+	kd_box.name = "KhiDaoMasteryBox"
+	kd_box.add_theme_constant_override(&"separation", 6)
+	kd_box.focus_mode = Control.FOCUS_ALL
+	var kd_lbl := Label.new()
+	kd_lbl.text = "Khí Đạo: Lv.%d/%d" % [lv, max_lv]
+	kd_lbl.theme_type_variation = &"RowLabel"
+	kd_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
+	kd_lbl.add_theme_font_size_override(&"font_size", 16)
+	kd_box.add_child(kd_lbl)
+	var xp_bar: ProgressBar = Illustrated.gauge(1.0 if xp_next <= 0.0 else (xp / xp_next), Illustrated.GILT, 12.0)
+	xp_bar.custom_minimum_size = Vector2(84 if comp else 110, 12)
+	kd_box.add_child(xp_bar)
+	var xp_txt := Label.new()
+	xp_txt.text = "MAX" if lv >= max_lv else "%d/%d XP" % [int(xp), int(xp_next)]
+	xp_txt.add_theme_color_override(&"font_color", Illustrated.INK)
+	xp_txt.add_theme_font_size_override(&"font_size", 14)
+	kd_box.add_child(xp_txt)
+	TooltipLayer.set_tip(kd_box, {
+		"title": "Way of Artifacts (Khí Đạo)",
+		"fact": "Level %d / %d (%s)" % [lv, max_lv, xp_txt.text],
+		"summary": "Refining success bonus: %+.1f pp · Grade chance bonus: %+.2f" % [
+			float(crafter.get("rs_total", 0.0)), float(crafter.get("rgc", 0.0))],
+	})
+	row2.add_child(kd_box)
+
+	# Kim & Hỏa purity chips (#0B0D10-backed Art Bible §7.5)
+	var kim_chip := make_element_chip("kim", true, "%d" % int(roundf(float(crafter.get("kim", 0.0)))))
+	kim_chip.focus_mode = Control.FOCUS_ALL
+	TooltipLayer.set_tip(kim_chip, {"title": "Kim (Metal) Purity", "summary": "Raises artifact refining success rate."})
+	row2.add_child(kim_chip)
+
+	var hoa_chip := make_element_chip("hoa", true, "%d" % int(roundf(float(crafter.get("hoa", 0.0)))))
+	hoa_chip.focus_mode = Control.FOCUS_ALL
+	TooltipLayer.set_tip(hoa_chip, {"title": "Hỏa (Fire) Purity", "summary": "Reduces spirit-stone refining fuel cost asymptotically."})
+	row2.add_child(hoa_chip)
+
+	# Season Focus Remaining readout
+	var focus_share: float = float(locks_d.get("focus_yield_share", 1.0))
+	var focus_pct: int = int(roundf(focus_share * 100.0))
+	var focus_ok: bool = focus_share >= 0.50 - 1e-6
+	var foc_lbl := Label.new()
+	foc_lbl.name = "SeasonFocusLabel"
+	foc_lbl.focus_mode = Control.FOCUS_ALL
+	if focus_ok:
+		foc_lbl.text = "Focus: %d%% (≥ 50%% ✓)" % focus_pct
+		foc_lbl.add_theme_color_override(&"font_color", SAFE_SHIELD_INK)
+	else:
+		foc_lbl.text = "[!] Focus %d%% — needs ≥ 50%%" % focus_pct
+		foc_lbl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
+	foc_lbl.add_theme_font_size_override(&"font_size", 14 if comp else 16)
+	TooltipLayer.set_tip(foc_lbl, {
+		"title": "Season Focus Remaining",
+		"fact": "%d%% left" % focus_pct,
+		"summary": "1-season refining operations require at least 50% remaining season focus (Rule 9 Group 3). 0-season Learn Blueprint and Discard remain available.",
+	})
+	row2.add_child(foc_lbl)
+
+
+# --- Workbench R3 / R4 / R5 Construction ----------------------------------------------------------------------
+
+func _rebuild_workbench() -> void:
+	_mat_qty_labels.clear()
+	_v_struct_summary = null
+	_v_cat_summary = null
+	_mode_unbound_btn = null
+	_mode_personal_btn = null
+	_savings_lbl = null
+	_r3_headings.clear()
+	_r4_headings.clear()
+	_zone_stops.clear()
+	_search_edit = null
+
+	# Sync R1 tab visuals if already built
+	if _r1_tabs != null:
+		for ch in _r1_tabs.get_children():
+			if ch is Button and str(ch.name).begins_with("Tab_"):
+				var idx: int = int(str(ch.name).trim_prefix("Tab_"))
+				(ch as Button).set_pressed_no_signal(idx == tab_idx)
+				_style_tab_button(ch as Button, idx == tab_idx)
+
+	for ch in _workbench_root.get_children():
+		if ch != _r6_overlay and ch != _live_polite and ch != _live_assertive:
+			_workbench_root.remove_child(ch)
+			ch.queue_free()
+
+	var comp: bool = is_compact_layout()
+	var outer := VBoxContainer.new()
+	outer.name = "WorkbenchLayout"
+	outer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	outer.add_theme_constant_override(&"separation", 4 if comp else 6)
+	_workbench_root.add_child(outer)
+	if _r6_overlay != null and is_instance_valid(_r6_overlay):
+		_workbench_root.move_child(_r6_overlay, _workbench_root.get_child_count() - 1)
+
+	# Toast banner (gamepad disconnect / clipboard copy)
+	_toast_strip = PanelContainer.new()
+	_toast_strip.name = "ToastStrip"
+	_toast_strip.visible = false
+	_toast_strip.add_theme_stylebox_override(&"panel", Illustrated.box(Color("#2A1A12"), Illustrated.BRASS, 1, 6.0, 3))
+	_toast_label = Label.new()
+	_toast_label.add_theme_color_override(&"font_color", Illustrated.BONE)
+	_toast_label.add_theme_font_size_override(&"font_size", 14)
+	_toast_strip.add_child(_toast_label)
+	outer.add_child(_toast_strip)
+
+	# Compute initial live preview (pure peek) before rendering R3 & R4
+	_preview = _compute_preview()
+
+	if comp:
+		# Compact single-column stacked layout (< 1500 layout px)
+		var sc := ScrollContainer.new()
+		sc.name = "CompactScroll"
+		sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+		sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		outer.add_child(sc)
+		_r3_scroll = sc
+		_r4_scroll = sc
+
+		var stack := VBoxContainer.new()
+		stack.name = "CompactStack"
+		stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		stack.add_theme_constant_override(&"separation", 8)
+		sc.add_child(stack)
+
+		_r3_col = VBoxContainer.new()
+		_r3_col.name = "R3ConfigColumn"
+		_r3_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_r3_col.add_theme_constant_override(&"separation", 6)
+		stack.add_child(_r3_col)
+
+		_r4_col = VBoxContainer.new()
+		_r4_col.name = "R4PreviewColumn"
+		_r4_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_r4_col.add_theme_constant_override(&"separation", 6)
+		stack.add_child(_r4_col)
+
+		_r5_bar = PanelContainer.new()
+		_r5_bar.name = "R5CommitBar"
+		_r5_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		outer.add_child(_r5_bar)
+	else:
+		# Desktop two-column layout (1440 px centred column: R3 ~45% left, R4 ~55% right + pinned R5)
+		var split := HBoxContainer.new()
+		split.name = "DesktopSplit"
+		split.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		split.add_theme_constant_override(&"separation", 10)
+		outer.add_child(split)
+
+		_r3_scroll = ScrollContainer.new()
+		_r3_scroll.name = "R3Scroll"
+		_r3_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_r3_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_r3_scroll.size_flags_stretch_ratio = 0.45
+		_r3_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+		_r3_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		split.add_child(_r3_scroll)
+
+		_r3_col = VBoxContainer.new()
+		_r3_col.name = "R3ConfigColumn"
+		_r3_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_r3_col.add_theme_constant_override(&"separation", 8)
+		_r3_scroll.add_child(_r3_col)
+
+		var right_col := VBoxContainer.new()
+		right_col.name = "RightPane"
+		right_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		right_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		right_col.size_flags_stretch_ratio = 0.55
+		right_col.add_theme_constant_override(&"separation", 6)
+		split.add_child(right_col)
+
+		_r4_scroll = ScrollContainer.new()
+		_r4_scroll.name = "R4Scroll"
+		_r4_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_r4_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_r4_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+		_r4_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		right_col.add_child(_r4_scroll)
+
+		_r4_col = VBoxContainer.new()
+		_r4_col.name = "R4PreviewColumn"
+		_r4_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_r4_col.add_theme_constant_override(&"separation", 8)
+		_r4_scroll.add_child(_r4_col)
+
+		_r5_bar = PanelContainer.new()
+		_r5_bar.name = "R5CommitBar"
+		_r5_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		right_col.add_child(_r5_bar)
+
+	# Build R3 according to active tab
+	match tab_idx:
+		TAB_FORGE:
+			_build_r3_forge()
+		TAB_BLUEPRINTS:
+			_build_r3_blueprints()
+		TAB_UPGRADE:
+			_build_r3_upgrade()
+		TAB_NATAL:
+			_build_r3_natal()
+
+	# Build R4 Preview & R5 Commit Bar
+	_rebuild_r4_preview()
+	_refresh_commit_bar()
+
+	# Register F6 zone stops
+	if _r1_tabs != null and _r1_tabs.get_child_count() > 0:
+		_zone_stops.append(_r1_tabs.get_child(0))
+	if _r2_header != null:
+		var r2_first: Control = _r2_header.find_child("PlaceContextLabel", true, false) as Control
+		if r2_first != null:
+			_zone_stops.append(r2_first)
+	if not _r3_headings.is_empty():
+		_zone_stops.append(_r3_headings[0])
+	if not _r4_headings.is_empty():
+		_zone_stops.append(_r4_headings[0])
+	var cbtn: Control = _r5_bar.find_child("CommitButton", true, false) as Control
+	if cbtn != null:
+		_zone_stops.append(cbtn)
+
+
+# --- Fast Live Preview Refresh (<= 16 ms stepper update path) -------------------------------------------------
+
+func _compute_preview() -> Dictionary:
+	if preview_reader.is_valid():
+		return preview_reader.call(current_cfg())
+	return _fallback_preview()
+
+
+func _update_preview_only() -> void:
+	_preview = _compute_preview()
+	# Update R3 stepper labels in place (zero R3 widget teardown!)
+	for iid in _mat_qty_labels:
+		var lbl: Label = _mat_qty_labels[iid] as Label
+		if lbl == null or not is_instance_valid(lbl):
+			continue
+		var m: Dictionary = _find_material(str(iid))
+		var owned: int = int(m.get("qty", 0))
+		var sel: int = int(selected_mats.get(str(iid), 0))
+		var bv: int = int(m.get("base_value", 1))
+		lbl.text = "Owned: %d · Selected: %d (V=%d)" % [owned, sel, sel * bv]
+	var v_struct: int = int(_preview.get("v_struct", 0))
+	var v_req: int = int(_preview.get("v_req", 0))
+	var v_cat: int = int(_preview.get("v_cat", 0))
+	var rho: float = float(_preview.get("rho", 0.0))
+	if _v_struct_summary != null and is_instance_valid(_v_struct_summary):
+		_v_struct_summary.text = "V_struct: %d / %d  (ρ = %.2f×)" % [v_struct, v_req, rho]
+	if _v_cat_summary != null and is_instance_valid(_v_cat_summary):
+		_v_cat_summary.text = "Catalyst V_cat: %d (element only — never pads V_struct or origin_market)" % v_cat
+	var uf: int = int(_preview.get("unbound_fuel", 0))
+	var pf: int = int(_preview.get("personal_fuel", 0))
+	if _mode_unbound_btn != null and is_instance_valid(_mode_unbound_btn):
+		_mode_unbound_btn.text = "%s Unbound Tradeable (Default): %s LT" % ["●" if not forge_bound_mode else "○", _fmt_int(uf)]
+	if _mode_personal_btn != null and is_instance_valid(_mode_personal_btn):
+		_mode_personal_btn.text = "%s Personal Soul-Imprint: %s LT" % ["●" if forge_bound_mode else "○", _fmt_int(pf)]
+	if _savings_lbl != null and is_instance_valid(_savings_lbl):
+		var sav: int = uf - pf
+		_savings_lbl.text = _personal_savings_text(sav)
+	_rebuild_r4_preview()
+	_refresh_commit_bar()
+
+
+# --- R3 Tab 1: Custom Forging ---------------------------------------------------------------------------------
+
+func _build_r3_forge() -> void:
+	var sec_target: VBoxContainer = _make_section(_r3_col, "TARGET & MODE", true)
+	_add_search_box(sec_target, "Search bases… (Ctrl+F)")
+
+	# 5 Role filter chips + All
+	var chips := HFlowContainer.new()
+	chips.name = "RoleFilterChips"
+	chips.add_theme_constant_override(&"h_separation", 4)
+	chips.add_theme_constant_override(&"v_separation", 4)
+	sec_target.add_child(chips)
+	for rc in ROLE_CHIPS:
+		var rk: String = str(rc[0])
+		var rl: String = str(rc[1])
+		var b := Button.new()
+		b.name = "RoleChip_" + rk
+		b.text = rl
+		b.toggle_mode = true
+		b.button_pressed = (role_filter == rk)
+		b.custom_minimum_size = Vector2(0, 32)
+		_style_chip_button(b, role_filter == rk)
+		b.pressed.connect(func():
+			role_filter = rk
+			_rebuild_workbench())
+		chips.add_child(b)
+
+	# Filtered bases list
+	var q_fold: String = TextNorm.fold(search_text.strip_edges())
+	var bases: Array = Array(view.get("bases", []))
+	var list_box := VBoxContainer.new()
+	list_box.name = "BaseList"
+	list_box.add_theme_constant_override(&"separation", 4)
+	sec_target.add_child(list_box)
+	var shown_count: int = 0
+	for raw_b in bases:
+		if not (raw_b is Dictionary):
+			continue
+		var bd: Dictionary = raw_b as Dictionary
+		if not _base_matches_role(bd, role_filter):
+			continue
+		var bname: String = str(bd.get("name", bd.get("id", "")))
+		var bid: String = str(bd.get("id", ""))
+		if q_fold != "" and not TextNorm.fold(bname + " " + bid).contains(q_fold):
+			continue
+		shown_count += 1
+		var is_sel: bool = (bid == selected_base_id)
+		var row_btn := Button.new()
+		row_btn.name = "Base_" + bid
+		row_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		row_btn.custom_minimum_size = Vector2(0, 36)
+		var role_txt: String = _pretty_role(bd)
+		var stat_txt: String = "0/0 Jewellery" if bool(bd.get("is_zero_stat", false)) else ("ATK %d · DEF %d" % [int(bd.get("attack", 0)), int(bd.get("defense", 0))])
+		row_btn.text = "%s%s  (%s · %s)" % ["● " if is_sel else "  ", bname, role_txt, stat_txt]
+		_style_list_row_button(row_btn, is_sel)
+		row_btn.pressed.connect(func():
+			selected_base_id = bid
+			_armed_confirm = {}
+			_rebuild_workbench())
+		TooltipLayer.set_tip(row_btn, {
+			"title": bname,
+			"fact": "%s · Base value %d" % [role_txt, int(bd.get("base_value", 0))],
+			"summary": stat_txt,
+		})
+		list_box.add_child(row_btn)
+	if shown_count == 0:
+		var emp := Label.new()
+		emp.text = "No artifact bases match this filter."
+		emp.add_theme_color_override(&"font_color", Illustrated.INK)
+		emp.add_theme_font_size_override(&"font_size", 14)
+		list_box.add_child(emp)
+
+	# Tier selector (T0..T4)
+	_add_tier_selector(sec_target, 0, int(Dictionary(view.get("crafter", {})).get("realm_index", 0)))
+
+	# Side-by-side Unbound Tradeable (Default) vs Personal Soul-Imprint toggle
+	var mode_head := Label.new()
+	mode_head.text = "Forge Mode (Unbound vs. Personal Soul-Imprint):"
+	mode_head.theme_type_variation = &"RowLabel"
+	mode_head.add_theme_color_override(&"font_color", Illustrated.INK)
+	mode_head.add_theme_font_size_override(&"font_size", 14)
+	sec_target.add_child(mode_head)
+
+	var uf: int = int(_preview.get("unbound_fuel", 0))
+	var pf: int = int(_preview.get("personal_fuel", 0))
+
+	var mode_col := VBoxContainer.new()
+	mode_col.name = "ForgeModeToggle"
+	mode_col.add_theme_constant_override(&"separation", 4)
+	sec_target.add_child(mode_col)
+
+	var btn_u := Button.new()
+	btn_u.name = "ModeUnbound"
+	btn_u.toggle_mode = true
+	btn_u.button_pressed = not forge_bound_mode
+	btn_u.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	btn_u.custom_minimum_size = Vector2(0, 36)
+	btn_u.text = "%s Unbound Tradeable (Default): %s LT" % ["●" if not forge_bound_mode else "○", _fmt_int(uf)]
+	_style_radio_button(btn_u, not forge_bound_mode)
+	btn_u.pressed.connect(func():
+		forge_bound_mode = false
+		_armed_confirm = {}
+		_rebuild_workbench())
+	TooltipLayer.set_tip(btn_u, {"title": "Unbound Tradeable (bound: false)", "summary": "Default mode. Resulting treasure can be sold, gifted, or delivered for quests."})
+	mode_col.add_child(btn_u)
+	_mode_unbound_btn = btn_u
+
+	var btn_p := Button.new()
+	btn_p.name = "ModePersonal"
+	btn_p.toggle_mode = true
+	btn_p.button_pressed = forge_bound_mode
+	btn_p.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	btn_p.custom_minimum_size = Vector2(0, 36)
+	btn_p.text = "%s Personal Soul-Imprint: %s LT" % ["●" if forge_bound_mode else "○", _fmt_int(pf)]
+	_style_radio_button(btn_p, forge_bound_mode)
+	btn_p.pressed.connect(func():
+		forge_bound_mode = true
+		_armed_confirm = {}
+		_rebuild_workbench())
+	TooltipLayer.set_tip(btn_p, {"title": "Personal Soul-Imprint (bound: true)", "summary": "Saves 50–65% spirit stones. Permanently binds treasure — cannot be sold, gifted, or delivered for quests."})
+	mode_col.add_child(btn_p)
+	_mode_personal_btn = btn_p
+
+	_savings_lbl = Label.new()
+	_savings_lbl.name = "PersonalSavingsLabel"
+	_savings_lbl.text = _personal_savings_text(uf - pf)
+	_savings_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_savings_lbl.add_theme_color_override(&"font_color", Illustrated.GILT)
+	_savings_lbl.add_theme_font_size_override(&"font_size", 14)
+	mode_col.add_child(_savings_lbl)
+
+	# Structural-ONLY material allocation (V_cat = 0)
+	_build_material_sections(false)
+
+
+# --- R3 Tab 2: Named Blueprints -------------------------------------------------------------------------------
+
+func _build_r3_blueprints() -> void:
+	var sec_bp: VBoxContainer = _make_section(_r3_col, "NAMED BLUEPRINTS (ĐỒ PHỔ)", true)
+	_add_search_box(sec_bp, "Search blueprints… (Ctrl+F)")
+
+	# Filter chips + Show Unknown Codex toggle
+	var chips := HFlowContainer.new()
+	chips.name = "BlueprintFilterChips"
+	chips.add_theme_constant_override(&"h_separation", 4)
+	chips.add_theme_constant_override(&"v_separation", 4)
+	sec_bp.add_child(chips)
+
+	for g in [0, 1, 2, 3]:
+		var gb := Button.new()
+		gb.name = "BpGrade_%d" % g
+		gb.text = "All Grades" if g == 0 else ("Grade %d" % g)
+		gb.toggle_mode = true
+		gb.button_pressed = (bp_grade_filter == g)
+		gb.custom_minimum_size = Vector2(0, 32)
+		_style_chip_button(gb, bp_grade_filter == g)
+		gb.pressed.connect(func():
+			bp_grade_filter = g
+			_rebuild_workbench())
+		chips.add_child(gb)
+
+	var unk_btn := Button.new()
+	unk_btn.name = "ToggleUnknownCodex"
+	unk_btn.text = "Show Unknown Codex"
+	unk_btn.toggle_mode = true
+	unk_btn.button_pressed = show_unknown_codex
+	unk_btn.custom_minimum_size = Vector2(0, 32)
+	_style_chip_button(unk_btn, show_unknown_codex)
+	unk_btn.pressed.connect(func():
+		show_unknown_codex = not show_unknown_codex
+		_rebuild_workbench())
+	TooltipLayer.set_tip(unk_btn, {"title": "Unknown Codex Silhouettes", "summary": "Show unlearned repeatable blueprints with sect/source hints."})
+	chips.add_child(unk_btn)
+
+	# Blueprint list
+	var q_fold: String = TextNorm.fold(search_text.strip_edges())
+	var bps: Array = Array(view.get("blueprints", []))
+	var known_any: bool = false
+	var shown_bp: int = 0
+	var list_box := VBoxContainer.new()
+	list_box.name = "BlueprintList"
+	list_box.add_theme_constant_override(&"separation", 4)
+	sec_bp.add_child(list_box)
+
+	for raw_bp in bps:
+		if not (raw_bp is Dictionary):
+			continue
+		var bp: Dictionary = raw_bp as Dictionary
+		var is_known: bool = bool(bp.get("known", false))
+		if is_known:
+			known_any = true
+		if not is_known and not show_unknown_codex:
+			continue
+		if bp_grade_filter > 0 and int(bp.get("grade", 0)) != bp_grade_filter:
+			continue
+		var bname: String = str(bp.get("name", bp.get("id", "")))
+		var nid: String = str(bp.get("id", ""))
+		if q_fold != "" and not TextNorm.fold(bname + " " + nid).contains(q_fold):
+			continue
+		shown_bp += 1
+		var is_sel: bool = (nid == selected_blueprint_id)
+		var b := Button.new()
+		b.name = "Blueprint_" + nid
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size = Vector2(0, 36)
+		var g_idx: int = int(bp.get("grade", 1))
+		var min_t: int = int(bp.get("min_tier", 0))
+		var src_hint: String = str(bp.get("source_hint_key", "")).replace("sect.", "Sect: ").replace("source.", "")
+		if is_known:
+			b.text = "%s%s  (G%d · Min T%d · %s)" % ["● " if is_sel else "  ", bname, g_idx, min_t, str(bp.get("element", "")).capitalize()]
+			_style_list_row_button(b, is_sel)
+		else:
+			b.text = "%s[Unknown Codex] %s  (G%d · %s)" % ["● " if is_sel else "  ", bname, g_idx, src_hint]
+			_style_list_row_button(b, is_sel)
+			b.modulate.a = 0.72
+		b.pressed.connect(func():
+			selected_blueprint_id = nid
+			var mt: int = int(bp.get("min_tier", 0))
+			if tier < mt:
+				tier = mt
+			_armed_confirm = {}
+			_rebuild_workbench())
+		TooltipLayer.set_tip(b, {
+			"title": bname,
+			"fact": "Grade %d · Min Tier %d · Min Khí Đạo Lv.%d" % [g_idx, min_t, int(bp.get("min_level", 0))],
+			"summary": "Known blueprint — ready to configure." if is_known else ("Unlearned Codex entry (%s)." % src_hint),
+		})
+		list_box.add_child(b)
+
+	if not known_any and not show_unknown_codex:
+		var emp := Label.new()
+		emp.name = "EmptyBlueprintsLabel"
+		emp.text = "No blueprints learned yet. Earn sect blueprints or browse Unknown Codex entries above."
+		emp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		emp.add_theme_color_override(&"font_color", Illustrated.INK)
+		emp.add_theme_font_size_override(&"font_size", 14)
+		list_box.add_child(emp)
+	elif shown_bp == 0:
+		var emp2 := Label.new()
+		emp2.text = "No blueprints match this filter."
+		emp2.add_theme_color_override(&"font_color", Illustrated.INK)
+		emp2.add_theme_font_size_override(&"font_size", 14)
+		list_box.add_child(emp2)
+
+	var sel_bp: Dictionary = _find_blueprint(selected_blueprint_id)
+	var bp_min_t: int = int(sel_bp.get("min_tier", 0))
+	_add_tier_selector(sec_bp, bp_min_t, int(Dictionary(view.get("crafter", {})).get("realm_index", 0)))
+
+	# Structural + Catalyst split (Tab 2 allows Element Catalyst)
+	_build_material_sections(true)
+
+
+# --- R3 Tab 3: Upgrade & Temper -------------------------------------------------------------------------------
+
+func _build_r3_upgrade() -> void:
+	var sec_up: VBoxContainer = _make_section(_r3_col, "UPGRADE & TEMPER (THĂNG GIAI & TÔI LUYỆN)", true)
+
+	# 3-way Sub-Mode Bar
+	var sub_row := HFlowContainer.new()
+	sub_row.name = "UpgradeSubModeBar"
+	sub_row.add_theme_constant_override(&"h_separation", 6)
+	sub_row.add_theme_constant_override(&"v_separation", 4)
+	sec_up.add_child(sub_row)
+	var sub_defs := [
+		[SUB_TIER_RAISE, "Tier Raise"],
+		[SUB_TEMPER_A, "Temper Affixes (Mode A)"],
+		[SUB_TEMPER_B, "Elevate Grade (Mode B)"],
+	]
+	for sd in sub_defs:
+		var sk: String = str(sd[0])
+		var sl: String = str(sd[1])
+		var b := Button.new()
+		b.name = "SubMode_" + sk
+		b.text = sl
+		b.toggle_mode = true
+		b.button_pressed = (sub_mode == sk)
+		b.custom_minimum_size = Vector2(0, 34)
+		_style_chip_button(b, sub_mode == sk)
+		b.pressed.connect(select_sub_mode.bind(sk))
+		sub_row.add_child(b)
+
+	_add_search_box(sec_up, "Search owned artifacts… (Ctrl+F)")
+
+	# Owned artifacts list (eligible first, ineligible visibly disabled/labelled with exact reason)
+	var q_fold: String = TextNorm.fold(search_text.strip_edges())
+	var arts: Array = Array(view.get("artifacts", []))
+	var list_box := VBoxContainer.new()
+	list_box.name = "UpgradeArtifactList"
+	list_box.add_theme_constant_override(&"separation", 4)
+	sec_up.add_child(list_box)
+	var any_eligible: bool = false
+	var any_shown: bool = false
+	for raw_a in arts:
+		if not (raw_a is Dictionary):
+			continue
+		var a: Dictionary = raw_a as Dictionary
+		var aname: String = str(a.get("name", a.get("item_id", "")))
+		var iid: String = str(a.get("item_id", ""))
+		if q_fold != "" and not TextNorm.fold(aname).contains(q_fold):
+			continue
+		any_shown = true
+		var elig_reason: String = _upgrade_ineligibility_reason(a)
+		var is_elig: bool = (elig_reason == "")
+		if is_elig:
+			any_eligible = true
+		var is_sel: bool = (iid == selected_artifact_id)
+		var b := Button.new()
+		b.name = "Artifact_" + iid
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size = Vector2(0, 38)
+		var g_idx: int = clampi(int(a.get("grade", 0)), 0, GRADE_WORDS.size() - 1)
+		var tag_s: String = "T%d %s" % [int(a.get("tier", 0)), GRADE_WORDS[g_idx]]
+		if bool(a.get("is_natal", false)):
+			tag_s += " · Natal"
+		if is_elig:
+			b.text = "%s%s  (%s)" % ["● " if is_sel else "  ", aname, tag_s]
+			_style_list_row_button(b, is_sel)
+		else:
+			b.text = "  %s  (%s) — %s" % [aname, tag_s, elig_reason]
+			b.disabled = true
+			_style_disabled_button(b)
+		b.pressed.connect(func():
+			selected_artifact_id = iid
+			locked_affix_id = ""
+			_armed_confirm = {}
+			_rebuild_workbench())
+		TooltipLayer.set_tip(b, {
+			"title": aname,
+			"fact": "%s · ATK %d · DEF %d" % [tag_s, int(a.get("attack", 0)), int(a.get("defense", 0))],
+			"summary": "Eligible for %s." % sub_mode if is_elig else elig_reason,
+		})
+		list_box.add_child(b)
+
+	if not any_shown or not any_eligible:
+		var emp := Label.new()
+		emp.name = "NoEligibleArtifactsLabel"
+		emp.text = "No eligible artifacts for %s." % _sub_mode_title()
+		emp.add_theme_color_override(&"font_color", Illustrated.INK)
+		emp.add_theme_font_size_override(&"font_size", 14)
+		list_box.add_child(emp)
+
+	# Tier Raise ONLY: always-visible Self vs Master Refiner Commission toggle (W4 gates)
+	if sub_mode == SUB_TIER_RAISE:
+		_build_commission_toggle(sec_up)
+
+	# Tier Raise splits Structural + Catalyst; Modes A & B are strictly Structural-only (V_cat = 0)
+	_build_material_sections(sub_mode == SUB_TIER_RAISE)
+
+
+func _build_commission_toggle(parent: Control) -> void:
+	var seat: Dictionary = Dictionary(view.get("seat", {}))
+	var art: Dictionary = _find_artifact(selected_artifact_id)
+	var comm_reason: String = _commission_disable_reason(seat, art)
+	var comm_disabled: bool = (comm_reason != "")
+	if comm_disabled:
+		use_commission = false
+
+	var hdr := Label.new()
+	hdr.text = "Tier Raise Method (Self vs. Master Refiner Commission):"
+	hdr.theme_type_variation = &"RowLabel"
+	hdr.add_theme_color_override(&"font_color", Illustrated.INK)
+	hdr.add_theme_font_size_override(&"font_size", 14)
+	parent.add_child(hdr)
+
+	var box := VBoxContainer.new()
+	box.name = "SelfVsCommissionToggle"
+	box.add_theme_constant_override(&"separation", 4)
+	parent.add_child(box)
+
+	var self_btn := Button.new()
+	self_btn.name = "TogglePersonalTierRaise"
+	self_btn.toggle_mode = true
+	self_btn.button_pressed = not use_commission
+	self_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	self_btn.custom_minimum_size = Vector2(0, 36)
+	self_btn.text = "%s Personal Tier Raise (own stats & furnace; awards XP)" % ("●" if not use_commission else "○")
+	_style_radio_button(self_btn, not use_commission)
+	self_btn.pressed.connect(func():
+		use_commission = false
+		_armed_confirm = {}
+		_rebuild_workbench())
+	TooltipLayer.set_tip(self_btn, {"title": "Personal Tier Raise", "summary": "Always available regardless of seat embargo or hostility."})
+	box.add_child(self_btn)
+
+	var comm_btn := Button.new()
+	comm_btn.name = "ToggleMasterCommission"
+	comm_btn.toggle_mode = true
+	comm_btn.button_pressed = use_commission
+	comm_btn.disabled = comm_disabled
+	comm_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	comm_btn.custom_minimum_size = Vector2(0, 36)
+	if comm_disabled:
+		comm_btn.text = "○ Master Refiner Commission — %s" % comm_reason
+		_style_disabled_button(comm_btn)
+	else:
+		comm_btn.text = "%s Master Refiner Commission (Luyện khí phòng Lv.%d · Max T%d · 0 XP · 1.5× cost)" % [
+			"●" if use_commission else "○",
+			int(seat.get("forge_level", 0)),
+			int(seat.get("seat_max_tier", 0)),
+		]
+		_style_radio_button(comm_btn, use_commission)
+	comm_btn.accessibility_name = comm_btn.text
+	comm_btn.pressed.connect(func():
+		if not comm_disabled:
+			use_commission = true
+			_armed_confirm = {}
+			_rebuild_workbench())
+	TooltipLayer.set_tip(comm_btn, {
+		"title": "Master Refiner Commission",
+		"fact": "Available" if not comm_disabled else "Unavailable",
+		"summary": comm_reason if comm_disabled else "Resident master raises the artifact (+1 tier). Routes 1.0× burn_craft + 0.5× refining_commission fee; awards 0 XP.",
+	})
+	box.add_child(comm_btn)
+
+
+# --- R3 Tab 4: Natal Bond -------------------------------------------------------------------------------------
+
+func _build_r3_natal() -> void:
+	var sec_nat: VBoxContainer = _make_section(_r3_col, "EQUIPPED ARTIFACT CANDIDATES", true)
+	var arts: Array = Array(view.get("artifacts", []))
+	var equipped_arts: Array = []
+	for raw_a in arts:
+		if raw_a is Dictionary and bool((raw_a as Dictionary).get("equipped", false)):
+			equipped_arts.append(raw_a)
+	if equipped_arts.is_empty():
+		var emp := Label.new()
+		emp.name = "NoEquippedForNatal"
+		emp.text = "No equipped artifacts available to attune. Equip a combat artifact in Inventory first."
+		emp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		emp.add_theme_color_override(&"font_color", Illustrated.INK)
+		emp.add_theme_font_size_override(&"font_size", 14)
+		sec_nat.add_child(emp)
+		return
+
+	for raw_a in equipped_arts:
+		var a: Dictionary = raw_a as Dictionary
+		var iid: String = str(a.get("item_id", ""))
+		var aname: String = str(a.get("name", iid))
+		var active_sl: String = str(a.get("active_slot", ""))
+		var is_natal: bool = bool(a.get("is_natal", false))
+		var is_zero: bool = bool(a.get("is_zero_stat", false))
+		var can_nat: bool = bool(a.get("can_attune_natal", false))
+		var why: String = ""
+		if is_natal:
+			why = "Already attuned as Natal Treasure"
+		elif is_zero:
+			why = "Jewellery (0/0) cannot be Natal-attuned"
+		elif active_sl == "":
+			why = "Unslotted — equip in an active slot"
+		elif not can_nat:
+			why = "Ineligible for Natal attunement"
+		var is_sel: bool = (iid == selected_natal_id)
+		var b := Button.new()
+		b.name = "NatalCand_" + iid
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size = Vector2(0, 38)
+		var slot_lbl: String = active_sl.capitalize() if active_sl != "" else "Unslotted"
+		if why == "":
+			b.text = "%s%s  [%s · ATK %d · DEF %d]" % ["● " if is_sel else "  ", aname, slot_lbl, int(a.get("attack", 0)), int(a.get("defense", 0))]
+			_style_list_row_button(b, is_sel)
+		else:
+			b.text = "  %s  [%s] — %s" % [aname, slot_lbl, why]
+			b.disabled = true
+			_style_disabled_button(b)
+		b.pressed.connect(func():
+			selected_natal_id = iid
+			_armed_confirm = {}
+			_rebuild_workbench())
+		TooltipLayer.set_tip(b, {
+			"title": aname,
+			"fact": "Slot: %s" % slot_lbl,
+			"summary": "Select to attune as Natal Treasure (1 season, 0 fuel, 0 RNG)." if why == "" else why,
+		})
+		sec_nat.add_child(b)
+
+
+# --- Material Sections (Structural + optional Catalyst split) -------------------------------------------------
+
+func _build_material_sections(allow_catalyst: bool) -> void:
+	var min_r: int = int(_preview.get("min_rarity", 1))
+	var v_struct: int = int(_preview.get("v_struct", 0))
+	var v_req: int = int(_preview.get("v_req", 0))
+	var rho: float = float(_preview.get("rho", 0.0))
+
+	var sec_struct: VBoxContainer = _make_section(_r3_col, "STRUCTURAL MATERIALS (RARITY ≥ %d)" % min_r, true)
+	sec_struct.name = "StructuralMaterialsSection"
+
+	var top_row := HFlowContainer.new()
+	top_row.add_theme_constant_override(&"h_separation", 8)
+	top_row.add_theme_constant_override(&"v_separation", 4)
+	sec_struct.add_child(top_row)
+
+	_v_struct_summary = Label.new()
+	_v_struct_summary.name = "VStructSummary"
+	_v_struct_summary.text = "V_struct: %d / %d  (ρ = %.2f×)" % [v_struct, v_req, rho]
+	_v_struct_summary.theme_type_variation = &"RowLabel"
+	_v_struct_summary.add_theme_color_override(&"font_color", Illustrated.INK)
+	_v_struct_summary.add_theme_font_size_override(&"font_size", 16)
+	top_row.add_child(_v_struct_summary)
+
+	var all_mats: Array = Array(view.get("materials", []))
+	var struct_mats: Array = []
+	var cat_mats: Array = []
+	for raw_m in all_mats:
+		if not (raw_m is Dictionary):
+			continue
+		var m: Dictionary = raw_m as Dictionary
+		if not bool(m.get("eligible", true)) or int(m.get("qty", 0)) <= 0:
+			continue
+		if int(m.get("rarity", 0)) >= min_r:
+			struct_mats.append(m)
+		elif allow_catalyst and int(m.get("rarity", 0)) >= 1:
+			cat_mats.append(m)
+
+	var auto_btn := Button.new()
+	auto_btn.name = "AutoFillButton"
+	auto_btn.text = "Auto-Fill (X)"
+	auto_btn.custom_minimum_size = Vector2(0, 34)
+	auto_btn.disabled = struct_mats.is_empty()
+	if auto_btn.disabled:
+		_style_disabled_button(auto_btn)
+	auto_btn.pressed.connect(run_autofill)
+	TooltipLayer.set_tip(auto_btn, {"title": "Auto-Fill (Min Overshoot)", "summary": "Deterministically picks lowest qualifying rarity materials to meet V_req with minimal overshoot (Gamepad X)."})
+	top_row.add_child(auto_btn)
+
+	var clear_btn := Button.new()
+	clear_btn.name = "ClearMaterialsButton"
+	clear_btn.text = "Clear All"
+	clear_btn.custom_minimum_size = Vector2(0, 34)
+	clear_btn.pressed.connect(clear_materials)
+	top_row.add_child(clear_btn)
+
+	if struct_mats.is_empty():
+		var emp := PanelContainer.new()
+		emp.name = "EmptyMaterialsCard"
+		emp.add_theme_stylebox_override(&"panel", Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 6.0, 2))
+		var el := Label.new()
+		el.text = "No qualifying materials (need rarity ≥ %d). Visit a market or explore resource sites." % min_r
+		el.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		el.add_theme_color_override(&"font_color", Illustrated.INK)
+		el.add_theme_font_size_override(&"font_size", 14)
+		emp.add_child(el)
+		sec_struct.add_child(emp)
+	else:
+		for m in struct_mats:
+			_add_material_stepper_row(sec_struct, m as Dictionary, false)
+
+	# Catalyst sub-section strictly on Tab 2 (Blueprints) and Tab 3 Tier Raise ONLY
+	if allow_catalyst:
+		var sec_cat: VBoxContainer = _make_section(_r3_col, "ELEMENT CATALYST (V_CAT · RARITY ≥ 1)", true)
+		sec_cat.name = "CatalystMaterialsSection"
+		_v_cat_summary = Label.new()
+		_v_cat_summary.name = "VCatSummary"
+		_v_cat_summary.text = "Catalyst V_cat: %d (element only — never pads V_struct or origin_market)" % int(_preview.get("v_cat", 0))
+		_v_cat_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_v_cat_summary.add_theme_color_override(&"font_color", Illustrated.INK)
+		_v_cat_summary.add_theme_font_size_override(&"font_size", 14)
+		sec_cat.add_child(_v_cat_summary)
+		if cat_mats.is_empty():
+			var ce := Label.new()
+			ce.text = "No lower-rarity catalyst stacks owned (qualifying structural stacks above also satisfy element catalysts)."
+			ce.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			ce.add_theme_color_override(&"font_color", Illustrated.INK)
+			ce.add_theme_font_size_override(&"font_size", 14)
+			sec_cat.add_child(ce)
+		else:
+			for cm in cat_mats:
+				_add_material_stepper_row(sec_cat, cm as Dictionary, true)
+
+
+func _add_material_stepper_row(parent: Control, m: Dictionary, is_catalyst: bool) -> void:
+	var iid: String = str(m.get("item_id", ""))
+	var mname: String = str(m.get("name", iid))
+	var rar: int = int(m.get("rarity", 1))
+	var elem: String = str(m.get("element", ""))
+	var bv: int = int(m.get("base_value", 1))
+	var owned: int = int(m.get("qty", 0))
+	var origin: String = str(m.get("origin_market", ""))
+	var sel: int = int(selected_mats.get(iid, 0))
+
+	var card := PanelContainer.new()
+	card.name = ("CatMatRow_" if is_catalyst else "MatRow_") + iid
+	card.add_theme_stylebox_override(&"panel", Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 6.0, 2))
+	card.focus_mode = Control.FOCUS_ALL
+	card.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventKey and ev.is_pressed() and not ev.is_echo():
+			var kc: Key = (ev as InputEventKey).physical_keycode
+			if kc == KEY_LEFT:
+				step_material(iid, -1)
+				card.accept_event()
+			elif kc == KEY_RIGHT:
+				step_material(iid, 1)
+				card.accept_event())
+	parent.add_child(card)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override(&"separation", 4)
+	card.add_child(vbox)
+
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override(&"separation", 8)
+	vbox.add_child(top)
+	top.add_child(_make_icon_frame(str(m.get("icon_path", "")), 44.0, rar, true))
+
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_theme_constant_override(&"separation", 2)
+	top.add_child(info)
+
+	var hline := HFlowContainer.new()
+	hline.add_theme_constant_override(&"h_separation", 6)
+	hline.add_theme_constant_override(&"v_separation", 2)
+	info.add_child(hline)
+
+	var nl := Label.new()
+	nl.text = "%s (R%d · V%d)" % [mname, rar, bv]
+	nl.theme_type_variation = &"RowLabel"
+	nl.add_theme_color_override(&"font_color", Illustrated.INK)
+	nl.add_theme_font_size_override(&"font_size", 15)
+	hline.add_child(nl)
+	if elem != "":
+		hline.add_child(make_element_chip(elem, true))
+
+	var meta_lbl := Label.new()
+	meta_lbl.name = "OriginLabel_" + iid
+	meta_lbl.text = "Origin: %s · %s" % [origin if origin != "" else "Local", "Catalyst" if is_catalyst else str(m.get("resource_kind", "ore")).capitalize()]
+	meta_lbl.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.82))
+	meta_lbl.add_theme_font_size_override(&"font_size", 14)
+	info.add_child(meta_lbl)
+
+	var qlbl := Label.new()
+	qlbl.name = "QtyLabel_" + iid
+	qlbl.text = "Owned: %d · Selected: %d (V=%d)" % [owned, sel, sel * bv]
+	qlbl.add_theme_color_override(&"font_color", Illustrated.INK)
+	qlbl.add_theme_font_size_override(&"font_size", 14)
+	info.add_child(qlbl)
+	_mat_qty_labels[iid] = qlbl
+
+	# Bulk stepper buttons: -5 / -1 / +1 / +5 / +10 / Fill / Clear (>= 32x32 layout px)
+	var srow := HFlowContainer.new()
+	srow.name = "Steppers_" + iid
+	srow.add_theme_constant_override(&"h_separation", 4)
+	srow.add_theme_constant_override(&"v_separation", 4)
+	vbox.add_child(srow)
+
+	var step_specs: Array = [
+		["m5", "−5", -5, -1],
+		["m1", "−1", -1, -1],
+		["p1", "+1", 1, -1],
+		["p5", "+5", 5, -1],
+		["p10", "+10", 10, -1],
+		["fill", "Fill", 0, owned],
+		["clr", "Clear", 0, 0],
+	]
+	for sp in step_specs:
+		var skey: String = str(sp[0])
+		var stxt: String = str(sp[1])
+		var dlt: int = int(sp[2])
+		var ex: int = int(sp[3])
+		var sb := Button.new()
+		sb.name = "Step_%s_%s" % [iid, skey]
+		sb.text = stxt
+		sb.custom_minimum_size = Vector2(36 if skey.length() <= 3 else 48, 32)
+		sb.accessibility_name = "%s %s" % [mname, stxt]
+		sb.pressed.connect(func():
+			var eff_d: int = dlt
+			if Input.is_key_pressed(KEY_SHIFT) and (skey == "p1" or skey == "m1"):
+				eff_d = dlt * 5
+			step_material(iid, eff_d, ex))
+		srow.add_child(sb)
+
+
+# --- R4 Live Pillar 2 Preview Column --------------------------------------------------------------------------
+
+func _rebuild_r4_preview() -> void:
+	if _r4_col == null or not is_instance_valid(_r4_col):
+		return
+	_r4_headings.clear()
+	for ch in _r4_col.get_children():
+		_r4_col.remove_child(ch)
+		ch.queue_free()
+
+	if tab_idx == TAB_NATAL:
+		_build_r4_natal()
+		return
+
+	var sec_prev: VBoxContainer = _make_section(_r4_col, "PILLAR 2 LIVE PREVIEW", false)
+	sec_prev.name = "Pillar2PreviewSection"
+
+	# 1. Target summary & Formula I origin_market (Tabs 1 & 2)
+	var target_title: String = _preview_target_title()
+	var tl := Label.new()
+	tl.name = "PreviewTargetTitle"
+	tl.text = target_title
+	tl.theme_type_variation = &"HeadingLabel"
+	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tl.add_theme_color_override(&"font_color", Illustrated.INK)
+	sec_prev.add_child(tl)
+
+	if tab_idx == TAB_FORGE or tab_idx == TAB_BLUEPRINTS:
+		var om: String = str(_preview.get("origin_market", ""))
+		var om_lbl := Label.new()
+		om_lbl.name = "OriginMarketPreview"
+		om_lbl.text = "Origin Market (Formula I): %s" % (om if om != "" else "Local (from V_struct)")
+		om_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
+		om_lbl.add_theme_font_size_override(&"font_size", 14)
+		TooltipLayer.set_tip(om_lbl, {"title": "Origin Market (Formula I)", "summary": "Computed strictly from structural materials (V_struct); catalysts never alter origin_market."})
+		sec_prev.add_child(om_lbl)
+
+	# Tab 3 Safe-Failure Shield Banner
+	if tab_idx == TAB_UPGRADE:
+		var safe_box := PanelContainer.new()
+		safe_box.name = "SafeFailureBanner"
+		safe_box.add_theme_stylebox_override(&"panel", Illustrated.recess(SAFE_SHIELD_BG, SAFE_SHIELD_INK, 1, 6.0, 3))
+		var safe_lbl := Label.new()
+		safe_lbl.text = "Original treasure safe on failure — tier, grade, equip state, bound state, and Natal seasons are preserved."
+		safe_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		safe_lbl.add_theme_color_override(&"font_color", SAFE_SHIELD_INK)
+		safe_lbl.add_theme_font_size_override(&"font_size", 14)
+		safe_box.add_child(safe_lbl)
+		sec_prev.add_child(safe_box)
+
+		var bind_lbl := Label.new()
+		bind_lbl.name = "UpgradeBindingNotice"
+		if sub_mode == SUB_TEMPER_A:
+			bind_lbl.text = "Binding: Does not soul-bind (preserves current bound state)."
+		else:
+			bind_lbl.text = "Binding: Bind-on-Reforge (sets permanent bound: true on success)."
+		bind_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		bind_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
+		bind_lbl.add_theme_font_size_override(&"font_size", 14)
+		sec_prev.add_child(bind_lbl)
+
+	# Element & Persistent Inline Tie-Break / Multi-Variant Convergence radios (Tab 1)
+	var elem_id: String = str(_preview.get("element", ""))
+	if elem_id != "":
+		var erow := HBoxContainer.new()
+		erow.add_theme_constant_override(&"separation", 8)
+		var el_pre := Label.new()
+		el_pre.text = "Element:"
+		el_pre.add_theme_color_override(&"font_color", Illustrated.INK)
+		el_pre.add_theme_font_size_override(&"font_size", 16)
+		erow.add_child(el_pre)
+		erow.add_child(make_element_chip(elem_id, true))
+		sec_prev.add_child(erow)
+
+	if tab_idx == TAB_FORGE:
+		_build_inline_tiebreak_and_variant_radios(sec_prev)
+
+	# 2. Success Chance + Breakdown TooltipLayer link
+	var p_ref: float = float(_preview.get("p_refine", 0.0)) * 100.0
+	var rho_pp: float = float(_preview.get("rho_bonus_pp", 0.0))
+	var odds_row := HFlowContainer.new()
+	odds_row.name = "SuccessOddsRow"
+	odds_row.add_theme_constant_override(&"h_separation", 8)
+	odds_row.add_theme_constant_override(&"v_separation", 3)
+	sec_prev.add_child(odds_row)
+
+	var odds_lbl := Label.new()
+	odds_lbl.name = "SuccessOddsLabel"
+	odds_lbl.text = "SUCCESS CHANCE: %.1f%%" % p_ref
+	odds_lbl.theme_type_variation = &"HeadingLabel"
+	odds_lbl.focus_mode = Control.FOCUS_ALL
+	odds_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
+	var bd_dict: Dictionary = Dictionary(_preview.get("p_breakdown", {}))
+	var bd_lines: Array = format_breakdown_steps(bd_dict)
+	var odds_tip := {
+		"id": "refining_p_refine",
+		"title": "Success Chance Breakdown",
+		"fact": "%.1f%%" % p_ref,
+		"summary": "Bounded 5.0%%–95.0%%. Surplus ratio bonus: +%.1f pp." % rho_pp,
+		"lines": bd_lines,
+	}
+	TooltipLayer.set_tip(odds_lbl, odds_tip)
+	odds_row.add_child(odds_lbl)
+
+	var bd_hint := Label.new()
+	bd_hint.text = "(hover / Q: Breakdown · +%s pp from ρ)" % _fmt_clean(rho_pp)
+	bd_hint.focus_mode = Control.FOCUS_ALL
+	bd_hint.add_theme_color_override(&"font_color", Illustrated.GILT)
+	bd_hint.add_theme_font_size_override(&"font_size", 14)
+	TooltipLayer.set_tip(bd_hint, odds_tip)
+	odds_row.add_child(bd_hint)
+
+	sec_prev.add_child(Illustrated.gauge(clampf(p_ref / 100.0, 0.0, 1.0), SAFE_SHIELD_INK if p_ref >= 60.0 else Illustrated.GILT, 12.0))
+
+	if tab_idx == TAB_FORGE or tab_idx == TAB_BLUEPRINTS:
+		var fail_note := Label.new()
+		fail_note.text = "Failure consumes materials and fuel (Cracked Billet)."
+		fail_note.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.8))
+		fail_note.add_theme_font_size_override(&"font_size", 14)
+		sec_prev.add_child(fail_note)
+
+	# 3. Grade Odds Segmented Bar (Tab 1) OR Before/After Diff & Mode A Lock (Tab 3) OR Blueprint Note (Tab 2)
+	if tab_idx == TAB_FORGE:
+		_build_grade_odds_bar(sec_prev)
+	elif tab_idx == TAB_BLUEPRINTS:
+		var crit_off := Label.new()
+		crit_off.name = "BlueprintCritDisabled"
+		crit_off.text = "Khí Vận crit disabled on named blueprints · Bind-on-Forge (bound: true)."
+		crit_off.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		crit_off.add_theme_color_override(&"font_color", Illustrated.INK)
+		crit_off.add_theme_font_size_override(&"font_size", 14)
+		sec_prev.add_child(crit_off)
+	elif tab_idx == TAB_UPGRADE:
+		_build_upgrade_diff_and_locks(sec_prev)
+
+	# 4. F4 Affix Weight Bias (Tab 1 & Tab 3 Modes A/B)
+	if tab_idx == TAB_FORGE or (tab_idx == TAB_UPGRADE and sub_mode in [SUB_TEMPER_A, SUB_TEMPER_B]):
+		_build_affix_bias_section()
+
+	# 5. Itemized Fuel & XP Ledger
+	_build_fuel_section()
+
+	# 6. Advisories strip (0/0 jewellery T3/T4, ρ >= 2.0, Personal Bind, etc.)
+	_build_advisories_section()
+
+
+func _build_inline_tiebreak_and_variant_radios(parent: Control) -> void:
+	var tied: Array = Array(_preview.get("tied_elems", []))
+	if tied.size() >= 2:
+		var tb_panel := PanelContainer.new()
+		tb_panel.name = "TieBreakRadioPanel"
+		tb_panel.add_theme_stylebox_override(&"panel", Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 6.0, 2))
+		parent.add_child(tb_panel)
+		var tb_col := VBoxContainer.new()
+		tb_col.add_theme_constant_override(&"separation", 4)
+		tb_panel.add_child(tb_col)
+		var h := Label.new()
+		h.text = "Element Tie-Break (persistent inline radio — default Kim→Mộc→Thủy→Hỏa→Thổ):"
+		h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		h.theme_type_variation = &"RowLabel"
+		h.add_theme_color_override(&"font_color", Illustrated.INK)
+		h.add_theme_font_size_override(&"font_size", 14)
+		tb_col.add_child(h)
+		var rflow := HFlowContainer.new()
+		rflow.add_theme_constant_override(&"h_separation", 6)
+		rflow.add_theme_constant_override(&"v_separation", 4)
+		tb_col.add_child(rflow)
+		var chosen_tb: String = tie_break_elem if tied.has(tie_break_elem) else str(tied[0])
+		for el in tied:
+			var es: String = str(el)
+			var b := Button.new()
+			b.name = "TieBreak_" + es
+			b.toggle_mode = true
+			b.button_pressed = (chosen_tb == es)
+			b.custom_minimum_size = Vector2(0, 32)
+			var m_lbl: String = str(Dictionary(ELEMENT_META.get(es, {})).get("label", es))
+			b.text = "%s %s" % ["●" if chosen_tb == es else "○", m_lbl]
+			_style_radio_button(b, chosen_tb == es)
+			b.pressed.connect(func():
+				tie_break_elem = es
+				_update_preview_only())
+			rflow.add_child(b)
+
+	var variants: Array = Array(_preview.get("eligible_variants", []))
+	if not variants.is_empty():
+		var vp := PanelContainer.new()
+		vp.name = "VariantConvergencePanel"
+		vp.add_theme_stylebox_override(&"panel", Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 6.0, 2))
+		parent.add_child(vp)
+		var vcol := VBoxContainer.new()
+		vcol.add_theme_constant_override(&"separation", 4)
+		vp.add_child(vcol)
+		var vh := Label.new()
+		vh.text = "Multi-Variant Convergence (persistent inline radio):"
+		vh.theme_type_variation = &"RowLabel"
+		vh.add_theme_color_override(&"font_color", Illustrated.INK)
+		vh.add_theme_font_size_override(&"font_size", 14)
+		vcol.add_child(vh)
+		var vflow := HFlowContainer.new()
+		vflow.add_theme_constant_override(&"h_separation", 6)
+		vflow.add_theme_constant_override(&"v_separation", 4)
+		vcol.add_child(vflow)
+
+		var base_el: String = str(_preview.get("base_elem", ""))
+		var base_lbl: String = str(Dictionary(ELEMENT_META.get(base_el, {})).get("label", base_el if base_el != "" else "Base"))
+		var cur_v: String = variant_elem if variants.has(variant_elem) else ""
+		var base_btn := Button.new()
+		base_btn.name = "Variant_base"
+		base_btn.toggle_mode = true
+		base_btn.button_pressed = (cur_v == "")
+		base_btn.custom_minimum_size = Vector2(0, 32)
+		base_btn.text = "%s Base Element (%s)" % ["●" if cur_v == "" else "○", base_lbl]
+		_style_radio_button(base_btn, cur_v == "")
+		base_btn.pressed.connect(func():
+			variant_elem = ""
+			_update_preview_only())
+		vflow.add_child(base_btn)
+
+		for vel in variants:
+			var vs: String = str(vel)
+			var vmeta: Dictionary = ELEMENT_META.get(vs, {"label": vs.capitalize()})
+			var vb := Button.new()
+			vb.name = "Variant_" + vs
+			vb.toggle_mode = true
+			vb.button_pressed = (cur_v == vs)
+			vb.custom_minimum_size = Vector2(0, 32)
+			vb.text = "%s %s" % ["●" if cur_v == vs else "○", str(vmeta.get("label", vs))]
+			_style_radio_button(vb, cur_v == vs)
+			vb.pressed.connect(func():
+				variant_elem = vs
+				_update_preview_only())
+			vflow.add_child(vb)
+		if cur_v == "phong":
+			var pnote := Label.new()
+			pnote.name = "PhongAffinityNote"
+			pnote.text = "Phong (Wind) convergence: 1.0× nguyen_to element affinity weight."
+			pnote.add_theme_color_override(&"font_color", Illustrated.INK)
+			pnote.add_theme_font_size_override(&"font_size", 14)
+			vcol.add_child(pnote)
+
+
+func _build_grade_odds_bar(parent: Control) -> void:
+	var cap: int = clampi(int(_preview.get("grade_cap", 0)), 0, 4)
+	var probs: Array = Array(_preview.get("grade_probs", [0.0, 0.0, 0.0, 0.0, 0.0]))
+	var p_crit: float = float(_preview.get("p_crit", 0.0)) * 100.0
+	var scarred: bool = bool(Dictionary(view.get("crafter", {})).get("has_forge_scarred", false))
+
+	var ghead := Label.new()
+	ghead.name = "GradeOddsHeader"
+	ghead.text = "GRADE ODDS (Cap: %s phẩm%s):" % [GRADE_WORDS[cap], " · Forge-Scarred ↑ Hạ floor" if scarred else ""]
+	ghead.theme_type_variation = &"RowLabel"
+	ghead.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ghead.add_theme_color_override(&"font_color", Illustrated.INK)
+	ghead.add_theme_font_size_override(&"font_size", 14)
+	parent.add_child(ghead)
+
+	# Segmented odds bar
+	var bar_frame := PanelContainer.new()
+	bar_frame.name = "GradeOddsBar"
+	bar_frame.add_theme_stylebox_override(&"panel", Illustrated.recess(Color("#2B2118"), Illustrated.BRASS_DIM, 1, 2.0, 2))
+	bar_frame.custom_minimum_size = Vector2(0, 20)
+	parent.add_child(bar_frame)
+
+	var seg_row := HBoxContainer.new()
+	seg_row.add_theme_constant_override(&"separation", 1)
+	bar_frame.add_child(seg_row)
+	for i in 5:
+		var pv: float = float(probs[i]) if i < probs.size() else 0.0
+		if pv > 0.0001:
+			var seg := ColorRect.new()
+			seg.name = "GradeSeg_%d" % i
+			seg.color = GRADE_BAR_COLORS[i]
+			seg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			seg.size_flags_stretch_ratio = pv
+			seg.custom_minimum_size = Vector2(4, 16)
+			TooltipLayer.set_tip(seg, {"title": "%s phẩm" % GRADE_WORDS[i], "fact": "%.1f%%" % (pv * 100.0)})
+			seg_row.add_child(seg)
+		if i == cap and cap < 4:
+			var cap_mark := ColorRect.new()
+			cap_mark.name = "GradeCapMarker"
+			cap_mark.color = Color("#F4F1E8")
+			cap_mark.custom_minimum_size = Vector2(3, 16)
+			TooltipLayer.set_tip(cap_mark, {"title": "Grade Cap", "summary": "Max rollable grade here is %s phẩm." % GRADE_WORDS[cap]})
+			seg_row.add_child(cap_mark)
+
+	# Printed colourblind-safe rarity words + exact percentages + Cap marker + Khí Vận crit
+	var leg := HFlowContainer.new()
+	leg.name = "GradeOddsLegend"
+	leg.add_theme_constant_override(&"h_separation", 10)
+	leg.add_theme_constant_override(&"v_separation", 2)
+	parent.add_child(leg)
+	for i in 5:
+		var pv: float = float(probs[i]) if i < probs.size() else 0.0
+		var l := Label.new()
+		var cap_s: String = " [Cap]" if i == cap else ""
+		var sc_s: String = " (↑ Hạ)" if (i == 0 and scarred) else ""
+		l.text = "%s %.1f%%%s%s" % [GRADE_WORDS[i], pv * 100.0, sc_s, cap_s]
+		l.add_theme_color_override(&"font_color", GRADE_COLORS_PAPER[i])
+		l.add_theme_font_size_override(&"font_size", 14)
+		leg.add_child(l)
+
+	var crit_lbl := Label.new()
+	crit_lbl.name = "KhiVanCritLabel"
+	crit_lbl.text = "Khí Vận Crit (+1 grade rank): %.1f%%" % p_crit
+	crit_lbl.add_theme_color_override(&"font_color", CRIT_SEAL_INK)
+	crit_lbl.add_theme_font_size_override(&"font_size", 14)
+	TooltipLayer.set_tip(crit_lbl, {"title": "Khí Vận Crit", "fact": "%.1f%%" % p_crit, "summary": "On custom forge success, may elevate grade by +1 rank up to Cực phẩm."})
+	parent.add_child(crit_lbl)
+
+
+func _build_upgrade_diff_and_locks(parent: Control) -> void:
+	var diff: Dictionary = Dictionary(_preview.get("diff", {}))
+	if not diff.is_empty():
+		var bef: Dictionary = Dictionary(diff.get("before", {}))
+		var aft: Dictionary = Dictionary(diff.get("after", {}))
+		var card := PanelContainer.new()
+		card.name = "BeforeAfterDiffCard"
+		card.add_theme_stylebox_override(&"panel", Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 6.0, 2))
+		parent.add_child(card)
+		var dc := VBoxContainer.new()
+		dc.add_theme_constant_override(&"separation", 3)
+		card.add_child(dc)
+		var dh := Label.new()
+		dh.text = "BEFORE → AFTER PREVIEW"
+		dh.theme_type_variation = &"RowLabel"
+		dh.add_theme_color_override(&"font_color", Illustrated.INK)
+		dh.add_theme_font_size_override(&"font_size", 14)
+		dc.add_child(dh)
+
+		var bt: int = int(bef.get("tier", 0))
+		var at: int = int(aft.get("tier", 0))
+		var bg: int = clampi(int(bef.get("grade", 0)), 0, 4)
+		var ag: int = clampi(int(aft.get("grade", 0)), 0, 4)
+		var batk: float = float(bef.get("attack", 0.0))
+		var aatk: float = float(aft.get("attack", 0.0))
+		var bdef: float = float(bef.get("defense", 0.0))
+		var adef: float = float(aft.get("defense", 0.0))
+		var bval: int = int(bef.get("value", 0))
+		var aval: int = int(aft.get("value", 0))
+
+		var lines_arr: Array = [
+			"Tier / Grade: T%d %s  →  T%d %s" % [bt, GRADE_WORDS[bg], at, GRADE_WORDS[ag]],
+			"ATK: %d  →  %d (%s)" % [int(batk), int(aatk), _delta_text(aatk - batk)],
+			"DEF: %d  →  %d (%s)" % [int(bdef), int(adef), _delta_text(adef - bdef)],
+			"Value: %s LT  →  %s LT (%s)" % [_fmt_int(bval), _fmt_int(aval), _delta_text(float(aval - bval))],
+		]
+		for ln in lines_arr:
+			var l := Label.new()
+			l.text = str(ln)
+			l.add_theme_color_override(&"font_color", Illustrated.INK)
+			l.add_theme_font_size_override(&"font_size", 14)
+			dc.add_child(l)
+
+	if sub_mode == SUB_TEMPER_B:
+		var cap_b: int = clampi(int(_preview.get("grade_cap", 0)), 0, 4)
+		var bnote := Label.new()
+		bnote.name = "ModeBNote"
+		bnote.text = "Elevate Grade Cap: %s phẩm · Khí Vận crit disabled on Elevate Grade." % GRADE_WORDS[cap_b]
+		bnote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		bnote.add_theme_color_override(&"font_color", Illustrated.INK)
+		bnote.add_theme_font_size_override(&"font_size", 14)
+		parent.add_child(bnote)
+
+	# Mode A: 1-Affix Lock radio group (disabled when affixes.size() <= 1; 2.0x vs 1.0x Forge-Scarred free lock)
+	if sub_mode == SUB_TEMPER_A:
+		var art: Dictionary = _find_artifact(selected_artifact_id)
+		var affixes: Array = Array(art.get("affixes", []))
+		var scarred: bool = bool(Dictionary(view.get("crafter", {})).get("has_forge_scarred", false))
+		var can_lock: bool = affixes.size() >= 2
+		if not can_lock:
+			locked_affix_id = ""
+		var lp := PanelContainer.new()
+		lp.name = "ModeALockPanel"
+		lp.add_theme_stylebox_override(&"panel", Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 6.0, 2))
+		parent.add_child(lp)
+		var lcol := VBoxContainer.new()
+		lcol.add_theme_constant_override(&"separation", 4)
+		lp.add_child(lcol)
+		var lhead := HFlowContainer.new()
+		lhead.add_theme_constant_override(&"h_separation", 6)
+		lcol.add_child(lhead)
+		var lh := Label.new()
+		lh.text = "Mode A — 1-Affix Lock (%s):" % ("Free Lock — Forge-Scarred 1.0× fuel" if scarred else "2.0× fuel when locking 1 affix")
+		lh.theme_type_variation = &"RowLabel"
+		lh.add_theme_color_override(&"font_color", Illustrated.INK)
+		lh.add_theme_font_size_override(&"font_size", 14)
+		lhead.add_child(lh)
+		if scarred:
+			var fbadge := _make_dark_badge("Free Lock (1.0×)", Illustrated.BRASS)
+			fbadge.name = "ForgeScarredFreeLockBadge"
+			lhead.add_child(fbadge)
+		if not can_lock:
+			var dis_l := Label.new()
+			dis_l.name = "ModeALockDisabledNote"
+			dis_l.text = "Lock disabled — requires at least 2 affixes on the treasure."
+			dis_l.add_theme_color_override(&"font_color", DISABLED_TEXT)
+			dis_l.add_theme_font_size_override(&"font_size", 14)
+			lcol.add_child(dis_l)
+		else:
+			var none_btn := Button.new()
+			none_btn.name = "LockAffix_none"
+			none_btn.toggle_mode = true
+			none_btn.button_pressed = (locked_affix_id == "")
+			none_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			none_btn.custom_minimum_size = Vector2(0, 32)
+			none_btn.text = "%s No Lock (1.0× fuel)" % ("●" if locked_affix_id == "" else "○")
+			_style_radio_button(none_btn, locked_affix_id == "")
+			none_btn.pressed.connect(func():
+				locked_affix_id = ""
+				_update_preview_only())
+			lcol.add_child(none_btn)
+			for raw_af in affixes:
+				if not (raw_af is Dictionary):
+					continue
+				var af: Dictionary = raw_af as Dictionary
+				var aid: String = str(af.get("id", af.get("stat", "")))
+				var albl: String = str(af.get("name", aid))
+				var is_lk: bool = (locked_affix_id == aid)
+				var ab := Button.new()
+				ab.name = "LockAffix_" + aid
+				ab.toggle_mode = true
+				ab.button_pressed = is_lk
+				ab.alignment = HORIZONTAL_ALIGNMENT_LEFT
+				ab.custom_minimum_size = Vector2(0, 32)
+				ab.text = "%s Lock: %s (%s)" % ["●" if is_lk else "○", albl, "Free 1.0×" if scarred else "2.0× fuel"]
+				_style_radio_button(ab, is_lk)
+				ab.pressed.connect(func():
+					locked_affix_id = aid
+					_update_preview_only())
+				lcol.add_child(ab)
+
+
+func _build_affix_bias_section() -> void:
+	var sec_bias: VBoxContainer = _make_section(_r4_col, "AFFIX WEIGHT BIAS (F4 · ACTIVE AT ≥ 25% V_STRUCT)", false)
+	sec_bias.name = "AffixBiasSection"
+	var weights: Dictionary = Dictionary(_preview.get("affix_weights", {}))
+	if weights.is_empty():
+		var el := Label.new()
+		el.text = "Allocate qualifying materials to preview F4 affix weight multipliers."
+		el.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		el.add_theme_color_override(&"font_color", Illustrated.INK)
+		el.add_theme_font_size_override(&"font_size", 14)
+		sec_bias.add_child(el)
+		return
+	var comp: bool = is_compact_layout()
+	var grid: GridContainer = Illustrated.grid(sec_bias, 1 if comp else 2, 6)
+	var keys: Array = weights.keys()
+	keys.sort()
+	var shown: int = 0
+	for k in keys:
+		var wv: float = float(weights[k])
+		if wv <= 1.001:
+			continue
+		shown += 1
+		var rl := Label.new()
+		rl.name = "Bias_" + str(k)
+		rl.text = "↑↑ %s: ×%.1f" % [str(k).replace("_", " ").capitalize(), wv]
+		rl.add_theme_color_override(&"font_color", SAFE_SHIELD_INK)
+		rl.add_theme_font_size_override(&"font_size", 14)
+		rl.focus_mode = Control.FOCUS_ALL
+		TooltipLayer.set_tip(rl, {"title": "F4 Affix Bias: %s" % str(k), "fact": "×%.1f weight" % wv, "summary": "Material element / resource share >= 25% of V_struct boosts this affix weight."})
+		grid.add_child(rl)
+	if shown == 0:
+		var nl := Label.new()
+		nl.text = "All eligible affixes at baseline 1.0× weight (no element or resource share ≥ 25% boosted)."
+		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nl.add_theme_color_override(&"font_color", Illustrated.INK)
+		nl.add_theme_font_size_override(&"font_size", 14)
+		sec_bias.add_child(nl)
+
+
+func _build_fuel_section() -> void:
+	var sec_fuel: VBoxContainer = _make_section(_r4_col, "ITEMIZED FUEL & XP", false)
+	sec_fuel.name = "ItemizedFuelSection"
+	var crafter: Dictionary = Dictionary(view.get("crafter", {}))
+	var lt_have: int = int(crafter.get("linh_thach", 0))
+	var fuel_tot: int = int(_preview.get("fuel_total", 0))
+	var fuel_burn: int = int(_preview.get("fuel_burn_craft", fuel_tot))
+	var fuel_fee: int = int(_preview.get("fuel_commission_fee", 0))
+	var payee_lbl: String = str(_preview.get("fuel_payee_label", "burn_craft"))
+	var fb: Dictionary = Dictionary(_preview.get("fuel_breakdown", {}))
+	var fcut: float = float(fb.get("fuel_cut", 0.0)) * 100.0
+	var xp_s: float = float(_preview.get("xp_success", 0.0))
+	var xp_f: float = float(_preview.get("xp_fail", 0.0))
+
+	if _current_op() == "commission":
+		_add_ink_line(sec_fuel, "Forge Fuel (1.0× burn_craft): %s LT" % _fmt_int(fuel_burn), 14)
+		_add_ink_line(sec_fuel, "Master Commission Fee (0.5× %s): %s LT" % [payee_lbl, _fmt_int(fuel_fee)], 14)
+	else:
+		_add_ink_line(sec_fuel, "Hỏa + Furnace Fuel Cut: −%.1f%%" % fcut, 14)
+
+	var after_lt: int = lt_have - fuel_tot
+	var tot_lbl := Label.new()
+	tot_lbl.name = "TotalFuelLabel"
+	tot_lbl.focus_mode = Control.FOCUS_ALL
+	tot_lbl.text = "Total Fuel: %s LT  (After: %s LT %s)" % [_fmt_int(fuel_tot), _fmt_int(after_lt), "✓" if after_lt >= 0 else "[short]"]
+	tot_lbl.theme_type_variation = &"RowLabel"
+	tot_lbl.add_theme_color_override(&"font_color", Illustrated.INK if after_lt >= 0 else Illustrated.CINNABAR)
+	tot_lbl.add_theme_font_size_override(&"font_size", 16)
+	TooltipLayer.set_tip(tot_lbl, {
+		"title": "Itemized Fuel Ledger",
+		"fact": "%s linh thạch" % _fmt_int(fuel_tot),
+		"summary": "Burned via burn_craft%s. Current purse: %s LT." % [(" + refining_commission (%s)" % payee_lbl) if fuel_fee > 0 else "", _fmt_int(lt_have)],
+	})
+	sec_fuel.add_child(tot_lbl)
+
+	var xp_lbl := Label.new()
+	xp_lbl.name = "XpPreviewLabel"
+	if _current_op() == "commission":
+		xp_lbl.text = "Khí Đạo XP Gain: 0 XP (Master Commission)"
+	else:
+		xp_lbl.text = "Khí Đạo XP Gain: +%d XP (Fail: +%d XP)" % [int(xp_s), int(xp_f)]
+	xp_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
+	xp_lbl.add_theme_font_size_override(&"font_size", 14)
+	sec_fuel.add_child(xp_lbl)
+
+
+func _build_advisories_section() -> void:
+	var advs: Array = _collect_advisories()
+	if advs.is_empty():
+		return
+	var adv_box := PanelContainer.new()
+	adv_box.name = "AdvisoriesBanner"
+	adv_box.add_theme_stylebox_override(&"panel", Illustrated.recess(WARN_BANNER_BG, WARN_BANNER_BORDER, 1, 6.0, 3))
+	_r4_col.add_child(adv_box)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override(&"separation", 3)
+	adv_box.add_child(col)
+	for a in advs:
+		var l := Label.new()
+		l.text = "[!] " + str(a)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.add_theme_color_override(&"font_color", Illustrated.INK)
+		l.add_theme_font_size_override(&"font_size", 14)
+		col.add_child(l)
+
+
+# --- R4 Tab 4: Natal Bond Status & Cap #3 Card ----------------------------------------------------------------
+
+func _build_r4_natal() -> void:
+	var sec_cur: VBoxContainer = _make_section(_r4_col, "CURRENT NATAL TREASURE (BẢN MỆNH PHÁP BẢO)", false)
+	sec_cur.name = "CurrentNatalCard"
+
+	var natal: Dictionary = Dictionary(view.get("natal", {}))
+	var nid: String = str(natal.get("natal_item_id", ""))
+	var n_seasons: int = int(natal.get("natal_seasons", 0))
+	var n_paused: bool = bool(natal.get("natal_paused", false))
+	var n_pct: float = float(natal.get("natal_bonus_pct", 0.0))
+	var has_single: bool = bool(natal.get("has_single_artifact", false))
+	var has_cap3: bool = bool(natal.get("has_cap_3", false))
+	var cap3_active: bool = nid != ""   # W4: Cap #3 extra slot keyed STRICTLY on natal_item_id != ""
+
+	if nid == "":
+		var empty_slot := PanelContainer.new()
+		empty_slot.name = "EmptyNatalSlot"
+		empty_slot.add_theme_stylebox_override(&"panel", Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 10.0, 3))
+		var el := Label.new()
+		el.text = "No Natal Treasure attuned. Select an equipped combat artifact on the left to bind your Bản Mệnh Pháp Bảo (1 season, 0 fuel, 0 RNG)."
+		el.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		el.add_theme_color_override(&"font_color", Illustrated.INK)
+		el.add_theme_font_size_override(&"font_size", 16)
+		empty_slot.add_child(el)
+		sec_cur.add_child(empty_slot)
+	else:
+		var card_d: Dictionary = Dictionary(natal.get("natal_item_card", {}))
+		var hdr_d: Dictionary = Dictionary(card_d.get("header", {}))
+		var n_name: String = str(hdr_d.get("name", nid))
+		var n_icon: String = str(hdr_d.get("icon", ""))
+		var n_rar: int = int(hdr_d.get("rarity", 3))
+
+		var top_row := HBoxContainer.new()
+		top_row.add_theme_constant_override(&"separation", 10)
+		sec_cur.add_child(top_row)
+
+		# 96 px icon with top-left Bản Mệnh Active / Paused badge plate
+		var icon_holder := Control.new()
+		icon_holder.custom_minimum_size = Vector2(96, 96)
+		var ifr: PanelContainer = _make_icon_frame(n_icon, 96.0, n_rar, true)
+		ifr.set_anchors_preset(Control.PRESET_FULL_RECT)
+		icon_holder.add_child(ifr)
+		var plate: PanelContainer = ItemCardView.make_natal_tile_badge(n_paused, false)
+		plate.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		plate.offset_left = 4
+		plate.offset_top = 4
+		icon_holder.add_child(plate)
+		top_row.add_child(icon_holder)
+
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.add_theme_constant_override(&"separation", 4)
+		top_row.add_child(info)
+
+		var n_title := Label.new()
+		n_title.name = "CurrentNatalName"
+		n_title.text = n_name
+		n_title.theme_type_variation = &"HeadingLabel"
+		n_title.add_theme_color_override(&"font_color", Illustrated.INK)
+		info.add_child(n_title)
+
+		var status_row := HFlowContainer.new()
+		status_row.add_theme_constant_override(&"h_separation", 8)
+		info.add_child(status_row)
+		var st_badge := _make_dark_badge("Paused — unslotted" if n_paused else "Active", Color("#DB686A") if n_paused else Illustrated.BRASS)
+		st_badge.name = "NatalStateBadge"
+		st_badge.focus_mode = Control.FOCUS_ALL
+		var tenure_s: String = format_natal_tenure(n_seasons)
+		st_badge.accessibility_name = "%s, Natal Treasure, %s, %s, plus %.1f%% attack and defense." % [
+			n_name, "Paused — unslotted" if n_paused else "Active", tenure_s, n_pct]
+		TooltipLayer.set_tip(st_badge, {
+			"title": "Natal Bond State",
+			"fact": "Paused — unslotted" if n_paused else "Active (+%.1f%%)" % n_pct,
+			"summary": "Step 9b pauses nourishment without resetting seasons if extra slots overflow; resumes automatically when a slot re-opens.",
+		})
+		status_row.add_child(st_badge)
+
+		_add_ink_line(info, "Nourishment: %s (%d seasons)" % [tenure_s, n_seasons], 16)
+		var mult_txt: String = "+%.1f%% ATK & DEF" % n_pct
+		if has_single:
+			mult_txt += "  (×2.5 Single Artifact synergy active: +%.1f%%)" % (n_pct * 2.5)
+		var mult_lbl := Label.new()
+		mult_lbl.name = "NatalBonusLabel"
+		mult_lbl.text = "Live Bonus: " + mult_txt
+		mult_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		mult_lbl.add_theme_color_override(&"font_color", SAFE_SHIELD_INK if not n_paused else Illustrated.INK)
+		mult_lbl.add_theme_font_size_override(&"font_size", 16)
+		info.add_child(mult_lbl)
+
+		if n_paused:
+			var pbox := PanelContainer.new()
+			pbox.name = "NatalPausedBanner"
+			pbox.add_theme_stylebox_override(&"panel", Illustrated.recess(WARN_BANNER_BG, WARN_BANNER_BORDER, 1, 6.0, 2))
+			var pl := Label.new()
+			pl.text = "Nourishment paused (extra slots full) — %s preserved; bonus inactive until an extra slot re-opens." % tenure_s
+			pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			pl.add_theme_color_override(&"font_color", Illustrated.INK)
+			pl.add_theme_font_size_override(&"font_size", 14)
+			pbox.add_child(pl)
+			sec_cur.add_child(pbox)
+
+	# Đạo Đồ Capability #3 banner (strictly keyed on c.natal_item_id != "", never circularly on not natal_paused)
+	var cap_box := PanelContainer.new()
+	cap_box.name = "Cap3NatalBanner"
+	cap_box.add_theme_stylebox_override(&"panel", Illustrated.recess(SAFE_SHIELD_BG if (has_cap3 and cap3_active) else Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 6.0, 2))
+	var cap_lbl := Label.new()
+	if has_cap3:
+		if cap3_active:
+			cap_lbl.text = "Đạo Đồ Capability #3 Active: +1 extra artifact slot active (keyed on Natal bond%s) · 2× nourishment rate while Active." % (" — persists while Paused" if n_paused else "")
+		else:
+			cap_lbl.text = "Đạo Đồ Capability #3 Unlocked: Attune a Natal Treasure to activate +1 extra artifact slot and 2× nourishment rate."
+	else:
+		cap_lbl.text = "Đạo Đồ Capability #3: Grants +1 extra artifact slot whenever a Natal Treasure is attuned and 2× active nourishment rate."
+	cap_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cap_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
+	cap_lbl.add_theme_font_size_override(&"font_size", 14)
+	cap_box.add_child(cap_lbl)
+	sec_cur.add_child(cap_box)
+
+	# Selected candidate preview
+	var sec_cand: VBoxContainer = _make_section(_r4_col, "SELECTED CANDIDATE PREVIEW", false)
+	var cand: Dictionary = _find_artifact(selected_natal_id)
+	if cand.is_empty():
+		_add_ink_line(sec_cand, "Choose an eligible equipped combat artifact on the left.", 14)
+	else:
+		_add_ink_line(sec_cand, "Target: %s (Slot: %s · ATK %d · DEF %d)" % [
+			str(cand.get("name", selected_natal_id)),
+			str(cand.get("active_slot", "unslotted")).capitalize(),
+			int(cand.get("attack", 0)),
+			int(cand.get("defense", 0)),
+		], 16)
+		_add_ink_line(sec_cand, "Cost: 1 season · 0 linh thạch · 0 materials · 0 RNG (guaranteed).", 14)
+		_add_ink_line(sec_cand, "Step 9b: First nourishment tick occurs next season (starts at 0 seasons, Active).", 14)
+		if nid != "" and nid != selected_natal_id:
+			var warn_sw := PanelContainer.new()
+			warn_sw.name = "NatalSwitchWarning"
+			warn_sw.add_theme_stylebox_override(&"panel", Illustrated.recess(WARN_BANNER_BG, WARN_BANNER_BORDER, 1, 6.0, 2))
+			var wl := Label.new()
+			wl.text = "[!] Switching Natal Treasure will reset %s (+%.1f%% ATK/DEF) to 0 seasons (+0 heart demon)." % [format_natal_tenure(n_seasons), n_pct]
+			wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			wl.add_theme_color_override(&"font_color", Illustrated.INK)
+			wl.add_theme_font_size_override(&"font_size", 14)
+			warn_sw.add_child(wl)
+			sec_cand.add_child(warn_sw)
+
+
+# --- R5 Pinned Commit Bar + Confirm-in-Place + 7-Tier Precedence ----------------------------------------------
+
+func _refresh_commit_bar() -> void:
+	if _r5_bar == null or not is_instance_valid(_r5_bar):
+		return
+	for ch in _r5_bar.get_children():
+		_r5_bar.remove_child(ch)
+		ch.queue_free()
+
+	var comp: bool = is_compact_layout()
+	_r5_bar.add_theme_stylebox_override(&"panel", Illustrated.box(Illustrated.PAPER, Illustrated.BRASS, 2, 8.0 if not comp else 6.0, 3))
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override(&"separation", 5)
+	_r5_bar.add_child(vbox)
+
+	# Transient refusal strip (2 s hold)
+	_refusal_strip = PanelContainer.new()
+	_refusal_strip.name = "RefusalStrip"
+	_refusal_strip.visible = false
+	_refusal_strip.add_theme_stylebox_override(&"panel", Illustrated.recess(WARN_BANNER_BG, Illustrated.CINNABAR, 1, 5.0, 2))
+	_refusal_label = Label.new()
+	_refusal_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_refusal_label.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
+	_refusal_label.add_theme_font_size_override(&"font_size", 14)
+	_refusal_strip.add_child(_refusal_label)
+	vbox.add_child(_refusal_strip)
+
+	# Inline Confirm in place (never times out, never a popup)
+	if is_confirm_armed():
+		var cbox := PanelContainer.new()
+		cbox.name = "ConfirmInPlaceBox"
+		cbox.add_theme_stylebox_override(&"panel", Illustrated.recess(WARN_BANNER_BG, WARN_BANNER_BORDER, 1, 6.0, 2))
+		vbox.add_child(cbox)
+		var cc := VBoxContainer.new()
+		cc.add_theme_constant_override(&"separation", 5)
+		cbox.add_child(cc)
+		var cl := Label.new()
+		cl.name = "ConfirmPromptLabel"
+		cl.text = str(_armed_confirm.get("text", "Confirm action?"))
+		cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cl.add_theme_color_override(&"font_color", Illustrated.INK)
+		cl.add_theme_font_size_override(&"font_size", 14)
+		cc.add_child(cl)
+		var crow := HBoxContainer.new()
+		crow.add_theme_constant_override(&"separation", 8)
+		cc.add_child(crow)
+		var ok_btn := Button.new()
+		ok_btn.name = "ConfirmCommitBtn"
+		ok_btn.text = "Confirm"
+		ok_btn.theme_type_variation = &"CommitButton"
+		ok_btn.custom_minimum_size = Vector2(100, 36)
+		ok_btn.pressed.connect(_execute_confirmed_commit)
+		crow.add_child(ok_btn)
+		var cancel_btn := Button.new()
+		cancel_btn.name = "CancelCommitBtn"
+		cancel_btn.text = "Cancel"
+		cancel_btn.custom_minimum_size = Vector2(90, 36)
+		cancel_btn.pressed.connect(_disarm_confirm)
+		crow.add_child(cancel_btn)
+		if bool(_armed_confirm.get("focus_cancel", false)):
+			focus_later(cancel_btn)
+		else:
+			focus_later(ok_btn)
+		return
+
+	var blocker: String = resolve_commit_blocker()
+	var can_commit: bool = (blocker == "")
+
+	var bar_row := HFlowContainer.new()
+	bar_row.add_theme_constant_override(&"h_separation", 10)
+	bar_row.add_theme_constant_override(&"v_separation", 4)
+	vbox.add_child(bar_row)
+
+	if comp and tab_idx != TAB_NATAL:
+		var p_pct: float = float(_preview.get("p_refine", 0.0)) * 100.0
+		var ft: int = int(_preview.get("fuel_total", 0))
+		var sum_l := Label.new()
+		sum_l.name = "CompactSummaryPill"
+		sum_l.text = "Odds: %.1f%% · Fuel: %s LT" % [p_pct, _fmt_int(ft)]
+		sum_l.add_theme_color_override(&"font_color", Illustrated.INK)
+		sum_l.add_theme_font_size_override(&"font_size", 14)
+		bar_row.add_child(sum_l)
+
+	if _busy_job:
+		_busy_label = Label.new()
+		_busy_label.name = "BusyStatusLabel"
+		_busy_label.text = "Attuning…" if tab_idx == TAB_NATAL else "Forging…"
+		_busy_label.theme_type_variation = &"RowLabel"
+		_busy_label.add_theme_color_override(&"font_color", Illustrated.GILT)
+		_busy_label.add_theme_font_size_override(&"font_size", 16)
+		bar_row.add_child(_busy_label)
+	else:
+		_busy_label = null
+
+	var commit_btn := Button.new()
+	commit_btn.name = "CommitButton"
+	commit_btn.custom_minimum_size = Vector2(220, 44)
+	commit_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var label_txt: String = _commit_button_label()
+	if can_commit:
+		commit_btn.text = label_txt
+		commit_btn.theme_type_variation = &"CommitButton"
+		commit_btn.disabled = false
+		commit_btn.accessibility_name = label_txt
+		TooltipLayer.set_tip(commit_btn, {"title": label_txt, "summary": "Commits 1 season via off-thread simulation."})
+		commit_btn.pressed.connect(_on_commit_pressed)
+	else:
+		commit_btn.text = "%s — %s" % [label_txt, blocker]
+		commit_btn.disabled = true
+		_style_disabled_button(commit_btn)
+		commit_btn.accessibility_name = "Commit unavailable: %s." % blocker
+		TooltipLayer.set_tip(commit_btn, {"title": "Cannot proceed", "summary": blocker})
+	bar_row.add_child(commit_btn)
+
+	if not can_commit and not _busy_job:
+		var reason_l := Label.new()
+		reason_l.name = "BlockerReasonLabel"
+		reason_l.text = blocker
+		reason_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		reason_l.add_theme_color_override(&"font_color", DISABLED_TEXT)
+		reason_l.add_theme_font_size_override(&"font_size", 14)
+		vbox.add_child(reason_l)
+
+
+## Resolves the exact top-precedence disabled reason following the 7-tier order (AC-2 / refining-window.md Section 6):
+## (1) Busy -> (2) event_waiting -> (3) < 50% focus -> (4) Realm / Level / Forge / W4 / Seat Tier ->
+## (5) Eligibility -> (6) Materials / Catalyst -> (7) linh thạch.
+func resolve_commit_blocker() -> String:
+	# Tier 1: Busy
+	if _busy_job:
+		return "Resolving season…"
+	var locks_d: Dictionary = Dictionary(view.get("locks", {}))
+	# Tier 2: event_waiting (Look-only)
+	if locked or bool(locks_d.get("event_waiting", false)):
+		return "Resolve pending event first"
+	# Tier 3: < 50% focus (Rule 9 Group 3)
+	if not bool(locks_d.get("can_timed_action", true)) or float(locks_d.get("focus_yield_share", 1.0)) < 0.50 - 1e-6:
+		return "Not enough season focus remaining (< 50%)"
+
+	var crafter: Dictionary = Dictionary(view.get("crafter", {}))
+	var seat: Dictionary = Dictionary(view.get("seat", {}))
+	var realm_i: int = int(crafter.get("realm_index", 0))
+	var kd_lv: int = int(crafter.get("level", 0))
+	var lt_have: int = int(crafter.get("linh_thach", 0))
+
+	# Tier 4: Realm / Khí Đạo Level / Forge / W4 / Seat Tier
+	if tab_idx == TAB_FORGE:
+		if tier > realm_i:
+			return "Requires higher cultivation realm for Tier %d" % tier
+	elif tab_idx == TAB_BLUEPRINTS:
+		var bp: Dictionary = _find_blueprint(selected_blueprint_id)
+		if bp.is_empty():
+			return "Select a blueprint"
+		if tier > realm_i:
+			return "Requires higher cultivation realm for Tier %d" % tier
+		if kd_lv < int(bp.get("min_level", 0)):
+			return "Requires Khí Đạo level %d" % int(bp.get("min_level", 0))
+	elif tab_idx == TAB_UPGRADE:
+		var art: Dictionary = _find_artifact(selected_artifact_id)
+		if art.is_empty():
+			return "No artifact selected"
+		if sub_mode == SUB_TIER_RAISE:
+			if use_commission:
+				var cr: String = _commission_disable_reason(seat, art)
+				if cr != "":
+					return cr
+			else:
+				if int(art.get("tier", 0)) + 1 > realm_i:
+					return "Requires higher cultivation realm to raise to Tier %d" % (int(art.get("tier", 0)) + 1)
+		else:
+			if int(art.get("tier", 0)) > realm_i:
+				return "Requires higher cultivation realm for Tier %d" % int(art.get("tier", 0))
+
+	# Tier 5: Eligibility
+	if tab_idx == TAB_BLUEPRINTS:
+		var bp2: Dictionary = _find_blueprint(selected_blueprint_id)
+		if not bool(bp2.get("known", false)):
+			return "Blueprint not yet learned (Unknown Codex)"
+		if tier < int(bp2.get("min_tier", 0)):
+			return "Blueprint requires Tier ≥ %d" % int(bp2.get("min_tier", 0))
+	elif tab_idx == TAB_UPGRADE:
+		var art2: Dictionary = _find_artifact(selected_artifact_id)
+		var u_why: String = _upgrade_ineligibility_reason(art2)
+		if u_why != "":
+			return u_why
+	elif tab_idx == TAB_NATAL:
+		var nat_c: Dictionary = _find_artifact(selected_natal_id)
+		if nat_c.is_empty():
+			return "Select an equipped combat artifact to attune"
+		if bool(nat_c.get("is_natal", false)):
+			return "Already attuned as Natal Treasure"
+		if bool(nat_c.get("is_zero_stat", false)):
+			return "Jewellery (0/0) cannot be Natal-attuned"
+		if str(nat_c.get("active_slot", "")) == "":
+			return "Unslotted — equip in an active slot"
+		if not bool(nat_c.get("can_attune_natal", false)):
+			return "Ineligible for Natal attunement"
+		return ""
+
+	# Tier 6: Materials / Catalyst
+	var v_struct: int = int(_preview.get("v_struct", 0))
+	var v_req: int = int(_preview.get("v_req", 0))
+	var min_r: int = int(_preview.get("min_rarity", 1))
+	if v_req > 0 and v_struct < v_req:
+		return "Needs %d more structural value (rarity ≥ %d)" % [v_req - v_struct, min_r]
+	var p_code: String = str(_preview.get("code", ""))
+	if not bool(_preview.get("ok", false)) and p_code in ["missing_catalyst", "catalyst_missing", "low_rarity_material", "forbidden_material", "insufficient_materials", "bad_quantity"]:
+		var p_reason: String = str(_preview.get("reason", ""))
+		return p_reason if p_reason != "" else "Material or catalyst requirements not met"
+
+	# Tier 7: linh thạch
+	var fuel_tot: int = int(_preview.get("fuel_total", 0))
+	if lt_have < fuel_tot:
+		return "Needs %s more linh thạch" % _fmt_int(fuel_tot - lt_have)
+
+	# Authoritative fallback if backend check refused for any other reason
+	if not bool(_preview.get("ok", true)):
+		var rsn: String = str(_preview.get("reason", ""))
+		if rsn != "":
+			return rsn
+	return ""
+
+
+func _on_commit_pressed() -> void:
+	if _busy_job:
+		return
+	var blocker: String = resolve_commit_blocker()
+	if blocker != "":
+		_show_refusal(blocker)
+		return
+	var payload: Dictionary = _build_commit_action()
+	var confirm_info: Dictionary = _check_confirm_reasons()
+	if bool(confirm_info.get("required", false)):
+		_armed_confirm = {
+			"action": str(payload.action),
+			"args": Array(payload.args),
+			"text": str(confirm_info.text),
+			"focus_cancel": bool(confirm_info.focus_cancel),
+		}
+		_announce_assertive("Confirmation required: %s Confirm or Cancel." % str(confirm_info.text))
+		_refresh_commit_bar()
+		return
+	_dispatch_commit(str(payload.action), Array(payload.args))
+
+
+func _execute_confirmed_commit() -> void:
+	if _busy_job or _armed_confirm.is_empty():
+		return
+	var act: String = str(_armed_confirm.get("action", ""))
+	var args: Array = Array(_armed_confirm.get("args", []))
+	_armed_confirm = {}
+	_dispatch_commit(act, args)
+
+
+func _disarm_confirm() -> void:
+	_armed_confirm = {}
+	_refresh_commit_bar()
+	var cbtn: Control = _r5_bar.find_child("CommitButton", true, false) as Control
+	if cbtn != null:
+		focus_later(cbtn)
+
+
+func _dispatch_commit(action: String, args: Array) -> void:
+	_last_action_verb = action
+	_last_action_tab = tab_idx
+	set_busy(true)
+	action_requested.emit(action, args)
+
+
+func _build_commit_action() -> Dictionary:
+	var mats_arr: Array = []
+	var keys: Array = selected_mats.keys()
+	keys.sort()
+	for iid in keys:
+		var q: int = int(selected_mats[iid])
+		if q > 0:
+			mats_arr.append({"item_id": str(iid), "qty": q})
+	match tab_idx:
+		TAB_FORGE:
+			var opts := {"bound": forge_bound_mode, "mats": mats_arr}
+			if tie_break_elem != "":
+				opts["tie_break_elem"] = tie_break_elem
+			if variant_elem != "":
+				opts["variant_elem"] = variant_elem
+			return {"action": "custom_forge", "args": [selected_base_id, tier, opts]}
+		TAB_BLUEPRINTS:
+			return {"action": "named_forge", "args": [selected_blueprint_id, tier, {"mats": mats_arr}]}
+		TAB_UPGRADE:
+			if sub_mode == SUB_TIER_RAISE:
+				var verb: String = "commission_tier_raise" if use_commission else "tier_raise"
+				return {"action": verb, "args": [selected_artifact_id, {"mats": mats_arr}]}
+			elif sub_mode == SUB_TEMPER_A:
+				var opts_a := {"mats": mats_arr}
+				if locked_affix_id != "":
+					opts_a["lock_affix_id"] = locked_affix_id
+				return {"action": "temper_affixes", "args": [selected_artifact_id, opts_a]}
+			else:
+				return {"action": "elevate_grade", "args": [selected_artifact_id, {"mats": mats_arr}]}
+		TAB_NATAL:
+			return {"action": "attune_natal", "args": [selected_natal_id]}
+	return {"action": "", "args": []}
+
+
+func _check_confirm_reasons() -> Dictionary:
+	var reasons: PackedStringArray = []
+	var focus_cancel: bool = false
+	var natal: Dictionary = Dictionary(view.get("natal", {}))
+	if tab_idx == TAB_NATAL:
+		var cur_nid: String = str(natal.get("natal_item_id", ""))
+		if cur_nid != "" and cur_nid != selected_natal_id:
+			var n_s: int = int(natal.get("natal_seasons", 0))
+			var n_pct: float = float(natal.get("natal_bonus_pct", 0.0))
+			reasons.append("Switching Natal Treasure resets %s (+%.1f%% ATK/DEF) to 0 seasons (+0 heart demon)." % [format_natal_tenure(n_s), n_pct])
+			focus_cancel = true
+	else:
+		var min_r: int = int(_preview.get("min_rarity", 1))
+		var has_high_r: bool = false
+		for iid in selected_mats:
+			var m: Dictionary = _find_material(str(iid))
+			if int(m.get("rarity", 0)) > min_r:
+				has_high_r = true
+				break
+		if has_high_r:
+			reasons.append("Using materials rarer than R%d." % min_r)
+		if float(_preview.get("rho", 0.0)) >= 2.0:
+			reasons.append("High material surplus (ρ = %.2f×)." % float(_preview.get("rho", 0.0)))
+		if tab_idx == TAB_FORGE and forge_bound_mode:
+			reasons.append("Personal Soul-Imprint binds permanently — cannot sell, gift, or deliver for quests.")
+		elif tab_idx == TAB_BLUEPRINTS:
+			reasons.append("Named Blueprint binds permanently (Bind-on-Forge).")
+		elif tab_idx == TAB_UPGRADE and (sub_mode == SUB_TIER_RAISE or sub_mode == SUB_TEMPER_B):
+			reasons.append("Bind-on-Reforge sets permanent bound: true on success.")
+	if reasons.is_empty():
+		return {"required": false, "text": "", "focus_cancel": false}
+	var ft: int = int(_preview.get("fuel_total", 0))
+	var cost_s: String = (" Cost: %s LT, 1 season." % _fmt_int(ft)) if tab_idx != TAB_NATAL else " Cost: 1 season."
+	return {
+		"required": true,
+		"text": "Confirm: %s%s" % [" ".join(reasons), cost_s],
+		"focus_cancel": focus_cancel,
+	}
+
+
+# --- R6 Post-Attempt Result Card Overlay ----------------------------------------------------------------------
+
+func _build_r6_overlay() -> void:
+	if _r6_overlay != null and is_instance_valid(_r6_overlay):
+		if _r6_overlay.get_parent() != null:
+			_r6_overlay.get_parent().remove_child(_r6_overlay)
+		_r6_overlay.queue_free()
+	var res: Dictionary = _result_card
+	var outcome: String = str(res.get("outcome_kind", res.get("outcome", "success")))
+	var is_natal_res: bool = (outcome == "natal_attuned") or int(res.get("tab_idx", tab_idx)) == TAB_NATAL
+	var is_crit: bool = (outcome == "crit") or bool(res.get("crit", false))
+	var leveled_up: bool = bool(res.get("leveled_up", false))
+
+	_r6_overlay = Control.new()
+	_r6_overlay.name = "R6Overlay"
+	_r6_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_r6_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_workbench_root.add_child(_r6_overlay)
+
+	var dim := ColorRect.new()
+	dim.name = "R6Dim"
+	dim.color = Color(0.0, 0.0, 0.0, 0.35)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	_r6_overlay.add_child(dim)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_r6_overlay.add_child(center)
+
+	var card := PanelContainer.new()
+	card.name = "R6ResultCard"
+	var card_w: float = 520.0 if is_compact_layout() else 620.0
+	card.custom_minimum_size = Vector2(card_w, 0)
+	var border_col: Color = CRIT_SEAL_INK if is_crit else Illustrated.BRASS
+	card.add_theme_stylebox_override(&"panel", Illustrated.box(Illustrated.PAPER, border_col, 3 if is_crit else 2, 12.0, 4))
+	center.add_child(card)
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override(&"separation", 8)
+	card.add_child(col)
+
+	# Outcome heading
+	var head_txt: String = "Success"
+	var head_col: Color = SAFE_SHIELD_INK
+	match outcome:
+		"crit":
+			head_txt = "Khí Vận Crit (+1 Grade Rank)"
+			head_col = CRIT_SEAL_INK
+		"safe_fail":
+			head_txt = "Safe Failure — Original Treasure Unharmed"
+			head_col = Illustrated.INK
+		"cracked_billet":
+			head_txt = "Cracked Billet — Refining Failed"
+			head_col = Illustrated.INK
+		"natal_attuned":
+			head_txt = "Natal Bond Attuned"
+			head_col = SAFE_SHIELD_INK
+
+	var head_row := HBoxContainer.new()
+	head_row.add_theme_constant_override(&"separation", 8)
+	col.add_child(head_row)
+
+	var hlbl := Label.new()
+	hlbl.name = "R6OutcomeHeading"
+	hlbl.text = head_txt
+	hlbl.theme_type_variation = &"TitleLabel"
+	hlbl.focus_mode = Control.FOCUS_ALL
+	hlbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hlbl.add_theme_color_override(&"font_color", head_col)
+	head_row.add_child(hlbl)
+
+	if is_crit:
+		var seal := PanelContainer.new()
+		seal.name = "KhiVanCritSeal"
+		seal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		seal.add_theme_stylebox_override(&"panel", Illustrated.recess(CRIT_SEAL_BG, CRIT_SEAL_INK, 2, 4.0, 3))
+		var sl := Label.new()
+		sl.text = "KHÍ VẬN CRIT"
+		sl.theme_type_variation = &"RowLabel"
+		sl.add_theme_color_override(&"font_color", CRIT_SEAL_INK)
+		sl.add_theme_font_size_override(&"font_size", 14)
+		seal.add_child(sl)
+		head_row.add_child(seal)
+		if is_inside_tree():
+			_play_crit_highlight(card)
+
+	# Khí Đạo Level Up banner (Tabs 1–3 when leveled_up == true)
+	if leveled_up and not is_natal_res:
+		var lv_box := PanelContainer.new()
+		lv_box.name = "R6LevelUpBanner"
+		lv_box.add_theme_stylebox_override(&"panel", Illustrated.recess(SAFE_SHIELD_BG, SAFE_SHIELD_INK, 2, 6.0, 3))
+		var lv_l := Label.new()
+		lv_l.text = "Khí Đạo Level Up: Lv.%d → Lv.%d" % [int(res.get("old_level", 0)), int(res.get("new_level", 0))]
+		lv_l.theme_type_variation = &"HeadingLabel"
+		lv_l.add_theme_color_override(&"font_color", SAFE_SHIELD_INK)
+		lv_box.add_child(lv_l)
+		col.add_child(lv_box)
+
+	# Body (scrollable if long)
+	var body_col := VBoxContainer.new()
+	body_col.name = "R6Body"
+	body_col.add_theme_constant_override(&"separation", 5)
+	col.add_child(body_col)
+
+	if is_natal_res:
+		# Tab 4 Natal Bond Attuned variant: hides p_refine / fuel / XP / [Forge Again]
+		var iid_n: String = str(res.get("item_id", selected_natal_id))
+		var art_n: Dictionary = _find_artifact(iid_n)
+		var nm_n: String = str(art_n.get("name", str(res.get("item_name", iid_n))))
+		_add_ink_line(body_col, "Attuned Treasure: %s" % nm_n, 16)
+		_add_ink_line(body_col, "State: Active · 0 years, 0 seasons (first nourishment tick next season via Step 9b).", 14)
+		if bool(Dictionary(view.get("natal", {})).get("has_cap_3", false)):
+			_add_ink_line(body_col, "Đạo Đồ Capability #3: +1 extra artifact slot active · 2× nourishment rate.", 14)
+		if bool(res.get("previous_natal_reset", false)) or bool(res.get("switching", false)):
+			_add_ink_line(body_col, "Previous Natal bond reset cleanly (+0 heart demon).", 14)
+	else:
+		# Tabs 1–3: roll summary, item card/diff, burned fuel, XP
+		var chance_pct: float = float(res.get("chance", res.get("p_refine", 0.0))) * 100.0
+		var roll_l := Label.new()
+		roll_l.name = "R6RollSummary"
+		roll_l.text = "Success Odds: %.1f%%" % chance_pct
+		roll_l.add_theme_color_override(&"font_color", Illustrated.INK)
+		roll_l.add_theme_font_size_override(&"font_size", 14)
+		body_col.add_child(roll_l)
+
+		var item_card: Variant = res.get("item_card", null)
+		if item_card is Dictionary and not (item_card as Dictionary).is_empty():
+			body_col.add_child(ItemCardView.build_header(item_card as Dictionary, card_w - 32.0, true, null, null, true))
+		elif str(res.get("item_id", "")) != "":
+			var art_r: Dictionary = _find_artifact(str(res.get("item_id", "")))
+			var nm_r: String = str(art_r.get("name", str(res.get("item_id", ""))))
+			_add_ink_line(body_col, "Treasure: %s" % nm_r, 16)
+
+		var fuel_b: int = int(res.get("fuel_burned", res.get("fuel", 0)))
+		var comm_f: int = int(res.get("commission_fee", 0))
+		var fuel_l := Label.new()
+		fuel_l.name = "R6FuelSummary"
+		if comm_f > 0:
+			fuel_l.text = "Resources Burned: %s LT fuel + %s LT commission fee (1 season)" % [_fmt_int(fuel_b), _fmt_int(comm_f)]
+		else:
+			fuel_l.text = "Resources Burned: %s LT fuel (1 season)" % _fmt_int(fuel_b)
+		fuel_l.add_theme_color_override(&"font_color", Illustrated.INK)
+		fuel_l.add_theme_font_size_override(&"font_size", 14)
+		body_col.add_child(fuel_l)
+
+		var xp_g: float = float(res.get("xp_gained", 0.0))
+		var xp_l := Label.new()
+		xp_l.name = "R6XpSummary"
+		xp_l.text = "Khí Đạo XP: +%d XP" % int(xp_g)
+		xp_l.add_theme_color_override(&"font_color", Illustrated.INK)
+		xp_l.add_theme_font_size_override(&"font_size", 14)
+		body_col.add_child(xp_l)
+
+		var lines: Array = Array(res.get("lines", []))
+		if not lines.is_empty():
+			_add_ink_line(body_col, str(lines[0]), 14)
+
+	# Action buttons pinned at bottom of R6
+	var btn_row := HFlowContainer.new()
+	btn_row.name = "R6Buttons"
+	btn_row.add_theme_constant_override(&"h_separation", 8)
+	btn_row.add_theme_constant_override(&"v_separation", 6)
+	col.add_child(btn_row)
+
+	# Always-enabled [Back to Workbench] across ALL 4 tabs
+	var back_wb := Button.new()
+	back_wb.name = "R6BackBtn"
+	back_wb.text = "Back to Workbench"
+	back_wb.custom_minimum_size = Vector2(150, 38)
+	back_wb.disabled = false
+	back_wb.pressed.connect(dismiss_result_card)
+	btn_row.add_child(back_wb)
+
+	var focus_ring: Array = [hlbl, back_wb]
+
+	# [Forge Again] strictly on Tabs 1–3 only (omitted on Tab 4 Natal Bond Attuned)
+	if not is_natal_res:
+		var again_blocker: String = resolve_commit_blocker()
+		var again_btn := Button.new()
+		again_btn.name = "R6ForgeAgainBtn"
+		again_btn.custom_minimum_size = Vector2(140, 38)
+		if again_blocker == "":
+			again_btn.text = "Forge Again"
+			again_btn.theme_type_variation = &"CommitButton"
+			again_btn.disabled = false
+			again_btn.pressed.connect(dismiss_result_card)
+		else:
+			again_btn.text = "Forge Again — %s" % again_blocker
+			again_btn.disabled = true
+			_style_disabled_button(again_btn)
+			TooltipLayer.set_tip(again_btn, {"title": "Cannot Forge Again", "summary": again_blocker})
+		btn_row.add_child(again_btn)
+		focus_ring.append(again_btn)
+
+	var ret_btn := Button.new()
+	ret_btn.name = "R6ReturnBtn"
+	ret_btn.text = "Return to Abode" if return_to == "abode" else "Return to Map"
+	ret_btn.custom_minimum_size = Vector2(140, 38)
+	ret_btn.pressed.connect(func():
+		dismiss_result_card()
+		back_requested.emit(return_to))
+	btn_row.add_child(ret_btn)
+	focus_ring.append(ret_btn)
+
+	# Modal focus trap inside R6
+	for i in focus_ring.size():
+		var cur_c: Control = focus_ring[i] as Control
+		var nxt_c: Control = focus_ring[(i + 1) % focus_ring.size()] as Control
+		var prv_c: Control = focus_ring[(i - 1 + focus_ring.size()) % focus_ring.size()] as Control
+		cur_c.focus_next = cur_c.get_path_to(nxt_c)
+		cur_c.focus_previous = cur_c.get_path_to(prv_c)
+	focus_later(back_wb)
+
+
+func _play_crit_highlight(card: PanelContainer) -> void:
+	if _crit_pulse_tween != null and _crit_pulse_tween.is_valid():
+		_crit_pulse_tween.kill()
+	if is_reduced_motion():
+		# Reduced Motion: static 1,000 ms gilt rim colour shift, zero flash
+		var static_sb: StyleBoxFlat = Illustrated.box(Illustrated.PAPER, CRIT_SEAL_INK, 4, 12.0, 4)
+		card.add_theme_stylebox_override(&"panel", static_sb)
+		_crit_pulse_tween = create_tween()
+		_crit_pulse_tween.tween_interval(1.0)
+		_crit_pulse_tween.tween_callback(func():
+			if is_instance_valid(card):
+				card.add_theme_stylebox_override(&"panel", Illustrated.box(Illustrated.PAPER, Illustrated.BRASS, 2, 12.0, 4)))
+	else:
+		# Art Bible §7.7: single non-looping 120 ms brighten + 180 ms ease-out
+		_crit_pulse_tween = create_tween()
+		_crit_pulse_tween.tween_property(card, "modulate", Color(1.12, 1.08, 0.98, 1.0), 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_crit_pulse_tween.tween_property(card, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
+# --- Keyboard & Gamepad Input Handling (AC-2) -----------------------------------------------------------------
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
+	var owner_ctl: Control = get_viewport().gui_get_focus_owner() if get_viewport() != null else null
+	var text_active: bool = is_text_input_active(owner_ctl)
+
+	if event is InputEventKey and event.is_pressed() and not event.is_echo():
+		var ke := event as InputEventKey
+		var fk: Key = ke.physical_keycode
+		if is_result_card_open():
+			if fk == KEY_F6:
+				var bk: Control = _r6_overlay.find_child("R6BackBtn", true, false) as Control if _r6_overlay != null else null
+				if bk != null:
+					bk.grab_focus()
+				get_viewport().set_input_as_handled()
+			return
+		if ke.ctrl_pressed and fk == KEY_TAB:
+			var step_t: int = -1 if ke.shift_pressed else 1
+			select_tab(posmod(tab_idx + step_t, 4))
+			get_viewport().set_input_as_handled()
+			return
+		if ke.ctrl_pressed and fk == KEY_F and _search_edit != null and is_instance_valid(_search_edit):
+			_search_edit.grab_focus()
+			get_viewport().set_input_as_handled()
+			return
+		if ke.ctrl_pressed and fk == KEY_C:
+			DisplayServer.clipboard_set(_preview_target_title())
+			_show_toast("Copied item summary")
+			get_viewport().set_input_as_handled()
+			return
+		if fk == KEY_F6:
+			_jump_zone(-1 if ke.shift_pressed else 1)
+			get_viewport().set_input_as_handled()
+			return
+		if not text_active and not ke.ctrl_pressed and not ke.alt_pressed:
+			match fk:
+				KEY_1:
+					select_tab(TAB_FORGE)
+					get_viewport().set_input_as_handled()
+					return
+				KEY_2:
+					select_tab(TAB_BLUEPRINTS)
+					get_viewport().set_input_as_handled()
+					return
+				KEY_3:
+					select_tab(TAB_UPGRADE)
+					get_viewport().set_input_as_handled()
+					return
+				KEY_4:
+					select_tab(TAB_NATAL)
+					get_viewport().set_input_as_handled()
+					return
+				KEY_HOME:
+					_jump_section(0)
+					get_viewport().set_input_as_handled()
+					return
+				KEY_END:
+					_jump_section(-1)
+					get_viewport().set_input_as_handled()
+					return
+	elif event is InputEventJoypadButton and event.is_pressed() and not event.is_echo():
+		var jb := event as InputEventJoypadButton
+		match jb.button_index:
+			JOY_BUTTON_LEFT_SHOULDER:
+				if not is_result_card_open():
+					select_tab(posmod(tab_idx - 1, 4))
+					get_viewport().set_input_as_handled()
+			JOY_BUTTON_RIGHT_SHOULDER:
+				if not is_result_card_open():
+					select_tab(posmod(tab_idx + 1, 4))
+					get_viewport().set_input_as_handled()
+			JOY_BUTTON_X:
+				if not is_result_card_open() and tab_idx != TAB_NATAL:
+					run_autofill()
+					get_viewport().set_input_as_handled()
+			JOY_BUTTON_B:
+				if not cancel_inline():
+					back_requested.emit(return_to)
+				get_viewport().set_input_as_handled()
+			JOY_BUTTON_RIGHT_STICK:
+				inspect_mode = not inspect_mode
+				_show_toast("Inspect mode on — D-Pad visits readouts for Breakdowns" if inspect_mode else "Inspect mode off")
+				get_viewport().set_input_as_handled()
+	elif event is InputEventJoypadMotion:
+		var jm := event as InputEventJoypadMotion
+		if jm.axis_value > 0.6 and not is_result_card_open():
+			if jm.axis == JOY_AXIS_TRIGGER_LEFT:
+				_step_section(-1)
+				get_viewport().set_input_as_handled()
+			elif jm.axis == JOY_AXIS_TRIGGER_RIGHT:
+				_step_section(1)
+				get_viewport().set_input_as_handled()
+
+
+func _on_joy_connection_changed(_device: int, connected: bool) -> void:
+	if not connected and is_visible_in_tree():
+		_show_toast("Controller disconnected — keyboard and mouse remain active")
+
+
+func _jump_zone(dir: int) -> void:
+	if _zone_stops.is_empty():
+		return
+	var owner_ctl: Control = get_viewport().gui_get_focus_owner() if get_viewport() != null else null
+	var idx: int = -1
+	for i in _zone_stops.size():
+		var zc: Control = _zone_stops[i] as Control
+		if zc != null and is_instance_valid(zc) and (zc == owner_ctl or zc.is_ancestor_of(owner_ctl)):
+			idx = i
+			break
+	var next_i: int = posmod(idx + dir, _zone_stops.size())
+	var target: Control = _zone_stops[next_i] as Control
+	if target != null and is_instance_valid(target):
+		target.grab_focus()
+
+
+func _all_section_headings() -> Array:
+	var out: Array = []
+	out.append_array(_r3_headings)
+	out.append_array(_r4_headings)
+	return out
+
+
+func _jump_section(pos: int) -> void:
+	var hs: Array = _all_section_headings()
+	if hs.is_empty():
+		return
+	var h: Control = hs[0] if pos == 0 else hs[-1]
+	if is_instance_valid(h):
+		h.grab_focus()
+
+
+func _step_section(dir: int) -> void:
+	var hs: Array = _all_section_headings()
+	if hs.is_empty():
+		return
+	var owner_ctl: Control = get_viewport().gui_get_focus_owner() if get_viewport() != null else null
+	var idx: int = 0
+	for i in hs.size():
+		if hs[i] == owner_ctl:
+			idx = i
+			break
+	var next_h: Control = hs[clampi(idx + dir, 0, hs.size() - 1)] as Control
+	if is_instance_valid(next_h):
+		next_h.grab_focus()
+
+
+# --- AccessKit Announcements & Feedback Strips ----------------------------------------------------------------
+
+func _announce_polite(msg: String) -> void:
+	_live_polite.text = msg
+
+
+func _announce_assertive(msg: String) -> void:
+	_live_assertive.text = msg
+
+
+func _queue_stepper_announcement() -> void:
+	var p_pct: float = float(_preview.get("p_refine", 0.0)) * 100.0
+	var ft: int = int(_preview.get("fuel_total", 0))
+	var vs: int = int(_preview.get("v_struct", 0))
+	var vr: int = int(_preview.get("v_req", 0))
+	var rho: float = float(_preview.get("rho", 0.0))
+	_pending_polite_text = "Success %.1f%%, fuel %s spirit stones, %d of %d structural value (%.2fx)." % [p_pct, _fmt_int(ft), vs, vr, rho]
+	if _stepper_live_timer != null and is_inside_tree():
+		_stepper_live_timer.start()
+	else:
+		_flush_polite_announcement()
+
+
+func _flush_polite_announcement() -> void:
+	if _pending_polite_text != "":
+		_announce_polite(_pending_polite_text)
+		_pending_polite_text = ""
+
+
+func _announce_r6_outcome(res: Dictionary) -> void:
+	var outcome: String = str(res.get("outcome_kind", "success"))
+	if outcome == "natal_attuned":
+		var iid_n: String = str(res.get("item_id", selected_natal_id))
+		var nm: String = str(_find_artifact(iid_n).get("name", iid_n))
+		_announce_assertive("Natal Bond Attuned. %s, Active, 0 seasons; first nourishment tick next season." % nm)
+	else:
+		var lv_s: String = (" Khí Đạo Level Up to Lv.%d." % int(res.get("new_level", 0))) if bool(res.get("leveled_up", false)) else ""
+		_announce_assertive("Refining outcome: %s. Fuel %s LT.%s" % [outcome, _fmt_int(int(res.get("fuel_burned", 0))), lv_s])
+
+
+func _show_refusal(msg: String) -> void:
+	_announce_assertive("Cannot proceed: %s" % msg)
+	if _refusal_strip != null and is_instance_valid(_refusal_strip) and _refusal_label != null:
+		_refusal_label.text = msg
+		_refusal_strip.visible = true
+		if _refusal_timer != null and is_inside_tree():
+			_refusal_timer.start()
+
+
+func _show_toast(msg: String) -> void:
+	_announce_polite(msg)
+	if _toast_strip != null and is_instance_valid(_toast_strip) and _toast_label != null:
+		_toast_label.text = msg
+		_toast_strip.visible = true
+		if _toast_timer != null and is_inside_tree():
+			_toast_timer.start()
+
+
+# --- Shared UI Helpers & Styling ------------------------------------------------------------------------------
+
+func _make_section(parent: Control, title: String, is_r3: bool) -> VBoxContainer:
+	var col: VBoxContainer = Illustrated.inset(parent, "", true)
+	var h := Label.new()
+	h.text = title
+	h.theme_type_variation = &"RowLabel"
+	h.focus_mode = Control.FOCUS_ALL
+	h.accessibility_name = title
+	h.add_theme_color_override(&"font_color", Illustrated.INK)
+	h.add_theme_font_size_override(&"font_size", 14)
+	col.add_child(h)
+	var rule := ColorRect.new()
+	rule.color = Color(Illustrated.SEPIA, 0.55)
+	rule.custom_minimum_size = Vector2(0, 1)
+	col.add_child(rule)
+	if is_r3:
+		_r3_headings.append(h)
+	else:
+		_r4_headings.append(h)
+	return col
+
+
+func _add_search_box(parent: Control, placeholder: String) -> void:
+	var le := LineEdit.new()
+	le.name = "SearchInput"
+	le.placeholder_text = placeholder
+	le.text = search_text
+	le.clear_button_enabled = true
+	le.custom_minimum_size = Vector2(0, 34)
+	le.accessibility_name = placeholder
+	le.text_changed.connect(func(t: String):
+		search_text = t
+		_rebuild_workbench()
+		if _search_edit != null and is_instance_valid(_search_edit):
+			_search_edit.grab_focus()
+			_search_edit.caret_column = t.length())
+	parent.add_child(le)
+	_search_edit = le
+
+
+func _add_tier_selector(parent: Control, min_tier: int, realm_index: int) -> void:
+	var trow := HFlowContainer.new()
+	trow.name = "TierSelector"
+	trow.add_theme_constant_override(&"h_separation", 6)
+	trow.add_theme_constant_override(&"v_separation", 4)
+	parent.add_child(trow)
+	var lbl := Label.new()
+	lbl.text = "Tier:"
+	lbl.theme_type_variation = &"RowLabel"
+	lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lbl.add_theme_color_override(&"font_color", Illustrated.INK)
+	lbl.add_theme_font_size_override(&"font_size", 14)
+	trow.add_child(lbl)
+	for t in 5:
+		var b := Button.new()
+		b.name = "Tier_%d" % t
+		b.custom_minimum_size = Vector2(54, 34)
+		var locked_low: bool = t < min_tier
+		var locked_high: bool = t > realm_index
+		var is_sel: bool = (tier == t)
+		b.toggle_mode = true
+		b.button_pressed = is_sel
+		if locked_low or locked_high:
+			b.text = "T%d [L]" % t
+			b.disabled = true
+			_style_disabled_button(b)
+			var why: String = ("Blueprint requires Tier ≥ %d" % min_tier) if locked_low else ("Requires realm index ≥ %d" % t)
+			TooltipLayer.set_tip(b, {"title": "Tier %d" % t, "summary": why})
+		else:
+			b.text = "● T%d" % t if is_sel else "T%d" % t
+			_style_chip_button(b, is_sel)
+			b.pressed.connect(func():
+				tier = t
+				_armed_confirm = {}
+				_rebuild_workbench())
+		trow.add_child(b)
+
+
+static func _add_ink_line(parent: Control, text: String, fs: int = 14) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_color_override(&"font_color", Illustrated.INK)
+	l.add_theme_font_size_override(&"font_size", fs)
+	parent.add_child(l)
+	return l
+
+
+static func _make_dark_badge(text: String, border_col: Color) -> PanelContainer:
+	var p := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.043, 0.051, 0.063, 0.90)   # #0B0D10 Art Bible §7.6
+	sb.border_color = border_col
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = 6.0
+	sb.content_margin_right = 6.0
+	sb.content_margin_top = 2.0
+	sb.content_margin_bottom = 2.0
+	p.add_theme_stylebox_override(&"panel", sb)
+	var l := Label.new()
+	l.text = text
+	l.add_theme_color_override(&"font_color", ELEMENT_CORE_WHITE)
+	l.add_theme_font_size_override(&"font_size", 12)
+	p.add_child(l)
+	return p
+
+
+static func _style_tab_button(b: Button, active: bool) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#40291B") if active else Color("#2A1A12")
+	sb.border_color = Illustrated.BRASS if active else Illustrated.BRASS_DIM
+	sb.set_border_width_all(2 if active else 1)
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = 10.0
+	sb.content_margin_right = 10.0
+	sb.content_margin_top = 6.0
+	sb.content_margin_bottom = 6.0
+	b.add_theme_stylebox_override(&"normal", sb)
+	b.add_theme_stylebox_override(&"hover", sb)
+	b.add_theme_stylebox_override(&"pressed", sb)
+	b.add_theme_stylebox_override(&"hover_pressed", sb)
+	b.add_theme_stylebox_override(&"focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER))
+	b.add_theme_color_override(&"font_color", Illustrated.BONE)
+	b.add_theme_color_override(&"font_hover_color", Color("#FFF0CC"))
+	b.add_theme_color_override(&"font_pressed_color", Color("#F6E2B3"))
+	b.add_theme_color_override(&"font_hover_pressed_color", Color("#FFF0CC"))
+	b.add_theme_color_override(&"font_focus_color", Illustrated.BONE)
+	b.add_theme_font_size_override(&"font_size", 15)
+
+
+static func _style_chip_button(b: Button, active: bool) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#2A1A12") if active else Illustrated.PAPER_TILE
+	sb.border_color = Illustrated.BRASS if active else Illustrated.BRASS_DIM
+	sb.set_border_width_all(2 if active else 1)
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = 8.0
+	sb.content_margin_right = 8.0
+	sb.content_margin_top = 4.0
+	sb.content_margin_bottom = 4.0
+	b.add_theme_stylebox_override(&"normal", sb)
+	b.add_theme_stylebox_override(&"hover", sb)
+	b.add_theme_stylebox_override(&"pressed", sb)
+	b.add_theme_stylebox_override(&"hover_pressed", sb)
+	b.add_theme_stylebox_override(&"focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER))
+	var fg: Color = Illustrated.BONE if active else Illustrated.INK
+	b.add_theme_color_override(&"font_color", fg)
+	b.add_theme_color_override(&"font_hover_color", fg)
+	b.add_theme_color_override(&"font_pressed_color", fg)
+	b.add_theme_color_override(&"font_hover_pressed_color", fg)
+	b.add_theme_color_override(&"font_focus_color", fg)
+	b.add_theme_font_size_override(&"font_size", 14)
+
+
+static func _style_radio_button(b: Button, active: bool) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#EFE2BE") if active else Illustrated.PAPER_TILE
+	sb.border_color = Illustrated.GILT if active else Illustrated.BRASS_DIM
+	sb.set_border_width_all(2 if active else 1)
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = 8.0
+	sb.content_margin_right = 8.0
+	sb.content_margin_top = 5.0
+	sb.content_margin_bottom = 5.0
+	b.add_theme_stylebox_override(&"normal", sb)
+	b.add_theme_stylebox_override(&"hover", sb)
+	b.add_theme_stylebox_override(&"pressed", sb)
+	b.add_theme_stylebox_override(&"hover_pressed", sb)
+	b.add_theme_stylebox_override(&"focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER))
+	b.add_theme_color_override(&"font_color", Illustrated.INK)
+	b.add_theme_color_override(&"font_hover_color", Illustrated.INK)
+	b.add_theme_color_override(&"font_pressed_color", Illustrated.INK)
+	b.add_theme_color_override(&"font_hover_pressed_color", Illustrated.INK)
+	b.add_theme_color_override(&"font_focus_color", Illustrated.INK)
+	b.add_theme_font_size_override(&"font_size", 14)
+
+
+static func _style_list_row_button(b: Button, selected: bool) -> void:
+	_style_radio_button(b, selected)
+
+
+static func _style_disabled_button(b: Button) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = DISABLED_BG
+	sb.border_color = DISABLED_BORDER
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = 8.0
+	sb.content_margin_right = 8.0
+	sb.content_margin_top = 5.0
+	sb.content_margin_bottom = 5.0
+	b.add_theme_stylebox_override(&"disabled", sb)
+	b.add_theme_color_override(&"font_disabled_color", DISABLED_TEXT)
+	b.add_theme_font_size_override(&"font_size", 14)
+
+
+# --- Domain Formatting & Rule Helpers (UI Presentation Only) --------------------------------------------------
+
+static func _base_matches_role(bd: Dictionary, rk: String) -> bool:
+	if rk == "" or rk == "all":
+		return true
+	var roles: Array = Array(bd.get("roles", []))
+	var primary: String = str(bd.get("role", ""))
+	if rk == "jewellery":
+		return roles.has("ring") or roles.has("necklace") or primary in ["ring", "necklace"] or bool(bd.get("is_zero_stat", false))
+	if rk == "utility":
+		return roles.has("utility") or primary == "utility" or (not roles.has("weapon") and not roles.has("body_gear") and not roles.has("ward_gear") and not roles.has("ring") and not roles.has("necklace"))
+	return roles.has(rk) or primary == rk
+
+
+static func _pretty_role(bd: Dictionary) -> String:
+	var r: String = str(bd.get("role", ""))
+	match r:
+		"weapon": return "Weapon"
+		"body_gear": return "Armour"
+		"ward_gear": return "Ward Gear"
+		"ring", "necklace": return "Jewellery"
+		"utility": return "Utility"
+	return r.capitalize() if r != "" else "Utility"
+
+
+func _sub_mode_title() -> String:
+	match sub_mode:
+		SUB_TIER_RAISE: return "Tier Raise"
+		SUB_TEMPER_A: return "Temper Affixes (Mode A)"
+		SUB_TEMPER_B: return "Elevate Grade (Mode B)"
+	return "Upgrade"
+
+
+func _upgrade_ineligibility_reason(a: Dictionary) -> String:
+	if a.is_empty():
+		return "No artifact selected"
+	match sub_mode:
+		SUB_TIER_RAISE:
+			if bool(a.get("is_zero_stat", false)):
+				return "0/0 jewellery — no base attack or defense to scale"
+			if int(a.get("tier", 0)) >= 4:
+				return "Already at maximum Tier 4"
+			if str(a.get("base_id", "")) == "":
+				return "Cannot Tier-Raise item without a base"
+			if not bool(a.get("can_tier_raise", false)):
+				return "Requires higher cultivation realm"
+		SUB_TEMPER_A:
+			if str(a.get("named", "")) != "" or bool(a.get("unique", false)):
+				return "Named or unique treasures cannot be tempered"
+			if Array(a.get("affixes", [])).is_empty():
+				return "No affixes to re-temper (0 affixes)"
+			if not bool(a.get("can_temper_a", false)):
+				return "Requires higher cultivation realm"
+		SUB_TEMPER_B:
+			if str(a.get("named", "")) != "" or bool(a.get("unique", false)):
+				return "Named or unique treasures cannot elevate grade"
+			var cap_b: int = mini(4, int(a.get("tier", 0)) + 2)
+			if int(a.get("grade", 0)) >= cap_b:
+				return "Already at grade cap (%s phẩm)" % GRADE_WORDS[cap_b]
+			if not bool(a.get("can_temper_b", false)):
+				return "Requires higher cultivation realm"
+	return ""
+
+
+static func _seat_w4_badge_text(seat: Dictionary) -> String:
+	var reason: String = str(seat.get("commission_refusal_reason", "")).to_lower()
+	var emb: String = str(seat.get("embargo_state", "open")).to_lower()
+	if reason.contains("closed") or emb == "closed":
+		return "Seat Closed"
+	if reason.contains("hostile") or float(seat.get("standing", 0.0)) <= -30.0:
+		return "Sect Hostile (st ≤ -30)"
+	if reason.contains("embargo") or emb == "embargoed":
+		return "Seat Embargoed"
+	return ""
+
+
+static func _seat_forge_tip(seat: Dictionary) -> Dictionary:
+	var flv: int = int(seat.get("forge_level", 0))
+	var smt: int = int(seat.get("seat_max_tier", 0))
+	var why: String = _commission_disable_reason(seat, {})
+	if flv <= 0:
+		return {"title": "Seat Forge (Luyện khí phòng)", "summary": "No active Luyện khí phòng at your current location. Personal refining remains available everywhere."}
+	return {
+		"title": "Luyện khí phòng Lv.%d" % flv,
+		"fact": "Master Commission Max Tier %d" % smt,
+		"summary": "Master Refiner Commissions available here." if why == "" else why,
+	}
+
+
+static func _commission_disable_reason(seat: Dictionary, art: Dictionary) -> String:
+	var flv: int = int(seat.get("forge_level", 0))
+	if flv <= 0:
+		return "Requires a seat with an active Luyện khí phòng"
+	var reason: String = str(seat.get("commission_refusal_reason", "")).to_lower()
+	var emb: String = str(seat.get("embargo_state", "open")).to_lower()
+	var st: float = float(seat.get("standing", 0.0))
+	var is_mem: bool = bool(seat.get("is_member", false))
+	if reason.contains("closed") or emb == "closed":
+		return "Master Refiner refuses: seat is Closed"
+	if reason.contains("hostile") or st <= -30.0:
+		return "Master Refiner refuses: sect is Hostile (st ≤ -30)"
+	if (reason.contains("embargo") or emb == "embargoed") and not is_mem:
+		return "Master Refiner refuses: seat is Embargoed (non-members refused)"
+	if not bool(seat.get("commission_allowed", false)):
+		return "Master Refiner refuses: %s" % (reason if reason != "" else "commission unavailable")
+	if not art.is_empty():
+		var next_t: int = int(art.get("tier", 0)) + 1
+		var max_t: int = int(seat.get("seat_max_tier", 0))
+		if next_t > max_t:
+			return "Exceeds seat Master Refiner cap (Max Tier %d)" % max_t
+	return ""
+
+
+func _preview_target_title() -> String:
+	match tab_idx:
+		TAB_FORGE:
+			var b: Dictionary = _find_base(selected_base_id)
+			return "%s · Tier %d · %s" % [
+				str(b.get("name", selected_base_id)),
+				tier,
+				"Personal Soul-Imprint (Binds)" if forge_bound_mode else "Unbound Tradeable",
+			]
+		TAB_BLUEPRINTS:
+			var bp: Dictionary = _find_blueprint(selected_blueprint_id)
+			return "%s · Tier %d (Named Blueprint)" % [str(bp.get("name", selected_blueprint_id)), tier]
+		TAB_UPGRADE:
+			var a: Dictionary = _find_artifact(selected_artifact_id)
+			var mode_s: String = "Master Commission Tier Raise" if (sub_mode == SUB_TIER_RAISE and use_commission) else _sub_mode_title()
+			return "%s · %s" % [str(a.get("name", selected_artifact_id)), mode_s]
+		TAB_NATAL:
+			var n: Dictionary = _find_artifact(selected_natal_id)
+			return "%s · Natal Bond Attunement" % str(n.get("name", selected_natal_id))
+	return "Artifact Refining"
+
+
+func _commit_button_label() -> String:
+	match tab_idx:
+		TAB_FORGE:
+			return "Ignite Furnace · 1 season · %s LT" % _fmt_int(int(_preview.get("fuel_total", 0)))
+		TAB_BLUEPRINTS:
+			return "Forge Blueprint · 1 season · %s LT" % _fmt_int(int(_preview.get("fuel_total", 0)))
+		TAB_UPGRADE:
+			var ft: int = int(_preview.get("fuel_total", 0))
+			if sub_mode == SUB_TIER_RAISE:
+				return ("Commission Master · 1 season · %s LT" if use_commission else "Raise Tier · 1 season · %s LT") % _fmt_int(ft)
+			elif sub_mode == SUB_TEMPER_A:
+				return "Re-temper Affixes · 1 season · %s LT" % _fmt_int(ft)
+			else:
+				return "Elevate Grade · 1 season · %s LT" % _fmt_int(ft)
+		TAB_NATAL:
+			return "Attune Natal · 1 season"
+	return "Commit · 1 season"
+
+
+func _collect_advisories() -> Array:
+	var out: Array = []
+	for raw_a in Array(_preview.get("advisories", [])):
+		var k: String = str(raw_a)
+		match k:
+			"advisory.refining.zero_stat_jewellery_high_tier":
+				out.append("Jewellery has 0 base ATK/DEF — higher tiers add +0 combat stats, Tier 2 already unlocks Cực phẩm, and jewellery cannot be Tier-Raised or Natal-attuned.")
+			"advisory.refining.personal_bound_no_deliver_gift":
+				out.append("Personal Soul-Imprint binds permanently (bound: true) — cannot sell, gift, or deliver for quests.")
+			_:
+				if k != "":
+					out.append(k)
+	if float(_preview.get("rho", 0.0)) >= 2.0:
+		out.append("High material surplus (ρ = %.2f× ≥ 2.0) — will require confirmation before ignition." % float(_preview.get("rho", 0.0)))
+	return out
+
+
+static func _delta_text(d: float) -> String:
+	if d > 0.01:
+		return "▲ +%s" % _fmt_clean(d)
+	if d < -0.01:
+		return "▼ −%s" % _fmt_clean(absf(d))
+	return "="
+
+
+func _fallback_preview() -> Dictionary:
+	# Pure display fallback when preview_reader is unset (fixture screenshots)
+	var base: Dictionary = _find_base(selected_base_id)
+	var is_zero: bool = bool(base.get("is_zero_stat", false))
+	var v_struct: int = 0
+	var v_cat: int = 0
+	var min_r: int = clampi(tier + 1, 1, 4)
+	for iid in selected_mats:
+		var m: Dictionary = _find_material(str(iid))
+		var q: int = int(selected_mats[iid])
+		var bv: int = int(m.get("base_value", 50))
+		if int(m.get("rarity", 1)) >= min_r:
+			v_struct += q * bv
+		else:
+			v_cat += q * bv
+	var v_req: int = [100, 220, 450, 800, 1400][clampi(tier, 0, 4)]
+	var rho: float = float(v_struct) / float(maxi(1, v_req))
+	var advs: Array = []
+	if tab_idx == TAB_FORGE and is_zero and tier > 2:
+		advs.append("advisory.refining.zero_stat_jewellery_high_tier")
+	if tab_idx == TAB_FORGE and forge_bound_mode:
+		advs.append("advisory.refining.personal_bound_no_deliver_gift")
+	return {
+		"ok": v_struct >= v_req or tab_idx == TAB_NATAL,
+		"code": "" if v_struct >= v_req else "insufficient_materials",
+		"reason": "" if v_struct >= v_req else "Needs more structural value",
+		"tier": tier,
+		"p_refine": 0.873,
+		"p_breakdown": {
+			"label": "Success Chance",
+			"total": 87.3,
+			"steps": [
+				{"label": "Base difficulty (T2)", "op": "=", "value": 75.0, "after": 75.0},
+				{"label": "Khí Đạo Lv.6 & Kim 60", "op": "+", "value": 8.0, "after": 83.0},
+				{"label": "Địa Hỏa Lò Lv.2", "op": "+", "value": 4.3, "after": 87.3},
+			],
+		},
+		"v_struct": v_struct,
+		"v_cat": v_cat,
+		"v_req": v_req,
+		"min_rarity": min_r,
+		"rho": rho,
+		"rho_bonus_pp": 4.2 if rho > 1.0 else 0.0,
+		"base_elem": "kim",
+		"element": variant_elem if variant_elem != "" else (tie_break_elem if tie_break_elem != "" else "kim"),
+		"tied_elems": ["kim", "hoa"] if selected_mats.size() >= 2 else [],
+		"eligible_variants": ["phong", "loi"] if tab_idx == TAB_FORGE else [],
+		"origin_market": "Bắc Thành",
+		"grade_cap": 4,
+		"grade_probs": [0.0, 0.456, 0.242, 0.196, 0.106],
+		"p_crit": 0.075,
+		"affix_weights": {"liet": 3.0, "thiet_bich": 3.0, "nguyen_to": 3.0},
+		"diff": {
+			"before": {"tier": 1, "grade": 2, "attack": 64.0, "defense": 0.0, "value": 920},
+			"after": {"tier": 2, "grade": 2, "attack": 118.0, "defense": 0.0, "value": 2480},
+		} if tab_idx == TAB_UPGRADE else {},
+		"fuel_total": 1730 if forge_bound_mode else 4832,
+		"fuel_burn_craft": 1730 if forge_bound_mode else 4832,
+		"fuel_commission_fee": 950 if _current_op() == "commission" else 0,
+		"fuel_payee_label": "refining_commission",
+		"fuel_breakdown": {"hoa_purity": 60.0, "furnace_level_eff": 2, "fuel_cut": 0.178},
+		"unbound_fuel": 4832,
+		"personal_fuel": 1730,
+		"xp_success": 140.0,
+		"xp_fail": 70.0,
+		"advisories": advs,
+	}
+
+
+## Display-only sample view for run-and-observe screenshot fixtures (AC-4).
+static func sample_view() -> Dictionary:
+	return {
+		"context": {
+			"place_id": "pl_home",
+			"place_name": "Thanh Vân Cốc",
+			"at_home": true,
+			"furnace_level_eff": 2,
+			"furnace_state": "active",
+			"bonuses": {"rs": 8.0, "heat": 0.16, "cut_raw": 0.06},
+		},
+		"seat": {
+			"forge_level": 2,
+			"seat_max_tier": 3,
+			"commission_allowed": true,
+			"commission_refusal_reason": "",
+			"embargo_state": "open",
+			"is_member": true,
+			"standing": 25.0,
+		},
+		"crafter": {
+			"realm_index": 2,
+			"linh_thach": 42850,
+			"level": 6,
+			"max_level": 9,
+			"xp": 420.0,
+			"xp_next": 700.0,
+			"kim": 60.0,
+			"hoa": 60.0,
+			"rs_total": 12.0,
+			"rgc": 0.18,
+			"has_forge_scarred": true,
+		},
+		"locks": {
+			"event_waiting": false,
+			"focus_yield_share": 1.0,
+			"season_time_used": 0.0,
+			"can_timed_action": true,
+			"can_free_action": true,
+			"top_blocker_key": "",
+		},
+		"bases": [
+			{"id": "phi_kiem", "name": "Phi Kiếm", "role": "weapon", "roles": ["weapon"], "icon_path": "res://assets/icons/items/artifact_phi_kiem.png", "base_value": 20, "attack": 22.0, "defense": 0.0, "is_zero_stat": false},
+			{"id": "giap", "name": "Huyền Giáp", "role": "body_gear", "roles": ["body_gear"], "icon_path": "res://assets/icons/items/artifact_giap.png", "base_value": 22, "attack": 0.0, "defense": 24.0, "is_zero_stat": false},
+			{"id": "chuong", "name": "Hộ Thân Chung", "role": "ward_gear", "roles": ["ward_gear"], "icon_path": "res://assets/icons/items/artifact_chuong.png", "base_value": 20, "attack": 0.0, "defense": 20.0, "is_zero_stat": false},
+			{"id": "nhan", "name": "Linh Giới", "role": "ring", "roles": ["ring"], "icon_path": "res://assets/icons/items/missing_icon_placeholder.png", "base_value": 15, "attack": 0.0, "defense": 0.0, "is_zero_stat": true},
+			{"id": "ho_lo", "name": "Tử Kim Hồ Lô", "role": "utility", "roles": ["utility"], "icon_path": "res://assets/icons/items/artifact_ho_lo.png", "base_value": 18, "attack": 0.0, "defense": 12.0, "is_zero_stat": false},
+		],
+		"blueprints": [
+			{"id": "bt-fisher-sword", "name": "Hàn Giang Ngư Kiếm", "base_id": "phi_kiem", "role": "weapon", "icon_path": "res://assets/icons/items/named_blade-mirror-trace-sword.png", "base_value": 20, "attack": 30.0, "defense": 0.0, "grade": 2, "element": "thuy", "min_tier": 1, "min_level": 3, "known": true, "is_zero_stat": false, "source_hint_key": "sect.bang_tam"},
+			{"id": "bt-crimson-bell", "name": "Xích Viêm Trấn Hồn Chung", "base_id": "chuong", "role": "ward_gear", "icon_path": "res://assets/icons/items/artifact_chuong.png", "base_value": 22, "attack": 0.0, "defense": 28.0, "grade": 3, "element": "hoa", "min_tier": 2, "min_level": 5, "known": false, "is_zero_stat": false, "source_hint_key": "sect.liet_hoa"},
+		],
+		"materials": [
+			{"item_id": "m_han_thiet", "template_id": "han_thiet", "name": "Hàn Thiết", "kind": "material", "rarity": 3, "element": "kim", "resource_kind": "ore", "base_value": 65, "qty": 18, "origin_market": "Bắc Thành", "icon_path": "res://assets/icons/items/material_tinh_thiet.png", "eligible": true},
+			{"item_id": "m_yeu_cot", "template_id": "yeu_vuong_cot", "name": "Yêu Vương Cốt", "kind": "material", "rarity": 3, "element": "hoa", "resource_kind": "beast_part", "base_value": 70, "qty": 6, "origin_market": "Nam Lĩnh", "icon_path": "res://assets/icons/items/missing_icon_placeholder.png", "eligible": true},
+			{"item_id": "m_thuy_ngoc", "template_id": "thuy_linh_ngoc", "name": "Thủy Linh Ngọc", "kind": "material", "rarity": 1, "element": "thuy", "resource_kind": "crystal", "base_value": 18, "qty": 12, "origin_market": "Đông Hải", "icon_path": "res://assets/icons/items/material_tinh_thiet.png", "eligible": true},
+		],
+		"artifacts": [
+			{"item_id": "a_natal_sword", "template_id": "bt-fisher-sword", "base_id": "phi_kiem", "name": "Thanh Phong Phi Kiếm", "kind": "artifact", "rarity": 4, "element": "kim", "tier": 1, "grade": 2, "attack": 64.0, "defense": 0.0, "bound": true, "unique": false, "named": "", "affixes": [{"id": "liet", "name": "Liệt (+18% ATK)"}, {"id": "nguyen_to", "name": "Kim Affinity (+12%)"}], "equipped": true, "active_slot": "weapon", "is_natal": true, "icon_path": "res://assets/icons/items/named_blade-mirror-trace-sword.png", "is_zero_stat": false, "can_tier_raise": true, "can_temper_a": true, "can_temper_b": true, "can_attune_natal": false, "can_discard": true},
+			{"item_id": "a_ward_bell", "template_id": "chuong", "base_id": "chuong", "name": "Huyền Thiết Hộ Chung", "kind": "artifact", "rarity": 3, "element": "tho", "tier": 1, "grade": 1, "attack": 0.0, "defense": 52.0, "bound": false, "unique": false, "named": "", "affixes": [{"id": "thiet_bich", "name": "Thiết Bích (+16% DEF)"}], "equipped": true, "active_slot": "extra", "is_natal": false, "icon_path": "res://assets/icons/items/artifact_chuong.png", "is_zero_stat": false, "can_tier_raise": true, "can_temper_a": true, "can_temper_b": true, "can_attune_natal": true, "can_discard": false},
+			{"item_id": "a_zero_ring", "template_id": "nhan", "base_id": "nhan", "name": "Ngọc Linh Giới", "kind": "artifact", "rarity": 3, "element": "thuy", "tier": 1, "grade": 2, "attack": 0.0, "defense": 0.0, "bound": false, "unique": false, "named": "", "affixes": [{"id": "tu_linh", "name": "Tụ Linh (+8% Regen)"}], "equipped": true, "active_slot": "ring", "is_natal": false, "icon_path": "res://assets/icons/items/named_blade-unbroken-edge-ring.png", "is_zero_stat": true, "can_tier_raise": false, "can_temper_a": true, "can_temper_b": true, "can_attune_natal": false, "can_discard": false},
+		],
+		"natal": {
+			"natal_item_id": "a_natal_sword",
+			"natal_item_card": {"header": {"name": "Thanh Phong Phi Kiếm", "icon": "res://assets/icons/items/named_blade-mirror-trace-sword.png", "rarity": 4}},
+			"natal_seasons": 14,
+			"natal_paused": false,
+			"natal_bonus_pct": 14.5,
+			"natal_mult": 1.145,
+			"has_single_artifact": true,
+			"has_cap_3": true,
+			"cap_3_slot_active": true,
+		},
+	}

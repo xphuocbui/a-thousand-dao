@@ -16,6 +16,7 @@ extends Control
 
 const UI_FILE := "ui_hud"
 const _QuestsWindow := preload("res://src/ui/windows/quests_window.gd")
+const _RefiningWindow := preload("res://src/ui/windows/refining_window.gd")
 const _NewsWindow := preload("res://src/ui/windows/news_window.gd")
 
 var gd: GameData
@@ -93,6 +94,7 @@ var _full := FullScreenHost.new()       # full screens (hud.md Layout Zones): th
 var _dao_do_screen := DaoDoScreen.new()  # design/ux/dao-do-view.md
 var _tribulation_screen := TribulationScreen.new()   # design/gdd/thien-kiep.md (AC-TK-80..83)
 var _succession_screen := SuccessionScreen.new()     # design/gdd/codex-karmic-carryover.md (AC-CK-18)
+var _refining_screen := _RefiningWindow.new()         # design/ux/refining-window.md (AC-AR-17)
 var _codex_store: CodexStore = null      # profile-level Thiên Thư store (user://codex.json in play, "" in test runs)
 var _achievement_store: AchievementStore = null  # profile-level Thành Tựu store (user://achievements.json in play, "" in test runs)
 var _achievements: Achievements = null   # achievement evaluator backed by _achievement_store
@@ -605,6 +607,83 @@ func _shot_and_quit(path: String) -> void:
 					if nw != null:
 						nw.show_view(_news_chronicle_fixture(), "all", false)
 						_win.sync_title()
+				"refining_tab1", "refining_tab2", "refining_tab3", "refining_tab4", "refining_result":
+					var rfx: Dictionary = _RefiningWindow.sample_view()
+					_refining_screen.preview_reader = Callable()
+					_refining_screen.autofill_reader = Callable()
+					_refining_screen.dismiss_result_card()
+					_refining_screen.tab_idx = _RefiningWindow.TAB_FORGE
+					_refining_screen.sub_mode = _RefiningWindow.SUB_TIER_RAISE
+					_refining_screen.selected_mats = {"m_han_thiet": 14}
+					_refining_screen.forge_bound_mode = false
+					_refining_screen.tier = 2
+					match tag_k:
+						"refining_tab2":
+							_refining_screen.tab_idx = _RefiningWindow.TAB_BLUEPRINTS
+							_refining_screen.show_unknown_codex = true
+							_refining_screen.selected_mats = {"m_han_thiet": 8, "m_thuy_ngoc": 1}
+						"refining_tab3":
+							_refining_screen.tab_idx = _RefiningWindow.TAB_UPGRADE
+							_refining_screen.sub_mode = _RefiningWindow.SUB_TIER_RAISE
+							_refining_screen.selected_mats = {"m_han_thiet": 6, "m_thuy_ngoc": 1}
+						"refining_tab4":
+							_refining_screen.tab_idx = _RefiningWindow.TAB_NATAL
+							_refining_screen.selected_mats = {}
+					_open_full_fixture("refining", rfx)
+					if tag_k == "refining_result":
+						_refining_screen.show_attempt_result({
+							"ok": true,
+							"outcome_kind": "crit",
+							"crit": true,
+							"chance": 0.873,
+							"item_id": "a_natal_sword",
+							"fuel_burned": 1730,
+							"commission_fee": 0,
+							"xp_gained": 140.0,
+							"leveled_up": true,
+							"old_level": 6,
+							"new_level": 7,
+							"lines": ["Khí Vận Crit! Forged Cực phẩm Thanh Phong Phi Kiếm."],
+						})
+				"refining_inv_char":
+					var inv_fx: Dictionary = InventoryWindow.sample_view(false)
+					inv_fx["refining_ready"] = true
+					inv_fx["refining_locks"] = {"event_waiting": false, "focus_yield_share": 1.0, "can_timed_action": true, "can_free_action": true}
+					inv_fx["natal"] = {"natal_item_id": "a1", "natal_seasons": 14, "natal_paused": false, "natal_bonus_pct": 14.5}
+					(inv_fx["items"][0] as Dictionary)["is_natal"] = true
+					(inv_fx["items"][0] as Dictionary)["bound"] = true
+					(inv_fx["items"][0] as Dictionary)["can_discard"] = true
+					(inv_fx["items"][0] as Dictionary)["verbs"] = [
+						{"id": "unequip", "label": "Unequip", "reason": ""},
+						{"id": "attune_natal", "label": "Attune Natal… (1 season)", "reason": ""},
+						{"id": "upgrade_temper", "label": "Upgrade / Temper…", "reason": ""},
+						{"id": "discard_bound", "label": "Discard / Relinquish", "reason": ""},
+					]
+					inv_fx["items"].append({
+						"id": "bp_demo", "kind": "artifact_blueprint", "name": "Hàn Giang Ngư Kiếm Đồ Phổ",
+						"rarity": 3, "text": "Repeatable blueprint", "qty": 1, "equipped": false, "slot": "",
+						"known": false, "fact": "blueprint · grade 2", "fits": [], "displaces": {},
+						"compare": [], "verbs": [{"id": "learn_blueprint", "label": "Learn Blueprint", "reason": ""}],
+						"icon": "res://assets/icons/items/missing_icon_placeholder.png",
+					})
+					_open_window("inventory", "", "", _end_turn)
+					await _frames(2)
+					var iw_ref: InventoryWindow = _win.window("inventory") as InventoryWindow
+					if iw_ref != null:
+						iw_ref.show_view(inv_fx, "", false)
+						iw_ref.call("_toggle_row", "a1")
+				"refining_char":
+					var cv_ref: Dictionary = CharacterWindow.enrich_from_refining(GameQuery.character(session, ""), _RefiningWindow.sample_view())
+					cv_ref["gear"] = [{
+						"id": "a_natal_sword", "name": "Thanh Phong Phi Kiếm", "slot": "weapon", "rarity": 4,
+						"is_natal": true, "natal_seasons": 14, "natal_paused": false, "natal_bonus_pct": 14.5,
+						"icon": "res://assets/icons/items/named_blade-mirror-trace-sword.png",
+					}]
+					_open_window("character", "", "equipment", _end_turn)
+					await _frames(2)
+					var cw_ref: CharacterWindow = _win.window("character") as CharacterWindow
+					if cw_ref != null:
+						cw_ref.show_view(cv_ref, "equipment", false)
 				_:
 					continue
 			await _frames(8)
@@ -1342,6 +1421,18 @@ func _build_layout() -> void:
 	_full.register(_dao_do_screen)
 	_full.register(_tribulation_screen)
 	_full.register(_succession_screen)
+	_full.register(_refining_screen)
+	_refining_screen.preview_reader = func(cfg: Dictionary) -> Dictionary:
+		return {} if (_busy() or session == null) else GameQuery.refining_preview(session, cfg)
+	_refining_screen.autofill_reader = func(cfg: Dictionary) -> Dictionary:
+		return {} if (_busy() or session == null) else GameQuery.refining_autofill(session, cfg)
+	_refining_screen.back_requested.connect(_on_refining_back)
+	_refining_screen.wiki_requested.connect(func(k: String): _open_wiki(k))
+	if not InputMap.has_action(&"ui_open_refining"):
+		InputMap.add_action(&"ui_open_refining")
+		var ev_ref := InputEventKey.new()
+		ev_ref.physical_keycode = KEY_F
+		InputMap.action_add_event(&"ui_open_refining", ev_ref)
 	_tribulation_screen.confirm_cancelled.connect(_close_full)
 	_tribulation_screen.watch_fight_requested.connect(_on_tribulation_watch_fight)
 	_tribulation_screen.continue_requested.connect(_on_tribulation_continue)
@@ -1906,6 +1997,8 @@ func _toggle_places(opener: Control) -> void:
 				acts.append(k)
 		if is_here:
 			here_actions = acts.filter(func(k): return BubbleModel.is_free_here(k))
+			if not here_actions.has("refining"):
+				here_actions.append("refining")
 		var fee: Dictionary = session.teleport_fee(str(p.id))
 		rows.append({"id": str(p.id), "name": str(p.name), "region": str(p.region_name),
 			"kind": str(p.get("kind", "")), "danger": int(p.get("danger", 0)),
@@ -2141,6 +2234,9 @@ func _on_bubble_pressed(kind: String, place_id: String) -> void:
 				_toast_or_note(tr("This life has ended; actions are disabled in read-only mode."))
 				return
 			_open_full("abode")   # the abode screen (design/ux/abode-screen.md)
+			return
+		"refining":
+			_open_full("refining", "tab:0|return:map")
 			return
 	if place_id != here:
 		if _is_ended_playthrough():
@@ -2644,6 +2740,12 @@ func _window_for_key(key: Key) -> String:
 	for w in Array(_wcfg.get("window_buttons", {}).get("list", [])):
 		if bool(w.get("built", false)) and str(w.get("key", "")) != "" and OS.find_keycode_from_string(str(w.key)) == key:
 			return str(w.kind)
+	if InputMap.has_action(&"ui_open_refining"):
+		for ev in InputMap.action_get_events(&"ui_open_refining"):
+			if ev is InputEventKey and ((ev as InputEventKey).physical_keycode == key or (ev as InputEventKey).keycode == key):
+				return "refining"
+	elif key == KEY_F:
+		return "refining"
 	return ""
 
 
@@ -2729,9 +2831,16 @@ func _read_window(kind: String, subject: String) -> Dictionary:
 			var cv: Dictionary = GameQuery.character(session, subject)
 			if subject != "" and _pins != null and not cv.is_empty():
 				cv["pinned"] = _pins.has(_world_key(), subject)
+			if not cv.is_empty():
+				cv = CharacterWindow.enrich_from_refining(cv, GameQuery.refining_view(session))
 			return cv
 		"inventory":
-			return GameQuery.inventory(session)
+			return InventoryWindow.enrich_from_refining(GameQuery.inventory(session), GameQuery.refining_view(session))
+		"refining":
+			var rv: Dictionary = GameQuery.refining_view(session)
+			if subject != "":
+				rv["_deeplink"] = subject
+			return rv
 		"relationships":
 			return GameQuery.relationships(session)
 		"sect":
@@ -2786,7 +2895,7 @@ func _read_window(kind: String, subject: String) -> Dictionary:
 ## A kind the host does not have: the places list and the map screen's own windows.
 func _on_unknown_window(kind: String, subject: String, _section: String) -> void:
 	if _full.has_kind(kind):
-		_open_full(kind)
+		_open_full(kind, subject)
 	elif kind == "person":
 		_open_person(subject, _end_turn)   # the person window is its own Z6 panel (person.md), outside the host's history
 	elif kind == "place":
@@ -2864,6 +2973,24 @@ func _on_window_action(_kind: String, action: String, args: Array) -> void:
 			act = session.unequip.bind(str(args[0]))
 		"nurture":
 			act = session.nurture.bind(str(args[0]))
+		"attune_natal":
+			act = session.attune_natal.bind(str(args[0]))
+		"custom_forge":
+			act = session.custom_forge.bind(str(args[0]), int(args[1]), Dictionary(args[2]) if args.size() > 2 and args[2] is Dictionary else {})
+		"named_forge":
+			act = session.named_forge.bind(str(args[0]), int(args[1]), Dictionary(args[2]) if args.size() > 2 and args[2] is Dictionary else {})
+		"tier_raise":
+			act = session.tier_raise.bind(str(args[0]), Dictionary(args[1]) if args.size() > 1 and args[1] is Dictionary else {})
+		"commission_tier_raise":
+			act = session.commission_tier_raise.bind(str(args[0]), Dictionary(args[1]) if args.size() > 1 and args[1] is Dictionary else {})
+		"temper_affixes":
+			act = session.temper_affixes.bind(str(args[0]), Dictionary(args[1]) if args.size() > 1 and args[1] is Dictionary else {})
+		"elevate_grade":
+			act = session.elevate_grade.bind(str(args[0]), Dictionary(args[1]) if args.size() > 1 and args[1] is Dictionary else {})
+		"learn_blueprint":
+			act = session.learn_blueprint.bind(str(args[0]))
+		"discard_bound_artifact":
+			act = session.discard_bound_artifact.bind(str(args[0]))
 		"use_item":
 			act = session.use_item.bind(str(args[0]), str(args[1]) if args.size() > 1 else "")
 		"learn":
@@ -2918,6 +3045,7 @@ func _on_window_action(_kind: String, action: String, args: Array) -> void:
 		_:
 			push_warning("window action not allowed: " + action)
 			return
+	_tips.close_all()
 	_job_kind = "window"
 	_win_action = action
 	_win_args = args
@@ -2940,6 +3068,8 @@ func _on_window_action_done(result: Dictionary) -> void:
 		done_action = ""
 		_win_action = ""
 	_win_action = ""
+	if _refining_screen != null and is_instance_valid(_refining_screen):
+		_refining_screen.set_busy(false)
 	_rebuild_places()
 	_refresh()
 	_win.refresh()
@@ -2948,6 +3078,18 @@ func _on_window_action_done(result: Dictionary) -> void:
 	var lines: Array = Array(result.get("lines", []))
 	_win.show_reply(lines)
 	_full.show_reply(lines)
+	if done_action in ["custom_forge", "named_forge", "tier_raise", "commission_tier_raise", "temper_affixes", "elevate_grade", "attune_natal"] \
+			and _full.visible and _full.current() is _RefiningWindow:
+		var r6_res: Dictionary = result.duplicate(true)
+		r6_res["action_verb"] = done_action
+		var res_iid: String = str(r6_res.get("item_id", ""))
+		if res_iid != "":
+			var inv_now: Dictionary = GameQuery.inventory(session)
+			for raw_it in Array(inv_now.get("items", [])):
+				if raw_it is Dictionary and str((raw_it as Dictionary).get("id", "")) == res_iid and (raw_it as Dictionary).get("card") is Dictionary:
+					r6_res["item_card"] = ((raw_it as Dictionary)["card"] as Dictionary).duplicate(true)
+					break
+		(_full.current() as _RefiningWindow).show_attempt_result(r6_res)
 	if bool(result.get("needs_element", false)) and _win.current() is InventoryWindow:
 		# a treasure that asks for an element (a Linh Căn Quả): the element chooser under its row (inventory.md)
 		(_win.current() as InventoryWindow).ask_element(str(_win_args[0]), Array(result.get("options", [])), lines)
@@ -4081,6 +4223,16 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		var fk: Key = ke.physical_keycode
 		var owner_full: Control = get_viewport().gui_get_focus_owner()
 		var cur_kind: String = _full.current().kind() if _full.current() != null else ""
+		if fk == KEY_ESCAPE and _full.current() is _RefiningWindow:
+			var rw := _full.current() as _RefiningWindow
+			var res_esc: String = rw.handle_escape_with_tooltips(_tips != null and _tips.is_open(), _tips != null and _tips.owns(owner_full))
+			if res_esc == "tooltip" and _tips != null:
+				_tips.close_top()
+			get_viewport().set_input_as_handled()
+			return
+		var text_active_full: bool = _RefiningWindow.is_text_input_active(owner_full)
+		if text_active_full and fk != KEY_ESCAPE and not ke.ctrl_pressed:
+			return
 		match route_full_screen_key(ke, owner_full, _tips != null and _tips.is_open(), _letter_hotkeys(), cur_kind, _window_for_key(fk)):
 			"tooltip":
 				_tips.close_top()
@@ -4130,7 +4282,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif key == KEY_P and not (owner_ctl is LineEdit or owner_ctl is TextEdit) and _letter_hotkeys():
 		_toggle_places(_places_button)
 		get_viewport().set_input_as_handled()
-	elif not (owner_ctl is LineEdit or owner_ctl is TextEdit) and not (event as InputEventKey).alt_pressed 			and not (event as InputEventKey).ctrl_pressed and _letter_hotkeys() and _window_for_key(key) != "":
+	elif not _RefiningWindow.is_text_input_active(owner_ctl) and not (event as InputEventKey).alt_pressed and not (event as InputEventKey).ctrl_pressed and _letter_hotkeys() and _window_for_key(key) != "":
 		# window hotkeys from ui_windows.json (hud.md Platform Adaptation: C character, I inventory, ...); a second
 		# press closes the window it opened
 		var wk: String = _window_for_key(key)
@@ -4979,6 +5131,8 @@ func _open_full(kind: String, subject: String = "") -> void:
 	var is_compact: bool = get_viewport_rect().size.x < float(_wcfg.get("compact_width", 1500))
 	_tribulation_screen.compact = is_compact
 	_succession_screen.compact = is_compact
+	_refining_screen.compact = is_compact
+	_refining_screen.reduced_motion = bool(_settings.value("reduced_motion")) if _settings != null else false
 	if _full.open(kind, subject):
 		_set_zones_shown(false)
 
@@ -4992,6 +5146,7 @@ func _open_full_fixture(kind: String, v: Dictionary) -> void:
 	var is_compact: bool = get_viewport_rect().size.x < float(_wcfg.get("compact_width", 1500))
 	_tribulation_screen.compact = is_compact
 	_succession_screen.compact = is_compact
+	_refining_screen.compact = is_compact
 	_full.open_view(kind, v)
 	_set_zones_shown(false)
 
@@ -5741,7 +5896,19 @@ func _news_chronicle_fixture() -> Dictionary:
 	}
 
 
+func _on_refining_back(ret_to: String) -> void:
+	if ret_to == "abode":
+		_refining_screen.return_to = "map"
+		_open_full("abode")
+	else:
+		_close_full()
+
+
 func _close_full() -> void:
+	if _full.visible and _full.current() is _RefiningWindow and (_full.current() as _RefiningWindow).return_to_target() == "abode":
+		(_full.current() as _RefiningWindow).return_to = "map"
+		_open_full("abode")
+		return
 	_full.close_screen()
 	_set_zones_shown(true)
 	_refresh()
@@ -5751,7 +5918,7 @@ func _close_full() -> void:
 ## A link inside a full screen: the screen closes and the window opens on the map.
 func _on_full_open(kind: String, subject: String, section: String) -> void:
 	if _full.has_kind(kind):
-		_open_full(kind)
+		_open_full(kind, subject)
 		return
 	_close_full()
 	_open_window(kind, subject, section, _end_turn)

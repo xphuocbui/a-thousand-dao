@@ -11,7 +11,11 @@ extends RefCounted
 ## [code]tooltip_open[/code]; [code]running[/code] (a multi-season command); [code]z7_open[/code];
 ## [code]card_blocking[/code] (the Z7 window is a blocking event card); [code]panel_open[/code]; [code]places_open[/code].
 ##
-## Returns one of: "settings", "modal", "tooltip", "panel", "places", "z7", "card", "banner", "confirm", "stop", "menu".
+## Returns one of: "settings", "modal", "tooltip", "text_blur", "panel", "places", "z7", "card", "banner",
+## "confirm", "result_card", "stop", "exit", "menu".
+## When [code]tooltip_first[/code] is true (RefiningWindow workbench unwind, design/ux/refining-window.md Section 3):
+## covering modal -> focused locked tooltip -> text/IME blur -> remaining open tooltip -> armed confirm ->
+## open R6 result card -> exit.
 
 
 static func pick(s: Dictionary) -> String:
@@ -19,6 +23,18 @@ static func pick(s: Dictionary) -> String:
 		return "settings"   # the fight spec allows no exit mid-fight
 	if bool(s.get("modal_open", false)):
 		return "modal"
+	if bool(s.get("tooltip_first", false)):
+		if str(s.get("focus", "")) == "tooltip":
+			return "tooltip"
+		if bool(s.get("text_input_active", false)):
+			return "text_blur"
+		if bool(s.get("tooltip_open", false)):
+			return "tooltip"
+		if bool(s.get("confirm_armed", false)):
+			return "confirm"
+		if bool(s.get("result_card_open", false)):
+			return "result_card"
+		return "exit"
 	match str(s.get("focus", "")):
 		"tooltip":
 			return "tooltip"

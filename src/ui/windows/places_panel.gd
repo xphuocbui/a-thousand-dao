@@ -991,6 +991,7 @@ func _kind_word(kind: String) -> String:
 		"work": return tr("Missions")
 		"people": return tr("People here")
 		"explore": return tr("Explore")
+		"refining": return tr("Artifact Refining")
 	return kind
 
 

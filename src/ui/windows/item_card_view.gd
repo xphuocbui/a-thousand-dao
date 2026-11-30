@@ -163,7 +163,22 @@ static func build_header(
 			sub.size.x = text_w
 		col.add_child(sub)
 
-	var flags: Array = Array(card.get("flags", []))
+	var flags: Array = Array(card.get("flags", [])).duplicate()
+	var hdr_is_natal: bool = bool(hdr.get("is_natal", false))
+	var hdr_natal_paused: bool = bool(hdr.get("natal_paused", false))
+	var has_natal_flag: bool = false
+	for raw_chk in flags:
+		if raw_chk is Dictionary:
+			var t_chk: String = str((raw_chk as Dictionary).get("tone", ""))
+			var l_chk: String = str((raw_chk as Dictionary).get("label", "")).to_lower()
+			if t_chk in ["natal_active", "natal_paused"] or l_chk.contains("natal") or l_chk.contains("bản mệnh"):
+				has_natal_flag = true
+				break
+	if hdr_is_natal and not has_natal_flag:
+		flags.push_front({
+			"label": "Natal · Paused" if hdr_natal_paused else "Natal · Active",
+			"tone": "natal_paused" if hdr_natal_paused else "natal_active",
+		})
 	if not flags.is_empty():
 		var flow := HFlowContainer.new()
 		flow.name = "ItemCardFlags"
@@ -645,11 +660,47 @@ static func _make_flag_pill(label_text: String, tone: String, compact: bool) -> 
 			bg = Color("#192C40")
 			border = Color("#5A9CE0")
 			fg = Color("#D0E8FF")
+		"natal_active":
+			bg = Color(0.043, 0.051, 0.063, 0.92)   # #0B0D10 Art Bible §7.6 (>14:1 contrast)
+			border = Illustrated.BRASS
+			fg = Color("#F4F1E8")
+		"natal_paused":
+			bg = Color(0.043, 0.051, 0.063, 0.92)
+			border = Color("#DB686A")
+			fg = Color("#FFD6B8")
 		"info":
 			bg = Color("#17332C")
 			border = Color("#5AA88B")
 			fg = Color("#D2F5E7")
 	return _make_pill(label_text.to_upper(), bg, border, fg, 10 if compact else 11)
+
+
+## Canonical Art Bible §7.6 top-left Bản Mệnh micro-badge plate (#0B0D10 85% alpha, 1 px #1E2227 border, #F4F1E8 text,
+## >= 11 px font, occupying <= 30% of tile width). Shared by InventoryWindow, RefiningWindow, and CharacterWindow.
+static func make_natal_tile_badge(paused: bool, compact: bool = false) -> PanelContainer:
+	var plate := PanelContainer.new()
+	plate.name = "NatalBadgePlate"
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	plate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.043, 0.051, 0.063, 0.85)   # #0B0D10 @ 85%
+	sb.border_color = Color("#1E2227") if not paused else Color("#C9A25A")
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(2)
+	sb.content_margin_left = 4.0
+	sb.content_margin_right = 4.0
+	sb.content_margin_top = 1.0
+	sb.content_margin_bottom = 1.0
+	plate.add_theme_stylebox_override(&"panel", sb)
+	var lbl := Label.new()
+	lbl.name = "NatalBadgeLabel"
+	lbl.text = "BM [!]" if paused else "BM"
+	lbl.add_theme_font_size_override(&"font_size", 11 if compact else 11)
+	lbl.add_theme_color_override(&"font_color", Color("#F4F1E8"))
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.add_child(lbl)
+	return plate
 
 
 static func _make_pill(text: String, bg: Color, border: Color, fg: Color, font_size: int) -> PanelContainer:

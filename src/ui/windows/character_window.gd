@@ -40,6 +40,7 @@ const FRIENDLY_TIES := ["friend", "kin", "master", "disciple", "dao_lu", "ket_ng
 const ROMAN_TIERS := ["", "I", "II", "III", "IV", "V"]
 ## Layout height threshold below which non-compact Overview trims portrait height (e.g. 125% scale at 1080p -> 864 px).
 const MID_LAYOUT_H := 920.0
+const _RefiningWindow = preload("res://src/ui/windows/refining_window.gd")
 const PORTRAIT_H_FULL := 295.0
 const PORTRAIT_H_MID := 236.0
 const PORTRAIT_H_COMPACT := 114.0
@@ -60,6 +61,57 @@ var _trigger_held: bool = false      # a trigger already stepped a tab and has n
 var _event_locked: bool = false      # an event waits (timed verbs lock); `locked` also covers look-only
 var _active_verb: String = ""        # verb id whose inline picker / confirm panel is open ("" when none)
 var _verb_params: Dictionary = {}    # in-progress parameter selections for _active_verb
+var _armed_natal_outbound: Dictionary = {}   # {pid, verb, params, text} when selling/gifting Natal item
+
+
+## Enriches a pure-peek [method GameQuery.character] view with [method GameQuery.refining_view] data (ADR-0006):
+## player sheet gains Khí Đạo crafter + Natal badge metadata; NPC sheet gains player bound/Natal outbound trade guards.
+static func enrich_from_refining(char_view: Dictionary, ref_view: Dictionary) -> Dictionary:
+	if char_view.is_empty() or ref_view.is_empty():
+		return char_view
+	var out: Dictionary = char_view.duplicate(true)
+	var natal: Dictionary = Dictionary(ref_view.get("natal", {})).duplicate(true)
+	var natal_id: String = str(natal.get("natal_item_id", ""))
+	var natal_seasons: int = int(natal.get("natal_seasons", 0))
+	var natal_paused: bool = bool(natal.get("natal_paused", false))
+	var natal_pct: float = float(natal.get("natal_bonus_pct", 0.0))
+	if bool(out.get("is_player", true)):
+		out["refining_crafter"] = Dictionary(ref_view.get("crafter", {})).duplicate(true)
+		out["natal"] = natal
+		for raw_g in Array(out.get("gear", [])):
+			if raw_g is Dictionary:
+				var g: Dictionary = raw_g as Dictionary
+				var is_n: bool = natal_id != "" and str(g.get("id", "")) == natal_id
+				g["is_natal"] = is_n
+				if is_n:
+					g["natal_seasons"] = natal_seasons
+					g["natal_paused"] = natal_paused
+					g["natal_bonus_pct"] = natal_pct
+	else:
+		var person: Dictionary = Dictionary(out.get("person", {}))
+		var vb: Dictionary = Dictionary(person.get("verbs", {}))
+		if not vb.is_empty():
+			vb["player_natal_item_id"] = natal_id
+			vb["player_natal_seasons"] = natal_seasons
+			vb["player_natal_bonus_pct"] = natal_pct
+			var bound_ids: Dictionary = {}
+			for raw_a in Array(ref_view.get("artifacts", [])):
+				if raw_a is Dictionary and bool((raw_a as Dictionary).get("bound", false)):
+					bound_ids[str((raw_a as Dictionary).get("item_id", ""))] = true
+			for raw_m in Array(ref_view.get("materials", [])):
+				if raw_m is Dictionary and bool((raw_m as Dictionary).get("bound", false)):
+					bound_ids[str((raw_m as Dictionary).get("item_id", ""))] = true
+			for list_key in ["giftable_items", "player_sellable"]:
+				for raw_it in Array(vb.get(list_key, [])):
+					if raw_it is Dictionary:
+						var iid: String = str((raw_it as Dictionary).get("id", ""))
+						if bound_ids.has(iid):
+							(raw_it as Dictionary)["bound"] = true
+						if natal_id != "" and iid == natal_id:
+							(raw_it as Dictionary)["is_natal"] = true
+			person["verbs"] = vb
+			out["person"] = person
+	return out
 
 
 ## The open tab's key (for tests).
@@ -82,6 +134,7 @@ func open_tab(key: String) -> void:
 	_tk_pool_open = false
 	_active_verb = ""
 	_verb_params = {}
+	_armed_natal_outbound = {}
 	super.show_view(view, "", _event_locked)
 
 
@@ -142,6 +195,7 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 		_tk_pool_open = false
 		_active_verb = ""
 		_verb_params = {}
+		_armed_natal_outbound = {}
 		_tab = "overview" if bool(v.get("is_player", true)) else "interact"
 	if section != "" and tab_of(section) != "":
 		_tab = tab_of(section)
@@ -746,6 +800,10 @@ func _build_verb_panel(pid: String, vd: Dictionary, v_block: Dictionary, parent:
 			step_row.add_child(inc)
 
 			var gitems: Array = Array(v_block.get("giftable_items", opts))
+			var p_natal_id: String = str(v_block.get("player_natal_item_id", ""))
+			var p_natal_s: int = int(v_block.get("player_natal_seasons", 0))
+			var p_natal_pct: float = float(v_block.get("player_natal_bonus_pct", 0.0))
+			var selected_gift_guard: Dictionary = {}
 			if not gitems.is_empty():
 				var ih := Label.new()
 				ih.text = tr("Or gift an unequipped item:")
@@ -756,18 +814,35 @@ func _build_verb_panel(pid: String, vd: Dictionary, v_block: Dictionary, parent:
 						continue
 					var itd: Dictionary = it as Dictionary
 					var iid: String = str(itd.get("id", ""))
+					var g_guard: Dictionary = _RefiningWindow.check_outbound_item_guard(itd, p_natal_id, p_natal_s, p_natal_pct, "give")
 					var ib := Button.new()
 					ib.name = "GiftItem_" + iid
 					ib.toggle_mode = true
-					ib.button_pressed = cur_item == iid
+					ib.button_pressed = (cur_item == iid) and not bool(g_guard.blocked)
 					ib.alignment = HORIZONTAL_ALIGNMENT_LEFT
 					var pd: int = int(itd.get("predicted_delta", 0))
-					ib.text = "%s (val %d%s)" % [str(itd.get("name", iid)), int(itd.get("value", 0)), (", +%d att" % pd) if pd > 0 else ""]
-					ib.pressed.connect(func():
-						_verb_params = {"item_id": iid}
-						_rebuild_keep("verbs"))
+					if bool(g_guard.blocked):
+						ib.disabled = true
+						ib.text = "%s (Bound)" % str(itd.get("name", iid))
+						ib.accessibility_name = "%s: %s" % [str(itd.get("name", iid)), str(g_guard.reason)]
+						TooltipLayer.set_tip(ib, {"title": str(itd.get("name", iid)), "summary": str(g_guard.reason)})
+					else:
+						ib.text = "%s (val %d%s)" % [str(itd.get("name", iid)), int(itd.get("value", 0)), (", +%d att" % pd) if pd > 0 else ""]
+						if cur_item == iid:
+							selected_gift_guard = g_guard
+						ib.pressed.connect(func():
+							_verb_params = {"item_id": iid}
+							_armed_natal_outbound = {}
+							_rebuild_keep("verbs"))
 					col.add_child(ib)
-			can_confirm = (cur_item != "") or (cur_stones <= p_stones)
+			if bool(selected_gift_guard.get("needs_confirm", false)):
+				var gwarn := Label.new()
+				gwarn.name = "GiftNatalConfirmNotice"
+				gwarn.text = str(selected_gift_guard.confirm_text)
+				gwarn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				gwarn.add_theme_color_override("font_color", Illustrated.CINNABAR)
+				col.add_child(gwarn)
+			can_confirm = (cur_item != "" and not bool(selected_gift_guard.get("blocked", false))) or (cur_item == "" and cur_stones <= p_stones)
 		"lesson":
 			var chosen_l: String = str(_verb_params.get("lesson", "insight"))
 			var lh := Label.new()
@@ -918,6 +993,9 @@ func _build_verb_panel(pid: String, vd: Dictionary, v_block: Dictionary, parent:
 			sh_lbl.theme_type_variation = &"RowLabel"
 			sell_col.add_child(sh_lbl)
 			var sellable: Array = Array(v_block.get("player_sellable", []))
+			var t_natal_id: String = str(v_block.get("player_natal_item_id", ""))
+			var t_natal_s: int = int(v_block.get("player_natal_seasons", 0))
+			var t_natal_pct: float = float(v_block.get("player_natal_bonus_pct", 0.0))
 			if sellable.is_empty():
 				line(tr("No unequipped spare items to sell."), sell_col)
 			for sit in sellable:
@@ -926,14 +1004,63 @@ func _build_verb_panel(pid: String, vd: Dictionary, v_block: Dictionary, parent:
 				var sd_it: Dictionary = sit as Dictionary
 				var siid: String = str(sd_it.get("id", ""))
 				var sprice: int = int(sd_it.get("sell_price", 0))
+				var s_guard: Dictionary = _RefiningWindow.check_outbound_item_guard(sd_it, t_natal_id, t_natal_s, t_natal_pct, "sell")
 				var sb := Button.new()
 				sb.name = "TradeSell_" + siid
 				sb.alignment = HORIZONTAL_ALIGNMENT_LEFT
-				sb.text = tr("Sell %s (+%d LT)") % [str(sd_it.get("name", siid)), sprice]
-				sb.disabled = n_stones_t < sprice or sprice <= 0
-				sb.pressed.connect(func():
-					action_requested.emit("person_verb", [pid, "trade", {"trade_action": "sell", "item_id": siid}]))
+				if bool(s_guard.blocked):
+					sb.text = "%s (Bound)" % str(sd_it.get("name", siid))
+					sb.disabled = true
+					sb.accessibility_name = "%s: %s" % [str(sd_it.get("name", siid)), str(s_guard.reason)]
+					TooltipLayer.set_tip(sb, {"title": str(sd_it.get("name", siid)), "summary": str(s_guard.reason)})
+				else:
+					sb.text = tr("Sell %s (+%d LT)") % [str(sd_it.get("name", siid)), sprice]
+					sb.disabled = n_stones_t < sprice or sprice <= 0
+					sb.pressed.connect(func():
+						if bool(s_guard.needs_confirm):
+							_armed_natal_outbound = {
+								"pid": pid,
+								"verb": "trade",
+								"params": {"trade_action": "sell", "item_id": siid},
+								"text": str(s_guard.confirm_text),
+							}
+							_rebuild_keep("verbs")
+						else:
+							action_requested.emit("person_verb", [pid, "trade", {"trade_action": "sell", "item_id": siid}]))
 				sell_col.add_child(sb)
+			if not _armed_natal_outbound.is_empty() and str(_armed_natal_outbound.get("verb", "")) == "trade":
+				var nbox := PanelContainer.new()
+				nbox.name = "TradeNatalConfirmBox"
+				nbox.add_theme_stylebox_override("panel", Illustrated.recess(Color("#E8D2AA"), Illustrated.CINNABAR, 1, 6.0, 2))
+				var nc := VBoxContainer.new()
+				nc.add_theme_constant_override("separation", 4)
+				nbox.add_child(nc)
+				var nl := Label.new()
+				nl.text = str(_armed_natal_outbound.get("text", ""))
+				nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				nl.add_theme_color_override("font_color", Illustrated.INK)
+				nc.add_child(nl)
+				var nrow := HBoxContainer.new()
+				nrow.add_theme_constant_override("separation", 6)
+				nc.add_child(nrow)
+				var nok := Button.new()
+				nok.name = "ConfirmNatalSell"
+				nok.text = tr("Confirm")
+				nok.theme_type_variation = &"CommitButton"
+				var out_p: Dictionary = Dictionary(_armed_natal_outbound.get("params", {})).duplicate(true)
+				nok.pressed.connect(func():
+					_armed_natal_outbound = {}
+					action_requested.emit("person_verb", [pid, "trade", out_p]))
+				nrow.add_child(nok)
+				var ncan := Button.new()
+				ncan.name = "CancelNatalSell"
+				ncan.text = tr("Cancel")
+				ncan.pressed.connect(func():
+					_armed_natal_outbound = {}
+					_rebuild_keep("verbs"))
+				nrow.add_child(ncan)
+				sell_col.add_child(nbox)
+				focus_later(ncan)
 			var close_t := Button.new()
 			close_t.name = "CancelVerb_trade"
 			close_t.text = tr("Close trade")
@@ -1480,6 +1607,10 @@ func _disarm() -> void:
 
 ## Esc closes an open chooser, active verb panel, or disarms first (character-sheet.md Interaction Map). Returns true when it did.
 func cancel_inline() -> bool:
+	if not _armed_natal_outbound.is_empty():
+		_armed_natal_outbound = {}
+		_rebuild_keep("verbs")
+		return true
 	if _active_verb != "":
 		_active_verb = ""
 		_verb_params = {}
@@ -2430,6 +2561,44 @@ func _build_gear(v: Dictionary, parent: Control) -> void:
 		var tex: Texture2D = _load_icon_tex(icon_path)
 		if tex != null:
 			_prepend_row_icon(r, tex, "GearIcon", 24.0)
+		var g_is_natal: bool = bool(g.get("is_natal", false))
+		if not g_is_natal:
+			var nat_d: Dictionary = Dictionary(v.get("natal", {}))
+			if str(nat_d.get("natal_item_id", "")) != "" and str(nat_d.get("natal_item_id", "")) == str(g.get("id", "")):
+				g_is_natal = true
+		if g_is_natal:
+			var nat_d2: Dictionary = Dictionary(v.get("natal", {}))
+			var npaused: bool = bool(g.get("natal_paused", nat_d2.get("natal_paused", false)))
+			var nseasons: int = int(g.get("natal_seasons", nat_d2.get("natal_seasons", 0)))
+			var npct: float = float(g.get("natal_bonus_pct", nat_d2.get("natal_bonus_pct", 0.0)))
+			var nbadge := PanelContainer.new()
+			nbadge.name = "GearNatalBadge_" + str(g.get("id", ""))
+			nbadge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var nsb := StyleBoxFlat.new()
+			nsb.bg_color = Color(0.043, 0.051, 0.063, 0.90)
+			nsb.border_color = Color("#DB686A") if npaused else Illustrated.BRASS
+			nsb.set_border_width_all(1)
+			nsb.set_corner_radius_all(3)
+			nsb.content_margin_left = 5.0
+			nsb.content_margin_right = 5.0
+			nsb.content_margin_top = 1.0
+			nsb.content_margin_bottom = 1.0
+			nbadge.add_theme_stylebox_override(&"panel", nsb)
+			var nl := Label.new()
+			nl.text = "Natal · Paused" if npaused else ("Natal · Active +%.1f%%" % npct)
+			nl.add_theme_color_override(&"font_color", Color("#F4F1E8"))
+			nl.add_theme_font_size_override(&"font_size", 11)
+			nbadge.add_child(nl)
+			nbadge.focus_mode = Control.FOCUS_ALL
+			var n_tenure: String = _RefiningWindow.format_natal_tenure(nseasons)
+			nbadge.accessibility_name = "%s, Natal Treasure, %s, %s, plus %.1f%% attack and defense." % [
+				str(g.name), "Paused — unslotted" if npaused else "Active", n_tenure, npct]
+			TooltipLayer.set_tip(nbadge, {
+				"title": "Natal Treasure (Bản Mệnh)",
+				"fact": "Paused — unslotted" if npaused else ("Active · +%.1f%% ATK/DEF" % npct),
+				"summary": "Nourished %s. Step 9b pauses nourishment without resetting seasons if extra slots overflow and auto-resumes when a slot re-opens." % n_tenure,
+			})
+			r.add_child(nbadge)
 
 
 func _effective_layout_h() -> float:
@@ -2501,11 +2670,60 @@ static func _prepend_row_icon(r: HBoxContainer, tex: Texture2D, tile_name: Strin
 
 func _build_crafts(v: Dictionary, parent: Control) -> void:
 	var box: VBoxContainer = section_in(parent, "crafts", tr("Crafts (đạo nghệ)"))
-	var crafts: Array = Array(v.get("crafts", []))
+	var crafts: Array = Array(v.get("crafts", [])).duplicate(true)
+	var ref_c: Dictionary = Dictionary(v.get("refining_crafter", {}))
+	var has_kd: bool = false
+	for raw_c in crafts:
+		if raw_c is Dictionary and str((raw_c as Dictionary).get("id", "")) == "luyen_khi":
+			has_kd = true
+			break
+	if not has_kd and not ref_c.is_empty():
+		crafts.push_front({
+			"id": "luyen_khi",
+			"level": int(ref_c.get("level", 0)),
+		})
 	if crafts.is_empty():
 		line(tr("none yet (practice raises them)"), box)
+		return
 	for c in crafts:
-		row(tr(str(c.id)).capitalize(), tr("level %d") % int(c.level), null, box)
+		var cid: String = str(c.get("id", ""))
+		var clv: int = int(c.get("level", 0))
+		if cid == "luyen_khi":
+			# Terminology Rule C1: NEVER bare "Luyện Khí" as a refining label; use Way of Artifacts (Khí Đạo).
+			var max_lv: int = int(ref_c.get("max_level", 9)) if not ref_c.is_empty() else 9
+			var xp_v: float = float(ref_c.get("xp", 0.0))
+			var xp_next: float = float(ref_c.get("xp_next", 100.0))
+			var rs_v: float = float(ref_c.get("rs_total", 0.0))
+			var rgc_v: float = float(ref_c.get("rgc", 0.0))
+			var val_txt: String = "Lv.%d/%d" % [clv, max_lv]
+			if not ref_c.is_empty():
+				val_txt += " · %s" % ("MAX" if clv >= max_lv else ("%d/%d XP" % [int(xp_v), int(xp_next)]))
+			var kd_tip := {
+				"title": "Way of Artifacts (Khí Đạo)",
+				"fact": val_txt,
+				"summary": "Artifact Refining mastery. Success bonus %+.1f pp · Grade chance %+.2f." % [rs_v, rgc_v] if not ref_c.is_empty() else "Artifact Refining mastery.",
+			}
+			if not shows_other():
+				var r_kd := HBoxContainer.new()
+				r_kd.name = "CraftRow_luyen_khi"
+				r_kd.add_theme_constant_override("separation", 8)
+				var btn := Button.new()
+				btn.name = "OpenRefiningFromCrafts"
+				btn.text = "Khí Đạo (Way of Artifacts): %s  ›" % val_txt
+				btn.theme_type_variation = &"TextButton"
+				btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+				btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				btn.accessibility_name = "Open Artifact Refining workbench from Khí Đạo mastery row (%s)" % val_txt
+				TooltipLayer.set_tip(btn, kd_tip)
+				btn.pressed.connect(func(): open_requested.emit("refining", "tab:0|return:map", ""))
+				r_kd.add_child(btn)
+				box.add_child(r_kd)
+			else:
+				# NPC Look-Only Guard: strictly read-only text row on NPC CharacterWindow (never opens RefiningWindow).
+				var ro_row: HBoxContainer = row("Khí Đạo (Way of Artifacts)", val_txt, kd_tip, box)
+				ro_row.name = "CraftRow_luyen_khi"
+		else:
+			row(tr(cid).capitalize(), tr("level %d") % clv, null, box)
 
 
 func _build_fate(v: Dictionary, parent: Control) -> void:

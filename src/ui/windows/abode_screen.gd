@@ -415,6 +415,18 @@ func _work_row(w: Dictionary) -> void:
 		sleep.pressed.connect(func(): action_requested.emit("abode_sleep", [sleep_id, ""]))
 	_style_disabled_button(sleep)
 	row2.add_child(sleep)
+	if str(w.get("id", "")) == "earth_fire_furnace":
+		var open_wb := Button.new()
+		open_wb.name = "OpenWorkbench_earth_fire_furnace"
+		open_wb.text = tr("Open Workbench ›")
+		open_wb.theme_type_variation = &"TextButton"
+		open_wb.accessibility_name = tr("Open Artifact Refining workbench from Earth-Fire Furnace")
+		TooltipLayer.set_tip(open_wb, {
+			"title": tr("Artifact Refining Workbench"),
+			"summary": tr("Open Artifact Refining (Tab 1) with this Earth-Fire Furnace context; returning comes back to Abode."),
+		})
+		open_wb.pressed.connect(func(): open_requested.emit("refining", "tab:0|return:abode", ""))
+		row2.add_child(open_wb)
 
 
 ## Formats a work cost dictionary with clean singular/plural counts.
