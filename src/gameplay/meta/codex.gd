@@ -370,6 +370,18 @@ func _authored_catalogue(book: String) -> Dictionary:
 				for b in _gd.file("world_history").get("beasts", []):
 					var bk: String = str(b.get("key", ""))
 					out[bk] = {"title": str(b.get("name_hv", bk)), "desc": str(b.get("species", b.get("appearance", "")))}
+			if _gd.registry.has_file("creatures_linh_thu"):
+				var fams: Dictionary = _gd.file("creatures_linh_thu").get("beast_families", {})
+				for fid in fams:
+					var fd: Dictionary = fams[fid]
+					var fkey: String = "family:" + str(fid)
+					out[fkey] = {"title": str(fd.get("name_vi", fd.get("name", fid))), "desc": str(fd.get("name", fid))}
+			if _gd.registry.has_file("creatures_linh_trung"):
+				var sp_map: Dictionary = _gd.file("creatures_linh_trung").get("species", {})
+				for sid in sp_map:
+					var sd: Dictionary = sp_map[sid]
+					var skey: String = "insect:" + str(sid)
+					out[skey] = {"title": str(sd.get("name_vi", sd.get("name", sid))), "desc": str(sd.get("name", sid))}
 		BOOK_HERBS:
 			for h in _gd.herbs():
 				var hid: String = str(h.get("id", ""))

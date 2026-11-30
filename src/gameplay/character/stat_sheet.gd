@@ -48,6 +48,7 @@ const KIND_QUEST_BOON := "quest_boon"
 var _mods: Dictionary = {}
 ## Scoped lines, in order: {source, stat, value, kind, scope}
 var _scoped: Array = []
+var _held_effects: Array = []
 var _gd: GameData = null
 var _units_cache: Dictionary = {}
 ## Numeric-only fast mode for CombatPower.compute_total (no Breakdown/source strings; exact integer grid sums).
@@ -77,6 +78,7 @@ static func build_numeric(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTr
 	if tree != null:
 		tree.add_mods_numeric(c, gd, sheet)
 		held_fx = tree.held_effects(c)
+		sheet._held_effects = held_fx
 		if not held_fx.is_empty():
 			var lib: Dictionary = gd.file("combat_effects").get("effects", {})
 			for ename in held_fx:
@@ -123,6 +125,8 @@ static func build_numeric(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTr
 					var lst: String = str(line.stat)
 					if not ARTIFACT_LOCAL_STATS.has(lst) and labels.has(lst) and not labels[lst].get("fight_only", false):
 						sheet.add_mod_num(lst, float(line.value))
+	if db != null and not c.beasts.is_empty():
+		sheet._add_mount_mod(c, db)
 	if not held_fx.is_empty():
 		sheet._add_tree_effect_from_list(held_fx)
 	return sheet
@@ -155,6 +159,7 @@ static func build(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTree) -> S
 	if tree != null:
 		tree.add_mods_to_sheet(c, gd, sheet)
 		held_fx = tree.held_effects(c)
+		sheet._held_effects = held_fx
 		if not held_fx.is_empty():
 			sheet._add_tree_effect_lines_list(held_fx)
 	ProgressionEdges.add_perk_mods(c, gd, sheet)
@@ -188,6 +193,8 @@ static func build(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTree) -> S
 				for line in ItemStats.lines(art):
 					if not ARTIFACT_LOCAL_STATS.has(line.stat) and labels.has(line.stat) and not labels[line.stat].get("fight_only", false):
 						sheet.add_mod("Pháp bảo: %s" % art.get("name", "?"), line.stat, line.value, KIND_ITEM)
+	if db != null and not c.beasts.is_empty():
+		sheet._add_mount_mod(c, db)
 	if not held_fx.is_empty():
 		sheet._add_tree_effect_from_list(held_fx)
 	return sheet
@@ -338,7 +345,7 @@ func _add_tree_effect_from_list(held_fx: Array) -> void:
 			add_mod("Đạo Đồ: %s" % name, str(f.key), total(str(f.from)) * float(f.factor), KIND_TREE)
 
 
-## Capabilities hosted by this sheet: #2, #4, #13, and #25 (rules 17-18; talismans.md Rule 7).
+## Capabilities hosted by this sheet: #2, #4, #13, #17, and #25 (rules 17-18; talismans.md Rule 7; spirit-beasts.md Rule 11).
 func _add_capability_mods(c: Character) -> void:
 	if c.has_capability(2):
 		add_mod("Thần Thức Phân Hóa", "than_thuc_pct", float(_gd.capability(2).params.than_thuc_pct))
@@ -348,11 +355,25 @@ func _add_capability_mods(c: Character) -> void:
 		var cap13: Dictionary = _gd.capability(13)
 		var keep_pts: float = float(cap13.get("params", {}).get("talisman_keep_pct", 30.0))
 		add_mod(str(cap13.get("name", "Phù Lục Bất Tận")), "talisman_keep_pct", keep_pts)
+	if c.has_capability(17):
+		var cap17: Dictionary = _gd.capability(17)
+		var slot_delta: float = float(cap17.get("params", {}).get("bonus_slots", -1.0))
+		add_mod(str(cap17.get("name", "Thú Hồn Hợp Thể")), "bonus_slots", slot_delta)
 	if c.has_capability(25):
 		var hd: Dictionary = _gd.attributes().derived.heart_demon_strength
 		add_mod("Tâm Ma Hóa Lực", "qi_deviation_pct", float(hd.deviation_pct))
 		if c.tam_ma > float(hd.threshold):
 			add_mod("Tâm Ma Hóa Lực", "attack_pct", c.tam_ma / float(hd.divisor))
+
+
+## Spirit Beasts Rule 6 (AC-SB-06): non-stacking travel_speed_pct from the single highest living
+## owned "mount" beast that is uninjured and loyal (Active or Benched). Pure read (never mutates db).
+func _add_mount_mod(c: Character, db: WorldDB) -> void:
+	if _gd == null or _gd.registry == null or not _gd.registry.has_file("creatures_linh_thu"):
+		return
+	var best: Dictionary = BeastKeeper.best_mount(c, _gd, db)
+	if not best.is_empty() and float(best.bonus_pct) > 0.0:
+		add_mod("Tọa kỵ: %s" % str(best.name), "travel_speed_pct", float(best.bonus_pct))
 
 
 ## Adds one modifier, quantized to its key's grid. [param kind] marks tree or perk sources. A non-empty
@@ -528,6 +549,16 @@ func explain(stat: String, label: String = "") -> Breakdown:
 ## True if any source grants a positive flag-style stat (e.g. "single_artifact").
 func has_flag(stat: String) -> bool:
 	return total(stat) > 0.0
+
+
+## True iff this sheet recorded a held Đạo Đồ keystone/crown Effect whose base name matches
+## [param effect_name] (e.g. "Spirit Garden", stripping any parenthesized Hán-Việt suffix).
+func has_held_effect(effect_name: String) -> bool:
+	for ename in _held_effects:
+		var s: String = str(ename)
+		if s == effect_name or s.split(" (")[0] == effect_name:
+			return true
+	return false
 
 
 ## Every stat key that has at least one modifier.
