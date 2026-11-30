@@ -163,6 +163,26 @@ func test_rating_worker_parse_args_and_bootstrap_dispatch() -> void:
 		"TTD_RATING_WORKER=1 blocks game boot even with other user args"
 	)
 	assert_eq(
+		_Bootstrap.resolve_action(PackedStringArray(["--world-ticker-profile", "--seed", "101"]), ""),
+		_Bootstrap.ACTION_WORLD_PROFILE,
+		"--world-ticker-profile dispatches to release-export WorldTicker profiler"
+	)
+	assert_eq(
+		_Bootstrap.resolve_action(PackedStringArray(["--world-ticker-profile"]), "1"),
+		_Bootstrap.ACTION_ABORT_NESTED,
+		"TTD_RATING_WORKER=1 recursion guard takes precedence over --world-ticker-profile"
+	)
+	assert_eq(
+		_Bootstrap.resolve_action(PackedStringArray(["--rating-worker", "--world-ticker-profile"]), ""),
+		_Bootstrap.ACTION_WORKER,
+		"--rating-worker takes precedence over --world-ticker-profile"
+	)
+	var bootstrap_src: String = FileAccess.get_file_as_string("res://src/app/bootstrap.gd")
+	assert_false(
+		bootstrap_src.contains("preload(\"res://src/core/perf/"),
+		"AppBootstrap must load WorldTickerProfiler dynamically (never preload)"
+	)
+	assert_eq(
 		str(ProjectSettings.get_setting("application/run/main_scene", "")),
 		"res://src/app/bootstrap.tscn",
 		"project.godot main_scene points to minimal bootstrap scene"
