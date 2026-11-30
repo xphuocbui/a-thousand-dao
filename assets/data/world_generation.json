@@ -601,12 +601,12 @@
       },
       "town": {
         "type": "tran",
-        "market": false,
+        "market": true,
         "bounties": true
       },
       "sect_hall": {
         "type": "tran",
-        "market": false,
+        "market": true,
         "bounties": true
       },
       "market": {
@@ -616,17 +616,17 @@
       },
       "village": {
         "type": "thon",
-        "market": false,
+        "market": true,
         "bounties": false
       },
       "great_seat": {
         "type": "tong_mon",
-        "market": false,
+        "market": true,
         "bounties": false
       },
       "minor_seat": {
         "type": "tong_mon",
-        "market": false,
+        "market": true,
         "bounties": false
       },
       "mine": {

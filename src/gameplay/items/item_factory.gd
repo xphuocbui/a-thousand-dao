@@ -21,6 +21,12 @@ func _init(gd: GameData) -> void:
 	_gd = gd
 
 
+## Half-up integer rounding (`floor(x + 0.5)`) shared across artifact valuation and Tier-2 appraisal
+## (item-database.md Formulas D, market.md F6). Eliminates GDScript/Python rounding drift.
+static func round_half_up(x: float) -> int:
+	return int(floor(x + 0.5))
+
+
 # --- Herbs ------------------------------------------------------------------------
 
 ## A linh thảo of a template at an age (years).
@@ -150,7 +156,7 @@ func artifact(rng: RandomNumberGenerator, realm_tier: int, grade: int, element: 
 		"element": elem, "attack": float(base.attack) * scale, "defense": float(base.defense) * scale,
 		# No thần thức cost: pieces are limited by slots, and thần thức adds extra slots (item-database.md rule 11).
 		"affixes": affixes, "owner_id": "",
-		"value": int(float(base.base_value) * float(g.value_mult) * float(tier.value_scale)),
+		"value": maxi(1, round_half_up(float(base.base_value) * float(g.value_mult) * float(tier.value_scale))),
 	}
 	item["name"] = flavor_name.substr(0, 40) if flavor_name != "" else _artifact_name(base, elem, affixes)
 	return item
@@ -225,7 +231,7 @@ func recompute_artifact_stats(item: Dictionary) -> bool:
 	var scale: float = float(g.get("power_mult", 1.0)) * float(t.get("power_scale", 1.0))
 	item["attack"] = float(base.get("attack", 0.0)) * scale
 	item["defense"] = float(base.get("defense", 0.0)) * scale
-	item["value"] = int(float(base.get("base_value", 1)) * float(g.get("value_mult", 1.0)) * float(t.get("value_scale", 1.0)))
+	item["value"] = maxi(1, round_half_up(float(base.get("base_value", 1)) * float(g.get("value_mult", 1.0)) * float(t.get("value_scale", 1.0))))
 	return true
 
 
@@ -249,7 +255,7 @@ func named_artifact(named_id: String, realm_tier: int, db: WorldDB = null, year:
 		"wards": Array(t.get("wards", [])).map(func(a): return a.id),
 		"reserve_arts": Array(t.get("reserve_arts", [])).map(func(a): return a.id),
 		"owner_id": "",
-		"value": int(float(base.get("base_value", 1)) * float(g.value_mult) * float(tier.value_scale)),
+		"value": maxi(1, round_half_up(float(base.get("base_value", 1)) * float(g.value_mult) * float(tier.value_scale))),
 	}
 
 
@@ -335,15 +341,14 @@ static func is_stackable(item: Dictionary) -> bool:
 
 ## Canonical 8-key item stack key (item-database.md Formulas G, synced with market.md add_or_merge):
 ## [code][kind, template, quality, tier, grade, bound, reserved, origin_market][/code].
-## Returns an empty Array [code][][/code] for non-merging items ([code]is_phu_bao: true[/code]
-## Talisman Treasures and [code]talisman_pattern[/code] consumables) so two instances never share
-## a mergeable stack key.
+## Returns an empty Array [code][][/code] for any non-stackable item kind (`is_phu_bao: true`,
+## `talisman_pattern`, `artifact`, `herb`, `cong_phap`, `diagram_manual`, `storage`, `beast_egg`,
+## `insect_brood`, `treasure`) so two non-stackable instances never share a mergeable stack key.
 static func stack_key(item: Dictionary) -> Array:
-	var kind: String = str(item.get("kind", ""))
-	if bool(item.get("is_phu_bao", false)) or kind == "talisman_pattern":
+	if not is_stackable(item):
 		return []
 	return [
-		kind,
+		str(item.get("kind", "")),
 		str(item.get("template", "")),
 		int(item.get("quality", 0)),
 		int(item.get("tier", 0)),
@@ -469,13 +474,40 @@ func common_ability(tech_id: String, elems: Array, kind: String) -> Array:
 	return [{"ability_id": pool[r.randi_range(0, pool.size() - 1)], "unlock_layer": 1}]
 
 
-## A manual of an authored template. A template without abilities gets one common art ([method common_ability]).
-## A formation manual (trận đồ manual, Formations rule 8; user 2026-11-24: manuals as loot): reading it teaches
-## combat formation [param diagram_id] (GameSession.learn). Its rarity follows the formation's grade.
+## Base spirit-stone value of a formation `diagram_manual` by [param grade] (`0..4`; market.md F3,
+## item-database.md Rule 9). Reads `crafting_diagrams.json` `diagram_manual_base_value` if present,
+## else `economy.json` `appraisal.diagram_manual_base_value`.
+func diagram_manual_base_value(grade: int) -> int:
+	var diag_cfg: Dictionary = _gd.file("crafting_diagrams")
+	var vals: Variant = diag_cfg.get("diagram_manual_base_value", null)
+	if not (vals is Array) or (vals as Array).is_empty():
+		var app_cfg: Dictionary = _gd.file("economy").get("appraisal", {})
+		vals = app_cfg.get("diagram_manual_base_value", [40, 200, 1200, 6000, 30000])
+	var arr: Array = vals as Array if vals is Array else [40, 200, 1200, 6000, 30000]
+	var idx: int = clampi(grade, 0, maxi(0, arr.size() - 1))
+	return maxi(1, int(arr[idx])) if not arr.is_empty() else 40
+
+
+## Market value of a `diagram_manual` record (never degrades to 1 LT for valid grades 0..4).
+func diagram_manual_value(item: Dictionary) -> int:
+	return diagram_manual_base_value(int(item.get("grade", 0)))
+
+
+## A formation manual (trận đồ manual, Formations rule 8; market.md F3): reading it teaches
+## combat formation [param diagram_id] (GameSession.learn). Stamps `value` from
+## `diagram_manual_base_value[grade]`.
 func diagram_manual(diagram_id: String) -> Dictionary:
 	var rec: Dictionary = Diagrams.record_of(_gd, diagram_id)
-	return {"kind": "diagram_manual", "name": "%s manual (%s)" % [str(rec.get("name", diagram_id)), str(rec.get("name_vi", ""))],
-		"diagram_id": diagram_id, "grade": int(rec.get("grade", 0)), "qty": 1}
+	var g: int = clampi(int(rec.get("grade", 0)), 0, 4)
+	return {
+		"kind": "diagram_manual",
+		"name": "%s manual (%s)" % [str(rec.get("name", diagram_id)), str(rec.get("name_vi", ""))],
+		"diagram_id": diagram_id,
+		"grade": g,
+		"qty": 1,
+		"value": diagram_manual_base_value(g),
+		"owner_id": "",
+	}
 
 
 func manual_from_template(t: Dictionary) -> Dictionary:
@@ -744,6 +776,69 @@ func random_material(rng: RandomNumberGenerator, rarity_max: int, element: Strin
 	return material(m.id, 1)
 
 
+# --- Storage, Eggs, Broods --------------------------------------------------------
+
+## Constructs a non-stacking, slotless carry-capacity `storage` item (`rarity` 1..6;
+## trade-goods.md Rule 16a, item-database.md Rule 3, market.md Rules 3-4 & 10).
+func storage(rarity: int, opts: Dictionary = {}) -> Dictionary:
+	var r: int = clampi(rarity, 1, 6)
+	var app_cfg: Dictionary = _gd.file("economy").get("appraisal", {})
+	var caps: Array = app_cfg.get("storage_capacity_by_rarity", [150, 400, 1000, 2500, 6000, 15000])
+	var vals: Array = app_cfg.get("storage_base_value_by_rarity", [80, 300, 1200, 6000, 25000, 100000])
+	var names: Array = app_cfg.get("storage_names_by_rarity", [
+		"Trữ Vật Đại", "Trữ Vật Nang", "Trữ Vật Giới", "Linh Không Giới", "Hư Không Giới", "Tiên Không Giới"
+	])
+	var cap: int = int(caps[clampi(r - 1, 0, maxi(0, caps.size() - 1))]) if not caps.is_empty() else 150
+	var val: int = maxi(1, int(vals[clampi(r - 1, 0, maxi(0, vals.size() - 1))])) if not vals.is_empty() else 80
+	var def_name: String = str(names[clampi(r - 1, 0, maxi(0, names.size() - 1))]) if not names.is_empty() else ("Storage R%d" % r)
+	return {
+		"kind": "storage",
+		"template": str(opts.get("template", "storage_r%d" % r)),
+		"name": str(opts.get("name", def_name)),
+		"rarity": r,
+		"capacity": int(opts.get("capacity", cap)),
+		"qty": 1,
+		"value": int(opts.get("value", val)),
+		"bound": bool(opts.get("bound", false)),
+		"reserved": bool(opts.get("reserved", false)),
+		"owner_id": str(opts.get("owner_id", "")),
+		"origin_market": str(opts.get("origin_market", "")),
+	}
+
+
+## Market value of a `storage` item record (`rarity` 1..6).
+func storage_value(item: Dictionary) -> int:
+	var explicit_v: int = int(item.get("value", 0))
+	if explicit_v > 0:
+		return explicit_v
+	var app_cfg: Dictionary = _gd.file("economy").get("appraisal", {})
+	var vals: Array = app_cfg.get("storage_base_value_by_rarity", [80, 300, 1200, 6000, 25000, 100000])
+	var r: int = clampi(int(item.get("rarity", 1)), 1, maxi(1, vals.size()))
+	return maxi(1, int(vals[clampi(r - 1, 0, maxi(0, vals.size() - 1))])) if not vals.is_empty() else 80
+
+
+## Market value of a `beast_egg` record (spirit-beasts.md Rule 6, creatures_linh_thu.json `egg_value_by_rarity`).
+func beast_egg_value(item: Dictionary) -> int:
+	var explicit_v: int = int(item.get("value", 0))
+	if explicit_v > 0:
+		return explicit_v
+	var cfg: Dictionary = _gd.file("creatures_linh_thu")
+	var vals: Array = cfg.get("egg_value_by_rarity", [120, 450, 2200, 12000, 45000])
+	var r: int = clampi(int(item.get("rarity", 1)), 1, maxi(1, vals.size()))
+	return maxi(1, int(vals[clampi(r - 1, 0, maxi(0, vals.size() - 1))])) if not vals.is_empty() else 120
+
+
+## Market value of an `insect_brood` record (spirit-beasts.md Rule 8, creatures_linh_trung.json `brood_value_by_tier`).
+func insect_brood_value(item: Dictionary) -> int:
+	var explicit_v: int = int(item.get("value", 0))
+	if explicit_v > 0:
+		return explicit_v
+	var cfg: Dictionary = _gd.file("creatures_linh_trung")
+	var vals: Array = cfg.get("brood_value_by_tier", [120, 500, 2600, 15000, 60000])
+	var t: int = clampi(int(item.get("tier", 0)), 0, maxi(0, vals.size() - 1))
+	return maxi(1, int(vals[t])) if not vals.is_empty() else 120
+
+
 # --- Shared -------------------------------------------------------------------------
 
 ## Market value of any item record (per unit for stacks).
@@ -753,14 +848,36 @@ func value_of(item: Dictionary) -> int:
 			return herb_value(item)
 		"pill":
 			return pill_value(item)
+		"artifact":
+			if item.has("value") and int(item.get("value", 0)) > 0:
+				return int(item.value)
+			var base: Dictionary = _gd.artifact_base(str(item.get("base", "")))
+			if not base.is_empty():
+				var g: Dictionary = _gd.artifact_grade(int(item.get("grade", 0)))
+				var t: Dictionary = _gd.artifact_tier(int(item.get("tier", 0)))
+				return maxi(1, round_half_up(float(base.get("base_value", 1)) * float(g.get("value_mult", 1.0)) * float(t.get("value_scale", 1.0))))
+			return maxi(1, int(item.get("value", 1)))
 		"artifact_blueprint":
 			return blueprint_value(item)
+		"diagram_manual":
+			return diagram_manual_value(item)
 		"talisman":
 			return talisman_value(item)
 		"talisman_pattern":
 			return talisman_pattern_value(item)
+		"storage":
+			return storage_value(item)
+		"beast_egg":
+			return beast_egg_value(item)
+		"insect_brood":
+			return insect_brood_value(item)
+		"treasure":
+			var explicit_t: int = int(item.get("value", 0))
+			if explicit_t > 0:
+				return explicit_t
+			return maxi(1, int(_gd.treasure(str(item.get("template", ""))).get("base_value", 1)))
 		_:
-			return int(item.get("value", 1))
+			return maxi(1, int(item.get("value", 1)))
 
 
 ## One-line description of any item.

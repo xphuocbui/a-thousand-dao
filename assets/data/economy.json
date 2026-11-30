@@ -319,5 +319,112 @@
     "fill_tol": 0.95,
     "rho_ref": 0.05,
     "ps": 0.8
+  },
+  "appraisal": {
+    "_doc": "Market & Spirit Stone Economy (#20) Rules 9-10 and Formulas F6-F7 (Option A). tier2_class_mult indexes [0=rolled, 1=named, 2=unique]. diagram_manual_base_value indexes grade 0..4; storage_capacity_by_rarity and storage_base_value_by_rarity index rarity 1..6.",
+    "tier2_class_mult": [
+      1.0,
+      1.2,
+      1.45
+    ],
+    "set_piece_bonus": 0.15,
+    "pawn_rate": 0.55,
+    "pawn_forbidden_mult": 1.5,
+    "pawn_season_pool_frac": 0.25,
+    "showcase_markup": 1.8,
+    "showcase_hold_years": 2,
+    "ask_mult": 1.25,
+    "barter_bid_cap": 1.15,
+    "auction_bid_cap": 1.35,
+    "max_uses_upgrade_cap": 0.79,
+    "fodder_mult_base": 0.55,
+    "fodder_mult_collector_bonus": 0.25,
+    "barter_boot_cap_frac": 0.3,
+    "provenance_resale_cap": 0.55,
+    "auction_resale_lock_seasons": 4,
+    "auction_resale_barter_cap": 0.8,
+    "N_mirror": 6,
+    "eval_half": 0.35,
+    "diagram_manual_base_value": [
+      40,
+      200,
+      1200,
+      6000,
+      30000
+    ],
+    "storage_capacity_by_rarity": [
+      150,
+      400,
+      1000,
+      2500,
+      6000,
+      15000
+    ],
+    "storage_base_value_by_rarity": [
+      80,
+      300,
+      1200,
+      6000,
+      25000,
+      100000
+    ],
+    "storage_names_by_rarity": [
+      "Trữ Vật Đại",
+      "Trữ Vật Nang",
+      "Trữ Vật Giới",
+      "Linh Không Giới",
+      "Hư Không Giới",
+      "Tiên Không Giới"
+    ]
+  },
+  "showcase": {
+    "_doc": "Market & Spirit Stone Economy (#20) F6 auto-Showcase slot-count and category weights for Van Bao Lau curated shelves.",
+    "slots": {
+      "city": {
+        "counts": [0, 1, 2],
+        "weights": [25, 50, 25]
+      },
+      "great_seat": {
+        "counts": [1, 2, 3, 4],
+        "weights": [15, 35, 35, 15]
+      }
+    },
+    "category_weights": {
+      "artifact": 40,
+      "artifact_blueprint": 15,
+      "diagram_manual": 12,
+      "talisman_pattern": 10,
+      "storage": 10,
+      "beast_egg": 7,
+      "insect_brood": 6
+    },
+    "artifact_tier_weights": {
+      "city": {
+        "2": 80,
+        "3": 20
+      },
+      "great_seat": {
+        "2": 55,
+        "3": 45
+      }
+    }
+  },
+  "auction": {
+    "_doc": "Market & Spirit Stone Economy (#20) Rule 10 Ch. 2C and Formula F8 staggered Periodic Auctions (Dau Gia Hoi).",
+    "auction_period_years": 4,
+    "auction_announce_seasons": 4,
+    "stagger_mod": 16,
+    "K_bidders": 8,
+    "consign_max_lots": 2,
+    "house_fee": 0.1,
+    "listing_fee_rate": 0.02,
+    "house_reserve_mult": 1.15,
+    "npc_reserve_mult": 0.9,
+    "player_reserve_max_mult": 10.0,
+    "bid_step_min": 10,
+    "bid_step_rate": 0.05,
+    "sect_support_frac": 0.15,
+    "min_lots": 4,
+    "max_lots": 8
   }
 }

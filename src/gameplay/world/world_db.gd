@@ -31,7 +31,7 @@ const _TextNorm := preload("res://src/core/text_norm.gd")
 const TABLES := {"people": "p", "sects": "s", "places": "l", "regions": "r", "items": "i", "events": "e", "ratings": "q",
 	"standing": "y", "world": "w", "money": "m", "markets": "k", "ties": "t", "provinces": "v",
 	"event_flags": "f", "event_followups": "u", "event_stories": "a", "event_meta": "g",
-	"quests": "d", "quest_boards": "b", "quest_meta": "h"}
+	"quests": "d", "quest_boards": "b", "quest_meta": "h", "auctions": "c"}
 
 var _tables: Dictionary = {}
 var _next_id: Dictionary = {}
@@ -1020,7 +1020,37 @@ static func from_dict(d: Dictionary, copy_tables: bool = true) -> WorldDB:
 		var l_arr: Array = ed.get("places", []) if ed.get("places", null) is Array else []
 		var i_arr: Array = ed.get("items", []) if ed.get("items", null) is Array else []
 		db._index_event_refs(str(key), p_arr, l_arr, i_arr)
+	for key in db._tables.auctions:
+		var auc: Variant = db._tables.auctions[key]
+		if auc is Dictionary:
+			_normalize_auction_record(auc as Dictionary)
 	return db
+
+
+## Integer fields on `"auctions"` records (and nested `"lots"` entries) coerced back to `int` after JSON.parse() (ADR-0011).
+const _AUCTION_INT_FIELDS: Array[String] = [
+	"fire_season", "announce_season", "reserve", "reserved_listing_fee", "hammer",
+	"v_appraised", "listing_fee", "year", "season",
+]
+
+
+## Normalizes JSON-deserialized numeric auction fields back to exact `int` values in place (ADR-0011).
+static func _normalize_auction_record(rec: Dictionary) -> void:
+	for k in _AUCTION_INT_FIELDS:
+		if rec.has(k):
+			var v: Variant = rec[k]
+			if typeof(v) in [TYPE_INT, TYPE_FLOAT]:
+				rec[k] = int(v)
+	var lots_v: Variant = rec.get("lots", null)
+	if lots_v is Array:
+		for raw_lot in (lots_v as Array):
+			if raw_lot is Dictionary:
+				var lot: Dictionary = raw_lot as Dictionary
+				for lk in _AUCTION_INT_FIELDS:
+					if lot.has(lk):
+						var lv: Variant = lot[lk]
+						if typeof(lv) in [TYPE_INT, TYPE_FLOAT]:
+							lot[lk] = int(lv)
 
 
 func _index_event_refs(event_id: String, people: Array, places: Array, items: Array) -> void:

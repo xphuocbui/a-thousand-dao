@@ -345,7 +345,7 @@ func buy(c: Character, sheet: StatSheet, place_id: String, item_id: String) -> D
 		bought_id = add_or_merge(c, copy)
 	else:
 		_db.set_owner(item, c.id)
-		if item.kind in ["pill", "material", "talisman"]:
+		if ItemFactory.is_stackable(item):
 			_db.remove("items", item_id)
 			item.erase("id")
 			bought_id = add_or_merge(c, item)
@@ -383,16 +383,20 @@ func sell(c: Character, sheet: StatSheet, place_id: String, item_id: String) -> 
 	return {"ok": true, "message": "Sold %s for %d linh thạch." % [item.name, price]}
 
 
-## Gives [param item] to [param c], stacking pills, materials, talismans, and artifact blueprints
-## onto an existing stack matching the canonical 8-key stack key (item-database.md Formulas G).
+## Gives [param item] to [param c], stacking stackable items (pills, materials, non-Phù-Bảo talismans,
+## and artifact blueprints) onto an existing stack matching the canonical 8-key stack key
+## (item-database.md Formulas G, market.md Rule 9). Non-stackable kinds never merge.
 ## Returns the id of the stack or new item.
 func add_or_merge(c: Character, item: Dictionary) -> String:
-	if item.kind in ["pill", "material", "talisman", "artifact_blueprint"] and not bool(item.get("is_phu_bao", false)):
+	item["owner_id"] = c.id
+	if ItemFactory.is_stackable(item):
 		var key: Array = ItemFactory.stack_key(item)
 		if not key.is_empty():
 			for own in _db.items_of(c.id):
+				if not ItemFactory.is_stackable(own):
+					continue
 				var own_key: Array = ItemFactory.stack_key(own)
 				if not own_key.is_empty() and own_key == key:
-					own["qty"] = int(own.qty) + int(item.get("qty", 1))
-					return own.id
+					own["qty"] = int(own.get("qty", 1)) + int(item.get("qty", 1))
+					return str(own.id)
 	return _db.add("items", item)

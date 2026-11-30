@@ -49,24 +49,52 @@ static func of(gd: GameData, item: Dictionary) -> int:
 			if bool(item.get("is_phu_bao_pattern", false)):
 				pat_r = clampi(int(item.get("tier_hint", 2)), 2, 4) + 2
 			return clampi(pat_r + int(cfg.kind_offset.get(kind, 0)), 2, int(cfg.rarity_max))
+		"storage":
+			rank = int(item.get("rarity", 1))
+		"beast_egg":
+			rank = int(item.get("rarity", 1))
+		"insect_brood":
+			rank = int(item.get("tier", 0))
 		"treasure":
 			rank = int(_treasure(gd, str(item.get("template", ""))).get("rarity", 4))
 	return clampi(rank + int(cfg.kind_offset.get(kind, 0)), 1, int(cfg.rarity_max))
 
 
-## Whether a Lost item may decay at all: not named, bound or reserved, and under `lost_decay_rarity_max`.
+## Owner prefixes that hold market, escrow, or claim-box custody rather than bare Lost ground (`<place_id>`).
+## Items under these owners must never be swept by [method decay_lost] (market.md Rules 9-10, AC-MK-13e).
+const PROTECTED_OWNER_PREFIXES: Array[String] = ["claim:", "showcase:", "vault:", "auction:", "market:"]
+
+
+## True when [param owner_id] uses a non-decaying custody prefix (`claim:`, `showcase:`, `vault:`, `auction:`, `market:`).
+static func is_protected_owner(owner_id: String) -> bool:
+	for pref in PROTECTED_OWNER_PREFIXES:
+		if owner_id.begins_with(pref):
+			return true
+	return false
+
+
+## Whether a Lost item may decay at all: bare place owner (never claim/showcase/vault/auction/market custody),
+## not named, bound or reserved, and under `lost_decay_rarity_max`.
 static func can_decay(gd: GameData, item: Dictionary) -> bool:
+	var owner_id: String = str(item.get("owner_id", ""))
+	if is_protected_owner(owner_id) or owner_id.contains(":"):
+		return false
 	if str(item.get("named", "")) != "" or bool(item.get("bound", false)) or bool(item.get("reserved", false)):
 		return false
 	return of(gd, item) < int(gd.file("items_rarity").lost_decay_rarity_max)
 
 
-## Removes every ordinary item Lost at a place for `lost_decay_years` or more by [param year]. Returns the removed
-## records. An item Lost before tracking began (no `lost_since`) starts its count now.
+## Removes every ordinary item Lost at a bare `<place_id>` for `lost_decay_years` or more by [param year].
+## Returns the removed records. Items owned by prefixed custody owners (`claim:`, `showcase:`, `vault:`,
+## `auction:`, `market:`) are skipped untouched. An item Lost before tracking began (no `lost_since`) starts
+## its count now.
 static func decay_lost(gd: GameData, db: WorldDB, year: int) -> Array:
 	var wait: int = int(gd.file("items_rarity").lost_decay_years)
 	var gone: Array = []
 	for item in db.lost_items():
+		var owner_id: String = str(item.get("owner_id", ""))
+		if is_protected_owner(owner_id) or owner_id.contains(":"):
+			continue
 		if not item.has("lost_since"):
 			item["lost_since"] = year
 			continue
