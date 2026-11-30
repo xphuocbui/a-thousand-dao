@@ -82,7 +82,7 @@ func test_a_new_save_whose_slot_exists_asks_to_overwrite_instead_of_saving() -> 
 
 
 func test_slot_names_keep_ascii_letters_and_digits() -> void:
-	assert_eq(GameMenu.slot_name("Lâm Phong, Xuân 1200"), "l_m_phong_xu_n_1200")
+	assert_eq(GameMenu.slot_name("Lâm Phong, Xuân 1200"), "lam_phong_xuan_1200")
 	assert_eq(GameMenu.slot_name("  ***  "), "save")
 
 

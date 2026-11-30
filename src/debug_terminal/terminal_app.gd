@@ -763,6 +763,9 @@ func _preview(c: Character) -> Array:
 
 func _start(seed_v: int, spec: Dictionary) -> void:
 	io.out("Generating the world (seed %d)..." % seed_v)
+	var old: GameSession = session
+	if old != null:
+		old.shutdown()
 	session = GameSession.new(gd, llm, null, codex_store)
 	var r: Dictionary = session.new_game(seed_v, spec)
 	io.out_lines(r.lines)
@@ -780,6 +783,11 @@ func _save(args: Array) -> void:
 		return
 	var slot: String = _arg(args, 0, "autosave")
 	var err: int = store.write(slot, session.to_dict())
+	if err == OK:
+		# ADR-0011 §6.3 / AC-SL-17: invalidate any pre-existing UI sidecar so Terminal overwrites
+		# never leave stale UI metadata behind for GameMenu.
+		var meta_store := SaveStore.new(store.root.path_join("meta"))
+		meta_store.delete(SaveStore.normalize_slot(slot))
 	io.out("Saved to %s" % store.describe_path(slot) if err == OK else "Save failed (error %d)." % err)
 
 
@@ -793,7 +801,10 @@ func _load(args: Array) -> void:
 	var r: Dictionary = s.load_dict(d)
 	io.out_lines(r.lines)
 	if r.ok:
+		var old: GameSession = session
 		session = s
+		if old != null:
+			old.shutdown()
 
 
 # --- Market ---------------------------------------------------------------------------

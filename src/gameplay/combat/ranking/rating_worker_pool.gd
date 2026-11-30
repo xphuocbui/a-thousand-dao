@@ -1,11 +1,12 @@
 class_name RatingWorkerPool
 extends RefCounted
-## Runs a season batch's rating fights in worker processes (ADR-0003 decision 13, 2026-11-22). [method begin] starts N
-## copies of the game's own binary running `rating_worker.gd` for the batch and hands them the data snapshot and every
-## fighter's build file once; [method run] hands each wave to them (dealt round robin) and returns each task's result;
-## [method end] stops them. Work travels in Godot's binary Variant format through files under `user://rating_workers/`.
-## A task whose worker failed or ran past [member timeout_s] comes back null, and the caller runs it on threads, so a
-## failure only costs time; after a failure the rest of the batch runs on threads.
+## Runs a season batch's rating fights in worker processes (ADR-0003 decisions 13 & 13a). [method begin] starts N
+## copies of the game's own binary dispatched via bootstrap user arguments (`-- --rating-worker`, never `-s`) for the
+## batch and hands them the data snapshot and every fighter's build file once; [method run] hands each wave to them
+## (dealt round robin) and returns each task's result; [method end] stops them. Work travels in Godot's binary Variant
+## format through files under `user://rating_workers/`. A task whose worker failed or ran past [member timeout_s] comes
+## back null, and the caller runs it on threads, so a failure only costs time; after a failure the rest of the batch
+## runs on threads.
 ##
 ## Usage:
 ## [codeblock]
@@ -15,7 +16,10 @@ extends RefCounted
 ##     pool.end()
 ## [/codeblock]
 
-const WORKER_SCRIPT := "res://src/gameplay/combat/ranking/rating_worker.gd"
+## User-arg flag passed after `--` to dispatch a headless rating worker via bootstrap (ADR-0003 decision 13a).
+const WORKER_FLAG := "--rating-worker"
+## Environment sentinel set on spawned workers to block recursive process spawning (ADR-0003 decision 13a).
+const WORKER_ENV_VAR := "TTD_RATING_WORKER"
 const ROOT := "user://rating_workers"
 ## Seconds after which a left-behind pool folder is swept.
 const STALE_S := 3600
@@ -33,6 +37,9 @@ var wave_stats: Array = []
 ## One batch at a time uses worker processes (one season late, two batches can be in flight; two sets of workers on
 ## the same cores would only slow each other): held from [method begin] to [method end].
 static var _gate := Mutex.new()
+## Guards temporary TTD_RATING_WORKER environment mutation during worker spawn so concurrent threads calling
+## [method is_worker_context] or [method supported] never observe the parent's transient spawn sentinel.
+static var _env_gate := Mutex.new()
 
 var _gd: GameData
 var _root: String = ""
@@ -73,18 +80,55 @@ static func worker_count(knob: int, cap: int) -> int:
 	return clampi(knob, 0, cores)
 
 
-## True where this build can start worker processes (desktop; consoles and mobile do not allow child processes).
+## True when this process is already running inside a rating worker context (ADR-0003 decision 13a).
+static func is_worker_context() -> bool:
+	_env_gate.lock()
+	var inside: bool = OS.get_environment(WORKER_ENV_VAR) == "1"
+	_env_gate.unlock()
+	return inside
+
+
+## True where this build can start worker processes (desktop; consoles, mobile, web, and nested rating workers do not
+## allow child processes and fall back to WorkerThreadPool).
 static func supported() -> bool:
-	return OS.has_feature("pc") and not OS.has_feature("web")
+	return OS.has_feature("pc") and not OS.has_feature("web") and not is_worker_context()
+
+
+## Builds the CLI arguments for spawning one rating worker process (ADR-0003 decision 13a). Never emits `-s` / `--script`
+## (stripped in Godot 4.7.1 release export templates); passes `--path <project_root>` only when [param is_template] is
+## false (editor/debug runs).
+static func build_worker_args(
+	batch_dir: String,
+	slice_index: int,
+	worker_total: int,
+	is_template: bool = OS.has_feature("template"),
+	project_root: String = ""
+) -> PackedStringArray:
+	var argv := PackedStringArray(["--headless"])
+	if not is_template:
+		var root: String = project_root if project_root != "" else ProjectSettings.globalize_path("res://")
+		argv.append_array(["--path", root])
+	argv.append_array([
+		"--",
+		WORKER_FLAG,
+		"--dir=" + batch_dir,
+		"--slice=%d" % slice_index,
+		"--of=%d" % worker_total,
+	])
+	return argv
 
 
 ## Starts the batch's workers with the fighters' [param builds] (id -> build file). Returns false when they could not be
-## started (the caller then runs on threads).
+## started or when invoked inside a rating worker context (the caller then runs on WorkerThreadPool).
 func begin(builds: Dictionary) -> bool:
 	_gate.lock()
 	_holds_gate = true
 	_broken = false
 	_wave = 0
+	if workers <= 0 or is_worker_context():
+		_broken = true
+		_release()
+		return false
 	if not _prepare():
 		_broken = true
 		_release()
@@ -101,13 +145,23 @@ func begin(builds: Dictionary) -> bool:
 		return false
 	var exe: String = OS.get_executable_path()
 	_pids = []
-	for wi in workers:
-		var argv := PackedStringArray(["--headless"])
-		if not OS.has_feature("template"):
-			argv.append_array(["--path", ProjectSettings.globalize_path("res://")])
-		argv.append_array(["-s", WORKER_SCRIPT, "--", "--dir=" + _batch_dir, "--slice=%d" % wi, "--of=%d" % workers])
-		_pids.append(OS.create_process(exe, argv))
-	if _pids.any(func(p): return int(p) <= 0):
+	var refused := false
+	_env_gate.lock()
+	if OS.get_environment(WORKER_ENV_VAR) == "1":
+		refused = true
+	else:
+		var had_env: bool = OS.has_environment(WORKER_ENV_VAR)
+		var prev_env: String = OS.get_environment(WORKER_ENV_VAR) if had_env else ""
+		OS.set_environment(WORKER_ENV_VAR, "1")
+		for wi in workers:
+			var argv: PackedStringArray = build_worker_args(_batch_dir, wi, workers)
+			_pids.append(OS.create_process(exe, argv))
+		if had_env:
+			OS.set_environment(WORKER_ENV_VAR, prev_env)
+		else:
+			OS.unset_environment(WORKER_ENV_VAR)
+	_env_gate.unlock()
+	if refused or _pids.any(func(p): return int(p) <= 0):
 		end()
 		_broken = true
 		return false

@@ -512,7 +512,7 @@ func _item_row(it: Dictionary) -> void:
 		(", " + ", ".join(marks)) if not marks.is_empty() else ""]
 	TooltipLayer.set_tip(b, _item_tip(it))
 	b.pressed.connect(_toggle_row.bind(iid))
-	b.set_meta(&"search", WorldDB.fold(str(it.name) + " " + _kind_title(str(it.kind)) + " " + rarity_word(int(it.rarity))))
+	b.set_meta(&"search", TextNorm.fold(str(it.name) + " " + _kind_title(str(it.kind)) + " " + rarity_word(int(it.rarity))))
 	b.set_meta(&"text", str(it.get("text", "")))
 	b.gui_input.connect(_row_input.bind(b))
 	if int(it.get("qty", 1)) > 1:   # crisp near-black stack plate (art bible §7.6)
@@ -755,7 +755,7 @@ func _on_chip(on: bool, k: String) -> void:
 
 ## Search (Searchable list): matches stay full, the rest are dimmed; diacritics fold ("thanh phong" finds "Thanh Phong").
 func _on_search(text: String) -> void:
-	var q: String = WorldDB.fold(text.strip_edges())
+	var q: String = TextNorm.fold(text.strip_edges())
 	var shown: int = 0
 	var hit: int = 0
 	for iid in _rows:

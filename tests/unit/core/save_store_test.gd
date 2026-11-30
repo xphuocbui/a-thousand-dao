@@ -1,0 +1,429 @@
+extends DaoTestSuite
+## SaveStore & AtomicFileStore unit tests (ADR-0011 Sections 1, 2, 6; AC-SL-01, AC-SL-02a,
+## AC-SL-04, AC-SL-22, AC-SL-26, AC-SL-29).
+
+const _AtomicFileStore := preload("res://src/core/save/atomic_file_store.gd")
+
+var _tmp_dir: String = ""
+var _seq: int = 0
+
+
+## Mock write file handle for injecting Step 2 store_string / post-flush get_error faults.
+class FaultWriteHandle extends RefCounted:
+	var inner: FileAccess
+	var fail_store: bool = false
+	var post_flush_err: int = OK
+	var flush_called: bool = false
+	var close_called: bool = false
+	var _err: int = OK
+
+
+	func _init(f: FileAccess, p_fail_store: bool = false, p_post_flush_err: int = OK) -> void:
+		inner = f
+		fail_store = p_fail_store
+		post_flush_err = p_post_flush_err
+
+
+	func store_string(s: String) -> bool:
+		if fail_store:
+			_err = ERR_FILE_CANT_WRITE
+			return false
+		return inner.store_string(s)
+
+
+	func flush() -> void:
+		flush_called = true
+		inner.flush()
+		if post_flush_err != OK:
+			_err = post_flush_err
+
+
+	func get_error() -> int:
+		return _err if _err != OK else inner.get_error()
+
+
+	func close() -> void:
+		close_called = true
+		inner.close()
+
+
+## Mock read file handle for testing MAX_READ_BYTES without allocating 64+ MiB on disk.
+class FakeSizeReadHandle extends RefCounted:
+	var fake_length: int = 0
+	var fake_text: String = "{}"
+	var get_as_text_called: bool = false
+	var close_called: bool = false
+
+
+	func _init(p_len: int, p_text: String = "{}") -> void:
+		fake_length = p_len
+		fake_text = p_text
+
+
+	func get_length() -> int:
+		return fake_length
+
+
+	func get_as_text() -> String:
+		get_as_text_called = true
+		return fake_text
+
+
+	func get_error() -> int:
+		return OK
+
+
+	func close() -> void:
+		close_called = true
+
+
+## Injectable file-operations delegate supporting deterministic fault injection per phase.
+class FaultFileOps extends _AtomicFileStore.DefaultFileOps:
+	var fail_open_write: bool = false
+	var fail_store_string: bool = false
+	var post_flush_error: int = OK
+	var fail_remove_swap: bool = false
+	var fail_rename_dst_to_swap: bool = false
+	var fail_rename_tmp_to_dst: bool = false
+	var fail_rename_swap_to_dst: bool = false
+	var fake_read_handle: Variant = null
+	var last_write_handle: FaultWriteHandle = null
+
+
+	func open_write(abs_path: String) -> Variant:
+		if fail_open_write and abs_path.ends_with(".tmp"):
+			return null
+		var real: FileAccess = FileAccess.open(abs_path, FileAccess.WRITE)
+		if real == null:
+			return null
+		if (fail_store_string or post_flush_error != OK) and abs_path.ends_with(".tmp"):
+			last_write_handle = FaultWriteHandle.new(real, fail_store_string, post_flush_error)
+			return last_write_handle
+		return real
+
+
+	func open_read(abs_path: String) -> Variant:
+		if fake_read_handle != null:
+			return fake_read_handle
+		return super.open_read(abs_path)
+
+
+	func remove(abs_path: String) -> int:
+		if fail_remove_swap and abs_path.ends_with(".swap"):
+			return ERR_FILE_CANT_WRITE
+		return super.remove(abs_path)
+
+
+	func rename(abs_from: String, abs_to: String) -> int:
+		if fail_rename_dst_to_swap and abs_to.ends_with(".swap"):
+			return ERR_FILE_CANT_WRITE
+		if fail_rename_tmp_to_dst and abs_from.ends_with(".tmp"):
+			return ERR_FILE_CANT_WRITE
+		if fail_rename_swap_to_dst and abs_from.ends_with(".swap"):
+			return ERR_FILE_CANT_WRITE
+		return super.rename(abs_from, abs_to)
+
+
+func before_test() -> void:
+	_seq += 1
+	_tmp_dir = "user://save_store_unit_tmp_%d_%d" % [OS.get_process_id(), _seq]
+	_remove_tree(ProjectSettings.globalize_path(_tmp_dir))
+
+
+func after_test() -> void:
+	if _tmp_dir != "":
+		_remove_tree(ProjectSettings.globalize_path(_tmp_dir))
+	_tmp_dir = ""
+
+
+static func _remove_tree(abs_dir: String) -> void:
+	if not DirAccess.dir_exists_absolute(abs_dir):
+		return
+	for sub in DirAccess.get_directories_at(abs_dir):
+		_remove_tree(abs_dir.path_join(sub))
+	for f in DirAccess.get_files_at(abs_dir):
+		DirAccess.remove_absolute(abs_dir.path_join(f))
+	DirAccess.remove_absolute(abs_dir)
+
+
+func test_ac_sl_01_compact_full_precision_round_trip_and_dir_creation() -> void:
+	var store := SaveStore.new(_tmp_dir)
+	var payload := {"b": 2, "a": 1, "x": 14.123456789012344}
+	assert_eq(store.write("my:slot/1", payload), OK, "write creates missing root dir and returns OK")
+
+	var abs_file: String = ProjectSettings.globalize_path(_tmp_dir.path_join("my_slot_1.json"))
+	assert_true(FileAccess.file_exists(abs_file), "canonicalized filename my_slot_1.json exists")
+	assert_false(FileAccess.file_exists(abs_file + ".tmp"), "no leftover .tmp")
+	assert_false(FileAccess.file_exists(abs_file + ".swap"), "no leftover .swap")
+
+	var rf := FileAccess.open(abs_file, FileAccess.READ)
+	var raw: String = rf.get_as_text()
+	rf.close()
+	assert_false(raw.contains("\n"), "compact JSON has no indentation newlines")
+	assert_true(raw.contains("14.123456789012344"), "full_precision = true preserves full double digits")
+
+	var doc: Variant = store.read("my:slot/1")
+	assert_true(doc is Dictionary, "read returns Dictionary")
+	assert_eq(int(doc["a"]), 1, "a round-trips")
+	assert_eq(int(doc["b"]), 2, "b round-trips")
+	assert_eq(float(doc["x"]), 14.123456789012344, "full-precision float round-trips")
+	assert_true(store.list_slots().has("my_slot_1"), "list_slots includes my_slot_1")
+
+
+func test_ac_sl_02a_missing_and_corrupt_save_returns_null_and_leaves_file_untouched() -> void:
+	var store := SaveStore.new(_tmp_dir)
+	assert_true(store.read("nonexistent") == null, "missing slot returns null")
+
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_tmp_dir))
+	var bad_path: String = ProjectSettings.globalize_path(_tmp_dir.path_join("broken.json"))
+	var bad_text := "{corrupt json!!!"
+	var wf := FileAccess.open(bad_path, FileAccess.WRITE)
+	wf.store_string(bad_text)
+	wf.close()
+
+	assert_true(store.read("broken") == null, "corrupt JSON returns null")
+	assert_true(FileAccess.file_exists(bad_path), "corrupt save file stays on disk untouched")
+	var rf := FileAccess.open(bad_path, FileAccess.READ)
+	assert_eq(rf.get_as_text(), bad_text, "corrupt save contents completely unchanged")
+	rf.close()
+	for f in DirAccess.get_files_at(ProjectSettings.globalize_path(_tmp_dir)):
+		assert_false(f.contains(".corrupt."), "SaveStore never creates .corrupt.<ts>.bak quarantine files")
+
+
+func test_ac_sl_22_canonical_slot_validation_blocks_dos_devices_control_chars_and_overlong_names() -> void:
+	var store := SaveStore.new(_tmp_dir)
+	# Vietnamese diacritics & DOS reserved device names (post-folding)
+	assert_eq(SaveStore.normalize_slot("  Lâm — Trúc Cơ #2!  "), "lam_truc_co_2", "folds Vietnamese diacritics")
+	for reserved in ["CON", "Con", "Còn", "Côn", "NUL", "aux", "PRN", "COM1", "LPT9"]:
+		var stem: String = SaveStore.normalize_slot(reserved)
+		assert_true(stem.begins_with("slot_"), "reserved stem <%s> prefixed -> <%s>" % [reserved, stem])
+		assert_eq(store.write(reserved, {"src": reserved}), OK, "writing <%s> safely writes prefixed file" % reserved)
+		var abs_path: String = store.describe_path(reserved)
+		assert_true(abs_path.ends_with("/" + stem + ".json"), "describe_path uses prefixed stem for <%s>" % reserved)
+
+	# Control characters (0x00-0x1F, 0x7F) stripped
+	var ctrl_name: String = "ab" + String.chr(0x07) + String.chr(0x1F) + String.chr(0x7F) + "cd"
+	assert_eq(SaveStore.normalize_slot(ctrl_name), "abcd", "control chars stripped")
+	assert_eq(store.write(ctrl_name, {"ok": true}), OK, "control-char slot writes cleanly")
+	assert_true(store.read("abcd") is Dictionary, "readable under stripped stem")
+
+	# Empty and dot-only stems fall back safely to "save" on write
+	for deg in ["", ".", ".."]:
+		assert_eq(SaveStore.normalize_slot(deg), "save", "degenerate <%s> normalizes to save" % deg)
+		assert_eq(store.write(deg, {"deg": deg}), OK, "degenerate write safely targets save.json")
+	assert_true(store.describe_path("..").ends_with("/save.json"), "dot stem never traverses parent directory")
+
+	# 300-character slot name capped at <= 64 UTF-8 bytes
+	var long_slot: String = "a".repeat(300)
+	var long_stem: String = SaveStore.normalize_slot(long_slot)
+	assert_true(long_stem.to_utf8_buffer().size() <= 64, "long slot truncated to <= 64 UTF-8 bytes")
+	assert_eq(store.write(long_slot, {"long": true}), OK, "long slot writes cleanly")
+	assert_true(store.read(long_slot) is Dictionary, "long slot readable")
+
+
+func test_ac_sl_04_step2_write_and_post_flush_error_leave_dst_intact_and_remove_tmp() -> void:
+	var base := SaveStore.new(_tmp_dir)
+	assert_eq(base.write("slot1", {"v": 1}), OK, "seed committed v1")
+	var abs_dst: String = base.describe_path("slot1")
+	var abs_tmp: String = abs_dst + ".tmp"
+
+	# 2a: open_write returns null
+	var ops_open := FaultFileOps.new()
+	ops_open.fail_open_write = true
+	var store_open := SaveStore.new(_tmp_dir, ops_open)
+	assert_true(store_open.write("slot1", {"v": 2}) != OK, "open_write failure returns error")
+	assert_eq(int(base.read("slot1")["v"]), 1, "dst remains v1 after open_write failure")
+
+	# 2b: store_string() returns false
+	var ops_store := FaultFileOps.new()
+	ops_store.fail_store_string = true
+	var store_s := SaveStore.new(_tmp_dir, ops_store)
+	assert_true(store_s.write("slot1", {"v": 2}) != OK, "store_string false returns error")
+	assert_true(ops_store.last_write_handle != null and ops_store.last_write_handle.close_called, "handle closed")
+	assert_false(FileAccess.file_exists(abs_tmp), ".tmp cleaned up on store_string failure")
+	assert_eq(int(base.read("slot1")["v"]), 1, "dst remains v1")
+
+	# 2c: store_string() succeeds, flush() runs, get_error() returns ERR_FILE_CANT_WRITE
+	var ops_flush := FaultFileOps.new()
+	ops_flush.post_flush_error = ERR_FILE_CANT_WRITE
+	var store_f := SaveStore.new(_tmp_dir, ops_flush)
+	assert_eq(store_f.write("slot1", {"v": 2}), ERR_FILE_CANT_WRITE, "post-flush get_error returned")
+	assert_true(ops_flush.last_write_handle != null and ops_flush.last_write_handle.flush_called, "flush() called")
+	assert_true(ops_flush.last_write_handle.close_called, "close() called")
+	assert_false(FileAccess.file_exists(abs_tmp), ".tmp cleaned up on post-flush error")
+	assert_eq(int(base.read("slot1")["v"]), 1, "dst remains v1 after post-flush error")
+
+
+func test_ac_sl_04_step3_stale_swap_remove_fail_and_dst_to_swap_fail_abort_cleanly() -> void:
+	var base := SaveStore.new(_tmp_dir)
+	assert_eq(base.write("slot1", {"v": 1}), OK, "seed committed v1")
+	var abs_dst: String = base.describe_path("slot1")
+	var abs_tmp: String = abs_dst + ".tmp"
+	var abs_swap: String = abs_dst + ".swap"
+
+	# Plant stale .swap and fail removing it
+	var sf := FileAccess.open(abs_swap, FileAccess.WRITE)
+	sf.store_string("{\"v\":0}")
+	sf.close()
+
+	var ops_rm := FaultFileOps.new()
+	ops_rm.fail_remove_swap = true
+	var store_rm := SaveStore.new(_tmp_dir, ops_rm)
+	assert_eq(store_rm.write("slot1", {"v": 2}), ERR_FILE_CANT_WRITE, "stale swap remove failure aborts")
+	assert_false(FileAccess.file_exists(abs_tmp), ".tmp removed on stale-swap failure")
+	assert_true(FileAccess.file_exists(abs_dst), "dst untouched")
+	assert_eq(int(base.read("slot1")["v"]), 1, "dst still v1")
+
+	# Remove stale .swap, then fail rename(dst -> swap)
+	DirAccess.remove_absolute(abs_swap)
+	var ops_bak := FaultFileOps.new()
+	ops_bak.fail_rename_dst_to_swap = true
+	var store_bak := SaveStore.new(_tmp_dir, ops_bak)
+	assert_eq(store_bak.write("slot1", {"v": 2}), ERR_FILE_CANT_WRITE, "dst->swap rename failure aborts")
+	assert_false(FileAccess.file_exists(abs_tmp), ".tmp removed on dst->swap failure")
+	assert_false(FileAccess.file_exists(abs_swap), "no .swap created")
+	assert_eq(int(base.read("slot1")["v"]), 1, "dst still v1")
+
+
+func test_ac_sl_04_step4_tmp_to_dst_fail_never_deletes_tmp_and_restores_or_recovers_swap() -> void:
+	var base := SaveStore.new(_tmp_dir)
+	assert_eq(base.write("slot1", {"v": 1}), OK, "seed committed v1")
+	var abs_dst: String = base.describe_path("slot1")
+	var abs_tmp: String = abs_dst + ".tmp"
+	var abs_swap: String = abs_dst + ".swap"
+
+	# 4a: tmp->dst fails, restore swap->dst succeeds -> dst restored AND .tmp NOT deleted
+	var ops_a := FaultFileOps.new()
+	ops_a.fail_rename_tmp_to_dst = true
+	var store_a := SaveStore.new(_tmp_dir, ops_a)
+	assert_eq(store_a.write("slot1", {"v": 2}), ERR_FILE_CANT_WRITE, "tmp->dst failure returns error")
+	assert_true(FileAccess.file_exists(abs_tmp), "INVARIANT: .tmp MUST NOT be deleted after dst->swap")
+	assert_true(FileAccess.file_exists(abs_dst), "dst restored from .swap")
+	assert_eq(int(base.read("slot1")["v"]), 1, "restored dst holds v1")
+
+	# 4b: tmp->dst fails AND restore swap->dst also fails -> both .swap and .tmp preserved,
+	# then read() and list_slots() recover orphan .swap
+	var ops_b := FaultFileOps.new()
+	ops_b.fail_rename_tmp_to_dst = true
+	ops_b.fail_rename_swap_to_dst = true
+	var store_b := SaveStore.new(_tmp_dir, ops_b)
+	assert_eq(store_b.write("slot1", {"v": 3}), ERR_FILE_CANT_WRITE, "double-rename failure returns error")
+	assert_false(FileAccess.file_exists(abs_dst), "dst absent while both renames failed")
+	assert_true(FileAccess.file_exists(abs_swap), "prior committed save preserved in .swap")
+	assert_true(FileAccess.file_exists(abs_tmp), "new staged save preserved in .tmp (zero double-deletion)")
+
+	# Even if rename(swap->dst) still fails on read, read() reads .swap directly
+	var ops_ro := FaultFileOps.new()
+	ops_ro.fail_rename_swap_to_dst = true
+	var store_ro := SaveStore.new(_tmp_dir, ops_ro)
+	var direct_doc: Variant = store_ro.read("slot1")
+	assert_true(direct_doc is Dictionary and int(direct_doc["v"]) == 1, "read() falls back to reading .swap directly")
+
+	# With normal ops, list_slots() surfaces AND recovers orphan .swap
+	var slots: PackedStringArray = base.list_slots()
+	assert_true(slots.has("slot1"), "list_slots surfaces orphaned slot1.json.swap")
+	assert_true(FileAccess.file_exists(abs_dst), "list_slots recovered slot1.json from .swap")
+	assert_eq(int(base.read("slot1")["v"]), 1, "recovered save contains committed v1")
+
+
+func test_list_slots_ignores_tmp_and_bak_and_deduplicates_when_both_json_and_swap_exist() -> void:
+	var store := SaveStore.new(_tmp_dir)
+	assert_eq(store.write("alpha", {"a": 1}), OK, "write alpha")
+	var abs_root: String = ProjectSettings.globalize_path(_tmp_dir)
+
+	# Plant extra files: alpha.json.swap (duplicate), orphan.json.swap (should surface),
+	# stage.json.tmp (ignored), bad.json.corrupt.123.bak (ignored)
+	for pair in [
+		["alpha.json.swap", "{\"a\":0}"],
+		["orphan.json.swap", "{\"o\":9}"],
+		["stage.json.tmp", "{\"t\":1}"],
+		["bad.json.corrupt.123.bak", "{bad"],
+	]:
+		var f := FileAccess.open(abs_root.path_join(str(pair[0])), FileAccess.WRITE)
+		f.store_string(str(pair[1]))
+		f.close()
+
+	var slots: PackedStringArray = store.list_slots()
+	var alpha_count: int = 0
+	for s in slots:
+		if s == "alpha":
+			alpha_count += 1
+	assert_eq(alpha_count, 1, "alpha listed exactly once")
+	assert_true(slots.has("orphan"), "orphan.json.swap surfaced")
+	assert_false(slots.has("stage"), ".tmp never listed")
+	assert_false(slots.has("bad"), ".bak never listed")
+	assert_eq(int(store.read("alpha")["a"]), 1, "existing alpha.json NOT overwritten by stale alpha.json.swap")
+	assert_eq(int(store.read("orphan")["o"]), 9, "orphan recovered cleanly")
+
+
+func test_directory_path_refusal_guard_protects_directories() -> void:
+	var store := SaveStore.new(_tmp_dir)
+	var abs_dir_slot: String = store.describe_path("dirslot")
+	DirAccess.make_dir_recursive_absolute(abs_dir_slot)
+	assert_true(DirAccess.dir_exists_absolute(abs_dir_slot), "fixture directory created")
+
+	assert_eq(store.write("dirslot", {"x": 1}), ERR_FILE_CANT_WRITE, "write refuses directory path")
+	assert_true(store.read("dirslot") == null, "read refuses directory path")
+	assert_eq(store.delete("dirslot"), ERR_FILE_CANT_WRITE, "delete refuses directory path")
+	assert_true(DirAccess.dir_exists_absolute(abs_dir_slot), "directory untouched after write/read/delete")
+
+
+func test_ac_sl_26_max_read_bytes_64_mib_cap() -> void:
+	var base := SaveStore.new(_tmp_dir)
+	assert_eq(base.write("huge", {"ok": true}), OK, "create placeholder file on disk")
+
+	# 64 MiB + 1 byte -> refused BEFORE get_as_text()
+	var ops_over := FaultFileOps.new()
+	var over_handle := FakeSizeReadHandle.new(SaveStore.MAX_READ_BYTES + 1, "{\"ok\":true}")
+	ops_over.fake_read_handle = over_handle
+	var store_over := SaveStore.new(_tmp_dir, ops_over)
+	assert_true(store_over.read("huge") == null, "file > 64 MiB returns null")
+	assert_false(over_handle.get_as_text_called, "get_as_text() NOT called above 64 MiB cap")
+	assert_true(over_handle.close_called, "handle closed cleanly when refused")
+
+	# Exact 64 MiB boundary -> allowed
+	var ops_exact := FaultFileOps.new()
+	var exact_handle := FakeSizeReadHandle.new(SaveStore.MAX_READ_BYTES, "{\"ok\":true}")
+	ops_exact.fake_read_handle = exact_handle
+	var store_exact := SaveStore.new(_tmp_dir, ops_exact)
+	var doc: Variant = store_exact.read("huge")
+	assert_true(doc is Dictionary and bool(doc["ok"]), "exact 64 MiB boundary allowed")
+	assert_true(exact_handle.get_as_text_called, "get_as_text() called at exact cap")
+
+
+func test_ac_sl_29_delete_removes_json_and_orphan_swap_and_guards_degenerate_slots() -> void:
+	var store := SaveStore.new(_tmp_dir)
+	assert_eq(store.write("slot_a", {"v": 1}), OK, "write slot_a")
+	assert_eq(store.write("save", {"protected": true}), OK, "write save.json")
+	assert_eq(store.write("Còn", {"v": 2}), OK, "write reserved Vietnamese slot")
+
+	# Plant an orphaned .swap alongside slot_a.json and a swap-only slot_b
+	var abs_a_swap: String = store.describe_path("slot_a") + ".swap"
+	var f1 := FileAccess.open(abs_a_swap, FileAccess.WRITE)
+	f1.store_string("{\"v\":0}")
+	f1.close()
+	var abs_b_swap: String = store.describe_path("slot_b") + ".swap"
+	var f2 := FileAccess.open(abs_b_swap, FileAccess.WRITE)
+	f2.store_string("{\"v\":0}")
+	f2.close()
+
+	# Degenerate stems rejected without touching save.json
+	for bad in ["", ".", "..", "   ", "!!!"]:
+		assert_eq(store.delete(bad), ERR_INVALID_PARAMETER, "delete rejects degenerate <%s>" % bad)
+	assert_true(store.read("save") is Dictionary, "save.json untouched by degenerate delete calls")
+
+	# Delete slot_a removes both .json and .json.swap
+	assert_eq(store.delete("slot_a"), OK, "delete slot_a succeeds")
+	assert_false(FileAccess.file_exists(store.describe_path("slot_a")), "slot_a.json removed")
+	assert_false(FileAccess.file_exists(abs_a_swap), "slot_a.json.swap removed")
+
+	# Delete swap-only slot_b removes orphaned .json.swap
+	assert_eq(store.delete("slot_b"), OK, "delete swap-only slot_b succeeds")
+	assert_false(FileAccess.file_exists(abs_b_swap), "slot_b.json.swap removed")
+
+	# Delete canonicalizes Vietnamese reserved name
+	assert_eq(store.delete("Còn"), OK, "delete Còn removes slot_con.json")
+	assert_false(FileAccess.file_exists(store.describe_path("slot_con")), "slot_con.json removed")
+
+	# Deleting already-absent slot is idempotent OK
+	assert_eq(store.delete("slot_a"), OK, "idempotent delete returns OK")

@@ -1,0 +1,503 @@
+extends DaoTestSuite
+## Unit tests for Slice 2B Wave 2 (Lane 5) — MapScreen, GameMenu & TerminalApp hardening
+## (ADR-0006, ADR-0007, ADR-0011, ADR-0012; AC-SL-17, AC-SL-22, AC-SL-25a, AC-SL-27, AC-SL-29, AC-DC-13, AC-DC-15).
+
+const _MapScreenScript := preload("res://src/ui/greybox/map_screen.gd")
+const _TerminalAppScript := preload("res://src/debug_terminal/terminal_app.gd")
+
+var _tmp_dirs: Array[String] = []
+var _seq: int = 0
+
+
+func after_test() -> void:
+	for dir_path in _tmp_dirs:
+		_rm_tree(dir_path)
+	_tmp_dirs.clear()
+
+
+func _make_tmp_dir(tag: String) -> String:
+	_seq += 1
+	var rel: String = "user://test_save_ui_%d_%d_%d_%s" % [OS.get_process_id(), get_instance_id(), _seq, tag]
+	var abs_p: String = ProjectSettings.globalize_path(rel)
+	DirAccess.make_dir_recursive_absolute(abs_p)
+	_tmp_dirs.append(abs_p)
+	return rel
+
+
+static func _rm_tree(dir_path: String) -> void:
+	if not DirAccess.dir_exists_absolute(dir_path):
+		return
+	for sub in DirAccess.get_directories_at(dir_path):
+		_rm_tree(dir_path.path_join(sub))
+	for name in DirAccess.get_files_at(dir_path):
+		DirAccess.remove_absolute(dir_path.path_join(name))
+	DirAccess.remove_absolute(dir_path)
+
+
+static func _find(root: Node, node_name: String) -> Node:
+	return root.find_child(node_name, true, false)
+
+
+static func _write_raw(path: String, text: String) -> void:
+	var abs_p: String = ProjectSettings.globalize_path(path)
+	DirAccess.make_dir_recursive_absolute(abs_p.get_base_dir())
+	var f := FileAccess.open(abs_p, FileAccess.WRITE)
+	assert(f != null, "failed to open temp file: " + abs_p)
+	f.store_string(text)
+	f.close()
+
+
+static func _file_stat(path: String) -> Dictionary:
+	var abs_p: String = ProjectSettings.globalize_path(path)
+	var f := FileAccess.open(abs_p, FileAccess.READ)
+	var sz: int = int(f.get_length()) if f != null else -1
+	if f != null:
+		f.close()
+	return {"mtime": int(FileAccess.get_modified_time(abs_p)), "size": sz}
+
+
+func _make_menu(rows: Array = []) -> GameMenu:
+	var m: GameMenu = auto_free(GameMenu.new())
+	m.settings = PlayerSettings.new({"reduced_motion": {"default": false}}, "")
+	m.saves = rows
+	add_child(m)
+	m.open_menu()
+	return m
+
+
+# --- 1. ADR-0012 GameMenu single-reader compliance & config injection --------------------------------
+
+func test_game_menu_has_no_direct_fileaccess_assets_data_bypass_adr_0012() -> void:
+	var src: String = FileAccess.get_file_as_string("res://src/ui/windows/game_menu.gd")
+	assert_false(src.contains("FileAccess"), "game_menu.gd must not use FileAccess directly (ADR-0012)")
+	assert_false(src.contains("res://assets/data/"), "game_menu.gd must not hardcode assets/data JSON paths")
+
+	var m := _make_menu()
+	m.configure({"menu": {"banner": ""}, "saves": {"name_max": 32, "autosave_slots": 5}})
+	m.show_page("save")
+	var field := _find(m, "SaveName") as LineEdit
+	assert_true(field != null, "SaveName LineEdit exists")
+	assert_eq(field.max_length, 32, "SaveName max_length honors injected saves.name_max")
+
+
+func test_ui_windows_json_defines_rolling_autosave_defaults_and_schema_version() -> void:
+	var gd: GameData = TestFixtures.game_data()
+	var wcfg: Dictionary = gd.file("ui_windows")
+	assert_true(DataRegistry.is_json_int(wcfg.get("schema_version", null)) and int(wcfg["schema_version"]) >= 1,
+		"ui_windows.json preserves schema_version >= 1")
+	var saves_cfg: Dictionary = Dictionary(wcfg.get("saves", {}))
+	assert_true(DataRegistry.is_json_int(saves_cfg.get("autosave_interval_seasons", null)) and int(saves_cfg["autosave_interval_seasons"]) >= 1,
+		"ui_windows.json defines positive saves.autosave_interval_seasons")
+	assert_true(DataRegistry.is_json_int(saves_cfg.get("autosave_slots", null)) and int(saves_cfg["autosave_slots"]) >= 2,
+		"ui_windows.json defines rolling saves.autosave_slots ring size")
+	assert_true(saves_cfg.get("autosave_on_quit", null) is bool, "ui_windows.json defines bool saves.autosave_on_quit")
+
+
+# --- 2. GameMenu.slot_name (TextNorm.safe_slot_stem + DOS device defense) ----------------------------
+
+func test_game_menu_slot_name_uses_text_norm_and_blocks_dos_devices() -> void:
+	assert_eq(GameMenu.slot_name("  Lâm — Trúc Cơ #2!  "), "lam_truc_co_2", "folds Vietnamese diacritics")
+	assert_eq(GameMenu.slot_name("L\u0061\u0302m Phong"), "lam_phong", "canonicalizes NFD before folding")
+	assert_eq(GameMenu.slot_name("CON"), "slot_con", "prefixes Windows reserved CON")
+	assert_eq(GameMenu.slot_name("Còn"), "slot_con", "prefixes Vietnamese Còn after folding to con")
+	assert_eq(GameMenu.slot_name("Côn"), "slot_con", "prefixes Vietnamese Côn after folding to con")
+	assert_eq(GameMenu.slot_name("NUL"), "slot_nul", "prefixes Windows reserved NUL")
+	assert_eq(GameMenu.slot_name("com1"), "slot_com1", "prefixes Windows reserved COM1")
+	assert_eq(GameMenu.slot_name("LPT9"), "slot_lpt9", "prefixes Windows reserved LPT9")
+	assert_eq(GameMenu.slot_name(".."), "save", "dot-only falls back to save")
+	assert_eq(GameMenu.slot_name("\u0001\u001f"), "save", "control chars stripped and fall back to save")
+	var long_stem: String = GameMenu.slot_name("a".repeat(120))
+	assert_true(long_stem.to_utf8_buffer().size() <= 64, "slot_name stays <= 64 UTF-8 bytes")
+
+
+# --- 3. Case-insensitive overwrite guard & confirmed slot deletion -----------------------------------
+
+func test_game_menu_case_insensitive_overwrite_arms_existing_slot_casing() -> void:
+	var m := _make_menu([
+		{"slot": "MySave", "name": "MySave", "date": "Xuân 1200", "realm": "Luyện Khí", "time": "t", "ok": true},
+	])
+	m.show_page("save")
+	var got: Array = []
+	m.save_requested.connect(func(n: String, slot: String): got.append([n, slot]))
+	m._save_as("mysave", "")
+	assert_eq(got, [], "case-insensitive collision does not silently overwrite")
+	var confirm := _find(m, "ConfirmOverwrite") as Button
+	assert_true(confirm != null, "ConfirmOverwrite activates on the matched MySave row")
+	assert_true(m.status_text().contains("MySave"), "status names the existing slot casing")
+	confirm.pressed.emit()
+	assert_eq(got, [["mysave", "MySave"]], "confirming overwrite targets the existing matched slot")
+
+
+func test_game_menu_delete_requires_confirm_and_cleans_slot_and_sidecar() -> void:
+	var m := _make_menu([
+		{"slot": "alpha", "name": "Alpha", "date": "Xuân 1200", "realm": "Trúc Cơ", "time": "t", "ok": true},
+		{"slot": "bad_old", "name": "Old", "date": "", "realm": "", "time": "", "ok": false, "reason": "Incompatible"},
+	])
+	m.show_page("load")
+	var deleted: Array = []
+	m.delete_requested.connect(func(slot: String): deleted.append(slot))
+
+	# First click arms; cancel emits nothing
+	(_find(m, "Delete_alpha") as Button).pressed.emit()
+	assert_eq(deleted, [], "first Delete press only arms confirmation")
+	(_find(m, "CancelDelete") as Button).pressed.emit()
+	assert_true(_find(m, "Delete_alpha") != null, "CancelDelete disarms cleanly")
+
+	# Incompatible (ok == false) saves remain deletable
+	var bad_del := _find(m, "Delete_bad_old") as Button
+	assert_true(bad_del != null and not bad_del.disabled, "Delete stays enabled on incompatible saves")
+	bad_del.pressed.emit()
+	(_find(m, "ConfirmDelete") as Button).pressed.emit()
+	assert_eq(deleted, ["bad_old"], "ConfirmDelete emits delete_requested for armed slot")
+
+	# Disk cleanup: delete_save_slot removes <slot>.json, <slot>.json.swap, and meta/<slot>.json
+	var dir: String = _make_tmp_dir("delete_slot")
+	var store := SaveStore.new(dir)
+	var meta_store := SaveStore.new(dir.path_join("meta"))
+	assert_eq(store.write("alpha", {"version": 3}), OK)
+	assert_eq(meta_store.write("alpha", {"name": "Alpha", "version": 3}), OK)
+	var abs_swap: String = store.describe_path("alpha") + ".swap"
+	_write_raw(abs_swap, '{"version": 3}')
+	assert_eq(_MapScreenScript.delete_save_slot(dir, "alpha"), OK)
+	assert_false(FileAccess.file_exists(store.describe_path("alpha")), "save file removed")
+	assert_false(FileAccess.file_exists(abs_swap), "orphan .swap removed")
+	assert_false(FileAccess.file_exists(meta_store.describe_path("alpha")), "paired meta sidecar removed")
+
+
+func test_game_menu_renders_sidecarless_reason_without_blank_separators_and_ended_readonly() -> void:
+	var m := _make_menu([
+		{"slot": "term_save", "name": "term_save", "date": "", "realm": "", "time": "", "ok": true,
+			"reason": "No details for this file (an older save).", "playthrough_mode": KarmicRules.MODE_ONE_LIFE},
+	])
+	m.show_page("load")
+	var card: Node = _find(m, "LoadCard_term_save")
+	assert_true(card != null, "sidecar-less row card exists")
+	var labels: Array = card.find_children("*", "Label", true, false)
+	var main_label: Label = labels[0] as Label
+	assert_true(main_label.text.contains("No details for this file (an older save)."),
+		"ok == true sidecar-less row displays non-empty reason")
+	assert_false(main_label.text.contains(" ·  · "), "no blank metadata separators rendered")
+	assert_false(main_label.text.contains("One Life"), "mode badge is not duplicated in main label text")
+	assert_true(_find(m, "ModeBadge_term_save") != null, "dedicated mode badge label exists")
+	assert_true(main_label.accessibility_name.contains("One Life"), "screen-reader name retains playthrough mode")
+
+	# Read-only "ended" mode disables Save & SaveAndQuit while keeping New Game / Load Game enabled
+	m.read_only_ended = true
+	m.show_page("menu")
+	assert_true((_find(m, "Save") as Button).disabled, "Save is disabled in ended read-only mode")
+	assert_false((_find(m, "Load") as Button).disabled, "Load remains enabled in ended read-only mode")
+	assert_false((_find(m, "NewGame") as Button).disabled, "NewGame remains enabled in ended read-only mode")
+	assert_false((_find(m, "Resume") as Button).disabled, "Resume remains enabled for chronicle inspection")
+	(_find(m, "Quit") as Button).pressed.emit()
+	assert_true((_find(m, "SaveAndQuit") as Button).disabled, "SaveAndQuit is disabled in ended read-only mode")
+	assert_false((_find(m, "QuitNow") as Button).disabled, "QuitNow remains enabled in ended read-only mode")
+
+
+# --- 4. ADR-0007 4-key "frontend" typed load guards & malformed-key fallbacks ------------------------
+
+func test_frontend_block_typed_load_guards_and_malformed_fallbacks_adr_0007() -> void:
+	# Valid 4-key payload
+	var full: Dictionary = _MapScreenScript.parse_frontend_block({
+		"outliner_pins": ["p1", "p2"],
+		"focus_baselines": {"cultivate": "safe", "explore": "caution"},
+		"once_per_bottleneck": true,
+		"once_per_lifespan": true,
+	})
+	assert_true(bool(full.has_pins))
+	assert_eq(full.outliner_pins, ["p1", "p2"])
+	assert_eq(full.focus_baselines, {"cultivate": "safe", "explore": "caution"})
+	assert_true(bool(full.once_per_bottleneck))
+	assert_true(bool(full.once_per_lifespan))
+
+	# Null or non-Dictionary block -> live pins untouched, Phase C keys defaulted
+	for bad_root in [null, 42, "oops", [1, 2, 3]]:
+		var res: Dictionary = _MapScreenScript.parse_frontend_block(bad_root)
+		assert_false(bool(res.has_pins), "non-Dictionary block leaves live pins untouched")
+		assert_eq(res.focus_baselines, {})
+		assert_false(bool(res.once_per_bottleneck))
+		assert_false(bool(res.once_per_lifespan))
+
+	# Legacy 2026-11-24 block (only outliner_pins)
+	var legacy: Dictionary = _MapScreenScript.parse_frontend_block({"outliner_pins": ["p9"]})
+	assert_true(bool(legacy.has_pins))
+	assert_eq(legacy.outliner_pins, ["p9"])
+	assert_eq(legacy.focus_baselines, {})
+	assert_false(bool(legacy.once_per_bottleneck))
+	assert_false(bool(legacy.once_per_lifespan))
+
+	# Mixed malformed keys: each key validated independently without aborting valid siblings
+	var mixed_a: Dictionary = _MapScreenScript.parse_frontend_block({
+		"outliner_pins": 123,
+		"focus_baselines": {"travel:l1": "high"},
+		"once_per_bottleneck": true,
+		"once_per_lifespan": "yes",
+	})
+	assert_false(bool(mixed_a.has_pins), "mistyped outliner_pins (int) ignored cleanly")
+	assert_eq(mixed_a.focus_baselines, {"travel:l1": "high"}, "valid focus_baselines still restored")
+	assert_true(bool(mixed_a.once_per_bottleneck), "valid bool still restored")
+	assert_false(bool(mixed_a.once_per_lifespan), "mistyped string bool defaults to false")
+
+	var mixed_b: Dictionary = _MapScreenScript.parse_frontend_block({
+		"outliner_pins": ["p3"],
+		"focus_baselines": ["not", "a", "dict"],
+		"once_per_bottleneck": 1,
+		"once_per_lifespan": null,
+	})
+	assert_true(bool(mixed_b.has_pins) and mixed_b.outliner_pins == ["p3"], "mistyped siblings never abort pin restore")
+	assert_eq(mixed_b.focus_baselines, {})
+	assert_false(bool(mixed_b.once_per_bottleneck))
+	assert_false(bool(mixed_b.once_per_lifespan))
+
+	# Verify live OutlinerPins stays untouched when MapScreen restores malformed outliner_pins
+	var ms: Control = auto_free(_MapScreenScript.new())
+	ms._pins = OutlinerPins.new("", 12)
+	ms._pins.pin("7:p0", "keep_me")
+	ms._restore_frontend_block("7:p0", {"outliner_pins": 999, "once_per_lifespan": true})
+	assert_eq(ms._pins.pins("7:p0"), ["keep_me"], "live pins untouched on malformed outliner_pins")
+	assert_true(ms._once_per_lifespan, "valid sibling key restored")
+	ms._clear_frontend_life_flags()
+	assert_eq(ms._focus_baselines, {})
+	assert_false(ms._once_per_bottleneck)
+	assert_false(ms._once_per_lifespan)
+
+
+# --- 5. build_save_rows() allowlist, staleness, fail-closed version gates & v2 refusal ---------------
+
+func test_build_save_rows_allowlist_staleness_fail_closed_and_v2_refusal() -> void:
+	var dir: String = _make_tmp_dir("save_rows")
+	var store := SaveStore.new(dir)
+	var meta := SaveStore.new(dir.path_join("meta"))
+	var versions := {"map_version": "map_v1", "provinces_version": 2, "world_data_version": 1}
+
+	# 1) Fresh valid save + sidecar
+	store.write("good_slot", {"version": 3, "payload": "ok"})
+	var st_good: Dictionary = _file_stat(store.describe_path("good_slot"))
+	meta.write("good_slot", {
+		"name": "Good Save", "date": "Xuân, Year 1200", "realm": "Luyện Khí", "time": "2026-11-30",
+		"unix": 5000, "playthrough_mode": KarmicRules.MODE_CONTINUE, "playthrough_status": KarmicRules.STATUS_ACTIVE,
+		"version": 3, "map_version": "map_v1", "provinces_version": 2, "world_data_version": 1,
+		"save_mtime": st_good.mtime, "save_size": st_good.size,
+	})
+
+	# 2) Hostile/poisoned sidecar trying to spoof ok/slot/reason + extra keys with bad version
+	store.write("poison_slot", {"version": 99})
+	var st_poison: Dictionary = _file_stat(store.describe_path("poison_slot"))
+	meta.write("poison_slot", {
+		"slot": "hijacked", "ok": true, "reason": "", "injected_key": "boom",
+		"name": "Poison", "unix": 4000, "version": 99,
+		"map_version": "map_v1", "provinces_version": 2, "world_data_version": 1,
+		"save_mtime": st_poison.mtime, "save_size": st_poison.size,
+	})
+
+	# 3) Retired v2 300-level ladder sidecar
+	store.write("v2_slot", {"version": 2})
+	var st_v2: Dictionary = _file_stat(store.describe_path("v2_slot"))
+	meta.write("v2_slot", {
+		"name": "Old 300 Ladder", "unix": 3500, "version": 2,
+		"map_version": "map_v1", "provinces_version": 2, "world_data_version": 1,
+		"save_mtime": st_v2.mtime, "save_size": st_v2.size,
+	})
+
+	# 4) Fresh sidecar omitting provinces_version -> MUST fail closed
+	store.write("missing_prov", {"version": 3})
+	var st_mp: Dictionary = _file_stat(store.describe_path("missing_prov"))
+	meta.write("missing_prov", {
+		"name": "Missing Prov", "unix": 3000, "version": 3,
+		"map_version": "map_v1", "world_data_version": 1,
+		"save_mtime": st_mp.mtime, "save_size": st_mp.size,
+	})
+
+	# 5) Fresh sidecar omitting world_data_version -> MUST fail closed
+	store.write("missing_wdv", {"version": 3})
+	var st_mw: Dictionary = _file_stat(store.describe_path("missing_wdv"))
+	meta.write("missing_wdv", {
+		"name": "Missing WDV", "unix": 2500, "version": 3,
+		"map_version": "map_v1", "provinces_version": 2,
+		"save_mtime": st_mw.mtime, "save_size": st_mw.size,
+	})
+
+	# 6) Fresh sidecar omitting map_version -> MUST fail closed
+	store.write("missing_map", {"version": 3})
+	var st_mm: Dictionary = _file_stat(store.describe_path("missing_map"))
+	meta.write("missing_map", {
+		"name": "Missing Map", "unix": 2000, "version": 3,
+		"provinces_version": 2, "world_data_version": 1,
+		"save_mtime": st_mm.mtime, "save_size": st_mm.size,
+	})
+
+	# 7) Stale sidecar (save_size mismatch) -> falls back to sidecar-less notice (ok == true)
+	store.write("stale_slot", {"version": 3, "payload": "rewritten_by_external_tool_longer"})
+	var st_stale: Dictionary = _file_stat(store.describe_path("stale_slot"))
+	meta.write("stale_slot", {
+		"name": "Stale Old Name", "date": "Fake Date", "unix": 99999,
+		"version": 99, "map_version": "wrong", "provinces_version": 999, "world_data_version": 999,
+		"save_mtime": st_stale.mtime, "save_size": st_stale.size + 123,
+	})
+
+	var rows: Array = _MapScreenScript.build_save_rows(dir, versions)
+	var by_slot: Dictionary = {}
+	for r in rows:
+		by_slot[str(r.slot)] = r
+
+	assert_true(bool(by_slot["good_slot"].ok) and str(by_slot["good_slot"].reason) == "", "fresh matching sidecar is ok")
+	assert_eq(str(by_slot["good_slot"].name), "Good Save")
+	assert_eq(str(by_slot["good_slot"].playthrough_mode), KarmicRules.MODE_CONTINUE)
+
+	assert_true(by_slot.has("poison_slot"), "allowlist preserves real slot name against hijack")
+	assert_false(by_slot["poison_slot"].has("injected_key"), "allowlist drops arbitrary sidecar keys")
+	assert_false(bool(by_slot["poison_slot"].ok), "poisoned ok:true cannot bypass version gate")
+
+	assert_false(bool(by_slot["v2_slot"].ok), "v2 sidecar refused")
+	assert_eq(str(by_slot["v2_slot"].reason), "This save uses the old 300-level ladder and cannot be loaded.",
+		"v2 sidecar mirrors load_dict 300-level ladder refusal message")
+
+	assert_false(bool(by_slot["missing_prov"].ok), "missing provinces_version fails closed")
+	assert_false(bool(by_slot["missing_wdv"].ok), "missing world_data_version fails closed")
+	assert_false(bool(by_slot["missing_map"].ok), "missing map_version fails closed")
+
+	assert_true(bool(by_slot["stale_slot"].ok), "stale sidecar falls back to loadable sidecar-less row")
+	assert_eq(str(by_slot["stale_slot"].name), "stale_slot", "stale sidecar display name is discarded")
+	assert_eq(str(by_slot["stale_slot"].date), "", "stale sidecar date is discarded")
+	assert_true(str(by_slot["stale_slot"].reason).contains("No details"), "stale sidecar shows fallback notice")
+
+
+# --- 6. Rolling autosave ring rotation & manual-slot safety (AC-SL-29) -------------------------------
+
+func test_rolling_autosave_rotates_ring_and_never_touches_manual_slots() -> void:
+	var dir: String = _make_tmp_dir("autosave_ring")
+	var store := SaveStore.new(dir)
+	var meta := SaveStore.new(dir.path_join("meta"))
+	# Seed manual player saves that must NEVER be overwritten
+	store.write("hero_manual", {"marker": "manual_1"})
+	store.write("autosave", {"marker": "terminal_default"})
+
+	# Cold start fills autosave_1, autosave_2, autosave_3, then wraps to autosave_1
+	var p1: Dictionary = _MapScreenScript.next_autosave_slot(dir, 3, 0)
+	assert_eq(p1.slot, "autosave_1")
+	store.write(p1.slot, {"seq": 1})
+	meta.write(p1.slot, {"unix": 100})
+
+	var p2: Dictionary = _MapScreenScript.next_autosave_slot(dir, 3, int(p1.index))
+	assert_eq(p2.slot, "autosave_2")
+	store.write(p2.slot, {"seq": 2})
+	meta.write(p2.slot, {"unix": 200})
+
+	var p3: Dictionary = _MapScreenScript.next_autosave_slot(dir, 3, int(p2.index))
+	assert_eq(p3.slot, "autosave_3")
+	store.write(p3.slot, {"seq": 3})
+	meta.write(p3.slot, {"unix": 300})
+
+	var p4: Dictionary = _MapScreenScript.next_autosave_slot(dir, 3, int(p3.index))
+	assert_eq(p4.slot, "autosave_1", "ring wraps from K back to 1")
+
+	# Fresh session bootstrap (last_index == 0) picks oldest unix timestamp (autosave_2 if autosave_1 was just updated)
+	meta.write("autosave_1", {"unix": 400})
+	var p_boot: Dictionary = _MapScreenScript.next_autosave_slot(dir, 3, 0)
+	assert_eq(p_boot.slot, "autosave_2", "cold bootstrap recycles oldest autosave slot")
+
+	# Manual saves remain completely untouched
+	assert_eq(Dictionary(store.read("hero_manual")).get("marker"), "manual_1")
+	assert_eq(Dictionary(store.read("autosave")).get("marker"), "terminal_default")
+
+
+# --- 7. Quit & Save auto-disambiguation within <= 64 UTF-8 bytes -------------------------------------
+
+func test_quit_and_save_disambiguate_slot_ci_and_64_byte_cap() -> void:
+	var existing := PackedStringArray(["Lam_Phong_Xuan_1200", "lam_phong_xuan_1200_2"])
+	assert_eq(_MapScreenScript.disambiguate_slot("Brand New", existing), "brand_new", "free stem stays as-is")
+	assert_eq(_MapScreenScript.disambiguate_slot("Lâm Phong, Xuân 1200", existing), "lam_phong_xuan_1200_3",
+		"skips case-insensitive base and _2 to pick _3")
+
+	var max_base: String = "x".repeat(64)
+	var full_existing := PackedStringArray([max_base, "x".repeat(62) + "_2"])
+	var disamb: String = _MapScreenScript.disambiguate_slot(max_base, full_existing)
+	assert_eq(disamb, "x".repeat(62) + "_3", "trims 64-byte base so disambiguated suffix fits")
+	assert_true(disamb.to_utf8_buffer().size() <= 64, "disambiguated slot stays <= 64 UTF-8 bytes")
+
+
+# --- 8. Fail-fast startup guard (ADR-0012), unified _is_test_run & quarantine notices (ADR-0011) -----
+
+func test_map_screen_startup_data_error_guard_and_quarantine_notice_alert() -> void:
+	var broken_dir: String = _make_tmp_dir("broken_data")
+	_write_raw(broken_dir.path_join("broken.json"), '{"not_valid": [')
+	var broken_gd: GameData = GameData.load_from(broken_dir)
+	assert_false(broken_gd.registry.errors.is_empty(), "broken dir records registry errors")
+
+	var ms: Control = auto_free(_MapScreenScript.new())
+	var halted: bool = ms._handle_startup_data_errors(broken_gd, false)
+	assert_true(halted, "startup guard halts on non-empty gd.registry.errors")
+	assert_true(ms.session == null and ms._job_kind == "", "session stays null and no job starts")
+	var fatal_panel: Node = _find(ms, "FatalDataErrorPanel")
+	assert_true(fatal_panel != null, "unthemed FatalDataErrorPanel is displayed")
+	var fatal_body := _find(ms, "FatalDataErrorBody") as Label
+	assert_true(fatal_body != null and fatal_body.text.contains("broken.json"), "fatal panel lists error details")
+
+	# Unified _is_test_run() isolates --demo, --shot-and-quit, AND --windowed-run across stores
+	ms._wcfg = {"saves": {"dir": "user://saves"}}
+	for flag_set in [
+		PackedStringArray(["--demo"]),
+		PackedStringArray(["--shot-and-quit=out.png"]),
+		PackedStringArray(["--windowed-run"]),
+	]:
+		ms._args = flag_set
+		assert_true(ms._is_test_run(), "test flag recognized: %s" % str(flag_set))
+		assert_eq(ms._saves_dir(), "user://saves_test", "saves isolated for %s" % str(flag_set))
+		assert_eq(ms._codex_path(), "", "CodexStore isolated in-memory for %s" % str(flag_set))
+		assert_eq(ms._achievements_path(), "", "AchievementStore isolated in-memory for %s" % str(flag_set))
+
+	ms._args = PackedStringArray(["--windowed-run", "--codex-file=user://c.json", "--achievements-file=user://a.json"])
+	assert_eq(ms._codex_path(), "user://c.json", "--codex-file overrides test isolation")
+	assert_eq(ms._achievements_path(), "user://a.json", "--achievements-file overrides test isolation")
+
+	# Profile quarantine notices drain from CodexStore & AchievementStore into non-auto-dismissing alert
+	var pdir: String = _make_tmp_dir("quarantine_ui")
+	var cpath: String = pdir.path_join("codex.json")
+	var apath: String = pdir.path_join("achievements.json")
+	_write_raw(cpath, "{not json")
+	_write_raw(apath, "[1, 2, 3]")
+	ms._codex_store = CodexStore.new(cpath)
+	ms._achievement_store = AchievementStore.new(apath)
+	var drained: Array[String] = ms._drain_profile_notices()
+	assert_eq(drained.size(), 2, "both Codex and Achievements quarantine notices drained")
+	assert_eq(ms._codex_store.take_notice(), "", "Codex notice cleared after drain")
+	assert_eq(ms._achievement_store.take_notice(), "", "Achievement notice cleared after drain")
+	var alert_panel: Node = _find(ms, "ProfileNoticeAlert")
+	assert_true(alert_panel != null and (alert_panel as Control).visible, "persistent ProfileNoticeAlert is visible")
+	var alert_body := _find(ms, "ProfileNoticeBody") as Label
+	assert_true(alert_body.text.contains("Codex") and alert_body.text.contains("Achievements"),
+		"alert displays both quarantine notices")
+	(_find(ms, "DismissProfileNotice") as Button).pressed.emit()
+	await get_tree().process_frame
+	assert_true(ms._profile_notice_panel == null, "alert closes only when explicitly dismissed")
+
+
+# --- 9. TerminalApp._save() stale sidecar removal & _load() old.shutdown() ---------------------------
+
+func test_terminal_app_save_removes_stale_sidecar_and_load_shuts_down_old_session() -> void:
+	var gd: GameData = TestFixtures.game_data()
+	var dir: String = _make_tmp_dir("terminal_sidecar")
+	var meta_store := SaveStore.new(dir.path_join("meta"))
+	assert_eq(meta_store.write("term_slot", {"name": "Stale UI Sidecar", "version": 3}), OK)
+	assert_true(FileAccess.file_exists(meta_store.describe_path("term_slot")), "pre-existing sidecar present")
+
+	var io := TerminalIO.new()
+	io.capture = true
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var app := _TerminalAppScript.new(gd, llm, io)
+	app.store = SaveStore.new(dir)
+	var s := GameSession.new(gd, llm, null, CodexStore.new(""))
+	s.new_game(7, {"mode": "roll", "name": "Test", "gender": "male", "origin": "tan_tu"})
+	app.session = s
+
+	app._save(["term_slot"])
+	assert_true(FileAccess.file_exists(app.store.describe_path("term_slot")), "terminal save file written")
+	assert_false(FileAccess.file_exists(meta_store.describe_path("term_slot")),
+		"TerminalApp._save removes stale meta/<slot>.json sidecar (ADR-0011 §6.3 / AC-SL-17)")
+
+	# Reloading into a new session replaces app.session cleanly and calls old.shutdown()
+	var old_session: GameSession = app.session
+	app._load(["term_slot"])
+	assert_true(app.session != null and app.session != old_session, "TerminalApp._load swaps to loaded session")
+	if app.session != null:
+		app.session.shutdown()

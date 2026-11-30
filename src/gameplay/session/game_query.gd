@@ -66,8 +66,32 @@ static func people_met_at(s: GameSession, place_id: String) -> Array:
 			and bool(q.get("met_player", false)) and str(q.get("location_id", "")) == place_id):
 		out.append({"id": str(x.id), "name": str(x.get("name", "")),
 			"realm_label": s.gd.realm_label(int(x.get("realm_index", 0)), int(x.get("stage", 0))),
-			"line": TerminalViews.person_line(s, x)})
+			"line": _person_summary_line(s, x)})
 	return out
+
+
+## Pure read-only one-line person summary (ADR-0006 Decision 4: zero debug-terminal dependency).
+static func _person_summary_line(s: GameSession, p: Dictionary) -> String:
+	var sect: Dictionary = s.db.get_record("sects", str(p.get("sect_id", "")))
+	var tags: PackedStringArray = []
+	if bool(p.get("is_beast", false)):
+		tags.append("yêu thú")
+	else:
+		var arch: String = str(p.get("archetype", ""))
+		tags.append(str(s.gd.archetype(arch).get("name", arch)))
+	if not sect.is_empty():
+		tags.append(str(sect.get("name", "")))
+	if not bool(p.get("alive", true)):
+		tags.append("đã mất (%s)" % str(p.get("death_cause", "")))
+	var pid: String = str(p.get("id", ""))
+	return "%-6s %-20s %-22s %s | %s | attitude %d" % [
+		pid,
+		str(p.get("name", "")),
+		s.gd.realm_label(int(p.get("realm_index", 0)), int(p.get("stage", 0))),
+		", ".join(tags),
+		str(s.power_of_person(pid).get("text", "")),
+		int(p.get("attitude", 0)),
+	]
 
 
 ## Everyone alive at [param place_id] except the player, met or not (the player sees everyone, design/ux/person.md):
@@ -160,43 +184,103 @@ static func pending_event(s: GameSession) -> Dictionary:
 		ch["deadly"] = bool(ch.get("deadly", false))
 		var chk: Dictionary = Dictionary(ch.get("check", {}))
 		var ctype: String = str(chk.get("type", "none"))
-		ch["situation"] = str(chk.get("situation", "foreseen"))
+		ch["situation"] = str(chk.get("situation", ev.get("situation", "foreseen")))
 		var check_bd: Dictionary = {}
 		var fight_odds: Dictionary = {}
 		if s.resolver != null and s.player != null and sh != null:
 			if ctype == "stat":
 				var cstat: String = str(chk.get("stat", ""))
 				var cdiff: float = float(chk.get("difficulty", 50.0))
-				var b_ch: Breakdown = s.resolver.stat_check_chance(s.player, sh, cstat, cdiff)
+				var evade: bool = bool(chk.get("evade", false))
+				var sh_ch: StatSheet = s.sheet()
+				var tal_used: Array = Talismans.apply_for_check(s.player, s.gd, s.db, sh_ch, "stat", evade, false)
+				var b_ch: Breakdown = s.resolver.stat_check_chance(s.player, sh_ch, cstat, cdiff, evade)
 				check_bd = {
 					"type": "stat",
 					"stat": cstat,
 					"difficulty": cdiff,
+					"evade": evade,
+					"talismans": tal_used,
 					"chance": b_ch.total,
 					"lines": Array(b_ch.lines()),
 				}
 			elif ctype == "combat":
 				var enemy_id: String = str(chk.get("enemy", ev.get("npc_id", "")))
 				var enemy_rec: Dictionary = s.db.get_record("people", enemy_id) if (s.db != null and enemy_id != "") else {}
-				if not enemy_rec.is_empty():
+				if enemy_rec.is_empty() or not bool(enemy_rec.get("alive", true)):
+					fight_odds = {
+						"ok": false,
+						"mode": "unavailable",
+						"enemy_id": enemy_id,
+						"enemy_name": str(enemy_rec.get("name", enemy_id)),
+						"chance": -1.0,
+						"samples": 0,
+						"player_power": 0.0,
+						"enemy_power": 0.0,
+						"situation": ch["situation"],
+					}
+				else:
 					var foe := Character.from_dict(enemy_rec.duplicate(true))
-					var foe_sh: StatSheet = s.builds.sheet_of(foe) if s.builds != null else null
-					if foe_sh != null:
-						var od: Dictionary = s.resolver.combat_odds(s.player, sh, foe, foe_sh)
-						fight_odds = {
-							"enemy_id": enemy_id,
-							"enemy_name": str(enemy_rec.get("name", enemy_id)),
-							"chance": float(od.get("chance", 0.5)),
-							"player_power": float(od.get("player_power", 0.0)),
-							"enemy_power": float(od.get("enemy_power", 0.0)),
-							"situation": ch["situation"],
-						}
+					var raw_sit: int = _parse_fight_situation(str(ch["situation"]))
+					var gtags: Array = Array(chk.get("ground_tags", ev.get("ground_tags", [])))
+					var sh_ch: StatSheet = s.sheet()
+					var tal_used: Array = Talismans.apply_for_check(s.player, s.gd, s.db, sh_ch, "combat", false, false)
+					var od: Dictionary = s.resolver.fight_odds(s.player, sh_ch, foe, raw_sit, gtags)
+					var p_pow: float = maxf(0.0, float(s.player_power().get("value", 0)))
+					var e_pow: float = maxf(0.0, float(s.power_of_person(enemy_id).get("value", 0)))
+					var chance: float = 0.5
+					var mode_s: String = "trial_fights"
+					var samples_n: int = int(od.get("samples", 0))
+					if bool(od.get("ran", false)):
+						chance = float(od.get("chance", 0.5))
+					else:
+						mode_s = "qualitative_band"
+						var rp: float = _peek_rating(s, s.player.to_dict())
+						var re: float = _peek_rating(s, enemy_rec)
+						var dr: float = rp - re
+						if raw_sit == FightRequest.Situation.AMBUSH:
+							dr -= 120.0
+						elif raw_sit == FightRequest.Situation.BLIND:
+							dr -= 200.0
+						chance = 1.0 / (1.0 + pow(10.0, clampf(-dr / 400.0, -30.0, 30.0)))
+					fight_odds = {
+						"ok": true,
+						"mode": mode_s,
+						"enemy_id": enemy_id,
+						"enemy_name": str(enemy_rec.get("name", enemy_id)),
+						"chance": chance,
+						"samples": samples_n,
+						"talismans": tal_used,
+						"player_power": p_pow,
+						"enemy_power": e_pow,
+						"situation": ch["situation"],
+					}
 		ch["check_breakdown"] = check_bd
 		ch["fight_odds"] = fight_odds
 		ch["outcome_summary"] = "" if is_hidden else _summarize_choice_outcomes(ch)
 		enriched.append(ch)
 	ev["choices"] = enriched
 	return ev
+
+
+static func _parse_fight_situation(sit: String) -> int:
+	match sit.strip_edges().to_lower():
+		"ambush":
+			return FightRequest.Situation.AMBUSH
+		"blind":
+			return FightRequest.Situation.BLIND
+	return FightRequest.Situation.FORESEEN
+
+
+static func _peek_rating(s: GameSession, p_dict: Dictionary) -> float:
+	if s.ratings != null:
+		var pk: Dictionary = s.ratings.peek_person(p_dict)
+		return float(pk.get("base", 0.0)) + float(pk.get("offset", 0.0))
+	var anchors: Array = Array(s.gd.file("combat_rankings").get("anchors", [0.0]))
+	if anchors.is_empty():
+		return 0.0
+	var r: int = clampi(int(p_dict.get("realm_index", 0)), 0, anchors.size() - 1)
+	return float(anchors[r])
 
 
 static func _summarize_choice_outcomes(ch: Dictionary) -> String:
@@ -282,12 +366,65 @@ static func travel_factor(s: GameSession) -> float:
 	return Travel.speed_factor(s.gd, s.sheet().total("travel_speed_pct"))
 
 
-## Display lines for a place's stand-in details panel (until the place window is designed).
+## Display lines for a place's stand-in details panel (ADR-0006 Decision 4: pure read-only gameplay
+## formatting with zero debug-terminal dependency; parsed by TextPanel._parse_place_lines).
 static func place_lines(s: GameSession, place_id: String) -> Array:
 	var p: Dictionary = s.db.get_record("places", place_id)
 	if p.is_empty():
 		return []
-	return TerminalViews.stat_block(s, p.duplicate(true))
+	var qi: Dictionary = Dictionary(p.get("qi", {}))
+	if qi.is_empty():
+		return []
+	var out: Array = []
+	var shares_map: Dictionary = Dictionary(qi.get("shares", {}))
+	var shares: PackedStringArray = []
+	for e in ["moc", "hoa", "tho", "kim", "thuy"]:
+		shares.append("%s %d" % [s.gd.element_name(e), int(round(float(shares_map.get(e, 0.0))))])
+	var var_text: PackedStringArray = []
+	var vars_map: Dictionary = Dictionary(qi.get("variants", {}))
+	for v in vars_map:
+		var_text.append("%s %.1f" % [str(v), float(vars_map[v])])
+	var tile: Array = Array(p.get("tile", [0, 0]))
+	var tx: int = int(tile[0]) if tile.size() >= 1 else 0
+	var ty: int = int(tile[1]) if tile.size() >= 2 else 0
+	var p_dens: float = float(p.get("density", 1.0))
+	out.append("  Land: %s (tile %d,%d), land density %.2f, shares %s%s" % [
+		str(qi.get("part_biome", "")).replace("_", " "),
+		tx, ty,
+		float(qi.get("land_density", p_dens)),
+		", ".join(shares),
+		(", variants " + ", ".join(var_text)) if not var_text.is_empty() else "",
+	])
+	if p.has("temp_c"):
+		out.append("  Climate: %.1f C, %d mm a year" % [float(p.get("temp_c", 0.0)), int(p.get("rain_mm", 0))])
+	for item in LandQi.active_layer3(qi):
+		var push_d: Dictionary = Dictionary(item.get("push", {}))
+		out.append("  Layer 3: %s, density +%.2f%s" % [
+			str(item.get("name", "")),
+			float(item.get("dD", 0.0)),
+			(", pushes " + str(push_d)) if not push_d.is_empty() else "",
+		])
+	var sh: StatSheet = s.sheet()
+	var st: Dictionary = LandQi.stacked_density(
+		s.gd, s.player, qi, p_dens,
+		sh.total("density_bonus"), sh.total("home_array_density"), sh.total("formation_power_pct")
+	)
+	var st_lines: Array = Array(st.get("lines", []))
+	out.append("  Density for you: %.2f (place %.2f%s); land match for you: x%.3f" % [
+		float(st.get("total", p_dens)),
+		p_dens,
+		(", " + ", ".join(PackedStringArray(st_lines))) if not st_lines.is_empty() else "",
+		LandQi.land_match(s.player, s.gd, qi).total,
+	])
+	var site: Dictionary = Dictionary(p.get("site", {}))
+	if not site.is_empty():
+		out.append("  Site: %s (%s), reserve %d%%, last season %d units" % [
+			str(site.get("resource", "")),
+			str(site.get("grade", "")),
+			int(round(100.0 * float(site.get("reserve", 0.0)) / maxf(1.0, float(site.get("reserve_max", 1.0))))),
+			int(site.get("last_output", 0)),
+		])
+	return out
 
 
 ## The regions for the map's names and the political map (art bible 7.14; hud.md Map zoom and the political map):
@@ -465,9 +602,70 @@ static func place_lore(s: GameSession, place_id: String) -> Dictionary:
 	return s.gd.file("world_place_lore").get("places", {}).get(str(int(p.continent_id)), {}).duplicate(true)
 
 
-## Display lines for the stand-in character sheet (until the character window is designed).
+## Plain-text display lines for the stand-in character sheet (ADR-0006 Decision 4: pure read-only
+## gameplay formatting with zero TerminalViews / TerminalIO dependency).
 static func sheet_lines(s: GameSession) -> Array:
-	return TerminalViews.sheet(s, TerminalIO.new())
+	if s == null or s.player == null or s.gd == null:
+		return []
+	var c: Character = s.player
+	var gd: GameData = s.gd
+	var sh: StatSheet = s.sheet()
+	var lines: Array = []
+	var life: float = CultivationRules.lifespan(c, gd, sh).total
+	var origin: Dictionary = gd.origin(c.origin)
+	var sect: Dictionary = s.db.get_record("sects", c.sect_id) if s.db != null else {}
+	var layer: int = Ladder.layer_of_level(gd, c.level)
+	var lvl_txt: String = "%s L%d%s" % [gd.realm_label(c.realm_index, c.stage), c.level, " (tầng %d)" % layer if layer > 0 else ""]
+	lines.append("%s — %s%s" % [c.name, lvl_txt, "" if c.alive else " (đã mất)"])
+	var rank_txt: String = (" (%s)" % s.sect_members.rank_name(c.sect_rank)) if (s.sect_members != null and c.sect_rank != "") else ""
+	lines.append(" Tuổi %d / %d · Xuất thân %s · Tông môn %s%s · %s" % [
+		int(c.age), int(life), str(origin.get("name", c.origin)), str(sect.get("name", "—")),
+		rank_txt, "Thiên Định (achievements on)" if c.birth_mode == "thien_dinh" else "Tự Định (casual)",
+	])
+	lines.append(" ROOT [linh căn]  %s — curve row %d, now x%.2f vs a single root" % [
+		c.linh_can.tier_name(gd), c.linh_can.n_eff(gd), CultivationRules.curve_factor(c, gd),
+	])
+	for e in gd.element_cycle():
+		var p: float = c.linh_can.purity(e)
+		var val: String = ("%s %s" % [LinhCan.fmt(p), gd.grade_name(p)]) if p > 0.0 else "—"
+		lines.append("   %-4s %s" % [gd.element_name(e), val])
+	for def in gd.variant_defs():
+		if c.linh_can.variants.has(def.id):
+			var line_txt: PackedStringArray = []
+			for l in c.linh_can.variant_lines(gd, str(def.id)):
+				line_txt.append(gd.format_mod(str(l.stat), float(l.value)))
+			lines.append("   %s %s (%s) %s" % [gd.element_label(str(def.id)), LinhCan.fmt(c.linh_can.purity(str(def.id))), str(def.get("origin", "")), ", ".join(line_txt)])
+	var tp_parts: PackedStringArray = []
+	for def in gd.thien_phu_defs():
+		var v: float = sh.effective(def.id, c)
+		tp_parts.append("%s %d (%s)" % [str(def.name), int(v), gd.grade_name(v)])
+	lines.append(" THIÊN PHÚ  " + " · ".join(tp_parts))
+	var kh: float = CharacterRules.khi_huyet_max(c, gd, sh).total
+	lines.append(" TRẠNG THÁI  Linh lực %.0f · Thần thức %.0f · Khí huyết %.0f/%.0f" % [
+		CharacterRules.linh_luc(c, gd, sh).total, CharacterRules.than_thuc(c, gd, sh).total, kh * c.vitality, kh,
+	])
+	lines.append("             Đan độc %.0f (pills -%d%%) · Tâm ma %.0f (backlash %.0f%%) · Linh thạch %d" % [
+		c.dan_doc, int(c.dan_doc), c.tam_ma, CultivationRules.backlash_chance(c, gd, sh).total, c.linh_thach,
+	])
+	var loc: Dictionary = s.db.get_record("places", c.location_id) if s.db != null else {}
+	var rate: float = CultivationRules.rate_per_season(c, gd, s.db, sh, float(loc.get("density", 1.0)), false, loc.get("qi", {})).total
+	lines.append(" CÔNG PHÁP   %s · tu vi %.1f per season here" % [str(CongPhap.speed_factor(c, gd).label), rate])
+	var skills: PackedStringArray = []
+	for k in c.skills.keys():
+		skills.append("%s level %d" % [str(k), int(Dictionary(c.skills[k]).get("level", 0))])
+	lines.append(" ĐẠO NGHỆ    %s" % (", ".join(skills) if not skills.is_empty() else "none yet"))
+	var power: Dictionary = CombatPower.compute(c, gd, s.db, sh)
+	lines.append(" CHIẾN LỰC   %.0f = offense %.0f + defense %.0f · extra slots %d/%d" % [
+		float(power.total), float(power.offense), float(power.defense), int(power.extra_used), int(power.extra_limit),
+	])
+	lines.append(" ĐẠO ĐỒ      %d đạo văn open, %d point(s) unspent" % [c.tree_nodes.size(), c.tree_points])
+	if not c.perks.is_empty():
+		var pk: PackedStringArray = []
+		for id in c.perks:
+			var p: Dictionary = ProgressionEdges.perk(gd, str(id))
+			pk.append("%s — %s" % [str(p.get("name", id)), str(p.get("desc", ""))])
+		lines.append(" THIÊN MỆNH  " + "; ".join(pk))
+	return lines
 
 
 ## Everything the person window shows about [param person_id] (design/ux/person.md: the player always sees everything),
@@ -1515,8 +1713,31 @@ static func dao_do(s: GameSession) -> Dictionary:
 	return {"open": c.tree_nodes.map(func(n): return int(n)), "points": c.tree_points, "start": start,
 		"starts": s.tree_starts() if marks == 0 else [], "can_change_start": marks == 0,
 		"gate_open": s.tree.gate_open(c.linh_can, s.gd), "gate_purity": float(s.gd.tree_config().chaos_gate_purity), "purities": chaos,
-		"frontier": s.tree.frontier(c, s.gd), "next_points": TerminalViews.next_points_line(s.gd, c),
+		"frontier": s.tree.frontier(c, s.gd), "next_points": next_points_line(s.gd, c),
 		"realm": c.realm_index, "event_waiting": s.has_pending_event()}
+
+
+## The next Đạo Đồ point sources from the character's level peak (AC-KMD-56 / AC-GL-04):
+## the next level, the next small breakthrough and the next great breakthrough, each with its points.
+static func next_points_line(gd: GameData, c: Character) -> String:
+	if gd == null or c == null:
+		return ""
+	var parts: PackedStringArray = []
+	var top: int = Ladder.clamp_level(gd, 1 << 20)
+	var nxt: int = c.level_peak + 1
+	if nxt > top:
+		return ""
+	parts.append("level %d +1" % nxt)
+	var lv: int = nxt
+	while lv <= top and parts.size() < 3:
+		var extra: int = Ladder.points_total(gd, lv) - Ladder.points_total(gd, lv - 1)
+		var r: int = Ladder.realm_of_level(gd, lv)
+		if r != Ladder.realm_of_level(gd, lv - 1):
+			parts.append("%s breakthrough +%d" % [str(gd.realm(r).get("name", "?")), extra])
+		elif extra > 1:
+			parts.append("%s +%d" % [gd.realm_label(r, Ladder.stage_of_level(gd, lv)), extra - 1])
+		lv += 1
+	return "Next: " + ", ".join(parts)
 
 
 ## One Đạo Đồ node for the inspector and the route preview: its fields, its lines at the player's root (describe_mods),
@@ -1953,10 +2174,11 @@ static func traits_view(gd: GameData, nt: Dictionary) -> Array:
 			var name_str: String = str(rec.get("name", tid))
 			var name_vi_str: String = str(rec.get("name_vi", ""))
 			var lines: Array = []
+			var tier_val: int = 0
 			if group == "talent":
 				var tiers: Array = Array(rec.get("tiers", []))
-				var tier: int = clampi(int((entry as Dictionary).get("tier", 1)) if entry is Dictionary else 1, 1, maxi(tiers.size(), 1))
-				var idx: int = tier - 1
+				tier_val = clampi(int((entry as Dictionary).get("tier", 1)) if entry is Dictionary else 1, 1, maxi(tiers.size(), 1))
+				var idx: int = tier_val - 1
 				var tnames: Array = Array(rec.get("tier_names", []))
 				var tnames_vi: Array = Array(rec.get("tier_names_vi", []))
 				if idx < tnames.size():
@@ -1986,9 +2208,48 @@ static func traits_view(gd: GameData, nt: Dictionary) -> Array:
 			if not less.is_empty():
 				leans += ("; " if leans != "" else "") + "less: " + ", ".join(less)
 			out.append({
-				"group": group, "id": tid, "name": name_str, "name_vi": name_vi_str,
+				"group": group, "id": tid, "name": name_str, "name_vi": name_vi_str, "tier": tier_val,
 				"icon": icon if ResourceLoader.exists(icon) else "", "lines": lines, "leans": leans,
 			})
+	return out
+
+
+## Read-only deep copy of the traits data table from [GameData] (ADR-0006 & ADR-0012: frontends
+## read trait metadata through GameQuery rather than bypassing GameData via FileAccess).
+static func traits_data(s: GameSession) -> Dictionary:
+	if s == null or s.gd == null:
+		return {}
+	return s.gd.file("traits").duplicate(true)
+
+
+## Precomputed talent tier lookup map ({trait_id: {tier_name_lower: tier_int}}) from [param s]'s
+## [GameData] (for [method CharacterWindow.configure_talent_tiers], ADR-0012). Returns a fresh copy.
+static func talent_tier_map(s: GameSession) -> Dictionary:
+	if s == null or s.gd == null:
+		return {}
+	return talent_tier_map_from_data(s.gd)
+
+
+## Precomputed talent tier lookup map ({trait_id: {tier_name_lower: tier_int}}) from [param gd].
+static func talent_tier_map_from_data(gd: GameData) -> Dictionary:
+	if gd == null:
+		return {}
+	var out: Dictionary = {}
+	var tr_data: Dictionary = gd.file("traits")
+	for rec in Array(tr_data.get("talent", [])):
+		if not (rec is Dictionary):
+			continue
+		var tid: String = str((rec as Dictionary).get("id", ""))
+		if tid == "":
+			continue
+		var by_name: Dictionary = {}
+		var tnames: Array = Array((rec as Dictionary).get("tier_names", []))
+		for i in tnames.size():
+			by_name[str(tnames[i]).to_lower()] = i + 1
+		var tnames_vi: Array = Array((rec as Dictionary).get("tier_names_vi", []))
+		for i in tnames_vi.size():
+			by_name[str(tnames_vi[i]).to_lower()] = i + 1
+		out[tid] = by_name
 	return out
 
 

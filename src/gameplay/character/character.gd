@@ -257,149 +257,235 @@ func to_dict() -> Dictionary:
 	}
 
 
+## Validates container and scalar types of a serialized character record before deserialization
+## (ADR-0011 Section 3). Returns "" when valid, or an error description when malformed.
+static func validate_dict(d: Variant) -> String:
+	if not (d is Dictionary):
+		return "Character record must be a Dictionary."
+	var data: Dictionary = d
+	if data.has("alive") and not (data["alive"] is bool):
+		return "Character 'alive' must be a bool."
+	for k in ["npc_traits", "diagram", "thien_phu", "linh_can", "cap_used", "fight_meters",
+			"techniques", "equip_slots", "skills", "pill_uses", "bt_fate", "formations", "interaction_flags"]:
+		if data.has(k) and not (data[k] is Dictionary):
+			return "Character '%s' must be a Dictionary." % k
+	for k in ["traits", "tie_rows", "met_list", "known_diagrams", "attempt_log", "aux_tech",
+			"equipped", "tree_nodes", "capabilities", "visited", "beasts", "perks",
+			"interaction_buffs", "active_visits", "tribulation_buffs", "quest_boons"]:
+		if data.has(k) and not (data[k] is Array):
+			return "Character '%s' must be an Array." % k
+	if data.has("techniques"):
+		var techs: Dictionary = data["techniques"]
+		for tk in techs:
+			if not (techs[tk] is Dictionary):
+				return "Character technique '%s' must be a Dictionary." % str(tk)
+	if data.has("skills"):
+		var sks: Dictionary = data["skills"]
+		for sk_k in sks:
+			if not (sks[sk_k] is Dictionary):
+				return "Character skill '%s' must be a Dictionary." % str(sk_k)
+	return ""
+
+
+static func _as_dict(d: Dictionary, key: String, fallback: Dictionary = {}) -> Dictionary:
+	var v: Variant = d.get(key, null)
+	return v if v is Dictionary else fallback
+
+
+static func _as_arr(d: Dictionary, key: String, fallback: Array = []) -> Array:
+	var v: Variant = d.get(key, null)
+	return v if v is Array else fallback
+
+
+static func _as_int(d: Dictionary, key: String, fallback: int = 0) -> int:
+	var v: Variant = d.get(key, null)
+	if v is int or v is float:
+		return int(v)
+	if v is String and (v as String).is_valid_int():
+		return (v as String).to_int()
+	return fallback
+
+
+static func _as_float(d: Dictionary, key: String, fallback: float = 0.0) -> float:
+	var v: Variant = d.get(key, null)
+	if v is int or v is float:
+		var f: float = float(v)
+		return fallback if (is_nan(f) or is_inf(f)) else f
+	if v is String and (v as String).is_valid_float():
+		var f: float = (v as String).to_float()
+		return fallback if (is_nan(f) or is_inf(f)) else f
+	return fallback
+
+
+static func _as_bool(d: Dictionary, key: String, fallback: bool = false) -> bool:
+	var v: Variant = d.get(key, null)
+	return bool(v) if v != null else fallback
+
+
+static func _as_str(d: Dictionary, key: String, fallback: String = "") -> String:
+	var v: Variant = d.get(key, null)
+	return str(v) if v != null else fallback
+
+
 ## Restores a character from a record. JSON floats are converted back to ints.
 static func from_dict(d: Dictionary) -> Character:
 	var c := Character.new()
-	c.id = str(d.get("id", ""))
-	c.name = str(d.get("name", ""))
-	c.gender = str(d.get("gender", "male"))
-	c.age = float(d.get("age", 16.0))
-	c.alive = bool(d.get("alive", true))
-	c.death_cause = str(d.get("death_cause", ""))
-	c.is_player = bool(d.get("is_player", false))
-	c.birth_mode = str(d.get("birth_mode", "thien_dinh"))
-	c.origin = str(d.get("origin", ""))
-	c.archetype = str(d.get("archetype", "tan_tu"))
-	c.traits = Array(d.get("traits", [])).duplicate()
-	c.npc_traits = Dictionary(d.get("npc_traits", {})).duplicate(true)
-	c.tie_rows = Array(d.get("tie_rows", [])).duplicate(true)
-	c.met_list = Array(d.get("met_list", [])).duplicate()
-	c.diagram = Dictionary(d.get("diagram", {})).duplicate(true)
+	c.id = _as_str(d, "id", "")
+	c.name = _as_str(d, "name", "")
+	c.gender = _as_str(d, "gender", "male")
+	c.age = _as_float(d, "age", 16.0)
+	c.alive = _as_bool(d, "alive", true)
+	c.death_cause = _as_str(d, "death_cause", "")
+	c.is_player = _as_bool(d, "is_player", false)
+	c.birth_mode = _as_str(d, "birth_mode", "thien_dinh")
+	c.origin = _as_str(d, "origin", "")
+	c.archetype = _as_str(d, "archetype", "tan_tu")
+	c.traits = _as_arr(d, "traits").duplicate(true)
+	c.npc_traits = _as_dict(d, "npc_traits").duplicate(true)
+	c.tie_rows = _as_arr(d, "tie_rows").duplicate(true)
+	c.met_list = _as_arr(d, "met_list").duplicate(true)
+	c.diagram = _as_dict(d, "diagram").duplicate(true)
 	if c.diagram.has("level"):
-		c.diagram["level"] = int(c.diagram["level"])
+		c.diagram["level"] = _as_int(c.diagram, "level", 1)
 	if c.diagram.has("lay"):
-		c.diagram["lay"] = bool(c.diagram["lay"])
-	c.known_diagrams = Array(d.get("known_diagrams", [])).duplicate(true)
+		c.diagram["lay"] = _as_bool(c.diagram, "lay", false)
+	c.known_diagrams = _as_arr(d, "known_diagrams").duplicate(true)
 	for kd in c.known_diagrams:
 		if kd is Dictionary and (kd as Dictionary).has("level"):
-			(kd as Dictionary)["level"] = int((kd as Dictionary)["level"])
-	c.is_beast = bool(d.get("is_beast", false))
-	var tp: Dictionary = d.get("thien_phu", {})
+			(kd as Dictionary)["level"] = _as_int(kd as Dictionary, "level", 1)
+	c.is_beast = _as_bool(d, "is_beast", false)
+	var tp: Dictionary = _as_dict(d, "thien_phu")
 	for k in tp.keys():
-		c.thien_phu[k] = int(tp[k])
-	c.linh_can = LinhCan.from_dict(d.get("linh_can", {}))
-	c.realm_index = int(d.get("realm_index", 0))
-	c.stage = int(d.get("stage", 0))
-	c.level = int(d.get("level", 1))
-	c.level_peak = int(d.get("level_peak", c.level))
-	c.tu_vi = float(d.get("tu_vi", 0.0))
-	c.bare_attempts = int(d.get("bare_attempts", 0))
-	c.failed_pills = int(d.get("failed_pills", 0))
-	c.talisman_used = bool(d.get("talisman_used", false))
-	c.attempt_log = Array(d.get("attempt_log", [])).map(func(x): return float(x))
-	c.has_insight = bool(d.get("has_insight", false))
-	c.cap_used = d.get("cap_used", {}).duplicate()
+		c.thien_phu[str(k)] = _as_int(tp, str(k), 0)
+	c.linh_can = LinhCan.from_dict(_as_dict(d, "linh_can"))
+	c.realm_index = _as_int(d, "realm_index", 0)
+	c.stage = _as_int(d, "stage", 0)
+	c.level = _as_int(d, "level", 1)
+	c.level_peak = _as_int(d, "level_peak", c.level)
+	c.tu_vi = _as_float(d, "tu_vi", 0.0)
+	c.bare_attempts = _as_int(d, "bare_attempts", 0)
+	c.failed_pills = _as_int(d, "failed_pills", 0)
+	c.talisman_used = _as_bool(d, "talisman_used", false)
+	c.attempt_log = []
+	for x in _as_arr(d, "attempt_log"):
+		if x is int or x is float:
+			c.attempt_log.append(float(x))
+	c.has_insight = _as_bool(d, "has_insight", false)
+	c.cap_used = _as_dict(d, "cap_used").duplicate(true)
 	c.fight_meters = {}
-	var fm_m: Dictionary = d.get("fight_meters", {})
+	var fm_m: Dictionary = _as_dict(d, "fight_meters")
 	for k in fm_m.keys():
-		c.fight_meters[str(k)] = clampf(float(fm_m[k]), 0.0, 1.0)
-	c.lifespan_bonus = float(d.get("lifespan_bonus", 0.0))
-	c.vitality = float(d.get("vitality", 1.0))
-	c.dan_doc = clampf(float(d.get("dan_doc", 0.0)), 0.0, 100.0)
-	c.tam_ma = clampf(float(d.get("tam_ma", 0.0)), 0.0, 100.0)
-	c.linh_thach = int(d.get("linh_thach", 0))
-	c.techniques = d.get("techniques", {}).duplicate(true)
-	for k in c.techniques.keys():
-		c.techniques[k]["layer"] = int(c.techniques[k].layer)
-	c.main_tech = str(d.get("main_tech", ""))
-	c.aux_tech = Array(d.get("aux_tech", ["", ""])).map(func(x): return str(x))
-	c.second_tech = str(d.get("second_tech", ""))
-	c.equipped = Array(d.get("equipped", [])).duplicate()
-	c.equip_slots = Dictionary(d.get("equip_slots", {})).duplicate()
+		c.fight_meters[str(k)] = clampf(_as_float(fm_m, str(k), 0.0), 0.0, 1.0)
+	c.lifespan_bonus = _as_float(d, "lifespan_bonus", 0.0)
+	c.vitality = _as_float(d, "vitality", 1.0)
+	c.dan_doc = clampf(_as_float(d, "dan_doc", 0.0), 0.0, 100.0)
+	c.tam_ma = clampf(_as_float(d, "tam_ma", 0.0), 0.0, 100.0)
+	c.linh_thach = _as_int(d, "linh_thach", 0)
+	c.techniques = {}
+	var raw_techs: Dictionary = _as_dict(d, "techniques")
+	for k in raw_techs.keys():
+		if raw_techs[k] is Dictionary:
+			var td: Dictionary = (raw_techs[k] as Dictionary).duplicate(true)
+			td["layer"] = _as_int(td, "layer", 1)
+			c.techniques[str(k)] = td
+	c.main_tech = _as_str(d, "main_tech", "")
+	c.aux_tech = _as_arr(d, "aux_tech", ["", ""]).map(func(x): return str(x) if x != null else "")
+	c.second_tech = _as_str(d, "second_tech", "")
+	c.equipped = _as_arr(d, "equipped").duplicate(true)
+	c.equip_slots = _as_dict(d, "equip_slots").duplicate(true)
 	c.tree_nodes = []
-	for n in d.get("tree_nodes", []):
-		c.tree_nodes.append(int(n))
-	c.tree_points = int(d.get("tree_points", 0))
-	c.tree_baseline = str(d.get("tree_baseline", ""))
-	c.capabilities = Array(d.get("capabilities", [])).map(func(x): return int(x))
-	c.nurture_years = int(d.get("nurture_years", 0))
-	c.nurtured_id = str(d.get("nurtured_id", ""))
-	c.visited = Array(d.get("visited", [])).map(func(x): return str(x))
-	c.blink_year = int(d.get("blink_year", -1))
+	for n in _as_arr(d, "tree_nodes"):
+		if n is int or n is float:
+			c.tree_nodes.append(int(n))
+	c.tree_points = _as_int(d, "tree_points", 0)
+	c.tree_baseline = _as_str(d, "tree_baseline", "")
+	c.capabilities = []
+	for cap_v in _as_arr(d, "capabilities"):
+		if cap_v is int or cap_v is float:
+			c.capabilities.append(int(cap_v))
+	c.nurture_years = _as_int(d, "nurture_years", 0)
+	c.nurtured_id = _as_str(d, "nurtured_id", "")
+	c.visited = _as_arr(d, "visited").map(func(x): return str(x) if x != null else "")
+	c.blink_year = _as_int(d, "blink_year", -1)
 	c.skills = {}
-	var sk: Dictionary = d.get("skills", {})
+	var sk: Dictionary = _as_dict(d, "skills")
 	for k in sk.keys():
-		c.skills[k] = {"level": int(sk[k].get("level", 0)), "xp": float(sk[k].get("xp", 0.0))}
+		if sk[k] is Dictionary:
+			var skd: Dictionary = sk[k]
+			c.skills[str(k)] = {"level": _as_int(skd, "level", 0), "xp": _as_float(skd, "xp", 0.0)}
 	c.pill_uses = {}
-	var pu: Dictionary = d.get("pill_uses", {})
+	var pu: Dictionary = _as_dict(d, "pill_uses")
 	for k in pu.keys():
-		c.pill_uses[k] = int(pu[k])
-	c.beasts = Array(d.get("beasts", [])).map(func(x): return str(x))
-	c.perks = Array(d.get("perks", [])).map(func(x): return str(x))
-	c.background = str(d.get("background", ""))
-	c.bt_fate = d.get("bt_fate", {}).duplicate()
-	c.owner_id = str(d.get("owner_id", ""))
-	c.loyalty = int(d.get("loyalty", 0))
+		c.pill_uses[str(k)] = _as_int(pu, str(k), 0)
+	c.beasts = _as_arr(d, "beasts").map(func(x): return str(x) if x != null else "")
+	c.perks = _as_arr(d, "perks").map(func(x): return str(x) if x != null else "")
+	c.background = _as_str(d, "background", "")
+	c.bt_fate = _as_dict(d, "bt_fate").duplicate(true)
+	c.owner_id = _as_str(d, "owner_id", "")
+	c.loyalty = _as_int(d, "loyalty", 0)
 	c.formations = {}
-	var fm: Dictionary = d.get("formations", {})
+	var fm: Dictionary = _as_dict(d, "formations")
 	for k in fm.keys():
-		c.formations[k] = int(fm[k])
-	c.sect_id = str(d.get("sect_id", ""))
-	c.sect_rank = str(d.get("sect_rank", ""))
-	c.location_id = str(d.get("location_id", ""))
-	c.home_id = str(d.get("home_id", ""))
-	c.master_id = str(d.get("master_id", ""))
-	c.parent_id = str(d.get("parent_id", ""))
-	c.attitude = int(d.get("attitude", 0))
-	c.last_talk_season = int(d.get("last_talk_season", -1))
-	c.season_time_used = clampf(float(d.get("season_time_used", 0.0)), 0.0, 1.0)
+		c.formations[str(k)] = _as_int(fm, str(k), 0)
+	c.sect_id = _as_str(d, "sect_id", "")
+	c.sect_rank = _as_str(d, "sect_rank", "")
+	c.location_id = _as_str(d, "location_id", "")
+	c.home_id = _as_str(d, "home_id", "")
+	c.master_id = _as_str(d, "master_id", "")
+	c.parent_id = _as_str(d, "parent_id", "")
+	c.attitude = _as_int(d, "attitude", 0)
+	c.last_talk_season = _as_int(d, "last_talk_season", -1)
+	c.season_time_used = clampf(_as_float(d, "season_time_used", 0.0), 0.0, 1.0)
 	c.interaction_buffs = []
-	var raw_buffs: Array = Array(d.get("interaction_buffs", d.get("season_buffs", [])))
+	var raw_buffs: Array = _as_arr(d, "interaction_buffs", _as_arr(d, "season_buffs"))
 	for raw_b in raw_buffs:
-		if raw_b is Dictionary and str((raw_b as Dictionary).get("stat", "")) != "":
+		if raw_b is Dictionary and _as_str(raw_b as Dictionary, "stat", "") != "":
 			var bd: Dictionary = raw_b as Dictionary
 			c.interaction_buffs.append({
-				"source": str(bd.get("source", "Giao tế")),
-				"stat": str(bd.get("stat", "")),
-				"value": float(bd.get("value", 0.0)),
-				"expires_season": int(bd.get("expires_season", 0)),
+				"source": _as_str(bd, "source", "Giao tế"),
+				"stat": _as_str(bd, "stat", ""),
+				"value": _as_float(bd, "value", 0.0),
+				"expires_season": _as_int(bd, "expires_season", 0),
 			})
-	c.heart_demon_used = maxf(0.0, float(d.get("heart_demon_used", 0.0)))
-	c.active_visits = Array(d.get("active_visits", [])).duplicate(true)
-	c.interaction_flags = Dictionary(d.get("interaction_flags", d.get("flags", {}))).duplicate(true)
+	c.heart_demon_used = maxf(0.0, _as_float(d, "heart_demon_used", 0.0))
+	c.active_visits = _as_arr(d, "active_visits").duplicate(true)
+	c.interaction_flags = _as_dict(d, "interaction_flags", _as_dict(d, "flags")).duplicate(true)
 	c.tribulation_buffs = []
-	for raw_tb in Array(d.get("tribulation_buffs", [])):
+	for raw_tb in _as_arr(d, "tribulation_buffs"):
 		if raw_tb is Dictionary:
 			var tb: Dictionary = (raw_tb as Dictionary).duplicate(true)
 			var clean_mods: Array = []
-			for rm in Array(tb.get("mods", [])):
-				if rm is Dictionary and str((rm as Dictionary).get("stat", "")) != "":
+			for rm in _as_arr(tb, "mods"):
+				if rm is Dictionary and _as_str(rm as Dictionary, "stat", "") != "":
 					clean_mods.append({
-						"stat": str((rm as Dictionary).get("stat", "")),
-						"value": float((rm as Dictionary).get("value", 0.0)),
+						"stat": _as_str(rm as Dictionary, "stat", ""),
+						"value": _as_float(rm as Dictionary, "value", 0.0),
 					})
 			tb["mods"] = clean_mods
 			c.tribulation_buffs.append(tb)
 	c.quest_boons = []
-	for raw_qb in Array(d.get("quest_boons", [])):
+	for raw_qb in _as_arr(d, "quest_boons"):
 		if raw_qb is Dictionary:
 			var qb: Dictionary = (raw_qb as Dictionary).duplicate(true)
 			var clean_qmods: Array = []
-			for rm in Array(qb.get("mods", [])):
-				if rm is Dictionary and str((rm as Dictionary).get("stat", "")) != "":
+			for rm in _as_arr(qb, "mods"):
+				if rm is Dictionary and _as_str(rm as Dictionary, "stat", "") != "":
 					clean_qmods.append({
-						"stat": str((rm as Dictionary).get("stat", "")),
-						"value": float((rm as Dictionary).get("value", 0.0)),
+						"stat": _as_str(rm as Dictionary, "stat", ""),
+						"value": _as_float(rm as Dictionary, "value", 0.0),
 					})
 			qb["mods"] = clean_qmods
 			c.quest_boons.append(qb)
-	c.quest_gain_total_w = maxf(0.0, float(d.get("quest_gain_total_w", 0.0)))
+	c.quest_gain_total_w = maxf(0.0, _as_float(d, "quest_gain_total_w", 0.0))
 	var raw_qtp: Variant = d.get("quest_tree_points_used", 0)
 	if raw_qtp is Dictionary:
 		var tp_sum: int = 0
 		for v in (raw_qtp as Dictionary).values():
-			tp_sum += int(v)
+			if v is int or v is float:
+				tp_sum += int(v)
 		c.quest_tree_points_used = maxi(0, tp_sum)
-	else:
+	elif raw_qtp is int or raw_qtp is float:
 		c.quest_tree_points_used = maxi(0, int(raw_qtp))
+	else:
+		c.quest_tree_points_used = 0
 	return c

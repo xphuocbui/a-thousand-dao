@@ -107,7 +107,7 @@ func _build_index(v: Dictionary) -> void:
 			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			if str(e.get("summary", "")) != "":
 				TooltipLayer.set_tip(b, {"title": str(e.title), "summary": str(e.summary)})
-			_entry_rows.append([cell, WorldDB.fold(str(e.title) + " " + str(e.get("name_vi", "")) + " " + str(e.get("summary", "")))])
+			_entry_rows.append([cell, TextNorm.fold(str(e.title) + " " + str(e.get("name_vi", "")) + " " + str(e.get("summary", "")))])
 	_on_search(_search.text)
 
 
@@ -265,7 +265,7 @@ func _link(text: String, key: String, parent: Control = null) -> LinkButton:
 
 
 func _on_search(text: String) -> void:
-	var q: String = WorldDB.fold(text.strip_edges())
+	var q: String = TextNorm.fold(text.strip_edges())
 	var hit: int = 0
 	for r in _entry_rows:
 		var m: bool = q == "" or str(r[1]).contains(q)

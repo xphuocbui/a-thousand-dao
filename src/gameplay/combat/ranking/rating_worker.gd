@@ -1,5 +1,6 @@
+class_name RatingWorker
 extends SceneTree
-## A rating worker process (ADR-0003 decision 13, 2026-11-22): a headless copy of the game, started by
+## A rating worker process (ADR-0003 decisions 13 & 13a): a headless copy of the game, started by
 ## [RatingWorkerPool] for one season batch, that runs its share of each of the batch's waves and writes the results.
 ## It reads only files in its batch folder, in Godot's binary Variant format (never JSON: JSON's float parse is not
 ## exact): the batch file (the coordinator's data snapshot and every fighter's build file) once, then each wave's job
@@ -7,9 +8,9 @@ extends SceneTree
 ## ([method FighterCompiler.from_build_file]) and runs the same [RatingService] code the threads run, so its results are
 ## identical to a threaded run.
 ##
-## Started as:
-##   <godot binary> --headless [--path <project>] -s res://src/gameplay/combat/ranking/rating_worker.gd -- --dir=<folder>
-##       --slice=<i> --of=<n>
+## Started via bootstrap user-arg dispatch (works in both editor and Godot 4.7.1 release exports):
+##   <godot binary> --headless [--path <project>] -- --rating-worker --dir=<folder> --slice=<i> --of=<n>
+## Direct `-s res://src/gameplay/combat/ranking/rating_worker.gd -- ...` remains supported for editor/dev tooling.
 ## Then for k = 1, 2, …: it waits for `job_<k>.bin` (or `quit`), runs tasks i, i + n, i + 2n, … of it (dealt round
 ## robin: a batch lists its costly top-realm fights first) and writes `out_<k>_<i>.bin`. A task is ["p", id, realm, warm,
 ## start_k, coarse, counts, game_seed, season] (a panel) or ["f", a, b, seed] (a pair fight); the result is
@@ -18,7 +19,8 @@ extends SceneTree
 
 
 func _init() -> void:
-	quit(_run(OS.get_cmdline_user_args()))
+	OS.set_environment(RatingWorkerPool.WORKER_ENV_VAR, "1")
+	quit(run_from_args(OS.get_cmdline_user_args()))
 
 
 static func _arg(args: PackedStringArray, key: String, dflt: String) -> String:
@@ -26,6 +28,21 @@ static func _arg(args: PackedStringArray, key: String, dflt: String) -> String:
 		if a.begins_with(key + "="):
 			return a.trim_prefix(key + "=")
 	return dflt
+
+
+## Parses worker user arguments from [method OS.get_cmdline_user_args] (ADR-0003 decision 13a).
+static func parse_args(args: PackedStringArray) -> Dictionary:
+	return {
+		"is_worker": args.has(RatingWorkerPool.WORKER_FLAG),
+		"dir": _arg(args, "--dir", ""),
+		"slice": int(_arg(args, "--slice", "0")),
+		"of": maxi(1, int(_arg(args, "--of", "1"))),
+	}
+
+
+## Public entry point invoked by `AppBootstrap` (and `-s` fallback); returns the process exit code.
+static func run_from_args(args: PackedStringArray) -> int:
+	return _run(args)
 
 
 static func _read(path: String) -> Variant:
@@ -59,11 +76,14 @@ static func _write(path: String, v: Variant) -> bool:
 	return true
 
 
-## Runs the worker; returns the exit code (0 when it quit as asked).
+## Runs the worker; returns the exit code (0 when it quit as asked, 3 when batch dir/file missing).
 static func _run(args: PackedStringArray) -> int:
-	var dir: String = _arg(args, "--dir", "")
-	var slice: int = int(_arg(args, "--slice", "0"))
-	var of: int = maxi(1, int(_arg(args, "--of", "1")))
+	var parsed: Dictionary = parse_args(args)
+	var dir: String = str(parsed.dir)
+	var slice: int = int(parsed.slice)
+	var of: int = int(parsed.of)
+	if dir == "":
+		return 3
 	var t0: int = Time.get_ticks_usec()
 	var batch: Variant = _read(dir.path_join("batch.bin"))
 	if not (batch is Dictionary):

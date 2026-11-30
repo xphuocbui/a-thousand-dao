@@ -30,8 +30,26 @@ var destination_id: String = ""
 var destination_name: String = ""
 ## Set by the screen while a Z7 window (summary, event card) is open: the gate refuses End turn then.
 var window_open: bool = false
+## Set by the screen while a full-screen overlay (e.g. Đạo Đồ, Abode) is open (hud.md:544).
+var full_screen_open: bool = false
+## Set by the screen while the game menu is open (hud.md:545).
+var menu_open: bool = false
+## Set by the screen while a fight or Heavenly Tribulation runs (hud.md:544).
+var fight_running: bool = false
 ## Set by the screen while a season resolves on the worker thread.
 var resolving: bool = false
+## Set by the screen while a stepped multi-season command runs (hud.md:548, ADR-0006 Decision 6).
+var multi_run_active: bool = false
+## Set by the screen while the post-turn sequence (banner, summary, queued Z7 windows) is unfinished (hud.md:546).
+var post_turn_pending: bool = false
+## Remaining end-turn cooldown in seconds since the last inhibitor cleared (hud.md:547; default 0.5 s when armed).
+var end_turn_cooldown_left: float = 0.0
+## Non-empty while a "Check focus" stop requires player confirmation before ending the turn (hud.md:548, 589).
+var check_focus_reason: String = ""
+## True while the focus preview is still computing (hud.md:549: refused with "Checking focus…", never queued).
+var checking_preview: bool = false
+## Non-empty when the chosen focus cannot legally run this season (can_do == false).
+var focus_can_do_reason: String = ""
 ## The note shown after a fallback to Cultivate ("" when none).
 var fallback_note: String = ""
 ## Remaining season focus yield percentage (100 when untouched; lowered by timed NPC interactions per GDD Rule 4).
@@ -40,6 +58,17 @@ var focus_yield_pct: int = 100
 
 func _init(session: Object) -> void:
 	_session = session
+
+
+## Arms the post-inhibitor End-turn cooldown (hud.md:547, default 0.5 s).
+func arm_cooldown(seconds: float = 0.5) -> void:
+	end_turn_cooldown_left = maxf(0.0, seconds)
+
+
+## Advances the post-inhibitor End-turn cooldown by [param delta] seconds.
+func tick_cooldown(delta: float) -> void:
+	if end_turn_cooldown_left > 0.0:
+		end_turn_cooldown_left = maxf(0.0, end_turn_cooldown_left - maxf(0.0, delta))
 
 
 ## Updates the current season's focus yield percentage (read from GameQuery.season_focus_yield by the screen).
@@ -60,6 +89,7 @@ func choose_cultivate() -> void:
 	destination_id = ""
 	destination_name = ""
 	fallback_note = ""
+	focus_can_do_reason = ""
 
 
 ## Sets the focus to exploring the current place.
@@ -80,15 +110,32 @@ func choose_travel(place_id: String, place_name: String) -> void:
 	destination_id = place_id
 	destination_name = place_name
 	fallback_note = ""
+	focus_can_do_reason = ""
 
 
-## The End turn button's label for the current state, in the HUD's order of precedence
-## (element 15: an event waiting outranks everything else).
+## The End turn button's label for the current state (ADR-0006 Decision 6: checks [member resolving]
+## first and reads nothing from the session while a worker job runs).
 func button_label() -> String:
-	if _session.has_pending_event():
-		return tr_text("Event waiting")
 	if resolving:
 		return tr_text("The world turns…")
+	if multi_run_active:
+		return tr_text("The world turns…")
+	if _session_is_life_over():
+		return tr_text("Life ended")
+	var blk: Dictionary = _session_pending_blocker()
+	var bkind: String = str(blk.get("kind", "none"))
+	if bkind == "life_over":
+		return tr_text("Life ended")
+	if bkind == "perk_pick":
+		return tr_text("Perk waiting")
+	if bkind == "event":
+		return tr_text("Event waiting")
+	if bkind == "mercy":
+		return tr_text("Mercy waiting")
+	if check_focus_reason != "":
+		return tr_text("Check focus") + ": " + check_focus_reason
+	if checking_preview:
+		return tr_text("Checking focus…")
 	return tr_text("End turn") + ": " + focus_label()
 
 
@@ -111,18 +158,76 @@ func _base_focus_label() -> String:
 	return tr_text("Cultivate")
 
 
-## The End turn gate (The turn: one End turn gate): {ok, reason}. Slice 1 checks the inhibitors it has: a season
-## resolving, a Z7 window open, a blocking event, and a Travel focus without a destination.
+## The End turn gate (hud.md:544-549 & ADR-0006 Decision 6): returns {ok, blocker, reason}.
+## Enforces every inhibitor in order and never reads the session while [member resolving] is true
+## or accesses mutable session properties directly.
 func gate() -> Dictionary:
 	if resolving:
-		return {"ok": false, "reason": tr_text("The season is resolving.")}
-	if _session.has_pending_event():
-		return {"ok": false, "reason": tr_text("An event is waiting for your answer.")}
+		return {"ok": false, "blocker": "resolving", "reason": tr_text("The season is resolving.")}
+	if multi_run_active:
+		return {"ok": false, "blocker": "multi_run", "reason": tr_text("A multi-season action is running.")}
+	if fight_running:
+		return {"ok": false, "blocker": "fight", "reason": tr_text("A fight or tribulation is in progress.")}
+	if post_turn_pending:
+		return {"ok": false, "blocker": "post_turn", "reason": tr_text("Finish reviewing the turn summary first.")}
+	if end_turn_cooldown_left > 0.0:
+		return {"ok": false, "blocker": "cooldown", "reason": tr_text("Too soon after the last turn.")}
+	if full_screen_open:
+		return {"ok": false, "blocker": "full_screen", "reason": tr_text("Close the open screen first.")}
+	if menu_open:
+		return {"ok": false, "blocker": "menu", "reason": tr_text("Close the game menu first.")}
 	if window_open:
-		return {"ok": false, "reason": tr_text("Close the open window first.")}
+		return {"ok": false, "blocker": "window_open", "reason": tr_text("Close the open window first.")}
+	if _session_is_life_over():
+		return {"ok": false, "blocker": "life_over", "reason": tr_text("This life has ended.")}
+	var blk: Dictionary = _session_pending_blocker()
+	var bkind: String = str(blk.get("kind", "none"))
+	if bkind != "" and bkind != "none":
+		var breason: String = str(blk.get("reason", ""))
+		if breason == "":
+			match bkind:
+				"life_over":
+					breason = tr_text("This life has ended.")
+				"perk_pick":
+					breason = tr_text("Choose a Destiny Perk first.")
+				"mercy":
+					breason = tr_text("A mercy decision is waiting for your answer.")
+				_:
+					breason = tr_text("An event is waiting for your answer.")
+		return {"ok": false, "blocker": bkind, "reason": breason}
+	if check_focus_reason != "":
+		return {"ok": false, "blocker": "check_focus", "reason": tr_text("Check focus") + ": " + check_focus_reason}
+	if checking_preview:
+		return {"ok": false, "blocker": "checking_preview", "reason": tr_text("Checking focus…")}
 	if focus == FOCUS_TRAVEL and destination_id == "":
-		return {"ok": false, "reason": tr_text("Pick a destination on the map.")}
-	return {"ok": true, "reason": ""}
+		return {"ok": false, "blocker": "can_do", "reason": tr_text("Pick a destination on the map.")}
+	if focus_can_do_reason != "":
+		return {"ok": false, "blocker": "can_do", "reason": focus_can_do_reason}
+	return {"ok": true, "blocker": "none", "reason": ""}
+
+
+func _session_is_life_over() -> bool:
+	var target: Object = _session
+	if target == null:
+		return false
+	if target.has_method(&"is_life_over"):
+		return bool(target.call(&"is_life_over"))
+	return false
+
+
+func _session_pending_blocker() -> Dictionary:
+	var target: Object = _session
+	if target == null:
+		return {"kind": "none", "title": "", "reason": ""}
+	if target.has_method(&"pending_blocker"):
+		var raw: Variant = target.call(&"pending_blocker")
+		if raw is Dictionary:
+			return raw as Dictionary
+	if _session.has_pending_event():
+		return {"kind": "event", "title": "", "reason": tr_text("An event is waiting for your answer.")}
+	if target.has_method(&"has_pending_mercy") and bool(target.call(&"has_pending_mercy")):
+		return {"kind": "mercy", "title": "", "reason": tr_text("A mercy decision is waiting for your answer.")}
+	return {"kind": "none", "title": "", "reason": ""}
 
 
 ## Runs the season for the chosen focus through the session's existing command, by GameSession.run so the result
@@ -141,22 +246,25 @@ func end_turn() -> Dictionary:
 
 ## Applies the default-focus rule after a turn (The turn: Default focus): the focus carries over; a journey that has
 ## arrived (or could not start), and any other focus that could not be done, falls back to Cultivate, and
-## [member fallback_note] names the old focus and why.
+## [member fallback_note] names the old focus and why. Resets [member focus_yield_pct] to 100 ONLY when
+## [code]result.ok == true[/code] (ADR-0006 Decision 6).
 ## [param here_id] is the player's place after the turn (the screen reads it with GameQuery: the controller reads no
 ## session state of its own, ADR-0006 decision 4).
 func after_turn(result: Dictionary, here_id: String) -> void:
 	fallback_note = ""   # a note is shown for the turn that made it, not carried into the next one
-	focus_yield_pct = 100
+	var ok: bool = bool(result.get("ok", false))
+	if ok:
+		focus_yield_pct = 100
 	if focus == FOCUS_CULTIVATE:
 		return
 	if focus != FOCUS_TRAVEL:
-		if not bool(result.get("ok", false)):
+		if not ok:
 			var label: String = _base_focus_label()
 			choose_cultivate()
 			fallback_note = label + ": " + tr_text("could not be done") + ". " + tr_text("Focus back to Cultivate.")
 		return
 	var arrived: bool = here_id == destination_id
-	if arrived or not bool(result.get("ok", false)):
+	if arrived or not ok:
 		var why: String = tr_text("you arrived") if arrived else tr_text("the journey could not start")
 		var old: String = destination_name
 		choose_cultivate()

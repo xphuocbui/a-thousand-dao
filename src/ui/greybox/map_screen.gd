@@ -94,6 +94,8 @@ var _dao_do_screen := DaoDoScreen.new()  # design/ux/dao-do-view.md
 var _tribulation_screen := TribulationScreen.new()   # design/gdd/thien-kiep.md (AC-TK-80..83)
 var _succession_screen := SuccessionScreen.new()     # design/gdd/codex-karmic-carryover.md (AC-CK-18)
 var _codex_store: CodexStore = null      # profile-level Thiên Thư store (user://codex.json in play, "" in test runs)
+var _achievement_store: AchievementStore = null  # profile-level Thành Tựu store (user://achievements.json in play, "" in test runs)
+var _achievements: Achievements = null   # achievement evaluator backed by _achievement_store
 var _pending_bt_args: Array = []         # breakthrough args forwarded into TribulationScreen confirmation
 var _return_to_tribulation: bool = false # Watch Fight returns focus to TribulationScreen on close
 var _tree_queue: Array = []              # the plan's marks still to open (one tree_allocate job each)
@@ -102,6 +104,16 @@ var _menu_dim := ColorRect.new()
 var _settings: PlayerSettings = null    # user://settings.cfg (none in test runs)
 var _save_target: Dictionary = {}       # {name, slot} of the save whose job runs
 var _quit_after_save: bool = false
+var _quit_mode: String = ""              # "" | "save_and_quit" | "autosave_and_quit"
+var _autosave_last_index: int = 0        # last ring slot 1..K used by rolling autosave
+var _autosave_seasons_since: int = 0     # completed turns since last rolling autosave
+var _shutdown_jobs: Array[BackgroundCall] = []   # off-thread old.shutdown() workers reaped in _process() & on close
+var _focus_baselines: Dictionary = {}    # ADR-0007 Phase C UI-only focus risk baselines
+var _once_per_bottleneck: bool = false   # ADR-0007 Phase C once-per-bottleneck stop flag
+var _once_per_lifespan: bool = false     # ADR-0007 Phase C <=10% lifespan warning ack flag
+var _fatal_error_panel: Control = null   # unthemed startup data-error screen (ADR-0012)
+var _profile_notice_panel: PanelContainer = null # non-auto-dismissing quarantine alert (ADR-0011)
+var _profile_notices_shown: Array[String] = []   # notices drained from CodexStore / AchievementStore at startup
 var _menu_button: Button = null
 var _borders_button := Button.new()
 var _outliner := OutlinerPanel.new()     # design/ux/outliner.md (Z2, under the window buttons)
@@ -128,7 +140,7 @@ func _ready() -> void:
 	_args = OS.get_cmdline_user_args()
 	# Fullscreen when played (user 2026-11-24: "let's just do fullscreen always"). Not in the project file: there it
 	# overrode the screenshot and demo runs' --windowed --resolution and put them fullscreen on the user's screen.
-	var shot_or_demo: bool = _args.has("--demo") or _arg_value("--shot-and-quit", "") != "" or _args.has("--windowed-run")
+	var shot_or_demo: bool = _is_test_run()
 	if not shot_or_demo and not OS.get_cmdline_args().has("--windowed"):
 		get_window().mode = Window.MODE_FULLSCREEN
 	_ui_scale_pct = int(_arg_value("--ui-scale", "100"))
@@ -136,7 +148,11 @@ func _ready() -> void:
 	get_window().size_changed.connect(_apply_scale)
 	_build_layout()
 	_show_loading(tr("Generating the world…"))
-	gd = GameData.load_from("res://assets/data")
+	var data_dir: String = _arg_value("--data-dir", "res://assets/data")
+	gd = GameData.load_from(data_dir)
+	var auto_quit_on_err: bool = _is_test_run() or DisplayServer.get_name() == "headless" or _args.has("--quit-on-error")
+	if _handle_startup_data_errors(gd, auto_quit_on_err):
+		return
 	_cfg = gd.file(UI_FILE)
 	_setup_windows()
 	_tips.configure(_cfg.get("tooltips", {}))
@@ -171,13 +187,176 @@ func _ready() -> void:
 		var rankings: Dictionary = gd.file("combat_rankings")
 		if rankings.has("enabled"):
 			rankings["enabled"] = false
+	# ADR-0012 §5: apply all pre-session overrides strictly before gd.freeze() and session handoff.
+	gd.freeze()
 	var seed_v: int = int(_arg_value("--seed", str(_greybox().get("seed", 7))))
 	_codex_store = CodexStore.new(_codex_path())
+	_achievement_store = AchievementStore.new(_achievements_path())
+	_achievements = Achievements.new(gd, _achievement_store)
+	_drain_profile_notices()
 	_job_kind = "new_game"
 	_world_start_msec = Time.get_ticks_msec()
 	_job.start(_new_game.bind(seed_v))
 	if _args.has("--demo"):
 		_run_demo.call_deferred()
+
+
+## Fail-fast startup guard (ADR-0012 §3.4 / AC-DC-13): checks `data.registry.errors` before theme
+## building or worldgen, shows an unthemed fatal error panel, logs to stderr, and quits non-zero
+## in automated/headless modes. Returns true when startup must halt.
+func _handle_startup_data_errors(data: GameData, auto_quit: bool = false) -> bool:
+	var errs: PackedStringArray = PackedStringArray()
+	if data == null or data.registry == null:
+		errs.append("GameData registry failed to initialize.")
+	else:
+		errs = data.registry.errors
+	if errs.is_empty():
+		return false
+	_loading.visible = false
+	session = null
+	_job_kind = ""
+	for e in errs:
+		printerr("FATAL DATA ERROR: " + str(e))
+	_show_fatal_data_error(errs)
+	if auto_quit and is_inside_tree():
+		get_tree().quit(1)
+	return true
+
+
+## Displays an unthemed built-in fallback panel listing every fatal startup data error (safe even
+## when `ui_hud.json` failed to load).
+func _show_fatal_data_error(errs: PackedStringArray) -> void:
+	if _fatal_error_panel != null and is_instance_valid(_fatal_error_panel):
+		_fatal_error_panel.queue_free()
+	var backdrop := ColorRect.new()
+	backdrop.name = "FatalDataErrorBackdrop"
+	backdrop.color = Color(0.08, 0.05, 0.05, 0.96)
+	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	backdrop.z_index = 100
+	add_child(backdrop)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	backdrop.add_child(center)
+	var panel := PanelContainer.new()
+	panel.name = "FatalDataErrorPanel"
+	panel.custom_minimum_size = Vector2(640, 320)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.14, 0.08, 0.08, 1.0)
+	sb.border_color = Color(0.85, 0.30, 0.25, 1.0)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(6)
+	sb.set_content_margin_all(18)
+	panel.add_theme_stylebox_override(&"panel", sb)
+	center.add_child(panel)
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 10)
+	panel.add_child(vbox)
+	var heading := Label.new()
+	heading.name = "FatalDataErrorTitle"
+	heading.text = "Failed to load game data"
+	heading.add_theme_font_size_override("font_size", 22)
+	heading.add_theme_color_override("font_color", Color(1.0, 0.85, 0.78, 1.0))
+	vbox.add_child(heading)
+	var subtitle := Label.new()
+	subtitle.text = "Startup halted because one or more data files under assets/data/ are invalid:"
+	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vbox.add_child(subtitle)
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(600, 180)
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vbox.add_child(sc)
+	var body := Label.new()
+	body.name = "FatalDataErrorBody"
+	body.text = "\n".join(errs)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.custom_minimum_size = Vector2(580, 0)
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(body)
+	var quit_btn := Button.new()
+	quit_btn.name = "FatalDataQuitButton"
+	quit_btn.text = "Quit"
+	quit_btn.pressed.connect(func():
+		if is_inside_tree():
+			get_tree().quit(1))
+	vbox.add_child(quit_btn)
+	_fatal_error_panel = backdrop
+
+
+## Drains one-time startup quarantine/path notices from CodexStore and AchievementStore and displays
+## any non-empty notices in a persistent, non-auto-dismissing UI alert (ADR-0011 §§2.6 & 5).
+func _drain_profile_notices() -> Array[String]:
+	var notices: Array[String] = []
+	if _codex_store != null:
+		var cn: String = _codex_store.take_notice()
+		if cn != "":
+			notices.append(cn)
+	if _achievement_store != null:
+		var an: String = _achievement_store.take_notice()
+		if an != "":
+			notices.append(an)
+	if not notices.is_empty():
+		_profile_notices_shown.append_array(notices)
+		_show_profile_notice_alert(notices)
+	return notices
+
+
+## Displays [param notices] in a persistent dismissible alert banner (never auto-dismisses on a timer).
+func _show_profile_notice_alert(notices: Array[String]) -> void:
+	if notices.is_empty():
+		return
+	if _profile_notice_panel != null and is_instance_valid(_profile_notice_panel):
+		_profile_notice_panel.queue_free()
+	var panel := PanelContainer.new()
+	panel.name = "ProfileNoticeAlert"
+	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	panel.offset_top = BAR_TOP + _bar_h + 12.0
+	panel.offset_left = -320.0
+	panel.offset_right = 320.0
+	panel.custom_minimum_size = Vector2(640, 0)
+	panel.z_index = 60
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.20, 0.12, 0.08, 0.97)
+	sb.border_color = Color(0.88, 0.65, 0.25, 1.0)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(6)
+	sb.set_content_margin_all(14)
+	panel.add_theme_stylebox_override(&"panel", sb)
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 8)
+	panel.add_child(vbox)
+	var title := Label.new()
+	title.name = "ProfileNoticeTitle"
+	title.text = tr("Profile data notice")
+	title.add_theme_color_override("font_color", Color(0.98, 0.84, 0.45, 1.0))
+	vbox.add_child(title)
+	var msg := Label.new()
+	msg.name = "ProfileNoticeBody"
+	msg.text = "\n\n".join(notices)
+	msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	msg.custom_minimum_size = Vector2(600, 0)
+	msg.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
+	vbox.add_child(msg)
+	var btn_row := HBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_END
+	vbox.add_child(btn_row)
+	var dismiss := Button.new()
+	dismiss.name = "DismissProfileNotice"
+	dismiss.text = tr("Dismiss")
+	dismiss.pressed.connect(func():
+		if _profile_notice_panel != null and is_instance_valid(_profile_notice_panel):
+			var p: PanelContainer = _profile_notice_panel
+			_profile_notice_panel = null
+			p.visible = false
+			if p.is_inside_tree():
+				p.queue_free()
+			else:
+				if p.get_parent() != null:
+					p.get_parent().remove_child(p)
+				p.call_deferred(&"free"))
+	btn_row.add_child(dismiss)
+	add_child(panel)
+	_profile_notice_panel = panel
 
 
 ## Applies the scaling rule (UiScale) to the window: a smaller window gives less room, never smaller text, and the
@@ -607,14 +786,31 @@ func _bubble_cfg() -> Dictionary:
 	return _cfg.get("bubbles", {})
 
 
+## True for automated / windowed test runs (--demo, --shot-and-quit, --windowed-run):
+## isolates all five persistent stores simultaneously (ADR-0011 §5, AC-SL-27).
+func _is_test_run() -> bool:
+	return _args.has("--demo") or _arg_value("--shot-and-quit", "") != "" or _args.has("--windowed-run")
+
+
 ## Path for the profile-level Codex store: --codex-file wins; test runs stay in-memory (""); real play uses user://codex.json.
 func _codex_path() -> String:
 	var custom: String = _arg_value("--codex-file", "")
 	if custom != "":
 		return custom
-	if _args.has("--demo") or _arg_value("--shot-and-quit", "") != "" or _args.has("--windowed-run"):
+	if _is_test_run():
 		return ""
 	return "user://codex.json"
+
+
+## Path for the profile-level AchievementStore: --achievements-file wins; test runs stay in-memory ("");
+## real play uses user://achievements.json (ADR-0011 §5).
+func _achievements_path() -> String:
+	var custom: String = _arg_value("--achievements-file", "")
+	if custom != "":
+		return custom
+	if _is_test_run():
+		return ""
+	return "user://achievements.json"
 
 
 func _new_game(seed_v: int) -> Dictionary:
@@ -678,6 +874,7 @@ func _world_cache_path(seed_v: int) -> String:
 
 
 func _process(_delta: float) -> void:
+	_reap_shutdown_jobs(false)
 	_process_dim()
 	_fill_place_routes()
 	if not _job.is_done():
@@ -715,6 +912,8 @@ func _on_world_ready(out: Dictionary) -> void:
 		print("World ready in %d ms" % (Time.get_ticks_msec() - _world_start_msec))
 	session = out.session
 	turn = TurnController.new(session)
+	_autosave_seasons_since = 0
+	CharacterWindow.configure_talent_tiers(GameQuery.talent_tier_map(session))
 	var grid: ContinentGrid = out.grid
 	if grid.errors.is_empty():
 		_update_map_safe_margins()
@@ -1182,6 +1381,7 @@ func _build_layout() -> void:
 	_menu.visibility_changed.connect(_on_menu_visibility)
 	_menu.save_requested.connect(_on_save_requested)
 	_menu.load_requested.connect(_on_load_requested)
+	_menu.delete_requested.connect(_on_delete_requested)
 	_menu.new_game_requested.connect(_on_new_game_requested)
 	_menu.quit_requested.connect(_on_quit_requested)
 	_menu.wiki_requested.connect(_on_menu_wiki)
@@ -1390,6 +1590,16 @@ func _refresh_focus() -> void:
 
 
 func _refresh_turn_button() -> void:
+	if _is_ended_playthrough():
+		_end_turn.text = tr("Life ended")
+		_end_turn.disabled = true
+		_focus.disabled = true
+		TooltipLayer.set_tip(_end_turn, tr("This life has ended. Open Game Menu for New Game or Load Game."))
+		_turn_note.text = tr("This life has ended — viewing chronicle and world in read-only mode.")
+		_turn_note.visible = true
+		return
+	_end_turn.disabled = false
+	_focus.disabled = false
 	if session != null and not _busy() and session.has_pending_mercy() and not session.has_pending_event():
 		_end_turn.text = tr("Mercy waiting")
 		TooltipLayer.set_tip(_end_turn, tr("Decide whether to spare or kill your defeated foe first."))
@@ -1927,9 +2137,15 @@ func _on_bubble_pressed(kind: String, place_id: String) -> void:
 			_open_sheet_from(_portrait)
 			return
 		"abode":
+			if _is_ended_playthrough():
+				_toast_or_note(tr("This life has ended; actions are disabled in read-only mode."))
+				return
 			_open_full("abode")   # the abode screen (design/ux/abode-screen.md)
 			return
 	if place_id != here:
+		if _is_ended_playthrough():
+			_open_place_details(place_id)
+			return
 		_open_comparison(TurnController.FOCUS_TRAVEL, place_id)
 		return
 	match kind:
@@ -2081,6 +2297,9 @@ func _open_practice_fight(person_id: String) -> void:
 func _on_verb(person_id: String, verb_id: String, params: Dictionary = {}) -> void:
 	if _busy() or person_id == "" or verb_id == "":
 		return
+	if _is_ended_playthrough():
+		_toast_or_note(tr("This life has ended; actions are disabled in read-only mode."))
+		return
 	_job_kind = "interact"
 	_talk_target = person_id
 	_job.start(session.run.bind(session.interact.bind(person_id, verb_id, params)))
@@ -2126,6 +2345,9 @@ func _people_lines(place_id: String) -> Array:
 ## Opens the focus comparison (element 29) with [param preselect] chosen; [param travel_place] names a Travel option.
 func _open_comparison(preselect: String, travel_place: String) -> void:
 	if _busy() or session.has_pending_event() or session.has_pending_mercy():
+		return
+	if _is_ended_playthrough():
+		_toast_or_note(tr("This life has ended; actions are disabled in read-only mode."))
 		return
 	var fy: Dictionary = GameQuery.season_focus_yield(session)
 	var tax_note: String = ""
@@ -2183,6 +2405,10 @@ func _on_comparison_closed() -> void:
 func _try_end_turn() -> void:
 	if session == null or _job.is_running():
 		return
+	if _is_ended_playthrough():
+		_turn_note.text = tr("This life has ended — viewing chronicle and world in read-only mode.")
+		_turn_note.visible = true
+		return
 	if session.has_pending_mercy():
 		_show_event()
 		_turn_note.text = tr("Decide whether to spare or kill your defeated foe first.")
@@ -2210,6 +2436,7 @@ func _on_turn_done(result: Dictionary) -> void:
 	turn.after_turn(result, _here_id())
 	_rebuild_places()
 	_refresh()
+	_check_achievements()
 	if _needs_succession():
 		_open_full("succession")
 		return
@@ -2218,6 +2445,8 @@ func _on_turn_done(result: Dictionary) -> void:
 		lines.append("")
 		lines.append(turn.fallback_note)
 	_centre_summary(tr("The season ends"), lines)
+	if bool(result.get("ok", false)) and not _is_ended_playthrough():
+		_maybe_periodic_autosave()
 
 
 func _centre_summary(title: String, lines: Array) -> void:
@@ -2263,6 +2492,7 @@ func _on_choice_done(result: Dictionary) -> void:
 	turn.window_open = false
 	_rebuild_places()
 	_refresh()
+	_check_achievements()
 	if _needs_succession():
 		_open_full("succession")
 		return
@@ -2306,6 +2536,7 @@ func _on_mercy_done(result: Dictionary) -> void:
 	_rebuild_places()
 	_refresh()
 	_win.refresh()
+	_check_achievements()
 	if _needs_succession():
 		_open_full("succession")
 		return
@@ -2326,16 +2557,18 @@ func _open_sheet_from(opener: Control) -> void:
 ## The Z2 window buttons from ui_windows.json (hud.md element 5), after Character; unbuilt ones stay disabled.
 func _setup_windows() -> void:
 	_wcfg = gd.file("ui_windows")
+	CharacterWindow.configure_talent_tiers(GameQuery.talent_tier_map_from_data(gd))
 	_win.history_max = int(_wcfg.get("history_max", 20))
 	_win.widths = _wcfg.get("widths", {})
 	for wk in ["character", "sect"]:
 		if _win.window(wk) != null:
 			_win.window(wk).style = _wcfg.get("illustrated", {})
 	_win.default_share = float(_wcfg.get("panel_share", 0.33))
-	# Player settings: a test run never reads or writes the player's file (its screenshots must not depend on it)
-	var test_run: bool = _args.has("--demo") or _arg_value("--shot-and-quit", "") != ""
+	# Player settings: a test run never reads or writes the player's file (ADR-0011 §5 unified _is_test_run)
+	var test_run: bool = _is_test_run()
 	_settings = PlayerSettings.new(_wcfg.get("settings", {}), "" if test_run else "user://settings.cfg")
 	_settings.changed.connect(func(_k: String, _v: Variant): _apply_settings())
+	_menu.configure(_wcfg)
 	_menu.settings = _settings
 	_apply_settings.call_deferred()
 	for c in _z2_box.get_children():
@@ -2593,6 +2826,11 @@ func _on_window_action(_kind: String, action: String, args: Array) -> void:
 		"travel_place":   # a window's Visit / Travel there (the sect window's great-sect cards): the turn's travel choice
 			_open_comparison(TurnController.FOCUS_TRAVEL, str(args[0]))
 			return
+	if _is_ended_playthrough():
+		var ro_msg: String = tr("This life has ended; actions are disabled in read-only mode.")
+		_win.show_reply([ro_msg])
+		_full.show_reply([ro_msg])
+		return
 	var act: Callable
 	match action:
 		"set_slot":
@@ -2709,6 +2947,7 @@ func _on_window_action_done(result: Dictionary) -> void:
 	_refresh()
 	_win.refresh()
 	_full.refresh()
+	_check_achievements()
 	var lines: Array = Array(result.get("lines", []))
 	_win.show_reply(lines)
 	_full.show_reply(lines)
@@ -2722,6 +2961,8 @@ func _on_window_action_done(result: Dictionary) -> void:
 		return
 	if done_action in ["succeed_heir", "succeed_rebirth"] and bool(result.get("ok", false)):
 		_seen_player = ""
+		_clear_frontend_life_flags()
+		_autosave_seasons_since = 0
 		_close_full()
 		_rebuild_places()
 		_refresh()
@@ -3189,12 +3430,14 @@ func _open_menu(page: String, opener: Control, settings_only: bool = false) -> v
 	_tips.close_all()
 	_menu.footer_text = ""
 	_menu.seed_text = ""
+	_menu.read_only_ended = false
 	if not _busy():
 		var clock: Dictionary = GameQuery.clock(session)
 		_menu.seed_text = str(GameQuery.world_seed(session))
 		_menu.footer_text = tr("World seed %s · %s, year %d") % [_menu.seed_text, str(clock.season_name), int(clock.year)]
 		var me: Dictionary = GameQuery.player(session)
 		_menu.default_name = "%s, %s %d" % [str(me.get("name", "")), str(clock.season_name), int(clock.year)]
+		_menu.read_only_ended = _is_ended_playthrough()
 	_menu.saves = _save_rows()
 	_menu.open_menu(page, opener if opener != null else _end_turn, settings_only)
 
@@ -3208,69 +3451,478 @@ func _on_menu_wiki() -> void:
 	_open_wiki("")
 
 
-## The saves folder; test runs use their own ("<dir>_test"), never the player's saves.
+## The saves folder; test runs (--demo, --shot-and-quit, --windowed-run) use "<dir>_test", never real saves.
 func _saves_dir() -> String:
 	var dir: String = str(_wcfg.get("saves", {}).get("dir", "user://saves"))
-	return dir + "_test" if (_args.has("--demo") or _arg_value("--shot-and-quit", "") != "") else dir
+	return dir + "_test" if _is_test_run() else dir
 
 
-## The save rows for the menu, newest first: each save's meta file (user://saves/meta/<slot>.json) read, never the
-## save itself. A save that this build cannot load says why.
-func _save_rows() -> Array:
+## Current data version stamps used to validate save sidecars fail-closed (ADR-0011 §6.3).
+func _current_world_versions() -> Dictionary:
+	var has_reg: bool = gd != null and gd.registry != null
+	return {
+		"map_version": str(gd.file(ContinentData.DATA_FILE).get("map_version", "")) if (has_reg and gd.registry.has_file(ContinentData.DATA_FILE)) else "",
+		"provinces_version": int(gd.file(Provinces.FILE).get("provinces_version", 0)) if (has_reg and gd.registry.has_file(Provinces.FILE)) else 0,
+		"world_data_version": int(gd.file("world_history").get("world_data_version", 0)) if (has_reg and gd.registry.has_file("world_history")) else 0,
+	}
+
+
+static func _file_size_bytes(abs_path: String) -> int:
+	if abs_path == "" or not FileAccess.file_exists(abs_path):
+		return -1
+	var f := FileAccess.open(abs_path, FileAccess.READ)
+	if f == null:
+		return -1
+	var sz: int = int(f.get_length())
+	f.close()
+	return sz
+
+
+## Pure off-thread-safe save-row builder (ADR-0011 §6.3): reads only sidecars (`meta/<slot>.json`),
+## applies an explicit typed allowlist (no `row.merge()`), detects stale sidecars via `save_mtime`
+## and `save_size`, fails closed when required version stamps are omitted or mismatched, and mirrors
+## `GameSession.load_dict()`'s dedicated v2 300-level ladder refusal message.
+static func build_save_rows(saves_dir: String, versions: Dictionary) -> Array:
 	var rows: Array = []
-	var store := SaveStore.new(_saves_dir())
-	var meta := SaveStore.new(_saves_dir().path_join("meta"))
-	var map_now: String = str(gd.file(ContinentData.DATA_FILE).get("map_version", ""))
+	var store := SaveStore.new(saves_dir)
+	var meta := SaveStore.new(saves_dir.path_join("meta"))
+	var map_now: String = str(versions.get("map_version", ""))
+	var prov_now: int = int(versions.get("provinces_version", 0))
+	var wdv_now: int = int(versions.get("world_data_version", 0))
+	var no_details_msg: String = TranslationServer.translate("No details for this file (an older save).")
 	for slot in store.list_slots():
+		var abs_save: String = ProjectSettings.globalize_path(saves_dir.path_join(slot + ".json"))
+		if not FileAccess.file_exists(abs_save):
+			abs_save = store.describe_path(slot)
+		var actual_mtime: int = int(FileAccess.get_modified_time(abs_save)) if FileAccess.file_exists(abs_save) else 0
+		var actual_size: int = _file_size_bytes(abs_save)
+		var row := {
+			"slot": slot,
+			"name": slot,
+			"date": "",
+			"realm": "",
+			"time": "",
+			"ok": true,
+			"reason": "",
+			"unix": actual_mtime,
+			"playthrough_mode": "",
+			"playthrough_status": "",
+		}
 		var m: Variant = meta.read(slot)
-		var row := {"slot": slot, "name": slot, "date": "", "realm": "", "time": "", "ok": true, "reason": "", "unix": 0}
-		if m is Dictionary:
-			row.merge(m, true)
-			row["slot"] = slot
-			if not GameSession.SAVE_VERSIONS_READ.has(int((m as Dictionary).get("version", 0))):
-				row.ok = false
-				row.reason = tr("Made by another version of the game; it cannot be loaded.")
-			elif str((m as Dictionary).get("map_version", map_now)) != map_now:
-				row.ok = false
-				row.reason = tr("Made on another map version; it cannot be loaded.")
-		else:
-			row.reason = tr("No details for this file (an older save).")
+		if not (m is Dictionary):
+			row["reason"] = no_details_msg
+			rows.append(row)
+			continue
+		var md: Dictionary = m as Dictionary
+		# Staleness check: if sidecar carries save_mtime/save_size and either mismatches <slot>.json,
+		# discard stale sidecar metadata and fall back to sidecar-less notice (deferring to load_dict).
+		var has_stat: bool = md.has("save_mtime") or md.has("save_size")
+		if has_stat:
+			var sm_v: Variant = md.get("save_mtime", null)
+			var ss_v: Variant = md.get("save_size", null)
+			var stat_ok: bool = DataRegistry.is_json_int(sm_v) and DataRegistry.is_json_int(ss_v) \
+				and int(sm_v) == actual_mtime and actual_size >= 0 and int(ss_v) == actual_size
+			if not stat_ok:
+				row["reason"] = no_details_msg
+				rows.append(row)
+				continue
+		# Explicit typed allowlist (replaces row.merge(m, true)).
+		if md.get("name") is String and str(md["name"]).strip_edges() != "":
+			row["name"] = str(md["name"])
+		if md.get("date") is String:
+			row["date"] = str(md["date"])
+		if md.get("realm") is String:
+			row["realm"] = str(md["realm"])
+		if md.get("time") is String:
+			row["time"] = str(md["time"])
+		if DataRegistry.is_json_int(md.get("unix", null)):
+			row["unix"] = int(md["unix"])
+		var pm: Variant = md.get("playthrough_mode", null)
+		if pm is String and (str(pm) == KarmicRules.MODE_ONE_LIFE or str(pm) == KarmicRules.MODE_CONTINUE):
+			row["playthrough_mode"] = str(pm)
+		var ps: Variant = md.get("playthrough_status", null)
+		if ps is String and (str(ps) == KarmicRules.STATUS_ACTIVE or str(ps) == KarmicRules.STATUS_SUCCESSION or str(ps) == KarmicRules.STATUS_ENDED):
+			row["playthrough_status"] = str(ps)
+		# Fail-closed version gates mirroring GameSession.load_dict() (ADR-0011 §3 & §6.3).
+		var ver_v: Variant = md.get("version", null)
+		if not DataRegistry.is_json_int(ver_v):
+			row["ok"] = false
+			row["reason"] = TranslationServer.translate("Made by another version of the game; it cannot be loaded.")
+		elif int(ver_v) == 2:
+			row["ok"] = false
+			row["reason"] = TranslationServer.translate("This save uses the old 300-level ladder and cannot be loaded.")
+		elif not GameSession.SAVE_VERSIONS_READ.has(int(ver_v)):
+			row["ok"] = false
+			row["reason"] = TranslationServer.translate("Made by another version of the game; it cannot be loaded.")
+		elif map_now != "" and (not (md.get("map_version", null) is String) or str(md.get("map_version", "")) != map_now):
+			row["ok"] = false
+			row["reason"] = TranslationServer.translate("Made on another map version; it cannot be loaded.")
+		elif prov_now > 0 and (not DataRegistry.is_json_int(md.get("provinces_version", null)) or int(md.get("provinces_version", 0)) != prov_now):
+			row["ok"] = false
+			row["reason"] = TranslationServer.translate("Made on another provinces version; it cannot be loaded.")
+		elif wdv_now > 0 and (not DataRegistry.is_json_int(md.get("world_data_version", null)) or int(md.get("world_data_version", 0)) != wdv_now):
+			row["ok"] = false
+			row["reason"] = TranslationServer.translate("Made on another world data version; it cannot be loaded.")
 		rows.append(row)
 	rows.sort_custom(func(a, b): return int(a.get("unix", 0)) > int(b.get("unix", 0)))
 	return rows
+
+
+## The save rows for the menu, newest first: reads sidecars only, never the save payloads.
+func _save_rows() -> Array:
+	return build_save_rows(_saves_dir(), _current_world_versions())
+
+
+## Deletes save [param slot] via `SaveStore.delete()` and removes its paired `meta/<slot>.json`
+## sidecar (ADR-0011 §6.2, AC-SL-29).
+static func delete_save_slot(saves_dir: String, slot: String) -> int:
+	var store := SaveStore.new(saves_dir)
+	var err: int = store.delete(slot)
+	var meta_dir: String = saves_dir.path_join("meta")
+	var meta_store := SaveStore.new(meta_dir)
+	meta_store.delete(slot)
+	# Also remove any raw case/un-normalized sidecar filename if it differs from canonical stem.
+	var abs_raw_meta: String = ProjectSettings.globalize_path(meta_dir.path_join(slot + ".json"))
+	if FileAccess.file_exists(abs_raw_meta):
+		DirAccess.remove_absolute(abs_raw_meta)
+	return err
+
+
+func _on_delete_requested(slot: String) -> void:
+	if _busy():
+		_menu.show_status(tr("Not while the season resolves."))
+		return
+	var err: int = delete_save_slot(_saves_dir(), slot)
+	_menu.saves = _save_rows()
+	_menu.set_busy(false, (tr("Deleted save \"%s\".") % slot) if err == OK else tr("Could not delete save \"%s\" (error %d).") % [slot, err])
+
+
+## Captures a deep-copied 4-key ADR-0007 `"frontend"` block on the main thread before launching a
+## save job (ADR-0007 2026-11-29 amendment, ADR-0011 §§5 & 6.4).
+func _snapshot_frontend_block(world_key: String) -> Dictionary:
+	var pins_arr: Array = []
+	if _pins != null and world_key != "":
+		pins_arr = Array(_pins.to_save(world_key).get("outliner_pins", [])).duplicate(true)
+	return {
+		"outliner_pins": pins_arr,
+		"focus_baselines": _focus_baselines.duplicate(true),
+		"once_per_bottleneck": _once_per_bottleneck,
+		"once_per_lifespan": _once_per_lifespan,
+	}
+
+
+## Validates all 4 ADR-0007 `"frontend"` keys independently with per-field typed guards so missing
+## or malformed payloads never crash on the main thread or deadlock `GameMenu`.
+static func parse_frontend_block(block: Variant) -> Dictionary:
+	var out := {
+		"has_pins": false,
+		"outliner_pins": [],
+		"focus_baselines": {},
+		"once_per_bottleneck": false,
+		"once_per_lifespan": false,
+	}
+	if not (block is Dictionary):
+		return out
+	var d: Dictionary = block as Dictionary
+	if d.has("outliner_pins") and d.get("outliner_pins") is Array:
+		out["has_pins"] = true
+		out["outliner_pins"] = (d.get("outliner_pins") as Array).duplicate(true)
+	var raw_fb: Variant = d.get("focus_baselines", null)
+	if raw_fb is Dictionary:
+		var clean_fb: Dictionary = {}
+		for k in (raw_fb as Dictionary):
+			var v: Variant = (raw_fb as Dictionary)[k]
+			if k is String and (v is String or v is Dictionary or v is int or v is float or v is bool):
+				clean_fb[str(k)] = (v as Dictionary).duplicate(true) if v is Dictionary else v
+		out["focus_baselines"] = clean_fb
+	var raw_bn: Variant = d.get("once_per_bottleneck", null)
+	if raw_bn is bool:
+		out["once_per_bottleneck"] = bool(raw_bn)
+	var raw_ls: Variant = d.get("once_per_lifespan", null)
+	if raw_ls is bool:
+		out["once_per_lifespan"] = bool(raw_ls)
+	return out
+
+
+func _restore_frontend_block(world_key: String, block: Variant) -> void:
+	var parsed: Dictionary = parse_frontend_block(block)
+	if bool(parsed.get("has_pins", false)) and _pins != null and world_key != "":
+		_pins.from_save(world_key, {"outliner_pins": parsed["outliner_pins"]})
+	_focus_baselines = Dictionary(parsed.get("focus_baselines", {})).duplicate(true)
+	_once_per_bottleneck = bool(parsed.get("once_per_bottleneck", false))
+	_once_per_lifespan = bool(parsed.get("once_per_lifespan", false))
+
+
+## Clears per-life ADR-0007 Phase C flags on Continue-mode succession or New Game (hud.md:580).
+func _clear_frontend_life_flags() -> void:
+	_focus_baselines = {}
+	_once_per_bottleneck = false
+	_once_per_lifespan = false
+
+
+## Picks the next rotating autosave slot in `autosave_1..autosave_<ring_size>`, recycling the oldest
+## autosave slot once full and NEVER targeting player-named manual slots (ADR-0011 §6.1, AC-SL-29).
+static func next_autosave_slot(saves_dir: String, ring_size: int, last_index: int = 0) -> Dictionary:
+	var k: int = maxi(1, ring_size)
+	if last_index >= 1 and last_index <= k:
+		var next_idx: int = (last_index % k) + 1
+		return {"index": next_idx, "slot": "autosave_%d" % next_idx}
+	var meta_store := SaveStore.new(saves_dir.path_join("meta"))
+	var oldest_idx: int = 1
+	var oldest_ts: int = 9223372036854775807
+	for idx in range(1, k + 1):
+		var candidate: String = "autosave_%d" % idx
+		var abs_path: String = ProjectSettings.globalize_path(saves_dir.path_join(candidate + ".json"))
+		if not FileAccess.file_exists(abs_path):
+			return {"index": idx, "slot": candidate}
+		var ts: int = int(FileAccess.get_modified_time(abs_path))
+		var m: Variant = meta_store.read(candidate)
+		if m is Dictionary and DataRegistry.is_json_int((m as Dictionary).get("unix", null)):
+			ts = int((m as Dictionary)["unix"])
+		if ts < oldest_ts:
+			oldest_ts = ts
+			oldest_idx = idx
+	return {"index": oldest_idx, "slot": "autosave_%d" % oldest_idx}
+
+
+## Auto-disambiguates [param raw_name] against [param existing_slots] case-insensitively using
+## `_2`, `_3`, ... while trimming the base stem so the final slot stays <= `max_bytes` UTF-8 bytes
+## and satisfies `TextNorm.safe_slot_stem()` (ADR-0011 §6.4 Quit & Save contract).
+static func disambiguate_slot(raw_name: String, existing_slots: PackedStringArray, max_bytes: int = TextNorm.DEFAULT_SLOT_MAX_BYTES) -> String:
+	var cap: int = maxi(TextNorm.MIN_SLOT_MAX_BYTES, max_bytes)
+	var base: String = TextNorm.safe_slot_stem(raw_name, cap)
+	var taken: Dictionary = {}
+	for s in existing_slots:
+		taken[str(s).to_lower()] = true
+	if not taken.has(base.to_lower()):
+		return base
+	var n: int = 2
+	while true:
+		var suffix: String = "_%d" % n
+		var base_cap: int = maxi(1, cap - suffix.to_utf8_buffer().size())
+		var trimmed: String = base.substr(0, mini(base.length(), base_cap))
+		while trimmed.ends_with("_"):
+			trimmed = trimmed.substr(0, trimmed.length() - 1)
+		if trimmed.is_empty():
+			trimmed = TextNorm.DEFAULT_SLOT_STEM
+		var candidate: String = TextNorm.safe_slot_stem(trimmed + suffix, cap)
+		if not taken.has(candidate.to_lower()):
+			return candidate
+		n += 1
+	return base
+
+
+func _autosave_interval() -> int:
+	return maxi(0, int(_wcfg.get("saves", {}).get("autosave_interval_seasons", 4)))
+
+
+func _autosave_ring_size() -> int:
+	return maxi(1, int(_wcfg.get("saves", {}).get("autosave_slots", 3)))
+
+
+func _autosave_on_quit_enabled() -> bool:
+	return bool(_wcfg.get("saves", {}).get("autosave_on_quit", true))
+
+
+func _maybe_periodic_autosave() -> void:
+	if _is_test_run() or session == null or _busy() or _is_ended_playthrough():
+		return
+	var interval: int = _autosave_interval()
+	if interval <= 0:
+		return
+	_autosave_seasons_since += 1
+	if _autosave_seasons_since >= interval:
+		_autosave_seasons_since = 0
+		_start_rolling_autosave(false)
+
+
+func _start_rolling_autosave(quit_after: bool = false) -> bool:
+	if session == null or _busy() or _is_ended_playthrough():
+		return false
+	var pick: Dictionary = next_autosave_slot(_saves_dir(), _autosave_ring_size(), _autosave_last_index)
+	_autosave_last_index = int(pick.index)
+	var slot: String = str(pick.slot)
+	var clock: Dictionary = GameQuery.clock(session)
+	var me: Dictionary = GameQuery.player(session)
+	var display_name: String = "Autosave %d — %s, %s %d" % [_autosave_last_index, str(me.get("name", "")), str(clock.season_name), int(clock.year)]
+	if quit_after:
+		_quit_after_save = true
+		_quit_mode = "autosave_and_quit"
+		if _menu.visible:
+			_menu.set_busy(true, tr("Autosaving…"))
+	_dispatch_save_job(display_name, slot, true)
+	return true
+
+
+## Captures pre-job main-thread snapshots (ADR-0007 `"frontend"` + sidecar display fields) and
+## launches the full off-main-thread save worker job (ADR-0006 D6, ADR-0011 D6.4).
+func _dispatch_save_job(display_name: String, slot: String, is_autosave: bool) -> void:
+	var clock: Dictionary = GameQuery.clock(session)
+	var pt_meta: Dictionary = GameQuery.playthrough_meta(session)
+	var realm_label: String = str(GameQuery.player(session).get("realm_label", ""))
+	var req := {
+		"saves_dir": _saves_dir(),
+		"slot": slot,
+		"name": display_name,
+		"autosave": is_autosave,
+		"frontend": _snapshot_frontend_block(_world_key()),
+		"versions": _current_world_versions(),
+		"sidecar_meta": {
+			"name": display_name,
+			"date": str(clock.label),
+			"realm": realm_label,
+			"playthrough_mode": str(pt_meta.get("playthrough_mode", KarmicRules.MODE_ONE_LIFE)),
+			"playthrough_status": str(pt_meta.get("playthrough_status", KarmicRules.STATUS_ACTIVE)),
+		},
+	}
+	_save_target = {"name": display_name, "slot": slot, "autosave": is_autosave}
+	_job_kind = "save"
+	_job.start(_save_game_job.bind(req))
+
+
+## Off the main thread (worker job): serializes `session.to_dict()`, attaches the pre-captured
+## `"frontend"` snapshot, writes `<slot>.json` via `SaveStore.write()`, writes the full sidecar
+## `meta/<slot>.json`, and rebuilds `_save_rows()` (zero main-thread serialization or disk I/O).
+func _save_game_job(req: Dictionary) -> Dictionary:
+	var saves_dir: String = str(req.get("saves_dir", "user://saves"))
+	var raw_slot: String = str(req.get("slot", "save"))
+	var actual_slot: String = SaveStore.normalize_slot(raw_slot)
+	var display_name: String = str(req.get("name", actual_slot))
+	var versions: Dictionary = Dictionary(req.get("versions", {}))
+	var out: Dictionary = session.to_dict()
+	if not out.has("db"):
+		return {
+			"ok": false,
+			"err": ERR_INVALID_DATA,
+			"meta_err": OK,
+			"slot": actual_slot,
+			"name": display_name,
+			"autosave": bool(req.get("autosave", false)),
+			"rows": build_save_rows(saves_dir, versions),
+		}
+	var frontend_snap: Variant = req.get("frontend", null)
+	if frontend_snap is Dictionary:
+		out["frontend"] = (frontend_snap as Dictionary).duplicate(true)
+	var store := SaveStore.new(saves_dir)
+	var err: int = store.write(actual_slot, out)
+	var meta_err: int = OK
+	if err == OK:
+		var abs_save: String = store.describe_path(actual_slot)
+		var save_mtime: int = int(FileAccess.get_modified_time(abs_save)) if FileAccess.file_exists(abs_save) else 0
+		var save_size: int = _file_size_bytes(abs_save)
+		var sm: Dictionary = Dictionary(req.get("sidecar_meta", {}))
+		var sidecar := {
+			"name": display_name,
+			"date": str(sm.get("date", "")),
+			"realm": str(sm.get("realm", "")),
+			"time": Time.get_datetime_string_from_system(false, true),
+			"unix": int(Time.get_unix_time_from_system()),
+			"playthrough_mode": str(sm.get("playthrough_mode", KarmicRules.MODE_ONE_LIFE)),
+			"playthrough_status": str(sm.get("playthrough_status", KarmicRules.STATUS_ACTIVE)),
+			"version": int(out.get("version", 0)),
+			"map_version": str(versions.get("map_version", "")),
+			"provinces_version": int(versions.get("provinces_version", 0)),
+			"world_data_version": int(versions.get("world_data_version", 0)),
+			"save_mtime": save_mtime,
+			"save_size": save_size,
+		}
+		var meta_store := SaveStore.new(saves_dir.path_join("meta"))
+		meta_err = meta_store.write(actual_slot, sidecar)
+	var rows: Array = build_save_rows(saves_dir, versions)
+	return {
+		"ok": err == OK,
+		"err": err,
+		"meta_err": meta_err,
+		"slot": actual_slot,
+		"name": display_name,
+		"autosave": bool(req.get("autosave", false)),
+		"rows": rows,
+	}
 
 
 func _on_save_requested(name: String, slot: String) -> void:
 	if _busy():
 		_menu.show_status(tr("Not while the season resolves."))
 		return
-	_save_target = {"name": name, "slot": slot}
+	if _is_ended_playthrough():
+		_menu.show_status(tr("This life has ended; saving is disabled in read-only mode."))
+		return
 	_menu.set_busy(true, tr("Saving…"))
-	_job_kind = "save"
-	_job.start(session.to_dict)
+	_dispatch_save_job(name, slot, false)
 
 
 func _on_save_done(out: Dictionary) -> void:
-	var slot: String = str(_save_target.get("slot", "save"))
-	if out.has("db") and _pins != null:
-		out["frontend"] = _pins.to_save(_world_key())   # ADR-0007: the UI's own bookkeeping; GameSession ignores it
-	var err: int = SaveStore.new(_saves_dir()).write(slot, out) if out.has("db") else ERR_INVALID_DATA
+	var err: int = int(out.get("err", ERR_INVALID_DATA))
+	var meta_err: int = int(out.get("meta_err", OK))
+	var slot: String = str(out.get("slot", _save_target.get("slot", "save")))
+	var display_name: String = str(out.get("name", _save_target.get("name", slot)))
+	var is_autosave: bool = bool(out.get("autosave", _save_target.get("autosave", false)))
+	if out.has("rows") and out.get("rows") is Array:
+		_menu.saves = Array(out.get("rows", []))
+	else:
+		_menu.saves = _save_rows()
+	var msg: String = ""
 	if err == OK:
-		var clock: Dictionary = GameQuery.clock(session)
-		var pt_meta: Dictionary = GameQuery.playthrough_meta(session)
-		SaveStore.new(_saves_dir().path_join("meta")).write(slot, {"name": str(_save_target.get("name", slot)),
-			"date": str(clock.label), "realm": str(GameQuery.player(session).get("realm_label", "")),
-			"time": Time.get_datetime_string_from_system(false, true), "unix": int(Time.get_unix_time_from_system()),
-			"playthrough_mode": str(pt_meta.get("playthrough_mode", KarmicRules.MODE_ONE_LIFE)),
-			"playthrough_status": str(pt_meta.get("playthrough_status", KarmicRules.STATUS_ACTIVE)),
-			"version": int(out.get("version", 0)), "map_version": str(gd.file(ContinentData.DATA_FILE).get("map_version", ""))})
-	_menu.saves = _save_rows()
-	_menu.set_busy(false, (tr("Saved as \"%s\" (file %s.json).") % [str(_save_target.get("name", "")), slot]) if err == OK else tr("The save failed (error %d): is the disk full?") % err)
+		if meta_err != OK:
+			msg = tr("Saved as \"%s\" (file %s.json), but save details could not be updated.") % [display_name, slot]
+		else:
+			msg = tr("Saved as \"%s\" (file %s.json).") % [display_name, slot]
+	else:
+		msg = tr("The save failed (error %d): is the disk full?") % err
 	_save_target = {}
+	if is_autosave and not _menu.visible:
+		if err != OK:
+			_toast_or_note(tr("Autosave failed (error %d).") % err)
+	else:
+		_menu.set_busy(false, msg)
 	if _quit_after_save:
+		var qm: String = _quit_mode
 		_quit_after_save = false
-		if err == OK:
+		_quit_mode = ""
+		if qm == "autosave_and_quit":
 			get_tree().quit()
+		elif err == OK:
+			get_tree().quit()
+
+
+## Off-thread `old.shutdown()` teardown (ADR-0006 D6, ADR-0011 §6.4): tracks pending worker handles
+## and reaps completed threads periodically in `_process()` and on close/predelete.
+func _shutdown_session_async(old: GameSession) -> void:
+	if old == null:
+		return
+	var job := BackgroundCall.new()
+	job.start(func() -> bool:
+		old.shutdown()
+		return true)
+	_shutdown_jobs.append(job)
+
+
+func _reap_shutdown_jobs(wait_all: bool = false) -> void:
+	var keep: Array[BackgroundCall] = []
+	for j in _shutdown_jobs:
+		if j == null:
+			continue
+		if wait_all:
+			if j.is_running():
+				j.finish()
+		elif j.is_done():
+			j.finish()
+		elif j.is_running():
+			keep.append(j)
+	_shutdown_jobs = keep
+
+
+func _check_achievements() -> void:
+	if _achievements == null or session == null or _busy():
+		return
+	var fresh: Array = _achievements.check(session)
+	if not fresh.is_empty():
+		var names: PackedStringArray = PackedStringArray()
+		for a in fresh:
+			if a is Dictionary:
+				names.append(str((a as Dictionary).get("name", (a as Dictionary).get("id", ""))))
+		if not names.is_empty():
+			_toast_or_note(tr("Achievement earned: %s") % ", ".join(names))
 
 
 func _on_load_requested(slot: String) -> void:
@@ -3302,11 +3954,11 @@ func _on_load_done(out: Dictionary) -> void:
 	var old: GameSession = session
 	session = out.session
 	turn = TurnController.new(session)
-	if old != null:
-		old.shutdown()
+	_shutdown_session_async(old)
 	_seen_player = ""   # no baseline after a load: no change shows until the next End turn (hud.md Resource box)
-	if _pins != null:
-		_pins.from_save(_world_key(), out.get("frontend"))   # ADR-0007: the pins as they were saved
+	_autosave_seasons_since = 0
+	CharacterWindow.configure_talent_tiers(GameQuery.talent_tier_map(session))
+	_restore_frontend_block(_world_key(), out.get("frontend", null))   # ADR-0007 typed per-field restore
 	_win.close_panel()
 	_panel.close_panel()
 	_places.close_panel()
@@ -3318,6 +3970,17 @@ func _on_load_done(out: Dictionary) -> void:
 	_refresh()
 	if _needs_succession():
 		_open_full("succession")
+		return
+	if _is_ended_playthrough():
+		var ended_lines: Array = [tr("This life has ended — viewing chronicle and world in read-only mode. Open Game Menu for New Game or Load Game.")]
+		ended_lines.append_array(Array(out.get("lines", [])))
+		_centre_summary(tr("This life has ended"), ended_lines)
+		return
+	var gate_now: Dictionary = turn.gate()
+	if str(gate_now.get("blocker", "")) == "perk_pick":
+		var perk_lines: Array = [tr("Choose a Destiny Perk before continuing.")]
+		perk_lines.append_array(Array(out.get("lines", [])))
+		_centre_summary(tr("Destiny Perk waiting"), perk_lines)
 		return
 	_centre_summary(tr("Game loaded"), Array(out.get("lines", [])))
 
@@ -3339,9 +4002,11 @@ func _on_start_new_game_done(out: Dictionary) -> void:
 	var old: GameSession = session
 	session = out.session
 	turn = TurnController.new(session)
-	if old != null:
-		old.shutdown()
+	_shutdown_session_async(old)
 	_seen_player = ""
+	_clear_frontend_life_flags()
+	_autosave_seasons_since = 0
+	CharacterWindow.configure_talent_tiers(GameQuery.talent_tier_map(session))
 	_win.close_panel()
 	_panel.close_panel()
 	_places.close_panel()
@@ -3356,9 +4021,21 @@ func _on_start_new_game_done(out: Dictionary) -> void:
 
 func _on_quit_requested(save_first: bool) -> void:
 	if save_first:
+		if _busy():
+			_menu.show_status(tr("Not while the season resolves."))
+			return
+		if _is_ended_playthrough():
+			_menu.show_status(tr("This life has ended; saving is disabled in read-only mode."))
+			return
+		var existing: PackedStringArray = SaveStore.new(_saves_dir()).list_slots()
+		var target_slot: String = disambiguate_slot(_menu.default_name, existing)
 		_quit_after_save = true
-		_on_save_requested(_menu.default_name, GameMenu.slot_name(_menu.default_name))
+		_quit_mode = "save_and_quit"
+		_on_save_requested(_menu.default_name, target_slot)
 	else:
+		if _autosave_on_quit_enabled() and not _is_test_run() and session != null and not _busy() and not _is_ended_playthrough():
+			if _start_rolling_autosave(true):
+				return
 		get_tree().quit()
 
 
@@ -3602,9 +4279,33 @@ func _notification(what: int) -> void:
 		_layout_bottom_toolbar.call_deferred()
 	elif what == NOTIFICATION_PREDELETE or what == NOTIFICATION_WM_CLOSE_REQUEST:
 		if _job.is_running():
-			_job.finish()
+			var finished_out: Variant = _job.finish()
+			if finished_out is Dictionary:
+				var stray: Variant = (finished_out as Dictionary).get("session", null)
+				if stray is GameSession and stray != session:
+					(stray as GameSession).shutdown()
+		_reap_shutdown_jobs(true)
 		if session != null:
 			session.shutdown()
+		if what == NOTIFICATION_PREDELETE:
+			_free_unparented_member_nodes()
+
+
+func _free_unparented_member_nodes() -> void:
+	if _dao_do_screen != null and is_instance_valid(_dao_do_screen):
+		for dnode in [_dao_do_screen._minimap, _dao_do_screen._canvas, _dao_do_screen._card, _dao_do_screen._card_box]:
+			if dnode != null and is_instance_valid(dnode) and (dnode as Node).get_parent() == null:
+				(dnode as Node).free()
+	for n in [
+		_map, _loading, _loading_label, _alerts, _z1, _z1_boxes, _strip, _cartouche, _season_icon,
+		_alert_row, _z3, _z4, _z5, _mode_legend, _stones, _box_life, _box_cult, _box_power,
+		_box_renown, _box_sect, _season, _focus, _zoom_button, _comparison, _end_turn, _turn_note,
+		_sheet_button, _portrait, _panel, _province, _fight, _people_list, _places, _win, _menu,
+		_full, _dao_do_screen, _tribulation_screen, _succession_screen, _menu_dim, _borders_button,
+		_outliner, _tips, _centre, _dim,
+	]:
+		if n != null and is_instance_valid(n) and (n as Node).get_parent() == null:
+			(n as Node).free()
 
 
 # --- Demo run for screenshots ----------------------------------------------------------------------------------------
@@ -4298,13 +4999,21 @@ func _open_full_fixture(kind: String, v: Dictionary) -> void:
 	_set_zones_shown(false)
 
 
-## True when this Continue playthrough is awaiting succession (ADR-0006: reads via GameQuery only).
+## True when this Continue playthrough is awaiting succession (ADR-0006: reads via GameQuery only;
+## ADR-0011 §5.3: strictly KarmicRules.STATUS_SUCCESSION, no stale "awaiting_succession" alias).
 func _needs_succession() -> bool:
 	if session == null or _busy():
 		return false
 	var meta: Dictionary = GameQuery.playthrough_meta(session)
-	var st: String = str(meta.get("playthrough_status", ""))
-	return st == KarmicRules.STATUS_SUCCESSION or st == "awaiting_succession"
+	return str(meta.get("playthrough_status", "")) == KarmicRules.STATUS_SUCCESSION
+
+
+## True when the active playthrough is in `"ended"` read-only mode (ADR-0011 §5.3).
+func _is_ended_playthrough() -> bool:
+	if session == null or _busy():
+		return false
+	var meta: Dictionary = GameQuery.playthrough_meta(session)
+	return str(meta.get("playthrough_status", "")) == KarmicRules.STATUS_ENDED
 
 
 ## Builds the read-only TribulationScreen snapshot for [param subject] ("confirm" or "result").

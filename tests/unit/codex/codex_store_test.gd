@@ -1,10 +1,88 @@
 extends DaoTestSuite
-## CodexStore unit tests: in-memory isolation, atomic JSON persistence, monotonic
-## level promotion, save-rollback independence (AC-CK-15), corruption backup +
-## single notice (AC-CK-16), and playthrough death lookup (Rule 11).
+## CodexStore unit tests: in-memory isolation, Windows-safe `<dst>.swap` atomic persistence,
+## fault injection (AC-SL-04), orphan `.swap` recovery, monotonic level promotion, save-rollback
+## independence (AC-CK-15), `<dst>.corrupt.<ts>.bak` quarantine + collision + single notice
+## (AC-CK-16, AC-SL-25a), directory-path refusal guard, and playthrough death lookup (Rule 11).
+
+const _AtomicFileStore := preload("res://src/core/save/atomic_file_store.gd")
 
 var _tmp_dir: String = ""
 var _seq: int = 0
+
+
+class CodexFaultWriteHandle extends RefCounted:
+	var inner: FileAccess
+	var fail_store: bool = false
+	var post_flush_err: int = OK
+	var _err: int = OK
+
+
+	func _init(f: FileAccess, p_fail_store: bool = false, p_post_flush_err: int = OK) -> void:
+		inner = f
+		fail_store = p_fail_store
+		post_flush_err = p_post_flush_err
+
+
+	func store_string(s: String) -> bool:
+		if fail_store:
+			_err = ERR_FILE_CANT_WRITE
+			return false
+		return inner.store_string(s)
+
+
+	func flush() -> void:
+		inner.flush()
+		if post_flush_err != OK:
+			_err = post_flush_err
+
+
+	func get_error() -> int:
+		return _err if _err != OK else inner.get_error()
+
+
+	func close() -> void:
+		inner.close()
+
+
+class CodexFaultOps extends _AtomicFileStore.DefaultFileOps:
+	var fail_store_string: bool = false
+	var post_flush_error: int = OK
+	var fail_remove_swap: bool = false
+	var fail_rename_dst_to_swap: bool = false
+	var fail_rename_tmp_to_dst: bool = false
+	var fail_rename_swap_to_dst: bool = false
+	var fixed_unix_time: int = 0
+
+
+	func open_write(abs_path: String) -> Variant:
+		var real: FileAccess = FileAccess.open(abs_path, FileAccess.WRITE)
+		if real == null:
+			return null
+		if (fail_store_string or post_flush_error != OK) and abs_path.ends_with(".tmp"):
+			return CodexFaultWriteHandle.new(real, fail_store_string, post_flush_error)
+		return real
+
+
+	func remove(abs_path: String) -> int:
+		if fail_remove_swap and abs_path.ends_with(".swap"):
+			return ERR_FILE_CANT_WRITE
+		return super.remove(abs_path)
+
+
+	func rename(abs_from: String, abs_to: String) -> int:
+		if fail_rename_dst_to_swap and abs_to.ends_with(".swap"):
+			return ERR_FILE_CANT_WRITE
+		if fail_rename_tmp_to_dst and abs_from.ends_with(".tmp"):
+			return ERR_FILE_CANT_WRITE
+		if fail_rename_swap_to_dst and abs_from.ends_with(".swap"):
+			return ERR_FILE_CANT_WRITE
+		return super.rename(abs_from, abs_to)
+
+
+	func unix_time() -> int:
+		if fixed_unix_time > 0:
+			return fixed_unix_time
+		return super.unix_time()
 
 
 func before_test() -> void:
@@ -16,12 +94,18 @@ func before_test() -> void:
 func after_test() -> void:
 	if _tmp_dir == "":
 		return
-	var abs_dir: String = ProjectSettings.globalize_path(_tmp_dir)
-	if DirAccess.dir_exists_absolute(abs_dir):
-		for f in DirAccess.get_files_at(abs_dir):
-			DirAccess.remove_absolute(abs_dir.path_join(f))
-		DirAccess.remove_absolute(abs_dir)
+	_remove_tree(ProjectSettings.globalize_path(_tmp_dir))
 	_tmp_dir = ""
+
+
+static func _remove_tree(abs_dir: String) -> void:
+	if not DirAccess.dir_exists_absolute(abs_dir):
+		return
+	for sub in DirAccess.get_directories_at(abs_dir):
+		_remove_tree(abs_dir.path_join(sub))
+	for f in DirAccess.get_files_at(abs_dir):
+		DirAccess.remove_absolute(abs_dir.path_join(f))
+	DirAccess.remove_absolute(abs_dir)
 
 
 func _tmp_file(name: String) -> String:
@@ -74,6 +158,7 @@ func test_atomic_persistence_round_trip_and_overwrite() -> void:
 
 	assert_true(FileAccess.file_exists(path), "codex file written")
 	assert_false(FileAccess.file_exists(path + ".tmp"), "atomic tmp file cleaned up")
+	assert_false(FileAccess.file_exists(path + ".swap"), "transient swap file cleaned up")
 
 	var reloaded := CodexStore.new(path)
 	assert_eq(reloaded.level_of("recipes", "tu_khi_dan"), CodexStore.LEVEL_KNOWN, "known entry persisted")
@@ -88,24 +173,21 @@ func test_atomic_persistence_round_trip_and_overwrite() -> void:
 func test_ac_ck_15_codex_survives_loading_older_save_snapshot() -> void:
 	var path: String = _tmp_file("codex_ac15.json")
 	var store := CodexStore.new(path)
-	# Write 7 entries before making a save snapshot.
 	for i in 7:
 		store.promote("herbs", "herb_%d" % i, CodexStore.LEVEL_KNOWN, {"year": 1200 + i, "life": "Lâm"})
 	assert_eq(store.total_entries(), 7, "7 entries at save time")
 	var save_snapshot := {"year": 1206, "k_new_this_life": 7}
 
-	# Write 3 more entries after the save.
 	for j in 3:
 		store.promote("recipes", "recipe_%d" % j, CodexStore.LEVEL_KNOWN, {"year": 1207 + j, "life": "Lâm"})
 	assert_eq(store.total_entries(), 10, "10 entries after post-save discoveries")
 
-	# Simulate loading the earlier save (Codex loads from profile path, never rolled back).
 	var after_load := CodexStore.new(path)
 	assert_eq(int(save_snapshot.k_new_this_life), 7, "save counter stays at saved value")
 	assert_eq(after_load.total_entries(), 10, "AC-CK-15: Codex still holds all 10 entries after loading earlier save")
 
 
-func test_ac_ck_16_corrupt_json_starts_empty_backs_up_and_notices_once() -> void:
+func test_ac_ck_16_corrupt_json_quarantines_to_corrupt_ts_bak_and_survives_subsequent_saves() -> void:
 	var path: String = _tmp_file("codex_corrupt.json")
 	var bad_bytes := "{not valid json!!!"
 	var f := FileAccess.open(path, FileAccess.WRITE)
@@ -113,10 +195,12 @@ func test_ac_ck_16_corrupt_json_starts_empty_backs_up_and_notices_once() -> void
 	f.store_string(bad_bytes)
 	f.close()
 
-	var store := CodexStore.new(path)
+	var ops := CodexFaultOps.new()
+	ops.fixed_unix_time = 1795880000
+	var store := CodexStore.new(path, ops)
 	assert_eq(store.total_entries(), 0, "AC-CK-16: starts with empty Codex books")
 	assert_eq(store.lives.size(), 0, "AC-CK-16: starts with empty Lives")
-	assert_true(store.backup_path != "", "AC-CK-16: backup path recorded")
+	assert_eq(store.backup_path, path + ".corrupt.1795880000.bak", "uses <dst>.corrupt.<ts>.bak suffix")
 	assert_true(FileAccess.file_exists(store.backup_path), "AC-CK-16: backup file exists on disk")
 
 	var bf := FileAccess.open(store.backup_path, FileAccess.READ)
@@ -128,19 +212,111 @@ func test_ac_ck_16_corrupt_json_starts_empty_backs_up_and_notices_once() -> void
 	assert_true(first_notice != "", "AC-CK-16: emits one notice")
 	assert_eq(store.take_notice(), "", "AC-CK-16: notice only shown once")
 
-	# Subsequent writes succeed cleanly on top of the recovered store.
+	# Restarting while only .corrupt.<ts>.bak exists NEVER auto-recovers the corrupt backup
+	var fresh_restart := CodexStore.new(path, ops)
+	assert_eq(fresh_restart.total_entries(), 0, "never auto-recovers .corrupt.<ts>.bak")
+	assert_eq(fresh_restart.take_notice(), "", "no spurious notice on clean restart")
+
+	# Subsequent saves succeed and NEVER delete .corrupt.<ts>.bak
 	var r: Dictionary = store.promote("recipes", "tu_khi_dan", CodexStore.LEVEL_KNOWN, {"year": 1200, "life": "Lâm"})
 	assert_true(bool(r.saved), "new entries save cleanly after recovery")
+	assert_true(FileAccess.file_exists(store.backup_path), "subsequent save preserves .corrupt.<ts>.bak")
 
 
-func test_ac_ck_16_invalid_schema_json_also_quarantined() -> void:
+func test_ac_sl_25a_quarantine_collision_disambiguator_and_nested_schema_validation() -> void:
 	var path: String = _tmp_file("codex_bad_schema.json")
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	f.store_string("[1, 2, 3]")
-	f.close()
+	var ops := CodexFaultOps.new()
+	ops.fixed_unix_time = 1795880111
 
-	var store := CodexStore.new(path)
-	assert_eq(store.total_entries(), 0, "non-object JSON resets to empty Codex")
-	assert_true(store.backup_path != "" and FileAccess.file_exists(store.backup_path), "bad schema file backed up")
-	assert_true(store.take_notice() != "", "notice emitted once for bad schema")
-	assert_eq(store.take_notice(), "", "notice cleared after read")
+	var invalid_payloads := [
+		"[1, 2, 3]",
+		"{\"schema_version\":\"bad\",\"books\":{},\"lives\":[]}",
+		"{\"schema_version\":2,\"books\":{},\"lives\":[]}",
+		"{\"schema_version\":1.5,\"books\":{},\"lives\":[]}",
+		"{\"schema_version\":1,\"books\":{\"recipes\":{\"a\":123}},\"lives\":[]}",
+		"{\"schema_version\":1,\"books\":{},\"lives\":[\"bad\"]}",
+	]
+	var expected_suffixes := [
+		".corrupt.1795880111.bak",
+		".corrupt.1795880111.1.bak",
+		".corrupt.1795880111.2.bak",
+		".corrupt.1795880111.3.bak",
+		".corrupt.1795880111.4.bak",
+		".corrupt.1795880111.5.bak",
+	]
+	for i in invalid_payloads.size():
+		var f := FileAccess.open(path, FileAccess.WRITE)
+		f.store_string(str(invalid_payloads[i]))
+		f.close()
+		var store := CodexStore.new(path, ops)
+		assert_eq(store.total_entries(), 0, "invalid payload %d resets empty" % i)
+		assert_eq(store.backup_path, path + str(expected_suffixes[i]), "collision disambiguator %d" % i)
+		assert_true(FileAccess.file_exists(store.backup_path), "quarantined file %d exists" % i)
+		assert_true(store.take_notice() != "", "notice emitted for payload %d" % i)
+		assert_eq(store.take_notice(), "", "notice drained for payload %d" % i)
+
+
+func test_ac_sl_04_fault_injection_and_orphan_swap_recovery() -> void:
+	var path: String = _tmp_file("codex_fault.json")
+	var seed := CodexStore.new(path)
+	seed.promote("recipes", "tu_khi_dan", CodexStore.LEVEL_KNOWN, {"year": 1201, "life": "Lâm"})
+	var abs_dst: String = ProjectSettings.globalize_path(path)
+	var abs_tmp: String = abs_dst + ".tmp"
+	var abs_swap: String = abs_dst + ".swap"
+
+	# Step 2: post-flush get_error fails -> dst intact, .tmp removed
+	var ops2 := CodexFaultOps.new()
+	ops2.post_flush_error = ERR_FILE_CANT_WRITE
+	var s2 := CodexStore.new(path, ops2)
+	assert_false(bool(s2.promote("herbs", "h1", CodexStore.LEVEL_SEEN).saved), "Step 2 error returns saved=false")
+	assert_false(FileAccess.file_exists(abs_tmp), "Step 2 cleans up .tmp")
+	assert_eq(CodexStore.new(path).total_entries(), 1, "committed codex untouched")
+
+	# Step 3: stale .swap remove fails -> aborts cleanly
+	var sf := FileAccess.open(abs_swap, FileAccess.WRITE)
+	sf.store_string("{}")
+	sf.close()
+	var ops3 := CodexFaultOps.new()
+	ops3.fail_remove_swap = true
+	var s3 := CodexStore.new(path, ops3)
+	assert_false(bool(s3.promote("herbs", "h2", CodexStore.LEVEL_SEEN).saved), "Step 3 stale swap fail aborts")
+	assert_false(FileAccess.file_exists(abs_tmp), "Step 3 removes .tmp")
+	assert_eq(CodexStore.new(path).total_entries(), 1, "dst still intact")
+	DirAccess.remove_absolute(abs_swap)
+
+	# Step 3: dst->swap rename fails -> aborts cleanly
+	var ops3b := CodexFaultOps.new()
+	ops3b.fail_rename_dst_to_swap = true
+	var s3b := CodexStore.new(path, ops3b)
+	assert_false(bool(s3b.promote("herbs", "h3", CodexStore.LEVEL_SEEN).saved), "Step 3 dst->swap fail aborts")
+	assert_false(FileAccess.file_exists(abs_tmp), "Step 3b removes .tmp")
+	assert_eq(CodexStore.new(path).total_entries(), 1, "dst still intact")
+
+	# Step 4: tmp->dst fails AND restore swap->dst fails -> zero double-deletion, orphan .swap recovers on load
+	var ops4 := CodexFaultOps.new()
+	ops4.fail_rename_tmp_to_dst = true
+	ops4.fail_rename_swap_to_dst = true
+	var s4 := CodexStore.new(path, ops4)
+	assert_false(bool(s4.promote("herbs", "h4", CodexStore.LEVEL_SEEN).saved), "Step 4 fail returns saved=false")
+	assert_false(FileAccess.file_exists(abs_dst), "dst absent")
+	assert_true(FileAccess.file_exists(abs_swap), "prior committed codex preserved in .swap")
+	assert_true(FileAccess.file_exists(abs_tmp), "staged .tmp NOT deleted after dst->swap")
+
+	var recovered := CodexStore.new(path)
+	assert_eq(recovered.level_of("recipes", "tu_khi_dan"), CodexStore.LEVEL_KNOWN, "orphan .swap recovered cleanly")
+	assert_eq(recovered.take_notice(), "", "clean orphan .swap recovery sets no corruption notice")
+	assert_true(FileAccess.file_exists(abs_dst), "dst restored on disk from .swap")
+
+
+func test_directory_path_refusal_guard() -> void:
+	var dir_path: String = _tmp_file("codex_is_dir")
+	var abs_dir: String = ProjectSettings.globalize_path(dir_path)
+	DirAccess.make_dir_recursive_absolute(abs_dir)
+
+	var store := CodexStore.new(dir_path)
+	assert_eq(store.total_entries(), 0, "directory path loads empty")
+	assert_eq(store.backup_path, "", "directory is never quarantined")
+	assert_true(store.take_notice() != "", "emits non-destructive directory notice")
+	assert_eq(store.take_notice(), "", "directory notice drained once")
+	assert_false(store.save(), "save refuses directory path")
+	assert_true(DirAccess.dir_exists_absolute(abs_dir), "directory remains completely untouched")

@@ -176,7 +176,7 @@ func _set_up_layout() -> void:
 			var words: String = str(nd.get("name", ""))
 			for m in Array(nd.get("mods", [])):
 				words += " " + str(m.get("stat", "")).replace("_", " ")
-			_names[int(id)] = WorldDB.fold(words)
+			_names[int(id)] = TextNorm.fold(words)
 	_canvas.hovered.connect(_on_hover)
 	_canvas.selected.connect(_on_click)
 	_canvas.gui_input.connect(_canvas_keys)
@@ -627,7 +627,7 @@ func _area_words(area: String) -> String:
 
 
 func _on_search(text: String) -> void:
-	var q: String = WorldDB.fold(text.strip_edges())
+	var q: String = TextNorm.fold(text.strip_edges())
 	_matches = []
 	if q.length() >= 2:
 		for id in _names:

@@ -223,7 +223,7 @@ func _build() -> void:
 	_count.accessibility_live = AccessibilityServer.LIVE_POLITE
 	header.add_child(_count)
 	var rows: Array = Array(v.get("rows", []))
-	var q: String = WorldDB.fold(_search.text.strip_edges())
+	var q: String = TextNorm.fold(_search.text.strip_edges())
 	var g: VBoxContainer = Illustrated.ground(body, 6 if compact else 8)
 	if q == "" and rows.size() >= 3 and not compact:   # 1280x720: the table first; the top three still head it
 		_podium(g, rows.slice(0, 3))
@@ -231,7 +231,7 @@ func _build() -> void:
 	_into.add_theme_constant_override("separation", 3 if compact else 5)
 	_column_head()
 	if q != "":
-		var hits: Array = rows.filter(func(r): return WorldDB.fold(str(r.name)).contains(q))
+		var hits: Array = rows.filter(func(r): return TextNorm.fold(str(r.name)).contains(q))
 		_count.text = tr("%d matches") % hits.size()
 		for r in hits:
 			_row(r)

@@ -44,8 +44,7 @@ const PORTRAIT_H_FULL := 295.0
 const PORTRAIT_H_MID := 236.0
 const PORTRAIT_H_COMPACT := 114.0
 
-static var _talent_tier_cache: Dictionary = {}   # trait id -> {tier_name_lower -> tier int}
-static var _talent_tier_loaded: bool = false
+static var _talent_tier_cache: Dictionary = {}   # trait id -> {tier_name_lower -> tier int} (injected via GameQuery/GameData)
 static var _icon_fallback_cache: Dictionary = {} # path -> Texture2D (or null) for disk-loaded icons
 
 ## The lifespan share left under which the age line warns (hud.md lifespan_warn_share).
@@ -1561,40 +1560,22 @@ func _build_traits(v: Dictionary, parent: Control) -> void:
 		flow.add_child(_trait_chip(t, 36.0 if compact else (38.0 if mid_h else 44.0)))
 
 
-## Loads talent tier_names from assets/data/traits.json once so tiered talents without an explicit "tier" key still resolve.
-static func _ensure_talent_tiers() -> void:
-	if _talent_tier_loaded:
-		return
-	_talent_tier_loaded = true
-	if not FileAccess.file_exists("res://assets/data/traits.json"):
-		return
-	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/data/traits.json"))
-	if not (raw is Dictionary):
-		return
-	for rec in Array((raw as Dictionary).get("talent", [])):
-		if not (rec is Dictionary):
-			continue
-		var tid: String = str(rec.get("id", ""))
-		if tid == "":
-			continue
-		var by_name: Dictionary = {}
-		var tnames: Array = Array(rec.get("tier_names", []))
-		for i in tnames.size():
-			by_name[str(tnames[i]).to_lower()] = i + 1
-		var tnames_vi: Array = Array(rec.get("tier_names_vi", []))
-		for i in tnames_vi.size():
-			by_name[str(tnames_vi[i]).to_lower()] = i + 1
-		_talent_tier_cache[tid] = by_name
+## Injects a precomputed talent tier-name lookup map ({trait_id: {tier_name_lower: tier_int}}) from
+## [method GameQuery.talent_tier_map] / [method GameQuery.talent_tier_map_from_data] (ADR-0012: zero
+## direct FileAccess reads of res://assets/data/*.json in UI code).
+static func configure_talent_tiers(tier_map: Dictionary) -> void:
+	_talent_tier_cache = tier_map.duplicate(true)
 
 
 ## Resolves the 1-based tier rank of a trait row [param t] (0 when untiered).
+## Prefers the explicit [code]tier[/code] field supplied by [method GameQuery.traits_view], falling
+## back to the injected [member _talent_tier_cache] if a synthetic row omitted [code]tier[/code].
 static func trait_tier(t: Dictionary) -> int:
 	var explicit: int = int(t.get("tier", 0))
 	if explicit > 0:
 		return explicit
 	if str(t.get("group", "")) != "talent":
 		return 0
-	_ensure_talent_tiers()
 	var tid: String = str(t.get("id", ""))
 	var by_name: Dictionary = _talent_tier_cache.get(tid, {})
 	if by_name.is_empty():

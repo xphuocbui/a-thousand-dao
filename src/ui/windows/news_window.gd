@@ -198,7 +198,7 @@ func _build_chronicles_section(parent: Control, annals_list: Array) -> void:
 			"summary": text,
 		})
 		box.add_child(card)
-		_rows.append([card, WorldDB.fold(cid + " " + title + " " + text)])
+		_rows.append([card, TextNorm.fold(cid + " " + title + " " + text)])
 
 
 func _build_news_section(parent: Control, news_list: Array) -> void:
@@ -272,7 +272,7 @@ func _build_news_section(parent: Control, news_list: Array) -> void:
 			"summary": text,
 		})
 		box.add_child(card)
-		_rows.append([card, WorldDB.fold(text + " " + narration + " " + tag_txt)])
+		_rows.append([card, TextNorm.fold(text + " " + narration + " " + tag_txt)])
 
 
 ## Defensive filter: never show hidden/secret chronicle records even if passed in a malformed view.
@@ -299,7 +299,7 @@ static func _season_name(season_idx: int) -> String:
 
 
 func _on_search(text: String) -> void:
-	var q: String = WorldDB.fold(text.strip_edges())
+	var q: String = TextNorm.fold(text.strip_edges())
 	var hit: int = 0
 	for r in _rows:
 		var ctrl: Control = r[0] as Control

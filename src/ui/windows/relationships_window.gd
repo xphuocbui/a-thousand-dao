@@ -179,7 +179,7 @@ func _sorter(group: String) -> Callable:
 		"strength":
 			return func(a, b): return int(a.get("strength", a.get("attitude", 0))) > int(b.get("strength", b.get("attitude", 0)))
 		"name":
-			return func(a, b): return WorldDB.fold(str(a.get("partner", a.get("name", "")))) < WorldDB.fold(str(b.get("partner", b.get("name", ""))))
+			return func(a, b): return TextNorm.fold(str(a.get("partner", a.get("name", "")))) < TextNorm.fold(str(b.get("partner", b.get("name", ""))))
 		"realm":
 			return func(a, b): return str(a.get("realm", "")) < str(b.get("realm", ""))
 	# kind (default): feuds toward the player first among feuds; then by the first kind's name
@@ -332,14 +332,14 @@ func _tie_row(t: Dictionary, parent: Control) -> void:
 		tip_lines.append(tr("Refusing it is a slight: friend −%d, or enmity +%d. Paying %s linh thạch clears it.") % [int(fav.refuse_delta), int(fav.refuse_delta), HudReadouts.stones_text(float(fav.cost))])
 	card.accessibility_name = "%s, %s" % ["; ".join(spoken), str(t.partner)]
 	TooltipLayer.set_tip(card, {"id": pid, "title": str(t.partner), "fact": str(t.get("realm", "")), "lines": tip_lines})
-	_rows.append([card, WorldDB.fold(str(t.partner))])
+	_rows.append([card, TextNorm.fold(str(t.partner))])
 
 
 func _met_row(m: Dictionary, parent: Control) -> void:
 	var pid: String = str(m.id)
 	var card: PanelContainer = _card(parent, "Met_" + pid, pid, str(m.name), m, [], int(m.get("attitude", 0)), 42.0 if compact else 48.0)
 	card.accessibility_name = "%s, %s" % [str(m.name), str(m.get("realm", ""))]
-	_rows.append([card, WorldDB.fold(str(m.name))])
+	_rows.append([card, TextNorm.fold(str(m.name))])
 
 
 func _on_sort(i: int) -> void:
@@ -356,7 +356,7 @@ func _on_chip(on: bool, g: String) -> void:
 
 
 func _on_search(text: String) -> void:
-	var q: String = WorldDB.fold(text.strip_edges())
+	var q: String = TextNorm.fold(text.strip_edges())
 	var hit: int = 0
 	for r in _rows:
 		var m: bool = q == "" or str(r[1]).contains(q)

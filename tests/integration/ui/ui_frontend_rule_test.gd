@@ -6,7 +6,9 @@ extends DaoTestSuite
 
 const SESSION := "res://src/gameplay/session/game_session.gd"
 const UI_ROOT := "res://src/ui"
-const BANNED_NAMES := ["TerminalViews", "TerminalIO"]
+const GAMEPLAY_ROOT := "res://src/gameplay"
+const BANNED_NAMES := ["TerminalViews", "TerminalIO", "TerminalApp", "WorldDB"]
+const GAMEPLAY_BANNED_NAMES := ["TerminalViews", "TerminalIO", "TerminalApp", "terminal_main", "res://src/debug_terminal", "res://src/ui"]
 
 
 func test_the_frontend_names_only_allowlisted_session_members_and_no_terminal_code() -> void:
@@ -29,8 +31,23 @@ func test_the_frontend_names_only_allowlisted_session_members_and_no_terminal_co
 					hits.append("%s:%d session.%s" % [f, i + 1, m.get_string(1)])
 			for name in BANNED_NAMES:
 				if code.contains(name):
-					hits.append("%s:%d %s (debug terminal code)" % [f, i + 1, name])
+					hits.append("%s:%d %s (banned frontend reference)" % [f, i + 1, name])
 	assert_true(hits.is_empty(), "the frontend rule (ADR-0006) is broken; read through GameQuery / StateSnapshot / Advisor:\n" + "\n".join(hits))
+
+
+func test_gameplay_code_never_references_debug_terminal_or_ui() -> void:
+	var files: Array = []
+	_collect(GAMEPLAY_ROOT, files)
+	assert_true(files.size() > 20, "the scan found the gameplay code (%d files)" % files.size())
+	var hits: Array = []
+	for f in files:
+		var lines: PackedStringArray = FileAccess.get_file_as_string(f).split("\n")
+		for i in lines.size():
+			var code: String = lines[i].split("#")[0] if not lines[i].strip_edges().begins_with("##") else ""
+			for name in GAMEPLAY_BANNED_NAMES:
+				if code.contains(name):
+					hits.append("%s:%d %s (reverse layer reference)" % [f, i + 1, name])
+	assert_true(hits.is_empty(), "gameplay code (ADR-0006 Decision 4 / AC-GL-04) must never reference debug_terminal or ui:\n" + "\n".join(hits))
 
 
 ## The GameSession members a frontend may use: every func whose doc comment carries one of the three marks.

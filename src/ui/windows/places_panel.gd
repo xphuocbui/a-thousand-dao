@@ -972,7 +972,7 @@ func _matches_search(r: Dictionary, q_folded: String) -> bool:
 
 
 static func _fold_text(s: String) -> String:
-	return WorldDB.fold(s)
+	return TextNorm.fold(s)
 
 
 func _human_kind(kind: String) -> String:

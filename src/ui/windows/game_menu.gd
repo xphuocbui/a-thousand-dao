@@ -8,6 +8,8 @@ extends PanelContainer
 signal save_requested(name: String, overwrite_slot: String)
 ## Load save [param slot].
 signal load_requested(slot: String)
+## Delete save [param slot] (confirmed in-place by the player).
+signal delete_requested(slot: String)
 ## Quit the game; [param save_first] saves to the quick slot first.
 signal quit_requested(save_first: bool)
 ## Open the wiki.
@@ -45,6 +47,19 @@ var default_name: String = ""
 var footer_text: String = ""
 ## The world seed, for Copy seed (world-generation.md: the seed is shown and can be shared).
 var seed_text: String = ""
+## True when the active playthrough is in `"ended"` read-only mode (ADR-0011 §5.3): disables Save
+## and Save-and-quit while keeping New Game, Load Game, Settings, Wiki, and Resume inspectable.
+var read_only_ended: bool = false
+## Menu config from `ui_windows.json` `"menu"` (injected via [method configure], ADR-0012).
+var menu_cfg: Dictionary = {"banner": ""}
+## Saves config from `ui_windows.json` `"saves"` (injected via [method configure], ADR-0012).
+var saves_cfg: Dictionary = {
+	"dir": "user://saves",
+	"name_max": 48,
+	"autosave_interval_seasons": 4,
+	"autosave_slots": 3,
+	"autosave_on_quit": true,
+}
 
 var _page: String = "menu"
 var _title := Label.new()
@@ -56,7 +71,8 @@ var _footer := Label.new()
 var _status := Label.new()
 var _opener: Control = null
 var _busy: bool = false
-var _armed: String = ""          # "quit", or "overwrite:<slot>": the confirm-in-place row shown
+var _armed: String = ""          # "quit", "overwrite:<slot>", "load:<slot>", or "delete:<slot>"
+var _pending_save_name: String = ""
 var _name_field: LineEdit = null
 var _settings_only: bool = false  # in a fight or tribulation Esc opens settings only (hud.md Esc rules)
 var _copy := Button.new()
@@ -71,15 +87,17 @@ var _new_tribulation: bool = true
 var _new_origin: String = "tan_tu"
 var _new_name: String = "Lâm Phong"
 var _new_seed: String = ""
-static var _cfg_cache: Dictionary = {}
 
 
-# ui_windows.json "menu" (banner: the painting over the main page), read once.
-static func _menu_cfg() -> Dictionary:
-	if _cfg_cache.is_empty():
-		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/data/ui_windows.json"))
-		_cfg_cache = (d as Dictionary).get("menu", {"banner": ""}) if d is Dictionary else {"banner": ""}
-	return _cfg_cache
+## Injects the `menu` and `saves` config blocks from `GameData` (`ui_windows.json`, ADR-0012).
+## Standalone unit tests can omit this call and rely on [member menu_cfg] / [member saves_cfg] defaults.
+func configure(wcfg: Dictionary) -> void:
+	var m: Variant = wcfg.get("menu", null)
+	if m is Dictionary:
+		menu_cfg = (m as Dictionary).duplicate(true)
+	var s: Variant = wcfg.get("saves", null)
+	if s is Dictionary:
+		saves_cfg = (s as Dictionary).duplicate(true)
 
 
 func _init() -> void:
@@ -219,6 +237,7 @@ func open_menu(page: String = "menu", opener: Control = null, settings_only: boo
 	_status.text = ""
 	_status.visible = false
 	_armed = ""
+	_pending_save_name = ""
 	_settings_only = settings_only
 	visible = true
 	_apply_scrim()
@@ -229,8 +248,11 @@ func open_menu(page: String = "menu", opener: Control = null, settings_only: boo
 
 ## Shows [param page] ("menu", "save", "load", "settings").
 func show_page(page: String) -> void:
+	var prev: String = _page
 	_page = page if PAGES.has(page) else "menu"
-	_armed = "" if page != _page else _armed
+	if prev != _page:
+		_armed = ""
+		_pending_save_name = ""
 	_build()
 
 
@@ -246,6 +268,7 @@ func back_or_close() -> void:
 		return
 	if _armed != "":
 		_armed = ""
+		_pending_save_name = ""
 		_build()
 	elif _page != "menu" and not _settings_only:
 		show_page("menu")
@@ -329,7 +352,7 @@ func _build() -> void:
 	var g: VBoxContainer = Illustrated.ground(_body)
 	_ground = g
 	if _page == "menu" and not _settings_only:
-		var art: Texture2D = Illustrated.tex(str(_menu_cfg().get("banner", "")))
+		var art: Texture2D = Illustrated.tex(str(menu_cfg.get("banner", "")))
 		var bh: float = MENU_BANNER_HEIGHT_COMPACT if _layout_h <= COMPACT_HEIGHT else MENU_BANNER_HEIGHT
 		var hero: PanelContainer = Illustrated.framed(art, Vector2(0, bh), "")
 		hero.name = "Banner"
@@ -453,19 +476,31 @@ func _button(text: String, parent: Control, on: Callable, hint: String = "") -> 
 
 
 func _build_menu() -> void:
+	if read_only_ended:
+		var note := _line(tr("This life has ended — viewing chronicle and world in read-only mode."))
+		note.name = "EndedReadOnlyNote"
+		note.theme_type_variation = &"RowLabel"
 	_button(tr("Resume"), _box, close_menu, "Esc").name = "Resume"
-	_button(tr("Save game"), _box, show_page.bind("save"), "Ctrl+S").name = "Save"
+	var save_btn := _button(tr("Save game"), _box, show_page.bind("save"), "Ctrl+S")
+	save_btn.name = "Save"
+	if read_only_ended:
+		save_btn.disabled = true
+		TooltipLayer.set_tip(save_btn, tr("This life has ended; saving is disabled in read-only mode."))
 	_button(tr("Load game"), _box, show_page.bind("load"), "Ctrl+L").name = "Load"
 	_button(tr("Settings"), _box, show_page.bind("settings")).name = "Settings"
 	_button(tr("Wiki"), _box, func(): wiki_requested.emit(), "F1").name = "Wiki"
 	if _armed == "quit":
 		var ask := Label.new()
-		ask.text = tr("Quit? Progress since your last save is lost.")
+		ask.text = tr("Quit to desktop?") if read_only_ended else tr("Quit? Progress since your last save is lost.")
 		ask.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_box.add_child(ask)
 		var row := HBoxContainer.new()
 		_box.add_child(row)
-		_button(tr("Save and quit"), row, func(): quit_requested.emit(true)).name = "SaveAndQuit"
+		var sq_btn := _button(tr("Save and quit"), row, func(): quit_requested.emit(true))
+		sq_btn.name = "SaveAndQuit"
+		if read_only_ended:
+			sq_btn.disabled = true
+			TooltipLayer.set_tip(sq_btn, tr("This life has ended; saving is disabled in read-only mode."))
 		_button(tr("Quit"), row, func(): quit_requested.emit(false)).name = "QuitNow"
 		var cancel := _button(tr("Cancel"), row, _disarm)
 		cancel.name = "CancelQuit"
@@ -621,84 +656,130 @@ func _emit_new_game() -> void:
 
 
 func _build_save() -> void:
+	if read_only_ended:
+		var ro_note := _line(tr("This life has ended; saving is disabled in read-only mode."))
+		ro_note.name = "SaveReadOnlyNote"
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	_box.add_child(row)
 	_name_field = LineEdit.new()
 	_name_field.name = "SaveName"
 	_name_field.text = default_name
-	_name_field.max_length = 48
+	_name_field.max_length = maxi(1, int(saves_cfg.get("name_max", 48)))
 	_name_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_name_field.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_name_field.accessibility_name = tr("Save name")
-	_name_field.editable = not _busy
+	_name_field.editable = (not _busy) and (not read_only_ended)
 	_name_field.text_submitted.connect(func(t: String): _save_as(t, ""))
 	row.add_child(_name_field)
 	var save_btn := _button(tr("Save"), row, func(): _save_as(_name_field.text, ""))
 	save_btn.name = "SaveNew"
+	save_btn.disabled = _busy or read_only_ended
 	save_btn.custom_minimum_size = Vector2(76, 34)
 	save_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if saves.is_empty():
 		_line(tr("No saves yet."))
 	for s in saves:
 		var slot: String = str(s.slot)
-		var r := _slot_card("SaveCard_" + slot)
+		var suffix: String = _safe_node_suffix(slot)
+		var r := _slot_card("SaveCard_" + suffix)
 		var col := VBoxContainer.new()
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		col.add_theme_constant_override("separation", 2)
 		r.add_child(col)
 		var l := Label.new()
-		l.text = _row_text(s)
+		var reason: String = str(s.get("reason", "")).strip_edges()
+		l.text = _row_text(s) + (("\n" + reason) if reason != "" else "")
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size = Vector2(260, 0)
+		l.custom_minimum_size = Vector2(220, 0)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.accessibility_name = _row_a11y_name(l.text, s)
 		col.add_child(l)
-		_add_mode_badge(col, s, slot)
+		_add_mode_badge(col, s, suffix)
 		if _armed == "overwrite:" + slot:
-			var ok_btn := _button(tr("Overwrite?"), r, func(): _save_as(str(s.get("name", slot)), slot))
+			var ow_name: String = _pending_save_name if _pending_save_name != "" else str(s.get("name", slot))
+			var ok_btn := _button(tr("Overwrite?"), r, func(): _save_as(ow_name, slot))
 			ok_btn.name = "ConfirmOverwrite"
+			ok_btn.disabled = _busy or read_only_ended
 			ok_btn.custom_minimum_size = Vector2(0, 34)
 			ok_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			var cancel_btn := _button(tr("Cancel"), r, _disarm)
+			cancel_btn.name = "CancelOverwrite"
 			cancel_btn.custom_minimum_size = Vector2(0, 34)
 			cancel_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		elif _armed == "delete:" + slot:
+			var del_ok := _button(tr("Delete?"), r, func(): _confirm_delete(slot))
+			del_ok.name = "ConfirmDelete"
+			del_ok.custom_minimum_size = Vector2(0, 34)
+			del_ok.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var del_cancel := _button(tr("Cancel"), r, _disarm)
+			del_cancel.name = "CancelDelete"
+			del_cancel.custom_minimum_size = Vector2(0, 34)
+			del_cancel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		else:
-			var ow_btn := _button(tr("Overwrite"), r, _arm.bind("overwrite:" + slot))
-			ow_btn.name = "Overwrite_" + slot
+			var ow_btn := _button(tr("Overwrite"), r, func():
+				_pending_save_name = ""
+				_arm("overwrite:" + slot))
+			ow_btn.name = "Overwrite_" + suffix
+			ow_btn.disabled = _busy or read_only_ended
 			ow_btn.custom_minimum_size = Vector2(0, 34)
 			ow_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var del_btn := _button(tr("Delete"), r, _arm.bind("delete:" + slot))
+			del_btn.name = "Delete_" + suffix
+			del_btn.custom_minimum_size = Vector2(0, 34)
+			del_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			del_btn.accessibility_name = tr("Delete %s") % str(s.get("name", slot))
 
 
 func _save_as(name: String, slot: String) -> void:
-	if _busy or name.strip_edges() == "":
+	if _busy or read_only_ended or name.strip_edges() == "":
 		return
-	var target: String = slot if slot != "" else slot_name(name)
-	if slot == "" and saves.any(func(x): return str(x.slot) == target):
-		# a new name whose file-safe slot already exists goes through the overwrite confirm (game-menu.md)
-		_armed = "overwrite:" + target
-		_build()
-		show_status(tr("A save file \"%s\" already exists: overwrite it?") % target)
+	var clean_name: String = name.strip_edges()
+	var target: String = slot if slot != "" else slot_name(clean_name)
+	if slot == "":
+		var matched_slot: String = _find_existing_slot_ci(target)
+		if matched_slot != "":
+			# a new name whose file-safe slot already exists (case-insensitively on Windows)
+			# goes through the overwrite confirm armed on the existing row's actual slot casing
+			_pending_save_name = clean_name
+			_armed = "overwrite:" + matched_slot
+			_build()
+			show_status(tr("A save file \"%s\" already exists: overwrite it?") % matched_slot)
+			return
+	_pending_save_name = ""
+	_armed = ""
+	save_requested.emit(clean_name, target)
+
+
+func _find_existing_slot_ci(target: String) -> String:
+	var needle: String = target.to_lower()
+	for x in saves:
+		if x is Dictionary:
+			var existing: String = str((x as Dictionary).get("slot", ""))
+			if existing != "" and existing.to_lower() == needle:
+				return existing
+	return ""
+
+
+func _confirm_delete(slot: String) -> void:
+	if _busy or slot == "":
 		return
 	_armed = ""
-	save_requested.emit(name.strip_edges(), target)
+	_pending_save_name = ""
+	delete_requested.emit(slot)
 
 
-## The file-safe slot for a save name: ASCII letters and digits kept (lower case), every other run of characters one
-## "_"; "save" when nothing is left. Two names can share a slot, so a new save checks for it first.
+## Canonical file-safe slot stem routed through [method TextNorm.safe_slot_stem] (ADR-0010, ADR-0011):
+## NFC + lowercase Vietnamese diacritic folding, ASCII control stripping, `<= 64` UTF-8 bytes,
+## Windows reserved DOS device-name prefixing, and `"save"` fallback when empty.
 static func slot_name(name: String) -> String:
-	var out: String = ""
-	var gap: bool = false
-	for ch in name.strip_edges().to_lower():
-		var code: int = ch.unicode_at(0)
-		if (code >= 97 and code <= 122) or (code >= 48 and code <= 57):
-			out += ch
-			gap = false
-		elif not gap and out != "":
-			out += "_"
-			gap = true
-	out = out.trim_suffix("_")
-	return out if out != "" else "save"
+	return TextNorm.safe_slot_stem(name)
+
+
+static func _safe_node_suffix(slot: String) -> String:
+	var clean: String = slot.replace(":", "_").replace("/", "_").replace("@", "_").replace(".", "_").replace("\"", "_").replace("%", "_")
+	return clean if clean != "" else "slot"
 
 
 func _build_load() -> void:
@@ -706,21 +787,23 @@ func _build_load() -> void:
 		_line(tr("No saves yet."))
 	for s in saves:
 		var slot: String = str(s.slot)
-		var r := _slot_card("LoadCard_" + slot)
+		var suffix: String = _safe_node_suffix(slot)
+		var r := _slot_card("LoadCard_" + suffix)
 		var col := VBoxContainer.new()
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		col.add_theme_constant_override("separation", 2)
 		r.add_child(col)
 		var l := Label.new()
-		l.text = _row_text(s) + ("" if bool(s.get("ok", true)) else "\n" + str(s.get("reason", "")))
+		var reason: String = str(s.get("reason", "")).strip_edges()
+		l.text = _row_text(s) + (("\n" + reason) if reason != "" else "")
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size = Vector2(260, 0)
+		l.custom_minimum_size = Vector2(220, 0)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		col.add_child(l)
-		_add_mode_badge(col, s, slot)
+		_add_mode_badge(col, s, suffix)
 		l.focus_mode = Control.FOCUS_ALL   # a greyed row stays reachable, its reason in its name
-		l.accessibility_name = l.text.replace("\n", ", ")
+		l.accessibility_name = _row_a11y_name(l.text, s)
 		if _armed == "load:" + slot:
 			var ask := _button(tr("Load? Unsaved progress is lost."), r, func(): load_requested.emit(slot))
 			ask.name = "ConfirmLoad"
@@ -730,13 +813,27 @@ func _build_load() -> void:
 			cancel_btn.name = "CancelLoad"
 			cancel_btn.custom_minimum_size = Vector2(0, 34)
 			cancel_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		elif _armed == "delete:" + slot:
+			var del_ok := _button(tr("Delete?"), r, func(): _confirm_delete(slot))
+			del_ok.name = "ConfirmDelete"
+			del_ok.custom_minimum_size = Vector2(0, 34)
+			del_ok.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var del_cancel := _button(tr("Cancel"), r, _disarm)
+			del_cancel.name = "CancelDelete"
+			del_cancel.custom_minimum_size = Vector2(0, 34)
+			del_cancel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		else:
 			var b := _button(tr("Load"), r, _arm.bind("load:" + slot))
-			b.name = "Load_" + slot
+			b.name = "Load_" + suffix
 			b.custom_minimum_size = Vector2(0, 34)
 			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			b.disabled = _busy or not bool(s.get("ok", true))
 			b.accessibility_name = tr("Load %s") % str(s.get("name", slot))
+			var del_btn := _button(tr("Delete"), r, _arm.bind("delete:" + slot))
+			del_btn.name = "Delete_" + suffix
+			del_btn.custom_minimum_size = Vector2(0, 34)
+			del_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			del_btn.accessibility_name = tr("Delete %s") % str(s.get("name", slot))
 
 
 func _slot_card(card_name: String) -> HBoxContainer:
@@ -752,13 +849,13 @@ func _slot_card(card_name: String) -> HBoxContainer:
 	return r
 
 
-func _add_mode_badge(parent: Control, s: Dictionary, slot: String) -> void:
+func _add_mode_badge(parent: Control, s: Dictionary, slot_suffix: String) -> void:
 	var badge: String = mode_badge(s)
 	if badge == "":
 		return
 	var mode: String = str(s.get("playthrough_mode", s.get("mode", "")))
 	var b := Label.new()
-	b.name = "ModeBadge_" + slot
+	b.name = "ModeBadge_" + slot_suffix
 	b.text = badge
 	b.theme_type_variation = &"RowLabel"
 	b.add_theme_color_override("font_color", Illustrated.GILT if mode == KarmicRules.MODE_CONTINUE else Illustrated.CINNABAR)
@@ -770,11 +867,21 @@ func _add_mode_badge(parent: Control, s: Dictionary, slot: String) -> void:
 
 
 func _row_text(s: Dictionary) -> String:
-	var badge: String = mode_badge(s)
 	var head: String = str(s.get("name", s.get("slot", "")))
-	if badge != "":
-		head += "  " + badge
-	return "%s\n%s · %s · %s" % [head, str(s.get("date", "")), str(s.get("realm", "")), str(s.get("time", ""))]
+	var parts: PackedStringArray = PackedStringArray()
+	for key in ["date", "realm", "time"]:
+		var val: String = str(s.get(key, "")).strip_edges()
+		if val != "":
+			parts.append(val)
+	if parts.is_empty():
+		return head
+	return "%s\n%s" % [head, " · ".join(parts)]
+
+
+func _row_a11y_name(label_text: String, s: Dictionary) -> String:
+	var badge: String = mode_badge(s)
+	var base: String = label_text.replace("\n", ", ")
+	return ("%s, %s" % [base, badge]) if badge != "" else base
 
 
 func _build_settings() -> void:
@@ -904,6 +1011,7 @@ func _arm(what: String) -> void:
 
 func _disarm() -> void:
 	_armed = ""
+	_pending_save_name = ""
 	_build()
 
 

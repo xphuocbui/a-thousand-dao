@@ -1,23 +1,45 @@
 class_name AchievementStore
 extends RefCounted
-## Earned thành tựu kept across lives. With an empty path it lives only in memory
-## (tests, or a run that should not touch the player's record).
+## Profile-level persistent JSON store for earned Thành Tựu (Achievements), kept across lives
+## and never rolled back by loading an older save. Design: design/gdd/achievements.md (Rule 9,
+## Formula F4) and ADR-0011 Sections 2 & 5.
+##
+## With an empty [member path] (the default), the store lives only in memory and performs zero
+## external I/O (tests, or a run that should not touch the player's record). When given a path
+## such as `"user://achievements.json"`, writes use the Windows-safe `<dst>.swap` backup-swap
+## protocol, orphan `.swap` files recover on load, and corrupt regular files quarantine to
+## `<dst>.corrupt.<ts>.bak` with a one-time notice drained via [method take_notice].
 ##
 ## Usage:
 ## [codeblock]
 ## var store := AchievementStore.new("user://achievements.json")   # loads if present
+## var notice: String = store.take_notice()
 ## store.earn("truc_co", {"life": "Lâm", "year": 312})
 ## store.save()
 ## [/codeblock]
+
+const _AtomicFileStore := preload("res://src/core/save/atomic_file_store.gd")
+const _DataRegistry := preload("res://src/core/data/data_registry.gd")
+
+const SCHEMA_VERSION: int = 1
 
 ## Path of the JSON file, or "" for memory only.
 var path: String = ""
 ## Achievement id -> {life, year, age}.
 var earned: Dictionary = {}
+## Profile-wide achievement metadata (e.g., `hoa_than_root_tiers`: sorted unique Array[int] in 1..5).
+var meta: Dictionary = {"hoa_than_root_tiers": []}
+## One-time player-facing notice set when a corrupt file is quarantined or path is a directory.
+var load_notice: String = ""
+## Path of the backup file created when a corrupt achievements file was quarantined ("" when none).
+var backup_path: String = ""
+
+var _file_ops: RefCounted = null
 
 
-func _init(file_path: String = "") -> void:
+func _init(file_path: String = "", file_ops: RefCounted = null) -> void:
 	path = file_path
+	_file_ops = file_ops
 	load_file()
 
 
@@ -26,29 +48,105 @@ func has(achievement_id: String) -> bool:
 	return earned.has(achievement_id)
 
 
-## Records an achievement (first earning wins).
+## Records an achievement (first earning wins, deep-copying [param info]).
 func earn(achievement_id: String, info: Dictionary) -> void:
 	if not earned.has(achievement_id):
-		earned[achievement_id] = info
+		earned[achievement_id] = info.duplicate(true)
 
 
-## Loads from [member path] (no-op in memory or when the file is missing).
+## Returns [member load_notice] and clears it so a quarantine/path warning shows only once.
+func take_notice() -> String:
+	var msg: String = load_notice
+	load_notice = ""
+	return msg
+
+
+## Loads from [member path] (resets in-memory state first; no-op I/O when [member path] is empty).
+## Refuses directory paths cleanly, recovers orphaned `<path>.swap` backups, and quarantines
+## corrupt or structurally invalid regular files to `<path>.corrupt.<ts>.bak` with a notice.
 func load_file() -> void:
-	if path == "" or not FileAccess.file_exists(path):
+	earned = {}
+	meta = {"hoa_than_root_tiers": []}
+	load_notice = ""
+	backup_path = ""
+	if path == "":
 		return
-	var f := FileAccess.open(path, FileAccess.READ)
-	if f == null:
+	var res: Dictionary = _AtomicFileStore.read_text(path, _file_ops)
+	var status: String = str(res.get("status", "missing"))
+	if status == "missing":
 		return
-	var d: Variant = JSON.parse_string(f.get_as_text())
-	if typeof(d) == TYPE_DICTIONARY:
-		earned = d.get("earned", {})
+	if status == "is_dir":
+		load_notice = "Achievements path '%s' is a directory; started with an empty Achievements record." % path
+		return
+	if status != "ok":
+		_quarantine_corrupt("could not be opened", str(res.get("path", "")))
+		return
+	var json := JSON.new()
+	if json.parse(str(res.get("text", ""))) != OK:
+		_quarantine_corrupt("was unreadable", str(res.get("path", "")))
+		return
+	if typeof(json.data) != TYPE_DICTIONARY or not _is_valid_payload(json.data):
+		_quarantine_corrupt("had invalid structure", str(res.get("path", "")))
+		return
+	var d: Dictionary = json.data
+	earned = Dictionary(d.get("earned", {})).duplicate(true)
+	var raw_meta: Dictionary = Dictionary(d.get("meta", {})).duplicate(true)
+	var tiers: Array[int] = []
+	var seen_tiers: Dictionary = {}
+	for t in Array(raw_meta.get("hoa_than_root_tiers", [])):
+		var ti: int = int(t)
+		if not seen_tiers.has(ti):
+			seen_tiers[ti] = true
+			tiers.append(ti)
+	tiers.sort()
+	raw_meta["hoa_than_root_tiers"] = tiers
+	meta = raw_meta
 
 
-## Writes to [member path]. Returns false on failure (or true in memory).
+## Writes to [member path] atomically via the Windows-safe `<dst>.swap` backup-swap protocol.
+## Returns false on failure (or true in memory mode without touching the filesystem).
 func save() -> bool:
 	if path == "":
 		return true
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f == null:
-		return false
-	return f.store_string(JSON.stringify({"schema_version": 1, "earned": earned}, "  "))
+	var payload: String = JSON.stringify({
+		"schema_version": SCHEMA_VERSION,
+		"earned": earned,
+		"meta": meta,
+	}, "  ")
+	return _AtomicFileStore.write_text(path, payload, _file_ops) == OK
+
+
+static func _is_valid_payload(d: Dictionary) -> bool:
+	if d.has("schema_version"):
+		if not _DataRegistry.is_json_int(d["schema_version"]) or int(d["schema_version"]) != SCHEMA_VERSION:
+			return false
+	if d.has("earned"):
+		if typeof(d["earned"]) != TYPE_DICTIONARY:
+			return false
+		for entry_val in Dictionary(d["earned"]).values():
+			if typeof(entry_val) != TYPE_DICTIONARY:
+				return false
+	if d.has("meta"):
+		if typeof(d["meta"]) != TYPE_DICTIONARY:
+			return false
+		var m: Dictionary = d["meta"]
+		if m.has("hoa_than_root_tiers"):
+			if typeof(m["hoa_than_root_tiers"]) != TYPE_ARRAY:
+				return false
+			for t in Array(m["hoa_than_root_tiers"]):
+				if not _DataRegistry.is_json_int(t):
+					return false
+				var ti: int = int(t)
+				if ti < 1 or ti > 5:
+					return false
+	return true
+
+
+func _quarantine_corrupt(reason: String, src_abs: String = "") -> void:
+	earned = {}
+	meta = {"hoa_than_root_tiers": []}
+	backup_path = _AtomicFileStore.quarantine_corrupt(path, src_abs, _file_ops)
+	if backup_path != "":
+		load_notice = "Achievements file %s; started with an empty Achievements record and saved a backup at %s." % [reason, backup_path]
+	else:
+		load_notice = "Achievements file %s; started with an empty Achievements record." % reason

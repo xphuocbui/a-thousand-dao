@@ -120,52 +120,148 @@ func run(threaded: bool) -> void:
 	ran = true
 
 
-## The run's results only, for a save (power-rankings.md rule 13, one season late, 2026-11-22: a batch waits a season
-## before it applies, so a save keeps the previous season's finished batch to apply at the end of the next one). Call
-## it only on a batch that has run. Holds no profiles: everything [method RatingService.apply_batch] reads, nothing
-## more. Inverse: [method from_results].
+## Parses a 64-bit integer from a strict signed decimal String, int, or exact IEEE-754 whole-number float
+## (ADR-0011 Section 4, ADR-0012). Returns {ok: bool, value: int}.
+static func _parse_int64(v: Variant) -> Dictionary:
+	var t: int = typeof(v)
+	if t == TYPE_INT:
+		return {"ok": true, "value": int(v)}
+	if t == TYPE_FLOAT:
+		if DataRegistry.is_json_int(v):
+			return {"ok": true, "value": int(v)}
+		return {"ok": false, "value": 0}
+	if t == TYPE_STRING:
+		var s: String = v
+		if s.is_empty() or not s.is_valid_int():
+			return {"ok": false, "value": 0}
+		var start: int = 1 if (s.unicode_at(0) == 45 or s.unicode_at(0) == 43) else 0
+		if start >= s.length():
+			return {"ok": false, "value": 0}
+		for i in range(start, s.length()):
+			var c: int = s.unicode_at(i)
+			if c < 48 or c > 57:
+				return {"ok": false, "value": 0}
+		var norm: String = s.substr(1) if s.unicode_at(0) == 43 else s
+		var neg: bool = norm.begins_with("-")
+		var digits: String = norm.substr(1) if neg else norm
+		while digits.length() > 1 and digits.unicode_at(0) == 48:
+			digits = digits.substr(1)
+		if digits.length() > 19:
+			return {"ok": false, "value": 0}
+		if digits.length() == 19:
+			var max_digits: String = "9223372036854775808" if neg else "9223372036854775807"
+			if digits > max_digits:
+				return {"ok": false, "value": 0}
+		var n: int = s.to_int()
+		var canonical: String = ("-" + digits) if (neg and digits != "0") else digits
+		if str(n) != canonical:
+			return {"ok": false, "value": 0}
+		return {"ok": true, "value": n}
+	return {"ok": false, "value": 0}
+
+
+## The run's results only, for a save (power-rankings.md rule 13; ADR-0011 Section 4: persists both
+## rating_pending and mid-season rating_current with 64-bit string seeds, holding no FighterProfiles).
+## Call only on a batch that has run. Inverse: [method from_results].
 func results_to_dict() -> Dictionary:
 	var ps: Array = []
 	for p in panels:
-		if not p.result.is_empty():
-			ps.append({"id": p.id, "realm": p.realm, "coarse": p.coarse, "sig": p.sig, "panels_before": p.panels_before,
-				"counts": p.counts.duplicate(), "result": p.result.duplicate(true)})
+		ps.append({"id": p.id, "realm": p.realm, "coarse": p.coarse, "warm": p.warm, "start_k": p.start_k,
+			"sig": p.sig, "panels_before": p.panels_before,
+			"counts": p.counts.duplicate(true), "result": p.result.duplicate(true)})
 	var fs: Array = []
 	for f in pairs:
-		if f.score >= 0.0:
-			fs.append([f.a, f.b, f.index, f.kind, f.score])
-	return {"game_seed": game_seed, "season": season, "budget": budget, "panel_budget": panel_budget, "waiting": waiting,
+		fs.append([f.a, f.b, f.index, f.kind, f.score, str(f.seed)])
+	return {"game_seed": str(game_seed), "season": season, "budget": budget, "panel_budget": panel_budget, "waiting": waiting,
 		"panel_fights": panel_fights, "pair_fights": pair_fights, "panels": ps, "pairs": fs}
 
 
+## Validates a serialized SeasonBatch results dictionary before deserializing (ADR-0011 Section 3).
+## Returns "" when valid, or an error description when malformed.
+static func validate_results(d: Variant) -> String:
+	if not (d is Dictionary):
+		return "SeasonBatch results must be a Dictionary."
+	var data: Dictionary = d
+	if data.has("game_seed") and not bool(_parse_int64(data["game_seed"]).ok):
+		return "SeasonBatch 'game_seed' must be a 64-bit integer string or exact JSON integer."
+	for k in ["season", "budget", "panel_budget", "waiting", "panel_fights", "pair_fights"]:
+		if data.has(k) and not DataRegistry.is_json_int(data[k]):
+			return "SeasonBatch '%s' must be an exact integer." % k
+	if data.has("panels"):
+		if not (data["panels"] is Array):
+			return "SeasonBatch 'panels' must be an Array."
+		for pd_v in (data["panels"] as Array):
+			if not (pd_v is Dictionary):
+				return "SeasonBatch panel entry must be a Dictionary."
+			var pd: Dictionary = pd_v
+			if not (pd.get("id", null) is String) or not (pd.get("sig", null) is String):
+				return "SeasonBatch panel entry requires string 'id' and 'sig'."
+			if not DataRegistry.is_json_int(pd.get("realm", null)) or not DataRegistry.is_json_int(pd.get("panels_before", null)):
+				return "SeasonBatch panel entry requires exact integer 'realm' and 'panels_before'."
+			if not (pd.get("coarse", null) is bool):
+				return "SeasonBatch panel entry requires bool 'coarse'."
+			if pd.has("warm") and not (pd["warm"] is bool):
+				return "SeasonBatch panel entry 'warm' must be a bool."
+			if pd.has("start_k") and not DataRegistry.is_json_int(pd["start_k"]):
+				return "SeasonBatch panel entry 'start_k' must be an exact integer."
+			if not (pd.get("counts", null) is Dictionary) or not (pd.get("result", null) is Dictionary):
+				return "SeasonBatch panel entry requires Dictionary 'counts' and 'result'."
+	if data.has("pairs"):
+		if not (data["pairs"] is Array):
+			return "SeasonBatch 'pairs' must be an Array."
+		for fd_v in (data["pairs"] as Array):
+			if not (fd_v is Array):
+				return "SeasonBatch pair entry must be an Array."
+			var fd: Array = fd_v
+			if fd.size() < 5 or fd.size() > 6:
+				return "SeasonBatch pair entry must have 5 or 6 elements."
+			if not (fd[0] is String) or not (fd[1] is String) or not (fd[3] is String):
+				return "SeasonBatch pair entry requires string fighter ids and kind."
+			if not DataRegistry.is_json_int(fd[2]):
+				return "SeasonBatch pair entry index must be an exact integer."
+			var st: int = typeof(fd[4])
+			if (st != TYPE_INT and st != TYPE_FLOAT) or is_nan(float(fd[4])) or is_inf(float(fd[4])):
+				return "SeasonBatch pair entry score must be a finite number."
+			if fd.size() >= 6 and not bool(_parse_int64(fd[5]).ok):
+				return "SeasonBatch pair entry seed must be a 64-bit integer string or exact JSON integer."
+	return ""
+
+
 ## A batch rebuilt from [method results_to_dict] for [param service]: it has run (so it is never run again) and can only
-## be applied.
+## be applied. Returns null if [param d] fails structural validation (ADR-0011 Section 3).
 static func from_results(service: RatingService, d: Dictionary) -> SeasonBatch:
+	if validate_results(d) != "":
+		return null
 	var b := SeasonBatch.new(service)
-	b.game_seed = int(d.get("game_seed", 0))
+	b.game_seed = int(_parse_int64(d.get("game_seed", 0)).value)
 	b.season = int(d.get("season", 0))
 	b.budget = int(d.get("budget", 0))
 	b.panel_budget = int(d.get("panel_budget", 0))
 	b.waiting = int(d.get("waiting", 0))
 	b.panel_fights = int(d.get("panel_fights", 0))
 	b.pair_fights = int(d.get("pair_fights", 0))
-	for pd in d.get("panels", []):
+	for pd_v in Array(d.get("panels", [])):
+		var pd: Dictionary = pd_v
 		var p := PanelJob.new()
 		p.id = str(pd.id)
 		p.realm = int(pd.realm)
 		p.coarse = bool(pd.coarse)
+		p.warm = bool(pd.get("warm", false))
+		p.start_k = int(pd.get("start_k", 0))
 		p.sig = str(pd.sig)
 		p.panels_before = int(pd.panels_before)
-		p.counts = Dictionary(pd.counts).duplicate()
+		p.counts = Dictionary(pd.counts).duplicate(true)
 		p.result = Dictionary(pd.result).duplicate(true)
 		b.panels.append(p)
-	for fd in d.get("pairs", []):
+	for fd_v in Array(d.get("pairs", [])):
+		var fd: Array = fd_v
 		var f := PairFight.new()
 		f.a = str(fd[0])
 		f.b = str(fd[1])
 		f.index = int(fd[2])
 		f.kind = str(fd[3])
 		f.score = float(fd[4])
+		f.seed = int(_parse_int64(fd[5]).value) if fd.size() >= 6 else 0
 		b.pairs.append(f)
 	b.ran = true
 	return b

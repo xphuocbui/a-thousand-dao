@@ -21,6 +21,7 @@ extends RefCounted
 ## [/codeblock]
 
 const RULES_FILE := "travel_rules"
+const DEFAULT_MAX_DIM := 4096
 
 var width: int = 0
 var height: int = 0
@@ -130,14 +131,20 @@ func _bit_set(bits: PackedByteArray, x: int, y: int) -> void:
 	if x < 0 or y < 0 or x >= width or y >= height:
 		return
 	var i: int = y * width + x
-	bits[i >> 3] = bits[i >> 3] | (1 << (i & 7))
+	var byte_idx: int = i >> 3
+	if byte_idx < 0 or byte_idx >= bits.size():
+		return
+	bits[byte_idx] = bits[byte_idx] | (1 << (i & 7))
 
 
 func _bit_get(bits: PackedByteArray, x: int, y: int) -> bool:
 	if x < 0 or y < 0 or x >= width or y >= height or bits.is_empty():
 		return false
 	var i: int = y * width + x
-	return (bits[i >> 3] & (1 << (i & 7))) != 0
+	var byte_idx: int = i >> 3
+	if byte_idx < 0 or byte_idx >= bits.size():
+		return false
+	return (bits[byte_idx] & (1 << (i & 7))) != 0
 
 
 func to_dict() -> Dictionary:
@@ -145,13 +152,93 @@ func to_dict() -> Dictionary:
 		"places": places.keys(), "clues": clues.duplicate(true), "found": found.duplicate(true)}
 
 
-static func from_dict(d: Dictionary) -> MapKnowledge:
+## Validates standard padded Base64 syntax before calling [method Marshalls.base64_to_raw],
+## preventing Godot engine ERROR logs on malformed save data (ADR-0011 Section 3).
+static func is_valid_base64(s: String) -> bool:
+	var n: int = s.length()
+	if n == 0:
+		return true
+	if (n & 3) != 0:
+		return false
+	var pad: int = 0
+	if s.unicode_at(n - 1) == 61:
+		pad = 1
+		if s.unicode_at(n - 2) == 61:
+			pad = 2
+	var limit: int = n - pad
+	for i in limit:
+		var c: int = s.unicode_at(i)
+		var ok: bool = (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or (c >= 48 and c <= 57) or c == 43 or c == 47
+		if not ok:
+			return false
+	return true
+
+
+static func _base64_decoded_len(s: String) -> int:
+	var n: int = s.length()
+	if n == 0:
+		return 0
+	var pad: int = 0
+	if s.unicode_at(n - 1) == 61:
+		pad = 1
+		if s.unicode_at(n - 2) == 61:
+			pad = 2
+	return (n >> 2) * 3 - pad
+
+
+## Validates a serialized MapKnowledge dictionary without calling [method Marshalls.base64_to_raw].
+## Returns "" when valid, or an error description when malformed (ADR-0011 Section 3).
+static func validate_dict(d: Variant, max_w: int = DEFAULT_MAX_DIM, max_h: int = DEFAULT_MAX_DIM) -> String:
+	if not (d is Dictionary):
+		return "MapKnowledge must be a Dictionary."
+	var data: Dictionary = d
+	var cap_w: int = max_w if max_w > 0 else DEFAULT_MAX_DIM
+	var cap_h: int = max_h if max_h > 0 else DEFAULT_MAX_DIM
+	if data.has("w") and not DataRegistry.is_json_int(data["w"]):
+		return "MapKnowledge 'w' must be an exact integer."
+	if data.has("h") and not DataRegistry.is_json_int(data["h"]):
+		return "MapKnowledge 'h' must be an exact integer."
+	var w: int = int(data.get("w", 0))
+	var h: int = int(data.get("h", 0))
+	if w < 0 or h < 0 or w > cap_w or h > cap_h:
+		return "MapKnowledge dimensions (%d x %d) out of bounds (max %d x %d)." % [w, h, cap_w, cap_h]
+	if (w == 0) != (h == 0):
+		return "MapKnowledge dimensions must both be zero or both positive (%d x %d)." % [w, h]
+	var min_bytes: int = 0 if w == 0 else ((w * h + 7) >> 3)
+	var max_bytes: int = maxi(min_bytes + 64, ((cap_w * cap_h + 7) >> 3) + 64)
+	for field in ["known", "crossed"]:
+		if data.has(field) and not (data[field] is String):
+			return "MapKnowledge '%s' must be a base64 String." % field
+		var b64: String = str(data.get(field, ""))
+		if not is_valid_base64(b64):
+			return "MapKnowledge '%s' is not valid base64." % field
+		var dec_len: int = _base64_decoded_len(b64)
+		if dec_len < min_bytes or dec_len > max_bytes:
+			return "MapKnowledge '%s' byte length %d outside [%d, %d]." % [field, dec_len, min_bytes, max_bytes]
+	if data.has("places") and not (data["places"] is Array):
+		return "MapKnowledge 'places' must be an Array."
+	if data.has("clues") and not (data["clues"] is Array):
+		return "MapKnowledge 'clues' must be an Array."
+	if data.has("found") and not (data["found"] is Dictionary):
+		return "MapKnowledge 'found' must be a Dictionary."
+	return ""
+
+
+## Restores MapKnowledge from a validated dictionary; returns null if malformed (ADR-0011 Section 3).
+static func from_dict(d: Dictionary, max_w: int = DEFAULT_MAX_DIM, max_h: int = DEFAULT_MAX_DIM) -> MapKnowledge:
+	if validate_dict(d, max_w, max_h) != "":
+		return null
 	var k := MapKnowledge.new()
 	k.width = int(d.get("w", 0))
 	k.height = int(d.get("h", 0))
-	k._known = Marshalls.base64_to_raw(str(d.get("known", "")))
-	k._crossed = Marshalls.base64_to_raw(str(d.get("crossed", "")))
-	for id in d.get("places", []):
+	var min_bytes: int = 0 if k.width == 0 else ((k.width * k.height + 7) >> 3)
+	var known_b64: String = str(d.get("known", ""))
+	var crossed_b64: String = str(d.get("crossed", ""))
+	k._known = Marshalls.base64_to_raw(known_b64) if not known_b64.is_empty() else PackedByteArray()
+	k._crossed = Marshalls.base64_to_raw(crossed_b64) if not crossed_b64.is_empty() else PackedByteArray()
+	if k._known.size() < min_bytes or k._crossed.size() < min_bytes:
+		return null
+	for id in Array(d.get("places", [])):
 		k.places[str(id)] = true
 	k.clues = Array(d.get("clues", [])).duplicate(true)
 	k.found = Dictionary(d.get("found", {})).duplicate(true)

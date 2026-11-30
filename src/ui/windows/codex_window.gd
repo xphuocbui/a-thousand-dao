@@ -330,7 +330,7 @@ func _build_knowledge_entries(parent: Control, book_data: Dictionary) -> void:
 			"summary": effect_txt if effect_txt != "" else desc,
 		})
 		box.add_child(card)
-		_entry_rows.append([card, WorldDB.fold(title + " " + desc + " " + lv + " " + search_extra)])
+		_entry_rows.append([card, TextNorm.fold(title + " " + desc + " " + lv + " " + search_extra)])
 
 
 func _append_secret_candidates(col: VBoxContainer, eid: String, is_known: bool, e: Dictionary) -> String:
@@ -484,7 +484,7 @@ func _build_lives_entries(parent: Control, lives: Array) -> void:
 			"summary": epitaph_str if epitaph_str != "" else cause_str,
 		})
 		box.add_child(card)
-		_entry_rows.append([card, WorldDB.fold(name_str + " " + mode_label + " " + realm_str + " " + cause_str + " " + epitaph_str + " " + chron_str)])
+		_entry_rows.append([card, TextNorm.fold(name_str + " " + mode_label + " " + realm_str + " " + cause_str + " " + epitaph_str + " " + chron_str)])
 
 
 func _resolve_book(v: Dictionary) -> String:
@@ -521,7 +521,7 @@ func _book_count_summary(bid: String, seen_n: int, known_n: int, total_n: int) -
 
 
 func _on_search(text: String) -> void:
-	var q: String = WorldDB.fold(text.strip_edges())
+	var q: String = TextNorm.fold(text.strip_edges())
 	var hit: int = 0
 	var seen_alpha: float = float(Dictionary(cfg.get("codex", {})).get("seen_alpha", SEEN_INK_ALPHA))
 	var known_alpha: float = float(Dictionary(cfg.get("codex", {})).get("known_alpha", KNOWN_INK_ALPHA))

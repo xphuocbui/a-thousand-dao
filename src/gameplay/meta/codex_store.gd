@@ -2,12 +2,14 @@ class_name CodexStore
 extends RefCounted
 ## Profile-level persistent JSON store for the Codex (Thiên Thư), shared across all
 ## playthroughs and never rolled back by loading an older save. Design:
-## design/gdd/codex-karmic-carryover.md (Rules 7, 9, 11; Edge Cases; AC-CK-12, 15, 16).
+## design/gdd/codex-karmic-carryover.md (Rules 7, 9, 11; Edge Cases; AC-CK-12, 15, 16)
+## and ADR-0011 Sections 2 & 5.
 ##
 ## With an empty [member path] (the default), the store lives strictly in memory and
 ## performs zero external I/O (used by unit tests and scripted runs). When given a path
-## such as `"user://codex.json"`, writes are persisted atomically via a temporary file
-## and unreadable files are quarantined to a backup with a one-time notice.
+## such as `"user://codex.json"`, writes are persisted atomically via the Windows-safe
+## `<dst>.swap` backup-swap protocol, orphan `.swap` files are recovered on load, and
+## unreadable regular files are quarantined to `<dst>.corrupt.<ts>.bak` with a one-time notice.
 ##
 ## Usage:
 ## [codeblock]
@@ -15,6 +17,9 @@ extends RefCounted
 ## var notice: String = store.take_notice()
 ## var r: Dictionary = store.promote("recipes", "tu_khi_dan", CodexStore.LEVEL_KNOWN, {"year": 1205, "life": "Lâm"})
 ## [/codeblock]
+
+const _AtomicFileStore := preload("res://src/core/save/atomic_file_store.gd")
+const _DataRegistry := preload("res://src/core/data/data_registry.gd")
 
 const SCHEMA_VERSION := 1
 const LEVEL_NONE := ""
@@ -32,78 +37,59 @@ var load_notice: String = ""
 ## Path of the backup file created when a corrupt Codex file was quarantined ("" when none).
 var backup_path: String = ""
 
+var _file_ops: RefCounted = null
 
-func _init(file_path: String = "") -> void:
+
+func _init(file_path: String = "", file_ops: RefCounted = null) -> void:
 	path = file_path
+	_file_ops = file_ops
 	load_file()
 
 
 ## Loads from [member path] (no-op in memory or when the file does not exist).
-## If the file exists but cannot be opened, parsed, or validated, moves it aside to a
-## backup file, resets to an empty Codex, and records one notice (AC-CK-16).
+## Refuses directory paths cleanly without modifying them, recovers orphaned `<path>.swap`
+## backups, and quarantines unreadable or structurally invalid regular files to
+## `<path>.corrupt.<ts>.bak` with a one-time notice (AC-CK-16, AC-SL-25a).
 func load_file() -> void:
 	books = {}
 	lives = []
 	load_notice = ""
 	backup_path = ""
-	if path == "" or not FileAccess.file_exists(path):
+	if path == "":
 		return
-	var f := FileAccess.open(path, FileAccess.READ)
-	if f == null:
-		_quarantine_corrupt("could not be opened")
+	var res: Dictionary = _AtomicFileStore.read_text(path, _file_ops)
+	var status: String = str(res.get("status", "missing"))
+	if status == "missing":
 		return
-	var raw: String = f.get_as_text()
-	f.close()
+	if status == "is_dir":
+		load_notice = "Codex path '%s' is a directory; started with an empty Codex." % path
+		return
+	if status != "ok":
+		_quarantine_corrupt("could not be opened", str(res.get("path", "")))
+		return
 	var json := JSON.new()
-	if json.parse(raw) != OK:
-		_quarantine_corrupt("was unreadable")
+	if json.parse(str(res.get("text", ""))) != OK:
+		_quarantine_corrupt("was unreadable", str(res.get("path", "")))
 		return
 	if typeof(json.data) != TYPE_DICTIONARY or not _is_valid_payload(json.data):
-		_quarantine_corrupt("had invalid structure")
+		_quarantine_corrupt("had invalid structure", str(res.get("path", "")))
 		return
 	var d: Dictionary = json.data
 	books = Dictionary(d.get("books", {})).duplicate(true)
 	lives = Array(d.get("lives", [])).duplicate(true)
 
 
-## Writes the Codex atomically to [member path] (write `.tmp`, check [method FileAccess.store_string],
-## then replace target). Returns true in memory mode without touching the filesystem.
+## Writes the Codex atomically to [member path] via the Windows-safe `<dst>.swap` backup-swap
+## protocol. Returns true in memory mode without touching the filesystem, or false on failure.
 func save() -> bool:
 	if path == "":
 		return true
-	var abs_dst: String = ProjectSettings.globalize_path(path)
-	var parent_dir: String = abs_dst.get_base_dir()
-	if parent_dir != "" and not DirAccess.dir_exists_absolute(parent_dir):
-		var mk_err: int = DirAccess.make_dir_recursive_absolute(parent_dir)
-		if mk_err != OK and not DirAccess.dir_exists_absolute(parent_dir):
-			return false
 	var payload: String = JSON.stringify({
 		"schema_version": SCHEMA_VERSION,
 		"books": books,
 		"lives": lives,
 	}, "  ")
-	var tmp_path: String = path + ".tmp"
-	var abs_tmp: String = ProjectSettings.globalize_path(tmp_path)
-	var f := FileAccess.open(tmp_path, FileAccess.WRITE)
-	if f == null:
-		return false
-	var wrote: bool = f.store_string(payload)
-	f.close()
-	if not wrote:
-		if FileAccess.file_exists(tmp_path):
-			DirAccess.remove_absolute(abs_tmp)
-		return false
-	var err: int = DirAccess.rename_absolute(abs_tmp, abs_dst)
-	if err != OK:
-		if FileAccess.file_exists(path):
-			var rm_err: int = DirAccess.remove_absolute(abs_dst)
-			if rm_err == OK:
-				err = DirAccess.rename_absolute(abs_tmp, abs_dst)
-	if err != OK:
-		if FileAccess.file_exists(tmp_path):
-			DirAccess.remove_absolute(abs_tmp)
-		return false
-	return true
+	return _AtomicFileStore.write_text(path, payload, _file_ops) == OK
 
 
 ## Returns the discovery level of [param entry_id] in [param book]: "", "seen", or "known".
@@ -231,46 +217,31 @@ static func _level_rank(lv: String) -> int:
 
 
 static func _is_valid_payload(d: Dictionary) -> bool:
-	if d.has("books") and typeof(d["books"]) != TYPE_DICTIONARY:
-		return false
-	if d.has("lives") and typeof(d["lives"]) != TYPE_ARRAY:
-		return false
+	if d.has("schema_version"):
+		if not _DataRegistry.is_json_int(d["schema_version"]) or int(d["schema_version"]) != SCHEMA_VERSION:
+			return false
 	if d.has("books"):
+		if typeof(d["books"]) != TYPE_DICTIONARY:
+			return false
 		for book_val in Dictionary(d["books"]).values():
 			if typeof(book_val) != TYPE_DICTIONARY:
+				return false
+			for entry_val in Dictionary(book_val).values():
+				if typeof(entry_val) != TYPE_DICTIONARY:
+					return false
+	if d.has("lives"):
+		if typeof(d["lives"]) != TYPE_ARRAY:
+			return false
+		for life_val in Array(d["lives"]):
+			if typeof(life_val) != TYPE_DICTIONARY:
 				return false
 	return true
 
 
-func _quarantine_corrupt(reason: String) -> void:
+func _quarantine_corrupt(reason: String, src_abs: String = "") -> void:
 	books = {}
 	lives = []
-	var abs_src: String = ProjectSettings.globalize_path(path)
-	var bak: String = path + ".bak"
-	if FileAccess.file_exists(bak):
-		var ts: int = int(Time.get_unix_time_from_system())
-		var n: int = 0
-		bak = "%s.bak.%d" % [path, ts]
-		while FileAccess.file_exists(bak):
-			n += 1
-			bak = "%s.bak.%d.%d" % [path, ts, n]
-	var abs_bak: String = ProjectSettings.globalize_path(bak)
-	var moved: bool = DirAccess.rename_absolute(abs_src, abs_bak) == OK
-	if not moved:
-		var rf := FileAccess.open(path, FileAccess.READ)
-		var wf := FileAccess.open(bak, FileAccess.WRITE)
-		if rf != null and wf != null:
-			var bytes: PackedByteArray = rf.get_buffer(rf.get_length())
-			rf.close()
-			wf.store_buffer(bytes)
-			wf.close()
-			moved = true
-		else:
-			if rf != null:
-				rf.close()
-			if wf != null:
-				wf.close()
-	backup_path = bak if moved else ""
+	backup_path = _AtomicFileStore.quarantine_corrupt(path, src_abs, _file_ops)
 	if backup_path != "":
 		load_notice = "Codex file %s; started with an empty Codex and saved a backup at %s." % [reason, backup_path]
 	else:
