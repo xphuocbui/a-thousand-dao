@@ -14,6 +14,9 @@ extends RefCounted
 ## var notes: Array = keeper.feed(player)                              # yearly
 ## [/codeblock]
 
+const PEN_WORK_ID := "beast_pen"
+const PEN_KEY := "w:beast_pen"
+
 var _gd: GameData
 var _db: WorldDB
 
@@ -21,6 +24,68 @@ var _db: WorldDB
 func _init(gd: GameData, db: WorldDB) -> void:
 	_gd = gd
 	_db = db
+
+
+## Resolves the character's effective active Spirit Beast Pen & Insect Garden (Linh Thú Viên) level at home
+## (spirit-beasts.md Rule 4, AC-SB-12). Enforces all four caller pre-guards:
+## (1) `c.home_id != ""` and `c.location_id == c.home_id`,
+## (2) `not entry.get("left", false)`,
+## (3) `level > 0`, and
+## (4) `not CaveAbode.home_rec(qi, c.id).is_empty()`
+## strictly before calling [method CaveAbode.eff_level] (preserving `CaveAbode.eff_level`'s legacy fallback).
+## Capability #14 (Portable Cave Abode) never applies to `beast_pen`: away from home always returns `0`.
+static func pen_eff_here(gd: GameData, db: WorldDB, c: Character) -> int:
+	if gd == null or db == null or c == null:
+		return 0
+	if c.home_id == "" or c.location_id != c.home_id:
+		return 0
+	return _pen_eff_at_home(gd, db, c)
+
+
+## True iff the character has an active (non-dormant, non-left, level >= 1, valid `home_rec`) Spirit Beast Pen
+## (`beast_pen`) at their home place regardless of current `c.location_id` (spirit-beasts.md Rule 4, AC-SB-12).
+## Preserves BOTH the `+1` Insect Colony slot AND `0` dormancy decay anywhere on the map while active.
+static func has_active_pen(gd: GameData, db: WorldDB, c: Character) -> bool:
+	return _pen_eff_at_home(gd, db, c) >= 1
+
+
+## Persistent `+1` Insect Colony slot bonus granted anywhere on the map while [method has_active_pen] is true.
+static func colony_slots_pen_bonus(gd: GameData, db: WorldDB, c: Character) -> int:
+	return 1 if has_active_pen(gd, db, c) else 0
+
+
+## True iff dormant Spirit Insect colonies are protected from post-grace (`> 8` seasons) dormancy decay
+## anywhere on the map via an active Cave Abode `beast_pen` (spirit-beasts.md Rule 4 & Rule 8, AC-SB-12).
+static func dormancy_decay_protected(gd: GameData, db: WorldDB, c: Character) -> bool:
+	return has_active_pen(gd, db, c)
+
+
+static func _pen_eff_at_home(gd: GameData, db: WorldDB, c: Character) -> int:
+	if gd == null or db == null or c == null:
+		return 0
+	if c.home_id == "":
+		return 0
+	var place: Dictionary = db.get_record("places", c.home_id)
+	if place.is_empty():
+		return 0
+	var qi: Dictionary = place.get("qi", {})
+	if qi.is_empty():
+		return 0
+	if CaveAbode.home_rec(qi, c.id).is_empty():
+		return 0
+	var mine: Variant = qi.get("layer1", {}).get(c.id, {})
+	if not (mine is Dictionary):
+		return 0
+	var entry: Variant = (mine as Dictionary).get(PEN_WORK_ID, {})
+	if not (entry is Dictionary) or (entry as Dictionary).is_empty():
+		return 0
+	var ed: Dictionary = entry as Dictionary
+	if bool(ed.get("left", false)):
+		return 0
+	var lv: int = int(ed.get("level", 0))
+	if lv <= 0:
+		return 0
+	return CaveAbode.eff_level(gd, qi, c.id, PEN_KEY, lv, 0)
 
 
 ## creatures_linh_thu.json content.

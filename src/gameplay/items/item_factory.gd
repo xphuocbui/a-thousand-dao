@@ -817,6 +817,53 @@ func storage_value(item: Dictionary) -> int:
 	return maxi(1, int(vals[clampi(r - 1, 0, maxi(0, vals.size() - 1))])) if not vals.is_empty() else 80
 
 
+## Constructs a non-stacking `beast_egg` item record (spirit-beasts.md Rule 6, AC-SB-16).
+## Enforces `qty == 1`, `rarity` in `1..5`, `realm_index` mapped from `creatures_linh_thu.json`
+## `egg_realm_by_rarity` (`[0, 0, 1, 2, 3]`), `"value"` from `egg_value_by_rarity`
+## (`[120, 450, 2200, 12000, 45000]`), canonical Hán-Việt `"element"`, and deduplicated
+## `"tags": ["companion", "beast", ...family_tags]`.
+func beast_egg(family_id: String, rarity: int = 1, opts: Dictionary = {}) -> Dictionary:
+	var cfg: Dictionary = _gd.file("creatures_linh_thu")
+	var fams: Dictionary = cfg.get("beast_families", {})
+	var fdef: Dictionary = fams.get(family_id, {}) if fams.has(family_id) else {}
+	var r: int = clampi(rarity, 1, 5)
+	var realm_by_r: Array = Array(cfg.get("egg_realm_by_rarity", [0, 0, 1, 2, 3]))
+	var def_realm: int = int(realm_by_r[clampi(r - 1, 0, maxi(0, realm_by_r.size() - 1))]) if not realm_by_r.is_empty() else 0
+	var realm_idx: int = clampi(int(opts.get("realm_index", def_realm)), 0, 3)
+	var vals: Array = Array(cfg.get("egg_value_by_rarity", [120, 450, 2200, 12000, 45000]))
+	var def_val: int = maxi(1, int(vals[clampi(r - 1, 0, maxi(0, vals.size() - 1))])) if not vals.is_empty() else 120
+	var val: int = maxi(1, int(opts.get("value", def_val)))
+	var elem: String = str(opts.get("element", fdef.get("default_element", "phong")))
+	var species: String = str(opts.get("species", fdef.get("name_vi", fdef.get("name", family_id))))
+	var egg_name: String = str(opts.get("name", "Trứng %s" % species))
+	var tags: Array = ["companion", "beast"]
+	var raw_tags: Array = Array(opts.get("tags", fdef.get("tags", [])))
+	for tg in raw_tags:
+		var ts: String = str(tg)
+		if ts != "" and not tags.has(ts):
+			tags.append(ts)
+	var rec := {
+		"kind": "beast_egg",
+		"template": str(opts.get("template", "egg_%s_r%d" % [family_id, r])),
+		"name": egg_name,
+		"family_id": family_id,
+		"species": species,
+		"element": elem,
+		"realm_index": realm_idx,
+		"rarity": r,
+		"qty": 1,
+		"value": val,
+		"tags": tags,
+		"bound": bool(opts.get("bound", false)),
+		"reserved": bool(opts.get("reserved", false)),
+		"owner_id": str(opts.get("owner_id", "")),
+	}
+	var om: String = str(opts.get("origin_market", ""))
+	if om != "":
+		rec["origin_market"] = om
+	return rec
+
+
 ## Market value of a `beast_egg` record (spirit-beasts.md Rule 6, creatures_linh_thu.json `egg_value_by_rarity`).
 func beast_egg_value(item: Dictionary) -> int:
 	var explicit_v: int = int(item.get("value", 0))
@@ -826,6 +873,52 @@ func beast_egg_value(item: Dictionary) -> int:
 	var vals: Array = cfg.get("egg_value_by_rarity", [120, 450, 2200, 12000, 45000])
 	var r: int = clampi(int(item.get("rarity", 1)), 1, maxi(1, vals.size()))
 	return maxi(1, int(vals[clampi(r - 1, 0, maxi(0, vals.size() - 1))])) if not vals.is_empty() else 120
+
+
+## Constructs a non-stacking `insect_brood` item record (spirit-beasts.md Rule 8, AC-SB-16).
+## Enforces `qty == 1`, `tier` in `0..4`, `start_count` from `creatures_linh_trung.json`
+## `hatch_start_count` (`20`), `"value"` from `brood_value_by_tier` (`[120, 500, 2600, 15000, 60000]`),
+## canonical Hán-Việt `"element"`, and deduplicated `"tags": ["companion", "insect", "swarm", species_id]`.
+func insect_brood(species_id: String, tier: int = 0, opts: Dictionary = {}) -> Dictionary:
+	var cfg: Dictionary = _gd.file("creatures_linh_trung")
+	var species_map: Dictionary = cfg.get("species", {})
+	var sdef: Dictionary = species_map.get(species_id, {}) if species_map.has(species_id) else {}
+	var t: int = clampi(tier, 0, 4)
+	var def_start: int = maxi(1, int(cfg.get("hatch_start_count", 20)))
+	var start_count: int = maxi(1, int(opts.get("start_count", def_start)))
+	var vals: Array = Array(cfg.get("brood_value_by_tier", [120, 500, 2600, 15000, 60000]))
+	var def_val: int = maxi(1, int(vals[clampi(t, 0, maxi(0, vals.size() - 1))])) if not vals.is_empty() else 120
+	var val: int = maxi(1, int(opts.get("value", def_val)))
+	var elem: String = str(opts.get("element", sdef.get("element", "")))
+	var sp_name: String = str(sdef.get("name_vi", sdef.get("name", species_id)))
+	var brood_name: String = str(opts.get("name", "Trùng Noãn %s (T%d)" % [sp_name, t]))
+	var tags: Array = ["companion", "insect", "swarm"]
+	if species_id != "" and not tags.has(species_id):
+		tags.append(species_id)
+	if opts.has("tags"):
+		for tg in Array(opts.get("tags", [])):
+			var ts: String = str(tg)
+			if ts != "" and not tags.has(ts):
+				tags.append(ts)
+	var rec := {
+		"kind": "insect_brood",
+		"template": str(opts.get("template", "brood_%s_t%d" % [species_id, t])),
+		"name": brood_name,
+		"species_id": species_id,
+		"element": elem,
+		"tier": t,
+		"start_count": start_count,
+		"qty": 1,
+		"value": val,
+		"tags": tags,
+		"bound": bool(opts.get("bound", false)),
+		"reserved": bool(opts.get("reserved", false)),
+		"owner_id": str(opts.get("owner_id", "")),
+	}
+	var om: String = str(opts.get("origin_market", ""))
+	if om != "":
+		rec["origin_market"] = om
+	return rec
 
 
 ## Market value of an `insect_brood` record (spirit-beasts.md Rule 8, creatures_linh_trung.json `brood_value_by_tier`).
@@ -958,6 +1051,23 @@ func describe(item: Dictionary) -> String:
 			return "%s (%s, T%d)" % [str(item.get("name", item.get("template_id", "?"))), kind_tag, int(item.get("tier_hint", 1))]
 		"artifact_blueprint":
 			return "%s x%d (%s)" % [str(item.get("name", item.get("template", "?"))), int(item.get("qty", 1)), _gd.artifact_grade(int(item.get("grade", 1))).name]
+		"beast_egg":
+			var el_e: String = str(item.get("element", ""))
+			return "%s [R%d%s] %d LT" % [
+				str(item.get("name", item.get("species", "Beast Egg"))),
+				int(item.get("rarity", 1)),
+				(", " + _gd.element_name(el_e)) if el_e != "" else "",
+				beast_egg_value(item),
+			]
+		"insect_brood":
+			var el_b: String = str(item.get("element", ""))
+			return "%s [T%d, x%d%s] %d LT" % [
+				str(item.get("name", item.get("species_id", "Insect Brood"))),
+				int(item.get("tier", 0)),
+				int(item.get("start_count", 20)),
+				(", " + _gd.element_name(el_b)) if el_b != "" else "",
+				insect_brood_value(item),
+			]
 	return str(item.get("name", "?"))
 
 

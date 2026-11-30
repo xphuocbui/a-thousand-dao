@@ -111,10 +111,69 @@ func ensure_stock(rng: RandomNumberGenerator, place_id: String, year: int, realm
 	place["stock_year"] = year
 
 
-## Regional Economy & Trade's restock (Edge Cases, AC-RE-35; Trade Goods rules 8 and 10): once a season a continent
-## place's raw shelf is rebuilt as a view of its market's pools: each shelved good at the place's share of the pool by
-## settlement weight, in whole units, herbs at their mature age (capped at shelf.herb_max items and material_max units
-## a good). A view, not a withdrawal: the pool changes only through the player's trades (Formula B's buy_pl).
+## Resolves and caches `m["primary_market_place_id"]` for market [param m] (spirit-beasts.md Rule 6,
+## market.md Rule 4): returns `m.hub_place_id` when that hub has `market == true`, else the highest-`w_place`
+## `place.market == true` settlement in `m.id`, tie-broken by shortest Euclidean distance to `m.hub_tile`
+## then `place_id` ascending.
+static func resolve_primary_market_place(gd: GameData, db: WorldDB, m: Dictionary) -> String:
+	if m.is_empty():
+		return ""
+	var mid: String = str(m.get("id", ""))
+	var hub_id: String = str(m.get("hub_place_id", ""))
+	var cached: String = str(m.get("primary_market_place_id", ""))
+	if cached != "":
+		var cp: Dictionary = db.get_record("places", cached)
+		if not cp.is_empty() and bool(cp.get("market", false)):
+			if cached == hub_id or WorldEconomy.market_of_region(db, db.get_record("regions", str(cp.get("region_id", "")))) == mid:
+				return cached
+	if hub_id != "":
+		var hub: Dictionary = db.get_record("places", hub_id)
+		if not hub.is_empty() and bool(hub.get("market", false)):
+			m["primary_market_place_id"] = hub_id
+			return hub_id
+	var w_map: Dictionary = gd.file(WorldEconomy.FILE).get("shop", {}).get("w_place", {})
+	var hub_tile: Array = Array(m.get("hub_tile", [0, 0]))
+	var hx: float = float(hub_tile[0]) if hub_tile.size() >= 2 else 0.0
+	var hy: float = float(hub_tile[1]) if hub_tile.size() >= 2 else 0.0
+	var best_id: String = ""
+	var best_w: float = -1.0
+	var best_dist_sq: float = INF
+	for p in db.all("places"):
+		if not bool(p.get("market", false)):
+			continue
+		if WorldEconomy.market_of_region(db, db.get_record("regions", str(p.get("region_id", "")))) != mid:
+			continue
+		var pid: String = str(p.get("id", ""))
+		var pw: float = float(w_map.get(str(p.get("kind", "")), 1.0))
+		var dist_sq: float = INF
+		var tile_v: Variant = p.get("tile", null)
+		if tile_v is Array and (tile_v as Array).size() >= 2:
+			var dx: float = float((tile_v as Array)[0]) - hx
+			var dy: float = float((tile_v as Array)[1]) - hy
+			dist_sq = dx * dx + dy * dy
+		var better: bool = false
+		if best_id == "" or pw > best_w + 1e-9:
+			better = true
+		elif absf(pw - best_w) <= 1e-9:
+			if dist_sq < best_dist_sq - 1e-9:
+				better = true
+			elif (is_inf(dist_sq) and is_inf(best_dist_sq)) or absf(dist_sq - best_dist_sq) <= 1e-9:
+				if pid < best_id:
+					better = true
+		if better:
+			best_id = pid
+			best_w = pw
+			best_dist_sq = dist_sq
+	m["primary_market_place_id"] = best_id
+	return best_id
+
+
+## Regional Economy & Trade's restock (Edge Cases, AC-RE-35; Trade Goods rules 8 and 10; spirit-beasts.md Rule 6):
+## once a season a continent place's raw shelf is rebuilt as a view of its market's pools: each shelved non-breakthrough
+## good at the place's share of the pool by settlement weight, in whole units, herbs at their mature age (capped at
+## shelf.herb_max items and material_max units a good). On the market's resolved `primary_market_place_id`, any
+## non-breakthrough good with `pool[g] >= unit_value` is guaranteed at least 1 shelved unit (`units = maxi(1, units)`).
+## A view, not a withdrawal: the pool changes only through the player's trades (Formula B's buy_pl).
 func restock_raw(place_id: String) -> void:
 	var place: Dictionary = _db.get_record("places", place_id)
 	if place.is_empty() or not bool(place.get("market", false)):
@@ -127,7 +186,7 @@ func restock_raw(place_id: String) -> void:
 		return
 	place["shelf_season"] = int(m.get("season", 0))
 	for old in stock(place_id):
-		if str(old.get("kind", "")) in ["herb", "material"] and not bool(old.get("reserved", false)):
+		if str(old.get("kind", "")) in ["herb", "material"] and not bool(old.get("reserved", false)) and not bool(old.get("shelf_protected", false)):
 			_db.remove("items", old.id)
 	var cfg: Dictionary = _gd.file(WorldEconomy.FILE)
 	var w: Dictionary = cfg.shop.w_place
@@ -137,24 +196,31 @@ func restock_raw(place_id: String) -> void:
 			tot_w += float(w.get(str(p.get("kind", "")), 1.0))
 	var share: float = float(w.get(str(place.get("kind", "")), 1.0)) / maxf(tot_w, 1.0)
 	var owner: String = owner_of(place_id)
+	var barred: Array = breakthrough_main_herbs(_gd)
+	var primary_id: String = resolve_primary_market_place(_gd, _db, m)
 	for cid in m.classes:
 		var pool: Dictionary = m.classes[cid].pool
 		var goods: Array = pool.keys()
 		goods.sort()
 		for g in goods:
-			var v: float = TradeGoods.unit_value(_gd, str(g))
+			var gs: String = str(g)
+			if barred.has(gs):
+				continue
+			var v: float = TradeGoods.unit_value(_gd, gs)
 			if float(pool[g]) < v:   # an unshelved good is not on any shelf
 				continue
 			var units: int = int(floor(share * float(pool[g]) / v))
+			if place_id == primary_id:
+				units = maxi(1, units)
 			if units <= 0:
 				continue
-			if not _gd.herb(str(g)).is_empty():
+			if not _gd.herb(gs).is_empty():
 				for i in mini(units, int(cfg.shelf.herb_max)):
-					var h: Dictionary = _items.herb(str(g), float(_gd.herb(str(g)).get("mature_years", 1)))
+					var h: Dictionary = _items.herb(gs, float(_gd.herb(gs).get("mature_years", 1)))
 					h["owner_id"] = owner
 					_db.add("items", h)
-			elif not _gd.material(str(g)).is_empty():
-				var mt: Dictionary = _items.material(str(g), mini(units, int(cfg.shelf.material_max)))
+			elif not _gd.material(gs).is_empty():
+				var mt: Dictionary = _items.material(gs, mini(units, int(cfg.shelf.material_max)))
 				mt["owner_id"] = owner
 				_db.add("items", mt)
 
@@ -400,3 +466,337 @@ func add_or_merge(c: Character, item: Dictionary) -> String:
 					own["qty"] = int(own.get("qty", 1)) + int(item.get("qty", 1))
 					return str(own.id)
 	return _db.add("items", item)
+
+
+# --- Carry Capacity (AC-TG-45) ----------------------------------------------------
+
+## Carry weight of one item record (including stack `qty`; `storage` containers and planted herbs weigh 0).
+static func item_weight(gd: GameData, item: Dictionary) -> int:
+	var kind: String = str(item.get("kind", ""))
+	if kind == "storage":
+		return 0
+	if kind == "herb" and int(item.get("plot", -1)) >= 0:
+		return 0
+	var qty: int = maxi(1, int(item.get("qty", 1)))
+	if kind == "material":
+		var mat: Dictionary = gd.material(str(item.get("template", "")))
+		var uw: int = int(mat.get("weight", item.get("weight", 1)))
+		return maxi(0, uw) * qty
+	if item.has("weight"):
+		return maxi(0, int(item.get("weight", 1))) * qty
+	return qty
+
+
+## Current total carry weight of all carried items owned by [param owner_id] in [param db].
+static func cargo_weight(gd: GameData, db: WorldDB, owner_id: String) -> int:
+	var total: int = 0
+	for it in db.items_of(owner_id):
+		total += item_weight(gd, it)
+	return total
+
+
+## Maximum carry capacity of [param owner_id] (`30` base or the highest owned `storage` container capacity,
+## trade-goods.md Rule 16a / market.md AC-TG-45).
+static func cargo_capacity(gd: GameData, db: WorldDB, owner_id: String) -> int:
+	var app_cfg: Dictionary = gd.file(WorldEconomy.FILE).get("appraisal", {})
+	var cap: int = int(app_cfg.get("base_cargo_capacity", 30))
+	var caps_by_r: Array = Array(app_cfg.get("storage_capacity_by_rarity", [150, 400, 1000, 2500, 6000, 15000]))
+	for it in db.items_of(owner_id):
+		if str(it.get("kind", "")) != "storage":
+			continue
+		var r: int = clampi(int(it.get("rarity", 1)), 1, maxi(1, caps_by_r.size()))
+		var def_cap: int = int(caps_by_r[clampi(r - 1, 0, maxi(0, caps_by_r.size() - 1))]) if not caps_by_r.is_empty() else 150
+		cap = maxi(cap, int(it.get("capacity", def_cap)))
+	return cap
+
+
+# --- Companion Stage-1 / Stage-2B Evaluation (market.md Rule 11 & F7, AC-SB-16) ---
+
+## Evaluates Stage-1 static compatibility (`fit_raw`) and Stage-2B deterministic domain-fit (`g_eval`)
+## for an NPC record [param npc] considering a `beast_egg` or `insect_brood` [param item]
+## (design/gdd/market.md Rule 11 & Formula F7; design/gdd/spirit-beasts.md Rules 6, 8, AC-SB-16).
+## Pure read-only: never mutates [param npc] or [param db].
+## Returns `{eligible, fit_raw, g_eval, elem_match, tag_overlap, reason}`.
+static func evaluate_companion_offer(gd: GameData, db: WorldDB, npc: Dictionary, item: Dictionary) -> Dictionary:
+	var kind: String = str(item.get("kind", ""))
+	if kind != "beast_egg" and kind != "insect_brood":
+		return {"eligible": false, "fit_raw": 0.0, "g_eval": 0.0, "elem_match": 0.0, "tag_overlap": 0.0, "reason": "not_companion_item"}
+	var bt_cfg: Dictionary = gd.file("creatures_linh_thu")
+	var lt_cfg: Dictionary = gd.file("creatures_linh_trung")
+	var npc_realm: int = int(npc.get("realm_index", 0))
+	var skills_v: Variant = npc.get("skills", {})
+	var skills: Dictionary = skills_v as Dictionary if skills_v is Dictionary else {}
+	var ngu_thu_lv: int = int((skills.get("ngu_thu", {}) as Dictionary).get("level", 0)) if skills.get("ngu_thu", {}) is Dictionary else 0
+	var caps: Array = Array(npc.get("capabilities", []))
+	var has_cap16: bool = caps.has(16)
+	var raw_beasts: Array = Array(npc.get("beasts", []))
+	var owned_beasts: int = 0
+	for bid in raw_beasts:
+		if db != null:
+			var brec: Dictionary = db.get_record("people", str(bid))
+			if brec.is_empty() or bool(brec.get("alive", true)):
+				owned_beasts += 1
+		else:
+			owned_beasts += 1
+	var th_map: Dictionary = npc.get("thien_phu", {}) if npc.get("thien_phu", {}) is Dictionary else {}
+	var than_hon: float = float(th_map.get("than_hon", 50.0))
+	var max_beasts: int = int(bt_cfg.get("max_beasts_base", 1)) + int(than_hon / maxf(1.0, float(bt_cfg.get("than_hon_per_extra_beast", 40.0))))
+	if has_cap16:
+		max_beasts += int(gd.capability(16).get("params", {}).get("extra_beasts", 2))
+	var free_beast_slots: int = maxi(0, max_beasts - owned_beasts)
+	var colonies: Array = Array(npc.get("insect_colonies", []))
+	var max_colonies: int = int(lt_cfg.get("colony_slots_base", 1)) + int(ngu_thu_lv / maxi(1, int(lt_cfg.get("colony_slots_per_skill_levels", 3))))
+	if has_cap16:
+		max_colonies += int(gd.capability(16).get("params", {}).get("extra_colony_slots", 1))
+	var free_colony_slots: int = maxi(0, max_colonies - colonies.size())
+
+	# Stage-1 usability gate (market.md Rule 11)
+	var reason: String = ""
+	var usable: bool = true
+	if kind == "beast_egg":
+		if int(item.get("realm_index", 0)) > npc_realm:
+			usable = false
+			reason = "realm_too_high"
+		elif free_beast_slots < 1:
+			usable = false
+			reason = "no_free_beast_slot"
+	else:
+		var sp_id: String = str(item.get("species_id", ""))
+		if int(item.get("tier", 0)) > npc_realm:
+			usable = false
+			reason = "realm_too_high"
+		elif free_colony_slots < 1:
+			usable = false
+			reason = "no_free_colony_slot"
+		else:
+			for col in colonies:
+				if col is Dictionary and str((col as Dictionary).get("species_id", "")) == sp_id:
+					usable = false
+					reason = "duplicate_species"
+					break
+
+	# Stage-1 elem_match (market.md Formula F7)
+	var item_el: String = str(item.get("element", ""))
+	var elem_match: float = 0.0
+	if item_el != "":
+		var lc_v: Variant = npc.get("linh_can", npc.get("root", {}))
+		var lc: Dictionary = lc_v as Dictionary if lc_v is Dictionary else {}
+		var els: Dictionary = lc.get("elements", {}) if lc.get("elements", {}) is Dictionary else {}
+		var vars: Dictionary = lc.get("variants", {}) if lc.get("variants", {}) is Dictionary else {}
+		var direct: bool = float(els.get(item_el, 0.0)) > 0.0 or float(vars.get(item_el, 0.0)) > 0.0
+		var const_match: bool = false
+		var constituents: Array = Array(bt_cfg.get("variant_constituents", {}).get(item_el, []))
+		for cel in constituents:
+			var cs: String = str(cel)
+			if float(els.get(cs, 0.0)) > 0.0 or float(vars.get(cs, 0.0)) > 0.0:
+				const_match = true
+				break
+		var cp_match: bool = false
+		var main_k: String = str(npc.get("main_tech", ""))
+		var techs_v: Variant = npc.get("techniques", {})
+		if main_k != "" and techs_v is Dictionary and (techs_v as Dictionary).has(main_k):
+			var td: Dictionary = (techs_v as Dictionary)[main_k] as Dictionary
+			var def_d: Dictionary = td.get("def", td) as Dictionary if td.get("def", td) is Dictionary else td
+			var cp_names: Array = Array(def_d.get("names", []))
+			if cp_names.has(item_el):
+				cp_match = true
+			else:
+				for cel in constituents:
+					if cp_names.has(str(cel)):
+						cp_match = true
+						break
+		if direct and cp_match:
+			elem_match = 1.0
+		elif direct or const_match:
+			elem_match = 0.5
+		else:
+			elem_match = -0.70
+
+	# Stage-1 tag_overlap (market.md Formula F7)
+	var item_tags: Array = Array(item.get("tags", []))
+	var tag_overlap: float = 0.50
+	if not item_tags.is_empty():
+		var npc_tags := {}
+		if ngu_thu_lv > 0 or owned_beasts > 0 or not colonies.is_empty():
+			npc_tags["companion"] = true
+			npc_tags["beast"] = true
+			npc_tags["insect"] = true
+			npc_tags["swarm"] = true
+			for col in colonies:
+				if col is Dictionary:
+					var csid: String = str((col as Dictionary).get("species_id", ""))
+					if csid != "":
+						npc_tags[csid] = true
+			if db != null:
+				for bid in raw_beasts:
+					var brec: Dictionary = db.get_record("people", str(bid))
+					for bt in Array(brec.get("tags", [])):
+						npc_tags[str(bt)] = true
+		var hits: int = 0
+		for itg in item_tags:
+			if npc_tags.has(str(itg)):
+				hits += 1
+		tag_overlap = float(hits) / float(item_tags.size())
+
+	var fit_raw: float = clampf(0.50 * elem_match + 0.50 * tag_overlap, -0.35, 1.40)
+	if not usable or fit_raw < 0.0:
+		return {
+			"eligible": false,
+			"fit_raw": fit_raw,
+			"g_eval": 0.0,
+			"elem_match": elem_match,
+			"tag_overlap": tag_overlap,
+			"reason": reason if reason != "" else "negative_fit",
+		}
+
+	# Stage-2B domain-fit dispatch (market.md Rule 11)
+	if ngu_thu_lv <= 0:
+		return {
+			"eligible": true,
+			"fit_raw": fit_raw,
+			"g_eval": 0.0,
+			"elem_match": elem_match,
+			"tag_overlap": tag_overlap,
+			"reason": "no_ngu_thu",
+		}
+	var rt_fit: float = 0.0
+	if kind == "beast_egg":
+		rt_fit = clampf(float(int(item.get("rarity", 1)) - 2) / 3.0, 0.0, 1.0)
+	else:
+		rt_fit = clampf(float(int(item.get("tier", 0))) / 4.0, 0.0, 1.0)
+	var g_eval: float = clampf(0.30 + 0.30 * rt_fit + 0.30 * fit_raw, 0.0, 1.0)
+	return {
+		"eligible": true,
+		"fit_raw": fit_raw,
+		"g_eval": g_eval,
+		"elem_match": elem_match,
+		"tag_overlap": tag_overlap,
+		"reason": "",
+	}
+
+
+# --- Sect Beast Hall (Ngự Thú Đường — spirit-beasts.md Rules 6 & 8, AC-SB-16) -----
+
+## Computes the Sect Beast Hall purchase price for a starter companion item:
+## `ceil(sect_hall_price_mult * value - 1e-9)` (`144` LT for `120`-LT starter eggs/broods).
+static func sect_beast_hall_price(gd: GameData, item: Dictionary) -> int:
+	var bt_cfg: Dictionary = gd.file("creatures_linh_thu")
+	var mult: float = float(bt_cfg.get("sect_hall_price_mult", 1.2))
+	var val: int = ItemFactory.new(gd).value_of(item)
+	return maxi(1, int(ceil(mult * float(val) - 1e-9)))
+
+
+## Deterministic starter T0 offers (`[beast_egg, insect_brood]`) available at an active sect's Beast Hall.
+func sect_beast_hall_offers(sect_id: String) -> Array:
+	var sect: Dictionary = _db.get_record("sects", sect_id)
+	if sect.is_empty() or str(sect.get("status", "active")) != "active":
+		return []
+	var egg: Dictionary = _items.beast_egg(_sect_starter_family(sect), 1)
+	var brood: Dictionary = _items.insect_brood(_sect_starter_species(sect), 0)
+	return [
+		{"offer_kind": "beast_egg", "item": egg, "price": sect_beast_hall_price(_gd, egg)},
+		{"offer_kind": "insect_brood", "item": brood, "price": sect_beast_hall_price(_gd, brood)},
+	]
+
+
+## Purchases 1 starter T0 `beast_egg` or `insect_brood` per life per active sect from the Sect Beast Hall
+## (*Ngự Thú Đường*, spirit-beasts.md Rules 6 & 8, AC-SB-16).
+## Enforces Look-only lock, active sect, 1-per-life per-sect claim limit, Embargo (`openness > 0 or c.sect_id == sect_id`),
+## standing >= `sect_hall_min_standing` (`10`), carry cargo capacity (`AC-TG-45`), and upfront purse pre-check
+## before transferring exact `price` via `MoneyLedger.player_pay(db, c, "sect:" + sect_id, price, "sect_beast_hall")`.
+## Returns `{ok, reason, message, item_id, price, paid}`.
+func buy_sect_beast_hall(c: Character, sect_id: String, offer_kind: String = "beast_egg", opts: Dictionary = {}) -> Dictionary:
+	if bool(opts.get("look_only", false)):
+		return {"ok": false, "reason": "event_waiting", "message": "Cannot purchase while an event waits."}
+	var sect: Dictionary = _db.get_record("sects", sect_id)
+	if sect.is_empty() or str(sect.get("status", "active")) != "active":
+		return {"ok": false, "reason": "sect_inactive", "message": "This sect is not active."}
+	var sm := SectMembers.new(_gd, _db)
+	var st_rec: Dictionary = _db.get_record(SectMembers.TABLE, "%s:%s" % [sect_id, c.id])
+	if not st_rec.is_empty() and bool(st_rec.get("beast_hall_claimed", false)):
+		return {"ok": false, "reason": "already_claimed", "message": "You have already claimed a starter companion from this sect in this life."}
+	var openness: int = int(sect.get("dials", {}).get("openness", 2))
+	if openness <= 0 and c.sect_id != sect_id:
+		return {"ok": false, "reason": "sect_embargoed", "message": "%s's Beast Hall is closed to outsiders." % str(sect.get("name", sect_id))}
+	var bt_cfg: Dictionary = _gd.file("creatures_linh_thu")
+	var min_st: float = float(bt_cfg.get("sect_hall_min_standing", 10))
+	var cur_st: float = sm.standing(sect_id, c.id)
+	if cur_st < min_st:
+		return {"ok": false, "reason": "standing_too_low", "message": "Requires standing >= %d with %s (have %.0f)." % [int(min_st), str(sect.get("name", sect_id)), cur_st]}
+	var item: Dictionary
+	if offer_kind == "beast_egg":
+		var fid: String = str(opts.get("family_id", _sect_starter_family(sect)))
+		item = _items.beast_egg(fid, 1)
+	elif offer_kind == "insect_brood":
+		var sp_id: String = str(opts.get("species_id", _sect_starter_species(sect)))
+		item = _items.insect_brood(sp_id, 0)
+	else:
+		return {"ok": false, "reason": "invalid_offer", "message": "Invalid Beast Hall offer kind '%s'." % offer_kind}
+	if cargo_weight(_gd, _db, c.id) + item_weight(_gd, item) > cargo_capacity(_gd, _db, c.id):
+		return {"ok": false, "reason": "cargo_full", "message": "Not enough carry capacity for %s." % str(item.name)}
+	var price: int = sect_beast_hall_price(_gd, item)
+	if c.linh_thach < price:
+		return {"ok": false, "reason": "insufficient_stones", "message": "%s costs %d linh thạch; you have %d." % [str(item.name), price, c.linh_thach]}
+	var paid: int = MoneyLedger.player_pay(_db, c, "sect:" + sect_id, price, "sect_beast_hall")
+	sm.record(sect_id, c.id)["beast_hall_claimed"] = true
+	var item_id: String = add_or_merge(c, item)
+	return {
+		"ok": true,
+		"reason": "",
+		"item_id": item_id,
+		"price": price,
+		"paid": paid,
+		"message": "Purchased %s from %s Beast Hall for %d linh thạch." % [str(item.name), str(sect.get("name", sect_id)), price],
+	}
+
+
+func _sect_starter_family(sect: Dictionary) -> String:
+	var bt_cfg: Dictionary = _gd.file("creatures_linh_thu")
+	var fams: Dictionary = bt_cfg.get("beast_families", {})
+	var order: Array = Array(bt_cfg.get("family_inference_order", []))
+	if order.is_empty():
+		order = fams.keys()
+		order.sort()
+	var sect_els: Array = _sect_elements(sect)
+	var fit: Array = []
+	for fid in order:
+		var fs: String = str(fid)
+		var fdef: Dictionary = fams.get(fs, {})
+		if not sect_els.is_empty() and sect_els.has(str(fdef.get("default_element", ""))):
+			fit.append(fs)
+	var pool: Array = fit if not fit.is_empty() else order
+	if pool.is_empty():
+		return "crane_raptor"
+	return str(pool[RngUtils.keyed_index("sect_beast_hall:fam:" + str(sect.get("id", "")), pool.size())])
+
+
+func _sect_starter_species(sect: Dictionary) -> String:
+	var lt_cfg: Dictionary = _gd.file("creatures_linh_trung")
+	var species_map: Dictionary = lt_cfg.get("species", {})
+	var order: Array = species_map.keys()
+	order.sort()
+	var sect_els: Array = _sect_elements(sect)
+	var fit: Array = []
+	for sid in order:
+		var ss: String = str(sid)
+		var sdef: Dictionary = species_map.get(ss, {})
+		if not sect_els.is_empty() and sect_els.has(str(sdef.get("element", ""))):
+			fit.append(ss)
+	var pool: Array = fit if not fit.is_empty() else order
+	if pool.is_empty():
+		return "thiet_khai"
+	return str(pool[RngUtils.keyed_index("sect_beast_hall:sp:" + str(sect.get("id", "")), pool.size())])
+
+
+static func _sect_elements(sect: Dictionary) -> Array:
+	var out: Array = []
+	var els_v: Variant = sect.get("elements", [])
+	if els_v is Array:
+		for e in els_v as Array:
+			var es: String = str(e)
+			if es != "" and not out.has(es):
+				out.append(es)
+	var single: String = str(sect.get("element", ""))
+	if single != "" and not out.has(single):
+		out.append(single)
+	return out

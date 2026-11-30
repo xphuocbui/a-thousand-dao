@@ -291,7 +291,20 @@ static func lines(gd: GameData, qi: Dictionary, c: Character, l1u_arrays: float 
 		var wmax: int = int(d.get("max", d.get("max_level", lv)))
 		var eff: int = eff_level(gd, qi, c.id, str(k), lv, wmax)
 		var stat: String = str(d.get("stat", ""))
-		var gain: String = gd.format_mod("density_bonus" if stat == "density" else stat, float(d.get("per_level", 0.0)) * eff) if eff > 0 and stat != "" else "nothing"
+		var gain: String
+		if is_w and id == BeastKeeper.PEN_WORK_ID:
+			if eff > 0:
+				var bt: Dictionary = gd.file("creatures_linh_thu")
+				var lt: Dictionary = gd.file("creatures_linh_trung")
+				var b_grow: float = float(bt.get("growth_per_pen_level", 0.12)) * 100.0 * float(eff)
+				var i_breed: float = float(lt.get("breed_per_pen_level", 0.08)) * 100.0 * float(eff)
+				var tame_pts: float = float(bt.get("adv_pen_taming_per_level", 4.0)) * float(eff)
+				var feed_pct: float = float(bt.get("feed_cut_pen_per_level", 0.03)) * 100.0 * float(eff)
+				gain = "+%.0f%% beast growth, +%.0f%% insect breeding, +%.0f taming/adv/evolve, +%.0f%% feed-discount share, +1 colony slot, dormancy decay protected" % [b_grow, i_breed, tame_pts, feed_pct]
+			else:
+				gain = "nothing"
+		else:
+			gain = gd.format_mod("density_bonus" if stat == "density" else stat, float(d.get("per_level", 0.0)) * eff) if eff > 0 and stat != "" else "nothing"
 		var state: String = " (dormant)" if dormant.has(k) else ""
 		if not dormant.has(k) and lv + 1 > free_level(gd, g):   # F3: the grade prices the next level
 			state += " (next level at x%d: above the grade's free level %d)" % [int(price_mult(gd, g, lv + 1)), free_level(gd, g)]

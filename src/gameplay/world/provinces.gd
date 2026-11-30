@@ -1395,7 +1395,7 @@ static func yearly(gd: GameData, db: WorldDB) -> void:
 		var cls: Dictionary = m.get("classes", {})
 		for k in cls:
 			var ks: String = str(k)
-			if ks.begins_with("herb") or ks.begins_with("beast"):
+			if ks == "herb1" or ks == "beast1":
 				sum_c += float(cls[k].get("cover", 1.0))
 				n_c += 1
 		cover_by_market[mid] = sum_c / float(n_c) if n_c > 0 else 1.0
@@ -1485,15 +1485,16 @@ static func yearly(gd: GameData, db: WorldDB) -> void:
 	SectWorks.invalidate_prod_cands(db)
 
 
-# F3's cover_st: the mean cover of the herb and beast classes in the province's market (Regional Economy E), 1.0 (fed)
-# when it has no market or no such class.
+# F3's cover_st: the mean cover of the band-1 staple herb and beast classes (herb1, beast1) in the province's market
+# (Regional Economy E, spirit-beasts.md Rule 6 / AC-SB-24b), 1.0 (fed) when it has no market or no such class.
 static func _staple_cover(db: WorldDB, v: Dictionary) -> float:
 	var mid: String = WorldEconomy.market_of_region(db, db.get_record("regions", str(v.get("region_id", ""))))
 	var m: Dictionary = db.get_record(WorldEconomy.TABLE, mid) if mid != "" else {}
 	var sum: float = 0.0
 	var n: int = 0
 	for k in m.get("classes", {}):
-		if str(k).begins_with("herb") or str(k).begins_with("beast"):
+		var ks: String = str(k)
+		if ks == "herb1" or ks == "beast1":
 			sum += float(m.classes[k].get("cover", 1.0))
 			n += 1
 	return sum / float(n) if n > 0 else 1.0

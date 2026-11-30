@@ -140,9 +140,10 @@ static func holds(db: WorldDB, c: Character, place: Dictionary) -> bool:
 	return holder != "" and holder == c.sect_id and c.sect_rank == "tong_chu"
 
 
-## Builds (or raises) work [param id] at [param place] for [param c], paying linh thach and materials (rarity_min,
-## of [param element] for a share work or any element listed in [code]material_elements[/code]). Returns
-## {ok, lines, seasons}: the caller passes the seasons.
+## Builds (or raises) work [param id] at [param place] for [param c], paying linh thach (booked via
+## [method MoneyLedger.player_pay] under `burn_craft`) and materials (`rarity_min`, of [param element]
+## for a share work or matching `material_elements` OR `material_resource_kinds`, excluding
+## `linh_thach_khoang`, `bound`, and `reserved`). Returns {ok, lines, seasons}: the caller passes the seasons.
 static func build(gd: GameData, db: WorldDB, c: Character, place: Dictionary, id: String, element: String = "") -> Dictionary:
 	var w: Dictionary = work(gd, id)
 	if w.is_empty():
@@ -186,16 +187,21 @@ static func build(gd: GameData, db: WorldDB, c: Character, place: Dictionary, id
 	if c.linh_thach < int(price.lt):
 		return {"ok": false, "lines": ["Level %d of %s costs %d linh thạch; you have %d." % [lv, w.name, int(price.lt), c.linh_thach]]}
 	var mat_elems: Array = Array(w.get("material_elements", []))
+	var mat_rkinds: Array = Array(w.get("material_resource_kinds", []))
 	var mats: Array = db.items_of(c.id).filter(func(it):
 		if str(it.get("kind", "")) != "material" or str(it.get("template", "")) == "linh_thach_khoang":
+			return false
+		if bool(it.get("bound", false)) or bool(it.get("reserved", false)):
 			return false
 		if int(it.get("rarity", _rarity(gd, it))) < int(price.rarity_min):
 			return false
 		var it_el: String = _element(gd, it)
 		if str(w.stat) == "share":
 			return it_el == element
-		if not mat_elems.is_empty():
-			return mat_elems.has(it_el)
+		if not mat_elems.is_empty() or not mat_rkinds.is_empty():
+			var el_ok: bool = not mat_elems.is_empty() and mat_elems.has(it_el)
+			var rk_ok: bool = not mat_rkinds.is_empty() and mat_rkinds.has(_resource_kind(gd, it))
+			return el_ok or rk_ok
 		return true
 	)
 	var have: int = 0
@@ -205,8 +211,13 @@ static func build(gd: GameData, db: WorldDB, c: Character, place: Dictionary, id
 		var elem_hint: String = ""
 		if str(w.stat) == "share":
 			elem_hint = " (" + element + ")"
-		elif not mat_elems.is_empty():
-			elem_hint = " (" + "/".join(PackedStringArray(mat_elems)) + ")"
+		elif not mat_elems.is_empty() or not mat_rkinds.is_empty():
+			var hints := PackedStringArray()
+			for e in mat_elems:
+				hints.append(str(e))
+			for rk in mat_rkinds:
+				hints.append(str(rk))
+			elem_hint = " (" + "/".join(hints) + ")"
 		return {"ok": false, "lines": ["Level %d of %s needs %d units of materials of rarity %d or more%s; you have %d." % [lv, w.name, int(price.materials), int(price.rarity_min), elem_hint, have]]}
 	var need: int = int(price.materials)
 	for m in mats:
@@ -217,7 +228,8 @@ static func build(gd: GameData, db: WorldDB, c: Character, place: Dictionary, id
 		need -= take
 		if int(m.qty) <= 0:
 			db.remove("items", str(m.id))
-	c.linh_thach -= int(price.lt)
+	if int(price.lt) > 0:
+		MoneyLedger.player_pay(db, c, "", int(price.lt), "burn_craft")
 	var entry: Dictionary = store.get(id, {})   # merged, so a work's other fields survive a raise
 	entry["level"] = lv
 	entry["unpaid"] = 0
@@ -238,6 +250,16 @@ static func _element(gd: GameData, item: Dictionary) -> String:
 	if item.has("element"):
 		return str(item.get("element", ""))
 	return str(gd.material(str(item.get("template", ""))).get("element", ""))
+
+
+static func _resource_kind(gd: GameData, item: Dictionary) -> String:
+	if item.has("resource_kind") and str(item.get("resource_kind", "")) != "":
+		return str(item.get("resource_kind", ""))
+	var tpl: String = str(item.get("template", ""))
+	var mat: Dictionary = gd.material(tpl)
+	if not mat.is_empty() and str(mat.get("resource_kind", "")) != "":
+		return str(mat.get("resource_kind", ""))
+	return str(gd.file(MapProduction.DATA_FILE).get("resource_kind", {}).get(tpl, "ore"))
 
 
 ## Formula J upkeep for [param c]'s upkept works (layer 1 at home, layer 2 at places they hold) for one season,
@@ -269,7 +291,8 @@ static func upkeep(gd: GameData, db: WorldDB, c: Character) -> Array:
 				var bill: int = int(ceil(per * float(lv_b) * ((1.0 - cut) if int(pair[0]) == 1 else 1.0)))
 				var left: bool = int(pair[0]) == 1 and bool(works[id].get("left", false))   # Cave Abode rule 10: a home
 				if not left and c.linh_thach >= bill:   # left behind is not billed: its upkept works fade
-					c.linh_thach -= bill
+					if bill > 0:
+						MoneyLedger.player_pay(db, c, "", bill, "burn_craft")
 					works[id]["unpaid"] = 0
 				else:
 					works[id]["unpaid"] = int(works[id].get("unpaid", 0)) + 1
