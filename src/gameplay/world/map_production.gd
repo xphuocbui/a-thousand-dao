@@ -18,6 +18,7 @@ const DATA_FILE := "map_resources"
 
 static var _herb_rw_cache: Dictionary = {}   # gd_id -> {herb_id: [rw_normal, rw_blessed]}
 static var _beast_ws_cache: Dictionary = {}  # gd_id -> [ws, total]
+static var _site_split_cache: Dictionary = {} # gd_id -> {resource: [ws, total, keys_packed, weights_packed]}
 static var _place_herb_cache: Dictionary = {} # db_id -> {key: packed}
 static var _prod_places_cache: Dictionary = {} # db_id -> [count_places, [[p, rid, has_local, has_herb, has_site, pv_rec]]]
 
@@ -106,6 +107,45 @@ static func _beast_ws_entry(gd: GameData) -> Array:
 	var entry: Array = [ws, total]
 	_beast_ws_cache[gid] = entry
 	return entry
+
+
+static func _site_split_map(gd: GameData) -> Dictionary:
+	var gid: int = gd.get_instance_id()
+	var cached: Variant = _site_split_cache.get(gid)
+	if cached != null:
+		return cached as Dictionary
+	var cfg: Dictionary = _cfg(gd)
+	var raw: Variant = cfg.get("site_split", {})
+	var out: Dictionary = {}
+	if raw is Dictionary:
+		var omega: float = float(cfg.get("rarity_weight", 0.5))
+		for res_key in (raw as Dictionary):
+			var arr_v: Variant = (raw as Dictionary)[res_key]
+			if not (arr_v is Array):
+				continue
+			var goods: Array = []
+			for g in arr_v as Array:
+				var gs: String = str(g)
+				if not gd.material(gs).is_empty() and not goods.has(gs):
+					goods.append(gs)
+			if goods.size() < 2:
+				continue
+			goods.sort()
+			var ws: Array = []
+			var keys := PackedStringArray()
+			var weights := PackedInt64Array()
+			var total: int = 0
+			for g in goods:
+				var gs: String = str(g)
+				var w: int = int(round(pow(omega, int(gd.material(gs).get("rarity", 1)) - 1) * 1000000.0))
+				ws.append([gs, w])
+				keys.append(gs)
+				weights.append(w)
+				total += w
+			if total > 0:
+				out[str(res_key)] = [ws, total, keys, weights]
+	_site_split_cache[gid] = out
+	return out
 
 
 static func _split_largest_remainder(ws: Array, total: int, value: int) -> Dictionary:
@@ -276,16 +316,25 @@ static func herb_split(gd: GameData, grounds: Array, value: int, blessed: bool =
 	return _split_largest_remainder(ws, total, value)
 
 
-## Trade Goods Formula A for a beast lair: its [param value] shared among the beast goods (bone, hide, demon cores) by
-## ω^(rarity − 1), whole base value by largest remainder; any other site keeps its one [param resource].
+## Trade Goods Formula A for a beast lair or multi-rarity `site_split` site: its [param value] is shared among its
+## goods by ω^(rarity − 1), whole base value by largest remainder; any other site keeps its one [param resource].
 static func kind_split(gd: GameData, kind: String, resource: String, value: int) -> Dictionary:
-	if kind != "beast" or value <= 0:
+	if value <= 0:
 		return {resource: value}
-	var entry: Array = _beast_ws_entry(gd)
-	var total: int = int(entry[1])
-	if total <= 0:
-		return {resource: value}
-	return _split_largest_remainder(entry[0] as Array, total, value)
+	if kind == "beast":
+		var entry: Array = _beast_ws_entry(gd)
+		var total: int = int(entry[1])
+		if total <= 0:
+			return {resource: value}
+		return _split_largest_remainder(entry[0] as Array, total, value)
+	var sp_map: Dictionary = _site_split_map(gd)
+	var sp_v: Variant = sp_map.get(resource)
+	if sp_v is Array:
+		var sp_e: Array = sp_v as Array
+		var stot: int = int(sp_e[1])
+		if stot > 0:
+			return _split_largest_remainder(sp_e[0] as Array, stot, value)
+	return {resource: value}
 
 
 ## Formula I's reserve factor for r = reserve / reserve_max.
@@ -440,6 +489,15 @@ static func season(gd: GameData, db: WorldDB, count_people: bool = true, advance
 		beast_keys.append(bk_s)
 		beast_weights.append(int(e[1]))
 		beast_gi.append(int(pf_good_gi.get(bk_s, -1)) if per_province else -1)
+	var sp_raw: Dictionary = _site_split_map(gd)
+	var site_split_season: Dictionary = {}
+	for res_k in sp_raw:
+		var spe: Array = sp_raw[res_k] as Array
+		var skeys: PackedStringArray = spe[2] as PackedStringArray
+		var sgi := PackedInt32Array()
+		for ski in skeys.size():
+			sgi.append(int(pf_good_gi.get(skeys[ski], -1)) if per_province else -1)
+		site_split_season[str(res_k)] = [skeys, spe[3] as PackedInt64Array, int(spe[1]), sgi]
 
 	# Cache ONLY producing places (skip ~500 non-producing places each season!)
 	var n_places: int = db.count("places")
@@ -737,15 +795,30 @@ static func season(gd: GameData, db: WorldDB, count_people: bool = true, advance
 		if skind != "linh_thach":
 			var vv: float = out * float(unit_vals.get(sres, 1))
 			var ivv: int = int(round(vv))
-			if skind == "beast" and ivv > 0 and beast_tot > 0:
-				var parts: Dictionary = _split_packed(beast_keys, beast_weights, beast_tot, ivv)
+			if (skind == "beast" and ivv > 0 and beast_tot > 0) or (ivv > 0 and site_split_season.has(sres)):
+				var split_keys: PackedStringArray
+				var split_weights: PackedInt64Array
+				var split_tot: int
+				var split_gi: PackedInt32Array
+				if skind == "beast" and beast_tot > 0:
+					split_keys = beast_keys
+					split_weights = beast_weights
+					split_tot = beast_tot
+					split_gi = beast_gi
+				else:
+					var sse: Array = site_split_season[sres] as Array
+					split_keys = sse[0] as PackedStringArray
+					split_weights = sse[1] as PackedInt64Array
+					split_tot = int(sse[2])
+					split_gi = sse[3] as PackedInt32Array
+				var parts: Dictionary = _split_packed(split_keys, split_weights, split_tot, ivv)
 				if p_base >= 0 and r_base >= 0:
-					for bi in beast_keys.size():
-						var g_b: String = beast_keys[bi]
+					for bi in split_keys.size():
+						var g_b: String = split_keys[bi]
 						var pv_g: float = float(parts[g_b])
 						if pv_g == 0.0:
 							continue
-						var gi_b: int = beast_gi[bi]
+						var gi_b: int = split_gi[bi]
 						if gi_b >= 0:
 							var sl_b: int = p_base + gi_b
 							var pf_pb: float = pf_flat[sl_b]

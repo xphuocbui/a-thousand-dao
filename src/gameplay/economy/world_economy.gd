@@ -8,7 +8,7 @@ extends RefCounted
 ## reads. The formulas are [EconomyRules]'; this class keeps the state, in the World DB's [code]markets[/code] table
 ## (one record per market, id [code]mk:<sect id>[/code]), so a saved world resumes the same.
 ##
-## A raw class is a kind and rarity band (Trade Goods rule 8a: herb 1-3, ore 1-2, beast 1, special 1-2, from the goods
+## A raw class is a kind and rarity band (Trade Goods rule 8a: herb 1-3, ore 1-2, beast 1-2, special 1-2, from the goods
 ## that exist), taking its kind's parameters; goods map to kinds by the herb list and map_resources.json's
 ## resource_kind. Each class pool carries its composition (Trade Goods Formula B: each good's value), and price, cover
 ## and flows read the shelved part. A kind's demand is split over its bands by their season-0 world supply shares

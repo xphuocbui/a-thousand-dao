@@ -236,11 +236,14 @@ static func _build_specs(gd: GameData) -> Dictionary:
 	for gr in af.get("grades", []):
 		gw += float(gr.get("weight", 1))
 		gv += float(gr.get("weight", 1)) * float(gr.get("value_mult", 1))
-	for ti in Array(rf.get("materials", [])).size():
+	var has_v_mat: bool = rf.has("v_mat")
+	var n_tiers: int = Array(rf.get("v_mat", [])).size() if has_v_mat else Array(rf.get("materials", [])).size()
+	for ti in n_tiers:
 		var g: Dictionary = _group(gd, int(rf.min_rarity[ti]))
 		var out_v: float = base_mean * gv / maxf(gw, 1e-9) * float(af.tiers[ti].get("value_scale", 1))
 		var cid: String = "artifact%d" % tier_of(gd, out_v)
-		_add(by, cid, ti, {"id": "refine_%d" % ti, "out": out_v, "group": g.goods, "in": float(rf.materials[ti]) * float(g.v)})
+		var in_v: float = float(rf.v_mat[ti]) if has_v_mat else float(rf.materials[ti]) * float(g.v)
+		_add(by, cid, ti, {"id": "refine_%d" % ti, "out": out_v, "group": g.goods, "in": in_v})
 	for cid in by:
 		var tot: float = 0.0
 		for rr in by[cid].recipes:

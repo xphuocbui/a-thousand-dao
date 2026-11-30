@@ -116,11 +116,11 @@ func test_settlements_give_their_share_of_the_worlds_goods() -> void:
 
 
 func test_a_lair_yields_bone_hide_and_cores() -> void:
-	# Trade Goods Formula A for beast sites: value shared by ω^(rarity - 1): bone and hide (rarity 1) 0.4 each, cores
-	# (rarity 2) 0.2, in whole base value
+	# Trade Goods Formula A for beast sites: value shared by ω^(rarity - 1) across all 5 beast materials (R1: 1.0, 1.0;
+	# R2: 0.5; R3: 0.25; R4: 0.125; sum = 2.875), in whole base value by largest remainder.
 	var gd := game_data()
 	var parts := MapProduction.kind_split(gd, "beast", "yeu_cot", 1000)
-	assert_eq(parts, {"yeu_cot": 400, "yeu_dan": 200, "yeu_thu_bi": 400}, "the split")
+	assert_eq(parts, {"hoa_hinh_yeu_dan": 43, "yeu_cot": 348, "yeu_dan": 174, "yeu_thu_bi": 348, "yeu_vuong_cot": 87}, "the split")
 	assert_eq(MapProduction.kind_split(gd, "ore", "tinh_thiet", 500), {"tinh_thiet": 500}, "an ore site keeps its one good")
 
 

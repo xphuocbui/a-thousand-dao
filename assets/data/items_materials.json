@@ -104,6 +104,79 @@
       "base_value": 80,
       "rarity": 3,
       "desc": "Earth-fire essence from a lava vent (Trade Goods)."
+    },
+    {
+      "id": "huyen_thiet",
+      "name": "Huyền Thiết",
+      "element": "kim",
+      "base_value": 35,
+      "rarity": 2,
+      "resource_kind": "ore",
+      "desc": "Heavy dark iron tempered in deep veins."
+    },
+    {
+      "id": "han_thiet",
+      "name": "Hàn Thiết",
+      "element": "kim",
+      "base_value": 65,
+      "rarity": 3,
+      "resource_kind": "ore",
+      "desc": "Cold-vein spirit iron prized for Core Formation treasures."
+    },
+    {
+      "id": "huyen_bang_thach",
+      "name": "Huyền Băng Thạch",
+      "element": "thuy",
+      "base_value": 65,
+      "rarity": 3,
+      "resource_kind": "ore",
+      "desc": "Dense glacial ore infused with chill water qi."
+    },
+    {
+      "id": "yeu_vuong_cot",
+      "name": "Yêu Vương Cốt",
+      "element": "",
+      "base_value": 70,
+      "rarity": 3,
+      "resource_kind": "beast",
+      "desc": "Dense bone harvested from a demon-beast lord."
+    },
+    {
+      "id": "thien_hoa_tinh",
+      "name": "Thiên Hỏa Tinh",
+      "element": "hoa",
+      "base_value": 220,
+      "rarity": 4,
+      "resource_kind": "special",
+      "weight": 1,
+      "desc": "Crystallized heavenly fire essence condensed in deep lava vents."
+    },
+    {
+      "id": "thien_thuy_ngoc",
+      "name": "Thiên Thủy Ngọc",
+      "element": "thuy",
+      "base_value": 160,
+      "rarity": 4,
+      "resource_kind": "special",
+      "desc": "Pure celestial water jade formed in ancient spirit springs."
+    },
+    {
+      "id": "cuu_u_hoang_thach",
+      "name": "Cửu U Hoàng Thạch",
+      "element": "tho",
+      "base_value": 160,
+      "rarity": 4,
+      "resource_kind": "ore",
+      "desc": "Abyssal yellow-earth stone dense enough to anchor high-tier treasures."
+    },
+    {
+      "id": "hoa_hinh_yeu_dan",
+      "name": "Hóa Hình Yêu Đan",
+      "element": "",
+      "base_value": 160,
+      "rarity": 4,
+      "resource_kind": "beast",
+      "desc": "Core of a shape-transforming demon beast."
     }
   ]
 }

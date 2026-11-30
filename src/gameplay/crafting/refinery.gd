@@ -34,9 +34,12 @@ func skill() -> String:
 
 
 ## Linh thạch fuel for one attempt.
+## Supports both schema_version 1 (`fuel_mult`) and schema_version 2 (`base_fuel_rate`) until Story 002 lands.
 func fuel_cost(base_id: String, tier: int) -> int:
+	var cfg: Dictionary = config()
 	var base: Dictionary = _gd.artifact_base(base_id)
-	return int(roundf(float(base.get("base_value", 0)) * float(_gd.artifact_tier(tier).value_scale) * float(config().fuel_mult)))
+	var rate: float = float(cfg.get("fuel_mult", cfg.get("base_fuel_rate", 0.85)))
+	return maxi(1, int(roundf(float(base.get("base_value", 0)) * float(_gd.artifact_tier(tier).value_scale) * rate)))
 
 
 ## Success chance (percent) for a tier, as a breakdown.
@@ -55,21 +58,34 @@ func success_chance(c: Character, sheet: StatSheet, tier: int) -> Breakdown:
 
 
 ## The cheapest owned materials that satisfy a tier: {ok, units: [{id, take}], missing}.
+## Supports both schema_version 1 (`materials` counts) and schema_version 2 (`v_mat` structural value) until Story 002 lands.
 func pick_materials(c: Character, tier: int) -> Dictionary:
 	var cfg: Dictionary = config()
-	var need: int = int(cfg.materials[tier])
 	var min_r: int = int(cfg.min_rarity[tier])
-	var owned: Array = _db.items_of(c.id).filter(func(i): return i.kind == "material" and int(_gd.material(str(i.template)).get("rarity", 0)) >= min_r)
+	var owned: Array = _db.items_of(c.id).filter(func(i): return i.kind == "material" and str(i.template) != "linh_thach_khoang" and int(_gd.material(str(i.template)).get("rarity", 0)) >= min_r)
 	owned.sort_custom(func(a, b): return int(_gd.material(str(a.template)).base_value) < int(_gd.material(str(b.template)).base_value))
 	var units: Array = []
-	var left: int = need
+	if cfg.has("materials"):
+		var left: int = int(cfg.materials[tier])
+		for it in owned:
+			if left <= 0:
+				break
+			var take: int = mini(int(it.get("qty", 1)), left)
+			units.append({"id": it.id, "take": take})
+			left -= take
+		return {"ok": left <= 0, "units": units, "missing": "" if left <= 0 else "%d more material(s) of rarity ≥ %d" % [left, min_r]}
+	var v_left: int = int(cfg.v_mat[tier])
 	for it in owned:
-		if left <= 0:
+		if v_left <= 0:
 			break
-		var take: int = mini(int(it.get("qty", 1)), left)
-		units.append({"id": it.id, "take": take})
-		left -= take
-	return {"ok": left <= 0, "units": units, "missing": "" if left <= 0 else "%d more material(s) of rarity ≥ %d" % [left, min_r]}
+		var v_unit: int = maxi(1, int(_gd.material(str(it.template)).get("base_value", 1)))
+		var qty: int = int(it.get("qty", 1))
+		var need_units: int = int(ceili(float(v_left) / float(v_unit)))
+		var take: int = mini(qty, need_units)
+		if take > 0:
+			units.append({"id": it.id, "take": take})
+			v_left -= take * v_unit
+	return {"ok": v_left <= 0, "units": units, "missing": "" if v_left <= 0 else "%d more structural material value of rarity ≥ %d" % [v_left, min_r]}
 
 
 ## Whether a refine can start: {ok, reason, fuel, materials}.
@@ -116,7 +132,7 @@ func refine(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, base_id:
 	var chance: float = success_chance(c, sheet, tier).total
 	var roll: float = rng.randf() * 100.0
 	var out := {"ok": true, "success": roll < chance, "chance": chance, "roll": roll, "item_id": "", "levels": 0}
-	var xp: float = float(cfg.xp[tier])
+	var xp: float = float(cfg.xp[tier]) if cfg.has("xp") else float(cfg.xp_base[tier])
 	if out.success:
 		var avg_rarity: float = rarity_sum / float(maxi(units, 1))
 		var cap: int = clampi(c.skill_level(skill()) / int(cfg.levels_per_grade) + int(avg_rarity) - 1, 0, _gd.artifacts_file().grades.size() - 1)

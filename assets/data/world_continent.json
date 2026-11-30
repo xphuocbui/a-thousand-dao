@@ -8877,7 +8877,7 @@
    "territory": "bang_tam",
    "on_road": true,
    "array": false,
-   "resource": "han_ngoc",
+   "resource": "huyen_bang_thach",
    "qi": {
     "part": 0,
     "part_biome": "high_mountain",
@@ -9077,7 +9077,7 @@
    "territory": "thien_xu",
    "on_road": true,
    "array": false,
-   "resource": "tinh_thiet",
+   "resource": "han_thiet",
    "qi": {
     "part": 0,
     "part_biome": "high_mountain",
@@ -9117,7 +9117,7 @@
    "territory": "thien_xu",
    "on_road": true,
    "array": false,
-   "resource": "tinh_thiet",
+   "resource": "huyen_thiet",
    "qi": {
     "part": 0,
     "part_biome": "high_mountain",
@@ -9357,7 +9357,7 @@
    "territory": "phuong_minh",
    "on_road": true,
    "array": false,
-   "resource": "huyen_hoang_thach",
+   "resource": "cuu_u_hoang_thach",
    "qi": {
     "part": 0,
     "part_biome": "high_mountain",

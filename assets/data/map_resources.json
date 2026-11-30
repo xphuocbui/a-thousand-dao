@@ -59,7 +59,15 @@
     "yeu_dan": 40,
     "linh_tuyen_thuy": 8,
     "dia_hoa_tinh": 80,
-    "loi_kich_moc": 120
+    "loi_kich_moc": 120,
+    "huyen_thiet": 35,
+    "han_thiet": 65,
+    "huyen_bang_thach": 65,
+    "yeu_vuong_cot": 70,
+    "thien_hoa_tinh": 220,
+    "thien_thuy_ngoc": 160,
+    "cuu_u_hoang_thach": 160,
+    "hoa_hinh_yeu_dan": 160
   },
   "settle_reach": 15,
   "settle_w": {
@@ -130,9 +138,28 @@
     "yeu_cot": "beast",
     "yeu_thu_bi": "beast",
     "yeu_dan": "beast",
+    "yeu_vuong_cot": "beast",
+    "hoa_hinh_yeu_dan": "beast",
     "linh_tuyen_thuy": "special",
     "dia_hoa_tinh": "special",
-    "loi_kich_moc": "special"
+    "loi_kich_moc": "special",
+    "thien_hoa_tinh": "special",
+    "thien_thuy_ngoc": "special",
+    "huyen_thiet": "ore",
+    "han_thiet": "ore",
+    "huyen_bang_thach": "ore",
+    "cuu_u_hoang_thach": "ore"
+  },
+  "site_split": {
+    "_doc": "Multi-rarity site splits for non-beast resource sites (artifact-refining.md F2, spirit-beasts.md Rule 6): splits site value across listed goods by omega^(rarity - 1) via largest remainder, preserving total site value.",
+    "dia_hoa_tinh": [
+      "dia_hoa_tinh",
+      "thien_hoa_tinh"
+    ],
+    "linh_tuyen_thuy": [
+      "linh_tuyen_thuy",
+      "thien_thuy_ngoc"
+    ]
   },
   "rarity_weight": 0.5,
   "rare_ground": {

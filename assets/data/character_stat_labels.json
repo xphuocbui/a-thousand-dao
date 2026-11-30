@@ -123,8 +123,12 @@
       "unit": "flat"
     },
     "refining_success": {
-      "name": "luyện khí success",
+      "name": "luyện bảo success",
       "unit": "pct"
+    },
+    "refining_furnace": {
+      "name": "địa hỏa lò level",
+      "unit": "flat"
     },
     "formation_power_pct": {
       "name": "trận pháp strength",
@@ -406,6 +410,7 @@
     "alchemy_yield": 1,
     "alchemy_success": 0.1,
     "refining_success": 0.1,
+    "refining_furnace": 1,
     "breakthrough_chance": 0.1,
     "accuracy_pct": 0.01,
     "art_cost_health_pct": 0.01,

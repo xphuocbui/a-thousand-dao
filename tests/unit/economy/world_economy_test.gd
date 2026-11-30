@@ -39,7 +39,7 @@ func test_calibration_starts_every_market_at_rest() -> void:
 	var db := _world()
 	var cfg: Dictionary = game_data().file("economy")
 	for m in _markets(db):
-		assert_eq(m.classes.keys(), ["herb1", "herb2", "herb3", "ore1", "ore2", "beast1", "special1", "special2"], "Trade Goods rule 8a's eight raw classes")
+		assert_eq(m.classes.keys(), ["herb1", "herb2", "herb3", "ore1", "ore2", "beast1", "beast2", "special1", "special2"], "Trade Goods rule 8a's nine raw classes (including beast2)")
 		for k in m.classes:
 			var c: Dictionary = m.classes[k]
 			assert_eq(float(c.p), 1.0, "%s %s starts at P 1" % [m.id, k])

@@ -119,6 +119,24 @@
       "seasons_per_level": 0,
       "upkeep": 3,
       "fade_seasons": 4
+    },
+    "earth_fire_furnace": {
+      "name": "Địa Hỏa Lò",
+      "layer": 1,
+      "kind": "upkept",
+      "stat": "refining_furnace",
+      "per_level": 1.0,
+      "material_elements": [
+        "hoa",
+        "kim"
+      ],
+      "cost_lt": 1000,
+      "cost_growth": 2.5,
+      "materials_per_level": 1,
+      "rarity_min": 2,
+      "seasons_per_level": 0,
+      "upkeep": 15,
+      "fade_seasons": 2
     }
   },
   "caps": {},
