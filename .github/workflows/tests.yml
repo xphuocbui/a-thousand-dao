@@ -315,57 +315,13 @@ jobs:
   native-asan-ubsan:
     name: Native FightCore ASan + UBSan Parity Smoke (Linux)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    env:
-      GODOT_VERSION: "4.7.1"
-      GODOT_RELEASE: "4.7.1-stable"
-      GODOT_BIN_NAME: "Godot_v4.7.1-stable_linux.x86_64"
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          lfs: true
-          submodules: recursive
 
-      - name: Install SCons
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m pip install --upgrade scons
-          python3 -m SCons --version
-
-      - name: Compute godot-cpp Submodule Hash
-        id: godot-cpp-hash
-        shell: bash
-        run: |
-          set -euo pipefail
-          hash="$(git -C native/godot-cpp rev-parse HEAD)"
-          echo "hash=${hash}" >> "$GITHUB_OUTPUT"
-          echo "godot-cpp HEAD=${hash}"
-
-      - name: Cache godot-cpp Linux Build
-        uses: actions/cache@v4
-        with:
-          path: |
-            native/godot-cpp/bin
-            native/godot-cpp/gen
-            ~/.cache/scons-godot-cpp
-          key: godot-cpp-${{ runner.os }}-x86_64-api4.7-template_debug-${{ steps.godot-cpp-hash.outputs.hash }}
-
-      - name: Ensure godot-cpp Static Library Built
-        shell: bash
-        run: |
-          set -euo pipefail
-          lib_a="native/godot-cpp/bin/libgodot-cpp.linux.template_debug.x86_64.a"
-          if [ ! -f "$lib_a" ] || [ ! -d "native/godot-cpp/gen/include" ]; then
-            mkdir -p "$HOME/.cache/scons-godot-cpp"
-            SCONS_CACHE="$HOME/.cache/scons-godot-cpp" \
-              python3 -m SCons -C native/godot-cpp api_version=4.7 platform=linux target=template_debug -j"$(nproc)"
-          fi
-          test -f "$lib_a"
-
-      - name: Build FightCore (.so) with ASan + UBSan
+      - name: Build Python Combat C ABI (.so) with ASan + UBSan
         shell: bash
         run: |
           set -euo pipefail
@@ -374,58 +330,49 @@ jobs:
             -std=c++17 -fno-exceptions -fPIC -Wwrite-strings -fvisibility=hidden
             -ffp-contract=off -O1 -g -fno-omit-frame-pointer
             -fsanitize=address,undefined -fno-sanitize-recover=all
-            -DASAN_ENABLED -DUBSAN_ENABLED
-            -DDEBUG_ENABLED -DLINUX_ENABLED -DUNIX_ENABLED -DTHREADS_ENABLED -DGDEXTENSION
-            -Inative/godot-cpp/include -Inative/godot-cpp/gen/include -Inative/fight_core/src
+            -DDEBUG_ENABLED -DFC_PROBE_ENABLED -DFC_BUILDING_DLL
+            -Inative/fight_core/src -Inative/fight_core/c_api
           )
-          objs=()
-          for src in native/fight_core/src/*.cpp; do
-            base="$(basename "$src" .cpp)"
-            obj="${RUNNER_TEMP}/asan_obj/${base}.o"
-            g++ -c "${cxx_flags[@]}" "$src" -o "$obj"
-            objs+=("$obj")
-          done
-          g++ -shared -fPIC -fvisibility=hidden -fsanitize=address,undefined -Wl,-R,'$ORIGIN' \
-            -o bin/linux/libfight_core.linux.template_debug.x86_64.so \
-            "${objs[@]}" \
-            native/godot-cpp/bin/libgodot-cpp.linux.template_debug.x86_64.a
-          ls -lh bin/linux/libfight_core.linux.template_debug.x86_64.so
+          g++ -c "${cxx_flags[@]}" native/fight_core/c_api/fight_c_api.cpp -o "${RUNNER_TEMP}/asan_obj/fight_c_api.o"
+          g++ -c "${cxx_flags[@]}" native/fight_core/c_api/fight_c_probe.cpp -o "${RUNNER_TEMP}/asan_obj/fight_c_probe.o"
+          g++ -shared -fPIC -fvisibility=hidden -fsanitize=address,undefined \
+            -o bin/linux/libfight_core_py.so \
+            "${RUNNER_TEMP}/asan_obj/fight_c_api.o" \
+            "${RUNNER_TEMP}/asan_obj/fight_c_probe.o"
+          ls -lh bin/linux/libfight_core_py.so
 
-      - name: Cache Godot 4.7.1 Linux Binary
-        id: cache-godot
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/godot/${{ env.GODOT_RELEASE }}
-          key: godot-linux-x86_64-${{ env.GODOT_RELEASE }}
-
-      - name: Download Godot 4.7.1 Linux Binary
-        if: steps.cache-godot.outputs.cache-hit != 'true'
+      - name: Run ASan + UBSan Suite (113 unit tests + 49 exact parity + 13 chancy x 25 seeds)
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$HOME/.cache/godot/${GODOT_RELEASE}"
-          zip_path="${RUNNER_TEMP}/${GODOT_BIN_NAME}.zip"
-          curl -fSL --retry 3 --retry-delay 5 \
-            "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/${GODOT_BIN_NAME}.zip" \
-            -o "$zip_path"
-          unzip -q -o "$zip_path" -d "$HOME/.cache/godot/${GODOT_RELEASE}"
-          chmod +x "$HOME/.cache/godot/${GODOT_RELEASE}/${GODOT_BIN_NAME}"
-          rm -f "$zip_path"
-
-      - name: Run ASan + UBSan Exact Parity & Chancy Smoke (t1-t38)
-        shell: bash
-        run: |
-          set -euo pipefail
-          godot_bin="$HOME/.cache/godot/${GODOT_RELEASE}/${GODOT_BIN_NAME}"
-          chmod +x "$godot_bin"
           asan_lib="$(readlink -f "$(g++ -print-file-name=libasan.so)")"
           test -f "$asan_lib"
           echo "Preloading ASan runtime: ${asan_lib}"
-          # detect_leaks=0 avoids false LSan reports in the uninstrumented Godot host binary
+          # detect_leaks=0 avoids false LSan reports in the uninstrumented CPython host binary
           # while keeping full ASan memory-error and UBSan undefined-behavior checks active.
           export ASAN_OPTIONS="detect_leaks=0:halt_on_error=1:abort_on_error=1"
           export UBSAN_OPTIONS="print_stacktrace=1:halt_on_error=1"
-          LD_PRELOAD="$asan_lib" "$godot_bin" --headless --path . --import --quit
-          LD_PRELOAD="$asan_lib" "$godot_bin" --headless --path . -s res://tools/perf/native_slice_gate.gd -- --slice=0 --mode=rng
-          LD_PRELOAD="$asan_lib" "$godot_bin" --headless --path . -s res://tools/perf/native_slice_gate.gd -- --slice=5 --mode=parity
-          LD_PRELOAD="$asan_lib" "$godot_bin" --headless --path . -s res://tools/perf/native_slice_gate.gd -- --slice=5 --mode=chancy --chancy-seeds=25
+          export FC_NO_AUTOBUILD=1
+          LD_PRELOAD="$asan_lib" python3 -I tools/design/combat_sim/test_engine.py
+          LD_PRELOAD="$asan_lib" python3 -I tools/design/combat_sim/parity_export.py --check --quick
+          LD_PRELOAD="$asan_lib" python3 -I - <<'PY'
+          import glob, json, os, sys
+          sys.path.insert(0, os.path.abspath("tools/design/combat_sim"))
+          import engine as E
+          import parity_export as PE
+          # Exercise all 13 chancy fixtures x 25 seeds under ASan + UBSan (COIN order, PCG32, escape, cleanse)
+          n_fixtures = 0
+          n_fights = 0
+          for path in sorted(glob.glob("tests/parity/expected/*.json")):
+              with open(path, encoding="utf-8") as f:
+                  doc = json.load(f)
+              if "stats" not in doc:
+                  continue
+              a = PE.to_build(doc["a"], f"{path}.a")
+              b = PE.to_build(doc["b"], f"{path}.b")
+              res = E.run_batch(a, b, seed0=0, count=25, alternate_sides=False, order="random")
+              assert res["n_fights"] == 25, f"{path}: {res}"
+              n_fixtures += 1
+              n_fights += 25
+          print(f"ASan+UBSan chancy smoke PASS: {n_fixtures} fixtures x 25 seeds = {n_fights} fights")
+          PY
