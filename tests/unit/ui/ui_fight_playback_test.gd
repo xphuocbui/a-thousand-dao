@@ -111,13 +111,44 @@ func test_formation_board_feed_labels_stay_within_bounds_and_separate_at_720p() 
 	fb.queue_redraw()
 	await get_tree().process_frame
 	await get_tree().process_frame
+	assert_eq(fb.active_feed_node(), 0, "no active feed node at rest")
+	assert_true(fb.feed_label_rects().is_empty(), "zero feed number boxes drawn at rest")
+
+	# Hovering node 2 reveals ONLY the 2 links connected to node 2 (1->2 and 2->3), not 3->4
+	fb.set_hovered_node(2)
+	fb.queue_redraw()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_eq(fb.active_feed_node(), 2, "active_feed_node reports hovered node 2")
 	var rects: Array[Rect2] = fb.feed_label_rects()
-	assert_eq(rects.size(), 3, "all three feed labels placed")
+	assert_eq(rects.size(), 2, "only the 2 feed labels connected to node 2 are placed (got %d)" % rects.size())
 	var bounds := Rect2(Vector2.ZERO, fb.size)
 	for i in rects.size():
 		assert_true(bounds.encloses(rects[i]), "label %d stays inside board bounds: %s" % [i, str(rects[i])])
 		for j in range(i + 1, rects.size()):
 			assert_false(rects[i].intersects(rects[j]), "feed labels %d and %d must not overlap" % [i, j])
+
+	# Clearing hover hides feed pills again
+	fb.set_hovered_node(0)
+	fb.queue_redraw()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(fb.feed_label_rects().is_empty(), "clearing hover returns feed pills to empty")
+
+	# Hovering an attached FightSlot activates its node and shows only its connected feed pill (1->2)
+	var slot: FightSlot = auto_free(FightSlot.new())
+	slot.frame = "node"
+	fb.attach(1, slot)
+	slot.mouse_entered.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_eq(fb.active_feed_node(), 1, "hovering attached FightSlot activates node 1")
+	assert_eq(fb.feed_label_rects().size(), 1, "only node 1's single connected feed pill (1->2) renders")
+	slot.mouse_exited.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_eq(fb.active_feed_node(), 0, "leaving attached FightSlot clears active feed node")
+	assert_true(fb.feed_label_rects().is_empty(), "leaving attached FightSlot hides feed pills")
 
 
 func test_ward_icon_mapping_direct_match_and_model_fallback() -> void:

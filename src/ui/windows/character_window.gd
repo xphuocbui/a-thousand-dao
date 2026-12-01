@@ -2290,6 +2290,7 @@ func _build_combat(v: Dictionary, parent: Control) -> void:
 
 
 var _sel_node: int = 0   # the formation node selected for placing an art (1-based; 0 none)
+var _active_board: FormationBoard = null   # current Combat tab FormationBoard (null on Plain Row)
 
 
 # Shared helper for carved rosewood buttons on the Combat tab with distinct bone focus rings (Art Bible §4 & §7.12).
@@ -2408,6 +2409,7 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 			pl_lbl.add_theme_font_size_override("font_size", 18)
 	centre.add_child(plaque)
 	if cur.is_empty():
+		_active_board = null
 		var row := HFlowContainer.new()
 		row.name = "PlainRow"
 		row.add_theme_constant_override("h_separation", 8)
@@ -2436,6 +2438,7 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 		board.selected = _sel_node
 		board.show_view(cur)
 		board.node_pressed.connect(_on_formation_node.bind(look_only))
+		_active_board = board
 		board_frame.add_child(board)
 		centre.add_child(board_frame)
 		# the level track: centered luminous pips on their own row, caption and Raise action crisply aligned beneath
@@ -2519,7 +2522,7 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 		(alist as HFlowContainer).add_theme_constant_override("v_separation", 6)
 	arts.add_child(alist)
 	for a in Array(f.get("pool", [])):
-		alist.add_child(_art_card(a, look_only or cur.is_empty()))
+		alist.add_child(_art_card(a, look_only or cur.is_empty(), _active_board))
 	if _sel_node > 0 and not cur.is_empty():
 		var held: String = ""
 		for nd in Array(cur.nodes):
@@ -3372,7 +3375,7 @@ func _formation_card(k: Dictionary, look_only: bool) -> Button:
 
 
 # An art card: its painted icon, name, and where it sits; with a node selected, a click places it there.
-func _art_card(a: Dictionary, disabled: bool) -> Button:
+func _art_card(a: Dictionary, disabled: bool, board: FormationBoard = null) -> Button:
 	var b := Button.new()
 	b.name = "Art_" + str(a.id)
 	b.custom_minimum_size = Vector2(220 if not compact else 196, 72)
@@ -3447,6 +3450,18 @@ func _art_card(a: Dictionary, disabled: bool) -> Button:
 		var n: int = _sel_node
 		_sel_node = 0
 		action_requested.emit("place_diagram_art", [n, aid]))
+	var placed_node: int = int(a.get("node", 0))
+	if placed_node > 0 and board != null:
+		var on_hover_in := func():
+			if is_instance_valid(board):
+				board.set_hovered_node(placed_node)
+		var on_hover_out := func():
+			if is_instance_valid(board) and board.active_feed_node() == placed_node:
+				board.set_hovered_node(0)
+		b.mouse_entered.connect(on_hover_in)
+		b.focus_entered.connect(on_hover_in)
+		b.mouse_exited.connect(on_hover_out)
+		b.focus_exited.connect(on_hover_out)
 	return b
 
 

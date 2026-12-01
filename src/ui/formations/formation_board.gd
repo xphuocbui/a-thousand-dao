@@ -33,6 +33,7 @@ const FOCUS_RING_OUTER := Color("#E8D9B5")
 const FOCUS_RING_INNER := Color("#140E0B")
 const SELECT_HALO_GLOW := Color("#E3B860")
 const SELECT_HALO_RING := Color("#F4E4BC")
+const _ATTACH_HOVER_META := &"_fb_hover_handlers"
 const POL := {"+": Color(0.43, 0.75, 0.41), "-": Color(0.86, 0.37, 0.33), "?": Color(0.45, 0.67, 0.92)}
 static var _vignette_tex: GradientTexture2D = null
 
@@ -55,12 +56,47 @@ var _buttons: Array = []
 var _font: Font = null
 var _attached: Dictionary = {}   # node (1-based) -> a Control laid over it (the fight screen's live art slot)
 var _label_rects: Array[Rect2] = []   # feed label boxes from the last draw (for collision checks)
+var _hovered_node: int = 0            # 1-based board node currently mouse-hovered (0 none)
+var _external_hover_node: int = 0     # 1-based node hovered externally (e.g. an art card in YOUR ARTS; 0 none)
 var _pip_overlay := Control.new()   # top-most overlay so polarity pips, lock labels & focus rings draw above attached slots
 
 
 ## The bounding rectangles of feed labels placed during the last draw.
 func feed_label_rects() -> Array[Rect2]:
 	return _label_rects.duplicate()
+
+
+## Sets an externally hovered node (1-based; 0 clears), e.g. when hovering an art card in YOUR ARTS,
+## so its connected feed timing pills and links illuminate on the board.
+func set_hovered_node(n: int) -> void:
+	var next: int = maxi(0, n)
+	if next == _external_hover_node:
+		return
+	_external_hover_node = next
+	queue_redraw()
+	_pip_overlay.queue_redraw()
+
+
+## The 1-based node whose connected feed timing pills should currently be shown (0 at rest).
+func active_feed_node() -> int:
+	if _hovered_node > 0:
+		return _hovered_node
+	if _external_hover_node > 0:
+		return _external_hover_node
+	var nodes_arr: Array = Array(view.get("nodes", []))
+	for i in _buttons.size():
+		var btn: Button = _buttons[i] as Button
+		if btn != null and is_instance_valid(btn) and btn.has_focus():
+			if i < nodes_arr.size() and nodes_arr[i] is Dictionary:
+				return int((nodes_arr[i] as Dictionary).get("n", i + 1))
+			return i + 1
+	for k in _attached:
+		var att: Control = _attached[k] as Control
+		if att != null and is_instance_valid(att) and att.has_focus():
+			return int(k)
+	if selected > 0:
+		return selected
+	return 0
 
 
 ## Draws [param tex] clipped cleanly inside a circle at [param center] with radius [param radius].
@@ -88,6 +124,7 @@ func attach(n: int, c: Control) -> void:
 	if c.get_parent() != self:
 		add_child(c)
 	_attached[n] = c
+	_wire_attached_hover(n, c)
 	var btn: Button = node_button(n)
 	if btn != null and c.focus_mode != Control.FOCUS_NONE:
 		btn.focus_mode = Control.FOCUS_NONE
@@ -95,6 +132,36 @@ func attach(n: int, c: Control) -> void:
 	_layout()
 	queue_redraw()
 	_pip_overlay.queue_redraw()
+
+
+func _wire_attached_hover(n: int, c: Control) -> void:
+	if c.has_meta(_ATTACH_HOVER_META):
+		var old_h: Dictionary = c.get_meta(_ATTACH_HOVER_META) as Dictionary
+		if old_h.has("enter") and c.mouse_entered.is_connected(old_h["enter"]):
+			c.mouse_entered.disconnect(old_h["enter"])
+		if old_h.has("exit") and c.mouse_exited.is_connected(old_h["exit"]):
+			c.mouse_exited.disconnect(old_h["exit"])
+		if old_h.has("focus") and c.focus_entered.is_connected(old_h["focus"]):
+			c.focus_entered.disconnect(old_h["focus"])
+		if old_h.has("focus") and c.focus_exited.is_connected(old_h["focus"]):
+			c.focus_exited.disconnect(old_h["focus"])
+	var on_enter := func():
+		_hovered_node = n
+		queue_redraw()
+		_pip_overlay.queue_redraw()
+	var on_exit := func():
+		if _hovered_node == n:
+			_hovered_node = 0
+			queue_redraw()
+			_pip_overlay.queue_redraw()
+	var on_focus := func():
+		queue_redraw()
+		_pip_overlay.queue_redraw()
+	c.mouse_entered.connect(on_enter)
+	c.mouse_exited.connect(on_exit)
+	c.focus_entered.connect(on_focus)
+	c.focus_exited.connect(on_focus)
+	c.set_meta(_ATTACH_HOVER_META, {"enter": on_enter, "exit": on_exit, "focus": on_focus})
 
 
 func _init() -> void:
@@ -117,10 +184,15 @@ func _raise_pip_overlay() -> void:
 ## Shows [param v] (a diagram view).
 func show_view(v: Dictionary) -> void:
 	view = v
+	var nodes_arr: Array = Array(v.get("nodes", []))
+	if _hovered_node > nodes_arr.size():
+		_hovered_node = 0
+	if _external_hover_node > nodes_arr.size():
+		_external_hover_node = 0
 	for b in _buttons:
 		b.queue_free()
 	_buttons.clear()
-	for nd in (Array(v.get("nodes", [])) if not thumb else []):
+	for nd in (nodes_arr if not thumb else []):
 		var b := Button.new()
 		b.name = "Node_%d" % int(nd.n)
 		b.flat = true
@@ -133,8 +205,21 @@ func show_view(v: Dictionary) -> void:
 		b.pressed.connect(func():
 			if is_open:
 				node_pressed.emit(n))
-		b.focus_entered.connect(_pip_overlay.queue_redraw)
-		b.focus_exited.connect(_pip_overlay.queue_redraw)
+		b.mouse_entered.connect(func():
+			_hovered_node = n
+			queue_redraw()
+			_pip_overlay.queue_redraw())
+		b.mouse_exited.connect(func():
+			if _hovered_node == n:
+				_hovered_node = 0
+				queue_redraw()
+				_pip_overlay.queue_redraw())
+		b.focus_entered.connect(func():
+			queue_redraw()
+			_pip_overlay.queue_redraw())
+		b.focus_exited.connect(func():
+			queue_redraw()
+			_pip_overlay.queue_redraw())
 		var empty := StyleBoxEmpty.new()
 		for st in ["normal", "hover", "pressed", "focus", "disabled"]:
 			b.add_theme_stylebox_override(st, empty)
@@ -285,11 +370,17 @@ func _draw() -> void:
 				var ang: float = rnd.randf_range(0.0, TAU)
 				var rr: float = float(f.r) * sqrt(rnd.randf_range(0.05, 1.0))
 				draw_circle(_t([c.x + rr * cos(ang), c.y + rr * sin(ang)]), 1.6, Color(0.94, 0.88, 0.7, 0.85 * a))
+	var active_n: int = active_feed_node()
+	var hover_n: int = _hovered_node if _hovered_node > 0 else _external_hover_node
 	var nodes: Array = view.get("nodes", [])
 	var pending_labels: Array = []
 	for l in Array(view.get("links", [])):
-		var pa: Vector2 = _t(nodes[int(l.a) - 1].pos)
-		var pb: Vector2 = _t(nodes[int(l.b) - 1].pos)
+		var la: int = int(l.get("a", l.get("from", 0)))
+		var lb: int = int(l.get("b", l.get("to", 0)))
+		if la < 1 or la > nodes.size() or lb < 1 or lb > nodes.size():
+			continue
+		var pa: Vector2 = _t(nodes[la - 1].pos)
+		var pb: Vector2 = _t(nodes[lb - 1].pos)
 		var pts: PackedVector2Array = _bez(pa, pb, float(l.get("bend", 0.0)))
 		var cut := PackedVector2Array()
 		for p in pts:
@@ -298,20 +389,35 @@ func _draw() -> void:
 		if cut.size() < 2:
 			continue
 		var open: bool = bool(l.get("open", true))
-		var col: Color = FEED if str(l.kind) == "feed" else ADJ
-		col.a = (0.95 if open else 0.45) * a
-		if str(l.kind) == "feed" and open:
-			draw_polyline(cut, Color(FEED, 0.18 * a), 7.0, true)
-		if open:
-			draw_polyline(cut, col, 2.4, true)
+		var is_feed: bool = str(l.kind) == "feed"
+		var connected: bool = active_n > 0 and (la == active_n or lb == active_n)
+		var col: Color = FEED if is_feed else ADJ
+		var stroke_w: float = 2.4 if open else 2.0
+		var arrow_w: float = 2.4
+		if active_n > 0:
+			if connected:
+				col.a = (1.0 if open else 0.78) * a
+				stroke_w += 0.6
+				arrow_w += 0.6
+			else:
+				col.a = (0.95 if open else 0.45) * 0.38 * a
 		else:
-			_dashed(cut, col, 2.0)
-		if str(l.kind) == "feed":
+			col.a = (0.95 if open else 0.45) * a
+		if is_feed and open:
+			var glow_a: float = (0.28 if connected else 0.18 * 0.38) if active_n > 0 else 0.18
+			draw_polyline(cut, Color(FEED, glow_a * a), 7.5 if connected else 7.0, true)
+		elif is_feed and connected:
+			draw_polyline(cut, Color(FEED, 0.14 * a), 5.5, true)
+		if open:
+			draw_polyline(cut, col, stroke_w, true)
+		else:
+			_dashed(cut, col, stroke_w)
+		if is_feed:
 			var e: Vector2 = cut[cut.size() - 1]
 			var d: Vector2 = (e - cut[cut.size() - 2]).normalized()
 			for da in [2.6, -2.6]:
-				draw_line(e, e + d.rotated(da) * 10.0, col, 2.4, true)
-			if labels:
+				draw_line(e, e + d.rotated(da) * (10.5 if connected else 10.0), col, arrow_w, true)
+			if labels and connected:
 				pending_labels.append({
 					"cut": cut,
 					"pa": pa,
@@ -333,6 +439,8 @@ func _draw() -> void:
 		var bezel_col: Color = Color(BRONZE.r, BRONZE.g, BRONZE.b, (0.35 if tal_empty else 0.85) * a) if is_tal else (Color(BEZEL_OPEN, a) if open else Color(BEZEL_CLOSED, 0.90 * a))
 		if int(nd.n) == selected:
 			draw_arc(c, _r + collar + 3.5, 0.0, TAU, 48, Color(SELECT_HALO_GLOW, 0.45 * a), 6.0, true)
+		elif int(nd.n) == hover_n:
+			draw_arc(c, _r + collar + 3.2, 0.0, TAU, 48, Color(FEED, 0.32 * a), 5.5, true)
 		draw_circle(c, _r + collar, Color(COLLAR_OBSIDIAN, a))
 		draw_arc(c, _r + collar, 0.0, TAU, 44, bezel_col, 1.8, true)
 		draw_circle(c, _r, Color(0.08, 0.06, 0.05, a) if tal_empty else Color(COLLAR_OBSIDIAN, a))
@@ -343,6 +451,8 @@ func _draw() -> void:
 				var ang_t: float = PI * 0.5 * float(k_tick)
 				var dir_t := Vector2(cos(ang_t), sin(ang_t))
 				draw_line(c + dir_t * (_r + collar + 1.5), c + dir_t * (_r + collar + 5.5), Color(SELECT_HALO_RING, a), 2.2, true)
+		elif int(nd.n) == hover_n:
+			draw_arc(c, _r + collar + 1.8, 0.0, TAU, 48, Color(0.84, 0.95, 1.0, 0.85 * a), 2.0, true)
 		var tex: Texture2D = Illustrated.tex(str(nd.get("icon", ""))) if str(nd.get("icon", "")) != "" else null
 		if open and draw_icons:
 			if tex != null:

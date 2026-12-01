@@ -922,8 +922,17 @@ func test_combat_tab_five_phases_feed_pills_have_zero_overlap_at_1080p_and_720p(
 		fb.queue_redraw()
 		await get_tree().process_frame
 		await get_tree().process_frame
+		assert_eq(fb.active_feed_node(), 0, "%s active_feed_node is 0 at rest" % spec[2])
+		assert_true(fb.feed_label_rects().is_empty(), "%s hides all feed number boxes at rest (got %d)" % [spec[2], fb.feed_label_rects().size()])
+
+		# Hovering Node 1 reveals ONLY Node 1's 4 connected links (2 outer 1.6s + 2 inner L4), not all 10
+		fb.set_hovered_node(1)
+		fb.queue_redraw()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		assert_eq(fb.active_feed_node(), 1, "%s active_feed_node tracks hovered node 1" % spec[2])
 		var rects: Array[Rect2] = fb.feed_label_rects()
-		assert_true(rects.size() >= 5, "%s places at least all 5 open outer pills (got %d)" % [spec[2], rects.size()])
+		assert_eq(rects.size(), 4, "%s shows only node 1's 4 connected feed pills (got %d)" % [spec[2], rects.size()])
 		var bounds := Rect2(Vector2.ZERO, fb.size)
 		for i in rects.size():
 			assert_true(bounds.encloses(rects[i]), "%s pill %d stays inside board bounds" % [spec[2], i])
@@ -935,6 +944,28 @@ func test_combat_tab_five_phases_feed_pills_have_zero_overlap_at_1080p_and_720p(
 				var visual_r: float = minf(fb.node_px, nr.size.x * 0.5)
 				var closest := Vector2(clampf(nc.x, rects[i].position.x, rects[i].end.x), clampf(nc.y, rects[i].position.y, rects[i].end.y))
 				assert_true(closest.distance_to(nc) >= visual_r, "%s pill %d must not overlap node %d circle" % [spec[2], i, n_idx])
+
+		# Clearing hover hides all feed number boxes again
+		fb.set_hovered_node(0)
+		fb.queue_redraw()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		assert_eq(fb.active_feed_node(), 0, "%s active_feed_node returns to 0 after hover clears" % spec[2])
+		assert_true(fb.feed_label_rects().is_empty(), "%s hides feed pills again once hover clears" % spec[2])
+
+	# Hovering a placed art card in YOUR ARTS highlights its formation node on the Combat Tab board
+	var v: Dictionary = _view()
+	v["formations"] = _formations()
+	var w := _window(v)
+	w.open_tab("combat")
+	var cboard: FormationBoard = _find(w, "Board") as FormationBoard
+	var art1: Button = _find(w, "Art_a1") as Button
+	assert_true(cboard != null and art1 != null)
+	assert_eq(cboard.active_feed_node(), 0, "Combat Tab board starts at rest with no active feed node")
+	art1.mouse_entered.emit()
+	assert_eq(cboard.active_feed_node(), 1, "hovering placed Art_a1 illuminates node 1 on board")
+	art1.mouse_exited.emit()
+	assert_eq(cboard.active_feed_node(), 0, "leaving placed Art_a1 clears board hover")
 
 
 
