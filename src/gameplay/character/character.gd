@@ -150,6 +150,10 @@ var natal_item_id: String = ""
 var natal_seasons: int = 0
 ## Artifact Refining rule 9: true while Natal Treasure sits past extra_limit == 0 at Step 9b (freezes natal_seasons).
 var natal_paused: bool = false
+## NPC Builds rule 7 & Formula F5 (additive SAVE_VERSION = 3): banked effective Natal nourishment seasons before active segment (NPCs).
+var natal_base_seasons: int = 0
+## NPC Builds rule 7 & Formula F5 (additive SAVE_VERSION = 3): absolute season when the active lazy Natal segment began (-1 unbound/paused/player).
+var natal_anchor_season: int = -1
 ## Transient same-season flag (never serialized): skips Step 9b during the attunement season itself (zero off-by-one).
 var natal_attuned_this_season: bool = false
 ## Legacy compatibility alias for [member natal_item_id] (Story 006/007 migrates remaining readers).
@@ -339,6 +343,7 @@ func to_dict() -> Dictionary:
 		"tree_nodes": tree_nodes.duplicate(), "tree_points": tree_points, "tree_baseline": tree_baseline,
 		"capabilities": capabilities.duplicate(),
 		"natal_item_id": natal_item_id, "natal_seasons": natal_seasons, "natal_paused": natal_paused,
+		"natal_base_seasons": maxi(0, natal_base_seasons), "natal_anchor_season": natal_anchor_season,
 		"visited": visited.duplicate(), "blink_year": blink_year,
 		"skills": skills.duplicate(true), "pill_uses": pill_uses.duplicate(), "formations": formations.duplicate(),
 		"beasts": beasts.duplicate(), "insect_colonies": _serialized_insect_colonies(), "owner_id": owner_id, "loyalty": loyalty,
@@ -578,6 +583,11 @@ static func validate_dict(d: Variant) -> String:
 		var ses_t: int = typeof(data["sealing_exhaustion_seasons"])
 		if ses_t != TYPE_INT and ses_t != TYPE_FLOAT:
 			return "Character 'sealing_exhaustion_seasons' must be an integer."
+	for nk in ["natal_base_seasons", "natal_anchor_season"]:
+		if data.has(nk):
+			var nt_t: int = typeof(data[nk])
+			if nt_t != TYPE_INT and nt_t != TYPE_FLOAT:
+				return "Character '%s' must be an integer." % nk
 	if data.has("insect_colonies"):
 		for col in data["insect_colonies"]:
 			if not (col is Dictionary):
@@ -745,6 +755,8 @@ static func from_dict(d: Dictionary) -> Character:
 		c.natal_item_id = ""
 		c.natal_seasons = 0
 		c.natal_paused = false
+	c.natal_base_seasons = maxi(0, _as_int(d, "natal_base_seasons", 0))
+	c.natal_anchor_season = _as_int(d, "natal_anchor_season", -1)
 	c.natal_attuned_this_season = false
 	c.visited = _as_arr(d, "visited").map(func(x): return str(x) if x != null else "")
 	c.blink_year = _as_int(d, "blink_year", -1)

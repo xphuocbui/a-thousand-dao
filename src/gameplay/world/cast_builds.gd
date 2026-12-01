@@ -125,66 +125,84 @@ static func make(gd: GameData, tree: DaoDoTree, db: WorldDB, items: ItemFactory,
 		start = tree.npc_start(c.linh_can, gd)
 	c.tree_nodes = [start] if start >= 0 else []
 	c.tree_points = builds.tree_points_for(c.realm_index, c.stage)
-	for target in tb.get("targets", []):
-		if c.tree_points <= 0:
-			break
-		var tid: int = int(target)
-		var tnd: Dictionary = tree.node(tid)
-		if tnd.is_empty():
-			continue
-		if BuildGenerator.is_effect_npc_forbidden(gd, str(tnd.get("effect", ""))):
-			continue
-		if BuildGenerator.is_cap_incompatible(gd, c, int(tnd.get("cap", 0))):
-			continue
-		var path: Array = tree.path_to(c, gd, tid)
-		var path_blocked: bool = false
-		for pnid in path:
-			var pnd: Dictionary = tree.node(int(pnid))
-			if BuildGenerator.is_effect_npc_forbidden(gd, str(pnd.get("effect", ""))) \
-					or BuildGenerator.is_cap_incompatible(gd, c, int(pnd.get("cap", 0))):
-				path_blocked = true
-				break
-		if path_blocked:
-			continue
-		for nid in path:
-			if c.tree_points <= 0:
-				break
-			var nnd: Dictionary = tree.node(int(nid))
-			if BuildGenerator.is_cap_incompatible(gd, c, int(nnd.get("cap", 0))):
-				break
-			tree.open_node(c, int(nid), gd)
+	var exception: String = str(p.get("exception", ""))
+	BuildGenerator.open_tree_targets(c, gd, tree, Array(tb.get("targets", [])))
+	if c.tree_points > 0 and sect_id != "" and not BuildGenerator.is_lineage_exempt(c, exception):
+		var srec: Dictionary = db.get_record("sects", sect_id)
+		var lin_v: Variant = srec.get("lineage", null)
+		if lin_v is Dictionary:
+			var route: Array = Array((lin_v as Dictionary).get("tree_route", []))
+			if not route.is_empty():
+				BuildGenerator.open_tree_targets(c, gd, tree, route)
 	if c.tree_points > 0:
 		# Wall-clock budget disabled (0.0) for deterministic cast/export/CI builds (ADR-0014, Rule 5c).
 		builds.allocate(c, rng, leftover_focus(gd, c, start_id), {}, 0.0)
-	# Step 4: Gear (fresh StatSheet now includes Đạo Đồ + traits + techniques)
+	# Step 4: Gear (fresh StatSheet now includes Đạo Đồ + traits + techniques; AC-NB-18 QR 1-worn / 2nd-held)
+	var nb_cfg: Dictionary = gd.world_gen().get("npc_builds", {})
+	var qr_equip_cap: int = mini(int(nb_cfg.get("artifacts_base", 1)), int(nb_cfg.get("artifacts_max", 3)))
 	var sheet := StatSheet.build(c, gd, db, tree)
 	for g in b.get("gear", []):
-		var art: Dictionary
-		if g.has("named"):
-			var tpl: Dictionary = gd.named_item(str(g.named))
-			if BuildGenerator.is_record_npc_forbidden(gd, tpl):
-				continue
-			art = items.named_artifact(str(g.named), c.realm_index, db, year)
-		else:
-			art = items.artifact(rng, c.realm_index, int(g.get("grade", 1)), str(g.get("element", "none")), str(g.get("base", "")))
-		if art.is_empty() or BuildGenerator.is_record_npc_forbidden(gd, art):
+		var art: Dictionary = _make_gear_item(gd, db, items, rng, c, g, year)
+		if art.is_empty():
 			continue
 		art["owner_id"] = c.id
 		var aid: String = db.add("items", art)
+		# Item Database rule 22e / npc-builds.md Rule 4d (AC-NB-18): Qi Refining cast equip at most n_start(0) == 1
+		# piece at world start; extra pieces remain in WorldDB as unequipped Held inventory until FE breakthrough.
+		if c.realm_index == 0 and c.equipped.size() >= qr_equip_cap:
+			continue
 		var slot: String = EquipSlots.slot_for(c, gd, db, sheet, art)
 		if slot != "":
 			c.equipped.append(aid)
 			c.equip_slots[aid] = slot
-	# Step 5: Craft mastery skills
+	for hg in b.get("held_gear", []):
+		var hart: Dictionary = _make_gear_item(gd, db, items, rng, c, hg, year)
+		if hart.is_empty():
+			continue
+		hart["owner_id"] = c.id
+		db.add("items", hart)
+	# Step 5: Craft mastery skills + authored cast craft-calling backfill (Rule 8, AC-NB-16)
 	for sk in b.get("skills", {}):
 		c.skills[str(sk)] = {"level": int(b.skills[sk]), "xp": 0.0}
+	var calling_map: Dictionary = nb_cfg.get("calling_skills", BuildGenerator._DEFAULT_CALLING_SKILLS)
+	var lv_base: int = int(nb_cfg.get("skill_level_base", 1))
+	var lv_min: int = int(nb_cfg.get("skill_level_min", 1))
+	var lv_max: int = maxi(lv_min, int(nb_cfg.get("skill_level_max", 9)))
+	var floor_lv: int = clampi(lv_base + c.realm_index, lv_min, lv_max)
+	var calling_id: String = str(c.npc_traits.get("calling", ""))
+	var call_sk: String = str(calling_map.get(calling_id, ""))
+	if call_sk != "" and c.skill_level(call_sk) < floor_lv:
+		c.skills[call_sk] = {"level": floor_lv, "xp": 0.0}
+	# Step 6: High-realm Core Formation+ Natal Treasure attunement (Rule 7, F5, AC-NB-15)
+	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
+	var now_s: int = Ties.now(db) if db.has_record("world", "w_clock") else year * spy
+	BuildGenerator.attune_npc_natal(c, gd, db, tree, now_s, false, sheet)
 	var fresh: Dictionary = c.to_dict()
 	fresh["created_by"] = "cast"
+	if exception != "":
+		fresh["exception"] = exception
 	if p.has("fates") and p.fates != null:
 		fresh["fates"] = p.fates.duplicate(true) if (p.fates is Dictionary or p.fates is Array) else p.fates
 	fresh["power"] = builds.power_of(c)
 	db.put("people", fresh)
 	return c
+
+
+static func _make_gear_item(gd: GameData, db: WorldDB, items: ItemFactory, rng: RandomNumberGenerator, c: Character, g: Variant, year: int) -> Dictionary:
+	if not (g is Dictionary):
+		return {}
+	var gd_entry: Dictionary = g as Dictionary
+	var art: Dictionary
+	if gd_entry.has("named"):
+		var tpl: Dictionary = gd.named_item(str(gd_entry.named))
+		if BuildGenerator.is_record_npc_forbidden(gd, tpl):
+			return {}
+		art = items.named_artifact(str(gd_entry.named), c.realm_index, db, year)
+	else:
+		art = items.artifact(rng, c.realm_index, int(gd_entry.get("grade", 1)), str(gd_entry.get("element", "none")), str(gd_entry.get("base", "")))
+	if art.is_empty() or BuildGenerator.is_record_npc_forbidden(gd, art):
+		return {}
+	return art
 
 
 ## Technique ids a build named that the catalogue lacks, in order (ADR-0009 decision 8; tests read it).

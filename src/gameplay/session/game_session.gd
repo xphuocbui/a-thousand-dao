@@ -542,10 +542,6 @@ func sync_player() -> void:
 		rec["death_year"] = old.death_year
 	if old.has("cast_key"):
 		rec["cast_key"] = old.cast_key
-	if old.has("natal_base_seasons"):
-		rec["natal_base_seasons"] = int(old.natal_base_seasons)
-	if old.has("natal_anchor_season"):
-		rec["natal_anchor_season"] = int(old.natal_anchor_season)
 	db.put("people", rec)
 
 
@@ -8516,13 +8512,13 @@ func succeed_heir(heir_id: String, opts: Dictionary = {}) -> Dictionary:
 	new_p.player_milestones = {}
 	# Artifact Refining Rule 9 / npc-builds.md Rule 7 & F5: materialize lazy NPC Natal tenure before player control begins.
 	if new_p.natal_item_id != "":
-		var has_lazy: bool = heir_rec.has("natal_base_seasons") or heir_rec.has("natal_anchor_season")
-		if has_lazy:
-			var base_s: int = maxi(0, int(heir_rec.get("natal_base_seasons", 0)))
-			if new_p.natal_paused:
+		var base_s: int = maxi(0, int(heir_rec.get("natal_base_seasons", 0)))
+		var anchor_s: int = int(heir_rec.get("natal_anchor_season", -1))
+		if new_p.natal_paused:
+			if base_s > 0 or anchor_s >= 0:
 				new_p.natal_seasons = base_s
-			else:
-				new_p.natal_seasons = Refinery.natal_seasons_eff(heir_rec, season_index())
+		elif base_s > 0 or anchor_s >= 0:
+			new_p.natal_seasons = BuildGenerator.natal_seasons_eff(heir_rec, season_index())
 		var nat_it: Dictionary = db.get_record("items", new_p.natal_item_id)
 		if nat_it.is_empty() or str(nat_it.get("owner_id", "")) != new_p.id or str(nat_it.get("kind", "")) != "artifact" or not new_p.equipped.has(new_p.natal_item_id):
 			new_p.natal_item_id = ""
@@ -8530,6 +8526,8 @@ func succeed_heir(heir_id: String, opts: Dictionary = {}) -> Dictionary:
 			new_p.natal_paused = false
 	else:
 		new_p.natal_seasons = 0
+	new_p.natal_base_seasons = 0
+	new_p.natal_anchor_season = -1
 	new_p.natal_attuned_this_season = false
 	if heir_rec.has("natal_base_seasons") or heir_rec.has("natal_anchor_season"):
 		db.sync_purse(heir_id)
@@ -9616,11 +9614,15 @@ func _migrate_and_sanitize_natal_record(rec: Dictionary, spy: int) -> String:
 			rec["natal_item_id"] = ""
 			rec["natal_seasons"] = 0
 			rec["natal_paused"] = false
+	rec["natal_base_seasons"] = maxi(0, int(rec.get("natal_base_seasons", 0)))
+	rec["natal_anchor_season"] = int(rec.get("natal_anchor_season", -1))
 	rec.erase("nurtured_id")
 	rec.erase("nurture_years")
 
 	var nid: String = str(rec.get("natal_item_id", ""))
 	if nid == "":
+		rec["natal_base_seasons"] = 0
+		rec["natal_anchor_season"] = -1
 		return ""
 	var pid: String = str(rec.get("id", ""))
 	var item: Dictionary = db.get_record("items", nid)
@@ -9636,10 +9638,8 @@ func _migrate_and_sanitize_natal_record(rec: Dictionary, spy: int) -> String:
 		rec["natal_item_id"] = ""
 		rec["natal_seasons"] = 0
 		rec["natal_paused"] = false
-		if rec.has("natal_base_seasons"):
-			rec["natal_base_seasons"] = 0
-		if rec.has("natal_anchor_season"):
-			rec["natal_anchor_season"] = -1
+		rec["natal_base_seasons"] = 0
+		rec["natal_anchor_season"] = -1
 		var warn: String = "Sanitized orphaned natal_item_id '%s' on person '%s' during save load (reset to unbound with +0 heart_demon)." % [nid, pid]
 		push_warning(warn)
 		return warn

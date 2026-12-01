@@ -1807,6 +1807,8 @@ static func character(s: GameSession, person_id: String = "") -> Dictionary:
 	# Gear: the equipped pieces and where EquipSlots puts them.
 	var placed: Dictionary = EquipSlots.assign(c, gd, s.db, sh)
 	var equipped_named_ids: Array = _equipped_named_ids(s.db, placed)
+	var now_s: int = Ties.now(s.db) if s.db != null else 0
+	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
 	for iid in c.equipped:
 		var it: Dictionary = s.db.get_record("items", str(iid))
 		if it.is_empty():
@@ -1814,7 +1816,13 @@ static func character(s: GameSession, person_id: String = "") -> Dictionary:
 		var is_unslotted: bool = Array(placed.unslotted).has(iid)
 		var slot: String = "unslotted" if is_unslotted else str(placed.slot_of.get(iid, ""))
 		var is_natal: bool = str(iid) == c.natal_item_id
-		var nurture_yrs: int = int(c.natal_seasons / 4) if is_natal else 0
+		var nat_eff: int = 0
+		if is_natal:
+			if c.is_player:
+				nat_eff = c.natal_seasons
+			else:
+				nat_eff = c.natal_base_seasons if c.natal_paused else BuildGenerator.natal_seasons_eff(c, now_s)
+		var nurture_yrs: int = int(nat_eff / spy) if is_natal else 0
 		var icon_path: String = item_icon(it)
 		var card: Dictionary = ItemCard.build(gd, it, {
 			"linh_can": c.linh_can,
@@ -1822,7 +1830,7 @@ static func character(s: GameSession, person_id: String = "") -> Dictionary:
 			"slot": "" if is_unslotted else slot,
 			"unslotted": is_unslotted,
 			"is_natal": is_natal,
-			"natal_seasons": c.natal_seasons if is_natal else 0,
+			"natal_seasons": nat_eff if is_natal else 0,
 			"natal_paused": c.natal_paused if is_natal else false,
 			"nurtured_years": nurture_yrs,
 			"equipped_named_ids": equipped_named_ids,
@@ -4092,6 +4100,9 @@ static func refining_view(s: GameSession) -> Dictionary:
 	)
 
 	# 8. Natal Treasure Status & W4 Cap #3 (cap_3_slot_active strictly keyed on natal_item_id != "")
+	var now_s: int = Ties.now(db) if db != null else 0
+	var nat_eff: int = c.natal_seasons if c.is_player else (c.natal_base_seasons if c.natal_paused else BuildGenerator.natal_seasons_eff(c, now_s))
+	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
 	var natal_card: Dictionary = {}
 	if c.natal_item_id != "":
 		var nit: Dictionary = db.get_record("items", c.natal_item_id)
@@ -4104,9 +4115,9 @@ static func refining_view(s: GameSession) -> Dictionary:
 				"slot": n_slot,
 				"unslotted": n_unslotted,
 				"is_natal": true,
-				"natal_seasons": c.natal_seasons,
+				"natal_seasons": nat_eff,
 				"natal_paused": c.natal_paused,
-				"nurtured_years": int(c.natal_seasons / 4),
+				"nurtured_years": int(nat_eff / spy),
 				"equipped_named_ids": _equipped_named_ids(db, placed),
 				"value": s.items.value_of(nit),
 				"icon": item_icon(nit),
@@ -4116,10 +4127,10 @@ static func refining_view(s: GameSession) -> Dictionary:
 	var natal_view := {
 		"natal_item_id": c.natal_item_id,
 		"natal_item_card": natal_card,
-		"natal_seasons": c.natal_seasons,
+		"natal_seasons": nat_eff,
 		"natal_paused": c.natal_paused,
-		"natal_bonus_pct": 0.0 if c.natal_paused else Refinery.natal_bonus_pct(gd, c.natal_seasons),
-		"natal_mult": Refinery.natal_mult(gd, c),
+		"natal_bonus_pct": 0.0 if c.natal_paused else Refinery.natal_bonus_pct(gd, nat_eff),
+		"natal_mult": BuildGenerator.natal_mult(gd, c, now_s),
 		"has_single_artifact": sh.has_flag("single_artifact"),
 		"has_cap_3": has_cap3,
 		"cap_3_slot_active": has_cap3 and c.natal_item_id != "",

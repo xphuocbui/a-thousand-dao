@@ -202,10 +202,10 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 	var soa_loose_recs: Array = []
 	var s6_npc_beasts: Array = []
 	var inh_idx: Variant = null
-	var has_econ_soa: bool = _db._econ_dirty
-	var econ_recs: Array = _db._econ_recs if has_econ_soa else []
-	var econ_mults: PackedFloat64Array = _db._econ_mult if has_econ_soa else PackedFloat64Array()
-	var econ_n: int = econ_recs.size()
+	var econ_recs: Array = _db._econ_recs if _db._econ_dirty else []
+	var econ_mults: PackedFloat64Array = _db._econ_mult if _db._econ_dirty else PackedFloat64Array()
+	var econ_n: int = mini(econ_recs.size(), econ_mults.size())
+	var has_econ_soa: bool = _db._econ_dirty and econ_n > 0 and econ_recs.size() == econ_mults.size()
 	var econ_i: int = 0
 	for p in living_list:
 		if not bool(p.get("alive", false)):
@@ -227,7 +227,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 		if has_econ_soa and not is_beast:
 			while econ_i < econ_n and not bool((econ_recs[econ_i] as Dictionary).alive):
 				econ_i += 1
-			if econ_i < econ_n and is_same(econ_recs[econ_i], p):
+			if econ_i < econ_n and econ_i < econ_mults.size() and is_same(econ_recs[econ_i], p):
 				var em_v: float = econ_mults[econ_i]
 				econ_mult = em_v if em_v >= 0.0 else (1.0 + float(p.get("prov", 0.0))) * (1.0 + float(p.get("stone_boost", 0.0)))
 				econ_i += 1
@@ -243,7 +243,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			var cop: Variant = nt.get("coping", null)
 			var has_coping: bool = (cop is Dictionary and not (cop as Dictionary).is_empty()) or (cop is String and str(cop) != "")
 			if has_gained or has_coping:   # NPC Traits rules 12 & F6b: gained and coping traits fade
-				NpcTraits.fade(p, abs_season)
+				NpcTraits.fade(p, abs_season, _gd, _db)
 		var realm_index: int = int(p.realm_index)
 		var stage: int = int(p.get("stage", 0))
 		var base_life: float = beast_lifespans[realm_index] if is_beast else realm_lifespans[realm_index]
@@ -268,7 +268,8 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			elif raw_h is String:
 				has_waning = str(raw_h) == "waning_years"
 			if should_wane != has_waning:
-				NpcTraits.update_waning(_gd, p, new_age, lifespan)
+				if NpcTraits.update_waning(_gd, p, new_age, lifespan) and realm_index >= 2 and str(p.get("natal_item_id", "")) != "" and NpcTraits.trait_touches_artifact_slots(_gd, "waning_years"):
+					BuildGenerator.sync_natal_pause(_db, _gd, _builds._tree if _builds != null else null, str(p.id), abs_season)
 		var beast_owner_rec: Dictionary = {}
 		if not is_beast:
 			cultivators += 1
@@ -403,7 +404,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			soa_reg[soa_n] = r_idx
 			soa_s5[soa_n] = s5_v
 			soa_r5[soa_n] = r5_v
-			soa_slot[soa_n] = int(pslot_map[p.id])
+			soa_slot[soa_n] = int(pslot_map.get(p.id, -1))
 			soa_n += 1
 	soa_recs.resize(soa_n)
 	soa_rl.resize(soa_n)
@@ -502,7 +503,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 		soa_reg.append(bri)
 		soa_s5.append((bsi * 5 + brl + 1) if bsi >= 0 else 0)
 		soa_r5.append((bri * 5 + brl) if bri >= 0 else -1)
-		soa_slot.append(int(pslot_map[rec_b.id]))
+		soa_slot.append(int(pslot_map.get(rec_b.id, -1)))
 		if bsi < 0:
 			soa_loose_recs.append(rec_b)
 	if do_trace: trace.append("S4_admission")
@@ -667,11 +668,27 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			t0 = Time.get_ticks_usec()
 
 	# --- S8: NPC Interaction housekeeping & EventEngine off-screen NPC season -----------------------
-	news.append_array(InteractionService.tick_world_season(_gd, _db, abs_season, year, season, player_id))
+	var s8_events: Array = InteractionService.tick_world_season(_gd, _db, abs_season, year, season, player_id)
+	news.append_array(s8_events)
 	if event_engine != null:
 		var seed_for_ev: String = seed_str if seed_str != "" else "0"
 		var game_seed: int = int(seed_for_ev) if seed_for_ev.is_valid_int() else int(RngUtils.stable_hash(seed_for_ev))
-		news.append_array(event_engine.run_npc_season(rng, year, season, game_seed, player_id))
+		var ev_ids: Array = event_engine.run_npc_season(rng, year, season, game_seed, player_id)
+		news.append_array(ev_ids)
+		s8_events.append_array(ev_ids)
+	if not s8_events.is_empty():
+		var s8_seen := {}
+		var tree_ref: DaoDoTree = _builds._tree if _builds != null else null
+		for raw_eid in s8_events:
+			var ev_rec: Dictionary = _db.get_record("events", str(raw_eid))
+			for raw_pid in Array(ev_rec.get("people", [])):
+				var spid: String = str(raw_pid)
+				if spid == "" or s8_seen.has(spid):
+					continue
+				s8_seen[spid] = true
+				var prec: Dictionary = _db.get_record("people", spid)
+				if int(prec.get("realm_index", 0)) >= 2 and str(prec.get("natal_item_id", "")) != "":
+					BuildGenerator.sync_natal_pause(_db, _gd, tree_ref, spid, abs_season)
 	if do_trace: trace.append("S8_interact_events")
 	if do_prof:
 		prof["S8_interact_events"] = Time.get_ticks_usec() - t0
@@ -799,6 +816,7 @@ func npc_death(p: Dictionary, year: int, season: int, cause: String, cause_key: 
 		p["bond_years"] = 0.0
 	else:
 		_release_npc_beasts(p)
+		BuildGenerator.clear_natal_bond(p)
 	_db.put("people", p)
 	_bereave(p, year, season)
 	InteractionService.on_npc_death(_db, pid_s, year, season)
@@ -847,7 +865,7 @@ func _bereave(dead: Dictionary, year: int, season: int) -> void:
 # Grants gained trait [param id] to [param p] (NPC Traits rule 11), when the catalogue is loaded.
 func _grant(p: Dictionary, id: String, year: int, season: int) -> void:
 	if _gd.registry.has_file(NpcTraits.FILE) and not bool(p.get("is_player", false)):
-		NpcTraits.grant(_gd, p, id, MapChange.abs_season(year, season))
+		NpcTraits.grant(_gd, p, id, MapChange.abs_season(year, season), "", _db)
 
 
 ## Advances the living world by [param count] seasons without a player (used during Continue-mode
@@ -916,24 +934,53 @@ func _intake(rng: RandomNumberGenerator, cultivators: int, place_region: Diction
 		if not idx.is_empty() and rng.randf() < share:   # Living World Tick rule 5, Births (user, 2026-11-21)
 			parent = Families.pick_parent(_gd, idx, "*", 16.0, "birth:%d:%d" % [Ties.now(_db), i])
 		if not parent.is_empty():
-			var rec: Dictionary = _birth_to_parent(rng, parent, idx, master_cache, true)
-			all_born.append(rec)
-			if str(rec.get("sect_id", "")) == "":
-				pool.append(rec)
+			var bp_id: String = str(parent.get("location_id", ""))
+			var parent_place: Dictionary = _db.get_record("places", bp_id) if bp_id != "" else {}
+			var lc: LinhCan = LinhCan.roll(_gd, rng, LinhCan.province_land(_gd, parent_place))
+			var psect: Dictionary = _db.get_record("sects", str(parent.get("sect_id", ""))) if str(parent.get("sect_id", "")) != "" else {}
+			if not psect.is_empty() and str(psect.get("status", "active")) != "active":
+				psect = {}
+			if not psect.is_empty() and SectAdmission.admits_outer(_gd, psect, lc):
+				# Parent's active sect admits child directly: single-pass build with final sect_id and master_id.
+				var mid_p: String = SectEconomy.pick_master(_gd, _db, psect, 0, rng, master_cache)
+				var opts_p := {
+					"realm_index": 0, "stage": 0, "age": 16.0,
+					"sect_id": str(psect.id), "sect_rank": "ngoai_mon",
+					"location_id": str(psect.hq_place_id), "birthplace": bp_id,
+					"linh_can": lc, "master_id": mid_p,
+					"parent_traits": [parent.get("npc_traits", {})],
+				}
+				var pid_p: String = _builds.create_person(rng, opts_p)
+				psect.members.append(pid_p)
+				var rec_p: Dictionary = _db.get_record("people", pid_p)
+				Families.link(_gd, _db, rec_p, parent, Ties.now(_db), false, idx)
+				all_born.append(rec_p)
+			else:
+				# Pre-stub candidate (npc-builds.md Rule 8): resolve sect admission before single create_person().
+				var tp_p: Dictionary = CharacterFactory.roll_thien_phu(_gd, rng)
+				pool.append({
+					"id": "stub_%06d" % i,
+					"birthplace": bp_id,
+					"location_id": bp_id,
+					"linh_can": lc,
+					"thien_phu": tp_p,
+					"parent_id": str(parent.get("id", "")),
+					"parent_rec": parent,
+				})
 		else:
 			var bp_rec: Dictionary = _weighted_place_cum(rng, settled, settled_cum, settled_tot)
 			var bp_id: String = str(bp_rec.get("id", ""))
 			var lc: LinhCan = LinhCan.roll(_gd, rng, LinhCan.province_land(_gd, bp_rec))
-			var opts := {
-				"realm_index": 0, "stage": 0, "age": 16.0,
-				"sect_id": "", "sect_rank": "",
-				"location_id": bp_id, "birthplace": bp_id, "linh_can": lc,
-				"defer_traits_and_power": true,
-			}
-			var pid: String = _builds.create_person(rng, opts)
-			var rec_new: Dictionary = _db.get_record("people", pid)
-			all_born.append(rec_new)
-			pool.append(rec_new)
+			var tp_r: Dictionary = CharacterFactory.roll_thien_phu(_gd, rng)
+			pool.append({
+				"id": "stub_%06d" % i,
+				"birthplace": bp_id,
+				"location_id": bp_id,
+				"linh_can": lc,
+				"thien_phu": tp_r,
+				"parent_id": "",
+				"parent_rec": {},
+			})
 	if not pool.is_empty():
 		var active_sects: Array = []
 		for s in _db.all("sects"):
@@ -1050,20 +1097,61 @@ func _intake(rng: RandomNumberGenerator, cultivators: int, place_region: Diction
 			var res: Dictionary = SectAdmission.fill_claims(_gd, sects_in_order, claims, pool, home_fn, kin_fn)
 			for s in sects_in_order:
 				var sid: String = str(s.id)
-				for rec in res.admitted.get(sid, []):
-					rec["sect_id"] = sid
-					rec["sect_rank"] = "ngoai_mon"
-					rec["location_id"] = str(s.get("hq_place_id", ""))
-					s.members.append(str(rec.id))
+				for stub in res.admitted.get(sid, []):
 					var mid: String = SectEconomy.pick_master(_gd, _db, s, 0, rng, master_cache)
-					if mid != "":
-						Ties.set_master(_gd, _db, str(rec.id), mid, Ties.now(_db))
-					_builds.finalize_newcomer(rec, mid)
-			for rec in res.loose:
-				_builds.finalize_newcomer(rec, "")
+					var opts_a := {
+						"realm_index": 0, "stage": 0, "age": 16.0,
+						"sect_id": sid, "sect_rank": "ngoai_mon",
+						"location_id": str(s.get("hq_place_id", "")),
+						"birthplace": str(stub.birthplace),
+						"linh_can": stub.linh_can,
+						"thien_phu": stub.thien_phu,
+						"master_id": mid,
+					}
+					var par_rec: Dictionary = stub.parent_rec as Dictionary
+					if not par_rec.is_empty():
+						opts_a["parent_traits"] = [par_rec.get("npc_traits", {})]
+					var pid_a: String = _builds.create_person(rng, opts_a)
+					s.members.append(pid_a)
+					var rec_a: Dictionary = _db.get_record("people", pid_a)
+					if not par_rec.is_empty():
+						Families.link(_gd, _db, rec_a, par_rec, Ties.now(_db), false, idx)
+					all_born.append(rec_a)
+			for stub in res.loose:
+				var opts_l := {
+					"realm_index": 0, "stage": 0, "age": 16.0,
+					"sect_id": "", "sect_rank": "",
+					"location_id": str(stub.location_id),
+					"birthplace": str(stub.birthplace),
+					"linh_can": stub.linh_can,
+					"thien_phu": stub.thien_phu,
+				}
+				var par_rec_l: Dictionary = stub.parent_rec as Dictionary
+				if not par_rec_l.is_empty():
+					opts_l["parent_traits"] = [par_rec_l.get("npc_traits", {})]
+				var pid_l: String = _builds.create_person(rng, opts_l)
+				var rec_l: Dictionary = _db.get_record("people", pid_l)
+				if not par_rec_l.is_empty():
+					Families.link(_gd, _db, rec_l, par_rec_l, Ties.now(_db), false, idx)
+				all_born.append(rec_l)
 		else:
-			for rec in pool:
-				_builds.finalize_newcomer(rec, "")
+			for stub in pool:
+				var opts_f := {
+					"realm_index": 0, "stage": 0, "age": 16.0,
+					"sect_id": "", "sect_rank": "",
+					"location_id": str(stub.location_id),
+					"birthplace": str(stub.birthplace),
+					"linh_can": stub.linh_can,
+					"thien_phu": stub.thien_phu,
+				}
+				var par_rec_f: Dictionary = stub.parent_rec as Dictionary
+				if not par_rec_f.is_empty():
+					opts_f["parent_traits"] = [par_rec_f.get("npc_traits", {})]
+				var pid_f: String = _builds.create_person(rng, opts_f)
+				var rec_f: Dictionary = _db.get_record("people", pid_f)
+				if not par_rec_f.is_empty():
+					Families.link(_gd, _db, rec_f, par_rec_f, Ties.now(_db), false, idx)
+				all_born.append(rec_f)
 	if track_counts:
 		for rec_b in all_born:
 			var brl: int = clampi(int(rec_b.get("realm_index", 0)), 0, 4)

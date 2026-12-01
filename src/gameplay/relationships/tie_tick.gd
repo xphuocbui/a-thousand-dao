@@ -465,10 +465,12 @@ static func hook_pass(gd: GameData, db: WorldDB, season: int, full: bool = false
 				p.erase("tie_rows")
 			holders.erase(pid)
 			continue
+		var prev_rows: Variant = p.get("tie_rows", null)
 		var p_hooks: Array = db.hook_ties_of(spid)
 		if p_hooks.is_empty():
 			if p.has("tie_rows"):
 				p.erase("tie_rows")
+				_maybe_sync_natal_for_tie_rows(gd, db, p, spid, prev_rows, null, season)
 			holders.erase(pid)
 			continue
 		var p_realm: int = int(p.get("realm_index", 0))
@@ -488,6 +490,7 @@ static func hook_pass(gd: GameData, db: WorldDB, season: int, full: bool = false
 		if rows.is_empty():
 			if p.has("tie_rows"):
 				p.erase("tie_rows")
+				_maybe_sync_natal_for_tie_rows(gd, db, p, spid, prev_rows, null, season)
 			holders.erase(pid)
 		else:
 			if rows.size() > 1:
@@ -497,21 +500,41 @@ static func hook_pass(gd: GameData, db: WorldDB, season: int, full: bool = false
 					if sx != sy:
 						return sx < sy
 					return str(x.with) < str(y.with))
-			var prev_v: Variant = p.get("tie_rows", null)
 			var changed: bool = true
-			if prev_v is Array:
-				var prev_a: Array = prev_v as Array
+			if prev_rows is Array:
+				var prev_a: Array = prev_rows as Array
 				if prev_a.size() == rows.size():
 					if rows.size() == 1:
 						var r0: Dictionary = rows[0]
 						var p0: Dictionary = prev_a[0]
-						changed = p0.with != r0.with or p0.source != r0.source or float(p0.value) != float(r0.value)
+						changed = p0.with != r0.with or p0.source != r0.source or float(p0.value) != float(r0.value) or str(p0.get("stat", "")) != str(r0.get("stat", ""))
 					else:
 						changed = prev_a != rows
 			if changed:
 				p["tie_rows"] = rows
+				_maybe_sync_natal_for_tie_rows(gd, db, p, spid, prev_rows, rows, season)
 			holders[pid] = true
 	meta["holders"] = holders
+
+
+static func _rows_touch_artifact_slots(rows: Variant) -> bool:
+	if not (rows is Array):
+		return false
+	for r in rows as Array:
+		if r is Dictionary:
+			var st: String = str((r as Dictionary).get("stat", ""))
+			if st == "artifact_slots" or st == "than_thuc_pct" or st == "than_thuc" or st == "than_hon" or st == "single_artifact":
+				return true
+	return false
+
+
+static func _maybe_sync_natal_for_tie_rows(gd: GameData, db: WorldDB, p: Dictionary, spid: String, prev_rows: Variant, new_rows: Variant, season: int) -> void:
+	if bool(p.get("is_player", false)) or bool(p.get("is_beast", false)):
+		return
+	if int(p.get("realm_index", 0)) < 2 or str(p.get("natal_item_id", "")) == "":
+		return
+	if _rows_touch_artifact_slots(prev_rows) or _rows_touch_artifact_slots(new_rows):
+		BuildGenerator.sync_natal_pause(db, gd, null, spid, season)
 
 
 ## Rule 15a for one person [param p]: their rows from their own hook records, sorted by source then the other person.

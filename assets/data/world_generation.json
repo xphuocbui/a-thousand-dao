@@ -337,6 +337,16 @@
       "linh_thuc_su": "linh_thuc",
       "tran_su": "tran_phap"
     },
+    "calling_skills": {
+      "alchemist": "dan_dao",
+      "herbalist": "linh_thuc",
+      "formation_master": "tran_phap",
+      "refiner": "luyen_khi",
+      "talisman_maker": "phu_luc",
+      "beast_tamer": "ngu_thu"
+    },
+    "natal_tenure_frac": 0.5,
+    "natal_sig_step": 0.5,
     "tree_focus_weight": 2,
     "tree_score_jitter": 0.5,
     "tree_alloc_budget_ms": 50.0,

@@ -99,19 +99,23 @@ func generate(rng: RandomNumberGenerator, game_seed: String = "") -> WorldDB:
 	_step_resource_sites()
 	_step_herb_grounds()
 	_step_settlement_output()
+	# Phase B2 (npc-builds.md Rule 2b, AC-NB-17): build provinces, initial output, starting buildings, and tally halls
+	# strictly BEFORE _step_random_fill so scripture_pavilion halls are live during procedural build generation while
+	# preserving every settlement province's exact good_building counts.
+	Provinces.build(_gd, _db)   # ADR-0008: the provinces table and every place's province_id, before the first contract
+	MapProduction.season(_gd, _db, true, false)   # the first season's contract (reserves unmoved), so F1's goods are known
+	Provinces.season(_gd, _db)   # the province contract in shadow (provinces-runtime Stage 1); F1's goods are fixed here
+	ProvinceBuildings.place_start(_gd, _db)   # rule 10's starting buildings, once the goods are known (Stage 2)
+	for v in _db.all(Provinces.TABLE):
+		ProvinceBuildings.project(_gd, _db, v)
+	ProvinceBuildings.tally_halls(_gd, _db)   # Stage 4: scripture_pavilion & halls live before random fill
 	_step_random_fill(rng)
 	Families.at_start(_gd, _db, _seed, current_year * 4)   # World Generation rule 8, Families (user, 2026-11-21)
 	_step_named_items(rng)
 	_step_money()
 	SectEconomy.seed_investment(_gd, _db)   # Sects F1: the authored levels as investment, and the stance dials
 	SectPolitics.setup(_gd, _db, _hist.get("territory", {}).get("grudges", []))   # attitudes, grudges, S0
-	Provinces.build(_gd, _db)   # ADR-0008: the provinces table and every place's province_id, before the first contract
-	MapProduction.season(_gd, _db, true, false)   # the first season's contract (reserves unmoved), so the markets calibrate on real output
-	Provinces.season(_gd, _db)   # the province contract in shadow (provinces-runtime Stage 1); F1's goods are fixed here
-	ProvinceBuildings.place_start(_gd, _db)   # rule 10's starting buildings, once the goods are known (Stage 2)
-	for v in _db.all(Provinces.TABLE):
-		ProvinceBuildings.project(_gd, _db, v)
-	ProvinceBuildings.tally_halls(_gd, _db)   # Stage 4: the halls' totals before the markets calibrate
+	_refresh_region_populations()
 	WorldEconomy.build(_gd, _db, TravelGrid.of(_gd))
 	# Core Rules 10 and 13: the ledger of truth and the data versions are saved with the world, never shown
 	_db.add("world", {"id": "w_meta", "builder": "continent", "data_version": str(_hist.get("data_version", "")),
@@ -120,6 +124,17 @@ func generate(rng: RandomNumberGenerator, game_seed: String = "") -> WorldDB:
 		"provinces_version": int(_gd.file(Provinces.FILE).get("provinces_version", 0))})
 	Market.new(_gd, _db, ItemFactory.new(_gd)).stock_guaranteed()
 	return _db
+
+
+func _refresh_region_populations() -> void:
+	var pop := {}
+	for person in _db.living_raw():
+		if bool(person.get("alive", false)) and not bool(person.get("is_beast", false)):
+			var rid: String = str(_db.get_record("places", str(person.get("location_id", ""))).get("region_id", ""))
+			if rid != "":
+				pop[rid] = int(pop.get(rid, 0)) + 1
+	for r in _db.all("regions"):
+		r["population"] = int(pop.get(str(r.id), 0))
 
 
 # Regional Economy & Trade Formula H: every living cultivator starts with a purse near their reserve (a keyed draw,
@@ -225,6 +240,8 @@ func _step_sects() -> void:
 			"loyalty": s.get("loyalty", null)}   # copies: the game's sects grow (Sects F1), the loaded history stays as authored
 		if s.has("lineage_elements"):
 			rec["lineage_elements"] = Array(s.get("lineage_elements", [])).duplicate(true)
+		if s.has("lineage") and s.lineage is Dictionary:
+			rec["lineage"] = Dictionary(s.lineage).duplicate(true)
 		if s.has("recruit_by") and s.recruit_by is Dictionary:
 			rec["recruit_by"] = Dictionary(s.recruit_by).duplicate(true)
 		var id: String = _db.add("sects", rec)
@@ -432,7 +449,21 @@ func _step_beasts() -> void:
 		if not owned.has(pid):
 			owned.append(pid)
 		owner["beasts"] = owned
+		# Phase B2 (npc-builds.md Rule 8, AC-NB-16): backfill living authored beast owners to ngu_thu >= clamp(1 + r, 1, 9)
+		# (never lowering a higher authored level) and refresh owner power so --ratings off reflects companion shares.
+		var nb_cfg: Dictionary = _gd.world_gen().get("npc_builds", {})
+		var lv_base: int = int(nb_cfg.get("skill_level_base", 1))
+		var lv_min: int = int(nb_cfg.get("skill_level_min", 1))
+		var lv_max: int = maxi(lv_min, int(nb_cfg.get("skill_level_max", 9)))
+		var nt_floor: int = clampi(lv_base + int(owner.get("realm_index", 0)), lv_min, lv_max)
+		var owner_skills: Dictionary = owner.get("skills", {}) if owner.get("skills") is Dictionary else {}
+		var cur_nt_v: Variant = owner_skills.get("ngu_thu", null)
+		var cur_nt_lv: int = int((cur_nt_v as Dictionary).get("level", 0)) if cur_nt_v is Dictionary else (int(cur_nt_v) if (cur_nt_v is int or cur_nt_v is float) else 0)
+		if cur_nt_lv < nt_floor:
+			owner_skills["ngu_thu"] = {"level": nt_floor, "xp": 0.0}
+			owner["skills"] = owner_skills
 		_db.put("people", owner)
+		_builds.refresh_power(owner_id)
 
 
 ## The authored ties (world-depth, ADR-0009; world_history `ties`, mapped by the export): each through its Ties writer.
@@ -1066,6 +1097,19 @@ func _join(rec: Dictionary, sect: Dictionary, realm: int, k: int) -> void:
 			}
 			rec["npc_traits"] = NpcTraits.roll(_gd, _builds.trait_key(str(rec.id)), str(rec.get("archetype", "")), true,
 				pick.get("npc_traits", {}).get("personality", []), rec.get("thien_phu", {}), roll_opts)
+			var nb_cfg: Dictionary = _gd.world_gen().get("npc_builds", {})
+			var call_map: Dictionary = nb_cfg.get("calling_skills", BuildGenerator._DEFAULT_CALLING_SKILLS)
+			var call_sk: String = str(call_map.get(str(rec.npc_traits.get("calling", "")), ""))
+			if call_sk != "":
+				var sks: Dictionary = rec.get("skills", {}) if rec.get("skills") is Dictionary else {}
+				var cur_v: Variant = sks.get(call_sk, null)
+				var cur_lv: int = int((cur_v as Dictionary).get("level", 0)) if cur_v is Dictionary else (int(cur_v) if (cur_v is int or cur_v is float) else 0)
+				if cur_lv < 1:
+					var lv_min: int = int(nb_cfg.get("skill_level_min", 1))
+					var lv_max: int = maxi(lv_min, int(nb_cfg.get("skill_level_max", 9)))
+					var lv: int = clampi(int(nb_cfg.get("skill_level_base", 1)) + int(rec.get("realm_index", 0)) * int(nb_cfg.get("skill_level_per_realm", 2)), lv_min, lv_max)
+					sks[call_sk] = {"level": lv, "xp": 0.0}
+					rec["skills"] = sks
 			_builds.refresh_power(str(rec.id))
 
 

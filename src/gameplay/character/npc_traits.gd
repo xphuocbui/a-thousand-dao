@@ -928,9 +928,49 @@ static func att0(gd: GameData, db: WorldDB, npc: Dictionary, player: Dictionary,
 	return clampi(int(v), hostile_threshold + 1, int(c.get("att0_max", 30)))
 
 
+## Returns true when catalogue trait [param trait_id] carries any stat modifier touching artifact slot capacity
+## (`artifact_slots`, `single_artifact`, `than_thuc_pct`, `than_thuc`, `than_hon`), used to trigger targeted
+## lazy Natal pause/resume sync (`npc-builds.md` Rule 6b, S9).
+static func trait_touches_artifact_slots(gd: GameData, trait_id: String) -> bool:
+	if gd == null or trait_id == "" or not gd.registry.has_file(FILE):
+		return false
+	var cat := catalogue(gd)
+	var t: Dictionary = cat.by_id.get(trait_id, {})
+	if t.is_empty():
+		return false
+	var slot_stats := ["artifact_slots", "single_artifact", "than_thuc_pct", "than_thuc", "than_hon"]
+	if slot_stats.has(str(t.get("stat", ""))):
+		return true
+	for group_key in ["boon", "cost", "rows"]:
+		for row in Array(t.get(group_key, [])):
+			if row is Dictionary and slot_stats.has(str((row as Dictionary).get("stat", ""))):
+				return true
+	for tier in Array(t.get("tiers", [])):
+		if tier is Dictionary:
+			for row in Array((tier as Dictionary).get("rows", [])):
+				if row is Dictionary and slot_stats.has(str((row as Dictionary).get("stat", ""))):
+					return true
+	return false
+
+
+static func _maybe_sync_natal(gd: GameData, db: WorldDB, person: Dictionary, trait_ids: Array, now: int) -> void:
+	if db == null or gd == null or bool(person.get("is_player", false)) or bool(person.get("is_beast", false)):
+		return
+	if int(person.get("realm_index", 0)) < 2 or str(person.get("natal_item_id", "")) == "":
+		return
+	var pid: String = str(person.get("id", ""))
+	if pid == "":
+		return
+	for tid in trait_ids:
+		if trait_touches_artifact_slots(gd, str(tid)):
+			BuildGenerator.sync_natal_pause(db, gd, null, pid, now)
+			return
+
+
 ## Rules 11-13 and F6: grants (or refreshes) gained trait [param id] to [param person] in season [param now], expiring
-## fade_seasons later. Returns "granted", "refreshed", "replaced" or "refused".
-static func grant(gd: GameData, person: Dictionary, id: String, now: int, target: String = "") -> String:
+## fade_seasons later. Returns "granted", "refreshed", "replaced" or "refused". When [param db] is provided and the
+## trait shift touches artifact slots on a CF+ NPC with a Natal artifact, triggers `BuildGenerator.sync_natal_pause`.
+static func grant(gd: GameData, person: Dictionary, id: String, now: int, target: String = "", db: WorldDB = null) -> String:
 	var cat := catalogue(gd)
 	var t: Dictionary = cat.by_id.get(id, {})
 	if t.is_empty() or str(cat.kind.get(id, "")) != "gained":
@@ -947,13 +987,16 @@ static func grant(gd: GameData, person: Dictionary, id: String, now: int, target
 		var e: Dictionary = g[i]
 		if str(e.id) == str(t.get("opposed", "")) or str(cat.by_id.get(str(e.id), {}).get("opposed", "")) == id:
 			if int(rank.call(id)) >= int(rank.call(str(e.id))):
+				var old_id: String = str(e.id)
 				g[i] = {"id": id, "expires": now + fade_s, "target": target}
 				nt["gained"] = g
+				_maybe_sync_natal(gd, db, person, [id, old_id], now)
 				return "replaced"
 			return "refused"
 	if g.size() < 2:
 		g.append({"id": id, "expires": now + fade_s, "target": target})
 		nt["gained"] = g
+		_maybe_sync_natal(gd, db, person, [id], now)
 		return "granted"
 	var oldest: int = -1
 	for i in g.size():
@@ -961,15 +1004,18 @@ static func grant(gd: GameData, person: Dictionary, id: String, now: int, target
 			oldest = i
 	if oldest < 0:
 		return "refused"
+	var evicted_id: String = str(g[oldest].id)
 	g[oldest] = {"id": id, "expires": now + fade_s, "target": target}
 	nt["gained"] = g
+	_maybe_sync_natal(gd, db, person, [id, evicted_id], now)
 	return "replaced"
 
 
 ## Rule 2a, 11a & F6b: grants or refreshes a v2 event-grantable trait (path, lifestyle, health, coping) to
 ## [param person] at season [param now]. Upbringing and talent are refused for events.
-## Returns "granted", "refreshed", "replaced" or "refused".
-static func grant_v2(gd: GameData, person: Dictionary, id: String, now: int = 0) -> String:
+## Returns "granted", "refreshed", "replaced" or "refused". When [param db] is provided and the trait shift
+## touches artifact slots on a CF+ NPC with a Natal artifact, triggers `BuildGenerator.sync_natal_pause`.
+static func grant_v2(gd: GameData, person: Dictionary, id: String, now: int = 0, db: WorldDB = null) -> String:
 	var cat := catalogue(gd)
 	var k: String = str(cat.kind.get(id, ""))
 	if k == "" or not (k in ["path", "lifestyle", "health", "coping"]):
@@ -983,12 +1029,15 @@ static func grant_v2(gd: GameData, person: Dictionary, id: String, now: int = 0)
 				return "refreshed"
 			for i in paths.size():
 				if _is_opposed(cat, id, str(paths[i])):
+					var old_p: String = str(paths[i])
 					paths[i] = id
 					nt["path"] = paths
+					_maybe_sync_natal(gd, db, person, [id, old_p], now)
 					return "replaced"
 			if paths.size() < 2:
 				paths.append(id)
 				nt["path"] = paths
+				_maybe_sync_natal(gd, db, person, [id], now)
 				return "granted"
 			return "refused"
 		"lifestyle":
@@ -996,6 +1045,7 @@ static func grant_v2(gd: GameData, person: Dictionary, id: String, now: int = 0)
 			if cur == id:
 				return "refreshed"
 			nt["lifestyle"] = id
+			_maybe_sync_natal(gd, db, person, [id, cur], now)
 			return "granted" if cur == "" else "replaced"
 		"health":
 			var hs: Array = _norm_str_array(nt.get("health", []))
@@ -1005,11 +1055,14 @@ static func grant_v2(gd: GameData, person: Dictionary, id: String, now: int = 0)
 			if hs.size() < 2:
 				hs.append(id)
 				nt["health"] = hs
+				_maybe_sync_natal(gd, db, person, [id], now)
 				return "granted"
 			if id == "waning_years":
+				var old_h: String = str(hs[0])
 				hs.remove_at(0)
 				hs.append(id)
 				nt["health"] = hs
+				_maybe_sync_natal(gd, db, person, [id, old_h], now)
 				return "replaced"
 			return "refused"
 		"coping":
@@ -1019,6 +1072,7 @@ static func grant_v2(gd: GameData, person: Dictionary, id: String, now: int = 0)
 			var cur: Dictionary = _norm_coping(nt.get("coping", {}), cat, now, fade_c)
 			if cur.is_empty():
 				nt["coping"] = {"id": id, "expires": now + fade_c, "refreshes": 0, "hardened": false}
+				_maybe_sync_natal(gd, db, person, [id], now)
 				return "granted"
 			if str(cur.id) == id:
 				if bool(cur.get("hardened", false)):
@@ -1035,7 +1089,9 @@ static func grant_v2(gd: GameData, person: Dictionary, id: String, now: int = 0)
 				return "refreshed"
 			if bool(cur.get("hardened", false)):
 				return "refused"
+			var old_c: String = str(cur.get("id", ""))
 			nt["coping"] = {"id": id, "expires": now + fade_c, "refreshes": 0, "hardened": false}
+			_maybe_sync_natal(gd, db, person, [id, old_c], now)
 			return "replaced"
 	return "refused"
 
@@ -1064,8 +1120,9 @@ static func add_talent(gd: GameData, person: Dictionary, id: String, tier: int, 
 
 
 ## Rule 2a & 11a: removes a deed-removable v2 trait (path, lifestyle, health, coping — including hardened coping).
-## Upbringing and talent cannot be removed. Returns true when removed.
-static func remove_v2(gd: GameData, person: Dictionary, id: String) -> bool:
+## Upbringing and talent cannot be removed. Returns true when removed. When [param db] is provided and the removed
+## trait touches artifact slots on a CF+ NPC with a Natal artifact, triggers `BuildGenerator.sync_natal_pause`.
+static func remove_v2(gd: GameData, person: Dictionary, id: String, now: int = 0, db: WorldDB = null) -> bool:
 	if not person.has("npc_traits") or not (person.npc_traits is Dictionary):
 		return false
 	var cat := catalogue(gd)
@@ -1073,36 +1130,35 @@ static func remove_v2(gd: GameData, person: Dictionary, id: String) -> bool:
 	if not (k in ["path", "lifestyle", "health", "coping"]):
 		return false
 	var nt: Dictionary = person.npc_traits
+	var removed: bool = false
 	match k:
 		"path":
 			var paths: Array = _norm_str_array(nt.get("path", []))
-			if not paths.has(id):
-				return false
-			paths.erase(id)
-			nt["path"] = paths
-			return true
+			if paths.has(id):
+				paths.erase(id)
+				nt["path"] = paths
+				removed = true
 		"lifestyle":
-			if str(nt.get("lifestyle", "")) != id:
-				return false
-			nt["lifestyle"] = ""
-			return true
+			if str(nt.get("lifestyle", "")) == id:
+				nt["lifestyle"] = ""
+				removed = true
 		"health":
 			var hs: Array = _norm_str_array(nt.get("health", []))
-			if not hs.has(id):
-				return false
-			hs.erase(id)
-			nt["health"] = hs
-			return true
+			if hs.has(id):
+				hs.erase(id)
+				nt["health"] = hs
+				removed = true
 		"coping":
 			var cop: Variant = nt.get("coping", {})
 			if cop is Dictionary and str((cop as Dictionary).get("id", "")) == id:
 				nt["coping"] = {}
-				return true
-			if cop is String and str(cop) == id:
+				removed = true
+			elif cop is String and str(cop) == id:
 				nt["coping"] = {}
-				return true
-			return false
-	return false
+				removed = true
+	if removed:
+		_maybe_sync_natal(gd, db, person, [id], now)
+	return removed
 
 
 ## The cast's authored gained traits (world-depth; names from the catalogue), granted at season [param now] as rule 12
@@ -1116,18 +1172,34 @@ static func grant_authored(gd: GameData, person: Dictionary, names: Array, now: 
 
 
 ## Rule 12 & F6b: removes gained traits and unhardened coping traits of [param person] whose expiry <= [param now].
-static func fade(person: Dictionary, now: int) -> void:
+## When [param gd] and [param db] are provided and any expired trait touches artifact slots on a CF+ NPC with a Natal
+## artifact, triggers targeted `BuildGenerator.sync_natal_pause`.
+static func fade(person: Dictionary, now: int, gd: GameData = null, db: WorldDB = null) -> void:
 	if not person.has("npc_traits") or not (person.npc_traits is Dictionary):
 		return
 	var nt: Dictionary = person.npc_traits
+	var removed_ids: Array = []
 	if nt.has("gained"):
 		var g: Array = nt.get("gained", [])
-		nt["gained"] = g.filter(func(e): return int(e.get("expires", 0)) > now)
+		var kept: Array = []
+		for e in g:
+			if int(e.get("expires", 0)) > now:
+				kept.append(e)
+			else:
+				var eid: String = str(e.get("id", "")) if e is Dictionary else str(e)
+				if eid != "":
+					removed_ids.append(eid)
+		nt["gained"] = kept
 	var cop: Variant = nt.get("coping", {})
 	if cop is Dictionary and not (cop as Dictionary).is_empty():
 		var cd: Dictionary = cop
 		if not bool(cd.get("hardened", false)) and cd.has("expires") and int(cd.expires) <= now:
+			var cid: String = str(cd.get("id", ""))
+			if cid != "":
+				removed_ids.append(cid)
 			nt["coping"] = {}
+	if not removed_ids.is_empty():
+		_maybe_sync_natal(gd, db, person, removed_ids, now)
 
 
 ## F6b: grants or removes Waning years on [param person] as remaining lifespan crosses waning_share * lifespan.

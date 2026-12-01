@@ -130,7 +130,7 @@ static func compute_total_with_profile(c: Character, gd: GameData, db: WorldDB, 
 		total *= float(combat_cfg.beast.power_mult)
 
 	var prof: Dictionary = {}
-	if not has_overflow and c.beasts.is_empty() and c.insect_colonies.is_empty() and not has_cap4 and not c.has_capability(25):
+	if not has_overflow and c.beasts.is_empty() and c.insect_colonies.is_empty() and not has_cap4 and not c.has_capability(25) and c.natal_item_id == "":
 		prof = {
 			"has_main": has_main,
 			"tech_p": tech_p,
@@ -268,7 +268,8 @@ static func artifact_numbers(c: Character, gd: GameData, db: WorldDB, sheet: Sta
 		control = controlled(c, gd, db, sheet)
 	var single: bool = sheet.has_flag("single_artifact")
 	var art_cfg: Dictionary = gd.artifacts_file()
-	var active_natal_mult: float = Refinery.natal_mult(gd, c)
+	var now_s: int = Ties.now(db) if db != null else 0
+	var active_natal_mult: float = BuildGenerator.natal_mult(gd, c, now_s)
 	var out: Array = []
 	for item_id in control.used:
 		var art: Dictionary = db.get_record("items", item_id)
