@@ -961,6 +961,15 @@ func _pass_season(mode: String, travel_share: float = -1.0, cd_warmup: bool = fa
 		out.tu_vi = gain
 		out.stages = res.stages
 		out.points = res.tree_points
+		if DaoDoTree.has_effect(player, gd, DaoDoTree.EFFECT_SUN_NEVER_SETS, sh, tree) \
+				and player.sun_dao_tam_realm_gained < DaoDoTree.SUN_DAO_TAM_PER_REALM_CAP:
+			var max_base_dt: int = int(gd.attributes().get("roll", {}).get("max", 100))
+			var cur_dt: int = player.base_stat("dao_tam")
+			if cur_dt < max_base_dt:
+				player.thien_phu["dao_tam"] = mini(max_base_dt, cur_dt + 1)
+				player.sun_dao_tam_realm_gained += 1
+				out["sun_dao_tam_gained"] = 1
+				sh = sheet()
 		if res.stages > 0:
 			sh = sheet()
 	elif mode == "travel" and player.has_capability(8):
@@ -1163,8 +1172,8 @@ func _maybe_event(bonus: float, mode: String = "cultivate") -> Array:
 	if not RngUtils.chance(rng, chance):
 		return []
 	var lines: Array = start_event("")
-	# Capability #20: a hostile event may pass the character by.
-	if player.has_capability(20) and has_pending_event() and rng.randf() >= float(gd.capability(20).params.hostile_mult):
+	# Capability #20: a hostile event may pass the character by (suppressed while Sun That Never Sets #8995 is active).
+	if DaoDoTree.can_capability_act(player, gd, 20, sheet(), tree) and has_pending_event() and rng.randf() >= float(gd.capability(20).params.hostile_mult):
 		if pending_event.choices.any(func(ch): return str(ch.check.type) == "combat"):
 			pending_event = {}
 			pending_meta = {}
@@ -4131,6 +4140,7 @@ func _virtual_herb_pool_snapshot(sh: StatSheet) -> Array:
 	var h: float = maxf(0.0, CharacterRules.herb_growth(player, gd, sh).total)
 	var home_place: Dictionary = db.get_record("places", player.home_id) if player.home_id != "" else {}
 	var max_plots: int = field.plot_count(player, sh) if field != null else 0
+	var has_sg: bool = h > 0.0 and BeastKeeper.has_spirit_garden(player, gd, sh, tree)
 	var has_cap12: bool = player.has_capability(12)
 	var cap12_rate: float = maxf(0.0, float(gd.capability(12).params.rate)) if has_cap12 else 0.0
 	for it in db.items_of(player.id):
@@ -4140,10 +4150,13 @@ func _virtual_herb_pool_snapshot(sh: StatSheet) -> Array:
 		var hdef: Dictionary = gd.herb(tpl)
 		var p_idx: int = int(it.get("plot", -1))
 		var delta_s: float = 0.0
+		var sg_bonus: float = 0.0
 		var source: String = "bag"
 		if p_idx >= 0 and p_idx < max_plots:
 			var fg: float = maxf(0.0, float(HerbFit.fit(gd, hdef, home_place).growth))
 			delta_s = (1.0 / float(spy)) * h * fg
+			if has_sg and fg > 0.0 and not bool(it.get("spirit_garden_applied", false)):
+				sg_bonus = delta_s
 			source = "plot"
 		elif p_idx >= max_plots:
 			delta_s = 0.0
@@ -4160,6 +4173,7 @@ func _virtual_herb_pool_snapshot(sh: StatSheet) -> Array:
 			"plot": p_idx,
 			"source": source,
 			"delta_s": delta_s,
+			"sg_bonus": sg_bonus,
 			"elements": els,
 			"el_count": els.size(),
 		})
@@ -4378,7 +4392,8 @@ func _analyze_retreat_until_ripe(recipe_id: String, is_preview: bool) -> Diction
 		proj_k += 1
 		for item in sim_pool:
 			if float(item.delta_s) > 0.0:
-				item["age"] = float(item.age) + float(item.delta_s)
+				var extra_sg: float = float(item.get("sg_bonus", 0.0)) if proj_k == 1 else 0.0
+				item["age"] = float(item.age) + float(item.delta_s) + extra_sg
 		if target_mode == "batch_ripe":
 			var all_batch_ripe: bool = true
 			for bid in batch_item_ids:

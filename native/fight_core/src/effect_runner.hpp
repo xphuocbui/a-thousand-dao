@@ -338,6 +338,7 @@ enum ModKeyId {
 	MK_WARD_FIXED,
 	MK_SOUL_REFLECT,
 	MK_CURSE_REFLECT,
+	MK_PILL_DOUBLE,
 	MK_COUNT
 };
 static_assert(MK_COUNT <= 128, "ModKeyId must fit in uint64_t[2] bitmask");
@@ -454,6 +455,7 @@ enum VerbId {
 	V_STOP_CLOCK,
 	V_LAST_ACT_WINDOW,
 	V_BURN_PILL,
+	V_BURN_LIFE,
 	V_MOVE_OWN_DEBUFFS,
 	V_METER,
 	V_WARD_GROW,
@@ -2211,16 +2213,35 @@ struct EffectRunner {
 					s.pill_used = true;
 					int pel = s.p->pill_smoke_el;
 					int grade = s.p->pill_grade;
-					f.add_stacks(s, o, pel, a.n * static_cast<double>(grade), a.dur, false);
+					bool double_first = (!s.pill_doubled && f.m(s, MK_PILL_DOUBLE, nullptr) > 0.0);
+					if (double_first) {
+						s.pill_doubled = true;
+					}
+					int passes = double_first ? 2 : 1;
 					double fail = s.p->pill_fail;
 					// Draw RNG ONLY when 0.0 < fail && fail < 1.0 (matches effect_runner.gd:888).
 					bool failed = (fail >= 1.0) || (fail > 0.0 && static_cast<double>(f.rng.randf()) < fail);
-					Context pev;
-					pev.element = pel;
-					pev.has_element = true;
-					pev.grade = static_cast<double>(grade);
-					pev.failed = failed ? 1.0 : 0.0;
-					fire(f, s, EV_PILL_BURNED, pev);
+					for (int pi = 0; pi < passes; pi++) {
+						f.add_stacks(s, o, pel, a.n * static_cast<double>(grade), a.dur, false);
+						Context pev;
+						pev.element = pel;
+						pev.has_element = true;
+						pev.grade = static_cast<double>(grade);
+						pev.failed = failed ? 1.0 : 0.0;
+						fire(f, s, EV_PILL_BURNED, pev);
+					}
+					break;
+				}
+				case V_BURN_LIFE: {
+					double l_base = s.p->base_lifespan;
+					if (l_base <= 0.0 && s.p->realm >= 0
+							&& static_cast<size_t>(s.p->realm) < f.k.realm_lifespan.size()) {
+						l_base = f.k.realm_lifespan[static_cast<size_t>(s.p->realm)];
+					}
+					double burned = (a.n > 0.0 ? a.n : 0.0) + (a.share > 0.0 ? a.share * l_base : 0.0);
+					if (burned > 0.0) {
+						s.life_cost_years += burned * n;
+					}
 					break;
 				}
 				case V_STOP_CLOCK: {

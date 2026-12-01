@@ -112,6 +112,8 @@ inline void reset_side(Side &s) {
 	s.t_move = -1;
 	s.last_hit_t = 0;
 	s.pill_used = false;
+	s.pill_doubled = false;
+	s.life_cost_years = 0.0;
 	s.meters.clear();
 	s.window_on = false;
 	s.window_until = 0;
@@ -1511,7 +1513,7 @@ public:
 			case RK_SINCE_ACT:
 				return static_cast<double>(t - std::max<int64_t>(x.t_act, 0)) / 1000.0;
 			case RK_FIELD_UP:
-				return stance_is_field(x) ? 1.0 : 0.0;
+				return (x.p->formation_standing || stance_is_field(x)) ? 1.0 : 0.0;
 			case RK_BROKEN:
 				return foe_of(x).crossed ? 1.0 : 0.0;
 			case RK_WOUNDED:

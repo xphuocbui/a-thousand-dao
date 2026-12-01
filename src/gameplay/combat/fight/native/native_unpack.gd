@@ -67,6 +67,7 @@ static func to_fight_result(raw: Dictionary, a: FighterProfile, b: FighterProfil
 	r.phu_bao_charges_used = _unpack_side_int_map(raw.get("phu_bao_charges_used"))
 	r.blood_essence_hp_paid = _unpack_side_float_map(raw.get("blood_essence_hp_paid"))
 	r.talisman_non_fire_reasons = _unpack_side_reason_map(raw.get("talisman_non_fire_reasons"))
+	r.life_costs = _unpack_side_float_map(raw.get("life_costs"))
 	return r
 
 
@@ -104,6 +105,8 @@ static func to_parity_dict(raw: Dictionary) -> Dictionary:
 		res_dict["blood_essence_hp_paid"] = _unpack_side_float_map(raw.get("blood_essence_hp_paid"))
 	if raw.has("talisman_non_fire_reasons"):
 		res_dict["talisman_non_fire_reasons"] = _unpack_side_reason_map(raw.get("talisman_non_fire_reasons"))
+	if raw.has("life_costs"):
+		res_dict["life_costs"] = _unpack_side_float_map(raw.get("life_costs"))
 
 	return {
 		"result": res_dict,

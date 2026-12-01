@@ -241,7 +241,8 @@ void init_godot_key_cache() {
 		"body_block", "bs_mult", "regen_bonus", "hregen", "healing", "cost_red", "hp_pay", "gain_on_hit",
 		"leech_qi", "leech_hp", "art_speed_pct", "basic_speed_pct", "opening_haste_pct", "ward_bill_pct",
 		"cleanse_pulse", "cleanse_cost", "cleanse_share", "soul_res", "x_soul", "tam_ma", "timer_resist",
-		"basic_coef_add", "boss", "has_batch_ended_listener", "refusals", "state_start", "counter_def", "resist",
+		"basic_coef_add", "boss", "formation_standing", "base_lifespan", "realm_lifespan", "laid", "years",
+		"has_batch_ended_listener", "refusals", "state_start", "counter_def", "resist",
 		"stack_power", "stack_dur_has", "stack_dur_pct", "shields", "standing", "pieces", "floor_share", "stops",
 		"up", "feeds", "from", "from_slot", "to_slot", "ms",
 		// Phu Bao & diagram keys
@@ -495,6 +496,10 @@ Dictionary result_to_dict(fc::Fight &f, const fc::Result &res, bool log_enabled)
 	tal_rsn["A"] = side_talisman_reasons(f.a);
 	tal_rsn["B"] = side_talisman_reasons(f.b);
 	out["talisman_non_fire_reasons"] = tal_rsn;
+	Dictionary lc;
+	lc["A"] = f.a.life_cost_years;
+	lc["B"] = f.b.life_cost_years;
+	out["life_costs"] = lc;
 	return out;
 }
 

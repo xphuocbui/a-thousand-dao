@@ -252,6 +252,9 @@ var hoa_than_root_tier: int = 0
 var ever_joined_sect: bool = false
 ## Durable set of player-performed milestone ids ({milestone_id: true}), immune to WorldDB S11 event pruning.
 var player_milestones: Dictionary = {}
+## Đạo Đồ Sun That Never Sets (#8995): permanent dao_tam points gained this realm (cap +10, reset on great breakthrough).
+## Additive under SAVE_VERSION = 3 (default 0).
+var sun_dao_tam_realm_gained: int = 0
 
 
 ## Thiên phú value (base, before tree/item bonuses).
@@ -363,6 +366,7 @@ func to_dict() -> Dictionary:
 		"hoa_than_root_tier": clampi(hoa_than_root_tier, 0, 5),
 		"ever_joined_sect": ever_joined_sect,
 		"player_milestones": normalize_player_milestones(player_milestones),
+		"sun_dao_tam_realm_gained": maxi(0, sun_dao_tam_realm_gained),
 	}
 
 
@@ -583,7 +587,7 @@ static func validate_dict(d: Variant) -> String:
 		var ses_t: int = typeof(data["sealing_exhaustion_seasons"])
 		if ses_t != TYPE_INT and ses_t != TYPE_FLOAT:
 			return "Character 'sealing_exhaustion_seasons' must be an integer."
-	for nk in ["natal_base_seasons", "natal_anchor_season"]:
+	for nk in ["natal_base_seasons", "natal_anchor_season", "sun_dao_tam_realm_gained"]:
 		if data.has(nk):
 			var nt_t: int = typeof(data[nk])
 			if nt_t != TYPE_INT and nt_t != TYPE_FLOAT:
@@ -860,4 +864,5 @@ static func from_dict(d: Dictionary) -> Character:
 	else:
 		c.ever_joined_sect = (c.sect_id != "")
 	c.player_milestones = normalize_player_milestones(d.get("player_milestones", {}))
+	c.sun_dao_tam_realm_gained = maxi(0, _as_int(d, "sun_dao_tam_realm_gained", 0))
 	return c

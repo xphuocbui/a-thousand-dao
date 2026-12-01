@@ -767,6 +767,8 @@ func add_mod(source: String, stat: String, value: float, kind: String = "", scop
 
 ## Total of a stat, after any cap or ceiling that applies to it.
 func total(stat: String) -> float:
+	if stat == "stealth" and has_held_effect(DaoDoTree.EFFECT_SUN_NEVER_SETS):
+		return 0.0
 	if _numeric:
 		var nv: Variant = _num_sums.get(stat)
 		if nv == null:
@@ -938,6 +940,8 @@ func explain(stat: String, label: String = "") -> Breakdown:
 	b.base("Base", 0.0)
 	for m in sources(stat):
 		b.add(str(m.source), float(m.value))
+	if stat == "stealth" and has_held_effect(DaoDoTree.EFFECT_SUN_NEVER_SETS):
+		b.clamp_to(0.0, 0.0, "Đạo Đồ: Sun That Never Sets (Bất Lạc Nhật)", "ceil")
 	return b
 
 

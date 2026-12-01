@@ -492,6 +492,8 @@ Dictionary FightProbe::get_side_state(int si) {
 	d["state"] = s.state_idx >= 0 ? probe_to_utf8(s.p->states[static_cast<size_t>(s.state_idx)].id) : String();
 	d["state_since"] = s.state_since;
 	d["pill_used"] = s.pill_used;
+	d["pill_doubled"] = s.pill_doubled;
+	d["life_cost_years"] = s.life_cost_years;
 	d["window_on"] = s.window_on;
 	d["banked_count"] = static_cast<int>(s.banked.size());
 	d["trig_dmg"] = s.trig_dmg;

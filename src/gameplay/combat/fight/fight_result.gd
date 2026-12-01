@@ -29,6 +29,9 @@ var talisman_usages: Dictionary = {}
 var phu_bao_charges_used: Dictionary = {}
 var blood_essence_hp_paid: Dictionary = {}
 var talisman_non_fire_reasons: Dictionary = {}
+## Lifespan years burned in combat per side (Effects GDD AC-EF-39, Burning Lifespan #2893; keys "A" and "B").
+## Headless Fight never mutates Character.age; the caller applies these years after resolution.
+var life_costs: Dictionary = {"A": 0.0, "B": 0.0}
 
 
 ## The sim's win code: "A", "B", "draw" (both down) or "time" (the limit).

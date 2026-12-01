@@ -139,3 +139,18 @@ static func settle_talismans(db: WorldDB, c: Character, gd: GameData, sheet: Sta
 	if bool(opts.get("is_rating", false)) or bool(opts.get("is_practice", false)) or bool(opts.get("is_spar", false)):
 		return {"ok": true, "skipped": true, "deductions": [], "phu_bao_burned": false, "kept_draws": 0}
 	return Talismans.settle_post_fight(db, c, gd, sheet, res, side_label, fight_prep, rng)
+
+
+## Applies post-fight lifespan years burned in [member FightResult.life_costs] to [param c]'s age
+## (Effects GDD AC-EF-39, Burning Lifespan #2893). Skipped for rating/practice/spar fights via [param opts].
+## Returns the burned years applied (0.0 when none).
+static func apply_life_costs(c: Character, res: FightResult, side_label: String = "A", opts: Dictionary = {}) -> float:
+	if c == null or res == null:
+		return 0.0
+	if bool(opts.get("is_rating", false)) or bool(opts.get("is_practice", false)) or bool(opts.get("is_spar", false)):
+		return 0.0
+	var key: String = side_label.to_upper()
+	var years: float = maxf(0.0, float(res.life_costs.get(key, 0.0)))
+	if years > 0.0:
+		c.age += years
+	return years

@@ -54,6 +54,7 @@ const A_SCALARS: PackedStringArray = [
 ## Complete canonical combat action verbs (assets/data/combat_engine.json ACTIONS + cull; Slice 5a).
 const CANONICAL_VERBS := {
 	"bank": true,
+	"burn_life": true,
 	"burn_pill": true,
 	"burn_qi": true,
 	"cleanse": true,
@@ -236,6 +237,7 @@ const CANONICAL_MOD_KEYS := {
 	"overheat": true,
 	"pen": true,
 	"pierce": true,
+	"pill_double": true,
 	"qi_on_crit": true,
 	"reflect_first": true,
 	"regen": true,
@@ -324,6 +326,7 @@ static func constants_to_dict(k: CombatConstants) -> Dictionary:
 	d["u"] = k.u
 	d["supp"] = k.supp
 	d["block_unit"] = k.block_unit
+	d["realm_lifespan"] = k.realm_lifespan
 	d["layer_caps"] = k.layer_caps
 	d["l1_soft"] = k.l1_soft
 	d["dtypes"] = PackedStringArray(CombatConstants.DTYPES)
@@ -357,6 +360,8 @@ static func profile_to_dict(k: CombatConstants, p: FighterProfile) -> Dictionary
 		d[key] = float(p.get(key))
 	d["boss"] = p.boss
 	d["diagram_always"] = p.diagram_always
+	d["formation_standing"] = p.formation_standing
+	d["base_lifespan"] = p.base_lifespan
 	d["has_batch_ended_listener"] = p.listeners.has("batch_ended")
 	d["refusals"] = p.refusals
 

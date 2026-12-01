@@ -789,7 +789,8 @@ func _draw_pulse_now(c: Character, sheet: StatSheet, rng: RandomNumberGenerator,
 
 	var ev: Dictionary = norm.event
 	# Capability #20: hostile event may pass the player by without consuming pacing cap or cooldown (Edge Cases).
-	if bool(extras.get("check_cap20", true)) and c.has_capability(20):
+	# Suppressed while Sun That Never Sets (#8995) is held (design/gdd/effects.md).
+	if bool(extras.get("check_cap20", true)) and DaoDoTree.can_capability_act(c, _gd, 20, sheet):
 		if Array(ev.choices).any(func(ch): return str(ch.check.type) == "combat"):
 			if rng.randf() >= float(_gd.capability(20).params.hostile_mult):
 				return {"ok": false, "rolled": true, "hit": true, "passed_by": true, "event": {}, "warnings": []}

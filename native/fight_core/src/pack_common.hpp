@@ -425,6 +425,7 @@ inline bool parse_mod_key(std::string_view s, ModKeyId &out) {
 		{ "ward_fixed", MK_WARD_FIXED },
 		{ "soul_reflect", MK_SOUL_REFLECT },
 		{ "curse_reflect", MK_CURSE_REFLECT },
+		{ "pill_double", MK_PILL_DOUBLE },
 	};
 	auto it = kMap.find(s);
 	if (it != kMap.end()) {
@@ -506,6 +507,7 @@ inline bool parse_verb_id(std::string_view s, VerbId &out) {
 		{ "stop_clock", V_STOP_CLOCK },
 		{ "last_act_window", V_LAST_ACT_WINDOW },
 		{ "burn_pill", V_BURN_PILL },
+		{ "burn_life", V_BURN_LIFE },
 		{ "move_own_debuffs", V_MOVE_OWN_DEBUFFS },
 		{ "meter", V_METER },
 		{ "ward_grow", V_WARD_GROW },
@@ -1894,6 +1896,11 @@ inline bool unpack_action(const Constants &k, const std::unordered_map<std::stri
 			out.dur = has_arg_dict ? r.num_or(arg, "for", 6.0) : 6.0;
 			return true;
 		}
+		case V_BURN_LIFE: {
+			out.share = has_arg_dict ? r.num_or(arg, "share", 0.0) : 0.0;
+			out.n = has_arg_dict ? r.num_or(arg, "years", 0.0) : 0.0;
+			return true;
+		}
 		case V_MOVE_OWN_DEBUFFS: {
 			out.share = has_arg_dict ? r.num_or(arg, "pay_per_stack", 0.0) : 0.0;
 			return true;
@@ -2486,6 +2493,11 @@ inline bool unpack_constants(const typename Adapter::Val &d, Constants &k, std::
 	r.read_doubles(d, "u", k.u, 5);
 	r.read_doubles(d, "supp", k.supp, 5);
 	r.read_doubles(d, "block_unit", k.block_unit, 5);
+	if (Adapter::has(d, "realm_lifespan")) {
+		r.read_doubles(d, "realm_lifespan", k.realm_lifespan, -1);
+	} else {
+		k.realm_lifespan.clear();
+	}
 
 	std::vector<double> layer_caps_vec;
 	std::vector<double> l1_soft_vec;
@@ -2836,6 +2848,8 @@ inline bool unpack_profile(const Constants &k, const typename Adapter::Val &d, P
 #undef FC_PACK_PNUM
 	p.cleanse_pulse = static_cast<int>(r.num(d, "cleanse_pulse"));
 	p.boss = r.flag(d, "boss");
+	p.formation_standing = r.flag(d, "formation_standing");
+	p.base_lifespan = r.num_or(d, "base_lifespan", 0.0);
 	p.has_batch_ended_listener = r.flag(d, "has_batch_ended_listener");
 	p.refusals = static_cast<int>(r.num_or(d, "refusals", 1.0));
 	if (!r.ok()) {

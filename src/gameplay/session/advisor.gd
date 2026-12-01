@@ -1849,6 +1849,7 @@ static func _build_plant_plan_ctx(s: GameSession, recipe_id: String, opts: Dicti
 			"elements": els,
 			"el_count": els.size(),
 			"mature_years": float(hdef.get("mature_years", 1.0)),
+			"spirit_garden_applied": bool(it.get("spirit_garden_applied", false)),
 		}
 		if p_idx < 0:
 			unplanted.append(snap)
@@ -1874,6 +1875,7 @@ static func _build_plant_plan_ctx(s: GameSession, recipe_id: String, opts: Dicti
 		"y_refill": y_refill,
 		"step_gap": step_gap,
 		"p_brew": p_brew,
+		"spirit_garden": BeastKeeper.has_spirit_garden(c, gd, sh),
 		"unplanted_herbs": unplanted,
 		"planted_by_plot": planted_map,
 		"opts": opts,
@@ -2033,6 +2035,7 @@ static func _live_capacity_k(s: GameSession, ctx: Dictionary, k: int, p_count: i
 
 	var planted_info: Dictionary = {}
 	var planted_map: Dictionary = ctx.planted_by_plot
+	var sg_credit: float = float(ctx.season_len) * float(ctx.h) if bool(ctx.get("spirit_garden", false)) and float(ctx.h) > 0.0 else 0.0
 	for p in p_count:
 		if not planted_map.has(p):
 			continue
@@ -2051,6 +2054,8 @@ static func _live_capacity_k(s: GameSession, ctx: Dictionary, k: int, p_count: i
 				stalled = true
 			else:
 				rem_w = rem_age / fg
+				if sg_credit > 0.0 and not bool(ph.get("spirit_garden_applied", false)):
+					rem_w = maxf(0.0, rem_w - sg_credit)
 		plot_load[p] = rem_w
 		var ripe_age: float = maxf(float(ph.age), t_age)
 		planted_info[p] = {
@@ -2130,11 +2135,17 @@ static func _live_capacity_k(s: GameSession, ctx: Dictionary, k: int, p_count: i
 				if got >= total_need:
 					break
 				reserved_unplanted[uh.id] = true
-				new_tasks.append({"herb_id": want_tpl, "rem_work": maxf(0.0, min_a - float(uh.age)) / fg_m})
+				var w_y: float = maxf(0.0, min_a - float(uh.age)) / fg_m
+				if sg_credit > 0.0 and not bool(uh.get("spirit_garden_applied", false)):
+					w_y = maxf(0.0, w_y - sg_credit)
+				new_tasks.append({"herb_id": want_tpl, "rem_work": w_y})
 				got += 1
 			# Priority 4: Fresh seeds for remaining shortfall.
 			while got < total_need:
-				new_tasks.append({"herb_id": want_tpl, "rem_work": min_a / fg_m})
+				var w_s: float = min_a / fg_m
+				if sg_credit > 0.0:
+					w_s = maxf(0.0, w_s - sg_credit)
+				new_tasks.append({"herb_id": want_tpl, "rem_work": w_s})
 				got += 1
 
 	# 2. Satisfy companion element entries across k recipes without double-counting physical herbs.
@@ -2203,7 +2214,10 @@ static func _live_capacity_k(s: GameSession, ctx: Dictionary, k: int, p_count: i
 						unplantable.append(basic_id)
 					return {"c_k": INF, "unplantable": unplantable, "warnings": warnings}
 				for ca in Alchemy.companion_ages(gd, el, short_el):
-					new_tasks.append({"herb_id": basic_id, "rem_work": float(ca) / fg_c})
+					var w_c: float = float(ca) / fg_c
+					if sg_credit > 0.0:
+						w_c = maxf(0.0, w_c - sg_credit)
+					new_tasks.append({"herb_id": basic_id, "rem_work": w_c})
 
 	# 3. LPT packing of new_tasks onto finite-load plots.
 	if not new_tasks.is_empty():
@@ -2468,6 +2482,8 @@ static func _build_staggered_schedule_and_steps(s: GameSession, ctx: Dictionary,
 		var rem_age: float = maxf(0.0, t_age - float(ph.age))
 		var is_ripe: bool = rem_age <= 1e-9
 		var rem_w: float = 0.0 if is_ripe else (rem_age / fg if fg > 0.0 else INF)
+		if not is_ripe and not is_inf(rem_w) and bool(ctx.get("spirit_garden", false)) and h > 0.0 and not bool(ph.get("spirit_garden_applied", false)):
+			rem_w = maxf(0.0, rem_w - float(ctx.season_len) * h)
 		plot_loads[p] = rem_w
 		planted_info[p] = {
 			"plot": p,

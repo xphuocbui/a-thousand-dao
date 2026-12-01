@@ -31,6 +31,16 @@ const AREA_BORDER := 3
 const AREA_CHAOS := 4
 ## The variant whose root opens the Chaos land at any purity (rule 3).
 const CHAOS := "hon_don"
+## Canonical base names of shipped Đạo Đồ Effects with out-of-fight or post-fight hosts (`m2-gd-006`).
+const EFFECT_SPIRIT_GARDEN := "Spirit Garden"
+const EFFECT_SUN_NEVER_SETS := "Sun That Never Sets"
+const EFFECT_ALCHEMISTS_HEART := "Alchemist's Heart"
+const EFFECT_EARTH_VEIN_TAP := "Earth Vein Tap"
+const EFFECT_BURNING_LIFESPAN := "Burning Lifespan"
+## Per-realm permanent `dao_tam` gain cap for Sun That Never Sets (`#8995`, reset on great breakthrough).
+const SUN_DAO_TAM_PER_REALM_CAP := 10
+## Capability #20 (Concealed Breath), suppressed while Sun That Never Sets is held.
+const CAP_CONCEALED_BREATH := 20
 
 ## Node id -> {id, x, y, kind, name, area, gate, cluster, grants, mods, pending, cap, effect, closes, links,
 ## area_kind, area_ids}. kind: start | road | small | notable | keystone.
@@ -43,6 +53,8 @@ var start_of: Dictionary = {}
 var baseline: String = ""
 
 static var _cache: Dictionary = {}
+## Cached node IDs per GameData instance id -> {effect_base_name: Array[int]}.
+static var _effect_nodes_by_name_cache: Dictionary = {}
 ## Node id -> its modifier lines before the land scale (collect_mods); nodes never change after loading.
 var _lines_cache: Dictionary = {}
 ## Fast pre-parsed modifier packs for nodes with non-empty plain mods: nid -> [area_str, nd, stats: PackedStringArray, vals: PackedFloat64Array]
@@ -634,6 +646,76 @@ func held_effects(c: Character) -> Array:
 		var es: String = h[1]
 		if not out.has(es):
 			out.append(es)
+	return out
+
+
+## True iff [param c] holds the Đạo Đồ Effect named [param effect_name] (base English name, stripping any
+## parenthesized Hán-Việt suffix). Checks [param sheet], [param tree], and `c.tree_nodes` against `dao_do_map.json`.
+static func has_effect(c: Character, gd: GameData, effect_name: String, sheet: StatSheet = null, tree: DaoDoTree = null) -> bool:
+	if effect_name == "":
+		return false
+	if sheet != null and sheet.has_held_effect(effect_name):
+		return true
+	if c == null:
+		return false
+	if tree != null:
+		for a in c.tree_nodes:
+			var ename: Variant = tree._effect_nodes.get(int(a))
+			if ename != null:
+				var s: String = str(ename)
+				if s == effect_name or s.split(" (")[0] == effect_name:
+					return true
+		return false
+	if c.tree_nodes.is_empty() or gd == null or gd.registry == null or not gd.registry.has_file(MAP_FILE):
+		return false
+	for nid in _effect_node_ids(gd, effect_name):
+		if c.tree_nodes.has(nid):
+			return true
+	return false
+
+
+static func _effect_node_ids(gd: GameData, effect_name: String) -> Array:
+	var gid: int = gd.get_instance_id()
+	if not _effect_nodes_by_name_cache.has(gid):
+		var by_name: Dictionary = {}
+		var dm: Dictionary = gd.file(MAP_FILE)
+		for raw_n in dm.get("nodes", []):
+			if not (raw_n is Dictionary):
+				continue
+			var nd: Dictionary = raw_n as Dictionary
+			var eff: String = str(nd.get("effect", ""))
+			if eff == "":
+				continue
+			var base: String = eff.split(" (")[0]
+			if not by_name.has(base):
+				by_name[base] = []
+			(by_name[base] as Array).append(int(nd.get("id", -1)))
+		_effect_nodes_by_name_cache[gid] = by_name
+	return Array((_effect_nodes_by_name_cache[gid] as Dictionary).get(effect_name, []))
+
+
+## True iff capability [param cap_id] is suppressed by a held Đạo Đồ closing (currently Cap #20 Concealed Breath
+## while Sun That Never Sets #8995 is active; design/gdd/effects.md).
+static func is_capability_suppressed(c: Character, gd: GameData, cap_id: int, sheet: StatSheet = null, tree: DaoDoTree = null) -> bool:
+	if cap_id == CAP_CONCEALED_BREATH:
+		return has_effect(c, gd, EFFECT_SUN_NEVER_SETS, sheet, tree)
+	return false
+
+
+## True iff [param c] holds capability [param cap_id] and it is not suppressed by any held Đạo Đồ closing.
+static func can_capability_act(c: Character, gd: GameData, cap_id: int, sheet: StatSheet = null, tree: DaoDoTree = null) -> bool:
+	return c != null and c.has_capability(cap_id) and not is_capability_suppressed(c, gd, cap_id, sheet, tree)
+
+
+## Returns capability IDs held by [param c] that are currently suppressed by a held Đạo Đồ closing.
+static func suppressed_capabilities(c: Character, gd: GameData, sheet: StatSheet = null, tree: DaoDoTree = null) -> Array[int]:
+	var out: Array[int] = []
+	if c == null:
+		return out
+	for raw_cid in c.capabilities:
+		var cid: int = int(raw_cid)
+		if is_capability_suppressed(c, gd, cid, sheet, tree) and not out.has(cid):
+			out.append(cid)
 	return out
 
 

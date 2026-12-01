@@ -489,6 +489,8 @@ inline void write_side_state(const FcProbe &h, JWriter &w, fc::Side &s) {
 	w.kv_str("state", s.state_idx >= 0 ? s.p->states[static_cast<size_t>(s.state_idx)].id : std::string());
 	w.kv_int("state_since", s.state_since);
 	w.kv_bool("pill_used", s.pill_used);
+	w.kv_bool("pill_doubled", s.pill_doubled);
+	w.kv_double("life_cost_years", s.life_cost_years);
 	w.kv_bool("window_on", s.window_on);
 	w.key("window");
 	if (!s.window_on) {

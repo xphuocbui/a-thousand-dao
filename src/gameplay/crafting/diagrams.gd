@@ -567,6 +567,7 @@ static func compile_for_info(gd: GameData, db: WorldDB, c: Character, p: Fighter
 		pending.append([c, int(prep.fuel)])
 	var s: float = strength(gd, int(chosen_record.get("grade", 0)), l_eff, sheet.total("formation_power_pct") if sheet != null else 0.0)
 	var lines: Array = apply(gd, p, chosen_record, chosen_placement, s, float(prep.share), eff, l_eff)
+	p.formation_standing = bool(prep.laid)
 	if bool(prep.laid):
 		lines.append("laid: %d linh thạch burnt" % int(prep.fuel))
 	return {"lines": lines, "applied": true, "laid": bool(prep.laid), "share": float(prep.share), "fuel": int(prep.fuel), "id": str(chosen_record.get("id", ""))}
@@ -634,9 +635,11 @@ static func panel_payload(gd: GameData, c: Character, sheet: StatSheet) -> Dicti
 	var l_eff: int = level_eff(gd, maxi(1, int(set.get("level", 1))), c.skill_level("tran_phap"), c.has_capability(15), int(record.get("max_level", 99)))
 	var sl: Array = gd.file("combat_library").get("constants", {}).get("slots_by_realm", [3, 4, 5, 6, 7])
 	var slots: int = int(sl[clampi(c.realm_index, 0, sl.size() - 1)]) + (int(sheet.total("bonus_slots")) if sheet != null else 0)
+	var is_laid: bool = bool(set.get("lay", true))
 	return {"record": record, "placement": Array(set.get("placement", [])), "level": l_eff, "slots": slots,
 		"s": strength(gd, int(record.get("grade", 0)), l_eff, sheet.total("formation_power_pct") if sheet != null else 0.0),
-		"share": share_of(gd, FightRequest.Situation.FORESEEN, bool(set.get("lay", true))),
+		"share": share_of(gd, FightRequest.Situation.FORESEEN, is_laid),
+		"laid": is_laid,
 		"eff": sheet.total("reserve_eff_pct") if sheet != null else 0.0}
 
 
@@ -647,6 +650,7 @@ static func apply_payload(gd: GameData, p: FighterProfile, pay: Dictionary) -> v
 	var k: CombatConstants = CombatConstants.from_game_data(gd)
 	if bool(can_set(pay.record, int(pay.slots), p.reserved, float(pay.eff), k.reserve_cap, int(pay.level)).ok):
 		apply(gd, p, pay.record, Array(pay.placement), float(pay.s), float(pay.share), float(pay.eff), int(pay.level))
+		p.formation_standing = bool(pay.get("laid", float(pay.get("share", 0.0)) >= float(cfg(gd).share.laid) - 1e-6))
 
 
 ## Rule 9 and F2: prepares [param c]'s set diagram for a fight in [param situation]: in a foreseen fight (or any

@@ -1,7 +1,7 @@
 # Story 006: `#10` Đạo Đồ — 4 Pending Out-of-Fight Tree Effects & Burning Lifespan Host Hook
 
 > **Epic**: Guidance Layer & Đạo Đồ Polish (Tầng Chỉ Dẫn & Đạo Đồ)
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Feature
 > **Type**: Integration
 > **Estimate**: M
@@ -32,9 +32,9 @@
 
 *From GDD `design/gdd/dao-do.md` (Known gaps in the build) and `design/gdd/effects.md` (`AC-EF-39`, Đạo Đồ Effects table):*
 
-- [ ] ***Spirit Garden (Linh Viên, `#6496`)* & *Sun That Never Sets (Bất Lạc Nhật, `#8995`)* Host Wiring**: Holding *Spirit Garden* reduces spirit field herb ripening time by `1` season (`herb_field.gd` + reflected cleanly in `Advisor.plant_plan()` / `years_until`) and enforces its closing (`beast_slots_total = min(1, ...)` for new taming/hatching via `BeastKeeper`/`StatSheet` without deleting any already-owned Spirit Beasts per `spirit-beasts.md` Rule 5); holding *Sun That Never Sets* grants `+1` permanent `dao_tam` per cultivating season in `GameSession._pass_season()` capped at `+10` per realm (persisted additively under `SAVE_VERSION = 3` and reset on realm breakthrough), and enforces its closings (`stealth` resolves to `0`, Capability `#20` *Concealed Breath* cannot act / is listed suppressed, and `tam_ma_resist_pct -30%` applies through one `static` `StatSheet` channel).
-- [ ] ***Alchemist's Heart (Đan Tâm, `#2978`)* & *Earth Vein Tap (Địa Mạch Dẫn, `#3839`)* Host Wiring**: Holding *Alchemist's Heart* applies its out-of-fight closing (pill toxicity `dan_doc` fades at `0.5×` normal decay rate in `CharacterRules`/`GameSession`) and doubles the first combat/host pill effect per fight (or cleanly wires the shared pill-trigger hook across combat/alchemy hosts with zero `Pending` status on its validated JSON record); holding *Earth Vein Tap* evaluates live active combat formation standing (`own formation stands` via `#17` Diagrams/combat state) across combat engines (GDScript + Python parity + native backend if enabled) to grant `linh_luc_regen_inc_pct +50` while an own formation stands and `0` linh lực regeneration (`no_regen`) while no own formation stands.
-- [ ] ***Burning Lifespan (Nhiên Thọ, `#2893`)* `FightResult.life_costs` Hook (`AC-EF-39`), JSON Validation & Allocator Non-Regression (`TR-dao-002`, `TR-meridian-001`, `TR-effects-001`)**: When *Burning Lifespan* fires in combat (`health <= 30%`, once per fight), headless `Fight` reports `0.02 × L_base` years lost in `FightResult.life_costs` on both win and loss without mutating `Character.age` during the fight (`AC-EF-39`), and the caller (`EventResolver` / `GameSession`) applies those burned years to `Character.age` after fight resolution (surfacing cleanly via `StateSnapshot` `"age_burn"`); all 4 former-`Pending` tree Effects + *Burning Lifespan* validate cleanly in `assets/data/combat_effects.json` (`tree_effects_check.py` / `dao_do_effects_test.gd` report `0` unhandled non-combat pending Effects on shipped hosts); and `BuildGenerator.allocate()` stays deterministic and within `<= 50 ms` at `566` pts / `<= 5 ms` at `120` pts (`AC-KMD-54`).
+- [x] ***Spirit Garden (Linh Viên, `#6496`)* & *Sun That Never Sets (Bất Lạc Nhật, `#8995`)* Host Wiring**: Holding *Spirit Garden* reduces spirit field herb ripening time by `1` season (`herb_field.gd` + reflected cleanly in `Advisor.plant_plan()` / `years_until` / `retreat_until_ripe()`) and enforces its closing (`beast_slots_total = min(1, ...)` for new taming/hatching via `BeastKeeper`/`StatSheet` without deleting any already-owned Spirit Beasts per `spirit-beasts.md` Rule 5); holding *Sun That Never Sets* grants `+1` permanent `dao_tam` per cultivating season in `GameSession._pass_season()` capped at `+10` per realm (persisted additively under `SAVE_VERSION = 3` and reset on realm breakthrough), and enforces its closings (`stealth` resolves to `0`, Capability `#20` *Concealed Breath* cannot act / is listed suppressed, and `tam_ma_resist_pct -30%` applies through one `static` `StatSheet` channel).
+- [x] ***Alchemist's Heart (Đan Tâm, `#2978`)* & *Earth Vein Tap (Địa Mạch Dẫn, `#3839`)* Host Wiring**: Holding *Alchemist's Heart* applies its out-of-fight closing (pill toxicity `dan_doc` fades at `0.5×` normal decay rate in `CharacterRules`/`GameSession`) and doubles the first combat/host pill effect per fight (`pill_double` in single C++17 engine `V_BURN_PILL`, zero `Pending`/`not_run` status on its validated JSON record); holding *Earth Vein Tap* evaluates live active combat formation standing (`own.field_up` combining laid `#17` Diagrams `formation_standing` and `"field"` stance in the single C++17 engine, parity across Godot & Python) to grant `linh_luc_regen_inc_pct +50` (`regen: 0.0175`) while an own formation stands and `0` linh lực regeneration (`no_regen`) while no own formation stands.
+- [x] ***Burning Lifespan (Nhiên Thọ, `#2893`)* `FightResult.life_costs` Hook (`AC-EF-39`), JSON Validation & Allocator Non-Regression (`TR-dao-002`, `TR-meridian-001`, `TR-effects-001`)**: When *Burning Lifespan* fires in combat (`health <= 30%`, once per fight), headless `Fight` reports `0.02 × L_base` years lost in `FightResult.life_costs` on both win and loss without mutating `Character.age` during the fight (`AC-EF-39`), and the caller (`EventResolver.fight_check()` / `CombatService.apply_life_costs()`) applies those burned years to `Character.age` after fight resolution (surfacing cleanly via `StateSnapshot` `"age_burn"`); all 4 former-`Pending` tree Effects + *Burning Lifespan* validate cleanly in `assets/data/combat_effects.json` (`tree_effects_check.py` / `dao_do_effects_test.gd` report `0` unhandled non-combat pending Effects on shipped hosts); and `BuildGenerator.allocate()` stays deterministic and within `<= 50 ms` at `566` pts / `<= 5 ms` at `120` pts (`AC-KMD-54`).
 
 ---
 
@@ -61,24 +61,27 @@
 
 ## Files
 
-*Planned code, data, and test files:*
+*Implemented code, data, single C++17 combat engine (post-`e18b7e3b9`), and test files:*
 
-- `assets/data/combat_effects.json`
-- `src/gameplay/dao_do/dao_do_tree.gd`
-- `src/gameplay/character/character.gd`
-- `src/gameplay/character/character_rules.gd`
-- `src/gameplay/character/stat_sheet.gd`
-- `src/gameplay/character/beast_keeper.gd`
-- `src/gameplay/crafting/herb_field.gd`
-- `src/gameplay/combat/fight/effect_runner.gd`
-- `src/gameplay/combat/fight/fight.gd`
-- `src/gameplay/combat/fight/fight_result.gd`
-- `src/gameplay/events/event_resolver.gd`
-- `src/gameplay/session/game_session.gd`
-- `tools/design/dao_do_rework/content/tree_effects.py`
-- `tools/design/combat_sim/engine.py`
-- `tests/unit/dao_do/dao_do_out_of_fight_effects_test.gd` (new)
-- `tests/unit/dao_do/dao_do_effects_test.gd`
+- Data & generators: `assets/data/combat_engine.json`, `assets/data/combat_effects.json`, `tools/design/dao_do_rework/content/tree_effects.py`, `tools/design/combat_sim/tree_effects_check.py`
+- Single C++17 combat engine & C API (rebuilt all 3 Windows DLLs: `bin/windows/fight_core.windows.template_debug.x86_64.dll`, `bin/windows/fight_core.windows.template_release.x86_64.dll`, `bin/windows/fight_core_py.dll`):
+  - `native/fight_core/src/{types.hpp, effect_runner.hpp, fight_engine.hpp, pack_common.hpp, build_compiler.hpp, fight_core.cpp, fight_probe.cpp}`
+  - `native/fight_core/c_api/{fight_c_internal.hpp, fight_c_probe.cpp}`
+- Godot & Python combat bridges:
+  - `src/gameplay/combat/fight/{combat_constants.gd, fighter_profile.gd, fight_result.gd, combat_service.gd}`
+  - `src/gameplay/combat/fight/native/{native_pack.gd, native_unpack.gd}`
+  - `src/gameplay/crafting/diagrams.gd`
+  - `tools/design/combat_sim/{engine.py, _native_pack.py, _native_bridge.py, test_engine.py}`
+- Out-of-fight gameplay hosts & caller hooks:
+  - `src/gameplay/dao_do/dao_do_tree.gd`
+  - `src/gameplay/character/{character.gd, character_rules.gd, stat_sheet.gd}` (existing `beast_keeper.gd` `has_spirit_garden` / `capacity_breakdown` verified unchanged)
+  - `src/gameplay/cultivation/cultivation_rules.gd`
+  - `src/gameplay/crafting/herb_field.gd`
+  - `src/gameplay/session/{advisor.gd, game_session.gd}`
+  - `src/gameplay/events/{event_engine.gd, event_resolver.gd}`
+- Tests:
+  - `tests/unit/dao_do/dao_do_out_of_fight_effects_test.gd` (new, 8 cases)
+  - `tests/unit/dao_do/dao_do_effects_test.gd` (updated, 9 cases)
 
 ---
 
@@ -110,7 +113,24 @@
 **Required evidence**:
 - Integration: `tests/unit/dao_do/dao_do_out_of_fight_effects_test.gd` and updated `tests/unit/dao_do/dao_do_effects_test.gd` — must exist and pass under GdUnit4 (plus Python `test_engine.py` / `tree_effects_check.py` parity green)
 
-**Status**: [ ] Not yet created
+**Status**: [x] Verified & Passing (2026-12-01)
+
+- **Native C++17 builds (all 3 DLLs rebuilt cleanly, exit 0)**:
+  - `native/fight_core/build.sh` -> `bin/windows/fight_core.windows.template_debug.x86_64.dll` (2,130,432 B) & `bin/windows/fight_core.windows.template_release.x86_64.dll` (1,865,728 B)
+  - `native/fight_core/build_py.sh` -> `bin/windows/fight_core_py.dll` (1,245,184 B)
+- **Python verification gates (all exit 0)**:
+  - `python -I tools/design/dao_do_rework/content/tree_effects.py --check` -> `same`
+  - `python -I tools/design/dao_do_rework/content/export_game.py --check` -> exit `0`
+  - `python -I tools/design/combat_sim/tree_effects_check.py` -> `0` Pending/not_run; `Earth Vein Tap changes 12/12 seeds`; `Spirit Garden Out-of-fight host (herb_field)`; `Sun That Never Sets Out-of-fight host (cultivation)`
+  - `python -I tools/design/combat_sim/export_combat_library.py --check` -> `same`
+  - `python -I tools/design/combat_sim/parity_export.py --check --quick` -> all fixtures `same`
+  - `python -I tools/design/combat_sim/test_engine.py` -> **439 PASS, 0 FAIL** (including `t_m2_gd_006_tree_effects_and_burning_lifespan`)
+- **Headless GdUnit4 suites via `python -I tools/run-tests-balanced.py` (all exit 0, 0 errors, 0 failures, 0 orphans)**:
+  - Full regression + parity run (`--jobs 4`): `tests/unit/dao_do/dao_do_out_of_fight_effects_test.gd`, `tests/unit/dao_do/dao_do_effects_test.gd`, `tests/parity/native_compile_parity_test.gd`, `tests/parity/combat_parity_test.gd` (4 shards), `tests/unit/build/dao_do_allocator_native_parity_test.gd`, `tests/unit/combat/`, `tests/unit/session/guidance_phase_b1_test.gd`, `tests/unit/session/guidance_alerts_and_snapshot_test.gd`, `tests/unit/session/guidance_focus_and_onboarding_test.gd`, `tests/unit/session/save_load_hardening_test.gd`, `tests/unit/character/linh_thu_test.gd` -> **265 cases across 22 units PASS**
+  - Integration follow-up (`--jobs 2`): `tests/integration/session/plant_plan_and_retreat_until_ripe_test.gd` (8 cases) + `tests/unit/dao_do/dao_do_out_of_fight_effects_test.gd` (8 cases) -> **16 cases PASS**
+- **Allocator non-regression (`BuildGenerator.allocate()`, native C++17 parity preserved)**:
+  - `120` pts: `0.035 ms` (budget `<= 5.0 ms`), `121` nodes, deterministic
+  - `566` pts: `0.087 ms` (budget `<= 50.0 ms`), `567` nodes, deterministic
 
 ---
 

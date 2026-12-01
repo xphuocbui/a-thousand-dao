@@ -646,6 +646,7 @@ def native_fight(b1, b2, seed=1, trace=False, order="random", parity=False,
         "phu_bao_charges_used": data.get("phu_bao_charges_used", {"A": 0, "B": 0}),
         "blood_essence_hp_paid": data.get("blood_essence_hp_paid", {"A": 0.0, "B": 0.0}),
         "talisman_non_fire_reasons": data.get("talisman_non_fire_reasons", {"A": [], "B": []}),
+        "life_costs": data.get("life_costs", {"A": 0.0, "B": 0.0}),
     }
     if telemetry:
         out["clipped"] = data.get("clipped", {"A": {}, "B": {}})
@@ -1264,6 +1265,14 @@ class NativeSide:
         return bool(self._state()["pill_used"])
 
     @property
+    def pill_doubled(self):
+        return bool(self._state().get("pill_doubled", False))
+
+    @property
+    def life_cost_years(self):
+        return float(self._state().get("life_cost_years", 0.0))
+
+    @property
     def refusals_left(self):
         return int(self._state()["refusals_left"])
 
@@ -1588,6 +1597,7 @@ class NativeFight:
             "phu_bao_charges_used": data.get("phu_bao_charges_used", {"A": 0, "B": 0}),
             "blood_essence_hp_paid": data.get("blood_essence_hp_paid", {"A": 0.0, "B": 0.0}),
             "talisman_non_fire_reasons": data.get("talisman_non_fire_reasons", {"A": [], "B": []}),
+            "life_costs": data.get("life_costs", {"A": 0.0, "B": 0.0}),
         }
         if self._telemetry:
             out["clipped"] = data.get("clipped", {"A": {}, "B": {}})
