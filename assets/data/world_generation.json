@@ -367,7 +367,7 @@
       "mortal_noble"
     ],
     "talisman_lower_tier_chance": 0.35,
-    "npc_companions_enabled": false,
+    "npc_companions_enabled": true,
     "npc_beast_tamer_spawn_chance": 0.25,
     "npc_insect_tamer_spawn_chance": 0.10,
     "npc_generated_beasts_max": 80,

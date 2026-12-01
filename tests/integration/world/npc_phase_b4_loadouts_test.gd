@@ -585,7 +585,7 @@ func test_ac3_bounded_procedural_companions_conserved_upkeep_and_save_v3_roundtr
 	# 1. Shipped safe off-default & externalized companion constants check.
 	var live_gd := game_data()
 	var live_nb: Dictionary = live_gd.world_gen().npc_builds
-	assert_false(bool(live_nb.get("npc_companions_enabled", true)), "shipped npc_companions_enabled stays false until Story 006 census")
+	assert_true(bool(live_nb.get("npc_companions_enabled", false)), "shipped npc_companions_enabled enabled after Story 006 #19 census")
 	assert_near(float(live_nb.get("npc_beast_tamer_spawn_chance", 0.0)), 0.25, 1e-6, "npc_beast_tamer_spawn_chance == 0.25")
 	assert_near(float(live_nb.get("npc_insect_tamer_spawn_chance", 0.0)), 0.10, 1e-6, "npc_insect_tamer_spawn_chance == 0.10")
 	assert_eq(int(live_nb.get("npc_generated_beasts_max", -1)), 80, "npc_generated_beasts_max == 80")
@@ -654,8 +654,9 @@ func test_ac3_bounded_procedural_companions_conserved_upkeep_and_save_v3_roundtr
 	var tree := TestFixtures.tree()
 
 	# 2. npc_companions_enabled == false spawns 0 procedural companions.
-	var f_off: Dictionary = build_cohort_db.call(live_gd)
-	var b_off := BuildGenerator.new(live_gd, tree, f_off.db)
+	var gd_off := _gd_with_companions(false)
+	var f_off: Dictionary = build_cohort_db.call(gd_off)
+	var b_off := BuildGenerator.new(gd_off, tree, f_off.db)
 	var res_off: Dictionary = b_off.spawn_procedural_companions("comp_seed_1", f_off.pids, false)
 	assert_false(bool(res_off.enabled), "flag false reports enabled == false")
 	assert_eq(int(res_off.beasts_spawned), 0, "flag false spawns 0 procedural beasts")

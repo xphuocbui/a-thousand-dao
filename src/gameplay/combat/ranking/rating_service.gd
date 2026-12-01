@@ -45,6 +45,8 @@ const WORKERS_FILE := "combat_rating_workers"
 const CAST_RATINGS_FILE := "cast_ratings"
 ## Build/combat data files hashed into cast_ratings.json's asset_digest beyond combat_rankings.json data_version.
 const CAST_ASSET_FILES := ["combat_library", "dao_do_map", "items_sets", "items_named", "items_cong_phap", "traits", "combat_rules", "creatures_linh_thu", "creatures_linh_trung"]
+## Diagram and sect-teaching data files additionally hashed into cast_asset_digest when crafting_diagrams.json:npc_use == true (npc-builds.md Rule 12).
+const CAST_DIAGRAM_ASSET_FILES := ["crafting_diagrams", "sects_teaching"]
 
 var ladder: RatingLadder
 ## Callable(c: Character) -> StatSheet used to compile NPCs; defaults to a sheet without the Đạo Đồ.
@@ -780,14 +782,48 @@ func snapshot_prev() -> void:
 		rec["prev_realm"] = int(rec.get("realm", 0))
 
 
-## Deterministic 16-hex SHA-256 digest of the combat and build data files hashed into cast_ratings.json (Core Rule 16a).
+## Returns the ordered list of data file stems hashed into [method cast_asset_digest] for [param gd],
+## including [constant CAST_DIAGRAM_ASSET_FILES] strictly when `crafting_diagrams.json:npc_use == true`
+## (npc-builds.md Rule 12, AC-NB-24).
+static func cast_asset_files(gd: GameData) -> Array[String]:
+	var out: Array[String] = []
+	for fid in CAST_ASSET_FILES:
+		out.append(str(fid))
+	var npc_use: bool = gd != null and gd.registry != null and gd.registry.has_file(Diagrams.FILE) and bool(Diagrams.cfg(gd).get("npc_use", false))
+	if npc_use:
+		for dfid in CAST_DIAGRAM_ASSET_FILES:
+			var ds: String = str(dfid)
+			if not out.has(ds):
+				out.append(ds)
+	return out
+
+
+## Deterministic 16-hex SHA-256 digest of the combat and build data files hashed into cast_ratings.json
+## (Core Rule 16a; npc-builds.md Rule 12, AC-NB-24). Hashes [constant CAST_ASSET_FILES] (plus
+## [constant CAST_DIAGRAM_ASSET_FILES] when `crafting_diagrams.json:npc_use == true`) and strictly the
+## build-relevant subsections of `world_generation.json` (`npc_builds`, `archetypes`, `people.age_min_by_realm`).
+## Never hashes combat backend choice (`FightBackend`) or `combat_rating_workers.json` knobs (ADR-0003 OQ1).
 static func cast_asset_digest(gd: GameData) -> String:
 	var ctx := HashingContext.new()
 	ctx.start(HashingContext.HASH_SHA256)
-	for fid in CAST_ASSET_FILES:
+	for fid in cast_asset_files(gd):
 		ctx.update((fid + "\n").to_utf8_buffer())
-		var content: Dictionary = gd.file(fid) if gd.registry.has_file(fid) else {}
+		var content: Dictionary = gd.file(fid) if (gd != null and gd.registry != null and gd.registry.has_file(fid)) else {}
 		ctx.update(JSON.stringify(content, "", true).to_utf8_buffer())
+		ctx.update("\n".to_utf8_buffer())
+	if gd != null and gd.registry != null and gd.registry.has_file("world_generation"):
+		var wg: Dictionary = gd.file("world_generation")
+		var people_v: Variant = wg.get("people", {})
+		var age_min: Variant = (people_v as Dictionary).get("age_min_by_realm", []) if people_v is Dictionary else []
+		var wg_selective: Dictionary = _norm_dict({
+			"archetypes": wg.get("archetypes", []),
+			"npc_builds": wg.get("npc_builds", {}),
+			"people": {
+				"age_min_by_realm": age_min,
+			},
+		})
+		ctx.update("world_generation:selective\n".to_utf8_buffer())
+		ctx.update(JSON.stringify(wg_selective, "", true).to_utf8_buffer())
 		ctx.update("\n".to_utf8_buffer())
 	return ctx.finish().hex_encode().substr(0, 16)
 

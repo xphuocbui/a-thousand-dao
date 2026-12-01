@@ -1,0 +1,422 @@
+extends DaoTestSuite
+## Integration tests for Story m2-nb-006 (Phase B4/C — AC-1 / AC-NB-24, AC-2 / AC-NB-21 Part 4 / AC-NB-23 / AC-PR-58,
+## AC-3 / AC-NB-14 / TR-meridian-001 / TR-world-001 / TR-power-001):
+## - AC-1: Selective RatingService.cast_asset_digest(gd) hashing CAST_ASSET_FILES (creatures_linh_thu,
+##         creatures_linh_trung, plus crafting_diagrams & sects_teaching strictly when npc_use == true) and
+##         strictly world_generation.{npc_builds, archetypes, people.age_min_by_realm}; bit-identical on
+##         unrelated world_generation mutations and FightBackend / worker-knob changes; Rated -> Stale and
+##         Rule 16 fallback on cast thien_phu, natal_sig_bucket, and diagram tampering.
+## - AC-2: Shipped cast_ratings.json header/count/clipping verification (1,769 / 1,769 entries, 0 clipped
+##         across R0..R4), full 5,000-cultivator continent worldgen with RatingService.worldgen() hitting
+##         1,769 / 1,769 precomputed cast/beasts (0 fallback misses), #19 bounded companion census (21 authored
+##         beasts, <= 80 procedural beasts, <= 40 colonies, canonical tags, Formula H |gap| < 1e-6), and #17
+##         OQ #6 gate honesty (npc_use remains false while truong_xa > 0.25).
+## - AC-3: BuildGenerator.allocate() budgets (<= 5 ms at 120 pts, <= 50 ms at 566 pts, alloc_timeout_count == 0),
+##         5,000-NPC worldgen <= 30 s, living cultivators >= 5,000, and synchronous player rating panel <= 200 ms.
+
+
+func _clone_gd(base: GameData, patch_fn: Callable = Callable()) -> GameData:
+	var files: Dictionary = {}
+	for k in base.registry.files().keys():
+		files[str(k)] = base.registry.files()[k]
+	if patch_fn.is_valid():
+		patch_fn.call(files)
+	var gd := GameData.new()
+	gd.setup(DataRegistry.from_files(files))
+	gd.freeze()
+	return gd
+
+
+# ================================================================================================
+# AC-1: Selective cast_asset_digest(gd), CAST_ASSET_FILES & Cast Tamper Invalidation (AC-NB-24)
+# ================================================================================================
+
+func test_ac1_selective_cast_asset_digest_and_tamper_invalidation() -> void:
+	var shipped := GameData.load_from("res://assets/data")
+
+	# 1. CAST_ASSET_FILES registers creatures_linh_thu and creatures_linh_trung; conditional diagram files gate on npc_use.
+	assert_true(RatingService.CAST_ASSET_FILES.has("creatures_linh_thu"), "CAST_ASSET_FILES includes creatures_linh_thu")
+	assert_true(RatingService.CAST_ASSET_FILES.has("creatures_linh_trung"), "CAST_ASSET_FILES includes creatures_linh_trung")
+	assert_true(RatingService.CAST_DIAGRAM_ASSET_FILES.has("crafting_diagrams"), "CAST_DIAGRAM_ASSET_FILES includes crafting_diagrams")
+	assert_true(RatingService.CAST_DIAGRAM_ASSET_FILES.has("sects_teaching"), "CAST_DIAGRAM_ASSET_FILES includes sects_teaching")
+
+	var gd_diag_off := _clone_gd(shipped, func(files: Dictionary) -> void:
+		var cd: Dictionary = (files["crafting_diagrams"] as Dictionary).duplicate(true)
+		cd["npc_use"] = false
+		files["crafting_diagrams"] = cd
+	)
+	var files_off: Array[String] = RatingService.cast_asset_files(gd_diag_off)
+	assert_false(files_off.has("crafting_diagrams"), "crafting_diagrams excluded when npc_use == false")
+	assert_false(files_off.has("sects_teaching"), "sects_teaching excluded when npc_use == false")
+
+	var gd_diag_on := _clone_gd(shipped, func(files: Dictionary) -> void:
+		var cd: Dictionary = (files["crafting_diagrams"] as Dictionary).duplicate(true)
+		cd["npc_use"] = true
+		files["crafting_diagrams"] = cd
+	)
+	var files_on: Array[String] = RatingService.cast_asset_files(gd_diag_on)
+	assert_true(files_on.has("crafting_diagrams"), "crafting_diagrams included when npc_use == true")
+	assert_true(files_on.has("sects_teaching"), "sects_teaching included when npc_use == true")
+
+	var base_digest: String = RatingService.cast_asset_digest(gd_diag_off)
+	assert_eq(base_digest.length(), 16, "cast_asset_digest returns 16-hex SHA-256 prefix")
+
+	# 2. Mutating unrelated world_generation sections leaves cast_asset_digest bit-identical.
+	var gd_unrelated := _clone_gd(gd_diag_off, func(files: Dictionary) -> void:
+		var wg: Dictionary = (files["world_generation"] as Dictionary).duplicate(true)
+		wg["history"]["texts"]["breakthrough"] = "{a} mutated flavor text."
+		wg["tick"]["duel_kill_p"] = 0.09
+		wg["families"]["kin_share"] = 0.22
+		wg["continent"]["npc_settled_share"] = 0.77
+		wg["people"]["world_cultivators"] = 4200
+		files["world_generation"] = wg
+	)
+	assert_eq(RatingService.cast_asset_digest(gd_unrelated), base_digest,
+		"mutating world_generation.{history.texts, tick, families, continent, world_cultivators} leaves digest bit-identical")
+
+	# 3. Mutating worker-pool knobs or switching FightBackend leaves cast_asset_digest & data_version unchanged (ADR-0003 OQ1).
+	var base_data_ver: String = str(gd_diag_off.file(RatingLadder.DATA_FILE).get("data_version", ""))
+	var gd_workers := _clone_gd(gd_diag_off, func(files: Dictionary) -> void:
+		if files.has(RatingService.WORKERS_FILE):
+			var wk: Dictionary = (files[RatingService.WORKERS_FILE] as Dictionary).duplicate(true)
+			wk["rating_workers"] = 4
+			files[RatingService.WORKERS_FILE] = wk
+	)
+	assert_eq(RatingService.cast_asset_digest(gd_workers), base_digest, "worker knobs never change cast_asset_digest")
+	assert_eq(str(gd_workers.file(RatingLadder.DATA_FILE).get("data_version", "")), base_data_ver, "worker knobs never change data_version")
+	FightBackend.set_override(FightBackend.Kind.AUTO)
+	var dig_auto: String = RatingService.cast_asset_digest(gd_diag_off)
+	FightBackend.set_override(FightBackend.Kind.NATIVE)
+	var dig_native: String = RatingService.cast_asset_digest(gd_diag_off)
+	FightBackend.set_override(-1)
+	assert_eq(dig_auto, base_digest, "FightBackend AUTO leaves cast_asset_digest unchanged")
+	assert_eq(dig_native, base_digest, "FightBackend NATIVE leaves cast_asset_digest unchanged")
+
+	# 4. Mutating build-relevant world_generation subsections invalidates cast_asset_digest.
+	var gd_mut_nb := _clone_gd(gd_diag_off, func(files: Dictionary) -> void:
+		var wg: Dictionary = (files["world_generation"] as Dictionary).duplicate(true)
+		wg["npc_builds"]["natal_tenure_frac"] = 0.65
+		files["world_generation"] = wg
+	)
+	assert_true(RatingService.cast_asset_digest(gd_mut_nb) != base_digest, "mutating world_generation.npc_builds invalidates digest")
+
+	var gd_mut_arch := _clone_gd(gd_diag_off, func(files: Dictionary) -> void:
+		var wg: Dictionary = (files["world_generation"] as Dictionary).duplicate(true)
+		wg["archetypes"][0]["weight"] = 99
+		files["world_generation"] = wg
+	)
+	assert_true(RatingService.cast_asset_digest(gd_mut_arch) != base_digest, "mutating world_generation.archetypes invalidates digest")
+
+	var gd_mut_age := _clone_gd(gd_diag_off, func(files: Dictionary) -> void:
+		var wg: Dictionary = (files["world_generation"] as Dictionary).duplicate(true)
+		wg["people"]["age_min_by_realm"][2] = 95
+		files["world_generation"] = wg
+	)
+	assert_true(RatingService.cast_asset_digest(gd_mut_age) != base_digest, "mutating world_generation.people.age_min_by_realm invalidates digest")
+
+	# 5. Mutating creatures_linh_thu / creatures_linh_trung invalidates digest; diagram files gate strictly on npc_use.
+	var gd_mut_thu := _clone_gd(gd_diag_off, func(files: Dictionary) -> void:
+		var ct: Dictionary = (files["creatures_linh_thu"] as Dictionary).duplicate(true)
+		ct["_probe_mut"] = 1
+		files["creatures_linh_thu"] = ct
+	)
+	assert_true(RatingService.cast_asset_digest(gd_mut_thu) != base_digest, "mutating creatures_linh_thu invalidates digest")
+
+	var gd_mut_trung := _clone_gd(gd_diag_off, func(files: Dictionary) -> void:
+		var cr: Dictionary = (files["creatures_linh_trung"] as Dictionary).duplicate(true)
+		cr["_probe_mut"] = 1
+		files["creatures_linh_trung"] = cr
+	)
+	assert_true(RatingService.cast_asset_digest(gd_mut_trung) != base_digest, "mutating creatures_linh_trung invalidates digest")
+
+	var gd_mut_diag_while_off := _clone_gd(gd_diag_off, func(files: Dictionary) -> void:
+		var cd: Dictionary = (files["crafting_diagrams"] as Dictionary).duplicate(true)
+		cd["fit_min"] = 0.05
+		files["crafting_diagrams"] = cd
+	)
+	assert_eq(RatingService.cast_asset_digest(gd_mut_diag_while_off), base_digest,
+		"mutating crafting_diagrams while npc_use == false leaves digest unchanged")
+
+	var dig_on: String = RatingService.cast_asset_digest(gd_diag_on)
+	assert_true(dig_on != base_digest, "flipping npc_use false -> true invalidates digest")
+	var gd_mut_diag_while_on := _clone_gd(gd_diag_on, func(files: Dictionary) -> void:
+		var cd: Dictionary = (files["crafting_diagrams"] as Dictionary).duplicate(true)
+		cd["fit_min"] = 0.05
+		files["crafting_diagrams"] = cd
+	)
+	assert_true(RatingService.cast_asset_digest(gd_mut_diag_while_on) != dig_on,
+		"mutating crafting_diagrams while npc_use == true invalidates digest")
+	var gd_mut_teach_while_on := _clone_gd(gd_diag_on, func(files: Dictionary) -> void:
+		var st: Dictionary = (files["sects_teaching"] as Dictionary).duplicate(true)
+		st["_probe_mut"] = 1
+		files["sects_teaching"] = st
+	)
+	assert_true(RatingService.cast_asset_digest(gd_mut_teach_while_on) != dig_on,
+		"mutating sects_teaching while npc_use == true invalidates digest")
+
+	# 6. Tamper invalidation: mutating cast thien_phu, natal_sig_bucket, or diagram transitions Rated -> Stale
+	#    and triggers Rule 16 fallback on load without applying stale Elo.
+	var db := WorldDB.new()
+	Ties.set_now(db, 4800)
+	var c := TestFixtures.character({"kim": 70.0}, 60, 2, 0)
+	c.id = "p_cast_tamper"
+	c.alive = true
+	var sword := ItemFactory.new(gd_diag_off).artifact(RandomNumberGenerator.new(), 2, 2, "kim", "phi_kiem")
+	sword["owner_id"] = c.id
+	var sid: String = db.add("items", sword)
+	c.equipped = [sid]
+	c.equip_slots = {sid: "weapon"}
+	c.natal_item_id = sid
+	c.natal_base_seasons = 400
+	c.natal_anchor_season = 4800
+	c.natal_paused = false
+	var prec: Dictionary = c.to_dict()
+	prec["cast_key"] = "probe_cast_tamper"
+	db.put("people", prec)
+
+	var tmp_rs := RatingService.new(gd_diag_off, db)
+	var orig_sig: String = tmp_rs.build_sig(prec)
+	var hist: Dictionary = gd_diag_off.file(WorldBuilder.HISTORY_FILE)
+	var valid_payload := {
+		"schema_version": 1,
+		"data_version": base_data_ver,
+		"world_data_version": int(hist.get("world_data_version", 0)),
+		"world_history_version": str(hist.get("data_version", "")),
+		"asset_digest": base_digest,
+		"entries": {
+			"probe_cast_tamper": {"base": 44500.0, "realm": 2, "sig": orig_sig, "fights": 40},
+		},
+	}
+
+	# Verify mutated asset_digest (via npc_builds edit) rejects stale cast_ratings.json cleanly on load.
+	var gd_stale_hdr := _clone_gd(gd_mut_nb, func(files: Dictionary) -> void:
+		files[RatingService.CAST_RATINGS_FILE] = valid_payload.duplicate(true)
+	)
+	var rs_hdr := RatingService.new(gd_stale_hdr, db)
+	assert_eq(rs_hdr._apply_precomputed_cast(), 0, "mutated npc_builds asset_digest rejects stale cast_ratings.json")
+
+	# Apply valid precomputed cast -> starts Rated.
+	var gd_valid := _clone_gd(gd_diag_off, func(files: Dictionary) -> void:
+		files[RatingService.CAST_RATINGS_FILE] = valid_payload.duplicate(true)
+	)
+	var rs := RatingService.new(gd_valid, db)
+	assert_eq(rs._apply_precomputed_cast(), 1, "valid precomputed cast entry loads")
+	var rrec: Dictionary = db.get_record(RatingService.TABLE, c.id)
+	assert_eq(str(rrec.state), RatingService.RATED, "loaded cast starts Rated")
+	assert_near(float(rrec.base), 44500.0, 1e-6, "precomputed base applied")
+
+	# Tamper (a): thien_phu.can_cot -> Rated -> Stale (and load fallback).
+	var p_tp: Dictionary = prec.duplicate(true)
+	p_tp["thien_phu"]["can_cot"] = int(p_tp["thien_phu"].get("can_cot", 60)) + 5
+	db.put("people", p_tp)
+	rs.refresh_person(p_tp)
+	assert_eq(str(db.get_record(RatingService.TABLE, c.id).state), RatingService.STALE,
+		"tampering cast thien_phu transitions Rated -> Stale")
+	assert_eq(RatingService.new(gd_valid, db)._apply_precomputed_cast(), 0,
+		"tampered thien_phu rejected on precomputed cast load (Rule 16 fallback)")
+
+	# Restore Rated, tamper (b): natal_sig_bucket jump (400 -> 600 seasons crosses bucket 20 -> 24) -> Rated -> Stale.
+	db.put("people", prec.duplicate(true))
+	assert_eq(rs._apply_precomputed_cast(), 1, "restored cast loads Rated")
+	var p_nat: Dictionary = db.get_record("people", c.id)
+	p_nat["natal_base_seasons"] = 600
+	rs.refresh_person(p_nat)
+	assert_eq(str(db.get_record(RatingService.TABLE, c.id).state), RatingService.STALE,
+		"tampering cast natal_sig_bucket transitions Rated -> Stale")
+	assert_eq(RatingService.new(gd_valid, db)._apply_precomputed_cast(), 0,
+		"tampered natal_sig_bucket rejected on precomputed cast load")
+
+	# Restore Rated, tamper (c): diagram mutation -> Rated -> Stale.
+	db.put("people", prec.duplicate(true))
+	assert_eq(rs._apply_precomputed_cast(), 1, "restored cast loads Rated again")
+	var p_dg: Dictionary = db.get_record("people", c.id)
+	p_dg["diagram"] = {"id": "truong_xa", "level": 1, "placement": ["sword_basic"], "lay": true}
+	rs.refresh_person(p_dg)
+	assert_eq(str(db.get_record(RatingService.TABLE, c.id).state), RatingService.STALE,
+		"tampering cast diagram transitions Rated -> Stale")
+	assert_eq(RatingService.new(gd_valid, db)._apply_precomputed_cast(), 0,
+		"tampered diagram rejected on precomputed cast load")
+
+
+# ================================================================================================
+# AC-2 & AC-3: Shipped cast_ratings.json 1,769/1,769, 5,000-NPC Census Gates & Budgets
+# ================================================================================================
+
+func test_ac2_and_ac3_shipped_cast_ratings_5000_npc_census_and_budgets() -> void:
+	var shipped := GameData.load_from("res://assets/data")
+	var pre: Dictionary = shipped.file(RatingService.CAST_RATINGS_FILE)
+	var hist: Dictionary = shipped.file(WorldBuilder.HISTORY_FILE)
+
+	# 1. Shipped rollout flags & cast_ratings.json header/clipping gate.
+	assert_false(bool(Diagrams.cfg(shipped).get("npc_use", true)),
+		"#17 OQ #6 gate honored: crafting_diagrams.json:npc_use stays false while truong_xa > 0.25")
+	assert_near(float(Diagrams.cfg(shipped).get("diagram_share_max", 0.0)), 0.25, 1e-6,
+		"diagram_share_max == 0.25")
+	assert_true(bool(shipped.world_gen().npc_builds.get("npc_companions_enabled", false)),
+		"#19 companion census passed: npc_companions_enabled == true")
+
+	assert_eq(int(pre.get("count", 0)), 1769, "shipped cast_ratings.json has 1,769 entries")
+	assert_eq(int(pre.get("cast_count", 0)), 1748, "1,748 living authored cast")
+	assert_eq(int(pre.get("beast_count", 0)), 21, "21 living authored beasts")
+	assert_eq(str(pre.get("asset_digest", "")), RatingService.cast_asset_digest(shipped),
+		"shipped cast_ratings.json asset_digest matches selective cast_asset_digest(shipped)")
+	assert_eq(int(pre.get("world_data_version", -1)), int(hist.get("world_data_version", 0)),
+		"world_data_version matches")
+
+	var ladder := RatingLadder.from_game_data(shipped)
+	var entries: Dictionary = pre.get("entries", {})
+	var clipped_count := 0
+	for ck in entries:
+		var e: Dictionary = entries[ck]
+		var r: int = clampi(int(e.get("realm", 0)), 0, 4)
+		var b: float = float(e.get("base", 0.0))
+		if b <= ladder.rung_rating(r, -ladder.k_max) or b >= ladder.rung_rating(r, ladder.k_max):
+			clipped_count += 1
+	assert_eq(clipped_count, 0, "0 cast/beast entries clip ladder ends (±%d)" % ladder.k_max)
+	assert_true(float(entries["thoi_khinh_hong"].base) > float(entries["mac_quy_khu"].base),
+		"thoi_khinh_hong > mac_quy_khu on regenerated cast_ratings.json")
+
+	# 2. Full 5,000-cultivator continent worldgen (AC-NB-14 <= 30 s, alloc_timeout_count == 0).
+	BuildGenerator.alloc_timeout_count = 0
+	var tree := TestFixtures.tree()
+	var t_wg0: int = Time.get_ticks_msec()
+	var builder := WorldBuilder.new(shipped, tree)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 101
+	var db: WorldDB = builder.generate(rng, "101")
+	var wg_ms: int = Time.get_ticks_msec() - t_wg0
+	assert_true(builder.errors.is_empty(), "WorldBuilder generated 0 errors: %s" % "; ".join(builder.errors))
+	assert_eq(BuildGenerator.alloc_timeout_count, 0, "0 allocator timeouts during 5,000-NPC worldgen")
+	assert_true(wg_ms <= 30000, "5,000-NPC worldgen completed in %d ms (<= 30,000 ms budget)" % wg_ms)
+
+	# 3. Census counts: >= 5,000 living cultivators, 21 authored beasts, <= 80 procedural beasts, <= 40 colonies.
+	var living_cult := 0
+	var authored_beasts := 0
+	var proc_beasts := 0
+	var proc_colonies := 0
+	var bad_tags := 0
+	var bad_realm := 0
+	var bad_col_tier := 0
+	var bad_owner := 0
+	for p in db.all("people"):
+		if not bool(p.get("alive", false)) or bool(p.get("is_player", false)):
+			continue
+		if bool(p.get("is_beast", false)):
+			if p.has("beast_tags") or not (p.get("tags", null) is Array):
+				bad_tags += 1
+			if str(p.get("cast_key", "")) != "":
+				authored_beasts += 1
+			else:
+				proc_beasts += 1
+				var owner: Dictionary = db.get_record("people", str(p.get("owner_id", "")))
+				if not owner.is_empty():
+					if int(p.get("realm_index", 0)) > int(owner.get("realm_index", 0)):
+						bad_realm += 1
+					var nt_lv: int = int(Dictionary(owner.get("skills", {})).get("ngu_thu", {}).get("level", 0))
+					if nt_lv < 1 and not NpcTraits.held(owner).has("beast_tamer"):
+						bad_owner += 1
+			continue
+		living_cult += 1
+		var cols: Array = Array(p.get("insect_colonies", []))
+		if not cols.is_empty():
+			proc_colonies += cols.size()
+			var nt_lv2: int = int(Dictionary(p.get("skills", {})).get("ngu_thu", {}).get("level", 0))
+			if nt_lv2 < 1 and not NpcTraits.held(p).has("beast_tamer"):
+				bad_owner += 1
+			var r_own: int = int(p.get("realm_index", 0))
+			for col in cols:
+				if col is Dictionary and int((col as Dictionary).get("tier", 0)) > mini(1, r_own):
+					bad_col_tier += 1
+
+	assert_true(living_cult >= 5000, "living cultivators == %d (>= 5,000)" % living_cult)
+	assert_eq(authored_beasts, 21, "strictly 21 living authored beasts")
+	assert_true(proc_beasts > 0 and proc_beasts <= 80, "procedural beasts %d in [1..80]" % proc_beasts)
+	assert_true(proc_colonies > 0 and proc_colonies <= 40, "procedural colonies %d in [1..40]" % proc_colonies)
+	assert_eq(bad_tags, 0, "0 beasts use legacy beast_tags (all canonical tags)")
+	assert_eq(bad_realm, 0, "0 procedural beasts exceed owner realm")
+	assert_eq(bad_col_tier, 0, "0 procedural colonies exceed min(1, owner realm)")
+	assert_eq(bad_owner, 0, "0 companion owners lack ngu_thu >= 1 / beast_tamer")
+
+	# 4. RatingService.worldgen() hits 1,769 / 1,769 precomputed cast/beasts (0 fallback misses, AC-PR-58).
+	var bg := BuildGenerator.new(shipped, tree, db)
+	bg.trait_seed = "101"
+	var rs := RatingService.new(shipped, db)
+	rs.sheet_fn = bg.sheet_of
+	var pl_pid: String = bg.create_person(rng, {"realm_index": 2, "stage": 1, "archetype": "kiem_tu"})
+	var pl_rec: Dictionary = db.get_record("people", pl_pid)
+	pl_rec["is_player"] = true
+	var pl := Character.from_dict(pl_rec)
+	var pl_sh := StatSheet.build(pl, shipped, db, tree)
+
+	var wg_out: Dictionary = rs.worldgen(101, pl, pl_sh, pl.location_id)
+	assert_eq(int(wg_out.precomputed_cast), 1769, "RatingService.worldgen() applied 1,769 / 1,769 precomputed cast + beasts")
+	var cast_unrated := 0
+	for p in db.all("people"):
+		if bool(p.get("alive", false)) and not bool(p.get("is_player", false)) and str(p.get("cast_key", "")) != "":
+			if str(db.get_record(RatingService.TABLE, str(p.id)).get("state", "")) != RatingService.RATED:
+				cast_unrated += 1
+	assert_eq(cast_unrated, 0, "0 living authored cast/beasts missed precomputed cache")
+
+	# 5. Synchronous player build-change rating panel <= 200 ms (AC-PR-51, TR-power-001).
+	rs.mark_stale(pl)
+	var t_pan0: int = Time.get_ticks_usec()
+	var pres: Dictionary = rs.run_panel(pl, pl_sh, 101, 2)
+	var pan_ms: float = float(Time.get_ticks_usec() - t_pan0) / 1000.0
+	assert_true(bool(pres.get("ok", false)), "synchronous player build-change panel succeeded")
+	assert_true(pan_ms <= 200.0, "synchronous player panel took %.2f ms (<= 200 ms budget)" % pan_ms)
+
+	# 6. Multi-season WorldTicker conservation (Formula H |gap| < 1e-6) & living floor >= 5,000.
+	var ticker := WorldTicker.new(shipped, db, bg)
+	ticker.ratings = rs
+	var tick_rng := RandomNumberGenerator.new()
+	tick_rng.seed = 202
+	var year: int = int(hist.start_year)
+	for s in 4:
+		ticker.tick(tick_rng, year, s)
+		var chk: Dictionary = MoneyLedger.new(db).season_check()
+		assert_true(absf(float(chk.get("gap", 0.0))) < 1e-6,
+			"Formula H money conservation season %d: |gap|=%.9f < 1e-6" % [s, absf(float(chk.get("gap", 0.0)))])
+	var living_after := 0
+	for p in db.living_raw():
+		if bool(p.get("alive", false)) and not bool(p.get("is_beast", false)) and not bool(p.get("is_player", false)):
+			living_after += 1
+	assert_true(living_after >= 5000, "living cultivators after 4 ticks == %d (>= 5,000)" % living_after)
+
+
+func test_ac3_allocator_budgets_at_120_and_566_points() -> void:
+	var shipped := GameData.load_from("res://assets/data")
+	var tree := TestFixtures.tree()
+	var db := WorldDB.new()
+	var bg := BuildGenerator.new(shipped, tree, db)
+	BuildGenerator.alloc_timeout_count = 0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 777
+
+	for i in 10:
+		var c1 := Character.new()
+		c1.realm_index = 2
+		c1.stage = 0
+		c1.linh_can = LinhCan.roll(shipped, rng, {})
+		c1.tree_nodes = [tree.npc_start(c1.linh_can, shipped)]
+		c1.tree_points = 120
+		var st1 := {}
+		var t0: int = Time.get_ticks_usec()
+		bg.allocate(c1, rng, [c1.linh_can.strongest_element()], st1, 50.0)
+		var dt1: float = float(Time.get_ticks_usec() - t0) / 1000.0
+		assert_false(bool(st1.get("budget_exceeded", false)), "120-pt trial %d did not exceed budget" % i)
+		assert_true(dt1 <= 5.0, "120-pt allocation took %.3f ms (<= 5.0 ms)" % dt1)
+
+		var c2 := Character.new()
+		c2.realm_index = 4
+		c2.stage = 3
+		c2.linh_can = LinhCan.roll(shipped, rng, {})
+		c2.tree_nodes = [tree.npc_start(c2.linh_can, shipped)]
+		c2.tree_points = 566
+		var st2 := {}
+		var t1: int = Time.get_ticks_usec()
+		bg.allocate(c2, rng, [c2.linh_can.strongest_element()], st2, 50.0)
+		var dt2: float = float(Time.get_ticks_usec() - t1) / 1000.0
+		assert_false(bool(st2.get("budget_exceeded", false)), "566-pt trial %d did not exceed budget" % i)
+		assert_true(dt2 <= 50.0, "566-pt allocation took %.3f ms (<= 50.0 ms)" % dt2)
+
+	assert_eq(BuildGenerator.alloc_timeout_count, 0, "BuildGenerator.alloc_timeout_count == 0 across all trials")

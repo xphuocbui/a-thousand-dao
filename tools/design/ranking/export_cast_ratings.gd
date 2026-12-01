@@ -49,21 +49,26 @@ static func _main(args: PackedStringArray) -> int:
 	return _run_compute(workers, check_mode)
 
 
-## Builds a minimal WorldDB containing only the deterministic authored cast + authored beasts (0 random cultivators).
+## Builds a minimal WorldDB containing only the deterministic authored cast + authored beasts (0 random cultivators),
+## with wall-clock Đạo Đồ cutoff explicitly disabled (`tree_alloc_budget_ms <= 0.0`, deterministic `tree_alloc_max_pops` only).
 static func _build_cast_world(shipped_gd: GameData) -> Dictionary:
 	var files_copy: Dictionary = shipped_gd.registry.files().duplicate()
 	var wg_copy: Dictionary = shipped_gd.world_gen().duplicate(true)
 	wg_copy["people"]["world_cultivators"] = 0
 	wg_copy["people"]["world_cultivators_min"] = 0
+	if wg_copy.has("npc_builds") and wg_copy["npc_builds"] is Dictionary:
+		wg_copy["npc_builds"]["tree_alloc_budget_ms"] = 0.0
 	files_copy["world_generation"] = wg_copy
 	var build_gd := GameData.new()
 	build_gd.setup(DataRegistry.from_files(files_copy))
+	build_gd.freeze()
+	BuildGenerator.alloc_timeout_count = 0
 	var tree := DaoDoTree.load_map(build_gd)
 	var builder := WorldBuilder.new(build_gd, tree)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = PRECOMPUTE_SEED
 	var db: WorldDB = builder.generate(rng, str(PRECOMPUTE_SEED))
-	return {"gd": build_gd, "tree": tree, "db": db, "errors": builder.errors}
+	return {"gd": build_gd, "tree": tree, "db": db, "errors": builder.errors, "alloc_timeouts": BuildGenerator.alloc_timeout_count}
 
 
 ## Collects every living authored cast member and living authored beast, verifying zero duplicate cast_keys.
@@ -199,7 +204,7 @@ static func _run_compute(workers: int, check_mode: bool) -> int:
 		var p: Dictionary = by_key[ck]
 		var c := Character.from_dict(p)
 		var sheet: StatSheet = bg.sheet_of(c)
-		var build: Dictionary = FighterCompiler.character_build_file(c, gd, db, sheet)
+		var build: Dictionary = FighterCompiler.character_build_file(c, gd, db, sheet, [], {"for_ranking": true})
 		var pay: Dictionary = Diagrams.panel_payload(gd, c, sheet)
 		if not pay.is_empty():
 			build["diagram"] = pay
@@ -301,6 +306,7 @@ static func _run_compute(workers: int, check_mode: bool) -> int:
 	var total_fights := 0
 	var per_realm_bases: Array = [[], [], [], [], []]
 	var per_realm_off_top: Array = [0, 0, 0, 0, 0]
+	var per_realm_off_bot: Array = [0, 0, 0, 0, 0]
 	var k_max: int = rs.ladder.k_max
 	for ck in keys:
 		var res: Dictionary = panel_results[ck]
@@ -309,13 +315,17 @@ static func _run_compute(workers: int, check_mode: bool) -> int:
 		var fights_v: int = int(res.fights)
 		total_fights += fights_v
 		per_realm_bases[r].append(base_v)
-		var clipped: bool = base_v >= rs.ladder.rung_rating(r, k_max)
+		var clipped_top: bool = base_v >= rs.ladder.rung_rating(r, k_max)
+		var clipped_bot: bool = base_v <= rs.ladder.rung_rating(r, -k_max)
 		for pr in Array(res.get("probes", [])):
 			if int(pr[0]) == k_max and float(pr[2]) >= float(pr[1]):
-				clipped = true
-				break
-		if clipped:
+				clipped_top = true
+			if int(pr[0]) == -k_max and float(pr[2]) <= 0.0:
+				clipped_bot = true
+		if clipped_top:
 			per_realm_off_top[r] = int(per_realm_off_top[r]) + 1
+		if clipped_bot:
+			per_realm_off_bot[r] = int(per_realm_off_bot[r]) + 1
 		entries[ck] = {
 			"base": base_v,
 			"realm": r,
@@ -368,8 +378,10 @@ static func _run_compute(workers: int, check_mode: bool) -> int:
 			continue
 		var med: float = float(bs[bs.size() / 2])
 		var cap: float = rs.ladder.rung_rating(r, k_max)
-		print("  R%d: n=%d min=%.1f med=%.1f max=%.1f cap=%.1f off_top=%d" % [
-			r, bs.size(), float(bs[0]), med, float(bs[-1]), cap, int(per_realm_off_top[r])])
+		var flr: float = rs.ladder.rung_rating(r, -k_max)
+		var anc: float = float(rs.ladder.anchors[r]) if r < rs.ladder.anchors.size() else 0.0
+		print("  R%d: n=%d min=%.1f med=%.1f max=%.1f anchor=%.1f flr=%.1f cap=%.1f off_bot=%d off_top=%d" % [
+			r, bs.size(), float(bs[0]), med, float(bs[-1]), anc, flr, cap, int(per_realm_off_bot[r]), int(per_realm_off_top[r])])
 	if entries.has("thoi_khinh_hong") and entries.has("mac_quy_khu"):
 		print("  Hoa Than check: thoi_khinh_hong=%.1f vs mac_quy_khu=%.1f" % [
 			float(entries["thoi_khinh_hong"].base), float(entries["mac_quy_khu"].base)])
