@@ -139,7 +139,7 @@ static func has_clues(s: GameSession) -> bool:
 ## Enriched deep copy of the pending event (or pending Mercy decision), preserving all base keys
 ## (title, text, choices, source, ...) and adding Event Engine (#23) choice previews, badges,
 ## check breakdowns, fight odds, and story/follow-up metadata. Strictly read-only (never mutates DB or RNG).
-static func pending_event(s: GameSession) -> Dictionary:
+static func pending_event(s: GameSession, preset_override: Dictionary = {}) -> Dictionary:
 	if s == null:
 		return {}
 	if s.pending_event.is_empty() and not s.has_pending_mercy():
@@ -181,7 +181,7 @@ static func pending_event(s: GameSession) -> Dictionary:
 			enriched.append(choices_in[i])
 			continue
 		var ch: Dictionary = (choices_in[i] as Dictionary).duplicate(true)
-		var prev: Dictionary = Advisor.event_choice_preview(s, ev, i)
+		var prev: Dictionary = Advisor.event_choice_preview(s, ev, i, preset_override)
 		ch["affordable"] = bool(prev.get("ok", true))
 		ch["disable_reason"] = str(prev.get("reason", ""))
 		ch["trait_badge"] = str(ch.get("trait_badge", ch.get("trait", "")))
@@ -2613,7 +2613,8 @@ static func practice_fight(s: GameSession, person_id: String, fight_prep: Dictio
 			dnames[str(x.id)] = {"name": str(x.name), "icon": art_icon(str(x.id))}
 		var di: Dictionary = dinfo.get("a" if c == s.player else "b", {})
 		var drec: Dictionary = Diagrams.record_of(s.gd, str(di.get("id", ""))) if bool(di.get("applied", false)) else {}
-		var dview: Dictionary = diagram_view(s.gd, c, drec, int(c.diagram.get("level", 1)), Array(c.diagram.get("placement", [])), dnames)
+		var c_preset: Dictionary = Diagrams.player_foreseen_preset(c) if c == s.player else c.diagram
+		var dview: Dictionary = diagram_view(s.gd, c, drec, int(c_preset.get("level", 1)), Array(c_preset.get("placement", [])), dnames)
 		if not dview.is_empty():   # the share and laid state the fight really used (Diagrams.compile_for_info)
 			dview["share"] = float(di.share)
 			dview["laid"] = bool(di.laid)
@@ -2748,14 +2749,18 @@ static func formations(s: GameSession) -> Dictionary:
 			var aid: String = str(a.id)
 			names[aid] = {"name": str(lib.get(aid, {}).get("name", aid)), "icon": art_icon(aid)}
 			pool.append({"id": aid, "name": names[aid].name, "icon": names[aid].icon, "tags": Array(a.tags_s), "node": 0})
-	var set_id: String = str(c.diagram.get("id", ""))
-	var placement: Array = Array(c.diagram.get("placement", []))
+	var foreseen_p: Dictionary = Diagrams.player_foreseen_preset(c)
+	var ambush_p: Dictionary = Diagrams.player_ambush_preset(c)
+	var set_id: String = str(foreseen_p.get("id", ""))
+	var ambush_id: String = str(ambush_p.get("id", ""))
+	var placement: Array = Array(foreseen_p.get("placement", []))
+	var ambush_placement: Array = Array(ambush_p.get("placement", []))
 	for p in pool:
 		var at: int = placement.find(p.id)
 		p["node"] = at + 1
 	var sl: Array = gd.file("combat_library").get("constants", {}).get("slots_by_realm", [3, 4, 5, 6, 7])
 	var slots: int = int(sl[clampi(c.realm_index, 0, sl.size() - 1)]) + int(sh.total("bonus_slots"))
-	var known: Array = [{"id": "", "name": "Plain Row", "name_vi": "Nhất Tự Trận", "set": set_id == "", "can": true, "reason": "",
+	var known: Array = [{"id": "", "name": "Plain Row", "name_vi": "Nhất Tự Trận", "set": set_id == "", "ambush_set": ambush_id == "", "can": true, "reason": "",
 		"view": {"id": "", "name": "Plain Row", "nodes": [], "links": [], "figure": [], "open_nodes": 0, "total_nodes": 0, "level": 1, "max_level": 1,
 			"idea": "Your arts in plain slots, in your order: no rules, no reservation, no fuel. Everyone knows it."}}]
 	for k in c.known_diagrams:
@@ -2763,7 +2768,7 @@ static func formations(s: GameSession) -> Dictionary:
 		if rec.is_empty():
 			continue
 		var chk: Dictionary = s.diagram_check(rec, int(k.get("level", 1)))
-		known.append({"id": str(k.id), "name": str(rec.name), "name_vi": str(rec.get("name_vi", "")), "set": set_id == str(k.id),
+		known.append({"id": str(k.id), "name": str(rec.name), "name_vi": str(rec.get("name_vi", "")), "set": set_id == str(k.id), "ambush_set": ambush_id == str(k.id),
 			"can": bool(chk.ok), "reason": str(chk.reason),
 			"view": diagram_view(gd, c, rec, int(k.get("level", 1)), placement if set_id == str(k.id) else [], names)})
 	var current: Dictionary = {}
@@ -2771,16 +2776,29 @@ static func formations(s: GameSession) -> Dictionary:
 	var reserved: float = 0.0
 	if set_id != "":
 		var rec2: Dictionary = Diagrams.record_of(gd, set_id)
-		current = diagram_view(gd, c, rec2, int(c.diagram.get("level", 1)), placement, names)
+		current = diagram_view(gd, c, rec2, int(foreseen_p.get("level", 1)), placement, names)
 		if not current.is_empty():
 			fuel = Diagrams.fuel(gd, int(current.open_nodes), int(rec2.get("grade", 0)), int(current.level_eff), c.realm_index)
 			reserved = Diagrams.reserved(rec2, sh.total("reserve_eff_pct"))
+	var ambush_current: Dictionary = {}
+	var ambush_reserved: float = 0.0
+	if ambush_id != "":
+		var rec_a: Dictionary = Diagrams.record_of(gd, ambush_id)
+		ambush_current = diagram_view(gd, c, rec_a, int(ambush_p.get("level", 1)), ambush_placement, names)
+		if not ambush_current.is_empty():
+			ambush_reserved = Diagrams.reserved(rec_a, sh.total("reserve_eff_pct"))
 	var sh_cfg: Dictionary = Diagrams.cfg(gd).share
 	var raise: Dictionary = s.diagram_raise_check(set_id) if set_id != "" else {}
-	return {"slots": slots, "set": set_id, "lay": bool(c.diagram.get("lay", true)), "known": known, "current": current, "pool": pool, "raise": raise,
+	var lay_foreseen: bool = bool(foreseen_p.get("lay", true))
+	return {"slots": slots, "set": set_id, "lay": lay_foreseen, "known": known, "current": current, "pool": pool, "raise": raise,
 		"fuel": fuel, "stones": c.linh_thach, "reserved": reserved, "reserve_cap": CombatConstants.from_game_data(gd).reserve_cap,
 		"shares": {"laid": float(sh_cfg.laid), "carried": float(sh_cfg.carried), "blind": float(sh_cfg.blind)},
-		"event_waiting": s.has_pending_event()}
+		"event_waiting": s.has_pending_event(),
+		"foreseen_set": set_id, "ambush_set": ambush_id, "ambush_current": ambush_current, "ambush_reserved": ambush_reserved,
+		"presets": {
+			"foreseen": {"id": set_id, "lay": lay_foreseen, "fuel": fuel, "reserved": reserved, "current": current.duplicate(true), "placement": placement.duplicate()},
+			"ambush": {"id": ambush_id, "lay": false, "fuel": 0, "reserved": ambush_reserved, "current": ambush_current.duplicate(true), "placement": ambush_placement.duplicate()},
+		}}
 
 
 ## The painted icon of combat art [param art_id] (assets/icons/arts/art_<slug>.png), or "" when none is installed.

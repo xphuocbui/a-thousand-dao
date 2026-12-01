@@ -102,6 +102,7 @@ static func alerts(s: GameSession) -> Array:
 	out.append_array(_field_goals(s, c, gd, sh))
 	out.append_array(_craft_goals(s, c, gd, sh))
 	out.append_array(_gear_goals(s, c, gd, sh))
+	out.append_array(_formation_preset_goals(s, c, gd, sh))
 	for it in s.db.items_of(c.id):
 		if it.kind == "treasure":
 			out.append(_g("treasure_" + str(it.id), "goal", "You hold %s. Using it changes your linh căn for good." % it.name, "use %s" % it.id, "Use %s" % it.name))
@@ -1862,7 +1863,8 @@ static func _pack_capacity(recipe: Dictionary, k: int, plots: int, gd: GameData 
 
 
 ## Single shared event-choice preview helper called by both [method choice_odds] and [method GameQuery.pending_event]
-## (guidance-layer.md Rule 5, Formula F3, AC-GL-03, AC-GL-09, AC-CB-64). Strictly read-only (0 DB writes, 0 RNG draws).
+## (guidance-layer.md Rule 5, Formula F3, AC-GL-03, AC-GL-09, AC-GL-15, AC-GL-30, AC-CB-64, W6).
+## Strictly read-only (0 DB writes, 0 RNG draws; caches deep copies in ephemeral non-serialized [member GameSession._read_cache]).
 static func event_choice_preview(s: GameSession, ev: Dictionary, index: int, preset_override: Dictionary = {}) -> Dictionary:
 	var empty_out := {
 		"ok": false,
@@ -1884,6 +1886,15 @@ static func event_choice_preview(s: GameSession, ev: Dictionary, index: int, pre
 	var chk: Dictionary = Dictionary(ch.get("check", {}))
 	var ctype: String = str(chk.get("type", "none"))
 	var choice_label: String = str(ch.get("label", ""))
+	var ev_toggles: Dictionary = s._effective_event_toggles_for(index) if ctype == "stat" else {}
+	var eff_opts: Dictionary = _build_combat_preview_opts(s, preset_override)
+	var preset_hash: String = _event_preview_preset_hash(eff_opts, ev_toggles)
+	var ev_id: String = str(ev.get("id", ev.get("template_id", ev.get("title", "ev"))))
+	var fe_flag: int = 1 if (s.gd != null and bool(s.gd.combat().get("fight_engine", {}).get("enabled", false))) else 0
+	var cache_key: String = "%d|event_choice:%s:%d:%d|%s" % [s.state_revision, ev_id, index, fe_flag, preset_hash]
+	if s._read_cache.has(cache_key):
+		return (s._read_cache[cache_key] as Dictionary).duplicate(true)
+
 	var sh: StatSheet = s.sheet()
 	var evade_flag: bool = bool(chk.get("evade", false))
 	var ev_kind: String = EventResolver.evade_check_kind(chk, choice_label)
@@ -1894,7 +1905,6 @@ static func event_choice_preview(s: GameSession, ev: Dictionary, index: int, pre
 	else:
 		used = used.duplicate()
 	if ctype == "stat" and s.db != null:
-		var ev_toggles: Dictionary = s._effective_event_toggles_for(index)
 		if bool(ev_toggles.get("than_hanh", false)) and EventResolver.is_flee_check(chk, choice_label):
 			if Talismans.owned_talisman_qty(s.db, s.player.id, "than_hanh") > 0:
 				var bonus_flee: float = Talismans.event_utility_bonus(s.gd, "than_hanh")
@@ -1917,6 +1927,7 @@ static func event_choice_preview(s: GameSession, ev: Dictionary, index: int, pre
 		"talismans": used.duplicate(),
 		"check_breakdown": {},
 		"fight_odds": {},
+		"preset_hash": preset_hash,
 	}
 	match ctype:
 		"stat":
@@ -1968,56 +1979,120 @@ static func event_choice_preview(s: GameSession, ev: Dictionary, index: int, pre
 					"situation": sit_str,
 				}
 			else:
-				var enemy := Character.from_dict(enemy_rec.duplicate(true))
 				var sits: Dictionary = EventResolver.effective_situations(s.player, s.db, raw_sit, gtags, s.player.location_id)
-				var fo: Dictionary = s.resolver.fight_odds(s.player, sh, enemy, raw_sit, gtags) if s.resolver != null else {"ran": false, "chance": 0.0, "samples": 0}
+				var eff_sit_a: int = int(sits.get("a", raw_sit))
+				var eff_sit_b: int = int(sits.get("b", raw_sit))
+				var alarm_stepped: bool = bool(sits.get("alarm_stepped", false))
 				var p_pow: float = maxf(0.0, float(s.player_power().get("value", 0.0)))
 				var e_pow: float = maxf(0.0, float(s.power_of_person(enemy_id).get("value", 0.0)))
-				if bool(fo.get("ran", false)):
-					var ch_p: float = float(fo.get("chance", 0.5))
-					var samples_n: int = int(fo.get("samples", 0))
-					out["mode"] = "trial_fights"
-					out["chance"] = ch_p
-					out["text"] = "fight: won %d of %d trial fights" % [roundi(ch_p * float(samples_n)), samples_n]
-					out["fight_odds"] = {
-						"ok": true,
-						"mode": "trial_fights",
-						"enemy_id": enemy_id,
-						"enemy_name": str(enemy_rec.get("name", enemy_id)),
-						"chance": ch_p,
-						"samples": samples_n,
-						"alarm_stepped": bool(sits.get("alarm_stepped", false)),
-						"sit_a": int(sits.get("a", raw_sit)),
-						"sit_b": int(sits.get("b", raw_sit)),
-						"preset_override": not preset_override.is_empty(),
-						"talismans": used.duplicate(),
-						"player_power": p_pow,
-						"enemy_power": e_pow,
-						"situation": sit_str,
-					}
-				else:
-					# AC-CB-64 / GL-B07a: degrade cleanly to Qualitative #44 Rating Band (zero CombatPower.duel).
-					var qual: Dictionary = _qualitative_combat_band(s, enemy_rec, int(sits.get("a", raw_sit)))
+				var caution: Dictionary = _enemy_talisman_caution(s, enemy_rec)
+				var fe_enabled: bool = bool(s.gd.combat().get("fight_engine", {}).get("enabled", false))
+				var ran_trials: bool = false
+				if eff_sit_a == FightRequest.Situation.FORESEEN and fe_enabled and s.resolver != null:
+					var enemy := Character.from_dict(enemy_rec.duplicate(true))
+					# Pass raw_sit (NEVER stepped sits.a) so Alarm Array compiles Side A at FORESEEN while
+					# keeping Enemy Side B compiled strictly at raw_sit (guidance-layer.md Rule 5, AC-GL-15c).
+					var fo: Dictionary = s.resolver.fight_odds(s.player, sh, enemy, raw_sit, gtags, eff_opts)
+					if bool(fo.get("ran", false)):
+						ran_trials = true
+						var ch_p: float = float(fo.get("chance", 0.5))
+						var ci_hw: float = float(fo.get("ci_half_width", 0.0))
+						var wins_n: int = int(fo.get("wins", roundi(ch_p * float(fo.get("samples", 24)))))
+						var samples_n: int = int(fo.get("samples", 24))
+						var disp_pct: String = str(fo.get("display_pct", "%d%%" % roundi(ch_p * 100.0)))
+						var preset_used: String = str(fo.get("preset_used", ""))
+						out["mode"] = "trial_fights"
+						out["chance"] = ch_p
+						out["ci_half_width"] = ci_hw
+						out["ci_pct"] = int(fo.get("ci_pct", roundi(ci_hw * 100.0)))
+						out["wins"] = wins_n
+						out["samples"] = samples_n
+						out["wilson_floor_pct"] = int(fo.get("wilson_floor_pct", roundi(100.0 / float(samples_n + 1))))
+						out["wilson_ceil_pct"] = int(fo.get("wilson_ceil_pct", roundi(100.0 - 100.0 / float(samples_n + 1))))
+						out["display_pct"] = disp_pct
+						out["display_key"] = str(fo.get("display_key", "odds.foreseen.trial"))
+						out["tooltip_text"] = str(fo.get("tooltip_text", ""))
+						out["sit_a"] = eff_sit_a
+						out["sit_b"] = eff_sit_b
+						out["alarm_stepped"] = alarm_stepped
+						out["preset_used"] = preset_used
+						out["preset_a"] = Dictionary(fo.get("preset_a", {})).duplicate(true)
+						out["preset_b"] = Dictionary(fo.get("preset_b", {})).duplicate(true)
+						out["seed_odds"] = int(fo.get("seed_odds", 0))
+						out["enemy_talisman_caution"] = bool(caution.caution)
+						out["enemy_caution_key"] = str(caution.key)
+						out["text"] = "fight: won %d of %d trial fights (%s)" % [wins_n, samples_n, disp_pct]
+						out["fight_odds"] = {
+							"ok": true,
+							"mode": "trial_fights",
+							"enemy_id": enemy_id,
+							"enemy_name": str(enemy_rec.get("name", enemy_id)),
+							"chance": ch_p,
+							"ci_half_width": ci_hw,
+							"ci_pct": int(out["ci_pct"]),
+							"wins": wins_n,
+							"samples": samples_n,
+							"wilson_floor_pct": int(out["wilson_floor_pct"]),
+							"wilson_ceil_pct": int(out["wilson_ceil_pct"]),
+							"display_pct": disp_pct,
+							"display_key": str(out["display_key"]),
+							"tooltip_text": str(out["tooltip_text"]),
+							"alarm_stepped": alarm_stepped,
+							"sit_a": eff_sit_a,
+							"sit_b": eff_sit_b,
+							"preset_used": preset_used,
+							"preset_a": Dictionary(out["preset_a"]).duplicate(true),
+							"preset_b": Dictionary(out["preset_b"]).duplicate(true),
+							"preset_hash": preset_hash,
+							"seed_odds": int(out["seed_odds"]),
+							"preset_override": not preset_override.is_empty(),
+							"enemy_talisman_caution": bool(caution.caution),
+							"enemy_caution_key": str(caution.key),
+							"talismans": used.duplicate(),
+							"player_power": p_pow,
+							"enemy_power": e_pow,
+							"situation": sit_str,
+						}
+				if not ran_trials:
+					# AC-GL-15b / AC-CB-64 / W6: 0 trial fights, 0 DB writes, 0 RNG draws -> Qualitative #44 Rating Band.
+					var qual: Dictionary = _qualitative_combat_band(s, enemy_rec, eff_sit_a)
+					# Ambush/Blind ALWAYS hide player-facing % (chance == -1.0); Foreseen with fight_engine disabled
+					# keeps numeric e_qual for Phase B1 compatibility while still emitting zero % in text.
+					var exposed_chance: float = -1.0 if eff_sit_a != FightRequest.Situation.FORESEEN else float(qual.e_qual)
+					var qual_preset_used: String = _preview_selected_preset_id(s.player, s.db, eff_sit_a, eff_opts)
 					out["mode"] = "qualitative_band"
-					out["chance"] = float(qual.e_qual)
+					out["chance"] = exposed_chance
 					out["band_key"] = str(qual.band_key)
 					out["band_rank"] = int(qual.band_rank)
+					out["band_label"] = str(qual.label)
 					out["estimated_win_hint"] = float(qual.e_qual)
+					out["samples"] = 0
+					out["alarm_stepped"] = alarm_stepped
+					out["sit_a"] = eff_sit_a
+					out["sit_b"] = eff_sit_b
+					out["preset_used"] = qual_preset_used
+					out["enemy_talisman_caution"] = bool(caution.caution)
+					out["enemy_caution_key"] = str(caution.key)
 					out["text"] = "fight: %s" % str(qual.label)
 					out["fight_odds"] = {
 						"ok": true,
 						"mode": "qualitative_band",
 						"enemy_id": enemy_id,
 						"enemy_name": str(enemy_rec.get("name", enemy_id)),
-						"chance": float(qual.e_qual),
+						"chance": exposed_chance,
 						"band_key": str(qual.band_key),
 						"band_rank": int(qual.band_rank),
+						"band_label": str(qual.label),
 						"estimated_win_hint": float(qual.e_qual),
 						"samples": 0,
-						"alarm_stepped": bool(sits.get("alarm_stepped", false)),
-						"sit_a": int(sits.get("a", raw_sit)),
-						"sit_b": int(sits.get("b", raw_sit)),
+						"alarm_stepped": alarm_stepped,
+						"sit_a": eff_sit_a,
+						"sit_b": eff_sit_b,
+						"preset_used": qual_preset_used,
+						"preset_hash": preset_hash,
 						"preset_override": not preset_override.is_empty(),
+						"enemy_talisman_caution": bool(caution.caution),
+						"enemy_caution_key": str(caution.key),
 						"talismans": used.duplicate(),
 						"player_power": p_pow,
 						"enemy_power": e_pow,
@@ -2025,14 +2100,134 @@ static func event_choice_preview(s: GameSession, ev: Dictionary, index: int, pre
 					}
 	if not used.is_empty() and str(out.get("mode", "")) != "unavailable":
 		out["text"] = str(out["text"]) + " + " + ", ".join(used)
+	s.cache_put(cache_key, out.duplicate(true))
 	return out
 
 
 ## Odds of one choice of the pending event: delegates directly to [method event_choice_preview].
-static func choice_odds(s: GameSession, index: int) -> Dictionary:
+static func choice_odds(s: GameSession, index: int, preset_override: Dictionary = {}) -> Dictionary:
 	if s == null:
-		return event_choice_preview(null, {}, index)
-	return event_choice_preview(s, s.pending_event, index)
+		return event_choice_preview(null, {}, index, preset_override)
+	return event_choice_preview(s, s.pending_event, index, preset_override)
+
+
+static func _build_combat_preview_opts(s: GameSession, preset_override: Dictionary) -> Dictionary:
+	var opts: Dictionary = {
+		"world_seed": s.seed_value,
+		"season_idx": s.season_index(),
+	}
+	var active_fp: Dictionary = s._fight_prep_talismans if s._fight_prep_talismans is Dictionary else {}
+	if active_fp.has("offense_prep") and active_fp["offense_prep"] is Dictionary and not (active_fp["offense_prep"] as Dictionary).is_empty():
+		var ao: Dictionary = active_fp["offense_prep"] as Dictionary
+		opts["offense_prep"] = ao.duplicate(true)
+		opts["prep_offense_id"] = str(ao.get("item_id", ao.get("template", "")))
+		opts["prep_offense_tier"] = int(ao.get("tier", 0))
+	if active_fp.has("defense_prep") and active_fp["defense_prep"] is Dictionary and not (active_fp["defense_prep"] as Dictionary).is_empty():
+		var ad: Dictionary = active_fp["defense_prep"] as Dictionary
+		opts["defense_prep"] = ad.duplicate(true)
+		opts["prep_defense_id"] = str(ad.get("item_id", ad.get("template", "")))
+		opts["prep_defense_tier"] = int(ad.get("tier", 0))
+	opts["phu_bao_armed"] = bool(active_fp.get("phu_bao_armed", false))
+	if preset_override.is_empty():
+		return opts
+	var is_wrapper: bool = preset_override.has("preset_override") or preset_override.has("diagram_override") \
+		or preset_override.has("prep_offense_id") or preset_override.has("prep_defense_id") \
+		or preset_override.has("phu_bao_armed") or preset_override.has("offense_prep") \
+		or preset_override.has("defense_prep") or preset_override.has("fight_prep") \
+		or preset_override.has("world_seed") or preset_override.has("season_idx") or preset_override.has("samples")
+	if is_wrapper:
+		if preset_override.has("world_seed"):
+			opts["world_seed"] = int(preset_override["world_seed"])
+		if preset_override.has("season_idx"):
+			opts["season_idx"] = int(preset_override["season_idx"])
+		if preset_override.has("samples"):
+			opts["samples"] = int(preset_override["samples"])
+		if preset_override.has("preset_override") and preset_override["preset_override"] is Dictionary:
+			opts["preset_override"] = (preset_override["preset_override"] as Dictionary).duplicate(true)
+		elif preset_override.has("diagram_override") and preset_override["diagram_override"] is Dictionary:
+			opts["preset_override"] = (preset_override["diagram_override"] as Dictionary).duplicate(true)
+		if preset_override.has("prep_offense_id"):
+			opts["prep_offense_id"] = str(preset_override["prep_offense_id"])
+			opts.erase("offense_prep")
+		if preset_override.has("prep_offense_tier"):
+			opts["prep_offense_tier"] = int(preset_override["prep_offense_tier"])
+		if preset_override.has("offense_prep") and preset_override["offense_prep"] is Dictionary:
+			opts["offense_prep"] = (preset_override["offense_prep"] as Dictionary).duplicate(true)
+		if preset_override.has("prep_defense_id"):
+			opts["prep_defense_id"] = str(preset_override["prep_defense_id"])
+			opts.erase("defense_prep")
+		if preset_override.has("prep_defense_tier"):
+			opts["prep_defense_tier"] = int(preset_override["prep_defense_tier"])
+		if preset_override.has("defense_prep") and preset_override["defense_prep"] is Dictionary:
+			opts["defense_prep"] = (preset_override["defense_prep"] as Dictionary).duplicate(true)
+		if preset_override.has("phu_bao_armed"):
+			opts["phu_bao_armed"] = bool(preset_override["phu_bao_armed"])
+		if preset_override.has("fight_prep") and preset_override["fight_prep"] is Dictionary:
+			opts["fight_prep"] = (preset_override["fight_prep"] as Dictionary).duplicate(true)
+	else:
+		# Direct diagram override dict (`{id, level, placement, lay}` or `{clear: true}`).
+		opts["preset_override"] = preset_override.duplicate(true)
+	return opts
+
+
+static func _event_preview_preset_hash(eff_opts: Dictionary, ev_toggles: Dictionary) -> String:
+	var pk: String = EventResolver.build_preset_key(eff_opts)
+	var tk: String = ""
+	if not ev_toggles.is_empty():
+		tk = "th=%d,at=%d" % [1 if bool(ev_toggles.get("than_hanh", false)) else 0, 1 if bool(ev_toggles.get("an_than", false)) else 0]
+	return str(RngUtils.stable_hash("prev:%s|%s" % [pk, tk]))
+
+
+static func _preview_selected_preset_id(c: Character, db: WorldDB, eff_sit_a: int, eff_opts: Dictionary) -> String:
+	var pov: Dictionary = Dictionary(eff_opts.get("preset_override", {})) if eff_opts.get("preset_override", null) is Dictionary else {}
+	var cands: Array = Diagrams.resolve_preset_candidates(c, db, eff_sit_a, false, pov)
+	if cands.is_empty():
+		return ""
+	var p0: Dictionary = cands[0][0]
+	var rec0: Variant = p0.get("record", null)
+	if rec0 is Dictionary and not (rec0 as Dictionary).is_empty():
+		return str((rec0 as Dictionary).get("id", ""))
+	return str(p0.get("id", ""))
+
+
+## Non-spoiler W6 qualitative caution check: true strictly when [param enemy_rec] carries a known Phù Bảo
+## or non-empty talisman pouch/slotted talismans (never exposes exact charges or runs simulations).
+static func _enemy_talisman_caution(s: GameSession, enemy_rec: Dictionary) -> Dictionary:
+	if enemy_rec.is_empty():
+		return {"caution": false, "key": ""}
+	var has_caution: bool = false
+	var spb: Variant = enemy_rec.get("slotted_phu_bao", null)
+	if spb is Dictionary and str((spb as Dictionary).get("item_id", "")) != "":
+		has_caution = true
+	if not has_caution:
+		var stals: Variant = enemy_rec.get("slotted_talismans", null)
+		if stals is Array and not (stals as Array).is_empty():
+			has_caution = true
+	if not has_caution:
+		var pouch: Variant = enemy_rec.get("talisman_pouch", null)
+		if pouch is Array and not (pouch as Array).is_empty():
+			has_caution = true
+		elif pouch is Dictionary:
+			var pd: Dictionary = pouch as Dictionary
+			if not Array(pd.get("slotted_talismans", [])).is_empty():
+				has_caution = true
+			elif str(Dictionary(pd.get("slotted_phu_bao", {})).get("item_id", "")) != "":
+				has_caution = true
+			elif not Array(pd.get("items", [])).is_empty():
+				has_caution = true
+			elif not pd.is_empty() and not pd.has("slotted_talismans") and not pd.has("slotted_phu_bao") and not pd.has("items"):
+				has_caution = true
+	if not has_caution and s != null and s.db != null:
+		var eid: String = str(enemy_rec.get("id", ""))
+		if eid != "":
+			for it in s.db.items_of(eid):
+				if bool(it.get("is_phu_bao", false)) and int(it.get("charges", 1)) > 0:
+					has_caution = true
+					break
+	return {
+		"caution": has_caution,
+		"key": "odds.caution.enemy_talisman" if has_caution else "",
+	}
 
 
 static func _parse_fight_situation(sit: String) -> int:
@@ -2045,7 +2240,9 @@ static func _parse_fight_situation(sit: String) -> int:
 
 
 static func _peek_rating(s: GameSession, p_dict: Dictionary) -> float:
-	if s.ratings != null:
+	var pid: String = str(p_dict.get("id", ""))
+	var has_stored: bool = s.db != null and pid != "" and not s.db.get_record(RatingService.TABLE, pid).is_empty()
+	if has_stored and s.ratings != null:
 		var pk: Dictionary = s.ratings.peek_person(p_dict)
 		return float(pk.get("base", 0.0)) + float(pk.get("offset", 0.0))
 	var anchors: Array = Array(s.gd.file("combat_rankings").get("anchors", [0.0]))
@@ -2698,6 +2895,141 @@ static func _gear_goals(s: GameSession, c: Character, gd: GameData, sh: StatShee
 	return out
 
 
+## Q4b Combat Formation Diagram Preset Alerts (guidance-layer.md Rule 6, AC-GL-16):
+## emits `formation_preset_unset`, `formation_preset_invalid`, and `formation_preset_fuel_short`.
+static func _formation_preset_goals(s: GameSession, c: Character, gd: GameData, sh: StatSheet) -> Array:
+	var out: Array = []
+	if s == null or c == null or gd == null:
+		return out
+	var foreseen_p: Dictionary = c.diagram_preset_foreseen
+	var ambush_p: Dictionary = c.diagram_preset_ambush
+	if foreseen_p.is_empty() and ambush_p.is_empty() and not c.diagram.is_empty():
+		foreseen_p = c.diagram
+	if c.known_diagrams.is_empty() and foreseen_p.is_empty() and ambush_p.is_empty():
+		return out
+	var sl: Array = gd.file("combat_library").get("constants", {}).get("slots_by_realm", [3, 4, 5, 6, 7])
+	var slots: int = int(sl[clampi(c.realm_index, 0, sl.size() - 1)]) + (int(sh.total("bonus_slots")) if sh != null else 0)
+	var eff: float = sh.total("reserve_eff_pct") if sh != null else 0.0
+	var k: CombatConstants = CombatConstants.from_game_data(gd)
+	var prof: FighterProfile = FighterCompiler.compile(c, gd, s.db, sh)
+	var other_res: float = 0.0 if prof == null else float(prof.reserved)
+	var skill: int = c.skill_level("tran_phap")
+	var has_cap15: bool = c.has_capability(15)
+
+	var legal_known: int = 0
+	for kd in c.known_diagrams:
+		if not (kd is Dictionary):
+			continue
+		var krec: Dictionary = Diagrams.record_of(gd, str((kd as Dictionary).get("id", "")))
+		if krec.is_empty():
+			continue
+		var kl_eff: int = Diagrams.level_eff(gd, maxi(1, int((kd as Dictionary).get("level", 1))), skill, has_cap15, int(krec.get("max_level", 99)))
+		if bool(Diagrams.can_set(krec, slots, other_res, eff, k.reserve_cap, kl_eff).ok):
+			legal_known += 1
+
+	var unset_slots: Array = []
+	if foreseen_p.is_empty():
+		unset_slots.append("foreseen")
+	if ambush_p.is_empty():
+		unset_slots.append("ambush")
+	if legal_known >= 1 and not unset_slots.is_empty():
+		out.append(_g(
+			"formation_preset_unset",
+			"tip",
+			"Formation diagram preset unset (%s): assign a known combat diagram." % ", ".join(unset_slots),
+			"formation",
+			"Set combat formation preset",
+			"opportunity",
+			true,
+			{
+				"kind": "formation",
+				"title_key": "alert.formation_preset_unset.title",
+				"body_key": "alert.formation_preset_unset.body",
+				"params": {"slots": unset_slots.duplicate(), "legal_known": legal_known},
+				"target_window": "formations",
+				"target_subject": str(unset_slots[0]),
+			}
+		))
+
+	var invalid_notes: Array = []
+	var invalid_slots: Array = []
+	var foreseen_valid_rec: Dictionary = {}
+	var foreseen_valid_leff: int = 1
+	for pair in [["foreseen", foreseen_p], ["ambush", ambush_p]]:
+		var slot_name: String = str(pair[0])
+		var preset: Dictionary = pair[1] as Dictionary
+		if preset.is_empty():
+			continue
+		var pid: String = str(preset.get("id", ""))
+		var rec: Dictionary = Dictionary(preset.get("record", {}))
+		if rec.is_empty() and pid != "":
+			rec = Diagrams.record_of(gd, pid)
+		if not Diagrams.is_preset_owned(s.db, c, preset) or rec.is_empty():
+			invalid_slots.append(slot_name)
+			invalid_notes.append("%s preset (%s) is no longer owned; fights will fall back to the default line" % [slot_name, pid if pid != "" else "diagram"])
+			continue
+		var l_eff: int = Diagrams.level_eff(gd, maxi(1, int(preset.get("level", 1))), skill, has_cap15, int(rec.get("max_level", 99)))
+		var chk: Dictionary = Diagrams.can_set(rec, slots, other_res, eff, k.reserve_cap, l_eff)
+		if not bool(chk.ok):
+			invalid_slots.append(slot_name)
+			invalid_notes.append("%s preset (%s) invalid (%s); fights will fall back to the default line" % [slot_name, str(rec.get("name", rec.get("id", ""))), str(chk.reason)])
+			continue
+		if slot_name == "foreseen":
+			foreseen_valid_rec = rec
+			foreseen_valid_leff = l_eff
+
+	if not invalid_slots.is_empty():
+		out.append(_g(
+			"formation_preset_invalid",
+			"warn",
+			"; ".join(invalid_notes) + ".",
+			"formation",
+			"Fix invalid formation preset",
+			"warning",
+			true,
+			{
+				"kind": "formation",
+				"title_key": "alert.formation_preset_invalid.title",
+				"body_key": "alert.formation_preset_invalid.body",
+				"params": {"slots": invalid_slots.duplicate(), "reasons": invalid_notes.duplicate()},
+				"target_window": "formations",
+				"target_subject": str(invalid_slots[0]),
+			}
+		))
+
+	if not foreseen_valid_rec.is_empty() and bool(foreseen_p.get("lay", true)):
+		var open_n: int = Diagrams.open_count(foreseen_valid_rec, foreseen_valid_leff)
+		var fuel_need: int = Diagrams.fuel(gd, open_n, int(foreseen_valid_rec.get("grade", 0)), foreseen_valid_leff, c.realm_index)
+		if c.linh_thach < fuel_need:
+			out.append(_g(
+				"formation_preset_fuel_short",
+				"tip",
+				"Foreseen formation %s lay fuel short (%d/%d LT): will be carried at 70%% until you hold %d LT." % [
+					str(foreseen_valid_rec.get("name", foreseen_valid_rec.get("id", ""))),
+					c.linh_thach,
+					fuel_need,
+					fuel_need,
+				],
+				"formation",
+				"Check formation lay fuel",
+				"warning",
+				true,
+				{
+					"kind": "formation",
+					"title_key": "alert.formation_preset_fuel_short.title",
+					"body_key": "alert.formation_preset_fuel_short.body",
+					"params": {
+						"diagram_id": str(foreseen_valid_rec.get("id", "")),
+						"have_lt": c.linh_thach,
+						"fuel_lt": fuel_need,
+					},
+					"target_window": "formations",
+					"target_subject": "foreseen",
+				}
+			))
+	return out
+
+
 ## Linh thạch with nothing to do: suggest a formation level or a refine the player can afford (Cave Abode: a fuller
 ## home suggests a higher grade first).
 static func _investment_goals(s: GameSession, c: Character, gd: GameData, sh: StatSheet) -> Array:
@@ -2784,12 +3116,12 @@ static func _short(text: String, max_chars: int) -> String:
 	return t if t.length() <= max_chars else t.substr(0, max_chars - 1) + "…"
 
 
-static func _g(id: String, severity: String, text: String, command: String, action: String = "", group: String = "", snoozable: Variant = null) -> Dictionary:
+static func _g(id: String, severity: String, text: String, command: String, action: String = "", group: String = "", snoozable: Variant = null, extra: Dictionary = {}) -> Dictionary:
 	var eff_group: String = group
 	if eff_group == "":
 		eff_group = "warning" if severity in ["urgent", "warn"] else "opportunity"
 	var eff_snooze: bool = (eff_group != "blocking") if snoozable == null else bool(snoozable)
-	return {
+	var rec := {
 		"id": id,
 		"severity": severity,
 		"group": eff_group,
@@ -2798,3 +3130,6 @@ static func _g(id: String, severity: String, text: String, command: String, acti
 		"command": command,
 		"action": action,
 	}
+	for k in extra.keys():
+		rec[k] = extra[k]
+	return rec

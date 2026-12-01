@@ -122,6 +122,7 @@ func test_every_read_method_and_guidance_read_leaves_the_world_unchanged() -> vo
 		"Advisor.next_hop": func(): return Advisor.next_hop(s, here, other),
 		"Advisor.herb_ground_for": func(): return Advisor.herb_ground_for(s, "hoang_tinh_sam"),
 		"Advisor.event_choice_preview": func(): return Advisor.event_choice_preview(s, s.pending_event, 0),
+		"GameSession.precompute_pending_event_previews": func(): return s.precompute_pending_event_previews(),
 		"Advisor.plant_plan": func(): return Advisor.plant_plan(s),
 		"Advisor.brew_plan": func(): return Advisor.brew_plan(s),
 		"Advisor.evaluate_manual_sow": func(): return Advisor.evaluate_manual_sow(s, 0, "hoang_tinh_sam"),

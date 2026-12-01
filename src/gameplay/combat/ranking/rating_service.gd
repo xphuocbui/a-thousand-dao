@@ -169,8 +169,17 @@ func build_sig(person: Dictionary) -> String:
 		var sig_step: float = maxf(0.01, float(_gd.world_gen().get("npc_builds", {}).get("natal_sig_step", 0.5)))
 		var nat_bucket: int = 0 if nat_paused else int(floor(sqrt(float(nat_seasons) / spy) / sig_step))
 		parts.append(["natal", nat_bucket, nat_paused])
-	if not Dictionary(person.get("diagram", {})).is_empty():   # the Set combat diagram is part of the build (Formations,
-		var dg: Dictionary = person.diagram                      # 2026-11-24): its id, level, placement and lay; none adds nothing
+	# Q4b (AC-GL-16, formations.md Rule 9): for the player, track `diagram_preset_foreseen` (falling back to
+	# legacy `diagram` on pre-migration dicts); NPCs keep `diagram`. Editing `diagram_preset_foreseen` invalidates `build_sig`.
+	var dg: Dictionary = {}
+	if bool(person.get("is_player", false)):
+		if person.has("diagram_preset_foreseen"):
+			dg = Dictionary(person.get("diagram_preset_foreseen", {}))
+		else:
+			dg = Dictionary(person.get("diagram", {}))
+	else:
+		dg = Dictionary(person.get("diagram", {}))
+	if not dg.is_empty():
 		parts.append([str(dg.get("id", "")), int(dg.get("level", 1)), Array(dg.get("placement", [])), bool(dg.get("lay", true))])
 	var comp_sig: Array = _companion_sig(person)
 	if not comp_sig.is_empty():
@@ -320,6 +329,9 @@ func run_panel(c: Character, sheet: StatSheet, game_seed: int, season: int, coar
 	var p: FighterProfile = FighterCompiler.compile(c, _gd, _db, sheet, [], errors, {"for_ranking": true})
 	if p == null:
 		return {"ok": false, "errors": errors}
+	var pay: Dictionary = Diagrams.panel_payload(_gd, c, sheet)
+	if not pay.is_empty():
+		Diagrams.apply_payload(_gd, p, pay)
 	var rec: Dictionary = ensure(c)
 	var r: int = clampi(c.realm_index, 0, 4)
 	_prebuild(null)
@@ -438,6 +450,9 @@ func _plan(game_seed: int, season_key: int, year: int, season_in_year: int, play
 		var prec: Dictionary = ensure(player)
 		if str(prec.state) == STALE or str(prec.state) == PROVISIONAL:
 			player_build = FighterCompiler.character_build_file(player, _gd, _db, player_sheet, [], {"for_ranking": true})
+			var player_pay: Dictionary = Diagrams.panel_payload(_gd, player, player_sheet)
+			if not player_pay.is_empty():
+				player_build["diagram"] = player_pay
 			var pp: FighterProfile = FighterCompiler.from_build_file(player_build, _gd, [], [])
 			if pp != null:
 				b.panels.append(_queue_panel(prec, pp, false, build_sig(_db.get_record("people", player.id)), season_key))

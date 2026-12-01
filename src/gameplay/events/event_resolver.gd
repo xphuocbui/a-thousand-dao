@@ -138,20 +138,23 @@ func stat_check_chance(
 
 
 ## Computes effective per-side combat situations for [param c] at [param place_id] given [param raw_situation]
-## and [param ground_tags] (Event Engine Rule 17, AC-EV-31).
-## When [code]ground_tags[/code] includes [code]"own_abode"[/code] and [param c] has an active Alarm Array
-## at their home abode, side A steps up one level ([code]BLIND -> AMBUSH -> FORESEEN[/code]) while side B
-## stays at [param raw_situation]. Returns [code]{a: int, b: int, alarm_stepped: bool}[/code].
+## and [param ground_tags] (Event Engine Rule 17, Formations Rule 14, Guidance Layer Rule 5, AC-EV-31, AC-GL-15c).
+## When the fight occurs at [param c]'s own abode (`eff_place == c.home_id`, or legacy `"own_abode"` ground tag)
+## and [param c] holds an active non-dormant Alarm Array (`canh_gioi_tran`, `CaveAbode.eff_level > 0`), Side A steps
+## up one level (`BLIND -> AMBUSH -> FORESEEN`) while Side B stays strictly at [param raw_situation].
+## Returns `{a: int, b: int, alarm_stepped: bool}`.
 static func effective_situations(c: Character, db: WorldDB, raw_situation: int, ground_tags: Array, place_id: String = "") -> Dictionary:
 	var sit_a: int = raw_situation
 	var sit_b: int = raw_situation
 	var stepped: bool = false
-	var at_abode: bool = false
-	for tg in ground_tags:
-		if str(tg) == "own_abode":
-			at_abode = true
-			break
-	if at_abode and c != null and has_active_alarm_array(c, db, place_id if place_id != "" else c.location_id):
+	var eff_place: String = place_id if place_id != "" else (c.location_id if c != null else "")
+	var at_abode: bool = (c != null and c.home_id != "" and eff_place != "" and eff_place == c.home_id)
+	if not at_abode:
+		for tg in ground_tags:
+			if str(tg) == "own_abode":
+				at_abode = true
+				break
+	if at_abode and c != null and has_active_alarm_array(c, db, eff_place):
 		if sit_a == FightRequest.Situation.BLIND:
 			sit_a = FightRequest.Situation.AMBUSH
 			stepped = true
@@ -161,17 +164,19 @@ static func effective_situations(c: Character, db: WorldDB, raw_situation: int, 
 	return {"a": sit_a, "b": sit_b, "alarm_stepped": stepped}
 
 
-## True when [param c] holds an active (non-dormant) Alarm Array at [param place_id].
+## True when [param c] holds an active (non-dormant, `CaveAbode.eff_level > 0`) Alarm Array at [param place_id].
 static func has_active_alarm_array(c: Character, db: WorldDB, place_id: String) -> bool:
+	if c == null:
+		return false
 	var place: Dictionary = db.get_record("places", place_id) if (db != null and place_id != "") else {}
 	var qi: Dictionary = Dictionary(place.get("qi", {}))
-	var home: Dictionary = CaveAbode.home_rec(qi, c.id) if not qi.is_empty() else {}
-	var dormant: Array = Array(home.get("dormant", []))
+	var l1: Dictionary = Dictionary(Dictionary(qi.get("layer1", {})).get(c.id, {}))
 	for fid in ["canh_gioi_tran", "alarm_array"]:
-		if int(c.formations.get(fid, 0)) > 0 and not dormant.has("f:" + fid):
+		var f_lv: int = int(c.formations.get(fid, 0))
+		if f_lv > 0 and CaveAbode.eff_level(null, qi, c.id, "f:" + fid, f_lv, 0) > 0:
 			return true
-		var l1: Dictionary = Dictionary(Dictionary(qi.get("layer1", {})).get(c.id, {}))
-		if int(l1.get(fid, 0)) > 0 and not dormant.has("w:" + fid):
+		var w_lv: int = int(l1.get(fid, 0))
+		if w_lv > 0 and CaveAbode.eff_level(null, qi, c.id, "w:" + fid, w_lv, 0) > 0:
 			return true
 	if bool(Dictionary(qi.get("abode", {})).get("alarm_array", false)):
 		return true
@@ -271,7 +276,9 @@ func resolve(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: 
 			var sit: int = _parse_situation(str(chk.get("situation", event.get("situation", "foreseen"))))
 			var gtags: Array = Array(chk.get("ground_tags", event.get("ground_tags", [])))
 			var no_heal: bool = bool(chk.get("no_heal", event.get("no_heal", false)))
-			var fought: Dictionary = fight_check(c, sheet, enemy, rng, sit, gtags, no_heal)
+			var fprep: Dictionary = Dictionary(opts.get("fight_prep", {}))
+			var pov: Dictionary = Dictionary(opts.get("preset_override", {}))
+			var fought: Dictionary = fight_check(c, sheet, enemy, rng, sit, gtags, no_heal, fprep, pov)
 			if fought.ran:
 				success = fought.win
 				check_line = fought.line
@@ -468,9 +475,182 @@ func resolve_mercy(c: Character, target_id: String, kill: bool, year: int = 0, s
 	return {"ok": true, "killed": true, "target_id": target_id, "lines": ["%s kết liễu %s." % [c.name, str(rec.get("name", target_id))]]}
 
 
+## Canonical string name for a [enum FightRequest.Situation] integer.
+static func situation_name(sit: int) -> String:
+	match sit:
+		FightRequest.Situation.AMBUSH:
+			return "ambush"
+		FightRequest.Situation.BLIND:
+			return "blind"
+	return "foreseen"
+
+
+## Builds a deterministic canonical preset/Fight-Preparation key from [param opts] covering `preset_override`,
+## `prep_offense_id` / `offense_prep`, `prep_defense_id` / `defense_prep`, and `phu_bao_armed` (W6, AC-GL-15, AC-GL-30e).
+static func build_preset_key(opts: Dictionary) -> String:
+	if opts.is_empty():
+		return ""
+	var ov_raw: Variant = opts.get("preset_override", {})
+	var ov_norm: Dictionary = {}
+	if ov_raw is Dictionary and not (ov_raw as Dictionary).is_empty():
+		var ovd: Dictionary = ov_raw as Dictionary
+		if bool(ovd.get("clear", false)):
+			ov_norm = {"clear": true}
+		else:
+			var pl: Array = []
+			for x in Array(ovd.get("placement", [])):
+				pl.append(str(x) if x != null else "")
+			ov_norm = {
+				"id": str(ovd.get("id", "")),
+				"level": int(ovd.get("level", 1)),
+				"placement": pl,
+				"lay": bool(ovd.get("lay", true)),
+			}
+			if ovd.has("record") and ovd["record"] is Dictionary:
+				ov_norm["record_id"] = str((ovd["record"] as Dictionary).get("id", ""))
+	var fp: Dictionary = Dictionary(opts.get("fight_prep", {}))
+	var off_id: String = str(opts.get("prep_offense_id", "")).strip_edges()
+	var off_tier: int = int(opts.get("prep_offense_tier", -1))
+	var off_dict: Variant = opts.get("offense_prep", fp.get("offense_prep", {}))
+	if off_dict is Dictionary and not (off_dict as Dictionary).is_empty():
+		var od: Dictionary = off_dict as Dictionary
+		if off_id == "":
+			off_id = str(od.get("item_id", od.get("template", od.get("id", "")))).strip_edges()
+		if off_tier < 0 and od.has("tier"):
+			off_tier = int(od.get("tier", 0))
+	var def_id: String = str(opts.get("prep_defense_id", "")).strip_edges()
+	var def_tier: int = int(opts.get("prep_defense_tier", -1))
+	var def_dict: Variant = opts.get("defense_prep", fp.get("defense_prep", {}))
+	if def_dict is Dictionary and not (def_dict as Dictionary).is_empty():
+		var dd: Dictionary = def_dict as Dictionary
+		if def_id == "":
+			def_id = str(dd.get("item_id", dd.get("template", dd.get("id", "")))).strip_edges()
+		if def_tier < 0 and dd.has("tier"):
+			def_tier = int(dd.get("tier", 0))
+	var pb_armed: bool = bool(opts.get("phu_bao_armed", fp.get("phu_bao_armed", false)))
+	if ov_norm.is_empty() and off_id == "" and def_id == "" and not pb_armed:
+		return ""
+	var payload := {
+		"ov": ov_norm,
+		"off": off_id,
+		"off_t": off_tier,
+		"def": def_id,
+		"def_t": def_tier,
+		"pb": pb_armed,
+	}
+	return JSON.stringify(payload, "", true)
+
+
+## Formats F3 Foreseen trial-fight statistics (guidance-layer.md Formula F3, AC-GL-15a):
+## `p_hat = wins / N`, `ci_half_width = clamp(1.96 * sqrt(p_hat * (1 - p_hat) / N), 0.0, 0.50)` (0.0 at wins == 0 or N,
+## zero NaN), and Wilson continuity floor/ceiling (`<4%` / `>96%` at N = 24).
+static func format_trial_odds(wins: int, samples: int) -> Dictionary:
+	var n: int = maxi(1, samples)
+	var w: int = clampi(wins, 0, n)
+	var p_hat: float = float(w) / float(n)
+	var variance_term: float = maxf(0.0, p_hat * (1.0 - p_hat) / float(n))
+	var ci_hw: float = 0.0 if (w == 0 or w == n) else clampf(1.96 * sqrt(variance_term), 0.0, 0.50)
+	if is_nan(ci_hw) or is_inf(ci_hw):
+		ci_hw = 0.0
+	var floor_pct: int = roundi(100.0 / float(n + 1))
+	var ceil_pct: int = roundi(100.0 - 100.0 / float(n + 1))
+	var ci_pct: int = roundi(ci_hw * 100.0)
+	var display_pct: String = ""
+	var tooltip: String = ""
+	if w == 0:
+		display_pct = "<%d%%" % floor_pct
+		tooltip = "%s (%d/%d trials)" % [display_pct, w, n]
+	elif w == n:
+		display_pct = ">%d%%" % ceil_pct
+		tooltip = "%s (%d/%d trials)" % [display_pct, w, n]
+	else:
+		display_pct = "%d%%" % roundi(p_hat * 100.0)
+		tooltip = "%s (±%d%%, %d/%d trials)" % [display_pct, ci_pct, w, n]
+	return {
+		"chance": p_hat,
+		"ci_half_width": ci_hw,
+		"ci_pct": ci_pct,
+		"wins": w,
+		"samples": n,
+		"wilson_floor_pct": floor_pct,
+		"wilson_ceil_pct": ceil_pct,
+		"display_pct": display_pct,
+		"tooltip_text": tooltip,
+	}
+
+
+func _resolve_prep_entry(c: Character, raw_id: String, raw_tier: int, explicit_dict: Variant) -> Dictionary:
+	if explicit_dict is Dictionary and not (explicit_dict as Dictionary).is_empty():
+		var ed: Dictionary = explicit_dict as Dictionary
+		var tpl_e: String = str(ed.get("template", ed.get("id", ""))).strip_edges()
+		if tpl_e != "":
+			return {"template": tpl_e, "tier": clampi(int(ed.get("tier", 0)), 0, 4)}
+	var s_id: String = raw_id.strip_edges()
+	if s_id == "":
+		return {}
+	if _db != null and _db.has_record("items", s_id):
+		var it: Dictionary = _db.get_record("items", s_id)
+		if str(it.get("owner_id", "")) == c.id and str(it.get("kind", "")) == "talisman":
+			var it_tpl: String = str(it.get("template", ""))
+			if it_tpl != "":
+				return {"template": it_tpl, "tier": clampi(int(it.get("tier", 0)), 0, 4)}
+	var tier_eff: int = raw_tier
+	if tier_eff < 0 and _db != null:
+		var best_t: int = -1
+		for it in _db.items_of(c.id):
+			if str(it.get("kind", "")) == "talisman" and not bool(it.get("is_phu_bao", false)) and not bool(it.get("reserved", false)) and int(it.get("qty", 0)) > 0:
+				if str(it.get("template", "")) == s_id:
+					var ti: int = int(it.get("tier", 0))
+					if ti <= c.realm_index and ti > best_t:
+						best_t = ti
+		tier_eff = best_t if best_t >= 0 else 0
+	return {"template": s_id, "tier": clampi(tier_eff, 0, 4)}
+
+
+func _compile_fight_prep_for(c: Character, sit_int: int, opts: Dictionary) -> Dictionary:
+	var fp: Dictionary = Dictionary(opts.get("fight_prep", {})).duplicate(true)
+	fp["situation"] = situation_name(sit_int)
+	if opts.has("phu_bao_armed"):
+		fp["phu_bao_armed"] = bool(opts["phu_bao_armed"])
+	var off_entry: Dictionary = _resolve_prep_entry(
+		c,
+		str(opts.get("prep_offense_id", "")),
+		int(opts.get("prep_offense_tier", -1)),
+		opts.get("offense_prep", fp.get("offense_prep", {}))
+	)
+	if not off_entry.is_empty():
+		fp["offense_prep"] = off_entry
+	else:
+		fp.erase("offense_prep")
+	var def_entry: Dictionary = _resolve_prep_entry(
+		c,
+		str(opts.get("prep_defense_id", "")),
+		int(opts.get("prep_defense_tier", -1)),
+		opts.get("defense_prep", fp.get("defense_prep", {}))
+	)
+	if not def_entry.is_empty():
+		fp["defense_prep"] = def_entry
+	else:
+		fp.erase("defense_prep")
+	if _gd != null and _gd.registry != null and _gd.registry.has_file(Talismans.CONFIG_FILE):
+		var has_sh: bool = FighterCompiler.has_slotted_shield_ward(c, _gd, _db, fp)
+		var chk: Dictionary = Talismans.validate_fight_prep(_db, c, _gd, fp, has_sh)
+		if not bool(chk.get("ok", true)):
+			# Drop only invalid prep slot(s) so preview/resolution never crashes on unowned/gated overrides.
+			if fp.has("offense_prep"):
+				var chk_o: Dictionary = Talismans.validate_fight_prep(_db, c, _gd, {"situation": fp.situation, "offense_prep": fp.offense_prep}, has_sh)
+				if not bool(chk_o.get("ok", true)):
+					fp.erase("offense_prep")
+			if fp.has("defense_prep"):
+				var chk_d: Dictionary = Talismans.validate_fight_prep(_db, c, _gd, {"situation": fp.situation, "defense_prep": fp.defense_prep}, has_sh)
+				if not bool(chk_d.get("ok", true)):
+					fp.erase("defense_prep")
+	return fp
+
+
 ## The fight engine's combat check (ADR-0001 step 4; Event Engine Rule 17, AC-EV-29, AC-EV-31):
 ## compiles both sides via [method FighterCompiler.compile], applies Alarm Array situation step-up
-## when [code]ground_tags[/code] includes [code]"own_abode"[/code], passes [param ground_tags] and
+## when at own abode with active `canh_gioi_tran` (`CaveAbode.eff_level > 0`), passes [param ground_tags] and
 ## [param no_heal] to [FightRequest], and takes one draw from [param rng] (ADR-0002 decision 3).
 func fight_check(
 	c: Character,
@@ -479,7 +659,9 @@ func fight_check(
 	rng: RandomNumberGenerator,
 	situation: int = FightRequest.Situation.FORESEEN,
 	ground_tags: Array = [],
-	no_heal: bool = false
+	no_heal: bool = false,
+	fight_prep: Dictionary = {},
+	preset_override: Dictionary = {}
 ) -> Dictionary:
 	var sits: Dictionary = effective_situations(c, _db, situation, ground_tags, c.location_id)
 	last_fight_request = {
@@ -500,15 +682,32 @@ func fight_check(
 		typed_tags.append(StringName(str(tg)))
 	req.ground_tags = typed_tags
 	req.no_heal = no_heal
-	req.a = FighterCompiler.compile(c, _gd, _db, sheet, [], errors)
+	var fp_a: Dictionary = _compile_fight_prep_for(c, int(sits.a), {"fight_prep": fight_prep})
+	var fp_b: Dictionary = {"situation": situation_name(int(sits.b))}
+	req.a = FighterCompiler.compile(c, _gd, _db, sheet, [], errors, fp_a)
 	var enemy_sheet: StatSheet = _builds.sheet_of(enemy)
-	req.b = FighterCompiler.compile(enemy, _gd, _db, enemy_sheet, [], errors)   # with its Đạo Đồ
+	req.b = FighterCompiler.compile(enemy, _gd, _db, enemy_sheet, [], errors, fp_b)   # with its Đạo Đồ
 	if req.a == null or req.b == null:
 		return {"ran": false, "win": false, "line": "fight engine could not compile: %s" % "; ".join(errors)}
-	# Formations rules 1-12: each side's combat diagram compiles under that side's effective situation (AC-EV-31)
+	# Formations rules 1-12: each side's combat diagram compiles under that side's effective situation (AC-EV-31, AC-GL-15c)
 	var fuel_due: Array = []   # Formations rule 9: the lay fuel is paid only once the fight has run
-	last_diagram_lines = Diagrams.compile_for(_gd, _db, c, req.a, sheet, int(sits.a), -1, fuel_due) \
-		+ Diagrams.compile_for(_gd, _db, enemy, req.b, enemy_sheet, int(sits.b), -1, fuel_due)
+	var diag_a: Dictionary = Diagrams.compile_for_info(_gd, _db, c, req.a, sheet, int(sits.a), -1, fuel_due, preset_override)
+	var diag_b: Dictionary = Diagrams.compile_for_info(_gd, _db, enemy, req.b, enemy_sheet, int(sits.b), -1, fuel_due)
+	last_diagram_lines = Array(diag_a.lines) + Array(diag_b.lines)
+	last_fight_request["diagram_a"] = {
+		"id": str(diag_a.get("id", "")),
+		"applied": bool(diag_a.get("applied", false)),
+		"laid": bool(diag_a.get("laid", false)),
+		"share": float(diag_a.get("share", 1.0)),
+		"fuel": int(diag_a.get("fuel", 0)),
+	}
+	last_fight_request["diagram_b"] = {
+		"id": str(diag_b.get("id", "")),
+		"applied": bool(diag_b.get("applied", false)),
+		"laid": bool(diag_b.get("laid", false)),
+		"share": float(diag_b.get("share", 1.0)),
+		"fuel": int(diag_b.get("fuel", 0)),
+	}
 	var rated: bool = ratings != null and ratings.enabled() and enemy.id != "" and _db.has_record("people", enemy.id) \
 		and rating_clock.is_valid()
 	if rated:   # Power Rankings rule 13 / ADR-0003 decision 4: a rated pair fight takes a keyed seed, no session draw
@@ -547,33 +746,99 @@ func fight_check(
 	}
 
 
-## The fight engine's odds for [param c] against [param enemy] (the event card, ADR-0001 step 4).
-func fight_odds(c: Character, sheet: StatSheet, enemy: Character, situation: int = FightRequest.Situation.FORESEEN, ground_tags: Array = []) -> Dictionary:
+## The fight engine's keyed deterministic odds preview for [param c] against [param enemy]
+## (ADR-0001, ADR-0002, Guidance Layer Rule 5 / F3 / AC-GL-15 / W6).
+## Always pass [param raw_sit] (never stepped `sits.a`) so Alarm Array compiles Side A at `sits.a` while
+## keeping Enemy Side B strictly at `sits.b == raw_sit`. Optional [param opts] accepts
+## `{world_seed, season_idx, preset_override, prep_offense_id, prep_defense_id, phu_bao_armed, ...}`
+## (5-arg callers remain backward compatible). Performs 0 DB writes, 0 fuel burns, and 0 `session.rng` draws.
+func fight_odds(
+	c: Character,
+	sheet: StatSheet,
+	enemy: Character,
+	raw_sit: int = FightRequest.Situation.FORESEEN,
+	ground_tags: Array = [],
+	opts: Dictionary = {}
+) -> Dictionary:
 	var fe: Dictionary = _gd.combat().get("fight_engine", {})
 	if not bool(fe.get("enabled", false)):
 		return {"ran": false, "chance": 0.0, "samples": 0}
-	var a: FighterProfile = FighterCompiler.compile(c, _gd, _db, sheet)
-	var b: FighterProfile = FighterCompiler.compile(enemy, _gd, _db, _builds.sheet_of(enemy))
+	var sits: Dictionary = effective_situations(c, _db, raw_sit, ground_tags, c.location_id)
+	var sit_a: int = int(sits.a)
+	var sit_b: int = int(sits.b)
+	var fp_a: Dictionary = _compile_fight_prep_for(c, sit_a, opts)
+	var fp_b: Dictionary = {"situation": situation_name(sit_b)}
+	var a: FighterProfile = FighterCompiler.compile(c, _gd, _db, sheet, [], [], fp_a)
+	var enemy_sheet: StatSheet = _builds.sheet_of(enemy)
+	var b: FighterProfile = FighterCompiler.compile(enemy, _gd, _db, enemy_sheet, [], [], fp_b)
 	if a == null or b == null:
 		return {"ran": false, "chance": 0.0, "samples": 0}
-	var sits: Dictionary = effective_situations(c, _db, situation, ground_tags, c.location_id)
-	Diagrams.compile_for(_gd, _db, c, a, sheet, int(sits.a), -1, [])
-	Diagrams.compile_for(_gd, _db, enemy, b, _builds.sheet_of(enemy), int(sits.b), -1, [])
+	var pov: Dictionary = Dictionary(opts.get("preset_override", {})) if opts.get("preset_override", null) is Dictionary else {}
+	var diag_a: Dictionary = Diagrams.compile_for_info(_gd, _db, c, a, sheet, sit_a, -1, [], pov)
+	var diag_b: Dictionary = Diagrams.compile_for_info(_gd, _db, enemy, b, enemy_sheet, sit_b, -1, [])
 	if _service == null:
 		_service = CombatService.new(CombatConstants.from_game_data(_gd))
+	var world_seed: int = int(opts.get("world_seed", 0))
+	var season_idx: int = int(opts.get("season_idx", 0))
+	if not opts.has("world_seed") and not opts.has("season_idx") and rating_clock.is_valid():
+		var clk: Array = rating_clock.call()
+		if clk.size() >= 2:
+			world_seed = int(clk[0])
+			season_idx = int(clk[1])
+	var preset_key: String = build_preset_key(opts)
+	var seed_odds: int = RngUtils.stable_hash("odds:%d:%d:%s:%s:%d:%d:%s" % [world_seed, season_idx, c.id, enemy.id, sit_a, sit_b, preset_key])
 	var keyed := RandomNumberGenerator.new()
-	keyed.seed = RngUtils.stable_hash("odds:%s:%s" % [c.id, enemy.id])
-	var n: int = maxi(1, int(fe.get("odds_samples", 24)))
+	keyed.seed = seed_odds
+	var n: int = maxi(1, int(opts.get("samples", fe.get("odds_samples", 24))))
+	var typed_tags: Array[StringName] = []
+	for tg in ground_tags:
+		typed_tags.append(StringName(str(tg)))
 	var wins := 0
 	for i in n:
 		var req := FightRequest.new()
+		req.situation = sit_a as FightRequest.Situation
+		req.ground_tags = typed_tags
 		req.a = a
 		req.b = b
 		req.fight_seed = keyed.randi()
+		req.log_enabled = false
 		var r: FightResult = _service.resolve(req)
 		if r != null and r.win_code() == "A":
 			wins += 1
-	return {"ran": true, "chance": float(wins) / float(n), "samples": n}
+	var fmt: Dictionary = format_trial_odds(wins, n)
+	return {
+		"ran": true,
+		"chance": float(fmt.chance),
+		"ci_half_width": float(fmt.ci_half_width),
+		"ci_pct": int(fmt.ci_pct),
+		"wins": int(fmt.wins),
+		"samples": int(fmt.samples),
+		"wilson_floor_pct": int(fmt.wilson_floor_pct),
+		"wilson_ceil_pct": int(fmt.wilson_ceil_pct),
+		"display_pct": str(fmt.display_pct),
+		"tooltip_text": str(fmt.tooltip_text),
+		"display_key": "odds.foreseen.trial",
+		"sit_a": sit_a,
+		"sit_b": sit_b,
+		"alarm_stepped": bool(sits.alarm_stepped),
+		"preset_used": str(diag_a.get("id", "")),
+		"preset_a": {
+			"id": str(diag_a.get("id", "")),
+			"applied": bool(diag_a.get("applied", false)),
+			"laid": bool(diag_a.get("laid", false)),
+			"share": float(diag_a.get("share", 1.0)),
+			"fuel": int(diag_a.get("fuel", 0)),
+		},
+		"preset_b": {
+			"id": str(diag_b.get("id", "")),
+			"applied": bool(diag_b.get("applied", false)),
+			"laid": bool(diag_b.get("laid", false)),
+			"share": float(diag_b.get("share", 1.0)),
+			"fuel": int(diag_b.get("fuel", 0)),
+		},
+		"seed_odds": seed_odds,
+		"preset_key": preset_key,
+	}
 
 
 ## Resolves an NPC-capable event off-screen for [param npc_rec] (Rules 19-20, AC-EV-33..37).

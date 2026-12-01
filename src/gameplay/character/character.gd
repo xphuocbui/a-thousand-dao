@@ -41,9 +41,23 @@ var npc_traits: Dictionary = {}
 var tie_rows: Array = []
 ## NPC Relationships rule 6: the people the player met most recently, newest first (the player only).
 var met_list: Array = []
-## Formations rules 1-8: the Set combat diagram {id, level, placement: [art id per node], lay}; {} is the default line.
-## (An older save may hold the whole record under "record" instead of the id; both are read.)
-var diagram: Dictionary = {}
+## Formations rules 1-8: legacy/active Set combat diagram {id, level, placement: [art id per node], lay}; {} is the
+## default line. For player characters, assigning [member diagram] also syncs [member diagram_preset_foreseen] so
+## legacy fixtures and callers stay compatible with Q4b dual presets.
+var _diagram: Dictionary = {}
+var diagram: Dictionary:
+	get:
+		return _diagram
+	set(v):
+		_diagram = v
+		if is_player:
+			diagram_preset_foreseen = v
+## Guidance Layer Q4b (formations.md Rule 9, OQ #8): player's default active combat formation diagram preset for
+## FORESEEN fights ({id, level, placement, lay: bool}; {} is Plain Row). Additive under SAVE_VERSION = 3.
+var diagram_preset_foreseen: Dictionary = {}
+## Guidance Layer Q4b (formations.md Rule 9, OQ #8): player's default active combat formation diagram preset for
+## AMBUSH and BLIND fights ({id, level, placement, lay: false}; {} is Plain Row). Additive under SAVE_VERSION = 3.
+var diagram_preset_ambush: Dictionary = {}
 ## Formations rule 8: the diagrams this character knows, [{id, level}] (taught; crafting comes later). The default
 ## line is known to everyone and never listed.
 var known_diagrams: Array = []
@@ -314,7 +328,7 @@ func to_dict() -> Dictionary:
 	return {
 		"id": id, "name": name, "gender": gender, "age": age, "alive": alive,
 		"death_cause": death_cause, "is_player": is_player, "birth_mode": birth_mode,
-		"origin": origin, "archetype": archetype, "traits": traits.duplicate(), "npc_traits": npc_traits.duplicate(true), "tie_rows": tie_rows.duplicate(true), "met_list": met_list.duplicate(), "diagram": diagram.duplicate(true), "known_diagrams": known_diagrams.duplicate(true), "known_blueprints": known_blueprints.duplicate(), "known_talisman_patterns": Array(known_talisman_patterns).duplicate(), "sealing_job": normalize_sealing_job(sealing_job), "sealing_exhaustion_seasons": maxi(0, sealing_exhaustion_seasons), "is_beast": is_beast,
+		"origin": origin, "archetype": archetype, "traits": traits.duplicate(), "npc_traits": npc_traits.duplicate(true), "tie_rows": tie_rows.duplicate(true), "met_list": met_list.duplicate(), "diagram": _diagram.duplicate(true), "diagram_preset_foreseen": normalize_diagram_preset(diagram_preset_foreseen, false), "diagram_preset_ambush": normalize_diagram_preset(diagram_preset_ambush, true), "known_diagrams": known_diagrams.duplicate(true), "known_blueprints": known_blueprints.duplicate(), "known_talisman_patterns": Array(known_talisman_patterns).duplicate(), "sealing_job": normalize_sealing_job(sealing_job), "sealing_exhaustion_seasons": maxi(0, sealing_exhaustion_seasons), "is_beast": is_beast,
 		"thien_phu": thien_phu.duplicate(), "linh_can": linh_can.to_dict(),
 		"realm_index": realm_index, "stage": stage, "level": level, "level_peak": level_peak, "tu_vi": tu_vi,
 		"bare_attempts": bare_attempts, "failed_pills": failed_pills, "talisman_used": talisman_used,
@@ -345,6 +359,31 @@ func to_dict() -> Dictionary:
 		"ever_joined_sect": ever_joined_sect,
 		"player_milestones": normalize_player_milestones(player_milestones),
 	}
+
+
+## Deep-copies and normalizes a combat formation diagram preset (`{id, level, placement, lay}` or inline test
+## `record`), coercing JSON floats to `int` and forcing `lay: false` on ambush presets (`ADR-0011`, `AC-GL-16`).
+static func normalize_diagram_preset(raw: Variant, force_no_lay: bool = false) -> Dictionary:
+	if not (raw is Dictionary):
+		return {}
+	var src: Dictionary = raw as Dictionary
+	if src.is_empty():
+		return {}
+	var has_rec: bool = src.has("record") and src["record"] is Dictionary and not (src["record"] as Dictionary).is_empty()
+	var did: String = _as_str(src, "id", "")
+	if did == "" and not has_rec:
+		return {}
+	var out: Dictionary = src.duplicate(true)
+	if did != "":
+		out["id"] = did
+	out["level"] = maxi(1, _as_int(src, "level", 1))
+	var raw_pl: Array = _as_arr(src, "placement", [])
+	var clean_pl: Array = []
+	for p_item in raw_pl:
+		clean_pl.append(str(p_item) if p_item != null else "")
+	out["placement"] = clean_pl
+	out["lay"] = false if force_no_lay else _as_bool(src, "lay", true)
+	return out
 
 
 ## Deep-copies and normalizes [member breakthrough_ages] (`int realm_index -> float age`), converting
@@ -504,7 +543,7 @@ static func validate_dict(d: Variant) -> String:
 	var data: Dictionary = d
 	if data.has("alive") and not (data["alive"] is bool):
 		return "Character 'alive' must be a bool."
-	for k in ["npc_traits", "diagram", "thien_phu", "linh_can", "cap_used", "fight_meters",
+	for k in ["npc_traits", "diagram", "diagram_preset_foreseen", "diagram_preset_ambush", "thien_phu", "linh_can", "cap_used", "fight_meters",
 			"techniques", "equip_slots", "skills", "pill_uses", "bt_fate", "formations", "interaction_flags", "slotted_phu_bao",
 			"breakthrough_ages", "player_milestones"]:
 		if data.has(k) and not (data[k] is Dictionary):
@@ -613,11 +652,21 @@ static func from_dict(d: Dictionary) -> Character:
 	c.npc_traits = _as_dict(d, "npc_traits").duplicate(true)
 	c.tie_rows = _as_arr(d, "tie_rows").duplicate(true)
 	c.met_list = _as_arr(d, "met_list").duplicate(true)
-	c.diagram = _as_dict(d, "diagram").duplicate(true)
-	if c.diagram.has("level"):
-		c.diagram["level"] = _as_int(c.diagram, "level", 1)
-	if c.diagram.has("lay"):
-		c.diagram["lay"] = _as_bool(c.diagram, "lay", false)
+	c._diagram = _as_dict(d, "diagram").duplicate(true)
+	if c._diagram.has("level"):
+		c._diagram["level"] = _as_int(c._diagram, "level", 1)
+	if c._diagram.has("lay"):
+		c._diagram["lay"] = _as_bool(c._diagram, "lay", false)
+	if d.has("diagram_preset_foreseen"):
+		c.diagram_preset_foreseen = normalize_diagram_preset(d.get("diagram_preset_foreseen", {}), false)
+	else:
+		# Legacy single-c.diagram save migration under SAVE_VERSION = 3 (AC-GL-16): seed foreseen preset from c.diagram.
+		c.diagram_preset_foreseen = normalize_diagram_preset(c._diagram, false)
+	if d.has("diagram_preset_ambush"):
+		c.diagram_preset_ambush = normalize_diagram_preset(d.get("diagram_preset_ambush", {}), true)
+	else:
+		# Legacy single-c.diagram save migration under SAVE_VERSION = 3 (AC-GL-16): seed ambush preset with lay = false.
+		c.diagram_preset_ambush = normalize_diagram_preset(c._diagram, true)
 	c.known_diagrams = _as_arr(d, "known_diagrams").duplicate(true)
 	for kd in c.known_diagrams:
 		if kd is Dictionary and (kd as Dictionary).has("level"):

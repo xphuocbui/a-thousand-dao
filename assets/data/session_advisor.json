@@ -14,5 +14,10 @@
     "label_max_chars": 70
   },
   "beast_loyalty_warning": 40,
-  "invest_affordability_mult": 2
+  "invest_affordability_mult": 2,
+  "combat_preview": {
+    "ambush_elo_shift": -120.0,
+    "blind_elo_shift": -200.0,
+    "combat_bands": [0.15, 0.38, 0.62, 0.85]
+  }
 }

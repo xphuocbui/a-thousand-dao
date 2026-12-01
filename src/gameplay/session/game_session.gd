@@ -3368,6 +3368,7 @@ func set_fight_prep_talisman(params: Dictionary) -> Dictionary:
 	if clear_slot:
 		_fight_prep_talismans[slot_kind] = {}
 		tribulation_prep[slot_kind] = {}
+		_bump_state_revision()
 		_emit_event("fight_prep_updated", {"slot": slot_kind, "armed": false})
 		return {"ok": true, "code": "", "reason": "", "prep": _fight_prep_talismans.duplicate(true), "events": _events.slice(ev_start).duplicate(true), "lines": ["Cleared %s." % slot_kind]}
 	if tier_val < 0:
@@ -3383,6 +3384,7 @@ func set_fight_prep_talisman(params: Dictionary) -> Dictionary:
 	var entry := {"template": tpl_id, "tier": tier_val, "item_id": item_id}
 	_fight_prep_talismans[slot_kind] = entry
 	tribulation_prep[slot_kind] = entry.duplicate(true)
+	_bump_state_revision()
 	_emit_event("fight_prep_updated", {"slot": slot_kind, "template_id": tpl_id, "tier": tier_val, "armed": true})
 	return {"ok": true, "code": "", "reason": "", "prep": _fight_prep_talismans.duplicate(true), "events": _events.slice(ev_start).duplicate(true), "lines": ["Armed %s (T%d) for Fight Preparation." % [tpl_id, tier_val]]}
 
@@ -3412,6 +3414,7 @@ func set_phu_bao_safety_latch(armed_or_params: Variant) -> Dictionary:
 			return {"ok": false, "code": "no_charges", "reason": "slotted Phù Bảo has 0 charges remaining", "events": [], "lines": ["Slotted Phù Bảo has no charges left."]}
 	_fight_prep_talismans["phu_bao_armed"] = armed
 	tribulation_prep["phu_bao_armed"] = armed
+	_bump_state_revision()
 	_emit_event("fight_prep_updated", {"field": "phu_bao_armed", "armed": armed})
 	return {"ok": true, "code": "", "reason": "", "armed": armed, "events": _events.slice(ev_start).duplicate(true), "lines": ["Phù Bảo Safety Latch set to %s." % ("ARMED" if armed else "SAFE")]}
 
@@ -6497,7 +6500,7 @@ func set_slot(slot: String, index: int, key: String, confirm: bool = false) -> D
 # --- Formations Part I: the player's combat diagram (design/gdd/formations.md rules 1-12) ------------------------
 
 ## Rule 8 (user 2026-11-24: taught only, one at the start): the player knows the catalogue's starter diagram and has
-## it set, the arts placed by fit (F4).
+## it set in both Foreseen (`lay: true`) and Ambush (`lay: false`) presets, arts placed by fit (F4, Q4b AC-GL-16).
 func _teach_starter_diagram() -> void:
 	var sid: String = str(Diagrams.cfg(gd).get("starter", ""))
 	var rec: Dictionary = Diagrams.record_of(gd, sid)
@@ -6505,8 +6508,12 @@ func _teach_starter_diagram() -> void:
 		return
 	if not player.known_diagrams.any(func(k): return str(k.id) == sid):
 		player.known_diagrams.append({"id": sid, "level": 1})
-	if player.diagram.is_empty():
-		player.diagram = {"id": sid, "level": 1, "placement": Diagrams.place(rec, _diagram_pool(), 1).placement, "lay": true}
+	var starter_pl: Array = Diagrams.place(rec, _diagram_pool(), 1).placement
+	if player.diagram_preset_foreseen.is_empty() and player.diagram.is_empty():
+		player.diagram_preset_foreseen = {"id": sid, "level": 1, "placement": starter_pl.duplicate(), "lay": true}
+		player.diagram = player.diagram_preset_foreseen.duplicate(true)
+	if player.diagram_preset_ambush.is_empty():
+		player.diagram_preset_ambush = {"id": sid, "level": 1, "placement": starter_pl.duplicate(), "lay": false}
 
 
 ## The arts a diagram's nodes can hold: the player's compiled art pool, [{id, tags}] in slot order.
@@ -6515,18 +6522,35 @@ func _diagram_pool() -> Array:
 	return [] if prof == null else prof.arts.map(func(a): return {"id": str(a.id), "tags": Array(a.tags_s)})
 
 
-## Rules 2-4: sets the known diagram [param id] as the loadout ("" for the default line, the Plain Row), keeping its
-## level and placing the arts by fit. Refused while an event waits, for an unknown id, or when its open nodes pass the
-## art slots or its reservation the cap (rule 3, rule 9a). {ok, lines}.
+## Rules 2-4: sets the known diagram [param id] as the Foreseen combat diagram loadout ("" for Plain Row), keeping its
+## level and placing the arts by fit. Backward-compatible alias for `set_diagram_preset("foreseen", id)`.
 ## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
 func set_diagram(id: String) -> Dictionary:
+	return set_diagram_preset("foreseen", id)
+
+
+## Q4b (guidance-layer.md Rule 6, formations.md Rule 9 / OQ #8, AC-GL-16): sets the player's `"foreseen"` or
+## `"ambush"` combat formation diagram preset to known diagram [param id] ("" clears to Plain Row).
+## `"ambush"` presets always force `lay = false`; updating `"foreseen"` syncs `player.diagram` and invalidates
+## `RatingService.build_sig(p)` to trigger re-rating.
+## Action. Returns {ok, preset, lines, ...}; a frontend calls it through run() (ADR-0006).
+func set_diagram_preset(slot: String, id: String, lay_opt: Variant = null) -> Dictionary:
 	var g: Dictionary = _guard(false)
 	if not g.ok:
 		return g
+	var norm_slot: String = slot.strip_edges().to_lower()
+	if norm_slot != "foreseen" and norm_slot != "ambush":
+		return {"ok": false, "lines": ["Preset slot must be 'foreseen' or 'ambush'."]}
 	if id == "":
-		player.diagram = {}
-		_sync_and_rate()
-		return {"ok": true, "lines": ["The Plain Row: your arts in plain slots."]}
+		if norm_slot == "foreseen":
+			player.diagram_preset_foreseen = {}
+			player.diagram = {}
+			_sync_and_rate()
+		else:
+			player.diagram_preset_ambush = {}
+			sync_player()
+			_bump_state_revision()
+		return {"ok": true, "preset": norm_slot, "lines": ["The Plain Row: your arts in plain slots."]}
 	var known: Array = player.known_diagrams.filter(func(k): return str(k.id) == id)
 	var rec: Dictionary = Diagrams.record_of(gd, id)
 	if known.is_empty() or rec.is_empty():
@@ -6535,11 +6559,18 @@ func set_diagram(id: String) -> Dictionary:
 	var check: Dictionary = diagram_check(rec, level)
 	if not bool(check.ok):
 		return {"ok": false, "lines": [str(check.reason)]}
-	var lay: bool = bool(player.diagram.get("lay", true))
-	player.diagram = {"id": id, "level": level, "placement": Diagrams.place(rec, _diagram_pool(), Diagrams.level_eff(gd, level,
-		player.skill_level("tran_phap"), player.has_capability(15), int(rec.get("max_level", 99)))).placement, "lay": lay}
-	_sync_and_rate()
-	return {"ok": true, "lines": ["%s set as your formation." % str(rec.get("name", id))]}
+	var l_eff: int = Diagrams.level_eff(gd, level, player.skill_level("tran_phap"), player.has_capability(15), int(rec.get("max_level", 99)))
+	var pl: Array = Diagrams.place(rec, _diagram_pool(), l_eff).placement
+	if norm_slot == "foreseen":
+		var lay: bool = bool(lay_opt) if lay_opt != null else bool(player.diagram_preset_foreseen.get("lay", player.diagram.get("lay", true)))
+		player.diagram_preset_foreseen = {"id": id, "level": level, "placement": pl, "lay": lay}
+		player.diagram = player.diagram_preset_foreseen.duplicate(true)
+		_sync_and_rate()
+	else:
+		player.diagram_preset_ambush = {"id": id, "level": level, "placement": pl, "lay": false}
+		sync_player()
+		_bump_state_revision()
+	return {"ok": true, "preset": norm_slot, "lines": ["%s set as your %s formation." % [str(rec.get("name", id)), norm_slot]]}
 
 
 ## Rule 8: the player learns the catalogue's diagram [param id] at level 1 (taught: by a sect, a manual; the screenshot
@@ -6598,8 +6629,13 @@ func raise_diagram(id: String) -> Dictionary:
 	for k in player.known_diagrams:
 		if str(k.id) == id:
 			k["level"] = int(chk.target)
-	if str(player.diagram.get("id", "")) == id:
+	if str(player.diagram_preset_foreseen.get("id", "")) == id:
+		player.diagram_preset_foreseen["level"] = int(chk.target)
+		player.diagram = player.diagram_preset_foreseen.duplicate(true)
+	elif str(player.diagram.get("id", "")) == id:
 		player.diagram["level"] = int(chk.target)
+	if str(player.diagram_preset_ambush.get("id", "")) == id:
+		player.diagram_preset_ambush["level"] = int(chk.target)
 	_sync_and_rate()
 	var rec: Dictionary = Diagrams.record_of(gd, id)
 	return {"ok": true, "lines": ["%s raised to level %d (%d linh thạch)." % [str(rec.get("name", id)), int(chk.target), int(chk.cost)]]}
@@ -6659,25 +6695,31 @@ func diagram_check(rec: Dictionary, level: int) -> Dictionary:
 	return Diagrams.can_set(rec, slots, 0.0 if prof == null else prof.reserved, sh.total("reserve_eff_pct"), k.reserve_cap, l_eff)
 
 
-## Rule 4: puts art [param art_id] in node [param node] (1-based) of the Set diagram ("" empties it); an art already in
-## another node moves here (each art sits in one node). Refused for a closed node or an art the player does not have.
+## Rule 4: puts art [param art_id] in node [param node] (1-based) of the active diagram preset (`"foreseen"` by
+## default, or `"ambush"`; "" empties it); an art already in another node moves here (each art sits in one node).
 ## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
-func place_diagram_art(node: int, art_id: String) -> Dictionary:
+func place_diagram_art(node: int, art_id: String, preset: String = "foreseen") -> Dictionary:
 	var g: Dictionary = _guard(false)
 	if not g.ok:
 		return g
-	var rec: Dictionary = Diagrams.record_of(gd, str(player.diagram.get("id", "")))
+	var norm_slot: String = preset.strip_edges().to_lower()
+	if norm_slot != "foreseen" and norm_slot != "ambush":
+		return {"ok": false, "lines": ["Preset slot must be 'foreseen' or 'ambush'."]}
+	var target_d: Dictionary = player.diagram_preset_foreseen if norm_slot == "foreseen" else player.diagram_preset_ambush
+	if target_d.is_empty() and norm_slot == "foreseen" and not player.diagram.is_empty():
+		target_d = player.diagram
+	var rec: Dictionary = Diagrams.record_of(gd, str(target_d.get("id", "")))
 	if rec.is_empty():
 		return {"ok": false, "lines": ["No formation is set: the Plain Row has no nodes."]}
 	var nodes: Array = rec.get("nodes", [])
 	if node < 1 or node > nodes.size():
 		return {"ok": false, "lines": ["No such node."]}
-	var level: int = Diagrams.level_eff(gd, int(player.diagram.get("level", 1)), player.skill_level("tran_phap"), player.has_capability(15), int(rec.get("max_level", 99)))
+	var level: int = Diagrams.level_eff(gd, int(target_d.get("level", 1)), player.skill_level("tran_phap"), player.has_capability(15), int(rec.get("max_level", 99)))
 	if not Diagrams.is_open(nodes[node - 1], level):
 		return {"ok": false, "lines": ["That node opens at level %d." % int(nodes[node - 1].get("unlock", 1))]}
 	if art_id != "" and not _diagram_pool().any(func(a): return str(a.id) == art_id):
 		return {"ok": false, "lines": ["You have no such art in your slots."]}
-	var pl: Array = Array(player.diagram.get("placement", [])).duplicate()
+	var pl: Array = Array(target_d.get("placement", [])).duplicate()
 	pl.resize(nodes.size())
 	for i in pl.size():
 		if pl[i] == null:
@@ -6685,22 +6727,57 @@ func place_diagram_art(node: int, art_id: String) -> Dictionary:
 		if art_id != "" and str(pl[i]) == art_id:
 			pl[i] = ""
 	pl[node - 1] = art_id
-	player.diagram["placement"] = pl
-	_sync_and_rate()
-	return {"ok": true, "lines": ["Node %d: %s." % [node, art_id if art_id != "" else "empty"]]}
+	if norm_slot == "foreseen":
+		player.diagram_preset_foreseen = target_d.duplicate(true)
+		player.diagram_preset_foreseen["placement"] = pl
+		player.diagram = player.diagram_preset_foreseen.duplicate(true)
+		_sync_and_rate()
+	else:
+		player.diagram_preset_ambush = target_d.duplicate(true)
+		player.diagram_preset_ambush["placement"] = pl
+		player.diagram_preset_ambush["lay"] = false
+		sync_player()
+		_bump_state_revision()
+	return {"ok": true, "preset": norm_slot, "lines": ["Node %d: %s." % [node, art_id if art_id != "" else "empty"]]}
 
 
-## Rule 9: whether the player lays the Set diagram (burns fuel) in a foreseen fight, or always carries it.
+## Q4b convenience action to place an art in node [param node] of either `"foreseen"` or `"ambush"` preset.
+## Action. Returns {ok, preset, lines, ...}; a frontend calls it through run() (ADR-0006).
+func place_diagram_preset_art(slot: String, node: int, art_id: String) -> Dictionary:
+	return place_diagram_art(node, art_id, slot)
+
+
+## Rule 9: whether the player lays the Foreseen diagram preset (burns fuel) in a foreseen fight, or always carries it.
 ## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
 func set_diagram_lay(on: bool) -> Dictionary:
 	var g: Dictionary = _guard(false)
 	if not g.ok:
 		return g
-	if player.diagram.is_empty():
+	var target_d: Dictionary = player.diagram_preset_foreseen if not player.diagram_preset_foreseen.is_empty() else player.diagram
+	if target_d.is_empty():
 		return {"ok": false, "lines": ["No formation is set."]}
-	player.diagram["lay"] = on
+	player.diagram_preset_foreseen = target_d.duplicate(true)
+	player.diagram_preset_foreseen["lay"] = on
+	player.diagram = player.diagram_preset_foreseen.duplicate(true)
 	_sync_and_rate()
 	return {"ok": true, "lines": ["Lay in foreseen fights: %s." % ("on" if on else "off (carried at 70 %)")]}
+
+
+## Q4b action to update the lay toggle for `"foreseen"` (`"ambush"` is always carried, `lay: false`).
+## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
+func set_diagram_preset_lay(slot: String, on: bool) -> Dictionary:
+	var norm_slot: String = slot.strip_edges().to_lower()
+	if norm_slot == "ambush":
+		if on:
+			return {"ok": false, "lines": ["Ambush/Blind preset is always carried (lay: false)."]}
+		if not player.diagram_preset_ambush.is_empty():
+			player.diagram_preset_ambush["lay"] = false
+			sync_player()
+			_bump_state_revision()
+		return {"ok": true, "lines": ["Ambush/Blind preset stays carried (lay: false)."]}
+	if norm_slot != "foreseen":
+		return {"ok": false, "lines": ["Preset slot must be 'foreseen' or 'ambush'."]}
+	return set_diagram_lay(on)
 
 
 ## Local spiritual qi: the place's density plus density_bonus, the same sum the rate uses.
@@ -7478,6 +7555,7 @@ func commit_barter(
 
 ## Consigns one unit (`qty == 1` split) of an owned Tier-2 treasure to an announced Periodic Auction
 ## (0 seasons, Look-only locked via `_guard_mutating`; market.md Rule 10 Ch. 2C, AC-MK-13d).
+## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
 func consign_auction_item(
 	auction_id: String,
 	item_id: String,
@@ -7500,6 +7578,7 @@ func consign_auction_item(
 
 
 ## Cancels a pending player consignment before the Auction opens (`0` penalty, refunds deposit; 0 seasons).
+## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
 func cancel_auction_consignment(auction_id: String, item_id: String) -> Dictionary:
 	var g: Dictionary = _guard_mutating()
 	if not g.ok:
@@ -7514,6 +7593,7 @@ func cancel_auction_consignment(auction_id: String, item_id: String) -> Dictiona
 
 
 ## Enters an `"open"` Periodic Auction at the player's current settlement in `0` seasons (AC-MK-13e).
+## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
 func auction_enter(auction_id: String) -> Dictionary:
 	var g: Dictionary = _guard_mutating()
 	if not g.ok:
@@ -7528,6 +7608,7 @@ func auction_enter(auction_id: String) -> Dictionary:
 
 
 ## Submits a turn-stepped English bid in an attended `"open"` Auction (0 seasons; market.md F8, AC-MK-13d).
+## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
 func auction_bid(auction_id: String, bid_amount: int) -> Dictionary:
 	var g: Dictionary = _guard_mutating()
 	if not g.ok:
@@ -7550,6 +7631,7 @@ func auction_bid(auction_id: String, bid_amount: int) -> Dictionary:
 
 
 ## Passes on the active lot (or advances a Consignor Spectator lot) in an attended Auction (0 seasons).
+## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
 func auction_pass(auction_id: String) -> Dictionary:
 	var g: Dictionary = _guard_mutating()
 	if not g.ok:
@@ -7570,6 +7652,7 @@ func auction_pass(auction_id: String) -> Dictionary:
 
 ## Leaves an attended `"open"` Auction early (`Back to map`), clearing remaining lots immediately via
 ## `MoneyLedger.new(db, player)` (0 seasons; AC-MK-13e).
+## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
 func auction_leave(auction_id: String) -> Dictionary:
 	var g: Dictionary = _guard_mutating()
 	if not g.ok:
@@ -7589,6 +7672,7 @@ func auction_leave(auction_id: String) -> Dictionary:
 
 ## Collects items from the non-decaying Place Claim Box (`"claim:<place_id>:<player_id>"`) in `0` seasons
 ## (allowed even when market is Embargoed/Closed; enforces `AC-TG-45` carry capacity; AC-MK-13e).
+## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
 func collect_claim_box(place_id: String = "", item_ids: Array = []) -> Dictionary:
 	var g: Dictionary = _guard_mutating()
 	if not g.ok:
@@ -7747,6 +7831,7 @@ func choose(index: int) -> Dictionary:
 			"map_knowledge": knowledge,
 			"emit_fight_end_hook": emit_fe,
 			"event_talisman_toggles": ev_toggles,
+			"fight_prep": _fight_prep_talismans.duplicate(true),
 		})
 		story = narrator.narrate(event, index, result)
 		var log_id: String = str(result.get("event_log_id", ""))
@@ -7759,7 +7844,10 @@ func choose(index: int) -> Dictionary:
 					ev_data["source"] = pending_meta.get("source", "")
 				ev_log["data"] = ev_data
 	else:
-		result = resolver.resolve(player, sh, rng, event, index, {"event_talisman_toggles": ev_toggles})
+		result = resolver.resolve(player, sh, rng, event, index, {
+			"event_talisman_toggles": ev_toggles,
+			"fight_prep": _fight_prep_talismans.duplicate(true),
+		})
 		story = narrator.narrate(event, index, result)
 		var people: Array = [player.id]
 		if str(event.get("npc_id", "")) != "":
@@ -8643,6 +8731,47 @@ func uncover_history(event_id: String) -> Dictionary:
 	return {"ok": true, "lines": ["Recorded chronicle entry %s in the Codex." % event_id]}
 
 
+## Precomputes combat choice previews for [member pending_event] into ephemeral non-serialized [member _read_cache]
+## (Q4a, AC-GL-15a, AC-GL-30f). Runs off the main thread inside the turn's [BackgroundCall] job when an event
+## activates (Foreseen: `24` keyed trials; Ambush/Blind: `0` trials, O(1) qualitative band). Leaves `to_dict()`
+## and `rng.state` bitwise identical.
+## Read-only. Never changes the world (ADR-0006 decision 1).
+func precompute_pending_event_previews(preset_override: Dictionary = {}) -> Dictionary:
+	var out: Dictionary = {}
+	if pending_event.is_empty() or player == null or gd == null or db == null or life_over:
+		return out
+	var choices: Array = Array(pending_event.get("choices", []))
+	for i in choices.size():
+		if not (choices[i] is Dictionary):
+			continue
+		var ch: Dictionary = choices[i] as Dictionary
+		var chk: Dictionary = Dictionary(ch.get("check", {}))
+		if str(chk.get("type", "none")) != "combat":
+			continue
+		out[i] = Advisor.event_choice_preview(self, pending_event, i, preset_override)
+	return out
+
+
+## Returns a read-only [Callable] for [BackgroundCall.start] that computes and caches [method Advisor.event_choice_preview]
+## for pending event choice [param index] with temporary Fight Preparation [param preset_override] off the main thread
+## (ADR-0006, Q4a, AC-GL-30e,f).
+## Read-only. Never changes the world (ADR-0006 decision 1).
+func preview_event_choice_job(index: int, preset_override: Dictionary = {}) -> Callable:
+	var ev_copy: Dictionary = pending_event.duplicate(true)
+	var ov_copy: Dictionary = preset_override.duplicate(true)
+	return func() -> Dictionary:
+		return Advisor.event_choice_preview(self, ev_copy, index, ov_copy)
+
+
+## Returns a read-only [Callable] for [BackgroundCall.start] that precomputes all combat choice previews on
+## [member pending_event] with optional [param preset_override] off the main thread (ADR-0006, Q4a, AC-GL-30f).
+## Read-only. Never changes the world (ADR-0006 decision 1).
+func precompute_pending_event_previews_job(preset_override: Dictionary = {}) -> Callable:
+	var ov_copy: Dictionary = preset_override.duplicate(true)
+	return func() -> Dictionary:
+		return precompute_pending_event_previews(ov_copy)
+
+
 ## Job. Runs [param action] (a bound action method of this session, e.g. [code]session.cultivate.bind(1)[/code]) and
 ## returns its result with [code]events[/code]: what happened during it that a frontend reacts to
 ## ([code]{kind: "breakthrough", realm_index}[/code], [code]{kind: "life_ended", summary}[/code]). A shipped frontend
@@ -8661,6 +8790,8 @@ func run(action: Callable) -> Dictionary:
 	out["events"] = _events.duplicate(true)
 	_events = []
 	_bump_state_revision()
+	if has_pending_event() and not life_over:
+		precompute_pending_event_previews()
 	return out
 
 

@@ -1,7 +1,7 @@
 # Story 003: Q4a Foreseen vs. Ambush/Blind Fight Odds (`W6`) & Q4b Dual Combat Formation Diagram Presets
 
 > **Epic**: Guidance Layer & Đạo Đồ Polish (Tầng Chỉ Dẫn & Đạo Đồ)
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Feature
 > **Type**: Integration
 > **Estimate**: L
@@ -32,9 +32,9 @@
 
 *From GDD `design/gdd/guidance-layer.md` (Phase B2 — `AC-GL-15`, `AC-GL-16`, `AC-GL-30`, `W6`):*
 
-- [ ] **Foreseen `24`-Trial Off-Thread Odds, `raw_sit` Alarm Array Parity & `W6` `fight_odds(..., opts)` (`AC-GL-15a,c`, `AC-GL-30e,f`, `W6`)**: Extend `EventResolver.fight_odds(c, sheet, enemy, raw_sit = FightRequest.Situation.FORESEEN, ground_tags = [], opts = {})` (preserving 5-arg backward compatibility) so `opts` accepts `{world_seed, season_idx, preset_override, prep_offense_id, prep_defense_id, phu_bao_armed}` (**`W6`**); `Advisor.event_choice_preview()` passes **`raw_sit`** (never stepped `sits.a`) into `fight_odds()` so an active Alarm Array (`canh_gioi_tran` at home, `CaveAbode.eff_level > 0`) compiles Player Side A at `sits.a == FORESEEN` (`alarm_stepped == true`) while keeping Enemy Side B compiled strictly at `sits.b == raw_sit` (`AMBUSH` `0.7×` carried diagram); runs `odds_samples = 24` keyed deterministic trial fights (`seed_odds` keyed on `world_seed`, `season_idx`, `c.id`, `enemy.id`, `sits.a`, `sits.b`, and `preset_key` / `opts`, leaving `session.rng.state` untouched) off the main thread via `BackgroundCall` (precomputed on event activation inside the turn job or dispatched when temporary Fight Preparation overrides change `preset_hash`), caches deep copies in `GameSession._read_cache` keyed by `(state_revision, choice_key, preset_hash)`, and returns `mode == "trial_fights"`, `chance`, `ci_half_width` (`1.96 * sqrt(p*(1-p)/N)` clamped `[0, 0.50]`), `wins`, `samples: 24`, Wilson continuity bounds (`<4%`/`>96%` at `N = 24`), `sit_a`, `sit_b`, `alarm_stepped`, and `preset_used`.
-- [ ] **Ambush/Blind Qualitative `#44` Rating Bands & Non-Spoiler `W6` Enemy Talisman Caution (`AC-GL-15b`, `W6`)**: When effective `sits.a in {AMBUSH, BLIND}` (or when `combat_rules.json:fight_engine.enabled == false`), `Advisor.event_choice_preview()` executes **`0` trial fights** (`0` `WorldDB` writes, `0` `session.rng` draws), peeks stored `#44` ratings via `RatingService.peek_person` (calibrated `combat_rankings.json:anchors[realm]` fallback if unrated), applies `session_advisor.json:combat_preview.ambush_elo_shift (-120)` / `blind_elo_shift (-200)` and `combat_bands [0.15, 0.38, 0.62, 0.85]` into `overwhelming / favored / even / risky / deadly` with player-facing `chance == -1.0` (never exposing `%` text), AND emits a non-spoiler qualitative caution payload (`enemy_talisman_caution: bool`, `enemy_caution_key: String`, **`W6`**) whenever the enemy carries a known *Phù Bảo* or `talisman_pouch` without disclosing exact charges or trial win rates.
-- [ ] **Q4b Dual Foreseen vs. Ambush/Blind Formation Diagram Presets, Save Migration, `panel_payload` & Preset Alerts (`AC-GL-16`)**: `Character` persists `diagram_preset_foreseen` (`{id, level, placement, lay: bool}`) and `diagram_preset_ambush` (`{id, level, placement, lay: false}`) additively under `SAVE_VERSION = 3` (migrating legacy single-`c.diagram` saves into both slots with `lay: false` on ambush) plus `GameSession` actions to update either preset; `Diagrams.compile_for` selects `diagram_preset_foreseen` for `FORESEEN` and `diagram_preset_ambush` for `AMBUSH`/`BLIND` (or `diagram_preset_foreseen` laid at `100%` if affordable whenever the holder has `diagram_always` per `formations.md` Rule 9, falling back safely to the `#17` default line on empty/sold/over-slot/over-`reserve_cap` presets); `Diagrams.panel_payload()` and `RatingService.build_sig(p)` read `diagram_preset_foreseen` for the player (`c.diagram` for NPCs) so editing it invalidates `build_sig(p)` and triggers re-rating; and `Advisor` emits `formation_preset_unset`, `formation_preset_invalid`, and `formation_preset_fuel_short` alerts cleanly.
+- [x] **Foreseen `24`-Trial Off-Thread Odds, `raw_sit` Alarm Array Parity & `W6` `fight_odds(..., opts)` (`AC-GL-15a,c`, `AC-GL-30e,f`, `W6`)**: Extend `EventResolver.fight_odds(c, sheet, enemy, raw_sit = FightRequest.Situation.FORESEEN, ground_tags = [], opts = {})` (preserving 5-arg backward compatibility) so `opts` accepts `{world_seed, season_idx, preset_override, prep_offense_id, prep_defense_id, phu_bao_armed}` (**`W6`**); `Advisor.event_choice_preview()` passes **`raw_sit`** (never stepped `sits.a`) into `fight_odds()` so an active Alarm Array (`canh_gioi_tran` at home, `CaveAbode.eff_level > 0`) compiles Player Side A at `sits.a == FORESEEN` (`alarm_stepped == true`) while keeping Enemy Side B compiled strictly at `sits.b == raw_sit` (`AMBUSH` `0.7×` carried diagram); runs `odds_samples = 24` keyed deterministic trial fights (`seed_odds` keyed on `world_seed`, `season_idx`, `c.id`, `enemy.id`, `sits.a`, `sits.b`, and `preset_key` / `opts`, leaving `session.rng.state` untouched) off the main thread via `BackgroundCall` (precomputed on event activation inside the turn job or dispatched when temporary Fight Preparation overrides change `preset_hash`), caches deep copies in `GameSession._read_cache` keyed by `(state_revision, choice_key, preset_hash)`, and returns `mode == "trial_fights"`, `chance`, `ci_half_width` (`1.96 * sqrt(p*(1-p)/N)` clamped `[0, 0.50]`), `wins`, `samples: 24`, Wilson continuity bounds (`<4%`/`>96%` at `N = 24`), `sit_a`, `sit_b`, `alarm_stepped`, and `preset_used`.
+- [x] **Ambush/Blind Qualitative `#44` Rating Bands & Non-Spoiler `W6` Enemy Talisman Caution (`AC-GL-15b`, `W6`)**: When effective `sits.a in {AMBUSH, BLIND}` (or when `combat_rules.json:fight_engine.enabled == false`), `Advisor.event_choice_preview()` executes **`0` trial fights** (`0` `WorldDB` writes, `0` `session.rng` draws), peeks stored `#44` ratings via `RatingService.peek_person` (calibrated `combat_rankings.json:anchors[realm]` fallback if unrated), applies `session_advisor.json:combat_preview.ambush_elo_shift (-120)` / `blind_elo_shift (-200)` and `combat_bands [0.15, 0.38, 0.62, 0.85]` into `overwhelming / favored / even / risky / deadly` with player-facing `chance == -1.0` (never exposing `%` text), AND emits a non-spoiler qualitative caution payload (`enemy_talisman_caution: bool`, `enemy_caution_key: String`, **`W6`**) whenever the enemy carries a known *Phù Bảo* or `talisman_pouch` without disclosing exact charges or trial win rates.
+- [x] **Q4b Dual Foreseen vs. Ambush/Blind Formation Diagram Presets, Save Migration, `panel_payload` & Preset Alerts (`AC-GL-16`)**: `Character` persists `diagram_preset_foreseen` (`{id, level, placement, lay: bool}`) and `diagram_preset_ambush` (`{id, level, placement, lay: false}`) additively under `SAVE_VERSION = 3` (migrating legacy single-`c.diagram` saves into both slots with `lay: false` on ambush) plus `GameSession` actions to update either preset; `Diagrams.compile_for` selects `diagram_preset_foreseen` for `FORESEEN` and `diagram_preset_ambush` for `AMBUSH`/`BLIND` (or `diagram_preset_foreseen` laid at `100%` if affordable whenever the holder has `diagram_always` per `formations.md` Rule 9, falling back safely to the `#17` default line on empty/sold/over-slot/over-`reserve_cap` presets); `Diagrams.panel_payload()` and `RatingService.build_sig(p)` read `diagram_preset_foreseen` for the player (`c.diagram` for NPCs) so editing it invalidates `build_sig(p)` and triggers re-rating; and `Advisor` emits `formation_preset_unset`, `formation_preset_invalid`, and `formation_preset_fuel_short` alerts cleanly.
 
 ---
 
@@ -70,7 +70,7 @@
 - `src/gameplay/session/game_session.gd`
 - `src/gameplay/character/character.gd`
 - `src/gameplay/crafting/diagrams.gd`
-- `src/gameplay/ranking/rating_service.gd`
+- `src/gameplay/combat/ranking/rating_service.gd`
 - `tests/integration/session/q4_combat_odds_and_diagram_presets_test.gd` (new)
 - `tests/unit/session/session_reads_test.gd`
 
@@ -102,9 +102,15 @@
 
 **Story Type**: Integration
 **Required evidence**:
-- Integration: `tests/integration/session/q4_combat_odds_and_diagram_presets_test.gd` — must exist and pass under GdUnit4
+- Integration: `tests/integration/session/q4_combat_odds_and_diagram_presets_test.gd` — 4/4 PASSED (0 errors, 0 failures, 0 flaky, 0 skipped, 0 orphans; exit code 0)
+- Regression suites verified under Godot 4.7.1 headless GdUnit4:
+  - `tests/unit/session/guidance_phase_b1_test.gd` — 12/12 PASSED (0 errors, 0 failures, 0 orphans)
+  - `tests/unit/session/session_reads_test.gd` — 23/23 PASSED (0 errors, 0 failures, 0 orphans)
+  - `tests/unit/session/save_load_hardening_test.gd` — 9/9 PASSED (0 errors, 0 failures, 0 orphans)
+  - `tests/unit/ranking/rating_service_test.gd` — 9/9 PASSED (0 errors, 0 failures, 0 orphans)
+  - `tests/integration/ui/ui_frontend_rule_test.gd` — 2/2 PASSED (0 errors, 0 failures, 0 orphans)
 
-**Status**: [ ] Not yet created
+**Status**: [x] Verified and passing under headless GdUnit4 (Godot 4.7.1)
 
 ---
 

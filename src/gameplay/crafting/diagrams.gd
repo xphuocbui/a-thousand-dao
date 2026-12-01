@@ -403,57 +403,173 @@ static func _copy(a: ArtDef) -> ArtDef:
 	return b
 
 
-## Rules 3, 7-12: compiles [param c]'s diagram into fighter [param p] for a fight in [param situation]: the Set one
-## (rule 2: the default line when none, or when it cannot be set), or for an NPC with none set the best fit from the
-## catalogue its realm and Trận Pháp skill allow (rule 12; the catalogue is empty until the user authors it). Lays it
-## when it can and the Set diagram's `lay` preference allows (rule 9; on unless the player turned it off). With
-## [param pending] (an Array) the fuel is not burnt here: [c, fuel] is appended for the caller to pay with
-## [method pay_fuel] once the fight has run (a refused fight burns nothing). Returns the Breakdown lines.
-static func compile_for(gd: GameData, db: WorldDB, c: Character, p: FighterProfile, sheet: StatSheet, situation: int, slot_count: int, pending: Variant = null) -> Array:
-	return Array(compile_for_info(gd, db, c, p, sheet, situation, slot_count, pending).lines)
+## True when [param c] is the player character (either on [member Character.is_player] or in [param db]).
+static func is_player_character(db: WorldDB, c: Character) -> bool:
+	if c == null:
+		return false
+	if c.is_player:
+		return true
+	return db != null and c.id != "" and bool(db.get_record("people", c.id).get("is_player", false))
+
+
+## True when [param preset] is still legally owned/known by [param c] (handles inline test `record` fixtures,
+## crafted `item_id` ownership in [param db], and taught `id` membership in [member Character.known_diagrams]).
+static func is_preset_owned(db: WorldDB, c: Character, preset: Dictionary) -> bool:
+	if c == null or preset.is_empty():
+		return false
+	var inline_rec: Variant = preset.get("record", null)
+	if inline_rec is Dictionary and not (inline_rec as Dictionary).is_empty():
+		return true
+	var item_id: String = str(preset.get("item_id", ""))
+	if item_id != "":
+		if db == null:
+			return false
+		var it: Dictionary = db.get_record("items", item_id)
+		if it.is_empty() or str(it.get("owner_id", "")) != c.id:
+			return false
+		if it.has("destroyed_year") and it.get("destroyed_year", null) != null:
+			return false
+		return true
+	var did: String = str(preset.get("id", ""))
+	if did == "":
+		return false
+	if is_player_character(db, c):
+		return c.known_diagrams.any(func(k): return k is Dictionary and str((k as Dictionary).get("id", "")) == did)
+	return true
+
+
+## Returns the player's active Foreseen preset (with legacy fallback to [member Character.diagram] when both dual
+## presets are empty on synthetic fixtures).
+static func player_foreseen_preset(c: Character) -> Dictionary:
+	if c == null:
+		return {}
+	if not c.diagram_preset_foreseen.is_empty():
+		return c.diagram_preset_foreseen
+	if c.diagram_preset_ambush.is_empty() and not c.diagram.is_empty():
+		return c.diagram
+	return {}
+
+
+## Returns the player's active Ambush/Blind preset (with legacy fallback to [member Character.diagram] when both dual
+## presets are empty on synthetic fixtures).
+static func player_ambush_preset(c: Character) -> Dictionary:
+	if c == null:
+		return {}
+	if not c.diagram_preset_ambush.is_empty():
+		return c.diagram_preset_ambush
+	if c.diagram_preset_foreseen.is_empty() and not c.diagram.is_empty():
+		return c.diagram
+	return {}
+
+
+## Resolves ordered `[preset_dict, allow_lay_bool]` candidates for [param c] in [param situation]
+## (guidance-layer.md Rule 6, formations.md Rule 9 `diagram_always`, AC-GL-16).
+static func resolve_preset_candidates(
+	c: Character,
+	db: WorldDB,
+	situation: int,
+	diagram_always: bool = false,
+	preset_override: Dictionary = {}
+) -> Array:
+	if c == null:
+		return []
+	if not preset_override.is_empty():
+		var has_rec: bool = preset_override.has("record") and preset_override.record is Dictionary and not (preset_override.record as Dictionary).is_empty()
+		if bool(preset_override.get("clear", false)) or (preset_override.has("id") and str(preset_override.get("id", "")) == "" and not has_rec):
+			return []
+		var ov_lay: bool = bool(preset_override.get("lay", true)) if (situation == FightRequest.Situation.FORESEEN or diagram_always) else false
+		return [[preset_override, ov_lay]]
+	if not is_player_character(db, c):
+		return [] if c.diagram.is_empty() else [[c.diagram, bool(c.diagram.get("lay", true))]]
+	var pf: Dictionary = player_foreseen_preset(c)
+	var pa: Dictionary = player_ambush_preset(c)
+	if situation == FightRequest.Situation.FORESEEN:
+		return [] if pf.is_empty() else [[pf, bool(pf.get("lay", true))]]
+	if diagram_always:
+		var out: Array = []
+		if not pf.is_empty():
+			out.append([pf, bool(pf.get("lay", true))])
+		if not pa.is_empty():
+			out.append([pa, false])
+		return out
+	return [] if pa.is_empty() else [[pa, false]]
+
+
+## Rules 3, 7-12: compiles [param c]'s diagram into fighter [param p] for a fight in [param situation]: for the player
+## selects `diagram_preset_foreseen` in `FORESEEN` (or in `AMBUSH`/`BLIND` when `p.diagram_always` holds per Rule 9) and
+## `diagram_preset_ambush` (`lay: false`) in `AMBUSH`/`BLIND` (or [param preset_override] when provided), falling back
+## safely to the default line on empty, unowned/sold, over-slot, or over-`reserve_cap` presets; NPCs keep `c.diagram`
+## (or F4 best fit when `npc_use` is enabled). With [param pending] (an Array) fuel is deferred for [method pay_fuel].
+static func compile_for(gd: GameData, db: WorldDB, c: Character, p: FighterProfile, sheet: StatSheet, situation: int, slot_count: int, pending: Variant = null, preset_override: Dictionary = {}) -> Array:
+	return Array(compile_for_info(gd, db, c, p, sheet, situation, slot_count, pending, preset_override).lines)
 
 
 ## [method compile_for], telling what it did: {lines, applied (the diagram is in the loadout), laid, share, fuel, id}, so
 ## a screen shows the formation the fight really used (carried when the fuel was short, the default line when it
 ## could not be set).
-static func compile_for_info(gd: GameData, db: WorldDB, c: Character, p: FighterProfile, sheet: StatSheet, situation: int, slot_count: int, pending: Variant = null) -> Dictionary:
+static func compile_for_info(gd: GameData, db: WorldDB, c: Character, p: FighterProfile, sheet: StatSheet, situation: int, slot_count: int, pending: Variant = null, preset_override: Dictionary = {}) -> Dictionary:
 	var info := {"lines": [], "applied": false, "laid": false, "share": 1.0, "fuel": 0, "id": ""}
-	if p == null:
+	if p == null or c == null:
 		return info
-	var set: Dictionary = c.diagram
-	var record: Dictionary = set.get("record", {})
-	if record.is_empty() and str(set.get("id", "")) != "":
-		record = record_of(gd, str(set.id))   # the Set diagram by id (rule 8; the catalogue's current record)
-	var placement: Array = set.get("placement", [])
-	var level: int = int(set.get("level", 1))
 	var skill: int = c.skill_level("tran_phap")
-	var npc: bool = str(c.id) != "" and not bool(db.get_record("people", c.id).get("is_player", false))
-	if record.is_empty() and npc and bool(cfg(gd).get("npc_use", false)):   # user 2026-11-24: NPCs on the default line for now
-		var allowed: Array = Array(cfg(gd).get("diagrams", [])).filter(func(d): return int(d.get("realm_min", 0)) <= c.realm_index and int(d.get("skill_min", 0)) <= skill)
-		var pick: Dictionary = choose(gd, allowed, p.arts.map(func(a): return {"id": str(a.id), "tags": Array(a.tags_s)}))
-		record = pick.diagram
-		placement = pick.placement
-		level = 1
-	if record.is_empty():
-		return info
+	var npc: bool = str(c.id) != "" and not is_player_character(db, c)
 	if slot_count < 0:   # Combat Formulas A2: slots_by_realm + bonus_slots
 		var sl: Array = gd.file("combat_library").get("constants", {}).get("slots_by_realm", [3, 4, 5, 6, 7])
 		slot_count = int(sl[clampi(c.realm_index, 0, sl.size() - 1)]) + (int(sheet.total("bonus_slots")) if sheet != null else 0)
 	var eff: float = sheet.total("reserve_eff_pct") if sheet != null else 0.0
 	var k: CombatConstants = CombatConstants.from_game_data(gd)
-	var l_eff: int = level_eff(gd, level, skill, c.has_capability(15), int(record.get("max_level", 99)))
-	var ok: Dictionary = can_set(record, slot_count, p.reserved, eff, k.reserve_cap, l_eff)
-	if not bool(ok.ok):
-		info.lines = ["diagram %s not set (%s): the default line" % [record.get("id", ""), ok.reason]]
+	var candidates: Array = resolve_preset_candidates(c, db, situation, p.diagram_always, preset_override)
+	var fail_lines: Array = []
+	var chosen_record: Dictionary = {}
+	var chosen_placement: Array = []
+	var chosen_level: int = 1
+	var chosen_lay: bool = true
+	for cand in candidates:
+		var cand_set: Dictionary = cand[0]
+		var cand_lay: bool = bool(cand[1])
+		if not is_preset_owned(db, c, cand_set):
+			fail_lines.append("diagram %s not owned: the default line" % str(cand_set.get("id", "")))
+			continue
+		var rec_c: Dictionary = Dictionary(cand_set.get("record", {}))
+		if rec_c.is_empty() and str(cand_set.get("id", "")) != "":
+			rec_c = record_of(gd, str(cand_set.id))
+		if rec_c.is_empty():
+			fail_lines.append("diagram %s unknown: the default line" % str(cand_set.get("id", "")))
+			continue
+		var lv_c: int = maxi(1, int(cand_set.get("level", 1)))
+		var l_eff_c: int = level_eff(gd, lv_c, skill, c.has_capability(15), int(rec_c.get("max_level", 99)))
+		var ok_c: Dictionary = can_set(rec_c, slot_count, p.reserved, eff, k.reserve_cap, l_eff_c)
+		if not bool(ok_c.ok):
+			fail_lines.append("diagram %s not set (%s): the default line" % [rec_c.get("id", ""), ok_c.reason])
+			continue
+		chosen_record = rec_c
+		chosen_placement = Array(cand_set.get("placement", []))
+		chosen_level = lv_c
+		chosen_lay = cand_lay
+		break
+	if chosen_record.is_empty() and npc and candidates.is_empty() and bool(cfg(gd).get("npc_use", false)):   # user 2026-11-24: NPCs on the default line for now
+		var allowed: Array = Array(cfg(gd).get("diagrams", [])).filter(func(d): return int(d.get("realm_min", 0)) <= c.realm_index and int(d.get("skill_min", 0)) <= skill)
+		var pick: Dictionary = choose(gd, allowed, p.arts.map(func(a): return {"id": str(a.id), "tags": Array(a.tags_s)}))
+		if not (pick.diagram as Dictionary).is_empty():
+			var l_eff_n: int = level_eff(gd, 1, skill, c.has_capability(15), int(pick.diagram.get("max_level", 99)))
+			var ok_n: Dictionary = can_set(pick.diagram, slot_count, p.reserved, eff, k.reserve_cap, l_eff_n)
+			if bool(ok_n.ok):
+				chosen_record = pick.diagram
+				chosen_placement = pick.placement
+				chosen_level = 1
+				chosen_lay = true
+	if chosen_record.is_empty():
+		info.lines = fail_lines
 		return info
-	var prep: Dictionary = prepare(gd, db, c, record, l_eff, situation, bool(set.get("lay", true)), pending == null, p.diagram_always)
+	var l_eff: int = level_eff(gd, chosen_level, skill, c.has_capability(15), int(chosen_record.get("max_level", 99)))
+	var prep: Dictionary = prepare(gd, db, c, chosen_record, l_eff, situation, chosen_lay, pending == null, p.diagram_always)
 	if bool(prep.laid) and pending is Array:
 		pending.append([c, int(prep.fuel)])
-	var s: float = strength(gd, int(record.get("grade", 0)), l_eff, sheet.total("formation_power_pct") if sheet != null else 0.0)
-	var lines: Array = apply(gd, p, record, placement, s, float(prep.share), eff, l_eff)
+	var s: float = strength(gd, int(chosen_record.get("grade", 0)), l_eff, sheet.total("formation_power_pct") if sheet != null else 0.0)
+	var lines: Array = apply(gd, p, chosen_record, chosen_placement, s, float(prep.share), eff, l_eff)
 	if bool(prep.laid):
 		lines.append("laid: %d linh thạch burnt" % int(prep.fuel))
-	return {"lines": lines, "applied": true, "laid": bool(prep.laid), "share": float(prep.share), "fuel": int(prep.fuel), "id": str(record.get("id", ""))}
+	return {"lines": lines, "applied": true, "laid": bool(prep.laid), "share": float(prep.share), "fuel": int(prep.fuel), "id": str(chosen_record.get("id", ""))}
 
 
 ## A node rule in the player's words (the editor, the fight screen, tooltips): "+12% art speed (quick arts)",
@@ -498,17 +614,24 @@ static func compile_read_info(gd: GameData, db: WorldDB, c: Character, p: Fighte
 	return compile_for_info(gd, db, c, p, sheet, FightRequest.Situation.FORESEEN, -1, [])
 
 
-## Power Rankings (the build includes the diagram, 2026-11-24): [param c]'s Set diagram resolved for a rating panel's
-## build file, so a worker process applies it too ([method apply_payload]); a panel is a foreseen fight, laid by the
-## lay preference, and burns nothing. {} when none is set (NPCs while npc_use is false).
+## Power Rankings (the build includes the diagram, 2026-11-24; Q4b AC-GL-16): resolves the player's
+## `diagram_preset_foreseen` (or `c.diagram` for NPCs and pre-migration saves) for a rating panel's build file,
+## so worker processes apply it too ([method apply_payload]); a panel is a foreseen fight, laid by the lay
+## preference, and burns nothing. {} when none is set or no longer owned.
 static func panel_payload(gd: GameData, c: Character, sheet: StatSheet) -> Dictionary:
-	var set: Dictionary = c.diagram
-	var record: Dictionary = set.get("record", {})
+	if c == null:
+		return {}
+	var set: Dictionary = player_foreseen_preset(c) if c.is_player else c.diagram
+	if set.is_empty():
+		return {}
+	if not is_preset_owned(null, c, set):
+		return {}
+	var record: Dictionary = Dictionary(set.get("record", {}))
 	if record.is_empty() and str(set.get("id", "")) != "":
 		record = record_of(gd, str(set.id))
 	if record.is_empty():
 		return {}
-	var l_eff: int = level_eff(gd, int(set.get("level", 1)), c.skill_level("tran_phap"), c.has_capability(15), int(record.get("max_level", 99)))
+	var l_eff: int = level_eff(gd, maxi(1, int(set.get("level", 1))), c.skill_level("tran_phap"), c.has_capability(15), int(record.get("max_level", 99)))
 	var sl: Array = gd.file("combat_library").get("constants", {}).get("slots_by_realm", [3, 4, 5, 6, 7])
 	var slots: int = int(sl[clampi(c.realm_index, 0, sl.size() - 1)]) + (int(sheet.total("bonus_slots")) if sheet != null else 0)
 	return {"record": record, "placement": Array(set.get("placement", [])), "level": l_eff, "slots": slots,
