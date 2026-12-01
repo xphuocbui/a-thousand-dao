@@ -11,8 +11,8 @@ extends ColorRect
 ## Every slot, chip and bar has a tooltip. The outcome is fixed before playback; the screen computes no combat
 ## ([FightPlayback] only adds up recorded events).
 ##
-## Keys: Space play / pause, . and , next and previous event, 1 / 2 / 3 speed, S skip to the end, Esc closes once the
-## fight has ended. What is still missing, and why, is listed in production/plans/ui-greybox-build.md.
+## Keys: Space play / pause, . and , next and previous event, 1 / 2 / 3 speed, S skip to the end, L toggle log mode,
+## Esc closes once the fight has ended. What is still missing, and why, is listed in production/plans/ui-greybox-build.md.
 
 ## Esc mid-fight: the map screen opens the settings-only game menu (design/ux/game-menu.md).
 signal settings_requested
@@ -43,9 +43,10 @@ const NON_FIRE_REASON_LABELS := {
 const CALLOUT_BG := Color("#1A0F0A")
 const CALLOUT_BLOCKED_TEXT := Color("#E8D9B5")
 const CALLOUT_BLOCKED_BORDER := Color("#8A6D3B")
-const CALLOUT_HIT_BORDER := Color("#84191B")
+const CALLOUT_HIT_BORDER := Color("#E88A78")
 const CB_BUFF := Color("#2B7BBA")
 const CB_DEBUFF := Color("#D55E00")
+const CB_OVERLOAD_PAPER := Color("#8F3500")
 const CB_WARD := Color("#56B4E9")
 const CB_QI := Color("#1F5498")
 const CB_SIDE_A_WOOD := Color("#56B4E9")
@@ -53,7 +54,13 @@ const CB_SIDE_B_WOOD := Color("#F09248")
 const CB_SIDE_A_PAPER := Color("#1B5A8C")
 const CB_SIDE_B_PAPER := Color("#B34700")
 const QI_TEXT := Color("#F8F4EC")
-const QI_OUTLINE := Color("#140D08")
+const TRAY_PAPER_BG := Color("#ECE5D3")
+const TRAY_HAIRLINE := Color(0.45, 0.35, 0.22, 0.42)
+const LOG_INSET_BG := Color("#EFE9D8")
+const LOG_MUTED_INK := Color("#5A4E40")
+const LOG_EMPTY_INK := Color("#685A48")
+const LOG_ACCENT_A := Color("#284177")
+const LOG_ACCENT_B := Color("#8C3318")
 
 ## Optional gate checked before handling fight hotkeys (returns true when a modal or locked tooltip owns input).
 var modal_open_check: Callable = Callable()
@@ -114,6 +121,7 @@ var _filter_buttons: Dictionary = {}
 var _overlay := Control.new()
 var _board := TextureRect.new()
 var _play := Button.new()
+var _speed_buttons: Array[Button] = []
 var _time := Label.new()
 var _scrub := HSlider.new()
 var _result := Label.new()
@@ -259,6 +267,8 @@ func _init() -> void:
 	head.add_child(spacer2)
 	_foe_realm.theme_type_variation = &"WoodLabel"
 	_foe_realm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_foe_realm.visible = false
+	_foe_realm.text = ""
 	head.add_child(_foe_realm)
 	var mid := HBoxContainer.new()
 	mid.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -268,7 +278,7 @@ func _init() -> void:
 	var log_window := PanelContainer.new()   # the log is a parchment window (art bible 7.10)
 	log_window.theme_type_variation = &"WindowPanel"
 	log_window.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	log_window.size_flags_stretch_ratio = 0.8
+	log_window.size_flags_stretch_ratio = 0.95
 	mid.add_child(log_window)
 	var centre := VBoxContainer.new()
 	centre.add_theme_constant_override("separation", 6)
@@ -281,9 +291,23 @@ func _init() -> void:
 	lt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_row.add_child(lt)
 	_build_log_filters(centre, title_row)
+	var log_inset := PanelContainer.new()
+	log_inset.name = "LogParchmentInset"
+	log_inset.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var lisb := StyleBoxFlat.new()
+	lisb.bg_color = LOG_INSET_BG
+	lisb.border_color = TRAY_HAIRLINE
+	lisb.set_border_width_all(1)
+	lisb.set_corner_radius_all(3)
+	lisb.content_margin_left = 6
+	lisb.content_margin_right = 6
+	lisb.content_margin_top = 5
+	lisb.content_margin_bottom = 5
+	log_inset.add_theme_stylebox_override(&"panel", lisb)
+	centre.add_child(log_inset)
 	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_log.line_activated.connect(_on_line_activated)
-	centre.add_child(_log)
+	log_inset.add_child(_log)
 	# Post-Fight "Talismans Used" collapsible summary panel (visible once fight ends when talisman data exists).
 	_talismans_used_btn.name = "TalismansUsedBtn"
 	_talismans_used_btn.text = tr("▾ Talismans Used")
@@ -323,9 +347,34 @@ func _init() -> void:
 	_play.pressed.connect(_toggle)
 	bar.add_child(_play)
 	_button(bar, "▶▶", tr("Next event (.)"), func(): _step(1))
+	var speed_group := ButtonGroup.new()
+	var spd_on := StyleBoxFlat.new()
+	spd_on.bg_color = Color("#6E4B18")
+	spd_on.border_color = Color("#F2DC9B")
+	spd_on.set_border_width_all(2)
+	spd_on.set_corner_radius_all(3)
+	spd_on.content_margin_left = 10
+	spd_on.content_margin_right = 10
+	spd_on.content_margin_top = 4
+	spd_on.content_margin_bottom = 4
+	var spd_on_hover := spd_on.duplicate() as StyleBoxFlat
+	spd_on_hover.bg_color = spd_on.bg_color.lightened(0.08)
 	for i in SPEEDS.size():
 		var sp: float = SPEEDS[i]
-		_button(bar, "%d×" % int(sp), tr("Speed (%d)") % (i + 1), func(): _speed = sp)
+		var sp_btn := Button.new()
+		sp_btn.name = "SpeedBtn_%dx" % int(sp)
+		sp_btn.text = "%d×" % int(sp)
+		sp_btn.toggle_mode = true
+		sp_btn.button_group = speed_group
+		sp_btn.button_pressed = is_equal_approx(_speed, sp)
+		sp_btn.add_theme_stylebox_override(&"pressed", spd_on)
+		sp_btn.add_theme_stylebox_override(&"hover_pressed", spd_on_hover)
+		sp_btn.add_theme_color_override(&"font_pressed_color", Color("#FFF6E0"))
+		sp_btn.add_theme_color_override(&"font_hover_pressed_color", Color("#FFF6E0"))
+		TooltipLayer.set_tip(sp_btn, tr("Speed (%d)") % (i + 1))
+		sp_btn.pressed.connect(func(): _set_speed(sp))
+		bar.add_child(sp_btn)
+		_speed_buttons.append(sp_btn)
 	_button(bar, tr("Skip to result"), tr("Skip to the end (S)"), _skip)
 	_scrub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scrub.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -465,8 +514,8 @@ func open_fight(fight: Dictionary, situation: String) -> void:
 	_pb = FightPlayback.from_fight(fight)
 	_scrub.max_value = float(_pb.end_ms)
 	_situation.text = situation
-	_foe_realm.text = "%s: %s" % [tr("Foe"), str(fight.b.realm)]
-	_foe_realm.add_theme_color_override("font_color", _side_colour("B"))
+	_foe_realm.visible = false
+	_foe_realm.text = ""
 	_blind_badge.visible = _is_blind_fight(situation)
 	_blind_badge_lbl.text = str(_cfg.get("talisman_tiles", {}).get("blind_badge_text", BLIND_BADGE_TEXT))
 	_update_tribulation_badge()
@@ -707,7 +756,7 @@ func _rebuild_fight_prep_overlay() -> void:
 	lsb.content_margin_right = 12
 	lsb.content_margin_top = 6
 	lsb.content_margin_bottom = 6
-	for st in [&"normal", &"hover", &"pressed", &"hover_pressed", &"focus", &"disabled"]:
+	for st in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
 		latch.add_theme_stylebox_override(st, lsb)
 	var pb_gap: int = maxi(0, int(spb.get("tier", 0)) - int(_prep_ctx.get("realm_index", 0))) if pb_ok else 0
 	var pb_risk: String = tr("Gap +%d: pb_windup channel, Spiritual Power qi_cost, Blood-Essence HP shortfall risk (unrefunded on interrupt).") % pb_gap if pb_gap >= 1 else tr("SAFE prevents spending a Phù Bảo charge in this encounter; flip to ARMED to allow firing.")
@@ -867,6 +916,7 @@ func _sync_diagram_toggle_ui() -> void:
 	_diagram_toggle.set_pressed_no_signal(_show_formation_diagram)
 	_diagram_toggle.text = tr("Diagram: On") if _show_formation_diagram else tr("Diagram: Off")
 	_diagram_toggle.accessibility_name = tr("Show formation diagram, on") if _show_formation_diagram else tr("Show formation diagram, off")
+	_diagram_toggle.custom_minimum_size = Vector2(0, 32)
 	_diagram_toggle.add_theme_font_size_override("font_size", 13)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color("#3A2518") if _show_formation_diagram else Color("#1A0F0A")
@@ -875,18 +925,24 @@ func _sync_diagram_toggle_ui() -> void:
 	sb.set_corner_radius_all(4)
 	sb.content_margin_left = 8
 	sb.content_margin_right = 8
-	sb.content_margin_top = 2
-	sb.content_margin_bottom = 2
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
 	var hover := sb.duplicate() as StyleBoxFlat
 	hover.bg_color = sb.bg_color.lightened(0.10)
 	hover.border_color = Color("#E6C882")
-	for st in [&"normal", &"pressed", &"focus"]:
+	for st in [&"normal", &"pressed"]:
 		_diagram_toggle.add_theme_stylebox_override(st, sb)
 	for st in [&"hover", &"hover_pressed"]:
 		_diagram_toggle.add_theme_stylebox_override(st, hover)
 	var txt_col := Color("#E8D9B5") if _show_formation_diagram else Color("#B8A583")
 	for ck in [&"font_color", &"font_pressed_color", &"font_hover_color", &"font_hover_pressed_color", &"font_focus_color"]:
 		_diagram_toggle.add_theme_color_override(ck, txt_col)
+
+
+func _set_speed(sp: float) -> void:
+	_speed = sp
+	for i in mini(_speed_buttons.size(), SPEEDS.size()):
+		_speed_buttons[i].set_pressed_no_signal(is_equal_approx(_speed, SPEEDS[i]))
 
 
 ## The screen's keys are read before the focused button sees them, so Space on a focused Play button toggles once.
@@ -908,13 +964,15 @@ func _input(event: InputEvent) -> void:
 		KEY_COMMA:
 			_step(-1)
 		KEY_1:
-			_speed = SPEEDS[0]
+			_set_speed(SPEEDS[0])
 		KEY_2:
-			_speed = SPEEDS[1]
+			_set_speed(SPEEDS[1])
 		KEY_3:
-			_speed = SPEEDS[2]
+			_set_speed(SPEEDS[2])
 		KEY_S:
 			_skip()
+		KEY_L:
+			set_log_mode("full" if _log_mode == "summary" else "summary")
 		KEY_ESCAPE:
 			if ended():
 				close_screen()
@@ -1000,7 +1058,21 @@ func _render_column(side: String) -> void:
 		var a: Dictionary = st.arts.get(id, {})
 		slot.charge = _pb.charge(side, id, _t)
 		var last: float = _last_fire(side, id)
-		slot.flash = clampf(1.0 - (_t - last) / flash_ms, 0.0, 1.0) if last >= 0.0 else 0.0
+		if _effective_reduced_motion():
+			slot.flash = 0.0
+		elif last >= 0.0 and (_t - last) <= flash_ms:
+			var fkey: String = "art:%s:%s" % [side, id]
+			var prev_f: float = float(_last_comp_hit_ms.get(fkey, -1.0))
+			if absf(last - prev_f) > 0.5:
+				if _try_consume_flash_slot(Time.get_ticks_msec()):
+					_last_comp_hit_ms[fkey] = last
+					slot.flash = clampf(1.0 - (_t - last) / flash_ms, 0.0, 1.0)
+				else:
+					slot.flash = 0.0
+			else:
+				slot.flash = clampf(1.0 - (_t - last) / flash_ms, 0.0, 1.0)
+		else:
+			slot.flash = 0.0
 		slot.step = int(a.get("step", 0))
 		slot.empowered = bool(a.get("empowered", false))
 		slot.affordable = float(st.qi) >= float(art.get("cost", 0.0)) or str(art.get("pool", "qi")) != "qi"
@@ -1237,6 +1309,9 @@ func _status_icon(sid: String) -> Texture2D:
 
 ## Shows [param items] in [param flow]; rebuilds the chips only when the set changes, else updates them in place.
 func _set_chips(flow: Control, items: Array) -> void:
+	var empty_lbl: Label = flow.get_meta(&"empty_lbl", null) as Label
+	if empty_lbl != null:
+		empty_lbl.visible = items.is_empty()
 	var px: int = int(_cfg.get("chip_px", 32))
 	var keys: Array = items.map(func(x): return str(x.key))
 	var have: Array = flow.get_children().map(func(c): return str(c.get_meta("key", "")))
@@ -1258,6 +1333,7 @@ func _set_chips(flow: Control, items: Array) -> void:
 		chip.count = str(x.count)
 		chip.polarity = str(x.polarity)
 		chip.short = str(x.short)
+		chip.colourblind = _colourblind
 		var default_tint: Color = x.get("tint", Color("#C9A25A"))
 		if _colourblind and chip.polarity == "buff":
 			chip.tint = CB_BUFF
@@ -1426,6 +1502,159 @@ func _result_line() -> String:
 	return "%s. %s." % [head, body.left(1).to_upper() + body.substr(1)]
 
 
+## Escapes square brackets for Godot RichTextLabel BBCode.
+static func _bb_esc(s: String) -> String:
+	return s.replace("[", "[lb]")
+
+
+func _log_side_accent(side: String) -> Color:
+	if side == "A":
+		return CB_SIDE_A_PAPER if _colourblind else LOG_ACCENT_A
+	if side == "B":
+		return CB_SIDE_B_PAPER if _colourblind else LOG_ACCENT_B
+	return Color(LOG_EMPTY_INK, 0.5)
+
+
+func _bb_who(side: String) -> String:
+	return "[color=#%s]%s[/color]" % [_side_paper(side).to_html(false), _bb_esc(_who(side))]
+
+
+func _bb_name(s: String) -> String:
+	return "[b][color=#1E1710]%s[/color][/b]" % _bb_esc(s)
+
+
+func _bb_dmg(s: String, heal: bool = false) -> String:
+	var hex: String = ("1B5A8C" if _colourblind else "1E6B3A") if heal else ("A34000" if _colourblind else "8C2318")
+	return "[b][color=#%s]%s[/color][/b]" % [hex, _bb_esc(s)]
+
+
+func _bb_muted(s: String) -> String:
+	return "[color=#%s]%s[/color]" % [LOG_MUTED_INK.to_html(false), _bb_esc(s)]
+
+
+func _result_bbcode(plain: String) -> String:
+	var idx: int = plain.find(". ")
+	if idx > 0:
+		var head: String = plain.left(idx + 1)
+		var tail: String = plain.substr(idx + 1)
+		return "[b][color=#7A1618]%s[/color][/b][color=#2B2118]%s[/color]" % [_bb_esc(head), _bb_esc(tail)]
+	return "[b][color=#7A1618]%s[/color][/b]" % _bb_esc(plain)
+
+
+func _line_bbcode(r: Dictionary) -> String:
+	var v: Array = Array(r.values)
+	var side: String = str(r.side)
+	var target: String = str(r.other) if str(r.get("other", "")) in ["A", "B"] else FightPlayback.foe_of(side)
+	var who_bb: String = _bb_who(side)
+	var tgt_bb: String = _bb_who(target)
+	var art_raw: String = _art_name(side, str(r.art))
+	var id_raw: String = _pretty(str(r.art))
+	var dealt_raw: String = _amount(FightLog.dealt(r))
+	var n_raw: String = str(int(v[0])) if v.size() > 0 else "0"
+	match str(r.kind):
+		"art":
+			return "%s [color=#7A6240]◈[/color] %s" % [who_bb, _bb_name(art_raw)]
+		"hit":
+			var nm: String = art_raw if str(r.art) != "" else _hit_kind_name(str(r.get("hit_kind", "")))
+			return "%s %s %s:\u00a0%s" % [who_bb, _bb_muted(tr("hits with")), _bb_name(nm), _bb_dmg(dealt_raw)]
+		"tick":
+			return "%s %s %s:\u00a0%s" % [_bb_name(id_raw), _bb_muted(tr("ticks on")), tgt_bb, _bb_dmg(dealt_raw)]
+		"qi_tick":
+			var qn: String = _amount(float(v[0]) if v.size() > 0 else 0.0)
+			return "%s: %s %s [b][color=#1F5498]%s[/color][/b] %s %s" % [who_bb, _bb_name(id_raw), _bb_muted(tr("drains")), _bb_esc(qn), _bb_muted(tr("linh lực from")), tgt_bb]
+		"soul":
+			var qi_raw: String = _amount(float(v[1]) if v.size() > 1 else 0.0)
+			return "%s %s: %s %s, [b][color=#1F5498]−%s[/color][/b] %s" % [_bb_name(tr("Soul hit on")), tgt_bb, _bb_dmg("−" + dealt_raw), _bb_muted(tr("health")), _bb_esc(qi_raw), _bb_muted(tr("linh lực"))]
+		"reflect":
+			return "%s %s %s %s %s" % [who_bb, _bb_muted(tr("reflects")), _bb_dmg(dealt_raw), _bb_muted(tr("back at")), tgt_bb]
+		"return":
+			return "%s %s %s:\u00a0%s" % [who_bb, _bb_muted(tr("strikes back at")), tgt_bb, _bb_dmg(dealt_raw)]
+		"step":
+			return "%s: %s %s [b][color=#6E4600]%s[/color][/b]" % [who_bb, _bb_name(art_raw), _bb_muted(tr("reaches step")), _bb_esc(n_raw)]
+		"empower":
+			return "%s: %s [b][color=#8A5A10]◆ %s[/color][/b]" % [who_bb, _bb_name(art_raw), _bb_esc(tr("empowered"))]
+		"feed":
+			var from_nm: String = _slot_art(side, int(v[0]) if v.size() > 0 else -1)
+			var to_nm: String = _slot_art(side, int(v[1]) if v.size() > 1 else -1)
+			var sec_s: String = "%.1f" % ((float(v[2]) if v.size() > 2 else 0.0) / 1000.0)
+			return "%s: %s %s %s [b][color=#245C8C]−%s\u00a0s[/color][/b]" % [who_bb, _bb_name(from_nm), _bb_muted(tr("feeds")), _bb_name(to_nm), _bb_esc(sec_s)]
+		"stacks":
+			var is_buff: bool = v.size() > 2 and float(v[2]) > 0.5
+			var skind: String = tr("buff") if is_buff else tr("debuff")
+			var sc: String = ("1B5A8C" if _colourblind else "1E6B3A") if is_buff else ("A34000" if _colourblind else "8C2318")
+			return "%s: [b][color=#%s]+%s[/color][/b] %s %s %s %s" % [who_bb, sc, _bb_esc(n_raw), _bb_name(id_raw), _bb_muted(skind), _bb_muted(tr("on")), tgt_bb]
+		"status":
+			var st_hex: String = "A34000" if _colourblind else "8C2318"
+			return "%s: %s [b][color=#%s]×%s[/color][/b] %s %s" % [who_bb, _bb_name(id_raw), st_hex, _bb_esc(n_raw), _bb_muted(tr("on")), tgt_bb]
+		"cleanse":
+			var cl_hex: String = "1B5A8C" if _colourblind else "1E6B3A"
+			return "%s %s [b][color=#%s]%s[/color][/b] %s" % [who_bb, _bb_muted(tr("cleanses")), cl_hex, _bb_esc(n_raw), _bb_muted(tr("stacks"))]
+		"effect":
+			var en: String = str(_effect_info(side, str(r.art)).name)
+			return "%s: %s %s" % [who_bb, _bb_name(en), _bb_muted(tr("fires"))]
+		"bank":
+			var bn: String = str(_effect_info(side, str(r.art)).name)
+			var bv: String = HudReadouts.stones_text(float(v[0]) if v.size() > 0 else 0.0)
+			return "%s: %s %s [b][color=#6E4600]%s[/color][/b]" % [who_bb, _bb_name(bn), _bb_muted(tr("stores")), _bb_esc(bv)]
+		"cull":
+			var cu_hex: String = "8F3500" if _colourblind else "84191B"
+			return "%s [b][color=#%s]%s[/color][/b]" % [who_bb, cu_hex, _bb_esc(tr("culls"))]
+		"down":
+			var dn_hex: String = "8F3500" if _colourblind else "84191B"
+			return "%s [b][color=#%s]%s[/color][/b]" % [who_bb, dn_hex, _bb_esc(tr("is down"))]
+		"overload":
+			var ovc: String = (CB_OVERLOAD_PAPER if _colourblind else Color("#84191B")).to_html(false)
+			return "[b][color=#%s]⚠ %s: %s[/color][/b]" % [ovc, _bb_esc(_who(side)), _bb_esc(str(r.get("text", tr("Swarm Overload"))))]
+		"talisman":
+			return "%s %s %s" % [who_bb, _bb_muted(tr("triggers")), _bb_name(art_raw)]
+	var plain: String = _line(r)
+	var body: String = plain.substr(7) if plain.length() > 7 else plain
+	return "[color=#%s]%s[/color]" % [_side_paper(side).to_html(false), _bb_esc(body)]
+
+
+func _entry_bbcode(e: Dictionary, mark_bb: String) -> String:
+	var rows: Array = _state.log
+	var side: String = str(e.side)
+	var who_bb: String = _bb_who(side)
+	var art_raw: String = _art_name(side, str(e.art))
+	var dealt_raw: String = _amount(float(e.total))
+	if str(e.kind) == "art":
+		if int(e.hits) > 1:
+			return "%s%s [color=#7A6240]◈[/color] %s:\u00a0%s %s" % [mark_bb, who_bb, _bb_name(art_raw), _bb_dmg(dealt_raw), _bb_muted(tr("in %d\u00a0hits") % int(e.hits))]
+		if int(e.hits) == 1:
+			return "%s%s [color=#7A6240]◈[/color] %s:\u00a0%s" % [mark_bb, who_bb, _bb_name(art_raw), _bb_dmg(dealt_raw)]
+		return "%s%s [color=#7A6240]◈[/color] %s" % [mark_bb, who_bb, _bb_name(art_raw)]
+	if int(e.count) > 1:
+		if FightLog.DEALT_AT.has(str(e.kind)):
+			var nm: String = (_hit_kind_name(str(e.hit_kind)) if str(e.art) == "" else art_raw) if str(e.kind) == "hit" else _pretty(str(e.art))
+			return "%s%s: %s %s, %s %s" % [mark_bb, who_bb, _bb_name(nm), _bb_muted("×%d" % int(e.count)), _bb_dmg(dealt_raw), _bb_muted(tr("total"))]
+		return "%s%s  %s" % [mark_bb, _line_bbcode(rows[int(e.rows[0])]), _bb_muted("×%d" % int(e.count))]
+	return "%s%s" % [mark_bb, _line_bbcode(rows[int(e.rows[0])])]
+
+
+func _pulse_bbcode(e: Dictionary, mark_bb: String) -> String:
+	var parts: PackedStringArray = []
+	for side in ["A", "B"]:
+		if not bool(_log_opts.sides.get(side, true)):
+			continue
+		var s: Dictionary = e.sides[side]
+		var arts: PackedStringArray = []
+		for id in s.arts:
+			arts.append(_bb_name(_art_name(side, str(id))) + (_bb_muted(" ×%d" % int(s.arts[id])) if int(s.arts[id]) > 1 else ""))
+		var arts_bb: String = ", ".join(arts) if not arts.is_empty() else _bb_muted(tr("no art fired"))
+		var by_type: PackedStringArray = []
+		for label in s.dealt:
+			by_type.append("%s %s" % [_type_name(str(label)), _amount(float(s.dealt[label]))])
+		var hp_s: String = _amount(maxf(0.0, float(s.hp))) if bool(s.seen) else "?"
+		var qi_s: String = _amount(maxf(0.0, float(s.qi))) if bool(s.seen) else "?"
+		var after_bb: String = _bb_muted("· %s %s %s, %s %s" % [tr("after"), hp_s, tr("health"), qi_s, tr("linh lực")])
+		if not by_type.is_empty():
+			parts.append("%s: %s · %s %s %s %s" % [_bb_who(side), arts_bb, _bb_muted(tr("dealt")), _bb_dmg(_amount(float(s.total))), _bb_muted("(%s)" % ", ".join(by_type)), after_bb])
+		else:
+			parts.append("%s: %s %s" % [_bb_who(side), arts_bb, after_bb])
+	return "%s%s" % [mark_bb, "  [color=#786A56]│[/color]  ".join(parts)]
+
+
 ## Rebuilds the log's lines when the rows shown, the mode, a filter, an expansion or the ending changed.
 func _render_log() -> void:
 	var rows: Array = _state.log
@@ -1436,24 +1665,44 @@ func _render_log() -> void:
 	_log_key = key
 	var lines: Array = []
 	_line_entries = {}
-	var result_colour: Color = Color.from_string(str(_cfg.get("log", {}).get("result_color", "#F2CC73")), Color(0.95, 0.8, 0.45))
-	var full_colour: Color = Color.from_string(str(_cfg.get("log", {}).get("full_color", "#DCDEE6")), Color(0.86, 0.87, 0.9))
+	var result_colour: Color = Color.from_string(str(_cfg.get("log", {}).get("result_color", "#84191B")), Color("#84191B"))
+	var full_colour: Color = Color.from_string(str(_cfg.get("log", {}).get("full_color", "#2B2118")), Color("#2B2118"))
 	if ended():
-		lines.append({"id": "result", "text": _result_line(), "color": result_colour})
+		var res_plain: String = _result_line()
+		lines.append({
+			"id": "result",
+			"text": res_plain,
+			"color": result_colour,
+			"time": "",
+			"bbcode": _result_bbcode(res_plain),
+			"side_accent": Color("#84191B"),
+			"is_result": true,
+		})
 	if _is_blind_fight():
+		var blind_plain: String = tr("  Blind encounter: Fight Preparation talismans are OFF (Blind · Prep OFF). Phù Bảo follows your persistent Blind-Fight Auto-Arm setting.")
 		lines.append({
 			"id": "blind_notice",
-			"text": tr("  Blind encounter: Fight Preparation talismans are OFF (Blind · Prep OFF). Phù Bảo follows your persistent Blind-Fight Auto-Arm setting."),
+			"text": blind_plain,
 			"color": Color("#6E4600"),
-			"bg": Color("#F2E4C4", 0.55),
+			"bg": Color("#E6D7B6", 0.65),
+			"time": "",
+			"side_accent": Color("#8A6D3B"),
+			"bbcode": "[color=#5C3B00][b]%s[/b] %s[/color]" % [_bb_esc(tr("Blind encounter:")), _bb_esc(tr("Fight Preparation talismans are OFF (Blind · Prep OFF). Phù Bảo follows your persistent Blind-Fight Auto-Arm setting."))],
 		})
-	var overload_colour: Color = Color("#84191B") if not _colourblind else CB_DEBUFF
+	var overload_colour: Color = Color("#84191B") if not _colourblind else CB_OVERLOAD_PAPER
 	var overload_idx: int = 0
 	for ov in FightLog.overload_rows(_fight):
 		if FightLog.passes(ov, _log_opts):
 			var oid: String = "ov:%d" % overload_idx
 			_line_entries[oid] = ov
-			lines.append({"id": oid, "text": "  " + _line(ov), "color": overload_colour})
+			lines.append({
+				"id": oid,
+				"text": "  " + _line(ov),
+				"color": overload_colour,
+				"time": "%.1f" % (float(ov.t_ms) / 1000.0),
+				"side_accent": overload_colour,
+				"bbcode": _line_bbcode(ov),
+			})
 		overload_idx += 1
 	var entries: Array = FightLog.summary(rows, _log_opts) if _log_mode == "summary" else FightLog.full(rows, _log_opts, _type_of())
 	var prefix: String = "s:" if _log_mode == "summary" else "f:"
@@ -1463,15 +1712,42 @@ func _render_log() -> void:
 		_line_entries[id] = e
 		var open: bool = _expanded.has(id)
 		var mark: String = "  "
+		var mark_bb: String = ""
 		if _expandable(e):
 			mark = "▾ " if open else "▸ "
+			mark_bb = "[color=#6A5C4A]%s[/color]" % ("▾ " if open else "▸ ")
 		var text: String = _pulse_text(e) if _log_mode == "full" else _entry_text(e)
 		var colour: Color = _side_paper(str(e.side)) if _log_mode == "summary" else full_colour
-		lines.append({"id": id, "text": mark + text, "color": colour})
+		var t_val: float = float(e.t_ms) if _log_mode == "full" else float(e.t_last)
+		var bb: String = _pulse_bbcode(e, mark_bb) if _log_mode == "full" else _entry_bbcode(e, mark_bb)
+		var accent: Color = Color(LOG_EMPTY_INK, 0.45) if _log_mode == "full" else _log_side_accent(str(e.side))
+		lines.append({
+			"id": id,
+			"text": mark + text,
+			"color": colour,
+			"time": "%.1f" % (t_val / 1000.0),
+			"side_accent": accent,
+			"bbcode": bb,
+		})
 		if open:
 			for child in _expansion(e):
-				lines.append({"id": "%s>%d" % [id, int(child.row)], "text": "      " + str(child.text),
-					"color": _side_paper(str(child.side)).lightened(0.15)})
+				var ch_side: String = str(child.side)
+				var ch_plain: String = str(child.text)
+				var ch_row: int = int(child.row)
+				var ch_time: String = ""
+				var ch_bb: String = _bb_muted(ch_plain)
+				if ch_row >= 0 and ch_row < rows.size() and ch_plain.length() > 7 and ch_plain.substr(5, 2) == "  ":
+					ch_time = "%.1f" % (float(rows[ch_row].t_ms) / 1000.0)
+					ch_bb = _line_bbcode(rows[ch_row])
+				lines.append({
+					"id": "%s>%d" % [id, ch_row],
+					"text": "      " + ch_plain,
+					"color": _side_paper(ch_side).lightened(0.15),
+					"time": ch_time,
+					"side_accent": Color(_log_side_accent(ch_side), 0.42),
+					"bbcode": ch_bb,
+					"indent": true,
+				})
 	_log.set_lines(lines)
 
 
@@ -1585,6 +1861,7 @@ func _filter_button(flow: Control, key: String, text: String, tip: String, grp: 
 	b.toggle_mode = true
 	b.button_group = grp
 	b.button_pressed = key != "full"
+	b.custom_minimum_size = Vector2(32, 32)
 	b.add_theme_font_size_override("font_size", int(_cfg.get("log", {}).get("chip_font_px", 14)))
 	_chip_style(b, grp != null)
 	TooltipLayer.set_tip(b, tip)
@@ -1597,12 +1874,13 @@ func _filter_button(flow: Control, key: String, text: String, tip: String, grp: 
 	_dim_off(b)
 
 
-## A light parchment chip (a filter) or a part of the mode switch: active filters render as lit dark-wood plaques with
-## brass rims and bone text; inactive filters render as recessed parchment chips with ink text for unmistakable contrast.
+## A calm parchment chip (a filter) or part of the mode switch: active filters render as refined warm espresso-sepia
+## chips with subtle antique-brass rim and warm ivory text; inactive filters render as solid pale parchment with
+## WCAG AA ink and border (no alpha dimming).
 func _chip_style(b: Button, mode: bool) -> void:
-	var ink := Color("#2B2118")
-	var bone := Color("#E8D9B5")
-	var brass := Color("#C9A25A")
+	var ink := Color("#4A3D2F")
+	var ivory := Color("#F4EEDB")
+	var brass := Color("#B08D57")
 	var hpad: int = 8 if mode else 5
 	var mk := func(bg: Color, border: Color) -> StyleBoxFlat:
 		var sb := StyleBoxFlat.new()
@@ -1612,26 +1890,27 @@ func _chip_style(b: Button, mode: bool) -> void:
 		sb.set_corner_radius_all(0 if mode else 3)
 		sb.content_margin_left = hpad
 		sb.content_margin_right = hpad
-		sb.content_margin_top = 2
-		sb.content_margin_bottom = 2
+		sb.content_margin_top = 4
+		sb.content_margin_bottom = 4
 		return sb
-	var off: Color = Color("#D8C7A0")
-	var on: Color = Color("#5E4316") if mode else Color("#2A1A12")
-	var on_edge: Color = Color("#C9A25A") if not mode else Color(0.37, 0.26, 0.09, 0.95)
-	b.add_theme_stylebox_override(&"normal", mk.call(off, Color(0.37, 0.26, 0.09, 0.55)))
-	b.add_theme_stylebox_override(&"hover", mk.call(off.lightened(0.08), Color(0.37, 0.26, 0.09, 0.85)))
+	var off: Color = Color("#E6DEC8")
+	var off_edge: Color = Color("#7A5C38")
+	var on: Color = Color("#5E4316") if mode else Color("#4A3828")
+	var on_edge: Color = brass
+	b.add_theme_stylebox_override(&"normal", mk.call(off, off_edge))
+	b.add_theme_stylebox_override(&"hover", mk.call(off.lightened(0.05), Color("#5E4316")))
 	b.add_theme_stylebox_override(&"pressed", mk.call(on, on_edge))
-	b.add_theme_stylebox_override(&"hover_pressed", mk.call(on.lightened(0.08), brass))
+	b.add_theme_stylebox_override(&"hover_pressed", mk.call(on.lightened(0.08), brass.lightened(0.12)))
 	for k: StringName in [&"font_color", &"font_hover_color", &"font_focus_color"]:
 		b.add_theme_color_override(k, ink)
 	for k: StringName in [&"font_pressed_color", &"font_hover_pressed_color"]:
-		b.add_theme_color_override(k, bone)
+		b.add_theme_color_override(k, ivory)
 
 
-## An off filter is drawn slightly recessed as well as unpressed, while staying readable.
+## Keeps inactive filter chips at full opacity so solid parchment + ink stay >= 4.5:1 WCAG AA.
 func _dim_off(b: Button) -> void:
 	if b.button_group == null:
-		b.modulate.a = 1.0 if b.button_pressed else 0.72
+		b.modulate.a = 1.0
 
 
 func _type_of() -> Callable:
@@ -1712,7 +1991,7 @@ func _draw_overlay() -> void:
 		var mirrored: bool = str(g.target) == "B"
 		var px_raw: float = rect.position.x if mirrored else rect.end.x - pw
 		var px: float = clampf(px_raw, rect.position.x, maxf(rect.position.x, rect.end.x - pw))
-		var rise: float = 0.0 if ended() else share * 4.0
+		var rise: float = 0.0 if (ended() or _effective_reduced_motion()) else share * 4.0
 		var plate_bottom: float = rect.position.y - 3.0 - rise
 		var plate_top: float = plate_bottom - ph
 		var plate := Rect2(Vector2(px, plate_top), Vector2(pw, ph))
@@ -1755,7 +2034,8 @@ func _draw_overlay() -> void:
 			if i >= 0 and j >= 0 and i < slots.size() and j < slots.size():
 				var a: Vector2 = (slots[i] as Control).get_global_rect().get_center() - _overlay.global_position
 				var b: Vector2 = (slots[j] as Control).get_global_rect().get_center() - _overlay.global_position
-				var c2 := Color(0.95, 0.85, 0.4, 1.0 - age / link_ms)
+				var link_a: float = 0.85 if _effective_reduced_motion() else (1.0 - age / link_ms)
+				var c2 := Color(0.95, 0.85, 0.4, link_a)
 				_overlay.draw_line(a, b, c2, 3.0)
 				var dir: Vector2 = (b - a).normalized()
 				_overlay.draw_line(b - dir * 14.0, b - dir * 24.0 + dir.orthogonal() * 7.0, c2, 3.0)
@@ -1813,6 +2093,11 @@ func _column_shell(parent: Control) -> Dictionary:
 	return {"box": box, "slots": []}
 
 
+func _is_short_screen() -> bool:
+	var h: float = size.y if size.y > 0.0 else get_viewport_rect().size.y
+	return h < float(_cfg.get("band_stack_min_h", 900))
+
+
 ## Builds [param side]'s column from its loadout [param info].
 func _build_column(side: String, info: Dictionary) -> void:
 	var col: Dictionary = _cols[side]
@@ -1821,39 +2106,99 @@ func _build_column(side: String, info: Dictionary) -> void:
 		box.remove_child(c)
 		c.queue_free()
 	var mirror: bool = side == "B"
-	# portrait, name, realm and roots
+	# Clean symmetric single-row portrait medallion + fighter name header (Realm & Linh Căn live in the Fighter Dossier Hover Card)
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 8)
+	top.name = "FighterHeaderRow"
+	top.add_theme_constant_override("separation", 10)
 	top.alignment = BoxContainer.ALIGNMENT_END if mirror else BoxContainer.ALIGNMENT_BEGIN
 	box.add_child(top)
-	var short: bool = get_viewport_rect().size.y < float(_cfg.get("band_stack_min_h", 900))   # 1280x720: everything fits
+	var short: bool = _is_short_screen()   # 1280x720: everything fits
 	var px: int = int(_cfg.get("portrait_px", 84)) if not short else 72
 	# the painted portrait in a round brass medallion (the user's pick 2026-11-24, mock-up r5-fight-b2); a person with
 	# no portrait shows the placeholder (ui-code.md)
 	var ptex: Texture2D = PortraitPicker.texture_for(info.get("portrait", {}))
+	var portrait_wrap := Control.new()
+	portrait_wrap.name = "PortraitWrap"
+	portrait_wrap.custom_minimum_size = Vector2(px, px)
+	portrait_wrap.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	portrait_wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	portrait_wrap.focus_mode = Control.FOCUS_ALL
+	portrait_wrap.mouse_filter = Control.MOUSE_FILTER_STOP
+	portrait_wrap.accessibility_name = "%s — %s" % [str(info.name), tr("Fighter dossier")]
 	var portrait: Control = Illustrated.medallion(ptex if ptex != null else PlaceholderArt.texture(), float(px))
-	portrait.mouse_filter = Control.MOUSE_FILTER_STOP
-	TooltipLayer.set_tip(portrait, _sheet_tip(side, info))
+	portrait.set_anchors_preset(Control.PRESET_FULL_RECT)
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	portrait_wrap.add_child(portrait)
+	var ring_overlay := Control.new()
+	ring_overlay.name = "PortraitRingOverlay"
+	ring_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ring_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ring_overlay.draw.connect(_draw_portrait_ring.bind(portrait_wrap, ring_overlay))
+	portrait_wrap.add_child(ring_overlay)
+	portrait_wrap.mouse_entered.connect(func():
+		portrait_wrap.set_meta(&"hover_portrait", true)
+		ring_overlay.queue_redraw())
+	portrait_wrap.mouse_exited.connect(func():
+		portrait_wrap.set_meta(&"hover_portrait", false)
+		ring_overlay.queue_redraw())
+	portrait_wrap.focus_entered.connect(ring_overlay.queue_redraw)
+	portrait_wrap.focus_exited.connect(ring_overlay.queue_redraw)
+	# DOWN indicator overlaid at bottom-center of portrait medallion (0 px column shift; art bible §4 cinnabar plaque)
+	var down_pill := PanelContainer.new()
+	down_pill.name = "DownPill"
+	down_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	down_pill.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	down_pill.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	down_pill.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	down_pill.offset_bottom = -2.0
+	var dsb := StyleBoxFlat.new()
+	dsb.bg_color = Color("#84191B")
+	dsb.border_color = Color("#C9A25A")
+	dsb.set_border_width_all(1)
+	dsb.set_corner_radius_all(3)
+	dsb.content_margin_left = 8
+	dsb.content_margin_right = 8
+	dsb.content_margin_top = 1
+	dsb.content_margin_bottom = 1
+	down_pill.add_theme_stylebox_override(&"panel", dsb)
+	down_pill.visible = false
+	portrait_wrap.add_child(down_pill)
+	col.down_pill = down_pill
+	col.down = Label.new()
+	col.down.theme_type_variation = &"HeadingLabel"
+	col.down.add_theme_color_override("font_color", Color("#E8D9B5"))
+	col.down.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	down_pill.add_child(col.down)
 	var names := VBoxContainer.new()
+	names.name = "FighterNames"
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	names.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var nm := Label.new()
+	nm.name = "FighterNameLabel"
 	nm.text = str(info.name) + ("  " + tr("(You)") if side == "A" else "")
 	nm.theme_type_variation = &"WoodHeading"
 	nm.add_theme_color_override("font_color", _side_colour(side))
+	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if mirror else HORIZONTAL_ALIGNMENT_LEFT
+	nm.mouse_filter = Control.MOUSE_FILTER_STOP
+	nm.mouse_entered.connect(func():
+		portrait_wrap.set_meta(&"hover_name", true)
+		ring_overlay.queue_redraw())
+	nm.mouse_exited.connect(func():
+		portrait_wrap.set_meta(&"hover_name", false)
+		ring_overlay.queue_redraw())
+	names.add_child(nm)
+	var dossier_side: String = side
+	var info_ref: Dictionary = info
+	var dossier_tip := func(_at: Vector2) -> Dictionary: return _sheet_tip(dossier_side, info_ref)
+	TooltipLayer.set_tip(portrait_wrap, dossier_tip)
+	TooltipLayer.set_tip(nm, dossier_tip)
+	col.portrait_wrap = portrait_wrap
 	col.name_lbl = nm
-	var rl := Label.new()
-	rl.text = "%s · %s" % [str(info.realm), str(info.get("roots", ""))]
-	rl.theme_type_variation = &"WoodLabel"
-	rl.add_theme_font_size_override("font_size", 14)
-	rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # never truncated (Localization)
-	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for l in [nm, rl]:
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if mirror else HORIZONTAL_ALIGNMENT_LEFT
-		names.add_child(l)
 	if mirror:
 		top.add_child(names)
-		top.add_child(portrait)
+		top.add_child(portrait_wrap)
 	else:
-		top.add_child(portrait)
+		top.add_child(portrait_wrap)
 		top.add_child(names)
 	# dedicated callout lane above Health so floating damage/blocked plates never overlap the Health bar or roots text
 	var callout_lane := Control.new()
@@ -1869,6 +2214,7 @@ func _build_column(side: String, info: Dictionary) -> void:
 	if body > 0.0:
 		var b := _bar(box, tr("Body shield"), str(bc.get("body", "#B08A5A")), mirror,
 			tr("The body shield sits over health; chaos and Soul pass it. Its drain is not in the record yet."))
+		b.custom_minimum_size = Vector2(0, 18)
 		b.note = tr("(start)")
 		b.set_reading(body * float(_pb.max_hp[side]), body * float(_pb.max_hp[side]))
 	var ward_total: float = 0.0
@@ -1879,6 +2225,7 @@ func _build_column(side: String, info: Dictionary) -> void:
 	if ward_total > 0.0:
 		var w := _bar(box, tr("Ward shield"), str(bc.get("ward", "#7AB8D8")), mirror,
 			tr("Ward shields in slot order. Their soaking is not in the record yet."))
+		w.custom_minimum_size = Vector2(0, 18)
 		w.hatched = true
 		w.note = tr("(start)")
 		w.set_reading(ward_total, ward_total)
@@ -1886,7 +2233,6 @@ func _build_column(side: String, info: Dictionary) -> void:
 	col.qi = _bar(box, tr("Linh lực"), str(bc.get("qi", "#1F5498")), mirror,
 		tr("Linh lực pays for arts and wards; the hatched end is reserved (wards and formation)."))
 	col.qi.add_theme_color_override(&"text", QI_TEXT)
-	col.qi.draw.connect(_draw_qi_outline.bind(col.qi))
 	# the formation (Formations rule 11; the user's pick 2026-11-24, mock-up r5-fight-b2): the side's formation drawn on
 	# its board with the live art slots on its nodes, plain slots under it; the Plain Row is a row of slots
 	var dg: Dictionary = info.get("diagram", {})
@@ -1895,6 +2241,7 @@ func _build_column(side: String, info: Dictionary) -> void:
 	var ftitle_tip: String = (tr("%s (%s): %s") % [str(dg.name), str(dg.get("name_vi", "")), str(dg.get("idea", ""))]) if not dg.is_empty() else tr("Plain slots: no formation set, no rules, no reservation.")
 	var fh := _row_title(box, ftitle, mirror, &"WoodRowLabel", ftitle_tip)
 	fh.name = "FormationTitle"
+	fh.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.slots = []
 	col.board = null
 	col.board_cb_overlay = null
@@ -1912,10 +2259,10 @@ func _build_column(side: String, info: Dictionary) -> void:
 			board = FormationBoard.new()
 			board.name = "FormationBoard"
 			board.draw_icons = false
-			board.node_px = float(_cfg.get("formation_node_px", 20.0)) if not short else float(_cfg.get("formation_node_px_short", 16.0))
+			board.node_px = maxf(34.0, float(_cfg.get("formation_node_px", 34.0))) if not short else maxf(21.0, float(_cfg.get("formation_node_px_short", 21.0)))
 			board.dim = 1.0 if share >= 1.0 else 0.78   # a carried formation is drawn a little dimmer (GDD Visual)
-			board.size_flags_vertical = Control.SIZE_FILL
-			board.custom_minimum_size = Vector2(0, int(_cfg.get("formation_board_h", 148)) if not short else int(_cfg.get("formation_board_h_short", 96)))
+			board.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			board.custom_minimum_size = Vector2(0, 148 if not short else 96)
 			board.show_view(dg)
 			var cb_overlay := Control.new()
 			cb_overlay.name = "FormationCbOverlay"
@@ -1945,6 +2292,8 @@ func _build_column(side: String, info: Dictionary) -> void:
 				slot.set_px(spx)
 				arts_flow.add_child(slot)
 			col.slots.append(slot)
+		if board != null and col.board_cb_overlay != null:
+			board.move_child(col.board_cb_overlay as Control, board.get_child_count() - 1)
 		arts_flow.visible = arts_flow.get_child_count() > 0
 	else:
 		var arts_flow: HFlowContainer = _slot_row(box, tr("ARTS"), mirror, ftitle_tip)
@@ -1971,16 +2320,26 @@ func _build_column(side: String, info: Dictionary) -> void:
 				TooltipLayer.set_tip(slot, func(_at: Vector2) -> Dictionary: return _art_tip(sd, idx))
 				arts_flow.add_child(slot)
 				col.slots.append(slot)
-	# wards, items
-	var rows := VBoxContainer.new()   # one parchment band per row, together filling the column (the picked mock-up)
+	# wards, items — compact natural-height trays seated cleanly at the bottom of the column
+	var outer_box: VBoxContainer = box
+	if col.get("board") == null:
+		var classic_spacer := Control.new()
+		classic_spacer.name = "ClassicModeSpacer"
+		classic_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		classic_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		outer_box.add_child(classic_spacer)
+	var rows := VBoxContainer.new()
+	rows.name = "LowerTrays"
 	rows.add_theme_constant_override("separation", 4)
-	rows.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_child(rows)
+	rows.size_flags_vertical = Control.SIZE_FILL
+	outer_box.add_child(rows)
 	box = rows
 	var pair1 := HBoxContainer.new()
+	pair1.name = "TrayPair1"
 	pair1.add_theme_constant_override("separation", 4)
-	pair1.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pair1.size_flags_vertical = Control.SIZE_FILL
 	box.add_child(pair1)
+	col.pair1 = pair1
 	var wflow := _slot_row(pair1, tr("WARDS"), mirror, tr("Ward slots: up, down and broken states are not in the record yet."))
 	var wpx: int = int(_cfg.get("ward_px", 40))
 	var wards: Array = Array(info.get("wards", []))
@@ -2039,26 +2398,30 @@ func _build_column(side: String, info: Dictionary) -> void:
 		pair1.move_child(pair1.get_child(1), 0)
 	# buffs, debuffs, status
 	var pair2 := HBoxContainer.new()
+	pair2.name = "TrayPair2"
 	pair2.add_theme_constant_override("separation", 4)
-	pair2.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pair2.size_flags_vertical = Control.SIZE_FILL
 	box.add_child(pair2)
-	col.buffs = _slot_row(pair2, tr("BUFFS"), mirror, tr("Element stacks that help this side: icon and count, green halo, ↑"))
+	col.pair2 = pair2
+	col.buffs = _slot_row(pair2, tr("BUFFS"), mirror, tr("Element stacks that help this side: icon and count, green halo, ↑"), true)
 	col.buffs_rim = col.buffs.get_meta(&"rim")
 	col.buffs_title = col.buffs.get_meta(&"title_lbl")
-	col.debuffs = _slot_row(pair2, tr("DEBUFFS"), mirror, tr("Element stacks that hurt this side: icon and count, red dashed halo, ↓"))
+	col.debuffs = _slot_row(pair2, tr("DEBUFFS"), mirror, tr("Element stacks that hurt this side: icon and count, red dashed halo, ↓"), true)
 	col.debuffs_rim = col.debuffs.get_meta(&"rim")
 	col.debuffs_title = col.debuffs.get_meta(&"title_lbl")
 	if mirror and pair2.get_child_count() >= 2:
 		pair2.move_child(pair2.get_child(1), 0)
 	var pair3 := HBoxContainer.new()
+	pair3.name = "TrayPair3"
 	pair3.add_theme_constant_override("separation", 4)
-	pair3.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pair3.size_flags_vertical = Control.SIZE_FILL
 	box.add_child(pair3)
-	col.status = _slot_row(pair3, tr("STATUS"), mirror, tr("Statuses on this side, and the build's Effects that have fired"))
+	col.pair3 = pair3
+	col.status = _slot_row(pair3, tr("STATUS"), mirror, tr("Statuses on this side, and the build's Effects that have fired"), true)
 	var nums := HBoxContainer.new()   # the fighter's key numbers (B2's slim row): the full sheet is the portrait's tooltip
 	nums.name = "KeyNumbers"
 	nums.add_theme_constant_override("separation", 3)
-	nums.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	nums.size_flags_vertical = Control.SIZE_FILL
 	pair3.add_child(nums)
 	if mirror and pair3.get_child_count() >= 2:
 		pair3.move_child(nums, 0)
@@ -2066,45 +2429,36 @@ func _build_column(side: String, info: Dictionary) -> void:
 	for kv in [[tr("Ward"), _amount(float(sh.get("ward_pts", 0.0)))], [tr("Block"), "%.2f" % float(info.get("block", 0.0))],
 			[tr("Evade"), "%.0f\u00a0%%" % (float(info.get("evade", 0.0)) * 100.0)], [tr("Crit"), "%.0f\u00a0%%" % (float(info.get("crit", 0.0)) * 100.0)]]:
 		var t := PanelContainer.new()
-		t.theme_type_variation = &"PaperPanel"
+		var tsb := StyleBoxFlat.new()
+		tsb.bg_color = TRAY_PAPER_BG
+		tsb.border_color = TRAY_HAIRLINE
+		tsb.set_border_width_all(1)
+		tsb.set_corner_radius_all(2)
+		tsb.content_margin_left = 4 if short else 6
+		tsb.content_margin_right = 4 if short else 6
+		tsb.content_margin_top = 4
+		tsb.content_margin_bottom = 4
+		t.add_theme_stylebox_override(&"panel", tsb)
+		t.size_flags_vertical = Control.SIZE_FILL
 		var tv := VBoxContainer.new()
-		tv.add_theme_constant_override("separation", 0)
+		tv.add_theme_constant_override("separation", 1)
+		tv.alignment = BoxContainer.ALIGNMENT_CENTER
 		t.add_child(tv)
 		var tl := Label.new()
 		tl.text = str(kv[0])
 		tl.theme_type_variation = &"RowLabel"
+		tl.add_theme_font_size_override("font_size", 12)
+		tl.add_theme_color_override("font_color", Color("#7A6240"))
 		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		var vl := Label.new()
 		vl.text = str(kv[1])
+		vl.add_theme_font_size_override("font_size", 14)
+		vl.add_theme_color_override("font_color", Color("#231A12"))
 		vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tv.add_child(tl)
 		tv.add_child(vl)
-		t.custom_minimum_size = Vector2(64, 0)
+		t.custom_minimum_size = Vector2(50 if short else 64, 0)
 		nums.add_child(t)
-	# DOWN indicator: bone #E8D9B5 on cinnabar #84191B seal plaque (7.0:1; never cinnabar text on rosewood, art bible §4)
-	var down_row := HBoxContainer.new()
-	down_row.alignment = BoxContainer.ALIGNMENT_END if mirror else BoxContainer.ALIGNMENT_BEGIN
-	box.add_child(down_row)
-	var down_pill := PanelContainer.new()
-	down_pill.name = "DownPill"
-	var dsb := StyleBoxFlat.new()
-	dsb.bg_color = Color("#84191B")
-	dsb.border_color = Color("#C9A25A")
-	dsb.set_border_width_all(1)
-	dsb.set_corner_radius_all(3)
-	dsb.content_margin_left = 10
-	dsb.content_margin_right = 10
-	dsb.content_margin_top = 2
-	dsb.content_margin_bottom = 2
-	down_pill.add_theme_stylebox_override(&"panel", dsb)
-	down_pill.visible = false
-	down_row.add_child(down_pill)
-	col.down_pill = down_pill
-	col.down = Label.new()
-	col.down.theme_type_variation = &"HeadingLabel"
-	col.down.add_theme_color_override("font_color", Color("#E8D9B5"))
-	col.down.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	down_pill.add_child(col.down)
 	_build_companion_strip(side, col, box, info, mirror)
 	_apply_colourblind_styles()
 
@@ -2205,6 +2559,7 @@ func _build_companion_strip(side: String, col: Dictionary, box: Control, info: D
 		var extra: int = comps.size() - 4
 		var ov := PanelContainer.new()
 		ov.name = "CompanionOverflow_" + side
+		ov.custom_minimum_size = Vector2(32, 32)
 		var osb := StyleBoxFlat.new()
 		osb.bg_color = Color("#2A1A12")
 		osb.border_color = Color("#C9A25A")
@@ -2217,6 +2572,8 @@ func _build_companion_strip(side: String, col: Dictionary, box: Control, info: D
 		ov.add_theme_stylebox_override(&"panel", osb)
 		var ol := Label.new()
 		ol.text = "+%d" % extra
+		ol.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ol.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		ol.add_theme_font_size_override("font_size", 12)
 		ol.add_theme_color_override("font_color", Color("#E8D9B5"))
 		ov.add_child(ol)
@@ -2231,14 +2588,44 @@ func _build_companion_strip(side: String, col: Dictionary, box: Control, info: D
 		col.comp_overflow = ov
 
 
-## The portrait's tooltip: the side's fight sheet (spec Component Inventory, Portrait) as the fight record has it.
+## Draws a subtle warm antique-brass hover glow or Rosewood double focus ring around the fighter portrait medallion.
+func _draw_portrait_ring(wrap: Control, ov: Control) -> void:
+	var c: Vector2 = ov.size * 0.5
+	var r: float = minf(ov.size.x, ov.size.y) * 0.5
+	if r <= 1.0:
+		return
+	if wrap.has_focus():
+		ov.draw_arc(c, r + 1.5, 0.0, TAU, 48, RosewoodTheme.FOCUS_OUTER, 2.2, true)
+		ov.draw_arc(c, r - 0.6, 0.0, TAU, 48, RosewoodTheme.FOCUS_INNER, 2.0, true)
+	elif bool(wrap.get_meta(&"hover_portrait", false)) or bool(wrap.get_meta(&"hover_name", false)):
+		ov.draw_arc(c, r + 1.0, 0.0, TAU, 48, Color("#F6E4BE", 0.55), 3.0, true)
+		ov.draw_arc(c, r - 1.0, 0.0, TAU, 48, Color("#C9A25A", 0.95), 1.8, true)
+
+
+## The portrait's tooltip: live Fighter Dossier Hover Card (`fighter_card`) plus fallback text fields.
 func _sheet_tip(side: String, info: Dictionary) -> Dictionary:
 	var sh: Dictionary = info.get("sheet", {})
+	var hp_max: float = float(_pb.max_hp[side]) if _pb != null else 0.0
+	var qi_max: float = float(_pb.max_qi[side]) if _pb != null else 0.0
+	var st_side: Dictionary = _state.get("sides", {}).get(side, {})
+	var hp_cur: float = maxf(0.0, float(st_side.get("hp", hp_max)))
+	var qi_cur: float = maxf(0.0, float(st_side.get("qi", qi_max)))
+	var res_amt: float = _reserved_amount(info, qi_max)
+	var reserved_pct: float = (res_amt / qi_max * 100.0) if qi_max > 0.0 else 0.0
+	var body_share: float = float(info.get("body_shield", 0.0))
+	var body_shield_val: String = "—"
+	if body_share > 0.0:
+		body_shield_val = "%s (%.0f%%)" % [_amount(body_share * hp_max), body_share * 100.0] if hp_max > 0.0 else ("%.0f%%" % (body_share * 100.0))
+	var dg: Dictionary = info.get("diagram", {})
+	var form_label: String = tr("Plain Row")
+	if not dg.is_empty() and not bool(dg.get("plain", false)):
+		var share: float = float(dg.get("share", 1.0))
+		form_label = "%s · %s\u00a0%.0f\u00a0%%" % [str(dg.get("name", "")), tr("laid") if share >= 1.0 else tr("carried"), share * 100.0]
 	var lines: Array = [
-		tr("Health\u00a0{hp} · linh lực\u00a0{qi}").format({"hp": _amount(float(_pb.max_hp[side])), "qi": _amount(float(_pb.max_qi[side]))}),
+		tr("Health\u00a0{hp} · linh lực\u00a0{qi}").format({"hp": "%s / %s" % [_amount(hp_cur), _amount(hp_max)], "qi": "%s / %s" % [_amount(qi_cur), _amount(qi_max)]}),
 		tr("Ward\u00a0{pts} points, layer\u00a0{layer}, drain\u00a0{drain}").format({"pts": _amount(float(sh.get("ward_pts", 0.0))),
 			"layer": "%.2f" % float(sh.get("ward_layer", 1.0)), "drain": _amount(float(sh.get("drain", 0.0)))}),
-		tr("Body shield {share}\u00a0% of health · block\u00a0{block} points").format({"share": "%.0f" % (float(info.get("body_shield", 0.0)) * 100.0),
+		tr("Body shield {share}\u00a0% of health · block\u00a0{block} points").format({"share": "%.0f" % (body_share * 100.0),
 			"block": _amount(float(info.get("block", 0.0)))}),
 		tr("Crit {crit}\u00a0% (×{mult}) · evade {evade}\u00a0%").format({"crit": "%.0f" % (float(info.get("crit", 0.0)) * 100.0),
 			"mult": "%.2f" % float(sh.get("crit_mult", 1.7)), "evade": "%.0f" % (float(info.get("evade", 0.0)) * 100.0)})]
@@ -2255,7 +2642,45 @@ func _sheet_tip(side: String, info: Dictionary) -> Dictionary:
 	var fact: String = "%s · %s" % [str(info.realm), str(info.get("roots", ""))]
 	if str(sh.get("power", "")) != "":
 		fact += " · " + str(sh.power)
-	return {"title": str(info.name), "fact": fact, "lines": lines}
+	var sect_name: String = str(info.get("sect_name", ""))
+	return {
+		"id": "fighter:" + side,
+		"title": str(info.name),
+		"fact": fact,
+		"summary": sect_name if sect_name != "" else tr("Rogue Cultivator"),
+		"lines": lines,
+		"fighter_card": {
+			"hp_cur": hp_cur,
+			"hp_max": hp_max,
+			"qi_cur": qi_cur,
+			"qi_max": qi_max,
+			"reserved_pct": reserved_pct,
+			"side": side,
+			"is_player": side == "A",
+			"name": str(info.get("name", "")),
+			"realm": str(info.get("realm", "")),
+			"sect_name": sect_name,
+			"power": str(sh.get("power", "")),
+			"portrait": info.get("portrait", {}),
+			"roots": str(info.get("roots", "")),
+			"roots_grade": str(info.get("roots_grade", "")),
+			"roots_list": Array(info.get("roots_list", [])).duplicate(true),
+			"ward_pts": float(sh.get("ward_pts", 0.0)),
+			"ward_layer": float(sh.get("ward_layer", 1.0)),
+			"drain": float(sh.get("drain", 0.0)),
+			"body_shield_val": body_shield_val,
+			"block": float(info.get("block", 0.0)),
+			"evade": float(info.get("evade", 0.0)),
+			"crit": float(info.get("crit", 0.0)),
+			"crit_mult": float(sh.get("crit_mult", 1.7)),
+			"divine_sense": float(sh.get("divine_sense", 1.0)),
+			"resist": res.duplicate(),
+			"soul_res": float(sh.get("soul_res", 0.0)),
+			"techniques": Array(info.get("techniques", [])).duplicate(),
+			"formation_label": form_label,
+			"colourblind": _colourblind,
+		},
+	}
 
 
 func _art_tip(side: String, i: int) -> Dictionary:
@@ -2299,28 +2724,37 @@ func _row_title(box: Control, text: String, mirror: bool, variation: StringName,
 	return l
 
 
-## One slot row as its own parchment band in a thin gilt line (the picked mock-up): the title above its slots, on the
-## outer side (mirrored for the foe); the bands share the column's height, so five rows fit at 1280x720 and no empty
-## parchment is left at 1920x1080 (fight-screen.md AC 15).
-func _slot_row(box: Control, text: String, mirror: bool, tip: String) -> HFlowContainer:
+## One compact slot row as a warm Xuan-ivory parchment tray in a thin sepia hairline (r5-fight-b2 proportions):
+## the title sits above its slots on tall screens (beside them below 900 px) at natural compact height so the
+## FormationBoard commands the centre of the column. When [param show_empty_label] is true, a subtle muted "none"
+## label sits in the band wrapper OUTSIDE the HFlowContainer (never added as a child of the flow).
+func _slot_row(box: Control, text: String, mirror: bool, tip: String, show_empty_label: bool = false) -> HFlowContainer:
 	var rim := PanelContainer.new()
 	var line := StyleBoxFlat.new()
 	line.draw_center = false
-	line.border_color = Color(0.37, 0.26, 0.09, 0.6)
+	line.border_color = TRAY_HAIRLINE
 	line.set_border_width_all(1)
+	line.set_corner_radius_all(2)
 	line.content_margin_left = 1
 	line.content_margin_right = 1
 	line.content_margin_top = 1
 	line.content_margin_bottom = 1
 	rim.add_theme_stylebox_override(&"panel", line)
-	rim.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rim.size_flags_vertical = Control.SIZE_FILL
 	rim.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # paired bands share their row (B2)
 	box.add_child(rim)
 	var band := PanelContainer.new()
-	band.theme_type_variation = &"PaperPanel"
+	var bsb := StyleBoxFlat.new()
+	bsb.bg_color = TRAY_PAPER_BG
+	bsb.set_corner_radius_all(2)
+	bsb.content_margin_left = 6
+	bsb.content_margin_right = 6
+	bsb.content_margin_top = 5
+	bsb.content_margin_bottom = 5
+	band.add_theme_stylebox_override(&"panel", bsb)
 	rim.add_child(band)
-	# tall screens: the title above the slots; below 900 px the title sits beside them, so five bands still fit
-	var compact: bool = get_viewport_rect().size.y < float(_cfg.get("band_stack_min_h", 900))
+	# tall screens: the title above the slots; below 900 px the title sits beside them, so trays stay compact
+	var compact: bool = _is_short_screen()
 	var inner: BoxContainer = HBoxContainer.new() if compact else VBoxContainer.new()
 	inner.add_theme_constant_override("separation", 8 if compact else 2)
 	band.add_child(inner)
@@ -2328,12 +2762,35 @@ func _slot_row(box: Control, text: String, mirror: bool, tip: String) -> HFlowCo
 	if compact:
 		l.custom_minimum_size.x = float(_cfg.get("row_label_px", 76))
 		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var f := _flow(inner, mirror)
-	f.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var f: HFlowContainer = null
+	var slot_holder: Control = null
+	if show_empty_label:
+		var wrap := PanelContainer.new()
+		wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var empty_sb := StyleBoxEmpty.new()
+		wrap.add_theme_stylebox_override(&"panel", empty_sb)
+		inner.add_child(wrap)
+		f = _flow(wrap, mirror)
+		f.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var empty_lbl := Label.new()
+		empty_lbl.name = "EmptyTrayLabel"
+		empty_lbl.text = tr("none")
+		empty_lbl.add_theme_font_size_override("font_size", 13)
+		empty_lbl.add_theme_color_override("font_color", LOG_EMPTY_INK)
+		empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if mirror else HORIZONTAL_ALIGNMENT_LEFT
+		empty_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		empty_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		wrap.add_child(empty_lbl)
+		f.set_meta(&"empty_lbl", empty_lbl)
+		slot_holder = wrap
+	else:
+		f = _flow(inner, mirror)
+		f.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slot_holder = f
 	f.set_meta(&"rim", rim)
 	f.set_meta(&"title_lbl", l)
 	if compact and mirror:
-		inner.move_child(f, 0)
+		inner.move_child(slot_holder, 0)
 	return f
 
 
@@ -2403,24 +2860,10 @@ func _ward_icon(w: Dictionary) -> Texture2D:
 	return _first_icon(candidates)
 
 
-## Draws a crisp 2 px dark outline behind the Linh lực bar readout so white numerals exceed 4.5:1 over azure fill.
-func _draw_qi_outline(bar: FightStatBar) -> void:
-	var font: Font = bar.get_theme_default_font()
-	if font == null:
-		return
-	var fs: int = 14
-	var text: String = "%s  %s / %s%s" % [bar.title, HudReadouts.stones_text(bar.value), HudReadouts.stones_text(bar.max_value),
-		("   " + bar.note) if bar.note != "" else ""]
-	var tw: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var tx: float = bar.size.x - tw - 6.0 if bar.mirrored else 6.0
-	var ty: float = (bar.size.y + font.get_ascent(fs) - font.get_descent(fs)) * 0.5
-	bar.draw_string_outline(font, Vector2(tx, ty), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 2, QI_OUTLINE)
-	bar.draw_string(font, Vector2(tx, ty), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, QI_TEXT)
-
-
-## Draws Okabe-Ito sky-blue (#2B7BBA) vs vermilion (#D55E00) ring + ↑/↓ badge overlays on buff/debuff chips in colourblind mode.
+## Draws Okabe-Ito sky-blue (#2B7BBA) vs vermilion (#D55E00) ring + ↑/↓ badge overlays on buff/debuff chips in colourblind mode
+## when FightChip.colourblind is not already active.
 func _draw_chip_cb_overlay(chip: FightChip) -> void:
-	if not _colourblind or not (chip.polarity in ["buff", "debuff"]):
+	if not _colourblind or chip.colourblind or not (chip.polarity in ["buff", "debuff"]):
 		return
 	var is_buff: bool = chip.polarity == "buff"
 	var c: Color = CB_BUFF if is_buff else CB_DEBUFF
@@ -2457,7 +2900,7 @@ func _formation_polarity_color(polarity: String) -> Color:
 
 
 ## Overlays Okabe-Ito sky-blue (#2B7BBA) and vermilion (#D55E00) rings and +/− pips over open FormationBoard nodes
-## when red-green colourblind mode is active (drawn on a child Control so it renders strictly after FormationBoard._draw).
+## when red-green colourblind mode is active (kept last on FormationBoard so it renders strictly above attached slots).
 func _draw_formation_cb_overlay(board: FormationBoard, overlay: Control) -> void:
 	if not _colourblind or board.thumb or board.view.is_empty():
 		return
@@ -2476,16 +2919,17 @@ func _draw_formation_cb_overlay(board: FormationBoard, overlay: Control) -> void
 		var r: float = nr.size.x * 0.5
 		# Opaque lerp against BOARD prevents any underlying green/red ring or pip pixels from bleeding through.
 		var col: Color = FormationBoard.BOARD.lerp(_formation_polarity_color(pol_key), a)
-		overlay.draw_arc(c, r, 0.0, TAU, 40, col, 3.2 if r < 24.0 else 3.6, true)
+		overlay.draw_arc(c, r + 1.5, 0.0, TAU, 40, col, 2.6, true)
 		var pip_r: float = clampf(r * 0.34, 6.5, 8.5) + 0.5
 		var pip_fs: int = 12 if r < 23.0 else 14
 		var bp: Vector2 = c + Vector2(r * 0.74, -r * 0.74)
+		overlay.draw_circle(bp, pip_r + 1.0, Color(FormationBoard.COLLAR_OBSIDIAN, 0.90 * a))
 		overlay.draw_circle(bp, pip_r, col)
 		if font != null:
 			var mark: String = "+" if pol_key == "+" else "−"
 			var ms: Vector2 = font.get_string_size(mark, HORIZONTAL_ALIGNMENT_LEFT, -1, pip_fs)
 			var my: float = bp.y + (font.get_ascent(pip_fs) - font.get_descent(pip_fs)) * 0.5
-			overlay.draw_string(font, Vector2(bp.x - ms.x * 0.5, my), mark, HORIZONTAL_ALIGNMENT_LEFT, -1, pip_fs, Color(1, 0.98, 0.92, a))
+			overlay.draw_string(font, Vector2(bp.x - ms.x * 0.5, my), mark, HORIZONTAL_ALIGNMENT_LEFT, -1, pip_fs, Color(FormationBoard.PIP_INK, a))
 
 
 ## Applies or clears red-green colourblind-safe Okabe-Ito accents across bars, formation nodes, buff/debuff bands, chips and headers.
@@ -2514,7 +2958,7 @@ func _apply_colourblind_styles() -> void:
 		if col.has("buffs_rim"):
 			var bsb: StyleBoxFlat = (col.buffs_rim as PanelContainer).get_theme_stylebox(&"panel") as StyleBoxFlat
 			if bsb != null:
-				bsb.border_color = CB_BUFF if _colourblind else Color(0.37, 0.26, 0.09, 0.6)
+				bsb.border_color = CB_BUFF if _colourblind else TRAY_HAIRLINE
 				bsb.set_border_width_all(2 if _colourblind else 1)
 			var blbl: Label = col.buffs_title
 			blbl.text = tr("BUFFS ↑") if _colourblind else tr("BUFFS")
@@ -2525,7 +2969,7 @@ func _apply_colourblind_styles() -> void:
 		if col.has("debuffs_rim"):
 			var dsb_rim: StyleBoxFlat = (col.debuffs_rim as PanelContainer).get_theme_stylebox(&"panel") as StyleBoxFlat
 			if dsb_rim != null:
-				dsb_rim.border_color = CB_DEBUFF if _colourblind else Color(0.37, 0.26, 0.09, 0.6)
+				dsb_rim.border_color = CB_DEBUFF if _colourblind else TRAY_HAIRLINE
 				dsb_rim.set_border_width_all(2 if _colourblind else 1)
 			var dlbl: Label = col.debuffs_title
 			dlbl.text = tr("DEBUFFS ↓") if _colourblind else tr("DEBUFFS")
@@ -2536,7 +2980,7 @@ func _apply_colourblind_styles() -> void:
 		if col.has("down_pill"):
 			var dsb: StyleBoxFlat = (col.down_pill as PanelContainer).get_theme_stylebox(&"panel") as StyleBoxFlat
 			if dsb != null:
-				dsb.bg_color = CB_DEBUFF.darkened(0.15) if _colourblind else Color("#84191B")
+				dsb.bg_color = CB_DEBUFF.darkened(0.35) if _colourblind else Color("#84191B")
 		if col.get("board") != null:
 			(col.board as Control).queue_redraw()
 		if col.get("board_cb_overlay") != null:
@@ -2544,6 +2988,8 @@ func _apply_colourblind_styles() -> void:
 		for row_key in ["buffs", "debuffs", "status"]:
 			if col.has(row_key):
 				for c in (col[row_key] as Control).get_children():
+					if c is FightChip:
+						(c as FightChip).colourblind = _colourblind
 					(c as Control).queue_redraw()
 	_overlay.queue_redraw()
 

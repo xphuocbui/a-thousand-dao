@@ -258,3 +258,122 @@ func test_place_all_preserves_keyboard_focus_on_link_inside_body_scroll() -> voi
 	await get_tree().process_frame
 	layer._place_all()
 	assert_eq(get_viewport().gui_get_focus_owner(), link_btn, "keyboard focus survives across frames and _place_all")
+
+
+func test_fighter_card_view_builds_all_sections_and_graceful_fallbacks() -> void:
+	var layer: TooltipLayer = auto_free(TooltipLayer.new())
+	layer.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	layer.size = Vector2(1920, 1080)
+	add_child(layer)
+	layer.chain.open_keyboard("fighter:A", {
+		"id": "fighter:A",
+		"title": "Vô Danh",
+		"fact": "Luyện Khí Hậu kỳ",
+		"fighter_card": {
+			"hp_cur": 65.0,
+			"hp_max": 100.0,
+			"qi_cur": 32.0,
+			"qi_max": 50.0,
+			"reserved_pct": 20.0,
+			"side": "A",
+			"is_player": true,
+			"name": "Vô Danh",
+			"realm": "Luyện Khí Hậu kỳ",
+			"sect_name": "Thanh Vân Tông",
+			"power": "power 142",
+			"portrait": {},
+			"roots": "Dual root: Kim 72, Lôi 58",
+			"roots_grade": "Dual Root",
+			"roots_list": [
+				{"id": "kim", "label": "Kim", "purity": 72.0, "variant": false},
+				{"id": "loi", "label": "Lôi", "purity": 58.5, "variant": true},
+			],
+			"ward_pts": 80.0,
+			"ward_layer": 1.25,
+			"drain": 4.0,
+			"body_shield_val": "15 (15%)",
+			"block": 12.0,
+			"evade": 0.08,
+			"crit": 0.15,
+			"crit_mult": 1.75,
+			"divine_sense": 1.15,
+			"resist": {"fire": 18.0, "cold": 12.0},
+			"soul_res": 5.0,
+			"techniques": ["Thanh Vân Kiếm Quyết", "Liệt Hỏa Công"],
+			"formation_label": "Long Serpent Line · laid 100 %",
+			"colourblind": false,
+		},
+	})
+	layer._sync()
+	layer._place_all()
+	var card: Control = layer.view(0)
+	assert_true(card != null, "fighter dossier card built")
+	assert_true(card.custom_minimum_size.x >= FighterCardView.MIN_WIDTH, "card width >= 404 px")
+	for node_name in [
+		"FighterCardHeader",
+		"FighterLinhCanSection",
+		"FighterVitalsGrid",
+		"FighterStatsStrip",
+		"FighterResistSection",
+		"FighterTechniquesSection",
+		"FighterCardFooter",
+	]:
+		assert_true(card.find_child(node_name, true, false) != null, "fighter card builds %s" % node_name)
+	var roots_flow: HFlowContainer = card.find_child("FighterRootsFlow", true, false) as HFlowContainer
+	assert_true(roots_flow != null and roots_flow.get_child_count() == 2, "renders 2 Art Bible §7.5 element chips")
+	var power_lbl: Label = card.find_child("FighterPowerLabel", true, false) as Label
+	assert_true(power_lbl != null and power_lbl.text == "Power 142", "normalizes power pill without duplicate prefix: %s" % (power_lbl.text if power_lbl != null else ""))
+	var lock_badge: Control = card.find_child("LockBadge", true, false) as Control
+	assert_true(lock_badge != null and lock_badge.visible, "keyboard-opened fighter card shows Locked badge")
+	var tech_lbl: Label = card.find_child("FighterTechniquesList", true, false) as Label
+	assert_true(tech_lbl != null and tech_lbl.text == "Thanh Vân Kiếm Quyết · Liệt Hỏa Công", "joins techniques with middle dot")
+
+	# Graceful fallback when roots_list, techniques, resist, and sect_name are absent
+	layer.close_all()
+	layer.chain.open_keyboard("fighter:B", {
+		"id": "fighter:B",
+		"title": "Khâu Phục Linh",
+		"fighter_card": {
+			"hp_cur": 200.0,
+			"hp_max": 200.0,
+			"qi_cur": 80.0,
+			"qi_max": 80.0,
+			"reserved_pct": 0.0,
+			"side": "B",
+			"is_player": false,
+			"name": "Khâu Phục Linh",
+			"realm": "Trúc Cơ Trung kỳ",
+			"sect_name": "",
+			"power": "",
+			"portrait": {},
+			"roots": "Single root: Mộc 86",
+			"roots_grade": "",
+			"roots_list": [],
+			"ward_pts": 0.0,
+			"ward_layer": 1.0,
+			"drain": 0.0,
+			"body_shield_val": "",
+			"block": 0.0,
+			"evade": 0.0,
+			"crit": 0.05,
+			"crit_mult": 1.7,
+			"divine_sense": 1.0,
+			"resist": {},
+			"soul_res": 0.0,
+			"techniques": [],
+			"formation_label": "",
+			"colourblind": true,
+		},
+	})
+	layer._sync()
+	layer._place_all()
+	var fb_card: Control = layer.view(0)
+	assert_true(fb_card != null, "fallback fighter dossier card built")
+	assert_true(fb_card.find_child("FighterRootsFlow", true, false) == null, "omits chip flow when roots_list is empty")
+	var roots_fb: Label = fb_card.find_child("FighterRootsFallback", true, false) as Label
+	assert_true(roots_fb != null and roots_fb.text == "Single root: Mộc 86", "falls back to roots string when roots_list is empty")
+	assert_true(fb_card.find_child("FighterTechniquesSection", true, false) == null, "omits techniques section when techniques is empty")
+	assert_true(fb_card.find_child("FighterResistNone", true, false) != null, "shows 'None by type' when resist is empty")
+	var sect_lbl: Label = fb_card.find_child("FighterSectLabel", true, false) as Label
+	assert_true(sect_lbl != null and sect_lbl.text == "Rogue Cultivator", "falls back to Rogue Cultivator when sect_name is empty")
+	assert_true(fb_card.find_child("FighterPowerPill", true, false) == null, "omits power pill when power is empty")

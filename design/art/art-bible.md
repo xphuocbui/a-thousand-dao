@@ -8,8 +8,9 @@
 > **Art Director Sign-Off (AD-ART-BIBLE)**: CONCERNS (accepted) 2026-11-22 — Section 8 covered icons only (UI
 > furniture and fonts added the same day as 8.7; map texture and place art standards still owed); Sections 5, 6 and 9
 > not yet written (portraits and unique place art cannot be briefed until they are). Fixed the same day: 7.6's badge
-> minimum (11 px, exempt from the 14 px floor) and typeface; the zoomed-out place marker (7.14). Earlier: SKIPPED
-> 2026-11-12, lean mode.
+> sizing (~11 px at 1×) and typeface; the zoomed-out place marker (7.14). On 2026-12-01, the 14 px / 16 px hard
+> font-size floor was retired (replaced by §7.11's recommended type scale + >= 4.5:1 contrast + runtime UiScale). Earlier:
+> SKIPPED 2026-11-12, lean mode.
 
 `/art-bible` writes these nine sections in this order and replaces each
 section's `[To be designed]` line as that section is approved. A section still
@@ -390,9 +391,8 @@ the same table, so one colour means one thing everywhere.
 
 ### 7.6 Badge typography and placement
 
-Badges use Literata (7.11), tabular numerals, regular weight, **11 px minimum at 1x** (raised from 9 px, user
-2026-11-22: badges are glyph-like and every value is repeated in the tooltip, so they are exempt from 7.11's 14 px
-floor), on a flat near-black plate
+Badges use Literata (7.11), tabular numerals, regular weight, at **~11 px at 1x** (scaled by `UiScale`; every value is
+also repeated in the tooltip), on a flat near-black plate
 (#0B0D10 at 85 %, 1 px #1E2227 border, text #F4F1E8), drawn in-engine. **Fixed corners on both sides** (user decision;
 the foe column mirrors tile order, not badge positions): top-right ⚡ empowered, bottom-right charges, bottom-left step
 (pips when three badges show), top-left reserved for state (low linh lực, "?" for an ambush unknown). Badges cover at
@@ -541,9 +541,7 @@ check on screen: hinting and legibility at 14 and 16 px.
 | Numbers | Literata, tabular lining figures | Columns and resource boxes line up; numbers never shift a layout |
 | Region names (zoomed-out map) | A calligraphy-style display face, engine-drawn | See 7.14 |
 
-Size steps 14 / 16 / 18 / 22 / 28 px; floors 16 px for body and 14 px for small text (`design/ux/fight-screen.md`
-AC 15). Exempt: icon badges, 11 px minimum (7.6). Ink on parchment, bone (#E8D9B5) on wood, brass for headings on wood only (never brass on parchment,
-Section 4).
+Recommended type scale: 11 / 12 / 14 / 16 / 18 / 22 / 28 px (micro-labels, timestamps, captions, and icon badges may sit at 11–13 px at 1×; body text typically 14–16 px; headings 18–28 px). **No hard minimum font-size floor** (user decision 2026-12-01): legibility is governed by >= 4.5:1 text contrast, visual review at 1280×720 and 1920×1080, and the runtime 75%–150% UiScale setting (plus automatic scaling above 1080p). Ink on parchment, bone (#E8D9B5) on wood, brass for headings on wood only (never brass on parchment, Section 4).
 
 ### 7.12 Controls and states
 
@@ -605,7 +603,7 @@ The furniture is heavy: nothing bounces, springs or slides across the map.
   1280×720.
 - **Readability:** the most important things (bars, tiles, numbers) have the strongest contrast; ornament never sits
   under text; a grown build stays the loudest element (Principle 3).
-- **Accessibility floor:** the size floors hold (7.11); every colour pair has its backup cue (Section 4); the double
+- **Accessibility:** typography stays crisp at 1280×720 and 1920×1080 across 75%–150% UiScale (7.11); every colour pair has its backup cue (Section 4); the double
   focus ring passes 3:1 on both surfaces; disabled states never rely on dimming alone; nine-slice frames keep the
   corners sharp at 150 %.
 - **Conflict decided by the user (2026-11-22):** the art view wanted the zoomed-out region names painted into the map

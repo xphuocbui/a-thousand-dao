@@ -22,8 +22,15 @@ var note: String = ""
 var hatched: bool = false
 
 
+const TROUGH_BG := Color("#18110C")
+const TROUGH_RIM := Color("#8A6D3B", 0.85)
+const LEAD_HIGHLIGHT := Color(1.0, 0.97, 0.90, 0.58)
+const TEXT_OUTLINE := Color("#140D08")
+const TEXT_DEFAULT := Color("#F8F4EC")
+
+
 func _init() -> void:
-	custom_minimum_size = Vector2(0, 22)
+	custom_minimum_size = Vector2(0, 24)
 	mouse_filter = Control.MOUSE_FILTER_PASS
 
 
@@ -37,17 +44,21 @@ func set_reading(v: float, mx: float, res: float = 0.0) -> void:
 
 func _draw() -> void:
 	var outer := Rect2(Vector2.ZERO, size)
-	var trough: StyleBox = get_theme_stylebox(&"trough", &"FightStatBar") if has_theme_stylebox(&"trough", &"FightStatBar") else null
-	if trough != null:   # the recessed brass trough (art bible 7.12); the fill sits inside its rim
-		draw_style_box(trough, outer)
-	else:
-		draw_rect(outer, Color(0.13, 0.14, 0.17))
-	var r: Rect2 = outer.grow(-3.0) if trough != null else outer
+	draw_rect(outer, TROUGH_BG)
+	var r: Rect2 = outer.grow(-2.0)
+	if r.size.x > 0.0 and r.size.y > 0.0:
+		draw_rect(Rect2(r.position, Vector2(r.size.x, 2.0)), Color(0.0, 0.0, 0.0, 0.42))
 	var share: float = clampf(value / max_value, 0.0, 1.0)
 	var w: float = r.size.x * share
 	var fr := Rect2(Vector2(r.end.x - w if mirrored else r.position.x, r.position.y), Vector2(w, r.size.y))
-	draw_rect(fr, fill)
-	draw_rect(Rect2(fr.position, Vector2(fr.size.x, maxf(1.0, fr.size.y * 0.3))), Color(1, 1, 1, 0.12))   # a soft top light
+	if w > 0.0 and r.size.y > 0.0:
+		draw_rect(fr, fill)
+		draw_rect(Rect2(fr.position, Vector2(fr.size.x, maxf(1.0, fr.size.y * 0.32))), Color(1.0, 1.0, 1.0, 0.14))
+		var bot_h: float = maxf(1.0, fr.size.y * 0.26)
+		draw_rect(Rect2(Vector2(fr.position.x, fr.end.y - bot_h), Vector2(fr.size.x, bot_h)), Color(0.0, 0.0, 0.0, 0.20))
+		if w > 1.5 and share < 0.995:
+			var edge_x: float = fr.position.x + 0.5 if mirrored else fr.end.x - 0.5
+			draw_line(Vector2(edge_x, fr.position.y), Vector2(edge_x, fr.end.y), LEAD_HIGHLIGHT, 1.0)
 	if hatched and w > 0.0:   # ward shields are hatched, so they never read as linh lực (art bible Section 4)
 		var hx: float = fr.position.x
 		while hx < fr.end.x:
@@ -56,20 +67,19 @@ func _draw() -> void:
 	if reserved > 0.0:
 		var rw: float = r.size.x * reserved / max_value
 		var rr := Rect2(Vector2(r.position.x if mirrored else r.end.x - rw, r.position.y), Vector2(rw, r.size.y))
-		draw_rect(rr, Color(0.25, 0.25, 0.3))
+		draw_rect(rr, Color(0.22, 0.20, 0.22, 0.92))
 		var x: float = rr.position.x
 		while x < rr.end.x:   # hatching: the reserved share is locked, not empty
-			draw_line(Vector2(x, rr.end.y), Vector2(minf(x + rr.size.y, rr.end.x), rr.position.y), Color(0.5, 0.5, 0.6), 1.0)
+			draw_line(Vector2(x, rr.end.y), Vector2(minf(x + rr.size.y, rr.end.x), rr.position.y), Color(0.55, 0.50, 0.48, 0.85), 1.0)
 			x += 6.0
-	if trough == null:
-		draw_rect(outer, Color(0.35, 0.36, 0.42), false, 1.0)
+	draw_rect(outer.grow(-0.5), TROUGH_RIM, false, 1.0)
 	var font: Font = get_theme_default_font()
-	var fs: int = 14
+	var fs: int = 12 if size.y <= 19.0 else 14
 	var text: String = "%s  %s / %s%s" % [title, HudReadouts.stones_text(value), HudReadouts.stones_text(max_value),
 		("   " + note) if note != "" else ""]
 	var tw: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var tx: float = size.x - tw - 6.0 if mirrored else 6.0
+	var tx: float = size.x - tw - 7.0 if mirrored else 7.0
 	var ty: float = (size.y + font.get_ascent(fs) - font.get_descent(fs)) * 0.5
-	draw_string(font, Vector2(tx + 1, ty + 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.8))
-	var ink: Color = get_theme_color(&"text", &"FightStatBar") if has_theme_color(&"text", &"FightStatBar") else Color(0.95, 0.95, 0.95)
+	draw_string_outline(font, Vector2(tx, ty), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 2, TEXT_OUTLINE)
+	var ink: Color = get_theme_color(&"text", &"FightStatBar") if has_theme_color(&"text", &"FightStatBar") else TEXT_DEFAULT
 	draw_string(font, Vector2(tx, ty), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)

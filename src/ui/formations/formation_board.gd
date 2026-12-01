@@ -22,8 +22,17 @@ const PLATE_EDGE := Color("#1E2227")
 const PLATE_TEXT := Color("#F4F1E8")
 const FEED := Color(0.47, 0.80, 1.0)
 const ADJ := Color(0.67, 0.59, 0.47)
-const BOARD := Color(0.04, 0.05, 0.09)
+const BOARD := Color("#140E0B")
+const BEZEL_OPEN := Color("#9A7A42")
+const BEZEL_CLOSED := Color("#5C534A")
+const COLLAR_OBSIDIAN := Color("#0B0D10")
+const FEED_PLATE_BG := Color("#17110D")
+const PIP_INK := Color("#0B0D10")
+const PIP_CLOSED_BG := Color("#9A9288")
+const FOCUS_RING_OUTER := Color("#E8D9B5")
+const FOCUS_RING_INNER := Color("#1C120C")
 const POL := {"+": Color(0.43, 0.75, 0.41), "-": Color(0.86, 0.37, 0.33), "?": Color(0.45, 0.67, 0.92)}
+static var _vignette_tex: GradientTexture2D = null
 
 ## The view drawn ({} draws an empty board).
 var view: Dictionary = {}
@@ -44,6 +53,7 @@ var _buttons: Array = []
 var _font: Font = null
 var _attached: Dictionary = {}   # node (1-based) -> a Control laid over it (the fight screen's live art slot)
 var _label_rects: Array[Rect2] = []   # feed label boxes from the last draw (for collision checks)
+var _pip_overlay := Control.new()   # top-most overlay so polarity pips, lock labels & focus rings draw above attached slots
 
 
 ## The bounding rectangles of feed labels placed during the last draw.
@@ -76,14 +86,30 @@ func attach(n: int, c: Control) -> void:
 	if c.get_parent() != self:
 		add_child(c)
 	_attached[n] = c
+	var btn: Button = node_button(n)
+	if btn != null and c.focus_mode != Control.FOCUS_NONE:
+		btn.focus_mode = Control.FOCUS_NONE
+	_raise_pip_overlay()
 	_layout()
+	queue_redraw()
+	_pip_overlay.queue_redraw()
 
 
 func _init() -> void:
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_PASS
-	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	custom_minimum_size = Vector2(180, 120)
+	_pip_overlay.name = "PipOverlay"
+	_pip_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_pip_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pip_overlay.draw.connect(_draw_pip_overlay)
+	add_child(_pip_overlay)
+
+
+func _raise_pip_overlay() -> void:
+	if _pip_overlay.get_parent() == self:
+		move_child(_pip_overlay, get_child_count() - 1)
 
 
 ## Shows [param v] (a diagram view).
@@ -96,11 +122,14 @@ func show_view(v: Dictionary) -> void:
 		var b := Button.new()
 		b.name = "Node_%d" % int(nd.n)
 		b.flat = true
-		b.focus_mode = Control.FOCUS_ALL
+		var n: int = int(nd.n)
+		var att: Control = _attached.get(n, null) as Control
+		b.focus_mode = Control.FOCUS_NONE if (att != null and att.focus_mode != Control.FOCUS_NONE) else Control.FOCUS_ALL
 		b.mouse_filter = Control.MOUSE_FILTER_STOP
 		b.accessibility_name = _node_words(nd)
-		var n: int = int(nd.n)
 		b.pressed.connect(func(): node_pressed.emit(n))
+		b.focus_entered.connect(_pip_overlay.queue_redraw)
+		b.focus_exited.connect(_pip_overlay.queue_redraw)
 		var empty := StyleBoxEmpty.new()
 		for st in ["normal", "hover", "pressed", "focus", "disabled"]:
 			b.add_theme_stylebox_override(st, empty)
@@ -114,8 +143,10 @@ func show_view(v: Dictionary) -> void:
 			"summary": str(nd.words) + node_state_note + ("" if bool(nd.open) else "  ·  " + tr("opens at level %d") % int(nd.unlock))})
 		add_child(b)
 		_buttons.append(b)
+	_raise_pip_overlay()
 	_layout()
 	queue_redraw()
+	_pip_overlay.queue_redraw()
 
 
 ## The button of node [param n] (1-based; null when none), for tests and the fight screen.
@@ -133,6 +164,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
 		_layout()
 		queue_redraw()
+		_pip_overlay.queue_redraw()
 
 
 # --- the board's own transform: the view's positions (and figure) fitted into this control ---------------------
@@ -164,9 +196,9 @@ func _fit() -> void:
 	var sy: float = (size.y - pad_y * 2.0) / span.y if hi.y - lo.y > 0.05 else INF
 	_sc = minf((size.x - pad * 2.0) / span.x, sy)
 	if not thumb:
-		_sc = minf(_sc, node_px * 4.4)
+		_sc = minf(_sc, node_px * 4.8)
 	_sc = maxf(_sc, 1.0)
-	_r = clampf(minf(node_px, _sc * 0.32), 11.0 if not thumb else 2.0, node_px)
+	_r = clampf(minf(node_px, _sc * (0.38 if not thumb else 0.32)), 11.0 if not thumb else 2.0, node_px)
 	_off = size * 0.5 - (lo + hi) * 0.5 * _sc
 
 
@@ -202,12 +234,31 @@ func _layout() -> void:
 			(_attached[n] as Control).size = Vector2(_r, _r) * 2.0
 
 
+static func _board_vignette() -> GradientTexture2D:
+	if _vignette_tex == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(0.24, 0.16, 0.09, 0.38))
+		g.set_color(1, Color(0.02, 0.01, 0.01, 0.52))
+		g.add_point(0.52, Color(0.11, 0.07, 0.04, 0.10))
+		var gt := GradientTexture2D.new()
+		gt.gradient = g
+		gt.width = 128
+		gt.height = 128
+		gt.fill = GradientTexture2D.FILL_RADIAL
+		gt.fill_from = Vector2(0.5, 0.5)
+		gt.fill_to = Vector2(1.05, 1.05)
+		_vignette_tex = gt
+	return _vignette_tex
+
+
 func _draw() -> void:
 	if _font == null:
 		_font = get_theme_default_font()
 	if not thumb:
-		draw_rect(Rect2(Vector2.ZERO, size), BOARD)
-		draw_rect(Rect2(Vector2.ZERO, size).grow(-0.5), Color(GOLD, 0.45 * dim), false, 1.0)
+		var board_r := Rect2(Vector2.ZERO, size)
+		draw_rect(board_r, BOARD)
+		draw_texture_rect(_board_vignette(), board_r, false)
+		draw_rect(board_r.grow(-0.5), Color(GOLD, 0.45 * dim), false, 1.0)
 	_label_rects.clear()
 	if view.is_empty():
 		return
@@ -276,9 +327,10 @@ func _draw() -> void:
 		var is_tal: bool = is_pb or bool(nd.get("is_talisman", false))
 		var tal_empty: bool = is_tal and (bool(nd.get("unarmed", false)) or bool(nd.get("exhausted", false)))
 		var pol: Color = BRONZE if is_tal else POL.get(str(nd.polarity), GOLD)
-		var collar_col: Color = Color(BRONZE.r, BRONZE.g, BRONZE.b, (0.28 if tal_empty else 0.72) * a) if is_tal else (Color(0.43, 0.32, 0.16, a) if open else Color(0.22, 0.2, 0.19, a))
-		draw_circle(c, _r + collar, collar_col)
-		draw_circle(c, _r, Color(0.09, 0.08, 0.07, a) if tal_empty else Color(0.06, 0.05, 0.08, a))
+		var bezel_col: Color = Color(BRONZE.r, BRONZE.g, BRONZE.b, (0.35 if tal_empty else 0.85) * a) if is_tal else (Color(BEZEL_OPEN, a) if open else Color(BEZEL_CLOSED, 0.85 * a))
+		draw_circle(c, _r + collar, Color(COLLAR_OBSIDIAN, a))
+		draw_arc(c, _r + collar, 0.0, TAU, 44, bezel_col, 1.8, true)
+		draw_circle(c, _r, Color(0.08, 0.06, 0.05, a) if tal_empty else Color(COLLAR_OBSIDIAN, a))
 		if int(nd.n) == selected:
 			draw_arc(c, _r + collar + 2.5, 0.0, TAU, 40, Color(1.0, 0.86, 0.45, a), 2.8, true)
 		var tex: Texture2D = Illustrated.tex(str(nd.get("icon", ""))) if str(nd.get("icon", "")) != "" else null
@@ -311,24 +363,49 @@ func _draw() -> void:
 			draw_rect(bpr, Color(PLATE_EDGE.r, PLATE_EDGE.g, PLATE_EDGE.b, a), false, 1.0)
 			var bty: float = bpr.position.y + (bph + _font.get_ascent(bfs) - _font.get_descent(bfs)) * 0.5
 			draw_string(_font, Vector2(bpr.position.x + 2.5, bty), badge_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, bfs, Color(PLATE_TEXT.r, PLATE_TEXT.g, PLATE_TEXT.b, (0.60 if tal_empty else 1.0) * a))
-		if str(nd.polarity) != "":   # a plain slot (the Plain Row) has no polarity badge
+		if str(nd.polarity) != "":   # a plain slot (the Plain Row) has no polarity badge; pip draws on _pip_overlay
+			var pip_r: float = clampf(_r * 0.34, 6.5, 8.5)
+			var bp: Vector2 = c + Vector2(_r * 0.74, -_r * 0.74)
+			node_circles.append([bp, pip_r + 2.0])
+	_draw_feed_labels(pending_labels, node_circles, a)
+
+
+## Top-most overlay: polarity pips (+, −, ?), closed-node L<n> lock labels, and double focus rings for focused
+## empty/closed nodes, rendered strictly above attached FightSlots so circular slot art never slices the pips.
+func _draw_pip_overlay() -> void:
+	if thumb or view.is_empty():
+		return
+	if _font == null:
+		_font = get_theme_default_font()
+	var a: float = dim
+	var collar: float = clampf(_r * 0.15, 2.5, 4.0)
+	for nd in Array(view.get("nodes", [])):
+		var c: Vector2 = _t(nd.pos)
+		var open: bool = bool(nd.open)
+		var is_pb: bool = bool(nd.get("is_phu_bao", false))
+		var is_tal: bool = is_pb or bool(nd.get("is_talisman", false))
+		var pol: Color = BRONZE if is_tal else POL.get(str(nd.polarity), GOLD)
+		var btn: Button = node_button(int(nd.n))
+		if btn != null and btn.has_focus():
+			_pip_overlay.draw_arc(c, _r + collar + 2.5, 0.0, TAU, 44, Color(FOCUS_RING_OUTER, a), 2.0, true)
+			_pip_overlay.draw_arc(c, _r + collar + 1.0, 0.0, TAU, 44, Color(FOCUS_RING_INNER, a), 1.0, true)
+		if str(nd.polarity) != "":
 			var pip_r: float = clampf(_r * 0.34, 6.5, 8.5)
 			var pip_fs: int = 12 if _r < 23.0 else 14
 			var bp: Vector2 = c + Vector2(_r * 0.74, -_r * 0.74)
-			node_circles.append([bp, pip_r + 2.0])
-			draw_circle(bp, pip_r, Color(pol, a) if open else Color(0.4, 0.38, 0.36, a))
+			_pip_overlay.draw_circle(bp, pip_r + 1.0, Color(COLLAR_OBSIDIAN, 0.90 * a))
+			_pip_overlay.draw_circle(bp, pip_r, Color(pol, a) if open else Color(PIP_CLOSED_BG, a))
 			var mark: String = {"+": "+", "-": "−", "?": "?"}.get(str(nd.polarity), "")
-			if mark != "":
+			if mark != "" and _font != null:
 				var ms: Vector2 = _font.get_string_size(mark, HORIZONTAL_ALIGNMENT_LEFT, -1, pip_fs)
 				var my: float = bp.y + (_font.get_ascent(pip_fs) - _font.get_descent(pip_fs)) * 0.5
-				draw_string(_font, Vector2(bp.x - ms.x * 0.5, my), mark, HORIZONTAL_ALIGNMENT_LEFT, -1, pip_fs, Color(1, 0.98, 0.92, a))
-		if not open and labels:
+				_pip_overlay.draw_string(_font, Vector2(bp.x - ms.x * 0.5, my), mark, HORIZONTAL_ALIGNMENT_LEFT, -1, pip_fs, Color(PIP_INK, a))
+		if not open and labels and _font != null:
 			var lock_fs: int = 12 if _r < 22.0 else 14
 			var ltxt: String = "L%d" % int(nd.unlock)
 			var ls: Vector2 = _font.get_string_size(ltxt, HORIZONTAL_ALIGNMENT_LEFT, -1, lock_fs)
 			var ly: float = c.y + (_font.get_ascent(lock_fs) - _font.get_descent(lock_fs)) * 0.5
-			draw_string(_font, Vector2(c.x - ls.x * 0.5, ly), ltxt, HORIZONTAL_ALIGNMENT_LEFT, -1, lock_fs, Color(0.9, 0.84, 0.66, a))
-	_draw_feed_labels(pending_labels, node_circles, a)
+			_pip_overlay.draw_string(_font, Vector2(c.x - ls.x * 0.5, ly), ltxt, HORIZONTAL_ALIGNMENT_LEFT, -1, lock_fs, Color(0.9, 0.84, 0.66, a))
 
 
 # Places each feed label cleanly offset along the link's perpendicular normal, avoiding every node circle and
@@ -371,8 +448,8 @@ func _draw_feed_labels(pending: Array, node_circles: Array, a: float) -> void:
 						best_rect = cand
 		_label_rects.append(best_rect)
 		var open: bool = bool(item.open)
-		var plate_bg := Color(0.04, 0.05, 0.09, 0.90 * a)
-		var plate_edge := Color(FEED, (0.65 if open else 0.42) * a)
+		var plate_bg := Color(FEED_PLATE_BG, 0.92 * a)
+		var plate_edge := Color(FEED, (0.48 if open else 0.34) * a)
 		draw_rect(best_rect, plate_bg)
 		draw_rect(best_rect, plate_edge, false, 1.0)
 		var ty: float = best_rect.position.y + (best_rect.size.y + _font.get_ascent(fs) - _font.get_descent(fs)) * 0.5

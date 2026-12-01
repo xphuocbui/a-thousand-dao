@@ -1,12 +1,13 @@
 class_name FightSlot
 extends Control
 ## A loadout icon on the fight screen (design/ux/interaction-patterns.md, Loadout icon): an art or ward slot with its
-## painted icon, a cooldown fill that sweeps up as it charges, a flash when it fires, and badges (step number,
-## gold empowered diamond, a dim veil when it cannot be paid). An empty slot draws a dashed frame. Display only.
+## painted icon at full brightness, a crisp perimeter cooldown progress ring, a luminous ready dot, a flash when it
+## fires, and badges (step number, gold empowered diamond, cool-slate rim + Qi shortfall plate when unaffordable).
+## An empty slot draws a dashed frame. Display only.
 
 ## The icon, or null for an empty slot.
 var icon: Texture2D = null
-## 0 = just fired (dark), 1 = ready (clear); below 1 a dark veil covers the uncharged share from the top.
+## 0 = just fired, 1 = ready; below 1 a luminous perimeter progress ring sweeps clockwise around the edge.
 var charge: float = 1.0
 ## 0..1 strength of the fire flash (1 the instant it fires).
 var flash: float = 0.0
@@ -35,12 +36,21 @@ const PB_CREST_COLOR := Color("#9E9689")
 const PLATE_BG := Color(0.043, 0.051, 0.063, 0.90)
 const PLATE_EDGE := Color("#1E2227")
 const PLATE_TEXT := Color("#F4F1E8")
+const COOLDOWN_GROOVE := Color("#0B0D10", 0.85)
+const COOLDOWN_TRACK_NODE := Color(0.96, 0.94, 0.91, 0.18)
+const COOLDOWN_TRACK_BOX := Color(0.957, 0.945, 0.910, 0.16)
+const COOLDOWN_RING := Color("#F4EEDB")
+const READY_DOT_FILL := Color("#F4F1E8")
+const READY_DOT_EDGE := Color("#0B0D10")
+const UNAFFORDABLE_RING := Color("#7A98B8", 0.95)
+const QI_DROP_FILL := Color("#5C9CE6")
+const QI_DROP_GLINT := Color("#D6EBFF")
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	focus_mode = Control.FOCUS_ALL
-	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 
 ## Sets the slot size in pixels (square).
@@ -54,13 +64,14 @@ func _draw() -> void:
 		_draw_node()
 		return
 	if frame == "empty" or unarmed or exhausted or (icon == null and talisman_kind == ""):   # an empty / unarmed / exhausted slot: dark recess with dashed line (art bible 7.12)
-		draw_rect(r, _col(&"recess", Color(0.1, 0.11, 0.13)))
+		var recess_c: Color = _col(&"recess", Color(0.1, 0.11, 0.13))
+		draw_rect(r, recess_c)
 		# pressed in: a shadow along the top and left inner edges, a light along the bottom and right
 		draw_line(r.position + Vector2(0, 1), Vector2(r.end.x, r.position.y + 1), Color(0, 0, 0, 0.28), 2.0)
 		draw_line(r.position + Vector2(1, 0), Vector2(r.position.x + 1, r.end.y), Color(0, 0, 0, 0.28), 2.0)
 		draw_line(Vector2(r.position.x, r.end.y - 0.5), r.end - Vector2(0, 0.5), Color(1, 1, 1, 0.22), 1.5)
 		draw_line(Vector2(r.end.x - 0.5, r.position.y), r.end - Vector2(0.5, 0), Color(1, 1, 1, 0.22), 1.5)
-		var dash_c: Color = PB_CREST_COLOR.darkened(0.25) if talisman_kind == "phu_bao" else _col(&"dash", Color(0.4, 0.4, 0.46))
+		var dash_c: Color = _empty_dash_color(recess_c)
 		_dashed(r.grow(-3), dash_c)
 		if (unarmed or exhausted) and talisman_kind == "phu_bao":
 			_draw_phu_bao_interior(r.grow(-3), 0.32)
@@ -78,12 +89,6 @@ func _draw() -> void:
 	if talisman_kind == "phu_bao":
 		# Strictly interior-only monochrome hanging imperial-seal banner + embossed crest (0-alpha outside inner rect; ZERO cinnabar).
 		_draw_phu_bao_interior(r.grow(-2), 1.0)
-	if charge < 1.0:
-		var h: float = (size.y - 4.0) * (1.0 - clampf(charge, 0.0, 1.0))
-		draw_rect(Rect2(Vector2(2, 2), Vector2(size.x - 4, h)), Color(0, 0, 0, 0.62))
-		draw_line(Vector2(2, 2 + h), Vector2(size.x - 2, 2 + h), Color(1, 1, 1, 0.55), 1.5)
-	if not affordable:
-		draw_rect(r.grow(-2), Color(0.05, 0.05, 0.1, 0.55))
 	var edge: Color = _col(&"edge", Color(0.55, 0.56, 0.62))
 	if talisman_kind == "kim_cuong":
 		_chamfer(r, KIM_CUONG_COLOR)
@@ -104,6 +109,15 @@ func _draw() -> void:
 		_chamfer(r.grow(-3), edge.darkened(0.3))
 	else:
 		draw_rect(r, edge, false, 1.5)
+	if charge < 1.0:
+		var prog_r := r.grow(-1.5)
+		draw_rect(prog_r, COOLDOWN_GROOVE, false, 4.5)
+		draw_rect(prog_r, COOLDOWN_TRACK_BOX, false, 2.5)
+		_draw_rect_progress(prog_r, clampf(charge, 0.0, 1.0), COOLDOWN_RING, 2.8)
+	elif affordable and frame != "ward" and talisman_kind == "" and corner_numeral == "" and badge == "":
+		_draw_ready_dot(Vector2(size.x - 6.0, size.y - 6.0))
+	if not affordable:
+		draw_rect(r.grow(-0.5), UNAFFORDABLE_RING, false, 2.5)
 	if flash > 0.0:
 		draw_rect(r.grow(1), Color(1.0, 0.95, 0.7, flash), false, 3.0)
 		draw_rect(r.grow(-2), Color(1.0, 0.95, 0.7, flash * 0.35))
@@ -114,6 +128,8 @@ func _draw() -> void:
 		_badge(font, Vector2(3, 3), str(step), Color(0.2, 0.45, 0.9))
 	if empowered:
 		_empowered_badge(Vector2(size.x - 17, 3))
+	if not affordable:
+		_draw_qi_shortfall_badge(Vector2(2.0, size.y - 16.0))
 	if corner_numeral != "":
 		_draw_corner_numeral(font, corner_numeral, 1.0)
 	elif badge != "":
@@ -123,29 +139,136 @@ func _draw() -> void:
 			_badge(font, Vector2(size.x - 6 - font.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x, size.y - 18), badge, Color(0.15, 0.15, 0.18))
 
 
-# A slot on a formation node: the icon clipped inside the ring, a dim veil while it charges, the charge as a gold arc
-# sweeping clockwise from the top, a bright ring when it fires.
+# A slot on a formation node: painted art at 100% full brightness inside the ring, a crisp ivory-gold perimeter
+# progress ring while charging, a luminous ready dot at 45 deg when ready & affordable, cool-slate outer ring + Qi
+# shortfall indicator when unaffordable, a bright flash ring when it fires, and full talisman / Phù Bảo / unarmed /
+# exhausted / corner_numeral grammar parity with box mode.
 func _draw_node() -> void:
 	var c: Vector2 = size * 0.5
 	var rad: float = minf(size.x, size.y) * 0.5
 	var art_r: float = maxf(1.0, rad - 1.5)
+	var font: Font = get_theme_default_font()
+	if unarmed or exhausted:
+		draw_circle(c, art_r, Color(0.08, 0.06, 0.05, 0.90))
+		if icon != null:
+			FormationBoard.draw_circle_icon(self, icon, c, art_r, Color(1.0, 1.0, 1.0, 0.35))
+		if talisman_kind == "phu_bao":
+			_draw_phu_bao_node_interior(c, art_r, 0.35)
+		var dash_col: Color = Color(PB_CREST_COLOR, 0.65) if talisman_kind == "phu_bao" else (
+			Color(KIM_CUONG_COLOR, 0.55) if talisman_kind == "kim_cuong" else (
+			Color(THAN_HANH_COLOR, 0.55) if talisman_kind != "" else Color(0.6, 0.56, 0.5, 0.75)))
+		for k in 12:
+			draw_arc(c, rad - 1.0, TAU * k / 12.0, TAU * (k + 0.55) / 12.0, 4, dash_col, 2.0, true)
+		var dim_num: String = corner_numeral if corner_numeral != "" else badge
+		if dim_num != "":
+			_draw_corner_numeral(font, dim_num, 0.65)
+		if has_focus():
+			draw_arc(c, rad + 3.0, 0.0, TAU, 40, Color(0.95, 0.9, 0.75), 2.0, true)
+		return
 	if icon != null:
 		FormationBoard.draw_circle_icon(self, icon, c, art_r)
+	elif talisman_kind != "":
+		draw_circle(c, art_r, Color("#171310"))
+	if talisman_kind == "phu_bao":
+		# Strictly interior-only monochrome hanging imperial-seal banner + embossed crest (zero cinnabar, zero protrusion).
+		_draw_phu_bao_node_interior(c, art_r, 1.0)
+		draw_arc(c, maxf(1.0, art_r - 0.5), 0.0, TAU, 40, PB_CREST_COLOR, 1.5, true)
+	elif talisman_kind == "kim_cuong":
+		draw_arc(c, rad - 1.0, 0.0, TAU, 44, KIM_CUONG_COLOR, 2.0, true)
+		draw_arc(c, maxf(1.0, rad - 3.5), 0.0, TAU, 44, KIM_CUONG_COLOR.darkened(0.28), 1.5, true)
+		if step <= 0:
+			_stacked_bar_badge(Vector2(2.0, 2.0))
+	elif talisman_kind == "than_hanh":
+		draw_arc(c, rad - 1.0, 0.0, TAU, 44, THAN_HANH_COLOR, 2.0, true)
+		if step <= 0:
+			_utility_diamond_mark(Vector2(2.0, 2.0))
+	elif talisman_kind == "talisman":
+		draw_arc(c, rad - 1.0, 0.0, TAU, 44, THAN_HANH_COLOR, 2.0, true)
+		if element_hue.a > 0.05:
+			draw_arc(c, maxf(1.0, rad - 3.2), 0.0, TAU, 44, Color(element_hue, 0.85), 1.5, true)
 	if charge < 1.0:
-		draw_circle(c, art_r, Color(0, 0, 0, 0.5 * (1.0 - clampf(charge, 0.0, 1.0)) + 0.1))
-		draw_arc(c, rad - 1.0, -PI / 2, -PI / 2 + TAU * clampf(charge, 0.0, 1.0), 40, Color(0.95, 0.8, 0.45, 0.95), 2.5, true)
+		draw_arc(c, rad - 1.5, 0.0, TAU, 48, COOLDOWN_GROOVE, 4.5, true)
+		draw_arc(c, rad - 1.5, 0.0, TAU, 48, COOLDOWN_TRACK_NODE, 2.5, true)
+		var frac: float = clampf(charge, 0.0, 1.0)
+		if frac > 0.001:
+			draw_arc(c, rad - 1.5, -PI * 0.5, -PI * 0.5 + TAU * frac, 48, COOLDOWN_RING, 3.0, true)
+	elif affordable and not empowered and talisman_kind == "" and corner_numeral == "":
+		var dot_pos: Vector2 = c + Vector2(cos(PI * 0.25), sin(PI * 0.25)) * (rad - 2.0)
+		_draw_ready_dot(dot_pos)
 	if not affordable:
-		draw_circle(c, art_r, Color(0.05, 0.05, 0.1, 0.5))
+		draw_arc(c, rad - 0.5, 0.0, TAU, 48, UNAFFORDABLE_RING, 2.5, true)
 	if flash > 0.0:
 		draw_arc(c, rad + 1.5, 0.0, TAU, 40, Color(1.0, 0.95, 0.7, flash), 3.0, true)
 		draw_circle(c, art_r, Color(1.0, 0.95, 0.7, flash * 0.3))
 	if has_focus():
 		draw_arc(c, rad + 3.0, 0.0, TAU, 40, Color(0.95, 0.9, 0.75), 2.0, true)
-	var font: Font = get_theme_default_font()
 	if step > 0:
 		_badge(font, Vector2(0, 0), str(step), Color(0.2, 0.45, 0.9))
+	if not affordable:
+		_draw_qi_shortfall_badge(Vector2(0.0, size.y - 14.0))
 	if empowered:
 		_empowered_badge(Vector2(size.x - 15.0, size.y - 15.0))
+	var num_txt: String = corner_numeral if corner_numeral != "" else (badge if talisman_kind != "" else "")
+	if num_txt != "":
+		_draw_corner_numeral(font, num_txt, 1.0)
+
+
+## Draws a crisp luminous ready dot (3.0 px radius, ivory fill with dark 1 px outline).
+func _draw_ready_dot(pos: Vector2) -> void:
+	draw_circle(pos, 4.0, Color(READY_DOT_EDGE, 0.92))
+	draw_circle(pos, 3.0, READY_DOT_FILL)
+
+
+## Draws a clockwise perimeter progress stroke starting at top-center of [param rect].
+func _draw_rect_progress(rect: Rect2, frac: float, col: Color, width: float) -> void:
+	if frac <= 0.001:
+		return
+	var top_mid := Vector2(rect.position.x + rect.size.x * 0.5, rect.position.y)
+	var tr_pt := Vector2(rect.end.x, rect.position.y)
+	var br_pt := rect.end
+	var bl_pt := Vector2(rect.position.x, rect.end.y)
+	var tl_pt := rect.position
+	var segs: Array = [
+		[top_mid, tr_pt],
+		[tr_pt, br_pt],
+		[br_pt, bl_pt],
+		[bl_pt, tl_pt],
+		[tl_pt, top_mid],
+	]
+	var perim: float = (rect.size.x + rect.size.y) * 2.0
+	var rem: float = perim * clampf(frac, 0.0, 1.0)
+	var pts := PackedVector2Array([top_mid])
+	for seg in segs:
+		var a: Vector2 = seg[0]
+		var b: Vector2 = seg[1]
+		var seg_len: float = a.distance_to(b)
+		if rem >= seg_len:
+			pts.append(b)
+			rem -= seg_len
+		else:
+			if rem > 0.01 and seg_len > 0.01:
+				pts.append(a.lerp(b, rem / seg_len))
+			break
+	if pts.size() >= 2:
+		draw_polyline(pts, col, width, true)
+
+
+## Tiny bottom-left Qi-shortfall plate (#0B0D10 with cool-slate border and indigo-blue droplet) — leaves art bright.
+func _draw_qi_shortfall_badge(at: Vector2) -> void:
+	var box := Rect2(at, Vector2(14.0, 14.0))
+	draw_rect(box, Color(0.043, 0.051, 0.063, 0.94))
+	draw_rect(box, UNAFFORDABLE_RING, false, 1.0)
+	var cx: float = box.position.x + 7.0
+	var drop := PackedVector2Array([
+		Vector2(cx, box.position.y + 2.2),
+		Vector2(cx + 3.4, box.position.y + 7.6),
+		Vector2(cx + 2.6, box.position.y + 10.6),
+		Vector2(cx, box.position.y + 11.6),
+		Vector2(cx - 2.6, box.position.y + 10.6),
+		Vector2(cx - 3.4, box.position.y + 7.6),
+	])
+	draw_colored_polygon(drop, QI_DROP_FILL)
+	draw_circle(Vector2(cx - 1.1, box.position.y + 7.4), 1.1, QI_DROP_GLINT)
 
 
 ## A theme colour of FightSlot (the Rosewood theme sets them), else [param fallback].
@@ -263,6 +386,43 @@ func _draw_phu_bao_interior(inner: Rect2, alpha: float) -> void:
 	# Embossed seal crest in the upper banner interior.
 	var crest_c := Vector2(cx, top_y + bh * 0.38)
 	var cr: float = minf(bw * 0.30, 5.0)
+	draw_arc(crest_c, cr, 0.0, TAU, 16, crest_col, 1.5, true)
+	draw_line(crest_c + Vector2(-cr * 0.6, 0.0), crest_c + Vector2(cr * 0.6, 0.0), banner_col, 1.5)
+	draw_line(crest_c + Vector2(0.0, -cr * 0.6), crest_c + Vector2(0.0, cr * 0.6), banner_col, 1.5)
+
+
+## Returns crisp opaque gilt (#5E4316, >= 4.5:1) for empty-slot dashes on light parchment while keeping dark-wood
+## theme dashes and monochrome Phù Bảo dashes intact.
+func _empty_dash_color(recess_c: Color) -> Color:
+	if talisman_kind == "phu_bao":
+		return PB_CREST_COLOR.darkened(0.25)
+	var dash_c: Color = _col(&"dash", Color(0.4, 0.4, 0.46))
+	if recess_c.get_luminance() > 0.35:
+		return Color("#5E4316") if dash_c.a < 0.95 else Color(dash_c.r, dash_c.g, dash_c.b, 1.0)
+	return dash_c
+
+
+## Strictly interior-only monochrome hanging imperial-seal banner + embossed crest inside a circular node
+## (zero cinnabar, zero protrusion outside radius [param r]).
+func _draw_phu_bao_node_interior(c: Vector2, r: float, alpha: float) -> void:
+	var inner_r: float = maxf(4.0, r - 2.0)
+	var bw: float = minf(inner_r * 0.84, 22.0)
+	var bh: float = minf(inner_r * 1.24, 34.0)
+	var top_y: float = c.y - bh * 0.5
+	var banner_col := Color(PB_BANNER_COLOR, 0.92 * alpha)
+	var crest_col := Color(PB_CREST_COLOR, 0.90 * alpha)
+	var banner := PackedVector2Array([
+		Vector2(c.x - bw * 0.5, top_y),
+		Vector2(c.x + bw * 0.5, top_y),
+		Vector2(c.x + bw * 0.5, top_y + bh * 0.78),
+		Vector2(c.x, top_y + bh),
+		Vector2(c.x - bw * 0.5, top_y + bh * 0.78),
+	])
+	draw_colored_polygon(banner, Color(0.09, 0.08, 0.07, 0.60 * alpha))
+	var outline := PackedVector2Array([banner[0], banner[1], banner[2], banner[3], banner[4], banner[0]])
+	draw_polyline(outline, banner_col, 1.5, true)
+	var crest_c := Vector2(c.x, top_y + bh * 0.38)
+	var cr: float = minf(bw * 0.30, 5.5)
 	draw_arc(crest_c, cr, 0.0, TAU, 16, crest_col, 1.5, true)
 	draw_line(crest_c + Vector2(-cr * 0.6, 0.0), crest_c + Vector2(cr * 0.6, 0.0), banner_col, 1.5)
 	draw_line(crest_c + Vector2(0.0, -cr * 0.6), crest_c + Vector2(0.0, cr * 0.6), banner_col, 1.5)

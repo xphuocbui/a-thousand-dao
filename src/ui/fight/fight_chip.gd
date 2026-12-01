@@ -11,6 +11,10 @@ const PLATE_EDGE := Color("#1E2227")
 const PLATE_TEXT := Color("#F4F1E8")
 const BUFF_COL := Color("#5BD66B")
 const DEBUFF_COL := Color("#E5384F")
+const CB_BUFF_COL := Color("#2B7BBA")
+const CB_DEBUFF_COL := Color("#D55E00")
+const FOCUS_RING_OUTER := Color("#E8D9B5")
+const FOCUS_RING_INNER := Color("#1C120C")
 
 ## The painted icon, or null.
 var icon: Texture2D = null
@@ -22,6 +26,8 @@ var polarity: String = "neutral"
 var short: String = ""
 ## Subtle border/background tint for fallback pills when there is no icon.
 var tint: Color = Color("#C9A25A")
+## True uses Okabe-Ito sky-blue / vermilion accents instead of green / red.
+var colourblind: bool = false
 ## Optional 0..1 progress fill (used for STATUS-row Phù Bảo `pb_windup` channel bar; < 0 disables).
 var progress: float = -1.0
 var progress_color: Color = Color("#C9A25A")
@@ -31,8 +37,11 @@ var _base_px: int = 32
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS
+	focus_mode = Control.FOCUS_ALL
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	custom_minimum_size = Vector2(32, 32)
+	focus_entered.connect(queue_redraw)
+	focus_exited.connect(queue_redraw)
 
 
 ## Sizes the chip: square [param base_px] when an icon is present, or a compact horizontal pill when un-iconed.
@@ -49,7 +58,7 @@ func fit_size(base_px: int = 32) -> void:
 		count_w = (font.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x if font != null else float(count.length() * 7)) + 14.0
 	var pip_w: float = 12.0 if polarity in ["buff", "debuff"] else 0.0
 	var total_w: float = clampf(14.0 + pip_w + label_w + count_w, float(base_px) * 2.0, 152.0)
-	custom_minimum_size = Vector2(total_w, maxf(26.0, float(base_px) - 4.0))
+	custom_minimum_size = Vector2(total_w, maxf(32.0, float(base_px)))
 
 
 func _pill_label() -> String:
@@ -64,38 +73,50 @@ func _draw() -> void:
 	var font: Font = get_theme_default_font()
 	if icon != null:
 		draw_texture_rect(icon, r, false)
+		var buff_c: Color = CB_BUFF_COL if colourblind else BUFF_COL
+		var debuff_c: Color = CB_DEBUFF_COL if colourblind else DEBUFF_COL
 		match polarity:
 			"buff":
-				draw_arc(size * 0.5, size.x * 0.5 - 1.0, 0.0, TAU, 32, Color(BUFF_COL, 0.92), 1.5, true)
-				_pip(font, "↑", BUFF_COL)
+				draw_arc(size * 0.5, size.x * 0.5 - 1.0, 0.0, TAU, 32, Color(buff_c, 0.95), 1.8 if colourblind else 1.5, true)
+				_pip(font, "↑", buff_c.lightened(0.35) if colourblind else buff_c)
 			"debuff":
 				for i in 12:   # dashed: the debuff halo's shape differs from the buff's (accessibility: never colour alone)
 					var a0: float = TAU * i / 12.0
-					draw_arc(size * 0.5, size.x * 0.5 - 1.0, a0, a0 + TAU / 24.0, 4, Color(DEBUFF_COL, 0.95), 2.0, true)
-				_pip(font, "↓", DEBUFF_COL)
+					draw_arc(size * 0.5, size.x * 0.5 - 1.0, a0, a0 + TAU / 24.0, 4, Color(debuff_c, 0.95), 2.0, true)
+				_pip(font, "↓", debuff_c.lightened(0.35) if colourblind else debuff_c)
 		if count != "":
 			_draw_count_plate(font, Vector2(size.x - 1.0, size.y - 1.0))
 	else:
 		_draw_fallback_pill(font, r)
+	if has_focus():
+		_draw_focus_ring(r)
+
+
+## Draws a crisp double focus ring (Art Bible §7.12: bone #E8D9B5 2 px outer + ink #1C120C 1 px inner).
+func _draw_focus_ring(r: Rect2) -> void:
+	draw_rect(r.grow(2.0), FOCUS_RING_OUTER, false, 2.0)
+	draw_rect(r.grow(0.5), FOCUS_RING_INNER, false, 1.0)
 
 
 func _draw_fallback_pill(font: Font, r: Rect2) -> void:
-	var edge: Color = BUFF_COL if polarity == "buff" else (DEBUFF_COL if polarity == "debuff" else tint)
+	var buff_c: Color = CB_BUFF_COL if colourblind else BUFF_COL
+	var debuff_c: Color = CB_DEBUFF_COL if colourblind else DEBUFF_COL
+	var edge: Color = buff_c if polarity == "buff" else (debuff_c if polarity == "debuff" else tint)
 	var bg: Color = Color("#1B130E").lerp(edge, 0.16)
 	bg.a = 0.96
 	var pill := StyleBoxFlat.new()
 	pill.bg_color = bg
-	pill.border_color = Color(edge, 0.85)
-	pill.set_border_width_all(1)
+	pill.border_color = Color(edge, 0.92 if colourblind else 0.85)
+	pill.set_border_width_all(2 if colourblind and polarity in ["buff", "debuff"] else 1)
 	pill.set_corner_radius_all(4)
 	draw_style_box(pill, r)
 	var x: float = 6.0
 	var cy: float = (size.y + font.get_ascent(12) - font.get_descent(12)) * 0.5
 	if polarity == "buff":
-		draw_string(font, Vector2(x, cy), "↑", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, BUFF_COL)
+		draw_string(font, Vector2(x, cy), "↑", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, buff_c.lightened(0.35) if colourblind else BUFF_COL)
 		x += 11.0
 	elif polarity == "debuff":
-		draw_string(font, Vector2(x, cy), "↓", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, DEBUFF_COL)
+		draw_string(font, Vector2(x, cy), "↓", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, debuff_c.lightened(0.35) if colourblind else DEBUFF_COL)
 		x += 11.0
 	var right_reserve: float = 6.0
 	if count != "":

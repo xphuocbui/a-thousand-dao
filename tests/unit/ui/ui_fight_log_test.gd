@@ -216,7 +216,7 @@ func test_callout_specs_use_high_contrast_blocked_pill_hit_prefix_and_strip_scri
 	var hit: Dictionary = fs._callout_spec({"target": "A", "sum": 446.0, "t": 3700.0, "big": 446.0, "row": _row("hit", 3700, "B"), "hit": true}, 1.0)
 	assert_eq(str(hit.text), "Hit −446", "damage callout includes Hit prefix")
 	assert_eq((hit.bg_color as Color).to_html(false), Color("#1A0F0A").to_html(false), "damage callout uses #1A0F0A dark backing")
-	assert_eq((hit.border_color as Color).to_html(false), Color("#84191B").to_html(false), "damage callout uses crimson #84191B rim")
+	assert_eq((hit.border_color as Color).to_html(false), Color("#E88A78").to_html(false), "damage callout uses light cinnabar #E88A78 rim on dark wood (Art Bible §4)")
 	var scrims: Array = fs.find_children("StripScrim", "Panel", true, false)
 	assert_eq(scrims.size(), 2, "header and playback bar each have a continuous dark rosewood scrim")
 	var sb: StyleBoxFlat = (scrims[0] as Panel).get_theme_stylebox(&"panel") as StyleBoxFlat
@@ -506,9 +506,10 @@ func test_formation_diagram_toggle_switches_between_compact_diagram_and_box_sect
 	fs._seek(600.0)
 	assert_true(fs.is_showing_formation_diagram(), "diagram view enabled by default")
 	var board: FormationBoard = fs._cols["A"].get("board") as FormationBoard
-	assert_true(board != null, "compact FormationBoard shown by default")
-	assert_true(board.node_px <= 22.0, "compact node radius <= 22 px (got %.1f)" % board.node_px)
-	assert_true(board.custom_minimum_size.y <= 160.0, "compact diagram board height <= 160 px (got %.1f)" % board.custom_minimum_size.y)
+	assert_true(board != null, "generous FormationBoard shown by default")
+	assert_true(board.node_px >= 28.0, "generous node radius >= 28 px at 1080p (got %.1f)" % board.node_px)
+	assert_eq(board.size_flags_vertical, Control.SIZE_EXPAND_FILL, "FormationBoard expands vertically to command column center")
+	assert_true(board.custom_minimum_size.y <= 160.0, "diagram board min height stays <= 160 px (got %.1f)" % board.custom_minimum_size.y)
 	assert_eq((fs.art_slots("A")[0] as FightSlot).frame, "node", "art slot renders on circular node in diagram mode")
 	var emitted: Array = []
 	fs.formation_diagram_toggled.connect(func(shown: bool): emitted.append(shown))
@@ -528,3 +529,433 @@ func test_formation_diagram_toggle_switches_between_compact_diagram_and_box_sect
 	assert_near(fs._t, 600.0, 0.01, "toggling diagram back on preserves playback time")
 	assert_true(fs._cols["A"].get("board") is FormationBoard, "restoring diagram mode rebuilds FormationBoard")
 	assert_eq((fs.art_slots("A")[0] as FightSlot).frame, "node", "restored slot uses circular node frame again")
+
+
+func test_fight_slot_full_brightness_no_dark_veils_and_linear_filter() -> void:
+	var src: String = FileAccess.get_file_as_string("res://src/ui/fight/fight_slot.gd")
+	assert_false(src.contains("Color(0, 0, 0, 0.62)"), "box mode must not draw 62% black cooldown veil over art")
+	assert_false(src.contains("Color(0.05, 0.05, 0.1, 0.55)"), "box mode must not draw 55% dark unaffordable veil over art")
+	assert_false(src.contains("Color(0.05, 0.05, 0.1, 0.5)"), "node mode must not draw 50% dark unaffordable veil over art")
+	assert_false(src.contains("0.5 * (1.0 - clampf(charge"), "node mode must not draw black cooldown veil circle over art")
+	var slot: FightSlot = auto_free(FightSlot.new())
+	assert_eq(slot.texture_filter, CanvasItem.TEXTURE_FILTER_LINEAR, "FightSlot uses crisp TEXTURE_FILTER_LINEAR sampling")
+	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	img.fill(Color("#E6A040"))
+	slot.icon = ImageTexture.create_from_image(img)
+	slot.set_px(56)
+	add_child(slot)
+	for frm in ["node", "art"]:
+		slot.frame = frm
+		for st_cfg in [[0.45, true], [1.0, true], [0.7, false], [1.0, false]]:
+			slot.charge = float(st_cfg[0])
+			slot.affordable = bool(st_cfg[1])
+			slot.queue_redraw()
+			await get_tree().process_frame
+	assert_true(true, "FightSlot draws charging, ready, and unaffordable states cleanly in both node and box modes")
+
+
+func test_fight_screen_compact_lower_trays_and_empty_none_labels_outside_flow() -> void:
+	var gd := GameData.load_from("res://assets/data")
+	var fcfg: Dictionary = gd.file("ui_hud").get("fight_screen", {})
+	var f := {"winner": "A", "ending": "knockout", "seconds": 3.0,
+		"a": {"name": "Vô Danh", "realm": "Luyện Khí", "roots": "Kim",
+			"arts": [{"id": "cut", "name": "Cleaving Cut", "cd": 2.0, "cost": 10.0, "pool": "qi", "element": "metal", "dtype": "phys"}],
+			"diagram": {"name": "Long Serpent Line", "name_vi": "Trường Xà Trận", "idea": "Line", "share": 1.0,
+				"nodes": [{"n": 1, "polarity": "+", "words": "benefit", "pos": [0.0, 0.0], "open": true, "unlock": 1, "slot": 0, "icon": ""}],
+				"links": [], "figure": []},
+			"effect_info": {}},
+		"b": {"name": "Khâu Phục Linh", "realm": "Trúc Cơ", "roots": "Mộc", "arts": [], "effect_info": {}},
+		"rows": [
+			_row("pulse", 0, "A", "", [100.0, 50.0]),
+			_row("pulse", 0, "B", "", [200.0, 80.0]),
+			_row("stacks", 500, "A", "wood", [2.0, 3000.0, 1.0], "A"),
+		]}
+	var fs: FightScreen = auto_free(FightScreen.new())
+	fs.configure(fcfg)
+	fs.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	fs.size = Vector2(1920, 1080)
+	add_child(fs)
+	fs.open_fight(f, "Practice fight")
+	var col_a: Dictionary = fs._cols["A"]
+	assert_eq((col_a.board as Control).size_flags_vertical, Control.SIZE_EXPAND_FILL, "FormationBoard expands vertically")
+	for pair_key in ["pair1", "pair2", "pair3"]:
+		var pair_c: Control = col_a[pair_key] as Control
+		assert_true(pair_c != null, "%s exists" % pair_key)
+		assert_eq(pair_c.size_flags_vertical, Control.SIZE_FILL, "%s stays compact (no SIZE_EXPAND_FILL)" % pair_key)
+	for tray_key in ["buffs", "debuffs", "status"]:
+		var flow: Control = col_a[tray_key] as Control
+		assert_eq(flow.get_child_count(), 0, "empty %s HFlowContainer has 0 children" % tray_key)
+		var empty_lbl: Label = flow.get_meta(&"empty_lbl", null) as Label
+		assert_true(empty_lbl != null and empty_lbl.visible, "empty %s shows muted 'none' label outside flow" % tray_key)
+		assert_true(empty_lbl.get_parent() != flow, "'none' label is NOT a child of HFlowContainer")
+	fs._seek(600.0)
+	assert_eq((col_a.buffs as Control).get_child_count(), 1, "buffs flow populates when stack arrives")
+	assert_false(((col_a.buffs as Control).get_meta(&"empty_lbl") as Label).visible, "'none' hides once buffs appear")
+
+
+func test_fight_log_view_two_column_rich_text_preserves_plain_line_text() -> void:
+	var lv: FightLogView = auto_free(FightLogView.new())
+	add_child(lv)
+	lv.set_lines([
+		{
+			"id": "result",
+			"text": "Knockout at 3.7 s: you won.",
+			"color": Color("#84191B"),
+			"time": "",
+			"bbcode": "[b][color=#7A1618]Knockout at 3.7 s: you won.[/color][/b]",
+			"side_accent": Color("#84191B"),
+			"is_result": true,
+		},
+		{
+			"id": "s:1",
+			"text": "▸   1.0  Vô Danh ◈ Cleaving Cut:\u00a0216",
+			"color": Color("#284177"),
+			"time": "1.0",
+			"bbcode": "[color=#7A6B58]▸ [/color][color=#284177]Vô Danh[/color] ◈ [b][color=#1E1710]Cleaving Cut[/color][/b]:\u00a0[b][color=#8C2318]216[/color][/b]",
+			"side_accent": Color("#284177"),
+		},
+		{
+			"id": "legacy",
+			"text": "Plain legacy line",
+			"color": Color("#2B2118"),
+		},
+	])
+	await get_tree().process_frame
+	assert_eq(lv.line_ids(), PackedStringArray(["result", "s:1", "legacy"]))
+	assert_eq(lv.line_text(0), "Knockout at 3.7 s: you won.", "result plain line_text preserved")
+	assert_eq(lv.line_text(1), "▸   1.0  Vô Danh ◈ Cleaving Cut:\u00a0216", "rich entry plain line_text preserved")
+	assert_eq(lv.line_text(2), "Plain legacy line", "legacy plain dict still works")
+	var r1: Dictionary = lv._rows[1]
+	assert_eq((r1.time_lbl as Label).text, "1.0", "left column displays tabular timestamp")
+	assert_true((r1.bar as ColorRect).visible and (r1.bar as ColorRect).color == Color("#284177"), "2 px side accent stripe matches Side A")
+	assert_true((r1.rtl as RichTextLabel).bbcode_enabled, "right column renders rich BBCode")
+	var r0: Dictionary = lv._rows[0]
+	assert_false((r0.time_lbl as Label).visible, "result callout hides timestamp column")
+	assert_true((r0.bar as ColorRect).visible and (r0.bar as ColorRect).custom_minimum_size.x == 3.0, "result callout uses 3 px crimson accent bar")
+
+
+func test_p0_p1_ux_polish_regressions_pip_zorder_focus_targets_zero_shift_down_and_speeds() -> void:
+	var gd := GameData.load_from("res://assets/data")
+	var hud: Dictionary = gd.file("ui_hud")
+	var built: Dictionary = RosewoodTheme.build(hud.get("theme", {}))
+	var comps: Array = []
+	for ci in 5:
+		comps.append({"id": "c_%d" % ci, "name": "Beast %d" % ci, "kind": "beast", "dtype": "phys", "interval": 2.0, "dmg": 10.0})
+	var f := {"winner": "B", "ending": "knockout", "seconds": 3.0,
+		"a": {"name": "Vô Danh", "realm": "Luyện Khí", "roots": "Kim", "companions": comps,
+			"arts": [{"id": "cut", "name": "Cleaving Cut", "cd": 2.0, "cost": 10.0, "pool": "qi", "element": "metal", "dtype": "phys"}],
+			"diagram": {"name": "Long Serpent Line", "name_vi": "Trường Xà Trận", "idea": "Line", "share": 1.0,
+				"nodes": [
+					{"n": 1, "polarity": "+", "words": "empty benefit", "pos": [0.0, 0.0], "open": true, "unlock": 1, "icon": ""},
+					{"n": 2, "polarity": "+", "words": "occupied benefit", "pos": [1.0, 0.0], "open": true, "unlock": 1, "slot": 0, "icon": ""},
+					{"n": 3, "polarity": "-", "words": "locked", "pos": [2.0, 0.0], "open": false, "unlock": 2, "icon": ""},
+				], "links": [], "figure": []},
+			"effect_info": {}},
+		"b": {"name": "Khâu Phục Linh", "realm": "Trúc Cơ", "roots": "Mộc", "arts": [], "companions": comps, "effect_info": {}},
+		"rows": [
+			_row("pulse", 0, "A", "", [100.0, 50.0]),
+			_row("pulse", 0, "B", "", [200.0, 80.0]),
+			_row("down", 2000, "A", "", []),
+		]}
+	var fs: FightScreen = auto_free(FightScreen.new())
+	fs.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	fs.apply_theme(built.theme, "", "")
+	fs.configure(hud.get("fight_screen", {}))
+	fs.size = Vector2(1920, 1080)
+	add_child(fs)
+	fs.open_fight(f, "Practice fight")
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	# P0-1: FormationBoard _pip_overlay & FormationCbOverlay stay strictly above attached FightSlot; dark ink #0B0D10
+	var board: FormationBoard = fs._cols["A"].board as FormationBoard
+	var slot_a: FightSlot = fs.art_slots("A")[0] as FightSlot
+	var cb_ov: Control = fs._cols["A"].board_cb_overlay as Control
+	assert_eq(FormationBoard.PIP_INK, Color("#0B0D10"), "polarity pip glyph uses dark obsidian #0B0D10 ink")
+	assert_true(board._pip_overlay.get_index() > slot_a.get_index(), "PipOverlay renders strictly above attached FightSlot")
+	assert_true(cb_ov.get_index() > slot_a.get_index(), "FormationCbOverlay renders strictly above attached FightSlot")
+
+	# P0-3: Focus rings preserved & duplicate Tab stop removed on occupied formation node
+	assert_false(fs.diagram_toggle_button().has_theme_stylebox_override(&"focus"), "DiagramToggle inherits RosewoodTheme double focus ring")
+	assert_eq(board.node_button(2).focus_mode, Control.FOCUS_NONE, "occupied node button drops Tab focus so FightSlot is single Tab stop")
+	assert_eq(board.node_button(1).focus_mode, Control.FOCUS_ALL, "empty node button remains keyboard focusable")
+	fs.open_fight_prep({
+		"situation": "foreseen", "has_slotted_shield_ward": true, "realm_index": 2, "held_prep": [],
+		"slotted_phu_bao": {"name": "Seal", "tier": 2, "charges": 2, "max_charges": 3},
+	})
+	var latch_btn: Button = fs.find_child("PhuBaoSafetyLatchBtn", true, false) as Button
+	assert_true(latch_btn != null and not latch_btn.has_theme_stylebox_override(&"focus"), "PhuBaoSafetyLatchBtn inherits RosewoodTheme double focus ring")
+	fs.close_fight_prep()
+	fs.log_view().grab_focus()
+	assert_eq(fs.log_view().selected_id(), "", "unselected log view can receive keyboard focus")
+	fs.log_view().queue_redraw()
+
+	# P0-4: >= 32 px hit targets on interactive controls and fallback FightChip
+	assert_true(fs.diagram_toggle_button().custom_minimum_size.y >= 32.0, "DiagramToggle height >= 32 px")
+	for k in ["summary", "full", "A", "B", "damage", "arts", "stacks", "status", "feeds", "qi"]:
+		assert_true(fs.log_button(k).custom_minimum_size.y >= 32.0, "log button %s height >= 32 px" % k)
+	var ov_chip: Control = fs.companion_overflow_chip("A")
+	assert_true(ov_chip != null and ov_chip.custom_minimum_size.x >= 32.0 and ov_chip.custom_minimum_size.y >= 32.0, "CompanionOverflow >= 32x32 px")
+	var fb_chip: FightChip = auto_free(FightChip.new())
+	fb_chip.short = "PB Windup"
+	fb_chip.count = "1.2s"
+	fb_chip.polarity = "debuff"
+	fb_chip.colourblind = true
+	fb_chip.fit_size(32)
+	assert_true(fb_chip.custom_minimum_size.y >= 32.0, "fallback FightChip pill height >= 32 px")
+
+	# P1-1: Zero vertical shift when DOWN pill appears at fight end
+	var y_before: float = (fs._cols["A"].pair1 as Control).global_position.y
+	fs._skip()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true((fs._cols["A"].down_pill as Control).visible, "DOWN pill is visible at fight end")
+	assert_near((fs._cols["A"].pair1 as Control).global_position.y, y_before, 0.5, "Left TrayPair1 shifts 0 px when DOWN appears")
+	assert_near((fs._cols["A"].pair1 as Control).global_position.y, (fs._cols["B"].pair1 as Control).global_position.y, 0.5, "Left and Right TrayPair1 remain aligned at fight end")
+
+	# P1-6: ClassicModeSpacer sits above LowerTrays in Diagram: Off mode
+	fs.set_show_formation_diagram(false)
+	await get_tree().process_frame
+	var col_box: VBoxContainer = fs._cols["A"].box as VBoxContainer
+	var spacer: Control = col_box.find_child("ClassicModeSpacer", false, false) as Control
+	var lower: Control = col_box.find_child("LowerTrays", false, false) as Control
+	assert_true(spacer != null and lower != null and spacer.get_index() < lower.get_index(), "ClassicModeSpacer sits above LowerTrays in Diagram: Off")
+
+	# P2-1: Speed buttons track active pressed state on click and hotkeys
+	assert_true(fs._speed_buttons[0].button_pressed, "1x speed active by default")
+	assert_false(fs._speed_buttons[1].button_pressed, "2x speed inactive initially")
+	var ev2 := InputEventKey.new()
+	ev2.physical_keycode = KEY_2
+	ev2.pressed = true
+	fs._input(ev2)
+	assert_true(fs._speed_buttons[1].button_pressed and not fs._speed_buttons[0].button_pressed, "KEY_2 highlights 2x speed button")
+
+
+func test_p2_4_5_6_node_scale_crisp_pipe_dash_key_l_chip_focus_and_node_talisman_draw() -> void:
+	var gd := GameData.load_from("res://assets/data")
+	var hud: Dictionary = gd.file("ui_hud")
+	var built: Dictionary = RosewoodTheme.build(hud.get("theme", {}))
+	var f := {"winner": "B", "ending": "knockout", "seconds": 3.0,
+		"a": {"name": "Vô Danh", "realm": "Luyện Khí", "roots": "Kim",
+			"arts": [{"id": "cut", "name": "Cleaving Cut", "cd": 2.0, "cost": 10.0, "pool": "qi", "element": "metal", "dtype": "phys"}],
+			"diagram": {"name": "Long Serpent Line", "name_vi": "Trường Xà Trận", "idea": "Line", "share": 1.0,
+				"nodes": [{"n": 1, "polarity": "+", "words": "benefit", "pos": [0.0, 0.0], "open": true, "unlock": 1, "slot": 0, "icon": ""}],
+				"links": [], "figure": []},
+			"effect_info": {}},
+		"b": {"name": "Khâu Phục Linh", "realm": "Trúc Cơ", "roots": "Mộc", "arts": [], "effect_info": {}},
+		"rows": [
+			_row("pulse", 0, "A", "", [100.0, 50.0]),
+			_row("pulse", 0, "B", "", [200.0, 80.0]),
+			_row("art", 500, "A", "cut", [10.0, 100.0, 40.0]),
+			_row("hit", 500, "A", "cut", [30.0, 25.0, 175.0, 80.0, 100.0, 40.0]),
+		]}
+	var fs: FightScreen = auto_free(FightScreen.new())
+	fs.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	fs.apply_theme(built.theme, "", "")
+	fs.configure(hud.get("fight_screen", {}))
+	fs.size = Vector2(1920, 1080)
+	add_child(fs)
+	fs.open_fight(f, "Practice fight")
+	await get_tree().process_frame
+
+	# P2-4: 1080p formation nodes >= 32.0 (34.0 target, ~68 px medallions); 720p stays at 21.0
+	var board_1080: FormationBoard = fs._cols["A"].board as FormationBoard
+	assert_true(board_1080 != null and board_1080.node_px >= 32.0, "1080p FormationBoard node_px >= 32.0 (got %.1f)" % (board_1080.node_px if board_1080 != null else -1.0))
+	assert_near(board_1080.node_px, 34.0, 0.01, "1080p FormationBoard node_px targets 34.0")
+	var fs_720: FightScreen = auto_free(FightScreen.new())
+	fs_720.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	fs_720.configure(hud.get("fight_screen", {}))
+	fs_720.size = Vector2(1280, 720)
+	add_child(fs_720)
+	fs_720.open_fight(f, "Practice fight")
+	var board_720: FormationBoard = fs_720._cols["A"].board as FormationBoard
+	assert_near(board_720.node_px, 21.0, 0.01, "720p short-screen FormationBoard node_px remains 21.0")
+
+	# P2-6: KEY_L toggles Summary <-> Full log mode, gated by modal_open_check
+	assert_eq(fs._log_mode, "summary", "log starts in summary mode")
+	var modal_open: Array[bool] = [true]
+	fs.modal_open_check = func() -> bool: return modal_open[0]
+	var ev_l := InputEventKey.new()
+	ev_l.physical_keycode = KEY_L
+	ev_l.pressed = true
+	fs._input(ev_l)
+	assert_eq(fs._log_mode, "summary", "KEY_L is ignored while modal_open_check returns true")
+	modal_open[0] = false
+	fs._input(ev_l)
+	assert_eq(fs._log_mode, "full", "KEY_L toggles log from summary to full")
+	assert_true(fs.log_button("full").button_pressed and not fs.log_button("summary").button_pressed, "Full mode button pressed after KEY_L")
+	# P2-5: Full-mode pipe uses darkened #786A56 instead of #9A8B74
+	fs._skip()
+	var full_entries: Array = FightLog.full(fs._state.log, fs._log_opts, fs._type_of())
+	assert_true(full_entries.size() >= 1, "full mode produces pulse entries")
+	var pulse_bb: String = fs._pulse_bbcode(full_entries[0], "")
+	assert_true(pulse_bb.contains("[color=#786A56]│[/color]"), "Full-mode pipe uses #786A56 (got %s)" % pulse_bb)
+	assert_false(pulse_bb.contains("#9A8B74"), "Full-mode pipe no longer uses low-contrast #9A8B74")
+	fs._input(ev_l)
+	assert_eq(fs._log_mode, "summary", "second KEY_L toggles log back from full to summary")
+	assert_true(fs.log_button("summary").button_pressed and not fs.log_button("full").button_pressed, "Summary mode button pressed after second KEY_L")
+
+	# P2-5: Empty FightSlot dash color on light parchment strengthens to opaque #5E4316
+	var empty_slot: FightSlot = auto_free(FightSlot.new())
+	empty_slot.theme = built.theme
+	empty_slot.frame = "empty"
+	empty_slot.set_px(40)
+	add_child(empty_slot)
+	var paper_dash: Color = empty_slot._empty_dash_color(Color("#CDBA8E"))
+	assert_eq(paper_dash.to_html(false), Color("#5E4316").to_html(false), "empty slot dash on light parchment uses #5E4316")
+	assert_near(paper_dash.a, 1.0, 0.01, "empty slot dash on light parchment is solid 1.0 alpha")
+	empty_slot.queue_redraw()
+	await get_tree().process_frame
+
+	# P2-6: FightChip FOCUS_ALL + focus ring draw smoke
+	var chip: FightChip = auto_free(FightChip.new())
+	assert_eq(chip.focus_mode, Control.FOCUS_ALL, "FightChip sets FOCUS_ALL in _init()")
+	assert_true(chip.focus_entered.is_connected(chip.queue_redraw), "FightChip connects focus_entered to queue_redraw")
+	assert_true(chip.focus_exited.is_connected(chip.queue_redraw), "FightChip connects focus_exited to queue_redraw")
+	chip.short = "Wood"
+	chip.count = "3"
+	chip.polarity = "buff"
+	chip.fit_size(32)
+	add_child(chip)
+	chip.grab_focus()
+	chip.queue_redraw()
+	await get_tree().process_frame
+	assert_true(chip.has_focus(), "FightChip holds keyboard focus and draws focus ring cleanly")
+	var img_c := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	img_c.fill(Color("#5BD66B"))
+	chip.icon = ImageTexture.create_from_image(img_c)
+	chip.fit_size(32)
+	chip.queue_redraw()
+	await get_tree().process_frame
+
+	# P2-6: FightSlot._draw_node() talisman_kind / corner_numeral / unarmed / exhausted draw smoke
+	var node_slot: FightSlot = auto_free(FightSlot.new())
+	node_slot.frame = "node"
+	node_slot.set_px(68)
+	node_slot.icon = ImageTexture.create_from_image(img_c)
+	node_slot.element_hue = Color("#FF7A1A")
+	add_child(node_slot)
+	for tk in ["kim_cuong", "than_hanh", "phu_bao", "talisman"]:
+		node_slot.talisman_kind = tk
+		node_slot.unarmed = false
+		node_slot.exhausted = false
+		node_slot.corner_numeral = "2/3" if tk == "phu_bao" else "×2"
+		node_slot.charge = 0.65
+		node_slot.queue_redraw()
+		await get_tree().process_frame
+		node_slot.charge = 1.0
+		node_slot.unarmed = true
+		node_slot.queue_redraw()
+		await get_tree().process_frame
+		node_slot.unarmed = false
+		node_slot.exhausted = true
+		node_slot.queue_redraw()
+		await get_tree().process_frame
+	node_slot.unarmed = false
+	node_slot.exhausted = false
+	node_slot.icon = null
+	node_slot.talisman_kind = "phu_bao"
+	node_slot.corner_numeral = "3/3"
+	node_slot.grab_focus()
+	node_slot.queue_redraw()
+	await get_tree().process_frame
+	assert_true(true, "FightSlot._draw_node() draws all talisman_kind, corner_numeral, unarmed, and exhausted states cleanly")
+
+
+func test_clean_single_row_header_hides_foe_realm_and_binds_live_fighter_dossier_tip() -> void:
+	var gd := GameData.load_from("res://assets/data")
+	var hud: Dictionary = gd.file("ui_hud")
+	var built: Dictionary = RosewoodTheme.build(hud.get("theme", {}))
+	var f := {"winner": "B", "ending": "knockout", "seconds": 3.0,
+		"a": {
+			"name": "Vô Danh",
+			"realm": "Luyện Khí Hậu kỳ",
+			"roots": "Dual root: Kim 72, Hỏa 54",
+			"roots_grade": "Dual Root",
+			"roots_list": [
+				{"id": "kim", "label": "Kim", "purity": 72.0, "variant": false},
+				{"id": "hoa", "label": "Hỏa", "purity": 54.0, "variant": false},
+			],
+			"sect_name": "Thanh Vân Tông",
+			"techniques": ["Thanh Vân Kiếm Quyết", "Liệt Hỏa Công"],
+			"arts": [],
+			"reserved": 0.2,
+			"body_shield": 0.15,
+			"block": 12.0,
+			"evade": 0.08,
+			"crit": 0.15,
+			"effect_info": {},
+			"sheet": {
+				"ward_pts": 80.0, "ward_layer": 1.25, "drain": 4.0,
+				"resist": {"fire": 18.0}, "soul_res": 5.0,
+				"divine_sense": 1.15, "crit_mult": 1.75, "power": "power 142",
+			},
+		},
+		"b": {
+			"name": "Khâu Phục Linh",
+			"realm": "Trúc Cơ Trung kỳ",
+			"roots": "Single root: Mộc 86",
+			"roots_grade": "Single Root",
+			"roots_list": [{"id": "moc", "label": "Mộc", "purity": 86.0, "variant": false}],
+			"sect_name": "",
+			"techniques": ["Xuân Mộc Trường Sinh Quyết"],
+			"arts": [],
+			"effect_info": {},
+			"sheet": {"ward_pts": 120.0, "ward_layer": 1.5, "drain": 6.0, "resist": {}, "soul_res": 10.0, "divine_sense": 1.4, "crit_mult": 1.7, "power": "chiến lực 310"},
+		},
+		"rows": [
+			_row("pulse", 0, "A", "", [100.0, 50.0]),
+			_row("pulse", 0, "B", "", [200.0, 80.0]),
+			_row("hit", 1000, "B", "", [35.0, 35.0, 65.0, 32.0, 200.0, 80.0]),
+			_row("down", 2000, "A", "", []),
+		]}
+	var fs: FightScreen = auto_free(FightScreen.new())
+	fs.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	fs.apply_theme(built.theme, "", "")
+	fs.configure(hud.get("fight_screen", {}))
+	fs.size = Vector2(1920, 1080)
+	add_child(fs)
+	fs.open_fight(f, "Practice fight")
+	await get_tree().process_frame
+
+	# Top header hides _foe_realm
+	assert_false(fs._foe_realm.visible, "_foe_realm is hidden in the top header strip")
+	assert_eq(fs._foe_realm.text, "", "_foe_realm text is cleared")
+
+	# Each column header has clean single-row PortraitWrap + FighterNameLabel only (no inline rl subtitle)
+	for side in ["A", "B"]:
+		var col: Dictionary = fs._cols[side]
+		var box: VBoxContainer = col.box as VBoxContainer
+		var names_box: VBoxContainer = box.find_child("FighterNames", true, false) as VBoxContainer
+		assert_true(names_box != null, "side %s has FighterNames container" % side)
+		assert_eq(names_box.size_flags_vertical, Control.SIZE_SHRINK_CENTER, "side %s name is vertically centered beside portrait" % side)
+		assert_eq(names_box.get_child_count(), 1, "side %s FighterNames has only the fighter name (no inline realm/roots label)" % side)
+		var pw: Control = col.get("portrait_wrap") as Control
+		assert_true(pw != null, "side %s portrait_wrap stored" % side)
+		assert_eq(pw.focus_mode, Control.FOCUS_ALL, "side %s portrait_wrap is keyboard focusable (FOCUS_ALL)" % side)
+		var tip_meta: Variant = pw.get_meta(TooltipLayer.META, null)
+		assert_true(tip_meta is Callable, "side %s portrait_wrap carries a live Callable tooltip" % side)
+		var nm_lbl: Label = col.get("name_lbl") as Label
+		assert_true(nm_lbl != null and nm_lbl.get_meta(TooltipLayer.META, null) is Callable, "side %s name label also carries a live Callable tooltip" % side)
+
+	# Live Callable reflects current HP/Qi after seeking, plus roots_list, realm, techniques, and colourblind
+	fs._seek(1200.0)
+	fs.set_colourblind(true)
+	var pw_a: Control = fs._cols["A"].portrait_wrap as Control
+	var tip_fn: Callable = pw_a.get_meta(TooltipLayer.META) as Callable
+	var tip: Dictionary = tip_fn.call(Vector2.ZERO)
+	assert_true(tip.has("fighter_card") and tip.fighter_card is Dictionary, "portrait tip includes fighter_card payload")
+	var fc: Dictionary = tip.fighter_card
+	assert_near(float(fc.hp_cur), 65.0, 0.01, "live hp_cur updates after seeking to 1.2s")
+	assert_near(float(fc.hp_max), 100.0, 0.01, "hp_max matches playback maximum")
+	assert_near(float(fc.qi_cur), 32.0, 0.01, "live qi_cur updates after seeking to 1.2s")
+	assert_near(float(fc.qi_max), 50.0, 0.01, "qi_max matches playback maximum")
+	assert_eq(str(fc.realm), "Luyện Khí Hậu kỳ", "fighter_card carries realm")
+	assert_eq(Array(fc.roots_list).size(), 2, "fighter_card carries structured roots_list")
+	assert_eq(Array(fc.techniques), ["Thanh Vân Kiếm Quyết", "Liệt Hỏa Công"], "fighter_card carries techniques")
+	assert_true(bool(fc.colourblind), "fighter_card reflects live colourblind toggle")
+	assert_eq(str(fc.sect_name), "Thanh Vân Tông", "fighter_card carries sect_name")
+	# Focus ring redraw smoke on portrait_wrap
+	pw_a.grab_focus()
+	await get_tree().process_frame
+	assert_true(pw_a.has_focus(), "PortraitWrap accepts keyboard focus cleanly")

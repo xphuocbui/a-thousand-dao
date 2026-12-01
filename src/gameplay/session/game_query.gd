@@ -1780,6 +1780,11 @@ static func character(s: GameSession, person_id: String = "") -> Dictionary:
 	var req: float = CultivationRules.level_requirement(c, gd)
 	var rate: Dictionary = breakdown(s, "rate") if is_me else {}
 	var layer: int = Ladder.layer_of_level(gd, c.level)
+	var edge_on: bool = is_me and s.edge
+	var has_next_gate: bool = edge_on and c.realm_index >= 0 and c.realm_index < gd.realms().size() - 1
+	var gate_bonus_pp: float = ProgressionEdges.protagonist_gate_bonus(gd, c.realm_index) if has_next_gate else 0.0
+	var cd_limit: int = ProgressionEdges.co_duyen_limit(gd, c.realm_index) if has_next_gate else 0
+	var cd_left: int = maxi(0, cd_limit - int(s.co_duyen_used.get(c.realm_index, 0))) if has_next_gate else 0
 	var out := {
 		"id": c.id, "name": c.name, "alive": c.alive, "death_cause": c.death_cause, "is_player": is_me,
 		"realm_label": gd.realm_label(c.realm_index, c.stage), "level": c.level, "layer": layer,
@@ -1797,8 +1802,16 @@ static func character(s: GameSession, person_id: String = "") -> Dictionary:
 		"roots": {"tier": c.linh_can.tier_name(gd), "speed": CultivationRules.curve_factor(c, gd), "elements": [], "variants": []},
 		"talents": [], "vitals": [], "combat": [], "slots": [], "known": [], "speed_label": "", "gear": [], "crafts": [],
 		"dao_do": {"open": c.tree_nodes.size(), "unspent": c.tree_points},
-		"fate": {"origin": str(gd.origin(c.origin).get("name", c.origin)), "background": c.background,
-			"birth_mode": c.birth_mode, "perks": []},
+		"fate": {
+			"origin": str(gd.origin(c.origin).get("name", c.origin)),
+			"background": c.background,
+			"birth_mode": c.birth_mode,
+			"perks": [],
+			"edge_on": edge_on,
+			"gate_bonus_pp": gate_bonus_pp,
+			"co_duyen_left": cd_left,
+			"co_duyen_limit": cd_limit,
+		},
 		"breakdowns": {"rate": rate, "lifespan": bd.call(life)},
 	}
 	if not is_me:
@@ -2714,7 +2727,59 @@ static func practice_fight(s: GameSession, person_id: String, fight_prep: Dictio
 			dview["share"] = float(di.share)
 			dview["laid"] = bool(di.laid)
 		var ci: Dictionary = cinfo.get("a" if c == s.player else "b", {})
+		var roots_grade: String = ""
+		var roots_list: Array = []
+		if c.linh_can != null:
+			match c.linh_can.base_count():
+				1: roots_grade = "Single Root"
+				2: roots_grade = "Dual Root"
+				3: roots_grade = "Triple Root"
+				4: roots_grade = "Quad Root"
+				5: roots_grade = "Five-Element Root"
+				_:
+					var tn: String = c.linh_can.tier_name(s.gd)
+					if tn != "" and tn != "Mortal":
+						roots_grade = tn
+			for e in s.gd.element_cycle():
+				if c.linh_can.elements.has(e):
+					var eid: String = str(e)
+					roots_list.append({
+						"id": eid,
+						"label": s.gd.element_label(eid),
+						"purity": c.linh_can.purity(eid),
+						"variant": false,
+					})
+			for def in s.gd.variant_defs():
+				var vid: String = str(def.id)
+				if c.linh_can.variants.has(vid):
+					roots_list.append({
+						"id": vid,
+						"label": s.gd.element_label(vid),
+						"purity": c.linh_can.purity(vid),
+						"variant": true,
+					})
+		var sect_name: String = str(s.db.get_record("sects", c.sect_id).get("name", "")) if c.sect_id != "" else ""
+		var techniques: Array = []
+		var seen_tech: Dictionary = {}
+		var add_tech := func(tkey: String) -> void:
+			if tkey == "" or seen_tech.has(tkey):
+				return
+			seen_tech[tkey] = true
+			var te: Variant = c.techniques.get(tkey, null)
+			if not (te is Dictionary):
+				return
+			var tdef: Variant = (te as Dictionary).get("def", {})
+			var tname: String = str((tdef as Dictionary).get("name", tkey)) if tdef is Dictionary else tkey
+			if tname != "":
+				techniques.append(tname)
+		add_tech.call(c.main_tech)
+		add_tech.call(c.second_tech)
+		for ak in c.aux_tech:
+			add_tech.call(str(ak))
+		for tk in c.techniques.keys():
+			add_tech.call(str(tk))
 		return {"name": c.name, "realm": s.gd.realm_label(c.realm_index, c.stage), "roots": c.linh_can.describe(s.gd),
+			"roots_grade": roots_grade, "roots_list": roots_list, "sect_name": sect_name, "techniques": techniques,
 			"portrait": portrait_of(s, {"id": c.id, "cast_key": str(s.db.get_record("people", c.id).get("cast_key", "")), "gender": c.gender,
 				"age": c.age, "realm_index": c.realm_index, "sect_id": c.sect_id}),
 			"diagram": dview, "diagram_lines": Array(dinfo.get("a" if c == s.player else "b", {}).get("lines", [])),

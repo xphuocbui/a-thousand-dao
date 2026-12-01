@@ -336,6 +336,9 @@ func _build_view(i: int) -> Control:
 	var item_card: Dictionary = c.get("item_card", {}) if c.get("item_card") is Dictionary else {}
 	if not item_card.is_empty():
 		return _build_item_card_view(c, item_card)
+	var fighter_card: Dictionary = c.get("fighter_card", {}) if c.get("fighter_card") is Dictionary else {}
+	if not fighter_card.is_empty():
+		return _build_fighter_card_view(c, fighter_card)
 	var content_w: float = maxf(120.0, _width - 24.0)
 	var inner_w: float = maxf(120.0, _width - 36.0)
 	var panel := PanelContainer.new()
@@ -571,6 +574,57 @@ func _build_item_card_view(c: Dictionary, item_card: Dictionary) -> Control:
 	panel.set_meta(&"body_box", body_box)
 	ItemCardView.populate_body(body_box, item_card, inner_w, false)
 	var footer: Control = ItemCardView.build_footer(item_card, content_w, false)
+	if footer != null:
+		box.add_child(footer)
+	add_child(panel)
+	return panel
+
+
+func _build_fighter_card_view(c: Dictionary, fighter_card: Dictionary) -> Control:
+	var card_w: float = maxf(_width, FighterCardView.MIN_WIDTH)
+	var content_w: float = maxf(120.0, card_w - 24.0)
+	var portrait_tex: Texture2D = null
+	var pval: Variant = fighter_card.get("portrait", null)
+	if pval is Texture2D:
+		portrait_tex = pval as Texture2D
+	elif pval is Dictionary and not (pval as Dictionary).is_empty():
+		portrait_tex = PortraitPicker.texture_for(pval as Dictionary)
+	var panel := PanelContainer.new()
+	panel.theme_type_variation = &"TooltipPanel"
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	panel.focus_mode = Control.FOCUS_ALL
+	panel.custom_minimum_size = Vector2(card_w, 0)
+	panel.size.x = card_w
+	panel.accessibility_name = str(fighter_card.get("name", c.get("title", "")))
+	panel.accessibility_description = str(c.get("fact", fighter_card.get("realm", "")))
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override(&"separation", 6)
+	box.size.x = content_w
+	panel.add_child(box)
+	var lock_pill: PanelContainer = _make_lock_pill()
+	panel.set_meta(&"lock_mark", lock_pill)
+	box.add_child(FighterCardView.build_header(fighter_card, content_w, portrait_tex, lock_pill))
+	var body_scroll := ScrollContainer.new()
+	body_scroll.name = "BodyScroll"
+	body_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body_scroll.follow_focus = true
+	body_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body_scroll.custom_minimum_size = Vector2(content_w, 0)
+	body_scroll.size.x = content_w
+	body_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
+	box.add_child(body_scroll)
+	var body_box := VBoxContainer.new()
+	body_box.name = "BodyContent"
+	body_box.add_theme_constant_override(&"separation", 6)
+	body_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body_box.custom_minimum_size = Vector2(content_w, 0)
+	body_box.size.x = content_w
+	body_scroll.add_child(body_box)
+	panel.set_meta(&"body_scroll", body_scroll)
+	panel.set_meta(&"body_box", body_box)
+	FighterCardView.populate_body(body_box, fighter_card, content_w)
+	var footer: Control = FighterCardView.build_footer(fighter_card, content_w)
 	if footer != null:
 		box.add_child(footer)
 	add_child(panel)
