@@ -1,12 +1,12 @@
 # Story 004: Treasure Pavilion Desk (*Vạn Bảo Lâu*) — Instant Pawn, Showcase & Regional Vault
 
 > **Epic**: Two-Tier Market, Periodic Auctions & Macro Economy Sinks (`m1-market-economy`)
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Feature
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: 2026-11-29
-> **Last Updated**: 2026-11-30
+> **Last Updated**: 2026-12-01
 
 ## Context
 
@@ -32,9 +32,9 @@
 
 *From GDD `design/gdd/market.md` (Rules 3, 10 Ch. 2A, F6, `AC-MK-08c`, `AC-MK-12b`, `AC-MK-14`), scoped to this story:*
 
-- [ ] **AC-1 (Turn-1 `pool_start_of_season`, Seasonal `25%` Pawn Cap, Outside-Territory *Chân Truyền*, & Off-Continent Pawn — `AC-MK-12b`, `AC-MK-08c`):** Every market in a newly built continent world snapshots `m["pool_start_of_season"] > 0` at the end of `WorldEconomy.build()` (strictly after `WorldBuilder._step_money()`) AND at the end of `WorldMoney.season()`. Pawning a non-*Phù Bảo* Tier-2 item (`qty == 1` split, `slip_eff = 1.0`, *Phù Bảo* delegating to F4) caps payout at `min(floor(pool_balance), max(0, pawn_season_cap - m.player.pawn_paid_season), pawn_offer_raw)` where `pawn_season_cap = max(1, floor(0.25 × pool_start_of_season))` (`0` if `< 1.0`), increments `m.player.pawn_paid_season` (resetting to `0` next season), refuses cleanly when remaining cap `< 1`, leaves commodity `sell_pl`/`S`/`q_sold` untouched, and pays `pawn_offer_raw` directly to `c.linh_thach` off-continent. Pawning an outside-territory sect-forbidden `chân truyền` manual pays `max(1, floor(V_appraised × 0.55 × 1.5))` ONLY when `not shelf_origin and not market_bought` (else standard `0.55×`), marks `destroyed_year = year` (never entering Showcase), and arms `sects.md` F16 `-40` standing leak discovery.
-- [ ] **AC-2 (`1.80×` Appraised Showcase, Keyed Auto-Showcase Curations, & Regional Vault Forwarding — `AC-MK-12b`):** `Market.buy_showcase()` charges `P_showcase = max(1, ceil(V_appraised × 1.80 - 1e-6))` (immune to Tier-1 F1 modifiers), routes `100%` to `"pool:<market_sect>"` via `MoneyLedger` (`gap == 0`), increments `turnover_player`, enforces `AC-TG-45` cargo cap, and stamps `origin_market` (plus `market_bought: true` on `cong_phap`). Player-pawned items (excluding `T2 g <= 1` junk and outside-territory *chân truyền*) transfer via `db.set_owner()` into `"showcase:<place_id>"` if a slot is open (`city`: `0–2`, `great_seat`: `1–4`), or FIFO into `"vault:<dest_place_id>"` (forwarding to the regional primary `great_seat`/`city` from `0`-slot `village`/`town`/`sect_hall`/`minor_seat` or full Showcases), persisting for `showcase_hold_years = 2` years before sweeping to Phase C2 Auctions or marking `destroyed_year = year`. Remaining open Showcase slots populate yearly via `RngUtils.stable_hash("mkt_showcase:%d:%s:%d" % [game_seed, place_id, year])` using `economy.json` `showcase` slot/category weights and spawn `0` `grade >= 3` gear, `0` unique/named items, `0` `max_uses` pills, and `0` `T2 g <= 1` junk across `50` seeds.
-- [ ] **AC-3 (Village vs. Great-Seat Structural Contrast & Performance Budget — `AC-MK-14`):** Inspecting `GameQuery.market_view` for a Core Formation character on a pinned seed confirms a `village` exposes `<= 4` Tier-1 non-raw items (`max_tier_consumable == 1`, `0` Showcase slots, `0` blueprints/diagrams/patterns/pouches/eggs/broods) while a `great_seat` has `max_tier_consumable == 4`, exposes `>= 1` consumable with `tier >= 2` on the pinned seed (reaching `T4` across `10` seeded refreshes), and exposes `1–4` Showcase Tier-2 curiosities priced at `1.80× V_appraised`. Pavilion curation and commits complete in `<= 1 ms` per settlement, within `S7 <= 8 ms` mean.
+- [x] **AC-1 (Turn-1 `pool_start_of_season`, Seasonal `25%` Pawn Cap, Outside-Territory *Chân Truyền*, & Off-Continent Pawn — `AC-MK-12b`, `AC-MK-08c`):** Every market in a newly built continent world snapshots `m["pool_start_of_season"] > 0` at the end of `WorldEconomy.build()` (strictly after `WorldBuilder._step_money()`) AND at the end of `WorldMoney.season()`. Pawning a non-*Phù Bảo* Tier-2 item (`qty == 1` split, `slip_eff = 1.0`, *Phù Bảo* delegating to F4) caps payout at `min(floor(pool_balance), max(0, pawn_season_cap - m.player.pawn_paid_season), pawn_offer_raw)` where `pawn_season_cap = max(1, floor(0.25 × pool_start_of_season))` (`0` if `< 1.0`), increments `m.player.pawn_paid_season` (resetting to `0` next season), refuses cleanly when remaining cap `< 1`, leaves commodity `sell_pl`/`S`/`q_sold` untouched, and pays `pawn_offer_raw` directly to `c.linh_thach` off-continent. Pawning an outside-territory sect-forbidden `chân truyền` manual pays `max(1, floor(V_appraised × 0.55 × 1.5))` ONLY when `not shelf_origin and not market_bought` (else standard `0.55×`), marks `destroyed_year = year` (never entering Showcase), and arms `sects.md` F16 `-40` standing leak discovery.
+- [x] **AC-2 (`1.80×` Appraised Showcase, Keyed Auto-Showcase Curations, & Regional Vault Forwarding — `AC-MK-12b`):** `Market.buy_showcase()` charges `P_showcase = max(1, ceil(V_appraised × 1.80 - 1e-6))` (immune to Tier-1 F1 modifiers), routes `100%` to `"pool:<market_sect>"` via `MoneyLedger` (`gap == 0`), increments `turnover_player`, enforces `AC-TG-45` cargo cap, and stamps `origin_market` (plus `market_bought: true` on `cong_phap`). Player-pawned items (excluding `T2 g <= 1` junk and outside-territory *chân truyền*) transfer via `db.set_owner()` into `"showcase:<place_id>"` if a slot is open (`city`: `0–2`, `great_seat`: `1–4`), or FIFO into `"vault:<dest_place_id>"` (forwarding to the regional primary `great_seat`/`city` from `0`-slot `village`/`town`/`sect_hall`/`minor_seat` or full Showcases), persisting for `showcase_hold_years = 2` years before sweeping to Phase C2 Auctions or marking `destroyed_year = year`. Remaining open Showcase slots populate yearly via `RngUtils.stable_hash("mkt_showcase:%d:%s:%d" % [game_seed, place_id, year])` using `economy.json` `showcase` slot/category weights and spawn `0` `grade >= 3` gear, `0` unique/named items, `0` `max_uses` pills, and `0` `T2 g <= 1` junk across `50` seeds.
+- [x] **AC-3 (Village vs. Great-Seat Structural Contrast & Performance Budget — `AC-MK-14`):** Inspecting `GameQuery.market_view` for a Core Formation character on a pinned seed confirms a `village` exposes `<= 4` Tier-1 non-raw items (`max_tier_consumable == 1`, `0` Showcase slots, `0` blueprints/diagrams/patterns/pouches/eggs/broods) while a `great_seat` has `max_tier_consumable == 4`, exposes `>= 1` consumable with `tier >= 2` on the pinned seed (reaching `T4` across `10` seeded refreshes), and exposes `1–4` Showcase Tier-2 curiosities priced at `1.80× V_appraised`. Pavilion curation and commits complete in `<= 1 ms` per settlement, within `S7 <= 8 ms` mean.
 
 ---
 
@@ -102,7 +102,12 @@
 **Required evidence**:
 - Logic: `tests/unit/economy/market_pavilion_desk_test.gd` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Verified PASS (2026-12-01)
+- `tests/unit/economy/market_pavilion_desk_test.gd` — 3/3 PASSED, 0 errors, 0 failures, 0 orphans (`reports/report_840/results.xml`)
+- `tests/unit/economy/market_tier1_pricing_and_guards_test.gd` — 8/8 PASSED, 0 errors, 0 failures, 0 orphans
+- `tests/unit/economy/world_economy_test.gd` — 6/6 PASSED, 0 errors, 0 failures, 0 orphans
+- `tests/integration/economy/money_conservation_test.gd` — 1/1 PASSED, 0 errors, 0 failures, 0 orphans
+- `tests/integration/economy/market_auctions_save_foundation_test.gd` — 4/4 PASSED, 0 errors, 0 failures, 0 orphans
 
 ---
 

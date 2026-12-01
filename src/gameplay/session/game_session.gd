@@ -26,6 +26,7 @@ const SAVE_VERSION := 3
 ## Save versions load_dict can read (ADR-0011 Section 3: hybrid v3 + fail-closed w_meta;
 ## version 2 is the retired 300-level ladder with a dedicated refusal message; historical pre-w_meta v1 is retired).
 const SAVE_VERSIONS_READ := [3]
+const _MarketPavilion := preload("res://src/gameplay/economy/market_pavilion.gd")
 const _EventEngine := preload("res://src/gameplay/events/event_engine.gd")
 const _EventStore := preload("res://src/gameplay/events/event_store.gd")
 const _EventBudget := preload("res://src/gameplay/events/event_budget.gd")
@@ -316,7 +317,7 @@ func new_game(seed_v: int, spec: Dictionary) -> Dictionary:
 	_place_player()
 	_teach_starter_diagram()
 	if market != null:
-		market.ensure_stock(rng, player.location_id, year, player.realm_index, player.linh_can, seed_value)
+		_ensure_market_and_pavilion(player.location_id)
 	knowledge = MapKnowledge.start(gd, db, player) if db.has_record("world", "w_meta") else null
 	if edge:
 		for si in ProgressionEdges.config(gd).player.starting_items:
@@ -891,7 +892,11 @@ func _pass_season(mode: String, travel_share: float = -1.0) -> Dictionary:
 		var par_news: Array = market.check_par_manuals_season(year, season, player.sect_id, start_reg)
 		if not par_news.is_empty():
 			out.news.append_array(par_news)
-		market.ensure_stock(rng, player.location_id, year, player.realm_index, player.linh_can, seed_value)
+		if db.has_record("world", _MarketPavilion.LEAK_WORLD_RECORD):
+			var leak_news: Array = _MarketPavilion.tick_manual_leaks(gd, db, year, season, seed_value)
+			if not leak_news.is_empty():
+				out.news.append_array(leak_news)
+		_ensure_market_and_pavilion(player.location_id)
 	# Template Quests (#31): AC-QS-57 strict 4-step season-end resolution order & local board refresh.
 	if quests != null and not life_over:
 		quests.on_season_end(player, sheet(), year, season, {
@@ -1330,7 +1335,7 @@ func travel(dest_id: String, how: String = "ground", talisman_opts: Variant = nu
 		var res: Dictionary = CultivationRules.add_tu_vi(player, gd, rate * left * eta)
 		lines.append("The rest of the season (%d%%) you cultivate there: +%.1f tu vi." % [int(round(left * 100.0)), float(res.gained)])
 	sync_player()
-	market.ensure_stock(rng, dest_id, year, player.realm_index, player.linh_can, seed_value)
+	_ensure_market_and_pavilion(dest_id)
 	if quests != null:
 		var q_arr: Array = quests.on_arrive_place(player, dest_id, year, season, {"season_idx": season_index()})
 		for qa in q_arr:
@@ -1554,7 +1559,7 @@ func teleport(dest_id: String, talisman_opts: Variant = null) -> Dictionary:
 		lines.append("The rest of the season you cultivate there: +%.1f tu vi." % float(res.gained))
 	sync_player()
 	if market != null:
-		market.ensure_stock(rng, dest_id, year, player.realm_index, player.linh_can, seed_value)
+		_ensure_market_and_pavilion(dest_id)
 	if quests != null:
 		var q_tp: Array = quests.on_arrive_place(player, dest_id, year, season, {"season_idx": season_index()})
 		for qa in q_tp:
@@ -1950,7 +1955,7 @@ func blink(dest_id: String) -> Dictionary:
 	Travel.relocate_owned_beasts(db, player)
 	sync_player()
 	if market != null:
-		market.ensure_stock(rng, dest_id, year, player.realm_index, player.linh_can, seed_value)
+		_ensure_market_and_pavilion(dest_id)
 	return {"ok": true, "lines": ["You step through the mark to %s." % db.get_record("places", dest_id).get("name", dest_id)]}
 
 
@@ -6084,6 +6089,53 @@ func sell_phu_bao_collector(item_id: String, opts: Dictionary = {}) -> Dictionar
 	return out
 
 
+## Ensures both Tier-1 market shelves and Tier-2 *Vạn Bảo Lâu* Pavilion Showcase are stocked/refreshed
+## at [param place_id] using per-life ADR-0002 keyed streams (zero draws from [member rng]).
+func _ensure_market_and_pavilion(place_id: String) -> void:
+	if market == null or player == null:
+		return
+	market.ensure_stock(rng, place_id, year, player.realm_index, player.linh_can, seed_value)
+	_MarketPavilion.refresh_showcase(gd, db, place_id, year, seed_value)
+
+
+## Pawns one unit of an owned Tier-2 treasure at the *Vạn Bảo Lâu* Pavilion Desk here
+## (0 seasons, Look-only locked via `_guard_mutating`; market.md Rule 10 Ch. 2A, Formula F6, AC-MK-12b).
+## Action. Returns {ok, reason, paid, offer_raw, capped_offer, capped, dest_bucket, dest_place_id, lines, ...};
+## a frontend calls it through run() (ADR-0006).
+func pawn_item(item_id: String, confirmed_flags: Dictionary = {}) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	var r: Dictionary = _MarketPavilion.pawn_item(gd, db, player, player.location_id, item_id, year, confirmed_flags, season)
+	if bool(r.get("ok", false)):
+		if player.natal_item_id == item_id and db.get_record("items", item_id).is_empty():
+			Refinery.handle_natal_item_removed(gd, player, item_id, false)
+		_bump_state_revision()
+	sync_player()
+	var out: Dictionary = r.duplicate(true)
+	out["lines"] = [str(r.get("message", ""))]
+	return out
+
+
+## Buys an appraised Tier-2 treasure from the *Vạn Bảo Lâu* Showcase here at 1.80× V_appraised
+## (0 seasons, Look-only locked via `_guard_mutating`; market.md Rule 10 Ch. 2A, Formula F6, AC-MK-12b).
+## Action. Returns {ok, reason, item_id, price, v_appraised, origin_market, lines, ...};
+## a frontend calls it through run() (ADR-0006).
+func buy_showcase(item_id: String, confirmed: Variant = true) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	var r: Dictionary = _MarketPavilion.buy_showcase(gd, db, player, player.location_id, item_id, confirmed)
+	var bought_id: String = str(r.get("item_id", item_id))
+	if bool(r.get("ok", false)):
+		_codex_note_item(db.get_record("items", bought_id))
+		_bump_state_revision()
+	sync_player()
+	var out: Dictionary = r.duplicate(true)
+	out["lines"] = [str(r.get("message", ""))]
+	return out
+
+
 ## NPC Traits F3: at the player's first meeting with [param npc], its attitude to the player starts at att0 (its
 ## opinion of the player from traits, ties and sect, plus a quarter of the player's standing with its sect). Later
 ## meetings change nothing here (Quests' attitude rules take over).
@@ -6853,7 +6905,7 @@ func succeed_heir(heir_id: String, opts: Dictionary = {}) -> Dictionary:
 	_last_death_default_heir = ""
 	_last_death_estate_held = false
 	if market != null:
-		market.ensure_stock(rng, player.location_id, year, player.realm_index, player.linh_can, seed_value)
+		_ensure_market_and_pavilion(player.location_id)
 	_log("player_heir_succeeded", {"a": player.id, "b": dead_id})
 	_sync_and_rate()
 	_codex_note_player_variants()
@@ -6955,7 +7007,7 @@ func succeed_rebirth(opts: Dictionary = {}) -> Dictionary:
 		_place_player()
 	_teach_starter_diagram()
 	if market != null:
-		market.ensure_stock(rng, player.location_id, year, player.realm_index, player.linh_can, seed_value)
+		_ensure_market_and_pavilion(player.location_id)
 	knowledge = MapKnowledge.start(gd, db, player) if db.has_record("world", "w_meta") else null
 	# Rule 5 (AC-CK-07): a reborn receives the two starting Phá Cảnh Phù.
 	for si in KarmicRules.successor_starting_talismans(gd, false):

@@ -160,6 +160,22 @@ static func build(gd: GameData, db: WorldDB, grid: TravelGrid = null) -> void:
 	_build_links(gd, db, grid)
 	_calibrate(gd, db)
 	_world_shares(db)
+	snapshot_pool_starts(db)
+
+
+## Snapshots each market's current commons-pool balance into `m["pool_start_of_season"]`
+## (market.md Rule 10 Ch. 2A, Formula F6, AC-MK-12b). Called strictly after both
+## `WorldBuilder._step_money()` and `WorldEconomy.build()`, and at the end of `WorldMoney.season()`.
+static func snapshot_pool_starts(db: WorldDB, money: MoneyLedger = null, markets: Array = []) -> void:
+	var ms: Array = markets if not markets.is_empty() else _sorted_markets(db)
+	for m in ms:
+		var pool_id: String = "pool:%s" % str(m.sect_id)
+		var bal: float = 0.0
+		if money != null:
+			bal = money.balance(pool_id)
+		elif db.has_record(MoneyLedger.TABLE, pool_id):
+			bal = float(db.get_record(MoneyLedger.TABLE, pool_id).get("balance", 0.0))
+		m["pool_start_of_season"] = bal
 
 
 # Rule 12's candidate links, once: markets whose territories border (a road link, hub to hub by the ground path) and,

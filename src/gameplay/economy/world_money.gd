@@ -161,6 +161,7 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger, year: int = 0,
 		for hp in deferred_head_pays as Array:
 			var h_rec: Dictionary = hp[0]
 			h_rec["linh_thach"] = float(h_rec.get("linh_thach", 0.0)) + float(hp[1])
+	WorldEconomy.snapshot_pool_starts(db, money, markets)
 	return out
 
 

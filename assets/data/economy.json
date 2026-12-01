@@ -421,7 +421,24 @@
         "2": 55,
         "3": 45
       }
-    }
+    },
+    "artifact_grade": 2,
+    "blueprint_grade": 2,
+    "diagram_grade": 2,
+    "talisman_pattern_rarity": 4,
+    "storage_rarity": 3,
+    "beast_egg_rarity": 3,
+    "insect_brood_tier": 1,
+    "t2_junk_tier": 2,
+    "t2_junk_max_grade": 1
+  },
+  "manual_leak": {
+    "_doc": "Sects & Missions (#26) Rule 23a and Formula F16: seasonal discovery probability p = p0 * (1 + military_step * M_owner) * max(min_dist_factor, 1 - dist / d_reach) over trail_seasons after an outside-territory forbidden manual outbound transfer.",
+    "p0": 0.15,
+    "military_step": 0.1,
+    "d_reach": 200.0,
+    "min_dist_factor": 0.1,
+    "trail_seasons": 20
   },
   "auction": {
     "_doc": "Market & Spirit Stone Economy (#20) Rule 10 Ch. 2C and Formula F8 staggered Periodic Auctions (Dau Gia Hoi).",
