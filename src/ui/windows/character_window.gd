@@ -292,6 +292,7 @@ func open_tab(key: String) -> void:
 	_active_verb = ""
 	_verb_params = {}
 	_armed_natal_outbound = {}
+	_sel_node = 0
 	super.show_view(view, "", _event_locked)
 
 
@@ -1406,6 +1407,27 @@ func _unhandled_input(event: InputEvent) -> void:
 		step_tab(-1 if (event as InputEventKey).shift_pressed else 1)
 		get_viewport().set_input_as_handled()
 		return
+	if is_visible_in_tree() and _tab == "combat" and _sel_node > 0 and event is InputEventKey and event.is_pressed() and not event.is_echo():
+		var k := event as InputEventKey
+		if k.physical_keycode == KEY_DELETE or k.physical_keycode == KEY_BACKSPACE:
+			var f_cfg: Dictionary = view.get("formations", {}) if view.get("formations") is Dictionary else {}
+			var look_only: bool = locked or bool(f_cfg.get("event_waiting", false))
+			var foc: Control = get_viewport().gui_get_focus_owner() if get_viewport() != null else null
+			var editing_text: bool = foc is LineEdit or foc is TextEdit or foc is SpinBox
+			if not look_only and not editing_text:
+				var cur: Dictionary = f_cfg.get("current", {}) if f_cfg.get("current") is Dictionary else {}
+				var held: String = ""
+				for nd in Array(cur.get("nodes", [])):
+					if nd is Dictionary and int((nd as Dictionary).get("n", 0)) == _sel_node:
+						held = str((nd as Dictionary).get("art", ""))
+						break
+				if held != "":
+					var nsel: int = _sel_node
+					_sel_node = 0
+					action_requested.emit("place_diagram_art", [nsel, ""])
+					_rebuild_keep("formation")
+					get_viewport().set_input_as_handled()
+					return
 	# the gamepad's LT / RT step the tabs here (a tab's sections are short; decided 2026-11-24, round-2 review)
 	if is_visible_in_tree() and _owns_focus() and event is InputEventJoypadMotion:
 		var m := event as InputEventJoypadMotion
@@ -1863,6 +1885,10 @@ func cancel_inline() -> bool:
 		_chooser_slot = {}
 		_rebuild_keep("cong_phap")
 		return true
+	if _sel_node > 0:
+		_sel_node = 0
+		_rebuild_keep("formation")
+		return true
 	return false
 
 
@@ -2266,104 +2292,231 @@ func _build_combat(v: Dictionary, parent: Control) -> void:
 var _sel_node: int = 0   # the formation node selected for placing an art (1-based; 0 none)
 
 
+# Shared helper for carved rosewood buttons on the Combat tab with distinct bone focus rings (Art Bible §4 & §7.12).
+static func _style_combat_button(b: Button, min_h: float = 34.0, accent: bool = false, font_px: int = 13) -> void:
+	b.custom_minimum_size = Vector2(b.custom_minimum_size.x, maxf(b.custom_minimum_size.y, min_h))
+	b.add_theme_font_size_override("font_size", font_px)
+	b.add_theme_color_override("font_color", Color("#F4E5C0") if accent else Color("#E8DFC8"))
+	b.add_theme_color_override("font_hover_color", Color("#FFF5D6"))
+	b.add_theme_color_override("font_pressed_color", Color("#FFF5D6"))
+	b.add_theme_color_override("font_hover_pressed_color", Color("#FFF5D6"))
+	b.add_theme_color_override("font_focus_color", Color("#FFF5D6"))
+	b.add_theme_color_override("font_disabled_color", Color("#A89A82"))
+	var make_sb := func(bg: Color, edge: Color, bw: int) -> StyleBoxFlat:
+		var sb := Illustrated.box(bg, edge, bw, 6.0, 3)
+		sb.content_margin_left = 10.0
+		sb.content_margin_right = 10.0
+		sb.content_margin_top = 4.0
+		sb.content_margin_bottom = 4.0
+		return sb
+	b.add_theme_stylebox_override("normal", make_sb.call(Color("#342215") if accent else Color("#231710"), Color("#E3B860") if accent else Color("#9E7F45"), 2 if accent else 1))
+	b.add_theme_stylebox_override("hover", make_sb.call(Color("#412B1B") if accent else Color("#342216"), Color("#F0CC7A") if accent else Color("#C9A25A"), 2 if accent else 1))
+	b.add_theme_stylebox_override("pressed", make_sb.call(Color("#1A110C"), Color("#E3B860"), 2))
+	b.add_theme_stylebox_override("hover_pressed", make_sb.call(Color("#2D1D13"), Color("#F0CC7A"), 2))
+	b.add_theme_stylebox_override("focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER))
+	b.add_theme_stylebox_override("disabled", make_sb.call(Color("#1C130D"), Color("#5E4D37"), 1))
+
+
+# Applies warm Xuan parchment tile styling, uniform height, high-contrast border, double focus ring, and crisp linear icon filtering.
+static func _polish_xuan_tile(tl: PanelContainer, min_h: float = 0.0, pad: float = 8.0) -> void:
+	tl.add_theme_stylebox_override("panel", Illustrated.recess(Color("#EFE9D8"), Color("#8C724A"), 1, pad, 3))
+	if min_h > 0.0:
+		tl.custom_minimum_size = Vector2(0, min_h)
+		tl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var ic: TextureRect = tl.find_child("TileIcon", true, false) as TextureRect
+	if ic != null:
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var lbl: Label = tl.find_child("TileLabel", true, false) as Label
+	if lbl != null:
+		lbl.add_theme_color_override("font_color", Color("#5A4E3E"))
+	var val: Label = tl.find_child("TileValue", true, false) as Label
+	if val != null:
+		val.add_theme_color_override("font_color", Color("#1E1812"))
+	var note: Label = tl.find_child("TileNote", true, false) as Label
+	if note != null:
+		note.add_theme_color_override("font_color", Color("#4E4234"))
+	var ring_ov := Control.new()
+	ring_ov.name = "TileFocusRing"
+	ring_ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ring_sb: StyleBoxTexture = RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER)
+	ring_ov.draw.connect(func():
+		if tl.has_focus():
+			ring_sb.draw(ring_ov.get_canvas_item(), Rect2(Vector2(-pad, -pad), tl.size)))
+	tl.focus_entered.connect(ring_ov.queue_redraw)
+	tl.focus_exited.connect(ring_ov.queue_redraw)
+	tl.add_child(ring_ov)
+
+
 # The formation editor: the collection (left), the board with its level track (centre), the arts (right), the prices.
 func _build_formations(f: Dictionary, parent: Control) -> void:
 	var box: VBoxContainer = section_in(parent, "formation", tr("Formation (trận đồ)"))
 	var look_only: bool = locked or bool(f.get("event_waiting", false))
+	var stage := PanelContainer.new()
+	stage.name = "FormationStage"
+	var stage_sb: StyleBoxFlat = Illustrated.box(Color("#1D130D"), Color("#9E7F45"), 1, 8.0 if compact else 10.0, 3)
+	stage_sb.content_margin_top = 5.0 if compact else 8.0
+	stage_sb.content_margin_bottom = 5.0 if compact else 8.0
+	stage.add_theme_stylebox_override("panel", stage_sb)
+	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_child(stage)
 	var cols: BoxContainer = VBoxContainer.new() if compact else HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 10)
-	box.add_child(cols)
+	cols.add_theme_constant_override("separation", 6 if compact else 10)
+	stage.add_child(cols)
 	# C1 the collection
 	var coll := VBoxContainer.new()
 	coll.name = "Collection"
-	coll.custom_minimum_size = Vector2(0 if compact else 270, 0)
-	coll.add_theme_constant_override("separation", 6)
+	coll.custom_minimum_size = Vector2(0 if compact else 230, 0)
+	coll.add_theme_constant_override("separation", 4 if compact else 6)
 	cols.add_child(coll)
 	var ch := Label.new()
 	ch.text = tr("FORMATIONS")
-	ch.theme_type_variation = &"RowLabel"
+	ch.add_theme_font_size_override("font_size", 12 if compact else 13)
+	ch.add_theme_color_override("font_color", Color("#E5D1A4"))
+	ch.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if compact else HORIZONTAL_ALIGNMENT_CENTER
 	coll.add_child(ch)
+	var ch_rule := ColorRect.new()
+	ch_rule.color = Color("#9E7F45", 0.42)
+	ch_rule.custom_minimum_size = Vector2(0, 1)
+	coll.add_child(ch_rule)
 	var list: Container = HFlowContainer.new() if compact else VBoxContainer.new()
-	list.add_theme_constant_override("separation", 6)
+	list.add_theme_constant_override("separation", 4 if compact else 6)
+	if list is HFlowContainer:
+		(list as HFlowContainer).add_theme_constant_override("h_separation", 5)
+		(list as HFlowContainer).add_theme_constant_override("v_separation", 4)
 	coll.add_child(list)
 	for k in Array(f.get("known", [])):
 		list.add_child(_formation_card(k, look_only))
+	if not compact:
+		var vsep1 := ColorRect.new()
+		vsep1.color = Color("#9E7F45", 0.32)
+		vsep1.custom_minimum_size = Vector2(1, 0)
+		vsep1.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		cols.add_child(vsep1)
 	# C2 the board
 	var centre := VBoxContainer.new()
 	centre.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	centre.size_flags_stretch_ratio = 1.8
-	centre.add_theme_constant_override("separation", 6)
+	centre.add_theme_constant_override("separation", 4 if compact else 5)
 	cols.add_child(centre)
 	var cur: Dictionary = f.get("current", {})
 	var plaque: PanelContainer = Illustrated.plaque(("%s · %s" % [str(cur.name), str(cur.name_vi)]) if not cur.is_empty() else tr("Plain Row · your arts in plain slots"))
 	plaque.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	if compact:
+		plaque.add_theme_stylebox_override("panel", Illustrated.box(Color("#2A1A12"), Illustrated.BRASS, 2, 3.0, 2))
+		var pl_lbl: Label = plaque.find_child("PlaqueLabel", true, false) as Label
+		if pl_lbl != null:
+			pl_lbl.add_theme_font_size_override("font_size", 18)
 	centre.add_child(plaque)
 	if cur.is_empty():
 		var row := HFlowContainer.new()
 		row.name = "PlainRow"
 		row.add_theme_constant_override("h_separation", 8)
+		row.add_theme_constant_override("v_separation", 8)
 		centre.add_child(row)
 		for a in Array(f.get("pool", [])):
 			row.add_child(_art_icon(str(a.icon), 56.0, str(a.name)))
-		line(tr("No rules, no reservation, no fuel. Choose a formation on the left to arrange your arts."), centre)
+		var plain_note := Label.new()
+		plain_note.text = tr("No rules, no reservation, no fuel. Choose a formation on the left to arrange your arts.")
+		plain_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		plain_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		plain_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		plain_note.add_theme_font_size_override("font_size", 13)
+		plain_note.add_theme_color_override("font_color", Color("#E8DFC8"))
+		centre.add_child(plain_note)
 	else:
 		var board_frame := PanelContainer.new()
-		board_frame.add_theme_stylebox_override("panel", Illustrated.box(Color("#0D101B"), Illustrated.BRASS_DIM, 1, 2.0, 2))
+		board_frame.name = "BoardFrame"
+		board_frame.add_theme_stylebox_override("panel", Illustrated.box(Color("#140E0B"), Color("#9E7F45"), 1, 2.0, 2))
 		board_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var board := FormationBoard.new()
 		board.name = "Board"
-		board.custom_minimum_size = Vector2(0, 210 if compact else 270)
+		board.custom_minimum_size = Vector2(0, 220 if compact else 320)
 		board.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		board.node_px = 22.0
+		board.node_px = 21.0 if compact else 34.0
 		board.selected = _sel_node
 		board.show_view(cur)
 		board.node_pressed.connect(_on_formation_node.bind(look_only))
 		board_frame.add_child(board)
 		centre.add_child(board_frame)
-		# the level track: one pip per level, lit to the current, and what the next level does
+		# the level track: centered luminous pips on their own row, caption and Raise action crisply aligned beneath
 		var lt := HBoxContainer.new()
 		lt.name = "LevelTrack"
 		lt.alignment = BoxContainer.ALIGNMENT_CENTER
-		lt.add_theme_constant_override("separation", 4)
+		lt.add_theme_constant_override("separation", 6)
 		centre.add_child(lt)
 		for L in range(1, int(cur.max_level) + 1):
 			var pip := Label.new()
 			pip.text = "●" if L <= int(cur.level_eff) else "○"
-			pip.add_theme_color_override("font_color", Color("#C9A25A") if L <= int(cur.level_eff) else Color("#8A7A5A"))
-			pip.add_theme_font_size_override("font_size", 22)
+			pip.add_theme_color_override("font_color", Color("#E3B860") if L <= int(cur.level_eff) else Color("#8A7A5A"))
+			pip.add_theme_font_size_override("font_size", 24)
 			lt.add_child(pip)
+		var lt_meta := HFlowContainer.new()
+		lt_meta.name = "LevelMeta"
+		lt_meta.alignment = FlowContainer.ALIGNMENT_CENTER
+		lt_meta.add_theme_constant_override("h_separation", 10)
+		lt_meta.add_theme_constant_override("v_separation", 4)
+		lt_meta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		centre.add_child(lt_meta)
 		var lw := Label.new()
-		lw.text = "  " + _level_words(cur)
-		lw.theme_type_variation = &"RowLabel"
-		lt.add_child(lw)
+		lw.name = "LevelCaption"
+		lw.text = _level_words(cur)
+		lw.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lw.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		lw.add_theme_font_size_override("font_size", 13)
+		lw.add_theme_color_override("font_color", Color("#E8DFC8"))
+		lt_meta.add_child(lw)
 		var rz: Dictionary = f.get("raise", {})
 		if int(cur.max_level) > 1 and not rz.is_empty():   # F3: raise it a level (at home, for linh thạch)
 			var rb := Button.new()
 			rb.name = "RaiseFormation"
 			rb.text = tr("Raise to level %d (%d linh thạch)…") % [int(rz.target), int(rz.cost)] if int(rz.target) <= int(cur.max_level) else tr("Raise…")
 			rb.disabled = look_only or not bool(rz.ok)
+			rb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			_style_combat_button(rb, 32.0, bool(rz.ok) and not look_only, 13)
 			TooltipLayer.set_tip(rb, {"title": tr("Raise the formation"), "summary": str(rz.reason) if not bool(rz.ok) else tr("Raises it a level now; higher levels are stronger, and some open nodes or links.")})
 			var rid: String = str(cur.id)
 			rb.pressed.connect(func(): action_requested.emit("raise_diagram", [rid]))
-			lt.add_child(rb)
+			lt_meta.add_child(rb)
 		if str(cur.get("idea", "")) != "":
-			var idea := line(str(cur.idea), centre)
+			var idea := Label.new()
+			idea.name = "FormationIdea"
+			idea.text = str(cur.idea)
 			idea.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			idea.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			idea.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			idea.add_theme_font_size_override("font_size", 13)
+			idea.add_theme_color_override("font_color", Color("#D4C5A6"))
+			centre.add_child(idea)
 	var pouch: Dictionary = view.get("talisman_pouch", {}) if view.get("talisman_pouch") is Dictionary else {}
 	if not pouch.is_empty():
 		_build_talisman_pouch_subrow(pouch, centre, look_only)
+	if not compact:
+		var vsep2 := ColorRect.new()
+		vsep2.color = Color("#9E7F45", 0.32)
+		vsep2.custom_minimum_size = Vector2(1, 0)
+		vsep2.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		cols.add_child(vsep2)
 	# C3 the arts
 	var arts := VBoxContainer.new()
 	arts.name = "Arts"
-	arts.custom_minimum_size = Vector2(0 if compact else 248, 0)
+	arts.custom_minimum_size = Vector2(0 if compact else 224, 0)
 	arts.add_theme_constant_override("separation", 6)
 	cols.add_child(arts)
 	var ah := Label.new()
 	ah.text = tr("YOUR ARTS")
-	ah.theme_type_variation = &"RowLabel"
+	ah.add_theme_font_size_override("font_size", 13)
+	ah.add_theme_color_override("font_color", Color("#E5D1A4"))
+	ah.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if compact else HORIZONTAL_ALIGNMENT_CENTER
 	arts.add_child(ah)
+	var ah_rule := ColorRect.new()
+	ah_rule.color = Color("#9E7F45", 0.42)
+	ah_rule.custom_minimum_size = Vector2(0, 1)
+	arts.add_child(ah_rule)
 	var alist: Container = HFlowContainer.new() if compact else VBoxContainer.new()
 	alist.add_theme_constant_override("separation", 6)
+	if alist is HFlowContainer:
+		(alist as HFlowContainer).add_theme_constant_override("h_separation", 6)
+		(alist as HFlowContainer).add_theme_constant_override("v_separation", 6)
 	arts.add_child(alist)
 	for a in Array(f.get("pool", [])):
 		alist.add_child(_art_card(a, look_only or cur.is_empty()))
@@ -2372,13 +2525,25 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 		for nd in Array(cur.nodes):
 			if int(nd.n) == _sel_node:
 				held = str(nd.art)
-		var hint := line(tr("Node %d selected: click an art to place it.") % _sel_node, arts)
+		var hint_box := PanelContainer.new()
+		hint_box.name = "NodeSelectedHint"
+		hint_box.add_theme_stylebox_override("panel", Illustrated.box(Color("#2A1C12"), Color("#C9A25A"), 1, 7.0, 3))
+		hint_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var hint := Label.new()
+		hint.text = tr("Node %d selected: click an art to place it.") % _sel_node
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hint.add_theme_font_size_override("font_size", 12)
+		hint.add_theme_color_override("font_color", Color("#F4E5C0"))
+		hint_box.add_child(hint)
+		arts.add_child(hint_box)
 		if held != "":
 			var empty := Button.new()
 			empty.name = "EmptyNode"
 			empty.text = tr("Empty node %d") % _sel_node
 			empty.disabled = look_only
+			empty.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_style_combat_button(empty, 34.0, false, 13)
 			var nsel: int = _sel_node
 			empty.pressed.connect(func():
 				_sel_node = 0
@@ -2388,47 +2553,97 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 		_build_pouch_assign_cards(pouch, arts, look_only)
 	if not pouch.is_empty():
 		_build_guard_inspector(pouch, box, look_only)
-	# C4 the price of the choice
+	# C4 the price of the choice (4 uniform-height tiles across)
 	var prices: GridContainer = Illustrated.grid(box, 2 if compact else 4, 8)
 	prices.name = "Prices"
 	var stones: int = int(f.get("stones", 0))
 	var fuel: int = int(f.get("fuel", 0))
 	var short: bool = fuel > stones and not cur.is_empty()
-	prices.add_child(Illustrated.tile(Illustrated.tex("res://assets/icons/hud/res_linh_thach.png"), tr("Lay fuel"),
-		(tr("%d of %d linh thạch") % [fuel, stones]) if not cur.is_empty() else tr("none"), tr("short: carried at 70 %") if short else tr("burnt when a foreseen fight begins")))
-	prices.add_child(Illustrated.tile(Illustrated.tex("res://assets/icons/hud/res_cultivation.png"), tr("Linh lực reserved"),
-		"%.0f %%" % (float(f.get("reserved", 0.0)) * 100.0), tr("cap %.0f %% with wards") % (float(f.get("reserve_cap", 0.9)) * 100.0)))
+	var t_fuel: PanelContainer = Illustrated.tile(Illustrated.tex("res://assets/icons/hud/res_linh_thach.png"), tr("Lay fuel"),
+		(tr("%d of %d linh thạch") % [fuel, stones]) if not cur.is_empty() else tr("none"), tr("short: carried at 70 %") if short else tr("burnt when a foreseen fight begins"), 0.0)
+	_polish_xuan_tile(t_fuel, 68.0, 8.0)
+	if short:
+		var fn: Label = t_fuel.find_child("TileNote", true, false) as Label
+		if fn != null:
+			fn.add_theme_color_override("font_color", Color("#6E4600"))
+	prices.add_child(t_fuel)
+	var t_res: PanelContainer = Illustrated.tile(Illustrated.tex("res://assets/icons/hud/res_cultivation.png"), tr("Linh lực reserved"),
+		"%.0f %%" % (float(f.get("reserved", 0.0)) * 100.0), tr("cap %.0f %% with wards") % (float(f.get("reserve_cap", 0.9)) * 100.0), 0.0)
+	_polish_xuan_tile(t_res, 68.0, 8.0)
+	prices.add_child(t_res)
 	var sh: Dictionary = f.get("shares", {})
-	prices.add_child(Illustrated.tile(null, tr("Strength"), tr("laid %.0f %%") % (float(sh.get("laid", 1.0)) * 100.0),
-		tr("ambush %.0f %% · blind %.0f %%") % [float(sh.get("carried", 0.7)) * 100.0, float(sh.get("blind", 0.5)) * 100.0]))
+	var t_str: PanelContainer = Illustrated.tile(Illustrated.tex("res://assets/icons/hud/res_rating.png"), tr("Strength"),
+		tr("laid %.0f %%") % (float(sh.get("laid", 1.0)) * 100.0),
+		tr("ambush %.0f %% · blind %.0f %%") % [float(sh.get("carried", 0.7)) * 100.0, float(sh.get("blind", 0.5)) * 100.0], 0.0)
+	_polish_xuan_tile(t_str, 68.0, 8.0)
+	prices.add_child(t_str)
 	var lay := Button.new()
 	lay.name = "LayToggle"
 	lay.toggle_mode = true
-	lay.button_pressed = bool(f.get("lay", true))
-	lay.text = tr("Lay when foreseen: %s") % (tr("On") if lay.button_pressed else tr("Off"))
+	var lay_on: bool = bool(f.get("lay", true))
+	lay.button_pressed = lay_on
+	lay.text = ""
 	lay.disabled = look_only or cur.is_empty()
 	lay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lay.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	lay.custom_minimum_size = Vector2(0, 34)
-	lay.add_theme_font_size_override("font_size", 14)
-	lay.add_theme_color_override("font_color", Illustrated.BONE)
-	lay.add_theme_color_override("font_pressed_color", Color("#F4E5C0"))
-	lay.add_theme_color_override("font_hover_color", Color("#F4E5C0"))
-	lay.add_theme_color_override("font_hover_pressed_color", Color("#F4E5C0"))
-	lay.add_theme_color_override("font_disabled_color", Color(Illustrated.BONE, 0.55))
-	var make_plaque_sb := func(bg: Color, edge: Color, bw: int) -> StyleBoxFlat:
-		var sb := Illustrated.box(bg, edge, bw, 6.0, 3)
-		sb.content_margin_left = 10.0
-		sb.content_margin_right = 10.0
-		sb.content_margin_top = 5.0
-		sb.content_margin_bottom = 5.0
-		return sb
-	lay.add_theme_stylebox_override("normal", make_plaque_sb.call(Color("#231710"), Illustrated.BRASS_DIM, 1))
-	lay.add_theme_stylebox_override("pressed", make_plaque_sb.call(Color("#2A1A12"), Illustrated.BRASS, 2))
-	lay.add_theme_stylebox_override("hover", make_plaque_sb.call(Color("#3A2718"), Color("#E3B860"), 1))
-	lay.add_theme_stylebox_override("hover_pressed", make_plaque_sb.call(Color("#3A2718"), Color("#E3B860"), 2))
-	lay.add_theme_stylebox_override("focus", make_plaque_sb.call(Color("#2A1A12"), Color("#E8D9B5"), 2))
-	lay.add_theme_stylebox_override("disabled", make_plaque_sb.call(Color("#261B14"), Color(Illustrated.BRASS_DIM, 0.5), 1))
+	lay.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	lay.custom_minimum_size = Vector2(0, 68)
+	var lay_norm_edge: Color = Color("#7A5C38") if lay_on else Color("#8A7355")
+	lay.add_theme_stylebox_override("normal", Illustrated.recess(Color("#EFE9D8"), lay_norm_edge, 2 if lay_on else 1, 8.0, 3))
+	lay.add_theme_stylebox_override("pressed", Illustrated.recess(Color("#E4D7B8"), Color("#5E4316"), 2, 8.0, 3))
+	lay.add_theme_stylebox_override("hover", Illustrated.recess(Color("#E6D9BC"), Color("#5E4316"), 2 if lay_on else 1, 8.0, 3))
+	lay.add_theme_stylebox_override("hover_pressed", Illustrated.recess(Color("#E4D7B8"), Color("#4A3316"), 2, 8.0, 3))
+	lay.add_theme_stylebox_override("focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER))
+	lay.add_theme_stylebox_override("disabled", Illustrated.recess(Color("#E6DEC9"), Color("#8C724A"), 1, 8.0, 3))
+	var lay_row := HBoxContainer.new()
+	lay_row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	lay_row.offset_left = 8
+	lay_row.offset_right = -8
+	lay_row.offset_top = 6
+	lay_row.offset_bottom = -6
+	lay_row.add_theme_constant_override("separation", 8)
+	lay_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lay.add_child(lay_row)
+	var lay_ic := TextureRect.new()
+	lay_ic.name = "LayIcon"
+	lay_ic.texture = Illustrated.tex("res://assets/icons/hud/res_renown.png")
+	lay_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	lay_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	lay_ic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	lay_ic.custom_minimum_size = Vector2(34, 34)
+	lay_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lay_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lay_row.add_child(lay_ic)
+	var lay_col := VBoxContainer.new()
+	lay_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lay_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lay_col.add_theme_constant_override("separation", 1)
+	lay_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lay_row.add_child(lay_col)
+	var lay_title := Label.new()
+	lay_title.name = "LayTitle"
+	lay_title.text = tr("Lay when foreseen")
+	lay_title.theme_type_variation = &"RowLabel"
+	lay_title.add_theme_color_override("font_color", Color("#5A4E3E"))
+	lay_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	lay_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lay_col.add_child(lay_title)
+	var lay_status := Label.new()
+	lay_status.name = "LayStatus"
+	lay_status.text = tr("On · 100% laid") if lay_on else tr("Off · 70% carried")
+	lay_status.add_theme_font_size_override("font_size", 16)
+	lay_status.add_theme_color_override("font_color", Color("#1B5E20") if lay_on else Color("#4E4234"))
+	lay_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	lay_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lay_col.add_child(lay_status)
+	var lay_hint := Label.new()
+	lay_hint.name = "LayHint"
+	lay_hint.text = tr("burns fuel · click to toggle") if lay_on else tr("burns no fuel · click to toggle")
+	lay_hint.add_theme_font_size_override("font_size", 12)
+	lay_hint.add_theme_color_override("font_color", Color("#4E4234"))
+	lay_hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	lay_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lay_col.add_child(lay_hint)
+	lay.accessibility_name = tr("Lay when foreseen: %s") % (tr("On, 100% laid") if lay_on else tr("Off, 70% carried"))
 	TooltipLayer.set_tip(lay, {"title": tr("Lay when foreseen"), "summary": tr("On: in a foreseen fight the formation is laid (its fuel burnt) and works at 100 %. Off: it is always carried at 70 % and burns nothing.")})
 	lay.toggled.connect(func(on: bool): action_requested.emit("set_diagram_lay", [on]))
 	prices.add_child(lay)
@@ -2437,7 +2652,7 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 func _build_talisman_pouch_subrow(pouch: Dictionary, parent: Control, look_only: bool) -> void:
 	var wrap := PanelContainer.new()
 	wrap.name = "TalismanPouchRow"
-	wrap.add_theme_stylebox_override("panel", Illustrated.box(Color("#1A130E"), Color("#B08D57"), 1, 6.0, 2))
+	wrap.add_theme_stylebox_override("panel", Illustrated.box(Color("#140E0B"), Color("#9E7F45"), 1, 6.0, 3))
 	wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	parent.add_child(wrap)
 	var col := VBoxContainer.new()
@@ -2450,8 +2665,9 @@ func _build_talisman_pouch_subrow(pouch: Dictionary, parent: Control, look_only:
 	tag.name = "OutsideFormationLabel"
 	tag.text = tr("Outside Formation · Dedicated Talisman Slots")
 	tag.add_theme_font_size_override("font_size", 12)
-	tag.add_theme_color_override("font_color", Color("#F4E5C0"))
+	tag.add_theme_color_override("font_color", Color("#E5D1A4"))
 	tag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tag.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hdr.add_child(tag)
 	var slotted_combat: Array = Array(pouch.get("slotted_combat", []))
 	var slot_cap: int = maxi(1, int(pouch.get("slot_cap", 2)))
@@ -2460,13 +2676,13 @@ func _build_talisman_pouch_subrow(pouch: Dictionary, parent: Control, look_only:
 	var cnt := Label.new()
 	cnt.name = "TalismanSlotCount"
 	cnt.text = tr("%d/%d slots · Cap %d%s") % [slotted_combat.size(), slot_cap, fight_cap, (" · +%d free" % free_slots) if free_slots > 0 else ""]
-	cnt.add_theme_font_size_override("font_size", 11)
+	cnt.add_theme_font_size_override("font_size", 12)
 	cnt.add_theme_color_override("font_color", Color("#D8CFC0"))
 	hdr.add_child(cnt)
 	var bar := HFlowContainer.new()
 	bar.name = "TalismanSlotBar"
 	bar.add_theme_constant_override("h_separation", 6)
-	bar.add_theme_constant_override("v_separation", 4)
+	bar.add_theme_constant_override("v_separation", 6)
 	col.add_child(bar)
 	for raw_s in slotted_combat:
 		if not (raw_s is Dictionary):
@@ -2480,13 +2696,22 @@ func _build_talisman_pouch_subrow(pouch: Dictionary, parent: Control, look_only:
 		var b := Button.new()
 		b.name = "SlottedTalisman_" + tmpl
 		b.text = "%s · ×%d/%d" % [nm, stock, fight_cap]
-		b.custom_minimum_size = Vector2(0, 30)
-		b.add_theme_font_size_override("font_size", 11)
+		b.custom_minimum_size = Vector2(0, 32)
+		b.add_theme_font_size_override("font_size", 12)
 		b.add_theme_color_override("font_color", Color("#F4F1E8"))
-		b.add_theme_color_override("font_hover_color", Color("#F4E5C0"))
+		b.add_theme_color_override("font_hover_color", Color("#FFF5D6"))
+		b.add_theme_color_override("font_focus_color", Color("#FFF5D6"))
 		var edge_col: Color = Color("#BFB39A") if tmpl == "kim_cuong" else Color("#B08D57")
-		for st in ["normal", "hover", "pressed", "focus", "disabled"]:
-			b.add_theme_stylebox_override(st, Illustrated.box(Color("#0B0D10") if st != "hover" else Color("#231912"), edge_col, 1, 5.0, 2))
+		var make_slot_sb := func(bg: Color, edge: Color, bw: int) -> StyleBoxFlat:
+			var sb := Illustrated.box(bg, edge, bw, 6.0, 3)
+			sb.content_margin_left = 8.0
+			sb.content_margin_right = 8.0
+			return sb
+		b.add_theme_stylebox_override("normal", make_slot_sb.call(Color("#1D130D"), edge_col, 1))
+		b.add_theme_stylebox_override("hover", make_slot_sb.call(Color("#2F2016"), Color("#E3B860"), 1))
+		b.add_theme_stylebox_override("pressed", make_slot_sb.call(Color("#140E0B"), Color("#E3B860"), 2))
+		b.add_theme_stylebox_override("focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER))
+		b.add_theme_stylebox_override("disabled", make_slot_sb.call(Color("#16100C"), Color(edge_col, 0.45), 1))
 		var g_spec: Array = Array(sl.get("guard_spec", []))
 		b.accessibility_name = "%s T%d, %d of %d per fight, guard: %s" % [nm, tier, stock, fight_cap, format_guard_spec(g_spec)]
 		TooltipLayer.set_tip(b, {
@@ -2499,11 +2724,13 @@ func _build_talisman_pouch_subrow(pouch: Dictionary, parent: Control, look_only:
 	for ei in range(slotted_combat.size(), slot_cap):
 		var empty_chip := PanelContainer.new()
 		empty_chip.name = "EmptyTalismanSlot_%d" % ei
-		empty_chip.add_theme_stylebox_override("panel", Illustrated.box(Color("#120E0B"), Color("#B08D57", 0.45), 1, 5.0, 2))
+		empty_chip.custom_minimum_size = Vector2(0, 32)
+		empty_chip.add_theme_stylebox_override("panel", Illustrated.box(Color("#1A120D"), Color("#7A6342"), 1, 6.0, 3))
 		var el := Label.new()
 		el.text = tr("Empty Talisman Slot")
-		el.add_theme_font_size_override("font_size", 11)
-		el.add_theme_color_override("font_color", Color("#D8CFC0", 0.65))
+		el.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		el.add_theme_font_size_override("font_size", 12)
+		el.add_theme_color_override("font_color", Color("#C8B89A"))
 		empty_chip.add_child(el)
 		bar.add_child(empty_chip)
 	var spb: Dictionary = Dictionary(pouch.get("slotted_phu_bao", {}))
@@ -2518,12 +2745,22 @@ func _build_talisman_pouch_subrow(pouch: Dictionary, parent: Control, look_only:
 		pb_btn.name = "SlottedPhuBao"
 		# Slot tile shows numeral `2/3` ONLY — NO `● ● ○` pips on compact slot tiles.
 		pb_btn.text = "%s · %d/%d" % [pb_name, chg, mchg]
-		pb_btn.custom_minimum_size = Vector2(0, 30)
-		pb_btn.add_theme_font_size_override("font_size", 11)
+		pb_btn.custom_minimum_size = Vector2(0, 32)
+		pb_btn.add_theme_font_size_override("font_size", 12)
 		pb_btn.add_theme_color_override("font_color", Color("#F4F1E8"))
-		pb_btn.add_theme_color_override("font_hover_color", Color("#F4E5C0"))
-		for st in ["normal", "hover", "pressed", "focus", "disabled"]:
-			pb_btn.add_theme_stylebox_override(st, Illustrated.box(Color("#0B0D10") if st != "hover" else Color("#1D1A17"), Color("#D8CFC0") if chg > 0 else Color("#9E9689", 0.55), 1, 5.0, 2))
+		pb_btn.add_theme_color_override("font_hover_color", Color("#FFF5D6"))
+		pb_btn.add_theme_color_override("font_focus_color", Color("#FFF5D6"))
+		var pb_edge: Color = Color("#D8CFC0") if chg > 0 else Color("#9E9689", 0.55)
+		var make_pb_sb := func(bg: Color, edge: Color, bw: int) -> StyleBoxFlat:
+			var sb := Illustrated.box(bg, edge, bw, 6.0, 3)
+			sb.content_margin_left = 8.0
+			sb.content_margin_right = 8.0
+			return sb
+		pb_btn.add_theme_stylebox_override("normal", make_pb_sb.call(Color("#1D130D"), pb_edge, 1))
+		pb_btn.add_theme_stylebox_override("hover", make_pb_sb.call(Color("#2D241C"), Color("#F4E5C0"), 1))
+		pb_btn.add_theme_stylebox_override("pressed", make_pb_sb.call(Color("#140E0B"), Color("#E3B860"), 2))
+		pb_btn.add_theme_stylebox_override("focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER))
+		pb_btn.add_theme_stylebox_override("disabled", make_pb_sb.call(Color("#16100C"), Color("#7A7065"), 1))
 		var risk_note: String = tr("Gap ≥ 1 (%+d realm): requires pb_windup channel, qi_cost, and Blood-Essence HP if Spiritual Power is short.") % gap if gap >= 1 else tr("Same-tier seal: no Blood-Essence windup penalty.")
 		pb_btn.accessibility_name = "%s, %d of %d charges, %s" % [pb_name, chg, mchg, risk_note]
 		TooltipLayer.set_tip(pb_btn, {
@@ -2536,19 +2773,21 @@ func _build_talisman_pouch_subrow(pouch: Dictionary, parent: Control, look_only:
 	else:
 		var pb_empty := PanelContainer.new()
 		pb_empty.name = "EmptyPhuBaoSlot"
-		pb_empty.add_theme_stylebox_override("panel", Illustrated.box(Color("#120E0B"), Color("#9E9689", 0.45), 1, 5.0, 2))
+		pb_empty.custom_minimum_size = Vector2(0, 32)
+		pb_empty.add_theme_stylebox_override("panel", Illustrated.box(Color("#1A120D"), Color("#7A6342"), 1, 6.0, 3))
 		var pel := Label.new()
 		pel.text = tr("Phù Bảo Slot (0/1)")
-		pel.add_theme_font_size_override("font_size", 11)
-		pel.add_theme_color_override("font_color", Color("#D8CFC0", 0.65))
+		pel.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		pel.add_theme_font_size_override("font_size", 12)
+		pel.add_theme_color_override("font_color", Color("#C8B89A"))
 		pb_empty.add_child(pel)
 		bar.add_child(pb_empty)
 	if look_only:
 		var lnote := Label.new()
 		lnote.name = "PouchLookOnlyNote"
-		lnote.text = tr("🔒 Look-only lock: pouch changes disabled while an event waits.")
-		lnote.add_theme_font_size_override("font_size", 11)
-		lnote.add_theme_color_override("font_color", Color("#E0A040"))
+		lnote.text = tr("[Locked] Look-only lock: pouch changes disabled while an event waits.")
+		lnote.add_theme_font_size_override("font_size", 12)
+		lnote.add_theme_color_override("font_color", Color("#E8B058"))
 		lnote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(lnote)
 
@@ -2561,8 +2800,14 @@ func _build_pouch_assign_cards(pouch: Dictionary, parent: Control, look_only: bo
 	var th := Label.new()
 	th.name = "PouchAssignHeading"
 	th.text = tr("COMBAT TALISMANS & PHÙ BẢO")
-	th.theme_type_variation = &"RowLabel"
+	th.add_theme_font_size_override("font_size", 12)
+	th.add_theme_color_override("font_color", Color("#E5D1A4"))
+	th.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	parent.add_child(th)
+	var th_rule := ColorRect.new()
+	th_rule.color = Color("#9E7F45", 0.42)
+	th_rule.custom_minimum_size = Vector2(0, 1)
+	parent.add_child(th_rule)
 	var fight_cap: int = maxi(1, int(pouch.get("fight_stock_cap", 3)))
 	for raw_ct in owned_combat:
 		if not (raw_ct is Dictionary):
@@ -2575,15 +2820,15 @@ func _build_pouch_assign_cards(pouch: Dictionary, parent: Control, look_only: bo
 		var is_slotted: bool = bool(ct.get("slotted", false))
 		var card := PanelContainer.new()
 		card.name = "PouchCombatCard_" + tmpl
-		card.add_theme_stylebox_override("panel", Illustrated.box(Color("#231710"), Color("#E3B860") if is_slotted else Color("#B08D57"), 1, 5.0, 2))
+		card.add_theme_stylebox_override("panel", Illustrated.box(Color("#2E1E14") if is_slotted else Color("#22160F"), Color("#E3B860") if is_slotted else Color("#8A7355"), 2 if is_slotted else 1, 6.0, 3))
 		parent.add_child(card)
 		var vstack := VBoxContainer.new()
-		vstack.add_theme_constant_override("separation", 4)
+		vstack.add_theme_constant_override("separation", 5)
 		card.add_child(vstack)
 		var nl := Label.new()
 		nl.text = "%s (T%d) · Owned %d / Cap %d" % [nm, tier, qty, fight_cap]
 		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		nl.add_theme_color_override("font_color", Illustrated.BONE)
+		nl.add_theme_color_override("font_color", Color("#FFF5D6") if is_slotted else Color("#E8DFC8"))
 		nl.add_theme_font_size_override("font_size", 12)
 		vstack.add_child(nl)
 		var r := HBoxContainer.new()
@@ -2593,8 +2838,8 @@ func _build_pouch_assign_cards(pouch: Dictionary, parent: Control, look_only: bo
 		btn.name = "SlotTalismanBtn_" + tmpl
 		btn.text = tr("Unslot") if is_slotted else tr("Slot")
 		btn.disabled = look_only
-		btn.custom_minimum_size = Vector2(56, 26)
-		btn.add_theme_font_size_override("font_size", 11)
+		btn.custom_minimum_size = Vector2(60, 32)
+		_style_combat_button(btn, 32.0, not is_slotted and not look_only, 12)
 		var tip_c: Dictionary = {
 			"title": nm,
 			"fact": tr("Owned %d · Per-Fight Cap %d") % [qty, fight_cap],
@@ -2610,8 +2855,8 @@ func _build_pouch_assign_cards(pouch: Dictionary, parent: Control, look_only: bo
 			var ib := Button.new()
 			ib.name = "InspectTalismanBtn_" + tmpl
 			ib.text = tr("Guard")
-			ib.custom_minimum_size = Vector2(52, 26)
-			ib.add_theme_font_size_override("font_size", 11)
+			ib.custom_minimum_size = Vector2(58, 32)
+			_style_combat_button(ib, 32.0, false, 12)
 			TooltipLayer.set_tip(ib, {"title": tr("Guard Inspector"), "summary": tr("Configure firing guard for %s.") % nm})
 			ib.pressed.connect(func(): set_guard_inspector_open(true, tmpl))
 			r.add_child(ib)
@@ -2627,15 +2872,15 @@ func _build_pouch_assign_cards(pouch: Dictionary, parent: Control, look_only: bo
 		var is_slotted: bool = bool(pb.get("slotted", false))
 		var card := PanelContainer.new()
 		card.name = "PouchPhuBaoCard_" + iid
-		card.add_theme_stylebox_override("panel", Illustrated.box(Color("#1D1916"), Color("#D8CFC0") if is_slotted else Color("#9E9689"), 1, 5.0, 2))
+		card.add_theme_stylebox_override("panel", Illustrated.box(Color("#28211B") if is_slotted else Color("#1E1713"), Color("#D8CFC0") if is_slotted else Color("#8A7355"), 2 if is_slotted else 1, 6.0, 3))
 		parent.add_child(card)
 		var vstack := VBoxContainer.new()
-		vstack.add_theme_constant_override("separation", 4)
+		vstack.add_theme_constant_override("separation", 5)
 		card.add_child(vstack)
 		var nl := Label.new()
 		nl.text = "%s · %d/%d (T%d · max 1)" % [nm, chg, mchg, tier]
 		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		nl.add_theme_color_override("font_color", Illustrated.BONE)
+		nl.add_theme_color_override("font_color", Color("#FFF5D6") if is_slotted else Color("#E8DFC8"))
 		nl.add_theme_font_size_override("font_size", 12)
 		vstack.add_child(nl)
 		var r := HBoxContainer.new()
@@ -2645,8 +2890,8 @@ func _build_pouch_assign_cards(pouch: Dictionary, parent: Control, look_only: bo
 		btn.name = "SlotPhuBaoBtn_" + iid
 		btn.text = tr("Unslot") if is_slotted else tr("Slot")
 		btn.disabled = look_only
-		btn.custom_minimum_size = Vector2(56, 26)
-		btn.add_theme_font_size_override("font_size", 11)
+		btn.custom_minimum_size = Vector2(60, 32)
+		_style_combat_button(btn, 32.0, not is_slotted and not look_only, 12)
 		var tip_pb: Dictionary = {
 			"title": "%s (%d/%d)" % [nm, chg, mchg],
 			"fact": tr("Phù Bảo · T%d · max 1 slotted") % tier,
@@ -2662,8 +2907,8 @@ func _build_pouch_assign_cards(pouch: Dictionary, parent: Control, look_only: bo
 			var ib := Button.new()
 			ib.name = "InspectPhuBaoBtn_" + iid
 			ib.text = tr("Inspect")
-			ib.custom_minimum_size = Vector2(56, 26)
-			ib.add_theme_font_size_override("font_size", 11)
+			ib.custom_minimum_size = Vector2(62, 32)
+			_style_combat_button(ib, 32.0, false, 12)
 			TooltipLayer.set_tip(ib, {"title": tr("Guard & Phù Bảo Inspector"), "summary": tr("Inspect charges, guard rules, and Blind-Fight Auto-Arm.")})
 			ib.pressed.connect(func(): set_guard_inspector_open(true, "phu_bao"))
 			r.add_child(ib)
@@ -2679,24 +2924,30 @@ func _build_guard_inspector(pouch: Dictionary, parent: Control, look_only: bool)
 	parent.add_child(wrap)
 	var toggle := Button.new()
 	toggle.name = "GuardInspectorToggle"
-	toggle.text = (tr("▾ Guard & Phù Bảo Inspector") if _guard_inspector_open else tr("▸ Guard & Phù Bảo Inspector"))
+	var insp_parts: Array[String] = []
+	if not slotted_combat.is_empty():
+		insp_parts.append(tr("%d talisman") % slotted_combat.size() if slotted_combat.size() == 1 else tr("%d talismans") % slotted_combat.size())
+	if has_pb:
+		insp_parts.append(tr("1 Phù Bảo"))
+	var insp_summary: String = ("  ·  " + " · ".join(insp_parts)) if not insp_parts.is_empty() else ""
+	toggle.text = (tr("▾ Guard & Phù Bảo Inspector") if _guard_inspector_open else tr("▸ Guard & Phù Bảo Inspector")) + insp_summary
 	toggle.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	toggle.custom_minimum_size = Vector2(0, 32)
-	toggle.add_theme_font_size_override("font_size", 13)
-	toggle.add_theme_color_override("font_color", Illustrated.BONE)
-	for st in ["normal", "hover", "pressed", "focus"]:
-		toggle.add_theme_stylebox_override(st, Illustrated.box(Color("#231710") if st != "hover" else Color("#342216"), Illustrated.BRASS_DIM, 1, 6.0, 2))
+	_style_combat_button(toggle, 34.0, _guard_inspector_open, 13)
 	TooltipLayer.set_tip(toggle, {
 		"title": tr("Guard & Phù Bảo Inspector"),
 		"summary": tr("Collapsible drawer for Owned / Per-Fight Cap, firing guard presets, custom 1–2 AND/OR predicates, Phù Bảo charge pips, and Blind-Fight Auto-Arm."),
 	})
-	toggle.pressed.connect(func(): set_guard_inspector_open(not _guard_inspector_open))
+	toggle.pressed.connect(func():
+		set_guard_inspector_open(not _guard_inspector_open)
+		var tb: Control = find_child("GuardInspectorToggle", true, false) as Control
+		if tb != null:
+			focus_later(tb))
 	wrap.add_child(toggle)
 	if not _guard_inspector_open:
 		return
 	var panel := PanelContainer.new()
 	panel.name = "GuardInspectorPanel"
-	panel.add_theme_stylebox_override("panel", Illustrated.box(Illustrated.PAPER, Illustrated.BRASS, 1, 10.0, 3))
+	panel.add_theme_stylebox_override("panel", Illustrated.box(Color("#EFE9D8"), Color("#8C724A"), 1, 10.0, 3))
 	wrap.add_child(panel)
 	var pcol := VBoxContainer.new()
 	pcol.add_theme_constant_override("separation", 6)
@@ -2740,6 +2991,7 @@ func _build_guard_inspector(pouch: Dictionary, parent: Control, look_only: bool)
 		sb.text = str(s.get("name", tk))
 		sb.toggle_mode = true
 		sb.button_pressed = (not is_pb_target and active_key == tk)
+		_style_combat_button(sb, 32.0, sb.button_pressed, 12)
 		sb.pressed.connect(func(): set_guard_inspector_open(true, tk))
 		sel_row.add_child(sb)
 	if has_pb:
@@ -2748,6 +3000,7 @@ func _build_guard_inspector(pouch: Dictionary, parent: Control, look_only: bool)
 		pb_sel.text = str(spb.get("name", "Phù Bảo"))
 		pb_sel.toggle_mode = true
 		pb_sel.button_pressed = is_pb_target
+		_style_combat_button(pb_sel, 32.0, is_pb_target, 12)
 		pb_sel.pressed.connect(func(): set_guard_inspector_open(true, "phu_bao"))
 		sel_row.add_child(pb_sel)
 	var fight_cap: int = maxi(1, int(pouch.get("fight_stock_cap", 3)))
@@ -2759,6 +3012,7 @@ func _build_guard_inspector(pouch: Dictionary, parent: Control, look_only: bool)
 	else:
 		cap_lbl.text = tr("%s (T%d) · Owned %d / Per-Fight Cap %d") % [str(target_entry.get("name", active_key)), int(target_entry.get("tier", 0)), int(target_entry.get("owned_qty", 0)), fight_cap]
 	cap_lbl.theme_type_variation = &"HeadingLabel"
+	cap_lbl.add_theme_color_override("font_color", Color("#1E1812"))
 	pcol.add_child(cap_lbl)
 	if is_pb_target:
 		var pips_row: HBoxContainer = ItemCardView.make_phu_bao_pips_row(int(spb.get("charges", 3)), maxi(1, int(spb.get("max_charges", 3))), false)
@@ -2785,7 +3039,7 @@ func _build_guard_inspector(pouch: Dictionary, parent: Control, look_only: bool)
 			warn_box.name = "PhuBaoGuardWarning"
 			warn_box.add_theme_stylebox_override("panel", Illustrated.box(Color("#F2E4C4"), Color("#C98A28"), 1, 6.0, 2))
 			var wl := Label.new()
-			wl.text = tr("⚠ Always-true guard: this Phù Bảo will fire immediately when armed (set a threshold guard to hold its charge).")
+			wl.text = tr("(!) Always-true guard: this Phù Bảo will fire immediately when armed (set a threshold guard to hold its charge).")
 			wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			wl.add_theme_color_override("font_color", Color("#6E4600"))
 			wl.add_theme_font_size_override("font_size", 12)
@@ -2800,11 +3054,7 @@ func _build_guard_inspector(pouch: Dictionary, parent: Control, look_only: bool)
 		blind_chk.text = tr("Blind-Fight Auto-Arm")
 		blind_chk.button_pressed = bool(spb.get("blind_auto_arm", true))
 		blind_chk.disabled = look_only
-		blind_chk.add_theme_color_override("font_color", Illustrated.BONE)
-		blind_chk.add_theme_color_override("font_pressed_color", Color("#F4E5C0"))
-		blind_chk.add_theme_color_override("font_hover_color", Color("#F4E5C0"))
-		blind_chk.add_theme_color_override("font_hover_pressed_color", Color("#F4E5C0"))
-		blind_chk.add_theme_color_override("font_disabled_color", Color(Illustrated.BONE, 0.55))
+		_style_combat_button(blind_chk, 34.0, blind_chk.button_pressed, 13)
 		var btip: Dictionary = {"title": tr("Blind-Fight Auto-Arm"), "summary": tr("Locked while an event waits.") if look_only else BLIND_AUTO_ARM_HELPER}
 		TooltipLayer.set_tip(blind_chk, btip)
 		blind_chk.toggled.connect(func(on: bool): action_requested.emit("set_phu_bao_blind_auto_arm", [on]))
@@ -2817,18 +3067,19 @@ func _build_guard_inspector(pouch: Dictionary, parent: Control, look_only: bool)
 		bhelp.text = BLIND_AUTO_ARM_HELPER
 		bhelp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		bhelp.add_theme_font_size_override("font_size", 12)
-		bhelp.add_theme_color_override("font_color", Color(Illustrated.INK, 0.80))
+		bhelp.add_theme_color_override("font_color", Color("#4E4234"))
 		pcol.add_child(bhelp)
 	var cur_g := Label.new()
 	cur_g.name = "InspectorCurrentGuard"
 	cur_g.text = tr("Active Guard: %s") % format_guard_spec(active_guard)
 	cur_g.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	cur_g.add_theme_color_override("font_color", Illustrated.INK)
+	cur_g.add_theme_color_override("font_color", Color("#1E1812"))
 	pcol.add_child(cur_g)
 	# 6 canonical Guard Presets (including Low Power — Own Spiritual Power <= 50%).
 	var ph := Label.new()
 	ph.text = tr("GUARD PRESETS")
 	ph.theme_type_variation = &"RowLabel"
+	ph.add_theme_color_override("font_color", Color("#5A4E3E"))
 	pcol.add_child(ph)
 	var prow := HFlowContainer.new()
 	prow.name = "GuardPresetRow"
@@ -2843,7 +3094,7 @@ func _build_guard_inspector(pouch: Dictionary, parent: Control, look_only: bool)
 		pb.name = "GuardPreset_" + pid
 		pb.text = tr(plbl)
 		pb.disabled = look_only
-		pb.add_theme_font_size_override("font_size", 12)
+		_style_combat_button(pb, 32.0, false, 12)
 		var ptip: Dictionary = {"title": tr(plbl), "summary": tr("Locked while an event waits.") if look_only else tr("Apply this firing guard preset.")}
 		TooltipLayer.set_tip(pb, ptip)
 		pb.pressed.connect(func():
@@ -2858,6 +3109,7 @@ func _build_guard_inspector(pouch: Dictionary, parent: Control, look_only: bool)
 	var ch_lbl := Label.new()
 	ch_lbl.text = tr("CUSTOM GUARD (1–2 PREDICATES)")
 	ch_lbl.theme_type_variation = &"RowLabel"
+	ch_lbl.add_theme_color_override("font_color", Color("#5A4E3E"))
 	pcol.add_child(ch_lbl)
 	var ed := VBoxContainer.new()
 	ed.name = "CustomGuardEditor"
@@ -2869,9 +3121,23 @@ func _build_guard_inspector(pouch: Dictionary, parent: Control, look_only: bool)
 	var p1_row := HBoxContainer.new()
 	p1_row.add_theme_constant_override("separation", 6)
 	ed.add_child(p1_row)
+	var configure_guard_spin := func(sp: SpinBox, opt_idx: int, raw_val: float, preserve_raw: bool) -> void:
+		var opt: Dictionary = GUARD_READ_OPTIONS[clampi(opt_idx, 0, GUARD_READ_OPTIONS.size() - 1)]
+		var is_pct: bool = bool(opt.get("is_pct", false))
+		var mult: float = 100.0 if is_pct else 1.0
+		sp.min_value = float(opt.get("min", 0.0)) * mult
+		sp.max_value = float(opt.get("max", 1.0)) * mult
+		sp.step = maxf(1.0, float(opt.get("step", 0.05)) * mult)
+		sp.suffix = "%" if is_pct else (" s" if str(opt.get("read", "")) == "fight.time" else "")
+		if preserve_raw:
+			sp.value = clampf(roundf(raw_val * mult), sp.min_value, sp.max_value)
+		else:
+			sp.value = clampf(sp.value, sp.min_value, sp.max_value)
 	var r1 := OptionButton.new()
 	r1.name = "CustomGuardPred1Read"
+	r1.accessibility_name = tr("Condition 1 stat")
 	r1.disabled = look_only
+	r1.custom_minimum_size = Vector2(0, 32)
 	var r1_sel: int = 0
 	for i in GUARD_READ_OPTIONS.size():
 		r1.add_item(str(GUARD_READ_OPTIONS[i].get("label", "")))
@@ -2881,7 +3147,9 @@ func _build_guard_inspector(pouch: Dictionary, parent: Control, look_only: bool)
 	p1_row.add_child(r1)
 	var op1 := OptionButton.new()
 	op1.name = "CustomGuardPred1Op"
+	op1.accessibility_name = tr("Condition 1 comparison")
 	op1.disabled = look_only
+	op1.custom_minimum_size = Vector2(0, 32)
 	var ops := ["<=", "<", ">=", ">"]
 	for i in ops.size():
 		op1.add_item(ops[i])
@@ -2890,12 +3158,11 @@ func _build_guard_inspector(pouch: Dictionary, parent: Control, look_only: bool)
 	p1_row.add_child(op1)
 	var v1 := SpinBox.new()
 	v1.name = "CustomGuardPred1Val"
-	v1.min_value = 0
-	v1.max_value = 100
-	v1.step = 5
+	v1.accessibility_name = tr("Condition 1 threshold")
 	v1.editable = not look_only
-	var p1_is_pct: bool = bool(GUARD_READ_OPTIONS[r1_sel].get("is_pct", false))
-	v1.value = roundf(float(p1_dict.get("value", 0.5)) * (100.0 if p1_is_pct else 1.0))
+	v1.custom_minimum_size = Vector2(0, 32)
+	configure_guard_spin.call(v1, r1_sel, float(p1_dict.get("value", 0.5)), true)
+	r1.item_selected.connect(func(idx: int): configure_guard_spin.call(v1, idx, 0.0, false))
 	p1_row.add_child(v1)
 	var comb_row := HBoxContainer.new()
 	comb_row.add_theme_constant_override("separation", 6)
@@ -2904,21 +3171,29 @@ func _build_guard_inspector(pouch: Dictionary, parent: Control, look_only: bool)
 	comb_btn.name = "CustomGuardCombinator"
 	comb_btn.text = tr("Combinator: %s") % _custom_guard_combinator
 	comb_btn.disabled = look_only
+	_style_combat_button(comb_btn, 32.0, false, 12)
 	comb_btn.pressed.connect(func():
 		_custom_guard_combinator = "OR" if _custom_guard_combinator == "AND" else "AND"
-		_rebuild_keep("formation"))
+		_rebuild_keep("formation")
+		var cb: Control = find_child("CustomGuardCombinator", true, false) as Control
+		if cb != null:
+			focus_later(cb))
 	comb_row.add_child(comb_btn)
 	var has_p2: bool = _custom_guard_preds.size() >= 2
 	var p2_toggle := Button.new()
 	p2_toggle.name = "CustomGuardSecondToggle"
 	p2_toggle.text = tr("Remove 2nd condition") if has_p2 else tr("+ Add 2nd condition")
 	p2_toggle.disabled = look_only
+	_style_combat_button(p2_toggle, 32.0, false, 12)
 	p2_toggle.pressed.connect(func():
 		if _custom_guard_preds.size() >= 2:
 			_custom_guard_preds = [_custom_guard_preds[0]]
 		else:
 			_custom_guard_preds.append({"read": "fight.time", "op": ">=", "value": 10.0})
-		_rebuild_keep("formation"))
+		_rebuild_keep("formation")
+		var pt: Control = find_child("CustomGuardSecondToggle", true, false) as Control
+		if pt != null:
+			focus_later(pt))
 	comb_row.add_child(p2_toggle)
 	var r2: OptionButton = null
 	var op2: OptionButton = null
@@ -2930,7 +3205,9 @@ func _build_guard_inspector(pouch: Dictionary, parent: Control, look_only: bool)
 		ed.add_child(p2_row)
 		r2 = OptionButton.new()
 		r2.name = "CustomGuardPred2Read"
+		r2.accessibility_name = tr("Condition 2 stat")
 		r2.disabled = look_only
+		r2.custom_minimum_size = Vector2(0, 32)
 		var r2_sel: int = 3
 		for i in GUARD_READ_OPTIONS.size():
 			r2.add_item(str(GUARD_READ_OPTIONS[i].get("label", "")))
@@ -2940,7 +3217,9 @@ func _build_guard_inspector(pouch: Dictionary, parent: Control, look_only: bool)
 		p2_row.add_child(r2)
 		op2 = OptionButton.new()
 		op2.name = "CustomGuardPred2Op"
+		op2.accessibility_name = tr("Condition 2 comparison")
 		op2.disabled = look_only
+		op2.custom_minimum_size = Vector2(0, 32)
 		for i in ops.size():
 			op2.add_item(ops[i])
 			if ops[i] == str(p2_dict.get("op", ">=")):
@@ -2948,18 +3227,19 @@ func _build_guard_inspector(pouch: Dictionary, parent: Control, look_only: bool)
 		p2_row.add_child(op2)
 		v2 = SpinBox.new()
 		v2.name = "CustomGuardPred2Val"
-		v2.min_value = 0
-		v2.max_value = 100
-		v2.step = 5
+		v2.accessibility_name = tr("Condition 2 threshold")
 		v2.editable = not look_only
-		var p2_is_pct: bool = bool(GUARD_READ_OPTIONS[r2_sel].get("is_pct", false))
-		v2.value = roundf(float(p2_dict.get("value", 10.0)) * (100.0 if p2_is_pct else 1.0))
+		v2.custom_minimum_size = Vector2(0, 32)
+		configure_guard_spin.call(v2, r2_sel, float(p2_dict.get("value", 10.0)), true)
+		r2.item_selected.connect(func(idx: int): configure_guard_spin.call(v2, idx, 0.0, false))
 		p2_row.add_child(v2)
 	var apply_btn := Button.new()
 	apply_btn.name = "ApplyCustomGuardBtn"
 	apply_btn.text = tr("Apply Custom Guard")
 	apply_btn.disabled = look_only
 	apply_btn.theme_type_variation = &"CommitButton"
+	apply_btn.custom_minimum_size = Vector2(0, 34)
+	apply_btn.add_theme_stylebox_override("focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER))
 	apply_btn.pressed.connect(func():
 		var built: Array = []
 		var k1: Dictionary = GUARD_READ_OPTIONS[clampi(r1.selected, 0, GUARD_READ_OPTIONS.size() - 1)]
@@ -2994,36 +3274,64 @@ func _level_words(cur: Dictionary) -> String:
 func _on_formation_node(n: int, look_only: bool) -> void:
 	if look_only:
 		return
+	var f_cfg: Dictionary = view.get("formations", {}) if view.get("formations") is Dictionary else {}
+	var cur: Dictionary = f_cfg.get("current", {}) if f_cfg.get("current") is Dictionary else {}
+	var is_open: bool = false
+	for nd in Array(cur.get("nodes", [])):
+		if nd is Dictionary and int((nd as Dictionary).get("n", 0)) == n:
+			is_open = bool((nd as Dictionary).get("open", true))
+			break
+	if not is_open:
+		return
 	_sel_node = 0 if _sel_node == n else n
-	show_view(view, "formation", _event_locked)
+	_rebuild_keep("formation")
+	if _sel_node > 0:
+		var board: FormationBoard = find_child("Board", true, false) as FormationBoard
+		if board != null:
+			var nb: Button = board.node_button(_sel_node)
+			if nb != null:
+				focus_later(nb)
 
 
 # A collection card: the formation's shape as a small gold drawing, its name, and what it is now.
 func _formation_card(k: Dictionary, look_only: bool) -> Button:
 	var b := Button.new()
 	b.name = "Formation_" + (str(k.id) if str(k.id) != "" else "plain")
-	b.custom_minimum_size = Vector2(265 if not compact else 210, 64)
+	b.custom_minimum_size = Vector2(225, 62) if not compact else Vector2(186, 46)
 	if not compact:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var is_set: bool = bool(k.set)
+	var can_use: bool = bool(k.can)
 	b.toggle_mode = true
-	b.button_pressed = bool(k.set)
-	b.disabled = look_only or not bool(k.can)
-	var edge: Color = Color("#E3B860") if bool(k.set) else Illustrated.BRASS_DIM
-	for st in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
-		b.add_theme_stylebox_override(st, Illustrated.box(Color("#2A1C12") if st != "hover" else Color("#3A2718"), edge, 2 if bool(k.set) else 1, 4.0, 3))
+	b.button_pressed = is_set
+	b.disabled = look_only or not can_use
+	if is_set:
+		b.add_theme_stylebox_override("normal", Illustrated.box(Color("#342215"), Color("#E3B860"), 2, 4.0, 3))
+		b.add_theme_stylebox_override("pressed", Illustrated.box(Color("#342215"), Color("#E3B860"), 2, 4.0, 3))
+		b.add_theme_stylebox_override("hover", Illustrated.box(Color("#412B1B"), Color("#F0CC7A"), 2, 4.0, 3))
+		b.add_theme_stylebox_override("hover_pressed", Illustrated.box(Color("#412B1B"), Color("#F0CC7A"), 2, 4.0, 3))
+		b.add_theme_stylebox_override("focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER))
+		b.add_theme_stylebox_override("disabled", Illustrated.box(Color("#2A1C12"), Color("#A58A5D"), 2, 4.0, 3))
+	else:
+		b.add_theme_stylebox_override("normal", Illustrated.box(Color("#22160F"), Color("#8A7355"), 1, 4.0, 3))
+		b.add_theme_stylebox_override("pressed", Illustrated.box(Color("#342215"), Color("#E3B860"), 2, 4.0, 3))
+		b.add_theme_stylebox_override("hover", Illustrated.box(Color("#322116"), Color("#C9A25A"), 1, 4.0, 3))
+		b.add_theme_stylebox_override("hover_pressed", Illustrated.box(Color("#412B1B"), Color("#F0CC7A"), 2, 4.0, 3))
+		b.add_theme_stylebox_override("focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER))
+		b.add_theme_stylebox_override("disabled", Illustrated.box(Color("#1A110C"), Color("#5E4D37"), 1, 4.0, 3))
 	var row := HBoxContainer.new()
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
-	row.offset_left = 6
-	row.offset_right = -6
-	row.add_theme_constant_override("separation", 8)
+	row.offset_left = 5 if compact else 6
+	row.offset_right = -5 if compact else -6
+	row.add_theme_constant_override("separation", 6 if compact else 8)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(row)
 	var th := FormationBoard.new()
 	th.thumb = true
-	th.custom_minimum_size = Vector2(48, 48)
+	th.custom_minimum_size = Vector2(34, 34) if compact else Vector2(44, 44)
 	th.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	th.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	th.dim = 1.0 if bool(k.can) else 0.45
+	th.dim = 1.0 if can_use else 0.45
 	var kv: Dictionary = k.view
 	if Array(kv.get("nodes", [])).is_empty():   # the Plain Row: a row of dots
 		kv = {"nodes": [{"pos": [0, 0], "open": true}, {"pos": [1, 0], "open": true}, {"pos": [2, 0], "open": true}], "links": [], "figure": []}
@@ -3032,14 +3340,15 @@ func _formation_card(k: Dictionary, look_only: bool) -> Button:
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	col.add_theme_constant_override("separation", 1)
+	col.add_theme_constant_override("separation", 0 if compact else 1)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(col)
 	var nm := Label.new()
 	nm.name = "FormationName"
-	nm.text = str(k.name) + ("  ✓" if bool(k.set) else "")
-	nm.add_theme_color_override("font_color", Illustrated.BONE if bool(k.can) else Color(Illustrated.BONE, 0.5))
-	nm.add_theme_font_size_override("font_size", 15)
+	nm.text = str(k.name) + ("  ✓" if is_set else "")
+	var title_col: Color = Color("#FFF5D6") if is_set else (Color("#E8DFC8") if can_use else Color("#A89A82"))
+	nm.add_theme_color_override("font_color", title_col)
+	nm.add_theme_font_size_override("font_size", 13 if compact else 14)
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -3047,13 +3356,14 @@ func _formation_card(k: Dictionary, look_only: bool) -> Button:
 	var sub := Label.new()
 	var vv: Dictionary = k.view
 	sub.text = str(k.get("name_vi", "")) if str(k.id) == "" else (tr("%d nodes · L%d") % [int(vv.get("open_nodes", 0)), int(vv.get("level_eff", 1))])
-	sub.add_theme_color_override("font_color", Color(Illustrated.BONE, 0.72))
-	sub.add_theme_font_size_override("font_size", 13)
+	var sub_col: Color = Color("#E3D2AE") if is_set else (Color("#C8B89A") if can_use else Color("#8E816C"))
+	sub.add_theme_color_override("font_color", sub_col)
+	sub.add_theme_font_size_override("font_size", 11 if compact else 12)
 	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(sub)
-	TooltipLayer.set_tip(b, {"title": "%s · %s" % [str(k.name), str(k.get("name_vi", ""))], "fact": str(k.reason) if not bool(k.can) else "",
+	TooltipLayer.set_tip(b, {"title": "%s · %s" % [str(k.name), str(k.get("name_vi", ""))], "fact": str(k.reason) if not can_use else "",
 		"summary": str(vv.get("idea", "")) + (("  " + tr("Taught by: %s.") % str(vv.taught_by)) if str(vv.get("taught_by", "")) != "" else "")})
-	b.accessibility_name = "%s, %s%s" % [str(k.name), tr("set") if bool(k.set) else tr("known"), (", " + str(k.reason)) if not bool(k.can) else ""]
+	b.accessibility_name = "%s, %s%s" % [str(k.name), tr("set") if is_set else tr("known"), (", " + str(k.reason)) if not can_use else ""]
 	var id: String = str(k.id)
 	b.pressed.connect(func():
 		_sel_node = 0
@@ -3065,12 +3375,23 @@ func _formation_card(k: Dictionary, look_only: bool) -> Button:
 func _art_card(a: Dictionary, disabled: bool) -> Button:
 	var b := Button.new()
 	b.name = "Art_" + str(a.id)
-	b.custom_minimum_size = Vector2(240 if not compact else 196, 72)
+	b.custom_minimum_size = Vector2(220 if not compact else 196, 72)
 	if not compact:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.disabled = disabled or _sel_node == 0
-	for st in ["normal", "hover", "pressed", "focus", "disabled"]:
-		b.add_theme_stylebox_override(st, Illustrated.recess(Illustrated.PAPER_TILE if st != "hover" else Color("#E6D6AE"), Illustrated.BRASS_DIM, 1, 4.0, 3))
+	var can_place: bool = not disabled and _sel_node > 0
+	b.disabled = not can_place
+	if can_place:
+		b.add_theme_stylebox_override("normal", Illustrated.recess(Color("#EFE9D8"), Color("#5E4316"), 2, 4.0, 3))
+		b.add_theme_stylebox_override("hover", Illustrated.recess(Color("#E6D9BC"), Color("#4A3316"), 2, 4.0, 3))
+		b.add_theme_stylebox_override("pressed", Illustrated.recess(Color("#DDD0B0"), Color("#4A3316"), 2, 4.0, 3))
+		b.add_theme_stylebox_override("focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER))
+		b.add_theme_stylebox_override("disabled", Illustrated.recess(Color("#EFE9D8"), Color("#8C724A"), 1, 4.0, 3))
+	else:
+		b.add_theme_stylebox_override("normal", Illustrated.recess(Color("#EFE9D8"), Color("#8C724A"), 1, 4.0, 3))
+		b.add_theme_stylebox_override("hover", Illustrated.recess(Color("#E6D9BC"), Color("#7A5C38"), 1, 4.0, 3))
+		b.add_theme_stylebox_override("pressed", Illustrated.recess(Color("#DDD0B0"), Color("#7A5C38"), 1, 4.0, 3))
+		b.add_theme_stylebox_override("focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER))
+		b.add_theme_stylebox_override("disabled", Illustrated.recess(Color("#EFE9D8"), Color("#8C724A"), 1, 4.0, 3))
 	var row := HBoxContainer.new()
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
 	row.offset_left = 6
@@ -3080,7 +3401,7 @@ func _art_card(a: Dictionary, disabled: bool) -> Button:
 	row.add_theme_constant_override("separation", 8)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(row)
-	var ic := _art_icon(str(a.icon), 44.0, str(a.name))
+	var ic := _art_icon(str(a.icon), 48.0, str(a.name))
 	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(ic)
 	var col := VBoxContainer.new()
@@ -3094,14 +3415,28 @@ func _art_card(a: Dictionary, disabled: bool) -> Button:
 	nm.text = str(a.name)
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	nm.add_theme_color_override("font_color", Color("#1E1812"))
 	nm.add_theme_font_size_override("font_size", 14)
 	nm.add_theme_constant_override("line_spacing", -2)
 	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(nm)
 	var where := Label.new()
 	where.name = "ArtWhere"
-	where.text = (tr("in node %d") % int(a.node)) if int(a.get("node", 0)) > 0 else tr("plain slot")
-	where.theme_type_variation = &"RowLabel"
+	var cur_node: int = int(a.get("node", 0))
+	var base_where: String = (tr("in node %d") % cur_node) if cur_node > 0 else tr("plain slot")
+	if can_place:
+		if cur_node == _sel_node:
+			where.text = base_where + " · " + tr("placed here")
+		elif cur_node > 0:
+			where.text = base_where + " · " + tr("click to move")
+		else:
+			where.text = base_where + " · " + tr("click to place")
+		where.add_theme_color_override("font_color", Color("#5E4316"))
+	else:
+		where.text = base_where
+		where.add_theme_color_override("font_color", Color("#5A4E3E"))
+	where.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	where.add_theme_font_size_override("font_size", 12)
 	where.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(where)
@@ -3117,7 +3452,7 @@ func _art_card(a: Dictionary, disabled: bool) -> Button:
 
 func _art_icon(path: String, px: float, what: String) -> Control:
 	var frame := PanelContainer.new()
-	frame.add_theme_stylebox_override("panel", Illustrated.box(Color("#1B120C"), Illustrated.BRASS_DIM, 1, 2.0, 3))
+	frame.add_theme_stylebox_override("panel", Illustrated.box(Color("#120B07"), Color("#9E7F45"), 1, 2.0, 3))
 	frame.custom_minimum_size = Vector2(px, px)
 	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var t := TextureRect.new()
@@ -3128,7 +3463,7 @@ func _art_icon(path: String, px: float, what: String) -> Control:
 	else:
 		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	frame.add_child(t)
 	TooltipLayer.set_tip(frame, what)
 	return frame
@@ -3155,7 +3490,8 @@ func _build_combat_numbers(v: Dictionary, parent: Control) -> void:
 		h.text = tr(str(g[0]))
 		h.theme_type_variation = &"RowLabel"
 		box.add_child(h)
-		var grid: GridContainer = Illustrated.grid(box, 2 if compact else 3, 6)
+		var grid: GridContainer = Illustrated.grid(box, 2 if compact else 4, 8)
+		grid.name = "CombatGroup_" + str(g[0]).replace(" ", "_")
 		for k in keys:
 			var st: Dictionary = by_key[k]
 			var val: float = float(st.value)
@@ -3164,6 +3500,7 @@ func _build_combat_numbers(v: Dictionary, parent: Control) -> void:
 				shown = "x%.2f" % val
 			var label: String = tr(str(st.label)).trim_prefix(tr("Resistance: "))
 			var tl: PanelContainer = Illustrated.tile(null, label, shown, "", 0.0)
+			_polish_xuan_tile(tl, 0.0, 7.0)
 			tl.name = "Stat_" + str(k).replace(":", "_")
 			TooltipLayer.set_tip(tl, {"title": tr(str(st.label)), "fact": shown,
 				"summary": tr(str(COMBAT_HINTS.get(k, "Resistance points against this damage type; negative amplifies it."))) + " " + tr("From the fighter the game compiles for your fights.")})

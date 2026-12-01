@@ -2,7 +2,7 @@
 
 > **Status**: **Approved 2026-11-30** (independent Round 2 /ux-review: 0 blockers; synced to M0/M1/M2 decisions)
 > **Author**: user + ux-designer
-> **Last Updated**: 2026-11-30
+> **Last Updated**: 2026-12-01
 > **Journey Phase(s)**: Combat Resolution (aligned to HUD turn loop; no standalone `design/player-journey.md` yet)
 > **Platform Target**: PC (Steam / Epic); keyboard and mouse, gamepad Partial (basic pad support, user 2026-11-22)
 > **Visual direction**: Rosewood Campaign Table (`design/art/art-bible.md` §§2, 4, 7: dark rosewood board `#2A1A12`, lamp-warm parchment `#E3D4AE`–`#D8C7A0` log/columns)
@@ -81,23 +81,19 @@ Talisman and Companion strips):
 ┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
 │ Kết Đan · Ambush  [Blind · Prep OFF]   ⏱ 23.4 s · pulse 23   Wave 2/3 (PB 2/3)                  │ ← Header (rosewood)
 ├─────────────────────────────────┬────────────────────────────────┬───────────────────────────────┤
-│ ╭──────╮                        │ FIGHT LOG  [All][Dmg][Comp]... │                       ╭──────╮│
-│ │ 120px│ Vô Danh (You)          │ [Summary▾]  [Filter chips]     │        Khâu Phục Linh │ 120px││
-│ ╰──────╯                        │  0.0  ⚠ Swarm Overload: ...    │                       ╰──────╯│
-│ ▓▓▓▓▓▓▓▓▓▓▓▓░░░░  Health 72%    │ 23.0  You ◈ Twin Flame Echo    │  Health 41% ░░░░░░▓▓▓▓▓▓▓▓▓▓ │
-│        (-180 Blood-Essence)     │       step 2 · [🔥] 1,240 fire │  Body shield  ░░░░░░░░░░░▒▒▒▒│
-│ ▒▒▒▒▒░░░░░░░░░░░  Body shield   │       ↳ ward stopped 410       │  Ward shield  ░░░░░▔▔▔▔▔▔▔▔▔▔│
-│ ▔▔▔▔▔▔▔▔▔▔▔░░░░░  Ward shield   │ 22.8  [Beast] Thanh Loan [⚡]  │  Linh lực     ░░░░░░░░████████│
-│ ████████░░░░▒▒▒▒  Linh lực      │       460 lightning            │                               │
-│     (▒ reserved: wards + form.) │ 22.5  You PB windup (1.5 s)    │                               │
-│ FORMATION · Ngũ Hành · laid 100%│ 22.0  [Swarm] Hỏa Tàm ×18 [🔥] │ FORMATION · carried 70%       │
-│ ┌─ FormationBoard ────────────┐ │       310 fire                 │ ┌─ FormationBoard ──────────┐ │
-│ │       (+◈1)                 │ │ 21.0  pulse: You regen +38     │ │  (mirrored curved links   │ │
-│ │      ↗     ↘   (round       │ │ …                              │ │   & round FightSlot nodes)│ │
-│ │ (?◈4)—(+◈0)—(−◈2) FightSlot)│ │                                │ │                           │ │
-│ │      ↖     ↙                │ │                                │ │                           │ │
-│ │       (+◈3)                 │ │                                │ │                           │ │
-│ │ plain [◈5][◈6]              │ │                                │ │            [◈5] plain     │ │
+│ ╭──────╮ Vô Danh (You) [Blocked]│ FIGHT LOG  [All][Dmg][Comp]... │[Blocked]  Doãn Ngọc Hành╭────╮│
+│ │120px │ ▓▓▓▓▓▓▓▓▓░░ Health 72% │ [Summary▾]  [Filter chips]     │ Health 41% ░░░░▓▓▓▓▓▓▓ │120px││
+│ │(92px │ ▒▒▒ Body │ ▔▔▔▔ Ward   │  0.0  ⚠ Swarm Overload: ...    │ ▔▔▔▔ Ward │ ▒▒▒ Body   │(92px││
+│ │@720p)│ ██████░░▒ Linh lực     │ 23.0  You ◈ Twin Flame Echo    │ Linh lực  ░░░░████████ │@720p)│
+│ ╰──────╯   (reclaimed ~100 px)  │       step 2 · [🔥] 1,240 fire │                        ╰────╯│
+│ FORMATION · Ngũ Hành · laid 100%│       ↳ ward stopped 410       │ FORMATION · carried 70%       │
+│ ┌─ FormationBoard ────────────┐ │ 22.8  [Beast] Thanh Loan [⚡]  │ ┌─ FormationBoard ──────────┐ │
+│ │       (+◈1)                 │ │       460 lightning            │ │  (mirrored curved links   │ │
+│ │      ↗     ↘   (round       │ │ 22.5  You PB windup (1.5 s)    │ │   & round FightSlot nodes)│ │
+│ │ (?◈4)—(+◈0)—(−◈2) FightSlot)│ │ 22.0  [Swarm] Hỏa Tàm ×18 [🔥] │ │                           │ │
+│ │      ↖     ↙                │ │       310 fire                 │ │                           │ │
+│ │       (+◈3)                 │ │ 21.0  pulse: You regen +38     │ │                           │ │
+│ │ plain [◈5][◈6]              │ │ …                              │ │            [◈5] plain     │ │
 │ └─────────────────────────────┘ │                                │ └───────────────────────────┘ │
 │ WARDS [⛨][⛨]    ITEMS [⚱][⚱]    │                                │ ITEMS [⚱][⚱]   WARDS [⛨][⛨]   │
 │ BUFFS 🔥×6 🌿×3  DEBUFFS ❄×2    │                                │ DEBUFFS 🔥×12   BUFFS ⚙×4     │
@@ -109,9 +105,11 @@ Talisman and Companion strips):
 ├─────────────────────────────────┴────────────────────────────────┴───────────────────────────────┤
 │   ⏮ step   ▶/⏸   1× 2× 4×   ⏭ skip to result            ───●──────────── timeline scrubber      │ ← Controls (rosewood)
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘
-  Floating numbers (incl. "-N Blood-Essence") pop over the struck side's bars; round FightSlot icons
-  sweep a clockwise gold cooldown arc, flash when firing (within screen-wide <= 3/s cap), and pulse
-  along feed arrows.
+  Side-by-side Unit Frame places Name + CalloutLane (Blocked / "-N Blood-Essence"), Health (with warm-gold
+  damage-lag trail), side-by-side Body & Ward Shields (collapsing to 0 px when absent), and Linh lực directly
+  beside the portrait, reclaiming ~95-105 px of vertical height for FormationBoard. Floating numbers rise
+  cleanly above the struck Health bar; round FightSlot icons sweep a clockwise gold cooldown arc, flash when
+  firing (within screen-wide <= 3/s cap), and pulse along feed arrows.
 ```
 
 `+`, `−` and `?` are the node polarity marks (positive, negative, conditioned); curved arrows are feed links with
@@ -125,9 +123,9 @@ on the same board as a straight row of plain nodes.
 | Zone | Position | Holds |
 |---|---|---|
 | Header | Top strip (rosewood) | Realm and situation (sect duel, ambush, blind, tribulation), optional `<= 24`-char Blind badge (`"Blind · Prep OFF"`), Heavenly Tribulation multi-wave counter & live `run_pb_charges` (`Wave X/Y`), fight clock & pulse count (no `Foe: <Realm>` in header — each fighter's realm lives inside their Portrait Hover Dossier Card); once the fight ends, its ending prints in the middle (`"Knockout: you lost (12.0 s)"`) so the ending costs no extra height at `1280 × 720` |
-| Your column | Left third | `120 px` painted round portrait medallion (`PortraitPicker`) + vertically centered fighter name (`Vô Danh (You)` / `Khâu Phục Linh`, single-row symmetric header with no inline Realm or Linh Căn subtitle line; portrait and name are hover/focus triggers for `FighterCardView`), gauges (Health, Body shield, Ward shield, Linh lực with reserved segment), `FormationBoard` + plain slots row, **Wards beside Items**, **Buffs beside Debuffs**, **Status beside 4 Key Numbers (ward, block, evade, crit)**, and bottom **Companions Strip** (collapses to `0 px` height when `0` companions) |
+| Your column | Left third | **Symmetric Unit Frame Header**: painted round portrait medallion on left (`120 × 120 px` at `1080p`, `92 × 92 px` at `720p` / `h < 900`, `PortraitPicker`, overlaid `DownPill` at bottom) beside a vertically centered `UnitInfoVBox` holding (1) Fighter Name (`Vô Danh (You)`, hover/focus trigger for `FighterCardView`, no inline Realm/Linh Căn subtitle) + right-aligned `CalloutLane` (`Blocked`, `"-N Blood-Essence"`), (2) full-width **Health** bar (`24 px` / `22 px` with warm-gold damage-lag trail & rising floating numbers), (3) side-by-side **Body Shield & Ward Shield** row (`ShieldBarsRow`, `18 px` / `16 px`, hidden completely when neither shield exists, single shield expands full width), and (4) full-width **Linh lực** bar (`22 px` / `20 px`, `#1F5498` azure with reserved hatch); followed by the expanded `FormationBoard` + plain slots row, **Wards beside Items**, **Buffs beside Debuffs**, **Status beside 4 Key Numbers (ward, block, evade, crit)**, and bottom **Companions Strip** (collapses to `0 px` height when `0` companions) |
 | Fight log | Centre third (parchment) | Filter chips (`All`, actor, kind including independent `Companions`), `Summary` / `Full` mode toggle, newest-at-top event log with `#0B0D10` dark icon chips, expandable folded repeats, finished-fight result + top 3 reasons summary, and Breakdown overlay |
-| Foe column | Right third | Exact mirror of Your column: `120 px` portrait medallion on right, bars filling from right, mirrored `FormationBoard`, Wards/Items, Buffs/Debuffs, Status/Key Numbers, and bottom **Companions Strip** (`<= 4` tiles + `+N` overflow badge, collapsing to `0 px` when `0` companions) |
+| Foe column | Right third | Exact mirror of Your column: **Symmetric Unit Frame Header** with `UnitInfoVBox` on left (left-aligned `CalloutLane` + right-aligned Fighter Name, mirrored Health, side-by-side Ward/Body Shields, and Linh lực bars filling from right) beside the `120 px` (`92 px` at `720p`) portrait medallion on right, mirrored `FormationBoard`, Wards/Items, Buffs/Debuffs, Status/Key Numbers, and bottom **Companions Strip** (`<= 4` tiles + `+N` overflow badge, collapsing to `0 px` when `0` companions) |
 | Controls | Bottom strip (rosewood) | Step, play/pause, `1× / 2× / 4×` speed, skip to result, timeline scrubber; on Ended, `"See result"` & `"Talismans Used"` summary toggle |
 
 The two columns mirror each other so the eye compares like with like across the log, and mounting the Companions Strip
@@ -137,11 +135,10 @@ strictly at the bottom guarantees Health, Linh lực, and Formation positions ne
 
 | Component | Zone | Shows | Interactive | Pattern |
 |---|---|---|---|---|
-| Portrait medallion & fighter name | Columns | `120 px` painted portrait in a round medallion (`PortraitPicker`; `ui_hud.json:fight_screen.portrait_px = 120`, `PlaceholderArt` if missing) + vertically centered fighter name (`Vô Danh (You)` / `Khâu Phục Linh`); no inline Realm or Linh Căn subtitle line so both column headers remain symmetrically single-row regardless of root count | Hover / focus (`FOCUS_ALL` with double focus ring and subtle brass hover highlight) / `Q` / `F2` / gamepad `R3` Inspect: opens **Fighter Dossier Hover Card (`FighterCardView`)** via `TooltipLayer` (`ADR-0005`), lockable via timer, middle-click, or click | Portrait frame and round medallion · Fighter Dossier Hover Card (`FighterCardView`) · Tooltip layer (`ADR-0005`) |
-| Health bar | Columns | Health, with floating numbers on change (including labelled `"-N Blood-Essence"` over the bar) | Hover / `Q` / `F2`: exact numbers | Stat bar |
-| Body shield bar | Columns | Body shield as its own bar over health (`combat-defence.md`) | Hover / `Q` / `F2` | Stat bar |
-| Ward shield bar | Columns | One bar per ward shield in slot order, or one segmented bar | Hover / `Q` / `F2`: each shield | Stat bar |
-| Linh lực bar | Columns | Linh lực; reserved share drawn as a locked segment covering both wards' **and the formation's** reservation (`formations.md` rule 9a) | Hover / `Q` / `F2`: each reservation's share | Stat bar |
+| Portrait medallion & Unit Frame header | Columns | Side-by-side Unit Frame (`FighterHeaderRow`): painted round portrait medallion (`120 × 120 px` at `1080p`, `92 × 92 px` at `720p` / `h < 900`, `PortraitPicker`; `ui_hud.json:fight_screen.portrait_px = 120`, `PlaceholderArt` if missing; overlaid bottom `DownPill`) alongside `UnitInfoVBox` (`NameCalloutRow` with fighter name + `CalloutLane` for `Blocked` / `"-N Blood-Essence"` pills, stacked above Health, collapsible side-by-side `ShieldBarsRow`, and Linh lực); no inline Realm or Linh Căn subtitle line so both columns stay symmetrically aligned (~120 px at 1080p / ~92 px at 720p) | Hover / focus (`FOCUS_ALL` with double focus ring and subtle brass hover highlight) / `Q` / `F2` / gamepad `R3` Inspect on portrait or name: opens **Fighter Dossier Hover Card (`FighterCardView`)** via `TooltipLayer` (`ADR-0005`), lockable via timer, middle-click, or click | Portrait frame and round medallion · Fighter Dossier Hover Card (`FighterCardView`) · Tooltip layer (`ADR-0005`) |
+| Health bar | Unit Frame (Row 2) | Full-width Health bar (`24 px` at `1080p`, `22 px` at `720p`) with warm-gold trailing damage-lag bar and `17 px` bold floating damage/heal numbers rising smoothly (`−34 px` ease-out) above the bar | Hover / `Q` / `F2`: exact numbers | Stat bar |
+| Body & Ward shield bars (`ShieldBarsRow`) | Unit Frame (Row 3) | Side-by-side `HBoxContainer` (`18 px` at `1080p`, `16 px` at `720p`, `SIZE_EXPAND_FILL` each): Body shield (`combat-defence.md`) and hatched Ward shield bar; **collapses completely (`visible = false`, `0 px`)** when neither shield exists, and a single active shield fills full width | Hover / `Q` / `F2`: each shield | Stat bar |
+| Linh lực bar | Unit Frame (Row 4) | Full-width Linh lực bar (`22 px` at `1080p`, `20 px` at `720p`, `#1F5498` azure); reserved share drawn as a hatched locked segment covering both wards' **and the formation's** reservation (`formations.md` rule 9a) | Hover / `Q` / `F2`: each reservation's share | Stat bar |
 | **FormationBoard & `FightSlot` nodes** | Columns | Titled `"FORMATION · <name> · laid 100%"`, `"carried 70%"`, or `"carried 50%"` (carried dimmer). Round `FightSlot` (`frame: "node"`) with art/talisman icon inside in Đạo Đồ node grammar (`art-bible.md` §7.9): clockwise gold cooldown sweep arc, bright firing ring, polarity shape in ring (`+`, `−`, condition glyph) backed by colour, curved feed arrows with seconds, plain adjacency lines, dashed `"L<n>"` closed gated nodes, badges (next step, ⚡ empowered, `11 px` tabular corner numeral on `#0B0D10` plate for charges/stock — NO `● ● ○` pips on small tiles). **Combat Tile Grammar (`talismans.md`):** whole-tile element hue (`#1E2227` frame); `kim_cuong` bone-grey `#BFB39A` inside chamfered double-line Ward frame + stacked-bar shield badge; `than_hanh` antique bronze `#B08D57` + top-left diamond utility mark; *Phù Bảo* strictly interior-only monochrome hanging imperial-seal banner + embossed crest (zero border protrusion, `0`-alpha border, NO cinnabar second colour); unarmed (`SAFE` / `blind_auto_arm == false`) or exhausted talisman/*Phù Bảo* nodes dim to `"empty"`. Plain slots sit in a row beneath; no formation draws Plain Row on the same board | Hover / `Q` / `F2` node: art/talisman tooltip + node rule & running tally (damage, feed seconds given/received, gate time open, `run_remaining[slot]`/`run_pb_charges` in Tribulation). Hover link: kind & feed seconds. Click/Enter heading: **diagram Breakdown** | Formation diagram |
 | **Feed pulse** | Along feed arrow | Pulse runs along the arrow with seconds reduced (`"−2.0 s"`) | No | Link line *(flagged for `interaction-patterns.md`)* |
 | **Gate state** | On gated node | Dashed `"L<n>"` while shut; brief ring on open | Hover / `Q` / `F2`: gate condition | Formation diagram |

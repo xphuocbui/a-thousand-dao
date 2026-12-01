@@ -20,6 +20,18 @@ var mirrored: bool = false
 var note: String = ""
 ## True draws the fill hatched (ward shields, art bible Section 4).
 var hatched: bool = false
+## Trailing damage-lag bar (enabled on Health bars): holds briefly after HP drops, then ease-out drains.
+var lag_enabled: bool = false
+var lag_color: Color = Color("#C9A46B")
+var lag_hold_sec: float = 0.15
+var lag_drain_sec: float = 0.60
+var lag_value: float = 0.0
+
+var _lag_hold_left: float = 0.0
+var _lag_drain_start: float = 0.0
+var _lag_drain_elapsed: float = 0.0
+var _lag_draining: bool = false
+var _lag_initialized: bool = false
 
 
 const TROUGH_BG := Color("#18110C")
@@ -34,11 +46,88 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS
 
 
-## Sets the readings and redraws.
+## Sets the readings and redraws. Updates the trailing damage-lag state when [member lag_enabled] is true.
 func set_reading(v: float, mx: float, res: float = 0.0) -> void:
+	var prev_value: float = value
 	value = maxf(0.0, v)
 	max_value = maxf(1.0, mx)
 	reserved = clampf(res, 0.0, max_value)
+	if lag_enabled:
+		if not _lag_initialized:
+			lag_value = value
+			_lag_initialized = true
+			_lag_hold_left = 0.0
+			_lag_draining = false
+			_lag_drain_elapsed = 0.0
+			_lag_drain_start = value
+		elif value >= lag_value:
+			lag_value = value
+			_lag_hold_left = 0.0
+			_lag_draining = false
+			_lag_drain_elapsed = 0.0
+			_lag_drain_start = value
+		elif value < prev_value:
+			lag_value = maxf(lag_value, prev_value)
+			_lag_hold_left = maxf(0.0, lag_hold_sec)
+			_lag_draining = false
+			_lag_drain_elapsed = 0.0
+			_lag_drain_start = lag_value
+		elif not _lag_draining and _lag_hold_left <= 0.0:
+			_lag_hold_left = maxf(0.0, lag_hold_sec)
+	else:
+		lag_value = value
+		_lag_initialized = false
+		_lag_hold_left = 0.0
+		_lag_draining = false
+		_lag_drain_elapsed = 0.0
+		_lag_drain_start = value
+	queue_redraw()
+
+
+## Snaps the trailing damage-lag bar immediately to [member value] (used on load, seek/scrub jumps, or reset).
+func snap_lag() -> void:
+	lag_value = value
+	_lag_initialized = true
+	_lag_hold_left = 0.0
+	_lag_draining = false
+	_lag_drain_elapsed = 0.0
+	_lag_drain_start = value
+	queue_redraw()
+
+
+## Advances the trailing damage-lag hold and ease-out drain by [param delta] seconds; snaps under [param reduced_motion].
+func step_lag(delta: float, reduced_motion: bool = false) -> void:
+	if not lag_enabled:
+		return
+	if reduced_motion or value >= lag_value:
+		if not is_equal_approx(lag_value, value) or _lag_draining or _lag_hold_left > 0.0:
+			snap_lag()
+		return
+	if delta <= 0.0:
+		return
+	var rem: float = delta
+	if _lag_hold_left > 0.0:
+		if rem <= _lag_hold_left:
+			_lag_hold_left -= rem
+			return
+		rem -= _lag_hold_left
+		_lag_hold_left = 0.0
+		_lag_draining = true
+		_lag_drain_start = lag_value
+		_lag_drain_elapsed = 0.0
+	if not _lag_draining:
+		_lag_draining = true
+		_lag_drain_start = lag_value
+		_lag_drain_elapsed = 0.0
+	_lag_drain_elapsed += rem
+	var dur: float = maxf(0.001, lag_drain_sec)
+	var p: float = clampf(_lag_drain_elapsed / dur, 0.0, 1.0)
+	var ease_out: float = 1.0 - pow(1.0 - p, 2.0)
+	lag_value = lerpf(_lag_drain_start, value, ease_out)
+	if p >= 1.0 or lag_value <= value + 0.001:
+		lag_value = value
+		_lag_draining = false
+		_lag_drain_elapsed = 0.0
 	queue_redraw()
 
 
@@ -48,6 +137,15 @@ func _draw() -> void:
 	var r: Rect2 = outer.grow(-2.0)
 	if r.size.x > 0.0 and r.size.y > 0.0:
 		draw_rect(Rect2(r.position, Vector2(r.size.x, 2.0)), Color(0.0, 0.0, 0.0, 0.42))
+	if lag_enabled and lag_value > value and r.size.x > 0.0 and r.size.y > 0.0:
+		var lag_share: float = clampf(lag_value / max_value, 0.0, 1.0)
+		var lw: float = r.size.x * lag_share
+		if lw > 0.0:
+			var lr := Rect2(Vector2(r.end.x - lw if mirrored else r.position.x, r.position.y), Vector2(lw, r.size.y))
+			draw_rect(lr, lag_color)
+			draw_rect(Rect2(lr.position, Vector2(lr.size.x, maxf(1.0, lr.size.y * 0.30))), Color(1.0, 0.96, 0.85, 0.24))
+			var lbot_h: float = maxf(1.0, lr.size.y * 0.24)
+			draw_rect(Rect2(Vector2(lr.position.x, lr.end.y - lbot_h), Vector2(lr.size.x, lbot_h)), Color(0.0, 0.0, 0.0, 0.18))
 	var share: float = clampf(value / max_value, 0.0, 1.0)
 	var w: float = r.size.x * share
 	var fr := Rect2(Vector2(r.end.x - w if mirrored else r.position.x, r.position.y), Vector2(w, r.size.y))

@@ -959,3 +959,363 @@ func test_clean_single_row_header_hides_foe_realm_and_binds_live_fighter_dossier
 	pw_a.grab_focus()
 	await get_tree().process_frame
 	assert_true(pw_a.has_focus(), "PortraitWrap accepts keyboard focus cleanly")
+
+
+func test_floating_damage_and_heal_numbers_ease_fade_budget_and_reduced_motion() -> void:
+	var gd := GameData.load_from("res://assets/data")
+	var hud: Dictionary = gd.file("ui_hud")
+	var fcfg: Dictionary = hud.get("fight_screen", {})
+	assert_eq(int(fcfg.get("float_ms", 0)), 750, "ui_hud.json float_ms synced to 750")
+	assert_eq(int(fcfg.get("float_rise_px", 0)), 34, "ui_hud.json float_rise_px synced to 34")
+	assert_eq(int(fcfg.get("hp_lag_hold_ms", 0)), 150, "ui_hud.json hp_lag_hold_ms synced to 150")
+	assert_eq(int(fcfg.get("hp_lag_drain_ms", 0)), 600, "ui_hud.json hp_lag_drain_ms synced to 600")
+	assert_eq(int(fcfg.get("formation_node_px", 0)), 34, "ui_hud.json formation_node_px synced to 34")
+	assert_eq(int(fcfg.get("formation_node_px_short", 0)), 21, "ui_hud.json formation_node_px_short synced to 21")
+	var f := {"winner": "A", "ending": "knockout", "seconds": 4.0,
+		"a": {"name": "Vô Danh", "realm": "Luyện Khí", "roots": "Hỏa",
+			"arts": [{"id": "flame_cut", "name": "Flame Cut", "cd": 2.0, "cost": 10.0, "pool": "qi", "element": "fire", "dtype": "fire"}],
+			"effect_info": {}},
+		"b": {"name": "Khâu Phục Linh", "realm": "Trúc Cơ", "roots": "Mộc", "arts": [], "effect_info": {}},
+		"rows": [
+			_row("pulse", 0, "A", "", [100.0, 50.0]),
+			_row("pulse", 0, "B", "", [200.0, 80.0]),
+			_row("art", 1000, "A", "flame_cut", [10.0, 100.0, 40.0]),
+			_row("hit", 1000, "A", "flame_cut", [60.0, 48.0, 152.0, 80.0, 100.0, 40.0]),
+			{"kind": "heal_restored", "t_ms": 1000, "side": "A", "other": "", "art": "", "hit_kind": "", "values": [22.0], "amount": 22.0},
+			_row("hit", 1200, "A", "flame_cut", [40.0, 30.0, 122.0, 80.0, 100.0, 40.0]),
+			_row("down", 3000, "B", "", []),
+		]}
+	var fs: FightScreen = auto_free(FightScreen.new())
+	fs.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	fs.configure(fcfg)
+	fs.size = Vector2(1920, 1080)
+	add_child(fs)
+	fs.open_fight(f, "Practice fight")
+	var ov: Control = fs.find_child("FloatNumOverlay", false, false) as Control
+	assert_true(ov != null, "FloatNumOverlay exists inside FightScreen")
+	assert_eq(ov.mouse_filter, Control.MOUSE_FILTER_IGNORE, "FloatNumOverlay ignores mouse input")
+	assert_false(ov.clip_contents, "FloatNumOverlay does not clip rising numbers")
+
+	# At t = 1000 ms (spawn instant): damage float on B and heal float on A at dy == 0, alpha == 1
+	fs._seek(1000.0)
+	var items_0: Array[Dictionary] = fs.compute_float_numbers()
+	assert_eq(items_0.size(), 2, "spawns both damage float on B and heal float on A at t=1000")
+	var dmg_0: Dictionary = items_0.filter(func(x): return not bool(x.is_heal))[0]
+	var heal_0: Dictionary = items_0.filter(func(x): return bool(x.is_heal))[0]
+	assert_eq(str(dmg_0.side), "B", "damage floats above struck defender B")
+	assert_eq(str(dmg_0.text), "−48", "damage float shows minus amount")
+	assert_near(float(dmg_0.dy), 0.0, 0.01, "at spawn dy == 0")
+	assert_near(float(dmg_0.alpha), 1.0, 0.01, "at spawn alpha == 1")
+	assert_true(float(dmg_0.x_frac) >= 0.25 and float(dmg_0.x_frac) <= 0.75, "deterministic x_frac inside 25%..75%")
+	assert_eq(str(heal_0.side), "A", "heal floats above healed side A")
+	assert_eq(str(heal_0.text), "+22", "heal float shows plus amount")
+	assert_eq((heal_0.color as Color).to_html(false), Color("#5BD66B").to_html(false), "heal float uses #5BD66B")
+
+	# Mid-rise at t = 1375 ms (p = 0.5 for t=1000 event): ease-out rise = -34 * 0.75 = -25.5 px, deterministic x_frac unchanged
+	fs._seek(1375.0)
+	var items_mid: Array[Dictionary] = fs.compute_float_numbers()
+	var dmg_mid: Dictionary = items_mid.filter(func(x): return not bool(x.is_heal) and is_equal_approx(float(x.event_t), 1000.0))[0]
+	assert_near(float(dmg_mid.dy), -34.0 * 0.75, 0.05, "mid-rise follows quadratic ease-out (-25.5 px at p=0.5)")
+	assert_true(float(dmg_mid.alpha) < 1.0 and float(dmg_mid.alpha) > 0.2, "opacity fades smoothly mid-flight")
+	assert_near(float(dmg_mid.x_frac), float(dmg_0.x_frac), 1e-6, "horizontal offset is deterministic across seeks")
+
+	# Reduced motion: dy == 0.0
+	fs.set_reduced_motion(true)
+	var items_rm: Array[Dictionary] = fs.compute_float_numbers()
+	for it in items_rm:
+		assert_near(float(it.dy), 0.0, 1e-6, "reduced motion suppresses vertical rise (dy == 0)")
+	fs.set_reduced_motion(false)
+
+	# Speed >= 4x budgets 1 damage float per side per second
+	fs._set_speed(4.0)
+	var items_4x: Array[Dictionary] = fs.compute_float_numbers().filter(func(x): return not bool(x.is_heal) and str(x.side) == "B")
+	assert_eq(items_4x.size(), 1, "at 4x speed two hits in same second budget into 1 damage float for B")
+	assert_eq(str(items_4x[0].text), "−78", "budgeted 4x float sums both hits (48 + 30 = 78)")
+
+	# Colourblind mode switches heal to Okabe-Ito sky-blue #2B7BBA
+	fs.set_colourblind(true)
+	var heal_cb: Dictionary = fs.compute_float_numbers().filter(func(x): return bool(x.is_heal))[0]
+	assert_eq((heal_cb.color as Color).to_html(false), FightScreen.CB_BUFF.to_html(false), "CB heal float uses #2B7BBA")
+
+	# After float_ms (t = 2100 ms), old floats expire
+	fs._seek(2100.0)
+	assert_eq(fs.compute_float_numbers().size(), 0, "floats expire cleanly after float_ms")
+
+
+func test_fight_stat_bar_hp_lag_hold_drain_snap_and_mirror() -> void:
+	var bar: FightStatBar = auto_free(FightStatBar.new())
+	bar.title = "Health"
+	bar.lag_enabled = true
+	bar.lag_hold_sec = 0.15
+	bar.lag_drain_sec = 0.60
+	bar.size = Vector2(240, 24)
+	add_child(bar)
+
+	# Initial reading snaps lag_value immediately
+	bar.set_reading(100.0, 100.0)
+	assert_near(bar.lag_value, 100.0, 0.01, "initial set_reading snaps lag_value")
+
+	# Drop HP: lag_value stays held at 100 during 0.15s hold window
+	bar.set_reading(60.0, 100.0)
+	assert_near(bar.lag_value, 100.0, 0.01, "lag_value stays at prior level immediately after damage")
+	bar.step_lag(0.10, false)
+	assert_near(bar.lag_value, 100.0, 0.01, "lag_value holds steady while inside lag_hold_sec (0.10 < 0.15)")
+
+	# Advance past hold (0.05s left) + 0.30s into 0.60s drain (p = 0.5 -> ease_out = 0.75 -> 100 - 40*0.75 = 70)
+	bar.step_lag(0.35, false)
+	assert_near(bar.lag_value, 70.0, 0.1, "lag_value drains with ease-out curve after hold")
+
+	# Complete drain
+	bar.step_lag(0.40, false)
+	assert_near(bar.lag_value, 60.0, 0.01, "lag_value finishes draining to current HP")
+
+	# Second hit + heal immediately snaps lag up
+	bar.set_reading(30.0, 100.0)
+	assert_near(bar.lag_value, 60.0, 0.01, "second drop starts lag from 60")
+	bar.set_reading(80.0, 100.0)
+	assert_near(bar.lag_value, 80.0, 0.01, "healing immediately snaps lag_value upward")
+
+	# Reduced motion snaps immediately on step_lag
+	bar.set_reading(40.0, 100.0)
+	assert_near(bar.lag_value, 80.0, 0.01)
+	bar.step_lag(0.016, true)
+	assert_near(bar.lag_value, 40.0, 0.01, "reduced motion snaps lag immediately")
+
+	# Explicit snap_lag and mirrored foe draw smoke
+	bar.mirrored = true
+	bar.set_reading(20.0, 100.0)
+	assert_near(bar.lag_value, 40.0, 0.01)
+	bar.queue_redraw()
+	await get_tree().process_frame
+	bar.snap_lag()
+	assert_near(bar.lag_value, 20.0, 0.01, "snap_lag snaps cleanly")
+	bar.queue_redraw()
+	await get_tree().process_frame
+
+
+func test_click_art_slot_filters_fight_log_and_toggles_selection_in_both_modes() -> void:
+	var gd := GameData.load_from("res://assets/data")
+	var hud: Dictionary = gd.file("ui_hud")
+	var f := {"winner": "A", "ending": "knockout", "seconds": 3.0,
+		"a": {"name": "Vô Danh", "realm": "Luyện Khí", "roots": "Kim",
+			"arts": [
+				{"id": "cut", "name": "Cleaving Cut", "cd": 2.0, "cost": 10.0, "pool": "qi", "element": "metal", "dtype": "phys"},
+				{"id": "spark", "name": "Cinder Spark", "cd": 2.0, "cost": 10.0, "pool": "qi", "element": "fire", "dtype": "fire"},
+			],
+			"diagram": {"name": "Long Serpent Line", "name_vi": "Trường Xà Trận", "idea": "Line", "share": 1.0,
+				"nodes": [
+					{"n": 1, "polarity": "+", "words": "a", "pos": [0.0, 0.0], "open": true, "unlock": 1, "slot": 0, "icon": ""},
+					{"n": 2, "polarity": "+", "words": "b", "pos": [1.0, 0.0], "open": true, "unlock": 1, "slot": 1, "icon": ""},
+				], "links": [], "figure": []},
+			"effect_info": {}},
+		"b": {"name": "Khâu Phục Linh", "realm": "Trúc Cơ", "roots": "Mộc",
+			"arts": [{"id": "thorn", "name": "Briar Thorn", "cd": 2.0, "cost": 10.0, "pool": "qi", "element": "wood", "dtype": "phys"}],
+			"effect_info": {}},
+		"rows": [
+			_row("pulse", 0, "A", "", [100.0, 50.0]),
+			_row("pulse", 0, "B", "", [200.0, 80.0]),
+			_row("art", 500, "A", "cut", [10.0, 100.0, 40.0]),
+			_row("hit", 500, "A", "cut", [30.0, 25.0, 175.0, 80.0, 100.0, 40.0]),
+			_row("art", 1000, "A", "spark", [10.0, 100.0, 30.0]),
+			_row("hit", 1000, "A", "spark", [40.0, 35.0, 140.0, 80.0, 100.0, 30.0]),
+			_row("art", 1500, "B", "thorn", [10.0, 140.0, 70.0]),
+			_row("hit", 1500, "B", "thorn", [20.0, 18.0, 82.0, 30.0, 140.0, 70.0]),
+			_row("down", 3000, "B", "", []),
+		]}
+	var fs: FightScreen = auto_free(FightScreen.new())
+	fs.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	fs.configure(hud.get("fight_screen", {}))
+	fs.size = Vector2(1920, 1080)
+	add_child(fs)
+	fs.open_fight(f, "Practice fight")
+	fs._seek(1600.0)
+	await get_tree().process_frame
+
+	var banner: PanelContainer = fs.find_child("LogArtFilterBanner", true, false) as PanelContainer
+	var banner_lbl: Label = fs.find_child("LogArtFilterLabel", true, false) as Label
+	var clear_btn: Button = fs.find_child("LogArtFilterClearBtn", true, false) as Button
+	assert_true(banner != null and not banner.visible, "LogArtFilterBanner hidden initially")
+	assert_true(clear_btn != null and clear_btn.custom_minimum_size.y >= 32.0, "Show all button height >= 32 px")
+	assert_eq(fs.log_view().line_ids().size(), 3, "unfiltered summary shows all 3 art casts")
+
+	# Left-click first art slot in Diagram: On mode
+	var slot_cut: FightSlot = fs.art_slots("A")[0] as FightSlot
+	var slot_spark: FightSlot = fs.art_slots("A")[1] as FightSlot
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	slot_cut._gui_input(click)
+	assert_true(slot_cut.is_selected, "clicked art slot marks is_selected")
+	assert_false(slot_spark.is_selected, "other art slots remain unselected")
+	assert_true(banner.visible, "LogArtFilterBanner appears when art filter active")
+	assert_eq(banner_lbl.text, "Showing only Cleaving Cut", "banner names filtered art")
+	assert_eq(fs.art_filter().get("art_id"), "cut")
+	assert_eq(fs.log_view().line_ids().size(), 1, "log filters down to only Cleaving Cut")
+	assert_true(fs.log_view().line_text(0).contains("Cleaving Cut"), "remaining row belongs to Cleaving Cut")
+
+	# Selection survives toggling Diagram: Off and Enter clears when re-activating selected slot
+	fs.set_show_formation_diagram(false)
+	await get_tree().process_frame
+	var classic_cut: FightSlot = fs.art_slots("A")[0] as FightSlot
+	assert_true(classic_cut.is_selected, "art selection persists in Diagram: Off mode")
+	var key_enter := InputEventKey.new()
+	key_enter.keycode = KEY_ENTER
+	key_enter.pressed = true
+	classic_cut._gui_input(key_enter)
+	assert_false(classic_cut.is_selected, "re-activating selected slot clears selection")
+	assert_false(banner.visible, "banner hides when filter cleared")
+	assert_eq(fs.log_view().line_ids().size(), 3, "all 3 log rows restored")
+
+	# Select again via keyboard Space, then clear via Show all button
+	var key_space := InputEventKey.new()
+	key_space.keycode = KEY_SPACE
+	key_space.pressed = true
+	(fs.art_slots("A")[1] as FightSlot)._gui_input(key_space)
+	assert_true(banner.visible and banner_lbl.text == "Showing only Cinder Spark", "Space activates focused art slot")
+	assert_eq(fs.log_view().line_ids().size(), 1, "filtered to Cinder Spark")
+	clear_btn.pressed.emit()
+	assert_false(banner.visible, "Show all clears filter and hides banner")
+	assert_false((fs.art_slots("A")[1] as FightSlot).is_selected, "Show all clears slot highlight")
+	assert_eq(fs.log_view().line_ids().size(), 3, "Show all restores full log")
+
+
+func test_styled_hit_breakdown_panel_opens_and_closes_cleanly() -> void:
+	var gd := GameData.load_from("res://assets/data")
+	var hud: Dictionary = gd.file("ui_hud")
+	var built: Dictionary = RosewoodTheme.build(hud.get("theme", {}))
+	var f := {"winner": "A", "ending": "knockout", "seconds": 3.0,
+		"a": {"name": "Vô Danh", "realm": "Luyện Khí", "roots": "Kim",
+			"arts": [{"id": "cut", "name": "Cleaving Cut", "cd": 2.0, "cost": 10.0, "pool": "qi", "element": "metal", "dtype": "phys"}],
+			"effect_info": {}},
+		"b": {"name": "Khâu Phục Linh", "realm": "Trúc Cơ", "roots": "Mộc", "arts": [], "effect_info": {}},
+		"rows": [
+			_row("pulse", 0, "A", "", [100.0, 50.0]),
+			_row("pulse", 0, "B", "", [200.0, 80.0]),
+			_row("art", 1000, "A", "cut", [10.0, 100.0, 40.0]),
+			_row("hit", 1000, "A", "cut", [80.0, 55.0, 145.0, 80.0, 100.0, 40.0]),
+			_row("down", 3000, "B", "", []),
+		]}
+	var fs: FightScreen = auto_free(FightScreen.new())
+	fs.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	fs.apply_theme(built.theme, "", "")
+	fs.configure(hud.get("fight_screen", {}))
+	fs.size = Vector2(1920, 1080)
+	add_child(fs)
+	fs.open_fight(f, "Practice fight")
+	fs._seek(1100.0)
+	await get_tree().process_frame
+
+	assert_false(fs.is_hit_breakdown_open(), "HitBreakdownPanel hidden initially")
+	var line_id: String = fs.log_view().line_ids()[0]
+	fs.log_view().line_activated.emit(line_id)
+	await get_tree().process_frame
+	assert_true(fs.is_hit_breakdown_open(), "activating hit art log row opens HitBreakdownPanel")
+	var panel: PanelContainer = fs.hit_breakdown_panel()
+	assert_true(panel.visible, "HitBreakdownPanel is visible")
+	var hdr: PanelContainer = panel.find_child("HitBreakdownHeader", true, false) as PanelContainer
+	var body: PanelContainer = panel.find_child("HitBreakdownBody", true, false) as PanelContainer
+	var title_lbl: Label = panel.find_child("HitBreakdownTitle", true, false) as Label
+	var close_btn: Button = panel.find_child("HitBreakdownCloseBtn", true, false) as Button
+	var total_row: HBoxContainer = panel.find_child("HitBreakdownTotalRow", true, false) as HBoxContainer
+	assert_true(hdr != null and body != null, "rosewood header and parchment body built")
+	var hsb: StyleBoxFlat = hdr.get_theme_stylebox(&"panel") as StyleBoxFlat
+	var bsb: StyleBoxFlat = body.get_theme_stylebox(&"panel") as StyleBoxFlat
+	assert_eq(hsb.bg_color.to_html(false), Color("#1E140D").to_html(false), "header uses dark rosewood #1E140D")
+	assert_eq(hsb.border_color.to_html(false), Color("#C9A25A").to_html(false), "header uses antique-brass #C9A25A bottom trim")
+	assert_eq(hsb.border_width_bottom, 2, "header brass bottom trim is 2 px")
+	assert_eq(bsb.bg_color.to_html(false), Color("#EFE9D8").to_html(false), "body uses Xuan parchment #EFE9D8")
+	assert_true(title_lbl.text.contains("Cleaving Cut") and title_lbl.text.contains("Khâu Phục Linh"), "title shows attacker art -> defender")
+	assert_true(close_btn != null and close_btn.custom_minimum_size.x >= 32.0 and close_btn.custom_minimum_size.y >= 32.0, "close button is >= 32x32")
+	assert_false(close_btn.has_theme_stylebox_override(&"focus"), "close button inherits RosewoodTheme double focus ring")
+	assert_true(total_row != null, "bold emphasized Health lost total row exists")
+	close_btn.pressed.emit()
+	assert_false(fs.is_hit_breakdown_open(), "clicking Close button hides HitBreakdownPanel")
+	assert_false(panel.visible)
+
+
+func test_unit_frame_places_bars_beside_portrait_symmetrically_at_1080p_and_720p() -> void:
+	var gd := GameData.load_from("res://assets/data")
+	var hud: Dictionary = gd.file("ui_hud")
+	var built: Dictionary = RosewoodTheme.build(hud.get("theme", {}))
+	var f := {"winner": "B", "ending": "knockout", "seconds": 3.0,
+		"a": {
+			"name": "Vô Danh", "realm": "Luyện Khí", "roots": "Kim", "arts": [], "effect_info": {},
+			"body_shield": 0.0, "shields": [],
+		},
+		"b": {
+			"name": "Doãn Ngọc Hành", "realm": "Kết Đan", "roots": "Thổ", "arts": [], "effect_info": {},
+			"body_shield": 0.2, "shields": [{"size": 450.0, "body": false}],
+		},
+		"rows": [
+			_row("pulse", 0, "A", "", [358.0, 91.0]),
+			_row("pulse", 0, "B", "", [59179.0, 8894.0]),
+			_row("hit", 1000, "B", "", [335.0, 335.0, 23.0, 0.0, 59179.0, 8650.0]),
+			_row("hit", 1000, "A", "", [12.0, 0.0, 59179.0, 8650.0, 23.0, 0.0]),
+		]}
+	for vp_cfg in [[Vector2(1920, 1080), 120.0, 24.0, 18.0, 22.0], [Vector2(1280, 720), 92.0, 22.0, 16.0, 20.0]]:
+		var vp: Vector2 = vp_cfg[0]
+		var exp_px: float = float(vp_cfg[1])
+		var exp_hp_h: float = float(vp_cfg[2])
+		var exp_sh_h: float = float(vp_cfg[3])
+		var exp_qi_h: float = float(vp_cfg[4])
+		var fs: FightScreen = auto_free(FightScreen.new())
+		fs.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		fs.apply_theme(built.theme, "", "")
+		fs.configure(hud.get("fight_screen", {}))
+		fs.size = vp
+		add_child(fs)
+		fs.open_fight(f, "Practice fight")
+		fs._seek(1200.0)
+		await get_tree().process_frame
+		await get_tree().process_frame
+
+		var col_a: Dictionary = fs._cols["A"]
+		var col_b: Dictionary = fs._cols["B"]
+		var pw_a: Control = col_a.portrait_wrap as Control
+		var pw_b: Control = col_b.portrait_wrap as Control
+		var hp_a: FightStatBar = col_a.hp as FightStatBar
+		var qi_a: FightStatBar = col_a.qi as FightStatBar
+		var hp_b: FightStatBar = col_b.hp as FightStatBar
+		var qi_b: FightStatBar = col_b.qi as FightStatBar
+		var sh_row_a: Control = col_a.shield_row as Control
+		var sh_row_b: Control = col_b.shield_row as Control
+		var lane_a: Control = col_a.callout_lane as Control
+		var lane_b: Control = col_b.callout_lane as Control
+
+		assert_near(pw_a.size.x, exp_px, 1.0, "Side A portrait width == %.0f at %s" % [exp_px, str(vp)])
+		assert_near(pw_b.size.x, exp_px, 1.0, "Side B portrait width == %.0f at %s" % [exp_px, str(vp)])
+		assert_near(hp_a.custom_minimum_size.y, exp_hp_h, 0.5, "Health bar height at %s" % str(vp))
+		assert_near(qi_a.custom_minimum_size.y, exp_qi_h, 0.5, "Linh lực bar height at %s" % str(vp))
+		assert_near((col_b.body as Control).custom_minimum_size.y, exp_sh_h, 0.5, "Body shield height at %s" % str(vp))
+		assert_near((col_b.ward as Control).custom_minimum_size.y, exp_sh_h, 0.5, "Ward shield height at %s" % str(vp))
+
+		# Side A: bars sit to the RIGHT of PortraitWrap within the same horizontal header band
+		assert_true(hp_a.global_position.x > pw_a.global_position.x + pw_a.size.x - 1.0,
+			"Side A Health bar sits right of portrait at %s" % str(vp))
+		assert_true(qi_a.global_position.x > pw_a.global_position.x + pw_a.size.x - 1.0,
+			"Side A Linh lực bar sits right of portrait at %s" % str(vp))
+		assert_true(hp_a.global_position.y >= pw_a.global_position.y - 2.0 and qi_a.global_position.y + qi_a.size.y <= pw_a.global_position.y + pw_a.size.y + 4.0,
+			"Side A bars sit inside the PortraitWrap vertical band at %s" % str(vp))
+
+		# Side B (mirrored): bars sit to the LEFT of PortraitWrap within the same horizontal header band
+		assert_true(hp_b.global_position.x + hp_b.size.x < pw_b.global_position.x + 1.0,
+			"Side B Health bar sits left of portrait at %s" % str(vp))
+		assert_true(qi_b.global_position.x + qi_b.size.x < pw_b.global_position.x + 1.0,
+			"Side B Linh lực bar sits left of portrait at %s" % str(vp))
+		assert_true(hp_b.global_position.y >= pw_b.global_position.y - 2.0 and qi_b.global_position.y + qi_b.size.y <= pw_b.global_position.y + pw_b.size.y + 4.0,
+			"Side B bars sit inside the PortraitWrap vertical band at %s" % str(vp))
+
+		# ShieldBarsRow collapses completely when both shields absent (Side A), shows both side-by-side on Side B
+		assert_false(sh_row_a.visible, "Side A hides ShieldBarsRow when both shields absent at %s" % str(vp))
+		assert_true(sh_row_b.visible, "Side B shows ShieldBarsRow when shields present at %s" % str(vp))
+		assert_true((col_b.body as Control).visible and (col_b.ward as Control).visible, "Side B displays both Body and Ward bars")
+		assert_near((col_b.body as Control).global_position.y, (col_b.ward as Control).global_position.y, 1.0,
+			"Side B Body and Ward bars sit side-by-side on the same row at %s" % str(vp))
+
+		# CalloutLane lives on the Name row beside FighterNameLabel (mirrored on Side B)
+		assert_true(lane_a != null and lane_a.name == "CalloutLane", "Side A preserves CalloutLane node & dict key")
+		assert_true(lane_b != null and lane_b.name == "CalloutLane", "Side B preserves CalloutLane node & dict key")
+		assert_near(lane_a.global_position.y, (col_a.name_lbl as Control).global_position.y, 6.0, "Side A CalloutLane shares Name row")
+		assert_near(lane_b.global_position.y, (col_b.name_lbl as Control).global_position.y, 6.0, "Side B CalloutLane shares Name row")
+		assert_true(hp_a.size.x >= 270.0, "Health bar retains generous width >= 270 px at %s (got %.1f)" % [str(vp), hp_a.size.x])
+		assert_eq(qi_a.fill.to_html(false), Color("#1F5498").to_html(false), "Linh lực fill remains #1F5498")

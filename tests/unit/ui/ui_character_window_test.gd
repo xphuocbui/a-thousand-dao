@@ -555,8 +555,8 @@ func test_formation_and_art_cards_expand_and_wrap_without_truncation() -> void:
 	assert_eq((f_name.get_parent() as Control).size_flags_horizontal, Control.SIZE_EXPAND_FILL, "formation text column expands to fill card")
 	assert_eq((a_name.get_parent() as Control).size_flags_horizontal, Control.SIZE_EXPAND_FILL, "art text column expands to fill card")
 	assert_true(a_card.custom_minimum_size.y >= 72.0, "art card gives enough vertical room so 'in node 1' clears bottom border")
-	assert_true(lay_btn != null and lay_btn.size_flags_vertical == Control.SIZE_SHRINK_CENTER and lay_btn.custom_minimum_size.y <= 36.0,
-		"Lay when foreseen toggle is a compact brass-bordered plaque, not a stretched brick")
+	assert_true(lay_btn != null and lay_btn.size_flags_vertical == Control.SIZE_EXPAND_FILL and lay_btn.custom_minimum_size.y >= 56.0,
+		"Lay when foreseen toggle matches full height of the 4-tile Prices strip")
 
 
 func test_active_tab_shows_antique_brass_border_and_lit_wood_fill() -> void:
@@ -787,5 +787,155 @@ func test_125_scale_vitals_row_3_fits_above_fold_and_caches_fallback_icons() -> 
 	assert_true(CharacterWindow._load_icon_tex(probe) == null, "missing fallback icon returns null cleanly")
 	assert_true(CharacterWindow._icon_fallback_cache.has(probe), "missing icon lookup is recorded in static fallback cache")
 	CharacterWindow._icon_fallback_cache.erase(probe)
+
+
+func test_combat_tab_polish_board_focus_rings_linear_icons_and_4col_grids() -> void:
+	var v := _view()
+	v["formations"] = _formations()
+	v["combat"] = [
+		{"key": "ward_points", "label": "Ward points", "value": 244.0},
+		{"key": "ward_layer", "label": "Ward layer", "value": 1.0},
+		{"key": "block", "label": "Block", "value": 3.91},
+		{"key": "evade", "label": "Evade", "value": 0.12},
+	]
+	var w := _window(v)
+	w.open_tab("combat")
+
+	# 1. Warm obsidian-walnut BoardFrame and generous non-compact Board.node_px >= 30.0
+	var board: FormationBoard = _find(w, "Board") as FormationBoard
+	var board_frame: PanelContainer = _find(w, "BoardFrame") as PanelContainer
+	assert_true(board != null and board_frame != null, "Board and BoardFrame exist")
+	assert_true(board.node_px >= 30.0, "non-compact Board uses generous medallion radius >= 30 px: %.1f" % board.node_px)
+	var bf_sb: StyleBoxFlat = board_frame.get_theme_stylebox(&"panel") as StyleBoxFlat
+	assert_true(bf_sb != null and bf_sb.bg_color == Color("#140E0B"), "BoardFrame uses warm obsidian-walnut #140E0B")
+
+	# 2. High-contrast double focus rings (RosewoodTheme.focus_ring) on _formation_card, _art_card, and LayToggle
+	var f_card: Button = _find(w, "Formation_fx") as Button
+	var f_plain: Button = _find(w, "Formation_plain") as Button
+	var a_card: Button = _find(w, "Art_a1") as Button
+	var lay_btn: Button = _find(w, "LayToggle") as Button
+	for btn in [f_card, f_plain, a_card, lay_btn]:
+		var b: Button = btn as Button
+		assert_true(b != null, "interactive combat tab button exists")
+		var norm_sb: StyleBox = b.get_theme_stylebox(&"normal")
+		var foc_sb: StyleBoxTexture = b.get_theme_stylebox(&"focus") as StyleBoxTexture
+		assert_true(norm_sb != null and foc_sb != null, "%s has normal and double-ring focus styleboxes" % b.name)
+		assert_false(foc_sb.draw_center, "%s double focus ring is transparent-center (never washes out button fill)" % b.name)
+		assert_eq(foc_sb.get_meta(&"ring_outer"), Illustrated.BONE, "%s focus outer ring is warm bone #E8D9B5" % b.name)
+		assert_eq(foc_sb.get_meta(&"ring_inner"), RosewoodTheme.FOCUS_INNER, "%s focus inner ring is dark ink #1C120C" % b.name)
+
+	# 3. Sharp TEXTURE_FILTER_LINEAR on art icons in Arts
+	var arts_col: Node = _find(w, "Arts")
+	assert_true(arts_col != null, "Arts column exists")
+	var art_texs: Array = arts_col.find_children("*", "TextureRect", true, false)
+	assert_true(art_texs.size() >= 2, "Arts column contains art icon TextureRects")
+	for tr_node in art_texs:
+		assert_eq((tr_node as TextureRect).texture_filter, CanvasItem.TEXTURE_FILTER_LINEAR,
+			"art icons use TEXTURE_FILTER_LINEAR for razor-sharp 128px rendering")
+
+	# 4. 4-column Prices and Combat numbers grids at non-compact width, with LayToggle matching tile height (>= 56 px)
+	var prices: GridContainer = _find(w, "Prices") as GridContainer
+	assert_true(prices != null and prices.columns == 4, "Prices grid has 4 columns at non-compact width")
+	assert_true(lay_btn.size_flags_vertical == Control.SIZE_EXPAND_FILL and lay_btn.custom_minimum_size.y >= 56.0,
+		"LayToggle matches Prices tile height >= 56 px")
+	for child in prices.get_children():
+		if child is Control:
+			assert_true((child as Control).custom_minimum_size.y >= 56.0, "every Prices cell has uniform min height >= 56 px")
+	var combat_grid: GridContainer = _find(w, "CombatGroup_Defence") as GridContainer
+	assert_true(combat_grid != null and combat_grid.columns == 4, "Combat numbers group uses 4 columns at non-compact width")
+
+
+func test_combat_tab_esc_clears_selected_node_and_closed_node_cannot_be_selected() -> void:
+	var v := _view()
+	v["formations"] = _formations()
+	var w := _window(v)
+	w.open_tab("combat")
+	var board: FormationBoard = _find(w, "Board") as FormationBoard
+	assert_true(board != null)
+
+	# Node 3 in _formations() is closed (open = false, unlock = 2): clicking it must NOT select it
+	var closed_btn: Button = board.node_button(3)
+	assert_true(closed_btn != null, "closed node button exists for tooltip/focus")
+	assert_true(closed_btn.has_meta(TooltipLayer.META), "closed node keeps its unlock tooltip")
+	closed_btn.pressed.emit()
+	assert_true(_find(w, "NodeSelectedHint") == null, "clicking a closed L<n> node does not select it")
+	assert_true((_find(w, "Art_a2") as Button).disabled, "art cards remain disabled after clicking closed node")
+
+	# Clicking open Node 1 selects it, shows clear click-to-place/move cues, and Esc (cancel_inline) clears it
+	board.node_button(1).pressed.emit()
+	assert_true(_find(w, "NodeSelectedHint") != null, "clicking open node 1 selects it")
+	var a2_where: Label = (_find(w, "Art_a2") as Node).find_child("ArtWhere", true, false) as Label
+	assert_true(a2_where != null and a2_where.text.contains("plain slot") and a2_where.text.contains("click to place"),
+		"art card shows clear place affordance while preserving plain slot substring: %s" % a2_where.text)
+	var empty_btn: Button = _find(w, "EmptyNode") as Button
+	assert_true(empty_btn != null, "EmptyNode button appears for occupied selected node")
+	var empty_foc: StyleBoxTexture = empty_btn.get_theme_stylebox(&"focus") as StyleBoxTexture
+	assert_true(empty_foc != null and not empty_foc.draw_center, "EmptyNode uses transparent double focus ring")
+
+	assert_true(w.cancel_inline(), "Esc (cancel_inline) clears _sel_node first")
+	assert_true(_find(w, "NodeSelectedHint") == null, "selection hint disappears after Esc")
+	assert_true((_find(w, "Art_a2") as Button).disabled, "art cards return to disabled after Esc")
+	assert_false(w.cancel_inline(), "second Esc returns false with nothing inline left")
+
+	# Selecting occupied node 1 and pressing Delete emits place_diagram_art([1, ""]) and clears selection
+	var got: Array = []
+	w.action_requested.connect(func(a: String, args: Array): got.append([a, args]))
+	(_find(w, "Board") as FormationBoard).node_button(1).pressed.emit()
+	var del_ev := InputEventKey.new()
+	del_ev.pressed = true
+	del_ev.physical_keycode = KEY_DELETE
+	w._unhandled_input(del_ev)
+	assert_eq(got, [["place_diagram_art", [1, ""]]], "Delete empties the selected occupied node")
+	assert_true(_find(w, "NodeSelectedHint") == null, "Delete clears selection after emptying")
+
+	# Zero raw OS emojis on Combat Tab labels (including look-only and Guard Inspector trivial guard warning)
+	v["talisman_pouch"] = {
+		"slotted_combat": [], "slot_cap": 2, "fight_stock_cap": 3,
+		"slotted_phu_bao": {"item_id": "pb1", "name": "Seal", "tier": 2, "charges": 2, "max_charges": 3, "guard_spec": []},
+		"owned_combat": [], "owned_phu_baos": [], "realm_index": 0,
+	}
+	w.show_view(v, "formation", true)
+	w.set_guard_inspector_open(true, "phu_bao")
+	for lbl in w.find_children("*", "Label", true, false):
+		var lt: String = (lbl as Label).text
+		assert_false(lt.contains("🔒") or lt.contains("⚠"), "Combat Tab label has no raw OS emoji: %s" % lt)
+
+
+func test_combat_tab_five_phases_feed_pills_have_zero_overlap_at_1080p_and_720p() -> void:
+	# Construct Five Phases geometry (5 outer open links + 5 inner closed L4 star links)
+	var nodes: Array = []
+	for i in 5:
+		var ang: float = deg_to_rad(-90.0 + 72.0 * float(i))
+		nodes.append({"n": i + 1, "polarity": "+", "words": "+10%", "pos": [cos(ang), sin(ang)], "open": true, "unlock": 1, "icon": ""})
+	var links: Array = []
+	for i in 5:
+		links.append({"kind": "feed", "a": i + 1, "b": ((i + 1) % 5) + 1, "seconds": 1.6, "bend": 0.12, "open": true, "unlock": 1})
+		links.append({"kind": "feed", "a": i + 1, "b": ((i + 2) % 5) + 1, "seconds": 1.0, "bend": 0.0, "open": false, "unlock": 4})
+	var diagram := {"nodes": nodes, "links": links, "figure": [{"shape": "circle", "c": [0, 0], "r": 1.0}]}
+
+	for spec in [[Vector2(620, 320), 34.0, "1080p"], [Vector2(700, 220), 21.0, "720p"]]:
+		var fb: FormationBoard = auto_free(FormationBoard.new())
+		fb.size = spec[0]
+		fb.node_px = float(spec[1])
+		add_child(fb)
+		fb.show_view(diagram)
+		fb.queue_redraw()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var rects: Array[Rect2] = fb.feed_label_rects()
+		assert_true(rects.size() >= 5, "%s places at least all 5 open outer pills (got %d)" % [spec[2], rects.size()])
+		var bounds := Rect2(Vector2.ZERO, fb.size)
+		for i in rects.size():
+			assert_true(bounds.encloses(rects[i]), "%s pill %d stays inside board bounds" % [spec[2], i])
+			for j in range(i + 1, rects.size()):
+				assert_false(rects[i].intersects(rects[j]), "%s feed pills %d and %d must not overlap" % [spec[2], i, j])
+			for n_idx in range(1, 6):
+				var nr: Rect2 = fb.node_rect(n_idx)
+				var nc: Vector2 = nr.get_center()
+				var visual_r: float = minf(fb.node_px, nr.size.x * 0.5)
+				var closest := Vector2(clampf(nc.x, rects[i].position.x, rects[i].end.x), clampf(nc.y, rects[i].position.y, rects[i].end.y))
+				assert_true(closest.distance_to(nc) >= visual_r, "%s pill %d must not overlap node %d circle" % [spec[2], i, n_idx])
+
+
 
 

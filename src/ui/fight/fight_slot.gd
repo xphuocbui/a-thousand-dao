@@ -5,6 +5,9 @@ extends Control
 ## fires, and badges (step number, gold empowered diamond, cool-slate rim + Qi shortfall plate when unaffordable).
 ## An empty slot draws a dashed frame. Display only.
 
+## The slot was activated (left-clicked, or Enter/Space pressed while focused) when [member clickable] is true.
+signal slot_activated
+
 ## The icon, or null for an empty slot.
 var icon: Texture2D = null
 ## 0 = just fired, 1 = ready; below 1 a luminous perimeter progress ring sweeps clockwise around the edge.
@@ -28,6 +31,12 @@ var unarmed: bool = false
 var exhausted: bool = false
 ## Explicit 11 px tabular numeral badge (`×3` or `2/3`) on #0B0D10 plate (NO `● ● ○` pips on 32–50 px tiles).
 var corner_numeral: String = ""
+## True when this slot is interactive (art slots click/Enter/Space to filter the Fight Log).
+var clickable: bool = false
+## True when this slot is currently selected as the active Fight Log art filter.
+var is_selected: bool = false
+## Optional side accent colour drawn as an inner rim when [member is_selected] is true.
+var select_accent: Color = Color.TRANSPARENT
 
 const KIM_CUONG_COLOR := Color("#BFB39A")
 const THAN_HANH_COLOR := Color("#B08D57")
@@ -45,17 +54,50 @@ const READY_DOT_EDGE := Color("#0B0D10")
 const UNAFFORDABLE_RING := Color("#7A98B8", 0.95)
 const QI_DROP_FILL := Color("#5C9CE6")
 const QI_DROP_GLINT := Color("#D6EBFF")
+const SELECTED_OUTLINE := Color("#F4E4BC")
+const SELECTED_GLOW := Color("#F4E4BC", 0.34)
+const SELECTED_RIM_DEFAULT := Color("#C9A25A", 0.90)
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	focus_mode = Control.FOCUS_ALL
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	focus_entered.connect(queue_redraw)
+	focus_exited.connect(queue_redraw)
 
 
 ## Sets the slot size in pixels (square).
 func set_px(px: int) -> void:
 	custom_minimum_size = Vector2(px, px)
+
+
+## Marks this slot as selected (or cleared) for Fight Log art filtering and redraws.
+func set_selected(on: bool) -> void:
+	if is_selected == on:
+		return
+	is_selected = on
+	queue_redraw()
+
+
+func _gui_input(event: InputEvent) -> void:
+	if not clickable:
+		return
+	if event is InputEventMouseButton and event.pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		grab_focus()
+		slot_activated.emit()
+		accept_event()
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		var kc: Key = (event as InputEventKey).keycode
+		var pkc: Key = (event as InputEventKey).physical_keycode
+		if kc == KEY_ENTER or kc == KEY_KP_ENTER or kc == KEY_SPACE or pkc == KEY_ENTER or pkc == KEY_KP_ENTER or pkc == KEY_SPACE:
+			slot_activated.emit()
+			accept_event()
+			return
+	if event.is_action_pressed("ui_accept"):
+		slot_activated.emit()
+		accept_event()
 
 
 func _draw() -> void:
@@ -121,6 +163,11 @@ func _draw() -> void:
 	if flash > 0.0:
 		draw_rect(r.grow(1), Color(1.0, 0.95, 0.7, flash), false, 3.0)
 		draw_rect(r.grow(-2), Color(1.0, 0.95, 0.7, flash * 0.35))
+	if is_selected:
+		var rim_c: Color = select_accent if select_accent.a > 0.05 else SELECTED_RIM_DEFAULT
+		draw_rect(r.grow(2.5), SELECTED_GLOW, false, 4.0)
+		draw_rect(r.grow(1.0), SELECTED_OUTLINE, false, 2.5)
+		draw_rect(r.grow(-1.0), rim_c, false, 1.5)
 	if has_focus():
 		_ring(r)
 	var font: Font = get_theme_default_font()
@@ -200,6 +247,11 @@ func _draw_node() -> void:
 	if flash > 0.0:
 		draw_arc(c, rad + 1.5, 0.0, TAU, 40, Color(1.0, 0.95, 0.7, flash), 3.0, true)
 		draw_circle(c, art_r, Color(1.0, 0.95, 0.7, flash * 0.3))
+	if is_selected:
+		var rim_c: Color = select_accent if select_accent.a > 0.05 else SELECTED_RIM_DEFAULT
+		draw_arc(c, rad + 2.2, 0.0, TAU, 48, SELECTED_GLOW, 4.0, true)
+		draw_arc(c, rad + 0.8, 0.0, TAU, 48, SELECTED_OUTLINE, 2.5, true)
+		draw_arc(c, maxf(1.0, rad - 1.5), 0.0, TAU, 48, rim_c, 1.5, true)
 	if has_focus():
 		draw_arc(c, rad + 3.0, 0.0, TAU, 40, Color(0.95, 0.9, 0.75), 2.0, true)
 	if step > 0:

@@ -24,13 +24,15 @@ const FEED := Color(0.47, 0.80, 1.0)
 const ADJ := Color(0.67, 0.59, 0.47)
 const BOARD := Color("#140E0B")
 const BEZEL_OPEN := Color("#9A7A42")
-const BEZEL_CLOSED := Color("#5C534A")
+const BEZEL_CLOSED := Color("#73685D")
 const COLLAR_OBSIDIAN := Color("#0B0D10")
 const FEED_PLATE_BG := Color("#17110D")
 const PIP_INK := Color("#0B0D10")
 const PIP_CLOSED_BG := Color("#9A9288")
 const FOCUS_RING_OUTER := Color("#E8D9B5")
-const FOCUS_RING_INNER := Color("#1C120C")
+const FOCUS_RING_INNER := Color("#140E0B")
+const SELECT_HALO_GLOW := Color("#E3B860")
+const SELECT_HALO_RING := Color("#F4E4BC")
 const POL := {"+": Color(0.43, 0.75, 0.41), "-": Color(0.86, 0.37, 0.33), "?": Color(0.45, 0.67, 0.92)}
 static var _vignette_tex: GradientTexture2D = null
 
@@ -127,7 +129,10 @@ func show_view(v: Dictionary) -> void:
 		b.focus_mode = Control.FOCUS_NONE if (att != null and att.focus_mode != Control.FOCUS_NONE) else Control.FOCUS_ALL
 		b.mouse_filter = Control.MOUSE_FILTER_STOP
 		b.accessibility_name = _node_words(nd)
-		b.pressed.connect(func(): node_pressed.emit(n))
+		var is_open: bool = bool(nd.get("open", true))
+		b.pressed.connect(func():
+			if is_open:
+				node_pressed.emit(n))
 		b.focus_entered.connect(_pip_overlay.queue_redraw)
 		b.focus_exited.connect(_pip_overlay.queue_redraw)
 		var empty := StyleBoxEmpty.new()
@@ -191,7 +196,7 @@ func _fit() -> void:
 		hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.y))
 	var span := Vector2(maxf(hi.x - lo.x, 0.8), maxf(hi.y - lo.y, 0.8))
 	var pad: float = node_px * 1.85 if not thumb else 6.0
-	var pad_y: float = node_px * 1.45 if not thumb else 6.0
+	var pad_y: float = maxf(node_px * 1.45, node_px + 10.0) if not thumb else 6.0
 	# a flat shape (a row, a line) is fitted by its width only: its height must not shrink it to nothing
 	var sy: float = (size.y - pad_y * 2.0) / span.y if hi.y - lo.y > 0.05 else INF
 	_sc = minf((size.x - pad * 2.0) / span.x, sy)
@@ -223,10 +228,11 @@ func _t(p: Variant) -> Vector2:
 func _layout() -> void:
 	_fit()
 	var nodes: Array = view.get("nodes", [])
+	var hit_d: float = maxf(32.0, _r * 2.0)
 	for i in _buttons.size():
 		var c: Vector2 = _t(nodes[i].pos)
-		_buttons[i].position = c - Vector2(_r, _r)
-		_buttons[i].size = Vector2(_r, _r) * 2.0
+		_buttons[i].position = c - Vector2(hit_d * 0.5, hit_d * 0.5)
+		_buttons[i].size = Vector2(hit_d, hit_d)
 	for n in _attached:
 		if int(n) >= 1 and int(n) <= nodes.size():
 			var c2: Vector2 = _t(nodes[int(n) - 1].pos)
@@ -306,33 +312,37 @@ func _draw() -> void:
 			for da in [2.6, -2.6]:
 				draw_line(e, e + d.rotated(da) * 10.0, col, 2.4, true)
 			if labels:
-				var mid_i: int = cut.size() / 2
-				var m: Vector2 = cut[mid_i]
-				var p_prev: Vector2 = cut[maxi(0, mid_i - 1)]
-				var p_next: Vector2 = cut[mini(cut.size() - 1, mid_i + 1)]
-				var tang: Vector2 = (p_next - p_prev).normalized()
-				if tang.length_squared() < 0.01:
-					tang = (pb - pa).normalized()
-				var cut_len: float = cut[0].distance_to(cut[cut.size() - 1])
-				var tight: bool = cut_len < 48.0 or _r < 24.0
-				var txt: String = ("%.1fs" % float(l.seconds)) + ("" if open or tight else " L%d" % int(l.unlock))
-				pending_labels.append({"mid": m, "nrm": Vector2(-tang.y, tang.x), "tang": tang, "text": txt, "open": open})
+				pending_labels.append({
+					"cut": cut,
+					"pa": pa,
+					"pb": pb,
+					"seconds": float(l.seconds),
+					"unlock": int(l.unlock),
+					"open": open,
+				})
 	var node_circles: Array = []   # [center, padded_radius] for feed-label collision avoidance
 	for nd in nodes:
 		var c: Vector2 = _t(nd.pos)
 		var collar: float = clampf(_r * 0.15, 2.5, 4.0)
-		node_circles.append([c, _r + collar + 2.0])
+		node_circles.append([c, _r + collar + 3.0])
 		var open: bool = bool(nd.open)
 		var is_pb: bool = bool(nd.get("is_phu_bao", false))
 		var is_tal: bool = is_pb or bool(nd.get("is_talisman", false))
 		var tal_empty: bool = is_tal and (bool(nd.get("unarmed", false)) or bool(nd.get("exhausted", false)))
 		var pol: Color = BRONZE if is_tal else POL.get(str(nd.polarity), GOLD)
-		var bezel_col: Color = Color(BRONZE.r, BRONZE.g, BRONZE.b, (0.35 if tal_empty else 0.85) * a) if is_tal else (Color(BEZEL_OPEN, a) if open else Color(BEZEL_CLOSED, 0.85 * a))
+		var bezel_col: Color = Color(BRONZE.r, BRONZE.g, BRONZE.b, (0.35 if tal_empty else 0.85) * a) if is_tal else (Color(BEZEL_OPEN, a) if open else Color(BEZEL_CLOSED, 0.90 * a))
+		if int(nd.n) == selected:
+			draw_arc(c, _r + collar + 3.5, 0.0, TAU, 48, Color(SELECT_HALO_GLOW, 0.45 * a), 6.0, true)
 		draw_circle(c, _r + collar, Color(COLLAR_OBSIDIAN, a))
 		draw_arc(c, _r + collar, 0.0, TAU, 44, bezel_col, 1.8, true)
 		draw_circle(c, _r, Color(0.08, 0.06, 0.05, a) if tal_empty else Color(COLLAR_OBSIDIAN, a))
 		if int(nd.n) == selected:
-			draw_arc(c, _r + collar + 2.5, 0.0, TAU, 40, Color(1.0, 0.86, 0.45, a), 2.8, true)
+			draw_arc(c, _r + collar + 1.4, 0.0, TAU, 48, Color(BOARD, a), 1.5, true)
+			draw_arc(c, _r + collar + 3.0, 0.0, TAU, 48, Color(SELECT_HALO_RING, a), 3.0, true)
+			for k_tick in 4:
+				var ang_t: float = PI * 0.5 * float(k_tick)
+				var dir_t := Vector2(cos(ang_t), sin(ang_t))
+				draw_line(c + dir_t * (_r + collar + 1.5), c + dir_t * (_r + collar + 5.5), Color(SELECT_HALO_RING, a), 2.2, true)
 		var tex: Texture2D = Illustrated.tex(str(nd.get("icon", ""))) if str(nd.get("icon", "")) != "" else null
 		if open and draw_icons:
 			if tex != null:
@@ -366,8 +376,8 @@ func _draw() -> void:
 		if str(nd.polarity) != "":   # a plain slot (the Plain Row) has no polarity badge; pip draws on _pip_overlay
 			var pip_r: float = clampf(_r * 0.34, 6.5, 8.5)
 			var bp: Vector2 = c + Vector2(_r * 0.74, -_r * 0.74)
-			node_circles.append([bp, pip_r + 2.0])
-	_draw_feed_labels(pending_labels, node_circles, a)
+			node_circles.append([bp, pip_r + 3.0])
+	_draw_feed_labels(pending_labels, node_circles, nodes, a)
 
 
 ## Top-most overlay: polarity pips (+, −, ?), closed-node L<n> lock labels, and double focus rings for focused
@@ -387,8 +397,8 @@ func _draw_pip_overlay() -> void:
 		var pol: Color = BRONZE if is_tal else POL.get(str(nd.polarity), GOLD)
 		var btn: Button = node_button(int(nd.n))
 		if btn != null and btn.has_focus():
-			_pip_overlay.draw_arc(c, _r + collar + 2.5, 0.0, TAU, 44, Color(FOCUS_RING_OUTER, a), 2.0, true)
-			_pip_overlay.draw_arc(c, _r + collar + 1.0, 0.0, TAU, 44, Color(FOCUS_RING_INNER, a), 1.0, true)
+			_pip_overlay.draw_arc(c, _r + collar + 7.5, 0.0, TAU, 48, Color(FOCUS_RING_OUTER, a), 2.0, true)
+			_pip_overlay.draw_arc(c, _r + collar + 5.8, 0.0, TAU, 48, Color(FOCUS_RING_INNER, a), 1.5, true)
 		if str(nd.polarity) != "":
 			var pip_r: float = clampf(_r * 0.34, 6.5, 8.5)
 			var pip_fs: int = 12 if _r < 23.0 else 14
@@ -408,53 +418,148 @@ func _draw_pip_overlay() -> void:
 			_pip_overlay.draw_string(_font, Vector2(c.x - ls.x * 0.5, ly), ltxt, HORIZONTAL_ALIGNMENT_LEFT, -1, lock_fs, Color(0.9, 0.84, 0.66, a))
 
 
-# Places each feed label cleanly offset along the link's perpendicular normal, avoiding every node circle and
-# previously placed label, with a crisp dark micro-backing plate so it never clips or overlaps a node.
-func _draw_feed_labels(pending: Array, node_circles: Array, a: float) -> void:
+# Samples a polyline at normalized arc-length fraction [param t] in [0..1], returning {pos, tang, nrm}.
+static func _sample_curve(pts: PackedVector2Array, t: float, fallback_dir: Vector2) -> Dictionary:
+	var n: int = pts.size()
+	if n == 0:
+		var fd: Vector2 = fallback_dir.normalized() if fallback_dir.length_squared() > 0.001 else Vector2.RIGHT
+		return {"pos": Vector2.ZERO, "tang": fd, "nrm": Vector2(-fd.y, fd.x)}
+	if n == 1:
+		var fd2: Vector2 = fallback_dir.normalized() if fallback_dir.length_squared() > 0.001 else Vector2.RIGHT
+		return {"pos": pts[0], "tang": fd2, "nrm": Vector2(-fd2.y, fd2.x)}
+	var cum: PackedFloat32Array = PackedFloat32Array()
+	cum.resize(n)
+	cum[0] = 0.0
+	for i in range(1, n):
+		cum[i] = cum[i - 1] + pts[i - 1].distance_to(pts[i])
+	var total: float = cum[n - 1]
+	if total <= 0.001:
+		var fd3: Vector2 = fallback_dir.normalized() if fallback_dir.length_squared() > 0.001 else Vector2.RIGHT
+		return {"pos": pts[0], "tang": fd3, "nrm": Vector2(-fd3.y, fd3.x)}
+	var target: float = clampf(t, 0.0, 1.0) * total
+	for i in range(1, n):
+		if cum[i] >= target or i == n - 1:
+			var seg_len: float = maxf(0.001, cum[i] - cum[i - 1])
+			var frac: float = clampf((target - cum[i - 1]) / seg_len, 0.0, 1.0)
+			var pos: Vector2 = pts[i - 1].lerp(pts[i], frac)
+			var tang: Vector2 = (pts[i] - pts[i - 1]).normalized()
+			if tang.length_squared() < 0.01:
+				tang = fallback_dir.normalized() if fallback_dir.length_squared() > 0.001 else Vector2.RIGHT
+			return {"pos": pos, "tang": tang, "nrm": Vector2(-tang.y, tang.x)}
+	var fd4: Vector2 = fallback_dir.normalized() if fallback_dir.length_squared() > 0.001 else Vector2.RIGHT
+	return {"pos": pts[n - 1], "tang": fd4, "nrm": Vector2(-fd4.y, fd4.x)}
+
+
+static func _rect_hits_nodes(cand: Rect2, node_circles: Array) -> bool:
+	for nc in node_circles:
+		var nc_c: Vector2 = nc[0]
+		var nc_r: float = float(nc[1])
+		var closest := Vector2(clampf(nc_c.x, cand.position.x, cand.end.x), clampf(nc_c.y, cand.position.y, cand.end.y))
+		if closest.distance_to(nc_c) < nc_r:
+			return true
+	return false
+
+
+static func _rect_hits_pills(cand: Rect2, placed: Array[Rect2]) -> bool:
+	var padded: Rect2 = cand.grow(2.0)
+	for prev in placed:
+		if padded.intersects(prev):
+			return true
+	return false
+
+
+# Places each feed label along its link curve with strict zero-overlap avoidance against every node circle and
+# previously placed pill. Open links claim priority spots first (biased radially outward); closed inner links try
+# full then compact text and skip drawing on-canvas if no collision-free spot exists.
+func _draw_feed_labels(pending: Array, node_circles: Array, nodes: Array, a: float) -> void:
 	if pending.is_empty():
 		return
 	var fs: int = 12 if _r < 24.0 else 13
 	var bounds := Rect2(Vector2(4.0, 4.0), Vector2(maxf(8.0, size.x - 8.0), maxf(8.0, size.y - 8.0)))
+	var centroid := Vector2.ZERO
+	if not nodes.is_empty():
+		for nd in nodes:
+			centroid += _t(nd.pos)
+		centroid /= float(nodes.size())
+	else:
+		centroid = size * 0.5
+	var ordered: Array = []
 	for item in pending:
-		var txt: String = str(item.text)
-		var ts: Vector2 = _font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-		var box_sz := Vector2(ts.x + 8.0, float(fs) + 5.0)
-		var mid: Vector2 = item.mid
-		var nrm: Vector2 = item.nrm
-		var tang: Vector2 = item.tang
-		var best_rect := Rect2(mid - box_sz * 0.5, box_sz)
-		var best_cost: float = INF
-		# Prefer close perpendicular offsets above/below the link; widen if tight against a node circle
-		for dist in [14.0, 22.0, 30.0, 38.0]:
-			for sign in [-1.0, 1.0]:
-				for shift in [0.0, -10.0, 10.0]:
-					var center: Vector2 = mid + nrm * (dist * sign) + tang * shift
-					var cand := Rect2(center - box_sz * 0.5, box_sz)
-					cand.position.x = clampf(cand.position.x, bounds.position.x, maxf(bounds.position.x, bounds.end.x - cand.size.x))
-					cand.position.y = clampf(cand.position.y, bounds.position.y, maxf(bounds.position.y, bounds.end.y - cand.size.y))
-					var cost: float = dist * 0.1 + absf(shift) * 0.05
-					for nc in node_circles:
-						var nc_c: Vector2 = nc[0]
-						var nc_r: float = float(nc[1])
-						var closest := Vector2(clampf(nc_c.x, cand.position.x, cand.end.x), clampf(nc_c.y, cand.position.y, cand.end.y))
-						var pen: float = nc_r - closest.distance_to(nc_c)
-						if pen > 0.0:
-							cost += 1000.0 + pen * 50.0
-					for prev in _label_rects:
-						if cand.grow(2.0).intersects(prev):
-							cost += 800.0
+		if bool(item.open):
+			ordered.append(item)
+	for item in pending:
+		if not bool(item.open):
+			ordered.append(item)
+	const T_CANDS: Array[float] = [0.50, 0.36, 0.64, 0.30, 0.70, 0.22, 0.78]
+	for item in ordered:
+		var cut: PackedVector2Array = item.cut
+		var pa: Vector2 = item.pa
+		var pb: Vector2 = item.pb
+		var open: bool = bool(item.open)
+		var cut_len: float = cut[0].distance_to(cut[cut.size() - 1])
+		var tight: bool = cut_len < 64.0 or _r < 28.0
+		var text_cands: Array[String] = []
+		if open:
+			text_cands.append("%.1fs" % float(item.seconds))
+		else:
+			if not tight:
+				text_cands.append("%.1fs L%d" % [float(item.seconds), int(item.unlock)])
+			text_cands.append("L%d" % int(item.unlock))
+		var placed_ok: bool = false
+		var chosen_rect := Rect2()
+		var chosen_txt: String = ""
+		for txt in text_cands:
+			var ts: Vector2 = _font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+			var box_sz := Vector2(ts.x + 8.0, float(fs) + 5.0)
+			var best_cost: float = INF
+			var best_rect := Rect2()
+			var found_clean: bool = false
+			for t in T_CANDS:
+				var sp: Dictionary = _sample_curve(cut, t, pb - pa)
+				var pos: Vector2 = sp.pos
+				var nrm: Vector2 = sp.nrm
+				var outward: float = 1.0 if nrm.dot(pos - centroid) >= 0.0 else -1.0
+				var offs: Array = [outward * 14.0, outward * 20.0, outward * 10.0, outward * 26.0, 0.0, -outward * 14.0, -outward * 20.0, outward * 32.0, -outward * 10.0, -outward * 26.0] if open \
+					else [0.0, outward * 10.0, -outward * 10.0, outward * 16.0, -outward * 16.0, outward * 22.0, -outward * 22.0]
+				for raw_off in offs:
+					var off: float = float(raw_off)
+					var desired_c: Vector2 = pos + nrm * off
+					var cand := Rect2(desired_c - box_sz * 0.5, box_sz)
+					if not bounds.encloses(cand):
+						var clamped_pos := Vector2(
+							clampf(cand.position.x, bounds.position.x, maxf(bounds.position.x, bounds.end.x - cand.size.x)),
+							clampf(cand.position.y, bounds.position.y, maxf(bounds.position.y, bounds.end.y - cand.size.y))
+						)
+						if clamped_pos.distance_to(cand.position) > 12.0:
+							continue
+						cand.position = clamped_pos
+					if not bounds.encloses(cand):
+						continue
+					if _rect_hits_nodes(cand, node_circles):
+						continue
+					if _rect_hits_pills(cand, _label_rects):
+						continue
+					var inward_pen: float = 0.0 if (off * outward >= 0.0) else 6.0
+					var cost: float = absf(t - 0.50) * 30.0 + absf(off) * 0.35 + inward_pen
 					if cost < best_cost:
 						best_cost = cost
 						best_rect = cand
-		_label_rects.append(best_rect)
-		var open: bool = bool(item.open)
+						found_clean = true
+			if found_clean:
+				placed_ok = true
+				chosen_rect = best_rect
+				chosen_txt = txt
+				break
+		if not placed_ok:
+			continue
+		_label_rects.append(chosen_rect)
 		var plate_bg := Color(FEED_PLATE_BG, 0.92 * a)
-		var plate_edge := Color(FEED, (0.48 if open else 0.34) * a)
-		draw_rect(best_rect, plate_bg)
-		draw_rect(best_rect, plate_edge, false, 1.0)
-		var ty: float = best_rect.position.y + (best_rect.size.y + _font.get_ascent(fs) - _font.get_descent(fs)) * 0.5
-		draw_string(_font, Vector2(best_rect.position.x + 4.0, ty), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
-			Color(0.84, 0.95, 1.0, (0.98 if open else 0.78) * a))
+		var plate_edge := Color(FEED, (0.55 if open else 0.50) * a)
+		draw_rect(chosen_rect, plate_bg)
+		draw_rect(chosen_rect, plate_edge, false, 1.0)
+		var ty: float = chosen_rect.position.y + (chosen_rect.size.y + _font.get_ascent(fs) - _font.get_descent(fs)) * 0.5
+		draw_string(_font, Vector2(chosen_rect.position.x + 4.0, ty), chosen_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs,
+			Color(0.84, 0.95, 1.0, (0.98 if open else 0.84) * a))
 
 
 # A thumbnail: the figure and links in thin gold, the nodes as dots.
