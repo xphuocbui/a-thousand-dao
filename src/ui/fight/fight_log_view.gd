@@ -11,6 +11,7 @@ signal line_activated(id: String)
 var _box := VBoxContainer.new()
 var _labels: Array[Label] = []
 var _ids: PackedStringArray = []
+var _bgs: Array = []
 var _sel_id: String = ""
 var _font_px: int = 14
 var _sel_color := Color(1, 1, 1, 0.12)
@@ -48,6 +49,7 @@ func set_lines(lines: Array) -> void:
 		_box.add_child(l)
 		_labels.append(l)
 	_ids.resize(lines.size())
+	_bgs.resize(lines.size())
 	for i in _labels.size():
 		var l: Label = _labels[i]
 		l.visible = i < lines.size()
@@ -57,6 +59,7 @@ func set_lines(lines: Array) -> void:
 		l.text = str(x.text)
 		l.add_theme_color_override("font_color", x.get("color", Color.WHITE))
 		_ids[i] = str(x.id)
+		_bgs[i] = x.get("bg", null)
 	if _sel_id != "" and not _ids.has(_sel_id):
 		_sel_id = ""
 	_box.queue_redraw()
@@ -110,6 +113,9 @@ func _on_label_input(i: int, event: InputEvent) -> void:
 
 
 func _draw_selection() -> void:
+	for j in mini(_bgs.size(), _labels.size()):
+		if _bgs[j] is Color and _labels[j].visible:
+			_box.draw_rect(_labels[j].get_rect().grow(1.0), _bgs[j] as Color)
 	var i: int = _ids.find(_sel_id)
 	if i < 0:
 		return

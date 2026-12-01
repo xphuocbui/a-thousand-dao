@@ -670,6 +670,31 @@
     "side_colors_paper": {
       "A": "#284177",
       "B": "#7A300C"
+    },
+    "talisman_tiles": {
+      "_doc": "M1 Talismans (story-008, design/ux/talisman-screen.md §5.7): distinct Combat tile grammars, 11 px tabular corner plates, pb_windup progress bar, Blood-Essence float, <= 24-char Blind badge, and canonical 8 non-fire reasons.",
+      "kim_cuong_color": "#BFB39A",
+      "than_hanh_color": "#B08D57",
+      "phu_bao_banner_color": "#D8CFC0",
+      "phu_bao_crest_color": "#9E9689",
+      "plate_bg": "#0B0D10",
+      "plate_border": "#1E2227",
+      "plate_text": "#F4F1E8",
+      "badge_font_px": 11,
+      "blood_essence_color": "#E88A78",
+      "pb_windup_fill": "#C9A25A",
+      "blind_badge_text": "Blind · Prep OFF",
+      "blind_badge_max_chars": 24,
+      "non_fire_reasons": [
+        "Safety Latch SAFE",
+        "Blind Auto-Arm OFF",
+        "Readiness timer not elapsed",
+        "Guard not met",
+        "Blocked by Curse (Silence / Charmed / Sleep)",
+        "Insufficient Spiritual Power / Health for Blood-Essence",
+        "Interrupted during windup",
+        "Stock exhausted"
+      ]
     }
   },
   "theme": {

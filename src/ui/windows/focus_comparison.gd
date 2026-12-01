@@ -8,8 +8,13 @@ extends PanelContainer
 signal confirmed(option_id: String)
 ## The player closed the window without choosing.
 signal cancelled
+## Player toggled an opt-in Travel utility talisman (`suc_dia` or `an_than`) on a Travel focus card.
+signal utility_talisman_toggled(template_id: String, on: bool)
 
 const SCRIM_COLOR := Color(0.04, 0.02, 0.01, 0.60)
+const AMBER_WARN_BG := Color("#F2E4C4")
+const AMBER_WARN_BORDER := Color("#C98A28")
+const AMBER_WARN_INK := Color("#6E4600")
 const MODAL_WIDTH := 540.0
 const LIST_WIDTH := 488.0
 const CARD_TEXT_WIDTH := 420.0
@@ -449,7 +454,137 @@ func _build_option_card(o: Dictionary, id: String, enabled: bool, is_current: bo
 		reason_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(reason_lbl)
 
+	if o.get("travel_talismans") is Dictionary and not (o.get("travel_talismans") as Dictionary).is_empty():
+		_build_travel_talismans_block(o.get("travel_talismans") as Dictionary, col, enabled)
+
 	return {"card": card, "content": col, "button": btn}
+
+
+## Renders opt-in (`OFF` default) `suc_dia` / `an_than` Travel utility talisman toggles, live route time/hazard
+## preview (`suc_dia` applied first, then `an_than`), Teleport Array refusal, and amber `⚠` cap-truncation warnings.
+func _build_travel_talismans_block(tt: Dictionary, parent: Control, card_enabled: bool) -> void:
+	var box := VBoxContainer.new()
+	box.name = "TravelTalismansBox"
+	box.add_theme_constant_override(&"separation", 4)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(box)
+
+	var is_tp: bool = bool(tt.get("is_teleport_array", false))
+	var locked_ev: bool = bool(tt.get("locked", false))
+	var held_sd: int = int(tt.get("held_suc_dia", 0))
+	var held_at: int = int(tt.get("held_an_than", 0))
+	var base_seasons: float = float(tt.get("base_seasons", 1.0))
+	var base_stretches: int = maxi(1, int(tt.get("base_stretches", roundi(base_seasons * 2.0))))
+	var base_hazard: float = float(tt.get("base_hazard_pct", 25.0))
+	var sd_cut: float = float(tt.get("suc_dia_reduction_seasons", 0.5))
+	var at_cut: float = float(tt.get("an_than_hazard_reduction_pct", 12.0))
+	var sd_cap_seasons: float = float(tt.get("suc_dia_cap_seasons", 2.0))
+	var at_cap_stretches: int = int(tt.get("an_than_cap_stretches", 3))
+	# Both travel talismans default strictly OFF unless explicitly pre-toggled.
+	var state := {
+		"suc_dia": bool(tt.get("suc_dia_on", false)) and (not is_tp) and held_sd > 0,
+		"an_than": bool(tt.get("an_than_on", false)) and held_at > 0,
+	}
+
+	var hdr := Label.new()
+	hdr.text = tr("TRAVEL UTILITY TALISMANS (OPT-IN · DEFAULT OFF)")
+	hdr.theme_type_variation = &"RowLabel"
+	hdr.add_theme_font_size_override(&"font_size", 11)
+	box.add_child(hdr)
+
+	var toggle_row := HFlowContainer.new()
+	toggle_row.name = "TravelTalismanToggles"
+	toggle_row.add_theme_constant_override(&"h_separation", 8)
+	toggle_row.add_theme_constant_override(&"v_separation", 4)
+	box.add_child(toggle_row)
+
+	var preview_lbl := Label.new()
+	preview_lbl.name = "TravelTalismanPreview"
+	preview_lbl.add_theme_font_size_override(&"font_size", 12)
+	preview_lbl.add_theme_color_override(&"font_color", TONE_INK)
+	preview_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+	var warn_sd := PanelContainer.new()
+	warn_sd.name = "TravelCapWarn_suc_dia"
+	warn_sd.add_theme_stylebox_override(&"panel", Illustrated.box(AMBER_WARN_BG, AMBER_WARN_BORDER, 1, 5.0, 2))
+	var warn_sd_lbl := Label.new()
+	warn_sd_lbl.text = tr("⚠ Cap truncation: route (%.1f seasons) exceeds the %.1f-season Súc Địa Phù cap; only the capped portion shortens.") % [base_seasons, sd_cap_seasons]
+	warn_sd_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	warn_sd_lbl.add_theme_font_size_override(&"font_size", 11)
+	warn_sd_lbl.add_theme_color_override(&"font_color", AMBER_WARN_INK)
+	warn_sd.add_child(warn_sd_lbl)
+
+	var warn_at := PanelContainer.new()
+	warn_at.name = "TravelCapWarn_an_than"
+	warn_at.add_theme_stylebox_override(&"panel", Illustrated.box(AMBER_WARN_BG, AMBER_WARN_BORDER, 1, 5.0, 2))
+	var warn_at_lbl := Label.new()
+	warn_at_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	warn_at_lbl.add_theme_font_size_override(&"font_size", 11)
+	warn_at_lbl.add_theme_color_override(&"font_color", AMBER_WARN_INK)
+	warn_at.add_child(warn_at_lbl)
+
+	var refresh_preview := func() -> void:
+		# Combined application order: `suc_dia` shortens route first, then `an_than` calms remaining stretches.
+		var eff_seasons: float = base_seasons
+		var eff_stretches: int = base_stretches
+		if bool(state.suc_dia):
+			var capped_base: float = minf(base_seasons, sd_cap_seasons)
+			eff_seasons = maxf(0.25, base_seasons - minf(sd_cut, capped_base * 0.5))
+			eff_stretches = maxi(1, int(roundf(float(base_stretches) * (eff_seasons / maxf(0.25, base_seasons)))))
+		var eff_hazard: float = base_hazard
+		if bool(state.an_than):
+			var cov: float = minf(1.0, float(at_cap_stretches) / float(maxi(1, eff_stretches)))
+			eff_hazard = maxf(0.0, base_hazard - at_cut * cov)
+		var order_note: String = (" · " + tr("Applied in order: Súc Địa Phù first, then An Thần Phù.")) if (bool(state.suc_dia) and bool(state.an_than)) else ""
+		preview_lbl.text = tr("Route preview: %.2f seasons (%d stretches) · Hazard %.0f%%%s") % [eff_seasons, eff_stretches, eff_hazard, order_note]
+		warn_sd.visible = bool(state.suc_dia) and base_seasons > sd_cap_seasons + 1e-6
+		warn_at.visible = bool(state.an_than) and eff_stretches > at_cap_stretches
+		warn_at_lbl.text = tr("⚠ Cap truncation: %d stretches exceed the %d-stretch An Thần Phù cap; only the first %d stretches are calmed.") % [eff_stretches, at_cap_stretches, at_cap_stretches]
+
+	var sd_btn := CheckButton.new()
+	sd_btn.name = "TravelToggle_suc_dia"
+	sd_btn.text = tr("Súc Địa Phù (×%d)") % held_sd
+	sd_btn.button_pressed = bool(state.suc_dia)
+	sd_btn.disabled = (not card_enabled) or locked_ev or is_tp or held_sd <= 0
+	sd_btn.add_theme_font_size_override(&"font_size", 12)
+	sd_btn.add_theme_color_override(&"font_color", Illustrated.BONE)
+	sd_btn.add_theme_color_override(&"font_pressed_color", Color("#F4E5C0"))
+	sd_btn.add_theme_color_override(&"font_hover_color", Color("#F4E5C0"))
+	sd_btn.add_theme_color_override(&"font_hover_pressed_color", Color("#F4E5C0"))
+	sd_btn.add_theme_color_override(&"font_disabled_color", Color(Illustrated.BONE, 0.50))
+	var sd_reason: String = tr("Locked while an event waits (Look-only lock).") if locked_ev else (tr("Disabled on Teleport Arrays (instant transit; Súc Địa Phù cannot apply).") if is_tp else (tr("None held.") if held_sd <= 0 else tr("Shortens overland travel time (applied before An Thần Phù; capped at %.1f seasons).") % sd_cap_seasons))
+	TooltipLayer.set_tip(sd_btn, {"title": tr("Súc Địa Phù (Earth-Shrinking)"), "fact": tr("Opt-in · Default OFF · Owned ×%d") % held_sd, "summary": sd_reason})
+	sd_btn.accessibility_name = "%s: %s" % [sd_btn.text, sd_reason]
+	sd_btn.toggled.connect(func(on: bool):
+		state.suc_dia = on
+		refresh_preview.call()
+		utility_talisman_toggled.emit("suc_dia", on))
+	toggle_row.add_child(sd_btn)
+
+	var at_btn := CheckButton.new()
+	at_btn.name = "TravelToggle_an_than"
+	at_btn.text = tr("An Thần Phù (×%d)") % held_at
+	at_btn.button_pressed = bool(state.an_than)
+	at_btn.disabled = (not card_enabled) or locked_ev or held_at <= 0
+	at_btn.add_theme_font_size_override(&"font_size", 12)
+	at_btn.add_theme_color_override(&"font_color", Illustrated.BONE)
+	at_btn.add_theme_color_override(&"font_pressed_color", Color("#F4E5C0"))
+	at_btn.add_theme_color_override(&"font_hover_color", Color("#F4E5C0"))
+	at_btn.add_theme_color_override(&"font_hover_pressed_color", Color("#F4E5C0"))
+	at_btn.add_theme_color_override(&"font_disabled_color", Color(Illustrated.BONE, 0.50))
+	var at_reason: String = tr("Locked while an event waits (Look-only lock).") if locked_ev else (tr("None held.") if held_at <= 0 else tr("Reduces road hazard across up to %d stretches (applied after Súc Địa Phù).") % at_cap_stretches)
+	TooltipLayer.set_tip(at_btn, {"title": tr("An Thần Phù (Calming Road)"), "fact": tr("Opt-in · Default OFF · Owned ×%d") % held_at, "summary": at_reason})
+	at_btn.accessibility_name = "%s: %s" % [at_btn.text, at_reason]
+	at_btn.toggled.connect(func(on: bool):
+		state.an_than = on
+		refresh_preview.call()
+		utility_talisman_toggled.emit("an_than", on))
+	toggle_row.add_child(at_btn)
+
+	box.add_child(preview_lbl)
+	box.add_child(warn_sd)
+	box.add_child(warn_at)
+	refresh_preview.call()
 
 
 func _select_option(id: String) -> void:

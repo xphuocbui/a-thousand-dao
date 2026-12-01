@@ -657,6 +657,140 @@ func _shot_and_quit(path: String) -> void:
 					_talisman_screen.layout_w = get_viewport_rect().size.x
 					var tfx: Dictionary = _TalismanScreen.sample_view(tvar)
 					_open_full_fixture("talismans", tfx)
+				"talisman_touchpoints_combat":
+					_close_full()
+					_fight.close_screen()
+					_sync_compact_windows(false)
+					var cv_tp: Dictionary = GameQuery.character(session, "")
+					cv_tp["talisman_pouch"] = {
+						"slotted_combat": [
+							{"template": "kim_cuong", "name": "Kim Cương Phù", "tier": 2, "owned_qty": 5, "guard_spec": [{"read": "own.hp_share", "op": "<=", "value": 0.50}]},
+							{"template": "than_hanh", "name": "Thần Hành Phù", "tier": 2, "owned_qty": 4, "guard_spec": [{"read": "fight.time", "op": ">=", "value": 5.0}]},
+						],
+						"slot_cap": 2,
+						"free_slots_talisman": 1,
+						"fight_stock_cap": 3,
+						"slotted_phu_bao": {
+							"item_id": "pb_fx_1",
+							"name": "Thanh Long Kiếm Phù Bảo",
+							"tier": 3,
+							"charges": 2,
+							"max_charges": 3,
+							"blind_auto_arm": true,
+							"pb_windup_s": 1.5,
+							"qi_cost_share": 0.35,
+							"guard_spec": [{"read": "fight.time", "op": ">=", "value": 0.0}],
+						},
+						"owned_combat": [
+							{"template": "kim_cuong", "name": "Kim Cương Phù", "tier": 2, "owned_qty": 5, "slotted": true},
+							{"template": "than_hanh", "name": "Thần Hành Phù", "tier": 2, "owned_qty": 4, "slotted": true},
+							{"template": "hoa_cau", "name": "Hỏa Cầu Phù", "tier": 2, "owned_qty": 6, "slotted": false},
+						],
+						"owned_phu_baos": [
+							{"item_id": "pb_fx_1", "name": "Thanh Long Kiếm Phù Bảo", "tier": 3, "charges": 2, "max_charges": 3, "slotted": true},
+						],
+						"realm_index": 2,
+					}
+					_win.open_view("character", cv_tp, "formation", _end_turn)
+					var cw_cur: Node = _win.current()
+					if cw_cur is CharacterWindow:
+						(cw_cur as CharacterWindow).set_guard_inspector_open(true, "phu_bao")
+						await _frames(2)
+						if (cw_cur as CharacterWindow).compact:
+							var tp_row: Control = (cw_cur as CharacterWindow).find_child("TalismanPouchRow", true, false) as Control
+							if tp_row != null:
+								(cw_cur as CharacterWindow).scroll.ensure_control_visible(tp_row)
+						else:
+							var gi_p: Control = (cw_cur as CharacterWindow).find_child("GuardInspectorPanel", true, false) as Control
+							if gi_p != null:
+								(cw_cur as CharacterWindow).scroll.ensure_control_visible(gi_p)
+					await _frames(2)
+				"talisman_touchpoints_fight":
+					_close_full()
+					_win.close_panel()
+					var pl_port: Dictionary = GameQuery.character(session, "").get("portrait", {})
+					var fx_fight: Dictionary = {
+						"winner": "A", "ending": "knockout", "seconds": 12.0,
+						"a": {"name": "Lâm Phong", "realm": "Trúc Cơ", "roots": "Kim · Hỏa", "portrait": pl_port, "max_hp": 1200.0, "max_qi": 800.0, "arts": [], "wards": []},
+						"b": {"name": "Hắc Sát Đạo Nhân", "realm": "Trúc Cơ", "roots": "Thổ", "portrait": pl_port, "max_hp": 1100.0, "max_qi": 700.0, "arts": [], "wards": []},
+						"rows": [
+							{"t_ms": 0, "side": "A", "other": "B", "kind": "pulse", "art": "", "values": [1200.0, 800.0]},
+							{"t_ms": 0, "side": "B", "other": "A", "kind": "pulse", "art": "", "values": [1100.0, 700.0]},
+							{"t_ms": 2000, "side": "A", "other": "B", "kind": "pb_start", "art": "phu_bao", "values": [240.0, 95.0, 3500.0]},
+							{"t_ms": 4000, "side": "A", "other": "B", "kind": "talisman", "art": "kim_cuong", "values": []},
+							{"t_ms": 12000, "side": "A", "other": "B", "kind": "pulse", "art": "", "values": [910.0, 420.0]},
+							{"t_ms": 12000, "side": "B", "other": "A", "kind": "pulse", "art": "", "values": [0.0, 120.0]},
+						],
+					}
+					fx_fight["blind"] = true
+					fx_fight["tribulation_wave"] = 2
+					fx_fight["tribulation_wave_count"] = 3
+					if fx_fight.get("a") is Dictionary:
+						var fa: Dictionary = fx_fight["a"] as Dictionary
+						fa["talismans"] = [
+							{"template": "kim_cuong", "name": "Kim Cương Phù", "tier": 2, "remaining": 2},
+							{"template": "than_hanh", "name": "Thần Hành Phù", "tier": 2, "remaining": 3},
+						]
+						fa["phu_bao"] = {"name": "Thanh Long Kiếm Phù Bảo", "tier": 3, "owner_realm": 2, "gap": 1, "charges": 2, "start_charges": 3, "max_charges": 3, "armed": true}
+					fx_fight["talisman_usages"] = [
+						{"template": "kim_cuong", "name": "Kim Cương Phù", "fired": 2, "preserved": 1},
+					]
+					fx_fight["phu_bao_charges_used"] = 1
+					fx_fight["blood_essence_hp_paid"] = 95.0
+					fx_fight["talisman_non_fire_reasons"] = {
+						"A": ["Guard not met", "Blind Auto-Arm OFF"],
+						"B": [],
+					}
+					_fight.open_fight(fx_fight, "Blind")
+					_fight._skip()
+					await _frames(2)
+				"talisman_touchpoints_inventory":
+					_close_full()
+					_fight.close_screen()
+					_sync_compact_windows(false)
+					var inv_fx: Dictionary = InventoryWindow.sample_view(false)
+					var items_fx: Array = Array(inv_fx.get("items", []))
+					items_fx.append({
+						"id": "pb_inv_1", "kind": "talisman", "template": "phu_bao", "name": "Thanh Long Kiếm Phù Bảo",
+						"rarity": 5, "qty": 1, "is_phu_bao": true, "charges": 2, "max_charges": 3, "base_value": 1500,
+						"equipped": false, "slot": "", "known": false, "fact": "Phù Bảo · 2/3 charges",
+						"fits": [], "displaces": {}, "compare": [], "verbs": [], "icon": "res://assets/icons/items/talisman_pha_canh.png",
+					})
+					items_fx.append({
+						"id": "pat_inv_1", "kind": "talisman_pattern", "template": "kim_cuong", "name": "Kim Cương Phù Pattern",
+						"rarity": 3, "qty": 1, "equipped": false, "slot": "", "known": false, "fact": "Pattern · T2",
+						"fits": [], "displaces": {}, "compare": [], "verbs": [{"id": "learn_talisman_pattern", "label": "Learn Pattern", "reason": ""}],
+						"icon": "res://assets/icons/items/talisman_pha_canh.png",
+					})
+					items_fx.append({
+						"id": "mat_res_1", "kind": "material", "name": "Lôi Kích Mộc", "rarity": 4, "qty": 1,
+						"reserved_sealing": true, "sellable": false, "equipped": false, "slot": "", "known": false,
+						"fact": "Reserved for sealing", "fits": [], "displaces": {}, "compare": [], "verbs": [],
+						"icon": "res://assets/icons/items/material_tinh_thiet.png",
+					})
+					inv_fx["items"] = items_fx
+					inv_fx = InventoryWindow.enrich_from_talismans(inv_fx, {"templates": [], "known_patterns": []}, {"slotted_phu_bao": {"item_id": "pb_inv_1"}})
+					_win.open_view("inventory", inv_fx, "talisman", _end_turn)
+					var iw_cur: Node = _win.current()
+					if iw_cur is InventoryWindow:
+						(iw_cur as InventoryWindow)._toggle_row("pb_inv_1")
+					await _frames(2)
+				"talisman_touchpoints_travel":
+					_close_full()
+					_fight.close_screen()
+					_win.close_panel()
+					var topts: Array = [
+						{"id": "cultivate", "label": tr("Cultivate"), "note": tr("one season here"), "enabled": true},
+						{
+							"id": "travel:north_city", "label": tr("Travel to Bắc Minh Thành"), "note": tr("market, bounties"), "enabled": true,
+							"travel_talismans": {
+								"held_suc_dia": 2, "held_an_than": 3, "suc_dia_on": true, "an_than_on": true,
+								"is_teleport_array": false, "base_seasons": 2.5, "base_stretches": 5, "base_hazard_pct": 35.0,
+							},
+						},
+					]
+					_comparison.open(topts, "travel:north_city")
+					await _frames(2)
 				"refining_tab1", "refining_tab2", "refining_tab3", "refining_tab4", "refining_result":
 					var rfx: Dictionary = _RefiningWindow.sample_view()
 					_refining_screen.preview_reader = Callable()
@@ -1531,6 +1665,7 @@ func _build_layout() -> void:
 	centre_box.add_child(_z7_modal_holder)
 	_comparison.confirmed.connect(_on_comparison_confirmed)
 	_comparison.cancelled.connect(_on_comparison_closed)
+	_comparison.utility_talisman_toggled.connect(_on_travel_talisman_toggled)
 	_centre.closed.connect(_on_centre_closed)
 	_centre.option_chosen.connect(_on_option_chosen)
 	_centre.mercy_chosen.connect(_on_mercy_chosen)
@@ -1590,6 +1725,7 @@ func _build_layout() -> void:
 	_full.action_requested.connect(_on_window_action)
 	_full.open_requested.connect(_on_full_open)
 	add_child(_fight)   # configured in _ready once ui_hud.json is loaded
+	_fight.fight_prep_changed.connect(_on_fight_prep_changed)
 	_fight.closed.connect(func():
 		if _return_to_tribulation:
 			_return_to_tribulation = false
@@ -2655,8 +2791,29 @@ func _open_comparison(preselect: String, travel_place: String) -> void:
 		var travel_note: String = ", ".join(what)
 		if tax_note != "":
 			travel_note = (travel_note + tax_note) if travel_note != "" else tax_note.strip_edges()
-		opts.append({"id": TurnController.FOCUS_TRAVEL + ":" + dest, "label": tr("Travel to") + " " + str(rec.get("name", dest)),
-			"note": travel_note, "enabled": true})
+		var tp_pouch: Dictionary = GameQuery.talisman_pouch(session)
+		var held_u: Dictionary = Dictionary(tp_pouch.get("held_utilities", {}))
+		var util_t: Dictionary = Dictionary(tp_pouch.get("utility_toggles", {}))
+		var tr_t: Dictionary = Dictionary(util_t.get("travel", {}))
+		var travel_opt: Dictionary = {
+			"id": TurnController.FOCUS_TRAVEL + ":" + dest,
+			"label": tr("Travel to") + " " + str(rec.get("name", dest)),
+			"note": travel_note,
+			"enabled": true,
+		}
+		if int(held_u.get("suc_dia", 0)) > 0 or int(held_u.get("an_than", 0)) > 0:
+			travel_opt["travel_talismans"] = {
+				"held_suc_dia": int(held_u.get("suc_dia", 0)),
+				"held_an_than": int(held_u.get("an_than", 0)),
+				"suc_dia_on": bool(tr_t.get("suc_dia", false)),
+				"an_than_on": bool(tr_t.get("an_than", false)),
+				"is_teleport_array": bool(rec.get("teleport_array", false)),
+				"base_seasons": float(rec.get("travel_seasons", 1.5)),
+				"base_stretches": int(rec.get("travel_stretches", 3)),
+				"base_hazard_pct": float(rec.get("travel_hazard_pct", 25.0)),
+				"locked": _has_blocking_event(),
+			}
+		opts.append(travel_opt)
 	var fy_pct: int = int(fy.get("pct", 100))
 	var draw_ok: bool = fy_pct >= 50
 	opts.append({
@@ -2785,12 +2942,98 @@ func _show_event() -> void:
 		for i in Array(ev.get("choices", [])).size():
 			odds.append(Advisor.choice_odds(session, i))
 	_centre.show_event(ev, odds)
+	if session.has_pending_event():
+		_attach_event_talisman_bar(ev, GameQuery.talisman_pouch(session))
+	else:
+		_clear_event_talisman_bar()
 	_refresh_turn_button()
+
+
+## Attaches opt-in (`OFF` default) `than_hanh` / `an_than` Event Card talisman toggles onto `_centre`
+## (explicitly allowed in-context during blocking events under Look-only lock; AC-4).
+func _attach_event_talisman_bar(ev: Dictionary, pouch: Dictionary) -> void:
+	_clear_event_talisman_bar()
+	var held_u: Dictionary = Dictionary(pouch.get("held_utilities", {}))
+	var held_th: int = int(held_u.get("than_hanh", 0))
+	var held_at: int = int(held_u.get("an_than", 0))
+	if held_th <= 0 and held_at <= 0:
+		return
+	var host: Control = _centre.get_node_or_null("VBoxContainer") as Control
+	if host == null and _centre.get_child_count() > 0 and _centre.get_child(0) is Control:
+		host = _centre.get_child(0) as Control
+	if host == null:
+		return
+	var ev_t: Dictionary = Dictionary(Dictionary(pouch.get("utility_toggles", {})).get("event", {}))
+	var bar := PanelContainer.new()
+	bar.name = "EventTalismanBar"
+	bar.add_theme_stylebox_override(&"panel", Illustrated.box(Color("#E5D7B4"), Color("#B08D57"), 1, 6.0, 2))
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override(&"separation", 4)
+	bar.add_child(col)
+	var hdr := Label.new()
+	hdr.text = tr("EVENT TALISMANS (OPT-IN · ALLOWED IN-CONTEXT)")
+	hdr.theme_type_variation = &"RowLabel"
+	hdr.add_theme_font_size_override(&"font_size", 11)
+	col.add_child(hdr)
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override(&"h_separation", 8)
+	col.add_child(row)
+	if held_th > 0:
+		var th := CheckButton.new()
+		th.name = "EventToggle_than_hanh"
+		th.text = tr("Thần Hành Phù (×%d · Flee Check)") % held_th
+		th.button_pressed = bool(ev_t.get("than_hanh", false))
+		th.add_theme_color_override(&"font_color", Illustrated.BONE)
+		th.add_theme_color_override(&"font_pressed_color", Color("#F4E5C0"))
+		th.add_theme_color_override(&"font_hover_color", Color("#F4E5C0"))
+		th.add_theme_color_override(&"font_hover_pressed_color", Color("#F4E5C0"))
+		TooltipLayer.set_tip(th, {"title": tr("Thần Hành Phù (Event Flee)"), "fact": tr("Opt-in · Default OFF · Owned ×%d") % held_th, "summary": tr("Allowed in-context while an event waits. Boosts event flee / escape check odds when toggled ON.")})
+		th.toggled.connect(func(on: bool): _on_event_talisman_toggled("than_hanh", on))
+		row.add_child(th)
+	if held_at > 0:
+		var at := CheckButton.new()
+		at.name = "EventToggle_an_than"
+		at.text = tr("An Thần Phù (×%d · Calming Check)") % held_at
+		at.button_pressed = bool(ev_t.get("an_than", false))
+		at.add_theme_color_override(&"font_color", Illustrated.BONE)
+		at.add_theme_color_override(&"font_pressed_color", Color("#F4E5C0"))
+		at.add_theme_color_override(&"font_hover_color", Color("#F4E5C0"))
+		at.add_theme_color_override(&"font_hover_pressed_color", Color("#F4E5C0"))
+		TooltipLayer.set_tip(at, {"title": tr("An Thần Phù (Event Calming)"), "fact": tr("Opt-in · Default OFF · Owned ×%d") % held_at, "summary": tr("Allowed in-context while an event waits. Boosts mind-steadying / calming check odds when toggled ON.")})
+		at.toggled.connect(func(on: bool): _on_event_talisman_toggled("an_than", on))
+		row.add_child(at)
+	host.add_child(bar)
+
+
+func _clear_event_talisman_bar() -> void:
+	var old: Node = _centre.find_child("EventTalismanBar", true, false)
+	if old != null:
+		old.get_parent().remove_child(old)
+		old.queue_free()
+
+
+func _on_event_talisman_toggled(template_id: String, on: bool) -> void:
+	if _busy():
+		return
+	_on_window_action("event", "toggle_utility_talisman", [{"context": "event", "template_id": template_id, "on": on}])
+
+
+func _on_travel_talisman_toggled(template_id: String, on: bool) -> void:
+	if _busy():
+		return
+	_on_window_action("travel", "toggle_utility_talisman", [{"context": "travel", "template_id": template_id, "on": on}])
+
+
+func _on_fight_prep_changed(action: String, params: Variant) -> void:
+	if _busy():
+		return
+	_on_window_action("fight_prep", action, [params])
 
 
 func _on_option_chosen(index: int) -> void:
 	if _job.is_running():
 		return
+	_clear_event_talisman_bar()
 	_centre.hide_window()
 	_job_kind = "choose"
 	_job.start(session.run.bind(session.choose.bind(index)))
@@ -3054,6 +3297,8 @@ func _read_window(kind: String, subject: String) -> Dictionary:
 				cv["pinned"] = _pins.has(_world_key(), subject)
 			if not cv.is_empty():
 				cv = CharacterWindow.enrich_from_refining(cv, GameQuery.refining_view(session))
+				if subject == "" or bool(cv.get("is_player", false)):
+					cv = CharacterWindow.enrich_from_talismans(cv, GameQuery.talismans(session), GameQuery.talisman_pouch(session), GameQuery.inventory(session))
 				var pdict: Dictionary = Dictionary(cv.get("person", {}))
 				if bool(pdict.get("is_beast", false)):
 					var bv_c: Dictionary = GameQuery.beasts(session, subject)
@@ -3065,7 +3310,8 @@ func _read_window(kind: String, subject: String) -> Dictionary:
 			return cv
 		"inventory":
 			var iv: Dictionary = InventoryWindow.enrich_from_refining(GameQuery.inventory(session), GameQuery.refining_view(session))
-			return InventoryWindow.enrich_from_beasts(iv, GameQuery.beasts(session))
+			iv = InventoryWindow.enrich_from_beasts(iv, GameQuery.beasts(session))
+			return InventoryWindow.enrich_from_talismans(iv, GameQuery.talismans(session), GameQuery.talisman_pouch(session))
 		"beasts":
 			var bv: Dictionary = GameQuery.beasts(session, subject)
 			if not bv.is_empty() and _pins != null:

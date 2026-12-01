@@ -156,7 +156,7 @@ func _build() -> void:
 	header.add_child(chips)
 	var present: Dictionary = {}
 	for it in items:
-		present[str(it.kind)] = true
+		present[_display_kind(it)] = true
 	var all_active: bool = _chips_off.is_empty()
 	if present.size() > 1:
 		var all := Button.new()
@@ -213,7 +213,7 @@ func _build() -> void:
 		var k: String = str(pair[0])
 		if _chips_off.has(k):
 			continue
-		var of_kind: Array = items.filter(func(x): return str(x.kind) == k)
+		var of_kind: Array = items.filter(func(x): return _display_kind(x) == k)
 		if of_kind.is_empty():
 			continue
 		of_kind.sort_custom(func(a, b):
@@ -223,6 +223,18 @@ func _build() -> void:
 				return int(a.rarity) > int(b.rarity)
 			return str(a.name) < str(b.name))
 		var sec: VBoxContainer = section_in(left, k, "%s (%d)" % [tr(str(pair[1])), of_kind.size()])
+		if k == "talisman":
+			var ws_row := HBoxContainer.new()
+			ws_row.name = "TalismanInsetActions"
+			ws_row.add_theme_constant_override("separation", 8)
+			var ws_btn := Button.new()
+			ws_btn.name = "OpenWorkshopBtn"
+			ws_btn.text = tr("Open Workshop")
+			ws_btn.add_theme_font_size_override("font_size", 12)
+			TooltipLayer.set_tip(ws_btn, {"title": tr("Talisman Workshop"), "summary": tr("Open the Talisman Workshop to draw talismans, learn patterns, or seal a Phù Bảo.")})
+			ws_btn.pressed.connect(func(): open_requested.emit("talismans", "return:inventory", ""))
+			ws_row.add_child(ws_btn)
+			sec.add_child(ws_row)
 		_into = HFlowContainer.new()
 		_into.name = "Grid_" + k
 		_into.add_theme_constant_override("h_separation", 6 if compact else 8)
@@ -371,6 +383,7 @@ func _build_detail(it: Dictionary) -> void:
 		var cmp: Dictionary = cd.get("compare", {}) if cd.get("compare") is Dictionary else {}
 		if not cmp.is_empty():
 			_detail_box.add_child(ItemCardView.build_compare(cmp, 0.0, compact))
+		_build_talisman_detail_extras(it)
 		_into = _detail_box
 		_verbs(it)
 		var body_col := VBoxContainer.new()
@@ -442,6 +455,7 @@ func _build_detail(it: Dictionary) -> void:
 			var d: float = float(c.mine) - float(c.equipped)
 			var cl: Label = line("%s %s %s  (%s %s)" % [str(c.label), num(float(c.mine)), ("▲ +" + num(d)) if d > 0.0 else (("▼ " + num(d)) if d < 0.0 else "="), tr("vs"), str(c.against)], _detail_box)
 			cl.add_theme_font_size_override("font_size", 13)
+		_build_talisman_detail_extras(it)
 		_into = _detail_box
 		_verbs(it)
 		if str(it.get("text", "")) != "":
@@ -462,6 +476,7 @@ func _build_detail(it: Dictionary) -> void:
 		for c in Array(it.get("compare", [])):
 			var d: float = float(c.mine) - float(c.equipped)
 			line("%s %s %s  (%s %s)" % [str(c.label), num(float(c.mine)), ("▲ +" + num(d)) if d > 0.0 else (("▼ " + num(d)) if d < 0.0 else "="), tr("vs"), str(c.against)], _detail_box)
+		_build_talisman_detail_extras(it)
 		_into = _detail_box
 		_verbs(it)
 
@@ -659,6 +674,156 @@ static func enrich_from_refining(inv_view: Dictionary, ref_view: Dictionary) -> 
 	return out
 
 
+## Groups `talisman_pattern` items into the `"talisman"` (`Phù lục`) inset section.
+static func _display_kind(it: Dictionary) -> String:
+	var k: String = str(it.get("kind", ""))
+	if k == "talisman_pattern":
+		return "talisman"
+	return k
+
+
+## Enriches a pure-peek [method GameQuery.inventory] view with [method GameQuery.talismans] and
+## [method GameQuery.talisman_pouch] data (ADR-0006): adds exact role badges (never "used automatically"),
+## 0-season `learn_talisman_pattern` verbs, `🔒 Reserved (Sealing)` flags, and `AC-TG-26` capped-offer notes.
+static func enrich_from_talismans(inv_view: Dictionary, tal_view: Dictionary, pouch_view: Dictionary = {}) -> Dictionary:
+	if inv_view.is_empty():
+		return inv_view
+	var out: Dictionary = inv_view.duplicate(true)
+	if not pouch_view.is_empty():
+		out["talisman_pouch"] = pouch_view.duplicate(true)
+	if tal_view.is_empty():
+		return out
+	var job: Dictionary = Dictionary(tal_view.get("sealing_job", {}))
+	out["talisman_sealing_job"] = job.duplicate(true)
+	var reserved_ids: Dictionary = {}
+	if bool(job.get("active", false)):
+		for raw_rid in Array(job.get("reserved_material_ids", job.get("reserved_items", []))):
+			reserved_ids[str(raw_rid)] = true
+		var core_id: String = str(job.get("core_item_id", ""))
+		if core_id != "":
+			reserved_ids[core_id] = true
+	var known_patterns: Dictionary = {}
+	for raw_kp in Array(tal_view.get("known_patterns", [])):
+		known_patterns[str(raw_kp)] = true
+	var tpl_by_id: Dictionary = {}
+	for raw_t in Array(tal_view.get("templates", [])):
+		if raw_t is Dictionary:
+			var td: Dictionary = raw_t as Dictionary
+			var tid: String = str(td.get("id", ""))
+			tpl_by_id[tid] = td
+			if bool(td.get("known", false)) or bool(td.get("pattern_known", false)):
+				known_patterns[tid] = true
+	for raw_it in Array(out.get("items", [])):
+		if not (raw_it is Dictionary):
+			continue
+		var it: Dictionary = raw_it as Dictionary
+		var iid: String = str(it.get("id", ""))
+		var k: String = str(it.get("kind", ""))
+		if reserved_ids.has(iid) or bool(it.get("reserved_sealing", false)):
+			it["reserved_sealing"] = true
+			it["sellable"] = false
+		if k == "talisman" or k == "talisman_pattern":
+			var tmpl: String = str(it.get("template", it.get("pattern_id", "")))
+			var td: Dictionary = Dictionary(tpl_by_id.get(tmpl, {}))
+			if not td.is_empty() and str(it.get("category", "")) == "":
+				it["category"] = str(td.get("category", ""))
+			var is_pb: bool = bool(it.get("is_phu_bao", false)) or tmpl == "phu_bao"
+			it["is_phu_bao"] = is_pb
+			var role_badge: String = ItemCardView.talisman_role_badge(it, pouch_view)
+			it["role_badge"] = role_badge
+			var fact_s: String = str(it.get("fact", ""))
+			if fact_s.to_lower().contains("used automatically"):
+				it["fact"] = role_badge
+			if is_pb:
+				var chg: int = int(it.get("charges", 3))
+				var max_c: int = maxi(1, int(it.get("max_charges", 3)))
+				it["charges"] = chg
+				it["max_charges"] = max_c
+				var base_val: int = int(it.get("base_value", it.get("value", 0)))
+				var ratio: float = float(chg) / float(max_c)
+				if chg < max_c:
+					var cap_txt: String = "AC-TG-26 capped resale preview: %d/%d charges (%.0f%% scale%s)." % [
+						chg, max_c, ratio * 100.0,
+						(" · ~%d linh thạch" % roundi(float(base_val) * ratio)) if base_val > 0 else ""]
+					it["capped_offer_note"] = cap_txt
+				else:
+					it["capped_offer_note"] = "AC-TG-26 resale preview: full %d/%d charges (100%% offer scale)." % [chg, max_c]
+			if k == "talisman_pattern":
+				var is_kn: bool = bool(it.get("known", false)) or known_patterns.has(tmpl)
+				it["known"] = is_kn
+				var p_verbs: Array = Array(it.get("verbs", [])).filter(func(x): return str((x as Dictionary).get("id", "")) != "learn_talisman_pattern")
+				p_verbs.insert(0, {
+					"id": "learn_talisman_pattern",
+					"label": "Learn Pattern",
+					"reason": "Known" if is_kn else "",
+				})
+				it["verbs"] = p_verbs
+	return out
+
+
+func _build_talisman_detail_extras(it: Dictionary) -> void:
+	var k: String = str(it.get("kind", ""))
+	if bool(it.get("reserved_sealing", false)):
+		var rbox := PanelContainer.new()
+		rbox.name = "SelectedReservedSealing"
+		rbox.add_theme_stylebox_override("panel", Illustrated.box(Color("#2E1D12"), Color("#C98A28"), 1, 5.0, 2))
+		var rl := Label.new()
+		rl.text = tr("🔒 Reserved (Sealing) — unsellable while an active Phù Bảo sealing job holds this material.")
+		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		rl.add_theme_font_size_override("font_size", 12)
+		rl.add_theme_color_override("font_color", Color("#F4E5C0"))
+		rbox.add_child(rl)
+		_detail_box.add_child(rbox)
+	if not (k in ["talisman", "talisman_pattern"]):
+		return
+	var pouch: Dictionary = Dictionary(view.get("talisman_pouch", {}))
+	var role: String = str(it.get("role_badge", ""))
+	if role == "" or role.to_lower().contains("used automatically"):
+		role = ItemCardView.talisman_role_badge(it, pouch)
+	var badge_row := HFlowContainer.new()
+	badge_row.name = "TalismanRoleRow"
+	badge_row.add_theme_constant_override("h_separation", 6)
+	var role_pill := PanelContainer.new()
+	role_pill.name = "TalismanRoleBadge"
+	role_pill.add_theme_stylebox_override("panel", Illustrated.box(Color("#241811"), Color("#B08D57"), 1, 5.0, 2))
+	var rlbl := Label.new()
+	rlbl.text = role
+	rlbl.add_theme_font_size_override("font_size", 12)
+	rlbl.add_theme_color_override("font_color", Color("#F4E5C0"))
+	role_pill.add_child(rlbl)
+	badge_row.add_child(role_pill)
+	if k == "talisman_pattern" and bool(it.get("known", false)):
+		var kn_pill := PanelContainer.new()
+		kn_pill.name = "SelectedPatternKnownBadge"
+		kn_pill.add_theme_stylebox_override("panel", Illustrated.box(Color("#2E2822"), Color("#8E867B"), 1, 5.0, 2))
+		var klbl := Label.new()
+		klbl.text = tr("Known")
+		klbl.add_theme_font_size_override("font_size", 12)
+		klbl.add_theme_color_override("font_color", Color("#CFC8BD"))
+		kn_pill.add_child(klbl)
+		badge_row.add_child(kn_pill)
+	_detail_box.add_child(badge_row)
+	var is_pb: bool = bool(it.get("is_phu_bao", false)) or str(it.get("template", "")) == "phu_bao"
+	if is_pb:
+		var chg: int = int(it.get("charges", 3))
+		var max_c: int = maxi(1, int(it.get("max_charges", 3)))
+		# `● ● ○` + `2/3` charge pips live in the Selected detail pane ONLY (never on inset cards).
+		var pips: HBoxContainer = ItemCardView.make_phu_bao_pips_row(chg, max_c, compact)
+		pips.name = "SelectedPhuBaoPips"
+		_detail_box.add_child(pips)
+		var offer_txt: String = str(it.get("capped_offer_note", ""))
+		if offer_txt == "":
+			var ratio: float = float(chg) / float(max_c)
+			offer_txt = tr("AC-TG-26 resale preview: %d/%d charges (%.0f%% capped offer scale).") % [chg, max_c, ratio * 100.0]
+		var olbl := Label.new()
+		olbl.name = "PhuBaoCappedOfferNote"
+		olbl.text = offer_txt
+		olbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		olbl.add_theme_font_size_override("font_size", 12)
+		olbl.add_theme_color_override("font_color", Color(Illustrated.INK, 0.84))
+		_detail_box.add_child(olbl)
+
+
 ## The rarity word of rank [param r] (item-database.md Formulas A; ui_windows.json rarity_words).
 func rarity_word(r: int) -> String:
 	return str(cfg.get("rarity_words", {}).get(str(r), "r%d" % r))
@@ -679,15 +844,22 @@ func _item_row(it: Dictionary) -> void:
 		marks.append("[%s]" % tr(str(it.slot)))
 	var iid: String = str(it.id)
 	var name_s: String = str(it.name)
-	# the tile: the painted icon over a cleanly wrapped name, framed in the wood-surface rarity colour; gold when equipped
+	var k_it: String = str(it.get("kind", ""))
+	var is_tal_card: bool = k_it in ["talisman", "talisman_pattern"]
+	var is_pb_card: bool = is_tal_card and (bool(it.get("is_phu_bao", false)) or str(it.get("template", "")) == "phu_bao")
+	var is_reserved_sealing: bool = bool(it.get("reserved_sealing", false))
+	var is_known_pattern: bool = k_it == "talisman_pattern" and bool(it.get("known", false))
+	# Talismans inset cards follow §8/AC-3: 116×132, 64 px icon, #1B120C ground, LinkStyle wood frame, 16 px numeral ONLY.
+	# Non-talisman tiles keep existing 136×94 (compact) / 142×120 (1080p) sizing.
 	var b := Button.new()
 	b.name = "Item_" + iid
-	b.custom_minimum_size = Vector2(136, 94) if compact else Vector2(142, 120)
+	b.custom_minimum_size = Vector2(116, 132) if is_tal_card else (Vector2(136, 94) if compact else Vector2(142, 120))
 	var rc: Color = _rarity_colour(int(it.rarity), "wood")
 	var edge: Color = Color("#E3B860") if bool(it.get("equipped", false)) else rc
 	var w: int = 3 if bool(it.get("equipped", false)) or _expanded == iid else 2
+	var card_bg: Color = Color("#1B120C") if is_tal_card else Color("#2A1C12")
 	for st in ["normal", "hover", "pressed", "focus"]:
-		var sb: StyleBoxFlat = Illustrated.box(Color("#2A1C12") if st != "hover" else Color("#3A2718"), edge if _expanded != iid else Color("#F4D28A"), w, 4.0, 3)
+		var sb: StyleBoxFlat = Illustrated.box(card_bg if st != "hover" else Color("#3A2718"), edge if _expanded != iid else Color("#F4D28A"), w, 4.0, 3)
 		b.add_theme_stylebox_override(st, sb)
 	var col := VBoxContainer.new()
 	col.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -698,7 +870,7 @@ func _item_row(it: Dictionary) -> void:
 	col.add_theme_constant_override("separation", 2 if compact else 3)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(col)
-	var ipx: int = 44 if compact else 48
+	var ipx: int = 64 if is_tal_card else (44 if compact else 48)
 	var pic := TextureRect.new()
 	pic.name = "ItemIcon"
 	pic.texture = _icon_tex(str(it.get("icon", "")))
@@ -717,7 +889,7 @@ func _item_row(it: Dictionary) -> void:
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nm.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var tile_fs: int = 12 if compact else (12 if name_s.length() > 44 else (13 if name_s.length() > 28 else 14))
+	var tile_fs: int = 12 if (compact or is_tal_card) else (12 if name_s.length() > 44 else (13 if name_s.length() > 28 else 14))
 	nm.max_lines_visible = 2
 	nm.clip_text = true
 	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -739,10 +911,41 @@ func _item_row(it: Dictionary) -> void:
 		nplate.offset_left = 6
 		nplate.offset_top = 6
 		b.add_child(nplate)
-	if int(it.get("qty", 1)) > 1:   # crisp near-black stack plate (art bible §7.6)
+	if is_reserved_sealing:
+		var rplate := PanelContainer.new()
+		rplate.name = "ReservedSealingBadge"
+		rplate.add_theme_stylebox_override(&"panel", Illustrated.box(Color(0.11, 0.08, 0.05, 0.94), Color("#C98A28"), 1, 2.0, 2))
+		rplate.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		rplate.offset_left = 4
+		rplate.offset_top = 4
+		rplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var rl := Label.new()
+		rl.text = tr("🔒 Reserved (Sealing)")
+		rl.add_theme_color_override("font_color", Color("#F4E5C0"))
+		rl.add_theme_font_size_override("font_size", 10)
+		rl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rplate.add_child(rl)
+		b.add_child(rplate)
+	if is_known_pattern:
+		var kplate := PanelContainer.new()
+		kplate.name = "KnownBadge"
+		kplate.add_theme_stylebox_override(&"panel", Illustrated.box(Color("#2E2822"), Color("#8E867B"), 1, 3.0, 2))
+		kplate.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		kplate.offset_left = 4
+		kplate.offset_top = 4
+		kplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var kl := Label.new()
+		kl.text = tr("Known")
+		kl.add_theme_color_override("font_color", Color("#CFC8BD"))
+		kl.add_theme_font_size_override("font_size", 11)
+		kl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		kplate.add_child(kl)
+		b.add_child(kplate)
+	if is_pb_card or int(it.get("qty", 1)) > 1:   # crisp near-black numeral plate (16 px outlined on talisman cards; NO pips on cards)
 		var qbox := PanelContainer.new()
+		qbox.name = "PhuBaoCardNumeral" if is_pb_card else "QtyBadge"
 		var qsb := StyleBoxFlat.new()
-		qsb.bg_color = Color(0.043, 0.051, 0.063, 0.90)
+		qsb.bg_color = Color(0.043, 0.051, 0.063, 0.92)
 		qsb.border_color = Color("#1E2227")
 		qsb.set_border_width_all(1)
 		qsb.set_corner_radius_all(2)
@@ -757,9 +960,17 @@ func _item_row(it: Dictionary) -> void:
 		qbox.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		qbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var q := Label.new()
-		q.text = "×%d" % int(it.qty)
+		if is_pb_card:
+			q.text = "%d/%d" % [int(it.get("charges", 3)), maxi(1, int(it.get("max_charges", 3)))]
+		else:
+			q.text = "×%d" % int(it.qty)
 		q.add_theme_color_override("font_color", Color("#F4F1E8"))
-		q.add_theme_font_size_override("font_size", 12)
+		if is_tal_card:
+			q.add_theme_font_size_override("font_size", 16)
+			q.add_theme_constant_override("outline_size", 2)
+			q.add_theme_color_override("font_outline_color", Color("#0B0D10"))
+		else:
+			q.add_theme_font_size_override("font_size", 12)
 		q.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		qbox.add_child(q)
 		b.add_child(qbox)
@@ -846,9 +1057,10 @@ func _verbs(it: Dictionary) -> void:
 		row = HBoxContainer.new()
 	box.add_child(row)
 	var verbs: Array = Array(it.get("verbs", []))
-	if verbs.is_empty():
+	var is_tal_item: bool = str(it.get("kind", "")) in ["talisman", "talisman_pattern"]
+	if verbs.is_empty() and not is_tal_item:
 		var note := Label.new()
-		note.text = "    " + (tr("Used automatically when it applies.") if str(it.kind) == "talisman" else tr("Crafting uses this (the crafting screens)."))
+		note.text = "    " + tr("Crafting uses this (the crafting screens).")
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(note)
 	var iid: String = str(it.id)
@@ -893,6 +1105,13 @@ func _verbs(it: Dictionary) -> void:
 				b = _verb_button(tr(str(vb.label)), row, reason)
 				b.name = "Verb_learn_blueprint"
 				b.pressed.connect(func(): action_requested.emit("learn_blueprint", [iid]))
+			"learn_talisman_pattern":
+				# 0-season free action: locked under Look-only lock ONLY; disabled as "Known" on duplicates.
+				var is_kn_pat: bool = bool(it.get("known", false))
+				var pat_why: String = "Known" if is_kn_pat else reason
+				b = _verb_button(tr(str(vb.label)), row, pat_why)
+				b.name = "Verb_learn_talisman_pattern"
+				b.pressed.connect(func(): action_requested.emit("learn_talisman_pattern", [{"item_id": iid}]))
 			"discard_bound":
 				# 0-season, 0-LT discard strictly for bound artifacts: locked on event_waiting ONLY (not < 50% focus)
 				var is_valid_disc: bool = str(it.get("kind", "")) == "artifact" and bool(it.get("bound", false))
@@ -941,6 +1160,10 @@ func _verbs(it: Dictionary) -> void:
 				b = _verb_button(tr(str(vb.label)), row, reason)
 				b.name = "Verb_" + str(vb.id)
 				b.pressed.connect(func(): action_requested.emit(str(vb.id), [iid]))
+	if is_tal_item:
+		var ow := _verb_button(tr("Open Workshop"), row, "", false)
+		ow.name = "Verb_open_workshop"
+		ow.pressed.connect(func(): open_requested.emit("talismans", "return:inventory", ""))
 	if _chooser == "slot":
 		_slot_chooser(it, box)
 	elif _chooser == "element":
@@ -1127,7 +1350,7 @@ static func sample_view(crowded: bool = false) -> Dictionary:
 			it.call("m1", "cong_phap", "Bạch Kim Bí Điển", 2, "cong_phap_kim", "main · 6 layers · known", {"known": true}),
 			it.call("p1", "pill", "Trúc Cơ Đan", 4, "pill_truc_co_dan", "x1 · phẩm 2"),
 			it.call("p2", "pill", "Hồi Xuân Đan", 2, "pill_hoi_xuan_dan", "x6 · phẩm 1", {"qty": 6}),
-			it.call("t1", "talisman", "Phá Cảnh Phù", 4, "talisman_pha_canh", "x2 · used automatically", {"qty": 2}),
+			it.call("t1", "talisman", "Phá Cảnh Phù", 4, "talisman_pha_canh", "x2 · Breakthrough · Pill only", {"qty": 2, "template": "pha_canh", "category": "utility"}),
 			it.call("h1", "herb", "Hỏa Linh Chi", 2, "herb_hoa_linh_chi", "Hỏa · 12.0 năm"),
 			it.call("h2", "herb", "Hoàng Tinh Sâm", 3, "herb_hoang_tinh_sam", "Thổ · 41.0 năm"),
 			it.call("x1", "material", "Tinh Thiết", 1, "material_tinh_thiet", "x8", {"qty": 8}),
@@ -1137,7 +1360,7 @@ static func sample_view(crowded: bool = false) -> Dictionary:
 		var long_names: Array = ["Nine-Layered Crimson Phoenix Feather Fan of the Northern Dipper", "Thousand-Year Black Tortoise Shell Shield",
 			"Hồng Liên Nghiệp Hỏa Bảo Đỉnh", "Sword of the Seven Severed Dawns", "Thất Tinh Bắc Đẩu Trấn Hồn Ấn", "Moon-Drinking Jade Gourd"]
 		var kinds: Array = [["artifact", "named_blade-mirror-trace-sword", "ATK 60 · DEF 10"], ["pill", "pill_hoi_xuan_dan", "x3 · phẩm 1"],
-			["herb", "herb_hoa_linh_chi", "Hỏa · 30.0 năm"], ["material", "material_tinh_thiet", "x12"], ["talisman", "missing_icon", "x1 · used automatically"]]
+			["herb", "herb_hoa_linh_chi", "Hỏa · 30.0 năm"], ["material", "material_tinh_thiet", "x12"], ["talisman", "missing_icon", "x1 · Combat Pouch"]]
 		for i in 30:
 			var k: Array = kinds[i % kinds.size()]
 			v.items.append(it.call("c%d" % i, str(k[0]), str(long_names[i % long_names.size()]) + (" %d" % (i + 1) if i >= long_names.size() else ""),

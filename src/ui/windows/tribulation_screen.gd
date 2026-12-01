@@ -381,6 +381,15 @@ func _build_setup_inset(setup: Dictionary, parent: Control) -> void:
 	for tk in tals.keys():
 		tal_parts.append("%s ×%d" % [str(tk), int(tals[tk])])
 	row(tr("Prepared talismans"), ", ".join(tal_parts) if not tal_parts.is_empty() else tr("none"), null, box)
+	if setup.has("run_pb_charges") or setup.get("slotted_phu_bao") is Dictionary:
+		var spb: Dictionary = Dictionary(setup.get("slotted_phu_bao", {}))
+		var pb_c: int = int(setup.get("run_pb_charges", spb.get("charges", 0)))
+		var pb_m: int = maxi(1, int(setup.get("max_pb_charges", spb.get("max_charges", 3))))
+		var pb_armed: bool = bool(setup.get("phu_bao_armed", false))
+		row(tr("Phù Bảo (carry-over)"), "%d/%d · %s" % [pb_c, pb_m, tr("ARMED") if pb_armed else tr("SAFE")], {
+			"title": tr("Tribulation Phù Bảo Carry-Over"),
+			"summary": tr("Phù Bảo charges and combat talisman per-fight stock carry across consecutive Heavenly Tribulation waves without refilling."),
+		}, box)
 
 
 func _build_boss_pool_inset(pool: Array, wave_count: int, parent: Control) -> void:
@@ -650,6 +659,22 @@ func _wave_card(idx: int, w: Dictionary, wave_count: int) -> PanelContainer:
 	]
 	sum_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(sum_lbl)
+	var has_run_pb: bool = w.has("run_pb_charges")
+	var run_rem: Dictionary = w.get("run_remaining", {}) if w.get("run_remaining") is Dictionary else {}
+	if has_run_pb or not run_rem.is_empty():
+		var tal_bits: PackedStringArray = []
+		if has_run_pb:
+			var max_pb: int = maxi(1, int(w.get("max_pb_charges", 3)))
+			tal_bits.append(tr("Phù Bảo: %d/%d") % [int(w.get("run_pb_charges", 0)), max_pb])
+		for slot_k in run_rem.keys():
+			tal_bits.append("%s ×%d" % [str(slot_k), int(run_rem[slot_k])])
+		var tal_lbl := Label.new()
+		tal_lbl.name = "WaveTalismans_%d" % k
+		tal_lbl.text = tr("Carry-over stock after wave: %s") % " · ".join(tal_bits)
+		tal_lbl.add_theme_color_override("font_color", Color("#5C4018"))
+		tal_lbl.add_theme_font_size_override("font_size", 12)
+		tal_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(tal_lbl)
 
 	var meta_row := HBoxContainer.new()
 	meta_row.add_theme_constant_override("separation", 10)
@@ -703,6 +728,9 @@ static func _wave_replay_payload(idx: int, w: Dictionary, wave_count: int) -> Di
 	}
 	if w.get("fight") is Dictionary:
 		out["fight"] = (w.fight as Dictionary).duplicate(true)
+	for tk_key in ["run_pb_charges", "max_pb_charges", "run_remaining", "talisman_usages", "phu_bao_charges_used", "blood_essence_hp_paid", "talisman_non_fire_reasons"]:
+		if w.has(tk_key):
+			out[tk_key] = w[tk_key].duplicate(true) if (w[tk_key] is Dictionary or w[tk_key] is Array) else w[tk_key]
 	return out
 
 

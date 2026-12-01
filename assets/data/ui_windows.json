@@ -33,6 +33,27 @@
   },
   "rarity_words": {"_doc": "The six rarity ranks' words (design/gdd/item-database.md Formulas A; Open Question 13 closed 2026-11-12); the art bible: the word always shows beside the rarity colour.", "1": "Phàm", "2": "Hạ", "3": "Trung", "4": "Thượng", "5": "Cực", "6": "Thánh"},
   "inventory": {"_doc": "The inventory window (design/ux/inventory.md): kind_order = its sections in order, with each kind's section title.", "kind_order": [["artifact", "Pháp bảo"], ["cong_phap", "Công pháp"], ["diagram_manual", "Trận đồ"], ["artifact_blueprint", "Đồ phổ"], ["pill", "Đan dược"], ["treasure", "Bảo vật"], ["talisman", "Phù lục"], ["beast_egg", "Trứng Linh Thú"], ["insect_brood", "Trùng Noãn"], ["herb", "Linh thảo"], ["material", "Tài liệu"]]},
+  "talismans": {
+    "_doc": "Cross-screen talisman touchpoints config (design/ux/talisman-screen.md §5.7, story-008): 6 guard presets, Blind-Fight Auto-Arm helper note, and exact inventory role badges.",
+    "blind_auto_arm_helper": "Applies to Blind fights only; Foreseen & Ambush fights always start SAFE on Fight Preparation.",
+    "guard_presets": [
+      {"id": "emergency", "label": "Emergency — Own Health <= 50%", "guard_spec": [{"read": "own.hp_share", "op": "<=", "value": 0.50}], "trivial": false},
+      {"id": "desperate", "label": "Desperate — Own Health <= 30%", "guard_spec": [{"read": "own.hp_share", "op": "<=", "value": 0.30}], "trivial": false},
+      {"id": "low_power", "label": "Low Power — Own Spiritual Power <= 50%", "guard_spec": [{"read": "own.qi_share", "op": "<=", "value": 0.50}], "trivial": false},
+      {"id": "ward", "label": "Ward — Own Health <= 60%", "guard_spec": [{"read": "own.hp_share", "op": "<=", "value": 0.60}], "trivial": false},
+      {"id": "finisher", "label": "Finisher — Foe Health <= 35%", "guard_spec": [{"read": "foe.hp_share", "op": "<=", "value": 0.35}], "trivial": false},
+      {"id": "opener", "label": "Opener — Fight Time >= 0 s", "guard_spec": [{"read": "fight.time", "op": ">=", "value": 0.0}], "trivial": true}
+    ],
+    "role_badges": {
+      "slotted_combat": "Slotted in Combat",
+      "unslotted_combat": "Unslotted — Slot in Combat Tab",
+      "slotted_phu_bao": "Slotted in Combat (Safety Latch)",
+      "fight_prep": "Fight Prep (Opt-In)",
+      "breakthrough": "Breakthrough (Toggle in Preview)",
+      "world_utility": "World Utility (Opt-In)",
+      "talisman_pattern": "Talisman Pattern (Learn in Inventory)"
+    }
+  },
   "tie_kinds": {"_doc": "The relationships page's tie kinds (design/ux/relationships-page.md; npc-relationships.md Visual/Audio): [glyph placeholder until the dark-tile icons are painted, Vietnamese, English]. Bands: faint 1-33, firm 34-66, deep 67-100 (GDD Visual/Audio, Strength).",
     "kin": ["家", "Thân tộc", "kin"], "master": ["✎", "Sư phụ", "master"], "disciple": ["✎", "Đồ đệ", "disciple"],
     "ket_nghia": ["🍶", "Kết nghĩa", "sworn sibling"], "dao_lu": ["⚭", "Đạo lữ", "Dao companion"], "companion": ["🚶", "Đồng hành", "companion"],

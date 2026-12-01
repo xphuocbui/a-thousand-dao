@@ -53,8 +53,27 @@ var lifespan_warn_share: float = 0.1
 ## Optional layout height override (<= 0 reads the viewport height); used by tests and layout callers.
 var layout_h: float = 0.0
 
+const BLIND_AUTO_ARM_HELPER := "Applies to Blind fights only; Foreseen & Ambush fights always start SAFE on Fight Preparation."
+const GUARD_PRESETS := [
+	{"id": "emergency", "label": "Emergency — Own Health <= 50%", "guard_spec": [{"read": "own.hp_share", "op": "<=", "value": 0.50}]},
+	{"id": "desperate", "label": "Desperate — Own Health <= 30%", "guard_spec": [{"read": "own.hp_share", "op": "<=", "value": 0.30}]},
+	{"id": "low_power", "label": "Low Power — Own Spiritual Power <= 50%", "guard_spec": [{"read": "own.qi_share", "op": "<=", "value": 0.50}]},
+	{"id": "ward", "label": "Ward — Own Health <= 60%", "guard_spec": [{"read": "own.hp_share", "op": "<=", "value": 0.60}]},
+	{"id": "finisher", "label": "Finisher — Foe Health <= 35%", "guard_spec": [{"read": "foe.hp_share", "op": "<=", "value": 0.35}]},
+	{"id": "opener", "label": "Opener — Fight Time >= 0 s", "guard_spec": [{"read": "fight.time", "op": ">=", "value": 0.0}]},
+]
+const GUARD_READ_OPTIONS := [
+	{"read": "own.hp_share", "label": "Own Health %", "is_pct": true, "step": 0.10, "min": 0.05, "max": 1.00},
+	{"read": "own.qi_share", "label": "Own Spiritual Power %", "is_pct": true, "step": 0.10, "min": 0.05, "max": 1.00},
+	{"read": "foe.hp_share", "label": "Foe Health %", "is_pct": true, "step": 0.10, "min": 0.05, "max": 1.00},
+	{"read": "fight.time", "label": "Fight Time (s)", "is_pct": false, "step": 2.0, "min": 0.0, "max": 60.0},
+	{"read": "own.cleansable", "label": "Cleansable Debuffs", "is_pct": false, "step": 1.0, "min": 1.0, "max": 10.0},
+]
+
 var _chooser_slot: Dictionary = {}   # the slot whose chooser is open ({slot, index}), {} when none
 var _armed: bool = false             # the breakthrough confirm is armed
+var _bt_use_talisman: bool = true    # Breakthrough Preview pha_canh toggle (defaults ON on first pill attempt)
+var _bt_talisman_synced: bool = false
 var _tk_pool_open: bool = false      # the tribulation boss pool preview is expanded inside Bottleneck
 var _tab: String = "overview"        # the open tab (TABS)
 var _trigger_held: bool = false      # a trigger already stepped a tab and has not been released
@@ -62,6 +81,10 @@ var _event_locked: bool = false      # an event waits (timed verbs lock); `locke
 var _active_verb: String = ""        # verb id whose inline picker / confirm panel is open ("" when none)
 var _verb_params: Dictionary = {}    # in-progress parameter selections for _active_verb
 var _armed_natal_outbound: Dictionary = {}   # {pid, verb, params, text} when selling/gifting Natal item
+var _guard_inspector_open: bool = false      # collapsible Guard & Phù Bảo Inspector in CombatTab
+var _inspected_talisman_key: String = ""     # "phu_bao" or combat template_id currently inspected
+var _custom_guard_preds: Array = [{"read": "own.hp_share", "op": "<=", "value": 0.50}]
+var _custom_guard_combinator: String = "AND"
 
 
 ## Enriches a pure-peek [method GameQuery.character] view with [method GameQuery.refining_view] data (ADR-0006):
@@ -114,7 +137,141 @@ static func enrich_from_refining(char_view: Dictionary, ref_view: Dictionary) ->
 	return out
 
 
-## The open tab's key (for tests).
+## Enriches a pure-peek [method GameQuery.character] view with [method GameQuery.talismans] and
+## [method GameQuery.talisman_pouch] data (ADR-0006) for CombatTab pouch/inspector and Breakthrough Preview.
+static func enrich_from_talismans(char_view: Dictionary, tal_view: Dictionary, pouch_view: Dictionary, inv_view: Dictionary = {}) -> Dictionary:
+	if char_view.is_empty() or not bool(char_view.get("is_player", true)):
+		return char_view
+	var out: Dictionary = char_view.duplicate(true)
+	var pouch: Dictionary = pouch_view.duplicate(true) if not pouch_view.is_empty() else Dictionary(tal_view.get("pouch", {})).duplicate(true)
+	if pouch.is_empty():
+		return out
+	var owned_combat: Array = []
+	var slotted_set: Dictionary = {}
+	for raw_sc in Array(pouch.get("slotted_combat", [])):
+		if raw_sc is Dictionary:
+			slotted_set[str((raw_sc as Dictionary).get("template", ""))] = true
+	var p_realm: int = int(tal_view.get("realm_index", out.get("realm_index", 0)))
+	for raw_tpl in Array(tal_view.get("templates", [])):
+		if not (raw_tpl is Dictionary):
+			continue
+		var t: Dictionary = raw_tpl as Dictionary
+		var cat: String = str(t.get("category", ""))
+		if cat != "slotted_combat" and not bool(t.get("dual_use_combat", false)):
+			continue
+		var obt: Dictionary = Dictionary(t.get("owned_by_tier", {}))
+		var best_tier: int = -1
+		var best_qty: int = 0
+		for tk in obt.keys():
+			var ti: int = int(tk)
+			var q: int = int(obt[tk])
+			if q > 0 and (str(t.get("tier_mode", "scaled")) == "fixed" or ti <= p_realm):
+				if ti > best_tier:
+					best_tier = ti
+					best_qty = q
+		if best_tier >= 0:
+			owned_combat.append({
+				"template": str(t.get("id", "")),
+				"name": str(t.get("name", t.get("id", ""))),
+				"tier": best_tier,
+				"owned_qty": best_qty,
+				"element": str(t.get("element", "")),
+				"slotted": slotted_set.has(str(t.get("id", ""))),
+			})
+	var owned_pbs: Array = []
+	var slotted_pb_id: String = str(Dictionary(pouch.get("slotted_phu_bao", {})).get("item_id", ""))
+	if slotted_pb_id != "":
+		var spb: Dictionary = Dictionary(pouch.get("slotted_phu_bao", {})).duplicate(true)
+		spb["slotted"] = true
+		owned_pbs.append(spb)
+	for raw_it in Array(inv_view.get("items", [])):
+		if not (raw_it is Dictionary):
+			continue
+		var it: Dictionary = raw_it as Dictionary
+		var iid: String = str(it.get("id", ""))
+		if (bool(it.get("is_phu_bao", false)) or str(it.get("template", "")) == "phu_bao") and iid != "" and iid != slotted_pb_id:
+			owned_pbs.append({
+				"item_id": iid,
+				"name": str(it.get("name", "Talisman Treasure")),
+				"tier": int(it.get("tier", 2)),
+				"charges": int(it.get("charges", 3)),
+				"max_charges": int(it.get("max_charges", 3)),
+				"slotted": false,
+			})
+	pouch["owned_combat"] = owned_combat
+	pouch["owned_phu_baos"] = owned_pbs
+	pouch["realm_index"] = p_realm
+	pouch["blocker"] = Dictionary(tal_view.get("blocker", {})).duplicate(true)
+	out["talisman_pouch"] = pouch
+	return out
+
+
+## True when a Phù Bảo guard specification is empty or always-true/trivial (`Fight Time >= 0 s`,
+## `Own Health <= 100%`, `Foe Health <= 100%`; design/ux/talisman-screen.md §5.7).
+static func is_trivial_guard(guard_spec: Array) -> bool:
+	if guard_spec.is_empty():
+		return true
+	var all_trivial: bool = true
+	for raw_p in guard_spec:
+		if not (raw_p is Dictionary):
+			continue
+		var p: Dictionary = raw_p as Dictionary
+		var rk: String = str(p.get("read", p.get("lhs", ""))).strip_edges().to_lower()
+		var op: String = str(p.get("op", "")).strip_edges()
+		var val: float = float(p.get("value", p.get("rhs", 0.0)))
+		var is_triv: bool = false
+		if (rk == "fight.time" or rk == "fight_time") and (op == ">=" or op == ">") and val <= 0.0 + 1e-6:
+			is_triv = true
+		elif (rk in ["own.hp_share", "foe.hp_share"]) and op == "<=" and val >= 1.0 - 1e-6:
+			is_triv = true
+		elif (rk in ["own_health_pct", "foe_health_pct"]) and op == "<=" and val >= 100.0 - 1e-6:
+			is_triv = true
+		if not is_triv:
+			all_trivial = false
+	return all_trivial
+
+
+## Formats a guard specification array into a single-line human summary.
+static func format_guard_spec(guard_spec: Array, combinator: String = "AND") -> String:
+	if guard_spec.is_empty():
+		return "None (always fires when ready)"
+	var parts: PackedStringArray = PackedStringArray()
+	for raw_p in guard_spec:
+		if not (raw_p is Dictionary):
+			continue
+		var p: Dictionary = raw_p as Dictionary
+		var rk: String = str(p.get("read", p.get("lhs", "")))
+		var op: String = str(p.get("op", "<="))
+		var val: float = float(p.get("value", p.get("rhs", 0.0)))
+		match rk:
+			"own.hp_share":
+				parts.append("Own Health %s %d%%" % [op, roundi(val * 100.0)])
+			"own_health_pct":
+				parts.append("Own Health %s %d%%" % [op, roundi(val)])
+			"own.qi_share":
+				parts.append("Own Spiritual Power %s %d%%" % [op, roundi(val * 100.0)])
+			"own_qi_pct":
+				parts.append("Own Spiritual Power %s %d%%" % [op, roundi(val)])
+			"foe.hp_share":
+				parts.append("Foe Health %s %d%%" % [op, roundi(val * 100.0)])
+			"foe_health_pct":
+				parts.append("Foe Health %s %d%%" % [op, roundi(val)])
+			"fight.time", "fight_time":
+				parts.append("Fight Time %s %.0f s" % [op, val])
+			"own.cleansable":
+				parts.append("Cleansable Debuffs %s %d" % [op, roundi(val)])
+			_:
+				parts.append("%s %s %.2f" % [rk, op, val])
+	return (" " + combinator + " ").join(parts)
+
+
+## Expands or collapses the CombatTab Guard & Phù Bảo Inspector (for UI interaction and tests).
+func set_guard_inspector_open(open: bool, target_key: String = "") -> void:
+	_guard_inspector_open = open
+	if target_key != "":
+		_inspected_talisman_key = target_key
+	if not view.is_empty():
+		_rebuild_keep("formation")
 func tab() -> String:
 	return _tab
 
@@ -196,6 +353,9 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 		_active_verb = ""
 		_verb_params = {}
 		_armed_natal_outbound = {}
+		_bt_talisman_synced = false
+		_guard_inspector_open = false
+		_inspected_talisman_key = ""
 		_tab = "overview" if bool(v.get("is_player", true)) else "interact"
 	if section != "" and tab_of(section) != "":
 		_tab = tab_of(section)
@@ -1414,8 +1574,67 @@ func _build_cultivation(v: Dictionary, parent: Control) -> void:
 	row(tr("Bar"), "%s / %s%s" % [num(float(bn.tu_vi)), num(float(bn.bar_cost)), (" (" + tr("full") + ")") if bool(bn.full) else ""], null, block)
 	if str(bn.get("condition", "")) != "":
 		row(tr("Condition"), ("✓ " if bool(bn.condition_met) else "✗ ") + str(bn.condition) + " — " + (tr("met") if bool(bn.condition_met) else tr("not met")), null, block)
-	row(tr("Pill"), (str(bn.pill) + " (" + tr("quality %d") % int(bn.pill_quality) + ")") if str(bn.get("pill", "")) != "" else tr("none held (a bare attempt)"), null, block)
-	row(tr("Talisman"), {"used": tr("used this breakthrough"), "held": tr("held: burns on a pill attempt"), "none": tr("none held")}.get(str(bn.talisman), ""), null, block)
+	var has_pill: bool = str(bn.get("pill", "")) != ""
+	var pouch: Dictionary = v.get("talisman_pouch", {}) if v.get("talisman_pouch") is Dictionary else {}
+	var bt_state: String = str(bn.get("talisman", "none"))
+	var bt_used: bool = bt_state == "used" or bool(pouch.get("breakthrough_used_this_step", false))
+	var bt_held: bool = bt_state == "held" or int(Dictionary(pouch.get("held_utilities", {})).get("pha_canh", 0)) > 0
+	var util_toggles: Dictionary = Dictionary(pouch.get("utility_toggles", {}))
+	if not _bt_talisman_synced:
+		if util_toggles.has("breakthrough_override"):
+			_bt_use_talisman = bool(util_toggles.get("breakthrough_override", true))
+		else:
+			# Default ON on first pill attempt when a Breakthrough Talisman is held and unused this step.
+			_bt_use_talisman = has_pill and bt_held and not bt_used
+		_bt_talisman_synced = true
+	row(tr("Pill"), (str(bn.pill) + " (" + tr("quality %d") % int(bn.pill_quality) + ")") if has_pill else tr("none held (a bare attempt)"), null, block)
+	row(tr("Talisman"), {"used": tr("used this breakthrough"), "held": tr("held: burns on a pill attempt"), "none": tr("none held")}.get(bt_state, ""), null, block)
+	if bt_used:
+		var step_lock := PanelContainer.new()
+		step_lock.name = "BreakthroughTalismanStepLock"
+		step_lock.add_theme_stylebox_override("panel", Illustrated.box(Color("#261B14"), Illustrated.BRASS_DIM, 1, 4.0, 2))
+		var sl_lbl := Label.new()
+		sl_lbl.text = tr("🔒 Breakthrough Talisman: Used this breakthrough step (locked until next realm step)")
+		sl_lbl.add_theme_color_override("font_color", Color(Illustrated.BONE, 0.78))
+		sl_lbl.add_theme_font_size_override("font_size", 12)
+		sl_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		step_lock.add_child(sl_lbl)
+		step_lock.accessibility_name = sl_lbl.text
+		TooltipLayer.set_tip(step_lock, {
+			"title": tr("Breakthrough Talisman (Phá Cảnh Phù)"),
+			"summary": tr("Already consumed on this realm step; another cannot be burned until the next breakthrough step."),
+		})
+		block.add_child(step_lock)
+	elif bt_held:
+		var bt_row := HBoxContainer.new()
+		bt_row.name = "BreakthroughTalismanRow"
+		bt_row.add_theme_constant_override("separation", 6)
+		var bt_toggle := CheckButton.new()
+		bt_toggle.name = "BreakthroughTalismanToggle"
+		bt_toggle.text = tr("Use Breakthrough Talisman (Phá Cảnh Phù)")
+		bt_toggle.button_pressed = _bt_use_talisman and has_pill
+		bt_toggle.disabled = locked or not has_pill
+		bt_toggle.add_theme_color_override("font_color", Illustrated.BONE)
+		bt_toggle.add_theme_color_override("font_pressed_color", Color("#F4E5C0"))
+		bt_toggle.add_theme_color_override("font_hover_color", Color("#F4E5C0"))
+		bt_toggle.add_theme_color_override("font_hover_pressed_color", Color("#F4E5C0"))
+		bt_toggle.add_theme_color_override("font_disabled_color", Color(Illustrated.BONE, 0.52))
+		var bt_tip: Dictionary = {
+			"title": tr("Breakthrough Talisman (Phá Cảnh Phù)"),
+			"fact": tr("Pill attempts only · Default ON first pill attempt · Once per realm step"),
+			"summary": tr("Locked while an event waits (Look-only lock).") if locked else (tr("Requires a breakthrough pill; bare attempts cannot burn a talisman.") if not has_pill else tr("Burns on a pill breakthrough attempt to add a realm-scaled chance bonus. Toggle OFF to save it.")),
+		}
+		bt_toggle.accessibility_name = "%s: %s" % [bt_toggle.text, tr("locked") if locked else (tr("pill required") if not has_pill else (tr("On") if bt_toggle.button_pressed else tr("Off")))]
+		TooltipLayer.set_tip(bt_toggle, bt_tip)
+		bt_toggle.toggled.connect(func(on: bool):
+			_bt_use_talisman = on
+			action_requested.emit("toggle_utility_talisman", [{"context": "breakthrough", "template_id": "pha_canh", "on": on}]))
+		bt_row.add_child(bt_toggle)
+		if locked:
+			var lbadge: PanelContainer = lock_badge(bt_tip)
+			bt_row.add_child(lbadge)
+			bt_toggle.set_meta(&"lock_badge", lbadge)
+		block.add_child(bt_row)
 	var chance: float = float(bn.get("chance", 0.0)) * 100.0
 	var risk: float = float(bn.get("backlash", 0.0))
 	row(tr("This attempt"), "%.1f %% " % chance + tr("success"), breakdown_tip(tr("Breakthrough chance"), bds.get("breakthrough", {})), block)
@@ -1450,7 +1669,8 @@ func _build_cultivation(v: Dictionary, parent: Control) -> void:
 			tk_warn.add_theme_color_override("font_color", Illustrated.CINNABAR)
 			block.add_child(tk_warn)
 			block.move_child(tk_warn, actions.get_index())
-		var confirm := action_button(tr("Confirm"), "breakthrough", [str(bn.get("pill", "")) != "" and not bool(bn.condition_met), true], actions)
+		var use_tal_on_confirm: bool = has_pill and bt_held and not bt_used and _bt_use_talisman
+		var confirm := action_button(tr("Confirm"), "breakthrough", [has_pill and not bool(bn.condition_met), use_tal_on_confirm], actions)
 		confirm.name = "ConfirmBreakthrough"
 		confirm.theme_type_variation = &"CommitButton"
 		confirm.pressed.connect(func(): _armed = false)
@@ -2123,6 +2343,9 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 		if str(cur.get("idea", "")) != "":
 			var idea := line(str(cur.idea), centre)
 			idea.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var pouch: Dictionary = view.get("talisman_pouch", {}) if view.get("talisman_pouch") is Dictionary else {}
+	if not pouch.is_empty():
+		_build_talisman_pouch_subrow(pouch, centre, look_only)
 	# C3 the arts
 	var arts := VBoxContainer.new()
 	arts.name = "Arts"
@@ -2155,6 +2378,10 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 				_sel_node = 0
 				action_requested.emit("place_diagram_art", [nsel, ""]))
 			arts.add_child(empty)
+	if not pouch.is_empty():
+		_build_pouch_assign_cards(pouch, arts, look_only)
+	if not pouch.is_empty():
+		_build_guard_inspector(pouch, box, look_only)
 	# C4 the price of the choice
 	var prices: GridContainer = Illustrated.grid(box, 2 if compact else 4, 8)
 	prices.name = "Prices"
@@ -2199,6 +2426,551 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 	TooltipLayer.set_tip(lay, {"title": tr("Lay when foreseen"), "summary": tr("On: in a foreseen fight the formation is laid (its fuel burnt) and works at 100 %. Off: it is always carried at 70 % and burns nothing.")})
 	lay.toggled.connect(func(on: bool): action_requested.emit("set_diagram_lay", [on]))
 	prices.add_child(lay)
+
+
+func _build_talisman_pouch_subrow(pouch: Dictionary, parent: Control, look_only: bool) -> void:
+	var wrap := PanelContainer.new()
+	wrap.name = "TalismanPouchRow"
+	wrap.add_theme_stylebox_override("panel", Illustrated.box(Color("#1A130E"), Color("#B08D57"), 1, 6.0, 2))
+	wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(wrap)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
+	wrap.add_child(col)
+	var hdr := HBoxContainer.new()
+	hdr.add_theme_constant_override("separation", 8)
+	col.add_child(hdr)
+	var tag := Label.new()
+	tag.name = "OutsideFormationLabel"
+	tag.text = tr("Outside Formation · Dedicated Talisman Slots")
+	tag.add_theme_font_size_override("font_size", 12)
+	tag.add_theme_color_override("font_color", Color("#F4E5C0"))
+	tag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr.add_child(tag)
+	var slotted_combat: Array = Array(pouch.get("slotted_combat", []))
+	var slot_cap: int = maxi(1, int(pouch.get("slot_cap", 2)))
+	var fight_cap: int = maxi(1, int(pouch.get("fight_stock_cap", 3)))
+	var free_slots: int = int(pouch.get("free_slots_talisman", 0))
+	var cnt := Label.new()
+	cnt.name = "TalismanSlotCount"
+	cnt.text = tr("%d/%d slots · Cap %d%s") % [slotted_combat.size(), slot_cap, fight_cap, (" · +%d free" % free_slots) if free_slots > 0 else ""]
+	cnt.add_theme_font_size_override("font_size", 11)
+	cnt.add_theme_color_override("font_color", Color("#D8CFC0"))
+	hdr.add_child(cnt)
+	var bar := HFlowContainer.new()
+	bar.name = "TalismanSlotBar"
+	bar.add_theme_constant_override("h_separation", 6)
+	bar.add_theme_constant_override("v_separation", 4)
+	col.add_child(bar)
+	for raw_s in slotted_combat:
+		if not (raw_s is Dictionary):
+			continue
+		var sl: Dictionary = raw_s as Dictionary
+		var tmpl: String = str(sl.get("template", ""))
+		var nm: String = str(sl.get("name", tmpl))
+		var tier: int = int(sl.get("tier", 0))
+		var owned_q: int = int(sl.get("owned_qty", 0))
+		var stock: int = mini(owned_q, fight_cap)
+		var b := Button.new()
+		b.name = "SlottedTalisman_" + tmpl
+		b.text = "%s · ×%d/%d" % [nm, stock, fight_cap]
+		b.custom_minimum_size = Vector2(0, 30)
+		b.add_theme_font_size_override("font_size", 11)
+		b.add_theme_color_override("font_color", Color("#F4F1E8"))
+		b.add_theme_color_override("font_hover_color", Color("#F4E5C0"))
+		var edge_col: Color = Color("#BFB39A") if tmpl == "kim_cuong" else Color("#B08D57")
+		for st in ["normal", "hover", "pressed", "focus", "disabled"]:
+			b.add_theme_stylebox_override(st, Illustrated.box(Color("#0B0D10") if st != "hover" else Color("#231912"), edge_col, 1, 5.0, 2))
+		var g_spec: Array = Array(sl.get("guard_spec", []))
+		b.accessibility_name = "%s T%d, %d of %d per fight, guard: %s" % [nm, tier, stock, fight_cap, format_guard_spec(g_spec)]
+		TooltipLayer.set_tip(b, {
+			"title": "%s (T%d)" % [nm, tier],
+			"fact": tr("Owned %d · Per-Fight Cap %d · Outside Formation") % [owned_q, fight_cap],
+			"summary": tr("Guard: %s. Click to configure guard in Inspector.") % format_guard_spec(g_spec),
+		})
+		b.pressed.connect(func(): set_guard_inspector_open(true, tmpl))
+		bar.add_child(b)
+	for ei in range(slotted_combat.size(), slot_cap):
+		var empty_chip := PanelContainer.new()
+		empty_chip.name = "EmptyTalismanSlot_%d" % ei
+		empty_chip.add_theme_stylebox_override("panel", Illustrated.box(Color("#120E0B"), Color("#B08D57", 0.45), 1, 5.0, 2))
+		var el := Label.new()
+		el.text = tr("Empty Talisman Slot")
+		el.add_theme_font_size_override("font_size", 11)
+		el.add_theme_color_override("font_color", Color("#D8CFC0", 0.65))
+		empty_chip.add_child(el)
+		bar.add_child(empty_chip)
+	var spb: Dictionary = Dictionary(pouch.get("slotted_phu_bao", {}))
+	if not spb.is_empty() and str(spb.get("item_id", "")) != "":
+		var pb_name: String = str(spb.get("name", "Talisman Treasure"))
+		var chg: int = int(spb.get("charges", 3))
+		var mchg: int = maxi(1, int(spb.get("max_charges", 3)))
+		var pb_tier: int = int(spb.get("tier", 2))
+		var p_realm: int = int(pouch.get("realm_index", 0))
+		var gap: int = maxi(0, pb_tier - p_realm)
+		var pb_btn := Button.new()
+		pb_btn.name = "SlottedPhuBao"
+		# Slot tile shows numeral `2/3` ONLY — NO `● ● ○` pips on compact slot tiles.
+		pb_btn.text = "%s · %d/%d" % [pb_name, chg, mchg]
+		pb_btn.custom_minimum_size = Vector2(0, 30)
+		pb_btn.add_theme_font_size_override("font_size", 11)
+		pb_btn.add_theme_color_override("font_color", Color("#F4F1E8"))
+		pb_btn.add_theme_color_override("font_hover_color", Color("#F4E5C0"))
+		for st in ["normal", "hover", "pressed", "focus", "disabled"]:
+			pb_btn.add_theme_stylebox_override(st, Illustrated.box(Color("#0B0D10") if st != "hover" else Color("#1D1A17"), Color("#D8CFC0") if chg > 0 else Color("#9E9689", 0.55), 1, 5.0, 2))
+		var risk_note: String = tr("Gap ≥ 1 (%+d realm): requires pb_windup channel, qi_cost, and Blood-Essence HP if Spiritual Power is short.") % gap if gap >= 1 else tr("Same-tier seal: no Blood-Essence windup penalty.")
+		pb_btn.accessibility_name = "%s, %d of %d charges, %s" % [pb_name, chg, mchg, risk_note]
+		TooltipLayer.set_tip(pb_btn, {
+			"title": "%s (T%d · %d/%d)" % [pb_name, pb_tier, chg, mchg],
+			"fact": tr("Phù Bảo (max 1) · %s") % (tr("Blind Auto-Arm ON") if bool(spb.get("blind_auto_arm", true)) else tr("Blind Auto-Arm OFF")),
+			"summary": "%s %s" % [risk_note, tr("Click to open Guard & Phù Bảo Inspector.")],
+		})
+		pb_btn.pressed.connect(func(): set_guard_inspector_open(true, "phu_bao"))
+		bar.add_child(pb_btn)
+	else:
+		var pb_empty := PanelContainer.new()
+		pb_empty.name = "EmptyPhuBaoSlot"
+		pb_empty.add_theme_stylebox_override("panel", Illustrated.box(Color("#120E0B"), Color("#9E9689", 0.45), 1, 5.0, 2))
+		var pel := Label.new()
+		pel.text = tr("Phù Bảo Slot (0/1)")
+		pel.add_theme_font_size_override("font_size", 11)
+		pel.add_theme_color_override("font_color", Color("#D8CFC0", 0.65))
+		pb_empty.add_child(pel)
+		bar.add_child(pb_empty)
+	if look_only:
+		var lnote := Label.new()
+		lnote.name = "PouchLookOnlyNote"
+		lnote.text = tr("🔒 Look-only lock: pouch changes disabled while an event waits.")
+		lnote.add_theme_font_size_override("font_size", 11)
+		lnote.add_theme_color_override("font_color", Color("#E0A040"))
+		lnote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(lnote)
+
+
+func _build_pouch_assign_cards(pouch: Dictionary, parent: Control, look_only: bool) -> void:
+	var owned_combat: Array = Array(pouch.get("owned_combat", []))
+	var owned_pbs: Array = Array(pouch.get("owned_phu_baos", []))
+	if owned_combat.is_empty() and owned_pbs.is_empty():
+		return
+	var th := Label.new()
+	th.name = "PouchAssignHeading"
+	th.text = tr("COMBAT TALISMANS & PHÙ BẢO")
+	th.theme_type_variation = &"RowLabel"
+	parent.add_child(th)
+	var fight_cap: int = maxi(1, int(pouch.get("fight_stock_cap", 3)))
+	for raw_ct in owned_combat:
+		if not (raw_ct is Dictionary):
+			continue
+		var ct: Dictionary = raw_ct as Dictionary
+		var tmpl: String = str(ct.get("template", ""))
+		var nm: String = str(ct.get("name", tmpl))
+		var tier: int = int(ct.get("tier", 0))
+		var qty: int = int(ct.get("owned_qty", 0))
+		var is_slotted: bool = bool(ct.get("slotted", false))
+		var card := PanelContainer.new()
+		card.name = "PouchCombatCard_" + tmpl
+		card.add_theme_stylebox_override("panel", Illustrated.box(Color("#231710"), Color("#E3B860") if is_slotted else Color("#B08D57"), 1, 5.0, 2))
+		parent.add_child(card)
+		var vstack := VBoxContainer.new()
+		vstack.add_theme_constant_override("separation", 4)
+		card.add_child(vstack)
+		var nl := Label.new()
+		nl.text = "%s (T%d) · Owned %d / Cap %d" % [nm, tier, qty, fight_cap]
+		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nl.add_theme_color_override("font_color", Illustrated.BONE)
+		nl.add_theme_font_size_override("font_size", 12)
+		vstack.add_child(nl)
+		var r := HBoxContainer.new()
+		r.add_theme_constant_override("separation", 6)
+		vstack.add_child(r)
+		var btn := Button.new()
+		btn.name = "SlotTalismanBtn_" + tmpl
+		btn.text = tr("Unslot") if is_slotted else tr("Slot")
+		btn.disabled = look_only
+		btn.custom_minimum_size = Vector2(56, 26)
+		btn.add_theme_font_size_override("font_size", 11)
+		var tip_c: Dictionary = {
+			"title": nm,
+			"fact": tr("Owned %d · Per-Fight Cap %d") % [qty, fight_cap],
+			"summary": tr("Locked while an event waits.") if look_only else (tr("Click to remove from Combat Pouch.") if is_slotted else tr("Click to assign into a dedicated Combat Talisman slot.")),
+		}
+		TooltipLayer.set_tip(btn, tip_c)
+		btn.accessibility_name = "%s %s%s" % [btn.text, nm, (", " + tr("locked")) if look_only else ""]
+		btn.pressed.connect(func(): action_requested.emit("slot_talisman", [{"template_id": tmpl, "tier": tier, "unslot": is_slotted}]))
+		r.add_child(btn)
+		if look_only:
+			r.add_child(lock_badge(tip_c))
+		if is_slotted:
+			var ib := Button.new()
+			ib.name = "InspectTalismanBtn_" + tmpl
+			ib.text = tr("Guard")
+			ib.custom_minimum_size = Vector2(52, 26)
+			ib.add_theme_font_size_override("font_size", 11)
+			TooltipLayer.set_tip(ib, {"title": tr("Guard Inspector"), "summary": tr("Configure firing guard for %s.") % nm})
+			ib.pressed.connect(func(): set_guard_inspector_open(true, tmpl))
+			r.add_child(ib)
+	for raw_pb in owned_pbs:
+		if not (raw_pb is Dictionary):
+			continue
+		var pb: Dictionary = raw_pb as Dictionary
+		var iid: String = str(pb.get("item_id", ""))
+		var nm: String = str(pb.get("name", "Talisman Treasure"))
+		var chg: int = int(pb.get("charges", 3))
+		var mchg: int = maxi(1, int(pb.get("max_charges", 3)))
+		var tier: int = int(pb.get("tier", 2))
+		var is_slotted: bool = bool(pb.get("slotted", false))
+		var card := PanelContainer.new()
+		card.name = "PouchPhuBaoCard_" + iid
+		card.add_theme_stylebox_override("panel", Illustrated.box(Color("#1D1916"), Color("#D8CFC0") if is_slotted else Color("#9E9689"), 1, 5.0, 2))
+		parent.add_child(card)
+		var vstack := VBoxContainer.new()
+		vstack.add_theme_constant_override("separation", 4)
+		card.add_child(vstack)
+		var nl := Label.new()
+		nl.text = "%s · %d/%d (T%d · max 1)" % [nm, chg, mchg, tier]
+		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nl.add_theme_color_override("font_color", Illustrated.BONE)
+		nl.add_theme_font_size_override("font_size", 12)
+		vstack.add_child(nl)
+		var r := HBoxContainer.new()
+		r.add_theme_constant_override("separation", 6)
+		vstack.add_child(r)
+		var btn := Button.new()
+		btn.name = "SlotPhuBaoBtn_" + iid
+		btn.text = tr("Unslot") if is_slotted else tr("Slot")
+		btn.disabled = look_only
+		btn.custom_minimum_size = Vector2(56, 26)
+		btn.add_theme_font_size_override("font_size", 11)
+		var tip_pb: Dictionary = {
+			"title": "%s (%d/%d)" % [nm, chg, mchg],
+			"fact": tr("Phù Bảo · T%d · max 1 slotted") % tier,
+			"summary": tr("Locked while an event waits.") if look_only else (tr("Click to unslot Phù Bảo.") if is_slotted else tr("Click to equip Phù Bảo into Combat Pouch.")),
+		}
+		TooltipLayer.set_tip(btn, tip_pb)
+		btn.accessibility_name = "%s %s%s" % [btn.text, nm, (", " + tr("locked")) if look_only else ""]
+		btn.pressed.connect(func(): action_requested.emit("slot_talisman", [{"item_id": iid, "is_phu_bao": true, "unslot": is_slotted}]))
+		r.add_child(btn)
+		if look_only:
+			r.add_child(lock_badge(tip_pb))
+		if is_slotted:
+			var ib := Button.new()
+			ib.name = "InspectPhuBaoBtn_" + iid
+			ib.text = tr("Inspect")
+			ib.custom_minimum_size = Vector2(56, 26)
+			ib.add_theme_font_size_override("font_size", 11)
+			TooltipLayer.set_tip(ib, {"title": tr("Guard & Phù Bảo Inspector"), "summary": tr("Inspect charges, guard rules, and Blind-Fight Auto-Arm.")})
+			ib.pressed.connect(func(): set_guard_inspector_open(true, "phu_bao"))
+			r.add_child(ib)
+
+
+func _build_guard_inspector(pouch: Dictionary, parent: Control, look_only: bool) -> void:
+	var slotted_combat: Array = Array(pouch.get("slotted_combat", []))
+	var spb: Dictionary = Dictionary(pouch.get("slotted_phu_bao", {}))
+	var has_pb: bool = not spb.is_empty() and str(spb.get("item_id", "")) != ""
+	var wrap := VBoxContainer.new()
+	wrap.name = "GuardInspectorWrap"
+	wrap.add_theme_constant_override("separation", 6)
+	parent.add_child(wrap)
+	var toggle := Button.new()
+	toggle.name = "GuardInspectorToggle"
+	toggle.text = (tr("▾ Guard & Phù Bảo Inspector") if _guard_inspector_open else tr("▸ Guard & Phù Bảo Inspector"))
+	toggle.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	toggle.custom_minimum_size = Vector2(0, 32)
+	toggle.add_theme_font_size_override("font_size", 13)
+	toggle.add_theme_color_override("font_color", Illustrated.BONE)
+	for st in ["normal", "hover", "pressed", "focus"]:
+		toggle.add_theme_stylebox_override(st, Illustrated.box(Color("#231710") if st != "hover" else Color("#342216"), Illustrated.BRASS_DIM, 1, 6.0, 2))
+	TooltipLayer.set_tip(toggle, {
+		"title": tr("Guard & Phù Bảo Inspector"),
+		"summary": tr("Collapsible drawer for Owned / Per-Fight Cap, firing guard presets, custom 1–2 AND/OR predicates, Phù Bảo charge pips, and Blind-Fight Auto-Arm."),
+	})
+	toggle.pressed.connect(func(): set_guard_inspector_open(not _guard_inspector_open))
+	wrap.add_child(toggle)
+	if not _guard_inspector_open:
+		return
+	var panel := PanelContainer.new()
+	panel.name = "GuardInspectorPanel"
+	panel.add_theme_stylebox_override("panel", Illustrated.box(Illustrated.PAPER, Illustrated.BRASS, 1, 10.0, 3))
+	wrap.add_child(panel)
+	var pcol := VBoxContainer.new()
+	pcol.add_theme_constant_override("separation", 6)
+	panel.add_child(pcol)
+	if slotted_combat.is_empty() and not has_pb:
+		line(tr("Slot a Combat Talisman or Phù Bảo to configure its firing guard."), pcol)
+		return
+	# Resolve active inspected target.
+	var active_key: String = _inspected_talisman_key
+	var is_pb_target: bool = false
+	var target_entry: Dictionary = {}
+	if active_key == "phu_bao" and has_pb:
+		is_pb_target = true
+		target_entry = spb
+	else:
+		for raw_s in slotted_combat:
+			if raw_s is Dictionary and str((raw_s as Dictionary).get("template", "")) == active_key:
+				target_entry = raw_s as Dictionary
+				break
+		if target_entry.is_empty():
+			if has_pb:
+				is_pb_target = true
+				active_key = "phu_bao"
+				target_entry = spb
+			else:
+				target_entry = slotted_combat[0] as Dictionary
+				active_key = str(target_entry.get("template", ""))
+	# Selector pills for slotted targets.
+	var sel_row := HFlowContainer.new()
+	sel_row.name = "InspectorTargetRow"
+	sel_row.add_theme_constant_override("h_separation", 6)
+	sel_row.add_theme_constant_override("v_separation", 4)
+	pcol.add_child(sel_row)
+	for raw_s in slotted_combat:
+		if not (raw_s is Dictionary):
+			continue
+		var s: Dictionary = raw_s as Dictionary
+		var tk: String = str(s.get("template", ""))
+		var sb := Button.new()
+		sb.name = "InspectorSelect_" + tk
+		sb.text = str(s.get("name", tk))
+		sb.toggle_mode = true
+		sb.button_pressed = (not is_pb_target and active_key == tk)
+		sb.pressed.connect(func(): set_guard_inspector_open(true, tk))
+		sel_row.add_child(sb)
+	if has_pb:
+		var pb_sel := Button.new()
+		pb_sel.name = "InspectorSelect_phu_bao"
+		pb_sel.text = str(spb.get("name", "Phù Bảo"))
+		pb_sel.toggle_mode = true
+		pb_sel.button_pressed = is_pb_target
+		pb_sel.pressed.connect(func(): set_guard_inspector_open(true, "phu_bao"))
+		sel_row.add_child(pb_sel)
+	var fight_cap: int = maxi(1, int(pouch.get("fight_stock_cap", 3)))
+	var active_guard: Array = Array(target_entry.get("guard_spec", []))
+	var cap_lbl := Label.new()
+	cap_lbl.name = "InspectorOwnedCap"
+	if is_pb_target:
+		cap_lbl.text = tr("%s · Tier %d · Charges %d/%d") % [str(spb.get("name", "Phù Bảo")), int(spb.get("tier", 2)), int(spb.get("charges", 3)), maxi(1, int(spb.get("max_charges", 3)))]
+	else:
+		cap_lbl.text = tr("%s (T%d) · Owned %d / Per-Fight Cap %d") % [str(target_entry.get("name", active_key)), int(target_entry.get("tier", 0)), int(target_entry.get("owned_qty", 0)), fight_cap]
+	cap_lbl.theme_type_variation = &"HeadingLabel"
+	pcol.add_child(cap_lbl)
+	if is_pb_target:
+		var pips_row: HBoxContainer = ItemCardView.make_phu_bao_pips_row(int(spb.get("charges", 3)), maxi(1, int(spb.get("max_charges", 3))), false)
+		pips_row.name = "InspectorPhuBaoPips"
+		pcol.add_child(pips_row)
+		var pb_tier: int = int(spb.get("tier", 2))
+		var p_realm: int = int(pouch.get("realm_index", 0))
+		var gap: int = maxi(0, pb_tier - p_realm)
+		if gap >= 1:
+			var risk_box := PanelContainer.new()
+			risk_box.name = "PhuBaoRiskDisclosure"
+			risk_box.add_theme_stylebox_override("panel", Illustrated.box(Color("#F2E4C4"), Color("#B08D57"), 1, 6.0, 2))
+			var rl := Label.new()
+			var wu_s: float = float(spb.get("pb_windup_s", 1.5 if gap == 1 else 2.5))
+			var qi_pct: int = roundi(float(spb.get("qi_cost_share", 0.35 if gap == 1 else 0.60)) * 100.0)
+			rl.text = tr("Gap +%d seal: pb_windup %.1f s channel, %d%% Spiritual Power qi_cost; shortfall drains Blood-Essence HP (unrefunded on interrupt).") % [gap, wu_s, qi_pct]
+			rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			rl.add_theme_color_override("font_color", Color("#4A2F00"))
+			rl.add_theme_font_size_override("font_size", 12)
+			risk_box.add_child(rl)
+			pcol.add_child(risk_box)
+		if is_trivial_guard(active_guard):
+			var warn_box := PanelContainer.new()
+			warn_box.name = "PhuBaoGuardWarning"
+			warn_box.add_theme_stylebox_override("panel", Illustrated.box(Color("#F2E4C4"), Color("#C98A28"), 1, 6.0, 2))
+			var wl := Label.new()
+			wl.text = tr("⚠ Always-true guard: this Phù Bảo will fire immediately when armed (set a threshold guard to hold its charge).")
+			wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			wl.add_theme_color_override("font_color", Color("#6E4600"))
+			wl.add_theme_font_size_override("font_size", 12)
+			warn_box.add_child(wl)
+			warn_box.accessibility_name = wl.text
+			pcol.add_child(warn_box)
+		var blind_row := HBoxContainer.new()
+		blind_row.name = "BlindAutoArmRow"
+		blind_row.add_theme_constant_override("separation", 6)
+		var blind_chk := CheckButton.new()
+		blind_chk.name = "BlindAutoArmToggle"
+		blind_chk.text = tr("Blind-Fight Auto-Arm")
+		blind_chk.button_pressed = bool(spb.get("blind_auto_arm", true))
+		blind_chk.disabled = look_only
+		blind_chk.add_theme_color_override("font_color", Illustrated.BONE)
+		blind_chk.add_theme_color_override("font_pressed_color", Color("#F4E5C0"))
+		blind_chk.add_theme_color_override("font_hover_color", Color("#F4E5C0"))
+		blind_chk.add_theme_color_override("font_hover_pressed_color", Color("#F4E5C0"))
+		blind_chk.add_theme_color_override("font_disabled_color", Color(Illustrated.BONE, 0.55))
+		var btip: Dictionary = {"title": tr("Blind-Fight Auto-Arm"), "summary": tr("Locked while an event waits.") if look_only else BLIND_AUTO_ARM_HELPER}
+		TooltipLayer.set_tip(blind_chk, btip)
+		blind_chk.toggled.connect(func(on: bool): action_requested.emit("set_phu_bao_blind_auto_arm", [on]))
+		blind_row.add_child(blind_chk)
+		if look_only:
+			blind_row.add_child(lock_badge(btip))
+		pcol.add_child(blind_row)
+		var bhelp := Label.new()
+		bhelp.name = "BlindAutoArmHelper"
+		bhelp.text = BLIND_AUTO_ARM_HELPER
+		bhelp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		bhelp.add_theme_font_size_override("font_size", 12)
+		bhelp.add_theme_color_override("font_color", Color(Illustrated.INK, 0.80))
+		pcol.add_child(bhelp)
+	var cur_g := Label.new()
+	cur_g.name = "InspectorCurrentGuard"
+	cur_g.text = tr("Active Guard: %s") % format_guard_spec(active_guard)
+	cur_g.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cur_g.add_theme_color_override("font_color", Illustrated.INK)
+	pcol.add_child(cur_g)
+	# 6 canonical Guard Presets (including Low Power — Own Spiritual Power <= 50%).
+	var ph := Label.new()
+	ph.text = tr("GUARD PRESETS")
+	ph.theme_type_variation = &"RowLabel"
+	pcol.add_child(ph)
+	var prow := HFlowContainer.new()
+	prow.name = "GuardPresetRow"
+	prow.add_theme_constant_override("h_separation", 6)
+	prow.add_theme_constant_override("v_separation", 4)
+	pcol.add_child(prow)
+	for preset in GUARD_PRESETS:
+		var pid: String = str(preset.get("id", ""))
+		var plbl: String = str(preset.get("label", pid))
+		var pspec: Array = Array(preset.get("guard_spec", [])).duplicate(true)
+		var pb := Button.new()
+		pb.name = "GuardPreset_" + pid
+		pb.text = tr(plbl)
+		pb.disabled = look_only
+		pb.add_theme_font_size_override("font_size", 12)
+		var ptip: Dictionary = {"title": tr(plbl), "summary": tr("Locked while an event waits.") if look_only else tr("Apply this firing guard preset.")}
+		TooltipLayer.set_tip(pb, ptip)
+		pb.pressed.connect(func():
+			var payload: Dictionary = {"guard_spec": pspec}
+			if is_pb_target:
+				payload["is_phu_bao"] = true
+			else:
+				payload["template_id"] = active_key
+			action_requested.emit("set_talisman_guard", [payload]))
+		prow.add_child(pb)
+	# Custom 1–2 AND/OR Predicate Guard Editor.
+	var ch_lbl := Label.new()
+	ch_lbl.text = tr("CUSTOM GUARD (1–2 PREDICATES)")
+	ch_lbl.theme_type_variation = &"RowLabel"
+	pcol.add_child(ch_lbl)
+	var ed := VBoxContainer.new()
+	ed.name = "CustomGuardEditor"
+	ed.add_theme_constant_override("separation", 4)
+	pcol.add_child(ed)
+	if _custom_guard_preds.is_empty():
+		_custom_guard_preds = [{"read": "own.hp_share", "op": "<=", "value": 0.50}]
+	var p1_dict: Dictionary = _custom_guard_preds[0] as Dictionary
+	var p1_row := HBoxContainer.new()
+	p1_row.add_theme_constant_override("separation", 6)
+	ed.add_child(p1_row)
+	var r1 := OptionButton.new()
+	r1.name = "CustomGuardPred1Read"
+	r1.disabled = look_only
+	var r1_sel: int = 0
+	for i in GUARD_READ_OPTIONS.size():
+		r1.add_item(str(GUARD_READ_OPTIONS[i].get("label", "")))
+		if str(GUARD_READ_OPTIONS[i].get("read", "")) == str(p1_dict.get("read", "")):
+			r1_sel = i
+	r1.selected = r1_sel
+	p1_row.add_child(r1)
+	var op1 := OptionButton.new()
+	op1.name = "CustomGuardPred1Op"
+	op1.disabled = look_only
+	var ops := ["<=", "<", ">=", ">"]
+	for i in ops.size():
+		op1.add_item(ops[i])
+		if ops[i] == str(p1_dict.get("op", "<=")):
+			op1.selected = i
+	p1_row.add_child(op1)
+	var v1 := SpinBox.new()
+	v1.name = "CustomGuardPred1Val"
+	v1.min_value = 0
+	v1.max_value = 100
+	v1.step = 5
+	v1.editable = not look_only
+	var p1_is_pct: bool = bool(GUARD_READ_OPTIONS[r1_sel].get("is_pct", false))
+	v1.value = roundf(float(p1_dict.get("value", 0.5)) * (100.0 if p1_is_pct else 1.0))
+	p1_row.add_child(v1)
+	var comb_row := HBoxContainer.new()
+	comb_row.add_theme_constant_override("separation", 6)
+	ed.add_child(comb_row)
+	var comb_btn := Button.new()
+	comb_btn.name = "CustomGuardCombinator"
+	comb_btn.text = tr("Combinator: %s") % _custom_guard_combinator
+	comb_btn.disabled = look_only
+	comb_btn.pressed.connect(func():
+		_custom_guard_combinator = "OR" if _custom_guard_combinator == "AND" else "AND"
+		_rebuild_keep("formation"))
+	comb_row.add_child(comb_btn)
+	var has_p2: bool = _custom_guard_preds.size() >= 2
+	var p2_toggle := Button.new()
+	p2_toggle.name = "CustomGuardSecondToggle"
+	p2_toggle.text = tr("Remove 2nd condition") if has_p2 else tr("+ Add 2nd condition")
+	p2_toggle.disabled = look_only
+	p2_toggle.pressed.connect(func():
+		if _custom_guard_preds.size() >= 2:
+			_custom_guard_preds = [_custom_guard_preds[0]]
+		else:
+			_custom_guard_preds.append({"read": "fight.time", "op": ">=", "value": 10.0})
+		_rebuild_keep("formation"))
+	comb_row.add_child(p2_toggle)
+	var r2: OptionButton = null
+	var op2: OptionButton = null
+	var v2: SpinBox = null
+	if has_p2:
+		var p2_dict: Dictionary = _custom_guard_preds[1] as Dictionary
+		var p2_row := HBoxContainer.new()
+		p2_row.add_theme_constant_override("separation", 6)
+		ed.add_child(p2_row)
+		r2 = OptionButton.new()
+		r2.name = "CustomGuardPred2Read"
+		r2.disabled = look_only
+		var r2_sel: int = 3
+		for i in GUARD_READ_OPTIONS.size():
+			r2.add_item(str(GUARD_READ_OPTIONS[i].get("label", "")))
+			if str(GUARD_READ_OPTIONS[i].get("read", "")) == str(p2_dict.get("read", "")):
+				r2_sel = i
+		r2.selected = r2_sel
+		p2_row.add_child(r2)
+		op2 = OptionButton.new()
+		op2.name = "CustomGuardPred2Op"
+		op2.disabled = look_only
+		for i in ops.size():
+			op2.add_item(ops[i])
+			if ops[i] == str(p2_dict.get("op", ">=")):
+				op2.selected = i
+		p2_row.add_child(op2)
+		v2 = SpinBox.new()
+		v2.name = "CustomGuardPred2Val"
+		v2.min_value = 0
+		v2.max_value = 100
+		v2.step = 5
+		v2.editable = not look_only
+		var p2_is_pct: bool = bool(GUARD_READ_OPTIONS[r2_sel].get("is_pct", false))
+		v2.value = roundf(float(p2_dict.get("value", 10.0)) * (100.0 if p2_is_pct else 1.0))
+		p2_row.add_child(v2)
+	var apply_btn := Button.new()
+	apply_btn.name = "ApplyCustomGuardBtn"
+	apply_btn.text = tr("Apply Custom Guard")
+	apply_btn.disabled = look_only
+	apply_btn.theme_type_variation = &"CommitButton"
+	apply_btn.pressed.connect(func():
+		var built: Array = []
+		var k1: Dictionary = GUARD_READ_OPTIONS[clampi(r1.selected, 0, GUARD_READ_OPTIONS.size() - 1)]
+		var val1: float = float(v1.value) / (100.0 if bool(k1.get("is_pct", false)) else 1.0)
+		built.append({"read": str(k1.get("read", "own.hp_share")), "op": ops[clampi(op1.selected, 0, ops.size() - 1)], "value": val1})
+		if r2 != null and op2 != null and v2 != null:
+			var k2: Dictionary = GUARD_READ_OPTIONS[clampi(r2.selected, 0, GUARD_READ_OPTIONS.size() - 1)]
+			var val2: float = float(v2.value) / (100.0 if bool(k2.get("is_pct", false)) else 1.0)
+			built.append({"read": str(k2.get("read", "fight.time")), "op": ops[clampi(op2.selected, 0, ops.size() - 1)], "value": val2})
+		_custom_guard_preds = built.duplicate(true)
+		var payload: Dictionary = {"guard_spec": built, "combinator": _custom_guard_combinator}
+		if is_pb_target:
+			payload["is_phu_bao"] = true
+		else:
+			payload["template_id"] = active_key
+		action_requested.emit("set_talisman_guard", [payload]))
+	ed.add_child(apply_btn)
 
 
 func _level_words(cur: Dictionary) -> String:

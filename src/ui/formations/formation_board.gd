@@ -14,6 +14,12 @@ extends Control
 signal node_pressed(n: int)
 
 const GOLD := Color(0.87, 0.70, 0.40)
+const BRONZE := Color("#B08D57")
+const PB_BANNER := Color("#D8CFC0")
+const PB_CREST := Color("#9E9689")
+const PLATE_BG := Color(0.043, 0.051, 0.063, 0.90)
+const PLATE_EDGE := Color("#1E2227")
+const PLATE_TEXT := Color("#F4F1E8")
 const FEED := Color(0.47, 0.80, 1.0)
 const ADJ := Color(0.67, 0.59, 0.47)
 const BOARD := Color(0.04, 0.05, 0.09)
@@ -98,9 +104,14 @@ func show_view(v: Dictionary) -> void:
 		var empty := StyleBoxEmpty.new()
 		for st in ["normal", "hover", "pressed", "focus", "disabled"]:
 			b.add_theme_stylebox_override(st, empty)
+		var node_state_note: String = ""
+		if bool(nd.get("unarmed", false)):
+			node_state_note = "  ·  " + tr("unarmed (dimmed)")
+		elif bool(nd.get("exhausted", false)):
+			node_state_note = "  ·  " + tr("exhausted")
 		TooltipLayer.set_tip(b, {"title": tr("Node %d") % n + ("  ·  " + str(nd.art_name) if str(nd.get("art_name", "")) != "" else ""),
-			"fact": {"+": tr("benefit"), "-": tr("drawback"), "?": tr("condition")}.get(str(nd.polarity), ""),
-			"summary": str(nd.words) + ("" if bool(nd.open) else "  ·  " + tr("opens at level %d") % int(nd.unlock))})
+			"fact": {"+": tr("benefit"), "-": tr("drawback"), "?": tr("condition")}.get(str(nd.polarity), tr("talisman") if (bool(nd.get("is_talisman", false)) or bool(nd.get("is_phu_bao", false))) else ""),
+			"summary": str(nd.words) + node_state_note + ("" if bool(nd.open) else "  ·  " + tr("opens at level %d") % int(nd.unlock))})
 		add_child(b)
 		_buttons.append(b)
 	_layout()
@@ -261,19 +272,45 @@ func _draw() -> void:
 		var collar: float = clampf(_r * 0.15, 2.5, 4.0)
 		node_circles.append([c, _r + collar + 2.0])
 		var open: bool = bool(nd.open)
-		var pol: Color = POL.get(str(nd.polarity), GOLD)
-		draw_circle(c, _r + collar, Color(0.43, 0.32, 0.16, a) if open else Color(0.22, 0.2, 0.19, a))
-		draw_circle(c, _r, Color(0.06, 0.05, 0.08, a))
+		var is_pb: bool = bool(nd.get("is_phu_bao", false))
+		var is_tal: bool = is_pb or bool(nd.get("is_talisman", false))
+		var tal_empty: bool = is_tal and (bool(nd.get("unarmed", false)) or bool(nd.get("exhausted", false)))
+		var pol: Color = BRONZE if is_tal else POL.get(str(nd.polarity), GOLD)
+		var collar_col: Color = Color(BRONZE.r, BRONZE.g, BRONZE.b, (0.28 if tal_empty else 0.72) * a) if is_tal else (Color(0.43, 0.32, 0.16, a) if open else Color(0.22, 0.2, 0.19, a))
+		draw_circle(c, _r + collar, collar_col)
+		draw_circle(c, _r, Color(0.09, 0.08, 0.07, a) if tal_empty else Color(0.06, 0.05, 0.08, a))
 		if int(nd.n) == selected:
-			draw_arc(c, _r + collar + 2.5, 0.0, TAU, 40, Color(1.0, 0.86, 0.45, a), 2.5, true)
+			draw_arc(c, _r + collar + 2.5, 0.0, TAU, 40, Color(1.0, 0.86, 0.45, a), 2.8, true)
 		var tex: Texture2D = Illustrated.tex(str(nd.get("icon", ""))) if str(nd.get("icon", "")) != "" else null
-		if tex != null and open and draw_icons:
-			draw_circle_icon(self, tex, c, maxf(1.0, _r - 1.5), Color(1, 1, 1, a))
-		if open:
-			draw_arc(c, _r, 0.0, TAU, 40, Color(pol, a), 2.4 if _r < 24.0 else 2.8, true)
+		if open and draw_icons:
+			if tex != null:
+				draw_circle_icon(self, tex, c, maxf(1.0, _r - 1.5), Color(1, 1, 1, (0.35 if tal_empty else 1.0) * a))
+			elif is_pb:
+				# Interior-only monochrome imperial-seal banner + embossed crest (zero border protrusion, zero cinnabar)
+				var bw: float = maxf(8.0, _r * 0.88)
+				var bh: float = maxf(10.0, _r * 1.15)
+				var br := Rect2(c - Vector2(bw * 0.5, bh * 0.5), Vector2(bw, bh))
+				var pb_a: float = (0.38 if tal_empty else 0.92) * a
+				draw_rect(br, Color(PB_BANNER.r, PB_BANNER.g, PB_BANNER.b, pb_a))
+				draw_rect(br.grow(-2.0), Color(PB_CREST.r, PB_CREST.g, PB_CREST.b, pb_a), false, 1.5)
+				draw_circle(c, maxf(2.5, _r * 0.24), Color(PB_CREST.r, PB_CREST.g, PB_CREST.b, pb_a))
+		if open and not tal_empty:
+			draw_arc(c, _r, 0.0, TAU, 40, Color(pol, a), 2.6 if _r < 24.0 else 3.0, true)
 		else:
+			var dash_col: Color = Color(BRONZE.r, BRONZE.g, BRONZE.b, 0.48 * a) if tal_empty else Color(0.6, 0.56, 0.5, a)
 			for k in 12:
-				draw_arc(c, _r, TAU * k / 12.0, TAU * (k + 0.55) / 12.0, 4, Color(0.6, 0.56, 0.5, a), 2.0, true)
+				draw_arc(c, _r, TAU * k / 12.0, TAU * (k + 0.55) / 12.0, 4, dash_col, 2.2, true)
+		var badge_txt: String = str(nd.get("badge", ""))
+		if badge_txt != "" and open and draw_icons:
+			var bfs: int = 11
+			var bts: Vector2 = _font.get_string_size(badge_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, bfs)
+			var bpw: float = minf(_r * 1.45, bts.x + 5.0)
+			var bph: float = 14.0
+			var bpr := Rect2(Vector2(c.x + _r - bpw, c.y + _r - bph), Vector2(bpw, bph))
+			draw_rect(bpr, Color(PLATE_BG.r, PLATE_BG.g, PLATE_BG.b, PLATE_BG.a * a))
+			draw_rect(bpr, Color(PLATE_EDGE.r, PLATE_EDGE.g, PLATE_EDGE.b, a), false, 1.0)
+			var bty: float = bpr.position.y + (bph + _font.get_ascent(bfs) - _font.get_descent(bfs)) * 0.5
+			draw_string(_font, Vector2(bpr.position.x + 2.5, bty), badge_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, bfs, Color(PLATE_TEXT.r, PLATE_TEXT.g, PLATE_TEXT.b, (0.60 if tal_empty else 1.0) * a))
 		if str(nd.polarity) != "":   # a plain slot (the Plain Row) has no polarity badge
 			var pip_r: float = clampf(_r * 0.34, 6.5, 8.5)
 			var pip_fs: int = 12 if _r < 23.0 else 14
@@ -380,8 +417,13 @@ func _dashed(pts: PackedVector2Array, col: Color, w: float) -> void:
 
 
 func _node_words(nd: Dictionary) -> String:
-	return "%s %d, %s, %s%s" % [tr("Node"), int(nd.n), {"+": tr("benefit"), "-": tr("drawback"), "?": tr("condition")}.get(str(nd.polarity), ""),
-		str(nd.words), (", " + tr("holds %s") % str(nd.art_name)) if str(nd.get("art_name", "")) != "" else (", " + tr("empty") if bool(nd.open) else ", " + tr("opens at level %d") % int(nd.unlock))]
+	var extra: String = ""
+	if bool(nd.get("unarmed", false)):
+		extra = ", " + tr("unarmed")
+	elif bool(nd.get("exhausted", false)):
+		extra = ", " + tr("exhausted")
+	return "%s %d, %s, %s%s%s" % [tr("Node"), int(nd.n), {"+": tr("benefit"), "-": tr("drawback"), "?": tr("condition")}.get(str(nd.polarity), ""),
+		str(nd.words), (", " + tr("holds %s") % str(nd.art_name)) if str(nd.get("art_name", "")) != "" else (", " + tr("empty") if bool(nd.open) else ", " + tr("opens at level %d") % int(nd.unlock)), extra]
 
 
 # --- the figure vocabulary (crafting_diagrams.json "figure"; the same shapes as tools/design/render_diagram_draft_v2.py)

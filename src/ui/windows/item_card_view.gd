@@ -678,7 +678,92 @@ static func _make_flag_pill(label_text: String, tone: String, compact: bool) -> 
 			bg = Color("#17332C")
 			border = Color("#5AA88B")
 			fg = Color("#D2F5E7")
+		"reserved":
+			bg = Color("#3B1C14")
+			border = Color("#E0A040")
+			fg = Color("#FFE3B3")
+		"role":
+			bg = Color("#241911")
+			border = Illustrated.BRASS
+			fg = Color("#F5E2BC")
+		"known":
+			bg = Color("#2E2620")
+			border = Color("#8A7A63")
+			fg = Color("#CFC2AB")
 	return _make_pill(label_text.to_upper(), bg, border, fg, 11)
+
+
+## Shared Phù Bảo charge pips row (`● ● ○` + `2/3` numeral) strictly for detail panes (`InventoryWindow` Selected pane,
+## `CharacterWindow` CombatTab Guard & Phù Bảo Inspector, and tooltips) — NEVER used on 116×132 cards or 32–50 px Combat tiles.
+static func make_phu_bao_pips_row(charges: int, max_charges: int, compact: bool = false) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.name = "PhuBaoPipsRow"
+	row.add_theme_constant_override(&"separation", 4 if compact else 6)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var cap: int = maxi(1, max_charges)
+	var cur: int = clampi(charges, 0, cap)
+	var pips_parts: PackedStringArray = PackedStringArray()
+	for i in cap:
+		pips_parts.append("●" if i < cur else "○")
+	var pips_lbl := Label.new()
+	pips_lbl.name = "PhuBaoPipsGlyphs"
+	pips_lbl.text = " ".join(pips_parts)
+	pips_lbl.add_theme_font_size_override(&"font_size", 14 if compact else 16)
+	pips_lbl.add_theme_color_override(&"font_color", Illustrated.GILT if cur > 0 else CINNABAR_BAD)
+	pips_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(pips_lbl)
+	var num_lbl := Label.new()
+	num_lbl.name = "PhuBaoPipsCount"
+	num_lbl.text = "%d/%d" % [cur, cap]
+	num_lbl.theme_type_variation = &"RowLabel"
+	num_lbl.add_theme_font_size_override(&"font_size", 13 if compact else 15)
+	num_lbl.add_theme_color_override(&"font_color", Illustrated.INK if cur > 0 else CINNABAR_BAD)
+	num_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(num_lbl)
+	return row
+
+
+## Exact cross-screen talisman role badge (never prints "used automatically"; design/ux/talisman-screen.md §5.7).
+static func talisman_role_badge(it: Dictionary, pouch_view: Dictionary = {}) -> String:
+	var k: String = str(it.get("kind", ""))
+	if k == "talisman_pattern":
+		return "Talisman Pattern (Learn in Inventory)"
+	if bool(it.get("is_phu_bao", false)) or str(it.get("template", "")) == "phu_bao":
+		var spb: Dictionary = Dictionary(pouch_view.get("slotted_phu_bao", {}))
+		if not spb.is_empty() and str(spb.get("item_id", "")) == str(it.get("id", "")):
+			return "Slotted in Combat (Safety Latch)"
+		if bool(it.get("slotted_in_combat", false)):
+			return "Slotted in Combat (Safety Latch)"
+		return "Unslotted — Slot in Combat Tab"
+	var tpl: String = str(it.get("template", ""))
+	var cat: String = str(it.get("talisman_category", it.get("category", "")))
+	var dual: bool = bool(it.get("dual_use_combat", tpl == "than_hanh"))
+	if cat == "":
+		if tpl in ["hoa_cau", "kim_cuong", "thanh_tam"]:
+			cat = "slotted_combat"
+		elif tpl in ["liet_hoa_phu", "canh_kim_phu", "doc_sat_phu", "thiet_cot_phu", "huyen_thuan_phu"]:
+			cat = "fight_prep"
+		elif tpl == "pha_canh":
+			cat = "breakthrough"
+		elif tpl in ["than_hanh", "an_than", "suc_dia"]:
+			cat = "world_utility"
+	if cat == "fight_prep":
+		return "Fight Prep (Opt-In)"
+	if cat == "breakthrough":
+		return "Breakthrough (Toggle in Preview)"
+	if cat == "slotted_combat" or dual:
+		var slotted: bool = bool(it.get("slotted_in_combat", false))
+		if not slotted:
+			for raw_sc in Array(pouch_view.get("slotted_combat", [])):
+				if raw_sc is Dictionary and str((raw_sc as Dictionary).get("template", "")) == tpl:
+					slotted = true
+					break
+		if slotted:
+			return "Slotted in Combat"
+		if cat == "world_utility":
+			return "World Utility (Opt-In)"
+		return "Unslotted — Slot in Combat Tab"
+	return "World Utility (Opt-In)"
 
 
 ## Canonical Art Bible §7.6 top-left Bản Mệnh micro-badge plate (#0B0D10 85% alpha, 1 px #1E2227 border, #F4F1E8 text,

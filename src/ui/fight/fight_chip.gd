@@ -22,6 +22,9 @@ var polarity: String = "neutral"
 var short: String = ""
 ## Subtle border/background tint for fallback pills when there is no icon.
 var tint: Color = Color("#C9A25A")
+## Optional 0..1 progress fill (used for STATUS-row Phù Bảo `pb_windup` channel bar; < 0 disables).
+var progress: float = -1.0
+var progress_color: Color = Color("#C9A25A")
 
 var _base_px: int = 32
 
@@ -107,6 +110,12 @@ func _draw_fallback_pill(font: Font, r: Rect2) -> void:
 		right_reserve = pw + 8.0
 	var avail_w: float = maxf(10.0, size.x - x - right_reserve)
 	draw_string(font, Vector2(x, cy), _pill_label(), HORIZONTAL_ALIGNMENT_LEFT, avail_w, 12, PLATE_TEXT)
+	if progress >= 0.0:
+		var track := Rect2(Vector2(3.0, size.y - 4.0), Vector2(maxf(4.0, size.x - 6.0), 3.0))
+		draw_rect(track, Color(0.04, 0.05, 0.06, 0.85))
+		var fill_w: float = track.size.x * clampf(progress, 0.0, 1.0)
+		if fill_w > 0.5:
+			draw_rect(Rect2(track.position, Vector2(fill_w, track.size.y)), progress_color)
 
 
 func _draw_count_plate(font: Font, anchor_br: Vector2) -> void:

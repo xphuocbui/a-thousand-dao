@@ -20,9 +20,26 @@ signal settings_requested
 signal closed
 ## The player toggled between the combat formation diagram and classic combat art boxes.
 signal formation_diagram_toggled(shown: bool)
+## Player changed an Offense/Defense Fight Preparation talisman or Phù Bảo Safety Latch (`action`, `params`).
+signal fight_prep_changed(action: String, params: Variant)
+## Player confirmed Fight Preparation and wants to enter the fight.
+signal fight_prep_confirmed
 
 const SPEEDS := [1.0, 2.0, 4.0]
 const ICONS := "res://assets/icons/"
+const BLIND_BADGE_TEXT := "Blind · Prep OFF"
+const BLOOD_ESSENCE_COLOR := Color("#E88A78")
+const PB_WINDUP_FILL := Color("#C9A25A")
+const NON_FIRE_REASON_LABELS := {
+	"safety_latch_safe": "Safety Latch SAFE",
+	"blind_auto_arm_off": "Blind Auto-Arm OFF",
+	"readiness_timer": "Readiness timer not elapsed",
+	"guard_false": "Guard not met",
+	"curse_blocked": "Blocked by Curse (Silence / Charmed / Sleep)",
+	"no_qi_or_hp": "Insufficient Spiritual Power / Health for Blood-Essence",
+	"pb_interrupted": "Interrupted during windup",
+	"out_of_stock": "Stock exhausted",
+}
 const CALLOUT_BG := Color("#1A0F0A")
 const CALLOUT_BLOCKED_TEXT := Color("#E8D9B5")
 const CALLOUT_BLOCKED_BORDER := Color("#8A6D3B")
@@ -68,6 +85,13 @@ var _effect_icon_patterns: Array[String] = [
 ]
 
 var _situation := Label.new()
+var _blind_badge := PanelContainer.new()
+var _blind_badge_lbl := Label.new()
+var _trib_badge := PanelContainer.new()
+var _trib_badge_lbl := Label.new()
+var _inspect_badge := PanelContainer.new()
+var _inspect_badge_lbl := Label.new()
+var _inspect_mode: bool = false
 var _clock := Label.new()
 var _pulse := Label.new()
 var _playback_pill := PanelContainer.new()
@@ -76,6 +100,16 @@ var _diagram_toggle := Button.new()
 var _foe_realm := Label.new()
 var _cols := {}
 var _log := FightLogView.new()
+var _talismans_used_btn := Button.new()
+var _talismans_used_panel := PanelContainer.new()
+var _talismans_used_box := VBoxContainer.new()
+var _talismans_used_open: bool = true
+var _prep_overlay := PanelContainer.new()
+var _prep_ctx: Dictionary = {}
+var _prep_open: bool = false
+var _prep_offense_on: String = ""
+var _prep_defense_on: String = ""
+var _prep_pb_armed: bool = false
 var _filter_buttons: Dictionary = {}
 var _overlay := Control.new()
 var _board := TextureRect.new()
@@ -129,6 +163,57 @@ func _init() -> void:
 	head.add_theme_constant_override("separation", 12)
 	_situation.theme_type_variation = &"WoodHeading"
 	head.add_child(_situation)
+	# Compact <= 24-char Blind encounter header badge ("Blind · Prep OFF"; full notice in Combat Log).
+	var bb_sb := StyleBoxFlat.new()
+	bb_sb.bg_color = Color("#2C1810")
+	bb_sb.border_color = Color("#B08D57")
+	bb_sb.set_border_width_all(1)
+	bb_sb.set_corner_radius_all(4)
+	bb_sb.content_margin_left = 8
+	bb_sb.content_margin_right = 8
+	bb_sb.content_margin_top = 2
+	bb_sb.content_margin_bottom = 2
+	_blind_badge.name = "BlindBadge"
+	_blind_badge.add_theme_stylebox_override(&"panel", bb_sb)
+	_blind_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_blind_badge.visible = false
+	_blind_badge_lbl.name = "BlindBadgeLabel"
+	_blind_badge_lbl.text = BLIND_BADGE_TEXT
+	_blind_badge_lbl.add_theme_font_size_override("font_size", 12)
+	_blind_badge_lbl.add_theme_color_override("font_color", Color("#F4E5C0"))
+	_blind_badge.add_child(_blind_badge_lbl)
+	TooltipLayer.set_tip(_blind_badge, {
+		"title": tr("Blind Encounter — Prep OFF"),
+		"summary": tr("Fight Preparation talismans are skipped in Blind encounters. Phù Bảo follows your persistent Blind-Fight Auto-Arm setting."),
+	})
+	head.add_child(_blind_badge)
+	# Heavenly Tribulation wave & live Phù Bảo charge header badge.
+	var tb_sb := bb_sb.duplicate() as StyleBoxFlat
+	tb_sb.bg_color = Color("#1F1815")
+	tb_sb.border_color = Color("#D8CFC0")
+	_trib_badge.name = "TribulationWaveBadge"
+	_trib_badge.add_theme_stylebox_override(&"panel", tb_sb)
+	_trib_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_trib_badge.visible = false
+	_trib_badge_lbl.name = "TribulationWaveLabel"
+	_trib_badge_lbl.add_theme_font_size_override("font_size", 12)
+	_trib_badge_lbl.add_theme_color_override("font_color", Color("#F4F1E8"))
+	_trib_badge.add_child(_trib_badge_lbl)
+	head.add_child(_trib_badge)
+	# Gamepad R3 Inspect mode indicator.
+	var ib_sb := bb_sb.duplicate() as StyleBoxFlat
+	ib_sb.bg_color = Color("#1D2A38")
+	ib_sb.border_color = Color("#E8D9B5")
+	_inspect_badge.name = "InspectModeBadge"
+	_inspect_badge.add_theme_stylebox_override(&"panel", ib_sb)
+	_inspect_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_inspect_badge.visible = false
+	_inspect_badge_lbl.name = "InspectModeLabel"
+	_inspect_badge_lbl.text = tr("Inspect (R3)")
+	_inspect_badge_lbl.add_theme_font_size_override("font_size", 12)
+	_inspect_badge_lbl.add_theme_color_override("font_color", Color("#F4F1E8"))
+	_inspect_badge.add_child(_inspect_badge_lbl)
+	head.add_child(_inspect_badge)
 	for l in [_clock, _pulse]:
 		l.theme_type_variation = &"WoodLabel"
 		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -199,6 +284,36 @@ func _init() -> void:
 	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_log.line_activated.connect(_on_line_activated)
 	centre.add_child(_log)
+	# Post-Fight "Talismans Used" collapsible summary panel (visible once fight ends when talisman data exists).
+	_talismans_used_btn.name = "TalismansUsedBtn"
+	_talismans_used_btn.text = tr("▾ Talismans Used")
+	_talismans_used_btn.visible = false
+	_talismans_used_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_talismans_used_btn.add_theme_font_size_override("font_size", 13)
+	TooltipLayer.set_tip(_talismans_used_btn, {
+		"title": tr("Talismans Used"),
+		"summary": tr("Shows fired combat talismans, preserved units, Phù Bảo charges, Blood-Essence paid, and non-fire reasons."),
+	})
+	_talismans_used_btn.pressed.connect(func():
+		_talismans_used_open = not _talismans_used_open
+		_render_talismans_used())
+	centre.add_child(_talismans_used_btn)
+	_talismans_used_panel.name = "TalismansUsedPanel"
+	_talismans_used_panel.visible = false
+	var tu_sb := StyleBoxFlat.new()
+	tu_sb.bg_color = Color("#1A130E")
+	tu_sb.border_color = Color("#B08D57")
+	tu_sb.set_border_width_all(1)
+	tu_sb.set_corner_radius_all(4)
+	tu_sb.content_margin_left = 8
+	tu_sb.content_margin_right = 8
+	tu_sb.content_margin_top = 6
+	tu_sb.content_margin_bottom = 6
+	_talismans_used_panel.add_theme_stylebox_override(&"panel", tu_sb)
+	_talismans_used_box.name = "TalismansUsedList"
+	_talismans_used_box.add_theme_constant_override("separation", 3)
+	_talismans_used_panel.add_child(_talismans_used_box)
+	centre.add_child(_talismans_used_panel)
 	_cols["B"] = _column_shell(mid)
 	var bar: HBoxContainer = _strip_row(root)   # the playback controls on the same carved strip
 	bar.add_theme_constant_override("separation", 8)
@@ -243,6 +358,22 @@ func _init() -> void:
 	_overlay.draw.connect(_draw_overlay)
 	_overlay.resized.connect(_overlay.queue_redraw)
 	add_child(_overlay)
+	# Fight Preparation overlay (Foreseen / Ambush / Heavenly Tribulation; skipped in Blind encounters).
+	_prep_overlay.name = "FightPrepOverlay"
+	_prep_overlay.visible = false
+	_prep_overlay.set_anchors_preset(Control.PRESET_CENTER)
+	_prep_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	var psb := StyleBoxFlat.new()
+	psb.bg_color = Color("#1C130E", 0.98)
+	psb.border_color = Color("#C9A25A")
+	psb.set_border_width_all(2)
+	psb.set_corner_radius_all(6)
+	psb.content_margin_left = 18
+	psb.content_margin_right = 18
+	psb.content_margin_top = 14
+	psb.content_margin_bottom = 14
+	_prep_overlay.add_theme_stylebox_override(&"panel", psb)
+	add_child(_prep_overlay)
 
 
 ## Applies the Rosewood theme ([method RosewoodTheme.build]) and the board's wood texture ([param wood], a tiled
@@ -336,6 +467,14 @@ func open_fight(fight: Dictionary, situation: String) -> void:
 	_situation.text = situation
 	_foe_realm.text = "%s: %s" % [tr("Foe"), str(fight.b.realm)]
 	_foe_realm.add_theme_color_override("font_color", _side_colour("B"))
+	_blind_badge.visible = _is_blind_fight(situation)
+	_blind_badge_lbl.text = str(_cfg.get("talisman_tiles", {}).get("blind_badge_text", BLIND_BADGE_TEXT))
+	_update_tribulation_badge()
+	_inspect_mode = false
+	_inspect_badge.visible = false
+	_prep_open = false
+	_prep_overlay.visible = false
+	_talismans_used_open = true
 	for side in ["A", "B"]:
 		_build_column(side, fight.a if side == "A" else fight.b)
 	_t = 0.0
@@ -349,6 +488,259 @@ func open_fight(fight: Dictionary, situation: String) -> void:
 	_render()
 	visible = true
 	_play.grab_focus.call_deferred()
+
+
+## True when the current fight is a Blind encounter (skips Fight Prep; shows compact <=24-char header badge + full log notice).
+func _is_blind_fight(situation_override: String = "") -> bool:
+	var sit: String = (situation_override if situation_override != "" else _situation.text).strip_edges().to_lower()
+	return bool(_fight.get("blind", false)) or sit == "blind" or sit.contains("blind")
+
+
+## Updates the Heavenly Tribulation wave & live Phù Bảo charges header badge when present.
+func _update_tribulation_badge() -> void:
+	var wave: int = int(_fight.get("tribulation_wave", _fight.get("wave", 0)))
+	var wcnt: int = int(_fight.get("tribulation_wave_count", _fight.get("wave_count", 0)))
+	if wave <= 0 and wcnt <= 0:
+		_trib_badge.visible = false
+		return
+	var pb_a: Dictionary = _side_phu_bao(_fight.get("a", {}))
+	var pb_txt: String = ""
+	if not pb_a.is_empty():
+		var cur_c: int = _live_pb_charges("A", pb_a)
+		var max_c: int = maxi(1, int(pb_a.get("max_charges", 3)))
+		pb_txt = " · PB %d/%d" % [cur_c, max_c]
+	_trib_badge_lbl.text = tr("Wave %d/%d%s") % [maxi(1, wave), maxi(1, wcnt), pb_txt]
+	_trib_badge.visible = true
+
+
+## Opens the Fight Preparation modal overlay for Foreseen, Ambush, or Heavenly Tribulation encounters.
+## Automatically skipped in Blind encounters (emits `fight_prep_confirmed` immediately).
+## Explicitly allowed in-context during blocking events (not disabled by Look-only lock).
+func open_fight_prep(prep_ctx: Dictionary) -> void:
+	_prep_ctx = prep_ctx.duplicate(true)
+	var sit: String = str(prep_ctx.get("situation", "foreseen")).strip_edges().to_lower()
+	if sit == "blind":
+		_prep_open = false
+		_prep_overlay.visible = false
+		fight_prep_confirmed.emit()
+		return
+	var fp: Dictionary = Dictionary(prep_ctx.get("fight_prep", {}))
+	_prep_offense_on = str(Dictionary(fp.get("offense_prep", {})).get("template", ""))
+	_prep_defense_on = str(Dictionary(fp.get("defense_prep", {})).get("template", ""))
+	# Phù Bảo Safety Latch ALWAYS defaults to SAFE (false) unless explicitly armed for this encounter.
+	_prep_pb_armed = bool(fp.get("phu_bao_armed", false))
+	_rebuild_fight_prep_overlay()
+	_prep_open = true
+	_prep_overlay.visible = true
+	visible = true
+
+
+## Closes the Fight Preparation modal overlay.
+func close_fight_prep() -> void:
+	_prep_open = false
+	_prep_overlay.visible = false
+
+
+## True while the Fight Preparation overlay is visible.
+func is_fight_prep_open() -> bool:
+	return _prep_open
+
+
+## Toggles Gamepad R3 Inspect mode (pauses playback, focuses the first interactive loadout slot, announces politely).
+func toggle_inspect_mode() -> void:
+	_inspect_mode = not _inspect_mode
+	_inspect_badge.visible = _inspect_mode
+	if _inspect_mode:
+		_playing = false
+		var slots_a: Array = Array(_cols.get("A", {}).get("slots", []))
+		if not slots_a.is_empty() and slots_a[0] is Control:
+			(slots_a[0] as Control).grab_focus()
+		if DisplayServer.accessibility_should_increase_contrast() >= 0:
+			AccessibilityServer.update_set_live(get_accessibility_element(), AccessibilityServer.LIVE_POLITE)
+	_render()
+
+
+## True while Gamepad R3 Inspect mode is active.
+func is_inspect_mode() -> bool:
+	return _inspect_mode
+
+
+func _rebuild_fight_prep_overlay() -> void:
+	for c in _prep_overlay.get_children():
+		_prep_overlay.remove_child(c)
+		c.queue_free()
+	var col := VBoxContainer.new()
+	col.name = "FightPrepBody"
+	col.custom_minimum_size = Vector2(520, 0)
+	col.add_theme_constant_override("separation", 10)
+	_prep_overlay.add_child(col)
+	var title := Label.new()
+	title.name = "FightPrepTitle"
+	title.text = tr("Fight Preparation — %s") % str(_prep_ctx.get("situation", "Foreseen")).capitalize()
+	title.theme_type_variation = &"WoodHeading"
+	title.add_theme_color_override("font_color", Color("#F4E5C0"))
+	col.add_child(title)
+	var sub := Label.new()
+	sub.text = tr("All preparation talismans default OFF; Phù Bảo Safety Latch defaults SAFE. Allowed in-context.")
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sub.add_theme_font_size_override("font_size", 12)
+	sub.add_theme_color_override("font_color", Color("#D8CFC0"))
+	col.add_child(sub)
+	var held_prep: Array = Array(_prep_ctx.get("held_prep", []))
+	var has_shield: bool = bool(_prep_ctx.get("has_slotted_shield_ward", false))
+	# Offense Prep (max 1)
+	var off_h := Label.new()
+	off_h.text = tr("OFFENSE PREPARATION (MAX 1 · DEFAULT OFF)")
+	off_h.add_theme_font_size_override("font_size", 11)
+	off_h.add_theme_color_override("font_color", Color("#C9A25A"))
+	col.add_child(off_h)
+	var off_row := HFlowContainer.new()
+	off_row.name = "OffensePrepRow"
+	off_row.add_theme_constant_override("h_separation", 8)
+	col.add_child(off_row)
+	var off_count: int = 0
+	for raw_p in held_prep:
+		if not (raw_p is Dictionary):
+			continue
+		var p: Dictionary = raw_p as Dictionary
+		if str(p.get("category", "")) != "prep_offense":
+			continue
+		off_count += 1
+		var tmpl: String = str(p.get("template", ""))
+		var nm: String = str(p.get("name", tmpl))
+		var tier: int = int(p.get("tier", 0))
+		var qty: int = int(p.get("qty", 1))
+		var btn := Button.new()
+		btn.name = "OffensePrep_" + tmpl
+		btn.toggle_mode = true
+		btn.button_pressed = (_prep_offense_on == tmpl)
+		btn.text = "%s (T%d · ×%d): %s" % [nm, tier, qty, tr("ON") if btn.button_pressed else tr("OFF")]
+		TooltipLayer.set_tip(btn, {"title": nm, "fact": tr("Offense Prep · T%d · Owned ×%d") % [tier, qty], "summary": tr("Consumed at fight start if ON; defaults OFF.")})
+		btn.toggled.connect(func(on: bool):
+			_prep_offense_on = tmpl if on else ""
+			fight_prep_changed.emit("set_fight_prep_talisman", {"kind": "offense_prep", "template_id": tmpl if on else "", "tier": tier, "on": on})
+			_rebuild_fight_prep_overlay())
+		off_row.add_child(btn)
+	if off_count == 0:
+		var none_o := Label.new()
+		none_o.text = tr("None held")
+		none_o.add_theme_color_override("font_color", Color("#D8CFC0", 0.65))
+		off_row.add_child(none_o)
+	# Defense Prep (max 1) — `huyen_thuan_phu` disabled when `not has_slotted_shield_ward`
+	var def_h := Label.new()
+	def_h.text = tr("DEFENSE PREPARATION (MAX 1 · DEFAULT OFF)")
+	def_h.add_theme_font_size_override("font_size", 11)
+	def_h.add_theme_color_override("font_color", Color("#C9A25A"))
+	col.add_child(def_h)
+	var def_row := HFlowContainer.new()
+	def_row.name = "DefensePrepRow"
+	def_row.add_theme_constant_override("h_separation", 8)
+	col.add_child(def_row)
+	var def_count: int = 0
+	for raw_p in held_prep:
+		if not (raw_p is Dictionary):
+			continue
+		var p: Dictionary = raw_p as Dictionary
+		if str(p.get("category", "")) != "prep_defense":
+			continue
+		def_count += 1
+		var tmpl: String = str(p.get("template", ""))
+		var nm: String = str(p.get("name", tmpl))
+		var tier: int = int(p.get("tier", 0))
+		var qty: int = int(p.get("qty", 1))
+		var needs_shield: bool = (tmpl == "huyen_thuan_phu" and not has_shield)
+		var btn := Button.new()
+		btn.name = "DefensePrep_" + tmpl
+		btn.toggle_mode = true
+		btn.disabled = needs_shield
+		btn.button_pressed = (not needs_shield and _prep_defense_on == tmpl)
+		btn.text = "%s (T%d · ×%d): %s" % [nm, tier, qty, tr("UNAVAILABLE") if needs_shield else (tr("ON") if btn.button_pressed else tr("OFF"))]
+		var dtip: Dictionary = {
+			"title": nm,
+			"fact": tr("Defense Prep · T%d · Owned ×%d") % [tier, qty],
+			"summary": tr("Requires a slotted Shield Ward (no Shield Ward is currently slotted).") if needs_shield else tr("Consumed at fight start if ON; defaults OFF."),
+		}
+		TooltipLayer.set_tip(btn, dtip)
+		btn.accessibility_name = "%s%s" % [btn.text, (", " + tr("Requires a slotted Shield Ward")) if needs_shield else ""]
+		btn.toggled.connect(func(on: bool):
+			_prep_defense_on = tmpl if on else ""
+			fight_prep_changed.emit("set_fight_prep_talisman", {"kind": "defense_prep", "template_id": tmpl if on else "", "tier": tier, "on": on})
+			_rebuild_fight_prep_overlay())
+		def_row.add_child(btn)
+		if needs_shield:
+			var r_lbl := Label.new()
+			r_lbl.name = "HuyenThuanReason"
+			r_lbl.text = tr("Requires a slotted Shield Ward")
+			r_lbl.add_theme_font_size_override("font_size", 11)
+			r_lbl.add_theme_color_override("font_color", Color("#E88A78"))
+			def_row.add_child(r_lbl)
+	if def_count == 0:
+		var none_d := Label.new()
+		none_d.text = tr("None held")
+		none_d.add_theme_color_override("font_color", Color("#D8CFC0", 0.65))
+		def_row.add_child(none_d)
+	# Phù Bảo Safety Latch (`SAFE` default <-> `ARMED`)
+	var pb_h := Label.new()
+	pb_h.text = tr("PHÙ BẢO SAFETY LATCH (DEFAULT SAFE)")
+	pb_h.add_theme_font_size_override("font_size", 11)
+	pb_h.add_theme_color_override("font_color", Color("#C9A25A"))
+	col.add_child(pb_h)
+	var spb: Dictionary = Dictionary(_prep_ctx.get("slotted_phu_bao", {}))
+	var pb_ok: bool = not spb.is_empty() and int(spb.get("charges", 0)) > 0
+	var latch_row := HBoxContainer.new()
+	latch_row.add_theme_constant_override("separation", 10)
+	col.add_child(latch_row)
+	var latch := Button.new()
+	latch.name = "PhuBaoSafetyLatchBtn"
+	latch.toggle_mode = true
+	latch.disabled = not pb_ok
+	latch.button_pressed = pb_ok and _prep_pb_armed
+	latch.text = (tr("⚔ ARMED") if latch.button_pressed else tr("🛡 SAFE")) if pb_ok else tr("🛡 SAFE (NO PHÙ BẢO)")
+	latch.add_theme_font_size_override("font_size", 14)
+	latch.add_theme_color_override("font_color", Color("#F4E5C0") if latch.button_pressed else Color("#D8CFC0"))
+	var lsb := StyleBoxFlat.new()
+	lsb.bg_color = Color("#5C1E1A") if latch.button_pressed else Color("#1D2227")
+	lsb.border_color = Color("#E88A78") if latch.button_pressed else Color("#9E9689")
+	lsb.set_border_width_all(2)
+	lsb.set_corner_radius_all(4)
+	lsb.content_margin_left = 12
+	lsb.content_margin_right = 12
+	lsb.content_margin_top = 6
+	lsb.content_margin_bottom = 6
+	for st in [&"normal", &"hover", &"pressed", &"hover_pressed", &"focus", &"disabled"]:
+		latch.add_theme_stylebox_override(st, lsb)
+	var pb_gap: int = maxi(0, int(spb.get("tier", 0)) - int(_prep_ctx.get("realm_index", 0))) if pb_ok else 0
+	var pb_risk: String = tr("Gap +%d: pb_windup channel, Spiritual Power qi_cost, Blood-Essence HP shortfall risk (unrefunded on interrupt).") % pb_gap if pb_gap >= 1 else tr("SAFE prevents spending a Phù Bảo charge in this encounter; flip to ARMED to allow firing.")
+	TooltipLayer.set_tip(latch, {
+		"title": "%s (%d/%d)" % [str(spb.get("name", "Phù Bảo")), int(spb.get("charges", 0)), maxi(1, int(spb.get("max_charges", 3)))] if pb_ok else tr("Phù Bảo Safety Latch"),
+		"fact": tr("State: %s") % (tr("ARMED") if latch.button_pressed else tr("SAFE")),
+		"summary": pb_risk,
+	})
+	latch.toggled.connect(func(on: bool):
+		_prep_pb_armed = on
+		fight_prep_changed.emit("set_phu_bao_safety_latch", on)
+		_rebuild_fight_prep_overlay())
+	latch_row.add_child(latch)
+	var pb_desc := Label.new()
+	pb_desc.name = "PhuBaoLatchSummary"
+	pb_desc.text = ("%s · %d/%d · %s" % [str(spb.get("name", "Phù Bảo")), int(spb.get("charges", 0)), maxi(1, int(spb.get("max_charges", 3))), pb_risk]) if pb_ok else tr("No charged Phù Bảo slotted.")
+	pb_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pb_desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pb_desc.add_theme_font_size_override("font_size", 12)
+	pb_desc.add_theme_color_override("font_color", Color("#E88A78") if pb_gap >= 1 else Color("#D8CFC0"))
+	latch_row.add_child(pb_desc)
+	var footer := HBoxContainer.new()
+	footer.alignment = BoxContainer.ALIGNMENT_END
+	footer.add_theme_constant_override("separation", 8)
+	col.add_child(footer)
+	var go := Button.new()
+	go.name = "BeginFightBtn"
+	go.text = tr("Begin Fight")
+	go.theme_type_variation = &"CommitButton"
+	go.pressed.connect(func():
+		close_fight_prep()
+		fight_prep_confirmed.emit())
+	footer.add_child(go)
 
 
 ## True once playback has reached the end.
@@ -501,6 +893,11 @@ func _sync_diagram_toggle_ui() -> void:
 func _input(event: InputEvent) -> void:
 	if not visible or (modal_open_check.is_valid() and bool(modal_open_check.call())):
 		return
+	if event is InputEventJoypadButton and event.pressed and not event.echo:
+		if (event as InputEventJoypadButton).button_index == JOY_BUTTON_RIGHT_STICK:
+			toggle_inspect_mode()
+			get_viewport().set_input_as_handled()
+			return
 	if not (event is InputEventKey) or not event.pressed or event.echo:
 		return
 	match (event as InputEventKey).physical_keycode:
@@ -584,6 +981,8 @@ func _render() -> void:
 	else:
 		_result.text = ""
 	_back.visible = ended()
+	_update_tribulation_badge()
+	_render_talismans_used()
 	_overlay.queue_redraw()
 
 
@@ -615,11 +1014,39 @@ func _render_column(side: String) -> void:
 		debuffs.append(_stack_chip(side, el, st.debuff_totals[el], false))
 	_set_chips(col.debuffs, debuffs)
 	var status: Array = []
+	var pb_wu: Dictionary = _active_pb_windup(side)
+	if not pb_wu.is_empty():
+		var rem_s: float = maxf(0.0, (float(pb_wu.until_ms) - _t) / 1000.0)
+		var prog: float = float(pb_wu.progress)
+		var wu_lines: Array = [
+			tr("Spiritual Power paid: %s") % _amount(float(pb_wu.qi_paid)),
+			tr("Remaining channel: %.1f s") % rem_s,
+			tr("Interrupted on stun/down: costs are unrefunded and pb_ready_cd resets."),
+		]
+		if float(pb_wu.hp_blood) > 0.0:
+			wu_lines.insert(1, tr("Blood-Essence paid: −%s HP") % _amount(float(pb_wu.hp_blood)))
+		status.append({
+			"key": "pb_windup:" + side,
+			"icon": null,
+			"count": "%.1fs" % rem_s,
+			"polarity": "neutral",
+			"short": tr("PB Windup"),
+			"tint": PB_WINDUP_FILL,
+			"progress": prog,
+			"progress_color": PB_WINDUP_FILL,
+			"tip": {
+				"title": tr("Phù Bảo Channel (pb_windup)"),
+				"fact": "%.0f%% · %.1f s left" % [prog * 100.0, rem_s],
+				"summary": tr("Channeling a higher-tier Phù Bảo seal."),
+				"lines": wu_lines,
+			},
+		})
 	for sid in st.statuses:
 		status.append(_status_chip(sid, st.statuses[sid]))
 	for eid in st.effects:
 		status.append(_effect_chip(side, eid, int(st.effects[eid]), st.bank.get(eid, null)))
 	_set_chips(col.status, status)
+	_render_talisman_tiles(side, col, info)
 	col.down.text = tr("DOWN") if bool(st.down) else ""
 	if col.has("down_pill"):
 		(col.down_pill as Control).visible = bool(st.down)
@@ -838,6 +1265,8 @@ func _set_chips(flow: Control, items: Array) -> void:
 			chip.tint = CB_DEBUFF
 		else:
 			chip.tint = default_tint
+		chip.progress = float(x.get("progress", -1.0))
+		chip.progress_color = x.get("progress_color", PB_WINDUP_FILL)
 		chip.fit_size(px)
 		TooltipLayer.set_tip(chip, x.tip)
 		chip.queue_redraw()
@@ -897,6 +1326,19 @@ func _line(r: Dictionary) -> String:
 			return tr("{t}  {who} is down").format(slots)
 		"overload":
 			return tr("{t}  ⚠ {who}: {note}").format({"t": slots.t, "who": slots.who, "note": str(r.get("text", tr("Swarm Overload")))})
+		"pb_start":
+			var qi_p: float = float(v[0]) if v.size() > 0 else 0.0
+			var hp_b: float = float(v[1]) if v.size() > 1 else 0.0
+			var wu_until: float = float(v[2]) / 1000.0 if v.size() > 2 else 0.0
+			var hp_part: String = (", −%s Blood-Essence" % _amount(hp_b)) if hp_b > 0.0 else ""
+			return tr("{t}  {who} channels Phù Bảo (−{qi} linh lực{hp_part}, completes at {until}\u00a0s)").format({
+				"t": slots.t, "who": slots.who, "qi": _amount(qi_p), "hp_part": hp_part, "until": "%.1f" % wu_until})
+		"pb_interrupt":
+			var ready_s: float = float(v[0]) / 1000.0 if v.size() > 0 else 0.0
+			return tr("{t}  {who}'s Phù Bảo channel interrupted (costs unrefunded; ready at {ready}\u00a0s)").format({
+				"t": slots.t, "who": slots.who, "ready": "%.1f" % ready_s})
+		"talisman":
+			return tr("{t}  {who} triggers {art}").format(slots)
 		"pulse":
 			return tr("{t}  {who}: pulse").format(slots)
 	slots.kind = str(r.kind)
@@ -998,6 +1440,13 @@ func _render_log() -> void:
 	var full_colour: Color = Color.from_string(str(_cfg.get("log", {}).get("full_color", "#DCDEE6")), Color(0.86, 0.87, 0.9))
 	if ended():
 		lines.append({"id": "result", "text": _result_line(), "color": result_colour})
+	if _is_blind_fight():
+		lines.append({
+			"id": "blind_notice",
+			"text": tr("  Blind encounter: Fight Preparation talismans are OFF (Blind · Prep OFF). Phù Bảo follows your persistent Blind-Fight Auto-Arm setting."),
+			"color": Color("#6E4600"),
+			"bg": Color("#F2E4C4", 0.55),
+		})
 	var overload_colour: Color = Color("#84191B") if not _colourblind else CB_DEBUFF
 	var overload_idx: int = 0
 	for ov in FightLog.overload_rows(_fight):
@@ -1276,6 +1725,29 @@ func _draw_overlay() -> void:
 		var age: float = _t - float(r.t_ms)
 		var kind: String = str(r.kind)
 		var v: Array = Array(r.values)
+		if kind == "pb_start" and v.size() > 1 and float(v[1]) > 0.0:
+			var hp_blood: float = float(v[1])
+			var s_side: String = str(r.side)
+			if _cols.has(s_side) and _cols[s_side].has("hp"):
+				var bar_b: Control = _cols[s_side].hp
+				var rect_b: Rect2 = Rect2(bar_b.global_position - _overlay.global_position, bar_b.size)
+				var share_b: float = clampf(age / recent_ms, 0.0, 1.0)
+				var alpha_b: float = 1.0 if ended() else clampf(1.0 - maxf(0.0, share_b - 0.78) / 0.22, 0.0, 1.0)
+				if alpha_b > 0.02:
+					var b_txt: String = "-%s Blood-Essence" % HudReadouts.stones_text(hp_blood)
+					var bfs: int = 14
+					var btw: float = font.get_string_size(b_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, bfs).x
+					var bph: float = font.get_height(bfs) + 4.0
+					var bpw: float = btw + 16.0
+					var bpx: float = rect_b.position.x + (rect_b.size.x - bpw) * 0.5
+					var brise: float = 0.0 if (ended() or _effective_reduced_motion()) else share_b * 5.0
+					var btop: float = rect_b.position.y - 3.0 - brise - bph
+					var bplate := Rect2(Vector2(bpx, btop), Vector2(bpw, bph))
+					var bat := Vector2(bpx + 8.0, btop + (bph + font.get_ascent(bfs) - font.get_descent(bfs)) * 0.5)
+					_plate.bg_color = Color(CALLOUT_BG, 0.95 * alpha_b)
+					_plate.border_color = Color(BLOOD_ESSENCE_COLOR, 0.95 * alpha_b)
+					_overlay.draw_style_box(_plate, bplate)
+					draw_string_outline_on(font, bat, b_txt, bfs, Color(BLOOD_ESSENCE_COLOR, alpha_b))
 		if kind == "feed" and age <= link_ms:
 			var slots: Array = _cols[str(r.side)].slots
 			var i: int = int(v[0]) if v.size() > 0 else -1
@@ -1512,7 +1984,21 @@ func _build_column(side: String, info: Dictionary) -> void:
 	var wflow := _slot_row(pair1, tr("WARDS"), mirror, tr("Ward slots: up, down and broken states are not in the record yet."))
 	var wpx: int = int(_cfg.get("ward_px", 40))
 	var wards: Array = Array(info.get("wards", []))
-	if wards.is_empty():
+	var side_tals: Array = _side_talismans(info)
+	var side_pb: Dictionary = _side_phu_bao(info)
+	col.talisman_slots = {}
+	col.phu_bao_slot = null
+	var ward_tals: Array = []
+	var item_tals: Array = []
+	for raw_t in side_tals:
+		if not (raw_t is Dictionary):
+			continue
+		var td: Dictionary = raw_t as Dictionary
+		if str(td.get("template", td.get("id", ""))) == "kim_cuong":
+			ward_tals.append(td)
+		else:
+			item_tals.append(td)
+	if wards.is_empty() and ward_tals.is_empty():
 		var empty := FightSlot.new()
 		empty.set_px(wpx)
 		empty.frame = "empty"
@@ -1528,13 +2014,27 @@ func _build_column(side: String, info: Dictionary) -> void:
 				"%s %.1f\u00a0s · %s %.1f\u00a0s" % [tr("Cooldown"), float(w.cooldown), tr("up"), float(w.up)],
 				"%s %s · %s %s" % [tr("Shield"), HudReadouts.stones_text(float(w.shield)), tr("block"), HudReadouts.stones_text(float(w.block))]]})
 		wflow.add_child(ws)
-	var iflow := _slot_row(pair1, tr("ITEMS"), mirror, tr("Fight items are not in the game yet."))
-	for _i in int(_cfg.get("item_slots", 2)):
-		var it := FightSlot.new()
-		it.set_px(wpx)
-		it.frame = "empty"
-		TooltipLayer.set_tip(it, tr("Item slot: fight items are not in the game yet"))
-		iflow.add_child(it)
+	for wt in ward_tals:
+		var ts := _make_talisman_slot(wt, wpx, side)
+		wflow.add_child(ts)
+		col.talisman_slots[str(wt.get("template", wt.get("id", "")))] = ts
+	var iflow := _slot_row(pair1, tr("ITEMS"), mirror, tr("Combat talismans and Phù Bảo carried into this fight."))
+	if item_tals.is_empty() and side_pb.is_empty():
+		for _i in int(_cfg.get("item_slots", 2)):
+			var it := FightSlot.new()
+			it.set_px(wpx)
+			it.frame = "empty"
+			TooltipLayer.set_tip(it, tr("Item slot: no combat talismans slotted"))
+			iflow.add_child(it)
+	else:
+		for it_t in item_tals:
+			var ts2 := _make_talisman_slot(it_t, wpx, side)
+			iflow.add_child(ts2)
+			col.talisman_slots[str(it_t.get("template", it_t.get("id", "")))] = ts2
+		if not side_pb.is_empty():
+			var pbs := _make_phu_bao_slot(side_pb, wpx, side)
+			iflow.add_child(pbs)
+			col.phu_bao_slot = pbs
 	if mirror and pair1.get_child_count() >= 2:
 		pair1.move_child(pair1.get_child(1), 0)
 	# buffs, debuffs, status
@@ -2105,3 +2605,238 @@ func _button(parent: Control, text: String, tip: String, fn: Callable) -> Button
 	b.pressed.connect(fn)
 	parent.add_child(b)
 	return b
+
+
+# --- Talisman & Phù Bảo Combat Helpers --------------------------------------------------------------------------------
+
+## Returns combat talisman slots for [param side] ("A" or "B") keyed by template id (for tests).
+func talisman_slots(side: String) -> Dictionary:
+	return Dictionary(_cols.get(side, {}).get("talisman_slots", {}))
+
+
+## Returns the Phù Bảo FightSlot for [param side] ("A" or "B"), or null (for tests).
+func phu_bao_slot(side: String) -> FightSlot:
+	return _cols.get(side, {}).get("phu_bao_slot", null) as FightSlot
+
+
+## Returns the rendered lines of the Post-Fight "Talismans Used" panel (for tests).
+func talismans_used_lines() -> Array[String]:
+	var out: Array[String] = []
+	for c in _talismans_used_box.get_children():
+		if c is Label:
+			out.append((c as Label).text)
+	return out
+
+
+func _side_talismans(info: Dictionary) -> Array:
+	if info.get("talismans") is Array and not (info.get("talismans") as Array).is_empty():
+		return Array(info.get("talismans", []))
+	if info.get("slotted_combat") is Array:
+		return Array(info.get("slotted_combat", []))
+	return []
+
+
+func _side_phu_bao(info: Dictionary) -> Dictionary:
+	if info.get("phu_bao") is Dictionary and not (info.get("phu_bao") as Dictionary).is_empty():
+		return info.get("phu_bao") as Dictionary
+	if info.get("slotted_phu_bao") is Dictionary and not (info.get("slotted_phu_bao") as Dictionary).is_empty():
+		return info.get("slotted_phu_bao") as Dictionary
+	return {}
+
+
+func _make_talisman_slot(td: Dictionary, px: int, side: String) -> FightSlot:
+	var tmpl: String = str(td.get("template", td.get("id", "")))
+	var nm: String = str(td.get("name", _pretty(tmpl)))
+	var rem: int = int(td.get("remaining", td.get("uses", td.get("qty", 1))))
+	var s := FightSlot.new()
+	s.name = "TalismanSlot_%s_%s" % [side, tmpl]
+	s.set_px(px)
+	s.frame = "ward" if tmpl == "kim_cuong" else "art"
+	s.talisman_kind = tmpl if (tmpl == "kim_cuong" or tmpl == "than_hanh") else "talisman"
+	var icon_rel: String = str(td.get("icon", "items/item_talisman_%s.png" % _file_id(tmpl)))
+	s.icon = _icon(icon_rel)
+	if s.icon == null:
+		s.icon = _icon("items/item_talisman.png")
+	var el: String = str(td.get("element", "")).to_lower()
+	var el_hex: String = str(_cfg.get("element_colors", {}).get(el, ""))
+	if el_hex != "":
+		s.element_hue = Color.from_string(el_hex, Color.TRANSPARENT)
+	s.corner_numeral = "×%d" % maxi(0, rem)
+	s.exhausted = rem <= 0
+	s.accessibility_name = "%s, %d remaining" % [nm, maxi(0, rem)]
+	TooltipLayer.set_tip(s, {
+		"title": "%s (T%d)" % [nm, int(td.get("tier", 0))],
+		"fact": tr("Remaining: ×%d · Combat Talisman") % maxi(0, rem),
+		"summary": str(td.get("summary", tr("Fires automatically when its guard is met and cooldown is ready."))),
+	})
+	return s
+
+
+func _make_phu_bao_slot(pb: Dictionary, px: int, side: String) -> FightSlot:
+	var nm: String = str(pb.get("name", tr("Talisman Treasure")))
+	var chg: int = int(pb.get("charges", pb.get("run_pb_charges", 3)))
+	var max_chg: int = maxi(1, int(pb.get("max_charges", 3)))
+	var armed: bool = bool(pb.get("armed", true))
+	var gap: int = int(pb.get("gap", maxi(0, int(pb.get("tier", 0)) - int(pb.get("owner_realm", 0)))))
+	var s := FightSlot.new()
+	s.name = "PhuBaoFightSlot_%s" % side
+	s.set_px(px)
+	s.frame = "art"
+	s.talisman_kind = "phu_bao"
+	# 11 px tabular numeral ONLY on combat tile — NO `● ● ○` pips!
+	s.corner_numeral = "%d/%d" % [maxi(0, chg), max_chg]
+	s.unarmed = not armed
+	s.exhausted = chg <= 0
+	var risk_line: String = tr("Gap +%d: pb_windup channel, Spiritual Power qi_cost, and Blood-Essence HP shortfall (unrefunded on interrupt).") % gap if gap >= 1 else tr("Same-tier seal: instant activation when guard is met and ARMED.")
+	var state_str: String = tr("Exhausted (0/%d)") % max_chg if chg <= 0 else (tr("ARMED (%d/%d)") % [chg, max_chg] if armed else tr("SAFE / Unarmed (%d/%d)") % [chg, max_chg])
+	s.accessibility_name = "%s, %s. %s" % [nm, state_str, risk_line]
+	TooltipLayer.set_tip(s, {
+		"title": "%s · %d/%d" % [nm, maxi(0, chg), max_chg],
+		"fact": state_str,
+		"summary": risk_line,
+	})
+	return s
+
+
+func _live_pb_charges(side: String, pb: Dictionary) -> int:
+	var start_c: int = int(pb.get("start_charges", pb.get("charges", pb.get("run_pb_charges", 3))))
+	var spent: int = 0
+	for r in Array(_state.get("log", [])):
+		if str(r.get("side", "")) != side:
+			continue
+		var k: String = str(r.get("kind", ""))
+		var aid: String = str(r.get("art", "")).to_lower()
+		if (k == "talisman" or k == "art") and (aid == "phu_bao" or aid.begins_with("pb:")):
+			spent += 1
+	return maxi(0, start_c - spent)
+
+
+func _active_pb_windup(side: String) -> Dictionary:
+	var latest: Dictionary = {}
+	for r in Array(_state.get("log", [])):
+		if str(r.get("side", "")) != side:
+			continue
+		var k: String = str(r.get("kind", ""))
+		if k == "pb_start":
+			var v: Array = Array(r.get("values", []))
+			var t0: float = float(r.get("t_ms", 0.0))
+			var until_ms: float = float(v[2]) if v.size() > 2 else t0 + 1500.0
+			latest = {
+				"start_ms": t0,
+				"until_ms": until_ms,
+				"qi_paid": float(v[0]) if v.size() > 0 else 0.0,
+				"hp_blood": float(v[1]) if v.size() > 1 else 0.0,
+			}
+		elif k == "pb_interrupt" or ((k == "talisman" or k == "art") and str(r.get("art", "")).to_lower().begins_with("pb")):
+			latest = {}
+	if latest.is_empty():
+		return {}
+	var start_ms: float = float(latest.start_ms)
+	var until_ms: float = float(latest.until_ms)
+	if _t < start_ms or _t >= until_ms:
+		return {}
+	var dur: float = maxf(1.0, until_ms - start_ms)
+	latest["progress"] = clampf((_t - start_ms) / dur, 0.0, 1.0)
+	return latest
+
+
+func _render_talisman_tiles(side: String, col: Dictionary, info: Dictionary) -> void:
+	var tslots: Dictionary = Dictionary(col.get("talisman_slots", {}))
+	if not tslots.is_empty():
+		var run_rem: Dictionary = Dictionary(info.get("run_remaining", {}))
+		var fired_counts: Dictionary = {}
+		for r in Array(_state.get("log", [])):
+			if str(r.get("side", "")) == side and str(r.get("kind", "")) == "talisman":
+				var aid: String = str(r.get("art", ""))
+				fired_counts[aid] = int(fired_counts.get(aid, 0)) + 1
+		for raw_t in _side_talismans(info):
+			if not (raw_t is Dictionary):
+				continue
+			var td: Dictionary = raw_t as Dictionary
+			var tmpl: String = str(td.get("template", td.get("id", "")))
+			var slot: FightSlot = tslots.get(tmpl, null) as FightSlot
+			if slot == null:
+				continue
+			var base_rem: int = int(run_rem.get(tmpl, td.get("remaining", td.get("uses", td.get("qty", 1)))))
+			var live_rem: int = maxi(0, base_rem - int(fired_counts.get(tmpl, 0)))
+			slot.corner_numeral = "×%d" % live_rem
+			slot.exhausted = live_rem <= 0
+			slot.queue_redraw()
+	var pb_slot: FightSlot = col.get("phu_bao_slot", null) as FightSlot
+	var side_pb: Dictionary = _side_phu_bao(info)
+	if pb_slot != null and not side_pb.is_empty():
+		var live_c: int = _live_pb_charges(side, side_pb)
+		var max_c: int = maxi(1, int(side_pb.get("max_charges", 3)))
+		pb_slot.corner_numeral = "%d/%d" % [live_c, max_c]
+		pb_slot.exhausted = live_c <= 0
+		pb_slot.unarmed = not bool(side_pb.get("armed", true))
+		pb_slot.queue_redraw()
+
+
+func _render_talismans_used() -> void:
+	var raw_usages: Variant = _fight.get("talisman_usages", [])
+	var usages: Array = []
+	if raw_usages is Array:
+		usages = raw_usages as Array
+	elif raw_usages is Dictionary and (raw_usages as Dictionary).get("A") is Array:
+		usages = Array((raw_usages as Dictionary).get("A", []))
+	var raw_reasons: Variant = _fight.get("talisman_non_fire_reasons", [])
+	var reasons_list: Array = []
+	if raw_reasons is Array:
+		for x in raw_reasons as Array:
+			reasons_list.append(str(x))
+	elif raw_reasons is Dictionary:
+		var rd: Dictionary = raw_reasons as Dictionary
+		if rd.has("A") and rd["A"] is Array:
+			for x in rd["A"] as Array:
+				reasons_list.append(str(x))
+		else:
+			for rk in rd.keys():
+				var code: String = str(rd[rk])
+				var nice: String = str(NON_FIRE_REASON_LABELS.get(code, code))
+				reasons_list.append("%s — %s" % [_pretty(str(rk)), tr(nice)])
+	var raw_pb_used: Variant = _fight.get("phu_bao_charges_used", 0)
+	var pb_used: int = int((raw_pb_used as Dictionary).get("A", 0)) if raw_pb_used is Dictionary else int(raw_pb_used)
+	var raw_blood: Variant = _fight.get("blood_essence_hp_paid", 0.0)
+	var blood_paid: float = float((raw_blood as Dictionary).get("A", 0.0)) if raw_blood is Dictionary else float(raw_blood)
+	var pb_a: Dictionary = _side_phu_bao(_fight.get("a", {}))
+	var has_data: bool = (not usages.is_empty()) or (not reasons_list.is_empty()) or pb_used > 0 or blood_paid > 0.0 or not pb_a.is_empty()
+	if not ended() or not has_data:
+		_talismans_used_btn.visible = false
+		_talismans_used_panel.visible = false
+		return
+	_talismans_used_btn.visible = true
+	_talismans_used_btn.text = tr("▾ Talismans Used") if _talismans_used_open else tr("▸ Talismans Used")
+	_talismans_used_panel.visible = _talismans_used_open
+	if not _talismans_used_open:
+		return
+	for c in _talismans_used_box.get_children():
+		_talismans_used_box.remove_child(c)
+		c.queue_free()
+	var add_row := func(text: String, col: Color = Color("#F4F1E8")) -> void:
+		var l := Label.new()
+		l.text = text
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.add_theme_font_size_override("font_size", 12)
+		l.add_theme_color_override("font_color", col)
+		_talismans_used_box.add_child(l)
+	for raw_u in usages:
+		if not (raw_u is Dictionary):
+			continue
+		var u: Dictionary = raw_u as Dictionary
+		var nm: String = str(u.get("name", _pretty(str(u.get("template", "talisman")))))
+		var fired: int = int(u.get("fired", u.get("count", 1)))
+		var kept: int = int(u.get("preserved", u.get("kept", 0)))
+		var keep_part: String = (tr(" · %d preserved (p_keep)") % kept) if kept > 0 else ""
+		add_row.call("• %s: fired ×%d%s" % [nm, fired, keep_part], Color("#F4E5C0"))
+	if not pb_a.is_empty() or pb_used > 0:
+		var max_c: int = maxi(1, int(pb_a.get("max_charges", 3)))
+		var before_c: int = int(pb_a.get("start_charges", pb_a.get("charges", max_c)))
+		var after_c: int = maxi(0, before_c - pb_used)
+		add_row.call(tr("• Phù Bảo charges: %d/%d → %d/%d") % [before_c, max_c, after_c, max_c], Color("#D8CFC0"))
+		if after_c <= 0 and pb_used > 0:
+			add_row.call(tr("⚠ Phù Bảo burned to ash (0/%d charges remaining).") % max_c, BLOOD_ESSENCE_COLOR)
+	if blood_paid > 0.0:
+		add_row.call(tr("• Blood-Essence paid: %s HP") % HudReadouts.stones_text(blood_paid), BLOOD_ESSENCE_COLOR)
+	for r_line in reasons_list:
+		add_row.call("• %s" % tr(str(r_line)), Color("#D8CFC0", 0.85))
