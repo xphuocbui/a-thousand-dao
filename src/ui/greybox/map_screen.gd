@@ -114,7 +114,8 @@ var _z7_modal_holder: CenterContainer = null          # Z7 Natal / Tame decision
 var _z7_modal_opener: Control = null
 var _codex_store: CodexStore = null      # profile-level Thiên Thư store (user://codex.json in play, "" in test runs)
 var _achievement_store: AchievementStore = null  # profile-level Thành Tựu store (user://achievements.json in play, "" in test runs)
-var _achievements: Achievements = null   # achievement evaluator backed by _achievement_store
+var _toast_stack := ToastStack.new()     # bottom-centre HUD toast stack above Z4 (hud.md:263, 731, 747)
+var _season_earned_achievements: Array[Dictionary] = []   # echoed in Season Summary "This season" (hud.md:733)
 var _pending_bt_args: Array = []         # breakthrough args forwarded into TribulationScreen confirmation
 var _return_to_tribulation: bool = false # Watch Fight returns focus to TribulationScreen on close
 var _tree_queue: Array = []              # the plan's marks still to open (one tree_allocate job each)
@@ -221,7 +222,6 @@ func _ready() -> void:
 	var seed_v: int = int(_arg_value("--seed", str(_greybox().get("seed", 7))))
 	_codex_store = CodexStore.new(_codex_path())
 	_achievement_store = AchievementStore.new(_achievements_path())
-	_achievements = Achievements.new(gd, _achievement_store)
 	_drain_profile_notices()
 	_job_kind = "new_game"
 	_world_start_msec = Time.get_ticks_msec()
@@ -357,6 +357,7 @@ func _show_profile_notice_alert(notices: Array[String]) -> void:
 	var title := Label.new()
 	title.name = "ProfileNoticeTitle"
 	title.text = tr("Profile data notice")
+	title.add_theme_font_size_override(&"font_size", 18)
 	title.add_theme_color_override("font_color", Color(0.98, 0.84, 0.45, 1.0))
 	vbox.add_child(title)
 	var msg := Label.new()
@@ -364,6 +365,7 @@ func _show_profile_notice_alert(notices: Array[String]) -> void:
 	msg.text = "\n\n".join(notices)
 	msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	msg.custom_minimum_size = Vector2(600, 0)
+	msg.add_theme_color_override("font_color", Color("#F4EAD0"))
 	msg.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
 	vbox.add_child(msg)
 	var btn_row := HBoxContainer.new()
@@ -372,20 +374,25 @@ func _show_profile_notice_alert(notices: Array[String]) -> void:
 	var dismiss := Button.new()
 	dismiss.name = "DismissProfileNotice"
 	dismiss.text = tr("Dismiss")
-	dismiss.pressed.connect(func():
-		if _profile_notice_panel != null and is_instance_valid(_profile_notice_panel):
-			var p: PanelContainer = _profile_notice_panel
-			_profile_notice_panel = null
-			p.visible = false
-			if p.is_inside_tree():
-				p.queue_free()
-			else:
-				if p.get_parent() != null:
-					p.get_parent().remove_child(p)
-				p.call_deferred(&"free"))
+	TooltipLayer.set_tip(dismiss, tr("Dismiss this profile notice (Esc)"))
+	dismiss.pressed.connect(_dismiss_profile_notice)
 	btn_row.add_child(dismiss)
 	add_child(panel)
 	_profile_notice_panel = panel
+
+
+## Closes the persistent startup quarantine/path alert panel (triggered only by explicit Dismiss or Esc).
+func _dismiss_profile_notice() -> void:
+	if _profile_notice_panel != null and is_instance_valid(_profile_notice_panel):
+		var p: PanelContainer = _profile_notice_panel
+		_profile_notice_panel = null
+		p.visible = false
+		if p.is_inside_tree():
+			p.queue_free()
+		else:
+			if p.get_parent() != null:
+				p.get_parent().remove_child(p)
+			p.call_deferred(&"free")
 
 
 ## Applies the scaling rule (UiScale) to the window: a smaller window gives less room, never smaller text, and the
@@ -557,12 +564,29 @@ func _shot_and_quit(path: String) -> void:
 		if rw != null:
 			rw.show_view(_relationships_fixture(), "", false)
 		await _frames(4)
-	if _args.has("--codex-fixture"):   # AC-CK-19: 10-book ink-wash CodexWindow display fixture
-		_open_window("codex", "secrets", "", _end_turn)
+	var codex_fix_val: String = _arg_value("--codex-fixture", "")
+	if _args.has("--codex-fixture") or codex_fix_val != "":   # AC-CK-19 / AC-AC-20: 11-scroll ink-wash CodexWindow fixture
+		var fx_book: String = codex_fix_val if codex_fix_val != "" else "secrets"
+		_open_window("codex", fx_book, "", _end_turn)
 		await _frames(2)
 		var cw: CodexWindow = _win.window("codex") as CodexWindow
 		if cw != null:
-			cw.show_view(_codex_fixture(), "secrets", false)
+			cw.show_view(_codex_fixture(fx_book), fx_book, false)
+			_win.sync_title()
+		await _frames(4)
+	if _args.has("--toast-fixture"):   # AC-AC-20: bottom-centre HUD ToastStack (3-capped stack above Z4)
+		_toast_stack.clear_all()
+		_toast_stack.set_deferred_mode(false)
+		for b in _achievement_toast_fixture():
+			_toast_stack.push_achievement(b)
+		_toast_stack.tick(0.25)
+		_layout_bottom_toolbar()
+		await _frames(4)
+	if _args.has("--quarantine-fixture"):   # AC-SL-25b: startup quarantine notice banner
+		if _profile_notice_panel == null or not is_instance_valid(_profile_notice_panel):
+			_show_profile_notice_alert([
+				"Achievements file was unreadable; started with an empty Achievements record and saved a backup at user://achievements.json.corrupt.1733000000.bak.",
+			])
 		await _frames(4)
 	if _args.has("--succession-fixture"):   # AC-CK-18: Continue-mode SuccessionScreen display fixture
 		_open_full_fixture("succession", _succession_fixture())
@@ -600,7 +624,25 @@ func _shot_and_quit(path: String) -> void:
 					await _frames(2)
 					var cw2: CodexWindow = _win.window("codex") as CodexWindow
 					if cw2 != null:
-						cw2.show_view(_codex_fixture(), "secrets", false)
+						cw2.show_view(_codex_fixture("secrets"), "secrets", false)
+				"achievements_codex":
+					_open_window("codex", "achievements", "", _end_turn)
+					await _frames(2)
+					var cw_ach: CodexWindow = _win.window("codex") as CodexWindow
+					if cw_ach != null:
+						cw_ach.show_view(_codex_fixture("achievements"), "achievements", false)
+						_win.sync_title()
+				"achievements_toast":
+					_toast_stack.clear_all()
+					_toast_stack.set_deferred_mode(false)
+					for b in _achievement_toast_fixture():
+						_toast_stack.push_achievement(b)
+					_toast_stack.tick(0.25)
+					_layout_bottom_toolbar()
+				"achievements_quarantine":
+					_show_profile_notice_alert([
+						"Achievements file was unreadable; started with an empty Achievements record and saved a backup at user://achievements.json.corrupt.1733000000.bak.",
+					])
 				"codex_succession":
 					_open_full_fixture("succession", _succession_fixture())
 					_succession_screen.select_heir("h_kd")
@@ -1165,7 +1207,7 @@ func _achievements_path() -> String:
 func _new_game(seed_v: int) -> Dictionary:
 	var llm := LlmService.new(gd)
 	llm.enabled = false
-	var s := GameSession.new(gd, llm, null, _codex_store)
+	var s := GameSession.new(gd, llm, null, _codex_store, _achievement_store)
 	var grid := ContinentGrid.from_continent(gd)
 	# Test runs (--demo, --shot-and-quit, or --world-cache) reuse the world generated for this seed and these data
 	# files: generated once, saved to user://, loaded after (about 35 s saved a launch). --fresh-world regenerates.
@@ -1176,7 +1218,15 @@ func _new_game(seed_v: int) -> Dictionary:
 			var loaded: Dictionary = s.load_dict((parsed as Dictionary).save)
 			if bool(loaded.get("ok", false)):
 				print("World loaded from the test cache %s" % cache)
-				return {"session": s, "result": {"ok": true, "lines": Array((parsed as Dictionary).get("lines", []))}, "grid": grid}
+				return {
+					"session": s,
+					"result": {
+						"ok": true,
+						"lines": Array((parsed as Dictionary).get("lines", [])),
+						"newly_earned_achievements": Array(loaded.get("newly_earned_achievements", [])),
+					},
+					"grid": grid,
+				}
 	var r: Dictionary = s.new_game(seed_v, {"mode": "roll", "name": "Vô Danh", "gender": "male", "origin": "tan_tu"})
 	if cache != "" and bool(r.get("ok", true)):
 		var f := FileAccess.open(cache, FileAccess.WRITE)
@@ -1191,7 +1241,7 @@ func _new_game(seed_v: int) -> Dictionary:
 func _new_game_with_spec(seed_v: int, spec: Dictionary) -> Dictionary:
 	var llm := LlmService.new(gd)
 	llm.enabled = false
-	var s := GameSession.new(gd, llm, null, _codex_store)
+	var s := GameSession.new(gd, llm, null, _codex_store, _achievement_store)
 	var clean: Dictionary = spec.duplicate(true)
 	if not clean.has("gender"):
 		clean["gender"] = "male"
@@ -1272,7 +1322,10 @@ func _on_world_ready(out: Dictionary) -> void:
 	_loading.visible = false
 	_refresh()
 	_end_turn.grab_focus()
-	_centre_summary(tr("A new life"), Array(out.result.get("lines", [])))
+	_season_earned_achievements.clear()
+	consume_newly_earned_achievements(Dictionary(out.get("result", {})))
+	var init_lines: Array = _append_season_achievement_echo(Array(out.result.get("lines", [])))
+	_centre_summary(tr("A new life"), init_lines)
 	var shot: String = _arg_value("--shot-and-quit", "")
 	if shot != "":
 		_shot_and_quit.call_deferred(shot)
@@ -1573,6 +1626,15 @@ func _build_layout() -> void:
 	_mode_legend.add_theme_stylebox_override(&"panel", legend_sb)
 	add_child(_mode_legend)
 
+	# Bottom-centre HUD ToastStack anchored above Z4 (hud.md:263, 731, 747; AC-AC-20).
+	_toast_stack.anchor_left = 0.0
+	_toast_stack.anchor_right = 0.0
+	_toast_stack.anchor_top = 1.0
+	_toast_stack.anchor_bottom = 1.0
+	_toast_stack.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_toast_stack.z_index = 45
+	add_child(_toast_stack)
+
 	# Z5 the season turn (carved rosewood & brass corner trim, sleek focus dropdown, bevelled cinnabar seal button)
 	_z5.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	_z5.offset_right = -16
@@ -1816,7 +1878,9 @@ func _build_layout() -> void:
 	_full.back_requested.connect(_close_full)
 	_full.action_requested.connect(_on_window_action)
 	_full.open_requested.connect(_on_full_open)
+	_full.visibility_changed.connect(_sync_toast_deferral)
 	add_child(_fight)   # configured in _ready once ui_hud.json is loaded
+	_fight.visibility_changed.connect(_sync_toast_deferral)
 	_fight.fight_prep_changed.connect(_on_fight_prep_changed)
 	_fight.closed.connect(func():
 		if _return_to_tribulation:
@@ -2821,6 +2885,7 @@ func _on_interact_done(result: Dictionary) -> void:
 		_win.refresh()
 	_win.show_reply(lines)
 	_refresh()
+	consume_newly_earned_achievements(result)
 	if _needs_succession():
 		_open_full("succession")
 		return
@@ -2838,6 +2903,7 @@ func _on_talk_done(result: Dictionary) -> void:
 	_win.refresh()
 	_win.show_reply(Array(result.get("lines", [])))
 	_refresh()
+	consume_newly_earned_achievements(result)
 
 
 func _people_lines(place_id: String) -> Array:
@@ -2986,14 +3052,15 @@ func _on_turn_done(result: Dictionary) -> void:
 	turn.after_turn(result, _here_id())
 	_rebuild_places()
 	_refresh()
-	_check_achievements()
+	consume_newly_earned_achievements(result)
 	if _needs_succession():
 		_open_full("succession")
 		return
-	var lines: Array = Array(result.get("lines", []))
+	var lines: Array = Array(result.get("lines", [])).duplicate()
 	if turn.fallback_note != "":
 		lines.append("")
 		lines.append(turn.fallback_note)
+	lines = _append_season_achievement_echo(lines)
 	_centre_summary(tr("The season ends"), lines)
 	if bool(result.get("ok", false)) and not _is_ended_playthrough():
 		_maybe_periodic_autosave()
@@ -3128,11 +3195,11 @@ func _on_choice_done(result: Dictionary) -> void:
 	turn.window_open = false
 	_rebuild_places()
 	_refresh()
-	_check_achievements()
+	consume_newly_earned_achievements(result)
 	if _needs_succession():
 		_open_full("succession")
 		return
-	var lines: Array = Array(result.get("lines", []))
+	var lines: Array = Array(result.get("lines", [])).duplicate()
 	if session.has_pending_mercy():
 		var mview: Dictionary = GameQuery.pending_event(session)
 		var check_line: String = ""
@@ -3156,6 +3223,7 @@ func _on_choice_done(result: Dictionary) -> void:
 		)
 		_refresh_turn_button()
 		return
+	lines = _append_season_achievement_echo(lines)
 	_centre_summary(tr("Outcome"), lines)
 
 
@@ -3172,11 +3240,12 @@ func _on_mercy_done(result: Dictionary) -> void:
 	_rebuild_places()
 	_refresh()
 	_win.refresh()
-	_check_achievements()
+	consume_newly_earned_achievements(result)
 	if _needs_succession():
 		_open_full("succession")
 		return
-	_centre_summary(tr("Outcome"), Array(result.get("lines", [])))
+	var m_lines: Array = _append_season_achievement_echo(Array(result.get("lines", [])))
+	_centre_summary(tr("Outcome"), m_lines)
 
 
 func _open_sheet() -> void:
@@ -3877,8 +3946,10 @@ func _on_window_action_done(result: Dictionary) -> void:
 	if done_action in ["auction_bid", "auction_pass"] and _auction_screen != null and is_instance_valid(_auction_screen) and _full.visible and _full.current() == _auction_screen:
 		_auction_screen.on_step_result(done_action, result)
 		_full.sync_title()
-	_check_achievements()
-	var lines: Array = Array(result.get("lines", []))
+	if done_action in ["succeed_heir", "succeed_rebirth"] and bool(result.get("ok", false)):
+		_season_earned_achievements.clear()
+	consume_newly_earned_achievements(result)
+	var lines: Array = Array(result.get("lines", [])).duplicate()
 	_win.show_reply(lines)
 	_full.show_reply(lines)
 	if not bool(result.get("ok", false)) and _beasts_win != null and _win.visible and _win.current() == _beasts_win:
@@ -3914,11 +3985,13 @@ func _on_window_action_done(result: Dictionary) -> void:
 		_close_full()
 		_rebuild_places()
 		_refresh()
+		lines = _append_season_achievement_echo(lines)
 		_centre_summary(tr("A new life"), lines)
 		return
 	if done_action == "end_playthrough" and bool(result.get("ok", false)):
 		_close_full()
 		_refresh()
+		lines = _append_season_achievement_echo(lines)
 		_centre_summary(tr("This playthrough has ended"), lines)
 		return
 	var ended: bool = events.any(func(e): return e is Dictionary and str(e.get("kind", "")) == "life_ended")
@@ -3926,6 +3999,7 @@ func _on_window_action_done(result: Dictionary) -> void:
 		_open_full("succession")
 		return
 	if (done_action == "breakthrough" and bool(result.get("ok", false))) or ended:
+		lines = _append_season_achievement_echo(lines)
 		_centre_summary(tr("This life has ended") if ended else tr("Breakthrough"), lines)
 	elif session.has_pending_event() or session.has_pending_mercy():
 		_show_event()
@@ -4139,6 +4213,17 @@ func _layout_bottom_toolbar() -> void:
 		_mode_legend.offset_right = leg_x + leg_w
 		_mode_legend.offset_bottom = _z4.offset_top - 6.0
 		_mode_legend.offset_top = _mode_legend.offset_bottom - leg_h
+	if _toast_stack != null:
+		var is_compact_hud: bool = vw < float(Array(_cfg.get("compact_below", [1600, 900]))[0])
+		_toast_stack.compact = is_compact_hud
+		var tw: float = _toast_stack.card_width()
+		var tx: float = left_x + (z4_w - tw) * 0.5
+		tx = clampf(tx, maxf(16.0, min_x), maxf(16.0, minf(vw - tw - 16.0, max_x - tw)))
+		var tb: float = (_mode_legend.offset_top - 8.0) if (_mode_legend != null and _mode_legend.visible) else (_z4.offset_top - 10.0)
+		_toast_stack.offset_left = tx
+		_toast_stack.offset_right = tx + tw
+		_toast_stack.offset_bottom = tb
+		_toast_stack.offset_top = tb
 	_sync_map_blocked_rects()
 
 
@@ -4466,6 +4551,8 @@ func _apply_accessibility(reduced_motion: bool, colourblind: bool) -> void:
 	if _mat_picker != null and is_instance_valid(_mat_picker):
 		_mat_picker.set("reduced_motion", reduced_motion)
 		_mat_picker.set("colourblind", colourblind)
+	if _toast_stack != null:
+		_toast_stack.reduced_motion_override = reduced_motion
 	if _active_map_mode == "goods" and session != null:
 		_set_province_mode("goods")
 	_map.queue_redraw()
@@ -4495,6 +4582,7 @@ func _open_menu(page: String, opener: Control, settings_only: bool = false) -> v
 
 func _on_menu_visibility() -> void:
 	_menu_dim.visible = _menu.visible
+	_sync_toast_deferral()
 
 
 func _on_menu_wiki() -> void:
@@ -4963,17 +5051,59 @@ func _reap_shutdown_jobs(wait_all: bool = false) -> void:
 	_shutdown_jobs = keep
 
 
-func _check_achievements() -> void:
-	if _achievements == null or session == null or _busy():
+## Consumes `newly_earned_achievements` from an ADR-0006 BackgroundCall action or lifecycle return,
+## pushing each badge into the bottom-centre [ToastStack] and recording it for the Season Summary
+## "This season" echo (hud.md:263, 731, 733, 747; AC-AC-20). Zero main-thread Achievements.check().
+func consume_newly_earned_achievements(payload: Dictionary) -> Array[Dictionary]:
+	var added: Array[Dictionary] = []
+	var raw: Variant = payload.get("newly_earned_achievements", [])
+	if not (raw is Array) or (raw as Array).is_empty():
+		return added
+	var seen_season: Dictionary = {}
+	for existing in _season_earned_achievements:
+		var eid: String = str(existing.get("id", ""))
+		if eid != "":
+			seen_season[eid] = true
+	for item in (raw as Array):
+		if not (item is Dictionary):
+			continue
+		var badge: Dictionary = (item as Dictionary).duplicate(true)
+		var bid: String = str(badge.get("id", ""))
+		added.append(badge)
+		if _toast_stack != null:
+			_toast_stack.push_achievement(badge)
+		if bid == "" or not seen_season.has(bid):
+			if bid != "":
+				seen_season[bid] = true
+			_season_earned_achievements.append(badge)
+	return added
+
+
+## Appends every newly earned achievement from the current season under "This season" in [param lines]
+## and drains the pending season echo buffer (preserves all unlocks when > 3 pop simultaneously).
+func _append_season_achievement_echo(lines: Array) -> Array:
+	var out: Array = lines.duplicate()
+	if _season_earned_achievements.is_empty():
+		return out
+	if not out.is_empty():
+		out.append("")
+	out.append(tr("This season — Achievements earned:"))
+	for b in _season_earned_achievements:
+		var bname: String = str(b.get("name", b.get("id", "")))
+		var bdesc: String = str(b.get("desc", "")).strip_edges()
+		out.append("• %s — %s" % [bname, bdesc] if bdesc != "" else "• %s" % bname)
+	_season_earned_achievements.clear()
+	return out
+
+
+## Pauses bottom-centre toasts during FightScreen, TribulationScreen, or GameMenu and flushes FIFO on close (hud.md:747).
+func _sync_toast_deferral() -> void:
+	if _toast_stack == null:
 		return
-	var fresh: Array = _achievements.check(session)
-	if not fresh.is_empty():
-		var names: PackedStringArray = PackedStringArray()
-		for a in fresh:
-			if a is Dictionary:
-				names.append(str((a as Dictionary).get("name", (a as Dictionary).get("id", ""))))
-		if not names.is_empty():
-			_toast_or_note(tr("Achievement earned: %s") % ", ".join(names))
+	var in_fight: bool = _fight != null and _fight.visible
+	var in_trib: bool = _full != null and _full.visible and _full.current() == _tribulation_screen
+	var in_menu: bool = _menu != null and _menu.visible
+	_toast_stack.set_deferred_mode(in_fight or in_trib or in_menu)
 
 
 func _on_load_requested(slot: String) -> void:
@@ -4992,10 +5122,15 @@ func _load_game(slot: String) -> Dictionary:
 		return {"ok": false, "lines": [tr("Cannot read this file.")]}
 	var llm := LlmService.new(gd)
 	llm.enabled = false
-	var s := GameSession.new(gd, llm, null, _codex_store)
+	var s := GameSession.new(gd, llm, null, _codex_store, _achievement_store)
 	var r: Dictionary = s.load_dict(d)
-	return {"ok": bool(r.get("ok", false)), "lines": Array(r.get("lines", [])), "session": s if bool(r.get("ok", false)) else null,
-		"frontend": d.get("frontend", null)}
+	return {
+		"ok": bool(r.get("ok", false)),
+		"lines": Array(r.get("lines", [])),
+		"newly_earned_achievements": Array(r.get("newly_earned_achievements", [])),
+		"session": s if bool(r.get("ok", false)) else null,
+		"frontend": d.get("frontend", null),
+	}
 
 
 func _on_load_done(out: Dictionary) -> void:
@@ -5007,6 +5142,7 @@ func _on_load_done(out: Dictionary) -> void:
 	turn = TurnController.new(session)
 	_shutdown_session_async(old)
 	_seen_player = ""   # no baseline after a load: no change shows until the next End turn (hud.md Resource box)
+	_season_earned_achievements.clear()
 	_autosave_seasons_since = 0
 	CharacterWindow.configure_talent_tiers(GameQuery.talent_tier_map(session))
 	_restore_frontend_block(_world_key(), out.get("frontend", null))   # ADR-0007 typed per-field restore
@@ -5019,21 +5155,25 @@ func _on_load_done(out: Dictionary) -> void:
 	_menu.close_menu()
 	_rebuild_places()
 	_refresh()
+	consume_newly_earned_achievements(out)
 	if _needs_succession():
 		_open_full("succession")
 		return
 	if _is_ended_playthrough():
 		var ended_lines: Array = [tr("This life has ended — viewing chronicle and world in read-only mode. Open Game Menu for New Game or Load Game.")]
 		ended_lines.append_array(Array(out.get("lines", [])))
+		ended_lines = _append_season_achievement_echo(ended_lines)
 		_centre_summary(tr("This life has ended"), ended_lines)
 		return
 	var gate_now: Dictionary = turn.gate()
 	if str(gate_now.get("blocker", "")) == "perk_pick":
 		var perk_lines: Array = [tr("Choose a Destiny Perk before continuing.")]
 		perk_lines.append_array(Array(out.get("lines", [])))
+		perk_lines = _append_season_achievement_echo(perk_lines)
 		_centre_summary(tr("Destiny Perk waiting"), perk_lines)
 		return
-	_centre_summary(tr("Game loaded"), Array(out.get("lines", [])))
+	var loaded_lines: Array = _append_season_achievement_echo(Array(out.get("lines", [])))
+	_centre_summary(tr("Game loaded"), loaded_lines)
 
 
 func _on_new_game_requested(spec: Dictionary) -> void:
@@ -5055,6 +5195,7 @@ func _on_start_new_game_done(out: Dictionary) -> void:
 	turn = TurnController.new(session)
 	_shutdown_session_async(old)
 	_seen_player = ""
+	_season_earned_achievements.clear()
 	_clear_frontend_life_flags()
 	_autosave_seasons_since = 0
 	CharacterWindow.configure_talent_tiers(GameQuery.talent_tier_map(session))
@@ -5067,7 +5208,10 @@ func _on_start_new_game_done(out: Dictionary) -> void:
 	_menu.close_menu()
 	_rebuild_places()
 	_refresh()
-	_centre_summary(tr("A new life"), Array(out.get("result", {}).get("lines", [])))
+	var ng_res: Dictionary = Dictionary(out.get("result", {}))
+	consume_newly_earned_achievements(ng_res)
+	var ng_lines: Array = _append_season_achievement_echo(Array(ng_res.get("lines", [])))
+	_centre_summary(tr("A new life"), ng_lines)
 
 
 func _on_quit_requested(save_first: bool) -> void:
@@ -5182,7 +5326,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_on_escape(owner_ctl)
 			get_viewport().set_input_as_handled()
 		return
-	if key == KEY_V and _person_open() and not (owner_ctl is LineEdit or owner_ctl is TextEdit):
+	if key == KEY_V and _person_open() and not _RefiningWindow.is_text_input_active(owner_ctl):
 		(_win.current() as CharacterWindow).jump_to_verbs()
 		get_viewport().set_input_as_handled()
 		return
@@ -5191,7 +5335,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_try_end_turn()
 			get_viewport().set_input_as_handled()
 	elif key in [KEY_EQUAL, KEY_KP_ADD, KEY_MINUS, KEY_KP_SUBTRACT, KEY_0, KEY_KP_0]:
-		if not (owner_ctl is LineEdit or owner_ctl is TextEdit):   # + and − step about the centre, 0 the fit (hud.md)
+		if not _RefiningWindow.is_text_input_active(owner_ctl):   # + and − step about the centre, 0 the fit (hud.md)
 			var zstep: float = float(_greybox().get("map_zoom", {}).get("zoom_step", 1.25))
 			if key == KEY_0 or key == KEY_KP_0:
 				_map.zoom_fit()
@@ -5201,7 +5345,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif key == KEY_ESCAPE:
 		_on_escape(owner_ctl)
 		get_viewport().set_input_as_handled()
-	elif key == KEY_P and not (owner_ctl is LineEdit or owner_ctl is TextEdit) and _letter_hotkeys():
+	elif key == KEY_P and not _RefiningWindow.is_text_input_active(owner_ctl) and _letter_hotkeys():
 		_toggle_places(_places_button)
 		get_viewport().set_input_as_handled()
 	elif not _RefiningWindow.is_text_input_active(owner_ctl) and not (event as InputEventKey).alt_pressed and not (event as InputEventKey).ctrl_pressed and _letter_hotkeys() and _window_for_key(key) != "":
@@ -5235,10 +5379,13 @@ func _on_escape(owner_ctl: Control) -> void:
 	var card: bool = _centre.visible and _centre.showing_event
 	var mp_open: bool = _mat_picker != null and _mat_picker.visible
 	var z7_open: bool = _z7_modal_holder != null and _z7_modal_holder.visible
-	match EscRouter.pick({"modal_open": _comparison.visible or mp_open or z7_open, "focus": focus, "tooltip_open": _tips.is_open(),
+	var notice_open: bool = _profile_notice_panel != null and is_instance_valid(_profile_notice_panel) and _profile_notice_panel.visible
+	match EscRouter.pick({"modal_open": _comparison.visible or mp_open or z7_open or notice_open, "focus": focus, "tooltip_open": _tips.is_open(),
 			"z7_open": _centre.visible, "card_blocking": card, "panel_open": _panel.visible or _people_list.visible or _win.visible, "places_open": _places.visible}):
 		"modal":
-			if z7_open:
+			if notice_open:
+				_dismiss_profile_notice()
+			elif z7_open:
 				_close_z7_companion_modals()
 			elif mp_open:
 				_mat_picker.call("handle_escape")
@@ -5377,10 +5524,12 @@ func _free_unparented_member_nodes() -> void:
 				(dnode as Node).free()
 	for n in [
 		_map, _loading, _loading_label, _alerts, _z1, _z1_boxes, _strip, _cartouche, _season_icon,
-		_alert_row, _z3, _z4, _z5, _mode_legend, _stones, _box_life, _box_cult, _box_power,
+		_alert_row, _z3, _z4, _z5, _mode_legend, _toast_stack, _stones, _box_life, _box_cult, _box_power,
 		_box_renown, _box_sect, _season, _focus, _zoom_button, _comparison, _end_turn, _turn_note,
 		_sheet_button, _portrait, _panel, _province, _fight, _people_list, _places, _win, _menu,
-		_full, _dao_do_screen, _tribulation_screen, _succession_screen, _menu_dim, _borders_button,
+		_full, _dao_do_screen, _tribulation_screen, _succession_screen, _refining_screen, _talisman_screen,
+		_sealing_strip, _sealing_label, _sealing_bar, _sealing_stop_btn, _sealing_step_btn,
+		_sealing_inspect_btn, _sealing_cancel_btn, _mat_picker, _menu_dim, _borders_button,
 		_outliner, _tips, _centre, _dim,
 	]:
 		if n != null and is_instance_valid(n) and (n as Node).get_parent() == null:
@@ -6315,7 +6464,8 @@ func _tribulation_result_fixture() -> Dictionary:
 	}
 
 
-func _codex_fixture() -> Dictionary:
+func _codex_fixture(active_book_id: String = "secrets") -> Dictionary:
+	var ach_fx: Dictionary = _achievements_fixture()
 	var books := [
 		{"id": "recipes", "name": "Đan & Khí Phương (Recipes)", "effect": "Known recipes appear in the craft list from day one; materials, skill and odds stay unchanged.", "seen": 2, "known": 4, "total": 6},
 		{"id": "variants", "name": "Biến Dị Linh Căn (Variant Roots)", "effect": "Seen: description. Known: formation conditions.", "seen": 2, "known": 1, "total": 3},
@@ -6327,6 +6477,16 @@ func _codex_fixture() -> Dictionary:
 		{"id": "beasts", "name": "Linh Thú (Spirit Beasts)", "effect": "Kinds and taming traits.", "seen": 1, "known": 1, "total": 2},
 		{"id": "herbs", "name": "Linh Thảo (Herbs)", "effect": "Elements, ages and uses.", "seen": 1, "known": 5, "total": 6},
 		{"id": "lives", "name": "Ký Lục Kiếp Trước (Lives)", "effect": "Epitaph, chronicle summary, realm, age and cause of death of every life.", "seen": 0, "known": 2, "total": 2},
+		{
+			"id": "achievements",
+			"name_key": "ui.codex.book.achievements",
+			"name": "Achievements (Thành Tựu)",
+			"effect": "",
+			"counts_for_karma": false,
+			"has_known_tier": false,
+			"earned": int(ach_fx.get("earned_count", 0)),
+			"total": int(ach_fx.get("total", 0)),
+		},
 	]
 	var by_book := {
 		"secrets": {
@@ -6371,13 +6531,101 @@ func _codex_fixture() -> Dictionary:
 		},
 	}
 	return {
-		"active_book": "secrets",
+		"active_book": active_book_id,
 		"books": books,
 		"by_book": by_book,
+		"achievements": ach_fx,
 		"total_entries": 38,
 		"lives_count": 2,
 		"notice": "",
 	}
+
+
+func _achievements_fixture() -> Dictionary:
+	var earned_records := {
+		"truc_co": {"life": "Lâm Phong", "year": 1218, "age": 34},
+		"thieu_nien_truc_co": {"life": "Lâm Phong", "year": 1218, "age": 34},
+		"ket_dan": {"life": "Trần Hạo", "year": 1345, "age": 92},
+		"dan_su": {"life": "Lâm Phong", "year": 1264, "age": 80},
+		"ngu_thu": {"life": "Lâm Phong", "year": 1225, "age": 41},
+		"tan_tu_ket_dan": {"life": "Trần Hạo", "year": 1345, "age": 92},
+		"khai_mo_dao_an": {"life": "Trần Hạo", "year": 1360, "age": 107},
+	}
+	var fx_store := AchievementStore.new("")
+	for aid in earned_records.keys():
+		fx_store.earn(aid, earned_records[aid])
+	fx_store.meta["hoa_than_root_tiers"] = [1, 3]
+	var fx_book := Achievements.new(gd, fx_store)
+	var av: Dictionary = GameQuery.achievements_view(null, fx_book)
+	av["eligibility"] = {
+		"can_earn_normal": true,
+		"can_earn_one_life": false,
+		"can_earn_tribulation": false,
+		"birth_mode": "thien_dinh",
+		"cheated": false,
+		"playthrough_mode": "one_life",
+		"death_reloaded": true,
+		"tribulation_enabled": false,
+		"reason_entries": [
+			{"reason_key": "ui.achievements.eligibility.death_reloaded", "params": {}},
+			{"reason_key": "ui.achievements.eligibility.tribulation_off", "params": {}},
+		],
+		"reasons": [
+			"One Life save was reloaded after a prior death (death_reloaded): [One Life] prestige achievements are blocked.",
+			"Heavenly Tribulation is OFF: [Tribulation] and One Life Deity Transformation achievements are blocked.",
+		],
+	}
+	return av
+
+
+static func _achievement_toast_fixture() -> Array[Dictionary]:
+	# 4 unlocks pushed in order: the 4th evicts the oldest so 3 stacked cards show newest on top (hud.md:731).
+	return [
+		{
+			"id": "truc_co",
+			"name": "Trúc Cơ Thành Công",
+			"desc": "Reach Foundation Establishment (Trúc Cơ).",
+			"category": "realms_roots",
+			"one_life": false,
+			"requires_tribulation": false,
+			"life": "Vô Danh",
+			"year": 1218,
+			"age": 34,
+		},
+		{
+			"id": "thieu_nien_truc_co",
+			"name": "Thiếu Niên Trúc Cơ",
+			"desc": "Reach Foundation Establishment (Trúc Cơ) by age 45.",
+			"category": "realms_roots",
+			"one_life": false,
+			"requires_tribulation": false,
+			"life": "Vô Danh",
+			"year": 1218,
+			"age": 34,
+		},
+		{
+			"id": "tan_tu_ket_dan",
+			"name": "Tán Tu Thành Đan",
+			"desc": "Reach Core Formation (Kết Đan) without ever joining a sect (tông môn).",
+			"category": "world_ties",
+			"one_life": false,
+			"requires_tribulation": false,
+			"life": "Vô Danh",
+			"year": 1272,
+			"age": 88,
+		},
+		{
+			"id": "ngu_hanh_ket_dan",
+			"name": "Ngũ Hành Viên Mãn",
+			"desc": "Reach Core Formation (Kết Đan) with all five basic elements.",
+			"category": "realms_roots",
+			"one_life": false,
+			"requires_tribulation": false,
+			"life": "Vô Danh",
+			"year": 1272,
+			"age": 88,
+		},
+	]
 
 
 func _succession_fixture() -> Dictionary:

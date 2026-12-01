@@ -1,7 +1,7 @@
 # Story 005: `CodexWindow` Synthetic 11th Tab, HUD Unlock Toast Stack & Startup Quarantine Banner UI
 
 > **Epic**: Achievements (Thành Tựu) (`m2-achievements`)
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Presentation
 > **Type**: UI
 > **Estimate**: L
@@ -32,10 +32,10 @@
 
 *From GDD `design/gdd/achievements.md` (Rule 10, `AC-AC-20`, `AC-B01`, `AC-SL-25b`) & `design/ux/hud.md` (`:263, :731, :747`), scoped to this story:*
 
-- [ ] **AC-1 (`CodexWindow` synthetic 11th *Achievements (Thành Tựu)* tab — `AC-AC-20`)**: `CodexWindow` (hotkey `X`) updates the left nav-rail heading from *Ten Books (Thập Quyển)* to *Thiên Thư · Eleven Scrolls (Thập Nhất Quyển)* (and compact tab strip at `1280×720`), renders `earned / total` on the 11th `"achievements"` rail button, and dispatches `_selected_book == "achievements"` to `_build_achievements_view(ground, v.get("achievements", {}))` rendering: (a) profile completion header (`X / 40 earned · Y%`), (b) active-life eligibility banner (showing Fated vs. Self-made, `cheated` warning, One Life intact / `death_reloaded` / Continue status, and `tribulation_enabled == false` warning), (c) all `6` grouped category sections with full-ink earned badges displaying a covered dark-tile badge icon (`assets/icons/ui/achievement_earned.png`, falling back cleanly to `PlaceholderArt` if missing — **zero literal `★` glyphs**), cultivator name, calendar year, and age, and faint-ink locked badges (`·`, condition description, `[One Life]` / `[Tribulation]` ribbons, and `X / 5` tier pips on `ngu_can_hoa_than`), (d) condition & eligibility tooltips registered exclusively via `TooltipLayer.set_tip()`, and (e) `Ctrl+F` search filtering via `TextNorm.fold()` across badge names, descriptions, and categories with `FEATURE_IME`-guarded hotkey suppression.
-- [ ] **AC-2 (Bottom-centre HUD Toast stack widget & Season Summary echo — `AC-AC-20`, `hud.md:263, 731, 747`)**: Builds `src/ui/hud/toast_stack.gd` anchored bottom-centre above Z4 (`max_visible = 3` newest on top, `toast_seconds = 3.0 s` auto-fade honoring `DisplayServer.accessibility_should_reduce_animation() == 1`, 4th toast pushing out the oldest, `AccessibilityServer.LIVE_POLITE`, covered dark-tile badge icon with **zero literal `★` glyphs**); wires `MapScreen` to inject `_achievement_store` into every `GameSession.new(gd, llm, null, _codex_store, _achievement_store)` (new game and load) and removes main-thread `MapScreen._check_achievements()` polling in favor of consuming `out["newly_earned_achievements"]` from `BackgroundCall` action and lifecycle returns; stores queued/deferred toasts as structured `{key, params, badge}` records so unlocks during a fight or Heavenly Tribulation defer cleanly until the fight/tribulation screen closes (`hud.md:747`); and appends **every** newly earned badge to the current turn's Season Summary `"This season"` list (preserving all unlocks when `> 3` badges pop simultaneously or during multi-season seclusion).
-- [ ] **AC-3 (Startup quarantine notice banner, M3-ready string boundaries & UI boundary tests — `AC-AC-20`, `AC-SL-25b`)**: Verifies `MapScreen._drain_profile_notices()` drains both `_codex_store.take_notice()` and `_achievement_store.take_notice()` once at startup before the first worker job into the persistent, non-auto-dismissing `ProfileNoticeAlert` banner (explicit `Dismiss` button, `AccessibilityServer.LIVE_ASSERTIVE`, `EscRouter` unwind); keeps all new UI strings cleanly grouped as semantic key/constant structures ready for future M3 localization without introducing M3 dependencies; and passes `tests/unit/ui/ui_achievements_test.gd`, `tests/integration/ui/ui_frontend_rule_test.gd`, and `tests/integration/ui/ui_no_builtin_tooltips_test.gd` with `0` errors and `0` orphan leaks (not exit `101`).
-- [ ] **AC-4 (Extended `--codex-fixture` & retained dual-resolution run-and-observe screenshots — `AC-AC-20`)**: Extends `MapScreen` `--codex-fixture` (and deterministic toast / quarantine-banner launch fixtures) so the 11th *Achievements* tab (earned + locked badges, eligibility warning, `ngu_can_hoa_than` tier pips), bottom-centre HUD Toast stack (`1` toast and `3`-capped stack), and startup quarantine banner are reproducibly capturable; retains visually inspected windowed run-and-observe screenshots in `production/qa/evidence/` at both `1280×720` (`100%`) and `1920×1080` (`100%`) (`achievements-codex-tab-1280x720.png`, `achievements-codex-tab-1920x1080.png`, `achievements-hud-toast-1280x720.png`, `achievements-hud-toast-1920x1080.png`, `achievements-quarantine-banner.png`) verifying zero literal `★` tofu, zero text clipping, zero overlap, zero horizontal scrollbars, and clean compact/desktop legibility.
+- [x] **AC-1 (`CodexWindow` synthetic 11th *Achievements (Thành Tựu)* tab — `AC-AC-20`)**: `CodexWindow` (hotkey `X`) updates the left nav-rail heading from *Ten Books (Thập Quyển)* to *Thiên Thư · Eleven Scrolls (Thập Nhất Quyển)* (and compact tab strip at `1280×720`), renders `earned / total` on the 11th `"achievements"` rail button, and dispatches `_selected_book == "achievements"` to `_build_achievements_view(ground, v.get("achievements", {}))` rendering: (a) profile completion header (`X / 40 earned · Y%`), (b) active-life eligibility banner (showing Fated vs. Self-made, `cheated` warning, One Life intact / `death_reloaded` / Continue status, and `tribulation_enabled == false` warning), (c) all `6` grouped category sections with full-ink earned badges displaying a covered dark-tile badge icon (`assets/icons/ui/achievement_earned.png`, falling back cleanly to `PlaceholderArt` if missing — **zero literal `★` glyphs**), cultivator name, calendar year, and age, and faint-ink locked badges (`·`, condition description, `[One Life]` / `[Tribulation]` ribbons, and `X / 5` tier pips on `ngu_can_hoa_than`), (d) condition & eligibility tooltips registered exclusively via `TooltipLayer.set_tip()`, and (e) `Ctrl+F` search filtering via `TextNorm.fold()` across badge names, descriptions, and categories with `FEATURE_IME`-guarded hotkey suppression.
+- [x] **AC-2 (Bottom-centre HUD Toast stack widget & Season Summary echo — `AC-AC-20`, `hud.md:263, 731, 747`)**: Builds `src/ui/hud/toast_stack.gd` anchored bottom-centre above Z4 (`max_visible = 3` newest on top, `toast_seconds = 3.0 s` auto-fade honoring `DisplayServer.accessibility_should_reduce_animation() == 1`, 4th toast pushing out the oldest, `AccessibilityServer.LIVE_POLITE`, covered dark-tile badge icon with **zero literal `★` glyphs**); wires `MapScreen` to inject `_achievement_store` into every `GameSession.new(gd, llm, null, _codex_store, _achievement_store)` (new game and load) and removes main-thread `MapScreen._check_achievements()` polling in favor of consuming `out["newly_earned_achievements"]` from `BackgroundCall` action and lifecycle returns; stores queued/deferred toasts as structured `{key, params, badge}` records so unlocks during a fight or Heavenly Tribulation defer cleanly until the fight/tribulation screen closes (`hud.md:747`); and appends **every** newly earned badge to the current turn's Season Summary `"This season"` list (preserving all unlocks when `> 3` badges pop simultaneously or during multi-season seclusion).
+- [x] **AC-3 (Startup quarantine notice banner, M3-ready string boundaries & UI boundary tests — `AC-AC-20`, `AC-SL-25b`)**: Verifies `MapScreen._drain_profile_notices()` drains both `_codex_store.take_notice()` and `_achievement_store.take_notice()` once at startup before the first worker job into the persistent, non-auto-dismissing `ProfileNoticeAlert` banner (explicit `Dismiss` button, `AccessibilityServer.LIVE_ASSERTIVE`, `EscRouter` unwind); keeps all new UI strings cleanly grouped as semantic key/constant structures ready for future M3 localization without introducing M3 dependencies; and passes `tests/unit/ui/ui_achievements_test.gd`, `tests/integration/ui/ui_frontend_rule_test.gd`, and `tests/integration/ui/ui_no_builtin_tooltips_test.gd` with `0` errors and `0` orphan leaks (not exit `101`).
+- [x] **AC-4 (Extended `--codex-fixture` & retained dual-resolution run-and-observe screenshots — `AC-AC-20`)**: Extends `MapScreen` `--codex-fixture` (and deterministic toast / quarantine-banner launch fixtures) so the 11th *Achievements* tab (earned + locked badges, eligibility warning, `ngu_can_hoa_than` tier pips), bottom-centre HUD Toast stack (`1` toast and `3`-capped stack), and startup quarantine banner are reproducibly capturable; retains visually inspected windowed run-and-observe screenshots in `production/qa/evidence/` at both `1280×720` (`100%`) and `1920×1080` (`100%`) (`achievements-codex-tab-1280x720.png`, `achievements-codex-tab-1920x1080.png`, `achievements-hud-toast-1280x720.png`, `achievements-hud-toast-1920x1080.png`, `achievements-quarantine-banner.png`) verifying zero literal `★` tofu, zero text clipping, zero overlap, zero horizontal scrollbars, and clean compact/desktop legibility.
 
 ---
 
@@ -73,15 +73,14 @@
 
 ## Files
 
-*The code and test files this story creates or changes. `/create-stories` lists the planned ones; `/dev-story` replaces the list with the files it changed; `/story-done` checks scope against it.*
+*Files created or modified by Story 005 (`m2-ach-005`):*
 
-- `design/ux/codex-achievements-book.md` (new UX spec authored & reviewed for Phase B3)
+- `design/ux/codex-achievements-book.md` (new UX spec)
 - `src/ui/windows/codex_window.gd`
-- `src/ui/hud/toast_stack.gd` (new)
+- `src/ui/hud/toast_stack.gd` (new; uses `res://assets/icons/ui/achievement_earned.png` if present else `PlaceholderArt` fallback)
 - `src/ui/greybox/map_screen.gd`
-- `assets/icons/ui/achievement_earned.png` (new covered dark-tile badge icon, or `PlaceholderArt` fallback)
 - `tests/unit/ui/ui_achievements_test.gd` (new)
-- `tests/unit/codex/codex_ui_test.gd` (update for 11th book tab)
+- `tests/unit/codex/codex_ui_test.gd` (updated with 11th synthetic Achievements scroll test)
 - `production/qa/evidence/achievements-codex-tab-1280x720.png` (new)
 - `production/qa/evidence/achievements-codex-tab-1920x1080.png` (new)
 - `production/qa/evidence/achievements-hud-toast-1280x720.png` (new)
@@ -120,9 +119,20 @@
 
 **Story Type**: UI
 **Required evidence**:
-- UI: retained dual-resolution screenshots (`production/qa/evidence/achievements-codex-tab-1280x720.png`, `achievements-codex-tab-1920x1080.png`, `achievements-hud-toast-1280x720.png`, `achievements-hud-toast-1920x1080.png`, `achievements-quarantine-banner.png`) + passing automated UI suite (`tests/unit/ui/ui_achievements_test.gd`, `tests/integration/ui/ui_frontend_rule_test.gd`, `tests/integration/ui/ui_no_builtin_tooltips_test.gd`)
+- UI: retained dual-resolution screenshots (`production/qa/evidence/achievements-codex-tab-1280x720.png`, `achievements-codex-tab-1920x1080.png`, `achievements-hud-toast-1280x720.png`, `achievements-hud-toast-1920x1080.png`, `achievements-quarantine-banner.png`) + passing automated UI suite (`tests/unit/ui/ui_achievements_test.gd`, `tests/unit/codex/codex_ui_test.gd`, `tests/integration/ui/ui_frontend_rule_test.gd`, `tests/integration/ui/ui_no_builtin_tooltips_test.gd`)
 
-**Status**: [ ] Not yet created
+**Status**: [x] Verified & Passing (2026-12-01)
+- **Automated GdUnit4 Suites** (exit code `0`, `0` errors, `0` failures, `0` orphans):
+  - `tests/unit/ui/ui_achievements_test.gd`: `5/5` PASSED
+  - `tests/unit/codex/codex_ui_test.gd`: `9/9` PASSED
+  - `tests/integration/ui/ui_frontend_rule_test.gd`: `2/2` PASSED
+  - `tests/integration/ui/ui_no_builtin_tooltips_test.gd`: `1/1` PASSED
+  - Total: `17/17` test cases PASSED (`0` errors, `0` failures, `0` orphans)
+- **Run result: OBSERVED** — All 5 windowed Vulkan Forward+ screenshots captured and visually inspected via `read_file`:
+  - `production/qa/evidence/achievements-codex-tab-1280x720.png`: Compact 2-row 11-tab strip (`Achievements (7/40)`), completion header (`7 / 40 earned · 17.5%`) + brass gauge, eligibility banner with `Fated (Thiên Định)`, `One Life Reloaded (death_reloaded)`, `Tribulation OFF · Restricted` pills & warning lines above the fold, zero `★` tofu, zero clipping, zero overlap, zero horizontal scrollbar.
+  - `production/qa/evidence/achievements-codex-tab-1920x1080.png`: Desktop 2-pane layout (`THIÊN THƯ · ELEVEN SCROLLS (THẬP NHẤT QUYỂN)`), 11th tab `[7/40]`, completion header + brass gauge, eligibility banner, and `REALMS & ROOTS (3 / 11)` showing full-ink earned cards with dark-tile `PlaceholderArt` stripes (zero `★` tofu) + life/year/age metadata and faint-ink locked cards below.
+  - `production/qa/evidence/achievements-hud-toast-1280x720.png` & `production/qa/evidence/achievements-hud-toast-1920x1080.png`: Bottom-centre 3-capped Rosewood & Brass `ToastStack` anchored cleanly above Z4 with newest on top (`Ngũ Hành Viên Mãn` -> `Tán Tu Thành Đan` -> `Thiếu Niên Trúc Cơ`), dark-tile `PlaceholderArt` icon (zero `★` tofu), zero overlap with Z3/Z4/Z5.
+  - `production/qa/evidence/achievements-quarantine-banner.png`: End-to-end corrupt `--achievements-file` launch rendering persistent top-centre `ProfileNoticeAlert` (`Profile data notice`) with quarantined `.corrupt.<ts>.bak` backup path and explicit `Dismiss` button, high contrast, zero overlap.
 
 ---
 

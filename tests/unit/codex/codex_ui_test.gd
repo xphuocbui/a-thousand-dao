@@ -270,6 +270,39 @@ func test_codex_window_loads_real_game_data_view_without_session_mutation() -> v
 	assert_true(_find(w, "Entry_tu_khi_dan") != null, "real authored recipe renders in CodexWindow")
 
 
+func test_codex_window_supports_synthetic_11th_achievements_scroll() -> void:
+	var gd := game_data()
+	var ach_store := AchievementStore.new("")
+	ach_store.earn("truc_co", {"life": "Lâm Phong", "year": 1218, "age": 34})
+	ach_store.meta["hoa_than_root_tiers"] = [1, 3]
+	var ach_book := Achievements.new(gd, ach_store)
+	var av: Dictionary = GameQuery.achievements_view(null, ach_book)
+	var v: Dictionary = _sample_codex_view()
+	(v["books"] as Array).append({
+		"id": "achievements",
+		"name_key": "ui.codex.book.achievements",
+		"name": "Achievements (Thành Tựu)",
+		"effect": "",
+		"counts_for_karma": false,
+		"has_known_tier": false,
+		"earned": int(av.get("earned_count", 0)),
+		"total": int(av.get("total", 0)),
+	})
+	v["achievements"] = av
+
+	var w: CodexWindow = auto_free(CodexWindow.new())
+	add_child(w)
+	w.show_view(v, "", false)
+	var ach_btn: Button = _find(w, "Book_achievements") as Button
+	assert_true(ach_btn != null and ach_btn.text.contains("1/40"), "11th synthetic Achievements tab displays earned/total (1/40)")
+	w.select_book("achievements")
+	assert_eq(w.selected_book(), "achievements", "switched to 11th Achievements scroll")
+	assert_true(_find(w, "AchievementsHeader") != null, "AchievementsHeader rendered")
+	assert_true(_find(w, "Achievement_truc_co") != null, "earned badge card rendered")
+	assert_true(_find(w, "RootTierPips_ngu_can_hoa_than") != null, "5-tier progress pips rendered")
+	_assert_no_builtin_tooltips(self, w, "CodexWindow(achievements)")
+
+
 # --- SuccessionScreen tests (AC-CK-18, AC-CK-20) -----------------------------------
 
 func test_succession_screen_displays_epitaph_karma_breakdown_and_unaffordable_heir_greying() -> void:
