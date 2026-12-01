@@ -35,6 +35,8 @@ const _EventBudget := preload("res://src/gameplay/events/event_budget.gd")
 const _QuestBoard := preload("res://src/gameplay/quests/quest_board.gd")
 const _QuestService := preload("res://src/gameplay/quests/quest_service.gd")
 const _InsectColonyKeeper := preload("res://src/gameplay/character/insect_colony_keeper.gd")
+const _Achievements := preload("res://src/gameplay/meta/achievements.gd")
+const _AchievementStore := preload("res://src/gameplay/meta/achievement_store.gd")
 
 var gd: GameData
 var tree: DaoDoTree
@@ -214,8 +216,22 @@ var _last_death_estate_held: bool = false
 ## Pre-TieTick standard estate heir snapshot (for Rebirth / end_playthrough Rule 9 / Formula F fallback).
 var _last_death_default_heir: String = ""
 
+# --- Achievements (#32, additive under SAVE_VERSION = 3) --------------------------
+## Profile-level Achievement store (defaults to pure in-memory "" unless configured; no cyclic back-reference).
+var achievement_store: AchievementStore
+## Pure domain Achievements evaluator over GameData + achievement_store (no cyclic back-reference).
+var achievements: Achievements
+## Total generations played in this playthrough (1 at new_game; +1 per Continue succeed_heir/succeed_rebirth).
+var continue_generation: int = 1
+## Fated (Thiên Định) generations played in this playthrough (1 on Fated new_game, 0 on Tự Định; +1 on Fated succession).
+var fated_continue_generation: int = 0
+## Flat pre-succession NPC heir baseline snapshot captured inside succeed_heir() (cleared on new_game/succeed_rebirth).
+var heir_baselines: Dictionary = {}
+## Transient CLI --set override latch (never serialized): forces cheated = true before _check_achievements() on new_game/load_dict.
+var force_cheated: bool = false
 
-func _init(game_data: GameData, llm_service: LlmService, dao_do_tree: DaoDoTree = null, codex_inst: Variant = null) -> void:
+
+func _init(game_data: GameData, llm_service: LlmService, dao_do_tree: DaoDoTree = null, codex_inst: Variant = null, achievements_inst: Variant = null) -> void:
 	gd = game_data
 	llm = llm_service
 	tree = dao_do_tree if dao_do_tree != null else DaoDoTree.load_map(gd)
@@ -228,6 +244,15 @@ func _init(game_data: GameData, llm_service: LlmService, dao_do_tree: DaoDoTree 
 	else:
 		codex_store = CodexStore.new("")
 		codex = Codex.new(gd, codex_store)
+	if achievements_inst is _Achievements:
+		achievements = achievements_inst
+		achievement_store = achievements.store
+	elif achievements_inst is _AchievementStore:
+		achievement_store = achievements_inst
+		achievements = _Achievements.new(gd, achievement_store)
+	else:
+		achievement_store = _AchievementStore.new("")
+		achievements = _Achievements.new(gd, achievement_store)
 
 
 # --- Life cycle -------------------------------------------------------------------
@@ -262,8 +287,11 @@ func new_game(seed_v: int, spec: Dictionary) -> Dictionary:
 	season = 0
 	_wire()
 	life_over = false
-	cheated = false
+	cheated = force_cheated
 	season_time_used = 0.0
+	continue_generation = 1
+	fated_continue_generation = 0
+	heir_baselines = {}
 	edge = bool(spec.get("edge", true))
 	co_duyen_used = {}
 	pending_event = {}
@@ -328,6 +356,7 @@ func new_game(seed_v: int, spec: Dictionary) -> Dictionary:
 				tal["owner_id"] = player.id
 				db.add("items", tal)
 	_reset_utility_talisman_toggles()
+	fated_continue_generation = 1 if player.birth_mode == "thien_dinh" else 0
 	sync_player()
 	_bump_state_revision()
 	_codex_note_player_variants()
@@ -347,7 +376,8 @@ func new_game(seed_v: int, spec: Dictionary) -> Dictionary:
 		else:
 			lines.append("Power Rankings: the player's panel (%d fights) and %d coarse panels (%d fights) rated at load." % [
 				int(rated.player_fights), int(rated.coarse_panels), int(rated.fights)])
-	return {"ok": true, "lines": lines}
+	var newly_earned: Array = _check_achievements()
+	return {"ok": true, "lines": lines, "newly_earned_achievements": newly_earned}
 
 
 ## Gives the thiên mệnh perk: the one chosen in the frontend, else a random one of the offer.
@@ -453,6 +483,7 @@ func _place_player() -> void:
 			db.add("items", herb)
 	_log("player_born", {"a": player.id, "place": home.id})
 	if player.sect_id != "":
+		player.ever_joined_sect = true
 		_log("player_joined_sect", {"a": player.id, "s1": player.sect_id})
 
 
@@ -839,6 +870,11 @@ func _pass_season(mode: String, travel_share: float = -1.0) -> Dictionary:
 	if db != null and db.count(WorldEconomy.TABLE) > 0 and db.count(_MarketAuctions.TABLE) > 0:
 		var auc_money := MoneyLedger.new(db, player)
 		var auc_res: Dictionary = _MarketAuctions.auto_resolve_open_auctions(gd, db, auc_money, player, season_index(), seed_value, builds)
+		for raw_ar in Array(auc_res.get("results", [])):
+			if raw_ar is Dictionary:
+				for raw_st in Array((raw_ar as Dictionary).get("settled_lots", [])):
+					if raw_st is Dictionary and str((raw_st as Dictionary).get("winner_id", "")) == player.id:
+						_record_milestone("auction_lot_won")
 		for nl in Array(auc_res.get("notices", [])):
 			_notices.append("  " + str(nl))
 		if int(auc_res.get("resolved_count", 0)) > 0:
@@ -874,7 +910,9 @@ func _pass_season(mode: String, travel_share: float = -1.0) -> Dictionary:
 		event_engine.on_season_start(player, sheet(), rng, year, season, _event_extras())
 	_roll_ratings()   # rule 13, one season late: the previous season's batch applies; this season's waits a season
 	db.mark_hook_dirty(player.id)   # NPC Relationships rule 15a: the player's realm and place change often
+	var bonds_before_tick: Dictionary = _player_pinned_bond_snapshot()
 	out.news = ticker.tick(rng, year, season)
+	_check_new_pinned_bond_milestone(bonds_before_tick)
 	_MarketAuctions.reconcile_player_refunds(db, player)
 	# NPC Relationships rule 15a: the hook pass wrote the player's tie rows on the World DB record
 	player.tie_rows = Array(db.get_record("people", player.id).get("tie_rows", [])).duplicate(true)
@@ -1745,6 +1783,8 @@ func raise_abode() -> Dictionary:
 	var r: Dictionary = CaveAbode.raise(gd, db, player, home.get("qi", {}))
 	if not bool(r.ok):
 		return r
+	if _owned_abode_grade_of(player) >= 5:
+		_record_milestone("abode_grade")
 	var lines: Array = r.lines
 	var t: Dictionary = _pass_season("")
 	lines.append_array(_news_lines(t.news))
@@ -1770,6 +1810,8 @@ func claim_abode() -> Dictionary:
 	if not bool(r.ok):
 		return r
 	player.home_id = str(place.id)
+	if _owned_abode_grade_of(player) >= 5:
+		_record_milestone("abode_grade")
 	db.log_event(year, season, "abode_claimed", "%s chiếm động phủ %s." % [player.name, place.name], [player.id], [place.id], [])
 	sync_player()
 	var lines: Array = r.lines
@@ -2157,7 +2199,10 @@ func custom_forge(base_id: String, tier: int = -1, opts: Dictionary = {}) -> Dic
 	if bool(r.success):
 		_log("player_refined", {"a": player.id, "item": r.item_id})
 		_codex_note(Codex.BOOK_RECIPES, base_id, CodexStore.LEVEL_KNOWN)
-		_codex_note_item(db.get_record("items", str(r.item_id)))
+		var forged_it: Dictionary = db.get_record("items", str(r.item_id))
+		_codex_note_item(forged_it)
+		if int(forged_it.get("tier", t)) >= 4:
+			_record_milestone("refined_t4_artifact")
 		if quests != null and str(r.get("item_id", "")) != "":
 			quests.on_item_crafted(player, str(r.item_id), season_index())
 	else:
@@ -2249,7 +2294,10 @@ func named_forge(named_id: String, tier: int = -1, opts: Dictionary = {}) -> Dic
 	if bool(r.success):
 		_log("player_refined", {"a": player.id, "item": r.item_id})
 		_codex_note(Codex.BOOK_RECIPES, named_id, CodexStore.LEVEL_KNOWN)
-		_codex_note_item(db.get_record("items", str(r.item_id)))
+		var named_forged_it: Dictionary = db.get_record("items", str(r.item_id))
+		_codex_note_item(named_forged_it)
+		if int(named_forged_it.get("tier", t)) >= 4:
+			_record_milestone("refined_t4_artifact")
 		if quests != null and str(r.get("item_id", "")) != "":
 			quests.on_item_crafted(player, str(r.item_id), season_index())
 	else:
@@ -2301,7 +2349,10 @@ func tier_raise(item_id: String, opts: Dictionary = {}) -> Dictionary:
 		return {"ok": false, "code": str(r.get("code", "")), "reason": str(r.get("reason", "")), "lines": [str(r.message)]}
 	if bool(r.success):
 		_log("player_tier_raised", {"a": player.id, "item": item_id})
-		_codex_note_item(db.get_record("items", item_id))
+		var raised_it: Dictionary = db.get_record("items", item_id)
+		_codex_note_item(raised_it)
+		if int(raised_it.get("tier", r.get("to_tier", r.get("tier", 0)))) >= 4:
+			_record_milestone("refined_t4_artifact")
 	var after_snap: Dictionary = _artifact_snapshot(item_id)
 	var lines: Array = [str(r.message)]
 	var p: Dictionary = _pass_season("")
@@ -2355,7 +2406,10 @@ func commission_tier_raise(item_id: String, opts: Dictionary = {}) -> Dictionary
 		return {"ok": false, "code": str(r.get("code", "")), "reason": str(r.get("reason", "")), "lines": [str(r.message)]}
 	if bool(r.success):
 		_log("player_commissioned_tier_raise", {"a": player.id, "item": item_id})
-		_codex_note_item(db.get_record("items", item_id))
+		var comm_it: Dictionary = db.get_record("items", item_id)
+		_codex_note_item(comm_it)
+		if int(comm_it.get("tier", r.get("to_tier", r.get("tier", 0)))) >= 4:
+			_record_milestone("refined_t4_artifact")
 	var after_snap: Dictionary = _artifact_snapshot(item_id)
 	var lines: Array = [str(r.message)]
 	var p: Dictionary = _pass_season("")
@@ -3846,8 +3900,10 @@ func _finish_sealing_step(ev_start: int, seasons_spent: int, base_lines: Array, 
 			"lines": [str(draw_res.get("message", "Failed to resolve sealing."))],
 		}
 	var out_id: String = str(draw_res.get("item_id", ""))
-	if bool(draw_res.get("success", false)) and quests != null and out_id != "":
-		quests.on_item_crafted(player, out_id, season_index())
+	if bool(draw_res.get("success", false)):
+		_record_milestone("phu_bao_sealed")
+		if quests != null and out_id != "":
+			quests.on_item_crafted(player, out_id, season_index())
 	_emit_event("phu_bao_sealed", {
 		"success": bool(draw_res.get("success", false)),
 		"tier": int(draw_res.get("tier", 2)),
@@ -4665,6 +4721,7 @@ func hatch_beast(egg_item_id: String) -> Dictionary:
 	var centry: String = str(r.get("codex_entry", ""))
 	if centry != "":
 		_codex_note(Codex.BOOK_BEASTS, centry, CodexStore.LEVEL_KNOWN)
+	_record_milestone("beasts")
 	_emit_event("beast_hatched", {
 		"beast_id": str(r.get("beast_id", "")),
 		"family_id": str(r.get("family_id", "")),
@@ -4775,6 +4832,7 @@ func bind_natal_beast(beast_id: String) -> Dictionary:
 			"events": [],
 			"lines": [str(r.get("message", ""))],
 		}
+	_record_milestone("natal_beast_bound")
 	_emit_event("natal_beast_bound", {"beast_id": beast_id})
 	var lines: Array = [str(r.get("message", ""))]
 	var p: Dictionary = _pass_season("")
@@ -4898,6 +4956,7 @@ func hatch_insect(brood_item_id: String) -> Dictionary:
 	var centry: String = str(r.get("codex_entry", ""))
 	if centry != "":
 		_codex_note(Codex.BOOK_BEASTS, centry, CodexStore.LEVEL_KNOWN)
+	_record_milestone("insect_colonies")
 	_emit_event("insect_hatched", {
 		"colony_id": str(r.get("colony_id", "")),
 		"species_id": str(r.get("species_id", "")),
@@ -5060,6 +5119,8 @@ func use_item(item_id: String, element: String = "") -> Dictionary:
 			return {"ok": false, "needs_element": true, "options": t.options, "lines": TreasureEffects.preview_lines(player, gd, t.options, item_id)}
 		if t.ok:
 			_log_root_changes("player_linh_can_changed", t.changes)
+			if not Array(t.get("changes", [])).is_empty():
+				_record_milestone("player_linh_can_changed")
 			_codex_note_player_variants()
 		_sync_and_rate()
 		return {"ok": t.ok, "lines": [t.message]}
@@ -5067,6 +5128,8 @@ func use_item(item_id: String, element: String = "") -> Dictionary:
 	var lines: Array = [r.message]
 	if r.ok:
 		_log_root_changes("player_root_purified", r.get("changes", []))
+		if not Array(r.get("changes", [])).is_empty():
+			_record_milestone("player_linh_can_changed")
 	if r.ok and float(r.get("tu_vi", 0.0)) > 0.0:
 		var res: Dictionary = CultivationRules.add_tu_vi(player, gd, float(r.tu_vi))
 		if res.stages > 0:
@@ -5097,6 +5160,7 @@ func equip(item_id: String, slot: String = "") -> Dictionary:
 	player.equipped.append(item_id)
 	player.equip_slots[item_id] = to
 	_codex_note_item(item)
+	_check_full_artifact_set_milestone()
 	_sync_and_rate()
 	var p: Dictionary = CombatPower.compute(player, gd, db, sheet())
 	var where: String = "an extra slot" if to == EquipSlots.EXTRA else "the %s slot" % to
@@ -5126,6 +5190,7 @@ func attune_natal(item_id: String) -> Dictionary:
 	})
 	if not bool(r.ok):
 		return {"ok": false, "code": str(r.get("code", "")), "reason": str(r.get("reason", "")), "lines": [str(r.message)]}
+	_record_milestone("natal_attuned")
 	var lines: Array = [str(r.message)]
 	var p: Dictionary = _pass_season("")
 	if not life_over:
@@ -5862,6 +5927,7 @@ func _run_tribulation(tk_step: Dictionary, next_realm: Dictionary, sh: StatSheet
 		})
 		tk["companion_outcomes"] = f6_out
 	if bool(tk.get("survived", false)):
+		_record_milestone("player_tribulation_survived")
 		var pts: int = CultivationRules.enter_next_realm(player, gd)
 		var tb: Dictionary = Dictionary(tk.get("tempered_buff", {})).duplicate(true)
 		if not tb.is_empty():
@@ -5940,6 +6006,11 @@ func _run_tribulation(tk_step: Dictionary, next_realm: Dictionary, sh: StatSheet
 ## (linh-can.md rule 10). Only a formed variant is recorded.
 func _on_breakthrough_succeeded() -> Array:
 	_breakthrough_pha_canh_override = null
+	if player != null and player.is_player:
+		if not player.breakthrough_ages.has(player.realm_index):
+			player.breakthrough_ages[player.realm_index] = maxf(0.0, float(player.age))
+		if gd != null and player.realm_index == gd.realm_index("hoa_than") and player.hoa_than_root_tier == 0 and player.linh_can != null:
+			player.hoa_than_root_tier = clampi(player.linh_can.base_count(), 1, 5)
 	breakthrough_succeeded.emit(player.realm_index)
 	_events.append({"kind": "breakthrough", "realm_index": player.realm_index})
 	var unlocked_cols: Array = BeastKeeper.unlock_eligible_heirloom_colonies(player)
@@ -5980,7 +6051,10 @@ func tree_allocate(node_id: int, walk_path: bool) -> Dictionary:
 			lines.append("Cannot open #%d %s: %s" % [int(nid), tree.node(int(nid)).get("name", ""), check.reason])
 			break
 		var opened: Dictionary = tree.open_node(player, int(nid), gd)
-		lines.append("Opened #%d %s: %s" % [int(nid), tree.node(int(nid)).name, tree.describe_mods(int(nid), player.linh_can, gd)])
+		var nd: Dictionary = tree.node(int(nid))
+		if (bool(nd.get("gated", false)) or int(nd.get("area_kind", -1)) == DaoDoTree.AREA_CHAOS) and str(nd.get("kind", "")) != "start" and int(nid) != 0:
+			_record_milestone("dao_do_chaos_opened")
+		lines.append("Opened #%d %s: %s" % [int(nid), nd.name, tree.describe_mods(int(nid), player.linh_can, gd)])
 		for id in opened.road:
 			lines.append("  %s purity +%s (now %s)." % [gd.element_label(str(id)), LinhCan.fmt(float(opened.road[id])), LinhCan.fmt(player.linh_can.purity(str(id)))])
 		if int(opened.cap) > 0:
@@ -6256,6 +6330,7 @@ func auction_bid(auction_id: String, bid_amount: int) -> Dictionary:
 		if bool(r.get("lot_settled", false)):
 			var st: Dictionary = r.get("settlement", {}) as Dictionary
 			if str(st.get("winner_id", "")) == player.id:
+				_record_milestone("auction_lot_won")
 				var iid: String = str(st.get("item_id", ""))
 				if iid != "":
 					_codex_note_item(db.get_record("items", iid))
@@ -6274,6 +6349,10 @@ func auction_pass(auction_id: String) -> Dictionary:
 	var money := MoneyLedger.new(db, player)
 	var r: Dictionary = _MarketAuctions.auction_pass(gd, db, money, player, auction_id, season_index(), builds)
 	if bool(r.get("ok", false)):
+		if bool(r.get("lot_settled", false)):
+			var st: Dictionary = r.get("settlement", {}) as Dictionary
+			if str(st.get("winner_id", "")) == player.id:
+				_record_milestone("auction_lot_won")
 		_bump_state_revision()
 	sync_player()
 	var out: Dictionary = r.duplicate(true)
@@ -6290,6 +6369,9 @@ func auction_leave(auction_id: String) -> Dictionary:
 	var money := MoneyLedger.new(db, player)
 	var r: Dictionary = _MarketAuctions.auction_leave(gd, db, money, player, auction_id, season_index(), builds)
 	if bool(r.get("ok", false)):
+		for raw_st in Array(r.get("settled_lots", [])):
+			if raw_st is Dictionary and str((raw_st as Dictionary).get("winner_id", "")) == player.id:
+				_record_milestone("auction_lot_won")
 		_bump_state_revision()
 	sync_player()
 	var out: Dictionary = r.duplicate(true)
@@ -6354,8 +6436,16 @@ func interact(person_id: String, verb_id: String, opts: Dictionary = {}) -> Dict
 		return g
 	if has_pending_mercy():
 		return {"ok": false, "reason": "event_waiting", "lines": ["An event is waiting: '%s' (Mercy decision). Use 'choose_mercy' to spare or kill." % str(pending_mercy.get("title", "duel"))]}
+	var bonds_before: Dictionary = _player_pinned_bond_snapshot()
+	var prev_sect_id: String = player.sect_id
+	var prev_sect_rank: String = player.sect_rank
 	var res: Dictionary = interactions.execute(self, person_id, verb_id, opts)
 	if bool(res.get("ok", false)):
+		if player.sect_id != "" and prev_sect_id != player.sect_id:
+			player.ever_joined_sect = true
+		if player.sect_rank == "tong_chu" and prev_sect_rank != "tong_chu":
+			_record_milestone("sect_leader_or_founded")
+		_check_new_pinned_bond_milestone(bonds_before)
 		if is_mutating_trade and bool(res.get("accepted", false)):
 			var t_act: String = str(opts.get("trade_action", ""))
 			if t_act == "buy":
@@ -6430,6 +6520,17 @@ func choose(index: int) -> Dictionary:
 	var ev_toggles: Dictionary = _effective_event_toggles_for(index)
 	var sh: StatSheet = sheet()
 	var beasts_before: int = player.beasts.size()
+	var player_realm_before: int = player.realm_index
+	var prev_sect_id: String = player.sect_id
+	var prev_sect_rank: String = player.sect_rank
+	var bonds_before: Dictionary = _player_pinned_bond_snapshot()
+	var combat_enemy_realm: int = -1
+	if index >= 0 and index < event.choices.size() and event.choices[index] is Dictionary:
+		var ch_chk: Dictionary = Dictionary((event.choices[index] as Dictionary).get("check", {}))
+		if str(ch_chk.get("type", "")) == "combat":
+			var enemy_id_chk: String = str(ch_chk.get("enemy", ""))
+			if enemy_id_chk != "" and db.has_record("people", enemy_id_chk):
+				combat_enemy_realm = int(db.get_record("people", enemy_id_chk).get("realm_index", -1))
 	var result: Dictionary
 	var story: Dictionary
 	if event_engine != null:
@@ -6457,12 +6558,20 @@ func choose(index: int) -> Dictionary:
 			people.append(event.npc_id)
 		db.log_event(year, season, "story", "%s — %s: %s" % [event.title, event.choices[index].label, "thành công" if result.success else "thất bại"],
 			people, [event.place_id], result.items, {"narration": story.text, "effects": result.lines, "source": pending_meta.get("source", "")})
+	if combat_enemy_realm >= player_realm_before + 1 and bool(result.get("success", false)) and not bool(result.get("died", false)):
+		_record_milestone("cross_realm_win")
+	if player.sect_id != "" and prev_sect_id != player.sect_id:
+		player.ever_joined_sect = true
+	if player.sect_rank == "tong_chu" and prev_sect_rank != "tong_chu":
+		_record_milestone("sect_leader_or_founded")
+	_check_new_pinned_bond_milestone(bonds_before)
 	# AC-WG-56: sync uncovered hidden chronicles into the profile Codex History book.
 	for raw_cid in Array(result.get("uncovered_chronicles", [])):
 		var cid: String = str(raw_cid)
 		if cid != "" and codex != null:
 			_codex_note(Codex.BOOK_HISTORY, cid, CodexStore.LEVEL_KNOWN)
 	if player.beasts.size() > beasts_before:
+		_record_milestone("beasts")
 		for bi in range(beasts_before, player.beasts.size()):
 			var brec: Dictionary = db.get_record("people", str(player.beasts[bi]))
 			var bkey: String = str(brec.get("cast_key", brec.get("species", "")))
@@ -6767,6 +6876,8 @@ func quest_start_stage(quest_id: String) -> Dictionary:
 	if kind == "defeat":
 		var defeat_fight_fn: Callable = Callable()
 		var tid: String = str(st.get("target_id", ""))
+		var player_realm_before: int = player.realm_index
+		var target_realm_before: int = int(db.get_record("people", tid).get("realm_index", -1)) if (tid != "" and db.has_record("people", tid)) else -1
 		if bool(gd.combat().get("fight_engine", {}).get("enabled", false)) and tid != "" and db.has_record("people", tid):
 			var trec_chk: Dictionary = db.get_record("people", tid)
 			if bool(trec_chk.get("alive", true)):
@@ -6799,6 +6910,8 @@ func quest_start_stage(quest_id: String) -> Dictionary:
 		if not bool(dres.get("ok", false)):
 			dres["lines"] = ["Cannot start defeat stage for '%s': %s." % [quest_id, str(dres.get("reason", "unknown"))]]
 			return dres
+		if str(dres.get("result", "")) == "knockout" and target_realm_before >= player_realm_before + 1:
+			_record_milestone("cross_realm_win")
 		var lines_d: Array = ["Quest combat resolved: %s." % str(dres.get("result", "done"))]
 		if bool(dres.get("action_spent", false)) and not life_over:
 			var pd: Dictionary = _pass_season("")
@@ -7036,6 +7149,10 @@ func succeed_heir(heir_id: String, opts: Dictionary = {}) -> Dictionary:
 	var new_p := Character.from_dict(heir_rec.duplicate(true))
 	new_p.is_player = true
 	new_p.birth_mode = birth_mode
+	new_p.ever_joined_sect = (new_p.sect_id != "")
+	new_p.breakthrough_ages = {}
+	new_p.hoa_than_root_tier = 0
+	new_p.player_milestones = {}
 	# Artifact Refining Rule 9 / npc-builds.md Rule 7 & F5: materialize lazy NPC Natal tenure before player control begins.
 	if new_p.natal_item_id != "":
 		var has_lazy: bool = heir_rec.has("natal_base_seasons") or heir_rec.has("natal_anchor_season")
@@ -7075,6 +7192,9 @@ func succeed_heir(heir_id: String, opts: Dictionary = {}) -> Dictionary:
 		_choose_start("")
 	is_heir_life = true
 	start_realm_this_life = player.realm_index
+	continue_generation += 1
+	if player.birth_mode == "thien_dinh":
+		fated_continue_generation += 1
 	k_new_this_life = 0
 	past_ties = []
 	recognition_used = 0
@@ -7102,13 +7222,16 @@ func succeed_heir(heir_id: String, opts: Dictionary = {}) -> Dictionary:
 	_sync_and_rate()
 	_codex_note_player_variants()
 	_start_ratings()
+	heir_baselines = _capture_heir_baselines()
 	_bump_state_revision()
+	var newly_earned: Array = _check_achievements()
 	return {
 		"ok": true,
 		"lines": ["You continue as %s (%s), carrying on the legacy." % [player.name, gd.realm_label(player.realm_index, player.stage)]],
 		"karma_spent": int(spend.total_cost),
 		"karma_left": karma,
 		"offered_perks": offered_perks,
+		"newly_earned_achievements": newly_earned,
 	}
 
 
@@ -7213,6 +7336,10 @@ func succeed_rebirth(opts: Dictionary = {}) -> Dictionary:
 	recognition_used = 0
 	is_heir_life = false
 	start_realm_this_life = 0
+	continue_generation += 1
+	if player.birth_mode == "thien_dinh":
+		fated_continue_generation += 1
+	heir_baselines = {}
 	k_new_this_life = 0
 	co_duyen_used = {}
 	pending_event = {}
@@ -7229,6 +7356,8 @@ func succeed_rebirth(opts: Dictionary = {}) -> Dictionary:
 	_sync_and_rate()
 	_codex_note_player_variants()
 	_start_ratings()
+	_bump_state_revision()
+	var newly_earned: Array = _check_achievements()
 
 	var lines: Array = ["%d seasons pass (%s). %s enters the world anew at age %d." % [seasons_n, clock_label(), player.name, int(player.age)]]
 	if refunded:
@@ -7242,6 +7371,7 @@ func succeed_rebirth(opts: Dictionary = {}) -> Dictionary:
 		"refund_amount": int(lin_res.refund_amount),
 		"karma_left": karma,
 		"offered_perks": offered_perks,
+		"newly_earned_achievements": newly_earned,
 	}
 
 
@@ -7282,6 +7412,13 @@ func run(action: Callable) -> Dictionary:
 	_events = []
 	var r: Variant = action.call()
 	var out: Dictionary = r if r is Dictionary else {"ok": false, "lines": ["The action gave no result."]}
+	var earned: Array = []
+	if out.has("newly_earned_achievements") and out["newly_earned_achievements"] is Array:
+		earned.append_array(out["newly_earned_achievements"] as Array)
+	var extra: Array = _check_achievements()
+	if not extra.is_empty():
+		earned.append_array(extra)
+	out["newly_earned_achievements"] = earned
 	out["events"] = _events.duplicate(true)
 	_events = []
 	_bump_state_revision()
@@ -7347,6 +7484,7 @@ func join_sect(sect_id: String = "") -> Dictionary:
 	if not cj.ok:
 		return {"ok": false, "lines": ["You cannot join: %s." % "; ".join(cj.reasons)]}
 	sect_members.join(player, s)
+	player.ever_joined_sect = true
 	_log("player_joined_sect", {"a": player.id, "s1": s.id})
 	_sync_and_rate()
 	var lines_j: Array = ["You join %s as an %s." % [s.name, sect_members.rank_name(player.sect_rank)]]
@@ -7362,6 +7500,8 @@ func promote() -> Dictionary:
 		return g
 	var r: Dictionary = sect_members.promote(player)
 	if r.ok:
+		if player.sect_rank == "tong_chu":
+			_record_milestone("sect_leader_or_founded")
 		_sync_and_rate()
 		var ev_l: Array = _raise_event_hook("on_rank_change", {"sect_id": player.sect_id, "rank": player.sect_rank})
 		if not ev_l.is_empty():
@@ -7493,6 +7633,10 @@ func _apply_batch(b: SeasonBatch) -> void:
 		ratings.apply_batch(b)
 		last_rating_batch = {"season": b.season, "budget": b.budget, "panels": b.panels.filter(func(p): return not p.result.is_empty()).size(),
 			"queued": b.waiting, "panel_fights": b.panel_fights, "pair_fights": b.pair_fights, "pairs": b.pairs.size()}
+		if player != null and player.is_player and not life_over and ratings_on():
+			var peek: Dictionary = ratings.peek_person(player.to_dict())
+			if str(peek.get("state", "")) == RatingService.RATED:
+				_record_milestone("van_dinh_rank")
 
 
 ## Waits for [param b]'s background run, or runs it now when it was not started (a restored batch has already run).
@@ -7574,6 +7718,9 @@ func to_dict() -> Dictionary:
 		"k_new_this_life": k_new_this_life,
 		"start_realm_this_life": start_realm_this_life,
 		"is_heir_life": is_heir_life,
+		"continue_generation": continue_generation,
+		"fated_continue_generation": fated_continue_generation,
+		"heir_baselines": _normalize_heir_baselines(heir_baselines),
 		"death_reloaded": death_reloaded,
 		"past_ties": past_ties.duplicate(true),
 		"recognition_used": recognition_used,
@@ -7741,16 +7888,23 @@ func load_dict(d: Variant) -> Dictionary:
 	if char_err != "":
 		return {"ok": false, "lines": ["Save has invalid player record: %s" % char_err]}
 
-	for dict_key in ["pending_event", "pending_meta", "pending_mercy", "pending_tribulation_reward", "last_death", "knowledge", "rating_pending", "rating_current", "co_duyen_used"]:
+	for dict_key in ["pending_event", "pending_meta", "pending_mercy", "pending_tribulation_reward", "last_death", "knowledge", "rating_pending", "rating_current", "co_duyen_used", "heir_baselines"]:
 		if data.has(dict_key) and not (data[dict_key] is Dictionary):
 			return {"ok": false, "lines": ["Save field '%s' must be a Dictionary." % dict_key]}
+	if data.has("heir_baselines"):
+		var raw_hb: Dictionary = data["heir_baselines"] as Dictionary
+		for hbk in raw_hb.keys():
+			var hbv: Variant = raw_hb[hbk]
+			var hbvt: int = typeof(hbv)
+			if (hbvt != TYPE_INT and hbvt != TYPE_FLOAT) or is_nan(float(hbv)) or is_inf(float(hbv)):
+				return {"ok": false, "lines": ["Save field 'heir_baselines.%s' must be a finite number." % str(hbk)]}
 	if data.has("past_ties") and not (data["past_ties"] is Array):
 		return {"ok": false, "lines": ["Save field 'past_ties' must be an Array."]}
 	if data.has("life_over") and not (data["life_over"] is bool):
 		return {"ok": false, "lines": ["Save field 'life_over' must be a bool."]}
 	if data.has("playthrough_id") and not (data["playthrough_id"] is String):
 		return {"ok": false, "lines": ["Save field 'playthrough_id' must be a String."]}
-	for int_key in ["karma", "k_new_this_life", "start_realm_this_life", "recognition_used"]:
+	for int_key in ["karma", "k_new_this_life", "start_realm_this_life", "recognition_used", "continue_generation", "fated_continue_generation"]:
 		if data.has(int_key) and not DataRegistry.is_json_int(data[int_key]):
 			return {"ok": false, "lines": ["Save field '%s' must be an exact integer." % int_key]}
 	if data.has("season_time_used"):
@@ -7915,7 +8069,7 @@ func load_dict(d: Variant) -> Dictionary:
 	pending_mercy = Dictionary(data.get("pending_mercy", {})).duplicate(true)
 	pending_perk_offer = next_perk_offer.duplicate(true)
 	pending_perk_context = next_perk_context
-	cheated = bool(data.get("cheated", false))
+	cheated = bool(data.get("cheated", false)) or force_cheated
 	edge = bool(data.get("edge", true))
 	season_time_used = clampf(float(data.get("season_time_used", player.season_time_used)), 0.0, 1.0)
 	player.season_time_used = season_time_used
@@ -7929,6 +8083,12 @@ func load_dict(d: Variant) -> Dictionary:
 	var realm_max: int = maxi(0, gd.realms().size() - 1)
 	start_realm_this_life = clampi(int(data.get("start_realm_this_life", 0)), 0, realm_max)
 	is_heir_life = bool(data.get("is_heir_life", false))
+	continue_generation = maxi(1, int(data.get("continue_generation", 1)))
+	if data.has("fated_continue_generation"):
+		fated_continue_generation = maxi(0, int(data["fated_continue_generation"]))
+	else:
+		fated_continue_generation = continue_generation if player.birth_mode == "thien_dinh" else 0
+	heir_baselines = _normalize_heir_baselines(Dictionary(data.get("heir_baselines", {})))
 	death_reloaded = bool(data.get("death_reloaded", false))
 	past_ties = Array(data.get("past_ties", [])).duplicate(true)
 	recognition_used = clampi(int(data.get("recognition_used", 0)), 0, maxi(0, KarmicRules.recognition_max(gd)))
@@ -7982,7 +8142,8 @@ func load_dict(d: Variant) -> Dictionary:
 		out.append("The Đạo Đồ was redrawn: your open Dao marks came back as %d unspent points. %s" % [player.tree_points, _start_line()])
 	_reset_utility_talisman_toggles()
 	_bump_state_revision()
-	return {"ok": true, "lines": out, "warnings": load_warnings}
+	var newly_earned: Array = _check_achievements()
+	return {"ok": true, "lines": out, "warnings": load_warnings, "newly_earned_achievements": newly_earned}
 
 
 ## Additive idempotent SAVE_VERSION = 3 migration for legacy `nurtured_id` / `nurture_years` keys and
@@ -8922,6 +9083,7 @@ func _place_reborn_in_sect(sect_id: String) -> void:
 	player.origin = "tong_mon"
 	player.sect_id = str(srec.id)
 	player.sect_rank = str(gd.session().sect.join_rank)
+	player.ever_joined_sect = true
 	srec.members.append(player.id)
 	sect_members.record(str(srec.id), player.id)
 	player.home_id = str(hq.id)
@@ -8967,3 +9129,228 @@ func _grant_starting_kit(home: Dictionary) -> void:
 			herb["plot"] = plot
 			plot += 1
 			db.add("items", herb)
+
+
+# --- Achievements & Durable Milestones (#32, ADR-0006 / ADR-0011 / ADR-0014) ------
+
+## Records a durable player-only milestone flag on [member player] (immune to S11 event pruning).
+func _record_milestone(milestone_id: String) -> void:
+	if player == null or not player.is_player or milestone_id == "":
+		return
+	player.player_milestones[milestone_id] = true
+
+
+## Evaluates newly unlocked achievements for the active player (0 session.rng draws, 0 per-NPC work),
+## appends `{"kind": "achievement", "achievement": summary}` to `_events`, and returns formatted
+## 9-key summary dicts (`{id, name, desc, category, one_life, requires_tribulation, life, year, age}`).
+func _check_achievements() -> Array:
+	if achievements == null or player == null or not player.is_player:
+		return []
+	_sync_player_passive_milestones()
+	var fresh_raw: Array = achievements.check(self)
+	if fresh_raw.is_empty():
+		return []
+	var out: Array = []
+	for raw_a in fresh_raw:
+		if not (raw_a is Dictionary):
+			continue
+		var a: Dictionary = raw_a as Dictionary
+		var aid: String = str(a.get("id", ""))
+		if aid == "":
+			continue
+		var info: Dictionary = Dictionary(achievement_store.earned.get(aid, {})) if achievement_store != null else {}
+		var summary: Dictionary = {
+			"id": aid,
+			"name": str(a.get("name", aid)),
+			"desc": str(a.get("desc", "")),
+			"category": str(a.get("category", "")),
+			"one_life": bool(a.get("one_life", false)),
+			"requires_tribulation": bool(a.get("requires_tribulation", false)),
+			"life": str(info.get("life", player.name)),
+			"year": int(info.get("year", year)),
+			"age": int(info.get("age", int(player.age))),
+		}
+		_events.append({"kind": "achievement", "achievement": summary.duplicate(true)})
+		out.append(summary)
+	return out
+
+
+## Internal: evaluates achievements after direct (non-run()) tool/terminal mutations without duplicating logic.
+func check_achievements() -> Array:
+	return _check_achievements()
+
+
+## Synchronizes strictly player-owned durable milestones derived from player quest records or sect founding.
+func _sync_player_passive_milestones() -> void:
+	if player == null or not player.is_player:
+		return
+	if quests != null and not bool(player.player_milestones.get("legendary_quest_completed", false)):
+		for raw_q in quests.all_quests(player.id):
+			if raw_q is Dictionary:
+				var qd: Dictionary = raw_q as Dictionary
+				if str(qd.get("state", "")) == "completed" and str(qd.get("tier", "")) == "legendary":
+					_record_milestone("legendary_quest_completed")
+					break
+	if not is_heir_life and db != null and player.sect_id != "" and not bool(player.player_milestones.get("sect_leader_or_founded", false)):
+		var srec: Dictionary = db.get_record("sects", player.sect_id)
+		if not srec.is_empty() and str(srec.get("founder_id", "")) == player.id:
+			_record_milestone("sect_leader_or_founded")
+
+
+## Captures the flat pre-succession Continue-heir baseline snapshot inside [method succeed_heir]
+## strictly before [method _check_achievements] (achievements.md Rule 5, F2).
+func _capture_heir_baselines() -> Dictionary:
+	if player == null:
+		return {}
+	var lv_max: int = 0
+	for lv in player.formations.values():
+		lv_max = maxi(lv_max, int(lv))
+	for diag in player.known_diagrams:
+		if diag is Dictionary:
+			lv_max = maxi(lv_max, int((diag as Dictionary).get("level", 0)))
+	var ks_count: int = 0
+	if tree != null:
+		var seen_ks: Dictionary = {}
+		for raw_nid in player.tree_nodes:
+			var nid: int = int(raw_nid)
+			if seen_ks.has(nid):
+				continue
+			seen_ks[nid] = true
+			if str(tree.node(nid).get("kind", "")) == "keystone":
+				ks_count += 1
+	var vd_rank: int = 0
+	if ratings != null and ratings_on() and db != null and RatingService.TOP_REALMS.has(player.realm_index):
+		var rows: Array = ratings.ranking(RatingService.TOP_REALMS, player.id)
+		for ri in rows.size():
+			if rows[ri] is Dictionary and str((rows[ri] as Dictionary).get("id", "")) == player.id:
+				vd_rank = ri + 1
+				break
+	return {
+		"skill:dan_dao": int(player.skill_level("dan_dao")),
+		"skill:luyen_khi": int(player.skill_level("luyen_khi")),
+		"skill:phu_luc": int(player.skill_level("phu_luc")),
+		"skill:tran_phap": int(player.skill_level("tran_phap")),
+		"skill:linh_thuc": int(player.skill_level("linh_thuc")),
+		"skill:ngu_thu": int(player.skill_level("ngu_thu")),
+		"max_formation_level": lv_max,
+		"beasts": int(player.beasts.size()),
+		"insect_colonies": int(player.insect_colonies.size()),
+		"variants": int(player.linh_can.variants.size()) if player.linh_can != null else 0,
+		"age": maxf(0.0, float(player.age)),
+		"dao_do_nodes": int(player.tree_nodes.size()),
+		"dao_do_keystones": ks_count,
+		"abode_grade": _owned_abode_grade_of(player),
+		"van_dinh_rank": vd_rank,
+	}
+
+
+## Deep-copies and normalizes flat [member heir_baselines] so JSON float-widening never breaks round-trips.
+static func _normalize_heir_baselines(raw: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for k in raw.keys():
+		var ks: String = str(k)
+		if ks == "":
+			continue
+		var v: Variant = raw[k]
+		if not (v is int or v is float):
+			continue
+		var fv: float = float(v)
+		if is_nan(fv) or is_inf(fv):
+			continue
+		if ks == "age":
+			out[ks] = maxf(0.0, fv)
+		else:
+			out[ks] = maxi(0, int(roundf(fv)))
+	return out
+
+
+## Canonical #47 Cave Abode grade for [param c] (both `"open"` and `"claimed"` abodes; 0 for rented/sect residences).
+func _owned_abode_grade_of(c: Character) -> int:
+	if db == null or c == null or c.home_id == "":
+		return 0
+	var home: Dictionary = db.get_record("places", c.home_id)
+	if home.is_empty():
+		return 0
+	var qi: Variant = home.get("qi", {})
+	if not (qi is Dictionary):
+		return 0
+	var rec: Dictionary = CaveAbode.home_rec(qi as Dictionary, c.id)
+	if not CaveAbode.is_abode(rec):
+		return 0
+	return CaveAbode.grade_of(rec)
+
+
+## Records `equipped_full_set` when all `>= 2` pieces of any multi-piece Artifact Set in `items_sets.json`
+## are actively worn in base/extra slots (excluding partial 2-piece bonuses on 3-/4-piece sets).
+func _check_full_artifact_set_milestone() -> void:
+	if player == null or not player.is_player or gd == null or db == null:
+		return
+	if gd.registry == null or not gd.registry.has_file("items_sets"):
+		return
+	var sets_raw: Variant = gd.file("items_sets").get("sets", [])
+	if not (sets_raw is Array) or (sets_raw as Array).is_empty():
+		return
+	var assign: Dictionary = EquipSlots.assign(player, gd, db, sheet())
+	var worn_named: Dictionary = {}
+	for iid in Array(assign.get("base", [])) + Array(assign.get("extra", [])):
+		var rec: Dictionary = db.get_record("items", str(iid))
+		var nid: String = str(rec.get("named", ""))
+		if nid != "":
+			worn_named[nid] = true
+	if worn_named.size() < 2:
+		return
+	for raw_s in (sets_raw as Array):
+		if not (raw_s is Dictionary):
+			continue
+		var sdef: Dictionary = raw_s as Dictionary
+		var pieces_raw: Variant = sdef.get("pieces", [])
+		if not (pieces_raw is Array) or (pieces_raw as Array).size() < 2:
+			continue
+		var all_worn: bool = true
+		for raw_pc in (pieces_raw as Array):
+			var pc_id: String = str(raw_pc)
+			if pc_id == "" or not worn_named.has(pc_id):
+				all_worn = false
+				break
+		if all_worn:
+			_record_milestone("equipped_full_set")
+			return
+
+
+## Snapshots existing qualifying player pinned-bond tie IDs (`pin.dao_lu == true` OR `pin.su_do == player.id`).
+func _player_pinned_bond_snapshot() -> Dictionary:
+	var out: Dictionary = {}
+	if db == null or player == null or player.id == "":
+		return out
+	for raw_t in db.ties_of(player.id):
+		if not (raw_t is Dictionary):
+			continue
+		var t: Dictionary = raw_t as Dictionary
+		var pin: Variant = t.get("pin", {})
+		if not (pin is Dictionary):
+			continue
+		var pd: Dictionary = pin as Dictionary
+		if bool(pd.get("dao_lu", false)) or str(pd.get("su_do", "")) == player.id:
+			out[str(t.get("id", ""))] = true
+	return out
+
+
+## Records `bond_companion_or_disciple` when a NEW qualifying pinned tie forms on [member player]
+## (`pin.dao_lu == true` OR `pin.su_do == player.id`; explicitly excludes becoming an NPC's disciple).
+func _check_new_pinned_bond_milestone(before: Dictionary) -> void:
+	if player == null or not player.is_player or db == null:
+		return
+	for raw_t in db.ties_of(player.id):
+		if not (raw_t is Dictionary):
+			continue
+		var t: Dictionary = raw_t as Dictionary
+		var tid: String = str(t.get("id", ""))
+		if before.has(tid):
+			continue
+		var pin: Variant = t.get("pin", {})
+		if not (pin is Dictionary):
+			continue
+		var pd: Dictionary = pin as Dictionary
+		if bool(pd.get("dao_lu", false)) or str(pd.get("su_do", "")) == player.id:
+			_record_milestone("bond_companion_or_disciple")
+			return

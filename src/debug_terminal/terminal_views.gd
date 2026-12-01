@@ -553,22 +553,80 @@ static func explain(s: GameSession, what: String, io: TerminalIO = null) -> Arra
 	return lines
 
 
-## Thành tựu: every achievement, earned ones with the life that earned them.
+## Thành tựu: every achievement grouped by the 6 canonical categories, with tags, eligibility
+## warnings (Tự Định, cheated, death_reloaded, Continue, Tribulation OFF), and one-shot store notice.
 static func achievements(s: GameSession, book: Achievements, io: TerminalIO) -> Array:
+	if book == null or book.store == null:
+		return [io.paint("Thành tựu", C_BOLD) + " · unavailable"]
+	var lines: Array = []
+	var notice: String = book.store.take_notice()
+	if notice != "":
+		lines.append(io.paint("  ! " + notice, C_YELLOW))
 	var all: Array = book.all()
-	var got: int = all.filter(func(a): return book.store.has(str(a.id))).size()
-	var lines: Array = [io.paint("Thành tựu", C_BOLD) + " · %d / %d earned across lives" % [got, all.size()]]
+	var got: int = all.filter(func(a): return a is Dictionary and book.store.has(str((a as Dictionary).get("id", "")))).size()
+	lines.append(io.paint("Thành tựu", C_BOLD) + " · %d / %d earned across lives" % [got, all.size()])
 	if s != null and s.player != null:
 		if not Achievements.enabled_for(s.player):
 			lines.append(io.paint("  This is a Tự Định (casual) life: it earns none.", C_YELLOW))
-		elif s.cheated:
-			lines.append(io.paint("  Debug commands were used in this life: it earns none.", C_YELLOW))
-	for a in all:
-		if book.store.has(str(a.id)):
-			var info: Dictionary = book.store.earned[a.id]
-			lines.append("  %s %-22s %s  (%s, năm %d)" % [io.paint("★", "1;35"), a.name, a.desc, str(info.get("life", "?")), int(info.get("year", 0))])
+		if s.cheated:
+			lines.append(io.paint("  Debug commands / buildgen / --set were used in this life: it earns none.", C_YELLOW))
+		if s.death_reloaded:
+			lines.append(io.paint("  One Life save was reloaded after a prior death (death_reloaded): [One Life] prestige achievements are blocked.", C_YELLOW))
+		if s.playthrough_mode == KarmicRules.MODE_CONTINUE:
+			lines.append(io.paint("  Continue mode playthrough: [One Life] prestige achievements are unavailable.", C_YELLOW))
+		if not s.tribulation_enabled:
+			lines.append(io.paint("  Heavenly Tribulation is OFF: [Tribulation] and One Life Deity Transformation achievements are blocked.", C_YELLOW))
+	var by_cat: Dictionary = {}
+	var cat_order: Array = []
+	for raw_c in book.categories():
+		if raw_c is Dictionary:
+			var cd: Dictionary = raw_c as Dictionary
+			var cid: String = str(cd.get("id", ""))
+			if cid != "":
+				cat_order.append(cd)
+				by_cat[cid] = []
+	var uncategorized: Array = []
+	for raw_a in all:
+		if not (raw_a is Dictionary):
+			continue
+		var a: Dictionary = raw_a as Dictionary
+		var cid: String = str(a.get("category", ""))
+		if by_cat.has(cid):
+			(by_cat[cid] as Array).append(a)
 		else:
-			lines.append(io.paint("  · %-22s %s" % [a.name, a.desc], C_DIM))
+			uncategorized.append(a)
+	if not uncategorized.is_empty():
+		cat_order.append({"id": "_other", "name": "Other"})
+		by_cat["_other"] = uncategorized
+	for raw_c in cat_order:
+		var cd: Dictionary = raw_c as Dictionary
+		var cid: String = str(cd.get("id", ""))
+		var items: Array = Array(by_cat.get(cid, []))
+		var cat_got: int = items.filter(func(a): return book.store.has(str((a as Dictionary).get("id", "")))).size()
+		lines.append("")
+		lines.append(io.paint("  %s (%d / %d)" % [str(cd.get("name", cid)), cat_got, items.size()], C_BOLD))
+		for raw_a in items:
+			var a: Dictionary = raw_a as Dictionary
+			var aid: String = str(a.get("id", ""))
+			var tags: PackedStringArray = []
+			if bool(a.get("one_life", false)):
+				tags.append("[One Life]")
+			if bool(a.get("requires_tribulation", false)):
+				tags.append("[Tribulation]")
+			var tag_str: String = (" " + " ".join(tags)) if not tags.is_empty() else ""
+			if book.store.has(aid):
+				var info: Dictionary = Dictionary(book.store.earned.get(aid, {}))
+				lines.append("    %s %-22s %s%s  (%s, năm %d, tuổi %d)" % [
+					io.paint("★", "1;35"),
+					str(a.get("name", aid)),
+					str(a.get("desc", "")),
+					tag_str,
+					str(info.get("life", "?")),
+					int(info.get("year", 0)),
+					int(info.get("age", 0)),
+				])
+			else:
+				lines.append(io.paint("    · %-22s %s%s" % [str(a.get("name", aid)), str(a.get("desc", "")), tag_str], C_DIM))
 	return lines
 
 

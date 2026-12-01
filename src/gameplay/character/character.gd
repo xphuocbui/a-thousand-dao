@@ -223,6 +223,16 @@ var slotted_talismans: Array = []
 ## Persistent slotted Phù Bảo (max 1): {item_id: String, guard_spec: Array, blind_auto_arm: bool, free_slot: bool} or {}.
 var slotted_phu_bao: Dictionary = {}
 
+# --- Achievements & Durable Milestones (#32, additive under SAVE_VERSION = 3) ---
+## Exact character age recorded when entering each major realm while player-controlled (int realm_index -> float age).
+var breakthrough_ages: Dictionary = {}
+## Single-shot root tier (1..5 base elements) snapshotted once on player-controlled Hóa Thần (r == 4) entry; 0 until reached.
+var hoa_than_root_tier: int = 0
+## Permanently latched true whenever this character belongs to or joins a sect; never cleared on leave_sect().
+var ever_joined_sect: bool = false
+## Durable set of player-performed milestone ids ({milestone_id: true}), immune to WorldDB S11 event pruning.
+var player_milestones: Dictionary = {}
+
 
 ## Thiên phú value (base, before tree/item bonuses).
 func base_stat(stat_id: String) -> int:
@@ -328,7 +338,54 @@ func to_dict() -> Dictionary:
 		"quest_tree_points_used": quest_tree_points_used,
 		"slotted_talismans": _serialized_slotted_talismans(),
 		"slotted_phu_bao": normalize_slotted_phu_bao(slotted_phu_bao),
+		"breakthrough_ages": normalize_breakthrough_ages(breakthrough_ages),
+		"hoa_than_root_tier": clampi(hoa_than_root_tier, 0, 5),
+		"ever_joined_sect": ever_joined_sect,
+		"player_milestones": normalize_player_milestones(player_milestones),
 	}
+
+
+## Deep-copies and normalizes [member breakthrough_ages] (`int realm_index -> float age`), converting
+## JSON string or whole-float keys back to `int` so save/load round-trips stay exact (`ADR-0011`, `TR-save-001`).
+static func normalize_breakthrough_ages(raw: Variant) -> Dictionary:
+	var out: Dictionary = {}
+	if not (raw is Dictionary):
+		return out
+	var src: Dictionary = raw as Dictionary
+	for k in src.keys():
+		var ki: int = -1
+		if k is int:
+			ki = int(k)
+		elif k is float and is_finite(float(k)) and float(k) == floor(float(k)):
+			ki = int(k)
+		elif k is String and (k as String).strip_edges().is_valid_int():
+			ki = (k as String).strip_edges().to_int()
+		else:
+			continue
+		if ki < 0:
+			continue
+		var v: Variant = src[k]
+		var fv: float = -1.0
+		if v is int or v is float:
+			fv = float(v)
+		elif v is String and (v as String).is_valid_float():
+			fv = (v as String).to_float()
+		if fv >= 0.0 and is_finite(fv):
+			out[ki] = fv
+	return out
+
+
+## Deep-copies and normalizes [member player_milestones] (`milestone_id: String -> true`).
+static func normalize_player_milestones(raw: Variant) -> Dictionary:
+	var out: Dictionary = {}
+	if not (raw is Dictionary):
+		return out
+	var src: Dictionary = raw as Dictionary
+	for k in src.keys():
+		var ks: String = str(k)
+		if ks != "" and bool(src[k]):
+			out[ks] = true
+	return out
 
 
 func _serialized_slotted_talismans() -> Array:
@@ -446,9 +503,23 @@ static func validate_dict(d: Variant) -> String:
 	if data.has("alive") and not (data["alive"] is bool):
 		return "Character 'alive' must be a bool."
 	for k in ["npc_traits", "diagram", "thien_phu", "linh_can", "cap_used", "fight_meters",
-			"techniques", "equip_slots", "skills", "pill_uses", "bt_fate", "formations", "interaction_flags", "slotted_phu_bao"]:
+			"techniques", "equip_slots", "skills", "pill_uses", "bt_fate", "formations", "interaction_flags", "slotted_phu_bao",
+			"breakthrough_ages", "player_milestones"]:
 		if data.has(k) and not (data[k] is Dictionary):
 			return "Character '%s' must be a Dictionary." % k
+	if data.has("hoa_than_root_tier"):
+		var ht_t: int = typeof(data["hoa_than_root_tier"])
+		if ht_t != TYPE_INT and ht_t != TYPE_FLOAT:
+			return "Character 'hoa_than_root_tier' must be an integer."
+	if data.has("ever_joined_sect") and not (data["ever_joined_sect"] is bool):
+		return "Character 'ever_joined_sect' must be a bool."
+	if data.has("breakthrough_ages"):
+		var bta: Dictionary = data["breakthrough_ages"] as Dictionary
+		for bk in bta.keys():
+			var bv: Variant = bta[bk]
+			var bvt: int = typeof(bv)
+			if (bvt != TYPE_INT and bvt != TYPE_FLOAT) or is_nan(float(bv)) or is_inf(float(bv)):
+				return "Character 'breakthrough_ages' entry '%s' must be a finite number." % str(bk)
 	for k in ["traits", "tie_rows", "met_list", "known_diagrams", "known_blueprints", "known_talisman_patterns", "attempt_log", "aux_tech",
 			"equipped", "tree_nodes", "capabilities", "visited", "beasts", "insect_colonies", "perks",
 			"interaction_buffs", "active_visits", "tribulation_buffs", "quest_boons", "slotted_talismans"]:
@@ -716,4 +787,11 @@ static func from_dict(d: Dictionary) -> Character:
 			if str(norm_st.get("template", "")) != "":
 				c.slotted_talismans.append(norm_st)
 	c.slotted_phu_bao = normalize_slotted_phu_bao(d.get("slotted_phu_bao", {}))
+	c.breakthrough_ages = normalize_breakthrough_ages(d.get("breakthrough_ages", {}))
+	c.hoa_than_root_tier = clampi(_as_int(d, "hoa_than_root_tier", 0), 0, 5)
+	if d.has("ever_joined_sect"):
+		c.ever_joined_sect = _as_bool(d, "ever_joined_sect", false)
+	else:
+		c.ever_joined_sect = (c.sect_id != "")
+	c.player_milestones = normalize_player_milestones(d.get("player_milestones", {}))
 	return c

@@ -585,8 +585,16 @@ func _r(result: Dictionary) -> void:
 		if triggered and (str(l).begins_with("*** EVENT") or str(l) == ""):
 			continue
 		io.out(_style(str(l)))
+	_show_new_achievements(Array(result.get("newly_earned_achievements", [])))
 	if session != null and session.has_pending_event() and triggered:
 		_event_started = true
+
+
+func _show_new_achievements(earned: Array) -> void:
+	for raw_a in earned:
+		if raw_a is Dictionary:
+			var a: Dictionary = raw_a as Dictionary
+			io.out(io.paint("  ★ Thành tựu: %s — %s" % [str(a.get("name", "")), str(a.get("desc", ""))], "1;35"))
 
 
 ## Colours the session's plain result lines by their conventional markers.
@@ -611,8 +619,7 @@ func _after(before_session: GameSession, before: Dictionary) -> void:
 	if session != before_session:
 		_show_turn(session.has_pending_event())
 		return
-	for a in achievements.check(session):
-		io.out(io.paint("  ★ Thành tựu: %s — %s" % [a.name, a.desc], "1;35"))
+	_show_new_achievements(session.check_achievements())
 	var diff: Array = StateSnapshot.diff(before, StateSnapshot.take(session), gd)
 	if diff.is_empty():
 		if _event_started:
@@ -1020,11 +1027,13 @@ func _start(seed_v: int, spec: Dictionary) -> void:
 	var old: GameSession = session
 	if old != null:
 		old.shutdown()
-	session = GameSession.new(gd, llm, null, codex_store)
+	session = GameSession.new(gd, llm, null, codex_store, achievements)
+	session.force_cheated = force_cheated
 	var r: Dictionary = session.new_game(seed_v, spec)
 	if force_cheated:
 		session.cheated = true
 	io.out_lines(r.lines)
+	_show_new_achievements(Array(r.get("newly_earned_achievements", [])))
 	io.out("")
 	io.out_lines(TerminalViews.sheet(session, io))
 	io.out("")
@@ -1053,7 +1062,8 @@ func _load(args: Array) -> void:
 	if typeof(d) != TYPE_DICTIONARY:
 		io.out("No save '%s'." % slot)
 		return
-	var s := GameSession.new(gd, llm, null, codex_store)
+	var s := GameSession.new(gd, llm, null, codex_store, achievements)
+	s.force_cheated = force_cheated
 	var r: Dictionary = s.load_dict(d)
 	io.out_lines(r.lines)
 	if r.ok:
@@ -1063,6 +1073,7 @@ func _load(args: Array) -> void:
 		session = s
 		if old != null:
 			old.shutdown()
+		_show_new_achievements(Array(r.get("newly_earned_achievements", [])))
 	else:
 		s.shutdown()
 

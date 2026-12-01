@@ -43,6 +43,16 @@ static func run(args: PackedStringArray) -> int:
 				printerr("--set %s: %s" % [args[ai + 1], err])
 				return 1
 			has_overrides = true
+		elif args[ai].begins_with("--set="):
+			var spec_val: String = args[ai].substr("--set=".length())
+			if spec_val == "":
+				printerr("--set: missing file.key=value")
+				return 1
+			var err_eq: String = apply_override(gd, spec_val)
+			if err_eq != "":
+				printerr("--set %s: %s" % [spec_val, err_eq])
+				return 1
+			has_overrides = true
 	# Rebuild all 10 GameData indexes after pre-session overrides, then seal read-only before handoff (ADR-0012).
 	gd.setup(gd.registry)
 	gd.freeze()
