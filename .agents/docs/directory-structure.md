@@ -6,6 +6,8 @@
 ├── project.yaml                 # Machine-readable project config — engine, modes, stage (source of truth)
 ├── .agents/                     # Agent definitions, skills, hooks, rules, docs
 ├── <code root>/                 # Game source code — THE PATH IS ENGINE-SPECIFIC, see below
+├── native/                      # C++ GDExtension sources (fight_core/) and pinned godot-cpp submodule (outside the code root, .gdignored; ADR-0015)
+├── bin/                         # Built native libraries (untracked) and committed .gdextension manifest (bin/fight_core.gdextension; ADR-0015)
 ├── assets/                      # Game assets (art, audio, vfx, shaders, data)
 ├── design/                      # Game design documents (gdd, narrative, levels, balance)
 ├── docs/                        # Technical documentation (architecture, api, postmortems)

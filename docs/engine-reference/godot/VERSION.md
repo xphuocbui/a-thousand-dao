@@ -7,6 +7,7 @@
 | **Release Date** | June 2026 (latest patch: 4.7.2, August 2026) |
 | **Project Pinned** | 2026-10-17 |
 | **Last Docs Verified** | 2026-10-21 (Windows driver default and Compositor, against Godot source); 2026-10-17 (release timeline and 4.7 changes); 2026-02-12 (4.4-4.6 content) |
+| **GDExtension Toolchain** | `godot-cpp 10.0.0-stable` (`api_version=4.7`, `compatibility_minimum = "4.7"`), MinGW `g++ 16.2.0` (`-ffp-contract=off`, static C++ runtime), `SCons 4.11.1` (`python -m SCons`) — pinned for `fight_core` (`ADR-0015`, verified 2026-12-01) |
 | **LLM Knowledge Cutoff** | May 2025 |
 
 ## Knowledge Gap Warning

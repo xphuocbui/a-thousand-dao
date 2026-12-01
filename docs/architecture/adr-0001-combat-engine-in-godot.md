@@ -3,11 +3,17 @@
 ## Status
 Accepted
 
+Amended 2026-12-01 (user decision): Alternative 1 (a C++ GDExtension engine) reopened from measured fights. The whole
+fight core moves behind one native call (`ADR-0015`, Accepted); the GDScript engine stays as the oracle and the
+fallback. The native engine need not be bit-identical to the GDScript one (user ruling 2026-11-30), while keeping the
+Python sim parity bar and checking each port slice fight by fight against GDScript on the same seeds (OQ2 ruling
+2026-12-01).
+
 ## Date
 2026-11-13
 
 ## Last Verified
-2026-11-13
+2026-12-01 (amended: Alternative 1 reopened via `ADR-0015`; GDScript tuning `bf3928c57`, Option B+A `d8c2871ea`, native spike GO in `prototypes/native-fight-spike/RESULTS.md`)
 
 ## Decision Makers
 The user (decisions: source of truth, Effect format, parity strictness, layer), with the assistant drafting.
@@ -51,7 +57,9 @@ do nothing, and builds matter only through a total. The content library (171 nam
 families, 54 library Effects) is being balanced against the sim, so the game must run the same rules.
 
 ### Constraints
-- GDScript only (the project's language); no GDExtension or embedded Python.
+- GDScript is the project's language. **Amended 2026-12-01:** the fight core (`Fight`, `FighterState`,
+  `EffectRunner`, `DefencePath`, `StackMath`, `CombatConstants`) may also run as a C++ GDExtension (`ADR-0015`,
+  Accepted). Everything around it stays GDScript, and the GDScript engine stays runnable. No embedded Python.
 - Data-driven: every number from `assets/data` (coding standards).
 - Testable without scenes: the engine is `RefCounted` logic, unit-tested with GdUnit4.
 - Deterministic per seed within Godot (tests must be repeatable).
@@ -97,6 +105,14 @@ Port the sim engine to GDScript as **the canonical fight engine**. The Python si
    between two independent runs of an even fight is about ±0.05, so a correct port would fail about a third of the
    time; at 1,000 it is about ±0.022). The sim's 49 mechanism tests become GdUnit tests with the same
    names and numbers. Any rule change lands in both engines in the same change, and the parity suite must pass.
+   **Amended 2026-12-01 (user rulings 2026-11-30 and 2026-12-01 OQ2): a native engine need not be bit-identical to the
+   GDScript engine.** The game's spirit and every Effect's logic must stay the same: the same rules, the same Effect
+   semantics, the same draw points. The native engine is held to this decision's bar **against the Python sim**
+   (`tests/parity`: every chance-free fixture exact within 1e-6 with the fixed order, and every chancy fixture
+   statistically over 1,000 seeds), **AND** each port slice is checked against GDScript fight by fight on the same seeds
+   in COIN order (as the spike did at 1,700/1,700 identical), plus a statistical bar against GDScript (`ADR-0015`).
+   Summation order and Variant-free float handling may differ where explained. A rule change now lands in the sim, the
+   GDScript engine and the native engine in the same change; `ADR-0015` lists the cost.
 5. **Callers.** The Event Engine's combat check, and any player duel, call `CombatService.resolve(request)`, which
    compiles both fighters, runs one `Fight` on the session's seeded stream and returns a `FightResult`.
    `CombatPower.duel` stays only behind a feature flag until the port is complete, then is removed.
@@ -189,7 +205,8 @@ static func clash(a: RatingProfile, b: RatingProfile, gd: GameData, rng: RandomN
 - Effect records **must** be validated at load; an unknown event, action, mod key, dtype, element or readable **must**
   stop the load, never silently match nothing.
 - A rule change **must** land in both engines in the same change, with its mechanism test in both, and the parity
-  suite **must** pass.
+  suite **must** pass. *(Amended 2026-12-01 per `ADR-0015`: now all three engines — Python sim, GDScript oracle, and
+  native C++ core — plus per-slice paired GDScript checks.)*
 - The world tick **must never** run the full engine for NPC-against-NPC fights; it uses the rating profile.
 - Typed variables and typed arrays **must** be used in the hot loop (GDScript compiler optimisations), and overrides
   with typed returns **must** return explicitly (Godot 4.7).
@@ -204,6 +221,33 @@ static func clash(a: RatingProfile, b: RatingProfile, gd: GameData, rng: RandomN
 - **Rejection Reason**: Fights are a few milliseconds in Python, so speed is not expected to be the constraint; one
   language keeps the code testable and maintainable by the existing pipeline. Reopened for the Effect runner alone if
   the first story's timing misses the budget.
+
+**Reopened 2026-12-01 (user decision, from measured fights; `ADR-0015` Accepted).** The rejection assumed fights stay a
+few milliseconds. `ADR-0003` then made fights the unit of power: every rating is measured from real fights, about 10,000
+a season, and the user wants to run **more** of them, not fewer. Measured on 300 real same-realm NPC fights (editor
+binary, headless):
+
+| Engine | ms per fight |
+|---|---|
+| GDScript baseline (2026-11-30) | 235.99 |
+| GDScript after identical-results tuning (`bf3928c57`, 2026-12-01) | 52.95 |
+| GDScript after Option B+A (`d8c2871ea`, 2026-12-01; combat GDDs re-reviewed APPROVED) | ~48.0 |
+
+What the remaining time is spent on is the language, not the rules:
+- GDScript call overhead: about 0.3 µs a call. `m()` takes 0.7–1.4 µs and is called about 250,000 times in a heavy
+  fight.
+- String-keyed Dictionary lookups: `always_by_key`, `listeners`, the `k.buff`/`k.debuff`/`k.status` tables, `statuses`,
+  `counters`.
+- A Dictionary allocated per hit for each context and event, with every float boxed as a Variant.
+- `match` on Strings in `EffectRunner.read` and `EffectRunner.run`.
+- O(n) loops over RefCounted `StackBatch` objects, about 80 ns a batch.
+
+By phase (2026-11-30 profile): `act` 62 % (of which `hit` 47 %) and `pulse` 33 % (of which the element tick loop 22 %,
+trimmed further by Option B+A). Further GDScript tuning removes constant factors one call site at a time; native code
+removes the per-call, per-lookup and per-allocation costs everywhere at once. The target is at least ×10 over the tuned
+GDScript; the Effect-free native spike (`prototypes/native-fight-spike/RESULTS.md`) passed **GO** on 2026-12-01 at
+**366.8×** in a release export (`4.755` → `0.0130 ms/fight`) and **430.9×** in editor headless (`5.569` → `0.0129
+ms/fight`), **9/9** exact Python parity within `2.3e-13`, and **1,700/1,700** paired fights identical to GDScript.
 
 ### Alternative 2: Keep a one-roll duel, computed from the rating profile
 - **Description**: Never run full fights; every fight is Formulas K's closed-form clash.
@@ -245,7 +289,18 @@ static func clash(a: RatingProfile, b: RatingProfile, gd: GameData, rng: RandomN
   by default; the first story measures in a headless **export** build (the editor and debug builds are much slower)
   across several fight shapes (a 30–60 s mirror, a long stall, a many-Effect build), judging the p95, not the mean.
   Fallback if the budget is missed: move only the Effect runner to a GDExtension (Alternative 1, reopened for that
-  part only).
+  part only). **Superseded 2026-12-01 (`ADR-0015`):** the measured profile rules out the runner-only port; the whole
+  fight core moves behind one call instead. Why the runner-only port fails:
+  - **Too many boundary crossings.** The runner is reached through `m()`, `_event()`, `EffectRunner.read()`, `holds()`
+    and `run()` — hundreds of thousands of calls a heavy fight (~250,000 for `m()` alone), each paying a GDScript call
+    plus Variant marshalling that eats the saving.
+  - **The state would be split across two languages.** The runner reads and writes fighter state owned alongside the
+    timeline, defence path and stacks (`statuses`, `counters`, `meters`, stacks, timed mods, banked payloads, stance and
+    fire log), forcing slow Variant gets or two-way state mirroring.
+  - **Most of the hot time is outside the runner.** `hit` (47 %) and the element tick loop (22 %) are timeline,
+    defence-path and stack code.
+  - Porting the whole core behind **one call a fight** packs immutable profiles once, runs with no callbacks into
+    GDScript, and returns one result object.
 - **The fighter compiler guesses** where game data is thin (no art system for some sources yet, the parked Đạo Đồ). Mitigation: the compiler reports what it could not compile, like the sim's UNMODELLED lines, never silently.
 - **Godot 4.7 specifics** past the LLM cutoff. Mitigation: plain GDScript the codebase already uses; verify
   determinism and timing in a headless export early. Typed dictionaries (`Dictionary[K, V]`) are not covered by the
@@ -273,7 +328,12 @@ static func clash(a: RatingProfile, b: RatingProfile, gd: GameData, rng: RandomN
 ## Performance Implications
 - **CPU**: one fight is about 2–4 ms in the Python sim; the budget for GDScript is under 50 ms per one-on-one fight
   in a headless build. Fights are rare events (player encounters), never per frame. World fights use the closed-form
-  rating profile.
+  rating profile. **Amended 2026-12-01:** measured on 300 real same-realm NPC fights (editor binary, headless), a fight
+  cost 235.99 ms in the 2026-11-30 baseline, 52.95 ms after identical-results tuning (`bf3928c57`), and ~48.0 ms after
+  Option B+A (`d8c2871ea`). Fights are no longer rare: `ADR-0003` runs about 10,000 a season, and the user wants that
+  count to grow once full-port real-fight speedup is measured (`ADR-0015`, OQ3). The native core (`ADR-0015`) targets at
+  least ×10 over tuned GDScript (spike measured **366.8×** release / **430.9×** editor on Effect-free fights). The 50 ms
+  budget stays as the GDScript fallback's limit.
 - **Memory**: one fight holds two fighter states and a log; negligible. Compiled profiles are cached per character.
 - **Load Time**: Effect records are validated and indexed once at data load.
 - **Network**: None.
@@ -326,3 +386,6 @@ static func clash(a: RatingProfile, b: RatingProfile, gd: GameData, rng: RandomN
 - `design/gdd/combat.md`, `combat-defence.md`, `combat-damage-types.md`, `effects.md`, `modifiers.md`,
   `item-database.md`, `character-stats.md`
 - `tools/design/combat_sim/` (the sim: `engine.py`, `fight.py`, `effects_library.json`, `FIGHT-INPUT.md`)
+- `docs/architecture/adr-0015-native-fight-core.md` (Accepted 2026-12-01: the native fight core, reopening Alternative 1 for the whole core)
+- `docs/architecture/adr-0003-fight-based-power-ratings.md` (decisions 13 and 13a, Fallback Hierarchy: worker processes loading the same native library)
+- `prototypes/native-fight-spike/RESULTS.md` (2026-12-01 Effect-free spike GO measurements)
