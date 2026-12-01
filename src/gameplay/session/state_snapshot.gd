@@ -14,6 +14,153 @@ extends RefCounted
 ## [/codeblock]
 
 
+const _InsectColonyKeeper := preload("res://src/gameplay/character/insect_colony_keeper.gd")
+
+
+## Read-only HUD / window guard and v2 companion summary snapshot (design/ux/beasts-window.md §8, ADR-0006).
+## Pure-peek: never mutates [param s], `WorldDB`, `Character`, or `rng`. Returns fail-closed defaults if no life is active.
+static func of(s: GameSession) -> Dictionary:
+	if s == null or s.player == null or s.gd == null or s.db == null:
+		return {
+			"look_only": true,
+			"event_waiting": false,
+			"focus_yield_share": 0.0,
+			"playthrough_status": KarmicRules.STATUS_ENDED,
+			"life_over": true,
+			"beast_count": 0,
+			"colony_count": 0,
+			"companion_feed_lt": 0,
+			"companion_overloaded": false,
+			"companion_injured": false,
+			"companion_unfed": false,
+			"companions": {
+				"beast_count": 0,
+				"colony_count": 0,
+				"active_beast_count": 0,
+				"deployed_colony_count": 0,
+				"beast_feed_lt": 0,
+				"colony_feed_lt": 0,
+				"seasonal_feed_lt": 0,
+				"colony_diet_value": 0,
+				"overloaded": false,
+				"any_injured": false,
+				"any_unfed_risk": false,
+				"any_disobedient": false,
+				"has_natal": false,
+			},
+		}
+	var c: Character = s.player
+	var gd: GameData = s.gd
+	var db: WorldDB = s.db
+	var event_wait: bool = s.has_pending_event() or s.has_pending_mercy()
+	var is_over: bool = bool(s.life_over or not c.alive)
+	var status: String = str(s.playthrough_status)
+	var look_only: bool = event_wait or is_over or status != KarmicRules.STATUS_ACTIVE
+	var fshare: float = InteractionRules.focus_yield_share(s.season_time_used)
+
+	var bk: BeastKeeper = s.beasts if s.beasts != null else BeastKeeper.new(gd, db)
+	var ck: _InsectColonyKeeper = s.colonies if s.colonies != null else _InsectColonyKeeper.new(gd, db)
+	var living_beasts: Array = bk.owned(c)
+	var beast_count: int = living_beasts.size()
+	var colony_count: int = c.insect_colonies.size()
+	var active_beast_count: int = 0
+	var deployed_colony_count: int = 0
+	var beast_feed_lt: int = 0
+	var colony_feed_lt: int = 0
+	var colony_diet_value: int = 0
+	var any_injured: bool = false
+	var any_disobedient: bool = false
+	var any_unfed_risk: bool = false
+	var has_natal: bool = false
+
+	# Simulate remaining purse in exact Step 13b payment order (Natal -> other beasts -> colonies) without mutation.
+	var remaining_lt: int = c.linh_thach
+	for pass_natal in [true, false]:
+		for raw_b in living_beasts:
+			var b: Dictionary = raw_b as Dictionary
+			if bool(b.get("is_natal", false)) != pass_natal:
+				continue
+			if pass_natal:
+				has_natal = true
+			if bool(b.get("active_in_combat", true)):
+				active_beast_count += 1
+			if int(b.get("injured_seasons", 0)) > 0:
+				any_injured = true
+			if int(b.get("loyalty", 0)) < BeastKeeper.loyalty_min_for(gd, c.realm_index, b):
+				any_disobedient = true
+			if not bool(b.get("hatched_this_season", false)):
+				var bill: int = bk.beast_feed_season(c, b)
+				beast_feed_lt += bill
+				if remaining_lt >= bill:
+					remaining_lt -= bill
+				else:
+					any_unfed_risk = true
+
+	var overloaded: bool = false
+	if colony_count > 0:
+		var sh: StatSheet = s.sheet()
+		var trim: Dictionary = ck.evaluate_overload_trim(c, sh)
+		overloaded = bool(trim.get("overloaded", false))
+		for raw_col in c.insect_colonies:
+			if not (raw_col is Dictionary):
+				continue
+			var col: Dictionary = raw_col as Dictionary
+			var mode: String = str(col.get("mode", "maintain"))
+			if mode != "dormant" and int(col.get("deploy_count", 0)) > 0:
+				deployed_colony_count += 1
+			if mode == "dormant" or bool(col.get("hatched_this_season", false)) or bool(col.get("evolved_this_season", false)):
+				continue
+			var prepaid: int = maxi(0, int(col.get("prepaid_feed_lt", 0)))
+			if mode == "maintain":
+				var due_m: int = maxi(0, ck.maintain_feed(c, col) - prepaid)
+				colony_feed_lt += due_m
+				if remaining_lt >= due_m:
+					remaining_lt -= due_m
+				else:
+					any_unfed_risk = true
+			else:
+				var plan: Dictionary = ck.plan_auto_feed(c, col)
+				var due_b: int = int(plan.get("stone_due", 0))
+				colony_feed_lt += due_b
+				colony_diet_value += int(plan.get("v_diet_season", 0))
+				var shortfall: float = float(plan.get("shortfall", 0.0))
+				var can_cover_diet: bool = shortfall <= 1e-9 or bool(col.get("stone_substitute", false))
+				if can_cover_diet and remaining_lt >= due_b:
+					remaining_lt -= due_b
+				else:
+					any_unfed_risk = true
+
+	var total_feed_lt: int = beast_feed_lt + colony_feed_lt
+	return {
+		"look_only": look_only,
+		"event_waiting": event_wait,
+		"focus_yield_share": fshare,
+		"playthrough_status": status,
+		"life_over": is_over,
+		"beast_count": beast_count,
+		"colony_count": colony_count,
+		"companion_feed_lt": total_feed_lt,
+		"companion_overloaded": overloaded,
+		"companion_injured": any_injured,
+		"companion_unfed": any_unfed_risk,
+		"companions": {
+			"beast_count": beast_count,
+			"colony_count": colony_count,
+			"active_beast_count": active_beast_count,
+			"deployed_colony_count": deployed_colony_count,
+			"beast_feed_lt": beast_feed_lt,
+			"colony_feed_lt": colony_feed_lt,
+			"seasonal_feed_lt": total_feed_lt,
+			"colony_diet_value": colony_diet_value,
+			"overloaded": overloaded,
+			"any_injured": any_injured,
+			"any_unfed_risk": any_unfed_risk,
+			"any_disobedient": any_disobedient,
+			"has_natal": has_natal,
+		},
+	}.duplicate(true)
+
+
 ## Snapshot of the player's state, or {} when no life is in progress.
 static func take(s: GameSession) -> Dictionary:
 	if s == null or s.player == null:

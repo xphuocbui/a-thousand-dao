@@ -2495,9 +2495,88 @@ func formation_build(formation_id: String) -> Dictionary:
 	return {"ok": true, "lines": lines}
 
 
+## Appends a structured session event to the active action's event buffer (ADR-0006).
+func _emit_event(kind: String, payload: Dictionary = {}) -> Dictionary:
+	var ev: Dictionary = payload.duplicate(true)
+	ev["kind"] = kind
+	_events.append(ev)
+	return ev
+
+
+## Maps domain-keeper refusal reason codes to the canonical GameSession companion facade vocabulary (AC-SB-14a).
+static func _normalize_companion_reason(raw_reason: String) -> String:
+	match raw_reason:
+		"injured":
+			return "beast_injured"
+		"already_healthy":
+			return "beast_healthy_and_loyal"
+		"cross_realm_beast_cap":
+			return "cross_realm_beast_cap_reached"
+		"prepaid_lock":
+			return "prepaid_rehibernate_locked"
+		"invalid_keep_count":
+			return "invalid_cull_count"
+		_:
+			return raw_reason
+
+
+## Under Capability #17 (Beast Soul Union), benches all combat-active companions other than
+## ([param keep_kind], [param keep_id]) in a 1-click radio swap, emitting `companion_auto_benched` events.
+func _cap17_radio_bench_others(keep_kind: String, keep_id: String) -> Array:
+	var benched: Array = []
+	if player == null or not player.has_capability(17):
+		return benched
+	if db != null:
+		for raw_bid in player.beasts:
+			var bid: String = str(raw_bid)
+			if keep_kind == "beast" and bid == keep_id:
+				continue
+			var rec: Dictionary = db.get_record("people", bid)
+			if rec.is_empty() or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != player.id:
+				continue
+			if bool(rec.get("active_in_combat", true)):
+				rec["active_in_combat"] = false
+				db.sync_purse(bid)
+				db.put("people", rec)
+				var bname: String = str(rec.get("nickname", ""))
+				if bname == "":
+					bname = str(rec.get("name", bid))
+				var entry := {
+					"benched_kind": "beast",
+					"benched_id": bid,
+					"name": bname,
+					"replaced_by_kind": keep_kind,
+					"replaced_by_id": keep_id,
+				}
+				benched.append(entry)
+				_emit_event("companion_auto_benched", entry)
+	for raw_col in player.insect_colonies:
+		if not (raw_col is Dictionary):
+			continue
+		var col: Dictionary = raw_col as Dictionary
+		var cid: String = str(col.get("id", ""))
+		if keep_kind == "colony" and cid == keep_id:
+			continue
+		if int(col.get("deploy_count", 0)) > 0:
+			col["deploy_count"] = 0
+			var sid: String = str(col.get("species_id", ""))
+			var sdef: Dictionary = colonies.species_def(sid) if colonies != null else {}
+			var cname: String = str(sdef.get("name_vi", sdef.get("name", sid)))
+			var entry := {
+				"benched_kind": "colony",
+				"benched_id": cid,
+				"name": cname,
+				"replaced_by_kind": keep_kind,
+				"replaced_by_id": keep_id,
+			}
+			benched.append(entry)
+			_emit_event("companion_auto_benched", entry)
+	return benched
+
+
 ## Shared companion action guard (Spirit Beasts #19 Rule 2, AC-SB-14a):
-## refuses all 0-season and 1-season companion actions during blocking modal events or Mercy decisions
-## with `{ok: false, reason: "event_waiting"}`, and refuses 1-season actions (`needs_season == true`)
+## refuses all 0-season and 1-season companion actions during ended/succession life, blocking modal events,
+## or Mercy decisions (`event_waiting`), and refuses 1-season actions (`needs_season == true`)
 ## when `focus_yield_share < 0.50` in `0` seasons with `{ok: false, reason: "focus_low"}`.
 func _guard_companion_action(needs_season: bool) -> Dictionary:
 	var g: Dictionary = _guard(false)
@@ -2509,13 +2588,13 @@ func _guard_companion_action(needs_season: bool) -> Dictionary:
 			"events": [],
 			"lines": Array(g.get("lines", [])),
 		}
-	if playthrough_status == KarmicRules.STATUS_SUCCESSION:
+	if playthrough_status == KarmicRules.STATUS_SUCCESSION or playthrough_status == KarmicRules.STATUS_ENDED:
 		return {
 			"ok": false,
 			"reason": "life_ended",
 			"seasons_spent": 0,
 			"events": [],
-			"lines": ["Succession is pending; companion actions are locked."],
+			"lines": ["Succession or ended life is read-only; companion actions are locked."],
 		}
 	if has_pending_event():
 		return {
@@ -2546,6 +2625,135 @@ func _guard_companion_action(needs_season: bool) -> Dictionary:
 	return {"ok": true, "reason": "", "lines": []}
 
 
+## Toggles an owned Spirit Beast between combat-active and benched (0 seasons; enforces Rule 5 single
+## active `+1` realm beast cap and Cap #17 1-click radio swap emitting `companion_auto_benched`).
+## Action. Returns {ok, reason, events, lines, ...}; a frontend calls it through run() (ADR-0006).
+func toggle_beast_active(beast_id: String, active: bool) -> Dictionary:
+	var g: Dictionary = _guard_companion_action(false)
+	if not bool(g.ok):
+		return g
+	var rec: Dictionary = db.get_record("people", beast_id)
+	if rec.is_empty() or not bool(rec.get("is_beast", false)) or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != player.id or not player.beasts.has(beast_id):
+		return {
+			"ok": false,
+			"reason": "not_owned",
+			"seasons_spent": 0,
+			"events": [],
+			"lines": ["Beast %s is not an active owned Spirit Beast." % beast_id],
+		}
+	var ev_start: int = _events.size()
+	var auto_benched: Array = []
+	if active:
+		if player.has_capability(17):
+			auto_benched = _cap17_radio_bench_others("beast", beast_id)
+		elif int(rec.get("realm_index", 0)) > player.realm_index:
+			for raw_other in player.beasts:
+				var obid: String = str(raw_other)
+				if obid == beast_id:
+					continue
+				var orec: Dictionary = db.get_record("people", obid)
+				if orec.is_empty() or not bool(orec.get("alive", false)) or str(orec.get("owner_id", "")) != player.id:
+					continue
+				if bool(orec.get("active_in_combat", true)) and int(orec.get("realm_index", 0)) > player.realm_index:
+					return {
+						"ok": false,
+						"reason": "cross_realm_beast_cap_reached",
+						"seasons_spent": 0,
+						"events": [],
+						"lines": ["Only one cross-realm (+1) Spirit Beast may be active in combat at once."],
+					}
+	rec["active_in_combat"] = active
+	db.sync_purse(beast_id)
+	db.put("people", rec)
+	BeastKeeper.enforce_combined_roster_guard(player, gd, db)
+	_emit_event("companion_toggled", {
+		"target_kind": "beast",
+		"beast_id": beast_id,
+		"active": active,
+	})
+	_sync_and_rate()
+	_bump_state_revision()
+	var bname: String = str(rec.get("nickname", ""))
+	if bname == "":
+		bname = str(rec.get("name", beast_id))
+	return {
+		"ok": true,
+		"reason": "",
+		"seasons_spent": 0,
+		"beast_id": beast_id,
+		"active": active,
+		"auto_benched": auto_benched.duplicate(true),
+		"events": _events.slice(ev_start).duplicate(true),
+		"lines": ["%s is now %s." % [bname, "active in combat" if active else "benched"]],
+	}
+
+
+## Compatibility alias forwarding to [method toggle_beast_active].
+## Action. Returns {ok, reason, events, lines, ...}; a frontend calls it through run() (ADR-0006).
+func set_beast_active(beast_id: String, active: bool) -> Dictionary:
+	return toggle_beast_active(beast_id, active)
+
+
+## Sets or resets a non-authored owned Spirit Beast's custom nickname (0 seasons; NFC-normalized via
+## [method TextNorm.to_nfc], trimmed to `<= 24` Unicode characters, empty/whitespace resets `nickname = ""`).
+## Refuses authored Spirit Beasts (`is_authored` or non-empty `key` / `cast_key`) with `authored_beast`.
+## Action. Returns {ok, reason, events, lines, ...}; a frontend calls it through run() (ADR-0006).
+func rename_beast(beast_id: String, raw_nickname: String) -> Dictionary:
+	var g: Dictionary = _guard_companion_action(false)
+	if not bool(g.ok):
+		return g
+	var rec: Dictionary = db.get_record("people", beast_id)
+	if rec.is_empty() or not bool(rec.get("is_beast", false)) or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != player.id or not player.beasts.has(beast_id):
+		return {
+			"ok": false,
+			"reason": "not_owned",
+			"seasons_spent": 0,
+			"events": [],
+			"lines": ["Beast %s is not an active owned Spirit Beast." % beast_id],
+		}
+	var is_authored: bool = bool(rec.get("is_authored", false)) or str(rec.get("key", "")) != "" or str(rec.get("cast_key", "")) != ""
+	if is_authored:
+		return {
+			"ok": false,
+			"reason": "authored_beast",
+			"seasons_spent": 0,
+			"events": [],
+			"lines": ["Authored Spirit Beasts cannot be renamed."],
+		}
+	var ev_start: int = _events.size()
+	var stripped_ctrl: PackedStringArray = []
+	var nfc: String = TextNorm.to_nfc(raw_nickname)
+	for i in nfc.length():
+		var cp: int = nfc.unicode_at(i)
+		if cp >= 0x20 and cp != 0x7F:
+			stripped_ctrl.append(nfc[i])
+	var clean: String = "".join(stripped_ctrl).strip_edges()
+	if clean.length() > 24:
+		clean = clean.substr(0, 24).strip_edges()
+	rec["nickname"] = clean
+	db.sync_purse(beast_id)
+	db.put("people", rec)
+	var display_name: String = clean if clean != "" else str(rec.get("name", beast_id))
+	_emit_event("beast_renamed", {
+		"beast_id": beast_id,
+		"nickname": clean,
+		"display_name": display_name,
+	})
+	_bump_state_revision()
+	return {
+		"ok": true,
+		"reason": "",
+		"seasons_spent": 0,
+		"beast_id": beast_id,
+		"nickname": clean,
+		"display_name": display_name,
+		"events": _events.slice(ev_start).duplicate(true),
+		"lines": [
+			"Reset %s to its species name." % display_name if clean == "" else "Renamed Spirit Beast to %s." % clean
+		],
+	}
+
+
 ## Lets an owned linh thú go (0 seasons; immediate Violent Severance if Natal).
 ## Action. Returns {ok, reason, lines, events, ...}; a frontend calls it through run() (ADR-0006).
 func release_beast(beast_id: String, confirm_violent: bool = true) -> Dictionary:
@@ -2561,25 +2769,37 @@ func release_beast(beast_id: String, confirm_violent: bool = true) -> Dictionary
 			"events": [],
 			"lines": ["Releasing a Natal Spirit Beast triggers Violent Severance; pass confirm_violent=true to proceed."],
 		}
+	var ev_start: int = _events.size()
 	var r: Dictionary = beasts.release_beast(player, sheet(), beast_id)
 	if not bool(r.get("ok", false)):
 		return {
 			"ok": false,
-			"reason": str(r.get("reason", "not_owned")),
+			"reason": _normalize_companion_reason(str(r.get("reason", "not_owned"))),
 			"seasons_spent": 0,
 			"events": [],
 			"lines": [str(r.get("message", ""))],
 		}
+	var was_natal: bool = bool(r.get("was_natal", false))
+	_emit_event("beast_released", {
+		"beast_id": beast_id,
+		"was_natal": was_natal,
+	})
+	if was_natal:
+		_emit_event("natal_severed", {
+			"beast_id": beast_id,
+			"tam_ma_added": float(r.get("tam_ma_added", 0.0)),
+			"tu_vi_lost": float(r.get("tu_vi_lost", 0.0)),
+		})
 	_sync_and_rate()
 	_bump_state_revision()
 	return {
 		"ok": true,
 		"reason": "",
 		"seasons_spent": 0,
-		"was_natal": bool(r.get("was_natal", false)),
+		"was_natal": was_natal,
 		"tam_ma_added": float(r.get("tam_ma_added", 0.0)),
 		"tu_vi_lost": float(r.get("tu_vi_lost", 0.0)),
-		"events": [],
+		"events": _events.slice(ev_start).duplicate(true),
 		"lines": [str(r.get("message", ""))],
 	}
 
@@ -2600,15 +2820,42 @@ func set_colony_mode(colony_id: String, new_mode: String, confirm_wake: bool = t
 			"events": [],
 			"lines": ["Waking a dormant colony charges upfront maintain feed; confirm to proceed."],
 		}
+	var ev_start: int = _events.size()
 	var r: Dictionary = colonies.set_colony_mode(player, colony_id, new_mode)
 	if not bool(r.get("ok", false)):
 		return {
 			"ok": false,
-			"reason": str(r.get("reason", "")),
+			"reason": _normalize_companion_reason(str(r.get("reason", ""))),
 			"seasons_spent": 0,
 			"events": [],
 			"lines": [str(r.get("message", ""))],
 		}
+	var wake_fee: int = int(r.get("wake_fee_paid", 0))
+	if wake_fee > 0 and player.has_capability(17) and int(col.get("deploy_count", 0)) > 0:
+		var guard_res: Dictionary = BeastKeeper.enforce_cap17_auto_bench(player, gd, db)
+		for b_cid in Array(guard_res.get("benched_colonies", [])):
+			var s_cid: String = str(b_cid)
+			var bcol: Dictionary = colonies.find_colony(player, s_cid)
+			var sid_b: String = str(bcol.get("species_id", s_cid))
+			var sdef_b: Dictionary = colonies.species_def(sid_b)
+			_emit_event("companion_auto_benched", {
+				"benched_kind": "colony",
+				"benched_id": s_cid,
+				"name": str(sdef_b.get("name_vi", sdef_b.get("name", sid_b))),
+				"replaced_by_kind": str(guard_res.get("kept_kind", "")),
+				"replaced_by_id": str(guard_res.get("kept_id", "")),
+			})
+	_emit_event("colony_mode_changed", {
+		"colony_id": colony_id,
+		"mode": str(r.get("mode", new_mode)),
+		"changed": bool(r.get("changed", false)),
+	})
+	if wake_fee > 0:
+		_emit_event("colony_woken", {
+			"colony_id": colony_id,
+			"wake_fee_paid": wake_fee,
+			"prepaid_feed_lt": int(r.get("prepaid_feed_lt", wake_fee)),
+		})
 	_sync_and_rate()
 	_bump_state_revision()
 	return {
@@ -2616,8 +2863,297 @@ func set_colony_mode(colony_id: String, new_mode: String, confirm_wake: bool = t
 		"reason": "",
 		"seasons_spent": 0,
 		"mode": str(r.get("mode", new_mode)),
-		"wake_fee_paid": int(r.get("wake_fee_paid", 0)),
-		"events": [],
+		"wake_fee_paid": wake_fee,
+		"events": _events.slice(ev_start).duplicate(true),
+		"lines": [str(r.get("message", ""))],
+	}
+
+
+## Moves an owned Spirit Insect colony by [param delta] (`-1` up / `+1` down) in priority order (0 seasons).
+## Action. Returns {ok, reason, events, lines, ...}; a frontend calls it through run() (ADR-0006).
+func reorder_colony(colony_id: String, delta: int) -> Dictionary:
+	var g: Dictionary = _guard_companion_action(false)
+	if not bool(g.ok):
+		return g
+	var idx: int = colonies.find_colony_index(player, colony_id)
+	if idx < 0:
+		return {
+			"ok": false,
+			"reason": "not_found",
+			"seasons_spent": 0,
+			"events": [],
+			"lines": ["Colony %s not found." % colony_id],
+		}
+	var ev_start: int = _events.size()
+	var target: int = clampi(idx + delta, 0, maxi(0, player.insect_colonies.size() - 1))
+	var r: Dictionary = colonies.reorder_colony(player, colony_id, target)
+	if not bool(r.get("ok", false)):
+		return {
+			"ok": false,
+			"reason": _normalize_companion_reason(str(r.get("reason", ""))),
+			"seasons_spent": 0,
+			"events": [],
+			"lines": [str(r.get("message", ""))],
+		}
+	_emit_event("colony_reordered", {
+		"colony_id": colony_id,
+		"from_index": idx,
+		"to_index": int(r.get("index", target)),
+		"delta": delta,
+	})
+	_sync_and_rate()
+	_bump_state_revision()
+	return {
+		"ok": true,
+		"reason": "",
+		"seasons_spent": 0,
+		"colony_id": colony_id,
+		"index": int(r.get("index", target)),
+		"events": _events.slice(ev_start).duplicate(true),
+		"lines": ["Colony priority updated to #%d." % (int(r.get("index", target)) + 1)],
+	}
+
+
+## Sets an owned Spirit Insect colony's combat deployment count `deploy_count` (0 seasons; enforces
+## `heirloom_locked`, `colony_dormant`, and Cap #17 1-click radio swap emitting `companion_auto_benched`).
+## Action. Returns {ok, reason, events, lines, ...}; a frontend calls it through run() (ADR-0006).
+func set_colony_deploy(colony_id: String, deploy_count: int) -> Dictionary:
+	var g: Dictionary = _guard_companion_action(false)
+	if not bool(g.ok):
+		return g
+	var col: Dictionary = colonies.find_colony(player, colony_id)
+	if col.is_empty():
+		return {
+			"ok": false,
+			"reason": "not_found",
+			"seasons_spent": 0,
+			"events": [],
+			"lines": ["Colony %s not found." % colony_id],
+		}
+	if deploy_count > 0:
+		if bool(col.get("heirloom_locked", false)) or int(col.get("tier", 0)) > player.realm_index + 1:
+			return {
+				"ok": false,
+				"reason": "heirloom_locked",
+				"seasons_spent": 0,
+				"events": [],
+				"lines": ["Heirloom colony exceeds your realm and cannot deploy yet."],
+			}
+		if str(col.get("mode", "maintain")) == "dormant":
+			return {
+				"ok": false,
+				"reason": "colony_dormant",
+				"seasons_spent": 0,
+				"events": [],
+				"lines": ["Wake the colony before deploying insects to combat."],
+			}
+	var ev_start: int = _events.size()
+	var r: Dictionary = colonies.set_deploy_count(player, colony_id, deploy_count)
+	if not bool(r.get("ok", false)):
+		return {
+			"ok": false,
+			"reason": _normalize_companion_reason(str(r.get("reason", ""))),
+			"seasons_spent": 0,
+			"events": [],
+			"lines": [str(r.get("message", ""))],
+		}
+	var clamped: int = int(r.get("deploy_count", 0))
+	var auto_benched: Array = []
+	if clamped > 0 and player.has_capability(17):
+		auto_benched = _cap17_radio_bench_others("colony", colony_id)
+		BeastKeeper.enforce_combined_roster_guard(player, gd, db)
+	_emit_event("colony_deploy_changed", {
+		"colony_id": colony_id,
+		"deploy_count": clamped,
+	})
+	_sync_and_rate()
+	_bump_state_revision()
+	return {
+		"ok": true,
+		"reason": "",
+		"seasons_spent": 0,
+		"colony_id": colony_id,
+		"deploy_count": clamped,
+		"auto_benched": auto_benched.duplicate(true),
+		"events": _events.slice(ev_start).duplicate(true),
+		"lines": ["Colony deploy count set to %d." % clamped],
+	}
+
+
+## Sets an owned Spirit Insect colony's `breed_target` (`>= 0`; `0` disables auto-stop; 0 seasons).
+## Action. Returns {ok, reason, events, lines, ...}; a frontend calls it through run() (ADR-0006).
+func set_colony_breed_target(colony_id: String, target: int) -> Dictionary:
+	var g: Dictionary = _guard_companion_action(false)
+	if not bool(g.ok):
+		return g
+	var ev_start: int = _events.size()
+	var r: Dictionary = colonies.set_breed_target(player, colony_id, target)
+	if not bool(r.get("ok", false)):
+		return {
+			"ok": false,
+			"reason": _normalize_companion_reason(str(r.get("reason", ""))),
+			"seasons_spent": 0,
+			"events": [],
+			"lines": [str(r.get("message", ""))],
+		}
+	var v: int = int(r.get("breed_target", 0))
+	_emit_event("colony_breed_target_changed", {
+		"colony_id": colony_id,
+		"breed_target": v,
+	})
+	sync_player()
+	_bump_state_revision()
+	return {
+		"ok": true,
+		"reason": "",
+		"seasons_spent": 0,
+		"colony_id": colony_id,
+		"breed_target": v,
+		"events": _events.slice(ev_start).duplicate(true),
+		"lines": ["Colony breed target set to %d." % v],
+	}
+
+
+## Toggles `stone_substitute` (`3.5×` emergency diet shortfall payment) on an owned colony (0 seasons).
+## Action. Returns {ok, reason, events, lines, ...}; a frontend calls it through run() (ADR-0006).
+func set_colony_stone_substitute(colony_id: String, enabled: bool) -> Dictionary:
+	var g: Dictionary = _guard_companion_action(false)
+	if not bool(g.ok):
+		return g
+	var ev_start: int = _events.size()
+	var r: Dictionary = colonies.set_stone_substitute(player, colony_id, enabled)
+	if not bool(r.get("ok", false)):
+		return {
+			"ok": false,
+			"reason": _normalize_companion_reason(str(r.get("reason", ""))),
+			"seasons_spent": 0,
+			"events": [],
+			"lines": [str(r.get("message", ""))],
+		}
+	_emit_event("colony_substitute_changed", {
+		"colony_id": colony_id,
+		"enabled": enabled,
+	})
+	sync_player()
+	_bump_state_revision()
+	return {
+		"ok": true,
+		"reason": "",
+		"seasons_spent": 0,
+		"colony_id": colony_id,
+		"stone_substitute": enabled,
+		"events": _events.slice(ev_start).duplicate(true),
+		"lines": ["Colony stone substitute %s." % ("enabled" if enabled else "disabled")],
+	}
+
+
+## Culls surplus insects from an owned Spirit Insect colony down to [param keep_count] (0 seasons, 0 refund).
+## Action. Returns {ok, reason, events, lines, ...}; a frontend calls it through run() (ADR-0006).
+func cull_colony(colony_id: String, keep_count: int) -> Dictionary:
+	var g: Dictionary = _guard_companion_action(false)
+	if not bool(g.ok):
+		return g
+	var ev_start: int = _events.size()
+	var r: Dictionary = colonies.cull_colony(player, colony_id, keep_count)
+	if not bool(r.get("ok", false)):
+		return {
+			"ok": false,
+			"reason": _normalize_companion_reason(str(r.get("reason", ""))),
+			"seasons_spent": 0,
+			"events": [],
+			"lines": [str(r.get("message", ""))],
+		}
+	_emit_event("colony_culled", {
+		"colony_id": colony_id,
+		"count": int(r.get("count", keep_count)),
+		"deploy_count": int(r.get("deploy_count", 0)),
+	})
+	_sync_and_rate()
+	_bump_state_revision()
+	return {
+		"ok": true,
+		"reason": "",
+		"seasons_spent": 0,
+		"colony_id": colony_id,
+		"count": int(r.get("count", keep_count)),
+		"deploy_count": int(r.get("deploy_count", 0)),
+		"refund_lt": 0,
+		"refund_items": 0,
+		"events": _events.slice(ev_start).duplicate(true),
+		"lines": [str(r.get("message", ""))],
+	}
+
+
+## Permanently disbands an owned Spirit Insect colony (0 seasons, 0 stones / 0 items refunded).
+## Action. Returns {ok, reason, events, lines, ...}; a frontend calls it through run() (ADR-0006).
+func disband_colony(colony_id: String) -> Dictionary:
+	var g: Dictionary = _guard_companion_action(false)
+	if not bool(g.ok):
+		return g
+	var ev_start: int = _events.size()
+	var r: Dictionary = colonies.disband_colony(player, colony_id)
+	if not bool(r.get("ok", false)):
+		return {
+			"ok": false,
+			"reason": _normalize_companion_reason(str(r.get("reason", ""))),
+			"seasons_spent": 0,
+			"events": [],
+			"lines": [str(r.get("message", ""))],
+		}
+	_emit_event("colony_disbanded", {
+		"colony_id": colony_id,
+	})
+	_sync_and_rate()
+	_bump_state_revision()
+	return {
+		"ok": true,
+		"reason": "",
+		"seasons_spent": 0,
+		"colony_id": colony_id,
+		"refund_lt": 0,
+		"refund_items": 0,
+		"events": _events.slice(ev_start).duplicate(true),
+		"lines": [str(r.get("message", ""))],
+	}
+
+
+## Purchases a starter T0 Spirit Beast egg or Spirit Insect brood from an active sect's Beast Hall
+## (Ngự Thú Đường, 0 seasons, 1 claim per life per sect; AC-SB-16).
+## Action. Returns {ok, reason, events, lines, ...}; a frontend calls it through run() (ADR-0006).
+func buy_sect_starter_companion(sect_id: String, offer_kind: String = "beast_egg", opts: Dictionary = {}) -> Dictionary:
+	var g: Dictionary = _guard_companion_action(false)
+	if not bool(g.ok):
+		return g
+	var ev_start: int = _events.size()
+	var call_opts: Dictionary = opts.duplicate()
+	call_opts["look_only"] = has_pending_event() or has_pending_mercy()
+	var r: Dictionary = market.buy_sect_beast_hall(player, sect_id, offer_kind, call_opts)
+	if not bool(r.get("ok", false)):
+		return {
+			"ok": false,
+			"reason": _normalize_companion_reason(str(r.get("reason", ""))),
+			"seasons_spent": 0,
+			"events": [],
+			"lines": [str(r.get("message", ""))],
+		}
+	_emit_event("sect_starter_companion_bought", {
+		"sect_id": sect_id,
+		"offer_kind": offer_kind,
+		"item_id": str(r.get("item_id", "")),
+		"price": int(r.get("price", 0)),
+	})
+	sync_player()
+	_bump_state_revision()
+	return {
+		"ok": true,
+		"reason": "",
+		"seasons_spent": 0,
+		"sect_id": sect_id,
+		"offer_kind": offer_kind,
+		"item_id": str(r.get("item_id", "")),
+		"price": int(r.get("price", 0)),
+		"paid": int(r.get("paid", 0)),
+		"events": _events.slice(ev_start).duplicate(true),
 		"lines": [str(r.get("message", ""))],
 	}
 
@@ -2628,11 +3164,12 @@ func hatch_beast(egg_item_id: String) -> Dictionary:
 	var g: Dictionary = _guard_companion_action(true)
 	if not bool(g.ok):
 		return g
+	var ev_start: int = _events.size()
 	var r: Dictionary = beasts.hatch_beast(player, sheet(), egg_item_id, {"tree": tree, "year": year})
 	if not bool(r.get("ok", false)):
 		return {
 			"ok": false,
-			"reason": str(r.get("reason", "")),
+			"reason": _normalize_companion_reason(str(r.get("reason", ""))),
 			"seasons_spent": 0,
 			"events": [],
 			"lines": [str(r.get("message", ""))],
@@ -2640,13 +3177,20 @@ func hatch_beast(egg_item_id: String) -> Dictionary:
 	var centry: String = str(r.get("codex_entry", ""))
 	if centry != "":
 		_codex_note(Codex.BOOK_BEASTS, centry, CodexStore.LEVEL_KNOWN)
+	_emit_event("beast_hatched", {
+		"beast_id": str(r.get("beast_id", "")),
+		"family_id": str(r.get("family_id", "")),
+		"auto_benched": bool(r.get("auto_benched", false)),
+	})
 	var lines: Array = [str(r.get("message", ""))]
 	var p: Dictionary = _pass_season("")
+	_emit_event("season_passed", {"year": year, "season": season, "died": bool(p.died)})
 	lines.append_array(_news_lines(p.news))
 	if bool(p.died):
 		lines.append_array(death_lines())
 	else:
 		_sync_and_rate()
+		_bump_state_revision()
 	return {
 		"ok": true,
 		"reason": "",
@@ -2654,7 +3198,7 @@ func hatch_beast(egg_item_id: String) -> Dictionary:
 		"beast_id": str(r.get("beast_id", "")),
 		"family_id": str(r.get("family_id", "")),
 		"auto_benched": bool(r.get("auto_benched", false)),
-		"events": [],
+		"events": _events.slice(ev_start).duplicate(true),
 		"lines": lines,
 	}
 
@@ -2665,6 +3209,7 @@ func advance_beast(beast_id: String, material_selection: Array, ctx_override: Di
 	var g: Dictionary = _guard_companion_action(true)
 	if not bool(g.ok):
 		return g
+	var ev_start: int = _events.size()
 	var ctx := {
 		"game_seed": seed_value,
 		"season_index": season_index(),
@@ -2676,36 +3221,52 @@ func advance_beast(beast_id: String, material_selection: Array, ctx_override: Di
 	if not bool(r.get("ok", false)):
 		return {
 			"ok": false,
-			"reason": str(r.get("reason", "")),
+			"reason": _normalize_companion_reason(str(r.get("reason", ""))),
 			"seasons_spent": 0,
 			"events": [],
 			"lines": [str(r.get("message", ""))],
 		}
 	var milestone_eid: String = ""
-	if bool(r.get("success", false)):
+	var succeeded: bool = bool(r.get("success", false))
+	if succeeded:
 		milestone_eid = _log("player_beast_advance", {"a": player.id, "b": beast_id})
 		if milestone_eid != "":
 			var ev_rec: Dictionary = db.get_record("events", milestone_eid)
 			if not ev_rec.is_empty() and str(ev_rec.get("text", "")) == "player_beast_advance":
 				ev_rec["text"] = str(r.get("message", ""))
+		_emit_event("beast_advanced", {
+			"beast_id": beast_id,
+			"target_realm": int(r.get("target_realm", 0)),
+			"fuel_paid": int(r.get("fuel_paid", 0)),
+			"milestone_event_id": milestone_eid,
+		})
+	else:
+		_emit_event("beast_advance_failed", {
+			"beast_id": beast_id,
+			"target_realm": int(r.get("target_realm", 0)),
+			"fuel_paid": int(r.get("fuel_paid", 0)),
+			"insight_pp": float(r.get("insight_pp", 0.0)),
+		})
 	var lines: Array = [str(r.get("message", ""))]
 	var p: Dictionary = _pass_season("")
 	if milestone_eid != "":
 		p.news.append(milestone_eid)
+	_emit_event("season_passed", {"year": year, "season": season, "died": bool(p.died)})
 	lines.append_array(_news_lines(p.news))
 	if bool(p.died):
 		lines.append_array(death_lines())
 	else:
 		_sync_and_rate()
+		_bump_state_revision()
 	return {
 		"ok": true,
 		"reason": "",
 		"seasons_spent": 1,
-		"success": bool(r.get("success", false)),
+		"success": succeeded,
 		"beast_id": beast_id,
 		"target_realm": int(r.get("target_realm", 0)),
 		"fuel_paid": int(r.get("fuel_paid", 0)),
-		"events": [],
+		"events": _events.slice(ev_start).duplicate(true),
 		"lines": lines,
 	}
 
@@ -2716,28 +3277,32 @@ func bind_natal_beast(beast_id: String) -> Dictionary:
 	var g: Dictionary = _guard_companion_action(true)
 	if not bool(g.ok):
 		return g
+	var ev_start: int = _events.size()
 	var r: Dictionary = beasts.bind_natal_beast(player, beast_id)
 	if not bool(r.get("ok", false)):
 		return {
 			"ok": false,
-			"reason": str(r.get("reason", "")),
+			"reason": _normalize_companion_reason(str(r.get("reason", ""))),
 			"seasons_spent": 0,
 			"events": [],
 			"lines": [str(r.get("message", ""))],
 		}
+	_emit_event("natal_beast_bound", {"beast_id": beast_id})
 	var lines: Array = [str(r.get("message", ""))]
 	var p: Dictionary = _pass_season("")
+	_emit_event("season_passed", {"year": year, "season": season, "died": bool(p.died)})
 	lines.append_array(_news_lines(p.news))
 	if bool(p.died):
 		lines.append_array(death_lines())
 	else:
 		_sync_and_rate()
+		_bump_state_revision()
 	return {
 		"ok": true,
 		"reason": "",
 		"seasons_spent": 1,
 		"beast_id": beast_id,
-		"events": [],
+		"events": _events.slice(ev_start).duplicate(true),
 		"lines": lines,
 	}
 
@@ -2748,29 +3313,36 @@ func unbind_natal_beast(beast_id: String) -> Dictionary:
 	var g: Dictionary = _guard_companion_action(true)
 	if not bool(g.ok):
 		return g
+	var ev_start: int = _events.size()
 	var r: Dictionary = beasts.unbind_natal_beast(player, sheet(), beast_id)
 	if not bool(r.get("ok", false)):
 		return {
 			"ok": false,
-			"reason": str(r.get("reason", "")),
+			"reason": _normalize_companion_reason(str(r.get("reason", ""))),
 			"seasons_spent": 0,
 			"events": [],
 			"lines": [str(r.get("message", ""))],
 		}
+	_emit_event("natal_beast_unbound", {
+		"beast_id": beast_id,
+		"tam_ma_added": float(r.get("tam_ma_added", 0.0)),
+	})
 	var lines: Array = [str(r.get("message", ""))]
 	var p: Dictionary = _pass_season("")
+	_emit_event("season_passed", {"year": year, "season": season, "died": bool(p.died)})
 	lines.append_array(_news_lines(p.news))
 	if bool(p.died):
 		lines.append_array(death_lines())
 	else:
 		_sync_and_rate()
+		_bump_state_revision()
 	return {
 		"ok": true,
 		"reason": "",
 		"seasons_spent": 1,
 		"beast_id": beast_id,
 		"tam_ma_added": float(r.get("tam_ma_added", 0.0)),
-		"events": [],
+		"events": _events.slice(ev_start).duplicate(true),
 		"lines": lines,
 	}
 
@@ -2781,29 +3353,37 @@ func tend_beast(beast_id: String) -> Dictionary:
 	var g: Dictionary = _guard_companion_action(true)
 	if not bool(g.ok):
 		return g
+	var ev_start: int = _events.size()
 	var r: Dictionary = beasts.tend_beast(player, beast_id)
 	if not bool(r.get("ok", false)):
 		return {
 			"ok": false,
-			"reason": str(r.get("reason", "")),
+			"reason": _normalize_companion_reason(str(r.get("reason", ""))),
 			"seasons_spent": 0,
 			"events": [],
 			"lines": [str(r.get("message", ""))],
 		}
+	_emit_event("beast_tended", {
+		"beast_id": beast_id,
+		"cost": int(r.get("cost", 0)),
+		"loyalty": int(r.get("loyalty", 0)),
+	})
 	var lines: Array = [str(r.get("message", ""))]
 	var p: Dictionary = _pass_season("")
+	_emit_event("season_passed", {"year": year, "season": season, "died": bool(p.died)})
 	lines.append_array(_news_lines(p.news))
 	if bool(p.died):
 		lines.append_array(death_lines())
 	else:
 		_sync_and_rate()
+		_bump_state_revision()
 	return {
 		"ok": true,
 		"reason": "",
 		"seasons_spent": 1,
 		"beast_id": beast_id,
 		"cost": int(r.get("cost", 0)),
-		"events": [],
+		"events": _events.slice(ev_start).duplicate(true),
 		"lines": lines,
 	}
 
@@ -2814,6 +3394,7 @@ func hatch_insect(brood_item_id: String) -> Dictionary:
 	var g: Dictionary = _guard_companion_action(true)
 	if not bool(g.ok):
 		return g
+	var ev_start: int = _events.size()
 	var r: Dictionary = colonies.hatch_insect(player, brood_item_id, {
 		"season_index": season_index(),
 		"year": year,
@@ -2821,7 +3402,7 @@ func hatch_insect(brood_item_id: String) -> Dictionary:
 	if not bool(r.get("ok", false)):
 		return {
 			"ok": false,
-			"reason": str(r.get("reason", "")),
+			"reason": _normalize_companion_reason(str(r.get("reason", ""))),
 			"seasons_spent": 0,
 			"events": [],
 			"lines": [str(r.get("message", ""))],
@@ -2829,13 +3410,20 @@ func hatch_insect(brood_item_id: String) -> Dictionary:
 	var centry: String = str(r.get("codex_entry", ""))
 	if centry != "":
 		_codex_note(Codex.BOOK_BEASTS, centry, CodexStore.LEVEL_KNOWN)
+	_emit_event("insect_hatched", {
+		"colony_id": str(r.get("colony_id", "")),
+		"species_id": str(r.get("species_id", "")),
+		"auto_benched": bool(r.get("auto_benched", false)),
+	})
 	var lines: Array = [str(r.get("message", ""))]
 	var p: Dictionary = _pass_season("")
+	_emit_event("season_passed", {"year": year, "season": season, "died": bool(p.died)})
 	lines.append_array(_news_lines(p.news))
 	if bool(p.died):
 		lines.append_array(death_lines())
 	else:
 		_sync_and_rate()
+		_bump_state_revision()
 	return {
 		"ok": true,
 		"reason": "",
@@ -2843,7 +3431,7 @@ func hatch_insect(brood_item_id: String) -> Dictionary:
 		"colony_id": str(r.get("colony_id", "")),
 		"species_id": str(r.get("species_id", "")),
 		"auto_benched": bool(r.get("auto_benched", false)),
-		"events": [],
+		"events": _events.slice(ev_start).duplicate(true),
 		"lines": lines,
 	}
 
@@ -2854,6 +3442,7 @@ func evolve_swarm(colony_id: String, material_selection: Array, ctx_override: Di
 	var g: Dictionary = _guard_companion_action(true)
 	if not bool(g.ok):
 		return g
+	var ev_start: int = _events.size()
 	var ctx := {
 		"game_seed": seed_value,
 		"season_index": season_index(),
@@ -2865,36 +3454,61 @@ func evolve_swarm(colony_id: String, material_selection: Array, ctx_override: Di
 	if not bool(r.get("ok", false)):
 		return {
 			"ok": false,
-			"reason": str(r.get("reason", "")),
+			"reason": _normalize_companion_reason(str(r.get("reason", ""))),
 			"seasons_spent": 0,
 			"events": [],
 			"lines": [str(r.get("message", ""))],
 		}
 	var milestone_eid: String = ""
-	if bool(r.get("sovereign_awakened", false)):
+	var succeeded: bool = bool(r.get("success", false))
+	var sov_awakened: bool = bool(r.get("sovereign_awakened", false))
+	if sov_awakened:
 		milestone_eid = _log("player_swarm_sovereign", {"a": player.id})
 		if milestone_eid != "":
 			var ev_rec: Dictionary = db.get_record("events", milestone_eid)
 			if not ev_rec.is_empty() and str(ev_rec.get("text", "")) == "player_swarm_sovereign":
 				ev_rec["text"] = "Trùng đàn của %s thức tỉnh Trùng Vương!" % player.name
+	if succeeded:
+		_emit_event("swarm_evolved", {
+			"colony_id": colony_id,
+			"target_tier": int(r.get("target_tier", 0)),
+			"count": int(r.get("count", 0)),
+			"sovereign_awakened": sov_awakened,
+			"milestone_event_id": milestone_eid,
+		})
+		if sov_awakened:
+			_emit_event("sovereign_awakened", {
+				"colony_id": colony_id,
+				"target_tier": int(r.get("target_tier", 0)),
+				"milestone_event_id": milestone_eid,
+			})
+	else:
+		_emit_event("swarm_evolve_failed", {
+			"colony_id": colony_id,
+			"target_tier": int(r.get("target_tier", 0)),
+			"count": int(r.get("count", 0)),
+			"insight_pp": float(r.get("insight_pp", 0.0)),
+		})
 	var lines: Array = [str(r.get("message", ""))]
 	var p: Dictionary = _pass_season("")
 	if milestone_eid != "":
 		p.news.append(milestone_eid)
+	_emit_event("season_passed", {"year": year, "season": season, "died": bool(p.died)})
 	lines.append_array(_news_lines(p.news))
 	if bool(p.died):
 		lines.append_array(death_lines())
 	else:
 		_sync_and_rate()
+		_bump_state_revision()
 	return {
 		"ok": true,
 		"reason": "",
 		"seasons_spent": 1,
-		"success": bool(r.get("success", false)),
+		"success": succeeded,
 		"colony_id": colony_id,
 		"target_tier": int(r.get("target_tier", 0)),
-		"sovereign_awakened": bool(r.get("sovereign_awakened", false)),
-		"events": [],
+		"sovereign_awakened": sov_awakened,
+		"events": _events.slice(ev_start).duplicate(true),
 		"lines": lines,
 	}
 

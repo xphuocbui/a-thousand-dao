@@ -1,12 +1,12 @@
 # Story 008: GameSession Companion Commands, Pure-Peek GameQuery & Advisor v2 Migration
 
 > **Epic**: Spirit Beasts & Spirit Insects (Linh Thú & Linh Trùng)
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Feature
 > **Type**: Integration
 > **Estimate**: M
 > **Manifest Version**: 2026-11-29
-> **Last Updated**: 2026-11-30
+> **Last Updated**: 2026-12-01
 
 ## Context
 
@@ -33,9 +33,9 @@
 
 *From GDD `design/gdd/spirit-beasts.md` (`AC-SB-14a`, `AC-SB-15`) and UX Spec `design/ux/beasts-window.md` (§8–§9, `AC-BW-01`, `AC-BW-04`, `AC-BW-10`):*
 
-- [ ] **Complete `GameSession` Companion Command Facade (`AC-SB-14a`, `beasts-window.md` §9)**: `GameSession` exposes all 0-season `## Action.` commands (`toggle_beast_active`, `rename_beast` [normalizing via `TextNorm.to_nfc()`, trimming `<= 24` UTF-8 chars, resetting `nickname = ""` on empty/whitespace, refusing authored beasts], `release_beast(beast_id, confirm_violent)`, `set_colony_mode(colony_id, mode, confirm_wake)`, `reorder_colony(colony_id, delta)`, `set_colony_deploy(colony_id, deploy_count)`, `set_colony_breed_target(colony_id, target)`, `set_colony_stone_substitute(colony_id, enabled)`, `cull_colony(colony_id, keep_count)`, `disband_colony(colony_id)`, `buy_sect_starter_companion(sect_id, offer_kind)`) and all 1-season `## Job.` commands (`hatch_beast`, `hatch_insect`, `advance_beast`, `bind_natal_beast`, `unbind_natal_beast`, `tend_beast`, `evolve_swarm`), each returning `{ok: bool, reason: String, events: Array}` with explicit refusal reasons (`insufficient_stones`, `slots_full`, `realm_too_high`, `duplicate_species`, `cross_realm_beast_cap_reached`, `beast_injured`, `beast_healthy_and_loyal`, `loyalty_too_low`, `natal_slot_occupied`, `colony_dormant`, `prepaid_rehibernate_locked`, `heirloom_locked`, `invalid_cull_count`, `focus_low`, `event_waiting`), enforcing Cap `#17` 1-click radio swap (emitting `companion_auto_benched` event) and read-only refusal during `"succession"` / `"ended"` life.
-- [ ] **Pure-Peek `GameQuery.beasts(session)` & `GameQuery.companion_materials(...)` (`AC-BW-01`, `AC-BW-04`, `AC-BW-10`)**: `GameQuery.beasts(session)` returns a deep-copied snapshot (`capacity`, `swarm_budget` incl. reverse-priority Overload `trims` with `zeroed_stump`, `mastery`, `vitality`, `pen` incl. `"fading"` state, `mount` active + fallback, `beasts[]` with all fields & dead-history `{dead: true, name, codex_key}` fallback for S11-compacted beasts, `colonies[]` in priority order with `rare_aged_skipped_count` & `coverage_state`, and all **7 pre-computed structured `Breakdown.to_dict()` payloads** [Capacity, `B_swarm`/Load, F2 Odds, F3/F5 Combat Contribution, F4/F5 Seasonal Feed & Diet incl. total `Σ feed` & Step 13b payment order, `"Companion Vitality / Endurance"`, Mount Travel Bonus]); `GameQuery.companion_materials(session, target_kind, target_id)` returns the deep-copied eligible/ineligible inventory pool (`target_value`, `min_rarity`, `needs_beast_catalyst`, `fuel_lt`, `odds_breakdown`, `items[]` with `credit_value` & `ineligible_reason`, `preview_success_count`, `preview_fail_count`, `p_sovereign`, `already_sovereign`); calling either method leaves `session.to_dict()` and `session.rng` byte-identical, mutating the returned dictionary never affects session state, and `GameQuery.beasts(session)` completes in `< 50 ms` headless with 4 owned beasts and 4 colonies.
-- [ ] **Legacy `Advisor` / `StateSnapshot` v2 Migration (`spirit-beasts.md` Rule 2)**: Legacy v1 `beasts.feed_cost()` usage in `src/gameplay/session/advisor.gd` is replaced with v2 companion seasonal feed & colony upkeep reads, and `StateSnapshot.of(session)` exposes read-only companion summary/guard flags (`look_only`, `focus_yield_share`, `playthrough_status`, `life_over`, companion counts/overload/injury/unfed flags) without mutating session state or adding M2 `#35` Advisor UI alerts.
+- [x] **Complete `GameSession` Companion Command Facade (`AC-SB-14a`, `beasts-window.md` §9)**: `GameSession` exposes all 0-season `## Action.` commands (`toggle_beast_active`, `rename_beast` [normalizing via `TextNorm.to_nfc()`, trimming `<= 24` UTF-8 chars, resetting `nickname = ""` on empty/whitespace, refusing authored beasts], `release_beast(beast_id, confirm_violent)`, `set_colony_mode(colony_id, mode, confirm_wake)`, `reorder_colony(colony_id, delta)`, `set_colony_deploy(colony_id, deploy_count)`, `set_colony_breed_target(colony_id, target)`, `set_colony_stone_substitute(colony_id, enabled)`, `cull_colony(colony_id, keep_count)`, `disband_colony(colony_id)`, `buy_sect_starter_companion(sect_id, offer_kind)`) and all 1-season `## Job.` commands (`hatch_beast`, `hatch_insect`, `advance_beast`, `bind_natal_beast`, `unbind_natal_beast`, `tend_beast`, `evolve_swarm`), each returning `{ok: bool, reason: String, events: Array}` with explicit refusal reasons (`insufficient_stones`, `slots_full`, `realm_too_high`, `duplicate_species`, `cross_realm_beast_cap_reached`, `beast_injured`, `beast_healthy_and_loyal`, `loyalty_too_low`, `natal_slot_occupied`, `colony_dormant`, `prepaid_rehibernate_locked`, `heirloom_locked`, `invalid_cull_count`, `focus_low`, `event_waiting`), enforcing Cap `#17` 1-click radio swap (emitting `companion_auto_benched` event) and read-only refusal during `"succession"` / `"ended"` life.
+- [x] **Pure-Peek `GameQuery.beasts(session)` & `GameQuery.companion_materials(...)` (`AC-BW-01`, `AC-BW-04`, `AC-BW-10`)**: `GameQuery.beasts(session)` returns a deep-copied snapshot (`capacity`, `swarm_budget` incl. reverse-priority Overload `trims` with `zeroed_stump`, `mastery`, `vitality`, `pen` incl. `"fading"` state, `mount` active + fallback, `beasts[]` with all fields & dead-history `{dead: true, name, codex_key}` fallback for S11-compacted beasts, `colonies[]` in priority order with `rare_aged_skipped_count` & `coverage_state`, and all **7 pre-computed structured `Breakdown.to_dict()` payloads** [Capacity, `B_swarm`/Load, F2 Odds, F3/F5 Combat Contribution, F4/F5 Seasonal Feed & Diet incl. total `Σ feed` & Step 13b payment order, `"Companion Vitality / Endurance"`, Mount Travel Bonus]); `GameQuery.companion_materials(session, target_kind, target_id)` returns the deep-copied eligible/ineligible inventory pool (`target_value`, `min_rarity`, `needs_beast_catalyst`, `fuel_lt`, `odds_breakdown`, `items[]` with `credit_value` & `ineligible_reason`, `preview_success_count`, `preview_fail_count`, `p_sovereign`, `already_sovereign`); calling either method leaves `session.to_dict()` and `session.rng` byte-identical, mutating the returned dictionary never affects session state, and `GameQuery.beasts(session)` completes in `< 50 ms` headless with 4 owned beasts and 4 colonies.
+- [x] **Legacy `Advisor` / `StateSnapshot` v2 Migration (`spirit-beasts.md` Rule 2)**: Legacy v1 `beasts.feed_cost()` usage in `src/gameplay/session/advisor.gd` is replaced with v2 companion seasonal feed & colony upkeep reads, and `StateSnapshot.of(session)` exposes read-only companion summary/guard flags (`look_only`, `focus_yield_share`, `playthrough_status`, `life_over`, companion counts/overload/injury/unfed flags) without mutating session state or adding M2 `#35` Advisor UI alerts.
 
 ---
 
@@ -62,13 +62,13 @@
 
 ## Files
 
-*Planned code and test files:*
+*Implemented code and test files:*
 
 - `src/gameplay/session/game_session.gd`
 - `src/gameplay/session/game_query.gd`
 - `src/gameplay/session/advisor.gd`
 - `src/gameplay/session/state_snapshot.gd`
-- `tests/integration/beasts/session_actions_and_game_query_test.gd` (new)
+- `tests/integration/beasts/session_actions_and_game_query_test.gd`
 
 ---
 
@@ -100,7 +100,11 @@
 **Required evidence**:
 - Integration: `tests/integration/beasts/session_actions_and_game_query_test.gd` — must exist and pass under GdUnit4
 
-**Status**: [ ] Not yet created
+**Status**: [x] Verified 2026-12-01 (GdUnit4 headless on Godot 4.7.1: `4/4` suites, `48/48` cases PASS, `0` errors, `0` failures, `0` orphans):
+- `tests/integration/beasts/session_actions_and_game_query_test.gd` (`7/7` PASS; `GameQuery.beasts(4 beasts + 4 colonies, cold)` = `12.999 ms < 50 ms`)
+- `tests/integration/beasts/succession_and_save_roundtrip_test.gd` (`6/6` PASS)
+- `tests/unit/session/session_reads_test.gd` (`23/23` PASS)
+- `tests/unit/session/advisor_goals_test.gd` (`12/12` PASS)
 
 ---
 

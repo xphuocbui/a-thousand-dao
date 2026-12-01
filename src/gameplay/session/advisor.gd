@@ -20,6 +20,7 @@ extends RefCounted
 
 const SEVERITY_ORDER := {"urgent": 0, "warn": 1, "goal": 2, "tip": 3}
 const _QuestRules := preload("res://src/gameplay/quests/quest_rules.gd")
+const _InsectColonyKeeper := preload("res://src/gameplay/character/insect_colony_keeper.gd")
 
 
 ## Every goal that applies now, most severe first.
@@ -54,9 +55,7 @@ static func goals(s: GameSession) -> Array:
 	out.append_array(_breakthrough_goals(s, c, gd, sh, bottleneck))
 	out.append_array(_ladder_warnings(s, c, gd, sh))
 
-	for b in s.beasts.owned(c):
-		if int(b.get("loyalty", 0)) < int(cfg.beast_loyalty_warning):
-			out.append(_g("beast_" + str(b.id), "warn", "%s is hungry and may leave (loyalty %d); feeding costs %d LT a year." % [b.name, int(b.get("loyalty", 0)), s.beasts.feed_cost(c)], "beasts", "Check your linh thú"))
+	out.append_array(_companion_goals(s, c, cfg))
 	out.append_array(_sect_goals(s, c))
 	out.append_array(_quest_goals(s, c))
 	if c.tree_points > 0:
@@ -86,6 +85,104 @@ static func goals(s: GameSession) -> Array:
 		var sb: int = SEVERITY_ORDER[b[0].severity]
 		return sa < sb or (sa == sb and a[1] < b[1]))
 	return indexed.map(func(x): return x[0])
+
+
+## Pure-peek v2 seasonal companion upkeep summary computed from `creatures_linh_thu.json` and
+## `creatures_linh_trung.json` (Spirit Beasts Rule 2; replaces retired v1 `feed_cost` / `feed_lt_by_realm`).
+## Returns safe zero defaults on empty rosters or null session/player.
+static func companion_seasonal_upkeep(s: GameSession) -> Dictionary:
+	var out := {
+		"beast_feed_lt": 0,
+		"colony_feed_lt": 0,
+		"total_feed_lt": 0,
+		"colony_diet_value": 0,
+	}
+	if s == null or s.player == null or s.gd == null or s.db == null:
+		return out
+	var c: Character = s.player
+	var bk: BeastKeeper = s.beasts if s.beasts != null else BeastKeeper.new(s.gd, s.db)
+	var ck: _InsectColonyKeeper = s.colonies if s.colonies != null else _InsectColonyKeeper.new(s.gd, s.db)
+	var b_total: int = 0
+	for raw_b in bk.owned(c):
+		var b: Dictionary = raw_b as Dictionary
+		if not bool(b.get("hatched_this_season", false)):
+			b_total += bk.beast_feed_season(c, b)
+	var c_total: int = 0
+	var c_diet: int = 0
+	for raw_col in c.insect_colonies:
+		if not (raw_col is Dictionary):
+			continue
+		var col: Dictionary = raw_col as Dictionary
+		var mode: String = str(col.get("mode", "maintain"))
+		if mode == "dormant" or bool(col.get("hatched_this_season", false)) or bool(col.get("evolved_this_season", false)):
+			continue
+		var prepaid: int = maxi(0, int(col.get("prepaid_feed_lt", 0)))
+		if mode == "maintain":
+			c_total += maxi(0, ck.maintain_feed(c, col) - prepaid)
+		else:
+			var plan: Dictionary = ck.plan_auto_feed(c, col)
+			c_total += int(plan.get("stone_due", 0))
+			c_diet += int(plan.get("v_diet_season", 0))
+	out["beast_feed_lt"] = b_total
+	out["colony_feed_lt"] = c_total
+	out["total_feed_lt"] = b_total + c_total
+	out["colony_diet_value"] = c_diet
+	return out
+
+
+## v2 companion goals: low-loyalty Spirit Beasts (seasonal v2 bill) and colonies at risk of unpaid shortfall.
+static func _companion_goals(s: GameSession, c: Character, cfg: Dictionary) -> Array:
+	var out: Array = []
+	if s.beasts != null:
+		var loy_warn: int = int(cfg.get("beast_loyalty_warning", 40))
+		for raw_b in s.beasts.owned(c):
+			var b: Dictionary = raw_b as Dictionary
+			if int(b.get("loyalty", 0)) < loy_warn:
+				var bill: int = s.beasts.beast_feed_season(c, b)
+				var bname: String = str(b.get("nickname", ""))
+				if bname == "":
+					bname = str(b.get("name", b.get("id", "Linh thú")))
+				out.append(_g(
+					"beast_" + str(b.get("id", "")),
+					"warn",
+					"%s is hungry and may leave (loyalty %d); feeding costs %d LT a season." % [bname, int(b.get("loyalty", 0)), bill],
+					"beasts",
+					"Check your linh thú"
+				))
+	if s.colonies != null and not c.insect_colonies.is_empty():
+		for raw_col in c.insect_colonies:
+			if not (raw_col is Dictionary):
+				continue
+			var col: Dictionary = raw_col as Dictionary
+			var mode: String = str(col.get("mode", "maintain"))
+			if mode == "dormant" or bool(col.get("hatched_this_season", false)) or bool(col.get("evolved_this_season", false)):
+				continue
+			var cid: String = str(col.get("id", ""))
+			var sid: String = str(col.get("species_id", cid))
+			var sdef: Dictionary = s.colonies.species_def(sid)
+			var cname: String = str(sdef.get("name_vi", sdef.get("name", sid)))
+			var prepaid: int = maxi(0, int(col.get("prepaid_feed_lt", 0)))
+			if mode == "maintain":
+				var due: int = maxi(0, s.colonies.maintain_feed(c, col) - prepaid)
+				if c.linh_thach < due:
+					out.append(_g(
+						"colony_" + cid,
+						"warn",
+						"%s needs %d LT this season to maintain or risks Hunger Shock." % [cname, due],
+						"beasts",
+						"Check your companions"
+					))
+			else:
+				var plan: Dictionary = s.colonies.plan_auto_feed(c, col)
+				if not bool(plan.get("can_pay", false)):
+					out.append(_g(
+						"colony_" + cid,
+						"warn",
+						"%s lacks seasonal diet/stones (%d LT, %d diet value) and risks Hunger Shock." % [cname, int(plan.get("stone_due", 0)), int(plan.get("v_diet_season", 0))],
+						"beasts",
+						"Check your companions"
+					))
+	return out
 
 
 ## Sects & Missions (rules 20, F13): a sect seated here that would take a loose cultivator, and a promotion whose gate
@@ -415,8 +512,9 @@ static func actions(s: GameSession) -> Array:
 	var people: Array = s.db.find("people", func(p): return p.alive and not p.get("is_player", false) and not p.get("is_beast", false) and str(p.location_id) == c.location_id)
 	if not people.is_empty():
 		std.append({"label": "Talk to someone… (%d here)" % people.size(), "command": "talk", "group": "place"})
-	if not c.beasts.is_empty():
-		std.append({"label": "Linh thú (%d)" % c.beasts.size(), "command": "beasts", "group": "self"})
+	if not c.beasts.is_empty() or not c.insect_colonies.is_empty():
+		var comp_total: int = c.beasts.size() + c.insect_colonies.size()
+		std.append({"label": "Linh thú & Linh trùng (%d)" % comp_total, "command": "beasts", "group": "self"})
 	std.append({"label": "Đạo Đồ", "command": "tree", "group": "self"})
 	std.append({"label": "Character sheet", "command": "sheet", "group": "self"})
 	std.append({"label": "Inventory", "command": "inv", "group": "self"})
