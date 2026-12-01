@@ -1092,7 +1092,7 @@ func _save(args: Array) -> void:
 		io.out("Nothing to save.")
 		return
 	var slot: String = _arg(args, 0, "autosave")
-	var err: int = store.write(slot, session.to_dict())
+	var err: int = store.write(slot, session.to_dict(false))
 	if err == OK:
 		# ADR-0011 §6.3 / AC-SL-17: invalidate any pre-existing UI sidecar so Terminal overwrites
 		# never leave stale UI metadata behind for GameMenu.
@@ -1109,7 +1109,7 @@ func _load(args: Array) -> void:
 		return
 	var s := GameSession.new(gd, llm, null, codex_store, achievements)
 	s.force_cheated = force_cheated
-	var r: Dictionary = s.load_dict(d)
+	var r: Dictionary = s.load_dict(d, true)
 	io.out_lines(r.lines)
 	if r.ok:
 		if force_cheated:

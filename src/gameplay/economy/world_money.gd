@@ -38,6 +38,7 @@ static var _mine_places_cache: Dictionary = {}   # db_id -> [count_places, [plac
 static var _site_places_cache: Dictionary = {}   # db_id -> [count_places, {p, ridx, n_regs, reg_ids, sd, hd, uv, n}]
 static var _wf_hall_meta_cache: Dictionary = {}  # gd_id -> [hk_pill, hk_art, hk_tal, ps_k]
 static var _soa_purses_buf := PackedFloat64Array()
+static var _soa_old_purses_buf := PackedFloat64Array()
 static var _soa_mult_buf := PackedFloat64Array()
 static var _r5_mi := PackedInt32Array()
 static var _r5_fidx := PackedInt32Array()
@@ -59,6 +60,33 @@ static var _r5_sspend := PackedFloat64Array()
 static var _r5_cap_cnt := PackedInt32Array()
 static var _r5_full_cnt := PackedInt32Array()
 static var _r5_burned := PackedFloat64Array()
+static var _scb_stip_cash := PackedFloat64Array()
+static var _scb_pay_rl := PackedFloat64Array()
+static var _scb_comm_left := PackedFloat64Array()
+static var _scb_comm_paid := PackedFloat64Array()
+static var _scb_turnover := PackedFloat64Array()
+static var _scb_burned := PackedFloat64Array()
+static var _scb_fill_sum := PackedFloat64Array()
+static var _scb_fill_n := PackedInt64Array()
+static var _scb_basket_f := PackedFloat64Array()
+static var _scb_bmix_vals := PackedFloat64Array()
+static var _scb_res_f := PackedFloat64Array()
+static var _scb_inv_spt := PackedFloat64Array()
+static var _scb_cap_lt := PackedFloat64Array()
+static var _scb_sect_pay_1 := PackedFloat64Array()
+static var _scb_sect_insolv := PackedByteArray()
+static var _vos_sect_ids := PackedStringArray()
+static var _vos_mi_sect := PackedStringArray()
+static var _vos_mi_sidx := PackedInt32Array()
+static var _vos_tot_m := PackedFloat64Array()
+static var _vos_flat_ms := PackedFloat64Array()
+static var _vos_ridx_to_mi := PackedInt32Array()
+static var _tr_pay_rl := PackedFloat64Array()
+static var _tr_miss_active := PackedByteArray()
+static var _tr_miss_pay_1 := PackedFloat64Array()
+static var _tr_miss_left := PackedFloat64Array()
+static var _tr_miss_paid := PackedFloat64Array()
+static var _tr_mem_counts := PackedInt32Array()
 
 
 static func _mine_places(db: WorldDB) -> Array:
@@ -138,8 +166,9 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger, year: int = 0,
 	out["talisman_npc_ink"] = float(wf["talisman"])
 	out["market_income"] = _market_income(gd, db, money, markets, idx)
 	out["sects"] = SectEconomy.season(gd, db, money)   # upkeep and tribute (Sects F1, F4) before the treasury rule
-	var provs_by_payer: Dictionary = {}
-	out["works_upkeep"] = SectWorks.upkeep(gd, db, money, provs_by_payer)   # also fills provs_by_payer in same pass
+	var provs_box: Array = []
+	out["works_upkeep"] = SectWorks.upkeep(gd, db, money, provs_box)   # zero-copy provs_by_payer reference
+	var provs_by_payer: Variant = provs_box[0] if not provs_box.is_empty() else null
 	var deferred_head_pays: Variant = [] if use_deferred_purse else null
 	out["heads_draw"] = _heads_draw(gd, db, money, deferred_head_pays)
 	out["invest"] = _treasury_rule(gd, db, money, idx, year, season_i, provs_by_payer)
@@ -147,29 +176,60 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger, year: int = 0,
 		var s_recs: Array = idx.soa_recs
 		var s_purses: PackedFloat64Array = idx.soa_purses
 		var check_dead_f: bool = bool(idx.get("soa_has_deaths", false))
+		var skip_unchanged: bool = bool(idx.get("soa_has_lt_key", false)) and idx.has("soa_old_purses")
+		var s_old_purses: PackedFloat64Array = idx.soa_old_purses if skip_unchanged else PackedFloat64Array()
 		if idx.has("miss_pay_s5"):
 			var mp_s5: PackedFloat64Array = idx.miss_pay_s5
 			var s_s5: PackedInt32Array = idx.soa_s5
 			if check_dead_f:
-				for i in s_recs.size():
-					var pv: float = s_purses[i]
-					if pv > -1e29:
-						(s_recs[i] as Dictionary)["linh_thach"] = pv + mp_s5[s_s5[i]]
+				if skip_unchanged:
+					for i in s_recs.size():
+						var pv: float = s_purses[i]
+						if pv > -1e29:
+							var np: float = pv + mp_s5[s_s5[i]]
+							if np != s_old_purses[i]:
+								(s_recs[i] as Dictionary)["linh_thach"] = np
+				else:
+					for i in s_recs.size():
+						var pv: float = s_purses[i]
+						if pv > -1e29:
+							(s_recs[i] as Dictionary)["linh_thach"] = pv + mp_s5[s_s5[i]]
 			else:
-				for i in s_recs.size():
-					(s_recs[i] as Dictionary)["linh_thach"] = s_purses[i] + mp_s5[s_s5[i]]
+				if skip_unchanged:
+					for i in s_recs.size():
+						var np: float = s_purses[i] + mp_s5[s_s5[i]]
+						if np != s_old_purses[i]:
+							(s_recs[i] as Dictionary)["linh_thach"] = np
+				else:
+					for i in s_recs.size():
+						(s_recs[i] as Dictionary)["linh_thach"] = s_purses[i] + mp_s5[s_s5[i]]
 		else:
 			if check_dead_f:
-				for i in s_recs.size():
-					var pv: float = s_purses[i]
-					if pv > -1e29:
-						(s_recs[i] as Dictionary)["linh_thach"] = pv
+				if skip_unchanged:
+					for i in s_recs.size():
+						var pv: float = s_purses[i]
+						if pv > -1e29 and pv != s_old_purses[i]:
+							(s_recs[i] as Dictionary)["linh_thach"] = pv
+				else:
+					for i in s_recs.size():
+						var pv: float = s_purses[i]
+						if pv > -1e29:
+							(s_recs[i] as Dictionary)["linh_thach"] = pv
 			else:
-				for i in s_recs.size():
-					(s_recs[i] as Dictionary)["linh_thach"] = s_purses[i]
+				if skip_unchanged:
+					for i in s_recs.size():
+						var pv: float = s_purses[i]
+						if pv != s_old_purses[i]:
+							(s_recs[i] as Dictionary)["linh_thach"] = pv
+				else:
+					for i in s_recs.size():
+						(s_recs[i] as Dictionary)["linh_thach"] = s_purses[i]
 		for hp in deferred_head_pays as Array:
 			var h_rec: Dictionary = hp[0]
 			h_rec["linh_thach"] = float(h_rec.get("linh_thach", 0.0)) + float(hp[1])
+		idx.erase("soa_purses")
+		idx.erase("soa_old_purses")
+		idx.erase("miss_pay_s5")
 	WorldEconomy.snapshot_pool_starts(db, money, markets)
 	return out
 
@@ -182,10 +242,10 @@ static func _stipends_commons_baskets(gd: GameData, db: WorldDB, money: MoneyLed
 	var stip: Array = m_cfg.stipend
 	var stip_max: int = stip.size() - 1
 	var cash_share: float = 1.0 - float(m_cfg.kind_stipend)
-	var stip_cash := PackedFloat64Array()
-	stip_cash.resize(5)
+	if _scb_stip_cash.size() < 5:
+		_scb_stip_cash.resize(5)
 	for rl in 5:
-		stip_cash[rl] = float(stip[mini(rl, stip_max)]) * cash_share
+		_scb_stip_cash[rl] = float(stip[mini(rl, stip_max)]) * cash_share
 
 	# Precompute per-sect stipend solvency from idx.sect_realm_counts (only ~61 sects).
 	# When a direct caller invokes fused_only without pre-populated counts, derive them from db.living_raw()
@@ -239,7 +299,7 @@ static func _stipends_commons_baskets(gd: GameData, db: WorldDB, money: MoneyLed
 		var cnt: Array = cnt_v as Array
 		var due: float = 0.0
 		for rl in 5:
-			due += float(int(cnt[rl])) * stip_cash[rl]
+			due += float(int(cnt[rl])) * _scb_stip_cash[rl]
 		var tr: float = float(s.get("treasury", 0.0))
 		if tr >= due:
 			solvent_sects[sid] = true
@@ -258,26 +318,24 @@ static func _stipends_commons_baskets(gd: GameData, db: WorldDB, money: MoneyLed
 	var m_base: float = float(m_cfg.mission_base)
 	var m_scale: Array = m_cfg.mission_scale
 	var m_scale_max: int = m_scale.size() - 1
-	var pay_rl := PackedFloat64Array()
-	pay_rl.resize(5)
+	if _scb_pay_rl.size() < 5:
+		_scb_pay_rl.resize(5)
 	for rl in 5:
-		pay_rl[rl] = m_base * float(m_scale[mini(rl, m_scale_max)])
+		_scb_pay_rl[rl] = m_base * float(m_scale[mini(rl, m_scale_max)])
 
 	var n_markets: int = markets.size()
 	var m_comm_pay: Array = []   # [PackedFloat64Array[5]]
-	var m_comm_left := PackedFloat64Array()
-	var m_comm_paid := PackedFloat64Array()
 	var m_pool_slot: Array = []
-	var m_turnover := PackedFloat64Array()
-	var m_burned := PackedFloat64Array()
-	var m_fill_sum := PackedFloat64Array()
-	var m_fill_n := PackedInt64Array()
-	m_comm_left.resize(n_markets)
-	m_comm_paid.resize(n_markets)
-	m_turnover.resize(n_markets)
-	m_burned.resize(n_markets)
-	m_fill_sum.resize(n_markets * 5)
-	m_fill_n.resize(n_markets * 5)
+	if _scb_comm_left.size() < n_markets:
+		_scb_comm_left.resize(n_markets)
+		_scb_comm_paid.resize(n_markets)
+		_scb_turnover.resize(n_markets)
+		_scb_burned.resize(n_markets)
+	if _scb_fill_sum.size() < n_markets * 5:
+		_scb_fill_sum.resize(n_markets * 5)
+		_scb_fill_n.resize(n_markets * 5)
+	_scb_fill_sum.fill(0.0)
+	_scb_fill_n.fill(0)
 	var reg_to_mi: Dictionary = {}
 	var m_comm_abundant: bool = true
 	for mi in n_markets:
@@ -295,8 +353,8 @@ static func _stipends_commons_baskets(gd: GameData, db: WorldDB, money: MoneyLed
 			if hr is Array:
 				for rl in 5:
 					var cnt_rl: int = int((hr as Array)[rl])
-					m_fill_n[base_f + rl] += cnt_rl
-					want += float(cnt_rl) * pay_rl[rl]
+					_scb_fill_n[base_f + rl] += cnt_rl
+					want += float(cnt_rl) * _scb_pay_rl[rl]
 		var f: float = minf(1.0, budget / maxf(want, 1e-9)) if budget > 0.0 and want > 0.0 else 0.0
 		if want * f > pool_bal - 1e-4:
 			m_comm_abundant = false
@@ -304,28 +362,28 @@ static func _stipends_commons_baskets(gd: GameData, db: WorldDB, money: MoneyLed
 		carr.resize(5)
 		var exact_comm_m: float = 0.0
 		for rl in 5:
-			var cp_r: float = pay_rl[rl] * f
+			var cp_r: float = _scb_pay_rl[rl] * f
 			carr[rl] = cp_r
-			exact_comm_m += float(m_fill_n[base_f + rl]) * cp_r
+			exact_comm_m += float(_scb_fill_n[base_f + rl]) * cp_r
 		m_comm_pay.append(carr)
-		m_comm_left[mi] = pool_bal
-		m_comm_paid[mi] = exact_comm_m
-		m_turnover[mi] = 0.0
-		m_burned[mi] = 0.0
+		_scb_comm_left[mi] = pool_bal
+		_scb_comm_paid[mi] = exact_comm_m
+		_scb_turnover[mi] = 0.0
+		_scb_burned[mi] = 0.0
 
 	# Precompute per-region [market_idx, basket_costs_5, comm_pay_5] (~40 regions) with inlined basket_cost
 	var bmix: Dictionary = cfg.classes.bmix
 	var basket_arr: Array = cfg.demand.basket
 	var basket_max: int = basket_arr.size() - 1
-	var basket_f := PackedFloat64Array()
-	basket_f.resize(5)
+	if _scb_basket_f.size() < 5:
+		_scb_basket_f.resize(5)
 	for rl in 5:
-		basket_f[rl] = float(basket_arr[mini(rl, basket_max)])
+		_scb_basket_f[rl] = float(basket_arr[mini(rl, basket_max)])
 	var bmix_keys: Array = bmix.keys()
-	var bmix_vals := PackedFloat64Array()
-	bmix_vals.resize(bmix_keys.size())
+	if _scb_bmix_vals.size() < bmix_keys.size():
+		_scb_bmix_vals.resize(bmix_keys.size())
 	for bi in bmix_keys.size():
-		bmix_vals[bi] = float(bmix[bmix_keys[bi]])
+		_scb_bmix_vals[bi] = float(bmix[bmix_keys[bi]])
 	var reg_pack: Dictionary = {}
 	var has_soa: bool = idx.has("soa_recs")
 	if not has_soa:
@@ -341,16 +399,16 @@ static func _stipends_commons_baskets(gd: GameData, db: WorldDB, money: MoneyLed
 			if pi.is_empty():
 				for rl in 5:
 					var c_rl: float = 0.0
-					var b_rl: float = basket_f[rl]
+					var b_rl: float = _scb_basket_f[rl]
 					for bi in bmix_keys.size():
-						c_rl += b_rl * bmix_vals[bi]
+						c_rl += b_rl * _scb_bmix_vals[bi]
 					arr[rl] = c_rl
 			else:
 				for rl in 5:
 					var c_rl: float = 0.0
-					var b_rl: float = basket_f[rl]
+					var b_rl: float = _scb_basket_f[rl]
 					for bi in bmix_keys.size():
-						c_rl += b_rl * bmix_vals[bi] * float(pi.get(bmix_keys[bi], 1.0))
+						c_rl += b_rl * _scb_bmix_vals[bi] * float(pi.get(bmix_keys[bi], 1.0))
 					arr[rl] = c_rl
 			reg_pack[rid] = [mi, arr, m_comm_pay[mi]]
 
@@ -362,18 +420,16 @@ static func _stipends_commons_baskets(gd: GameData, db: WorldDB, money: MoneyLed
 	var spt_arr: Array = m_cfg.spt
 	var spt_max: int = spt_arr.size() - 1
 	var absorb_cap: float = float(m_cfg.absorb_cap)
-	var res_f := PackedFloat64Array()
-	var inv_spt_rate := PackedFloat64Array()
-	var cap_lt := PackedFloat64Array()
-	res_f.resize(5)
-	inv_spt_rate.resize(5)
-	cap_lt.resize(5)
+	if _scb_res_f.size() < 5:
+		_scb_res_f.resize(5)
+		_scb_inv_spt.resize(5)
+		_scb_cap_lt.resize(5)
 	for rl in 5:
-		res_f[rl] = float(res_arr[mini(rl, res_max)])
+		_scb_res_f[rl] = float(res_arr[mini(rl, res_max)])
 		var r_v: float = float(rate_arr[rl])
 		var spt_v: float = float(spt_arr[mini(rl, spt_max)])
-		cap_lt[rl] = absorb_cap * r_v * spt_v
-		inv_spt_rate[rl] = 0.0 if r_v <= 0.0 else 1.0 / (spt_v * r_v)
+		_scb_cap_lt[rl] = absorb_cap * r_v * spt_v
+		_scb_inv_spt[rl] = 0.0 if r_v <= 0.0 else 1.0 / (spt_v * r_v)
 
 	var place_region: Dictionary = idx.place_region
 	var by_sect: Dictionary = {}
@@ -381,7 +437,7 @@ static func _stipends_commons_baskets(gd: GameData, db: WorldDB, money: MoneyLed
 	var paused_regions: Dictionary = _MarketAuctions.s_spend_paused_regions(db)
 
 	if idx.has("soa_recs"):
-		# Ultra-fast PackedArray SoA pass using pre-packed 1-based s5 and r5 indices (zero inner multiplies/dict lookups).
+		# Ultra-fast PackedArray SoA pass using pre-packed 1-based s5 and r5 indices (zero inner multiplies/dict lookups/CoW).
 		var soa_recs: Array = idx.soa_recs
 		var soa_rl: PackedInt32Array = idx.soa_rl
 		var soa_sect: PackedInt32Array = idx.soa_sect
@@ -411,26 +467,27 @@ static func _stipends_commons_baskets(gd: GameData, db: WorldDB, money: MoneyLed
 				soa_r5[i] = (ri_t * 5 + soa_rl[i]) if ri_t >= 0 else -1
 			idx["soa_r5"] = soa_r5
 		var n_sects: int = sect_ids.size()
-		var sect_pay_1 := PackedFloat64Array()   # 1-based: slot 0 = 0.0 for loose cultivators
-		var sect_insolv := PackedByteArray()
-		sect_pay_1.resize(n_sects * 5 + 1)
-		sect_pay_1[0] = 0.0
-		sect_insolv.resize(n_sects)
+		var need_sp1: int = n_sects * 5 + 1
+		if _scb_sect_pay_1.size() < need_sp1:
+			_scb_sect_pay_1.resize(need_sp1)
+		if _scb_sect_insolv.size() < n_sects:
+			_scb_sect_insolv.resize(n_sects)
+		_scb_sect_pay_1[0] = 0.0
 		for si in n_sects:
 			var sid: String = sect_ids[si]
 			var s5_base: int = si * 5 + 1
 			if solvent_sects.has(sid):
-				sect_insolv[si] = 0
+				_scb_sect_insolv[si] = 0
 				for rl in 5:
-					sect_pay_1[s5_base + rl] = stip_cash[rl]
+					_scb_sect_pay_1[s5_base + rl] = _scb_stip_cash[rl]
 			elif has_insolvent and insolvent_left.has(sid):
-				sect_insolv[si] = 1
+				_scb_sect_insolv[si] = 1
 				for rl in 5:
-					sect_pay_1[s5_base + rl] = -1.0
+					_scb_sect_pay_1[s5_base + rl] = -1.0
 			else:
-				sect_insolv[si] = 0
+				_scb_sect_insolv[si] = 0
 				for rl in 5:
-					sect_pay_1[s5_base + rl] = 0.0
+					_scb_sect_pay_1[s5_base + rl] = 0.0
 		var n_regs: int = reg_ids.size()
 		var n_r5: int = n_regs * 5
 		if _r5_mi.size() < n_r5:
@@ -443,6 +500,98 @@ static func _stipends_commons_baskets(gd: GameData, db: WorldDB, money: MoneyLed
 		_r5_cap_cnt.fill(0)
 		_r5_full_cnt.fill(0)
 		_r5_burned.fill(0.0)
+		var one_p_prov_max: float = 1.0 + prov_max
+		var any_zero_cost: bool = false
+		var all_regs_in_market: bool = true
+		var inv_sspend: float = (1.0 / s_spend) if s_spend > 0.0 else 1e300
+		for ri in n_regs:
+			var rid: String = reg_ids[ri]
+			var reg_auc_paused: bool = paused_regions.has(rid)
+			var mi_v: Variant = reg_to_mi.get(rid)
+			var r5_b: int = ri * 5
+			if mi_v == null:
+				all_regs_in_market = false
+				for rl in 5:
+					_r5_mi[r5_b + rl] = -1
+			else:
+				var mi_r: int = int(mi_v)
+				var r_rec: Dictionary = db.get_record("regions", rid)
+				var pi_r: Dictionary = r_rec.get("price_index", {})
+				var pi_empty: bool = pi_r.is_empty()
+				var cp_a: PackedFloat64Array = m_comm_pay[mi_r]
+				var mf_b: int = mi_r * 5
+				for rl in 5:
+					var idx5: int = r5_b + rl
+					var c_v: float = 0.0
+					var b_rl_r: float = _scb_basket_f[rl]
+					if pi_empty:
+						for bi in bmix_keys.size():
+							c_v += b_rl_r * _scb_bmix_vals[bi]
+					else:
+						for bi in bmix_keys.size():
+							c_v += b_rl_r * _scb_bmix_vals[bi] * float(pi_r.get(bmix_keys[bi], 1.0))
+					if c_v <= 0.0:
+						any_zero_cost = true
+					var cm_v: float = cp_a[rl]
+					var rs_v: float = _scb_res_f[rl]
+					var fb_v: float = rs_v + c_v
+					var cap_v: float = _scb_cap_lt[rl]
+					var ispt_v: float = _scb_inv_spt[rl]
+					var eff_ss: float = 0.0 if (reg_auc_paused and rl >= 2) else s_spend
+					_r5_mi[idx5] = mi_r
+					_r5_fidx[idx5] = mf_b + rl
+					_r5_cost[idx5] = c_v
+					_r5_inv_cost[idx5] = (1.0 / c_v) if c_v > 0.0 else 0.0
+					_r5_comm[idx5] = cm_v
+					_r5_res[idx5] = rs_v
+					_r5_res_mc[idx5] = rs_v - cm_v
+					_r5_full_bar[idx5] = fb_v
+					_r5_full_bar_mc[idx5] = fb_v - cm_v
+					_r5_cost_mc[idx5] = c_v - cm_v
+					_r5_cost_cap_mc[idx5] = c_v + cap_v - cm_v
+					_r5_cap[idx5] = cap_v
+					_r5_inv_spt[idx5] = ispt_v
+					_r5_mult_slope[idx5] = one_p_prov_max * ispt_v
+					_r5_sspend[idx5] = eff_ss
+					_r5_cap_bar_mc[idx5] = (fb_v - cm_v + cap_v * inv_sspend) if eff_ss > 0.0 else 1e300
+					_r5_cap_mult[idx5] = one_p_prov_max * (1.0 + cap_v * ispt_v)
+		idx.erase("soa_purses")
+		idx.erase("soa_old_purses")
+		if _soa_purses_buf.size() != n_npc:
+			_soa_purses_buf.resize(n_npc)
+		if _soa_old_purses_buf.size() != n_npc:
+			_soa_old_purses_buf.resize(n_npc)
+		var use_econ_soa: bool = bool(idx.get("use_econ_soa", false))
+		if use_econ_soa:
+			db._econ_mult = PackedFloat64Array()
+			if _soa_mult_buf.size() != n_npc:
+				_soa_mult_buf.resize(n_npc)
+		# Move write-targets into locals (refcount == 1 -> zero CoW AND zero static-var lookups in 5,000-NPC loop).
+		var soa_purses: PackedFloat64Array = _soa_purses_buf
+		_soa_purses_buf = PackedFloat64Array()
+		var soa_old_purses: PackedFloat64Array = _soa_old_purses_buf
+		_soa_old_purses_buf = PackedFloat64Array()
+		var soa_mult: PackedFloat64Array = _soa_mult_buf
+		_soa_mult_buf = PackedFloat64Array()
+		var r5_cap_cnt: PackedInt32Array = _r5_cap_cnt
+		_r5_cap_cnt = PackedInt32Array()
+		var r5_full_cnt: PackedInt32Array = _r5_full_cnt
+		_r5_full_cnt = PackedInt32Array()
+		var r5_burned: PackedFloat64Array = _r5_burned
+		_r5_burned = PackedFloat64Array()
+		var m_turnover: PackedFloat64Array = _scb_turnover
+		_scb_turnover = PackedFloat64Array()
+		var m_fill_sum: PackedFloat64Array = _scb_fill_sum
+		_scb_fill_sum = PackedFloat64Array()
+		var m_comm_left: PackedFloat64Array = _scb_comm_left
+		_scb_comm_left = PackedFloat64Array()
+		var m_comm_paid: PackedFloat64Array = _scb_comm_paid
+		_scb_comm_paid = PackedFloat64Array()
+		var m_burned: PackedFloat64Array = _scb_burned
+		_scb_burned = PackedFloat64Array()
+		var m_fill_n: PackedInt64Array = _scb_fill_n
+		_scb_fill_n = PackedInt64Array()
+		# Read-only local aliases (zero CoW since never mutated below).
 		var r5_mi: PackedInt32Array = _r5_mi
 		var r5_fidx: PackedInt32Array = _r5_fidx
 		var r5_cost: PackedFloat64Array = _r5_cost
@@ -460,116 +609,65 @@ static func _stipends_commons_baskets(gd: GameData, db: WorldDB, money: MoneyLed
 		var r5_cap_bar_mc: PackedFloat64Array = _r5_cap_bar_mc
 		var r5_cap_mult: PackedFloat64Array = _r5_cap_mult
 		var r5_sspend: PackedFloat64Array = _r5_sspend
-		var r5_cap_cnt: PackedInt32Array = _r5_cap_cnt
-		var r5_full_cnt: PackedInt32Array = _r5_full_cnt
-		var r5_burned: PackedFloat64Array = _r5_burned
-		var one_p_prov_max: float = 1.0 + prov_max
-		var any_zero_cost: bool = false
-		var all_regs_in_market: bool = true
-		var inv_sspend: float = (1.0 / s_spend) if s_spend > 0.0 else 1e300
-		for ri in n_regs:
-			var rid: String = reg_ids[ri]
-			var reg_auc_paused: bool = paused_regions.has(rid)
-			var mi_v: Variant = reg_to_mi.get(rid)
-			var r5_b: int = ri * 5
-			if mi_v == null:
-				all_regs_in_market = false
-				for rl in 5:
-					r5_mi[r5_b + rl] = -1
-			else:
-				var mi_r: int = int(mi_v)
-				var r_rec: Dictionary = db.get_record("regions", rid)
-				var pi_r: Dictionary = r_rec.get("price_index", {})
-				var pi_empty: bool = pi_r.is_empty()
-				var cp_a: PackedFloat64Array = m_comm_pay[mi_r]
-				var mf_b: int = mi_r * 5
-				for rl in 5:
-					var idx5: int = r5_b + rl
-					var c_v: float = 0.0
-					var b_rl_r: float = basket_f[rl]
-					if pi_empty:
-						for bi in bmix_keys.size():
-							c_v += b_rl_r * bmix_vals[bi]
-					else:
-						for bi in bmix_keys.size():
-							c_v += b_rl_r * bmix_vals[bi] * float(pi_r.get(bmix_keys[bi], 1.0))
-					if c_v <= 0.0:
-						any_zero_cost = true
-					var cm_v: float = cp_a[rl]
-					var rs_v: float = res_f[rl]
-					var fb_v: float = rs_v + c_v
-					var cap_v: float = cap_lt[rl]
-					var ispt_v: float = inv_spt_rate[rl]
-					var eff_ss: float = 0.0 if (reg_auc_paused and rl >= 2) else s_spend
-					r5_mi[idx5] = mi_r
-					r5_fidx[idx5] = mf_b + rl
-					r5_cost[idx5] = c_v
-					r5_inv_cost[idx5] = (1.0 / c_v) if c_v > 0.0 else 0.0
-					r5_comm[idx5] = cm_v
-					r5_res[idx5] = rs_v
-					r5_res_mc[idx5] = rs_v - cm_v
-					r5_full_bar[idx5] = fb_v
-					r5_full_bar_mc[idx5] = fb_v - cm_v
-					r5_cost_mc[idx5] = c_v - cm_v
-					r5_cost_cap_mc[idx5] = c_v + cap_v - cm_v
-					r5_cap[idx5] = cap_v
-					r5_inv_spt[idx5] = ispt_v
-					r5_mult_slope[idx5] = one_p_prov_max * ispt_v
-					r5_sspend[idx5] = eff_ss
-					r5_cap_bar_mc[idx5] = (fb_v - cm_v + cap_v * inv_sspend) if eff_ss > 0.0 else 1e300
-					r5_cap_mult[idx5] = one_p_prov_max * (1.0 + cap_v * ispt_v)
-		if _soa_purses_buf.size() != n_npc:
-			_soa_purses_buf.resize(n_npc)
-		var soa_purses: PackedFloat64Array = _soa_purses_buf
-		idx["soa_purses"] = soa_purses
-		var use_econ_soa: bool = bool(idx.get("use_econ_soa", false))
-		var soa_mult := PackedFloat64Array()
-		if use_econ_soa:
-			if _soa_mult_buf.size() != n_npc:
-				_soa_mult_buf.resize(n_npc)
-			soa_mult = _soa_mult_buf
-		var safe_fast_math: bool = not any_zero_cost and s_spend <= 1.0 and res_f[0] >= 0.0 and res_f[1] >= 0.0 and res_f[2] >= 0.0 and res_f[3] >= 0.0 and res_f[4] >= 0.0
+		var sect_pay_1: PackedFloat64Array = _scb_sect_pay_1
+		var stip_cash_ro: PackedFloat64Array = _scb_stip_cash
+		var res_f_ro: PackedFloat64Array = _scb_res_f
+		var cap_lt_ro: PackedFloat64Array = _scb_cap_lt
+		var inv_spt_ro: PackedFloat64Array = _scb_inv_spt
+		var safe_fast_math: bool = not any_zero_cost and s_spend <= 1.0 and res_f_ro[0] >= 0.0 and res_f_ro[1] >= 0.0 and res_f_ro[2] >= 0.0 and res_f_ro[3] >= 0.0 and res_f_ro[4] >= 0.0
 		var has_lt_key: bool = n_npc > 0 and (soa_recs[0] as Dictionary).has("linh_thach")
+		var tracked_old_purses: bool = false
 		if m_comm_abundant and safe_fast_math:
 			if use_econ_soa and not check_dead and not has_insolvent and has_lt_key and all_regs_in_market:
+				tracked_old_purses = true
 				for i in n_npc:
 					var p: Dictionary = soa_recs[i]
-					var purse: float = float(p["linh_thach"]) + sect_pay_1[soa_s5[i]]
+					var old_p: float = float(p["linh_thach"])
+					soa_old_purses[i] = old_p
+					var purse: float = old_p + sect_pay_1[soa_s5[i]]
 					var r5: int = soa_r5[i]
 					if r5 >= 0:
-						if purse >= r5_cap_bar_mc[r5]:
-							purse -= r5_cost_cap_mc[r5]
-							r5_cap_cnt[r5] += 1
-							soa_mult[i] = r5_cap_mult[r5]
-						elif purse >= r5_full_bar_mc[r5]:
-							var burned: float = r5_sspend[r5] * (purse - r5_full_bar_mc[r5])
-							r5_burned[r5] += burned
-							purse -= r5_cost_mc[r5] + burned
-							r5_full_cnt[r5] += 1
-							soa_mult[i] = one_p_prov_max + burned * r5_mult_slope[r5]
-						elif purse > r5_res_mc[r5]:
-							var paid: float = purse - r5_res_mc[r5]
-							var fill: float = paid * r5_inv_cost[r5]
-							purse = r5_res[r5]
-							m_turnover[r5_mi[r5]] += paid
-							m_fill_sum[r5_fidx[r5]] += fill
-							soa_mult[i] = 1.0 + prov_max * fill
+						var fb_mc: float = r5_full_bar_mc[r5]
+						if purse >= fb_mc:
+							if purse >= r5_cap_bar_mc[r5]:
+								purse -= r5_cost_cap_mc[r5]
+								r5_cap_cnt[r5] += 1
+								soa_mult[i] = r5_cap_mult[r5]
+							else:
+								var burned: float = r5_sspend[r5] * (purse - fb_mc)
+								r5_burned[r5] += burned
+								purse -= r5_cost_mc[r5] + burned
+								r5_full_cnt[r5] += 1
+								soa_mult[i] = one_p_prov_max + burned * r5_mult_slope[r5]
 						else:
-							purse += r5_comm[r5]
-							soa_mult[i] = 1.0
+							var res_mc: float = r5_res_mc[r5]
+							if purse > res_mc:
+								var paid: float = purse - res_mc
+								var fill: float = paid * r5_inv_cost[r5]
+								purse = r5_res[r5]
+								m_turnover[r5_mi[r5]] += paid
+								m_fill_sum[r5_fidx[r5]] += fill
+								soa_mult[i] = 1.0 + prov_max * fill
+							else:
+								purse += r5_comm[r5]
+								soa_mult[i] = 1.0
 					else:
 						soa_mult[i] = -1.0
 					soa_purses[i] = purse
 				db.set_econ_cache(soa_recs, soa_mult, prov_max, idx.get("soa_slot", PackedInt32Array()))
 			elif use_econ_soa and has_lt_key and all_regs_in_market:
+				tracked_old_purses = true
 				for i in n_npc:
 					var p: Dictionary = soa_recs[i]
 					if check_dead and not bool(p.alive):
 						soa_purses[i] = -1e30
+						soa_old_purses[i] = -1e30
 						soa_mult[i] = -1.0
 						continue
 					var sp_v: float = sect_pay_1[soa_s5[i]]
-					var purse: float = float(p["linh_thach"])
+					var old_p: float = float(p["linh_thach"])
+					soa_old_purses[i] = old_p
+					var purse: float = old_p
 					if sp_v >= 0.0:
 						purse += sp_v
 					else:
@@ -577,42 +675,49 @@ static func _stipends_commons_baskets(gd: GameData, db: WorldDB, money: MoneyLed
 						var sid_i: String = sect_ids[si_in]
 						(insolvent_mems[sid_i] as Array).append(p)
 						var left_s: float = float(insolvent_left[sid_i])
-						var sa_i: float = minf(stip_cash[soa_rl[i]], left_s)
+						var sa_i: float = minf(stip_cash_ro[soa_rl[i]], left_s)
 						if sa_i > 0.0:
 							purse += sa_i
 							insolvent_left[sid_i] = left_s - sa_i
 							insolvent_paid[sid_i] = float(insolvent_paid[sid_i]) + sa_i
 					var r5: int = soa_r5[i]
 					if r5 >= 0:
-						if purse >= r5_cap_bar_mc[r5]:
-							purse -= r5_cost_cap_mc[r5]
-							r5_cap_cnt[r5] += 1
-							soa_mult[i] = r5_cap_mult[r5]
-						elif purse >= r5_full_bar_mc[r5]:
-							var burned: float = r5_sspend[r5] * (purse - r5_full_bar_mc[r5])
-							r5_burned[r5] += burned
-							purse -= r5_cost_mc[r5] + burned
-							r5_full_cnt[r5] += 1
-							soa_mult[i] = one_p_prov_max + burned * r5_mult_slope[r5]
-						elif purse > r5_res_mc[r5]:
-							var paid: float = purse - r5_res_mc[r5]
-							var fill: float = paid * r5_inv_cost[r5]
-							purse = r5_res[r5]
-							m_turnover[r5_mi[r5]] += paid
-							m_fill_sum[r5_fidx[r5]] += fill
-							soa_mult[i] = 1.0 + prov_max * fill
+						var fb_mc: float = r5_full_bar_mc[r5]
+						if purse >= fb_mc:
+							if purse >= r5_cap_bar_mc[r5]:
+								purse -= r5_cost_cap_mc[r5]
+								r5_cap_cnt[r5] += 1
+								soa_mult[i] = r5_cap_mult[r5]
+							else:
+								var burned: float = r5_sspend[r5] * (purse - fb_mc)
+								r5_burned[r5] += burned
+								purse -= r5_cost_mc[r5] + burned
+								r5_full_cnt[r5] += 1
+								soa_mult[i] = one_p_prov_max + burned * r5_mult_slope[r5]
 						else:
-							purse += r5_comm[r5]
-							soa_mult[i] = 1.0
+							var res_mc: float = r5_res_mc[r5]
+							if purse > res_mc:
+								var paid: float = purse - res_mc
+								var fill: float = paid * r5_inv_cost[r5]
+								purse = r5_res[r5]
+								m_turnover[r5_mi[r5]] += paid
+								m_fill_sum[r5_fidx[r5]] += fill
+								soa_mult[i] = 1.0 + prov_max * fill
+							else:
+								purse += r5_comm[r5]
+								soa_mult[i] = 1.0
 					else:
 						soa_mult[i] = -1.0
 					soa_purses[i] = purse
 				db.set_econ_cache(soa_recs, soa_mult, prov_max, idx.get("soa_slot", PackedInt32Array()))
 			elif not check_dead and has_lt_key and all_regs_in_market:
+				tracked_old_purses = true
 				for i in n_npc:
 					var p: Dictionary = soa_recs[i]
 					var sp_v: float = sect_pay_1[soa_s5[i]]
-					var purse: float = float(p["linh_thach"])
+					var old_p: float = float(p["linh_thach"])
+					soa_old_purses[i] = old_p
+					var purse: float = old_p
 					if sp_v >= 0.0:
 						purse += sp_v
 					else:
@@ -620,7 +725,7 @@ static func _stipends_commons_baskets(gd: GameData, db: WorldDB, money: MoneyLed
 						var sid_i: String = sect_ids[si_in]
 						(insolvent_mems[sid_i] as Array).append(p)
 						var left_s: float = float(insolvent_left[sid_i])
-						var sa_i: float = minf(stip_cash[soa_rl[i]], left_s)
+						var sa_i: float = minf(stip_cash_ro[soa_rl[i]], left_s)
 						if sa_i > 0.0:
 							purse += sa_i
 							insolvent_left[sid_i] = left_s - sa_i
@@ -673,7 +778,7 @@ static func _stipends_commons_baskets(gd: GameData, db: WorldDB, money: MoneyLed
 						var sid_i: String = sect_ids[si_in]
 						(insolvent_mems[sid_i] as Array).append(p)
 						var left_s: float = float(insolvent_left[sid_i])
-						var sa_i: float = minf(stip_cash[soa_rl[i]], left_s)
+						var sa_i: float = minf(stip_cash_ro[soa_rl[i]], left_s)
 						if sa_i > 0.0:
 							purse += sa_i
 							insolvent_left[sid_i] = left_s - sa_i
@@ -748,7 +853,7 @@ static func _stipends_commons_baskets(gd: GameData, db: WorldDB, money: MoneyLed
 					var sid_i: String = sect_ids[si_in]
 					(insolvent_mems[sid_i] as Array).append(p)
 					var left_s: float = float(insolvent_left[sid_i])
-					var sa_i: float = minf(stip_cash[rl], left_s)
+					var sa_i: float = minf(stip_cash_ro[rl], left_s)
 					if sa_i > 0.0:
 						purse += sa_i
 						insolvent_left[sid_i] = left_s - sa_i
@@ -763,12 +868,12 @@ static func _stipends_commons_baskets(gd: GameData, db: WorldDB, money: MoneyLed
 							m_comm_left[mi] -= comm_a
 							m_comm_paid[mi] += comm_a
 						var cost: float = r5_cost[r5]
-						var excess: float = maxf(0.0, purse - res_f[rl])
+						var excess: float = maxf(0.0, purse - res_f_ro[rl])
 						var spend: float = minf(cost, excess)
 						var paid: float = minf(spend, purse)
 						var fill: float = 1.0 if cost <= 0.0 else minf(1.0, paid / cost)
 						var stones_budget: float = r5_sspend[r5] * maxf(0.0, excess - spend)
-						var st_spent: float = minf(stones_budget, cap_lt[rl])
+						var st_spent: float = minf(stones_budget, cap_lt_ro[rl])
 						var rem: float = maxf(0.0, purse - paid)
 						var burned: float = minf(st_spent, rem)
 						if paid > 0.0 or burned > 0.0:
@@ -776,14 +881,30 @@ static func _stipends_commons_baskets(gd: GameData, db: WorldDB, money: MoneyLed
 							m_turnover[mi] += paid
 							m_burned[mi] += burned
 						p["prov"] = prov_max * fill
-						p["stone_boost"] = burned * inv_spt_rate[rl]
+						p["stone_boost"] = burned * inv_spt_ro[rl]
 						var fidx: int = r5_fidx[r5]
 						m_fill_sum[fidx] += fill
 						m_fill_n[fidx] += 1
 				soa_purses[i] = purse
+		_soa_purses_buf = soa_purses
+		_soa_old_purses_buf = soa_old_purses
+		_soa_mult_buf = soa_mult
+		_r5_cap_cnt = r5_cap_cnt
+		_r5_full_cnt = r5_full_cnt
+		_r5_burned = r5_burned
+		_scb_turnover = m_turnover
+		_scb_fill_sum = m_fill_sum
+		_scb_comm_left = m_comm_left
+		_scb_comm_paid = m_comm_paid
+		_scb_burned = m_burned
+		_scb_fill_n = m_fill_n
+		idx["soa_purses"] = _soa_purses_buf
+		idx["soa_has_lt_key"] = tracked_old_purses
+		if tracked_old_purses:
+			idx["soa_old_purses"] = _soa_old_purses_buf
 	else:
-		m_comm_paid.fill(0.0)
-		m_fill_n.fill(0)
+		_scb_comm_paid.fill(0.0)
+		_scb_fill_n.fill(0)
 		# Fallback single pass over living NPCs when called without SoA arrays.
 		for p in db.living_raw():
 			if not bool(p.get("alive", false)) or bool(p.get("is_player", false)) or bool(p.get("is_beast", false)):
@@ -799,14 +920,14 @@ static func _stipends_commons_baskets(gd: GameData, db: WorldDB, money: MoneyLed
 				else:
 					(slist as Array).append(p)
 				if solvent_sects.has(sid):
-					var sa: float = stip_cash[rl]
+					var sa: float = _scb_stip_cash[rl]
 					if sa > 0.0:
 						purse += sa
 						dirty_purse = true
 				elif has_insolvent and insolvent_left.has(sid):
 					(insolvent_mems[sid] as Array).append(p)
 					var left_s: float = float(insolvent_left[sid])
-					var sa: float = minf(stip_cash[rl], left_s)
+					var sa: float = minf(_scb_stip_cash[rl], left_s)
 					if sa > 0.0:
 						purse += sa
 						dirty_purse = true
@@ -817,32 +938,32 @@ static func _stipends_commons_baskets(gd: GameData, db: WorldDB, money: MoneyLed
 			if rp_v != null:
 				var rp: Array = rp_v as Array
 				var mi: int = int(rp[0])
-				var comm_a: float = minf((rp[2] as PackedFloat64Array)[rl], m_comm_left[mi])
+				var comm_a: float = minf((rp[2] as PackedFloat64Array)[rl], _scb_comm_left[mi])
 				if comm_a > 0.0:
 					purse += comm_a
 					dirty_purse = true
-					m_comm_left[mi] -= comm_a
-					m_comm_paid[mi] += comm_a
+					_scb_comm_left[mi] -= comm_a
+					_scb_comm_paid[mi] += comm_a
 				var cost: float = (rp[1] as PackedFloat64Array)[rl]
-				var excess: float = maxf(0.0, purse - res_f[rl])
+				var excess: float = maxf(0.0, purse - _scb_res_f[rl])
 				var spend: float = minf(cost, excess)
 				var paid: float = minf(spend, purse)
 				var fill: float = 1.0 if cost <= 0.0 else minf(1.0, paid / cost)
 				p["prov"] = prov_max * fill
 				var eff_ss_fb: float = 0.0 if (rl >= 2 and paused_regions.has(rid)) else s_spend
 				var stones_budget: float = eff_ss_fb * maxf(0.0, excess - spend)
-				var st_spent: float = minf(stones_budget, cap_lt[rl])
+				var st_spent: float = minf(stones_budget, _scb_cap_lt[rl])
 				var rem: float = maxf(0.0, purse - paid)
 				var burned: float = minf(st_spent, rem)
 				if paid > 0.0 or burned > 0.0:
 					purse = rem - burned
 					dirty_purse = true
-					m_turnover[mi] += paid
-					m_burned[mi] += burned
-				p["stone_boost"] = burned * inv_spt_rate[rl]
+					_scb_turnover[mi] += paid
+					_scb_burned[mi] += burned
+				p["stone_boost"] = burned * _scb_inv_spt[rl]
 				var fidx: int = mi * 5 + rl
-				m_fill_sum[fidx] += fill
-				m_fill_n[fidx] += 1
+				_scb_fill_sum[fidx] += fill
+				_scb_fill_n[fidx] += 1
 			if dirty_purse:
 				p["linh_thach"] = purse
 
@@ -870,19 +991,19 @@ static func _stipends_commons_baskets(gd: GameData, db: WorldDB, money: MoneyLed
 	for mi in n_markets:
 		var m: Dictionary = markets[mi]
 		var slot: Array = m_pool_slot[mi]
-		var cp: float = m_comm_paid[mi]
+		var cp: float = _scb_comm_paid[mi]
 		if cp > 0.0 and not slot.is_empty():
-			slot[0][slot[1]] = m_comm_left[mi]
+			slot[0][slot[1]] = _scb_comm_left[mi]
 			money.book_moved("commons_mission", cp)
 			comm_total += cp
-		var turn_m: float = m_turnover[mi]
-		var burn_m: float = m_burned[mi]
+		var turn_m: float = _scb_turnover[mi]
+		var burn_m: float = _scb_burned[mi]
 		money.book_npc_baskets_and_stones("pool:%s" % str(m.sect_id), turn_m, burn_m)
 		var fills: Array = []
 		var base_f: int = mi * 5
 		for rl in 5:
-			var cnt_r: int = m_fill_n[base_f + rl]
-			fills.append(1.0 if cnt_r == 0 else m_fill_sum[base_f + rl] / float(cnt_r))
+			var cnt_r: int = _scb_fill_n[base_f + rl]
+			fills.append(1.0 if cnt_r == 0 else _scb_fill_sum[base_f + rl] / float(cnt_r))
 		m["fill"] = fills
 		m["turnover"] = float(m.get("turnover_player", 0.0)) + turn_m
 		m["turnover_player"] = 0.0
@@ -1333,6 +1454,11 @@ static func _workshop_fuel(gd: GameData, db: WorldDB, money: MoneyLedger, market
 	var tot_alchemy: float = 0.0
 	var tot_artifact: float = 0.0
 	var tot_talisman: float = 0.0
+	var tot_burned: float = 0.0
+	var std_cids: Array = []
+	if not has_reg or (gd.registry.has_file("items_recipes") and gd.registry.has_file("crafting_refining") and gd.registry.has_file(Talismans.CONFIG_FILE)):
+		std_cids = CraftEconomy._recipe_meta(gd).cids_sorted
+	var n_std_cids: int = std_cids.size()
 
 	for m_v in ordered_markets:
 		var m: Dictionary = m_v as Dictionary
@@ -1341,20 +1467,29 @@ static func _workshop_fuel(gd: GameData, db: WorldDB, money: MoneyLedger, market
 			continue
 		var crafted: Dictionary = crafted_v as Dictionary
 
-		# Fast pre-check: short-circuit zero-volume markets with zero region/MoneyLedger touches.
+		# Fast pre-check: short-circuit zero-volume markets with zero region/MoneyLedger touches,
+		# and detect whether any active entry needs region hall ps lookup.
 		var has_any_out: bool = false
+		var need_halls: bool = false
 		for cid_k in crafted:
 			var cd_chk: Variant = crafted[cid_k]
-			if cd_chk is Dictionary and float((cd_chk as Dictionary).get("out", 0.0)) > 0.0:
-				has_any_out = true
-				break
+			if cd_chk is Dictionary:
+				var cdd: Dictionary = cd_chk as Dictionary
+				if float(cdd.get("out", 0.0)) > 0.0:
+					has_any_out = true
+					if not cdd.has("ps_at"):
+						need_halls = true
+						break
 		if not has_any_out:
 			continue
 
-		var lv_pill: int = 0
-		var lv_art: int = 0
-		var lv_tal: int = 0
-		if hk_pill != "" or hk_art != "" or hk_tal != "":
+		var ps_pill: float = ps_base
+		var ps_art: float = ps_base
+		var ps_tal: float = ps_base
+		if need_halls and (hk_pill != "" or hk_art != "" or hk_tal != ""):
+			var lv_pill: int = 0
+			var lv_art: int = 0
+			var lv_tal: int = 0
 			var m_regs_v: Variant = m.get("regions", null)
 			if m_regs_v is Dictionary:
 				for rid in m_regs_v as Dictionary:
@@ -1367,12 +1502,28 @@ static func _workshop_fuel(gd: GameData, db: WorldDB, money: MoneyLedger, market
 							lv_art += int(rh.get(hk_art, 0))
 						if hk_tal != "":
 							lv_tal += int(rh.get(hk_tal, 0))
-		var ps_pill: float = 1.0 - (1.0 - ps_base) / (1.0 + ps_k * float(lv_pill)) if hk_pill != "" else ps_base
-		var ps_art: float = 1.0 - (1.0 - ps_base) / (1.0 + ps_k * float(lv_art)) if hk_art != "" else ps_base
-		var ps_tal: float = 1.0 - (1.0 - ps_base) / (1.0 + ps_k * float(lv_tal)) if hk_tal != "" else ps_base
+			if hk_pill != "":
+				ps_pill = 1.0 - (1.0 - ps_base) / (1.0 + ps_k * float(lv_pill))
+			if hk_art != "":
+				ps_art = 1.0 - (1.0 - ps_base) / (1.0 + ps_k * float(lv_art))
+			if hk_tal != "":
+				ps_tal = 1.0 - (1.0 - ps_base) / (1.0 + ps_k * float(lv_tal))
 
-		var cids: Array = crafted.keys()
-		cids.sort()
+		var cids: Array
+		if n_std_cids > 0 and crafted.size() == n_std_cids:
+			var all_std: bool = true
+			for cid_s in std_cids:
+				if not crafted.has(cid_s):
+					all_std = false
+					break
+			if all_std:
+				cids = std_cids
+			else:
+				cids = crafted.keys()
+				cids.sort()
+		else:
+			cids = crafted.keys()
+			cids.sort()
 		var alch_demand: float = 0.0
 		var art_demand: float = 0.0
 		var tal_demand: float = 0.0
@@ -1403,25 +1554,46 @@ static func _workshop_fuel(gd: GameData, db: WorldDB, money: MoneyLedger, market
 			continue
 
 		var pool_id: String = "pool:%s" % str(m.sect_id)
-		var pool_bal: float = maxf(0.0, money.balance(pool_id))
+		var pool_slot: Array = money.slot_of(pool_id)
+		if pool_slot.is_empty():
+			continue
+		var p_rec: Dictionary = pool_slot[0]
+		var p_key: Variant = pool_slot[1]
+		var raw_bal: float = float(p_rec.get(p_key, 0.0))
+		var pool_bal: float = maxf(0.0, raw_bal)
 		if pool_bal <= 0.0:
 			continue
 
 		# Locked deterministic W3 burn order: alchemy -> artifact -> talisman (AC-RE-29 pool-clamped).
+		var burned_m: float = 0.0
 		if alch_demand > 0.0:
 			var clamped_a: float = minf(alch_demand, pool_bal)
 			if clamped_a > 0.0:
-				tot_alchemy += money.burn(pool_id, clamped_a, "burn_craft")
-				pool_bal = maxf(0.0, money.balance(pool_id))
+				raw_bal -= clamped_a
+				pool_bal = maxf(0.0, raw_bal)
+				tot_alchemy += clamped_a
+				tot_burned += clamped_a
+				burned_m += clamped_a
 		if art_demand > 0.0 and pool_bal > 0.0:
 			var clamped_r: float = minf(art_demand, pool_bal)
 			if clamped_r > 0.0:
-				tot_artifact += money.burn(pool_id, clamped_r, "burn_craft")
-				pool_bal = maxf(0.0, money.balance(pool_id))
+				raw_bal -= clamped_r
+				pool_bal = maxf(0.0, raw_bal)
+				tot_artifact += clamped_r
+				tot_burned += clamped_r
+				burned_m += clamped_r
 		if tal_demand > 0.0 and pool_bal > 0.0:
 			var clamped_t: float = minf(tal_demand, pool_bal)
 			if clamped_t > 0.0:
-				tot_talisman += money.burn(pool_id, clamped_t, "burn_craft")
+				raw_bal -= clamped_t
+				tot_talisman += clamped_t
+				tot_burned += clamped_t
+				burned_m += clamped_t
+		if burned_m > 0.0:
+			p_rec[p_key] = raw_bal
+
+	if tot_burned > 0.0:
+		money.book_burned("burn_craft", tot_burned)
 
 	return {
 		"alchemy": tot_alchemy,
@@ -1517,37 +1689,42 @@ static func _market_income(gd: GameData, db: WorldDB, money: MoneyLedger, market
 
 
 static func _all_v_own_shares(gd: GameData, db: WorldDB, markets: Array) -> Dictionary:
-	var sect_ids := PackedStringArray()
+	var all_sects: Array = db.all("sects")
+	if _vos_sect_ids.size() < all_sects.size():
+		_vos_sect_ids.resize(all_sects.size())
 	var sid_to_sidx := {}
-	for s in db.all("sects"):
+	var n_s: int = 0
+	for s: Dictionary in all_sects:
 		if str(s.get("status", "")) == "active":
 			var sid_a: String = str(s.id)
-			sid_to_sidx[sid_a] = sect_ids.size()
-			sect_ids.append(sid_a)
-	var n_s: int = sect_ids.size()
+			sid_to_sidx[sid_a] = n_s
+			_vos_sect_ids[n_s] = sid_a
+			n_s += 1
 	var n_m: int = markets.size()
 	var reg_to_mi: Dictionary = {}
-	var mi_sect := PackedStringArray()
-	var mi_sidx := PackedInt32Array()
-	mi_sect.resize(n_m)
-	mi_sidx.resize(n_m)
-	var tot_m := PackedFloat64Array()
-	tot_m.resize(n_m)
+	if _vos_mi_sect.size() < n_m:
+		_vos_mi_sect.resize(n_m)
+		_vos_mi_sidx.resize(n_m)
+		_vos_tot_m.resize(n_m)
+	_vos_tot_m.fill(0.0)
 	for mi in n_m:
 		var m: Dictionary = markets[mi]
 		var msid: String = str(m.sect_id)
-		mi_sect[mi] = msid
-		mi_sidx[mi] = int(sid_to_sidx.get(msid, -1))
+		_vos_mi_sect[mi] = msid
+		_vos_mi_sidx[mi] = int(sid_to_sidx.get(msid, -1))
 		for rid in m.regions:
 			reg_to_mi[str(rid)] = mi
-	var flat_ms := PackedFloat64Array()
-	flat_ms.resize(n_m * n_s)
+	var need_flat: int = n_m * n_s
+	if _vos_flat_ms.size() < need_flat:
+		_vos_flat_ms.resize(need_flat)
+	_vos_flat_ms.fill(0.0)
 	var sp_soa: Dictionary = _site_places_soa(gd, db)
 	var sp_reg_ids: PackedStringArray = sp_soa.reg_ids
-	var ridx_to_mi := PackedInt32Array()
-	ridx_to_mi.resize(sp_reg_ids.size())
-	for ri in sp_reg_ids.size():
-		ridx_to_mi[ri] = int(reg_to_mi.get(sp_reg_ids[ri], -1))
+	var n_sregs: int = sp_reg_ids.size()
+	if _vos_ridx_to_mi.size() < n_sregs:
+		_vos_ridx_to_mi.resize(n_sregs)
+	for ri in n_sregs:
+		_vos_ridx_to_mi[ri] = int(reg_to_mi.get(sp_reg_ids[ri], -1))
 	var sp_p: Array = sp_soa.p
 	var sp_ridx: PackedInt32Array = sp_soa.ridx
 	var sp_sd: Array = sp_soa.sd
@@ -1557,7 +1734,7 @@ static func _all_v_own_shares(gd: GameData, db: WorldDB, markets: Array) -> Dict
 		var ri_p: int = sp_ridx[i]
 		if ri_p < 0:
 			continue
-		var mi: int = ridx_to_mi[ri_p]
+		var mi: int = _vos_ridx_to_mi[ri_p]
 		if mi < 0:
 			continue
 		var v: float = 0.0
@@ -1571,27 +1748,27 @@ static func _all_v_own_shares(gd: GameData, db: WorldDB, markets: Array) -> Dict
 			continue
 		var p: Dictionary = sp_p[i]
 		var hid_v: Variant = p.get("holder")
-		var sidx: int = int(sid_to_sidx.get(hid_v, -1)) if (hid_v != null and str(hid_v) != "") else -1
+		var sidx: int = int(sid_to_sidx.get(hid_v, -1)) if hid_v != null else -1
 		if sidx < 0:
-			sidx = mi_sidx[mi]
+			sidx = _vos_mi_sidx[mi]
 		if sidx >= 0:
-			flat_ms[mi * n_s + sidx] += v
-		tot_m[mi] += v
+			_vos_flat_ms[mi * n_s + sidx] += v
+		_vos_tot_m[mi] += v
 	var out: Dictionary = {}
 	for mi in n_m:
 		var m: Dictionary = markets[mi]
 		var mid: String = str(m.id)
-		var tot: float = tot_m[mi]
+		var tot: float = _vos_tot_m[mi]
 		if tot <= 0.0:
-			out[mid] = {mi_sect[mi]: 1.0}
+			out[mid] = {_vos_mi_sect[mi]: 1.0}
 		else:
 			var bm := {}
 			var inv_tot: float = 1.0 / tot
 			var mb: int = mi * n_s
 			for si in n_s:
-				var fv: float = flat_ms[mb + si]
+				var fv: float = _vos_flat_ms[mb + si]
 				if fv > 0.0:
-					bm[sect_ids[si]] = fv * inv_tot
+					bm[_vos_sect_ids[si]] = fv * inv_tot
 			out[mid] = bm
 	return out
 
@@ -1676,7 +1853,7 @@ static func _treasury_rule(gd: GameData, db: WorldDB, money: MoneyLedger, idx: D
 	if investors.is_empty():
 		return 0.0
 	if members.is_empty() and idx.has("soa_recs") and idx.has("sect_realm_counts"):
-		# Ultra-fast flat SoA treasury mission payout (zero member array allocations, zero _pay_missions loops).
+		# Ultra-fast flat SoA treasury mission payout (zero member array allocations, zero _pay_missions loops, zero CoW).
 		var sect_ids: PackedStringArray = idx.soa_sect_ids
 		var sid_to_idx: Dictionary = idx.soa_sid_to_idx
 		var sect_rc: Dictionary = idx.sect_realm_counts
@@ -1684,21 +1861,23 @@ static func _treasury_rule(gd: GameData, db: WorldDB, money: MoneyLedger, idx: D
 		var m_base: float = float(cfg.money.mission_base)
 		var m_scale: Array = cfg.money.mission_scale
 		var m_scale_max: int = m_scale.size() - 1
-		var pay_rl := PackedFloat64Array()
-		pay_rl.resize(5)
+		if _tr_pay_rl.size() < 5:
+			_tr_pay_rl.resize(5)
 		for rl in 5:
-			pay_rl[rl] = m_base * float(m_scale[mini(rl, m_scale_max)])
-		var miss_active := PackedByteArray()
-		var miss_pay_1 := PackedFloat64Array()   # 1-based: slot 0 = 0.0 for loose cultivators
-		var miss_left := PackedFloat64Array()
-		var miss_paid := PackedFloat64Array()
-		var mem_counts := PackedInt32Array()
-		miss_active.resize(n_sects)
-		miss_pay_1.resize(n_sects * 5 + 1)
-		miss_pay_1[0] = 0.0
-		miss_left.resize(n_sects)
-		miss_paid.resize(n_sects)
-		mem_counts.resize(n_sects)
+			_tr_pay_rl[rl] = m_base * float(m_scale[mini(rl, m_scale_max)])
+		var need_mp1: int = n_sects * 5 + 1
+		if _tr_miss_active.size() < n_sects:
+			_tr_miss_active.resize(n_sects)
+			_tr_miss_left.resize(n_sects)
+			_tr_miss_paid.resize(n_sects)
+			_tr_mem_counts.resize(n_sects)
+		if _tr_miss_pay_1.size() < need_mp1:
+			_tr_miss_pay_1.resize(need_mp1)
+		_tr_miss_active.fill(0)
+		_tr_miss_pay_1.fill(0.0)
+		_tr_miss_left.fill(0.0)
+		_tr_miss_paid.fill(0.0)
+		_tr_mem_counts.fill(0)
 		var any_miss: bool = false
 		var deserted_sects: Dictionary = idx.get("deserted_sects", {})
 		var miss_abundant: bool = true
@@ -1720,32 +1899,32 @@ static func _treasury_rule(gd: GameData, db: WorldDB, money: MoneyLedger, idx: D
 				for rl in 5:
 					var c_r: int = int(cnt[rl])
 					cnt_tot += c_r
-					want += float(c_r) * pay_rl[rl]
-			mem_counts[si] = cnt_tot
+					want += float(c_r) * _tr_pay_rl[rl]
+			_tr_mem_counts[si] = cnt_tot
 			var budget_m: float = float(t.missions)
 			var tr_now: float = float(s.get("treasury", 0.0))
-			miss_left[si] = tr_now
+			_tr_miss_left[si] = tr_now
 			if cnt_tot > 0 and budget_m > 0.0 and tr_now > 0.0 and want > 0.0:
 				var f: float = minf(1.0, budget_m / maxf(want, 1e-9))
 				var s5_b: int = si * 5 + 1
 				var exact_paid: float = 0.0
 				var cnt_a: Array = cnt_v as Array
 				for rl in 5:
-					var mp_r: float = pay_rl[rl] * f
-					miss_pay_1[s5_b + rl] = mp_r
+					var mp_r: float = _tr_pay_rl[rl] * f
+					_tr_miss_pay_1[s5_b + rl] = mp_r
 					exact_paid += float(int(cnt_a[rl])) * mp_r
 				if exact_paid > tr_now - 1e-4:
 					miss_abundant = false
 				else:
-					miss_paid[si] = exact_paid
-					miss_left[si] = tr_now - exact_paid
-				miss_active[si] = 1
+					_tr_miss_paid[si] = exact_paid
+					_tr_miss_left[si] = tr_now - exact_paid
+				_tr_miss_active[si] = 1
 				any_miss = true
 		if any_miss:
 			var use_purses: bool = idx.has("soa_purses")
 			if use_purses and miss_abundant:
 				# Merged directly into the single final purse flush loop in WorldMoney.season()!
-				idx["miss_pay_s5"] = miss_pay_1
+				idx["miss_pay_s5"] = _tr_miss_pay_1
 			else:
 				var soa_recs: Array = idx.soa_recs
 				var soa_sect: PackedInt32Array = idx.soa_sect
@@ -1757,27 +1936,30 @@ static func _treasury_rule(gd: GameData, db: WorldDB, money: MoneyLedger, idx: D
 					var si_v2: Variant = sid_to_idx.get(inv[1])
 					if si_v2 != null:
 						var si2: int = int(si_v2)
-						miss_left[si2] = float(s_r.get("treasury", 0.0))
-						miss_paid[si2] = 0.0
+						_tr_miss_left[si2] = float(s_r.get("treasury", 0.0))
+						_tr_miss_paid[si2] = 0.0
 				var s_purses_fb: PackedFloat64Array = idx.soa_purses if use_purses else PackedFloat64Array()
 				for i in soa_recs.size():
 					var si: int = soa_sect[i]
-					if si >= 0 and miss_active[si] == 1:
+					if si >= 0 and _tr_miss_active[si] == 1:
 						var p: Dictionary = soa_recs[i]
 						if check_dead and not bool(p.alive):
 							continue
 						if has_des and str(p.get("sect_id", "")) == "":
 							continue
-						var amt: float = minf(miss_pay_1[si * 5 + soa_rl[i] + 1], miss_left[si])
+						var amt: float = minf(_tr_miss_pay_1[si * 5 + soa_rl[i] + 1], _tr_miss_left[si])
 						if amt > 0.0:
 							if use_purses:
 								s_purses_fb[i] += amt
 							else:
 								p["linh_thach"] = float(p.get("linh_thach", 0.0)) + amt
-							miss_left[si] -= amt
-							miss_paid[si] += amt
+							_tr_miss_left[si] -= amt
+							_tr_miss_paid[si] += amt
+				if use_purses:
+					idx["soa_purses"] = s_purses_fb
 		var tot_miss_moved: float = 0.0
 		var tot_works_burned: float = 0.0
+		var free_levels_map: Variant = null
 		for inv in investors:
 			var s: Dictionary = inv[0]
 			var sid: String = inv[1]
@@ -1789,9 +1971,9 @@ static func _treasury_rule(gd: GameData, db: WorldDB, money: MoneyLedger, idx: D
 			var tr_after: float = float(s.get("treasury", 0.0))
 			if si_v != null:
 				var si: int = int(si_v)
-				paid = miss_paid[si]
-				mem_n = mem_counts[si]
-				tr_after = miss_left[si]
+				paid = _tr_miss_paid[si]
+				mem_n = _tr_mem_counts[si]
+				tr_after = _tr_miss_left[si]
 				tot_miss_moved += paid
 			var burn_want: float = maxf(0.0, float(t.track_cash))
 			var burned: float = minf(burn_want, tr_after)
@@ -1803,14 +1985,22 @@ static func _treasury_rule(gd: GameData, db: WorldDB, money: MoneyLedger, idx: D
 			if SectEconomy.invest_track(gd, s, ft) == "holdings":
 				if provs_by_payer == null:
 					provs_by_payer = ProvinceBuildings.provinces_by_payer(db)
-				works = SectWorks.build_best(gd, db, s, float(t.track), year, season_i, mem_n, (provs_by_payer as Dictionary).get(sid, []))
-			SectEconomy.invest(gd, s, float(t.track) - works, ft)
+				if free_levels_map == null:
+					free_levels_map = SectEconomy.free_levels_by_sect(gd, db)
+				works = SectWorks.build_best(gd, db, s, float(t.track), year, season_i, mem_n, (provs_by_payer as Dictionary).get(sid, []), (free_levels_map as Dictionary).get(sid))
+			var rem_inv: float = float(t.track) - works
+			SectEconomy.invest(gd, s, rem_inv, ft)
+			if rem_inv > 0.0 and free_levels_map != null:
+				var lid_i: String = str(s.get("lord_id", ""))
+				if lid_i != "":
+					(free_levels_map as Dictionary).erase(lid_i)
 			total += paid + burned
 		if tot_miss_moved > 0.0:
 			money.book_moved("treasury_mission", tot_miss_moved)
 		if tot_works_burned > 0.0:
 			money.book_burned("works", tot_works_burned)
 		return total
+	var free_levels_map_fb: Variant = null
 	for inv in investors:
 		var s: Dictionary = inv[0]
 		var sid: String = inv[1]
@@ -1826,8 +2016,15 @@ static func _treasury_rule(gd: GameData, db: WorldDB, money: MoneyLedger, idx: D
 		if SectEconomy.invest_track(gd, s, ft) == "holdings":   # Holdings money first builds works on the sect's land
 			if provs_by_payer == null:
 				provs_by_payer = ProvinceBuildings.provinces_by_payer(db)
-			works = SectWorks.build_best(gd, db, s, float(t.track), year, season_i, mems.size(), (provs_by_payer as Dictionary).get(sid, []))
-		SectEconomy.invest(gd, s, float(t.track) - works, ft)   # F19's track takes the rest (F1 raises its level)
+			if free_levels_map_fb == null:
+				free_levels_map_fb = SectEconomy.free_levels_by_sect(gd, db)
+			works = SectWorks.build_best(gd, db, s, float(t.track), year, season_i, mems.size(), (provs_by_payer as Dictionary).get(sid, []), (free_levels_map_fb as Dictionary).get(sid))
+		var rem_inv_fb: float = float(t.track) - works
+		SectEconomy.invest(gd, s, rem_inv_fb, ft)   # F19's track takes the rest (F1 raises its level)
+		if rem_inv_fb > 0.0 and free_levels_map_fb != null:
+			var lid_fb: String = str(s.get("lord_id", ""))
+			if lid_fb != "":
+				(free_levels_map_fb as Dictionary).erase(lid_fb)
 		total += paid + burned
 	return total
 

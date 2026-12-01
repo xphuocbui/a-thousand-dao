@@ -470,16 +470,34 @@ static func ruin(place: Dictionary) -> void:
 ## an NPC that cannot pay advances only its own fade clock (p.abode_unpaid, rule 8). Every payment is burned in one
 ## burn_abode aggregate ([param money] may be null in a world without books: the stones are still taken). Returns
 ## the aggregate paid.
-static func npc_season(gd: GameData, db: WorldDB, money: MoneyLedger, seed_s: String, abs_season: int, loose_recs_opt: Variant = null) -> float:
+static var _npc_cfg_gd_id: int = 0
+static var _npc_cfg_cache: Dictionary = {}
+static var _npc_rng: RandomNumberGenerator = null
+
+
+static func _fnv_bytes_fast(h: int, bytes: PackedByteArray) -> int:
+	var n: int = bytes.size()
+	var i: int = 0
+	while i + 4 <= n:
+		h = ((h ^ bytes[i]) * 16777619) & 0xFFFFFFFF
+		h = ((h ^ bytes[i + 1]) * 16777619) & 0xFFFFFFFF
+		h = ((h ^ bytes[i + 2]) * 16777619) & 0xFFFFFFFF
+		h = ((h ^ bytes[i + 3]) * 16777619) & 0xFFFFFFFF
+		i += 4
+	while i < n:
+		h = ((h ^ bytes[i]) * 16777619) & 0xFFFFFFFF
+		i += 1
+	return h
+
+
+static func _npc_season_cfg(gd: GameData) -> Dictionary:
+	var gid: int = gd.get_instance_id()
+	if _npc_cfg_gd_id == gid and is_instance_id_valid(_npc_cfg_gd_id) and is_same(instance_from_id(_npc_cfg_gd_id), gd):
+		return _npc_cfg_cache
 	var c: Dictionary = cfg(gd)
-	var fade: int = int(c.grade_fade_seasons)
-	var min_g: int = int(c.get("ruin_min_grade", 3))
-	var res_mult: float = float(c.npc_reserve_mult)
-	var raise_p: float = float(c.npc_raise_p)
 	var top_arr: Array = c.top_grade_by_realm
 	var up_arr: Array = c.upkeep_frac
 	var gc_frac: Dictionary = c.grade_cost_frac
-	var tho_cut_k: float = float(MapWorks.cfg(gd).get("tho_upkeep_cut_per_purity", 0.004))
 	var n_rl: int = gd.realms().size()
 	var budgets := PackedFloat64Array()
 	var top_g := PackedInt32Array()
@@ -492,48 +510,102 @@ static func npc_season(gd: GameData, db: WorldDB, money: MoneyLedger, seed_s: St
 	up_f.resize(up_arr.size())
 	for i in up_arr.size():
 		up_f[i] = float(up_arr[i])
-	var up_max_i: int = up_f.size() - 1
 	var gc_f := PackedFloat64Array()
 	gc_f.resize(6)
 	for g in range(2, 6):
 		gc_f[g] = float(gc_frac.get(str(g), 0.0))
+	_npc_cfg_cache = {
+		"fade": int(c.grade_fade_seasons),
+		"min_g": int(c.get("ruin_min_grade", 3)),
+		"res_mult": float(c.npc_reserve_mult),
+		"raise_p": float(c.npc_raise_p),
+		"tho_cut_k": float(MapWorks.cfg(gd).get("tho_upkeep_cut_per_purity", 0.004)),
+		"n_rl": n_rl,
+		"budgets": budgets,
+		"top_g": top_g,
+		"up_f": up_f,
+		"up_max_i": up_f.size() - 1,
+		"gc_f": gc_f,
+	}
+	_npc_cfg_gd_id = gid
+	return _npc_cfg_cache
 
-	if not db.has_record("world", "w_abode_npcs"):
-		db.put("world", {"id": "w_abode_npcs", "tracked": {}})
-	var tracked: Dictionary = db.get_record("world", "w_abode_npcs").tracked
+
+static func npc_season(gd: GameData, db: WorldDB, money: MoneyLedger, seed_s: String, abs_season: int, loose_recs_opt: Variant = null) -> float:
+	var ncfg: Dictionary = _npc_season_cfg(gd)
+	var fade: int = int(ncfg.fade)
+	var min_g: int = int(ncfg.min_g)
+	var res_mult: float = float(ncfg.res_mult)
+	var raise_p: float = float(ncfg.raise_p)
+	var tho_cut_k: float = float(ncfg.tho_cut_k)
+	var n_rl: int = int(ncfg.n_rl)
+	var budgets: PackedFloat64Array = ncfg.budgets
+	var top_g: PackedInt32Array = ncfg.top_g
+	var up_f: PackedFloat64Array = ncfg.up_f
+	var up_max_i: int = int(ncfg.up_max_i)
+	var gc_f: PackedFloat64Array = ncfg.gc_f
+
+	var w_rec: Dictionary = db.get_record("world", "w_abode_npcs")
+	if w_rec.is_empty():
+		w_rec = {"id": "w_abode_npcs", "tracked": {}}
+		db.put("world", w_rec)
+	var tracked: Dictionary = w_rec.tracked
 	# Handle dead or newly-admitted tracked hermits first (same order as npc_ruins)
-	for pid in tracked.keys():
-		var dp: Dictionary = db.get_record("people", str(pid))
-		if dp.is_empty() or not bool(dp.get("alive", true)):
-			_npc_ruin(gd, db, dp, int(tracked[pid]), abs_season)
-			tracked.erase(pid)
-		elif str(dp.get("sect_id", "")) != "" or bool(dp.get("is_player", false)) or bool(dp.get("is_beast", false)):
-			tracked.erase(pid)
+	if not tracked.is_empty():
+		for pid in tracked.keys():
+			var dp: Dictionary = db.get_record("people", str(pid))
+			if dp.is_empty() or not bool(dp.get("alive", true)):
+				_npc_ruin(gd, db, dp, int(tracked[pid]), abs_season)
+				tracked.erase(pid)
+			elif str(dp.get("sect_id", "")) != "" or bool(dp.get("is_player", false)) or bool(dp.get("is_beast", false)):
+				tracked.erase(pid)
 
-	var recs: Array = []
-	var amts_list: Array[float] = []
 	var total: float = 0.0
-	var rng := RandomNumberGenerator.new()
-	var prefix: String = "abode:%s:" % seed_s
-	var suffix: String = ":%d" % abs_season
+	var booked_total: float = 0.0
+	if _npc_rng == null:
+		_npc_rng = RandomNumberGenerator.new()
+	var rng: RandomNumberGenerator = _npc_rng
+	var h_pref: int = RngUtils.stable_hash("abode:%s:" % seed_s)
+	var suf_bytes: PackedByteArray = (":%d" % abs_season).to_utf8_buffer()
+	var any_dirty: bool = db._any_purse_dirty
+	var pslot: Dictionary = db._person_slot if any_dirty else {}
+	var pbuf: PackedFloat64Array = db._purse_buf if any_dirty else PackedFloat64Array()
+	var pdirty: PackedByteArray = db._purse_dirty if any_dirty else PackedByteArray()
+	var pdirty_n: int = pdirty.size()
 	var cand_list: Array = loose_recs_opt as Array if loose_recs_opt is Array else db.living_raw()
+	var has_money: bool = money != null
 	for p in cand_list:
 		if not bool(p.get("alive", true)):
 			continue
 		if str(p.get("sect_id", "")) != "" or bool(p.get("is_player", false)) or bool(p.get("is_beast", false)):
 			continue
 		var pid_s: String = str(p.id)
-		if db._any_purse_dirty:
-			db.sync_purse(pid_s)
-		var g: int = int(p.get("abode_grade", 1))
+		var purse: float
+		var was_dirty: bool = false
+		if any_dirty:
+			var sl_v: Variant = pslot.get(pid_s)
+			if sl_v != null:
+				var sl: int = int(sl_v)
+				if sl < pdirty_n and pdirty[sl] == 1:
+					purse = pbuf[sl]
+					pdirty[sl] = 0
+					was_dirty = true
+				else:
+					purse = float(p.get("linh_thach", 0.0))
+			else:
+				purse = float(p.get("linh_thach", 0.0))
+		else:
+			purse = float(p.get("linh_thach", 0.0))
+		var prev_g_v: Variant = p.get("abode_grade", null)
+		var g: int = int(prev_g_v) if prev_g_v != null else 1
 		var realm: int = clampi(int(p.get("realm_index", 0)), 0, n_rl - 1)
-		var purse: float = float(p.get("linh_thach", 0.0))
 		var bud: float = budgets[realm]
 		var raise_cost: float = 0.0
 		if g < top_g[realm]:
 			var next_cost: float = float(int(round(bud * gc_f[clampi(g + 1, 0, 5)])))
 			if purse >= next_cost * res_mult:
-				rng.seed = RngUtils.stable_hash(prefix + pid_s + suffix)
+				var h_roll: int = _fnv_bytes_fast(h_pref, pid_s.to_utf8_buffer())
+				rng.seed = _fnv_bytes_fast(h_roll, suf_bytes)
 				if rng.randf() < raise_p:
 					raise_cost = next_cost
 		var tho: float = _npc_tho(p)
@@ -541,34 +613,42 @@ static func npc_season(gd: GameData, db: WorldDB, money: MoneyLedger, seed_s: St
 		var up_v: float = snappedf(bud * up_f[clampi(g - 1, 0, up_max_i)] * (1.0 - cut), 0.000001)
 		var up: float = float(maxi(1, int(ceil(up_v))))
 		var pay: float = raise_cost
+		var prev_u_v: Variant = p.get("abode_unpaid", null)
+		var prev_u: int = int(prev_u_v) if prev_u_v != null else 0
+		var new_u: int
 		if purse - raise_cost >= up:
 			pay += up
-			p["abode_unpaid"] = 0
+			new_u = 0
 		else:
-			var unp: int = int(p.get("abode_unpaid", 0)) + 1
-			p["abode_unpaid"] = unp
-			if g > 1 and unp >= fade:
+			new_u = prev_u + 1
+			if g > 1 and new_u >= fade:
 				g -= 1
-				p["abode_unpaid"] = 0
+				new_u = 0
+		if prev_u_v == null or prev_u != new_u:
+			p["abode_unpaid"] = new_u
 		if raise_cost > 0.0:
 			g += 1
-		p["abode_grade"] = g
+		if prev_g_v == null or int(prev_g_v) != g:
+			p["abode_grade"] = g
 		if g >= min_g:
 			tracked[pid_s] = g
-		elif tracked.has(pid_s):
+		elif not tracked.is_empty() and tracked.has(pid_s):
 			tracked.erase(pid_s)
 		if pay > 0.0:
-			recs.append(p)
-			amts_list.append(pay)
 			total += pay
-	if not recs.is_empty():
-		var amts := PackedFloat64Array(amts_list)
-		if money != null:
-			money.burn_many_npcs(recs, amts, "abode")
-		else:
-			for i in recs.size():
-				var pr: Dictionary = recs[i]
-				pr["linh_thach"] = float(pr.get("linh_thach", 0.0)) - amts[i]
+			if has_money:
+				var actual: float = minf(pay, purse)
+				if actual > 0.0:
+					p["linh_thach"] = purse - actual
+					booked_total += actual
+				elif was_dirty:
+					p["linh_thach"] = purse
+			else:
+				p["linh_thach"] = purse - pay
+		elif was_dirty:
+			p["linh_thach"] = purse
+	if has_money and booked_total > 0.0:
+		money.book_burned("abode", booked_total)
 	return total
 
 
@@ -686,8 +766,14 @@ static func npc_pay(gd: GameData, p: Dictionary, u: float, fade: int) -> float:
 
 ## Thổ purity on an NPC record's linh căn (LinhCan.purity without building the object).
 static func _npc_tho(p: Dictionary) -> float:
-	var lc: Dictionary = p.get("linh_can", {})
-	var r: float = float(lc.get("road", {}).get("tho", 0.0))
-	if lc.get("elements", {}).has("tho"):
-		return float(lc.elements.tho) + r
-	return float(lc.get("variants", {}).get("tho", 0.0)) + r
+	var lc_v: Variant = p.get("linh_can", null)
+	if not (lc_v is Dictionary):
+		return 0.0
+	var lc: Dictionary = lc_v as Dictionary
+	var rd_v: Variant = lc.get("road", null)
+	var r: float = float((rd_v as Dictionary).get("tho", 0.0)) if rd_v is Dictionary else 0.0
+	var el_v: Variant = lc.get("elements", null)
+	if el_v is Dictionary and (el_v as Dictionary).has("tho"):
+		return float((el_v as Dictionary)["tho"]) + r
+	var vr_v: Variant = lc.get("variants", null)
+	return (float((vr_v as Dictionary).get("tho", 0.0)) if vr_v is Dictionary else 0.0) + r

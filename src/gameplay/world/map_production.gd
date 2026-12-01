@@ -19,8 +19,22 @@ const DATA_FILE := "map_resources"
 static var _herb_rw_cache: Dictionary = {}   # gd_id -> {herb_id: [rw_normal, rw_blessed]}
 static var _beast_ws_cache: Dictionary = {}  # gd_id -> [ws, total]
 static var _site_split_cache: Dictionary = {} # gd_id -> {resource: [ws, total, keys_packed, weights_packed]}
-static var _place_herb_cache: Dictionary = {} # db_id -> {key: packed}
-static var _prod_places_cache: Dictionary = {} # db_id -> [count_places, [[p, rid, has_local, has_herb, has_site, pv_rec]]]
+static var _prod_places_cache: Dictionary = {} # db_id -> [count_places, prod_rows, per_province, pf_n_goods, n_regs, gd_id]
+static var _season_split_gd_id: int = 0
+static var _season_split_per_prov: bool = false
+static var _season_split_ngoods: int = -1
+static var _season_split_bundle: Array = []   # [beast_keys, beast_weights, beast_tot, beast_gi, site_split_season]
+static var _reg_v_flat_cache := PackedFloat64Array()
+static var _reg_v_nz_cache: Array = []
+static var _sw_db_id: int = 0
+static var _sw_gd_id: int = 0
+static var _sw_n_places: int = -1
+static var _sw_reach: int = -1
+static var _sw_cell: int = 1
+static var _sw_xs := PackedInt32Array()
+static var _sw_ys := PackedInt32Array()
+static var _sw_ws := PackedFloat64Array()
+static var _sw_buckets: Dictionary = {}
 
 
 static func _split_packed(keys: PackedStringArray, weights: PackedInt64Array, total: int, value: int) -> Dictionary:
@@ -382,6 +396,52 @@ static func next_reserve(gd: GameData, site: Dictionary, e: float, recover: floa
 	return clampf(rr, float(cfg.reserve_floor) * rmax, rmax)
 
 
+static func _ensure_settle_grid(gd: GameData, db: WorldDB, cfg: Dictionary, reach: int) -> void:
+	var db_id: int = db.get_instance_id()
+	var gid: int = gd.get_instance_id()
+	var n_pl: int = db.count("places")
+	if _sw_db_id == db_id and _sw_gd_id == gid and _sw_n_places == n_pl and _sw_reach == reach \
+			and is_instance_id_valid(_sw_db_id) and is_same(instance_from_id(_sw_db_id), db) \
+			and is_instance_id_valid(_sw_gd_id) and is_same(instance_from_id(_sw_gd_id), gd):
+		return
+	var sw_map: Dictionary = cfg.settle_w
+	var cell: int = maxi(1, reach)
+	var xs := PackedInt32Array()
+	var ys := PackedInt32Array()
+	var ws := PackedFloat64Array()
+	var buckets: Dictionary = {}
+	for p in db.all("places"):
+		if not p.has("tile") or bool(p.get("hidden", false)):
+			continue
+		var k: String = str(p.get("kind", ""))
+		if not sw_map.has(k):
+			continue
+		var t: Array = p.tile
+		var px: int = int(t[0])
+		var py: int = int(t[1])
+		var idx: int = xs.size()
+		xs.append(px)
+		ys.append(py)
+		ws.append(float(sw_map[k]))
+		var bx: int = floori(float(px) / float(cell))
+		var by: int = floori(float(py) / float(cell))
+		var bkey: int = (bx + 1048576) * 2097152 + (by + 1048576)
+		var b_v: Variant = buckets.get(bkey)
+		if b_v == null:
+			buckets[bkey] = [idx]
+		else:
+			(b_v as Array).append(idx)
+	_sw_db_id = db_id
+	_sw_gd_id = gid
+	_sw_n_places = n_pl
+	_sw_reach = reach
+	_sw_cell = cell
+	_sw_xs = xs
+	_sw_ys = ys
+	_sw_ws = ws
+	_sw_buckets = buckets
+
+
 ## The labour near a site (Formula H's settle_w): the most developed settlement within settle_reach tiles, or a fixed
 ## weight for a kind in settle_w_by_kind (beasts are hunted where they live).
 static func settle_weight(gd: GameData, db: WorldDB, place: Dictionary) -> float:
@@ -393,11 +453,29 @@ static func settle_weight(gd: GameData, db: WorldDB, place: Dictionary) -> float
 	var best: float = float(cfg.settle_w.none)
 	if not place.has("tile"):
 		return best
-	for p in db.all("places"):
-		if not p.has("tile") or not cfg.settle_w.has(str(p.get("kind", ""))) or bool(p.get("hidden", false)):
-			continue
-		if maxi(absi(int(p.tile[0]) - int(place.tile[0])), absi(int(p.tile[1]) - int(place.tile[1]))) <= reach:
-			best = maxf(best, float(cfg.settle_w[str(p.kind)]))
+	_ensure_settle_grid(gd, db, cfg, reach)
+	var t: Array = place.tile
+	var qx: int = int(t[0])
+	var qy: int = int(t[1])
+	var cell: int = _sw_cell
+	var cbx: int = floori(float(qx) / float(cell))
+	var cby: int = floori(float(qy) / float(cell))
+	var xs: PackedInt32Array = _sw_xs
+	var ys: PackedInt32Array = _sw_ys
+	var ws: PackedFloat64Array = _sw_ws
+	var buckets: Dictionary = _sw_buckets
+	for dx in range(-1, 2):
+		var row_base: int = (cbx + dx + 1048576) * 2097152 + (cby + 1048576)
+		for dy in range(-1, 2):
+			var b_v: Variant = buckets.get(row_base + dy)
+			if b_v == null:
+				continue
+			for idx in (b_v as Array):
+				var i: int = int(idx)
+				if maxi(absi(xs[i] - qx), absi(ys[i] - qy)) <= reach:
+					var w: float = ws[i]
+					if w > best:
+						best = w
 	return best
 
 
@@ -464,46 +542,62 @@ static func season(gd: GameData, db: WorldDB, count_people: bool = true, advance
 		reg_pi_ore[ri] = float(rpi.get("ore", 1.0))
 		reg_pi_beast[ri] = float(rpi.get("beast", 1.0))
 		reg_pi_spec[ri] = float(rpi.get("special", 1.0))
-	var reg_v_flat := PackedFloat64Array()
-	var reg_v_nz: Array = []
+	var reg_v_flat: PackedFloat64Array
+	var reg_v_nz: Array
 	var use_reg_flat: bool = per_province and pf_n_goods > 0
 	if use_reg_flat:
-		reg_v_flat.resize(n_regs * pf_n_goods)
-		reg_v_nz.resize(n_regs)
-		for ri in n_regs:
-			reg_v_nz[ri] = []
+		var need_sz: int = n_regs * pf_n_goods
+		if _reg_v_flat_cache.size() != need_sz:
+			_reg_v_flat_cache.resize(need_sz)
+			_reg_v_flat_cache.fill(0.0)
+		if _reg_v_nz_cache.size() != n_regs:
+			_reg_v_nz_cache.resize(n_regs)
+			for ri in n_regs:
+				_reg_v_nz_cache[ri] = []
+		reg_v_flat = _reg_v_flat_cache
+		reg_v_nz = _reg_v_nz_cache
+	else:
+		reg_v_flat = PackedFloat64Array()
+		reg_v_nz = []
 	var db_id: int = db.get_instance_id()
-	var ph_cache: Variant = _place_herb_cache.get(db_id)
-	if ph_cache == null:
-		ph_cache = {}
-		_place_herb_cache[db_id] = ph_cache
-	var phc: Dictionary = ph_cache as Dictionary
-	var beast_entry: Array = _beast_ws_entry(gd)
-	var beast_ws: Array = beast_entry[0] as Array
-	var beast_tot: int = int(beast_entry[1])
-	var beast_keys := PackedStringArray()
-	var beast_weights := PackedInt64Array()
-	var beast_gi := PackedInt32Array()
-	for e in beast_ws:
-		var bk_s: String = str(e[0])
-		beast_keys.append(bk_s)
-		beast_weights.append(int(e[1]))
-		beast_gi.append(int(pf_good_gi.get(bk_s, -1)) if per_province else -1)
-	var sp_raw: Dictionary = _site_split_map(gd)
-	var site_split_season: Dictionary = {}
-	for res_k in sp_raw:
-		var spe: Array = sp_raw[res_k] as Array
-		var skeys: PackedStringArray = spe[2] as PackedStringArray
-		var sgi := PackedInt32Array()
-		for ski in skeys.size():
-			sgi.append(int(pf_good_gi.get(skeys[ski], -1)) if per_province else -1)
-		site_split_season[str(res_k)] = [skeys, spe[3] as PackedInt64Array, int(spe[1]), sgi]
+	var gid: int = gd.get_instance_id()
+	if _season_split_gd_id != gid or _season_split_per_prov != per_province or _season_split_ngoods != pf_n_goods \
+			or not is_instance_id_valid(_season_split_gd_id) or not is_same(instance_from_id(_season_split_gd_id), gd):
+		var beast_entry: Array = _beast_ws_entry(gd)
+		var beast_ws: Array = beast_entry[0] as Array
+		var beast_tot_c: int = int(beast_entry[1])
+		var beast_keys_c := PackedStringArray()
+		var beast_weights_c := PackedInt64Array()
+		var beast_gi_c := PackedInt32Array()
+		for e in beast_ws:
+			var bk_s: String = str(e[0])
+			beast_keys_c.append(bk_s)
+			beast_weights_c.append(int(e[1]))
+			beast_gi_c.append(int(pf_good_gi.get(bk_s, -1)) if per_province else -1)
+		var sp_raw: Dictionary = _site_split_map(gd)
+		var site_split_c: Dictionary = {}
+		for res_k in sp_raw:
+			var spe: Array = sp_raw[res_k] as Array
+			var skeys: PackedStringArray = spe[2] as PackedStringArray
+			var sgi := PackedInt32Array()
+			for ski in skeys.size():
+				sgi.append(int(pf_good_gi.get(skeys[ski], -1)) if per_province else -1)
+			site_split_c[str(res_k)] = [skeys, spe[3] as PackedInt64Array, int(spe[1]), sgi]
+		_season_split_bundle = [beast_keys_c, beast_weights_c, beast_tot_c, beast_gi_c, site_split_c]
+		_season_split_gd_id = gid
+		_season_split_per_prov = per_province
+		_season_split_ngoods = pf_n_goods
+	var beast_keys: PackedStringArray = _season_split_bundle[0]
+	var beast_weights: PackedInt64Array = _season_split_bundle[1]
+	var beast_tot: int = int(_season_split_bundle[2])
+	var beast_gi: PackedInt32Array = _season_split_bundle[3]
+	var site_split_season: Dictionary = _season_split_bundle[4]
 
-	# Cache ONLY producing places (skip ~500 non-producing places each season!)
+	# Cache ONLY producing places (skip ~500 non-producing places each season!) with inline split memos on each row
 	var n_places: int = db.count("places")
 	var pp_entry: Variant = _prod_places_cache.get(db_id)
 	var prod_rows: Array
-	if pp_entry is Array and int((pp_entry as Array)[0]) == n_places and bool((pp_entry as Array)[2]) == per_province and int((pp_entry as Array)[3]) == pf_n_goods and int((pp_entry as Array)[4]) == n_regs:
+	if pp_entry is Array and int((pp_entry as Array)[0]) == n_places and bool((pp_entry as Array)[2]) == per_province and int((pp_entry as Array)[3]) == pf_n_goods and int((pp_entry as Array)[4]) == n_regs and int((pp_entry as Array)[5]) == gid:
 		prod_rows = (pp_entry as Array)[1] as Array
 	else:
 		prod_rows = []
@@ -519,13 +613,67 @@ static func season(gd: GameData, db: WorldDB, count_people: bool = true, advance
 			var land_d: float = float(p.get("qi", {}).get("land_density", p.get("density", 1.0)))
 			var rid_p: String = str(p.get("region_id", ""))
 			var ridx_p: int = int(rid_to_ridx.get(rid_p, -1))
-			prod_rows.append([p, str(p.id), rid_p, hl, hh, hs, pv_r, land_d, pidx_p, sres_gi, ridx_p])
-		_prod_places_cache[db_id] = [n_places, prod_rows, per_province, pf_n_goods, n_regs]
+			var c_loc_r: Variant = null
+			if hl:
+				var loc_i: Dictionary = p.local
+				var wsum: float = 0.0
+				var wk := PackedStringArray()
+				var ww := PackedInt64Array()
+				var wgi := PackedInt32Array()
+				var tot_w: int = 0
+				for g in loc_i.get("herbs", []):
+					var hid: String = str(g.herb)
+					var rw_e: Variant = rw_map.get(hid)
+					var rw: float = float((rw_e as Array)[0]) if rw_e != null else 1.0
+					var fit_v: float = float(g.fit)
+					wsum += fit_v * rw
+					var wi: int = int(round(fit_v * rw * 1000000.0))
+					wk.append(hid)
+					ww.append(wi)
+					wgi.append(int(pf_good_gi.get(hid, -1)) if per_province else -1)
+					tot_w += wi
+				var ore_gi: int = int(pf_good_gi.get(str(loc_i.ore), -1)) if per_province else -1
+				c_loc_r = [wsum, wk, ww, tot_w, -1, {}, wgi, ore_gi, PackedFloat64Array()]
+			var c_hs_r: Variant = null
+			if hh:
+				var blessed: bool = str(p.get("kind", "")) in rare_kinds
+				var rw_idx: int = 1 if blessed else 0
+				var wk2 := PackedStringArray()
+				var ww2 := PackedInt64Array()
+				var wgi2 := PackedInt32Array()
+				var tot2: int = 0
+				for g in p.get("herb_grounds", []):
+					var hid2: String = str(g.herb)
+					var rw_e2: Variant = rw_map.get(hid2)
+					var rw2: float = float((rw_e2 as Array)[rw_idx]) if rw_e2 != null else 1.0
+					var wi2: int = int(round(float(g.fit) * rw2 * 1000000.0))
+					wk2.append(hid2)
+					ww2.append(wi2)
+					wgi2.append(int(pf_good_gi.get(hid2, -1)) if per_province else -1)
+					tot2 += wi2
+				c_hs_r = [wk2, ww2, tot2, -1, {}, wgi2, PackedFloat64Array()]
+			var c_sp_r: Variant = null
+			var uval_r: float = 1.0
+			var rec_r: float = 0.01
+			var sk_code: int = -1
+			if hs:
+				var s_rec_i: Dictionary = p.site
+				var sk_i: String = str(s_rec_i.kind)
+				var sr_i: String = str(s_rec_i.resource)
+				uval_r = float(unit_vals.get(sr_i, 1))
+				rec_r = float(rec_rates.get(sk_i, 0.01))
+				sk_code = 0 if sk_i == "linh_thach" else (1 if sk_i == "ore" else (2 if sk_i == "beast" else (3 if sk_i == "special" else (4 if sk_i == "herb" else 5))))
+				if sk_code == 2 and beast_tot > 0:
+					c_sp_r = [beast_keys, beast_weights, beast_tot, beast_gi, -1, PackedFloat64Array(), {}]
+				elif sk_code != 0 and site_split_season.has(sr_i):
+					var sse_i: Array = site_split_season[sr_i] as Array
+					c_sp_r = [sse_i[0], sse_i[1], int(sse_i[2]), sse_i[3], -1, PackedFloat64Array(), {}]
+			prod_rows.append([p, str(p.id), rid_p, hl, hh, hs, pv_r, land_d, pidx_p, sres_gi, ridx_p, c_loc_r, c_hs_r, c_sp_r, uval_r, rec_r, sk_code])
+		_prod_places_cache[db_id] = [n_places, prod_rows, per_province, pf_n_goods, n_regs, gid]
 
 	var write_pv_own: bool = per_province and not lazy_pv
 	for prow in prod_rows:
 		var p: Dictionary = prow[0]
-		var pid_s: String = prow[1]
 		var rid: String = prow[2]
 		var ridx_p: int = int(prow[10])
 		var r_base: int = ridx_p * pf_n_goods if (use_reg_flat and ridx_p >= 0) else -1
@@ -539,28 +687,7 @@ static func season(gd: GameData, db: WorldDB, count_people: bool = true, advance
 		var pi_ore: float = reg_pi_ore[ridx_p] if ridx_p >= 0 else 1.0
 		if bool(prow[3]):   # Formula H2: the settlement's fields and diggings
 			var loc: Dictionary = p.local
-			var c_loc: Variant = phc.get("L:" + pid_s)
-			if c_loc == null:
-				var wsum: float = 0.0
-				var wk := PackedStringArray()
-				var ww := PackedInt64Array()
-				var wgi := PackedInt32Array()
-				var tot_w: int = 0
-				for g in loc.get("herbs", []):
-					var hid: String = str(g.herb)
-					var rw_e: Variant = rw_map.get(hid)
-					var rw: float = float((rw_e as Array)[0]) if rw_e != null else 1.0
-					var fit_v: float = float(g.fit)
-					wsum += fit_v * rw
-					var wi: int = int(round(fit_v * rw * 1000000.0))
-					wk.append(hid)
-					ww.append(wi)
-					wgi.append(int(pf_good_gi.get(hid, -1)) if per_province else -1)
-					tot_w += wi
-				var ore_gi: int = int(pf_good_gi.get(str(loc.ore), -1)) if per_province else -1
-				c_loc = [wsum, wk, ww, tot_w, -1, {}, wgi, ore_gi, PackedFloat64Array()]
-				phc["L:" + pid_s] = c_loc
-			var cl: Array = c_loc as Array
+			var cl: Array = prow[11] as Array
 			var land: float = float(prow[7])
 			var base_l: float = float(loc.get("pop", 0.0)) * land
 			var d_herb: float = clampf(1.0 + d_el * (pi_herb - 1.0), d_min, d_max)
@@ -677,26 +804,7 @@ static func season(gd: GameData, db: WorldDB, count_people: bool = true, advance
 				var hrmax: float = float(hsite.reserve_max)
 				var hrr: float = float(hsite.reserve) - maxf(0.0, hv - hs_base) + herb_rec_rate * hrmax * maxf(0.0, 1.0 - hv / maxf(hs_base, 0.0001))
 				hsite["reserve"] = snappedf(clampf(hrr, r_floor * hrmax, hrmax), 0.01)
-			var c_hs: Variant = phc.get("H:" + pid_s)
-			if c_hs == null:
-				var blessed: bool = str(p.get("kind", "")) in rare_kinds
-				var rw_idx: int = 1 if blessed else 0
-				var wk2 := PackedStringArray()
-				var ww2 := PackedInt64Array()
-				var wgi2 := PackedInt32Array()
-				var tot2: int = 0
-				for g in p.get("herb_grounds", []):
-					var hid2: String = str(g.herb)
-					var rw_e2: Variant = rw_map.get(hid2)
-					var rw2: float = float((rw_e2 as Array)[rw_idx]) if rw_e2 != null else 1.0
-					var wi2: int = int(round(float(g.fit) * rw2 * 1000000.0))
-					wk2.append(hid2)
-					ww2.append(wi2)
-					wgi2.append(int(pf_good_gi.get(hid2, -1)) if per_province else -1)
-					tot2 += wi2
-				c_hs = [wk2, ww2, tot2, -1, {}, wgi2, PackedFloat64Array()]
-				phc["H:" + pid_s] = c_hs
-			var chs: Array = c_hs as Array
+			var chs: Array = prow[12] as Array
 			var hvi: int = int(hv)
 			var split: Dictionary
 			var sp_vals: PackedFloat64Array
@@ -764,15 +872,15 @@ static func season(gd: GameData, db: WorldDB, count_people: bool = true, advance
 		if w < 0.0:
 			w = settle_weight(gd, db, p)
 			site["settle_w"] = w
-		var skind: String = str(site.kind)
+		var sk_code: int = int(prow[16])
 		var sres: String = str(site.resource)
 		var s_r: float = float(site.reserve) / maxf(1.0, float(site.reserve_max))
 		var s_rf: float = 1.0 if s_r >= 0.80 else (0.70 + 0.30 * (s_r - 0.30) / 0.50 if s_r >= 0.30 else 0.25 + 0.45 * maxf(0.0, s_r - r_floor) / (0.30 - r_floor))
 		var s_has_holder: bool = str(p.get("holder", "")) != ""
 		var s_ow: float = ow_worked if (s_has_holder and bool(site.get("worked", true))) else (ow_rested if s_has_holder else ow_wild)
 		var s_pi: float = 1.0
-		if skind != "linh_thach" and ridx_p >= 0:
-			s_pi = pi_ore if skind == "ore" else (reg_pi_beast[ridx_p] if skind == "beast" else (reg_pi_spec[ridx_p] if skind == "special" else (pi_herb if skind == "herb" else float((reg_pi.get(rid, {}) as Dictionary).get(skind, 1.0)))))
+		if sk_code != 0 and ridx_p >= 0:
+			s_pi = pi_ore if sk_code == 1 else (reg_pi_beast[ridx_p] if sk_code == 2 else (reg_pi_spec[ridx_p] if sk_code == 3 else (pi_herb if sk_code == 4 else float((reg_pi.get(rid, {}) as Dictionary).get(str(site.kind), 1.0)))))
 		var s_df: float = clampf(1.0 + d_el * (s_pi - 1.0), d_min, d_max)
 		var s_sf: float = clampf(float(site.get("scar", 1.0)), 0.0, scar_max)
 		var s_gf: float = 1.0 + float(site.get("works_prod", 0.0))
@@ -783,7 +891,7 @@ static func season(gd: GameData, db: WorldDB, count_people: bool = true, advance
 		if advance:
 			var ss_base: float = sustain_f * float(site.base_output)
 			var srmax: float = float(site.reserve_max)
-			var srr: float = float(site.reserve) - maxf(0.0, out - ss_base) + float(rec_rates.get(skind, 0.01)) * srmax * maxf(0.0, 1.0 - out / maxf(ss_base, 0.0001))
+			var srr: float = float(site.reserve) - maxf(0.0, out - ss_base) + float(prow[15]) * srmax * maxf(0.0, 1.0 - out / maxf(ss_base, 0.0001))
 			site["reserve"] = snappedf(clampf(srr, r_floor * srmax, srmax), 0.01)
 			if int(site.get("spoils", 0)) > 0:
 				site["spoils"] = int(site.spoils) - 1
@@ -792,30 +900,33 @@ static func season(gd: GameData, db: WorldDB, count_people: bool = true, advance
 			br = {}
 			by_region[rid] = br
 		(br as Dictionary)[sres] = float((br as Dictionary).get(sres, 0.0)) + out
-		if skind != "linh_thach":
-			var vv: float = out * float(unit_vals.get(sres, 1))
+		if sk_code != 0:
+			var vv: float = out * float(prow[14])
 			var ivv: int = int(round(vv))
-			if (skind == "beast" and ivv > 0 and beast_tot > 0) or (ivv > 0 and site_split_season.has(sres)):
-				var split_keys: PackedStringArray
-				var split_weights: PackedInt64Array
-				var split_tot: int
-				var split_gi: PackedInt32Array
-				if skind == "beast" and beast_tot > 0:
-					split_keys = beast_keys
-					split_weights = beast_weights
-					split_tot = beast_tot
-					split_gi = beast_gi
+			var c_sp_v: Variant = prow[13]
+			if ivv > 0 and c_sp_v != null:
+				var csp: Array = c_sp_v as Array
+				var split_keys: PackedStringArray = csp[0]
+				var split_gi: PackedInt32Array = csp[3]
+				var sp_v_arr: PackedFloat64Array
+				var parts: Dictionary
+				if int(csp[4]) == ivv:
+					sp_v_arr = csp[5]
+					parts = csp[6]
 				else:
-					var sse: Array = site_split_season[sres] as Array
-					split_keys = sse[0] as PackedStringArray
-					split_weights = sse[1] as PackedInt64Array
-					split_tot = int(sse[2])
-					split_gi = sse[3] as PackedInt32Array
-				var parts: Dictionary = _split_packed(split_keys, split_weights, split_tot, ivv)
+					parts = _split_packed(split_keys, csp[1] as PackedInt64Array, int(csp[2]), ivv)
+					sp_v_arr = csp[5]
+					var sn_sp: int = split_keys.size()
+					if sp_v_arr.size() != sn_sp:
+						sp_v_arr.resize(sn_sp)
+					for bi_c in sn_sp:
+						sp_v_arr[bi_c] = float(parts[split_keys[bi_c]])
+					csp[4] = ivv
+					csp[5] = sp_v_arr
+					csp[6] = parts
 				if p_base >= 0 and r_base >= 0:
-					for bi in split_keys.size():
-						var g_b: String = split_keys[bi]
-						var pv_g: float = float(parts[g_b])
+					for bi in sp_v_arr.size():
+						var pv_g: float = sp_v_arr[bi]
 						if pv_g == 0.0:
 							continue
 						var gi_b: int = split_gi[bi]
@@ -831,16 +942,18 @@ static func season(gd: GameData, db: WorldDB, count_people: bool = true, advance
 								reg_nz_p.append(gi_b)
 							reg_v_flat[rsl_b] = rv_pb + pv_g
 							if pv_own != null:
+								var g_b: String = split_keys[bi]
 								(pv_own as Dictionary)[g_b] = float((pv_own as Dictionary).get(g_b, 0.0)) + pv_g
 						else:
 							pf["ready"] = false
+							var g_b2: String = split_keys[bi]
 							var rbr_fb: Variant = value_by_region.get(rid)
 							if rbr_fb == null:
 								rbr_fb = {}
 								value_by_region[rid] = rbr_fb
-							(rbr_fb as Dictionary)[g_b] = float((rbr_fb as Dictionary).get(g_b, 0.0)) + pv_g
+							(rbr_fb as Dictionary)[g_b2] = float((rbr_fb as Dictionary).get(g_b2, 0.0)) + pv_g
 							if pv_own != null:
-								(pv_own as Dictionary)[g_b] = float((pv_own as Dictionary).get(g_b, 0.0)) + pv_g
+								(pv_own as Dictionary)[g_b2] = float((pv_own as Dictionary).get(g_b2, 0.0)) + pv_g
 				else:
 					var rbr: Variant = value_by_region.get(rid)
 					if rbr == null:
@@ -881,9 +994,11 @@ static func season(gd: GameData, db: WorldDB, count_people: bool = true, advance
 						(pv_own as Dictionary)[sres] = float((pv_own as Dictionary).get(sres, 0.0)) + pv_g
 		var t: String = str(p.get("territory", ""))
 		if t != "":
-			if not by_territory.has(t):
-				by_territory[t] = {}
-			by_territory[t][str(p.site.resource)] = float(by_territory[t].get(str(p.site.resource), 0.0)) + out
+			var bt_v: Variant = by_territory.get(t)
+			if bt_v == null:
+				bt_v = {}
+				by_territory[t] = bt_v
+			(bt_v as Dictionary)[sres] = float((bt_v as Dictionary).get(sres, 0.0)) + out
 	if use_reg_flat:
 		for ri in n_regs:
 			var rnz: Array = reg_v_nz[ri]
@@ -900,9 +1015,12 @@ static func season(gd: GameData, db: WorldDB, count_people: bool = true, advance
 			var rb: int = ri * pf_n_goods
 			for gi_v in rnz:
 				var gi_i: int = int(gi_v)
-				var rv_f: float = reg_v_flat[rb + gi_i]
+				var rsl_d: int = rb + gi_i
+				var rv_f: float = reg_v_flat[rsl_d]
+				reg_v_flat[rsl_d] = 0.0
 				if rv_f != 0.0:
 					dst[pf_gi_to_good[gi_i]] = rv_f
+			rnz.clear()
 	var pop := {}
 	if count_people:
 		if heads_by_region_opt is Dictionary:

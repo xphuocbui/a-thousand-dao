@@ -1386,7 +1386,7 @@ func _new_game(seed_v: int) -> Dictionary:
 	if cache != "" and not _args.has("--fresh-world") and FileAccess.file_exists(cache):
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(cache))
 		if parsed is Dictionary and (parsed as Dictionary).has("save"):
-			var loaded: Dictionary = s.load_dict((parsed as Dictionary).save)
+			var loaded: Dictionary = s.load_dict((parsed as Dictionary).save, true)
 			if bool(loaded.get("ok", false)):
 				print("World loaded from the test cache %s" % cache)
 				return {
@@ -1402,7 +1402,7 @@ func _new_game(seed_v: int) -> Dictionary:
 	if cache != "" and bool(r.get("ok", true)):
 		var f := FileAccess.open(cache, FileAccess.WRITE)
 		if f != null:
-			f.store_string(JSON.stringify({"save": s.to_dict(), "lines": r.get("lines", [])}))
+			f.store_string(JSON.stringify({"save": s.to_dict(false), "lines": r.get("lines", [])}))
 			f.close()
 			print("World saved to the test cache %s" % cache)
 	return {"session": s, "result": r, "grid": grid}
@@ -5314,16 +5314,16 @@ func _dispatch_save_job(display_name: String, slot: String, is_autosave: bool) -
 	_job.start(_save_game_job.bind(req))
 
 
-## Off the main thread (worker job): serializes `session.to_dict()`, attaches the pre-captured
-## `"frontend"` snapshot, writes `<slot>.json` via `SaveStore.write()`, writes the full sidecar
-## `meta/<slot>.json`, and rebuilds `_save_rows()` (zero main-thread serialization or disk I/O).
+## Off the main thread (worker job): serializes `session.to_dict(false)` (zero-copy ADR-0011 D4),
+## attaches the pre-captured `"frontend"` snapshot to the outer envelope, writes `<slot>.json` via
+## `SaveStore.write()`, writes the full sidecar `meta/<slot>.json`, and rebuilds `_save_rows()`.
 func _save_game_job(req: Dictionary) -> Dictionary:
 	var saves_dir: String = str(req.get("saves_dir", "user://saves"))
 	var raw_slot: String = str(req.get("slot", "save"))
 	var actual_slot: String = SaveStore.normalize_slot(raw_slot)
 	var display_name: String = str(req.get("name", actual_slot))
 	var versions: Dictionary = Dictionary(req.get("versions", {}))
-	var out: Dictionary = session.to_dict()
+	var out: Dictionary = session.to_dict(false)
 	if not out.has("db"):
 		return {
 			"ok": false,
@@ -5518,7 +5518,7 @@ func _load_game(slot: String) -> Dictionary:
 	var llm := LlmService.new(gd)
 	llm.enabled = false
 	var s := GameSession.new(gd, llm, null, _codex_store, _achievement_store)
-	var r: Dictionary = s.load_dict(d)
+	var r: Dictionary = s.load_dict(d, true)
 	return {
 		"ok": bool(r.get("ok", false)),
 		"lines": Array(r.get("lines", [])),

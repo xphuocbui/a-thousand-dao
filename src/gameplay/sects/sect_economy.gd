@@ -93,6 +93,75 @@ static func free_levels_all(gd: GameData, db: WorldDB, sect: Dictionary) -> Dict
 	}
 
 
+## F1/F2 world-wide batch helper: computes `free_levels_all` for EVERY active sect in ONE O(S) pass
+## (eliminating the O(G x S) per-great-sect vassal scan inside WorldMoney._treasury_rule -> SectWorks.build_best).
+static func free_levels_by_sect(gd: GameData, db: WorldDB) -> Dictionary:
+	var all_sects: Array = db.all("sects")
+	var vass_by_lord: Dictionary = {}   # lord_id -> [vh, vi, vm, vt]
+	for s: Dictionary in all_sects:
+		if str(s.get("status", "")) != "active":
+			continue
+		var lid: String = str(s.get("lord_id", ""))
+		if lid == "":
+			continue
+		var sinv: Dictionary = s.get("invested", {})
+		var acc_v: Variant = vass_by_lord.get(lid)
+		if acc_v == null:
+			vass_by_lord[lid] = [
+				float(sinv.get("holdings", 0.0)),
+				float(sinv.get("institutions", 0.0)),
+				float(sinv.get("military", 0.0)),
+				float(sinv.get("trade", 0.0)),
+			]
+		else:
+			var acc: Array = acc_v as Array
+			acc[0] = float(acc[0]) + float(sinv.get("holdings", 0.0))
+			acc[1] = float(acc[1]) + float(sinv.get("institutions", 0.0))
+			acc[2] = float(acc[2]) + float(sinv.get("military", 0.0))
+			acc[3] = float(acc[3]) + float(sinv.get("trade", 0.0))
+	var c: Dictionary = _cfg(gd)
+	var g: float = float(c.g)
+	var gm1: float = g - 1.0
+	var inv_lg: float = 1.0 / log(g)
+	var c0: Dictionary = c.c0
+	var c0_h: float = float(c0["holdings"])
+	var c0_i: float = float(c0["institutions"])
+	var c0_m: float = float(c0["military"])
+	var c0_t: float = float(c0["trade"])
+	var wv: float = float(c.w_v)
+	var out: Dictionary = {}
+	for s: Dictionary in all_sects:
+		if str(s.get("status", "")) != "active":
+			continue
+		var sid: String = str(s.id)
+		if str(s.get("kind", "")) != "great":
+			var lvs: Dictionary = s.get("levels", {})
+			out[sid] = {
+				"holdings": int(ceil(float(lvs.get("holdings", 0)) * 0.5 - 1e-9)),
+				"institutions": int(ceil(float(lvs.get("institutions", 0)) * 0.5 - 1e-9)),
+				"military": int(ceil(float(lvs.get("military", 0)) * 0.5 - 1e-9)),
+				"trade": int(ceil(float(lvs.get("trade", 0)) * 0.5 - 1e-9)),
+			}
+		else:
+			var inv: Dictionary = s.get("invested", {})
+			var vh: float = 0.0; var vi: float = 0.0; var vm: float = 0.0; var vt: float = 0.0
+			var va_v: Variant = vass_by_lord.get(sid)
+			if va_v is Array:
+				var va: Array = va_v as Array
+				vh = float(va[0]); vi = float(va[1]); vm = float(va[2]); vt = float(va[3])
+			var th: float = log(1.0 + gm1 * maxf(0.0, float(inv.get("holdings", 0.0)) + wv * vh) / c0_h) * inv_lg
+			var ti: float = log(1.0 + gm1 * maxf(0.0, float(inv.get("institutions", 0.0)) + wv * vi) / c0_i) * inv_lg
+			var tm: float = log(1.0 + gm1 * maxf(0.0, float(inv.get("military", 0.0)) + wv * vm) / c0_m) * inv_lg
+			var tt: float = log(1.0 + gm1 * maxf(0.0, float(inv.get("trade", 0.0)) + wv * vt) / c0_t) * inv_lg
+			out[sid] = {
+				"holdings": int(ceil(th * 0.5 - 1e-9)),
+				"institutions": int(ceil(ti * 0.5 - 1e-9)),
+				"military": int(ceil(tm * 0.5 - 1e-9)),
+				"trade": int(ceil(tt * 0.5 - 1e-9)),
+			}
+	return out
+
+
 ## The active vassals of a great sect (minor sects whose lord it is).
 static func vassals(db: WorldDB, sect: Dictionary) -> Array:
 	var sid: String = str(sect.id)

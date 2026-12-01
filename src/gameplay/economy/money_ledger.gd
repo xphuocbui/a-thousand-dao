@@ -56,27 +56,51 @@ func balance(holder: String) -> float:
 func transfer(from: String, to: String, amount: float, cause: String = "") -> float:
 	if from == to:
 		return 0.0
-	if to == PLAYER:
+	var to_is_player: bool = (to == PLAYER)
+	var to_slot: Array
+	if to_is_player:
 		if player == null:
 			return 0.0
-	elif _slot(to).is_empty():
-		return 0.0
-	var n: float = minf(maxf(0.0, amount), maxf(0.0, balance(from)))
-	if from == PLAYER or to == PLAYER:
+	else:
+		to_slot = _slot(to)
+		if to_slot.is_empty():
+			return 0.0
+	var from_is_player: bool = (from == PLAYER)
+	var from_slot: Array
+	var have: float = 0.0
+	if from_is_player:
+		have = float(player.linh_thach) if player != null else 0.0
+	else:
+		from_slot = _slot(from)
+		if not from_slot.is_empty():
+			have = float((from_slot[0] as Dictionary).get(from_slot[1], 0.0))
+	var n: float = minf(maxf(0.0, amount), maxf(0.0, have))
+	if from_is_player or to_is_player:
 		n = floorf(n)
 	if n <= 0.0:
 		return 0.0
-	_add(from, -n)
-	_add(to, n)
-	if to == PLAYER:
-		_books().player_net = float(_books().player_net) + n
-	elif from == PLAYER:
-		_books().player_net = float(_books().player_net) - n
-	if cause != "":
+	if from_is_player:
+		if player != null:
+			player.linh_thach -= int(n)
+	else:
+		(from_slot[0] as Dictionary)[from_slot[1]] = have - n
+	if to_is_player:
+		if player != null:
+			player.linh_thach += int(n)
+	else:
+		var to_rec: Dictionary = to_slot[0]
+		var to_key: Variant = to_slot[1]
+		to_rec[to_key] = float(to_rec.get(to_key, 0.0)) + n
+	if to_is_player or from_is_player or cause != "":
 		var b: Dictionary = _books()
-		var moved: Dictionary = b.get("moved", {})
-		moved[cause] = float(moved.get(cause, 0.0)) + n
-		b["moved"] = moved
+		if to_is_player:
+			b["player_net"] = float(b.player_net) + n
+		elif from_is_player:
+			b["player_net"] = float(b.player_net) - n
+		if cause != "":
+			var moved: Dictionary = b.get("moved", {})
+			moved[cause] = float(moved.get(cause, 0.0)) + n
+			b["moved"] = moved
 	return n
 
 
@@ -229,32 +253,53 @@ func _note(cause: String, n: float) -> void:
 ## Creates [param amount] at [param to] (the mine faucet, Travel & Map Formula L; the only source of new money).
 func mint(to: String, amount: float, cause: String = "mine") -> float:
 	var n: float = maxf(0.0, amount)
-	if to == PLAYER:
+	var to_is_player: bool = (to == PLAYER)
+	if to_is_player:
 		n = floorf(n)
 	if n <= 0.0:
 		return 0.0
-	if to != PLAYER and _slot(to).is_empty():
-		push_error("MoneyLedger: unknown holder %s" % to)
-		return 0.0
-	_add(to, n)
+	if to_is_player:
+		if player != null:
+			player.linh_thach += int(n)
+	else:
+		var at: Array = _slot(to)
+		if at.is_empty():
+			push_error("MoneyLedger: unknown holder %s" % to)
+			return 0.0
+		var rec: Dictionary = at[0]
+		var key: Variant = at[1]
+		rec[key] = float(rec.get(key, 0.0)) + n
 	var b: Dictionary = _books()
 	b.minted[cause] = float(b.minted.get(cause, 0.0)) + n
-	if to == PLAYER:   # minted straight into the player's purse: it never enters M
+	if to_is_player:   # minted straight into the player's purse: it never enters M
 		b.player_net = float(b.player_net) + n
 	return n
 
 
 ## Destroys up to [param amount] of [param from]'s balance (a sink: works, stones, fees, fuel). Returns what burned.
 func burn(from: String, amount: float, cause: String) -> float:
-	var n: float = minf(maxf(0.0, amount), maxf(0.0, balance(from)))
-	if from == PLAYER:
+	var from_is_player: bool = (from == PLAYER)
+	var from_slot: Array
+	var have: float = 0.0
+	if from_is_player:
+		have = float(player.linh_thach) if player != null else 0.0
+	else:
+		from_slot = _slot(from)
+		if not from_slot.is_empty():
+			have = float((from_slot[0] as Dictionary).get(from_slot[1], 0.0))
+	var n: float = minf(maxf(0.0, amount), maxf(0.0, have))
+	if from_is_player:
 		n = floorf(n)
 	if n <= 0.0:
 		return 0.0
-	_add(from, -n)
+	if from_is_player:
+		if player != null:
+			player.linh_thach -= int(n)
+	else:
+		(from_slot[0] as Dictionary)[from_slot[1]] = have - n
 	var b: Dictionary = _books()
 	b.burned[cause] = float(b.burned.get(cause, 0.0)) + n
-	if from == PLAYER:
+	if from_is_player:
 		b.player_net = float(b.player_net) - n
 	return n
 
@@ -316,26 +361,43 @@ static func market_sect_of(db: WorldDB, place_id: String) -> String:
 ## M: the money in the world, every holder but the player (Formula H).
 func money_in_world() -> float:
 	var m: float = 0.0
-	for s in db.all("sects"):
-		m += float(s.get("treasury", 0.0))
+	for s: Dictionary in db.all("sects"):
+		var tr_v: Variant = s.get("treasury")
+		if tr_v != null:
+			m += float(tr_v)
+	var liv: Array = db.living_raw()
 	if db._any_purse_dirty:
 		var pslot: Dictionary = db._person_slot
 		var pbuf: PackedFloat64Array = db._purse_buf
 		var pdirty: PackedByteArray = db._purse_dirty
-		for p in db.living_raw():
-			if bool(p.get("alive", true)) and not bool(p.get("is_player", false)):
-				var sl_v: Variant = pslot.get(p.id)
-				if sl_v != null and pdirty[int(sl_v)] == 1:
-					m += pbuf[int(sl_v)]
-				else:
-					m += float(p.get("linh_thach", 0.0))
+		for p: Dictionary in liv:
+			var al: Variant = p.get("alive")
+			if al != null and not bool(al):
+				continue
+			if p.get("is_player"):
+				continue
+			var sl_v: Variant = pslot.get(p["id"])
+			if sl_v != null:
+				var sl: int = int(sl_v)
+				if pdirty[sl] == 1:
+					m += pbuf[sl]
+					continue
+			var lt: Variant = p.get("linh_thach")
+			if lt != null:
+				m += float(lt)
 	else:
-		for p in db.living_raw():
-			if bool(p.get("alive", true)) and not bool(p.get("is_player", false)):   # the player's own record is outside M
-				m += float(p.get("linh_thach", 0.0))
-	for r in db.all(TABLE):
-		if str(r.id) != BOOKS:
-			m += float(r.get("balance", 0.0))
+		for p: Dictionary in liv:
+			var lt: Variant = p.get("linh_thach")
+			if lt != null:
+				if not p.get("is_player"):
+					var al: Variant = p.get("alive")
+					if al == true or al == null or bool(al):   # the player's own record is outside M
+						m += float(lt)
+	for r: Dictionary in db.all(TABLE):
+		if r["id"] != BOOKS:
+			var bal_v: Variant = r.get("balance")
+			if bal_v != null:
+				m += float(bal_v)
 	return m
 
 

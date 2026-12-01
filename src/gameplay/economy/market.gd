@@ -20,6 +20,111 @@ var _items: ItemFactory
 var _barred_herbs_set: Dictionary = {}
 var _barred_herbs_ready: bool = false
 
+## Static per-GameData cache of read-only Tier-1 shelf pools (validated via is_same(instance_from_id(id), gd), zero WeakRef).
+static var _stock_pools_gd_id: int = 0
+static var _stock_pools_cache: Dictionary = {}
+
+
+func _get_static_stock_pools() -> Dictionary:
+	var gid: int = _gd.get_instance_id()
+	if _stock_pools_gd_id == gid and not _stock_pools_cache.is_empty() \
+			and is_instance_id_valid(_stock_pools_gd_id) and is_same(instance_from_id(_stock_pools_gd_id), _gd):
+		return _stock_pools_cache
+	var pill_buckets: Array = [[], [], [], [], []]
+	for r in _gd.recipes():
+		if not (r is Dictionary):
+			continue
+		var eff_v: Variant = r.get("effect", null)
+		var eff: Dictionary = eff_v as Dictionary if eff_v is Dictionary else {}
+		if str(eff.get("type", "")) == "breakthrough":
+			continue
+		if eff.has("max_uses"):
+			continue
+		var r_tier: int = int(r["tier"]) if r.has("tier") else clampi(CraftEconomy.tier_of(_gd, float(r.get("price", 1))) - 1, 0, 4)
+		r_tier = clampi(r_tier, 0, 4)
+		(pill_buckets[r_tier] as Array).append(r)
+
+	var tal_buckets: Array = [[], [], [], [], []]
+	var pat_pool: Array = []
+	var has_tals: bool = false
+	if _gd.registry != null and _gd.registry.has_file("crafting_talismans"):
+		var tal_list: Array = Array(_gd.file("crafting_talismans").get("talismans", []))
+		has_tals = not tal_list.is_empty()
+		for t_v in tal_list:
+			if not (t_v is Dictionary):
+				continue
+			var t_def: Dictionary = t_v as Dictionary
+			var tid: String = str(t_def.get("id", ""))
+			if tid == "" or tid == "pha_canh":
+				continue
+			if bool(t_def.get("is_phu_bao", false)) or not bool(t_def.get("market_shelved", true)):
+				continue
+			if bool(t_def.get("requires_pattern", false)):
+				var t_hint: int = 1
+				if str(t_def.get("tier_mode", "")) == "fixed" and t_def.get("fixed_tier", null) != null:
+					t_hint = clampi(int(t_def.get("fixed_tier", 1)), 0, 4)
+				var pat_r: int = clampi(t_hint + 1, 2, 5)
+				if pat_r >= 2 and pat_r <= 3:
+					pat_pool.append({"id": tid, "tier_hint": t_hint})
+				continue
+			var t_mode: String = str(t_def.get("tier_mode", "scaled"))
+			if t_mode == "fixed":
+				var ft_v: Variant = t_def.get("fixed_tier", null)
+				if ft_v != null:
+					var ft: int = clampi(int(ft_v), 0, 4)
+					(tal_buckets[ft] as Array).append(t_def)
+			else:
+				for ti in 5:
+					(tal_buckets[ti] as Array).append(t_def)
+		pat_pool.sort_custom(func(a, b): return str(a.id) < str(b.id))
+
+	var bp_pool: Array = []
+	if _gd.registry != null and _gd.registry.has_file("items_named"):
+		for n_v in Array(_gd.file("items_named").get("named", [])):
+			if not (n_v is Dictionary):
+				continue
+			var nd: Dictionary = n_v as Dictionary
+			var nid: String = str(nd.get("id", ""))
+			if nid != "" and int(nd.get("grade", -1)) == 1 and _items.is_craftable_named(nid):
+				bp_pool.append(nid)
+		bp_pool.sort()
+
+	var dm_pool: Array = []
+	if _gd.registry != null and _gd.registry.has_file("crafting_diagrams"):
+		for d_v in Array(_gd.file("crafting_diagrams").get("diagrams", [])):
+			if not (d_v is Dictionary):
+				continue
+			var dd: Dictionary = d_v as Dictionary
+			var did: String = str(dd.get("id", ""))
+			if did != "" and did != "truong_xa" and int(dd.get("grade", 99)) <= 1:
+				dm_pool.append(did)
+		dm_pool.sort()
+
+	var fam_pool: Array = []
+	if _gd.registry != null and _gd.registry.has_file("creatures_linh_thu"):
+		var fams: Dictionary = _gd.file("creatures_linh_thu").get("beast_families", {}) as Dictionary
+		fam_pool = fams.keys()
+		fam_pool.sort()
+
+	var sp_pool: Array = []
+	if _gd.registry != null and _gd.registry.has_file("creatures_linh_trung"):
+		var sp_map: Dictionary = _gd.file("creatures_linh_trung").get("species", {}) as Dictionary
+		sp_pool = sp_map.keys()
+		sp_pool.sort()
+
+	_stock_pools_cache = {
+		"pill_buckets": pill_buckets,
+		"tal_buckets": tal_buckets,
+		"has_tals": has_tals,
+		"bp_pool": bp_pool,
+		"dm_pool": dm_pool,
+		"pat_pool": pat_pool,
+		"fam_pool": fam_pool,
+		"sp_pool": sp_pool,
+	}
+	_stock_pools_gd_id = gid
+	return _stock_pools_cache
+
 
 func _init(gd: GameData, db: WorldDB, items: ItemFactory) -> void:
 	_gd = gd
@@ -135,22 +240,12 @@ func ensure_stock(
 	var max_c_tier: int = clampi(int(prof.get("max_tier_consumable", 1)), 0, 4)
 	var c_weights: Array = Array(prof.get("consumable_tier_weights", [65, 35]))
 
+	var pools: Dictionary = _get_static_stock_pools()
+
 	# 2. Repeatable pills: exclude breakthrough pills and permanent max_uses pills; CraftEconomy.tier_of - 1 indexing.
 	var pill_count: int = int(prof.get("pills", 0))
 	if pill_count > 0:
-		var pill_buckets: Array = [[], [], [], [], []]
-		for r in _gd.recipes():
-			if not (r is Dictionary):
-				continue
-			var eff_v: Variant = r.get("effect", null)
-			var eff: Dictionary = eff_v as Dictionary if eff_v is Dictionary else {}
-			if str(eff.get("type", "")) == "breakthrough":
-				continue
-			if eff.has("max_uses"):
-				continue
-			var r_tier: int = int(r["tier"]) if r.has("tier") else clampi(CraftEconomy.tier_of(_gd, float(r.get("price", 1))) - 1, 0, 4)
-			r_tier = clampi(r_tier, 0, 4)
-			(pill_buckets[r_tier] as Array).append(r)
+		var pill_buckets: Array = pools.pill_buckets
 		var pq_max: int = maxi(0, int(cfg.get("stock_pill_quality_max", 1)))
 		var pqty_max: int = maxi(1, int(cfg.get("stock_pill_qty_max", 3)))
 		for _i in pill_count:
@@ -167,33 +262,8 @@ func ensure_stock(
 
 	# 3. Normal talismans: scaled (at rolled tier t) + fixed (fixed_tier == t); exclude pha_canh, Phù Bảo, unshelved, requires_pattern (suc_dia).
 	var tal_count: int = int(prof.get("talismans", 0))
-	var tal_list: Array = []
-	if _gd.registry != null and _gd.registry.has_file("crafting_talismans"):
-		tal_list = Array(_gd.file("crafting_talismans").get("talismans", []))
-	if tal_count > 0 and not tal_list.is_empty():
-		var tal_buckets: Array = [[], [], [], [], []]
-		for t_v in tal_list:
-			if not (t_v is Dictionary):
-				continue
-			var t_def: Dictionary = t_v as Dictionary
-			var tid: String = str(t_def.get("id", ""))
-			if tid == "" or tid == "pha_canh":
-				continue
-			if bool(t_def.get("is_phu_bao", false)):
-				continue
-			if not bool(t_def.get("market_shelved", true)):
-				continue
-			if bool(t_def.get("requires_pattern", false)):
-				continue
-			var t_mode: String = str(t_def.get("tier_mode", "scaled"))
-			if t_mode == "fixed":
-				var ft_v: Variant = t_def.get("fixed_tier", null)
-				if ft_v != null:
-					var ft: int = clampi(int(ft_v), 0, 4)
-					(tal_buckets[ft] as Array).append(t_def)
-			else:
-				for ti in 5:
-					(tal_buckets[ti] as Array).append(t_def)
+	if tal_count > 0 and bool(pools.has_tals):
+		var tal_buckets: Array = pools.tal_buckets
 		var tqty_max: int = maxi(1, int(cfg.get("stock_talisman_qty_max", 3)))
 		for _i in tal_count:
 			var t: int = clampi(_roll_weighted_index(srng, c_weights), 0, max_c_tier)
@@ -228,16 +298,8 @@ func ensure_stock(
 	# 5. Grade-1 repeatable artifact blueprints (strictly grade == 1, craftable, non-unique).
 	var bp_count: int = int(prof.get("artifact_blueprint_count", 0))
 	var bp_chance: float = float(prof.get("artifact_blueprint_chance", 0.0))
-	if bp_count > 0 and bp_chance > 0.0 and _gd.registry != null and _gd.registry.has_file("items_named"):
-		var bp_pool: Array = []
-		for n_v in Array(_gd.file("items_named").get("named", [])):
-			if not (n_v is Dictionary):
-				continue
-			var nd: Dictionary = n_v as Dictionary
-			var nid: String = str(nd.get("id", ""))
-			if nid != "" and int(nd.get("grade", -1)) == 1 and _items.is_craftable_named(nid):
-				bp_pool.append(nid)
-		bp_pool.sort()
+	if bp_count > 0 and bp_chance > 0.0:
+		var bp_pool: Array = pools.bp_pool
 		if not bp_pool.is_empty():
 			for _i in bp_count:
 				if RngUtils.chance(srng, bp_chance):
@@ -249,16 +311,8 @@ func ensure_stock(
 	# 6. Starter grade <= 1 formation diagram_manuals (excluding universal starter "truong_xa").
 	var dm_count: int = int(prof.get("diagram_manual_count", 0))
 	var dm_chance: float = float(prof.get("diagram_manual_chance", 0.0))
-	if dm_count > 0 and dm_chance > 0.0 and _gd.registry != null and _gd.registry.has_file("crafting_diagrams"):
-		var dm_pool: Array = []
-		for d_v in Array(_gd.file("crafting_diagrams").get("diagrams", [])):
-			if not (d_v is Dictionary):
-				continue
-			var dd: Dictionary = d_v as Dictionary
-			var did: String = str(dd.get("id", ""))
-			if did != "" and did != "truong_xa" and int(dd.get("grade", 99)) <= 1:
-				dm_pool.append(did)
-		dm_pool.sort()
+	if dm_count > 0 and dm_chance > 0.0:
+		var dm_pool: Array = pools.dm_pool
 		if not dm_pool.is_empty():
 			for _i in dm_count:
 				if RngUtils.chance(srng, dm_chance):
@@ -269,26 +323,8 @@ func ensure_stock(
 	# 7. Common rarity 2-3 talisman_patterns (non-Phù-Bảo, requires_pattern == true).
 	var pat_count: int = int(prof.get("talisman_pattern_count", 0))
 	var pat_chance: float = float(prof.get("talisman_pattern_chance", 0.0))
-	if pat_count > 0 and pat_chance > 0.0 and not tal_list.is_empty():
-		var pat_pool: Array = []
-		for t_v in tal_list:
-			if not (t_v is Dictionary):
-				continue
-			var t_def: Dictionary = t_v as Dictionary
-			var tid: String = str(t_def.get("id", ""))
-			if tid == "" or tid == "pha_canh":
-				continue
-			if bool(t_def.get("is_phu_bao", false)) or not bool(t_def.get("market_shelved", true)):
-				continue
-			if not bool(t_def.get("requires_pattern", false)):
-				continue
-			var t_hint: int = 1
-			if str(t_def.get("tier_mode", "")) == "fixed" and t_def.get("fixed_tier", null) != null:
-				t_hint = clampi(int(t_def.get("fixed_tier", 1)), 0, 4)
-			var pat_r: int = clampi(t_hint + 1, 2, 5)
-			if pat_r >= 2 and pat_r <= 3:
-				pat_pool.append({"id": tid, "tier_hint": t_hint})
-		pat_pool.sort_custom(func(a, b): return str(a.id) < str(b.id))
+	if pat_count > 0 and pat_chance > 0.0:
+		var pat_pool: Array = pools.pat_pool
 		if not pat_pool.is_empty():
 			for _i in pat_count:
 				if RngUtils.chance(srng, pat_chance):
@@ -316,10 +352,8 @@ func ensure_stock(
 	var egg_count: int = int(prof.get("beast_egg_count", 0))
 	var egg_chance: float = float(prof.get("beast_egg_chance", 0.0))
 	var egg_rmax: int = mini(2, int(prof.get("beast_egg_rarity_max", 2)))
-	if egg_count > 0 and egg_chance > 0.0 and egg_rmax >= 1 and _gd.registry != null and _gd.registry.has_file("creatures_linh_thu"):
-		var fams: Dictionary = _gd.file("creatures_linh_thu").get("beast_families", {}) as Dictionary
-		var fam_pool: Array = fams.keys()
-		fam_pool.sort()
+	if egg_count > 0 and egg_chance > 0.0 and egg_rmax >= 1:
+		var fam_pool: Array = pools.fam_pool
 		if not fam_pool.is_empty():
 			for _i in egg_count:
 				if RngUtils.chance(srng, egg_chance):
@@ -332,10 +366,8 @@ func ensure_stock(
 	# 10. Starter T0 insect_brood (tier == 0; skips cleanly if species empty).
 	var brood_count: int = int(prof.get("insect_brood_count", 0))
 	var brood_chance: float = float(prof.get("insect_brood_chance", 0.0))
-	if brood_count > 0 and brood_chance > 0.0 and _gd.registry != null and _gd.registry.has_file("creatures_linh_trung"):
-		var sp_map: Dictionary = _gd.file("creatures_linh_trung").get("species", {}) as Dictionary
-		var sp_pool: Array = sp_map.keys()
-		sp_pool.sort()
+	if brood_count > 0 and brood_chance > 0.0:
+		var sp_pool: Array = pools.sp_pool
 		if not sp_pool.is_empty():
 			for _i in brood_count:
 				if RngUtils.chance(srng, brood_chance):
@@ -846,38 +878,107 @@ func is_market_open_to_player(place_id: String, player_sect_id: String = "") -> 
 ## non-destroyed manual still present in `WorldDB`. Returns the `par_manual_ids` dictionary.
 func stock_guaranteed(fallback_place_id: String = "") -> Dictionary:
 	var par_ids: Dictionary = _get_par_manual_ids()
-	var has_great_seats: bool = false
-	for p in _db.all("places"):
-		if str(p.get("kind", "")) == "great_seat" and bool(p.get("market", false)):
-			has_great_seats = true
-			break
+	var missing: Array = []   # [[r, par, e, key], ...]
+	var el_cycle: Array = _gd.element_cycle()
 	for r in range(2, _gd.realms().size()):
 		var par: int = CongPhap.par_tier(_gd, r)
-		for e_v in _gd.element_cycle():
+		for e_v in el_cycle:
 			var e: String = str(e_v)
 			var key: String = "%d:%s" % [r, e]
 			if par_ids.has(key):
 				var ex: Dictionary = _db.get_record("items", str(par_ids[key]))
 				if not ex.is_empty() and not _is_item_destroyed(ex):
 					continue
-			var dest_id: String = ""
-			if has_great_seats:
-				dest_id = _choose_par_seat(e, "")
-			if dest_id == "" and fallback_place_id != "" and is_market_open_to_player(fallback_place_id, ""):
-				dest_id = fallback_place_id
-			if dest_id == "":
-				dest_id = _choose_par_seat(e, "")
-			if dest_id == "":
-				continue
-			var m: Dictionary = _par_manual(par, e)
-			if m.is_empty():
-				continue
-			m["shelf_protected"] = true
-			m["reserved"] = false
-			m["par_key"] = key
-			m["owner_id"] = owner_of(dest_id)
-			var mid: String = _db.add("items", m)
-			par_ids[key] = mid
+			missing.append([r, par, e, key])
+	if missing.is_empty():
+		_save_par_manual_ids(par_ids)
+		return par_ids
+
+	# Resolve has_great_seats and all 5 elements' par seats in ONE pass over db.all("places").
+	var has_great_seats: bool = false
+	var primary_by_el: Dictionary = {}
+	var secondary_by_el: Dictionary = {}
+	var w_map: Dictionary = _gd.file(WorldEconomy.FILE).get("shop", {}).get("w_place", {})
+	var best_fallback_id: String = ""
+	var best_fallback_rank: int = -1
+	var best_fallback_w: float = -1.0
+	for p in _db.all("places"):
+		var pkind: String = str(p.get("kind", ""))
+		if not has_great_seats and pkind == "great_seat" and bool(p.get("market", false)):
+			has_great_seats = true
+		var pid: String = str(p.get("id", ""))
+		if not is_market_open_to_player(pid, ""):
+			continue
+		if pkind == "great_seat":
+			var sid: String = str(p.get("sect_id", p.get("holder", "")))
+			var sect: Dictionary = _db.get_record("sects", sid) if sid != "" else {}
+			var els: Array = _sect_element_list(sect)
+			if not els.is_empty():
+				var e0: String = str(els[0])
+				var pa: Variant = primary_by_el.get(e0)
+				if pa == null:
+					primary_by_el[e0] = [pid]
+				else:
+					(pa as Array).append(pid)
+				for ei in range(1, els.size()):
+					var ek: String = str(els[ei])
+					var sa: Variant = secondary_by_el.get(ek)
+					if sa == null:
+						secondary_by_el[ek] = [pid]
+					else:
+						(sa as Array).append(pid)
+		var rank: int = 2 if pkind == "great_seat" else (1 if pkind == "city" else 0)
+		var pw: float = float(w_map.get(pkind, 1.0))
+		var better: bool = false
+		if best_fallback_id == "" or rank > best_fallback_rank:
+			better = true
+		elif rank == best_fallback_rank:
+			if pw > best_fallback_w + 1e-9:
+				better = true
+			elif absf(pw - best_fallback_w) <= 1e-9 and pid < best_fallback_id:
+				better = true
+		if better:
+			best_fallback_id = pid
+			best_fallback_rank = rank
+			best_fallback_w = pw
+
+	var seat_by_el: Dictionary = {}
+	for e_v in el_cycle:
+		var e: String = str(e_v)
+		var ph: Variant = primary_by_el.get(e)
+		if ph is Array and not (ph as Array).is_empty():
+			(ph as Array).sort()
+			seat_by_el[e] = str((ph as Array)[0])
+		else:
+			var sh_v: Variant = secondary_by_el.get(e)
+			if sh_v is Array and not (sh_v as Array).is_empty():
+				(sh_v as Array).sort()
+				seat_by_el[e] = str((sh_v as Array)[0])
+			else:
+				seat_by_el[e] = best_fallback_id
+	var fallback_open: bool = fallback_place_id != "" and is_market_open_to_player(fallback_place_id, "")
+
+	for item_spec in missing:
+		var par: int = int(item_spec[1])
+		var e: String = str(item_spec[2])
+		var key: String = str(item_spec[3])
+		var chosen_seat: String = str(seat_by_el.get(e, best_fallback_id))
+		var dest_id: String = chosen_seat if has_great_seats else ""
+		if dest_id == "" and fallback_open:
+			dest_id = fallback_place_id
+		if dest_id == "":
+			dest_id = chosen_seat
+		if dest_id == "":
+			continue
+		var m: Dictionary = _par_manual(par, e)
+		if m.is_empty():
+			continue
+		m["shelf_protected"] = true
+		m["reserved"] = false
+		m["par_key"] = key
+		m["owner_id"] = owner_of(dest_id)
+		var mid: String = _db.add("items", m)
+		par_ids[key] = mid
 	_save_par_manual_ids(par_ids)
 	return par_ids
 

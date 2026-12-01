@@ -49,6 +49,34 @@ var _lines_cache: Dictionary = {}
 var _fast_plain_mods: Dictionary = {}
 ## Node id -> effect string for ONLY the handful of nodes that carry an Effect (keystones & crown notables).
 var _effect_nodes: Dictionary = {}
+## Dense CSR graph and per-node packed tables built once in [method _read] for zero-alloc O(visited) [method path_to].
+var _node_count: int = 0
+var _use_dense_id: bool = false
+var _max_id: int = -1
+var _id_to_idx := PackedInt32Array()
+var _id_to_idx_dict: Dictionary = {}
+var _idx_to_id := PackedInt32Array()
+var _adj_off := PackedInt32Array()
+var _adj_dst := PackedInt32Array()
+var _node_flags := PackedByteArray()   # bit 0: gated, bit 1: has_cap
+var _node_mod_w := PackedFloat64Array()
+var _node_area_idx := PackedInt32Array()
+var _area_defs: Array = []   # area_idx -> [area_kind: int, id0: String, id1: String]
+var _grant_off := PackedInt32Array()
+var _grant_val := PackedFloat64Array()
+## Reusable generation-stamped scratch buffers for bidirectional [method path_to] (main-thread only).
+var _path_gen: int = 0
+var _bfs_stamp := PackedInt32Array()
+var _bfs_dist := PackedInt32Array()
+var _bfs_queue := PackedInt32Array()
+var _rev_stamp := PackedInt32Array()
+var _rev_dist := PackedInt32Array()
+var _rev_queue := PackedInt32Array()
+var _meet_nodes := PackedInt32Array()
+var _dag_stamp := PackedInt32Array()
+var _dag_nodes := PackedInt32Array()
+var _dp_val := PackedFloat64Array()
+var _dp_parent := PackedInt32Array()
 
 
 ## The map from game data. Built once per [GameData] and shared: the tree is read-only.
@@ -109,6 +137,110 @@ func _read(d: Dictionary) -> void:
 	for k in d.get("starts", {}):
 		starts[str(k)] = int(d.starts[k])
 		start_of[int(d.starts[k])] = str(k)
+	_build_csr()
+
+
+func _build_csr() -> void:
+	var n_nodes: int = nodes.size()
+	_node_count = n_nodes
+	_idx_to_id.resize(n_nodes)
+	_node_flags.resize(n_nodes)
+	_node_mod_w.resize(n_nodes)
+	_node_area_idx.resize(n_nodes)
+	_area_defs.clear()
+	_id_to_idx_dict.clear()
+	var area_map: Dictionary = {}
+	var min_id: int = 1 << 30
+	var max_id: int = -1
+	var idx: int = 0
+	var total_edges: int = 0
+	var total_grants: int = 0
+	for raw_id in nodes:
+		var id: int = int(raw_id)
+		if id < min_id:
+			min_id = id
+		if id > max_id:
+			max_id = id
+		_idx_to_id[idx] = id
+		var rec: Dictionary = nodes[id]
+		var fl: int = (1 if bool(rec.get("gated", false)) else 0) | (2 if (rec.has("cap") and int(rec["cap"]) > 0) else 0)
+		_node_flags[idx] = fl
+		var mw: float = 0.0
+		if rec.has("mods"):
+			for m in rec.mods:
+				mw += float(m.w)
+		_node_mod_w[idx] = mw
+		var ak: String = str(rec.get("area", "exact"))
+		var ai_v: Variant = area_map.get(ak)
+		var ai: int
+		if ai_v != null:
+			ai = int(ai_v)
+		else:
+			ai = _area_defs.size()
+			area_map[ak] = ai
+			var akind: int = int(rec.get("area_kind", AREA_EXACT))
+			var aids: Array = rec.get("area_ids", [])
+			var s0: String = str(aids[0]) if aids.size() >= 1 else ""
+			var s1: String = str(aids[1]) if aids.size() >= 2 else ""
+			_area_defs.append([akind, s0, s1])
+		_node_area_idx[idx] = ai
+		total_edges += (rec.links as Array).size()
+		if rec.has("grants"):
+			total_grants += (rec.grants as Dictionary).size()
+		idx += 1
+	if n_nodes > 0 and min_id >= 0 and max_id <= 65536:
+		_use_dense_id = true
+		_max_id = max_id
+		_id_to_idx.resize(max_id + 1)
+		_id_to_idx.fill(-1)
+		for i in n_nodes:
+			_id_to_idx[_idx_to_id[i]] = i
+	else:
+		_use_dense_id = false
+		_max_id = -1
+		_id_to_idx.resize(0)
+		for i in n_nodes:
+			_id_to_idx_dict[_idx_to_id[i]] = i
+	_adj_off.resize(n_nodes + 1)
+	_adj_dst.resize(total_edges)
+	_grant_off.resize(n_nodes + 1)
+	_grant_val.resize(total_grants)
+	var e_pos: int = 0
+	var g_pos: int = 0
+	for i in n_nodes:
+		_adj_off[i] = e_pos
+		var rec: Dictionary = nodes[_idx_to_id[i]]
+		for nb in rec.links:
+			var nbi: int = int(nb)
+			var nb_idx: int = _id_to_idx[nbi] if (_use_dense_id and nbi >= 0 and nbi <= _max_id) else int(_id_to_idx_dict.get(nbi, -1))
+			if nb_idx >= 0:
+				_adj_dst[e_pos] = nb_idx
+				e_pos += 1
+		_grant_off[i] = g_pos
+		if rec.has("grants"):
+			var gr: Dictionary = rec.grants
+			for gid in gr:
+				_grant_val[g_pos] = float(gr[gid])
+				g_pos += 1
+	_adj_off[n_nodes] = e_pos
+	_adj_dst.resize(e_pos)
+	_grant_off[n_nodes] = g_pos
+	_grant_val.resize(g_pos)
+	_path_gen = 0
+	_bfs_stamp.resize(n_nodes)
+	_bfs_stamp.fill(0)
+	_bfs_dist.resize(n_nodes)
+	_bfs_queue.resize(n_nodes)
+	_rev_stamp.resize(n_nodes)
+	_rev_stamp.fill(0)
+	_rev_dist.resize(n_nodes)
+	_rev_queue.resize(n_nodes)
+	_meet_nodes.resize(n_nodes)
+	_dag_stamp.resize(n_nodes)
+	_dag_stamp.fill(0)
+	_dag_nodes.resize(n_nodes)
+	_dp_val.resize(n_nodes)
+	_dp_parent.resize(n_nodes)
 
 
 ## The node record, or {}.
@@ -272,108 +404,329 @@ func distances(c: Character, gd: GameData) -> Dictionary:
 ## highest total scaled value, then the lowest ids. [] if none (a gated node behind a closed gate and a capability
 ## notable below its realm are never on a route).
 func path_to(c: Character, gd: GameData, target: int) -> Array:
-	if c.tree_nodes.has(target):
-		return []
-	var tnd: Dictionary = nodes.get(target, {})
-	if tnd.is_empty():
+	var target_idx: int = _id_to_idx[target] if (_use_dense_id and target >= 0 and target <= _max_id) else int(_id_to_idx_dict.get(target, -1))
+	if target_idx < 0:
 		return []
 	var gate: bool = gate_open(c.linh_can, gd)
-	if bool(tnd.gated) and not gate:
-		return []
 	var cfg: Dictionary = gd.tree_config()
 	var rmin: int = int(cfg.cap_realm_min)
 	var below_cap: bool = c.realm_index < rmin
-	if below_cap and tnd.has("cap") and int(tnd["cap"]) > 0:
+	var block_mask: int = (0 if gate else 1) | (2 if below_cap else 0)
+	var node_flags: PackedByteArray = _node_flags
+	if (node_flags[target_idx] & block_mask) != 0:
 		return []
 
-	# Bounded forward BFS: stops as soon as `target` is discovered at `target_dist`. Because BFS pops by distance,
-	# every node at distance <= target_dist - 1 is already in `dist` with its exact shortest distance.
-	var dist: Dictionary = {}
-	var queue: Array[int] = []
+	_path_gen += 1
+	if _path_gen >= 0x7FFFFFF0:
+		_bfs_stamp.fill(0)
+		_rev_stamp.fill(0)
+		_dag_stamp.fill(0)
+		_path_gen = 1
+	var gen: int = _path_gen
+	# Read-only CSR/node arrays may be aliased in locals (zero CoW); mutated scratch arrays are written directly on self.
+	var adj_off: PackedInt32Array = _adj_off
+	var adj_dst: PackedInt32Array = _adj_dst
+
+	# Seed forward frontier from open set.
+	var f_head: int = 0
+	var f_tail: int = 0
+	var use_dense: bool = _use_dense_id
+	var max_id: int = _max_id
+	var id_to_idx: PackedInt32Array = _id_to_idx
 	for a in c.tree_nodes:
 		var ai: int = int(a)
-		if not dist.has(ai):
-			dist[ai] = 0
-			queue.append(ai)
-	var head: int = 0
+		var ai_idx: int = id_to_idx[ai] if (use_dense and ai >= 0 and ai <= max_id) else int(_id_to_idx_dict.get(ai, -1))
+		if ai_idx < 0:
+			continue
+		if ai_idx == target_idx:
+			return []
+		if _bfs_stamp[ai_idx] != gen:
+			_bfs_stamp[ai_idx] = gen
+			_bfs_dist[ai_idx] = 0
+			_bfs_queue[f_tail] = ai_idx
+			f_tail += 1
+	if f_tail == 0:
+		return []
+
+	# Seed backward frontier from target_idx and run level-synchronous Bidirectional BFS.
+	_rev_stamp[target_idx] = gen
+	_rev_dist[target_idx] = 0
+	_rev_queue[0] = target_idx
+	var b_head: int = 0
+	var b_tail: int = 1
+	var d_f: int = 0
+	var d_b: int = 0
+	var meet_len: int = 0
+	var meet_depth_f: int = -1
 	var target_dist: int = -1
-	while head < queue.size():
-		var cur: int = queue[head]
-		head += 1
-		var next_d: int = int(dist[cur]) + 1
-		var cur_nd: Dictionary = nodes.get(cur, {})
-		for nb in cur_nd.get("links", []):
-			if dist.has(nb):
-				continue
-			var nd: Dictionary = nodes[nb]
-			if bool(nd.gated) and not gate:
-				continue
-			if below_cap and nd.has("cap") and int(nd["cap"]) > 0:
-				continue
-			dist[nb] = next_d
-			if nb == target:
-				target_dist = next_d
-				break
-			queue.append(nb)
-		if target_dist >= 0:
-			break
+
+	if block_mask == 0:
+		while f_head < f_tail and b_head < b_tail:
+			if (f_tail - f_head) <= (b_tail - b_head):
+				var level_end: int = f_tail
+				d_f += 1
+				while f_head < level_end:
+					var cur: int = _bfs_queue[f_head]
+					f_head += 1
+					var e_start: int = adj_off[cur]
+					var e_end: int = adj_off[cur + 1]
+					while e_start < e_end:
+						var nb: int = adj_dst[e_start]
+						e_start += 1
+						if _bfs_stamp[nb] == gen:
+							continue
+						_bfs_stamp[nb] = gen
+						_bfs_dist[nb] = d_f
+						if _rev_stamp[nb] == gen and _rev_dist[nb] == d_b:
+							_meet_nodes[meet_len] = nb
+							meet_len += 1
+						else:
+							_bfs_queue[f_tail] = nb
+							f_tail += 1
+				if meet_len > 0:
+					meet_depth_f = d_f
+					target_dist = d_f + d_b
+					break
+			else:
+				var level_end: int = b_tail
+				d_b += 1
+				while b_head < level_end:
+					var cur: int = _rev_queue[b_head]
+					b_head += 1
+					var e_start: int = adj_off[cur]
+					var e_end: int = adj_off[cur + 1]
+					while e_start < e_end:
+						var nb: int = adj_dst[e_start]
+						e_start += 1
+						if _rev_stamp[nb] == gen:
+							continue
+						_rev_stamp[nb] = gen
+						_rev_dist[nb] = d_b
+						if _bfs_stamp[nb] == gen and _bfs_dist[nb] == d_f:
+							_meet_nodes[meet_len] = nb
+							meet_len += 1
+						else:
+							_rev_queue[b_tail] = nb
+							b_tail += 1
+				if meet_len > 0:
+					meet_depth_f = d_f
+					target_dist = d_f + d_b
+					break
+	else:
+		while f_head < f_tail and b_head < b_tail:
+			if (f_tail - f_head) <= (b_tail - b_head):
+				var level_end: int = f_tail
+				d_f += 1
+				while f_head < level_end:
+					var cur: int = _bfs_queue[f_head]
+					f_head += 1
+					var e_start: int = adj_off[cur]
+					var e_end: int = adj_off[cur + 1]
+					while e_start < e_end:
+						var nb: int = adj_dst[e_start]
+						e_start += 1
+						if _bfs_stamp[nb] == gen or (node_flags[nb] & block_mask) != 0:
+							continue
+						_bfs_stamp[nb] = gen
+						_bfs_dist[nb] = d_f
+						if _rev_stamp[nb] == gen and _rev_dist[nb] == d_b:
+							_meet_nodes[meet_len] = nb
+							meet_len += 1
+						else:
+							_bfs_queue[f_tail] = nb
+							f_tail += 1
+				if meet_len > 0:
+					meet_depth_f = d_f
+					target_dist = d_f + d_b
+					break
+			else:
+				var level_end: int = b_tail
+				d_b += 1
+				while b_head < level_end:
+					var cur: int = _rev_queue[b_head]
+					b_head += 1
+					var e_start: int = adj_off[cur]
+					var e_end: int = adj_off[cur + 1]
+					while e_start < e_end:
+						var nb: int = adj_dst[e_start]
+						e_start += 1
+						if _rev_stamp[nb] == gen:
+							continue
+						if _bfs_stamp[nb] == gen and _bfs_dist[nb] == d_f:
+							_rev_stamp[nb] = gen
+							_rev_dist[nb] = d_b
+							_meet_nodes[meet_len] = nb
+							meet_len += 1
+							continue
+						if (node_flags[nb] & block_mask) != 0:
+							continue
+						_rev_stamp[nb] = gen
+						_rev_dist[nb] = d_b
+						_rev_queue[b_tail] = nb
+						b_tail += 1
+				if meet_len > 0:
+					meet_depth_f = d_f
+					target_dist = d_f + d_b
+					break
+
 	if target_dist < 0:
 		return []
 	if target_dist == 1:
 		return [target]
 
-	# Backward BFS from `target` down to distance 1: keeps only nodes on at least one shortest path to `target`.
-	var layers: Array = []
-	layers.resize(target_dist + 1)
-	for i in range(target_dist + 1):
-		layers[i] = []
-	layers[target_dist] = [target]
-	var in_dag: Dictionary = {target: true}
-	for d in range(target_dist, 1, -1):
-		var prev_layer: Array = layers[d - 1]
-		var want: int = d - 1
-		for cur in layers[d]:
-			for nb in nodes[cur].links:
-				if not in_dag.has(nb) and int(dist.get(nb, -9)) == want:
-					in_dag[nb] = true
-					prev_layer.append(nb)
+	# Reconstruct exact shortest-path DAG layers 1..target_dist from the meeting layer `meet_depth_f`.
+	var layer_lo := PackedInt32Array()
+	var layer_hi := PackedInt32Array()
+	layer_lo.resize(target_dist + 1)
+	layer_hi.resize(target_dist + 1)
+	layer_lo[meet_depth_f] = 0
+	layer_hi[meet_depth_f] = meet_len
+	for i in meet_len:
+		var mn: int = _meet_nodes[i]
+		_dag_stamp[mn] = gen
+		_dag_nodes[i] = mn
+	var dag_len: int = meet_len
 
-	# Forward DP over the pruned shortest-path DAG only, with hoisted config and per-area scale cache.
+	# Walk downward from meet_depth_f to 1 (nodes on shortest paths to open_set).
+	for d in range(meet_depth_f, 1, -1):
+		var want: int = d - 1
+		var next_lo: int = dag_len
+		var lo: int = layer_lo[d]
+		var hi: int = layer_hi[d]
+		for k in range(lo, hi):
+			var cur: int = _dag_nodes[k]
+			var e_start: int = adj_off[cur]
+			var e_end: int = adj_off[cur + 1]
+			while e_start < e_end:
+				var nb: int = adj_dst[e_start]
+				e_start += 1
+				if _dag_stamp[nb] != gen and _bfs_stamp[nb] == gen and _bfs_dist[nb] == want:
+					_dag_stamp[nb] = gen
+					_dag_nodes[dag_len] = nb
+					dag_len += 1
+		layer_lo[want] = next_lo
+		layer_hi[want] = dag_len
+
+	# Walk upward from meet_depth_f to target_dist (nodes on shortest paths to target_idx), setting _bfs_dist = d + 1.
+	for d in range(meet_depth_f, target_dist):
+		var next_d: int = d + 1
+		var want_rev: int = target_dist - next_d
+		var next_lo: int = dag_len
+		var lo: int = layer_lo[d]
+		var hi: int = layer_hi[d]
+		for k in range(lo, hi):
+			var cur: int = _dag_nodes[k]
+			var e_start: int = adj_off[cur]
+			var e_end: int = adj_off[cur + 1]
+			while e_start < e_end:
+				var nb: int = adj_dst[e_start]
+				e_start += 1
+				if _dag_stamp[nb] != gen and _rev_stamp[nb] == gen and _rev_dist[nb] == want_rev:
+					_dag_stamp[nb] = gen
+					_bfs_dist[nb] = next_d
+					_dag_nodes[dag_len] = nb
+					dag_len += 1
+		layer_lo[next_d] = next_lo
+		layer_hi[next_d] = dag_len
+
+	# Forward DP over the pruned shortest-path DAG using dense arrays and zero-alloc ancestor tie-break.
 	var fx: Dictionary = gd.element_effects()
 	var parents: Dictionary = gd.attributes().linh_can.get("variant_parents", {})
 	var road_purity: float = float(cfg.road_purity)
 	var purity_price: float = float(cfg.purity_price)
-	var scales: Dictionary = {}
-	var best: Dictionary = {}
+	var area_scales := PackedFloat64Array()
+	area_scales.resize(_area_defs.size())
+	area_scales.fill(-1e30)
+	var lc: LinhCan = c.linh_can
+	var node_mod_w: PackedFloat64Array = _node_mod_w
+	var node_area_idx: PackedInt32Array = _node_area_idx
+	var grant_off: PackedInt32Array = _grant_off
+	var grant_val: PackedFloat64Array = _grant_val
+	var idx_to_id: PackedInt32Array = _idx_to_id
+
 	for d in range(1, target_dist + 1):
 		var prev_d: int = d - 1
-		for id in layers[d]:
-			var value: float = _node_value_cached(c.linh_can, gd, id, fx, parents, gate, road_purity, purity_price, scales)
+		var lo: int = layer_lo[d]
+		var hi: int = layer_hi[d]
+		for k in range(lo, hi):
+			var u: int = _dag_nodes[k]
+			var value: float = 0.0
+			var mw: float = node_mod_w[u]
+			if mw != 0.0:
+				var ai: int = node_area_idx[u]
+				var sc: float = area_scales[ai]
+				if sc < -1e20:
+					sc = _area_scale_by_idx(ai, lc, gd, fx, parents, gate)
+					area_scales[ai] = sc
+				value = mw * sc
+			var gs: int = grant_off[u]
+			var ge: int = grant_off[u + 1]
+			while gs < ge:
+				value += grant_val[gs] * road_purity * purity_price
+				gs += 1
 			if d == 1:
-				best[id] = {"value": 0.0 + value, "path": [id]}
+				_dp_val[u] = value
+				_dp_parent[u] = -1
 				continue
 			var chosen_val: float = 0.0
-			var chosen_prior_path: Array = []
-			var has_chosen: bool = false
-			for nb in nodes[id].links:
-				if int(dist.get(nb, -9)) != prev_d:
+			var chosen_nb: int = -1
+			var e_start: int = adj_off[u]
+			var e_end: int = adj_off[u + 1]
+			while e_start < e_end:
+				var nb: int = adj_dst[e_start]
+				e_start += 1
+				if _dag_stamp[nb] != gen or _bfs_dist[nb] != prev_d:
 					continue
-				var prior: Dictionary = best[nb]
-				var cand_val: float = float(prior.value) + value
-				var prior_path: Array = prior.path
-				if not has_chosen:
+				var cand_val: float = _dp_val[nb] + value
+				if chosen_nb < 0:
 					chosen_val = cand_val
-					chosen_prior_path = prior_path
-					has_chosen = true
+					chosen_nb = nb
 				elif not is_equal_approx(cand_val, chosen_val):
 					if cand_val > chosen_val:
 						chosen_val = cand_val
-						chosen_prior_path = prior_path
-				elif prior_path < chosen_prior_path:
-					chosen_val = cand_val
-					chosen_prior_path = prior_path
-			best[id] = {"value": chosen_val, "path": chosen_prior_path + [id]}
-	return best[target].path
+						chosen_nb = nb
+				else:
+					var pa: int = nb
+					var pb: int = chosen_nb
+					var da: int = pa
+					var db_i: int = pb
+					while pa != pb:
+						da = pa
+						db_i = pb
+						pa = _dp_parent[pa]
+						pb = _dp_parent[pb]
+					if idx_to_id[da] < idx_to_id[db_i]:
+						chosen_val = cand_val
+						chosen_nb = nb
+			_dp_val[u] = chosen_val
+			_dp_parent[u] = chosen_nb
+
+	var out: Array = []
+	out.resize(target_dist)
+	var cur_p: int = target_idx
+	for step in range(target_dist - 1, -1, -1):
+		out[step] = idx_to_id[cur_p]
+		cur_p = _dp_parent[cur_p]
+	return out
+
+
+func _area_scale_by_idx(ai: int, lc: LinhCan, gd: GameData, fx: Dictionary, parents: Dictionary, gate: bool) -> float:
+	var adef: Array = _area_defs[ai]
+	match int(adef[0]):
+		AREA_ELEMENT:
+			return _element_scale_cached(str(adef[1]), lc, fx, parents)
+		AREA_VARIANT:
+			var vid: String = str(adef[1])
+			return _rate(lc.variants.has(vid), lc.purity(vid), fx)
+		AREA_BORDER:
+			return (_element_scale_cached(str(adef[1]), lc, fx, parents) + _element_scale_cached(str(adef[2]), lc, fx, parents)) / 2.0
+		AREA_CHAOS:
+			if lc.variants.has(CHAOS):
+				return _rate(true, lc.purity(CHAOS), fx)
+			if gate:
+				return _rate(true, lc.purity(lc.weakest_element(gd)), fx)
+			return _rate(false, lc.purity(CHAOS), fx)
+	return 1.0
 
 
 func _node_value_cached(lc: LinhCan, gd: GameData, node_id: int, fx: Dictionary, parents: Dictionary, gate: bool,

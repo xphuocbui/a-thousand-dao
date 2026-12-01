@@ -34,23 +34,62 @@ static func realm_state(place: Dictionary, t: int, game_seed: String) -> Diction
 		"closes_in": open_n - phase if phase < open_n else 0}
 
 
+static var _cycle_db_id: int = 0
+static var _cycle_n_places: int = -1
+static var _cycle_seed: String = ""
+static var _cycle_rows: Array = []   # [[place_dict, every, offset, open_n, lead]]
+
+
 ## One season of change: secret realms open, close and are rumoured. Returns the news lines.
 static func season(db: WorldDB, year: int, season_i: int, game_seed: String) -> Array:
 	var news: Array = []
 	var t: int = abs_season(year, season_i)
-	for p in db.all("places"):
-		if not p.has("cycle"):
-			continue
-		var st: Dictionary = realm_state(p, t, game_seed)
+	var db_id: int = db.get_instance_id()
+	var n_places: int = db.count("places")
+	if _cycle_db_id != db_id or _cycle_n_places != n_places or _cycle_seed != game_seed \
+			or not is_instance_id_valid(_cycle_db_id) or not is_same(instance_from_id(_cycle_db_id), db):
+		var rows: Array = []
+		for p in db.all("places"):
+			var cy_v: Variant = p.get("cycle", null)
+			if not (cy_v is Dictionary):
+				continue
+			var cy: Dictionary = cy_v as Dictionary
+			var is_empty_cy: bool = cy.is_empty()
+			var every: int = 1 if is_empty_cy else maxi(1, int(cy.get("every_seasons", 120)))
+			var offset: int = 0 if is_empty_cy else RngUtils.keyed_index("%s:cycle:%s" % [game_seed, str(p.name)], every)
+			var open_n: int = 1 if is_empty_cy else int(cy.get("open_seasons", 4))
+			var lead: int = int(cy.get("rumour_lead", 4))
+			rows.append([p, is_empty_cy, every, offset, open_n, lead])
+		_cycle_rows = rows
+		_cycle_db_id = db_id
+		_cycle_n_places = n_places
+		_cycle_seed = game_seed
+	for row in _cycle_rows:
+		var p: Dictionary = row[0]
+		var is_open: bool
+		var next_open_in: int
+		var closes_in: int
+		if bool(row[1]):
+			is_open = true
+			next_open_in = 0
+			closes_in = 0
+		else:
+			var every: int = int(row[2])
+			var phase: int = posmod(t + int(row[3]), every)
+			var open_n: int = int(row[4])
+			is_open = phase < open_n
+			next_open_in = 0 if is_open else every - phase
+			closes_in = open_n - phase if is_open else 0
 		var was: bool = bool(p.get("open", false))
-		p["open"] = bool(st.open)
-		var lead: int = int(p.cycle.get("rumour_lead", 4))
-		if not st.open and int(st.next_open_in) == lead:
+		if was != is_open or not p.has("open"):
+			p["open"] = is_open
+		var lead: int = int(row[5])
+		if not is_open and next_open_in == lead:
 			news.append("  [tin đồn] Người ta đồn rằng cổng %s sẽ mở sau %d mùa." % [p.name, lead])
-		elif st.open and not was:
+		elif is_open and not was:
 			db.log_event(year, season_i, "realm_opened", "Cổng %s mở." % p.name, [], [str(p.id)], [], {"cycle": true})
-			news.append("  [tin tức] Cổng %s đã mở (%d mùa)." % [p.name, int(st.closes_in)])
-		elif was and not st.open:
+			news.append("  [tin tức] Cổng %s đã mở (%d mùa)." % [p.name, closes_in])
+		elif was and not is_open:
 			news.append("  [tin tức] Cổng %s đã đóng." % p.name)
 	return news
 

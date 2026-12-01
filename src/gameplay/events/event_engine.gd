@@ -28,6 +28,7 @@ const _EventResolver = preload("res://src/gameplay/events/event_resolver.gd")
 const PRIO_FOLLOWUP := 0
 const PRIO_HOOK := 1
 const PRIO_PULSE := 2
+const _NPC_NORM_OPTS_NO_ENV := {"npc_mode": true}
 
 var _gd: GameData
 var _db: WorldDB
@@ -44,6 +45,28 @@ var ratings: RatingService
 var last_warnings: Array = []
 ## Number of off-screen NPC events resolved during the most recent [method run_npc_season] call.
 var last_npc_fired: int = 0
+var _fy_idxs: PackedInt32Array = PackedInt32Array()
+var _fy_swaps: PackedInt32Array = PackedInt32Array()
+var _npc_rb_scratch: Dictionary = {}
+var _npc_rb_base_lt: Dictionary = {}
+var _npc_rb_base_tv: Dictionary = {}
+var _npc_ctx_scratch: Dictionary = {}
+var _npc_env_scratch: Dictionary = {}
+var _npc_idx_db_id: int = 0
+var _npc_idx_tbl_ref: Variant = null
+var _npc_idx_people_total: int = -1
+var _npc_ord: Dictionary = {}
+var _npc_ord_next: int = 0
+var _npc_cast_pids: Array[String] = []
+var _npc_other_pids: Array[String] = []
+var _npc_non_cand_recs: Array = []
+var _npc_had_met_att_at_build: bool = false
+
+static var _cd_gd_id: int = 0
+static var _cd_trait_plain: Dictionary = {}
+static var _cd_plain_nt_keys: PackedStringArray = PackedStringArray()
+static var _cd_trait_talent: Dictionary = {}
+static var _cd_perk_val: Dictionary = {}
 
 
 func _init(
@@ -650,31 +673,293 @@ func run_npc_season(_rng: RandomNumberGenerator, year: int, season: int, game_se
 
 	var pl_rec: Dictionary = _db.get_record("people", player_id) if player_id != "" else {}
 	var met_set := {}
-	for mid in Array(pl_rec.get("met_list", [])):
-		met_set[str(mid)] = true
-	var season_cast := {}
-	var candidates: Array = _select_npc_candidates_and_index(game_seed, abs_season, sample_n, met_set, null, null, season_cast)
+	if not pl_rec.is_empty():
+		for mid in Array(pl_rec.get("met_list", [])):
+			met_set[str(mid)] = true
+	var has_met: bool = not met_set.is_empty()
+
+	var exact_dead_synced: bool = _sync_npc_people_index()
+
+	var ppl_tbl: Dictionary = _db._tables["people"]
+	var c_pids: Array[String] = _npc_cast_pids
+	var o_pids: Array[String] = _npc_other_pids
+	var met_att_recs: Array = []
+	var extra_must: Array[String] = []
+	var other_filtered: Array[String] = []
+	var filtering_other: bool = false
+
+	var pl_id_chk: String = _db.player_id()
+	var skip_full_scan: bool = exact_dead_synced and player_id == "" and pl_id_chk == "" \
+		and not _npc_had_met_att_at_build and not has_met and _npc_idx_people_total > 256
+	if not skip_full_scan:
+		if pl_id_chk != "":
+			var pl_chk: Dictionary = _db.get_record("people", pl_id_chk)
+			if not pl_chk.is_empty() and pl_chk.get("alive", false) and not pl_chk.get("is_beast", false):
+				if pl_chk.get("attitude") or pl_chk.get("met_player"):
+					met_att_recs.append(pl_chk)
+
+		var w_c: int = 0
+		var n_c: int = c_pids.size()
+		for i in n_c:
+			var pid: String = c_pids[i]
+			var p: Dictionary = ppl_tbl[pid]
+			if p["alive"]:
+				if w_c != i:
+					c_pids[w_c] = pid
+				w_c += 1
+				if p.get("attitude") or p.get("met_player"):
+					met_att_recs.append(p)
+		if w_c != n_c:
+			c_pids.resize(w_c)
+
+		var w_o: int = 0
+		var n_o_raw: int = o_pids.size()
+		if not has_met:
+			for i in n_o_raw:
+				var pid: String = o_pids[i]
+				var p: Dictionary = ppl_tbl[pid]
+				if p["alive"]:
+					if w_o != i:
+						o_pids[w_o] = pid
+					if p.get("attitude") or p.get("met_player"):
+						met_att_recs.append(p)
+						if not filtering_other:
+							filtering_other = true
+							other_filtered = o_pids.slice(0, w_o)
+						extra_must.append(pid)
+					elif filtering_other:
+						other_filtered.append(pid)
+					w_o += 1
+		else:
+			for i in n_o_raw:
+				var pid: String = o_pids[i]
+				var p: Dictionary = ppl_tbl[pid]
+				if p["alive"]:
+					if w_o != i:
+						o_pids[w_o] = pid
+					var met_or_att: bool = bool(p.get("attitude")) or bool(p.get("met_player"))
+					if met_or_att:
+						met_att_recs.append(p)
+					if met_or_att or met_set.has(pid):
+						if not filtering_other:
+							filtering_other = true
+							other_filtered = o_pids.slice(0, w_o)
+						extra_must.append(pid)
+					elif filtering_other:
+						other_filtered.append(pid)
+					w_o += 1
+		if w_o != n_o_raw:
+			o_pids.resize(w_o)
+
+	var other_pool: Array[String] = other_filtered if filtering_other else o_pids
+	var sampled_ids: Array[String] = extra_must
+	if sample_n > 0 and not other_pool.is_empty():
+		var n_o: int = other_pool.size()
+		var take: int = mini(sample_n, n_o)
+		if take == n_o:
+			sampled_ids.append_array(other_pool)
+		else:
+			var r_s := RandomNumberGenerator.new()
+			r_s.seed = RngUtils.stable_hash("npc_sample:%d:%d" % [game_seed, abs_season])
+			var old_n: int = _fy_idxs.size()
+			if n_o > old_n:
+				_fy_idxs.resize(n_o)
+				for k_i in range(old_n, n_o):
+					_fy_idxs[k_i] = k_i
+			if take > _fy_swaps.size():
+				_fy_swaps.resize(take)
+			for i in take:
+				var j: int = r_s.randi_range(i, n_o - 1)
+				_fy_swaps[i] = j
+				var tmp: int = _fy_idxs[i]
+				_fy_idxs[i] = _fy_idxs[j]
+				_fy_idxs[j] = tmp
+				sampled_ids.append(other_pool[_fy_idxs[i]])
+			for i in range(take - 1, -1, -1):
+				var j_r: int = _fy_swaps[i]
+				var tmp_r: int = _fy_idxs[i]
+				_fy_idxs[i] = _fy_idxs[j_r]
+				_fy_idxs[j_r] = tmp_r
+	if sampled_ids.size() > 1:
+		sampled_ids.sort()
+
+	var pacing_ctx: Dictionary = _EventStore.fetch_pacing_context(_db, _gd)
+	var wb: Vector2 = _EventConditions.weight_bounds(_gd)
+	var w_unit: float = clampf(1.0, wb.x, wb.y)
+	var kv_cfg: Dictionary = _gd.budgets().get("khi_van_ceiling", {"base": 0.75, "per_point": 0.005})
+	var kv_base: float = float(kv_cfg.get("base", 0.75))
+	var kv_per_pt: float = float(kv_cfg.get("per_point", 0.005))
 	var fired: int = 0
 	var r_pulse := RandomNumberGenerator.new()
 	var r_pick := RandomNumberGenerator.new()
 	var h_pulse_pref: int = RngUtils.stable_hash("npc_pulse:%d:" % game_seed)
+	var h_pick_pref: int = RngUtils.stable_hash("npc_pick:%d:" % game_seed)
 	var pulse_suf_bytes: PackedByteArray = (":%d" % abs_season).to_utf8_buffer()
-	_templates.set_npc_season_cache({}, [], season_cast, true)
-	for npc_rec in candidates:
+	_templates.set_npc_season_ord_cache(_npc_ord, _npc_ord_next, met_att_recs)
+
+	# 2-pointer merge over sorted c_pids and sorted sampled_ids (stops immediately at fired >= cap_n).
+	var i_c: int = 0
+	var i_s: int = 0
+	var len_c: int = c_pids.size()
+	var len_s: int = sampled_ids.size()
+	while i_c < len_c or i_s < len_s:
 		if fired >= cap_n:
 			break
-		var pid: String = str(npc_rec.id)
+		var pid: String
+		if i_s >= len_s:
+			pid = c_pids[i_c]
+			i_c += 1
+		elif i_c >= len_c:
+			pid = sampled_ids[i_s]
+			i_s += 1
+		elif c_pids[i_c] < sampled_ids[i_s]:
+			pid = c_pids[i_c]
+			i_c += 1
+		else:
+			pid = sampled_ids[i_s]
+			i_s += 1
 		r_pulse.seed = RngUtils.stable_hash_bytes(RngUtils.stable_hash_continue(h_pulse_pref, pid), pulse_suf_bytes)
 		if r_pulse.randf() >= p_npc0:
 			continue
-		var ev_res: Dictionary = _run_single_npc_event(npc_rec, pool_templates, year, season, abs_season, game_seed, player_id, r_pick, met_set)
+		var npc_v: Variant = ppl_tbl.get(pid)
+		if not (npc_v is Dictionary):
+			continue
+		var ev_res: Dictionary = _run_single_npc_event(
+			npc_v as Dictionary, pool_templates, year, season, abs_season, game_seed, player_id,
+			r_pick, met_set, pacing_ctx, h_pick_pref, pulse_suf_bytes, true, w_unit, kv_base, kv_per_pt
+		)
 		if bool(ev_res.get("ok", false)):
 			fired += 1
-			if bool(ev_res.get("reaches_news", false)) and str(ev_res.get("event_log_id", "")) != "":
-				news.append(str(ev_res.event_log_id))
+			var log_id: String = str(ev_res.get("event_log_id", ""))
+			if bool(ev_res.get("reaches_news", false)) and log_id != "":
+				news.append(log_id)
 	_templates.end_npc_season_cache()
 	last_npc_fired = fired
 	return news
+
+
+func _sync_npc_people_index() -> bool:
+	var db_id: int = _db.get_instance_id()
+	var ppl_tbl: Dictionary = _db._tables["people"]
+	var cur_total: int = ppl_tbl.size()
+	var living_was_ok: bool = _db._living_ok
+	if not living_was_ok:
+		_db.living_raw()
+	_db.ensure_dead_index()
+	if not living_was_ok or cur_total <= 256 or _npc_idx_db_id != db_id \
+			or not is_same(_npc_idx_tbl_ref, ppl_tbl) or cur_total < _npc_idx_people_total or _npc_idx_people_total < 0:
+		_npc_idx_db_id = db_id
+		_npc_idx_tbl_ref = ppl_tbl
+		_npc_idx_people_total = cur_total
+		_npc_ord = {}
+		var cast_pids: Array[String] = []
+		var other_pids: Array[String] = []
+		var non_cands: Array = []
+		var had_met_att: bool = false
+		var ord_i: int = 0
+		for raw_k in ppl_tbl:
+			var pid: String = raw_k if raw_k is String else str(raw_k)
+			_npc_ord[pid] = ord_i
+			ord_i += 1
+			var p: Dictionary = ppl_tbl[raw_k]
+			if p.get("alive"):
+				if p.get("attitude") or p.get("met_player"):
+					had_met_att = true
+				if p.get("is_beast") or p.get("is_player"):
+					non_cands.append(p)
+				else:
+					var ck_v: Variant = p.get("cast_key")
+					if ck_v != null and ck_v != "":
+						cast_pids.append(pid)
+					else:
+						other_pids.append(pid)
+		_npc_ord_next = ord_i
+		cast_pids.sort()
+		other_pids.sort()
+		_npc_cast_pids = cast_pids
+		_npc_other_pids = other_pids
+		_npc_non_cand_recs = non_cands
+		_npc_had_met_att_at_build = had_met_att
+		return (cast_pids.size() + other_pids.size() + non_cands.size()) == _db._living.size()
+
+	# Incremental births from ppl_tbl tail.
+	if cur_total > _npc_idx_people_total:
+		var pkeys: Array = ppl_tbl.keys()
+		for i in range(_npc_idx_people_total, cur_total):
+			var raw_k: Variant = pkeys[i]
+			var pid: String = raw_k if raw_k is String else str(raw_k)
+			_npc_ord[pid] = i
+			var p: Dictionary = ppl_tbl[raw_k]
+			if p.get("alive"):
+				if p.get("attitude") or p.get("met_player"):
+					_npc_had_met_att_at_build = true
+				if p.get("is_beast") or p.get("is_player"):
+					_npc_non_cand_recs.append(p)
+				else:
+					var ck_v: Variant = p.get("cast_key")
+					if ck_v != null and ck_v != "":
+						_insert_sorted_pid(_npc_cast_pids, pid)
+					else:
+						_insert_sorted_pid(_npc_other_pids, pid)
+		_npc_idx_people_total = cur_total
+		_npc_ord_next = cur_total
+
+	# Incremental O(D_dead) deaths via WorldDB._dead_uncompacted.
+	var dead_u: Dictionary = _db._dead_uncompacted
+	if not dead_u.is_empty():
+		var c_pids_d: Array[String] = _npc_cast_pids
+		var o_pids_d: Array[String] = _npc_other_pids
+		for dk in dead_u:
+			var dks: String = dk if dk is String else str(dk)
+			if not _remove_sorted_pid(c_pids_d, dks):
+				_remove_sorted_pid(o_pids_d, dks)
+
+	# Compact tiny non-candidate list (beasts + player, ~22 entries).
+	var nc: Array = _npc_non_cand_recs
+	var w_nc: int = 0
+	var n_nc: int = nc.size()
+	for i in n_nc:
+		var p_nc: Dictionary = nc[i]
+		if p_nc["alive"]:
+			if w_nc != i:
+				nc[w_nc] = p_nc
+			w_nc += 1
+	if w_nc != n_nc:
+		nc.resize(w_nc)
+
+	return (_npc_cast_pids.size() + _npc_other_pids.size() + w_nc) == _db._living.size()
+
+
+static func _remove_sorted_pid(pids: Array[String], pid: String) -> bool:
+	var lo: int = 0
+	var hi: int = pids.size() - 1
+	while lo <= hi:
+		var mid: int = (lo + hi) >> 1
+		var cur: String = pids[mid]
+		if cur == pid:
+			pids.remove_at(mid)
+			return true
+		elif cur < pid:
+			lo = mid + 1
+		else:
+			hi = mid - 1
+	return false
+
+
+static func _insert_sorted_pid(pids: Array[String], pid: String) -> void:
+	var n: int = pids.size()
+	if n == 0 or pid > pids[n - 1]:
+		pids.append(pid)
+		return
+	var lo: int = 0
+	var hi: int = n
+	while lo < hi:
+		var mid: int = (lo + hi) >> 1
+		if pids[mid] < pid:
+			lo = mid + 1
+		else:
+			hi = mid
+	pids.insert(lo, pid)
 
 
 ## Deterministically selects the season's NPC event candidates:
@@ -697,69 +982,104 @@ func _select_npc_candidates_and_index(
 	out_known: Variant,
 	out_cast: Variant
 ) -> Array:
+	var chosen_ids: Array[String] = _select_npc_candidate_ids_and_index(
+		game_seed, abs_season, sample_n, met_set, out_by_sect, out_known, null, out_cast, _db.living_raw()
+	)
+	var chosen: Array = []
+	chosen.resize(chosen_ids.size())
+	for i in chosen_ids.size():
+		chosen[i] = _db.get_record("people", chosen_ids[i])
+	return chosen
+
+
+func _select_npc_candidate_ids_and_index(
+	game_seed: int,
+	abs_season: int,
+	sample_n: int,
+	met_set: Dictionary,
+	out_by_sect: Variant,
+	out_known: Variant,
+	out_known_ords: Variant,
+	out_cast: Variant,
+	living_snap: Array
+) -> Array[String]:
 	var build_sect: bool = out_by_sect is Dictionary
 	var build_known: bool = out_known is Array
+	var track_known_ord: bool = build_known and out_known_ords is Array
 	var build_cast: bool = out_cast is Dictionary
 	var by_sect: Dictionary = out_by_sect as Dictionary if build_sect else {}
 	var known_arr: Array = out_known as Array if build_known else []
+	var known_ords: Array = out_known_ords as Array if track_known_ord else []
 	var cast_map: Dictionary = out_cast as Dictionary if build_cast else {}
 	var has_met: bool = not met_set.is_empty()
-	var by_id: Dictionary = {}
+	var ev_idx: Dictionary = _db._event_index if build_known else {}
 	var must_ids: Array[String] = []
 	var other_ids: Array[String] = []
-	for p in _db.living_raw():
-		if not bool(p.get("alive", false)) or bool(p.get("is_beast", false)):
-			continue
-		var pid: String = str(p.id)
-		var ck: String = str(p.get("cast_key", ""))
-		var met_or_att: bool = bool(p.get("met_player", false)) or int(p.get("attitude", 0)) != 0
-		if build_sect:
-			var sid: String = str(p.get("sect_id", ""))
-			if sid != "":
-				var slist: Variant = by_sect.get(sid)
-				if slist == null:
-					by_sect[sid] = [p]
+	var idx_l: int = 0
+	for p: Dictionary in living_snap:
+		if p.get("alive", false) and not p.get("is_beast", false):
+			var pid: String = p["id"]
+			var ck_v: Variant = p.get("cast_key", "")
+			var has_ck: bool = ck_v != "" and ck_v != null
+			var met_or_att: bool = p.get("attitude", 0) != 0 or p.get("met_player", false)
+			if build_sect:
+				var sid_v: Variant = p.get("sect_id", "")
+				if sid_v != "" and sid_v != null:
+					var slist: Variant = by_sect.get(sid_v)
+					if slist == null:
+						by_sect[sid_v] = [p]
+					else:
+						(slist as Array).append(p)
+			if build_known:
+				var is_kn: bool = met_or_att
+				if not is_kn and ev_idx.has(pid):
+					var eb: Variant = ev_idx[pid]
+					is_kn = eb is Array and not (eb as Array).is_empty()
+				if is_kn:
+					known_arr.append(p)
+					if track_known_ord:
+						known_ords.append(idx_l)
+			if build_cast and has_ck:
+				cast_map[str(ck_v)] = p
+			if not p.get("is_player", false):
+				if has_ck or met_or_att or (has_met and met_set.has(pid)):
+					must_ids.append(pid)
 				else:
-					(slist as Array).append(p)
-		if build_known and (met_or_att or _db.has_events(pid)):
-			known_arr.append(p)
-		if build_cast and ck != "":
-			cast_map[ck] = p
-		if bool(p.get("is_player", false)):
-			continue
-		by_id[pid] = p
-		if ck != "" or met_or_att or (has_met and met_set.has(pid)):
-			must_ids.append(pid)
-		else:
-			other_ids.append(pid)
+					other_ids.append(pid)
+		idx_l += 1
 
 	other_ids.sort()
 	var chosen_ids: Array[String] = must_ids
 	if sample_n > 0 and not other_ids.is_empty():
-		var take: int = mini(sample_n, other_ids.size())
-		if take == other_ids.size():
+		var n_o: int = other_ids.size()
+		var take: int = mini(sample_n, n_o)
+		if take == n_o:
 			chosen_ids.append_array(other_ids)
 		else:
 			var r_s := RandomNumberGenerator.new()
 			r_s.seed = RngUtils.stable_hash("npc_sample:%d:%d" % [game_seed, abs_season])
-			var idxs: PackedInt32Array = PackedInt32Array()
-			var n_o: int = other_ids.size()
-			idxs.resize(n_o)
-			for i in n_o:
-				idxs[i] = i
+			var old_n: int = _fy_idxs.size()
+			if n_o > old_n:
+				_fy_idxs.resize(n_o)
+				for k_i in range(old_n, n_o):
+					_fy_idxs[k_i] = k_i
+			if take > _fy_swaps.size():
+				_fy_swaps.resize(take)
 			for i in take:
 				var j: int = r_s.randi_range(i, n_o - 1)
-				var tmp: int = idxs[i]
-				idxs[i] = idxs[j]
-				idxs[j] = tmp
-				chosen_ids.append(other_ids[idxs[i]])
+				_fy_swaps[i] = j
+				var tmp: int = _fy_idxs[i]
+				_fy_idxs[i] = _fy_idxs[j]
+				_fy_idxs[j] = tmp
+				chosen_ids.append(other_ids[_fy_idxs[i]])
+			for i in range(take - 1, -1, -1):
+				var j_r: int = _fy_swaps[i]
+				var tmp_r: int = _fy_idxs[i]
+				_fy_idxs[i] = _fy_idxs[j_r]
+				_fy_idxs[j_r] = tmp_r
 
 	chosen_ids.sort()
-	var chosen: Array = []
-	chosen.resize(chosen_ids.size())
-	for i in chosen_ids.size():
-		chosen[i] = by_id[chosen_ids[i]]
-	return chosen
+	return chosen_ids
 
 
 # --- Internal Helpers ----------------------------------------------------------------------------
@@ -935,10 +1255,10 @@ func _materialize_story_stage(srec: Dictionary, event_id: String, player: Charac
 	return norm.event
 
 
-func _pick_and_fill_from_pool(pool: Array, ctx: Dictionary, env: Dictionary, rng: RandomNumberGenerator, bound_npc_id: String, preweighted: Variant = null) -> Dictionary:
+func _pick_and_fill_from_pool(pool: Array, ctx: Dictionary, env: Dictionary, rng: RandomNumberGenerator, bound_npc_id: String, preweighted: Variant = null, npc_mode: bool = false) -> Dictionary:
 	var weighted: Array = []
 	if preweighted is Array:
-		weighted = (preweighted as Array).duplicate()
+		weighted = (preweighted as Array) if npc_mode else (preweighted as Array).duplicate()
 	else:
 		for t in pool:
 			var w: float = _EventConditions.effective_weight(t, env, _gd, _db)
@@ -950,102 +1270,464 @@ func _pick_and_fill_from_pool(pool: Array, ctx: Dictionary, env: Dictionary, rng
 			return {}
 		var entry: Dictionary = RngUtils.weighted_pick(rng, weighted)
 		var chosen: Dictionary = entry.rec
-		var npc_id: String = _templates.bind_other_scope(chosen, ctx, rng, bound_npc_id)
+		var npc_id: String
+		if npc_mode and entry.has("meta"):
+			var em: Dictionary = entry.meta as Dictionary
+			npc_id = "" if bool(em.npc_none) else _templates._bind_npc(em.npc_spec as Dictionary, ctx, rng, bound_npc_id)
+		else:
+			npc_id = _templates.bind_other_scope(chosen, ctx, rng, bound_npc_id)
 		if npc_id == "!":
-			weighted.erase(entry)
+			_erase_by_identity(weighted, entry)
 			continue
-		var filled: Dictionary = _templates.fill_template(chosen, ctx, npc_id, rng, {}, {}, env if npc_id == "" else {})
+		var fill_env: Dictionary = env
+		var swapped_other: bool = false
+		if npc_id != "":
+			if npc_mode:
+				env["other"] = _db.get_record("people", npc_id)
+				swapped_other = true
+			else:
+				fill_env = {}
+		var filled: Dictionary = _templates.fill_template(chosen, ctx, npc_id, rng, {}, {}, fill_env, npc_mode)
+		if swapped_other:
+			env["other"] = {}
 		if filled.is_empty():
-			weighted.erase(entry)
+			_erase_by_identity(weighted, entry)
 			continue
 		return filled
 	return {}
 
 
+static func _erase_by_identity(arr: Array, target: Dictionary) -> void:
+	for i in arr.size():
+		if is_same(arr[i], target):
+			arr.remove_at(i)
+			return
+
+
+static func _ensure_co_duyen_cache(gd: GameData) -> void:
+	var gid: int = gd.get_instance_id()
+	if _cd_gd_id == gid:
+		return
+	_cd_gd_id = gid
+	_cd_trait_plain = {}
+	_cd_trait_talent = {}
+	_cd_perk_val = {}
+	var kind_set := {}
+	if gd.registry != null and gd.registry.has_file(NpcTraits.FILE):
+		var cat: Dictionary = NpcTraits.catalogue(gd)
+		var f: Dictionary = cat.file
+		for kind_name in NpcTraits.ALL_KINDS:
+			if kind_name == "talent":
+				for fam_v in Array(f.get("talent", [])):
+					if not (fam_v is Dictionary):
+						continue
+					var fam: Dictionary = fam_v as Dictionary
+					var fid: String = str(fam.get("id", ""))
+					var tiers: Array = Array(fam.get("tiers", []))
+					if fid == "" or tiers.is_empty():
+						continue
+					var vals := PackedFloat64Array()
+					vals.resize(tiers.size())
+					var any_nz: bool = false
+					for ti in tiers.size():
+						var td: Dictionary = tiers[ti]
+						var s_val: float = 0.0
+						var t_adds: Dictionary = Dictionary(td.get("talent", {}))
+						if t_adds.has("co_duyen_pct"):
+							s_val += float(t_adds["co_duyen_pct"])
+						for row in Array(td.get("rows", [])):
+							if row is Dictionary and str((row as Dictionary).get("stat", "")) == "co_duyen_pct" and Array((row as Dictionary).get("scope", [])).is_empty():
+								s_val += float((row as Dictionary).get("value", 0.0))
+						vals[ti] = s_val
+						if not is_zero_approx(s_val):
+							any_nz = true
+					if any_nz:
+						_cd_trait_talent[fid] = vals
+				continue
+			var nt_key: String = "calling" if kind_name == "callings" else str(kind_name)
+			for t_v in Array(f.get(kind_name, [])):
+				if not (t_v is Dictionary):
+					continue
+				var t: Dictionary = t_v as Dictionary
+				var tid: String = str(t.get("id", ""))
+				if tid == "":
+					continue
+				var sum_v: float = 0.0
+				for blk in ["boon", "cost", "rows"]:
+					if not t.has(blk):
+						continue
+					for row in Array(t[blk]):
+						if row is Dictionary and str((row as Dictionary).get("stat", "")) == "co_duyen_pct" and Array((row as Dictionary).get("scope", [])).is_empty():
+							sum_v += float((row as Dictionary).get("value", 0.0))
+				if not is_zero_approx(sum_v):
+					_cd_trait_plain[tid] = sum_v
+					kind_set[nt_key] = true
+	var pk_arr := PackedStringArray()
+	for k in kind_set:
+		pk_arr.append(str(k))
+	_cd_plain_nt_keys = pk_arr
+	if gd.registry != null and gd.registry.has_file("character_edges"):
+		for pdef_v in ProgressionEdges.perks(gd):
+			if not (pdef_v is Dictionary):
+				continue
+			var pdef: Dictionary = pdef_v as Dictionary
+			var pid_k: String = str(pdef.get("id", ""))
+			if pid_k == "":
+				continue
+			var psum: float = 0.0
+			for fx in Array(pdef.get("effects", [])):
+				if fx is Dictionary and str((fx as Dictionary).get("stat", "")) == "co_duyen_pct":
+					psum += float((fx as Dictionary).get("value", 0.0))
+			if not is_zero_approx(psum):
+				_cd_perk_val[pid_k] = psum
+
+
 ## Allocation-free lightweight sum of an NPC's [code]co_duyen_pct[/code] from [NpcTraits]
-## and held [ProgressionEdges] perks (0 [StatSheet] allocations; ADR-0014, progression-edges.md Rule 7).
+## and held [ProgressionEdges] perks (0 [StatSheet] / [method NpcTraits.stat_rows] allocations; ADR-0014, progression-edges.md Rule 7).
 static func npc_co_duyen_pct(gd: GameData, npc_rec: Dictionary) -> float:
 	if gd == null or npc_rec.is_empty():
 		return 0.0
+	_ensure_co_duyen_cache(gd)
 	var total: float = 0.0
-	for row in NpcTraits.stat_rows(gd, npc_rec):
-		if str(row.get("stat", "")) == "co_duyen_pct" and Array(row.get("scope", [])).is_empty():
-			total += float(row.get("value", 0.0))
-	for pid in Array(npc_rec.get("perks", [])):
-		var pdef: Dictionary = ProgressionEdges.perk(gd, str(pid))
-		for fx in Array(pdef.get("effects", [])):
-			if fx is Dictionary and str((fx as Dictionary).get("stat", "")) == "co_duyen_pct":
-				total += float((fx as Dictionary).get("value", 0.0))
+	var nt_v: Variant = npc_rec.get("npc_traits", null)
+	if nt_v is Dictionary and not (nt_v as Dictionary).is_empty():
+		var nt: Dictionary = nt_v as Dictionary
+		if not _cd_plain_nt_keys.is_empty():
+			for nt_key in _cd_plain_nt_keys:
+				if not nt.has(nt_key):
+					continue
+				var slot_v: Variant = nt[nt_key]
+				if slot_v is String:
+					if not (slot_v as String).is_empty():
+						total += float(_cd_trait_plain.get(slot_v as String, 0.0))
+				elif slot_v is Dictionary:
+					var cid: String = str((slot_v as Dictionary).get("id", ""))
+					if cid != "":
+						total += float(_cd_trait_plain.get(cid, 0.0))
+				elif slot_v is Array:
+					for item in (slot_v as Array):
+						var iid: String = str((item as Dictionary).get("id", "")) if item is Dictionary else str(item)
+						if iid != "":
+							total += float(_cd_trait_plain.get(iid, 0.0))
+		if not _cd_trait_talent.is_empty() and nt.has("talent"):
+			var tal_v: Variant = nt["talent"]
+			if tal_v is Array:
+				for entry in (tal_v as Array):
+					if not (entry is Dictionary):
+						continue
+					var tid: String = str((entry as Dictionary).get("id", ""))
+					var vals_v: Variant = _cd_trait_talent.get(tid, null)
+					if vals_v is PackedFloat64Array:
+						var vals: PackedFloat64Array = vals_v as PackedFloat64Array
+						var idx: int = clampi(int((entry as Dictionary).get("tier", 1)), 1, vals.size()) - 1
+						total += vals[idx]
+	if not _cd_perk_val.is_empty() and npc_rec.has("perks"):
+		var perks_v: Variant = npc_rec["perks"]
+		if perks_v is Array:
+			for pid in (perks_v as Array):
+				total += float(_cd_perk_val.get(str(pid), 0.0))
 	return total
 
 
-func _run_single_npc_event(npc_rec: Dictionary, pool_templates: Array, year: int, season: int, abs_season: int, game_seed: int, player_id: String, r_pick_opt: RandomNumberGenerator = null, met_set_opt: Variant = null) -> Dictionary:
-	var pid: String = str(npc_rec.id)
-	var place_id: String = str(npc_rec.get("location_id", ""))
+func _run_single_npc_event(
+	npc_rec: Dictionary,
+	pool_templates: Array,
+	year: int,
+	season: int,
+	abs_season: int,
+	game_seed: int,
+	player_id: String,
+	r_pick_opt: RandomNumberGenerator = null,
+	met_set_opt: Variant = null,
+	pacing_ctx: Dictionary = {},
+	h_pick_pref: int = -1,
+	pick_suf_bytes: PackedByteArray = PackedByteArray(),
+	known_use_bucket: bool = false,
+	w_unit_opt: float = -1.0,
+	kv_base_opt: float = -1.0,
+	kv_per_pt_opt: float = 0.0
+) -> Dictionary:
+	var pid: String = str(npc_rec["id"])
+	var loc_v: Variant = npc_rec.get("location_id")
+	var place_id: String = loc_v as String if loc_v is String else ("" if loc_v == null else str(loc_v))
 	var place: Dictionary = _db.get_record("places", place_id) if place_id != "" else {}
-	var sect_id: String = str(npc_rec.get("sect_id", ""))
+	var sec_v: Variant = npc_rec.get("sect_id")
+	var sect_id: String = sec_v as String if sec_v is String else ("" if sec_v == null else str(sec_v))
 	var sect: Dictionary = _db.get_record("sects", sect_id) if sect_id != "" else {}
 	var realm_idx: int = int(npc_rec.get("realm_index", 0))
-	var rb: Dictionary = _gd.realm_budget(realm_idx).duplicate()
-	var kv: float = float(Dictionary(npc_rec.get("thien_phu", {})).get("khi_van", 50.0))
-	var c_kv: float = _EventBudget.fortune_multiplier(_gd, kv)
-	rb["ceiling"] = c_kv
-	rb["linh_thach_max"] = int(float(rb.get("linh_thach_max", 80)) * c_kv)
-	rb["tu_vi_max"] = int(float(rb.get("tu_vi_pct_max", 0.5)) * c_kv * 100.0)
-	_db.sync_purse(pid)
-	var ctx := {
-		"year": year,
-		"season": season,
-		"now_season": abs_season,
-		"language": "vi",
-		"edge": false,
-		"co_duyen_left": 0,
-		"co_duyen_pct": npc_co_duyen_pct(_gd, npc_rec),
-		"player": {
-			"id": pid,
-			"name": str(npc_rec.get("name", pid)),
-			"realm": _gd.realm_label(realm_idx, int(npc_rec.get("stage", 0))),
-			"realm_index": realm_idx,
-			"at_bottleneck": false,
-			"tam_ma": float(npc_rec.get("tam_ma", 0.0)),
-			"linh_thach": float(npc_rec.get("linh_thach", 0.0)),
-		},
-		"place": {
-			"id": place_id,
-			"name": str(place.get("name", "")),
-			"type": str(place.get("type", "")),
-			"danger": int(place.get("danger", 1)),
-			"region": str(_db.get_record("regions", str(place.get("region_id", ""))).get("name", "")),
-		},
-		"sect": {
-			"id": sect_id,
-			"name": str(sect.get("name", "")),
-			"alignment": str(sect.get("alignment", "")),
-		},
-		"budget": rb,
-	}
-	var env: Dictionary = _templates.env_from_ctx(ctx)
-	var ptype: String = str(ctx.place.type)
-	var pkind: String = _EventConditions.place_kind_of(env.place, _gd)
-	var weighted: Array = []
-	for t in pool_templates:
-		if not _EventStore.can_fire_pacing(_db, _gd, t, pid, abs_season, false):
-			continue
-		var w: float = _templates.eligible_weight(t, ctx, env, ptype, pkind)
-		if w > 0.0:
-			weighted.append({"rec": t, "weight": w})
-	if weighted.is_empty():
+	var pt_v: Variant = place.get("type")
+	var ptype: String = pt_v as String if pt_v is String else ("" if pt_v == null else str(pt_v))
+	var pk_v: Variant = place.get("kind")
+	var pkind: String = pk_v as String if (pk_v is String and not (pk_v as String).is_empty()) else _EventConditions.place_kind_of(place, _gd)
+	var use_bucket: bool = true if known_use_bucket else is_same(pool_templates, _templates.npc_capable_templates())
+	var cand_meta: Array = []
+	var need_cd_pct: bool = true
+	var needs_env: bool = true
+	if use_bucket:
+		var bpack: Dictionary = _templates.npc_capable_bucket_meta(pkind, ptype, sect_id != "", realm_idx, known_use_bucket)
+		cand_meta = bpack["items"] as Array
+		if cand_meta.is_empty():
+			return {"ok": false}
+		need_cd_pct = bool(bpack["has_co_duyen"])
+		needs_env = bool(bpack["needs_env"])
+	elif pool_templates.is_empty():
 		return {"ok": false}
+	if _db._any_purse_dirty:
+		_db.sync_purse(pid)
+	var cd_pct: float = npc_co_duyen_pct(_gd, npc_rec) if need_cd_pct else 0.0
+
+	var env: Dictionary = {}
+	if needs_env:
+		var biome_v: String = str(place.get("biome", ""))
+		if biome_v == "" and place.has("qi") and place.qi is Dictionary:
+			biome_v = str((place.qi as Dictionary).get("part_biome", ""))
+		env = _npc_env_scratch
+		if env.is_empty():
+			env = {
+				"root": npc_rec,
+				"other": {},
+				"place": place,
+				"sect": sect,
+				"story": {},
+				"now_season": abs_season,
+				"year": year,
+				"season": season,
+				"edge": false,
+				"co_duyen_left": 0,
+				"co_duyen_pct": cd_pct,
+				"biome": biome_v,
+				"travel_mode": "",
+				"extra": {
+					"at_bottleneck": false,
+					"talisman_used": bool(npc_rec.get("talisman_used", false)),
+					"has_insight": bool(npc_rec.get("has_insight", false)),
+				},
+			}
+			_npc_env_scratch = env
+		else:
+			env["root"] = npc_rec
+			env["other"] = {}
+			env["place"] = place
+			env["sect"] = sect
+			env["now_season"] = abs_season
+			env["year"] = year
+			env["season"] = season
+			env["co_duyen_pct"] = cd_pct
+			env["biome"] = biome_v
+			var env_ex: Dictionary = env["extra"]
+			env_ex["talisman_used"] = bool(npc_rec.get("talisman_used", false))
+			env_ex["has_insight"] = bool(npc_rec.get("has_insight", false))
+
+	var has_pctx: bool = not pacing_ctx.is_empty()
+	var p_fw: Dictionary = pacing_ctx["fired_world"] as Dictionary if has_pctx else {}
+	var p_fl: Dictionary = pacing_ctx["fired_life"] as Dictionary if has_pctx else {}
+	var p_lf: Dictionary = pacing_ctx["last_fired"] as Dictionary if has_pctx else {}
+	var pid_pipe: String = pid + "|"
+
+	var w_metas: Array = []
+	var w_vals: Array = []
+	var weighted: Array = []
+	if use_bucket:
+		var w_unit: float = w_unit_opt
+		if w_unit < 0.0:
+			var wb: Vector2 = _EventConditions.weight_bounds(_gd)
+			w_unit = clampf(1.0, wb.x, wb.y)
+		var npc_tm: float = -1.0
+		for m_v in cand_meta:
+			var m: Dictionary = m_v as Dictionary
+			var t: Dictionary = m.rec as Dictionary
+			if has_pctx:
+				var tid_m: String = m.id as String
+				if tid_m != "":
+					if bool(m.once_world) and bool(p_fw.get(tid_m, false)):
+						continue
+					var need_l: bool = bool(m.once_life)
+					var cd_m: int = int(m.cd)
+					if need_l or cd_m > 0:
+						var rk_m: String = pid_pipe + tid_m
+						if need_l and bool(p_fl.get(rk_m, false)):
+							continue
+						if cd_m > 0:
+							var lf_v: Variant = p_lf.get(rk_m)
+							if lf_v != null and (abs_season - int(lf_v)) < cd_m:
+								continue
+			else:
+				if not _EventStore.can_fire_pacing(_db, _gd, t, pid, abs_season, false, pacing_ctx):
+					continue
+			var req_tm: float = float(m.req_tam_ma)
+			if req_tm >= 0.0:
+				if npc_tm < 0.0:
+					npc_tm = float(npc_rec.get("tam_ma", 0.0))
+				if req_tm > npc_tm:
+					continue
+			var ck_i: int = int(m.cond_kind)
+			if ck_i == 1:
+				if _EventConditions.has_cast_field(npc_rec, "wants", _gd) != bool(m.cond_want):
+					continue
+			elif ck_i == 2:
+				if _EventConditions.has_cast_field(npc_rec, "secret", _gd) != bool(m.cond_want):
+					continue
+			elif ck_i == 3:
+				if not _EventConditions.evaluate(m.cond as Dictionary, env, _gd, _db):
+					continue
+			var w: float
+			if not bool(m.has_wmods) and not bool(m.is_co_duyen):
+				var wb_v: float = float(m.w_base)
+				w = (wb_v * w_unit) if wb_v > 0.0 else 0.0
+			else:
+				w = _EventConditions.effective_weight(t, env, _gd, _db)
+			if w > 0.0:
+				w_metas.append(m)
+				w_vals.append(w)
+		if w_metas.is_empty():
+			return {"ok": false}
+	else:
+		var tmp_ctx := {
+			"year": year,
+			"season": season,
+			"now_season": abs_season,
+			"edge": false,
+			"co_duyen_left": 0,
+			"co_duyen_pct": cd_pct,
+			"player": {"id": pid, "realm_index": realm_idx, "at_bottleneck": false, "tam_ma": float(npc_rec.get("tam_ma", 0.0))},
+			"place": {"id": place_id, "type": ptype},
+			"sect": {"id": sect_id},
+		}
+		for t in pool_templates:
+			if not _EventStore.can_fire_pacing(_db, _gd, t, pid, abs_season, false, pacing_ctx):
+				continue
+			var w2: float = _templates.eligible_weight(t, tmp_ctx, env, ptype, pkind)
+			if w2 > 0.0:
+				weighted.append({"rec": t, "weight": w2})
+		if weighted.is_empty():
+			return {"ok": false}
+
+	var rb: Dictionary
+	if _npc_rb_scratch.has(realm_idx):
+		rb = _npc_rb_scratch[realm_idx]
+	else:
+		var base_rb: Dictionary = _gd.realm_budget(realm_idx)
+		rb = base_rb.duplicate()
+		_npc_rb_scratch[realm_idx] = rb
+		_npc_rb_base_lt[realm_idx] = float(base_rb.get("linh_thach_max", 80))
+		_npc_rb_base_tv[realm_idx] = float(base_rb.get("tu_vi_pct_max", 0.5)) * 100.0
+	var tp_v: Variant = npc_rec.get("thien_phu", null)
+	var kv: float = float((tp_v as Dictionary).get("khi_van", 50.0)) if tp_v is Dictionary else 50.0
+	var c_kv: float = (kv_base_opt + kv_per_pt_opt * kv) if kv_base_opt >= 0.0 else _EventBudget.fortune_multiplier(_gd, kv)
+	rb["ceiling"] = c_kv
+	rb["linh_thach_max"] = int(float(_npc_rb_base_lt[realm_idx]) * c_kv)
+	rb["tu_vi_max"] = int(float(_npc_rb_base_tv[realm_idx]) * c_kv)
+	var ctx: Dictionary = _npc_ctx_scratch
+	if ctx.is_empty():
+		ctx = {
+			"year": year,
+			"season": season,
+			"now_season": abs_season,
+			"language": "vi",
+			"edge": false,
+			"co_duyen_left": 0,
+			"co_duyen_pct": cd_pct,
+			"player": {
+				"id": pid,
+				"name": str(npc_rec.get("name", pid)),
+				"realm_index": realm_idx,
+				"stage": int(npc_rec.get("stage", 0)),
+				"at_bottleneck": false,
+				"tam_ma": float(npc_rec.get("tam_ma", 0.0)),
+				"linh_thach": float(npc_rec.get("linh_thach", 0.0)),
+			},
+			"place": {
+				"id": place_id,
+				"name": str(place.get("name", "")),
+				"type": ptype,
+				"danger": int(place.get("danger", 1)),
+				"region_id": str(place.get("region_id", "")),
+			},
+			"sect": {
+				"id": sect_id,
+				"name": str(sect.get("name", "")),
+				"alignment": str(sect.get("alignment", "")),
+			},
+			"budget": rb,
+		}
+		_npc_ctx_scratch = ctx
+	else:
+		ctx["year"] = year
+		ctx["season"] = season
+		ctx["now_season"] = abs_season
+		ctx["co_duyen_pct"] = cd_pct
+		ctx["budget"] = rb
+		var c_pl: Dictionary = ctx["player"]
+		c_pl["id"] = pid
+		c_pl["name"] = str(npc_rec.get("name", pid))
+		c_pl["realm_index"] = realm_idx
+		c_pl["stage"] = int(npc_rec.get("stage", 0))
+		c_pl["tam_ma"] = float(npc_rec.get("tam_ma", 0.0))
+		c_pl["linh_thach"] = float(npc_rec.get("linh_thach", 0.0))
+		var c_loc: Dictionary = ctx["place"]
+		c_loc["id"] = place_id
+		c_loc["name"] = str(place.get("name", ""))
+		c_loc["type"] = ptype
+		c_loc["danger"] = int(place.get("danger", 1))
+		c_loc["region_id"] = str(place.get("region_id", ""))
+		var c_sec: Dictionary = ctx["sect"]
+		c_sec["id"] = sect_id
+		c_sec["name"] = str(sect.get("name", ""))
+		c_sec["alignment"] = str(sect.get("alignment", ""))
 	var r_pick: RandomNumberGenerator = r_pick_opt if r_pick_opt != null else RandomNumberGenerator.new()
-	r_pick.seed = RngUtils.stable_hash("npc_pick:%d:%s:%d" % [game_seed, pid, abs_season])
-	var raw_ev: Dictionary = _pick_and_fill_from_pool([], ctx, env, r_pick, "", weighted)
+	if h_pick_pref >= 0 and not pick_suf_bytes.is_empty():
+		r_pick.seed = RngUtils.stable_hash_bytes(RngUtils.stable_hash_continue(h_pick_pref, pid), pick_suf_bytes)
+	else:
+		r_pick.seed = RngUtils.stable_hash("npc_pick:%d:%s:%d" % [game_seed, pid, abs_season])
+
+	var raw_ev: Dictionary = {}
+	if use_bucket:
+		var tries: int = mini(maxi(w_metas.size(), 1), 16)
+		for _i in tries:
+			if w_metas.is_empty():
+				break
+			var wi: int = RngUtils.weighted_index(r_pick, w_vals)
+			if wi < 0:
+				break
+			var em: Dictionary = w_metas[wi] as Dictionary
+			var npc_id: String = "" if bool(em.npc_none) else _templates._bind_npc(em.npc_spec as Dictionary, ctx, r_pick, "")
+			if npc_id == "!":
+				w_metas.remove_at(wi)
+				w_vals.remove_at(wi)
+				continue
+			var swapped_other: bool = false
+			if needs_env and npc_id != "":
+				env["other"] = _db.get_record("people", npc_id)
+				swapped_other = true
+			var filled: Dictionary = _templates.fill_template(em.rec as Dictionary, ctx, npc_id, r_pick, {}, {}, env, true)
+			if swapped_other:
+				env["other"] = {}
+			if filled.is_empty():
+				w_metas.remove_at(wi)
+				w_vals.remove_at(wi)
+				continue
+			raw_ev = filled
+			break
+	else:
+		raw_ev = _pick_and_fill_from_pool([], ctx, env, r_pick, "", weighted, true)
 	if raw_ev.is_empty():
 		return {"ok": false}
-	var norm: Dictionary = _validator.normalize(raw_ev, ctx, r_pick, str(raw_ev.source), {"env": env, "npc_mode": true})
+	var norm_opts: Dictionary = {"env": env, "npc_mode": true} if needs_env else _NPC_NORM_OPTS_NO_ENV
+	var norm: Dictionary = _validator.normalize(raw_ev, ctx, r_pick, str(raw_ev.source), norm_opts)
 	if not bool(norm.ok):
 		return {"ok": false}
 	var ev: Dictionary = norm.event
-	_EventStore.mark_fired(_db, str(ev.get("template_id", "")), pid, abs_season, bool(ev.get("once_per_life", false)), bool(ev.get("once_per_world", false)))
+	if has_pctx:
+		var ev_tid: String = str(ev.get("template_id", ""))
+		if ev_tid != "":
+			var rk_f: String = pid_pipe + ev_tid
+			p_lf[rk_f] = abs_season
+			if bool(ev.get("once_per_life", false)):
+				p_fl[rk_f] = true
+			if bool(ev.get("once_per_world", false)):
+				p_fw[ev_tid] = true
+	else:
+		_EventStore.mark_fired(_db, str(ev.get("template_id", "")), pid, abs_season, bool(ev.get("once_per_life", false)), bool(ev.get("once_per_world", false)), pacing_ctx)
 	return _resolver.resolve_npc(npc_rec, ev, year, season, game_seed, ratings, player_id, met_set_opt)
 
 
@@ -1082,10 +1764,9 @@ func _resolve_story_scopes(st_def: Dictionary, overrides: Dictionary, root_rec: 
 		match mode:
 			"cast_key":
 				var ck: String = str(sd.get("key", ""))
-				for p in _db.all("people"):
-					if str(p.get("cast_key", "")) == ck:
-						out[str(sk)] = str(p.id)
-						break
+				var cp: Dictionary = _EventConditions._person_by_cast_key(_db, ck)
+				if not cp.is_empty():
+					out[str(sk)] = str(cp.id)
 			"named_key":
 				var skey: String = str(sd.get("key", ""))
 				for s in _db.all("sects"):

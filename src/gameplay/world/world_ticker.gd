@@ -29,10 +29,209 @@ var profile_us: Variant = null
 var trace_steps: Variant = null
 ## Number of old non-news events pruned during the most recent Spring S11 pass.
 var last_pruned_events: int = 0
+## Number of dead strangers compacted to minimal stubs during the most recent Spring S11 pass.
+var last_compacted_people: int = 0
+## Optional Rule 19 exemption list mirroring GameSession.past_ties (each entry: person id String or Dictionary).
+var past_ties: Array = []
+## Optional Rule 19 exemption set of protected person ids (e.g. Codex prior player lives / last_death).
+var protected_person_ids: Dictionary = {}
 ## Cached player id and known-person set for the active tick (cleared after tick).
 var _tick_player_id: String = ""
 var _tick_met_set: Dictionary = {}
+## Per-instance geography/sect SoA lookup cache keyed on (db_id, places, sects, regions) — zero WeakRef leaks.
+var _geo_db_id: int = -1
+var _geo_n_places: int = -1
+var _geo_n_sects: int = -1
+var _geo_n_regions: int = -1
+var _geo_place_region: Dictionary = {}
+var _geo_sect_ids := PackedStringArray()
+var _geo_sid_to_idx: Dictionary = {}
+var _geo_reg_ids := PackedStringArray()
+var _geo_rid_to_idx: Dictionary = {}
+var _geo_place_ridx: Dictionary = {}
+const _EMPTY_DICT := {}
+## Cached per-GameData lookup tables for S2_people (lifespans, ladder, perks, progression edges).
+var _lut_gd_id: int = -1
+var _realm_lifespans := PackedFloat64Array()
+var _beast_lifespans := PackedFloat64Array()
+var _realm_max_stages := PackedInt32Array()
+var _realm_names := PackedStringArray()
+var _stage_first_lv := PackedInt32Array()
+var _perk_life_pct: Dictionary = {}
+var _perk_valid: Dictionary = {}
+var _cap_p_step_add: Dictionary = {}
+var _waning_touches_slots: bool = false
+var _pe_gate_lo := PackedFloat64Array()
+var _pe_gate_hi := PackedFloat64Array()
+var _pe_gate_pow := PackedFloat64Array()
+var _pe_sr_from: float = 0.0
+var _pe_sr_span: float = 0.0
+var _pe_sr_w: float = 0.0
+var _pe_sr_pv: float = 0.0
+var _pe_sr_vm: float = 0.0
+var _pe_sect_rank: Dictionary = {}
+var _pe_rich_w: float = 0.0
+var _pe_bless_w: float = 0.0
+var _pe_med_step: float = 0.0
+var _in_tick: bool = false
+var _tick_active_consignors: Variant = null
 static var _settled_cache: Dictionary = {}   # db_id -> [count_places, {places, weights}]
+
+
+func _ensure_s2_luts() -> void:
+	var gid: int = _gd.get_instance_id()
+	if _lut_gd_id == gid and _gd.is_frozen():
+		return
+	var r_cnt: int = _gd.realms().size()
+	_realm_lifespans.resize(r_cnt)
+	_beast_lifespans.resize(r_cnt)
+	_realm_max_stages.resize(r_cnt)
+	_realm_names.resize(r_cnt)
+	_stage_first_lv.resize(r_cnt * 4)
+	for ri in r_cnt:
+		var rdef: Dictionary = _gd.realm(ri)
+		_realm_lifespans[ri] = float(rdef.lifespan)
+		_beast_lifespans[ri] = BeastKeeper.beast_lifespan_for(_gd, ri)
+		_realm_max_stages[ri] = _gd.stage_count(ri) - 1
+		_realm_names[ri] = str(rdef.name)
+		for st in 4:
+			_stage_first_lv[ri * 4 + st] = Ladder.stage_first_level(_gd, ri, st)
+	_perk_life_pct = {}
+	_perk_valid = {}
+	var pe_cfg: Dictionary = ProgressionEdges.config(_gd)
+	for pk in Array(pe_cfg.get("perks", [])):
+		if pk is Dictionary:
+			var pkd: Dictionary = pk as Dictionary
+			var pkid: String = str(pkd.get("id", ""))
+			if pkid != "":
+				_perk_valid[pkid] = true
+				var lpct: float = 0.0
+				for fx in Array(pkd.get("effects", [])):
+					if fx is Dictionary and str((fx as Dictionary).get("stat", "")) == "lifespan_pct":
+						lpct += float((fx as Dictionary).get("value", 0.0))
+				if lpct != 0.0:
+					_perk_life_pct[pkid] = lpct
+	var npc_cfg: Dictionary = pe_cfg.npc
+	var steps: Array = npc_cfg.gate_steps
+	_pe_gate_lo.resize(steps.size())
+	_pe_gate_hi.resize(steps.size())
+	_pe_gate_pow.resize(steps.size())
+	for i in steps.size():
+		var g: Dictionary = steps[i] as Dictionary
+		_pe_gate_lo[i] = float(g.base)
+		_pe_gate_hi[i] = float(g.max)
+		_pe_gate_pow[i] = float(g.edge_power)
+	var sr: Dictionary = npc_cfg.strong_root
+	_pe_sr_from = float(sr.purity_from)
+	_pe_sr_span = float(sr.purity_to) - _pe_sr_from
+	_pe_sr_w = float(sr.weight)
+	_pe_sr_pv = float(sr.per_variant)
+	_pe_sr_vm = float(sr.variant_max)
+	_pe_sect_rank = npc_cfg.sect_rank
+	_pe_rich_w = float(npc_cfg.rich_family.weight)
+	_pe_bless_w = float(npc_cfg.blessing.weight)
+	_pe_med_step = float(ProvinceBuildings.kind(_gd, "meditation_chamber").get("step_per_level", 0.0))
+	_cap_p_step_add = {}
+	for cap_v in Array(_gd.file("dao_do_capabilities").get("capabilities", [])):
+		if cap_v is Dictionary:
+			var cd: Dictionary = cap_v as Dictionary
+			var fx_v: Variant = cd.get("npc_effect")
+			if fx_v is Dictionary and str((fx_v as Dictionary).get("type", "")) == "p_step_add":
+				_cap_p_step_add[int(cd.get("id", 0))] = float((fx_v as Dictionary).value)
+	_waning_touches_slots = NpcTraits.trait_touches_artifact_slots(_gd, "waning_years") if _gd.registry.has_file(NpcTraits.FILE) else false
+	_lut_gd_id = gid
+
+
+func _npc_step_chance_total(p: Dictionary, realm_index: int, sid_p: String, sect_med_bonus: Dictionary) -> float:
+	var score_total: float = 0.0
+	var lc_v: Variant = p.get("linh_can")
+	if lc_v is Dictionary:
+		var lc: Dictionary = lc_v as Dictionary
+		var els_v: Variant = lc.get("elements")
+		if els_v is Dictionary and not (els_v as Dictionary).is_empty():
+			var els: Dictionary = els_v as Dictionary
+			var avg: float = 0.0
+			for e in els:
+				avg += float(els[e])
+			avg /= float(els.size())
+			if _pe_sr_span > 0.0:
+				var frac: float = clampf((avg - _pe_sr_from) / _pe_sr_span, 0.0, 1.0)
+				if frac > 0.0:
+					score_total += frac * _pe_sr_w
+			var vars_v: Variant = lc.get("variants")
+			if vars_v is Dictionary:
+				var bd: int = (vars_v as Dictionary).size()
+				if bd > 0:
+					score_total += minf(float(bd) * _pe_sr_pv, _pe_sr_vm)
+	var rank_v: Variant = p.get("sect_rank")
+	if rank_v != null:
+		var rk_s: String = rank_v if rank_v is String else str(rank_v)
+		var rw: Variant = _pe_sect_rank.get(rk_s)
+		if rw != null:
+			score_total += float(rw)
+	if p.get("background") == "rich_family":
+		score_total += _pe_rich_w
+	var pks_v: Variant = p.get("perks")
+	if pks_v is Array and not (pks_v as Array).is_empty():
+		for raw_pk in pks_v as Array:
+			var pks: String = raw_pk if raw_pk is String else str(raw_pk)
+			if _perk_valid.has(pks):
+				score_total += _pe_bless_w
+	var gi: int = clampi(realm_index, 0, _pe_gate_lo.size() - 1)
+	var lo: float = _pe_gate_lo[gi]
+	var hi: float = _pe_gate_hi[gi]
+	var total: float = lo
+	var e_clamped: float = minf(score_total, 1.0)
+	if e_clamped > 0.0:
+		total += pow(e_clamped, _pe_gate_pow[gi]) * (hi - lo)
+	var caps_v: Variant = p.get("capabilities")
+	if caps_v is Array and not (caps_v as Array).is_empty() and not _cap_p_step_add.is_empty():
+		for raw_c in caps_v as Array:
+			var cv: Variant = _cap_p_step_add.get(int(raw_c))
+			if cv != null:
+				total += float(cv)
+	if sid_p != "" and _pe_med_step != 0.0:
+		var mb: Variant = sect_med_bonus.get(sid_p)
+		if mb == null:
+			var ch: int = ProvinceBuildings.sect_hall(_db, sid_p, "meditation_chamber")
+			var mb_f: float = _pe_med_step * float(ch) if ch > 0 else 0.0
+			sect_med_bonus[sid_p] = mb_f
+			if mb_f != 0.0:
+				total += mb_f
+		else:
+			var mb_f2: float = float(mb)
+			if mb_f2 != 0.0:
+				total += mb_f2
+	return clampf(total, lo, hi)
+
+
+func _needs_auction_death_cleanup(pid_s: String) -> bool:
+	if _db.has_claim_items(pid_s):
+		return true
+	if _db.count("auctions") == 0:
+		return false
+	if not _in_tick:
+		return true
+	if _tick_active_consignors == null:
+		var cons := {}
+		for raw_auc in _db.all("auctions"):
+			if not (raw_auc is Dictionary):
+				continue
+			var auc: Dictionary = raw_auc as Dictionary
+			var st: String = str(auc.get("status", ""))
+			if st != "announced" and st != "open":
+				continue
+			var lots_v: Variant = auc.get("lots")
+			if lots_v is Array:
+				for raw_l in lots_v as Array:
+					if raw_l is Dictionary:
+						var lot: Dictionary = raw_l as Dictionary
+						if str(lot.get("status", "pending")) == "pending":
+							var cid: String = str(lot.get("consignor_id", ""))
+							if cid != "":
+								cons[cid] = true
+		_tick_active_consignors = cons
+	return (_tick_active_consignors as Dictionary).has(pid_s)
 
 
 func _init(gd: GameData, db: WorldDB, builds: BuildGenerator) -> void:
@@ -65,58 +264,59 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 		money.open_season()
 	var has_meta: bool = _db.has_record("world", "w_meta")
 	var seed_str: String = str(_db.get_record("world", "w_meta").get("seed", "")) if has_meta else ""
-	# Hoist player_id once above S2 (ADR-0014 / living-world-tick.md Rule 2).
-	var living_list: Array = _db.living_raw()
-	var player_id: String = ""
+	# Hoist player_id in O(1) via WorldDB.player_id() (ADR-0014 / living-world-tick.md Rule 2).
+	var player_id: String = _db.player_id()
 	var met_set: Dictionary = {}
-	for lp in living_list:
-		if bool(lp.get("is_player", false)):
-			player_id = str(lp.id)
-			for mid in Array(lp.get("met_list", [])):
-				met_set[str(mid)] = true
-			break
+	if player_id != "":
+		var lp: Dictionary = _db.get_record("people", player_id)
+		if not lp.is_empty():
+			var ml_v: Variant = lp.get("met_list", null)
+			if ml_v is Array:
+				for mid in ml_v as Array:
+					met_set[str(mid)] = true
 	_tick_player_id = player_id
 	_tick_met_set = met_set
+	_in_tick = true
+	_tick_active_consignors = null
 	if do_trace: trace.append("S1")
 	if do_prof:
 		prof["S1"] = Time.get_ticks_usec() - t0
 		t0 = Time.get_ticks_usec()
 
 	# --- S2: Spring lost-item decay & TalentPlace recompute, then People pass -----------------------
+	var living_list: Array = _db.living_raw()
 	if season == 0:   # Lost items left untouched long enough decay (item-database.md rule 14)
 		for item in ItemRarity.decay_lost(_gd, _db, year):
 			news.append(_log(year, season, "tick_item_decay", texts, {"item": str(item.get("name", item.id)), "place": str(item.owner_id)}))
 	var q_cache: Dictionary = {}   # Living World Tick Formulas H: each place's stacked density, once this season
+	var tp_ctx: Dictionary = {}
 	if season == 0:   # Formulas H: the talent means are recomputed in Spring, before the people step
-		TalentPlace.recompute(_gd, _db, q_cache, living_list)
+		tp_ctx = TalentPlace.season_ctx(_gd, _db, q_cache)
+		TalentPlace.recompute(_gd, _db, q_cache, living_list, tp_ctx)
 	if do_trace: trace.append("S2_spring")
 	if do_prof:
 		prof["S2_spring"] = Time.get_ticks_usec() - t0
 		t0 = Time.get_ticks_usec()
 
+	_ensure_s2_luts()
 	var cultivators: int = 0
 	var has_traits_file: bool = _gd.registry.has_file(NpcTraits.FILE)
 	var waning_share: float = float(NpcTraits.catalogue(_gd).file.get("roll_v2", {}).get("waning_share", 0.10)) if has_traits_file else 0.10
-	var realm_count: int = _gd.realms().size()
-	var realm_lifespans: Array[float] = []
-	var beast_lifespans: Array[float] = []
-	var realm_max_stages: Array[int] = []
-	var realm_names: Array[String] = []
-	for ri in realm_count:
-		var rdef: Dictionary = _gd.realm(ri)
-		realm_lifespans.append(float(rdef.lifespan))
-		beast_lifespans.append(BeastKeeper.beast_lifespan_for(_gd, ri))
-		realm_max_stages.append(_gd.stage_count(ri) - 1)
-		realm_names.append(str(rdef.name))
+	var realm_count: int = _realm_lifespans.size()
+	var realm_lifespans: PackedFloat64Array = _realm_lifespans
+	var beast_lifespans: PackedFloat64Array = _beast_lifespans
+	var realm_max_stages: PackedInt32Array = _realm_max_stages
+	var realm_names: PackedStringArray = _realm_names
+	var stage_first_lv: PackedInt32Array = _stage_first_lv
+	var perk_life_pct: Dictionary = _perk_life_pct
+	var has_perk_life: bool = not perk_life_pct.is_empty()
+	var waning_touches_slots: bool = _waning_touches_slots
 	var fated_bt_p: float = float(ProgressionEdges.config(_gd).npc.fated_breakthrough_per_season)
-	var tp_ctx: Dictionary = TalentPlace.season_ctx(_gd, _db, q_cache)
+	var update_power: bool = ratings == null or not ratings.enabled()
+	if tp_ctx.is_empty():
+		tp_ctx = TalentPlace.season_ctx(_gd, _db, q_cache)
 	if not bool(tp_ctx.has_means):
-		var m_rec: Dictionary = TalentPlace.recompute(_gd, _db, tp_ctx.q_cache, living_list)
-		tp_ctx["has_means"] = true
-		tp_ctx["mean_raw"] = float(m_rec.mean_raw)
-		tp_ctx["inv_mean_raw"] = 1.0 / float(m_rec.mean_raw) if float(m_rec.mean_raw) > 0.0 else 1.0
-		tp_ctx["mean_s"] = float(m_rec.mean_s)
-		tp_ctx["inv_mean_s"] = 1.0 / float(m_rec.mean_s) if float(m_rec.mean_s) > 0.0 else 1.0
+		TalentPlace.recompute(_gd, _db, tp_ctx.q_cache, living_list, tp_ctx)
 	var tp_gamma: float = float(tp_ctx.gamma)
 	var tp_mean_raw: float = float(tp_ctx.mean_raw)
 	var tp_inv_mean_raw: float = float(tp_ctx.inv_mean_raw)
@@ -128,50 +328,71 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 	var tp_r_count: int = int(tp_ctx.r_count)
 	var tp_n_cap: int = int(tp_ctx.n_cap)
 	var tp_innate_vars: Dictionary = tp_ctx.innate_vars
-	var tp_n_eff_map: Dictionary = tp_ctx.n_eff_map
+	var tp_n_eff_slots: PackedInt32Array = tp_ctx.n_eff_slots
+	var tp_n_eff_sz: int = tp_n_eff_slots.size()
+	var tp_ne_dirty: bool = false
 	var tp_q_cache: Dictionary = tp_ctx.q_cache
 	var tp_use_formula: bool = tp_gamma > 0.0 and tp_mean_raw > 0.0
-	var sect_seat_q: Dictionary = {}
-	var tp_sect_seat: Dictionary = tp_ctx.sect_seat
-	for sid_ss in tp_sect_seat:
-		var seat_pid: String = str(tp_sect_seat[sid_ss])
-		var qv: Variant = tp_q_cache.get(seat_pid)
-		var qf: float
-		if qv != null:
-			qf = float(qv)
-		else:
-			qf = 1.0
-			if seat_pid != "" and _db.has_record("places", seat_pid):
-				var spl: Dictionary = _db.get_record("places", seat_pid)
-				var d4: float = float(spl.get("density", 1.0))
-				var qi_v: Variant = spl.get("qi", null)
-				qf = float(LandQi.stacked_density(_gd, null, qi_v as Dictionary, d4, 0.0).total) if (qi_v is Dictionary and not (qi_v as Dictionary).is_empty()) else d4
-			tp_q_cache[seat_pid] = qf
-		sect_seat_q[sid_ss] = maxf(qf, 0.1)
+	var sect_seat_q: Dictionary
+	if tp_ctx.has("sect_seat_q"):
+		sect_seat_q = tp_ctx.sect_seat_q as Dictionary
+	else:
+		sect_seat_q = {}
+		var tp_sect_seat: Dictionary = tp_ctx.sect_seat
+		for sid_ss in tp_sect_seat:
+			var seat_pid: String = str(tp_sect_seat[sid_ss])
+			var qv: Variant = tp_q_cache.get(seat_pid)
+			var qf: float
+			if qv != null:
+				qf = float(qv)
+			else:
+				qf = 1.0
+				if seat_pid != "" and _db.has_record("places", seat_pid):
+					var spl: Dictionary = _db.get_record("places", seat_pid)
+					var d4: float = float(spl.get("density", 1.0))
+					var qi_v: Variant = spl.get("qi", null)
+					qf = float(LandQi.stacked_density(_gd, null, qi_v as Dictionary, d4, 0.0).total) if (qi_v is Dictionary and not (qi_v as Dictionary).is_empty()) else d4
+				tp_q_cache[seat_pid] = qf
+			sect_seat_q[sid_ss] = qf if qf > 0.1 else 0.1
 
-	var place_region: Dictionary = WorldEconomy.place_region_map(_db)
+	var cur_db_id: int = _db.get_instance_id()
+	var cur_n_places: int = _db.count("places")
+	var cur_n_sects: int = _db.count("sects")
+	var cur_n_regions: int = _db.count("regions")
+	if _geo_db_id != cur_db_id or _geo_n_places != cur_n_places \
+			or _geo_n_sects != cur_n_sects or _geo_n_regions != cur_n_regions:
+		_geo_place_region = WorldEconomy.place_region_map(_db)
+		_geo_sect_ids = PackedStringArray()
+		_geo_sid_to_idx = {}
+		for s_rec in _db.all("sects"):
+			var sid_k: String = str(s_rec.id)
+			_geo_sid_to_idx[sid_k] = _geo_sect_ids.size()
+			_geo_sect_ids.append(sid_k)
+		_geo_reg_ids = PackedStringArray()
+		_geo_rid_to_idx = {}
+		for r_rec in _db.all("regions"):
+			var rid_k: String = str(r_rec.id)
+			_geo_rid_to_idx[rid_k] = _geo_reg_ids.size()
+			_geo_reg_ids.append(rid_k)
+		_geo_place_ridx = {}
+		for pl_k in _geo_place_region:
+			_geo_place_ridx[pl_k] = int(_geo_rid_to_idx.get(_geo_place_region[pl_k], -1))
+		_geo_db_id = cur_db_id
+		_geo_n_places = cur_n_places
+		_geo_n_sects = cur_n_sects
+		_geo_n_regions = cur_n_regions
+	var place_region: Dictionary = _geo_place_region
+	var soa_sect_ids: PackedStringArray = _geo_sect_ids
+	var soa_sid_to_idx: Dictionary = _geo_sid_to_idx
+	var soa_reg_ids: PackedStringArray = _geo_reg_ids
+	var soa_rid_to_idx: Dictionary = _geo_rid_to_idx
+	var place_ridx: Dictionary = _geo_place_ridx
 	var heads_by_region: Dictionary = {}
 	var nonplayer_heads_by_region: Dictionary = {}
 	var region_pop_count: Dictionary = {}
 	var sect_realm_counts: Dictionary = {}
-	# Pre-map sect_id -> int and region_id -> int for zero-overhead flat counters and SoA handoff to S7
-	var soa_sect_ids := PackedStringArray()
-	var soa_sid_to_idx: Dictionary = {}
-	for s_rec in _db.all("sects"):
-		var sid_k: String = str(s_rec.id)
-		soa_sid_to_idx[sid_k] = soa_sect_ids.size()
-		soa_sect_ids.append(sid_k)
-	var soa_reg_ids := PackedStringArray()
-	var soa_rid_to_idx: Dictionary = {}
-	for r_rec in _db.all("regions"):
-		var rid_k: String = str(r_rec.id)
-		soa_rid_to_idx[rid_k] = soa_reg_ids.size()
-		soa_reg_ids.append(rid_k)
 	var n_regs: int = soa_reg_ids.size()
 	var n_sects: int = soa_sect_ids.size()
-	var place_ridx: Dictionary = {}
-	for pl_k in place_region:
-		place_ridx[pl_k] = int(soa_rid_to_idx.get(place_region[pl_k], -1))
 	var reg_heads_flat := PackedInt32Array()
 	var reg_np_heads_flat := PackedInt32Array()
 	var reg_pop_flat := PackedInt32Array()
@@ -201,17 +422,33 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 	var soa_n: int = 0
 	var soa_loose_recs: Array = []
 	var s6_npc_beasts: Array = []
+	var fam_cfg_s2: Dictionary = Families.cfg(_gd)
+	var fam_share_s2: float = float(fam_cfg_s2.get("birth_share", 0.0))
+	var fam_min_age_s2: float = 16.0 + float(fam_cfg_s2.get("parent_age_gap", 18))
+	var fam_cap_s2: int = int(fam_cfg_s2.get("children_max", 3))
+	var s4_fam_kids: Dictionary = {}
+	var s4_fam_eligible: Array = []
 	var inh_idx: Variant = null
 	var econ_recs: Array = _db._econ_recs if _db._econ_dirty else []
 	var econ_mults: PackedFloat64Array = _db._econ_mult if _db._econ_dirty else PackedFloat64Array()
 	var econ_n: int = mini(econ_recs.size(), econ_mults.size())
 	var has_econ_soa: bool = _db._econ_dirty and econ_n > 0 and econ_recs.size() == econ_mults.size()
 	var econ_i: int = 0
-	for p in living_list:
-		if not bool(p.get("alive", false)):
+	var sect_seat_q_arr := PackedFloat64Array()
+	sect_seat_q_arr.resize(n_sects)
+	sect_seat_q_arr.fill(-1.0)
+	for si_q in n_sects:
+		var qv_s: Variant = sect_seat_q.get(soa_sect_ids[si_q])
+		if qv_s != null:
+			sect_seat_q_arr[si_q] = float(qv_s)
+	var sect_med_bonus := {}
+	var tree_ref_s2: DaoDoTree = _builds._tree if _builds != null else null
+	for raw_p in living_list:
+		var p: Dictionary = raw_p as Dictionary
+		if not p.get("alive", false):
 			continue
-		var is_beast: bool = bool(p.get("is_beast", false))
-		if bool(p.get("is_player", false)):
+		var is_beast: bool = p.get("is_beast", false)
+		if p.get("is_player", false):
 			if not is_beast:
 				var p_ridx: int = int(place_ridx.get(str(p.get("location_id", "")), -1))
 				if p_ridx >= 0:
@@ -225,52 +462,70 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			continue
 		var econ_mult: float = 1.0
 		if has_econ_soa and not is_beast:
-			while econ_i < econ_n and not bool((econ_recs[econ_i] as Dictionary).alive):
+			while econ_i < econ_n and not (econ_recs[econ_i] as Dictionary)["alive"]:
 				econ_i += 1
-			if econ_i < econ_n and econ_i < econ_mults.size() and is_same(econ_recs[econ_i], p):
+			if econ_i < econ_n and is_same(econ_recs[econ_i], p):
 				var em_v: float = econ_mults[econ_i]
 				econ_mult = em_v if em_v >= 0.0 else (1.0 + float(p.get("prov", 0.0))) * (1.0 + float(p.get("stone_boost", 0.0)))
 				econ_i += 1
 			else:
 				econ_mult = (1.0 + float(p.get("prov", 0.0))) * (1.0 + float(p.get("stone_boost", 0.0)))
-		var new_age: float = float(p.age) + season_years
+		var new_age: float = float(p["age"]) + season_years
 		p["age"] = new_age
 		var nt_v: Variant = p.get("npc_traits")
-		var nt: Dictionary = nt_v as Dictionary if nt_v is Dictionary else {}
-		if not nt.is_empty():
-			var gained_v: Variant = nt.get("gained", null)
-			var has_gained: bool = gained_v is Array and not (gained_v as Array).is_empty()
-			var cop: Variant = nt.get("coping", null)
-			var has_coping: bool = (cop is Dictionary and not (cop as Dictionary).is_empty()) or (cop is String and str(cop) != "")
-			if has_gained or has_coping:   # NPC Traits rules 12 & F6b: gained and coping traits fade
+		var has_nt: bool = nt_v is Dictionary and not (nt_v as Dictionary).is_empty()
+		var nt: Dictionary = nt_v as Dictionary if has_nt else _EMPTY_DICT
+		if has_nt:
+			var need_fade: bool = false
+			var gained_v: Variant = nt.get("gained")
+			if gained_v is Array and not (gained_v as Array).is_empty():
+				for ge in gained_v as Array:
+					if int((ge as Dictionary).get("expires", 0)) <= abs_season:
+						need_fade = true
+						break
+			if not need_fade:
+				var cop: Variant = nt.get("coping")
+				if cop is Dictionary and not (cop as Dictionary).is_empty():
+					var cd: Dictionary = cop as Dictionary
+					if not cd.get("hardened", false) and cd.has("expires") and int(cd["expires"]) <= abs_season:
+						need_fade = true
+			if need_fade:   # NPC Traits rules 12 & F6b: gained and coping traits fade
 				NpcTraits.fade(p, abs_season, _gd, _db)
-		var realm_index: int = int(p.realm_index)
+		var pid_v: Variant = p["id"]
+		var pid_s: String = pid_v if pid_v is String else str(pid_v)
+		var realm_index: int = int(p["realm_index"])
 		var stage: int = int(p.get("stage", 0))
 		var base_life: float = beast_lifespans[realm_index] if is_beast else realm_lifespans[realm_index]
-		var lb: float = float(p.get("lifespan_bonus", 0.0))
-		var lifespan: float = base_life if lb == 0.0 else (base_life + CultivationRules.lifespan_bonus_curved(_gd, realm_index, lb))
-		if not is_beast:
-			var life_pct: float = ProgressionEdges.npc_perk_lifespan_pct(p, _gd)
-			if life_pct != 0.0:
-				lifespan *= maxf(0.0, 1.0 + life_pct / 100.0)
+		var lb_v: Variant = p.get("lifespan_bonus")
+		var lifespan: float = base_life if (lb_v == null or float(lb_v) == 0.0) else (base_life + CultivationRules.lifespan_bonus_curved(_gd, realm_index, float(lb_v)))
+		if has_perk_life and not is_beast:
+			var pk_v: Variant = p.get("perks")
+			if pk_v is Array and not (pk_v as Array).is_empty():
+				var life_pct: float = 0.0
+				for raw_pk in pk_v as Array:
+					var lpv: Variant = perk_life_pct.get(raw_pk)
+					if lpv != null:
+						life_pct += float(lpv)
+				if life_pct != 0.0:
+					lifespan *= maxf(0.0, 1.0 + life_pct / 100.0)
 		if new_age >= lifespan:
 			if inh_idx == null:
-				inh_idx = Inheritance.season_index(living_list)
+				inh_idx = _db.inheritance_index(living_list)
 			news.append_array(old_age_death(p, year, season, living_list, inh_idx, money))
 			continue
 		if not is_beast and has_traits_file:
 			var should_wane: bool = (lifespan - new_age) <= waning_share * lifespan + 1e-6
-			var raw_h: Variant = nt.get("health", null)
+			var raw_h: Variant = nt.get("health")
 			var has_waning: bool = false
 			if raw_h is Array:
 				if not (raw_h as Array).is_empty():
 					has_waning = (raw_h as Array).has("waning_years")
 			elif raw_h is String:
-				has_waning = str(raw_h) == "waning_years"
+				has_waning = (raw_h as String) == "waning_years"
 			if should_wane != has_waning:
-				if NpcTraits.update_waning(_gd, p, new_age, lifespan) and realm_index >= 2 and str(p.get("natal_item_id", "")) != "" and NpcTraits.trait_touches_artifact_slots(_gd, "waning_years"):
-					BuildGenerator.sync_natal_pause(_db, _gd, _builds._tree if _builds != null else null, str(p.id), abs_season)
-		var beast_owner_rec: Dictionary = {}
+				if NpcTraits.update_waning(_gd, p, new_age, lifespan) and waning_touches_slots and realm_index >= 2 and str(p.get("natal_item_id", "")) != "":
+					BuildGenerator.sync_natal_pause(_db, _gd, tree_ref_s2, pid_s, abs_season)
+		var beast_owner_rec: Dictionary = _EMPTY_DICT
 		if not is_beast:
 			cultivators += 1
 		else:
@@ -284,45 +539,47 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 				p["bond_years"] = 0.0
 				_db.put("people", p)
 				continue
-		var sid_p: String = str(p.get("sect_id", ""))
-		var loc_id: String = str(p.get("location_id", ""))
+		var sid_v: Variant = p.get("sect_id")
+		var sid_p: String = sid_v if sid_v is String else ("" if sid_v == null else str(sid_v))
+		var loc_v: Variant = p.get("location_id")
+		var loc_id: String = loc_v if loc_v is String else ("" if loc_v == null else str(loc_v))
+		var s_idx: int = int(soa_sid_to_idx.get(sid_p, -1)) if sid_p != "" else -1
+		var p_slot: int = int(pslot_map.get(pid_s, -1))
 		if stage < realm_max_stages[realm_index]:
 			var tie_pct: float = 0.0
 			var tr_v: Variant = p.get("tie_rows")
 			if tr_v is Array and not (tr_v as Array).is_empty():
 				for r in tr_v as Array:
-					if str(r.get("stat", "")) == "cultivation_speed_pct":
-						tie_pct += float(r.get("value", 0.0))
+					if (r as Dictionary).get("stat") == "cultivation_speed_pct":
+						tie_pct += float((r as Dictionary).get("value", 0.0))
 			var tp_mult: float = 1.0
 			if not is_beast:
 				if not tp_use_formula:
 					tp_mult = tp_inv_mean_s
 				else:
-					var pid_s: String = str(p.id)
-					var nv: Variant = tp_n_eff_map.get(pid_s)
-					var n_eff: int
-					if nv != null:
-						n_eff = int(nv)
-					else:
+					var n_eff: int = tp_n_eff_slots[p_slot] if (p_slot >= 0 and p_slot < tp_n_eff_sz) else -1
+					if n_eff < 0:
 						n_eff = 0
-						var lc_v: Variant = p.get("linh_can", null)
+						var lc_v: Variant = p.get("linh_can")
 						if lc_v is Dictionary:
-							var els_v: Variant = (lc_v as Dictionary).get("elements", null)
+							var els_v: Variant = (lc_v as Dictionary).get("elements")
 							if els_v is Dictionary:
 								n_eff = (els_v as Dictionary).size()
-							var vars_v: Variant = (lc_v as Dictionary).get("variants", null)
+							var vars_v: Variant = (lc_v as Dictionary).get("variants")
 							if vars_v is Dictionary and not (vars_v as Dictionary).is_empty():
 								for vv in (vars_v as Dictionary):
 									if tp_innate_vars.has(str(vv)):
 										n_eff += 1
 						if n_eff > tp_n_cap:
 							n_eff = tp_n_cap
-						tp_n_eff_map[pid_s] = n_eff
+						if p_slot >= 0 and p_slot < tp_n_eff_sz:
+							tp_n_eff_slots[p_slot] = n_eff
+							tp_ne_dirty = true
 					var root_f: float = tp_curve_lut[(n_eff * tp_r_count + realm_index) * 4 + clampi(stage, 0, 3)]
 					var q_clamped: float
-					var ssq: Variant = sect_seat_q.get(sid_p) if sid_p != "" else null
-					if ssq != null:
-						q_clamped = float(ssq)
+					var ssq_f: float = sect_seat_q_arr[s_idx] if s_idx >= 0 else -1.0
+					if ssq_f >= 0.0:
+						q_clamped = ssq_f
 					else:
 						var q_hit: Variant = tp_q_cache.get(loc_id)
 						var qf: float
@@ -333,7 +590,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 							if loc_id != "" and _db.has_record("places", loc_id):
 								var pl_r: Dictionary = _db.get_record("places", loc_id)
 								var d4_r: float = float(pl_r.get("density", 1.0))
-								var qi_r: Variant = pl_r.get("qi", null)
+								var qi_r: Variant = pl_r.get("qi")
 								qf = float(LandQi.stacked_density(_gd, null, qi_r as Dictionary, d4_r, 0.0).total) if (qi_r is Dictionary and not (qi_r as Dictionary).is_empty()) else d4_r
 							tp_q_cache[loc_id] = qf
 						q_clamped = qf if qf > 0.1 else 0.1
@@ -342,15 +599,15 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			var p_stage: float = minf(stage_chance * tp_mult, 1.0)
 			var em_v: float = econ_mult if (has_econ_soa and not is_beast) else ((1.0 + float(p.get("prov", 0.0))) * (1.0 + float(p.get("stone_boost", 0.0))))
 			if rng.randf() < p_stage * em_v * (1.0 + tie_pct * 0.01):
-				var prev_lv_s: int = int(p.get("level", Ladder.stage_first_level(_gd, realm_index, stage)))
 				if not p.has("level_peak"):
-					p["level_peak"] = prev_lv_s
-				p["stage"] = stage + 1
-				p["level"] = Ladder.stage_first_level(_gd, realm_index, stage + 1)
+					p["level_peak"] = int(p.get("level", stage_first_lv[realm_index * 4 + clampi(stage, 0, 3)]))
+				var next_st: int = stage + 1
+				p["stage"] = next_st
+				p["level"] = stage_first_lv[realm_index * 4 + clampi(next_st, 0, 3)]
 				if is_beast:
-					_builds.refresh_power(p.id)
+					_builds.refresh_power(pid_s)
 				else:
-					_builds.on_stage_up(str(p.id), seed_str, abs_season, ratings == null or not ratings.enabled())
+					_builds.on_stage_up(pid_s, seed_str, abs_season, update_power, NAN, p)
 		elif realm_index < realm_count - 1:
 			var max_r_allowed: int = mini(realm_count - 1, int(beast_owner_rec.get("realm_index", 0)) + 1) if is_beast else (realm_count - 1)
 			if realm_index < max_r_allowed:
@@ -363,25 +620,24 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 					if authored != null:
 						fate = {"realm": realm_index, "ok": bool(authored), "authored": true}
 					else:
-						fate = {"realm": realm_index, "ok": rng.randf() < ProgressionEdges.npc_step_chance(p, _gd, _db).total}
+						fate = {"realm": realm_index, "ok": rng.randf() < _npc_step_chance_total(p, realm_index, sid_p, sect_med_bonus)}
 					p["bt_fate"] = fate
 				if bool(fate.ok) and rng.randf() < fated_bt_p:
-					var prev_lv_bt: int = int(p.get("level", Ladder.stage_first_level(_gd, realm_index, stage)))
 					if not p.has("level_peak"):
-						p["level_peak"] = prev_lv_bt
+						p["level_peak"] = int(p.get("level", stage_first_lv[realm_index * 4 + clampi(stage, 0, 3)]))
 					realm_index += 1
 					p["realm_index"] = realm_index
-					_db.mark_hook_dirty(str(p.id))
+					_db.mark_hook_dirty(pid_s)
 					p["stage"] = 0
-					p["level"] = Ladder.stage_first_level(_gd, realm_index, 0)
+					p["level"] = stage_first_lv[realm_index * 4]
 					if is_beast:
-						_builds.refresh_power(p.id)
+						_builds.refresh_power(pid_s)
 					else:
-						_builds.on_breakthrough(str(p.id), seed_str, abs_season, ratings == null or not ratings.enabled())
-					news.append(_log(year, season, "tick_breakthrough", texts, {"a": p.id, "realm": realm_names[realm_index]}))
+						_builds.on_breakthrough(pid_s, seed_str, abs_season, update_power)
+					news.append(_log(year, season, "tick_breakthrough", texts, {"a": pid_s, "realm": realm_names[realm_index]}))
 		if is_beast:
 			s6_npc_beasts.append(p)
-		if not is_beast:
+		else:
 			var final_rl: int = clampi(realm_index, 0, 4)
 			var r_idx: int = int(place_ridx.get(loc_id, -1))
 			var r5_v: int = -1
@@ -390,7 +646,6 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 				reg_heads_flat[r5_v] += 1
 				reg_np_heads_flat[r5_v] += 1
 				reg_pop_flat[r_idx] += 1
-			var s_idx: int = int(soa_sid_to_idx.get(sid_p, -1)) if sid_p != "" else -1
 			var s5_v: int = 0
 			if s_idx >= 0:
 				var sb_i: int = s_idx * 5 + final_rl
@@ -404,8 +659,21 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			soa_reg[soa_n] = r_idx
 			soa_s5[soa_n] = s5_v
 			soa_r5[soa_n] = r5_v
-			soa_slot[soa_n] = int(pslot_map.get(p.id, -1))
+			soa_slot[soa_n] = p_slot
 			soa_n += 1
+			if fam_share_s2 > 0.0:
+				var par_v_s2: Variant = p.get("parent_id")
+				if par_v_s2 is String and not (par_v_s2 as String).is_empty():
+					var par_s2: String = par_v_s2 as String
+					var klist_s2: Variant = s4_fam_kids.get(par_s2)
+					if klist_s2 == null:
+						s4_fam_kids[par_s2] = [pid_s]
+					else:
+						(klist_s2 as Array).append(pid_s)
+				if new_age >= fam_min_age_s2 and not p.has("cast_key"):
+					s4_fam_eligible.append(p)
+	if tp_ne_dirty:
+		TalentPlace.commit_n_eff_slots(_db, tp_n_eff_slots)
 	soa_recs.resize(soa_n)
 	soa_rl.resize(soa_n)
 	soa_sect.resize(soa_n)
@@ -465,7 +733,13 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 				var dsc: Variant = sect_realm_counts.get(dsid)
 				if dsc is Array:
 					(dsc as Array)[drl] = maxi(0, int((dsc as Array)[drl]) - 1)
+		if not SectPolitics.last_founded_founders.is_empty():
+			# New sects founded during S3 mutate sect maps; clone for this tick and invalidate cached geo counts.
+			soa_sect_ids = soa_sect_ids.duplicate()
+			soa_sid_to_idx = soa_sid_to_idx.duplicate()
+			_geo_n_sects = -1
 		for fp in SectPolitics.last_founded_founders:
+			_db.note_inh_sect(fp)
 			var fsid: String = str(fp.get("sect_id", ""))
 			if fsid != "":
 				var fsi: int = int(soa_sid_to_idx.get(fsid, -1))
@@ -490,7 +764,12 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 		t0 = Time.get_ticks_usec()
 
 	# --- S4: Intake & Sect Admission ----------------------------------------------------------------
-	var s4_born: Array = _intake(rng, cultivators, place_region, heads_by_region, nonplayer_heads_by_region, region_pop_count, sect_realm_counts)
+	var prebuilt_fam: Dictionary = {}
+	if fam_share_s2 > 0.0 and not soa_has_deaths:
+		var player_has_par: bool = player_id != "" and str(_db.get_record("people", player_id).get("parent_id", "")) != ""
+		if not player_has_par:
+			prebuilt_fam = {"kids": s4_fam_kids, "eligible": s4_fam_eligible, "min_age": fam_min_age_s2, "cap": fam_cap_s2}
+	var s4_born: Array = _intake(rng, cultivators, place_region, heads_by_region, nonplayer_heads_by_region, region_pop_count, sect_realm_counts, soa_recs, prebuilt_fam)
 	for rec_b in s4_born:
 		var brl: int = clampi(int(rec_b.get("realm_index", 0)), 0, 4)
 		var brid: String = str(place_region.get(str(rec_b.get("location_id", "")), ""))
@@ -680,15 +959,17 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 		var s8_seen := {}
 		var tree_ref: DaoDoTree = _builds._tree if _builds != null else null
 		for raw_eid in s8_events:
-			var ev_rec: Dictionary = _db.get_record("events", str(raw_eid))
-			for raw_pid in Array(ev_rec.get("people", [])):
-				var spid: String = str(raw_pid)
-				if spid == "" or s8_seen.has(spid):
-					continue
-				s8_seen[spid] = true
-				var prec: Dictionary = _db.get_record("people", spid)
-				if int(prec.get("realm_index", 0)) >= 2 and str(prec.get("natal_item_id", "")) != "":
-					BuildGenerator.sync_natal_pause(_db, _gd, tree_ref, spid, abs_season)
+			var ev_rec: Dictionary = _db.get_record("events", raw_eid if raw_eid is String else str(raw_eid))
+			var ev_ppl_v: Variant = ev_rec.get("people")
+			if ev_ppl_v is Array:
+				for raw_pid in ev_ppl_v as Array:
+					var spid: String = raw_pid if raw_pid is String else str(raw_pid)
+					if spid == "" or s8_seen.has(spid):
+						continue
+					s8_seen[spid] = true
+					var prec: Dictionary = _db.get_record("people", spid)
+					if int(prec.get("realm_index", 0)) >= 2 and str(prec.get("natal_item_id", "")) != "":
+						BuildGenerator.sync_natal_pause(_db, _gd, tree_ref, spid, abs_season)
 	if do_trace: trace.append("S8_interact_events")
 	if do_prof:
 		prof["S8_interact_events"] = Time.get_ticks_usec() - t0
@@ -714,10 +995,14 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 		prof["S10_news"] = Time.get_ticks_usec() - t0
 		t0 = Time.get_ticks_usec()
 
-	# --- S11: Spring-only log pruning (ADR-0014 / living-world-tick.md Rule 19) ---------------------
+	# --- S11: Spring-only dead-stranger compaction, log pruning, and _kids_ix sweep (ADR-0014 / Rule 19) ---
 	last_pruned_events = 0
+	last_compacted_people = 0
 	if season == 0:
-		last_pruned_events = _prune_old_events(year, player_id, int(cfg.get("news_keep_years", 50)))
+		var s11_ctx := {}
+		last_compacted_people = _compact_dead_strangers(year, player_id, int(cfg.get("retain_full_years", 10)), s11_ctx)
+		last_pruned_events = _prune_old_events(year, player_id, int(cfg.get("news_keep_years", 50)), s11_ctx)
+		_db.sweep_dead_kids_index()
 	if do_trace: trace.append("S11_prune")
 	if do_prof:
 		prof["S11_prune"] = Time.get_ticks_usec() - t0
@@ -725,6 +1010,8 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 
 	_tick_player_id = ""
 	_tick_met_set = {}
+	_in_tick = false
+	_tick_active_consignors = null
 	return news
 
 
@@ -783,7 +1070,7 @@ func npc_death(p: Dictionary, year: int, season: int, cause: String, cause_key: 
 	var heir: String = ""
 	# Market Auctions (#20 Rule 10 Ch. 2C, AC-MK-13e, R3-B3): cancel pending lots across announced/open
 	# auctions, refund escrowed deposits, and sweep Claim Box items strictly BEFORE estate_at_death & settle_death.
-	if not is_beast_rec:
+	if not is_beast_rec and _needs_auction_death_cleanup(pid_s):
 		_MarketAuctions.on_person_death(_db, pid_s, null)
 	# Quests (#31, Rule 10, AC-QS-53..54): snapshot purse before settlement so orphaned quests can check estate solvency
 	_db.sync_purse(pid_s)
@@ -914,14 +1201,25 @@ func _succeed_leader(dead: Dictionary, living_list: Variant = null, inh_idx: Var
 ## from the parent's province and join the parent's sect only if they pass its outer admission test; failing births,
 ## loose-parent births, and random newcomers enter the seasonal pool and are allocated across active sects by Formulas D
 ## claims and Sects F21 admission/scoring.
-func _intake(rng: RandomNumberGenerator, cultivators: int, place_region: Dictionary = {}, heads_by_region: Dictionary = {}, nonplayer_heads_by_region: Dictionary = {}, region_pop_count: Dictionary = {}, sect_realm_counts: Dictionary = {}) -> Array:
+func _intake(rng: RandomNumberGenerator, cultivators: int, place_region: Dictionary = {}, heads_by_region: Dictionary = {}, nonplayer_heads_by_region: Dictionary = {}, region_pop_count: Dictionary = {}, sect_realm_counts: Dictionary = {}, living_opt: Array = [], prebuilt_fam: Dictionary = {}) -> Array:
 	var people: Dictionary = _gd.world_gen().people
 	var n: int = maxi(maxi(int(people.world_cultivators), int(people.world_cultivators_min)) - cultivators, 0)
 	if n <= 0:
 		return []
 	var track_counts: bool = not place_region.is_empty()
+	var skip_pow: bool = ratings != null and ratings.enabled()
 	var share: float = float(Families.cfg(_gd).get("birth_share", 0.0))
-	var idx: Dictionary = Families.index_star(_gd, _db, 16.0) if share > 0.0 else {}
+	var idx: Dictionary = {}
+	if share > 0.0:
+		if not prebuilt_fam.is_empty():
+			idx = Families.index_from_prebuilt(prebuilt_fam.kids, prebuilt_fam.eligible, float(prebuilt_fam.min_age), int(prebuilt_fam.cap))
+		else:
+			var fam_src: Array = living_opt
+			if not fam_src.is_empty() and _tick_player_id != "":
+				var pr_f: Dictionary = _db.get_record("people", _tick_player_id)
+				if str(pr_f.get("parent_id", "")) != "":
+					fam_src = []
+			idx = Families.index_star(_gd, _db, 16.0, fam_src)
 	var settled_info: Dictionary = _settled_places()
 	var settled: Array = settled_info.places
 	var settled_cum: PackedFloat64Array = settled_info.cum
@@ -947,7 +1245,8 @@ func _intake(rng: RandomNumberGenerator, cultivators: int, place_region: Diction
 					"realm_index": 0, "stage": 0, "age": 16.0,
 					"sect_id": str(psect.id), "sect_rank": "ngoai_mon",
 					"location_id": str(psect.hq_place_id), "birthplace": bp_id,
-					"linh_can": lc, "master_id": mid_p,
+					"linh_can": lc, "take_linh_can": true, "skip_power": skip_pow,
+					"master_id": mid_p,
 					"parent_traits": [parent.get("npc_traits", {})],
 				}
 				var pid_p: String = _builds.create_person(rng, opts_p)
@@ -1104,7 +1403,7 @@ func _intake(rng: RandomNumberGenerator, cultivators: int, place_region: Diction
 						"sect_id": sid, "sect_rank": "ngoai_mon",
 						"location_id": str(s.get("hq_place_id", "")),
 						"birthplace": str(stub.birthplace),
-						"linh_can": stub.linh_can,
+						"linh_can": stub.linh_can, "take_linh_can": true, "skip_power": skip_pow,
 						"thien_phu": stub.thien_phu,
 						"master_id": mid,
 					}
@@ -1123,7 +1422,7 @@ func _intake(rng: RandomNumberGenerator, cultivators: int, place_region: Diction
 					"sect_id": "", "sect_rank": "",
 					"location_id": str(stub.location_id),
 					"birthplace": str(stub.birthplace),
-					"linh_can": stub.linh_can,
+					"linh_can": stub.linh_can, "take_linh_can": true, "skip_power": skip_pow,
 					"thien_phu": stub.thien_phu,
 				}
 				var par_rec_l: Dictionary = stub.parent_rec as Dictionary
@@ -1141,7 +1440,7 @@ func _intake(rng: RandomNumberGenerator, cultivators: int, place_region: Diction
 					"sect_id": "", "sect_rank": "",
 					"location_id": str(stub.location_id),
 					"birthplace": str(stub.birthplace),
-					"linh_can": stub.linh_can,
+					"linh_can": stub.linh_can, "take_linh_can": true, "skip_power": skip_pow,
 					"thien_phu": stub.thien_phu,
 				}
 				var par_rec_f: Dictionary = stub.parent_rec as Dictionary
@@ -1476,12 +1775,157 @@ func _is_newsworthy(type: String, people: Array, refs: Dictionary) -> bool:
 	return false
 
 
+const _STUB_KEEP_KEYS: PackedStringArray = [
+	"id", "name", "alive", "gender", "is_beast", "nickname", "species", "family_id",
+	"realm_index", "stage", "sect_id", "sect_rank", "age", "born_year", "birthplace",
+	"death_year", "died_year", "death_season", "died_season", "death_cause",
+	"killer_id", "killer", "heir_id", "heir", "location_id", "death_place_id",
+	"created_by", "parent_id", "master_id",
+	"breakthrough_ages", "hoa_than_root_tier", "ever_joined_sect", "player_milestones",
+]
+
+
+func _get_s11_protected_entities(player_id: String, s11_ctx: Dictionary) -> Dictionary:
+	if s11_ctx.has("protected_entities"):
+		return s11_ctx["protected_entities"] as Dictionary
+	var pe: Dictionary = _collect_protected_entities(player_id)
+	s11_ctx["protected_entities"] = pe
+	return pe
+
+
+static func _has_durable_milestones(p: Dictionary) -> bool:
+	var pm: Variant = p.get("player_milestones", null)
+	if pm is Dictionary and not (pm as Dictionary).is_empty():
+		return true
+	var ba: Variant = p.get("breakthrough_ages", null)
+	if ba is Dictionary and not (ba as Dictionary).is_empty():
+		return true
+	if int(p.get("hoa_than_root_tier", 0)) > 0:
+		return true
+	if bool(p.get("ever_joined_sect", false)):
+		return true
+	return false
+
+
+func _has_chronicle_or_biography_event(pid: String, player_id: String) -> bool:
+	if not _db.has_events(pid):
+		return false
+	for ev in _db.events_of(pid):
+		var ev_type: String = str(ev.get("type", ""))
+		if ev_type == "chronicle" or ev_type == "hidden" or ev_type == "biography":
+			return true
+		var data_v: Variant = ev.get("data", null)
+		var data: Dictionary = data_v as Dictionary if data_v is Dictionary else {}
+		if _is_truthy(data.get("chronicle", false)) or _is_truthy(data.get("authored", false)) \
+				or _is_truthy(data.get("secret", false)) or _is_truthy(data.get("biography", false)) \
+				or data.has("tier") or data.has("id"):
+			return true
+		if player_id != "":
+			var ev_people: Variant = ev.get("people", null)
+			if ev_people is Array and (ev_people as Array).has(player_id):
+				return true
+	return false
+
+
+## S11 Spring-only dead-stranger compaction (ADR-0014 / living-world-tick.md Rule 19, AC-LW-37 & AC-LW-39):
+## reduces non-protected people dead strictly more than [param retain_full_years] (`year - death_year > retain_full_years`)
+## to minimal stubs (`compacted: true`), stripping heavy build payloads (`tree_nodes`, `techniques`, `skills`, `diagram`,
+## `equipped`, `equip_slots`, `aux_tech`, `npc_traits`, `linh_can`, etc.) and dropping ratings.
+## Strictly honors every Rule 19 exemption: fixed cast (`cast_key`/`fixed`), player/prior lives, `met_list`/known people,
+## `past_ties`, chronicle/biography event refs, open quests/stories, held flags, active `ties` endpoints, and `#32` milestones.
+func _compact_dead_strangers(year: int, player_id: String, retain_full_years: int, s11_ctx: Dictionary = {}) -> int:
+	if retain_full_years <= 0:
+		return 0
+	_db.ensure_dead_index()
+	if _db._dead_uncompacted.is_empty():
+		return 0
+	var people_tbl: Dictionary = _db._tables.people
+	var candidates: Array = []
+	var stale_dead: Array = []
+	var prior_player_recs: Array = []
+	for raw_pid in _db._dead_uncompacted:
+		var rec_v: Variant = people_tbl.get(raw_pid, null)
+		if not (rec_v is Dictionary):
+			stale_dead.append(raw_pid)
+			continue
+		var p: Dictionary = rec_v as Dictionary
+		if bool(p.get("alive", true)) or bool(p.get("compacted", false)) or bool(p.get("is_player", false)):
+			stale_dead.append(raw_pid)
+			continue
+		if bool(p.get("prior_player", false)) or bool(p.get("prior_life", false)) or bool(p.get("was_player", false)):
+			prior_player_recs.append(p)
+			continue
+		var dy_v: Variant = p.get("death_year", p.get("died_year", null))
+		if dy_v == null or not (dy_v is int or dy_v is float):
+			continue
+		if year - int(dy_v) <= retain_full_years:
+			continue
+		# Fast header exemptions (Rule 19): fixed cast, prior life, known by player, #32 milestones.
+		if str(p.get("cast_key", "")) != "" or bool(p.get("fixed", false)) \
+				or str(p.get("created_by", "")) in ["cast", "history"]:
+			continue
+		if bool(p.get("met_player", false)) or int(p.get("attitude", 0)) != 0:
+			continue
+		if _has_durable_milestones(p):
+			continue
+		candidates.append(p)
+	for sp in stale_dead:
+		_db._dead_uncompacted.erase(sp)
+	if candidates.is_empty():
+		return 0
+
+	var protected_entities: Dictionary = _get_s11_protected_entities(player_id, s11_ctx)
+	for pl_id in _db._dead_players:
+		var spl: String = str(pl_id)
+		protected_entities[spl] = true
+		var prec_v: Variant = people_tbl.get(spl, null)
+		if prec_v is Dictionary:
+			var ml_v: Variant = (prec_v as Dictionary).get("met_list", null)
+			if ml_v is Array:
+				for mid in ml_v as Array:
+					var sm: String = str(mid)
+					if sm != "":
+						protected_entities[sm] = true
+	for pp in prior_player_recs:
+		var ppid: String = str((pp as Dictionary).get("id", ""))
+		if ppid != "":
+			protected_entities[ppid] = true
+		var pml_v: Variant = (pp as Dictionary).get("met_list", null)
+		if pml_v is Array:
+			for mid in pml_v as Array:
+				var sm: String = str(mid)
+				if sm != "":
+					protected_entities[sm] = true
+	var pcache: Dictionary = BuildGenerator._db_power_cache(_db)
+	var compacted: int = 0
+	for p in candidates:
+		var pid: String = str(p.get("id", ""))
+		if pid == "" or protected_entities.has(pid):
+			continue
+		if not _db.ties_of_any(pid).is_empty():
+			continue
+		if _has_chronicle_or_biography_event(pid, player_id):
+			continue
+		var stub: Dictionary = {"id": pid, "alive": false, "compacted": true}
+		for k in _STUB_KEEP_KEYS:
+			if p.has(k):
+				stub[k] = p[k]
+		stub["alive"] = false
+		stub["compacted"] = true
+		_db.put("people", stub)
+		if _db.has_record("ratings", pid):
+			_db.remove("ratings", pid)
+		pcache.erase(pid)
+		compacted += 1
+	return compacted
+
+
 ## S11 Spring-only log pruning (ADR-0014 / living-world-tick.md Rule 19):
 ## deletes non-news events strictly older than [param keep_years] (`event.year < year - keep_years`) via
 ## [method WorldDB.prune_events], preserving all Rule 19 exemptions: `news: true`, chronicles/hidden annals,
 ## player-referencing events, durable milestones, active tie-cause events, open quest/story/flag references,
 ## and events naming fixed-cast or player-known people.
-func _prune_old_events(year: int, player_id: String, keep_years: int) -> int:
+func _prune_old_events(year: int, player_id: String, keep_years: int, s11_ctx: Dictionary = {}) -> int:
 	if keep_years <= 0:
 		return 0
 	var cutoff_year: int = year - keep_years
@@ -1509,7 +1953,7 @@ func _prune_old_events(year: int, player_id: String, keep_years: int) -> int:
 
 	# Build Rule 19 exemption sets only when there is actually something old to prune.
 	var protected_events: Dictionary = _collect_tie_cause_events()
-	var protected_entities: Dictionary = _collect_protected_entities(player_id)
+	var protected_entities: Dictionary = _get_s11_protected_entities(player_id, s11_ctx)
 	var to_prune: Array = []
 	for ev in candidates:
 		var eid: String = str(ev.get("id", ""))
@@ -1527,7 +1971,10 @@ func _prune_old_events(year: int, player_id: String, keep_years: int) -> int:
 					break
 				var prec: Dictionary = _db.get_record("people", spid)
 				if not prec.is_empty():
-					if bool(prec.get("is_player", false)) or str(prec.get("cast_key", "")) != "" \
+					if bool(prec.get("is_player", false)) or bool(prec.get("prior_player", false)) \
+							or bool(prec.get("prior_life", false)) or bool(prec.get("was_player", false)) \
+							or str(prec.get("cast_key", "")) != "" \
+							or bool(prec.get("fixed", false)) \
 							or bool(prec.get("met_player", false)) or int(prec.get("attitude", 0)) != 0:
 						exempt = true
 						break
@@ -1619,6 +2066,43 @@ func _collect_protected_entities(player_id: String) -> Dictionary:
 		out[player_id] = true
 	for mid in _tick_met_set:
 		out[str(mid)] = true
+	for pid in protected_person_ids:
+		var spid: String = str(pid)
+		if spid != "":
+			out[spid] = true
+	for pt in past_ties:
+		_mark_past_tie_entity(out, pt)
+	# World-table persisted prior lives / past_ties (Codex & Karmic Carryover #12 / Rule 19).
+	var prior_ids_for_met: Dictionary = {}
+	for wk in ["w_meta", "w_codex", "w_lives", "codex"]:
+		var wrec: Dictionary = _db.get_record("world", wk)
+		if wrec.is_empty():
+			continue
+		var ld_id: String = str(wrec.get("last_death_player_id", ""))
+		if ld_id != "":
+			out[ld_id] = true
+			prior_ids_for_met[ld_id] = true
+		for pk in ["prior_player_ids", "prior_lives", "lives"]:
+			var pl_v: Variant = wrec.get(pk, null)
+			if pl_v is Array:
+				for entry in pl_v as Array:
+					_mark_past_tie_entity(out, entry)
+					_mark_past_tie_entity(prior_ids_for_met, entry)
+		var pt_v: Variant = wrec.get("past_ties", null)
+		if pt_v is Array:
+			for entry in pt_v as Array:
+				_mark_past_tie_entity(out, entry)
+	if not prior_ids_for_met.is_empty():
+		var ptbl: Dictionary = _db._tables.people
+		for ppid in prior_ids_for_met:
+			var prec_v: Variant = ptbl.get(ppid, null)
+			if prec_v is Dictionary:
+				var ml_v: Variant = (prec_v as Dictionary).get("met_list", null)
+				if ml_v is Array:
+					for mid in ml_v as Array:
+						var sm: String = str(mid)
+						if sm != "":
+							out[sm] = true
 	# Open quests (offerer, target, scopes).
 	for raw_q in _db.all("quests"):
 		if not (raw_q is Dictionary):
@@ -1661,3 +2145,18 @@ func _collect_protected_entities(player_id: String) -> Dictionary:
 		if sc_id != "" and sc_id != "world":
 			out[sc_id] = true
 	return out
+
+
+static func _mark_past_tie_entity(out: Dictionary, entry: Variant) -> void:
+	if entry == null:
+		return
+	if entry is String or entry is StringName:
+		var s: String = str(entry)
+		if s != "":
+			out[s] = true
+	elif entry is Dictionary:
+		var d: Dictionary = entry as Dictionary
+		for fk in ["id", "person_id", "npc_id", "other", "player_id", "other_id"]:
+			var fv: String = str(d.get(fk, ""))
+			if fv != "":
+				out[fv] = true

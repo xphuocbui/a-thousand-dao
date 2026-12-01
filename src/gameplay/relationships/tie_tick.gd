@@ -50,15 +50,18 @@ static func run(gd: GameData, db: WorldDB, season: int) -> Array:
 	var touched := {}
 	var news: Array = []
 	# 1. deaths and inheritance, in ascending dead-person id
-	var dead_ids: Array = dead_set.keys()
-	dead_ids.sort_custom(func(x, y): return _id_lt(str(x), str(y)))
+	var dead_ids: Array = _sort_ids(dead_set.keys())
 	var passed := {}   # each dead person passes ties on once
 	for did in dead_ids:
 		if passed.has(did):
 			continue
 		passed[did] = true
 		news.append_array(_inherit(gd, db, dead_set[did], dead_set, season, touched))
-	var live: Array = items.filter(func(it): return str(it.kind) != "death" and not _names_dead(it, dead_set))
+	var live: Array = []
+	var has_dead: bool = not dead_set.is_empty()
+	for it in items:
+		if str(it.kind) != "death" and (not has_dead or not _names_dead(it, dead_set)):
+			live.append(it)
 	# 2. ends
 	for it in live:
 		match str(it.kind):
@@ -72,7 +75,7 @@ static func run(gd: GameData, db: WorldDB, season: int) -> Array:
 				touched[str(it.b)] = true
 			"repay":
 				_repay(gd, db, it, season, touched)
-	for pid in touched.keys():
+	for pid in touched:
 		Ties.sweep(gd, db, str(pid), season)
 	# 3. evictions for lost notability
 	for it in live:
@@ -81,7 +84,8 @@ static func run(gd: GameData, db: WorldDB, season: int) -> Array:
 	# 4. strength changes on parts that exist, then 5. new parts and deeds
 	var later: Array = []
 	for it in live:
-		if str(it.kind) in ["soft", "debt"]:
+		var k_it: String = str(it.kind)
+		if k_it == "soft" or k_it == "debt":
 			if _exists(gd, db, it, season):
 				_apply(gd, db, it, season, touched)
 			else:
@@ -94,8 +98,7 @@ static func run(gd: GameData, db: WorldDB, season: int) -> Array:
 	for it in later:
 		_apply(gd, db, it, season, touched)
 	# 6. hardening on every direction touched
-	var ids: Array = touched.keys()
-	ids.sort_custom(func(x, y): return _id_lt(str(x), str(y)))
+	var ids: Array = _sort_ids(touched.keys())
 	for pid in ids:
 		harden(gd, db, str(pid), season)
 	# 7. the hook pass
@@ -105,9 +108,36 @@ static func run(gd: GameData, db: WorldDB, season: int) -> Array:
 	return news
 
 
+static func _id_key(s: String) -> int:
+	if s.length() <= 1:
+		return 0
+	var sub: String = s.substr(1)
+	return int(sub) if sub.is_valid_int() else 0
+
+
+static func _sort_ids(ids: Array) -> Array:
+	var n: int = ids.size()
+	if n <= 1:
+		return ids
+	var pairs: Array = []
+	pairs.resize(n)
+	for i in n:
+		var s: String = str(ids[i])
+		pairs[i] = [_id_key(s), s]
+	pairs.sort_custom(func(a: Array, b: Array) -> bool:
+		var ka: int = int(a[0])
+		var kb: int = int(b[0])
+		return ka < kb if ka != kb else str(a[1]) < str(b[1]))
+	var out: Array = []
+	out.resize(n)
+	for i in n:
+		out[i] = pairs[i][1]
+	return out
+
+
 static func _id_lt(x: String, y: String) -> bool:
-	var nx: int = int(x.substr(1)) if x.substr(1).is_valid_int() else 0
-	var ny: int = int(y.substr(1)) if y.substr(1).is_valid_int() else 0
+	var nx: int = _id_key(x)
+	var ny: int = _id_key(y)
 	return nx < ny if nx != ny else x < y
 
 
@@ -199,13 +229,25 @@ static func _evict_to_limit(gd: GameData, db: WorldDB, pid: String, season: int)
 ## Rule 11: every enmity [param pid] holds (or is held at) whose current strength reaches feud_threshold becomes a
 ## pinned blood feud on the same record, that direction only.
 static func harden(gd: GameData, db: WorldDB, pid: String, season: int) -> void:
+	var raw: Array = db.ties_of_any(pid)
+	if raw.is_empty():
+		return
+	var has_enmity: bool = false
+	for r0 in raw:
+		var sv: Variant = (r0 as Dictionary).get("soft", null)
+		if sv is Dictionary and str((sv as Dictionary).get("kind", "")) == "enmity":
+			has_enmity = true
+			break
+	if not has_enmity:
+		return
 	var c: Dictionary = Ties.cfg(gd)
+	var thresh: int = 100 * int(c.feud_threshold)
 	for rec in db.ties_of(pid):
 		var soft: Dictionary = rec.get("soft", {})
 		if str(soft.get("kind", "")) != "enmity":
 			continue
 		for h in Dictionary(soft.dir).keys():
-			if Ties.soft_s(c, rec, str(h), season) >= 100 * int(c.feud_threshold):
+			if Ties.soft_s(c, rec, str(h), season) >= thresh:
 				var cause: Dictionary = soft.dir[h].get("cause", {})
 				var target: String = Ties._other(rec, str(h))
 				Ties.set_feud(gd, db, str(h), target, season, {"inherited": false, "generation": 0, "cause": cause})
@@ -222,9 +264,10 @@ static func close_ties(db: WorldDB, did: String) -> Dictionary:
 	return _close(db, did)
 
 
-static func _close(db: WorldDB, did: String) -> Dictionary:
+static func _close(db: WorldDB, did: String, ties_opt: Variant = null) -> Dictionary:
 	var out := {"dao_lu": [], "master": [], "kin": [], "ket_nghia": [], "disciples": [], "all": []}
-	for rec in db.ties_of(did):
+	var ties_list: Array = ties_opt as Array if ties_opt is Array else db.ties_of(did)
+	for rec in ties_list:
 		var o: String = Ties._other(rec, did)
 		var pin: Dictionary = rec.get("pin", {})
 		var close: bool = false
@@ -249,11 +292,27 @@ static func _close(db: WorldDB, did: String) -> Dictionary:
 
 
 static func _eldest_first(db: WorldDB, ids: Array) -> Array:
-	var out: Array = ids.duplicate()
-	out.sort_custom(func(x, y):
-		var bx: int = int(db.get_record("people", str(x)).get("born_year", 0))
-		var by: int = int(db.get_record("people", str(y)).get("born_year", 0))
-		return bx < by or (bx == by and _id_lt(str(x), str(y))))
+	var n: int = ids.size()
+	if n <= 1:
+		return ids.duplicate()
+	var pairs: Array = []
+	pairs.resize(n)
+	for i in n:
+		var s: String = str(ids[i])
+		var by: int = int(db.get_record("people", s).get("born_year", 0))
+		pairs[i] = [by, _id_key(s), s]
+	pairs.sort_custom(func(x: Array, y: Array) -> bool:
+		var bx: int = int(x[0])
+		var by: int = int(y[0])
+		if bx != by:
+			return bx < by
+		var kx: int = int(x[1])
+		var ky: int = int(y[1])
+		return kx < ky if kx != ky else str(x[2]) < str(y[2]))
+	var out: Array = []
+	out.resize(n)
+	for i in n:
+		out[i] = pairs[i][2]
 	return out
 
 
@@ -268,8 +327,9 @@ static func _uniq_add(lst: Array, ids: Array, struck: Dictionary, n: int) -> voi
 	for x in ids:
 		if lst.size() >= n:
 			return
-		if not struck.has(str(x)) and not lst.has(str(x)):
-			lst.append(str(x))
+		var sx: String = str(x)
+		if not struck.has(sx) and not lst.has(sx):
+			lst.append(sx)
 
 
 static func _inherit(gd: GameData, db: WorldDB, death: Dictionary, dead_set: Dictionary, season: int, touched: Dictionary) -> Array:
@@ -279,15 +339,20 @@ static func _inherit(gd: GameData, db: WorldDB, death: Dictionary, dead_set: Dic
 	var known: bool = killer != "" and bool(death.get("known", true)) and not dead_set.has(killer)
 	var payload := {"dead": did, "killer": killer if known else "", "place": str(death.get("place", "")),
 		"cause": str(death.get("cause", "")), "season": season, "event": str(death.get("event", ""))}
-	var close: Dictionary = _close(db, did)
+	var dead_ties: Array = db.ties_of(did)
+	var close: Dictionary = _close(db, did, dead_ties)
 	var children: Array = _children(db, did)
 	var disciples: Array = _eldest_first(db, close.disciples)
 	var nf: int = int(c.inherit_feud_max)
 	var nm: int = int(c.mourner_max)
 	# mourners, closest first: đạo lữ, the master, other kin (children eldest first, then the rest eldest first),
 	# kết nghĩa, other disciples (eldest first); heirs are taken out by the caller's struck set
+	var other_kin: Array = []
+	for x in close.kin:
+		if not children.has(x):
+			other_kin.append(x)
 	var mourn_order: Array = Array(close.dao_lu) + Array(close.master) + children \
-		+ _eldest_first(db, Array(close.kin).filter(func(x): return not children.has(x))) + Array(close.ket_nghia) + disciples
+		+ _eldest_first(db, other_kin) + Array(close.ket_nghia) + disciples
 	var base_struck := {}
 	for x in dead_set:
 		base_struck[str(x)] = true
@@ -298,17 +363,30 @@ static func _inherit(gd: GameData, db: WorldDB, death: Dictionary, dead_set: Dic
 		struck[killer] = true
 		var av: Array = []
 		for o in close.all:
-			if struck.has(str(o)):
+			var so: String = str(o)
+			if struck.has(so):
 				continue
-			var r: Dictionary = db.tie_between(str(o), killer)
+			var r: Dictionary = db.tie_between(so, killer)
 			if r.is_empty():
 				continue
-			if Dictionary(r.get("feud", {})).has(str(o)):
-				av.append([1000000, str(o)])
-			elif str(r.get("soft", {}).get("kind", "")) == "enmity" and Ties.soft_s(c, r, str(o), season) > 0:
-				av.append([Ties.soft_s(c, r, str(o), season), str(o)])
-		av.sort_custom(func(x, y): return x[0] > y[0] or (x[0] == y[0] and _id_lt(x[1], y[1])))
-		var avengers: Array = av.map(func(x): return x[1])
+			if Dictionary(r.get("feud", {})).has(so):
+				av.append([1000000, _id_key(so), so])
+			elif str(r.get("soft", {}).get("kind", "")) == "enmity":
+				var es: int = Ties.soft_s(c, r, so, season)
+				if es > 0:
+					av.append([es, _id_key(so), so])
+		if av.size() > 1:
+			av.sort_custom(func(x: Array, y: Array) -> bool:
+				var sx: int = int(x[0])
+				var sy: int = int(y[0])
+				if sx != sy:
+					return sx > sy
+				var kx: int = int(x[1])
+				var ky: int = int(y[1])
+				return kx < ky if kx != ky else str(x[2]) < str(y[2]))
+		var avengers: Array = []
+		for ae in av:
+			avengers.append(ae[2])
 		var heirs: Array = []
 		_uniq_add(heirs, avengers, struck, nf)
 		_uniq_add(heirs, children, struck, nf)
@@ -329,7 +407,10 @@ static func _inherit(gd: GameData, db: WorldDB, death: Dictionary, dead_set: Dic
 			touched[m] = true
 		touched[killer] = true
 	# feuds the dead held
-	for rec in db.ties_of(did):
+	for rec in dead_ties:
+		var rec_id: String = str(rec.get("id", ""))
+		if rec_id != "" and not db.has_record(Ties.TABLE, rec_id):
+			continue
 		var fd: Dictionary = rec.get("feud", {}).get(did, {})
 		if fd.is_empty():
 			continue
@@ -360,7 +441,10 @@ static func _inherit(gd: GameData, db: WorldDB, death: Dictionary, dead_set: Dic
 			touched[m] = true
 		touched[target] = true
 	# debts owed to the dead pass to the heirs (children then disciples); debts the dead owed are cancelled
-	for rec in db.ties_of(did):
+	for rec in dead_ties:
+		var rec_id: String = str(rec.get("id", ""))
+		if rec_id != "" and not db.has_record(Ties.TABLE, rec_id):
+			continue
 		var debt: Dictionary = rec.get("debt", {})
 		if debt.is_empty() or str(debt.debtor) == did:
 			continue
@@ -381,7 +465,10 @@ static func _inherit(gd: GameData, db: WorldDB, death: Dictionary, dead_set: Dic
 		touched[debtor] = true
 	# every record of the dead ends; a feud or enmity toward the dead ends with its reason (rule 1b)
 	var news: Array = []
-	for rec in db.ties_of(did):
+	for rec in dead_ties:
+		var rec_id: String = str(rec.get("id", ""))
+		if rec_id != "" and not db.has_record(Ties.TABLE, rec_id):
+			continue
 		var o: String = Ties._other(rec, did)
 		touched[o] = true
 		var reason: String = "partner_died"
@@ -475,42 +562,125 @@ static func hook_pass(gd: GameData, db: WorldDB, season: int, full: bool = false
 			continue
 		var p_realm: int = int(p.get("realm_index", 0))
 		var p_loc: String = str(p.get("location_id", ""))
-		var rows: Array = []
+		var has_loc: bool = p_loc != ""
+		var d_cnt: int = 0
+		var m_cnt: int = 0
+		var d0: String = ""
+		var m0: String = ""
+		var d_all := PackedStringArray()
+		var m_all := PackedStringArray()
 		for rec in p_hooks:
 			var pin: Dictionary = rec.get("pin", {})
 			var ra: String = str(rec.a)
 			var oid: String = str(rec.b) if ra == spid else ra
+			var want_m: bool = pin.has("su_do") and str(pin.su_do) == oid
+			var want_d: bool = has_loc and pin.has("dao_lu")
+			if not want_m and not want_d:
+				continue
 			var o: Dictionary = db.get_record("people", oid)
 			if not bool(o.get("alive", false)):
 				continue
-			if pin.has("su_do") and str(pin.su_do) == oid and int(o.get("realm_index", 0)) > p_realm:
-				rows.append({"stat": "cultivation_speed_pct", "value": m_pct, "source": "master", "with": oid})
-			if pin.has("dao_lu") and p_loc != "" and p_loc == str(o.get("location_id", "")):
-				rows.append({"stat": "cultivation_speed_pct", "value": d_pct, "source": "dao_lu", "with": oid})
-		if rows.is_empty():
+			if want_m and int(o.get("realm_index", 0)) > p_realm:
+				if m_cnt == 0:
+					m0 = oid
+				else:
+					if m_cnt == 1:
+						m_all.append(m0)
+					m_all.append(oid)
+				m_cnt += 1
+			if want_d and p_loc == str(o.get("location_id", "")):
+				if d_cnt == 0:
+					d0 = oid
+				else:
+					if d_cnt == 1:
+						d_all.append(d0)
+					d_all.append(oid)
+				d_cnt += 1
+		var tot: int = d_cnt + m_cnt
+		if tot == 0:
 			if p.has("tie_rows"):
 				p.erase("tie_rows")
 				_maybe_sync_natal_for_tie_rows(gd, db, p, spid, prev_rows, null, season)
 			holders.erase(pid)
-		else:
-			if rows.size() > 1:
-				rows.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
-					var sx: String = str(x.source)
-					var sy: String = str(y.source)
-					if sx != sy:
-						return sx < sy
-					return str(x.with) < str(y.with))
+		elif tot == 1:
+			var want_src: String = "dao_lu" if d_cnt == 1 else "master"
+			var want_with: String = d0 if d_cnt == 1 else m0
+			var want_val: float = d_pct if d_cnt == 1 else m_pct
 			var changed: bool = true
 			if prev_rows is Array:
 				var prev_a: Array = prev_rows as Array
-				if prev_a.size() == rows.size():
-					if rows.size() == 1:
-						var r0: Dictionary = rows[0]
-						var p0: Dictionary = prev_a[0]
-						changed = p0.with != r0.with or p0.source != r0.source or float(p0.value) != float(r0.value) or str(p0.get("stat", "")) != str(r0.get("stat", ""))
-					else:
-						changed = prev_a != rows
+				if prev_a.size() == 1:
+					var p0: Dictionary = prev_a[0]
+					changed = p0.with != want_with or p0.source != want_src or float(p0.value) != want_val or str(p0.get("stat", "")) != "cultivation_speed_pct"
 			if changed:
+				var rows: Array = [{"stat": "cultivation_speed_pct", "value": want_val, "source": want_src, "with": want_with}]
+				p["tie_rows"] = rows
+				_maybe_sync_natal_for_tie_rows(gd, db, p, spid, prev_rows, rows, season)
+			holders[pid] = true
+		elif tot == 2 and d_cnt == 1:
+			var changed: bool = true
+			if prev_rows is Array:
+				var prev_a: Array = prev_rows as Array
+				if prev_a.size() == 2:
+					var p0: Dictionary = prev_a[0]
+					var p1: Dictionary = prev_a[1]
+					changed = p0.with != d0 or p0.source != "dao_lu" or float(p0.value) != d_pct or str(p0.get("stat", "")) != "cultivation_speed_pct" \
+						or p1.with != m0 or p1.source != "master" or float(p1.value) != m_pct or str(p1.get("stat", "")) != "cultivation_speed_pct"
+			if changed:
+				var rows: Array = [
+					{"stat": "cultivation_speed_pct", "value": d_pct, "source": "dao_lu", "with": d0},
+					{"stat": "cultivation_speed_pct", "value": m_pct, "source": "master", "with": m0},
+				]
+				p["tie_rows"] = rows
+				_maybe_sync_natal_for_tie_rows(gd, db, p, spid, prev_rows, rows, season)
+			holders[pid] = true
+		else:
+			if d_cnt > 1:
+				d_all.sort()
+			if m_cnt > 1:
+				m_all.sort()
+			var changed: bool = true
+			if prev_rows is Array:
+				var prev_a: Array = prev_rows as Array
+				if prev_a.size() == tot:
+					changed = false
+					var idx_r: int = 0
+					if d_cnt == 1:
+						var pd: Dictionary = prev_a[0]
+						if pd.with != d0 or pd.source != "dao_lu" or float(pd.value) != d_pct or str(pd.get("stat", "")) != "cultivation_speed_pct":
+							changed = true
+						idx_r = 1
+					else:
+						for di in d_cnt:
+							var pd: Dictionary = prev_a[idx_r]
+							if pd.with != d_all[di] or pd.source != "dao_lu" or float(pd.value) != d_pct or str(pd.get("stat", "")) != "cultivation_speed_pct":
+								changed = true
+								break
+							idx_r += 1
+					if not changed:
+						if m_cnt == 1:
+							var pm: Dictionary = prev_a[idx_r]
+							if pm.with != m0 or pm.source != "master" or float(pm.value) != m_pct or str(pm.get("stat", "")) != "cultivation_speed_pct":
+								changed = true
+						else:
+							for mi in m_cnt:
+								var pm: Dictionary = prev_a[idx_r]
+								if pm.with != m_all[mi] or pm.source != "master" or float(pm.value) != m_pct or str(pm.get("stat", "")) != "cultivation_speed_pct":
+									changed = true
+									break
+								idx_r += 1
+			if changed:
+				var rows: Array = []
+				if d_cnt == 1:
+					rows.append({"stat": "cultivation_speed_pct", "value": d_pct, "source": "dao_lu", "with": d0})
+				else:
+					for di in d_cnt:
+						rows.append({"stat": "cultivation_speed_pct", "value": d_pct, "source": "dao_lu", "with": d_all[di]})
+				if m_cnt == 1:
+					rows.append({"stat": "cultivation_speed_pct", "value": m_pct, "source": "master", "with": m0})
+				else:
+					for mi in m_cnt:
+						rows.append({"stat": "cultivation_speed_pct", "value": m_pct, "source": "master", "with": m_all[mi]})
 				p["tie_rows"] = rows
 				_maybe_sync_natal_for_tie_rows(gd, db, p, spid, prev_rows, rows, season)
 			holders[pid] = true

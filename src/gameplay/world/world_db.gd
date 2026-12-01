@@ -41,6 +41,9 @@ var _event_index: Dictionary = {}
 ## next reads them. Rebuilt from the table when an edit could break the order (a revived or re-added record, a load).
 var _living: Dictionary = {}
 var _living_ok: bool = true
+## Cached id of the living player record (`is_player == true` and `alive != false`) for O(1) S1 lookup.
+var _player_id: String = ""
+var _player_id_ok: bool = true
 ## The owner index: owner id -> {item id: true}, with each item's place in the table so [method items_of] keeps table
 ## order, plus inverse lookup `_item_owner_of` (item id -> indexed owner id) so live-Dictionary mutations before
 ## [method put] or [method remove] cannot orphan stale owner buckets. Built on first use (and after a load).
@@ -64,6 +67,27 @@ var _tie_on: bool = false
 ## Lazy index of Lost items (`item_id -> true`) for O(k) Spring decay instead of scanning ~200k items (ADR-0014).
 var _lost_ix: Dictionary = {}
 var _lost_on: bool = false
+## Lazy index of named items: named template id -> {item id: true}, plus inverse `_item_named_of`
+## (item id -> indexed named id) so live-Dictionary mutations before [method put] or [method remove]
+## cleanly evict old buckets (AC-WD-18b). Built on first use (and after a load).
+var _named_ix: Dictionary = {}
+var _item_named_of: Dictionary = {}
+var _named_on: bool = false
+## Secondary Claim Box index maintained alongside `_owner_ix`: person_id -> {claim_owner_key: true} for O(1) death checks.
+var _claim_by_person: Dictionary = {}
+## Lazy inheritance index for O(1) seasonal deaths in WorldTicker (`by_master`, `by_sect`, with swap-pop inverse maps).
+var _inh_by_master: Dictionary = {}
+var _inh_by_sect: Dictionary = {}
+var _inh_master_of: Dictionary = {}
+var _inh_sect_of: Dictionary = {}
+var _inh_m_pos: Dictionary = {}
+var _inh_s_pos: Dictionary = {}
+var _inh_on: bool = false
+## Lazy index of dead, uncompacted non-player person ids (`pid -> true`) plus all player/prior-life ids
+## for O(D_dead) Spring S11 compaction instead of scanning all living people every Spring (ADR-0014).
+var _dead_uncompacted: Dictionary = {}
+var _dead_players: Dictionary = {}
+var _dead_ix_on: bool = false
 ## Packed SoA provision & stone_boost multiplier written by WorldMoney on the WorldTicker path;
 ## flushed back onto person Dictionaries automatically in [method to_dict] so saves stay bit-identical.
 var _econ_recs: Array = []
@@ -212,6 +236,22 @@ func _init() -> void:
 		_next_id[t] = 1
 
 
+## Reserves and returns the next canonical record id for [param table] without inserting a stub row.
+## Used by [BuildGenerator.create_person] so a freshly built record is inserted in a single [method add] call.
+func reserve_id(table: String) -> String:
+	if not TABLES.has(table):
+		push_error("WorldDB.reserve_id: unknown table %s" % table)
+		return ""
+	var nid: int = int(_next_id[table])
+	var pref: String = str(TABLES[table])
+	var rid: String = "%s%d" % [pref, nid]
+	while _tables[table].has(rid):
+		nid += 1
+		rid = "%s%d" % [pref, nid]
+	_next_id[table] = nid + 1
+	return rid
+
+
 ## Inserts a record, assigning an id unless the record already has one. Returns the id (or "" on invalid table).
 func add(table: String, record: Dictionary) -> String:
 	if not TABLES.has(table):
@@ -240,6 +280,9 @@ func add(table: String, record: Dictionary) -> String:
 				_lost_ix[rid] = true
 			else:
 				_lost_ix.erase(rid)
+		if _named_on:
+			_named_drop(rid)
+			_named_set(rid, _str_field(record, "named"))
 	elif table == "ties":
 		_note_tie_write(rid, record)
 	_tables[table][rid] = record
@@ -268,6 +311,9 @@ func put(table: String, record: Dictionary) -> void:
 				_lost_ix[rid] = true
 			else:
 				_lost_ix.erase(rid)
+		if _named_on:
+			_named_drop(rid)
+			_named_set(rid, _str_field(record, "named"))
 	elif table == "ties":
 		_note_tie_write(rid, record)
 	_tables[table][rid] = record
@@ -289,9 +335,31 @@ func _note_person(rid: String, record: Dictionary) -> void:
 			_purse_dirty[sl] = 0
 	if _kids_on:
 		_kids_set(rid, _str_field(record, "parent_id"))
+	var alive: bool = bool(record.get("alive", true))
+	var is_pl: bool = bool(record.get("is_player", false))
+	if _inh_on:
+		if alive:
+			_inh_update_person(rid, record, is_pl)
+		else:
+			_inh_drop_person(rid)
+	if _dead_ix_on:
+		if is_pl:
+			_dead_players[rid] = true
+			_dead_uncompacted.erase(rid)
+		elif not alive and not bool(record.get("compacted", false)):
+			_dead_uncompacted[rid] = true
+		else:
+			_dead_uncompacted.erase(rid)
+	if is_pl:
+		if alive:
+			_player_id = rid
+			_player_id_ok = true
+		elif _player_id == rid:
+			_player_id = ""
+	elif _player_id == rid:
+		_player_id = ""
 	if not _living_ok:
 		return
-	var alive: bool = bool(record.get("alive", true))
 	if _living.has(rid):
 		if alive:
 			_living[rid] = record   # same place in the order
@@ -308,6 +376,54 @@ func _note_person(rid: String, record: Dictionary) -> void:
 func mark_dead(rid: String) -> void:
 	flush_econ_for(rid)
 	_living.erase(rid)
+	if _inh_on:
+		_inh_drop_person(rid)
+	if _player_id == rid:
+		_player_id = ""
+	if _dead_ix_on:
+		var r: Variant = _tables.people.get(rid, null)
+		if r is Dictionary:
+			var rd: Dictionary = r as Dictionary
+			if bool(rd.get("is_player", false)):
+				_dead_players[rid] = true
+			elif not bool(rd.get("compacted", false)):
+				_dead_uncompacted[rid] = true
+
+
+## Ensures the lazy dead-uncompacted and player-life indexes are built (O(N) once, then O(1) per mutation).
+func ensure_dead_index() -> void:
+	if _dead_ix_on:
+		return
+	_dead_uncompacted = {}
+	_dead_players = {}
+	var people_tbl: Dictionary = _tables.people
+	for key in people_tbl:
+		var r: Variant = people_tbl[key]
+		if not (r is Dictionary):
+			continue
+		var rd: Dictionary = r as Dictionary
+		if bool(rd.get("is_player", false)):
+			_dead_players[str(key)] = true
+		elif not bool(rd.get("alive", true)) and not bool(rd.get("compacted", false)):
+			_dead_uncompacted[str(key)] = true
+	_dead_ix_on = true
+
+
+## Returns the id of the living player record (`is_player == true` and `alive != false`) in O(1), or "".
+func player_id() -> String:
+	if not _player_id_ok:
+		_player_id = ""
+		for key in _tables.people:
+			var r: Variant = _tables.people[key]
+			if r is Dictionary and bool((r as Dictionary).get("is_player", false)) and bool((r as Dictionary).get("alive", true)):
+				_player_id = str(key)
+				break
+		_player_id_ok = true
+	elif _player_id != "":
+		var pr: Variant = _tables.people.get(_player_id, null)
+		if not (pr is Dictionary) or not bool((pr as Dictionary).get("is_player", false)) or not bool((pr as Dictionary).get("alive", true)):
+			_player_id = ""
+	return _player_id
 
 
 ## Fast C++ snapshot of the living index values (callers must check `alive` if external code could mutate records
@@ -315,11 +431,16 @@ func mark_dead(rid: String) -> void:
 func living_raw() -> Array:
 	if not _living_ok:
 		_living = {}
+		_player_id = ""
 		for key in _tables.people:
 			var r: Variant = _tables.people[key]
 			if r is Dictionary and bool((r as Dictionary).get("alive", true)):
-				_living[str(key)] = r
+				var skey: String = str(key)
+				_living[skey] = r
+				if _player_id == "" and bool((r as Dictionary).get("is_player", false)):
+					_player_id = skey
 		_living_ok = true
+		_player_id_ok = true
 	return _living.values()
 
 
@@ -340,13 +461,18 @@ func living() -> Array:
 
 ## Record by id, or an empty Dictionary.
 func get_record(table: String, record_id: String) -> Dictionary:
-	var rec: Variant = _tables.get(table, {}).get(record_id, {})
-	return rec if rec is Dictionary else {}
+	var tbl: Variant = _tables.get(table)
+	if tbl is Dictionary:
+		var rec: Variant = (tbl as Dictionary).get(record_id)
+		if rec is Dictionary:
+			return rec as Dictionary
+	return {}
 
 
 ## True if the table has this id.
 func has_record(table: String, record_id: String) -> bool:
-	return _tables.get(table, {}).has(record_id)
+	var tbl: Variant = _tables.get(table)
+	return tbl is Dictionary and (tbl as Dictionary).has(record_id)
 
 
 ## Finds the table an id belongs to by its prefix ("" if unknown). Rejects signed or zero-padded numeric suffixes.
@@ -366,12 +492,14 @@ func lookup(record_id: String) -> Dictionary:
 
 ## All records of a table, in insertion order.
 func all(table: String) -> Array:
-	return _tables.get(table, {}).values()
+	var tbl: Variant = _tables.get(table)
+	return (tbl as Dictionary).values() if tbl is Dictionary else []
 
 
 ## Number of records in a table.
 func count(table: String) -> int:
-	return _tables.get(table, {}).size()
+	var tbl: Variant = _tables.get(table)
+	return (tbl as Dictionary).size() if tbl is Dictionary else 0
 
 
 ## Records for which [param predicate] returns true.
@@ -400,6 +528,8 @@ func remove(table: String, record_id: String) -> void:
 			_ord.erase(record_id)
 		if _lost_on:
 			_lost_ix.erase(record_id)
+		if _named_on:
+			_named_drop(record_id)
 	elif table == "ties":
 		_note_tie_remove(record_id)
 	elif table == "events":
@@ -407,6 +537,13 @@ func remove(table: String, record_id: String) -> void:
 	_tables[table].erase(record_id)
 	if table == "people":
 		_living.erase(record_id)
+		if _inh_on:
+			_inh_drop_person(record_id)
+		if _player_id == record_id:
+			_player_id = ""
+		if _dead_ix_on:
+			_dead_uncompacted.erase(record_id)
+			_dead_players.erase(record_id)
 		if _kids_on:
 			_kids_drop(record_id)
 
@@ -445,6 +582,7 @@ func items_of(owner_id: String) -> Array:
 func _build_owner_index() -> void:
 	_owner_ix = {}
 	_item_owner_of = {}
+	_claim_by_person = {}
 	_ord = {}
 	_ord_next = 0
 	for key in _tables.items:
@@ -456,6 +594,15 @@ func _build_owner_index() -> void:
 		_ord_next += 1
 		_ix_set(rid, _str_field(r as Dictionary, "owner_id"))
 	_ix_on = true
+
+
+## True when [param person_id] owns at least one item in any `"claim:<place_id>:<person_id>"` Claim Box bucket (O(1)).
+func has_claim_items(person_id: String) -> bool:
+	if person_id == "":
+		return false
+	if not _ix_on:
+		_build_owner_index()
+	return _claim_by_person.has(person_id)
 
 
 ## Sets stored item [param item]'s owner to [param owner_id] and keeps the owner index in step (no other field changes;
@@ -475,6 +622,16 @@ func _ix_set(item_id: String, owner: String) -> void:
 		_ord_next += 1
 	if not _owner_ix.has(owner):
 		_owner_ix[owner] = {}
+		if owner.begins_with("claim:"):
+			var lc: int = owner.rfind(":")
+			if lc > 5:
+				var cpid: String = owner.substr(lc + 1)
+				if cpid != "":
+					var cb: Variant = _claim_by_person.get(cpid)
+					if cb == null:
+						_claim_by_person[cpid] = {owner: true}
+					else:
+						(cb as Dictionary)[owner] = true
 	_owner_ix[owner][item_id] = true
 	_item_owner_of[item_id] = owner
 
@@ -487,6 +644,15 @@ func _ix_drop(item_id: String) -> void:
 			_owner_ix[prev_owner].erase(item_id)
 			if Dictionary(_owner_ix[prev_owner]).is_empty():
 				_owner_ix.erase(prev_owner)
+				if prev_owner.begins_with("claim:"):
+					var lc: int = prev_owner.rfind(":")
+					if lc > 5:
+						var cpid: String = prev_owner.substr(lc + 1)
+						var cb: Variant = _claim_by_person.get(cpid)
+						if cb is Dictionary:
+							(cb as Dictionary).erase(prev_owner)
+							if (cb as Dictionary).is_empty():
+								_claim_by_person.erase(cpid)
 		return
 	var old: Dictionary = get_record("items", item_id)
 	if old.is_empty():
@@ -496,6 +662,231 @@ func _ix_drop(item_id: String) -> void:
 		_owner_ix[o].erase(item_id)
 		if Dictionary(_owner_ix[o]).is_empty():
 			_owner_ix.erase(o)
+			if o.begins_with("claim:"):
+				var lc2: int = o.rfind(":")
+				if lc2 > 5:
+					var cpid2: String = o.substr(lc2 + 1)
+					var cb2: Variant = _claim_by_person.get(cpid2)
+					if cb2 is Dictionary:
+						(cb2 as Dictionary).erase(o)
+						if (cb2 as Dictionary).is_empty():
+							_claim_by_person.erase(cpid2)
+
+
+## All item records carrying `named == named_id`, read from the lazy named-item index (O(k) instead of O(N) over all items).
+## Bounded to at most one rebuild retry if a record's `named` field was mutated in place without [method put].
+func named_items(named_id: String) -> Array:
+	if named_id == "":
+		return []
+	if not _named_on:
+		_build_named_index()
+	var items_tbl: Dictionary = _tables.items
+	for _attempt in 2:
+		var bucket_v: Variant = _named_ix.get(named_id)
+		if not (bucket_v is Dictionary):
+			return []
+		var out: Array = []
+		var stale: bool = false
+		for raw_iid in (bucket_v as Dictionary):
+			var sid: String = str(raw_iid)
+			var r: Variant = items_tbl.get(sid)
+			if not (r is Dictionary) or _str_field(r as Dictionary, "named") != named_id:
+				stale = true
+				break
+			out.append(r)
+		if not stale:
+			return out
+		if _attempt == 0:
+			_build_named_index()
+	return []
+
+
+## True when at least one stored item record carries `named == named_id` (O(1) via lazy named-item index).
+func has_named_item(named_id: String) -> bool:
+	if named_id == "":
+		return false
+	if not _named_on:
+		_build_named_index()
+	var bucket_v: Variant = _named_ix.get(named_id)
+	if not (bucket_v is Dictionary):
+		return false
+	var items_tbl: Dictionary = _tables.items
+	for raw_iid in (bucket_v as Dictionary):
+		var r: Variant = items_tbl.get(str(raw_iid))
+		if r is Dictionary and _str_field(r as Dictionary, "named") == named_id:
+			return true
+	return not named_items(named_id).is_empty()
+
+
+func _build_named_index() -> void:
+	_named_ix = {}
+	_item_named_of = {}
+	var items_tbl: Dictionary = _tables.items
+	for key in items_tbl:
+		var r: Variant = items_tbl[key]
+		if not (r is Dictionary):
+			continue
+		var nid: String = _str_field(r as Dictionary, "named")
+		if nid != "":
+			_named_set(str(key), nid)
+	_named_on = true
+
+
+func _named_set(item_id: String, named_id: String) -> void:
+	if named_id == "":
+		return
+	var bucket: Variant = _named_ix.get(named_id)
+	if bucket == null:
+		_named_ix[named_id] = {item_id: true}
+	else:
+		(bucket as Dictionary)[item_id] = true
+	_item_named_of[item_id] = named_id
+
+
+func _named_drop(item_id: String) -> void:
+	if _item_named_of.has(item_id):
+		var prev_named: String = str(_item_named_of[item_id])
+		_item_named_of.erase(item_id)
+		var bucket: Variant = _named_ix.get(prev_named)
+		if bucket is Dictionary:
+			(bucket as Dictionary).erase(item_id)
+			if (bucket as Dictionary).is_empty():
+				_named_ix.erase(prev_named)
+		return
+	var old: Dictionary = get_record("items", item_id)
+	if old.is_empty():
+		return
+	var prev: String = _str_field(old, "named")
+	if prev != "":
+		var bucket2: Variant = _named_ix.get(prev)
+		if bucket2 is Dictionary:
+			(bucket2 as Dictionary).erase(item_id)
+			if (bucket2 as Dictionary).is_empty():
+				_named_ix.erase(prev)
+
+
+## Returns the lazy persistent inheritance index `{by_master, by_sect}` maintained in O(1) across mutations,
+## avoiding full O(N) living scans on every season's first NPC death.
+func inheritance_index(living_list: Variant = null) -> Dictionary:
+	if not _inh_on:
+		_inh_by_master = {}
+		_inh_by_sect = {}
+		_inh_master_of = {}
+		_inh_sect_of = {}
+		_inh_m_pos = {}
+		_inh_s_pos = {}
+		var src: Array = living_list as Array if living_list is Array else living_raw()
+		for raw_p in src:
+			if not (raw_p is Dictionary):
+				continue
+			var p: Dictionary = raw_p as Dictionary
+			if not bool(p.get("alive", false)):
+				continue
+			var rid: String = _str_field(p, "id")
+			if rid != "":
+				_inh_update_person(rid, p, bool(p.get("is_player", false)))
+		_inh_on = true
+	return {"by_master": _inh_by_master, "by_sect": _inh_by_sect}
+
+
+## Updates the lazy inheritance sect bucket for [param rec] after an in-place `sect_id` change (e.g. S3 sect founding).
+func note_inh_sect(rec: Dictionary) -> void:
+	if not _inh_on or rec.is_empty():
+		return
+	var rid: String = _str_field(rec, "id")
+	if rid != "" and bool(rec.get("alive", true)):
+		_inh_update_person(rid, rec, bool(rec.get("is_player", false)))
+
+
+func _inh_set_master(rid: String, rec: Dictionary, new_mid: String) -> void:
+	var old_mid_v: Variant = _inh_master_of.get(rid)
+	var old_mid: String = str(old_mid_v) if old_mid_v != null else ""
+	if old_mid == new_mid:
+		if new_mid != "" and _inh_m_pos.has(rid):
+			var arr_same: Array = _inh_by_master[new_mid]
+			var pos_same: int = int(_inh_m_pos[rid])
+			if pos_same >= 0 and pos_same < arr_same.size():
+				arr_same[pos_same] = rec
+		return
+	if old_mid != "":
+		var old_arr_v: Variant = _inh_by_master.get(old_mid)
+		if old_arr_v is Array and _inh_m_pos.has(rid):
+			var old_arr: Array = old_arr_v as Array
+			var pos: int = int(_inh_m_pos[rid])
+			var last_idx: int = old_arr.size() - 1
+			if pos >= 0 and pos <= last_idx:
+				if pos != last_idx:
+					var moved: Dictionary = old_arr[last_idx] as Dictionary
+					old_arr[pos] = moved
+					_inh_m_pos[_str_field(moved, "id")] = pos
+				old_arr.pop_back()
+				if old_arr.is_empty():
+					_inh_by_master.erase(old_mid)
+		_inh_master_of.erase(rid)
+		_inh_m_pos.erase(rid)
+	if new_mid != "":
+		var arr_v: Variant = _inh_by_master.get(new_mid)
+		var arr: Array
+		if arr_v is Array:
+			arr = arr_v as Array
+		else:
+			arr = []
+			_inh_by_master[new_mid] = arr
+		_inh_m_pos[rid] = arr.size()
+		arr.append(rec)
+		_inh_master_of[rid] = new_mid
+
+
+func _inh_set_sect(rid: String, rec: Dictionary, new_sid: String) -> void:
+	var old_sid_v: Variant = _inh_sect_of.get(rid)
+	var old_sid: String = str(old_sid_v) if old_sid_v != null else ""
+	if old_sid == new_sid:
+		if new_sid != "" and _inh_s_pos.has(rid):
+			var arr_same: Array = _inh_by_sect[new_sid]
+			var pos_same: int = int(_inh_s_pos[rid])
+			if pos_same >= 0 and pos_same < arr_same.size():
+				arr_same[pos_same] = rec
+		return
+	if old_sid != "":
+		var old_arr_v: Variant = _inh_by_sect.get(old_sid)
+		if old_arr_v is Array and _inh_s_pos.has(rid):
+			var old_arr: Array = old_arr_v as Array
+			var pos: int = int(_inh_s_pos[rid])
+			var last_idx: int = old_arr.size() - 1
+			if pos >= 0 and pos <= last_idx:
+				if pos != last_idx:
+					var moved: Dictionary = old_arr[last_idx] as Dictionary
+					old_arr[pos] = moved
+					_inh_s_pos[_str_field(moved, "id")] = pos
+				old_arr.pop_back()
+				if old_arr.is_empty():
+					_inh_by_sect.erase(old_sid)
+		_inh_sect_of.erase(rid)
+		_inh_s_pos.erase(rid)
+	if new_sid != "":
+		var arr_v: Variant = _inh_by_sect.get(new_sid)
+		var arr: Array
+		if arr_v is Array:
+			arr = arr_v as Array
+		else:
+			arr = []
+			_inh_by_sect[new_sid] = arr
+		_inh_s_pos[rid] = arr.size()
+		arr.append(rec)
+		_inh_sect_of[rid] = new_sid
+
+
+func _inh_update_person(rid: String, rec: Dictionary, is_pl: bool) -> void:
+	_inh_set_master(rid, rec, _str_field(rec, "master_id"))
+	var new_sid: String = "" if (is_pl or bool(rec.get("is_beast", false))) else _str_field(rec, "sect_id")
+	_inh_set_sect(rid, rec, new_sid)
+
+
+func _inh_drop_person(rid: String) -> void:
+	if _inh_master_of.has(rid):
+		_inh_set_master(rid, {}, "")
+	if _inh_sect_of.has(rid):
+		_inh_set_sect(rid, {}, "")
 
 
 ## Marks [param item] as Lost (or not Lost) and keeps the lazy Lost-item index in step (ADR-0014).
@@ -696,6 +1087,35 @@ func _kids_drop(child_id: String) -> void:
 			_kids_ix.erase(old_parent)
 
 
+## Spring S11 upkeep (ADR-0014): removes dead or missing child ids from `_kids_ix` / `_parent_of` and drops
+## empty parent buckets without breaking [method children_of] lookups for living or exempt parents with living children.
+## Returns the number of empty parent buckets dropped.
+func sweep_dead_kids_index() -> int:
+	if not _kids_on or _kids_ix.is_empty():
+		return 0
+	var people_tbl: Dictionary = _tables.people
+	var drop_parents: Array = []
+	for raw_par in _kids_ix:
+		var bucket: Array = _kids_ix[raw_par]
+		var kept: Array = []
+		var changed: bool = false
+		for raw_cid in bucket:
+			var cid: String = str(raw_cid)
+			var crec: Variant = people_tbl.get(cid, null)
+			if crec is Dictionary and bool((crec as Dictionary).get("alive", true)):
+				kept.append(cid)
+			else:
+				changed = true
+				_parent_of.erase(cid)
+		if kept.is_empty():
+			drop_parents.append(raw_par)
+		elif changed:
+			_kids_ix[raw_par] = kept
+	for raw_par in drop_parents:
+		_kids_ix.erase(raw_par)
+	return drop_parents.size()
+
+
 ## The tie record between [param a] and [param b], or an empty Dictionary.
 func tie_between(a: String, b: String) -> Dictionary:
 	if not _tie_on:
@@ -748,6 +1168,18 @@ func _mark_hook_endpoints(a: String, b: String) -> void:
 
 
 func _note_tie_write(rid: String, record: Dictionary) -> void:
+	if _inh_on:
+		var pin_v: Variant = record.get("pin", null)
+		if pin_v is Dictionary and (pin_v as Dictionary).has("su_do"):
+			var mid_s: String = str((pin_v as Dictionary)["su_do"])
+			if mid_s != "":
+				var ta: String = _str_field(record, "a")
+				var tb: String = _str_field(record, "b")
+				var disc_id: String = tb if ta == mid_s else (ta if tb == mid_s else "")
+				if disc_id != "":
+					var drec: Variant = _tables.people.get(disc_id)
+					if drec is Dictionary and bool((drec as Dictionary).get("alive", true)):
+						_inh_set_master(disc_id, drec as Dictionary, mid_s)
 	if _tie_on:
 		_tie_drop(rid, true)
 		_tie_set(rid, record, true)
@@ -862,8 +1294,10 @@ func _tie_drop(rid: String, mark_dirty: bool = true) -> void:
 func log_event(year: int, season: int, type: String, text: String, people: Array, places: Array, items: Array, data: Dictionary = {}) -> String:
 	var rec := {
 		"year": year, "season": season, "type": type, "text": text,
-		"people": people.duplicate(true), "places": places.duplicate(true), "items": items.duplicate(true),
-		"data": data.duplicate(true),
+		"people": [] if people.is_empty() else people.duplicate(true),
+		"places": [] if places.is_empty() else places.duplicate(true),
+		"items": [] if items.is_empty() else items.duplicate(true),
+		"data": {} if data.is_empty() else data.duplicate(true),
 	}
 	var eid: String = add("events", rec)
 	_index_event_refs(eid, people, places, items)
@@ -946,10 +1380,14 @@ func prune_events(event_ids: Array) -> int:
 # --- Serialization ----------------------------------------------------------------
 
 ## Whole database as a JSON-safe Dictionary.
-func to_dict() -> Dictionary:
+## Defaults [param copy_tables] to true so caller mutations cannot alias live records;
+## disk-save paths writing straight to JSON without mutation may pass false to avoid peak RAM duplication (ADR-0011 D4).
+func to_dict(copy_tables: bool = true) -> Dictionary:
 	flush_econ_fields()
 	flush_all_purses()
 	Provinces.flush_values(self)
+	if not copy_tables:
+		return {"tables": _tables, "next_id": _next_id}
 	return {"tables": _tables.duplicate(true), "next_id": _next_id.duplicate()}
 
 
@@ -991,10 +1429,26 @@ static func from_dict(d: Dictionary, copy_tables: bool = true) -> WorldDB:
 		for t in TABLES.keys():
 			db._tables[t] = validated[t]
 	db._living_ok = false   # rebuilt lazily on first use, as are owner, tie, kids and lost indexes
+	db._player_id = ""
+	db._player_id_ok = false
 	db._ix_on = false
+	db._claim_by_person = {}
 	db._tie_on = false
 	db._kids_on = false
 	db._lost_on = false
+	db._named_on = false
+	db._named_ix = {}
+	db._item_named_of = {}
+	db._inh_on = false
+	db._inh_by_master = {}
+	db._inh_by_sect = {}
+	db._inh_master_of = {}
+	db._inh_sect_of = {}
+	db._inh_m_pos = {}
+	db._inh_s_pos = {}
+	db._dead_ix_on = false
+	db._dead_uncompacted = {}
+	db._dead_players = {}
 	db._hook_dirty = {}
 	var nid_v: Variant = d.get("next_id", {})
 	var nid: Dictionary = nid_v if nid_v is Dictionary else {}

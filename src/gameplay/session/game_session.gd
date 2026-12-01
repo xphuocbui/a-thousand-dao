@@ -1040,6 +1040,8 @@ func _pass_season(mode: String, travel_share: float = -1.0, cd_warmup: bool = fa
 	_roll_ratings()   # rule 13, one season late: the previous season's batch applies; this season's waits a season
 	db.mark_hook_dirty(player.id)   # NPC Relationships rule 15a: the player's realm and place change often
 	var bonds_before_tick: Dictionary = _player_pinned_bond_snapshot()
+	if ticker != null:
+		ticker.past_ties = past_ties
 	out.news = ticker.tick(rng, year, season)
 	_check_new_pinned_bond_milestone(bonds_before_tick)
 	_MarketAuctions.reconcile_player_refunds(db, player)
@@ -1083,7 +1085,7 @@ func _pass_season(mode: String, travel_share: float = -1.0, cd_warmup: bool = fa
 			"seed": seed_value,
 			"refresh_board": true,
 		})
-	if quest_board != null and not life_over and quest_board.has_board(player.location_id):
+	elif quest_board != null and not life_over and quest_board.has_board(player.location_id):
 		quest_board.refresh_place(player.location_id, player, sheet(), seed_value, s_idx)
 	if _bulk_left > 0:
 		_bulk_left -= 1
@@ -8492,6 +8494,7 @@ func succeed_heir(heir_id: String, opts: Dictionary = {}) -> Dictionary:
 	if not old_rec.is_empty():
 		db.sync_purse(dead_id)
 		old_rec["is_player"] = false
+		old_rec["prior_player"] = true
 		old_rec["beasts"] = []
 		old_rec["insect_colonies"] = []
 		if player.id == dead_id:
@@ -8499,6 +8502,7 @@ func succeed_heir(heir_id: String, opts: Dictionary = {}) -> Dictionary:
 			old_rec["equipped"] = []
 			old_rec["equip_slots"] = {}
 		db.put("people", old_rec)
+	_record_prior_player(dead_id)
 
 	# Re-read heir_rec after Formula D purse settlement (with sync_purse guard for WorldDB SoA cache).
 	db.sync_purse(heir_id)
@@ -8640,9 +8644,11 @@ func succeed_rebirth(opts: Dictionary = {}) -> Dictionary:
 	if not old_rec.is_empty():
 		db.sync_purse(dead_id)
 		old_rec["is_player"] = false
+		old_rec["prior_player"] = true
 		if player.id == dead_id:
 			old_rec["linh_thach"] = player.linh_thach
 		db.put("people", old_rec)
+	_record_prior_player(dead_id)
 
 	# Advance the same world by 64 seasons (16 years, Formula C, AC-CK-06).
 	var seasons_n: int = KarmicRules.rebirth_seasons(gd, origin)
@@ -9139,13 +9145,15 @@ static func _thousands(n: int) -> String:
 # --- Save / load ------------------------------------------------------------------
 
 ## Whole session as a JSON-safe Dictionary (ADR-0011 Sections 3-5).
+## Defaults [param copy_tables] to true for full deep-copy isolation; disk-save paths writing
+## straight to [method SaveStore.write] without mutating table records may pass false (ADR-0011 D4).
 ## Job. One at a time, off the main thread (ADR-0006).
-func to_dict() -> Dictionary:
+func to_dict(copy_tables: bool = true) -> Dictionary:
 	sync_player()
 	multi_end()
 	return {
 		"version": SAVE_VERSION, "seed": str(seed_value), "rng_state": str(rng.state), "rng_seed": str(rng.seed),
-		"year": year, "season": season, "player_id": player.id, "db": db.to_dict(),
+		"year": year, "season": season, "player_id": player.id, "db": db.to_dict(copy_tables),
 		"pending_event": pending_event.duplicate(true), "pending_meta": pending_meta.duplicate(true),
 		"pending_mercy": pending_mercy.duplicate(true),
 		"pending_perk_offer": pending_perk_offer.duplicate(true),
@@ -9232,10 +9240,37 @@ static func _validate_db_dict(raw_db: Dictionary) -> String:
 	return ""
 
 
+## Serializes this session directly to [param store] under [param slot] using zero-copy
+## `to_dict(false)` (ADR-0011 D4). Optional [param extra_fields] (e.g. `"frontend"`) are
+## attached to the transient outer envelope only; live table records are never mutated.
+## Returns [constant OK] or a Godot [enum Error].
+func save_to_store(store: SaveStore, slot: String, extra_fields: Dictionary = {}) -> int:
+	if store == null or db == null or player == null:
+		return ERR_INVALID_PARAMETER
+	var doc: Dictionary = to_dict(false)
+	for k in extra_fields:
+		if str(k) != "db":
+			doc[k] = extra_fields[k]
+	return store.write(slot, doc)
+
+
+## Reads [param slot] from [param store] and restores it via zero-copy `load_dict(parsed, true)`
+## because [method SaveStore.read] hands over a freshly parsed JSON tree owned exclusively by this load (ADR-0011 D4).
+func load_from_store(store: SaveStore, slot: String) -> Dictionary:
+	if store == null:
+		return {"ok": false, "lines": ["Save store is not configured."]}
+	var parsed: Variant = store.read(slot)
+	if not (parsed is Dictionary):
+		return {"ok": false, "lines": ["Cannot read save '%s'." % slot]}
+	return load_dict(parsed, true)
+
+
 ## Restores a session saved by [method to_dict] with strict pre-mutation validation (ADR-0011 Sections 3-5).
 ## Returns {ok, lines}. On failure, no session fields are mutated and running rating batches are untouched.
+## Defaults [param owns_dict] to false so caller mutations cannot alias live WorldDB records; disk-load paths
+## handing over a freshly JSON-parsed dictionary owned exclusively by this load may pass true (ADR-0011 D4).
 ## Job. One at a time, off the main thread (ADR-0006).
-func load_dict(d: Variant) -> Dictionary:
+func load_dict(d: Variant, owns_dict: bool = false) -> Dictionary:
 	# 1(a). Root Dictionary and exact-integer version gate.
 	if not (d is Dictionary):
 		return {"ok": false, "lines": ["Save data must be a Dictionary."]}
@@ -9456,8 +9491,9 @@ func load_dict(d: Variant) -> Dictionary:
 		if rc_err != "":
 			return {"ok": false, "lines": ["Save has invalid 'rating_current': %s" % rc_err]}
 
-	# Build deep-copied WorldDB pre-mutation so input mutations cannot alias live state.
-	var loaded_db: WorldDB = WorldDB.from_dict(raw_db, true)
+	# Build WorldDB pre-mutation; copy_tables = true by default so input mutations cannot alias live state,
+	# while disk-load paths owning freshly JSON-parsed input pass owns_dict = true to avoid peak RAM duplication (ADR-0011 D4).
+	var loaded_db: WorldDB = WorldDB.from_dict(raw_db, not owns_dict)
 	if not loaded_db.has_record("people", pid):
 		return {"ok": false, "lines": ["Save references missing player '%s'." % pid]}
 
@@ -9486,21 +9522,41 @@ func load_dict(d: Variant) -> Dictionary:
 
 	Ties.migrate(gd, db, year * spy + season)   # NPC Relationships: masters kept only in master_id
 	var load_warnings: Array = []
+	var tree_baseline: String = DaoDoTree.BASELINE
+	var tree_nodes_map: Dictionary = tree.nodes
 	for rec in db.all("people"):
-		if rec.has("linh_can"):
-			rec["linh_can"] = LinhCan.migrate_record(rec.linh_can, gd)
+		var lc_v: Variant = rec.get("linh_can", null)
+		if lc_v is Dictionary:
+			var lc_d: Dictionary = lc_v
+			if not (lc_d.has("variants") and lc_d.has("rolled")):
+				rec["linh_can"] = LinhCan.migrate_record(lc_d, gd)
+		var is_beast: bool = bool(rec.get("is_beast", false))
 		var old_ladder: bool = not rec.has("level")
-		Ladder.migrate_record(rec, gd)
-		if not bool(rec.get("is_beast", false)):
-			CongPhap.migrate_record(rec, db, gd)
-		if old_ladder and not bool(rec.get("is_beast", false)):
-			# The old map's ids mean nothing on the new map: the points come back unspent.
-			rec["tree_nodes"] = []
-			rec["tree_points"] = Ladder.points_total(gd, int(rec.level))
-			rec["tree_baseline"] = ""
-		migrate_tree_record(rec)
-		prune_removed_tree_nodes(rec)
-		BeastKeeper.migrate_companion_record(rec, gd)
+		if old_ladder:
+			Ladder.migrate_record(rec, gd)
+		if not is_beast:
+			if not rec.has("techniques"):
+				CongPhap.migrate_record(rec, db, gd)
+			if old_ladder:
+				# The old map's ids mean nothing on the new map: the points come back unspent.
+				rec["tree_nodes"] = []
+				rec["tree_points"] = Ladder.points_total(gd, int(rec.level))
+				rec["tree_baseline"] = ""
+			if str(rec.get("tree_baseline", "")) != tree_baseline:
+				migrate_tree_record(rec)
+			var raw_tn: Variant = rec.get("tree_nodes", null)
+			if raw_tn is Array and not (raw_tn as Array).is_empty():
+				for n in raw_tn as Array:
+					if not tree_nodes_map.has(int(n)):
+						prune_removed_tree_nodes(rec)
+						break
+			var raw_ic: Variant = rec.get("insect_colonies", null)
+			if (raw_ic is Array and not (raw_ic as Array).is_empty()) or (not (raw_ic is Array) and bool(rec.get("is_player", false))):
+				BeastKeeper.migrate_companion_record(rec, gd)
+		else:
+			if str(rec.get("tree_baseline", "")) != tree_baseline:
+				rec["tree_baseline"] = tree_baseline
+			BeastKeeper.migrate_companion_record(rec, gd)
 		var nat_warn: String = _migrate_and_sanitize_natal_record(rec, spy)
 		if nat_warn != "":
 			load_warnings.append(nat_warn)
@@ -9553,6 +9609,10 @@ func load_dict(d: Variant) -> Dictionary:
 	_last_death_natal_beast_id = str(raw_ld.get("natal_beast_id", ""))
 	_last_death_estate_held = bool(raw_ld.get("estate_held", false))
 	_last_death_default_heir = str(raw_ld.get("default_heir", ""))
+	if ticker != null:
+		ticker.past_ties = past_ties
+		if _last_death_player_id != "":
+			ticker.protected_person_ids[_last_death_player_id] = true
 
 	# Active-life-only post-character grandfathering (ADR-0011 Section 3 Rule 8).
 	if not life_over and player.alive:
@@ -9599,12 +9659,29 @@ func load_dict(d: Variant) -> Dictionary:
 ## orphaned `natal_item_id` sanitization (Artifact Refining Rule 9, AC-AR-13b, ADR-0011).
 ## Returns a warning string if an orphaned Natal Treasure reference was sanitized (zero heart_demon penalty).
 func _migrate_and_sanitize_natal_record(rec: Dictionary, spy: int) -> String:
+	if bool(rec.get("is_beast", false)):
+		return ""
+	var has_legacy: bool = rec.has("nurtured_id") or rec.has("nurture_years")
+	if not has_legacy:
+		var nid_v: Variant = rec.get("natal_item_id", null)
+		if nid_v is String and (nid_v as String) == "":
+			var ns_v: Variant = rec.get("natal_seasons", null)
+			var np_v: Variant = rec.get("natal_paused", null)
+			var nb_v: Variant = rec.get("natal_base_seasons", null)
+			var na_v: Variant = rec.get("natal_anchor_season", null)
+			if typeof(ns_v) == TYPE_INT and int(ns_v) >= 0 and typeof(np_v) == TYPE_BOOL and typeof(nb_v) == TYPE_INT and int(nb_v) == 0 and typeof(na_v) == TYPE_INT and int(na_v) == -1:
+				return ""
+		elif nid_v == null and not rec.has("natal_seasons") and not rec.has("natal_paused"):
+			var nb_v2: Variant = rec.get("natal_base_seasons", null)
+			var na_v2: Variant = rec.get("natal_anchor_season", null)
+			if typeof(nb_v2) == TYPE_INT and int(nb_v2) == 0 and typeof(na_v2) == TYPE_INT and int(na_v2) == -1:
+				return ""
 	var has_canon: bool = rec.has("natal_item_id") or rec.has("natal_seasons") or rec.has("natal_paused")
 	if has_canon:
 		rec["natal_item_id"] = str(rec.get("natal_item_id", ""))
 		rec["natal_seasons"] = maxi(0, int(rec.get("natal_seasons", 0)))
 		rec["natal_paused"] = bool(rec.get("natal_paused", false))
-	elif rec.has("nurtured_id") or rec.has("nurture_years"):
+	elif has_legacy:
 		var leg_id: String = str(rec.get("nurtured_id", ""))
 		if leg_id != "":
 			rec["natal_item_id"] = leg_id
@@ -9616,8 +9693,9 @@ func _migrate_and_sanitize_natal_record(rec: Dictionary, spy: int) -> String:
 			rec["natal_paused"] = false
 	rec["natal_base_seasons"] = maxi(0, int(rec.get("natal_base_seasons", 0)))
 	rec["natal_anchor_season"] = int(rec.get("natal_anchor_season", -1))
-	rec.erase("nurtured_id")
-	rec.erase("nurture_years")
+	if has_legacy:
+		rec.erase("nurtured_id")
+		rec.erase("nurture_years")
 
 	var nid: String = str(rec.get("natal_item_id", ""))
 	if nid == "":
@@ -9651,12 +9729,23 @@ func _migrate_and_sanitize_natal_record(rec: Dictionary, spy: int) -> String:
 func _migrate_and_sanitize_talismans(data: Dictionary, pid: String, load_warnings: Array) -> void:
 	if db == null or gd == null:
 		return
-	Talismans.migrate_legacy_talisman_items(gd, db, items)
+	var has_any_talisman: bool = false
+	var owners_with_reserved: Dictionary = {}
+	for it in db.all("items"):
+		if not has_any_talisman and str(it.get("kind", "")) == "talisman":
+			has_any_talisman = true
+		if bool(it.get("reserved", false)):
+			var oid: String = str(it.get("owner_id", ""))
+			if oid != "":
+				owners_with_reserved[oid] = true
+	if has_any_talisman:
+		Talismans.migrate_legacy_talisman_items(gd, db, items)
 	var top_stray_ink: int = maxi(0, int(data.get("reserved_ink", 0)))
 	for rec in db.all("people"):
 		if bool(rec.get("is_beast", false)):
 			continue
-		var is_player_rec: bool = str(rec.get("id", "")) == pid
+		var rec_id: String = str(rec.get("id", ""))
+		var is_player_rec: bool = rec_id == pid
 		if is_player_rec:
 			if not rec.has("known_talisman_patterns") or not (rec["known_talisman_patterns"] is Array):
 				rec["known_talisman_patterns"] = []
@@ -9664,15 +9753,20 @@ func _migrate_and_sanitize_talismans(data: Dictionary, pid: String, load_warning
 			rec["sealing_exhaustion_seasons"] = maxi(0, int(rec.get("sealing_exhaustion_seasons", 0)))
 		else:
 			if rec.has("sealing_job"):
-				rec["sealing_job"] = Character.normalize_sealing_job(rec.get("sealing_job", null))
+				var sj_v: Variant = rec["sealing_job"]
+				if sj_v != null:
+					rec["sealing_job"] = Character.normalize_sealing_job(sj_v)
 			if rec.has("sealing_exhaustion_seasons"):
 				rec["sealing_exhaustion_seasons"] = maxi(0, int(rec.get("sealing_exhaustion_seasons", 0)))
 		var extra_ink: int = top_stray_ink if is_player_rec else 0
-		var san: Dictionary = Talismans.sanitize_orphaned_sealing(db, rec, extra_ink)
-		var w: String = str(san.get("warning", ""))
-		if w != "":
-			push_warning(w)
-			load_warnings.append(w)
+		if extra_ink > 0 or rec.has("reserved_ink") or rec.get("sealing_job", null) != null or owners_with_reserved.has(rec_id):
+			var san: Dictionary = Talismans.sanitize_orphaned_sealing(db, rec, extra_ink)
+			var w: String = str(san.get("warning", ""))
+			if w != "":
+				push_warning(w)
+				load_warnings.append(w)
+		elif rec_id != "" and not rec.has("sealing_job"):
+			rec["sealing_job"] = null
 
 
 ## Rule 19: a people record from the generated map (no `tree_baseline`) is migrated once: every open node but the old
@@ -9713,13 +9807,24 @@ func migrate_tree_record(rec: Dictionary) -> bool:
 func prune_removed_tree_nodes(rec: Dictionary) -> int:
 	if bool(rec.get("is_beast", false)):
 		return 0
+	var raw_nodes: Variant = rec.get("tree_nodes", null)
+	if not (raw_nodes is Array) or (raw_nodes as Array).is_empty():
+		return 0
+	var tree_nodes_map: Dictionary = tree.nodes
+	var any_missing: bool = false
+	for n in raw_nodes as Array:
+		if not tree_nodes_map.has(int(n)):
+			any_missing = true
+			break
+	if not any_missing:
+		return 0
 	var kept: Array = []
 	var seen_kept: Dictionary = {}
 	var seen_dropped: Dictionary = {}
 	var dropped := 0
-	for n in Array(rec.get("tree_nodes", [])):
+	for n in raw_nodes as Array:
 		var nid: int = int(n)
-		if tree.nodes.has(nid):
+		if tree_nodes_map.has(nid):
 			if not seen_kept.has(nid):
 				seen_kept[nid] = true
 				kept.append(nid)
@@ -10492,10 +10597,26 @@ func _inherit_held_companions_to_heir(
 	BeastKeeper.enforce_combined_roster_guard(player, gd, db)
 
 
+func _record_prior_player(pid: String) -> void:
+	if pid == "" or db == null:
+		return
+	if ticker != null:
+		ticker.protected_person_ids[pid] = true
+	var w_meta: Dictionary = db.get_record("world", "w_meta")
+	if not w_meta.is_empty():
+		var ids_v: Variant = w_meta.get("prior_player_ids", null)
+		var ids: Array = ids_v as Array if ids_v is Array else []
+		if not ids.has(pid):
+			ids.append(pid)
+			w_meta["prior_player_ids"] = ids
+
+
 func _advance_world_only(seasons_n: int, on_mid_gap: Callable = Callable()) -> Array:
 	var spy: int = maxi(1, int(gd.cultivation_rules().seasons_per_year))
 	var news: Array = []
 	var mid: int = int(seasons_n / 2)
+	if ticker != null:
+		ticker.past_ties = past_ties
 	for i in maxi(0, seasons_n):
 		season += 1
 		if season >= spy:

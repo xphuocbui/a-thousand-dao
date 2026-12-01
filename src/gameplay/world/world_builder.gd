@@ -348,6 +348,7 @@ func _step_cast() -> void:
 			var crng := RandomNumberGenerator.new()
 			crng.seed = RngUtils.stable_hash("cast:" + str(p.key))
 			opts["tree_alloc_budget_ms"] = 0.0
+			opts["skip_power"] = true
 			if p.has("fates") and p.fates != null:
 				opts["fates"] = p.fates.duplicate(true) if (p.fates is Dictionary or p.fates is Array) else p.fates
 			_builds.create_person(crng, opts)
@@ -617,39 +618,96 @@ func _step_resource_sites() -> void:
 
 ## Travel & Map rule 21 and Formula H2: every settlement's population and the herbs and ore its land gives it.
 func _step_settlement_output() -> void:
-	var so: Dictionary = _gd.file(MapProduction.DATA_FILE).get("settlement_output", {})
+	var mp_data: Dictionary = _gd.file(MapProduction.DATA_FILE)
+	var so: Dictionary = mp_data.get("settlement_output", {})
 	var w: Dictionary = so.get("w_size", {})
-	var fit_min: float = float(_gd.file(MapProduction.DATA_FILE).get("herb_ground", {}).get("fit_min", 0.6))
+	var fit_min: float = float(mp_data.get("herb_ground", {}).get("fit_min", 0.6))
+	var herbs_doc: Dictionary = _gd.file(HerbFit.HERBS_FILE)
+	var fit_cfg: Dictionary = herbs_doc.get("fit", {})
+	var all_herbs: Array = herbs_doc.get("herbs", [])
+	var map_data: Dictionary = _gd.file(LandQi.DATA_FILE)
+	var ci: Dictionary = map_data.get("climate_index", {"t_c": [-20.0, 30.0], "r_mm": [0.0, 4000.0]})
+	var t_lo: float = float(ci.t_c[0])
+	var t_span: float = float(ci.t_c[1]) - t_lo
+	var r_lo: float = float(ci.r_mm[0])
+	var r_span: float = float(ci.r_mm[1]) - r_lo
+	var d_cap_l3: float = float(map_data.get("match", {}).get("density_cap_l3", 1.0))
 	for p in _db.all("places"):
 		if not w.has(str(p.get("kind", ""))) or p.get("qi", {}).is_empty() or bool(p.get("hidden", false)):
 			continue
-		var herbs: Array = []
-		for h in _gd.file(HerbFit.HERBS_FILE).get("herbs", []):
-			var f: float = float(HerbFit.fit(_gd, h, p).fit)
-			if f >= fit_min:
-				herbs.append({"herb": str(h.id), "fit": snappedf(f, 0.01)})
+		var herbs: Array = _place_herb_fits(p, fit_cfg, all_herbs, fit_min, t_lo, t_span, r_lo, r_span, d_cap_l3)
 		p["local"] = MapProduction.init_local(_gd, p, herbs)
 
 
 ## Travel & Map rule 18: a wild place holds the ground of every herb that fits it at fit_min or more.
 func _step_herb_grounds() -> void:
-	var hg: Dictionary = _gd.file(MapProduction.DATA_FILE).get("herb_ground", {})
-	var kinds: Array = hg.get("kinds", [])
+	var mp_data: Dictionary = _gd.file(MapProduction.DATA_FILE)
+	var hg: Dictionary = mp_data.get("herb_ground", {})
+	var kinds_set := {}
+	for k in hg.get("kinds", []):
+		kinds_set[str(k)] = true
+	var fit_min: float = float(hg.get("fit_min", 0.6))
+	var reserve_n: int = Array(mp_data.get("reserve_start_choices", [1.0])).size()
+	var herbs_doc: Dictionary = _gd.file(HerbFit.HERBS_FILE)
+	var fit_cfg: Dictionary = herbs_doc.get("fit", {})
+	var all_herbs: Array = herbs_doc.get("herbs", [])
+	var map_data: Dictionary = _gd.file(LandQi.DATA_FILE)
+	var ci: Dictionary = map_data.get("climate_index", {"t_c": [-20.0, 30.0], "r_mm": [0.0, 4000.0]})
+	var t_lo: float = float(ci.t_c[0])
+	var t_span: float = float(ci.t_c[1]) - t_lo
+	var r_lo: float = float(ci.r_mm[0])
+	var r_span: float = float(ci.r_mm[1]) - r_lo
+	var d_cap_l3: float = float(map_data.get("match", {}).get("density_cap_l3", 1.0))
 	for p in _db.all("places"):
-		if not str(p.get("kind", "")) in kinds or p.get("qi", {}).is_empty():
+		if not kinds_set.has(str(p.get("kind", ""))) or p.get("qi", {}).is_empty():
 			continue
-		var grounds: Array = []
-		for h in _gd.file(HerbFit.HERBS_FILE).get("herbs", []):
-			var f: float = float(HerbFit.fit(_gd, h, p).fit)
-			if f >= float(hg.get("fit_min", 0.6)):
-				grounds.append({"herb": str(h.id), "fit": snappedf(f, 0.01)})
+		var grounds: Array = _place_herb_fits(p, fit_cfg, all_herbs, fit_min, t_lo, t_span, r_lo, r_span, d_cap_l3)
 		if not grounds.is_empty():
 			p["herb_grounds"] = grounds
 			if bool(p.get("no_site", false)):   # provinces-v2 decision 1: gatherable, but no seasonal herb output
 				continue
-			var n: int = Array(_gd.file(MapProduction.DATA_FILE).get("reserve_start_choices", [1.0])).size()
-			var pick: int = slot_pick("herb_reserve", str(p.get("continent_id", p.id)), n)
+			var pick: int = slot_pick("herb_reserve", str(p.get("continent_id", p.id)), reserve_n)
 			p["herb_site"] = MapProduction.init_herb_site(_gd, p, pick)
+
+
+static func _place_herb_fits(
+	p: Dictionary,
+	fit_cfg: Dictionary,
+	all_herbs: Array,
+	fit_min: float,
+	t_lo: float,
+	t_span: float,
+	r_lo: float,
+	r_span: float,
+	d_cap_l3: float
+) -> Array:
+	if not p.has("temp_c") or not p.has("rain_mm"):
+		return []
+	var qi: Dictionary = p.get("qi", {})
+	if qi.is_empty():
+		return []
+	var cl_t: float = clampf((float(p.temp_c) - t_lo) / t_span * 100.0, 0.0, 100.0)
+	var cl_r: float = clampf((float(p.rain_mm) - r_lo) / r_span * 100.0, 0.0, 100.0)
+	var l3_d: float = 0.0
+	var l3_pushes: Dictionary = {}
+	if qi.has("layer3"):
+		var l3_items: Array = LandQi.active_layer3(qi)
+		if not l3_items.is_empty():
+			var add_d: float = 0.0
+			for item in l3_items:
+				add_d += float(item.get("dD", 0.0))
+				var push_v: Variant = item.get("push", null)
+				if push_v is Dictionary:
+					for ek in push_v as Dictionary:
+						l3_pushes[ek] = float(l3_pushes.get(ek, 0.0)) + float((push_v as Dictionary)[ek])
+			l3_d = minf(d_cap_l3, add_d)
+	var d_eff: float = float(p.get("density", 1.0)) + l3_d
+	var out: Array = []
+	for h in all_herbs:
+		var f: float = HerbFit.fit_value(fit_cfg, h, qi, cl_t, cl_r, d_eff, l3_pushes)
+		if f >= fit_min:
+			out.append({"herb": str(h.id), "fit": snappedf(f, 0.01)})
+	return out
 
 
 func _hidden_name(s: Dictionary, kind: String, region: String) -> String:
@@ -945,12 +1003,14 @@ func _step_random_fill(rng: RandomNumberGenerator) -> void:
 					chosen_sect = {}
 					break
 			var bp_id_final: String = str(birthplace.get("id", ""))
-			var opts := {"realm_index": r, "created_by": "worldgen", "linh_can": lc, "birthplace": bp_id_final}
+			var opts := {"realm_index": r, "created_by": "worldgen", "linh_can": lc, "birthplace": bp_id_final,
+				"take_linh_can": not birth_spy.is_valid()}
 			if not chosen_sect.is_empty():
 				var csid: String = str(chosen_sect.id)
 				opts["sect_id"] = csid
 				opts["sect_rank"] = rank
 				opts["location_id"] = str(chosen_sect.hq_place_id)
+				opts["skip_power"] = true
 				if rng.randf() < float(_gd.world_gen().sects.member_archetype_share):
 					opts["archetype"] = str(chosen_sect.specialty)
 				var pid: String = _builds.create_person(rng, opts)
@@ -961,7 +1021,8 @@ func _step_random_fill(rng: RandomNumberGenerator) -> void:
 				random_by_sect[csid] = int(random_by_sect[csid]) + 1
 				if Dictionary(own_ground_set[csid]).has(bp_id_final):
 					local_by_sect[csid] = int(local_by_sect[csid]) + 1
-				_join(rec, chosen_sect, r, k_realm)
+				_join(rec, chosen_sect, r, k_realm, false)
+				_builds.refresh_power(pid)
 			else:
 				loose_count += 1
 				var bp_reg: String = str(birthplace.get("region_id", ""))
@@ -1027,7 +1088,8 @@ func _step_random_fill(rng: RandomNumberGenerator) -> void:
 					"sect_id": "", "sect_key": "", "birthplace_id": bp_id,
 					"birthplace": birthplace, "land": land, "linh_can": lc, "stream_key": stream_key,
 				})
-			var opts := {"realm_index": r, "created_by": "worldgen", "linh_can": lc, "birthplace": bp_id}
+			var opts := {"realm_index": r, "created_by": "worldgen", "linh_can": lc, "birthplace": bp_id,
+				"take_linh_can": not birth_spy.is_valid()}
 			if go_settled:
 				opts["location_id"] = loc_id
 			else:
@@ -1067,7 +1129,7 @@ func _step_random_fill(rng: RandomNumberGenerator) -> void:
 
 
 ## Formula D: the join year of a random member, and maybe a master who was in the sect then, of a higher realm.
-func _join(rec: Dictionary, sect: Dictionary, realm: int, k: int) -> void:
+func _join(rec: Dictionary, sect: Dictionary, realm: int, k: int, do_refresh_power: bool = true) -> void:
 	var lo: int = maxi(current_year - int(floor(float(rec.age))) + 16, int(sect.founded_year))
 	lo = mini(lo, current_year)
 	rec["joined_year"] = lo + RngUtils.stable_hash("%s:join:%d:%d" % [_seed, realm, k]) % (current_year - lo + 1)
@@ -1110,7 +1172,8 @@ func _join(rec: Dictionary, sect: Dictionary, realm: int, k: int) -> void:
 					var lv: int = clampi(int(nb_cfg.get("skill_level_base", 1)) + int(rec.get("realm_index", 0)) * int(nb_cfg.get("skill_level_per_realm", 2)), lv_min, lv_max)
 					sks[call_sk] = {"level": lv, "xp": 0.0}
 					rec["skills"] = sks
-			_builds.refresh_power(str(rec.id))
+			if do_refresh_power:
+				_builds.refresh_power(str(rec.id))
 
 
 ## Formulas M: a loose cultivator outside the settlements picks among the best wild places of [param region]
@@ -1119,7 +1182,19 @@ func _wild_home_in_region(rec: Dictionary, region: String, rng: RandomNumberGene
 	var here: Array = region_wild.duplicate() if not region_wild.is_empty() else _db.find("places", func(p): return str(p.get("kind", "")) in _cfg.wild_kinds and not bool(p.get("hidden", false)) and str(p.get("region_id", "")) == region)
 	if here.is_empty():
 		return fallback_id if fallback_id != "" else str(RngUtils.pick(rng, _db.all("places")).id)
-	var c := Character.from_dict(rec)
+	var c := Character.new()
+	c.id = str(rec.get("id", ""))
+	var lc_v: Variant = rec.get("linh_can", null)
+	if lc_v is Dictionary:
+		var lc_d: Dictionary = lc_v as Dictionary
+		var lc := LinhCan.new()
+		if lc_d.get("elements") is Dictionary:
+			lc.elements = lc_d["elements"]
+		if lc_d.get("variants") is Dictionary:
+			lc.variants = lc_d["variants"]
+		if lc_d.get("road") is Dictionary:
+			lc.road = lc_d["road"]
+		c.linh_can = lc
 	var scores: Dictionary = {}
 	for p in here:
 		var qi: Dictionary = p.get("qi", {})
@@ -1177,7 +1252,7 @@ func _step_named_items(rng: RandomNumberGenerator) -> void:
 			_equip_held(holder, aid)
 		else:
 			_db.set_owner(art, str(RngUtils.pick(rng, wild).id))
-			art["lost"] = true
+			_db.mark_lost(art, true)
 
 
 func _equip_held(holder: Dictionary, item_id: String) -> void:

@@ -107,22 +107,33 @@ static func index(db: WorldDB) -> Dictionary:
 
 
 ## Fast single-pass index for seasonal births (region == "*" only): skips place_region/by_region and pre-builds _ok_star.
-static func index_star(gd: GameData, db: WorldDB, child_age: float = 16.0) -> Dictionary:
+## When [param living_opt] is non-empty, iterates that pre-built array instead of calling [method WorldDB.living_raw].
+static func index_star(gd: GameData, db: WorldDB, child_age: float = 16.0, living_opt: Array = []) -> Dictionary:
 	var c: Dictionary = cfg(gd)
 	var min_age: float = child_age + float(c.get("parent_age_gap", 18))
 	var cap: int = int(c.get("children_max", 3))
 	var kids := {}
 	var eligible: Array = []
-	for p in db.living_raw():
+	var src: Array = living_opt if not living_opt.is_empty() else db.living_raw()
+	for p in src:
 		if not bool(p.get("alive", true)):
 			continue
-		var par: String = str(p.get("parent_id", ""))
-		if par != "":
+		var par_v: Variant = p.get("parent_id", "")
+		if par_v is String and (par_v as String) != "":
+			var par: String = par_v as String
 			var klist: Variant = kids.get(par)
 			if klist == null:
 				kids[par] = [str(p.id)]
 			else:
 				(klist as Array).append(str(p.id))
+		elif par_v != null and not (par_v is String):
+			var par_s: String = str(par_v)
+			if par_s != "":
+				var klist2: Variant = kids.get(par_s)
+				if klist2 == null:
+					kids[par_s] = [str(p.id)]
+				else:
+					(klist2 as Array).append(str(p.id))
 		if bool(p.get("is_beast", false)) or bool(p.get("is_player", false)) or p.has("cast_key"):
 			continue
 		if float(p.get("age", 0.0)) >= min_age:
@@ -132,6 +143,21 @@ static func index_star(gd: GameData, db: WorldDB, child_age: float = 16.0) -> Di
 		var klist: Variant = kids.get(str(p.id))
 		if klist == null or (klist as Array).size() < cap:
 			ok_s.append(p)
+	return {"kids": kids, "by_region": {}, "all": eligible, "_ok_star": ok_s, "_ok_min_age": min_age, "_ok_cap": cap}
+
+
+## Builds an [method index_star]-compatible index from pre-collected S2 `kids` and `eligible` collections
+## (zero extra 5,000-NPC scan during S4 intake; bit-identical to [method index_star]).
+static func index_from_prebuilt(kids: Dictionary, eligible: Array, min_age: float, cap: int) -> Dictionary:
+	var ok_s: Array
+	if kids.is_empty():
+		ok_s = eligible.duplicate()
+	else:
+		ok_s = []
+		for p in eligible:
+			var klist: Variant = kids.get(p.id)
+			if klist == null or (klist as Array).size() < cap:
+				ok_s.append(p)
 	return {"kids": kids, "by_region": {}, "all": eligible, "_ok_star": ok_s, "_ok_min_age": min_age, "_ok_cap": cap}
 
 

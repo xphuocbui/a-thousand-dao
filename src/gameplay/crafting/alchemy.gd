@@ -15,9 +15,36 @@ extends RefCounted
 
 const SKILL := "dan_dao"
 
+static var _herb_cache_gd_id: int = 0
+static var _basic_by_el: Dictionary = {}
+static var _is_basic_by_id: Dictionary = {}
+static var _herb_els_by_id: Dictionary = {}
+
 var _gd: GameData
 var _db: WorldDB
 var _items: ItemFactory
+
+
+static func _ensure_herb_cache(gd: GameData) -> void:
+	if gd == null:
+		return
+	var gid: int = gd.get_instance_id()
+	if _herb_cache_gd_id == gid and is_same(instance_from_id(_herb_cache_gd_id), gd):
+		return
+	_herb_cache_gd_id = gid
+	_basic_by_el = {}
+	_is_basic_by_id = {}
+	_herb_els_by_id = {}
+	for h in gd.herbs():
+		var hid: String = str(h.id)
+		var els: Array = ItemFactory.herb_elements(h)
+		var is_basic: bool = els.size() <= 1
+		_is_basic_by_id[hid] = is_basic
+		_herb_els_by_id[hid] = els
+		if is_basic:
+			var el: String = str(h.get("element", ""))
+			if el != "" and not _basic_by_el.has(el):
+				_basic_by_el[el] = hid
 
 
 func _init(gd: GameData, db: WorldDB, items: ItemFactory) -> void:
@@ -53,10 +80,10 @@ static func is_herb_entry(ing: Dictionary) -> bool:
 
 ## The basic herb of [param element] (Item Database catalogue): the herb a plan grows for an element value.
 static func basic_herb(gd: GameData, element: String) -> String:
-	for h in gd.herbs():
-		if ItemFactory.is_basic_herb(h) and str(h.get("element", "")) == element:
-			return str(h.id)
-	return ""
+	if gd == null or element == "":
+		return ""
+	_ensure_herb_cache(gd)
+	return str(_basic_by_el.get(element, ""))
 
 
 ## A herb's value at [param age] (Item Database Formula B): base_value x E.
@@ -114,10 +141,15 @@ func herb_value_of(item: Dictionary) -> float:
 ## and is never split. [param exclude_ids] skips item ids already reserved (e.g. for Cap #10 atomic dual-furnace craft).
 ## Returns {ok, items, missing, need, put} (need and put in value, for pill quality, F3).
 func find_ingredients(c: Character, recipe: Dictionary, exclude_ids: Dictionary = {}) -> Dictionary:
+	_ensure_herb_cache(_gd)
 	var used: Dictionary = exclude_ids.duplicate()
 	var chosen: Array = []
 	var missing: Array = []
-	var owned: Array = _db.items_of(c.id).filter(func(i): return i.kind == "herb" and int(i.get("plot", -1)) < 0 and not exclude_ids.has(i.id))
+	var owned: Array = []
+	var has_ex: bool = not exclude_ids.is_empty()
+	for it in _db.items_of(c.id):
+		if it.kind == "herb" and int(it.get("plot", -1)) < 0 and (not has_ex or not exclude_ids.has(it.id)):
+			owned.append(it)
 	owned.sort_custom(func(a, b): return float(a.age) < float(b.age) or (float(a.age) == float(b.age) and str(a.id) < str(b.id)))
 	var need_tot: float = 0.0
 	var put_tot: float = 0.0
@@ -125,37 +157,61 @@ func find_ingredients(c: Character, recipe: Dictionary, exclude_ids: Dictionary 
 		if is_herb_entry(ing):
 			need_tot += entry_need(_gd, ing)
 			var got: int = 0
+			var req_qty: int = int(ing.qty)
+			var min_age: float = float(ing.min_age) - 1e-9
 			for item in owned:
-				if got >= int(ing.qty):
+				if got >= req_qty:
 					break
-				if used.has(item.id) or item.template != ing.herb or float(item.age) < float(ing.min_age) - 1e-9:
+				if used.has(item.id) or item.template != ing.herb or float(item.age) < min_age:
 					continue
 				used[item.id] = true
 				chosen.append(item.id)
 				put_tot += herb_value_of(item)
 				got += 1
-			if got < int(ing.qty):
-				missing.append("%s >= %.0f năm: %d of %d" % [_gd.herb(ing.herb).get("name", ing.herb), float(ing.min_age), got, int(ing.qty)])
+			if got < req_qty:
+				missing.append("%s >= %.0f năm: %d of %d" % [_gd.herb(ing.herb).get("name", ing.herb), float(ing.min_age), got, req_qty])
 			continue
 		var need: float = float(ing.value)
 		need_tot += need
 		var el: String = str(ing.element)
-		var pool: Array = owned.filter(func(i): return not used.has(i.id) and (i.get("elements", []) as Array).has(el) if i.has("elements") else ItemFactory.herb_elements(_gd.herb(str(i.template))).has(el))
-		pool.sort_custom(func(a, b):
-			var ba: bool = ItemFactory.is_basic_herb(_gd.herb(str(a.template)))
-			var bb: bool = ItemFactory.is_basic_herb(_gd.herb(str(b.template)))
-			if ba != bb:
-				return ba
-			return float(a.age) < float(b.age) or (float(a.age) == float(b.age) and str(a.id) < str(b.id)))
+		# owned is already sorted by (age, id): partitioning into basic vs multi-element preserves exact sort order in O(N).
+		var basic_pool: Array = []
+		var multi_pool: Array = []
+		for item in owned:
+			if used.has(item.id):
+				continue
+			var tid: String = str(item.template)
+			var matches_el: bool
+			if item.has("elements"):
+				matches_el = (item["elements"] as Array).has(el)
+			else:
+				var els_v: Variant = _herb_els_by_id.get(tid)
+				matches_el = (els_v as Array).has(el) if els_v is Array else ItemFactory.herb_elements(_gd.herb(tid)).has(el)
+			if not matches_el:
+				continue
+			var is_b_v: Variant = _is_basic_by_id.get(tid)
+			var is_b: bool = bool(is_b_v) if is_b_v != null else ItemFactory.is_basic_herb(_gd.herb(tid))
+			if is_b:
+				basic_pool.append(item)
+			else:
+				multi_pool.append(item)
 		var have: float = 0.0
-		for item in pool:
-			if have >= need - 1e-9:
+		var need_thr: float = need - 1e-9
+		for item in basic_pool:
+			if have >= need_thr:
 				break
 			used[item.id] = true
 			chosen.append(item.id)
 			have += herb_value_of(item)
+		if have < need_thr:
+			for item in multi_pool:
+				if have >= need_thr:
+					break
+				used[item.id] = true
+				chosen.append(item.id)
+				have += herb_value_of(item)
 		put_tot += have
-		if have < need - 1e-9:
+		if have < need_thr:
 			missing.append("%s %.0f needed, %.0f held" % [_gd.element_name(el), need, have])
 	return {"ok": missing.is_empty(), "items": chosen, "missing": missing, "need": need_tot, "put": put_tot}
 

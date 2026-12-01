@@ -66,6 +66,9 @@ var _planning := false
 var _spy: float = 4.0
 var _natal_sig_step: float = 0.5
 var _hash_core: Object = null
+var _active_ids: Dictionary = {}   # person id -> true for rating records not yet confirmed GONE
+var _active_synced: bool = false
+var _tracked_table_count: int = -1
 
 
 ## [param db] holds the ratings table; the ladder and knobs come from [param gd].
@@ -105,6 +108,9 @@ func _ensure(id: String, realm: int, stage: int) -> Dictionary:
 		rec = {"id": id, "base": _snap(ladder.provisional(r, stage, _gd)), "offset": 0.0, "n": 0, "state": PROVISIONAL,
 			"realm": r, "version": str(_knobs.get("data_version", "")), "sig": "", "seeds": {"season": -1, "counts": {}}}
 		_db.put(TABLE, rec)
+		_active_ids[id] = true
+		if _active_synced:
+			_tracked_table_count = _db.count(TABLE)
 	return rec
 
 
@@ -397,10 +403,45 @@ static func _norm_dict(d: Dictionary) -> Dictionary:
 ## Provisional; a dead one Gone; one at a new realm Provisional there, its offset carried (Edge Cases); a Rated one
 ## whose build signature or data version changed Stale; a Provisional one's base follows its stage (Formulas G).
 func refresh(season_key: int = -1) -> void:
-	for p in _db.all("people"):
+	if not _active_synced or _db.count(TABLE) != _tracked_table_count:
+		_active_ids.clear()
+		for rec: Dictionary in _db.all(TABLE):
+			var rid: String = str(rec.get("id", ""))
+			if rid != "" and rid != SEASON_RECORD and str(rec.get("state", "")) != GONE:
+				_active_ids[rid] = true
+		_active_synced = true
+	var liv: Array = _db.living_raw()
+	for p: Dictionary in liv:
 		if season_key >= 0 and int(p.get("joined_season", -1)) == season_key:
 			continue   # created by an event after this season's plan: it joins the next one (AC-PR-48)
-		refresh_person(p)
+		var r_p: Dictionary = refresh_person(p)
+		if r_p.is_empty() or str(r_p.get("state", "")) == GONE:
+			_active_ids.erase(str(p.id))
+	var liv_dict: Dictionary = _db._living
+	var dead_active: Array = []
+	for aid_v in _active_ids:
+		if not liv_dict.has(aid_v):
+			var aid: String = str(aid_v)
+			var p_d: Dictionary = _db.get_record("people", aid)
+			if p_d.is_empty():
+				continue
+			if season_key >= 0 and int(p_d.get("joined_season", -1)) == season_key:
+				continue
+			var gone_rec: Dictionary = refresh_person(p_d)
+			if gone_rec.is_empty() or str(gone_rec.get("state", "")) == GONE:
+				dead_active.append(aid_v)
+	for aid_v in dead_active:
+		_active_ids.erase(aid_v)
+	if not _compiled.is_empty():
+		var dead_comp: Array = []
+		for cid_v in _compiled:
+			if not liv_dict.has(cid_v):
+				var p_c: Dictionary = _db.get_record("people", str(cid_v))
+				if not p_c.is_empty() and not (season_key >= 0 and int(p_c.get("joined_season", -1)) == season_key) and not bool(p_c.get("alive", true)):
+					dead_comp.append(cid_v)
+		for cid_v in dead_comp:
+			refresh_person(_db.get_record("people", str(cid_v)))
+	_tracked_table_count = _db.count(TABLE)
 
 
 ## [method refresh] for one person record; returns its rating record (empty for a dead person never rated).
@@ -637,7 +678,7 @@ func _plan(game_seed: int, season_key: int, year: int, season_in_year: int, play
 	var by_realm: Array = [[], [], [], [], []]
 	var top: Array = []
 	var kd_fighters: Array = []
-	for x in _db.all("people"):
+	for x: Dictionary in _db.living_raw():
 		if not bool(x.get("alive", true)) or bool(x.get("is_player", false)) or int(x.get("joined_season", -1)) == season_key:
 			continue
 		var id: String = str(x.id)
@@ -817,7 +858,7 @@ func _apply_precomputed_cast() -> int:
 		return 0
 	var entries: Dictionary = entries_v as Dictionary
 	var applied := 0
-	for p in _db.all("people"):
+	for p: Dictionary in _db.living_raw():
 		if not bool(p.get("alive", true)) or bool(p.get("is_player", false)):
 			continue
 		var ck: String = str(p.get("cast_key", ""))
@@ -845,6 +886,7 @@ func _apply_precomputed_cast() -> int:
 		rec["sig"] = sig
 		rec["panels"] = 1
 		rec["seeds"] = {"season": -1, "counts": {}}
+		_active_ids[str(p.id)] = true
 		applied += 1
 	return applied
 
@@ -861,7 +903,7 @@ func worldgen(game_seed: int, player: Character, player_sheet: StatSheet, start_
 	if player != null:
 		var done: Dictionary = run_panel(player, player_sheet, game_seed, 0)
 		out.player_fights = int(done.get("fights", 0))
-	var living: Array = _db.all("people").filter(func(x):
+	var living: Array = _db.living_raw().filter(func(x):
 		if not bool(x.get("alive", true)) or bool(x.get("is_player", false)):
 			return false
 		return str(_db.get_record(TABLE, str(x.id)).get("state", "")) != RATED)
@@ -938,7 +980,7 @@ func world_fight(a: Dictionary, b: Dictionary, rng: RandomNumberGenerator) -> Di
 ## listed. Each row: {id, rating, power, state, n}.
 func ranking(realms: Array, player_id: String = "") -> Array:
 	var rows: Array = []
-	for p in _db.all("people"):
+	for p: Dictionary in _db.living_raw():
 		if not bool(p.get("alive", true)) or bool(p.get("is_beast", false)):
 			continue
 		if not realms.has(int(p.get("realm_index", 0))):

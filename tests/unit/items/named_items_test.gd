@@ -46,17 +46,24 @@ func test_a_repeatable_named_item_is_made_any_number_of_times() -> void:
 
 func test_a_signature_item_marked_unique_is_made_once_whatever_its_grade() -> void:
 	# Rule 20f (amended 2026-11-26): a world-depth signature item is unique whatever its grade (`unique: true`).
-	var gd := game_data()
+	var base := game_data()
+	var tid: String = _template_of_grade(2)
+	var files_copy: Dictionary = base.registry.files().duplicate()
+	var named_file: Dictionary = base.file("items_named").duplicate(true)
+	for entry in named_file.get("named", []):
+		if entry is Dictionary and str((entry as Dictionary).get("id", "")) == tid:
+			(entry as Dictionary)["unique"] = true
+			break
+	files_copy["items_named"] = named_file
+	var gd := GameData.new()
+	gd.setup(DataRegistry.from_files(files_copy))
+	gd.freeze()
 	var items := ItemFactory.new(gd)
 	var db := WorldDB.new()
-	var tid: String = _template_of_grade(2)
-	var t: Dictionary = gd.named_item(tid)
-	t["unique"] = true   # restored below: the template dict is the game data's own
 	var unique: bool = items.is_unique(tid)
 	var first: Dictionary = items.named_artifact(tid, 0, db)
 	db.add("items", first)
 	var second: Dictionary = items.named_artifact(tid, 0, db)
-	t.erase("unique")
 	assert_true(unique, "a grade 2 template marked unique is unique")
 	assert_false(first.is_empty(), "the first is made")
 	assert_true(second.is_empty(), "no second while it exists")
