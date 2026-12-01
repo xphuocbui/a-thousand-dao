@@ -761,38 +761,49 @@ func _exec_trade(session: GameSession, npc: Dictionary, verb: Dictionary, sh: St
 				break
 		if found.is_empty():
 			return {"ok": false, "lines": ["That item is not available for trade."]}
-		var base_b: int = _market.buy_price(player, sh, found, player.location_id)
-		var base_s: int = _market.sell_price(player, sh, found, player.location_id)
-		var price: int = int(InteractionRules.haggle_prices(_gd, base_b, base_s, haggled).buy)
+		if Market.is_npc_trade_banned(found):
+			return {"ok": false, "reason": "npc_trade_banned", "lines": ["That item cannot be traded."]}
+		var add_w: int = Market.item_weight_unit(_gd, found)
+		if add_w > 0 and Market.cargo_weight(_gd, _db, player.id) + add_w > Market.cargo_capacity(_gd, _db, player.id):
+			return {"ok": false, "reason": "cargo_full", "code": "cargo_full", "lines": ["Not enough carry capacity for %s." % str(found.name)]}
+		var prices: Dictionary = _market.npc_trade_prices(player, sh, found, player.location_id, haggled)
+		var price: int = int(prices.buy)
 		if player.linh_thach < price:
-			return {"ok": false, "lines": ["%s costs %d linh thạch; you have %d." % [str(found.name), price, player.linh_thach]]}
+			return {"ok": false, "reason": "insufficient_stones", "lines": ["%s costs %d linh thạch; you have %d." % [str(found.name), price, player.linh_thach]]}
 		MoneyLedger.new(_db, player).transfer("player", "npc:" + npc_id, float(price), "npc_trade")
 		var moved_id: String = _transfer_single_item(found, player.id)
 		effect_lines.append("Bought %s from %s for %d linh thạch." % [str(found.name), str(npc.name), price])
 		trade_out["price"] = price
 		trade_out["item_id"] = moved_id
+		trade_out["haggle_exempt"] = bool(prices.get("exempt", false))
 	elif action == "sell":
 		var item_id: String = str(params.get("item_id", ""))
-		var item: Dictionary = _db.get_record("items", item_id)
-		if item.is_empty() or str(item.get("owner_id", "")) != player.id:
-			return {"ok": false, "lines": ["You do not own %s." % item_id]}
-		if player.equipped.has(item_id):
-			return {"ok": false, "lines": ["Unequip %s before selling." % str(item.name)]}
-		if bool(item.get("bound", false)):
-			return {"ok": false, "code": "bound_item", "lines": ["%s is bound and cannot be traded." % str(item.name)]}
-		if str(item.get("kind", "")) == "herb" and int(item.get("plot", -1)) >= 0:
-			return {"ok": false, "lines": ["Harvest %s before selling." % str(item.name)]}
-		var base_b: int = _market.buy_price(player, sh, item, player.location_id)
-		var base_s: int = _market.sell_price(player, sh, item, player.location_id)
-		var price: int = int(InteractionRules.haggle_prices(_gd, base_b, base_s, haggled).sell)
+		var vchk: Dictionary = _market.validate_outbound_item(player, player.location_id, item_id, false)
+		if not bool(vchk.ok):
+			return {"ok": false, "reason": str(vchk.reason), "code": str(vchk.code), "lines": [str(vchk.message)]}
+		var item: Dictionary = vchk.item
+		if bool(vchk.get("is_natal", false)) and not bool(params.get("confirm_natal", true)):
+			return {
+				"ok": false,
+				"needs_confirm": true,
+				"reason": "natal_confirm_required",
+				"code": "natal_confirm_required",
+				"natal_seasons": int(vchk.get("natal_seasons", 0)),
+				"lines": ["Confirm breaking your Natal Treasure bond to trade %s." % str(item.name)],
+			}
+		var prices: Dictionary = _market.npc_trade_prices(player, sh, item, player.location_id, haggled)
+		var price: int = int(prices.sell)
 		_db.sync_purse(npc_id)
 		if int(floorf(float(npc.get("linh_thach", 0.0)))) < price:
-			return {"ok": false, "lines": ["%s cannot afford %d linh thạch." % [str(npc.name), price]]}
+			return {"ok": false, "reason": "npc_insufficient_stones", "lines": ["%s cannot afford %d linh thạch." % [str(npc.name), price]]}
 		MoneyLedger.new(_db, player).transfer("npc:" + npc_id, "player", float(price), "npc_trade")
 		_transfer_single_item(item, npc_id)
+		if str(item.get("owner_id", "")) != player.id:
+			_market.clear_natal_on_voluntary_outbound(player, item_id)
 		effect_lines.append("Sold %s to %s for %d linh thạch." % [str(item.name), str(npc.name), price])
 		trade_out["price"] = price
 		trade_out["item_id"] = item_id
+		trade_out["haggle_exempt"] = bool(prices.get("exempt", false))
 
 	meta["season_count"] = int(meta.season_count) + 1
 	trade_out["ok"] = true
@@ -1994,7 +2005,7 @@ func _verb_options(verb_id: String, player: Character, player_sheet: StatSheet, 
 			var hag: bool = _is_haggled(npc, season_now)
 			var rows: Array = []
 			for it in offer.shown:
-				var p_info: Dictionary = InteractionRules.haggle_prices(_gd, _market.buy_price(player, player_sheet, it, player.location_id), _market.sell_price(player, player_sheet, it, player.location_id), hag)
+				var p_info: Dictionary = _market.npc_trade_prices(player, player_sheet, it, player.location_id, hag)
 				rows.append({"id": str(it.id), "name": str(it.name), "price": int(p_info.buy), "locked": false})
 			for lk in offer.locked:
 				rows.append({"id": str(lk.item.id), "name": str(lk.item.name), "locked": true, "band_needed": str(lk.band_needed)})

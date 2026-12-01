@@ -337,17 +337,33 @@ static func wager_cap(gd: GameData, player: Character, npc: Dictionary) -> int:
 	return mini(mini(maxi(0, player.linh_thach), npc_purse), int(floorf(share * w_r)))
 
 
-## Applies the [code]haggle[/code] trait verb multipliers with a strict no-arbitrage clamp
-## guaranteeing [code]buy > sell[/code] (zero buy-sell infinite money loop).
-static func haggle_prices(gd: GameData, base_buy: int, base_sell: int, haggled: bool) -> Dictionary:
+## Applies the [code]haggle[/code] trait verb multipliers with Market F1 universal bounds clamping
+## ([param min_buy_floor] >= 0.84x, [param max_sell_ceil] <= 0.792x) and a strict no-arbitrage clamp
+## guaranteeing [code]buy > sell[/code]. When [param exempt] is true (on-continent raw goods and
+## [code]linh_thach_khoang[/code], market.md Rule 6 / AC-MK-07b), skips haggle multipliers completely.
+static func haggle_prices(
+	gd: GameData,
+	base_buy: int,
+	base_sell: int,
+	haggled: bool,
+	min_buy_floor: int = 1,
+	max_sell_ceil: int = -1,
+	exempt: bool = false
+) -> Dictionary:
 	var b: int = maxi(1, base_buy)
 	var s: int = maxi(1, base_sell)
+	if exempt:
+		return {"buy": b, "sell": s}
 	if haggled:
 		var k: Dictionary = knobs(gd)
 		var bm: float = float(k.get("haggle_buy_mult", 0.90))
 		var sm: float = float(k.get("haggle_sell_mult", 1.05))
 		b = maxi(1, int(ceilf(float(base_buy) * bm - 1e-6)))
 		s = maxi(1, int(floorf(float(base_sell) * sm + 1e-6)))
+		if min_buy_floor > 1:
+			b = maxi(min_buy_floor, b)
+		if max_sell_ceil >= 1:
+			s = mini(max_sell_ceil, s)
 	if s >= b:
 		s = maxi(1, b - 1)
 		if s >= b:
@@ -376,7 +392,9 @@ static func trade_items_for(gd: GameData, db: WorldDB, npc: Dictionary) -> Dicti
 	for it in db.items_of(npc_id):
 		if equipped.has(str(it.get("id", ""))):
 			continue
-		if bool(it.get("bound", false)):
+		if bool(it.get("bound", false)) or bool(it.get("reserved", false)) or bool(it.get("consigned", false)) or bool(it.get("shelf_protected", false)):
+			continue
+		if bool(it.get("is_phu_bao", false)) and int(it.get("charges", 0)) <= 0:
 			continue
 		if str(it.get("kind", "")) == "herb" and int(it.get("plot", -1)) >= 0:
 			continue

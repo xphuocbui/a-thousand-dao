@@ -559,9 +559,32 @@ func _guard(needs_time: bool) -> Dictionary:
 	if life_over or playthrough_status == KarmicRules.STATUS_ENDED or not player.alive:
 		return {"ok": false, "lines": ["This life has ended. Use 'new' to begin another."]}
 	if needs_time and has_pending_event():
-		return {"ok": false, "lines": ["An event is waiting: '%s'. Use 'event' to read it and 'choose <n>'." % str(pending_event.get("title", "event"))]}
+		return {"ok": false, "reason": "event_waiting", "lines": ["An event is waiting: '%s'. Use 'event' to read it and 'choose <n>'." % str(pending_event.get("title", "event"))]}
 	if needs_time and has_pending_mercy():
-		return {"ok": false, "lines": ["An event is waiting: '%s' (Mercy decision). Use 'choose_mercy' to spare or kill." % str(pending_mercy.get("title", "duel"))]}
+		return {"ok": false, "reason": "event_waiting", "lines": ["An event is waiting: '%s' (Mercy decision). Use 'choose_mercy' to spare or kill." % str(pending_mercy.get("title", "duel"))]}
+	return {"ok": true, "lines": []}
+
+
+## Look-only lock guard for all mutating 0-season actions (Tier-1/Tier-2 market trades,
+## Phù Bảo collector sales, and mutating NPC Trade/Barter commits; hud.md:36-43, market.md Rule 3).
+## Blocks whenever a pending event or mercy decision waits, returning `{ok: false, reason: "event_waiting"}`
+## in 0 seasons with 0 mutation.
+func _guard_mutating() -> Dictionary:
+	var g: Dictionary = _guard(false)
+	if not g.ok:
+		return g
+	if has_pending_event():
+		return {
+			"ok": false,
+			"reason": "event_waiting",
+			"lines": ["An event is waiting: '%s'. Use 'event' to read it and 'choose <n>'." % str(pending_event.get("title", "event"))],
+		}
+	if has_pending_mercy():
+		return {
+			"ok": false,
+			"reason": "event_waiting",
+			"lines": ["An event is waiting: '%s' (Mercy decision). Use 'choose_mercy' to spare or kill." % str(pending_mercy.get("title", "duel"))],
+		}
 	return {"ok": true, "lines": []}
 
 
@@ -5182,30 +5205,71 @@ func _start_line() -> String:
 	return s
 
 
-## Buys an item from the market here.
-## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
+## Buys one unit of an item from the market here (0 seasons, Look-only locked via `_guard_mutating`).
+## Passes the post-merge `bought_id` to `_codex_note_item()` (market.md Rule 8, AC-MK-09a).
+## Action. Returns {ok, reason, item_id, lines, ...}; a frontend calls it through run() (ADR-0006).
 func buy(item_id: String) -> Dictionary:
-	var g: Dictionary = _guard(false)
+	return buy_bulk(item_id, 1)
+
+
+## Buys [param qty] units of [param item_id] from the market here (0 seasons, Look-only locked via `_guard_mutating`).
+## Passes the post-merge `bought_id` to `_codex_note_item()` (market.md Rule 8, AC-MK-09a).
+## Action. Returns {ok, reason, item_id, qty, unit_price, total_price, lines}; a frontend calls it through run() (ADR-0006).
+func buy_bulk(item_id: String, qty: int) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
 	if not g.ok:
 		return g
-	var r: Dictionary = market.buy(player, sheet(), player.location_id, item_id)
+	var r: Dictionary = market.buy_bulk(player, sheet(), player.location_id, item_id, qty)
+	var bought_id: String = str(r.get("item_id", item_id))
 	if bool(r.get("ok", false)):
-		_codex_note_item(db.get_record("items", item_id))
+		_codex_note_item(db.get_record("items", bought_id))
+		_bump_state_revision()
 	sync_player()
-	return {"ok": r.ok, "lines": [r.message]}
+	var out: Dictionary = r.duplicate()
+	out["lines"] = [str(r.get("message", ""))]
+	return out
 
 
-## Sells one unit of an owned item at the market here.
-## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
-func sell(item_id: String) -> Dictionary:
-	var g: Dictionary = _guard(false)
+## Sells one unit of an owned item at the market here (0 seasons, Look-only locked via `_guard_mutating`).
+## Action. Returns {ok, reason, lines, ...}; a frontend calls it through run() (ADR-0006).
+func sell(item_id: String, opts: Dictionary = {}) -> Dictionary:
+	return sell_bulk(item_id, 1, opts)
+
+
+## Sells [param qty] units of an owned item at the market here using exact iterative Formula F2 slippage
+## (0 seasons, Look-only locked via `_guard_mutating`).
+## Action. Returns {ok, reason, paid, offer_raw, capped, lines, ...}; a frontend calls it through run() (ADR-0006).
+func sell_bulk(item_id: String, qty: int, opts: Dictionary = {}) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
 	if not g.ok:
 		return g
-	var r: Dictionary = market.sell(player, sheet(), player.location_id, item_id)
-	if bool(r.ok) and player.natal_item_id == item_id:
-		Refinery.handle_natal_item_removed(gd, player, item_id, false)
+	var r: Dictionary = market.sell_bulk(player, sheet(), player.location_id, item_id, qty, opts)
+	if bool(r.get("ok", false)):
+		if player.natal_item_id == item_id and db.get_record("items", item_id).is_empty():
+			Refinery.handle_natal_item_removed(gd, player, item_id, false)
+		_bump_state_revision()
 	sync_player()
-	return {"ok": r.ok, "lines": [r.message]}
+	var out: Dictionary = r.duplicate()
+	out["lines"] = [str(r.get("message", ""))]
+	return out
+
+
+## Sells an unbound, `charges >= 1` *Phù Bảo* via exact 3-branch collector resale (market.md F4, AC-MK-08b;
+## 0 seasons, Look-only locked via `_guard_mutating`).
+## Action. Returns {ok, reason, branch, paid, offer_raw, capped_offer, lines, ...}; a frontend calls it through run() (ADR-0006).
+func sell_phu_bao_collector(item_id: String, opts: Dictionary = {}) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	var r: Dictionary = market.sell_phu_bao_collector(player, player.location_id, item_id, opts)
+	if bool(r.get("ok", false)):
+		if player.natal_item_id == item_id and db.get_record("items", item_id).is_empty():
+			Refinery.handle_natal_item_removed(gd, player, item_id, false)
+		_bump_state_revision()
+	sync_player()
+	var out: Dictionary = r.duplicate()
+	out["lines"] = [str(r.get("message", ""))]
+	return out
 
 
 ## NPC Traits F3: at the player's first meeting with [param npc], its attitude to the player starts at att0 (its
@@ -5239,16 +5303,22 @@ func meet(npc: Dictionary) -> void:
 ## against [param person_id]. Returns [code]{ok, accepted, lines, reply, effect_lines, voice_meta, ...}[/code].
 ## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
 func interact(person_id: String, verb_id: String, opts: Dictionary = {}) -> Dictionary:
-	var g: Dictionary = _guard(false)
+	var is_mutating_trade: bool = verb_id == "trade" and str(opts.get("trade_action", "browse")) != "browse"
+	var g: Dictionary = _guard_mutating() if is_mutating_trade else _guard(false)
 	if not g.ok:
 		return g
 	if has_pending_mercy():
 		return {"ok": false, "reason": "event_waiting", "lines": ["An event is waiting: '%s' (Mercy decision). Use 'choose_mercy' to spare or kill." % str(pending_mercy.get("title", "duel"))]}
 	var res: Dictionary = interactions.execute(self, person_id, verb_id, opts)
-	if bool(res.get("ok", false)) and player.natal_item_id != "":
-		var nat_it: Dictionary = db.get_record("items", player.natal_item_id)
-		if nat_it.is_empty() or str(nat_it.get("owner_id", "")) != player.id:
-			Refinery.handle_natal_item_removed(gd, player, player.natal_item_id, false)
+	if bool(res.get("ok", false)):
+		if is_mutating_trade and str(opts.get("trade_action", "")) == "buy" and bool(res.get("accepted", false)):
+			var bought_tid: String = str(res.get("item_id", ""))
+			if bought_tid != "":
+				_codex_note_item(db.get_record("items", bought_tid))
+		if player.natal_item_id != "":
+			var nat_it: Dictionary = db.get_record("items", player.natal_item_id)
+			if nat_it.is_empty() or str(nat_it.get("owner_id", "")) != player.id:
+				Refinery.handle_natal_item_removed(gd, player, player.natal_item_id, false)
 	sync_player()
 	_bump_state_revision()
 	return res

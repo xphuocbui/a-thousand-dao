@@ -117,26 +117,158 @@ static func slip(cfg: Dictionary, k: String, q_sold: float, v: float, dp: float)
 	return pow(1.0 + (q_sold + v) / maxf(1.0, dp), -float(cfg.classes.eps[k]))
 
 
-## Formula G: the player's buy price of an item of base value [param v] at local price [param p_loc]. Raw goods take
-## the bulk spread with no charm or standing; finished goods the retail spread, charm [param mi_luc] and standing
-## [param st]. [param sf] is Trade Goods' scarcity factor; [param place_kind] picks the margin.
-static func buy_price(cfg: Dictionary, v: float, p_loc: float, raw: bool, place_kind: String, mi_luc: int = 50, st: int = 0, sf: float = 1.0) -> int:
-	var sh: Dictionary = cfg.shop
-	var ch: float = 0.0 if raw else clampf((mi_luc - 50) * float(sh.ch_step), -float(sh.ch_max), float(sh.ch_max))
-	var stp: float = 1.0 if raw else 1.0 - 0.002 * st
-	var bm: float = float(sh.bm_raw if raw else sh.bm_fin)
-	return maxi(1, ceili(v * p_loc * sf * bm * (1.0 - ch) * stp * float(sh.mg_buy.get(place_kind, 1.0)) - 1e-6))
+## Read-only Formula G slippage (`V = 0`, no self-slippage) used by *Phù Bảo* collector resale (market.md F4 / talismans.md F5).
+static func slip_read_only(cfg: Dictionary, k: String, q_sold: float, dp: float) -> float:
+	return slip(cfg, k, q_sold, 0.0, dp)
 
 
-## Formula G: the player's sell price ([param tar_in] the tariff on goods from another market, [param slip_f] the
-## slippage).
-static func sell_price(cfg: Dictionary, v: float, p_loc: float, raw: bool, place_kind: String, mi_luc: int = 50, st: int = 0,
-		sf: float = 1.0, tar_in: float = 0.0, slip_f: float = 1.0) -> int:
+## Clamped Presence (`mi_luc`) price offset `ch ∈ [-ch_max, +ch_max]` (market.md F1, both on- and off-continent).
+static func charm_offset(cfg: Dictionary, mi_luc: float) -> float:
 	var sh: Dictionary = cfg.shop
-	var ch: float = 0.0 if raw else clampf((mi_luc - 50) * float(sh.ch_step), -float(sh.ch_max), float(sh.ch_max))
-	var sts: float = 1.0 if raw else 1.0 + 0.001 * st
-	var sr: float = float(sh.sr_raw if raw else sh.sr_fin)
-	return maxi(1, floori(v * p_loc * sf * sr * (1.0 + ch) * sts * float(sh.mg_sell.get(place_kind, 1.0)) * (1.0 - tar_in) * slip_f + 1e-6))
+	return clampf((mi_luc - 50.0) * float(sh.ch_step), -float(sh.ch_max), float(sh.ch_max))
+
+
+## Market F1 asymptotic buy-price modifier factor `m_buy` from `#40` `buy_price_pct` ([param b_pct] < 0 is a discount).
+static func m_buy_factor(cfg: Dictionary, b_pct: float) -> float:
+	if b_pct < 0.0:
+		var sh: Dictionary = cfg.shop
+		var x: float = -b_pct / 100.0
+		var asym: float = float(sh.get("buy_discount_asym", 0.30))
+		var half: float = float(sh.get("buy_discount_half", 0.30))
+		return 1.0 - asym * x / (x + half)
+	return 1.0 + b_pct / 100.0
+
+
+## Market F1 asymptotic sell-price modifier factor `m_sell` from `#40` `sell_price_pct` ([param s_pct] > 0 is a bonus).
+static func m_sell_factor(cfg: Dictionary, s_pct: float) -> float:
+	var sh: Dictionary = cfg.shop
+	if s_pct > 0.0:
+		var x: float = s_pct / 100.0
+		var asym: float = float(sh.get("sell_bonus_asym", 0.35))
+		var half: float = float(sh.get("sell_bonus_half", 0.35))
+		return 1.0 + asym * x / (x + half)
+	return maxf(float(sh.get("sell_penalty_floor", 0.50)), 1.0 + s_pct / 100.0)
+
+
+## Market F1 combined Tier-1 finished buy modifier factor clamped to `f_buy_floor` (`>= 0.56`, min retail `0.84x`).
+## Accepts float [param st] in `[-100, 100]`.
+static func buy_mod_factor(cfg: Dictionary, mi_luc: float = 50.0, st: float = 0.0, b_pct: float = 0.0) -> float:
+	var sh: Dictionary = cfg.shop
+	var ch: float = charm_offset(cfg, mi_luc)
+	var st_c: float = clampf(st, -100.0, 100.0)
+	var stp: float = 1.0 - float(sh.get("st_buy_step", 0.002)) * st_c
+	var mb: float = m_buy_factor(cfg, b_pct)
+	return maxf(float(sh.get("f_buy_floor", 0.56)), (1.0 - ch) * stp * mb)
+
+
+## Market F1 combined Tier-1 finished sell modifier factor clamped to `f_sell_ceil` (`<= 1.32`, max retail `0.792x`).
+## Accepts float [param st] in `[-100, 100]`.
+static func sell_mod_factor(cfg: Dictionary, mi_luc: float = 50.0, st: float = 0.0, s_pct: float = 0.0) -> float:
+	var sh: Dictionary = cfg.shop
+	var ch: float = charm_offset(cfg, mi_luc)
+	var st_c: float = clampf(st, -100.0, 100.0)
+	var sts: float = 1.0 + float(sh.get("st_sell_step", 0.001)) * st_c
+	var ms: float = m_sell_factor(cfg, s_pct)
+	return minf(float(sh.get("f_sell_ceil", 1.32)), (1.0 + ch) * sts * ms)
+
+
+## Unrounded float Formula G + Market F1 buy price input so callers apply one single final [code]ceili(raw - 1e-6)[/code]
+## with zero double-rounding drift. Raw goods ignore charm, standing, and [param b_pct].
+static func buy_price_raw(
+	cfg: Dictionary,
+	v: float,
+	p_loc: float,
+	raw: bool,
+	place_kind: String,
+	mi_luc: float = 50.0,
+	st: float = 0.0,
+	sf: float = 1.0,
+	b_pct: float = 0.0
+) -> float:
+	var sh: Dictionary = cfg.shop
+	var mg: float = float(sh.mg_buy.get(place_kind, 1.0))
+	if raw:
+		return v * p_loc * sf * float(sh.bm_raw) * mg
+	return v * p_loc * sf * float(sh.bm_fin) * buy_mod_factor(cfg, mi_luc, st, b_pct) * mg
+
+
+## Unrounded float Formula G + Market F1 sell price input so callers apply one single final [code]floori(raw + 1e-6)[/code]
+## with zero double-rounding drift. Raw goods ignore charm, standing, and [param s_pct].
+static func sell_price_raw(
+	cfg: Dictionary,
+	v: float,
+	p_loc: float,
+	raw: bool,
+	place_kind: String,
+	mi_luc: float = 50.0,
+	st: float = 0.0,
+	sf: float = 1.0,
+	tar_in: float = 0.0,
+	slip_f: float = 1.0,
+	s_pct: float = 0.0
+) -> float:
+	var sh: Dictionary = cfg.shop
+	var mg: float = float(sh.mg_sell.get(place_kind, 1.0))
+	if raw:
+		return v * p_loc * sf * float(sh.sr_raw) * mg * (1.0 - tar_in) * slip_f
+	return v * p_loc * sf * float(sh.sr_fin) * sell_mod_factor(cfg, mi_luc, st, s_pct) * mg * (1.0 - tar_in) * slip_f
+
+
+## Formula G + Market F1: the player's buy price of an item of base value [param v] at local price [param p_loc].
+## Raw goods take the bulk spread with no charm, standing, or F1 modifiers; finished goods apply the retail spread,
+## clamped charm [param mi_luc], live standing [param st], and `#40` [param b_pct] bounded by `f_buy_floor` (`0.56`).
+static func buy_price(
+	cfg: Dictionary,
+	v: float,
+	p_loc: float,
+	raw: bool,
+	place_kind: String,
+	mi_luc: float = 50.0,
+	st: float = 0.0,
+	sf: float = 1.0,
+	b_pct: float = 0.0
+) -> int:
+	return maxi(1, ceili(buy_price_raw(cfg, v, p_loc, raw, place_kind, mi_luc, st, sf, b_pct) - 1e-6))
+
+
+## Formula G + Market F1: the player's sell price ([param tar_in] the tariff on goods from another market, [param slip_f]
+## the slippage). Finished goods apply clamped charm, live standing, and `#40` [param s_pct] bounded by `f_sell_ceil` (`1.32`).
+static func sell_price(
+	cfg: Dictionary,
+	v: float,
+	p_loc: float,
+	raw: bool,
+	place_kind: String,
+	mi_luc: float = 50.0,
+	st: float = 0.0,
+	sf: float = 1.0,
+	tar_in: float = 0.0,
+	slip_f: float = 1.0,
+	s_pct: float = 0.0
+) -> int:
+	return maxi(1, floori(sell_price_raw(cfg, v, p_loc, raw, place_kind, mi_luc, st, sf, tar_in, slip_f, s_pct) + 1e-6))
+
+
+## Universal Market F1 Tier-1 finished buy price floor (`0.84x = bm_fin * f_buy_floor`) for `#30` haggle clamping.
+static func buy_price_floor_universal(cfg: Dictionary, v: float, p_loc: float, place_kind: String, sf: float = 1.0) -> int:
+	var sh: Dictionary = cfg.shop
+	var min_ratio: float = float(sh.bm_fin) * float(sh.get("f_buy_floor", 0.56))
+	return maxi(1, ceili(v * p_loc * sf * min_ratio * float(sh.mg_buy.get(place_kind, 1.0)) - 1e-6))
+
+
+## Universal Market F1 Tier-1 finished sell price ceiling (`0.792x = sr_fin * f_sell_ceil`) for `#30` haggle clamping.
+static func sell_price_ceil_universal(
+	cfg: Dictionary,
+	v: float,
+	p_loc: float,
+	place_kind: String,
+	sf: float = 1.0,
+	tar_in: float = 0.0,
+	slip_f: float = 1.0
+) -> int:
+	var sh: Dictionary = cfg.shop
+	var max_ratio: float = float(sh.sr_fin) * float(sh.get("f_sell_ceil", 1.32))
+	return maxi(1, floori(v * p_loc * sf * max_ratio * float(sh.mg_sell.get(place_kind, 1.0)) * (1.0 - tar_in) * slip_f + 1e-6))
 
 
 ## Formula L1: a region's local price of class k from its market price [param p], its own output and demand, its

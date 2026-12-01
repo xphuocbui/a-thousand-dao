@@ -51,13 +51,20 @@ func balance(holder: String) -> float:
 
 
 ## Moves up to [param amount] from [param from] to [param to] (never more than [param from] holds; whole stones when
-## the player is a side). Returns what moved. [param cause] is kept for the books' readers; a transfer creates and
-## destroys nothing.
+## the player is a side). Pre-validates that [param to] is an existing holder before debiting [param from] so an
+## invalid target never destroys stones or breaks Formula H conservation. Returns what moved.
 func transfer(from: String, to: String, amount: float, cause: String = "") -> float:
+	if from == to:
+		return 0.0
+	if to == PLAYER:
+		if player == null:
+			return 0.0
+	elif _slot(to).is_empty():
+		return 0.0
 	var n: float = minf(maxf(0.0, amount), balance(from))
 	if from == PLAYER or to == PLAYER:
 		n = floorf(n)
-	if n <= 0.0 or from == to:
+	if n <= 0.0:
 		return 0.0
 	_add(from, -n)
 	_add(to, n)
@@ -388,6 +395,8 @@ func _find_slot(holder: String) -> Array:
 		return []
 	var kind: String = holder.substr(0, i)
 	var rid: String = holder.substr(i + 1)
+	if rid == "":
+		return []
 	match kind:
 		"sect":
 			return [db.get_record("sects", rid), "treasury"] if db.has_record("sects", rid) else []

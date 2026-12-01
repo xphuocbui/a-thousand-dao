@@ -240,6 +240,18 @@
     "sr_fin": 0.6,
     "ch_step": 0.004,
     "ch_max": 0.2,
+    "st_buy_step": 0.002,
+    "st_sell_step": 0.001,
+    "buy_discount_asym": 0.3,
+    "buy_discount_half": 0.3,
+    "sell_bonus_asym": 0.35,
+    "sell_bonus_half": 0.35,
+    "sell_penalty_floor": 0.5,
+    "f_buy_floor": 0.56,
+    "f_sell_ceil": 1.32,
+    "linh_thach_khoang_buy": 9,
+    "linh_thach_khoang_sell": 7,
+    "phu_bao_collector_ratio": 0.6,
     "mg_buy": {
       "city": 1.0,
       "great_seat": 1.0,
@@ -352,6 +364,7 @@
       6000,
       30000
     ],
+    "base_cargo_capacity": 30,
     "storage_capacity_by_rarity": [
       150,
       400,

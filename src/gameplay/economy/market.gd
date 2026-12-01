@@ -610,16 +610,18 @@ static func can_npc_acquire(item: Dictionary) -> bool:
 	return not is_npc_trade_banned(item)
 
 
-## True iff [param place_id] is an Open, non-destroyed, non-Embargoed market accessible to a player
-## belonging to [param player_sect_id] ("" for loose cultivators; market.md Rules 3 & 5, AC-MK-06).
-func is_market_open_to_player(place_id: String, player_sect_id: String = "") -> bool:
+## Evaluates public-market access at [param place_id] for a player in [param player_sect_id]
+## ("" for loose cultivators; market.md Rules 3 & 5, AC-RE-24, AC-MK-08c).
+## Returns `{ok, reason, message}` distinguishing `"no_market"`, `"market_closed"`, and `"market_embargoed"`.
+## Public markets do NOT refuse negative sect standing (`st <= -30`); controlling-sect members still trade under Embargo.
+func market_access_check(place_id: String, player_sect_id: String = "") -> Dictionary:
 	var place: Dictionary = _db.get_record("places", place_id)
 	if place.is_empty() or not bool(place.get("market", false)):
-		return false
+		return {"ok": false, "reason": "no_market", "message": "There is no market here."}
 	if bool(place.get("destroyed", false)) or (place.has("destroyed_year") and place.get("destroyed_year", null) != null):
-		return false
+		return {"ok": false, "reason": "market_closed", "message": "This market has been destroyed."}
 	if bool(place.get("closed", false)):
-		return false
+		return {"ok": false, "reason": "market_closed", "message": "This market is closed."}
 	var check_sids: Array[String] = []
 	var h_sid: String = str(place.get("holder", ""))
 	var s_sid: String = str(place.get("sect_id", ""))
@@ -636,15 +638,63 @@ func is_market_open_to_player(place_id: String, player_sect_id: String = "") -> 
 			if m_sid != "" and not check_sids.has(m_sid):
 				check_sids.append(m_sid)
 		elif str(place.get("kind", "")) == "great_seat" and check_sids.is_empty():
-			return false
+			return {"ok": false, "reason": "market_closed", "message": "This market is closed."}
 	for sid in check_sids:
 		var sect: Dictionary = _db.get_record("sects", sid)
 		if sect.is_empty():
 			continue
 		if str(sect.get("status", "active")) != "active":
-			return false
+			return {"ok": false, "reason": "market_closed", "message": "This market is closed."}
+	for sid in check_sids:
+		var sect: Dictionary = _db.get_record("sects", sid)
+		if sect.is_empty():
+			continue
 		var openness: int = int(sect.get("dials", {}).get("openness", 2))
 		if openness <= 0 and (player_sect_id == "" or player_sect_id != sid):
+			return {"ok": false, "reason": "market_embargoed", "message": "This market is embargoed to outsiders."}
+	return {"ok": true, "reason": "", "message": ""}
+
+
+## True iff [param place_id] is an Open, non-destroyed, non-Embargoed market accessible to a player
+## belonging to [param player_sect_id] ("" for loose cultivators; market.md Rules 3 & 5, AC-MK-06).
+## Zero-allocation fast path for hot callers such as [method check_par_manuals_season].
+func is_market_open_to_player(place_id: String, player_sect_id: String = "") -> bool:
+	var place: Dictionary = _db.get_record("places", place_id)
+	if place.is_empty() or not bool(place.get("market", false)):
+		return false
+	if bool(place.get("destroyed", false)) or (place.has("destroyed_year") and place.get("destroyed_year", null) != null):
+		return false
+	if bool(place.get("closed", false)):
+		return false
+	var h_sid: String = str(place.get("holder", ""))
+	if h_sid != "":
+		var hs: Dictionary = _db.get_record("sects", h_sid)
+		if not hs.is_empty():
+			if str(hs.get("status", "active")) != "active":
+				return false
+			if int(hs.get("dials", {}).get("openness", 2)) <= 0 and (player_sect_id == "" or player_sect_id != h_sid):
+				return false
+	var s_sid: String = str(place.get("sect_id", ""))
+	if s_sid != "" and s_sid != h_sid:
+		var ss: Dictionary = _db.get_record("sects", s_sid)
+		if not ss.is_empty():
+			if str(ss.get("status", "active")) != "active":
+				return false
+			if int(ss.get("dials", {}).get("openness", 2)) <= 0 and (player_sect_id == "" or player_sect_id != s_sid):
+				return false
+	if _db.count(WorldEconomy.TABLE) > 0:
+		var reg: Dictionary = _db.get_record("regions", str(place.get("region_id", "")))
+		var mid: String = WorldEconomy.market_of_region(_db, reg)
+		if mid != "":
+			var m_sid: String = str(_db.get_record(WorldEconomy.TABLE, mid).get("sect_id", ""))
+			if m_sid != "" and m_sid != h_sid and m_sid != s_sid:
+				var ms: Dictionary = _db.get_record("sects", m_sid)
+				if not ms.is_empty():
+					if str(ms.get("status", "active")) != "active":
+						return false
+					if int(ms.get("dials", {}).get("openness", 2)) <= 0 and (player_sect_id == "" or player_sect_id != m_sid):
+						return false
+		elif str(place.get("kind", "")) == "great_seat" and h_sid == "" and s_sid == "":
 			return false
 	return true
 
@@ -970,15 +1020,144 @@ func stock(place_id: String) -> Array:
 	return _db.items_of(owner_of(place_id))
 
 
-## Mị lực price factor: 1 - (Mị lực - 50) x per_point when buying.
+## True iff [param item] is the fixed-price `linh_thach_khoang` spirit-stone ore (AC-TG-01b: 9 buy / 7 sell everywhere,
+## immune to class, scarcity, charm, standing, F1 modifiers, and `#30` haggle).
+static func is_linh_thach_khoang(item: Dictionary) -> bool:
+	return str(item.get("kind", "")) == "material" and str(item.get("template", "")) == "linh_thach_khoang"
+
+
+## True iff [param item] is a sect-forbidden `chân truyền` manual (`sect_owner_id != ""`) whose owner sect
+## controls [param place_id]'s settlement, region, or regional market (sects.md Rule 23a, market.md Rule 3).
+func is_forbidden_manual_here(item: Dictionary, place_id: String) -> bool:
+	var owner_sect: String = str(item.get("sect_owner_id", ""))
+	if owner_sect == "":
+		return false
+	var place: Dictionary = _db.get_record("places", place_id)
+	if place.is_empty():
+		return false
+	if str(place.get("holder", "")) == owner_sect or str(place.get("sect_id", "")) == owner_sect:
+		return true
+	var reg: Dictionary = _db.get_record("regions", str(place.get("region_id", "")))
+	if not reg.is_empty() and str(reg.get("holder", "")) == owner_sect:
+		return true
+	if _db.count(WorldEconomy.TABLE) > 0:
+		var mid: String = WorldEconomy.market_of_region(_db, reg)
+		if mid != "" and str(_db.get_record(WorldEconomy.TABLE, mid).get("sect_id", "")) == owner_sect:
+			return true
+	return false
+
+
+## True iff [param item_id] is [param c]'s attuned Natal Treasure (`c.natal_item_id`, fallback `c.nurtured_id`; market.md Rule 7).
+static func is_natal_item(c: Character, item_id: String) -> bool:
+	if c == null or item_id == "":
+		return false
+	if c.natal_item_id != "":
+		return c.natal_item_id == item_id
+	return c.nurtured_id != "" and c.nurtured_id == item_id
+
+
+## Clears [param c]'s Natal Treasure bond voluntarily (0 heart-demon penalty) when [param item_id] leaves ownership
+## via a confirmed sale, pawn, barter, or consignment (market.md Rule 7, AC-MK-08a).
+func clear_natal_on_voluntary_outbound(c: Character, item_id: String) -> Dictionary:
+	if not is_natal_item(c, item_id):
+		return {"broken": false, "previous_item_id": "", "previous_seasons": 0, "heart_demon_added": 0.0}
+	if c.natal_item_id == "" and c.nurtured_id == item_id:
+		c.natal_item_id = item_id
+	return Refinery.handle_natal_item_removed(_gd, c, item_id, false)
+
+
+## Uniform Rule 7 outbound refusal guard across ALL Tier-1 and Tier-2 channels (`sell`, `sell_bulk`,
+## `sell_phu_bao_collector`, `pawn`, `barter`, `consign`, and `#30` `_exec_trade`; market.md Rule 7, AC-MK-08a).
+## When [param require_market] is true, also enforces `place.market`, Embargo/Closed access, and owner-sect
+## forbidden manual territory refusal. Returns `{ok, reason, code, message, item, is_natal, natal_seasons}`.
+func validate_outbound_item(c: Character, place_id: String, item_id: String, require_market: bool = true) -> Dictionary:
+	if require_market:
+		var acc: Dictionary = market_access_check(place_id, c.sect_id)
+		if not bool(acc.ok):
+			return {"ok": false, "reason": str(acc.reason), "code": str(acc.reason), "message": str(acc.message), "item": {}}
+	if _db.has_record("people", item_id) and bool(_db.get_record("people", item_id).get("is_beast", false)):
+		return {"ok": false, "reason": "living_companion", "code": "living_companion", "message": "Living spirit beasts cannot be traded at markets.", "item": {}}
+	var item: Dictionary = _db.get_record("items", item_id)
+	if item.is_empty():
+		for col in c.insect_colonies:
+			if col is Dictionary and str((col as Dictionary).get("id", "")) == item_id:
+				return {"ok": false, "reason": "living_companion", "code": "living_companion", "message": "Living spirit insect colonies cannot be traded at markets.", "item": {}}
+		return {"ok": false, "reason": "not_owned", "code": "not_owned", "message": "You do not own %s." % item_id, "item": {}}
+	var ikind: String = str(item.get("kind", ""))
+	if bool(item.get("is_beast", false)) or ikind in ["spirit_beast", "beast", "insect_colony", "colony"]:
+		return {"ok": false, "reason": "living_companion", "code": "living_companion", "message": "Living companions cannot be traded at markets.", "item": item}
+	if bool(item.get("consigned", false)) or str(item.get("owner_id", "")).begins_with("auction:"):
+		return {"ok": false, "reason": "consigned_item", "code": "consigned_item", "message": "Consigned to an upcoming Auction — cancel consignment first.", "item": item}
+	if str(item.get("owner_id", "")) != c.id:
+		return {"ok": false, "reason": "not_owned", "code": "not_owned", "message": "You do not own %s." % item_id, "item": item}
+	var iname: String = str(item.get("name", item_id))
+	if c.equipped.has(item_id):
+		return {"ok": false, "reason": "equipped_item", "code": "equipped_item", "message": "Unequip %s first." % iname, "item": item}
+	if ikind == "herb" and int(item.get("plot", -1)) >= 0:
+		return {"ok": false, "reason": "planted_herb", "code": "planted_herb", "message": "Harvest %s before selling it." % iname, "item": item}
+	if bool(item.get("bound", false)):
+		return {"ok": false, "reason": "bound_item", "code": "bound_item", "message": "Bound — cannot be sold or traded; use Discard in Inventory to remove.", "item": item}
+	if bool(item.get("reserved", false)):
+		return {"ok": false, "reason": "reserved_item", "code": "reserved_item", "message": "Reserved for active crafting — cancel the job first.", "item": item}
+	if bool(item.get("is_phu_bao", false)) and int(item.get("charges", 0)) <= 0:
+		return {"ok": false, "reason": "spent_phu_bao", "code": "spent_phu_bao", "message": "Spent Phù Bảo has no remaining charges to sell.", "item": item}
+	if require_market and is_forbidden_manual_here(item, place_id):
+		return {"ok": false, "reason": "forbidden_sect_manual", "code": "forbidden_sect_manual", "message": "Forbidden sect manual — traders here refuse to touch it.", "item": item}
+	var is_nat: bool = is_natal_item(c, item_id)
+	return {
+		"ok": true,
+		"reason": "",
+		"code": "",
+		"message": "",
+		"item": item,
+		"is_natal": is_nat,
+		"natal_seasons": c.natal_seasons if is_nat else 0,
+	}
+
+
+## Effective Presence (`mi_luc`) read exclusively through [param sheet] (ADR-0013).
+func _mi_luc_of(c: Character, sheet: StatSheet) -> float:
+	if sheet != null:
+		return sheet.effective("mi_luc", c)
+	return float(c.base_stat("mi_luc")) if c != null else 50.0
+
+
+## Clamped Mị lực price offset `ch ∈ [-0.20, +0.20]` (market.md Formula F1, both on- and off-continent).
 func _charm(c: Character, sheet: StatSheet) -> float:
-	return (sheet.effective("mi_luc", c) - 50.0) * float(_gd.session().market.mi_luc_price_per_point)
+	return EconomyRules.charm_offset(_gd.file(WorldEconomy.FILE), _mi_luc_of(c, sheet))
+
+
+## Live sect standing `st ∈ [-100, 100]` for [param place] from WorldDB `"standing"` table:
+## reads `place.holder` (or `place.sect_id`) if held by an active sect, else `m.sect_id` (0.0 off-continent; market.md Rule 6).
+func _standing_for(c: Character, place: Dictionary, ctx: Dictionary) -> float:
+	if c == null or ctx.is_empty():
+		return 0.0
+	var sid: String = ""
+	for pk in ["holder", "sect_id"]:
+		var cand: String = str(place.get(pk, ""))
+		if cand != "":
+			var srec: Dictionary = _db.get_record("sects", cand)
+			if not srec.is_empty() and str(srec.get("status", "active")) == "active":
+				sid = cand
+				break
+	if sid == "":
+		var m: Dictionary = _db.get_record(WorldEconomy.TABLE, str(ctx.get("market", "")))
+		var msid: String = str(m.get("sect_id", ""))
+		if msid != "":
+			var msrec: Dictionary = _db.get_record("sects", msid)
+			if not msrec.is_empty() and str(msrec.get("status", "active")) == "active":
+				sid = msid
+	if sid == "":
+		return 0.0
+	return clampf(SectMembers.new(_gd, _db).standing(sid, c.id), -100.0, 100.0)
 
 
 ## The class an item trades in (Regional Economy & Trade rule 4, Trade Goods rule 8a): a herb or material is a raw good
-## of its kind and rarity band ([method WorldEconomy.class_of]); anything else is a finished good, priced at P = 1
-## until Trade Goods' crafted classes exist. {raw, k (class id), good}.
+## of its kind and rarity band ([method WorldEconomy.class_of]); `linh_thach_khoang` has no class (AC-TG-01b);
+## pills, talismans, and artifacts resolve their crafted class via [CraftEconomy]. `{raw, k, good}`.
 func item_class(item: Dictionary) -> Dictionary:
+	if is_linh_thach_khoang(item):
+		return {"raw": false, "k": "", "good": "", "fixed_khoang": true}
 	match str(item.get("kind", "")):
 		"herb", "material":
 			var t: String = str(item.get("template", ""))
@@ -1019,31 +1198,212 @@ func _shop_ctx(item: Dictionary, place: Dictionary) -> Dictionary:
 		"market": mid, "region": str(region.id), "place": str(place.id)}
 
 
-## Price to buy one unit. On the continent: Regional Economy & Trade Formula G at the shop's region's local price (raw
-## goods at the bulk spread, no charm; finished goods at the retail spread with charm); elsewhere the flat built price.
+# True iff Formula G slippage applies to [param ctx]: always for raw classes, and for crafted classes ONLY when
+# present in `m.crafted` (missing-key guard R2-B12 for Tier-0 `"artifact1"`).
+func _has_slip_class(ctx: Dictionary) -> bool:
+	var k: String = str(ctx.get("k", ""))
+	if k == "":
+		return false
+	if bool(ctx.get("raw", false)):
+		return true
+	var m: Dictionary = _db.get_record(WorldEconomy.TABLE, str(ctx.get("market", "")))
+	var crafted: Variant = m.get("crafted", null)
+	return crafted is Dictionary and (crafted as Dictionary).has(k)
+
+
+## Price to buy one unit (Formula G + Market F1). On-continent raw goods ignore charm/standing/F1;
+## `linh_thach_khoang` stays fixed 9 everywhere; Tier-1 finished goods apply clamped charm, live sect standing,
+## and `#40` `buy_price_pct` bounded by `f_buy_floor = 0.56` (`min_buy = 0.84x`).
 func buy_price(c: Character, sheet: StatSheet, item: Dictionary, place_id: String = "") -> int:
-	var ctx := _shop_ctx(item, _place_for(item, place_id))
+	var cfg: Dictionary = _gd.file(WorldEconomy.FILE)
+	if is_linh_thach_khoang(item):
+		return int(cfg.shop.get("linh_thach_khoang_buy", 9))
+	var place: Dictionary = _place_for(item, place_id if place_id != "" else (c.location_id if c != null else ""))
+	var ctx := _shop_ctx(item, place)
+	var v: float = float(_items.value_of(item))
+	var mi: float = _mi_luc_of(c, sheet)
+	var b_pct: float = sheet.total("buy_price_pct") if sheet != null else 0.0
 	if not ctx.is_empty():
-		var mi: int = int(sheet.effective("mi_luc", c))
-		return EconomyRules.buy_price(_gd.file(WorldEconomy.FILE), float(_items.value_of(item)), float(ctx.p_loc), bool(ctx.raw), str(ctx.kind), mi, 0, float(ctx.sf))
-	var v: float = float(_items.value_of(item)) * float(_gd.session().market.buy_markup) * (1.0 - _charm(c, sheet))
-	return maxi(1, int(ceilf(v - 1e-6)))
+		var st: float = 0.0 if bool(ctx.raw) else _standing_for(c, place, ctx)
+		return EconomyRules.buy_price(cfg, v, float(ctx.p_loc), bool(ctx.raw), str(ctx.kind), mi, st, float(ctx.sf), b_pct)
+	return EconomyRules.buy_price(cfg, v, 1.0, false, "", mi, 0.0, 1.0, b_pct)
 
 
-## Price received for selling one unit at [param place_id] (Formula G with the sell slippage of what the player already
-## sold of the class there this season; the flat built price off the continent).
+## Structured [Breakdown] for buying one unit of [param item] at [param place_id] (ADR-0013, market.md F1).
+func buy_price_breakdown(c: Character, sheet: StatSheet, item: Dictionary, place_id: String = "") -> Breakdown:
+	var cfg: Dictionary = _gd.file(WorldEconomy.FILE)
+	var sh: Dictionary = cfg.shop
+	var b := Breakdown.new("Buy price")
+	if is_linh_thach_khoang(item):
+		b.base("Linh Thạch Khoáng (fixed)", float(int(sh.get("linh_thach_khoang_buy", 9))))
+		return b
+	var place: Dictionary = _place_for(item, place_id if place_id != "" else (c.location_id if c != null else ""))
+	var ctx := _shop_ctx(item, place)
+	var v: float = float(_items.value_of(item))
+	b.base("Base value", v)
+	var on_cont: bool = not ctx.is_empty()
+	var is_raw: bool = on_cont and bool(ctx.raw)
+	if on_cont:
+		var p_loc: float = float(ctx.p_loc)
+		if absf(p_loc - 1.0) > 1e-9:
+			b.mul("Local price", p_loc)
+		var sf: float = float(ctx.sf)
+		if absf(sf - 1.0) > 1e-9:
+			b.mul("Scarcity", sf)
+	if is_raw:
+		b.mul("Raw bulk spread", float(sh.bm_raw))
+	else:
+		b.mul("Retail buy markup", float(sh.bm_fin))
+		var pre_mod: float = b.total
+		var mi: float = _mi_luc_of(c, sheet)
+		var ch: float = EconomyRules.charm_offset(cfg, mi)
+		if absf(ch) > 1e-9:
+			b.mul("Presence (Mị lực)", 1.0 - ch)
+		var st: float = _standing_for(c, place, ctx) if on_cont else 0.0
+		var stp: float = 1.0 - float(sh.get("st_buy_step", 0.002)) * clampf(st, -100.0, 100.0)
+		if absf(stp - 1.0) > 1e-9:
+			b.mul("Sect standing", stp)
+		var b_pct: float = sheet.total("buy_price_pct") if sheet != null else 0.0
+		var mb: float = EconomyRules.m_buy_factor(cfg, b_pct)
+		if absf(mb - 1.0) > 1e-9:
+			b.mul("Buy price modifier", mb)
+		var f_floor: float = float(sh.get("f_buy_floor", 0.56))
+		b.clamp_to(pre_mod * f_floor, INF, "Floored at 0.84× min retail ratio", "floor")
+	if on_cont:
+		var mg: float = float(sh.mg_buy.get(str(ctx.kind), 1.0))
+		if absf(mg - 1.0) > 1e-9:
+			b.mul("Settlement margin", mg)
+	var final_p: int = maxi(1, ceili(b.total - 1e-6))
+	if absf(float(final_p) - b.total) > 1e-9:
+		b.add("Rounding (ceil)", float(final_p) - b.total)
+	return b
+
+
+## Price received for selling one unit at [param place_id] (Formula G + Market F1 with raw & crafted-class slippage,
+## missing crafted-class guard for `"artifact1"`, live standing, and `f_sell_ceil = 1.32`).
 func sell_price(c: Character, sheet: StatSheet, item: Dictionary, place_id: String = "") -> int:
-	var ctx := _shop_ctx(item, _place_for(item, place_id if place_id != "" else c.location_id))
+	var cfg: Dictionary = _gd.file(WorldEconomy.FILE)
+	if is_linh_thach_khoang(item):
+		return int(cfg.shop.get("linh_thach_khoang_sell", 7))
+	var place: Dictionary = _place_for(item, place_id if place_id != "" else (c.location_id if c != null else ""))
+	var ctx := _shop_ctx(item, place)
+	var v: float = float(_items.value_of(item))
+	var mi: float = _mi_luc_of(c, sheet)
+	var s_pct: float = sheet.total("sell_price_pct") if sheet != null else 0.0
 	if not ctx.is_empty():
-		var cfg: Dictionary = _gd.file(WorldEconomy.FILE)
-		var v: float = float(_items.value_of(item))
 		var sl: float = 1.0
-		if bool(ctx.raw):
+		if _has_slip_class(ctx):
 			sl = EconomyRules.slip(cfg, WorldEconomy.kind_of_class(str(ctx.k)), _sold_here(ctx), v, _place_demand(ctx))
-		var mi: int = int(sheet.effective("mi_luc", c))
-		return EconomyRules.sell_price(cfg, v, float(ctx.p_loc), bool(ctx.raw), str(ctx.kind), mi, 0, float(ctx.sf), _tar_in(item, ctx), sl)
-	var vv: float = float(_items.value_of(item)) * float(_gd.session().market.sell_ratio) * (1.0 + _charm(c, sheet))
-	return maxi(1, int(floorf(vv + 1e-6)))
+		var st: float = 0.0 if bool(ctx.raw) else _standing_for(c, place, ctx)
+		return EconomyRules.sell_price(cfg, v, float(ctx.p_loc), bool(ctx.raw), str(ctx.kind), mi, st, float(ctx.sf), _tar_in(item, ctx), sl, s_pct)
+	return EconomyRules.sell_price(cfg, v, 1.0, false, "", mi, 0.0, 1.0, 0.0, 1.0, s_pct)
+
+
+## Structured [Breakdown] for selling one unit of [param item] at [param place_id] (ADR-0013, market.md F1).
+## Appends `"Capped at 0.792× max retail ratio"` whenever `f_sell_ceil` (`1.32`) binds.
+func sell_price_breakdown(
+	c: Character,
+	sheet: StatSheet,
+	item: Dictionary,
+	place_id: String = "",
+	q_sold_override: float = -1.0
+) -> Breakdown:
+	var cfg: Dictionary = _gd.file(WorldEconomy.FILE)
+	var sh: Dictionary = cfg.shop
+	var b := Breakdown.new("Sell price")
+	if is_linh_thach_khoang(item):
+		b.base("Linh Thạch Khoáng (fixed)", float(int(sh.get("linh_thach_khoang_sell", 7))))
+		return b
+	var place: Dictionary = _place_for(item, place_id if place_id != "" else (c.location_id if c != null else ""))
+	var ctx := _shop_ctx(item, place)
+	var v: float = float(_items.value_of(item))
+	b.base("Base value", v)
+	var on_cont: bool = not ctx.is_empty()
+	var is_raw: bool = on_cont and bool(ctx.raw)
+	if on_cont:
+		var p_loc: float = float(ctx.p_loc)
+		if absf(p_loc - 1.0) > 1e-9:
+			b.mul("Local price", p_loc)
+		var sf: float = float(ctx.sf)
+		if absf(sf - 1.0) > 1e-9:
+			b.mul("Scarcity", sf)
+	if is_raw:
+		b.mul("Raw bulk spread", float(sh.sr_raw))
+	else:
+		b.mul("Retail sell ratio", float(sh.sr_fin))
+		var pre_mod: float = b.total
+		var mi: float = _mi_luc_of(c, sheet)
+		var ch: float = EconomyRules.charm_offset(cfg, mi)
+		if absf(ch) > 1e-9:
+			b.mul("Presence (Mị lực)", 1.0 + ch)
+		var st: float = _standing_for(c, place, ctx) if on_cont else 0.0
+		var sts: float = 1.0 + float(sh.get("st_sell_step", 0.001)) * clampf(st, -100.0, 100.0)
+		if absf(sts - 1.0) > 1e-9:
+			b.mul("Sect standing", sts)
+		var s_pct: float = sheet.total("sell_price_pct") if sheet != null else 0.0
+		var ms: float = EconomyRules.m_sell_factor(cfg, s_pct)
+		if absf(ms - 1.0) > 1e-9:
+			b.mul("Sell price modifier", ms)
+		var f_ceil: float = float(sh.get("f_sell_ceil", 1.32))
+		var raw_mod: float = (1.0 + ch) * sts * ms
+		var cap_target: float = pre_mod * f_ceil
+		var steps_before: int = b.steps.size()
+		b.clamp_to(-INF, cap_target, "Capped at 0.792× max retail ratio", "ceil")
+		if raw_mod > f_ceil + 1e-6 and b.steps.size() == steps_before:
+			b.total = cap_target
+			b.steps.append({
+				"label": "Capped at 0.792× max retail ratio",
+				"op": "clamp",
+				"value": cap_target,
+				"after": cap_target,
+				"lo": -INF,
+				"hi": cap_target,
+				"bound_kind": "ceil",
+				"clamped_side": "ceil",
+			})
+	if on_cont:
+		var mg: float = float(sh.mg_sell.get(str(ctx.kind), 1.0))
+		if absf(mg - 1.0) > 1e-9:
+			b.mul("Settlement margin", mg)
+		var tar: float = _tar_in(item, ctx)
+		if tar > 1e-9:
+			b.mul("Import tariff", 1.0 - tar)
+		if _has_slip_class(ctx):
+			var q_use: float = q_sold_override if q_sold_override >= 0.0 else _sold_here(ctx)
+			var sl: float = EconomyRules.slip(cfg, WorldEconomy.kind_of_class(str(ctx.k)), q_use, v, _place_demand(ctx))
+			if sl < 1.0 - 1e-9:
+				b.mul("Market slippage", sl)
+	var final_p: int = maxi(1, floori(b.total + 1e-6))
+	if absf(float(final_p) - b.total) > 1e-9:
+		b.add("Rounding (floor)", float(final_p) - b.total)
+	return b
+
+
+## Computes `#30` Direct Trade buy/sell prices for [param item] at [param place_id], exempting on-continent raw goods
+## (`ctx.raw == true`) and `linh_thach_khoang` from `haggle_prices`, and clamping Tier-1 finished goods strictly inside
+## F1 universal bounds `[0.84x, 0.792x]` (market.md Rule 6, Formula F1, AC-MK-07b).
+func npc_trade_prices(c: Character, sheet: StatSheet, item: Dictionary, place_id: String, haggled: bool) -> Dictionary:
+	var base_b: int = buy_price(c, sheet, item, place_id)
+	var base_s: int = sell_price(c, sheet, item, place_id)
+	if is_linh_thach_khoang(item):
+		return {"buy": base_b, "sell": base_s, "exempt": true, "buy_floor": base_b, "sell_ceil": base_s}
+	var place: Dictionary = _place_for(item, place_id if place_id != "" else (c.location_id if c != null else ""))
+	var ctx := _shop_ctx(item, place)
+	if not ctx.is_empty() and bool(ctx.raw):
+		return {"buy": base_b, "sell": base_s, "exempt": true, "buy_floor": base_b, "sell_ceil": base_s}
+	var cfg: Dictionary = _gd.file(WorldEconomy.FILE)
+	var v: float = float(_items.value_of(item))
+	var p_loc: float = float(ctx.p_loc) if not ctx.is_empty() else 1.0
+	var sf: float = float(ctx.sf) if not ctx.is_empty() else 1.0
+	var pkind: String = str(ctx.kind) if not ctx.is_empty() else ""
+	var tar: float = _tar_in(item, ctx) if not ctx.is_empty() else 0.0
+	var sl: float = 1.0
+	if not ctx.is_empty() and _has_slip_class(ctx):
+		sl = EconomyRules.slip(cfg, WorldEconomy.kind_of_class(str(ctx.k)), _sold_here(ctx), v, _place_demand(ctx))
+	var buy_floor: int = EconomyRules.buy_price_floor_universal(cfg, v, p_loc, pkind, sf)
+	var sell_ceil: int = EconomyRules.sell_price_ceil_universal(cfg, v, p_loc, pkind, sf, tar, sl)
+	var hp: Dictionary = InteractionRules.haggle_prices(_gd, base_b, base_s, haggled, buy_floor, sell_ceil, false)
+	return {"buy": int(hp.buy), "sell": int(hp.sell), "exempt": false, "buy_floor": buy_floor, "sell_ceil": sell_ceil}
 
 
 # Formula G's tar_in: an item from another market pays this market's import tariff when sold here (rule 16; its
@@ -1062,119 +1422,543 @@ func _sold_here(ctx: Dictionary) -> float:
 	return float(m.get("player", {}).get("sold_at", {}).get(str(ctx.place), {}).get(str(ctx.k), 0.0))
 
 
-# Formula G's Dp: the place's share of its region's demand for the class, by settlement weight.
-# Unknown place.kind weights normalize to 1.0 on market places (matching restock_raw, market.md Rule 4).
-func _place_demand(ctx: Dictionary) -> float:
+# Helper computing a place's share `max(1.0, base_demand * w_p / max(1.0, sum_w_region))`.
+func _place_demand_from_base(region_id: String, place_kind: String, base_d: float) -> float:
 	var cfg: Dictionary = _gd.file(WorldEconomy.FILE)
-	var m: Dictionary = _db.get_record(WorldEconomy.TABLE, str(ctx.market))
-	var d_r: float = float(m.regions.get(str(ctx.region), {}).get("d_r", {}).get(str(ctx.k), 0.0))
 	var w: Dictionary = cfg.shop.w_place
+	var w_p: float = float(w.get(place_kind, 1.0))
 	var tot: float = 0.0
-	for pid in _db.get_record("regions", str(ctx.region)).get("places", []):
+	for pid in _db.get_record("regions", region_id).get("places", []):
 		var pr: Dictionary = _db.get_record("places", str(pid))
 		if pr.is_empty():
 			continue
 		var pk: String = str(pr.get("kind", ""))
 		if bool(pr.get("market", false)) or w.has(pk):
 			tot += float(w.get(pk, 1.0))
-	return maxf(1.0, d_r * float(w.get(str(ctx.kind), 1.0)) / maxf(1.0, tot))
+	if tot <= 0.0:
+		tot = w_p
+	return maxf(1.0, base_d * w_p / maxf(1.0, tot))
+
+
+# Formula G's Dp: the place's share of demand for raw (`m.regions[r].d_r[k]`) or crafted
+# (`max(m.crafted[k].d, m.crafted[k].d_min)`, AC-TG-46) classes by settlement weight.
+# Unknown place.kind weights normalize to 1.0 on market places (matching restock_raw, market.md Rule 4).
+func _place_demand(ctx: Dictionary) -> float:
+	var m: Dictionary = _db.get_record(WorldEconomy.TABLE, str(ctx.market))
+	var k: String = str(ctx.get("k", ""))
+	var base_d: float = 0.0
+	var is_raw: bool = bool(ctx.raw) if ctx.has("raw") else m.get("regions", {}).get(str(ctx.region), {}).get("d_r", {}).has(k)
+	if is_raw:
+		base_d = float(m.get("regions", {}).get(str(ctx.region), {}).get("d_r", {}).get(k, 0.0))
+	elif k != "":
+		var cr_map: Variant = m.get("crafted", null)
+		if cr_map is Dictionary and (cr_map as Dictionary).has(k):
+			var cr: Dictionary = (cr_map as Dictionary)[k] as Dictionary
+			base_d = maxf(float(cr.get("d", 0.0)), float(cr.get("d_min", 0.0)))
+	return _place_demand_from_base(str(ctx.region), str(ctx.kind), base_d)
 
 
 # The player's trade at a continent shop: the money goes through the market's commons pool (Formula H) and a raw
-# trade enters the market's books (P_eff, Formula L1's buy_pl / sell_pl, Formula G's q_sold). Returns what moved.
+# or crafted trade enters the market's books (P_eff, Formula L1's buy_pl / sell_pl, Formula G's q_sold). Returns what moved.
 func _book_trade(c: Character, ctx: Dictionary, value: float, price: int, buy: bool) -> int:
 	var money := MoneyLedger.new(_db, c)
-	var pool: String = "pool:%s" % str(_db.get_record(WorldEconomy.TABLE, str(ctx.market)).sect_id)
+	var m_rec: Dictionary = _db.get_record(WorldEconomy.TABLE, str(ctx.market))
+	var pool: String = "pool:%s" % str(m_rec.sect_id)
 	var moved: int = int(money.transfer("player", pool, price, "shop_buy")) if buy else int(money.transfer(pool, "player", price, "shop_sell"))
 	if buy and moved > 0:   # the player's purchases are part of the market's turnover (Sects F3's Turn_m)
-		var mk: Dictionary = _db.get_record(WorldEconomy.TABLE, str(ctx.market))
-		mk["turnover_player"] = float(mk.get("turnover_player", 0.0)) + moved
+		m_rec["turnover_player"] = float(m_rec.get("turnover_player", 0.0)) + moved
 	if str(ctx.k) != "" and moved > 0:   # raw and crafted trades enter the market's books (P_eff, L1)
 		WorldEconomy.record_player_trade(_gd, _db, str(ctx.region), str(ctx.k), value, buy, str(ctx.good))
 		if not buy:
-			var m: Dictionary = _db.get_record(WorldEconomy.TABLE, str(ctx.market))
-			if not m.player.has("sold_at"):
-				m.player["sold_at"] = {}
-			if not m.player.sold_at.has(str(ctx.place)):
-				m.player.sold_at[str(ctx.place)] = {}
-			m.player.sold_at[str(ctx.place)][str(ctx.k)] = float(m.player.sold_at[str(ctx.place)].get(str(ctx.k), 0.0)) + value
+			if not m_rec.has("player"):
+				m_rec["player"] = {}
+			if not m_rec.player.has("sold_at"):
+				m_rec.player["sold_at"] = {}
+			if not m_rec.player.sold_at.has(str(ctx.place)):
+				m_rec.player.sold_at[str(ctx.place)] = {}
+			m_rec.player.sold_at[str(ctx.place)][str(ctx.k)] = float(m_rec.player.sold_at[str(ctx.place)].get(str(ctx.k), 0.0)) + value
 	return moved
 
 
-## Buys one unit (stacks split). Returns {ok, message, item_id}.
-func buy(c: Character, sheet: StatSheet, place_id: String, item_id: String) -> Dictionary:
-	var item: Dictionary = _db.get_record("items", item_id)
-	if item.is_empty() or item.owner_id != owner_of(place_id):
-		return {"ok": false, "message": "That item is not for sale here."}
-	var price: int = buy_price(c, sheet, item, place_id)
-	if c.linh_thach < price:
-		return {"ok": false, "message": "%s costs %d linh thạch; you have %d." % [item.name, price, c.linh_thach]}
-	var ctx := _shop_ctx(item, _db.get_record("places", place_id))
-	if ctx.is_empty():
-		c.linh_thach -= price
-	else:
-		_book_trade(c, ctx, float(_items.value_of(item)), price, true)
-		item["origin_market"] = str(ctx.market)   # Formula G: a shop's item carries its market
-	var it_kind: String = str(item.get("kind", ""))
-	var was_protected: bool = bool(item.get("shelf_protected", false))
-	if was_protected:
-		item.erase("shelf_protected")
-		item["shelf_origin"] = true
-		item["market_bought"] = true
+# Stamps provenance tags on a bought Tier-1 shelf item record (Rule 5 & Rule 8).
+func _stamp_bought_tags(rec: Dictionary, ctx: Dictionary) -> void:
+	if not ctx.is_empty():
+		rec["origin_market"] = str(ctx.market)
+	var it_kind: String = str(rec.get("kind", ""))
+	if bool(rec.get("shelf_protected", false)):
+		rec.erase("shelf_protected")
+		rec["shelf_origin"] = true
+		rec["market_bought"] = true
 	elif it_kind in ["cong_phap", "artifact_blueprint", "diagram_manual", "talisman_pattern"]:
-		item["shelf_origin"] = true
+		rec["shelf_origin"] = true
 		if it_kind == "cong_phap":
-			item["market_bought"] = true
+			rec["market_bought"] = true
+
+
+## Buys [param qty] units of [param item_id] from the market shelf at [param place_id] in one atomic transaction
+## (market.md Rules 3, 8, 9, Formula F2, AC-MK-08c, AC-MK-09a).
+## Enforces Embargo/Closed access, forbidden sect manual guard, `AC-TG-45` cargo cap, `AC-TG-51b` raw pre-draw cap,
+## single-transfer `MoneyLedger` settlement (`gap == 0`), provenance stamping, and 8-key `add_or_merge`.
+## Returns `{ok, reason, message, item_id, qty, unit_price, total_price}`.
+func buy_bulk(c: Character, sheet: StatSheet, place_id: String, item_id: String, qty: int) -> Dictionary:
+	var acc: Dictionary = market_access_check(place_id, c.sect_id)
+	if not bool(acc.ok):
+		return {"ok": false, "reason": str(acc.reason), "code": str(acc.reason), "message": str(acc.message)}
+	var item: Dictionary = _db.get_record("items", item_id)
+	if item.is_empty() or str(item.get("owner_id", "")) != owner_of(place_id):
+		return {"ok": false, "reason": "not_for_sale", "code": "not_for_sale", "message": "That item is not for sale here."}
+	var avail_qty: int = maxi(1, int(item.get("qty", 1)))
+	if qty < 1 or qty > avail_qty:
+		return {"ok": false, "reason": "invalid_qty", "code": "invalid_qty", "message": "Invalid quantity %d (available %d)." % [qty, avail_qty]}
+	if is_forbidden_manual_here(item, place_id):
+		return {"ok": false, "reason": "forbidden_sect_manual", "code": "forbidden_sect_manual", "message": "Forbidden sect manual — traders here refuse to touch it."}
+	var add_w: int = item_weight_unit(_gd, item) * qty
+	if add_w > 0 and cargo_weight(_gd, _db, c.id) + add_w > cargo_capacity(_gd, _db, c.id):
+		return {"ok": false, "reason": "cargo_full", "code": "cargo_full", "message": "Not enough carry capacity for %d× %s." % [qty, str(item.get("name", item_id))]}
+	var place: Dictionary = _db.get_record("places", place_id)
+	var ctx := _shop_ctx(item, place)
+	var v_unit: float = float(_items.value_of(item))
+	if not ctx.is_empty() and bool(ctx.raw) and str(ctx.good) != "":
+		var m_rec: Dictionary = _db.get_record(WorldEconomy.TABLE, str(ctx.market))
+		var v_g: float = float(m_rec.get("classes", {}).get(str(ctx.k), {}).get("pool", {}).get(str(ctx.good), 0.0))
+		var already: float = float(m_rec.get("player", {}).get("bought_g", {}).get(str(ctx.k), {}).get(str(ctx.good), 0.0))
+		if already + float(qty) * v_unit > v_g + 1e-6:
+			return {"ok": false, "reason": "pool_exhausted", "code": "pool_exhausted", "message": "Not enough %s left in this market's seasonal supply." % str(item.get("name", ctx.good))}
+	var unit_price: int = buy_price(c, sheet, item, place_id)
+	var total_price: int = qty * unit_price
+	if c.linh_thach < total_price:
+		return {"ok": false, "reason": "insufficient_stones", "code": "insufficient_stones", "message": "%s costs %d linh thạch; you have %d." % [str(item.name), total_price, c.linh_thach]}
+	var iname: String = str(item.get("name", item_id))
+	if ctx.is_empty():
+		c.linh_thach -= total_price
+	else:
+		_book_trade(c, ctx, float(qty) * v_unit, total_price, true)
 	var bought_id: String = item_id
-	if int(item.get("qty", 1)) > 1:
-		item["qty"] = int(item.qty) - 1
+	if avail_qty > qty:
+		item["qty"] = avail_qty - qty
 		var copy: Dictionary = item.duplicate(true)
 		copy.erase("id")
-		copy["qty"] = 1
+		copy["qty"] = qty
 		copy["owner_id"] = c.id
+		_stamp_bought_tags(copy, ctx)
 		bought_id = add_or_merge(c, copy)
 	else:
+		_stamp_bought_tags(item, ctx)
 		_db.set_owner(item, c.id)
 		if ItemFactory.is_stackable(item):
 			_db.remove("items", item_id)
 			item.erase("id")
 			bought_id = add_or_merge(c, item)
-	return {"ok": true, "message": "Bought %s for %d linh thạch." % [item.name, price], "item_id": bought_id}
+	var msg: String = "Bought %s for %d linh thạch." % [iname, total_price] if qty == 1 else "Bought %dx %s for %d linh thạch." % [qty, iname, total_price]
+	return {
+		"ok": true,
+		"reason": "",
+		"message": msg,
+		"item_id": bought_id,
+		"qty": qty,
+		"unit_price": unit_price,
+		"total_price": total_price,
+	}
 
 
-## Sells one unit of an owned item at a market place. Returns {ok, message}.
-func sell(c: Character, sheet: StatSheet, place_id: String, item_id: String) -> Dictionary:
+## Buys one unit (stacks split). Returns `{ok, reason, message, item_id, qty, unit_price, total_price}`.
+func buy(c: Character, sheet: StatSheet, place_id: String, item_id: String) -> Dictionary:
+	return buy_bulk(c, sheet, place_id, item_id, 1)
+
+
+## Computes exact iterative Formula F2 bulk-sell payout quote for [param qty] units of [param item_id]
+## at [param place_id] without mutating state (market.md Formula F2, AC-MK-09a).
+## Early-exits when marginal unit price hits 1. Returns `{ok, reason, total, unit_prices, early_exited, is_single_crafted, pool_avail, capped_offer}`.
+func sell_bulk_quote(c: Character, sheet: StatSheet, place_id: String, item_id: String, qty: int) -> Dictionary:
+	var vchk: Dictionary = validate_outbound_item(c, place_id, item_id, true)
+	if not bool(vchk.ok):
+		return {"ok": false, "reason": str(vchk.reason), "code": str(vchk.code), "message": str(vchk.message), "total": 0}
+	var item: Dictionary = vchk.item
+	var avail_qty: int = maxi(1, int(item.get("qty", 1)))
+	if qty < 1 or qty > avail_qty:
+		return {"ok": false, "reason": "invalid_qty", "code": "invalid_qty", "message": "Invalid quantity %d (available %d)." % [qty, avail_qty], "total": 0}
+	if bool(item.get("is_phu_bao", false)):
+		var pbq: Dictionary = phu_bao_collector_quote(c, item, place_id)
+		return {
+			"ok": bool(pbq.ok),
+			"reason": str(pbq.get("reason", "")),
+			"total": int(pbq.get("offer_raw", 0)),
+			"early_exited": false,
+			"is_single_crafted": false,
+			"is_phu_bao": true,
+			"pool_avail": int(pbq.get("pool_avail", 0)),
+			"capped_offer": int(pbq.get("capped_offer", 0)),
+		}
+	var cfg: Dictionary = _gd.file(WorldEconomy.FILE)
 	var place: Dictionary = _db.get_record("places", place_id)
-	if not bool(place.get("market", false)):
-		return {"ok": false, "message": "There is no market here."}
-	var item: Dictionary = _db.get_record("items", item_id)
-	if item.is_empty() or item.owner_id != c.id:
-		return {"ok": false, "message": "You do not own %s." % item_id}
-	if c.equipped.has(item_id):
-		return {"ok": false, "message": "Unequip %s first." % item.name}
-	if bool(item.get("bound", false)):
-		return {"ok": false, "code": "bound_item", "message": "%s is bound and cannot be sold." % item.name}
-	if bool(item.get("reserved", false)):
-		return {"ok": false, "code": "reserved_item", "message": "%s is reserved and cannot be sold." % item.name}
-	if item.kind == "herb" and int(item.get("plot", -1)) >= 0:
-		return {"ok": false, "message": "Harvest %s before selling it." % item.name}
-	var price: int = sell_price(c, sheet, item, place_id)
 	var ctx := _shop_ctx(item, place)
-	if ctx.is_empty():
-		c.linh_thach += price
+	var total: int = 0
+	var early_exited: bool = false
+	var v_unit: float = float(_items.value_of(item))
+	if is_linh_thach_khoang(item):
+		total = qty * int(cfg.shop.get("linh_thach_khoang_sell", 7))
+	elif ctx.is_empty():
+		total = qty * sell_price(c, sheet, item, place_id)
+	elif not _has_slip_class(ctx):
+		total = qty * sell_price(c, sheet, item, place_id)
 	else:
-		# the commons pool pays (Formula H); a pool that cannot pay the whole price does not buy
-		var pool: String = "pool:%s" % str(_db.get_record(WorldEconomy.TABLE, str(ctx.market)).sect_id)
-		if MoneyLedger.new(_db, c).balance(pool) < float(price):
-			return {"ok": false, "message": "The traders here cannot pay %d linh thạch for %s this season." % [price, item.name]}
-		_book_trade(c, ctx, float(_items.value_of(item)), price, false)
-	if int(item.get("qty", 1)) > 1:
-		item["qty"] = int(item.qty) - 1
+		var eps_kind: String = WorldEconomy.kind_of_class(str(ctx.k))
+		var dp: float = _place_demand(ctx)
+		var q_start: float = _sold_here(ctx)
+		var tar: float = _tar_in(item, ctx)
+		var p_loc: float = float(ctx.p_loc)
+		var sf: float = float(ctx.sf)
+		var is_raw: bool = bool(ctx.raw)
+		var pkind: String = str(ctx.kind)
+		var mi: float = _mi_luc_of(c, sheet)
+		var st: float = 0.0 if is_raw else _standing_for(c, place, ctx)
+		var s_pct: float = sheet.total("sell_price_pct") if sheet != null else 0.0
+		for j in qty:
+			var sl: float = EconomyRules.slip(cfg, eps_kind, q_start + float(j) * v_unit, v_unit, dp)
+			var up: int = EconomyRules.sell_price(cfg, v_unit, p_loc, is_raw, pkind, mi, st, sf, tar, sl, s_pct)
+			if up <= 1:
+				total += (qty - j)
+				early_exited = true
+				break
+			total += up
+	var is_single_crafted: bool = (not ctx.is_empty() and qty == 1 and not bool(ctx.raw) and str(ctx.k) != "")
+	var pool_avail: int = -1
+	var capped_offer: int = total
+	if not ctx.is_empty():
+		var m_rec: Dictionary = _db.get_record(WorldEconomy.TABLE, str(ctx.market))
+		var pool: String = "pool:%s" % str(m_rec.sect_id)
+		pool_avail = int(floorf(MoneyLedger.new(_db, c).balance(pool)))
+		if is_single_crafted and pool_avail < total:
+			capped_offer = maxi(0, pool_avail)
+	return {
+		"ok": true,
+		"reason": "",
+		"total": total,
+		"early_exited": early_exited,
+		"is_single_crafted": is_single_crafted,
+		"is_phu_bao": false,
+		"pool_avail": pool_avail,
+		"capped_offer": capped_offer,
+	}
+
+
+## Sells [param qty] units of [param item_id] at [param place_id] using exact iterative Formula F2 slippage
+## (market.md Rules 7-8, Formula F2, AC-MK-08a, AC-MK-09a, AC-MK-09b).
+## - Raw goods and ALL `qty > 1` bulk sales refuse atomically on pool shortfall.
+## - Single-unit (`qty == 1`) ordinary crafted sales facing pool shortfall (`1 <= pool_avail < offer_raw`) return
+##   `needs_confirm: true` (`AC-TG-26`) until confirmed via `opts.confirm_shortfall = true`, then pay `pool_avail`
+##   while booking full `V` to `P_eff` and `sold_at`.
+## - Unbound `charges >= 1` *Phù Bảo* delegate to [method sell_phu_bao_collector].
+func sell_bulk(c: Character, sheet: StatSheet, place_id: String, item_id: String, qty: int, opts: Dictionary = {}) -> Dictionary:
+	var vchk: Dictionary = validate_outbound_item(c, place_id, item_id, true)
+	if not bool(vchk.ok):
+		return {"ok": false, "reason": str(vchk.reason), "code": str(vchk.code), "message": str(vchk.message), "paid": 0}
+	var item: Dictionary = vchk.item
+	var avail_qty: int = maxi(1, int(item.get("qty", 1)))
+	if qty < 1 or qty > avail_qty:
+		return {"ok": false, "reason": "invalid_qty", "code": "invalid_qty", "message": "Invalid quantity %d (available %d)." % [qty, avail_qty], "paid": 0}
+	if bool(item.get("is_phu_bao", false)):
+		return sell_phu_bao_collector(c, place_id, item_id, opts)
+	if bool(vchk.get("is_natal", false)) and not bool(opts.get("confirm_natal", true)):
+		return {
+			"ok": false,
+			"needs_confirm": true,
+			"reason": "natal_confirm_required",
+			"code": "natal_confirm_required",
+			"natal_seasons": int(vchk.get("natal_seasons", 0)),
+			"message": "Confirm breaking your Natal Treasure bond (%d seasons) to sell %s." % [int(vchk.get("natal_seasons", 0)), str(item.get("name", item_id))],
+			"paid": 0,
+		}
+	var qres: Dictionary = sell_bulk_quote(c, sheet, place_id, item_id, qty)
+	if not bool(qres.ok):
+		return qres
+	var offer_raw: int = int(qres.total)
+	var place: Dictionary = _db.get_record("places", place_id)
+	var ctx := _shop_ctx(item, place)
+	var v_unit: float = float(_items.value_of(item))
+	var paid: int = offer_raw
+	var capped: bool = false
+	var iname: String = str(item.get("name", item_id))
+	if ctx.is_empty():
+		c.linh_thach += offer_raw
+	else:
+		var pool_avail: int = int(qres.pool_avail)
+		if pool_avail < offer_raw:
+			if bool(qres.is_single_crafted):
+				if pool_avail < 1:
+					return {
+						"ok": false,
+						"reason": "pool_empty",
+						"code": "pool_empty",
+						"offer_raw": offer_raw,
+						"capped_offer": 0,
+						"paid": 0,
+						"message": "The traders here have no spirit stones left this season.",
+					}
+				if not bool(opts.get("confirm_shortfall", false)):
+					return {
+						"ok": false,
+						"needs_confirm": true,
+						"reason": "pool_shortfall_confirm",
+						"code": "pool_shortfall_confirm",
+						"offer_raw": offer_raw,
+						"capped_offer": pool_avail,
+						"shortfall": offer_raw - pool_avail,
+						"paid": 0,
+						"message": "Pool can pay %d of %d linh thạch — forfeit %d?" % [pool_avail, offer_raw, offer_raw - pool_avail],
+					}
+				paid = _book_trade(c, ctx, float(qty) * v_unit, pool_avail, false)
+				capped = true
+			else:
+				return {
+					"ok": false,
+					"reason": "pool_insufficient",
+					"code": "pool_insufficient",
+					"offer_raw": offer_raw,
+					"pool_avail": pool_avail,
+					"paid": 0,
+					"message": "The traders here cannot pay %d linh thạch for %s this season." % [offer_raw, iname],
+				}
+		else:
+			paid = _book_trade(c, ctx, float(qty) * v_unit, offer_raw, false)
+	if avail_qty > qty:
+		item["qty"] = avail_qty - qty
 	else:
 		_db.remove("items", item_id)
-		if c.natal_item_id == item_id:
-			Refinery.handle_natal_item_removed(_gd, c, item_id, false)
-	return {"ok": true, "message": "Sold %s for %d linh thạch." % [item.name, price]}
+		clear_natal_on_voluntary_outbound(c, item_id)
+	var msg: String = "Sold %s for %d linh thạch." % [iname, paid] if qty == 1 else "Sold %dx %s for %d linh thạch." % [qty, iname, paid]
+	return {
+		"ok": true,
+		"reason": "",
+		"message": msg,
+		"paid": paid,
+		"offer_raw": offer_raw,
+		"capped_offer": paid,
+		"capped": capped,
+		"qty": qty,
+		"early_exited": bool(qres.get("early_exited", false)),
+	}
+
+
+## Sells one unit of an owned item at a market place. Returns `{ok, reason, message, paid, ...}`.
+func sell(c: Character, sheet: StatSheet, place_id: String, item_id: String, opts: Dictionary = {}) -> Dictionary:
+	return sell_bulk(c, sheet, place_id, item_id, 1, opts)
+
+
+## Read-only preview quote for exact 3-branch *Phù Bảo* private collector resale (market.md Formula F4,
+## talismans.md F5, AC-MK-08b, AC-TG-26). Never mutates `(talisman, 4)` `sell_pl`, `S`, or `q_sold`.
+func phu_bao_collector_quote(c: Character, item: Dictionary, place_id: String = "") -> Dictionary:
+	var cfg: Dictionary = _gd.file(WorldEconomy.FILE)
+	var ratio: float = float(cfg.shop.get("phu_bao_collector_ratio", cfg.shop.get("sr_fin", 0.6)))
+	if item.is_empty() or not bool(item.get("is_phu_bao", false)):
+		return {"ok": false, "reason": "not_phu_bao", "branch": 0, "value_of": 0, "slip_eff": 1.0, "offer_raw": 0, "capped_offer": 0, "pool_avail": 0, "is_capped": false, "shortfall": 0}
+	if int(item.get("charges", 0)) <= 0:
+		return {"ok": false, "reason": "spent_phu_bao", "branch": 0, "value_of": 0, "slip_eff": 1.0, "offer_raw": 0, "capped_offer": 0, "pool_avail": 0, "is_capped": false, "shortfall": 0}
+	var eff_pid: String = place_id if place_id != "" else (c.location_id if c != null else "")
+	var place: Dictionary = _db.get_record("places", eff_pid)
+	var v_pb: int = _items.value_of(item)
+	if v_pb <= 0:
+		return {"ok": false, "reason": "spent_phu_bao", "branch": 0, "value_of": 0, "slip_eff": 1.0, "offer_raw": 0, "capped_offer": 0, "pool_avail": 0, "is_capped": false, "shortfall": 0}
+	# Branch 1: Off-continent (`db.count(WorldEconomy.TABLE) == 0`)
+	if _db.count(WorldEconomy.TABLE) == 0:
+		if place.is_empty() or not bool(place.get("market", false)):
+			return {"ok": false, "reason": "no_market", "branch": 1, "value_of": v_pb, "slip_eff": 1.0, "offer_raw": 0, "capped_offer": 0, "pool_avail": 0, "is_capped": false, "shortfall": 0}
+		var offer_b1: int = maxi(1, int(floor(float(v_pb) * ratio)))
+		return {
+			"ok": true,
+			"reason": "",
+			"branch": 1,
+			"value_of": v_pb,
+			"slip_eff": 1.0,
+			"offer_raw": offer_b1,
+			"capped_offer": offer_b1,
+			"pool_avail": offer_b1,
+			"is_capped": false,
+			"shortfall": 0,
+		}
+	# On-continent: resolve regional market sect
+	var sect_id: String = MoneyLedger.market_sect_of(_db, eff_pid)
+	if sect_id == "":
+		# Branch 2: On-continent marketless -> refused (0 LT, item kept)
+		return {
+			"ok": false,
+			"reason": "no_regional_market",
+			"branch": 2,
+			"value_of": v_pb,
+			"slip_eff": 1.0,
+			"offer_raw": maxi(1, int(floor(float(v_pb) * ratio))),
+			"capped_offer": 0,
+			"pool_avail": 0,
+			"is_capped": false,
+			"shortfall": 0,
+		}
+	var acc: Dictionary = market_access_check(eff_pid, c.sect_id if c != null else "")
+	if not bool(acc.ok):
+		return {
+			"ok": false,
+			"reason": str(acc.reason),
+			"branch": 3,
+			"value_of": v_pb,
+			"slip_eff": 1.0,
+			"offer_raw": 0,
+			"capped_offer": 0,
+			"pool_avail": 0,
+			"is_capped": false,
+			"shortfall": 0,
+		}
+	# Branch 3: On-continent regional market with read-only talisman4 slippage (`V = 0`)
+	var mid: String = WorldEconomy.market_id(sect_id)
+	var m: Dictionary = _db.get_record(WorldEconomy.TABLE, mid)
+	var slip_eff: float = 1.0
+	var q_sold: float = float(m.get("player", {}).get("sold_at", {}).get(eff_pid, {}).get("talisman4", 0.0))
+	var cr_v: Variant = m.get("crafted", null)
+	if cr_v is Dictionary and (cr_v as Dictionary).has("talisman4"):
+		var t4: Dictionary = (cr_v as Dictionary)["talisman4"] as Dictionary
+		var d_t4: float = maxf(float(t4.get("d", 0.0)), float(t4.get("d_min", 0.0)))
+		var dp_t4: float = _place_demand_from_base(str(place.get("region_id", "")), str(place.get("kind", "")), d_t4)
+		slip_eff = EconomyRules.slip_read_only(cfg, "talisman", q_sold, dp_t4)
+	var offer_raw: int = maxi(1, int(floor(float(v_pb) * ratio * slip_eff)))
+	var pool_avail: int = int(floorf(MoneyLedger.new(_db, c).balance("pool:%s" % sect_id)))
+	if pool_avail < 1:
+		return {
+			"ok": false,
+			"reason": "pool_empty",
+			"branch": 3,
+			"value_of": v_pb,
+			"slip_eff": slip_eff,
+			"offer_raw": offer_raw,
+			"capped_offer": 0,
+			"pool_avail": 0,
+			"is_capped": true,
+			"shortfall": offer_raw,
+			"sect_id": sect_id,
+		}
+	var capped_offer: int = mini(pool_avail, offer_raw)
+	return {
+		"ok": true,
+		"reason": "",
+		"branch": 3,
+		"value_of": v_pb,
+		"slip_eff": slip_eff,
+		"offer_raw": offer_raw,
+		"capped_offer": capped_offer,
+		"pool_avail": pool_avail,
+		"is_capped": capped_offer < offer_raw,
+		"shortfall": maxi(0, offer_raw - capped_offer),
+		"sect_id": sect_id,
+	}
+
+
+## Structured [Breakdown] for *Phù Bảo* private collector resale (ADR-0013, market.md F4).
+func phu_bao_collector_breakdown(c: Character, item: Dictionary, place_id: String = "") -> Breakdown:
+	var cfg: Dictionary = _gd.file(WorldEconomy.FILE)
+	var ratio: float = float(cfg.shop.get("phu_bao_collector_ratio", cfg.shop.get("sr_fin", 0.6)))
+	var q: Dictionary = phu_bao_collector_quote(c, item, place_id)
+	var b := Breakdown.new("Phù Bảo collector offer")
+	var v_pb: int = int(q.get("value_of", 0))
+	if v_pb <= 0:
+		b.base("Unavailable", 0.0)
+		return b
+	b.base("Charge-prorated value", float(v_pb))
+	b.mul("Collector ratio", ratio)
+	var sl: float = float(q.get("slip_eff", 1.0))
+	if sl < 1.0 - 1e-9:
+		b.mul("Tier-4 talisman slippage (read-only)", sl)
+	var offer_raw: int = int(q.get("offer_raw", 0))
+	if absf(float(offer_raw) - b.total) > 1e-9:
+		b.add("Rounding (floor)", float(offer_raw) - b.total)
+	if bool(q.get("is_capped", false)) and int(q.get("branch", 0)) == 3:
+		b.clamp_to(-INF, float(int(q.get("capped_offer", 0))), "Pool liquidity cap", "ceil")
+	return b
+
+
+## Executes exact 3-branch *Phù Bảo* private collector resale (market.md Rule 7 & F4, talismans.md F5, AC-MK-08b).
+## Never mutates `(talisman, 4)` `sell_pl`, `S`, or `q_sold`. Requires `opts.confirm_shortfall = true` on Branch 3
+## pool cap (`AC-TG-26`). Clears voluntary Natal bond if applicable.
+func sell_phu_bao_collector(c: Character, place_id: String, item_id: String, opts: Dictionary = {}) -> Dictionary:
+	var item: Dictionary = _db.get_record("items", item_id)
+	if item.is_empty():
+		return {"ok": false, "reason": "not_owned", "code": "not_owned", "branch": 0, "paid": 0, "message": "You do not own %s." % item_id}
+	if not bool(item.get("is_phu_bao", false)):
+		return {"ok": false, "reason": "not_phu_bao", "code": "not_phu_bao", "branch": 0, "paid": 0, "message": "%s is not a Phù Bảo." % str(item.get("name", item_id))}
+	# Validate item-level outbound guards (bound/reserved/consigned/equipped/spent/ownership) first
+	var v_item: Dictionary = validate_outbound_item(c, place_id, item_id, false)
+	if not bool(v_item.ok):
+		return {"ok": false, "reason": str(v_item.reason), "code": str(v_item.code), "branch": 0, "paid": 0, "message": str(v_item.message)}
+	var q: Dictionary = phu_bao_collector_quote(c, item, place_id)
+	var branch: int = int(q.get("branch", 0))
+	if not bool(q.ok):
+		var rsn: String = str(q.get("reason", "refused"))
+		var msg_err: String = "Cannot sell Phù Bảo here."
+		if rsn == "no_market":
+			msg_err = "There is no market here."
+		elif rsn == "no_regional_market":
+			msg_err = "No regional market collector operates here."
+		elif rsn == "market_embargoed":
+			msg_err = "This market is embargoed to outsiders."
+		elif rsn == "market_closed":
+			msg_err = "This market is closed."
+		elif rsn == "pool_empty":
+			msg_err = "The traders here have no spirit stones left this season."
+		return {
+			"ok": false,
+			"reason": rsn,
+			"code": rsn,
+			"branch": branch,
+			"offer_raw": int(q.get("offer_raw", 0)),
+			"capped_offer": int(q.get("capped_offer", 0)),
+			"slip_eff": float(q.get("slip_eff", 1.0)),
+			"paid": 0,
+			"message": msg_err,
+		}
+	if bool(v_item.get("is_natal", false)) and not bool(opts.get("confirm_natal", true)):
+		return {
+			"ok": false,
+			"needs_confirm": true,
+			"reason": "natal_confirm_required",
+			"code": "natal_confirm_required",
+			"branch": branch,
+			"natal_seasons": int(v_item.get("natal_seasons", 0)),
+			"paid": 0,
+			"message": "Confirm breaking your Natal Treasure bond to sell %s." % str(item.get("name", item_id)),
+		}
+	var offer_raw: int = int(q.offer_raw)
+	var capped_offer: int = int(q.capped_offer)
+	var is_capped: bool = bool(q.is_capped)
+	if is_capped and not bool(opts.get("confirm_shortfall", false)):
+		return {
+			"ok": false,
+			"needs_confirm": true,
+			"reason": "pool_shortfall_confirm",
+			"code": "pool_shortfall_confirm",
+			"branch": branch,
+			"offer_raw": offer_raw,
+			"capped_offer": capped_offer,
+			"shortfall": offer_raw - capped_offer,
+			"slip_eff": float(q.slip_eff),
+			"paid": 0,
+			"message": "Pool can pay %d of %d linh thạch — forfeit %d?" % [capped_offer, offer_raw, offer_raw - capped_offer],
+		}
+	var paid: int = 0
+	if branch == 1:
+		paid = MoneyLedger.player_take(_db, c, "", float(offer_raw), "phu_bao_sell")
+	else:
+		var pool: String = "pool:%s" % str(q.get("sect_id", ""))
+		paid = MoneyLedger.player_take(_db, c, pool, float(capped_offer), "phu_bao_sell")
+	var iname: String = str(item.get("name", item_id))
+	_db.remove("items", item_id)
+	clear_natal_on_voluntary_outbound(c, item_id)
+	return {
+		"ok": true,
+		"reason": "",
+		"branch": branch,
+		"offer_raw": offer_raw,
+		"capped_offer": capped_offer,
+		"capped": is_capped,
+		"slip_eff": float(q.slip_eff),
+		"paid": paid,
+		"message": "Sold %s to private collector for %d linh thạch." % [iname, paid],
+	}
 
 
 ## Gives [param item] to [param c], stacking stackable items (pills, materials, non-Phù-Bảo talismans,
@@ -1198,21 +1982,24 @@ func add_or_merge(c: Character, item: Dictionary) -> String:
 
 # --- Carry Capacity (AC-TG-45) ----------------------------------------------------
 
-## Carry weight of one item record (including stack `qty`; `storage` containers and planted herbs weigh 0).
-static func item_weight(gd: GameData, item: Dictionary) -> int:
+## Carry weight of a single unit (`qty == 1`) of [param item] (`storage` containers and planted herbs weigh 0).
+static func item_weight_unit(gd: GameData, item: Dictionary) -> int:
 	var kind: String = str(item.get("kind", ""))
 	if kind == "storage":
 		return 0
 	if kind == "herb" and int(item.get("plot", -1)) >= 0:
 		return 0
-	var qty: int = maxi(1, int(item.get("qty", 1)))
 	if kind == "material":
 		var mat: Dictionary = gd.material(str(item.get("template", "")))
-		var uw: int = int(mat.get("weight", item.get("weight", 1)))
-		return maxi(0, uw) * qty
+		return maxi(0, int(mat.get("weight", item.get("weight", 1))))
 	if item.has("weight"):
-		return maxi(0, int(item.get("weight", 1))) * qty
-	return qty
+		return maxi(0, int(item.get("weight", 1)))
+	return 1
+
+
+## Carry weight of one item record (including stack `qty`; `storage` containers and planted herbs weigh 0).
+static func item_weight(gd: GameData, item: Dictionary) -> int:
+	return item_weight_unit(gd, item) * maxi(1, int(item.get("qty", 1)))
 
 
 ## Current total carry weight of all carried items owned by [param owner_id] in [param db].
