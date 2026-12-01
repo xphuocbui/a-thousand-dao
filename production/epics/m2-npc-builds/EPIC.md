@@ -5,9 +5,9 @@
 > **GDD**: `design/gdd/npc-builds.md` (`#24`, Approved 2026-11-29)
 > **UX Spec**: None *(headless build assembly & lifecycle evolution; surfaced read-only on existing `CharacterWindow` & `RankingsWindow`)*
 > **Architecture Module**: NPC Build Generation & World Assembly (`src/gameplay/build/`, `src/gameplay/world/`, `src/gameplay/combat/fight/fighter_compiler.gd`, `src/gameplay/combat/ranking/`, `tools/design/combat_sim/`)
-> **Control Manifest**: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-11-29`)
+> **Control Manifest**: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-12-01`)
 > **Status**: Ready
-> **Stories**: Not yet created — run `/create-stories m2-npc-builds`
+> **Stories**: 6 stories (0 Done, 6 Ready, 0 Blocked)
 
 ## Overview
 
@@ -64,3 +64,14 @@ None directly owned in `W1–W10` *(consumes M1 `W4` Cap `#3` `c.natal_item_id !
 - **`export_cast_ratings.gd --check` passes `1,769 / 1,769` hits (`AC-PR-58`)** after regenerating `assets/data/cast_ratings.json` on final M1+M2 schemas
 - Balance Harness census confirms `#17` `diagram_share_max <= 0.25`, bounded `80/40` procedural companions, and `#44` anchor/clipping health
 - Release-export `WorldTicker.tick()` remains `<= 150 ms` mean / `<= 250 ms` p99 with `sync_natal_pause()`, dynamic stage-up/breakthrough, and bounded companions enabled
+
+## Stories
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | [Phase B1 Pipeline Reordering, Cast Fidelity, Đạo Đồ Allocator Fixes & Config Externalization](story-001-phase-b1-pipeline-cast-fidelity-and-allocator.md) | Logic | Ready | ADR-0002, ADR-0004, ADR-0009, ADR-0012, ADR-0013, ADR-0014 |
+| 002 | [Phase B1 Dynamic Stage-Up/Breakthrough Progression, Uncapped Runtime Slots & Rating-Backed World Duels](story-002-phase-b1-dynamic-progression-and-rating-duels.md) | Integration | Ready | ADR-0003, ADR-0014, ADR-0002, ADR-0011, ADR-0013 |
+| 003 | [Phase B2 Zero-Write Lazy Natal Nourishment, 6-Skill Craft Mastery, Worldgen/Intake Ordering & Sect Lineage](story-003-phase-b2-lazy-natal-six-skills-and-worldgen-wiring.md) | Integration | Ready | ADR-0014, ADR-0008, ADR-0003, ADR-0011, ADR-0009, ADR-0012, ADR-0013 |
+| 004 | [Phase B3 Unified NPC Equip/Surplus-Swap Contract & Option A Standalone Spirit Beast Compilation](story-004-phase-b3-unified-equip-swap-and-beast-compilation.md) | Integration | Ready | ADR-0001, ADR-0003, ADR-0012, ADR-0013, ADR-0014 |
+| 005 | [Phase B4 Flag-Gated Combat Formation Diagrams, Real-Fight Talisman Pouches & Bounded Procedural Companions](story-005-phase-b4-diagrams-talisman-pouches-and-bounded-companions.md) | Integration | Ready | ADR-0001, ADR-0002, ADR-0003, ADR-0011, ADR-0012, ADR-0014 |
+| 006 | [Phase B4/C Selective Cast Digest, Census Gates, cast_ratings.json Regeneration & Simulation Budgets](story-006-cast-ratings-regeneration-census-and-perf-gate.md) | Integration | Ready | ADR-0003, ADR-0014, ADR-0002, ADR-0009, ADR-0012 |

@@ -5,9 +5,21 @@
 > **GDD**: `design/gdd/guidance-layer.md` (`#35`, Approved 2026-11-29), `design/gdd/dao-do.md` (`#10`, Cross-Review Waived 2026-11-29)
 > **UX Spec**: Updates to `design/ux/abode-screen.md`, `design/ux/fight-preparation.md`, `design/ux/game-menu.md`, and `design/ux/hud.md` *(to be updated & approved via `/ux-design` + `/ux-review` in M2)*
 > **Architecture Module**: Guidance Read Facade & Đạo Đồ (`src/gameplay/session/advisor.gd`, `state_snapshot.gd`, `game_query.gd`, `src/gameplay/events/event_resolver.gd`, `src/gameplay/dao_do/`, `src/ui/screens/dao_do_screen.gd`, `src/ui/hud/`)
-> **Control Manifest**: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-11-29`)
+> **Control Manifest**: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-12-01`)
 > **Status**: Ready
-> **Stories**: Not yet created — run `/create-stories m2-guidance-and-dao-do`
+> **Stories**: 7 stories (`7 Ready`, `0 Blocked`)
+
+## Stories
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | [Guidance Phase B1 Baseline Fixes, ADR-0006 Purity, Cache Hardening & Unified Lifespan Thresholds](story-001-phase-b1-baseline-fixes-purity-and-lifespan-thresholds.md) | Logic | Ready | ADR-0006, ADR-0002, ADR-0001, ADR-0013 |
+| 002 | [Full Realms Plant Plan, Atomic `apply_plant_plan()` (`W2`) & Stepped `retreat_until_ripe()`](story-002-plant-plan-apply-action-w2-and-retreat-until-ripe.md) | Integration | Ready | ADR-0006, ADR-0002, ADR-0013, ADR-0014 |
+| 003 | [Q4a Foreseen vs. Ambush/Blind Fight Odds (`W6`) & Q4b Dual Combat Formation Diagram Presets](story-003-q4-combat-odds-w6-and-dual-diagram-presets.md) | Integration | Ready | ADR-0001, ADR-0002, ADR-0003, ADR-0006, ADR-0011 |
+| 004 | [Structured Alerts Schema, Modern System Migrations, Extended `StateSnapshot`, Focus Previews & Onboarding Engine](story-004-structured-alerts-modern-migrations-focus-and-onboarding.md) | Logic | Ready | ADR-0006, ADR-0007, ADR-0002, ADR-0003, ADR-0011, ADR-0013 |
+| 005 | [Guidance Layer UI Surfaces (HUD Z1a Alerts, Z5 Escalation, Plant Plan, Fight Prep `W6`, Onboarding Hints) & Desktop Tooltip Gate (`ADR-0005`)](story-005-guidance-ui-hud-alerts-plant-plan-fight-prep-and-tooltip-gate.md) | UI | Ready | ADR-0005, ADR-0006, ADR-0007, ADR-0013 |
+| 006 | [`#10` Đạo Đồ — 4 Pending Out-of-Fight Tree Effects & Burning Lifespan Host Hook](story-006-dao-do-out-of-fight-tree-effects.md) | Integration | Ready | ADR-0004, ADR-0001, ADR-0002, ADR-0012, ADR-0013, ADR-0014 |
+| 007 | [`#10` Đạo Đồ Dedicated Side-Tree Tab (Cultivation Technique & Item Mini-Trees) & `DaoDoScreen` Polish](story-007-dao-do-side-tree-tab-and-screen-polish.md) | UI | Ready | ADR-0004, ADR-0005, ADR-0006, ADR-0011, ADR-0013 |
 
 ## Overview
 
