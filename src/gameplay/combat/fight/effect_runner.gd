@@ -15,6 +15,10 @@ const _NONE_A: Array = []
 const _NONE_D: Dictionary = {}
 ## The filter keys matched by equality (the sim's match()).
 const _EQ_KEYS: Array = ["element", "kind", "status", "art_id", "source", "group"]   # group: 2026-11-26
+## Each filter key's test in [method matches]: 1 tags, 2 not_tags, 3 not_art_id, 4 is_crit, 5 dtype, 6 equality
+## (_EQ_KEYS); any other key is not a filter.
+const _FILTER_KIND: Dictionary = {"tags": 1, "not_tags": 2, "not_art_id": 3, "is_crit": 4, "dtype": 5, "element": 6,
+		"kind": 6, "status": 6, "art_id": 6, "source": 6, "group": 6}
 
 static func read(f: Fight, s: FighterState, r: EffectDef.ReadDef, ev: Variant) -> float:
 	if r.side == 2:
@@ -46,7 +50,7 @@ static func read(f: Fight, s: FighterState, r: EffectDef.ReadDef, ev: Variant) -
 		"status":
 			return x.st(r.param)
 		"counter":
-			var cdef: Dictionary = x.p.counter_def.get(r.param, {})
+			var cdef: Dictionary = x.p.counter_def.get(r.param, _NONE_D)
 			if cdef.get("each_for") != null and float(cdef.each_for) != 0.0:
 				x.counter_times[r.param] = _live_times(x.counter_times[r.param], f.t)
 				return float((x.counter_times[r.param] as Array).size())
@@ -74,7 +78,7 @@ static func read(f: Fight, s: FighterState, r: EffectDef.ReadDef, ev: Variant) -
 		"curses":
 			var c: int = 0
 			for sid in x.statuses:
-				if x.statuses[sid].stacks > 0 and str(f.k.status.get(sid, {}).get("kind", "")) == "curse":
+				if x.statuses[sid].stacks > 0 and str(f.k.status.get(sid, _NONE_D).get("kind", "")) == "curse":
 					c += 1
 			return float(c + f.counted_curses(s, x))
 		"tech_layer":   # a technique's layer (2026-11-26; Move the Sickness)
@@ -206,13 +210,19 @@ static func mod(f: Fight, s: FighterState, key: String, ctx: Variant) -> float:
 	if always.is_empty() and s.temp_mods.is_empty() and s.banked.is_empty() and s.state == "":
 		return 0.0
 	var tot: float = 0.0
-	for entry in always:
-		var e: EffectDef = entry[0]
-		if not holds(f, s, e.conds, null):
-			continue
-		var n: float = scale(f, s, e, null)
-		if matches(f, entry[2], ctx):
-			tot += float(entry[1]) * n
+	if not always.is_empty():
+		var sp: FighterState.ModSplit = s.mod_splits.get(key)
+		if sp == null:
+			sp = s.mod_split(key, always)
+		if not sp.fixed.is_empty():
+			tot = _fixed_sum(f, sp, ctx)
+		for entry in sp.rest:
+			var e: EffectDef = entry[0]
+			if not holds(f, s, e.conds, null):
+				continue
+			var n: float = scale(f, s, e, null)
+			if matches(f, entry[2], ctx):
+				tot += float(entry[1]) * n
 	for m in s.temp_mods:
 		if m.key == key and m.until > f.t and matches(f, m.filt, ctx):
 			tot += m.v
@@ -237,8 +247,11 @@ static func matches(f: Fight, filt: Dictionary, ctx: Variant) -> bool:
 		return true
 	var c: Dictionary = ctx if ctx is Dictionary else _NONE_D
 	for key in filt:
-		var k: String = str(key)
-		if k == "tags":
+		# one lookup sends each key to its test (perf; the same tests as the chain of names it replaces)
+		var fk: int = _FILTER_KIND.get(key if key is String else str(key), 0)
+		if fk == 0:
+			continue   # a mod key, for, stack...: not a filter
+		if fk == 1:   # tags
 			var have: Array = c.get("tags", _NONE_A)
 			var kind_s: String = str(c.get("kind", ""))
 			var one := false
@@ -249,58 +262,162 @@ static func matches(f: Fight, filt: Dictionary, ctx: Variant) -> bool:
 					break
 			if not one:
 				return false
-		elif k == "not_tags":   # none of these tags (Thousand Talismans)
+		elif fk == 2:   # not_tags: none of these tags (Thousand Talismans)
 			var have_n: Array = c.get("tags", _NONE_A)
 			var kind_n: String = str(c.get("kind", ""))
 			for tg in filt[key]:
 				var tgs: String = str(tg)
 				if have_n.has(tgs) or (tgs == "art" and kind_n == "art"):
 					return false
-		elif k == "not_art_id":   # any art but this one (2026-11-26; Remnant Score)
+		elif fk == 3:   # not_art_id: any art but this one (2026-11-26; Remnant Score)
 			var nots: Array = filt[key] if filt[key] is Array else [filt[key]]
 			if nots.map(func(x): return str(x)).has(str(c.get("art_id", ""))):
 				return false
-		elif k == "is_crit":   # the hit is (or is not) a crit (Heaven's Eye)
+		elif fk == 4:   # is_crit: the hit is (or is not) a crit (Heaven's Eye)
 			if bool(c.get("crit", false)) != bool(filt[key]):
 				return false
-		elif k == "dtype":
+		elif fk == 5:   # dtype
 			var got: String = str(c.get("dtype", ""))
 			var want: String = str(filt[key])
 			if got != want and not (got == "elem" and str(f.k.elem_type.get(str(c.get("element", "")), "")) == want):
 				return false
-		elif k in _EQ_KEYS:
+		else:   # _EQ_KEYS: equal
+			var k: String = str(key)
 			if not c.has(k) or str(c[k]) != str(filt[key]):
 				return false
 	return true
+
+
+## The sum of [param sp]'s fixed entries (no conditions, no scale) for context [param ctx], from 0 in list order as
+## [method mod] adds them. The sum depends only on the values of the context fields their filters read, so it is kept
+## per those values: in a tree of Dictionaries keyed by each field's value (null when absent) when every value is a
+## String, StringName, bool or a list of Strings and StringNames (which [method matches] reads through str(), bool()
+## or has(), so equal keys give equal answers), else per a [method _ctx_sig] signature. Perf only: the float is the one a full count gives.
+static func _fixed_sum(f: Fight, sp: FighterState.ModSplit, ctx: Variant) -> float:
+	var nf: int = sp.fields.size()
+	var c: Dictionary = ctx if ctx is Dictionary else _NONE_D
+	var node: Dictionary = sp.tree
+	var kv: Variant = null
+	var fast: bool = true
+	for i in nf:
+		var fld: String = sp.fields[i]
+		kv = null
+		if c.has(fld):
+			kv = c[fld]
+			var ty: int = typeof(kv)
+			if ty == TYPE_ARRAY:   # a tag list: a key when every tag is a String or StringName
+				for tg in kv:
+					var tt: int = typeof(tg)
+					if tt != TYPE_STRING and tt != TYPE_STRING_NAME:
+						fast = false
+						break
+				if not fast:
+					break
+			elif ty != TYPE_STRING and ty != TYPE_STRING_NAME and ty != TYPE_BOOL:
+				fast = false
+				break
+		if i < nf - 1:
+			var nxt: Variant = node.get(kv)
+			if nxt == null:
+				nxt = {}
+				node[(kv as Array).duplicate() if kv is Array else kv] = nxt   # a copy: the context's list may change
+			node = nxt
+	var hit: Variant
+	var sig: Variant = null
+	if fast:
+		hit = node.get(kv)
+	else:
+		sig = _ctx_sig(sp.fields, ctx)
+		hit = sp.sums.get(sig) if sig != null else null
+	if hit != null:
+		return hit
+	var tot: float = 0.0
+	for entry in sp.fixed:
+		if matches(f, entry[2], ctx):
+			tot += float(entry[1]) * 1.0   # scale() of an Effect without one
+	if fast:
+		node[(kv as Array).duplicate() if kv is Array else kv] = tot
+	elif sig != null:
+		sp.sums[sig] = tot
+	return tot
+
+
+## The context fields [method matches] reads for filter key [param k] (none for a mod key or any other non-filter key).
+static func filter_fields(k: String) -> PackedStringArray:
+	match k:
+		"tags", "not_tags":
+			return PackedStringArray(["tags", "kind"])
+		"not_art_id":
+			return PackedStringArray(["art_id"])
+		"is_crit":
+			return PackedStringArray(["crit"])
+		"dtype":
+			return PackedStringArray(["dtype", "element"])
+	if k in _EQ_KEYS:
+		return PackedStringArray([k])
+	return PackedStringArray()
+
+
+## A signature of [param ctx]'s [param fields] for [method mod]'s cache: two contexts with the same signature give
+## every filter on those fields the same answer. Each field is absent or its value in [method @GlobalScope.var_to_str]
+## form, length-prefixed, so no two different values share one. Null when a value is of a type it does not vouch for
+## (the sum is then read in full).
+static func _ctx_sig(fields: PackedStringArray, ctx: Variant) -> Variant:
+	if fields.is_empty():
+		return ""
+	var c: Dictionary = ctx if ctx is Dictionary else _NONE_D
+	var sig: String = ""
+	for fld in fields:
+		if not c.has(fld):
+			sig += "-|"
+			continue
+		var v: Variant = c[fld]
+		match typeof(v):
+			TYPE_STRING, TYPE_STRING_NAME, TYPE_BOOL, TYPE_INT, TYPE_NIL:
+				pass
+			TYPE_ARRAY:
+				for x in v:
+					var tx: int = typeof(x)
+					if tx != TYPE_STRING and tx != TYPE_STRING_NAME:
+						return null
+			_:
+				return null
+		var txt: String = var_to_str(v)
+		sig += str(txt.length()) + ":" + txt + "|"
+	return sig
 
 
 ## Raises event [param name] on side [param s] (the sim's fire_event): each listening Effect in order is banked
 ## when held; else it must match the filter, be allowed by its limits, hold its conditions and pass its chance,
 ## then it is marked and runs its actions at its scale.
 static func fire(f: Fight, s: FighterState, name: String, ev: Dictionary) -> void:
-	var listeners: Array = s.p.listeners.get(name, [])
+	f.ev_count += 1   # anything may change from here (Fight.pulse's plain-tick reads)
+	var listeners: Array = s.p.listeners.get(name, _NONE_A)
+	var is_down: bool = name == "down"
 	for e in listeners:
-		if name == "down" and e.actions.any(func(x): return x.verb == "refuse_down" or x.verb == "last_act" or x.verb == "last_act_window"):
+		if is_down and e.actions.any(func(x): return x.verb == "refuse_down" or x.verb == "last_act" or x.verb == "last_act_window"):
 			continue   # refusals are Down step 1 and last acts run in the step itself (Fight._defeat_check)
 		if e.held:
 			bank(f, s, e, ev)
 			continue
-		if not matches(f, e.filter, ev):
+		# the empty filter, no conditions and no scale are tested here before a call (perf; the same answers)
+		if not e.filter.is_empty() and not matches(f, e.filter, ev):
 			continue
 		if not allowed(f, s, e):
 			continue
-		if not holds(f, s, e.conds, ev):
+		if not e.conds.is_empty() and not holds(f, s, e.conds, ev):
 			continue
 		if e.chance < 1.0 and f.rng.randf() >= e.chance:
 			continue
-		var n_fire: float = scale(f, s, e, ev)
+		var n_fire: float = 1.0 if e.scale == null else scale(f, s, e, ev)
 		if e.scale_per_pulse >= 0.0:   # the summed scale a pulse may give (Ever-Burning Furnace)
 			n_fire = minf(n_fire, e.scale_per_pulse - float(s.eff_pulse_n.get(e.id, 0.0)))
 			if n_fire <= 0.0:
 				continue
 			s.eff_pulse_n[e.id] = float(s.eff_pulse_n.get(e.id, 0.0)) + n_fire
 		mark(f, s, e)
-		f.log_effect(FightLogRow.Kind.EFFECT, s, e.id, [])
+		if f._log_enabled:
+			f.log_effect(FightLogRow.Kind.EFFECT, s, e.id, [])
 		f.depth += 1
 		run(f, s, e, e.actions, n_fire, ev)
 		f.depth -= 1
@@ -308,9 +425,11 @@ static func fire(f: Fight, s: FighterState, name: String, ev: Dictionary) -> voi
 
 ## Whether limits let Effect [param e] fire now: per fight, per pulse, its cooldown.
 static func allowed(f: Fight, s: FighterState, e: EffectDef) -> bool:
-	var st: PackedInt64Array = s.eff_state.get(e.id, PackedInt64Array([0, 0, 0, 0]))
-	if not s.eff_state.has(e.id):
-		s.eff_state[e.id] = st
+	var st_v: Variant = s.eff_state.get(e.id)   # no eager default: a lookup allocates nothing
+	if st_v == null:
+		st_v = [0, 0, 0, 0]
+		s.eff_state[e.id] = st_v
+	var st: Array = st_v
 	if e.per_fight >= 0 and st[0] >= e.per_fight:
 		return false
 	if e.per_pulse >= 0 and st[1] >= e.per_pulse:
@@ -324,13 +443,12 @@ static func allowed(f: Fight, s: FighterState, e: EffectDef) -> bool:
 
 ## Counts a firing of [param e] against its limits.
 static func mark(f: Fight, s: FighterState, e: EffectDef) -> void:
-	var st: PackedInt64Array = s.eff_state[e.id]
+	var st: Array = s.eff_state[e.id]   # changed in place (FighterState.eff_state)
 	st[0] += 1
 	st[1] += 1
 	st[3] += 1
 	if e.cooldown >= 0.0:
 		st[2] = f.t + CombatConstants.ms(e.cooldown)
-	s.eff_state[e.id] = st
 
 
 ## Banks a held payload (Effects rule 16): an allowed firing whose conditions hold adds its scale, up to its cap
@@ -341,6 +459,7 @@ static func bank(f: Fight, s: FighterState, e: EffectDef, ev: Dictionary) -> voi
 	mark(f, s, e)
 	var n: float = scale(f, s, e, ev)
 	f.log_effect(FightLogRow.Kind.BANK, s, e.id, [n])
+	s.mods_ver += 1   # a mod source changes (FighterState.live_key)
 	for x in s.banked:
 		if x.e == e:
 			x.n = n if e.held_cap < 0.0 else minf(e.held_cap, x.n + n)
@@ -371,10 +490,12 @@ static func spend_banked(f: Fight, s: FighterState, name: String, ev: Dictionary
 			keep.append(x)
 		i += 1
 	s.banked = keep
+	s.mods_ver += 1
 
 
 ## Runs actions (the sim's do) for side [param s] of Effect [param e] at scale [param n] on event [param ev].
 static func run(f: Fight, s: FighterState, e: EffectDef, actions: Array, n: float, ev: Dictionary) -> void:
+	f.ev_count += 1
 	var o: FighterState = f.foe_of(s)
 	var k: CombatConstants = f.k
 	for a in actions:
@@ -388,6 +509,7 @@ static func run(f: Fight, s: FighterState, e: EffectDef, actions: Array, n: floa
 							ncf[kk] = arg[kk]
 					s.next_cost.append([float(arg.next_art_cost), ncf])
 				if e.on != "always":
+					s.mods_ver += 1   # timed mods change (FighterState.live_key)
 					var dur: float = float(arg.get("for", 0))
 					if not bool(arg.get("stack", false)):
 						# "while X in the last N s": a new firing refreshes, never stacks
@@ -471,7 +593,7 @@ static func run(f: Fight, s: FighterState, e: EffectDef, actions: Array, n: floa
 						if st_c.fast:
 							continue
 						if (by_status and sid == str(arg.status)) or (curses != 0.0
-								and str(k.status.get(sid, {}).get("kind", "")) == "curse"):
+								and str(k.status.get(sid, _NONE_D).get("kind", "")) == "curse"):
 							gone.append(sid)
 					if curses != 0.0:
 						gone = gone.slice(0, int(curses * n))
@@ -545,7 +667,7 @@ static func run(f: Fight, s: FighterState, e: EffectDef, actions: Array, n: floa
 			"counter":
 				var cid: String = str(arg.id)
 				var tgt_c: FighterState = o if str(arg.get("side", "own")) == "foe" else s   # side foe (2026-11-26)
-				var cdef: Dictionary = tgt_c.p.counter_def.get(cid, {})   # the foe has none: a plain counter on it
+				var cdef: Dictionary = tgt_c.p.counter_def.get(cid, _NONE_D)   # the foe has none: a plain counter on it
 				if cdef.get("each_for") != null and float(cdef.each_for) != 0.0:
 					# each stack on its own timer; at the cap the oldest is replaced
 					var times: Array = _live_times(tgt_c.counter_times[cid], f.t)
@@ -607,6 +729,7 @@ static func run(f: Fight, s: FighterState, e: EffectDef, actions: Array, n: floa
 				if new_state != s.state:
 					s.state_since = f.t
 				s.state = new_state
+				s.mods_ver += 1
 			"summon":
 				var base_cd: float = float(arg.get("cd", k.basic_cooldown))
 				var cs: float = maxf(0.01, 1.0 + f.m(s, "companion_speed", null) / 100.0)
@@ -623,7 +746,7 @@ static func run(f: Fight, s: FighterState, e: EffectDef, actions: Array, n: floa
 						var x: ArtDef = s.p.arts[i]
 						if x.c != 0.0 and x.soul_pct == 0.0 and (ai < 0 or x.cd > s.p.arts[ai].cd):
 							ai = i
-				elif which_a == "last" and arg.get("filter", {}).get("element") != null:   # the last art of an element
+				elif which_a == "last" and arg.get("filter", _NONE_D).get("element") != null:   # the last art of an element
 					var el_f: String = str(arg.filter.element)
 					for ri in range(s.fire_log.size() - 1, -1, -1):
 						var nm: String = str(s.fire_log[ri][1])
@@ -703,14 +826,23 @@ static func run(f: Fight, s: FighterState, e: EffectDef, actions: Array, n: floa
 				var tgt_r: FighterState = o if str(arg.get("side", "foe")) == "foe" else s
 				var lst_r: Array = tgt_r.debuffs if str(arg.get("kind", "debuff")) == "debuff" else tgt_r.buffs
 				var el_r: String = str(arg.get("el", "")) if arg.get("el") != null else ""
+				# the loop only moves expiries: the side, the argument's reads and the floor are the same for every batch
+				var me_r: int = f.side_index(s)
+				var hold_r: bool = bool(arg.get("hold", false))
+				var has_least: bool = arg.get("at_least") != null
+				var least_r: int = 0
+				var least_set: bool = false
 				for x in lst_r:
-					if x.src_idx != f.side_index(s) or (el_r != "" and x.el != el_r):
+					if x.src_idx != me_r or (el_r != "" and x.el != el_r):
 						continue
-					if bool(arg.get("hold", false)):
+					if hold_r:
 						x.until = -1
-					elif arg.get("at_least") != null:   # keep it at least this long from now (Fire Feeds Fire)
+					elif has_least:   # keep it at least this long from now (Fire Feeds Fire)
 						if x.until != -1:
-							x.until = maxi(x.until, f.t + CombatConstants.ms(float(arg.at_least)))
+							if not least_set:
+								least_r = f.t + CombatConstants.ms(float(arg.at_least))
+								least_set = true
+							x.until = maxi(x.until, least_r)
 					elif x.length != -1 and x.until != -1:
 						x.until = f.t + x.length
 			"protect":

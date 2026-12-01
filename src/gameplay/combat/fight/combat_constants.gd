@@ -14,6 +14,9 @@ extends RefCounted
 ## Damage types and elements the engine knows (the sim's DTYPES and ELEMENTS).
 const DTYPES := ["phys", "elem", "fire", "cold", "lightning", "force", "chaos", "soul", "light"]
 const ELEMENTS := ["", "fire", "water", "earth", "metal", "wood", "ice", "thunder", "wind", "light", "dark"]
+## ELEMENTS as a set, for membership tests in hot paths (the same members).
+const ELEMENT_SET := {"": true, "fire": true, "water": true, "earth": true, "metal": true, "wood": true, "ice": true,
+		"thunder": true, "wind": true, "light": true, "dark": true}
 ## Where the game keeps the constants.
 const DEFAULT_PATH := "res://assets/data/combat_engine.json"
 ## The K keys this engine slice reads; a missing one stops the load.

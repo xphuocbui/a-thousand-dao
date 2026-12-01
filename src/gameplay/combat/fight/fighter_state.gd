@@ -127,7 +127,7 @@ var ward_paid: float = 0.0
 ## The last art's linh lực cost and health paid (a heal art refunds the former).
 var last_cost: float = 0.0
 var hp_paid: float = 0.0
-## Effects (slice 4a): limits per Effect id ([fight, pulse, next ms]), timed mods, the bank, self-counters (and the
+## Effects (slice 4a): limits per Effect id ([fight, pulse, next ms, this firing], an Array changed in place), timed mods, the bank, self-counters (and the
 ## per-stack expiry times of counters with each_for), triggers this pulse and their damage, the stance ("" none),
 ## the arts fired in the last fire_log_ms ([t, art id, tags, group]), the event of the art being fired, the last
 ## art's slot.
@@ -209,6 +209,155 @@ var _k: CombatConstants
 ## Sums of buff and debuff stats by key, valid until the stacks change ([method touch_buffs], [method touch_debuffs]).
 var _bcache: Dictionary = {}
 var _dcache: Dictionary = {}
+## The profile's always-on mod entries per stat key, split once a fight for [method EffectRunner.mod] (perf only).
+var mod_splits: Dictionary = {}
+
+
+## One stat key's always-on mod entries, split for [method EffectRunner.mod] (a speed-up; the sums are unchanged):
+## the leading entries with no conditions and no scale add the same in the same order whenever the context's filter
+## fields are the same, so their partial sum is kept per context signature; the entries from the first with
+## conditions or a scale on are read live, in order, as before.
+class ModSplit extends RefCounted:
+	## The leading fixed entries ([EffectDef, value, filter], as in always_by_key).
+	var fixed: Array = []
+	## The context fields the fixed entries' filters read (the sim's match()), in a set order.
+	var fields: PackedStringArray = []
+	## The entries after them, read live.
+	var rest: Array = []
+	## The fixed entries' sum per context: a tree keyed by each field's value ([method EffectRunner._fixed_sum]), and
+	## per [method EffectRunner._ctx_sig] signature for contexts with other value types.
+	var tree: Dictionary = {}
+	var sums: Dictionary = {}
+	## The same sum for no context (null_sum, once null_set).
+	var null_sum: float = 0.0
+	var null_set: bool = false
+
+
+## The split of stat [param key]'s always-on mod entries, built on first use ([param always]: the profile's entries
+## for it, not empty). The profile is never changed in a fight, so the split holds for the whole fight.
+func mod_split(key: String, always: Array) -> ModSplit:
+	var sp: ModSplit = mod_splits.get(key)
+	if sp != null:
+		return sp
+	sp = ModSplit.new()
+	var fixed_run := true
+	var seen := {}
+	for entry in always:
+		var e: EffectDef = entry[0]
+		if fixed_run and e.conds.is_empty() and e.scale == null:
+			sp.fixed.append(entry)
+			for fk in (entry[2] as Dictionary):
+				for fld in EffectRunner.filter_fields(str(fk)):
+					if not seen.has(fld):
+						seen[fld] = true
+						sp.fields.append(fld)
+		else:
+			fixed_run = false
+			sp.rest.append(entry)
+	mod_splits[key] = sp
+	return sp
+
+
+## The stat keys [method static_mods] holds, in its order (SM_* index into it).
+const STATIC_KEYS: PackedStringArray = ["ward_pct", "resist", "block", "tick_block", "no_block", "no_body_shield",
+		"pen", "ward_bill", "ignore_block", "pierce"]
+const SM_WARD_PCT := 0
+const SM_RESIST := 1
+const SM_BLOCK := 2
+const SM_TICK_BLOCK := 3
+const SM_NO_BLOCK := 4
+const SM_NO_BODY_SHIELD := 5
+const SM_PEN := 6
+const SM_WARD_BILL := 7
+const SM_IGNORE_BLOCK := 8
+const SM_PIERCE := 9
+## STATIC_KEYS' index per key.
+const _SM_INDEX := {"ward_pct": 0, "resist": 1, "block": 2, "tick_block": 3, "no_block": 4, "no_body_shield": 5,
+		"pen": 6, "ward_bill": 7, "ignore_block": 8, "pierce": 9}
+## The defender's and the attacker's STATIC_KEYS in the defence path, and the pulse's (bits by SM_* index).
+const SM_DFN_BITS := (1 << SM_WARD_PCT) | (1 << SM_RESIST) | (1 << SM_BLOCK) | (1 << SM_TICK_BLOCK) \
+		| (1 << SM_NO_BLOCK) | (1 << SM_NO_BODY_SHIELD)
+const SM_ATT_BITS := (1 << SM_PEN) | (1 << SM_WARD_BILL) | (1 << SM_IGNORE_BLOCK)
+const SM_PIERCE_BIT := 1 << SM_PIERCE
+## The always-on part of [method static_mods] per damage type.
+var _static_mods: Dictionary = {}
+## Bumped whenever a live mod source changes (timed mods, banked payloads or their scale, the stance): the places that
+## change them in [EffectRunner] and [Fight] add 1. [method live_key] keeps its key set while it stands.
+var mods_ver: int = 0
+var _live_keys: Dictionary = {}
+var _live_keys_ver: int = -1
+
+
+## Whether a live mod source (a timed mod, the stance's mods, a banked payload's mod action) names stat [param key].
+## A superset test (it ignores filters and timed mods' ends): false means [method EffectRunner.mod] adds nothing from
+## them for [param key]. Kept per [member mods_ver] (perf only).
+func live_key(key: String) -> bool:
+	if _live_keys_ver != mods_ver:
+		_live_keys.clear()
+		_live_keys_ver = mods_ver
+		for tm in temp_mods:
+			_live_keys[tm.key] = true
+		if state != "":
+			for kk in p.states.get(state, EffectRunner._NONE_D).get("mods", EffectRunner._NONE_D):
+				_live_keys[str(kk)] = true
+		for x in banked:
+			for ac in x.actions:
+				if ac.verb == "mod" and ac.arg is Dictionary:
+					for kk in (ac.arg as Dictionary):
+						_live_keys[str(kk)] = true
+	return _live_keys.has(key)
+## Bits (by SM_* index) of the STATIC_KEYS with an always-on entry that has conditions or a scale: [method static_mods]
+## holds no value for them (callers read [method Fight.m]); -1 until the first [method static_mods].
+var static_rest: int = -1
+
+
+## This side's Effect mods for the defence path's and the pulse's plain reads, for damage type [param sdt]
+## (STATIC_KEYS order): resist and pen read with the context {"dtype": sdt}, the others with none; each is the very
+## float [method Fight.m] returns now (perf only), except for the keys in [member static_rest] (an always-on entry with
+## conditions or a scale), whose slots hold 0 and which callers read with [method Fight.m]. The always-on part depends
+## on the profile alone and is kept for the fight; timed mods, a stance's mods and banked payloads are then added key
+## by key in the order [method EffectRunner.mod] adds them.
+func static_mods(f: Fight, sdt: String) -> PackedFloat64Array:
+	var base: Variant = _static_mods.get(sdt)
+	if base == null:
+		if static_rest < 0:
+			static_rest = 0
+			for i in STATIC_KEYS.size():
+				var always: Array = p.always_by_key.get(STATIC_KEYS[i], EffectRunner._NONE_A)
+				if not always.is_empty() and not mod_split(STATIC_KEYS[i], always).rest.is_empty():
+					static_rest |= 1 << i
+		var dctx0: Dictionary = {"dtype": sdt}
+		var fixed := PackedFloat64Array()
+		for i in STATIC_KEYS.size():
+			var always: Array = p.always_by_key.get(STATIC_KEYS[i], EffectRunner._NONE_A)
+			# EffectRunner.mod's sum before its live sources: the fixed entries, else 0 (no value for a rest key)
+			fixed.append(EffectRunner._fixed_sum(f, mod_split(STATIC_KEYS[i], always),
+					dctx0 if (i == SM_RESIST or i == SM_PEN) else null) if (not always.is_empty() and (static_rest & (1 << i)) == 0) else 0.0)
+		_static_mods[sdt] = fixed
+		base = fixed
+	if temp_mods.is_empty() and banked.is_empty() and state == "":
+		return base
+	var out: PackedFloat64Array = (base as PackedFloat64Array).duplicate()
+	var dctx: Dictionary = {"dtype": sdt}
+	for tm in temp_mods:
+		var ti: int = _SM_INDEX.get(tm.key, -1)
+		if ti >= 0 and tm.until > f.t and EffectRunner.matches(f, tm.filt, dctx if (ti == SM_RESIST or ti == SM_PEN) else null):
+			out[ti] += tm.v
+	if state != "":
+		var st_mods: Dictionary = p.states.get(state, EffectRunner._NONE_D).get("mods", EffectRunner._NONE_D)
+		if not st_mods.is_empty():
+			for si in STATIC_KEYS.size():
+				if st_mods.has(STATIC_KEYS[si]):
+					out[si] += float(st_mods[STATIC_KEYS[si]])
+	for x in banked:
+		for ac in x.actions:
+			if ac.verb != "mod":
+				continue
+			var arg: Dictionary = ac.arg
+			for bi in STATIC_KEYS.size():
+				if arg.has(STATIC_KEYS[bi]) and EffectRunner.matches(f, arg, dctx if (bi == SM_RESIST or bi == SM_PEN) else null):
+					out[bi] += float(arg[STATIC_KEYS[bi]]) * x.n
+	return out
 
 
 ## Sets up the side as the sim's Side does: full health, linh lực less the reserved share.
@@ -306,13 +455,21 @@ func _bsum_live(key: String) -> float:
 	var use_more: bool = f != null and not in_more
 	var tot: float = 0.0
 	var alias: Dictionary = p.stack_alias
+	# stack_more per element, read once a call: nothing changes while the sum is read, so each read of an element would
+	# give the same value (perf only)
+	var more_of: Dictionary = {}
 	for x in buffs:
 		var more: float = 1.0
 		if use_more:
-			in_more = true
-			var mctx: Dictionary = {"element": x.el, "kind": "buff"}
-			more = maxf(0.0, 1.0 + f.m(self, "stack_more", mctx))
-			in_more = false
+			var got: Variant = more_of.get(x.el)
+			if got != null:
+				more = got
+			else:
+				in_more = true
+				var mctx: Dictionary = {"element": x.el, "kind": "buff"}
+				more = maxf(0.0, 1.0 + f.m(self, "stack_more", mctx))
+				in_more = false
+				more_of[x.el] = more
 		var tab: Dictionary = _k.buff.get(x.el, EffectRunner._NONE_D)
 		tot += float(tab.get(key, 0.0)) * x.n * x.power * more
 		if not alias.is_empty() and alias.has(x.el):
@@ -340,6 +497,43 @@ func dsum(key: String) -> float:
 ## Call after any change to [member buffs] (a grant, an expiry): the cached sums are dropped.
 func touch_buffs() -> void:
 	_bcache.clear()
+
+
+## Appends [param x] to [member buffs] and brings the cached sums up to date. A sum is a fold over the batches in
+## list order, so the new batch's terms added to a cached sum, in the order [method bsum] adds them, give the very
+## float a full recount would (the cache stays bit-identical; perf only).
+func add_buff(x: StackBatch) -> void:
+	buffs.append(x)
+	if _bcache.is_empty():
+		return
+	if more_live or buffs.size() == 1:   # never cached live; a first batch: the cache held nothing valid
+		_bcache.clear()
+		return
+	var tab: Dictionary = _k.buff.get(x.el, EffectRunner._NONE_D)
+	var alias: Dictionary = p.stack_alias
+	var al: Array = alias[x.el] if (not alias.is_empty() and alias.has(x.el)) else EffectRunner._NONE_A
+	for key in _bcache:
+		var tot: float = _bcache[key]
+		tot += float(tab.get(key, 0.0)) * x.n * x.power
+		for el2 in al:
+			var tab2: Dictionary = _k.buff.get(el2, EffectRunner._NONE_D)
+			tot += float(tab2.get(key, 0.0)) * x.n * x.power
+		_bcache[key] = tot
+
+
+## Appends [param x] to [member debuffs] and brings the cached sums up to date, as [method add_buff].
+func add_debuff(x: StackBatch) -> void:
+	debuffs.append(x)
+	if _dcache.is_empty():
+		return
+	if debuffs.size() == 1:
+		_dcache.clear()
+		return
+	var tab: Dictionary = _k.debuff.get(x.el, EffectRunner._NONE_D)
+	for key in _dcache:
+		var tot: float = _dcache[key]
+		tot += float(tab.get(key, 0.0)) * x.n * x.power
+		_dcache[key] = tot
 
 
 ## Call after any change to [member debuffs] (a grant, an expiry, a cleanse): the cached sums are dropped.

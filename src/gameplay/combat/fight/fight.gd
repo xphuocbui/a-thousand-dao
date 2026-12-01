@@ -49,6 +49,39 @@ var tags: Array = []
 ## them, so reuse avoids an allocation per hit (allocations serialise threads: ADR-0003 spike, 2026-11-14).
 var dt_ctx: Dictionary = {}
 var _bare_ctx: Dictionary = {}
+## Reused tick context ({"dtype": ...}): the defence path only reads a tick's context (perf; as dt_ctx).
+var _tick_ctx: Dictionary = {}
+## Per element: its debuff tick coefficient (burn + poison) and tick damage type, read once a fight (perf only).
+var _tick_c: Dictionary = {}
+var _tick_dt: Dictionary = {}
+## Per side: its Effects' cull actions as [EffectDef, ActionDef], in Effect and action order.
+var _culls: Array = [[], []]
+## Counts Effect events and action runs ([method EffectRunner.fire], [method EffectRunner.run]): while it stands, no
+## mod source, status, stack or listener has changed but through the plain ticks themselves (perf only).
+var ev_count: int = 0
+
+
+## What a plain tick reads that no plain tick changes ([method _plain_ctx]), for one source side and element, kept in a
+## pulse while [member ev_count] stands. Each value is the float [method _plain_tick] computes at that point.
+class PlainCtx extends RefCounted:
+	var supp: float
+	var bd: float
+	var bd_live: bool
+	var chaos_up: float
+	var is_chaos: bool
+	var dm: bool
+	var am: bool
+	var rw_pos: float
+	var ro: float
+	var pen: float
+	var bill_up: float
+	var blk: float
+	var body_ok: bool
+	var layer: int
+## Per side, per kind (0 buff, 1 debuff), per element: stack power and the profile's stack duration % (perf only).
+var _stack_pow: Array = [[{}, {}], [{}, {}]]
+var _sdur_pct: Array = [[{}, {}], [{}, {}]]
+var _tick_sdt: Dictionary = {}
 ## The depth of events Effects are raising now (Combat Formulas G).
 var depth: int = 0
 ## Counts hits and ticks, so a per-hit ward pays one fee per hit (all its parts) and one per tick.
@@ -82,6 +115,11 @@ func _init(profile_a: FighterProfile, profile_b: FighterProfile, constants: Comb
 		if st.more_live:   # stack_more reads Effect mods inside the buff sums: a weak back-reference (no cycle)
 			st.fight_ref = weakref(self)
 	_fx = not (profile_a.effects.is_empty() and profile_b.effects.is_empty())
+	for pi in 2:   # each side's cull actions, [Effect, action], in order (read by _defeat_check)
+		for e in (profile_a if pi == 0 else profile_b).effects:
+			for act_def in e.actions:
+				if act_def.verb == "cull":
+					_culls[pi].append([e, act_def])
 	for p in [profile_a, profile_b]:
 		for art in p.arts:
 			if not art.guards.is_empty() or not art.steps.is_empty() or not art.empower.is_empty():   # these read the fire log
@@ -216,8 +254,7 @@ func steal_batch(s: FighterState, x: FighterState.StackBatch, n: float) -> void:
 	nb.src_p = s.p
 	nb.length = -1 if x.until == -1 else x.until - t
 	nb.power = StackMath.stack_power(k, s.p, x.el, "buff")
-	s.buffs.append(nb)
-	s.touch_buffs()
+	s.add_buff(nb)
 
 
 ## The other side.
@@ -237,9 +274,43 @@ func has_mods(s: FighterState) -> bool:
 
 ## The Effect mods on [param s] for stat [param key] in context [param ctx] (0 when it has none).
 func m(s: FighterState, key: String, ctx: Variant) -> float:
-	if not has_mods(s):
-		return 0.0
+	var always: Array = s.p.always_by_key.get(key, EffectRunner._NONE_A)
+	var no_live: bool = (s.temp_mods.is_empty() and s.banked.is_empty() and s.state == "") or not s.live_key(key)
+	if always.is_empty():
+		if no_live:
+			return 0.0   # no source for this key: EffectRunner.mod would sum nothing
+		return EffectRunner.mod(self, s, key, ctx)
+	var sp: FighterState.ModSplit = s.mod_splits.get(key)
+	if sp != null and sp.rest.is_empty() and no_live:
+		# only fixed entries and no live source names the key: EffectRunner.mod returns their sum (inline, perf)
+		if ctx == null:
+			if not sp.null_set:
+				sp.null_sum = EffectRunner._fixed_sum(self, sp, null)
+				sp.null_set = true
+			return sp.null_sum
+		return EffectRunner._fixed_sum(self, sp, ctx)
 	return EffectRunner.mod(self, s, key, ctx)
+
+
+## False only when [param s] has no mod source for [param key] at all (no always-on entry, timed mod, stance mod or
+## banked mod), so [method m] is 0 whatever the context: callers skip building a context then.
+func may_mod(s: FighterState, key: String) -> bool:
+	if s.p.always_by_key.has(key):
+		return true
+	if s.temp_mods.is_empty() and s.banked.is_empty() and s.state == "":
+		return false
+	if not s.live_key(key):
+		return false
+	for tm in s.temp_mods:
+		if tm.key == key:
+			return true
+	if s.state != "" and (s.p.states.get(s.state, EffectRunner._NONE_D).get("mods", EffectRunner._NONE_D) as Dictionary).has(key):
+		return true
+	for x in s.banked:
+		for ac in x.actions:
+			if ac.verb == "mod" and ac.arg is Dictionary and (ac.arg as Dictionary).has(key):
+				return true
+	return false
 
 
 ## Whether any Effect of [param s] listens to [param name].
@@ -359,14 +430,104 @@ func pulse(s: FighterState) -> void:
 	if s.window_on:   # an extended last act: the side is out of the fight but for its free hits
 		return
 	# element ticks (Burn, Poison), each batch at its source's offence and stack power
+	# per source side, per element: the plain tick's fixed reads (PlainCtx, or 0 when the tick is not plain), dropped
+	# when an Effect event or action runs (perf only)
+	var pc_a: Dictionary = {}
+	var pc_b: Dictionary = {}
+	var pc_ev: int = ev_count
 	for x in (s.debuffs.duplicate() if not s.debuffs.is_empty() else EffectRunner._NONE_A):
-		var tab: Dictionary = k.debuff.get(x.el, EffectRunner._NONE_D)
-		var c: float = float(tab.get("burn", 0.0)) + float(tab.get("poison", 0.0))
+		var c_v: Variant = _tick_c.get(x.el)
+		if c_v == null:
+			var tab: Dictionary = k.debuff.get(x.el, EffectRunner._NONE_D)
+			c_v = float(tab.get("burn", 0.0)) + float(tab.get("poison", 0.0))
+			_tick_c[x.el] = c_v
+		var c: float = c_v
 		if c != 0.0:
-			var src: FighterState = _side(x.src_idx)
+			var src: FighterState = a if x.src_idx == 0 else b
+			if ev_count != pc_ev:
+				pc_a.clear()
+				pc_b.clear()
+				pc_ev = ev_count
+			var pcd: Dictionary = pc_a if x.src_idx == 0 else pc_b
+			var pcv: Variant = pcd.get(x.el)
+			if pcv is PlainCtx:
+				# _plain_tick_ctx inline (perf only; the same operations in the same order)
+				var pc: PlainCtx = pcv
+				var amount_p: float = src.u_att * c * x.n * src.p.m * (1.0 + (src.bsum("dmg") if pc.bd_live else pc.bd)) \
+						* pc.supp * x.power
+				hit_id += 1
+				if pc.is_chaos:
+					amount_p *= pc.chaos_up
+				var rw: float = pc.rw_pos if s.qi > 0.0 else 0.0
+				var x_sum: float = 0.0
+				var r_raw: float = rw + pc.ro + x_sum
+				var r: float = r_raw
+				if pc.am:
+					r = r_raw - pc.pen
+				var prevented: float
+				var bill_share: float
+				if r >= 0.0:
+					prevented = amount_p * r / (100.0 + r) if r > 0.0 else 0.0
+					bill_share = prevented * rw / r_raw if (r > 0.0 and r_raw > 0.0) else 0.0
+				else:
+					prevented = -amount_p * absf(r) / 100.0
+					bill_share = 0.0
+				var dpp: FighterProfile = s.p
+				var bill: float = bill_share * dpp.drain * k.drain_scale / dpp.ward_layer / s.g * pc.bill_up
+				if bill > 0.0:
+					var paid: float = minf(bill, s.qi)
+					if bill > s.qi:
+						var frac: float = s.qi / bill
+						s.qi = 0.0
+						prevented -= bill_share * (1.0 - frac)
+					else:
+						s.qi -= bill
+					s.ward_paid += paid
+				var av: float = amount_p - prevented
+				av = maxf(0.0, av - pc.blk)
+				if av > 0.0:
+					var byp: float = 0.0
+					var through: float = av * byp
+					var rest: float = av - through
+					av = rest + through
+					if av > 0.0 and s.body_bar > 0.0 and pc.body_ok:
+						var bsoak: float = minf(av, s.body_bar)
+						s.body_bar -= bsoak
+						av -= bsoak
+				var dealt_p: float = 0.0 if av <= 1e-12 else av
+				s.hp -= dealt_p
+				if dealt_p > 0.0:
+					_last_dmg_layer[0 if s == a else 1] = pc.layer
+				src.dealt += dealt_p
+				if not s.crossed and s.hp <= k.broken_threshold * s.hp_max:   # check_cross's own test first
+					check_cross(s, {"status": x.el, "kind": "tick"})
+				continue
+			var dt_v: Variant = _tick_dt.get(x.el)
+			if dt_v == null:
+				dt_v = StringName(str(k.tick_type[x.el]))
+				_tick_dt[x.el] = dt_v
+			var dt: StringName = dt_v
+			var sdt_v: Variant = _tick_sdt.get(x.el)
+			if sdt_v == null:
+				sdt_v = str(dt)
+				_tick_sdt[x.el] = sdt_v
+			var sdt: String = sdt_v
+			if pcv == null:
+				pcv = _plain_ctx(src, s, dt, sdt)
+				pcd[x.el] = pcv if pcv != null else 0
+				if pcv is PlainCtx:
+					_plain_tick_ctx(src, s, pcv, src.u_att * c * x.n * src.p.m * (1.0 + (src.bsum("dmg") if pcv.bd_live else pcv.bd)) \
+							* pcv.supp * x.power, x.el)
+					continue
+			# the source's pierce read (FighterState.static_mods) unless it is a live one, and _supp inline (perf only)
+			var ssm: PackedFloat64Array = src.static_mods(self, sdt)
+			var pierce: float = ssm[FighterState.SM_PIERCE] if (src.static_rest & FighterState.SM_PIERCE_BIT) == 0 \
+					else m(src, "pierce", null)
+			var gap: int = mini(maxi(0, s.p.realm - src.p.realm), 4)
 			var amount: float = src.u_att * c * x.n * src.p.m * (1.0 + src.bsum("dmg")) \
-					* _supp(src, s, m(src, "pierce", null) / 100.0) * x.power
-			tick(src, s, amount, StringName(str(k.tick_type[x.el])), x.el)
+					* (1.0 - k.supp[gap] * (1.0 - minf(k.pierce_cap, maxf(0.0, pierce / 100.0)))) * x.power
+			if not _plain_tick(src, s, amount, dt, sdt, x.el, ssm):
+				tick(src, s, amount, dt, x.el)
 	# status ticks
 	for sid in (s.statuses.keys() if not s.statuses.is_empty() else EffectRunner._NONE_A):
 		var stt: FighterState.StatusState = s.statuses[sid]
@@ -454,8 +615,10 @@ func pulse(s: FighterState) -> void:
 			_note_dmg(s, 3)
 	# expiries: stack batches, then statuses (a status with a lockout cannot return until it ends)
 	if not s.buffs.is_empty():
-		s.buffs = _live(s.buffs)
-		s.touch_buffs()
+		var live_b: Array[FighterState.StackBatch] = _live(s.buffs)
+		if live_b.size() != s.buffs.size():   # the same batches in the same order keep the same sums
+			s.touch_buffs()
+		s.buffs = live_b
 	if not s.debuffs.is_empty():
 		# a debuff batch that runs out on its own is announced to its source (Wildfire), after the batches are removed
 		var ended: Array[FighterState.StackBatch] = []
@@ -463,7 +626,8 @@ func pulse(s: FighterState) -> void:
 			if x.until != -1 and x.until <= t:
 				ended.append(x)
 		s.debuffs = _live(s.debuffs)
-		s.touch_debuffs()
+		if not ended.is_empty():   # nothing ended: the same batches in the same order keep the same sums
+			s.touch_debuffs()
 		for x in ended:
 			if x.n > 0.0:
 				_event(_side(x.src_idx), "batch_ended", {"element": x.el, "stacks": x.n, "kind": "debuff",
@@ -498,6 +662,7 @@ func pulse(s: FighterState) -> void:
 			if tm.until > t:
 				keep_m.append(tm)
 		s.temp_mods = keep_m
+		s.mods_ver += 1
 	# self-counter decay
 	for cid in s.p.counter_def:
 		var dec: float = float(s.p.counter_def[cid].get("decay_per_pulse", 0))
@@ -509,7 +674,8 @@ func pulse(s: FighterState) -> void:
 		var up: Variant = s.p.counter_def[cid].get("upkeep")
 		if up != null:
 			upkeep(s, cid, up)
-	check_cross(s, {"kind": "pulse"})
+	if not s.crossed and s.hp <= k.broken_threshold * s.hp_max:   # check_cross's own test, before building its event
+		check_cross(s, {"kind": "pulse"})
 	if s.has_loss_prev:   # this pulse's net losses, for lost_last
 		s.loss_log.append([t, maxf(0.0, s.loss_prev_hp - s.hp), maxf(0.0, s.loss_prev_qi - s.qi)])
 		var keep_l: Array = []
@@ -526,9 +692,7 @@ func pulse(s: FighterState) -> void:
 	s.direct_dmg = 0.0
 	s.avoided = 0
 	for eid in s.eff_state:
-		var es: PackedInt64Array = s.eff_state[eid]
-		es[1] = 0
-		s.eff_state[eid] = es
+		(s.eff_state[eid] as Array)[1] = 0
 	if not s.eff_pulse_n.is_empty():
 		s.eff_pulse_n.clear()
 	# ward shield recharge: standing bars refill a share after a quiet spell (Combat Defence & Healing rule 9)
@@ -692,7 +856,7 @@ func move_own_debuffs(s: FighterState, per: float) -> void:
 		if str(k.status[sid].kind) == "curse" and not o.statuses.has(sid):
 			var live: int = 0
 			for other in o.statuses:
-				if str(k.status.get(other, {}).get("kind", "")) == "curse":
+				if str(k.status.get(other, EffectRunner._NONE_D).get("kind", "")) == "curse":
 					live += 1
 			if live >= k.curse_slots:
 				continue   # no free slot on the foe: it stays
@@ -764,8 +928,8 @@ func check_cross(s: FighterState, ev: Dictionary) -> void:
 func _stance_tag(s: FighterState, tag: String) -> bool:
 	if s.state == "":
 		return false
-	var st: Dictionary = s.p.states.get(s.state, {})
-	return Array(st.get("tags", [])).has(tag)
+	var st: Dictionary = s.p.states.get(s.state, EffectRunner._NONE_D)
+	return Array(st.get("tags", EffectRunner._NONE_A)).has(tag)
 
 
 func _composed(s: FighterState) -> bool:
@@ -816,14 +980,14 @@ func lost_last(s: FighterState, pool: String, window: int) -> float:
 ## The fight hours a charge counter's live charges were laid in: how many distinct hours, or ([param this_hour]) how
 ## many were laid in the current hour (The Twelve Hours, 2026-11-26). Laid = end - each_for. As engine.py.
 func charge_hours(s: FighterState, cid: String, this_hour: bool) -> float:
-	var cdef: Dictionary = s.p.counter_def.get(cid, {})
+	var cdef: Dictionary = s.p.counter_def.get(cid, EffectRunner._NONE_D)
 	if cdef.get("each_for") == null or float(cdef.each_for) == 0.0:
 		return 0.0
 	var each: int = CombatConstants.ms(float(cdef.each_for))
 	var hours: Dictionary = {}
 	var now_n: int = 0
 	var now_h: int = t / k.fight_hour_ms
-	for u in s.counter_times.get(cid, []):
+	for u in s.counter_times.get(cid, EffectRunner._NONE_A):
 		if int(u) > t:
 			var h: int = (int(u) - each) / k.fight_hour_ms
 			hours[h] = true
@@ -875,7 +1039,7 @@ func caster_held(s: FighterState) -> bool:
 	var me: int = _idx(s)
 	for sid in o.statuses:
 		var stt: FighterState.StatusState = o.statuses[sid]
-		if stt.src_idx == me and stt.stacks > 0.0 and bool(k.status.get(sid, {}).get("holds_caster", false)):
+		if stt.src_idx == me and stt.stacks > 0.0 and bool(k.status.get(sid, EffectRunner._NONE_D).get("holds_caster", false)):
 			return true
 	return false
 
@@ -887,7 +1051,7 @@ func end_status(s: FighterState, sid: String, early: bool = false) -> void:
 	if stt == null:
 		return
 	s.statuses.erase(sid)
-	var lock: Variant = k.status.get(sid, {}).get("lockout")
+	var lock: Variant = k.status.get(sid, EffectRunner._NONE_D).get("lockout")
 	if lock != null and float(lock) != 0.0 and not stt.no_lockout:
 		s.lockouts[sid] = t + CombatConstants.ms(float(lock))
 	if early and not stt.clock.is_empty() and stt.until >= 0 and stt.until > t:
@@ -951,7 +1115,7 @@ func act(s: FighterState) -> void:
 		var spend: String = str(s.window_spec.get("spend", ""))
 		while t >= s.window_next and s.window_next <= s.window_until \
 				and not (spend != "" and float(s.counters.get(spend, 0.0)) <= 0.0):
-			for h in s.window_spec.get("hits", []):
+			for h in s.window_spec.get("hits", EffectRunner._NONE_A):
 				hit(s, foe_of(s), float(h.c), StringName(str(h.get("dtype", "phys"))), null, KIND_TRIGGER, true)
 			if spend != "":
 				s.counters[spend] = maxf(0.0, float(s.counters[spend]) - 1.0)
@@ -995,9 +1159,7 @@ func act(s: FighterState) -> void:
 		var speed: float = 1.0 if m(s, "speed_locked", null) > 0.0 else speed_base + m(s, "art_speed", art.ctx) / 100.0 + art.node_speed_pct / 100.0
 		if not s.eff_state.is_empty():   # per_firing limits restart with each art firing
 			for eid in s.eff_state:
-				var es_f: PackedInt64Array = s.eff_state[eid]
-				es_f[3] = 0
-				s.eff_state[eid] = es_f
+				(s.eff_state[eid] as Array)[3] = 0
 		var cd: float = maxf(k.cooldown_min, art.cd / speed) * slow(s)
 		s.charges[i] -= 1
 		if s.charges[i] > 0:
@@ -1389,15 +1551,16 @@ func tick(src: FighterState, s: FighterState, amount: float, dtype: StringName, 
 	hit_id += 1
 	var dealt: float = 0.0
 	var tc: float = 0.0
-	if has_mods(s):
-		tc = m(s, "tick_to_heal", {"element": sid if sid in CombatConstants.ELEMENTS else "", "status": sid,
+	if has_mods(s) and may_mod(s, "tick_to_heal"):   # no source: m() is 0 whatever the context
+		tc = m(s, "tick_to_heal", {"element": sid if CombatConstants.ELEMENT_SET.has(sid) else "", "status": sid,
 				"dtype": str(dtype)})
 	if tc > 0.0:
 		# Turn a tick into healing (Effects rule 6, 2026-11-26; Bitter Medicine): the tick deals nothing and heals
 		# its taker for that share of it, as healing (Withering and the healing rules apply). As engine.py tick.
 		heal(s, amount * minf(1.0, tc / 100.0), "tick")
 	else:
-		dealt = DefencePath.defend(self, src, s, amount, dtype, null, {"dtype": str(dtype)} if _fx else {}, true)
+		_tick_ctx["dtype"] = str(dtype)   # read only by the defence path (and equal to its own copy with no Effects)
+		dealt = DefencePath.defend(self, src, s, amount, dtype, null, _tick_ctx, true)
 	if dealt > 0.0:
 		_note_dmg(s, _layer_of(dtype))
 	src.dealt += dealt
@@ -1405,12 +1568,222 @@ func tick(src: FighterState, s: FighterState, amount: float, dtype: StringName, 
 		_row(FightLogRow.Kind.TICK, src.label, &"", StringName(sid), [amount, dealt, s.hp, s.qi])
 	if listens(src, "tick_dealt"):
 		_event(src, "tick_dealt", {"amount": dealt, "status": sid,
-			"element": sid if sid in CombatConstants.ELEMENTS else "", "dtype": str(dtype)})
+			"element": sid if CombatConstants.ELEMENT_SET.has(sid) else "", "dtype": str(dtype)})
 	if listens(s, "tick_taken"):
 		_event(s, "tick_taken", {"amount": dealt, "status": sid,
-			"element": sid if sid in CombatConstants.ELEMENTS else "", "dtype": str(dtype)})
-	check_cross(s, {"status": sid, "kind": "tick"})
+			"element": sid if CombatConstants.ELEMENT_SET.has(sid) else "", "dtype": str(dtype)})
+	if not s.crossed and s.hp <= k.broken_threshold * s.hp_max:   # check_cross's own test, before building its event
+		check_cross(s, {"status": sid, "kind": "tick"})
 	return dealt
+
+
+## [method tick] and [method DefencePath.defend] inline for the plain tick (perf only: the same operations on the same
+## values in the same order): both sides' mod reads from [method FighterState.static_mods] ([param asm] is the
+## source's) or, for a live key, from m() where defend reads it; no tick_to_heal source on the taker, a type other than soul, no extra wards or ward shields on the taker,
+## no listener for tick_dealt, tick_taken or foe_ward_paid, and the log off. Returns false, having changed nothing, when
+## the tick is not plain; [method tick] then runs it.
+func _plain_tick(src: FighterState, s: FighterState, amount: float, dtype: StringName, sdt: String, sid: String,
+		asm: PackedFloat64Array) -> bool:
+	if _log_enabled or dtype == &"soul":
+		return false
+	if not (s.xwards.is_empty() and s.wshields.is_empty()):
+		return false
+	var dp: FighterProfile = s.p
+	var ap: FighterProfile = src.p
+	if ap.listeners.has("tick_dealt") or dp.listeners.has("tick_taken") or ap.listeners.has("foe_ward_paid"):
+		return false
+	var dm: bool = not (dp.always_by_key.is_empty() and s.temp_mods.is_empty() and s.banked.is_empty() and s.state == "")
+	var am: bool = not (ap.always_by_key.is_empty() and src.temp_mods.is_empty() and src.banked.is_empty() and src.state == "")
+	if dm and may_mod(s, "tick_to_heal"):
+		return false
+	var dsm: PackedFloat64Array = s.static_mods(self, sdt)
+	# a key with an always-on entry that has conditions or a scale is read live with m(), where defend reads it
+	var dr: int = s.static_rest
+	var ar: int = src.static_rest
+	hit_id += 1
+	# DefencePath.defend, is_tick, a context of {"dtype": sdt}, no extra wards or shields
+	if dtype == &"chaos":
+		amount *= 1.0 + s.dsum("chaos_soul_taken")
+	var rw: float = dp.ward_pts * dp.ward_layer if s.qi > 0.0 else 0.0
+	if rw != 0.0 and dm:
+		rw = dp.ward_pts * dp.ward_layer * maxf(0.0, 1.0 + (dsm[FighterState.SM_WARD_PCT] if (dr & (1 << FighterState.SM_WARD_PCT)) == 0 				else m(s, "ward_pct", null)) / 100.0)
+	var ro: float = dp.body_pts * dp.bs_mult + float(dp.resist.get(dtype, 0.0))
+	if dm:
+		if (dr & (1 << FighterState.SM_RESIST)) == 0:
+			ro += dsm[FighterState.SM_RESIST]
+		else:
+			dt_ctx["dtype"] = sdt
+			ro += m(s, "resist", dt_ctx)
+	if not s.statuses.is_empty():
+		var su_n: float = s.st("sundered")
+		var ex_n: float = s.st("exposed")
+		if su_n > 0.0:
+			ro += su_n * k.sundered_res_pts * curse_scale(s, "sundered")
+		if ex_n > 0.0:
+			ro += ex_n * k.exposed_res_all * curse_scale(s, "exposed")
+	var x_sum: float = 0.0
+	var r_raw: float = rw + ro + x_sum
+	var r: float = r_raw
+	if am:
+		if (ar & (1 << FighterState.SM_PEN)) == 0:
+			r = r_raw - asm[FighterState.SM_PEN]
+		else:
+			_tick_ctx["dtype"] = sdt   # the tick's context, as tick() passes it
+			r = r_raw - m(src, "pen", _tick_ctx)
+	var prevented: float
+	var bill_share: float
+	if r >= 0.0:
+		prevented = amount * r / (100.0 + r) if r > 0.0 else 0.0
+		bill_share = prevented * rw / r_raw if (r > 0.0 and r_raw > 0.0) else 0.0
+	else:
+		prevented = -amount * absf(r) / 100.0
+		bill_share = 0.0
+	var bill_up: float = 1.0 + (ap.ward_bill_pct + ((asm[FighterState.SM_WARD_BILL] if (ar & (1 << FighterState.SM_WARD_BILL)) == 0 			else m(src, "ward_bill", null)) if am else 0.0)) / 100.0
+	if not s.statuses.is_empty():
+		var lw_n: float = s.st("leaking_ward")
+		if lw_n > 0.0:
+			bill_up *= 1.0 + minf(k.curse_drain_raise_max, lw_n * k.leaking_bill_up * curse_scale(s, "leaking_ward"))
+	var bill: float = bill_share * dp.drain * k.drain_scale / dp.ward_layer / s.g * bill_up
+	if bill > 0.0:
+		var paid: float = minf(bill, s.qi)
+		if bill > s.qi:
+			var frac: float = s.qi / bill
+			s.qi = 0.0
+			prevented -= bill_share * (1.0 - frac)
+		else:
+			s.qi -= bill
+		s.ward_paid += paid
+	var av: float = amount - prevented
+	var x_blk: float = 0.0
+	var blk: float = k.block_unit[dp.realm] * dp.stage_mult * (dp.block + ((dsm[FighterState.SM_BLOCK] if (dr & (1 << FighterState.SM_BLOCK)) == 0 			else m(s, "block", null)) if dm else 0.0) + dp.body_block * dp.bs_mult + x_blk)
+	blk *= ((dsm[FighterState.SM_TICK_BLOCK] if (dr & (1 << FighterState.SM_TICK_BLOCK)) == 0 else m(s, "tick_block", null)) if dm else 0.0) / 100.0
+	if (dm and (dsm[FighterState.SM_NO_BLOCK] if (dr & (1 << FighterState.SM_NO_BLOCK)) == 0 else m(s, "no_block", null)) > 0.0) 			or (am and (asm[FighterState.SM_IGNORE_BLOCK] if (ar & (1 << FighterState.SM_IGNORE_BLOCK)) == 0 else m(src, "ignore_block", null)) > 0.0):
+		blk = 0.0
+	av = maxf(0.0, av - blk)
+	if av > 0.0:
+		var byp: float = 0.0
+		var through: float = av * byp
+		var rest: float = av - through
+		av = rest + through
+		if av > 0.0 and s.body_bar > 0.0 and dtype != &"chaos" and not (dm and (dsm[FighterState.SM_NO_BODY_SHIELD] 				if (dr & (1 << FighterState.SM_NO_BODY_SHIELD)) == 0 else m(s, "no_body_shield", null)) > 0.0):
+			var bsoak: float = minf(av, s.body_bar)
+			s.body_bar -= bsoak
+			av -= bsoak
+	var dealt: float = 0.0 if av <= 1e-12 else av
+	s.hp -= dealt
+	# the rest of tick()
+	if dealt > 0.0:
+		_last_dmg_layer[0 if s == a else 1] = 0 if dtype == &"phys" else 1
+	src.dealt += dealt
+	if not s.crossed and s.hp <= k.broken_threshold * s.hp_max:   # check_cross's own test, before building its event
+		check_cross(s, {"status": sid, "kind": "tick"})
+	return true
+
+
+## The plain tick's fixed reads for a tick of [param dtype] from [param src] into [param s] (see [PlainCtx]); null
+## when the tick is not plain, or when the taker has Sundered, Exposed or Leaking Ward (their curse scale is read
+## live) or the source's pierce is a live read. Changes nothing.
+func _plain_ctx(src: FighterState, s: FighterState, dtype: StringName, sdt: String) -> PlainCtx:
+	if _log_enabled or dtype == &"soul":
+		return null
+	if not (s.xwards.is_empty() and s.wshields.is_empty()):
+		return null
+	if not s.statuses.is_empty() and (s.statuses.has("sundered") or s.statuses.has("exposed") or s.statuses.has("leaking_ward")):
+		return null
+	var dp: FighterProfile = s.p
+	var ap: FighterProfile = src.p
+	if ap.listeners.has("tick_dealt") or dp.listeners.has("tick_taken") or ap.listeners.has("foe_ward_paid"):
+		return null
+	var asm: PackedFloat64Array = src.static_mods(self, sdt)
+	if (src.static_rest & (FighterState.SM_ATT_BITS | FighterState.SM_PIERCE_BIT)) != 0:
+		return null
+	var dm: bool = not (dp.always_by_key.is_empty() and s.temp_mods.is_empty() and s.banked.is_empty() and s.state == "")
+	var am: bool = not (ap.always_by_key.is_empty() and src.temp_mods.is_empty() and src.banked.is_empty() and src.state == "")
+	if dm and may_mod(s, "tick_to_heal"):
+		return null
+	var dsm: PackedFloat64Array = s.static_mods(self, sdt)
+	if (s.static_rest & FighterState.SM_DFN_BITS) != 0:
+		return null
+	var pc := PlainCtx.new()
+	var pierce: float = asm[FighterState.SM_PIERCE]
+	var gap: int = mini(maxi(0, dp.realm - ap.realm), 4)
+	pc.supp = 1.0 - k.supp[gap] * (1.0 - minf(k.pierce_cap, maxf(0.0, pierce / 100.0)))
+	pc.bd_live = src.more_live
+	pc.bd = 0.0 if pc.bd_live else src.bsum("dmg")
+	pc.is_chaos = dtype == &"chaos"
+	pc.chaos_up = 1.0 + s.dsum("chaos_soul_taken") if pc.is_chaos else 1.0
+	pc.dm = dm
+	pc.am = am
+	var rw: float = dp.ward_pts * dp.ward_layer
+	if rw != 0.0 and dm:
+		rw = dp.ward_pts * dp.ward_layer * maxf(0.0, 1.0 + dsm[FighterState.SM_WARD_PCT] / 100.0)
+	pc.rw_pos = rw
+	var ro: float = dp.body_pts * dp.bs_mult + float(dp.resist.get(dtype, 0.0))
+	if dm:
+		ro += dsm[FighterState.SM_RESIST]
+	pc.ro = ro
+	pc.pen = asm[FighterState.SM_PEN] if am else 0.0
+	pc.bill_up = 1.0 + (ap.ward_bill_pct + (asm[FighterState.SM_WARD_BILL] if am else 0.0)) / 100.0
+	var x_blk: float = 0.0
+	var blk: float = k.block_unit[dp.realm] * dp.stage_mult * (dp.block + (dsm[FighterState.SM_BLOCK] if dm else 0.0) + dp.body_block * dp.bs_mult + x_blk)
+	blk *= (dsm[FighterState.SM_TICK_BLOCK] if dm else 0.0) / 100.0
+	if (dm and dsm[FighterState.SM_NO_BLOCK] > 0.0) or (am and asm[FighterState.SM_IGNORE_BLOCK] > 0.0):
+		blk = 0.0
+	pc.blk = blk
+	pc.body_ok = not pc.is_chaos and not (dm and dsm[FighterState.SM_NO_BODY_SHIELD] > 0.0)
+	pc.layer = 0 if dtype == &"phys" else 1
+	return pc
+
+
+## A plain tick of [param amount] from [param src] into [param s] with its fixed reads [param pc] ([method _plain_tick]
+## with those reads kept; the same operations on the same values in the same order).
+func _plain_tick_ctx(src: FighterState, s: FighterState, pc: PlainCtx, amount: float, sid: String) -> void:
+	hit_id += 1
+	if pc.is_chaos:
+		amount *= pc.chaos_up
+	var rw: float = pc.rw_pos if s.qi > 0.0 else 0.0
+	var x_sum: float = 0.0
+	var r_raw: float = rw + pc.ro + x_sum
+	var r: float = r_raw
+	if pc.am:
+		r = r_raw - pc.pen
+	var prevented: float
+	var bill_share: float
+	if r >= 0.0:
+		prevented = amount * r / (100.0 + r) if r > 0.0 else 0.0
+		bill_share = prevented * rw / r_raw if (r > 0.0 and r_raw > 0.0) else 0.0
+	else:
+		prevented = -amount * absf(r) / 100.0
+		bill_share = 0.0
+	var dp: FighterProfile = s.p
+	var bill: float = bill_share * dp.drain * k.drain_scale / dp.ward_layer / s.g * pc.bill_up
+	if bill > 0.0:
+		var paid: float = minf(bill, s.qi)
+		if bill > s.qi:
+			var frac: float = s.qi / bill
+			s.qi = 0.0
+			prevented -= bill_share * (1.0 - frac)
+		else:
+			s.qi -= bill
+		s.ward_paid += paid
+	var av: float = amount - prevented
+	av = maxf(0.0, av - pc.blk)
+	if av > 0.0:
+		var byp: float = 0.0
+		var through: float = av * byp
+		var rest: float = av - through
+		av = rest + through
+		if av > 0.0 and s.body_bar > 0.0 and pc.body_ok:
+			var bsoak: float = minf(av, s.body_bar)
+			s.body_bar -= bsoak
+			av -= bsoak
+	var dealt: float = 0.0 if av <= 1e-12 else av
+	s.hp -= dealt
+	if dealt > 0.0:
+		_last_dmg_layer[0 if s == a else 1] = pc.layer
+	src.dealt += dealt
+	if not s.crossed and s.hp <= k.broken_threshold * s.hp_max:   # check_cross's own test, before building its event
+		check_cross(s, {"status": sid, "kind": "tick"})
 
 
 ## A soul attack by [param att] with [param art] (Combat 24, E2): rho from both sides' divine sense left and the
@@ -1492,12 +1865,19 @@ func add_stacks(src: FighterState, target: FighterState, el: String, n: float, d
 	if n == 0.0:
 		return
 	var kind: String = "buff" if is_buff else "debuff"
+	var ki: int = 0 if is_buff else 1
+	var si: int = _idx(src)
+	# a context only when a source exists: m() is 0 whatever the context otherwise (perf)
 	if not is_companion and has_mods(src):
-		n += float(int(m(src, "stack_grant", {"element": el, "kind": kind})))
+		n += float(int(m(src, "stack_grant", {"element": el, "kind": kind} if may_mod(src, "stack_grant") else null)))
 	if dur >= 0.0 and not src.p.stack_dur.is_empty():
-		dur = dur * (1.0 + StackMath.stack_pct(src.p.stack_dur, el, kind) / 100.0)
+		var pct_v: Variant = _sdur_pct[si][ki].get(el)   # a pure read of the profile, kept for the fight (perf)
+		if pct_v == null:
+			pct_v = StackMath.stack_pct(src.p.stack_dur, el, kind)
+			_sdur_pct[si][ki][el] = pct_v
+		dur = dur * (1.0 + float(pct_v) / 100.0)
 	if dur >= 0.0 and has_mods(src):   # the live stack_dur mod (W4, 2026-11-26; Master's Road), read when laid
-		dur = dur * maxf(0.0, 1.0 + m(src, "stack_dur", {"element": el, "kind": kind}) / 100.0)
+		dur = dur * maxf(0.0, 1.0 + m(src, "stack_dur", {"element": el, "kind": kind} if may_mod(src, "stack_dur") else null) / 100.0)
 	var until: int = -1 if dur < 0.0 else t + CombatConstants.ms(maxf(k.min_batch, dur))
 	var batch := FighterState.StackBatch.new()
 	batch.el = el
@@ -1507,17 +1887,21 @@ func add_stacks(src: FighterState, target: FighterState, el: String, n: float, d
 	batch.src_p = src.p
 	batch.length = -1 if until == -1 else until - t
 	batch.mark = mark
-	# a buff's power reads the holder's profile, a debuff's its source's (the sim's bsum / dsum)
-	batch.power = StackMath.stack_power(k, target.p if is_buff else src.p, el, kind)
+	# a buff's power reads the holder's profile, a debuff's its source's (the sim's bsum / dsum); a pure read of the
+	# profile, kept for the fight (perf)
+	var pi: int = _idx(target) if is_buff else si
+	var pow_v: Variant = _stack_pow[pi][ki].get(el)
+	if pow_v == null:
+		pow_v = StackMath.stack_power(k, target.p if is_buff else src.p, el, kind)
+		_stack_pow[pi][ki][el] = pow_v
+	batch.power = pow_v
 	if is_buff:
-		target.buffs.append(batch)
-		target.touch_buffs()
+		target.add_buff(batch)
 		if _log_enabled:
 			_row(FightLogRow.Kind.STACKS, src.label, &"", StringName(el), [n, float(until), 1.0], target.label)
 		_event(target, "buff_gained", {"element": el, "stacks": n})
 	else:
-		target.debuffs.append(batch)
-		target.touch_debuffs()
+		target.add_debuff(batch)
 		if _log_enabled:
 			_row(FightLogRow.Kind.STACKS, src.label, &"", StringName(el), [n, float(until), 0.0], target.label)
 		_event(src, "status_applied", {"element": el, "stacks": n})
@@ -1558,7 +1942,7 @@ func apply_status(src: FighterState, target: FighterState, spec: StatusSpec, ref
 	if is_curse and not target.statuses.has(sid):
 		var live: int = 0
 		for other in target.statuses:
-			if str(k.status.get(other, {}).get("kind", "")) == "curse":
+			if str(k.status.get(other, EffectRunner._NONE_D).get("kind", "")) == "curse":
 				live += 1
 		if live >= k.curse_slots:
 			return
@@ -1655,7 +2039,7 @@ func cleanse(s: FighterState, n: int, el: String = "") -> float:
 			i += 1
 			continue
 		var owner: FighterState = _side(x.src_idx)
-		var guard: Dictionary = owner.protect.get(x.el, {})
+		var guard: Dictionary = owner.protect.get(x.el, EffectRunner._NONE_D)
 		if not guard.is_empty():
 			var ff: Variant = guard.get("for_first")
 			var started: int = (x.until - x.length) if (x.until != -1 and x.length != -1) else -1
@@ -1776,13 +2160,15 @@ func _supp(att: FighterState, dfn: FighterState, pierce: float) -> float:
 func _defeat_check() -> void:
 	for s in [a, b]:
 		if s.hp > 0.0:
+			# the foe's cull actions in Effect and action order (_culls; the other actions are not read here)
 			var foe: FighterState = foe_of(s)
-			for e in foe.p.effects:
-				for act_def in e.actions:
-					if act_def.verb == "cull" and s.hp <= float(act_def.arg) * s.hp_max and EffectRunner.holds(self, foe, e.conds, null):
-						s.hp = 0.0
-						if _log_enabled:
-							_row(FightLogRow.Kind.CULL, s.label, &"", &"", [])
+			for ca in _culls[_idx(foe)]:
+				var e: EffectDef = ca[0]
+				var act_def: EffectDef.ActionDef = ca[1]
+				if s.hp <= float(act_def.arg) * s.hp_max and EffectRunner.holds(self, foe, e.conds, null):
+					s.hp = 0.0
+					if _log_enabled:
+						_row(FightLogRow.Kind.CULL, s.label, &"", &"", [])
 	var downs: Array = []
 	for s in [a, b]:
 		if s.hp <= 0.0 and not s.window_on:   # a window side is past its Down step

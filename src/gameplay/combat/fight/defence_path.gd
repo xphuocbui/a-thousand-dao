@@ -27,14 +27,27 @@ static func defend(f: Fight, att: FighterState, dfn: FighterState, amount: float
 		return amount
 	var dp: FighterProfile = dfn.p
 	var sdt: String = str(dtype)
+	# Fight.has_mods for both sides, read once (the inline form of the same test): nothing changes a mod source before
+	# the first event below, and after it am and dm stand as they were, as before.
+	var dm: bool = not (dp.always_by_key.is_empty() and dfn.temp_mods.is_empty() and dfn.banked.is_empty() and dfn.state == "")
+	var am: bool = not (att.p.always_by_key.is_empty() and att.temp_mods.is_empty() and att.banked.is_empty() and att.state == "")
+	# Both sides' mod reads ([method FighterState.static_mods]), used when none of this side's keys is a live one (else
+	# each is read with Fight.m). Dropped after any event, which may change a mod source (perf only: the same floats).
+	var dsm: PackedFloat64Array = dfn.static_mods(f, sdt) if dm else PackedFloat64Array()
+	var asm: PackedFloat64Array = att.static_mods(f, sdt) if am else PackedFloat64Array()
+	var dsf: bool = dm and (dfn.static_rest & FighterState.SM_DFN_BITS) == 0
+	var asf: bool = am and (att.static_rest & FighterState.SM_ATT_BITS) == 0
 	var rw: float = dp.ward_pts * dp.ward_layer if dfn.qi > 0.0 else 0.0
-	if rw != 0.0 and f.has_mods(dfn):
+	if rw != 0.0 and dm:
 		# live ward strength (Layered Earth, Open Sky: ward_pct; engine.py resistance())
-		rw = dp.ward_pts * dp.ward_layer * maxf(0.0, 1.0 + f.m(dfn, "ward_pct", null) / 100.0)
+		rw = dp.ward_pts * dp.ward_layer * maxf(0.0, 1.0 + (dsm[FighterState.SM_WARD_PCT] if dsf else f.m(dfn, "ward_pct", null)) / 100.0)
 	var ro: float = dp.body_pts * dp.bs_mult + float(dp.resist.get(dtype, 0.0))
-	if f.has_mods(dfn):
-		f.dt_ctx["dtype"] = sdt   # a reused one-key context: m() only reads it
-		ro += f.m(dfn, "resist", f.dt_ctx)
+	if dm:
+		if dsf:
+			ro += dsm[FighterState.SM_RESIST]
+		else:
+			f.dt_ctx["dtype"] = sdt   # a reused one-key context: m() only reads it
+			ro += f.m(dfn, "resist", f.dt_ctx)
 	# curses on resistance: Sundered (points per stack) and Exposed (all types) (Status Catalogue)
 	if not dfn.statuses.is_empty():
 		var su_n: float = dfn.st("sundered")
@@ -55,13 +68,16 @@ static func defend(f: Fight, att: FighterState, dfn: FighterState, amount: float
 	var r_raw: float = rw + ro + x_sum
 	# penetration in points, its type scope matching this part's final type (CD&H rule 4, AC-CD-13)
 	var r: float = r_raw
-	if f.has_mods(att):
+	if am:
 		# the hit's context already carries this part's type in the usual case; a copy only when it does not
 		var pen_ctx: Dictionary = ctx
 		if str(ctx.get("dtype", "")) != sdt or ctx.size() == 0:
 			pen_ctx = ctx.duplicate()
 			pen_ctx["dtype"] = sdt
-		r = r_raw - f.m(att, "pen", pen_ctx)
+		if asf and pen_ctx.size() == 1 and pen_ctx.has("dtype"):   # the context is {"dtype": sdt}: the fixed read
+			r = r_raw - asm[FighterState.SM_PEN]
+		else:
+			r = r_raw - f.m(att, "pen", pen_ctx)
 	var prevented: float
 	var bill_share: float
 	if r >= 0.0:
@@ -70,9 +86,7 @@ static func defend(f: Fight, att: FighterState, dfn: FighterState, amount: float
 	else:
 		prevented = -amount * absf(r) / 100.0
 		bill_share = 0.0
-	var am: bool = f.has_mods(att)
-	var dm: bool = f.has_mods(dfn)
-	var bill_up: float = 1.0 + (att.p.ward_bill_pct + (f.m(att, "ward_bill", null) if am else 0.0)) / 100.0
+	var bill_up: float = 1.0 + (att.p.ward_bill_pct + ((asm[FighterState.SM_WARD_BILL] if asf else f.m(att, "ward_bill", null)) if am else 0.0)) / 100.0
 	if not dfn.statuses.is_empty():
 		var lw_n: float = dfn.st("leaking_ward")
 		if lw_n > 0.0:
@@ -93,27 +107,32 @@ static func defend(f: Fight, att: FighterState, dfn: FighterState, amount: float
 		else:
 			dfn.qi -= bill
 		dfn.ward_paid += paid
-		if paid > 0.0 and f.listens(att, "foe_ward_paid"):
+		if paid > 0.0 and att.p.listeners.has("foe_ward_paid"):
 			EffectRunner.fire(f, att, "foe_ward_paid", {"amount": paid})
+			dsf = false
+			asf = false
 	var a: float = amount - prevented
 	var ward_took: float = bill_share if bill_share > 0.0 else 0.0   # the drain ward's part (world-depth Stage 5)
 	var x_blk: float = 0.0
 	for xw in xs:
 		x_blk += xw.def.block
-	var blk: float = k.block_unit[dp.realm] * dp.stage_mult * (dp.block + (f.m(dfn, "block", null) if dm else 0.0) + dp.body_block * dp.bs_mult + x_blk)
+	var blk: float = k.block_unit[dp.realm] * dp.stage_mult * (dp.block + ((dsm[FighterState.SM_BLOCK] if dsf else f.m(dfn, "block", null)) if dm else 0.0) + dp.body_block * dp.bs_mult + x_blk)
 	if is_tick:
-		blk *= (f.m(dfn, "tick_block", null) if dm else 0.0) / 100.0
+		blk *= ((dsm[FighterState.SM_TICK_BLOCK] if dsf else f.m(dfn, "tick_block", null)) if dm else 0.0) / 100.0
 	# Keen Edge, Hidden Moon: the defender's own block counts nothing, or the attacker's hits ignore it
-	if (dm and f.m(dfn, "no_block", null) > 0.0) or (att != null and am and f.m(att, "ignore_block", null) > 0.0):
+	if (dm and (dsm[FighterState.SM_NO_BLOCK] if dsf else f.m(dfn, "no_block", null)) > 0.0) \
+			or (att != null and am and (asm[FighterState.SM_IGNORE_BLOCK] if asf else f.m(att, "ignore_block", null)) > 0.0):
 		blk = 0.0
 	var blocked: float = minf(maxf(0.0, a), blk)
 	a = maxf(0.0, a - blk)
-	if blocked > 0.0 and not is_tick and f.listens(dfn, "blocked"):
+	if blocked > 0.0 and not is_tick and dp.listeners.has("blocked"):
 		# the part a block stopped (Thorns, Layered Earth)
 		var bev: Dictionary = ctx.duplicate()
 		bev["amount"] = blocked
 		bev["dtype"] = sdt
 		EffectRunner.fire(f, dfn, "blocked", bev)
+		dsf = false
+		asf = false
 	var reached := false
 	if a > 0.0:
 		var byp: float = 0.0 if is_tick else minf(k.bypass_cap, (art.bypass if art != null else 0.0) + (f.m(att, "bypass", ctx) if am else 0.0))
@@ -140,8 +159,10 @@ static func defend(f: Fight, att: FighterState, dfn: FighterState, amount: float
 				w.left -= soak
 				if w.left <= 1e-9:
 					w.left = 0.0
-					if f.listens(dfn, "shield_broken"):
+					if dp.listeners.has("shield_broken"):
 						EffectRunner.fire(f, dfn, "shield_broken", {})
+						dsf = false
+						asf = false
 			w.quiet_since = f.t
 			rest -= soak
 			ward_took += soak
@@ -151,13 +172,15 @@ static func defend(f: Fight, att: FighterState, dfn: FighterState, amount: float
 				dfn.sward -= ssoak
 				if dfn.sward <= 1e-9:
 					dfn.sward = 0.0
-					if f.listens(dfn, "shield_broken"):
+					if dp.listeners.has("shield_broken"):
 						EffectRunner.fire(f, dfn, "shield_broken", {"stance_ward": 1})
+						dsf = false
+						asf = false
 			rest -= ssoak
 			ward_took += ssoak
 		a = rest + through
 		if a > 0.0 and dfn.body_bar > 0.0 and dtype != &"chaos" and dtype != &"soul" \
-				and not (dm and f.m(dfn, "no_body_shield", null) > 0.0):
+				and not (dm and (dsm[FighterState.SM_NO_BODY_SHIELD] if dsf else f.m(dfn, "no_body_shield", null)) > 0.0):
 			var bsoak: float = minf(a, dfn.body_bar)
 			dfn.body_bar -= bsoak
 			a -= bsoak
@@ -165,7 +188,7 @@ static func defend(f: Fight, att: FighterState, dfn: FighterState, amount: float
 	var dealt: float = 0.0 if a <= 1e-12 else (a if is_tick else maxf(k.min_hit, a))
 	if dealt > 0.0:
 		reached = true
-	if ward_took > 0.0 and not is_tick and f.listens(dfn, "ward_absorbed"):
+	if ward_took > 0.0 and not is_tick and dp.listeners.has("ward_absorbed"):
 		# Effects rule 5 (2026-11-26): a ward absorbed a hit, or a share of it
 		var wev: Dictionary = ctx.duplicate()
 		wev["amount"] = ward_took
