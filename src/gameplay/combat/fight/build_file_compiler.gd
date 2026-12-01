@@ -43,6 +43,36 @@ const ART_KEYS := ["id", "c_art", "cost_share", "cooldown", "element", "kind", "
 ## The synthetic technique a Character's sheet lines are compiled as (fight.py treats it like any technique).
 const SHEET_ID := "character"
 
+const _KEYS_SET := {
+	"name": true, "realm": true, "layers": true, "n_body": true, "n_qi": true, "ward": true, "arts": true,
+	"items": true, "modifiers": true, "purity": true, "effects": true, "counters": true, "states": true,
+	"unmodelled": true, "wards": true, "reserved": true, "stack_eff": true, "stack_dur": true, "body": true,
+	"divine_sense": true, "stage_mult": true, "tree_effects": true, "tree_lines_on_sheet": true, "counts": true,
+	"stack_alias": true, "no_ward": true, "diagram_always": true, "pill": true, "tech_layers": true,
+	"tech_effects": true, "meters": true, "companions": true, "bonus_slots": true, "max_companions": true,
+	"phu_bao": true,
+}
+const _WARD_KEYS_SET := {
+	"model": true, "payload": true, "drain_base": true, "ws_base": true, "we": true, "layers": true,
+	"block": true, "shield_prep_pts": true,
+}
+const _BODY_KEYS_SET := {"block": true, "resistance": true, "shield": true, "layers": true}
+const _ART_KEYS_SET := {
+	"id": true, "c_art": true, "cost_share": true, "cooldown": true, "element": true, "kind": true,
+	"buff": true, "debuff": true, "c_heal": true, "qi_restore": true, "cleanse": true, "x": true,
+	"_comment": true, "tags": true, "guards": true, "statuses": true, "split": true, "soul_pct": true,
+	"soul_part": true, "bypass": true, "pool": true, "convert": true, "hp_cost": true, "charges": true,
+	"group": true, "steps": true, "empower": true, "escape": true, "movements": true, "movement_counter": true,
+	"is_talisman": true, "talisman_tier": true, "talisman_stock": true, "talisman_ward_s": true,
+	"talisman_ward_dur": true, "talisman_cleanse_share": true, "talisman_cleanse_curses": true,
+	"talisman_template": true, "talisman_free_slot": true, "talisman_cost_cd_mult": true,
+}
+
+## Thread-safe weak cache of the 5 static lookup dictionaries per [GameData] instance.
+static var _lookup_mutex: Mutex = Mutex.new()
+static var _lookup_cache: Dictionary = {}
+const _MAX_LOOKUP_CACHE: int = 64
+
 ## Problems with the last build file; empty when it compiled.
 var errors: PackedStringArray = []
 ## What the last build file has that the fight does not run, in fight.py's wording.
@@ -68,6 +98,66 @@ var _sets: Dictionary = {}
 var _xres := 0.0
 
 
+## Clears cached static lookup dictionaries (primarily for test isolation).
+static func clear_cache() -> void:
+	_lookup_mutex.lock()
+	_lookup_cache.clear()
+	_lookup_mutex.unlock()
+
+
+static func _lookups_for(gd: GameData, lib: Dictionary, eng: Dictionary) -> Dictionary:
+	var gid: int = gd.get_instance_id()
+	_lookup_mutex.lock()
+	var entry: Variant = _lookup_cache.get(gid, null)
+	if entry is Dictionary:
+		var ed: Dictionary = entry as Dictionary
+		if is_same(ed.get("lib", null), lib) and is_same(ed.get("eng", null), eng):
+			_lookup_mutex.unlock()
+			return ed
+	_lookup_mutex.unlock()
+
+	var c_dict: Dictionary = lib.get("constants", {})
+	var lib_art_keys: Dictionary = {}
+	for k in c_dict.get("lib_art_keys", []):
+		lib_art_keys[str(k)] = true
+	var mod_keys: Dictionary = {}
+	for k in eng.get("MOD_KEYS", []):
+		mod_keys[str(k)] = true
+	var cm: Dictionary = eng.get("CHARACTER_MODS", {})
+	var ctx_map: Dictionary = {}
+	for k in cm.get("ctx_mods", []):
+		ctx_map[str(k)] = true
+	var out_of_fight: Dictionary = {}
+	for k in cm.get("out_of_fight", []):
+		out_of_fight[str(k)] = true
+	var static_keys: Dictionary = {}
+	for k in cm.get("static", []):
+		static_keys[str(k)] = true
+
+	var built := {
+		"lib": lib,
+		"eng": eng,
+		"lib_art_keys": lib_art_keys,
+		"mod_keys": mod_keys,
+		"ctx": ctx_map,
+		"out_of_fight": out_of_fight,
+		"static_keys": static_keys,
+	}
+	_lookup_mutex.lock()
+	if _lookup_cache.size() >= _MAX_LOOKUP_CACHE:
+		var dead_ids: Array = []
+		for cid in _lookup_cache:
+			if not is_instance_id_valid(int(cid)):
+				dead_ids.append(cid)
+		for cid in dead_ids:
+			_lookup_cache.erase(cid)
+		if _lookup_cache.size() >= _MAX_LOOKUP_CACHE:
+			_lookup_cache.clear()
+	_lookup_cache[gid] = built
+	_lookup_mutex.unlock()
+	return built
+
+
 ## Reads the library and constants from [param gd].
 func _init(gd: GameData) -> void:
 	var lib: Dictionary = gd.file(LIBRARY_FILE)
@@ -77,22 +167,18 @@ func _init(gd: GameData) -> void:
 	_c = lib.get("constants", {})
 	_defaults = _c.get("build_defaults", {})
 	_file = _c.get("file_defaults", {})
-	for k in _c.get("lib_art_keys", []):
-		_lib_art_keys[str(k)] = true
 	_effects_lib = gd.file("combat_effects").get("effects", {})
 	var eng: Dictionary = gd.file("combat_engine")
-	for k in eng.get("MOD_KEYS", []):
-		_mod_keys[str(k)] = true
 	var cm: Dictionary = eng.get("CHARACTER_MODS", {})
 	_passive = cm.get("passive", {})
-	for k in cm.get("ctx_mods", []):
-		_ctx[str(k)] = true
-	for k in cm.get("out_of_fight", []):
-		_out_of_fight[str(k)] = true
-	for k in cm.get("static", []):
-		_static[str(k)] = true
 	_scope_el = cm.get("scope_element", {})
 	_scope_dt = cm.get("scope_dtype", {})
+	var lk: Dictionary = _lookups_for(gd, lib, eng)
+	_lib_art_keys = lk.lib_art_keys
+	_mod_keys = lk.mod_keys
+	_ctx = lk.ctx
+	_out_of_fight = lk.out_of_fight
+	_static = lk.static_keys
 	if _arts.is_empty() or _defaults.is_empty() or _passive.is_empty():
 		errors.append("combat_library.json or combat_engine.json CHARACTER_MODS is missing")
 
@@ -102,7 +188,7 @@ func compile(build_file: Dictionary) -> Dictionary:
 	errors = []
 	unmodelled = []
 	for key in build_file:
-		if not (str(key) in KEYS):
+		if not _KEYS_SET.has(str(key)):
 			errors.append("%s: field %s is not compiled for a Character" % [_who(build_file), str(key)])
 	if not errors.is_empty():
 		return {}
@@ -575,9 +661,9 @@ static func _pad(a: Array, n: int) -> Array:
 	return out
 
 
-func _check(d: Dictionary, allowed: Array, where: String) -> void:
+func _check_set(d: Dictionary, allowed: Dictionary, where: String) -> void:
 	for k in d:
-		if not (str(k) in allowed):
+		if not allowed.has(str(k)):
 			errors.append("%s: unknown field %s" % [where, str(k)])
 
 
@@ -600,7 +686,7 @@ func _to_build(d: Dictionary, r: int, who: String) -> Dictionary:
 		if d.has(key):
 			b[key] = float(d[key]) * 1
 	var ward: Dictionary = d.get("ward", {})
-	_check(ward, WARD_KEYS, who + ".ward")
+	_check_set(ward, _WARD_KEYS_SET, who + ".ward")
 	var model: String = str(ward.get("model", "drain"))
 	if model != "drain":
 		errors.append("%s.ward: model %s is not compiled for a Character (a drain ward)" % [who, model])
@@ -622,7 +708,7 @@ func _to_build(d: Dictionary, r: int, who: String) -> Dictionary:
 	b["block"] = float(ward.get("block", _c.typical_block[r]))
 	var xw: Array = _extra_wards(d, r, ws_mult, we_main, ws_shield_mult)
 	var body: Dictionary = d.get("body", {})
-	_check(body, BODY_KEYS, who + ".body")
+	_check_set(body, _BODY_KEYS_SET, who + ".body")
 	if not body.is_empty():
 		b["bs_mult"] = _defence_layers(body.get("layers", _file.body_layers))
 		b["body_block"] = float(body.get("block", 0.0))
@@ -633,7 +719,7 @@ func _to_build(d: Dictionary, r: int, who: String) -> Dictionary:
 	b["cleanse_share"] = 0.0
 	var pur: Dictionary = d.get("purity", {})
 	for el in pur:
-		if not (str(el) in CombatConstants.ELEMENTS) or str(el) == "":
+		if not CombatConstants.ELEMENT_SET.has(str(el)) or str(el) == "":
 			errors.append("%s.purity: unknown field %s" % [who, str(el)])
 	b["purity"] = pur.duplicate()
 	var arts: Array = []
@@ -649,10 +735,10 @@ func _to_build(d: Dictionary, r: int, who: String) -> Dictionary:
 		errors.append("%s: %d arts in %d slots (slots_by_realm + bonus_slots)" % [who, ord_arts, max_art_slots])
 	for i in art_files.size():
 		var a: Dictionary = art_files[i]
-		_check(a, ART_KEYS, "%s.arts[%d]" % [who, i])
+		_check_set(a, _ART_KEYS_SET, "%s.arts[%d]" % [who, i])
 		var aid: String = str(a.get("id", "art%d" % (i + 1)))
 		var el: String = str(a.get("element", ""))
-		if not (el in CombatConstants.ELEMENTS):
+		if not CombatConstants.ELEMENT_SET.has(el):
 			errors.append("%s: element %s is not an engine element" % [aid, el])
 		var kind: String = str(a.get("kind", "phys"))
 		if not (kind in ["phys", "elem"]):

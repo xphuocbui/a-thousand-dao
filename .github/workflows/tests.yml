@@ -118,7 +118,7 @@ jobs:
           mkdir -p bin/linux "${RUNNER_TEMP}/fc_obj"
           cxx_flags=(
             -std=c++17 -fno-exceptions -fPIC -Wwrite-strings -fvisibility=hidden
-            -ffp-contract=off -O2
+            -ffp-contract=off -O2 -pthread
             -DDEBUG_ENABLED -DLINUX_ENABLED -DUNIX_ENABLED -DTHREADS_ENABLED -DGDEXTENSION
             -Inative/godot-cpp/include -Inative/godot-cpp/gen/include -Inative/fight_core/src
           )
@@ -129,7 +129,7 @@ jobs:
             g++ -c "${cxx_flags[@]}" "$src" -o "$obj"
             objs+=("$obj")
           done
-          g++ -shared -fPIC -fvisibility=hidden -Wl,-R,'$ORIGIN' \
+          g++ -shared -fPIC -fvisibility=hidden -pthread -Wl,-R,'$ORIGIN' \
             -o bin/linux/libfight_core.linux.template_debug.x86_64.so \
             "${objs[@]}" \
             native/godot-cpp/bin/libgodot-cpp.linux.template_debug.x86_64.a
@@ -390,3 +390,172 @@ jobs:
               n_fights += 25
           print(f"ASan+UBSan chancy smoke PASS: {n_fixtures} fixtures x 25 seeds = {n_fights} fights")
           PY
+
+      - name: Run Multi-Threaded RatingBatch ASan + UBSan Smoke (pairs, mirrors, panels)
+        shell: bash
+        run: |
+          set -euo pipefail
+          rb_dir="${RUNNER_TEMP}/rb_smoke"
+          mkdir -p "$rb_dir"
+          RB_DIR="$rb_dir" FC_NO_AUTOBUILD=1 python3 -I - <<'PY'
+          import glob, json, os, sys
+          sys.path.insert(0, os.path.abspath("tools/design/combat_sim"))
+          import engine as E
+          import parity_export as PE
+          import _native_pack as NP
+          out_dir = os.environ["RB_DIR"]
+          with open(os.path.join(out_dir, "constants.json"), "w", encoding="utf-8") as f:
+              json.dump(NP.constants_to_dict(E), f)
+          picked = []
+          for path in sorted(glob.glob("tests/parity/expected/*.json")):
+              with open(path, encoding="utf-8") as f:
+                  doc = json.load(f)
+              if "a" not in doc or "b" not in doc:
+                  continue
+              ba = PE.to_build(doc["a"], f"{path}.a")
+              bb = PE.to_build(doc["b"], f"{path}.b")
+              if ba.effects or bb.effects:
+                  picked = [NP.profile_to_dict(ba, E), NP.profile_to_dict(bb, E)]
+                  break
+          assert len(picked) == 2, "failed to pick Effect parity fixture for rating_batch ASan smoke"
+          with open(os.path.join(out_dir, "prof_a.json"), "w", encoding="utf-8") as f:
+              json.dump(picked[0], f)
+          with open(os.path.join(out_dir, "prof_b.json"), "w", encoding="utf-8") as f:
+              json.dump(picked[1], f)
+          PY
+          cat > "${rb_dir}/rating_batch_asan.cpp" <<'CPP'
+          #include "mini_json.hpp"
+          #include "pack_common.hpp"
+          #include "rating_batch.hpp"
+          #include <atomic>
+          #include <cstdio>
+          #include <cstdlib>
+          #include <fstream>
+          #include <sstream>
+          #include <string>
+          #include <vector>
+
+          static std::string read_all(const std::string &path) {
+              std::ifstream ifs(path);
+              std::ostringstream oss;
+              oss << ifs.rdbuf();
+              return oss.str();
+          }
+
+          static void die(const char *msg) {
+              std::fprintf(stderr, "FAIL: %s\n", msg);
+              std::exit(1);
+          }
+
+          int main(int argc, char **argv) {
+              if (argc < 2) {
+                  die("missing dir arg");
+              }
+              std::string dir = argv[1];
+              fc::json::JsonVal jk, ja, jb;
+              std::string err;
+              if (!fc::json::parse_json(read_all(dir + "/constants.json").c_str(), jk, err)) die(err.c_str());
+              if (!fc::json::parse_json(read_all(dir + "/prof_a.json").c_str(), ja, err)) die(err.c_str());
+              if (!fc::json::parse_json(read_all(dir + "/prof_b.json").c_str(), jb, err)) die(err.c_str());
+
+              fc::Constants k;
+              fc::Profile pa, pb;
+              if (!fc::pack::unpack_constants<fc::json::JsonValAdapter>(jk, k, err)) die(err.c_str());
+              if (!fc::pack::unpack_profile<fc::json::JsonValAdapter>(k, ja, pa, err)) die(err.c_str());
+              if (!fc::pack::unpack_profile<fc::json::JsonValAdapter>(k, jb, pb, err)) die(err.c_str());
+
+              std::vector<const fc::Profile *> profs = { &pa, &pb };
+              constexpr size_t N = 24;
+              std::vector<int32_t> a_idx(N), b_idx(N);
+              std::vector<int64_t> seeds(N);
+              std::vector<uint8_t> flags(N);
+              for (size_t i = 0; i < N; i++) {
+                  a_idx[i] = static_cast<int32_t>(i & 1u);
+                  b_idx[i] = static_cast<int32_t>((i + 1u) & 1u);
+                  seeds[i] = 10000 + static_cast<int64_t>(i * 17);
+                  flags[i] = static_cast<uint8_t>(i & 1u);
+              }
+
+              std::vector<double> p1, p4;
+              fc::run_pairs_batch(k, profs, a_idx.data(), b_idx.data(), seeds.data(), flags.data(), N, 1, nullptr, p1);
+              fc::run_pairs_batch(k, profs, a_idx.data(), b_idx.data(), seeds.data(), flags.data(), N, 4, nullptr, p4);
+              if (p1 != p4) die("run_pairs_batch 1T vs 4T mismatch");
+
+              std::vector<fc::MirrorOut> m1, m4;
+              fc::run_mirrors_batch(k, profs, a_idx.data(), b_idx.data(), seeds.data(), flags.data(), N, 1, nullptr, m1);
+              fc::run_mirrors_batch(k, profs, a_idx.data(), b_idx.data(), seeds.data(), flags.data(), N, 4, nullptr, m4);
+              if (m1.size() != N || m4.size() != N) die("run_mirrors_batch size mismatch");
+              for (size_t i = 0; i < N; i++) {
+                  if (m1[i].win_code != m4[i].win_code || m1[i].a_hp_frac != m4[i].a_hp_frac || m1[i].b_hp_frac != m4[i].b_hp_frac) {
+                      die("run_mirrors_batch 1T vs 4T mismatch");
+                  }
+              }
+
+              fc::LadderData lad;
+              constexpr int KMAX = 16;
+              std::vector<double> row(static_cast<size_t>(2 * KMAX + 1));
+              for (int rk = -KMAX; rk <= KMAX; rk++) {
+                  row[static_cast<size_t>(rk + KMAX)] = 1000.0 + 120.0 * static_cast<double>(rk);
+              }
+              std::vector<const fc::Profile *> typicals = { &pa, &pb };
+              std::vector<std::vector<double>> rows = { row, row };
+              if (!fc::build_ladder_data(typicals, rows, KMAX, 4, lad, err)) die(err.c_str());
+
+              fc::PanelKnobs knobs;
+              knobs.warm_step = 4;
+              knobs.cold_step = 8;
+              knobs.probe_fights = 4;
+              knobs.coarse_probe_fights = 2;
+              knobs.coarse_bracket = 4;
+              knobs.prior_games = 1.0;
+
+              std::vector<fc::PanelJobIn> jobs(6);
+              for (size_t j = 0; j < jobs.size(); j++) {
+                  jobs[j].profile = (j % 2 == 0) ? &pa : &pb;
+                  jobs[j].id = "asan_p" + std::to_string(j);
+                  jobs[j].realm = static_cast<int>(j % 2);
+                  jobs[j].warm = (j % 2 == 1);
+                  jobs[j].start_k = (j % 2 == 1) ? -3 : 0;
+                  jobs[j].coarse = (j % 3 == 0);
+              }
+
+              // Case C (1 panel, ScopedProbeTeam) and Case B (6 panels, work-stealing)
+              for (size_t cnt : { size_t(1), size_t(6) }) {
+                  std::vector<fc::PanelJobIn> sub(jobs.begin(), jobs.begin() + static_cast<ptrdiff_t>(cnt));
+                  std::vector<fc::PanelJobOut> o1, o4;
+                  fc::run_panels_batch(k, lad, sub, knobs, 42, 7, 1, nullptr, o1);
+                  fc::run_panels_batch(k, lad, sub, knobs, 42, 7, 4, nullptr, o4);
+                  if (o1.size() != cnt || o4.size() != cnt) die("run_panels_batch size mismatch");
+                  for (size_t j = 0; j < cnt; j++) {
+                      if (!o1[j].completed || !o4[j].completed || o1[j].base != o4[j].base
+                              || o1[j].fights != o4[j].fights || o1[j].counts != o4[j].counts
+                              || o1[j].probes.size() != o4[j].probes.size()) {
+                          die("run_panels_batch 1T vs 4T mismatch");
+                      }
+                  }
+              }
+
+              // Cooperative cancellation check on all 3 batch runners
+              std::atomic<bool> cancel{ true };
+              std::vector<double> cp;
+              std::vector<fc::MirrorOut> cm;
+              std::vector<fc::PanelJobOut> cpan;
+              fc::run_pairs_batch(k, profs, a_idx.data(), b_idx.data(), seeds.data(), flags.data(), 4, 4, &cancel, cp);
+              fc::run_mirrors_batch(k, profs, a_idx.data(), b_idx.data(), seeds.data(), flags.data(), 4, 4, &cancel, cm);
+              fc::run_panels_batch(k, lad, jobs, knobs, 42, 7, 4, &cancel, cpan);
+              if (cp.size() != 4 || cp[0] >= 0.0 || cm.size() != 4 || cm[0].win_code != 255
+                      || cpan.size() != 6 || cpan[0].completed) {
+                  die("cooperative cancellation check failed");
+              }
+
+              std::printf("ASan+UBSan RatingBatch smoke PASS: 24 pairs + 24 mirrors + (1 & 6) panels 1T==4T + cancel\n");
+              return 0;
+          }
+          CPP
+          g++ -std=c++17 -fno-exceptions -ffp-contract=off -O1 -g -fno-omit-frame-pointer -pthread \
+            -fsanitize=address,undefined -fno-sanitize-recover=all \
+            -Inative/fight_core/src -Inative/fight_core/c_api \
+            "${rb_dir}/rating_batch_asan.cpp" -o "${rb_dir}/rating_batch_asan"
+          ASAN_OPTIONS="detect_leaks=1:halt_on_error=1:abort_on_error=1" \
+          UBSAN_OPTIONS="print_stacktrace=1:halt_on_error=1" \
+            "${rb_dir}/rating_batch_asan" "$rb_dir"

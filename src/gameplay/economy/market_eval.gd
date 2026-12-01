@@ -24,6 +24,134 @@ const _AFFINITY_STAT_TAGS := {
 	"block_rating": "ward_gear",
 }
 
+## Bounded thread-safe per-NPC baseline cache for Clone A reuse across candidate items in [method eval_mirror_duels].
+static var _baseline_mutex: Mutex = Mutex.new()
+static var _baseline_cache: Dictionary = {}   # key -> {gd_ref, db_ref, tree_ref, sets_src, fp, baseline, prof_a}
+const _MAX_BASELINE_CACHE: int = 32
+
+
+## Clears cached per-NPC mirror-duel baselines (primarily for test isolation).
+static func clear_baseline_cache() -> void:
+	_baseline_mutex.lock()
+	_baseline_cache.clear()
+	_baseline_mutex.unlock()
+
+
+static func _npc_combat_fingerprint(gd: GameData, db: WorldDB, npc: Dictionary) -> String:
+	var eq_recs: Array = []
+	if db != null:
+		for eid in _as_array(npc.get("equipped", null)):
+			eq_recs.append(db.get_record("items", str(eid)))
+	var sect_halls: Variant = null
+	var sid: String = str(npc.get("sect_id", ""))
+	if db != null and sid != "" and db.has_record("sects", sid):
+		var srec: Dictionary = db.get_record("sects", sid)
+		sect_halls = [srec.get("halls", {}), str(srec.get("hq_place_id", ""))]
+	var beast_recs: Array = []
+	if db != null:
+		for bid in _as_array(npc.get("beasts", null)):
+			beast_recs.append(db.get_record("people", str(bid)))
+	var payload: Array = [
+		str(npc.get("id", "")),
+		str(npc.get("name", "")),
+		bool(npc.get("is_player", false)),
+		bool(npc.get("is_beast", false)),
+		int(npc.get("realm_index", 0)),
+		int(npc.get("stage", 0)),
+		int(npc.get("level", 1)),
+		float(npc.get("vitality", 1.0)),
+		float(npc.get("tam_ma", 0.0)),
+		npc.get("thien_phu", {}),
+		npc.get("linh_can", {}),
+		str(npc.get("main_tech", "")),
+		str(npc.get("second_tech", "")),
+		npc.get("aux_tech", []),
+		npc.get("techniques", {}),
+		npc.get("equipped", []),
+		npc.get("equip_slots", {}),
+		str(npc.get("natal_item_id", npc.get("nurtured_id", ""))),
+		int(npc.get("natal_seasons", 0)),
+		bool(npc.get("natal_paused", false)),
+		npc.get("tree_nodes", []),
+		npc.get("capabilities", []),
+		npc.get("perks", []),
+		bool(npc.get("has_edge", false)),
+		npc.get("formations", {}),
+		npc.get("npc_traits", {}),
+		npc.get("tie_rows", []),
+		npc.get("quest_boons", []),
+		npc.get("interaction_buffs", []),
+		npc.get("tribulation_buffs", []),
+		sid,
+		str(npc.get("location_id", "")),
+		str(npc.get("home_id", "")),
+		beast_recs,
+		npc.get("insect_colonies", []),
+		npc.get("skills", {}),
+		npc.get("diagram", {}),
+		npc.get("diagram_preset_foreseen", {}),
+		npc.get("known_diagrams", []),
+		npc.get("fight_meters", {}),
+		int(npc.get("sealing_exhaustion_seasons", 0)),
+		eq_recs,
+		sect_halls,
+	]
+	return JSON.stringify(payload)
+
+
+static func _combat_baseline_for(gd: GameData, db: WorldDB, npc: Dictionary, tree: DaoDoTree) -> Dictionary:
+	var npc_id: String = str(npc.get("id", ""))
+	var gid: int = gd.get_instance_id()
+	var db_id: int = db.get_instance_id()
+	var tid: int = tree.get_instance_id() if tree != null else 0
+	var ckey: String = "%d:%d:%d:%s" % [gid, db_id, tid, npc_id]
+	var fp: String = _npc_combat_fingerprint(gd, db, npc)
+	var sets_src: Dictionary = gd.file("items_sets")
+	_baseline_mutex.lock()
+	var hit: Variant = _baseline_cache.get(ckey, null)
+	if hit is Dictionary:
+		var hd: Dictionary = hit as Dictionary
+		var tree_ok: bool = (tree == null and int(hd.get("tid", -1)) == 0) \
+			or (tree != null and is_same(instance_from_id(int(hd.get("tid", 0))), tree))
+		if is_same(instance_from_id(int(hd.get("gid", 0))), gd) \
+				and is_same(instance_from_id(int(hd.get("db_id", 0))), db) \
+				and tree_ok \
+				and is_same(hd.get("sets_src", null), sets_src) \
+				and str(hd.get("fp", "")) == fp:
+			_baseline_mutex.unlock()
+			return hd
+	_baseline_mutex.unlock()
+
+	var baseline: Dictionary = FighterCompiler.build_swap_baseline(
+		npc, gd, db, tree, {"for_ranking": true, "include_diagram": true}
+	)
+	var build_a: Dictionary = baseline.build_a as Dictionary
+	var prof_a: RefCounted = _compile_bf(gd, build_a)
+	var entry := {
+		"gid": gid,
+		"db_id": db_id,
+		"tid": tid,
+		"sets_src": sets_src,
+		"fp": fp,
+		"baseline": baseline,
+		"build_a": build_a,
+		"prof_a": prof_a,
+	}
+	_baseline_mutex.lock()
+	if _baseline_cache.size() >= _MAX_BASELINE_CACHE:
+		var dead_keys: Array = []
+		for ck in _baseline_cache:
+			var ce: Dictionary = _baseline_cache[ck] as Dictionary
+			if not is_instance_id_valid(int(ce.get("gid", 0))) or not is_instance_id_valid(int(ce.get("db_id", 0))):
+				dead_keys.append(ck)
+		for ck in dead_keys:
+			_baseline_cache.erase(ck)
+		if _baseline_cache.size() >= _MAX_BASELINE_CACHE:
+			_baseline_cache.clear()
+	_baseline_cache[ckey] = entry
+	_baseline_mutex.unlock()
+	return entry
+
 
 ## Pure-peek disposable cash ceiling (`cash_max = max(0, floor(purse - reserve_by_realm[r]))`,
 ## market.md Formula F7). Never mutates [param db] or [param npc].
@@ -573,7 +701,8 @@ static func eval_mirror_duels(
 	displaced_id: String = "",
 	builds: BuildGenerator = null,
 	fit_raw: float = 0.0,
-	use_proxy: bool = false
+	use_proxy: bool = false,
+	baseline_override: Variant = null
 ) -> Dictionary:
 	var app_cfg: Dictionary = _MarketAppraisal.config(gd)
 	var n_mirror: int = maxi(1, int(app_cfg.get("N_mirror", 6)))
@@ -605,32 +734,28 @@ static func eval_mirror_duels(
 			"max_fight_ms": 0.0,
 		}
 
-	# Clone immutable Characters strictly via Character.from_dict (never mutate live WorldDB NPC).
-	var clone_a := Character.from_dict(npc)
-	var clone_b := Character.from_dict(npc)
-	if displaced_id != "":
-		clone_b.equipped.erase(displaced_id)
-		clone_b.equip_slots.erase(displaced_id)
-	if not clone_b.equipped.has(item_id):
-		clone_b.equipped.append(item_id)
-	if target_slot != "":
-		clone_b.equip_slots[item_id] = target_slot
+	# Incremental delta-compile with cached Clone A baseline (never mutates live WorldDB NPC).
+	var baseline: Dictionary
+	var prof_a: RefCounted
+	if baseline_override is Dictionary and not (baseline_override as Dictionary).is_empty():
+		var ov: Dictionary = baseline_override as Dictionary
+		baseline = ov
+		var ov_pa: Variant = ov.get("prof_a", null)
+		if NativeFightPack.is_native_profile(ov_pa) or ov_pa is FighterProfile:
+			prof_a = ov_pa as RefCounted
+		else:
+			prof_a = _compile_bf(gd, ov.build_a as Dictionary)
+			ov["prof_a"] = prof_a
+	else:
+		var tree: DaoDoTree = builds._tree if builds != null else null
+		var cached: Dictionary = _combat_baseline_for(gd, db, npc, tree)
+		baseline = cached.baseline as Dictionary
+		prof_a = cached.prof_a as RefCounted
 
-	var sh_a: StatSheet = builds.sheet_of(clone_a) if builds != null else StatSheet.build(clone_a, gd, db, null)
-	var sh_b: StatSheet = builds.sheet_of(clone_b) if builds != null else StatSheet.build(clone_b, gd, db, null)
-
-	var build_a: Dictionary = FighterCompiler.character_build_file(clone_a, gd, db, sh_a, [], {"for_ranking": true})
-	var pay_a: Dictionary = Diagrams.panel_payload(gd, clone_a, sh_a)
-	if not pay_a.is_empty():
-		build_a["diagram"] = pay_a
-
-	var build_b: Dictionary = FighterCompiler.character_build_file(clone_b, gd, db, sh_b, [], {"for_ranking": true})
-	var pay_b: Dictionary = Diagrams.panel_payload(gd, clone_b, sh_b)
-	if not pay_b.is_empty():
-		build_b["diagram"] = pay_b
-
-	var prof_a: FighterProfile = FighterCompiler.from_build_file(build_a, gd)
-	var prof_b: FighterProfile = FighterCompiler.from_build_file(build_b, gd)
+	var build_b: Dictionary = FighterCompiler.character_build_file_with_item_swap(
+		baseline, item_id, target_slot, displaced_id, {"for_ranking": true, "include_diagram": true}
+	)
+	var prof_b: RefCounted = _compile_bf(gd, build_b)
 	if prof_a == null or prof_b == null:
 		var fb2: float = clampf(fit_raw * 0.50, 0.0, 0.70) if fit_raw >= 0.0 else 0.0
 		return {
@@ -650,39 +775,76 @@ static func eval_mirror_duels(
 	var hp_margin_sum: float = 0.0
 	var max_fight_ms: float = 0.0
 
+	var a_profs: Array = []
+	var b_profs: Array = []
+	var seeds := PackedInt64Array()
+	var swaps := PackedByteArray()
+	a_profs.resize(n_mirror)
+	b_profs.resize(n_mirror)
+	seeds.resize(n_mirror)
+	swaps.resize(n_mirror)
 	for duel_idx in range(n_mirror):
-		var fight_seed: int = RngUtils.stable_hash("mkt_eval:%d:%s:%s:%d" % [game_seed, npc_id, item_id, duel_idx])
-		var swap_sides: bool = (duel_idx % 2 == 1)
-		var t0: int = Time.get_ticks_usec()
-		var res: FightResult = FightBackend.run(
-			prof_b if swap_sides else prof_a,
-			prof_a if swap_sides else prof_b,
-			k,
-			fight_seed,
-			Fight.Order.COIN,
-			{},
-			false
-		)
-		var dt_ms: float = float(Time.get_ticks_usec() - t0) / 1000.0
-		if dt_ms > max_fight_ms:
-			max_fight_ms = dt_ms
-		if res == null:
-			continue
-		var end_a: FighterEnd = res.b_end if swap_sides else res.a_end
-		var end_b: FighterEnd = res.a_end if swap_sides else res.b_end
-		if swap_sides:
-			if res.winner == FightResult.Winner.A:
-				wins_b += 1
-			elif res.winner == FightResult.Winner.B:
-				wins_a += 1
-		else:
-			if res.winner == FightResult.Winner.B:
-				wins_b += 1
-			elif res.winner == FightResult.Winner.A:
-				wins_a += 1
-		var hp_a_frac: float = clampf(end_a.health / maxf(1.0, end_a.health_max), 0.0, 1.0)
-		var hp_b_frac: float = clampf(end_b.health / maxf(1.0, end_b.health_max), 0.0, 1.0)
-		hp_margin_sum += (hp_b_frac - hp_a_frac)
+		a_profs[duel_idx] = prof_a
+		b_profs[duel_idx] = prof_b
+		seeds[duel_idx] = RngUtils.stable_hash("mkt_eval:%d:%s:%s:%d" % [game_seed, npc_id, item_id, duel_idx])
+		swaps[duel_idx] = 1 if (duel_idx % 2 == 1) else 0
+
+	var batch_ok: bool = false
+	if FightBackend.is_native_available():
+		var tb0: int = Time.get_ticks_usec()
+		var batch_res: Dictionary = FightBackend.run_mirrors_batch(a_profs, b_profs, seeds, swaps, k, 0)
+		var batch_ms: float = float(Time.get_ticks_usec() - tb0) / 1000.0
+		if batch_res.has("win_codes") and batch_res.has("a_hp_frac") and batch_res.has("b_hp_frac"):
+			var win_codes: PackedByteArray = batch_res["win_codes"]
+			var a_hp: PackedFloat64Array = batch_res["a_hp_frac"]
+			var b_hp: PackedFloat64Array = batch_res["b_hp_frac"]
+			if win_codes.size() == n_mirror and a_hp.size() == n_mirror and b_hp.size() == n_mirror:
+				batch_ok = true
+				max_fight_ms = batch_ms
+				for i in range(n_mirror):
+					var wc_b: int = win_codes[i]
+					if wc_b == 255:
+						continue
+					if wc_b == 1:
+						wins_b += 1
+					elif wc_b == 0:
+						wins_a += 1
+					hp_margin_sum += (b_hp[i] - a_hp[i])
+
+	if not batch_ok:
+		for duel_idx in range(n_mirror):
+			var fight_seed: int = seeds[duel_idx]
+			var swap_sides: bool = (swaps[duel_idx] == 1)
+			var t0: int = Time.get_ticks_usec()
+			var res: FightResult = FightBackend.run(
+				prof_b if swap_sides else prof_a,
+				prof_a if swap_sides else prof_b,
+				k,
+				fight_seed,
+				Fight.Order.COIN,
+				{},
+				false
+			)
+			var dt_ms: float = float(Time.get_ticks_usec() - t0) / 1000.0
+			if dt_ms > max_fight_ms:
+				max_fight_ms = dt_ms
+			if res == null:
+				continue
+			var end_a: FighterEnd = res.b_end if swap_sides else res.a_end
+			var end_b: FighterEnd = res.a_end if swap_sides else res.b_end
+			if swap_sides:
+				if res.winner == FightResult.Winner.A:
+					wins_b += 1
+				elif res.winner == FightResult.Winner.B:
+					wins_a += 1
+			else:
+				if res.winner == FightResult.Winner.B:
+					wins_b += 1
+				elif res.winner == FightResult.Winner.A:
+					wins_a += 1
+			var hp_a_frac: float = clampf(end_a.health / maxf(1.0, end_a.health_max), 0.0, 1.0)
+			var hp_b_frac: float = clampf(end_b.health / maxf(1.0, end_b.health_max), 0.0, 1.0)
+			hp_margin_sum += (hp_b_frac - hp_a_frac)
 
 	var mean_hp_margin: float = hp_margin_sum / float(n_mirror)
 	var g_eval: float = clampf(
@@ -769,7 +931,7 @@ static func eval_stage2b(
 				if nv is Dictionary and int((nv as Dictionary).get("unlock", 1)) <= 1:
 					open_l1_nodes += 1
 			var clone := Character.from_dict(npc)
-			var sh: StatSheet = builds.sheet_of(clone) if builds != null else StatSheet.build(clone, gd, db, null)
+			var sh: StatSheet = StatSheet.build_combat(clone, gd, db, builds._tree if builds != null else null)
 			var slots_arr: Array = Array(gd.file("combat_library").get("constants", {}).get("slots_by_realm", [3, 4, 5, 6, 7])) if gd != null else [3, 4, 5, 6, 7]
 			var base_slots: int = int(slots_arr[clampi(npc_realm, 0, maxi(0, slots_arr.size() - 1))]) if not slots_arr.is_empty() else 3
 			var bonus_slots: int = int(sh.total("bonus_slots")) if sh != null else 0
@@ -1128,6 +1290,12 @@ static func npc_surplus_ask(gd: GameData, item: Dictionary) -> Dictionary:
 
 # --- Internal Helpers -------------------------------------------------------------
 
+static func _compile_bf(gd: GameData, bf: Dictionary) -> RefCounted:
+	if FightBackend.get_core() != null:
+		return FightBackend.compile_build_file(gd, bf, [])
+	return FighterCompiler.from_build_file(bf, gd)
+
+
 static func _as_array(v: Variant) -> Array:
 	return v as Array if v is Array else []
 
@@ -1268,14 +1436,16 @@ static func _pick_artifact_slot_target(
 	builds: BuildGenerator
 ) -> Dictionary:
 	var clone := Character.from_dict(npc)
-	var sh: StatSheet = builds.sheet_of(clone) if builds != null else StatSheet.build(clone, gd, db, null)
+	var sh: StatSheet = StatSheet.build_combat(clone, gd, db, builds._tree if builds != null else null)
 	# Try compatible free base or extra slot first (honoring single_artifact 1-extra-slot cap).
 	var free_slot: String = EquipSlots.slot_for(clone, gd, db, sh, item, "", true)
 	if free_slot != "":
 		return {"ok": true, "target_slot": free_slot, "displaced_id": "", "reason": ""}
 
 	# Otherwise pick lowest-V_appraised compatible controlled equipped item, protecting Natal/unique/set pieces.
-	var ctrl: Dictionary = CombatPower.controlled(clone, gd, db, sh)
+	var ctrl: Dictionary = sh._cached_control as Dictionary \
+		if sh.has_valid_cached_control(clone) \
+		else CombatPower.controlled(clone, gd, db, sh)
 	var slot_of: Dictionary = ctrl.get("slot_of", {}) as Dictionary
 	var used_ids: Array = Array(ctrl.get("used", []))
 

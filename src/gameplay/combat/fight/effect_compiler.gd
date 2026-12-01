@@ -23,6 +23,33 @@ const SIDE_READS := ["hp_share", "hp_missing_share", "qi_share", "qi_missing_sha
 const FILTER_KEYS := ["for", "dtype", "element", "tags", "kind", "stack", "status", "art_id", "not_tags", "is_crit", "source",
 	"group"]
 
+const _OPS_SET := {"<=": true, ">=": true, "<": true, ">": true, "==": true}
+const _SIDE_READS_SET := {
+	"hp_share": true, "hp_missing_share": true, "qi_share": true, "qi_missing_share": true,
+	"distinct_statuses": true, "fired": true, "curses": true, "cleansable": true, "ward_paid": true,
+	"body_shield_share": true, "boss": true, "tam_ma": true, "state.any": true, "buff_elements": true,
+	"evade": true, "since_hit": true, "hp_max_lead": true, "composed": true, "composed_time": true,
+	"pressing": true, "foe_pressed": true, "since_act": true, "field_up": true, "broken": true,
+	"wounded": true, "ward_share": true, "ward_peak": true, "ward_of_peak": true,
+}
+const _FILTER_KEYS_SET := {
+	"for": true, "dtype": true, "element": true, "tags": true, "kind": true, "stack": true,
+	"status": true, "art_id": true, "not_tags": true, "is_crit": true, "source": true, "group": true,
+}
+const _EFFECT_FIELDS_SET := {
+	"id": true, "on": true, "filter": true, "if": true, "scale": true, "limit": true, "chance": true,
+	"held": true, "do": true, "name": true, "text": true, "source": true,
+}
+const _DTYPES_SET := {
+	"phys": true, "elem": true, "fire": true, "cold": true, "lightning": true, "force": true,
+	"chaos": true, "soul": true, "light": true,
+}
+
+## Thread-safe weak cache of vocabulary lookup tables per [CombatConstants] instance.
+static var _vocab_mutex: Mutex = Mutex.new()
+static var _vocab_cache: Dictionary = {}
+const _MAX_VOCAB_CACHE: int = 64
+
 var errors: PackedStringArray = []
 ## Records that compile but will not do what they say in this fighter: a read of a counter nothing in the fighter
 ## defines reads 0, as in the sim (an art whose engine comes from another piece the fighter does not have).
@@ -34,16 +61,66 @@ var _mod_keys: Dictionary = {}
 var _actions: Dictionary = {}
 
 
+## Clears cached vocabulary lookup tables (primarily for test isolation).
+static func clear_cache() -> void:
+	_vocab_mutex.lock()
+	_vocab_cache.clear()
+	_vocab_mutex.unlock()
+
+
+static func _vocab_for(k: CombatConstants) -> Dictionary:
+	var kid: int = k.get_instance_id()
+	_vocab_mutex.lock()
+	var entry: Variant = _vocab_cache.get(kid, null)
+	if entry is Dictionary:
+		var ed: Dictionary = entry as Dictionary
+		if is_same(ed.get("events_src", null), k.events) \
+				and is_same(ed.get("mod_keys_src", null), k.mod_keys) \
+				and is_same(ed.get("actions_src", null), k.actions):
+			_vocab_mutex.unlock()
+			return ed
+	_vocab_mutex.unlock()
+
+	var evs: Dictionary = {}
+	for x in k.events:
+		evs[str(x)] = true
+	var mks: Dictionary = {}
+	for x in k.mod_keys:
+		mks[str(x)] = true
+	var acts: Dictionary = {}
+	for x in k.actions:
+		acts[str(x)] = true
+	var built := {
+		"events_src": k.events,
+		"mod_keys_src": k.mod_keys,
+		"actions_src": k.actions,
+		"events": evs,
+		"mod_keys": mks,
+		"actions": acts,
+	}
+	_vocab_mutex.lock()
+	if _vocab_cache.size() >= _MAX_VOCAB_CACHE:
+		var dead_ids: Array = []
+		for cid in _vocab_cache:
+			if not is_instance_id_valid(int(cid)):
+				dead_ids.append(cid)
+		for cid in dead_ids:
+			_vocab_cache.erase(cid)
+		if _vocab_cache.size() >= _MAX_VOCAB_CACHE:
+			_vocab_cache.clear()
+	_vocab_cache[kid] = built
+	_vocab_mutex.unlock()
+	return built
+
+
 ## [param k] supplies the vocabulary (EVENTS, MOD_KEYS, ACTIONS) and the Status Catalogue.
 func _init(k: CombatConstants) -> void:
 	_k = k
-	for x in k.events:
-		_events[str(x)] = true
+	var v: Dictionary = _vocab_for(k)
+	_events = v.events
 	_alias = k.event_alias
-	for x in k.mod_keys:
-		_mod_keys[str(x)] = true
-	for x in k.actions:
-		_actions[str(x)] = true
+	_mod_keys = v.mod_keys
+	_actions = v.actions
 
 
 ## Compiles one record. Returns null with [member errors] naming each problem. [param counters] holds the side's
@@ -57,7 +134,7 @@ func compile(d: Dictionary, where: String, counters: Dictionary) -> EffectDef:
 		return null
 	var w: String = "%s (%s)" % [where, e.id]
 	for key in d:
-		if not (str(key) in ["id", "on", "filter", "if", "scale", "limit", "chance", "held", "do", "name", "text", "source"]):
+		if not _EFFECT_FIELDS_SET.has(str(key)):
 			errors.append("%s: unknown Effect field %s" % [w, str(key)])
 	e.on = str(d.get("on", ""))
 	e.on = str(_alias.get(e.on, e.on))   # batch_expired is batch_ended, healed is heal_restored
@@ -122,8 +199,9 @@ func _action(a: Variant, w: String, counters: Dictionary) -> EffectDef.ActionDef
 			if absf(float(arg.get("cost_red", 0.0))) > 1.0:
 				errors.append("%s: cost_red %s is a share of the cost (0.1 = 10 %%), not points" % [w, str(arg.cost_red)])
 			for key in arg:
-				if not _mod_keys.has(str(key)) and not (str(key) in FILTER_KEYS):
-					errors.append("%s: mod key %s is not in the engine" % [w, str(key)])
+				var ks: String = str(key)
+				if not _mod_keys.has(ks) and not _FILTER_KEYS_SET.has(ks):
+					errors.append("%s: mod key %s is not in the engine" % [w, ks])
 		"counter":
 			if str(arg.get("side", "own")) != "foe" and not counters.has(str(arg.get("id", ""))):   # foe: plain if none
 				errors.append("%s: counter %s is not defined" % [w, str(arg.get("id"))])
@@ -146,22 +224,22 @@ func _action(a: Variant, w: String, counters: Dictionary) -> EffectDef.ActionDef
 			if sid != "internal_injury" and not _k.status.has(sid):
 				errors.append("%s: status %s is not in the Status Catalogue" % [w, sid])
 		"stacks":
-			if not (str(arg.get("el", "")) in CombatConstants.ELEMENTS):
+			if not CombatConstants.ELEMENT_SET.has(str(arg.get("el", ""))):
 				errors.append("%s: stacks element %s is not an element" % [w, str(arg.get("el"))])
 		"emit":
 			if not _events.has(str(arg.get("event", ""))):
 				errors.append("%s: emit event %s is not in the engine" % [w, str(arg.get("event"))])
 		"free_hit", "self_hit":
 			var dt: String = str(arg.get("dtype", "phys"))
-			if not (dt in CombatConstants.DTYPES or (verb == "free_hit" and dt == "same")):
+			if not (_DTYPES_SET.has(dt) or (verb == "free_hit" and dt == "same")):
 				errors.append("%s: %s dtype %s is not a damage type" % [w, verb, dt])
 	return ad
 
 
 func _check_filter(filt: Dictionary, w: String, where: String) -> void:
-	if filt.has("dtype") and not (str(filt.dtype) in CombatConstants.DTYPES):
+	if filt.has("dtype") and not _DTYPES_SET.has(str(filt.dtype)):
 		errors.append("%s: %s dtype %s is not one of %s" % [w, where, str(filt.dtype), str(CombatConstants.DTYPES)])
-	if filt.has("element") and not (str(filt.element) in CombatConstants.ELEMENTS):
+	if filt.has("element") and not CombatConstants.ELEMENT_SET.has(str(filt.element)):
 		errors.append("%s: %s element %s is not one of %s" % [w, where, str(filt.element), str(CombatConstants.ELEMENTS)])
 
 
@@ -189,7 +267,7 @@ func _cond(c: Variant, w: String, counters: Dictionary) -> EffectDef.CondDef:
 		return cd
 	cd.read = _read(str(c.get("read", "")), w, counters)
 	cd.op = str(c.get("op", ">="))
-	if not (cd.op in OPS):
+	if not _OPS_SET.has(cd.op):
 		errors.append("%s: unknown op %s" % [w, cd.op])
 	cd.value = float(c.get("value", 0))
 	return cd
@@ -224,7 +302,7 @@ func _read(key: String, w: String, counters: Dictionary) -> EffectDef.ReadDef:
 	r.side = 0 if side == "own" else 1
 	var k: String = key.substr(dot + 1)
 	r.key = k
-	if k in SIDE_READS:
+	if _SIDE_READS_SET.has(k):
 		return r
 	if k.begins_with("tech_layer."):   # a technique's layer (2026-11-26)
 		r.key = "tech_layer"
@@ -234,7 +312,7 @@ func _read(key: String, w: String, counters: Dictionary) -> EffectDef.ReadDef:
 		if k.begins_with(pre):
 			r.key = pre.trim_suffix(".")
 			r.param = k.substr(pre.length())
-			if pre in ["buff.", "debuff."] and (r.param == "" or not (r.param in CombatConstants.ELEMENTS)):
+			if pre in ["buff.", "debuff."] and (r.param == "" or not CombatConstants.ELEMENT_SET.has(r.param)):
 				errors.append("%s: read %s: %s is not an element" % [w, key, r.param])
 			if pre == "status." and not _k.status.has(r.param) and r.param != "internal_injury":
 				errors.append("%s: read %s: %s is not a status" % [w, key, r.param])

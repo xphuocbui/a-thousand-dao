@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <unordered_map>
 #include <utility>
@@ -31,6 +32,28 @@ template <typename Adapter>
 struct HasIsNumber<Adapter,
 		std::void_t<decltype(Adapter::is_number(std::declval<const typename Adapter::Val &>()))>> : std::true_type {};
 
+template <typename Adapter, typename = void>
+struct HasIsBool : std::false_type {};
+
+template <typename Adapter>
+struct HasIsBool<Adapter,
+		std::void_t<decltype(Adapter::is_bool(std::declval<const typename Adapter::Val &>()))>> : std::true_type {};
+
+template <typename Adapter, typename = void>
+struct HasTryGet : std::false_type {};
+
+template <typename Adapter>
+struct HasTryGet<Adapter,
+		std::void_t<decltype(Adapter::try_get(std::declval<const typename Adapter::Val &>(),
+				std::declval<const char *>(), std::declval<typename Adapter::Val &>()))>> : std::true_type {};
+
+template <typename Adapter, typename = void>
+struct HasIsEmpty : std::false_type {};
+
+template <typename Adapter>
+struct HasIsEmpty<Adapter,
+		std::void_t<decltype(Adapter::is_empty(std::declval<const typename Adapter::Val &>()))>> : std::true_type {};
+
 template <typename Adapter>
 inline bool adapter_is_string(const typename Adapter::Val &v) {
 	if constexpr (HasIsString<Adapter>::value) {
@@ -50,16 +73,47 @@ inline bool adapter_is_number(const typename Adapter::Val &v) {
 }
 
 template <typename Adapter>
+inline bool adapter_is_bool(const typename Adapter::Val &v) {
+	if constexpr (HasIsBool<Adapter>::value) {
+		return Adapter::is_bool(v);
+	} else {
+		return false;
+	}
+}
+
+template <typename Adapter>
+inline bool try_get_field(const typename Adapter::Val &d, const char *key, typename Adapter::Val &out) {
+	if constexpr (HasTryGet<Adapter>::value) {
+		return Adapter::try_get(d, key, out);
+	} else {
+		if (!Adapter::has(d, key)) {
+			return false;
+		}
+		out = Adapter::get(d, key);
+		return true;
+	}
+}
+
+template <typename Adapter>
+inline bool try_get_non_nil(const typename Adapter::Val &d, const char *key, typename Adapter::Val &out) {
+	return try_get_field<Adapter>(d, key, out) && !Adapter::is_nil(out);
+}
+
+template <typename Adapter>
 inline bool dict_is_empty(const typename Adapter::Val &d) {
 	if (!Adapter::is_dict(d)) {
 		return true;
 	}
-	bool empty = true;
-	Adapter::for_each_key(d, [&](const std::string &, const typename Adapter::Val &) -> bool {
-		empty = false;
-		return false;
-	});
-	return empty;
+	if constexpr (HasIsEmpty<Adapter>::value) {
+		return Adapter::is_empty(d);
+	} else {
+		bool empty = true;
+		Adapter::for_each_key(d, [&](const std::string &, const typename Adapter::Val &) -> bool {
+			empty = false;
+			return false;
+		});
+		return empty;
+	}
 }
 
 template <typename Adapter>
@@ -67,17 +121,22 @@ inline bool array_is_empty(const typename Adapter::Val &a) {
 	if (!Adapter::is_array(a)) {
 		return true;
 	}
-	bool empty = true;
-	Adapter::for_each_elem(a, [&](const typename Adapter::Val &) -> bool {
-		empty = false;
-		return false;
-	});
-	return empty;
+	if constexpr (HasIsEmpty<Adapter>::value) {
+		return Adapter::is_empty(a);
+	} else {
+		bool empty = true;
+		Adapter::for_each_elem(a, [&](const typename Adapter::Val &) -> bool {
+			empty = false;
+			return false;
+		});
+		return empty;
+	}
 }
 
 template <typename Adapter>
 inline bool has_non_nil(const typename Adapter::Val &d, const char *key) {
-	return Adapter::has(d, key) && !Adapter::is_nil(Adapter::get(d, key));
+	typename Adapter::Val tmp;
+	return try_get_non_nil<Adapter>(d, key, tmp);
 }
 
 template <typename Adapter>
@@ -92,60 +151,52 @@ struct Reader {
 	}
 
 	double num(const Val &d, const char *key) {
-		if (!Adapter::has(d, key)) {
+		Val v;
+		if (!try_get_field<Adapter>(d, key, v)) {
 			fail(std::string("missing key: ") + key);
 			return 0.0;
 		}
-		return Adapter::as_double(Adapter::get(d, key));
+		return Adapter::as_double(v);
 	}
 
 	double num_or(const Val &d, const char *key, double def) const {
-		if (!Adapter::has(d, key)) {
-			return def;
-		}
-		Val v = Adapter::get(d, key);
-		if (Adapter::is_nil(v)) {
+		Val v;
+		if (!try_get_non_nil<Adapter>(d, key, v)) {
 			return def;
 		}
 		return Adapter::as_double(v);
 	}
 
 	bool flag(const Val &d, const char *key) const {
-		if (!Adapter::has(d, key)) {
+		Val v;
+		if (!try_get_non_nil<Adapter>(d, key, v)) {
 			return false;
 		}
-		Val v = Adapter::get(d, key);
-		return !Adapter::is_nil(v) ? Adapter::as_bool(v) : false;
+		return Adapter::as_bool(v);
 	}
 
 	bool flag_or(const Val &d, const char *key, bool def) const {
-		if (!Adapter::has(d, key)) {
-			return def;
-		}
-		Val v = Adapter::get(d, key);
-		if (Adapter::is_nil(v)) {
+		Val v;
+		if (!try_get_non_nil<Adapter>(d, key, v)) {
 			return def;
 		}
 		return Adapter::as_bool(v);
 	}
 
 	std::string str_or(const Val &d, const char *key, const std::string &def = std::string()) const {
-		if (!Adapter::has(d, key)) {
-			return def;
-		}
-		Val v = Adapter::get(d, key);
-		if (Adapter::is_nil(v)) {
+		Val v;
+		if (!try_get_non_nil<Adapter>(d, key, v)) {
 			return def;
 		}
 		return Adapter::as_string(v);
 	}
 
 	bool read_doubles(const Val &d, const char *key, std::vector<double> &dst, int want) {
-		if (!Adapter::has(d, key)) {
+		Val v;
+		if (!try_get_field<Adapter>(d, key, v)) {
 			fail(std::string("missing key: ") + key);
 			return false;
 		}
-		Val v = Adapter::get(d, key);
 		dst.clear();
 		if (!Adapter::is_array(v)) {
 			fail(std::string("expected array for key: ") + key);
@@ -184,7 +235,7 @@ struct Reader {
 } // namespace detail
 
 // ---------------------------------------------------------------- vocabulary lookup & parser helpers
-inline int index_of_name(const std::vector<std::string> &v, const std::string &name) {
+inline int index_of_name(const std::vector<std::string> &v, std::string_view name) {
 	for (size_t i = 0; i < v.size(); i++) {
 		if (v[i] == name) {
 			return static_cast<int>(i);
@@ -193,7 +244,7 @@ inline int index_of_name(const std::vector<std::string> &v, const std::string &n
 	return -1;
 }
 
-inline int index_of_status(const Constants &k, const std::string &name) {
+inline int index_of_status(const Constants &k, std::string_view name) {
 	for (size_t i = 0; i < k.status.size(); i++) {
 		if (k.status[i].name == name) {
 			return static_cast<int>(i);
@@ -202,29 +253,36 @@ inline int index_of_status(const Constants &k, const std::string &name) {
 	return -1;
 }
 
-inline int buff_key_id(const std::string &s) {
-	static const char *names[NBK] = {
-		"speed", "qi_max", "dmg", "dmg_phys", "phys_dampen", "regen", "hregen", "evade", "acc", "crit"
+inline int buff_key_id(std::string_view s) {
+	static const std::unordered_map<std::string_view, int> kMap = {
+		{ "speed", B_SPEED },
+		{ "qi_max", B_QI_MAX },
+		{ "dmg", B_DMG },
+		{ "dmg_phys", B_DMG_PHYS },
+		{ "phys_dampen", B_PHYS_DAMPEN },
+		{ "regen", B_REGEN },
+		{ "hregen", B_HREGEN },
+		{ "evade", B_EVADE },
+		{ "acc", B_ACC },
+		{ "crit", B_CRIT },
 	};
-	for (int i = 0; i < NBK; i++) {
-		if (s == names[i]) {
-			return i;
-		}
-	}
-	return -1;
+	auto it = kMap.find(s);
+	return it != kMap.end() ? it->second : -1;
 }
 
-inline int debuff_key_id(const std::string &s) {
-	static const char *names[NDK] = {
-		"cost_up", "phys_taken", "critdmg_taken", "crit_taken", "chaos_soul_taken", "evade_down", "acc_down",
-		"heal_taken_down"
+inline int debuff_key_id(std::string_view s) {
+	static const std::unordered_map<std::string_view, int> kMap = {
+		{ "cost_up", D_COST_UP },
+		{ "phys_taken", D_PHYS_TAKEN },
+		{ "critdmg_taken", D_CRITDMG_TAKEN },
+		{ "crit_taken", D_CRIT_TAKEN },
+		{ "chaos_soul_taken", D_CHAOS_SOUL_TAKEN },
+		{ "evade_down", D_EVADE_DOWN },
+		{ "acc_down", D_ACC_DOWN },
+		{ "heal_taken_down", D_HEAL_TAKEN_DOWN },
 	};
-	for (int i = 0; i < NDK; i++) {
-		if (s == names[i]) {
-			return i;
-		}
-	}
-	return -1;
+	auto it = kMap.find(s);
+	return it != kMap.end() ? it->second : -1;
 }
 
 inline void add_dense_tag(Constants &k, const std::string &tag) {
@@ -238,11 +296,8 @@ inline void add_dense_tag(Constants &k, const std::string &tag) {
 	}
 }
 
-inline bool parse_event_id(const std::string &s, EventId &out) {
-	static const struct {
-		const char *name;
-		EventId id;
-	} kEvents[] = {
+inline bool parse_event_id(std::string_view s, EventId &out) {
+	static const std::unordered_map<std::string_view, EventId> kMap = {
 		{ "always", EV_ALWAYS },
 		{ "fight_start", EV_FIGHT_START },
 		{ "pulse", EV_PULSE },
@@ -283,20 +338,16 @@ inline bool parse_event_id(const std::string &s, EventId &out) {
 		{ "soul_taken", EV_SOUL_TAKEN },
 		{ "decoy_struck", EV_DECOY_STRUCK },
 	};
-	for (const auto &e : kEvents) {
-		if (s == e.name) {
-			out = e.id;
-			return true;
-		}
+	auto it = kMap.find(s);
+	if (it != kMap.end()) {
+		out = it->second;
+		return true;
 	}
 	return false;
 }
 
-inline bool parse_mod_key(const std::string &s, ModKeyId &out) {
-	static const struct {
-		const char *name;
-		ModKeyId id;
-	} kModKeys[] = {
+inline bool parse_mod_key(std::string_view s, ModKeyId &out) {
+	static const std::unordered_map<std::string_view, ModKeyId> kMap = {
 		{ "L1", MK_L1 },
 		{ "L2", MK_L2 },
 		{ "L3", MK_L3 },
@@ -375,43 +426,36 @@ inline bool parse_mod_key(const std::string &s, ModKeyId &out) {
 		{ "soul_reflect", MK_SOUL_REFLECT },
 		{ "curse_reflect", MK_CURSE_REFLECT },
 	};
-	for (const auto &m : kModKeys) {
-		if (s == m.name) {
-			out = m.id;
-			return true;
-		}
+	auto it = kMap.find(s);
+	if (it != kMap.end()) {
+		out = it->second;
+		return true;
 	}
 	return false;
 }
 
-inline bool parse_ctx_kind(const std::string &s, int &out) {
-	if (s == "art") {
-		out = CK_ART;
-	} else if (s == "basic") {
-		out = CK_BASIC;
-	} else if (s == "companion") {
-		out = CK_COMPANION;
-	} else if (s == "trigger") {
-		out = CK_TRIGGER;
-	} else if (s == "buff") {
-		out = CK_BUFF;
-	} else if (s == "debuff") {
-		out = CK_DEBUFF;
-	} else if (s == "curse") {
-		out = CK_CURSE;
-	} else if (s == "tick") {
-		out = CK_TICK;
-	} else if (s == "pulse") {
-		out = CK_PULSE;
-	} else if (s == "phu_bao") {
-		out = CK_PHU_BAO;
-	} else {
-		return false;
+inline bool parse_ctx_kind(std::string_view s, int &out) {
+	static const std::unordered_map<std::string_view, int> kMap = {
+		{ "art", CK_ART },
+		{ "basic", CK_BASIC },
+		{ "companion", CK_COMPANION },
+		{ "trigger", CK_TRIGGER },
+		{ "buff", CK_BUFF },
+		{ "debuff", CK_DEBUFF },
+		{ "curse", CK_CURSE },
+		{ "tick", CK_TICK },
+		{ "pulse", CK_PULSE },
+		{ "phu_bao", CK_PHU_BAO },
+	};
+	auto it = kMap.find(s);
+	if (it != kMap.end()) {
+		out = it->second;
+		return true;
 	}
-	return true;
+	return false;
 }
 
-inline bool parse_cond_op(const std::string &s, CondOp &out) {
+inline bool parse_cond_op(std::string_view s, CondOp &out) {
 	if (s == ">=") {
 		out = OP_GE;
 	} else if (s == ">") {
@@ -430,11 +474,8 @@ inline bool parse_cond_op(const std::string &s, CondOp &out) {
 	return true;
 }
 
-inline bool parse_verb_id(const std::string &s, VerbId &out) {
-	static const struct {
-		const char *name;
-		VerbId id;
-	} kVerbs[] = {
+inline bool parse_verb_id(std::string_view s, VerbId &out) {
+	static const std::unordered_map<std::string_view, VerbId> kMap = {
 		{ "mod", V_MOD },
 		{ "gain_qi", V_GAIN_QI },
 		{ "heal", V_HEAL },
@@ -471,20 +512,16 @@ inline bool parse_verb_id(const std::string &s, VerbId &out) {
 		{ "release_ward", V_RELEASE_WARD },
 		{ "decoy", V_DECOY },
 	};
-	for (const auto &v : kVerbs) {
-		if (s == v.name) {
-			out = v.id;
-			return true;
-		}
+	auto it = kMap.find(s);
+	if (it != kMap.end()) {
+		out = it->second;
+		return true;
 	}
 	return false;
 }
 
-inline bool parse_event_field(const std::string &s, EventFieldId &out) {
-	static const struct {
-		const char *name;
-		EventFieldId id;
-	} kFields[] = {
+inline bool parse_event_field(std::string_view s, EventFieldId &out) {
+	static const std::unordered_map<std::string_view, EventFieldId> kMap = {
 		{ "amount", EF_AMOUNT },
 		{ "share", EF_SHARE },
 		{ "overflow", EF_OVERFLOW },
@@ -507,25 +544,63 @@ inline bool parse_event_field(const std::string &s, EventFieldId &out) {
 		{ "strip", EF_STRIP },
 		{ "talisman_ward", EF_TALISMAN_WARD },
 	};
-	for (const auto &f : kFields) {
-		if (s == f.name) {
-			out = f.id;
-			return true;
-		}
+	auto it = kMap.find(s);
+	if (it != kMap.end()) {
+		out = it->second;
+		return true;
 	}
 	return false;
 }
 
-inline bool is_filter_key(const std::string &s) {
+inline bool parse_simple_side_read(std::string_view s, ReadKeyId &out) {
+	static const std::unordered_map<std::string_view, ReadKeyId> kMap = {
+		{ "hp_share", RK_HP_SHARE },
+		{ "hp_missing_share", RK_HP_MISSING_SHARE },
+		{ "qi_share", RK_QI_SHARE },
+		{ "qi_missing_share", RK_QI_MISSING_SHARE },
+		{ "distinct_statuses", RK_DISTINCT_STATUSES },
+		{ "fired", RK_FIRED },
+		{ "curses", RK_CURSES },
+		{ "cleansable", RK_CLEANSABLE },
+		{ "ward_paid", RK_WARD_PAID },
+		{ "body_shield_share", RK_BODY_SHIELD_SHARE },
+		{ "boss", RK_BOSS },
+		{ "tam_ma", RK_TAM_MA },
+		{ "state.any", RK_STATE_ANY },
+		{ "buff_elements", RK_BUFF_ELEMENTS },
+		{ "evade", RK_EVADE },
+		{ "since_hit", RK_SINCE_HIT },
+		{ "hp_max_lead", RK_HP_MAX_LEAD },
+		{ "composed", RK_COMPOSED },
+		{ "composed_time", RK_COMPOSED_TIME },
+		{ "pressing", RK_PRESSING },
+		{ "foe_pressed", RK_FOE_PRESSED },
+		{ "since_act", RK_SINCE_ACT },
+		{ "field_up", RK_FIELD_UP },
+		{ "broken", RK_BROKEN },
+		{ "wounded", RK_WOUNDED },
+		{ "ward_share", RK_WARD_SHARE },
+		{ "ward_peak", RK_WARD_PEAK },
+		{ "ward_of_peak", RK_WARD_OF_PEAK },
+	};
+	auto it = kMap.find(s);
+	if (it != kMap.end()) {
+		out = it->second;
+		return true;
+	}
+	return false;
+}
+
+inline bool is_filter_key(std::string_view s) {
 	return s == "tags" || s == "not_tags" || s == "not_art_id" || s == "is_crit" || s == "dtype" || s == "element"
 			|| s == "kind" || s == "status" || s == "art_id" || s == "source" || s == "group";
 }
 
-inline bool is_temp_mod_filter_key(const std::string &s) {
+inline bool is_temp_mod_filter_key(std::string_view s) {
 	return s == "dtype" || s == "element" || s == "tags" || s == "kind";
 }
 
-inline bool is_next_cost_filter_key(const std::string &s) {
+inline bool is_next_cost_filter_key(std::string_view s) {
 	return s == "group" || s == "tags" || s == "element" || s == "dtype" || s == "art_id";
 }
 
@@ -630,35 +705,34 @@ inline void index_effects(const Constants &k, Profile &p) {
 template <typename Adapter>
 inline void apply_status_extra(const Constants &k, const typename Adapter::Val &ex, StatusSpec &sp) {
 	using Val = typename Adapter::Val;
-	if (Adapter::has(ex, "dur")) {
-		Val v = Adapter::get(ex, "dur");
+	Val v;
+	if (detail::try_get_field<Adapter>(ex, "dur", v)) {
 		sp.dur_mode = Adapter::is_nil(v) ? 1 : 2;
 		sp.dur = sp.dur_mode == 2 ? Adapter::as_double(v) : 0.0;
 	}
-	if (Adapter::has(ex, "cap")) {
-		Val v = Adapter::get(ex, "cap");
+	if (detail::try_get_field<Adapter>(ex, "cap", v)) {
 		sp.cap_mode = Adapter::is_nil(v) ? 1 : 2;
 		sp.cap = sp.cap_mode == 2 ? Adapter::as_double(v) : 0.0;
 	}
-	if (Adapter::has(ex, "layer")) {
+	if (detail::try_get_field<Adapter>(ex, "layer", v)) {
 		sp.has_layer = true;
-		sp.layer = static_cast<int>(Adapter::as_int(Adapter::get(ex, "layer")));
+		sp.layer = static_cast<int>(Adapter::as_int(v));
 	}
-	if (Adapter::has(ex, "tag")) {
+	if (detail::try_get_field<Adapter>(ex, "tag", v)) {
 		sp.has_tag = true;
-		sp.tag = k.intern_tag(Adapter::as_string(Adapter::get(ex, "tag")));
+		sp.tag = k.intern_tag(Adapter::as_string(v));
 	}
-	if (Adapter::has(ex, "crossing")) {
+	if (detail::try_get_field<Adapter>(ex, "crossing", v)) {
 		sp.has_crossing = true;
-		sp.crossing = Adapter::as_bool(Adapter::get(ex, "crossing"));
+		sp.crossing = Adapter::as_bool(v);
 	}
-	if (Adapter::has(ex, "no_lockout")) {
+	if (detail::try_get_field<Adapter>(ex, "no_lockout", v)) {
 		sp.has_no_lockout = true;
-		sp.no_lockout = Adapter::as_bool(Adapter::get(ex, "no_lockout"));
+		sp.no_lockout = Adapter::as_bool(v);
 	}
-	if (detail::has_non_nil<Adapter>(ex, "every")) {
+	if (detail::try_get_non_nil<Adapter>(ex, "every", v)) {
 		sp.has_every = true;
-		sp.every = Adapter::as_double(Adapter::get(ex, "every"));
+		sp.every = Adapter::as_double(v);
 	}
 }
 
@@ -666,38 +740,36 @@ template <typename Adapter>
 inline bool unpack_status_spec(const Constants &k, const typename Adapter::Val &sd, StatusSpec &out, std::string &err,
 		bool allow_flat_extras = false) {
 	using Val = typename Adapter::Val;
-	if (!Adapter::has(sd, "id")) {
+	Val v;
+	if (!detail::try_get_field<Adapter>(sd, "id", v)) {
 		err = "status spec missing id";
 		return false;
 	}
-	std::string id_str = Adapter::as_string(Adapter::get(sd, "id"));
+	std::string id_str = Adapter::as_string(v);
 	out = StatusSpec();
 	out.sid = index_of_status(k, id_str);
 	if (out.sid < 0) {
 		err = "unknown status: " + id_str;
 		return false;
 	}
-	if (detail::has_non_nil<Adapter>(sd, "stacks")) {
-		out.stacks = Adapter::as_double(Adapter::get(sd, "stacks"));
+	if (detail::try_get_non_nil<Adapter>(sd, "stacks", v)) {
+		out.stacks = Adapter::as_double(v);
 	} else if (!allow_flat_extras) {
 		err = "status " + id_str + " missing stacks";
 		return false;
 	} else {
 		out.stacks = 1.0;
 	}
-	if (detail::has_non_nil<Adapter>(sd, "chance")) {
-		out.chance = Adapter::as_double(Adapter::get(sd, "chance"));
+	if (detail::try_get_non_nil<Adapter>(sd, "chance", v)) {
+		out.chance = Adapter::as_double(v);
 	} else if (!allow_flat_extras) {
 		err = "status " + id_str + " missing chance";
 		return false;
 	} else {
 		out.chance = 1.0;
 	}
-	if (Adapter::has(sd, "extra")) {
-		Val ex = Adapter::get(sd, "extra");
-		if (Adapter::is_dict(ex)) {
-			apply_status_extra<Adapter>(k, ex, out);
-		}
+	if (detail::try_get_field<Adapter>(sd, "extra", v) && Adapter::is_dict(v)) {
+		apply_status_extra<Adapter>(k, v, out);
 	}
 	if (allow_flat_extras) {
 		apply_status_extra<Adapter>(k, sd, out);
@@ -712,20 +784,20 @@ inline Setup unpack_setup(const Constants &k, const typename Adapter::Val &setup
 	if (!Adapter::is_dict(setup)) {
 		return out;
 	}
-	if (Adapter::has(setup, "no_heal")) {
-		out.no_heal = Adapter::as_bool(Adapter::get(setup, "no_heal"));
+	Val v;
+	if (detail::try_get_field<Adapter>(setup, "no_heal", v)) {
+		out.no_heal = Adapter::as_bool(v);
 	}
-	if (detail::has_non_nil<Adapter>(setup, "start_health_share")) {
-		out.start_health_share = Adapter::as_double(Adapter::get(setup, "start_health_share"));
+	if (detail::try_get_non_nil<Adapter>(setup, "start_health_share", v)) {
+		out.start_health_share = Adapter::as_double(v);
 	}
-	if (detail::has_non_nil<Adapter>(setup, "start_qi_share")) {
-		out.start_qi_share = Adapter::as_double(Adapter::get(setup, "start_qi_share"));
+	if (detail::try_get_non_nil<Adapter>(setup, "start_qi_share", v)) {
+		out.start_qi_share = Adapter::as_double(v);
 	}
-	if (detail::has_non_nil<Adapter>(setup, "tags")) {
+	if (detail::try_get_non_nil<Adapter>(setup, "tags", v)) {
 		detail::Reader<Adapter> r;
 		std::vector<std::string> raw;
-		Val tv = Adapter::get(setup, "tags");
-		if (r.read_strings(tv, raw)) {
+		if (r.read_strings(v, raw)) {
 			out.tags.reserve(raw.size());
 			for (const std::string &ts : raw) {
 				int32_t tid = k.intern_tag(ts);
@@ -973,18 +1045,18 @@ inline bool unpack_filter(const Constants &k, const typename Adapter::Val &fd, F
 template <typename Adapter>
 inline bool unpack_read(const Constants &k, const std::unordered_map<std::string, int> &counter_index,
 		const typename Adapter::Val &rd, ReadDef &out, std::string &err) {
+	using Val = typename Adapter::Val;
 	detail::Reader<Adapter> r;
-	if (!Adapter::has(rd, "side") || !Adapter::has(rd, "key")) {
+	Val side_v, key_v, w_v;
+	if (!detail::try_get_field<Adapter>(rd, "side", side_v) || !detail::try_get_field<Adapter>(rd, "key", key_v)) {
 		err = "read missing side or key";
 		return false;
 	}
 	out = ReadDef();
-	out.side = static_cast<int>(Adapter::as_int(Adapter::get(rd, "side")));
-	std::string key = Adapter::as_string(Adapter::get(rd, "key"));
+	out.side = static_cast<int>(Adapter::as_int(side_v));
+	std::string key = Adapter::as_string(key_v);
 	std::string param = r.str_or(rd, "param");
-	int64_t window_ms = detail::has_non_nil<Adapter>(rd, "window_ms")
-			? Adapter::as_int(Adapter::get(rd, "window_ms"))
-			: 0;
+	int64_t window_ms = detail::try_get_non_nil<Adapter>(rd, "window_ms", w_v) ? Adapter::as_int(w_v) : 0;
 	std::string what = r.str_or(rd, "what");
 
 	if (out.side == 2) {
@@ -1025,15 +1097,10 @@ inline bool unpack_read(const Constants &k, const std::unordered_map<std::string
 		return false;
 	}
 
-	if (key == "hp_share") {
-		out.key = RK_HP_SHARE;
-	} else if (key == "hp_missing_share") {
-		out.key = RK_HP_MISSING_SHARE;
-	} else if (key == "qi_share") {
-		out.key = RK_QI_SHARE;
-	} else if (key == "qi_missing_share") {
-		out.key = RK_QI_MISSING_SHARE;
-	} else if (key == "buff") {
+	if (parse_simple_side_read(key, out.key)) {
+		return true;
+	}
+	if (key == "buff") {
 		int el = index_of_name(k.el_names, param);
 		if (el < 0) {
 			err = "read buff unknown element: " + param;
@@ -1067,30 +1134,6 @@ inline bool unpack_read(const Constants &k, const std::unordered_map<std::string
 				out.own_counter_idx = it->second;
 			}
 		}
-	} else if (key == "distinct_statuses") {
-		out.key = RK_DISTINCT_STATUSES;
-	} else if (key == "fired") {
-		out.key = RK_FIRED;
-	} else if (key == "curses") {
-		out.key = RK_CURSES;
-	} else if (key == "ward_paid") {
-		out.key = RK_WARD_PAID;
-	} else if (key == "body_shield_share") {
-		out.key = RK_BODY_SHIELD_SHARE;
-	} else if (key == "boss") {
-		out.key = RK_BOSS;
-	} else if (key == "tam_ma") {
-		out.key = RK_TAM_MA;
-	} else if (key == "buff_elements") {
-		out.key = RK_BUFF_ELEMENTS;
-	} else if (key == "evade") {
-		out.key = RK_EVADE;
-	} else if (key == "since_hit") {
-		out.key = RK_SINCE_HIT;
-	} else if (key == "hp_max_lead") {
-		out.key = RK_HP_MAX_LEAD;
-	} else if (key == "state.any") {
-		out.key = RK_STATE_ANY;
 	} else if (key == "state") {
 		out.key = RK_STATE;
 		out.str_hash = fnv1a_64(param);
@@ -1122,22 +1165,6 @@ inline bool unpack_read(const Constants &k, const std::unordered_map<std::string
 		out.key = RK_LOST_LAST;
 		out.lost_last_hp = (param == "hp");
 		out.window_ms = window_ms;
-	} else if (key == "composed") {
-		out.key = RK_COMPOSED;
-	} else if (key == "composed_time") {
-		out.key = RK_COMPOSED_TIME;
-	} else if (key == "pressing") {
-		out.key = RK_PRESSING;
-	} else if (key == "foe_pressed") {
-		out.key = RK_FOE_PRESSED;
-	} else if (key == "since_act") {
-		out.key = RK_SINCE_ACT;
-	} else if (key == "field_up") {
-		out.key = RK_FIELD_UP;
-	} else if (key == "broken") {
-		out.key = RK_BROKEN;
-	} else if (key == "wounded") {
-		out.key = RK_WOUNDED;
 	} else if (key == "counter_hours") {
 		out.key = RK_COUNTER_HOURS;
 		out.str_hash = fnv1a_64(param);
@@ -1158,17 +1185,9 @@ inline bool unpack_read(const Constants &k, const std::unordered_map<std::string
 				out.own_counter_idx = it->second;
 			}
 		}
-	} else if (key == "cleansable") {
-		out.key = RK_CLEANSABLE;
 	} else if (key == "tech_layer") {
 		out.key = RK_TECH_LAYER;
 		out.str_hash = fnv1a_64(param);
-	} else if (key == "ward_share") {
-		out.key = RK_WARD_SHARE;
-	} else if (key == "ward_peak") {
-		out.key = RK_WARD_PEAK;
-	} else if (key == "ward_of_peak") {
-		out.key = RK_WARD_OF_PEAK;
 	} else {
 		err = "unknown or unported readable: " + key;
 		return false;
@@ -1184,11 +1203,11 @@ inline bool unpack_cond(const Constants &k, const std::unordered_map<std::string
 	out = CondDef();
 	out.is_any = r.flag(cd, "is_any");
 	if (out.is_any) {
-		if (!Adapter::has(cd, "any") || !Adapter::is_array(Adapter::get(cd, "any"))) {
+		Val subs;
+		if (!detail::try_get_field<Adapter>(cd, "any", subs) || !Adapter::is_array(subs)) {
 			err = "any condition missing any array";
 			return false;
 		}
-		Val subs = Adapter::get(cd, "any");
 		bool ok = true;
 		Adapter::for_each_elem(subs, [&](const Val &elem) -> bool {
 			if (!Adapter::is_dict(elem)) {
@@ -1206,11 +1225,12 @@ inline bool unpack_cond(const Constants &k, const std::unordered_map<std::string
 		});
 		return ok;
 	}
-	if (!Adapter::has(cd, "read") || !Adapter::is_dict(Adapter::get(cd, "read"))) {
+	Val read_v;
+	if (!detail::try_get_field<Adapter>(cd, "read", read_v) || !Adapter::is_dict(read_v)) {
 		err = "condition missing read Dictionary";
 		return false;
 	}
-	if (!unpack_read<Adapter>(k, counter_index, Adapter::get(cd, "read"), out.read, err)) {
+	if (!unpack_read<Adapter>(k, counter_index, read_v, out.read, err)) {
 		return false;
 	}
 	std::string op_s = r.str_or(cd, "op", ">=");
@@ -1225,13 +1245,15 @@ inline bool unpack_cond(const Constants &k, const std::unordered_map<std::string
 template <typename Adapter>
 inline bool unpack_scale(const Constants &k, const std::unordered_map<std::string, int> &counter_index,
 		const typename Adapter::Val &sd, ScaleDef &out, std::string &err) {
+	using Val = typename Adapter::Val;
 	detail::Reader<Adapter> r;
 	out = ScaleDef();
-	if (!Adapter::has(sd, "read") || !Adapter::is_dict(Adapter::get(sd, "read"))) {
+	Val read_v;
+	if (!detail::try_get_field<Adapter>(sd, "read", read_v) || !Adapter::is_dict(read_v)) {
 		err = "scale missing read Dictionary";
 		return false;
 	}
-	if (!unpack_read<Adapter>(k, counter_index, Adapter::get(sd, "read"), out.read, err)) {
+	if (!unpack_read<Adapter>(k, counter_index, read_v, out.read, err)) {
 		return false;
 	}
 	out.per = r.num_or(sd, "per", 1.0);
@@ -1239,13 +1261,14 @@ inline bool unpack_scale(const Constants &k, const std::unordered_map<std::strin
 		err = "scale per cannot be 0";
 		return false;
 	}
-	if (detail::has_non_nil<Adapter>(sd, "do_floor")) {
-		out.do_floor = Adapter::as_bool(Adapter::get(sd, "do_floor"));
+	Val v;
+	if (detail::try_get_non_nil<Adapter>(sd, "do_floor", v)) {
+		out.do_floor = Adapter::as_bool(v);
 	} else {
 		out.do_floor = r.flag_or(sd, "floor", true);
 	}
-	if (detail::has_non_nil<Adapter>(sd, "has_cap")) {
-		out.has_cap = Adapter::as_bool(Adapter::get(sd, "has_cap"));
+	if (detail::try_get_non_nil<Adapter>(sd, "has_cap", v)) {
+		out.has_cap = Adapter::as_bool(v);
 	} else {
 		out.has_cap = detail::has_non_nil<Adapter>(sd, "cap");
 	}
@@ -1261,28 +1284,30 @@ inline bool unpack_action(const Constants &k, const std::unordered_map<std::stri
 	using Val = typename Adapter::Val;
 	detail::Reader<Adapter> r;
 	out = ActionDef();
-	if (!Adapter::has(ad, "verb")) {
+	Val verb_v;
+	if (!detail::try_get_field<Adapter>(ad, "verb", verb_v)) {
 		err = "action missing verb";
 		return false;
 	}
-	std::string verb_s = Adapter::as_string(Adapter::get(ad, "verb"));
+	std::string verb_s = Adapter::as_string(verb_v);
 	if (!parse_verb_id(verb_s, out.verb)) {
 		err = "unknown or unported verb: " + verb_s;
 		return false;
 	}
-	if (out.verb != V_CONSUME && out.verb != V_METER && Adapter::has(ad, "then")
-			&& Adapter::is_array(Adapter::get(ad, "then")) && !detail::array_is_empty<Adapter>(Adapter::get(ad, "then"))) {
+	Val then_v;
+	if (out.verb != V_CONSUME && out.verb != V_METER && detail::try_get_field<Adapter>(ad, "then", then_v)
+			&& Adapter::is_array(then_v) && !detail::array_is_empty<Adapter>(then_v)) {
 		err = "action " + verb_s + " has unexpected non-empty 'then'";
 		return false;
 	}
-	if (out.verb != V_METER && Adapter::has(ad, "otherwise")
-			&& Adapter::is_array(Adapter::get(ad, "otherwise"))
-			&& !detail::array_is_empty<Adapter>(Adapter::get(ad, "otherwise"))) {
+	Val oth_v;
+	if (out.verb != V_METER && detail::try_get_field<Adapter>(ad, "otherwise", oth_v)
+			&& Adapter::is_array(oth_v) && !detail::array_is_empty<Adapter>(oth_v)) {
 		err = "action " + verb_s + " has unexpected non-empty 'otherwise'";
 		return false;
 	}
-	bool has_arg_dict = Adapter::has(ad, "arg") && Adapter::is_dict(Adapter::get(ad, "arg"));
-	Val arg = has_arg_dict ? Adapter::get(ad, "arg") : Val();
+	Val arg;
+	bool has_arg_dict = detail::try_get_field<Adapter>(ad, "arg", arg) && Adapter::is_dict(arg);
 
 	switch (out.verb) {
 		case V_MOD: {
@@ -2231,12 +2256,13 @@ inline bool unpack_art_base(const Constants &k, const typename Adapter::Val &ad,
 	using Val = typename Adapter::Val;
 	detail::Reader<Adapter> r;
 	a = ArtDef();
-	if (!Adapter::has(ad, "id") || !Adapter::has(ad, "element") || !Adapter::has(ad, "dtype")
-			|| !Adapter::has(ad, "pool")) {
+	Val id_v, el_v, dt_v, pool_v;
+	if (!detail::try_get_field<Adapter>(ad, "id", id_v) || !detail::try_get_field<Adapter>(ad, "element", el_v)
+			|| !detail::try_get_field<Adapter>(ad, "dtype", dt_v) || !detail::try_get_field<Adapter>(ad, "pool", pool_v)) {
 		err = "art missing required field (id, element, dtype, or pool)";
 		return false;
 	}
-	a.id = Adapter::as_string(Adapter::get(ad, "id"));
+	a.id = Adapter::as_string(id_v);
 	a.id_hash = fnv1a_64(a.id);
 	a.group = r.str_or(ad, "group");
 	a.group_hash = fnv1a_64(a.group);
@@ -2245,16 +2271,23 @@ inline bool unpack_art_base(const Constants &k, const typename Adapter::Val &ad,
 	a.c = r.num(ad, "c");
 	a.cost = r.num(ad, "cost");
 	a.cd = r.num(ad, "cd");
-	a.element = index_of_name(k.el_names, Adapter::as_string(Adapter::get(ad, "element")));
-	a.dtype = index_of_name(k.dt_names, Adapter::as_string(Adapter::get(ad, "dtype")));
+	a.element = index_of_name(k.el_names, Adapter::as_string(el_v));
+	a.dtype = index_of_name(k.dt_names, Adapter::as_string(dt_v));
 	if (a.element < 0 || a.dtype < 0) {
 		err = "art " + a.id + " has an unknown element or type";
 		return false;
 	}
 	a.m_mult = r.num(ad, "m_mult");
-	if (Adapter::has(ad, "split") && !r.read_doubles(ad, "split", a.split, -1)) {
-		err = r.err;
-		return false;
+	Val split_v;
+	if (detail::try_get_field<Adapter>(ad, "split", split_v)) {
+		if (!Adapter::is_array(split_v)) {
+			err = "expected array for key: split";
+			return false;
+		}
+		Adapter::for_each_elem(split_v, [&](const Val &elem) -> bool {
+			a.split.push_back(Adapter::as_double(elem));
+			return true;
+		});
 	}
 	a.charges = static_cast<int>(r.num(ad, "charges"));
 	a.heal = r.num(ad, "heal");
@@ -2263,11 +2296,12 @@ inline bool unpack_art_base(const Constants &k, const typename Adapter::Val &ad,
 	a.bypass = r.num(ad, "bypass");
 	a.convert_share = r.num(ad, "convert_share");
 	if (a.convert_share != 0.0) {
-		if (!Adapter::has(ad, "convert_to")) {
+		Val cto_v;
+		if (!detail::try_get_field<Adapter>(ad, "convert_to", cto_v)) {
 			err = "art " + a.id + " missing convert_to";
 			return false;
 		}
-		std::string cto = Adapter::as_string(Adapter::get(ad, "convert_to"));
+		std::string cto = Adapter::as_string(cto_v);
 		a.convert_to = index_of_name(k.dt_names, cto);
 		if (a.convert_to < 0) {
 			err = "art " + a.id + " converts to an unknown type: " + cto;
@@ -2282,7 +2316,7 @@ inline bool unpack_art_base(const Constants &k, const typename Adapter::Val &ad,
 	a.soul_pct = r.num(ad, "soul_pct");
 	a.soul_part = r.num(ad, "soul_part");
 	a.escape = r.num(ad, "escape");
-	std::string pool = Adapter::as_string(Adapter::get(ad, "pool"));
+	std::string pool = Adapter::as_string(pool_v);
 	a.pool = pool == "qi" ? POOL_QI : (pool == "tam_ma" ? POOL_TAM_MA : (pool == "than_thuc" ? POOL_THAN_THUC : -1));
 	if (a.pool < 0) {
 		err = "unknown pool: " + pool;
@@ -2304,9 +2338,10 @@ inline bool unpack_art_base(const Constants &k, const typename Adapter::Val &ad,
 		err = r.err;
 		return false;
 	}
-	if (detail::has_non_nil<Adapter>(ad, "tags")) {
+	Val tags_v;
+	if (detail::try_get_non_nil<Adapter>(ad, "tags", tags_v)) {
 		std::vector<std::string> raw_tags;
-		if (!r.read_strings(Adapter::get(ad, "tags"), raw_tags)) {
+		if (!r.read_strings(tags_v, raw_tags)) {
 			err = "art " + a.id + " tags must be a string array";
 			return false;
 		}
@@ -2324,24 +2359,22 @@ inline bool unpack_art_base(const Constants &k, const typename Adapter::Val &ad,
 			}
 		}
 	}
-	if (Adapter::has(ad, "statuses")) {
-		Val sts = Adapter::get(ad, "statuses");
-		if (Adapter::is_array(sts)) {
-			bool ok = true;
-			Adapter::for_each_elem(sts, [&](const Val &elem) -> bool {
-				StatusSpec sp;
-				std::string serr;
-				if (!unpack_status_spec<Adapter>(k, elem, sp, serr, false)) {
-					err = "art " + a.id + ": " + serr;
-					ok = false;
-					return false;
-				}
-				a.statuses.push_back(sp);
-				return true;
-			});
-			if (!ok) {
+	Val sts;
+	if (detail::try_get_field<Adapter>(ad, "statuses", sts) && Adapter::is_array(sts)) {
+		bool ok = true;
+		Adapter::for_each_elem(sts, [&](const Val &elem) -> bool {
+			StatusSpec sp;
+			std::string serr;
+			if (!unpack_status_spec<Adapter>(k, elem, sp, serr, false)) {
+				err = "art " + a.id + ": " + serr;
+				ok = false;
 				return false;
 			}
+			a.statuses.push_back(sp);
+			return true;
+		});
+		if (!ok) {
+			return false;
 		}
 	}
 	rebuild_art_ctx(a);
@@ -3834,8 +3867,8 @@ inline bool unpack_profile(const Constants &k, const typename Adapter::Val &d, P
 	}
 
 	// Effects (Slice 2)
-	if (Adapter::has(d, "effects") && Adapter::is_array(Adapter::get(d, "effects"))) {
-		Val effs = Adapter::get(d, "effects");
+	Val effs;
+	if (detail::try_get_field<Adapter>(d, "effects", effs) && Adapter::is_array(effs)) {
 		std::unordered_map<std::string, uint32_t> eid_to_idx;
 		bool ok = true;
 		Adapter::for_each_elem(effs, [&](const Val &ed) -> bool {
@@ -3844,13 +3877,14 @@ inline bool unpack_profile(const Constants &k, const typename Adapter::Val &d, P
 				ok = false;
 				return false;
 			}
-			if (!Adapter::has(ed, "id") || !Adapter::has(ed, "on")) {
+			Val eid_v, on_v;
+			if (!detail::try_get_field<Adapter>(ed, "id", eid_v) || !detail::try_get_field<Adapter>(ed, "on", on_v)) {
 				err = "effect missing id or on";
 				ok = false;
 				return false;
 			}
 			EffectDef e;
-			e.id = Adapter::as_string(Adapter::get(ed, "id"));
+			e.id = Adapter::as_string(eid_v);
 			if (e.id.empty()) {
 				err = "effect has empty id";
 				ok = false;
@@ -3866,24 +3900,25 @@ inline bool unpack_profile(const Constants &k, const typename Adapter::Val &d, P
 				e.eff_state_idx = eid_it->second;
 			}
 
-			std::string on_s = Adapter::as_string(Adapter::get(ed, "on"));
+			std::string on_s = Adapter::as_string(on_v);
 			if (!parse_event_id(on_s, e.on)) {
 				err = "effect " + e.id + ": unknown or unported event: " + on_s;
 				ok = false;
 				return false;
 			}
 
-			if (Adapter::has(ed, "filter") && Adapter::is_dict(Adapter::get(ed, "filter"))) {
+			Val filt_v;
+			if (detail::try_get_field<Adapter>(ed, "filter", filt_v) && Adapter::is_dict(filt_v)) {
 				std::string ferr;
-				if (!unpack_filter<Adapter>(k, Adapter::get(ed, "filter"), e.filter, ferr)) {
+				if (!unpack_filter<Adapter>(k, filt_v, e.filter, ferr)) {
 					err = "effect " + e.id + ": " + ferr;
 					ok = false;
 					return false;
 				}
 			}
 
-			if (Adapter::has(ed, "conds") && Adapter::is_array(Adapter::get(ed, "conds"))) {
-				Val cs = Adapter::get(ed, "conds");
+			Val cs;
+			if (detail::try_get_field<Adapter>(ed, "conds", cs) && Adapter::is_array(cs)) {
 				Adapter::for_each_elem(cs, [&](const Val &cv) -> bool {
 					if (!Adapter::is_dict(cv)) {
 						err = "effect " + e.id + ": cond must be a Dictionary";
@@ -3905,18 +3940,26 @@ inline bool unpack_profile(const Constants &k, const typename Adapter::Val &d, P
 				}
 			}
 
-			bool has_sc = detail::has_non_nil<Adapter>(ed, "has_scale")
-					? Adapter::as_bool(Adapter::get(ed, "has_scale"))
-					: (Adapter::has(ed, "scale") && Adapter::is_dict(Adapter::get(ed, "scale"))
-							&& !detail::dict_is_empty<Adapter>(Adapter::get(ed, "scale")));
+			Val hs_v, sc_v;
+			bool has_sc = false;
+			bool got_sc = false;
+			if (detail::try_get_non_nil<Adapter>(ed, "has_scale", hs_v)) {
+				has_sc = Adapter::as_bool(hs_v);
+			} else {
+				got_sc = detail::try_get_field<Adapter>(ed, "scale", sc_v);
+				has_sc = got_sc && Adapter::is_dict(sc_v) && !detail::dict_is_empty<Adapter>(sc_v);
+			}
 			if (has_sc) {
-				if (!Adapter::has(ed, "scale") || !Adapter::is_dict(Adapter::get(ed, "scale"))) {
+				if (!got_sc) {
+					got_sc = detail::try_get_field<Adapter>(ed, "scale", sc_v);
+				}
+				if (!got_sc || !Adapter::is_dict(sc_v)) {
 					err = "effect " + e.id + ": has_scale set without scale Dictionary";
 					ok = false;
 					return false;
 				}
 				std::string serr;
-				if (!unpack_scale<Adapter>(k, counter_index, Adapter::get(ed, "scale"), e.scale, serr)) {
+				if (!unpack_scale<Adapter>(k, counter_index, sc_v, e.scale, serr)) {
 					err = "effect " + e.id + ": " + serr;
 					ok = false;
 					return false;
@@ -3941,8 +3984,8 @@ inline bool unpack_profile(const Constants &k, const typename Adapter::Val &d, P
 				e.held_cap = r.num_or(ed, "held_cap", -1.0);
 			}
 
-			if (Adapter::has(ed, "actions") && Adapter::is_array(Adapter::get(ed, "actions"))) {
-				Val acts = Adapter::get(ed, "actions");
+			Val acts;
+			if (detail::try_get_field<Adapter>(ed, "actions", acts) && Adapter::is_array(acts)) {
 				Adapter::for_each_elem(acts, [&](const Val &av) -> bool {
 					if (!Adapter::is_dict(av)) {
 						err = "effect " + e.id + ": action must be a Dictionary";

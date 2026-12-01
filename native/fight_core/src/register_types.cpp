@@ -1,3 +1,4 @@
+#include "dao_do_allocator.h"
 #include "fight_core.h"
 
 #ifdef DEBUG_ENABLED
@@ -14,16 +15,25 @@ static void initialize_fight_core(ModuleInitializationLevel p_level) {
 	if (p_level != MODULE_INITIALIZATION_LEVEL_SCENE) {
 		return;
 	}
+	fc_bridge::init_godot_key_cache();
 	GDREGISTER_CLASS(NativeConstants);
 	GDREGISTER_CLASS(NativeProfile);
+	GDREGISTER_CLASS(NativeLibrary);
+	GDREGISTER_CLASS(NativeLadder);
+	GDREGISTER_CLASS(NativeBatchCancel);
 	GDREGISTER_CLASS(FightCore);
+	GDREGISTER_CLASS(NativeDaoDoGraph);
+	GDREGISTER_CLASS(NativeDaoDoConfig);
+	GDREGISTER_CLASS(DaoDoAllocator);
 #ifdef DEBUG_ENABLED
 	GDREGISTER_CLASS(FightProbe);
 #endif
 }
 
 static void uninitialize_fight_core(ModuleInitializationLevel p_level) {
-	(void)p_level;
+	if (p_level == MODULE_INITIALIZATION_LEVEL_SCENE) {
+		fc_bridge::clear_godot_key_cache();
+	}
 }
 
 extern "C" {

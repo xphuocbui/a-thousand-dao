@@ -15,6 +15,7 @@ extends RefCounted
 ## [/codeblock]
 
 const _ItemSets = preload("res://src/gameplay/items/item_sets.gd")
+const _MarketAppraisal = preload("res://src/gameplay/economy/market_appraisal.gd")
 const _NativeDaoDoAllocator = preload("res://src/gameplay/dao_do/native_dao_do_allocator.gd")
 var _gd: GameData
 var _tree: DaoDoTree
@@ -1456,6 +1457,8 @@ func on_breakthrough(
 	# (7) Selective in-place write-back preserving float linh_thach & foreign metadata.
 	_write_build_fields(rec, c, update_power, extra_fields)
 	_db.put("people", rec)
+	if c.realm_index >= 2 and str(rec.get("natal_item_id", "")) != "":
+		sync_natal_pause(_db, _gd, _tree, person_id, now_season)
 	return {
 		"ok": true,
 		"delta_points": delta_pts,
@@ -1465,6 +1468,61 @@ func on_breakthrough(
 		"baseline_tech_upgraded": bool(refresh_res.tech_upgraded),
 		"baseline_artifact_rolled": bool(refresh_res.artifact_rolled),
 	}
+
+
+# --- Unified Post-Worldgen NPC Equip / Surplus-Swap Contract (npc-builds.md Rule 10, AC-NB-19) -----------------------
+
+func _is_artifact_unique(it: Dictionary) -> bool:
+	if bool(it.get("unique", false)):
+		return true
+	var named_id: String = str(it.get("named", ""))
+	return named_id != "" and _items.is_unique(named_id)
+
+
+func _worn_set_piece_counts(c: Character) -> Dictionary:
+	# set_id -> {named_id: count}
+	var out: Dictionary = {}
+	for raw_eid in c.equipped:
+		var it: Dictionary = _db.get_record("items", str(raw_eid))
+		var named: String = str(it.get("named", ""))
+		if named == "":
+			continue
+		var sid: String = _ItemSets.set_of(_gd, named)
+		if sid == "":
+			continue
+		if not out.has(sid):
+			out[sid] = {}
+		var smap: Dictionary = out[sid] as Dictionary
+		smap[named] = int(smap.get(named, 0)) + 1
+	return out
+
+
+func _is_set_completing_piece(c: Character, item_id: String, min_pieces: int, set_counts: Dictionary) -> bool:
+	var it: Dictionary = _db.get_record("items", item_id)
+	var named: String = str(it.get("named", ""))
+	if named == "":
+		return false
+	var sid: String = _ItemSets.set_of(_gd, named)
+	if sid == "" or not set_counts.has(sid):
+		return false
+	var smap: Dictionary = set_counts[sid] as Dictionary
+	var copies: int = int(smap.get(named, 0))
+	if copies <= 0 or copies > 1:
+		return false   # duplicate copy worn: removing one keeps distinct piece count unchanged
+	var cur_n: int = smap.size()
+	var after_n: int = cur_n - 1
+	if cur_n >= min_pieces and after_n < min_pieces:
+		return true
+	var sdef: Dictionary = _ItemSets.set_def(_gd, sid)
+	var total_pieces: int = Array(sdef.get("pieces", [])).size()
+	if total_pieces >= min_pieces and cur_n >= total_pieces and after_n < total_pieces:
+		return true
+	for raw_b in Array(sdef.get("bonuses", [])):
+		if raw_b is Dictionary:
+			var req_p: int = int((raw_b as Dictionary).get("pieces", min_pieces))
+			if req_p >= min_pieces and cur_n >= req_p and after_n < req_p:
+				return true
+	return false
 
 
 func _worn_set_members(c: Character) -> Dictionary:
@@ -1504,17 +1562,7 @@ func _set_priority_for_candidate(named_id: String, worn_sets: Dictionary, min_pi
 
 
 func _is_active_set_piece(c: Character, item_id: String, min_pieces: int) -> bool:
-	var it: Dictionary = _db.get_record("items", item_id)
-	var named: String = str(it.get("named", ""))
-	if named == "":
-		return false
-	var sid: String = _ItemSets.set_of(_gd, named)
-	if sid == "":
-		return false
-	var worn_sets: Dictionary = _worn_set_members(c)
-	if not worn_sets.has(sid):
-		return false
-	return (worn_sets[sid] as Dictionary).size() >= min_pieces
+	return _is_set_completing_piece(c, item_id, min_pieces, _worn_set_piece_counts(c))
 
 
 func _is_item_npc_forbidden(it: Dictionary) -> bool:
@@ -1528,58 +1576,253 @@ func _is_item_npc_forbidden(it: Dictionary) -> bool:
 	return false
 
 
-func _try_displace_for_equip(c: Character, incoming: Dictionary, max_victim_tier: int = 999) -> String:
+func _try_displace_for_equip(
+	c: Character,
+	incoming: Dictionary,
+	max_victim_tier: int = 999,
+	allow_protected_upgrade: bool = true,
+	allow_worldgen_unique_natal: bool = false
+) -> Dictionary:
 	var min_pieces: int = int(_gd.file("items_sets").get("constants", {}).get("set_bonus_min_pieces", 2))
-	var candidates: Array = []
+	var set_counts: Dictionary = _worn_set_piece_counts(c)
+	var inc_tier: int = int(incoming.get("tier", 0))
+	var inc_unique: bool = _is_artifact_unique(incoming)
+	var pass1_unprotected: Array = []
+	var pass2_protected: Array = []
+	var pass3_worldgen_natal: Array = []
 	for raw_eid in c.equipped:
 		var eid: String = str(raw_eid)
-		if eid == "" or eid == c.natal_item_id:
+		if eid == "":
 			continue
 		var erec: Dictionary = _db.get_record("items", eid)
 		if erec.is_empty():
 			continue
-		if bool(erec.get("unique", false)):
+		var vtier: int = int(erec.get("tier", 0))
+		if vtier > max_victim_tier:
 			continue
-		if int(erec.get("tier", 0)) > max_victim_tier:
+		var is_natal: bool = (c.natal_item_id != "" and eid == c.natal_item_id)
+		var is_uniq: bool = _is_artifact_unique(erec)
+		var is_set_comp: bool = _is_set_completing_piece(c, eid, min_pieces, set_counts)
+		var v_app: int = _MarketAppraisal.v_appraised(_gd, erec)
+		var entry := {"id": eid, "v_appraised": v_app}
+		if is_natal:
+			# Never auto-break an active Natal bond for a non-unique rolled piece (Rule 10, AC-NB-19).
+			# Only worldgen _step_named_items placing a unique onto a 0-free-slot CF+ NPC with a non-unique Natal
+			# piece may swap and immediately re-select Natal onto the unique piece preserving initial tenure.
+			if allow_worldgen_unique_natal and inc_unique and not is_uniq:
+				pass3_worldgen_natal.append(entry)
 			continue
-		var enamed: String = str(erec.get("named", ""))
-		var eset: String = _ItemSets.set_of(_gd, enamed)
-		if eset != "" and _is_active_set_piece(c, eid, min_pieces):
-			continue
-		# Prefer displacing non-set pieces strictly before any lone inactive set piece.
-		var set_rank: int = 1 if eset != "" else 0
-		candidates.append({
-			"id": eid,
-			"set_rank": set_rank,
-			"value": _items.value_of(erec),
-		})
-	if candidates.is_empty():
-		return ""
-	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		if int(a.set_rank) != int(b.set_rank):
-			return int(a.set_rank) < int(b.set_rank)
-		if int(a.value) != int(b.value):
-			return int(a.value) < int(b.value)
-		return str(a.id) < str(b.id))
+		if not is_uniq and not is_set_comp:
+			pass1_unprotected.append(entry)
+		elif allow_protected_upgrade and (inc_tier > vtier or inc_unique):
+			pass2_protected.append(entry)
+
+	var sort_v := func(a: Dictionary, b: Dictionary) -> bool:
+		if int(a.v_appraised) != int(b.v_appraised):
+			return int(a.v_appraised) < int(b.v_appraised)
+		return str(a.id) < str(b.id)
+	pass1_unprotected.sort_custom(sort_v)
+	pass2_protected.sort_custom(sort_v)
+	pass3_worldgen_natal.sort_custom(sort_v)
+
 	var orig_eq: Array = c.equipped.duplicate()
 	var orig_slots: Dictionary = c.equip_slots.duplicate()
-	var base_sheet := StatSheet.build(c, _gd, _db, _tree)
-	var base_unslotted: int = Array(EquipSlots.assign(c, _gd, _db, base_sheet).unslotted).size()
-	for cand in candidates:
-		var vid: String = str(cand.id)
-		c.equipped.erase(vid)
-		c.equip_slots.erase(vid)
-		var test_sheet := StatSheet.build(c, _gd, _db, _tree)
-		var new_unslotted: int = Array(EquipSlots.assign(c, _gd, _db, test_sheet).unslotted).size()
-		var slot: String = EquipSlots.slot_for(c, _gd, _db, test_sheet, incoming, "", true)
-		if slot != "" and new_unslotted <= base_unslotted:
-			var inc_id: String = str(incoming.id)
-			c.equipped.append(inc_id)
-			c.equip_slots[inc_id] = slot
-			return vid
-		c.equipped = orig_eq.duplicate()
-		c.equip_slots = orig_slots.duplicate()
-	return ""
+	var inc_id: String = str(incoming.get("id", ""))
+	for tier_list in [pass1_unprotected, pass2_protected, pass3_worldgen_natal]:
+		for cand in tier_list:
+			var vid: String = str(cand.id)
+			c.equipped.erase(vid)
+			c.equip_slots.erase(vid)
+			var test_sheet := StatSheet.build(c, _gd, _db, _tree)
+			var slot: String = EquipSlots.slot_for(c, _gd, _db, test_sheet, incoming, "", true)
+			if slot != "":
+				c.equipped.append(inc_id)
+				c.equip_slots[inc_id] = slot
+				return {"ok": true, "displaced_id": vid, "slot": slot}
+			c.equipped = orig_eq.duplicate()
+			c.equip_slots = orig_slots.duplicate()
+	return {"ok": false, "displaced_id": "", "slot": ""}
+
+
+func _try_equip_item_on_char(c: Character, item: Dictionary, eval_ctx: Dictionary, sheet_hint: StatSheet = null) -> Dictionary:
+	var item_id: String = str(item.get("id", ""))
+	if item_id == "":
+		return {"equipped": false, "reason": "invalid_item", "slot": "", "displaced_id": ""}
+	if c.equipped.has(item_id):
+		return {"equipped": true, "reason": "already_equipped", "slot": str(c.equip_slots.get(item_id, "")), "displaced_id": ""}
+	var sheet: StatSheet = sheet_hint if sheet_hint != null else StatSheet.build(c, _gd, _db, _tree)
+	var wanted_slot: String = str(eval_ctx.get("target_slot", ""))
+	var slot: String = EquipSlots.slot_for(c, _gd, _db, sheet, item, wanted_slot, true)
+	if slot == "" and wanted_slot != "":
+		slot = EquipSlots.slot_for(c, _gd, _db, sheet, item, "", true)
+	if slot != "":
+		c.equipped.append(item_id)
+		c.equip_slots[item_id] = slot
+		return {"equipped": true, "reason": "", "slot": slot, "displaced_id": ""}
+	var max_vtier: int = int(eval_ctx.get("max_victim_tier", 999))
+	var allow_prot: bool = bool(eval_ctx.get("allow_protected_upgrade", true))
+	var reselect_nat: bool = bool(eval_ctx.get("reselect_natal", false)) or str(eval_ctx.get("source", "")) == "named_items"
+	var disp: Dictionary = _try_displace_for_equip(c, item, max_vtier, allow_prot, reselect_nat)
+	if bool(disp.get("ok", false)):
+		return {
+			"equipped": true,
+			"reason": "",
+			"slot": str(disp.slot),
+			"displaced_id": str(disp.displaced_id),
+		}
+	return {"equipped": false, "reason": "no_compatible_slot", "slot": "", "displaced_id": ""}
+
+
+## Unified post-worldgen NPC equip / surplus-swap contract (npc-builds.md Rule 10, AC-NB-19).
+## Centralizes equipping across `WorldBuilder._step_named_items._equip_held`, `on_breakthrough`,
+## Market `#20` Barter/Auction wins, inheritance, and Event Engine loot:
+## 1. Refuses `shelf_protected: true` Rule 18 par manuals (`#20` Rule 5) and `npc: false` items.
+## 2. For Market acquisitions (or whenever `g_eval` / `fit_raw` are supplied in [param eval_ctx]),
+##    equips iff `g_eval > 0.0 and fit_raw >= 0.0`; otherwise leaves the item unequipped in surplus.
+## 3. Places into a free Rule-11 slot via `EquipSlots.slot_for(..., true)` (honoring `single_artifact`);
+##    if full, displaces the lowest-`V_appraised` compatible non-Natal, non-unique, non-set-completing
+##    artifact to unequipped surplus; displaces a non-Natal protected piece only when incoming has
+##    strictly higher `tier` or `unique == true`, and NEVER auto-breaks an active Natal bond for a
+##    non-unique rolled piece.
+## 4. When called from `WorldBuilder._step_named_items` (`source == "named_items"` or `reselect_natal: true`)
+##    on a Core Formation+ recipient, immediately re-runs Rule 7 Natal target selection (preserving initial
+##    `natal_base_seasons` and `natal_anchor_season`) so worldgen `unique` pieces take Priority 1.
+## 5. Writes selectively in-place (preserving float `linh_thach` and foreign fields) and invokes
+##    `BuildGenerator.sync_natal_pause(_db, _gd, _tree, pid, now_season)` whenever a CF+ NPC with
+##    `natal_item_id != ""` equips or swaps an artifact.
+## Returns `{ok, equipped, reason, slot, displaced_id, natal_reselected, natal_pause_synced}`.
+func try_equip_acquired(pid: String, item_id: String, eval_ctx: Dictionary = {}) -> Dictionary:
+	var fail := func(rsn: String) -> Dictionary:
+		return {
+			"ok": false,
+			"equipped": false,
+			"reason": rsn,
+			"slot": "",
+			"displaced_id": "",
+			"natal_reselected": false,
+			"natal_pause_synced": false,
+		}
+	if _db == null or _gd == null or pid == "" or item_id == "":
+		return fail.call("invalid_args")
+	var rec: Dictionary = _db.get_record("people", pid)
+	if rec.is_empty() or not bool(rec.get("alive", false)) \
+			or bool(rec.get("is_player", false)) or bool(rec.get("is_beast", false)):
+		return fail.call("invalid_npc")
+	var item: Dictionary = _db.get_record("items", item_id)
+	if item.is_empty() or (item.has("destroyed_year") and item.get("destroyed_year", null) != null):
+		return fail.call("missing_item")
+	if Market.is_npc_trade_banned(item):
+		return fail.call("shelf_protected")
+	if str(item.get("owner_id", "")) != pid:
+		return fail.call("not_owned")
+	if str(item.get("kind", "")) != "artifact":
+		return {
+			"ok": true, "equipped": false, "reason": "not_artifact",
+			"slot": "", "displaced_id": "", "natal_reselected": false, "natal_pause_synced": false,
+		}
+	if bool(item.get("reserved", false)) or bool(item.get("consigned", false)) or str(item.get("auction_id", "")) != "":
+		return fail.call("item_locked")
+	if int(item.get("tier", 0)) > int(rec.get("realm_index", 0)):
+		return {
+			"ok": true, "equipped": false, "reason": "realm_too_high",
+			"slot": "", "displaced_id": "", "natal_reselected": false, "natal_pause_synced": false,
+		}
+	if _is_item_npc_forbidden(item):
+		return fail.call("npc_forbidden")
+
+	# Rule 10 (1): Market #20 Rule 11 gate (strictly g_eval > 0.0 and fit_raw >= 0.0).
+	var src: String = str(eval_ctx.get("source", ""))
+	var is_market: bool = src in ["market", "barter", "auction"]
+	if is_market or eval_ctx.has("g_eval") or eval_ctx.has("fit_raw"):
+		if is_market:
+			var g_ev: float = float(eval_ctx.get("g_eval", 0.0))
+			var f_raw: float = float(eval_ctx.get("fit_raw", -1.0))
+			if g_ev <= 0.0 or f_raw < 0.0:
+				return {
+					"ok": true, "equipped": false, "reason": "market_gate_failed",
+					"slot": "", "displaced_id": "", "natal_reselected": false, "natal_pause_synced": false,
+				}
+		else:
+			if eval_ctx.has("g_eval") and float(eval_ctx.get("g_eval", 0.0)) <= 0.0:
+				return {
+					"ok": true, "equipped": false, "reason": "market_gate_failed",
+					"slot": "", "displaced_id": "", "natal_reselected": false, "natal_pause_synced": false,
+				}
+			if eval_ctx.has("fit_raw") and float(eval_ctx.get("fit_raw", -1.0)) < 0.0:
+				return {
+					"ok": true, "equipped": false, "reason": "market_gate_failed",
+					"slot": "", "displaced_id": "", "natal_reselected": false, "natal_pause_synced": false,
+				}
+
+	_db.sync_purse(pid)
+	var c := Character.from_dict(rec)
+	var now_season: int = int(eval_ctx.get("now_season", Ties.now(_db)))
+	var eq_res: Dictionary = _try_equip_item_on_char(c, item, eval_ctx)
+	if not bool(eq_res.get("equipped", false)):
+		return {
+			"ok": true,
+			"equipped": false,
+			"reason": str(eq_res.get("reason", "no_compatible_slot")),
+			"slot": "",
+			"displaced_id": "",
+			"natal_reselected": false,
+			"natal_pause_synced": false,
+		}
+
+	var natal_reselected: bool = false
+	var natal_changed: bool = false
+	var want_reselect: bool = bool(eval_ctx.get("reselect_natal", false)) or src == "named_items"
+	if want_reselect and c.realm_index >= 2:
+		var had_natal: bool = c.natal_item_id != ""
+		var prev_id: String = c.natal_item_id
+		var prev_base: int = c.natal_base_seasons
+		var prev_anchor: int = c.natal_anchor_season
+		var prev_paused: bool = c.natal_paused
+		var new_target: String = pick_natal_target(c, _gd, _db, _tree)
+		if new_target != "":
+			if had_natal:
+				if new_target != prev_id:
+					c.natal_item_id = new_target
+					c.natal_base_seasons = prev_base
+					c.natal_anchor_season = prev_anchor
+					c.natal_paused = prev_paused
+					natal_reselected = true
+					natal_changed = true
+			else:
+				attune_npc_natal(c, _gd, _db, _tree, now_season, false)
+				natal_reselected = c.natal_item_id != ""
+				natal_changed = natal_reselected
+
+	# Selective in-place write-back preserving float linh_thach and every foreign metadata key.
+	rec["equipped"] = c.equipped.duplicate()
+	rec["equip_slots"] = c.equip_slots.duplicate()
+	if natal_changed:
+		rec["natal_item_id"] = c.natal_item_id
+		rec["natal_base_seasons"] = maxi(0, c.natal_base_seasons)
+		rec["natal_anchor_season"] = c.natal_anchor_season
+		rec["natal_paused"] = c.natal_paused
+	_db.put("people", rec)
+
+	var natal_pause_synced: bool = false
+	if c.realm_index >= 2 and str(rec.get("natal_item_id", "")) != "":
+		natal_pause_synced = sync_natal_pause(_db, _gd, _tree, pid, now_season)
+
+	# Story 005 hook: refresh c.diagram placement via art_tags_of() here when crafting_diagrams.json:npc_use == true.
+
+	if bool(eval_ctx.get("update_power", true)):
+		refresh_power(pid)
+	else:
+		_db_power_cache(_db).erase(pid)
+
+	return {
+		"ok": true,
+		"equipped": true,
+		"reason": str(eq_res.get("reason", "")),
+		"slot": str(eq_res.get("slot", "")),
+		"displaced_id": str(eq_res.get("displaced_id", "")),
+		"natal_reselected": natal_reselected,
+		"natal_pause_synced": natal_pause_synced,
+	}
 
 
 func _equip_held_gear_on_breakthrough(c: Character) -> Dictionary:
@@ -1602,7 +1845,7 @@ func _equip_held_gear_on_breakthrough(c: Character) -> Dictionary:
 			continue
 		if bool(it.get("reserved", false)) or bool(it.get("consigned", false)) or str(it.get("auction_id", "")) != "":
 			continue
-		if _is_item_npc_forbidden(it):
+		if Market.is_npc_trade_banned(it) or _is_item_npc_forbidden(it):
 			continue
 		var named: String = str(it.get("named", ""))
 		cands.append({
@@ -1641,8 +1884,8 @@ func _equip_held_gear_on_breakthrough(c: Character) -> Dictionary:
 			c.equip_slots[iid] = slot
 			did_equip = true
 		elif int(entry.set_prio) >= 1:
-			var displaced: String = _try_displace_for_equip(c, it)
-			if displaced != "":
+			var disp: Dictionary = _try_displace_for_equip(c, it)
+			if bool(disp.get("ok", false)):
 				did_equip = true
 		if did_equip:
 			equipped_ids.append(iid)
@@ -1806,12 +2049,11 @@ func _baseline_refresh_on_breakthrough(c: Character, bt_rng: RandomNumberGenerat
 		var art: Dictionary = _items.artifact(bt_rng, c.realm_index, grade, elem, base_id)
 		art["owner_id"] = c.id
 		var aid: String = _db.add("items", art)
+		var art_rec: Dictionary = _db.get_record("items", aid)
 		artifact_rolled = true
 		var cur_sheet: StatSheet = sheet if sheet != null else StatSheet.build(c, _gd, _db, _tree)
-		var slot: String = EquipSlots.slot_for(c, _gd, _db, cur_sheet, art, "", true)
-		if slot != "":
-			c.equipped.append(aid)
-			c.equip_slots[aid] = slot
-		else:
-			_try_displace_for_equip(c, art, c.realm_index - 1)
+		_try_equip_item_on_char(c, art_rec, {
+			"source": "breakthrough",
+			"max_victim_tier": c.realm_index - 1,
+		}, cur_sheet)
 	return {"tech_upgraded": tech_upgraded, "artifact_rolled": artifact_rolled}

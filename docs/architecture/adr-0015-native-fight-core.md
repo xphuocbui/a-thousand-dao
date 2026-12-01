@@ -1,13 +1,13 @@
 # ADR-0015: The Native Fight Core (C++ GDExtension)
 
 ## Status
-Accepted (approved by user 2026-12-01; spike verdict **GO**, `prototypes/native-fight-spike/RESULTS.md`; **Amended 2026-12-01 — Single-Engine Collapse: Stages 1 & 2 Complete**)
+Accepted (approved by user 2026-12-01; spike verdict **GO**, `prototypes/native-fight-spike/RESULTS.md`; **Amended 2026-12-01 — Single-Engine Collapse: Stages 1 & 2 Complete; Tier 1 Native Batching, Đạo Đồ Allocator & Direct Build Compiler Complete**)
 
 ## Date
 2026-12-01
 
 ## Last Verified
-2026-12-01 (amended after full C++17 port `f21e384d`, OQ3 budgets `61821534`, and Single-Engine Collapse Stages 1 & 2: `native/fight_core/src/` is now the sole combat engine shared by Godot GDExtension and Python `ctypes` C ABI via `native/fight_core/c_api/`, retiring both the GDScript `Fight` hot loop and `tools/design/combat_sim/engine.py`'s simulation loop; verified against Godot 4.7.1, godot-cpp `10.0.0-stable` `api_version=4.7`, MinGW g++ 16.2.0, SCons 4.11.1, 240/240 GdUnit4, 49/49 exact parity `<= 7.28e-12`, 113/113 `test_engine.py`, `parity_export.py --check --quick`, `export_combat_library.py --check`, and `fight.py --selftest`)
+2026-12-01 (amended after full C++17 port `f21e384d`, OQ3 budgets `61821534`, Single-Engine Collapse Stages 1 & 2, and Tier 1 Native C++ Optimizations + Balanced Test Runner: `native/fight_core/src/` now hosts scoped per-call `std::thread` batching (`rating_batch.hpp`, `NativeLadder`, `NativeBatchCancel`), native Đạo Đồ allocator (`DaoDoAllocator`, `NativeDaoDoGraph`, `NativeDaoDoConfig`), and direct build compilation (`NativeLibrary`, `FightCore.compile_build_file()`, `build_compiler.hpp`) with `"rating_workers": 0` default; verified against Godot 4.7.1, godot-cpp `10.0.0-stable` `api_version=4.7`, MinGW g++ 16.2.0, SCons 4.11.1, all 3 Windows DLLs at 0 MinGW runtime DLL imports, `test_engine.py`, `parity_export.py --check --quick`, new parity/unit suites (`rating_native_batch_test.gd`, `dao_do_allocator_native_parity_test.gd`, `market_eval_delta_parity_test.gd`, `native_compile_parity_test.gd`), and 371-case `tools/run-tests-balanced.py` verification run with 0 Tier-1 failures)
 
 ## Decision Makers
 The user (2026-11-30: commission the C++ GDExtension port of the fight core for the ×10 goal, keeping the game's spirit
@@ -617,14 +617,81 @@ Supersedes the dual-implementation Python simulation loop in `tools/design/comba
   - The legacy rollback path (`combat/fight_backend = gdscript`) is retired; reverting a combat rule change uses git
     history and the committed golden regression suite.
 
+## 2026-12-01 Amendment (Tier 1 Native C++ Optimizations & Balanced Test Runner)
+
+Building on the single C++17 `fight_core` GDExtension, Tier 1 removes the remaining per-fight Godot boundary crossings,
+subprocess spawn overhead, GDScript Đạo Đồ heap allocation cost, and GDScript build-compilation overhead while keeping
+the single-DLL footprint (`0` extra DLLs or CI build jobs) and GDScript fallback/oracle safety:
+
+1. **Item 1 — Native `std::thread` Batching & `NativeLadder`:**
+   - **New native classes & methods (`native/fight_core/src/rating_batch.hpp`, `fight_engine.hpp` `Side::reset()`, `fight_core.{h,cpp}`):**
+     - Registered `NativeLadder` (scales 5 `k=0` typical profiles across `[-256..+256]` in `< 1 ms`, skipping
+       `RatingLadder.prebuild(0..4)` completely when loaded) and `NativeBatchCancel` (cooperative atomic cancellation).
+     - Bound `pack_ladder`, `scale_profile_rung`, `run_pairs_batch`, `run_panels_batch` (panel-level work-stealing plus
+       lockstep probe-fight parallelization `ScopedProbeTeam` for small/single panels), `run_mirrors_batch`, and
+       `stable_hash_probe`.
+   - **Threading & ABI discipline:** Worker threads use scoped per-call `std::thread` execution with **zero**
+     global/static thread pools (avoiding Windows `DllMain` loader deadlock), **zero** Godot `Variant` or `Object`
+     touches on worker threads, and **zero** MinGW runtime DLL imports on Windows. Linux builds link `-pthread` and
+     CI runs a multi-threaded `rating_batch.hpp` ASan+UBSan smoke test in `.github/workflows/tests.yml`.
+   - **Worker default flipped (`assets/data/combat_rating_workers.json`):** Flipped `"rating_workers"` default from `-1`
+     to `0` so in-process native `std::thread` batching is now primary across `season_batch.gd`, `rating_service.gd`,
+     `rating_worker.gd`, `market_eval.gd`, `market_auctions.gd`, and `export_cast_ratings.gd`. `RatingWorkerPool`
+     subprocesses remain opt-in when `rating_workers > 0`, with `TTD_RATING_WORKER=1` clamped to `threads=1`.
+   - **Measured speedups (headless Godot 4.7.1, 16-core Windows):**
+     - `SeasonBatch.run(true)`: `40,906`-fight full season in **`382.1 ms`** (`~107k fights/s`); `5,976` pair fights in
+       **`59.7 ms`** vs `9,694 ms` for `RatingWorkerPool(12)` (**162× faster**).
+     - `RatingService.run_panel()`: R4 cold **`78.95 ms -> 9.99 ms`** (**7.9×**), warm **`27.95 ms -> 6.68 ms`**
+       (**4.2×**).
+     - `export_cast_ratings.gd`: full `1,769`-entry recompute in **`~2.0 s`** compile+panels (`11.47 s` incl. worldgen).
+
+2. **Item 2 — Native Đạo Đồ Tree Allocator (`DaoDoAllocator`):**
+   - **Same-DLL registration (`native/fight_core/src/dao_do_allocator.{h,cpp}`):** Registered `NativeDaoDoGraph`,
+     `NativeDaoDoConfig`, and `DaoDoAllocator` inside `fight_core` (`0` extra DLLs or CI jobs), wired through an
+     ADR-0015 Decision 7 `ClassDB`-only GDScript adapter (`src/gameplay/dao_do/native_dao_do_allocator.gd`) with the
+     GDScript allocator retained as fallback/oracle (`BuildGenerator.force_gdscript_allocator` in
+     `src/gameplay/build/build_generator.gd`).
+   - **Exact parity:** Reuses `fc::Pcg32` (`rng.get_state()` / `set_state()` handoff), exact FIFO `(score DESC, seq ASC)`
+     binary max-heap, and exact `LinhCan` `recompute_derived` math.
+   - **Measured speedups:** `566` pts (`r=4` median) **`7.045 ms -> 0.091 ms`** (**77.4×**, p95 `0.13 ms` vs `50 ms`
+     `TR-meridian-001` budget); `1,000` realistic worldgen NPCs (`47,091` nodes) **`619.66 ms -> 20.82 ms`** (**29.8×**,
+     bit-identical final `rng.state` `8870137763172998528`).
+
+3. **Item 3 — `NativeLibrary` + `FightCore.compile_build_file()` + GDScript/MarketEval Hot Path:**
+   - **Direct C++ build compilation (`native/fight_core/src/{build_compiler.hpp,pack_common.hpp,fight_core.{h,cpp}}`):**
+     Registered `NativeLibrary` (`pack_library` pre-compiles `combat_library.json`, `combat_effects.json`,
+     `items_sets.json` once per `GameData`; `compile_build_file` compiles compact `build_file` + `diagram` directly into
+     `NativeProfile`), optimized `pack_common.hpp` with hash-table keyword lookups (remaining 100% Godot-free for
+     Python `c_api`), and optimized `GodotValAdapter` with an interned key cache and single-lookup `try_get`.
+   - **GDScript & `MarketEval` optimizations (`combat_constants.gd`, `stat_sheet.gd`, `fighter_compiler.gd`,
+     `build_file_compiler.gd`, `effect_compiler.gd`, `rating_ladder.gd`, `market_eval.gd`, `market_auctions.gd`,
+     `rating_service.gd`):** Added `CombatConstants` weak cache, `StatSheet.build_combat()`, single `controlled()` /
+     `artifact_numbers()`, scoped-line aggregation, shallow-clone `RatingLadder`, `FighterCompiler.build_swap_baseline()`
+     + `character_build_file_with_item_swap()` + Clone A reuse in `MarketEval`/`MarketAuctions`, and wired all 5 hot
+     callers directly to `FightBackend.compile_build_file()`.
+   - **Measured speedups:** `compile_build_file()` R0–R4 avg **`0.049 ms`** (**31.4×** vs Phase 1 GDScript, **~90×** at
+     R3 vs pre-Tier-1 `6.24 ms`); `RatingService.plan_season()` S1 cold **`9,899 ms -> 3,008 ms`** (**3.29×**), S2 warm
+     **`1,320 ms -> 454 ms`** (**2.91×**); `MarketEval.eval_mirror_duels()` R3 × 5 items **`93.5 ms -> 9.34 ms`**
+     (**10.0×**); `MarketAuctions.precompute_late_lot_mirrors()` (8 finalists / 48 duels) **`144.5 ms -> 22.86 ms`**
+     (**6.32×**); `RatingLadder.prebuild(0..4)` **`501.3 ms -> 33.5 ms`** (**15.0×**, skipped completely when
+     `NativeLadder` is loaded).
+
+4. **Balanced GdUnit4 Runner & Tier 1 Verification:**
+   - Added boot-aware LPT bin-packing runner (`tools/run-tests-balanced.{py,sh}`, `.agents/rules/test-runner.md`,
+     `.claude/rules/test-runner.md`, enforced by `.agents/hooks/guard_shell.py` [`36/36` hook tests pass]);
+     `rating_session_test.gd` dropped from `428 s` to `24.3 s` (**17.6×**).
+   - All 3 Windows DLLs (`template_debug`, `template_release`, `fight_core_py.dll`) built cleanly with `0` MinGW runtime
+     DLL imports; Python `test_engine.py` & `parity_export.py --check --quick` PASS; new parity/unit suites
+     (`rating_native_batch_test.gd`, `dao_do_allocator_native_parity_test.gd`, `market_eval_delta_parity_test.gd`,
+     `native_compile_parity_test.gd`) all PASS; 371-case balanced verification run passed with `0` Tier-1 failures
+     (only expected sibling M2 `m2-nb-003` `cast_ratings.json` digest drift, regen owned by `m2-nb-006`).
+
 ## Related
 - `docs/architecture/adr-0001-combat-engine-in-godot.md` (the combat engine; amended 2026-12-01 for Alternative 1 reopening and Stage 1 + Stage 2 Single-Engine Collapse)
 - `docs/architecture/adr-0003-fight-based-power-ratings.md` (ratings, decisions 2, 3, 6, 13 and 13a, Fallback Hierarchy)
-- `docs/architecture/adr-0014-world-scale-and-simulation-budget.md` (world scale and simulation budget; fight batches are the offloaded heavy work)
+- `docs/architecture/adr-0004-dao-do-from-the-drawn-map.md` (Đạo Đồ v5 map and NPC allocation)
+- `docs/architecture/adr-0014-world-scale-and-simulation-budget.md` (world scale and simulation budget; fight batches and `TR-meridian-001` allocation)
 - `prototypes/native-fight-spike/RESULTS.md` (Effect-free spike GO measurements, 2026-12-01)
 - `production/drafts/godot-cpp-4.7-notes.md` (the godot-cpp, `.gdextension`, build and loading research)
 - `design/gdd/combat.md`, `design/gdd/power-rankings.md`, `design/gdd/effects.md`
-- `native/fight_core/src/`, `native/fight_core/c_api/`, `native/fight_core/build_py.sh`, `src/gameplay/combat/fight/`,
-  `tests/parity/combat_parity_test.gd`, `tests/parity/expected/`, `tests/unit/combat/`,
-  `tools/design/combat_sim/engine.py`, `tools/design/combat_sim/_native_pack.py`,
-  `tools/design/combat_sim/_native_bridge.py`
+- `native/fight_core/src/` (`rating_batch.hpp`, `dao_do_allocator.{h,cpp}`, `build_compiler.hpp`, `pack_common.hpp`, `fight_engine.hpp`, `fight_core.{h,cpp}`), `native/fight_core/c_api/`, `native/fight_core/build_py.sh`, `src/gameplay/combat/fight/`, `src/gameplay/dao_do/native_dao_do_allocator.gd`, `src/gameplay/build/build_generator.gd`, `assets/data/combat_rating_workers.json`, `tools/run-tests-balanced.{py,sh}`, `tests/parity/combat_parity_test.gd`, `tests/parity/expected/`, `tests/unit/combat/`, `tests/unit/ranking/rating_native_batch_test.gd`, `tests/unit/dao_do/dao_do_allocator_native_parity_test.gd`, `tests/unit/economy/market_eval_delta_parity_test.gd`, `tests/unit/combat/native_compile_parity_test.gd`, `tools/design/combat_sim/engine.py`, `tools/design/combat_sim/_native_pack.py`, `tools/design/combat_sim/_native_bridge.py`

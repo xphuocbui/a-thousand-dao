@@ -184,6 +184,8 @@ static func character_build_file(c: Character, gd: GameData, db: WorldDB, sheet:
 	if r != c.realm_index:
 		report.append("realm %d: the fight engine has realms 0-%d; compiled at %d" % [c.realm_index, typical.size() - 1, r])
 	var base: Dictionary = typical[r] as Dictionary
+	if c.is_beast:
+		return _beast_build_file(c, gd, db, base, r)
 	var control: Dictionary = sheet._cached_control as Dictionary \
 		if (sheet != null and sheet.has_valid_cached_control(c)) \
 		else CombatPower.controlled(c, gd, db, sheet)
@@ -397,6 +399,124 @@ static func character_build_file(c: Character, gd: GameData, db: WorldDB, sheet:
 	if not inline_effects.is_empty():
 		d["effects"] = inline_effects
 	return d
+
+
+## Author Ruling A1 Option A standalone Spirit Beast build file (`c.is_beast == true`; npc-builds.md Rule 11b,
+## Formula F8, AC-NB-20). Reads strictly canonical `tags` (NEVER `beast_tags`) and `creatures_linh_thu.json` v2,
+## splits `beast.power_mult` via `m_beast = sqrt(max(0.01, beast.power_mult))` across `stage_mult` and `n_body`
+## (net `1.1000x` solo scaling, never `1.21x`), emits 2 creature-native strike arts (`beast_quick`, `beast_heavy`)
+## plus inline family Effects A/B scaled by `1.0 * (injured_power_mult if injured_seasons > 0 else 1.0)`,
+## and uses strictly existing [constant BuildFileCompiler.KEYS] (`0` new keys) for GDScript/Python parity.
+static func _beast_build_file(c: Character, gd: GameData, db: WorldDB, base: Dictionary, r: int) -> Dictionary:
+	var rec: Dictionary = db.get_record("people", c.id) if (db != null and c.id != "") else {}
+	var btags: Array = Array(rec["tags"]).duplicate() if (rec.has("tags") and rec["tags"] is Array) else []
+	var cfg_b: Dictionary = gd.file("creatures_linh_thu") if (gd.registry != null and gd.registry.has_file("creatures_linh_thu")) else {}
+	var fid: String = str(rec.get("family_id", ""))
+	if fid == "" and not cfg_b.is_empty() and not btags.is_empty():
+		fid = BeastKeeper.infer_family(cfg_b, btags)
+	var fdef: Dictionary = cfg_b.get("beast_families", {}).get(fid, {}) if fid != "" else {}
+
+	var eval_rec: Dictionary = {
+		"family_id": fid,
+		"tags": btags,
+		"combat": rec.get("combat", {}) if rec.get("combat", null) is Dictionary else {},
+		"root": rec.get("root", {}) if rec.get("root", null) is Dictionary else {},
+		"linh_can": c.linh_can.to_dict(),
+	}
+	var primary_el: String = BeastKeeper.beast_primary_element(gd, eval_rec)
+	var ce: Dictionary = gd.file("combat_engine")
+	var cm: Dictionary = ce.get("CHARACTER_MODS", {})
+	var to_engine: Dictionary = cm.get("scope_element", {})
+	var elem_type: Dictionary = ce.get("ELEM_TYPE", {})
+	var el: String = str(to_engine.get(primary_el, primary_el))
+	if not CombatConstants.ELEMENT_SET.has(el):
+		el = ""
+	var art_el: String = "fire" if el == "light" else el
+	var dtype: String = ""
+	if el == "metal" or el == "earth":
+		dtype = "phys"
+	elif el != "" and elem_type.has(el):
+		dtype = str(elem_type[el])
+	elif not fdef.is_empty():
+		dtype = str(fdef.get("default_dtype", "phys"))
+	else:
+		dtype = "phys"
+	var art_kind: String = "phys" if dtype == "phys" else "elem"
+
+	var power_mult: float = float(gd.combat().get("beast", {}).get("power_mult", 1.1))
+	var m_beast: float = sqrt(maxf(0.01, power_mult))
+	var layers: Array = Array(base.layers).duplicate()
+	var stage_mult: float = Ladder.stage_mult(gd, c.stage) * m_beast
+	var n_body: float = float(base.n_body) * m_beast
+	var n_qi: float = float(base.n_qi)
+	var ward := {"ws_base": float((base.ward as Dictionary).get("ws_base", 0.0))}
+
+	var purity := {}
+	for pel in Array(c.linh_can.elements.keys()) + Array(c.linh_can.variants.keys()) + Array(c.linh_can.road.keys()):
+		if to_engine.has(str(pel)) and c.linh_can.purity(str(pel)) > 0.0:
+			purity[str(to_engine[str(pel)])] = c.linh_can.purity(str(pel))
+	if purity.is_empty() and rec.has("root") and rec["root"] is Dictionary:
+		var rlc := LinhCan.from_dict(rec["root"] as Dictionary)
+		for pel in Array(rlc.elements.keys()) + Array(rlc.variants.keys()) + Array(rlc.road.keys()):
+			if to_engine.has(str(pel)) and rlc.purity(str(pel)) > 0.0:
+				purity[str(to_engine[str(pel)])] = rlc.purity(str(pel))
+
+	var comp_id: String = "beast:" + (c.id if c.id != "" else (c.name if c.name != "" else "wild"))
+	var art_tags: Array = [comp_id, "creature"]
+	if fid != "":
+		art_tags.append(fid)
+	var base_arts: Array = Array(base.get("arts", []))
+	var c_quick: float = float((base_arts[0] as Dictionary).get("c_art", 1.773)) if base_arts.size() > 0 else 1.773
+	var c_heavy: float = float((base_arts[1] as Dictionary).get("c_art", 2.655)) if base_arts.size() > 1 else 2.655
+	var arts: Array = [
+		{
+			"id": "beast_quick",
+			"c_art": c_quick,
+			"cost_share": 0.03,
+			"cooldown": 2.0,
+			"element": art_el,
+			"kind": art_kind,
+			"tags": art_tags.duplicate(),
+		},
+		{
+			"id": "beast_heavy",
+			"c_art": c_heavy,
+			"cost_share": 0.05,
+			"cooldown": 4.0,
+			"element": art_el,
+			"kind": art_kind,
+			"tags": art_tags.duplicate(),
+		},
+	]
+
+	var inline_effects: Array = []
+	if not fdef.is_empty():
+		var hook_min_b: float = float(cfg_b.get("hook_min_threshold", 0.10))
+		var inj_mult_cfg: float = float(cfg_b.get("injured_power_mult", 0.70))
+		var injured_s: int = int(rec.get("injured_seasons", 0))
+		var beast_hook_scale: float = 1.0 * (inj_mult_cfg if injured_s > 0 else 1.0)
+		var el_map: Dictionary = cfg_b.get("element_stack_map", {}).get(el, {})
+		var hooks_map: Dictionary = fdef.get("hooks", {})
+		var hooks: Array = Array(hooks_map.get(primary_el, hooks_map.get("default", [])))
+		for raw_h in hooks:
+			if not (raw_h is Dictionary):
+				continue
+			var eff: Dictionary = _compile_beast_hook(raw_h as Dictionary, comp_id, beast_hook_scale, hook_min_b, el_map)
+			if not eff.is_empty():
+				inline_effects.append(eff)
+
+	return {
+		"name": c.name if c.name != "" else c.id,
+		"realm": r,
+		"layers": layers,
+		"n_body": n_body,
+		"n_qi": n_qi,
+		"ward": ward,
+		"arts": arts,
+		"purity": purity,
+		"effects": inline_effects,
+		"stage_mult": stage_mult,
+	}
 
 
 ## Precomputes all item-independent character state once for incremental single-item swap evaluation

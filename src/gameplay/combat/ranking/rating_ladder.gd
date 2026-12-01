@@ -30,6 +30,8 @@ var _typical: Array = []          # resolved typical fighter records per realm
 var _power_base: PackedFloat64Array = []
 var _k: CombatConstants
 var _profiles: Dictionary = {}    # "r:k" -> FighterProfile (built on first use)
+var _base_profiles: Dictionary = {}   # r: int -> FighterProfile (typical[r] loaded once)
+var _base_names: Dictionary = {}      # r: int -> String (typical[r].name or "rung")
 
 
 ## Reads the ladder data, the typical fighters and the realms' power bases from [param gd].
@@ -82,23 +84,101 @@ func nearest_rung(r: int, rating: float) -> int:
 
 
 ## The fighter at rung [param k] of realm [param r] (the rung rule), loaded once and cached. Null with [member errors]
-## when the record cannot load.
+## when the record cannot load. Loads [code]_typical[r][/code] once per realm and shallow-clones the immutable
+## [FighterProfile], updating only [code]id[/code], [code]stage_mult[/code], [code]n_body[/code], [code]n_qi[/code],
+## [code]block[/code], and [code]body_block[/code].
 func rung_profile(r: int, k: int) -> FighterProfile:
 	var key := "%d:%d" % [r, k]
 	if _profiles.has(key):
 		return _profiles[key]
+	if not _base_profiles.has(r):
+		var base_rec: Dictionary = _typical[r] as Dictionary
+		var base_name: String = str(base_rec.get("name", "rung"))
+		_base_names[r] = base_name
+		var loader := FighterProfileLoader.new(_k)
+		var bp: FighterProfile = loader.from_sim_build(base_rec, base_name)
+		errors.append_array(loader.errors)
+		_base_profiles[r] = bp
+	var base_p: FighterProfile = _base_profiles[r]
+	if base_p == null:
+		_profiles[key] = null
+		return null
 	var g: float = pow(2.0, float(k) / (2.0 * float(rung_div)))
-	var rec: Dictionary = (_typical[r] as Dictionary).duplicate(true)
-	rec["stage_mult"] = float(rec.get("stage_mult", 1.0)) * g
-	rec["n_body"] = float(rec.n_body) * g
-	rec["n_qi"] = float(rec.n_qi) * g
-	rec["block"] = float(rec.block) / g
-	rec["body_block"] = float(rec.get("body_block", 0.0)) / g
-	rec["name"] = "%s@%d" % [str(rec.get("name", "rung")), k]
-	var loader := FighterProfileLoader.new(_k)
-	var p: FighterProfile = loader.from_sim_build(rec, str(rec.name))
-	errors.append_array(loader.errors)
+	var p: FighterProfile = _clone_rung_profile(base_p, "%s@%d" % [str(_base_names[r]), k], g)
 	_profiles[key] = p
+	return p
+
+
+## Shallow-clones an immutable reference [FighterProfile] for a ladder rung, scaling only the 5 rung-rule scalars
+## and setting [param rung_id] while sharing immutable arrays/dictionaries.
+static func _clone_rung_profile(src: FighterProfile, rung_id: String, g: float) -> FighterProfile:
+	var p := FighterProfile.new()
+	p.id = rung_id
+	p.realm = src.realm
+	p.m = src.m
+	p.n_body = src.n_body * g
+	p.n_qi = src.n_qi * g
+	p.crit = src.crit
+	p.crit_mult = src.crit_mult
+	p.evade = src.evade
+	p.acc = src.acc
+	p.body_shield = src.body_shield
+	p.shields = src.shields
+	p.wards = src.wards
+	p.ward_pts = src.ward_pts
+	p.ward_layer = src.ward_layer
+	p.drain = src.drain
+	p.block = src.block / g
+	p.body_pts = src.body_pts
+	p.body_block = src.body_block / g
+	p.bs_mult = src.bs_mult
+	p.resist = src.resist
+	p.regen_bonus = src.regen_bonus
+	p.hregen = src.hregen
+	p.healing = src.healing
+	p.cost_red = src.cost_red
+	p.hp_pay = src.hp_pay
+	p.gain_on_hit = src.gain_on_hit
+	p.leech_qi = src.leech_qi
+	p.leech_hp = src.leech_hp
+	p.reserved = src.reserved
+	p.stage_mult = src.stage_mult * g
+	p.art_speed_pct = src.art_speed_pct
+	p.basic_speed_pct = src.basic_speed_pct
+	p.opening_haste_pct = src.opening_haste_pct
+	p.ward_bill_pct = src.ward_bill_pct
+	p.purity = src.purity
+	p.stack_eff = src.stack_eff
+	p.stack_dur = src.stack_dur
+	p.stack_alias = src.stack_alias
+	p.cleanse_pulse = src.cleanse_pulse
+	p.cleanse_cost = src.cleanse_cost
+	p.cleanse_share = src.cleanse_share
+	p.divine_sense = src.divine_sense
+	p.soul_res = src.soul_res
+	p.x_soul = src.x_soul
+	p.tam_ma = src.tam_ma
+	p.timer_resist = src.timer_resist
+	p.basic_coef_add = src.basic_coef_add
+	p.arts = src.arts
+	p.feeds = src.feeds
+	p.effects = src.effects
+	p.counter_def = src.counter_def
+	p.pill = src.pill
+	p.meters = src.meters
+	p.tech_layers = src.tech_layers
+	p.always_by_key = src.always_by_key
+	p.listeners = src.listeners
+	p.layers = src.layers
+	p.boss = src.boss
+	p.diagram_always = src.diagram_always
+	p.states = src.states
+	p.state_start = src.state_start
+	p.refusals = src.refusals
+	p.companions = src.companions
+	p.phu_bao = src.phu_bao
+	p.phu_bao_guards = src.phu_bao_guards
+	p.phu_bao_gate_conds = src.phu_bao_gate_conds
 	return p
 
 

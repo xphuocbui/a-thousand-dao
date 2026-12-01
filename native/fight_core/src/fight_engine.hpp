@@ -17,6 +17,170 @@
 
 namespace fc {
 
+// Resets a Side workspace to its exact default-constructed state while retaining vector capacities.
+// Audited field-for-field against fc::Side in types.hpp so zero stale state can leak across reused Fight instances.
+inline void reset_side(Side &s) {
+	s.p = nullptr;
+	s.label = 'A';
+	s.idx = 0;
+	s.u = 0.0;
+	s.u_att = 0.0;
+	s.g = 0.0;
+	s.hp_max = 0.0;
+	s.qi_base = 0.0;
+	s.hp = 0.0;
+	s.qi = 0.0;
+	s.reserve_keep = 1.0;
+	s.ready.clear();
+	s.charges.clear();
+	s.fired.clear();
+	s.step.clear();
+	s.art_stock.clear();
+	s.tal_extra_fired.clear();
+	s.tal_shields.clear();
+	s.next_tal_shield_uid = 1;
+	s.has_talisman_cleanse = false;
+	s.status_seq = 0;
+	s.next_status_uid = 1;
+	s.next_status_timer_id = 1;
+	s.pb_armed = false;
+	s.pb_ready_cd_ms = 0;
+	s.pb_uses_left = 0;
+	s.pb_ready = -1;
+	s.pb_windup_until = -1;
+	s.pb_charges_used = 0;
+	s.pb_blood_hp_paid = 0.0;
+	s.pb_non_fire_reasons.clear();
+	s.talisman_non_fire_reasons.clear();
+	s.basic_ready = 0;
+	s.comp_ready.clear();
+	s.down = false;
+	s.fled = false;
+	s.crossed = false;
+	s.body_bar = 0.0;
+	s.sward = 0.0;
+	s.sward_peak = 0.0;
+	s.wshields.clear();
+	s.xwards.clear();
+	s.next_bar_id = 1;
+	s.next_batch_id = 1;
+	s.buffs.clear();
+	s.debuffs.clear();
+	for (int i = 0; i < MAXST; i++) {
+		StatusState &st = s.sts[i];
+		st.present = false;
+		st.uid = 0;
+		st.stacks = 0.0;
+		st.until = -1;
+		st.src_idx = 0;
+		st.has_tag = false;
+		st.tag = TAG_NONE;
+		st.layer = 4;
+		st.crossing = false;
+		st.no_lockout = false;
+		st.fast = false;
+		st.stored = 0.0;
+		st.every = 3.0;
+		st.next_release = 0;
+		st.each.clear();
+		st.clock.clear();
+		st.applied_ms = 0;
+		st.seq = 0;
+		s.order[i] = -1;
+		s.lockouts[i] = -1;
+	}
+	s.n_order = 0;
+	s.tam_ma = 0.0;
+	s.ts_spent = 0.0;
+	s.soul_ready = 0;
+	s.dealt = 0.0;
+	s.direct_dmg = 0.0;
+	s.trig_dmg = 0.0;
+	s.trig_count = 0;
+	s.decoys = 0;
+	s.avoided = 0;
+	s.spent = 0.0;
+	s.fat = 0.0;
+	s.healed = 0.0;
+	s.ward_paid = 0.0;
+	s.last_cost = 0.0;
+	s.hp_paid = 0.0;
+	s.dry_at_ms = -1;
+	s.channel_until = -1;
+	s.channel_e = 0.0;
+	s.t_act = -1;
+	s.t_move = -1;
+	s.last_hit_t = 0;
+	s.pill_used = false;
+	s.meters.clear();
+	s.window_on = false;
+	s.window_until = 0;
+	s.window_next = 0;
+	s.window_every = 0;
+	s.window_spec.seconds = 0.0;
+	s.window_spec.every = 1.0;
+	s.window_spec.spend_hash = 0;
+	s.window_spec.spend_counter_idx = -1;
+	s.window_spec.hits.clear();
+	s.window_used = false;
+	s.loss_log.clear();
+	s.loss_prev_hp = 0.0;
+	s.loss_prev_qi = 0.0;
+	s.has_loss_prev = false;
+	s.next_cost.clear();
+	s.nc_idx = -1;
+	s.soul_charges.clear();
+	s.curse_charges.clear();
+	for (int i = 0; i < MAXEL; i++) {
+		s.protect[i] = ProtectRule();
+	}
+	for (int i = 0; i < NBK; i++) {
+		s.bc[i] = 0.0;
+	}
+	s.bc_ok = false;
+	for (int i = 0; i < NDK; i++) {
+		s.dc[i] = 0.0;
+	}
+	s.dc_ok = false;
+	s.eff_state.clear();
+	s.eff_pulse_n.clear();
+	s.temp_mods.clear();
+	s.banked.clear();
+	s.counters.clear();
+	for (auto &ct : s.counter_times) {
+		ct.clear();
+	}
+	s.counter_times.clear();
+	s.extra_counters.clear();
+	s.fire_log.clear();
+	s.has_cur_ev = false;
+	s.cur_ev = Context();
+	s.last_art = -1;
+	s.state_idx = -1;
+	s.state_hash = EMPTY_STR_HASH;
+	s.state_since = 0;
+	s.delays.clear();
+	s.summons.clear();
+	s.next_summon_id = 1;
+	s.refusals_left = 1;
+	s.reflected = false;
+	s.crit_meter = 0;
+	s.in_more = false;
+	s.mods_ver = 0;
+	s.live_mask_ver = -1;
+	s.live_mask[0] = 0ULL;
+	s.live_mask[1] = 0ULL;
+	if (!s.clipped.empty()) {
+		s.clipped.clear();
+	}
+	if (!s.engine_counts.empty()) {
+		s.engine_counts.clear();
+	}
+	if (!s.effect_counts.empty()) {
+		s.effect_counts.clear();
+	}
+}
+
 // Modular production fight engine (Slice 0 + Slice 1 + Slice 2; ADR-0015).
 // Pure C++17: zero OS/Time/engine calls, zero static mutable state, -fno-exceptions clean, double arithmetic only.
 // Both FightCore::run() and DEBUG_ENABLED FightProbe call the exact same public methods on fc::Fight.
@@ -47,14 +211,43 @@ public:
 	int last_dmg_layer[2] = { -1, -1 };
 	std::vector<LogRow> log;
 
+	explicit Fight(const Constants &kk) : k(kk) {}
+
 	Fight(const Profile &pa, const Profile &pb, const Constants &kk, int64_t seed, const FightOptions &opt) : k(kk) {
 		init(pa, pb, seed, opt);
 	}
 
+	// Resets both sides and fight-level state while keeping vector capacities for workspace reuse across batch fights.
+	void reset() {
+		reset_side(a);
+		reset_side(b);
+		t = 0;
+		hit_id = 0;
+		depth = 0;
+		ev_count = 0;
+		fx = false;
+		no_heal = false;
+		fixed_order = false;
+		log_enabled = false;
+		track_telemetry = false;
+		last_dmg_layer[0] = -1;
+		last_dmg_layer[1] = -1;
+		tags.clear();
+		log.clear();
+#ifdef FC_PROBE_ENABLED
+		record_events = false;
+		record_replay = false;
+		event_trace.clear();
+		replay_log.clear();
+		replay_snaps.clear();
+		replay_ev_stack.clear();
+#endif
+	}
+
 	// ------------------------------------------------------------ initialisation & setup
 	void init(const Profile &pa, const Profile &pb, int64_t seed, const FightOptions &opt) {
-		a = Side();
-		b = Side();
+		reset_side(a);
+		reset_side(b);
 		t = 0;
 		hit_id = 0;
 		depth = 0;
@@ -68,7 +261,11 @@ public:
 		log_enabled = opt.log_enabled;
 		track_telemetry = opt.track_telemetry;
 		no_heal = opt.setup.no_heal;
-		tags = opt.setup.tags;
+		if (opt.setup.tags.empty()) {
+			tags.clear();
+		} else {
+			tags = opt.setup.tags;
+		}
 
 		fx = !pa.effects.empty() || !pb.effects.empty() || pa.has_art_guards || pb.has_art_guards
 				|| pa.has_art_steps_or_empower || pb.has_art_steps_or_empower || pa.has_art_movements

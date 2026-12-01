@@ -22,7 +22,7 @@ const PAIR_KEY := "rankf:%d:%d:%s:%s:%d"
 class PanelJob extends RefCounted:
 	var id: String = ""
 	var realm: int = 0
-	var profile: FighterProfile
+	var profile: RefCounted
 	var coarse: bool = false
 	var warm: bool = false
 	var start_k: int = 0
@@ -100,6 +100,7 @@ var _todo: Array[PairFight] = []
 var _todo_mirrors: Array[MirrorEval] = []
 var _thread: Thread
 var _cancelled := false
+var _cancel_token: RefCounted = null
 
 
 func _init(service: RatingService) -> void:
@@ -126,6 +127,12 @@ func add_mirror(auction_id: String, npc_id: String, item_id: String, duel_idx: i
 ## order, then the `"m"` mirror wave strictly outside `budget`/`panel_budget` and before `pool.end()`.
 ## [param threaded] spreads each wave over WorkerThreadPool; results are identical either way.
 func run(threaded: bool) -> void:
+	if _cancel_token == null:
+		_cancel_token = FightBackend.make_batch_cancel()
+	elif not _cancelled:
+		_cancel_token.call(&"reset")
+	if _cancelled and _cancel_token != null:
+		_cancel_token.call(&"cancel")
 	_use_pool = pool != null and not _cancelled and pool.begin(builds)
 	var left: int = panel_budget
 	var next := 0
@@ -355,6 +362,8 @@ func start() -> void:
 ## Stops a running batch at its next fight; its results are then incomplete and must not be applied (quitting).
 func cancel() -> void:
 	_cancelled = true
+	if _cancel_token != null:
+		_cancel_token.call(&"cancel")
 
 
 ## Waits for a [method start]ed run to end (returns at once when none is running).
@@ -364,10 +373,12 @@ func finish() -> void:
 		_thread = null
 
 
-## Runs the admitted panels: in worker processes when [member pool] is set, any that come back empty on threads.
+## Runs the admitted panels: in worker processes when [member pool] is set, otherwise in one native std::thread batch.
 func _run_panels(threaded: bool) -> void:
-	if not _use_pool or _cancelled:
-		_each(_admitted.size(), _panel_task, threaded)
+	if _cancelled or _admitted.is_empty():
+		return
+	if not _use_pool:
+		_run_panels_native(_admitted, threaded)
 		return
 	var tasks: Array = []
 	for p in _admitted:
@@ -382,19 +393,17 @@ func _run_panels(threaded: bool) -> void:
 			worker_tasks += 1
 		else:
 			left.append(_admitted[i])
-	if not left.is_empty():
+	if not left.is_empty() and not _cancelled:
 		fallback_tasks += left.size()
-		var keep: Array[PanelJob] = _admitted   # the whole wave, which run() counts afterwards
-		_admitted = left
-		_each(_admitted.size(), _panel_task, threaded)
-		_admitted = keep
+		_run_panels_native(left, threaded)
 
 
-## Runs the pair fights in [member _todo]: in worker processes when [member pool] is set, any that come back empty on
-## threads.
+## Runs the pair fights in [member _todo]: in worker processes when [member pool] is set, otherwise in one native batch.
 func _run_pairs(threaded: bool) -> void:
-	if not _use_pool or _cancelled:
-		_each(_todo.size(), _pair_task, threaded)
+	if _cancelled or _todo.is_empty():
+		return
+	if not _use_pool:
+		_run_pairs_native(_todo, threaded)
 		return
 	var tasks: Array = []
 	for f in _todo:
@@ -407,12 +416,9 @@ func _run_pairs(threaded: bool) -> void:
 			worker_tasks += 1
 		else:
 			left.append(_todo[i])
-	if not left.is_empty():
+	if not left.is_empty() and not _cancelled:
 		fallback_tasks += left.size()
-		var keep: Array[PairFight] = _todo
-		_todo = left
-		_each(_todo.size(), _pair_task, threaded)
-		_todo = keep
+		_run_pairs_native(left, threaded)
 
 
 ## Runs the `T-2` Market Auction `"m"` mirror eval wave in [member _todo_mirrors] strictly outside
@@ -421,7 +427,7 @@ func _run_mirrors(threaded: bool) -> void:
 	if _cancelled or _todo_mirrors.is_empty():
 		return
 	if not _use_pool:
-		_each(_todo_mirrors.size(), _mirror_task, threaded)
+		_run_mirrors_native(_todo_mirrors, threaded)
 		return
 	var tasks: Array = []
 	for m in _todo_mirrors:
@@ -439,10 +445,117 @@ func _run_mirrors(threaded: bool) -> void:
 			left.append(_todo_mirrors[i])
 	if not left.is_empty() and not _cancelled:
 		fallback_tasks += left.size()
-		var keep: Array[MirrorEval] = _todo_mirrors
-		_todo_mirrors = left
-		_each(_todo_mirrors.size(), _mirror_task, threaded)
-		_todo_mirrors = keep
+		_run_mirrors_native(left, threaded)
+
+
+func _run_panels_native(jobs: Array[PanelJob], threaded: bool) -> void:
+	if _cancelled or jobs.is_empty():
+		return
+	var n: int = jobs.size()
+	var job_dicts: Array = []
+	job_dicts.resize(n)
+	for i in n:
+		var p: PanelJob = jobs[i]
+		job_dicts[i] = {
+			"profile": p.profile,
+			"id": p.id,
+			"realm": p.realm,
+			"warm": p.warm,
+			"start_k": p.start_k,
+			"coarse": p.coarse,
+			"counts": p.counts,
+		}
+	var n_threads: int = 0 if threaded else 1
+	var out: Array = FightBackend.run_panels_batch(job_dicts, _service.ladder, _service._knobs, game_seed, season,
+			_service._k, n_threads, _cancel_token)
+	if out.size() == n:
+		for i in n:
+			var item_v: Variant = out[i]
+			if item_v is Dictionary and not (item_v as Dictionary).is_empty():
+				var item: Dictionary = item_v as Dictionary
+				jobs[i].result = item["result"]
+				jobs[i].counts = item["counts"]
+		return
+	# Safe fallback if native batch failed (e.g. synthetic ladder without typical fighters).
+	var keep: Array[PanelJob] = _admitted
+	_admitted = jobs
+	_each(_admitted.size(), _panel_task, threaded)
+	_admitted = keep
+
+
+func _run_pairs_native(todo: Array[PairFight], threaded: bool) -> void:
+	if _cancelled or todo.is_empty():
+		return
+	var n: int = todo.size()
+	var a_profs: Array = []
+	var b_profs: Array = []
+	var seeds := PackedInt64Array()
+	var as_a := PackedByteArray()
+	a_profs.resize(n)
+	b_profs.resize(n)
+	seeds.resize(n)
+	as_a.resize(n)
+	for i in n:
+		var f: PairFight = todo[i]
+		a_profs[i] = profiles.get(f.a, null)
+		b_profs[i] = profiles.get(f.b, null)
+		seeds[i] = f.seed
+		as_a[i] = 1
+	var n_threads: int = 0 if threaded else 1
+	var scores: PackedFloat64Array = FightBackend.run_pairs_batch(a_profs, b_profs, seeds, as_a, _service._k,
+			n_threads, _cancel_token)
+	if scores.size() == n:
+		for i in n:
+			if scores[i] >= 0.0:
+				todo[i].score = scores[i]
+		return
+	var keep: Array[PairFight] = _todo
+	_todo = todo
+	_each(_todo.size(), _pair_task, threaded)
+	_todo = keep
+
+
+func _run_mirrors_native(todo: Array[MirrorEval], threaded: bool) -> void:
+	if _cancelled or todo.is_empty():
+		return
+	var a_profs: Array = []
+	var b_profs: Array = []
+	var seeds := PackedInt64Array()
+	var swaps := PackedByteArray()
+	var valid_indices: Array[int] = []
+	for i in todo.size():
+		var m: MirrorEval = todo[i]
+		var pa: RefCounted = profiles.get(m.id_a, null)
+		var pb: RefCounted = profiles.get(m.id_b, null)
+		if pa == null or pb == null:
+			continue
+		a_profs.append(pa)
+		b_profs.append(pb)
+		seeds.append(m.seed)
+		swaps.append(1 if m.swap_sides else 0)
+		valid_indices.append(i)
+	var m_count: int = valid_indices.size()
+	if m_count == 0:
+		return
+	var n_threads: int = 0 if threaded else 1
+	var res: Dictionary = FightBackend.run_mirrors_batch(a_profs, b_profs, seeds, swaps, _service._k,
+			n_threads, _cancel_token)
+	if res.has("win_codes") and res.has("a_hp_frac") and res.has("b_hp_frac"):
+		var win_codes: PackedByteArray = res["win_codes"]
+		var a_hp: PackedFloat64Array = res["a_hp_frac"]
+		var b_hp: PackedFloat64Array = res["b_hp_frac"]
+		if win_codes.size() == m_count and a_hp.size() == m_count and b_hp.size() == m_count:
+			for k in m_count:
+				var wc_b: int = win_codes[k]
+				if wc_b == 255:
+					continue
+				var wc: String = "A" if wc_b == 0 else ("B" if wc_b == 1 else "D")
+				todo[valid_indices[k]].result = [wc, a_hp[k], b_hp[k]]
+			return
+	var keep: Array[MirrorEval] = _todo_mirrors
+	_todo_mirrors = todo
+	_each(_todo_mirrors.size(), _mirror_task, threaded)
+	_todo_mirrors = keep
 
 
 func _each(n: int, task: Callable, threaded: bool) -> void:
@@ -474,8 +587,8 @@ func _mirror_task(i: int) -> void:
 	if _cancelled:
 		return
 	var m: MirrorEval = _todo_mirrors[i]
-	var pa: FighterProfile = profiles.get(m.id_a, null)
-	var pb: FighterProfile = profiles.get(m.id_b, null)
+	var pa: RefCounted = profiles.get(m.id_a, null)
+	var pb: RefCounted = profiles.get(m.id_b, null)
 	if pa == null or pb == null:
 		return
 	m.result = _service.mirror_duel(pa, pb, m.seed, m.swap_sides)

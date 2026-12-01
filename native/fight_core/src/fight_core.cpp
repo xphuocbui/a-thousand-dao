@@ -1,18 +1,28 @@
 #include "fight_core.h"
 
 #include <godot_cpp/core/class_db.hpp>
+#include <godot_cpp/core/error_macros.hpp>
 #include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/packed_float64_array.hpp>
 #include <godot_cpp/variant/packed_int32_array.hpp>
 #include <godot_cpp/variant/packed_int64_array.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
+#include <godot_cpp/variant/rid.hpp>
 
+#include <cmath>
 #include <string>
+#include <string_view>
 #include <unordered_map>
+#include <vector>
 
 using namespace godot;
 
 namespace {
+
+// Read-only key cache populated once in initialize_fight_core() and cleared in uninitialize_fight_core().
+// Lock-free lookups for all known ASCII keys, avoiding per-call String::utf8() and Variant allocations.
+std::unordered_map<std::string_view, Variant> g_godot_key_cache;
 
 inline String to_godot_utf8(const std::string &s) {
 	return String::utf8(s.c_str(), static_cast<int64_t>(s.size()));
@@ -23,12 +33,29 @@ inline std::string from_godot_utf8(const String &s) {
 	return std::string(cs.get_data(), static_cast<size_t>(cs.length()));
 }
 
-// Thin Godot Variant adapter for the Godot-free pack_common.hpp unpacker.
+inline bool lookup_dict_fast(const Dictionary &dd, const char *key, Variant &out) {
+	const Variant sentinel{ RID() };
+	auto it = g_godot_key_cache.find(std::string_view(key));
+	Variant v = (it != g_godot_key_cache.end())
+			? dd.get(it->second, sentinel)
+			: dd.get(Variant(String::utf8(key)), sentinel);
+	if (v.get_type() == Variant::RID) {
+		return false;
+	}
+	out = std::move(v);
+	return true;
+}
+
+// Thin Godot Variant adapter for the Godot-free pack_common.hpp and build_compiler.hpp unpackers.
 struct GodotValAdapter {
 	using Val = Variant;
 
 	static bool is_nil(const Val &v) {
 		return v.get_type() == Variant::NIL;
+	}
+
+	static bool is_bool(const Val &v) {
+		return v.get_type() == Variant::BOOL;
 	}
 
 	static bool is_dict(const Val &v) {
@@ -51,20 +78,54 @@ struct GodotValAdapter {
 		return t == Variant::FLOAT || t == Variant::INT;
 	}
 
+	static bool is_empty(const Val &v) {
+		Variant::Type t = v.get_type();
+		if (t == Variant::DICTIONARY) {
+			return Dictionary(v).is_empty();
+		}
+		if (t == Variant::ARRAY) {
+			return Array(v).is_empty();
+		}
+		if (t == Variant::PACKED_FLOAT64_ARRAY) {
+			return PackedFloat64Array(v).is_empty();
+		}
+		if (t == Variant::PACKED_STRING_ARRAY) {
+			return PackedStringArray(v).is_empty();
+		}
+		if (t == Variant::PACKED_INT32_ARRAY) {
+			return PackedInt32Array(v).is_empty();
+		}
+		if (t == Variant::PACKED_INT64_ARRAY) {
+			return PackedInt64Array(v).is_empty();
+		}
+		return true;
+	}
+
+	static bool try_get(const Val &d, const char *key, Val &out) {
+		if (d.get_type() != Variant::DICTIONARY) {
+			return false;
+		}
+		return lookup_dict_fast(Dictionary(d), key, out);
+	}
+
 	static bool has(const Val &d, const char *key) {
 		if (d.get_type() != Variant::DICTIONARY) {
 			return false;
 		}
-		return Dictionary(d).has(String::utf8(key));
+		Dictionary dd = d;
+		auto it = g_godot_key_cache.find(std::string_view(key));
+		if (it != g_godot_key_cache.end()) {
+			return dd.has(it->second);
+		}
+		return dd.has(String::utf8(key));
 	}
 
 	static Val get(const Val &d, const char *key) {
-		if (d.get_type() != Variant::DICTIONARY) {
-			return Variant();
+		Val out;
+		if (try_get(d, key, out)) {
+			return out;
 		}
-		Dictionary dd = d;
-		String k = String::utf8(key);
-		return dd.has(k) ? dd[k] : Variant();
+		return Variant();
 	}
 
 	static double as_double(const Val &v) {
@@ -90,9 +151,11 @@ struct GodotValAdapter {
 		}
 		Dictionary dd = d;
 		Array keys = dd.keys();
-		for (int i = 0; i < keys.size(); i++) {
+		Array vals = dd.values();
+		const int n = keys.size();
+		for (int i = 0; i < n; i++) {
 			std::string ks = from_godot_utf8(String(keys[i]));
-			if (!fn(ks, dd[keys[i]])) {
+			if (!fn(ks, vals[i])) {
 				break;
 			}
 		}
@@ -143,6 +206,72 @@ struct GodotValAdapter {
 } // namespace
 
 namespace fc_bridge {
+
+void init_godot_key_cache() {
+	static const char *const kKnownKeys[] = {
+		// Common & build_file keys
+		"name", "realm", "layers", "n_body", "n_qi", "ward", "arts", "items", "modifiers", "purity", "effects",
+		"counters", "states", "unmodelled", "wards", "reserved", "stack_eff", "stack_dur", "body", "divine_sense",
+		"stage_mult", "tree_effects", "tree_lines_on_sheet", "counts", "stack_alias", "no_ward", "diagram_always",
+		"pill", "tech_layers", "tech_effects", "meters", "companions", "bonus_slots", "max_companions", "phu_bao",
+		"diagram",
+		// Modifier / ward / body / art / effect / cond / action keys
+		"id", "lib", "key", "value", "scope", "model", "payload", "drain_base", "ws_base", "we", "block",
+		"shield_prep_pts", "resistance", "shield", "c_art", "cost_share", "cooldown", "element", "kind", "buff",
+		"debuff", "c_heal", "qi_restore", "cleanse", "x", "tags", "guards", "statuses", "split", "soul_pct",
+		"soul_part", "bypass", "pool", "convert", "hp_cost", "charges", "group", "steps", "empower", "escape",
+		"movements", "movement_counter", "is_talisman", "talisman_tier", "talisman_stock", "talisman_ward_s",
+		"talisman_ward_dur", "talisman_cleanse_share", "talisman_cleanse_curses", "talisman_template",
+		"talisman_free_slot", "talisman_cost_cd_mult", "on", "filter", "if", "conds", "scale", "has_scale",
+		"limit", "chance", "held", "held_until", "held_cap", "do", "actions", "fixed", "verb", "arg", "then",
+		"otherwise", "side", "param", "window_ms", "what", "is_any", "any", "read", "op", "per", "do_floor",
+		"floor", "has_cap", "cap", "per_fight", "per_pulse", "per_firing", "scale_per_pulse", "until", "for",
+		"stack", "of", "share", "body_shield", "ignore_taken", "c", "dtype", "pass_shields", "outside_budget",
+		"el", "n", "mark", "is_companion", "status", "curses", "to_self", "refill", "event", "add", "set",
+		"by", "which", "toggle", "cd", "steal", "as_status", "hold", "at_least", "for_first", "swap_buff",
+		"every", "hp_share", "seconds", "spend", "hits", "stacks_per_grade", "pay_per_stack", "success",
+		"failure", "past_peak", "consume", "more_per_stack", "dur", "layer", "tag", "crossing", "no_lockout",
+		"stacks", "extra", "unlock", "pay", "pay_effect_id", "art", "override", "ov", "keys", "values", "fields",
+		"has_c_mult", "c_mult", "add_statuses", "to", "convert_to", "convert_share", "cost", "m_mult", "heal",
+		"buff_n", "buff_dur", "debuff_n", "debuff_dur", "node_speed_pct", "node_cost_pct", "effect_id",
+		"decay_per_pulse", "decay_share", "each_for", "upkeep", "per_stack", "mods", "suppress", "start",
+		"p", "grade", "fail", "comp_id", "comp_name", "comp_kind", "count",
+		// Profile / constants / library keys
+		"refused", "m", "M", "crit", "crit_mult", "evade", "acc", "ward_pts", "ward_layer", "drain", "body_pts",
+		"body_block", "bs_mult", "regen_bonus", "hregen", "healing", "cost_red", "hp_pay", "gain_on_hit",
+		"leech_qi", "leech_hp", "art_speed_pct", "basic_speed_pct", "opening_haste_pct", "ward_bill_pct",
+		"cleanse_pulse", "cleanse_cost", "cleanse_share", "soul_res", "x_soul", "tam_ma", "timer_resist",
+		"basic_coef_add", "boss", "has_batch_ended_listener", "refusals", "state_start", "counter_def", "resist",
+		"stack_power", "stack_dur_has", "stack_dur_pct", "shields", "standing", "pieces", "floor_share", "stops",
+		"up", "feeds", "from", "from_slot", "to_slot", "ms",
+		// Phu Bao & diagram keys
+		"tier", "c_pb", "M_pb", "m_pb", "parts", "armed", "unarmed_reason", "ready_cd", "ready_cd_ms", "windup_ms",
+		"qi_share", "blood_ratio", "uses_per_fight", "neg_dmg_mult", "gate_conds",
+		"record", "placement", "level", "slots", "s", "eff", "nodes", "links", "reserve_share", "polarity",
+		"rule", "type", "cond", "a", "b",
+		// Library packing keys
+		"combat_library", "combat_effects", "items_sets", "combat_engine", "node_cost_min_pct", "K",
+		"EVENT_ALIAS", "CHARACTER_MODS", "ctx_mods", "out_of_fight", "static", "scope_element", "scope_dtype",
+		"passive", "constants", "typical_ws", "typical_block", "w_ref", "drain_44", "common_ward", "layer_caps",
+		"l1_soft", "defence_layer_caps", "crit_chance_cap", "crit_mult_cap", "slots_by_realm",
+		"ward_slots_by_realm", "ward_slot_sense_step", "cost_scale", "lib_art_keys", "file_defaults",
+		"build_defaults", "ward_layers", "body_layers", "ws_floor", "l1_floor", "reserved_cap",
+		"purity_stack_power", "water_ice_share", "set_bonus_min_pieces", "sets", "bonuses", "effect",
+		"requires", "root_has", "root_lacks", "role", "art_tags", "reserve_arts", "reserve", "grants",
+		"own_slot", "not_run", "lines", "pool_more", "only_tag", "minus", "art_tag", "records",
+		// Setup keys
+		"no_heal", "start_health_share", "start_qi_share",
+	};
+	g_godot_key_cache.clear();
+	g_godot_key_cache.reserve(sizeof(kKnownKeys) / sizeof(kKnownKeys[0]) * 2);
+	for (const char *k : kKnownKeys) {
+		g_godot_key_cache.emplace(std::string_view(k), Variant(String::utf8(k)));
+	}
+}
+
+void clear_godot_key_cache() {
+	g_godot_key_cache.clear();
+}
 
 int index_of_name(const std::vector<std::string> &v, const String &name) {
 	return fc::pack::index_of_name(v, from_godot_utf8(name));
@@ -380,13 +509,45 @@ void NativeProfile::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_error"), &NativeProfile::get_error);
 }
 
+void NativeLibrary::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("get_error"), &NativeLibrary::get_error);
+}
+
+void NativeLadder::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("get_error"), &NativeLadder::get_error);
+	ClassDB::bind_method(D_METHOD("get_k_max"), &NativeLadder::get_k_max);
+	ClassDB::bind_method(D_METHOD("get_rung_div"), &NativeLadder::get_rung_div);
+	ClassDB::bind_method(D_METHOD("get_realm_count"), &NativeLadder::get_realm_count);
+}
+
+void NativeBatchCancel::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("cancel"), &NativeBatchCancel::cancel);
+	ClassDB::bind_method(D_METHOD("reset"), &NativeBatchCancel::reset);
+	ClassDB::bind_method(D_METHOD("is_cancelled"), &NativeBatchCancel::is_cancelled);
+}
+
 void FightCore::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("pack_constants", "k"), &FightCore::pack_constants);
 	ClassDB::bind_method(D_METHOD("pack_profile", "k", "p"), &FightCore::pack_profile);
+	ClassDB::bind_method(D_METHOD("pack_library", "k", "lib_dict"), &FightCore::pack_library);
+	ClassDB::bind_method(D_METHOD("compile_build_file", "k", "lib", "build_file"), &FightCore::compile_build_file);
+	ClassDB::bind_method(D_METHOD("scale_profile_rung", "base_profile", "g"), &FightCore::scale_profile_rung);
+	ClassDB::bind_method(D_METHOD("pack_ladder", "k", "typical_profiles", "ladders", "k_max", "rung_div"),
+			&FightCore::pack_ladder);
 	ClassDB::bind_method(D_METHOD("rng_probe", "seed", "n"), &FightCore::rng_probe);
+	ClassDB::bind_method(D_METHOD("stable_hash_probe", "s"), &FightCore::stable_hash_probe);
 	ClassDB::bind_method(D_METHOD("is_debug_build"), &FightCore::is_debug_build);
 	ClassDB::bind_method(D_METHOD("run", "a", "b", "k", "seed", "fixed_order", "setup", "log_enabled"),
 			&FightCore::run);
+	ClassDB::bind_method(
+			D_METHOD("run_pairs_batch", "k", "profiles", "a_idx", "b_idx", "seeds", "as_a", "threads", "cancel"),
+			&FightCore::run_pairs_batch, DEFVAL(Ref<NativeBatchCancel>()));
+	ClassDB::bind_method(D_METHOD("run_panels_batch", "k", "ladder", "jobs", "knobs", "game_seed", "season", "threads",
+								 "cancel"),
+			&FightCore::run_panels_batch, DEFVAL(Ref<NativeBatchCancel>()));
+	ClassDB::bind_method(D_METHOD("run_mirrors_batch", "k", "profiles", "a_idx", "b_idx", "seeds", "swap_sides",
+								 "threads", "cancel"),
+			&FightCore::run_mirrors_batch, DEFVAL(Ref<NativeBatchCancel>()));
 }
 
 // ---------------------------------------------------------------- FightCore methods
@@ -422,6 +583,116 @@ Ref<NativeProfile> FightCore::pack_profile(const Ref<NativeConstants> &kref, con
 	return out;
 }
 
+Ref<NativeLibrary> FightCore::pack_library(const Ref<NativeConstants> &kref, const Dictionary &lib_dict) {
+	Ref<NativeLibrary> out;
+	out.instantiate();
+	if (kref.is_null() || !kref->error.is_empty()) {
+		out->error = "constants missing or broken";
+		return out;
+	}
+	std::string err;
+	if (!fc::build::unpack_library<GodotValAdapter>(kref->k, Variant(lib_dict), out->lib, err)) {
+		out->error = to_godot_utf8(err);
+	}
+	return out;
+}
+
+Ref<NativeProfile> FightCore::compile_build_file(const Ref<NativeConstants> &kref, const Ref<NativeLibrary> &libref,
+		const Dictionary &build_file) {
+	Ref<NativeProfile> out;
+	out.instantiate();
+	if (kref.is_null() || !kref->error.is_empty()) {
+		out->error = "constants missing or broken";
+		return out;
+	}
+	if (libref.is_null() || !libref->error.is_empty()) {
+		out->error = "library missing or broken";
+		return out;
+	}
+	std::string err;
+	if (!fc::build::compile_build_file<GodotValAdapter>(kref->k, libref->lib, Variant(build_file), out->p, err)) {
+		out->error = to_godot_utf8(err);
+	}
+	return out;
+}
+
+Ref<NativeProfile> FightCore::scale_profile_rung(const Ref<NativeProfile> &base_profile, double g) {
+	Ref<NativeProfile> out;
+	out.instantiate();
+	if (base_profile.is_null() || !base_profile->error.is_empty()) {
+		out->error = "base_profile missing or broken";
+		ERR_PRINT("FightCore::scale_profile_rung: base_profile missing or broken");
+		return out;
+	}
+	if (!std::isfinite(g) || g <= 0.0) {
+		out->error = "g must be finite and > 0";
+		ERR_PRINT("FightCore::scale_profile_rung: g must be finite and > 0");
+		return out;
+	}
+	out->p = fc::scale_profile_rung(base_profile->p, g);
+	return out;
+}
+
+Ref<NativeLadder> FightCore::pack_ladder(const Ref<NativeConstants> &kref, const Array &typical_profiles,
+		const Array &ladders, int k_max, int rung_div) {
+	Ref<NativeLadder> out;
+	out.instantiate();
+	if (kref.is_null() || !kref->error.is_empty()) {
+		out->error = "constants missing or broken";
+		ERR_PRINT("FightCore::pack_ladder: constants missing or broken");
+		return out;
+	}
+	if (typical_profiles.is_empty() || typical_profiles.size() != ladders.size()) {
+		out->error = "typical_profiles and ladders must be non-empty and match in realm count";
+		ERR_PRINT("FightCore::pack_ladder: typical_profiles and ladders realm count mismatch");
+		return out;
+	}
+	const int n_realms = typical_profiles.size();
+	std::vector<const fc::Profile *> typ_ptrs;
+	typ_ptrs.reserve(static_cast<size_t>(n_realms));
+	for (int r = 0; r < n_realms; r++) {
+		Variant pv = typical_profiles[r];
+		NativeProfile *np = (pv.get_type() == Variant::OBJECT) ? Object::cast_to<NativeProfile>(pv.operator Object *())
+															   : nullptr;
+		if (np == nullptr || !np->error.is_empty()) {
+			out->error = "invalid NativeProfile in typical_profiles";
+			ERR_PRINT("FightCore::pack_ladder: invalid NativeProfile in typical_profiles");
+			return out;
+		}
+		typ_ptrs.push_back(&np->p);
+	}
+	std::vector<std::vector<double>> lad_rows(static_cast<size_t>(n_realms));
+	for (int r = 0; r < n_realms; r++) {
+		Variant lv = ladders[r];
+		if (lv.get_type() == Variant::PACKED_FLOAT64_ARRAY) {
+			PackedFloat64Array arr = lv;
+			const int64_t sz = arr.size();
+			lad_rows[static_cast<size_t>(r)].resize(static_cast<size_t>(sz));
+			const double *src = arr.ptr();
+			for (int64_t i = 0; i < sz; i++) {
+				lad_rows[static_cast<size_t>(r)][static_cast<size_t>(i)] = src[i];
+			}
+		} else if (lv.get_type() == Variant::ARRAY) {
+			Array arr = lv;
+			const int sz = arr.size();
+			lad_rows[static_cast<size_t>(r)].resize(static_cast<size_t>(sz));
+			for (int i = 0; i < sz; i++) {
+				lad_rows[static_cast<size_t>(r)][static_cast<size_t>(i)] = static_cast<double>(arr[i]);
+			}
+		} else {
+			out->error = "ladder row must be PackedFloat64Array or Array";
+			ERR_PRINT("FightCore::pack_ladder: ladder row must be PackedFloat64Array or Array");
+			return out;
+		}
+	}
+	std::string err;
+	if (!fc::build_ladder_data(typ_ptrs, lad_rows, k_max, rung_div, out->data, err)) {
+		out->error = to_godot_utf8(err);
+		ERR_PRINT(String("FightCore::pack_ladder: ") + out->error);
+	}
+	return out;
+}
+
 Dictionary FightCore::run(const Ref<NativeProfile> &pa, const Ref<NativeProfile> &pb, const Ref<NativeConstants> &kref,
 		int64_t seed, bool fixed_order, const Dictionary &setup, bool log_enabled) {
 	Dictionary out;
@@ -440,6 +711,254 @@ Dictionary FightCore::run(const Ref<NativeProfile> &pa, const Ref<NativeProfile>
 	return fc_bridge::result_to_dict(f, res, log_enabled);
 }
 
+PackedFloat64Array FightCore::run_pairs_batch(const Ref<NativeConstants> &kref, const Array &profiles,
+		const PackedInt32Array &a_idx, const PackedInt32Array &b_idx, const PackedInt64Array &seeds,
+		const PackedByteArray &as_a, int threads, const Ref<NativeBatchCancel> &cancel) {
+	PackedFloat64Array out;
+	if (kref.is_null() || !kref->error.is_empty()) {
+		ERR_PRINT("FightCore::run_pairs_batch: constants handle missing or broken");
+		return out;
+	}
+	const int64_t n = a_idx.size();
+	if (b_idx.size() != n || seeds.size() != n || as_a.size() != n) {
+		ERR_PRINT("FightCore::run_pairs_batch: input array lengths mismatch");
+		return out;
+	}
+	if (n == 0) {
+		return out;
+	}
+	const int n_prof = profiles.size();
+	std::vector<const fc::Profile *> prof_ptrs;
+	prof_ptrs.reserve(static_cast<size_t>(n_prof));
+	for (int i = 0; i < n_prof; i++) {
+		Variant pv = profiles[i];
+		NativeProfile *np = (pv.get_type() == Variant::OBJECT) ? Object::cast_to<NativeProfile>(pv.operator Object *())
+															   : nullptr;
+		if (np == nullptr || !np->error.is_empty()) {
+			ERR_PRINT("FightCore::run_pairs_batch: invalid NativeProfile in profiles array");
+			return out;
+		}
+		prof_ptrs.push_back(&np->p);
+	}
+	const int32_t *ap = a_idx.ptr();
+	const int32_t *bp = b_idx.ptr();
+	for (int64_t i = 0; i < n; i++) {
+		if (ap[i] < 0 || ap[i] >= n_prof || bp[i] < 0 || bp[i] >= n_prof) {
+			ERR_PRINT("FightCore::run_pairs_batch: profile index out of bounds");
+			return out;
+		}
+	}
+
+	const std::atomic<bool> *cancel_ptr = cancel.is_valid() ? &cancel->flag : nullptr;
+	std::vector<double> scores;
+	fc::run_pairs_batch(kref->k, prof_ptrs, ap, bp, seeds.ptr(), as_a.ptr(), static_cast<size_t>(n), threads,
+			cancel_ptr, scores);
+
+	out.resize(n);
+	double *dst = out.ptrw();
+	for (int64_t i = 0; i < n; i++) {
+		dst[i] = scores[static_cast<size_t>(i)];
+	}
+	return out;
+}
+
+Array FightCore::run_panels_batch(const Ref<NativeConstants> &kref, const Ref<NativeLadder> &ladder, const Array &jobs,
+		const Dictionary &knobs, int64_t game_seed, int64_t season, int threads,
+		const Ref<NativeBatchCancel> &cancel) {
+	Array out;
+	if (kref.is_null() || !kref->error.is_empty()) {
+		ERR_PRINT("FightCore::run_panels_batch: constants handle missing or broken");
+		return out;
+	}
+	if (ladder.is_null() || !ladder->error.is_empty() || ladder->data.realm_count() <= 0) {
+		ERR_PRINT("FightCore::run_panels_batch: ladder handle missing or broken");
+		return out;
+	}
+	const int n = jobs.size();
+	if (n == 0) {
+		return out;
+	}
+
+	fc::PanelKnobs pk;
+	if (knobs.has("warm_step")) {
+		pk.warm_step = static_cast<int>(int64_t(knobs["warm_step"]));
+	}
+	if (knobs.has("cold_step")) {
+		pk.cold_step = static_cast<int>(int64_t(knobs["cold_step"]));
+	}
+	if (knobs.has("probe_fights")) {
+		pk.probe_fights = static_cast<int>(int64_t(knobs["probe_fights"]));
+	}
+	if (knobs.has("coarse_probe_fights")) {
+		pk.coarse_probe_fights = static_cast<int>(int64_t(knobs["coarse_probe_fights"]));
+	}
+	if (knobs.has("coarse_bracket")) {
+		pk.coarse_bracket = static_cast<int>(int64_t(knobs["coarse_bracket"]));
+	}
+	if (knobs.has("prior_games")) {
+		pk.prior_games = static_cast<double>(knobs["prior_games"]);
+	}
+	if (pk.warm_step < 1 || pk.cold_step < 1 || pk.probe_fights < 1 || pk.coarse_probe_fights < 1
+			|| pk.coarse_bracket < 1) {
+		ERR_PRINT("FightCore::run_panels_batch: step/fights/bracket knobs must be >= 1");
+		return out;
+	}
+
+	const int realm_count = ladder->data.realm_count();
+	const int k_max = ladder->data.k_max;
+	std::vector<fc::PanelJobIn> native_jobs;
+	native_jobs.reserve(static_cast<size_t>(n));
+	for (int i = 0; i < n; i++) {
+		Variant jv = jobs[i];
+		if (jv.get_type() != Variant::DICTIONARY) {
+			ERR_PRINT("FightCore::run_panels_batch: job entry must be a Dictionary");
+			return out;
+		}
+		Dictionary jd = jv;
+		Variant pv = jd.get("profile", Variant());
+		NativeProfile *np = (pv.get_type() == Variant::OBJECT) ? Object::cast_to<NativeProfile>(pv.operator Object *())
+															   : nullptr;
+		if (np == nullptr || !np->error.is_empty()) {
+			ERR_PRINT("FightCore::run_panels_batch: invalid NativeProfile in job entry");
+			return out;
+		}
+		const int realm = static_cast<int>(int64_t(jd.get("realm", 0)));
+		const int start_k = static_cast<int>(int64_t(jd.get("start_k", 0)));
+		if (realm < 0 || realm >= realm_count) {
+			ERR_PRINT("FightCore::run_panels_batch: job realm out of range");
+			return out;
+		}
+		if (start_k < -k_max || start_k > k_max) {
+			ERR_PRINT("FightCore::run_panels_batch: job start_k out of range");
+			return out;
+		}
+		fc::PanelJobIn ji;
+		ji.profile = &np->p;
+		ji.id = from_godot_utf8(String(jd.get("id", String())));
+		ji.realm = realm;
+		ji.warm = static_cast<bool>(jd.get("warm", false));
+		ji.start_k = start_k;
+		ji.coarse = static_cast<bool>(jd.get("coarse", false));
+		Variant cv = jd.get("counts", Variant());
+		if (cv.get_type() == Variant::DICTIONARY) {
+			Dictionary cd = cv;
+			Array ckeys = cd.keys();
+			for (int ci = 0; ci < ckeys.size(); ci++) {
+				Variant ck = ckeys[ci];
+				int rk_int = (ck.get_type() == Variant::INT) ? static_cast<int>(int64_t(ck))
+															 : static_cast<int>(String(ck).to_int());
+				ji.counts[rk_int] = static_cast<int>(int64_t(cd[ck]));
+			}
+		}
+		native_jobs.push_back(std::move(ji));
+	}
+
+	const std::atomic<bool> *cancel_ptr = cancel.is_valid() ? &cancel->flag : nullptr;
+	std::vector<fc::PanelJobOut> native_out;
+	fc::run_panels_batch(kref->k, ladder->data, native_jobs, pk, game_seed, season, threads, cancel_ptr, native_out);
+
+	out.resize(n);
+	for (int i = 0; i < n; i++) {
+		const fc::PanelJobOut &po = native_out[static_cast<size_t>(i)];
+		if (!po.completed) {
+			out[i] = Dictionary();
+			continue;
+		}
+		Array probes_arr;
+		probes_arr.resize(static_cast<int>(po.probes.size()));
+		for (size_t pi = 0; pi < po.probes.size(); pi++) {
+			Array row;
+			row.resize(3);
+			row[0] = po.probes[pi].k;
+			row[1] = po.probes[pi].fights;
+			row[2] = po.probes[pi].score;
+			probes_arr[static_cast<int>(pi)] = row;
+		}
+		Dictionary res_dict;
+		res_dict["base"] = po.base;
+		res_dict["probes"] = probes_arr;
+		res_dict["fights"] = po.fights;
+
+		Dictionary counts_dict;
+		for (const auto &kv : po.counts) {
+			counts_dict[String::num_int64(kv.first)] = kv.second;
+		}
+
+		Dictionary entry;
+		entry["result"] = res_dict;
+		entry["counts"] = counts_dict;
+		out[i] = entry;
+	}
+	return out;
+}
+
+Dictionary FightCore::run_mirrors_batch(const Ref<NativeConstants> &kref, const Array &profiles,
+		const PackedInt32Array &a_idx, const PackedInt32Array &b_idx, const PackedInt64Array &seeds,
+		const PackedByteArray &swap_sides, int threads, const Ref<NativeBatchCancel> &cancel) {
+	Dictionary out;
+	if (kref.is_null() || !kref->error.is_empty()) {
+		ERR_PRINT("FightCore::run_mirrors_batch: constants handle missing or broken");
+		return out;
+	}
+	const int64_t n = a_idx.size();
+	if (b_idx.size() != n || seeds.size() != n || swap_sides.size() != n) {
+		ERR_PRINT("FightCore::run_mirrors_batch: input array lengths mismatch");
+		return out;
+	}
+	if (n == 0) {
+		out["win_codes"] = PackedByteArray();
+		out["a_hp_frac"] = PackedFloat64Array();
+		out["b_hp_frac"] = PackedFloat64Array();
+		return out;
+	}
+	const int n_prof = profiles.size();
+	std::vector<const fc::Profile *> prof_ptrs;
+	prof_ptrs.reserve(static_cast<size_t>(n_prof));
+	for (int i = 0; i < n_prof; i++) {
+		Variant pv = profiles[i];
+		NativeProfile *np = (pv.get_type() == Variant::OBJECT) ? Object::cast_to<NativeProfile>(pv.operator Object *())
+															   : nullptr;
+		if (np == nullptr || !np->error.is_empty()) {
+			ERR_PRINT("FightCore::run_mirrors_batch: invalid NativeProfile in profiles array");
+			return out;
+		}
+		prof_ptrs.push_back(&np->p);
+	}
+	const int32_t *ap = a_idx.ptr();
+	const int32_t *bp = b_idx.ptr();
+	for (int64_t i = 0; i < n; i++) {
+		if (ap[i] < 0 || ap[i] >= n_prof || bp[i] < 0 || bp[i] >= n_prof) {
+			ERR_PRINT("FightCore::run_mirrors_batch: profile index out of bounds");
+			return out;
+		}
+	}
+
+	const std::atomic<bool> *cancel_ptr = cancel.is_valid() ? &cancel->flag : nullptr;
+	std::vector<fc::MirrorOut> mirrors;
+	fc::run_mirrors_batch(kref->k, prof_ptrs, ap, bp, seeds.ptr(), swap_sides.ptr(), static_cast<size_t>(n), threads,
+			cancel_ptr, mirrors);
+
+	PackedByteArray win_codes;
+	PackedFloat64Array a_hp;
+	PackedFloat64Array b_hp;
+	win_codes.resize(n);
+	a_hp.resize(n);
+	b_hp.resize(n);
+	uint8_t *wp = win_codes.ptrw();
+	double *ahp = a_hp.ptrw();
+	double *bhp = b_hp.ptrw();
+	for (int64_t i = 0; i < n; i++) {
+		const fc::MirrorOut &m = mirrors[static_cast<size_t>(i)];
+		wp[i] = m.win_code;
+		ahp[i] = m.a_hp_frac;
+		bhp[i] = m.b_hp_frac;
+	}
+	out["win_codes"] = win_codes;
+	out["a_hp_frac"] = a_hp;
+	out["b_hp_frac"] = b_hp;
+	return out;
+}
+
 PackedFloat64Array FightCore::rng_probe(int64_t seed, int n) {
 	fc::Pcg32 g;
 	g.seed(static_cast<uint64_t>(seed));
@@ -451,4 +970,9 @@ PackedFloat64Array FightCore::rng_probe(int64_t seed, int n) {
 		}
 	}
 	return out;
+}
+
+int64_t FightCore::stable_hash_probe(const String &s) const {
+	std::string utf8 = from_godot_utf8(s);
+	return static_cast<int64_t>(fc::fnv1a_32(utf8.data(), utf8.size()));
 }

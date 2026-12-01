@@ -39,7 +39,12 @@ OUT="$OUT_DIR/fight_core.windows.$SUF.x86_64.dll"
 OBJ="$HERE/obj/$SUF"
 mkdir -p "$OBJ" "$OUT_DIR"
 
-FLAGS="-std=c++17 -fno-exceptions -Wwrite-strings -fvisibility=hidden -ffp-contract=off $DEFS -DWINDOWS_ENABLED -DTHREADS_ENABLED -DGDEXTENSION -I$GODOT_CPP_DIR/include -I$GODOT_CPP_DIR/gen/include -I$HERE/src"
+PTHREAD_FLAG=""
+if [ "$(uname -s)" = "Linux" ]; then
+  PTHREAD_FLAG="-pthread"
+fi
+
+FLAGS="-std=c++17 -fno-exceptions -Wwrite-strings -fvisibility=hidden -ffp-contract=off $PTHREAD_FLAG $DEFS -DWINDOWS_ENABLED -DTHREADS_ENABLED -DGDEXTENSION -I$GODOT_CPP_DIR/include -I$GODOT_CPP_DIR/gen/include -I$HERE/src"
 
 shopt -s nullglob
 SRCS=("$HERE/src"/*.cpp)
@@ -56,6 +61,6 @@ for src in "${SRCS[@]}"; do
   OBJS+=("$obj")
 done
 
-g++ -Wl,--no-undefined -static -static-libgcc -static-libstdc++ -fvisibility=hidden -s -shared \
+g++ -Wl,--no-undefined $PTHREAD_FLAG -static -static-libgcc -static-libstdc++ -fvisibility=hidden -s -shared \
   -o "$OUT" "${OBJS[@]}" "$GODOT_CPP_DIR/bin/libgodot-cpp.windows.$SUF.x86_64.a"
 echo "built $OUT"

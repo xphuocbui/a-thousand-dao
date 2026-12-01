@@ -30,6 +30,8 @@ extends RefCounted
 ## Stats a piece applies to itself, not to the sheet. `artifact_slots` from a worn piece is counted by EquipSlots,
 ## so a piece never opens the slot it sits in.
 const ARTIFACT_LOCAL_STATS := ["artifact_attack_pct", "artifact_defense_pct", "element_affinity_pct", "artifact_slots"]
+const _ARTIFACT_LOCAL_SET := {"artifact_attack_pct": true, "artifact_defense_pct": true, "element_affinity_pct": true, "artifact_slots": true}
+const _CONTROL_STATS := {"than_thuc_pct": true, "artifact_slots": true, "single_artifact": true, "than_hon": true}
 ## Modifier kinds that breakthrough_chance treats apart (Realms Formulas C).
 const KIND_TREE := "tree"
 const KIND_PERK := "perk"
@@ -53,9 +55,94 @@ var _gd: GameData = null
 var _units_cache: Dictionary = {}
 ## Numeric-only fast mode for CombatPower.compute_total (no Breakdown/source strings; exact integer grid sums).
 var _numeric: bool = false
+## Combat fast mode (build_combat / build_combat_pre_item): tracks both all-source and non-item integer sums
+## plus pre-aggregated non-item scoped lines without Breakdown/source string allocations.
+var _combat_mode: bool = false
+var _split_item_sums: bool = false
+var _building: bool = false
 var _num_sums: Dictionary = {}
+var _num_sums_no_item: Dictionary = {}
+## Pre-aggregated non-item scoped sums in integer grid units: scope_key -> int; _scoped_meta: scope_key -> [stat, scope].
+var _scoped_sums: Dictionary = {}
+var _scoped_meta: Dictionary = {}
+var _scoped_built: bool = false
+var _scoped_shared: bool = false
 var _cached_control: Variant = null
-static var _gd_units_cache: Dictionary = {}
+var _cached_control_eq: Array = []
+var _cached_control_slots: Dictionary = {}
+var _cached_control_natal: String = ""
+static var _units_mutex: Mutex = Mutex.new()
+static var _gd_units_cache: Dictionary = {}   # gid -> {"ref": WeakRef, "src": Dictionary, "units": Dictionary}
+const _MAX_UNITS_CACHE: int = 64
+
+
+static func _units_map_for(gd: GameData) -> Dictionary:
+	if gd == null:
+		return {}
+	var gid: int = gd.get_instance_id()
+	var src: Dictionary = gd.file("character_stat_labels")
+	_units_mutex.lock()
+	var entry: Variant = _gd_units_cache.get(gid, null)
+	if entry is Dictionary:
+		var ed: Dictionary = entry as Dictionary
+		if is_same(ed.get("src", null), src):
+			var umap: Dictionary = ed["units"] as Dictionary
+			_units_mutex.unlock()
+			return umap
+	_units_mutex.unlock()
+
+	var units_dict: Dictionary = {}
+	var labels_v: Variant = src.get("labels", null)
+	if labels_v is Dictionary:
+		for k in (labels_v as Dictionary):
+			var ks: String = str(k)
+			units_dict[ks] = 1.0 / gd.stat_precision(ks)
+	var overrides_v: Variant = src.get("precision_overrides", null)
+	if overrides_v is Dictionary:
+		for k in (overrides_v as Dictionary):
+			var ks: String = str(k)
+			units_dict[ks] = 1.0 / gd.stat_precision(ks)
+
+	_units_mutex.lock()
+	if _gd_units_cache.size() >= _MAX_UNITS_CACHE:
+		var dead_ids: Array = []
+		for cid in _gd_units_cache:
+			if not is_instance_id_valid(int(cid)):
+				dead_ids.append(cid)
+		for cid in dead_ids:
+			_gd_units_cache.erase(cid)
+		if _gd_units_cache.size() >= _MAX_UNITS_CACHE:
+			_gd_units_cache.clear()
+	_gd_units_cache[gid] = {"src": src, "units": units_dict}
+	_units_mutex.unlock()
+	return units_dict
+
+
+## Canonical bucket key for a scoped modifier line preserving exact tag order for engine parity.
+static func scope_key(stat: String, scope: Array) -> String:
+	var n: int = scope.size()
+	if n == 1:
+		return stat + "|" + str(scope[0])
+	var parts := PackedStringArray()
+	parts.resize(n)
+	for i in n:
+		parts[i] = str(scope[i])
+	return stat + "|" + ",".join(parts)
+
+
+## True iff [member _cached_control] is populated and still matches [param c]'s current equipped state.
+func has_valid_cached_control(c: Character) -> bool:
+	return _cached_control is Dictionary and c != null \
+		and _cached_control_eq == c.equipped \
+		and _cached_control_slots == c.equip_slots \
+		and _cached_control_natal == c.natal_item_id
+
+
+func _set_cached_control(c: Character, ctrl: Dictionary) -> void:
+	_cached_control = ctrl
+	_cached_control_eq = c.equipped.duplicate()
+	_cached_control_slots = c.equip_slots.duplicate()
+	_cached_control_natal = c.natal_item_id
 
 
 ## Fast numeric-only StatSheet for CombatPower / BuildGenerator.power_of (exact integer-grid totals,
@@ -64,11 +151,9 @@ static func build_numeric(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTr
 	var sheet := StatSheet.new()
 	sheet._gd = gd
 	sheet._numeric = true
+	sheet._building = true
 	if gd != null:
-		var gid: int = gd.get_instance_id()
-		if not _gd_units_cache.has(gid):
-			_gd_units_cache[gid] = {}
-		sheet._units_cache = _gd_units_cache[gid]
+		sheet._units_cache = _units_map_for(gd)
 	if not c.linh_can.variants.is_empty():
 		for def in gd.variant_defs():
 			if c.linh_can.variants.has(def.id):
@@ -117,7 +202,7 @@ static func build_numeric(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTr
 	if db != null and not c.equipped.is_empty():
 		var labels: Dictionary = gd.file("character_stat_labels").get("labels", {})
 		var ctrl: Dictionary = CombatPower.controlled(c, gd, db, sheet)
-		sheet._cached_control = ctrl
+		sheet._set_cached_control(c, ctrl)
 		var used: Array = ctrl.used
 		if not used.is_empty():
 			sheet._add_set_lines(gd, db, used, labels)
@@ -125,7 +210,7 @@ static func build_numeric(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTr
 				var art: Dictionary = db.get_record("items", item_id)
 				for line in ItemStats.lines(art):
 					var lst: String = str(line.stat)
-					if not ARTIFACT_LOCAL_STATS.has(lst) and labels.has(lst) and not labels[lst].get("fight_only", false):
+					if not _ARTIFACT_LOCAL_SET.has(lst) and labels.has(lst) and not labels[lst].get("fight_only", false):
 						sheet.add_mod_num(lst, float(line.value))
 	if db != null and not c.beasts.is_empty():
 		sheet._add_mount_mod(c, db)
@@ -133,13 +218,264 @@ static func build_numeric(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTr
 		sheet._add_sealing_exhaustion_mod(c)
 	if not held_fx.is_empty():
 		sheet._add_tree_effect_from_list(held_fx)
+	sheet._building = false
 	return sheet
+
+
+## Fast combat-oriented StatSheet for [FighterCompiler] & [Diagrams.panel_payload]:
+## skips source strings and Breakdown dict allocations while preserving exact [method total],
+## [method total_except_kind] (for [constant KIND_ITEM]), [method effective], [method has_flag],
+## [method has_held_effect], cached [method CombatPower.controlled], and pre-aggregated
+## non-item [method scoped_lines] in deterministic sorted order.
+static func build_combat(c: Character, gd: GameData, db: WorldDB = null, tree: DaoDoTree = null, edge_override: Variant = null) -> StatSheet:
+	var sheet := StatSheet.new()
+	_build_combat_pre_item_into(sheet, c, gd, db, tree, edge_override)
+	sheet._apply_items_and_post_combat(c, gd, db)
+	sheet._building = false
+	return sheet
+
+
+## Pre-item combat StatSheet snapshot (all Đạo Đồ, Công Pháp, traits, perks, capabilities, halls, ties,
+## mount, sealing exhaustion — everything EXCEPT equipped items and post-item `sheet_from`).
+## Pair with [method clone_and_apply_items] to evaluate candidate item swaps in O(equipped) time.
+static func build_combat_pre_item(c: Character, gd: GameData, db: WorldDB = null, tree: DaoDoTree = null, edge_override: Variant = null) -> StatSheet:
+	var sheet := StatSheet.new()
+	_build_combat_pre_item_into(sheet, c, gd, db, tree, edge_override)
+	sheet.scoped_lines()   # materialize once so all clones share the immutable sorted array
+	sheet._building = false
+	return sheet
+
+
+## Clones a pre-item combat StatSheet and applies [param c]'s equipped items and post-item `sheet_from`
+## Đạo Đồ lines (e.g. Hundred Refinements). Pure read-only on `self`.
+func clone_and_apply_items(c: Character, gd: GameData, db: WorldDB) -> StatSheet:
+	var copy := StatSheet.new()
+	copy._gd = _gd
+	copy._units_cache = _units_cache
+	copy._numeric = true
+	copy._combat_mode = true
+	copy._split_item_sums = true
+	copy._building = true
+	copy._num_sums = _num_sums.duplicate()
+	copy._num_sums_no_item = _num_sums_no_item.duplicate()
+	copy._held_effects = _held_effects
+	copy._scoped = _scoped
+	copy._scoped_sums = _scoped_sums
+	copy._scoped_meta = _scoped_meta
+	copy._scoped_built = _scoped_built
+	copy._scoped_shared = true
+	copy._apply_items_and_post_combat(c, gd, db)
+	copy._building = false
+	return copy
+
+
+static func _build_combat_pre_item_into(sheet: StatSheet, c: Character, gd: GameData, db: WorldDB, tree: DaoDoTree, edge_override: Variant) -> void:
+	sheet._gd = gd
+	sheet._numeric = true
+	sheet._combat_mode = true
+	sheet._building = true
+	if gd != null:
+		sheet._units_cache = _units_map_for(gd)
+	var pair_pct: float = float(gd.attributes().linh_can.pair_bonus_pct)
+	if not c.linh_can.elements.is_empty():
+		var pair_count: int = c.linh_can.generating_pairs(gd).size()
+		for _pi in pair_count:
+			sheet.add_mod_num("cultivation_speed_pct", pair_pct)
+	if not c.linh_can.variants.is_empty():
+		for def in gd.variant_defs():
+			if c.linh_can.variants.has(def.id):
+				for line in c.linh_can.variant_lines(gd, str(def.id)):
+					sheet.add_mod_num(str(line.stat), float(line.value))
+	var held_fx: Array = []
+	if tree != null:
+		sheet._add_tree_mods_combat(c, gd, tree)
+		held_fx = tree.held_effects(c)
+		sheet._held_effects = held_fx
+		if not held_fx.is_empty():
+			var lib: Dictionary = gd.file("combat_effects").get("effects", {})
+			for ename in held_fx:
+				var e: Dictionary = lib.get(str(ename).split(" (")[0], {})
+				if e.is_empty() or e.get("not_run"):
+					continue
+				for ln in e.get("lines", []):
+					var sc: Variant = ln.get("scope", null)
+					if sc == null or (sc is Array and (sc as Array).is_empty()):
+						sheet.add_mod_num(str(ln.key), float(ln.value))
+					else:
+						sheet._add_scoped_combat(str(ln.key), float(ln.value), sc as Array)
+	if not c.perks.is_empty():
+		ProgressionEdges.add_perk_mods(c, gd, sheet)
+	var edge_on: bool = c.has_edge if edge_override == null else bool(edge_override)
+	if edge_on:
+		ProgressionEdges.add_protagonist_mods(c, gd, sheet)
+	if not c.formations.is_empty():
+		Formations.add_mods(c, gd, sheet, db)
+	if not c.npc_traits.is_empty() and gd.registry.has_file(NpcTraits.FILE):
+		for row in NpcTraits.stat_rows(gd, {"npc_traits": c.npc_traits}, c.linh_can):
+			var sc: Variant = row.get("scope", null)
+			if sc == null or (sc is Array and (sc as Array).is_empty()):
+				sheet.add_mod_num(str(row.stat), float(row.value))
+			else:
+				sheet._add_scoped_combat(str(row.stat), float(row.value), sc as Array)
+	if not c.tribulation_buffs.is_empty():
+		sheet._add_tribulation_mods(c)
+	for line in CongPhap.bonus_lines(c, gd, sheet.effective("can_cot", c), sheet.effective("ngo_tinh", c)):
+		sheet.add_mod_num(str(line.stat), float(line.value))
+	if not c.capabilities.is_empty():
+		sheet._add_capability_mods(c)
+	if not c.tie_rows.is_empty():
+		for row in c.tie_rows:
+			sheet.add_mod_num(str(row.stat), float(row.value))
+	if not c.quest_boons.is_empty():
+		sheet._add_quest_boon_mods(c)
+	if not c.interaction_buffs.is_empty():
+		sheet._add_interaction_buff_mods(c)
+	if db != null and c.sect_id != "":
+		sheet._add_hall_mods(c, db)
+	if db != null and not c.beasts.is_empty():
+		sheet._add_mount_mod(c, db)
+	if c.sealing_exhaustion_seasons > 0:
+		sheet._add_sealing_exhaustion_mod(c)
+	sheet._num_sums_no_item = sheet._num_sums.duplicate()
+	sheet._split_item_sums = true
+
+
+func _apply_items_and_post_combat(c: Character, gd: GameData, db: WorldDB) -> void:
+	if db != null and not c.equipped.is_empty():
+		var labels: Dictionary = gd.file("character_stat_labels").get("labels", {})
+		var ctrl: Dictionary = CombatPower.controlled(c, gd, db, self)
+		_set_cached_control(c, ctrl)
+		var used: Array = ctrl.used
+		if not used.is_empty():
+			_add_set_lines_combat(gd, db, used, labels)
+			for item_id in used:
+				var art: Dictionary = db.get_record("items", item_id)
+				for line in ItemStats.lines(art):
+					var lst: String = str(line.stat)
+					if not _ARTIFACT_LOCAL_SET.has(lst) and labels.has(lst) and not labels[lst].get("fight_only", false):
+						_add_item_mod_num(lst, float(line.value))
+	if not _held_effects.is_empty():
+		var lib: Dictionary = gd.file("combat_effects").get("effects", {})
+		for ename in _held_effects:
+			var e: Dictionary = lib.get(str(ename).split(" (")[0], {})
+			for f in e.get("sheet_from", []):
+				add_mod_num(str(f.key), total(str(f.from)) * float(f.factor))
+
+
+func _add_tree_mods_combat(c: Character, gd: GameData, tree: DaoDoTree) -> void:
+	var scales: Dictionary = {}
+	var lc: LinhCan = c.linh_can
+	var fx: Dictionary = gd.element_effects()
+	var parents: Dictionary = gd.attributes().linh_can.get("variant_parents", {})
+	var gate_checked: bool = false
+	var gate: bool = false
+	var nodes_map: Dictionary = tree.nodes
+	var sums: Dictionary = _num_sums
+	var ucache: Dictionary = _units_cache
+	var s_sums: Dictionary = _scoped_sums
+	var s_meta: Dictionary = _scoped_meta
+	for a in c.tree_nodes:
+		var nd_v: Variant = nodes_map.get(int(a))
+		if nd_v == null:
+			continue
+		var nd: Dictionary = nd_v as Dictionary
+		if not nd.has("mods"):
+			continue
+		var mods_arr: Array = nd.mods
+		if mods_arr.is_empty():
+			continue
+		var ak: String = str(nd.get("area", "exact"))
+		var scale: float
+		if scales.has(ak):
+			scale = float(scales[ak])
+		else:
+			if int(nd.get("area_kind", DaoDoTree.AREA_EXACT)) == DaoDoTree.AREA_CHAOS and not gate_checked:
+				gate = tree.gate_open(lc, gd)
+				gate_checked = true
+			scale = tree._node_scale_cached(nd, lc, gd, fx, parents, gate)
+			scales[ak] = scale
+		for m in mods_arr:
+			var st: String = str(m.stat)
+			var u_v: Variant = ucache.get(st)
+			var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
+			var q: int = int(floorf(float(m.value) * scale * u + 1e-6))
+			var sc: Variant = m.get("scope", null)
+			if sc == null or (sc is Array and (sc as Array).is_empty()):
+				sums[st] = int(sums.get(st, 0)) + q
+			elif q != 0:
+				var sc_arr: Array = sc as Array
+				var sk: String = scope_key(st, sc_arr)
+				if s_sums.has(sk):
+					s_sums[sk] = int(s_sums[sk]) + q
+				else:
+					s_sums[sk] = q
+					s_meta[sk] = [st, sc_arr]
+				_scoped_built = false
+
+
+func _add_scoped_combat(stat: String, value: float, scope: Array) -> void:
+	var u: float = _units(stat)
+	var q: int = int(floorf(value * u + 1e-6))
+	if q == 0:
+		return
+	if _scoped_shared:
+		_scoped_sums = _scoped_sums.duplicate()
+		_scoped_meta = _scoped_meta.duplicate()
+		_scoped_shared = false
+	var sk: String = scope_key(stat, scope)
+	if _scoped_sums.has(sk):
+		_scoped_sums[sk] = int(_scoped_sums[sk]) + q
+	else:
+		_scoped_sums[sk] = q
+		_scoped_meta[sk] = [stat, scope.duplicate()]
+	_scoped_built = false
+
+
+func _add_item_mod_num(stat: String, value: float) -> void:
+	var u: float = _units(stat)
+	_num_sums[stat] = int(_num_sums.get(stat, 0)) + int(floorf(value * u + 1e-6))
+
+
+func _add_set_lines_combat(gd: GameData, db: WorldDB, used: Array, labels: Dictionary) -> void:
+	var worn := {}
+	for item_id in used:
+		var named: String = str(db.get_record("items", item_id).get("named", ""))
+		if named != "":
+			worn[named] = true
+	if worn.is_empty():
+		return
+	var data: Dictionary = gd.file("items_sets")
+	if data.get("sets", []).is_empty():
+		return
+	var need: int = int(data.get("constants", {}).get("set_bonus_min_pieces", 2))
+	for s in data.sets:
+		var n: int = 0
+		for pc in s.pieces:
+			if worn.has(str(pc)):
+				n += 1
+		if n < need:
+			continue
+		for b in s.get("bonuses", []):
+			if n < int(b.get("pieces", need)):
+				continue
+			for line in b.get("modifiers", []):
+				var sc: Variant = line.get("scope", null)
+				if sc != null and sc is Array and not (sc as Array).is_empty():
+					continue
+				var stat: String = str(line.key)
+				if labels.has(stat) and not labels[stat].get("fight_only", false):
+					_add_item_mod_num(stat, float(line.value))
 
 
 ## Fast integer-grid accumulator for numeric-only sheets (identical quantization to add_mod + _sum).
 func add_mod_num(stat: String, value: float) -> void:
 	var u: float = _units(stat)
-	_num_sums[stat] = int(_num_sums.get(stat, 0)) + int(floorf(value * u + 1e-6))
+	var q: int = int(floorf(value * u + 1e-6))
+	_num_sums[stat] = int(_num_sums.get(stat, 0)) + q
+	if _split_item_sums:
+		_num_sums_no_item[stat] = int(_num_sums_no_item.get(stat, 0)) + q
+	if not _building and _CONTROL_STATS.has(stat):
+		_cached_control = null
 
 
 ## Collects all modifiers for [param c]. [param db] resolves item ids; [param tree] may be null.
@@ -147,11 +483,9 @@ func add_mod_num(stat: String, value: float) -> void:
 static func build(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTree, edge_override: Variant = null) -> StatSheet:
 	var sheet := StatSheet.new()
 	sheet._gd = gd
+	sheet._building = true
 	if gd != null:
-		var gid: int = gd.get_instance_id()
-		if not _gd_units_cache.has(gid):
-			_gd_units_cache[gid] = {}
-		sheet._units_cache = _gd_units_cache[gid]
+		sheet._units_cache = _units_map_for(gd)
 	var pair_pct: float = float(gd.attributes().linh_can.pair_bonus_pct)
 	for pair in c.linh_can.generating_pairs(gd):
 		sheet.add_mod("Tương sinh: %s → %s" % [gd.element_name(pair.from), gd.element_name(pair.to)], "cultivation_speed_pct", pair_pct)
@@ -193,13 +527,15 @@ static func build(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTree, edge
 	if db != null and not c.equipped.is_empty():
 		# Named pieces may carry combat keys (art speed, crit) the game does not run yet; they stay on the record.
 		var labels: Dictionary = gd.file("character_stat_labels").get("labels", {})
-		var used: Array = CombatPower.controlled(c, gd, db, sheet).used
+		var ctrl: Dictionary = CombatPower.controlled(c, gd, db, sheet)
+		sheet._set_cached_control(c, ctrl)
+		var used: Array = ctrl.used
 		if not used.is_empty():
 			sheet._add_set_lines(gd, db, used, labels)
 			for item_id in used:
 				var art: Dictionary = db.get_record("items", item_id)
 				for line in ItemStats.lines(art):
-					if not ARTIFACT_LOCAL_STATS.has(line.stat) and labels.has(line.stat) and not labels[line.stat].get("fight_only", false):
+					if not _ARTIFACT_LOCAL_SET.has(line.stat) and labels.has(line.stat) and not labels[line.stat].get("fight_only", false):
 						sheet.add_mod("Pháp bảo: %s" % art.get("name", "?"), line.stat, line.value, KIND_ITEM)
 	if db != null and not c.beasts.is_empty():
 		sheet._add_mount_mod(c, db)
@@ -207,6 +543,7 @@ static func build(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTree, edge
 		sheet._add_sealing_exhaustion_mod(c)
 	if not held_fx.is_empty():
 		sheet._add_tree_effect_from_list(held_fx)
+	sheet._building = false
 	return sheet
 
 
@@ -402,10 +739,24 @@ func _add_sealing_exhaustion_mod(c: Character) -> void:
 ## Adds one modifier, quantized to its key's grid. [param kind] marks tree or perk sources. A non-empty
 ## [param scope] keeps the line out of the totals ([method scoped_lines]).
 func add_mod(source: String, stat: String, value: float, kind: String = "", scope: Array = []) -> void:
+	if _combat_mode:
+		if not scope.is_empty():
+			if kind != KIND_ITEM:
+				_add_scoped_combat(stat, value, scope)
+			return
+		if kind == KIND_ITEM and _split_item_sums:
+			_add_item_mod_num(stat, value)
+			if not _building and _CONTROL_STATS.has(stat):
+				_cached_control = null
+		else:
+			add_mod_num(stat, value)
+		return
 	if _numeric:
 		if scope.is_empty():
 			add_mod_num(stat, value)
 		return
+	if not _building and _CONTROL_STATS.has(stat):
+		_cached_control = null
 	if not scope.is_empty():
 		_scoped.append({"source": source, "stat": stat, "value": _quantize(stat, value), "kind": kind, "scope": scope.duplicate()})
 		return
@@ -450,6 +801,11 @@ func mult(stat: String) -> float:
 
 ## A stat's total without the modifiers of one kind (no ceiling applied).
 func total_except_kind(stat: String, kind: String) -> float:
+	if _combat_mode and kind == KIND_ITEM:
+		var nv: Variant = _num_sums_no_item.get(stat) if _split_item_sums else _num_sums.get(stat)
+		if nv == null:
+			return 0.0
+		return float(int(nv)) / _units(stat)
 	var list: Variant = _mods.get(stat)
 	if list == null:
 		return 0.0
@@ -512,14 +868,30 @@ func tree_breakthrough_raw() -> float:
 
 
 ## Every scoped line, in the order added: {source, stat, value, kind, scope}.
+## On [method build_combat] sheets, returns pre-aggregated non-item rows in deterministic sorted key order.
 func scoped_lines() -> Array:
+	if _combat_mode:
+		if not _scoped_built:
+			var keys: Array = _scoped_sums.keys()
+			keys.sort()
+			var out: Array = []
+			for sk in keys:
+				var q: int = int(_scoped_sums[sk])
+				if q == 0:
+					continue
+				var meta: Array = _scoped_meta[sk]
+				var st: String = meta[0]
+				out.append({"source": "", "stat": st, "value": float(q) / _units(st), "kind": "", "scope": meta[1]})
+			_scoped = out
+			_scoped_built = true
+		return _scoped
 	return _scoped
 
 
 ## Scoped lines of one stat.
 func scoped(stat: String) -> Array:
 	var out: Array = []
-	for m in _scoped:
+	for m in scoped_lines():
 		if str(m.stat) == stat:
 			out.append(m)
 	return out
@@ -586,7 +958,7 @@ func has_held_effect(effect_name: String) -> bool:
 
 ## Every stat key that has at least one modifier.
 func stat_keys() -> Array:
-	var keys: Array = _mods.keys()
+	var keys: Array = _num_sums.keys() if _numeric else _mods.keys()
 	keys.sort()
 	return keys
 
@@ -659,6 +1031,4 @@ func _units(stat: String) -> float:
 	var cached: Variant = _units_cache.get(stat)
 	if cached != null:
 		return float(cached)
-	var u: float = 1.0 / _gd.stat_precision(stat)
-	_units_cache[stat] = u
-	return u
+	return 1.0 / _gd.stat_precision(stat)

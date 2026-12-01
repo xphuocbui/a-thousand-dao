@@ -3,9 +3,11 @@ extends SceneTree
 ## (design/gdd/power-rankings.md Core Rule 16a).
 ##
 ## Usage:
+##   godot --headless --path . -s res://tools/design/ranking/export_cast_ratings.gd
+##   godot --headless --path . -s res://tools/design/ranking/export_cast_ratings.gd -- --workers=0
 ##   godot --headless --path . -s res://tools/design/ranking/export_cast_ratings.gd -- --workers=8
 ##   godot --headless --path . -s res://tools/design/ranking/export_cast_ratings.gd -- --check
-##   godot --headless --path . -s res://tools/design/ranking/export_cast_ratings.gd -- --check --recompute --workers=8
+##   godot --headless --path . -s res://tools/design/ranking/export_cast_ratings.gd -- --check --recompute
 ##   godot --headless --path . -s res://tools/design/ranking/export_cast_ratings.gd -- --probe-seed=101
 
 const OUT_PATH := "res://assets/data/cast_ratings.json"
@@ -40,7 +42,7 @@ static func _main(args: PackedStringArray) -> int:
 		return _run_probe(int(probe_raw))
 	var check_mode: bool = _has_flag(args, "--check")
 	var recompute: bool = _has_flag(args, "--recompute")
-	var workers_raw: String = _arg_val(args, "--workers", "8")
+	var workers_raw: String = _arg_val(args, "--workers", "0")
 	var workers: int = maxi(0, int(workers_raw))
 	if check_mode and not recompute:
 		return _run_fast_check()
@@ -202,7 +204,8 @@ static func _run_compute(workers: int, check_mode: bool) -> int:
 		if not pay.is_empty():
 			build["diagram"] = pay
 		var errs: Array = []
-		var profile: FighterProfile = FighterCompiler.from_build_file(build, gd, [], errs)
+		var profile: RefCounted = FightBackend.compile_build_file(gd, build, errs) if FightBackend.get_core() != null \
+			else FighterCompiler.from_build_file(build, gd, [], errs)
 		if profile == null or not errs.is_empty():
 			compile_errors.append("%s: %s" % [ck, "; ".join(errs.map(func(x): return str(x)))])
 			continue
@@ -257,18 +260,41 @@ static func _run_compute(workers: int, check_mode: bool) -> int:
 			missing_idx.append(i)
 
 	if not missing_idx.is_empty():
-		print("Running %d panel(s) via WorkerThreadPool..." % missing_idx.size())
-		rs._prebuild(null)
-		var out_local: Array = []
-		out_local.resize(missing_idx.size())
-		var gid: int = WorkerThreadPool.add_group_task(func(j: int) -> void:
+		print("Running %d panel(s) via native std::thread batch..." % missing_idx.size())
+		var batch_jobs: Array = []
+		batch_jobs.resize(missing_idx.size())
+		for j in missing_idx.size():
 			var idx: int = int(missing_idx[j])
 			var ck: String = str(dispatch[idx])
-			out_local[j] = rs.panel_core(profile_map[ck], int(realm_map[ck]), ck, false, 0, false, {}, PRECOMPUTE_SEED, PRECOMPUTE_SEASON)
-		, missing_idx.size(), -1, false, "cast precompute")
-		WorkerThreadPool.wait_for_group_task_completion(gid)
-		for j in missing_idx.size():
-			panel_results[str(dispatch[int(missing_idx[j])])] = out_local[j]
+			batch_jobs[j] = {
+				"profile": profile_map[ck],
+				"id": ck,
+				"realm": int(realm_map[ck]),
+				"warm": false,
+				"start_k": 0,
+				"coarse": false,
+				"counts": {},
+			}
+		var out_native: Array = FightBackend.run_panels_batch(batch_jobs, rs.ladder, rs._knobs, PRECOMPUTE_SEED,
+				PRECOMPUTE_SEASON, rs._k, 0)
+		if out_native.size() == missing_idx.size():
+			for j in missing_idx.size():
+				var ck: String = str(dispatch[int(missing_idx[j])])
+				var entry: Dictionary = out_native[j] as Dictionary
+				panel_results[ck] = entry["result"]
+		else:
+			printerr("Warning: native batch panel run failed; falling back to WorkerThreadPool")
+			rs._prebuild(null)
+			var out_local: Array = []
+			out_local.resize(missing_idx.size())
+			var gid: int = WorkerThreadPool.add_group_task(func(j: int) -> void:
+				var idx: int = int(missing_idx[j])
+				var ck: String = str(dispatch[idx])
+				out_local[j] = rs.panel_core(profile_map[ck], int(realm_map[ck]), ck, false, 0, false, {}, PRECOMPUTE_SEED, PRECOMPUTE_SEASON)
+			, missing_idx.size(), -1, false, "cast precompute")
+			WorkerThreadPool.wait_for_group_task_completion(gid)
+			for j in missing_idx.size():
+				panel_results[str(dispatch[int(missing_idx[j])])] = out_local[j]
 
 	# Assemble deterministic sorted JSON document.
 	var entries: Dictionary = {}

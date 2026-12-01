@@ -280,15 +280,26 @@ const MOD_FILTER_KEYS := {
 	"group": true,
 }
 
-## Prune dead weakref cache entries on cache miss once the cache exceeds these sizes.
+## Initial high-water thresholds for amortized O(1) dead-weakref cache pruning on cache miss.
 const _CONSTANTS_PRUNE_THRESHOLD := 16
 const _PROFILE_PRUNE_THRESHOLD := 128
+const _LADDER_PRUNE_THRESHOLD := 16
+const _LIBRARY_PRUNE_THRESHOLD := 16
 
 ## instance_id(CombatConstants) -> {"ref": WeakRef, "handle": RefCounted}
 static var _constants_cache: Dictionary = {}
+static var _constants_next_prune: int = _CONSTANTS_PRUNE_THRESHOLD
 ## instance_id(FighterProfile) -> {"ref": WeakRef, "k_ref": WeakRef, "k_id": int, "result": Dictionary}
 static var _profile_cache: Dictionary = {}
-## Guards concurrent WorkerThreadPool access to _constants_cache and _profile_cache.
+static var _profile_next_prune: int = _PROFILE_PRUNE_THRESHOLD
+## instance_id(RatingLadder) -> {"ref": WeakRef, "k_ref": WeakRef, "k_id": int, "handle": RefCounted}
+static var _ladder_cache: Dictionary = {}
+static var _ladder_next_prune: int = _LADDER_PRUNE_THRESHOLD
+## instance_id(GameData) -> {"k_id": int, "lib": Dict, "eff": Dict, "sets": Dict, "eng": Dict, "diag": Dict, "handle": RefCounted}
+## Uses instance_id + is_same validation with zero WeakRef objects (no leak on freed GameData).
+static var _library_cache: Dictionary = {}
+static var _library_next_prune: int = _LIBRARY_PRUNE_THRESHOLD
+## Guards concurrent thread access to _constants_cache, _profile_cache, _ladder_cache, and _library_cache.
 static var _cache_mutex: Mutex = Mutex.new()
 
 
@@ -719,8 +730,9 @@ static func pack_constants_cached(core: Object, k: CombatConstants) -> RefCounte
 			var existing_handle: RefCounted = re_entry.get("handle") as RefCounted
 			_cache_mutex.unlock()
 			return existing_handle
-	if _constants_cache.size() >= _CONSTANTS_PRUNE_THRESHOLD:
+	if _constants_cache.size() >= _constants_next_prune:
 		_prune_dict(_constants_cache)
+		_constants_next_prune = maxi(_CONSTANTS_PRUNE_THRESHOLD, _constants_cache.size() * 2)
 	_constants_cache[kid] = {"ref": weakref(k), "handle": nk}
 	_cache_mutex.unlock()
 	return nk
@@ -770,26 +782,216 @@ static func pack_profile_cached(core: Object, nk: RefCounted, k: CombatConstants
 			var existing_result: Dictionary = re_entry["result"] as Dictionary
 			_cache_mutex.unlock()
 			return existing_result
-	if _profile_cache.size() >= _PROFILE_PRUNE_THRESHOLD:
+	if _profile_cache.size() >= _profile_next_prune:
 		_prune_dict(_profile_cache)
+		_profile_next_prune = maxi(_PROFILE_PRUNE_THRESHOLD, _profile_cache.size() * 2)
 	_profile_cache[pid] = {"ref": weakref(p), "k_ref": weakref(nk), "k_id": kid, "result": outcome}
 	_cache_mutex.unlock()
 	return outcome
 
 
-## Drops entries whose target object has been freed from both weak caches.
+## Packs [param ladder] through [param core] once per ([RatingLadder], [code]NativeConstants[/code]) pair and caches
+## the resulting [code]NativeLadder[/code] handle weakly. Only packs the realm-typical [code]k = 0[/code] profiles;
+## C++ scales all [code]2 * k_max + 1[/code] rungs per realm directly. Returns [code]null[/code] on failure.
+static func pack_ladder_cached(core: Object, nk: RefCounted, k: CombatConstants, ladder: RatingLadder) -> RefCounted:
+	if core == null or nk == null or k == null or ladder == null or not ladder.errors.is_empty():
+		return null
+	var lid: int = ladder.get_instance_id()
+	var kid: int = nk.get_instance_id()
+	_cache_mutex.lock()
+	var existing: Variant = _ladder_cache.get(lid)
+	if existing is Dictionary:
+		var entry: Dictionary = existing
+		var wr: WeakRef = entry.get("ref")
+		var kwr: WeakRef = entry.get("k_ref")
+		if wr != null and wr.get_ref() == ladder and kwr != null and kwr.get_ref() == nk and int(entry.get("k_id", -1)) == kid:
+			var cached_handle: RefCounted = entry.get("handle") as RefCounted
+			_cache_mutex.unlock()
+			return cached_handle
+	_cache_mutex.unlock()
+
+	var n_realms: int = ladder._ladders.size()
+	if n_realms <= 0 or ladder._typical.size() < n_realms:
+		push_error("NativeFightPack: pack_ladder_cached requires populated ladders and typical profiles")
+		return null
+
+	var typical_handles: Array = []
+	typical_handles.resize(n_realms)
+	var ladders_arr: Array = []
+	ladders_arr.resize(n_realms)
+	for r in n_realms:
+		var base_p: FighterProfile = ladder.rung_profile(r, 0)
+		if base_p == null:
+			push_error("NativeFightPack: pack_ladder_cached failed to load typical profile for realm %d" % r)
+			return null
+		var packed_p: Dictionary = pack_profile_cached(core, nk, k, base_p)
+		if not bool(packed_p.get("ok", false)):
+			push_error("NativeFightPack: pack_ladder_cached refused typical profile realm %d: %s" % [r, str(packed_p.get("reason", "unknown"))])
+			return null
+		typical_handles[r] = packed_p["handle"]
+		ladders_arr[r] = ladder.ladder(r)
+
+	var nl_var: Variant = core.call(&"pack_ladder", nk, typical_handles, ladders_arr, ladder.k_max, ladder.rung_div)
+	if not (nl_var is RefCounted):
+		push_error("NativeFightPack: FightCore.pack_ladder returned non-RefCounted handle")
+		return null
+	var nl: RefCounted = nl_var as RefCounted
+	var err: String = str(nl.call(&"get_error"))
+	if err != "":
+		push_error("NativeFightPack: pack_ladder refused: %s" % err)
+		return null
+
+	_cache_mutex.lock()
+	var recheck: Variant = _ladder_cache.get(lid)
+	if recheck is Dictionary:
+		var re_entry: Dictionary = recheck
+		var re_wr: WeakRef = re_entry.get("ref")
+		var re_kwr: WeakRef = re_entry.get("k_ref")
+		if re_wr != null and re_wr.get_ref() == ladder and re_kwr != null and re_kwr.get_ref() == nk and int(re_entry.get("k_id", -1)) == kid:
+			var existing_handle: RefCounted = re_entry.get("handle") as RefCounted
+			_cache_mutex.unlock()
+			return existing_handle
+	if _ladder_cache.size() >= _ladder_next_prune:
+		_prune_dict(_ladder_cache)
+		_ladder_next_prune = maxi(_LADDER_PRUNE_THRESHOLD, _ladder_cache.size() * 2)
+	_ladder_cache[lid] = {"ref": weakref(ladder), "k_ref": weakref(nk), "k_id": kid, "handle": nl}
+	_cache_mutex.unlock()
+	return nl
+
+
+## Returns true when [param v] is a native [code]NativeProfile[/code] GDExtension handle (ADR-0015 Decision 7:
+## uses [method Object.get_class] without naming any GDExtension class as a GDScript type identifier).
+static func is_native_profile(v: Variant) -> bool:
+	return v is Object and (v as Object).get_class() == "NativeProfile"
+
+
+## Packs the combat library ([code]combat_library[/code], [code]combat_effects[/code], [code]items_sets[/code],
+## [code]combat_engine[/code], and [code]crafting_diagrams[/code] node cost bound) once per [GameData] instance
+## into an immutable [code]NativeLibrary[/code] handle. Validated by [method is_same] on all source dictionaries
+## and instance id (zero [WeakRef] allocations). Returns [code]null[/code] on failure.
+static func pack_library_cached(core: Object, nk: RefCounted, gd: GameData) -> RefCounted:
+	if core == null or nk == null or gd == null:
+		return null
+	var lib_d: Dictionary = gd.file("combat_library")
+	var eff_d: Dictionary = gd.file("combat_effects")
+	var sets_d: Dictionary = gd.file("items_sets")
+	var eng_d: Dictionary = gd.file("combat_engine")
+	var diag_d: Dictionary = gd.file("crafting_diagrams") if (gd.registry != null and gd.registry.has_file("crafting_diagrams")) else {}
+	var gid: int = gd.get_instance_id()
+	var kid: int = nk.get_instance_id()
+
+	_cache_mutex.lock()
+	var existing: Variant = _library_cache.get(gid)
+	if existing is Dictionary:
+		var entry: Dictionary = existing as Dictionary
+		if is_instance_id_valid(gid) and is_same(instance_from_id(gid), gd) \
+				and int(entry.get("k_id", -1)) == kid and is_instance_id_valid(kid) and is_same(instance_from_id(kid), nk) \
+				and is_same(entry.get("lib", null), lib_d) and is_same(entry.get("eff", null), eff_d) \
+				and is_same(entry.get("sets", null), sets_d) and is_same(entry.get("eng", null), eng_d) \
+				and is_same(entry.get("diag", null), diag_d):
+			var cached_handle: RefCounted = entry.get("handle") as RefCounted
+			_cache_mutex.unlock()
+			return cached_handle
+	_cache_mutex.unlock()
+
+	var payload := {
+		"combat_library": lib_d,
+		"combat_effects": eff_d,
+		"items_sets": sets_d,
+		"combat_engine": eng_d,
+		"node_cost_min_pct": float(diag_d.get("node_cost_min_pct", -50.0)),
+	}
+	var nlib_var: Variant = core.call(&"pack_library", nk, payload)
+	if not (nlib_var is RefCounted):
+		push_error("NativeFightPack: FightCore.pack_library returned non-RefCounted handle")
+		return null
+	var nlib: RefCounted = nlib_var as RefCounted
+	var err: String = str(nlib.call(&"get_error"))
+	if err != "":
+		push_error("NativeFightPack: pack_library refused: %s" % err)
+		return null
+
+	_cache_mutex.lock()
+	var recheck: Variant = _library_cache.get(gid)
+	if recheck is Dictionary:
+		var re_entry: Dictionary = recheck as Dictionary
+		if is_instance_id_valid(gid) and is_same(instance_from_id(gid), gd) \
+				and int(re_entry.get("k_id", -1)) == kid and is_instance_id_valid(kid) and is_same(instance_from_id(kid), nk) \
+				and is_same(re_entry.get("lib", null), lib_d) and is_same(re_entry.get("eff", null), eff_d) \
+				and is_same(re_entry.get("sets", null), sets_d) and is_same(re_entry.get("eng", null), eng_d) \
+				and is_same(re_entry.get("diag", null), diag_d):
+			var existing_handle: RefCounted = re_entry.get("handle") as RefCounted
+			_cache_mutex.unlock()
+			return existing_handle
+	if _library_cache.size() >= _library_next_prune:
+		_prune_library_cache()
+		_library_next_prune = maxi(_LIBRARY_PRUNE_THRESHOLD, _library_cache.size() * 2)
+	_library_cache[gid] = {
+		"k_id": kid,
+		"lib": lib_d,
+		"eff": eff_d,
+		"sets": sets_d,
+		"eng": eng_d,
+		"diag": diag_d,
+		"handle": nlib,
+	}
+	_cache_mutex.unlock()
+	return nlib
+
+
+## Compiles a compact [param build_file] directly into an immutable [code]NativeProfile[/code] handle via C++,
+## returning [code]{"ok": true, "handle": RefCounted}[/code] or [code]{"ok": false, "reason": String}[/code].
+static func compile_build_file_strict(core: Object, nk: RefCounted, gd: GameData, build_file: Dictionary) -> Dictionary:
+	if core == null or nk == null or gd == null:
+		return {"ok": false, "reason": "missing core, constants, or GameData"}
+	var nlib: RefCounted = pack_library_cached(core, nk, gd)
+	if nlib == null:
+		return {"ok": false, "reason": "pack_library failed"}
+	var np_var: Variant = core.call(&"compile_build_file", nk, nlib, build_file)
+	if not (np_var is RefCounted):
+		return {"ok": false, "reason": "FightCore.compile_build_file returned non-RefCounted handle"}
+	var np: RefCounted = np_var as RefCounted
+	var err: String = str(np.call(&"get_error"))
+	if err != "":
+		return {"ok": false, "reason": err}
+	return {"ok": true, "handle": np}
+
+
+## Compiles a compact [param build_file] directly into an immutable [code]NativeProfile[/code] handle via C++.
+## Logs an error and returns [code]null[/code] if compilation fails.
+static func compile_build_file(core: Object, nk: RefCounted, gd: GameData, build_file: Dictionary) -> RefCounted:
+	var res: Dictionary = compile_build_file_strict(core, nk, gd, build_file)
+	if bool(res.get("ok", false)):
+		return res["handle"] as RefCounted
+	push_error("NativeFightPack: compile_build_file refused: %s" % str(res.get("reason", "unknown")))
+	return null
+
+
+## Drops entries whose target object has been freed from all weak caches.
 static func prune_caches() -> void:
 	_cache_mutex.lock()
 	_prune_dict(_constants_cache)
 	_prune_dict(_profile_cache)
+	_prune_dict(_ladder_cache)
+	_prune_library_cache()
+	_constants_next_prune = maxi(_CONSTANTS_PRUNE_THRESHOLD, _constants_cache.size() * 2)
+	_profile_next_prune = maxi(_PROFILE_PRUNE_THRESHOLD, _profile_cache.size() * 2)
+	_ladder_next_prune = maxi(_LADDER_PRUNE_THRESHOLD, _ladder_cache.size() * 2)
+	_library_next_prune = maxi(_LIBRARY_PRUNE_THRESHOLD, _library_cache.size() * 2)
 	_cache_mutex.unlock()
 
 
-## Clears both weak caches (for tests and leak checks).
+## Clears all weak caches (for tests and leak checks).
 static func clear_caches() -> void:
 	_cache_mutex.lock()
 	_constants_cache.clear()
 	_profile_cache.clear()
+	_ladder_cache.clear()
+	_library_cache.clear()
+	_constants_next_prune = _CONSTANTS_PRUNE_THRESHOLD
+	_profile_next_prune = _PROFILE_PRUNE_THRESHOLD
+	_ladder_next_prune = _LADDER_PRUNE_THRESHOLD
+	_library_next_prune = _LIBRARY_PRUNE_THRESHOLD
 	_cache_mutex.unlock()
 
 
@@ -833,6 +1035,18 @@ static func _prune_dict(cache: Dictionary) -> void:
 			dead.append(key)
 	for key in dead:
 		cache.erase(key)
+
+
+static func _prune_library_cache() -> void:
+	var dead: Array = []
+	for key in _library_cache.keys():
+		var gid: int = int(key)
+		var entry: Dictionary = _library_cache[key] as Dictionary
+		var kid: int = int(entry.get("k_id", -1))
+		if not is_instance_id_valid(gid) or not is_instance_id_valid(kid):
+			dead.append(key)
+	for key in dead:
+		_library_cache.erase(key)
 
 
 static func _pack_read(r: EffectDef.ReadDef) -> Dictionary:

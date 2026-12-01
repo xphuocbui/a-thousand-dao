@@ -241,15 +241,46 @@ static func sect_support_gated(
 # --- Mirror Duel Execution & Batch Integration ------------------------------------
 
 ## Runs one deterministic mirror duel between immutable profiles [param prof_a] (current build) and
-## [param prof_b] (wearing candidate item), swapping sides when [param swap_sides] is true and un-swapping
-## the outcome back into `(A, B)` coordinates. Returns `[win_code ("A"/"B"/"D"), a_hp_frac, b_hp_frac]`.
+## [param prof_b] (wearing candidate item) — accepting either [FighterProfile] or [code]NativeProfile[/code] handles —
+## swapping sides when [param swap_sides] is true and un-swapping the outcome back into `(A, B)` coordinates.
+## Returns `[win_code ("A"/"B"/"D"), a_hp_frac, b_hp_frac]`.
 static func run_mirror_duel(
-	prof_a: FighterProfile,
-	prof_b: FighterProfile,
+	prof_a: RefCounted,
+	prof_b: RefCounted,
 	k: CombatConstants,
 	fight_seed: int,
 	swap_sides: bool
 ) -> Array:
+	if NativeFightPack.is_native_profile(prof_a) and NativeFightPack.is_native_profile(prof_b):
+		var core: Object = FightBackend.get_core()
+		var nk: RefCounted = NativeFightPack.pack_constants_cached(core, k) if (core != null and k != null) else null
+		if nk != null:
+			var raw: Dictionary = FightBackend.run_native_handles(
+				prof_b if swap_sides else prof_a,
+				prof_a if swap_sides else prof_b,
+				nk,
+				fight_seed,
+				Fight.Order.COIN,
+				{},
+				false
+			)
+			if raw.is_empty() or (raw.has("error") and str(raw["error"]) != ""):
+				return ["D", 0.0, 0.0]
+			var raw_win: int = int(NativeFightUnpack._to_winner(raw.get("winner", FightResult.Winner.DRAW)))
+			var wc: String = "D"
+			if swap_sides:
+				if raw_win == int(FightResult.Winner.A):
+					wc = "B"
+				elif raw_win == int(FightResult.Winner.B):
+					wc = "A"
+			else:
+				if raw_win == int(FightResult.Winner.B):
+					wc = "B"
+				elif raw_win == int(FightResult.Winner.A):
+					wc = "A"
+			var end_a_v: Variant = raw.get("b_end") if swap_sides else raw.get("a_end")
+			var end_b_v: Variant = raw.get("a_end") if swap_sides else raw.get("b_end")
+			return [wc, _end_hp_frac(end_a_v), _end_hp_frac(end_b_v)]
 	var res: FightResult = FightBackend.run(
 		prof_b if swap_sides else prof_a,
 		prof_a if swap_sides else prof_b,
@@ -277,6 +308,25 @@ static func run_mirror_duel(
 	var a_hp_frac: float = clampf(end_a.health / maxf(1.0, end_a.health_max), 0.0, 1.0)
 	var b_hp_frac: float = clampf(end_b.health / maxf(1.0, end_b.health_max), 0.0, 1.0)
 	return [win_code, a_hp_frac, b_hp_frac]
+
+
+static func _end_hp_frac(raw_end: Variant) -> float:
+	if raw_end is PackedFloat64Array:
+		var ev: PackedFloat64Array = raw_end as PackedFloat64Array
+		if ev.size() >= 3:
+			return clampf(ev[0] / maxf(1.0, ev[2]), 0.0, 1.0)
+	elif raw_end is Dictionary:
+		var d: Dictionary = raw_end as Dictionary
+		var hp: float = float(d.get("hp", d.get("health", 0.0)))
+		var hp_max: float = float(d.get("hp_max", d.get("health_max", 0.0)))
+		return clampf(hp / maxf(1.0, hp_max), 0.0, 1.0)
+	return 0.0
+
+
+static func _compile_bf(gd: GameData, bf: Dictionary) -> RefCounted:
+	if FightBackend.get_core() != null:
+		return FightBackend.compile_build_file(gd, bf, [])
+	return FighterCompiler.from_build_file(bf, gd)
 
 
 ## Aggregates `[win_code, a_hp_frac, b_hp_frac]` duel results into canonical Formula F7 `g_eval`.
@@ -309,9 +359,23 @@ static func aggregate_mirror_results(duel_results: Array) -> Dictionary:
 	}
 
 
+static func _resolve_swap_mode(sheet_fn: Callable) -> Dictionary:
+	if not sheet_fn.is_valid():
+		return {"fast": true, "tree": null}
+	var obj: Object = sheet_fn.get_object()
+	if obj is BuildGenerator and sheet_fn.get_method() == &"sheet_of":
+		return {"fast": true, "tree": (obj as BuildGenerator)._tree}
+	if obj is RatingService:
+		return {"fast": true, "tree": null}
+	return {"fast": false, "tree": null}
+
+
 ## Builds immutable clone `A` (current build) and clone `B` (wearing [param item_id] in [param target_slot],
 ## replacing [param displaced_id] if any) build files and compiled `FighterProfile`s on the calling thread,
 ## attaching `Diagrams.panel_payload()` to `build["diagram"]` on BOTH clones (`R5-R4`).
+## Uses incremental delta-compile ([method FighterCompiler.build_swap_baseline] +
+## [method FighterCompiler.character_build_file_with_item_swap]) and optionally caches/reuses Clone `A`
+## across multiple lots in [param baseline_cache] (`npc_id -> {baseline, build_a, prof_a}`).
 static func compile_mirror_pair(
 	gd: GameData,
 	db: WorldDB,
@@ -319,11 +383,68 @@ static func compile_mirror_pair(
 	item_id: String,
 	target_slot: String,
 	displaced_id: String,
-	sheet_fn: Callable = Callable()
+	sheet_fn: Callable = Callable(),
+	baseline_cache: Variant = null
 ) -> Dictionary:
 	if gd == null or db == null or npc.is_empty() or item_id == "" or not db.has_record("items", item_id):
 		return {}
-	var clone_a := Character.from_dict(npc)
+	var npc_id: String = str(npc.get("id", ""))
+	var mode: Dictionary = _resolve_swap_mode(sheet_fn)
+	if bool(mode.fast):
+		var baseline: Dictionary
+		var build_a: Dictionary
+		var prof_a: RefCounted
+		if baseline_cache is Dictionary and npc_id != "" and (baseline_cache as Dictionary).has(npc_id):
+			var cached: Dictionary = (baseline_cache as Dictionary)[npc_id] as Dictionary
+			baseline = cached.baseline as Dictionary
+			build_a = cached.build_a as Dictionary
+			prof_a = cached.prof_a as RefCounted
+		else:
+			baseline = FighterCompiler.build_swap_baseline(
+				npc, gd, db, mode.tree as DaoDoTree, {"for_ranking": true, "include_diagram": true}
+			)
+			build_a = baseline.build_a as Dictionary
+			prof_a = _compile_bf(gd, build_a)
+			if baseline_cache is Dictionary and npc_id != "":
+				(baseline_cache as Dictionary)[npc_id] = {
+					"baseline": baseline,
+					"build_a": build_a,
+					"prof_a": prof_a,
+				}
+		if prof_a == null:
+			return {}
+		var build_b: Dictionary = FighterCompiler.character_build_file_with_item_swap(
+			baseline, item_id, target_slot, displaced_id, {"for_ranking": true, "include_diagram": true}
+		)
+		var prof_b: RefCounted = _compile_bf(gd, build_b)
+		if prof_b == null:
+			return {}
+		return {
+			"build_a": build_a,
+			"build_b": build_b,
+			"prof_a": prof_a,
+			"prof_b": prof_b,
+		}
+
+	# Custom sheet_fn fallback: still reuses Clone A when baseline_cache is supplied.
+	var build_a_fb: Dictionary
+	var prof_a_fb: RefCounted
+	if baseline_cache is Dictionary and npc_id != "" and (baseline_cache as Dictionary).has(npc_id):
+		var cfb: Dictionary = (baseline_cache as Dictionary)[npc_id] as Dictionary
+		build_a_fb = cfb.build_a as Dictionary
+		prof_a_fb = cfb.prof_a as RefCounted
+	else:
+		var clone_a := Character.from_dict(npc)
+		var sh_a: StatSheet = sheet_fn.call(clone_a)
+		build_a_fb = FighterCompiler.character_build_file(clone_a, gd, db, sh_a, [], {"for_ranking": true})
+		var pay_a: Dictionary = Diagrams.panel_payload(gd, clone_a, sh_a)
+		if not pay_a.is_empty():
+			build_a_fb["diagram"] = pay_a
+		prof_a_fb = _compile_bf(gd, build_a_fb)
+		if baseline_cache is Dictionary and npc_id != "":
+			(baseline_cache as Dictionary)[npc_id] = {"build_a": build_a_fb, "prof_a": prof_a_fb}
+	if prof_a_fb == null:
+		return {}
 	var clone_b := Character.from_dict(npc)
 	if displaced_id != "":
 		clone_b.equipped.erase(displaced_id)
@@ -332,27 +453,19 @@ static func compile_mirror_pair(
 		clone_b.equipped.append(item_id)
 	if target_slot != "":
 		clone_b.equip_slots[item_id] = target_slot
-	var sh_a: StatSheet = sheet_fn.call(clone_a) if sheet_fn.is_valid() else StatSheet.build(clone_a, gd, db, null)
-	var sh_b: StatSheet = sheet_fn.call(clone_b) if sheet_fn.is_valid() else StatSheet.build(clone_b, gd, db, null)
-	var build_a: Dictionary = FighterCompiler.character_build_file(clone_a, gd, db, sh_a, [], {"for_ranking": true})
-	var pay_a: Dictionary = Diagrams.panel_payload(gd, clone_a, sh_a)
-	var prof_a: FighterProfile = FighterCompiler.from_build_file(build_a, gd)
-	if prof_a != null and not pay_a.is_empty():
-		Diagrams.apply_payload(gd, prof_a, pay_a)
-		build_a["diagram"] = pay_a
-	var build_b: Dictionary = FighterCompiler.character_build_file(clone_b, gd, db, sh_b, [], {"for_ranking": true})
+	var sh_b: StatSheet = sheet_fn.call(clone_b)
+	var build_b_fb: Dictionary = FighterCompiler.character_build_file(clone_b, gd, db, sh_b, [], {"for_ranking": true})
 	var pay_b: Dictionary = Diagrams.panel_payload(gd, clone_b, sh_b)
-	var prof_b: FighterProfile = FighterCompiler.from_build_file(build_b, gd)
-	if prof_b != null and not pay_b.is_empty():
-		Diagrams.apply_payload(gd, prof_b, pay_b)
-		build_b["diagram"] = pay_b
-	if prof_a == null or prof_b == null:
+	if not pay_b.is_empty():
+		build_b_fb["diagram"] = pay_b
+	var prof_b_fb: RefCounted = _compile_bf(gd, build_b_fb)
+	if prof_b_fb == null:
 		return {}
 	return {
-		"build_a": build_a,
-		"build_b": build_b,
-		"prof_a": prof_a,
-		"prof_b": prof_b,
+		"build_a": build_a_fb,
+		"build_b": build_b_fb,
+		"prof_a": prof_a_fb,
+		"prof_b": prof_b_fb,
 	}
 
 
@@ -443,6 +556,7 @@ static func plan_batch_mirrors(
 		return 0
 	aucs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("id", "")) < str(b.get("id", "")))
 
+	var baseline_cache: Dictionary = {}   # npc_id -> {baseline, build_a, prof_a} reused across lots & auctions
 	for auc in aucs:
 		var auc_id: String = str(auc.get("id", ""))
 		var eval_cache: Dictionary = auc.get("eval_cache", {}) as Dictionary if auc.get("eval_cache", null) is Dictionary else {}
@@ -463,7 +577,7 @@ static func plan_batch_mirrors(
 				var cache_key: String = "%s|%s" % [npc_id, item_id]
 				if eval_cache.has(cache_key):
 					continue
-				var pair: Dictionary = compile_mirror_pair(gd, db, npc, item_id, str(fin.target_slot), str(fin.displaced_id), sheet_fn)
+				var pair: Dictionary = compile_mirror_pair(gd, db, npc, item_id, str(fin.target_slot), str(fin.displaced_id), sheet_fn, baseline_cache)
 				if pair.is_empty():
 					continue
 				var id_a: String = npc_id
@@ -553,6 +667,7 @@ static func precompute_late_lot_mirrors(
 	var k: CombatConstants = CombatConstants.from_game_data(gd)
 
 	# Step 1 (Calling thread): pre-compile all (prof_a, prof_b) pairs strictly BEFORE add_group_task.
+	var baseline_cache: Dictionary = {}
 	var jobs: Array = []   # [{npc_id, item_id, duel_idx, seed, swap_sides, prof_a, prof_b}]
 	for fin in finalists:
 		var npc: Dictionary = fin.npc
@@ -560,7 +675,7 @@ static func precompute_late_lot_mirrors(
 		var ck: String = "%s|%s" % [npc_id, item_id]
 		if eval_cache.has(ck):
 			continue
-		var pair: Dictionary = compile_mirror_pair(gd, db, npc, item_id, str(fin.target_slot), str(fin.displaced_id), sheet_fn)
+		var pair: Dictionary = compile_mirror_pair(gd, db, npc, item_id, str(fin.target_slot), str(fin.displaced_id), sheet_fn, baseline_cache)
 		if pair.is_empty():
 			continue
 		for duel_idx in range(n_mirror):
@@ -577,14 +692,46 @@ static func precompute_late_lot_mirrors(
 	if jobs.is_empty():
 		return 0
 
-	# Step 2 (WorkerThreadPool): pure read-only fight lambdas writing disjoint slots (zero WorldDB access).
+	# Step 2 (Native std::thread mirror batch, with WorkerThreadPool fallback): zero WorldDB access.
+	var n_jobs: int = jobs.size()
 	var results: Array = []
-	results.resize(jobs.size())
-	var run_fn := func(i: int) -> void:
-		var j: Dictionary = jobs[i]
-		results[i] = run_mirror_duel(j.prof_a, j.prof_b, k, int(j.seed), bool(j.swap_sides))
-	var gid: int = WorkerThreadPool.add_group_task(run_fn, jobs.size(), -1, false, "auction late mirror eval")
-	WorkerThreadPool.wait_for_group_task_completion(gid)
+	results.resize(n_jobs)
+	var batch_ok: bool = false
+	if FightBackend.is_native_available():
+		var a_profs: Array = []
+		var b_profs: Array = []
+		var seeds := PackedInt64Array()
+		var swaps := PackedByteArray()
+		a_profs.resize(n_jobs)
+		b_profs.resize(n_jobs)
+		seeds.resize(n_jobs)
+		swaps.resize(n_jobs)
+		for i in n_jobs:
+			var j: Dictionary = jobs[i]
+			a_profs[i] = j.prof_a
+			b_profs[i] = j.prof_b
+			seeds[i] = int(j.seed)
+			swaps[i] = 1 if bool(j.swap_sides) else 0
+		var batch_res: Dictionary = FightBackend.run_mirrors_batch(a_profs, b_profs, seeds, swaps, k, 0)
+		if batch_res.has("win_codes") and batch_res.has("a_hp_frac") and batch_res.has("b_hp_frac"):
+			var win_codes: PackedByteArray = batch_res["win_codes"]
+			var a_hp: PackedFloat64Array = batch_res["a_hp_frac"]
+			var b_hp: PackedFloat64Array = batch_res["b_hp_frac"]
+			if win_codes.size() == n_jobs and a_hp.size() == n_jobs and b_hp.size() == n_jobs:
+				batch_ok = true
+				for i in n_jobs:
+					var wc_b: int = win_codes[i]
+					if wc_b == 255:
+						results[i] = ["D", 0.0, 0.0]
+					else:
+						var wc: String = "A" if wc_b == 0 else ("B" if wc_b == 1 else "D")
+						results[i] = [wc, a_hp[i], b_hp[i]]
+	if not batch_ok:
+		var run_fn := func(i: int) -> void:
+			var j: Dictionary = jobs[i]
+			results[i] = run_mirror_duel(j.prof_a, j.prof_b, k, int(j.seed), bool(j.swap_sides))
+		var gid: int = WorkerThreadPool.add_group_task(run_fn, n_jobs, -1, false, "auction late mirror eval")
+		WorkerThreadPool.wait_for_group_task_completion(gid)
 
 	# Step 3 (Calling thread): aggregate strictly AFTER wait_for_group_task_completion and write eval_cache.
 	var by_key: Dictionary = {}

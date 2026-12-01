@@ -457,12 +457,16 @@ func peek_person(p: Dictionary) -> Dictionary:
 ## {ok: false, errors}.
 func run_panel(c: Character, sheet: StatSheet, game_seed: int, season: int, coarse: bool = false) -> Dictionary:
 	var errors: Array = []
-	var p: FighterProfile = FighterCompiler.compile(c, _gd, _db, sheet, [], errors, {"for_ranking": true})
-	if p == null:
+	if c.has_capability(16) and c.has_capability(17):
+		errors.append("Capabilities #16 (Vạn Thú Đồng Tâm) and #17 (Thú Hồn Hợp Thể) are mutually exclusive (AC-EF-32).")
 		return {"ok": false, "errors": errors}
+	var bf: Dictionary = FighterCompiler.character_build_file(c, _gd, _db, sheet, [], {"for_ranking": true})
 	var pay: Dictionary = Diagrams.panel_payload(_gd, c, sheet)
 	if not pay.is_empty():
-		Diagrams.apply_payload(_gd, p, pay)
+		bf["diagram"] = pay
+	var p: RefCounted = _compile_bf(bf, errors)
+	if p == null:
+		return {"ok": false, "errors": errors}
 	var rec: Dictionary = ensure(c)
 	var r: int = clampi(c.realm_index, 0, 4)
 	_prebuild(null)
@@ -471,9 +475,9 @@ func run_panel(c: Character, sheet: StatSheet, game_seed: int, season: int, coar
 	return {"ok": true, "base": rec.base, "fights": res.fights, "probes": res.probes}
 
 
-## Formulas B for a compiled fighter [param p] at realm [param r], from its record [param rec] (whose per-season seed
-## counts it continues). Public for tests.
-func panel(p: FighterProfile, r: int, rec: Dictionary, game_seed: int, season: int, coarse: bool) -> Dictionary:
+## Formulas B for a compiled fighter [param p] ([FighterProfile] or [code]NativeProfile[/code]) at realm [param r],
+## from its record [param rec] (whose per-season seed counts it continues). Public for tests.
+func panel(p: RefCounted, r: int, rec: Dictionary, game_seed: int, season: int, coarse: bool) -> Dictionary:
 	var warm: bool = _is_warm(rec, r, coarse)
 	var start_k: int = ladder.nearest_rung(r, float(rec.base) + float(rec.offset)) if warm else 0
 	if int(rec.seeds.season) != season:
@@ -485,7 +489,7 @@ func panel(p: FighterProfile, r: int, rec: Dictionary, game_seed: int, season: i
 ## ("rankp:<game seed>:<season>:<fighter>:<realm>:<rung>" plus the fight's index among this fighter's fights against
 ## that rung this season, kept in [param counts], which it advances). Touches no shared state, so a batch runs it on
 ## worker threads once the realm's rungs are prebuilt ([method RatingLadder.prebuild]).
-func panel_core(p: FighterProfile, r: int, fid: String, warm: bool, start_k: int, coarse: bool, counts: Dictionary,
+func panel_core(p: RefCounted, r: int, fid: String, warm: bool, start_k: int, coarse: bool, counts: Dictionary,
 		game_seed: int, season: int) -> Dictionary:
 	if FightBackend.is_native_available() and ladder.errors.is_empty() and not ladder._ladders.is_empty() and ladder._typical.size() >= ladder._ladders.size():
 		var out: Array = FightBackend.run_panels_batch(
@@ -524,9 +528,25 @@ func panel_core(p: FighterProfile, r: int, fid: String, warm: bool, start_k: int
 
 
 ## One fight's score for [param p] against [param q]: 1 a win, 0.5 a draw or the time limit, 0 a loss; [param p] is
-## side A when [param as_a]. Runs through [FightBackend] (ADR-0015 Decision 7; CombatService keeps per-call errors, so
-## it is not shared across threads).
-func fight_score(p: FighterProfile, q: FighterProfile, fight_seed: int, as_a: bool) -> float:
+## side A when [param as_a]. Accepts [FighterProfile] or [code]NativeProfile[/code] handles and runs through
+## [FightBackend] (ADR-0015 Decision 7; CombatService keeps per-call errors, so it is not shared across threads).
+func fight_score(p: RefCounted, q: RefCounted, fight_seed: int, as_a: bool) -> float:
+	if NativeFightPack.is_native_profile(p) and NativeFightPack.is_native_profile(q):
+		var core: Object = FightBackend.get_core()
+		var nk: RefCounted = NativeFightPack.pack_constants_cached(core, _k) if core != null else null
+		if nk != null:
+			var raw: Dictionary = FightBackend.run_native_handles(p if as_a else q, q if as_a else p, nk, fight_seed, Fight.Order.COIN, {}, false)
+			if raw.is_empty() or (raw.has("error") and str(raw["error"]) != ""):
+				push_error("RatingService.fight_score: FightBackend.run_native_handles failed (%s)" % str(raw.get("error", "empty")))
+				return 0.5
+			if bool(raw.get("timed_out", false)) or int(NativeFightUnpack._to_ending(raw.get("ending", FightResult.Ending.DRAW))) == int(FightResult.Ending.FLIGHT):
+				return 0.5
+			var win: int = int(NativeFightUnpack._to_winner(raw.get("winner", FightResult.Winner.DRAW)))
+			if win == int(FightResult.Winner.A):
+				return 1.0 if as_a else 0.0
+			if win == int(FightResult.Winner.B):
+				return 0.0 if as_a else 1.0
+			return 0.5
 	var res: FightResult = FightBackend.run(p if as_a else q, q if as_a else p, _k, fight_seed, Fight.Order.COIN, {}, false)
 	if res == null:
 		push_error("RatingService.fight_score: FightBackend.run returned null (backend=%s)" % FightBackend.kind_name(FightBackend.resolved()))
@@ -542,7 +562,7 @@ func fight_score(p: FighterProfile, q: FighterProfile, fight_seed: int, as_a: bo
 ## One Market Auction mirror duel (`"m"` wave, market.md Rule 11 & AC-MK-13a) between immutable profiles
 ## [param p_a] (current build) and [param p_b] (with candidate item), swapping sides when [param swap_sides] is true
 ## and returning `[win_code ("A"/"B"/"D"), a_hp_frac, b_hp_frac]` in un-swapped `(A, B)` coordinates.
-func mirror_duel(p_a: FighterProfile, p_b: FighterProfile, fight_seed: int, swap_sides: bool) -> Array:
+func mirror_duel(p_a: RefCounted, p_b: RefCounted, fight_seed: int, swap_sides: bool) -> Array:
 	return _MarketAuctions.run_mirror_duel(p_a, p_b, _k, fight_seed, swap_sides)
 
 
@@ -605,7 +625,7 @@ func _plan(game_seed: int, season_key: int, year: int, season_in_year: int, play
 			var player_pay: Dictionary = Diagrams.panel_payload(_gd, player, player_sheet)
 			if not player_pay.is_empty():
 				player_build["diagram"] = player_pay
-			var pp: FighterProfile = FighterCompiler.from_build_file(player_build, _gd, [], [])
+			var pp: RefCounted = _compile_bf(player_build)
 			if pp != null:
 				var pq: SeasonBatch.PanelJob = _queue_panel(prec, pp, false, build_sig(_db.get_record("people", player.id)), season_key)
 				b.panels.append(pq)
@@ -665,7 +685,7 @@ func _plan(game_seed: int, season_key: int, year: int, season_in_year: int, play
 				if min_panel_fights_sum + int(xbounds[1]) > b.panel_budget:
 					panels_full = true
 					break
-				var p: FighterProfile = _profile(x)
+				var p: RefCounted = _profile(x)
 				if p != null:
 					b.panels.append(_queue_panel(xrec, p, false, build_sig(x), season_key))
 					min_panel_fights_sum += int(xbounds[0])
@@ -688,13 +708,13 @@ func _plan(game_seed: int, season_key: int, year: int, season_in_year: int, play
 	var drop_count := 0
 	for f in b.pairs:
 		if not b.profiles.has(f.a) and not failed_compile.has(f.a):
-			var pa: FighterProfile = _profile(by_id[f.a])
+			var pa: RefCounted = _profile(by_id[f.a])
 			if pa != null:
 				b.profiles[f.a] = pa
 			else:
 				failed_compile[f.a] = true
 		if not b.profiles.has(f.b) and not failed_compile.has(f.b):
-			var pb: FighterProfile = _profile(by_id[f.b])
+			var pb: RefCounted = _profile(by_id[f.b])
 			if pb != null:
 				b.profiles[f.b] = pb
 			else:
@@ -859,7 +879,7 @@ func worldgen(game_seed: int, player: Character, player_sheet: StatSheet, start_
 	b.budget = int(_knobs.worldgen_fight_budget)
 	b.panel_budget = b.budget
 	for x in high + local:
-		var p: FighterProfile = _profile(x)
+		var p: RefCounted = _profile(x)
 		if p != null:
 			b.panels.append(_queue_panel(_db.get_record(TABLE, str(x.id)), p, true, build_sig(x), 0))
 	if b.panels.is_empty():
@@ -978,7 +998,7 @@ func _panel_min_fights(q: SeasonBatch.PanelJob) -> int:
 	return int(_panel_fight_bounds(q.start_k, q.warm, q.coarse)[0])
 
 
-func _queue_panel(rec: Dictionary, p: FighterProfile, coarse: bool, sig: String, season_key: int) -> SeasonBatch.PanelJob:
+func _queue_panel(rec: Dictionary, p: RefCounted, coarse: bool, sig: String, season_key: int) -> SeasonBatch.PanelJob:
 	var q := SeasonBatch.PanelJob.new()
 	var r: int = clampi(int(rec.realm), 0, 4)
 	q.id = str(rec.id)
@@ -1021,8 +1041,15 @@ func _combat_sheet(c: Character) -> StatSheet:
 	return StatSheet.build_combat(c, _gd, _db, null)
 
 
-## An NPC's compiled fighter, cached while its build signature holds; null (logged) when the compiler refuses it.
-func _profile(person: Dictionary) -> FighterProfile:
+func _compile_bf(build: Dictionary, errors: Array = []) -> RefCounted:
+	if FightBackend.get_core() != null:
+		return FightBackend.compile_build_file(_gd, build, errors)
+	return FighterCompiler.from_build_file(build, _gd, [], errors)
+
+
+## An NPC's compiled fighter ([code]NativeProfile[/code] when native is loaded, else [FighterProfile]), cached while
+## its build signature holds; null (logged) when the compiler refuses it.
+func _profile(person: Dictionary) -> RefCounted:
 	var id: String = str(person.id)
 	var sig: String = build_sig(person)
 	var hit: Dictionary = _compiled.get(id, {})
@@ -1034,8 +1061,8 @@ func _profile(person: Dictionary) -> FighterProfile:
 	var build: Dictionary = FighterCompiler.character_build_file(c, _gd, _db, sh, [], {"for_ranking": true})
 	var pay: Dictionary = Diagrams.panel_payload(_gd, c, sh)
 	if not pay.is_empty():
-		build["diagram"] = pay   # the worker processes apply it too (FighterCompiler.from_build_file)
-	var p: FighterProfile = FighterCompiler.from_build_file(build, _gd, [], errors)
+		build["diagram"] = pay   # the worker processes apply it too (FightBackend.compile_build_file)
+	var p: RefCounted = _compile_bf(build, errors)
 	if p == null:
 		log_lines.append("cannot compile %s: %s" % [id, "; ".join(errors.map(func(e): return str(e)))])
 		_compiled.erase(id)

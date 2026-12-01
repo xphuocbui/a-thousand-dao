@@ -164,6 +164,18 @@ var soul_lockout_ms: int
 ## Load problems; empty when the constants are usable.
 var errors: PackedStringArray = []
 
+## Thread-safe weak cache of parsed [CombatConstants] per [GameData] instance.
+static var _cache_mutex: Mutex = Mutex.new()
+static var _cache: Dictionary = {}
+const _MAX_CACHE_ENTRIES: int = 64
+
+
+## Clears cached [CombatConstants] entries (primarily for test isolation).
+static func clear_cache() -> void:
+	_cache_mutex.lock()
+	_cache.clear()
+	_cache_mutex.unlock()
+
 
 ## Seconds to whole milliseconds, exactly as the sim's [code]ms()[/code]: floor(sec x 1000 + 0.5).
 static func ms(sec: float) -> int:
@@ -187,6 +199,7 @@ static func load_file(path: String = DEFAULT_PATH) -> CombatConstants:
 
 
 ## The constants from the game's loaded data (Config owns every data read; ADR-0012, architecture.md Data Flow 4).
+## Cached weakly per [GameData] instance (validated by [WeakRef] and source dict identity, guarded by [Mutex]).
 ## Check [member errors] before use.
 static func from_game_data(gd: GameData) -> CombatConstants:
 	if gd == null:
@@ -198,7 +211,31 @@ static func from_game_data(gd: GameData) -> CombatConstants:
 		var k := CombatConstants.new()
 		k.errors.append("combat_engine.json is not in the game data")
 		return k
-	return from_dict(d)
+	var gid: int = gd.get_instance_id()
+	_cache_mutex.lock()
+	var entry: Variant = _cache.get(gid, null)
+	if entry is Dictionary:
+		var ed: Dictionary = entry as Dictionary
+		if is_same(instance_from_id(gid), gd) and is_same(ed.get("src", null), d):
+			var cached_k: CombatConstants = ed["val"] as CombatConstants
+			_cache_mutex.unlock()
+			return cached_k
+	_cache_mutex.unlock()
+	var built: CombatConstants = from_dict(d)
+	if built.errors.is_empty():
+		_cache_mutex.lock()
+		if _cache.size() >= _MAX_CACHE_ENTRIES:
+			var dead_ids: Array = []
+			for cid in _cache:
+				if not is_instance_id_valid(int(cid)):
+					dead_ids.append(cid)
+			for cid in dead_ids:
+				_cache.erase(cid)
+			if _cache.size() >= _MAX_CACHE_ENTRIES:
+				_cache.clear()
+		_cache[gid] = {"src": d, "val": built}
+		_cache_mutex.unlock()
+	return built
 
 
 ## Builds the constants from the parsed file. Check [member errors] before use.

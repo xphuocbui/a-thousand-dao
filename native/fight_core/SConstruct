@@ -17,6 +17,8 @@ sources = Glob("src/*.cpp")
 if env["platform"] == "windows":
     output_path = "../../bin/windows/fight_core.windows.{}.x86_64.dll".format(env["target"])
 elif env["platform"] == "linux":
+    env.AppendUnique(CCFLAGS=["-pthread"])
+    env.AppendUnique(LINKFLAGS=["-pthread"])
     output_path = "../../bin/linux/libfight_core.linux.{}.x86_64.so".format(env["target"])
 else:
     output_path = "../../bin/{}/{}fight_core{}{}".format(
