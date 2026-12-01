@@ -1,13 +1,14 @@
 # Combat
 
 > **Status**: **Approved 2026-11-10** (combat review, `reviews/combat-review-2026-11-10/`, five headless rounds). Revised 2026-11-10 after the combat review: fatigue is a flat amount growing with n² (not a share of health), `time_limit` and the stalemate are retired, soul resistance may go below 0, ticks have no floor of 1 (user decisions). Revised 2026-11-09 for the Combat economy revision (#44), part 1 (fight length, fatigue, linh lực costs and regeneration, no tick caps; decisions in `design/research/economy-revision-44-decisions.md`; part 2 re-derived the ward-dependent numbers the same day). Earlier: revised 2026-11-08 for the Combat revision (#43): the defence path, wards, shields and healing move to Combat Defence & Healing (#21a); damage types and conversion to Combat Damage Types (#21b); modifier records, operations and scopes to the Modifier System (#40); statuses, curses and the Down step to the Effects System (#41). This GDD keeps the fight frame: the timeline, offence, the defeat check, results and the rating. Earlier: reworked 2026-11-06 to a timeline of seconds with no rounds (user decision); seventh review fixes applied the same day (ward pass clamp, since retired; defeat check judged after all of an instant's damage, a draw on equal overkill, guards read after the pulse), not re-reviewed; ninth-pass fixes applied the same day (wake-up events, ward expiry tie), not re-reviewed. Simulated numbers predate the timeline and are provisional. Earlier: fourth design-review fixes, cooldown timers and hit order, escape step, one health bar and wards
-> **Build status**: On hold (user decision 2026-11-06). The full fight is not built until items, techniques, abilities and passives exist. Until then fights keep using today's power duel (`CombatPower`, `combat_rules.json`) unchanged, so the Character Stats and Cultivation Techniques edits that cite this GDD describe the target, not the running game.
+> **Build status**: **Implemented** — Combat engine built in GDScript (`src/gameplay/combat/fight/`) with Python reference parity (`tools/design/combat_sim/engine.py`), B2 fight screen, and `assets/data/combat_engine.json` (ADR-0001 Accepted; legacy `CombatPower.duel` / `ratio_exponent` fallback deleted, `AC-CB-64`). Multi-fighter/ally records remain postponed (rule 25, Open Question 8).
 > **Author**: user + agents
-> **Last Updated**: 2026-11-11 (top-end defence on par with offence: ward and body layers in Combat Defence & Healing Formulas A0; rule 18 and Formulas B notes). Earlier: 2026-11-10 (third review round: tick formula in points, heal-versus-fatigue note, start-maximum art costs, `ward_cap` retired). Earlier: 2026-11-10 (review sweep `reviews/combat-review-2026-11-10/combat.md`: flat n² fatigue, `time_limit` and stalemate retired, soul resistance without a floor, no tick floor (user decisions); stale ACs re-based; resistance in points throughout). Earlier: 2026-11-10 (#44 follow-ups: resistance in points, regeneration curve, re-review fixes)
+> **Last Updated**: 2026-12-01 (Option B+A DoT review-fix pass: Rule 7 / Rule 10 Pulse / Formulas F Option B Ruling #7 group ordering, live `Σ n_i` summation, and zeroed-group skip; `AC-CB-80`, `AC-CB-41`, `AC-CB-82`, `AC-CB-08`/`09`, `AC-CB-46`, `AC-CB-54`, `AC-CB-105`/`106`; Formulas A/A2/B/C/E2/K consistency & boundary guards; Dependencies and Header refreshed). Earlier: 2026-11-11 (top-end defence on par with offence: ward and body layers in Combat Defence & Healing Formulas A0; rule 18 and Formulas B notes). Earlier: 2026-11-10 (third review round: tick formula in points, heal-versus-fatigue note, start-maximum art costs, `ward_cap` retired). Earlier: 2026-11-10 (review sweep `reviews/combat-review-2026-11-10/combat.md`: flat n² fatigue, `time_limit` and stalemate retired, soul resistance without a floor, no tick floor (user decisions); stale ACs re-based; resistance in points throughout). Earlier: 2026-11-10 (#44 follow-ups: resistance in points, regeneration curve, re-review fixes)
 > **Last Verified**: 2026-11-10 (fifth confirming review: **approved**, `reviews/combat-review-2026-11-10/round5/`; its notes applied)
 > **Implements Pillar**: Power Is Built, Not Given (3); Your Dao, Your Name (1); Every Number Is Bounded and Visible (2)
 > **Amended 2026-11-25** (user rulings, world-depth pass: `design/world/depth/DECISIONS-2026-11-25.md` groups 1, 6, 8, 9 and 11; proposals `design/world/depth/builds/duel-readings.md` and `builds/engine-wishes.md`): **duel readings and no environment.** Words such as ally, alone, still, moving, knocked back, rooted, at range and "on a kill" get one fixed reading each in a fight of one fighter plus companions with no positions (rule 25, Formulas L), fight rules never read terrain, ground, weather, place, time of day or season (rule 26), and the 24 engine features the authored Effects need are listed for the combat port (Open Question 29). Group 11: the `own_abode` and `vein` place bonuses are removed; the abode's case becomes the side's own laid arrays, and `tribulation` stays as a request tag, a kind of fight (rules 12, 26; Open Question 30 answered).
 > **Amended 2026-11-26** (user, `design/world/depth/DECISIONS-2026-11-26.md`): **no spatial fight; one side against one side.** Rule 25 keeps the rhythm readings, renamed **Composed** and **Pressing**, with the foe pressed, Broken, Wounded, Fields as plain self-states, and companions. At range, Displace, Planted, Rooted, Pinned, field Pieces and spreads are removed; allies, Alone and several foes are postponed (rule 25, Formulas L, Open Questions 8, 31, 32).
+> **Amended 2026-12-01** (user, Option B and Option A; `production/drafts/dot-one-tick-per-source-amendment.md` section 7, answers 1-11 accepted): **Burn and Poison deal one tick per applier and element a pulse**, on the summed stacks of that applier's live batches, grouped in first-appearance order with live mid-step summation and zeroed-group skip (rule 7, rule 10 Pulse, Formulas F); a tick reads its source's values at the tick, only the stack power is fixed for the fight (rule 7, Formulas F); **Option A** (storage-only merging of identical batches) is specified in `effects.md` rule 9a. Needs a `/design-review` re-review.
 
 ## Summary
 
@@ -125,14 +126,14 @@ author's reading and wait for confirmation (see Open Questions).
    Formulas A.
 7. **Damage over time is a status.** An over-time status has a damage type, tags, a strength, a duration in
    pulses and a stacking rule (Effects System rule 9, which owns the status catalogue). It ticks at every pulse
-   and meets the resistance of its type; the attacker's penetration counts, read when the status is applied
-   (Combat revision D11). It passes ward shields by default but meets the body shield unless it is Chaos (Combat
+   and meets the resistance of its type; the attacker's penetration counts, read at each tick
+   (Combat revision D11; read at the tick, user decision 2026-12-01). It passes ward shields by default but meets the body shield unless it is Chaos (Combat
    Defence & Healing rules 1, 9; Combat Damage Types rule 7). It never meets evade or block. A tick deals exactly
    what reaches health, with no floor of 1 (user decision 2026-11-10; a hit keeps its floor). A qi burn status (Qi Disruption) ticks linh lực instead. A
    standing status has no duration and is bounded by the standing fee its caster pays (Effects Formulas B). Combat
    keeps the tick formula (Formulas F). **Element stacks** (a buff on yourself, a debuff on the foe, per element) are the
-   Effects System's (rule 9a): their batch timers fall at each pulse, and a cleansing ward removes its share then. Ticks have no cap, on health or on linh lực (user decision 2026-11-09,
-   #44 item C3): resistance and cleansing answer them. Each tick is an ordinary line in the log.
+   Effects System's (rule 9a): their batch timers fall at each pulse, and a cleansing ward removes its share then. At each pulse Burn and Poison deal **one tick per applier and element**, on the summed stacks of that applier's live batches (Formulas F; user decision 2026-12-01, Option B Ruling #7): at the start of the element-tick step, the engine forms `(applier, element)` groups from the debuff list in first-appearance order of each group's earliest batch; each group's `Σ n_i` is read live when its turn comes (so a mid-step cleanse reduces later groups); any group at 0 stacks when its turn comes is skipped with no tick, no log row and no `tick_dealt`/`tick_taken` event; and batches applied mid-step wait until the next pulse. Ticks have no cap, on health or on linh lực (user decision 2026-11-09,
+   #44 item C3): resistance and cleansing answer them. Each tick is an ordinary line in the log, so one applier's Burn is one line a pulse however many batches feed it.
 8. **Curses are statuses that change rules, not pools.** A curse can lower resistance, soul resistance or
    healing taken, lock one layer, raise an art's cost or a drain ward's bill, dampen linh lực and health
    regeneration (Modifier System rule 6a), or block a tag (Formulas F). Curse units are percentage points: Slackened Soul is −15 pp per
@@ -173,8 +174,13 @@ author's reading and wait for confirmation (see Open Questions).
       cooldown (rule 13), so nothing fires at t = 0. The basic attack and the companion first act at
       `basic_cooldown`, and the first pulse is at `pulse_interval`.
     - **Pulse.** Every `pulse_interval`: pulse triggers fire (counted in the window that is ending, so nothing they do counts toward the
-      next); standing statuses take their caster's standing fee before they tick (Effects Formulas B); over-time
-      statuses tick; status and curse durations fall; sides that are not Down regenerate linh lực and health;
+      next); standing statuses take their caster's standing fee before they tick (Effects Formulas B); element debuffs
+      (Burn and Poison) tick once per `(applier, element)` group formed from the debuff list at tick-step start in
+      first-appearance order of each group's earliest batch, reading each group's `Σ n_i` live when its turn comes (so
+      mid-step cleanses reduce later groups), skipping any group at 0 stacks with no tick, no log row and no
+      `tick_dealt`/`tick_taken` event, while batches applied mid-step wait until the next pulse (rule 7, Formulas F;
+      Option B Ruling #7); non-batch over-time statuses then tick once per status; status and curse durations fall;
+      sides that are not Down regenerate linh lực and health;
       **fatigue** strikes from `fatigue_start` (below); and the per-pulse limits reset (`trig_cap`, the trigger
       budget). Healing and ticks have no per-pulse cap (#44 items C1, C3). A curse's rule applies the
       moment it is placed and its duration first falls at the next pulse; a tick first ticks at the next pulse
@@ -663,8 +669,8 @@ factor to `U[4]` (`251.19 → 1758.33`) and `BLOCK_UNIT[4]` (`6.883 → 48.181`)
 `~20k+` Elo in actual 1v1 fights (evidence: `production/qa/evidence/tech-setup/a4-calibration-2026-11-30.md`; the
 pre-Đạo-Đồ `#44` reference anchors above stay intact for `sim.py` / `fight.py --selftest`).
 
-**Output Range:** health runs from about 101 to about 128,600 and linh lực from 41 to about 52,250, before
-`boss_pool_mult`. Linh lực starts at most at its usable maximum. Only health ends a fight.
+**Output Range:** on the baseline `U_r = B_p^0.4` ladder (including `d_4 = 2.74`), health runs from about 101 to about 352,400 and linh lực from 41 to about 52,250, before
+`boss_pool_mult`; under live R4 `×7.0` scaling (`combat_engine.json` `U[4] = 1,758.33`, above), Deity Transformation pools reach about 2,464,500 health (at exact `d_4 = 8.96 / 3.273`; about 2,466,700 at `d_4 = 2.74`) and 365,730 linh lực before `boss_pool_mult`. Linh lực starts at most at its usable maximum. Only health ends a fight.
 
 **Example:** typical at Qi Refining, n_body 1.0883, n_qi 1.053: health = 64 × 6.31 × 1.0883 = **439.5**;
 linh lực = 26 × 6.31 × 1.053 = **172.7**. At v = 0.7 health starts at 307.6. At v = 0.3 the floor applies
@@ -674,7 +680,7 @@ and it starts at 175.8.
 
 The cooldown formula is defined as:
 
-`cd_eff = round_ms(max(cooldown_min, cooldown / (1 + art_speed_pct / 100)))`, where `round_ms` rounds to the nearest millisecond, half up (rule 10)
+`cd_eff = round_ms(max(cooldown_min, cooldown / max(0.01, 1 + art_speed_pct / 100)))`, where `round_ms` rounds to the nearest millisecond, half up (rule 10), and the `0.01` divisor floor prevents division by zero or inverted cooldowns from negative speed modifiers
 
 **Variables:**
 
@@ -692,16 +698,16 @@ The cooldown formula is defined as:
 | ~~time_limit~~ | — | retired 2026-11-10 | — | Fatigue grows without bound, so no fight needs a limit; no stalemate |
 | fatigue_start | float | 60 s | data file | First fatigue pulse (#44 item A3) |
 | ~~fatigue_step~~ | — | retired 2026-11-10 | — | Replaced by the flat `fatigue_units` (fatigue no longer reads `health_max`) |
-| fatigue_units | float | 0.5 (0.25–1.0) | data file | Fatigue's first pulse in fight units: 0.5 × U_r (3.16 at Qi Refining) |
-| fatigue_pow | float | 2 (2–3) | data file | Growth: the n-th fatigue pulse takes `fatigue_units` × U_r × n^`fatigue_pow`. 2.5 or 3 if fights run long |
+| fatigue_units | float | 0.5 (0.25–1.0) | data file | Fatigue's first pulse in fight units: 0.5 × U_r × d_r (3.16 at Qi Refining, where d_0 = 1) |
+| fatigue_pow | float | 2 (2–3) | data file | Growth: the n-th fatigue pulse takes `fatigue_units` × U_r × d_r × n^`fatigue_pow`. 2.5 or 3 if fights run long |
 | escape_channel | float | 1 s (guess) | data file | Delay between an escape art firing and its roll |
 | soul_lockout | float | 1 s (guess) | data file | Minimum gap between a side's soul arts |
 
-**Output Range:** `cd_eff` runs from `cooldown_min` to the authored cooldown. Dividing never reaches 0 on its own, so the floor is the only hard stop.
+**Output Range:** `cd_eff` runs from `cooldown_min` to the authored cooldown (or up to `cooldown / 0.01` under negative speed modifiers). Dividing never reaches 0 on its own, so `cooldown_min` is the only lower bound.
 
 The other timers (build-run suggestion 6, 2026-11-11) are defined as:
 
-`first_timer = round_ms(max(cooldown_min, cd_eff / (1 + opening_haste_pct / 100)))` ; `basic_cd = round_ms(max(cooldown_min, basic_cooldown / (1 + basic_speed_pct / 100)))` ; `companion_cd` is `basic_cd` reading `companion_speed_pct`
+`first_timer = round_ms(max(cooldown_min, cd_eff / max(0.01, 1 + opening_haste_pct / 100)))` ; `basic_cd = round_ms(max(cooldown_min, basic_cooldown / max(0.01, 1 + basic_speed_pct / 100)))` ; `companion_cd` is `basic_cd` reading `companion_speed_pct` (same `max(0.01, ...)` divisor floor, matching `fight.gd:141, 1267`)
 
 **Example:** a 4 s art with +50 % art speed and +100 % opening haste first fires at 2.667 / 2 = **1.333 s**, then cycles at 2.667 s. A delay or Slowed Time then stretches a timer as Effects Formulas D says.
 
@@ -709,10 +715,10 @@ The fatigue formula is defined as:
 
 `fatigue(t) = fatigue_units · U_r · d_r · n^fatigue_pow` (d_r: Formulas A, 1 at Qi Refining), with `n = 1 + (t − fatigue_start) / pulse_interval`, at each pulse with t ≥ `fatigue_start`, and 0 before it. U_r is the side's own realm fight unit (Formulas A), never scaled by `boss_pool_mult` or the side's health
 
-**Output Range:** at Qi Refining 3.16, 12.6, 28.4, 50.5, 78.9, 113.6, 154.6 … at 60, 61, 62 … s, with no upper
-bound. The running total after N pulses is `fatigue_units · U_r · N(N + 1)(2N + 1) / 6`: 441.7 after 7 pulses, so a
-typical side (439.48) at full health with nothing else touching it falls at **66 s**, the thể tu (484.6) at 67 s, and
-the largest legal pool (`health_units` 64, n 8, `boss_pool_mult` 10: 32,305) at **90 s**. Typical same-realm fights
+**Output Range:** at Qi Refining (`d_0 = 1`) 3.16, 12.6, 28.4, 50.5, 78.9, 113.6, 154.6 … at 60, 61, 62 … s, with no upper
+bound. The running total after N pulses is `fatigue_units · U_r · d_r · N(N + 1)(2N + 1) / 6`: 441.7 after 7 pulses at Qi Refining, so a
+typical side (439.48) at full health with nothing else touching it falls at **66 s** (and at **66 s** at every realm because both `health_max` and fatigue scale by `U_r · d_r`), the thể tu (484.6) at 67 s, and
+the largest legal pool (`health_units` 64, n 8, `boss_pool_mult` 10: 32,305 at Qi Refining) at **90 s**. Typical same-realm fights
 end at 30–60 s (#44 item A1) and never meet it; a healer mirror ends by fatigue by about 65 s
 (`tools/design/combat_sim/sim.py`, 2026-11-10).
 
@@ -803,19 +809,13 @@ With the realm defence factor d_r (Formulas A, 2026-11-11) it holds at every rea
 35 s and typical mirror 36 / 38 / 45 / 53 / 61 s from Qi Refining to Deity Transformation (combat engine v2,
 `tools/design/combat_sim/engine.py`, 10 seeds); without it both fell to about 15 s at Deity Transformation.
 
-**#44 note:** the mirror columns and the spot checks below predate the Combat economy revision and are
-superseded. **The canonical typical mirror is the simulator's** (`tools/design/combat_sim/sim.py`, three arts, 20
-seeds, 2026-11-10): about **37 s** (36.7), linh lực dry at about 16 s. The other figures measure other things: the
-hand-worked FX-T mirror ends at 34.000 s because its one art fires every second while affordable (dry at 10 s); the
-FX-U mirror ends at 64.000 s by fatigue (AC-CB-30), both draws; Formulas K's 55.8 s is the rating model's averaged
-rotation (art uptime 0.3) and is compared with the full fight only through win chances (AC-CB-52), never through
-length. The harness re-derives the realm columns.
-
-An unbuilt mirror (M = 1, basic attack only, default ward) lasted about 25 s, inside the old time limit, under the old
-ward; with the default ward and flesh block an FX-U mirror is a draw at exactly 25.000 s (AC-CB-30).
-Mirror columns come from the old round simulation with no soul arts, statuses or triggers. One spot check on
-the timeline: the FX-T mirror (one 1 s art plus the basic attack) ends at exactly 6.000 s, a draw (AC-CB-30); it
-spends its arts up front, so it is shorter than Formulas K's averaged typical rotation (7.95 s).
+**#44 note:** the mirror columns above predate the Combat economy revision and are superseded (they came from the
+old round simulation with no soul arts, statuses or triggers). **The canonical typical mirror is the simulator's**
+(`tools/design/combat_sim/sim.py`, three arts, 20 seeds, 2026-11-10): about **37 s** (36.7), linh lực dry at about
+16 s. The other figures measure other things: the hand-worked FX-T mirror ends at 34.000 s because its one art fires
+every second while affordable (dry at 10 s); the FX-U mirror ends at 64.000 s by fatigue (AC-CB-30), both draws;
+Formulas K's 55.8 s is the rating model's averaged rotation (art uptime 0.3) and is compared with the full fight only
+through win chances (AC-CB-52), never through length. The harness re-derives the realm columns.
 
 **Example:** typical at Qi Refining: L1 1.265 × 1.4 × 1.4 × 1.2 × 1.1 = **3.27**.
 
@@ -823,7 +823,7 @@ spends its arts up front, so it is shorter than Formulas K's averaged typical ro
 
 The hit_damage formula is defined as:
 
-`base = U_att · stage_att · (c_art + coef_add)` ; `part_j = base · s_j · M(T_j) · crit` ; `D_j = part_j · supp` ; `D_j` then meets the defence path: resistance `a_j = D_j ÷ (1 + R_j / 100)` with R_j in points, or `D_j · (1 + |R_j| / 100)` below 0 (Combat Defence & Healing Formulas A), its share `k_j` of block (A2), shields (B), and `dealt_j = 0` if nothing reaches health, else `max(1, h_j)` for a hit (ticks have no floor, Formulas F) ; `overkill = max(0, damage_in_instant − health_at_instant_start) / health_max`, where `damage_in_instant` is everything that removed health from that side in the instant (ticks, hits, trigger hits and last acts, after the defence path) and health is not floored until the defeat check
+`base = U_att · stage_att · (c_art + coef_add)` ; `part_j = base · s_j · M(T_j) · crit` ; `D_j = part_j · supp` ; `D_j` then meets the defence path: resistance `a_j = D_j ÷ (1 + R_j / 100)` with R_j in points, or `D_j · (1 + |R_j| / 100)` below 0 (Combat Defence & Healing Formulas A), its share `k_j` of block (A2), shields (B), and `dealt_j = 0` if nothing reaches health, else `max(1, h_j)` for a hit (ticks have no floor, Formulas F) ; `overkill = max(0, damage_in_instant − health_at_instant_start − heal_in_instant) / health_max` (equivalently `max(0, −health_at_defeat_check) / health_max` with health unfloored through the instant), where `damage_in_instant` is everything that removed health from that side in the instant (ticks, hits, trigger hits and last acts, after the defence path), `heal_in_instant` is all health restored to that side in the instant (excluding overflow above `health_max`; Edge Cases), and health is not floored until the defeat check
 
 **Variables:**
 
@@ -901,14 +901,14 @@ fires **24 times** in a row, then about every other second on regeneration. A re
 
 The soul_attack formula is defined as:
 
-`rho = divine_sense_att / (divine_sense_def · (1 + soul_res_pct/100))` when `soul_res_pct` ≥ 0, and `rho = divine_sense_att · (1 + |soul_res_pct|/100) / divine_sense_def` below 0 (no floor, user decision 2026-11-10) ; `pct = 0 if rho < rho_min, else min(soul_pct · (1 + x_soul/100) · rho^soul_beta · supp, soul_cap)` ; `health_loss = pct · health_max / boss_pool_mult` ; `qi_loss = pct · qi_max / boss_pool_mult`
+If `divine_sense_def ≤ 0`: `rho` is treated as unbounded, giving `pct = soul_cap` when `divine_sense_att > 0` and `pct = 0` otherwise (spending from a thần thức pool cannot reach `ts_spent = 1`, so a defender with `divine_sense > 0` always keeps `divine_sense_def > 0`; rule 11, `fight.gd:1367`); otherwise `rho = divine_sense_att / (divine_sense_def · (1 + soul_res_pct/100))` when `soul_res_pct` ≥ 0, and `rho = divine_sense_att · (1 + |soul_res_pct|/100) / divine_sense_def` below 0 (no floor, user decision 2026-11-10) ; `pct = 0 if rho < rho_min, else min(soul_pct · (1 + x_soul/100) · rho^soul_beta · supp, soul_cap)` ; `health_loss = pct · health_max / boss_pool_mult` ; `qi_loss = pct · qi_max / boss_pool_mult`
 
 **Variables:**
 
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
 | soul_pct | float | 0.03–0.08 | data file (art record) | Share of maximum at equal souls; a guess. Priced (build-run suggestion 4b, 2026-11-11): `soul_pct ≤ 0.0125 × the art's lint`, clipped to 0.03–0.08 |
-| divine_sense_def | float | > 0 | calculated | The defender's **current** thần thức: what a thần thức pool has spent is missing (rule 11). **Thinned Mind** (build-run suggestion 3): a keystone's or enabler's close may set its holder's `divine_sense_def = free + k × bound` (Garrison Mind k 0.5) |
+| divine_sense_def | float | ≥ 0 (> 0 while live under rule 11's pool guard) | calculated | The defender's **current** thần thức: what a thần thức pool has spent is missing (rule 11; spending cannot take `ts_spent` to `1.0`, `fight.gd:1367`, so a defender with `divine_sense > 0` keeps `divine_sense_def > 0`; if `divine_sense_def ≤ 0`, `rho` is treated as unbounded so `pct = soul_cap` when `divine_sense_att > 0`, else `0`). **Thinned Mind** (build-run suggestion 3): a keystone's or enabler's close may set its holder's `divine_sense_def = free + k × bound` (Garrison Mind k 0.5) |
 | x_soul | float | ≥ 0 | calculated | Soul-tagged modifiers, so a soul build has something to stack |
 | soul_beta | float | 2 (1.5–3) | data file | Steepness: a big gap is frightening and parity is small |
 | rho_min | float | 0.25 | data file | Below this the attack cannot touch the soul |
@@ -934,21 +934,21 @@ soul art. Converting a part to Soul stays forbidden.
 **Output Range:** 0 to 0.30 of each pool per hit.
 
 **Example:** `soul_pct` 0.05: equal souls take **5 %** of maximum health and linh lực; a soul twice the defender's
-takes **20 %** (22.0 health and 34.5 linh lực at the typical Qi Refining pools); three times is capped at **30 %**;
+takes **20 %** (87.9 health and 34.5 linh lực at the typical Qi Refining pools, 439.48 health and 172.74 linh lực); three times is capped at **30 %**;
 half takes **1.25 %**; a fifth takes **0**.
 
 ### F. Over-time statuses and curses
 
 The status_tick formula is defined as:
 
-`raw = U_src · stage_src · c_tick · stacks · L1..L4(tags) · supp` ; `tick = raw ÷ (1 + R_eff / 100)` when R_eff ≥ 0 and `raw · (1 + |R_eff| / 100)` below 0, with no cap (#44 item C3), where `R_eff` is the target's resistance points for the status's damage type less the source's penetration points, both read when the status is applied (Combat Defence & Healing Formulas A; Combat revision D11) ; the tick then meets the shields it does not pass, and what reaches health is dealt exactly, with no floor of 1 (user decision 2026-11-10) ; `p_status = 0` when chance is 0, `p_status = 1` when chance is 1 and the target's status resistance is 0, otherwise `clamp(chance · (1 − resist), 0.05, 0.95)`: status resistance counts against every status, guaranteed ones included (user decision 2026-11-10), and above 1 it gives the 5 % floor
+`raw = U_src · stage_src · c_tick · stacks · L1..L4(tags) · supp`; for Burn and Poison, `stacks = Σ n_i` over the applier's live batches of that element on the target, and the stack power of Effects rule 9a multiplies `c_tick`: one tick per applier and element each pulse (Option B Ruling #7, user decision 2026-12-01: `(applier, element)` groups formed from the debuff list at tick-step start in first-appearance order of each group's earliest batch; `Σ n_i` read live when each group ticks; any group at 0 stacks skipped with no tick, no log row and no `tick_dealt`/`tick_taken` event; batches applied mid-step wait until the next pulse) ; `tick = raw ÷ (1 + R_eff / 100)` when R_eff ≥ 0 and `raw · (1 + |R_eff| / 100)` below 0, with no cap (#44 item C3), where `R_eff` is the target's resistance points for the status's damage type less the source's penetration points, both read at the tick (user decision 2026-12-01) (Combat Defence & Healing Formulas A; Combat revision D11) ; the tick then meets the shields it does not pass, and what reaches health is dealt exactly, with no floor of 1 (user decision 2026-11-10) ; `p_status = 0` when chance is 0, `p_status = 1` when chance is 1 and the target's status resistance is 0, otherwise `clamp(chance · (1 − resist), 0.05, 0.95)`: status resistance counts against every status, guaranteed ones included (user decision 2026-11-10), and above 1 it gives the 5 % floor
 
 **Variables:**
 
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
 | c_tick | float | 0.15–0.5 per stack | data file (status record) | Lint: `c_tick · duration ≤ 1.2 · c_art` of an equal-cost art. A standing status has no duration, so instead `c_tick ≤ 0.15`, bounded by its caster's standing fee (Effects System Status Catalogue; Combat revision D13) |
-| stacks, stack_cap | int | 1–5; 5 | calculated; data file | Stacks on the target |
+| stacks, stack_cap | int; float for Burn and Poison | 1–5; 5 (Burn and Poison: no cap) | calculated; data file | Stacks on the target. For Burn and Poison, Σ n of one applier's live batches of the element (Effects rule 9a) |
 | duration | int | 2–6, or none for a standing status | data file (status record) | Pulses, one tick per pulse (1 s each at the default `pulse_interval`). A standing status is bounded by its caster's standing fee instead (Effects System Formulas B) |
 | curse_slots | int | 3 | data file | Most curses on one target |
 | resist | float | ≥ 0, a share of the chance (0.375 = 37.5 %), not points; no cap (user decision 2026-11-10; the apply-chance clamp of 5–95 % is the only bound, so every status stays possible) | Modifier System (`status_resist_pct`) | Target's resistance to statuses. Status payloads on wards add to it (Combat Defence & Healing rule 15). It sets the chance to avoid a status; a tick's damage is cut by damage-type resistance, not by this |
@@ -958,7 +958,7 @@ not pass: by default it passes ward shields and meets the body shield unless it 
 rules 1, 9). It never meets evade or block. A **qi burn** status (Qi Disruption) ticks linh lực instead: all + Force
 resistance, passing every shield, with no cap (`qi_burn_cap` removed, user decision 2026-11-09). Drain wards bill a qi tick like any
 part, so a drain ward can make it cost more than no ward (a known weakness, Combat Defence & Healing Formulas C). A duration counts ticks and falls at each tick, so duration 3 ticks three
-times. A tick uses the source's values from when it was applied.
+times. A tick uses the source's values at the tick; only the stack power is fixed, for the fight (user decision 2026-12-01). Burn and Poison batches keep their own timers but tick together: at the element-tick step of a pulse, `(applier, element)` groups are formed from the debuff list in first-appearance order of each group's earliest batch, each group reads `Σ n_i` live when its turn comes (so a mid-step cleanse reduces later groups), any group at 0 stacks is skipped with no tick, no log row and no `tick_dealt`/`tick_taken` event, and batches applied mid-step wait until the next pulse (Option B Ruling #7; `effects.md` rule 9a specifies Option A storage-only merging of identical batches).
 
 Curse bounds, each a data key (restated for the new defence, Combat revision D12; Effects System Open Question 2):
 
@@ -980,7 +980,7 @@ like statuses.
 **Output Range:** a tick has no upper bound (`dot_pool_cap` and `dot_pulse_cap` removed, #44 item C3) and no floor:
 what reaches health is dealt exactly, so element stacks scale as priced (user decision 2026-11-10).
 
-**Example:** Poison (Wood's debuff, Chaos, c_tick 0.019 per stack, 5 stacks), L1 × L2 = 1.265 × 1.4 = 1.771, on FX-T
+**Example:** Poison (Wood's debuff, Chaos, c_tick 0.019 per stack, 5 stacks from one applier, in any number of batches: one tick), L1 × L2 = 1.265 × 1.4 = 1.771, on FX-T
 (the Common Ward's 448 points stop 81.75 % of Chaos; Chaos passes the body shield): 6.31 × 0.019 × 5 × 1.771 × 0.1825 =
 **0.19** per pulse, dealt exactly (ticks have no floor of 1). (Burn and Poison are element stacks priced by Effects Formulas D, exempt
 from the `c_tick` range above.)
@@ -1116,7 +1116,7 @@ Common Ward.
 
 The rating_clash formula is defined as:
 
-`Off = U · stage · c_rate · M · crit_EV` per second, with `crit_EV = 1 + chance · (crit_mult − 1)` and `c_rate = basic_coef / basic_cooldown + Σ_a (c_art_a · uptime_a / cd_eff_a)` ; `D = Off · (1 − p_evade) · supp` ; `t_w = Q_use / (D · b + n_hits · fee + net_spend)` ; `t_h = (S / λ_all + (H + heal(T0)) / λ_all) / D` ; `T0 = t_h if t_h ≤ t_w, else t_w + (S + H + heal(T0) − t_w · D · λ_all) / (D_late · λ_fix)`, then `T0 = min(T0, t_fat)`, where `t_fat` is the time fatigue alone empties the health left at `fatigue_start`: 59 s plus the smallest N with `fatigue_units · U_r · N(N + 1)(2N + 1) / 6` ≥ that health (66 s from full health; Formulas A2) ; `T = T0 / (1 + pi_s · T0)` ; `R = T_(B→A) / T_(A→B)` ; `P(A wins) = clamp(1 / (1 + R^(−κ)) + (eff(khi_van_A) − eff(khi_van_B)) · khi_van_per_point, 0.02, 0.98)`
+`Off = U · stage · c_rate · M · crit_EV` per second, with `crit_EV = 1 + chance · (crit_mult − 1)` and `c_rate = basic_coef / basic_cooldown + Σ_a (c_art_a · uptime_a / cd_eff_a)` ; `D = Off · (1 − p_evade) · supp` ; `t_w = Q_use / (D · b + n_hits · fee + net_spend)` ; `t_h = (S / λ_all + (H + heal(T0)) / λ_all) / D` ; `T0 = t_h if t_h ≤ t_w, else t_w + (S + H + heal(T0) − t_w · D · λ_all) / (D_late · λ_fix)`, then `T0 = min(T0, t_fat)`, where `t_fat` is the time fatigue alone empties the health left at `fatigue_start`: 59 s plus the smallest N with `fatigue_units · U_r · d_r · N(N + 1)(2N + 1) / 6` ≥ that health (66 s from full health at every realm; Formulas A2) ; `T = T0 / (1 + pi_s · T0)` ; `R = T_(B→A) / T_(A→B)` ; `P(A wins) = clamp(1 / (1 + R^(−κ)) + (eff(khi_van_A) − eff(khi_van_B)) · khi_van_per_point, 0.02, 0.98)`
 
 For a force: `N_eff = min(N, mass_width) + mass_reserve_weight · max(0, N − mass_width)`. Members are ranked by
 `display_power`, and a force's Off, health and linh lực are its weighted member means × N_eff, with weighted means of
@@ -1133,7 +1133,7 @@ against a fixed `reference_type_mix` fitted by the balance harness (Combat revis
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
 | uptime_a | float | 0–1 | calculated | Share of its ready moments in which art a can actually fire (guard true, cost payable) |
-| c_art_a, cd_eff_a | float | 1.2–12; ≥ 0.5 s | calculated | Each damage art's coefficient and effective cooldown (Formulas A2), so any number of arts sum into one rate |
+| c_art_a, cd_eff_a | float | 1.2–6.75; ≥ 0.5 s | calculated | Each damage art's coefficient and effective cooldown (Formulas A2, C), so any number of arts sum into one rate |
 | net_spend | float | any | calculated | Own art cost per second minus regeneration per second |
 | Q_use | float | ≥ 0 | Combat Defence & Healing rule 10 | Usable linh lực, `qi_max · (1 − Σ reserved)` |
 | b | float | ≥ 0 | Combat Defence & Healing Formulas C, G | Linh lực the defender's drain wards pay per incoming point |
@@ -1394,37 +1394,40 @@ like the other time keys (rule 10).
 
 | System | Type | Interface | State |
 |---|---|---|---|
-| Combat Defence & Healing (#21a) | Hard | The defence path, wards, shields, block, healing and effective health; owns old rule 22, rule 23 and Formulas D | GDD approved 2026-11-08; lists Combat |
-| Combat Damage Types (#21b) | Hard | Damage types and conversion | GDD approved 2026-11-08; lists Combat |
-| Modifier System (#40) | Hard | Modifier operations, scope, W prices, the Stat List; since 2026-11-25 the `[companion]` scope for strike payloads that name companions and the tags `field`, `composed`, `pressing`, `movement` (its rule 9; rewritten 2026-11-26: `field_piece`, `displace`, `heavy`, `rooted` and `pinned` are gone with their readings) | GDD approved 2026-11-08; lists Combat. The new tags are not in its vocabulary yet (back-link owed) |
-| Effects System (#41) | Hard | The status catalogue, trigger Effects, the Down step, counted chance, reported costs; since 2026-11-25 the duel-reading keys and tags (Effects rule 17; rewritten 2026-11-26) | GDD approved 2026-11-08; lists Combat (rule 17 cites rule 25, 2026-11-25) || Character Stats (#7) | Hard | Pool stats, stat keys, resistances, vitality | GDD in review. 11 stat keys, the fortune line and the `defense_pct` meaning added 2026-11-06; the new defence and offence keys of Parameter keys are still to add (consistency C14) |
-| Realms (#8) | Hard | Realm, `stage_mult`, `power_base`, gap `g` | GDD in review |
-| Cultivation Techniques (#9) | Hard | `tech_power`, unlocked divine abilities | GDD in review. Its Open Question 3 is answered here once abilities are authored |
-| Time & Turn (#4) | Soft | A fight takes no seasons; preparation time belongs to the preparing system | Built, no GDD |
-| Sim Core (#2), Config (#1) | Hard | Seeded stream, `Breakdown`, `combat_rules.json` | Built, no GDD |
-| Đạo Đồ (#10) | Soft | Stat keys through Character Stats only | GDD in review |
-| The Way (#39) | Soft | Stat lines, Effects and rare art nodes | GDD in review (2026-11-10). Arts need no W price: the Way's slot table bounds them (dao.md Open Question 3, closed) |
-| Item Database (#13) | Soft | Equipped pieces with role tags, attack, defence and affixes; consumable arts' items | GDD complete (item-database.md rules 6, 11); lists Combat |
-| Artifact Refining (#16) | Soft | Equipped artifacts, ward-gear and body-gear defence, active effects | Quick spec only; **provisional** |
-| Formations (#17) | Soft | The combat diagram (the loadout's arrangement) and home arrays; since 2026-11-25, whether the diagram is laid, which rule 25 reads (read only) | GDD designed 2026-11-21 (`design/gdd/formations.md`), pending review; lists Combat |
-| Talismans (#18), Alchemy (#15) | Soft | Consumable arts, timed pills | Quick spec or no GDD; **provisional** |
-| Spirit Beasts (#19) | Soft | Power share, companion art | Quick spec only; **provisional** |
+| Combat Defence & Healing (#21a) | Hard | The defence path, wards, shields, block, healing and effective health; owns old rule 22, rule 23 and Formulas D | Implemented; GDD approved 2026-11-10 (amended 2026-12-01, pending re-review); lists Combat |
+| Combat Damage Types (#21b) | Hard | Damage types and conversion | Implemented; GDD approved 2026-11-10; lists Combat |
+| Modifier System (#40) | Hard | Modifier operations, scope, W prices, the Stat List; since 2026-11-25 the `[companion]` scope for strike payloads that name companions and the tags `field`, `composed`, `pressing`, `movement` (its rule 9; rewritten 2026-11-26: `field_piece`, `displace`, `heavy`, `rooted` and `pinned` are gone with their readings) | Implemented; GDD approved 2026-11-10 (`artifact_slots` and duel-reading scopes synced 2026-11-29); lists Combat |
+| Effects System (#41) | Hard | The status catalogue, trigger Effects, the Down step, counted chance, reported costs; since 2026-11-25 the duel-reading keys and tags (Effects rule 17; rewritten 2026-11-26); Option A storage-only batch merging (rule 9a, 2026-12-01) | Implemented; GDD approved 2026-11-10 (amended 2026-12-01, pending re-review); lists Combat (rule 17 cites rule 25) |
+| Character Stats (#7) | Hard | Pool stats, stat keys, resistances, vitality | Implemented; GDD cross-review waived 2026-11-29 (`design/gdd/character-stats.md`; `ADR-0013` Accepted) |
+| Realms (#8) | Hard | Realm, `stage_mult`, `power_base`, gap `g` | Implemented; GDD cross-review waived 2026-11-29 (`design/gdd/canh-gioi.md`; `ADR-0013` Accepted) |
+| Cultivation Techniques (#9) | Hard | `tech_power`, unlocked divine abilities | Implemented; GDD cross-review waived 2026-11-29 (`design/gdd/cong-phap.md`) |
+| Time & Turn (#4) | Soft | A fight takes no seasons; preparation time belongs to the preparing system | Implemented; GDD approved 2026-11-28 (`design/gdd/time-and-turn.md`; OQs ratified 2026-11-29) |
+| Sim Core (#2), Config (#1) | Hard | Seeded stream, `Breakdown`, `combat_rules.json` / `combat_engine.json` | Implemented; GDDs approved 2026-11-28 (`design/gdd/deterministic-sim-core.md`, `design/gdd/data-driven-config.md`; OQs ratified 2026-11-29) |
+| Đạo Đồ (#10) | Soft | Stat keys through Character Stats only; 55 tree Effects | Implemented (v5 frozen map); GDD cross-review waived 2026-11-29 (`design/gdd/dao-do.md`) |
+| The Way (#39) | Soft | Stat lines, Effects and rare art nodes | Not built (scoped Alpha subset staged in M3); GDD in review (`design/gdd/dao.md`; arts need no W price, slot table bounds them) |
+| Item Database (#13) | Soft | Equipped pieces with role tags, attack, defence and affixes; consumable arts' items | Implemented; GDD cross-review waived 2026-11-29 (`design/gdd/item-database.md`); lists Combat |
+| Artifact Refining (#16) | Soft | Equipped artifacts, ward-gear and body-gear defence, active effects | Implemented (M1 redesign in progress); GDD approved 2026-11-29 (`design/gdd/artifact-refining.md`) |
+| Formations (#17) | Soft | The combat diagram (the loadout's arrangement) and home arrays; since 2026-11-25, whether the diagram is laid, which rule 25 reads (read only) | Implemented; GDD approved 2026-11-21 (`design/gdd/formations.md`); lists Combat |
+| Talismans (#18), Alchemy (#15) | Soft | Consumable arts, timed pills | Implemented (`#18` M1 redesign in progress); `#18` GDD approved 2026-11-29 (`design/gdd/talismans.md`), `#15` GDD cross-review waived 2026-11-29 (`design/gdd/alchemy.md`) |
+| Spirit Beasts (#19) | Soft | Companion `c_comp`, companion art | Implemented (M1 redesign in progress); GDD approved 2026-11-29 (`design/gdd/spirit-beasts.md`) |
 
 **Downstream (these need Combat).**
 
 | System | Type | Interface | State |
 |---|---|---|---|
-| Heavenly Tribulation (#22) | Hard | The fight engine, a tribulation as an enemy profile, and the request tag `tribulation` (a kind of fight, kept 2026-11-25); the `vein` bonus is removed and the place's tags it sends (`vein`, Travel & Map's biome) apply nothing in the fight (rule 26, Open Question 30 answered; AC-TK-23 owes the change) | GDD approved for rules (design/gdd/thien-kiep.md); build on hold with the full fight |
-| Quests (#31) | Soft | A `defeat` stage opens a fight and reads the result; fight power F for the fight ratio | GDD designed (`design/gdd/quests.md`), in review; `defeat` waits on the full fight |
-| Travel & Map (#25) | Soft | Travel encounters open fights; a flier arrives with a drained linh lực pool (its Formulas D, E) | GDD designed (`design/gdd/travel-map.md`), pending review |
-| Event Engine (#23) | Hard | Fight request, result; since 2026-11-25 the request's ground tags carry no place-derived tag, and a fight at the side's abode passes its own laid arrays as preparation instead of `own_abode` (rules 12, 26; Open Question 30 answered) | Built; GDD in design (`design/gdd/event-engine.md`), whose rule 17 still sends `own_abode` (back-link owed); today's `duel` callers move to the result |
-| NPC Builds (#24) | Hard | Compiled profile, slot order and guards | Built, no GDD |
-| Living World Tick (#28) | Hard | Rating clash; keeps NPC duels rare | Built, no GDD |
-| Sects & Missions (#26) | Soft | Trials for the head seat and mission fights use the fight engine as built; sect wars stay abstract and do not (`design/gdd/sects.md`, Interactions; added 2026-11-14) | GDD designed 2026-11-14, pending review |
-| Balance Harness (#33) | Hard | Headless fights, the agreement test | Built, no GDD |
-| Debug Terminal (#36), Game UI (#37) | Soft | Log, preparation data, `display_power` | Terminal built, Game UI not started |
-| World DB (#3) | Soft | Notable fight record | Built, no GDD |
-| NPC Relationships (#46) | Soft | A companion (the player's đồng hành) and at most `help_max` answering sworn sibling join a fight as companion sources (rule 19); a person needs a power share for Formula J (Open Questions 28) | Designed 2026-11-20 (`npc-relationships.md`) |
+| Heavenly Tribulation (#22) | Hard | The fight engine, a tribulation as an enemy profile, and the request tag `tribulation` (a kind of fight, kept 2026-11-25); the `vein` bonus is removed and place tags apply nothing in the fight (rule 26, Open Question 30 answered) | Implemented (`TribulationRunner`, `TribulationScreen`); GDD approved for rules (`design/gdd/thien-kiep.md`) |
+| Quests (#31) | Soft | A `defeat` stage opens a fight and reads the result; fight power F for the fight ratio | Implemented; GDD approved 2026-11-08 (`design/gdd/quests.md`) |
+| Travel & Map (#25) | Soft | Travel encounters open fights; a flier arrives with a drained linh lực pool (its Formulas D, E) | Implemented; GDD cross-review waived 2026-11-29 (`design/gdd/travel-map.md`) |
+| Event Engine (#23) | Hard | Fight request, result; since 2026-11-25 the request's ground tags carry no place-derived tag, and a fight at the side's abode passes its own laid arrays as preparation instead of `own_abode` (rules 12, 26; Open Question 30 answered) | Implemented; GDD cross-review waived 2026-11-29 (`design/gdd/event-engine.md`; rule 17 `own_abode` back-link owed) |
+| NPC Builds (#24) | Hard | Compiled profile, slot order and guards | Implemented (Part A baseline; M2 Phases B1–B4 staged); GDD approved 2026-11-29 (`design/gdd/npc-builds.md`) |
+| Living World Tick (#28) | Hard | Rating clash and Power Rankings duel rolls; keeps NPC duels rare | Implemented; GDD cross-review waived 2026-11-29 (`design/gdd/living-world-tick.md`) |
+| Sects & Missions (#26) | Soft | Trials for the head seat and mission fights use the fight engine as built; sect wars stay abstract and do not (`design/gdd/sects.md`, Interactions; added 2026-11-14) | Implemented; GDD approved 2026-11-14 (`design/gdd/sects.md`) |
+| Balance Harness (#33) | Hard | Headless fights, the agreement test | Implemented; GDD approved 2026-11-28 (`design/gdd/balance-harness.md`; OQs ratified 2026-11-29) |
+| Power Rankings (#44) | Hard | Fight-based Elo ratings, ladder panels, seasonal matchmaking/round robins, and rating-roll NPC duels (replaces `display_power` as stored/shown power; rule 17, Formulas K) | Implemented (`RatingService`, `RankingsWindow`, `combat_rankings.json`); GDD approved 2026-11-14 (`design/gdd/power-rankings.md`) |
+| Guidance Layer (#35) | Soft | Foreseen trial-fight odds (`odds_samples = 24`) and Ambush/Blind `#44` rating bands; `Advisor` and `GameQuery` read facade (`AC-CB-64`, Open Question 7) | Implemented (Part A baseline; M2 staged); GDD approved 2026-11-29 (`design/gdd/guidance-layer.md`) |
+| Debug Terminal (#36), Game UI (#37) | Soft | Log, preparation data, fight screen, `display_power` / Elo rating | Implemented (`#36` GDD approved 2026-11-29, `design/gdd/debug-terminal.md`; `#37` UX specs approved in `design/ux/`, incl. `fight-screen.md`) |
+| World DB (#3) | Soft | Notable fight record | Implemented; GDD approved 2026-11-28 (`design/gdd/world-database.md`; OQs ratified 2026-11-29) |
+| NPC Relationships (#46) | Soft | A companion (the player's đồng hành) and at most `help_max` answering sworn sibling join a fight as companion sources (rule 19); a person needs a power share for Formula J (Open Questions 28) | Implemented (`Ties`, `TieTick`); GDD approved 2026-11-21 (`design/gdd/npc-relationships.md`) |
 
 **Bidirectional check.** Character Stats, Realms, Cultivation Techniques, the Đạo Đồ and the Way
 already list Combat, and so do the four sub-systems (Combat Defence & Healing, Combat Damage Types, the Modifier
@@ -1615,8 +1618,8 @@ steps. Tolerance is ±0.01 unless stated. A pointer uses its owner's tolerance (
 **Profile and pools**
 
 - **AC-CB-07** [Logic] Rules 2, 18. **GIVEN** a cultivator, a creature and an NPC, **WHEN** compiled, **THEN** all three return the same schema: health and linh lực maxima and the reserved share, thần thức, wards and ward slots, resistance by damage type, block, shields, healing stats, soul and status defence, layered modifiers, the art loadout with its derived tags, triggers and Effects, and the tag set. **GIVEN** a new enemy added only as fixture JSON, **WHEN** it fights, **THEN** the fight completes with no code change.
-- **AC-CB-08** [Logic] Formulas A. **GIVEN** `power_base` at the defaults, **THEN** U is 6.31 / 15.85 / 39.81 / 100.00 / 251.19.
-- **AC-CB-09** [Logic] Formulas A. **GIVEN** FX-T's stats, **THEN** health is 439.48 and linh lực 172.74. **GIVEN** stat 0, **THEN** n is 0.25, health 100.95 and linh lực 41.01. **GIVEN** Deity Transformation at n ≥ 8, **THEN** health is 128,608.3 and linh lực 52,247.2 (±0.5).
+- **AC-CB-08** [Logic] Formulas A. **GIVEN** `power_base` at the defaults, **THEN** baseline `U_r = B_p^0.4` is 6.31 / 15.85 / 39.81 / 100.00 / 251.19; in the live dual-engine table (`assets/data/combat_engine.json`, Locked Ruling A4 Option B, 2026-11-30), R4 applies `×7.0` so `U[4]` is 1,758.33.
+- **AC-CB-09** [Logic] Formulas A. **GIVEN** FX-T's stats, **THEN** health is 439.48 and linh lực 172.74. **GIVEN** stat 0 at Qi Refining, **THEN** n is 0.25, health 100.95 and linh lực 41.01. **GIVEN** Deity Transformation at n ≥ 8 on the baseline `U_r` ladder with `d_4 = 2.74`, **THEN** health is 352,387.5 (352,072.4 at unrounded `d_4 = 8.96 / 3.273`) and linh lực 52,247.2 (±0.5); under the live R4 `×7.0` table (`U[4] = 1,758.33`, `combat_engine.json`), health is 2,464,520.0 at `d_4 = 8.96 / 3.273` (2,466,726.0 at `d_4 = 2.74`) and linh lực 365,732.6 (±0.5).
 - **AC-CB-10** [Logic] Rule 3, Formulas A. **GIVEN** FX-T, **THEN** v 0.7 starts health at 307.64, v 0.3 at 175.79 (the 0.4 floor), v 1.0 at 439.48, and linh lực starts at its usable maximum, 172.74. **GIVEN** FX-T with Still Lake reserving 0.4333, **THEN** linh lực starts at 97.90. **GIVEN** a fight ending with health at 50 % and v 0.7, **THEN** `v_after` is 0.5; ending at 90 %, it stays 0.7.
 - **AC-CB-78** [Logic] Rule 3, Formulas A (D6). **GIVEN** FX-T at v 0.7 and starting shares 0.25 and 0.5, **THEN** health starts at 109.87 and linh lực at 86.37, below the vitality floor with no floor applied. **GIVEN** the same shares on FX-T with Still Lake reserving 0.4333, **THEN** linh lực starts at 48.95 (0.5 of the usable 97.90), not 86.37. **GIVEN** no shares, **THEN** the start is unchanged (AC-CB-10). **GIVEN** a linh lực share of 0, **THEN** it is accepted and linh lực starts at 0. **GIVEN** a health share of 0, a share above 1, or only one share, **THEN** the request is rejected.
 - **AC-CB-11** [Logic] Rules 3, 4. **GIVEN** a Physical hit, a Poison tick, a Qi Disruption tick and a soul hit, **WHEN** each resolves, **THEN** the hit meets evade, resistance, block, shields and health in that order; the Poison tick meets resistance and the shields it does not pass, never evade or block; the Qi Disruption tick meets resistance and comes off linh lực, passing every shield; and the soul hit meets only soul resistance and soul wards (numbers: AC-CD-01, 02, 03). **GIVEN** a curse, **THEN** it carries no damage type and changes no pool. **GIVEN** health at 0 after the instant and no refusal, **THEN** the side is Down with a mortal wound and acts no more. **GIVEN** linh lực at 0 and health above 0, **THEN** the fight goes on.
@@ -1640,7 +1643,7 @@ steps. Tolerance is ±0.01 unless stated. A pointer uses its owner's tolerance (
 
 - **AC-CB-24** [Logic] Rule 10. **GIVEN** an event spy, **THEN** an instant logs in this order: the pulse (pulse triggers; standing statuses' fees; ticks; durations; linh lực and health regeneration; fatigue from `fatigue_start`; the reset of `trig_cap` and the trigger budget); both sides' art costs in slot order; the requesting side's hits in hit order with their triggers; the other side's hits; escapes; the Down step; the defeat check. **GIVEN** a successful escape, **THEN** no later event follows it, and the result is a flight (or a knockout win for the escaper if the other side is Down). **GIVEN** a follow-up instant, **THEN** only arts fire in it (no pulse, and no basic attack or companion hit, since none is due).
 - **AC-CB-25** [Logic] Rule 10. **GIVEN** a linh lực loss that lands before B's art is due and leaves it unaffordable, **THEN** the art waits ready and fires the moment it can pay. **GIVEN** that loss and B's art in the same instant, **THEN** B's cost is paid first and the art fires. **GIVEN** two sides that would each knock out the other in one instant, **THEN** both hits land. **GIVEN** chance-free fixtures with A and B swapped, **THEN** the winner and pools mirror. **GIVEN** a side's art cost and an incoming hit in one instant, **THEN** the costs are paid first, in slot order, and drain and per-hit wards use what remains.
-- **AC-CB-26** [Logic] Rule 10, defeat check. **GIVEN** both sides at 0 health after an instant's damage, with no refusal or last act on either side: overkill 0.30 against 0.10 means the 0.10 side wins and stands at 1 health; overkill shares within `overkill_epsilon` are a draw with no winner, both sides at 1 health with `wound: grave` and neither `mortal`, whatever their linh lực shares, and the same result under every seed with no random draw taken. **GIVEN** unequal pools with 40 against 30 absolute overkill on `health_max` 400 and 100, **THEN** the 100-pool side (0.30) loses and the 400-pool side (0.10) wins. **GIVEN** a side whose health reaches 0 partway through an instant, **THEN** its remaining hits and their triggers in that instant still land. Overkill counts ticks, hits, trigger hits and last acts in the instant against health at the instant's start.
+- **AC-CB-26** [Logic] Rule 10, defeat check. **GIVEN** both sides at 0 health after an instant's damage, with no refusal or last act on either side: overkill 0.30 against 0.10 means the 0.10 side wins and stands at 1 health; overkill shares within `overkill_epsilon` are a draw with no winner, both sides at 1 health with `wound: grave` and neither `mortal`, whatever their linh lực shares, and the same result under every seed with no random draw taken. **GIVEN** unequal pools with 40 against 30 absolute overkill on `health_max` 400 and 100, **THEN** the 100-pool side (0.30) loses and the 400-pool side (0.10) wins. **GIVEN** a side whose health reaches 0 partway through an instant, **THEN** its remaining hits and their triggers in that instant still land. Overkill counts ticks, hits, trigger hits and last acts in the instant against health at the instant's start, net of any health restored in the instant (Formulas C, Edge Cases).
 - **AC-CB-27** [Logic] Rules 10, 22 (D9, D19). **GIVEN** FX-T with Still Lake and a drain ward, **THEN** at t = 0 the reservation is taken before any event, and both wards are Up with no art firing and no payment made. **GIVEN** a cast ward in an art slot with cooldown 4 s and duration 3 s, **THEN** it fires at t = 4.000 like any art, paying in the art-cost step in its slot order. **GIVEN** a hit at t = 7.000, the millisecond its duration ends, **THEN** the hit meets the ward; a hit at t = 7.001 does not. **GIVEN** an Effect's timed ward change ending at a millisecond, **THEN** the same rule holds. **GIVEN** either expiry, **THEN** it fires nothing: no art fires and no pool changes because of it. **GIVEN** a standing ward shield partly soaked, **THEN** no recharge event is scheduled, and the shield read at the next event has AC-CD-28's recharge for the time passed. Ward states and switching off: AC-CD-17, AC-CD-18.
 - **AC-CB-28** [Logic] Rule 10, pulse. **GIVEN** a tick that empties health, **THEN** that side still acts in the same instant, the Down step and defeat check run after the instant, and with no refusal that side is Down and the fight ends (it is never left at 0 or below with the fight going on). **GIVEN** ticks that down both sides, **THEN** AC-CB-26's chain applies. **GIVEN** a status applied between pulses, **THEN** it first ticks at the next pulse.
 - **AC-CB-29** [Logic, Harness] No time limit (user decision 2026-11-10). **GIVEN** the result enum, **THEN** it holds knockout, draw and flight only, and a record or caller naming `stalemate` or `time_limit` is rejected at load. **GIVEN** a side with the largest legal pool (n 8, `boss_pool_mult` 10, health 32,305 at Qi Refining) that nothing else harms, **THEN** fatigue empties it at t = 90. **GIVEN** any harness fight still running at t = 120, **THEN** the harness reports it as a bug (a reporting threshold, not a game rule: the fight itself has no limit).
@@ -1663,8 +1666,9 @@ steps. Tolerance is ±0.01 unless stated. A pointer uses its owner's tolerance (
 - **AC-CB-38** [Logic] Rule 7, Formulas F. **GIVEN** a Chaos tick at c_tick 0.3, 5 stacks, L1..L4 1.771, on FX-T, **THEN** the tick after resistance is 3.06, with no cap. **GIVEN** a Qi Disruption tick on FX-T, **THEN** it takes linh lực with no cap. **GIVEN** three statuses that tick 5.5 each, **THEN** the pulse takes 16.5 and nothing is clipped or logged "dot cap". Which shields a tick meets: AC-CD-02.
 - **AC-CB-39** [Logic] Formulas F. **GIVEN** a duration-3 status, **THEN** it ticks three times, the first at the next pulse after it is applied. Stacking (refresh, stack to a cap, the stronger wins) is tested by AC-EF-19, AC-EF-20 and AC-EF-21.
 - **AC-CB-40** [Logic] Rule 8, Formulas F (D12, D13). Shred by Sundered (−150 points a stack) and Exposed (−100 points), with no floor: AC-EF-24. Healing taken (one floor of −50 %): AC-EF-60. **GIVEN** Leaking Ward raising drain by 80 % on FX-T's Common Ward, **THEN** a D 41.30 hit bills 9.71 (6.47 × 1.5, +50 %), not 11.65. **GIVEN** Slackened Soul at its 2-stack cap, **THEN** soul resistance falls by 30 pp. **GIVEN** a test record with the stack cap raised to 3, **THEN** it falls by 45 pp (`curse_soul_shred_max` is retired). **GIVEN** soul resistance 20 and 2 stacks, **THEN** it is −10, and an equal soul's `rho` is 1.10 (no floor). **GIVEN** Sealed Meridian ended at pulse 4, **THEN** it cannot be reapplied at pulses 5 and 6 and can be at pulse 7. **GIVEN** L2 locked on FX-T, **THEN** M is 2.3377. No curse lowers health or linh lực. A matching cleanse removes it; a non-matching one does not. A fourth curse replaces the one with the least duration left. A cost raise of +50 % makes FX-T's art cost 19.44 (12.96 × 1.5).
-- **AC-CB-41** [Logic] Formulas F. Chance 0.8 with resist 0.5 gives 0.40. Chance 0.02 gives 0.05. Chance 1.0 stays 1.0 and chance 0 stays 0, whatever the resist.
-- **AC-CB-80** [Logic] Rule 7, Formulas F (D11). **GIVEN** a Chaos test status (*test fixture*: c_tick 0.15, 5 stacks, L1..L4 1.771, supp 1) on FX-T, **THEN** each tick deals 1.53 and the Common Ward bills 1.31 for it. **GIVEN** the source has Chaos penetration 100 points when it applies the status, **THEN** R is 348 (stops 77.68 %), each tick deals 1.87 and the bill is 1.25. **WHEN** the source's penetration or the target's Chaos resistance changes after the status is applied, **THEN** the running status still deals 1.87; a status applied after the change uses the new values. **GIVEN** a Fire tick that a full body shield soaks entirely, **THEN** 0 reaches health. **GIVEN** a tick of which 0.40 reaches health, **THEN** 0.40 is dealt (no floor for ticks).
+- **AC-CB-41** [Logic] Rule 15, Formulas F (user decision 2026-11-10). Chance 0 stays 0 whatever the resist. Chance 1.0 stays 1.0 (deterministic, no draw) when `resist = 0`; with `resist > 0`, even guaranteed statuses roll `clamp(chance · (1 − resist), 0.05, 0.95)` (e.g., chance 1.0 with resist 0.02 gives 0.95, with resist 0.5 gives 0.50, and with resist 1.2 gives 0.05). Chance 0.8 with resist 0.5 gives 0.40; chance 0.02 with resist 0 gives 0.05.
+- **AC-CB-80** [Logic] Rule 7, Formulas F (D11; updated 2026-12-01, Option B+A). **GIVEN** a Chaos test status (*test fixture*: c_tick 0.15, 5 stacks, L1..L4 1.771, supp 1) on FX-T, **THEN** each tick deals 1.53 and the Common Ward bills 1.31 for it. **GIVEN** the source has Chaos penetration 100 points when it applies the status, **THEN** R_eff is 348 (stops 77.68 %), each tick deals 1.87 and the bill is 1.25. **WHEN** the source's Chaos penetration rises to 150 points after the status is applied, **THEN** the next tick of the running status uses R_eff 298 (stops 74.87 %), deals 2.11 and bills 1.20; **WHEN** Exposed (−100 resistance points) is instead applied to the target while penetration is 100, **THEN** the next tick of the running status uses R_eff 248 (stops 71.26 %) and deals 2.41; only stack power stays fixed for the fight (user decision 2026-12-01; see also AC-CD-71, AC-EF-67). **GIVEN** a Fire tick that a full body shield soaks entirely, **THEN** 0 reaches health. **GIVEN** a tick of which 0.40 reaches health, **THEN** 0.40 is dealt (no floor for ticks).
+- **AC-CB-106** [Logic] Rules 7, 10 (Pulse), Formulas F (Option B Ruling #7, user decision 2026-12-01; see also AC-EF-67, AC-EF-88). **GIVEN** a target holding Burn batches of 2 and 3 stacks from A (first batch at index 0) and a Burn batch of 4 stacks from B (at index 1), **WHEN** a pulse runs, **THEN** the element-tick step forms two `(applier, element)` groups in first-appearance order (A's Burn, then B's Burn), logs exactly two Burn rows (A on 5 stacks, B on 4), raises `tick_dealt`/`tick_taken` once per group, and matches the per-batch damage sum within 1e-9. **GIVEN** an earlier group's tick triggers a cleanse that reduces a later group's batches to partial or 0 stacks, **THEN** the later group reads its live `Σ n_i` when its turn comes, and if `Σ n_i = 0` it is skipped with no tick, no log row and no `tick_dealt`/`tick_taken` event. **GIVEN** a Burn or Poison batch applied mid-step by a tick trigger, **THEN** it does not tick in that pulse and first ticks at the next pulse. **GIVEN** a Burn batch whose applier's Fire damage or penetration changes after application, **THEN** the next tick uses the live values while stack power stays fixed for the fight.
 
 **Triggers**
 
@@ -1675,7 +1679,7 @@ steps. Tolerance is ±0.01 unless stated. A pointer uses its owner's tolerance (
 
 - **AC-CB-44** [Logic] Formulas H, rule 20. supp(0, 0) is 1, supp(1, 0) 0.90, supp(2, 0.5) 0.875, supp(3, 0) 0.50, supp(4, 0) 0.25. `pierce_pct` 90 stops at P 0.75. An actor above its target has g 0 and supp 1.
 - **AC-CB-45** [Logic] Rule 19, Formulas J (reconciled with `spirit-beasts.md` F3/F5). **GIVEN** dimensionless `c_comp = 0.40` (from `spirit-beasts.md` F3/F5) on a Qi Refining owner (`U_owner = 6.31`, `stage_owner = 1.00`, `companion_power_pct = 0`) against FX-T, **THEN** `companion_hit` uses `U_owner · stage_owner · c_comp` directly (no `/ (B_p · stage_mult)` division and no double cross-realm `U_comp · stage_comp` multiplication), D is 8.26 and the hit deals 1.00 (8.26 × 0.1825 − 0.946 = 0.56, raised to the hit floor of 1; Formulas J). **GIVEN** a +1 realm companion whose F3 `c_comp` already carries `U[r_comp] / U[r_owner] ≈ 2.512`, **THEN** `companion_hit` scales by `~2.512×` (not `2.512² = 6.31×`). `c_comp_cap` is retired (`spirit-beasts.md` F3/F5: `c_comp` is uncapped and scales multiplicatively with `companion_power_pct` `I`). The companion hits on its own timer (`basic_cooldown` / `companion_speed_pct`) for no linh lực with its authored damage type, cannot crit or be targeted, can be evaded, and stops when its owner is Down.
-- **AC-CB-46** [Logic] Rule 18, Formulas A, J. An FX-U creature has health 111.05, linh lực 180.45 and base damage ×1.1. A creature with no realm uses its stated equivalent for g. **GIVEN** n 8 and `boss_pool_mult` 10 at Qi Refining, **THEN** health is 32,305.2 and linh lực 13,123.9 (±0.5). (The 4-second boss check needs a top-end build and lives in AC-CB-54.)
+- **AC-CB-46** [Logic] Rule 18, Formulas A, J. An FX-U creature has health 444.19 (`403.81 × 1.1`), linh lực 180.45 and base damage ×1.1. A creature with no realm uses its stated equivalent for g. **GIVEN** n 8 and `boss_pool_mult` 10 at Qi Refining, **THEN** health is 32,305.2 and linh lực 13,123.9 (±0.5). (The 4-second boss check needs a top-end build and lives in AC-CB-54.)
 
 **Preparation**
 
@@ -1692,7 +1696,7 @@ steps. Tolerance is ±0.01 unless stated. A pointer uses its owner's tolerance (
 **Balance Harness**
 
 - **AC-CB-53** [Integration, Bot: Balance Harness] Formulas H. **GIVEN** top-end at pierce 0.5 against typical, with the Formulas B anchors at stage 1.00, at least 200 runs per cell: g 1 wins at least 95 % from each of four starting realms; g 2 wins 40–75 % from each of three; g 3 wins at most 2 % at P 0.5 and 0.75; a typical build wins at most 2 % one realm up. Run once with no soul arts, and report a second run with them (Open Question 16). Provisional: these targets were simulated in rounds and must be re-run on the timeline (Open Question 20). Output goes to `production/qa/evidence/balance/[date]-combat-realm-crossing.md`.
-- **AC-CB-54** [Integration, Bot: Balance Harness] Formulas A, B. With the rotation stated in the run header: typical mirrors last 30–60 s **at every realm** (#44 item A1; the simulator gives about 37 s at Qi Refining with linh lực dry at about 16 s, 2026-11-10; with the realm defence factor d_r, engine v2 gives 36 / 38 / 45 / 53 / 61 s from Qi Refining to Deity Transformation, 2026-11-11), top-end mirrors last 30–60 s at every realm (38 / 35 / 32 / 34 / 35 s; replaces "top-end mirrors end well before typical ones", retired by the ward layers), a sustain build with the same budget does not run dry before 30 s, an unbuilt mirror ends by fatigue by about 65 s, a one-realm gap ends inside 12 s, and F rises ×7 to ×14 per realm for typical builds (target about ×10). **GIVEN** an ordinary boss with its `boss_pool_mult`, **THEN** a top-end build needs at least 4 seconds (tribulation bosses are exempt, rule 18).
+- **AC-CB-54** [Integration, Bot: Balance Harness] Formulas A, B. With the rotation stated in the run header: typical mirrors last 30–60 s **at every realm** (#44 item A1; the simulator gives about 37 s at Qi Refining with linh lực dry at about 16 s, 2026-11-10; with the realm defence factor d_r, engine v2 gives 36 / 38 / 45 / 53 / 61 s from Qi Refining to Deity Transformation, 2026-11-11), top-end mirrors last 30–60 s at every realm (38 / 35 / 32 / 34 / 35 s; replaces "top-end mirrors end well before typical ones", retired by the ward layers), a sustain build with the same budget does not run dry before 30 s, an unbuilt mirror ends by fatigue in 60–70 s (hand-worked FX-U mirror: 64.000 s, AC-CB-30), a one-realm gap ends inside 12 s, and F rises ×7 to ×14 per realm for typical builds (target about ×10). **GIVEN** an ordinary boss with its `boss_pool_mult`, **THEN** a top-end build needs at least 4 seconds (tribulation bosses are exempt, rule 18).
 - **AC-CB-55** [Integration, Bot: Balance Harness] Rule 20. **GIVEN** equal W, **THEN** an all-attack build (L2–L5 at 1.0) one realm up wins at most 2 %, and a top-end multi-layer build wins at least 95 %.
 
 **Data**
@@ -1727,7 +1731,7 @@ steps. Tolerance is ±0.01 unless stated. A pointer uses its owner's tolerance (
 - **AC-CB-100** [Logic] Rule 25, Broken and Wounded. **GIVEN** a foe at 100 % health taken to 24 % by a hit, **THEN** Broken fires once in that instant, and "if it kills" is true for that art only. **GIVEN** the foe is healed to 40 % and falls to 20 % again, **THEN** Broken does not fire again. **GIVEN** a side whose starting share is 0.20, **THEN** it is Broken from the start and the Broken event fires at the first pulse. **GIVEN** your own health crossing 25 %, **THEN** Wounded fires once. A knockout still fires the knockout event for payoffs that outlive the fight.
 - **AC-CB-101** [Config/Data] Rule 25, removed and postponed words (rewritten 2026-11-26). **GIVEN** the shipped fight data, **WHEN** the data lint runs, **THEN** it rejects by name any record that uses a removed reading (At range, Displace or Displaced, Planted, Rooted, Pinned, a field Piece, a nearby or nearest foe, a spread) or a postponed one (allies, Alone, every foe or all foes), and it accepts names that only share a word (the Planted herb state, Still Water, Unmoved Stance). **GIVEN** a test record "spreads to a nearby foe", **THEN** it is rejected.
 - **AC-CB-102** [Config/Data] Rule 26. **GIVEN** the shipped fight data (arts, Effects, statuses, items, sets, techniques, formation records, enemy profiles), **WHEN** the data lint runs, **THEN** it reports how many records it scanned and rejects, by name, any record whose condition, guard or scaling reads terrain, biome, ground (other than the side's own laid or carried ground), weather, place, time of day or season. **GIVEN** a test record reading `season = autumn` in a fight rule, **THEN** it is rejected; **GIVEN** a life Effect reading the season outside fights, **THEN** it is accepted. **GIVEN** a fight request carrying the tag `forest`, **THEN** no layer or Effect reads it and the log notes it once as ignored.
-- **AC-CB-103** [Config/Data] Parameter keys, readings. `combat_rules.json` has a `readings` section with the 13 keys of Parameter keys at their defaults, and each time key is a whole number of milliseconds after load.
+- **AC-CB-105** [Config/Data] Parameter keys, readings. `combat_rules.json` has a `readings` section with the 5 keys of Parameter keys (`companion_share`, `act_window`, `composed_after`, `pressing_after`, `broken_threshold`) at their defaults, and each time key is a whole number of milliseconds after load.
 - **AC-CB-104** [Logic] Rule 12, own laid arrays (new, 2026-11-25; ruling group 11). **GIVEN** a side fighting among three standing arrays it laid itself (+10, +8, +5 L4) passed as its preparation, **THEN** all three count (L4 1.23); **GIVEN** the same request with an `own_abode` or `vein` tag and no arrays passed, **THEN** the tag applies nothing and the log notes it once as ignored; **GIVEN** a request carrying the tag `tribulation`, **THEN** it is not ignored, and a rule that reads it sees it.
 
 **Cross-system integration**
@@ -1763,7 +1767,7 @@ Results go to `production/qa/evidence/balance/[date]-combat-performance.md`.
 
 - **AC-CB-79** [Logic] Rule 22, compile. **GIVEN** FX-T with its Common Ward removed and the side flagged `no_default_ward`, at full linh lực, **WHEN** a Physical hit of D 41.30 lands, **THEN** r is 0, 40.35 is dealt and no drain is billed; without the flag the default ward covers it, 24.87 is dealt and 6.20 is billed. **GIVEN** a side flagged `cannot_slot_wards` with a ward in an art slot, or a soul ward in a ward slot, **WHEN** compiled, **THEN** compile rejects each and names it (the ward-slot case is AC-CD-63). **GIVEN** No Ward taken, **THEN** the compiled profile carries both flags (AC-EF-40).
 - **AC-CB-81** [Logic] Rule 10, the Down step (D10). **GIVEN** both sides at 0 or below after an instant, A at overkill share 0.30 holding an unspent refusal and B at 0.10 holding none, **THEN** A's refusal runs before any overkill comparison, A stands at 1, B is Down, and A wins by knockout. **GIVEN** B is the requesting side, **THEN** B's Down step resolves before A's. **GIVEN** a last act, **THEN** it resolves as a follow-up at the same t: the clock does not move, no pulse runs, and a draw spy shows its draws continuing the instant's order. The overkill and draw cases of a last act are AC-EF-28; two refusals are AC-EF-29.
-- **AC-CB-82** [Logic] Rules 6, 13 (D5). **GIVEN** arts authored at cooldown 1.5 s and cost share 0.05, at 2.5 s and 0.12, and at 6.0 s and 0.25, **WHEN** compiled, **THEN** their derived tags are {quick, cheap}, none, and {slow, costly}, and the basic attack carries only `basic`, not `quick` or `cheap`, though it is 1 s and free (user decision C4). **GIVEN** the second art with `art_speed_pct` +100 (cd_eff 1.25 s) and the third with `art_cost_pct` −40, **THEN** their derived tags are unchanged. The thresholds are AC-MD-13.
+- **AC-CB-82** [Logic] Rules 6, 13 (D5; #44 thresholds). **GIVEN** arts authored at cooldown 1.5 s and cost share 0.02, at 2.5 s and 0.06, and at 6.0 s and 0.11, **WHEN** compiled, **THEN** their derived tags are {quick, cheap}, none, and {slow, costly}, and the basic attack carries only `basic`, not `quick` or `cheap`, though it is 1 s and free (user decision C4). **GIVEN** the second art with `art_speed_pct` +100 (cd_eff 1.25 s) and the third with `art_cost_pct` −40 (effective cost share 0.066), **THEN** their derived tags are unchanged. The thresholds are AC-MD-13.
 
 ## Open Questions
 

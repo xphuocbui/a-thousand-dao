@@ -636,6 +636,7 @@ static func run(f: Fight, s: FighterState, e: EffectDef, actions: Array, n: floa
 					for x in o.debuffs.duplicate():
 						if x.el == str(arg.consume):
 							kw += x.n
+							x.n = 0.0   # a batch gone mid-pulse no longer ticks (Option B: stacks read at the tick)
 							o.debuffs.erase(x)
 					o.touch_debuffs()
 				var amt_w: float = left_w * (1.0 + float(arg.get("more_per_stack", 0.0)) * kw)

@@ -204,3 +204,62 @@ Skipped (1): EF-05 (Chaos conversion stacking) is tagged DECISION and stays open
 No fix landed in `modifiers.md`, so its log is unchanged.
 
 User decisions 2026-11-08c applied: EF-05 (option A: Chaos conversion stacking accepted, line added under the conversion note, Open Question 11 added as a balance-pass watch item).
+
+## Review — 2026-12-01 — Verdict: NEEDS REVISION
+Review mode: full · Workflow: standard
+Scope signal: XL
+Specialists: game-designer, systems-designer, gameplay-programmer, qa-lead, creative-director (direct full-depth multi-perspective review; nested subagents disallowed by headless task)
+Blocking items: 5 | Recommended: 8 | Minor: 5
+Summary: Full-depth re-review following the 2026-12-01 Option B+A amendments (one Burn/Poison tick per applier and element per pulse, values read at tick with stack power fixed for the fight, Option A identical-grant storage merge, Embers Feed the Hearth 0.8 %/pulse, AC-EF-88) plus all post-2026-11-10 additions. Completeness passes 6/6 required sections at `standard` (Player Fantasy absent, advisory), all 21/21 dependency GDD files exist on disk, all cited sibling rule numbers match, and all worked formulas A–D align with `combat.md` and `combat-defence.md`. Five surgical blockers remain before approval: two in the new Option B+A wording (missing within-pulse grouping/mid-pulse-cleanse rules that AC-EF-88 tests, and "never merge"/"no merging" contradictions plus Scatter Gale batch-count conflict against Option A) and three stale AC contradictions (`AC-EF-69` vs Formulas D/`AC-EF-80`, `AC-EF-29`/Edge Cases vs Rule 11/`AC-EF-75`, and `AC-EF-16` vs Stagnation's numeric strength).
+Prior verdict resolved: Yes (all 2026-11-08b/c findings were resolved; this review catches 2026-12-01 Option B+A wording gaps and three pre-existing stale AC contradictions)
+Findings:
+- [BLOCKING] Rule 9a / Edge Cases / AC-EF-88 (`L331–333`, `L346–348`, `L1053–1081`, `L1313`): Option B within-pulse first-appearance group order, reading each group's `Σ n` live when it ticks, skipping `0`-stack groups without ticking/events, and deferring mid-step grants to the next pulse (user ruling #7) are tested by `AC-EF-88` but omitted from Core Rules and Edge Cases.
+- [BLOCKING] Rule 9a / Status Catalogue / Starter Effects (`L332–333`, `L360–363`, `L565–566`, `L678`): Direct contradiction between "Batches never merge" (`L332`) / "no merging" (`L565–566`) and Option A (`L333`); Option A's identity tuple omits Rule 9b source tags (`talisman`) and `n > 0` and leaves buff vs debuff scope implicit; Starter Effect `Scatter Gale` (`L678`, "at most 2 batches") breaks both Rule 6's closed cleanse list (`L204`) and Option A's storage-only invariant.
+- [BLOCKING] Acceptance Criteria / Formulas D (`L996`, `L1189`, `L1288`, `L1302`): `AC-EF-69` (`L1288`, "THEN the charge is 0.6") directly contradicts `Formulas D` (`L996`) and `AC-EF-80` (`L1302`), which specify that stack charge > 0.6 fails the lint and is not clipped.
+- [BLOCKING] Acceptance Criteria / Edge Cases / Formulas C (`L378–380`, `L985`, `L1064–1065`, `L1195`, `L1245`, `L1297`): `AC-EF-29` (`L1245`) and `Edge Cases` (`L1064–1065`) claim a second refusal on one side saves the side at a later Down, directly contradicting Rule 11's refusal budget (1/fight, 2 only with a "twice" capstone) and `AC-EF-75` (`L1297`).
+- [BLOCKING] Acceptance Criteria / Status Catalogue (`L297–298`, `L588`, `L1229`): `AC-EF-16` (`L1229`) requires `Stagnation` with no strength to be accepted, contradicting `Status Catalogue` (`L588`, 1 % dampened per stack since 2026-11-10) and its own first clause rejecting numeric statuses without strength.
+- [RECOMMENDED] Acceptance Criteria (after `L1313`): Missing ACs for Option A identical-grant storage merge (including all 4 debuff exclusion guards) and for the updated `Embers Feed the Hearth` (0.8 % once per pulse, `L671`).
+- [RECOMMENDED] Rule 9a (`L342`): Stale parenthetical `(read when the batch is applied)` on debuff purity conflicts with compile-fixed stack power (`L347`, `combat.md:962`, `AC-EF-67`); reword to fixed at compile (mover's if moved).
+- [RECOMMENDED] Formulas D (`L996`, `L1014–1017`): `Slowed Time` and delay formulas lack `max(0, 1 − timer_resist_pct / 100)`, inverting sign into haste/cooldown-shortening if `timer_resist_pct > 100`; `L996` omits purity scaling `(1 + stack_purity_factor · P)` and dampened divisor form (`÷ (1 + D/100)`).
+- [RECOMMENDED] Registry (`entities.yaml`) & Formulas A/C (`L395–399`, `L410–412`, `L944`, `L975–986`; `entities.yaml:1455–1496, 5186–5197`): `entities.yaml` `element_stacks` omits Darkness (`Shadow Veil` / `Shadow Erosion`) and Option B/A; `Formulas C` and `down_step` omit `last_act_window` and refusal budget; `Formulas A` and `counted_chance` omit Rule 12's `playing-past-the-break` persistent-meter exception.
+- [RECOMMENDED] Status Catalogue (`L585`, `L613`): `Off Guard` lists Stacking as `None (a recast refreshes the time)` contradicting Rule 9's `none` vs `refresh` definitions (`L299–300`); `L613` points to "an evade debuff" instead of `Off Guard`.
+- [RECOMMENDED] Rule 8 (`L265–266`) & Starter Effects (`L650–747`): Rule 8 still says scaling Effect "cap is part of its record" (stale vs Rule 19); three truncated table cells (`L652`, `L710`, `L743`); 2026-11-13 item-catalogue rows embed `Closes` inside `Rule`, use non-Rule-5 read times (`at equip`, `instant`, `live` on compile-time artifacts), tag `Brimming Cup` lowercase `conversion` (`L689`), and list `Embers Feed the Hearth` (`L671`) as `live` with `Limits: —` instead of `(event)` and `1 per pulse`.
+- [RECOMMENDED] Acceptance Criteria (`L1289`, `L1299–1314`): Missing ACs for 2026-11-26 rules (Rule 9b source/companion tags, Rule 11 `last_act_window`, `holds_caster` curses Charmed/Sleep); `AC-EF-70` (`L1289`) states `3.02` for `6.05 / 2 = 3.025` without stating rounding/truncation.
+- [RECOMMENDED] Header / Dependencies / Completeness (`L3–6`, `L443–445`, `L1100–1118`): Stale Dependencies statuses (`#21a`/`#21b` still `Needs revision`, `#40` rule-17 tags already added, `#10` `Redesign planned`, `#6/#7/#8/#11/#19/#24/#46` outdated); `Status`/`Last Updated` predate 2026-11-25..12-01 amendments; `LLM Game Master` (`L443`, `L1098`, `L1253`) lacks parked-2026-11-15 note; `Player Fantasy` section absent (advisory at `standard`).
+Reviewed-Content-Hash: design/gdd/effects.md d7a8ce58570c3a544f1c31b1e7fd8de79d7a2b7e
+Reviewed-Content-Hash: design/registry/entities.yaml b82f5a9134f681f5e491e91ef8e23ab7c2391afe
+Reviewed-Content-Hash: .agents/skills/design-review/SKILL.md 0d5c4dcc483b33644f5b56cdab81c88107bf843c
+Reviewed-Content-Hash: design/gdd/modifiers.md e536c5b1d11937a5679539d3e6a6a709e37b1f5b
+Reviewed-Content-Hash: design/gdd/combat.md 16de01651eae40811a56a8540295030ef5c103a2
+Reviewed-Content-Hash: design/gdd/combat-defence.md 5f4659b3af7891f1a71112f4f281d01622f033ee
+Reviewed-Content-Hash: design/gdd/combat-damage-types.md 3ffa7155480537a532063a7fa86bdfdf0b841587
+Reviewed-Content-Hash: design/gdd/linh-can.md 03bd58f201c147f074e03580fa02e040470aeddc
+Reviewed-Content-Hash: design/gdd/game-concept.md d39bc9929ec06ded8d07b85f41d0a1ec35de6c45
+Reviewed-Content-Hash: design/gdd/systems-index.md c7b9c94ccdca92a58d52803214f54c60fee7c4fd
+
+## Review — 2026-12-01 (Round 2) — Verdict: APPROVED
+Review mode: full · Workflow: standard
+Scope signal: XL
+Specialists: game-designer, systems-designer, gameplay-programmer, qa-lead, creative-director (direct full-depth multi-perspective review; nested subagents disallowed by headless task)
+Blocking items: 0 | Recommended: 4 | Minor: 3
+Summary: Full-depth Round 2 re-review confirms all 5 Round 1 blocking findings and 6 of 8 recommended items are cleanly resolved with zero regressions across `effects.md`, `entities.yaml`, `combat.md`, and `combat-defence.md`. Completeness passes 6/6 required sections at `standard` (Tuning Knobs also present; Player Fantasy absent, advisory), 21/21 dependency GDD files exist on disk, all cited sibling rule numbers match, all 688 registry entries cross-check with 0 conflicts (including updated `element_stacks`, `down_step`, and `counted_chance`), and all worked formulas A–D and 90 acceptance criteria (`AC-EF-01`–`90`, with `83`–`84` retired) verify arithmetically and under boundary values. Four non-blocking recommendations and three minor polish items remain for future housekeeping.
+Prior verdict resolved: Yes (all 5 Round 1 blocking items resolved cleanly: Option B Ruling #7 in Rule 9a & Edge Cases, Option A identity tuple/4 debuff guards & Scatter Gale stack cleanse, AC-EF-69 charge rejection, AC-EF-29/Edge Cases refusal budget, and AC-EF-16 Stagnation strength)
+Findings:
+- [RECOMMENDED] Rule 5 / Rule 9a / AC-EF-89 (`L159`, `L178`, `L345`, `L1347`; `entities.yaml:5209`) `[gameplay-programmer]`: Event key is named `batch_expired` in Rule 5 (`L159`, `L178`) but `batch_ended` in Rule 9a (`L345`), `AC-EF-89` (`L1347`), `entities.yaml:5209`, and live engine code; unify on `batch_ended` (or note the alias in Rule 5).
+- [RECOMMENDED] Acceptance Criteria (after `L1348`) `[qa-lead]`: Add dedicated ACs for three 2026-11-26 rules that still lack direct test coverage — Rule 9b (`talisman_fast` cleanse-skip and companion-tag hit filtering; `AC-EF-89` covers `talisman` storage separation only), Rule 11 `last_act_window`, and `holds_caster` curses (`Charmed`, `Sleep`).
+- [RECOMMENDED] Starter Effects (`L728–731`) `[gameplay-programmer]`: Four 2026-11-13 item-catalogue rows in the Rule change table (`Lingering Afterimage`, `First Stand`, `Unmoved Stance`, `Embers Never Die`) still embed `**Closes:**` inside `Rule` (and `First Stand` `L729` omits explicit read time `compile`/`event`); move the three enablers to the Enablers table and normalize `First Stand` at the catalogue pass.
+- [RECOMMENDED] Completeness (advisory at `standard`) `[game-designer]`: `Player Fantasy` section is absent (advisory at `standard`; `Overview` and `Game Feel` currently carry the intent).
+- [MINOR] Formulas D (`L1020`) `[systems-designer]`: Dampened divisor `D = per_stack · count · (1 + stack_purity_factor · P)` omits the `stack_effect_pct` multiplier mentioned earlier in the same sentence for linear stacks (both scale through `StackMath.stack_power`).
+- [MINOR] Header (`L3`, `L6`) `[creative-director]`: Header `Status` (`L3`) still leads with `Revised 2026-11-09...` and `Last Verified` (`L6`) still reads `2026-11-10`; update to reflect 2026-12-01 approval during continuity sync.
+- [MINOR] Core Rules / Edge Cases / Visual-Audio (`L46`, `L1052`, `L1158`) `[gameplay-programmer]`: Legacy `not consulted — Lean mode` callouts remain from the original 2026-11-08 lean draft despite the 2026-12-01 `full` reviews.
+Reviewed-Content-Hash: design/gdd/effects.md 348e62674e30c98de76f88cbf4a53325a7b21229
+Reviewed-Content-Hash: design/registry/entities.yaml d5a164177408eb6a239f121067b6ec6e3fa6e5de
+Reviewed-Content-Hash: .agents/skills/design-review/SKILL.md a97e820b576005d9fa1460cc568a4e26dd33da88
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/modifiers.md e536c5b1d11937a5679539d3e6a6a709e37b1f5b
+Reviewed-Content-Hash: design/gdd/combat.md a389ae6a64c8e59dd7d43e8be003d0eea5216a0e
+Reviewed-Content-Hash: design/gdd/combat-defence.md 8fb09b31467c79b7162ac5806514d7cd89590f35
+Reviewed-Content-Hash: design/gdd/combat-damage-types.md 3ffa7155480537a532063a7fa86bdfdf0b841587
+Reviewed-Content-Hash: design/gdd/linh-can.md 03bd58f201c147f074e03580fa02e040470aeddc
+Reviewed-Content-Hash: design/gdd/game-concept.md d39bc9929ec06ded8d07b85f41d0a1ec35de6c45
+Reviewed-Content-Hash: design/gdd/systems-index.md c7b9c94ccdca92a58d52803214f54c60fee7c4fd

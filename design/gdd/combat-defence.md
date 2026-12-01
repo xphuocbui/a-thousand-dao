@@ -2,8 +2,9 @@
 
 > **Status**: **Approved 2026-11-10** (combat review, `reviews/combat-review-2026-11-10/`, five headless rounds; round 4 and 5 approved). Revised the same day: resistance in points with no cap or floor, no per-ward resistance maximum, no ward strength or efficiency ceiling, shield wards and Clear Heart Ward re-priced, art costs read the start maximum, Ice on art-slot wards only, Water's gain usable, full heal refund (user decisions). Before that: the Combat economy revision #44 (2026-11-09, `design/research/economy-revision-44-decisions.md`), designed 2026-11-07, reviews 2026-11-08 to 08c; the full history is in `reviews/combat-defence-review-log.md` and the review folders
 > **Author**: user + agents
-> **Last Updated**: 2026-11-13 (each worn armour brings a ward slot for its own ward, rule 5, user decision; earlier 2026-11-11: ward and body layers: top-end defence on par with top-end offence, Formulas A0; earlier 2026-11-10: third review round, shield and Clear Heart re-price, no ward strength ceiling, start-maximum art costs)
+> **Last Updated**: 2026-12-01 (Option B tick amendments and 2026-12-01 review fixes; earlier 2026-11-13: each worn armour brings a ward slot for its own ward, rule 5, user decision; earlier 2026-11-11: ward and body layers: top-end defence on par with top-end offence, Formulas A0; earlier 2026-11-10: third review round, shield and Clear Heart re-price, no ward strength ceiling, start-maximum art costs)
 > **Last Verified**: 2026-11-10 (fifth confirming review: **approved**, `reviews/combat-review-2026-11-10/round5/`; its notes applied)
+> **Amended 2026-12-01** (user, Option B; `production/drafts/dot-one-tick-per-source-amendment.md` section 7): a tick reads target resistance and applier penetration at the tick (rules 1, 4, AC-CD-71); one applier's Burn or Poison pays one per-hit fee a pulse (rule 8, AC-CD-85) and meets `tick_block` once a pulse (Edge Cases). Needs a `/design-review` re-review.
 > **Implements Pillar**: Power Is Built, Not Given (3); Every Number Is Bounded and Visible (2); Your Dao, Your Name (1)
 > **Parent system**: Combat (#21, `design/gdd/combat.md`). This is sub-system #21a. It owns the whole defence path (evade, resistance, block, wards and body shields, health, soul and status defence) and healing in a fight. Combat keeps offence, the timeline, triggers and results, and is revised afterwards to point here (systems-index design order, user decision 2026-11-07).
 > **Scope decisions (user, 2026-11-07)**: all of defence; healing allowed in ordinary fights (since #44 with no cap per pulse and no decay; fatigue ends stalls), none inside Heavenly Tribulation waves for now; the ward is redesigned (Combat Formulas D and rule 22 are replaced); ward models may reserve linh lực.
@@ -29,8 +30,8 @@ follows one path:
 5. what remains reaches **health** (khí huyết).
 
 Ticks meet resistance and the shields that do not let them pass. Soul hits meet only soul resistance and soul wards.
-A tick's resistance is that of its damage type, less the source's penetration; both are read when the status is
-applied, so a later change does not rewrite it. What reaches health from a tick is dealt exactly, with no floor of 1 (user decision 2026-11-10; a hit part keeps its
+A tick's resistance is that of its damage type, less the source's penetration; both are read at the tick, so a later
+change counts from the next tick (user decision 2026-12-01). What reaches health from a tick is dealt exactly, with no floor of 1 (user decision 2026-11-10; a hit part keeps its
 floor of 1). Health may rise
 again during a fight through regeneration, heal arts and Effects, with no cap per pulse and no fade (user
 decision 2026-11-09, #44 items C1, C3); Combat's fatigue ends a fight neither side can win.
@@ -56,8 +57,6 @@ stronger or last forever on regeneration. It also gives healing builds the rule 
 
 ### Core Rules
 
-> `game-designer` and `systems-designer` not consulted for this section — Lean mode. Review manually before production.
-
 **The defence path**
 
 1. **Every incoming threat follows one path.** Evade is rolled first. Offence is then resolved in Combat:
@@ -78,13 +77,18 @@ stronger or last forever on regeneration. It also gives healing builds the rule 
    most `avoid_budget` hits per pulse (start 2) from all sources together, and each avoid is logged with its source.
    Ticks, soul hits and curses are never avoided.
 
-   Element stacks that change damage taken (Earth's dampened Physical damage, Metal's Physical damage taken) act on the
-   part **before resistance**, like the attacker's layers (user decision 2026-11-10, re-review Q2). They are a separate
-   multiplier on the part, `(1 + increased / 100) / (1 + dampened / 100)` (Modifier System rule 6a), and never add to or
-   take from R. Thunder's crit damage taken joins the crit layer (Combat Formulas C).
+   Element stacks that change damage taken (Earth's dampened Physical damage, Metal's Physical damage taken, and
+   Darkness's Shadow Erosion for Chaos and Soul damage taken; Effects rule 9a) act on the part **before resistance**,
+   like the attacker's layers (user decision 2026-11-10, re-review Q2). They are a separate multiplier on the part,
+   `(1 + increased / 100) / (1 + dampened / 100)` (Modifier System rule 6a), and never add to or take from R; Shadow
+   Erosion's Chaos/Soul multiplier also applies to Soul hits before soul defence (`defence_path.gd`, `fight.gd`).
+   Thunder's crit damage taken joins the crit layer (Combat Formulas C).
 
    - Evade is one roll per hit, before anything else (Combat Formulas I, unchanged): an evaded hit deals
      nothing.
+   - An over-time tick reads the target's resistance and the applier's penetration **at the tick** (not when applied),
+     so a later change counts from the next tick (user decision 2026-12-01, Option B; rule 4, AC-CD-71). What reaches
+     health from a tick is dealt exactly, with no floor of 1 (user decision 2026-11-10).
    - A hit part that reaches health deals at least 1, as today.
    - Each step and its numbers show in the hit's Breakdown (Combat rule 16).
 
@@ -116,7 +120,8 @@ stronger or last forever on regeneration. It also gives healing builds the rule 
 
 4. **Resistance penetration is the offence answer.** The offence stat resistance penetration (scoped by
    damage type, or by any tag like a damage modifier) lowers the defender's resistance points for that part (there is no cap or floor since 2026-11-10), and
-   below 0 it amplifies (rule 3). Realm pierce stays a separate stat that acts on suppression (Combat
+   below 0 it amplifies (rule 3). For an over-time tick, both the defender's resistance and the applier's penetration
+   are read **at the tick** (user decision 2026-12-01, Option B; rule 1, AC-CD-71). Realm pierce stays a separate stat that acts on suppression (Combat
    Formulas H). Penetration is added to the Modifier System's Stat List.
 
 **Wards are spells**
@@ -168,7 +173,7 @@ stronger or last forever on regeneration. It also gives healing builds the rule 
    - Neither stat touches resistance that comes from items or other sources.
    - Neither has a ceiling (`ward_cap` retired, user decision 2026-11-10): resistance points already count for less
      as they grow, while shields grow in step with ws and drain bills fall toward 0, which the harness watches
-     (AC-CD-59). Ward strength keeps its floor of −90 so `1 + ws/100` stays positive.
+     (AC-CD-59). Base ward strength (`ws_base`) keeps its floor of −90 so `1 + ws/100` stays positive (down to 0.039 at `ws` −96.1 with no ward layers, Formulas A0).
 
 7. **Activation: standing or cast.**
    - A **standing** ward is up from t = 0 for as long as its payment holds.
@@ -187,7 +192,8 @@ stronger or last forever on regeneration. It also gives healing builds the rule 
    | **Drain** | Linh lực per point of damage its payload prevents, at a rate that **falls with ward strength as fast as the payload rises**, so the bill stays flat while protection grows | Linh lực is above 0 | The classic warding spell. More strength never costs more, which fixes "strength can lose a fight" |
    | **Cast** | The cast ward's cost, paid when it fires (rule 7) | Its duration lasts. A broken shield ends only the shield, not the ward's other payloads (re-review CD 5) | Burst defence on a cooldown |
 
-   - **Per hit** means one fee per hit, covering all of its parts, and one fee per tick.
+   - **Per hit** means one fee per hit, covering all of its parts, and one fee per tick. One applier's Burn or Poison is
+     one tick a pulse however many batches feed it (Combat rule 7, Option B, user decision 2026-12-01), so it pays one fee.
    - **Drain bills in two steps per hit part.** First, every drain-paid resistance payload (the default ward
      included) is billed together, in proportion to the damage each prevents. If the pool cannot cover the
      total, each pays the same fraction of its own bill (`pay_frac`, Formulas C), and the unpaid share of their prevented damage rejoins
@@ -216,10 +222,12 @@ stronger or last forever on regeneration. It also gives healing builds the rule 
      ticks to the list can, at a share.
    - **`bypass_share`** (Đạo shared rule R2, 2026-11-11): that share of a hit part skips **ward shields** only and
      still meets resistance, block and the body shield. Shares from all sources add, capped at 50 % per part.
-   - **Pieces** (R3): a shield may have `pieces` N, splitting its value into N equal pieces. One hit breaks at most
-     one piece: the piece soaks up to its own value, and the rest of the hit skips the shield's other pieces and
-     moves on to the next shield, then health. A broken piece regrows on the shield's own recharge rule, one piece
-     at a time. Good against many small hits, weak against one big one.
+   - **Pieces** (R3): a shield may have `pieces` N, capping each hit part's soak at one piece's size (`S_w / N`),
+     drawn continuously from the shield's remaining pool (`soak = min(part, left, S_w / N)`; `defence_path.gd`,
+     `ward_shield_def.gd`). One part absorbs at most one piece's worth, and any remainder moves on to the next shield,
+     then health; partial soaks lower the remaining pool. Standing recharge refills the pool at `shield_recharge · S_w`
+     per pulse after `recharge_delay` (tracking one piece regained per recharge step). Good against many small hits,
+     weak against one big one.
    - A shield at 0 is **broken**.
    - A **standing shield starts full** at t = 0. While its ward is Down (unpaid), the shield keeps its value,
      does not soak and does not recharge (re-review CD 6).
@@ -394,7 +402,7 @@ Standing, and never to a Down side.
 > - `recharge_delay` 2 s;
 > - guard payloads stay flat guard and evade (since revised: body guard is retired, so ward payloads grant block and evade instead).
 >
-> Adopted as recommended, not objected to: the default ward 0.30 / 2.0 is not scaled by ward strength or
+> Adopted as recommended, not objected to: the default ward (originally 0.30 / 2.0; since #44 and 2026-11-10: 60 points / 0.40) is not scaled by ward strength or
 > efficiency; `shield_total_cap` (since removed: shields are uncapped, user decision 2026-11-08); half-weight efficiency on reservation; reservation efficiency capped at
 > 50. Every number is a guess or a derivation from Combat's Qi Refining typical anchor (health 109.9, linh
 > lực 172.7, incoming 36.5 per second, D 41.3, ws = we = 30.8) until the balance harness confirms it.
@@ -432,7 +440,7 @@ are unchanged.
 | ward_gear_scale | float | 0.30 | data file | Artifact defence 0.85 × B_p gives +25.5 to both `ws_base` and we. Ward gear also fills layer W3 (below): it counts twice on purpose (user decision 2026-11-11) |
 | a_w | float | ≥ 0 | Item DB / Artifact Refining | **All non-body artifact defence** (including multiplicative `natal_mult`, `artifact-refining.md` F7; re-review CD 10; the role-tag rename of `ward`/`body` to `ward_gear`/`body_gear` is done, D2, 2026-11-08). Counts in full for ws and we; counts up to 1 for gear block only (Formulas A2, Open Question 13; re-review 2026-11-08b CD-01) |
 | a_b | float | 0–1.0 per piece at top end | Item DB / Artifact Refining | body_gear-tagged artifact defence (including multiplicative `natal_mult`, `artifact-refining.md` F7). One top-end body piece gives 1.0; a_b sums every body_gear-tagged piece, so 2.0 means two top-end pieces (re-review CD 9) |
-| ward_floor | float | −90 | data file | ws stays above −90 so `1 + ws/100` stays positive. `ward_cap` (400) is retired: neither stat has a ceiling (user decision 2026-11-10) |
+| ward_floor | float | −90 | data file | `ws_base` floors at −90 so `1 + ws/100` stays positive (down to 0.039 at `ws` −96.1 with no ward layers). `ward_cap` (400) is retired: neither stat has a ceiling (user decision 2026-11-10) |
 
 **Anchor:** Combat's typical fixture FX-T sets `ws_base` = we = 30.8. With a_w 0.85 the gear term gives 25.5 of that,
 so the remaining 5.3 comes from modifiers (derived, not a separate fixture value). The typical ward layers equal
@@ -506,7 +514,7 @@ The resistance formula is defined as:
 | R_x,body | float | points, any | body techniques, body_gear-tagged pieces | The body's own resistance, scaled by the body layers (`bs_mult`, Formulas A0), never by ws |
 | R_x,other | float | points, any | other items, the tree, the Way, other techniques | Scaled by neither |
 | R_w,x | float | ≥ 0 points (no per-ward maximum since 2026-11-10; the price check bounds it) | ward record | One ward's resistance payload on x (all or a type) |
-| ws | float | −90 and up | Formulas A0 | Ward strength, no ceiling |
+| ws | float | above −100 (≥ −96.1 at `ws_base` floor −90 with no ward layers; no ceiling) | Formulas A0 | Effective ward strength (`ws_base` floors at −90; with typical layers `M_w = w_ref`, `ws = ws_base`) |
 | pen_j | float | points, ≥ 0 | Modifier System (`resist_pen_pct`, scoped by type or tag) | Subtracted from R; a type scope matches the final type only |
 | ~~resist_cap, resist_cap_max, resist_floor~~ | — | retired 2026-11-10 | — | Points have no cap and no floor |
 | ~~cap_raise~~ | — | retired 2026-11-10 | — | `resist_cap_pct` is retired with the cap |
@@ -541,7 +549,7 @@ not apply to it.
 
 The block formula is defined as:
 
-`B_hit = block_unit[r] · stage · (b_flesh + b_gear + Σ b_src · bs_mult + Σ_w b_w · (1 + ws/100))` ; `b_flesh = flesh_block · n_body` ; `b_gear = gear_block · (min(a_w, 1) + a_b · bs_mult)` (bs_mult: Formulas A0, 2026-11-11; ward gear's part and flesh are not scaled) ; `k_j = a_j · min(1, B_hit / Σ_i a_i)` ; `c_j = a_j − k_j` ; after shields soak `h_j` ; `dealt_j = 0 if h_j ≤ 0, else max(1, h_j)`
+`B_hit = block_unit[r] · stage · (b_flesh + b_gear + Σ b_src · bs_mult + Σ_w b_w · (1 + ws/100))` ; `b_flesh = flesh_block · n_body` ; `b_gear = gear_block · (min(a_w, 1) + a_b · bs_mult)` (bs_mult: Formulas A0, 2026-11-11; ward gear's part and flesh are not scaled) ; `k_j = a_j · min(1, B_hit / Σ_i a_i)` (0 when `Σ_i a_i = 0`) ; `c_j = a_j − k_j` ; after shields soak `h_j` ; `dealt_j = 0 if h_j ≤ 0, else max(1, h_j)`
 
 **Variables:**
 
@@ -558,8 +566,9 @@ The block formula is defined as:
 | a_j | float | ≥ 0 | A | Each part after resistance |
 | k_j | float | 0–a_j | calculated | The part's share of block, split by its size after resistance |
 
-**Output Range:** one hit loses exactly `min(B_hit, Σ a_j)`, however it is split. Block never touches ticks or
-Soul. A part reduced to 0 deals nothing; a part that gets past block and shields deals at least 1.
+**Output Range:** one hit loses exactly `min(B_hit, Σ a_j)`, however it is split. Block never touches Soul, and skips
+ticks unless an Effect grants `tick_block` (rule 1, Edge Cases; applied once per merged Burn/Poison tick per pulse
+under Option B). A part reduced to 0 deals nothing; a part that gets past block and shields deals at least 1.
 
 **Why split after resistance:** splitting by D would waste block on parts that resistance has mostly zeroed.
 With parts of D 30 Physical (R 0) and D 30 Fire (R 900 points, stopping 90 %) against B 8, splitting by D deals 26.0, and splitting
@@ -612,11 +621,11 @@ ward shield `S_w = σ · qi_max · (1 + ws/100)`, recharging at `shield_recharge
 |---|---|---|---|---|
 | σ | float | 0–0.50 | ward record | Ward shield size as a share of the full `qi_max` |
 | σ_b | float | ≥ 0 | body techniques, body gear, `body_shield_pct` | Body shield as a share of `health_max`. Not scaled by ws or by the body layers: it is the body's pool (Formulas A0) |
-| body_gear_shield | float | 0.60 per unit of a_b | data file | Body gear's shield (user decision 2026-11-07: body gear gives mainly shield, worth the same W per defence point as ward gear, 0.648) |
+| body_gear_shield | float | 0.60 per unit of a_b | data file | Body gear's shield (user decision 2026-11-07: body gear gives mainly shield; parity with ward gear's 0.648 W/pt was dropped 2026-11-10 after body-shield re-pricing, leaving ~35.4 W / ~0.35 W per defence point at `a_b` 1.0, re-review Q8) |
 | a_b | float | 0–1.0 per piece at top end | Formulas A0 | body_gear-tagged artifact defence / (B_p · stage_mult). Top-end body gear is 1.0 × B_p, against 5 × B_p for ward gear; 2.0 is two top-end pieces |
-| κ | float | 0.04–0.25 | ward record | Cast cost share |
+| κ | float | 0.02–0.25 (0 for cast-ward talismans) | ward record | Cast cost share (cast-ward talismans use 0, lint-checked at `κ_equiv = 0.05`, `talismans.md` F3) |
 | β | float | 1.0–2.5 | Modifier System Formulas B | The ward's breadth multiplier |
-| shield_per_cost | float | 3.81 | price check (1.25 · ε_0 3.05) | Cast shields are sized against their cost: σ ≤ `shield_per_cost` · κ (Golden Light Shield 0.09 ≤ 3.81 × 0.024). Raised from 0.76 with the shield re-price (2026-11-10) |
+| shield_per_cost | float | 3.81 | price check (1.25 · ε_0 3.05) | Cast shields are sized against their cost: `σ ≤ shield_per_cost · β · κ` (Golden Light Shield, β 1: 0.09 ≤ 3.81 × 1 × 0.024). Raised from 0.76 with the shield re-price (2026-11-10) |
 | shield_recharge, recharge_delay | float | 0.25 per second, 2.0 s | data file | Ward shields only (user decision 2026-11-07: 2 s) |
 | shield_total_cap | float or none | none (off); 1.0 if restored | data file | Optional cap on ward shields together, as a share of `health_max` (user decision 2026-11-08: uncapped) |
 | body_shield_cap | float or none | none (off); 1.0 if restored | data file | Optional cap on the body shield, as a share of `health_max` |
@@ -655,27 +664,27 @@ covers soul payloads, Open Question 8).
 The ward_payment formulas are defined as:
 
 `pay_mult = 1 / (1 + we/100)` ;
-reserved `= ρ · (1 − min(res_eff, res_eff_cap)/100) / (1 + we/200)` of qi_max ;
-per-hit fee `= φ · qi_max · pay_mult` per hit or tick met ;
-drain: `rate_w = drain_base / ((1 + ws/100)(1 + we/100) · d_r)`, with d_r the realm defence factor of Combat Formulas A (1 at Qi Refining, 2.74 at Deity Transformation), so a ward's linh lực bill keeps pace with the offence a realm adds (user decision 2026-11-11) ; resistance payload `prevented_w = D · max(0, r_eff) · r_w / R_pos`, and 0 when R_pos = 0 ; block payload `prevented_w = blk_w = min(B_hit, Σ a_j) · B_w / B_hit`, its share of the block points the hit lost ; against a hit from a side with `ward_bill_pct`, `rate_w` is multiplied by `(1 + ward_bill_pct / 100)` (build-run suggestion 7, 2026-11-11; not a curse, and the live pool still bounds the bill) ; `pay_frac = min(1, pool / Σ_w rate_w · prevented_w)` over the wards billed together in that step (`pay_frac` = 1 when that sum is 0, so nothing divides by 0), and `bill_w = pay_frac · rate_w · prevented_w` ; a short pool's unpaid fraction `(1 − pay_frac)` of a resistance payload's prevented damage is added back to `a_j` before block, and a drain-paid block's unpaid share is simply not taken ; resistance bills are settled before block, block bills after ; drain is invalid for evade, status and soul payloads (the price check rejects them) ; a tick on linh lực bills drain like any part, so a drain ward can make it cost more than no ward when its `drain_base` is above 1 (known weakness, user decision 2026-11-08b CD-04; since #44 the default ward turns a 10-point tick into 6.25 lost plus a 1.5 bill = 7.75, so at default numbers it no longer costs more; the bill is taken first, then the tick lands on what is left) ;
-cast `= κ · qi_max · pay_mult` at each firing
+reserved `= ρ · (1 − min(res_eff, res_eff_cap)/100) / (1 + we/200)` of start `qi_max` ;
+per-hit fee `= φ · qi_max · pay_mult` per hit or tick met (reads **live** `qi_max` under Water stacks, `defence_path.gd`) ;
+drain: `rate_w = drain_base / ((1 + ws/100)(1 + we/100) · d_r)`, with d_r the realm defence factor of Combat Formulas A (1 at Qi Refining, 2.74 at Deity Transformation), so a ward's linh lực bill keeps pace with the offence a realm adds (user decision 2026-11-11) ; resistance payload `prevented_w = D · max(0, r_eff) · r_w / R_pos`, and 0 when R_pos = 0 ; block payload `prevented_w = blk_w = min(B_hit, Σ a_j) · B_w / B_hit` (0 when `B_hit = 0`), its share of the block points the hit lost ; against a hit or tick from a side with `ward_bill_pct` (profile + attacker Effect `ward_bill` mods, including Absolute Zero's Ice-stack bill raise) or on a defender carrying `Leaking Ward`, `rate_w` is multiplied by `bill_up = (1 + Σ ward_bill_pct / 100) · (1 + min(curse_drain_raise_max, lw_n · leaking_bill_up · curse_scale))` — attacker bill raises add together and `Leaking Ward` (capped at +50 %) multiplies them, applying to both hits and ticks while the live pool still bounds the bill (build-run suggestion 7, 2026-11-11; `defence_path.gd`, `fight.gd`) ; `pay_frac = min(1, pool / Σ_w rate_w · prevented_w)` over the wards billed together in that step (`pay_frac` = 1 when that sum is 0, so nothing divides by 0), and `bill_w = pay_frac · rate_w · prevented_w` ; a short pool's unpaid fraction `(1 − pay_frac)` of a resistance payload's prevented damage is added back to `a_j` before block, and a drain-paid block's unpaid share is simply not taken ; resistance bills are settled before block, block bills after ; drain is invalid for evade, status and soul payloads (the price check rejects them) ; a tick on linh lực bills drain like any part, so a drain ward can make it cost more than no ward when its `drain_base` is above 1 (known weakness, user decision 2026-11-08b CD-04; since #44 the default ward turns a 10-point tick into 6.25 lost plus a 1.5 bill = 7.75, so at default numbers it no longer costs more; the bill is taken first, then the tick lands on what is left) ;
+cast `= κ · qi_base · pay_mult` at each firing (reads **start** `qi_max`, like art costs, `fight.gd`)
 
 **Variables:**
 
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
 | we | float | ≥ 0 (no ceiling since 2026-11-10) | Formulas A0 (`ward_efficiency_pct` plus the gear term) | Ward efficiency. Counts half on reservation |
-| ρ | float | 0.05–0.90 | ward record | Reserved share; all reservations together are capped by `reserve_cap` 0.9 |
+| ρ | float | 0.02–0.90 | ward record | Reserved share; all reservations together are capped by `reserve_cap` 0.9 |
 | res_eff, res_eff_cap | float | 0–50; 50 | Modifier System (`reserve_eff_pct`); data file | Reservation efficiency, capped so the reservation stack stays bounded |
-| φ | float | 0.02–0.20 | ward record | Per-hit fee share |
+| φ | float | 0.005–0.20 | ward record | Per-hit fee share (of live `qi_max`) |
 | drain_base | float | ≥ 1 / (ε_0 · β) | ward record | Price-checked drain rate; ×0.2 with #44 (the Common Ward 1.64 → 0.328) |
 | d_r | float | 1 / 1.28 / 1.67 / 2.25 / 2.74 | Combat Formulas A | Realm defence factor: typical M of the realm ÷ typical M at Qi Refining. It also scales health and fatigue there |
 | r_eff | float | below 0 up to (never) 1 | calculated (A) | The share the part's final R stops, `r_j` of Formulas A (after penetration); a negative share bills 0 |
 | r_w | float | ≥ 0 points | calculated (A) | This ward's scaled payload on the part in points (all, or the part's final damage type) |
-| blk_w | float | ≥ 0 | calculated (A2) | This ward's share of the block points the hit actually lost: `min(B_hit, Σ a_j)` split by each source's share of `B_hit` (flesh, gear, other sources and each ward's `B_w`). Block a hit did not need is not billed (user decision 2026-11-08; re-review CD 3) |
+| blk_w | float | ≥ 0 | calculated (A2) | This ward's share of the block points the hit actually lost: `min(B_hit, Σ a_j)` split by each source's share of `B_hit` (flesh, gear, other sources and each ward's `B_w`; 0 when `B_hit = 0`). Block a hit did not need is not billed (user decision 2026-11-08; re-review CD 3) |
 | B_w | float | ≥ 0 | A2 | This ward's scaled block points inside `B_hit` |
 | R_pos | float | ≥ 0 | calculated | Sum of the part's positive resistance terms before penetration. Billing is split by share and does not depend on ward order (user decision 2026-11-07: bill only what is prevented) |
-| κ | float | 0.04–0.25 | ward record | Cast cost share |
+| κ | float | 0.02–0.25 (0 for cast-ward talismans) | ward record | Cast cost share (of start `qi_max`; cast-ward talismans use 0, lint-checked at `κ_equiv = 0.05`) |
 
 **Output Range:** every payment is ≥ 0 (a negative r_eff bills 0, and so does a part with no
 positive resistance), reserved is at most 0.9 · qi_max, and a drain bill never exceeds the live pool. The
@@ -727,7 +736,7 @@ step of 1.5 would be too low, because peak stage alone would nearly reach it.
 
 The healing formulas are defined as:
 
-`heal = base · (1 + healing_pct/100) · (1 + taken_pct/100)` ; heal art `base = U · stage · c_heal · (health_units / 16)`, and the heal art **refunds the linh lực actually paid for it** when it lands and restores any health (rule 16) ; regeneration `base = health_max · (hregen_base + hregen_bonus) · (1 + health_regen_inc_pct/100) · bs_mult / (1 + D_stag/100)` per pulse (bs_mult, the body layers of Formulas A0, 2026-11-11: regeneration is the body's sustain), with `D_stag` Stagnation's dampened sum (Combat Formulas E, which also owns linh lực regeneration's log curve and `regen_k`) ; heal lint `c_heal ≤ heal_lint_ratio · (basic_coef · (1 + art_coef_per_cost · cost_share) + art_coef_per_cooldown · (cooldown − 1))`
+`heal = base · (1 + healing_pct/100) · max(0, 1 + taken_pct/100) / (1 + D_shadow_heal)` (`max(0, ...)` prevents negative healing; Darkness Shadow Erosion divides healing by `1 + D_shadow_heal`, strictly positive in `(0, 1]`, Effects rule 9a, `fight.gd`) ; heal art `base = U · stage · c_heal · (health_units / 16)`, and the heal art **refunds the linh lực actually paid for it** when it lands and restores any health (rule 16) ; regeneration `base = health_max · (hregen_base + hregen_bonus) · (1 + health_regen_inc_pct/100) · bs_mult / (1 + D_stag/100)` per pulse (bs_mult, the body layers of Formulas A0, 2026-11-11: regeneration is the body's sustain), with `D_stag` Stagnation's dampened sum (Combat Formulas E, which also owns linh lực regeneration's log curve and `regen_k`) ; heal lint `c_heal ≤ heal_lint_ratio · (basic_coef · (1 + art_coef_per_cost · cost_share) + art_coef_per_cooldown · (cooldown − 1))`
 
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
@@ -735,8 +744,12 @@ The healing formulas are defined as:
 | c_heal | float | ≥ 0 | art record | Heal coefficient, bounded by the heal lint |
 | health_units / 16 | float | 4 at the default | Combat Formulas A | Heals grow with health: ×4 health would otherwise make every heal four times weaker (#44) |
 | healing_pct | float | 0–200 | Modifier System (`healing_pct`) | The healer's healing |
-| taken_pct | float | −100 to +100 | Modifier System (`healing_taken_pct`); curses | The receiver's healing taken |
+| taken_pct | float | −100 to +100 (clamped at ≥ −100 via `max(0, 1 + taken_pct/100)`) | Modifier System (`healing_taken_pct`); curses | The receiver's healing taken; curses alone cap at `curse_heal_taken_max` |
+| D_shadow_heal | float | ≥ 0 | Effects rule 9a (Darkness Shadow Erosion) | Healing-received dampen from Shadow Erosion (`0.05` per stack × stack power); divides healing by `1 + D_shadow_heal`, never inverts to damage |
 | hregen_base, hregen_bonus | float | 0; ≥ 0 | data file; Modifier System (`health_regen_pct`), Wood stacks | No innate health regeneration; no cap (`hregen_cap` removed, #44 item C3) |
+| health_regen_inc_pct | float | ≥ 0 (or any; multiplier floored at 0) | Modifier System / Effects (`hregen_inc`) | Percentage increase to health regeneration (`fight.gd`) |
+| bs_mult | float | 1–70 | Formulas A0 | Body layers multiplier; scales health regeneration (the body's sustain) |
+| D_stag | float | ≥ 0 | Combat Formulas E / Effects (Stagnation) | Stagnation's dampened sum (`n · stagnation_dampen · curse_scale`), dividing regeneration by `1 + D_stag/100` |
 | heal_lint_ratio | float | 1.4 (was 0.3) | data file | A heal art heals at most 1.4 × the damage coefficient the art lint allows |
 | basic_coef, art_coef_per_cost, art_coef_per_cooldown | float | 1.0, 24, 0.25 | Combat Formulas C | The art lint's terms |
 
@@ -768,8 +781,8 @@ The ward_price formula is defined as:
 
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
-| V_w | float | ≥ 0 | calculated | Health points prevented by the payloads. **Resistance:** s · I · T, with s = R / (100 + R) the ward's stop share at ws 0, assuming every part matches its scope. **Shield:** σQ once if standing, min(σQ, I · duration) per firing if cast. **Block:** min(B_w, I) · T. **Evade:** e · I · T. **T** is `T_ref` for a standing ward. For a cast ward, resistance, block and evade use its up time inside `T_ref` instead: `T_up = floor(T_ref / cooldown) × duration`, so r · I · T_up, min(B_w, I) · T_up and e · I · T_up (re-review CD 19, 2026-11-08b CD-02; Black Tortoise Shell: 0.4125 × 36.5 × 18 s = 271.0, ratio 4.711 at its 2026-11-10 cast cost 0.037). A cast ward's first firing is at t = cooldown (combat.md line 126), so firings in `T_ref` number `floor(T_ref / cooldown)`. A cast shield's V is that count times its per-firing value. A firing exactly at `T_ref` counts in both V and C. A block payload paid per hit balances itself, since both are sensitive to hit count in opposite directions. **Status and soul:** 0.008 · I · T per W of their stat price |
-| C_w | float | > 0 | calculated | Linh lực paid. **Reserved:** ρQ · `reserve_weight`. **Per hit:** `T_ref` · φQ (one hit a second). **Drain:** drain_base · V. **Cast:** κQ · floor(T_ref / cooldown) (for `cost_share = 0` cast-ward talismans, `talismans.md` F3 evaluates the Talisman Ward Lint with `κ_equiv = 0.05` so `C_w > 0`) |
+| V_w | float | ≥ 0 | calculated | Health points prevented by the payloads. **Resistance:** s · I · T, with s = R / (100 + R) the ward's stop share at ws 0, assuming every part matches its scope. **Shield:** σQ once if standing, min(σQ, I · duration) per firing if cast. **Block:** min(B_w, I) · T. **Evade:** e · I · T. **T** is `T_ref` for a standing ward. For a cast ward, resistance, block and evade use its up time inside `T_ref` instead: `T_up = floor(T_ref / cooldown) × duration`, so s · I · T_up, min(B_w, I) · T_up and e · I · T_up (re-review CD 19, 2026-11-08b CD-02; Black Tortoise Shell: 0.4125 × 36.5 × 18 s = 271.0, ratio 4.711 at its 2026-11-10 cast cost 0.037). A cast ward's first firing is at t = cooldown (combat.md line 126), so firings in `T_ref` number `floor(T_ref / cooldown)`. A cast shield's V is that count times its per-firing value. A firing exactly at `T_ref` counts in both V and C. A block payload paid per hit balances itself, since both are sensitive to hit count in opposite directions. **Status and soul:** 0.008 · I · T per W of their stat price |
+| C_w | float | > 0 | calculated | Linh lực paid. **Reserved:** ρQ · `reserve_weight`. **Per hit:** `T_ref` · φQ (one hit a second). **Drain:** drain_base · V. **Cast:** κQ · floor(T_ref / cooldown), requiring `cooldown ≤ T_ref` so at least 1 firing occurs and `C_w > 0` (for `cost_share = 0` cast-ward talismans, `talismans.md` F3 evaluates the Talisman Ward Lint with `κ_equiv = 0.05` so `C_w > 0`) |
 | reserve_weight | float | 1.5 | data file | User decision 2026-11-07: stronger auras. Each reserved point counts 1.5 paid points, since it is held all fight |
 | ε_0 | float | 3.05 (was 0.61) | data file, anchored to the Common Ward (1 / 0.328) | Prevented points per linh lực point; ×5 with the drain cut (#44) |
 | β_w | float | 1.0 / 1.25 / 1.5 / 2.0 / 2.5 | Modifier System Formulas B | Narrower scopes buy more |
@@ -817,7 +830,7 @@ The ehp formula is defined as:
 |---|---|---|---|---|
 | H | float | ≥ 1 | Combat Formulas A | Health at the start |
 | Q_use | float | ≥ 0 | qi_max · (1 − Σ reserved) at the start; then live qi_max less the reserved points (rule 10) | Usable linh lực |
-| b | float | ≥ 0 | C: Σ drain rate_w · r_w + per-hit φQ / D_ref, plus `rate_w · B_w / D_ref` for drain-paid block payloads | Linh lực paid per incoming point |
+| b | float | ≥ 0 | C: `Σ drain rate_w · max(0, r_all) · r_w / R_pos` (0 when `R_pos = 0`) `+ Σ per-hit φ · Q · pay_mult / D_ref` `+ Σ drain-block rate_w · (B_w / D_ref) · min(B_hit, D_ref) / B_hit` (0 when `B_hit = 0`; equals `rate_w · B_w / D_ref` when `B_hit ≤ D_ref` and clamps to `rate_w · B_w / B_hit` when `B_hit > D_ref`) | Linh lực paid per incoming point |
 | r_all, r_fix | float | share stopped, `r_j` of Formulas A: R / (100 + R) up to (never) 1, or R / 100 below 0 | A | Resistance with every ward up; with only reserved wards and other sources |
 | B_all, B_fix | float | ≥ 0 | A2 | All block; body block plus reserved-ward block |
 | D_ref | float | I · 1 s | the standard stream | In Combat Formulas K, use the attacker's mean hit size D̄ |
@@ -843,7 +856,7 @@ linh lực 164.1, the default ward only (all 60 points, drain 0.40). (**Reachabi
 | Physical, top-end-sized hits | 446 | re-derive with the harness (block is small against big hits) |
 
 **For Combat Formulas K** (Combat revision, systems-index #43):
-- `t_w = Q_use / (D · b_drain + n_hits · fee + net_spend)`. This fixes the overnight fault that `t_w` had no term
+- `t_w = Q_use / (D · b_drain + n_hits · fee + net_spend)` (∞ — wards never run dry — when the denominator ≤ 0). This fixes the overnight fault that `t_w` had no term
   for per-hit wards (upkeep wards were removed with #44).
 - `t_h = (S / λ_all + (H + heal(T0)) / λ_all) / D`, using D̄; healing no longer decays, and fatigue caps T0
   (Combat Formulas K).
@@ -903,11 +916,9 @@ marks a derived price, **G** a guess.
 | Ward slots | `bonus_ward_slots` | 30 / slot, rare | D/G | A first ward is about +77 % ehp over the default; a second about +25–35 % |
 | Reservation efficiency | `reserve_eff_pct` | 0.8 / % (cap 50) | D | At a 50 % total reservation; 3.4 at 80 % |
 | Body guard | `body_guard_pct` | **retired** (was 0.8) | — | Replaced by block and the body shield |
-| Artifact defence | Item DB | about 0.648 per defence point on ward and body gear alike | D | Body gear's mapping was raised to match (user decision 2026-11-07) |
+| Artifact defence | Item DB | about 0.648 W/pt on ward gear; about 0.35 W/pt on body gear (35.4 W at `a_b` 1.0) | D | Ward gear stays ~0.648 W/pt; body-gear parity was dropped 2026-11-10 after body-shield re-pricing to 0.51 W/pp (re-review Q8, Formulas H, AC-CD-57) |
 
 ## Edge Cases
-
-> `systems-designer` not consulted for this section — Lean mode. Review manually before production.
 
 **Resistance**
 - **If penetration is larger than resistance**: R goes below 0 and the part is amplified (Formulas A); there is no cap
@@ -962,18 +973,22 @@ marks a derived price, **G** a guess.
 - **If the `shield_total_cap` knob is set and ward shields would pass it**: the maximum sizes are clipped at
   compile, later slots first, so a refiring cast shield never exceeds its clipped maximum. Off by default.
 - **If a tick arrives**: by default it passes ward shields and meets the body shield (rule 9), unless its type passes that too
-  (a poison is Chaos). Ticks never meet block. A tick on linh lực passes every shield and comes off linh lực after
-  resistance. A drain-paid ward bills it like any part (Formulas C, known weakness). **If a soul hit arrives**: only soul shields meet it.
+  (a poison is Chaos). Ticks skip block unless an Effect grants `tick_block` (rule 1; Effects rule 16), in which case
+  that share of block is subtracted once per tick — so for Burn and Poison, once per applier's merged tick each pulse
+  (Option B ruling #2, user decision 2026-12-01; `defence_path.gd`, `fight.gd`). A tick on linh lực passes every shield,
+  never meets block, and comes off linh lực after resistance. A drain-paid ward bills it like any part (Formulas C,
+  known weakness). **If a soul hit arrives**: only soul shields meet it.
 - **If the side is a boss**: `qi_max` and `health_max` already include `boss_pool_mult`, so shield sizes (and
   any cap knob that is set) scale with it.
 
 **Healing**
 - **If a heal lands on a side at full health**: nothing is restored, and a heal art refunds nothing.
 - **If Water stacks change maximum linh lực mid-fight** (re-review Q3): the pool's maximum, and so its regeneration and
-  cap, change live; reservations and ward shield sizes stay as compiled at the start; a pool above a falling maximum
-  is clipped to it. Reservations are fixed amounts in points, so usable linh lực is the live maximum less the reserved
-  points, and every point Water adds is usable (user decision 2026-11-10). If the live maximum falls below the
-  reserved points, usable linh lực is 0 (never negative). Art costs keep reading the start maximum (rule 10).
+  cap, change live; reservations and ward shield sizes stay as compiled at the start (`qi_base`); a pool above a falling
+  maximum is clipped to it. Reservations are fixed amounts in points, so usable linh lực is the live maximum less the
+  reserved points, and every point Water adds is usable (user decision 2026-11-10). If the live maximum falls below the
+  reserved points, usable linh lực is 0 (never negative). Art costs and **cast-ward costs** keep reading the start
+  maximum `qi_base` (rule 10; `fight.gd`), whereas **per-hit ward fees** read **live `qi_max`** (`defence_path.gd`).
 - **If heals in one pulse window are large**: they all apply in the order they occur; there is no cap (#44).
 - **If a heal and lethal damage land in the same instant**: all of the instant's events resolve, heals
   included, before the defeat check (Combat rule 10). A heal can keep a side standing only if it lands
@@ -1000,14 +1015,14 @@ marks a derived price, **G** a guess.
 | System | Kind | What this system needs | Status | Lists this system? |
 |---|---|---|---|---|
 | Combat (#21) | Hard, parent | Timeline, pulses, instants, offence (layers, crit, suppression), tags and conversion, the defeat check, results, the art lint, the evade formula | GDD approved for rules | Yes (since the Combat revision #43). History: the revision replaced rule 4's path, rule 22, rule 23's body guard and all of Formulas D (leaving a stub that cites Formulas A0), updates rule 24 and E2 for soul wards, removes `ward_art_duration` from A2, and updates Formulas A's ehp and Formulas K |
-| Character Stats (#7) | Hard | Maximum health and linh lực, thần thức and `ds_ref`, căn cốt, the stat sheet sums | In review | Not yet: add the new defence keys to Parameter keys |
+| Character Stats (#7) | Hard | Maximum health and linh lực, thần thức and `ds_ref`, căn cốt, the stat sheet sums | In review | Yes (`character-stats.md` interactions, dependencies and cross-references list Combat Defence & Healing and defence keys in points) |
 | Modifier System (#40) | Hard | The defence and healing stats, their W prices, breadth, scope matching; `ward_more` and `body_more` on layers 2 and 4 (2026-11-11) | Approved 2026-11-08b; revised for #44 2026-11-09/10 | Yes: its Stat List carries the defence stats, its rule 7 leaves the bounds here, and its Cross-References cite rules 2–4, 6, 7, 9–12 and Formulas A–E, I |
 | Combat Damage Types (#21b) | Hard | The damage types that resistance is keyed on, conversion, and what passes each shield | Approved 2026-11-08c; revised 2026-11-10 (points) | Yes: rules 4, 5 and 7 and its Cross-References |
 | Effects System (#41) | Soft | Lifesteal, triggered heals, other reservations, curses on resistance and healing taken; ward and body layer-5 payloads (2026-11-11) | Approved 2026-11-08c; revised for #44 2026-11-09/10 | Yes: rule 6 (restores and reservation) and its Cross-References |
 | Heavenly Tribulation (#22) | Soft | Sets `no_heal` on every wave; tribulation lightning is Lightning | Approved for rules | Yes (Dependencies note, Combat revision #43; its rule 7 should still cite `no_heal`) |
 | Realms (#8) | Soft | The realm, for free ward slots by realm (Formulas D) | In review | Yes (Dependencies note, Combat revision #43) |
 | Quests (#31) | Soft | Reads effective health (Formulas G) through Combat's fight power F | In review | Yes (Dependencies note, Combat revision #43) |
-| Cultivation Techniques (#9), The Way (#39) | Soft | Ward spells and heal arts as content | In review; approved | Not yet |
+| Cultivation Techniques (#9), The Way (#39) | Soft | Ward spells and heal arts as content | In review; approved | Yes (`cong-phap.md` and `dao.md` both list Combat Defence & Healing in interactions and dependencies) |
 | Item DB (#13), Artifact Refining (#16) | Soft | Ward_gear-role artifacts, resistance affixes, body gear; multiplicative `natal_mult` (`artifact-refining.md` F7) feeds `a_w` and `a_b`, which also fill layers W3 and B3 (2026-11-11) | Approved (`#13`, `#16` `artifact-refining.md`) | Yes (`artifact-refining.md`) |
 | Talismans (#18), Formations (#17), Alchemy (#15) | Soft | Cast wards from talismans (`talismans.md` F3: `W4_standing`/`W4_shield`/`W4_tal` separation & `cost_share = 0` Talisman Ward Lint `κ_equiv = 0.05`), formation wards (`formations.md`), healing pills (`alchemy.md`) | Approved (`#18`, `#17`); Designed (`#15`) | Yes (`talismans.md`, `formations.md`, `alchemy.md`) |
 | Spirit Beasts (#19) | Soft | Companion hits route through `DefencePath.extra_wards(is_companion=true)` (`spirit-beasts.md` F3/F5) | Designed (`spirit-beasts.md`) | Yes (`spirit-beasts.md`) |
@@ -1108,7 +1123,7 @@ design estimates until the balance harness confirms them.
 | `default_resist`, `default_drain` | 60 points, 0.40 | 40–90 points; 0.30–0.50 | The free default ward (stops 37.5 % at 60 points) | A, rule 11 |
 | `block_unit[r]` | 0.0631 / 0.2031 / 0.6672 / 2.254 / 6.883 | derived; rederive if Combat's U or M changes | Block's share of a typical hit at every realm | A2 |
 | `flesh_block`, `gear_block` | 4.4; 12 per a | 3.5–5.5; 10–14 | Unbuilt block; gear block | A2 |
-| `body_gear_shield` | 0.60 per a_b | 0.50–0.70 | Body gear's shield (price parity with ward gear) | B |
+| `body_gear_shield` | 0.60 per a_b | 0.50–0.70 | Body gear's shield (~35.4 W / ~0.35 W/pt at `a_b` 1.0; ward-gear parity dropped 2026-11-10, re-review Q8) | B |
 | `shield_recharge`, `recharge_delay` | 0.25 / s, 2.0 s | 0.15–0.35; 1.5–3.0 | How fast standing ward shields come back | B |
 | `shield_total_cap`, `body_shield_cap` | none (off) | none, or 1.0–2.0 | Optional shield caps, the fix if AC-CD-59 finds a stall | B |
 | `reserve_cap`, `res_eff_cap` | 0.9; 50 | 0.8–0.9; 40–60 | Most linh lực reservable; reservation efficiency's ceiling | C, rule 10 |
@@ -1120,7 +1135,7 @@ design estimates until the balance harness confirms them.
 | ~~`ward_resist_max`~~; σ max | retired 2026-11-10; 0.50 | —; 0.40–0.60 | No per-ward resistance maximum (the price check bounds it); largest shield one ward may carry | F |
 | `cleanse_share` | 0.25 | 0.25–0.5 | Share of every debuff batch a cleansing ward removes each pulse | Rule 6 |
 | `ward_block_max` | 100 | 80–120 | Largest block payload on one ward | A2, F |
-| ~~`ward_cap`~~, `ward_floor` | retired 2026-11-10; −90 | —; fixed | No ceiling on ward strength or efficiency; floor on ward strength | A0 |
+| ~~`ward_cap`~~, `ward_floor` | retired 2026-11-10; −90 | —; fixed | No ceiling on ward strength or efficiency; floor on `ws_base` (`ws` down to −96.1 without ward layers) | A0 |
 | `ward_gear_scale` | 0.30 | 0.25–0.35 | Ward strength (`ws_base`) and efficiency from artifact defence | A0 |
 | `defence_layer_caps` | 300 / 250 / 150 / 100 | move only with Combat `layer_caps` | Caps on the ward and body layers W2–W5, B2–B5; on par with offence | A0 |
 | `layer_gear_scale` | 0.47 | 0.40–0.55 | Layer points from artifact defence (W3 from a_w, B3 from a_b); typical ward gear +40 | A0 |
@@ -1176,7 +1191,7 @@ design estimates until the balance harness confirms them.
 - **AC-CD-14** [Logic] Formulas D. **GIVEN** Qi Refining with thần thức 81.6 (step 78.75), **THEN** there are 2 ward slots. **GIVEN** 78.74, **THEN** 1. **GIVEN** 157.5, **THEN** 3. **GIVEN** 400, **THEN** still 3. **GIVEN** Deity Transformation at 3.5 × ds_ref plus one `bonus_ward_slots`, **THEN** 7 (4 + 2 + 1).
 - **AC-CD-14b** [Logic] Rule 5, armour slots (2026-11-13). **GIVEN** Qi Refining with the Common Ward in its one slot and a worn armour carrying a ward, **THEN** both wards are up. **GIVEN** a second armour with a ward in an extra slot, **THEN** three wards are up. **GIVEN** the armour's slot, **THEN** no other ward can be put in it, and an armour with no ward adds no slot.
 - **AC-CD-15** [Logic] Rule 5. **GIVEN** three wards in two ward slots and one art slot, **THEN** all three payloads apply at once, the art slot holds no art, and `slot_count` counts the ward.
-- **AC-CD-16** [Logic] Rule 6. **GIVEN** a ward with resistance 40 points, shield σ 0.20 and block 60 at ws 50, **THEN** it gives 60 points of resistance, a shield of 0.30 × qi_max and 90 block rating, and its non-drain payment equals its payment at ws 0. **GIVEN** ws 500, **THEN** it applies in full (× 6; no ceiling since 2026-11-10), and a record carrying `ward_cap` is rejected at load. **GIVEN** `defense_pct` −500, **THEN** ws is −90 (`ward_floor`) and `1 + ws/100` is 0.10 (Formulas A0; moved from Combat AC-CB-13).
+- **AC-CD-16** [Logic] Rule 6. **GIVEN** a ward with resistance 40 points, shield σ 0.20 and block 60 at ws 50, **THEN** it gives 60 points of resistance, a shield of 0.30 × qi_max and 90 block rating, and its non-drain payment equals its payment at ws 0. **GIVEN** ws 500, **THEN** it applies in full (× 6; no ceiling since 2026-11-10), and a record carrying `ward_cap` is rejected at load. **GIVEN** `defense_pct` −500 (no other `ws_base` sources), **THEN** `ws_base` is −90 (`ward_floor`); with typical ward layers (`M_w = w_ref = 2.587`), `ws` is −90 and `1 + ws/100` is 0.10, and with no ward layers (`M_w = 1`), `ws` is −96.1 and `1 + ws/100` is 0.039 (±0.001) (Formulas A0; moved from Combat AC-CB-13).
 - **AC-CD-17** [Logic] Rule 7. **GIVEN** a cast ward with cooldown 4 s and duration 3 s, **THEN** it is Waiting until its first firing, Up from each firing through the whole millisecond at firing + 3 s, and Expired until the next firing. **GIVEN** its shield breaks while Up, **THEN** its other payloads stay up until the duration ends. **GIVEN** a refire while it is Up, **THEN** its duration restarts, its shield refills to its maximum, and only one copy exists.
 - **AC-CD-18** [Logic] Rule 7. **GIVEN** a standing ward switched Off before the fight, **THEN** it is never Up and takes no payment, and the default ward covers each part for which no other ward is Up.
 
@@ -1215,7 +1230,7 @@ design estimates until the balance harness confirms them.
 
 **Price check, catalogue and ehp (Rule 20, Formulas F–H)**
 
-- **AC-CD-40** [Logic] Formulas F. **GIVEN** Golden Bell, **THEN** V is 821.2, C is 272.1, the ratio is 3.019 and it passes. **GIVEN** φ 0.034, **THEN** the ratio is 3.107 and it fails.
+- **AC-CD-40** [Logic] Formulas F. **GIVEN** Golden Bell (φ 0.0078, α_m 4.5, 2026-11-13), **THEN** V is 821.2, C is 60.6, the ratio is 13.54 (≤ 13.73) and it passes. **GIVEN** φ 0.0076, **THEN** C is 59.1, the ratio is 13.90 (> 13.73) and it fails.
 - **AC-CD-41** [Config/Data] Formulas H. **GIVEN** the ward catalogue file, **THEN** every ward without † passes at its listed ratio (±0.005), including Iron Shirt at 3.019; every † ward is flagged "recheck"; no ward's payment is upkeep; and no ward exceeds σ 0.50 or `ward_block_max` 100. A record carrying `ward_resist_max` is rejected at load (retired 2026-11-10).
 - **AC-CD-42** [Logic] Formulas G. **GIVEN** typical FX-T, **THEN** x is 1,102.2 and ehp is 1,376.2 (±0.5). **GIVEN** the thể tu fixture, **THEN** ehp is 2,098.8 against Physical, 1,570.7 against Force and 1,025.8 against Chaos (±1.0). **GIVEN** block above the hit, **THEN** λ stays at least 0.02 and ehp is finite.
 
@@ -1223,7 +1238,7 @@ design estimates until the balance harness confirms them.
 
 - **AC-CD-43** Retired (#44 item C2): upkeep wards were removed. A ward record with payment `upkeep` is rejected at load (AC-CD-70).
 - **AC-CD-44** [Logic] Ward order. **GIVEN** the Common Ward and the Fire-Shunning Veil in either slot order and no shields, **THEN** damage dealt, each ward's bill and the total bill are identical across 50 seeds.
-- **AC-CD-45** [Harness] No stall (#44). **GIVEN** a healer mirror (heal arts at `heal_lint_ratio` 1.4, refunding their cost), **THEN** the fight ends by fatigue by about 66 s (65.8 s in the simulator; flat n² fatigue, Combat Formulas A2) and always before 80 s. **GIVEN** a healer against a typical build with the same budget, **THEN** the healer wins 25–50 % of seeds (simulator 2026-11-10, healer at the heal lint with the refund: 8 of 20, 40 %). **GIVEN** the largest legal heal stack against flat n² fatigue, **THEN** it still falls by 80 s.
+- **AC-CD-45** [Harness] No stall (#44). **GIVEN** a healer mirror (heal arts at `heal_lint_ratio` 1.4, refunding their cost), **THEN** the fight ends by fatigue at 66 ± 3 s (65.8 s in the simulator; flat n² fatigue, Combat Formulas A2) and always before 80 s. **GIVEN** a healer against a typical build with the same budget, **THEN** the healer wins 25–50 % of seeds (simulator 2026-11-10, healer at the heal lint with the refund: 8 of 20, 40 %). **GIVEN** the largest legal heal stack against flat n² fatigue, **THEN** it still falls by 80 s.
 - **AC-CD-46** [Harness] Calibration. **GIVEN** the typical rotation at Qi Refining (Combat Formulas K), **THEN** its T0 is 55.8 s (±1). The FX-T fixture mirror ends at exactly 34.000 s with linh lực dry at 10 s, and the FX-U mirror at 64.000 s by flat n² fatigue, both draws (Combat AC-CB-30, worked by hand). **GIVEN** the other realms' typical mirrors, **THEN** each lasts 30–60 s (#44 item A1).
 
 **Determinism and Breakdown**
@@ -1244,10 +1259,10 @@ design estimates until the balance harness confirms them.
 - **AC-CD-54** [Logic] Formulas A2. **GIVEN** the block_unit table, **THEN** one rating point is 0.0631 / 0.2031 / 0.6672 / 2.254 / 6.883 points by realm, times stage. **GIVEN** FX-T, **THEN** its rating is 15.0 (flesh 4.8 + armour 10.2) and its block 0.946. **GIVEN** FX-U, **THEN** 4.4 and 0.278.
 - **AC-CD-55** [Logic] Rule 9. **GIVEN** a body shield damaged to half, **WHEN** 30 s pass with no Effect, **THEN** it is still at half. **GIVEN** a standing ward shield damaged the same way, **THEN** it recharges after 2 s.
 - **AC-CD-56** [Logic] Rule 9. **GIVEN** a Chaos hit on the thể tu fixture, **THEN** its after-block amount passes the body shield and reaches health. **GIVEN** a body shield authored as not passed by Chaos, **THEN** it soaks the Chaos hit.
-- **AC-CD-57** [Config/Data] Formulas B, I (2026-11-10). **GIVEN** body gear at a_b 1.0, **THEN** it prices at about 35 W (block 4.8 + shield 30.6); parity with ward gear is no longer required (re-review Q8).
+- **AC-CD-57** [Config/Data] Formulas B, I (2026-11-10). **GIVEN** body gear at a_b 1.0, **THEN** it prices at 35.4 ± 0.5 W (block 4.8 + shield 30.6); parity with ward gear is no longer required (re-review Q8).
 - **AC-CD-58** [Harness] Formulas A2. **GIVEN** the fast 0.5 s kit and the slow 3 s kit at equal budget, **THEN** the fast kit's damage per linh lực is within 10 % of 1.26 × the slow kit's against a typical defender, and below the slow kit's against the thể tu and against typical + Iron Shirt.
 
-- **AC-CD-59** [Harness] No shield stall (shields uncapped, user decision 2026-11-08; attackers per re-review CD 4). **GIVEN** a top-end shield kit at each realm (Mountain Screen and Thousand-Layer Cloud at ws 400 and we 400, and again at ws 800 since ws has no ceiling, plus body gear at a_b 2.0 and Iron Body tier 5) **AGAINST** the realm's typical attacker (FX-T offence) **AND** a slow-hitter variant: FX-T with only Formulas A2's slow art (c 3.3, 3 s cooldown, D 68.1 at Qi Refining, scaled per realm) and no basic attack, **THEN** it is Down by 90 s against both (fatigue passes shields and grows without bound, so this holds by rule), and its end time against the typical attacker is recorded; past 60 s, the first fix is a cap knob (`shield_total_cap` or `body_shield_cap`); raising `recharge_delay` or lowering `shield_recharge` is also allowed. Record the value chosen.
+- **AC-CD-59** [Harness] No shield stall (shields uncapped, user decision 2026-11-08; attackers per re-review CD 4). **GIVEN** a top-end shield kit at each realm (Mountain Screen and Thousand-Layer Cloud at ws 400 and we 400, and again at ws 800 since ws has no ceiling, plus body gear at a_b 2.0 and Iron Body tier 5) **AGAINST** the realm's typical attacker (FX-T offence) **AND** a slow-hitter variant: FX-T with only Formulas A2's slow art (c 3.3, 3 s cooldown, D 68.1 at Qi Refining, scaled per realm) and no basic attack, **THEN** it is Down by 90 s against both (fatigue passes shields and grows without bound, so this holds by rule), and its end time against the typical attacker is ≤ 60 s. *(Tuning note: if a build runs past 60 s, the first fix is a cap knob — `shield_total_cap` or `body_shield_cap` — or raising `recharge_delay` / lowering `shield_recharge`; record the value chosen.)*
 - **AC-CD-60** [Logic] Formulas C, drain. **GIVEN** a drain-paid resistance ward on a part whose R after penetration is −20 points, **THEN** its bill is 0. **GIVEN** a part with no positive resistance (R_pos 0), **THEN** the bill is 0 and nothing divides by 0. **GIVEN** a drain-paid block payload of 8 points on FX-U (flesh 0.278, so `B_hit` 8.278) and a hit whose parts total 5, **THEN** it bills `rate_w` × 4.83. **GIVEN** a drain-paid evade, status or soul ward, **THEN** compile rejects it.
 - **AC-CD-61** [Logic] Formulas C, shared block (re-review CD 3). **GIVEN** a hit whose `B_hit` of 10 points is 4 from flesh and gear and 6 from a drain-paid ward's block, against parts totalling 5, **THEN** the hit loses 5 points of block, the ward's share is 3.0, and it bills `rate_w` × 3.0. **GIVEN** a pool short by half for a drain-paid resistance ward, **THEN** half its prevented damage rejoins the part before block, and block and shields then meet it. **GIVEN** the first hit and a pool that pays only half of the ward's 3.0 bill, **THEN** the ward takes 1.5, flesh and gear take 2.0, the hit loses 3.5 points of block, and 1.5 more moves on to shields.
 - **AC-CD-62** [Logic] Rule 14, Formulas B (re-review CD 1). **GIVEN** a soul hit that E2 turns into losses of 10 health and 6 linh lực, against a soul shield of s_soul 0.50 and a bar of 6, **THEN** the shield takes 5 from health and 1 from linh lực, the bar is empty, and 5 health and 5 linh lực are lost. **GIVEN** `ws_base` 100, **THEN** the bar doubles and s_soul stays 0.50; **GIVEN** ward layers that raise the layered ws but not `ws_base`, **THEN** the bar is unchanged. **GIVEN** a record with s_soul 0.90, **THEN** compile clamps it to 0.75 and warns.
@@ -1259,24 +1274,25 @@ design estimates until the balance harness confirms them.
 - **AC-CD-68** [Logic] Formulas C, drain on a linh lực tick (user decision 2026-11-08b CD-04: kept as a known weakness). **GIVEN** FX-T at full linh lực and a Qi Disruption tick of 10 against the default ward only (all 60 points, stopping 37.5 %, drain 0.40; no burn cap since #44), **THEN** 6.25 comes off linh lực, the default ward bills 1.5, and linh lực falls by 7.75 in total.
 - **AC-CD-69** [Logic] Formulas F, cast wards (re-review 2026-11-08b CD-02). **GIVEN** Black Tortoise Shell and Golden Light Shield at Qi Refining typical, **THEN** their cast costs count firings inside `T_ref` 45 s (9 firings, 57.52; 11 firings, 45.60), and their ratios are 4.711 and 3.750, under limits 4.766 and 3.813.
 - **AC-CD-70** [Logic] Rule 8 (moved from Combat AC-CB-72). **GIVEN** a ward record whose payment is not one of the four models (reserved, per hit, drain, cast; `upkeep` included, removed with #44), **WHEN** data loads, **THEN** it is rejected and the error names the record and the field.
-- **AC-CD-71** [Logic] Rule 1, ticks (Combat revision D11). **GIVEN** a Burn applied by a source with Fire penetration 20 points to a target with Fire resistance 50 points, **WHEN** the source's penetration later rises to 40 points, **THEN** every tick of that Burn still uses R 30 points. **GIVEN** a tick whose share after resistance and shields is 0.4, **THEN** health loses 0.4 (ticks have no floor, Combat Formulas F); **GIVEN** a tick fully soaked by a shield, **THEN** health loses 0.
+- **AC-CD-71** [Logic] Rules 1, 4, ticks (Combat revision D11). **GIVEN** a target flagged `no_default_ward` with Fire resistance 50 points and a Burn applied by a source with Fire penetration 20 points, **WHEN** the source's penetration later rises to 40 points, **THEN** the next tick of that Burn uses R 10 points (ticks read the target's resistance and the applier's penetration at the tick, user decision 2026-12-01). **GIVEN** a tick whose share after resistance and shields is 0.4, **THEN** health loses 0.4 (ticks have no floor, Combat Formulas F); **GIVEN** a tick fully soaked by a shield, **THEN** health loses 0.
 - **AC-CD-72** [Logic] Rule 6, cleanse. **GIVEN** a side with Clear Heart Ward (`cleanse_share` 0.25) carrying a Poison batch of 8 stacks, **WHEN** a pulse passes, **THEN** 6 stacks remain; **GIVEN** a batch thinned below 0.05 stacks, **THEN** it is removed (Effects Formulas D).
 - **AC-CD-73** [Logic] Rule 16, Formulas E, heal refund (user decision 2026-11-10). **GIVEN** FX-T 1 health below maximum and a heal art that paid 12.96 linh lực, **WHEN** it lands, **THEN** 1 health is restored and 12.96 is refunded; **GIVEN** a heal art with a cast time, **THEN** the refund lands with the heal; **GIVEN** a short pool that paid 0, **THEN** 0 is refunded.
-- **AC-CD-74** [Logic] Edge Cases, wards and stacks (user decisions 2026-11-10). **GIVEN** 5 Ice stacks (+19.5 % art cost) on a side with Black Tortoise Shell in an art slot and the same ward in a ward slot, **THEN** only the art-slot copy's cast cost rises by 19.5 %. **GIVEN** FX-T with Still Lake reserved at the start and Water stacks raising maximum linh lực by 20, **THEN** usable linh lực rises by 20.
+- **AC-CD-74** [Logic] Edge Cases, wards and stacks (user decisions 2026-11-10). **GIVEN** 5 Ice stacks (+19.5 % art cost) on side A with Black Tortoise Shell in an art slot and on an otherwise identical side B with Black Tortoise Shell in a ward slot (two distinct sides; slotting the same ward id twice on one side is rejected at compile, AC-CD-27), **THEN** side A's art-slot cast cost rises by 19.5 % while side B's ward-slot cast cost is unchanged. **GIVEN** FX-T with Still Lake reserved at the start and Water stacks raising maximum linh lực by 20, **THEN** usable linh lực rises by 20.
 
 - **AC-CD-75** [Logic] Formulas A0, ward layers (2026-11-11). **GIVEN** FX-T (`ws_base` 30.8, ward layers +40 / +40 from a_w 0.85 / +20 / +10), **THEN** ws is 30.8 (±0.1) and every FX-T result in this GDD is unchanged. **GIVEN** `ws_base` 163 and layers at 300 / 235 / 150 / 100, **THEN** 1 + ws/100 is 68.1 (±0.1). **GIVEN** a side with no ward layers and `ws_base` 30.8, **THEN** 1 + ws/100 is 0.506. **GIVEN** a layer above its cap, **THEN** it counts at the cap.
 - **AC-CD-76** [Logic] Formulas A0, A, A2, E, body layers (2026-11-11). **GIVEN** bs_mult 10, body resistance 36.1 points, b_src 30, a_b 1 and a_w 0.85, **THEN** body resistance counts 361 points, b_src counts 300, b_gear is 12 × (0.85 + 10) = 130.2, and flesh block is unchanged; **GIVEN** the same side with `health_regen_pct` +1 %, **THEN** it regenerates 10 % of `health_max` a pulse; **GIVEN** σ_b 0.90, **THEN** the body shield is still 0.90 × `health_max`. **GIVEN** a side with no body sources, **THEN** bs_mult is 1.
 - **AC-CD-77** [Logic] Rule 14, soul payloads (2026-11-11). **GIVEN** a soul ward on a side with `ws_base` 50 and ward layers that make ws 400, **THEN** its soul resistance and soul shield bar scale by 1.5, not 5.
-- **AC-CD-78** [Harness] Formulas A0, on par (user decision 2026-11-11). **GIVEN** the top-end anchor at every offence and ward layer cap, at each realm, **THEN** the top-end mirror ends in 30–60 s, a top-end build beats the realm's typical side within its first two volleys (Combat rule 18), and the typical mirror is unchanged. **GIVEN** a top-end thể tu at every body layer cap, **THEN** it wins 30–70 % against the top-end ward build; tune health regeneration first (about even at 10.8 % of `health_max` a pulse in the 2026-11-11 simulator). Record the regeneration chosen.
+- **AC-CD-78** [Harness] Formulas A0, on par (user decision 2026-11-11). **GIVEN** the top-end anchor at every offence and ward layer cap, at each realm, **THEN** the top-end mirror ends in 30–60 s, a top-end build beats the realm's typical side within its first two volleys (Combat rule 18), and the typical mirror is unchanged. **GIVEN** a top-end thể tu at every body layer cap, **THEN** it wins 30–70 % against the top-end ward build. *(Tuning note: tune health regeneration first — about even at 10.8 % of `health_max` a pulse in the 2026-11-11 simulator — and record the regeneration chosen.)*
 
 **Added 2026-11-11 (Đạo shared rules and build-run suggestions)**
 
 - **AC-CD-79** [Logic] Rule 1, avoid. **GIVEN** a side with three decoy charges and `avoid_budget` 2, **WHEN** four hits arrive in one pulse, **THEN** two are avoided, two go on to evade, and each avoid names its source. **GIVEN** a Burn tick, **THEN** it is never avoided.
 - **AC-CD-80** [Logic] Rule 9, bypass. **GIVEN** a part of 100 after resistance and block with `bypass_share` 0.3 + 0.3 against a ward shield of 200, **THEN** 50 skips the ward shield (capped at 0.5) and meets the body shield, and 50 is soaked by the ward shield.
 - **AC-CD-81** [Logic] Rule 9, `stops` cap. **GIVEN** two Effects each adding Chaos at 0.40 to a body shield's `stops`, **THEN** it stops 50 % of Chaos parts and no more.
-- **AC-CD-82** [Logic] Rule 9, pieces. **GIVEN** a shield of 300 in 3 pieces of 100 and a part of 250, **THEN** one piece breaks, 100 is soaked, and 150 moves on to the next shield or health. **GIVEN** three parts of 80, **THEN** each meets a different piece and all 240 are soaked.
+- **AC-CD-82** [Logic] Rule 9, pieces. **GIVEN** a shield of 300 in 3 pieces (cap 100 per hit part) and a hit part of 250, **THEN** 100 is soaked (leaving 200 in the shield pool) and 150 moves on to the next shield or health. **GIVEN** three hit parts of 80 (from separate hits or a multi-part hit), **THEN** each part is under the 100-per-part cap, all 240 are soaked, and 60 remains in the shield pool.
 - **AC-CD-83** [Logic] Rule 19, Crossing the Line. **GIVEN** a side under Crossing the Line's Withering that would heal 40, **THEN** it loses 20 health past every defence, the loss counts as the source's damage, and no healing is logged.
 - **AC-CD-84** [Logic] Formulas C, `ward_bill_pct`. **GIVEN** an enemy drain ward billing 10 against a hit from a side with `ward_bill_pct` 30, **THEN** the bill is 13, clipped by the enemy's live pool.
+- **AC-CD-85** [Logic] Rule 8, Option B merged Burn/Poison ticks (user decision 2026-12-01). **GIVEN** FX-T with Golden Bell (per-hit φ 0.0078, fee 1.03 per tick at we 30.8) carrying three live Burn batches applied by side A, **WHEN** a pulse resolves, **THEN** Golden Bell pays one per-hit fee (1.03) for side A's merged Burn tick. **GIVEN** live Burn batches on FX-T from two distinct appliers (side A and side B), **WHEN** a pulse resolves, **THEN** Golden Bell pays two per-hit fees (2.06 total, one per applier's merged tick).
 
 **Remaining gaps** (from `qa-lead`, not yet resolved; see Open Questions):
 - AC-CD-51 checks presence only. Exact soul defence values by realm need a table (Open Question 12).
@@ -1286,7 +1302,7 @@ design estimates until the balance harness confirms them.
 | # | Question | Owner | Resolve by |
 |---|---|---|---|
 | 1 | Closed 2026-11-08 (re-review MD 12): modifiers.md's defence rows and prices match Formulas I. Left: the artifact-defence basis note (row 16) | — | Closed |
-| 2 | The Combat revision (#43) must replace Combat rule 4's path, rule 22 and all of Formulas D (leaving a stub that cites this GDD's Formulas A0), `ward_art_duration` (A2), Formulas A's ehp and Formulas K's `t_w` and `t_h`, rule 24's and Formulas E2's "ignores wards" (soul wards and soul shields now apply, this GDD's rule 14), rewrite the ward ACs, and add the back-references the Dependencies table lists (re-review CD 16) | user + systems-designer | Combat revision |
+| 2 | ~~The Combat revision (#43) must replace Combat rule 4's path, rule 22 and all of Formulas D (leaving a stub that cites this GDD's Formulas A0), `ward_art_duration` (A2), Formulas A's ehp and Formulas K's `t_w` and `t_h`, rule 24's and Formulas E2's "ignores wards" (soul wards and soul shields now apply, this GDD's rule 14), rewrite the ward ACs, and add the back-references the Dependencies table lists (re-review CD 16)~~ **Closed (Combat revision #43 completed):** `combat.md` replaced rule 4's path, rule 22, Formulas D (now a stub citing Formulas A0), A's ehp, K's `t_w`/`t_h`, and E2's soul wards, and added the back-references (Dependencies row 1) | — | Closed |
 | 3 | The cheap 0.5 s art kit: flat block now makes it a counter-build matchup (Formulas A2). Confirm with the harness (AC-CD-58) before deciding whether the art lint still needs the curved check (overnight decision 3) | systems-designer | Balance harness |
 | 4 | The reserved wards in the catalogue (†) were scaled ×1.5 by hand for `reserve_weight` 1.5. Rerun the price check on them once the lint tool exists | systems-designer | Before ward content ships |
 | 5 | Healing inside Heavenly Tribulation waves is 0 for now. Revisit once the boss pool and tribulation healing are designed (overnight decision 7) | user | Heavenly Tribulation revision |
@@ -1300,7 +1316,7 @@ design estimates until the balance harness confirms them.
 | 13 | Item DB must adopt the body-gear mapping (0.60 σ_b and 12 block per a_b, top-end body gear 1.0 × B_p) and the block from ward gear capped at a = 1 | user | Item DB revision |
 | 14 | ~~Retire the registry's `ward_block` and `body_guard_pct` once Combat #43 lands~~ **Closed 2026-11-10:** `ward_block` and the `body_guard` formula (which held `body_guard_pct`) are `deprecated` in the registry | — | — |
 | 15 | The Modifier System's Pending rows that cite this GDD (typed block after the shared pool, foe-scoped resistance, a body-shield increased op, recharge delay, cast ward duration, the `[body_shield]` scope) are defined here when they leave Pending; decide then whether a cast ward's duration must stay below its cooldown (re-review CD 12) | systems-designer | When each row leaves Pending |
-| 16 | Re-check modifiers.md's "about 0.35 on body gear" artifact-defence note against Formulas B and I's raised body-gear mapping (re-review CD 18) | systems-designer | Modifier System re-review |
+| 16 | ~~Re-check modifiers.md's "about 0.35 on body gear" artifact-defence note against Formulas B and I's raised body-gear mapping (re-review CD 18)~~ **Closed 2026-11-10 (re-review Q8):** body-gear parity with ward gear was dropped after body-shield re-pricing; `a_b` 1.0 prices at 35.4 W (~0.35 W/pt), matching `modifiers.md` | — | Closed |
 | 17 | ~~Reword Formulas E's "continuous model" stall note~~ **Closed 2026-11-09:** the stall check is now fatigue (#44) | — | — |
 | 18 | ~~Shield prices after #44~~ **Closed 2026-11-10:** payments cut to pass at the bar and `shield_per_cost` 3.81 (Formulas F, H); the harness confirms with AC-CD-59 | — | — |
 | 19 | **Reserved resistance got dearer.** At `T_ref` 45 s, Still Lake Aura needs 0.71 of the pool (was 0.50) and the Flame-Quelling Aura 0.49 (was 0.35). Confirm with the harness that auras still get picked in 30–60 s fights | systems-designer | Balance harness |

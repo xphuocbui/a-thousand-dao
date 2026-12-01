@@ -180,7 +180,7 @@
 
 **Build use.** Burn builds that want their ticks to pay back: no health spent, the Burn itself refills the pool.
 
-**Effect (new): Embers Feed the Hearth (Tàn Hỏa Dưỡng Lô)** (Trigger, minor). Each Burn tick you deal returns linh lực equal to 0.4 % of your maximum, at most 2 ticks a pulse. *Payload:* Linh lực restored to you.
+**Effect (new): Embers Feed the Hearth (Tàn Hỏa Dưỡng Lô)** (Trigger, minor). Each pulse your Burn ticks, you regain 0.8 % of your maximum linh lực (user decision 2026-12-01; was 0.4 % a tick, at most 2 a pulse). *Payload:* Linh lực restored to you.
 
 **Modifiers:** +14 % damage [over_time] · 9.3 W; +8 % linh lực regeneration, increased · 6.4 W; +20 % stack duration [hoa, debuff] · 4.0 W; +5 % maximum linh lực · 5.0 W
 

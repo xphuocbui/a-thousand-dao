@@ -894,12 +894,25 @@ class Fight:
         if s.window is not None:     # an extended last act: the side is out of the fight but for its free hits
             return
         o = s.foe
-        # element ticks (Burn, Poison)
-        for el, n, t_end, src in [x[:4] for x in s.debuffs]:
+        # element ticks (Burn, Poison): one tick per applier and element, on the summed stacks of that applier's live
+        # batches (Combat rule 7 and Formulas F, Effects rule 9a; user decision 2026-12-01, Option B). The groups are
+        # formed from the list as it stands and tick in the order of their first batch; each group's stacks are read
+        # when it ticks, so a cleanse raised by an earlier tick reduces a later group; a group at 0 is skipped.
+        groups = {}
+        for x in s.debuffs:
+            if DEBUFF.get(x[0], {}).get("burn", 0.0) + DEBUFF.get(x[0], {}).get("poison", 0.0):
+                groups.setdefault((id(x[3]), x[0]), []).append(x)
+        for xs in groups.values():
+            n = 0
+            for x in xs:
+                if x[1] > 0:
+                    n += x[1]
+            if n <= 0:
+                continue
+            el, src = xs[0][0], xs[0][3]
             c = DEBUFF.get(el, {}).get("burn", 0.0) + DEBUFF.get(el, {}).get("poison", 0.0)
-            if c:
-                tick = src.U_att * c * n * src.b.M * (1 + src.bsum("dmg")) * supp(src, s, self.mod(src, "pierce") / 100) * stack_power(src.b, el, "debuff")
-                self.tick(src, s, tick, TICK_TYPE[el], el)
+            tick = src.U_att * c * n * src.b.M * (1 + src.bsum("dmg")) * supp(src, s, self.mod(src, "pierce") / 100) * stack_power(src.b, el, "debuff")
+            self.tick(src, s, tick, TICK_TYPE[el], el)
         # status ticks
         for sid, stt in list(s.statuses.items()):
             d = STATUS.get(sid)
@@ -1677,15 +1690,56 @@ class Fight:
             dur = dur * max(0.0, 1 + self.mod(src, "stack_dur", {"element": el, "kind": "buff" if buff else "debuff"}) / 100)
         until = None if dur is None else self.t + ms(max(K["min_batch"], dur))
         if buff:
-            target.buffs.append([el, n, until, src, None if until is None else until - self.t])
+            nb = [el, n, until, src, None if until is None else until - self.t]
+            if not self.merge_last(target, target.buffs, nb, False):
+                target.buffs.append(nb)
             if self.plog is not None:
                 self.plog.append(["stacks", self.t, src.label, target.label, el, n, -1 if until is None else until, 1])
             self.fire_event(target, "buff_gained", {"element": el, "stacks": n})
         else:
-            target.debuffs.append([el, n, until, src, None if until is None else until - self.t] + ([mark] if mark else []))
+            nb = [el, n, until, src, None if until is None else until - self.t] + ([mark] if mark else [])
+            if not self.merge_last(target, target.debuffs, nb, True):
+                target.debuffs.append(nb)
             if self.plog is not None:
                 self.plog.append(["stacks", self.t, src.label, target.label, el, n, -1 if until is None else until, 0])
             self.fire_event(src, "status_applied", {"element": el, "stacks": n})
+
+    def merge_last(self, target, lst, nb, debuff):
+        """Option A (user decision 2026-12-01): a new batch identical to the list's last batch in every field but its
+        stacks (element, source, expiry, length, and for a debuff its mark, which carries the talisman tag; the stack
+        power follows from the source and element) is added to that batch instead of appended. A representation
+        change only: merging is limited to the cases where nothing can tell one batch of n1 + n2 from two adjacent
+        batches of n1 and n2. Only the last batch, so the order of equal expiries for cleanses, consume and strip is
+        unchanged; a debuff merges only on whole stacks (the cleansing ward takes 1 a fee from a batch and drops the
+        rest of a fraction, Move the Sickness pays whole stacks), never onto a side with a cleanse share (its per-batch
+        floor), never when the source or the holder listens to batch_ended (one event per batch; the holder may move
+        the batches on as its own) or guards the element with swap_buff (Embers Never Die takes buff stacks per
+        batch). Returns True when merged.
+        As fight.gd _merge_last."""
+        if not lst:
+            return False
+        x = lst[-1]
+        if x[0] != nb[0] or x[3] is not nb[3] or x[2] != nb[2] or (x[4] if len(x) > 4 else None) != nb[4]:
+            return False
+        if not (x[1] > 0 and nb[1] > 0):
+            return False
+        if debuff:
+            if (x[5] if len(x) > 5 else None) != (nb[5] if len(nb) > 5 else None):
+                return False
+            if not (float(x[1]).is_integer() and float(nb[1]).is_integer()):
+                return False
+            src = nb[3]
+            if src is None or target.b.cleanse_share:
+                return False
+            # the holder too: Move the Sickness hands its batches on, one moved batch per batch, as its own
+            for side in (src, target):
+                if any(e.get("on") == "batch_ended" for e in side.b.effects):
+                    return False
+                guard = side.protect.get(nb[0])
+                if guard and guard.get("swap_buff"):
+                    return False
+        x[1] += nb[1]
+        return True
 
     def apply_status(self, src, target, spec, reflected=False):
         sid = spec["id"]
@@ -2177,6 +2231,7 @@ class Fight:
                     for x in list(o.debuffs):
                         if x[0] == arg["consume"]:
                             k += x[1]
+                            x[1] = 0   # a batch gone mid-pulse no longer ticks (Option B: stacks read at the tick)
                             o.debuffs.remove(x)
                 amt = left * (1 + arg.get("more_per_stack", 0.0) * k)
                 if amt > 0:

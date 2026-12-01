@@ -2297,6 +2297,95 @@ def t_companions_v2_rules_and_compile():
           "Frost Swarm" in err_msg, err_msg)
 
 
+# ---- Option B and Option A (user decision 2026-12-01): one Burn/Poison tick per applier and element a pulse;
+# identical grants stored as one batch (Combat rule 7, Formulas F; Effects rule 9a; AC-EF-88)
+def _ticks(f):
+    seen = []
+    orig = f.tick
+    f.tick = lambda src, s, amount, dtype, sid: (seen.append((src.label, sid, amount)), orig(src, s, amount, dtype, sid))[1]
+    return seen
+
+
+def _one_tick(a_eff=(), b_eff=(), src="A", el="fire", n=1):
+    f, A, B = setup(a=dummy(effects=list(a_eff), counters=[{"id": "td"}]), b=dummy(effects=list(b_eff)))
+    f.add_stacks(A if src == "A" else B, B, el, n, 6, False)
+    seen = _ticks(f)
+    f.t = 1000
+    f.pulse(B)
+    return seen[0][2]
+
+
+def t_dot_one_tick_per_applier():
+    td = {"id": "td", "on": "tick_dealt", "do": [{"counter": {"id": "td", "add": 1}}]}
+    f, A, B = setup(a=dummy(effects=[td], counters=[{"id": "td"}]), b=dummy())
+    f.add_stacks(A, B, "fire", 2, 6, False)
+    f.add_stacks(B, B, "fire", 4, 6, False)
+    f.add_stacks(A, B, "fire", 3, 4, False)
+    check("AC-EF-88: three batches, none identical to the last", len(B.debuffs) == 3, str(B.debuffs))
+    seen = _ticks(f)
+    f.t = 1000
+    f.pulse(B)
+    one_a = _one_tick([td])
+    one_b = _one_tick(src="B")
+    check("AC-EF-88: two Burn ticks, A's first (its first batch stands first), then B's",
+          [(x[0], x[1]) for x in seen] == [("A", "fire"), ("B", "fire")], str(seen))
+    check("AC-EF-88: A's tick is on 5 stacks, B's on 4",
+          abs(seen[0][2] - 5 * one_a) <= 1e-9 * seen[0][2] and abs(seen[1][2] - 4 * one_b) <= 1e-9 * seen[1][2], str(seen))
+    check("AC-EF-88: tick_dealt fires once for A", A.counters["td"] == 1, str(A.counters))
+    # a group cleansed to 0 by an earlier tick's event does not tick; a partly cleansed one ticks on what is left
+    for cut, left in ((100, 0), (1, 2)):
+        robe = {"id": "robe", "on": "tick_taken", "filter": {"element": "fire"}, "do": [{"cleanse": {"el": "wood", "n": cut}}]}
+        f, A, B = setup(b=dummy(effects=[robe]))
+        f.add_stacks(A, B, "fire", 1, 6, False)
+        f.add_stacks(A, B, "wood", 3, 6, False)
+        seen = _ticks(f)
+        f.t = 1000
+        f.pulse(B)
+        woods = [x for x in seen if x[1] == "wood"]
+        if left == 0:
+            check("a group cleansed to 0 by an earlier tick is skipped", seen and not woods, str(seen))
+        else:
+            one_w = _one_tick(b_eff=[robe], el="wood")
+            check("a group cleansed mid-pulse ticks on the stacks left when it ticks (rule 7: read at the tick)",
+                  len(woods) == 1 and abs(woods[0][2] - left * one_w) <= 1e-9 * woods[0][2], str(seen))
+
+
+def t_identical_grants_merge():
+    f, A, B = setup()
+    f.add_stacks(A, B, "fire", 1, 6, False)
+    f.add_stacks(A, B, "fire", 2, 6, False)
+    check("Option A: an identical grant joins the last batch", len(B.debuffs) == 1 and B.debuffs[0][1] == 3, str(B.debuffs))
+    f.add_stacks(A, B, "fire", 1, 4, False)
+    f.add_stacks(A, B, "wood", 1, 6, False)
+    f.add_stacks(A, B, "fire", 1, 6, False)
+    check("another length or element stays apart; only the last batch is joined", len(B.debuffs) == 4, str(B.debuffs))
+    f.add_stacks(A, B, "fire", 0.5, 6, False)
+    check("a fractional debuff grant stays apart", len(B.debuffs) == 5, str(B.debuffs))
+    f.add_stacks(A, B, "fire", 1, 6, False, mark="talisman")
+    check("another mark stays apart", len(B.debuffs) == 6, str(B.debuffs))
+    f.add_stacks(A, A, "fire", 1.5, 6, True)
+    f.add_stacks(A, A, "fire", 1.5, 6, True)
+    check("buffs join on any stacks", len(A.buffs) == 1 and A.buffs[0][1] == 3.0, str(A.buffs))
+    ended = {"id": "e", "on": "batch_ended", "do": []}
+    f, A, B = setup(a=dummy(effects=[ended]))
+    f.add_stacks(A, B, "fire", 1, 6, False)
+    f.add_stacks(A, B, "fire", 1, 6, False)
+    check("a source with a batch_ended Effect keeps its batches apart", len(B.debuffs) == 2, str(B.debuffs))
+    f, A, B = setup(b=dummy(effects=[ended]))
+    f.add_stacks(A, B, "fire", 1, 6, False)
+    f.add_stacks(A, B, "fire", 1, 6, False)
+    check("so does a holder with one (Move the Sickness makes its batches the holder's)", len(B.debuffs) == 2, str(B.debuffs))
+    f, A, B = setup(b=dummy(cleanse_share=0.5))
+    f.add_stacks(A, B, "fire", 1, 6, False)
+    f.add_stacks(A, B, "fire", 1, 6, False)
+    check("no merging onto a side with a cleanse share", len(B.debuffs) == 2, str(B.debuffs))
+    f, A, B = setup()
+    A.protect["fire"] = {"for_first": None, "swap_buff": True}
+    f.add_stacks(A, B, "fire", 1, 6, False)
+    f.add_stacks(A, B, "fire", 1, 6, False)
+    check("no merging under swap_buff (Embers Never Die)", len(B.debuffs) == 2, str(B.debuffs))
+
+
 def main():
     for name, fn in sorted(globals().items()):
         if name.startswith("t_"):

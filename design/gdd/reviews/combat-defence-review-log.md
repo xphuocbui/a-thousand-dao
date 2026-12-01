@@ -288,3 +288,74 @@ Reviewed-Content-Hash: design/gdd/effects.md 8a08cd8e9bd8d26e3a9c9599541a71bfb6a
 Reviewed-Content-Hash: design/gdd/thien-kiep.md 48cf4978cc8de61a69ef33edc82e66d0c1b2ee58
 Reviewed-Content-Hash: design/gdd/game-concept.md 0430e49dd96dd3f455d70f249ec1f6c7f76823bc
 Reviewed-Content-Hash: design/gdd/character-stats.md 27472baa013800bfd1910fdede1a3e253e4d4342
+
+## Review — 2026-12-01 — Verdict: NEEDS REVISION
+Review mode: full (single-session headless specialist synthesis) · Workflow: standard
+Scope signal: L
+Specialists: systems-designer, gameplay-programmer, game-designer, qa-lead, creative-director (direct single-session pass per headless instruction)
+Blocking items: 7 | Recommended: 8 | Minor/Advisory: 3
+Summary: Full-depth re-review after the 2026-12-01 Option B amendments (and intervening 2026-11-10 to 2026-11-13 revisions). All 6 required sections at `standard` tier are present (Player Fantasy is advisory), all 13 non-† starter wards in Formulas H recompute cleanly against Formulas F, and no stale "when applied" tick wording remains anywhere in the document. However, seven blocking defects must be resolved before re-approval: AC-CD-40 still tests pre-2026-11-13 Golden Bell values and fails against α_m 4.5; Formulas G defines `b` using pre-points `r_w` (off by ×548); Formulas B/C parameter ranges for `ρ`, `φ`, and `κ` reject 5 of the 14 starter wards; AC-CD-74 slots the same ward id twice in violation of AC-CD-27; AC-CD-16 and Formulas A L511 contradict Formulas A0 on `ws` vs `ws_base` floor; the 2026-12-01 header mis-cites rule 6 instead of rule 8 and omits the normative read-at-tick rule from Core Rules (rule 1 / rule 4); and four active formulas in `design/registry/entities.yaml` (`soul_shield`, `ward_payment`, `defence_block`, `ward_slots`) directly contradict the GDD.
+Prior verdict resolved: Yes (prior 2026-11-08c pass 1 was APPROVED; new findings stem from post-2026-11-08c revisions and the 2026-12-01 Option B amendment)
+Findings:
+- [BLOCKING] Acceptance Criteria (AC-CD-40, L1220) [qa-lead/systems-designer]: Still asserts pre-2026-11-13 Golden Bell values (C 272.1, ratio 3.019; φ 0.034 ratio 3.107 fails), contradicting Formulas F (L778, L807) and H (L868) where α_m = 4.5, φ = 0.0078, C = 60.6, ratio = 13.54 / 13.73, and φ = 0.034 passes.
+- [BLOCKING] Formulas G (L822) [systems-designer]: `b` writes `Σ drain rate_w · r_w` where `r_w` is resistance points (e.g. 448) instead of `rate_w · max(0, r_all) · r_w / R_pos`, omits `pay_mult` on per-hit `φQ / D_ref`, and leaves drain-block unclamped when `B_hit > D_ref`.
+- [BLOCKING] Formulas B & C (L619, L670, L672, L680) [systems-designer/gameplay-programmer]: Stated ward record bounds (`ρ 0.05–0.90`, `φ 0.02–0.20`, `κ 0.04–0.25`) reject 5 starter wards in Formulas H (`Thousand-Layer Cloud` 0.044, `Golden Bell` 0.0078, `Surging Tide` 0.0058, `Golden Light Shield` 0.024, `Black Tortoise Shell` 0.037).
+- [BLOCKING] Acceptance Criteria (AC-CD-74, L1267) [qa-lead/gameplay-programmer]: Slots `Black Tortoise Shell` in both an art slot and a ward slot on the same side, directly violating Edge Cases (L938) and AC-CD-27 (L1195) duplicate-ward compile rejection.
+- [BLOCKING] Formulas A (L511) & AC-CD-16 (L1181) [systems-designer/qa-lead]: State `ws` has floor −90 (`defense_pct −500` gives `ws = −90` and `1 + ws/100 = 0.10`), contradicting Formulas A0 (L425, L432, L485) where `ws_base` floors at −90 while `ws` falls to −96.1 (`0.039`) without ward layers.
+- [BLOCKING] Header (L7) & Core Rules (L64–95, L118–121, L191–192) [gameplay-programmer/qa-lead]: 2026-12-01 Option B header mis-cites `(rule 6)` instead of `(rule 8)` for the merged Burn/Poison per-hit fee, and cites `(rule 1, AC-CD-71)` for tick penetration read-at-tick even though that normative rule appears only in Overview (L33–34) and is absent from Rule 1 and Rule 4.
+- [BLOCKING] Registry (`design/registry/entities.yaml`: L1258, L1278, L1347, L1369) [systems-designer]: Four active owned formulas contradict the GDD — `soul_shield` uses `ws` instead of `ws_base` (25.9× error at top-end), `ward_payment` omits `· d_r` (2.74× at DT) and says "Five payment models", `defence_block` omits `· bs_mult` on `a_b`/`b_src` (70× at top-end), and `ward_slots` says `1 to 5 plus bonuses` omitting the 2026-11-10 realm-slot raise and 2026-11-13 armour slots.
+- [RECOMMENDED] Acceptance Criteria (AC-CD-21 L1189, AC-CD-71 L1264) [qa-lead]: No AC tests the 2026-12-01 Option B merged Burn/Poison per-hit ward fee (Rule 8 L191–192); AC-CD-71 omits `no_default_ward`, without which default ward `R_all 60` turns `R 10` into `R 70`.
+- [RECOMMENDED] Rule 9 (L221–224) & AC-CD-82 (L1279) [gameplay-programmer/qa-lead]: Multi-piece shield rules (`pieces`) leave partial-piece soak/recharge and multi-part hit behaviour ambiguous; AC-CD-82's "three parts of 80" conflicts with "one hit breaks at most one piece" unless specified as three separate hits and clarified on partial pieces.
+- [RECOMMENDED] Edge Cases (L967) & Formulas A2 [systems-designer/gameplay-programmer]: Edge Cases L967 unconditionally says "Ticks never meet block", contradicting Rule 1 L71 ("unless an Effect lets a share meet them"), and neither documents Option B ruling #2 that `tick_block` meets each applier's merged Burn/Poison tick once per pulse.
+- [RECOMMENDED] Formulas E (L732–743) & Rule 1 (L82–85) [systems-designer]: Missing `max(0, 1 + taken_pct/100)` clamp against negative healing; missing Darkness Shadow Erosion (`effects.md:322,338`) healing dampen and Chaos/Soul damage taken; `health_regen_inc_pct`, `bs_mult`, and `D_stag` used on L732 are missing from the Formulas E variable table.
+- [RECOMMENDED] Formulas A2 (L546), C (L662), G (L848) & Edge Cases (L974–978) [systems-designer/gameplay-programmer]: Missing zero-denominator guards (`Σ a_i = 0`, `B_hit = 0`, `t_w` denominator ≤ 0); unstated stacking (additive vs multiplicative) and tick scope for `ward_bill_pct` / `Leaking Ward` / `Absolute Zero`; unstated whether per-hit and cast ward payments read start or live `qi_max` under Water stacks.
+- [RECOMMENDED] Formulas B (L617), I (L908), Tuning Knobs (L1113), OQ 16 (L1305) [systems-designer]: Still claim `0.648 W/pt` body-gear parity with ward gear, contradicting Formulas H (L885) and AC-CD-57 (L1249) (~35 W / ~0.35 W/pt, parity dropped 2026-11-10 per re-review Q8).
+- [RECOMMENDED] Acceptance Criteria (AC-CD-45 L1228, AC-CD-51 L1240, AC-CD-57 L1249, AC-CD-59 L1252, AC-CD-78 L1272) [qa-lead]: Tighten loose wording ("about 66 s", "about 35 W") to explicit tolerances, separate tuning notes ("Record the value chosen") from pass/fail assertions, and add realm soul-defence table (OQ 12) for AC-CD-51.
+- [RECOMMENDED] Registry & Housekeeping (L1005, L1012, L1291; `entities.yaml`) [systems-designer]: Register 14 missing active Tuning Knobs in `entities.yaml` and sync `combat_healing` regen term; update stale "Not yet" back-links in Dependencies (`character-stats.md`, `cong-phap.md`, `dao.md`) and close past-tense OQ 2 (Combat #43 done).
+- [ADVISORY] Completeness (`Player Fantasy` section absent; advisory at `standard` tier — `Game Feel` covers experiential intent).
+- [MINOR] Header `Last Updated` (L5) still reads `2026-11-13` despite 2026-12-01 amendment; stale Lean-mode banners at L60, L912, L1025; minor notation nits at L172 (`ws` vs `ws_base`), L399 (`0.30 / 2.0`), L621 (omits `β`), L773 (`r` vs `s`), L774 (`cooldown > T_ref` guard).
+Reviewed-Content-Hash: design/gdd/combat-defence.md 4a9d82e4fa5d5297a791adc7b0cc7ee6db70e06
+Reviewed-Content-Hash: design/registry/entities.yaml b82f5a9134f681f5e491e91ef8e23ab7c2391afe
+Reviewed-Content-Hash: .agents/skills/design-review/SKILL.md a97e820b576005d9fa1460cc568a4e26dd33da88
+Reviewed-Content-Hash: design/gdd/combat.md 2e4abd6815f7a561582fb5510fa279b278b697f4
+Reviewed-Content-Hash: design/gdd/combat-damage-types.md 3ffa7155480537a532063a7fa86bdfdf0b841587
+Reviewed-Content-Hash: design/gdd/modifiers.md e536c5b1d11937a5679539d3e6a6a709e37b1f5b
+Reviewed-Content-Hash: design/gdd/effects.md efdac0a7ea002c3f9a5a26665592b41fce2ed803
+Reviewed-Content-Hash: design/gdd/thien-kiep.md f9a27ed1377f8af418f166fa2e95a60ce283d1c0
+Reviewed-Content-Hash: design/gdd/game-concept.md d39bc9929ec06ded8d07b85f41d0a1ec35de6c45
+Reviewed-Content-Hash: design/gdd/character-stats.md 5f203605a70adb47435f4c066d3f5107b128271a
+Reviewed-Content-Hash: design/gdd/cong-phap.md 09613cb4a7a51fb6f2200a0aaceef88cc35f2c65
+Reviewed-Content-Hash: design/gdd/dao.md b3e1b6d30f9d47b298289e20d405cbc434dc5418
+Reviewed-Content-Hash: design/gdd/item-database.md 553f1e9901d47a561582fb5510fa279b278b697f4
+
+## Review — 2026-12-01 (Round 2) — Verdict: APPROVED
+Review mode: full · Workflow: standard
+Scope signal: L
+Specialists: systems-designer, gameplay-programmer, game-designer, qa-lead, creative-director (direct full-depth multi-perspective review; nested subagents disallowed by headless task)
+Blocking items: 0 | Recommended: 5 | Minor/Advisory: 4
+Summary: Full-depth Round 2 re-review confirms all 7 Round 1 blocking findings and all 8 Round 1 recommended findings are cleanly resolved with zero regressions across `combat-defence.md`, `design/registry/entities.yaml`, `combat.md`, and `effects.md`. Completeness passes 6/6 required sections at `standard` (Tuning Knobs also present; Player Fantasy absent, advisory), 18/18 named dependency GDD files exist on disk (Game UI #37 correctly marked Not started), all 50 owned and 61 referenced registry entries cross-check with 0 conflicts (`registry.sh validate`: 688 entries, 0 errors), all 14 starter wards satisfy stated record bounds and all 13 non-† wards recompute within ±0.005 against Formulas F, all FX-T/FX-U/Thể tu formulas and boundary guards verify, and all 86 ACs (`AC-CD-01`–`85` incl. `14b`, 0 duplicates) are clear and testable. Five non-blocking recommendations (including live R4 `BLOCK_UNIT[4]` note and two minor live-code parity notes) and four minor/advisory polish items remain for future housekeeping.
+Prior verdict resolved: Yes (all 7 Round 1 blocking findings resolved cleanly: AC-CD-40 Golden Bell α_m 4.5, Formulas G `b` formula/guards, Formulas B/C `ρ`/`φ`/`κ` bounds, AC-CD-74 two-side split, Formulas A/AC-CD-16 `ws` vs `ws_base` floor, Header/Rules 1/4/8 Option B citations & normative read-at-tick rule, and `entities.yaml` `soul_shield`/`ward_payment`/`defence_block`/`ward_slots`/`combat_healing` + 14 Tuning Knobs)
+Findings:
+- [RECOMMENDED] Formulas A2 (`L558`), Tuning Knobs (`L1124`), AC-CD-54 (`L1259`) `[systems-designer/qa-lead]`: Document the 2026-11-30 Locked Ruling A4 Option B dual-table note for Hóa Thần (`block_unit[4]` baseline `6.883` vs. live `combat_engine.json` `×7.0 = 48.181`), mirroring `combat.md:664–670` and `AC-CB-08` so tests against live `combat_engine.json` do not misread R4.
+- [RECOMMENDED] Rule 9 (`L228–229`) vs. Formulas B (`L616`) & live `fight.gd:732` `[gameplay-programmer]`: Rule 9 `pieces` recharge writes `shield_recharge · S_w` per pulse, omitting Formulas B / AC-CD-28's `· (1 + we/100)` factor; align Rule 9 wording with Formulas B and track live `fight.gd:732` (which currently omits `we`) as a code-parity item.
+- [RECOMMENDED] Formulas E (`L739`, `L747`), AC-CD-37 (`L1227`) vs. live `fight.gd:1103` `[gameplay-programmer]`: GDD Formulas E, Edge Cases (`L1003`), and AC-CD-37 consistently allow non-curse `taken_pct = −100` to reach 0 heal (`max(0, 1 + taken_pct/100)`), whereas live `fight.gd:1103` floors `heal_taken` at `1.0 - curse_heal_taken_max` (`0.5`); track as a code-parity ticket (no GDD defect).
+- [RECOMMENDED] Acceptance Criteria (`AC-CD-85` `L1295`, `AC-CD-51` `L1253` / OQ 12 `L1315`) `[qa-lead]`: Add a dedicated AC clause for Option B ruling #2 (`tick_block` meeting each applier's merged Burn/Poison tick once per pulse, Edge Cases `L976–978`, Formulas A2 `L569–571`); carried OQ 12 realm soul-defence table for `AC-CD-51` remains tracked in Remaining Gaps (`L1298`).
+- [RECOMMENDED] Formulas E (`L739`, `L750`) `[systems-designer]`: Add explicit `max(0, 1 + health_regen_inc_pct/100)` floor to the inline formula on `L739` so it matches the variable table's `(or any; multiplier floored at 0)` note on `L750`.
+- [ADVISORY] Completeness `[game-designer]`: `Player Fantasy` section is absent (advisory at `standard` tier; `Overview` and `Game Feel` cover experiential intent).
+- [MINOR] Header (`L3`, `L6`, `L7`) `[creative-director]`: `Status` (`L3`) and `Last Verified` (`L6`) still cite `2026-11-10` and `L7` still says `Needs a /design-review re-review`; refresh during continuity sync upon approval.
+- [MINOR] Dependencies (`L1028–1029`) & Visual/Audio (`L1038`) `[gameplay-programmer]`: Dependencies still list `Spirit Beasts (#19)` and `NPC Builds (#24)` as `Designed` (both are now Approved), and Visual/Audio (`L1038`) retains a legacy `Lean mode` note.
+- [MINOR] Formulas A (`L407`) `[systems-designer]`: Historical 2026-11-07 consultation note still mentions pre-#44 `health 109.9` without an inline `(pre-#44)` tag (superseded explicitly at `L422`).
+Reviewed-Content-Hash: design/gdd/combat-defence.md 8fb09b31467c79b7162ac5806514d7cd89590f35
+Reviewed-Content-Hash: design/registry/entities.yaml d5a164177408eb6a239f121067b6ec6e3fa6e5de
+Reviewed-Content-Hash: .agents/skills/design-review/SKILL.md a97e820b576005d9fa1460cc568a4e26dd33da88
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/combat.md a389ae6a64c8e59dd7d43e8be003d0eea5216a0e
+Reviewed-Content-Hash: design/gdd/combat-damage-types.md 3ffa7155480537a532063a7fa86bdfdf0b841587
+Reviewed-Content-Hash: design/gdd/modifiers.md e536c5b1d11937a5679539d3e6a6a709e37b1f5b
+Reviewed-Content-Hash: design/gdd/effects.md 348e62674e30c98de76f88cbf4a53325a7b21229
+Reviewed-Content-Hash: design/gdd/thien-kiep.md f9a27ed1377f8af418f166fa2e95a60ce283d1c0
+Reviewed-Content-Hash: design/gdd/game-concept.md d39bc9929ec06ded8d07b85f41d0a1ec35de6c45
+Reviewed-Content-Hash: design/gdd/character-stats.md 5f203605a70adb47435f4c066d3f5107b128271a
+Reviewed-Content-Hash: design/gdd/cong-phap.md 09613cb4a7a51fb6f2200a0aaceef88cc35f2c65
+Reviewed-Content-Hash: design/gdd/dao.md b3e1b6d30f9d47b298289e20d405cbc434dc5418
+Reviewed-Content-Hash: design/gdd/item-database.md 553f1e9901d414cf3d5b4a05d173562d7c2c2f0a

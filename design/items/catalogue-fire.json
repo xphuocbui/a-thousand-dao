@@ -875,7 +875,7 @@
     "name": "Embers Feed the Hearth (Tàn Hỏa Dưỡng Lô)",
     "group": "Trigger",
     "tier": "minor",
-    "rule": "Each Burn tick you deal returns linh lực equal to 0.4 % of your maximum, at most 2 ticks a pulse.",
+    "rule": "Each pulse your Burn ticks, you regain 0.8 % of your maximum linh lực.",
     "reads": "Your Burn ticks landing, live",
     "payload": "Linh lực restored to you",
     "closes": "",

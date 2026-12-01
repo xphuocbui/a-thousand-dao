@@ -2,11 +2,12 @@
 
 > **Status**: Revised 2026-11-09 for the Combat economy revision (#44), part 3: element stacks (rule 9a, Formulas D), Burn and Poison become Fire's and Wood's debuffs, Frostbite and Shock retire, no tick or burn caps, overflow readable (decisions in `design/research/economy-revision-44-decisions.md`). Earlier: designed 2026-11-08; `/design-review` 2026-11-08 overnight (lean, passes 1–4): NEEDS REVISION; revised 2026-11-08 with the user's answers; daytime re-review 2026-11-08 (lean, three passes): NEEDS REVISION, see `reviews/effects-review-log.md`; revised the same day with the user's answers to all 24 items (more reads and actions; the qi-tick path; last acts resolve requesting side first and win only on overkill). Second re-review 2026-11-08b: NEEDS REVISION; its fixes and the user's answers applied the same day (`reviews/rereview-2026-11-08b/effects.md`)
 > **Author**: user + agents
-> **Last Updated**: 2026-11-13 (35 Effects from the named-item catalogue added to Starter Effects, approved as drafted by the user: Scaling 4, Trigger 12, Conversion 1, Rule change 5, Enablers 13; source `design/research/effects-from-items-draft.md`). Earlier: 2026-11-11 (W5 and B5: the ward and body layers' fifth layer is an Effect payload only, like L5; Combat Defence & Healing Formulas A0). Earlier: 2026-11-10 (re-review fixes: tick-cap text, Shock AC, stack lint horizon and rounding, cleansing ward owner, Spiritual Roots dependency). Earlier: 2026-11-09 (#44 part 3). Earlier: 2026-11-08 (second re-review 2026-11-08b applied; see `reviews/rereview-2026-11-08b/effects.md`)
+> **Last Updated**: 2026-12-01 (re-review fixes after 2026-12-01 NEEDS REVISION: Option B ruling #7 within-pulse grouping and mid-pulse cleanse, Option A identity tuple & 4 debuff exclusion guards, Scatter Gale stack cleanse, AC-EF-16/29/69/70, AC-EF-89–90, Formulas A/C/D, Dependencies & LLM GM parked sync). Earlier: 2026-11-25..12-01 (world-depth duel readings, no environment, no caps, Option B+A amendments; see Amended lines below). Earlier: 2026-11-13 (35 Effects from the named-item catalogue added to Starter Effects, approved as drafted by the user: Scaling 4, Trigger 12, Conversion 1, Rule change 5, Enablers 13; source `design/research/effects-from-items-draft.md`). Earlier: 2026-11-11 (W5 and B5: the ward and body layers' fifth layer is an Effect payload only, like L5; Combat Defence & Healing Formulas A0). Earlier: 2026-11-10 (re-review fixes: tick-cap text, Shock AC, stack lint horizon and rounding, cleansing ward owner, Spiritual Roots dependency). Earlier: 2026-11-09 (#44 part 3). Earlier: 2026-11-08 (second re-review 2026-11-08b applied; see `reviews/rereview-2026-11-08b/effects.md`)
 > **Last Verified**: 2026-11-10 (confirming re-review)
 > **Implements Pillar**: Your Dao, Your Name (1); Power Is Built, Not Given (3); Every Number Is Bounded and Visible (2)
 > **Amended 2026-11-25** (user rulings, world-depth pass: `design/world/depth/DECISIONS-2026-11-25.md` groups 1, 6, 8, 9 and 11; proposals `design/world/depth/builds/duel-readings.md` and `builds/engine-wishes.md`): **duel-reading vocabulary, no environment, no caps inside pieces.** Effects read the duel readings through fixed keys (`allies`, `alone`, `foe_moved`, `still`, `moving`, `displaced`, `planted`, `rooted`, `pinned`, `at_range`, `broken`, `wounded`; rule 17, Status Catalogue), never terrain, weather, place, time of day or season (rule 18), and a piece that would run away gets a close or a decay instead of a cap (rule 19). The Effects authored in `design/world/depth/builds/authored/` exist as unpriced proposals (Authored Effects). Group 11: R34's "home ground" hook now reads the side's own laid arrays; the `own_abode` and `vein` place bonuses are gone (Combat rules 12, 26).
 > **Amended 2026-11-26** (user, `design/world/depth/DECISIONS-2026-11-26.md`): **no spatial fight; one side against one side.** The reading keys are now `foe_pressed`, `since_act`, `composed`, `composed_time`, `pressing`, `broken`, `wounded`, `field_up` and `diagram_laid` (rule 17). Displace, Root, Pin, Spread and Lay a field Piece are removed from rule 6, the duel statuses (Displaced, Rooted, Pinned) and the Planted immunity are gone, and field Pieces become plain self-counter charges with their own timers (rule 8). `allies` and `alone` are postponed with fights of several fighters (Combat rule 25).
+> **Amended 2026-12-01** (user, Option B and Option A; `production/drafts/dot-one-tick-per-source-amendment.md` section 7, answers 1-11 accepted): **Burn and Poison tick once per applier and element a pulse** on that applier's summed live batches; ticks read the applier's values at the tick; identical grants may be stored as one batch where nothing can tell them apart (rule 9a); Embers Feed the Hearth is once a pulse, 0.8 %; new AC-EF-88–90. Needs a `/design-review` re-review.
 > **Scope**: Every build piece with a rule in it: conditions, scaling, triggers, conditional conversion, overflow, rule changes, keystones and enablers. An Effect usually grants Modifier System modifiers (`design/gdd/modifiers.md`) as its payload (user decision 2026-11-07). Plain numbers on a stat are Modifiers, not Effects; so is a plain conversion share (`convert_pct`, user decision 2026-11-08).
 > **Reference only**: Part 2 of `design/quick-specs/modifier-inventory.md` (361 effect candidates, mostly from the overnight run). This GDD is designed from scratch and adopts only what passes its rules.
 
@@ -261,8 +262,9 @@ different.
 8. **When an Effect applies.**
    - A **conditional** Effect's condition is read at the start of each instant, as Combat reads guards; its
      payload applies for that whole instant.
-   - A **scaling** Effect's count is read when its `reads` says (compile, instant start or live), and its cap
-     is part of its record.
+   - A **scaling** Effect's count is read when its `reads` says (compile, instant start or live), and its bound
+     (rule 19: a decay, a close, or a threshold its payoff spends; pre-2026-11-25 records retain their existing caps,
+     Open Question 12) is part of its record.
    - A **trigger** resolves right after the event that set it off, in Combat rule 9's order.
    - **Life effects** (outside fights) resolve when the Event Engine or the season tick reaches them.
    - A **held** Effect (build-run suggestion 9, 2026-11-11) banks its payload when its trigger fires and spends it
@@ -328,8 +330,20 @@ different.
     - **Two separate tracks.** A side may carry buff stacks, debuff stacks, both or neither. Chaos (Hỗn Độn) and Light
       (Quang) have no stacks; Void and Blood are archived (Spiritual Roots).
     - **Batches.** Each grant is a batch with its own timer: the source (an art record, an Effect, an item) says how
-      many stacks and for how long, or "for the fight". Batches never merge or refresh one another (an Effect may make its owner's batches grow or decay, rule 16), and **a batch lasts at least 2 pulses** (build-run
-      suggestion 4d, 2026-11-11). A side's count for an element is the sum of its live batches.
+      many stacks and for how long, or "for the fight". Batches never refresh one another and never merge across
+      differing grants; see **Identical grants** below (an Effect may make its owner's batches grow or decay, rule 16),
+      and **a batch lasts at least 2 pulses** (build-run suggestion 4d, 2026-11-11). A side's count for an element is
+      the sum of its live batches. Burn and Poison tick once a pulse per `(applier, element)` group, on the sum of that
+      applier's live batches of the element (Combat rule 7, Formulas F; Option B, user decision 2026-12-01); a batch's
+      timer, cleansing, marks and source tags stay its own. **Identical grants** (Option A, user decision 2026-12-01):
+      when a new grant with `n > 0` matches the side's newest (last) batch (also `n > 0`) in the same track (buff or
+      debuff) on every field except stack count — same element, source, expiry, length, stack power, and (for debuffs)
+      mark and source tags (rule 9b, e.g. `talisman`) — its stacks are added to that last batch instead of appending a
+      new one. This is storage only, done only where nothing in a fight can tell one batch of `n1 + n2` from two
+      adjacent batches of `n1` and `n2`: buffs merge whenever that identity matches, while a debuff batch stays apart
+      under four exclusion guards: (1) either batch has fractional stacks, (2) the target has a cleansing ward
+      (`cleanse_share > 0`), (3) either side (source or target) listens to `batch_ended`, or (4) either side guards the
+      element with Embers Never Die (`swap_buff`).
     - **Granted stacks never roll** (build-run suggestion 5, 2026-11-11): stacks an art or Effect grants directly
       always land, with no status chance; cleansing is the answer.
     - **No cap** on stacks (user decision). Global caps still hold: crit chance, the resistance cap, the evade cap.
@@ -338,12 +352,19 @@ different.
     - **Which element.** A stack belongs to its source's element tag (Kim, Mộc, Thủy, Hỏa, Thổ, Băng, Lôi, Phong, Ám),
       never to the damage type, so a converted hit builds the stacks of the art's element.
     - **Purity powers stacks:** every stack's effect is multiplied by `(1 + stack_purity_factor × P)` (0.002), P the
-      purity in that element of the **applier** for a debuff (read when the batch is applied) and of the **holder**
-      for a buff, uncapped (Ice's purity is Water's since 2026-11-19, and Darkness uses its own Convergence purity,
-      Spiritual Roots rule 10); enemies, beasts and tribulations use `stack_purity` 0 (an NPC cultivator uses its root)
-      unless their record sets one (Spiritual Roots rule 8a, Formulas H; review decision 2026-11-10).
-    - **Debuff ticks are the applier's damage.** Burn and Poison use the applier's values from when each batch was
-      applied (Combat Formulas F), so the applier's damage increases count.
+      purity in that element of the **applier** for a debuff (fixed at compile for the fight; a batch moved to another
+      side uses the mover's) and of the **holder** for a buff, uncapped (Ice's purity is Water's since 2026-11-19, and
+      Darkness uses its own Convergence purity, Spiritual Roots rule 10); enemies, beasts and tribulations use
+      `stack_purity` 0 (an NPC cultivator uses its root) unless their record sets one (Spiritual Roots rule 8a,
+      Formulas H; review decision 2026-11-10).
+    - **Debuff ticks are the applier's damage.** Burn and Poison deal one tick per `(applier, element)` group each
+      pulse, on the summed stacks of that applier's live batches, at the applier's values at that pulse; the stack
+      power is fixed for the fight (Combat Formulas F; user decision 2026-12-01, Option B), so the applier's damage
+      increases count. **Within-pulse order (ruling #7):** at the start of the pulse's element-tick step, groups are
+      formed from the side's current debuff list in order of each `(applier, element)` group's first batch; each
+      group's `Σ n` is read live when its turn comes, so a cleanse raised by an earlier group's tick reduces a later
+      group; any group at `0` stacks when its turn comes is skipped (no tick, no `tick_dealt` or `tick_taken` event, no
+      log row); batches added mid-step do not tick until the next pulse.
     - **Cleansing is the answer to a pile** (user decision). A **cleansing ward** removes a share of every debuff
       batch on its side each pulse (`cleanse_share`, Formulas D). A cleanse art or Effect removes a number of debuff
       stacks, oldest first; rare ones remove every debuff stack of one element.
@@ -358,7 +379,8 @@ different.
     - **A batch or mark remembers its source.** Every element-stack batch, status stack and mark keeps the tags of
       the art that laid it. A cleanse skips a batch or mark whose source carries `talisman` while its holder has an
       Effect that says so (world-depth `rainfast-ink`, `stars-on-the-foe`); without that Effect, talisman stacks
-      cleanse as usual.
+      cleanse as usual. Debuff batches with differing source tags never share storage under rule 9a's Identical grants
+      (`talisman` is carried on the batch mark).
     - **Companions carry tags.** A companion record carries `tags` (for example `crane`, `bird`), and its hit events
       carry them, so an Effect can filter "a hit by a crane or bird companion" (world-depth `a-crane-for-the-rider`,
       `birds-pay-court-to-the-phoenix`, `birds-bring-the-fire`).
@@ -439,8 +461,9 @@ different.
     uses rule 10, and every other close uses the closing-rule action.
 
 15. **NPCs and the LLM Game Master.** NPC Builds may use any Effect whose record marks it `npc: true`, under the
-    same rules. The LLM Game Master never creates an Effect and, while Effects are unpriced, never grants one;
-    it may grant modifiers only (Modifier System rule 16).
+    same rules. The LLM Game Master (#29, **parked 2026-11-15**: the game plays completely without an LLM; rule
+    retained as a dormant guard) never creates an Effect and, while Effects are unpriced, never grants one; it may
+    grant modifiers only (Modifier System rule 16).
 
 16. **Extended rules for named Effects** (Đạo shared rules R23–R37, 2026-11-11; decided by Claude on the user's
     instruction: "limitless scaling, avoid caps and limits"). Each is open to any Effect whose record uses it, at the
@@ -560,8 +583,8 @@ different.
 
 | Status | Damage type | Strength | Duration | Stacking | Cleanse tags | Tags | Rule |
 |---|---|---|---|---|---|---|---|
-| Burn (Thiêu Đốt) — **Fire's debuff** | Fire | c_tick 0.019 per stack | per batch, set by its source | Element stack batches (rule 9a): no cap, no merging | fire, cleanse | burn, over_time, fire | Burns each pulse and wears down body shields (Fire does not pass them). Was a single status with c_tick 0.35 where the stronger Burn won (#44) |
-| Poison (Trúng Độc) — **Wood's debuff** | Chaos | c_tick 0.019 per stack | per batch, set by its source | Element stack batches (rule 9a): no cap, no merging | poison, cleanse | poison, over_time, chaos | Passes every shield by default; only Chaos and all resistance cut it. Was 0.15 per stack to 5 (#44) |
+| Burn (Thiêu Đốt) — **Fire's debuff** | Fire | c_tick 0.019 per stack | per batch, set by its source | Element stack batches (rule 9a): no cap; identical grants may share storage; one tick per applier a pulse | fire, cleanse | burn, over_time, fire | Burns each pulse and wears down body shields (Fire does not pass them). Was a single status with c_tick 0.35 where the stronger Burn won (#44) |
+| Poison (Trúng Độc) — **Wood's debuff** | Chaos | c_tick 0.019 per stack | per batch, set by its source | Element stack batches (rule 9a): no cap; identical grants may share storage; one tick per applier a pulse | poison, cleanse | poison, over_time, chaos | Passes every shield by default; only Chaos and all resistance cut it. Was 0.15 per stack to 5 (#44) |
 | Bleed (Xuất Huyết) | Physical | 0.20 per stack | 4 | Stacks to 5; each stack keeps its own timer | bleed, cleanse | bleed, over_time, physical | Body shields soak it; block never does |
 | ~~Frostbite (Đống Thương)~~ | Cold | — | — | — | — | — | **Retired (#44):** Ice's debuff is the art-cost rise (rule 9a); Rime Lock reads Ice stacks |
 | ~~Shock (Lôi Chấn)~~ | Lightning | — | — | — | — | — | **Retired (#44):** Thunder's debuff is crit exposure (rule 9a) |
@@ -580,7 +603,7 @@ duration to read. They are bound instead by their standing cost (Formulas B) and
 | Sundered (Phá Giáp) | Resistance down, for the damage type of the applying hit's largest part after conversion (ties go to the first type in Combat Damage Types' order). When no hit applies it (a talisman, a side's laid or carried ground, a trigger; amended 2026-11-25, rule 18), the applying record names the type; an all-Soul hit cannot apply it (Slackened Soul is its Soul counterpart; re-review EF 5) | −150 points per stack (2026-11-10) | 4 | Stacks to 3 | curse, cleanse | sundered, curse | No shred cap or floor since 2026-11-10: below 0 points a part is amplified (Combat Defence & Healing rule 3) |
 | Exposed (Hiển Hình) | All resistance down | −100 points (2026-11-10) | 3 | Refresh | curse, light, cleanse | exposed, curse, light | Light's status: the target is laid bare |
 | Sealed Meridian (Phong Mạch) | Layer lock: one named layer, L2 to L5, counts as 1.0 | — | 2 | None | curse, seal, cleanse | sealed_meridian, curse | Cannot be reapplied to that target for 2 pulses after it ends |
-| Off Guard (Sơ Hở) | Guard open: the target's evade counts as 0 while it holds, with no draw (Combat Formulas I) | — | 1 (the record's N) | None (a recast refreshes the time) | curse, cleanse | off_guard, curse | New 2026-11-26 (user): the reading of "the foe cannot evade for N s", which replaced the removed Rooted (Combat rule 25). It takes a curse slot like any curse |
+| Off Guard (Sơ Hở) | Guard open: the target's evade counts as 0 while it holds, with no draw (Combat Formulas I) | — | 1 (the record's N) | Refresh | curse, cleanse | off_guard, curse | New 2026-11-26 (user): the reading of "the foe cannot evade for N s", which replaced the removed Rooted (Combat rule 25). It takes a curse slot like any curse |
 | Bound (Phược Thân) | Flight blocked: the target's escape fails while it holds, with no draw; its cost and cooldown stay paid (Combat rule 10) | — | 2 (the record's N) | None | curse, bind, cleanse | bound, curse | New 2026-11-26 (user: "cannot flee" stays without positions, Combat rule 25). Hooks, nets and binding arts. It does not touch evade |
 | Silence (Cấm Ngôn) | Tag block: arts with the named tag cannot fire, and modifiers needing it do not apply | — | 3 | None | curse, seal, cleanse | silence, curse | May not name `ward`, `basic` or `escape`; the same 2-pulse reapply lockout |
 | Stagnation (Trệ Khí) | Regeneration dampened: linh lực **and** health regeneration are divided by (1 + D / 100), D = 1 per stack (Modifier System rule 6a) | 1 % dampened per stack | 3 | Stacks with no cap; a new stack refreshes all | curse, cleanse | stagnation, curse | Pairs with drain and Force builds. 100 stacks halve regeneration, 200 leave a third; it never stops it (user decision 2026-11-10, replacing the full block that starved linh lực after #44) |
@@ -608,8 +631,8 @@ duration never goes below 1. An Effect may change a status's stacking, remove it
 or a cleanse lock (rule 16, R27); the 3 curse slots and this clamp still hold.
 
 **Duel statuses** (new, 2026-11-25; **removed 2026-11-26**, no spatial fight, Combat rule 25). Displaced, Rooted
-and Pinned, and the Planted immunity, are gone. An Effect that wants "evade counts as 0 for N s" uses an evade debuff,
-and one that wants a knock-back uses Move a timer (rule 6).
+and Pinned, and the Planted immunity, are gone. An Effect that wants "evade counts as 0 for N s" uses the Off Guard
+curse, and one that wants a knock-back uses Move a timer (rule 6).
 
 ### Starter Effects
 
@@ -645,9 +668,9 @@ and one that wants a knock-back uses Move a timer (rule 6).
 | Bare Rack (Không Giá) | Your basic attack and companion hits deal more for each empty art slot. | Slots, compile | L5 +5 each, scope [basic] or [companion] (`combat_effects.json:277` updates `[companion]` to `L5: 5` once `KIND_COMPANION` reads `layers_m()`, `spirit-beasts.md` Rule 9/11; `[basic]` adopted in #43) | Cap +20 | — | MM, Way | Martial basic attack, companion | Bare Rack, Still Hand, Idle Hands |
 | Gorged (Bão Lôi) | Your hits deal more for every 1 % of maximum health restored to you this fight. | Health restored this fight, live | L5 +1 per 1 % | Cap +30 | — | Way, Tech | Healer-fighter, lifesteal body, sword | Gorged |
 | Open Sky (Không Thiên) | Your wards are stronger for each extra item slot you leave empty. | Empty extra item slots, compile | `defense_pct` +5 per empty extra slot | None (no cap; the slot count already bounds it) | — | MM, Way | Ward, soul, artifact-free | Open Sky (re-read 2026-11-13, user decision: nothing binds thần thức since Item Database rule 11 changed, so it reads empty extra slots, which thần thức still feeds) |
-| Sword Chorus (Kiếm Hợp Minh) | Your sword artifact arts deal 6 % more for each other equipped artifact that gives you a sword art, with no cap. | Equipped artifacts carrying a sword art, at equip | damage_more on sword artifact arts, per other sword artifact | — | Your arts that are not sword arts deal 15 % less. | Named Item | blade; The Sword Hall (Kiếm Các), a new build | item Sword-Nest Flag (`catalogue-blade`), enabler |
+| Sword Chorus (Kiếm Hợp Minh) | Your sword artifact arts deal 6 % more for each other equipped artifact that gives you a sword art, with no cap. | Equipped artifacts carrying a sword art, compile | damage_more on sword artifact arts, per other sword artifact | — | Your arts that are not sword arts deal 15 % less. | Named Item | blade; The Sword Hall (Kiếm Các), a new build | item Sword-Nest Flag (`catalogue-blade`), enabler |
 | Planted Banner (Thụ Kỳ) | Your Earth parts deal 2 % more for every 4 Earth buff stacks you hold. | Your Earth buff stacks, live | More damage on Earth parts | — | — | Item | earth; The Field Lord and The Mountain That Pays | item Boundary Flag of the Field Lord (`catalogue-earth`), minor |
-| Wheel in the Flag (Ngũ Hành Tụ Kỳ) | Your arts deal 5 % more for each element whose buff stacks you hold, up to five elements. | Elements with at least one of your buff stacks, live | damage more, 5 % per element held | — | — | Named Item | general; The Wheel of Generation, The Overcomer, The Primor | item Five-Phase Flag (`catalogue-general`), minor |
+| Wheel in the Flag (Ngũ Hành Tụ Kỳ) | Your arts deal 5 % more for each element whose buff stacks you hold, up to five elements. | Elements with at least one of your buff stacks, live | damage more, 5 % per element held | — | — | Named Item | general; The Wheel of Generation, The Overcomer, The Primordial Sage | item Five-Phase Flag (`catalogue-general`), minor |
 | Sap Rises (Nhựa Thăng) | Each Wood buff stack you hold adds 1 % healing, up to 20 %. | Your Wood buff stacks, live | healing_pct, 1 per stack, at most 20 | — | — | Item, Way | wood; The Evergreen Wall | item Heartwood Bulwark (`catalogue-wood`), minor |
 
 **Trigger**
@@ -666,15 +689,15 @@ and one that wants a knock-back uses Move a timer (rule 6).
 | Stone Answers (Thạch Ứng) | When your body shield or a ward stops damage, you strike back with a free Physical hit worth 25 % of the damage stopped, at most 6 % of your maximum health per pulse. | Damage stopped by your shields and wards, live | A free Physical hit (Return channel), capped per pulse | — | None (a trigger; the cap per pulse is its limit) | Named Item | body; Mirror Hide and Debt of Stone builds | item Ring of the Answering Stone (`catalogue-body`), trigger |
 | Debt of Stone (Thạch Trái) | When an art of yours is paid in health, you gain 1 Earth buff stack for 15 s for each 2 % of maximum health paid. | Health paid by your arts, live (exempt: *Phù Bảo* cross-realm `hp_blood` ignition payment, `talismans.md` F5) | Earth buff stacks on you | — | — | Item | earth; The Deep Vein health-payer | item Necklace of Stone Debt (`catalogue-earth`), minor |
 | Phoenix Mend (Phượng Dũ) | When you restore health with an art, the enemy gains 1 Burn stack for each 1 % of your maximum health restored, at most 6 a pulse, at your Burn's values. | Health restored by your arts, live | Fire debuff stacks on the enemy | — | — | Item, Way, Tech | fire; The Phoenix Feather | item Phoenix Plume Armour (`catalogue-fire`), minor |
-| Embers Feed the Hearth (Tàn Hỏa Dưỡng Lô) | Each Burn tick you deal returns linh lực equal to 0.4 % of your maximum, at most 2 ticks a pulse. | Your Burn ticks landing, live | Linh lực restored to you | — | — | Item, Way, Tech | fire; Burn builds that want their ticks to pay back | item Ring of the Fed Hearth (`catalogue-fire`), minor |
-| Bought Fate (Mãi Mệnh) | Once a fight, a roll that goes against you (a crit you take, an evade that fails, an escape that fails) goes your way instead. | Rolls against you, instant | One roll flipped in your favour | — | Each flip burns spirit stones worth 5 % of the spirit stones you carry; with none carried it does nothing. | Named Item | general; Any build that dies to one bad roll | item Heaven-Purchasing Coin (`catalogue-general`), enabler |
+| Embers Feed the Hearth (Tàn Hỏa Dưỡng Lô) | Each pulse your Burn ticks, you regain 0.8 % of your maximum linh lực (user decision 2026-12-01: was 0.4 % a tick, at most 2 a pulse; one Burn tick a pulse since Option B). | Your Burn tick dealt (event) | Linh lực restored to you | 1 per pulse | — | Item, Way, Tech | fire; Burn builds that want their ticks to pay back | item Ring of the Fed Hearth (`catalogue-fire`), minor |
+| Bought Fate (Mãi Mệnh) | Once a fight, a roll that goes against you (a crit you take, an evade that fails, an escape that fails) goes your way instead. | Rolls against you (event) | One roll flipped in your favour | — | Each flip burns spirit stones worth 5 % of the spirit stones you carry; with none carried it does nothing. | Named Item | general; Any build that dies to one bad roll | item Heaven-Purchasing Coin (`catalogue-general`), enabler |
 | Toll Taker (Thu Thuế Giả) | When the enemy pays art cost that your Ice stacks added, you restore linh lực equal to 10 % of that extra cost. | The extra art cost your Ice stacks add to the enemy's arts, live | Linh lực restored to you | — | — | Item, Way, Tech | ice; The Frozen Treasury | item Black Ledger Mirror (`catalogue-ice`), minor |
 | Lightning Drinker (Ẩm Lôi) | When a Lightning part hits you, 20 % of the damage it deals after resistance returns as linh lực. | Lightning damage you take, live | Linh lực restored | — | — | Item, Way | thunder; The Tribulation Rider | item Tribulation Rod (`catalogue-thunder`), minor |
 | Backflow (Hồi Lưu Triều) | When you restore health with an art, you regain linh lực equal to 20 % of the health restored, at most 3 % of your maximum linh lực a pulse. | Health restored by your arts, live | Linh lực restored | — | — | Item, Way, Tech | water; The Overflowing Cup and Tide builds | item Ring of the Returning Tide (`catalogue-water`), minor |
 | Owed Water (Thiếu Thủy) | When your linh lực falls to 20 % of maximum or below, you regain 15 % of your maximum linh lực over the next 5 s. Once every 20 s. | Linh lực pool, live | Linh lực restored over time | — | — | Item, Way, Tech | water; Builds that run dry before the foe | item Owed Water Pendant (`catalogue-water`), minor |
-| Wind at Your Back (Thuận Phong) | When you evade, you gain 1 Wind buff stack for 4 s, at most 2 a pulse. | Your evades, instant | Wind buff stacks on you | — | — | Item, Way, Tech | wind; The Gale Dancer and The Untouchable | item Four-Winds Banner (`catalogue-wind`), minor |
-| Scatter Gale (Tán Phong) | When you evade, you cleanse your own debuff stacks, at most 2 batches every 6 s. | Your evades, instant | Cleanse of your own debuff stacks, 2 batches per 6 s | — | — | Item, Way, Tech | wind; The Evade Dancer | item Scatter-Gale Pendant (`catalogue-wind`), minor |
-| Gripping Root (Triền Căn) | When your Physical Wood hit lands, the target's art with the least time left is delayed by 0.5 s, once per 2 s. | Your Physical Wood hits landing, instant | The target's soonest art is delayed 0.5 s | — | — | Item, Way | wood; The Strangler Fig | item Thousand Roots Banner (`catalogue-wood`), minor |
+| Wind at Your Back (Thuận Phong) | When you evade, you gain 1 Wind buff stack for 4 s, at most 2 a pulse. | Evade (event) | Wind buff stacks on you | 2 per pulse | — | Item, Way, Tech | wind; The Gale Dancer and The Untouchable | item Four-Winds Banner (`catalogue-wind`), minor |
+| Scatter Gale (Tán Phong) | When you evade, you cleanse your own debuff stacks, at most 2 stacks every 6 s. | Evade (event) | Cleanse of your own debuff stacks, oldest first, up to 2 stacks (rule 6) | Once per 6 s | — | Item, Way, Tech | wind; The Evade Dancer | item Scatter-Gale Pendant (`catalogue-wind`), minor |
+| Gripping Root (Triền Căn) | When your Physical Wood hit lands, the target's art with the least time left is delayed by 0.5 s, once per 2 s. | Your Physical Wood hit landing (event) | The target's soonest art is delayed 0.5 s | Once per 2 s | — | Item, Way | wood; The Strangler Fig | item Thousand Roots Banner (`catalogue-wood`), minor |
 
 **Conversion and overflow**
 
@@ -684,7 +707,7 @@ and one that wants a knock-back uses Move a timer (rule 6).
 | Spillover (Dật Độc) | Overflow | Your ticks also burn the target's linh lực, 25 % of the damage each deals after resistance. | A tick dealt (event) | Burn linh lực, with no second resistance step (re-review EF 3) | None (no burn cap since #44) | Way, Tech, Item | Poison, status, anti-ward | Spillover (#44: was the tick cap's clipped amount) |
 | Still Water (Tĩnh Thủy) | Overflow | Linh lực lost to a full pool restores health at half that amount. | Overflow (event) | Restore health (healing) | — (no heal cap or decay since #44) | MM, Way | Ward caster, healer, cheap arts | Still Water |
 | Overheat (Quá Nhiệt) | Overflow | Art speed that `cooldown_min` clips on an art becomes extra damage for that art, point for point. | Art speed (compile), the art's cooldown | L5 on that art | Cap +30 | Way, MM | Tempo, quick arts, crit | Overheat |
-| Brimming Cup (Mãn Bôi) | conversion | Linh lực lost to a full pool fills your Cup: you gain 1 Water buff stack for 8 s for every 5 % of maximum linh lực lost, at most 2 stacks a pulse. | Linh lực lost to a full pool, live | Water buff stacks | — | Item, Way, Tech | water; The Overflowing Cup | item Underground Spring Censer (`catalogue-water`), minor |
+| Brimming Cup (Mãn Bôi) | Conversion | Linh lực lost to a full pool fills your Cup: you gain 1 Water buff stack for 8 s for every 5 % of maximum linh lực lost, at most 2 stacks a pulse. | Overflow (event) | Water buff stacks | 2 stacks per pulse | Item, Way, Tech | water; The Overflowing Cup | item Underground Spring Censer (`catalogue-water`), minor |
 
 Plain scoped conversions are `convert_pct` modifiers, not Effects (user decision 2026-11-08b, re-review EF-01,
 DT-07, MD-09). Flame-Tempered Edge (40 % Physical → Fire, [sword]), Thunder Palm (50 % Force → Lightning, [palm])
@@ -705,8 +728,8 @@ Stacked conversion into Chaos is watched in the balance pass; Chaos passes body 
 | Lingering Afterimage (Dư Ảnh Bất Tán) | Your Blade counters (Afterimages, Coils) do not decay. **Closes:** Your basic attack deals 30 % less. | Counter decay per pulse, live | Blade counters keep their count until spent | — | Named Item | blade; The Sword Hall and the Afterimage Sword Canon | item Ring of Unbroken Edges (`catalogue-blade`), enabler |
 | First Stand (Tiên Lập) | At the start of a fight, your body shield is already raised to 30 % of your maximum health. **Closes:** None (once, at the start; it does not refill) | Fight start, your maximum health | Body shield set to 30 % of health at t = 0 | — | Named Item | body; Mountain-Splitting Axe and Bulwark builds | item Pendant of the First Stand (`catalogue-body`), trigger |
 | Unmoved Stance (Bất Động Thế) | The art-speed and basic-speed penalties of your stances do not apply to you. **Closes:** Your evade is 0 while a stance is on. | Your stance states, live | Stance speed penalties removed | — | Named Item | earth; The Mountain That Pays | item Unmoving Gate Shield (`catalogue-earth`), enabler |
-| Embers Never Die (Tàn Hỏa Bất Diệt) | Your Burn on a target cannot be cleansed. A cleanse that would remove it removes the same number of your own Fire buff stacks instead. **Closes:** Your own wards cannot cleanse you. | Cleanses on the target, instant | Cleanse immunity for your Burn | — | Named Item | fire; Burn builds against cleansing foes (Clear Heart Wa | item Undying Ember Lantern (`catalogue-fire`), enabler |
-| Moss Ledger (Đài Sổ) | Poison stacks you lay cannot be cleansed for their first 4 s. | Your Wood debuff stacks, at the moment they are laid | A 4 s cleanse-immunity window on each Poison batch you lay | — | Item, Way | wood; The Wood poisoner's light armour | item Moss-Ledger Robe (`catalogue-wood`), minor |
+| Embers Never Die (Tàn Hỏa Bất Diệt) | Your Burn on a target cannot be cleansed. A cleanse that would remove it removes the same number of your own Fire buff stacks instead. **Closes:** Your own wards cannot cleanse you. | Cleanses on the target (event) | Cleanse immunity for your Burn | — | Named Item | fire; Burn builds against cleansing foes (Clear Heart Ward, cleansing curses) | item Undying Ember Lantern (`catalogue-fire`), enabler |
+| Moss Ledger (Đài Sổ) | Poison stacks you lay cannot be cleansed for their first 4 s. | Poison batch applied (event) | A 4 s cleanse-immunity window on each Poison batch you lay | — | Item, Way | wood; The Wood poisoner's light armour | item Moss-Ledger Robe (`catalogue-wood`), minor |
 
 **Keystones**
 
@@ -731,18 +754,18 @@ Stacked conversion into Chaos is watched in the balance pass; Chaos passes body 
 | Grave-Silk Shroud (Liệm Thi Y) | Corpse Rot is on the enemy from t = 0 without taking a slot. | — | Apply the standing status | Corpse Rot's standing cost applies | 15 % of maximum linh lực reserved for the fight | Named Item | Poison, dark path, ward caster | Grave-Silk Shroud |
 | Seal of Full Payment (Túc Phó Ấn) (`npc: false`) | Your arts and wards are paid in carried spirit stones. | Carried stones, compile (before the fight) | Pay costs in stones; stones spent are reported | Stones carried. Stones never pay a standing status's upkeep: linh lực still pays it (re-review EF 18) | Linh lực pays for nothing except standing upkeep; a winner who knocks you out takes 10 % of your carried stones (reported) | Named Item | Wealth or Kỹ, ward, talisman | Seal of Full Payment |
 | Shield Pays the Blood (Thuẫn Thế Huyết) | Health that your arts would cost is paid from your body shield first, point for point; once the shield is gone, health pays again. | Your arts' health costs and your body shield, live (exempt: *Phù Bảo* cross-realm `hp_blood` ignition payment, `talismans.md` F5) | Health costs paid by body shield | — | Your healing is 20 % weaker. | Named Item | body; Marrow Tithe builds | item Vajra-Hide Armour (`catalogue-body`), enabler |
-| Fan the Pyre (Phiến Hỏa Liệu Nguyên) | Each Fire hit you land refreshes the duration of every Burn batch you have on the target. | Your Fire hits landing, instant | Burn batches on the target restart their timers | — | Your direct Fire hits deal 8 % less (softened from 15 %, user decision 2026-11-13). | Named Item | fire; The Bonfire's keystone piece | item Ashen Phoenix Fan (`catalogue-fire`), enabler |
-| Unmaking Glass (Hủy Nguyên Kính) | Each hit you land strips 1 buff stack from the target, from its largest pile, at most once a pulse. Each stack stripped counts as a status you landed, so it feeds your Fray and every read of the foe's distinct statuses. | Your hits landing, instant; the target's buff stacks | Removes 1 foe buff stack a pulse; counts as a status application | — | Your own buff stacks last 25 % shorter. | Named Item | force-chaos; The Unmaker | item Mirror of Primordial Chaos (`catalogue-force-chaos`), enabler |
-| Deep Freeze (Thâm Đống) | Each time your Ice stacks on a target cross a multiple of 10, that target's art with the least time left is delayed by 1 s, once every 2 pulses. | Your Ice stacks on the target crossing a multiple of 10, instant | A 1 s delay on the target's art with the least time left | — | Your arts cost 10 % more linh lực. | Named Item | ice; The Frost Lock's keystone piece | item Deep Freeze Ring (`catalogue-ice`), enabler |
-| Edge Returns the Breath (Phong Hồi Khí) | Each crit with a Physical hit restores 0.8 % of your maximum linh lực. | Your Physical crits, instant | linh_luc_on_crit_pct 0.8 | — | Your non-Physical hits cannot crit. | Item, Way | metal; The Thousand Cuts | item Ring of the Returning Edge (`catalogue-metal`), enabler |
+| Fan the Pyre (Phiến Hỏa Liệu Nguyên) | Each Fire hit you land refreshes the duration of every Burn batch you have on the target. | Your Fire hits landing (event) | Burn batches on the target restart their timers | — | Your direct Fire hits deal 8 % less (softened from 15 %, user decision 2026-11-13). | Named Item | fire; The Bonfire's keystone piece | item Ashen Phoenix Fan (`catalogue-fire`), enabler |
+| Unmaking Glass (Hủy Nguyên Kính) | Each hit you land strips 1 buff stack from the target, from its largest pile, at most once a pulse. Each stack stripped counts as a status you landed, so it feeds your Fray and every read of the foe's distinct statuses. | Your hits landing (event); the target's buff stacks, live | Removes 1 foe buff stack a pulse; counts as a status application | 1 per pulse | Your own buff stacks last 25 % shorter. | Named Item | force-chaos; The Unmaker | item Mirror of Primordial Chaos (`catalogue-force-chaos`), enabler |
+| Deep Freeze (Thâm Đống) | Each time your Ice stacks on a target cross a multiple of 10, that target's art with the least time left is delayed by 1 s, once every 2 pulses. | Your Ice stacks on the target crossing a multiple of 10 (event) | A 1 s delay on the target's art with the least time left | Once per 2 pulses | Your arts cost 10 % more linh lực. | Named Item | ice; The Frost Lock's keystone piece | item Deep Freeze Ring (`catalogue-ice`), enabler |
+| Edge Returns the Breath (Phong Hồi Khí) | Each crit with a Physical hit restores 0.8 % of your maximum linh lực. | Your Physical crits (event) | linh_luc_on_crit_pct 0.8 | — | Your non-Physical hits cannot crit. | Item, Way | metal; The Thousand Cuts | item Ring of the Returning Edge (`catalogue-metal`), enabler |
 | Whetstone Vow (Ma Thạch Thệ) | Art costs you pay in health are halved. | Art costs paid in health, live (exempt: *Phù Bảo* cross-realm `hp_blood` ignition payment, `talismans.md` F5) | Health costs halved | — | You can never heal above 80 % of your maximum health. | Named Item | metal; Blood on the Whetstone | item Blood-Seasoned Whetstone (`catalogue-metal`), enabler |
-| Armoury Count (Binh Khí Kê) | Your hits deal 4 % more for each equipped weapon-base artifact you carry. | Equipped artifacts on weapon bases, live | damage_more 4 per weapon-base artifact | — | Your wards are 15 % weaker. | Named Item | metal; Armoury Mind | item Armoury Banner (`catalogue-metal`), enabler |
-| Plucked Time (Huyền Trì) | When one of your song arts lands a soul hit, the enemy's next ready art is delayed by 0.4 s, at most once a second. | Your song arts landing soul hits, instant | Delay of the enemy's next ready art | — | Your arts that are neither soul nor song deal 15 % less. | Named Item | soul-song-seal; The Zither Player's keystone | item Thousand-String Zither (`catalogue-soul-song-seal`), enabler |
-| Lamp-Lit Reading (Đăng Chiếu) | Each different status of yours on the target lowers its soul resistance by 3 points, to at most 5 statuses. | Your different statuses on the target, live | Soul resistance reduction on the target | — | Your own soul resistance is 15 points lower. | Named Item | soul-song-seal; Soul builds against high soul resistance (their st | item Ninth Vigil Heart-Lamp (`catalogue-soul-song-seal`), enabler |
+| Armoury Count (Binh Khí Kê) | Your hits deal 4 % more for each equipped weapon-base artifact you carry. | Equipped artifacts on weapon bases, compile | damage_more 4 per weapon-base artifact | — | Your wards are 15 % weaker. | Named Item | metal; Armoury Mind | item Armoury Banner (`catalogue-metal`), enabler |
+| Plucked Time (Huyền Trì) | When one of your song arts lands a soul hit, the enemy's next ready art is delayed by 0.4 s, at most once a second. | Your song arts landing soul hits (event) | Delay of the enemy's next ready art | Once per second | Your arts that are neither soul nor song deal 15 % less. | Named Item | soul-song-seal; The Zither Player's keystone | item Thousand-String Zither (`catalogue-soul-song-seal`), enabler |
+| Lamp-Lit Reading (Đăng Chiếu) | Each different status of yours on the target lowers its soul resistance by 3 points, to at most 5 statuses. | Your different statuses on the target, live | Soul resistance reduction on the target | Cap 5 statuses | Your own soul resistance is 15 points lower. | Named Item | soul-song-seal; Soul builds against high soul resistance (their stated weakness) | item Ninth Vigil Heart-Lamp (`catalogue-soul-song-seal`), enabler |
 | Verdict Stands (Phán Quyết Bất Diệt) | Your Thunder debuff stacks on a Slowed target cannot expire. | Slowed Time on the target, live | Thunder stacks on a Slowed foe never expire | — | Thunder stacks you lay on a foe that is not Slowed last 25 % shorter. | Named Item | thunder; The Thunderclap | item Seal of the Ninth Tribulation (`catalogue-thunder`), enabler |
 | Drumbeat (Cổ Tiết) | Every fourth art you fire in a fight is a guaranteed crit, and each such crit gives you 1 Thunder buff stack. | Arts fired this fight, live | Guaranteed crit; Thunder buff stack | — | Your other arts have 8 less crit chance. | Named Item | thunder; The Thunder Drum | item Heartbeat of Heaven Drum (`catalogue-thunder`), enabler |
-| Sea Already Deep (Hải Dĩ Thâm) | You begin every fight with 8 Water buff stacks that last the whole fight. | Fight start, instant | Water buff stacks for the fight | — | Your arts cost 10 % more linh lực. | Named Item | water; The Deep Sea and The Moon in the Well | item Mirror of the Drowned Moon (`catalogue-water`), enabler |
-| Phantom Dodge (Ảnh Tị) | Each basic attack of yours that lands counts as an evade for your arts' counters and held payloads, at most twice a pulse. | Your basic attacks landing, instant | An evade event for your counters, Breath and Echoes | — | You evade 10 pp less. | Named Item | wind; The Gale Dancer's keystone piece | item Nine-Gale Heron Fan (`catalogue-wind`), enabler |
+| Sea Already Deep (Hải Dĩ Thâm) | You begin every fight with 8 Water buff stacks that last the whole fight. | Fight start (event) | Water buff stacks for the fight | — | Your arts cost 10 % more linh lực. | Named Item | water; The Deep Sea and The Moon in the Well | item Mirror of the Drowned Moon (`catalogue-water`), enabler |
+| Phantom Dodge (Ảnh Tị) | Each basic attack of yours that lands counts as an evade for your arts' counters and held payloads, at most twice a pulse. | Your basic attacks landing (event) | An evade event for your counters, Breath and Echoes | 2 per pulse | You evade 10 pp less. | Named Item | wind; The Gale Dancer's keystone piece | item Nine-Gale Heron Fan (`catalogue-wind`), enabler |
 
 **Life, cultivation and crafting** (live capabilities re-expressed)
 
@@ -931,15 +954,15 @@ The catalogue pass lints them against this GDD and moves the accepted ones into 
 
 The counted_chance formula is defined as:
 
-`meter ← meter + p` at each point where the chance would be rolled ; if `meter ≥ 1`: the event happens and `meter ← meter − 1` ; `meter_0 = counted_start / 1000`
+`meter ← meter + p` at each point where the chance would be rolled ; if `meter ≥ 1`: the event happens and `meter ← meter − 1` ; `meter_0 = counted_start / 1000` (except rule 12's persistent-meter exception `playing-past-the-break`, whose meter carries across fights as life state and whose `p` reads khí vận)
 
 **Variables:**
 
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
-| p | float, held as per-mille int | 0–1 | the chance's own formula (Combat Formulas C, I; Formulas F), after its caps | The chance that would have been rolled, rounded to the nearest thousandth, half up (0.2875 → 288; re-review EF 10). Fortune does not shift it |
+| p | float, held as per-mille int | 0–1 | the chance's own formula (Combat Formulas C, I; Formulas F), after its caps | The chance that would have been rolled, rounded to the nearest thousandth, half up (0.2875 → 288; re-review EF 10). Fortune does not shift it (except `playing-past-the-break`, whose `p` reads khí vận per rule 12) |
 | meter | float, held as per-mille int | 0 to < 2 | calculated, per side, per counted chance | Visible in the Breakdown and the HUD |
-| counted_start | int | 0–999 per mille | keystone record | Where the meter starts each fight (default 0) |
+| counted_start | int | 0–999 per mille | keystone record | Where the meter starts each fight (default 0; unused by rule 12's `playing-past-the-break`, which persists its meter across fights) |
 
 **Output Range:** over n opportunities, the event happens `floor(counted_start / 1000 + Σ p)` times: the long-run rate
 equals the chance to within 0.0005 (the rounding of p), with no variance. No seeded draw is taken. The meter and p are held as whole thousandths
@@ -970,18 +993,21 @@ The standing_status formula is defined as:
 
 The down_step order is defined as:
 
-`sides in order, the requesting side first (Combat rule 10); for each side with health ≤ 0 after the instant: (1) refusals in slot order, first unspent one sets health ← 1 and is Spent ; (2) if still ≤ 0: last acts resolve once, in slot order ; (3) a follow-up defeat check judges (1)–(2)'s damage; the side that made the last act cannot refuse again, and a side newly put Down runs (1)–(2) ; (4) wounds that run on are written to the result`
+`sides in order, the requesting side first (Combat rule 10); for each side with health ≤ 0 after the instant: (1) refusals in slot order while refusal_budget > 0: first unspent usable one sets health ← 1 (or its named share, e.g. Nirvana's 30 %), decrements refusal_budget, and is Spent ; (2) if still ≤ 0: if an unspent last_act_window applies, it opens once per fight (replacing other last acts and the Down event; the side stays untargetable and inactive while only its named free hits fire; a foe falling within the window makes the fight a draw, else the side is Down when the window ends); otherwise last acts resolve once, in slot order ; (3) a follow-up defeat check judges (1)–(2)'s damage; the side that made the last act cannot refuse again, and a side newly put Down runs (1)–(2) ; (4) wounds that run on are written to the result`
 
 **Variables:**
 
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
-| refusal | Effect | once per fight | Effect record | "Refuses Down"; health is set to exactly 1 |
+| refusal | Effect | once per fight | Effect record | "Refuses Down"; health is set to 1 (or the record's named health share) |
+| refusal_budget | int | 1 (default) or 2 ("twice" capstone); hard ceiling 2 | Rule 11 (R5) | Total refusals a side may use in one fight across all its sources combined; once spent, no other refusal fires |
 | last act | Effect | once per fight | Effect record | Resolves at Down; its damage is ordinary damage |
+| last_act_window | Effect | once per fight | Rule 11 (2026-11-26) | Extended last-act window in seconds; replaces other last acts and the Down event; never extends, no refusal during the window, foe Down within the window ends the fight in a draw |
 | follow-up check | step | — | Combat rule 10 | Uses Combat's overkill and draw rules. A Down side keeps its overkill. A last act's damage is added to its target's `damage_in_instant` (Combat Formulas C) whether or not that target is already Down, so a last act wins only if the enemy's overkill share ends larger than its own, and shares within `overkill_epsilon` are a draw (user decisions 2026-11-08 and 2026-11-08b, EF-05) |
 
-**Output Range:** at most one refusal per side per Down, each refusal Effect once per fight, and one round of
-last acts per Down, so the step always ends.
+**Output Range:** at most one refusal per side per Down, capped by `refusal_budget` (1 per fight by default; 2 only with
+a "twice" capstone), each refusal Effect once per fight, and one round of last acts (or one non-extending
+`last_act_window`) per Down, so the step always ends.
 
 **Example:** side A is at −12 after an instant. Its Unyielding Breath refuses Down, so A is at 1 and the keystone
 is Spent. Next instant A falls to −3. No refusal is left, so A's Parting Curse (a last act) applies its curse to B,
@@ -991,11 +1017,12 @@ and A is Down.
 
 The element stack formulas are defined as:
 
-`count(side, element, kind) = Σ live batches` ; buff and debuff effects are `per_stack · count` (rule 9a's table) ; a cleansing ward removes `cleanse_share · stacks` from every debuff batch on its side each pulse ; an art that grants stacks lints at `c_art ≤ lint · (1 − charge)`, where `charge = Σ w_kind · stacks · seconds` per firing, buff and debuff charges simply add (the two-sided discount was removed 2026-11-10: re-measured at 1.00); an art whose `charge` **exceeds 0.6 fails the lint** and is not clipped, so one firing grants at most 40 debuff or 60 buff stack-seconds (build-run suggestion 4c, 2026-11-11). A batch "for the fight" is charged as **60 s** (the fatigue start); the lint compares the capped coefficient **rounded down to 0.01**; a batch below **0.05** stacks is removed (user decisions 2026-11-10, re-review)
+`count(side, element, kind) = Σ live batches`; Burn and Poison tick on `Σ n` of one applier's live batches (Combat Formulas F) ; linear buff and debuff effects are `per_stack · count · (1 + stack_purity_factor · P)` (rule 9a's table, with `stack_effect_pct` also multiplying stack power), while dampened effects (Earth buff Physical dampening, Darkness debuff healing dampening) apply as the divisor `÷ (1 + D / 100)` where `D = per_stack · count · (1 + stack_purity_factor · P)` (strictly positive in `(0, 1]`, never inverting) ; a cleansing ward removes `cleanse_share · stacks` from every debuff batch on its side each pulse ; an art that grants stacks lints at `c_art ≤ lint · (1 − charge)`, where `charge = Σ w_kind · stacks · seconds` per firing, buff and debuff charges simply add (the two-sided discount was removed 2026-11-10: re-measured at 1.00); an art whose `charge` **exceeds 0.6 fails the lint** and is not clipped, so one firing grants at most 40 debuff or 60 buff stack-seconds (build-run suggestion 4c, 2026-11-11). A batch "for the fight" is charged as **60 s** (the fatigue start); the lint compares the capped coefficient **rounded down to 0.01**; a batch below **0.05** stacks is removed (user decisions 2026-11-10, re-review)
 
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
 | per_stack | float | rule 9a | data file (`element_stacks`) | One stack's effect |
+| stack_purity_factor, P | float | 0.002; ≥ 0 (uncapped) | Spiritual Roots rule 8a, Formulas H | Purity multiplier `(1 + stack_purity_factor · P)` on stack power (holder's P for buffs, applier's compile-fixed P for debuffs) |
 | cleanse_share | float | 0.25 (0.25–0.5) | ward record | Share of each debuff batch a cleansing ward removes per pulse |
 | w_kind | float | buff 0.010, debuff 0.015 per stack-second, the same for every element (user decision 2026-11-10: equal-value stacks) | data file | What one stack held for one second is worth, as a share of the art's damage. The per-stack numbers of rule 9a were fitted so every element meets these (`tools/design/combat_sim/equalfit.py`) |
 | lint | float | Combat Formulas C | Combat | The art's damage limit before the charge |
@@ -1010,9 +1037,11 @@ are worth more per stack-second because they can be cleansed. A kit granting bot
 (re-measured after equalising: factor 1.00 on average, `twosidefit.py`), so the charges add with no discount.
 
 **Slowed Time** (Đạo shared rule R1, 2026-11-11): a slowed timer's remaining time is stretched by
-`× (1 + slowed_time_pct × stacks × (1 − timer_resist_pct / 100))`, stacks capped at 5. Example: 5 stacks, no
-resistance, a 4 s cooldown becomes 4 × 1.30 = **5.2 s**. A delay (rule 6) moves `d × 0.5^k × (1 − timer_resist_pct / 100)`
-seconds, k the number of earlier delays on the same target inside `delay_falloff_window`.
+`× (1 + slowed_time_pct × stacks × max(0, 1 − timer_resist_pct / 100))`, stacks capped at 5 (the `max(0, …)` floor
+prevents `timer_resist_pct > 100` from inverting a slow into haste; `stop_clock` uses the same floor). Example: 5
+stacks, no resistance, a 4 s cooldown becomes 4 × 1.30 = **5.2 s**. A delay (rule 6) moves
+`d × 0.5^k × max(0, 1 − timer_resist_pct / 100)` seconds, k the number of earlier delays on the same target inside
+`delay_falloff_window` (never negative).
 
 **Example:** a Fire art (cost 0.075, cooldown 4 s, lint 3.55) granting 1 buff stack for 10 s and 2 Burn stacks for
 6 s per hit: charge = 0.010 × 10 + 0.015 × 12 = **0.28**, so c_art ≤ 3.55 × 0.72 = **2.55**. A cleansing ward
@@ -1060,7 +1089,9 @@ at 0.25 takes a batch of 8 Burn stacks to 6, then 4.5, then 3.4.
 - **If an Effect reports a life cost the character cannot pay** (more years than remain, more stones than held):
   the caller applies what it can and reports the shortfall; it never makes the fight's result untrue.
 - **If two refusals are ready on one side**: only the first in slot order takes effect at that Down; the other
-  stays unspent and may save the side at a later Down in the same fight (Formulas C).
+  stays unspent and may save the side at a later Down in the same fight **only while refusal budget remains** (1 per
+  fight by default; 2 only with a "twice" capstone, rule 11, Formulas C, AC-EF-75). Once the refusal budget is spent,
+  no other refusal fires.
 - **If both sides refuse Down in the same instant**: both are at 1 health and the fight goes on.
 - **If a last act's damage downs the other side**: the follow-up check uses Combat's overkill and draw rules, and
   each side keeps its overkill: the last act wins only if the enemy's overkill share is larger.
@@ -1076,6 +1107,10 @@ at 0.25 takes a batch of 8 Burn stacks to 6, then 4.5, then 3.4.
 - **If a cleansing ward and new stacks land in one pulse**: stacks applied between pulses first count at the next
   pulse (Combat rule 10), so the ward removes its share from the batches present at the pulse, before new ones.
 - **If Ice stacks would raise art cost past `curse_cost_raise_max`**: they do; that cap binds curses only (rule 9a).
+- **If an earlier Burn or Poison group's tick cleanses stacks or adds new batches mid-pulse** (rule 9a, Option B ruling
+  #7): `(applier, element)` groups are formed from the debuff list at the start of the element-tick step in
+  first-appearance order; each group reads its `Σ n` live when its turn comes, a group reduced to `0` stacks is skipped
+  (no tick, no `tick_dealt`/`tick_taken` event, no log row), and batches added mid-step wait until the next pulse.
 
 **Duel readings, environment and caps (new, 2026-11-25)**
 - **If an Effect reads a reading word that rule 17 has no key for** ("an ally beside you", "ten paces away", "knocked
@@ -1093,26 +1128,26 @@ at 0.25 takes a batch of 8 Burn stacks to 6, then 4.5, then 3.4.
 
 **NPCs and the LLM Game Master**
 - **If an NPC build picks an Effect without `npc: true`**: NPC Builds skips it.
-- **If the LLM Game Master proposes an Effect**: the engine rejects it while Effects are unpriced (rule 15).
+- **If the LLM Game Master proposes an Effect** (#29, parked 2026-11-15; dormant guard): the engine rejects it while Effects are unpriced (rule 15).
 
 ## Dependencies
 
 | System | Kind | What this system needs | Status | Lists this system? |
 |---|---|---|---|---|
-| Modifier System (#40) | Hard | Catalogue modifiers as payloads; tags; since 2026-11-25 the `[companion]` scope for strike payloads, `timer_resist_pct`, and the reading tags of rule 17 in its rule 9 vocabulary | Approved (2026-11-08b) | Yes; the rule 17 tags are not in its vocabulary yet |
-| Combat (#21) | Hard | Instants, guards, trigger order and budget, curse bounds, tick formulas, the defeat check, results; since 2026-11-25 the duel readings and their numbers (rule 25, Formulas L) and the no-environment rule (rule 26) | Approved for rules | Partly: rule 9 defines triggers; the Combat revision (#43) cites this GDD for statuses and the Down step; rule 25 cites rule 17 (2026-11-25) |
-| Combat Defence & Healing (#21a) | Hard | Heal and restore rules, reservation, wards, the cleansing ward payload (`cleanse_share`) | Needs revision | Yes |
-| Spiritual Roots (#6) | Hard | Purity's stack power (rule 8a, Formulas H) for rule 9a | In Review | Yes (rule 8a) |
-| Heavenly Tribulation (#22) | Soft | Its waves run the Down step (refusals and last acts) like any fight | Approved for rules | Yes (Dependencies note, Combat revision #43) |
-| Combat Damage Types (#21b) | Hard | Damage types of statuses; conversion | Needs revision | Yes |
-| Character Stats (#7), Realms (#8) | Soft | Readable sheet values; applying reported life costs | In review | Not yet |
-| Đạo Đồ (#10) | Soft (host) | Keystones; its 25 live capabilities move here as Effects | Redesign planned | Not yet |
-| The Way (#39), Cultivation Techniques (#9) | Soft (hosts) | Nodes, capstones, technique and art Effects | Approved; in review | Not yet |
-| Item DB (#13), Artifact Refining (#16), Talismans (#18), Formations (#17), Alchemy (#15), Spirit Beasts (#19) | Soft (hosts) | Named-item, life-output refining (`artifact-refining.md`), talisman (*Phù Bảo* exemptions & `Sealing Exhaustion`, `talismans.md`), ground (`formations.md`), pill (`alchemy.md`) and beast/swarm (Cap `#16`/`#17`, `spirit-beasts.md`) Effects | Approved (`#13`, `#16`, `#17`, `#18`); Designed (`#15`, `#19`) | Yes (`artifact-refining.md`, `talismans.md`, `formations.md`, `alchemy.md`, `spirit-beasts.md`) |
-| Progression Edges (#11) | Soft (host) | `safe_failure` (*Bất Diệt Đạo Tâm*) rule-change Effect flag (`safe_failure_tam_ma_mult = 0.5`, `progression-edges.md` Rule 3) | Designed (`progression-edges.md`) | Yes (`progression-edges.md`) |
-| Event Engine (#23) | Soft | Life Effects; World DB reads | Designed (`event-engine.md`) | Yes (`event-engine.md`) |
-| NPC Builds (#24) | Soft | `npc: true` Effects; Rule 5d enforces `AC-EF-34` `npc: false` filter | Designed (`npc-builds.md`) | Yes (`npc-builds.md` Rule 5d) |
-| NPC Relationships (#46) | Soft | The "has a Dao companion" group condition Effects may test (#46 rule 15a) | Designed 2026-11-20 | Yes (`npc-relationships.md`) |
+| Modifier System (#40) | Hard | Catalogue modifiers as payloads; tags; since 2026-11-25 the `[companion]` scope for strike payloads, `timer_resist_pct`, and the reading tags of rule 17 in its rule 9 vocabulary | Approved (2026-11-08b / 2026-11-10; synced 2026-11-29) | Yes (rule 17 reading tags & `[companion]` scope registered in Rules 8–9 on 2026-11-29) |
+| Combat (#21) | Hard | Instants, guards, trigger order and budget, curse bounds, tick formulas, the defeat check, results; since 2026-11-25 the duel readings and their numbers (rule 25, Formulas L) and the no-environment rule (rule 26) | Approved (2026-11-10; amended 2026-11-25/29; ADR-0001 Accepted) | Yes (rule 9 triggers, rule 7 statuses, Down step, rule 25 cites rule 17) |
+| Combat Defence & Healing (#21a) | Hard | Heal and restore rules, reservation, wards, the cleansing ward payload (`cleanse_share`) | Approved (2026-11-10) | Yes |
+| Spiritual Roots (#6) | Hard | Purity's stack power (rule 8a, Formulas H) for rule 9a | Implemented; GDD Cross-Review Waived (2026-11-29, 0 blockers) | Yes (rule 8a) |
+| Heavenly Tribulation (#22) | Soft | Its waves run the Down step (refusals and last acts) like any fight | Implemented; Approved for rules (2026-11-06; synced 2026-11-29) | Yes (Dependencies note, Combat revision #43) |
+| Combat Damage Types (#21b) | Hard | Damage types of statuses; conversion | Approved (2026-11-10; Darkness synced 2026-11-28) | Yes |
+| Character Stats (#7), Realms (#8) | Soft | Readable sheet values; applying reported life costs | Implemented; GDD Cross-Review Waived (2026-11-29, 0 blockers) | Yes (`character-stats.md`, `canh-gioi.md`) |
+| Đạo Đồ (#10) | Soft (host) | Keystones; its 25 live capabilities move here as Effects | Implemented (frozen v5 map, ADR-0004); GDD Cross-Review Waived (2026-11-29, 0 blockers) | Yes (`dao-do.md`) |
+| The Way (#39), Cultivation Techniques (#9) | Soft (hosts) | Nodes, capstones, technique and art Effects | In Review (`#39`, Alpha); Implemented / Cross-Review Waived (`#9`, 2026-11-29) | Yes (`dao.md`, `cong-phap.md`) |
+| Item DB (#13), Artifact Refining (#16), Talismans (#18), Formations (#17), Alchemy (#15), Spirit Beasts (#19) | Soft (hosts) | Named-item, life-output refining (`artifact-refining.md`), talisman (*Phù Bảo* exemptions & `Sealing Exhaustion`, `talismans.md`), ground (`formations.md`), pill (`alchemy.md`) and beast/swarm (Cap `#16`/`#17`, `spirit-beasts.md`) Effects | Approved (`#16`, `#17`, `#18`, `#19`); Cross-Review Waived (`#13`, `#15`, 2026-11-29) | Yes (`item-database.md`, `artifact-refining.md`, `talismans.md`, `formations.md`, `alchemy.md`, `spirit-beasts.md`) |
+| Progression Edges (#11) | Soft (host) | `safe_failure` (*Bất Diệt Đạo Tâm*) rule-change Effect flag (`safe_failure_tam_ma_mult = 0.5`, `progression-edges.md` Rule 3) | Approved (2026-11-29) | Yes (`progression-edges.md`) |
+| Event Engine (#23) | Soft | Life Effects; World DB reads | Implemented; GDD Cross-Review Waived (2026-11-29, 0 blockers) | Yes (`event-engine.md`) |
+| NPC Builds (#24) | Soft | `npc: true` Effects; Rule 5d enforces `AC-EF-34` `npc: false` filter | Approved (2026-11-29) | Yes (`npc-builds.md` Rule 5d) |
+| NPC Relationships (#46) | Soft | The "has a Dao companion" group condition Effects may test (#46 rule 15a) | Implemented; Approved (2026-11-21; synced 2026-11-29) | Yes (`npc-relationships.md`) |
 
 **Back-link written 2026-11-25** (world-depth rulings): **Item Database** (#13, rules 20g, 22): a full item set is a
 new Effect host (the full-set bonus is one hand-written Effect, Item DB Formulas J); rule 20g holds set bonuses to this
@@ -1224,10 +1259,10 @@ not prices. Safe ranges are design estimates.
 
 **Statuses (rule 9, Formulas B, catalogue)**
 
-- **AC-EF-16** [Logic] Rule 9. **GIVEN** a status missing its damage type (tick) or rule (curse), or missing duration, stacking, cleanse tags or tags, or a status with a number but no strength, **THEN** it is rejected. **GIVEN** Sealed Meridian, Silence or Stagnation with no strength, **THEN** each is accepted. **GIVEN** Sealed Meridian recast while it runs, **THEN** nothing happens. **GIVEN** Exposed recast, **THEN** its duration refreshes and it does not stack.
+- **AC-EF-16** [Logic] Rule 9. **GIVEN** a status missing its damage type (tick) or rule (curse), or missing duration, stacking, cleanse tags or tags, or a status with a number (such as Stagnation, 1 % dampened per stack) but no strength, **THEN** it is rejected. **GIVEN** Sealed Meridian, Silence, Off Guard or Bound with no strength, **THEN** each is accepted. **GIVEN** Sealed Meridian recast while it runs, **THEN** nothing happens. **GIVEN** Exposed recast, **THEN** its duration refreshes and it does not stack.
 - **AC-EF-17** [Logic] Rule 9. **GIVEN** a status with no duration that lacks a `standing_cost` or a cleanse tag, **THEN** it is rejected.
 - **AC-EF-18** [Logic] Formulas B. **GIVEN** a standing status with `standing_cost` 0.03 (*test fixture*) on a caster with `qi_max` 172.7, **THEN** upkeep is 5.181 per pulse (shown 5.2), paid before it ticks. **WHEN** the caster cannot pay, or is Down, **THEN** it ends that pulse without ticking. **WHEN** a matching cleanse lands, **THEN** it ends at once and its remaining ticks are lost.
-- **AC-EF-19** [Logic] Burn (Fire's debuff, #44). **GIVEN** a batch of 2 Burn stacks for 6 s and a second batch of 3 for 4 s on one target, **THEN** the count is 5, the first batch's timer is not refreshed, the count is 2 after 4 s and 0 after 6 s, and each tick uses its own batch's applier values.
+- **AC-EF-19** [Logic] Burn (Fire's debuff, #44). **GIVEN** a batch of 2 Burn stacks for 6 s and a second batch of 3 for 4 s on one target, **THEN** the count is 5, the first batch's timer is not refreshed, the count is 2 after 4 s and 0 after 6 s, and while both batches live the target takes one Burn tick a pulse, on 5 stacks (Option B, user decision 2026-12-01).
 - **AC-EF-20** [Logic] Poison (Wood's debuff, #44). **GIVEN** 40 Poison stacks in several batches, **THEN** all 40 count (no cap), each tick is Chaos, and it passes ward and body shields.
 - **AC-EF-21** [Logic] Bleed. **GIVEN** stacks applied at pulse 0 and pulse 2, **THEN** the first expires after pulse 4 and the second ticks until pulse 6.
 - **AC-EF-22** [Logic] Rime Lock (#44). **GIVEN** Rime Lock and a target with 9 of your Ice stacks, **WHEN** a 10th lands, **THEN** its art with the least time left is delayed by 1 s, at most once per 4 pulses per target. **GIVEN** a status record named Frostbite or Shock, **THEN** load rejects it as retired.
@@ -1240,7 +1275,7 @@ not prices. Safe ranges are design estimates.
 
 - **AC-EF-27** [Integration] Rule 10. **GIVEN** Heart Demon's Blade with heart demon 50 before the fight, **THEN** the payload is L5 +20. **WHEN** the side wins, **THEN** the result reports +1 heart demon while the sheet still reads 50, and it reads 51 only after the caller applies the result. **GIVEN** a kill with no Effect that adds heart demon, **THEN** none is reported.
 - **AC-EF-28** [Logic] Formulas C. **GIVEN** side A at −12 after an instant, holding Unyielding Breath and Final Clause, **THEN** A is set to 1 and Unyielding Breath is Spent. **WHEN** A later falls to −3, **THEN** no refusal fires, Final Clause fires A's longest-cooldown art at no cost, its damage enters a follow-up check using Combat's overkill and draw rules, and A is Down without a second refusal. **GIVEN** A Down with overkill share 0.20 and B standing at 4 with `health_max` 100, **WHEN** A's last act deals 44, **THEN** B's share is 0.40 and A wins; **WHEN** it deals 14, B's share is 0.10 and B wins; **WHEN** the last act deals 24, B's share is 0.20, equal to A's within `overkill_epsilon`, so it is a draw. **GIVEN** both sides Down in one instant, `health_max` 100 on each, B the requesting side with no last act, A at overkill share 0.20 and B at −10 (share 0.10), **THEN** B's step resolves first, and A's last act of 20 adds to B's overkill: B's share is 0.30 against A's 0.20, so A wins.
-- **AC-EF-29** [Logic] Rule 11. **GIVEN** two refusals ready on one side, **THEN** only the first in slot order fires at that Down, and the second saves the side at a later Down. **GIVEN** both sides going Down in one instant, each holding a refusal, **THEN** both are at 1 and the fight continues. **GIVEN** a last act that puts side B Down, **THEN** B may use its own unspent refusal.
+- **AC-EF-29** [Logic] Rule 11. **GIVEN** two refusals ready on one side, **THEN** only the first in slot order fires at that Down; at a later Down the second fires only if refusal budget remains (1 per fight by default, so it does not fire unless a "twice" capstone raises the budget to 2; see AC-EF-75). **GIVEN** both sides going Down in one instant, each holding a refusal with budget left, **THEN** both are at 1 and the fight continues. **GIVEN** a last act that puts side B Down, **THEN** B may use its own unspent refusal if its refusal budget remains.
 - **AC-EF-30** [Logic] Formulas A. **GIVEN** Called Blow with crit chance 0.30 (300 per mille) and the meter at 0, **WHEN** 10 hits land, **THEN** hits 4, 7 and 10 crit (exactly 3), the meter reads 0 after hit 10, and no seeded draw is consumed.
 - **AC-EF-31** [Logic] Rule 12. **GIVEN** counted chance on an Effect that is not a keystone, or one keystone counting two chances, **THEN** the record is rejected. **GIVEN** Called Blow and Echo together, **THEN** crits are counted and Echo still rolls.
 
@@ -1248,7 +1283,7 @@ not prices. Safe ranges are design estimates.
 
 - **AC-EF-32** [Logic] Rule 13. **GIVEN** an Effect attached to a host type missing from its `hosts`, or an enabler listing `affix`, **THEN** it is rejected. **GIVEN** a keystone taken, **WHEN** its host's rival keystone is chosen, **THEN** the second cannot be taken.
 - **AC-EF-33** [Logic] Rule 14. **GIVEN** a keystone or enabler whose `closes` is empty, "—" or "none", **THEN** it is rejected.
-- **AC-EF-34** [Integration] Rule 15. **GIVEN** NPC Builds choosing from the catalogue, **THEN** it never picks an Effect with `npc: false`. **GIVEN** the LLM Game Master proposing an Effect, **THEN** the engine rejects it, while a modifier grant is accepted.
+- **AC-EF-34** [Integration] Rule 15. **GIVEN** NPC Builds choosing from the catalogue, **THEN** it never picks an Effect with `npc: false`. **GIVEN** the LLM Game Master (#29, parked 2026-11-15; dormant guard) proposing an Effect, **THEN** the engine rejects it, while a modifier grant is accepted.
 
 **Starter Effects as fixtures**
 
@@ -1281,10 +1316,10 @@ not prices. Safe ranges are design estimates.
 - **AC-EF-64** [Logic] Rule 9a, no cap. **GIVEN** 250 Water buff stacks, **THEN** maximum linh lực is +125 % and the regeneration bonus +6.25 pp before Combat's diminishing returns; nothing is clipped. **GIVEN** 120 Thunder buff stacks on a side with crit chance 0.1, **THEN** crit chance stops at `crit_chance_cap`.
 - **AC-EF-65** [Logic] Rule 9a, Ice past the curse cap. **GIVEN** Heavy Breath at +50 % and 30 Ice stacks on a side, **THEN** its art costs are ×1.5 × 2.17, and the log names both.
 - **AC-EF-66** [Logic] Rule 9a, element tag. **GIVEN** a Metal-tagged art whose Physical is converted to Fire, granting stacks, **THEN** it grants Metal stacks, not Fire. **GIVEN** a record granting Chaos or Light stacks, **THEN** load rejects it. **GIVEN** Darkness (Ám) stacks (Shadow Veil / Shadow Erosion, 2026-11-28), **THEN** 10 buff stacks at purity 0 add +8.5 pp evade (clamped at `evade_cap` and zeroed by `no_evade`), 10 debuff stacks multiply Chaos and Soul damage taken (direct Chaos, `dark`/`wood` Chaos arts, converted-to-Chaos parts, Chaos ticks, direct Soul, `soul_part`, and unreflected `soul_hit` health and linh lực losses) by `1.34` while leaving Physical and Fire unchanged, and 10 debuff stacks divide healing received (heal arts, health regeneration, leech; bypassed by `ignore_taken`) by `1.50` — strictly positive at any stack count without inverting to damage.
-- **AC-EF-67** [Logic] Rule 9a, debuff ticks. **GIVEN** a Burn batch applied while the applier has +40 % Fire damage, **WHEN** the applier's bonus later drops, **THEN** that batch still ticks with +40 %; a later batch uses the new value.
+- **AC-EF-67** [Logic] Rule 9a, debuff ticks. **GIVEN** a Burn batch applied while the applier has +40 % Fire damage, **WHEN** the bonus later drops, **THEN** the next tick uses the new value; the stack power does not change in a fight (user decision 2026-12-01).
 - **AC-EF-68** [Logic] Formulas D, cleansing ward. **GIVEN** `cleanse_share` 0.25 and a Burn batch of 8, **THEN** it is 6, 4.5 and 3.375 after three pulses; a batch below 0.05 stacks is removed. **GIVEN** a cleanse art removing 5 stacks against batches of 3 (older) and 4, **THEN** the older is gone and the newer holds 2. **GIVEN** an element-wide cleanse, **THEN** every debuff batch of that element is removed and other elements stay.
-- **AC-EF-69** [Config/Data] Formulas D, lint. **GIVEN** a Fire art with cost 0.075, cooldown 4 s, 1 buff stack for 10 s and 2 Burn stacks for 6 s per hit, **THEN** its charge is 0.28 and c_art 2.55 passes, 2.56 fails (the lint rounds 2.556 down to 0.01). **GIVEN** an art whose charge would exceed 0.6, **THEN** the charge is 0.6. **GIVEN** an art granting no stacks, **THEN** its charge is 0.
-- **AC-EF-70** [Logic] Rule 5, overflow. **GIVEN** a full pool and regeneration of 6.05, **THEN** the overflow event carries 6.05 and Still Water restores 3.02 health with no cap. **GIVEN** a pool 2 short of full, **THEN** overflow is 4.05.
+- **AC-EF-69** [Config/Data] Formulas D, lint. **GIVEN** a Fire art with cost 0.075, cooldown 4 s, 1 buff stack for 10 s and 2 Burn stacks for 6 s per hit, **THEN** its charge is 0.28 and c_art 2.55 passes, 2.56 fails (the lint rounds 2.556 down to 0.01). **GIVEN** an art whose charge would exceed 0.6, **THEN** the lint rejects the art (not clipped; see AC-EF-80). **GIVEN** an art granting no stacks, **THEN** its charge is 0.
+- **AC-EF-70** [Logic] Rule 5, overflow. **GIVEN** a full pool and regeneration of 6.05, **THEN** the overflow event carries 6.05 and Still Water restores `6.05 / 2 = 3.025` health (displayed `3.02` at 2 decimals, half-to-even) with no cap. **GIVEN** a pool 2 short of full, **THEN** overflow is 4.05.
 
 **Added 2026-11-11 (Đạo shared rules and build-run suggestions)**
 
@@ -1308,6 +1343,9 @@ not prices. Safe ranges are design estimates.
 - **AC-EF-85** [Logic] Rule 8, charges with their own timers (rewritten 2026-11-26). **GIVEN** a charge added with 3 blows and a 10 s timer, **WHEN** 3 foe hits land on you within 4 s, **THEN** it burns out at the third hit's instant and the counter drops by 1 from the next instant. **GIVEN** no foe hit lands, **THEN** it ends at 10.000 s. **GIVEN** a foe hit that you evade, **THEN** no blow wears off.
 - **AC-EF-86** [Config/Data] Rule 18. **GIVEN** the shipped Effect and status data, **WHEN** the lint runs, **THEN** it reports how many records it checked and rejects by name any fight Effect whose reads, condition, count or payload names terrain, biome, ground (other than the side's own laid or carried ground), weather, place, time of day or season. **GIVEN** a test fight Effect reading "at night", **THEN** it is rejected; **GIVEN** a life Effect reading the season, **THEN** it is accepted.
 - **AC-EF-87** [Config/Data] Rule 19. **GIVEN** a test record dated after 2026-11-25 whose `limits` field holds a cap on its own count or store ("to 30 %"), **WHEN** the record lint runs, **THEN** it reports a rule 19 finding naming the record and the field. **GIVEN** the same record with a decay by a share per second, a close, or a threshold its payoff spends instead, **THEN** no finding is reported. **GIVEN** a "once a second" rate limit, **THEN** no finding is reported. **GIVEN** the Starter and Đạo Đồ records written before 2026-11-25, **THEN** the lint lists their caps in a separate report section and fails nothing (Open Question 12).
+- **AC-EF-88** [Logic] Rule 9a, one tick per applier (Option B, user decision 2026-12-01). **GIVEN** Burn batches of 2 and 3 stacks from A and 4 from B on one target, **THEN** each pulse logs two Burn ticks, A's on 5 stacks and B's on 4, in the order their first batches stand in the list; the summed damage equals the per-batch sum within 1e-9; tick_dealt fires once for A and once for B; **GIVEN** an earlier tick in the pulse cleanses a group to 0, **THEN** that group does not tick.
+- **AC-EF-89** [Logic] Rule 9a, identical-grant storage merge (Option A, user decision 2026-12-01). **GIVEN** two adjacent positive-stack grants (`n > 0`) on the same track (buff or debuff) with identical element, source, expiry, length, stack power and (for debuffs) mark/source tags, and no debuff exclusion guard active, **THEN** the second grant merges into the newest batch (`n1 + n2`) with identical fight results and logs. **GIVEN** grants that differ in element, source, expiry, length, mark or source tags (rule 9b, e.g. `talisman` vs plain), or a non-adjacent matching batch, **THEN** they stay separate batches. **GIVEN** identical debuff grants where (1) either batch has fractional stacks, (2) the target carries a cleansing ward (`cleanse_share > 0`), (3) either side listens to `batch_ended`, or (4) either side guards the element with Embers Never Die (`swap_buff`), **THEN** the grants stay separate batches.
+- **AC-EF-90** [Logic] Embers Feed the Hearth (Starter Effects; Option B, user decision 2026-12-01). **GIVEN** a fighter with Embers Feed the Hearth and 1 Burn batch or 5 separate Burn batches from the same applier ticking on the foe in a pulse, **THEN** `tick_dealt` fires once for Fire that pulse and the applier regains `0.8 %` of its maximum linh lực once that pulse (clipped at usable maximum), regardless of Burn batch count.
 
 **Data and UI**
 

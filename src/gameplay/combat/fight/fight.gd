@@ -429,105 +429,135 @@ func _m_of(x: PackedFloat64Array, seal: int) -> float:
 func pulse(s: FighterState) -> void:
 	if s.window_on:   # an extended last act: the side is out of the fight but for its free hits
 		return
-	# element ticks (Burn, Poison), each batch at its source's offence and stack power
+	# element ticks (Burn, Poison): one tick per applier and element, on the summed stacks of that applier's live
+	# batches, at its offence and stack power (Combat rule 7 and Formulas F, Effects rule 9a; user decision 2026-12-01,
+	# Option B). The groups are formed from the list as it stands and tick in the order of their first batch; each
+	# group's stacks are read when it ticks, so a cleanse raised by an earlier tick reduces a later group; a group at 0
+	# is skipped. As engine.py pulse.
 	# per source side, per element: the plain tick's fixed reads (PlainCtx, or 0 when the tick is not plain), dropped
 	# when an Effect event or action runs (perf only)
 	var pc_a: Dictionary = {}
 	var pc_b: Dictionary = {}
 	var pc_ev: int = ev_count
-	for x in (s.debuffs.duplicate() if not s.debuffs.is_empty() else EffectRunner._NONE_A):
+	var g_si: PackedInt32Array = PackedInt32Array()
+	var g_el: PackedStringArray = PackedStringArray()
+	var g_c: PackedFloat64Array = PackedFloat64Array()
+	var g_x: Array = []
+	for x in (s.debuffs if not s.debuffs.is_empty() else EffectRunner._NONE_A):
 		var c_v: Variant = _tick_c.get(x.el)
 		if c_v == null:
 			var tab: Dictionary = k.debuff.get(x.el, EffectRunner._NONE_D)
 			c_v = float(tab.get("burn", 0.0)) + float(tab.get("poison", 0.0))
 			_tick_c[x.el] = c_v
-		var c: float = c_v
-		if c != 0.0:
-			var src: FighterState = a if x.src_idx == 0 else b
-			if ev_count != pc_ev:
-				pc_a.clear()
-				pc_b.clear()
-				pc_ev = ev_count
-			var pcd: Dictionary = pc_a if x.src_idx == 0 else pc_b
-			var pcv: Variant = pcd.get(x.el)
-			if pcv is PlainCtx:
-				# _plain_tick_ctx inline (perf only; the same operations in the same order)
-				var pc: PlainCtx = pcv
-				var amount_p: float = src.u_att * c * x.n * src.p.m * (1.0 + (src.bsum("dmg") if pc.bd_live else pc.bd)) \
-						* pc.supp * x.power
-				hit_id += 1
-				if pc.is_chaos:
-					amount_p *= pc.chaos_up
-				var rw: float = pc.rw_pos if s.qi > 0.0 else 0.0
-				var x_sum: float = 0.0
-				var r_raw: float = rw + pc.ro + x_sum
-				var r: float = r_raw
-				if pc.am:
-					r = r_raw - pc.pen
-				var prevented: float
-				var bill_share: float
-				if r >= 0.0:
-					prevented = amount_p * r / (100.0 + r) if r > 0.0 else 0.0
-					bill_share = prevented * rw / r_raw if (r > 0.0 and r_raw > 0.0) else 0.0
+		if c_v == 0.0:
+			continue
+		var gi: int = -1
+		for j in g_si.size():
+			if g_si[j] == x.src_idx and g_el[j] == x.el:
+				gi = j
+				break
+		if gi < 0:
+			g_si.append(x.src_idx)
+			g_el.append(x.el)
+			g_c.append(c_v)
+			g_x.append([x])
+		else:
+			(g_x[gi] as Array).append(x)
+	for gi in g_si.size():
+		var xs: Array = g_x[gi]
+		var nsum: float = 0.0
+		for y in xs:
+			if y.n > 0.0:
+				nsum += y.n
+		if nsum <= 0.0:
+			continue
+		var x: FighterState.StackBatch = xs[0]
+		var c: float = g_c[gi]
+		var src: FighterState = a if x.src_idx == 0 else b
+		if ev_count != pc_ev:
+			pc_a.clear()
+			pc_b.clear()
+			pc_ev = ev_count
+		var pcd: Dictionary = pc_a if x.src_idx == 0 else pc_b
+		var pcv: Variant = pcd.get(x.el)
+		if pcv is PlainCtx:
+			# _plain_tick_ctx inline (perf only; the same operations in the same order)
+			var pc: PlainCtx = pcv
+			var amount_p: float = src.u_att * c * nsum * src.p.m * (1.0 + (src.bsum("dmg") if pc.bd_live else pc.bd)) \
+					* pc.supp * x.power
+			hit_id += 1
+			if pc.is_chaos:
+				amount_p *= pc.chaos_up
+			var rw: float = pc.rw_pos if s.qi > 0.0 else 0.0
+			var x_sum: float = 0.0
+			var r_raw: float = rw + pc.ro + x_sum
+			var r: float = r_raw
+			if pc.am:
+				r = r_raw - pc.pen
+			var prevented: float
+			var bill_share: float
+			if r >= 0.0:
+				prevented = amount_p * r / (100.0 + r) if r > 0.0 else 0.0
+				bill_share = prevented * rw / r_raw if (r > 0.0 and r_raw > 0.0) else 0.0
+			else:
+				prevented = -amount_p * absf(r) / 100.0
+				bill_share = 0.0
+			var dpp: FighterProfile = s.p
+			var bill: float = bill_share * dpp.drain * k.drain_scale / dpp.ward_layer / s.g * pc.bill_up
+			if bill > 0.0:
+				var paid: float = minf(bill, s.qi)
+				if bill > s.qi:
+					var frac: float = s.qi / bill
+					s.qi = 0.0
+					prevented -= bill_share * (1.0 - frac)
 				else:
-					prevented = -amount_p * absf(r) / 100.0
-					bill_share = 0.0
-				var dpp: FighterProfile = s.p
-				var bill: float = bill_share * dpp.drain * k.drain_scale / dpp.ward_layer / s.g * pc.bill_up
-				if bill > 0.0:
-					var paid: float = minf(bill, s.qi)
-					if bill > s.qi:
-						var frac: float = s.qi / bill
-						s.qi = 0.0
-						prevented -= bill_share * (1.0 - frac)
-					else:
-						s.qi -= bill
-					s.ward_paid += paid
-				var av: float = amount_p - prevented
-				av = maxf(0.0, av - pc.blk)
-				if av > 0.0:
-					var byp: float = 0.0
-					var through: float = av * byp
-					var rest: float = av - through
-					av = rest + through
-					if av > 0.0 and s.body_bar > 0.0 and pc.body_ok:
-						var bsoak: float = minf(av, s.body_bar)
-						s.body_bar -= bsoak
-						av -= bsoak
-				var dealt_p: float = 0.0 if av <= 1e-12 else av
-				s.hp -= dealt_p
-				if dealt_p > 0.0:
-					_last_dmg_layer[0 if s == a else 1] = pc.layer
-				src.dealt += dealt_p
-				if not s.crossed and s.hp <= k.broken_threshold * s.hp_max:   # check_cross's own test first
-					check_cross(s, {"status": x.el, "kind": "tick"})
+					s.qi -= bill
+				s.ward_paid += paid
+			var av: float = amount_p - prevented
+			av = maxf(0.0, av - pc.blk)
+			if av > 0.0:
+				var byp: float = 0.0
+				var through: float = av * byp
+				var rest: float = av - through
+				av = rest + through
+				if av > 0.0 and s.body_bar > 0.0 and pc.body_ok:
+					var bsoak: float = minf(av, s.body_bar)
+					s.body_bar -= bsoak
+					av -= bsoak
+			var dealt_p: float = 0.0 if av <= 1e-12 else av
+			s.hp -= dealt_p
+			if dealt_p > 0.0:
+				_last_dmg_layer[0 if s == a else 1] = pc.layer
+			src.dealt += dealt_p
+			if not s.crossed and s.hp <= k.broken_threshold * s.hp_max:   # check_cross's own test first
+				check_cross(s, {"status": x.el, "kind": "tick"})
+			continue
+		var dt_v: Variant = _tick_dt.get(x.el)
+		if dt_v == null:
+			dt_v = StringName(str(k.tick_type[x.el]))
+			_tick_dt[x.el] = dt_v
+		var dt: StringName = dt_v
+		var sdt_v: Variant = _tick_sdt.get(x.el)
+		if sdt_v == null:
+			sdt_v = str(dt)
+			_tick_sdt[x.el] = sdt_v
+		var sdt: String = sdt_v
+		if pcv == null:
+			pcv = _plain_ctx(src, s, dt, sdt)
+			pcd[x.el] = pcv if pcv != null else 0
+			if pcv is PlainCtx:
+				_plain_tick_ctx(src, s, pcv, src.u_att * c * nsum * src.p.m * (1.0 + (src.bsum("dmg") if pcv.bd_live else pcv.bd)) \
+						* pcv.supp * x.power, x.el)
 				continue
-			var dt_v: Variant = _tick_dt.get(x.el)
-			if dt_v == null:
-				dt_v = StringName(str(k.tick_type[x.el]))
-				_tick_dt[x.el] = dt_v
-			var dt: StringName = dt_v
-			var sdt_v: Variant = _tick_sdt.get(x.el)
-			if sdt_v == null:
-				sdt_v = str(dt)
-				_tick_sdt[x.el] = sdt_v
-			var sdt: String = sdt_v
-			if pcv == null:
-				pcv = _plain_ctx(src, s, dt, sdt)
-				pcd[x.el] = pcv if pcv != null else 0
-				if pcv is PlainCtx:
-					_plain_tick_ctx(src, s, pcv, src.u_att * c * x.n * src.p.m * (1.0 + (src.bsum("dmg") if pcv.bd_live else pcv.bd)) \
-							* pcv.supp * x.power, x.el)
-					continue
-			# the source's pierce read (FighterState.static_mods) unless it is a live one, and _supp inline (perf only)
-			var ssm: PackedFloat64Array = src.static_mods(self, sdt)
-			var pierce: float = ssm[FighterState.SM_PIERCE] if (src.static_rest & FighterState.SM_PIERCE_BIT) == 0 \
-					else m(src, "pierce", null)
-			var gap: int = mini(maxi(0, s.p.realm - src.p.realm), 4)
-			var amount: float = src.u_att * c * x.n * src.p.m * (1.0 + src.bsum("dmg")) \
-					* (1.0 - k.supp[gap] * (1.0 - minf(k.pierce_cap, maxf(0.0, pierce / 100.0)))) * x.power
-			if not _plain_tick(src, s, amount, dt, sdt, x.el, ssm):
-				tick(src, s, amount, dt, x.el)
+		# the source's pierce read (FighterState.static_mods) unless it is a live one, and _supp inline (perf only)
+		var ssm: PackedFloat64Array = src.static_mods(self, sdt)
+		var pierce: float = ssm[FighterState.SM_PIERCE] if (src.static_rest & FighterState.SM_PIERCE_BIT) == 0 \
+				else m(src, "pierce", null)
+		var gap: int = mini(maxi(0, s.p.realm - src.p.realm), 4)
+		var amount: float = src.u_att * c * nsum * src.p.m * (1.0 + src.bsum("dmg")) \
+				* (1.0 - k.supp[gap] * (1.0 - minf(k.pierce_cap, maxf(0.0, pierce / 100.0)))) * x.power
+		if not _plain_tick(src, s, amount, dt, sdt, x.el, ssm):
+			tick(src, s, amount, dt, x.el)
 	# status ticks
 	for sid in (s.statuses.keys() if not s.statuses.is_empty() else EffectRunner._NONE_A):
 		var stt: FighterState.StatusState = s.statuses[sid]
@@ -1896,15 +1926,57 @@ func add_stacks(src: FighterState, target: FighterState, el: String, n: float, d
 		_stack_pow[pi][ki][el] = pow_v
 	batch.power = pow_v
 	if is_buff:
-		target.add_buff(batch)
+		if not _merge_last(target, batch, false):
+			target.add_buff(batch)
 		if _log_enabled:
 			_row(FightLogRow.Kind.STACKS, src.label, &"", StringName(el), [n, float(until), 1.0], target.label)
 		_event(target, "buff_gained", {"element": el, "stacks": n})
 	else:
-		target.add_debuff(batch)
+		if not _merge_last(target, batch, true):
+			target.add_debuff(batch)
 		if _log_enabled:
 			_row(FightLogRow.Kind.STACKS, src.label, &"", StringName(el), [n, float(until), 0.0], target.label)
 		_event(src, "status_applied", {"element": el, "stacks": n})
+
+
+## Option A (user decision 2026-12-01; Effects rule 9a): a new batch [param x] identical to the list's last batch in
+## every field but its stacks (element, source, expiry, length, and for a debuff its mark, which carries the talisman
+## tag; the stack power follows from the source and element, and is compared too) is added to that batch instead of
+## appended. A representation change only: merging is limited to the cases where nothing can tell one batch of n1 + n2
+## from two adjacent batches of n1 and n2. Only the last batch, so the order of equal expiries for cleanses, consume
+## and strip is unchanged; a debuff merges only on whole stacks (the cleansing ward takes 1 a fee from a batch and
+## drops the rest of a fraction; Move the Sickness pays whole stacks), never onto a side with a cleanse share (its
+## per-batch floor), never when the source or the holder listens to batch_ended (one event per batch; the holder may
+## move the batches on as its own) or guards the element with swap_buff (Embers Never Die takes buff stacks per
+## batch). A buff's mark is never read, so
+## it is not compared (the sim keeps none). The merged batch's cached sums are dropped (a recount is the reference
+## float). Returns true when merged. As engine.py merge_last.
+func _merge_last(target: FighterState, x: FighterState.StackBatch, is_debuff: bool) -> bool:
+	var lst: Array[FighterState.StackBatch] = target.debuffs if is_debuff else target.buffs
+	if lst.is_empty():
+		return false
+	var y: FighterState.StackBatch = lst[lst.size() - 1]
+	if y.el != x.el or y.src_idx != x.src_idx or y.until != x.until or y.length != x.length or y.power != x.power:
+		return false
+	if not (y.n > 0.0 and x.n > 0.0):
+		return false
+	if is_debuff:
+		if y.mark != x.mark or y.n != floorf(y.n) or x.n != floorf(x.n) or target.p.cleanse_share != 0.0:
+			return false
+		var src: FighterState = _side(x.src_idx)
+		# the holder too: Move the Sickness hands its batches on, one moved batch per batch, as its own
+		for side: FighterState in [src, target]:
+			if side.p.listeners.has("batch_ended"):
+				return false
+			var guard: Dictionary = side.protect.get(x.el, EffectRunner._NONE_D)
+			if bool(guard.get("swap_buff", false)):
+				return false
+		y.n += x.n
+		target.touch_debuffs()
+	else:
+		y.n += x.n
+		target.touch_buffs()
+	return true
 
 
 ## Applies status [param spec] from [param src] to [param target] (Status Catalogue; Combat Formulas F; Effects

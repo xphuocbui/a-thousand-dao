@@ -55,7 +55,7 @@
 #   in any other shape is reported as unsupported layout, with its number.
 
 version: 1
-last_updated: "2026-11-29"
+last_updated: "2026-12-01"
 
 # ─── ENTITIES ────────────────────────────────────────────────────────────────
 # Named game-world objects: enemies, NPCs, characters, factions, bosses.
@@ -646,15 +646,16 @@ formulas:
       - U
       - stage
       - c_art
+      - coef_add
       - s_j
       - M
       - crit
       - supp
     output_range: "0 if block or shields take all of a part, otherwise [1, unbounded]"
-    expression: "base = U*stage*c_art; part_j = base*s_j*M(T_j)*crit; D_j = part_j*supp; D_j then meets the defence path (Combat Defence & Healing Formulas A, A2, B); dealt_j = 0 if nothing reaches health, else max(1, h_j)"
-    notes: "Order: evade, conversions (Combat Damage Types), layers, crit, suppression, then the defence path. Soul attacks skip it. Restated by the Combat revision #43 (2026-11-08)."
+    expression: "base = U*stage*(c_art + coef_add); part_j = base*s_j*M(T_j)*crit; D_j = part_j*supp; D_j then meets the defence path (Combat Defence & Healing Formulas A, A2, B); dealt_j = 0 if nothing reaches health, else max(1, h_j); overkill = max(0, damage_in_instant - health_at_instant_start - heal_in_instant) / health_max"
+    notes: "Order: evade, conversions (Combat Damage Types), layers, crit, suppression, then the defence path. Soul attacks skip it. coef_add (basic_coef_add, art_coef_add) sits outside the lint. Restated by the Combat revision #43 (2026-11-08) and synced 2026-12-01."
     added: 2026-11-06
-    revised: 2026-11-08
+    revised: "2026-12-01"
   - name: combat_mitigation
     status: deprecated
     source: design/gdd/combat.md
@@ -700,13 +701,15 @@ formulas:
       - S
       - H
       - net_spend
+      - t_fat
+      - d_r
       - pi_s
       - kappa
     output_range: [0.02, 0.98]
-    expression: "t_w = Q_use/(D*b + n_hits*fee + upkeep_avg + net_spend); t_h = (S/lambda_all + (H + heal)/lambda_all)/D; T0 = t_h if t_h <= t_w, else t_w + (S + H + heal - t_w*D*lambda_all)/(D_late*lambda_fix); T = T0/(1 + pi_s*T0); R = T(B to A)/T(A to B); P(A) = clamp(1/(1+R^-kappa) + fortune term, 0.02, 0.98)"
-    notes: "Wars and great battles only. Amended 2026-11-14 by Power Rankings: NPC-against-NPC world fights are one rating roll (power-rankings.md Formulas F, world_fight), not the full fight; the player's fights, panels and round robins still run it. Defence terms from Combat Defence & Healing Formulas C, E, G; the attacker's damage-type mix in a clash, reference_type_mix for display_power (D7). Typical Qi Refining mirror T0 7.95 s. Restated by the Combat revision #43 (2026-11-08)."
+    expression: "t_w = Q_use/(D*b + n_hits*fee + net_spend); t_h = (S/lambda_all + (H + heal)/lambda_all)/D; T0 = t_h if t_h <= t_w, else t_w + (S + H + heal - t_w*D*lambda_all)/(D_late*lambda_fix); T0 = min(T0, t_fat), where t_fat = 59 + min N with fatigue_units*U_r*d_r*N*(N+1)*(2*N+1)/6 >= health_at_fatigue_start; T = T0/(1 + pi_s*T0); R = T(B to A)/T(A to B); P(A) = clamp(1/(1+R^-kappa) + fortune term, 0.02, 0.98)"
+    notes: "Wars and great battles only. Amended 2026-11-14 by Power Rankings: NPC-against-NPC world fights are one rating roll (power-rankings.md Formulas F, world_fight), not the full fight; the player's fights, panels and round robins still run it. Defence terms from Combat Defence & Healing Formulas C, E, G; the attacker's damage-type mix in a clash, reference_type_mix for display_power (D7). Typical #44 Qi Refining mirror T0 55.8 s (before fatigue's 66 s; pre-#44 was 7.95 s). upkeep_avg retired with upkeep wards (#44). Restated by #43 (2026-11-08) and synced 2026-12-01."
     added: 2026-11-06
-    revised: 2026-11-08
+    revised: "2026-12-01"
   - name: display_power
     status: active
     source: design/gdd/combat.md
@@ -900,10 +903,10 @@ formulas:
       - x_soul
       - supp
     output_range: [0, 0.30]
-    expression: "rho = divine_sense_att/(divine_sense_def*(1+soul_res_pct/100)); pct = 0 if rho < rho_min, else min(soul_pct*(1+x_soul/100)*rho^soul_beta*supp, soul_cap); takes pct of maximum health and of maximum linh luc, before boss_pool_mult"
-    notes: "Meets only soul resistance and soul wards (soul shields soak a share of each loss, Combat Defence & Healing rule 14); evade, crit, damage-type resistance and block do not apply (Combat revision #43, 2026-11-08). Values are guesses until techniques exist (Combat Open Question 16)."
+    expression: "if divine_sense_def <= 0: pct = soul_cap if divine_sense_att > 0 else 0; else rho = divine_sense_att/(divine_sense_def*(1+soul_res_pct/100)) if soul_res_pct >= 0 else divine_sense_att*(1+abs(soul_res_pct)/100)/divine_sense_def; pct = 0 if rho < rho_min else min(soul_pct*(1+x_soul/100)*rho^soul_beta*supp, soul_cap); takes pct of maximum health and of maximum linh luc, before boss_pool_mult"
+    notes: "Meets only soul resistance and soul wards (soul shields soak a share of each loss, Combat Defence & Healing rule 14); evade, crit, damage-type resistance and block do not apply (Combat revision #43, 2026-11-08). soul_res_pct has no floor (negative values amplify since 2026-11-10) and divine_sense_def <= 0 is guarded (Formulas E2, synced 2026-12-01). Values are guesses until techniques exist (Combat Open Question 16)."
     added: 2026-11-06
-    revised: ""
+    revised: "2026-12-01"
   - name: item_rarity
     status: active
     source: design/gdd/item-database.md
@@ -1264,17 +1267,19 @@ formulas:
       - we
       - rho
       - res_eff
+      - res_eff_cap
       - phi
       - drain_base
       - ws
+      - d_r
       - R_pos
       - kappa
       - qi_max
-    output_range: >= 0; reserved <= 0.9 x qi_max
-    expression: "reserved = rho*(1 - min(res_eff,50)/100)/(1 + we/200); fee = phi*qi_max/(1+we/100); drain rate_w = drain_base/((1+ws/100)(1+we/100)); cast = kappa*qi_max/(1+we/100) (upkeep wards removed, #44)"
-    notes: "Five payment models. Total payment never rises with ws (flat drain bill). Formulas C. Drain billing completed by user decision 2026-11-08."
+    output_range: ">= 0; reserved <= 0.9 x qi_max"
+    expression: "pay_mult = 1/(1+we/100); reserved = rho*(1 - min(res_eff,res_eff_cap)/100)/(1 + we/200) of start qi_max; fee = phi*qi_max*pay_mult; drain rate_w = drain_base/((1+ws/100)*(1+we/100)*d_r); cast = kappa*qi_start*pay_mult (upkeep wards removed, #44)"
+    notes: "Four payment models (reserved, per hit, drain, cast; upkeep retired in #44). Total payment never rises with ws (flat drain bill); drain scales inversely with d_r. Under Option B (2026-12-01), one applier's Burn or Poison is one tick a pulse and pays one per-hit fee. Formulas C. Drain billing completed by user decision 2026-11-08."
     added: 2026-11-07
-    revised: 2026-11-08
+    revised: "2026-12-01"
   - name: ward_slots
     status: active
     source: design/gdd/combat-defence.md
@@ -1286,11 +1291,11 @@ formulas:
       - ward_slot_sense_step
       - ds_ref
       - bonus_ward_slots
-    output_range: 1 to 5 plus bonuses
-    expression: "ward_slots = ward_slots_by_realm[r] + min(2, floor(divine_sense/(ward_slot_sense_step*ds_ref[r]))) + sum bonus_ward_slots"
-    notes: "Free slots for wards only. Formulas D."
+    output_range: "1 to 6 plus bonuses (plus 1 armour-only slot per worn body_gear armour carrying a ward)"
+    expression: "ward_slots = ward_slots_by_realm[r] + min(2, floor(divine_sense/(ward_slot_sense_step*ds_ref[r]))) + sum bonus_ward_slots; plus 1 dedicated slot per worn body_gear armour carrying a ward"
+    notes: "Free slots for wards only (ward_slots_by_realm raised to 1/1/2/3/4 on 2026-11-10; worn-armour dedicated slots added 2026-11-13, Rule 5). Formulas D."
     added: 2026-11-07
-    revised: ""
+    revised: "2026-12-01"
   - name: combat_healing
     status: active
     source: design/gdd/combat-defence.md
@@ -1299,13 +1304,19 @@ formulas:
     variables:
       - healing_pct
       - taken_pct
+      - D_shadow_heal
       - c_heal
       - heal_lint_ratio
+      - hregen_base
+      - hregen_bonus
+      - health_regen_inc_pct
+      - bs_mult
+      - D_stag
     output_range: "0 up to health missing (health never rises above health_max); no cap per pulse and no decay (#44 items C1, C3)"
-    expression: "heal = base*(1+healing_pct/100)*(1+taken_pct/100), no decay and no cap (#44); heal art base = U*stage*c_heal*(health_units/16), refunding the linh luc paid when it heals"
-    notes: "No healing on Down sides or with no_heal (every Tribulation wave). Healing never raises vitality. Formulas E."
+    expression: "heal = base*(1+healing_pct/100)*max(0, 1+taken_pct/100)/(1+D_shadow_heal), no decay and no cap (#44); heal art base = U*stage*c_heal*(health_units/16), refunding the linh luc paid when it heals; health regen base = health_max*(hregen_base + hregen_bonus)*(1+health_regen_inc_pct/100)*bs_mult/(1+D_stag/100) per pulse"
+    notes: "No healing on Down sides or with no_heal (every Tribulation wave). Healing never raises vitality. Darkness Shadow Erosion (D_shadow_heal) dampens healing received; Stagnation (D_stag) dampens regeneration; bs_mult scales health regen (Formulas A0, E). Synced 2026-12-01."
     added: 2026-11-07
-    revised: "2026-11-29"
+    revised: "2026-12-01"
   - name: ward_price_check
     status: active
     source: design/gdd/combat-defence.md
@@ -1359,13 +1370,14 @@ formulas:
       - a_w
       - a_b
       - b_src
+      - bs_mult
       - b_w
       - ws
     output_range: 0 to the hit's after-resistance total
-    expression: "B_hit = block_unit[r]*stage*(flesh_block*n_body + gear_block*(min(a_w,1) + a_b) + sum b_src + sum_w b_w*(1+ws/100)); k_j = a_j*min(1, B_hit/sum a_i)"
-    notes: "Flat block, once per hit, split by after-resistance size, never on ticks or Soul. A hit loses exactly min(B_hit, sum a_j)."
+    expression: "B_hit = block_unit[r]*stage*(flesh_block*n_body + gear_block*(min(a_w,1) + a_b*bs_mult) + sum b_src*bs_mult + sum_w b_w*(1+ws/100)); k_j = a_j*min(1, B_hit/sum a_i) (0 when sum a_i = 0)"
+    notes: "Flat block, once per hit, split by after-resistance size, never on Soul. bs_mult (Formulas A0, 2026-11-11) scales body gear a_b and b_src (not ward gear or flesh). Ticks skip block unless an Effect grants tick_block (meets each applier's merged Burn/Poison tick once per pulse under Option B, 2026-12-01). A hit loses exactly min(B_hit, sum a_j)."
     added: 2026-11-07
-    revised: ""
+    revised: "2026-12-01"
   - name: soul_shield
     status: active
     source: design/gdd/combat-defence.md
@@ -1375,14 +1387,14 @@ formulas:
       - sigma_soul
       - s_soul
       - qi_max
-      - ws
+      - ws_base
       - L_h
       - L_q
     output_range: "each soul-hit loss falls by at most s_soul (<= 0.75), while the bar lasts"
-    expression: "S_soul = sigma_soul*qi_max*(1 + ws/100); after Combat E2's pct: soak_x = min(S_soul_left, s_soul*L_x) for x = health then linh luc; L_x -= soak_x; s_soul <= soul_shield_share_max"
-    notes: "Moved from constants: to formulas: (2026-11-29). Ward strength scales the bar, never the share. Soul-Guarding Lamp: s_soul 0.50, sigma_soul 0.10 (guess). User decision 2026-11-08 (re-review CD 1)."
+    expression: "S_soul = sigma_soul*qi_max*(1 + ws_base/100); after Combat E2's pct: soak_x = min(S_soul_left, s_soul*L_x) for x = health then linh luc; L_x -= soak_x; s_soul <= soul_shield_share_max"
+    notes: "Moved from constants: to formulas: (2026-11-29). ws_base (not layered ws; rule 14) scales the bar, never the share s_soul. Soul-Guarding Lamp: s_soul 0.50, sigma_soul 0.10 (guess). User decision 2026-11-08 (re-review CD 1); ws -> ws_base synced 2026-12-01."
     added: 2026-11-08
-    revised: "2026-11-29"
+    revised: "2026-12-01"
   - name: damage_parts
     status: active
     source: design/gdd/combat-damage-types.md
@@ -1462,10 +1474,10 @@ formulas:
       - meter
       - counted_start
     output_range: floor(counted_start/1000 + sum p) events over n opportunities
-    expression: "meter += p at each would-be roll; if meter >= 1: event, meter -= 1; held as per-mille integers"
-    notes: "Keystone-only (Effects rule 12). No seeded draw; fortune does not shift it. p rounds to the nearest thousandth, half up. Formulas A. Range fixed 2026-11-08 (re-review EF 17)."
+    expression: "meter += p at each would-be roll; if meter >= 1: event, meter -= 1; meter_0 = counted_start/1000 (except playing-past-the-break persistent meter); held as per-mille integers"
+    notes: "Keystone-only (Effects rule 12). No seeded draw; fortune does not shift it (except persistent-meter exception playing-past-the-break, 2026-11-26, whose meter carries across fights as life state and whose p reads khi van). p rounds to the nearest thousandth, half up. Formulas A. Range fixed 2026-11-08 (re-review EF 17); synced 2026-12-01."
     added: 2026-11-08
-    revised: 2026-11-08
+    revised: "2026-12-01"
   - name: standing_status
     status: active
     source: design/gdd/effects.md
@@ -1488,13 +1500,15 @@ formulas:
       - design/gdd/combat-defence.md
     variables:
       - refusal
+      - refusal_budget
       - last_act
+      - last_act_window
       - follow_up_check
     output_range: always ends
-    expression: "(1) first unspent refusal in slot order sets health 1, Spent; (2) else last acts once; (3) follow-up check, no second refusal for the side that acted; (4) wounds reported"
-    notes: "Each refusal once per fight, at most one per Down (Effects rule 11; overnight decision 5). Formulas C."
+    expression: "(1) refusals in slot order while refusal_budget > 0: first unspent usable sets health 1 (or named share), decrements refusal_budget, Spent; (2) else if unspent last_act_window applies, opens once per fight (replaces other last acts and Down event; foe Down in window = draw, else Down at window end); otherwise last acts once in slot order; (3) follow-up check, no second refusal for the side that acted; (4) wounds reported"
+    notes: "Refusal budget 1/fight (2 only with a 'twice' capstone, hard ceiling 2; R5); each refusal once/fight, at most one per Down; last_act_window (2026-11-26) never extends and blocks refusals during window (Effects rule 11; overnight decision 5; Formulas C; synced 2026-12-01)."
     added: 2026-11-08
-    revised: ""
+    revised: "2026-12-01"
   - name: land_match
     status: active
     source: design/gdd/travel-map.md
@@ -5190,11 +5204,11 @@ constants:
       - design/gdd/effects.md
       - design/gdd/linh-can.md
       - design/gdd/combat.md
-    value: "per stack (rule 9a): Fire +1.2 % damage / Burn c_tick 0.019; Water +0.5 % max linh luc, +0.025 pp regen; Earth Physical damage taken 1.1 % dampened / -1.2 pp accuracy; Metal +1.2 % Physical damage / +1.8 % Physical taken; Wood +0.1 pp health regen / Poison c_tick 0.019; Ice +3.9 % art cost; Thunder +0.7 pp accuracy, +0.35 pp crit / +1.2 pp crit chance and +5 % crit damage taken; Wind +7.5 % art speed / -1.2 pp evade"
+    value: "per stack (rule 9a): Fire +1.2 % damage / Burn c_tick 0.019; Water +0.5 % max linh luc, +0.025 pp regen; Earth Physical damage taken 1.1 % dampened / -1.2 pp accuracy; Metal +1.2 % Physical damage / +1.8 % Physical taken; Wood +0.1 pp health regen / Poison c_tick 0.019; Ice +3.9 % art cost; Thunder +0.7 pp accuracy, +0.35 pp crit / +1.2 pp crit chance and +5 % crit damage taken; Wind +7.5 % art speed / -1.2 pp evade; Darkness Shadow Veil +0.85 pp evade / Shadow Erosion +3.4 % Chaos and Soul damage taken, healing received 5 % dampened (/(1 + 0.05*stacks))"
     unit: per stack
-    notes: "Equal-value fit 2026-11-10 (equalfit.py). Lint charge w_kind buff 0.010, debuff 0.015 per stack-second, no two-sided discount, charge cap 0.6, whole-fight batch 60 s; cleanse_share 0.25; batch removed below 0.05 stacks; stack power x (1 + 0.002 x purity)."
+    notes: "Equal-value fit 2026-11-10 (equalfit.py). Lint charge w_kind buff 0.010, debuff 0.015 per stack-second, no two-sided discount, charge cap 0.6, whole-fight batch 60 s; cleanse_share 0.25; batch removed below 0.05 stacks; stack power x (1 + 0.002 x purity) fixed for the fight. Option B (2026-12-01): Burn/Poison deal one tick per (applier, element) per pulse, resistance and penetration read at tick, Ruling #7 first-appearance group order, live Sigma n_i at group tick, 0-stack groups skipped, mid-step grants wait until next pulse. Option A (2026-12-01): storage-only merge of identical newest grant (n > 0) matching element/source/expiry/length/stack power/mark/source tags (rule 9b); debuffs never merge under 4 guards (fractional stacks, cleanse_share > 0, batch_ended listener, Embers Never Die swap_buff)."
     added: 2026-11-10
-    revised: ""
+    revised: "2026-12-01"
   - name: fatigue_start
     status: active
     source: design/gdd/combat.md
@@ -6398,6 +6412,154 @@ constants:
     unit: share of a hit
     notes: "Floor on the leak share in the ehp formula, so ehp stays finite when block exceeds the hit."
     added: 2026-11-07
+    revised: ""
+  - name: shield_recharge
+    status: active
+    source: design/gdd/combat-defence.md
+    referenced_by:
+      - design/gdd/combat-defence.md
+    value: 0.25
+    unit: fraction of S_w per second
+    notes: "Standing ward shields recharge at shield_recharge * S_w * (1 + we/100) per second after recharge_delay. Safe range 0.15-0.35 (Formulas B, Rule 9)."
+    added: 2026-12-01
+    revised: ""
+  - name: res_eff_cap
+    status: active
+    source: design/gdd/combat-defence.md
+    referenced_by:
+      - design/gdd/combat-defence.md
+    value: 50
+    unit: percent
+    notes: "Ceiling on reservation efficiency (reserve_eff_pct) in reserved ward payments. Safe range 40-60 (Formulas C, Rule 10)."
+    added: 2026-12-01
+    revised: ""
+  - name: shield_per_cost
+    status: active
+    source: design/gdd/combat-defence.md
+    referenced_by:
+      - design/gdd/combat-defence.md
+      - design/gdd/talismans.md
+    value: 3.81
+    unit: shield share per beta*kappa
+    notes: "Cast shield sizing bound sigma <= shield_per_cost * beta * kappa (1.25 * ward_epsilon_0; raised from 0.76 with shield re-price 2026-11-10; talismans.md F3). Formulas B, F."
+    added: 2026-12-01
+    revised: ""
+  - name: heal_lint_ratio
+    status: active
+    source: design/gdd/combat-defence.md
+    referenced_by:
+      - design/gdd/combat-defence.md
+    value: 1.4
+    unit: multiple of damage art lint
+    notes: "Heal art strength against the damage lint (was 0.3 before #44). Safe range 1.2-1.6 (Formulas E)."
+    added: 2026-12-01
+    revised: ""
+  - name: cleanse_share
+    status: active
+    source: design/gdd/combat-defence.md
+    referenced_by:
+      - design/gdd/combat-defence.md
+      - design/gdd/effects.md
+    value: 0.25
+    unit: fraction of each debuff batch per pulse
+    notes: "Default share of every debuff batch a cleansing ward removes each pulse (oldest batches first when rounding). Safe range 0.25-0.5 (Rule 6, Effects Formulas D)."
+    added: 2026-12-01
+    revised: ""
+  - name: defence_layer_caps
+    status: active
+    source: design/gdd/combat-defence.md
+    referenced_by:
+      - design/gdd/combat-defence.md
+    value: "300 / 250 / 150 / 100"
+    unit: percentage points
+    notes: "Caps on ward and body layers W2-W5 and B2-B5; move only with Combat layer_caps (Formulas A0, 2026-11-11)."
+    added: 2026-12-01
+    revised: ""
+  - name: layer_gear_scale
+    status: active
+    source: design/gdd/combat-defence.md
+    referenced_by:
+      - design/gdd/combat-defence.md
+    value: 0.47
+    unit: layer share per unit of artifact defence
+    notes: "Sets y_3 = 100 * layer_gear_scale * a_w and z_3 = 100 * layer_gear_scale * a_b (typical ward gear a_w 0.85 -> +40). Safe range 0.40-0.55 (Formulas A0, 2026-11-11)."
+    added: 2026-12-01
+    revised: ""
+  - name: w_ref
+    status: active
+    source: design/gdd/combat-defence.md
+    referenced_by:
+      - design/gdd/combat-defence.md
+      - design/gdd/talismans.md
+    value: 2.587
+    unit: multiplier
+    notes: "Typical anchor M_w (1.4 * 1.4 * 1.2 * 1.1), keeping typical ws equal to ws_base (30.8). Rederive if typical ward layers move (Formulas A0, 2026-11-11)."
+    added: 2026-12-01
+    revised: ""
+  - name: T_ref
+    status: active
+    source: design/gdd/combat-defence.md
+    referenced_by:
+      - design/gdd/combat-defence.md
+      - design/gdd/talismans.md
+    value: 45
+    unit: seconds
+    notes: "Length of the ward price check's standard stream (#44). Safe range 30-60 s (Formulas F)."
+    added: 2026-12-01
+    revised: ""
+  - name: avoid_budget
+    status: active
+    source: design/gdd/combat-defence.md
+    referenced_by:
+      - design/gdd/combat-defence.md
+      - design/gdd/effects.md
+      - design/gdd/spirit-beasts.md
+    value: 2
+    unit: hits per pulse
+    notes: "How many hits a side may avoid each pulse from all sources together (decoy, untargetable, companion sink); ticks, soul hits and curses are never avoided. Safe range 1-3 (Rule 1, R6 2026-11-11)."
+    added: 2026-12-01
+    revised: ""
+  - name: bypass_share_cap
+    status: active
+    source: design/gdd/combat-defence.md
+    referenced_by:
+      - design/gdd/combat-defence.md
+    value: 0.50
+    unit: fraction per part
+    notes: "Maximum share of a hit part that may skip ward shields (still meets resistance, block and body shield). Safe range 0.30-0.75 (Rule 9, R2 2026-11-11)."
+    added: 2026-12-01
+    revised: ""
+  - name: stops_cap_chaos
+    status: active
+    source: design/gdd/combat-defence.md
+    referenced_by:
+      - design/gdd/combat-defence.md
+    value: 0.50
+    unit: fraction
+    notes: "Maximum share a shield's stops list may absorb of Chaos damage (R3 2026-11-11). Safe range 0.30-0.60 (Rule 9)."
+    added: 2026-12-01
+    revised: ""
+  - name: stops_cap_soul
+    status: active
+    source: design/gdd/combat-defence.md
+    referenced_by:
+      - design/gdd/combat-defence.md
+    value: 0.30
+    unit: fraction
+    notes: "Maximum share a shield's stops list may absorb of Soul damage (R3 2026-11-11). Safe range 0.15-0.40 (Rule 9)."
+    added: 2026-12-01
+    revised: ""
+  - name: ward_bill_pct
+    status: active
+    source: design/gdd/combat-defence.md
+    referenced_by:
+      - design/gdd/combat-defence.md
+      - design/gdd/character-stats.md
+      - design/gdd/modifiers.md
+    value: "per source (0-50)"
+    unit: percent per source
+    notes: "How much more enemy drain wards bill against your hits and ticks (profile + attacker Effect ward_bill mods, additive; safe range 0-50 per source; Formulas C, suggestion 7 2026-11-11)."
+    added: 2026-12-01
     revised: ""
   - name: grade_small
     status: active

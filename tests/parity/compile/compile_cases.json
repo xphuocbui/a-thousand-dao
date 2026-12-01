@@ -23050,12 +23050,12 @@
        "element": "fire"
       },
       "limit": {
-       "per_pulse": 2
+       "per_pulse": 1
       },
       "do": [
        {
         "gain_qi": {
-         "share": 0.004
+         "share": 0.008
         }
        }
       ]

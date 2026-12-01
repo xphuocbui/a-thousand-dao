@@ -756,8 +756,8 @@
       ]
     },
     "Embers Feed the Hearth": {
-      "rule": "Each Burn tick you deal returns linh luc equal to 0.4 % of your maximum, at most 2 ticks a pulse.",
-      "records": [{"id": "eff:Embers Feed the Hearth", "on": "tick_dealt", "filter": {"element": "fire"}, "limit": {"per_pulse": 2}, "do": [{"gain_qi": {"share": 0.004}}]}]
+      "rule": "Each pulse your Burn ticks, you regain 0.8 % of your maximum linh luc.",
+      "records": [{"id": "eff:Embers Feed the Hearth", "on": "tick_dealt", "filter": {"element": "fire"}, "limit": {"per_pulse": 1}, "do": [{"gain_qi": {"share": 0.008}}]}]
     },
     "Embers Never Die": {
       "rule": "Your Burn on a target cannot be cleansed. A cleanse that would remove it removes the same number of your own Fire buff stacks instead. Closes: your own wards cannot cleanse you.",
