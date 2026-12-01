@@ -583,6 +583,64 @@ func _shot_and_quit(path: String) -> void:
 			var hov: int = int(fr[1]) if fr.size() > 1 else int(fr[0])
 			_dao_do_screen.call("_show_card", hov, cv.screen_pos_of(hov))
 		await _frames(4)
+	if _args.has("--dao-do-side-trees"):   # m2-gd-007 display fixture: Side-Trees tab with technique + item trees & planned rank
+		if _perk_picker != null and _perk_picker.visible:
+			_perk_picker.close_picker()
+		_open_full("dao_do")
+		_hint_banner.clear_hint()
+		await _frames(2)
+		var st_fix: Dictionary = _dao_do_side_trees_fixture()
+		_dao_do_screen.side_trees_reader = func() -> Dictionary: return st_fix
+		var dv_st: Dictionary = GameQuery.dao_do(session)
+		dv_st["points"] = int(st_fix.get("points", 8))
+		dv_st["open_marks_count"] = int(st_fix.get("open_dao_marks", 5))
+		dv_st["side_tree_points_spent"] = int(st_fix.get("side_tree_points_spent", 4))
+		dv_st["points_total"] = int(st_fix.get("points_total", 17))
+		_dao_do_screen.show_view(dv_st, DaoDoScreen.TAB_SIDE_TREES, false)
+		await _frames(2)
+		_dao_do_screen.side_tree_view().plan_add_rank("edge_1")
+		_dao_do_screen.side_tree_view().plan_add_rank("pierce_2")
+		_hint_banner.clear_hint()
+		await _frames(4)
+	if _args.has("--dao-do-polish"):   # m2-gd-007 display fixture: Đạo Đồ tab with D1 tab bar, D1 Points tooltip, D3 Node card & compact minimap
+		if _perk_picker != null and _perk_picker.visible:
+			_perk_picker.close_picker()
+		_open_full("dao_do")
+		_hint_banner.clear_hint()
+		await _frames(2)
+		var st_fix2: Dictionary = _dao_do_side_trees_fixture()
+		_dao_do_screen.side_trees_reader = func() -> Dictionary: return st_fix2
+		var dv_p: Dictionary = GameQuery.dao_do(session)
+		dv_p["points"] = maxi(7, int(dv_p.get("points", 0)))
+		dv_p["side_tree_points_spent"] = 3
+		dv_p["points_total"] = int(dv_p["points"]) + int(dv_p.get("open_marks_count", 0)) + int(dv_p["side_tree_points_spent"])
+		dv_p["bt_tree_summary"] = {"raw_sum": 10.5, "curved_bt_tree": 6.7, "k": 8.0}
+		dv_p["capabilities"] = [
+			{"id": 2, "name": "Thần Thức Phân Hóa", "name_en": "Divided Divine Sense", "rule_text": "+1 magic treasure slot and +20% divine sense.", "suppressed": false, "reason": ""},
+			{"id": 20, "name": "Liễm Tức Ẩn Thân", "name_en": "Concealed Breath", "rule_text": "Others see you two stages lower; hostile events -30% frequency.", "suppressed": true, "reason": "Suppressed by Sun That Never Sets (Bất Lạc Nhật): Concealed Breath cannot act."},
+		]
+		_dao_do_screen.show_view(dv_p, DaoDoScreen.TAB_DAO_DO, false)
+		await _frames(2)
+		var fr_p: Array = Array(dv_p.get("frontier", []))
+		if not fr_p.is_empty():
+			_dao_do_screen.call("_on_click", int(fr_p[0]))
+			await _frames(2)
+			var cv_p: DaoDoCanvas = _dao_do_screen.canvas()
+			var hov_p: int = int(fr_p[1]) if fr_p.size() > 1 else int(fr_p[0])
+			# Anchor D3 Node card cleanly on the left on compact 1280x720 (so it sits apart from both D1 Points tooltip and Minimap)
+			# and on the right-centre on 1920x1080 where there is ample horizontal width.
+			var card_pt: Vector2 = Vector2(20.0, 210.0) if cv_p.size.x < 1500.0 else Vector2(cv_p.size.x * 0.58, cv_p.size.y * 0.56)
+			_dao_do_screen.call("_show_card", hov_p, card_pt)
+		# Open the D1 Points TooltipLayer tooltip cleanly so both D1 Points tooltip & D3 Node card are verified visually
+		if _tips != null:
+			var pts_ctl: Control = _dao_do_screen._counters
+			var tip_dict: Dictionary = _dao_do_screen.points_tooltip_content()
+			_tips.chain.open_keyboard(_tips._source_id(pts_ctl, tip_dict), tip_dict)
+			_tips._root_source = pts_ctl
+			_tips._sync()
+			_tips._place_all()
+		_hint_banner.clear_hint()
+		await _frames(4)
 	if _args.has("--abode-fixture"):   # AC-CA-21's grade-3 case from AbodeScreen.sample_view (display only)
 		_open_full("abode")
 		_full.open_view("abode", AbodeScreen.sample_view())
@@ -2131,6 +2189,12 @@ func _build_layout() -> void:
 	_tribulation_screen.watch_fight_requested.connect(_on_tribulation_watch_fight)
 	_tribulation_screen.continue_requested.connect(_on_tribulation_continue)
 	_dao_do_screen.node_reader = func(id: int, pending: Array) -> Dictionary: return {} if _busy() else GameQuery.dao_do_node(session, id, pending)
+	_dao_do_screen.plan_summary_reader = func(pending: Array) -> Array: return [] if (_busy() or session == null) else GameQuery.dao_do_plan_summary(session, pending)
+	_dao_do_screen.side_trees_reader = func() -> Dictionary: return {} if (_busy() or session == null) else GameQuery.side_trees(session)
+	_dao_do_screen.on_canvas_hover = func() -> void:
+		if _tips != null and _tips.is_open() and not _tips.chain.is_locked():
+			_tips.close_all()
+	_dao_do_screen.tab_changed.connect(func(_t: String): _refresh_onboarding_hint())
 	_full.reader = _read_window
 	_full.is_locked = _has_blocking_event
 	_full.back_requested.connect(_close_full)
@@ -4148,6 +4212,8 @@ func _on_window_action(_kind: String, action: String, args: Array) -> void:
 			return
 		"tree_step":
 			act = session.tree_allocate.bind(int(args[0]), false)
+		"side_tree_apply":
+			act = session.side_tree_apply.bind(str(args[0]), Array(args[1]))
 		"learn_talisman_pattern":
 			var pat_iid: String = str(args[0].get("item_id", "")) if (args.size() > 0 and args[0] is Dictionary) else (str(args[0]) if args.size() > 0 else "")
 			act = session.learn_talisman_pattern.bind(pat_iid)
@@ -4939,6 +5005,8 @@ func _apply_accessibility(reduced_motion: bool, colourblind: bool) -> void:
 	if _mat_picker != null and is_instance_valid(_mat_picker):
 		_mat_picker.set("reduced_motion", reduced_motion)
 		_mat_picker.set("colourblind", colourblind)
+	if _dao_do_screen != null and is_instance_valid(_dao_do_screen):
+		_dao_do_screen.set_accessibility(reduced_motion, colourblind)
 	if _toast_stack != null:
 		_toast_stack.reduced_motion_override = reduced_motion
 	if _active_map_mode == "goods" and session != null:
@@ -5701,12 +5769,22 @@ func _on_quit_requested(save_first: bool) -> void:
 
 ## Gamepad Select / View opens the game menu (game-menu.md; Start is held for End turn, hud.md Platform Adaptation).
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventJoypadButton and event.is_pressed() and (event as InputEventJoypadButton).button_index == JOY_BUTTON_BACK:
-		if _menu.visible:
-			_menu.back_or_close()
-		else:
-			_open_menu("settings" if _fight.visible else "menu", _menu_button, _fight.visible)
-		get_viewport().set_input_as_handled()
+	if event is InputEventJoypadButton and event.is_pressed():
+		var jb_idx: int = (event as InputEventJoypadButton).button_index
+		if jb_idx == JOY_BUTTON_BACK:
+			if _menu.visible:
+				_menu.back_or_close()
+			else:
+				_open_menu("settings" if _fight.visible else "menu", _menu_button, _fight.visible)
+			get_viewport().set_input_as_handled()
+		elif jb_idx == JOY_BUTTON_B and _full != null and _full.visible and _full.current() is DaoDoScreen:
+			if _busy():
+				_dao_do_screen.show_reply([tr("Not while the season resolves.")])
+			elif _tips != null and _tips.is_open():
+				_tips.close_top()
+			else:
+				_full.escape()
+			get_viewport().set_input_as_handled()
 
 
 ## Routes key input while FullScreenHost is visible (returns "tooltip", "escape", "menu_save", "menu_load",
@@ -5756,6 +5834,23 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			ts.handle_escape(_tips)
 			get_viewport().set_input_as_handled()
 			return
+		if fk == KEY_ESCAPE and _full.current() is DaoDoScreen:
+			if _busy():
+				_dao_do_screen.show_reply([tr("Not while the season resolves.")])
+				get_viewport().set_input_as_handled()
+				return
+			if _RefiningWindow.is_text_input_active(owner_full):
+				if owner_full != null and is_instance_valid(owner_full):
+					owner_full.release_focus()
+				get_viewport().set_input_as_handled()
+				return
+			if _tips != null and _tips.is_open():
+				_tips.close_top()
+				get_viewport().set_input_as_handled()
+				return
+			_full.escape()
+			get_viewport().set_input_as_handled()
+			return
 		var text_active_full: bool = _RefiningWindow.is_text_input_active(owner_full)
 		if text_active_full and fk != KEY_ESCAPE and not ke.ctrl_pressed:
 			return
@@ -5773,7 +5868,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				_open_menu("load", _menu_button)
 				get_viewport().set_input_as_handled()
 			"close_hotkey":
-				_close_full()
+				if _full.current() is DaoDoScreen:
+					_full.request_back()
+				else:
+					_close_full()
 				get_viewport().set_input_as_handled()
 		return
 	var key: Key = (event as InputEventKey).physical_keycode
@@ -6000,7 +6098,7 @@ func _notification(what: int) -> void:
 
 func _free_unparented_member_nodes() -> void:
 	if _dao_do_screen != null and is_instance_valid(_dao_do_screen):
-		for dnode in [_dao_do_screen._minimap, _dao_do_screen._canvas, _dao_do_screen._card, _dao_do_screen._card_box]:
+		for dnode in [_dao_do_screen._minimap, _dao_do_screen._canvas, _dao_do_screen._card, _dao_do_screen._card_box, _dao_do_screen._side_tree_view]:
 			if dnode != null and is_instance_valid(dnode) and (dnode as Node).get_parent() == null:
 				(dnode as Node).free()
 	for n in [
@@ -6696,6 +6794,10 @@ func _open_full(kind: String, subject: String = "") -> void:
 	_refining_screen.reduced_motion = bool(_settings.value("reduced_motion")) if _settings != null else false
 	_talisman_screen.compact = is_compact
 	_talisman_screen.layout_w = get_viewport_rect().size.x
+	_dao_do_screen.compact = is_compact
+	_dao_do_screen.set_accessibility(
+		bool(_settings.value("reduced_motion")) if _settings != null else false,
+		(str(_settings.value("colourblind")) == "red_green") if _settings != null else false)
 	if _auction_screen != null and is_instance_valid(_auction_screen):
 		_auction_screen.compact = is_compact
 		_auction_screen.cfg = _wcfg
@@ -6722,6 +6824,10 @@ func _open_full_fixture(kind: String, v: Dictionary) -> void:
 	_refining_screen.compact = is_compact
 	_talisman_screen.compact = is_compact
 	_talisman_screen.layout_w = get_viewport_rect().size.x
+	_dao_do_screen.compact = is_compact
+	_dao_do_screen.set_accessibility(
+		bool(_settings.value("reduced_motion")) if _settings != null else false,
+		(str(_settings.value("colourblind")) == "red_green") if _settings != null else false)
 	if _auction_screen != null and is_instance_valid(_auction_screen):
 		_auction_screen.compact = is_compact
 		_auction_screen.cfg = _wcfg
@@ -8093,7 +8199,8 @@ func _build_hint_ui_context() -> Dictionary:
 
 
 func _refresh_onboarding_hint() -> void:
-	if session == null or _busy() or _settings == null or _centre.visible or _comparison.visible or _fight.visible or _tips.is_open():
+	var on_side_trees: bool = _full != null and _full.visible and _full.current() is DaoDoScreen and _dao_do_screen.active_tab() == DaoDoScreen.TAB_SIDE_TREES
+	if session == null or _busy() or _settings == null or _centre.visible or _comparison.visible or _fight.visible or _tips.is_open() or on_side_trees:
 		_hint_banner.clear_hint()
 		_layout_bottom_toolbar.call_deferred()
 		return
@@ -8444,3 +8551,69 @@ func _on_multi_run_done(out: Dictionary) -> void:
 		var d_lines: Array = _append_season_achievement_echo(_multi_digest_lines.duplicate())
 		_multi_digest_lines.clear()
 		_centre_summary(digest_title, d_lines)
+
+
+## Display-only Side-Trees fixture for `--dao-do-side-trees` and `--dao-do-polish` visual evidence captures (m2-gd-007).
+## Reads templates strictly through `DataRegistry`/`GameData` (never mutates session or WorldDB).
+func _dao_do_side_trees_fixture() -> Dictionary:
+	var make_tree := func(tid: String, kind: String, src_id: String, dname: String, badge: String, tmpl_id: String, ranks: Dictionary) -> Dictionary:
+		var tmpl: Dictionary = SideTree.template(gd, tmpl_id)
+		var nodes_out: Array = []
+		var max_p: int = 0
+		var spent: int = 0
+		for raw_n in Array(tmpl.get("nodes", [])):
+			var nd: Dictionary = (raw_n as Dictionary).duplicate(true)
+			var nid: String = str(nd.get("id", ""))
+			var mr: int = maxi(1, int(nd.get("max_rank", 1)))
+			var rk: int = mini(mr, int(ranks.get(nid, 0)))
+			nd["max_rank"] = mr
+			nd["rank"] = rk
+			var per: Array = []
+			var act: Array = []
+			for raw_m in Array(nd.get("mods", [])):
+				var m: Dictionary = raw_m as Dictionary
+				var st: String = str(m.get("stat", ""))
+				var val: float = float(m.get("value", 0.0))
+				var sc: Array = Array(m.get("scope", []))
+				var suf: String = (" [%s]" % ",".join(PackedStringArray(sc))) if not sc.is_empty() else ""
+				per.append(gd.format_mod(st, val) + suf)
+				if rk > 0:
+					act.append(gd.format_mod(st, val * float(rk)) + suf)
+			nd["mod_lines_per_rank"] = per
+			nd["mod_lines_active"] = act
+			max_p += mr
+			spent += rk
+			nodes_out.append(nd)
+		return {
+			"tree_id": tid,
+			"kind": kind,
+			"source_id": src_id,
+			"name": dname,
+			"badge": badge,
+			"template_id": tmpl_id,
+			"template_title": str(tmpl.get("title", "")),
+			"subtitle": str(tmpl.get("subtitle", "")),
+			"element": str(tmpl.get("element", "kim")),
+			"active": true,
+			"inactive_reason": "",
+			"ranks": ranks.duplicate(true),
+			"points_spent": spent,
+			"max_points": max_p,
+			"nodes": nodes_out,
+		}
+	var t_kim: Dictionary = make_tree.call("tech:dia_kim", SideTree.KIND_TECHNIQUE, "dia_kim",
+		"Canh Kim Địa Quyết", "Main Technique", "tech_kim", {"root": 1, "edge_1": 1, "focus_1": 1})
+	var t_hoa: Dictionary = make_tree.call("tech:dia_hoa", SideTree.KIND_TECHNIQUE, "dia_hoa",
+		"Xích Diễm Địa Quyết", "Auxiliary", "tech_hoa", {})
+	var t_sword: Dictionary = make_tree.call("item:fix_sword_1", SideTree.KIND_ITEM, "fix_sword_1",
+		"Rain-Calling Flying Sword (Hoán Vũ Phi Kiếm)", "Equipped Treasure", "item_blade", {"root": 1})
+	return {
+		"points": 8,
+		"open_dao_marks": 5,
+		"side_tree_points_spent": 4,
+		"way_points_spent": 0,
+		"points_total": 17,
+		"next_points": "Next: level 4 +1, Luyện Khí trung kỳ +13, Trúc Cơ breakthrough +31",
+		"event_waiting": false,
+		"trees": [t_kim, t_hoa, t_sword],
+	}

@@ -174,6 +174,8 @@ static func build_numeric(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTr
 					var sc: Variant = ln.get("scope", null)
 					if sc == null or (sc is Array and (sc as Array).is_empty()):
 						sheet.add_mod_num(str(ln.key), float(ln.value))
+	if not c.side_tree_ranks.is_empty():
+		SideTree.add_mods_to_sheet(c, gd, db, sheet)
 	ProgressionEdges.add_perk_mods(c, gd, sheet)
 	if c.has_edge:
 		ProgressionEdges.add_protagonist_mods(c, gd, sheet)
@@ -303,6 +305,8 @@ static func _build_combat_pre_item_into(sheet: StatSheet, c: Character, gd: Game
 						sheet.add_mod_num(str(ln.key), float(ln.value))
 					else:
 						sheet._add_scoped_combat(str(ln.key), float(ln.value), sc as Array)
+	if not c.side_tree_ranks.is_empty():
+		SideTree.add_mods_to_sheet(c, gd, db, sheet, SideTree.KIND_TECHNIQUE)
 	if not c.perks.is_empty():
 		ProgressionEdges.add_perk_mods(c, gd, sheet)
 	var edge_on: bool = c.has_edge if edge_override == null else bool(edge_override)
@@ -354,6 +358,8 @@ func _apply_items_and_post_combat(c: Character, gd: GameData, db: WorldDB) -> vo
 					var lst: String = str(line.stat)
 					if not _ARTIFACT_LOCAL_SET.has(lst) and labels.has(lst) and not labels[lst].get("fight_only", false):
 						_add_item_mod_num(lst, float(line.value))
+	if not c.side_tree_ranks.is_empty():
+		SideTree.add_mods_to_sheet(c, gd, db, self, SideTree.KIND_ITEM)
 	if not _held_effects.is_empty():
 		var lib: Dictionary = gd.file("combat_effects").get("effects", {})
 		for ename in _held_effects:
@@ -501,6 +507,8 @@ static func build(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTree, edge
 		sheet._held_effects = held_fx
 		if not held_fx.is_empty():
 			sheet._add_tree_effect_lines_list(held_fx)
+	if not c.side_tree_ranks.is_empty():
+		SideTree.add_mods_to_sheet(c, gd, db, sheet)
 	ProgressionEdges.add_perk_mods(c, gd, sheet)
 	var edge_on: bool = c.has_edge if edge_override == null else bool(edge_override)
 	if edge_on:

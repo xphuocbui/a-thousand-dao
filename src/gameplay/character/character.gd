@@ -142,6 +142,9 @@ var tree_points: int = 0
 ## The map baseline the tree state belongs to (Đạo Đồ rule 19; DaoDoTree.BASELINE). A save without it is from the
 ## generated map and is migrated once.
 var tree_baseline: String = DaoDoTree.BASELINE
+## Đạo Đồ Side-Trees (m2-gd-007, additive under SAVE_VERSION = 3):
+## tree_id ("tech:<key>" or "item:<id>") -> {node_id: int rank (>= 1)}.
+var side_tree_ranks: Dictionary = {}
 ## Capability ids held (Character Stats rule 16). Only the Đạo Đồ adds to it.
 var capabilities: Array = []
 ## Artifact Refining rule 9: equipped artifact item id attuned as Natal Treasure (Bản Mệnh Pháp Bảo), or "".
@@ -347,6 +350,7 @@ func to_dict() -> Dictionary:
 		"linh_thach": linh_thach, "techniques": techniques.duplicate(true), "main_tech": main_tech,
 		"aux_tech": aux_tech.duplicate(), "second_tech": second_tech, "equipped": equipped.duplicate(), "equip_slots": equip_slots.duplicate(),
 		"tree_nodes": tree_nodes.duplicate(), "tree_points": tree_points, "tree_baseline": tree_baseline,
+		"side_tree_ranks": normalize_side_tree_ranks(side_tree_ranks),
 		"capabilities": capabilities.duplicate(),
 		"natal_item_id": natal_item_id, "natal_seasons": natal_seasons, "natal_paused": natal_paused,
 		"natal_base_seasons": maxi(0, natal_base_seasons), "natal_anchor_season": natal_anchor_season,
@@ -426,6 +430,39 @@ static func normalize_breakthrough_ages(raw: Variant) -> Dictionary:
 			fv = (v as String).to_float()
 		if fv >= 0.0 and is_finite(fv):
 			out[ki] = fv
+	return out
+
+
+## Deep-copies and normalizes [member side_tree_ranks] (`tree_id: String -> {node_id: int rank >= 1}`),
+## converting JSON floats back to ints and dropping non-positive/empty entries (`ADR-0011`, `m2-gd-007`).
+static func normalize_side_tree_ranks(raw: Variant) -> Dictionary:
+	var out: Dictionary = {}
+	if not (raw is Dictionary):
+		return out
+	var src: Dictionary = raw as Dictionary
+	for raw_tid in src.keys():
+		var tid: String = str(raw_tid).strip_edges()
+		if tid == "":
+			continue
+		var rm_v: Variant = src[raw_tid]
+		if not (rm_v is Dictionary):
+			continue
+		var clean_rm: Dictionary = {}
+		for raw_nid in (rm_v as Dictionary).keys():
+			var nid: String = str(raw_nid).strip_edges()
+			if nid == "":
+				continue
+			var rv: Variant = (rm_v as Dictionary)[raw_nid]
+			var rk: int = 0
+			if rv is int or rv is float:
+				if is_finite(float(rv)):
+					rk = int(rv)
+			elif rv is String and (rv as String).strip_edges().is_valid_int():
+				rk = (rv as String).strip_edges().to_int()
+			if rk > 0:
+				clean_rm[nid] = rk
+		if not clean_rm.is_empty():
+			out[tid] = clean_rm
 	return out
 
 
@@ -585,9 +622,20 @@ static func validate_dict(d: Variant) -> String:
 		return "Character 'alive' must be a bool."
 	for k in ["npc_traits", "diagram", "diagram_preset_foreseen", "diagram_preset_ambush", "thien_phu", "linh_can", "cap_used", "fight_meters",
 			"techniques", "equip_slots", "skills", "pill_uses", "bt_fate", "formations", "interaction_flags", "slotted_phu_bao",
-			"breakthrough_ages", "player_milestones"]:
+			"breakthrough_ages", "player_milestones", "side_tree_ranks"]:
 		if data.has(k) and not (data[k] is Dictionary):
 			return "Character '%s' must be a Dictionary." % k
+	if data.has("side_tree_ranks"):
+		var str_d: Dictionary = data["side_tree_ranks"] as Dictionary
+		for st_tid in str_d.keys():
+			if not (str_d[st_tid] is Dictionary):
+				return "Character 'side_tree_ranks.%s' must be a Dictionary." % str(st_tid)
+			var st_rm: Dictionary = str_d[st_tid] as Dictionary
+			for st_nid in st_rm.keys():
+				var st_v: Variant = st_rm[st_nid]
+				var st_t: int = typeof(st_v)
+				if (st_t != TYPE_INT and st_t != TYPE_FLOAT) or is_nan(float(st_v)) or is_inf(float(st_v)) or float(st_v) < 0.0:
+					return "Character 'side_tree_ranks.%s.%s' must be a non-negative integer." % [str(st_tid), str(st_nid)]
 	if data.has("hoa_than_root_tier"):
 		var ht_t: int = typeof(data["hoa_than_root_tier"])
 		if ht_t != TYPE_INT and ht_t != TYPE_FLOAT:
@@ -774,6 +822,7 @@ static func from_dict(d: Dictionary) -> Character:
 			c.tree_nodes.append(int(n))
 	c.tree_points = _as_int(d, "tree_points", 0)
 	c.tree_baseline = _as_str(d, "tree_baseline", "")
+	c.side_tree_ranks = normalize_side_tree_ranks(d.get("side_tree_ranks", {}))
 	c.capabilities = []
 	for cap_v in _as_arr(d, "capabilities"):
 		if cap_v is int or cap_v is float:

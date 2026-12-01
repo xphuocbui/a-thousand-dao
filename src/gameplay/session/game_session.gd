@@ -42,6 +42,7 @@ var gd: GameData
 var tree: DaoDoTree
 ## Set by [method load_dict] when the loaded player's tree was migrated from the generated map (rule 19).
 var _player_migrated: bool = false
+var _player_migration_refund_pts: int = 0
 var llm: LlmService
 var db: WorldDB
 var rng := RandomNumberGenerator.new()
@@ -7442,6 +7443,29 @@ func tree_choose_start(key: String) -> Dictionary:
 	return {"ok": true, "lines": ["You start at the %s (#%d)." % [str(tree.node(sid).name), sid]]}
 
 
+## Points refunded to the player during a pre-v5 Đạo Đồ migration on this load (0 if not migrated).
+## Read-only. Never changes the world (ADR-0006 decision 1).
+func player_migration_refund_pts() -> int:
+	return _player_migration_refund_pts
+
+
+## Spends shared Đạo Đồ points on ranked nodes inside a cultivation-technique or item side tree,
+## all or nothing (m2-gd-007, ADR-0004). Enforces blocking-modal guard, parent adjacency, rank caps,
+## and shared unspent point pool with zero refunds/respec.
+## Action. Returns {ok, tree_id, spent, points_left, lines, ...}; a frontend calls it through run() (ADR-0006).
+func side_tree_apply(tree_id: String, allocations: Array) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	var res: Dictionary = SideTree.apply_allocations(player, gd, db, tree_id, allocations)
+	if not bool(res.get("ok", false)):
+		return res
+	_sync_and_rate()
+	_bump_state_revision()
+	res["points_left"] = player.tree_points
+	return res
+
+
 ## Sets the player's start: [param key]'s if the root holds it, else the strongest element's (rule 3).
 func _choose_start(key: String) -> void:
 	var sid: int = int(tree.starts.get(key, -1))
@@ -9480,6 +9504,7 @@ func load_dict(d: Variant) -> Dictionary:
 	multi_end()
 	_finish_ratings(false)
 	_player_migrated = false
+	_player_migration_refund_pts = 0
 	_notices = []
 	_events = []
 	last_rating_batch = {}
@@ -9716,6 +9741,7 @@ func migrate_tree_record(rec: Dictionary) -> bool:
 	rec["tree_baseline"] = DaoDoTree.BASELINE
 	if bool(rec.get("is_player", false)):
 		_player_migrated = true
+		_player_migration_refund_pts = opened
 	elif opened > 0 or int(rec.get("tree_points", 0)) > 0:
 		rec["_tree_realloc"] = true
 	return true
