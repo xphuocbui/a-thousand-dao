@@ -1,4 +1,4 @@
-# Music generation process (AI music tests)
+﻿# Music generation process (AI music tests)
 
 > **Status**: Draft v0.1 (2026-11-29). Records how the test tracks in `prototypes/audio/` were made, what worked,
 > what failed and what each step costs, so the process can be repeated or improved at the review pass.
@@ -188,6 +188,7 @@ download calls.
 2. Generate in Flow Music (section 2); use Gemini only for quick 1-minute previews.
 3. Match titles to prompts, download MP3, copy and verify, log prompts and costs.
 4. Update the verdict tables in `prototypes/audio/README.md` and `design/audio/music-direction.md` after listening.
+5. Register the new tracks in the review page and rate them there: open it with `prototypes/audio/review/start-review.cmd`; the full checklist (mp3, cover art, `tracks.json`, `--check`, AI judges) is in `prototypes/audio/review/README.md`.
 
 ## 10. Open items for the review pass
 

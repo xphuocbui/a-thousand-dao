@@ -1,11 +1,12 @@
-"""Local server for the music review page.
+﻿"""Local server for the music review page.
 
 Serves prototypes/audio/ (so /flow/x.mp3 and /review/index.html both work, with HTTP Range
 support so seeking is smooth) and a tiny JSON store at /api/store/<name> that keeps your
 verdicts and the audio analysis in prototypes/audio/review/data/<name>.json.
 
-Run:  python prototypes/audio/review/serve.py      then open http://127.0.0.1:8765/review/
-Standard library only. Binds to localhost.
+Run:  python prototypes/audio/review/serve.py --open     (or double-click start-review.cmd)
+      python prototypes/audio/review/serve.py --check    list new/unregistered mp3s and missing art or scores
+Page: http://127.0.0.1:8765/review/    Standard library only. Binds to localhost.
 """
 import json
 import mimetypes
@@ -17,7 +18,9 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)            # prototypes/audio
 DATA = os.path.join(HERE, "data")
-PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
+ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
+PORT = int(ARGS[0]) if ARGS else 8765
+URL = f"http://127.0.0.1:{PORT}/review/"
 NAME_RE = re.compile(r"^[a-z0-9_-]{1,40}$")
 
 
@@ -167,10 +170,50 @@ class Handler(SimpleHTTPRequestHandler):
             pass
 
 
+def check():
+    """Report what is missing for the review page (new mp3s, art, judge scores)."""
+    tracks = json.load(open(os.path.join(HERE, "tracks.json"), encoding="utf-8"))
+    registered = {t["file"] for t in tracks}
+    on_disk = set()
+    for sub in ("gemini", "flow"):
+        d = os.path.join(ROOT, sub)
+        if os.path.isdir(d):
+            on_disk |= {f"{sub}/{f}" for f in os.listdir(d) if f.lower().endswith(".mp3")}
+    def load(name):
+        p = os.path.join(DATA, name + ".json")
+        return json.load(open(p, encoding="utf-8")) if os.path.isfile(p) else {}
+    analysis, scores = load("analysis_v2"), load("scores")
+    new = sorted(on_disk - registered)
+    gone = sorted(registered - on_disk)
+    no_art = [t["file"] for t in tracks if not os.path.isfile(os.path.join(ROOT, "art", os.path.basename(t["file"])[:-4] + ".jpg"))]
+    no_ai = [t["id"] for t in tracks if "gemini_overall" not in scores.get(t["id"], {})]
+    print(f"{len(tracks)} tracks registered, {len(on_disk)} mp3 files on disk")
+    print("mp3 not in tracks.json (add an entry):", new or "none")
+    print("tracks.json entries without an mp3:", gone or "none")
+    print("tracks without cover art:", no_art or "none")
+    print("tracks without Gemini scores:", no_ai or "none")
+    print("tracks not yet analysed in the browser (done automatically on page load):", [t["id"] for t in tracks if t["id"] not in analysis] or "none")
+
+
 if __name__ == "__main__":
+    if "--check" in sys.argv:
+        check()
+        sys.exit(0)
     os.makedirs(DATA, exist_ok=True)
-    srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
-    print(f"Music review page: http://127.0.0.1:{PORT}/review/   (Ctrl+C to stop)")
+    try:
+        ThreadingHTTPServer.allow_reuse_address = False   # on Windows reuse would let a 2nd copy bind the same port
+        srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    except OSError:
+        print(f"Port {PORT} is busy: the review server is probably already running at {URL}")
+        if "--open" in sys.argv:
+            import webbrowser
+            webbrowser.open(URL)
+        sys.exit(0)
+    print(f"Music review page: {URL}   (Ctrl+C to stop)")
+    if "--open" in sys.argv:
+        import threading
+        import webbrowser
+        threading.Timer(0.8, lambda: webbrowser.open(URL)).start()
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
