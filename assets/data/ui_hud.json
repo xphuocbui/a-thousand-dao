@@ -4,7 +4,7 @@
   "lifespan_warn_share": 0.1,
   "_resource_boxes": "design/ux/hud.md Resource box and Visual Budget drop order steps 4-5 (2026-11-23): widths in layout px; the cultivation box is cultivation_box_factor times the width; compact below compact_below; rating and renown icon-only below boxes_icon_below.",
   "resource_box_width": 144,
-  "resource_box_width_compact": 100,
+  "resource_box_width_compact": 112,
   "resource_box_icon_width": 48,
   "cultivation_box_factor": 2.25,
   "cultivation_box_width_compact": 304,

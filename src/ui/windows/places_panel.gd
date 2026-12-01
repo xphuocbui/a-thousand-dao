@@ -106,6 +106,7 @@ var _route_box := PanelContainer.new()
 var _route := Label.new()
 var _travel := Button.new()
 var _details := Button.new()
+var _open_market := Button.new()
 
 var _rows: Array = []           # [{id, name, region, kind, danger, match, holder, ...}]
 var _by_id: Dictionary = {}     # place_id -> row Dictionary
@@ -251,6 +252,14 @@ func _init() -> void:
 		if _selected_id != "" and not _details.disabled:
 			details_requested.emit(_selected_id))
 	buttons.add_child(_details)
+	_open_market.name = "OpenMarketButton"
+	_open_market.text = tr("Open Market")
+	_open_market.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_open_market.disabled = true
+	_open_market.pressed.connect(func():
+		if not _open_market.disabled:
+			action_requested.emit("market"))
+	buttons.add_child(_open_market)
 
 
 func _notification(what: int) -> void:
@@ -525,6 +534,7 @@ func _fill(reset_scroll: bool = false) -> void:
 		_selected_id = ""
 		_travel.disabled = true
 		_details.disabled = true
+		_open_market.disabled = true
 		_route.text = ""
 		_route_box.visible = false
 		if reset_scroll:
@@ -826,8 +836,13 @@ func _apply_selection(place_id: String, emit_signal: bool) -> void:
 	var cur: Dictionary = _row_nodes[place_id]
 	_style_row_card(cur.card, true, bool(cur.hovered), bool(cur.here))
 	var r: Dictionary = _find(place_id)
-	_travel.disabled = bool(r.get("here", false))
+	var is_here: bool = bool(r.get("here", false))
+	var has_mkt: bool = bool(r.get("market", false)) or Array(r.get("actions", [])).has("market")
+	_travel.disabled = is_here
 	_details.disabled = false
+	_open_market.disabled = not (is_here and has_mkt)
+	var mkt_tip: String = tr("Open the local Market window") if (is_here and has_mkt) else (tr("Travel here to open this market") if has_mkt else tr("No market at this place"))
+	TooltipLayer.set_tip(_open_market, {"title": tr("Open Market"), "summary": mkt_tip})
 	_update_route_card(r)
 	if emit_signal:
 		place_selected.emit(place_id)

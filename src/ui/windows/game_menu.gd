@@ -894,8 +894,9 @@ func _build_settings() -> void:
 		"tooltip_delay": tr("Tooltip delay"), "tooltip_lock_delay": tr("Tooltip lock delay"), "tooltip_close_grace": tr("Tooltip close grace"),
 		"lock_timer": tr("Tooltips lock after the delay"), "lock_middle": tr("Tooltips lock on a middle click"),
 		"lock_click": tr("Tooltips lock on a click"), "letter_hotkeys": tr("Single-letter window hotkeys (Q and V stay on)"),
-		"borders": tr("Region and province borders on the map"), "fight_formation_diagram": tr("Show formation diagram in fights"), "outliner_open": tr("Outliner shown")}
-	var words := {"off": tr("off"), "red_green": tr("red-green")}
+		"borders": tr("Region and province borders on the map"), "fight_formation_diagram": tr("Show formation diagram in fights"), "outliner_open": tr("Outliner shown"),
+		"spirit_stone_format": tr("Spirit stone display")}
+	var words := {"off": tr("off"), "red_green": tr("red-green"), "plain": tr("Plain (integers)"), "graded": tr("Graded (100× tiers)")}
 	for key in settings.keys():
 		var d: Dictionary = settings.def(key)
 		var v: Variant = settings.value(key)

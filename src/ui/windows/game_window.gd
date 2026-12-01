@@ -39,6 +39,7 @@ var style: Dictionary = {}
 
 var _reply := VBoxContainer.new()
 var _reply_text := Label.new()
+var _bar_sep := HSeparator.new()
 var _more := TextureRect.new()   # the scroll cue over the body's bottom edge
 var _headings: Dictionary = {}   # section key -> its heading Label (focusable)
 var _heading_order: Array = []
@@ -89,6 +90,7 @@ func _init() -> void:
 	rrow.add_child(_reply_text)
 	var dismiss := Button.new()
 	dismiss.text = "×"
+	dismiss.custom_minimum_size = Vector2(32, 32)
 	dismiss.accessibility_name = tr("Dismiss the reply")
 	TooltipLayer.set_tip(dismiss, tr("Dismiss"))
 	dismiss.pressed.connect(func(): _reply.visible = false)
@@ -96,7 +98,7 @@ func _init() -> void:
 	_reply.add_child(HSeparator.new())
 	_reply.add_child(rrow)
 	add_child(_reply)
-	add_child(HSeparator.new())
+	add_child(_bar_sep)
 	add_child(bar)
 
 
@@ -120,6 +122,11 @@ func window_title(_v: Dictionary) -> String:
 	return ""
 
 
+## True when this window hides the unused bottom HSeparator and empty action bar to reclaim vertical space (~16 px).
+func hide_empty_bar() -> bool:
+	return false
+
+
 ## Builds the window from [param v]; scrolls to [param section] ("" = the top). [param is_locked] marks look-only.
 func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	view = v
@@ -131,7 +138,12 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 			box.remove_child(c)
 			c.queue_free()
 	_side_scroll.visible = false
+	_bar_sep.visible = true
+	bar.visible = true
 	_build()
+	if hide_empty_bar() and bar.get_child_count() == 0:
+		_bar_sep.visible = false
+		bar.visible = false
 	if section != "":
 		jump_to.call_deferred(section)
 	else:
@@ -359,7 +371,7 @@ static func lock_badge(tip: Variant = null) -> PanelContainer:
 	var lbl := Label.new()
 	lbl.name = "LockLabel"
 	lbl.text = TranslationServer.translate("Locked")
-	lbl.add_theme_font_size_override(&"font_size", 12)
+	lbl.add_theme_font_size_override(&"font_size", 16)
 	lbl.add_theme_color_override(&"font_color", Illustrated.BONE)
 	pill.add_child(lbl)
 	if tip != null:

@@ -138,6 +138,8 @@ var _borders_button := Button.new()
 var _outliner := OutlinerPanel.new()     # design/ux/outliner.md (Z2, under the window buttons)
 var _pins: OutlinerPins = null
 var _tips := TooltipLayer.new()
+var _tips_canvas: CanvasLayer = null
+var _market_win: MarketWindow = null
 var _centre := CentreWindow.new()
 var _dim := ColorRect.new()
 var _summary_pending_event: bool = false
@@ -775,6 +777,46 @@ func _shot_and_quit(path: String) -> void:
 					if iw_cur is InventoryWindow:
 						(iw_cur as InventoryWindow)._toggle_row("pb_inv_1")
 					await _frames(2)
+				"market_desktop":
+					_close_full()
+					_fight.close_screen()
+					_sync_compact_windows(false)
+					if _market_win != null:
+						_market_win.cfg = _wcfg
+					var mv_desk: Dictionary = MarketWindow.sample_view("plain", false)
+					_win.open_view("market", mv_desk, "buy", _end_turn)
+					if _market_win != null:
+						_market_win.select_item("mat_1", "buy")
+					await _frames(3)
+				"market_compact_720p":
+					_close_full()
+					_fight.close_screen()
+					_sync_compact_windows(false)
+					if _settings != null:
+						_settings.set_value("spirit_stone_format", "graded")
+					_stones.show_value(HudReadouts.decompose_lt(999999, "graded", false, true), "▲", tr("Linh thạch") + " " + HudReadouts.format_stones_tooltip(999999))
+					if _market_win != null:
+						_market_win.cfg = _wcfg
+					var mv_cmp: Dictionary = MarketWindow.sample_view("graded", false)
+					_win.open_view("market", mv_cmp, "buy", _end_turn)
+					if _market_win != null:
+						_market_win.select_item("mat_1", "buy")
+					await _frames(3)
+				"market_pavilion_and_claim":
+					_close_full()
+					_fight.close_screen()
+					_sync_compact_windows(false)
+					if _market_win != null:
+						_market_win.cfg = _wcfg
+					var mv_pav: Dictionary = MarketWindow.sample_view("plain", false)
+					_win.open_view("market", mv_pav, "pavilion", _end_turn)
+					if _market_win != null:
+						_market_win.set_claim_box_open(true)
+						_market_win.select_item("pw_1", "pawn")
+						var pb_btn: Button = _market_win.find_child("PawnCommitBtn", true, false) as Button
+						if pb_btn != null:
+							pb_btn.pressed.emit()
+					await _frames(3)
 				"talisman_touchpoints_travel":
 					_close_full()
 					_fight.close_screen()
@@ -1608,6 +1650,8 @@ func _build_layout() -> void:
 	if _beasts_win == null:
 		_beasts_win = _BeastsWindow.new()
 	_win.register(_beasts_win)           # Companions: Spirit Beasts & Insect Colonies (m1-sb-009), hotkey B
+	_market_win = MarketWindow.new()
+	_win.register(_market_win)           # Two-Tier Market, Vạn Bảo Lâu Pavilion, Auctions & Claim Box (m1-mk-009)
 	_beasts_win.connect("material_picker_requested", _on_beasts_material_picker_requested)
 	_beasts_win.connect("natal_decision_requested", _on_beasts_natal_decision_requested)
 	_beasts_win.connect("pin_requested", _on_pin)
@@ -1616,6 +1660,7 @@ func _build_layout() -> void:
 	_win.reader = _read_window
 	_win.is_locked = _has_blocking_event
 	_win.action_requested.connect(_on_window_action)
+	_win.setting_changed.connect(_on_window_setting_changed)
 	_win.unknown_requested.connect(_on_unknown_window)
 	_win.shown.connect(_on_window_shown)
 	_win.closed.connect(_on_window_closed)
@@ -1764,8 +1809,8 @@ func _build_layout() -> void:
 		if _settings != null and bool(_settings.value("fight_formation_diagram")) != shown:
 			_settings.set_value("fight_formation_diagram", shown))
 	_fight.modal_open_check = func() -> bool: return (_menu != null and _menu.visible) or (_tips != null and _tips.is_open())
-	# The tooltip layer, above everything (Layout Zones: Tooltip layer)
-	add_child(_tips)
+	# The tooltip layer on a high CanvasLayer above OptionButton popups and all UI (ADR-0005, Layout Zones)
+	_tips_canvas = TooltipLayer.host_in_canvas_layer(self, _tips)
 	_tips.fallback_focus = func() -> Control: return _end_turn
 	_tips.busy = _busy   # no tip reads the session while its job runs (ADR-0005)
 	_tips.wiki_requested.connect(_open_wiki)
@@ -1862,10 +1907,12 @@ func _refresh_boxes(snap: Dictionary) -> void:
 	var delta := func(key: String) -> float: return float(_baseline.get(key, 0.0))
 	var compact: bool = _is_compact()
 	_z1_boxes.add_theme_constant_override("separation", 3 if compact else 6)
-	var w: float = float(_cfg.get("resource_box_width_compact" if compact else "resource_box_width", 100.0 if compact else 144.0))
+	var w: float = float(_cfg.get("resource_box_width_compact" if compact else "resource_box_width", 112.0 if compact else 144.0))
 	for box: ResourceBox in [_stones, _box_life, _box_power, _box_renown, _box_sect]:
+		box.set_compact(compact)
 		box.set_width(w)
 	var cult_w: float = float(_cfg.get("cultivation_box_width_compact", 304.0)) if compact else (float(_cfg.get("cultivation_box_factor", 2.25)) * w)
+	_box_cult.set_compact(compact)
 	_box_cult.set_width(cult_w)
 	var icon_only: bool = get_viewport_rect().size.x < float(_cfg.get("boxes_icon_below", 0))   # drop step 5
 	for box: ResourceBox in [_box_power, _box_renown]:
@@ -1879,7 +1926,9 @@ func _refresh_boxes(snap: Dictionary) -> void:
 		return "" if t == "" else (", " + (tr("up %s this season") if d > 0.0 else tr("down %s this season")) % t.substr(3))
 	var short := func(n: float) -> String: return HudReadouts.short_number(n)
 	var d: float = delta.call("stones")
-	_stones.show_value(short.call(float(snap.linh_thach)), shown.call(d), tr("Linh thạch") + " " + HudReadouts.stones_text(float(snap.linh_thach)) + said.call(d))
+	var sfmt: String = _stone_format()
+	var stones_disp: String = HudReadouts.decompose_lt(float(snap.linh_thach), sfmt, false, true)
+	_stones.show_value(stones_disp, shown.call(d), tr("Linh thạch") + " " + HudReadouts.format_stones_tooltip(float(snap.linh_thach)) + said.call(d))
 	d = delta.call("lifespan")
 	var warn: bool = HudReadouts.lifespan_warning(float(snap.age), float(snap.lifespan), float(_cfg.get("lifespan_warn_share", 0.1)))
 	var left: String = HudReadouts.years_left_text(float(snap.age), float(snap.lifespan))
@@ -2577,23 +2626,12 @@ func _on_bubble_pressed(kind: String, place_id: String) -> void:
 			_open_comparison(TurnController.FOCUS_EXPLORE, "")
 
 
-## Opens the Rosewood & Brass Market panel for [param place_id] via TextPanel.open_market (read-only stock preview;
-## stocking it would draw from the game's random streams, which the UI must not do).
-func _open_market(place_id: String) -> void:
+## Opens the Two-Tier MarketWindow (Z6 side panel, width 0.62) for [param place_id] via WindowHost (m1-mk-009).
+func _open_market(place_id: String, section: String = "") -> void:
 	_hide_legacy_people_list()
-	var place_rec: Dictionary = GameQuery.place(session, place_id)
-	var snap: Dictionary = StateSnapshot.take(session)
-	var buy_goods: Array = GameQuery.market_items(session, place_id)
-	_panel.open_market({
-		"title": tr("Market"),
-		"place_name": str(place_rec.get("name", "")),
-		"trader": tr("Local Exchange"),
-		"spirit_stones": float(snap.get("linh_thach", -1.0)),
-		"locked": session.has_pending_event(),
-		"can_trade": false,
-		"notice": tr("The trade window is not in the greybox yet."),
-		"buy_goods": buy_goods,
-	}, _end_turn)
+	_panel.close_panel()
+	_places.close_panel()
+	_open_window("market", place_id, section, _end_turn)
 
 
 ## The market's current stock, read only (kept for legacy callers; TextPanel renders the empty-stock notice itself).
@@ -3232,7 +3270,7 @@ func _open_window(kind: String, subject: String = "", section: String = "", open
 	var cx: CodexWindow = _win.window("codex") as CodexWindow
 	if cx != null:
 		cx.cfg = _wcfg
-	for qk in ["quests", "news", "beasts"]:
+	for qk in ["quests", "news", "beasts", "market"]:
 		var qnw: GameWindow = _win.window(qk)
 		if qnw != null and "cfg" in qnw:
 			qnw.set("cfg", _wcfg)
@@ -3250,7 +3288,7 @@ func _sync_compact_windows(refresh_open: bool = false) -> void:
 		return
 	var is_compact: bool = get_viewport_rect().size.x < float(_wcfg.get("compact_width", 1500))
 	var win_changed: bool = false
-	for k in ["character", "inventory", "relationships", "rankings", "sect", "wiki", "codex", "quests", "news", "provinces", "places", "beasts"]:
+	for k in ["character", "inventory", "relationships", "rankings", "sect", "wiki", "codex", "quests", "news", "provinces", "places", "beasts", "market"]:
 		var win_node: GameWindow = _win.window(k)
 		if win_node != null:
 			if win_node.compact != is_compact:
@@ -3311,7 +3349,20 @@ func _read_window(kind: String, subject: String) -> Dictionary:
 		"inventory":
 			var iv: Dictionary = InventoryWindow.enrich_from_refining(GameQuery.inventory(session), GameQuery.refining_view(session))
 			iv = InventoryWindow.enrich_from_beasts(iv, GameQuery.beasts(session))
-			return InventoryWindow.enrich_from_talismans(iv, GameQuery.talismans(session), GameQuery.talisman_pouch(session))
+			iv = InventoryWindow.enrich_from_talismans(iv, GameQuery.talismans(session), GameQuery.talisman_pouch(session))
+			if not iv.is_empty():
+				iv["spirit_stone_format"] = _stone_format()
+			return iv
+		"market":
+			var mv: Dictionary = GameQuery.market_view(session, subject)
+			if not mv.is_empty():
+				mv["spirit_stone_format"] = _stone_format()
+				var aucs: Array = Array(mv.get("auctions", []))
+				if not aucs.is_empty() and aucs[0] is Dictionary:
+					var aid: String = str((aucs[0] as Dictionary).get("id", ""))
+					if aid != "":
+						mv["auction_detail"] = GameQuery.auction_view(session, aid)
+			return mv
 		"beasts":
 			var bv: Dictionary = GameQuery.beasts(session, subject)
 			if not bv.is_empty() and _pins != null:
@@ -3607,6 +3658,29 @@ func _on_window_action(_kind: String, action: String, args: Array) -> void:
 			act = session.set_phu_bao_safety_latch.bind(args[0] if args.size() > 0 else false)
 		"toggle_utility_talisman":
 			act = session.toggle_utility_talisman.bind(Dictionary(args[0]) if (args.size() > 0 and args[0] is Dictionary) else {})
+		"buy_bulk":
+			act = session.buy_bulk.bind(str(args[1]) if args.size() > 1 else str(args[0]), int(args[2]) if args.size() > 2 else 1)
+		"sell_bulk":
+			var sb_opts: Dictionary = Dictionary(args[3]) if (args.size() > 3 and args[3] is Dictionary) else {}
+			act = session.sell_bulk.bind(str(args[1]) if args.size() > 1 else str(args[0]), int(args[2]) if args.size() > 2 else 1, sb_opts)
+		"sell_phu_bao_collector":
+			var pb_opts: Dictionary = Dictionary(args[2]) if (args.size() > 2 and args[2] is Dictionary) else {}
+			act = session.sell_phu_bao_collector.bind(str(args[1]) if args.size() > 1 else str(args[0]), pb_opts)
+		"pawn_item":
+			var pw_flags: Dictionary = Dictionary(args[2]) if (args.size() > 2 and args[2] is Dictionary) else {}
+			act = session.pawn_item.bind(str(args[1]) if args.size() > 1 else str(args[0]), pw_flags)
+		"buy_showcase":
+			act = session.buy_showcase.bind(str(args[1]) if args.size() > 1 else str(args[0]), args[2] if args.size() > 2 else true)
+		"consign_auction_item":
+			var ca_flags: Dictionary = Dictionary(args[3]) if (args.size() > 3 and args[3] is Dictionary) else {}
+			act = Callable(session, "consign_auction_item").bind(str(args[0]), str(args[1]), int(args[2]), ca_flags)
+		"cancel_auction_consignment":
+			act = Callable(session, "cancel_auction_consignment").bind(str(args[0]), str(args[1]))
+		"auction_enter":
+			act = Callable(session, "auction_enter").bind(str(args[0]))
+		"collect_claim_box":
+			var cb_ids: Array = Array(args[1]) if args.size() > 1 else []
+			act = Callable(session, "collect_claim_box").bind(str(args[0]) if args.size() > 0 else "", cb_ids)
 		_:
 			push_warning("window action not allowed: " + action)
 			return
@@ -4134,6 +4208,24 @@ func _apply_settings() -> void:
 	if _arg_value("--shots", "") == "":   # the shot runs set the map's accessibility themselves
 		var cb: bool = _args.has("--cb") or str(_settings.value("colourblind")) == "red_green"
 		_apply_accessibility(bool(_settings.value("reduced_motion")), cb)
+	var sfmt: String = _stone_format()
+	if _market_win != null and is_instance_valid(_market_win):
+		_market_win.apply_stone_format(sfmt)
+	if session != null and not _busy() and not GameQuery.player(session).is_empty():
+		_refresh_boxes(StateSnapshot.take(session))
+		if _win.visible and _win.current_kind() in ["market", "inventory"]:
+			_win.refresh()
+
+
+func _stone_format() -> String:
+	if _settings != null:
+		return "graded" if str(_settings.value("spirit_stone_format")) == "graded" else "plain"
+	return "plain"
+
+
+func _on_window_setting_changed(key: String, val: Variant) -> void:
+	if _settings != null:
+		_settings.set_value(key, val)
 
 
 ## Propagates reduced-motion and colourblind mode to MapView, Goods mode/legend, and FightScreen.
@@ -4146,6 +4238,9 @@ func _apply_accessibility(reduced_motion: bool, colourblind: bool) -> void:
 	if _beasts_win != null and is_instance_valid(_beasts_win):
 		_beasts_win.set("reduced_motion", reduced_motion)
 		_beasts_win.set("colourblind", colourblind)
+	if _market_win != null and is_instance_valid(_market_win):
+		_market_win.reduced_motion = reduced_motion
+		_market_win.colourblind = colourblind
 	if _mat_picker != null and is_instance_valid(_mat_picker):
 		_mat_picker.set("reduced_motion", reduced_motion)
 		_mat_picker.set("colourblind", colourblind)
@@ -4953,7 +5048,7 @@ func _on_escape(owner_ctl: Control) -> void:
 func _tip_stones(_at: Vector2) -> Variant:
 	if _busy():
 		return ""   # never read the session while a job runs on it
-	return {"title": tr("Spirit stones (linh thạch)"), "fact": tr("Held:") + " " + HudReadouts.stones_text(float(StateSnapshot.take(session).linh_thach)),
+	return {"title": tr("Spirit stones (linh thạch)"), "fact": tr("Held:") + " " + HudReadouts.format_stones_tooltip(float(StateSnapshot.take(session).linh_thach)),
 		"summary": tr("The only money."), "body": TooltipLayer.parse_body(tr("Markets, sect services and teleport arrays price in [[linh_thach|spirit stones]].")),
 		"wiki": "linh_thach"}
 

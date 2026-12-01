@@ -10,6 +10,8 @@ extends PanelContainer
 
 ## A window asked for a session command; the map screen runs it as a job and calls [method refresh] after.
 signal action_requested(kind: String, action: String, args: Array)
+## A window asked to update a presentation setting (e.g. spirit_stone_format).
+signal setting_changed(key: String, value: Variant)
 ## A window became active (through open, back, forward, or refresh).
 signal shown(kind: String, subject: String)
 ## The host was closed.
@@ -127,6 +129,8 @@ func register(w: GameWindow) -> void:
 	for sig_name in ["tab_selected", "book_selected", "filter_selected"]:
 		if w.has_signal(sig_name):
 			w.connect(sig_name, func(_sub: String): sync_title())
+	if w.has_signal("setting_changed"):
+		w.connect("setting_changed", func(key: String, val: Variant): setting_changed.emit(key, val))
 
 
 ## Refreshes the frame title from the currently shown window (e.g. after switching a sub-tab).

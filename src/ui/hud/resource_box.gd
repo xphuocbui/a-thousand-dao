@@ -19,6 +19,8 @@ var _art := TextureRect.new()
 var _number := Label.new()
 var _change := Label.new()
 var _row := HBoxContainer.new()
+var _compact: bool = false
+var _icon_px: float = 32.0
 
 
 ## A box for [param title] with icon glyph [param icon] (a stand-in for the painted icon) at [param width] layout px;
@@ -98,18 +100,46 @@ func _init(title: String = "", icon: String = "", width: float = 144.0, with_bar
 ## The painted medallion [param icon] (shown at [param icon_px]) in the brass [param socket]; the glyph stand-in hides.
 ## A null icon keeps the glyph (a missing file is reported by the screen, never silent).
 func set_art(icon: Texture2D, socket: Texture2D, icon_px: float) -> void:
+	_icon_px = icon_px
 	if icon == null:
 		return
 	_icon.visible = false
 	_socket.visible = true
 	_socket.texture = socket
-	_socket.custom_minimum_size = Vector2(icon_px, icon_px) * 1.25
-	var inset: float = icon_px * 0.125
 	_art.texture = icon
+	_apply_chrome_layout()
+
+
+## Applies compact chrome tightening (market.md F5 / AC-MK-10a): horizontal padding 6 -> 4 px (8 px total),
+## row separation 5 -> 4 px (8 px across 2 gaps), and direct 32x32 brass socket override (vs 40x40 at 1.25x)
+## so a 112 px compact box reserves 60 px chrome (incl. ~12 px change mark) and 52 px text budget.
+func set_compact(on: bool) -> void:
+	_compact = on
+	_apply_chrome_layout()
+
+
+func _apply_chrome_layout() -> void:
+	var hpad: float = 4.0 if _compact else 6.0
+	var sep: int = 4 if _compact else 5
+	_row.offset_left = hpad
+	_row.offset_right = -hpad
+	_row.add_theme_constant_override("separation", sep)
+	var sock_px: float = _icon_px if _compact else _icon_px * 1.25
+	var inset: float = (_icon_px * 0.0625) if _compact else (_icon_px * 0.125)
+	_socket.custom_minimum_size = Vector2(sock_px, sock_px)
 	_art.offset_left = inset
 	_art.offset_top = inset
 	_art.offset_right = -inset
 	_art.offset_bottom = -inset
+
+
+## Remaining horizontal text budget in layout px (accounting for padding, socket, 2 gaps, and ~12 px change mark).
+func text_budget_px(change_mark_px: float = 12.0) -> float:
+	var hpad: float = 4.0 if _compact else 6.0
+	var sep: float = 4.0 if _compact else 5.0
+	var sock_px: float = _icon_px if _compact else _icon_px * 1.25
+	var chrome: float = hpad * 2.0 + sock_px + sep * 2.0 + change_mark_px
+	return maxf(0.0, custom_minimum_size.x - chrome)
 
 
 ## The number in [param strong] (the bold face) and the change at [param small_px] (the smaller face).

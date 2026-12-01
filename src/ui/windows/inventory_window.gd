@@ -129,8 +129,11 @@ func _build() -> void:
 	top_row.add_theme_constant_override("separation", 8)
 	header.add_child(top_row)
 	var top := Label.new()
-	top.text = tr("Linh thạch %s") % HudReadouts.stones_text(float(v.get("stones", 0))) + "  ·  " + \
-		tr("Gear %d of %d base, %d of %d extra") % [int(gear.get("base_used", 0)), int(gear.get("base_total", 0)), int(gear.get("extra_used", 0)), int(gear.get("extra_limit", 0))]
+	var sfmt: String = str(v.get("spirit_stone_format", "plain"))
+	var consigned_n: int = int(v.get("consigned_count", 0))
+	top.text = tr("Linh thạch %s") % HudReadouts.format_stones(float(v.get("stones", 0)), sfmt) + "  ·  " + \
+		tr("Gear %d of %d base, %d of %d extra") % [int(gear.get("base_used", 0)), int(gear.get("base_total", 0)), int(gear.get("extra_used", 0)), int(gear.get("extra_limit", 0))] + \
+		(("  ·  " + tr("%d consigned (0 wt)") % consigned_n) if consigned_n > 0 else "")
 	top.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	top.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	TooltipLayer.set_tip(top, {"title": tr("Gear slots"), "summary": tr("Base slots: 1 weapon, 1 armour, 2 rings, 1 necklace. Extra slots grow by realm and with artifact slots. Equipping costs no thần thức. A piece past the extra count stays equipped but adds nothing (unslotted).")})
@@ -493,8 +496,8 @@ func _icon_tex(path: String) -> Texture2D:
 
 func _kind_order() -> Array:
 	return Array(cfg.get("inventory", {}).get("kind_order", [["artifact", "Pháp bảo"], ["cong_phap", "Công pháp"], ["diagram_manual", "Trận đồ"],
-		["artifact_blueprint", "Đồ phổ"], ["beast_egg", "Trứng Linh Thú"], ["insect_brood", "Trùng Noãn"],
-		["pill", "Đan dược"], ["treasure", "Bảo vật"], ["talisman", "Phù lục"], ["herb", "Linh thảo"], ["material", "Tài liệu"]]))
+		["artifact_blueprint", "Đồ phổ"], ["pill", "Đan dược"], ["treasure", "Bảo vật"], ["talisman", "Phù lục"],
+		["beast_egg", "Trứng Linh Thú"], ["insect_brood", "Trùng Noãn"], ["herb", "Linh thảo"], ["material", "Tài liệu"]]))
 
 
 ## Enriches a pure-peek [method GameQuery.inventory] view with [method GameQuery.beasts] data (ADR-0006):
@@ -525,6 +528,9 @@ static func enrich_from_beasts(inv_view: Dictionary, beasts_view: Dictionary) ->
 		if not (raw_it is Dictionary):
 			continue
 		var it: Dictionary = raw_it as Dictionary
+		if bool(it.get("consigned", false)):
+			it["verbs"] = []
+			continue
 		var k: String = str(it.get("kind", ""))
 		if k == "beast_egg":
 			var why: String = ""
@@ -612,6 +618,9 @@ static func enrich_from_refining(inv_view: Dictionary, ref_view: Dictionary) -> 
 		if not (raw_it is Dictionary):
 			continue
 		var it: Dictionary = raw_it as Dictionary
+		if bool(it.get("consigned", false)):
+			it["verbs"] = []
+			continue
 		var iid: String = str(it.get("id", ""))
 		var k: String = str(it.get("kind", ""))
 		if k == "artifact":
@@ -674,11 +683,13 @@ static func enrich_from_refining(inv_view: Dictionary, ref_view: Dictionary) -> 
 	return out
 
 
-## Groups `talisman_pattern` items into the `"talisman"` (`Phù lục`) inset section.
+## Groups `talisman_pattern` items into `"talisman"` (`Phù lục`) and `storage` items into `"treasure"` (`Bảo vật`).
 static func _display_kind(it: Dictionary) -> String:
 	var k: String = str(it.get("kind", ""))
 	if k == "talisman_pattern":
 		return "talisman"
+	if k == "storage":
+		return "treasure"
 	return k
 
 
@@ -717,6 +728,9 @@ static func enrich_from_talismans(inv_view: Dictionary, tal_view: Dictionary, po
 		if not (raw_it is Dictionary):
 			continue
 		var it: Dictionary = raw_it as Dictionary
+		if bool(it.get("consigned", false)):
+			it["verbs"] = []
+			continue
 		var iid: String = str(it.get("id", ""))
 		var k: String = str(it.get("kind", ""))
 		if reserved_ids.has(iid) or bool(it.get("reserved_sealing", false)):
@@ -762,6 +776,21 @@ static func enrich_from_talismans(inv_view: Dictionary, tal_view: Dictionary, po
 
 
 func _build_talisman_detail_extras(it: Dictionary) -> void:
+	if bool(it.get("consigned", false)):
+		var sfmt: String = str(view.get("spirit_stone_format", "plain"))
+		var cbox := PanelContainer.new()
+		cbox.name = "SelectedConsignedNotice"
+		cbox.add_theme_stylebox_override("panel", Illustrated.box(Color("#2A1A12"), Illustrated.BRASS, 1, 6.0, 2))
+		var cl := Label.new()
+		var place_nm: String = str(it.get("place_name", it.get("place_id", "")))
+		var res_str: String = HudReadouts.format_stones(float(it.get("reserve", 0)), sfmt)
+		var fee_str: String = HudReadouts.format_stones(float(it.get("reserved_listing_fee", 0)), sfmt)
+		cl.text = tr("Consigned at %s (0 wt carried · Reserve: %s · Escrow: %s). Read-only — cancel before fire season in Market → Auctions.") % [place_nm, res_str, fee_str]
+		cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cl.add_theme_font_size_override("font_size", 14)
+		cl.add_theme_color_override("font_color", Illustrated.BONE)
+		cbox.add_child(cl)
+		_detail_box.add_child(cbox)
 	var k: String = str(it.get("kind", ""))
 	if bool(it.get("reserved_sealing", false)):
 		var rbox := PanelContainer.new()
@@ -836,6 +865,9 @@ func _item_row(it: Dictionary) -> void:
 	var natal_id_v: String = str(natal_block.get("natal_item_id", ""))
 	var is_natal: bool = bool(it.get("is_natal", false)) or (natal_id_v != "" and str(it.id) == natal_id_v)
 	var natal_paused: bool = bool(it.get("natal_paused", natal_block.get("natal_paused", false))) if is_natal else false
+	var is_consigned: bool = bool(it.get("consigned", false))
+	if is_consigned:
+		marks.append(tr("Consigned (0 wt)"))
 	if is_natal:
 		marks.append("Natal Treasure (%s)" % ("Paused — unslotted" if natal_paused else "Active"))
 	if unslotted:
@@ -905,6 +937,21 @@ func _item_row(it: Dictionary) -> void:
 	b.set_meta(&"search", TextNorm.fold(str(it.name) + " " + _kind_title(str(it.kind)) + " " + rarity_word(int(it.rarity))))
 	b.set_meta(&"text", str(it.get("text", "")))
 	b.gui_input.connect(_row_input.bind(b))
+	if is_consigned:
+		var cplate := PanelContainer.new()
+		cplate.name = "ConsignedBadge"
+		cplate.add_theme_stylebox_override(&"panel", Illustrated.box(Color("#2A1A12"), Illustrated.BRASS, 1, 3.0, 2))
+		cplate.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		cplate.offset_left = 4
+		cplate.offset_top = 4
+		cplate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var clbl := Label.new()
+		clbl.text = tr("Consigned · 0 wt")
+		clbl.add_theme_color_override("font_color", Illustrated.BONE)
+		clbl.add_theme_font_size_override("font_size", 11)
+		clbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cplate.add_child(clbl)
+		b.add_child(cplate)
 	if is_natal:   # Top-left Bản Mệnh Active/Paused plate (Art Bible §7.6; <= 30% tile, zero overlap with top-right ×N / unslotted)
 		var nplate: PanelContainer = ItemCardView.make_natal_tile_badge(natal_paused, compact)
 		nplate.set_anchors_preset(Control.PRESET_TOP_LEFT)
@@ -1057,7 +1104,15 @@ func _verbs(it: Dictionary) -> void:
 		row = HBoxContainer.new()
 	box.add_child(row)
 	var verbs: Array = Array(it.get("verbs", []))
+	var is_consigned: bool = bool(it.get("consigned", false))
 	var is_tal_item: bool = str(it.get("kind", "")) in ["talisman", "talisman_pattern"]
+	if is_consigned:
+		var cnote := Label.new()
+		cnote.name = "ConsignedReadOnlyNote"
+		cnote.text = tr("Read-only consigned lot (0 wt carried).")
+		cnote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		box.add_child(cnote)
+		return
 	if verbs.is_empty() and not is_tal_item:
 		var note := Label.new()
 		note.text = "    " + tr("Crafting uses this (the crafting screens).")

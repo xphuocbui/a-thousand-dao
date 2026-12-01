@@ -6,7 +6,7 @@
   "refusal_seconds": 2.0,
   "compact_width": 1500,
   "panel_share": 0.33,
-  "widths": {"_doc": "Per-kind width shares of the side-panel windows (round-3 mock-ups, user 2026-11-24); the rule for which windows are side panels, full screens or centre windows is design/ux/interaction-patterns.md Window sizes.", "character": 0.62, "sect": 0.62, "relationships": 0.62, "rankings": 0.62, "inventory": 0.5, "wiki": 0.62, "codex": 0.62, "quests": 0.62, "news": 0.58, "beasts": 0.62},
+  "widths": {"_doc": "Per-kind width shares of the side-panel windows (round-3 mock-ups, user 2026-11-24); the rule for which windows are side panels, full screens or centre windows is design/ux/interaction-patterns.md Window sizes.", "character": 0.62, "sect": 0.62, "relationships": 0.62, "rankings": 0.62, "inventory": 0.5, "wiki": 0.62, "codex": 0.62, "quests": 0.62, "news": 0.58, "beasts": 0.62, "market": 0.62, "barter": 0.62},
   "codex": {"_doc": "The Codex (Thiên Thư) window (src/ui/windows/codex_window.gd; design/gdd/codex-karmic-carryover.md): seen_alpha is faint ink for seen-only entries; known_alpha is full ink for known entries; nav_width is the left 10-book index width.", "seen_alpha": 0.65, "known_alpha": 1.0, "nav_width": 270},
   "sect": {"notables": 4},
   "menu": {"_doc": "The game menu (src/ui/windows/game_menu.gd). banner: the painting over the main page (a place-catalogue painting).", "banner": "res://assets/art/places/5.webp"},
@@ -29,7 +29,8 @@
     "letter_hotkeys": {"default": true},
     "borders": {"default": true},
     "fight_formation_diagram": {"default": true},
-    "outliner_open": {"default": true}
+    "outliner_open": {"default": true},
+    "spirit_stone_format": {"default": "plain", "options": ["plain", "graded"]}
   },
   "rarity_words": {"_doc": "The six rarity ranks' words (design/gdd/item-database.md Formulas A; Open Question 13 closed 2026-11-12); the art bible: the word always shows beside the rarity colour.", "1": "Phàm", "2": "Hạ", "3": "Trung", "4": "Thượng", "5": "Cực", "6": "Thánh"},
   "inventory": {"_doc": "The inventory window (design/ux/inventory.md): kind_order = its sections in order, with each kind's section title.", "kind_order": [["artifact", "Pháp bảo"], ["cong_phap", "Công pháp"], ["diagram_manual", "Trận đồ"], ["artifact_blueprint", "Đồ phổ"], ["pill", "Đan dược"], ["treasure", "Bảo vật"], ["talisman", "Phù lục"], ["beast_egg", "Trứng Linh Thú"], ["insect_brood", "Trùng Noãn"], ["herb", "Linh thảo"], ["material", "Tài liệu"]]},

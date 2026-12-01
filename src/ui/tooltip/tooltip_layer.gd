@@ -30,6 +30,8 @@ var busy: Callable = func() -> bool: return false
 
 ## The input action that opens the focused element's tooltip (Q and F2 by default; rebindable through the InputMap).
 const ACTION := &"tooltip_open"
+## High CanvasLayer index placing TooltipLayer strictly above Godot OptionButton / PopupMenu embedded popups (ADR-0005).
+const CANVAS_LAYER := 1050
 ## Minimum top Y coordinate so tooltips anchored near the Z1 top bar never overlap Z1 (BAR_TOP 16 + bar height 56 + 2 px clearance).
 const TOP_BAR_SAFE_Y := 74.0
 ## Narrow-viewport threshold below which clamped deep child tooltips cascade so ancestor headers stay clickable.
@@ -45,6 +47,25 @@ var _built_version: int = -1
 var _root_source: Control = null
 var _return_focus: Array = []   # per level: the control focus goes back to when it closes (keyboard)
 var _last_input_mouse: bool = true
+
+
+## Hosts [param tips] inside a high [CanvasLayer] attached to [param parent] so custom tooltips render above
+## embedded Godot popups ([OptionButton], [PopupMenu]) without using built-in Godot tooltip APIs (ADR-0005).
+static func host_in_canvas_layer(parent: Node, tips: TooltipLayer, layer_idx: int = CANVAS_LAYER) -> CanvasLayer:
+	var cl := CanvasLayer.new()
+	cl.name = "TooltipCanvasLayer"
+	cl.layer = layer_idx
+	cl.follow_viewport_enabled = false
+	if tips.get_parent() != null:
+		tips.get_parent().remove_child(tips)
+	cl.add_child(tips)
+	parent.add_child(cl)
+	return cl
+
+
+## The hosting [CanvasLayer] when elevated via [method host_in_canvas_layer], or null when mounted directly.
+func canvas_layer() -> CanvasLayer:
+	return get_parent() as CanvasLayer if get_parent() is CanvasLayer else null
 
 
 ## Puts [param tip] on [param c] and clears its built-in tooltip (see the class doc for the forms of a tip). A control
@@ -169,7 +190,9 @@ func _input(event: InputEvent) -> void:
 			_sync()
 	elif event.is_action_pressed(ACTION, false, true) and not busy.call():
 		var owner_ctl: Control = get_viewport().gui_get_focus_owner()
-		if owner_ctl is LineEdit or owner_ctl is TextEdit:
+		var is_f2: bool = event is InputEventKey and (event as InputEventKey).physical_keycode == KEY_F2
+		var ime_active: bool = DisplayServer.has_feature(DisplayServer.FEATURE_IME) and DisplayServer.ime_get_text() != ""
+		if not is_f2 and (owner_ctl is LineEdit or owner_ctl is TextEdit or ime_active):
 			return
 		if owner_ctl is LinkButton and owns(owner_ctl):
 			_press_word(owner_ctl, true)
@@ -453,6 +476,19 @@ func _build_view(i: int) -> Control:
 		wiki.pressed.connect(func(): wiki_requested.emit(wiki_key))
 		box.add_child(wiki)
 		focusables.append(wiki)
+	var footer_hint: String = str(c.get("footer_hint", ""))
+	if footer_hint != "":
+		var hint_row := HBoxContainer.new()
+		hint_row.name = "TooltipFooterHint"
+		hint_row.add_theme_constant_override(&"separation", 4)
+		var hint_lbl := Label.new()
+		hint_lbl.text = footer_hint
+		hint_lbl.add_theme_font_size_override(&"font_size", 14)
+		hint_lbl.add_theme_color_override(&"font_color", Illustrated.GILT)
+		hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hint_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hint_row.add_child(hint_lbl)
+		box.add_child(hint_row)
 	# Tab and Shift+Tab move between the highlighted words and wrap around inside the tooltip.
 	if not focusables.is_empty():
 		add_child(panel)
@@ -484,7 +520,7 @@ func _make_lock_pill() -> PanelContainer:
 	var mark := Label.new()
 	mark.name = "LockLabel"
 	mark.text = tr("Locked")
-	mark.add_theme_font_size_override(&"font_size", 12)
+	mark.add_theme_font_size_override(&"font_size", 14)
 	mark.add_theme_color_override(&"font_color", Illustrated.BONE)
 	lock_pill.add_child(mark)
 	lock_pill.visible = false
