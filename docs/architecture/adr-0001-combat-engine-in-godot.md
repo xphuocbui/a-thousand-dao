@@ -4,16 +4,20 @@
 Accepted
 
 Amended 2026-12-01 (user decision): Alternative 1 (a C++ GDExtension engine) reopened from measured fights. The whole
-fight core moves behind one native call (`ADR-0015`, Accepted); the GDScript engine stays as the oracle and the
-fallback. The native engine need not be bit-identical to the GDScript one (user ruling 2026-11-30), while keeping the
-Python sim parity bar and checking each port slice fight by fight against GDScript on the same seeds (OQ2 ruling
-2026-12-01).
+fight core moves behind one native call (`ADR-0015`, Accepted); the GDScript engine initially stayed as the oracle and
+fallback during the port.
+
+**Amended 2026-12-01 (Stage 1 + Stage 2 Single-Engine Collapse):** Following full-port verification (`f21e384d`,
+145.18× speedup, 0 paired diffs), both the GDScript `Fight` hot loop and the Python `engine.py` simulation loop are
+retired. `native/fight_core/src/` is now the single combat simulation engine shared by Godot and Python tooling (see
+`## 2026-12-01 Amendment (Stage 1 + Stage 2 Collapse)` below and `ADR-0015`).
 
 ## Date
 2026-11-13
 
 ## Last Verified
-2026-12-01 (amended: Alternative 1 reopened via `ADR-0015`; GDScript tuning `bf3928c57`, Option B+A `d8c2871ea`, native spike GO in `prototypes/native-fight-spike/RESULTS.md`)
+2026-12-01 (amended: Stage 1 + Stage 2 Single-Engine Collapse complete — `native/fight_core/src/` is the sole combat
+engine for Godot GDExtension and Python `ctypes` C ABI; see `ADR-0015` 2026-12-01 Amendment)
 
 ## Decision Makers
 The user (decisions: source of truth, Effect format, parity strictness, layer), with the assistant drafting.
@@ -205,8 +209,9 @@ static func clash(a: RatingProfile, b: RatingProfile, gd: GameData, rng: RandomN
 - Effect records **must** be validated at load; an unknown event, action, mod key, dtype, element or readable **must**
   stop the load, never silently match nothing.
 - A rule change **must** land in both engines in the same change, with its mechanism test in both, and the parity
-  suite **must** pass. *(Amended 2026-12-01 per `ADR-0015`: now all three engines — Python sim, GDScript oracle, and
-  native C++ core — plus per-slice paired GDScript checks.)*
+  suite **must** pass. *(Superseded 2026-12-01 by `ADR-0015` Single-Engine Collapse: combat rule changes now land once
+  in `native/fight_core/src/`, keeping `pack_common.hpp`, `native_pack.gd`, and `_native_pack.py` aligned and passing
+  the golden regression suites in Python and Godot.)*
 - The world tick **must never** run the full engine for NPC-against-NPC fights; it uses the rating profile.
 - Typed variables and typed arrays **must** be used in the hot loop (GDScript compiler optimisations), and overrides
   with typed returns **must** return explicitly (Godot 4.7).
@@ -382,10 +387,26 @@ ms/fight`), **9/9** exact Python parity within `2.3e-13`, and **1,700/1,700** pa
   events (`down` at step 2, `refused` after a refusal; refusals read their conditions); `strip`'s tie order; stacking
   None statuses ignore a recast.
 
+## 2026-12-01 Amendment (Stage 1 + Stage 2 Collapse)
+See **`docs/architecture/adr-0015-native-fight-core.md` (`## 2026-12-01 Amendment (Single-Engine Collapse: Stages 1 & 2)`)**
+for the full specification and verification record. In brief:
+- **Stage 1 (GDScript hot loop retired):** `fighter_state.gd{,.uid}`, `effect_runner.gd{,.uid}`, and
+  `defence_path.gd{,.uid}` are deleted; `fight.gd` is slimmed to a 70-line facade over `FightBackend.run(...)`;
+  `FightBackend` is native-only (missing native library logs an explicit error and returns `null`, with zero silent
+  fallback and zero parse errors); all 9 white-box test suites run through `FightProbeAdapter` (`DEBUG_ENABLED` only).
+- **Stage 2 (Python `engine.py` simulation loop retired):** `tools/design/combat_sim/` binds directly to the Godot-free
+  C++17 headers via `native/fight_core/c_api/` (`build_py.sh` -> `bin/windows/fight_core_py.dll` /
+  `bin/linux/libfight_core_py.so`) and stdlib `ctypes` (`_native_pack.py`, `_native_bridge.py`), sharing
+  `native/fight_core/src/pack_common.hpp` and unified `PCG32` RNG with Godot. `engine.py` is slimmed from 2,949 lines to
+  374 lines of constants, dataclasses, `from_sim`, `validate`, and helpers.
+- **Single engine & golden regression fixtures:** `native/fight_core/src/` is now the **sole** combat simulation engine
+  for both Godot and Python tooling (eliminating multi-engine maintenance). `tests/parity/expected/*.json` (49 exact +
+  13 chancy) remain committed as permanent golden regression fixtures guarding the single C++17 engine.
+
 ## Related
 - `design/gdd/combat.md`, `combat-defence.md`, `combat-damage-types.md`, `effects.md`, `modifiers.md`,
   `item-database.md`, `character-stats.md`
-- `tools/design/combat_sim/` (the sim: `engine.py`, `fight.py`, `effects_library.json`, `FIGHT-INPUT.md`)
-- `docs/architecture/adr-0015-native-fight-core.md` (Accepted 2026-12-01: the native fight core, reopening Alternative 1 for the whole core)
+- `tools/design/combat_sim/` (the design tooling: `engine.py`, `_native_pack.py`, `_native_bridge.py`, `fight.py`, `effects_library.json`, `FIGHT-INPUT.md`)
+- `docs/architecture/adr-0015-native-fight-core.md` (Accepted 2026-12-01; amended 2026-12-01 for Stage 1 + Stage 2 Single-Engine Collapse)
 - `docs/architecture/adr-0003-fight-based-power-ratings.md` (decisions 13 and 13a, Fallback Hierarchy: worker processes loading the same native library)
 - `prototypes/native-fight-spike/RESULTS.md` (2026-12-01 Effect-free spike GO measurements)

@@ -1,6 +1,6 @@
 {
  "_doc": "Offline precomputed full-panel Power Rankings bases for every living authored cast member and authored spirit beast (design/gdd/power-rankings.md Core Rule 16a). Written by tools/design/ranking/export_cast_ratings.gd; do not edit by hand. Read by RatingService.worldgen().",
- "asset_digest": "30aafe32abc10e53",
+ "asset_digest": "e276913210140f0a",
  "beast_count": 21,
  "cast_count": 1748,
  "count": 1769,

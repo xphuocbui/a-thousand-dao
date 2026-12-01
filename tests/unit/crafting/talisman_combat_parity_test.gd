@@ -146,18 +146,19 @@ func test_ac1_attack_ur_battery_exemption_and_lints() -> void:
 	var pb: FighterProfile = _load_profile(_dummy_sim({
 		"realm": 2, "ward_pts": 0.0, "block": 0.0, "body_pts": 0.0, "n_body": 20.0,
 	}), "b_cf")
-	var f := Fight.new(pa, pb, k, 1, Fight.Order.FIXED, false)
-	f.a.qi = 10.0
-	f.a.hp = f.a.hp_max * 0.5
-	var hp0_a: float = f.a.hp
-	var hp0_b: float = f.b.hp
-	f.hit(f.a, f.b, 2.6, &"fire", pa.arts[0], Fight.KIND_ART)
-	_near(snappedf(hp0_b - f.b.hp, 0.01), 134.56, 1e-4, "T2 hoa_cau at CF stage 1.30 = 134.56")
-	_near(f.a.qi, 10.0, 1e-6, "source:talisman gains 0 spiritual power on hit/leech")
-	assert_true(f.a.hp > hp0_a, "leech_hp still applies on talisman hit")
-	var hp1_b: float = f.b.hp
-	f.hit(f.a, f.b, 2.6, &"fire", pa.arts[1], Fight.KIND_ART)
-	_near(snappedf(hp1_b - f.b.hp, 0.01), 41.21, 1e-4, "T1 hoa_cau at CF uses stage_eff=1.0 -> 41.21")
+	var f := FightProbeAdapter.create(pa, pb, k, 1, Fight.Order.FIXED, {}, false)
+	assert_true(f != null, "FightProbeAdapter created")
+	f.set_qi(FightProbeAdapter.SIDE_A, 10.0)
+	f.set_hp(FightProbeAdapter.SIDE_A, f.get_hp_max(FightProbeAdapter.SIDE_A) * 0.5)
+	var hp0_a: float = f.get_hp(FightProbeAdapter.SIDE_A)
+	var hp0_b: float = f.get_hp(FightProbeAdapter.SIDE_B)
+	f.hit(FightProbeAdapter.SIDE_A, FightProbeAdapter.SIDE_B, 2.6, "fire", 0, str(Fight.KIND_ART))
+	_near(snappedf(hp0_b - f.get_hp(FightProbeAdapter.SIDE_B), 0.01), 134.56, 1e-4, "T2 hoa_cau at CF stage 1.30 = 134.56")
+	_near(f.get_qi(FightProbeAdapter.SIDE_A), 10.0, 1e-6, "source:talisman gains 0 spiritual power on hit/leech")
+	assert_true(f.get_hp(FightProbeAdapter.SIDE_A) > hp0_a, "leech_hp still applies on talisman hit")
+	var hp1_b: float = f.get_hp(FightProbeAdapter.SIDE_B)
+	f.hit(FightProbeAdapter.SIDE_A, FightProbeAdapter.SIDE_B, 2.6, "fire", 1, str(Fight.KIND_ART))
+	_near(snappedf(hp1_b - f.get_hp(FightProbeAdapter.SIDE_B), 0.01), 41.21, 1e-4, "T1 hoa_cau at CF uses stage_eff=1.0 -> 41.21")
 
 
 func test_ac1_w4_separation_negative_tp_and_slotting_refusals() -> void:
@@ -217,31 +218,25 @@ func test_ac1_thanh_tam_deterministic_cleanse_and_corpse_rot() -> void:
 			{"id": "ml", "on": "fight_start", "do": [{"protect": {"el": "wood", "for_first": 4}}]},
 		],
 	}), "cl_b")
-	var f := Fight.new(pa, pb, k, 77, Fight.Order.FIXED, false)
-	EffectRunner.fire(f, f.b, "fight_start", {})
-	f.add_stacks(f.b, f.a, "fire", 2.0, 10.0, false)
-	f.add_stacks(f.b, f.a, "wood", 2.0, 10.0, false)
-	f.add_stacks(f.b, f.a, "metal", 2.0, 10.0, false)
+	var f := FightProbeAdapter.create(pa, pb, k, 77, Fight.Order.FIXED, {}, false)
+	assert_true(f != null, "FightProbeAdapter created")
+	f.fire_event(FightProbeAdapter.SIDE_B, "fight_start", {})
+	f.add_stacks(FightProbeAdapter.SIDE_B, FightProbeAdapter.SIDE_A, "fire", 2.0, 10.0, false)
+	f.add_stacks(FightProbeAdapter.SIDE_B, FightProbeAdapter.SIDE_A, "wood", 2.0, 10.0, false)
+	f.add_stacks(FightProbeAdapter.SIDE_B, FightProbeAdapter.SIDE_A, "metal", 2.0, 10.0, false)
 	var sp_sun := StatusSpec.new()
 	sp_sun.id = "sundered"
 	sp_sun.stacks = 1.0
 	sp_sun.chance = 1.0
-	f.apply_status(f.b, f.a, sp_sun)
-	var rng_state0: int = f.rng.state
-	var rem: float = f.talisman_cleanse(f.a, pa.arts[0])
-	assert_eq(f.rng.state, rng_state0, "0 RNG draws at supp=1.0 on 2-stack metal + 1 curse")
+	f.apply_status_spec(FightProbeAdapter.SIDE_B, FightProbeAdapter.SIDE_A, sp_sun)
+	var rng_state0: int = f.get_rng_state()
+	var rem: float = f.talisman_cleanse(FightProbeAdapter.SIDE_A, 0)
+	assert_eq(f.get_rng_state(), rng_state0, "0 RNG draws at supp=1.0 on 2-stack metal + 1 curse")
 	_near(rem, 2.0, 1e-6, "removed 1 curse + 1 metal stack")
-	assert_eq(f.a.st("sundered"), 0.0, "same-realm sundered curse cleansed")
-	var cnt_fire := 0.0
-	var cnt_wood := 0.0
-	var cnt_metal := 0.0
-	for d in f.a.debuffs:
-		if d.el == "fire": cnt_fire += d.n
-		elif d.el == "wood": cnt_wood += d.n
-		elif d.el == "metal": cnt_metal += d.n
-	_near(cnt_fire, 2.0, 1e-6, "Embers Never Die Burn skipped")
-	_near(cnt_wood, 2.0, 1e-6, "Moss Ledger Poison skipped within first 4s")
-	_near(cnt_metal, 1.0, 1e-6, "Metal 2 -> 1")
+	assert_eq(f.get_status_stacks(FightProbeAdapter.SIDE_A, "sundered"), 0.0, "same-realm sundered curse cleansed")
+	_near(f.count_debuffs(FightProbeAdapter.SIDE_A, "fire"), 2.0, 1e-6, "Embers Never Die Burn skipped")
+	_near(f.count_debuffs(FightProbeAdapter.SIDE_A, "wood"), 2.0, 1e-6, "Moss Ledger Poison skipped within first 4s")
+	_near(f.count_debuffs(FightProbeAdapter.SIDE_A, "metal"), 1.0, 1e-6, "Metal 2 -> 1")
 
 	# T0 vs DT (realm 4, supp=0.25) 1-stack Corpse Rot -> 12.5% strip
 	var tt_t0: Dictionary = _dummy_art({
@@ -257,9 +252,9 @@ func test_ac1_thanh_tam_deterministic_cleanse_and_corpse_rot() -> void:
 	sp_cr.chance = 1.0
 	var stripped := 0
 	for sd in 400:
-		var fc := Fight.new(p0, p4, k, sd + 100, Fight.Order.FIXED, false)
-		fc.apply_status(fc.b, fc.a, sp_cr)
-		if fc.talisman_cleanse(fc.a, p0.arts[0]) > 0.0:
+		var fc := FightProbeAdapter.create(p0, p4, k, sd + 100, Fight.Order.FIXED, {}, false)
+		fc.apply_status_spec(FightProbeAdapter.SIDE_B, FightProbeAdapter.SIDE_A, sp_cr)
+		if fc.talisman_cleanse(FightProbeAdapter.SIDE_A, 0) > 0.0:
 			stripped += 1
 	assert_true(stripped >= 28 and stripped <= 75, "T0 vs DT Corpse Rot 12.5%% strip (got %d/400)" % stripped)
 
@@ -441,10 +436,11 @@ func test_ac3_phu_bao_execution_blood_essence_and_burn_to_ash() -> void:
 	for pair in [[2, 7768.62], [3, 6991.76]]:
 		var pa_d: FighterProfile = _load_profile(_dummy_sim({"realm": 0, "phu_bao": spec0}), "pb_att")
 		var pb_d: FighterProfile = _load_profile(_dummy_sim({"realm": int(pair[0]), "ward_pts": 0.0, "block": 0.0, "body_pts": 0.0, "n_body": 50.0}), "pb_dfn")
-		var fd := Fight.new(pa_d, pb_d, k, 1, Fight.Order.FIXED, false)
-		var hp0: float = fd.b.hp
-		fd._fire_phu_bao_strike(fd.a, fd.b)
-		_near(snappedf(hp0 - fd.b.hp, 0.01), float(pair[1]), 1e-4, "Phu Bao hit vs realm %d = %.2f" % [int(pair[0]), float(pair[1])])
+		var fd := FightProbeAdapter.create(pa_d, pb_d, k, 1, Fight.Order.FIXED, {}, false)
+		assert_true(fd != null, "FightProbeAdapter created")
+		var hp0: float = fd.get_hp(FightProbeAdapter.SIDE_B)
+		fd.fire_phu_bao_strike(FightProbeAdapter.SIDE_A, FightProbeAdapter.SIDE_B)
+		_near(snappedf(hp0 - fd.get_hp(FightProbeAdapter.SIDE_B), 0.01), float(pair[1]), 1e-4, "Phu Bao hit vs realm %d = %.2f" % [int(pair[0]), float(pair[1])])
 
 	# Full-affordability blood-essence check at live_qi=0, hp_max=1000: hp in {500, 121, 120, 2}
 	var three_fx: Array = [
@@ -458,23 +454,25 @@ func test_ac3_phu_bao_execution_blood_essence_and_burn_to_ash() -> void:
 	for pair_hp in [[500.0, true], [121.0, true], [120.0, false], [2.0, false]]:
 		var pa_b: FighterProfile = _load_profile(_dummy_sim({"realm": 0, "body_shield": 0.5, "phu_bao": spec_noguard, "effects": three_fx}), "pb_bl")
 		var pb_b: FighterProfile = _load_profile(_dummy_sim({"realm": 2}), "pb_foe")
-		var fb := Fight.new(pa_b, pb_b, k, 1, Fight.Order.FIXED, false)
-		fb.a.hp_max = 1000.0
-		fb.a.hp = float(pair_hp[0])
-		fb.a.qi = 0.0
-		var bb0: float = fb.a.body_bar
-		fb.t = 2500
-		fb._try_start_pb(fb.a, fb.b)
+		var fb := FightProbeAdapter.create(pa_b, pb_b, k, 1, Fight.Order.FIXED, {}, false)
+		assert_true(fb != null, "FightProbeAdapter created")
+		fb.set_hp_max(FightProbeAdapter.SIDE_A, 1000.0)
+		fb.set_hp(FightProbeAdapter.SIDE_A, float(pair_hp[0]))
+		fb.set_qi(FightProbeAdapter.SIDE_A, 0.0)
+		var bb0: float = float(fb.get_side_field(FightProbeAdapter.SIDE_A, "body_bar"))
+		fb.set_t(2500)
+		fb.try_start_pb(FightProbeAdapter.SIDE_A, FightProbeAdapter.SIDE_B)
+		var st_a: Dictionary = fb.get_side_state(FightProbeAdapter.SIDE_A)
 		if bool(pair_hp[1]):
-			assert_eq(fb.a.pb_windup_until, 4500, "hp=%s affords 120 HP blood-essence" % str(pair_hp[0]))
-			_near(fb.a.hp, float(pair_hp[0]) - 120.0, 1e-6, "exact 120 HP deducted (exempt from Whetstone Vow)")
-			_near(fb.a.body_bar, bb0, 1e-6, "body shield untouched (exempt from Shield Pays the Blood)")
-			assert_true(fb.a.buffs.is_empty(), "0 Earth buffs gained (exempt from Debt of Stone)")
+			assert_eq(int(st_a["pb_windup_until"]), 4500, "hp=%s affords 120 HP blood-essence" % str(pair_hp[0]))
+			_near(float(st_a["hp"]), float(pair_hp[0]) - 120.0, 1e-6, "exact 120 HP deducted (exempt from Whetstone Vow)")
+			_near(float(st_a["body_bar"]), bb0, 1e-6, "body shield untouched (exempt from Shield Pays the Blood)")
+			assert_true((st_a["buffs"] as Array).is_empty(), "0 Earth buffs gained (exempt from Debt of Stone)")
 		else:
-			assert_eq(fb.a.pb_windup_until, -1, "hp=%s waits cleanly" % str(pair_hp[0]))
-			_near(fb.a.hp, float(pair_hp[0]), 1e-6, "0 HP spent when unaffordable")
-			assert_eq(fb.a.pb_ready, 2500, "no pb_ready_cd reset when unaffordable")
-			assert_true(fb.a.pb_non_fire_reasons.has("Insufficient Spiritual Power / Health for Blood-Essence"))
+			assert_eq(int(st_a["pb_windup_until"]), -1, "hp=%s waits cleanly" % str(pair_hp[0]))
+			_near(float(st_a["hp"]), float(pair_hp[0]), 1e-6, "0 HP spent when unaffordable")
+			assert_eq(int(st_a["pb_ready"]), 2500, "no pb_ready_cd reset when unaffordable")
+			assert_true((st_a["pb_non_fire_reasons"] as PackedStringArray).has("Insufficient Spiritual Power / Health for Blood-Essence"))
 
 	# 0-charge burn-to-ash removal from WorldDB + unslot
 	var burn_res := FightResult.new()
@@ -490,37 +488,41 @@ func test_ac3_phu_bao_execution_blood_essence_and_burn_to_ash() -> void:
 	# Sleep stop_clock pause, mid-channel Silence interrupt, gap==0 pre-cursed wait, & all 8 canonical non-fire reasons
 	var pa_sl: FighterProfile = _load_profile(_dummy_sim({"realm": 0, "phu_bao": spec_noguard}), "pb_sl")
 	var pb_sl: FighterProfile = _load_profile(_dummy_sim({"realm": 2}), "pb_sl_foe")
-	var f_sl := Fight.new(pa_sl, pb_sl, k, 1, Fight.Order.FIXED, false)
-	f_sl.t = 1000
-	f_sl.stop_clock(f_sl.a, 2000)
-	assert_eq(f_sl.a.pb_ready, 4500, "Sleep stop_clock pauses pb_ready without reset (2500 + 2000 = 4500)")
-	f_sl.t = 4500
-	f_sl._try_start_pb(f_sl.a, f_sl.b)
-	assert_eq(f_sl.a.pb_windup_until, 6500, "windup opens at 4500 -> 6500")
-	f_sl.t = 5000
+	var f_sl := FightProbeAdapter.create(pa_sl, pb_sl, k, 1, Fight.Order.FIXED, {}, false)
+	assert_true(f_sl != null, "FightProbeAdapter created")
+	f_sl.set_t(1000)
+	f_sl.stop_clock(FightProbeAdapter.SIDE_A, 2000)
+	assert_eq(int(f_sl.get_side_field(FightProbeAdapter.SIDE_A, "pb_ready")), 4500, "Sleep stop_clock pauses pb_ready without reset (2500 + 2000 = 4500)")
+	f_sl.set_t(4500)
+	f_sl.try_start_pb(FightProbeAdapter.SIDE_A, FightProbeAdapter.SIDE_B)
+	assert_eq(int(f_sl.get_side_field(FightProbeAdapter.SIDE_A, "pb_windup_until")), 6500, "windup opens at 4500 -> 6500")
+	f_sl.set_t(5000)
 	var sp_sil := StatusSpec.new()
 	sp_sil.id = "silence"
 	sp_sil.stacks = 1.0
 	sp_sil.chance = 1.0
 	sp_sil.extra = {"dur": 2.0, "tag": "hoa"}
-	f_sl.apply_status(f_sl.b, f_sl.a, sp_sil)
-	assert_eq(f_sl.a.pb_windup_until, -1, "mid-channel Silence aborts windup")
-	assert_eq(f_sl.a.pb_charges_used, 0, "0 charge spent on mid-channel interrupt")
-	assert_eq(f_sl.a.pb_ready, 7500, "full pb_ready_cd reset on interrupt (5000 + 2500)")
-	assert_true(f_sl.a.pb_non_fire_reasons.has("Interrupted during windup"))
+	f_sl.apply_status_spec(FightProbeAdapter.SIDE_B, FightProbeAdapter.SIDE_A, sp_sil)
+	var st_sl: Dictionary = f_sl.get_side_state(FightProbeAdapter.SIDE_A)
+	assert_eq(int(st_sl["pb_windup_until"]), -1, "mid-channel Silence aborts windup")
+	assert_eq(int(st_sl["pb_charges_used"]), 0, "0 charge spent on mid-channel interrupt")
+	assert_eq(int(st_sl["pb_ready"]), 7500, "full pb_ready_cd reset on interrupt (5000 + 2500)")
+	assert_true((st_sl["pb_non_fire_reasons"] as PackedStringArray).has("Interrupted during windup"))
 
 	# gap==0 pre-cursed wait (0 spend, 0 charge, no cd reset) + SAFE / Blind Auto-Arm OFF / Guard / Timer / Stock reasons
 	var spec_g0: Dictionary = spec_noguard.duplicate(true)
 	spec_g0["windup_ms"] = 0
 	spec_g0["qi_share"] = 0.0
 	var pa_g0: FighterProfile = _load_profile(_dummy_sim({"realm": 2, "phu_bao": spec_g0}), "pb_g0")
-	var f_g0 := Fight.new(pa_g0, pb_sl, k, 1, Fight.Order.FIXED, false)
-	f_g0.apply_status(f_g0.b, f_g0.a, sp_sil)
-	f_g0.t = 2500
-	f_g0._try_start_pb(f_g0.a, f_g0.b)
-	assert_eq(f_g0.a.pb_charges_used, 0, "gap==0 waits cleanly when pre-cursed")
-	assert_eq(f_g0.a.pb_ready, 2500, "gap==0 pre-cursed wait does not reset pb_ready")
-	assert_true(f_g0.a.pb_non_fire_reasons.has("Blocked by Curse (Silence / Charmed / Sleep)"))
+	var f_g0 := FightProbeAdapter.create(pa_g0, pb_sl, k, 1, Fight.Order.FIXED, {}, false)
+	assert_true(f_g0 != null, "FightProbeAdapter created")
+	f_g0.apply_status_spec(FightProbeAdapter.SIDE_B, FightProbeAdapter.SIDE_A, sp_sil)
+	f_g0.set_t(2500)
+	f_g0.try_start_pb(FightProbeAdapter.SIDE_A, FightProbeAdapter.SIDE_B)
+	var st_g0: Dictionary = f_g0.get_side_state(FightProbeAdapter.SIDE_A)
+	assert_eq(int(st_g0["pb_charges_used"]), 0, "gap==0 waits cleanly when pre-cursed")
+	assert_eq(int(st_g0["pb_ready"]), 2500, "gap==0 pre-cursed wait does not reset pb_ready")
+	assert_true((st_g0["pb_non_fire_reasons"] as PackedStringArray).has("Blocked by Curse (Silence / Charmed / Sleep)"))
 
 	var spec_safe: Dictionary = spec0.duplicate(true)
 	spec_safe["armed"] = false

@@ -826,6 +826,7 @@ struct Side {
 	double ward_paid = 0.0;
 	double last_cost = 0.0;
 	double hp_paid = 0.0;
+	int64_t dry_at_ms = -1;
 	int64_t channel_until = -1;
 	double channel_e = 0.0;
 	int64_t t_act = -1;
@@ -880,6 +881,10 @@ struct Side {
 	int64_t mods_ver = 0;
 	mutable int64_t live_mask_ver = -1;
 	mutable uint64_t live_mask[2] = { 0ULL, 0ULL };
+	// Optional telemetry (populated only when Fight::track_telemetry is true)
+	std::unordered_map<std::string, int> clipped;
+	std::unordered_map<std::string, int> engine_counts;
+	std::unordered_map<std::string, int> effect_counts;
 
 	Side() {
 		for (int i = 0; i < MAXST; i++) {
@@ -963,9 +968,109 @@ struct Setup {
 	double start_qi_share = 1.0;
 };
 
+#ifdef FC_PROBE_ENABLED
+struct EventTraceEntry {
+	int64_t t_ms = 0;
+	int side_idx = 0;
+	EventId ev_id = EV_ALWAYS;
+	std::string event_name;
+	Context ctx;
+};
+
+enum ReplayLogKind {
+	RLK_EVENT = 0,
+	RLK_EFFECT = 1,
+	RLK_DEFEND = 2
+};
+
+struct ReplayLogEntry {
+	ReplayLogKind kind = RLK_EVENT;
+	int64_t t_ms = 0;
+	int side_idx = 0;
+	int from_idx = -1;
+	std::string ev_name;
+	std::string id;
+	std::string on_name;
+	std::string src;
+	std::string art_id;
+	std::string dtype;
+	std::string element;
+	std::string status;
+	bool has_art_id = false;
+	bool has_step = false;
+	bool has_amount = false;
+	bool has_crit = false;
+	bool has_dtype = false;
+	bool has_element = false;
+	bool has_status = false;
+	bool has_stacks = false;
+	bool has_slot = false;
+	bool has_cost = false;
+	double step = 0.0;
+	double amount = 0.0;
+	bool crit = false;
+	double stacks = 0.0;
+	int slot = -1;
+	double cost = 0.0;
+	double raw = 0.0;
+	double ward_sh = 0.0;
+	double body_taken = 0.0;
+	double hp_taken = 0.0;
+	double drain = 0.0;
+};
+
+struct ReplayWshEntry {
+	double left = 0.0;
+	double cap = 0.0;
+};
+
+struct ReplayStackEntry {
+	int el = 0;
+	double n = 0.0;
+};
+
+struct ReplayStatusEntry {
+	int sid = -1;
+	double stacks = 0.0;
+};
+
+struct ReplayCounterEntry {
+	std::string id;
+	double val = 0.0;
+};
+
+struct ReplaySideSnap {
+	double hp = 0.0;
+	double body = 0.0;
+	double qi = 0.0;
+	double qm = 0.0;
+	std::vector<ReplayWshEntry> wsh;
+	std::vector<ReplayStackEntry> buffs;
+	std::vector<ReplayStackEntry> debuffs;
+	std::vector<ReplayStatusEntry> statuses;
+	std::vector<ReplayCounterEntry> counters;
+	std::vector<int64_t> ready;
+	std::vector<int> step;
+	std::vector<int> charges;
+	std::string state;
+	bool down = false;
+};
+
+struct ReplaySnap {
+	int64_t t_ms = 0;
+	ReplaySideSnap a;
+	ReplaySideSnap b;
+};
+#endif // FC_PROBE_ENABLED
+
 struct FightOptions {
 	bool fixed_order = false;
 	bool log_enabled = false;
+	bool track_telemetry = false;
+#ifdef FC_PROBE_ENABLED
+	bool record_events = false;
+	bool record_replay = false;
+#endif
 	Setup setup;
 };
 

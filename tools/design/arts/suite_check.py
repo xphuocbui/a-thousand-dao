@@ -56,20 +56,18 @@ def build_with(arts, r, replace_kit):
 def run(d, r):
     A = fight.to_build(d, r, [], "build")
     B = fight.to_build(fight.enemy_file("typical", r), r, [], "enemy")
+    res = [engine.fight(A, B, seed=s, telemetry=True) for s in range(SEEDS)]
     counts = {}
-    orig = engine.Fight.fire_event
-
-    def spy(self, s, name, ev):
-        if s.label == "A" and name in ("step_unlocked", "empowered"):
-            k = "%s %s%s" % (ev.get("art_id"), "step " if name == "step_unlocked" else "empower",
-                             ev.get("step", "") if name == "step_unlocked" else "")
-            counts[k] = counts.get(k, 0) + 1
-        return orig(self, s, name, ev)
-    engine.Fight.fire_event = spy
-    try:
-        res = [engine.fight(A, B, seed=s) for s in range(SEEDS)]
-    finally:
-        engine.Fight.fire_event = orig
+    for x in res:
+        for raw_k, v in x["A"].engine_counts_raw.items():
+            parts = raw_k.split("|")
+            if parts[0] == "step_unlocked" and len(parts) >= 3:
+                k = "%s step %s" % (parts[1], parts[2])
+            elif parts[0] == "empowered" and len(parts) >= 2:
+                k = "%s empower" % parts[1]
+            else:
+                continue
+            counts[k] = counts.get(k, 0) + v
     t = sum(x["t"] for x in res) / SEEDS
     w = sum(x["win"] == "A" for x in res)
     lo = sum(x["win"] == "B" for x in res)

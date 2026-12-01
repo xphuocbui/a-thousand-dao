@@ -7,18 +7,17 @@ extends SceneTree
 ##
 ## Usage:
 ##   Godot_v4.7.1-stable_win64_console.exe --headless --path . -s res://tools/perf/native_slice_gate.gd -- \
-##       --slice=1 --mode=all [--paired-seeds=100] [--chancy-seeds=1000] [--fixture=<name>]
+##       --slice=5 --mode=all [--chancy-seeds=1000] [--fixture=<name>]
 ##
 ## Modes:
-##   rng      - Verify FightCore registration, is_debug_build(), and 16,000 PCG32 draws across 8 seeds (0 diffs).
-##   parity   - Run exact fixtures in the slice on native (FIXED, log on), unpack via NativeFightUnpack, and compare
-##              every log row, winner, ending, time, and end state against tests/parity/expected/*.json (<= 1e-6).
-##   paired   - Run all slice fixtures (exact + chancy) for N seeds in COIN mode on both GDScript Fight and native
-##              FightCore, comparing winner/ending/time/layer/end-state/meters within 1e-6 (0 differing fights).
-##   chancy   - Run chancy fixtures in the slice for N seeds in COIN mode on native and compare mean fight time
-##              (<= 5%) and win shares (<= 0.05) against tests/parity/expected/*.json.
-##   fallback - Verify FightBackend automatic fallback and forced-native error when the native DLL is absent.
-##   all      - Run Slice 0 probe + rng + (for slice >= 1) parity + paired + chancy.
+##   rng         - Verify FightCore registration, is_debug_build(), and 16,000 PCG32 draws across 8 seeds (0 diffs).
+##   parity      - Run exact fixtures in the slice on native (FIXED, log on), unpack via NativeFightUnpack, and compare
+##                 every log row, winner, ending, time, and end state against tests/parity/expected/*.json (<= 1e-6).
+##   chancy      - Run chancy fixtures in the slice for N seeds in COIN mode on native and compare mean fight time
+##                 (<= 5%) and win shares (<= 0.05) against tests/parity/expected/*.json.
+##   missing_dll - Verify native-only missing-DLL contract (alias: fallback): clean GDScript parse, FightCore absent,
+##                 and BOTH AUTO and NATIVE return null with explicit error (zero silent fallback).
+##   all         - Run Slice 0 probe + rng + (for slice >= 1) parity + chancy.
 
 const BACKEND_SCRIPT_PATH := "res://src/gameplay/combat/fight/native/fight_backend.gd"
 const PACK_SCRIPT_PATH := "res://src/gameplay/combat/fight/native/native_pack.gd"
@@ -30,7 +29,7 @@ const TIME_TOL := 0.05
 const SHARE_TOL := 0.05
 const RNG_DRAWS_PER_SEED := 2000
 const RNG_SEEDS: Array[int] = [0, 1, 3, 42, 12345, -7, 9007199254740993, 1 << 40]
-const VALID_MODES: PackedStringArray = ["rng", "parity", "paired", "chancy", "fallback", "all"]
+const VALID_MODES: PackedStringArray = ["rng", "parity", "chancy", "fallback", "missing_dll", "all"]
 const WIN_KEYS: PackedStringArray = ["A", "B", "draw", "time", "flight"]
 
 ## Per-slice exact fixtures (cumulative across slices 1..5 = 49 exact fixtures).
@@ -74,7 +73,6 @@ const SLICE_5_CHANCY: PackedStringArray = ["t15_escape_chancy", "t38_talisman_cl
 
 var _slice: int = 1
 var _mode: String = "all"
-var _paired_seeds: int = 100
 var _chancy_seeds: int = 1000
 var _fixture_filter: String = ""
 
@@ -101,8 +99,8 @@ func _init() -> void:
 		return
 
 	print("========================================================================")
-	print("Native FightCore Slice Gate  |  slice=%d  mode=%s  paired=%d  chancy=%d%s" % [
-		_slice, _mode, _paired_seeds, _chancy_seeds,
+	print("Native FightCore Slice Gate  |  slice=%d  mode=%s  chancy=%d%s" % [
+		_slice, _mode, _chancy_seeds,
 		"" if _fixture_filter == "" else "  fixture=%s" % _fixture_filter,
 	])
 	print("========================================================================")
@@ -120,7 +118,7 @@ func _init() -> void:
 		quit(1)
 		return
 
-	if _mode == "fallback":
+	if _mode == "fallback" or _mode == "missing_dll":
 		_run_fallback_mode()
 		_print_summary_table()
 		quit(1 if _had_failure else 0)
@@ -157,18 +155,6 @@ func _init() -> void:
 		else:
 			_run_parity_mode(exact_list)
 
-	if _mode == "paired" or _mode == "all":
-		if _slice == 0:
-			_record("paired", "SKIP", "slice 0 has 0 fixtures")
-		else:
-			var paired_list: PackedStringArray = PackedStringArray()
-			paired_list.append_array(exact_list)
-			paired_list.append_array(chancy_list)
-			if paired_list.is_empty():
-				_record("paired", "FAIL", "no fixtures selected")
-			else:
-				_run_paired_mode(paired_list)
-
 	if _mode == "chancy" or _mode == "all":
 		if _slice == 0:
 			_record("chancy", "SKIP", "slice 0 has 0 fixtures")
@@ -201,11 +187,6 @@ func _parse_args(args: PackedStringArray) -> String:
 			_mode = a.substr(7).to_lower()
 			if not VALID_MODES.has(_mode):
 				return "invalid --mode value: '%s' (expected %s)" % [_mode, "|".join(VALID_MODES)]
-		elif a.begins_with("--paired-seeds="):
-			var v: String = a.substr(15)
-			if not v.is_valid_int() or int(v) < 1:
-				return "invalid --paired-seeds value: '%s' (expected >= 1)" % v
-			_paired_seeds = int(v)
 		elif a.begins_with("--chancy-seeds="):
 			var v: String = a.substr(15)
 			if not v.is_valid_int() or int(v) < 1:
@@ -225,8 +206,8 @@ func _parse_args(args: PackedStringArray) -> String:
 
 func _print_usage() -> void:
 	print("Usage: godot --headless --path . -s res://tools/perf/native_slice_gate.gd -- \\")
-	print("       --slice=0..5 --mode=rng|parity|paired|chancy|fallback|all \\")
-	print("       [--paired-seeds=100] [--chancy-seeds=1000] [--fixture=<name>]")
+	print("       --slice=0..5 --mode=rng|parity|chancy|missing_dll|fallback|all \\")
+	print("       [--chancy-seeds=1000] [--fixture=<name>]")
 
 
 ## Loads FightBackend, NativeFightPack, and NativeFightUnpack via load() so this harness runs
@@ -781,149 +762,6 @@ func _run_parity_mode(fixtures: PackedStringArray) -> void:
 
 
 # ==============================================================================
-# MODE: paired
-# ==============================================================================
-
-## Compares two FightResults (native unpacked vs GDScript oracle) on every tracked field within TOL.
-## Returns {"diff": String, "max_diff": float}.
-static func _compare_paired_results(nr: FightResult, gr: FightResult) -> Dictionary:
-	var mx: float = 0.0
-	if nr.winner != gr.winner:
-		return {"diff": "winner native=%d gd=%d (win_code native=%s gd=%s)" % [
-			nr.winner, gr.winner, nr.win_code(), gr.win_code()], "max_diff": mx}
-	if nr.ending != gr.ending:
-		return {"diff": "ending native=%d gd=%d" % [nr.ending, gr.ending], "max_diff": mx}
-	if nr.timed_out != gr.timed_out:
-		return {"diff": "timed_out native=%s gd=%s" % [str(nr.timed_out), str(gr.timed_out)], "max_diff": mx}
-	if nr.fled_side != gr.fled_side:
-		return {"diff": "fled_side native=%s gd=%s" % [nr.fled_side, gr.fled_side], "max_diff": mx}
-	if nr.t_ms != gr.t_ms:
-		return {"diff": "t_ms native=%d gd=%d" % [nr.t_ms, gr.t_ms], "max_diff": mx}
-	if nr.deciding_layer != gr.deciding_layer:
-		return {"diff": "deciding_layer native=%d gd=%d" % [nr.deciding_layer, gr.deciding_layer], "max_diff": mx}
-
-	for side_idx in 2:
-		var side_key: String = "a_end" if side_idx == 0 else "b_end"
-		var ne: FighterEnd = nr.a_end if side_idx == 0 else nr.b_end
-		var ge: FighterEnd = gr.a_end if side_idx == 0 else gr.b_end
-		var float_pairs: Array = [
-			["hp", ne.health, ge.health],
-			["hp_max", ne.health_max, ge.health_max],
-			["qi", ne.linh_luc, ge.linh_luc],
-			["qi_base", ne.linh_luc_base, ge.linh_luc_base],
-			["dealt", ne.dealt, ge.dealt],
-			["spent", ne.spent, ge.spent],
-			["fat", ne.fatigue, ge.fatigue],
-			["healed", ne.healed, ge.healed],
-			["ward_paid", ne.ward_paid, ge.ward_paid],
-		]
-		for fp in float_pairs:
-			var dd: float = absf(float(fp[1]) - float(fp[2]))
-			mx = maxf(mx, dd)
-			if dd > TOL:
-				return {"diff": "%s.%s native=%.9f gd=%.9f (diff %s)" % [
-					side_key, str(fp[0]), float(fp[1]), float(fp[2]), String.num_scientific(dd)], "max_diff": mx}
-		if Array(ne.fired) != Array(ge.fired):
-			return {"diff": "%s.fired native=%s gd=%s" % [
-				side_key, str(Array(ne.fired)), str(Array(ge.fired))], "max_diff": mx}
-		if ne.down != ge.down:
-			return {"diff": "%s.down native=%s gd=%s" % [side_key, str(ne.down), str(ge.down)], "max_diff": mx}
-		if ne.crossed != ge.crossed:
-			return {"diff": "%s.crossed native=%s gd=%s" % [side_key, str(ne.crossed), str(ge.crossed)], "max_diff": mx}
-		if ne.wound != ge.wound:
-			return {"diff": "%s.wound native=%d gd=%d" % [side_key, ne.wound, ge.wound], "max_diff": mx}
-
-		# Compare meters dictionaries (same keys, values within TOL).
-		if ne.meters.size() != ge.meters.size():
-			return {"diff": "%s.meters keys native=%s gd=%s" % [
-				side_key, str(ne.meters.keys()), str(ge.meters.keys())], "max_diff": mx}
-		for mk in ge.meters:
-			if not ne.meters.has(mk):
-				return {"diff": "%s.meters missing key '%s'" % [side_key, str(mk)], "max_diff": mx}
-			var md: float = absf(float(ne.meters[mk]) - float(ge.meters[mk]))
-			mx = maxf(mx, md)
-			if md > TOL:
-				return {"diff": "%s.meters[%s] native=%.9f gd=%.9f (diff %s)" % [
-					side_key, str(mk), float(ne.meters[mk]), float(ge.meters[mk]), String.num_scientific(md)], "max_diff": mx}
-
-	var tal_cmp: Dictionary = _compare_talisman_fields(
-		nr.talisman_usages, gr.talisman_usages,
-		nr.phu_bao_charges_used, gr.phu_bao_charges_used,
-		nr.blood_essence_hp_paid, gr.blood_essence_hp_paid,
-		nr.talisman_non_fire_reasons, gr.talisman_non_fire_reasons,
-		"native", "gd", mx
-	)
-	if str(tal_cmp["diff"]) != "":
-		return tal_cmp
-	mx = float(tal_cmp["max_diff"])
-
-	return {"diff": "", "max_diff": mx}
-
-
-func _run_paired_mode(fixtures: PackedStringArray) -> void:
-	print("")
-	print("--- [paired] All slice fixtures (%d) x %d seeds (COIN order, log off, native vs GDScript) ---" % [
-		fixtures.size(), _paired_seeds])
-	var total_fights: int = 0
-	var total_diff: int = 0
-	var load_failures: int = 0
-	var worst_diff: float = 0.0
-
-	for fname in fixtures:
-		var doc: Dictionary = _read_expected(fname)
-		var loaded: Dictionary = _load_fixture_pair(doc, fname)
-		if not bool(loaded["ok"]):
-			load_failures += 1
-			print("FAIL %-30s  %s" % [fname, str(loaded["error"])])
-			continue
-		var a: FighterProfile = loaded["a"] as FighterProfile
-		var b: FighterProfile = loaded["b"] as FighterProfile
-		var na: Object = loaded["na"] as Object
-		var nb: Object = loaded["nb"] as Object
-
-		var diff_fights: int = 0
-		var diff_winners: int = 0
-		var max_d: float = 0.0
-		var first_mismatch: String = ""
-
-		for s in _paired_seeds:
-			total_fights += 1
-			var gr: FightResult = Fight.new(a, b, _k, s, Fight.Order.COIN, false).run()
-			var run_res: Dictionary = _run_native_unpacked(na, nb, a, b, s, false, false)
-			if not bool(run_res["ok"]):
-				diff_fights += 1
-				if first_mismatch == "":
-					first_mismatch = "seed %d: %s" % [s, str(run_res["error"])]
-				continue
-			var nr: FightResult = run_res["result"] as FightResult
-			var cmp: Dictionary = _compare_paired_results(nr, gr)
-			max_d = maxf(max_d, float(cmp["max_diff"]))
-			var d_str: String = str(cmp["diff"])
-			if nr.win_code() != gr.win_code():
-				diff_winners += 1
-			if d_str != "":
-				diff_fights += 1
-				if first_mismatch == "":
-					first_mismatch = "seed %d: %s" % [s, d_str]
-
-		worst_diff = maxf(worst_diff, max_d)
-		total_diff += diff_fights
-		if diff_fights == 0:
-			print("PASS %-30s  seeds=%-4d  diffs=0     win_diffs=0     max_diff=%s" % [
-				fname, _paired_seeds, String.num_scientific(max_d)])
-		else:
-			print("FAIL %-30s  seeds=%-4d  diffs=%-4d  win_diffs=%-4d  max_diff=%s  first: %s" % [
-				fname, _paired_seeds, diff_fights, diff_winners, String.num_scientific(max_d), first_mismatch])
-
-	if total_diff == 0 and load_failures == 0:
-		_record("paired", "PASS", "%d/%d fights identical (0 diffs, max_diff=%s)" % [
-			total_fights, total_fights, String.num_scientific(worst_diff)])
-	else:
-		_record("paired", "FAIL", "%d/%d differing fights, %d load/pack failures (max_diff=%s)" % [
-			total_diff, total_fights, load_failures, String.num_scientific(worst_diff)])
-
-
-# ==============================================================================
 # MODE: chancy
 # ==============================================================================
 
@@ -1008,23 +846,23 @@ func _run_chancy_mode(fixtures: PackedStringArray) -> void:
 
 
 # ==============================================================================
-# MODE: fallback (missing-DLL verification)
+# MODE: missing_dll / fallback (native-only missing-DLL verification)
 # ==============================================================================
 
 func _run_fallback_mode() -> void:
 	print("")
-	print("--- [fallback] Verifying FightBackend behavior when native FightCore is unavailable ---")
+	print("--- [missing_dll] Verifying native-only FightBackend contract when FightCore DLL is absent ---")
 
 	var class_exists: bool = ClassDB.class_exists(&"FightCore")
 	var avail: bool = bool(_backend_script.call(&"is_native_available")) if _script_has_method(_backend_script, "is_native_available") else class_exists
 	var core_var: Variant = _backend_script.call(&"get_core")
 	if class_exists or avail or core_var != null:
-		print("FAIL fallback.absent: native FightCore is loaded (ClassDB=%s, avail=%s, core!=null=%s); remove DLL before running --mode=fallback" % [
+		print("FAIL missing_dll.absent: native FightCore is loaded (ClassDB=%s, avail=%s, core!=null=%s); remove DLL before running --mode=missing_dll" % [
 			str(class_exists), str(avail), str(core_var != null)])
-		_record("fallback.absent", "FAIL", "FightCore is present; missing-DLL fallback requires absent DLL")
+		_record("missing_dll.absent", "FAIL", "FightCore is present; missing-DLL verification requires absent DLL")
 		return
-	print("PASS fallback.absent: FightCore not registered, is_native_available=false, get_core=null")
-	_record("fallback.absent", "PASS", "FightCore absent, no parse errors")
+	print("PASS missing_dll.absent: FightCore not registered, is_native_available=false, get_core=null, clean GDScript parse")
+	_record("missing_dll.absent", "PASS", "FightCore absent, zero parse errors")
 
 	if _script_has_method(_backend_script, "reset_for_tests"):
 		_backend_script.call(&"reset_for_tests")
@@ -1033,7 +871,7 @@ func _run_fallback_mode() -> void:
 	var doc: Dictionary = _read_expected(sample_name)
 	var gd: Dictionary = _load_gd_profiles(doc, sample_name)
 	if not bool(gd["ok"]):
-		_record("fallback.load", "FAIL", "failed to load %s: %s" % [sample_name, str(gd["error"])])
+		_record("missing_dll.load", "FAIL", "failed to load %s: %s" % [sample_name, str(gd["error"])])
 		return
 	var a: FighterProfile = gd["a"] as FighterProfile
 	var b: FighterProfile = gd["b"] as FighterProfile
@@ -1041,46 +879,35 @@ func _run_fallback_mode() -> void:
 
 	var kind_auto: int = _backend_kind("AUTO", 0)
 	var kind_native: int = _backend_kind("NATIVE", 1)
-	var kind_gdscript: int = _backend_kind("GDSCRIPT", 2)
 
-	# 1. AUTO must fall back to GDScript and match expected parity output.
+	# 1. AUTO without DLL must error explicitly and return null (zero silent fallback).
 	var auto_var: Variant = _backend_script.call(&"run", a, b, _k, sample_seed, Fight.Order.FIXED, {}, true, kind_auto)
-	if not (auto_var is FightResult) or auto_var == null:
-		print("FAIL fallback.auto: FightBackend.run(..., AUTO) returned null")
-		_record("fallback.auto", "FAIL", "AUTO fallback returned null")
+	if auto_var != null:
+		print("FAIL missing_dll.auto: expected null when native DLL is missing, got %s" % str(auto_var))
+		_record("missing_dll.auto", "FAIL", "AUTO silently returned a result instead of null")
 	else:
-		var auto_cmp: Dictionary = _compare_result_to_expected(doc, auto_var as FightResult)
-		if str(auto_cmp["diff"]) == "":
-			print("PASS fallback.auto: AUTO fell back to GDScript and matched %s (max_diff=%s)" % [
-				sample_name, String.num_scientific(float(auto_cmp["max_diff"]))])
-			_record("fallback.auto", "PASS", "AUTO matched %s via GDScript fallback" % sample_name)
-		else:
-			print("FAIL fallback.auto: %s" % str(auto_cmp["diff"]).left(320))
-			_record("fallback.auto", "FAIL", str(auto_cmp["diff"]).left(160))
+		print("PASS missing_dll.auto: AUTO returned null (explicit error, zero silent fallback)")
+		_record("missing_dll.auto", "PASS", "AUTO errored cleanly with null")
 
-	# 2. GDSCRIPT explicit must succeed and match expected parity output.
-	var gd_var: Variant = _backend_script.call(&"run", a, b, _k, sample_seed, Fight.Order.FIXED, {}, true, kind_gdscript)
-	if not (gd_var is FightResult) or gd_var == null:
-		print("FAIL fallback.gdscript: FightBackend.run(..., GDSCRIPT) returned null")
-		_record("fallback.gdscript", "FAIL", "GDSCRIPT returned null")
-	else:
-		var gd_cmp: Dictionary = _compare_result_to_expected(doc, gd_var as FightResult)
-		if str(gd_cmp["diff"]) == "":
-			print("PASS fallback.gdscript: GDSCRIPT matched %s (max_diff=%s)" % [
-				sample_name, String.num_scientific(float(gd_cmp["max_diff"]))])
-			_record("fallback.gdscript", "PASS", "GDSCRIPT matched %s" % sample_name)
-		else:
-			print("FAIL fallback.gdscript: %s" % str(gd_cmp["diff"]).left(320))
-			_record("fallback.gdscript", "FAIL", str(gd_cmp["diff"]).left(160))
-
-	# 3. Forced NATIVE without DLL must error explicitly (return null, never silent fallback).
+	# 2. Forced NATIVE without DLL must error explicitly and return null (zero silent fallback).
 	var nat_var: Variant = _backend_script.call(&"run", a, b, _k, sample_seed, Fight.Order.FIXED, {}, false, kind_native)
 	if nat_var != null:
-		print("FAIL fallback.forced_native: expected null when native DLL is missing, got %s" % str(nat_var))
-		_record("fallback.forced_native", "FAIL", "forced NATIVE silently returned a result instead of null")
+		print("FAIL missing_dll.native: expected null when native DLL is missing, got %s" % str(nat_var))
+		_record("missing_dll.native", "FAIL", "NATIVE silently returned a result instead of null")
 	else:
-		print("PASS fallback.forced_native: forced NATIVE returned null (explicit error, no silent fallback)")
-		_record("fallback.forced_native", "PASS", "forced NATIVE errored cleanly with null")
+		print("PASS missing_dll.native: NATIVE returned null (explicit error, zero silent fallback)")
+		_record("missing_dll.native", "PASS", "NATIVE errored cleanly with null")
+
+	# 3. Retired "gdscript" backend name is explicitly rejected, and effective_name() is always "native".
+	var gd_parsed: int = int(_backend_script.call(&"parse_kind", "gdscript"))
+	var eff_name: String = str(_backend_script.call(&"effective_name"))
+	if gd_parsed == -1 and eff_name == "native":
+		print("PASS missing_dll.contract: parse_kind('gdscript')==-1, effective_name()=='native'")
+		_record("missing_dll.contract", "PASS", "retired gdscript rejected, effective_name=='native'")
+	else:
+		print("FAIL missing_dll.contract: parse_kind('gdscript')=%d (want -1), effective_name='%s' (want 'native')" % [
+			gd_parsed, eff_name])
+		_record("missing_dll.contract", "FAIL", "contract mismatch")
 
 	# 4. Override / resolved() round-trip check when available.
 	if _script_has_method(_backend_script, "set_override") and _script_has_method(_backend_script, "resolved"):
@@ -1091,12 +918,12 @@ func _run_fallback_mode() -> void:
 		if _script_has_method(_backend_script, "reset_for_tests"):
 			_backend_script.call(&"reset_for_tests")
 		if r_auto == kind_auto and r_nat == kind_native:
-			print("PASS fallback.override: set_override/resolved/reset_for_tests verified")
-			_record("fallback.override", "PASS", "override round-trip ok")
+			print("PASS missing_dll.override: set_override/resolved/reset_for_tests verified")
+			_record("missing_dll.override", "PASS", "override round-trip ok")
 		else:
-			print("FAIL fallback.override: got AUTO=%d (want %d), NATIVE=%d (want %d)" % [
+			print("FAIL missing_dll.override: got AUTO=%d (want %d), NATIVE=%d (want %d)" % [
 				r_auto, kind_auto, r_nat, kind_native])
-			_record("fallback.override", "FAIL", "override mismatch")
+			_record("missing_dll.override", "FAIL", "override mismatch")
 
 
 # ==============================================================================

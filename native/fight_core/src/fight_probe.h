@@ -10,6 +10,7 @@
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/packed_int64_array.hpp>
+#include <godot_cpp/variant/packed_string_array.hpp>
 #include <godot_cpp/variant/string.hpp>
 
 #include <memory>
@@ -32,20 +33,34 @@ public:
 	int64_t get_t() const;
 	void set_t(int64_t ms);
 	void set_no_heal(bool v);
+	void set_tags(const godot::PackedStringArray &tags);
+	int64_t get_rng_state() const;
+	void set_rng_seed(int64_t seed);
 
 	godot::Dictionary get_side_state(int si);
 	void set_side_hp(int si, double v);
+	void set_side_hp_max(int si, double v);
 	void set_side_qi(int si, double v);
+	void set_side_down(int si, bool v);
 	void set_side_ready(int si, int slot, int64_t ms);
 	void set_side_basic_ready(int si, int64_t ms);
+	void set_side_comp_ready(int si, int idx, int64_t ms);
+	void set_side_t_act(int si, int64_t ms);
+	void set_side_t_move(int si, int64_t ms);
+	void set_side_direct_dmg(int si, double v);
+	void set_side_last_art(int si, int slot);
 	void set_side_shield_left(int si, int idx, double v);
 	void set_side_body_bar(int si, double v);
 	void set_side_protect_swap(int si, const godot::String &el, bool swap_buff);
+	void clear_side_debuffs(int si);
+	void clear_side_statuses(int si);
 
 	void pulse(int si);
 	void act(int si);
 	double hit(int att_i, int dfn_i, double c, const godot::String &dtype, int art_idx = -1,
-			const godot::String &kind = "art", bool trig = false);
+			const godot::String &kind = "art", bool trig = false,
+			const godot::PackedStringArray &extra_tags = godot::PackedStringArray(), bool pass_shields = false,
+			const godot::String &comp_id = "");
 	double defend(int att_i, int dfn_i, double amt, const godot::String &dtype, int art_idx = -1,
 			bool is_tick = false, bool is_companion = false);
 	godot::Dictionary extra_wards(int si, const godot::String &dtype, int64_t hit_id, bool is_companion = false);
@@ -62,6 +77,13 @@ public:
 	double crit_chance(int att_i, int dfn_i);
 	double slow(int si);
 	double layers_m(int si, int art_idx = -1);
+	double supp(int att_i, int dfn_i, double pierce = 0.0);
+	double art_speed(int si, int art_idx);
+	void feed(int si, int art_idx);
+	void stop_clock(int si, int64_t ms);
+	double talisman_cleanse(int si, int art_idx);
+	double fire_phu_bao_strike(int att_i, int dfn_i);
+	void try_start_pb(int si, int foe_i);
 	double bsum(int si, const godot::String &key);
 	double dsum(int si, const godot::String &key);
 	void escape_rolls();
@@ -77,6 +99,10 @@ public:
 	int counted_curses(int holder_i, int target_i);
 	void fire_event(int si, const godot::String &ev_name, const godot::Dictionary &ev = godot::Dictionary());
 	void spend_banked(int si, const godot::String &ev_name, const godot::Dictionary &ev = godot::Dictionary());
+	void run_actions(int si, const godot::Array &packed_actions, const godot::Dictionary &ev = godot::Dictionary());
+	double eval_read(int si, const godot::Dictionary &packed_read, const godot::Dictionary &ev = godot::Dictionary());
+	bool holds(int si, const godot::Array &packed_conds, const godot::Dictionary &ev = godot::Dictionary());
+	bool matches(const godot::Dictionary &filt, const godot::Dictionary &ctx);
 
 	double get_counter(int si, const godot::String &cid);
 	void set_counter(int si, const godot::String &cid, double val);

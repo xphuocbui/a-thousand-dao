@@ -182,8 +182,8 @@ interfaces:
       - heavenly-tribulation
       - debug-terminal
     adr: docs/architecture/adr-0001-combat-engine-in-godot.md
-    # Revised 2026-12-01: CombatService.resolve routes through FightBackend.run (ADR-0015), preserving FightRequest -> FightResult
-    signal_signature: "CombatService.resolve(request: FightRequest) -> FightResult (synchronous; delegates via FightBackend.run to native FightCore or GDScript Fight oracle; fields per combat.md AC-CB-06)"
+    # Revised 2026-12-01 (Stage 1+2 collapse): previously routed to native FightCore or GDScript Fight oracle; GDScript hot loop retired, FightBackend is native-only (ADR-0015)
+    signal_signature: "CombatService.resolve(request: FightRequest) -> FightResult (synchronous; delegates via native-only FightBackend.run to C++17 FightCore; fight.gd is a thin facade; fields per combat.md AC-CB-06)"
     referenced_by:
       - docs/architecture/adr-0001-combat-engine-in-godot.md
       - docs/architecture/adr-0015-native-fight-core.md
@@ -213,13 +213,14 @@ interfaces:
       - combat-system
       - rating-service
     adr: docs/architecture/adr-0015-native-fight-core.md
-    signal_signature: "FightBackend.run(a, b, k, fight_seed, order, setup, log_enabled) -> FightResult; ClassDB-only lookup of FightCore with automatic GDScript Fight oracle fallback; one native call per fight using cached immutable NativeConstants/NativeProfile; workers receive --fight-backend=<resolved>"
+    # Revised 2026-12-01 (Stage 1+2 collapse): previously had automatic GDScript Fight oracle fallback; GDScript hot loop retired, FightBackend is native-only (explicit error + null on missing DLL, zero parse errors)
+    signal_signature: "FightBackend.run(a, b, k, fight_seed, order, setup, log_enabled) -> FightResult; native-only ClassDB lookup of FightCore (explicit error + null on missing library, zero silent fallback, zero parse errors); one native call per fight using cached immutable NativeConstants/NativeProfile; workers receive --fight-backend=native"
     referenced_by:
       - docs/architecture/adr-0015-native-fight-core.md
       - docs/architecture/adr-0001-combat-engine-in-godot.md
       - docs/architecture/adr-0003-fight-based-power-ratings.md
     added: 2026-12-01
-    revised: ""
+    revised: 2026-12-01
   - contract: ui_tooltips
     status: active
     pattern: direct_call
@@ -413,8 +414,8 @@ performance_budgets:
     status: active
     budget_ms: 50.0
     adr: docs/architecture/adr-0001-combat-engine-in-godot.md
-    # Revised 2026-12-01: retained as GDScript fallback limit after ADR-0001 amendment + ADR-0015 (~48.0 ms after bf3928c57 + Option B+A d8c2871ea)
-    notes: "Non-frame single 1v1 fight resolution budget in headless release export for the GDScript fallback (~48.0 ms real fight after identical-results tuning + Option B+A)"
+    # Revised 2026-12-01 (Stage 1+2 collapse): previously GDScript fallback limit; GDScript hot loop retired, retained as TR-combat-002 upper ceiling
+    notes: "Non-frame single 1v1 fight resolution ceiling in headless release export (TR-combat-002); legacy GDScript hot loop retired in ADR-0015 Stage 1 (single C++17 engine measured 0.2931 ms/fight)"
     referenced_by:
       - docs/architecture/adr-0001-combat-engine-in-godot.md
       - docs/architecture/adr-0003-fight-based-power-ratings.md
@@ -425,13 +426,14 @@ performance_budgets:
     status: active
     budget_ms: 4.8
     adr: docs/architecture/adr-0015-native-fight-core.md
-    notes: "Non-frame native C++ GDExtension fight target (>= 10x over tuned GDScript ~48.0 ms; Effect-free spike verified 366.8x release 4.755 -> 0.0130 ms and 430.9x editor 5.569 -> 0.0129 ms); power-rankings.md fight budgets raise only after full-port real-fight measurement (OQ3)"
+    # Revised 2026-12-01: full C++17 port measured 0.2931 ms/fight (145.18x over tuned GDScript, 805.2x vs baseline); OQ3 Option A budgets (60,000/season) landed and Stages 1+2 collapsed to 1 single C++17 engine
+    notes: "Non-frame single C++17 combat engine target (<= 4.8 ms; measured 0.2931 ms/fight in Windows release export -O3 = 145.18x over retired tuned GDScript 42.55 ms, 805.2x vs 235.99 ms baseline); shared by Godot GDExtension and Python c_api/ ctypes bridge; OQ3 Option A budgets (60,000 fights/season) live"
     referenced_by:
       - docs/architecture/adr-0015-native-fight-core.md
       - docs/architecture/adr-0001-combat-engine-in-godot.md
       - docs/architecture/adr-0003-fight-based-power-ratings.md
     added: 2026-12-01
-    revised: ""
+    revised: 2026-12-01
   - system: dao_do_npc_alloc
     status: active
     budget_ms: 50.0
@@ -486,11 +488,11 @@ performance_budgets:
 api_decisions:
   - purpose: combat_effects
     status: active
-    # Revised 2026-12-01: shared JSON Effect DSL now also packs into typed C++ structs in native/fight_core/ (ADR-0015)
-    api: "The shared JSON Effect DSL (assets/data/combat_effects.json and art/technique records), compiled at load to typed EffectDef objects in GDScript and packed to typed C++ structs in fight_core indexed by event"
-    not: "Effects written as GDScript classes"
+    # Revised 2026-12-01 (Stage 1+2 collapse): previously executed by 3 engines (Python sim, GDScript oracle, C++); now unpacked once through Godot-free native/fight_core/src/pack_common.hpp for both Godot GDExtension and Python c_api/
+    api: "The shared JSON Effect DSL (assets/data/combat_effects.json and art/technique records), validated at load in GDScript and unpacked into typed C++ structs through native/fight_core/src/pack_common.hpp (GodotValAdapter for Godot GDExtension, JsonValAdapter for Python c_api/) indexed by event"
+    not: "Effects written as GDScript classes or duplicated across separate GDScript/Python fight loops"
     adr: docs/architecture/adr-0001-combat-engine-in-godot.md
-    reason: "One format for the game engines (GDScript oracle + native C++ core) and the Python design sim, so Effects cannot drift between them (user decisions 2026-11-13 and 2026-12-01)"
+    reason: "One data format and one C++17 fight engine (native/fight_core/src/) shared by Godot and Python tooling, eliminating cross-engine Effect drift (ADR-0001 + ADR-0015 Single-Engine Collapse 2026-12-01)"
     referenced_by:
       - docs/architecture/adr-0001-combat-engine-in-godot.md
       - docs/architecture/adr-0015-native-fight-core.md
@@ -545,16 +547,17 @@ api_decisions:
     revised: ""
   - purpose: native_fight_core_extension
     status: active
-    api: "C++ GDExtension fight_core built with godot-cpp 10.0.0-stable (api_version=4.7, compatibility_minimum 4.7, reloadable=false, static MinGW g++ 16.2.0 with -ffp-contract=off, SCons 4.11.1), accessed in GDScript exclusively via ClassDB.class_exists(&\"FightCore\") through FightBackend with one call per fight and copied Godot RandomPCG (PCG32)"
-    not: "EffectRunner-only GDExtension with per-hit crossings; custom Godot C++ engine module; embedded Python; direct FightCore identifier references in GDScript; callbacks into GDScript during a fight"
+    # Revised 2026-12-01 (Stage 1+2 collapse): retired GDScript Fight hot loop and Python engine.py simulation loop; native/fight_core/src/ is now the sole combat engine for both Godot GDExtension and Python c_api/ ctypes bridge
+    api: "Single Godot-free C++17 combat engine (native/fight_core/src/ with pack_common.hpp and unified PCG32), exposed to Godot as GDExtension fight_core (godot-cpp 10.0.0-stable, api_version=4.7, compatibility_minimum 4.7, reloadable=false, static MinGW g++ 16.2.0 with -ffp-contract=off, SCons 4.11.1, accessed via native-only ClassDB-only FightBackend) and to Python via native/fight_core/c_api/ + build_py.sh (bin/windows/fight_core_py.dll, bin/linux/libfight_core_py.so, loaded via stdlib ctypes in _native_pack.py/_native_bridge.py with zero pip deps)"
+    not: "Duplicate GDScript or pure-Python fight loops; silent GDScript fallback on missing DLL; EffectRunner-only GDExtension with per-hit crossings; custom Godot C++ engine module; embedded Python; direct FightCore identifier references in GDScript; callbacks into GDScript during a fight"
     adr: docs/architecture/adr-0015-native-fight-core.md
-    reason: "Reopens ADR-0001 Alternative 1 for the whole fight core after Effect-free spike cleared GO at 366.8x release (430.9x editor), 9/9 exact <= 2.3e-13, and 1,700/1,700 paired identical, while keeping GDScript as oracle and zero-parse-error fallback"
+    reason: "Collapses 3 parallel combat engines into 1 single C++17 engine after full port achieved 145.18x speedup (0.2931 ms/fight) and 0 paired diffs, eliminating triple-maintenance drift while preserving golden regression snapshots (tests/parity/expected/*.json) and zero-parse-error missing-library diagnostics"
     referenced_by:
       - docs/architecture/adr-0015-native-fight-core.md
       - docs/architecture/adr-0001-combat-engine-in-godot.md
       - docs/architecture/adr-0003-fight-based-power-ratings.md
     added: 2026-12-01
-    revised: ""
+    revised: 2026-12-01
 
 # Example:
 #
@@ -697,28 +700,35 @@ forbidden_patterns:
     added: 2026-11-29
   - pattern: direct_fight_core_reference_in_gdscript
     status: active
-    description: "GDScript must never name FightCore directly as an identifier or construct Fight/FightCore directly from CombatService or RatingService; route fights through FightBackend and detect FightCore solely via ClassDB.class_exists(&\"FightCore\")."
-    why: "Naming the GDExtension class directly causes parse errors when the native DLL is absent, breaking automatic fallback to the GDScript oracle."
+    # Revised 2026-12-01 (Stage 1 collapse): missing DLL now fails with explicit runtime error + null instead of GDScript fallback, still with zero parse errors
+    description: "GDScript must never name FightCore directly as an identifier or construct FightCore directly from CombatService or RatingService; route fights through native-only FightBackend and detect FightCore solely via ClassDB.class_exists(&\"FightCore\")."
+    why: "Naming the GDExtension class directly causes GDScript parse errors when the native DLL is absent instead of letting FightBackend log an explicit runtime error cleanly."
     adr: docs/architecture/adr-0015-native-fight-core.md
     added: 2026-12-01
+    revised: 2026-12-01
   - pattern: native_fight_core_engine_calls_or_static_state
     status: active
     description: "native/fight_core/ C++ code must never call Godot engine APIs (OS, Time, Engine, singletons, scene tree, global RNG), invoke GDScript callbacks, look up String/Variant keys in the fight loop, keep static mutable state, or compile with -ffast-math / FMA contraction (must set -ffp-contract=off or /fp:precise)."
-    why: "Engine calls and static mutable state break headless determinism and thread/worker reentrancy, String/Variant traffic destroys speedup, and FMA contraction breaks exact/paired float parity."
+    why: "Engine calls and static mutable state break headless determinism, Godot-free c_api/ portability, and thread/worker reentrancy; String/Variant traffic destroys speedup; FMA contraction breaks exact golden float parity."
     adr: docs/architecture/adr-0015-native-fight-core.md
     added: 2026-12-01
+    revised: 2026-12-01
   - pattern: partial_engine_combat_rule_change
     status: active
-    description: "Combat rule changes must land in all three engines (Python sim, GDScript oracle, and native C++ core) in the same change with mechanism tests in all three, passing tests/parity on both backends and per-slice paired fight-by-fight checks against GDScript on the same seeds (OQ2); the native packer must refuse unknown vocabulary names rather than silently ignoring them."
-    why: "Updating fewer than all three engines or silently ignoring unknown tokens causes silent combat divergence between design sweeps, GDScript fallback, and native release runs."
+    # Revised 2026-12-01 (Stage 1+2 collapse): previously required landing rule changes in 3 engines (Python sim, GDScript oracle, C++); now 1 single C++17 engine with aligned packers, dual-target rebuilds, and golden regression checks
+    description: "Combat rule changes land once in native/fight_core/src/; any packed schema change must keep native/fight_core/src/pack_common.hpp, src/gameplay/combat/fight/native/native_pack.gd, and tools/design/combat_sim/_native_pack.py aligned in the same change, rebuild both the Godot GDExtension and native/fight_core/build_py.sh, and pass test_engine.py, parity_export.py --check --quick, export_combat_library.py --check, and GdUnit4 tests/unit/combat & tests/parity (never re-introduce a duplicate GDScript or pure-Python fight loop, and the packer must refuse unknown vocabulary names)."
+    why: "Drifting pack_common.hpp / native_pack.gd / _native_pack.py, skipping either binary rebuild, or re-introducing a second simulation loop breaks single-engine consistency between Godot and Python tooling."
     adr: docs/architecture/adr-0015-native-fight-core.md
     added: 2026-12-01
+    revised: 2026-12-01
   - pattern: backend_hash_in_rating_versions
     status: active
-    description: "Never hash the active combat backend (native vs. gdscript) into combat_rankings.json data_version or cast_ratings.json asset_digest (OQ1 ruling 2026-12-01)."
-    why: "Both backends satisfy the parity and statistical bars; hashing the backend would mark every fighter Stale whenever the native DLL is absent."
+    # Revised 2026-12-01 (Stage 1 collapse): FightBackend is now native-only, and OQ1 ruling remains active (no backend identifier hashed into rating versions/digests)
+    description: "Never hash a combat backend identifier into combat_rankings.json data_version or cast_ratings.json asset_digest (OQ1 ruling 2026-12-01)."
+    why: "Rating versions track combat rules and data inputs only, never runtime backend metadata."
     adr: docs/architecture/adr-0015-native-fight-core.md
     added: 2026-12-01
+    revised: 2026-12-01
 
 # Example:
 #

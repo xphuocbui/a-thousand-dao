@@ -90,6 +90,12 @@ func _fight(gd: GameData, pa: FighterProfile) -> Fight:
 	return Fight.new(pa, FighterCompiler.from_data("typical", 1, gd), CombatConstants.from_game_data(gd), 7)
 
 
+func _probe(gd: GameData, pa: FighterProfile) -> FightProbeAdapter:
+	var p := FightProbeAdapter.create(pa, FighterCompiler.from_data("typical", 1, gd), CombatConstants.from_game_data(gd), 7, Fight.Order.COIN)
+	assert_true(p != null, "FightProbeAdapter created")
+	return p
+
+
 func test_the_default_line_changes_nothing_ac_fo_01() -> void:
 	var gd := game_data()
 	var p1: FighterProfile = FighterCompiler.from_data("typical", 1, gd)
@@ -110,9 +116,9 @@ func test_node_order_comes_first_and_a_modifier_node_acts_on_its_art_only_ac_fo_
 	Diagrams.apply(gd, p, d, [ids[2]], 1.0, 1.0)
 	assert_eq(str(p.arts[0].id), str(ids[2]), "the node's art goes first")
 	assert_eq(p.arts.slice(1).map(func(a): return str(a.id)), [ids[0], ids[1]] + ids.slice(3), "plain slots keep their order")
-	var f := _fight(gd, p)
-	var own: float = f.art_speed(f.a, p.arts[0])
-	var other: float = f.art_speed(f.a, p.arts[1])
+	var f := _probe(gd, p)
+	var own: float = f.art_speed(FightProbeAdapter.SIDE_A, 0)
+	var other: float = f.art_speed(FightProbeAdapter.SIDE_A, 1)
 	assert_near(own - other, 0.25, 1e-9, "+25 % art speed on that art only (10 s -> 8 s alone)")
 
 
@@ -134,21 +140,21 @@ func test_a_feed_takes_seconds_off_a_cooling_timer_with_the_floor_ac_fo_05() -> 
 	var d := {"id": "fx", "grade": 0, "nodes": [{"polarity": "+", "rule": {}}, {"polarity": "+", "rule": {}}],
 		"links": [{"kind": "feed", "from": 1, "to": 2, "seconds": 2.0}, {"kind": "feed", "from": 2, "to": 1, "seconds": 2.0}]}
 	Diagrams.apply(gd, p, d, [ids[0], ids[1]], 1.0, 1.0)
-	var f := _fight(gd, p)
+	var f := _probe(gd, p)
 	var k: CombatConstants = CombatConstants.from_game_data(gd)
-	f.t = 1000
-	f.a.ready[1] = 7000
-	f._feed(f.a, 0)
-	assert_eq(f.a.ready[1] - f.t, 4000, "6 s left, fed 2 s: 4 s")
-	f.a.ready[1] = f.t + 1000
-	f._feed(f.a, 0)
-	assert_eq(f.a.ready[1] - f.t, k.cooldown_min_ms, "1 s left stops at cooldown_min")
-	f.a.ready[1] = f.t + 300
-	f._feed(f.a, 0)
-	assert_eq(f.a.ready[1] - f.t, 300, "below cooldown_min: never raised")
-	f.a.ready[1] = f.t
-	f._feed(f.a, 0)
-	assert_eq(f.a.ready[1], f.t, "ready already: nothing changes")
+	f.set_t(1000)
+	f.set_art_ready(FightProbeAdapter.SIDE_A, 1, 7000)
+	f.feed(FightProbeAdapter.SIDE_A, 0)
+	assert_eq(f.get_art_ready(FightProbeAdapter.SIDE_A, 1) - f.get_t(), 4000, "6 s left, fed 2 s: 4 s")
+	f.set_art_ready(FightProbeAdapter.SIDE_A, 1, f.get_t() + 1000)
+	f.feed(FightProbeAdapter.SIDE_A, 0)
+	assert_eq(f.get_art_ready(FightProbeAdapter.SIDE_A, 1) - f.get_t(), k.cooldown_min_ms, "1 s left stops at cooldown_min")
+	f.set_art_ready(FightProbeAdapter.SIDE_A, 1, f.get_t() + 300)
+	f.feed(FightProbeAdapter.SIDE_A, 0)
+	assert_eq(f.get_art_ready(FightProbeAdapter.SIDE_A, 1) - f.get_t(), 300, "below cooldown_min: never raised")
+	f.set_art_ready(FightProbeAdapter.SIDE_A, 1, f.get_t())
+	f.feed(FightProbeAdapter.SIDE_A, 0)
+	assert_eq(f.get_art_ready(FightProbeAdapter.SIDE_A, 1), f.get_t(), "ready already: nothing changes")
 	var p2: FighterProfile = FighterCompiler.from_data("typical", 1, gd)
 	Diagrams.apply(gd, p2, d, [ids[0], ids[1]], 2.4375, 1.0)
 	assert_eq(int(p2.feeds[0][2]), 4875, "a feed scales like any positive number: 4.875 s at S 2.44")

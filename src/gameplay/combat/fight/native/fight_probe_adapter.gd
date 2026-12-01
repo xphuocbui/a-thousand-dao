@@ -10,10 +10,24 @@ extends RefCounted
 
 const SIDE_A := 0
 const SIDE_B := 1
+const VALID_FILTER_KEYS := {
+	"tags": true,
+	"not_tags": true,
+	"not_art_id": true,
+	"is_crit": true,
+	"dtype": true,
+	"element": true,
+	"kind": true,
+	"status": true,
+	"art_id": true,
+	"source": true,
+	"group": true,
+}
 
 var _probe: Object = null
 var _a_profile: FighterProfile = null
 var _b_profile: FighterProfile = null
+var _k: CombatConstants = null
 var _last_error: String = ""
 
 
@@ -50,6 +64,7 @@ static func create(a: FighterProfile, b: FighterProfile, k: CombatConstants, fig
 	var adapter := FightProbeAdapter.new()
 	adapter._a_profile = a
 	adapter._b_profile = b
+	adapter._k = k
 	var probe_obj: Object = ClassDB.instantiate(&"FightProbe")
 	if probe_obj == null:
 		push_error("FightProbeAdapter.create: ClassDB.instantiate(&\"FightProbe\") returned null")
@@ -113,6 +128,22 @@ func set_no_heal(v: bool) -> void:
 	call_probe(&"set_no_heal", [v])
 
 
+## Replaces the fight-level request tags on the probe (accepts [PackedStringArray] or [Array]).
+func set_tags(tags: Variant) -> void:
+	call_probe(&"set_tags", [_to_packed_strings(tags)])
+
+
+## Returns the probe's current PCG32 RNG state word.
+func get_rng_state() -> int:
+	var v: Variant = call_probe(&"get_rng_state")
+	return int(v) if v != null else 0
+
+
+## Re-seeds the probe's PCG32 RNG stream.
+func set_rng_seed(seed_val: int) -> void:
+	call_probe(&"set_rng_seed", [seed_val])
+
+
 ## Runs the remaining fight to completion and unpacks the result into a [FightResult].
 func run() -> FightResult:
 	var raw: Dictionary = run_raw()
@@ -154,8 +185,11 @@ func escape_rolls() -> void:
 
 ## Executes one direct hit from [param att] into [param dfn] and returns health removed.
 func hit(att: int, dfn: int, c: float, dtype: String, art_slot: int = -1, kind: String = "art",
-		trig: bool = false) -> float:
-	var v: Variant = call_probe(&"hit", [att, dfn, c, dtype, art_slot, kind, trig])
+		trig: bool = false, extra_tags: Variant = PackedStringArray(), pass_shields: bool = false,
+		comp_id: String = "") -> float:
+	var v: Variant = call_probe(&"hit", [
+		att, dfn, c, dtype, art_slot, kind, trig, _to_packed_strings(extra_tags), pass_shields, comp_id,
+	])
 	return float(v) if v != null else 0.0
 
 
@@ -247,6 +281,45 @@ func layers_m(side: int, art_slot: int = -1) -> float:
 	return float(v) if v != null else 0.0
 
 
+## Returns the realm suppression multiplier for [param att] striking [param dfn] with [param pierce] share.
+func supp(att: int, dfn: int, pierce: float = 0.0) -> float:
+	var v: Variant = call_probe(&"supp", [att, dfn, pierce])
+	return float(v) if v != null else 1.0
+
+
+## Returns the effective art speed multiplier for [param art_slot] on [param side].
+func art_speed(side: int, art_slot: int) -> float:
+	var v: Variant = call_probe(&"art_speed", [side, art_slot])
+	return float(v) if v != null else 1.0
+
+
+## Runs formation feed links triggered by firing [param art_slot] on [param side].
+func feed(side: int, art_slot: int) -> void:
+	call_probe(&"feed", [side, art_slot])
+
+
+## Advances all active clocks on [param side] by [param dur_ms] milliseconds (Sleep / Stop Clock).
+func stop_clock(side: int, dur_ms: int) -> void:
+	call_probe(&"stop_clock", [side, dur_ms])
+
+
+## Runs Clear-Mind Talisman cleanse for [param art_slot] on [param side] and returns stacks removed.
+func talisman_cleanse(side: int, art_slot: int) -> float:
+	var v: Variant = call_probe(&"talisman_cleanse", [side, art_slot])
+	return float(v) if v != null else 0.0
+
+
+## Fires [param att]'s slotted Phu Bao strike into [param dfn] and returns health removed.
+func fire_phu_bao_strike(att: int, dfn: int) -> float:
+	var v: Variant = call_probe(&"fire_phu_bao_strike", [att, dfn])
+	return float(v) if v != null else 0.0
+
+
+## Attempts to start [param side]'s independent Phu Bao channel against [param foe].
+func try_start_pb(side: int, foe: int) -> void:
+	call_probe(&"try_start_pb", [side, foe])
+
+
 ## Attempts to pay the cost of [param art_slot] on [param side].
 func pay(side: int, art_slot: int) -> bool:
 	var v: Variant = call_probe(&"pay", [side, art_slot])
@@ -270,10 +343,22 @@ func set_side_field(side: int, field: String, value: Variant) -> void:
 	match field:
 		"hp":
 			call_probe(&"set_side_hp", [side, float(value)])
+		"hp_max":
+			call_probe(&"set_side_hp_max", [side, float(value)])
 		"qi":
 			call_probe(&"set_side_qi", [side, float(value)])
+		"down":
+			call_probe(&"set_side_down", [side, bool(value)])
 		"basic_ready":
 			call_probe(&"set_side_basic_ready", [side, int(value)])
+		"t_act":
+			call_probe(&"set_side_t_act", [side, int(value)])
+		"t_move":
+			call_probe(&"set_side_t_move", [side, int(value)])
+		"direct_dmg":
+			call_probe(&"set_side_direct_dmg", [side, float(value)])
+		"last_art":
+			call_probe(&"set_side_last_art", [side, int(value)])
 		"body_bar":
 			call_probe(&"set_side_body_bar", [side, float(value)])
 		_:
@@ -296,6 +381,16 @@ func get_hp_max(side: int) -> float:
 	return float(get_side_field(side, "hp_max"))
 
 
+## Sets [param side]'s maximum health.
+func set_side_hp_max(side: int, value: float) -> void:
+	call_probe(&"set_side_hp_max", [side, value])
+
+
+## Alias for [method set_side_hp_max].
+func set_hp_max(side: int, value: float) -> void:
+	call_probe(&"set_side_hp_max", [side, value])
+
+
 ## Reads [param side]'s current linh lực.
 func get_qi(side: int) -> float:
 	return float(get_side_field(side, "qi"))
@@ -314,6 +409,91 @@ func get_qi_base(side: int) -> float:
 ## Reads [param side]'s live maximum linh lực (including Water buff stacks).
 func get_qi_max(side: int) -> float:
 	return float(get_side_field(side, "qi_max"))
+
+
+## Reads [param side]'s usable linh lực (after reservations).
+func get_qi_use(side: int) -> float:
+	return float(get_side_field(side, "qi_use"))
+
+
+## Sets [param side]'s down flag.
+func set_side_down(side: int, v: bool) -> void:
+	call_probe(&"set_side_down", [side, v])
+
+
+## Alias for [method set_side_down].
+func set_down(side: int, v: bool) -> void:
+	call_probe(&"set_side_down", [side, v])
+
+
+## Sets companion [param idx]'s next ready time (ms) on [param side].
+func set_side_comp_ready(side: int, idx: int, t_ms: int) -> void:
+	call_probe(&"set_side_comp_ready", [side, idx, t_ms])
+
+
+## Alias for [method set_side_comp_ready].
+func set_comp_ready(side: int, idx: int, t_ms: int) -> void:
+	call_probe(&"set_side_comp_ready", [side, idx, t_ms])
+
+
+## Sets [param side]'s last-act timestamp (ms).
+func set_side_t_act(side: int, t_ms: int) -> void:
+	call_probe(&"set_side_t_act", [side, t_ms])
+
+
+## Alias for [method set_side_t_act].
+func set_t_act(side: int, t_ms: int) -> void:
+	call_probe(&"set_side_t_act", [side, t_ms])
+
+
+## Sets [param side]'s last-move timestamp (ms).
+func set_side_t_move(side: int, t_ms: int) -> void:
+	call_probe(&"set_side_t_move", [side, t_ms])
+
+
+## Alias for [method set_side_t_move].
+func set_t_move(side: int, t_ms: int) -> void:
+	call_probe(&"set_side_t_move", [side, t_ms])
+
+
+## Sets [param side]'s direct damage dealt this pulse (trigger budget denominator).
+func set_side_direct_dmg(side: int, value: float) -> void:
+	call_probe(&"set_side_direct_dmg", [side, value])
+
+
+## Alias for [method set_side_direct_dmg].
+func set_direct_dmg(side: int, value: float) -> void:
+	call_probe(&"set_side_direct_dmg", [side, value])
+
+
+## Sets [param side]'s last fired art slot index.
+func set_side_last_art(side: int, slot: int) -> void:
+	call_probe(&"set_side_last_art", [side, slot])
+
+
+## Alias for [method set_side_last_art].
+func set_last_art(side: int, slot: int) -> void:
+	call_probe(&"set_side_last_art", [side, slot])
+
+
+## Clears all live debuff batches on [param side] and invalidates the debuff cache.
+func clear_side_debuffs(side: int) -> void:
+	call_probe(&"clear_side_debuffs", [side])
+
+
+## Alias for [method clear_side_debuffs].
+func clear_debuffs(side: int) -> void:
+	call_probe(&"clear_side_debuffs", [side])
+
+
+## Clears all active statuses on [param side].
+func clear_side_statuses(side: int) -> void:
+	call_probe(&"clear_side_statuses", [side])
+
+
+## Alias for [method clear_side_statuses].
+func clear_statuses(side: int) -> void:
+	call_probe(&"clear_side_statuses", [side])
 
 
 ## Sets [param side]'s body shield bar value.
@@ -512,6 +692,97 @@ func spend_banked(side: int, ev_name: String, ev: Dictionary = {}) -> void:
 	call_probe(&"spend_banked", [side, ev_name, ev])
 
 
+## Executes Effect actions on [param side]. Each entry in [param actions] may be a raw GDD/JSON action
+## Dictionary (e.g. [code]{"timer": {"side": "foe", "by": 1.0}}[/code]), a compiled [EffectDef.ActionDef],
+## or a pre-packed [code]{"verb": ..., "arg": ...}[/code] Dictionary.
+func run_actions(side: int, actions: Array, ev: Dictionary = {}) -> void:
+	var packed: Array = []
+	var profile: FighterProfile = _profile_for(side)
+	var counters: Dictionary = profile.counter_def if profile != null else {}
+	var compiler: EffectCompiler = null
+	for item in actions:
+		if item is EffectDef.ActionDef:
+			packed.append(NativeFightPack._pack_action(item as EffectDef.ActionDef))
+		elif item is Dictionary and (item as Dictionary).has("verb"):
+			packed.append(NativeFightPack._to_plain_variant(item))
+		else:
+			if compiler == null:
+				compiler = EffectCompiler.new(_k)
+			var act_def: EffectDef.ActionDef = compiler._action(item, "probe", counters)
+			if act_def == null or not compiler.errors.is_empty():
+				_last_error = "; ".join(compiler.errors)
+				push_error("FightProbeAdapter.run_actions: %s" % _last_error)
+				return
+			packed.append(NativeFightPack._pack_action(act_def))
+	call_probe(&"run_actions", [side, packed, NativeFightPack._to_plain_variant(ev)])
+
+
+## Evaluates a readable on [param side]. [param read_spec] may be a readable string (e.g. [code]"own.state.storm"[/code]),
+## a compiled [EffectDef.ReadDef], or a pre-packed [code]{"side": ..., "key": ...}[/code] Dictionary.
+func eval_read(side: int, read_spec: Variant, ev: Dictionary = {}) -> float:
+	var packed_read: Dictionary = {}
+	if read_spec is String or read_spec is StringName:
+		var profile: FighterProfile = _profile_for(side)
+		var counters: Dictionary = profile.counter_def if profile != null else {}
+		var compiler := EffectCompiler.new(_k)
+		var rdef: EffectDef.ReadDef = compiler._read(str(read_spec), "probe", counters)
+		if rdef == null or not compiler.errors.is_empty():
+			_last_error = "; ".join(compiler.errors)
+			push_error("FightProbeAdapter.eval_read: %s" % _last_error)
+			return 0.0
+		packed_read = NativeFightPack._pack_read(rdef)
+	elif read_spec is EffectDef.ReadDef:
+		packed_read = NativeFightPack._pack_read(read_spec as EffectDef.ReadDef)
+	elif read_spec is Dictionary:
+		packed_read = NativeFightPack._to_plain_variant(read_spec) as Dictionary
+	else:
+		_last_error = "FightProbeAdapter.eval_read: unsupported read_spec type"
+		push_error(_last_error)
+		return 0.0
+	var v: Variant = call_probe(&"eval_read", [side, packed_read, NativeFightPack._to_plain_variant(ev)])
+	return float(v) if v != null else 0.0
+
+
+## Evaluates Effect conditions on [param side]. Each entry in [param conds] may be a raw GDD/JSON condition
+## Dictionary (e.g. [code]{"any": [...]}[/code] or [code]{"read": "own.hp_share", ...}[/code]),
+## a compiled [EffectDef.CondDef], or a pre-packed condition Dictionary.
+func holds(side: int, conds: Array, ev: Dictionary = {}) -> bool:
+	var packed: Array = []
+	var profile: FighterProfile = _profile_for(side)
+	var counters: Dictionary = profile.counter_def if profile != null else {}
+	var compiler: EffectCompiler = null
+	for item in conds:
+		if item is EffectDef.CondDef:
+			packed.append(NativeFightPack._pack_cond(item as EffectDef.CondDef))
+		elif item is Dictionary and ((item as Dictionary).has("is_any")
+				or ((item as Dictionary).has("read") and (item as Dictionary)["read"] is Dictionary)):
+			packed.append(NativeFightPack._to_plain_variant(item))
+		else:
+			if compiler == null:
+				compiler = EffectCompiler.new(_k)
+			var cdef: EffectDef.CondDef = compiler._cond(item, "probe", counters)
+			if cdef == null or not compiler.errors.is_empty():
+				_last_error = "; ".join(compiler.errors)
+				push_error("FightProbeAdapter.holds: %s" % _last_error)
+				return false
+			packed.append(NativeFightPack._pack_cond(cdef))
+	var v: Variant = call_probe(&"holds", [side, packed, NativeFightPack._to_plain_variant(ev)])
+	return bool(v) if v != null else false
+
+
+## Evaluates whether context [param ctx] matches filter [param filt].
+## Non-filter stat keys (such as [code]"L1"[/code] on a mod action arg) are stripped before forwarding.
+func matches(filt: Dictionary, ctx: Dictionary) -> bool:
+	var clean_filt: Dictionary = {}
+	for key in filt:
+		var ks: String = str(key)
+		if VALID_FILTER_KEYS.has(ks):
+			clean_filt[ks] = NativeFightPack._to_plain_variant(filt[key])
+	var clean_ctx: Dictionary = NativeFightPack._to_plain_variant(ctx) as Dictionary
+	var v: Variant = call_probe(&"matches", [clean_filt, clean_ctx])
+	return bool(v) if v != null else false
+
+
 ## Reads the live value of counter [param cid] on [param side].
 func get_counter(side: int, cid: String) -> float:
 	var v: Variant = call_probe(&"get_counter", [side, cid])
@@ -560,6 +831,47 @@ func get_meters(side: int) -> Dictionary:
 	return v as Dictionary if v is Dictionary else {}
 
 
+## Returns [param side]'s live fight meters as 0.0-1.0 floats (matching [member FighterEnd.meters]).
+func get_end_meters(side: int) -> Dictionary:
+	var raw: Dictionary = get_meters(side)
+	var out: Dictionary = {}
+	for mid in raw:
+		out[str(mid)] = float(raw[mid]) / 1000.0
+	return out
+
+
+## Returns the total live buff stacks of element [param el] on [param side] (including [member FighterProfile.stack_alias]).
+func count_buffs(side: int, el: String) -> float:
+	var tot: float = 0.0
+	var batches: Array = get_buffs(side)
+	var profile: FighterProfile = _profile_for(side)
+	var alias: Dictionary = profile.stack_alias if profile != null else {}
+	for raw in batches:
+		if not (raw is Dictionary):
+			continue
+		var b: Dictionary = raw as Dictionary
+		var bel: String = str(b.get("el", ""))
+		var bn: float = float(b.get("n", 0.0))
+		if bel == el:
+			tot += bn
+		if alias.has(bel) and (alias[bel] as Array).has(el):
+			tot += bn
+	return tot
+
+
+## Returns the total live debuff stacks of element [param el] on [param side].
+func count_debuffs(side: int, el: String) -> float:
+	var tot: float = 0.0
+	var batches: Array = get_debuffs(side)
+	for raw in batches:
+		if not (raw is Dictionary):
+			continue
+		var b: Dictionary = raw as Dictionary
+		if str(b.get("el", "")) == el:
+			tot += float(b.get("n", 0.0))
+	return tot
+
+
 ## Returns [param side]'s current stance ward bar value.
 func get_sward(side: int) -> float:
 	var v: Variant = call_probe(&"get_sward", [side])
@@ -606,6 +918,20 @@ func get_buffs(side: int) -> Array:
 func get_debuffs(side: int) -> Array:
 	var v: Variant = call_probe(&"get_debuffs", [side])
 	return v as Array if v is Array else []
+
+
+func _profile_for(side: int) -> FighterProfile:
+	return _a_profile if side == SIDE_A else _b_profile
+
+
+static func _to_packed_strings(raw: Variant) -> PackedStringArray:
+	if raw is PackedStringArray:
+		return raw as PackedStringArray
+	var out := PackedStringArray()
+	if raw is Array:
+		for item in (raw as Array):
+			out.append(str(item))
+	return out
 
 
 func _init_probe(probe_obj: Object, na: RefCounted, nb: RefCounted, nk: RefCounted, fight_seed: int,

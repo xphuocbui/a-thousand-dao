@@ -586,11 +586,12 @@ func test_ac_nt_54_scoped_rows_through_stat_sheet_and_fighter_compiler() -> void
 	var eff_hunt: Array = p_hunt.effects.filter(func(e): return str(e.id) == "tech:character")
 	assert_eq(eff_hunt.size(), 1, "tech:character effect present")
 	var k_const := CombatConstants.from_game_data(gd)
-	var fight_stub := Fight.new(p_hunt, FighterCompiler.from_data("typical", 1, gd), k_const, 1)
+	var probe := FightProbeAdapter.create(p_hunt, FighterCompiler.from_data("typical", 1, gd), k_const, 1)
+	assert_true(probe != null, "FightProbeAdapter created")
 	var hunt_mods: Array = (eff_hunt[0] as EffectDef).actions.filter(func(a): return a.verb == "mod" and a.arg.has("L1"))
 	assert_eq(hunt_mods.size(), 1, "one L1 mod action from Hunter")
-	assert_false(EffectRunner.matches(fight_stub, hunt_mods[0].arg, {"kind": "art", "element": "fire", "tags": []}), "normal foe without creature tag gets 0")
-	assert_true(EffectRunner.matches(fight_stub, hunt_mods[0].arg, {"kind": "art", "element": "fire", "tags": ["creature"]}), "creature-tagged foe matches +2")
+	assert_false(probe.matches(hunt_mods[0].arg, {"kind": "art", "element": "fire", "tags": []}), "normal foe without creature tag gets 0")
+	assert_true(probe.matches(hunt_mods[0].arg, {"kind": "art", "element": "fire", "tags": ["creature"]}), "creature-tagged foe matches +2")
 	# 2. One-element devotee: Fire 70, Wood 20 -> [hoa] -> engine element fire (Water art gets 0)
 	var c_fire := TestFixtures.character({"hoa": 70, "moc": 20}, 50, 1)
 	c_fire.npc_traits = {"path": ["pure_root_devotee"]}
@@ -602,8 +603,8 @@ func test_ac_nt_54_scoped_rows_through_stat_sheet_and_fighter_compiler() -> void
 	var f_eff: EffectDef = p_fire.effects.filter(func(e): return str(e.id) == "tech:character")[0]
 	var f_mods: Array = f_eff.actions.filter(func(a): return a.verb == "mod" and a.arg.has("L1"))
 	assert_eq(str(f_mods[0].arg.get("element", "")), "fire", "compiled to engine element fire")
-	assert_true(EffectRunner.matches(fight_stub, f_mods[0].arg, {"kind": "art", "element": "fire", "tags": []}), "Fire art matches +6")
-	assert_false(EffectRunner.matches(fight_stub, f_mods[0].arg, {"kind": "art", "element": "water", "tags": []}), "Water art gets 0")
+	assert_true(probe.matches(f_mods[0].arg, {"kind": "art", "element": "fire", "tags": []}), "Fire art matches +6")
+	assert_false(probe.matches(f_mods[0].arg, {"kind": "art", "element": "water", "tags": []}), "Water art gets 0")
 	# 3. Tie Fire 40, Metal 40 -> resolves to [kim] (Kim > Mộc > Thủy > Hỏa > Thổ)
 	var c_tie := TestFixtures.character({"hoa": 40, "kim": 40}, 50, 1)
 	c_tie.npc_traits = {"path": ["pure_root_devotee"]}

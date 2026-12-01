@@ -138,11 +138,10 @@ def t_ward_absorbed():   # Effects rule 5, world-depth Stage 5 (2026-11-26)
     f, A, B = setup(b=dummy(ward_pts=0, block=0, shields=[E.Shield(size=300 / (26 * E.U[0] * 1.053))],
                             effects=[soaked], counters=[{"id": "soak"}]))
     B.wshields[0]["left"] = 300.0
-    seen = []
-    orig = f.fire_event
-    f.fire_event = lambda s, name, ev: (seen.append((name, ev.get("amount"))) if name == "ward_absorbed" else None, orig(s, name, ev))[1]
+    f.event_trace_enable(True)
     f.defend(A, B, 120.0, "phys", None, {}, is_tick=False)
     f.defend(A, B, 50.0, "fire", None, {}, is_tick=True)   # a tick: no event
+    seen = [(ev["event"], ev["ev"]["amount"]) for ev in f.get_event_trace() if ev["event"] == "ward_absorbed"]
     check("ward_absorbed fires once per hit with the soaked amount", seen == [("ward_absorbed", 120.0)] and B.counters["soak"] == 1, str(seen))
     f, A, B = setup(b=dummy(ward_pts=0, block=0, effects=[soaked], counters=[{"id": "soak"}]))
     f.defend(A, B, 120.0, "phys", None, {}, is_tick=False)
@@ -168,10 +167,9 @@ def t_stop_clock():      # Effects rule 6, world-depth Stage 5 (2026-11-26)
 def t_heal_overflow():   # Effects rule 5, world-depth Stage 5 (2026-11-26)
     f, A, B = setup()
     A.hp = A.hp_max - 10.0
-    got = []
-    orig = f.fire_event
-    f.fire_event = lambda s, name, ev: (got.append(ev) if name == "heal_restored" else None, orig(s, name, ev))[1]
+    f.event_trace_enable(True)
     f.heal(A, 25.0)
+    got = [ev["ev"] for ev in f.get_event_trace() if ev["event"] == "heal_restored"]
     check("heal_restored reports the overflow lost to full health", got and abs(got[0]["amount"] - 10.0) < 1e-9 and abs(got[0]["overflow"] - 15.0) < 1e-9, str(got))
 
 
@@ -238,20 +236,21 @@ def t_charge_hours():
 
 def t_burn_pill():   # Pill Smoke, smoke only (user 2026-11-26)
     burn = {"id": "p", "on": "always", "do": []}
-    seen = []
     f, A, B = setup(a=dummy(pill={"element": "fire", "grade": 2}))
-    orig = f.fire_event
-    f.fire_event = lambda s, name, ev: (seen.append(ev) if name == "pill_burned" else None, orig(s, name, ev))[1]
+    f.event_trace_enable(True)
     f.do(A, burn, [{"burn_pill": {}}], 1.0, {})
+    seen = [{"element": ev["ev"].get("element", ""), "grade": ev["ev"].get("grade", 0.0), "failed": ev["ev"].get("failed", 0.0)}
+            for ev in f.get_event_trace() if ev["event"] == "pill_burned"]
     check("a grade-2 Fire pill smokes 8 Fire stacks onto the foe for 6 s",
           B.count(B.debuffs, "fire") == 8 and B.debuffs[0][2] == f.t + 6000, str(B.debuffs))
     check("pill_burned reports element, grade and success", seen == [{"element": "fire", "grade": 2.0, "failed": 0.0}], str(seen))
     f.do(A, burn, [{"burn_pill": {}}], 1.0, {})
+    seen = [ev for ev in f.get_event_trace() if ev["event"] == "pill_burned"]
     check("one pill a fight", B.count(B.debuffs, "fire") == 8 and len(seen) == 1)
     f, A, B = setup(a=dummy(pill={"element": "water", "grade": 1, "fail": 1.0}))
-    seen.clear()
-    f.fire_event = lambda s, name, ev: (seen.append(ev) if name == "pill_burned" else None, orig(s, name, ev))[1]
+    f.event_trace_enable(True)
     f.do(A, burn, [{"burn_pill": {}}], 1.0, {})
+    seen = [ev["ev"] for ev in f.get_event_trace() if ev["event"] == "pill_burned"]
     check("a failed Water pill still smokes, as Ice", B.count(B.debuffs, "ice") == 4 and seen[0]["failed"] == 1.0, str(seen))
     f, A, B = setup()
     f.do(A, burn, [{"burn_pill": {}}], 1.0, {})
@@ -262,23 +261,21 @@ def t_burn_pill():   # Pill Smoke, smoke only (user 2026-11-26)
 def t_vocab_8a():
     check("filter not_art_id", not E.match({"not_art_id": "thorn"}, {"art_id": "thorn"}) and E.match({"not_art_id": "thorn"}, {"art_id": "x"}))
     # fire_art: the last art of an element (Bronze Answers)
-    seen = []
     arts = [E.Art("metal-cut", 1.0, 0.01, 2.0, element="metal"), E.Art("fire-cut", 1.0, 0.01, 2.0, element="fire")]
     f, A, B = setup(a=dummy(arts=list(arts)), b=dummy(ward_pts=0, block=0))
     A.fire_log = [[0, "metal-cut", (), ""], [1, "fire-cut", (), ""]]
-    orig = f.hit
-    f.hit = lambda att, dfn, c, dtype, art, **kw: (seen.append(art.name if art else None), orig(att, dfn, c, dtype, art, **kw))[1]
+    f.plog = []
     f.do(A, {"id": "x", "on": "always", "do": []}, [{"fire_art": {"which": "last", "filter": {"element": "metal"}, "share": 0.6}}], 1.0, {})
+    seen = [r[4] for r in f.plog if r[0] == "hit"]
     check("fire_art filter element: the last Metal art, not the last art", seen == ["metal-cut"], str(seen))
     # a debuff laid on yourself, and tick_taken (Into the Vent)
-    took = []
     f, A, B = setup()
     f.do(A, {"id": "x", "on": "always", "do": []}, [{"stacks": {"el": "fire", "n": 10, "for": 6, "side": "own", "kind": "debuff"}}], 1.0, {})
     check("stacks kind debuff on side own: a Burn on yourself", A.count(A.debuffs, "fire") == 10 and not A.buffs)
-    orig_fe = f.fire_event
-    f.fire_event = lambda s, name, ev: (took.append(s.label) if name == "tick_taken" else None, orig_fe(s, name, ev))[1]
+    f.event_trace_enable(True)
     f.t = 1000
     f.pulse(A)
+    took = [ev["side"] for ev in f.get_event_trace() if ev["event"] == "tick_taken"]
     check("its tick lands on you and raises tick_taken for you", took and took[0] == "A", str(took))
     # free_hit pass_shields
     lost = []
@@ -608,21 +605,20 @@ def t_reading_stances():
 
 
 def t_broken_wounded():
-    seen = []
     f, A, B = setup(b=dummy(ward_pts=0, block=0))
-    orig = f.fire_event
-    f.fire_event = lambda s, name, ev: (seen.append((s.label, name)) if name in ("broken", "wounded") else None, orig(s, name, ev))[1]
+    f.event_trace_enable(True)
+    seen = lambda: [(ev["side"], ev["event"]) for ev in f.get_event_trace() if ev["event"] in ("broken", "wounded")]
     B.hp = 0.3 * B.hp_max
     f.hit(A, B, 0.01, "phys", None)
-    check("above 25 %: nothing", seen == [])
+    check("above 25 %: nothing", seen() == [])
     B.hp = 0.26 * B.hp_max
     f.hit(A, B, 2.0, "phys", None)
-    check("the crossing: B is Wounded and A has Broken it", seen == [("B", "wounded"), ("A", "broken")], str(seen))
+    check("the crossing: B is Wounded and A has Broken it", seen() == [("B", "wounded"), ("A", "broken")], str(seen()))
     check("read as broken (A) and wounded (B)", f.read(A, "own.broken") == 1 and f.read(B, "own.wounded") == 1)
     B.hp = 0.5 * B.hp_max
     B.hp = 0.1 * B.hp_max
     f.hit(A, B, 0.01, "phys", None)
-    check("once a fight", len(seen) == 2)
+    check("once a fight", len(seen()) == 2)
 
 
 # ---- world-depth Stage 5 slice 4 (2026-11-26): Light, companion tags, talisman stacks held fast
@@ -685,51 +681,52 @@ def t_escape():
     A.ready = [3000]
     f.act(A)
     check("one channel at a time: a ready escape art waits", A.fired[0] == 1, str(A.fired))
-    failed = []
-    orig = f.fire_event
-    f.fire_event = lambda s, name, ev: (failed.append(s) if name == "escape_failed" else None, orig(s, name, ev))[1]
-    f.rng = _Roll(0.5)
+    f.event_trace_enable(True)
+    f.rng_set_rolls([0.5], strict=True)
     f.t = 4000
     f.escape_rolls()
     check("p 0.55 against a draw of 0.5: it flees", A.fled and A.channel_until is None)
     f, A, B = _escape_fight(b_kw={"effects": [{"id": "l", "on": "always", "do": [{"mod": {"lock": 1}}]}]})
-    f.fire_event = lambda s, name, ev: (failed.append(s) if name == "escape_failed" else None, orig(s, name, ev))[1]
-    f.rng = _Roll(0.5)
+    f.event_trace_enable(True)
+    f.rng_set_rolls([0.5], strict=True)
     f.t = 4000
     f.escape_rolls()
-    check("a locking pursuer: p 0.40, the draw of 0.5 fails and raises escape_failed", not A.fled and failed == [A])
+    failed = [ev["side"] for ev in f.get_event_trace() if ev["event"] == "escape_failed"]
+    check("a locking pursuer: p 0.40, the draw of 0.5 fails and raises escape_failed", not A.fled and failed == ["A"])
     f, A, B = _escape_fight(a_kw={"realm": 2})
-    f.rng = _Roll(0.62)
+    f.rng_set_rolls([0.62], strict=True)
     f.t = 4000
     f.escape_rolls()
     check("one realm above the pursuer: p 0.65", A.fled)
     f, A, B = _escape_fight(e_art=2.0)
-    f.rng = _Roll(0.96)
+    f.rng_set_rolls([0.96], strict=True)
     f.t = 4000
     f.escape_rolls()
     check("p is capped at 0.95", not A.fled)
     f, A, B = _escape_fight()
     f.apply_status(B, A, {"id": "bound", "dur": 2})
-    f.rng = _Roll()
+    d0 = f.rng_draws()
+    f.rng_set_rolls([], strict=True)
     f.t = 4000
     f.escape_rolls()
-    check("Bound: the escape fails with no draw", not A.fled)
+    check("Bound: the escape fails with no draw", not A.fled and f.rng_draws() == d0 and not f.rng_underrun())
     f, A, B = _escape_fight()
     A.hp = 0.0
-    f.rng = _Roll()
+    d0 = f.rng_draws()
+    f.rng_set_rolls([], strict=True)
     f.t = 4000
     f.escape_rolls()
-    check("a side at 0 health does not flee", not A.fled)
+    check("a side at 0 health does not flee", not A.fled and f.rng_draws() == d0 and not f.rng_underrun())
 
 
 def t_escape_result():
     run = E.Art("run", 0.0, 0.01, 2.0, escape=0.95, tags=("escape",))
     f = E.Fight(dummy(arts=[run]), dummy(), seed=3)
-    f.rng = _Roll(*([0.0] * 50))
+    f.rng_set_rolls([0.0] * 50)
     r = f.run()
     check("a successful escape ends the fight in flight, no winner", r["win"] == "flight" and f.A.fled, r["win"])
     f = E.Fight(dummy(arts=[run]), dummy(), seed=3)
-    f.rng = _Roll(*([0.0] * 50))
+    f.rng_set_rolls([0.0] * 50)
     f.B.hp = 0.0
     f.t = 2000
     f.A.ready = [2000]
@@ -880,15 +877,15 @@ def t_drunk():
     got = _hits_landed(f, A, B, 400)
     check("Drunk 3: about 30 % of the drunk side's hits miss", 240 <= got <= 320, str(got))
     # Water parts at 3 stacks
-    seen = []
     f, A, B = setup(b=dummy(ward_pts=0, block=0))
-    f.defend = lambda att, dfn, D, *a, **k: (seen.append(D), 0.0)[1]
+    f.plog = []
     water = E.Art("w", 1.0, 0.05, 3.0, element="water")
     f.hit(A, B, 1.0, "phys", water)
     for _ in range(3):
         f.apply_status(A, B, {"id": "drunk"})
     f.hit(A, B, 1.0, "phys", water)
     f.hit(A, B, 1.0, "phys", E.Art("m", 1.0, 0.05, 3.0, element="metal"))
+    seen = [r[5] for r in f.plog if r[0] == "hit"]
     check("Drunk 3: Water parts deal 10 % more, others do not", abs(seen[1] / seen[0] - 1.10) < 1e-9 and abs(seen[2] / seen[0] - 1.0) < 1e-9,
           "%s" % [round(x / seen[0], 4) for x in seen])
 
@@ -941,14 +938,13 @@ def t_sleep():
     check("the sleeper's caster is held (its basic attack does not hit)", B.hp == B.hp_max)
     f.t = 6000
     B.basic_ready = 9000      # set during the sleep: the wake must not pull it back
-    seen = []
-    orig = f.defend
-    f.defend = lambda att, dfn, D, *a, **k: (seen.append(D), orig(att, dfn, D, *a, **k))[1]
+    f.plog = []
     f.hit(A, B, 1.0, "phys", None, kind="companion")
     check("a companion hit wakes it, and the lockout starts", B.st("sleep") == 0 and B.lockouts["sleep"] == 6000 + 6000)
     check("the unused 2 s come back to the timers the stop moved", B.ready[0] == 6000, str(B.ready[0]))
     check("a timer set during the sleep keeps its time", B.basic_ready == 9000, str(B.basic_ready))
     f.hit(A, B, 1.0, "phys", None, kind="companion")
+    seen = [r[5] for r in f.plog if r[0] == "hit"]
     check("the waking hit deals 20 % less", abs(seen[0] / seen[1] - 0.8) < 1e-9, str(seen[0] / seen[1]))
     f, A, B = setup(b=dummy(arts=list(arts)))
     f.apply_status(A, B, {"id": "sleep"})
@@ -986,7 +982,7 @@ def t_soul_part():       # AC-CB-90
     f, A, B = setup(b=dummy(ward_pts=0, block=0, soul_res=50))
     art = E.Art("s", c=2.0, soul_part=0.3)
     hp0 = B.hp
-    f.rng.random = lambda: 0.99   # no evade, no crit
+    f.rng_set_rolls([0.99] * 10)   # no evade, no crit
     f.hit(A, B, 2.0, "phys", art)
     D = E.U[0] * 2.0 * A.b.M
     expect = D * 0.7 + D * 0.3 / 1.5
@@ -1029,17 +1025,16 @@ def t_unknown_action():
 
 def t_split():           # R23
     f, A, B = setup(a=dummy(arts=[E.Art("rain", 1.2, 0.05, 2.0, split=[0.4, 0.4, 0.4])]))
-    n = []
-    A.b.effects.append({"id": "count", "on": "hit_landed", "do": []})
-    f.fire_event = (lambda orig: (lambda s, name, ev: (n.append(name) if name == "hit_landed" and s is A else None, orig(s, name, ev))[1]))(f.fire_event)
+    f.event_trace_enable(True)
     f.t = A.ready[0]
     f.act(A)
+    n = [ev["event"] for ev in f.get_event_trace() if ev["event"] == "hit_landed" and ev["side"] == "A"]
     check("R23 split hit: 3 sub-hits (plus the basic attack)", n.count("hit_landed") >= 3, str(n.count("hit_landed")))
 
 
 def t_convert():         # art conversion: each part meets its own type's resistance
     f, A, B = setup(b=dummy(ward_pts=0, block=0, resist={"fire": 100}))
-    f.rng.random = lambda: 0.99
+    f.rng_set_rolls([0.99] * 10)
     art = E.Art("spark", c=2.0, convert={"to": "fire", "share": 0.4})
     hp0 = B.hp
     f.hit(A, B, 2.0, "phys", art)
@@ -1079,7 +1074,7 @@ def t_states():          # R29
 
 def t_summon_echo():
     f, A, B = setup(a=dummy(arts=[E.Art("pal", 1.0, 0.02, 4.0)]), b=dummy(ward_pts=0, block=0))
-    f.rng.random = lambda: 0.99
+    f.rng_set_rolls([0.99] * 20)
     e = {"id": "s", "on": "always", "do": []}
     f.do(A, e, [{"summon": {"c": 0.5, "cd": 1.0, "for": 3}}], 1.0, {})
     hp0 = B.hp
@@ -1120,7 +1115,7 @@ def t_multistep():
          "pay": [{"consume": {"el": "fire", "side": "foe", "n": 3}}], "c_mult": 2.0},
         {"unlock": [{"read": "own.fired_within.2.group.red-sun", "op": ">=", "value": 1}], "c_mult": 4.0}])
     f, A, B = setup(a=dummy(arts=[art]), b=dummy(ward_pts=0, block=0))
-    f.rng.random = lambda: 0.99
+    f.rng_set_rolls([0.99] * 20)
     unit = E.U[0] * A.b.M
     dealt = []
     for t, stacks in ((2000, 0), (4000, 3), (6000, 0), (8000, 0)):
@@ -1140,7 +1135,7 @@ def t_empower():
     art = E.Art("dry-strike", 1.0, 0.02, 2.0, empower=[{"if": [{"read": "foe.qi_share", "op": "<=", "value": 0.1}],
                                                        "c_mult": 3.0}])
     f, A, B = setup(a=dummy(arts=[art]), b=dummy(ward_pts=0, block=0))
-    f.rng.random = lambda: 0.99
+    f.rng_set_rolls([0.99] * 20)
     unit = E.U[0] * A.b.M
     out = []
     for qi in (1.0, 0.05):
@@ -1242,8 +1237,7 @@ def t_parse_ward():      # fight.py parse_ward: ward records in the GDD's own wo
     w, skip = F.parse_ward({"payload": "block 60, evade +12 pp", "payment": "reserved 0.47"})
     check("parse: block 60 and evade +12 pp both run (evade wards, 2026-11-13)", w["block"] == 60.0
           and w["evade"] == 12.0 and w["reserve"] == 0.47 and not skip, str((w, skip)))
-    f, A, B = setup()
-    B.xwards = [{"w": {"model": "reserved", "evade": 40.0, "payload": {}}, "up": True}]
+    f, A, B = setup(b=dummy(wards=[{"id": "ev", "model": "reserved", "evade": 40.0, "payload": {}}]))
     B.qi = 0.0
     dodged = sum(f.hit(A, B, 1.0, "phys", None, kind="basic") == 0.0 for _ in range(400))
     check("a reserved evade ward adds its points to evade (40 pp -> the 40 % cap)", 120 < dodged < 200, str(dodged))
@@ -1263,13 +1257,12 @@ def t_refresh_and_hold():   # the refresh action: Fan the Pyre (restart) and Ver
 
 
 def t_new_readables():      # curses on a side; drain-ward bills paid (Weight of Names, Water Table), 2026-11-13
-    f, A, B = setup()
+    wt = {"id": "wt", "on": "foe_ward_paid", "do": [{"gain_qi": {"of": "amount", "share": 0.3}}]}
+    f, A, B = setup(a=dummy(effects=[wt]))
     B.statuses["withering"] = {"stacks": 1, "until": 1 << 40, "src": A, "batches": []}
     B.statuses["sundered"] = {"stacks": 2, "until": 1 << 40, "src": A, "batches": []}
     check("foe.curses counts curse statuses only", f.read(A, "foe.curses") == float(
         sum(1 for k in ("withering", "sundered") if E.STATUS[k].get("kind") == "curse")))
-    got = []
-    A.b.effects.append({"id": "wt", "on": "foe_ward_paid", "do": [{"gain_qi": {"of": "amount", "share": 0.3}}]})
     A.qi = 0.0
     f.defend(A, B, 50.0, "phys", None, {})
     check("a drain-ward bill raises foe_ward_paid for the attacker (Water Table refills it)", B.ward_paid > 0
@@ -2300,10 +2293,8 @@ def t_companions_v2_rules_and_compile():
 # ---- Option B and Option A (user decision 2026-12-01): one Burn/Poison tick per applier and element a pulse;
 # identical grants stored as one batch (Combat rule 7, Formulas F; Effects rule 9a; AC-EF-88)
 def _ticks(f):
-    seen = []
-    orig = f.tick
-    f.tick = lambda src, s, amount, dtype, sid: (seen.append((src.label, sid, amount)), orig(src, s, amount, dtype, sid))[1]
-    return seen
+    f.plog = []
+    return lambda: [(r[2], r[3], r[4]) for r in f.plog if r[0] == "tick"]
 
 
 def _one_tick(a_eff=(), b_eff=(), src="A", el="fire", n=1):
@@ -2312,7 +2303,7 @@ def _one_tick(a_eff=(), b_eff=(), src="A", el="fire", n=1):
     seen = _ticks(f)
     f.t = 1000
     f.pulse(B)
-    return seen[0][2]
+    return seen()[0][2]
 
 
 def t_dot_one_tick_per_applier():
@@ -2322,9 +2313,10 @@ def t_dot_one_tick_per_applier():
     f.add_stacks(B, B, "fire", 4, 6, False)
     f.add_stacks(A, B, "fire", 3, 4, False)
     check("AC-EF-88: three batches, none identical to the last", len(B.debuffs) == 3, str(B.debuffs))
-    seen = _ticks(f)
+    get_seen = _ticks(f)
     f.t = 1000
     f.pulse(B)
+    seen = get_seen()
     one_a = _one_tick([td])
     one_b = _one_tick(src="B")
     check("AC-EF-88: two Burn ticks, A's first (its first batch stands first), then B's",
@@ -2338,9 +2330,10 @@ def t_dot_one_tick_per_applier():
         f, A, B = setup(b=dummy(effects=[robe]))
         f.add_stacks(A, B, "fire", 1, 6, False)
         f.add_stacks(A, B, "wood", 3, 6, False)
-        seen = _ticks(f)
+        get_seen = _ticks(f)
         f.t = 1000
         f.pulse(B)
+        seen = get_seen()
         woods = [x for x in seen if x[1] == "wood"]
         if left == 0:
             check("a group cleansed to 0 by an earlier tick is skipped", seen and not woods, str(seen))
@@ -2435,9 +2428,9 @@ def t_m1_talismans_combat_and_phu_bao():
     f_cl.add_stacks(Bc, Ac, "wood", 2, 10, False)
     f_cl.add_stacks(Bc, Ac, "metal", 2, 10, False)
     f_cl.apply_status(Bc, Ac, {"id": "sundered", "stacks": 1, "dur": 5.0, "chance": 1.0})
-    st_before = f_cl.rng.getstate()
+    st_before = f_cl.rng_draws()
     rem_c = f_cl.talisman_cleanse(Ac, tt_t2)
-    st_after = f_cl.rng.getstate()
+    st_after = f_cl.rng_draws()
     check("m1-tl-004 AC-1: same-realm thanh_tam on 2-stack metal + 1 curse uses 0 RNG draws and skips Embers/Moss",
           st_before == st_after and abs(rem_c - 2.0) < 1e-9
           and abs(Ac.count(Ac.debuffs, "fire") - 2.0) < 1e-9

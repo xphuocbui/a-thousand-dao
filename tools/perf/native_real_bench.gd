@@ -1,6 +1,6 @@
 extends SceneTree
-## Real-NPC benchmark, paired verification, ADR-0015 Decision 6c statistical check,
-## and full library/NPC/fixture pack soak harness for the native C++ fight core.
+## Real-NPC benchmark and full library/NPC/fixture pack+run soak harness for the native C++ fight core
+## (ADR-0015 Stage 1 cutover: native FightCore is the sole Godot combat runtime).
 ##
 ## Matches the 2026-11-30 real same-realm NPC benchmark methodology (`WorldBuilder` +
 ## `BuildGenerator` + `FighterCompiler.compile`, world seed 4242, pick seed 77) while
@@ -12,7 +12,7 @@ extends SceneTree
 ##
 ## Usage:
 ##   Godot_v4.7.1-stable_win64_console.exe --headless --path . -s res://tools/perf/native_real_bench.gd -- \
-##       [--mode=bench|paired|stat|soak|all] [--fights=N] [--seed=20261201] [--out=<path>]
+##       [--mode=bench|soak|all] [--fights=N] [--seed=20261201] [--out=<path>]
 
 const BACKEND_SCRIPT_PATH := "res://src/gameplay/combat/fight/native/fight_backend.gd"
 const PACK_SCRIPT_PATH := "res://src/gameplay/combat/fight/native/native_pack.gd"
@@ -23,27 +23,15 @@ const COMPILE_CASES_PATH := "res://tests/parity/compile/compile_cases.json"
 
 const DEFAULT_MODE := "bench"
 const DEFAULT_BENCH_FIGHTS := 300
-const DEFAULT_STAT_FIGHTS := 5000
 const DEFAULT_SEED := 20261201
 const DEFAULT_WORLD_SEED := 4242
 const DEFAULT_PICK_SEED := 77
 const DEFAULT_COHORT_SIZE := 300
 
-const TOL := 1e-6
-const STAT_WIN_PP_BAR := 2.0
-const STAT_LEN_PCT_BAR := 3.0
-const STAT_PAIRED_INVESTIGATE_PCT := 1.0
 const ADR_TARGET_MS := 4.80
-const ADR_SPEEDUP_BAR := 10.0
+const BASELINE_2026_11_30_MS := 235.99
 
-const VALID_MODES: PackedStringArray = ["bench", "paired", "stat", "soak", "all"]
-const STAT_HEAVY_FIXTURES: PackedStringArray = [
-	"t4_effects_chancy",
-	"t4b_chancy",
-	"t5_chancy",
-	"t15_escape_chancy",
-	"t38_talisman_cleanse_chancy",
-]
+const VALID_MODES: PackedStringArray = ["bench", "soak", "all"]
 
 var _mode: String = DEFAULT_MODE
 var _fights_override: int = -1
@@ -83,12 +71,11 @@ func _init() -> void:
 		return
 
 	var bench_n: int = _fights_override if _fights_override > 0 else DEFAULT_BENCH_FIGHTS
-	var stat_n: int = _fights_override if _fights_override > 0 else DEFAULT_STAT_FIGHTS
 
 	_log("========================================================================")
-	_log("Native FightCore Real-NPC Bench & Verification (ADR-0015)")
-	_log("  mode=%s  bench/paired_fights=%d  stat_fights=%d  seed=%d  world_seed=%d" % [
-		_mode, bench_n, stat_n, _seed, _world_seed])
+	_log("Native FightCore Real-NPC Bench & Soak (ADR-0015)")
+	_log("  mode=%s  bench_fights=%d  seed=%d  world_seed=%d" % [
+		_mode, bench_n, _seed, _world_seed])
 	_log("========================================================================")
 
 	if not _load_adapter_scripts():
@@ -107,12 +94,8 @@ func _init() -> void:
 
 	if _mode == "soak" or _mode == "all":
 		_run_soak_mode()
-	if _mode == "paired" or _mode == "all":
-		_run_paired_mode(bench_n)
 	if _mode == "bench" or _mode == "all":
 		_run_bench_mode(bench_n)
-	if _mode == "stat" or _mode == "all":
-		_run_stat_mode(stat_n)
 
 	_finish()
 
@@ -159,7 +142,7 @@ func _parse_args(args: PackedStringArray) -> String:
 
 func _print_usage() -> void:
 	print("Usage: godot --headless --path . -s res://tools/perf/native_real_bench.gd -- \\")
-	print("       [--mode=bench|paired|stat|soak|all] [--fights=N] [--seed=20261201] [--out=<path>]")
+	print("       [--mode=bench|soak|all] [--fights=N] [--seed=20261201] [--out=<path>]")
 
 
 ## Appends [param line] to stdout and the report output buffer.
@@ -481,31 +464,13 @@ func _run_bench_mode(n_fights: int) -> void:
 	var kind_native: int = _backend_kind("NATIVE", 1)
 
 	# Warm-up (not timed).
-	var gd_warm: int = mini(10, n_fights)
-	for i in gd_warm:
-		var m: Dictionary = schedule[i]
-		Fight.new(_npc_profiles[int(m["ia"])], _npc_profiles[int(m["ib"])], _k, int(m["seed"]), Fight.Order.COIN, false).run()
 	var nat_warm: int = mini(20, n_fights)
 	for i in nat_warm:
 		var m: Dictionary = schedule[i]
 		_core.call(&"run", _npc_handles[int(m["ia"])], _npc_handles[int(m["ib"])], _nk, int(m["seed"]), false, _empty_setup, false)
 		_backend_script.call(&"run", _npc_profiles[int(m["ia"])], _npc_profiles[int(m["ib"])], _k, int(m["seed"]), Fight.Order.COIN, {}, false, kind_native)
 
-	# Pass 1: GDScript oracle Fight.new(...).run()
-	var gd_samples := PackedFloat64Array()
-	gd_samples.resize(n_fights)
-	var t_gd_all0: int = Time.get_ticks_usec()
-	for i in n_fights:
-		var m: Dictionary = schedule[i]
-		var a: FighterProfile = _npc_profiles[int(m["ia"])]
-		var b: FighterProfile = _npc_profiles[int(m["ib"])]
-		var fseed: int = int(m["seed"])
-		var t0: int = Time.get_ticks_usec()
-		Fight.new(a, b, _k, fseed, Fight.Order.COIN, false).run()
-		gd_samples[i] = float(Time.get_ticks_usec() - t0) / 1000.0
-	var gd_total_ms: float = float(Time.get_ticks_usec() - t_gd_all0) / 1000.0
-
-	# Pass 2: Native raw FightCore.run(...) (includes packed result Dictionary)
+	# Pass 1: Native raw FightCore.run(...) (includes packed result Dictionary)
 	var raw_samples := PackedFloat64Array()
 	raw_samples.resize(n_fights)
 	var raw_errors: int = 0
@@ -522,7 +487,7 @@ func _run_bench_mode(n_fights: int) -> void:
 			raw_errors += 1
 	var raw_total_ms: float = float(Time.get_ticks_usec() - t_raw_all0) / 1000.0
 
-	# Pass 3: Native full FightBackend.run(..., Kind.NATIVE) (includes cache lookup + NativeFightUnpack)
+	# Pass 2: Native full FightBackend.run(..., Kind.NATIVE) (includes cache lookup + NativeFightUnpack)
 	var full_samples := PackedFloat64Array()
 	full_samples.resize(n_fights)
 	var full_errors: int = 0
@@ -539,15 +504,11 @@ func _run_bench_mode(n_fights: int) -> void:
 			full_errors += 1
 	var full_total_ms: float = float(Time.get_ticks_usec() - t_full_all0) / 1000.0
 
-	var gd_st: Dictionary = _sample_stats(gd_samples)
 	var raw_st: Dictionary = _sample_stats(raw_samples)
 	var full_st: Dictionary = _sample_stats(full_samples)
 
-	var gd_mean: float = gd_total_ms / float(n_fights)
 	var raw_mean: float = raw_total_ms / float(n_fights)
 	var full_mean: float = full_total_ms / float(n_fights)
-	var raw_speedup: float = gd_mean / maxf(raw_mean, 1e-9)
-	var full_speedup: float = gd_mean / maxf(full_mean, 1e-9)
 	var unpack_overhead_ms: float = full_mean - raw_mean
 
 	_log("")
@@ -555,26 +516,22 @@ func _run_bench_mode(n_fights: int) -> void:
 		"BACKEND", "TOTAL ms", "MEAN ms", "P50 ms", "P95 ms", "MAX ms"])
 	_log("---------------------------------------------------------------------------------------")
 	_log("%-28s | %10.2f | %9.4f | %9.4f | %9.4f | %9.4f" % [
-		"GDScript Fight.new()", gd_total_ms, gd_mean, float(gd_st["p50"]), float(gd_st["p95"]), float(gd_st["max"])])
-	_log("%-28s | %10.2f | %9.4f | %9.4f | %9.4f | %9.4f" % [
 		"Native raw FightCore.run()", raw_total_ms, raw_mean, float(raw_st["p50"]), float(raw_st["p95"]), float(raw_st["max"])])
 	_log("%-28s | %10.2f | %9.4f | %9.4f | %9.4f | %9.4f" % [
 		"Native full FightBackend", full_total_ms, full_mean, float(full_st["p50"]), float(full_st["p95"]), float(full_st["max"])])
 	_log("---------------------------------------------------------------------------------------")
-	_log("Speedup (raw FightCore.run vs GDScript):     %.2fx  (%.4f ms -> %.4f ms/fight)" % [raw_speedup, gd_mean, raw_mean])
-	_log("Speedup (full FightBackend.run vs GDScript): %.2fx  (%.4f ms -> %.4f ms/fight, unpack+cache overhead=%.4f ms)" % [
-		full_speedup, gd_mean, full_mean, unpack_overhead_ms])
-	_log("ADR-0015 bar: >= %.1fx over tuned GDScript (<= %.2f ms/fight)  |  vs 2026-11-30 baseline (235.99 ms): %.1fx" % [
-		ADR_SPEEDUP_BAR, ADR_TARGET_MS, 235.99 / maxf(full_mean, 1e-9)])
+	_log("Unpack+cache overhead: %.4f ms/fight  |  vs 2026-11-30 baseline (%.2f ms): %.1fx" % [
+		unpack_overhead_ms, BASELINE_2026_11_30_MS, BASELINE_2026_11_30_MS / maxf(full_mean, 1e-9)])
+	_log("ADR-0015 bar: <= %.2f ms/fight (full FightBackend.run = %.4f ms/fight)" % [ADR_TARGET_MS, full_mean])
 
 	if raw_errors > 0 or full_errors > 0:
 		_record("bench", "FAIL", "native run errors: raw=%d full=%d" % [raw_errors, full_errors])
-	elif full_speedup < ADR_SPEEDUP_BAR:
-		_record("bench", "FAIL", "full=%.4fms (%.2fx < %.1fx bar); raw=%.4fms (%.2fx); pack=%.1fms" % [
-			full_mean, full_speedup, ADR_SPEEDUP_BAR, raw_mean, raw_speedup, pack_total_ms])
+	elif full_mean > ADR_TARGET_MS:
+		_record("bench", "FAIL", "full=%.4fms > %.2fms ADR-0015 bar; raw=%.4fms; pack=%.1fms" % [
+			full_mean, ADR_TARGET_MS, raw_mean, pack_total_ms])
 	else:
-		_record("bench", "PASS", "gd=%.3fms raw=%.4fms (%.2fx) full=%.4fms (%.2fx) pack=%.1fms" % [
-			gd_mean, raw_mean, raw_speedup, full_mean, full_speedup, pack_total_ms])
+		_record("bench", "PASS", "raw=%.4fms full=%.4fms (<= %.2fms bar) pack=%.1fms" % [
+			raw_mean, full_mean, ADR_TARGET_MS, pack_total_ms])
 
 
 static func _sample_stats(samples: PackedFloat64Array) -> Dictionary:
@@ -602,155 +559,7 @@ static func _sample_stats(samples: PackedFloat64Array) -> Dictionary:
 
 
 # ==============================================================================
-# MODE: paired (real same-realm NPC fight-by-fight verification)
-# ==============================================================================
-
-func _run_paired_mode(n_fights: int) -> void:
-	_log("")
-	_log("--- [paired] Real same-realm NPC paired check (%d fights, COIN order, tol=%s) ---" % [
-		n_fights, String.num_scientific(TOL)])
-
-	var pack_info: Dictionary = _pack_npc_cohort_fresh()
-	if not bool(pack_info["ok"]):
-		_record("paired", "FAIL", "%d NPC pack refusals; first: %s" % [
-			int(pack_info["refusals"]), str(pack_info["first_err"])])
-		return
-
-	var schedule: Array[Dictionary] = _build_npc_schedule(n_fights)
-	var diff_fights: int = 0
-	var win_diffs: int = 0
-	var worst_diff: float = 0.0
-	var realm_totals: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])
-	var realm_diffs: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])
-	var mismatch_samples: PackedStringArray = PackedStringArray()
-
-	for i in n_fights:
-		var m: Dictionary = schedule[i]
-		var realm: int = int(m["realm"])
-		var ia: int = int(m["ia"])
-		var ib: int = int(m["ib"])
-		var fseed: int = int(m["seed"])
-		var a: FighterProfile = _npc_profiles[ia]
-		var b: FighterProfile = _npc_profiles[ib]
-		realm_totals[realm] += 1
-
-		var gr: FightResult = Fight.new(a, b, _k, fseed, Fight.Order.COIN, false).run()
-		var run_res: Dictionary = _backend_script.call(&"run_native_strict", a, b, _k, fseed, Fight.Order.COIN, {}, false) as Dictionary
-		if not bool(run_res.get("ok", false)):
-			diff_fights += 1
-			realm_diffs[realm] += 1
-			if mismatch_samples.size() < 10:
-				mismatch_samples.append("fight #%d (R%d %s vs %s seed=%d): native error: %s" % [
-					i, realm, _npc_ids[ia], _npc_ids[ib], fseed, str(run_res.get("reason", "unknown"))])
-			continue
-
-		var nr: FightResult = run_res["result"] as FightResult
-		var cmp: Dictionary = _compare_paired_results(nr, gr)
-		worst_diff = maxf(worst_diff, float(cmp["max_diff"]))
-		if nr.win_code() != gr.win_code():
-			win_diffs += 1
-		var d_str: String = str(cmp["diff"])
-		if d_str != "":
-			diff_fights += 1
-			realm_diffs[realm] += 1
-			if mismatch_samples.size() < 10:
-				mismatch_samples.append("fight #%d (R%d %s vs %s seed=%d): %s" % [
-					i, realm, _npc_ids[ia], _npc_ids[ib], fseed, d_str])
-
-	var breakdown: PackedStringArray = PackedStringArray()
-	for r in 5:
-		breakdown.append("R%d=%d/%d" % [r, realm_totals[r] - realm_diffs[r], realm_totals[r]])
-	_log("Paired real NPCs: %d/%d identical  |  diffs=%d  win_diffs=%d  max_abs_diff=%s  [%s]" % [
-		n_fights - diff_fights, n_fights, diff_fights, win_diffs,
-		String.num_scientific(worst_diff), ", ".join(breakdown)])
-	for line in mismatch_samples:
-		_log("  DIFF: %s" % line)
-
-	if diff_fights == 0:
-		_record("paired", "PASS", "%d/%d real NPC fights identical (0 diffs, 0 win_diffs, max_diff=%s)" % [
-			n_fights, n_fights, String.num_scientific(worst_diff)])
-	else:
-		_record("paired", "FAIL", "%d/%d diffs (%d win_diffs, max_diff=%s)" % [
-			diff_fights, n_fights, win_diffs, String.num_scientific(worst_diff)])
-
-
-## Compares two FightResults (native unpacked vs GDScript oracle) on every tracked field within TOL.
-static func _compare_paired_results(nr: FightResult, gr: FightResult) -> Dictionary:
-	var mx: float = 0.0
-	if nr.winner != gr.winner:
-		return {"diff": "winner native=%d gd=%d (%s vs %s)" % [
-			nr.winner, gr.winner, nr.win_code(), gr.win_code()], "max_diff": mx}
-	if nr.ending != gr.ending:
-		return {"diff": "ending native=%d gd=%d" % [nr.ending, gr.ending], "max_diff": mx}
-	if nr.timed_out != gr.timed_out:
-		return {"diff": "timed_out native=%s gd=%s" % [str(nr.timed_out), str(gr.timed_out)], "max_diff": mx}
-	if nr.fled_side != gr.fled_side:
-		return {"diff": "fled_side native=%s gd=%s" % [nr.fled_side, gr.fled_side], "max_diff": mx}
-	if nr.t_ms != gr.t_ms:
-		return {"diff": "t_ms native=%d gd=%d" % [nr.t_ms, gr.t_ms], "max_diff": mx}
-	if nr.deciding_layer != gr.deciding_layer:
-		return {"diff": "deciding_layer native=%d gd=%d" % [nr.deciding_layer, gr.deciding_layer], "max_diff": mx}
-
-	for side_idx in 2:
-		var side_key: String = "a_end" if side_idx == 0 else "b_end"
-		var ne: FighterEnd = nr.a_end if side_idx == 0 else nr.b_end
-		var ge: FighterEnd = gr.a_end if side_idx == 0 else gr.b_end
-		var float_pairs: Array = [
-			["hp", ne.health, ge.health],
-			["hp_max", ne.health_max, ge.health_max],
-			["qi", ne.linh_luc, ge.linh_luc],
-			["qi_base", ne.linh_luc_base, ge.linh_luc_base],
-			["dealt", ne.dealt, ge.dealt],
-			["spent", ne.spent, ge.spent],
-			["fat", ne.fatigue, ge.fatigue],
-			["healed", ne.healed, ge.healed],
-			["ward_paid", ne.ward_paid, ge.ward_paid],
-		]
-		for fp in float_pairs:
-			var dd: float = absf(float(fp[1]) - float(fp[2]))
-			mx = maxf(mx, dd)
-			if dd > TOL:
-				return {"diff": "%s.%s native=%.9f gd=%.9f (diff %s)" % [
-					side_key, str(fp[0]), float(fp[1]), float(fp[2]), String.num_scientific(dd)], "max_diff": mx}
-		if Array(ne.fired) != Array(ge.fired):
-			return {"diff": "%s.fired native=%s gd=%s" % [
-				side_key, str(Array(ne.fired)), str(Array(ge.fired))], "max_diff": mx}
-		if ne.down != ge.down:
-			return {"diff": "%s.down native=%s gd=%s" % [side_key, str(ne.down), str(ge.down)], "max_diff": mx}
-		if ne.crossed != ge.crossed:
-			return {"diff": "%s.crossed native=%s gd=%s" % [side_key, str(ne.crossed), str(ge.crossed)], "max_diff": mx}
-		if ne.wound != ge.wound:
-			return {"diff": "%s.wound native=%d gd=%d" % [side_key, ne.wound, ge.wound], "max_diff": mx}
-
-		if ne.meters.size() != ge.meters.size():
-			return {"diff": "%s.meters keys native=%s gd=%s" % [
-				side_key, str(ne.meters.keys()), str(ge.meters.keys())], "max_diff": mx}
-		for mk in ge.meters:
-			if not ne.meters.has(mk):
-				return {"diff": "%s.meters missing key '%s'" % [side_key, str(mk)], "max_diff": mx}
-			var md: float = absf(float(ne.meters[mk]) - float(ge.meters[mk]))
-			mx = maxf(mx, md)
-			if md > TOL:
-				return {"diff": "%s.meters[%s] native=%.9f gd=%.9f (diff %s)" % [
-					side_key, str(mk), float(ne.meters[mk]), float(ge.meters[mk]), String.num_scientific(md)], "max_diff": mx}
-
-	for side_key in ["A", "B"]:
-		var n_pb: int = int(nr.phu_bao_charges_used.get(side_key, 0))
-		var g_pb: int = int(gr.phu_bao_charges_used.get(side_key, 0))
-		if n_pb != g_pb:
-			return {"diff": "phu_bao_charges_used.%s native=%d gd=%d" % [side_key, n_pb, g_pb], "max_diff": mx}
-		var n_be: float = float(nr.blood_essence_hp_paid.get(side_key, 0.0))
-		var g_be: float = float(gr.blood_essence_hp_paid.get(side_key, 0.0))
-		var be_d: float = absf(n_be - g_be)
-		mx = maxf(mx, be_d)
-		if be_d > TOL:
-			return {"diff": "blood_essence_hp_paid.%s native=%.9f gd=%.9f" % [side_key, n_be, g_be], "max_diff": mx}
-
-	return {"diff": "", "max_diff": mx}
-
-
-# ==============================================================================
-# MODE: stat (ADR-0015 Decision 6c 5,000-fight statistical check)
+# Fixture loading helpers (shared by soak mode)
 # ==============================================================================
 
 func _read_expected_fixture(fixture_name: String) -> Dictionary:
@@ -773,146 +582,6 @@ func _load_fixture_profiles(fixture_name: String) -> Dictionary:
 	if not loader.errors.is_empty():
 		return {"ok": false, "error": "loader errors: %s" % "; ".join(loader.errors)}
 	return {"ok": true, "a": a, "b": b}
-
-
-func _run_stat_mode(n_fights: int) -> void:
-	_log("")
-	_log("--- [stat] ADR-0015 Decision 6c statistical check (%d fights/matchup, COIN order, same seeds) ---" % n_fights)
-	_log("    Bars: win_rate <= +/-%.1f pp | mean_len <= +/-%.1f%% | paired win_diff > %.1f%% flagged" % [
-		STAT_WIN_PP_BAR, STAT_LEN_PCT_BAR, STAT_PAIRED_INVESTIGATE_PCT])
-
-	var matchups: Array[Dictionary] = []
-
-	# 1. Fixed real same-realm NPC pairs across realms 0..4 (1 deterministic pair per realm).
-	for r in 5:
-		var pool: Array = _npc_by_realm.get(r, []) as Array
-		if pool.size() < 2:
-			_record("stat", "FAIL", "realm R%d has fewer than 2 compiled NPCs (%d)" % [r, pool.size()])
-			return
-		var ia: int = int(pool[0])
-		var ib: int = int(pool[1])
-		matchups.append({
-			"label": "npc_r%d (%s vs %s)" % [r, _npc_ids[ia], _npc_ids[ib]],
-			"a": _npc_profiles[ia],
-			"b": _npc_profiles[ib],
-		})
-
-	# 2. Typical mirrors across realms 0..4.
-	for r in 5:
-		var fname: String = "t6_typical_mirror_r%d" % r
-		var loaded: Dictionary = _load_fixture_profiles(fname)
-		if not bool(loaded["ok"]):
-			_record("stat", "FAIL", "%s: %s" % [fname, str(loaded["error"])])
-			return
-		matchups.append({"label": fname, "a": loaded["a"], "b": loaded["b"]})
-
-	# 3. Heavy-Effect chancy fixtures.
-	for fname in STAT_HEAVY_FIXTURES:
-		var loaded: Dictionary = _load_fixture_profiles(fname)
-		if not bool(loaded["ok"]):
-			_record("stat", "FAIL", "%s: %s" % [fname, str(loaded["error"])])
-			return
-		matchups.append({"label": fname, "a": loaded["a"], "b": loaded["b"]})
-
-	_log("")
-	_log("%-36s | %8s | %8s | %9s | %10s | %6s" % [
-		"MATCHUP", "WIN_PP", "LEN_PCT", "PAIRED%", "GD/NAT(s)", "STATUS"])
-	_log("---------------------------------------------------------------------------------------------")
-
-	var passed: int = 0
-	var worst_win_pp: float = 0.0
-	var worst_len_pct: float = 0.0
-	var worst_paired_pct: float = 0.0
-	var flagged_paired: int = 0
-
-	for m in matchups:
-		var label: String = str(m["label"])
-		var a: FighterProfile = m["a"] as FighterProfile
-		var b: FighterProfile = m["b"] as FighterProfile
-		var pa: Dictionary = _pack_script.call(&"pack_profile_cached", _core, _nk, _k, a) as Dictionary
-		var pb: Dictionary = _pack_script.call(&"pack_profile_cached", _core, _nk, _k, b) as Dictionary
-		if not bool(pa.get("ok", false)) or not bool(pb.get("ok", false)):
-			var reason: String = str(pa.get("reason", "")) if not bool(pa.get("ok", false)) else str(pb.get("reason", ""))
-			_log("%-36s | PACK REFUSED: %s" % [label.left(36), reason])
-			continue
-		var na: Object = pa["handle"] as Object
-		var nb: Object = pb["handle"] as Object
-
-		var gd_a: int = 0
-		var gd_b: int = 0
-		var nat_a: int = 0
-		var nat_b: int = 0
-		var gd_t_sum: float = 0.0
-		var nat_t_sum: float = 0.0
-		var paired_win_diffs: int = 0
-		var run_err: String = ""
-
-		for s in n_fights:
-			var fseed: int = _seed + s
-			var gr: FightResult = Fight.new(a, b, _k, fseed, Fight.Order.COIN, false).run()
-			var raw_var: Variant = _core.call(&"run", na, nb, _nk, fseed, false, _empty_setup, false)
-			if not (raw_var is Dictionary):
-				run_err = "seed %d: FightCore.run returned non-Dictionary" % fseed
-				break
-			var raw: Dictionary = raw_var as Dictionary
-			if str(raw.get("error", "")) != "":
-				run_err = "seed %d: %s" % [fseed, str(raw["error"])]
-				break
-			var nr: FightResult = _unpack_script.call(&"to_fight_result", raw, a, b) as FightResult
-			if nr == null:
-				run_err = "seed %d: NativeFightUnpack returned null" % fseed
-				break
-
-			var gwc: String = gr.win_code()
-			var nwc: String = nr.win_code()
-			if gwc == "A":
-				gd_a += 1
-			elif gwc == "B":
-				gd_b += 1
-			if nwc == "A":
-				nat_a += 1
-			elif nwc == "B":
-				nat_b += 1
-			if gwc != nwc:
-				paired_win_diffs += 1
-			gd_t_sum += gr.seconds
-			nat_t_sum += nr.seconds
-
-		if run_err != "":
-			_log("%-36s | ERROR: %s" % [label.left(36), run_err])
-			continue
-
-		var nf: float = float(n_fights)
-		var win_pp_a: float = absf(float(nat_a) / nf - float(gd_a) / nf) * 100.0
-		var win_pp_b: float = absf(float(nat_b) / nf - float(gd_b) / nf) * 100.0
-		var win_pp: float = maxf(win_pp_a, win_pp_b)
-		var gd_mean_t: float = gd_t_sum / nf
-		var nat_mean_t: float = nat_t_sum / nf
-		var len_pct: float = absf(nat_mean_t - gd_mean_t) / maxf(gd_mean_t, 1e-9) * 100.0
-		var paired_pct: float = float(paired_win_diffs) / nf * 100.0
-
-		worst_win_pp = maxf(worst_win_pp, win_pp)
-		worst_len_pct = maxf(worst_len_pct, len_pct)
-		worst_paired_pct = maxf(worst_paired_pct, paired_pct)
-
-		var ok: bool = win_pp <= STAT_WIN_PP_BAR and len_pct <= STAT_LEN_PCT_BAR
-		if paired_pct > STAT_PAIRED_INVESTIGATE_PCT:
-			flagged_paired += 1
-		if ok:
-			passed += 1
-		var status_tag: String = "PASS" if ok else "FAIL"
-		if ok and paired_pct > STAT_PAIRED_INVESTIGATE_PCT:
-			status_tag = "WARN*"
-		_log("%-36s | %6.3fpp | %6.3f%% | %7.3f%% | %4.1f/%4.1f | %s" % [
-			label.left(36), win_pp, len_pct, paired_pct, gd_mean_t, nat_mean_t, status_tag])
-
-	if passed == matchups.size():
-		var note: String = "%d/%d PASS (max_win=%.3fpp, max_len=%.3f%%, max_paired_diff=%.3f%%, >1%%=%d)" % [
-			passed, matchups.size(), worst_win_pp, worst_len_pct, worst_paired_pct, flagged_paired]
-		_record("stat", "PASS", note)
-	else:
-		_record("stat", "FAIL", "%d/%d PASS (%d failed, max_win=%.3fpp, max_len=%.3f%%, max_paired_diff=%.3f%%)" % [
-			passed, matchups.size(), matchups.size() - passed, worst_win_pp, worst_len_pct, worst_paired_pct])
 
 
 # ==============================================================================

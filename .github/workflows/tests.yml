@@ -36,11 +36,21 @@ jobs:
             exit 1
           fi
 
-      - name: Run Python Combat Parity Tests
+      - name: Build Python Combat C ABI Library (libfight_core_py.so)
         shell: bash
         run: |
           set -euo pipefail
-          python3 -I tools/design/combat_sim/test_engine.py
+          bash native/fight_core/build_py.sh
+          test -f bin/linux/libfight_core_py.so
+          ls -lh bin/linux/libfight_core_py.so
+
+      - name: Run Python Combat Engine, Parity & Library Checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          FC_NO_AUTOBUILD=1 python3 -I tools/design/combat_sim/test_engine.py
+          FC_NO_AUTOBUILD=1 python3 -I tools/design/combat_sim/parity_export.py --check --quick
+          FC_NO_AUTOBUILD=1 python3 -I tools/design/combat_sim/export_combat_library.py --check
 
   godot-gdunit4:
     name: Run GdUnit4 Tests (Godot 4.7.1)
@@ -83,13 +93,40 @@ jobs:
             ~/.cache/scons-godot-cpp
           key: godot-cpp-${{ runner.os }}-x86_64-api4.7-template_debug-${{ steps.godot-cpp-hash.outputs.hash }}
 
+      - name: Ensure godot-cpp Static Library Built
+        shell: bash
+        run: |
+          set -euo pipefail
+          lib_a="native/godot-cpp/bin/libgodot-cpp.linux.template_debug.x86_64.a"
+          if [ ! -f "$lib_a" ] || [ ! -d "native/godot-cpp/gen/include" ]; then
+            mkdir -p "$HOME/.cache/scons-godot-cpp"
+            SCONS_CACHE="$HOME/.cache/scons-godot-cpp" \
+              python3 -m SCons -C native/godot-cpp api_version=4.7 platform=linux target=template_debug -j"$(nproc)"
+          fi
+          test -f "$lib_a"
+
       - name: Build Native FightCore (.so template_debug)
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$HOME/.cache/scons-godot-cpp"
-          SCONS_CACHE="$HOME/.cache/scons-godot-cpp" \
-            python3 -m SCons -C native/fight_core platform=linux target=template_debug -j"$(nproc)"
+          mkdir -p bin/linux "${RUNNER_TEMP}/fc_obj"
+          cxx_flags=(
+            -std=c++17 -fno-exceptions -fPIC -Wwrite-strings -fvisibility=hidden
+            -ffp-contract=off -O2
+            -DDEBUG_ENABLED -DLINUX_ENABLED -DUNIX_ENABLED -DTHREADS_ENABLED -DGDEXTENSION
+            -Inative/godot-cpp/include -Inative/godot-cpp/gen/include -Inative/fight_core/src
+          )
+          objs=()
+          for src in native/fight_core/src/*.cpp; do
+            base="$(basename "$src" .cpp)"
+            obj="${RUNNER_TEMP}/fc_obj/${base}.o"
+            g++ -c "${cxx_flags[@]}" "$src" -o "$obj"
+            objs+=("$obj")
+          done
+          g++ -shared -fPIC -fvisibility=hidden -Wl,-R,'$ORIGIN' \
+            -o bin/linux/libfight_core.linux.template_debug.x86_64.so \
+            "${objs[@]}" \
+            native/godot-cpp/bin/libgodot-cpp.linux.template_debug.x86_64.a
           test -f bin/linux/libfight_core.linux.template_debug.x86_64.so
           ls -lh bin/linux/libfight_core.linux.template_debug.x86_64.so
 
@@ -145,59 +182,11 @@ jobs:
           set -euo pipefail
           "$GODOT_CONSOLE" --headless --path . -s res://tools/design/ranking/export_cast_ratings.gd -- --check
 
-      - name: Run Native Slice 5 Parity & Paired Gate
+      - name: Run Native Slice 5 Exact Parity Gate
         shell: bash
         run: |
           set -euo pipefail
           "$GODOT_CONSOLE" --headless --path . -s res://tools/perf/native_slice_gate.gd -- --slice=5 --mode=parity
-          "$GODOT_CONSOLE" --headless --path . -s res://tools/perf/native_slice_gate.gd -- --slice=5 --mode=paired --paired-seeds=25
-
-      - name: Run Dual-Backend Parity Suite (Native + GDScript)
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -f bin/linux/libfight_core.linux.template_debug.x86_64.so
-          # Assert FightCore is present before testing the native backend (ADR-0015 Decision 9).
-          "$GODOT_CONSOLE" --headless --path . -s res://tools/perf/native_slice_gate.gd -- --slice=0 --mode=rng
-
-          run_parity_backend() {
-            local backend="$1"
-            local out_dir
-            out_dir="$(mktemp -d)"
-            local pids=()
-            for shard in 0 1 2 3; do
-              (
-                TEST_SHARD="${shard}/4" timeout 600 "$GODOT_CONSOLE" --headless --path . -s -d \
-                  --remote-debug tcp://127.0.0.1:0 res://addons/gdUnit4/bin/GdUnitCmdTool.gd \
-                  -a res://tests/parity/combat_parity_test.gd \
-                  -rd "reports/parity-${backend}-shard-${shard}" --ignoreHeadlessMode \
-                  -- "--fight-backend=${backend}" >"${out_dir}/shard_${shard}.log" 2>&1
-              ) &
-              pids+=("$!")
-            done
-            local fail=0
-            for idx in "${!pids[@]}"; do
-              if ! wait "${pids[$idx]}"; then
-                fail=1
-              fi
-              local log="${out_dir}/shard_${idx}.log"
-              local summary
-              summary="$(sed 's/\x1b\[[0-9;]*m//g' "$log" | grep -E "Overall Summary" | tail -1 || true)"
-              if ! echo "$summary" | grep -q "0 errors | 0 failures"; then
-                fail=1
-                echo "::error::tests/parity (${backend}, shard ${idx}/4) failed: ${summary:-no summary}"
-                sed 's/\x1b\[[0-9;]*m//g' "$log" | grep -E " FAILED|^  [^r].*expected|SCRIPT ERROR|Parse Error" | head -30 || true
-              else
-                echo "ok  tests/parity (${backend}, shard ${idx}/4): ${summary}"
-              fi
-            done
-            return "$fail"
-          }
-
-          echo "== tests/parity on --fight-backend=native =="
-          run_parity_backend native
-          echo "== tests/parity on --fight-backend=gdscript =="
-          run_parity_backend gdscript
 
       # Runs the committed addons/gdUnit4 copy in parallel across tests/unit,
       # tests/integration, and tests/parity (including ## test-shards: N files).
@@ -209,7 +198,7 @@ jobs:
           set -euo pipefail
           bash tools/run-tests-parallel.sh
 
-      - name: Verify Missing-Library Fallback to GDScript
+      - name: Verify Missing-Library Explicit Error (No Parse Errors)
         shell: bash
         run: |
           set -euo pipefail
@@ -222,7 +211,7 @@ jobs:
           }
           trap restore_so EXIT
           mv "$so_path" "$bak_path"
-          "$GODOT_CONSOLE" --headless --path . -s res://tools/perf/native_slice_gate.gd -- --slice=0 --mode=fallback
+          "$GODOT_CONSOLE" --headless --path . -s res://tools/perf/native_slice_gate.gd -- --slice=0 --mode=missing_dll
           restore_so
           test -f "$so_path"
 
@@ -298,13 +287,22 @@ jobs:
           test -f bin/windows/fight_core.windows.template_release.x86_64.dll
           ls -lh bin/windows/*.dll
 
+      - name: Build Windows Python C ABI DLL (fight_core_py.dll)
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash native/fight_core/build_py.sh
+          test -f bin/windows/fight_core_py.dll
+          ls -lh bin/windows/fight_core_py.dll
+
       - name: Verify Zero MinGW Runtime DLL Dependencies
         shell: bash
         run: |
           set -euo pipefail
           for dll in \
             bin/windows/fight_core.windows.template_debug.x86_64.dll \
-            bin/windows/fight_core.windows.template_release.x86_64.dll; do
+            bin/windows/fight_core.windows.template_release.x86_64.dll \
+            bin/windows/fight_core_py.dll; do
             echo "== DLL imports for ${dll} =="
             imports="$(objdump -p "$dll" | grep -i "DLL Name:")"
             printf '%s\n' "$imports"
@@ -376,6 +374,7 @@ jobs:
             -std=c++17 -fno-exceptions -fPIC -Wwrite-strings -fvisibility=hidden
             -ffp-contract=off -O1 -g -fno-omit-frame-pointer
             -fsanitize=address,undefined -fno-sanitize-recover=all
+            -DASAN_ENABLED -DUBSAN_ENABLED
             -DDEBUG_ENABLED -DLINUX_ENABLED -DUNIX_ENABLED -DTHREADS_ENABLED -DGDEXTENSION
             -Inative/godot-cpp/include -Inative/godot-cpp/gen/include -Inative/fight_core/src
           )
@@ -413,7 +412,7 @@ jobs:
           chmod +x "$HOME/.cache/godot/${GODOT_RELEASE}/${GODOT_BIN_NAME}"
           rm -f "$zip_path"
 
-      - name: Run ASan + UBSan Exact Parity & Paired Smoke (t1-t37)
+      - name: Run ASan + UBSan Exact Parity & Chancy Smoke (t1-t38)
         shell: bash
         run: |
           set -euo pipefail
@@ -429,4 +428,4 @@ jobs:
           LD_PRELOAD="$asan_lib" "$godot_bin" --headless --path . --import --quit
           LD_PRELOAD="$asan_lib" "$godot_bin" --headless --path . -s res://tools/perf/native_slice_gate.gd -- --slice=0 --mode=rng
           LD_PRELOAD="$asan_lib" "$godot_bin" --headless --path . -s res://tools/perf/native_slice_gate.gd -- --slice=5 --mode=parity
-          LD_PRELOAD="$asan_lib" "$godot_bin" --headless --path . -s res://tools/perf/native_slice_gate.gd -- --slice=5 --mode=paired --paired-seeds=5
+          LD_PRELOAD="$asan_lib" "$godot_bin" --headless --path . -s res://tools/perf/native_slice_gate.gd -- --slice=5 --mode=chancy --chancy-seeds=25

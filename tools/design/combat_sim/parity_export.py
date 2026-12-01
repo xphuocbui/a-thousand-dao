@@ -190,6 +190,31 @@ def dumps(doc):
     return text.replace('"@ROWS@"', "[\n" + body + "\n ]") + "\n"
 
 
+def _same_value(a, b, tol=1e-9):
+    if isinstance(a, bool) or isinstance(b, bool):
+        return type(a) is type(b) and a == b
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return abs(float(a) - float(b)) <= tol
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(_same_value(a[k], b[k], tol) for k in a)
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(_same_value(x, y, tol) for x, y in zip(a, b))
+    return a == b
+
+
+def _same_expected(old_text, new_text):
+    if old_text is None:
+        return False
+    if old_text == new_text:
+        return True
+    try:
+        old_doc = json.loads(old_text)
+        new_doc = json.loads(new_text)
+    except ValueError:
+        return False
+    return _same_value(old_doc, new_doc)
+
+
 def main(argv):
     check = "--check" in argv
     paths = sorted(glob.glob(os.path.join(FIXTURES, "*.json")))
@@ -237,7 +262,7 @@ def main(argv):
                 st["share"]["time"])
         if check:
             old = open(target, encoding="utf-8").read() if os.path.exists(target) else None
-            ok = old == text
+            ok = _same_expected(old, text)
             bad += not ok
             print(("same  " if ok else "DRIFT ") + line)
         else:

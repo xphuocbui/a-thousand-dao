@@ -142,26 +142,30 @@ func test_tribulation_multi_wave_carries_meters_between_waves_and_persists_to_pl
 	s.alchemy.add_pills(s.player, str(gd.realm(4).entry_requirement.item_tag), 3, 2)
 	s.sync_player()
 
-	# Record the starting meter fed into each wave and advance via real Fight + EffectRunner on fight_start.
+	# Record the starting meter fed into each wave and advance via FightProbeAdapter on fight_start.
 	var wave_starts: Array = []
 	var k_const := CombatConstants.from_game_data(gd)
 	s.tribulation_fight_fn = func(req: FightRequest, _wctx: Dictionary) -> FightResult:
 		var m_in: Dictionary = req.a.meters.get("playing_past_the_break", {})
 		wave_starts.append(float(m_in.get("start", -1.0)))
-		var f := Fight.new(req.a, req.b, k_const, req.fight_seed, Fight.Order.FIXED)
-		EffectRunner.fire(f, f.a, "fight_start", {})
+		var p: FightProbeAdapter = FightProbeAdapter.create(req.a, req.b, k_const, req.fight_seed, Fight.Order.FIXED)
+		assert(p != null, "FightProbeAdapter.create returned null (debug fight_core DLL missing?)")
+		p.fire_event(FightProbeAdapter.SIDE_A, "fight_start", {})
 		var res := FightResult.new()
 		res.winner = FightResult.Winner.A
 		res.ending = FightResult.Ending.KNOCKOUT
 		res.seconds = 10.0
-		res.a_end = FighterEnd.of(f.a)
+		res.a_end = FighterEnd.new()
 		res.a_end.health = 4000.0
 		res.a_end.health_max = 6400.0
 		res.a_end.linh_luc = 2000.0
 		res.a_end.linh_luc_base = 4000.0
-		res.b_end = FighterEnd.of(f.b)
+		res.a_end.down = false
+		res.a_end.meters = p.get_end_meters(FightProbeAdapter.SIDE_A)
+		res.b_end = FighterEnd.new()
 		res.b_end.health = 0.0
 		res.b_end.down = true
+		res.b_end.meters = p.get_end_meters(FightProbeAdapter.SIDE_B)
 		return res
 
 	var bt: Dictionary = s.breakthrough()

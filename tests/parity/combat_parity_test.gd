@@ -1,7 +1,8 @@
 extends DaoTestSuite
-## ADR-0001 decision 4: the parity suite. Each chance-free fixture's expected file (tests/parity/expected/, written
-## by tools/design/combat_sim/parity_export.py from tests/parity/fixtures/) must be matched exactly by the GDScript
-## engine with the fixed order: the same event rows, every number within 1e-6, the same winner and end state.
+## ADR-0001 decision 4 / ADR-0015 Stage 1 cutover: the parity suite. Each chance-free fixture's expected file
+## (tests/parity/expected/, written by tools/design/combat_sim/parity_export.py from tests/parity/fixtures/) must be
+## matched exactly by the native C++ FightCore runtime with the fixed order: the same event rows, every number within
+## 1e-6, the same winner and end state.
 ## Regenerate the expected files after a sim change: python -I tools/design/combat_sim/parity_export.py
 ## test-shards: 4
 ## Sharded (2026-11-26): tools/run-tests-parallel.sh runs this file 4 times with TEST_SHARD=i/4; each run takes every
@@ -93,8 +94,7 @@ static func _fixture_setup(doc: Dictionary) -> Dictionary:
 	return setup
 
 
-## Runs one parity fight through [FightBackend] (ADR-0015 Decisions 6a and 7) so `-- --fight-backend=native` tests
-## the native backend end-to-end and `-- --fight-backend=gdscript` (or default) tests the GDScript oracle.
+## Runs one parity fight through the native [FightBackend] runtime (ADR-0015 Stage 1 cutover).
 static func _run_fight(a: FighterProfile, b: FighterProfile, k: CombatConstants, fight_seed: int,
 		order: int = Fight.Order.COIN, setup: Dictionary = {}, log_enabled: bool = false) -> FightResult:
 	return FightBackend.run(a, b, k, fight_seed, order, setup, log_enabled)
@@ -162,12 +162,11 @@ func test_the_constants_load_from_the_shared_file() -> void:
 	assert_eq(k.pulse_ms, 1000, "a pulse is 1000 ms")
 
 
-func test_native_backend_is_available_when_forced() -> void:
-	if FightBackend.resolved() == FightBackend.Kind.NATIVE:
-		assert_true(
-			FightBackend.is_native_available(),
-			"forced --fight-backend=native requires the native fight extension to be loaded"
-		)
+func test_native_backend_is_available() -> void:
+	assert_true(
+		FightBackend.is_native_available(),
+		"native FightCore GDExtension must be loaded (Stage 1 cutover)"
+	)
 
 
 func test_every_slice_fixture_has_an_expected_file() -> void:
@@ -180,10 +179,9 @@ func test_every_slice_fixture_has_an_expected_file() -> void:
 
 
 func test_every_chance_free_fixture_matches_the_sim_exactly() -> void:
-	if FightBackend.resolved() == FightBackend.Kind.NATIVE:
-		assert_true(FightBackend.is_native_available(), "native backend must be loaded when forced")
-		if not FightBackend.is_native_available():
-			return
+	assert_true(FightBackend.is_native_available(), "native FightCore GDExtension must be loaded")
+	if not FightBackend.is_native_available():
+		return
 	var k := _constants()
 	var ran := 0
 	var idx := -1
@@ -269,10 +267,9 @@ func test_the_coin_order_is_seeded_and_fair_in_a_mirror() -> void:
 func test_the_typical_mirror_lasts_30_to_60_s_at_every_realm() -> void:
 	# ADR-0001 Validation Criteria: the typical mirror lasts 30-60 s at every realm in the Godot engine, as in the sim
 	# (Combat Formulas A, the 30-60 s fight target). 200 seeds per realm.
-	if FightBackend.resolved() == FightBackend.Kind.NATIVE:
-		assert_true(FightBackend.is_native_available(), "native backend must be loaded when forced")
-		if not FightBackend.is_native_available():
-			return
+	assert_true(FightBackend.is_native_available(), "native FightCore GDExtension must be loaded")
+	if not FightBackend.is_native_available():
+		return
 	var k := _constants()
 	for r in 5:
 		if not _mine(r):
@@ -324,10 +321,9 @@ func test_profiles_and_fights_leave_no_objects_behind() -> void:
 
 
 func test_every_chancy_fixture_matches_the_sim_statistically() -> void:
-	if FightBackend.resolved() == FightBackend.Kind.NATIVE:
-		assert_true(FightBackend.is_native_available(), "native backend must be loaded when forced")
-		if not FightBackend.is_native_available():
-			return
+	assert_true(FightBackend.is_native_available(), "native FightCore GDExtension must be loaded")
+	if not FightBackend.is_native_available():
+		return
 	var k := _constants()
 	var ran := 0
 	var idx := -1

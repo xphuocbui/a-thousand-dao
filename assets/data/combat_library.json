@@ -42076,9 +42076,6 @@
     {
      "id": "struck-answers-ward",
      "on": "ward_absorbed",
-     "limit": {
-      "per_pulse": 2
-     },
      "if": [
       {
        "read": "own.counter.unstruck_answer",
@@ -42086,6 +42083,9 @@
        "value": 1
       }
      ],
+     "limit": {
+      "per_pulse": 2
+     },
      "do": [
       {
        "return_damage": {
@@ -79382,6 +79382,7 @@
    "guards",
    "hp_cost",
    "id",
+   "is_talisman",
    "kind",
    "movement_counter",
    "movements",
@@ -79392,7 +79393,16 @@
    "split",
    "statuses",
    "steps",
-   "tags"
+   "tags",
+   "talisman_cleanse_curses",
+   "talisman_cleanse_share",
+   "talisman_cost_cd_mult",
+   "talisman_free_slot",
+   "talisman_stock",
+   "talisman_template",
+   "talisman_tier",
+   "talisman_ward_dur",
+   "talisman_ward_s"
   ],
   "file_defaults": {
    "crit": [

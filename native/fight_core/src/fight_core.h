@@ -1,6 +1,7 @@
 #pragma once
 
 #include "fight_engine.hpp"
+#include "pack_common.hpp"
 
 #include <godot_cpp/classes/ref.hpp>
 #include <godot_cpp/classes/ref_counted.hpp>
@@ -9,6 +10,9 @@
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/packed_float64_array.hpp>
 #include <godot_cpp/variant/string.hpp>
+
+#include <string>
+#include <unordered_map>
 
 // Immutable packed copy of CombatConstants (safe to share across threads once packed).
 class NativeConstants : public godot::RefCounted {
@@ -65,6 +69,17 @@ int debuff_key_id(const godot::String &s);
 fc::Setup unpack_setup(const fc::Constants &k, const godot::Dictionary &setup);
 bool unpack_status_spec(const fc::Constants &k, const godot::Dictionary &sd, fc::StatusSpec &out, godot::String &err,
 		bool allow_flat_extras = false);
+bool unpack_filter(const fc::Constants &k, const godot::Dictionary &fd, fc::FilterDef &dst, godot::String &err);
+bool unpack_read(const fc::Constants &k, const std::unordered_map<std::string, int> &counter_index,
+		const godot::Dictionary &rd, fc::ReadDef &out, godot::String &err);
+bool unpack_cond(const fc::Constants &k, const std::unordered_map<std::string, int> &counter_index,
+		const godot::Dictionary &cd, fc::CondDef &out, godot::String &err);
+bool unpack_action(const fc::Constants &k, const std::unordered_map<std::string, int> &counter_index,
+		const std::unordered_map<std::string, int> &state_index,
+		const std::unordered_map<std::string, int> &meter_index, const godot::Dictionary &ad, fc::ActionDef &out,
+		godot::String &err);
+void unpack_context(const fc::Constants &k, const godot::Dictionary &d, fc::Context &out,
+		std::unordered_map<int32_t, std::string> *extra_tag_names = nullptr);
 godot::Array row_to_array(const fc::LogRow &r);
 godot::Dictionary side_end_to_dict(fc::Fight &f, fc::Side &s);
 godot::Dictionary result_to_dict(fc::Fight &f, const fc::Result &res, bool log_enabled);

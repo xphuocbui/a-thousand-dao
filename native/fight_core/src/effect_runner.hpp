@@ -217,6 +217,49 @@ enum EventId {
 };
 static_assert(EV_COUNT <= 64, "EventId must fit in uint64_t listener_mask");
 
+inline const char *event_id_cstr(EventId id) {
+	switch (id) {
+		case EV_ALWAYS: return "always";
+		case EV_FIGHT_START: return "fight_start";
+		case EV_PULSE: return "pulse";
+		case EV_ART_FIRED: return "art_fired";
+		case EV_HIT_LANDED: return "hit_landed";
+		case EV_CRIT: return "crit";
+		case EV_EVADED: return "evaded";
+		case EV_WAS_EVADED: return "was_evaded";
+		case EV_WAS_HIT: return "was_hit";
+		case EV_HIT_STOPPED: return "hit_stopped";
+		case EV_TICK_DEALT: return "tick_dealt";
+		case EV_TICK_TAKEN: return "tick_taken";
+		case EV_HEAL_RESTORED: return "heal_restored";
+		case EV_HEAL_OVERFLOW: return "heal_overflow";
+		case EV_OVERFLOW: return "overflow";
+		case EV_FOE_WARD_PAID: return "foe_ward_paid";
+		case EV_FOE_COST_EXTRA: return "foe_cost_extra";
+		case EV_SHIELD_BROKEN: return "shield_broken";
+		case EV_STATUS_APPLIED: return "status_applied";
+		case EV_CLEANSED: return "cleansed";
+		case EV_SOUL_HIT: return "soul_hit";
+		case EV_BUFF_GAINED: return "buff_gained";
+		case EV_BATCH_ENDED: return "batch_ended";
+		case EV_BLOCKED: return "blocked";
+		case EV_WARD_ABSORBED: return "ward_absorbed";
+		case EV_WOUNDED: return "wounded";
+		case EV_BROKEN: return "broken";
+		case EV_ESCAPE_FAILED: return "escape_failed";
+		case EV_QI_DRAINED: return "qi_drained";
+		case EV_DOWN: return "down";
+		case EV_REFUSED: return "refused";
+		case EV_STEP_UNLOCKED: return "step_unlocked";
+		case EV_EMPOWERED: return "empowered";
+		case EV_KILL: return "kill";
+		case EV_PILL_BURNED: return "pill_burned";
+		case EV_SOUL_TAKEN: return "soul_taken";
+		case EV_DECOY_STRUCK: return "decoy_struck";
+		default: return "";
+	}
+}
+
 enum ModKeyId {
 	MK_L1 = 0,
 	MK_L2,
@@ -1390,12 +1433,15 @@ struct EffectRunner {
 
 	// Matches EffectRunner.allowed() (effect_runner.gd:427-441).
 	template <typename FightT, typename SideT>
-	static bool allowed(const FightT &f, const SideT &s, const EffectDef &e) {
+	static bool allowed(const FightT &f, SideT &s, const EffectDef &e) {
 		const EffectLimitState &st = at_checked(s.eff_state, e.eff_state_idx);
 		if (e.per_fight >= 0 && st.fight >= e.per_fight) {
 			return false;
 		}
 		if (e.per_pulse >= 0 && st.pulse >= e.per_pulse) {
+			if (f.track_telemetry) {
+				s.clipped[e.id] += 1;
+			}
 			return false;
 		}
 		if (e.per_firing >= 0 && st.firing >= e.per_firing) {
@@ -1409,7 +1455,12 @@ struct EffectRunner {
 
 	// Matches EffectRunner.mark() (effect_runner.gd:445-451).
 	template <typename FightT, typename SideT>
-	static void mark(const FightT &f, SideT &s, const EffectDef &e) {
+	static void mark(FightT &f, SideT &s, const EffectDef &e) {
+#ifdef FC_PROBE_ENABLED
+		if (f.record_replay) {
+			f.on_replay_mark(s, e);
+		}
+#endif
 		EffectLimitState &st = at_checked(s.eff_state, e.eff_state_idx);
 		st.fight += 1;
 		st.pulse += 1;
@@ -1480,6 +1531,14 @@ struct EffectRunner {
 		if (f.depth >= MAX_EFFECT_DEPTH) {
 			return;
 		}
+#ifdef FC_PROBE_ENABLED
+		if (f.record_events) {
+			f.on_probe_event(s, ev_id, ev);
+		}
+		if (f.record_replay) {
+			f.on_replay_event_push(s, ev_id, ev);
+		}
+#endif
 		f.ev_count += 1;
 		const auto &listeners = at_checked(s.p->listeners, static_cast<size_t>(ev_id));
 		const bool is_down = (ev_id == EV_DOWN);
@@ -1521,6 +1580,11 @@ struct EffectRunner {
 			run(f, s, e, e.actions, n_fire, ev, false);
 			f.depth -= 1;
 		}
+#ifdef FC_PROBE_ENABLED
+		if (f.record_replay) {
+			f.on_replay_event_pop();
+		}
+#endif
 	}
 
 	// Matches EffectRunner.run() (effect_runner.gd:497-691, 900-901) for all Slice 2 verbs.
@@ -1528,6 +1592,9 @@ struct EffectRunner {
 	static void run(FightT &f, SideT &s, const EffectDef &e, const std::vector<ActionDef> &actions, double n,
 			const Context &ev, bool skip_mod = false) {
 		f.ev_count += 1;
+		if (f.track_telemetry) {
+			s.effect_counts[e.id] += 1;
+		}
 		SideT &o = f.foe_of(s);
 		const auto &k = f.k;
 		for (const ActionDef &a : actions) {
@@ -1594,10 +1661,16 @@ struct EffectRunner {
 				}
 				case V_FREE_HIT: {
 					if (s.trig_count >= k.trig_cap) {
+						if (f.track_telemetry) {
+							s.clipped["trig_cap"] += 1;
+						}
 						continue;
 					}
 					double budget = k.trig_budget * fmax_(s.direct_dmg, k.trig_floor_u * s.u_att) - s.trig_dmg;
 					if (budget <= 0.0) {
+						if (f.track_telemetry) {
+							s.clipped["trig_budget"] += 1;
+						}
 						continue;
 					}
 					s.trig_count += 1;
@@ -1612,6 +1685,9 @@ struct EffectRunner {
 						o.hp += over;
 						s.dealt -= over;
 						s.trig_dmg -= over;
+						if (f.track_telemetry) {
+							s.clipped["trig_budget"] += 1;
+						}
 					}
 					break;
 				}

@@ -8,154 +8,19 @@
 #include <godot_cpp/variant/packed_int64_array.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
 
+#include <algorithm>
+
 using namespace godot;
 
 namespace {
 
-bool probe_parse_event_id(const std::string &s, fc::EventId &out) {
-	static const struct {
-		const char *name;
-		fc::EventId id;
-	} kEvents[] = {
-		{ "always", fc::EV_ALWAYS },
-		{ "fight_start", fc::EV_FIGHT_START },
-		{ "pulse", fc::EV_PULSE },
-		{ "art_fired", fc::EV_ART_FIRED },
-		{ "hit_landed", fc::EV_HIT_LANDED },
-		{ "crit", fc::EV_CRIT },
-		{ "evaded", fc::EV_EVADED },
-		{ "was_evaded", fc::EV_WAS_EVADED },
-		{ "was_hit", fc::EV_WAS_HIT },
-		{ "hit_stopped", fc::EV_HIT_STOPPED },
-		{ "tick_dealt", fc::EV_TICK_DEALT },
-		{ "tick_taken", fc::EV_TICK_TAKEN },
-		{ "heal_restored", fc::EV_HEAL_RESTORED },
-		{ "healed", fc::EV_HEAL_RESTORED },
-		{ "heal_overflow", fc::EV_HEAL_OVERFLOW },
-		{ "overflow", fc::EV_OVERFLOW },
-		{ "foe_ward_paid", fc::EV_FOE_WARD_PAID },
-		{ "foe_cost_extra", fc::EV_FOE_COST_EXTRA },
-		{ "shield_broken", fc::EV_SHIELD_BROKEN },
-		{ "status_applied", fc::EV_STATUS_APPLIED },
-		{ "cleansed", fc::EV_CLEANSED },
-		{ "soul_hit", fc::EV_SOUL_HIT },
-		{ "buff_gained", fc::EV_BUFF_GAINED },
-		{ "batch_ended", fc::EV_BATCH_ENDED },
-		{ "batch_expired", fc::EV_BATCH_ENDED },
-		{ "blocked", fc::EV_BLOCKED },
-		{ "ward_absorbed", fc::EV_WARD_ABSORBED },
-		{ "wounded", fc::EV_WOUNDED },
-		{ "broken", fc::EV_BROKEN },
-		{ "escape_failed", fc::EV_ESCAPE_FAILED },
-		{ "qi_drained", fc::EV_QI_DRAINED },
-		{ "down", fc::EV_DOWN },
-		{ "refused", fc::EV_REFUSED },
-		{ "step_unlocked", fc::EV_STEP_UNLOCKED },
-		{ "empowered", fc::EV_EMPOWERED },
-		{ "kill", fc::EV_KILL },
-		{ "pill_burned", fc::EV_PILL_BURNED },
-		{ "soul_taken", fc::EV_SOUL_TAKEN },
-		{ "decoy_struck", fc::EV_DECOY_STRUCK },
-	};
-	for (const auto &e : kEvents) {
-		if (s == e.name) {
-			out = e.id;
-			return true;
-		}
-	}
-	return false;
+inline String probe_to_utf8(const std::string &s) {
+	return String::utf8(s.c_str(), static_cast<int64_t>(s.size()));
 }
 
-bool probe_parse_mod_key(const std::string &s, fc::ModKeyId &out) {
-	static const struct {
-		const char *name;
-		fc::ModKeyId id;
-	} kModKeys[] = {
-		{ "L1", fc::MK_L1 },
-		{ "L2", fc::MK_L2 },
-		{ "L3", fc::MK_L3 },
-		{ "L4", fc::MK_L4 },
-		{ "L5", fc::MK_L5 },
-		{ "dmg_more", fc::MK_DMG_MORE },
-		{ "crit", fc::MK_CRIT },
-		{ "crit_mult", fc::MK_CRIT_MULT },
-		{ "evade", fc::MK_EVADE },
-		{ "acc", fc::MK_ACC },
-		{ "resist", fc::MK_RESIST },
-		{ "pen", fc::MK_PEN },
-		{ "pierce", fc::MK_PIERCE },
-		{ "block", fc::MK_BLOCK },
-		{ "tick_block", fc::MK_TICK_BLOCK },
-		{ "bypass", fc::MK_BYPASS },
-		{ "ward_bill", fc::MK_WARD_BILL },
-		{ "art_speed", fc::MK_ART_SPEED },
-		{ "basic_speed", fc::MK_BASIC_SPEED },
-		{ "opening_haste", fc::MK_OPENING_HASTE },
-		{ "basic_coef", fc::MK_BASIC_COEF },
-		{ "cost_red", fc::MK_COST_RED },
-		{ "hp_cost_red", fc::MK_HP_COST_RED },
-		{ "art_cost_hp", fc::MK_ART_COST_HP },
-		{ "blood_cast", fc::MK_BLOOD_CAST },
-		{ "shield_pays", fc::MK_SHIELD_PAYS },
-		{ "regen", fc::MK_REGEN },
-		{ "no_regen", fc::MK_NO_REGEN },
-		{ "hregen", fc::MK_HREGEN },
-		{ "hregen_inc", fc::MK_HREGEN_INC },
-		{ "healing", fc::MK_HEALING },
-		{ "heal_taken", fc::MK_HEAL_TAKEN },
-		{ "heal_cap", fc::MK_HEAL_CAP },
-		{ "gain_on_hit", fc::MK_GAIN_ON_HIT },
-		{ "leech_qi", fc::MK_LEECH_QI },
-		{ "leech_hp", fc::MK_LEECH_HP },
-		{ "dampen_taken", fc::MK_DAMPEN_TAKEN },
-		{ "soul_res", fc::MK_SOUL_RES },
-		{ "foe_soul_res", fc::MK_FOE_SOUL_RES },
-		{ "x_soul", fc::MK_X_SOUL },
-		{ "stack_grant", fc::MK_STACK_GRANT },
-		{ "stack_dur", fc::MK_STACK_DUR },
-		{ "status_dur", fc::MK_STATUS_DUR },
-		{ "status_resist", fc::MK_STATUS_RESIST },
-		{ "timer_resist", fc::MK_TIMER_RESIST },
-		{ "curse_effect", fc::MK_CURSE_EFFECT },
-		{ "curse_fast", fc::MK_CURSE_FAST },
-		{ "companion_speed", fc::MK_COMPANION_SPEED },
-		{ "companion_power", fc::MK_COMPANION_POWER },
-		{ "shield_hold", fc::MK_SHIELD_HOLD },
-		{ "qi_on_crit", fc::MK_QI_ON_CRIT },
-		{ "cast_ward_dur", fc::MK_CAST_WARD_DUR },
-		{ "escape", fc::MK_ESCAPE },
-		{ "lock", fc::MK_LOCK },
-		{ "talisman_fast", fc::MK_TALISMAN_FAST },
-		{ "ward_pct", fc::MK_WARD_PCT },
-		{ "no_block", fc::MK_NO_BLOCK },
-		{ "ignore_block", fc::MK_IGNORE_BLOCK },
-		{ "no_body_shield", fc::MK_NO_BODY_SHIELD },
-		{ "no_evade", fc::MK_NO_EVADE },
-		{ "no_gain_on_hit", fc::MK_NO_GAIN_ON_HIT },
-		{ "sure_crit", fc::MK_SURE_CRIT },
-		{ "crit_cap_to", fc::MK_CRIT_CAP_TO },
-		{ "speed_locked", fc::MK_SPEED_LOCKED },
-		{ "overheat", fc::MK_OVERHEAT },
-		{ "status_immune", fc::MK_STATUS_IMMUNE },
-		{ "tick_to_heal", fc::MK_TICK_TO_HEAL },
-		{ "counted_crit", fc::MK_COUNTED_CRIT },
-		{ "delay_immune", fc::MK_DELAY_IMMUNE },
-		{ "reflect_first", fc::MK_REFLECT_FIRST },
-		{ "stack_more", fc::MK_STACK_MORE },
-		{ "unmoved", fc::MK_UNMOVED },
-		{ "counted_curse_per", fc::MK_COUNTED_CURSE_PER },
-		{ "next_art_cost", fc::MK_NEXT_ART_COST },
-		{ "ward_fixed", fc::MK_WARD_FIXED },
-		{ "soul_reflect", fc::MK_SOUL_REFLECT },
-		{ "curse_reflect", fc::MK_CURSE_REFLECT },
-	};
-	for (const auto &m : kModKeys) {
-		if (s == m.name) {
-			out = m.id;
-			return true;
-		}
-	}
-	return false;
+inline std::string probe_from_utf8(const String &s) {
+	CharString cs = s.utf8();
+	return std::string(cs.get_data(), static_cast<size_t>(cs.length()));
 }
 
 bool probe_parse_reading_key(const std::string &s, fc::ReadKeyId &out) {
@@ -181,139 +46,6 @@ bool probe_parse_reading_key(const std::string &s, fc::ReadKeyId &out) {
 	return true;
 }
 
-bool probe_parse_ctx_kind(const std::string &s, int &out) {
-	if (s == "art") {
-		out = fc::CK_ART;
-	} else if (s == "basic") {
-		out = fc::CK_BASIC;
-	} else if (s == "companion") {
-		out = fc::CK_COMPANION;
-	} else if (s == "trigger") {
-		out = fc::CK_TRIGGER;
-	} else if (s == "buff") {
-		out = fc::CK_BUFF;
-	} else if (s == "debuff") {
-		out = fc::CK_DEBUFF;
-	} else if (s == "curse") {
-		out = fc::CK_CURSE;
-	} else if (s == "tick") {
-		out = fc::CK_TICK;
-	} else if (s == "pulse") {
-		out = fc::CK_PULSE;
-	} else if (s == "phu_bao") {
-		out = fc::CK_PHU_BAO;
-	} else {
-		return false;
-	}
-	return true;
-}
-
-void probe_unpack_context(const fc::Constants &k, const Dictionary &d, fc::Context &out,
-		std::unordered_map<int32_t, std::string> &extra_tag_names) {
-	out = fc::Context();
-	if (d.has("dtype") && d["dtype"].get_type() != Variant::NIL) {
-		int dt = fc_bridge::index_of_name(k.dt_names, String(d["dtype"]));
-		if (dt >= 0) {
-			out.dtype = dt;
-		}
-	}
-	if (d.has("element") && d["element"].get_type() != Variant::NIL) {
-		int el = fc_bridge::index_of_name(k.el_names, String(d["element"]));
-		if (el >= 0) {
-			out.element = el;
-			out.has_element = true;
-		}
-	}
-	if (d.has("kind") && d["kind"].get_type() != Variant::NIL) {
-		int ck = fc::CK_NONE;
-		if (probe_parse_ctx_kind(String(d["kind"]).utf8().get_data(), ck)) {
-			out.kind = ck;
-		}
-	}
-	if (d.has("status") && d["status"].get_type() != Variant::NIL) {
-		std::string sv = String(d["status"]).utf8().get_data();
-		out.status_hash = fc::fnv1a_64(sv);
-	}
-	if (d.has("art_id") && d["art_id"].get_type() != Variant::NIL) {
-		std::string sv = String(d["art_id"]).utf8().get_data();
-		out.art_id_hash = fc::fnv1a_64(sv);
-	}
-	if (d.has("source") && d["source"].get_type() != Variant::NIL) {
-		std::string sv = String(d["source"]).utf8().get_data();
-		out.source_hash = fc::fnv1a_64(sv);
-	}
-	if (d.has("group") && d["group"].get_type() != Variant::NIL) {
-		std::string sv = String(d["group"]).utf8().get_data();
-		out.group_hash = fc::fnv1a_64(sv);
-	}
-	if (d.has("is_crit") && d["is_crit"].get_type() != Variant::NIL) {
-		out.is_crit = static_cast<bool>(d["is_crit"]);
-	} else if (d.has("crit") && d["crit"].get_type() != Variant::NIL) {
-		out.is_crit = static_cast<bool>(d["crit"]);
-	}
-	if (d.has("stopped") && d["stopped"].get_type() != Variant::NIL) {
-		out.stopped = static_cast<bool>(d["stopped"]);
-	}
-	if (d.has("emitted") && d["emitted"].get_type() != Variant::NIL) {
-		out.emitted = static_cast<bool>(d["emitted"]);
-	}
-	if (d.has("pass_shields") && d["pass_shields"].get_type() != Variant::NIL) {
-		out.pass_shields = static_cast<bool>(d["pass_shields"]);
-	}
-	if (d.has("strip") && d["strip"].get_type() != Variant::NIL) {
-		out.strip = static_cast<bool>(d["strip"]);
-	}
-	if (d.has("tags") && d["tags"].get_type() != Variant::NIL) {
-		Variant tv = d["tags"];
-		if (tv.get_type() == Variant::ARRAY) {
-			Array ta = tv;
-			for (int i = 0; i < ta.size(); i++) {
-				std::string ts = String(ta[i]).utf8().get_data();
-				int32_t tid = k.intern_tag(ts);
-				if (tid < 0 && tid != fc::TAG_NONE) {
-					extra_tag_names[tid] = ts;
-				}
-				out.add_tag(tid);
-			}
-		} else if (tv.get_type() == Variant::PACKED_STRING_ARRAY) {
-			PackedStringArray ta = tv;
-			for (int i = 0; i < ta.size(); i++) {
-				std::string ts = ta[i].utf8().get_data();
-				int32_t tid = k.intern_tag(ts);
-				if (tid < 0 && tid != fc::TAG_NONE) {
-					extra_tag_names[tid] = ts;
-				}
-				out.add_tag(tid);
-			}
-		}
-	}
-	auto read_num = [&](const char *key, double &dst) {
-		String sk(key);
-		if (d.has(sk) && d[sk].get_type() != Variant::NIL) {
-			dst = static_cast<double>(d[sk]);
-		}
-	};
-	read_num("amount", out.amount);
-	read_num("share", out.share);
-	read_num("overflow", out.overflow);
-	read_num("cost", out.cost);
-	read_num("hp_paid_share", out.hp_paid_share);
-	read_num("stacks", out.stacks);
-	read_num("qi", out.qi);
-	read_num("rekindled", out.rekindled);
-	read_num("stance_ward", out.stance_ward);
-	read_num("talisman_ward", out.talisman_ward);
-	read_num("in_turn", out.in_turn);
-	read_num("movement", out.movement);
-	read_num("step", out.step);
-	read_num("grade", out.grade);
-	read_num("failed", out.failed);
-	read_num("reflected", out.reflected);
-	if (d.has("slot") && d["slot"].get_type() != Variant::NIL) {
-		out.slot = static_cast<int>(d["slot"]);
-	}
-}
-
 int find_counter_idx(const fc::Side &s, uint64_t cid_hash) {
 	for (size_t i = 0; i < s.p->counter_defs.size(); i++) {
 		if (s.p->counter_defs[i].id_hash == cid_hash) {
@@ -321,6 +53,30 @@ int find_counter_idx(const fc::Side &s, uint64_t cid_hash) {
 		}
 	}
 	return -1;
+}
+
+std::unordered_map<std::string, int> build_counter_index(const fc::Profile &p) {
+	std::unordered_map<std::string, int> out;
+	for (size_t i = 0; i < p.counter_defs.size(); i++) {
+		out[p.counter_defs[i].id] = static_cast<int>(i);
+	}
+	return out;
+}
+
+std::unordered_map<std::string, int> build_state_index(const fc::Profile &p) {
+	std::unordered_map<std::string, int> out;
+	for (size_t i = 0; i < p.states.size(); i++) {
+		out[p.states[i].id] = static_cast<int>(i);
+	}
+	return out;
+}
+
+std::unordered_map<std::string, int> build_meter_index(const fc::Profile &p) {
+	std::unordered_map<std::string, int> out;
+	for (size_t i = 0; i < p.meters.size(); i++) {
+		out[p.meters[i].id] = static_cast<int>(i);
+	}
+	return out;
 }
 
 } // namespace
@@ -335,21 +91,36 @@ void FightProbe::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_t"), &FightProbe::get_t);
 	ClassDB::bind_method(D_METHOD("set_t", "ms"), &FightProbe::set_t);
 	ClassDB::bind_method(D_METHOD("set_no_heal", "v"), &FightProbe::set_no_heal);
+	ClassDB::bind_method(D_METHOD("set_tags", "tags"), &FightProbe::set_tags);
+	ClassDB::bind_method(D_METHOD("get_rng_state"), &FightProbe::get_rng_state);
+	ClassDB::bind_method(D_METHOD("set_rng_seed", "seed"), &FightProbe::set_rng_seed);
 
 	ClassDB::bind_method(D_METHOD("get_side_state", "si"), &FightProbe::get_side_state);
 	ClassDB::bind_method(D_METHOD("set_side_hp", "si", "v"), &FightProbe::set_side_hp);
+	ClassDB::bind_method(D_METHOD("set_side_hp_max", "si", "v"), &FightProbe::set_side_hp_max);
 	ClassDB::bind_method(D_METHOD("set_side_qi", "si", "v"), &FightProbe::set_side_qi);
+	ClassDB::bind_method(D_METHOD("set_side_down", "si", "v"), &FightProbe::set_side_down);
 	ClassDB::bind_method(D_METHOD("set_side_ready", "si", "slot", "ms"), &FightProbe::set_side_ready);
 	ClassDB::bind_method(D_METHOD("set_side_basic_ready", "si", "ms"), &FightProbe::set_side_basic_ready);
+	ClassDB::bind_method(D_METHOD("set_side_comp_ready", "si", "idx", "ms"), &FightProbe::set_side_comp_ready);
+	ClassDB::bind_method(D_METHOD("set_side_t_act", "si", "ms"), &FightProbe::set_side_t_act);
+	ClassDB::bind_method(D_METHOD("set_side_t_move", "si", "ms"), &FightProbe::set_side_t_move);
+	ClassDB::bind_method(D_METHOD("set_side_direct_dmg", "si", "v"), &FightProbe::set_side_direct_dmg);
+	ClassDB::bind_method(D_METHOD("set_side_last_art", "si", "slot"), &FightProbe::set_side_last_art);
 	ClassDB::bind_method(D_METHOD("set_side_shield_left", "si", "idx", "v"), &FightProbe::set_side_shield_left);
 	ClassDB::bind_method(D_METHOD("set_side_body_bar", "si", "v"), &FightProbe::set_side_body_bar);
 	ClassDB::bind_method(D_METHOD("set_side_protect_swap", "si", "el", "swap_buff"),
 			&FightProbe::set_side_protect_swap);
+	ClassDB::bind_method(D_METHOD("clear_side_debuffs", "si"), &FightProbe::clear_side_debuffs);
+	ClassDB::bind_method(D_METHOD("clear_side_statuses", "si"), &FightProbe::clear_side_statuses);
 
 	ClassDB::bind_method(D_METHOD("pulse", "si"), &FightProbe::pulse);
 	ClassDB::bind_method(D_METHOD("act", "si"), &FightProbe::act);
-	ClassDB::bind_method(D_METHOD("hit", "att_i", "dfn_i", "c", "dtype", "art_idx", "kind", "trig"), &FightProbe::hit,
-			DEFVAL(-1), DEFVAL(String("art")), DEFVAL(false));
+	ClassDB::bind_method(
+			D_METHOD("hit", "att_i", "dfn_i", "c", "dtype", "art_idx", "kind", "trig", "extra_tags", "pass_shields",
+					"comp_id"),
+			&FightProbe::hit, DEFVAL(-1), DEFVAL(String("art")), DEFVAL(false), DEFVAL(PackedStringArray()),
+			DEFVAL(false), DEFVAL(String("")));
 	ClassDB::bind_method(D_METHOD("defend", "att_i", "dfn_i", "amt", "dtype", "art_idx", "is_tick", "is_companion"),
 			&FightProbe::defend, DEFVAL(-1), DEFVAL(false), DEFVAL(false));
 	ClassDB::bind_method(D_METHOD("extra_wards", "si", "dtype", "hit_id", "is_companion"), &FightProbe::extra_wards,
@@ -368,6 +139,13 @@ void FightProbe::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("crit_chance", "att_i", "dfn_i"), &FightProbe::crit_chance);
 	ClassDB::bind_method(D_METHOD("slow", "si"), &FightProbe::slow);
 	ClassDB::bind_method(D_METHOD("layers_m", "si", "art_idx"), &FightProbe::layers_m, DEFVAL(-1));
+	ClassDB::bind_method(D_METHOD("supp", "att_i", "dfn_i", "pierce"), &FightProbe::supp, DEFVAL(0.0));
+	ClassDB::bind_method(D_METHOD("art_speed", "si", "art_idx"), &FightProbe::art_speed);
+	ClassDB::bind_method(D_METHOD("feed", "si", "art_idx"), &FightProbe::feed);
+	ClassDB::bind_method(D_METHOD("stop_clock", "si", "ms"), &FightProbe::stop_clock);
+	ClassDB::bind_method(D_METHOD("talisman_cleanse", "si", "art_idx"), &FightProbe::talisman_cleanse);
+	ClassDB::bind_method(D_METHOD("fire_phu_bao_strike", "att_i", "dfn_i"), &FightProbe::fire_phu_bao_strike);
+	ClassDB::bind_method(D_METHOD("try_start_pb", "si", "foe_i"), &FightProbe::try_start_pb);
 	ClassDB::bind_method(D_METHOD("bsum", "si", "key"), &FightProbe::bsum);
 	ClassDB::bind_method(D_METHOD("dsum", "si", "key"), &FightProbe::dsum);
 	ClassDB::bind_method(D_METHOD("escape_rolls"), &FightProbe::escape_rolls);
@@ -384,6 +162,12 @@ void FightProbe::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("fire_event", "si", "ev_name", "ev"), &FightProbe::fire_event, DEFVAL(Dictionary()));
 	ClassDB::bind_method(D_METHOD("spend_banked", "si", "ev_name", "ev"), &FightProbe::spend_banked,
 			DEFVAL(Dictionary()));
+	ClassDB::bind_method(D_METHOD("run_actions", "si", "packed_actions", "ev"), &FightProbe::run_actions,
+			DEFVAL(Dictionary()));
+	ClassDB::bind_method(D_METHOD("eval_read", "si", "packed_read", "ev"), &FightProbe::eval_read,
+			DEFVAL(Dictionary()));
+	ClassDB::bind_method(D_METHOD("holds", "si", "packed_conds", "ev"), &FightProbe::holds, DEFVAL(Dictionary()));
+	ClassDB::bind_method(D_METHOD("matches", "filt", "ctx"), &FightProbe::matches);
 
 	ClassDB::bind_method(D_METHOD("get_counter", "si", "cid"), &FightProbe::get_counter);
 	ClassDB::bind_method(D_METHOD("set_counter", "si", "cid", "val"), &FightProbe::set_counter);
@@ -462,13 +246,46 @@ void FightProbe::set_no_heal(bool v) {
 	}
 }
 
+void FightProbe::set_tags(const PackedStringArray &tags) {
+	if (!fight) {
+		return;
+	}
+	fight->tags.clear();
+	fight->tags.reserve(static_cast<size_t>(tags.size()));
+	for (int64_t i = 0; i < tags.size(); i++) {
+		std::string ts = probe_from_utf8(tags[i]);
+		if (ts.empty()) {
+			continue;
+		}
+		int32_t tid = fight->k.intern_tag(ts);
+		if (tid != fc::TAG_NONE) {
+			if (tid < 0) {
+				extra_tag_names[tid] = ts;
+			}
+			if (std::find(fight->tags.begin(), fight->tags.end(), tid) == fight->tags.end()) {
+				fight->tags.push_back(tid);
+			}
+		}
+	}
+}
+
+int64_t FightProbe::get_rng_state() const {
+	return fight ? static_cast<int64_t>(fight->rng.state) : 0;
+}
+
+void FightProbe::set_rng_seed(int64_t seed) {
+	if (fight) {
+		fight->rng.seed(static_cast<uint64_t>(seed));
+	}
+}
+
 String FightProbe::resolve_tag_name(int32_t tid) const {
 	if (tid == fc::TAG_NONE || !ref_k.is_valid()) {
 		return String();
 	}
 	const std::string &dense = ref_k->k.tag_name(tid);
 	if (!dense.empty()) {
-		return String::utf8(dense.c_str(), static_cast<int64_t>(dense.size()));
+		return probe_to_utf8(dense);
 	}
 	if (tid == ref_k->k.tag_talisman) {
 		return String("talisman");
@@ -481,7 +298,7 @@ String FightProbe::resolve_tag_name(int32_t tid) const {
 	}
 	auto it = extra_tag_names.find(tid);
 	if (it != extra_tag_names.end()) {
-		return String::utf8(it->second.c_str(), static_cast<int64_t>(it->second.size()));
+		return probe_to_utf8(it->second);
 	}
 	return String();
 }
@@ -493,16 +310,16 @@ String FightProbe::resolve_hash_name(const fc::Side &s, uint64_t h) const {
 	if (s.p != nullptr) {
 		for (const fc::ArtDef &art : s.p->arts) {
 			if (art.id_hash == h) {
-				return String::utf8(art.id.c_str(), static_cast<int64_t>(art.id.size()));
+				return probe_to_utf8(art.id);
 			}
 			if (art.group_hash == h) {
-				return String::utf8(art.group.c_str(), static_cast<int64_t>(art.group.size()));
+				return probe_to_utf8(art.group);
 			}
 		}
 	}
 	auto it = extra_hash_names.find(h);
 	if (it != extra_hash_names.end()) {
-		return String::utf8(it->second.c_str(), static_cast<int64_t>(it->second.size()));
+		return probe_to_utf8(it->second);
 	}
 	return String();
 }
@@ -515,7 +332,7 @@ Array FightProbe::pack_batches(const std::vector<fc::StackBatch> &lst) const {
 	const fc::Constants &k = fight->k;
 	for (const fc::StackBatch &b : lst) {
 		Dictionary bd;
-		bd["el"] = String(fc::at_checked(k.el_names, static_cast<size_t>(b.el)).c_str());
+		bd["el"] = probe_to_utf8(fc::at_checked(k.el_names, static_cast<size_t>(b.el)));
 		bd["n"] = b.n;
 		bd["until"] = b.until;
 		bd["src_idx"] = b.src_idx;
@@ -563,7 +380,7 @@ Dictionary FightProbe::pack_statuses(const fc::Side &s) const {
 			}
 			sd["each"] = each_arr;
 		}
-		statuses[String(k.status[static_cast<size_t>(sid)].name.c_str())] = sd;
+		statuses[probe_to_utf8(k.status[static_cast<size_t>(sid)].name)] = sd;
 	}
 	return statuses;
 }
@@ -581,6 +398,7 @@ Dictionary FightProbe::get_side_state(int si) {
 	d["hp_max"] = s.hp_max;
 	d["qi"] = s.qi;
 	d["qi_max"] = fight->qi_max(s);
+	d["qi_use"] = fight->qi_use(s);
 	d["qi_base"] = s.qi_base;
 	d["u"] = s.u;
 	d["u_att"] = s.u_att;
@@ -661,7 +479,7 @@ Dictionary FightProbe::get_side_state(int si) {
 	Dictionary lockouts;
 	for (size_t sid = 0; sid < k.status.size(); sid++) {
 		if (s.lockouts[sid] >= 0) {
-			lockouts[String(k.status[sid].name.c_str())] = s.lockouts[sid];
+			lockouts[probe_to_utf8(k.status[sid].name)] = s.lockouts[sid];
 		}
 	}
 	d["lockouts"] = lockouts;
@@ -671,15 +489,25 @@ Dictionary FightProbe::get_side_state(int si) {
 	d["avoided"] = s.avoided;
 	d["refusals_left"] = s.refusals_left;
 	d["reflected"] = s.reflected;
-	d["state"] = s.state_idx >= 0
-			? String::utf8(s.p->states[static_cast<size_t>(s.state_idx)].id.c_str(),
-					  static_cast<int64_t>(s.p->states[static_cast<size_t>(s.state_idx)].id.size()))
-			: String();
+	d["state"] = s.state_idx >= 0 ? probe_to_utf8(s.p->states[static_cast<size_t>(s.state_idx)].id) : String();
 	d["state_since"] = s.state_since;
 	d["pill_used"] = s.pill_used;
 	d["window_on"] = s.window_on;
+	d["banked_count"] = static_cast<int>(s.banked.size());
+	d["trig_dmg"] = s.trig_dmg;
+	d["trig_count"] = s.trig_count;
+	d["last_art"] = s.last_art;
+	d["pb_ready"] = s.pb_ready;
+	d["pb_windup_until"] = s.pb_windup_until;
+	d["pb_uses_left"] = s.pb_uses_left;
 	d["pb_charges_used"] = s.pb_charges_used;
 	d["pb_blood_hp_paid"] = s.pb_blood_hp_paid;
+	PackedStringArray pb_reasons;
+	pb_reasons.resize(static_cast<int64_t>(s.pb_non_fire_reasons.size()));
+	for (size_t i = 0; i < s.pb_non_fire_reasons.size(); i++) {
+		pb_reasons[static_cast<int64_t>(i)] = probe_to_utf8(s.pb_non_fire_reasons[i]);
+	}
+	d["pb_non_fire_reasons"] = pb_reasons;
 	d["meters"] = get_meters(si);
 	d["soul_charges"] = get_soul_charges(si);
 	d["curse_charges"] = get_curse_charges(si);
@@ -688,7 +516,7 @@ Dictionary FightProbe::get_side_state(int si) {
 	Dictionary counters;
 	for (size_t ci = 0; ci < s.p->counter_defs.size(); ci++) {
 		const fc::CounterDef &cd = s.p->counter_defs[ci];
-		String cname = String::utf8(cd.id.c_str(), static_cast<int64_t>(cd.id.size()));
+		String cname = probe_to_utf8(cd.id);
 		if (cd.each_for != 0.0) {
 			auto &times = fc::at_checked(s.counter_times, ci);
 			fc::EffectRunner::prune_live_times(times, fight->t);
@@ -700,7 +528,7 @@ Dictionary FightProbe::get_side_state(int si) {
 	for (const fc::ExtraCounter &ec : s.extra_counters) {
 		auto it = extra_hash_names.find(ec.id_hash);
 		if (it != extra_hash_names.end()) {
-			counters[String::utf8(it->second.c_str(), static_cast<int64_t>(it->second.size()))] = ec.val;
+			counters[probe_to_utf8(it->second)] = ec.val;
 		}
 	}
 	d["counters"] = counters;
@@ -730,9 +558,21 @@ void FightProbe::set_side_hp(int si, double v) {
 	}
 }
 
+void FightProbe::set_side_hp_max(int si, double v) {
+	if (valid_side(si)) {
+		fight->side(si).hp_max = v;
+	}
+}
+
 void FightProbe::set_side_qi(int si, double v) {
 	if (valid_side(si)) {
 		fight->side(si).qi = v;
+	}
+}
+
+void FightProbe::set_side_down(int si, bool v) {
+	if (valid_side(si)) {
+		fight->side(si).down = v;
 	}
 }
 
@@ -749,6 +589,40 @@ void FightProbe::set_side_ready(int si, int slot, int64_t ms) {
 void FightProbe::set_side_basic_ready(int si, int64_t ms) {
 	if (valid_side(si)) {
 		fight->side(si).basic_ready = ms;
+	}
+}
+
+void FightProbe::set_side_comp_ready(int si, int idx, int64_t ms) {
+	if (!valid_side(si)) {
+		return;
+	}
+	fc::Side &s = fight->side(si);
+	if (idx >= 0 && static_cast<size_t>(idx) < s.comp_ready.size()) {
+		s.comp_ready[static_cast<size_t>(idx)] = ms;
+	}
+}
+
+void FightProbe::set_side_t_act(int si, int64_t ms) {
+	if (valid_side(si)) {
+		fight->side(si).t_act = ms;
+	}
+}
+
+void FightProbe::set_side_t_move(int si, int64_t ms) {
+	if (valid_side(si)) {
+		fight->side(si).t_move = ms;
+	}
+}
+
+void FightProbe::set_side_direct_dmg(int si, double v) {
+	if (valid_side(si)) {
+		fight->side(si).direct_dmg = v;
+	}
+}
+
+void FightProbe::set_side_last_art(int si, int slot) {
+	if (valid_side(si)) {
+		fight->side(si).last_art = slot;
 	}
 }
 
@@ -784,6 +658,27 @@ void FightProbe::set_side_protect_swap(int si, const String &el, bool swap_buff)
 	}
 }
 
+void FightProbe::clear_side_debuffs(int si) {
+	if (!valid_side(si)) {
+		return;
+	}
+	fc::Side &s = fight->side(si);
+	s.debuffs.clear();
+	fight->touch_debuffs(s);
+}
+
+void FightProbe::clear_side_statuses(int si) {
+	if (!valid_side(si)) {
+		return;
+	}
+	fc::Side &s = fight->side(si);
+	for (int i = 0; i < fc::MAXST; i++) {
+		s.sts[i] = fc::StatusState();
+		s.order[i] = -1;
+	}
+	s.n_order = 0;
+}
+
 void FightProbe::pulse(int si) {
 	if (valid_side(si)) {
 		fight->pulse(fight->side(si));
@@ -796,8 +691,8 @@ void FightProbe::act(int si) {
 	}
 }
 
-double FightProbe::hit(int att_i, int dfn_i, double c, const String &dtype, int art_idx, const String &kind,
-		bool trig) {
+double FightProbe::hit(int att_i, int dfn_i, double c, const String &dtype, int art_idx, const String &kind, bool trig,
+		const PackedStringArray &extra_tags, bool pass_shields, const String &comp_id) {
 	if (!valid_side(att_i) || !valid_side(dfn_i)) {
 		return 0.0;
 	}
@@ -819,8 +714,26 @@ double FightProbe::hit(int att_i, int dfn_i, double c, const String &dtype, int 
 		hk = fc::HK_COMPANION;
 	} else if (kind == "trigger") {
 		hk = fc::HK_TRIGGER;
+	} else if (kind == "phu_bao") {
+		hk = fc::HK_PHU_BAO;
 	}
-	return fight->hit(att, dfn, c, dt, art, hk, trig, nullptr, false);
+	std::vector<int32_t> ctags_vec;
+	if (extra_tags.size() > 0) {
+		ctags_vec.reserve(static_cast<size_t>(extra_tags.size()));
+		for (int64_t i = 0; i < extra_tags.size(); i++) {
+			std::string ts = probe_from_utf8(extra_tags[i]);
+			int32_t tid = fight->k.intern_tag(ts);
+			if (tid != fc::TAG_NONE) {
+				if (tid < 0) {
+					extra_tag_names[tid] = ts;
+				}
+				ctags_vec.push_back(tid);
+			}
+		}
+	}
+	std::string cid_str = comp_id.is_empty() ? std::string() : probe_from_utf8(comp_id);
+	return fight->hit(att, dfn, c, dt, art, hk, trig, cid_str.empty() ? nullptr : &cid_str, pass_shields,
+			ctags_vec.empty() ? nullptr : &ctags_vec);
 }
 
 double FightProbe::defend(int att_i, int dfn_i, double amt, const String &dtype, int art_idx, bool is_tick,
@@ -874,7 +787,7 @@ double FightProbe::tick(int src_i, int tgt_i, double amt, const String &dtype, c
 		last_error = String("tick: unknown dtype: ") + dtype;
 		return 0.0;
 	}
-	std::string sid_str = sid.utf8().get_data();
+	std::string sid_str = probe_from_utf8(sid);
 	return fight->tick(fight->side(src_i), fight->side(tgt_i), amt, dt, sid_str);
 }
 
@@ -925,7 +838,7 @@ void FightProbe::add_stacks(int src_i, int tgt_i, const String &el, double n, do
 	}
 	int32_t mark_id = fc::TAG_NONE;
 	if (!mark.is_empty()) {
-		std::string ms_str = mark.utf8().get_data();
+		std::string ms_str = probe_from_utf8(mark);
 		mark_id = fight->k.intern_tag(ms_str);
 		if (mark_id < 0 && mark_id != fc::TAG_NONE) {
 			extra_tag_names[mark_id] = ms_str;
@@ -946,11 +859,11 @@ bool FightProbe::apply_status(int src_i, int tgt_i, const Dictionary &spec_dict)
 	}
 	if (sp.has_tag && sp.tag < 0 && sp.tag != fc::TAG_NONE) {
 		if (spec_dict.has("tag")) {
-			extra_tag_names[sp.tag] = String(spec_dict["tag"]).utf8().get_data();
+			extra_tag_names[sp.tag] = probe_from_utf8(String(spec_dict["tag"]));
 		} else if (spec_dict.has("extra") && spec_dict["extra"].get_type() == Variant::DICTIONARY) {
 			Dictionary ex = spec_dict["extra"];
 			if (ex.has("tag")) {
-				extra_tag_names[sp.tag] = String(ex["tag"]).utf8().get_data();
+				extra_tag_names[sp.tag] = probe_from_utf8(String(ex["tag"]));
 			}
 		}
 	}
@@ -1011,6 +924,69 @@ double FightProbe::layers_m(int si, int art_idx) {
 	return fight->layers_m(s, art);
 }
 
+double FightProbe::supp(int att_i, int dfn_i, double pierce) {
+	if (!valid_side(att_i) || !valid_side(dfn_i)) {
+		return 1.0;
+	}
+	return fight->supp(fight->side(att_i), fight->side(dfn_i), pierce);
+}
+
+double FightProbe::art_speed(int si, int art_idx) {
+	if (!valid_side(si)) {
+		return 1.0;
+	}
+	fc::Side &s = fight->side(si);
+	if (art_idx < 0 || static_cast<size_t>(art_idx) >= s.p->arts.size()) {
+		last_error = "art_speed: art_idx out of range";
+		return 1.0;
+	}
+	return fight->art_speed(s, s.p->arts[static_cast<size_t>(art_idx)]);
+}
+
+void FightProbe::feed(int si, int art_idx) {
+	if (!valid_side(si)) {
+		return;
+	}
+	fc::Side &s = fight->side(si);
+	if (art_idx < 0 || static_cast<size_t>(art_idx) >= s.p->arts.size()) {
+		last_error = "feed: art_idx out of range";
+		return;
+	}
+	fight->feed(s, static_cast<size_t>(art_idx));
+}
+
+void FightProbe::stop_clock(int si, int64_t ms) {
+	if (valid_side(si)) {
+		fight->stop_clock(fight->side(si), ms);
+	}
+}
+
+double FightProbe::talisman_cleanse(int si, int art_idx) {
+	if (!valid_side(si)) {
+		return 0.0;
+	}
+	fc::Side &s = fight->side(si);
+	if (art_idx < 0 || static_cast<size_t>(art_idx) >= s.p->arts.size()) {
+		last_error = "talisman_cleanse: art_idx out of range";
+		return 0.0;
+	}
+	return fight->talisman_cleanse(s, s.p->arts[static_cast<size_t>(art_idx)]);
+}
+
+double FightProbe::fire_phu_bao_strike(int att_i, int dfn_i) {
+	if (!valid_side(att_i) || !valid_side(dfn_i)) {
+		return 0.0;
+	}
+	return fight->fire_phu_bao_strike(fight->side(att_i), fight->side(dfn_i));
+}
+
+void FightProbe::try_start_pb(int si, int foe_i) {
+	if (!valid_side(si) || !valid_side(foe_i)) {
+		return;
+	}
+	fight->try_start_pb(fight->side(si), fight->side(foe_i));
+}
+
 double FightProbe::bsum(int si, const String &key) {
 	if (!valid_side(si)) {
 		return 0.0;
@@ -1049,9 +1025,9 @@ double FightProbe::m(int si, const String &key, const Dictionary &ctx) {
 	if (!valid_side(si)) {
 		return 0.0;
 	}
-	std::string ks = key.utf8().get_data();
+	std::string ks = probe_from_utf8(key);
 	fc::ModKeyId mk = fc::MK_L1;
-	if (!probe_parse_mod_key(ks, mk)) {
+	if (!fc::pack::parse_mod_key(ks, mk)) {
 		last_error = String("m: unknown mod key: ") + key;
 		return 0.0;
 	}
@@ -1059,7 +1035,7 @@ double FightProbe::m(int si, const String &key, const Dictionary &ctx) {
 		return fight->m(fight->side(si), mk, nullptr);
 	}
 	fc::Context c;
-	probe_unpack_context(fight->k, ctx, c, extra_tag_names);
+	fc_bridge::unpack_context(fight->k, ctx, c, &extra_tag_names);
 	return fight->m(fight->side(si), mk, &c);
 }
 
@@ -1067,7 +1043,7 @@ double FightProbe::reading(int si, const String &key) {
 	if (!valid_side(si)) {
 		return 0.0;
 	}
-	std::string ks = key.utf8().get_data();
+	std::string ks = probe_from_utf8(key);
 	fc::ReadKeyId rk = fc::RK_COMPOSED;
 	if (!probe_parse_reading_key(ks, rk)) {
 		last_error = String("reading: unknown reading key: ") + key;
@@ -1088,7 +1064,7 @@ double FightProbe::charge_hours(int si, const String &cid, bool this_hour) {
 	if (!valid_side(si)) {
 		return 0.0;
 	}
-	std::string cs = cid.utf8().get_data();
+	std::string cs = probe_from_utf8(cid);
 	uint64_t h = fc::fnv1a_64(cs);
 	return fight->charge_hours(fight->side(si), -1, h, this_hour);
 }
@@ -1098,7 +1074,7 @@ void FightProbe::upkeep(int si, const String &cid) {
 		return;
 	}
 	fc::Side &s = fight->side(si);
-	std::string cs = cid.utf8().get_data();
+	std::string cs = probe_from_utf8(cid);
 	int ci = find_counter_idx(s, fc::fnv1a_64(cs));
 	if (ci < 0) {
 		last_error = String("upkeep: unknown counter: ") + cid;
@@ -1124,15 +1100,15 @@ void FightProbe::fire_event(int si, const String &ev_name, const Dictionary &ev)
 	if (!valid_side(si)) {
 		return;
 	}
-	std::string es = ev_name.utf8().get_data();
+	std::string es = probe_from_utf8(ev_name);
 	fc::EventId ev_id = fc::EV_ALWAYS;
-	if (!probe_parse_event_id(es, ev_id)) {
+	if (!fc::pack::parse_event_id(es, ev_id)) {
 		last_error = String("fire_event: unknown event: ") + ev_name;
 		return;
 	}
 	fc::Context ctx;
 	if (!ev.is_empty()) {
-		probe_unpack_context(fight->k, ev, ctx, extra_tag_names);
+		fc_bridge::unpack_context(fight->k, ev, ctx, &extra_tag_names);
 	}
 	fight->fire_event(fight->side(si), ev_id, ctx);
 }
@@ -1141,17 +1117,121 @@ void FightProbe::spend_banked(int si, const String &ev_name, const Dictionary &e
 	if (!valid_side(si)) {
 		return;
 	}
-	std::string es = ev_name.utf8().get_data();
+	std::string es = probe_from_utf8(ev_name);
 	fc::EventId ev_id = fc::EV_ALWAYS;
-	if (!probe_parse_event_id(es, ev_id)) {
+	if (!fc::pack::parse_event_id(es, ev_id)) {
 		last_error = String("spend_banked: unknown event: ") + ev_name;
 		return;
 	}
 	fc::Context ctx;
 	if (!ev.is_empty()) {
-		probe_unpack_context(fight->k, ev, ctx, extra_tag_names);
+		fc_bridge::unpack_context(fight->k, ev, ctx, &extra_tag_names);
 	}
 	fc::EffectRunner::spend_banked(*fight, fight->side(si), ev_id, ctx);
+}
+
+void FightProbe::run_actions(int si, const Array &packed_actions, const Dictionary &ev) {
+	if (!valid_side(si)) {
+		return;
+	}
+	fc::Side &s = fight->side(si);
+	const fc::Profile &p = *s.p;
+	auto counter_index = build_counter_index(p);
+	auto state_index = build_state_index(p);
+	auto meter_index = build_meter_index(p);
+
+	std::vector<fc::ActionDef> actions;
+	actions.reserve(static_cast<size_t>(packed_actions.size()));
+	for (int i = 0; i < packed_actions.size(); i++) {
+		if (packed_actions[i].get_type() != Variant::DICTIONARY) {
+			last_error = "run_actions: action entry must be a Dictionary";
+			return;
+		}
+		fc::ActionDef act;
+		String aerr;
+		if (!fc_bridge::unpack_action(fight->k, counter_index, state_index, meter_index, packed_actions[i], act,
+					aerr)) {
+			last_error = String("run_actions: ") + aerr;
+			return;
+		}
+		actions.push_back(std::move(act));
+	}
+	fc::EffectDef tmp_eff;
+	tmp_eff.id = "t";
+	tmp_eff.id_hash = fc::fnv1a_64(tmp_eff.id);
+	tmp_eff.on = fc::EV_ALWAYS;
+	fc::Context ev_ctx;
+	if (!ev.is_empty()) {
+		fc_bridge::unpack_context(fight->k, ev, ev_ctx, &extra_tag_names);
+	}
+	fc::EffectRunner::run(*fight, s, tmp_eff, actions, 1.0, ev_ctx, false);
+}
+
+double FightProbe::eval_read(int si, const Dictionary &packed_read, const Dictionary &ev) {
+	if (!valid_side(si)) {
+		return 0.0;
+	}
+	fc::Side &s = fight->side(si);
+	auto counter_index = build_counter_index(*s.p);
+	fc::ReadDef rdef;
+	String rerr;
+	if (!fc_bridge::unpack_read(fight->k, counter_index, packed_read, rdef, rerr)) {
+		last_error = String("eval_read: ") + rerr;
+		return 0.0;
+	}
+	if (ev.is_empty()) {
+		return fc::EffectRunner::read(*fight, s, rdef, nullptr);
+	}
+	fc::Context ev_ctx;
+	fc_bridge::unpack_context(fight->k, ev, ev_ctx, &extra_tag_names);
+	return fc::EffectRunner::read(*fight, s, rdef, &ev_ctx);
+}
+
+bool FightProbe::holds(int si, const Array &packed_conds, const Dictionary &ev) {
+	if (!valid_side(si)) {
+		return false;
+	}
+	fc::Side &s = fight->side(si);
+	auto counter_index = build_counter_index(*s.p);
+	std::vector<fc::CondDef> conds;
+	conds.reserve(static_cast<size_t>(packed_conds.size()));
+	for (int i = 0; i < packed_conds.size(); i++) {
+		if (packed_conds[i].get_type() != Variant::DICTIONARY) {
+			last_error = "holds: cond entry must be a Dictionary";
+			return false;
+		}
+		fc::CondDef cd;
+		String cerr;
+		if (!fc_bridge::unpack_cond(fight->k, counter_index, packed_conds[i], cd, cerr)) {
+			last_error = String("holds: ") + cerr;
+			return false;
+		}
+		conds.push_back(std::move(cd));
+	}
+	if (ev.is_empty()) {
+		return fc::EffectRunner::holds(*fight, s, conds, nullptr);
+	}
+	fc::Context ev_ctx;
+	fc_bridge::unpack_context(fight->k, ev, ev_ctx, &extra_tag_names);
+	return fc::EffectRunner::holds(*fight, s, conds, &ev_ctx);
+}
+
+bool FightProbe::matches(const Dictionary &filt, const Dictionary &ctx) {
+	if (!fight) {
+		return false;
+	}
+	fc::FilterDef fdef;
+	String ferr;
+	if (!fc_bridge::unpack_filter(fight->k, filt, fdef, ferr)) {
+		last_error = String("matches: ") + ferr;
+		return false;
+	}
+	if (ctx.is_empty()) {
+		return fc::EffectRunner::matches(fight->k, fdef, nullptr);
+	}
+	fc::Context c;
+	fc_bridge::unpack_context(fight->k, ctx, c, &extra_tag_names);
+	return fc::EffectRunner::matches(fight->k, fdef, &c);
 }
 
 double FightProbe::get_counter(int si, const String &cid) {
@@ -1159,7 +1239,7 @@ double FightProbe::get_counter(int si, const String &cid) {
 		return 0.0;
 	}
 	fc::Side &s = fight->side(si);
-	std::string cs = cid.utf8().get_data();
+	std::string cs = probe_from_utf8(cid);
 	uint64_t h = fc::fnv1a_64(cs);
 	int ci = find_counter_idx(s, h);
 	if (ci >= 0) {
@@ -1184,7 +1264,7 @@ void FightProbe::set_counter(int si, const String &cid, double val) {
 		return;
 	}
 	fc::Side &s = fight->side(si);
-	std::string cs = cid.utf8().get_data();
+	std::string cs = probe_from_utf8(cid);
 	uint64_t h = fc::fnv1a_64(cs);
 	int ci = find_counter_idx(s, h);
 	if (ci >= 0) {
@@ -1207,7 +1287,7 @@ PackedInt64Array FightProbe::get_counter_times(int si, const String &cid) {
 		return out;
 	}
 	fc::Side &s = fight->side(si);
-	std::string cs = cid.utf8().get_data();
+	std::string cs = probe_from_utf8(cid);
 	int ci = find_counter_idx(s, fc::fnv1a_64(cs));
 	if (ci < 0 || static_cast<size_t>(ci) >= s.counter_times.size()) {
 		return out;
@@ -1225,7 +1305,7 @@ void FightProbe::set_counter_times(int si, const String &cid, const PackedInt64A
 		return;
 	}
 	fc::Side &s = fight->side(si);
-	std::string cs = cid.utf8().get_data();
+	std::string cs = probe_from_utf8(cid);
 	int ci = find_counter_idx(s, fc::fnv1a_64(cs));
 	if (ci < 0 || static_cast<size_t>(ci) >= s.counter_times.size()) {
 		last_error = String("set_counter_times: unknown counter: ") + cid;
@@ -1272,7 +1352,7 @@ void FightProbe::set_fire_log(int si, const Array &entries) {
 		if (tv.get_type() == Variant::ARRAY) {
 			Array ta = tv;
 			for (int j = 0; j < ta.size() && fl.n_tags < fc::MAX_CTX_TAGS; j++) {
-				std::string ts = String(ta[j]).utf8().get_data();
+				std::string ts = probe_from_utf8(String(ta[j]));
 				int32_t tid = fight->k.intern_tag(ts);
 				if (tid != fc::TAG_NONE) {
 					if (tid < 0) {
@@ -1284,7 +1364,7 @@ void FightProbe::set_fire_log(int si, const Array &entries) {
 		} else if (tv.get_type() == Variant::PACKED_STRING_ARRAY) {
 			PackedStringArray ta = tv;
 			for (int j = 0; j < ta.size() && fl.n_tags < fc::MAX_CTX_TAGS; j++) {
-				std::string ts = ta[j].utf8().get_data();
+				std::string ts = probe_from_utf8(ta[j]);
 				int32_t tid = fight->k.intern_tag(ts);
 				if (tid != fc::TAG_NONE) {
 					if (tid < 0) {
@@ -1303,14 +1383,14 @@ void FightProbe::set_fire_log(int si, const Array &entries) {
 			Dictionary ed = entries[i];
 			fl.t = ed.has("t") ? static_cast<int64_t>(ed["t"]) : 0;
 			if (ed.has("art_id") && ed["art_id"].get_type() != Variant::NIL) {
-				std::string aid = String(ed["art_id"]).utf8().get_data();
+				std::string aid = probe_from_utf8(String(ed["art_id"]));
 				fl.art_id_hash = fc::fnv1a_64(aid);
 				if (!aid.empty()) {
 					extra_hash_names[fl.art_id_hash] = aid;
 				}
 			}
 			if (ed.has("group") && ed["group"].get_type() != Variant::NIL) {
-				std::string grp = String(ed["group"]).utf8().get_data();
+				std::string grp = probe_from_utf8(String(ed["group"]));
 				fl.group_hash = fc::fnv1a_64(grp);
 				if (!grp.empty()) {
 					extra_hash_names[fl.group_hash] = grp;
@@ -1325,7 +1405,7 @@ void FightProbe::set_fire_log(int si, const Array &entries) {
 			Array ea = entries[i];
 			if (ea.size() >= 2) {
 				fl.t = static_cast<int64_t>(ea[0]);
-				std::string aid = String(ea[1]).utf8().get_data();
+				std::string aid = probe_from_utf8(String(ea[1]));
 				fl.art_id_hash = fc::fnv1a_64(aid);
 				if (!aid.empty()) {
 					extra_hash_names[fl.art_id_hash] = aid;
@@ -1334,7 +1414,7 @@ void FightProbe::set_fire_log(int si, const Array &entries) {
 					add_tags(ea[2], fl);
 				}
 				if (ea.size() >= 4 && ea[3].get_type() != Variant::NIL) {
-					std::string grp = String(ea[3]).utf8().get_data();
+					std::string grp = probe_from_utf8(String(ea[3]));
 					fl.group_hash = fc::fnv1a_64(grp);
 					if (!grp.empty()) {
 						extra_hash_names[fl.group_hash] = grp;
@@ -1354,7 +1434,7 @@ Dictionary FightProbe::get_meters(int si) {
 	const fc::Side &s = fight->side(si);
 	for (size_t i = 0; i < s.p->meters.size() && i < s.meters.size(); i++) {
 		const std::string &mid = s.p->meters[i].id;
-		out[String::utf8(mid.c_str(), static_cast<int64_t>(mid.size()))] = static_cast<int64_t>(s.meters[i]);
+		out[probe_to_utf8(mid)] = static_cast<int64_t>(s.meters[i]);
 	}
 	return out;
 }
@@ -1405,7 +1485,7 @@ Array FightProbe::get_summons(int si) {
 		d["id"] = static_cast<int64_t>(sm.id);
 		d["c"] = sm.c;
 		d["dtype"] = (sm.dtype >= 0 && static_cast<size_t>(sm.dtype) < k.dt_names.size())
-				? String(k.dt_names[static_cast<size_t>(sm.dtype)].c_str())
+				? probe_to_utf8(k.dt_names[static_cast<size_t>(sm.dtype)])
 				: String();
 		d["cd_ms"] = sm.cd_ms;
 		d["next_ms"] = sm.next_ms;

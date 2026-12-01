@@ -1,11 +1,13 @@
 extends DaoTestSuite
-## Mechanism tests of the GDScript fight engine, slice 1 (ADR-0001: the sim's mechanism tests become GdUnit tests with
-## the same names and numbers). Ported from tools/design/combat_sim/test_engine.py: slice 1 t_split (R23), t_charges,
-## t_hp_cost, t_ward_bill (AC-CD-84); slice 2 t_pieces (AC-CD-82), t_bypass (AC-CD-80), t_extra_wards (CD&H rules
-## 5-8), t_convert. The others land with their slices. Fighters are built like the sim's dummy():
-## the sim's Build defaults (tests/parity/sim_defaults.json, written by parity_export.py), no crit, no arts.
+## Mechanism tests of the fight engine via FightProbeAdapter, slice 1 (ADR-0001 / ADR-0015: the sim's mechanism tests
+## become GdUnit tests with the same names and numbers). Ported from tools/design/combat_sim/test_engine.py: slice 1
+## t_split (R23), t_charges, t_hp_cost, t_ward_bill (AC-CD-84); slice 2 t_pieces (AC-CD-82), t_bypass (AC-CD-80),
+## t_extra_wards (CD&H rules 5-8), t_convert. The others land with their slices. Fighters are built like the sim's
+## dummy(): the sim's Build defaults (tests/parity/sim_defaults.json, written by parity_export.py), no crit, no arts.
 
 const DEFAULTS_PATH := "res://tests/parity/sim_defaults.json"
+const SIDE_A := FightProbeAdapter.SIDE_A
+const SIDE_B := FightProbeAdapter.SIDE_B
 
 
 static func _defaults() -> Dictionary:
@@ -29,23 +31,26 @@ static func _dummy(fields: Dictionary = {}, arts: Array = []) -> Dictionary:
 	return build
 
 
-static func _fight(a: Dictionary, b: Dictionary, log_on: bool = false) -> Fight:
+static func _probe(a: Dictionary, b: Dictionary, log_on: bool = false, fight_seed: int = 3,
+		order: int = Fight.Order.FIXED) -> FightProbeAdapter:
 	var k := CombatConstants.load_file()
 	var loader := FighterProfileLoader.new(k)
 	var pa: FighterProfile = loader.from_sim_build(a, "a")
 	var pb: FighterProfile = loader.from_sim_build(b, "b")
 	assert(loader.errors.is_empty(), "; ".join(loader.errors))
-	return Fight.new(pa, pb, k, 3, Fight.Order.FIXED, log_on)
+	var p: FightProbeAdapter = FightProbeAdapter.create(pa, pb, k, fight_seed, order, {}, log_on)
+	assert(p != null, "FightProbeAdapter.create returned null (debug fight_core DLL missing?)")
+	return p
 
 
 func test_split_art_lands_three_sub_hits() -> void:
 	# test_engine.py t_split (R23): an art with split [0.4, 0.4, 0.4] lands three sub-hits.
-	var f := _fight(_dummy({}, [{"name": "rain", "c": 1.2, "cost": 0.05, "cd": 2.0, "split": [0.4, 0.4, 0.4]}]),
+	var p := _probe(_dummy({}, [{"name": "rain", "c": 1.2, "cost": 0.05, "cd": 2.0, "split": [0.4, 0.4, 0.4]}]),
 			_dummy(), true)
-	f.t = f.a.ready[0]
-	f.act(f.a)
+	p.set_t(p.get_art_ready(SIDE_A, 0))
+	p.act(SIDE_A)
 	var art_hits := 0
-	for row in f.log_rows():
+	for row in p.log_rows():
 		if row.kind == FightLogRow.Kind.HIT and row.side == "A" and row.art_id == &"rain":
 			art_hits += 1
 	assert_eq(art_hits, 3, "R23 split hit: 3 sub-hits")
@@ -53,42 +58,41 @@ func test_split_art_lands_three_sub_hits() -> void:
 
 func test_charges_refire_after_cooldown_min_then_wait_the_full_cooldown() -> void:
 	# test_engine.py t_charges: two charges; the second firing comes after cooldown_min (500 ms), then the full 4 s.
-	var f := _fight(_dummy({}, [{"name": "twin", "c": 1.0, "cost": 0.02, "cd": 4.0, "charges": 2}]), _dummy())
-	f.t = f.a.ready[0]
-	f.act(f.a)
-	var second: int = f.a.ready[0] - f.t
-	f.t = f.a.ready[0]
-	f.act(f.a)
+	var p := _probe(_dummy({}, [{"name": "twin", "c": 1.0, "cost": 0.02, "cd": 4.0, "charges": 2}]), _dummy())
+	p.set_t(p.get_art_ready(SIDE_A, 0))
+	p.act(SIDE_A)
+	var second: int = p.get_art_ready(SIDE_A, 0) - p.get_t()
+	p.set_t(p.get_art_ready(SIDE_A, 0))
+	p.act(SIDE_A)
 	assert_eq(second, 500, "second firing after cooldown_min")
-	assert_eq(f.a.ready[0] - f.t, 4000, "then the full cooldown")
-	assert_eq(f.a.fired[0], 2, "fired twice")
+	assert_eq(p.get_art_ready(SIDE_A, 0) - p.get_t(), 4000, "then the full cooldown")
+	assert_eq(p.get_art_fired(SIDE_A, 0), 2, "fired twice")
 
 
 func test_art_paid_in_health_costs_its_share_of_health_max() -> void:
 	# test_engine.py t_hp_cost: hp_cost 0.1 takes 10 % of health_max on firing.
-	var f := _fight(_dummy({}, [{"name": "blood", "c": 1.0, "cost": 0.04, "cd": 3.0, "hp_cost": 0.1}]), _dummy())
-	f.t = f.a.ready[0]
-	var hp0: float = f.a.hp
-	f.act(f.a)
-	assert_near(hp0 - f.a.hp, 0.1 * f.a.hp_max, 1e-6, "art paid in health: 10 % of health_max")
+	var p := _probe(_dummy({}, [{"name": "blood", "c": 1.0, "cost": 0.04, "cd": 3.0, "hp_cost": 0.1}]), _dummy())
+	p.set_t(p.get_art_ready(SIDE_A, 0))
+	var hp0: float = p.get_hp(SIDE_A)
+	p.act(SIDE_A)
+	assert_near(hp0 - p.get_hp(SIDE_A), 0.1 * p.get_hp_max(SIDE_A), 1e-6, "art paid in health: 10 % of health_max")
 
 
 func test_ward_bill_pct_30_raises_the_bill_by_a_third() -> void:
 	# test_engine.py t_ward_bill (AC-CD-84): the attacker's ward_bill_pct 30 makes the defender's bill x1.3.
-	var k := CombatConstants.load_file()
-	var f1 := _fight(_dummy({"ward_bill_pct": 30}), _dummy())
-	var q0: float = f1.b.qi
-	DefencePath.defend(f1, f1.a, f1.b, 100.0, &"phys", null, {}, false)
-	var bill: float = q0 - f1.b.qi
-	var f2 := _fight(_dummy(), _dummy())
-	var q1: float = f2.b.qi
-	DefencePath.defend(f2, f2.a, f2.b, 100.0, &"phys", null, {}, false)
-	assert_near(bill / (q1 - f2.b.qi), 1.3, 1e-6, "AC-CD-84 ward_bill_pct 30 -> bill x1.3")
+	var p1 := _probe(_dummy({"ward_bill_pct": 30}), _dummy())
+	var q0: float = p1.get_qi(SIDE_B)
+	p1.defend(SIDE_A, SIDE_B, 100.0, "phys")
+	var bill: float = q0 - p1.get_qi(SIDE_B)
+	var p2 := _probe(_dummy(), _dummy())
+	var q1: float = p2.get_qi(SIDE_B)
+	p2.defend(SIDE_A, SIDE_B, 100.0, "phys")
+	assert_near(bill / (q1 - p2.get_qi(SIDE_B)), 1.3, 1e-6, "AC-CD-84 ward_bill_pct 30 -> bill x1.3")
 
 
 func test_log_off_builds_no_rows() -> void:
 	# ADR-0001: a FightLogRow is built only when the log is on.
-	var r: FightResult = _fight(_dummy({}, [{"name": "jab", "c": 1.0}]), _dummy()).run()
+	var r: FightResult = _probe(_dummy({}, [{"name": "jab", "c": 1.0}]), _dummy()).run()
 	assert_eq(r.log_rows.size(), 0, "no rows with the log off")
 
 
@@ -128,93 +132,95 @@ func test_shield_piece_soaks_one_piece_and_the_rest_moves_on() -> void:
 	# test_engine.py t_pieces (AC-CD-82): a 300 bar in 3 pieces meets a 250 hit; one piece soaks 100, 150 moves on.
 	var k := CombatConstants.load_file()
 	var size: float = 300.0 / (26.0 * k.u[0] * 1.053)
-	var f := _fight(_dummy(), _dummy({"ward_pts": 0.0, "block": 0.0,
+	var p := _probe(_dummy(), _dummy({"ward_pts": 0.0, "block": 0.0,
 			"shields": [{"size": size, "body": false, "standing": true, "stops": {}, "pieces": 3, "floor": 0.0}]}))
-	f.b.wshields[0].left = 300.0
-	var hp0: float = f.b.hp
-	DefencePath.defend(f, f.a, f.b, 250.0, &"phys", null, {}, false)
-	assert_near(hp0 - f.b.hp, 150.0, 1e-6, "AC-CD-82 one piece soaks 100, 150 moves on")
+	p.set_shield_left(SIDE_B, 0, 300.0)
+	var hp0: float = p.get_hp(SIDE_B)
+	p.defend(SIDE_A, SIDE_B, 250.0, "phys")
+	assert_near(hp0 - p.get_hp(SIDE_B), 150.0, 1e-6, "AC-CD-82 one piece soaks 100, 150 moves on")
 
 
 func test_bypass_is_capped_at_half() -> void:
 	# test_engine.py t_bypass (AC-CD-80): bypass 0.6 is capped at 0.5, so half of a 100 hit passes a large shield.
-	var k := CombatConstants.load_file()
-	var f := _fight(_dummy({}, [{"name": "b", "bypass": 0.6}]), _dummy({"ward_pts": 0.0, "block": 0.0,
+	var p := _probe(_dummy({}, [{"name": "b", "bypass": 0.6}]), _dummy({"ward_pts": 0.0, "block": 0.0,
 			"shields": [{"size": 1.0, "body": false, "standing": true, "stops": {}, "pieces": 1, "floor": 0.0}]}))
-	var hp0: float = f.b.hp
-	DefencePath.defend(f, f.a, f.b, 100.0, &"phys", f.a.p.arts[0], {}, false)
-	assert_near(hp0 - f.b.hp, 50.0, 1e-6, "AC-CD-80 bypass capped at 50 %")
+	var hp0: float = p.get_hp(SIDE_B)
+	p.defend(SIDE_A, SIDE_B, 100.0, "phys", 0)
+	assert_near(hp0 - p.get_hp(SIDE_B), 50.0, 1e-6, "AC-CD-80 bypass capped at 50 %")
 
 
 func test_converted_part_meets_its_own_resistance() -> void:
 	# test_engine.py t_convert: 40 % of a Physical hit becomes Fire and meets Fire resistance 100 (halved).
-	var f := _fight(_dummy({}, [{"name": "spark", "c": 2.0, "convert": {"to": "fire", "share": 0.4}}]),
-			_dummy({"ward_pts": 0.0, "block": 0.0, "resist": {"fire": 100.0}}))
-	var hp0: float = f.b.hp
-	f.hit(f.a, f.b, 2.0, &"phys", f.a.p.arts[0], Fight.KIND_ART)
-	var d: float = CombatConstants.load_file().u[0] * 2.0 * f.a.p.m
-	assert_near(hp0 - f.b.hp, d * 0.6 + d * 0.4 / 2.0, 1e-6, "60 % Physical full, 40 % Fire at /2")
+	var a_build := _dummy({}, [{"name": "spark", "c": 2.0, "convert": {"to": "fire", "share": 0.4}}])
+	var p := _probe(a_build, _dummy({"ward_pts": 0.0, "block": 0.0, "resist": {"fire": 100.0}}))
+	var hp0: float = p.get_hp(SIDE_B)
+	p.hit(SIDE_A, SIDE_B, 2.0, "phys", 0, "art")
+	var d: float = CombatConstants.load_file().u[0] * 2.0 * float(a_build["M"])
+	assert_near(hp0 - p.get_hp(SIDE_B), d * 0.6 + d * 0.4 / 2.0, 1e-6, "60 % Physical full, 40 % Fire at /2")
 
 
 func test_per_hit_ward_pays_once_per_hit_and_meets_only_its_types() -> void:
 	# test_engine.py t_extra_wards, per-hit part (CD&H rule 6).
-	var f := _fight(_dummy(), _dummy({"ward_pts": 0.0,
+	var p := _probe(_dummy(), _dummy({"ward_pts": 0.0,
 			"wards": [{"id": "veil", "model": "per_hit", "payload": {"fire": 200.0}, "cost": 0.02}]}))
-	var q0: float = f.b.qi
-	var met: Array = DefencePath.extra_wards(f.b, &"fire", 1)
-	assert_true(met[0].size() == 1 and absf(q0 - f.b.qi - 0.02 * f.b.qi_max()) < 1e-9, "meets a Fire hit and pays its fee")
-	var q1: float = f.b.qi
-	assert_true(DefencePath.extra_wards(f.b, &"fire", 1)[0].size() == 1 and f.b.qi == q1,
+	var q0: float = p.get_qi(SIDE_B)
+	var met: Dictionary = p.extra_wards(SIDE_B, "fire", 1)
+	assert_true(int(met["count"]) == 1 and absf(q0 - p.get_qi(SIDE_B) - 0.02 * p.get_qi_max(SIDE_B)) < 1e-9,
+			"meets a Fire hit and pays its fee")
+	var q1: float = p.get_qi(SIDE_B)
+	assert_true(int(p.extra_wards(SIDE_B, "fire", 1)["count"]) == 1 and p.get_qi(SIDE_B) == q1,
 			"a second part of the same hit pays no second fee")
-	assert_eq(DefencePath.extra_wards(f.b, &"phys", 1)[0].size(), 0, "meets no Physical part")
-	var q2: float = f.b.qi
-	assert_true(DefencePath.extra_wards(f.b, &"fire", 2)[0].size() == 1 and absf(q2 - f.b.qi - 0.02 * f.b.qi_max()) < 1e-9,
+	assert_eq(int(p.extra_wards(SIDE_B, "phys", 1)["count"]), 0, "meets no Physical part")
+	var q2: float = p.get_qi(SIDE_B)
+	assert_true(int(p.extra_wards(SIDE_B, "fire", 2)["count"]) == 1
+			and absf(q2 - p.get_qi(SIDE_B) - 0.02 * p.get_qi_max(SIDE_B)) < 1e-9,
 			"the next hit or tick pays one fee and is met")
 
 
 func test_cast_ward_is_up_for_its_window_then_down() -> void:
 	# test_engine.py t_extra_wards, cast part (CD&H rule 7).
-	var f := _fight(_dummy(), _dummy({"wards": [{"id": "shell", "model": "cast", "payload": {"phys": 70.0}, "cost": 0.03,
+	var p := _probe(_dummy(), _dummy({"wards": [{"id": "shell", "model": "cast", "payload": {"phys": 70.0}, "cost": 0.03,
 			"cooldown": 5.0, "up": 2.0}]}))
-	assert_eq(DefencePath.extra_wards(f.b, &"phys", 1)[0].size(), 0, "down before it is cast")
-	f.cast_wards(f.b)
-	var up: int = DefencePath.extra_wards(f.b, &"phys", 2)[0].size()
-	f.t += 2500
-	f.cast_wards(f.b)
+	assert_eq(int(p.extra_wards(SIDE_B, "phys", 1)["count"]), 0, "down before it is cast")
+	p.cast_wards(SIDE_B)
+	var up: int = int(p.extra_wards(SIDE_B, "phys", 2)["count"])
+	p.set_t(p.get_t() + 2500)
+	p.cast_wards(SIDE_B)
 	assert_eq(up, 1, "up for its window")
-	assert_eq(DefencePath.extra_wards(f.b, &"phys", 3)[0].size(), 0, "then down until its cooldown")
+	assert_eq(int(p.extra_wards(SIDE_B, "phys", 3)["count"]), 0, "then down until its cooldown")
 
 
 func test_cast_shield_bar_lasts_its_window() -> void:
 	# test_engine.py t_extra_wards, cast shield part.
-	var f := _fight(_dummy(), _dummy({"wards": [{"id": "gold", "model": "cast", "payload": {}, "shield": 0.1,
+	var p := _probe(_dummy(), _dummy({"wards": [{"id": "gold", "model": "cast", "payload": {}, "shield": 0.1,
 			"cost": 0.02, "cooldown": 4.0, "up": 3.0}]}))
-	var n0: int = f.b.wshields.size()
-	f.cast_wards(f.b)
-	assert_true(f.b.wshields.size() == n0 + 1 and absf(f.b.wshields[-1].left - 0.1 * f.b.qi_base) < 1e-9,
+	var n0: int = p.get_shield_count(SIDE_B)
+	p.cast_wards(SIDE_B)
+	var n1: int = p.get_shield_count(SIDE_B)
+	assert_true(n1 == n0 + 1 and absf(p.get_shield_left(SIDE_B, n1 - 1) - 0.1 * p.get_qi_base(SIDE_B)) < 1e-9,
 			"casting adds a bar of 0.1 x qi_base")
-	f.t += 3500
-	f.cast_wards(f.b)
-	assert_eq(f.b.wshields.size(), n0, "the bar is gone when the window ends")
+	p.set_t(p.get_t() + 3500)
+	p.cast_wards(SIDE_B)
+	assert_eq(p.get_shield_count(SIDE_B), n0, "the bar is gone when the window ends")
 
 
 func test_reserved_ward_holds_with_no_linh_luc() -> void:
 	# test_engine.py t_extra_wards, reserved part (CD&H rule 8).
-	var f := _fight(_dummy(), _dummy({"wards": [{"id": "lake", "model": "reserved", "payload": {"all": 50.0}}]}))
-	f.b.qi = 0.0
-	assert_eq(DefencePath.extra_wards(f.b, &"phys", 1)[0].size(), 1, "up even with no linh lực left")
+	var p := _probe(_dummy(), _dummy({"wards": [{"id": "lake", "model": "reserved", "payload": {"all": 50.0}}]}))
+	p.set_qi(SIDE_B, 0.0)
+	assert_eq(int(p.extra_wards(SIDE_B, "phys", 1)["count"]), 1, "up even with no linh lực left")
 
 
 func test_evade_and_crit_chances_stop_at_their_caps() -> void:
 	# Combat Formulas I: evade within 0 and evade_cap (0.4), crit within crit_cap (1.0); accuracy lowers evade.
 	var k := CombatConstants.load_file()
-	var f := _fight(_dummy({"crit": 1.5, "acc": 0.1}), _dummy({"evade": 0.9}))
-	assert_near(f.evade_chance(f.a, f.b), k.evade_cap, 1e-12, "evade 0.9 - acc 0.1 caps at evade_cap")
-	assert_near(f.crit_chance(f.a, f.b), k.crit_cap, 1e-12, "crit 1.5 caps at crit_cap")
-	var g := _fight(_dummy({"acc": 0.5}), _dummy({"evade": 0.2}))
-	assert_near(g.evade_chance(g.a, g.b), 0.0, 1e-12, "accuracy above evade floors at 0")
-	var w := _fight(_dummy(), _dummy({"evade": 0.1, "wards": [{"id": "fog", "model": "reserved", "payload": {}, "evade": 8.0}]}))
-	assert_near(w.evade_chance(w.a, w.b), 0.18, 1e-12, "a reserved evade ward adds its points")
+	var p := _probe(_dummy({"crit": 1.5, "acc": 0.1}), _dummy({"evade": 0.9}))
+	assert_near(p.evade_chance(SIDE_A, SIDE_B), k.evade_cap, 1e-12, "evade 0.9 - acc 0.1 caps at evade_cap")
+	assert_near(p.crit_chance(SIDE_A, SIDE_B), k.crit_cap, 1e-12, "crit 1.5 caps at crit_cap")
+	var g := _probe(_dummy({"acc": 0.5}), _dummy({"evade": 0.2}))
+	assert_near(g.evade_chance(SIDE_A, SIDE_B), 0.0, 1e-12, "accuracy above evade floors at 0")
+	var w := _probe(_dummy(), _dummy({"evade": 0.1, "wards": [{"id": "fog", "model": "reserved", "payload": {}, "evade": 8.0}]}))
+	assert_near(w.evade_chance(SIDE_A, SIDE_B), 0.18, 1e-12, "a reserved evade ward adds its points")
 
 
 # --- slice 3: element stacks, statuses, curses, soul ----------------------------------------------------------------
@@ -232,70 +238,70 @@ static func _spec(fields: Dictionary) -> StatusSpec:
 
 func test_slowed_time_five_stacks_slow_by_thirty_percent() -> void:
 	# test_engine.py t_slowed_time (AC-EF-72): six applications cap at 5 stacks, x1.30.
-	var f := _fight(_dummy(), _dummy())
+	var p := _probe(_dummy(), _dummy())
 	for i in 6:
-		f.apply_status(f.a, f.b, _spec({"id": "slowed_time"}))
-	assert_near(f.slow(f.b), 1.30, 1e-9, "Slowed Time 5 stacks -> x1.30")
-	assert_eq(f.b.st("slowed_time"), 5, "capped at 5 stacks")
+		p.apply_status_spec(SIDE_A, SIDE_B, _spec({"id": "slowed_time"}))
+	assert_near(p.slow(SIDE_B), 1.30, 1e-9, "Slowed Time 5 stacks -> x1.30")
+	assert_eq(int(p.get_status_stacks(SIDE_B, "slowed_time")), 5, "capped at 5 stacks")
 
 
 func test_curse_durations_clamp_to_one_to_five_pulses() -> void:
 	# test_engine.py t_curse_clamp (AC-EF-77).
-	var f := _fight(_dummy(), _dummy())
-	f.apply_status(f.a, f.b, _spec({"id": "sundered", "dur": 6}))
-	assert_eq(f.b.statuses["sundered"].until, 5000, "a 6-pulse curse lasts 5")
-	f.apply_status(f.a, f.b, _spec({"id": "exposed", "dur": 0.4}))
-	assert_eq(f.b.statuses["exposed"].until, 1000, "a 0.4-pulse curse lasts 1")
+	var p := _probe(_dummy(), _dummy())
+	p.apply_status_spec(SIDE_A, SIDE_B, _spec({"id": "sundered", "dur": 6}))
+	assert_eq(p.get_status_until(SIDE_B, "sundered"), 5000, "a 6-pulse curse lasts 5")
+	p.apply_status_spec(SIDE_A, SIDE_B, _spec({"id": "exposed", "dur": 0.4}))
+	assert_eq(p.get_status_until(SIDE_B, "exposed"), 1000, "a 0.4-pulse curse lasts 1")
 
 
 func test_a_fourth_curse_finds_no_slot() -> void:
 	# test_engine.py t_curse_slots: 3 curse slots.
-	var f := _fight(_dummy(), _dummy())
+	var p := _probe(_dummy(), _dummy())
 	for sid in ["sundered", "exposed", "withering", "heavy_breath"]:
-		f.apply_status(f.a, f.b, _spec({"id": sid}))
-	assert_false(f.b.statuses.has("heavy_breath"), "the fourth curse is refused")
-	assert_eq(f.b.statuses.size(), 3, "three curses held")
+		p.apply_status_spec(SIDE_A, SIDE_B, _spec({"id": sid}))
+	assert_false(p.has_status(SIDE_B, "heavy_breath"), "the fourth curse is refused")
+	assert_eq(p.get_status_count(SIDE_B), 3, "three curses held")
 
 
 func test_a_one_pulse_batch_lasts_the_minimum_two() -> void:
 	# test_engine.py t_granted_min_batch (AC-EF-78).
-	var f := _fight(_dummy(), _dummy())
-	f.add_stacks(f.a, f.b, "fire", 3.0, 1.0, false)
-	assert_eq(f.b.debuffs[0].until, 2000, "a 1-pulse batch lasts 2")
+	var p := _probe(_dummy(), _dummy())
+	p.add_stacks(SIDE_A, SIDE_B, "fire", 3.0, 1.0, false)
+	assert_eq(int(p.get_debuff_batch(SIDE_B, 0)["until"]), 2000, "a 1-pulse batch lasts 2")
 
 
 func test_crossing_the_line_turns_a_heal_into_damage() -> void:
 	# test_engine.py t_crossing (AC-CD-83): Withering halves a 40 heal, and Crossing the Line lands it as 20 damage.
-	var f := _fight(_dummy(), _dummy())
-	f.b.hp = f.b.hp_max - 100.0
-	f.apply_status(f.a, f.b, _spec({"id": "withering", "crossing": true}))
-	var hp0: float = f.b.hp
-	f.heal(f.b, 40.0)
-	assert_near(hp0 - f.b.hp, 20.0, 1e-6, "40 heal -> 20 damage")
+	var p := _probe(_dummy(), _dummy())
+	p.set_hp(SIDE_B, p.get_hp_max(SIDE_B) - 100.0)
+	p.apply_status_spec(SIDE_A, SIDE_B, _spec({"id": "withering", "crossing": true}))
+	var hp0: float = p.get_hp(SIDE_B)
+	p.heal(SIDE_B, 40.0)
+	assert_near(hp0 - p.get_hp(SIDE_B), 20.0, 1e-6, "40 heal -> 20 damage")
 
 
 func test_added_soul_part_meets_soul_resistance_only() -> void:
 	# test_engine.py t_soul_part (AC-CB-90): 30 % of the hit meets soul resistance 50 (/1.5) and nothing else.
-	var f := _fight(_dummy({}, [{"name": "s", "c": 2.0, "soul_part": 0.3}]),
-			_dummy({"ward_pts": 0.0, "block": 0.0, "soul_res": 50.0}))
-	var hp0: float = f.b.hp
-	f.hit(f.a, f.b, 2.0, &"phys", f.a.p.arts[0], Fight.KIND_ART)
-	var d: float = CombatConstants.load_file().u[0] * 2.0 * f.a.p.m
-	assert_near(hp0 - f.b.hp, d * 0.7 + d * 0.3 / 1.5, 1e-6, "added Soul part meets soul resistance only")
+	var a_build := _dummy({}, [{"name": "s", "c": 2.0, "soul_part": 0.3}])
+	var p := _probe(a_build, _dummy({"ward_pts": 0.0, "block": 0.0, "soul_res": 50.0}))
+	var hp0: float = p.get_hp(SIDE_B)
+	p.hit(SIDE_A, SIDE_B, 2.0, "phys", 0, "art")
+	var d: float = CombatConstants.load_file().u[0] * 2.0 * float(a_build["M"])
+	assert_near(hp0 - p.get_hp(SIDE_B), d * 0.7 + d * 0.3 / 1.5, 1e-6, "added Soul part meets soul resistance only")
 
 
 func test_stagnation_hundred_stacks_halve_regeneration() -> void:
 	# test_engine.py t_stagnation.
-	var f := _fight(_dummy(), _dummy())
-	f.b.qi = 0.0
-	f.pulse(f.b)
-	var r0: float = f.b.qi
-	var g := _fight(_dummy(), _dummy())
+	var p := _probe(_dummy(), _dummy())
+	p.set_qi(SIDE_B, 0.0)
+	p.pulse(SIDE_B)
+	var r0: float = p.get_qi(SIDE_B)
+	var g := _probe(_dummy(), _dummy())
 	for i in 100:
-		g.apply_status(g.a, g.b, _spec({"id": "stagnation"}))
-	g.b.qi = 0.0
-	g.pulse(g.b)
-	assert_near(g.b.qi / r0, 0.5, 1e-6, "Stagnation 100 stacks halves regeneration")
+		g.apply_status_spec(SIDE_A, SIDE_B, _spec({"id": "stagnation"}))
+	g.set_qi(SIDE_B, 0.0)
+	g.pulse(SIDE_B)
+	assert_near(g.get_qi(SIDE_B) / r0, 0.5, 1e-6, "Stagnation 100 stacks halves regeneration")
 
 
 func test_stack_effect_scales_only_its_element_and_kind() -> void:
@@ -314,11 +320,13 @@ func test_stack_effect_scales_only_its_element_and_kind() -> void:
 
 func test_stack_duration_lengthens_only_its_element_and_kind() -> void:
 	# test_engine.py t_stack_duration (modifiers.md stack_duration_pct).
-	var f := _fight(_dummy({"stack_dur": {"fire|debuff": 50.0}}), _dummy())
-	f.add_stacks(f.a, f.b, "fire", 2.0, 6.0, false)
-	f.add_stacks(f.a, f.a, "fire", 2.0, 6.0, true)
-	assert_eq(f.b.debuffs[-1].until - f.t, 9000, "a 6 s Burn batch lasts 9 s")
-	assert_eq(f.a.buffs[-1].until - f.t, 6000, "a Fire buff batch keeps 6 s")
+	var p := _probe(_dummy({"stack_dur": {"fire|debuff": 50.0}}), _dummy())
+	p.add_stacks(SIDE_A, SIDE_B, "fire", 2.0, 6.0, false)
+	p.add_stacks(SIDE_A, SIDE_A, "fire", 2.0, 6.0, true)
+	assert_eq(int(p.get_debuff_batch(SIDE_B, p.get_debuff_count(SIDE_B) - 1)["until"]) - p.get_t(), 9000,
+			"a 6 s Burn batch lasts 9 s")
+	assert_eq(int(p.get_buff_batch(SIDE_A, p.get_buff_count(SIDE_A) - 1)["until"]) - p.get_t(), 6000,
+			"a Fire buff batch keeps 6 s")
 
 
 # --- slice 4a: the Effect interpreter ------------------------------------------------------------------------------
@@ -361,13 +369,14 @@ func test_sealed_meridian_locks_the_sealed_fighters_own_layer() -> void:
 	# Status Catalogue (effects.md): Sealed Meridian, a layer lock on the sealed fighter: one named layer counts as 1.0.
 	# Fixed 2026-11-14 in both engines (it read the attacker's foe and cancelled out). A has layers and no mods.
 	var k := CombatConstants.load_file()
-	var f := _fight(_dummy({"layers": [90, 70, 50, 30, 20], "M": 4.2}), _dummy())
-	var before: float = f.layers_m(f.a, null, null)
-	f.apply_status(f.b, f.a, _spec({"id": "sealed_meridian", "layer": 1}))
-	var after: float = f.layers_m(f.a, null, null)
+	var b_build := _dummy()
+	var p := _probe(_dummy({"layers": [90, 70, 50, 30, 20], "M": 4.2}), b_build)
+	var before: float = p.layers_m(SIDE_A)
+	p.apply_status_spec(SIDE_B, SIDE_A, _spec({"id": "sealed_meridian", "layer": 1}))
+	var after: float = p.layers_m(SIDE_A)
 	assert_near(before, 4.2, 1e-12, "no seal: the fighter's M")
 	assert_near(after, 4.2 / (1.0 + minf(70.0, k.layer_caps[1]) / 100.0), 1e-9, "L2 sealed: its 70 points count as nothing")
-	assert_near(f.layers_m(f.b, null, null), f.b.p.m, 1e-12, "the sealer's own M is untouched")
+	assert_near(p.layers_m(SIDE_B), float(b_build["M"]), 1e-12, "the sealer's own M is untouched")
 
 
 # --- slice 5: multi-step arts and empowers -------------------------------------------------------------------------
@@ -380,37 +389,40 @@ func test_multistep_art_walks_its_forms_and_returns_to_the_first() -> void:
 			{"unlock": [{"read": "foe.debuff.fire", "op": ">=", "value": 3}],
 			 "pay": [{"consume": {"el": "fire", "side": "foe", "n": 3}}], "c_mult": 2.0},
 			{"unlock": [{"read": "own.fired_within.2.group.red-sun", "op": ">=", "value": 1}], "c_mult": 4.0}]}
-	var f := _fight(_dummy({}, [art]), _dummy({"ward_pts": 0.0, "block": 0.0}))
-	var unit: float = CombatConstants.load_file().u[0] * f.a.p.m
+	var a_build := _dummy({}, [art])
+	var p := _probe(a_build, _dummy({"ward_pts": 0.0, "block": 0.0}))
+	var unit: float = CombatConstants.load_file().u[0] * float(a_build["M"])
 	var dealt: Array = []
 	for row in [[2000, 0], [4000, 3], [6000, 0], [8000, 0]]:
-		f.t = row[0]
+		p.set_t(row[0])
 		if row[1] > 0:
-			f.add_stacks(f.a, f.b, "fire", float(row[1]), 99.0, false)
-		f.a.ready[0] = row[0]
-		f.a.basic_ready = 1000000000
-		var hp0: float = f.b.hp
-		f.act(f.a)
-		dealt.append(snappedf((hp0 - f.b.hp) / unit, 0.001))
+			p.add_stacks(SIDE_A, SIDE_B, "fire", float(row[1]), 99.0, false)
+		p.set_art_ready(SIDE_A, 0, row[0])
+		p.set_basic_ready(SIDE_A, 1000000000)
+		var hp0: float = p.get_hp(SIDE_B)
+		p.act(SIDE_A)
+		dealt.append(snappedf((hp0 - p.get_hp(SIDE_B)) / unit, 0.001))
 	assert_eq(dealt, [1.0, 2.0, 4.0, 1.0], "forms 1 -> 2 (consumes 3) -> 3 (group fired) -> back to 1")
-	assert_eq(EffectRunner._count(f.b.debuffs, "fire"), 0.0, "step 2 consumed the Fire stacks")
+	assert_eq(p.count_debuffs(SIDE_B, "fire"), 0.0, "step 2 consumed the Fire stacks")
 
 
 func test_empower_triples_the_strike_when_the_foe_is_dry() -> void:
 	# test_engine.py t_empower: x3 when the foe's linh luc is at or below 10 %.
 	var art := {"name": "dry-strike", "c": 1.0, "cost": 0.02, "cd": 2.0,
 		"empower": [{"if": [{"read": "foe.qi_share", "op": "<=", "value": 0.1}], "c_mult": 3.0}]}
-	var f := _fight(_dummy({}, [art]), _dummy({"ward_pts": 0.0, "block": 0.0}))
-	var unit: float = CombatConstants.load_file().u[0] * f.a.p.m
+	var a_build := _dummy({}, [art])
+	var p := _probe(a_build, _dummy({"ward_pts": 0.0, "block": 0.0}))
+	var unit: float = CombatConstants.load_file().u[0] * float(a_build["M"])
 	var out: Array = []
 	for share in [1.0, 0.05]:
-		f.b.qi = share * f.b.qi_max()
-		f.t = 2000 * (out.size() + 1)
-		f.a.ready[0] = f.t
-		f.a.basic_ready = 1000000000
-		var hp0: float = f.b.hp
-		f.act(f.a)
-		out.append(snappedf((hp0 - f.b.hp) / unit, 0.001))
+		p.set_qi(SIDE_B, share * p.get_qi_max(SIDE_B))
+		var now_t: int = 2000 * (out.size() + 1)
+		p.set_t(now_t)
+		p.set_art_ready(SIDE_A, 0, now_t)
+		p.set_basic_ready(SIDE_A, 1000000000)
+		var hp0: float = p.get_hp(SIDE_B)
+		p.act(SIDE_A)
+		out.append(snappedf((hp0 - p.get_hp(SIDE_B)) / unit, 0.001))
 	assert_eq(out, [1.0, 3.0], "x3 when the foe's linh luc is dry")
 
 
@@ -436,8 +448,8 @@ func test_an_empowered_arts_hit_still_carries_its_technique() -> void:
 	var eff := {"id": "g", "on": "hit_landed", "filter": {"group": "snow-plum-sword"}, "do": [{"counter": {"id": "n", "add": 1}}]}
 	var art := {"name": "cut", "c": 1.0, "cost": 0.02, "cd": 2.0, "group": "snow-plum-sword",
 		"empower": [{"if": [{"read": "foe.qi_share", "op": "<=", "value": 1.0}], "c_mult": 2.0}]}
-	var f := _fight(_dummy({"effects": [eff], "counters": [{"id": "n"}]}, [art]), _dummy({"ward_pts": 0.0, "block": 0.0}))
-	f.t = f.a.ready[0]
-	f.a.basic_ready = 1000000000
-	f.act(f.a)
-	assert_eq(int(f.a.counters.get("n", 0)), 1, "the empowered hit matched its technique")
+	var p := _probe(_dummy({"effects": [eff], "counters": [{"id": "n"}]}, [art]), _dummy({"ward_pts": 0.0, "block": 0.0}))
+	p.set_t(p.get_art_ready(SIDE_A, 0))
+	p.set_basic_ready(SIDE_A, 1000000000)
+	p.act(SIDE_A)
+	assert_eq(int(p.get_counter(SIDE_A, "n")), 1, "the empowered hit matched its technique")

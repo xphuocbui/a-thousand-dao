@@ -121,26 +121,16 @@ def fight_file(p, catalogue):
 
 def run(d, args, without=None):
     """mean time, wins, hp share left, record runs by id, art fires (silences fight.py's own printing)."""
-    cnt = collections.Counter()
-    orig = E.Fight.do
-
-    def do(self, s, e, acts, n, ev):
-        if s is self.A:
-            cnt[e.get("id")] += 1
-        return orig(self, s, e, acts, n, ev)
-    E.Fight.do = do
-    try:
-        dd = F.expand_library(json.loads(json.dumps(d)))
-        if without:
-            dd["effects"] = [e for e in dd.get("effects", []) if not str(e.get("id", "")).startswith(without)]
-        r = F.REALMS.index(dd["realm"])
-        with contextlib.redirect_stdout(io.StringIO()):
-            build = F.to_build(dd, r, [], "build")
-            enemy = F.to_build(F.enemy_file("typical", min(4, r + args.gap)), min(4, r + args.gap), [], "enemy")
-            out = F.run(build, enemy, args.seeds)
-        return out, cnt, [a.name for a in build.arts]
-    finally:
-        E.Fight.do = orig
+    dd = F.expand_library(json.loads(json.dumps(d)))
+    if without:
+        dd["effects"] = [e for e in dd.get("effects", []) if not str(e.get("id", "")).startswith(without)]
+    r = F.REALMS.index(dd["realm"])
+    with contextlib.redirect_stdout(io.StringIO()):
+        build = F.to_build(dd, r, [], "build")
+        enemy = F.to_build(F.enemy_file("typical", min(4, r + args.gap)), min(4, r + args.gap), [], "enemy")
+        out = F.run(build, enemy, args.seeds)
+    cnt = collections.Counter(out.get("effect_counts", {}))
+    return out, cnt, [a.name for a in build.arts]
 
 
 def effect_names(d, items, tl, owner_effects):

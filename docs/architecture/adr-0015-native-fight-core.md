@@ -1,15 +1,13 @@
 # ADR-0015: The Native Fight Core (C++ GDExtension)
 
 ## Status
-Accepted (approved by user 2026-12-01; spike verdict **GO**, `prototypes/native-fight-spike/RESULTS.md`)
+Accepted (approved by user 2026-12-01; spike verdict **GO**, `prototypes/native-fight-spike/RESULTS.md`; **Amended 2026-12-01 — Single-Engine Collapse: Stages 1 & 2 Complete**)
 
 ## Date
 2026-12-01
 
 ## Last Verified
-2026-12-01 (verified against Godot 4.7.1 sources at `4.7.1-stable`, godot-cpp `10.0.0-stable` with `api_version=4.7`,
-MinGW g++ 16.2.0, SCons 4.11.1, `src/gameplay/combat/fight/` at commits `bf3928c57` and `d8c2871ea`, spike GO results
-in `prototypes/native-fight-spike/RESULTS.md`, `tests/parity/combat_parity_test.gd`, ADR-0001 and ADR-0003)
+2026-12-01 (amended after full C++17 port `f21e384d`, OQ3 budgets `61821534`, and Single-Engine Collapse Stages 1 & 2: `native/fight_core/src/` is now the sole combat engine shared by Godot GDExtension and Python `ctypes` C ABI via `native/fight_core/c_api/`, retiring both the GDScript `Fight` hot loop and `tools/design/combat_sim/engine.py`'s simulation loop; verified against Godot 4.7.1, godot-cpp `10.0.0-stable` `api_version=4.7`, MinGW g++ 16.2.0, SCons 4.11.1, 240/240 GdUnit4, 49/49 exact parity `<= 7.28e-12`, 113/113 `test_engine.py`, `parity_export.py --check --quick`, `export_combat_library.py --check`, and `fight.py --selftest`)
 
 ## Decision Makers
 The user (2026-11-30: commission the C++ GDExtension port of the fight core for the ×10 goal, keeping the game's spirit
@@ -510,12 +508,123 @@ ones; recalibrate only if a mismatch is seen.
   (spike-verified; re-verify on full port export).
 - **CI:** the native class is asserted present when the native backend is tested; the ASan and UBSan run is clean.
 
+## 2026-12-01 Amendment (Single-Engine Collapse: Stages 1 & 2)
+
+After the full C++17 GDExtension port landed (`f21e384d`) and OQ3 Option A rating budgets were deployed (`61821534`) —
+measuring **0.2931 ms/fight** in a Windows release export (`-O3`, **145.18×** over tuned GDScript + Option B+A at
+42.55 ms, **805.2×** over the 2026-11-30 baseline of 235.99 ms) with **49/49** exact parity (`max_diff = 7.28e-12`),
+**6,200/6,200** paired COIN fights (0 diffs), **300/300** paired real NPC fights (0 diffs), and a **3,150-profile** soak
+(0 refusals / 0 crashes) — maintaining three parallel combat engines (Python `engine.py`, GDScript `Fight`, and C++
+`fight_core`) was pure maintenance drag. Both retirement stages have now been executed and verified, collapsing the
+repository to **one single C++17 combat fight engine**.
+
+### Single Source of Truth
+`native/fight_core/src/` (`pcg32.hpp`, `types.hpp`, `defence_path.hpp`, `effect_runner.hpp`, `fight_engine.hpp`,
+`pack_common.hpp`) is now the **only** combat fight engine in the repository, shared by:
+- **Godot** via the `FightCore` GDExtension (`native/fight_core/src/fight_core.{h,cpp}`, `fight_probe.{h,cpp}`,
+  `register_types.cpp` -> `bin/windows/fight_core.windows.template_{debug,release}.x86_64.dll` /
+  `bin/linux/libfight_core.linux.template_debug.x86_64.so`), and
+- **Python tooling** (`tools/design/combat_sim/`) via the Godot-free C ABI (`native/fight_core/c_api/` ->
+  `bin/windows/fight_core_py.dll` / `bin/linux/libfight_core_py.so`), loaded with stdlib `ctypes` (**zero** `pip`
+  dependencies).
+
+### Stage 1 — Retirement of the GDScript `Fight` Hot Loop (Complete & Verified)
+Supersedes Decision 6d (keeping GDScript as oracle) and Decision 7's automatic fallback to GDScript:
+1. **Deleted legacy GDScript engine files:** `src/gameplay/combat/fight/fighter_state.gd{,.uid}`,
+   `src/gameplay/combat/fight/effect_runner.gd{,.uid}`, and `src/gameplay/combat/fight/defence_path.gd{,.uid}`.
+2. **Thin `fight.gd` compatibility facade:** Slimmed `src/gameplay/combat/fight/fight.gd` from 2,816 lines to 70 lines,
+   preserving the public black-box surface (`Fight.Order`, `KIND_*`, `FIRE_LOG_MS`, `LAYER_KEYS`, `no_heal`, `tags`,
+   `setup`, `Fight.new(...).run()`, `log_rows()`) while delegating execution to `FightBackend.run(...)`.
+3. **Native-only `FightBackend` (explicit error, zero silent fallback, zero parse errors):**
+   - `FightBackend` (`src/gameplay/combat/fight/native/fight_backend.gd`) now defines `enum Kind { AUTO, NATIVE }`
+     (`"gdscript"` logs an explicit retirement error and is rejected).
+   - GDScript still never names `FightCore`, `NativeConstants`, or `NativeProfile` as type identifiers (all lookup and
+     invocation go through `ClassDB` and `Object.call`), so a missing native library **never causes a GDScript parse
+     error**.
+   - When the native library is absent or a native run fails, `FightBackend.run(...)` logs an explicit error and returns
+     `null` — there is no silent fallback.
+   - Workers always receive `--fight-backend=native` (`FightBackend.effective_name()`).
+4. **White-box tests on `FightProbe` / `FightProbeAdapter`:** All 9 white-box combat test suites are ported to
+   `FightProbeAdapter` (`src/gameplay/combat/fight/native/fight_probe_adapter.gd`), driving the `DEBUG_ENABLED`-only
+   `FightProbe` (stripped from `template_release`).
+5. **Stage 1 verification:** **240/240** GdUnit4 combat/parity/integration cases and **49/49** exact parity fixtures
+   (`max_diff = 7.28e-12`) PASS; CI verifies missing-library explicit error handling with zero parse errors via
+   `tools/perf/native_slice_gate.gd -- --slice=0 --mode=missing_dll`.
+
+### Stage 2 — Retirement of Python `engine.py`'s Simulation Loop (Complete & Verified)
+Supersedes the dual-implementation Python simulation loop in `tools/design/combat_sim/engine.py`:
+1. **Shared Godot-free unpacker (`pack_common.hpp`):** Extracted `native/fight_core/src/pack_common.hpp`, instantiated
+   by both `GodotValAdapter` (`native/fight_core/src/fight_core.cpp`) and `JsonValAdapter`
+   (`native/fight_core/c_api/fight_c_api.cpp`), so Godot and Python decode constants, profiles, Effects, and setups
+   through one C++ implementation.
+2. **Godot-free C ABI & fast standalone build:** Added `native/fight_core/c_api/` (`mini_json.hpp`, `fight_c_api.h`,
+   `fight_c_internal.hpp`, `fight_c_api.cpp`, `fight_c_probe.cpp`) and `native/fight_core/build_py.sh` (~10 s static
+   MinGW build on Windows -> `bin/windows/fight_core_py.dll`; ~2 s gcc build on Linux -> `bin/linux/libfight_core_py.so`;
+   **0** MinGW runtime DLLs verified by `objdump -p` in CI).
+3. **Stdlib `ctypes` bridge & slimmed `engine.py`:** Added `tools/design/combat_sim/_native_pack.py` and
+   `tools/design/combat_sim/_native_bridge.py` (stdlib `ctypes`, zero `pip` dependencies), and slimmed
+   `tools/design/combat_sim/engine.py` from 2,949 lines to **374 lines** (retaining combat constants, dataclasses,
+   `from_sim`, `validate`, and helpers while delegating all fight execution and white-box probes to `fight_core_py`).
+4. **Unified PCG32 RNG across Godot and Python:** Both runtimes now share `native/fight_core/src/pcg32.hpp`, retiring
+   the historical Python-vs-Godot RNG stream divergence.
+5. **Permanent golden regression snapshots:** `tests/parity/expected/*.json` (49 exact + 13 chancy fixtures) remain
+   committed as permanent golden regression snapshots guarding the single C++17 engine across future rule and
+   optimization changes.
+6. **Stage 2 verification:** **113/113** `test_engine.py`, **49/49** `parity_export.py --check --quick`,
+   `export_combat_library.py --check`, and `fight.py --selftest` PASS; CI builds `libfight_core_py.so` (Linux) and
+   `fight_core_py.dll` (Windows, verified 0 MinGW runtime DLLs) and runs all Python checks under `FC_NO_AUTOBUILD=1`.
+
+### Updated Architecture & Single-Engine Rule-Change Workflow
+
+```text
+                       ┌────────────────────────────────────────────────────────────────┐
+                       │  Single C++17 Fight Core — native/fight_core/src/              │
+                       │  pcg32.hpp · types.hpp · defence_path.hpp · effect_runner.hpp  │
+                       │  fight_engine.hpp · pack_common.hpp  (100% Godot-free)         │
+                       └───────────────────────┬────────────────────────┬───────────────┘
+                                               │                        │
+                      GodotValAdapter          │                        │  JsonValAdapter
+                      (fight_core.cpp)         ▼                        ▼  (c_api/fight_c_api.cpp)
+                    Godot GDExtension (godot-cpp 10.0.0)          C ABI (fight_core_py.dll / .so)
+                                │                                       │
+                                ▼                                       ▼
+          FightBackend (native-only, ClassDB) + native_pack.gd    ctypes (_native_bridge.py / _native_pack.py)
+          Fight (70-line facade) · CombatService · RatingService  engine.py (374-line helpers) · fight.py · sweeps
+                                │                                       │
+                                └───────────► tests/parity/expected/*.json (62 golden snapshots) ◄──────────┘
+```
+
+- **Landing a combat rule change:** Edit `native/fight_core/src/` **once**; keep `pack_common.hpp`,
+  `src/gameplay/combat/fight/native/native_pack.gd`, and `tools/design/combat_sim/_native_pack.py` aligned whenever
+  packed schema fields change; rebuild both the Godot GDExtension (`native/fight_core/build.sh` / SCons) and the Python
+  C ABI (`bash native/fight_core/build_py.sh`); verify `test_engine.py`, `parity_export.py --check --quick`,
+  `export_combat_library.py --check`, and GdUnit4 `tests/unit/combat` & `tests/parity`.
+
+### Updated Consequences (Superseding 3-Engine Tradeoffs)
+- **Positive:**
+  - **3 engines collapsed to 1 single C++17 engine**, permanently eliminating triple-maintenance burden and cross-engine
+    rule drift.
+  - **Unified PCG32 RNG** across Godot and Python tooling enables exact seed-for-seed reproducibility across both
+    runtimes.
+  - **Native speed in Python design tooling** (`fight.py`, sweeps, calibration) with zero `pip` dependencies and a ~2–10 s
+    standalone rebuild (`build_py.sh`).
+  - **Golden regression safety:** `tests/parity/expected/*.json` (49 exact + 13 chancy) permanently guard the single
+    C++17 engine against unintended regressions.
+- **Negative:**
+  - **Native build is now mandatory** to execute fights in Godot (`fight_core` GDExtension) and Python (`build_py.sh` ->
+    `fight_core_py`); there is no GDScript or pure-Python runtime fallback when binaries are missing (absent libraries
+    fail explicitly with zero parse errors).
+  - The legacy rollback path (`combat/fight_backend = gdscript`) is retired; reverting a combat rule change uses git
+    history and the committed golden regression suite.
+
 ## Related
-- `docs/architecture/adr-0001-combat-engine-in-godot.md` (the combat engine; amended 2026-12-01 to reopen Alternative 1)
+- `docs/architecture/adr-0001-combat-engine-in-godot.md` (the combat engine; amended 2026-12-01 for Alternative 1 reopening and Stage 1 + Stage 2 Single-Engine Collapse)
 - `docs/architecture/adr-0003-fight-based-power-ratings.md` (ratings, decisions 2, 3, 6, 13 and 13a, Fallback Hierarchy)
 - `docs/architecture/adr-0014-world-scale-and-simulation-budget.md` (world scale and simulation budget; fight batches are the offloaded heavy work)
 - `prototypes/native-fight-spike/RESULTS.md` (Effect-free spike GO measurements, 2026-12-01)
 - `production/drafts/godot-cpp-4.7-notes.md` (the godot-cpp, `.gdextension`, build and loading research)
 - `design/gdd/combat.md`, `design/gdd/power-rankings.md`, `design/gdd/effects.md`
-- `src/gameplay/combat/fight/`, `tests/parity/combat_parity_test.gd`, `tests/unit/combat/`,
-  `tools/design/combat_sim/engine.py`
+- `native/fight_core/src/`, `native/fight_core/c_api/`, `native/fight_core/build_py.sh`, `src/gameplay/combat/fight/`,
+  `tests/parity/combat_parity_test.gd`, `tests/parity/expected/`, `tests/unit/combat/`,
+  `tools/design/combat_sim/engine.py`, `tools/design/combat_sim/_native_pack.py`,
+  `tools/design/combat_sim/_native_bridge.py`

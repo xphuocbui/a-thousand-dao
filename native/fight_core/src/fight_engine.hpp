@@ -12,6 +12,7 @@
 #include <cstdlib>
 #include <initializer_list>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace fc {
@@ -33,6 +34,15 @@ public:
 	bool no_heal = false;
 	bool fixed_order = false;
 	bool log_enabled = false;
+	bool track_telemetry = false;
+#ifdef FC_PROBE_ENABLED
+	bool record_events = false;
+	bool record_replay = false;
+	std::vector<EventTraceEntry> event_trace;
+	std::vector<ReplayLogEntry> replay_log;
+	std::vector<ReplaySnap> replay_snaps;
+	std::vector<std::pair<std::string, std::string>> replay_ev_stack;
+#endif
 	std::vector<int32_t> tags;
 	int last_dmg_layer[2] = { -1, -1 };
 	std::vector<LogRow> log;
@@ -56,12 +66,24 @@ public:
 		rng.seed(static_cast<uint64_t>(seed));
 		fixed_order = opt.fixed_order;
 		log_enabled = opt.log_enabled;
+		track_telemetry = opt.track_telemetry;
 		no_heal = opt.setup.no_heal;
 		tags = opt.setup.tags;
 
 		fx = !pa.effects.empty() || !pb.effects.empty() || pa.has_art_guards || pb.has_art_guards
 				|| pa.has_art_steps_or_empower || pb.has_art_steps_or_empower || pa.has_art_movements
 				|| pb.has_art_movements || pa.has_phu_bao_conds || pb.has_phu_bao_conds;
+#ifdef FC_PROBE_ENABLED
+		record_events = opt.record_events;
+		record_replay = opt.record_replay;
+		event_trace.clear();
+		replay_log.clear();
+		replay_snaps.clear();
+		replay_ev_stack.clear();
+		if (record_events || record_replay) {
+			fx = true;
+		}
+#endif
 
 		init_side(a, pa, 'A', 0);
 		init_side(b, pb, 'B', 1);
@@ -110,6 +132,12 @@ public:
 				act(a);
 			}
 			escape_rolls();
+			if (a.dry_at_ms < 0 && a.qi < 0.05 * qi_max(a)) {
+				a.dry_at_ms = t;
+			}
+			if (b.dry_at_ms < 0 && b.qi < 0.05 * qi_max(b)) {
+				b.dry_at_ms = t;
+			}
 			if (a.fled) {
 				check_pb_interrupt(a);
 			}
@@ -183,6 +211,11 @@ public:
 	}
 
 	bool listens(const Side &s, EventId ev_id) const {
+#ifdef FC_PROBE_ENABLED
+		if (record_events || record_replay) {
+			return true;
+		}
+#endif
 		return (s.p->listener_mask & (uint64_t(1) << static_cast<int>(ev_id))) != 0ULL;
 	}
 
@@ -487,6 +520,14 @@ public:
 		for (int i = 0; i < MAX_LAYERS; i++) {
 			nu[i] = base[i] + adds[i];
 		}
+		if (track_telemetry) {
+			static const char *kLayerNames[MAX_LAYERS] = { "L1", "L2", "L3", "L4", "L5" };
+			for (int i = 0; i < MAX_LAYERS; i++) {
+				if (nu[i] > k.layer_caps[i]) {
+					s.clipped[kLayerNames[i]] += 1;
+				}
+			}
+		}
 		return s.p->m * mm * m_of(nu, seal) / m_of(base, -1);
 	}
 
@@ -742,6 +783,11 @@ public:
 		}
 		if (!s.debuffs.empty()) {
 			bool any_batch_ended = a.p->has_batch_ended_listener || b.p->has_batch_ended_listener;
+#ifdef FC_PROBE_ENABLED
+			if (record_events || record_replay) {
+				any_batch_ended = true;
+			}
+#endif
 			if (any_batch_ended) {
 				std::vector<StackBatch> ended;
 				for (const StackBatch &x : s.debuffs) {
@@ -1752,6 +1798,9 @@ public:
 				if (log_enabled) {
 					log_row(LK_STEP, s, nullptr, base_art.id, { static_cast<double>(nxt) });
 				}
+				if (track_telemetry) {
+					s.engine_counts["step_unlocked|" + base_art.id + "|" + std::to_string(nxt)] += 1;
+				}
 				if (listens(s, EV_STEP_UNLOCKED)) {
 					Context sev;
 					sev.art_id_hash = base_art.id_hash;
@@ -1772,6 +1821,9 @@ public:
 				apply_override(fired, em.ov, k);
 				if (log_enabled) {
 					log_row(LK_EMPOWER, s, nullptr, base_art.id, {});
+				}
+				if (track_telemetry) {
+					s.engine_counts["empowered|" + base_art.id] += 1;
 				}
 				if (listens(s, EV_EMPOWERED)) {
 					Context eev;
@@ -1896,6 +1948,41 @@ public:
 
 	double defend_ctx(Side &att, Side &dfn, double amount, int dtype, const ArtDef *art, Context &ctx, bool is_tick,
 			bool is_companion) {
+#ifdef FC_PROBE_ENABLED
+		if (record_replay) {
+			double wl_before = 0.0;
+			for (const ShieldState &w : dfn.wshields) {
+				wl_before += w.left;
+			}
+			double hp_before = dfn.hp;
+			double body_before = dfn.body_bar;
+			double qi_before = dfn.qi;
+			double out = fc::defend(*this, att, dfn, amount, dtype, art, ctx, is_tick, is_companion);
+			double wl_after = 0.0;
+			for (const ShieldState &w : dfn.wshields) {
+				wl_after += w.left;
+			}
+			ReplayLogEntry rec;
+			rec.kind = RLK_DEFEND;
+			rec.t_ms = t;
+			rec.side_idx = dfn.idx;
+			rec.from_idx = att.idx;
+			rec.ev_name = "defend";
+			rec.art_id = art != nullptr ? art->id : (is_tick ? "tick" : "basic");
+			rec.has_art_id = true;
+			rec.dtype = (dtype >= 0 && static_cast<size_t>(dtype) < k.dt_names.size())
+					? k.dt_names[static_cast<size_t>(dtype)]
+					: std::string();
+			rec.has_dtype = true;
+			rec.raw = amount;
+			rec.ward_sh = wl_before - wl_after;
+			rec.body_taken = body_before - dfn.body_bar;
+			rec.hp_taken = hp_before - dfn.hp;
+			rec.drain = fmax_(0.0, qi_before - dfn.qi);
+			replay_log.push_back(std::move(rec));
+			return out;
+		}
+#endif
 		return fc::defend(*this, att, dfn, amount, dtype, art, ctx, is_tick, is_companion);
 	}
 
@@ -1904,7 +1991,7 @@ public:
 		Context ctx;
 		ctx.dtype = dtype;
 		ctx.pass_shields = pass_shields;
-		double dealt = fc::defend(*this, att, dfn, amount, dtype, art, ctx, is_tick, is_companion);
+		double dealt = defend_ctx(att, dfn, amount, dtype, art, ctx, is_tick, is_companion);
 		if (out_stopped != nullptr) {
 			*out_stopped = ctx.stopped;
 		}
@@ -3303,7 +3390,210 @@ public:
 				s.down = true;
 			}
 		}
+#ifdef FC_PROBE_ENABLED
+		if (record_replay) {
+			capture_replay_snap();
+		}
+#endif
 	}
+
+#ifdef FC_PROBE_ENABLED
+	std::string resolve_art_id_name(uint64_t h) const {
+		if (h == 0ULL || h == EMPTY_STR_HASH) {
+			return std::string();
+		}
+		const Profile *profs[2] = { a.p, b.p };
+		for (int pi = 0; pi < 2; pi++) {
+			const Profile *p = profs[pi];
+			if (p == nullptr) {
+				continue;
+			}
+			for (const ArtDef &art : p->arts) {
+				if (art.id_hash == h) {
+					return art.id;
+				}
+			}
+			if (p->phu_bao.present && p->phu_bao.id_hash == h) {
+				return p->phu_bao.id;
+			}
+			for (const CompanionDef &comp : p->companions) {
+				if (!comp.comp_id.empty() && fnv1a_64(comp.comp_id) == h) {
+					return comp.comp_id;
+				}
+			}
+		}
+		static const char *kKindNames[] = { "art", "basic", "companion", "trigger", "phu_bao" };
+		for (const char *kn : kKindNames) {
+			if (fnv1a_64(kn) == h) {
+				return std::string(kn);
+			}
+		}
+		return std::string();
+	}
+
+	std::string resolve_status_name(uint64_t h) const {
+		if (h == 0ULL || h == EMPTY_STR_HASH) {
+			return std::string();
+		}
+		for (const StatusDef &sd : k.status) {
+			if (sd.name_hash == h) {
+				return sd.name;
+			}
+		}
+		return std::string();
+	}
+
+	void on_probe_event(const Side &s, EventId ev_id, const Context &ev) {
+		EventTraceEntry entry;
+		entry.t_ms = t;
+		entry.side_idx = s.idx;
+		entry.ev_id = ev_id;
+		entry.event_name = event_id_cstr(ev_id);
+		entry.ctx = ev;
+		event_trace.push_back(std::move(entry));
+	}
+
+	void on_replay_event_push(const Side &s, EventId ev_id, const Context &ev) {
+		const char *ename = event_id_cstr(ev_id);
+		std::string art_str = resolve_art_id_name(ev.art_id_hash);
+		std::string st_str = resolve_status_name(ev.status_hash);
+		if (ev_id != EV_ALWAYS && ev_id != EV_PULSE && ev_id != EV_FIGHT_START) {
+			ReplayLogEntry rec;
+			rec.kind = RLK_EVENT;
+			rec.t_ms = t;
+			rec.side_idx = s.idx;
+			rec.ev_name = ename;
+			if (!art_str.empty()) {
+				rec.has_art_id = true;
+				rec.art_id = art_str;
+			}
+			if (ev_id == EV_STEP_UNLOCKED) {
+				rec.has_step = true;
+				rec.step = ev.step;
+			}
+			if (ev.amount != 0.0 || ev_id == EV_HIT_LANDED || ev_id == EV_WAS_HIT || ev_id == EV_CRIT
+					|| ev_id == EV_HIT_STOPPED || ev_id == EV_TICK_DEALT || ev_id == EV_TICK_TAKEN
+					|| ev_id == EV_HEAL_RESTORED || ev_id == EV_HEAL_OVERFLOW || ev_id == EV_OVERFLOW
+					|| ev_id == EV_SOUL_HIT || ev_id == EV_SOUL_TAKEN || ev_id == EV_BLOCKED
+					|| ev_id == EV_WARD_ABSORBED || ev_id == EV_CLEANSED || ev_id == EV_FOE_WARD_PAID
+					|| ev_id == EV_FOE_COST_EXTRA || ev_id == EV_QI_DRAINED) {
+				rec.has_amount = true;
+				rec.amount = ev.amount;
+			}
+			if (ev_id == EV_HIT_LANDED || ev_id == EV_CRIT || ev_id == EV_WAS_HIT || ev_id == EV_HIT_STOPPED) {
+				rec.has_crit = true;
+				rec.crit = ev.is_crit;
+			}
+			if (ev.dtype >= 0 && static_cast<size_t>(ev.dtype) < k.dt_names.size()) {
+				rec.has_dtype = true;
+				rec.dtype = k.dt_names[static_cast<size_t>(ev.dtype)];
+			}
+			if (ev.has_element && ev.element >= 0 && static_cast<size_t>(ev.element) < k.el_names.size()) {
+				rec.has_element = true;
+				rec.element = k.el_names[static_cast<size_t>(ev.element)];
+			}
+			if (!st_str.empty()) {
+				rec.has_status = true;
+				rec.status = st_str;
+			}
+			if (ev.stacks != 0.0 || ev_id == EV_BUFF_GAINED || ev_id == EV_STATUS_APPLIED
+					|| ev_id == EV_BATCH_ENDED) {
+				rec.has_stacks = true;
+				rec.stacks = ev.stacks;
+			}
+			if (ev.slot >= 0) {
+				rec.has_slot = true;
+				rec.slot = ev.slot;
+			}
+			if (ev.cost != 0.0 || ev_id == EV_ART_FIRED || ev_id == EV_HIT_LANDED || ev_id == EV_WAS_HIT
+					|| ev_id == EV_CRIT) {
+				rec.has_cost = true;
+				rec.cost = ev.cost;
+			}
+			replay_log.push_back(std::move(rec));
+		}
+		replay_ev_stack.emplace_back(std::string(ename), !art_str.empty() ? art_str : st_str);
+	}
+
+	void on_replay_event_pop() {
+		if (!replay_ev_stack.empty()) {
+			replay_ev_stack.pop_back();
+		}
+	}
+
+	void on_replay_mark(const Side &s, const EffectDef &e) {
+		ReplayLogEntry rec;
+		rec.kind = RLK_EFFECT;
+		rec.t_ms = t;
+		rec.side_idx = s.idx;
+		rec.ev_name = "effect";
+		rec.id = e.id;
+		if (!replay_ev_stack.empty()) {
+			rec.on_name = replay_ev_stack.back().first;
+			rec.src = replay_ev_stack.back().second;
+		}
+		replay_log.push_back(std::move(rec));
+	}
+
+	ReplaySideSnap capture_side_snap(Side &s) {
+		ReplaySideSnap snap;
+		snap.hp = fmax_(0.0, s.hp);
+		snap.body = s.body_bar;
+		snap.qi = s.qi;
+		snap.qm = qi_max(s);
+		snap.wsh.reserve(s.wshields.size());
+		for (const ShieldState &w : s.wshields) {
+			snap.wsh.push_back(ReplayWshEntry{ w.left, w.def.size * s.qi_base });
+		}
+		snap.buffs.reserve(s.buffs.size());
+		for (const StackBatch &b_item : s.buffs) {
+			snap.buffs.push_back(ReplayStackEntry{ b_item.el, b_item.n });
+		}
+		snap.debuffs.reserve(s.debuffs.size());
+		for (const StackBatch &d_item : s.debuffs) {
+			snap.debuffs.push_back(ReplayStackEntry{ d_item.el, d_item.n });
+		}
+		for (int i = 0; i < s.n_order; i++) {
+			int sid = at_checked(s.order, static_cast<size_t>(i));
+			const StatusState &stt = at_checked(s.sts, static_cast<size_t>(sid));
+			if (stt.present && stt.stacks > 0.0) {
+				snap.statuses.push_back(ReplayStatusEntry{ sid, stt.stacks });
+			}
+		}
+		if (s.p != nullptr) {
+			for (size_t ci = 0; ci < s.p->counter_defs.size(); ci++) {
+				const CounterDef &cd = s.p->counter_defs[ci];
+				double val = 0.0;
+				if (cd.each_for != 0.0) {
+					auto &times = at_checked(s.counter_times, ci);
+					EffectRunner::prune_live_times(times, t);
+					val = static_cast<double>(times.size());
+				} else {
+					val = at_checked(s.counters, ci);
+				}
+				if (val != 0.0) {
+					snap.counters.push_back(ReplayCounterEntry{ cd.id, val });
+				}
+			}
+			if (s.state_idx >= 0 && static_cast<size_t>(s.state_idx) < s.p->states.size()) {
+				snap.state = s.p->states[static_cast<size_t>(s.state_idx)].id;
+			}
+		}
+		snap.ready = s.ready;
+		snap.step = s.step;
+		snap.charges = s.charges;
+		snap.down = s.down;
+		return snap;
+	}
+
+	void capture_replay_snap() {
+		ReplaySnap snap;
+		snap.t_ms = t;
+		snap.a = capture_side_snap(a);
+		snap.b = capture_side_snap(b);
+		replay_snaps.push_back(std::move(snap));
+	}
+#endif // FC_PROBE_ENABLED
 
 	Result result() const {
 		Result r;

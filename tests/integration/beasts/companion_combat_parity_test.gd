@@ -502,25 +502,25 @@ func test_ac2_no_heal_vs_cattle_turtle_shield_and_zero_hits_after_down() -> void
 
 	var prof_a: FighterProfile = FighterCompiler.compile(c, gd, db, StatSheet.build(c, gd, db, null))
 	var prof_b: FighterProfile = FighterCompiler.from_data("typical", 2, gd)
-	var f := Fight.new(prof_a, prof_b, k, 77, Fight.Order.FIXED, true)
-	f.no_heal = true
-	f.a.hp = f.a.hp_max * 0.5
-	f.a.body_bar = 0.0
+	var f := FightProbeAdapter.create(prof_a, prof_b, k, 77, Fight.Order.FIXED, {}, true)
+	assert_true(f != null, "FightProbeAdapter created")
+	f.set_no_heal(true)
+	f.set_hp(FightProbeAdapter.SIDE_A, f.get_hp_max(FightProbeAdapter.SIDE_A) * 0.5)
+	f.set_body_bar(FightProbeAdapter.SIDE_A, 0.0)
 	# Fire companion hits directly under no_heal = true
-	f.t = 2000
-	f.hit(f.a, f.b, 0.5, &"fire", null, Fight.KIND_COMPANION, false, ["beast:b_light"], false, &"beast:b_light")
-	f.hit(f.a, f.b, 0.5, &"phys", null, Fight.KIND_COMPANION, false, ["colony:c_hs"], false, &"colony:c_hs")
-	assert_eq(f.a.healed, 0.0, "huyet_sat & Light spirit_bird obey no_heal == true")
-	f.hit(f.a, f.b, 0.5, &"phys", null, Fight.KIND_COMPANION, false, ["beast:b_ox"], false, &"beast:b_ox")
-	assert_true(f.a.body_bar > 0.0, "cattle_turtle body_bar shield still applies under no_heal == true")
+	f.set_t(2000)
+	f.hit(FightProbeAdapter.SIDE_A, FightProbeAdapter.SIDE_B, 0.5, "fire", -1, str(Fight.KIND_COMPANION), false, ["beast:b_light"], false, "beast:b_light")
+	f.hit(FightProbeAdapter.SIDE_A, FightProbeAdapter.SIDE_B, 0.5, "phys", -1, str(Fight.KIND_COMPANION), false, ["colony:c_hs"], false, "colony:c_hs")
+	assert_eq(float(f.get_side_field(FightProbeAdapter.SIDE_A, "healed")), 0.0, "huyet_sat & Light spirit_bird obey no_heal == true")
+	f.hit(FightProbeAdapter.SIDE_A, FightProbeAdapter.SIDE_B, 0.5, "phys", -1, str(Fight.KIND_COMPANION), false, ["beast:b_ox"], false, "beast:b_ox")
+	assert_true(float(f.get_side_field(FightProbeAdapter.SIDE_A, "body_bar")) > 0.0, "cattle_turtle body_bar shield still applies under no_heal == true")
 
 	# Zero companion hits fire after owner Down
-	f.a.down = true
-	var rows_before: int = f.log_rows_count_debug() if f.has_method("log_rows_count_debug") else 0
-	var hp_b_before: float = f.b.hp
-	f.t = 10000
-	f.act(f.a)
-	assert_eq(f.b.hp, hp_b_before, "0 companion hits fire after owner Down")
+	f.set_down(FightProbeAdapter.SIDE_A, true)
+	var hp_b_before: float = f.get_hp(FightProbeAdapter.SIDE_B)
+	f.set_t(10000)
+	f.act(FightProbeAdapter.SIDE_A)
+	assert_eq(f.get_hp(FightProbeAdapter.SIDE_B), hp_b_before, "0 companion hits fire after owner Down")
 
 
 func test_ac2_shared_parity_fixture_t36_exact_match_and_budget() -> void:

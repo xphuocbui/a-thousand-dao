@@ -1068,15 +1068,18 @@ def run(build, enemy, seeds):
         return ("%.1f" % (sum(v) / len(v))) if len(v) > n / 2 else "never"
     fires = [sum(x["A"].fired[i] for x in res) / n for i in range(len(build.arts))]
     hp_left = sum(max(0.0, x["A"].hp) / x["A"].hp_max for x in res) / n
-    clipped, steps = {}, {}
+    clipped, steps, eff_counts = {}, {}, {}
     for x in res:
         for k, v in x["A"].clipped.items():
             clipped[k] = clipped.get(k, 0) + v
         for k, v in getattr(x["A"], "engine_counts", {}).items():   # step unlocks and empowers (2026-11-13)
             steps[k] = steps.get(k, 0) + v
+        for k, v in getattr(x["A"], "effect_counts", {}).items():
+            eff_counts[k] = eff_counts.get(k, 0) + v
     return dict(t=t, win=win, loss=loss, other=other, dry_a=dry("A"), dry_b=dry("B"), fires=fires,
                 hp_left=hp_left, fat=sum(x["A"].fat for x in res) / n,
-                clipped={k: v / n for k, v in clipped.items()}, steps={k: v / n for k, v in steps.items()})
+                clipped={k: v / n for k, v in clipped.items()}, steps={k: v / n for k, v in steps.items()},
+                effect_counts=eff_counts)
 
 
 def print_row(label, out, build):
