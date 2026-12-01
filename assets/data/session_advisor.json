@@ -1,7 +1,8 @@
 {
   "schema_version": 1,
-  "lifespan_warning_years": 15,
-  "lifespan_urgent_years": 5,
+  "lifespan_warn_share": 0.10,
+  "lifespan_urgent_share": 0.03,
+  "lifespan_urgent_years": 5.0,
   "khi_huyet_warning_pct": 50,
   "dan_doc_warning": 50,
   "tam_ma_warning": 40,

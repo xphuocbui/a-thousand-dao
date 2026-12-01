@@ -668,3 +668,27 @@ func describe_mods(node_id: int, lc: LinhCan, gd: GameData) -> String:
 ## Visible Dao marks on the map (small, notable and keystone; starts and roads excluded; rule 1: 7,295).
 func size() -> int:
 	return nodes.values().filter(func(n): return str(n.kind) in ["small", "notable", "keystone"]).size()
+
+
+## The next Đạo Đồ point sources from [param c]'s level peak (AC-KMD-56, AC-GL-04):
+## the next level, the next small breakthrough, and the next great breakthrough, each with its points.
+## Pure gameplay helper with zero debug-terminal or UI dependency (ADR-0006 Decision 4).
+static func next_points_line(gd: GameData, c: Character) -> String:
+	if gd == null or c == null:
+		return ""
+	var parts: PackedStringArray = []
+	var top: int = Ladder.clamp_level(gd, 1 << 20)
+	var nxt: int = c.level_peak + 1
+	if nxt > top:
+		return ""
+	parts.append("level %d +1" % nxt)
+	var lv: int = nxt
+	while lv <= top and parts.size() < 3:
+		var extra: int = Ladder.points_total(gd, lv) - Ladder.points_total(gd, lv - 1)
+		var r: int = Ladder.realm_of_level(gd, lv)
+		if r != Ladder.realm_of_level(gd, lv - 1):
+			parts.append("%s breakthrough +%d" % [str(gd.realm(r).get("name", "?")), extra])
+		elif extra > 1:
+			parts.append("%s +%d" % [gd.realm_label(r, Ladder.stage_of_level(gd, lv)), extra - 1])
+		lv += 1
+	return "Next: " + ", ".join(parts)

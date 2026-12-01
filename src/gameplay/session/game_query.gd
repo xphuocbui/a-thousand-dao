@@ -17,9 +17,8 @@ const _AchievementStore := preload("res://src/gameplay/meta/achievement_store.gd
 ## (ADR-0006 decision 3). Static functions that take the session and return deep copies built for the purpose, never a
 ## World DB record or a live service object, and never change the world (tests/unit/session/session_reads_test.gd).
 ## A frontend calls them only while no session job runs (decision 6). They grow screen by screen.
-
-static var _inline_effect_art_cache: Dictionary = {}   # inline effect id -> parent art id
-static var _inline_effect_art_gd_id: int = 0
+## Holds zero `static var` mutable caches (ADR-0006, AC-GL-30); ephemeral memoization lives strictly in
+## bounded non-serialized [member GameSession._read_cache].
 
 
 ## The clock: {year, season, index, label, season_name}.
@@ -175,7 +174,6 @@ static func pending_event(s: GameSession) -> Dictionary:
 	ev["illustration"] = str(ev.get("illustration", ""))
 	ev["mercy_pending"] = s.has_pending_mercy()
 	ev["mercy_target_id"] = str(s.pending_mercy.get("target_id", ""))
-	var sh: StatSheet = s.sheet() if s.player != null else null
 	var choices_in: Array = Array(ev.get("choices", []))
 	var enriched: Array = []
 	for i in choices_in.size():
@@ -183,113 +181,23 @@ static func pending_event(s: GameSession) -> Dictionary:
 			enriched.append(choices_in[i])
 			continue
 		var ch: Dictionary = (choices_in[i] as Dictionary).duplicate(true)
-		var afford: Dictionary = s.resolver.can_choose(s.player, ev, i) if (s.resolver != null and s.player != null) else {"ok": true, "reason": ""}
-		ch["affordable"] = bool(afford.get("ok", true))
-		ch["disable_reason"] = str(afford.get("reason", ""))
+		var prev: Dictionary = Advisor.event_choice_preview(s, ev, i)
+		ch["affordable"] = bool(prev.get("ok", true))
+		ch["disable_reason"] = str(prev.get("reason", ""))
 		ch["trait_badge"] = str(ch.get("trait_badge", ch.get("trait", "")))
 		ch["always_costs"] = Array(ch.get("always", [])).duplicate(true)
 		var is_hidden: bool = bool(ch.get("hidden", false))
 		ch["hidden"] = is_hidden
 		ch["deadly"] = bool(ch.get("deadly", false))
 		var chk: Dictionary = Dictionary(ch.get("check", {}))
-		var ctype: String = str(chk.get("type", "none"))
 		ch["situation"] = str(chk.get("situation", ev.get("situation", "foreseen")))
-		var check_bd: Dictionary = {}
-		var fight_odds: Dictionary = {}
-		if s.resolver != null and s.player != null and sh != null:
-			if ctype == "stat":
-				var cstat: String = str(chk.get("stat", ""))
-				var cdiff: float = float(chk.get("difficulty", 50.0))
-				var evade: bool = bool(chk.get("evade", false))
-				var sh_ch: StatSheet = s.sheet()
-				var tal_used: Array = Talismans.apply_for_check(s.player, s.gd, s.db, sh_ch, "stat", evade, false)
-				var b_ch: Breakdown = s.resolver.stat_check_chance(s.player, sh_ch, cstat, cdiff, evade)
-				check_bd = {
-					"type": "stat",
-					"stat": cstat,
-					"difficulty": cdiff,
-					"evade": evade,
-					"talismans": tal_used,
-					"chance": b_ch.total,
-					"lines": Array(b_ch.lines()),
-				}
-			elif ctype == "combat":
-				var enemy_id: String = str(chk.get("enemy", ev.get("npc_id", "")))
-				var enemy_rec: Dictionary = s.db.get_record("people", enemy_id) if (s.db != null and enemy_id != "") else {}
-				if enemy_rec.is_empty() or not bool(enemy_rec.get("alive", true)):
-					fight_odds = {
-						"ok": false,
-						"mode": "unavailable",
-						"enemy_id": enemy_id,
-						"enemy_name": str(enemy_rec.get("name", enemy_id)),
-						"chance": -1.0,
-						"samples": 0,
-						"player_power": 0.0,
-						"enemy_power": 0.0,
-						"situation": ch["situation"],
-					}
-				else:
-					var foe := Character.from_dict(enemy_rec.duplicate(true))
-					var raw_sit: int = _parse_fight_situation(str(ch["situation"]))
-					var gtags: Array = Array(chk.get("ground_tags", ev.get("ground_tags", [])))
-					var sh_ch: StatSheet = s.sheet()
-					var tal_used: Array = Talismans.apply_for_check(s.player, s.gd, s.db, sh_ch, "combat", false, false)
-					var od: Dictionary = s.resolver.fight_odds(s.player, sh_ch, foe, raw_sit, gtags)
-					var p_pow: float = maxf(0.0, float(s.player_power().get("value", 0)))
-					var e_pow: float = maxf(0.0, float(s.power_of_person(enemy_id).get("value", 0)))
-					var chance: float = 0.5
-					var mode_s: String = "trial_fights"
-					var samples_n: int = int(od.get("samples", 0))
-					if bool(od.get("ran", false)):
-						chance = float(od.get("chance", 0.5))
-					else:
-						mode_s = "qualitative_band"
-						var rp: float = _peek_rating(s, s.player.to_dict())
-						var re: float = _peek_rating(s, enemy_rec)
-						var dr: float = rp - re
-						if raw_sit == FightRequest.Situation.AMBUSH:
-							dr -= 120.0
-						elif raw_sit == FightRequest.Situation.BLIND:
-							dr -= 200.0
-						chance = 1.0 / (1.0 + pow(10.0, clampf(-dr / 400.0, -30.0, 30.0)))
-					fight_odds = {
-						"ok": true,
-						"mode": mode_s,
-						"enemy_id": enemy_id,
-						"enemy_name": str(enemy_rec.get("name", enemy_id)),
-						"chance": chance,
-						"samples": samples_n,
-						"talismans": tal_used,
-						"player_power": p_pow,
-						"enemy_power": e_pow,
-						"situation": ch["situation"],
-					}
-		ch["check_breakdown"] = check_bd
-		ch["fight_odds"] = fight_odds
+		ch["preview"] = prev.duplicate(true)
+		ch["check_breakdown"] = Dictionary(prev.get("check_breakdown", {})).duplicate(true)
+		ch["fight_odds"] = Dictionary(prev.get("fight_odds", {})).duplicate(true)
 		ch["outcome_summary"] = "" if is_hidden else _summarize_choice_outcomes(ch)
 		enriched.append(ch)
 	ev["choices"] = enriched
 	return ev
-
-
-static func _parse_fight_situation(sit: String) -> int:
-	match sit.strip_edges().to_lower():
-		"ambush":
-			return FightRequest.Situation.AMBUSH
-		"blind":
-			return FightRequest.Situation.BLIND
-	return FightRequest.Situation.FORESEEN
-
-
-static func _peek_rating(s: GameSession, p_dict: Dictionary) -> float:
-	if s.ratings != null:
-		var pk: Dictionary = s.ratings.peek_person(p_dict)
-		return float(pk.get("base", 0.0)) + float(pk.get("offset", 0.0))
-	var anchors: Array = Array(s.gd.file("combat_rankings").get("anchors", [0.0]))
-	if anchors.is_empty():
-		return 0.0
-	var r: int = clampi(int(p_dict.get("realm_index", 0)), 0, anchors.size() - 1)
-	return float(anchors[r])
 
 
 static func _summarize_choice_outcomes(ch: Dictionary) -> String:
@@ -868,7 +776,7 @@ static func appraise_barter(
 		cache = cache_v as Dictionary
 	else:
 		cache = {"rev": s.state_revision, "items": {}, "proposals": {}}
-		s._read_cache["barter_eval"] = cache
+		s.cache_put("barter_eval", cache)
 
 	var p_key_arr: Array[String] = []
 	for pid in player_ids:
@@ -2546,31 +2454,14 @@ static func dao_do(s: GameSession) -> Dictionary:
 	return {"open": c.tree_nodes.map(func(n): return int(n)), "points": c.tree_points, "start": start,
 		"starts": s.tree_starts() if marks == 0 else [], "can_change_start": marks == 0,
 		"gate_open": s.tree.gate_open(c.linh_can, s.gd), "gate_purity": float(s.gd.tree_config().chaos_gate_purity), "purities": chaos,
-		"frontier": s.tree.frontier(c, s.gd), "next_points": next_points_line(s.gd, c),
+		"frontier": s.tree.frontier(c, s.gd), "next_points": DaoDoTree.next_points_line(s.gd, c),
 		"realm": c.realm_index, "event_waiting": s.has_pending_event()}
 
 
-## The next Đạo Đồ point sources from the character's level peak (AC-KMD-56 / AC-GL-04):
-## the next level, the next small breakthrough and the next great breakthrough, each with its points.
+## The next Đạo Đồ point sources from the character's level peak (AC-KMD-56 / AC-GL-04).
+## Delegates directly to pure gameplay helper [method DaoDoTree.next_points_line].
 static func next_points_line(gd: GameData, c: Character) -> String:
-	if gd == null or c == null:
-		return ""
-	var parts: PackedStringArray = []
-	var top: int = Ladder.clamp_level(gd, 1 << 20)
-	var nxt: int = c.level_peak + 1
-	if nxt > top:
-		return ""
-	parts.append("level %d +1" % nxt)
-	var lv: int = nxt
-	while lv <= top and parts.size() < 3:
-		var extra: int = Ladder.points_total(gd, lv) - Ladder.points_total(gd, lv - 1)
-		var r: int = Ladder.realm_of_level(gd, lv)
-		if r != Ladder.realm_of_level(gd, lv - 1):
-			parts.append("%s breakthrough +%d" % [str(gd.realm(r).get("name", "?")), extra])
-		elif extra > 1:
-			parts.append("%s +%d" % [gd.realm_label(r, Ladder.stage_of_level(gd, lv)), extra - 1])
-		lv += 1
-	return "Next: " + ", ".join(parts)
+	return DaoDoTree.next_points_line(gd, c)
 
 
 ## One Đạo Đồ node for the inspector and the route preview: its fields, its lines at the player's root (describe_mods),
@@ -2903,13 +2794,10 @@ static func art_icon(art_id: String) -> String:
 	return ""
 
 
-## Cached lookup of inline art effect id (combat_library.json arts[aid].effects[].id) -> parent art id.
-static func _inline_effect_art_map(gd: GameData) -> Dictionary:
-	var gid: int = gd.get_instance_id()
-	if gid == _inline_effect_art_gd_id and not _inline_effect_art_cache.is_empty():
-		return _inline_effect_art_cache
-	var out: Dictionary = {}
+## Stateless lookup of parent art id for an inline art effect id (`combat_library.json` `arts[aid].effects[].id`).
+static func _inline_effect_parent_art(gd: GameData, body: String, record_id: String) -> String:
 	var arts: Dictionary = gd.file("combat_library").get("arts", {})
+	var fallback: String = ""
 	for aid in arts:
 		var rec: Variant = arts[aid]
 		if not (rec is Dictionary):
@@ -2917,11 +2805,11 @@ static func _inline_effect_art_map(gd: GameData) -> Dictionary:
 		for ef in Array((rec as Dictionary).get("effects", [])):
 			if ef is Dictionary:
 				var eid: String = str((ef as Dictionary).get("id", ""))
-				if eid != "" and not out.has(eid):
-					out[eid] = str(aid)
-	_inline_effect_art_cache = out
-	_inline_effect_art_gd_id = gid
-	return _inline_effect_art_cache
+				if eid == body:
+					return str(aid)
+				if fallback == "" and eid == record_id:
+					fallback = str(aid)
+	return fallback
 
 
 ## The Effect a fight record id belongs to (combat_effects.json): a record id is "eff:<Effect name>" with an optional
@@ -2937,8 +2825,7 @@ static func effect_of(gd: GameData, record_id: String) -> Dictionary:
 		if n.length() > best.length() and (body == n or body.begins_with(n + " ")):
 			best = n
 	var out: Dictionary = {"name": body, "rule": ""} if best == "" else {"name": best, "rule": str(lib[best].get("rule", ""))}
-	var inline_map: Dictionary = _inline_effect_art_map(gd)
-	var parent_art: String = str(inline_map.get(body, inline_map.get(record_id, "")))
+	var parent_art: String = _inline_effect_parent_art(gd, body, record_id)
 	if parent_art != "":
 		out["art_id"] = parent_art
 		var aicon: String = art_icon(parent_art)
@@ -4239,7 +4126,7 @@ static func refining_view(s: GameSession) -> Dictionary:
 		"artifacts": artifacts_out,
 		"natal": natal_view,
 	}
-	s._read_cache["refining_view"] = {"key": key, "data": view}
+	s.cache_put("refining_view", {"key": key, "data": view})
 	return view.duplicate(true)
 
 
@@ -4833,7 +4720,7 @@ static func beasts(s: GameSession, subject_id: String = "") -> Dictionary:
 		base_view = ((cached_v as Dictionary)["data"] as Dictionary).duplicate(true)
 	else:
 		base_view = _build_beasts_snapshot(s)
-		s._read_cache["beasts"] = {"key": key, "data": base_view}
+		s.cache_put("beasts", {"key": key, "data": base_view})
 		base_view = base_view.duplicate(true)
 
 	if subject_id != "":
@@ -5887,7 +5774,7 @@ static func companion_materials(s: GameSession, target_kind: String, target_id: 
 		"p_sovereign": p_sovereign,
 		"already_sovereign": already_sovereign,
 	}
-	s._read_cache[cache_slot] = {"key": key, "data": out}
+	s.cache_put(cache_slot, {"key": key, "data": out})
 	return out.duplicate(true)
 
 
@@ -6490,7 +6377,7 @@ static func talismans(s: GameSession) -> Dictionary:
 		"material_hints": talisman_material_hints(s),
 		"r4_shelf_cap_lt": 6000,
 	}
-	s._read_cache[cache_slot] = {"key": key, "data": out}
+	s.cache_put(cache_slot, {"key": key, "data": out})
 	return out.duplicate(true)
 
 
@@ -6602,7 +6489,7 @@ static func talisman_preview(s: GameSession, req: Dictionary) -> Dictionary:
 		"payload_summary": _talisman_payload_summary(d, eff_tier, gd, sh.total("talisman_power_pct")) if not d.is_empty() else "",
 		"warnings": raw_warns,
 	}
-	s._read_cache[cache_slot] = {"key": key, "data": out}
+	s.cache_put(cache_slot, {"key": key, "data": out})
 	return out.duplicate(true)
 
 
@@ -6781,7 +6668,7 @@ static func phu_bao_seal_preview(s: GameSession, req: Dictionary = {}) -> Dictio
 		"excluded_arts": excluded,
 		"warnings": Array(pv.get("warnings", [])).duplicate(true),
 	}
-	s._read_cache[cache_slot] = {"key": key, "data": out}
+	s.cache_put(cache_slot, {"key": key, "data": out})
 	return out.duplicate(true)
 
 
@@ -6880,7 +6767,7 @@ static func talisman_material_hints(s: GameSession) -> Array:
 			"r4_shelf_excluded": rar >= 4,
 			"forbidden_note": "linh_thach_khoang is always excluded from talisman crafting.",
 		})
-	s._read_cache[cache_slot] = {"key": key, "data": out}
+	s.cache_put(cache_slot, {"key": key, "data": out})
 	return out.duplicate(true)
 
 
@@ -6997,5 +6884,5 @@ static func talisman_pouch(s: GameSession) -> Dictionary:
 		},
 		"has_slotted_shield_ward": s._player_has_slotted_shield_ward(),
 	}
-	s._read_cache[cache_slot] = {"key": key, "data": out}
+	s.cache_put(cache_slot, {"key": key, "data": out})
 	return out.duplicate(true)

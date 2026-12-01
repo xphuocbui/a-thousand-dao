@@ -121,6 +121,8 @@ var co_duyen_used: Dictionary = {}
 ## Events of the running action (a breakthrough, the end of the life), handed back by [method run] in its result
 ## (ADR-0006 decision 7). Not saved.
 var _events: Array = []
+## Ephemeral read-query memoization cache cap (ADR-0006, AC-GL-30). Not saved.
+const READ_CACHE_MAX_ENTRIES := 128
 ## Monotonic ephemeral state revision incremented on mutating actions (ADR-0006). Not saved.
 var state_revision: int = 0
 ## Ephemeral read-query memoization cache keyed by [member state_revision] (ADR-0006). Not saved.
@@ -549,6 +551,15 @@ func sync_player() -> void:
 func _bump_state_revision() -> void:
 	state_revision += 1
 	_read_cache.clear()
+
+
+## Stores [param value] in ephemeral non-serialized [member _read_cache] under [param key],
+## enforcing [constant READ_CACHE_MAX_ENTRIES] (`128`) by evicting oldest keys when full (ADR-0006, AC-GL-30).
+func cache_put(key: String, value: Variant) -> void:
+	while not _read_cache.has(key) and _read_cache.size() >= READ_CACHE_MAX_ENTRIES:
+		var oldest: Variant = _read_cache.keys()[0]
+		_read_cache.erase(oldest)
+	_read_cache[key] = value
 
 
 ## Fresh stat sheet for the player.
@@ -5139,6 +5150,8 @@ func plant(what: String) -> Dictionary:
 		var herb_id: String = _herb_id(what)
 		r = field.plant_seed(player, sheet(), herb_id)
 	sync_player()
+	if bool(r.ok):
+		_bump_state_revision()
 	return {"ok": r.ok, "lines": [r.message]}
 
 
@@ -5167,6 +5180,8 @@ func harvest(plot: int) -> Dictionary:
 		if r.ok and tpl_h != "":
 			_codex_note(Codex.BOOK_HERBS, tpl_h, CodexStore.LEVEL_KNOWN)
 		any_ok = any_ok or r.ok
+	if any_ok:
+		_bump_state_revision()
 	return {"ok": any_ok, "lines": lines}
 
 
@@ -7758,6 +7773,7 @@ func player_power() -> Dictionary:
 ## the action's thread). The season pass does not call it: there the season batch plans the player's panel (rule 14).
 func _sync_and_rate() -> void:
 	sync_player()
+	_bump_state_revision()
 	if player == null or life_over or not ratings_on():
 		return
 	var rec: Dictionary = ratings.refresh_person(db.get_record("people", player.id))

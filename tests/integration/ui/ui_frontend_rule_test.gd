@@ -7,7 +7,7 @@ extends DaoTestSuite
 const SESSION := "res://src/gameplay/session/game_session.gd"
 const UI_ROOT := "res://src/ui"
 const GAMEPLAY_ROOT := "res://src/gameplay"
-const BANNED_NAMES := ["TerminalViews", "TerminalIO", "TerminalApp", "WorldDB"]
+const BANNED_NAMES := ["TerminalViews", "TerminalIO", "TerminalApp", "terminal_main", "WorldDB"]
 const GAMEPLAY_BANNED_NAMES := ["TerminalViews", "TerminalIO", "TerminalApp", "terminal_main", "res://src/debug_terminal", "res://src/ui"]
 
 

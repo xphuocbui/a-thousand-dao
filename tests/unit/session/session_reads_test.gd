@@ -70,9 +70,14 @@ func test_reading_the_power_of_a_stale_player_changes_nothing() -> void:
 	assert_eq(str(s.ratings.refresh_person(s.db.get_record("people", s.player.id)).state), RatingService.RATED, "precondition: the player is rated at world generation")
 	s.player.level += 1   # the build changed (as between two actions)
 	var before: String = _state(s)
+	var rng_before: int = s.rng.state
 	s.player_power()
 	StateSnapshot.take(s)
 	assert_eq(_state(s), before, "reading the power changed the world")
+	assert_eq(s.rng.state, rng_before, "reading the power drew from session.rng")
+	var td_check: Dictionary = s.to_dict()
+	assert_false(td_check.has("_read_cache"), "to_dict never serializes _read_cache")
+	assert_false(td_check.has("state_revision"), "to_dict never serializes state_revision")
 	s.shutdown()
 
 
@@ -112,6 +117,11 @@ func test_every_read_method_and_guidance_read_leaves_the_world_unchanged() -> vo
 		"Advisor.breakthrough_odds": func(): return Advisor.breakthrough_odds(s),
 		"Advisor.actions": func(): return Advisor.actions(s),
 		"Advisor.can_work_here": func(): return Advisor.can_work_here(s),
+		"Advisor.alerts": func(): return Advisor.alerts(s),
+		"Advisor.nearest_work_place": func(): return Advisor.nearest_work_place(s),
+		"Advisor.next_hop": func(): return Advisor.next_hop(s, here, other),
+		"Advisor.herb_ground_for": func(): return Advisor.herb_ground_for(s, "hoang_tinh_sam"),
+		"Advisor.event_choice_preview": func(): return Advisor.event_choice_preview(s, s.pending_event, 0),
 		"GameQuery.clock": func(): return GameQuery.clock(s),
 		"GameQuery.player": func(): return GameQuery.player(s),
 		"GameQuery.here": func(): return GameQuery.here(s),
@@ -171,10 +181,12 @@ func test_every_read_method_and_guidance_read_leaves_the_world_unchanged() -> vo
 		"GameQuery.playthrough_meta": func(): return GameQuery.playthrough_meta(s),
 	}
 	var before: String = _state(s)
+	var rng_before: int = s.rng.state
 	for name in reads:
 		(reads[name] as Callable).call()
 		var after: String = _state(s)
 		assert_eq(after, before, "%s changed the world" % name)
+		assert_eq(s.rng.state, rng_before, "%s drew from session.rng" % name)
 		before = after
 	s.shutdown()
 
@@ -189,9 +201,11 @@ func test_a_build_changing_action_refreshes_the_rating_and_opening_the_number_ru
 	assert_eq(str(rec.state), RatingService.RATED, "the action ran the player's panel for the new build")
 	assert_eq(str(rec.get("sig", "")), s.ratings.build_sig(s.db.get_record("people", s.player.id)), "rated for the build it has now")
 	var before: String = _state(s)
+	var rng_before: int = s.rng.state
 	s.player_power()
 	s.player_power()
 	assert_eq(_state(s), before, "opening the power number twice runs no panel")
+	assert_eq(s.rng.state, rng_before, "opening the power number drew from session.rng")
 	s.shutdown()
 
 
@@ -211,6 +225,7 @@ func test_run_hands_back_the_events_of_the_action() -> void:
 func test_game_query_returns_deep_copies_so_changing_one_leaves_the_world_alone() -> void:
 	var s := _session()
 	var before: String = _state(s)
+	var rng_before: int = s.rng.state
 	var h: Dictionary = GameQuery.here(s)
 	assert_true(h.has("qi") and not (h.qi as Dictionary).is_empty(), "precondition: the place has a qi table")
 	(h.qi as Dictionary)[(h.qi as Dictionary).keys()[0]] = -999   # a nested value
@@ -230,6 +245,7 @@ func test_game_query_returns_deep_copies_so_changing_one_leaves_the_world_alone(
 	assert_eq(s.achievement_store.load_notice, "persist_notice", "achievements_view must peek load_notice without draining")
 	assert_eq(Array(s.achievement_store.meta.get("hoa_than_root_tiers", [])), [], "mutating achievements_view did not touch store meta")
 	assert_eq(_state(s), before, "a copy reached the world")
+	assert_eq(s.rng.state, rng_before, "deep-copy queries drew from session.rng")
 	assert_true(str(GameQuery.here(s).name) != "changed", "the place's name is untouched")
 	s.shutdown()
 
@@ -298,11 +314,13 @@ func test_the_character_read_shows_the_bottleneck_block_at_great_perfection() ->
 	s.player.tu_vi = Ladder.bar_cost(s.gd, s.player.realm_index)
 	assert_true(CultivationRules.at_bottleneck(s.player, s.gd), "precondition: at the bottleneck")
 	var before: String = _state(s)
+	var rng_before: int = s.rng.state
 	var v: Dictionary = GameQuery.character(s)
 	var bn: Dictionary = v.cultivation.bottleneck
 	assert_false(bn.is_empty(), "the block is there at great perfection")
 	assert_true(bool(bn.full) and bn.has("chance") and bn.has("backlash"), "a full bar, the chance and the risk")
 	assert_eq(_state(s), before, "the read changed nothing")
+	assert_eq(s.rng.state, rng_before, "bottleneck read drew from session.rng")
 	s.shutdown()
 
 
@@ -537,12 +555,14 @@ func test_event_and_quest_queries_are_read_only_deep_copies_and_hide_secret_chro
 		],
 	}
 	var before: String = _state(s)
+	var rng_before: int = s.rng.state
 	var pev: Dictionary = GameQuery.pending_event(s)
 	var stories: Array = GameQuery.event_stories(s)
 	var news: Dictionary = GameQuery.event_news(s, 50)
 	var journal: Dictionary = GameQuery.quests_journal(s)
 	var outliner: Dictionary = GameQuery.outliner(s, [])
 	assert_eq(_state(s), before, "all Wave 3 GameQuery reads leave to_dict() byte-identical")
+	assert_eq(s.rng.state, rng_before, "all Wave 3 GameQuery reads leave rng.state unchanged")
 	assert_eq(str(pev.get("title", "")), "Thử nghiệm đọc")
 	assert_eq(Array(pev.get("choices", [])).size(), 1)
 	assert_true(Dictionary(Array(pev.choices)[0]).has("check_breakdown"), "enriched choice preview includes check_breakdown")

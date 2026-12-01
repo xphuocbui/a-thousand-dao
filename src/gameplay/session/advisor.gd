@@ -19,32 +19,71 @@ extends RefCounted
 ## [/codeblock]
 
 const SEVERITY_ORDER := {"urgent": 0, "warn": 1, "goal": 2, "tip": 3}
+const GROUP_ORDER := {"blocking": 0, "warning": 1, "opportunity": 2}
 const _QuestRules := preload("res://src/gameplay/quests/quest_rules.gd")
 const _InsectColonyKeeper := preload("res://src/gameplay/character/insect_colony_keeper.gd")
 
 
-## Every goal that applies now, most severe first.
+## Unified lifespan warning severity (guidance-layer.md Rule 3, Formula F4, AC-GL-11):
+## returns `"urgent"`, `"warn"`, or `"none"` from `session_advisor.json` thresholds
+## (`lifespan_warn_share = 0.10`, `lifespan_urgent_share = 0.03`, `lifespan_urgent_years = 5.0`).
+## Degenerate `lifespan_cap <= 0.0` is guarded to `"urgent"` with zero division.
+static func lifespan_severity(age: float, lifespan_cap: float, cfg: Dictionary = {}) -> String:
+	if lifespan_cap <= 0.0:
+		return "urgent"
+	var left: float = maxf(0.0, lifespan_cap - age)
+	var share: float = left / maxf(1.0, lifespan_cap)
+	var warn_share: float = float(cfg.get("lifespan_warn_share", 0.10))
+	var urgent_share: float = float(cfg.get("lifespan_urgent_share", 0.03))
+	var urgent_years: float = float(cfg.get("lifespan_urgent_years", 5.0))
+	if share <= urgent_share + 1e-9 or left <= urgent_years + 1e-9:
+		return "urgent"
+	if share <= warn_share + 1e-9:
+		return "warn"
+	return "none"
+
+
+## Every goal that applies now, most severe first (compat alias of [method alerts]).
 static func goals(s: GameSession) -> Array:
+	return alerts(s)
+
+
+## Prioritized alerts and goals obeying [method GameSession._guard] modal precedence
+## (guidance-layer.md Rules 2, 3, 11; AC-GL-09, AC-GL-11). Strictly read-only.
+static func alerts(s: GameSession) -> Array:
 	var out: Array = []
-	if s.player == null or s.life_over:
+	if s == null or s.player == null:
 		return out
 	var c: Character = s.player
+	var is_dead: bool = s.life_over or s.playthrough_status == KarmicRules.STATUS_SUCCESSION or s.playthrough_status == KarmicRules.STATUS_ENDED or not c.alive
+	if is_dead:
+		if s.playthrough_status == KarmicRules.STATUS_SUCCESSION:
+			out.append(_g("succession", "urgent", "This life has ended. Choose an heir, rebirth, or end the playthrough.", "succession", "Inspect succession", "blocking", false))
+		return out
 	var gd: GameData = s.gd
 	var sh: StatSheet = s.sheet()
 	var cfg: Dictionary = gd.file("session_advisor")
+	# Blocking modal alerts in strict GameSession._guard() precedence order (Rule 11):
+	# 1. pending_perk_offer -> 2. pending_event -> 3. pending_mercy
+	if not s.pending_perk_offer.is_empty():
+		var first_perk: String = str(s.pending_perk_offer[0])
+		out.append(_g("perk_pick", "urgent", "A Destiny Perk (Thiên mệnh) offer is waiting for your choice.", "commit_perk %s" % first_perk, "Choose your Destiny Perk", "blocking", false))
 	if s.has_pending_event():
-		out.append(_g("event", "urgent", "An event is waiting: %s" % s.pending_event.title, "event", "Answer the event"))
+		out.append(_g("event", "urgent", "An event is waiting: %s" % str(s.pending_event.get("title", "event")), "event", "Answer the event", "blocking", false))
 	if s.has_pending_mercy():
 		var m_tid: String = str(s.pending_mercy.get("target_id", ""))
 		var m_name: String = str(s.db.get_record("people", m_tid).get("name", m_tid)) if s.db != null and m_tid != "" else "your foe"
-		out.append(_g("mercy", "urgent", "Decide the fate of %s (spare or kill)." % m_name, "mercy", "Decide fate of %s" % m_name))
+		out.append(_g("mercy", "urgent", "Decide the fate of %s (spare or kill)." % m_name, "mercy spare", "Decide fate of %s" % m_name, "blocking", false))
+	# Non-blocking pending_tribulation_reward (Rule 11.5): opportunity / goal without suppressing normal actions.
+	if not s.pending_tribulation_reward.is_empty():
+		out.append(_g("tribulation_reward", "goal", "Heavenly Tribulation survival reward awaits: claim your reward.", "tribulation reward", "Claim Heavenly Tribulation reward", "opportunity", true))
 
 	var life: float = CultivationRules.lifespan(c, gd, sh).total
-	var left: float = life - c.age
+	var left: float = maxf(0.0, life - c.age)
 	var bottleneck: bool = CultivationRules.at_bottleneck(c, gd)
-	if left <= float(cfg.lifespan_warning_years):
-		var sev: String = "urgent" if left <= float(cfg.lifespan_urgent_years) else "warn"
-		out.append(_g("lifespan", sev, "Thọ nguyên: %.1f years left (dies at %d). Only a breakthrough or a life-extending pill adds years." % [left, int(life)], "breakthrough" if bottleneck else ""))
+	var life_sev: String = lifespan_severity(c.age, life, cfg)
+	if life_sev != "none":
+		out.append(_g("lifespan", life_sev, "Thọ nguyên: %.1f years left (dies at %d). Only a breakthrough or a life-extending pill adds years." % [left, int(life)], "breakthrough" if bottleneck else "", "", "warning", life_sev != "urgent"))
 	if c.vitality * 100.0 < float(cfg.khi_huyet_warning_pct):
 		out.append(_g("khi_huyet", "warn", "Khí huyết %d%%: you are wounded and weaker in fights. Rest (cultivate) before exploring." % int(c.vitality * 100.0), "cul %d" % int(cfg.menu.cultivate_seasons), "Rest and cultivate a year"))
 	if c.dan_doc >= float(cfg.dan_doc_warning):
@@ -81,9 +120,19 @@ static func goals(s: GameSession) -> Array:
 	for i in out.size():
 		indexed.append([out[i], i])
 	indexed.sort_custom(func(a, b):
-		var sa: int = SEVERITY_ORDER[a[0].severity]
-		var sb: int = SEVERITY_ORDER[b[0].severity]
-		return sa < sb or (sa == sb and a[1] < b[1]))
+		var ga: int = int(GROUP_ORDER.get(str(a[0].get("group", "opportunity")), 2))
+		var gb: int = int(GROUP_ORDER.get(str(b[0].get("group", "opportunity")), 2))
+		var ba: int = 0 if ga == 0 else 1
+		var bb: int = 0 if gb == 0 else 1
+		if ba != bb:
+			return ba < bb
+		var sa: int = int(SEVERITY_ORDER.get(str(a[0].get("severity", "tip")), 3))
+		var sb: int = int(SEVERITY_ORDER.get(str(b[0].get("severity", "tip")), 3))
+		if sa != sb:
+			return sa < sb
+		if ga != gb:
+			return ga < gb
+		return int(a[1]) < int(b[1]))
 	return indexed.map(func(x): return x[0])
 
 
@@ -361,44 +410,101 @@ static func _is_main_herb_of(recipe: Dictionary, herb_id: String) -> bool:
 	return false
 
 
-## The plant plan (Formulas D): the herb the next free plot should grow. Recipes are filled in
-## order, counting herbs held and growing, so plots rotate into the staggered layout. Returns a
-## herb id, or "" when [param recipes] brews are covered.
+## The plant plan (Formulas D, GL-B04a): the herb the next free plot should grow. Recipes are filled in
+## order, counting herbs held and growing with per-instance greedy reservation (main herbs reserved exclusively
+## for main-herb entries; single-element companion herbs before multi-element herbs; each physical herb used
+## at most once across all distinct element requirements), so plots rotate into the staggered layout.
+## Returns a herb id, or "" when [param recipes] brews are covered.
 static func next_plant(s: GameSession, recipe: Dictionary, recipes: int) -> String:
+	if s == null or s.player == null or recipe.is_empty() or recipes <= 0:
+		return ""
 	var c: Character = s.player
-	var supply: Dictionary = {}
-	var by_element: Dictionary = {}   # element -> value of its herbs held or growing, not yet given to a recipe
+	var gd: GameData = s.gd
+	# Snapshot all player herbs (held + planted) with effective age and element list.
+	var herbs: Array = []
 	for it in s.db.items_of(c.id):
-		if it.kind == "herb":
-			supply[it.template] = int(supply.get(it.template, 0)) + 1
+		if str(it.get("kind", "")) != "herb":
+			continue
+		var tpl: String = str(it.get("template", ""))
+		var t: Dictionary = gd.herb(tpl)
+		var eff_age: float = float(it.get("age", 0.0))
+		var is_planted: bool = int(it.get("plot", -1)) >= 0
+		if is_planted:
+			eff_age = maxf(eff_age, float(t.get("mature_years", 1.0)))
+		var els: Array = ItemFactory.herb_elements(t)
+		herbs.append({
+			"id": str(it.get("id", "")),
+			"template": tpl,
+			"planted": is_planted,
+			"eff_age": eff_age,
+			"elements": els,
+			"el_count": els.size(),
+			"value": Alchemy.value_at(gd, tpl, eff_age),
+		})
+	var used_ids: Dictionary = {}
+	var ings: Array = Array(recipe.get("ingredients", []))
+	# Process recipes 0..recipes-1 in order; within each recipe reserve main herbs before companions.
 	for k in recipes:
-		for ing in recipe.ingredients:
+		for ing in ings:
 			if not Alchemy.is_herb_entry(ing):
-				# Alchemy rule 5: an element value is covered by value, not by herb count: a held herb counts at its value
-				# now (it no longer ages), a planted one at its value when ripe. Short, the plan grows the element's basic
-				# herb. Main herbs are counted first, so they are not taken here.
-				var el: String = str(ing.element)
-				if not by_element.has(el):
-					by_element[el] = _element_value_owned(s, recipe, el)
-				if float(by_element[el]) >= float(ing.value) - 1e-9:
-					by_element[el] = float(by_element[el]) - float(ing.value)
+				continue
+			var want_tpl: String = str(ing.herb)
+			var qty: int = int(ing.qty)
+			var cands: Array = []
+			for h in herbs:
+				if used_ids.has(h.id) or str(h.template) != want_tpl:
 					continue
-				return Alchemy.basic_herb(s.gd, el)
-			for i in int(ing.qty):
-				var left: int = int(supply.get(ing.herb, 0))
-				if left > 0:
-					supply[ing.herb] = left - 1
-				else:
-					return str(ing.herb)
+				cands.append(h)
+			cands.sort_custom(func(a, b):
+				if bool(a.planted) != bool(b.planted):
+					return not bool(a.planted)
+				if not is_equal_approx(float(a.eff_age), float(b.eff_age)):
+					return float(a.eff_age) > float(b.eff_age)
+				return str(a.id) < str(b.id))
+			if cands.size() < qty:
+				return want_tpl
+			for i in qty:
+				used_ids[cands[i].id] = true
+		for ing in ings:
+			if Alchemy.is_herb_entry(ing):
+				continue
+			var el: String = str(ing.element)
+			var need: float = float(ing.value)
+			var cands: Array = []
+			for h in herbs:
+				if used_ids.has(h.id):
+					continue
+				if _is_main_herb_of(recipe, str(h.template)):
+					continue
+				if not (h.elements as Array).has(el):
+					continue
+				if float(h.value) <= 0.0:
+					continue
+				cands.append(h)
+			# Greedy per-instance assignment: single-element (most-constrained) first, then highest value, then id.
+			cands.sort_custom(func(a, b):
+				if int(a.el_count) != int(b.el_count):
+					return int(a.el_count) < int(b.el_count)
+				if not is_equal_approx(float(a.value), float(b.value)):
+					return float(a.value) > float(b.value)
+				return str(a.id) < str(b.id))
+			var acc: float = 0.0
+			for h in cands:
+				used_ids[h.id] = true
+				acc += float(h.value)
+				if acc >= need - 1e-9:
+					break
+			if acc < need - 1e-9:
+				return Alchemy.basic_herb(gd, el)
 	return ""
 
 
 ## The value of [param element] in the player's herbs that are not a main herb of [param recipe]: held herbs at their
 ## value now, planted herbs at their value when ripe (at least mature_years), by Item Database Formula B.
-static func _element_value_owned(s: GameSession, recipe: Dictionary, element: String) -> float:
+static func _element_value_owned(s: GameSession, recipe: Dictionary, element: String, exclude_ids: Dictionary = {}) -> float:
 	var total: float = 0.0
 	for it in s.db.items_of(s.player.id):
-		if it.kind != "herb" or _is_main_herb_of(recipe, str(it.template)):
+		if it.kind != "herb" or exclude_ids.has(str(it.id)) or _is_main_herb_of(recipe, str(it.template)):
 			continue
 		var t: Dictionary = s.gd.herb(str(it.template))
 		if not ItemFactory.herb_elements(t).has(element):
@@ -436,57 +542,297 @@ static func _pack_capacity(recipe: Dictionary, k: int, plots: int, gd: GameData 
 	return float(loads.max())
 
 
-## Odds of one choice of the pending event: {chance (0..1, or -1 without a check), text, ok, reason}.
-static func choice_odds(s: GameSession, index: int) -> Dictionary:
-	var ev: Dictionary = s.pending_event
-	var ch: Dictionary = ev.choices[index]
+## Single shared event-choice preview helper called by both [method choice_odds] and [method GameQuery.pending_event]
+## (guidance-layer.md Rule 5, Formula F3, AC-GL-03, AC-GL-09, AC-CB-64). Strictly read-only (0 DB writes, 0 RNG draws).
+static func event_choice_preview(s: GameSession, ev: Dictionary, index: int, preset_override: Dictionary = {}) -> Dictionary:
+	var empty_out := {
+		"ok": false,
+		"reason": "no pending event",
+		"chance": -1.0,
+		"mode": "none",
+		"text": "no check",
+		"talismans": [],
+		"check_breakdown": {},
+		"fight_odds": {},
+	}
+	if s == null or s.player == null or ev.is_empty():
+		return empty_out
+	var choices: Array = Array(ev.get("choices", []))
+	if index < 0 or index >= choices.size() or not (choices[index] is Dictionary):
+		empty_out["reason"] = "invalid choice"
+		return empty_out
+	var ch: Dictionary = choices[index] as Dictionary
+	var chk: Dictionary = Dictionary(ch.get("check", {}))
+	var ctype: String = str(chk.get("type", "none"))
+	var choice_label: String = str(ch.get("label", ""))
 	var sh: StatSheet = s.sheet()
-	var used: Array = Talismans.apply_for_check(s.player, s.gd, s.db, sh, str(ch.check.type), bool(ch.check.get("evade", false)), false)
+	var evade_flag: bool = bool(chk.get("evade", false))
+	var ev_kind: String = EventResolver.evade_check_kind(chk, choice_label)
+	var is_evade: bool = evade_flag or ev_kind != ""
+	var used: Array = Talismans.apply_for_check(s.player, s.gd, s.db, sh, ctype, is_evade, false)
 	if used.is_empty():
 		used = []
-	var allowed: Dictionary = s.resolver.can_choose(s.player, ev, index)
-	var out := {"chance": -1.0, "text": "no check", "ok": allowed.ok, "reason": allowed.reason}
-	match str(ch.check.type):
+	else:
+		used = used.duplicate()
+	if ctype == "stat" and s.db != null:
+		var ev_toggles: Dictionary = s._effective_event_toggles_for(index)
+		if bool(ev_toggles.get("than_hanh", false)) and EventResolver.is_flee_check(chk, choice_label):
+			if Talismans.owned_talisman_qty(s.db, s.player.id, "than_hanh") > 0:
+				var bonus_flee: float = Talismans.event_utility_bonus(s.gd, "than_hanh")
+				if bonus_flee != 0.0:
+					sh.add_mod("Phù lục: Thần Hành Phù", "flee_score", bonus_flee)
+				used.append("Thần Hành Phù")
+		if bool(ev_toggles.get("an_than", false)) and EventResolver.is_hide_check(chk, choice_label):
+			if Talismans.owned_talisman_qty(s.db, s.player.id, "an_than") > 0:
+				var bonus_st: float = Talismans.event_utility_bonus(s.gd, "an_than")
+				if bonus_st != 0.0:
+					sh.add_mod("Phù lục: Ẩn Thân Phù", "stealth", bonus_st)
+				used.append("Ẩn Thân Phù")
+	var allowed: Dictionary = s.resolver.can_choose(s.player, ev, index) if s.resolver != null else {"ok": true, "reason": ""}
+	var out := {
+		"ok": bool(allowed.get("ok", true)),
+		"reason": str(allowed.get("reason", "")),
+		"chance": -1.0,
+		"mode": "none",
+		"text": "no check",
+		"talismans": used.duplicate(),
+		"check_breakdown": {},
+		"fight_odds": {},
+	}
+	match ctype:
 		"stat":
-			var evade: bool = bool(ch.check.get("evade", false))
-			var p: float = s.resolver.stat_check_chance(s.player, sh, ch.check.stat, float(ch.check.difficulty), evade).total
-			out.chance = p
-			out.text = "%s %d vs %d" % [_stat_name(s.gd, str(ch.check.stat)), int(sh.effective(str(ch.check.stat), s.player)), int(ch.check.difficulty)]
-			if evade and sh.total("stealth") > 0.0:
-				out.text += " + stealth %d" % int(sh.total("stealth"))
+			if s.resolver != null:
+				var cstat: String = str(chk.get("stat", ""))
+				var cdiff: float = float(chk.get("difficulty", 50.0))
+				var b_ch: Breakdown = s.resolver.stat_check_chance(s.player, sh, cstat, cdiff, is_evade, ev_kind)
+				out["chance"] = b_ch.total
+				out["mode"] = "stat"
+				var txt: String = "%s %d vs %d" % [_stat_name(s.gd, cstat), int(sh.effective(cstat, s.player)), int(cdiff)]
+				if is_evade and sh.total("stealth") > 0.0:
+					txt += " + stealth %d" % int(sh.total("stealth"))
+				if (ev_kind == "flee" or ev_kind == "evade") and sh.total("flee_score") > 0.0:
+					txt += " + flee %d" % int(sh.total("flee_score"))
+				out["text"] = txt
+				out["check_breakdown"] = {
+					"type": "stat",
+					"stat": cstat,
+					"difficulty": cdiff,
+					"evade": is_evade,
+					"evade_kind": ev_kind,
+					"talismans": used.duplicate(),
+					"chance": b_ch.total,
+					"lines": Array(b_ch.lines()),
+				}
 		"combat":
-			var enemy := Character.from_dict(s.db.get_record("people", ch.check.enemy))
-			var fo: Dictionary = s.resolver.fight_odds(s.player, sh, enemy)
-			if fo.ran:   # the fight engine is on: its own odds (ADR-0001 step 4)
-				out.chance = float(fo.chance)
-				out.text = "fight: won %d of %d trial fights" % [roundi(float(fo.chance) * float(fo.samples)), int(fo.samples)]
+			var sit_str: String = str(chk.get("situation", ev.get("situation", "foreseen")))
+			var raw_sit: int = _parse_fight_situation(sit_str)
+			var gtags: Array = Array(chk.get("ground_tags", ev.get("ground_tags", [])))
+			var enemy_id: String = str(chk.get("enemy", ev.get("npc_id", "")))
+			var enemy_rec: Dictionary = s.db.get_record("people", enemy_id) if (s.db != null and enemy_id != "") else {}
+			if enemy_id == "" or enemy_rec.is_empty() or not bool(enemy_rec.get("alive", true)):
+				out["ok"] = false
+				out["mode"] = "unavailable"
+				out["reason"] = "Opponent unavailable"
+				out["chance"] = -1.0
+				out["text"] = "Opponent unavailable"
+				out["fight_odds"] = {
+					"ok": false,
+					"mode": "unavailable",
+					"reason": "Opponent unavailable",
+					"enemy_id": enemy_id,
+					"enemy_name": str(enemy_rec.get("name", enemy_id)),
+					"chance": -1.0,
+					"samples": 0,
+					"talismans": used.duplicate(),
+					"player_power": 0.0,
+					"enemy_power": 0.0,
+					"situation": sit_str,
+				}
 			else:
-				var mine: float = CombatPower.compute(s.player, s.gd, s.db, sh).total
-				var theirs: float = s.builds.power_of(enemy)
-				var cfg: Dictionary = s.gd.combat().duel
-				var k: float = float(cfg.ratio_exponent)
-				var p2: float = pow(maxf(mine, 1.0), k) / (pow(maxf(mine, 1.0), k) + pow(maxf(theirs, 1.0), k))
-				p2 += (sh.effective("khi_van", s.player) - float(enemy.base_stat("khi_van"))) * float(cfg.khi_van_per_point)
-				out.chance = clampf(p2, float(cfg.min_win_chance), float(cfg.max_win_chance))
-				out.text = "fight: chiến lực %.0f vs %.0f" % [mine, theirs]
-	if not used.is_empty():
-		out.text += " + " + ", ".join(used)
+				var enemy := Character.from_dict(enemy_rec.duplicate(true))
+				var sits: Dictionary = EventResolver.effective_situations(s.player, s.db, raw_sit, gtags, s.player.location_id)
+				var fo: Dictionary = s.resolver.fight_odds(s.player, sh, enemy, raw_sit, gtags) if s.resolver != null else {"ran": false, "chance": 0.0, "samples": 0}
+				var p_pow: float = maxf(0.0, float(s.player_power().get("value", 0.0)))
+				var e_pow: float = maxf(0.0, float(s.power_of_person(enemy_id).get("value", 0.0)))
+				if bool(fo.get("ran", false)):
+					var ch_p: float = float(fo.get("chance", 0.5))
+					var samples_n: int = int(fo.get("samples", 0))
+					out["mode"] = "trial_fights"
+					out["chance"] = ch_p
+					out["text"] = "fight: won %d of %d trial fights" % [roundi(ch_p * float(samples_n)), samples_n]
+					out["fight_odds"] = {
+						"ok": true,
+						"mode": "trial_fights",
+						"enemy_id": enemy_id,
+						"enemy_name": str(enemy_rec.get("name", enemy_id)),
+						"chance": ch_p,
+						"samples": samples_n,
+						"alarm_stepped": bool(sits.get("alarm_stepped", false)),
+						"sit_a": int(sits.get("a", raw_sit)),
+						"sit_b": int(sits.get("b", raw_sit)),
+						"preset_override": not preset_override.is_empty(),
+						"talismans": used.duplicate(),
+						"player_power": p_pow,
+						"enemy_power": e_pow,
+						"situation": sit_str,
+					}
+				else:
+					# AC-CB-64 / GL-B07a: degrade cleanly to Qualitative #44 Rating Band (zero CombatPower.duel).
+					var qual: Dictionary = _qualitative_combat_band(s, enemy_rec, int(sits.get("a", raw_sit)))
+					out["mode"] = "qualitative_band"
+					out["chance"] = float(qual.e_qual)
+					out["band_key"] = str(qual.band_key)
+					out["band_rank"] = int(qual.band_rank)
+					out["estimated_win_hint"] = float(qual.e_qual)
+					out["text"] = "fight: %s" % str(qual.label)
+					out["fight_odds"] = {
+						"ok": true,
+						"mode": "qualitative_band",
+						"enemy_id": enemy_id,
+						"enemy_name": str(enemy_rec.get("name", enemy_id)),
+						"chance": float(qual.e_qual),
+						"band_key": str(qual.band_key),
+						"band_rank": int(qual.band_rank),
+						"estimated_win_hint": float(qual.e_qual),
+						"samples": 0,
+						"alarm_stepped": bool(sits.get("alarm_stepped", false)),
+						"sit_a": int(sits.get("a", raw_sit)),
+						"sit_b": int(sits.get("b", raw_sit)),
+						"preset_override": not preset_override.is_empty(),
+						"talismans": used.duplicate(),
+						"player_power": p_pow,
+						"enemy_power": e_pow,
+						"situation": sit_str,
+					}
+	if not used.is_empty() and str(out.get("mode", "")) != "unavailable":
+		out["text"] = str(out["text"]) + " + " + ", ".join(used)
 	return out
 
 
-## Context menu: goal commands first, then what can be done at this place.
+## Odds of one choice of the pending event: delegates directly to [method event_choice_preview].
+static func choice_odds(s: GameSession, index: int) -> Dictionary:
+	if s == null:
+		return event_choice_preview(null, {}, index)
+	return event_choice_preview(s, s.pending_event, index)
+
+
+static func _parse_fight_situation(sit: String) -> int:
+	match sit.strip_edges().to_lower():
+		"ambush":
+			return FightRequest.Situation.AMBUSH
+		"blind":
+			return FightRequest.Situation.BLIND
+	return FightRequest.Situation.FORESEEN
+
+
+static func _peek_rating(s: GameSession, p_dict: Dictionary) -> float:
+	if s.ratings != null:
+		var pk: Dictionary = s.ratings.peek_person(p_dict)
+		return float(pk.get("base", 0.0)) + float(pk.get("offset", 0.0))
+	var anchors: Array = Array(s.gd.file("combat_rankings").get("anchors", [0.0]))
+	if anchors.is_empty():
+		return 0.0
+	var r: int = clampi(int(p_dict.get("realm_index", 0)), 0, anchors.size() - 1)
+	return float(anchors[r])
+
+
+## Qualitative #44 Rating Comparison Band (guidance-layer.md Formula F3, AC-CB-64). Pure read-only O(1) peek.
+static func _qualitative_combat_band(s: GameSession, enemy_rec: Dictionary, eff_sit_a: int) -> Dictionary:
+	var cp_cfg: Dictionary = Dictionary(s.gd.file("session_advisor").get("combat_preview", {}))
+	var ambush_shift: float = float(cp_cfg.get("ambush_elo_shift", -120.0))
+	var blind_shift: float = float(cp_cfg.get("blind_elo_shift", -200.0))
+	var bands: Array = Array(cp_cfg.get("combat_bands", [0.15, 0.38, 0.62, 0.85]))
+	var rp: float = _peek_rating(s, s.player.to_dict())
+	var re: float = _peek_rating(s, enemy_rec)
+	var dr: float = rp - re
+	if eff_sit_a == FightRequest.Situation.AMBUSH:
+		dr += ambush_shift
+	elif eff_sit_a == FightRequest.Situation.BLIND:
+		dr += blind_shift
+	var e_qual: float = 1.0 / (1.0 + pow(10.0, clampf(-dr / 400.0, -30.0, 30.0)))
+	var b0: float = float(bands[0]) if bands.size() > 0 else 0.15
+	var b1: float = float(bands[1]) if bands.size() > 1 else 0.38
+	var b2: float = float(bands[2]) if bands.size() > 2 else 0.62
+	var b3: float = float(bands[3]) if bands.size() > 3 else 0.85
+	var bkey: String = "deadly"
+	var brank: int = 0
+	var blabel: String = "Deadly"
+	if e_qual >= b3:
+		bkey = "overwhelming"
+		brank = 4
+		blabel = "Overwhelming"
+	elif e_qual >= b2:
+		bkey = "favored"
+		brank = 3
+		blabel = "Favored"
+	elif e_qual >= b1:
+		bkey = "even"
+		brank = 2
+		blabel = "Even"
+	elif e_qual >= b0:
+		bkey = "risky"
+		brank = 1
+		blabel = "Risky"
+	return {"band_key": bkey, "band_rank": brank, "label": blabel, "e_qual": e_qual}
+
+
+## Context menu enforcing [method GameSession._guard] modal precedence (Rule 11, AC-GL-09):
+## 1. life_over (STATUS_SUCCESSION vs One-Life) -> 2. pending_perk_offer -> 3. pending_event ->
+## 4. pending_mercy -> 5. normal (with non-blocking pending_tribulation_reward surfaced via goals).
 static func actions(s: GameSession) -> Array:
 	var out: Array = []
-	if s.player == null or s.life_over:
+	if s == null or s.player == null:
 		return [{"label": "Begin a new life", "command": "new", "group": "life"}]
+	var is_dead: bool = s.life_over or s.playthrough_status == KarmicRules.STATUS_SUCCESSION or s.playthrough_status == KarmicRules.STATUS_ENDED or not s.player.alive
+	if is_dead:
+		if s.playthrough_status == KarmicRules.STATUS_SUCCESSION:
+			out.append({"label": "Inspect succession (heirs & rebirth)", "command": "succession", "group": "life"})
+			var opts: Dictionary = s.succession_options()
+			var heirs: Array = Array(opts.get("heirs", []))
+			var added_heirs: int = 0
+			for raw_h in heirs:
+				if added_heirs >= 3:
+					break
+				if not (raw_h is Dictionary):
+					continue
+				var hd: Dictionary = raw_h as Dictionary
+				var hid: String = str(hd.get("id", ""))
+				if hid == "":
+					continue
+				out.append({
+					"label": "Heir: %s (%s, %d karma)" % [str(hd.get("name", hid)), str(hd.get("relation", "heir")), int(hd.get("cost", 0))],
+					"command": "heir %s" % hid,
+					"group": "life",
+				})
+				added_heirs += 1
+			if added_heirs == 0:
+				out.append({"label": "Continue as an heir", "command": "heir", "group": "life"})
+			out.append({"label": "Rebirth in a new body", "command": "rebirth", "group": "life"})
+			out.append({"label": "End playthrough", "command": "end_playthrough", "group": "life"})
+			return out
+		return [{"label": "Begin a new life", "command": "new", "group": "life"}]
+	if not s.pending_perk_offer.is_empty():
+		for i in s.pending_perk_offer.size():
+			var pid: String = str(s.pending_perk_offer[i])
+			var pdef: Dictionary = ProgressionEdges.perk(s.gd, pid)
+			var pname: String = str(pdef.get("name", pid))
+			out.append({"label": "Destiny Perk %d: %s" % [i + 1, pname], "command": "commit_perk %s" % pid, "group": "perk"})
+		return out
 	if s.has_pending_event():
 		for i in s.pending_event.choices.size():
 			out.append({"label": str(s.pending_event.choices[i].label), "command": "choose %d" % (i + 1), "group": "event"})
 		return out
+	if s.has_pending_mercy():
+		var m_tid: String = str(s.pending_mercy.get("target_id", ""))
+		var m_name: String = str(s.db.get_record("people", m_tid).get("name", m_tid)) if s.db != null and m_tid != "" else "your foe"
+		return [
+			{"label": "Spare %s (show mercy)" % m_name, "command": "mercy spare", "group": "mercy"},
+			{"label": "Kill %s (end their life)" % m_name, "command": "mercy kill", "group": "mercy"},
+		]
 	var c: Character = s.player
 	var cfg: Dictionary = s.gd.file("session_advisor").menu
 	var seen: Dictionary = {}
-	for g in goals(s):
+	for g in alerts(s):
 		if g.command == "" or seen.has(g.command) or seen.size() >= int(cfg.max_goal_entries):
 			continue
 		seen[g.command] = true
@@ -500,12 +846,13 @@ static func actions(s: GameSession) -> Array:
 	if can_work_here(s):
 		std.append({"label": "Mission / bounty", "command": "mission", "group": "time"})
 	std.append({"label": "Travel…", "command": "go", "group": "time"})
-	if c.location_id == c.home_id:
+	var can_home: bool = c.location_id == c.home_id or c.has_capability(14)
+	if can_home:
 		std.append({"label": "Herb field", "command": "field", "group": "home"})
 	std.append({"label": "Alchemy…", "command": "craft", "group": "home"})
 	std.append({"label": "Refine a pháp bảo…", "command": "refine", "group": "home"})
 	std.append({"label": "Draw talismans…", "command": "talisman", "group": "home"})
-	if c.location_id == c.home_id:
+	if can_home:
 		std.append({"label": "Formations (trận pháp)", "command": "formation", "group": "home"})
 	if bool(place.get("market", false)):
 		std.append({"label": "Market", "command": "market", "group": "place"})
@@ -524,28 +871,130 @@ static func actions(s: GameSession) -> Array:
 	return out
 
 
-## Nearest place (by roads) where 'mission' finds work, or "" if none is reachable.
+## True when [param p] is known to the player (if [member GameSession.knowledge] exists) and is not a sealed
+## secret realm (guidance-layer.md Rule 7, Formula F6, AC-GL-08).
+static func _place_known_and_open(s: GameSession, p: Dictionary) -> bool:
+	if p.is_empty():
+		return false
+	var pid: String = str(p.get("id", ""))
+	if pid == "":
+		return false
+	if s.knowledge != null and not s.knowledge.knows_place(pid):
+		return false
+	if p.has("cycle"):
+		var seed_str: String = str(s.db.get_record("world", "w_meta").get("seed", ""))
+		if not bool(MapChange.realm_state(p, s.season_index(), seed_str).get("open", false)):
+			return false
+	return true
+
+
+## Admissible lower bound on seasons per Euclidean tile across all ground modes of [param tg]
+## (used for exact branch-and-bound nearest-place selection on continent TravelGrid).
+static func _min_ground_tile_seasons(gd: GameData, tg: TravelGrid) -> float:
+	var best: float = tg._unit if tg._unit > 0.0 else 0.01
+	var sp: Dictionary = Dictionary(gd.file("travel_rules").get("speed", {}))
+	for k in sp.keys():
+		var v: Variant = sp[k]
+		if v is float or v is int:
+			var fv: float = float(v)
+			if fv > 0.0:
+				best = minf(best, 1.0 / fv)
+	return best
+
+
+## Nearest known, open place where 'mission' finds work, or "" if none is reachable (GL-B05, AC-GL-08).
+## Uses [TravelGrid] on continent worlds (exact branch-and-bound by travel seasons) and falls back to
+## knowledge- and open-realm-filtered road BFS on off-continent fixtures.
 static func nearest_work_place(s: GameSession) -> String:
+	if s == null or s.player == null or s.db == null:
+		return ""
 	var c: Character = s.player
 	var sect: Dictionary = s.db.get_record("sects", c.sect_id)
+	var here: Dictionary = s.db.get_record("places", c.location_id)
+	var is_work := func(pl: Dictionary) -> bool:
+		return bool(pl.get("bounties", false)) or (not sect.is_empty() and str(sect.get("hq_place_id", "")) == str(pl.get("id", "")))
+	var tg: TravelGrid = TravelGrid.of(s.gd) if s.gd != null else null
+	if tg != null and tg.errors.is_empty() and here.has("tile") and (here.tile is Array) and (here.tile as Array).size() >= 2:
+		var a_tile := Vector2i(int(here.tile[0]), int(here.tile[1]))
+		var f: float = Travel.speed_factor(s.gd, s.sheet().total("travel_speed_pct"))
+		var min_s_per_tile: float = _min_ground_tile_seasons(s.gd, tg) / maxf(f, 0.01)
+		var cands: Array = []
+		var source_places: Array = []
+		if s.knowledge != null:
+			for pid in s.knowledge.places:
+				source_places.append(s.db.get_record("places", str(pid)))
+		else:
+			source_places = s.db.all("places")
+		for pl in source_places:
+			if pl.is_empty() or str(pl.get("id", "")) == c.location_id:
+				continue
+			if not _place_known_and_open(s, pl) or not is_work.call(pl):
+				continue
+			if not pl.has("tile") or not (pl.tile is Array) or (pl.tile as Array).size() < 2:
+				continue
+			var b_tile := Vector2i(int(pl.tile[0]), int(pl.tile[1]))
+			cands.append({"id": str(pl.id), "tile": b_tile, "euclid": Vector2(b_tile - a_tile).length()})
+		cands.sort_custom(func(x, y):
+			if not is_equal_approx(float(x.euclid), float(y.euclid)):
+				return float(x.euclid) < float(y.euclid)
+			return str(x.id) < str(y.id))
+		var best_id: String = ""
+		var best_seasons: float = INF
+		for cand in cands:
+			if best_seasons < INF and float(cand.euclid) * min_s_per_tile >= best_seasons - 1e-9:
+				break
+			var b_tile: Vector2i = cand.tile
+			var seasons: float = 0.0
+			if b_tile != a_tile:
+				var tr: Dictionary = tg.trip(a_tile, b_tile, "ground", f)
+				if tr.is_empty():
+					continue
+				seasons = float(tr.seasons)
+			if seasons < best_seasons - 1e-9 or (is_equal_approx(seasons, best_seasons) and (best_id == "" or str(cand.id) < best_id)):
+				best_seasons = seasons
+				best_id = str(cand.id)
+		return best_id
+	# Off-continent fallback: knowledge- & open-realm-filtered road BFS.
 	var seen: Dictionary = {c.location_id: true}
 	var queue: Array = [c.location_id]
 	while not queue.is_empty():
 		var cur: String = queue.pop_front()
 		var pl: Dictionary = s.db.get_record("places", cur)
-		if cur != c.location_id and (bool(pl.get("bounties", false)) or (not sect.is_empty() and sect.hq_place_id == cur)):
+		if cur != c.location_id and _place_known_and_open(s, pl) and is_work.call(pl):
 			return cur
 		for l in pl.get("links", []):
-			if not seen.has(l.to):
-				seen[l.to] = true
-				queue.append(l.to)
+			var nxt: String = str(l.to)
+			if seen.has(nxt):
+				continue
+			var npl: Dictionary = s.db.get_record("places", nxt)
+			if not _place_known_and_open(s, npl):
+				continue
+			seen[nxt] = true
+			queue.append(nxt)
 	return ""
 
 
-## The first road to take from [param from] toward [param to] ("" if unreachable or there).
+## The first destination step from [param from] toward [param to] ("" if unknown, sealed, unreachable, or already there).
+## On continent worlds routes directly via [TravelGrid]; off-continent falls back to knowledge-filtered road BFS (GL-B05).
 static func next_hop(s: GameSession, from: String, to: String) -> String:
-	if from == to or to == "":
+	if s == null or s.db == null or from == to or to == "":
 		return ""
+	var to_p: Dictionary = s.db.get_record("places", to)
+	if not _place_known_and_open(s, to_p):
+		return ""
+	var from_p: Dictionary = s.db.get_record("places", from)
+	if from_p.is_empty():
+		return ""
+	var tg: TravelGrid = TravelGrid.of(s.gd) if s.gd != null else null
+	if tg != null and tg.errors.is_empty() and from_p.has("tile") and to_p.has("tile"):
+		var a_tile := Vector2i(int(from_p.tile[0]), int(from_p.tile[1]))
+		var b_tile := Vector2i(int(to_p.tile[0]), int(to_p.tile[1]))
+		if a_tile == b_tile:
+			return to
+		var f: float = Travel.speed_factor(s.gd, s.sheet().total("travel_speed_pct")) if s.player != null else 1.0
+		var tr: Dictionary = tg.trip(a_tile, b_tile, "ground", f)
+		return to if not tr.is_empty() else ""
+	# Off-continent fallback: knowledge- & open-realm-filtered road BFS.
 	var prev: Dictionary = {from: ""}
 	var queue: Array = [from]
 	while not queue.is_empty():
@@ -553,9 +1002,14 @@ static func next_hop(s: GameSession, from: String, to: String) -> String:
 		if cur == to:
 			break
 		for l in s.db.get_record("places", cur).get("links", []):
-			if not prev.has(l.to):
-				prev[l.to] = cur
-				queue.append(l.to)
+			var nxt: String = str(l.to)
+			if prev.has(nxt):
+				continue
+			var npl: Dictionary = s.db.get_record("places", nxt)
+			if not _place_known_and_open(s, npl):
+				continue
+			prev[nxt] = cur
+			queue.append(nxt)
 	if not prev.has(to):
 		return ""
 	var step: String = to
@@ -599,13 +1053,28 @@ static func _breakthrough_goals(s: GameSession, c: Character, gd: GameData, sh: 
 	if level + 1 < int(recipe.min_level):
 		parts.append("Đan Đạo %d/%d (craft lesser pills to train)" % [level, int(recipe.min_level)])
 	if plan.ok:
-		if level + 1 >= int(recipe.min_level):
+		var fuel_cost: int = s.alchemy.fuel(recipe)
+		if level + 1 >= int(recipe.min_level) and c.linh_thach >= fuel_cost:
 			parts.append("craft it now (%.0f%%)" % s.alchemy.success_chance(c, sh, recipe).total)
 			command = "craft %s" % recipe.id
 			action = "Craft %s (%.0f%%)" % [recipe.name, s.alchemy.success_chance(c, sh, recipe).total]
+		elif level + 1 >= int(recipe.min_level):
+			parts.append("need %d LT cauldron fuel to craft" % fuel_cost)
 	else:
-		for ing in recipe.ingredients:
-			var st: Dictionary = ingredient_status(s, c, sh, ing)
+		# Reserve held ripe main herbs exclusively for main-herb entries before companion pools (GL-B04a).
+		var reserved: Dictionary = {}
+		var ing_list: Array = Array(recipe.get("ingredients", []))
+		var statuses: Array = []
+		statuses.resize(ing_list.size())
+		for idx in ing_list.size():
+			var ing: Dictionary = ing_list[idx]
+			if Alchemy.is_herb_entry(ing):
+				statuses[idx] = ingredient_status(s, c, sh, ing, recipe, reserved)
+		for idx in ing_list.size():
+			var ing: Dictionary = ing_list[idx]
+			if not Alchemy.is_herb_entry(ing):
+				statuses[idx] = ingredient_status(s, c, sh, ing, recipe, reserved)
+		for st in statuses:
 			parts.append(st.text)
 			if command == "" and st.command != "":
 				command = st.command
@@ -623,122 +1092,246 @@ static func _breakthrough_goals(s: GameSession, c: Character, gd: GameData, sh: 
 	return [_g("breakthrough", sev, text, command, action)]
 
 
-## Where one recipe ingredient stands: {text, command, action, ready}. A recipe may need several
-## of a herb, so held, ripening and missing herbs are counted against [code]ing.qty[/code].
-static func ingredient_status(s: GameSession, c: Character, sh: StatSheet, ing: Dictionary) -> Dictionary:
+## Where one recipe ingredient stands: {text, command, action, ready, have, herb, seed_price, at_home_required, ...}.
+## A recipe may need several of a herb, so held, ripening and missing herbs are counted against [code]ing.qty[/code].
+## Preserves `have = int(have_e)` (GL-B02), enforces away-from-home Cap #14 symmetry + `#33` Formula 3 `seed_price`
+## reporting (GL-B03), and reserves held main/companion herbs without double-counting (GL-B04a).
+static func ingredient_status(s: GameSession, c: Character, sh: StatSheet, ing: Dictionary, recipe: Dictionary = {}, reserved_ids: Dictionary = {}) -> Dictionary:
 	var gd: GameData = s.gd
 	if not Alchemy.is_herb_entry(ing):
-		return _element_status(s, c, sh, ing)
-	var herb: Dictionary = gd.herb(str(ing.herb))
+		return _element_status(s, c, sh, ing, recipe, reserved_ids)
+	var herb_id: String = str(ing.herb)
+	var herb: Dictionary = gd.herb(herb_id)
 	var need_age: float = float(ing.min_age)
 	var qty: int = int(ing.qty)
-	var label: String = "%s ≥%.0fy%s" % [herb.get("name", ing.herb), need_age, " x%d" % qty if qty > 1 else ""]
-	# Alchemy rule 5: a main herb needs qty herbs of that herb, each at least min_age (no substitution)
+	var label: String = "%s ≥%.0fy%s" % [herb.get("name", herb_id), need_age, " x%d" % qty if qty > 1 else ""]
+	var can_tend_field_now: bool = (c.location_id == c.home_id) or c.has_capability(14)
+	var seed_price: int = int(herb.get("seed_price", 0))
+	# Alchemy rule 5: a main herb needs qty herbs of that herb, each at least min_age (no substitution).
 	var need_e: float = float(qty)
-	var have_e: float = 0.0
+	var ripe_held: Array = []
 	for i in s.db.items_of(c.id):
-		if i.kind == "herb" and int(i.get("plot", -1)) < 0 and i.template == ing.herb and float(i.age) >= need_age - 1e-9:
-			have_e += 1.0
+		if i.kind == "herb" and int(i.get("plot", -1)) < 0 and not reserved_ids.has(str(i.id)) and i.template == herb_id and float(i.age) >= need_age - 1e-9:
+			ripe_held.append(i)
+	ripe_held.sort_custom(func(a, b): return float(a.age) < float(b.age) or (is_equal_approx(float(a.age), float(b.age)) and str(a.id) < str(b.id)))
+	var have_e: float = float(ripe_held.size())
+	for k in mini(qty, ripe_held.size()):
+		reserved_ids[str(ripe_held[k].id)] = true
+	var have: int = int(have_e)
 	if have_e >= need_e - 1e-9:
-		return {"text": "%s ✓" % label, "command": "", "action": "", "ready": true}
-	var have: int = 0
+		return {"text": "%s ✓" % label, "command": "", "action": "", "ready": true, "have": have, "herb": herb_id, "at_home_required": false}
 	var growing: Array = []
 	var planted: Dictionary = s.field.planted(c)
 	for p in planted.keys():
 		var h: Dictionary = planted[p]
-		if h.template != ing.herb:
+		if h.template != herb_id:
 			continue
 		if float(h.age) >= need_age:
-			return {"text": "%s ripe in plot %d" % [label, int(p)], "command": "harvest %d" % int(p), "action": "Harvest %s (plot %d)" % [herb.get("name", ing.herb), int(p)], "ready": true}
+			return {
+				"text": "%s ripe in plot %d%s" % [label, int(p), "" if can_tend_field_now else " (return home to harvest)"],
+				"command": ("harvest %d" % int(p)) if can_tend_field_now else "",
+				"action": ("Harvest %s (plot %d)" % [herb.get("name", herb_id), int(p)]) if can_tend_field_now else ("Return home to harvest %s (plot %d)" % [herb.get("name", herb_id), int(p)]),
+				"ready": true,
+				"have": have,
+				"herb": herb_id,
+				"at_home_required": not can_tend_field_now,
+			}
 		growing.append(h)
 	if have + growing.size() >= qty:
 		var years: float = 0.0
 		for h in growing:
 			years = maxf(years, s.field.years_until(c, sh, h, need_age))
-		return {"text": "%s growing (%.1f y left)" % [label, years], "command": "", "action": "", "ready": false}
+		return {"text": "%s growing (%.1f y left)" % [label, years], "command": "", "action": "", "ready": false, "have": have, "herb": herb_id, "at_home_required": false}
 	# A young herb in the bag only ages once it is planted.
-	var young: Array = s.db.items_of(c.id).filter(func(i): return i.kind == "herb" and int(i.get("plot", -1)) < 0 and i.template == ing.herb and float(i.age) < need_age)
+	var young: Array = s.db.items_of(c.id).filter(func(i): return i.kind == "herb" and int(i.get("plot", -1)) < 0 and not reserved_ids.has(str(i.id)) and i.template == herb_id and float(i.age) < need_age)
 	young.sort_custom(func(a, b): return float(a.age) > float(b.age))
 	if not young.is_empty():
 		var y: Dictionary = young[0]
-		var at_home: bool = c.location_id == c.home_id
 		var free: bool = s.field.free_plot(c, sh) != -1
-		var where: String = "plant it to keep it aging" if at_home and free else ("free a plot and plant it" if at_home else "plant it at home")
-		return {"text": "%s: you hold one aged %.0fy; %s" % [label, float(y.age), where], "command": "plant %s" % y.id if at_home and free else "",
-			"action": "Plant your %s (%.0fy)" % [herb.get("name", ing.herb), float(y.age)], "ready": false}
+		var where: String = "plant it to keep it aging" if can_tend_field_now and free else ("free a plot and plant it" if can_tend_field_now else "plant it at home")
+		return {
+			"text": "%s: you hold one aged %.0fy; %s" % [label, float(y.age), where],
+			"command": ("plant %s" % y.id) if (can_tend_field_now and free) else "",
+			"action": "Plant your %s (%.0fy)" % [herb.get("name", herb_id), float(y.age)],
+			"ready": false,
+			"have": have,
+			"herb": herb_id,
+			"seed_price": seed_price,
+			"at_home_required": not can_tend_field_now,
+		}
 	var home_fit: Dictionary = HerbFit.fit(gd, herb, s.db.get_record("places", c.home_id))
 	var at: Dictionary = s.db.get_record("places", c.location_id)
-	var sold_here: bool = bool(at.get("market", false)) and s.market.stock(str(at.id)).any(func(i): return i.kind == "herb" and i.template == ing.herb)
+	var sold_here: bool = bool(at.get("market", false)) and s.market.stock(str(at.id)).any(func(i): return i.kind == "herb" and i.template == herb_id)
 	if not sold_here and (not bool(home_fit.plantable) or int(herb.get("rarity", 99)) > int(gd.session().field.seed_rarity_by_realm[c.realm_index])):
-		var ground: Dictionary = herb_ground_for(s, str(ing.herb))
+		var ground: Dictionary = herb_ground_for(s, herb_id)
 		if not ground.is_empty():
 			var here: bool = c.location_id == str(ground.id)
 			return {"text": "%s: %s; gather it at %s (a wild herb ground)" % [label, "it cannot grow at home" if not bool(home_fit.plantable) else "no seeds sold", ground.name],
-				"command": "explore" if here else "go %s" % ground.id, "action": "Gather %s at %s" % [herb.get("name", ing.herb), ground.name],
-				"ready": false, "gather_at": str(ground.id), "price": market_price_estimate(s, str(ing.herb))}
+				"command": "explore" if here else "go %s" % ground.id, "action": "Gather %s at %s" % [herb.get("name", herb_id), ground.name],
+				"ready": false, "have": have, "herb": herb_id, "gather_at": str(ground.id), "price": market_price_estimate(s, herb_id)}
 	if int(herb.get("rarity", 99)) <= int(gd.session().field.seed_rarity_by_realm[c.realm_index]) and bool(home_fit.plantable):
-		return {"text": "%s: plant a seed (%d LT)" % [label, int(herb.seed_price)], "command": "plant %s" % ing.herb if c.location_id == c.home_id else "", "action": "Plant %s (%d LT)" % [herb.get("name", ing.herb), int(herb.seed_price)], "ready": false}
+		return {
+			"text": "%s: plant a seed (%d LT)" % [label, seed_price],
+			"command": ("plant %s" % herb_id) if can_tend_field_now else "",
+			"action": "Plant %s (%d LT)" % [herb.get("name", herb_id), seed_price],
+			"ready": false,
+			"have": have,
+			"herb": herb_id,
+			"seed_price": seed_price,
+			"at_home_required": not can_tend_field_now,
+		}
 	# Seeds are not sold or cannot grow at home: buy mature herbs here, which count one equivalent each (Item Database
 	# Formula B), or one to plant and age
 	var place: Dictionary = s.db.get_record("places", c.location_id)
 	if bool(place.get("market", false)):
-		var offers: Array = s.market.stock(place.id).filter(func(i): return i.kind == "herb" and i.template == ing.herb)
+		var offers: Array = s.market.stock(place.id).filter(func(i): return i.kind == "herb" and i.template == herb_id)
 		offers.sort_custom(func(a, b): return float(a.age) > float(b.age))
 		if not offers.is_empty():
 			var o: Dictionary = offers[0]
 			var price: int = s.market.buy_price(c, sh, o)
 			var short: int = int(ceil(need_e - have_e - 1e-9))
 			return {"text": "%s: %d of %d held; this market sells mature ones at %d LT (%d more)" % [label, int(have_e), int(need_e), price, short],
-				"command": "buy %s" % o.id if c.linh_thach >= price else "", "action": "Buy %s (%d LT)" % [herb.get("name", ing.herb), price],
-				"ready": false, "price": price}
-	var est: int = market_price_estimate(s, str(ing.herb))
-	return {"text": "%s: no seeds sold; find one exploring" % label, "command": "", "action": "", "ready": false, "price": est}
+				"command": "buy %s" % o.id if c.linh_thach >= price else "", "action": "Buy %s (%d LT)" % [herb.get("name", herb_id), price],
+				"ready": false, "have": have, "herb": herb_id, "price": price}
+	var est: int = market_price_estimate(s, herb_id)
+	return {"text": "%s: no seeds sold; find one exploring" % label, "command": "", "action": "", "ready": false, "have": have, "herb": herb_id, "price": est}
 
 
-## An element-value ingredient's status (Alchemy rule 5): met by the value held; otherwise the element's basic herb is
-## planned like a main herb of mature ones, enough of them to make up the shortfall.
-static func _element_status(s: GameSession, c: Character, sh: StatSheet, ing: Dictionary) -> Dictionary:
+## An element-value ingredient's status (Alchemy rule 5, GL-B04a): excludes main herbs of [param recipe],
+## assigns held herbs greedily (single-element first, highest value first, at most once via [param reserved_ids]),
+## and plans the element's basic herb for any remaining shortfall.
+static func _element_status(s: GameSession, c: Character, sh: StatSheet, ing: Dictionary, recipe: Dictionary = {}, reserved_ids: Dictionary = {}) -> Dictionary:
 	var gd: GameData = s.gd
 	var el: String = str(ing.element)
 	var need: float = float(ing.value)
-	var have: float = 0.0
+	var cands: Array = []
 	for i in s.db.items_of(c.id):
-		if i.kind == "herb" and int(i.get("plot", -1)) < 0 and ItemFactory.herb_elements(gd.herb(str(i.template))).has(el):
-			have += Alchemy.value_at(gd, str(i.template), float(i.age))
+		if i.kind != "herb" or int(i.get("plot", -1)) >= 0 or reserved_ids.has(str(i.id)):
+			continue
+		var tpl: String = str(i.template)
+		if not recipe.is_empty() and _is_main_herb_of(recipe, tpl):
+			continue
+		var hdef: Dictionary = gd.herb(tpl)
+		var els: Array = ItemFactory.herb_elements(hdef)
+		if not els.has(el):
+			continue
+		var val: float = Alchemy.value_at(gd, tpl, float(i.age))
+		if val <= 0.0:
+			continue
+		cands.append({"id": str(i.id), "el_count": els.size(), "value": val})
+	cands.sort_custom(func(a, b):
+		if int(a.el_count) != int(b.el_count):
+			return int(a.el_count) < int(b.el_count)
+		if not is_equal_approx(float(a.value), float(b.value)):
+			return float(a.value) > float(b.value)
+		return str(a.id) < str(b.id))
+	var have: float = 0.0
+	for cand in cands:
+		reserved_ids[str(cand.id)] = true
+		have += float(cand.value)
+		if have >= need - 1e-9:
+			break
 	var label: String = Alchemy.entry_label(gd, ing)
 	if have >= need - 1e-9:
-		return {"text": "%s ✓" % label, "command": "", "action": "", "ready": true}
+		return {"text": "%s ✓" % label, "command": "", "action": "", "ready": true, "have": have}
 	var basic: String = Alchemy.basic_herb(gd, el)
 	if basic == "":
-		return {"text": "%s: %.0f of %.0f held" % [label, have, need], "command": "", "action": "", "ready": false}
+		return {"text": "%s: %.0f of %.0f held" % [label, have, need], "command": "", "action": "", "ready": false, "have": have}
 	var t: Dictionary = gd.herb(basic)
 	var mature: float = float(t.get("mature_years", 1.0))
 	var n: int = int(ceil((need - have) / maxf(float(t.get("base_value", 1)), 1e-9) - 1e-9))
-	# The ripe basic herbs already held are counted in [have]: the shortfall asks for n more on top of them.
-	var held_ripe: int = s.db.items_of(c.id).filter(func(i): return i.kind == "herb" and int(i.get("plot", -1)) < 0 and i.template == basic and float(i.age) >= mature - 1e-9).size()
-	var st: Dictionary = ingredient_status(s, c, sh, {"herb": basic, "min_age": mature, "qty": held_ripe + maxi(n, 1)})
+	# Already-counted herbs (including held ripe basic herbs) AND any held main herbs of [param recipe]
+	# are excluded via [sub_reserved], so [ingredient_status] asks for [maxi(n, 1)] additional basic herbs
+	# and never counts a recipe's own main herb toward a companion shortfall (Alchemy rule 11, GL-B04a).
+	var sub_reserved: Dictionary = reserved_ids.duplicate()
+	if not recipe.is_empty():
+		for i in s.db.items_of(c.id):
+			if i.kind == "herb" and int(i.get("plot", -1)) < 0 and _is_main_herb_of(recipe, str(i.template)):
+				sub_reserved[str(i.id)] = true
+	var st: Dictionary = ingredient_status(s, c, sh, {"herb": basic, "min_age": mature, "qty": maxi(n, 1)}, {}, sub_reserved)
 	st["text"] = "%s: %.0f of %.0f held; %s" % [label, have, need, str(st.text)]
+	st["have"] = have
 	return st
 
 
-## The nearest known wild herb ground of [param herb_id] (Travel & Map rule 18), by straight-line tiles; {} if none.
+## The nearest known, open wild herb ground of [param herb_id] (Travel & Map rule 18, GL-B05, AC-GL-08).
+## Uses [TravelGrid] travel time on continent worlds (road-BFS / tile fallback off-continent) and always
+## returns a deep copy (`duplicate(true)`), never a live [WorldDB] record.
 static func herb_ground_for(s: GameSession, herb_id: String) -> Dictionary:
-	if s.knowledge == null:
+	if s == null or s.player == null or s.db == null or s.knowledge == null:
 		return {}
 	var here: Dictionary = s.db.get_record("places", s.player.location_id)
-	var best: Dictionary = {}
-	var best_d: int = 1 << 30
+	var matches: Array = []
 	for pid in s.knowledge.places:
 		var p: Dictionary = s.db.get_record("places", str(pid))
+		if not _place_known_and_open(s, p):
+			continue
 		if not Array(p.get("herb_grounds", [])).any(func(g): return str(g.herb) == herb_id):
 			continue
-		if p.has("cycle") and not bool(MapChange.realm_state(p, s.season_index(), str(s.db.get_record("world", "w_meta").get("seed", ""))).open):
-			continue   # a sealed secret realm cannot be explored now
-		var d: int = maxi(absi(int(p.tile[0]) - int(here.tile[0])), absi(int(p.tile[1]) - int(here.tile[1])))
-		if d < best_d:
-			best_d = d
-			best = p
-	return best
+		matches.append(p)
+	if matches.is_empty():
+		return {}
+	var tg: TravelGrid = TravelGrid.of(s.gd) if s.gd != null else null
+	if tg != null and tg.errors.is_empty() and here.has("tile") and (here.tile is Array) and (here.tile as Array).size() >= 2:
+		var a_tile := Vector2i(int(here.tile[0]), int(here.tile[1]))
+		var f: float = Travel.speed_factor(s.gd, s.sheet().total("travel_speed_pct"))
+		var min_s_per_tile: float = _min_ground_tile_seasons(s.gd, tg) / maxf(f, 0.01)
+		var cands: Array = []
+		for p in matches:
+			if not p.has("tile") or not (p.tile is Array) or (p.tile as Array).size() < 2:
+				continue
+			var b_tile := Vector2i(int(p.tile[0]), int(p.tile[1]))
+			cands.append({"place": p, "id": str(p.id), "tile": b_tile, "euclid": Vector2(b_tile - a_tile).length()})
+		cands.sort_custom(func(x, y):
+			if not is_equal_approx(float(x.euclid), float(y.euclid)):
+				return float(x.euclid) < float(y.euclid)
+			return str(x.id) < str(y.id))
+		var best_p: Dictionary = {}
+		var best_seasons: float = INF
+		for cand in cands:
+			if best_seasons < INF and float(cand.euclid) * min_s_per_tile >= best_seasons - 1e-9:
+				break
+			var b_tile: Vector2i = cand.tile
+			var seasons: float = 0.0
+			if b_tile != a_tile:
+				var tr: Dictionary = tg.trip(a_tile, b_tile, "ground", f)
+				if tr.is_empty():
+					continue
+				seasons = float(tr.seasons)
+			if seasons < best_seasons - 1e-9:
+				best_seasons = seasons
+				best_p = cand.place
+		return best_p.duplicate(true) if not best_p.is_empty() else {}
+	# Off-continent fallback: knowledge-filtered road BFS, else straight-line tile distance.
+	var by_id: Dictionary = {}
+	for p in matches:
+		by_id[str(p.id)] = p
+	var seen: Dictionary = {s.player.location_id: true}
+	var queue: Array = [s.player.location_id]
+	while not queue.is_empty():
+		var cur: String = queue.pop_front()
+		if by_id.has(cur):
+			return (by_id[cur] as Dictionary).duplicate(true)
+		for l in s.db.get_record("places", cur).get("links", []):
+			var nxt: String = str(l.to)
+			if seen.has(nxt):
+				continue
+			var npl: Dictionary = s.db.get_record("places", nxt)
+			if not _place_known_and_open(s, npl):
+				continue
+			seen[nxt] = true
+			queue.append(nxt)
+	var best: Dictionary = {}
+	var best_d: int = 1 << 30
+	if here.has("tile") and (here.tile is Array) and (here.tile as Array).size() >= 2:
+		for p in matches:
+			if not p.has("tile") or not (p.tile is Array) or (p.tile as Array).size() < 2:
+				continue
+			var d: int = maxi(absi(int(p.tile[0]) - int(here.tile[0])), absi(int(p.tile[1]) - int(here.tile[1])))
+			if d < best_d:
+				best_d = d
+				best = p
+	return best.duplicate(true) if not best.is_empty() else {}
 
 
 ## Typical market price of a herb that seeds cannot provide: a mature one, as shops sell them (Trade Goods rule 10,
@@ -751,7 +1344,7 @@ static func market_price_estimate(s: GameSession, herb_id: String) -> int:
 
 static func _field_goals(s: GameSession, c: Character, gd: GameData, sh: StatSheet) -> Array:
 	var out: Array = []
-	if c.location_id != c.home_id:
+	if c.location_id != c.home_id and not c.has_capability(14):
 		return out
 	var free: int = s.field.free_plot(c, sh)
 	if free != -1:
@@ -765,6 +1358,8 @@ static func _craft_goals(s: GameSession, c: Character, gd: GameData, sh: StatShe
 		if str(r.effect.type) == "breakthrough":
 			continue
 		if c.skill_level(Alchemy.SKILL) + 1 < int(r.min_level):
+			continue
+		if c.linh_thach < s.alchemy.fuel(r):
 			continue
 		if s.alchemy.find_ingredients(c, r).ok:
 			out.append(_g("craft_" + str(r.id), "tip", "You can craft %s (%.0f%%)." % [r.name, s.alchemy.success_chance(c, sh, r).total], "craft %s" % r.id, "Craft %s (%.0f%%)" % [r.name, s.alchemy.success_chance(c, sh, r).total]))
@@ -870,5 +1465,17 @@ static func _short(text: String, max_chars: int) -> String:
 	return t if t.length() <= max_chars else t.substr(0, max_chars - 1) + "…"
 
 
-static func _g(id: String, severity: String, text: String, command: String, action: String = "") -> Dictionary:
-	return {"id": id, "severity": severity, "text": text, "command": command, "action": action}
+static func _g(id: String, severity: String, text: String, command: String, action: String = "", group: String = "", snoozable: Variant = null) -> Dictionary:
+	var eff_group: String = group
+	if eff_group == "":
+		eff_group = "warning" if severity in ["urgent", "warn"] else "opportunity"
+	var eff_snooze: bool = (eff_group != "blocking") if snoozable == null else bool(snoozable)
+	return {
+		"id": id,
+		"severity": severity,
+		"group": eff_group,
+		"snoozable": eff_snooze,
+		"text": text,
+		"command": command,
+		"action": action,
+	}

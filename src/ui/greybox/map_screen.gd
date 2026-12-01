@@ -2046,6 +2046,20 @@ func _refresh() -> void:
 	_refresh_turn_button()
 
 
+## Unified lifespan severity for HUD Z1 Lifespan Box (guidance-layer.md Rule 3, F4, AC-GL-11):
+## consumes the exact same `session_advisor.json` thresholds as `Advisor.lifespan_severity()`.
+static func lifespan_severity_for(age: float, lifespan_cap: float, advisor_cfg: Dictionary) -> String:
+	return Advisor.lifespan_severity(age, lifespan_cap, advisor_cfg)
+
+
+## Computes a Z1 resource-box seasonal delta, guarding unrated `-1 -> >= 0` power transitions
+## so the Rating box shows an empty delta (`0.0`) rather than `+(R + 1)` (GL-B08a, AC-GL-10).
+static func box_delta_for(key: String, before_val: float, after_val: float) -> float:
+	if key == "power" and (before_val < 0.0 or after_val < 0.0):
+		return 0.0
+	return after_val - before_val
+
+
 ## The resource boxes (hud.md elements 2, 8, 10, 33-35): numbers, the change the last season resolution made (the
 ## values right after it minus the last seen before it, frozen within the season; none on a new game, a load or a new
 ## life) and the compact forms.
@@ -2066,7 +2080,7 @@ func _refresh_boxes(snap: Dictionary) -> void:
 		_baseline = {}
 		for k in vals:
 			if _seen_values.has(k):
-				_baseline[k] = float(vals[k]) - float(_seen_values[k])
+				_baseline[k] = box_delta_for(str(k), float(_seen_values[k]), float(vals[k]))
 		_seen_index = idx
 	_seen_values = vals
 	var delta := func(key: String) -> float: return float(_baseline.get(key, 0.0))
@@ -2095,10 +2109,15 @@ func _refresh_boxes(snap: Dictionary) -> void:
 	var stones_disp: String = HudReadouts.decompose_lt(float(snap.linh_thach), sfmt, false, true)
 	_stones.show_value(stones_disp, shown.call(d), tr("Linh thạch") + " " + HudReadouts.format_stones_tooltip(float(snap.linh_thach)) + said.call(d))
 	d = delta.call("lifespan")
-	var warn: bool = HudReadouts.lifespan_warning(float(snap.age), float(snap.lifespan), float(_cfg.get("lifespan_warn_share", 0.1)))
+	var adv_cfg: Dictionary = gd.file("session_advisor") if (gd != null and gd.registry != null and gd.registry.has_file("session_advisor")) else {}
+	var life_sev: String = lifespan_severity_for(float(snap.age), float(snap.lifespan), adv_cfg)
+	var warn: bool = life_sev != "none"
 	var left: String = HudReadouts.years_left_text(float(snap.age), float(snap.lifespan))
-	_box_life.show_value(left + (" (!)" if warn else ""), shown.call(d, 0, " y"), tr("Lifespan") + " " + left + said.call(d) + ((", " + tr("little lifespan left")) if warn else ""))
-	_box_life.set_warning(warn, Color.from_string(str(_cfg.get("theme", {}).get("palette", {}).get("amber_wood", "#E0A040")), Color(0.88, 0.63, 0.25)))
+	var warn_mark: String = " (!!)" if life_sev == "urgent" else (" (!)" if life_sev == "warn" else "")
+	_box_life.show_value(left + warn_mark, shown.call(d, 0, " y"), tr("Lifespan") + " " + left + said.call(d) + ((", " + tr("little lifespan left")) if warn else ""))
+	var life_col_key: String = "cinnabar_light" if life_sev == "urgent" else "amber_wood"
+	var life_col_fallback: Color = Color(0.91, 0.54, 0.47) if life_sev == "urgent" else Color(0.88, 0.63, 0.25)
+	_box_life.set_warning(warn, Color.from_string(str(_cfg.get("theme", {}).get("palette", {}).get(life_col_key, "")), life_col_fallback))
 	var pct: String = HudReadouts.cultivation_text(float(snap.tu_vi), req)
 	var rate: float = 0.0 if bool(res.held) else float(res.rate_pct)   # held: no change (its tooltip says why)
 	var rate_str: String = HudReadouts.change_text(rate, 1, "%")
@@ -5587,8 +5606,11 @@ func _tip_lifespan(_at: Vector2) -> Variant:
 		return ""   # never read the session while a job runs on it
 	var snap: Dictionary = StateSnapshot.take(session)
 	var life: Dictionary = GameQuery.breakdown(session, "lifespan")
-	var warn: bool = HudReadouts.lifespan_warning(float(snap.age), float(life.total), float(_cfg.get("lifespan_warn_share", 0.1)))
-	return {"title": tr("Lifespan (thọ nguyên)"), "fact": HudReadouts.lifespan_text(float(snap.age), float(life.total)) + ((" · " + tr("little lifespan left") + " (!)") if warn else ""),
+	var adv_cfg: Dictionary = gd.file("session_advisor") if (gd != null and gd.registry != null and gd.registry.has_file("session_advisor")) else {}
+	var life_sev: String = lifespan_severity_for(float(snap.age), float(life.total), adv_cfg)
+	var warn: bool = life_sev != "none"
+	var warn_mark: String = " (!!)" if life_sev == "urgent" else (" (!)" if life_sev == "warn" else "")
+	return {"title": tr("Lifespan (thọ nguyên)"), "fact": HudReadouts.lifespan_text(float(snap.age), float(life.total)) + ((" · " + tr("little lifespan left") + warn_mark) if warn else ""),
 		"summary": tr("When age reaches lifespan, this life ends."),
 		"body": TooltipLayer.parse_body(tr("Every [[mua|season]] costs a quarter year of [[tho_nguyen|lifespan]].")),
 		"lines": Array(life.lines), "wiki": "tho_nguyen"}
