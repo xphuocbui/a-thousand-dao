@@ -37,28 +37,32 @@ _TYPICALS_CACHE = None
 # rung scales linh lực as well as offence and health, and linh lực decides sustain fights; at 32 a rung wins 66-69 %
 # (about 120 Elo). The rung-counted knobs (k_max, warm_step, cold_step, coarse_bracket) scale with it.
 # k_max 256 spans strength x1/256..x256 (Power Rankings Rule 4: 2^(±256/32) = 2^(±8)).
+# ADR-0015 OQ3 Option A (2026-12-01, enabled by 0.293 ms/fight release-export C++ native speed-up):
+# probe_fights 4->8, coarse_probe_fights 2->4, match_fights [1,2,2,0,0]->[2,4,4,0,0],
+# season_fight_budget 10000->60000, worldgen_fight_budget 8000->60000,
+# calibration_fights 400->800, calibration_probe_fights 40->80.
 KNOBS = {
     "enabled": True,
     "A_0": 1000.0,
     "rung_div": 32,
     "k_max": 256,
-    "probe_fights": 4,
-    "coarse_probe_fights": 2,
+    "probe_fights": 8,
+    "coarse_probe_fights": 4,
     "warm_step": 16,
     "cold_step": 64,
     "coarse_bracket": 32,
-    "worldgen_fight_budget": 8000,
+    "worldgen_fight_budget": 60000,
     "prior_games": 1.0,
-    "calibration_fights": 400,
-    "calibration_probe_fights": 40,
+    "calibration_fights": 800,
+    "calibration_probe_fights": 80,
     "K_0": 48.0,
     "K_min": 16.0,
     "n_half": 10.0,
     "offset_cap": 200.0,
     "offset_keep": 0.5,
-    "match_fights": [1, 2, 2, 0, 0],
+    "match_fights": [2, 4, 4, 0, 0],
     "match_window": 5,
-    "season_fight_budget": 10000,
+    "season_fight_budget": 60000,
     "panel_budget_share": 0.5,
 }
 BISECT_STEPS = 60

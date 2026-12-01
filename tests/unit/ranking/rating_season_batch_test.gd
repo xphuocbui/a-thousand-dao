@@ -148,11 +148,12 @@ func test_matchmaking_pairs_each_npc_at_most_once_a_round_within_the_window_ac_p
 		var gap: int = absi(int(f.a.substr(1)) - int(f.b.substr(1)))   # rating order is id order here
 		assert_true(gap <= 10, "%s-%s within the widened window" % [f.a, f.b])
 		assert_eq(f.kind, "match", "matchmaking")
+	var rounds_r1: int = int((rs.knob("match_fights") as Array)[1])
 	for id in count:
-		assert_true(int(count[id]) <= 2, "%s fights at most match_fights[1] = 2" % id)
-	assert_true(b.pairs.size() >= 20, "nearly everyone pairs both rounds (%d pairs)" % b.pairs.size())
+		assert_true(int(count[id]) <= rounds_r1, "%s fights at most match_fights[1] = %d" % [id, rounds_r1])
+	assert_true(b.pairs.size() >= 10 * rounds_r1, "nearly everyone pairs all %d rounds (%d pairs)" % [rounds_r1, b.pairs.size()])
 	var narrow: int = b.pairs.filter(func(f): return absi(int(f.a.substr(1)) - int(f.b.substr(1))) <= 5).size()
-	assert_true(narrow >= b.pairs.size() - 4, "almost all inside 5 places")
+	assert_true(narrow >= b.pairs.size() - 2 * rounds_r1, "almost all inside 5 places")
 
 
 func test_matchmaking_is_keyed_on_seed_season_and_realm() -> void:
@@ -170,10 +171,11 @@ func test_matchmaking_is_keyed_on_seed_season_and_realm() -> void:
 func test_an_odd_or_crowded_realm_widens_once_then_sits_out_with_no_repeat_ac_pr_36() -> void:
 	var db := WorldDB.new()
 	var rs := _rs(db)
-	var people: Array = _people(db, 3, 0)   # Luyện Khí: 1 round
+	var rounds_r0: int = int((rs.knob("match_fights") as Array)[0])
+	var people: Array = _people(db, 3, 0)   # Luyện Khí: match_fights[0] rounds
 	var b := _batch(rs)
 	rs._matchmake(b, people, 0, {})
-	assert_eq(b.pairs.size(), 1, "3 NPCs, 1 round: one pair, one sits out")
+	assert_eq(b.pairs.size(), mini(rounds_r0, 3), "3 NPCs, %d round(s): one pair per round (no repeat), one sits out" % rounds_r0)
 	# forced: 2 rounds (Trúc Cơ) over 2 NPCs; the second round would repeat the pair, so both sit out
 	var db2 := WorldDB.new()
 	var rs2 := _rs(db2)
@@ -309,7 +311,8 @@ func test_share_left_by_panels_goes_to_pair_fights_ac_pr_25() -> void:
 	b.budget = 200
 	b.panel_budget = 100
 	b.run(false)
-	assert_true(b.panel_fights <= 40, "one panel")
+	var max_one: int = PanelSearch.max_fights(rs.ladder.k_max, 0, int(rs.knob("cold_step")), 1, int(rs.knob("probe_fights")))
+	assert_true(b.panel_fights <= max_one, "one panel (%d <= %d)" % [b.panel_fights, max_one])
 	assert_eq(b.pair_fights, 200 - b.panel_fights, "the rest are pair fights")
 
 

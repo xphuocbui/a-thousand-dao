@@ -6902,10 +6902,20 @@ constants:
     source: design/gdd/power-rankings.md
     referenced_by:
       - design/gdd/power-rankings.md
-    value: 10000
+    value: 60000
     unit: fights per season
-    notes: "Power Rankings Season budget."
+    notes: "Power Rankings Season budget; raised 10,000 -> 60,000 (~17.6 CPU-s / ~2.5 s on 8 workers at 0.293 ms/fight native C++; safe range 10,000-120,000) under ADR-0015 OQ3 Option A."
     added: 2026-11-14
+    revised: "2026-12-01"
+  - name: rankings_worldgen_fight_budget
+    status: active
+    source: design/gdd/power-rankings.md
+    referenced_by:
+      - design/gdd/power-rankings.md
+    value: 60000
+    unit: fights at world generation
+    notes: "Power Rankings rule 16, Tuning Knobs; raised 8,000 -> 60,000 (~17.6 CPU-s / ~2.5 s on 8 workers at 0.293 ms/fight native C++; safe range 8,000-100,000) under ADR-0015 OQ3 Option A; rule 16 priority order and scope unchanged."
+    added: "2026-12-01"
     revised: ""
   - name: rankings_panel_budget_share
     status: active
@@ -6942,21 +6952,21 @@ constants:
     source: design/gdd/power-rankings.md
     referenced_by:
       - design/gdd/power-rankings.md
-    value: 4
+    value: 8
     unit: fights per probe
-    notes: "Power Rankings Formulas B; coarse world-generation search uses rankings_coarse_probe_fights."
+    notes: "Power Rankings Formulas B; raised 4 -> 8 (safe range 4-16) under ADR-0015 OQ3 Option A; coarse world-generation search uses rankings_coarse_probe_fights."
     added: 2026-11-14
-    revised: ""
+    revised: "2026-12-01"
   - name: rankings_coarse_probe_fights
     status: active
     source: design/gdd/power-rankings.md
     referenced_by:
       - design/gdd/power-rankings.md
-    value: 2
+    value: 4
     unit: fights per probe
-    notes: "Power Rankings Formulas B, rule 16."
+    notes: "Power Rankings Formulas B, rule 16; raised 2 -> 4 (safe range 2-8) under ADR-0015 OQ3 Option A."
     added: 2026-11-14
-    revised: ""
+    revised: "2026-12-01"
   - name: rankings_warm_step
     status: active
     source: design/gdd/power-rankings.md
@@ -7002,21 +7012,21 @@ constants:
     source: design/gdd/power-rankings.md
     referenced_by:
       - design/gdd/power-rankings.md
-    value: 400
+    value: 800
     unit: fights per rung gap
-    notes: "Power Rankings Formulas C."
+    notes: "Power Rankings Formulas C; raised 400 -> 800 (safe range 400-1,600) under ADR-0015 OQ3 Option A."
     added: 2026-11-14
-    revised: ""
+    revised: "2026-12-01"
   - name: rankings_calibration_probe_fights
     status: active
     source: design/gdd/power-rankings.md
     referenced_by:
       - design/gdd/power-rankings.md
-    value: 40
+    value: 80
     unit: fights per probe
-    notes: "Power Rankings Formulas C; anchor measurement."
+    notes: "Power Rankings Formulas C; anchor measurement; raised 40 -> 80 (safe range 40-160) under ADR-0015 OQ3 Option A."
     added: 2026-11-14
-    revised: ""
+    revised: "2026-12-01"
   - name: rankings_K_0
     status: active
     source: design/gdd/power-rankings.md
@@ -7052,11 +7062,11 @@ constants:
     source: design/gdd/power-rankings.md
     referenced_by:
       - design/gdd/power-rankings.md
-    value: [1, 2, 2, 0, 0]
+    value: [2, 4, 4, 0, 0]
     unit: fights per NPC per season, by realm
-    notes: "Power Rankings rule 7, Season budget."
+    notes: "Power Rankings rule 7, Season budget; raised [1, 2, 2, 0, 0] -> [2, 4, 4, 0, 0] under ADR-0015 OQ3 Option A."
     added: 2026-11-14
-    revised: ""
+    revised: "2026-12-01"
   - name: rankings_match_window
     status: active
     source: design/gdd/power-rankings.md

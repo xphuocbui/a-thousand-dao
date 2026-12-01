@@ -3,9 +3,10 @@
 > **Status**: Approved 2026-11-14 (lean re-review of the ladder revision; the earlier reviews' blockers resolved). **Changed after approval, 2026-11-14 (user decision after the ADR-0003 threading spike):** rule 16 coarse-panels only Kết Đan and above and the player's starting place at load, capped by `worldgen_fight_budget`; the rest start Provisional; Open Questions 7 (resolved) and 9 (new). Calibration (ADR-0003 step 3) raised `rung_div` to 32 by the saturation guard's own remedy and rescaled the rung-counted knobs (Tuning Knobs). A re-review of these changes is recommended. The ladder revision (user decisions from measured fights: ladder panel, measured anchors, coarse panels at load; `design/research/power-rankings-measurements.md`) was re-reviewed and approved the same day. Decisions by the user in-session; specialists consulted in lean mode: `systems-designer` (Formulas), `qa-lead` (Acceptance Criteria). CD-GDD-ALIGN skipped (lean mode)
 > **Changed 2026-11-22 (user decision, HUD design):** rule 13 applies each season's batch one season late, so End turn does not wait for the rating fights. **Built 2026-11-22:** `game_session.gd` holds two batches (`_rating_prev`, `_rating_batch`; `_roll_ratings` at the season's end); a save keeps the unapplied previous batch's results; AC-PR-25's test checks the one-season lag and AC-PR-48's the saved batch; batches run in worker processes (ADR-0003 decision 13; evidence `production/qa/evidence/combat-port/worker-processes-2026-11-22.md`).
 > **Changed 2026-11-28 (user decision, Batch 1) & 2026-11-30 (Locked Ruling A4 — Option B Real Hóa Thần Buff & Truthful Calibration):** (1) Real Hóa Thần (R4) combat scaling buffed in `assets/data/combat_engine.json` (`U[4]: 251.19 → 1758.33`, `BLOCK_UNIT[4]: 6.883 → 48.181`, exact `×7.0` preserving same-realm R4 pacing and ADR-0001 dual-engine parity) so real compiled Hóa Thần cultivators genuinely beat top Nguyên Anh in 1v1 fights; (2) `combat_reference_fighters.json` refreshed with truthful real-median `POST_DAO_DO_TYPICAL[4]` (`M = 77.42`, `n_body = 7.07`, `n_qi = 6.84`, `ward_pts = 922.9`, `block = 124.8`; `t6_typical_mirror_r4` `37.83 s`, kept in lockstep with `combat_reference_fighters.json`, distinct from `combat_library.json`'s pre-Đạo-Đồ character-compiler stand-in base); (3) `combat_rankings.json` recalibrated at `k_max = 256`, `rung_div = 32` (`data_version = "a66febe64e386d70"`, `health_elo = 2123.349`, anchors `[1000.0, 21324.495, 43303.673, 65475.097, 87646.024]`, realm steps `20,324.5 / 21,979.2 / 22,171.4 / 22,170.9` Elo, `0` saturation errors across `2,560` rung gaps); (4) **Rule 16a** offline precomputed `assets/data/cast_ratings.json` regenerated (`1,748` living cast + `21` living spirit beasts = `1,769` entries, `0` off-top clipping across all 5 realms; `thoi_khinh_hong 105,851.2 > mac_quy_khu 102,487.8 > A_4 87,646.0 > cu_thuy_bach 84,751.1`), with graceful fallback to rule 16 on version or build-signature mismatch.
+> **Amended 2026-12-01 (user, ADR-0015 OQ3):** Enabled by the measured `0.293 ms/fight` release-export C++ native fight-core speed-up (`145.18×` over tuned GDScript, `805.2×` over the 2026-11-30 baseline), Option A raises fight-budget and accuracy knobs: `probe_fights` `4 → 8`, `coarse_probe_fights` `2 → 4`, `match_fights` `[1, 2, 2, 0, 0] → [2, 4, 4, 0, 0]`, `season_fight_budget` `10,000 → 60,000` (`~17.6 CPU-s` / `~2.5 s` on 8 workers), `worldgen_fight_budget` `8,000 → 60,000` (`~17.6 CPU-s` / `~2.5 s` on 8 workers), `calibration_fights` `400 → 800`, and `calibration_probe_fights` `40 → 80`. Rule 16's priority order and scope stay unchanged (`AC-PR-26` preserved).
 > **Author**: the user + Claude
-> **Last Updated**: 2026-11-30 (Locked Ruling A4 Option B real R4 scaling + truthful `NS → DT` Elo anchor recalibration & OQ 10 closure; `data_version = "a66febe64e386d70"`; `cast_ratings.json` regenerated `1,769/1,769` with `0` clipping; evidence `production/qa/evidence/tech-setup/a4-calibration-2026-11-30.md`)
-> **Last Verified**: 2026-11-30
+> **Last Updated**: 2026-12-01 (ADR-0015 OQ3 Option A fight-budget & accuracy upgrades on `0.293 ms/fight` release-export C++ native speed-up; prior 2026-11-30 A4 Option B evidence `production/qa/evidence/tech-setup/a4-calibration-2026-11-30.md`)
+> **Last Verified**: 2026-12-01
 > **Implements Pillar**: Pillar 1 (Your Dao, Your Name), Pillar 3 (Power Is Built, Not Given), Pillar 5 (A World That Remembers)
 
 ## Summary
@@ -86,8 +87,8 @@ a won fight); curiosity about who is above them and why; never confusion about w
    roll (rule 11) moves none. `offset` stays within ±`offset_cap`. `offset_keep` applies once, when a panel replaces
    `base` (including the first panel after a breakthrough or a data change); until then the offset is carried
    unchanged. So what a fighter proved against people outlasts a build change but fades.
-7. **Matchmaking.** Each season every NPC of realm r fights `match_fights[r]` matchmaking fights (1 at Luyện Khí, 2
-   at Trúc Cơ and Kết Đan, none at Nguyên Anh and Hóa Thần, whose round robin covers them) against NPCs of its own realm near its rating.
+7. **Matchmaking.** Each season every NPC of realm r fights `match_fights[r]` matchmaking fights (2 at Luyện Khí, 4
+   at Trúc Cơ and Kết Đan, none at Nguyên Anh and Hóa Thần, whose round robin covers them; raised from 1 / 2 / 2 under ADR-0015 OQ3 Option A) against NPCs of its own realm near its rating.
    Pairing, for each of the realm's `match_fights[r]` rounds: sort the realm's living NPCs (Rated, Stale and
    Provisional alike) by their rating at the start of the season, highest first, ties by id; walk the list in
    order; each NPC not yet paired this round is paired with one still-unpaired NPC within `match_window` places,
@@ -96,7 +97,7 @@ a won fight); curiosity about who is above them and why; never confusion about w
    own fights.
 8. **Round robins.** Each season, every rated NPC of Nguyên Anh and Hóa Thần fights every other rated NPC of those
    two realms once. Once a year, every rated Kết Đan NPC is due to fight every other rated Kết Đan NPC once; the year's pairs
-   are dealt evenly across its seasons, and each season's slice is played in a keyed-shuffle order (rule 13, keyed on the game seed, the year and the season) so that when the budget truncates a season, which pairs drop does not depend on id. The Kết Đan round robin is best effort: it is the lowest-priority work (rule 14), and in a season whose panels use the whole panel share only about a third of its slice plays (Season budget). Here and throughout this GDD, a **rated** NPC is any living NPC with a
+   are dealt evenly across its seasons, and each season's slice is played in a keyed-shuffle order (rule 13, keyed on the game seed, the year and the season) so that when a tight budget truncates a season, which pairs drop does not depend on id. The Kết Đan round robin is best effort and remains the lowest-priority work (rule 14); at the ADR-0015 OQ3 Option A `season_fight_budget` of `60,000`, its entire seasonal slice (~4,490 pairs) fits comfortably inside the non-panel share (`30,000` fights) even when panels use their full half (Season budget). Here and throughout this GDD, a **rated** NPC is any living NPC with a
    rating, whatever its state (Rated, Stale or Provisional), as in rule 7. Round-robin fights update offsets as matchmaking fights do.
 9. **Rankings.** A realm's ranking lists its rated NPCs and the player, ordered by rating. The top list,
    the **Vấn Đỉnh Bảng** (the Summit-Asking List, "the strongest under heaven"), is the round-robin realms' ranking. Provisional fighters stand in the same order by their estimated rating,
@@ -151,12 +152,12 @@ a won fight); curiosity about who is above them and why; never confusion about w
     provisional until its first panel at that realm runs.
 16. **World generation.** When a new game is created, `RatingService.worldgen()` first applies any valid offline
     precomputed cast ratings (rule 16a), then runs the player's synchronous full panel, and then runs **coarse** panels
-    (Formulas B: `coarse_probe_fights = 2` fights a probe, stopped at a `coarse_bracket`-rung bracket — `32` rungs at
+    (Formulas B: `coarse_probe_fights = 4` fights a probe, stopped at a `coarse_bracket`-rung bracket — `32` rungs at
     `rung_div = 32`, `4` on the illustrative `rung_div = 4` test ladder) while the game loads, outside any season
     budget, for every remaining **unrated** living non-player fighter (non-cast generated NPCs and any uncached or
     mismatched cast fallback) of Kết Đan and above, then those at the player's starting place, in that order (higher
-    realm first, then by id), until `worldgen_fight_budget` fights have run (user decision 2026-11-14, amended
-    2026-11-28 for rule 16a). Those coarse-panelled fighters start **Stale** with their coarse base; every other
+    realm first, then by id), until `worldgen_fight_budget` (`60,000`) fights have run (user decision 2026-11-14, amended
+    2026-11-28 for rule 16a and 2026-12-01 for ADR-0015 OQ3 Option A, keeping priority order and scope unchanged). Those coarse-panelled fighters start **Stale** with their coarse base; every other
     unrated generated NPC starts **Provisional** (rule 15). If no unrated high-realm or local fighters are queued,
     world generation skips launching the worker pool altogether. `RatingService` runtime panels continue to cover the
     player, all non-cast generated NPCs, and any cast fighter whose build later changes during play.
@@ -277,11 +278,11 @@ answer when a fighter wins or loses every probe, off the end of the ladder.
 
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
-| k_p, n_p, S_p | int, int, float | rung ±k_max; 2 or 4; 0–n_p | the search | Each probe's rung, fights and score (1 a win, 0.5 a `draw` — including mutual fatigue draws per Combat `AC-CB-58`; `time_limit` retired, 0 a loss) |
+| k_p, n_p, S_p | int, int, float | rung ±k_max; 4 or 8; 0–n_p | the search | Each probe's rung, fights and score (1 a win, 0.5 a `draw` — including mutual fatigue draws per Combat `AC-CB-58`; `time_limit` retired, 0 a loss) |
 | L_{r,k} | float | live −27,266 to 109,813 (*illustrative* A_r ± 7,700) | Formulas C | Calibrated rung ratings |
 | rung_div | int | 32 (*illustrative* 4) | data file | Rungs per doubling of strength |
 | k_max | int | 256 (*illustrative* 32) | data file | Rungs either side of typical (×1/256 to ×256 at rung_div 32; same reach at 32 / 4) |
-| probe_fights / coarse_probe_fights | int | 4 / 2 | data file | Fights a probe |
+| probe_fights / coarse_probe_fights | int | 8 / 4 | data file | Fights a probe (raised from 4 / 2 under ADR-0015 OQ3 Option A) |
 | warm_step / cold_step | int | 16 / 64 (*illustrative* 2 / 8) | data file | First step of a warm or cold search |
 | coarse_bracket | int | 32 (*illustrative* 4) | data file | Bracket width (rungs) at which a coarse search stops |
 | prior_games | float | 1 | data file | Pseudo-games drawn against the start rung |
@@ -289,7 +290,7 @@ answer when a fighter wins or loses every probe, off the end of the ladder.
 
 **Output Range:** inside the ladder the base lands within about one rung of the break-even rung. Off the end it lands
 a few hundred points beyond the end rung (about +340 for a clean sweep, test ladder). A warm search takes about 3–4
-probes (12–16 fights), a cold one about 5–8 (20–32), a coarse one about 3–5 (6–10).
+probes (24–32 fights at `probe_fights = 8`), a cold one about 5–8 (40–64), a coarse one about 3–5 (12–20 at `coarse_probe_fights = 4`).
 **Example** (*illustrative* Trúc Cơ ladder, A_1 5400, 240 a rung): a cold search scores 4/4 at rung 0, 0/4 at rung 8,
 3/4 at rung 4, 1/4 at rung 6 and 2/4 at rung 5: bracket [4, 5], 20 fights, **base ≈ 6,559** (rung 4.83), power 1,830.
 
@@ -311,12 +312,12 @@ measure; calibration fails and names the realm and rungs, and `rung_div` is rais
 
 | Variable | Type | Range | Source | Description |
 |---|---|---|---|---|
-| N | int | 400 | data file (`calibration_fights`) | Fights for one rung gap, half on each side |
+| N | int | 800 | data file (`calibration_fights`) | Fights for one rung gap, half on each side (raised from 400 under ADR-0015 OQ3 Option A) |
 | S | float | 0–N | the fights | The upper rung's score |
 | prior_games | float | 1 | data file | The same prior as Formulas B |
 | s' | float | (0, 1) | calculated | The prior-shrunk share |
 | gap_{r,k} | float | about 200–280 | calculated | Elo between adjacent rungs |
-| calibration_probe_fights | int | 40 | data file | Fights a probe when measuring an anchor |
+| calibration_probe_fights | int | 80 | data file | Fights a probe when measuring an anchor (raised from 40 under ADR-0015 OQ3 Option A) |
 | health_elo | float | measured `2,123.349` (*illustrative* ~3,000) | calculated | Elo per tenfold of health (Formulas F) |
 
 **Measured 2026-11-30 (Locked Ruling A4 Option B post-Đạo-Đồ calibration, live shipped data)** (`assets/data/combat_engine.json` +
@@ -347,9 +348,9 @@ illustrative numbers in Formulas A, B, E, G's examples keep the test ladder (240
 **In a generated world** (pre-Đạo-Đồ baseline run 2026-11-14, `production/qa/evidence/combat-port/ratings-world-2026-11-14.md`):
 after 4 years, median NPC strength was ×0.65 / ×1.14 / ×2.65 / ×3.6 / ×5.3 pre-Đạo-Đồ typical by realm, showing power
 68 / 1,100 / 23,100 / 306,000 / 5.1 M with non-overlapping realms.
-**Output Range:** each gap positive and finite while the guard holds. At `k_max = 256` and `calibration_fights = 400`,
-calibration runs 5 realms × 512 gaps × 400 fights ≈ 1,024,000 gap fights plus anchor and `health_elo` probes (~8–10 min
-at `--workers 8` in `export_rankings_calibration.py`).
+**Output Range:** each gap positive and finite while the guard holds. At `k_max = 256` and `calibration_fights = 800`,
+calibration runs 5 realms × 512 gaps × 800 fights ≈ 2,048,000 gap fights plus anchor (`calibration_probe_fights = 80`) and `health_elo` probes (~16–20 min
+at `--workers 8` in `export_rankings_calibration.py`, double the 2026-11-30 `calibration_fights = 400` run).
 **Example:** rung k+1 scores 300 wins and 20 draws in 400 against rung k: s' = 310.5 / 401 = 0.7743, so
 gap = 400 · log10(310.5 / 90.5 = 3.431) = **214.2**.
 
@@ -456,32 +457,31 @@ power 1,460.
 
 | Value | Default | Note |
 |---|---|---|
-| match_fights | [1, 2, 2, 0, 0] | By realm; Nguyên Anh and Hóa Thần are covered by their round robin |
+| match_fights | [2, 4, 4, 0, 0] | By realm; Nguyên Anh and Hóa Thần are covered by their round robin (raised from [1, 2, 2, 0, 0] under ADR-0015 OQ3 Option A) |
 | match_window | 5 | Places either side in the realm's rating order |
-| season_fight_budget | 10,000 | About 140 s of background compute at the 13.7 ms a fight measured in Godot (2026-11-14 probe, Open Question 7) |
+| season_fight_budget | 60,000 | ~17.6 CPU-s (~2.5 s wall time on 8 workers) at the 0.293 ms/fight measured in release-export native C++ (ADR-0015 OQ3 Option A, 2026-12-01; 145.18× over tuned GDScript, 805.2× over 2026-11-30 baseline; Open Question 7) |
 | panel_budget_share | 0.5 | Largest share of the season budget panels may use (Core Rules rule 14); safe range 0.3–0.7 |
 
 The population, from `world_generation.json` realm weights for a 5,000-cultivator world: about 3,945 Luyện Khí,
-835 Trúc Cơ, 190 Kết Đan, 27 Nguyên Anh and 3 Hóa Thần. At 4 seasons a year: matchmaking (3,945 + 1,670 + 380) / 2 ≈
-**3,000** fights; the Nguyên Anh and Hóa Thần round robin C(30, 2) = **435**; the Kết Đan yearly round robin
-C(190, 2) / 4 ≈ **4,490** a season. That is about 7,925 fights of non-panel work.
+835 Trúc Cơ, 190 Kết Đan, 27 Nguyên Anh and 3 Hóa Thần. At 4 seasons a year and `match_fights = [2, 4, 4, 0, 0]`: matchmaking (7,890 + 3,340 + 760) / 2 ≈
+**6,000** fights; the Nguyên Anh and Hóa Thần round robin C(30, 2) = **435**; the Kết Đan yearly round robin
+C(190, 2) / 4 ≈ **4,490** a season. That is about **10,925** fights of non-panel work.
 
 **Panels.** Measured over 10 years of a generated world (2026-11-14), 2.3–6.4 % of NPCs change build a season
 (mean 3.85 %, about 190), 95 % of them by a stage change and the rest by a breakthrough; the world tick gives NPCs no
-new techniques or items yet. About 180 warm panels (16 fights) and 10 cold ones (32) are about 3,200 fights, inside
-the 5,000-fight panel share. In a season that uses the whole panel share, the other 5,000 fights cover the top round
-robin and matchmaking first, then about 1,565 of the season's 4,490 Kết Đan pairs; the rest drop (rule 14). In a
-quieter season the unused panel share completes the season's Kết Đan slice. Because the slice is shuffled (rule 8), a
+new techniques or items yet. At `probe_fights = 8`, about 180 warm panels (~32 fights) and 10 cold ones (~64 fights) are about **6,400** fights, well inside
+the **30,000**-fight panel share (`0.5 × 60,000`), leaving ample headroom for Provisional refinement and post-data-version re-panelling. Even in a season that uses the whole 30,000-fight panel share, the remaining 30,000 fights cover the top round
+robin (`435`), all matchmaking (`~6,000`), and the full seasonal Kết Đan slice (`~4,490`) with ~19,075 fights to spare. Only under a tighter budget does the Kết Đan slice truncate; because the slice is shuffled (rule 8), a
 truncated season leaves a random, not id-ordered, share of pairs unplayed.
 
 **World generation** (rules 16 and 16a):
-- **With precomputed cast ratings (rule 16a, 2026-11-28):** all `1,748` living authored cast members and `21` living
+- **With precomputed cast ratings (rule 16a, 2026-11-28; Option A budget 2026-12-01):** all `1,748` living authored cast members and `21` living
   authored spirit beasts (`1,769` entries in `assets/data/cast_ratings.json`) load instantaneously as **Rated** with
-  `0` load-time fights. This eliminates `~63,000` full-panel fights from early-season background panel drain (including
+  `0` load-time fights. This eliminates `~126,000` full-panel fights (at `probe_fights = 8`; previously `~63,000` at `4`) from early-season background panel drain (including
   every authored Hóa Thần, Nguyên Anh, and nearly every Kết Đan fighter). At `new_game()`, `worldgen()` runs only the
-  player's synchronous full panel plus coarse panels for unrated **non-cast generated NPCs** of Kết Đan and above and
-  at the player's starting place (`~200–700` coarse fights in a 5,000-cultivator world, well below
-  `worldgen_fight_budget = 8,000`), and skips launching the worker pool entirely when no unrated high/local NPCs are
+  player's synchronous full panel plus coarse panels (`coarse_probe_fights = 4`) for unrated **non-cast generated NPCs** of Kết Đan and above and
+  at the player's starting place (`~400–1,400` coarse fights in a 5,000-cultivator world, well below
+  `worldgen_fight_budget = 60,000` — ~17.6 CPU-s / ~2.5 s on 8 workers at 0.293 ms/fight), and skips launching the worker pool entirely when no unrated high/local NPCs are
   queued. Remaining non-cast generated NPCs start Provisional and refine in the background by rule 14's order.
 - **Pre-rule-16a baseline (measured 2026-11-14, without cast precompute):** coarse searches for Kết Đan and above
   (~230 NPCs, ~2,300 fights) plus the starting place, capped at `worldgen_fight_budget` (8,000 fights), took ~40 s at
@@ -499,7 +499,7 @@ truncated season leaves a random, not id-ordered, share of pairs unplayed.
 - **If a fighter's build changes several times in one season**: it gets one panel, for the build it has when the
   panel runs.
 - **If the player's build changes** (equip, learn, a Đạo Đồ point, a breakthrough …): the player's panel runs at the
-  end of the action that changed it (about 100 ms, on the action's thread, outside the season budget), at most once
+  end of the action that changed it (~10–20 ms native C++ at 0.293 ms/fight; previously ~100 ms in GDScript, on the action's thread, outside the season budget), at most once
   per build. Opening the power number never runs a panel: while the player is Stale it shows the stored rating
   marked `?`. (Changed 2026-11-22 by ADR-0006 decision 1: reads never change the world; it was "runs when the player
   opens a Stale power number".)
@@ -524,7 +524,7 @@ truncated season leaves a random, not id-ordered, share of pairs unplayed.
   order (rule 13). The order is still deterministic, because it follows the player's play order from the same save.
 - **If beasts are counted**: the `21` living authored spirit beasts load as `Rated` at `0` load-time fights via
   `cast_ratings.json` (rule 16a); non-cast generated beasts add panels to the demand figures of Season budget (one per
-  beast, a coarse panel of 6–10 fights at its realm at world generation, then a warm panel of 12–16 when its build
+  beast, a coarse panel of 12–20 fights at its realm at world generation, then a warm panel of 24–32 when its build
   changes) and are rated at world generation like non-cast NPCs. Beasts remain excluded from rankings and matchmaking
   (rule 1); their count is data and small beside the NPC population.
 - **If a fighter dies with fights pending**: its pending fights are dropped; results already applied stand. Its
@@ -590,18 +590,18 @@ All in `combat_rankings.json` unless noted. Ranges are starting points to be con
 |---|---|---|---|
 | `rung_div` | 32 | 24–64 | Rungs per doubling of strength (about 120 Elo a rung at 32, measured); raise if the saturation guard fires. *Raised from 4 on 2026-11-14 by the guard: at 4 adjacent rungs won 96–100 %, because a rung scales linh lực too and linh lực decides sustain fights* |
 | `k_max` | 256 | 192–384 | Ladder reach `2^(k_max / rung_div)` either side: ×1/256 to ×256 at rung_div 32. Keep `k_max / rung_div ≥ 6` (×64 minimum); AC-PR-56 checks it |
-| `probe_fights` / `coarse_probe_fights` | 4 / 2 | 2–8 / 2–4 | Panel accuracy against compute |
+| `probe_fights` / `coarse_probe_fights` | 8 / 4 | 4–16 / 2–8 | Panel accuracy against compute (raised from 4 / 2 under ADR-0015 OQ3 Option A) |
 | `warm_step` / `cold_step` | 16 / 64 | 8–32 / 32–128 | First step of a search; fewer probes when the guess is good (scaled with `rung_div`: the same strength steps as 2 / 8 at rung_div 4) |
 | `coarse_bracket` | 32 | 16–64 | Where a world-generation coarse search stops; world-generation load time (scaled with `rung_div`) |
-| `worldgen_fight_budget` | 8,000 | 2,000–20,000 | Coarse-panel fights at a new game's load (rule 16): about 40 s at 200 fights a second; higher orders more of the world at load and lengthens it |
+| `worldgen_fight_budget` | 60,000 | 8,000–100,000 | Coarse-panel fights at a new game's load (rule 16): ~17.6 CPU-s (~2.5 s on 8 workers) at 0.293 ms/fight native C++ (ADR-0015 OQ3 Option A); higher orders more of the world at load |
 | `prior_games` | 1 | 0.5–2 | Finite result off the ladder end; pull toward the start rung |
-| `calibration_fights` / `calibration_probe_fights` | 400 / 40 | 200–800 / 20–80 | Rung-gap and anchor accuracy, once per data version |
+| `calibration_fights` / `calibration_probe_fights` | 800 / 80 | 400–1,600 / 40–160 | Rung-gap and anchor accuracy, once per data version (raised from 400 / 40 under ADR-0015 OQ3 Option A) |
 | `health_elo` | measured (`2,123.349`, 2026-11-30 A4 Option B calibration) | not tuned | Injury on a world-fight roll; written by calibration (Formulas C) |
 | `K_0` / `K_min` / `n_half` | 48 / 16 / 10 | K 8–64; n_half 5–20 | How fast offsets move and settle |
 | `offset_cap` | 200 | 100–300 | How far real fights can move a rating from its panel base |
 | `offset_keep` | 0.5 | 0.25–0.75 | How much a fighter's earned offset survives a build change |
-| `match_fights` / `match_window` | [1,2,2,0,0] / 5 | window 3–10 | Matchmaking volume and pair closeness |
-| `season_fight_budget` | 10,000 | 5,000–20,000 | Background compute per season |
+| `match_fights` / `match_window` | [2, 4, 4, 0, 0] / 5 | window 3–10 | Matchmaking volume and pair closeness (raised from [1, 2, 2, 0, 0] under ADR-0015 OQ3 Option A) |
+| `season_fight_budget` | 60,000 | 10,000–120,000 | Background compute per season (~17.6 CPU-s / ~2.5 s on 8 workers at 0.293 ms/fight native C++; ADR-0015 OQ3 Option A) |
 | `panel_budget_share` | 0.5 | 0.3–0.7 | Panels against round robins in a season |
 | `duel.injured_power_floor` (`combat_rules.json`) | 0.4 | 0.2–0.6 | Largest injury penalty on a world-fight roll |
 
@@ -621,7 +621,7 @@ before production.
 
 - **Earned, not given.** The power number moves after the player does something (a breakthrough, a new piece, a won
   fight), and the change is shown at that moment, with the old number, as the stat-sheet deltas already do.
-- **No waiting.** Rating work never blocks a turn: the player's own panel is the only synchronous run during play (about 100 ms),
+- **No waiting.** Rating work never blocks a turn: the player's own panel is the only synchronous run during play (~10–20 ms native C++ at 0.293 ms/fight; previously ~100 ms in GDScript),
   the world-generation panels run once while a new game loads (rule 16), and everything else runs in the background through the season.
 - **Stable at rest.** A fighter whose build did not change moves only by its offset, at most 48 points a fight and
   ±200 in all, so a number does not jitter from season to season without a cause.
@@ -673,7 +673,7 @@ Ratings compare within ±0.05 (the stored 0.1).
 - **AC-PR-08** [Logic] Rule 5. **GIVEN** a Rated fighter, **WHEN** it ages a season, travels or gains khí vận, **THEN** it stays Rated and no panel is queued.
 - **AC-PR-09** [Logic] Rule 6, Formulas D. **GIVEN** offset +195, n 0, E 0.5, **WHEN** it wins a rated fight, **THEN** its offset is +200.0 (not +219); the mirror gives −200.0.
 - **AC-PR-10** [Logic] Rule 6. **GIVEN** offset +40.0 and n 15, **WHEN** a new panel replaces its base, **THEN** its offset is +20.0 and n is 7.
-- **AC-PR-11** [Logic] Rule 7. **GIVEN** a seeded world with at least 20 NPCs in each realm, **WHEN** a season's matchmaking runs, **THEN** each NPC is in at most 1 / 2 / 2 / 0 / 0 matchmaking fights by realm, every pair is same-realm, and both sides' offsets update.
+- **AC-PR-11** [Logic] Rule 7. **GIVEN** a seeded world with at least 20 NPCs in each realm, **WHEN** a season's matchmaking runs, **THEN** each NPC is in at most 2 / 4 / 4 / 0 / 0 matchmaking fights by realm, every pair is same-realm, and both sides' offsets update.
 - **AC-PR-12** [Logic] Rule 7. **GIVEN** the same world, **WHEN** pairs form, **THEN** every pair is within 5 places in the start-of-season rating order, or within 10 when widened (AC-PR-36).
 - **AC-PR-13** [Logic] Rule 7. **GIVEN** a Trúc Cơ player mid-ranking, **WHEN** 4 seasons of matchmaking run, **THEN** the player is in no pair and the player's offset and n are unchanged.
 - **AC-PR-14** [Logic] Rule 8. **GIVEN** 28 rated Nguyên Anh and Hóa Thần NPCs, **WHEN** a season runs, **THEN** exactly 378 round-robin fights run, every pair once.
@@ -685,7 +685,7 @@ Ratings compare within ±0.05 (the stored 0.1).
 - **AC-PR-20** [Integration] Rule 11. **GIVEN** a sect war, **WHEN** it resolves, **THEN** it uses `rating_clash` with members ordered by power number.
 - **AC-PR-21** [Integration] Rule 12. **GIVEN** the player (R 1450, n 4) against a rated NPC (R 1400, n 14), **WHEN** the player takes the event fight and loses, **THEN** a full fight ran, the player's offset moves −19.6 and the NPC's +11.4, and both n rise by 1.
 - **AC-PR-22** [Integration] Rule 12. **GIVEN** an event card for a fixed matchup, **WHEN** the opponent's offset changes by +150 with builds unchanged, **THEN** the card's odds are unchanged (trial fights, not E).
-- **AC-PR-23** [Logic] Rule 13. **GIVEN** game seed X, season S and fighters a and b, **WHEN** their fight is seeded with a and b in either order, **THEN** the seed and the result are identical; **AND GIVEN** a Trúc Cơ panel probe's 4 fights against one rung, and a Kết Đan pair that meets in matchmaking and its round robin in the same season, **THEN** every one of those fights has a distinct seed; **AND GIVEN** a fighter whose coarse panel and later full panel both probe rung 4 in one season (or a player whose panel runs for two builds in one season), **THEN** the fights against that rung carry indexes 0, 1, 2, … in run order and no two share a seed; a world-generation panel's seeds use season 0.
+- **AC-PR-23** [Logic] Rule 13. **GIVEN** game seed X, season S and fighters a and b, **WHEN** their fight is seeded with a and b in either order, **THEN** the seed and the result are identical; **AND GIVEN** a Trúc Cơ panel probe's 8 fights against one rung, and a Kết Đan pair that meets in matchmaking and its round robin in the same season, **THEN** every one of those fights has a distinct seed; **AND GIVEN** a fighter whose coarse panel and later full panel both probe rung 4 in one season (or a player whose panel runs for two builds in one season), **THEN** the fights against that rung carry indexes 0, 1, 2, … in run order and no two share a seed; a world-generation panel's seeds use season 0.
 - **AC-PR-24** [Logic] Rule 14. **GIVEN** a queue with the player's Stale panel, a Stale Hóa Thần panel, a Provisional Luyện Khí panel, the Nguyên Anh and Hóa Thần round robin, matchmaking and Kết Đan round-robin pairs, **WHEN** the batch runs, **THEN** they run in exactly that order.
 - **AC-PR-25** [Logic] Rule 14. **GIVEN** `season_fight_budget` 200 and `panel_budget_share` 0.5 in test data and more work than that, **WHEN** a season runs, **THEN** exactly 200 fights run (the player's on-open panel, AC-PR-39, excluded), of which at most 100 are panel fights; **AND GIVEN** only 40 panel fights queued, **THEN** the other 160 are round-robin and matchmaking fights.
 - **AC-PR-26** [Logic] Rules 15, 16, 16a. **GIVEN** a new game's world generation with matching `cast_ratings.json` and non-cast generated NPCs, **WHEN** loading finishes, **THEN** every matching living authored cast member and authored spirit beast starts `Rated` (`offset = 0`, `n = 0`, `0` load-time fights), the player is `Rated` from a synchronous full panel, every unrated non-cast generated NPC (and any uncached cast fallback) of Kết Đan and above, then those at the player's starting place, is `Stale` with a coarse base until `worldgen_fight_budget` (set to 60 in test data) is spent, every other unrated generated NPC is `Provisional`, the first season's budget count is 0, and the first season's queue holds the unrated/stale fighters' full panels in rule 14's order; **AND GIVEN** a Trúc Cơ stage-2 NPC created during play, **WHEN** its rating is read before its panel runs, **THEN** it is Provisional at 6,127 (test ladder).
@@ -735,7 +735,7 @@ Ratings compare within ±0.05 (the stored 0.1).
 
 **Performance and determinism**
 
-- **AC-PR-51** [Performance] **GIVEN** a 5,000-NPC world at the default budget, **WHEN** a season batch runs, **THEN** at most 10,000 fights run, all off the main thread, no main-thread frame exceeds 33 ms, and the player's synchronous panel completes within 200 ms; **AND GIVEN** a new 5,000-NPC world on 8 workers, **THEN** the world-generation coarse panels complete within 120 s (Open Question 7).
+- **AC-PR-51** [Performance] **GIVEN** a 5,000-NPC world at the default budget, **WHEN** a season batch runs, **THEN** at most 60,000 fights run (~17.6 CPU-s / ~2.5 s on 8 workers at 0.293 ms/fight native C++), all off the main thread, no main-thread frame exceeds 33 ms, and the player's synchronous panel completes within 200 ms; **AND GIVEN** a new 5,000-NPC world on 8 workers, **THEN** the world-generation coarse panels complete within 120 s (Open Question 7).
 - **AC-PR-53** [Logic] Rule 13, Formulas D. **GIVEN** a fighter with a Stale panel and a matchmaking fight in the same season, **WHEN** the batch applies, **THEN** the panel applies first (offset ×0.5, n halved), then the fight updates the halved offset with K read from the halved n, in every run and worker count.
 - **AC-PR-52** [Logic] **GIVEN** seed X and season S, **WHEN** the batch runs twice with 1 worker and twice with 8 (once with forced random completion delays), **THEN** every fighter's base, offset, n and state are bit-identical across all four runs, and the session stream advances only by world-fight draws, 1 each.
 
@@ -748,7 +748,7 @@ Ratings compare within ±0.05 (the stored 0.1).
 | 3 | ~~Top-end member saturates~~ **Resolved 2026-11-14 (user):** confirmed (top-end beats even ×256 typical); the top-end member is gone, replaced by the ladder, with a saturation guard on rung gaps (Formulas C) | systems-designer | Done |
 | 4 | ~~The strongest-under-heaven list needs an in-world name~~ **Resolved 2026-11-14 (user):** Vấn Đỉnh Bảng (問鼎榜, the Summit-Asking List), rule 9 | writer | Done |
 | 5 | ~~How many builds change a season?~~ **Measured 2026-11-14:** 2.3–6.4 % (mean 3.85 %), 95 % stage changes; fits the panel share. **Re-measure** once the world tick gives NPCs techniques and items, which it does not yet | systems-designer | When NPC acquisition is built |
-| 7 | ~~Fight cost~~ **Measured 2026-11-14 (ADR-0003 spike, release export):** a real NPC fight is 12.3 ms single-threaded; `WorkerThreadPool` gives only about ×2.5 on 16 cores (string, StringName and dictionary reference traffic serialises GDScript threads). Resolved by limiting rule 16's load set (`worldgen_fight_budget`) | systems-designer | Done |
+| 7 | ~~Fight cost~~ **Measured 2026-11-14 (ADR-0003 spike, release export):** a real NPC fight is 12.3 ms single-threaded; `WorkerThreadPool` gives only about ×2.5 on 16 cores (string, StringName and dictionary reference traffic serialises GDScript threads). Resolved by limiting rule 16's load set (`worldgen_fight_budget`). **Amended 2026-12-01 (ADR-0015 OQ3 Option A):** release-export C++ native fight core measured `0.293 ms/fight` (`145.18×` over tuned GDScript, `805.2×` over 2026-11-30 baseline), enabling `season_fight_budget` `10,000 → 60,000` (`~17.6 CPU-s` / `~2.5 s` on 8 workers), `worldgen_fight_budget` `8,000 → 60,000` (`~17.6 CPU-s` / `~2.5 s` on 8 workers), `probe_fights` `4 → 8`, `coarse_probe_fights` `2 → 4`, `match_fights` `[1, 2, 2, 0, 0] → [2, 4, 4, 0, 0]`, `calibration_fights` `400 → 800`, and `calibration_probe_fights` `40 → 80` while keeping rule 16's load priority order and scope unchanged | systems-designer | Done |
 | 9 | Thread scaling: an integer-keyed hot loop (modifier keys, statuses and hit contexts as integers and typed objects instead of string-keyed dictionaries) would speed fights single-threaded and on threads. Revisit once rankings run end to end, if measured season or load times call for it | lead-programmer | After the first playable rankings |
 | 8 | ~~Is a warm search as accurate as a cold one, and a coarse one good enough to order a new world?~~ **Resolved 2026-11-14 (user):** measured on 50 NPCs, warm within ×1.19 of cold 100 %, coarse within ×1.68 88 %; AC-PR-55 rescaled to strength, coarse at 85 %; no knob change | systems-designer | Done |
 | 6 | Which world events read ranks (challenges for a top-10 place, sect recruitment of high-ranked rogues, rivalries) is for the Living World Tick and Sects to design | world-builder | With the Living World Tick GDD |
