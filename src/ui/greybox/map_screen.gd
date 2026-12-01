@@ -474,13 +474,13 @@ func _shot_and_quit(path: String) -> void:
 				{"label": tr("Trace the outer inscription carefully and withdraw")},
 				{"label": tr("Channel linh lực into the core to awaken the remnant manual")},
 				{"label": tr("Force open the sealed stone chamber beneath the stele")},
-				{"label": tr("Invoke a Kim Đan seal to claim the array intact")},
+				{"label": tr("Invoke a Kết Đan seal to claim the array intact")},
 			],
 		}, [
 			{"ok": true, "chance": 0.84, "text": tr("High chance: steady spirit sense reads the outer glyphs safely."), "reason": ""},
 			{"ok": true, "chance": 0.55, "text": tr("Even chance: success yields deeper insight; backlash drains vitality."), "reason": ""},
 			{"ok": true, "chance": 0.22, "text": tr("Low chance: the guardian array still carries lethal sword-intent."), "reason": ""},
-			{"ok": false, "chance": -1.0, "text": "", "reason": tr("Requires Kim Đan realm or higher.")},
+			{"ok": false, "chance": -1.0, "text": "", "reason": tr("Requires Kết Đan realm or higher.")},
 		])
 		_centre.fit_height()
 		await _frames(4)

@@ -1129,6 +1129,17 @@ func _news_lines(news: Array, limit: int = 3) -> Array:
 	return lines
 
 
+## Builds structured line metadata ({kind, text}) for news/notice lines so dev tools
+## (e.g., TerminalApp._style) style rumours by kind rather than prose substrings.
+func _news_line_meta(news: Array, limit: int = 3, notices_snapshot: Array = []) -> Array:
+	var meta: Array = []
+	for n_line in notices_snapshot:
+		meta.append({"kind": "plain", "text": str(n_line)})
+	for eid in news.slice(-limit):
+		meta.append({"kind": "rumor", "text": "  [tin đồn] " + str(db.get_record("events", eid).get("text", ""))})
+	return meta
+
+
 ## Computes the legacy (event_engine == null) season pulse probability using Formula A + Q1 Channel 1
 ## with the non-negative co_duyen_pct floor (progression-edges.md Formula F3, AC-PE-14).
 func _legacy_pulse_chance(bonus: float = 0.0) -> float:
@@ -1229,12 +1240,24 @@ func cultivate(seasons: int) -> Dictionary:
 	lines.push_front("Tu luyện %d season(s): +%.0f tu vi%s. Now %s (%.0f / %.0f)." % [done, total,
 		(", +%d stage(s), +%d Đạo Đồ points" % [stages, points]) if stages > 0 else "",
 		gd.realm_label(player.realm_index, player.stage), player.tu_vi, CultivationRules.level_requirement(player, gd)])
-	if CultivationRules.at_bottleneck(player, gd):
-		lines.insert(1, "  Bình cảnh! Further tu vi is wasted. Use 'breakthrough' (a %s helps greatly)." % str(gd.realm(player.realm_index + 1).entry_requirement.item_tag))
-	lines.append_array(_news_lines(news))
+	var line_meta: Array = []
+	for li in lines.size():
+		line_meta.append({"kind": "plain", "text": str(lines[li])})
+	var at_bn: bool = CultivationRules.at_bottleneck(player, gd)
+	if at_bn:
+		var bn_text: String = "  Bình cảnh! Further tu vi is wasted. Use 'breakthrough' (a %s helps greatly)." % str(gd.realm(player.realm_index + 1).entry_requirement.item_tag)
+		lines.insert(1, bn_text)
+		line_meta.insert(1, {"kind": "bottleneck", "text": bn_text})
+	var notices_snap: Array = _notices.duplicate()
+	var news_out: Array = _news_lines(news)
+	lines.append_array(news_out)
+	line_meta.append_array(_news_line_meta(news, 3, notices_snap))
 	if life_over:
-		lines.append_array(death_lines())
-	return {"ok": true, "lines": lines}
+		var dlines: Array = death_lines()
+		lines.append_array(dlines)
+		for dl in dlines:
+			line_meta.append({"kind": "failure", "text": str(dl)})
+	return {"ok": true, "bottleneck": at_bn, "lines": lines, "line_meta": line_meta}
 
 
 ## Bế quan for whole years: more efficient, no events, the world moves on.
@@ -6989,7 +7012,7 @@ func breakthrough(confirm_bare: bool = false, use_talisman: Variant = null, burn
 	if not pill.is_empty() and not bool(cond.met) and not confirm_bare:
 		var cap: int = int(gd.ladder().bare_attempt_cap)
 		var bare: float = CultivationRules.breakthrough_chance(player, gd, sh, -1).total
-		return {"ok": false, "needs_confirm": true, "lines": ["Condition not met: %s. This would be a bare attempt at %.3f%%, burning no pill and using 1 of the %d of %d bare attempts left." % [cond.text, 100.0 * bare, cap - player.bare_attempts, cap]]}
+		return {"ok": false, "needs_confirm": true, "chance": bare, "lines": ["Condition not met: %s. This would be a bare attempt at %.3f%%, burning no pill and using 1 of the %d of %d bare attempts left." % [cond.text, 100.0 * bare, cap - player.bare_attempts, cap]]}
 	var rank: int = int(pill.quality) if is_pill else -1
 	var want_talisman: bool = (
 		(true if _breakthrough_pha_canh_override == null else bool(_breakthrough_pha_canh_override))
@@ -7038,40 +7061,70 @@ func breakthrough(confirm_bare: bool = false, use_talisman: Variant = null, burn
 			lines.append("Thiêu Thọ Phá Cảnh: %.0f years burn; an extra roll at %.1f%%." % [burn, retry * 100.0])
 			res = CultivationRules.resolve_attempt(player, gd, sheet(), rng, retry, true, tk_on)
 			lines.append("Roll %.0f vs %.0f%%." % [res.roll * 100.0, res.chance * 100.0])
+	var line_meta: Array = []
+	for bl in lines:
+		line_meta.append({"kind": "plain", "text": str(bl)})
 	if res.success and tk_on:
 		var tk_lines: Array = _run_tribulation(tk_step, next, sh, tk_prep)
 		lines.append_array(tk_lines)
+		for tl in tk_lines:
+			line_meta.append({"kind": "breakthrough_success" if not life_over else "breakthrough_fail", "text": str(tl)})
 	elif res.success:
 		_log("player_breakthrough", {"a": player.id, "realm": next.name})
-		lines.append("*** BREAKTHROUGH! You are now %s. +%d Đạo Đồ points. Lifespan rises to %.0f. ***" % [gd.realm_label(player.realm_index, player.stage), res.points, CultivationRules.lifespan(player, gd, sheet()).total])
-		lines.append_array(_on_breakthrough_succeeded())
+		var ok_line: String = "*** BREAKTHROUGH! You are now %s. +%d Đạo Đồ points. Lifespan rises to %.0f. ***" % [gd.realm_label(player.realm_index, player.stage), res.points, CultivationRules.lifespan(player, gd, sheet()).total]
+		lines.append(ok_line)
+		line_meta.append({"kind": "breakthrough_success", "text": ok_line})
+		var post_bt: Array = _on_breakthrough_succeeded()
+		lines.append_array(post_bt)
+		for pl in post_bt:
+			line_meta.append({"kind": "breakthrough_success", "text": str(pl)})
 	else:
 		_log("player_breakthrough_fail", {"a": player.id, "realm": next.name})
-		lines.append("Breakthrough failed: -%.0f tu vi, tâm ma +%.1f, khí huyết now %d%%." % [res.tu_vi_lost, res.tam_ma_gained, int(player.vitality * 100.0)])
+		var fail_line: String = "Breakthrough failed: -%.0f tu vi, tâm ma +%.1f, khí huyết now %d%%." % [res.tu_vi_lost, res.tam_ma_gained, int(player.vitality * 100.0)]
+		lines.append(fail_line)
+		line_meta.append({"kind": "breakthrough_fail", "text": fail_line})
 		if res.backlash:
-			lines.append("  Tẩu hỏa nhập ma! Your meridians convulse.")
+			var bl_line: String = "  Tẩu hỏa nhập ma! Your meridians convulse."
+			lines.append(bl_line)
+			line_meta.append({"kind": "qi_deviation", "text": bl_line})
 		if res.died:
 			_end_life(player.death_cause, "", "backlash")
-			lines.append_array(death_lines())
+			var dlines: Array = death_lines()
+			lines.append_array(dlines)
+			for dl in dlines:
+				line_meta.append({"kind": "qi_deviation", "text": str(dl)})
 	_sync_and_rate()
 	var t: Dictionary = {"died": false, "news": []}
 	if not life_over:
 		t = _pass_season("")
+	var notices_snap: Array = _notices.duplicate()
 	lines.append_array(_news_lines(t.news))
+	line_meta.append_array(_news_line_meta(t.news, 3, notices_snap))
 	if t.died:
-		lines.append_array(death_lines())
+		var dlines2: Array = death_lines()
+		lines.append_array(dlines2)
+		for dl2 in dlines2:
+			line_meta.append({"kind": "failure", "text": str(dl2)})
 	elif not life_over:
 		var bt_lines: Array = _raise_event_hook("on_breakthrough", {"success": bool(res.success), "realm_index": player.realm_index})
 		lines.append_array(bt_lines)
+		for hl in bt_lines:
+			line_meta.append({"kind": "plain", "text": str(hl)})
 		if bool(res.success) and not has_pending_event():
-			lines.append_array(_raise_event_hook("on_realm_enter", {"realm_index": player.realm_index}))
+			var enter_lines: Array = _raise_event_hook("on_realm_enter", {"realm_index": player.realm_index})
+			lines.append_array(enter_lines)
+			for el in enter_lines:
+				line_meta.append({"kind": "plain", "text": str(el)})
 	return {
 		"ok": true,
 		"success": bool(res.success),
+		"chance": float(res.chance),
+		"backlash": bool(res.backlash),
 		"talisman_applied": talisman,
 		"talisman_kept": bool(tal_res.get("kept", false)),
 		"talisman_deducted": int(tal_res.get("deducted", 0)),
 		"lines": lines,
+		"line_meta": line_meta,
 	}
 
 

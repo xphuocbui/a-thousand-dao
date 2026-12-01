@@ -218,9 +218,12 @@ static func is_windows_reserved(stem: String) -> bool:
 
 ## Normalizes [param raw] into a safe, cross-platform ASCII save slot filename stem of at most
 ## [code]maxi(16, max_bytes)[/code] UTF-8 bytes. Folds Vietnamese diacritics, strips ASCII control
-## characters, collapses non-[code][a-z0-9][/code] runs to a single [code]"_"[/code], falls back
-## empty or dot-only stems to [code]"save"[/code], truncates and trims trailing [code]"_"[/code],
-## and prefixes [code]"slot_"[/code] if the resulting stem is a Windows reserved device name.
+## characters, collapses non-[code][a-z0-9][/code] runs to a single [code]"_"[/code], disambiguates
+## non-ASCII inputs whose folded ASCII alnum is empty (e.g., CJK names) into deterministic
+## [code]"save_<8hex>"[/code] using 32-bit FNV-1a over [code]to_nfc(raw)[/code] (Owned Warning W9),
+## falls back empty/ASCII-punctuation/dot-only stems to [code]"save"[/code], truncates and trims
+## trailing [code]"_"[/code], and prefixes [code]"slot_"[/code] if the resulting stem is a Windows
+## reserved device name.
 static func safe_slot_stem(raw: String, max_bytes: int = DEFAULT_SLOT_MAX_BYTES) -> String:
 	return _safe_slot_stem_with_cap(raw, maxi(MIN_SLOT_MAX_BYTES, max_bytes))
 
@@ -229,10 +232,13 @@ static func _safe_slot_stem_with_cap(raw: String, cap: int) -> String:
 	var folded: String = fold(raw)
 	var parts := PackedStringArray()
 	var prev_sep: bool = false
+	var has_non_ascii: bool = false
 	for i in folded.length():
 		var cp: int = folded.unicode_at(i)
 		if cp <= 0x1F or cp == 0x7F:
 			continue
+		if cp >= 0x80:
+			has_non_ascii = true
 		var is_alnum: bool = (cp >= 0x61 and cp <= 0x7A) or (cp >= 0x30 and cp <= 0x39)
 		if is_alnum:
 			parts.append(folded[i])
@@ -244,7 +250,10 @@ static func _safe_slot_stem_with_cap(raw: String, cap: int) -> String:
 	while stem.ends_with("_"):
 		stem = stem.substr(0, stem.length() - 1)
 	if stem.is_empty() or stem == "." or stem == "..":
-		stem = DEFAULT_SLOT_STEM
+		if has_non_ascii:
+			stem = "%s_%08x" % [DEFAULT_SLOT_STEM, _fnv1a_32_utf8(to_nfc(raw))]
+		else:
+			stem = DEFAULT_SLOT_STEM
 	if cap > 0 and stem.to_utf8_buffer().size() > cap:
 		stem = stem.substr(0, cap)
 	while stem.ends_with("_"):
@@ -254,6 +263,14 @@ static func _safe_slot_stem_with_cap(raw: String, cap: int) -> String:
 	if is_windows_reserved(stem):
 		stem = RESERVED_SLOT_PREFIX + stem
 	return stem
+
+
+# Pure-GDScript 32-bit FNV-1a over UTF-8 bytes (matches RngUtils.stable_hash() with zero external imports).
+static func _fnv1a_32_utf8(s: String) -> int:
+	var h: int = 2166136261
+	for b in s.to_utf8_buffer():
+		h = ((h ^ b) * 16777619) & 0xFFFFFFFF
+	return h
 
 
 static func _is_combining(cp: int) -> bool:

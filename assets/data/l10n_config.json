@@ -1,0 +1,221 @@
+{
+  "schema_version": 1,
+  "_doc": "Single source of truth for localization configuration and locale profiles (design/gdd/localization.md Rules 1, 6, 8, 11, 12; Formulas F1, F2, F4, F6; ADR-0010). enabled_locales is dynamically injected into PlayerSettings.locale at boot (ui_windows.json:settings.locale carries default only). Tier-2 bulk prose overlays live strictly under assets/data/l10n/<locale>/ and never enter DataRegistry._files or data.bin.",
+  "default_fallback_locale": "en",
+  "enabled_locales": [
+    "vi",
+    "en"
+  ],
+  "strict_missing_markers": true,
+  "expansion_budget_pct": 0.40,
+  "pseudo_expansion_pct": 0.40,
+  "typography": {
+    "min_diacritic_line_height_ratio": 1.35,
+    "max_diacritic_line_height_ratio": 1.55
+  },
+  "ci_gates": {
+    "min_ui_coverage_alpha": 1.0,
+    "min_data_p0_coverage_alpha": 1.0,
+    "min_data_p1_coverage_launch": 1.0
+  },
+  "locale_profiles": {
+    "vi": {
+      "native_name": "Tiếng Việt",
+      "sep_thou": ".",
+      "sep_dec": ",",
+      "short_tiers": [
+        {
+          "min": 1000000,
+          "div": 1000000,
+          "decimals": 1,
+          "suffix": "Tr"
+        },
+        {
+          "min": 100000,
+          "div": 1000,
+          "decimals": 0,
+          "suffix": "N"
+        }
+      ],
+      "lt_units_full": [
+        "Hạ",
+        "Trung",
+        "Thượng",
+        "Cực"
+      ],
+      "lt_units_z1": [
+        "H",
+        "Tr",
+        "Th",
+        "C"
+      ],
+      "lt_plain_unit": "linh thạch",
+      "ordinal_mode": "prefix_vi",
+      "seasons": [
+        "Xuân",
+        "Hạ",
+        "Thu",
+        "Đông"
+      ],
+      "date_format": "Thiên Nguyên {year} · {season}",
+      "date_compact_format": "{year} · {season}",
+      "years_left_format": "{years} năm",
+      "address_mode": "relational",
+      "supported_tokens": [
+        "you",
+        "self"
+      ],
+      "nplurals": 1,
+      "has_parenthetical_gloss": false
+    },
+    "en": {
+      "native_name": "English",
+      "sep_thou": ",",
+      "sep_dec": ".",
+      "short_tiers": [
+        {
+          "min": 1000000,
+          "div": 1000000,
+          "decimals": 1,
+          "suffix": "M"
+        },
+        {
+          "min": 100000,
+          "div": 1000,
+          "decimals": 0,
+          "suffix": "k"
+        }
+      ],
+      "lt_units_full": [
+        "Lower",
+        "Mid",
+        "High",
+        "Supreme"
+      ],
+      "lt_units_z1": [
+        "L",
+        "M",
+        "H",
+        "S"
+      ],
+      "lt_plain_unit": "Spirit Stones",
+      "ordinal_mode": "suffix_en",
+      "seasons": [
+        "Spring",
+        "Summer",
+        "Autumn",
+        "Winter"
+      ],
+      "date_format": "Year {year}, {season}",
+      "date_compact_format": "{year}, {season}",
+      "years_left_format": "{years} y",
+      "address_mode": "vocative_en",
+      "supported_tokens": [
+        "vocative",
+        "vocative_lead",
+        "you",
+        "self"
+      ],
+      "nplurals": 2,
+      "has_parenthetical_gloss": true
+    },
+    "zh_CN": {
+      "native_name": "简体中文",
+      "sep_thou": ",",
+      "sep_dec": ".",
+      "short_tiers": [
+        {
+          "min": 100000000,
+          "div": 100000000,
+          "decimals": 1,
+          "suffix": "亿"
+        },
+        {
+          "min": 100000,
+          "div": 10000,
+          "decimals": 1,
+          "suffix": "万"
+        }
+      ],
+      "lt_units_full": [
+        "下",
+        "中",
+        "上",
+        "极"
+      ],
+      "lt_units_z1": [
+        "下",
+        "中",
+        "上",
+        "极"
+      ],
+      "lt_plain_unit": "灵石",
+      "ordinal_mode": "circumfix_zh",
+      "seasons": [
+        "春",
+        "夏",
+        "秋",
+        "冬"
+      ],
+      "date_format": "天元{year}年·{season}",
+      "date_compact_format": "{year}·{season}",
+      "years_left_format": "{years}年",
+      "address_mode": "relational",
+      "supported_tokens": [
+        "you",
+        "self"
+      ],
+      "nplurals": 1,
+      "has_parenthetical_gloss": false
+    },
+    "zh_TW": {
+      "native_name": "繁體中文",
+      "sep_thou": ",",
+      "sep_dec": ".",
+      "short_tiers": [
+        {
+          "min": 100000000,
+          "div": 100000000,
+          "decimals": 1,
+          "suffix": "億"
+        },
+        {
+          "min": 100000,
+          "div": 10000,
+          "decimals": 1,
+          "suffix": "萬"
+        }
+      ],
+      "lt_units_full": [
+        "下",
+        "中",
+        "上",
+        "極"
+      ],
+      "lt_units_z1": [
+        "下",
+        "中",
+        "上",
+        "極"
+      ],
+      "lt_plain_unit": "靈石",
+      "ordinal_mode": "circumfix_zh",
+      "seasons": [
+        "春",
+        "夏",
+        "秋",
+        "冬"
+      ],
+      "date_format": "天元{year}年·{season}",
+      "date_compact_format": "{year}·{season}",
+      "years_left_format": "{years}年",
+      "address_mode": "relational",
+      "supported_tokens": [
+        "you",
+        "self"
+      ],
+      "nplurals": 1,
+      "has_parenthetical_gloss": false
+    }
+  }
+}

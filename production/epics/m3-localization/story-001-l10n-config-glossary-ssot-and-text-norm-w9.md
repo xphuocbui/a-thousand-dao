@@ -1,12 +1,12 @@
 # Story 001: `l10n_config.json`, `glossary.json` SSOT, `TextNorm` W9 CJK Slot Safety & Dev-Tool Decoupling
 
 > **Epic**: Localization & Hán-Việt Glossary (Bản Địa Hóa & Từ Điển Hán-Việt) (`m3-localization`)
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Foundation
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: 2026-12-01
-> **Last Updated**: 2026-12-01
+> **Last Updated**: 2026-12-02
 
 ## Context
 
@@ -32,10 +32,10 @@
 
 *From GDD `design/gdd/localization.md` (Phase L1 — Rules 1, 3, 4, 6, 8, 9, 13; Formulas F5–F6; `AC-L10N-01`, `AC-L10N-04`, `AC-L10N-05`, `AC-L10N-06`, `AC-L10N-07`; Owned Warning `W9`), scoped to this story:*
 
-- [ ] **AC-1 (`l10n_config.json` SSOT, `ui_windows.json:settings.locale` & `0`-byte `data.bin` exclusion — `AC-L10N-01`, `AC-L10N-06`)**: Author `assets/data/l10n_config.json` (`"schema_version": 1`) as the single SSOT defining `enabled_locales: ["vi", "en"]`, `default_fallback_locale: "en"`, `strict_missing_markers`, `expansion_budget_pct: 0.40`, `pseudo_expansion_pct: 0.40`, `typography` (`min_diacritic_line_height_ratio: 1.35`, `max_diacritic_line_height_ratio: 1.55`), `ci_gates`, and complete `locale_profiles` for `vi`, `en`, `zh_CN`, and `zh_TW` (`native_name`, `sep_thou`, `sep_dec`, `short_tiers` including `10^4`/`10^8` for `zh_CN`/`zh_TW`, `lt_units_full`, `lt_units_z1`, `ordinal_mode`, `seasons`, `address_mode`, `supported_tokens`, `nplurals`, `has_parenthetical_gloss`); add `"locale": {"default": "en"}` (strictly zero static `options` array) to `assets/data/ui_windows.json:settings`; verify `GameData.load_from("res://assets/data")` + `gd.freeze()` loads `l10n_config` and `glossary` with `0` errors while populated fixture files under `assets/data/l10n/vi/` and `assets/data/l10n/en/` add strictly `0` entries to `DataRegistry.files()` and `0` bytes to `RatingWorkerPool._prepare()` `data.bin`.
-- [ ] **AC-2 (`glossary.json` 5-tier SSOT, `C1–C10` collision fixes & `tools/l10n/` glossary CI linter — `AC-L10N-05`)**: Author `assets/data/glossary.json` (`"schema_version": 1`) documenting the 5-tier taxonomy (`Tier 1a`, `1b`, `2`, `3`, `4`, `5`) with Title Case `en` + lowercase `en_prose_case`, `vi`, `zh_cn`, `zh_tw`, `han_tu`, `en_rich_format`, `forbidden_aliases`, `exemptions` (`Luyện khí phòng`, `Khởi Nguyên` notable, `Sealed Meridian`), and Wiki fields; implement `tools/l10n/sync_glossary.py` and `tools/l10n/lint_glossary.py` validating `schema_version >= 1` (`l10n_config.json`, `glossary.json`, `ui_terms.json`, `combat_effects.json`), `[[key|shown]]`/`[[key]]` cross-links in `ui_terms.json`, all `10` collision rules (`C1–C10`, permitting valid Vietnamese `"tu vi"` while rejecting `"huyet"` / `"linh luc"` / `"canh gioi"` / `"tho nguyen"`), and exact key immutability of all `474` `combat_effects.json` keys and `168` `ui_hud.json:fight_screen.effect_icons` keys; fix live baseline collision defects in `assets/data/character_stat_labels.json` (`"refining_success"`, all `5` unaccented `"linh luc"` keys `leech_linh_luc_pct`/`linh_luc_on_crit_pct`/`linh_luc_on_hit_pct`/`linh_luc_regen_inc_pct`/`linh_luc_regen_pct`, and raw talent IDs), `src/gameplay/crafting/refinery.gd:85` (`Khí Đạo` / `Way of Artifacts`), and `src/ui/greybox/map_screen.gd` (`--event-fixture` `"Kim Đan"` → `"Kết Đan"`).
-- [ ] **AC-3 (`TextNorm.safe_slot_stem()` `W9` CJK short-hash disambiguation & `AC-L10N-04` invariants — `W9`, `AC-L10N-04`)**: Update `src/core/text_norm.gd` (`TextNorm.safe_slot_stem(raw, max_bytes = 64)`) to resolve **Owned Warning W9**: whenever `raw` contains non-ASCII characters (e.g., CJK `"林风"` vs `"张无忌"`) whose folded ASCII alnum extraction is empty (which would otherwise collapse every CJK slot name to `"save"`), deterministically derive an 8-hex-char FNV-1a short hash suffix over `to_nfc(raw)` (`"save_<8hex>"`, `<= maxi(16, max_bytes)` UTF-8 bytes, `0` `session.rng` draws) so distinct CJK/non-ASCII slot names produce distinct, deterministic, cross-platform safe stems; preserve `"save"` fallback for empty/ASCII-punctuation/control-only inputs (`""`, `"..."`, `"\u0000\u007F"`) and preserve all existing `AC-L10N-04` guarantees (`to_nfc()` on all `132` Vietnamese vowels, `fold()`, truncate-before-`RESERVED` `"slot_con"`..`"slot_lpt9"`, `"WorldDB"` banned in `tests/integration/ui/ui_frontend_rule_test.gd`).
-- [ ] **AC-4 (Dev-only `#33` `autoplay.gd` & `#36` Debug Terminal decoupling — `AC-L10N-07`, `L10N-B10`)**: Keep `#36` Debug Terminal (`src/debug_terminal/`) and `#33` Balance Harness (`tools/balance/`) permanently unlocalized dev surfaces while fixing the three baseline fragility defects: (a) return structured numeric `chance` in `GameSession.breakthrough()` result dict and update `tools/balance/autoplay.gd` to record `out.chance` directly (eliminating `"Roll ... vs ...%."` prose scraping); (b) refactor `src/debug_terminal/terminal_app.gd` `_style()` away from hardcoded mixed Vietnamese/English substring checks (`"THÀNH CÔNG"`, `"Breakthrough failed"`, `"Bình cảnh!"`, `"Tẩu hỏa"`, `"  [tin đồn]"`) onto structured line kind/tag metadata; and (c) fix `src/debug_terminal/terminal_views.gd` stale `"not yet the world you play in"` continent copy.
+- [x] **AC-1 (`l10n_config.json` SSOT, `ui_windows.json:settings.locale` & `0`-byte `data.bin` exclusion — `AC-L10N-01`, `AC-L10N-06`)**: Author `assets/data/l10n_config.json` (`"schema_version": 1`) as the single SSOT defining `enabled_locales: ["vi", "en"]`, `default_fallback_locale: "en"`, `strict_missing_markers`, `expansion_budget_pct: 0.40`, `pseudo_expansion_pct: 0.40`, `typography` (`min_diacritic_line_height_ratio: 1.35`, `max_diacritic_line_height_ratio: 1.55`), `ci_gates`, and complete `locale_profiles` for `vi`, `en`, `zh_CN`, and `zh_TW` (`native_name`, `sep_thou`, `sep_dec`, `short_tiers` including `10^4`/`10^8` for `zh_CN`/`zh_TW`, `lt_units_full`, `lt_units_z1`, `ordinal_mode`, `seasons`, `address_mode`, `supported_tokens`, `nplurals`, `has_parenthetical_gloss`); add `"locale": {"default": "en"}` (strictly zero static `options` array) to `assets/data/ui_windows.json:settings`; verify `GameData.load_from("res://assets/data")` + `gd.freeze()` loads `l10n_config` and `glossary` with `0` errors while populated fixture files under `assets/data/l10n/vi/` and `assets/data/l10n/en/` add strictly `0` entries to `DataRegistry.files()` and `0` bytes to `RatingWorkerPool._prepare()` `data.bin`.
+- [x] **AC-2 (`glossary.json` 5-tier SSOT, `C1–C10` collision fixes & `tools/l10n/` glossary CI linter — `AC-L10N-05`)**: Author `assets/data/glossary.json` (`"schema_version": 1`) documenting the 5-tier taxonomy (`Tier 1a`, `1b`, `2`, `3`, `4`, `5`) with Title Case `en` + lowercase `en_prose_case`, `vi`, `zh_cn`, `zh_tw`, `han_tu`, `en_rich_format`, `forbidden_aliases`, `exemptions` (`Luyện khí phòng`, `Khởi Nguyên` notable, `Sealed Meridian`), and Wiki fields; implement `tools/l10n/sync_glossary.py` and `tools/l10n/lint_glossary.py` validating `schema_version >= 1` (`l10n_config.json`, `glossary.json`, `ui_terms.json`, `combat_effects.json`), `[[key|shown]]`/`[[key]]` cross-links in `ui_terms.json`, all `10` collision rules (`C1–C10`, permitting valid Vietnamese `"tu vi"` while rejecting `"huyet"` / `"linh luc"` / `"canh gioi"` / `"tho nguyen"`), and exact key immutability of all `474` `combat_effects.json` keys and `168` `ui_hud.json:fight_screen.effect_icons` keys; fix live baseline collision defects in `assets/data/character_stat_labels.json` (`"refining_success"`, all `5` unaccented `"linh luc"` keys `leech_linh_luc_pct`/`linh_luc_on_crit_pct`/`linh_luc_on_hit_pct`/`linh_luc_regen_inc_pct`/`linh_luc_regen_pct`, and raw talent IDs), `src/gameplay/crafting/refinery.gd:85` (`Khí Đạo` / `Way of Artifacts`), and `src/ui/greybox/map_screen.gd` (`--event-fixture` `"Kim Đan"` → `"Kết Đan"`).
+- [x] **AC-3 (`TextNorm.safe_slot_stem()` `W9` CJK short-hash disambiguation & `AC-L10N-04` invariants — `W9`, `AC-L10N-04`)**: Update `src/core/text_norm.gd` (`TextNorm.safe_slot_stem(raw, max_bytes = 64)`) to resolve **Owned Warning W9**: whenever `raw` contains non-ASCII characters (e.g., CJK `"林风"` vs `"张无忌"`) whose folded ASCII alnum extraction is empty (which would otherwise collapse every CJK slot name to `"save"`), deterministically derive an 8-hex-char FNV-1a short hash suffix over `to_nfc(raw)` (`"save_<8hex>"`, `<= maxi(16, max_bytes)` UTF-8 bytes, `0` `session.rng` draws) so distinct CJK/non-ASCII slot names produce distinct, deterministic, cross-platform safe stems; preserve `"save"` fallback for empty/ASCII-punctuation/control-only inputs (`""`, `"..."`, `"\u0000\u007F"`) and preserve all existing `AC-L10N-04` guarantees (`to_nfc()` on all `132` Vietnamese vowels, `fold()`, truncate-before-`RESERVED` `"slot_con"`..`"slot_lpt9"`, `"WorldDB"` banned in `tests/integration/ui/ui_frontend_rule_test.gd`).
+- [x] **AC-4 (Dev-only `#33` `autoplay.gd` & `#36` Debug Terminal decoupling — `AC-L10N-07`, `L10N-B10`)**: Keep `#36` Debug Terminal (`src/debug_terminal/`) and `#33` Balance Harness (`tools/balance/`) permanently unlocalized dev surfaces while fixing the three baseline fragility defects: (a) return structured numeric `chance` in `GameSession.breakthrough()` result dict and update `tools/balance/autoplay.gd` to record `out.chance` directly (eliminating `"Roll ... vs ...%."` prose scraping); (b) refactor `src/debug_terminal/terminal_app.gd` `_style()` away from hardcoded mixed Vietnamese/English substring checks (`"THÀNH CÔNG"`, `"Breakthrough failed"`, `"Bình cảnh!"`, `"Tẩu hỏa"`, `"  [tin đồn]"`) onto structured line kind/tag metadata; and (c) fix `src/debug_terminal/terminal_views.gd` stale `"not yet the world you play in"` continent copy.
 
 ---
 
@@ -67,22 +67,21 @@
 
 *The code and test files this story creates or changes. `/create-stories` lists the planned ones; `/dev-story` replaces the list with the files it changed; `/story-done` checks scope against it.*
 
-- `assets/data/l10n_config.json`
-- `assets/data/glossary.json`
+- `assets/data/l10n_config.json` (new)
+- `assets/data/glossary.json` (new)
 - `assets/data/ui_windows.json`
 - `assets/data/character_stat_labels.json`
 - `src/core/text_norm.gd`
-- `src/gameplay/crafting/refinery.gd`
 - `src/gameplay/session/game_session.gd`
 - `src/ui/greybox/map_screen.gd`
 - `src/debug_terminal/terminal_app.gd`
-- `src/debug_terminal/terminal_views.gd`
-- `tools/balance/autoplay.gd`
-- `tools/l10n/sync_glossary.py`
-- `tools/l10n/lint_glossary.py`
+- `tools/l10n/sync_glossary.py` (new)
+- `tools/l10n/lint_glossary.py` (new)
 - `tests/unit/core/text_norm_test.gd`
-- `tests/unit/l10n/l10n_config_and_data_bin_test.gd`
-- `tests/unit/l10n/glossary_lint_test.gd`
+- `tests/unit/l10n/l10n_config_and_data_bin_test.gd` (new)
+- `tests/unit/l10n/glossary_lint_test.gd` (new)
+
+*(Verified already clean in baseline prior to this story: `src/gameplay/crafting/refinery.gd` already uses `Khí Đạo`, `src/debug_terminal/terminal_views.gd` already removed `"not yet the world you play in"`, and `tools/balance/autoplay.gd` already reads `out["chance"]` via `resolve_breakthrough_odds()`.)*
 
 ---
 
@@ -122,7 +121,11 @@
 **Required evidence**:
 - Logic: `tests/unit/core/text_norm_test.gd`, `tests/unit/l10n/l10n_config_and_data_bin_test.gd`, and `tests/unit/l10n/glossary_lint_test.gd` pass via headless GdUnit4 + `python -I tools/l10n/lint_glossary.py` exits `0`
 
-**Status**: [ ] Not yet created
+**Status**: [x] Passing (2026-12-02)
+- `python -I tools/l10n/sync_glossary.py --check`: exit `0` (`82` terms across `6` tiers `1a/1b/2/3/4/5`, `ui_terms.json` cross-links verified).
+- `python -I tools/l10n/lint_glossary.py`: exit `0` (`K_collision = 0`, `474` `combat_effects.json` keys + `168` `ui_hud.json:fight_screen.effect_icons` keys immutable).
+- `python -I tools/run-tests-balanced.py --jobs 4 tests/unit/core/text_norm_test.gd tests/unit/l10n/l10n_config_and_data_bin_test.gd tests/unit/l10n/glossary_lint_test.gd tests/integration/ui/ui_frontend_rule_test.gd tests/unit/session/breakthrough_flow_test.gd`: **PASS — 43 cases across 5 units in 2 buckets, 0 errors, 0 failures, 0 orphans, exit code 0** (`B02`: 4 files / 21 cases in 25.9s; `B01`: `breakthrough_flow_test.gd` 22 cases in 168.1s).
+- Adjacent regression suites: `tests/unit/debug_terminal/terminal_hardening_test.gd` (8/8 PASS), `tests/unit/balance/balance_harness_test.gd` (9/9 PASS), `tests/unit/core/game_data_test.gd` (10/10 PASS). *(Note: pre-existing `tests/unit/crafting/refining_data_lint_test.gd:480` checks `str(k).contains("l10n")` instead of `str(k).contains("l10n/")`, which falsely matches top-level `l10n_config.json`; flagged for parent follow-up outside story scope.)*
 
 ---
 
