@@ -854,6 +854,11 @@ func _verb_tooltip(vd: Dictionary, disp: String, is_greyed: bool, is_disabled: b
 
 func _on_verb_pressed(pid: String, vd: Dictionary, v_block: Dictionary) -> void:
 	var vid: String = str(vd.get("id", ""))
+	if vid == "trade":
+		_active_verb = ""
+		_verb_params = {}
+		open_requested.emit("barter", pid, "")
+		return
 	var pkind: String = str(vd.get("param_kind", ""))
 	var needs_confirm: bool = bool(vd.get("confirm", false))
 	if pkind == "" and not needs_confirm:

@@ -140,6 +140,12 @@ var _pins: OutlinerPins = null
 var _tips := TooltipLayer.new()
 var _tips_canvas: CanvasLayer = null
 var _market_win: MarketWindow = null
+var _barter_win: BarterWindow = null
+var _auction_screen: AuctionHouse = null
+var _barter_appraisal_token: int = 0
+var _barter_appraisal_active_token: int = 0
+var _barter_appraisal_npc: String = ""
+var _barter_pending_history_refresh: bool = false
 var _centre := CentreWindow.new()
 var _dim := ColorRect.new()
 var _summary_pending_event: bool = false
@@ -817,6 +823,38 @@ func _shot_and_quit(path: String) -> void:
 						if pb_btn != null:
 							pb_btn.pressed.emit()
 					await _frames(3)
+				"barter_desktop", "barter_compact_720p", "barter_tier1_desktop":
+					_close_full()
+					_fight.close_screen()
+					_sync_compact_windows(false)
+					if _barter_win != null:
+						_barter_win.cfg = _wcfg
+					var bv_fx: Dictionary = BarterWindow.sample_view("plain", false, 18)
+					var b_sec: String = "tier1" if tag_k == "barter_tier1_desktop" else "tier2"
+					_win.open_view("barter", bv_fx, b_sec, _end_turn)
+					if _barter_win != null:
+						if tag_k == "barter_tier1_desktop":
+							_barter_win.select_tier1_item("t1_pill_1", "buy")
+						else:
+							_barter_win.toggle_player_item("p_sword_1")
+							_barter_win.toggle_npc_item("n_mirror_1")
+							_barter_win.apply_appraisal(Dictionary(bv_fx.get("sample_appraisal", {})))
+							_barter_win.match_balance()
+					await _frames(3)
+				"auction_live", "auction_settled", "auction_summary", "auction_compact_720p":
+					_close_full()
+					_fight.close_screen()
+					_win.close_panel()
+					if _auction_screen != null:
+						_auction_screen.cfg = _wcfg
+					var avar: String = "live"
+					if tag_k == "auction_settled":
+						avar = "lot_settled"
+					elif tag_k == "auction_summary":
+						avar = "concluded"
+					var av_fx: Dictionary = AuctionHouse.sample_view(avar, "plain")
+					_open_full_fixture("auction", av_fx)
+					await _frames(3)
 				"talisman_touchpoints_travel":
 					_close_full()
 					_fight.close_screen()
@@ -1210,6 +1248,8 @@ func _process(_delta: float) -> void:
 			_on_interact_done(out)
 		"window":
 			_on_window_action_done(out)
+		"barter_appraise":
+			_on_barter_appraise_done(out)
 		"save":
 			_on_save_done(out)
 		"load":
@@ -1652,6 +1692,8 @@ func _build_layout() -> void:
 	_win.register(_beasts_win)           # Companions: Spirit Beasts & Insect Colonies (m1-sb-009), hotkey B
 	_market_win = MarketWindow.new()
 	_win.register(_market_win)           # Two-Tier Market, Vạn Bảo Lâu Pavilion, Auctions & Claim Box (m1-mk-009)
+	_barter_win = BarterWindow.new()
+	_win.register(_barter_win)           # Direct NPC Barter Tier-1 & Tier-2 Tray (m1-mk-010)
 	_beasts_win.connect("material_picker_requested", _on_beasts_material_picker_requested)
 	_beasts_win.connect("natal_decision_requested", _on_beasts_natal_decision_requested)
 	_beasts_win.connect("pin_requested", _on_pin)
@@ -1659,9 +1701,11 @@ func _build_layout() -> void:
 	# (a "provinces" window kind is the province panel on branch provinces-v2, another session: register it here)
 	_win.reader = _read_window
 	_win.is_locked = _has_blocking_event
+	_win.is_busy = _busy
 	_win.action_requested.connect(_on_window_action)
 	_win.setting_changed.connect(_on_window_setting_changed)
 	_win.unknown_requested.connect(_on_unknown_window)
+	_win.navigating_away.connect(_on_window_navigating_away)
 	_win.shown.connect(_on_window_shown)
 	_win.closed.connect(_on_window_closed)
 	_win.visibility_changed.connect(_on_window_visibility)
@@ -1743,6 +1787,9 @@ func _build_layout() -> void:
 	_refining_screen.back_requested.connect(_on_refining_back)
 	_refining_screen.wiki_requested.connect(func(k: String): _open_wiki(k))
 	_full.register(_talisman_screen)
+	_auction_screen = AuctionHouse.new()
+	_full.register(_auction_screen)      # Periodic Auction House Full-Screen Bidding Floor (m1-mk-010)
+	_full.setting_changed.connect(_on_window_setting_changed)
 	_talisman_screen.preview_reader = func(req: Dictionary) -> Dictionary:
 		return {} if (_busy() or session == null) else GameQuery.talisman_preview(session, req)
 	_talisman_screen.seal_preview_reader = func(req: Dictionary) -> Dictionary:
@@ -3270,7 +3317,7 @@ func _open_window(kind: String, subject: String = "", section: String = "", open
 	var cx: CodexWindow = _win.window("codex") as CodexWindow
 	if cx != null:
 		cx.cfg = _wcfg
-	for qk in ["quests", "news", "beasts", "market"]:
+	for qk in ["quests", "news", "beasts", "market", "barter"]:
 		var qnw: GameWindow = _win.window(qk)
 		if qnw != null and "cfg" in qnw:
 			qnw.set("cfg", _wcfg)
@@ -3288,7 +3335,7 @@ func _sync_compact_windows(refresh_open: bool = false) -> void:
 		return
 	var is_compact: bool = get_viewport_rect().size.x < float(_wcfg.get("compact_width", 1500))
 	var win_changed: bool = false
-	for k in ["character", "inventory", "relationships", "rankings", "sect", "wiki", "codex", "quests", "news", "provinces", "places", "beasts", "market"]:
+	for k in ["character", "inventory", "relationships", "rankings", "sect", "wiki", "codex", "quests", "news", "provinces", "places", "beasts", "market", "barter"]:
 		var win_node: GameWindow = _win.window(k)
 		if win_node != null:
 			if win_node.compact != is_compact:
@@ -3363,6 +3410,54 @@ func _read_window(kind: String, subject: String) -> Dictionary:
 					if aid != "":
 						mv["auction_detail"] = GameQuery.auction_view(session, aid)
 			return mv
+		"barter":
+			var btv: Dictionary = GameQuery.barter_view(session, subject)
+			if not btv.is_empty():
+				btv["spirit_stone_format"] = _stone_format()
+				var ch_npc: Dictionary = GameQuery.character(session, subject)
+				if not ch_npc.is_empty():
+					btv["npc_realm"] = str(ch_npc.get("realm_label", ""))
+					btv["portrait"] = Dictionary(ch_npc.get("portrait", {})).duplicate(true)
+					var p_d: Dictionary = Dictionary(ch_npc.get("person", {}))
+					btv["npc_archetype"] = str(p_d.get("archetype", ""))
+					var vb_d: Dictionary = Dictionary(p_d.get("verbs", {}))
+					btv["npc_stones"] = int(vb_d.get("npc_stones", btv.get("cash_max", 0)))
+					var tp_d: Dictionary = Dictionary(vb_d.get("trade_preview", {}))
+					btv["tier1_haggled"] = bool(tp_d.get("haggled", false))
+					btv["tier1_buy"] = Array(tp_d.get("shown", [])).duplicate(true)
+					btv["tier1_sell"] = Array(vb_d.get("player_sellable", [])).duplicate(true)
+			return btv
+		"auction":
+			var av: Dictionary = GameQuery.auction_view(session, subject)
+			if not av.is_empty():
+				av["spirit_stone_format"] = _stone_format()
+				av["player_id"] = str(GameQuery.player(session).get("id", ""))
+				var esc_sum: int = 0
+				for raw_l in Array(av.get("lots", [])):
+					if raw_l is Dictionary:
+						var ld: Dictionary = raw_l as Dictionary
+						if bool(ld.get("is_player_consignor", false)) and str(ld.get("status", "pending")) == "pending":
+							esc_sum += int(ld.get("reserved_listing_fee", 0))
+				av["locked_escrow"] = esc_sum
+				var ls_a: Dictionary = Dictionary(av.get("live_state", {}))
+				var b_names: Dictionary = {}
+				var rich_bidders: Array = []
+				for raw_b in Array(ls_a.get("bidders", [])):
+					if raw_b is Dictionary:
+						var bd_b: Dictionary = (raw_b as Dictionary).duplicate(true)
+						var bnid: String = str(bd_b.get("npc_id", ""))
+						b_names[bnid] = str(bd_b.get("name", bnid))
+						var ch_b: Dictionary = GameQuery.character(session, bnid)
+						if not ch_b.is_empty():
+							bd_b["realm_label"] = str(ch_b.get("realm_label", ""))
+							bd_b["portrait"] = Dictionary(ch_b.get("portrait", {})).duplicate(true)
+							var pb_d: Dictionary = Dictionary(ch_b.get("person", {}))
+							bd_b["attitude"] = int(pb_d.get("attitude", 0))
+						rich_bidders.append(bd_b)
+				ls_a["bidders"] = rich_bidders
+				av["live_state"] = ls_a
+				av["bidder_names"] = b_names
+			return av
 		"beasts":
 			var bv: Dictionary = GameQuery.beasts(session, subject)
 			if not bv.is_empty() and _pins != null:
@@ -3678,9 +3773,47 @@ func _on_window_action(_kind: String, action: String, args: Array) -> void:
 			act = Callable(session, "cancel_auction_consignment").bind(str(args[0]), str(args[1]))
 		"auction_enter":
 			act = Callable(session, "auction_enter").bind(str(args[0]))
+		"auction_bid":
+			act = Callable(session, "auction_bid").bind(str(args[0]), int(args[1]))
+		"auction_pass":
+			act = Callable(session, "auction_pass").bind(str(args[0]))
+		"auction_leave":
+			act = Callable(session, "auction_leave").bind(str(args[0]))
 		"collect_claim_box":
 			var cb_ids: Array = Array(args[1]) if args.size() > 1 else []
 			act = Callable(session, "collect_claim_box").bind(str(args[0]) if args.size() > 0 else "", cb_ids)
+		"appraise_barter":
+			# Pure-peek off-thread GameQuery.appraise_barter on MapScreen's single BackgroundCall _job (ADR-0006):
+			# token-guarded so closing BarterWindow or stepping WindowHost history discards stale results non-blockingly!
+			var ap_npc: String = str(args[0]) if args.size() > 0 else ""
+			var ap_pids: Array = Array(args[1]).duplicate() if args.size() > 1 else []
+			var ap_nids: Array = Array(args[2]).duplicate() if args.size() > 2 else []
+			_barter_appraisal_token += 1
+			_barter_appraisal_active_token = _barter_appraisal_token
+			_barter_appraisal_npc = ap_npc
+			_barter_pending_history_refresh = false
+			_tips.close_all()
+			if _barter_win != null and is_instance_valid(_barter_win):
+				_barter_win.set_appraising(true)
+			_job_kind = "barter_appraise"
+			_job.start(func() -> Dictionary:
+				return GameQuery.appraise_barter(session, ap_npc, ap_pids, ap_nids))
+			return
+		"barter_tier1":
+			var t1_npc: String = str(args[0]) if args.size() > 0 else ""
+			var t1_side: String = str(args[1]) if args.size() > 1 else "buy"
+			var t1_item: String = str(args[2]) if args.size() > 2 else ""
+			var t1_qty: int = maxi(1, int(args[3]) if args.size() > 3 else 1)
+			var t1_flags: Dictionary = Dictionary(args[4]) if (args.size() > 4 and args[4] is Dictionary) else {"confirm_natal": true}
+			act = _run_barter_tier1_batch.bind(t1_npc, t1_side, t1_item, t1_qty, t1_flags)
+		"commit_barter":
+			var cb_npc: String = str(args[0]) if args.size() > 0 else ""
+			var cb_pids: Array = Array(args[1]).duplicate() if args.size() > 1 else []
+			var cb_nids: Array = Array(args[2]).duplicate() if args.size() > 2 else []
+			var cb_dir: String = str(args[3]) if args.size() > 3 else ""
+			var cb_amt: int = int(args[4]) if args.size() > 4 else 0
+			var cb_conf: Variant = args[5] if args.size() > 5 else true
+			act = session.commit_barter.bind(cb_npc, cb_pids, cb_nids, cb_dir, cb_amt, cb_conf)
 		_:
 			push_warning("window action not allowed: " + action)
 			return
@@ -3725,10 +3858,25 @@ func _on_window_action_done(result: Dictionary) -> void:
 		_beasts_win.call("set_busy", false)
 	if _mat_picker != null and is_instance_valid(_mat_picker):
 		_mat_picker.set("busy", false)
+	if done_action == "commit_barter" and bool(result.get("ok", false)) and _barter_win != null and is_instance_valid(_barter_win):
+		_barter_win.on_barter_committed()
+	if done_action == "auction_enter" and bool(result.get("ok", false)) and _win_args.size() > 0:
+		_rebuild_places()
+		_refresh()
+		_open_full("auction", str(_win_args[0]))
+		return
+	if done_action == "auction_leave" and _auction_screen != null and is_instance_valid(_auction_screen) and _full.visible and _full.current() == _auction_screen:
+		_rebuild_places()
+		_refresh()
+		_auction_screen.complete_leave(bool(result.get("ok", false)))
+		return
 	_rebuild_places()
 	_refresh()
 	_win.refresh()
 	_full.refresh()
+	if done_action in ["auction_bid", "auction_pass"] and _auction_screen != null and is_instance_valid(_auction_screen) and _full.visible and _full.current() == _auction_screen:
+		_auction_screen.on_step_result(done_action, result)
+		_full.sync_title()
 	_check_achievements()
 	var lines: Array = Array(result.get("lines", []))
 	_win.show_reply(lines)
@@ -3792,8 +3940,71 @@ func _on_window_visibility() -> void:
 	_sync_map_blocked_rects()
 
 
+## Executes [param qty] Tier-1 NPC spare-goods trade units inside a single off-thread session.run() job.
+func _run_barter_tier1_batch(npc_id: String, side: String, item_id: String, qty: int, flags: Dictionary) -> Dictionary:
+	var lines: Array = []
+	var last_res: Dictionary = {"ok": false, "lines": [tr("Trade failed.")]}
+	var completed: int = 0
+	for _i in maxi(1, qty):
+		var opts: Dictionary = {"trade_action": side, "item_id": item_id, "confirm_natal": bool(flags.get("confirm_natal", true))}
+		var r: Dictionary = session.interact(npc_id, "trade", opts)
+		last_res = r
+		if not bool(r.get("ok", false)) or not bool(r.get("accepted", true)):
+			if completed == 0:
+				return r
+			lines.append(tr("Stopped after %d unit(s): %s") % [completed, str(Array(r.get("lines", [""]))[0])])
+			break
+		completed += 1
+		for ln in Array(r.get("lines", [])):
+			lines.append(str(ln))
+	var out: Dictionary = last_res.duplicate(true)
+	out["ok"] = completed > 0
+	if not lines.is_empty():
+		out["lines"] = lines.slice(-3) if lines.size() > 3 else lines
+	return out
+
+
+## Non-blocking reap of an off-thread GameQuery.appraise_barter job (ADR-0006, AC-UX-MK-02).
+## Silently discards stale results if BarterWindow closed or switched NPCs mid-appraisal.
+func _on_barter_appraise_done(result: Dictionary) -> void:
+	var still_valid: bool = (
+		_barter_appraisal_active_token == _barter_appraisal_token
+		and _win.visible
+		and _win.current_kind() == "barter"
+		and _barter_win != null
+		and is_instance_valid(_barter_win)
+		and _barter_win.npc_id() == _barter_appraisal_npc
+	)
+	if _barter_win != null and is_instance_valid(_barter_win):
+		if still_valid:
+			_barter_win.apply_appraisal(result)
+		else:
+			_barter_win.set_appraising(false)
+	if _barter_pending_history_refresh:
+		_barter_pending_history_refresh = false
+		if _win.visible:
+			_win.refresh()
+
+
+## Non-blocking invalidation of any in-flight Barter appraisal (NEVER calls BackgroundCall.finish()!).
+func _invalidate_barter_appraisal(refresh_after: bool = false) -> void:
+	if _job_kind == "barter_appraise" and _job.is_running():
+		_barter_appraisal_token += 1
+		if refresh_after:
+			_barter_pending_history_refresh = true
+		if _barter_win != null and is_instance_valid(_barter_win):
+			_barter_win.set_appraising(false)
+
+
+func _on_window_navigating_away(from_kind: String, _from_subject: String) -> void:
+	if from_kind == "barter":
+		_invalidate_barter_appraisal(true)
+
+
 ## Syncs the map's selected-province border highlight whenever a Z6 window activates via open, back, or forward.
 func _on_window_shown(kind: String, subject: String) -> void:
+	if kind != "barter" or subject != _barter_appraisal_npc:
+		_invalidate_barter_appraisal(false)
 	if kind == "provinces":
 		var pid: int = int(subject)
 		if pid <= 0 and _win.window("provinces") != null:
@@ -3805,6 +4016,7 @@ func _on_window_shown(kind: String, subject: String) -> void:
 
 ## Clears the selected-province map highlight when the Z6 window host closes.
 func _on_window_closed() -> void:
+	_invalidate_barter_appraisal(false)
 	_map.set_selected_province(0)
 	_sync_map_blocked_rects()
 
@@ -4211,9 +4423,13 @@ func _apply_settings() -> void:
 	var sfmt: String = _stone_format()
 	if _market_win != null and is_instance_valid(_market_win):
 		_market_win.apply_stone_format(sfmt)
+	if _barter_win != null and is_instance_valid(_barter_win):
+		_barter_win.apply_stone_format(sfmt)
+	if _auction_screen != null and is_instance_valid(_auction_screen):
+		_auction_screen.apply_stone_format(sfmt)
 	if session != null and not _busy() and not GameQuery.player(session).is_empty():
 		_refresh_boxes(StateSnapshot.take(session))
-		if _win.visible and _win.current_kind() in ["market", "inventory"]:
+		if _win.visible and _win.current_kind() in ["market", "inventory", "barter"]:
 			_win.refresh()
 
 
@@ -4241,6 +4457,12 @@ func _apply_accessibility(reduced_motion: bool, colourblind: bool) -> void:
 	if _market_win != null and is_instance_valid(_market_win):
 		_market_win.reduced_motion = reduced_motion
 		_market_win.colourblind = colourblind
+	if _barter_win != null and is_instance_valid(_barter_win):
+		_barter_win.reduced_motion = reduced_motion
+		_barter_win.colourblind = colourblind
+	if _auction_screen != null and is_instance_valid(_auction_screen):
+		_auction_screen.reduced_motion = reduced_motion
+		_auction_screen.colourblind = colourblind
 	if _mat_picker != null and is_instance_valid(_mat_picker):
 		_mat_picker.set("reduced_motion", reduced_motion)
 		_mat_picker.set("colourblind", colourblind)
@@ -5843,6 +6065,12 @@ func _open_full(kind: String, subject: String = "") -> void:
 	_refining_screen.reduced_motion = bool(_settings.value("reduced_motion")) if _settings != null else false
 	_talisman_screen.compact = is_compact
 	_talisman_screen.layout_w = get_viewport_rect().size.x
+	if _auction_screen != null and is_instance_valid(_auction_screen):
+		_auction_screen.compact = is_compact
+		_auction_screen.cfg = _wcfg
+		_auction_screen.reduced_motion = bool(_settings.value("reduced_motion")) if _settings != null else false
+		_auction_screen.colourblind = (str(_settings.value("colourblind")) == "red_green") if _settings != null else false
+		_auction_screen.apply_stone_format(_stone_format())
 	if _settings != null:
 		_talisman_screen.apply_player_settings(_settings)
 	if _full.open(kind, subject):
@@ -5861,6 +6089,9 @@ func _open_full_fixture(kind: String, v: Dictionary) -> void:
 	_refining_screen.compact = is_compact
 	_talisman_screen.compact = is_compact
 	_talisman_screen.layout_w = get_viewport_rect().size.x
+	if _auction_screen != null and is_instance_valid(_auction_screen):
+		_auction_screen.compact = is_compact
+		_auction_screen.cfg = _wcfg
 	_full.open_view(kind, v)
 	_set_zones_shown(false)
 
@@ -6653,7 +6884,10 @@ func _close_full() -> void:
 
 
 ## A link inside a full screen: the screen closes and the window opens on the map.
+## Never navigates to Z6 from inside AuctionHouse (hud.md:219-222, AC-UX-MK-11).
 func _on_full_open(kind: String, subject: String, section: String) -> void:
+	if _full.visible and _full.current() is AuctionHouse:
+		return
 	if _full.has_kind(kind):
 		_open_full(kind, subject)
 		return

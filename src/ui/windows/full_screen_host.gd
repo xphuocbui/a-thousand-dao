@@ -11,6 +11,8 @@ signal back_requested
 signal action_requested(kind: String, action: String, args: Array)
 ## The screen's window asked for another window (a link).
 signal open_requested(kind: String, subject: String, section: String)
+## The screen's window asked to update a presentation setting (e.g. spirit_stone_format).
+signal setting_changed(key: String, value: Variant)
 
 ## Returns the view of the screen's window: func(kind, subject) -> Dictionary.
 var reader: Callable = func(_k: String, _s: String) -> Dictionary: return {}
@@ -84,6 +86,25 @@ func register(w: GameWindow) -> void:
 	var k: String = w.kind()
 	w.action_requested.connect(func(a: String, args: Array): action_requested.emit(k, a, args))
 	w.open_requested.connect(func(kind: String, sub: String, sec: String): open_requested.emit(kind, sub, sec))
+	if w.has_signal("setting_changed"):
+		w.connect("setting_changed", func(key: String, val: Variant): setting_changed.emit(key, val))
+	if w.has_signal("title_changed"):
+		w.connect("title_changed", sync_title)
+	if w.has_signal("leave_decided") and not w.is_connected("leave_decided", _on_leave_decided):
+		w.connect("leave_decided", _on_leave_decided)
+
+
+## Refreshes the full-screen header title from the active screen.
+func sync_title() -> void:
+	if _current == null:
+		return
+	_title.text = _current.window_title(_current.view)
+	accessibility_name = _title.text
+
+
+## The screen registered under [param kind] (null when none).
+func window(kind: String) -> GameWindow:
+	return _screens.get(kind)
 
 
 ## True when the host has a screen of [param kind].

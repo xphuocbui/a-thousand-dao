@@ -18,11 +18,15 @@ signal shown(kind: String, subject: String)
 signal closed
 ## A window kind the host does not have was asked for (e.g. a full screen the map screen owns).
 signal unknown_requested(kind: String, subject: String, section: String)
+## Emitted immediately before stepping Back/Forward away from the current history entry (non-blocking job invalidation).
+signal navigating_away(from_kind: String, from_subject: String)
 
 ## Returns the view of window [param kind] about [param subject]: func(kind, subject) -> Dictionary.
 var reader: Callable = func(_k: String, _s: String) -> Dictionary: return {}
 ## Returns true while an event waits (windows go look-only).
 var is_locked: Callable = func() -> bool: return false
+## Returns true while a background job is running (prevents history steps from overwriting cached views with gone=true).
+var is_busy: Callable = func() -> bool: return false
 ## The history length (ui_windows.json history_max; hud.md: 20).
 var history_max: int = 20
 ## The host's width as a share of the screen per window kind (ui_windows.json widths; the illustrated windows of the
@@ -219,6 +223,8 @@ func refresh() -> void:
 ## Steps back in the history.
 func back() -> void:
 	if _at > 0:
+		var prev_e: Dictionary = _history[_at]
+		navigating_away.emit(str(prev_e.kind), str(prev_e.subject))
 		_at -= 1
 		_step()
 
@@ -226,6 +232,8 @@ func back() -> void:
 ## Steps forward in the history.
 func forward() -> void:
 	if _at < _history.size() - 1:
+		var prev_e: Dictionary = _history[_at]
+		navigating_away.emit(str(prev_e.kind), str(prev_e.subject))
 		_at += 1
 		_step()
 
@@ -297,7 +305,15 @@ func _step() -> void:
 	var e: Dictionary = _history[_at]
 	if not _show(str(e.kind), str(e.subject), str(e.section)):
 		var w: GameWindow = _windows[e.kind]
-		w.show_view({"gone": true}, "", true)
+		if bool(is_busy.call()):
+			for k in _windows:
+				(_windows[k] as Control).visible = k == str(e.kind)
+			anchor_right = float(widths.get(str(e.kind), default_share))
+			_title.text = w.window_title(w.view)
+			accessibility_name = _title.text
+			shown.emit(str(e.kind), str(e.subject))
+		else:
+			w.show_view({"gone": true}, "", true)
 	_sync_arrows()
 	var f: Control = current().first_focus() if current() != null else null
 	if f != null:
