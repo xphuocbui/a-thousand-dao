@@ -13,6 +13,9 @@ const EVENT_KINDS := [
 	"sect_war", "sect_war_won", "sect_war_failed", "sect_truce", "vassal_rebellion", "rebellion_crushed",
 	"vassal_new_lord", "territory_change", "sect_fallen", "sect_founded_new", "sect_pact", "sect_feud", "sect_works",
 ]
+const _MarketAppraisal := preload("res://src/gameplay/economy/market_appraisal.gd")
+const _MarketPavilion := preload("res://src/gameplay/economy/market_pavilion.gd")
+const _MarketAuctions := preload("res://src/gameplay/economy/market_auctions.gd")
 
 
 func _init() -> void:
@@ -47,12 +50,18 @@ func _init() -> void:
 static func parse_args(args: PackedStringArray) -> Dictionary:
 	var raw_years: String = _arg(args, "--years", "100")
 	var years: int = maxi(0, int(raw_years) if raw_years.is_valid_int() else 100)
+	var raw_burnin: String = _arg(args, "--burn-in-years", "10")
+	var burn_in_years: int = maxi(0, int(raw_burnin) if raw_burnin.is_valid_int() else 10)
+	var raw_solv: String = _arg(args, "--solvency-years", "50")
+	var solvency_years: int = maxi(1, int(raw_solv) if raw_solv.is_valid_int() else 50)
 	var seed_s: String = _arg(args, "--seed", "11")
 	var default_out: String = "res://production/qa/evidence/world-economy/sim-%s.md" % seed_s
 	var out_path: String = _arg(args, "--out", default_out)
 	var raw_ratings: String = _arg(args, "--ratings", "off").to_lower()
 	return {
 		"years": years,
+		"burn_in_years": burn_in_years,
+		"solvency_years": solvency_years,
 		"seed_s": seed_s,
 		"seed_int": int(seed_s) if seed_s.is_valid_int() else int(RngUtils.stable_hash(seed_s)),
 		"out_path": out_path,
@@ -142,10 +151,14 @@ static func events_since(db: WorldDB, seen_ids: Dictionary) -> Dictionary:
 ## Executes the full living-world simulation and returns structured snapshots + Markdown chronicle.
 static func run_sim(gd: GameData, tree: DaoDoTree, cfg: Dictionary, emit_progress: bool = true) -> Dictionary:
 	var years: int = maxi(0, int(cfg.get("years", 100)))
+	var burn_in_years: int = maxi(0, int(cfg.get("burn_in_years", 10)))
+	var solvency_years: int = maxi(1, int(cfg.get("solvency_years", 50)))
 	var seed_s: String = str(cfg.get("seed_s", "11"))
 	var seed_int: int = int(cfg.get("seed_int", int(seed_s) if seed_s.is_valid_int() else int(RngUtils.stable_hash(seed_s))))
 	var ratings_on: bool = bool(cfg.get("ratings_on", false))
 	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
+	var burn_in_seasons: int = burn_in_years * spy
+	var solvency_seasons: int = solvency_years * spy
 	var p_max_map: Dictionary = Dictionary(gd.file(WorldEconomy.FILE).get("classes", {}).get("p_max", {})) if gd.registry.has_file(WorldEconomy.FILE) else {}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_int
@@ -155,6 +168,7 @@ static func run_sim(gd: GameData, tree: DaoDoTree, cfg: Dictionary, emit_progres
 	var start_year: int = builder.current_year
 	var year: int = start_year
 	var ticker: WorldTicker = wire_ticker(gd, db, tree, ratings_on)
+	var builds_ro := BuildGenerator.new(gd, tree, db)
 	var build_s: float = float(Time.get_ticks_msec() - t0) / 1000.0
 	var lines: Array = [
 		"# World simulation, seed %s, %d years from year %d" % [seed_s, years, year],
@@ -163,7 +177,8 @@ static func run_sim(gd: GameData, tree: DaoDoTree, cfg: Dictionary, emit_progres
 		"",
 	]
 	var money := MoneyLedger.new(db)
-	var m_prev: float = money.money_in_world()
+	var m0: float = money.money_in_world()
+	var m_prev: float = m0
 	var seen_ids: Dictionary = {}
 	for e in db.all("events"):
 		var eid: String = str(e.get("id", ""))
@@ -175,6 +190,11 @@ static func run_sim(gd: GameData, tree: DaoDoTree, cfg: Dictionary, emit_progres
 	snapshots.append(snap0)
 	lines.append_array(_render_snapshot_markdown(snap0))
 
+	# Calibration (AC-RE-37/51/59..61) & Solvency (AC-MK-15) accumulators (pure observation, zero DB/RNG writes).
+	var cal_acc: Dictionary = _init_calibration_acc(gd, db, m0, burn_in_seasons)
+	var solv_acc: Dictionary = _init_solvency_acc(gd, m0)
+	var solv_200_snap: Dictionary = {}
+
 	var win: Dictionary = _empty_window_metrics()
 	var cur_ceiling_streaks: Dictionary = {}   # "mk:id|cid" -> consecutive seasons with p >= p_max
 	var max_ceiling_streak_all: int = 0
@@ -185,6 +205,8 @@ static func run_sim(gd: GameData, tree: DaoDoTree, cfg: Dictionary, emit_progres
 	for y in years:
 		m_year_start = money.money_in_world()
 		for s in spy:
+			var abs_s: int = MapChange.abs_season(year, s)
+			var pre_obs: Dictionary = _pre_tick_observe(gd, db, money, abs_s, builds_ro)
 			var t1: int = Time.get_ticks_msec()
 			ticker.tick(rng, year, s)
 			tick_ms += float(Time.get_ticks_msec() - t1)
@@ -204,6 +226,9 @@ static func run_sim(gd: GameData, tree: DaoDoTree, cfg: Dictionary, emit_progres
 			var season_max_streak: int = _update_ceiling_streaks(db, p_max_map, cur_ceiling_streaks)
 			win.ceiling_streak_max = maxi(int(win.ceiling_streak_max), season_max_streak)
 			max_ceiling_streak_all = maxi(max_ceiling_streak_all, season_max_streak)
+			_post_tick_observe(gd, db, money, total_seasons, abs_s, sc, bks, pre_obs, cal_acc, solv_acc)
+			if total_seasons == solvency_seasons:
+				solv_200_snap = _finalize_solvency(gd, solv_acc, total_seasons)
 		year += 1
 		var m_year_end: float = money.money_in_world()
 		if m_year_start > 0.0:
@@ -211,6 +236,7 @@ static func run_sim(gd: GameData, tree: DaoDoTree, cfg: Dictionary, emit_progres
 			win.yr_dm_min = minf(float(win.yr_dm_min), yr_dm)
 			win.yr_dm_max = maxf(float(win.yr_dm_max), yr_dm)
 			win.yr_dm_seen = true
+			_record_annual_dm(cal_acc, year, y + 1, burn_in_years, m_year_start, m_year_end, yr_dm)
 		if (y + 1) % 10 == 0 or y + 1 == years:
 			var window_years: int = (y + 1) - window_start_y
 			var m_now: float = m_year_end
@@ -225,6 +251,10 @@ static func run_sim(gd: GameData, tree: DaoDoTree, cfg: Dictionary, emit_progres
 			if emit_progress:
 				print("year %d done (%.0f ms a season)" % [year, snap["ms_per_season"]])
 	var avg_ms: float = tick_ms / float(maxi(total_seasons, 1))
+	var cal_summary: Dictionary = _finalize_calibration(gd, db, money, cal_acc, total_seasons)
+	var solv_full: Dictionary = _finalize_solvency(gd, solv_acc, total_seasons)
+	var solv_primary: Dictionary = solv_200_snap if not solv_200_snap.is_empty() else solv_full
+	lines.append_array(_render_calibration_solvency_markdown(cal_summary, solv_primary))
 	lines.append("")
 	lines.append("World tick: %.0f ms a season on average." % avg_ms)
 	return {
@@ -239,6 +269,9 @@ static func run_sim(gd: GameData, tree: DaoDoTree, cfg: Dictionary, emit_progres
 		"build_s": build_s,
 		"ms_per_season": avg_ms,
 		"ceiling_streak_max": max_ceiling_streak_all,
+		"calibration": cal_summary,
+		"solvency": solv_primary,
+		"solvency_full": solv_full,
 		"snapshots": snapshots,
 		"markdown": "\n".join(PackedStringArray(lines)) + "\n",
 	}
@@ -512,3 +545,839 @@ static func _arg(args: PackedStringArray, key: String, def: String) -> String:
 		if v != "" and not v.begins_with("--"):
 			return v
 	return def
+
+
+# ==============================================================================
+# Macro Sink Calibration (AC-RE-37/51/59..61) & Solvency (AC-MK-15) Observers
+# ==============================================================================
+
+static func _init_calibration_acc(gd: GameData, db: WorldDB, m0: float, burn_in_seasons: int) -> Dictionary:
+	var cal_rec: Dictionary = db.get_record(WorldEconomy.TABLE, "mk_calibration")
+	var d_scale: Dictionary = Dictionary(cal_rec.get("d_scale", {})).duplicate(true)
+	var ds_min: float = INF
+	var ds_max: float = -INF
+	var ds_in_band: bool = not d_scale.is_empty()
+	for k in d_scale:
+		var v: float = float(d_scale[k])
+		ds_min = minf(ds_min, v)
+		ds_max = maxf(ds_max, v)
+		if v < 0.5 or v > 3.0:
+			ds_in_band = false
+	var liv0: int = _count_living_cultivators(db)
+	return {
+		"m0": m0,
+		"burn_in_seasons": burn_in_seasons,
+		"d_scale": d_scale,
+		"d_scale_min": ds_min if ds_min < INF else 0.0,
+		"d_scale_max": ds_max if ds_max > -INF else 0.0,
+		"d_scale_in_band": ds_in_band,
+		"living_min": liv0,
+		"gap_max_abs": 0.0,
+		"pb_seasons": 0,
+		"pb_minted": 0.0,
+		"pb_burned": 0.0,
+		"pb_causes": {},
+		"pb_buckets": {
+			"burn_works": 0.0,
+			"burn_stone": 0.0,
+			"burn_craft": 0.0,
+			"burn_abode": 0.0,
+			"burn_formation": 0.0,
+			"burn_fees": 0.0,
+			"burn_heirless": 0.0,
+			"other": 0.0,
+		},
+		"annual_dm_all": [],
+		"pb_dm_min": INF,
+		"pb_dm_max": -INF,
+		"pb_dm_seen": false,
+		"ac_re_37_violations": 0,
+		# AC-RE-59: treasuries share of M (seasons > burn_in)
+		"tr_share_min": INF,
+		"tr_share_max": -INF,
+		"tr_share_sum": 0.0,
+		"tr_share_n": 0,
+		"tr_share_ex_stash_min": INF,
+		"tr_share_ex_stash_max": -INF,
+		# AC-RE-60: 20-season tumbling windows per active great sect
+		"w20_len": 0,
+		"w20_excess": {},   # sid -> sum of excess above R
+		"w20_net": {},      # sid -> sum of net income (gross - cost)
+		"w20_r": {},        # sid -> sum of R
+		"w20_n": {},        # sid -> sample count
+		"hoard_max_ratio": 0.0,
+		"hoard_violations": 0,
+		"hoard_windows_checked": 0,
+		# AC-RE-61: burn_stone + burn_works > 0 every season
+		"min_stone_plus_works": INF,
+		"zero_sink_seasons": 0,
+		# AC-RE-43: deterministic ledger digest
+		"ledger_hash": 2166136261,
+	}
+
+
+static func _init_solvency_acc(gd: GameData, m0: float) -> Dictionary:
+	return {
+		"m0": m0,
+		"m_min": m0,
+		"gap_max_abs": 0.0,
+		# AC-RE-39 & Pawn 25% cap
+		"pool_min_bal": INF,
+		"pool_min_seasons_cover": INF,
+		"pool_below_2s_count": 0,
+		"pool_low_samples": [],
+		"pool_war_min_seasons_cover": INF,
+		"pawn_cap_frac_max": 0.0,
+		"pawn_paid_frac_max": 0.0,
+		"pawn_cap_breaches": 0,
+		# Tier-1 regional price means (pill1..5, talisman1..4)
+		"pill_p_sum": {},
+		"pill_p_n": {},
+		"tal_p_sum": {},
+		"tal_p_n": {},
+		# Live settled Great-Seat & City auction counters
+		"live_gs_lots": 0,
+		"live_gs_sold": 0,
+		"live_gs_hammer_ratio_sum": 0.0,
+		"live_gs_multi_bid": 0,
+		"live_city_lots": 0,
+		"live_city_sold": 0,
+		"live_npc_fair_lots": 0,
+		"live_npc_fair_sold": 0,
+		"live_npc_fair_ratio_sum": 0.0,
+		# Pure read-only fair-reserve (<= 0.90 * V_appraised) Great-Seat Auction audit (AC-MK-15 #4)
+		"fair_t23_lots": 0,
+		"fair_t23_cleared_ge2": 0,
+		"fair_t23_cleared_ge1": 0,
+		"fair_t23_ratio_sum": 0.0,
+		"fair_t23_art_lots": 0,
+		"fair_t23_art_cleared_ge2": 0,
+		"fair_t23_art_ratio_sum": 0.0,
+		"fair_t4_lots": 0,
+		"fair_t4_cleared_ge1": 0,
+		"fair_t4_ratio_sum": 0.0,
+		"fair_t4_art_lots": 0,
+		"fair_t4_art_cleared_ge1": 0,
+		"fair_t4_art_ratio_sum": 0.0,
+		"fair_cleared_all_n": 0,
+		"fair_cleared_all_ratio_sum": 0.0,
+		"fair_by_kind": {},
+		"fair_t4_by_kind": {},
+		"gs_auctions_observed": 0,
+		# Static baseline checks computed once
+		"tier1_static": _compute_tier1_affordability_static(gd),
+		"t4_uniques_static": _compute_t4_unique_bounds(gd),
+	}
+
+
+static func _pre_tick_observe(
+	gd: GameData,
+	db: WorldDB,
+	money: MoneyLedger,
+	abs_s: int,
+	builds_ro: BuildGenerator
+) -> Dictionary:
+	var cfg: Dictionary = gd.file(WorldEconomy.FILE)
+	var m_cfg: Dictionary = cfg.money
+	var band: Array = m_cfg.pool_band
+	var mid_band: float = maxf(1.0, (float(band[0]) + float(band[1])) / 2.0)
+	var m_base: float = float(m_cfg.mission_base)
+	var m_scale: Array = m_cfg.mission_scale
+	var m_scale_max: int = m_scale.size() - 1
+	var pay_rl := PackedFloat64Array()
+	pay_rl.resize(5)
+	for rl in 5:
+		pay_rl[rl] = m_base * float(m_scale[mini(rl, m_scale_max)])
+
+	var markets: Array = WorldEconomy._sorted_markets(db)
+	var reg_to_msid: Dictionary = {}
+	var pool_pre: Dictionary = {}
+	var want_by_msid: Dictionary = {}
+	for m in markets:
+		var msid: String = str(m.sect_id)
+		pool_pre[msid] = money.balance("pool:" + msid)
+		want_by_msid[msid] = 0.0
+		for rid in m.regions:
+			reg_to_msid[str(rid)] = msid
+
+	var pr_map: Dictionary = WorldEconomy.place_region_map(db)
+	for p in db.living_raw():
+		if not bool(p.get("alive", false)) or bool(p.get("is_beast", false)) or bool(p.get("is_player", false)):
+			continue
+		var rid: String = str(pr_map.get(str(p.get("location_id", "")), ""))
+		var msid_v: Variant = reg_to_msid.get(rid)
+		if msid_v != null:
+			var msid_s: String = str(msid_v)
+			var rl: int = clampi(int(p.get("realm_index", 0)), 0, 4)
+			want_by_msid[msid_s] = float(want_by_msid[msid_s]) + pay_rl[rl]
+
+	var mission_est: Dictionary = {}
+	for msid in pool_pre:
+		var budget: float = float(pool_pre[msid]) / mid_band
+		mission_est[msid] = minf(budget, float(want_by_msid.get(msid, 0.0)))
+
+	# Pure read-only pre-fire inspection of Great-Seat Auctions firing this season (items still exist in db).
+	var firing_aucs: Array = []
+	var fair_probes: Array = []
+	if db.count(_MarketAuctions.TABLE) > 0:
+		for raw_a in db.all(_MarketAuctions.TABLE):
+			if not (raw_a is Dictionary):
+				continue
+			var auc: Dictionary = raw_a as Dictionary
+			if str(auc.get("status", "")) != "announced" or int(auc.get("fire_season", -1)) != abs_s:
+				continue
+			var auc_id: String = str(auc.get("id", ""))
+			var is_gs: bool = bool(auc.get("is_great_seat", false))
+			firing_aucs.append({"id": auc_id, "is_great_seat": is_gs})
+			if not is_gs:
+				continue
+			var sect_budgets: Dictionary = _MarketAuctions.init_sect_auction_budgets(gd, db, true)
+			var auc_probe_lots: Array = []
+			for raw_l in Array(auc.get("lots", [])):
+				if not (raw_l is Dictionary):
+					continue
+				var lot: Dictionary = raw_l as Dictionary
+				if str(lot.get("status", "pending")) != "pending":
+					continue
+				var iid: String = str(lot.get("item_id", ""))
+				var it: Dictionary = db.get_record("items", iid)
+				if it.is_empty():
+					continue
+				var v_app: int = maxi(1, int(lot.get("v_appraised", _MarketAppraisal.v_appraised(gd, it))))
+				var fair_res: int = maxi(1, int(floor(0.90 * float(v_app))))
+				var kind: String = str(it.get("kind", ""))
+				var ltier: int = _classify_lot_tier(it, v_app)
+				var probe_lot: Dictionary = lot.duplicate()
+				probe_lot["reserve"] = fair_res
+				var finalists: Array = _MarketAuctions.select_lot_finalists(gd, db, auc, probe_lot, abs_s, sect_budgets, builds_ro)
+				var clr: Dictionary = _MarketAuctions.clear_npc_only_for_test(gd, finalists, fair_res)
+				var hammer: int = int(clr.get("hammer", 0))
+				var winner: Dictionary = clr.get("winner", {}) as Dictionary if clr.get("winner", null) is Dictionary else {}
+				if hammer > 0 and not winner.is_empty():
+					var w_sid: String = str(winner.get("sect_id", ""))
+					var w_cash: int = maxi(0, int(winner.get("cash_max", 0)))
+					var s_used: int = maxi(0, hammer - mini(hammer, w_cash))
+					if s_used > 0 and w_sid != "" and sect_budgets.has(w_sid):
+						sect_budgets[w_sid] = maxi(0, int(sect_budgets[w_sid]) - s_used)
+				auc_probe_lots.append({
+					"kind": kind,
+					"tier": ltier,
+					"v_app": v_app,
+					"fair_res": fair_res,
+					"bidders": finalists.size(),
+					"hammer": hammer,
+				})
+			fair_probes.append({"auc_id": auc_id, "lots": auc_probe_lots})
+
+	return {
+		"mission_est": mission_est,
+		"firing_aucs": firing_aucs,
+		"fair_probes": fair_probes,
+	}
+
+
+static func _classify_lot_tier(item: Dictionary, v_app: int) -> int:
+	var kind: String = str(item.get("kind", ""))
+	if kind == "artifact" or kind == "cong_phap":
+		return int(item.get("tier", 2))
+	if kind == "talisman" or kind == "talisman_pattern":
+		return int(item.get("tier", 2))
+	if kind == "storage":
+		var r: int = int(item.get("rarity", 3))
+		return 4 if r >= 5 else (3 if r == 4 else 2)
+	if v_app >= 40000:
+		return 4
+	if v_app >= 4000:
+		return 3
+	return 2
+
+
+static func _post_tick_observe(
+	gd: GameData,
+	db: WorldDB,
+	money: MoneyLedger,
+	season_num: int,
+	abs_s: int,
+	sc: Dictionary,
+	bks: Dictionary,
+	pre_obs: Dictionary,
+	cal_acc: Dictionary,
+	solv_acc: Dictionary
+) -> void:
+	var m_now: float = float(sc.m_now)
+	var gap_abs: float = absf(float(sc.gap))
+	cal_acc.gap_max_abs = maxf(float(cal_acc.gap_max_abs), gap_abs)
+	solv_acc.gap_max_abs = maxf(float(solv_acc.gap_max_abs), gap_abs)
+	solv_acc.m_min = minf(float(solv_acc.m_min), m_now)
+
+	# AC-RE-43 deterministic ledger hash fold
+	var h_line: String = "%d|%d|%.4f|%.4f|%.4f|%.6f" % [
+		int(cal_acc.ledger_hash), season_num, m_now, float(sc.minted), float(sc.burned), float(sc.gap)
+	]
+	cal_acc.ledger_hash = int(RngUtils.stable_hash(h_line))
+
+	var liv: int = _count_living_cultivators(db)
+	cal_acc.living_min = mini(int(cal_acc.living_min), liv)
+
+	# AC-RE-61: burn_stone + burn_works > 0 every season
+	var bc: Dictionary = bks.get("burned", {})
+	var b_stone: float = float(bc.get("stones", 0.0))
+	var b_works: float = float(bc.get("works", 0.0)) + float(bc.get("upkeep", 0.0)) + float(bc.get("works_upkeep", 0.0))
+	var sw: float = b_stone + b_works
+	cal_acc.min_stone_plus_works = minf(float(cal_acc.min_stone_plus_works), sw)
+	if sw <= 0.0:
+		cal_acc.zero_sink_seasons = int(cal_acc.zero_sink_seasons) + 1
+
+	var post_burnin: bool = season_num > int(cal_acc.burn_in_seasons)
+	if post_burnin:
+		cal_acc.pb_seasons = int(cal_acc.pb_seasons) + 1
+		cal_acc.pb_minted = float(cal_acc.pb_minted) + float(sc.minted)
+		cal_acc.pb_burned = float(cal_acc.pb_burned) + float(sc.burned)
+		var pb_causes: Dictionary = cal_acc.pb_causes
+		var pb_b: Dictionary = cal_acc.pb_buckets
+		for ck_v in bc:
+			var ck: String = str(ck_v)
+			var amt: float = float(bc[ck_v])
+			pb_causes[ck] = float(pb_causes.get(ck, 0.0)) + amt
+			if ck == "works" or ck == "upkeep" or ck == "works_upkeep" or ck == "province_building":
+				pb_b["burn_works"] = float(pb_b["burn_works"]) + amt
+			elif ck == "stones":
+				pb_b["burn_stone"] = float(pb_b["burn_stone"]) + amt
+			elif ck == "burn_craft" or ck == "craft_fuel":
+				pb_b["burn_craft"] = float(pb_b["burn_craft"]) + amt
+			elif ck == "abode" or ck == "burn_abode":
+				pb_b["burn_abode"] = float(pb_b["burn_abode"]) + amt
+			elif ck == "formation" or ck == "burn_formation":
+				pb_b["burn_formation"] = float(pb_b["burn_formation"]) + amt
+			elif ck == "array_fees" or ck == "burn_fees":
+				pb_b["burn_fees"] = float(pb_b["burn_fees"]) + amt
+			elif ck == "heirless" or ck == "burn_heirless":
+				pb_b["burn_heirless"] = float(pb_b["burn_heirless"]) + amt
+			else:
+				pb_b["other"] = float(pb_b["other"]) + amt
+
+		# AC-RE-59: treasuries share of M
+		var tr_tot: float = 0.0
+		for srec in db.all("sects"):
+			if str(srec.get("status", "")) == "active":
+				tr_tot += float(srec.get("treasury", 0.0))
+		var stash_tot: float = 0.0
+		for mrec in db.all(MoneyLedger.TABLE):
+			if str(mrec.get("id", "")).begins_with("stash:"):
+				stash_tot += float(mrec.get("balance", 0.0))
+		if m_now > 0.0:
+			var sh: float = tr_tot / m_now
+			cal_acc.tr_share_min = minf(float(cal_acc.tr_share_min), sh)
+			cal_acc.tr_share_max = maxf(float(cal_acc.tr_share_max), sh)
+			cal_acc.tr_share_sum = float(cal_acc.tr_share_sum) + sh
+			cal_acc.tr_share_n = int(cal_acc.tr_share_n) + 1
+			var m_ex: float = maxf(1.0, m_now - stash_tot)
+			var sh_ex: float = tr_tot / m_ex
+			cal_acc.tr_share_ex_stash_min = minf(float(cal_acc.tr_share_ex_stash_min), sh_ex)
+			cal_acc.tr_share_ex_stash_max = maxf(float(cal_acc.tr_share_ex_stash_max), sh_ex)
+
+		# AC-RE-60: 20-season window treasury hoarding check per active great sect
+		var cfg: Dictionary = gd.file(WorldEconomy.FILE)
+		var rm_mult: float = float(cfg.money.reserve_mult)
+		var stip_by: Dictionary = db.get_record(MoneyLedger.TABLE, "m_stipends").get("by_sect", {})
+		for srec in db.all("sects"):
+			if str(srec.get("kind", "")) != "great" or str(srec.get("status", "")) != "active":
+				continue
+			var sid: String = str(srec.id)
+			var cost: float = float(stip_by.get(sid, 0.0)) + float(srec.get("cash_costs", 0.0))
+			var r_code: float = (1.0 + rm_mult) * cost
+			var tr_v: float = float(srec.get("treasury", 0.0))
+			var excess: float = maxf(0.0, tr_v - r_code)
+			var net_inc: float = float(srec.get("gross_income", 0.0)) - cost
+			cal_acc.w20_excess[sid] = float(cal_acc.w20_excess.get(sid, 0.0)) + excess
+			cal_acc.w20_net[sid] = float(cal_acc.w20_net.get(sid, 0.0)) + net_inc
+			cal_acc.w20_r[sid] = float(cal_acc.w20_r.get(sid, 0.0)) + r_code
+			cal_acc.w20_n[sid] = int(cal_acc.w20_n.get(sid, 0)) + 1
+		cal_acc.w20_len = int(cal_acc.w20_len) + 1
+		if int(cal_acc.w20_len) >= 20:
+			_flush_hoard_window(gd, cal_acc)
+
+	# AC-MK-15 #2: Commons pool >= 2 seasons mission cash & Pawn draw <= 25%
+	var mission_est: Dictionary = pre_obs.get("mission_est", {})
+	var markets: Array = WorldEconomy._sorted_markets(db)
+	for m in markets:
+		var msid: String = str(m.sect_id)
+		var pool_bal: float = money.balance("pool:" + msid)
+		solv_acc.pool_min_bal = minf(float(solv_acc.pool_min_bal), pool_bal)
+		var m_cash: float = float(mission_est.get(msid, 0.0))
+		if m_cash > 1e-6:
+			var cover_s: float = pool_bal / m_cash
+			solv_acc.pool_min_seasons_cover = minf(float(solv_acc.pool_min_seasons_cover), cover_s)
+			if cover_s < 2.0 - 1e-6:
+				solv_acc.pool_below_2s_count = int(solv_acc.pool_below_2s_count) + 1
+				var low_s: Array = solv_acc.pool_low_samples
+				if low_s.size() < 12:
+					var s_w: Dictionary = db.get_record("sects", msid)
+					low_s.append({
+						"s": season_num, "msid": msid, "pool": snappedf(pool_bal, 0.1),
+						"m_cash": snappedf(m_cash, 0.1), "cover": snappedf(cover_s, 0.001),
+						"war": not Array(s_w.get("wars", [])).is_empty(),
+						"tax": int(s_w.get("dials", {}).get("tax", 2)),
+					})
+			var srec: Dictionary = db.get_record("sects", msid)
+			if not Array(srec.get("wars", [])).is_empty():
+				solv_acc.pool_war_min_seasons_cover = minf(float(solv_acc.pool_war_min_seasons_cover), cover_s)
+		var pplace: String = str(m.get("primary_market_place_id", m.get("hub_place_id", "")))
+		if pplace != "":
+			var pstat: Dictionary = _MarketPavilion.pawn_pool_status(gd, db, pplace)
+			var ps_start: float = float(pstat.get("pool_start_of_season", 0.0))
+			if ps_start >= 1.0:
+				var cap_frac: float = float(int(pstat.get("pawn_season_cap", 0))) / ps_start
+				var paid_frac: float = float(int(pstat.get("pawn_paid_season", 0))) / ps_start
+				solv_acc.pawn_cap_frac_max = maxf(float(solv_acc.pawn_cap_frac_max), cap_frac)
+				solv_acc.pawn_paid_frac_max = maxf(float(solv_acc.pawn_paid_frac_max), paid_frac)
+				if cap_frac > 0.25 + 1e-6 or paid_frac > 0.25 + 1e-6:
+					solv_acc.pawn_cap_breaches = int(solv_acc.pawn_cap_breaches) + 1
+
+		# AC-MK-15 #3: live regional pill & talisman prices
+		var cr: Dictionary = m.get("crafted", {})
+		for cid in cr:
+			var cs: String = str(cid)
+			var pv: float = float((cr[cid] as Dictionary).get("p", 1.0))
+			if cs.begins_with("pill"):
+				solv_acc.pill_p_sum[cs] = float(solv_acc.pill_p_sum.get(cs, 0.0)) + pv
+				solv_acc.pill_p_n[cs] = int(solv_acc.pill_p_n.get(cs, 0)) + 1
+			elif cs.begins_with("talisman"):
+				solv_acc.tal_p_sum[cs] = float(solv_acc.tal_p_sum.get(cs, 0.0)) + pv
+				solv_acc.tal_p_n[cs] = int(solv_acc.tal_p_n.get(cs, 0)) + 1
+
+	# AC-MK-15 #4: live settled auctions + pure read-only fair-reserve Great-Seat probe
+	for fa in Array(pre_obs.get("firing_aucs", [])):
+		var auc: Dictionary = db.get_record(_MarketAuctions.TABLE, str(fa.id))
+		if auc.is_empty() or str(auc.get("status", "")) != "settled":
+			continue
+		var is_gs: bool = bool(fa.is_great_seat)
+		for raw_l in Array(auc.get("lots", [])):
+			if not (raw_l is Dictionary):
+				continue
+			var lot: Dictionary = raw_l as Dictionary
+			var st: String = str(lot.get("status", ""))
+			var v_app: float = maxf(1.0, float(lot.get("v_appraised", 1)))
+			var hammer: int = int(lot.get("hammer", 0))
+			var res_v: int = int(lot.get("reserve", 1))
+			if is_gs:
+				solv_acc.live_gs_lots = int(solv_acc.live_gs_lots) + 1
+				if st == "sold" and hammer > 0:
+					solv_acc.live_gs_sold = int(solv_acc.live_gs_sold) + 1
+					solv_acc.live_gs_hammer_ratio_sum = float(solv_acc.live_gs_hammer_ratio_sum) + float(hammer) / v_app
+					if hammer > res_v:
+						solv_acc.live_gs_multi_bid = int(solv_acc.live_gs_multi_bid) + 1
+				if float(res_v) <= 0.90 * v_app + 1.0:
+					solv_acc.live_npc_fair_lots = int(solv_acc.live_npc_fair_lots) + 1
+					if st == "sold" and hammer > 0:
+						solv_acc.live_npc_fair_sold = int(solv_acc.live_npc_fair_sold) + 1
+						solv_acc.live_npc_fair_ratio_sum = float(solv_acc.live_npc_fair_ratio_sum) + float(hammer) / v_app
+			else:
+				solv_acc.live_city_lots = int(solv_acc.live_city_lots) + 1
+				if st == "sold" and hammer > 0:
+					solv_acc.live_city_sold = int(solv_acc.live_city_sold) + 1
+
+	for fp in Array(pre_obs.get("fair_probes", [])):
+		solv_acc.gs_auctions_observed = int(solv_acc.gs_auctions_observed) + 1
+		for pl in Array(fp.get("lots", [])):
+			var ltier: int = int(pl.tier)
+			var lkind: String = str(pl.kind)
+			var is_art: bool = lkind == "artifact"
+			var bidders: int = int(pl.bidders)
+			var hammer: int = int(pl.hammer)
+			var ratio: float = float(hammer) / maxf(1.0, float(pl.v_app))
+			var bk_map: Dictionary = solv_acc.fair_t4_by_kind if ltier >= 4 else solv_acc.fair_by_kind
+			if not bk_map.has(lkind):
+				bk_map[lkind] = {"n": 0, "c1": 0, "c2": 0, "ratio_sum": 0.0}
+			var bk: Dictionary = bk_map[lkind]
+			bk["n"] = int(bk["n"]) + 1
+			if hammer > 0 and bidders >= 1:
+				bk["c1"] = int(bk["c1"]) + 1
+				bk["ratio_sum"] = float(bk["ratio_sum"]) + ratio
+				if bidders >= 2:
+					bk["c2"] = int(bk["c2"]) + 1
+			if ltier >= 4:
+				solv_acc.fair_t4_lots = int(solv_acc.fair_t4_lots) + 1
+				if is_art:
+					solv_acc.fair_t4_art_lots = int(solv_acc.fair_t4_art_lots) + 1
+				if hammer > 0 and bidders >= 1:
+					solv_acc.fair_t4_cleared_ge1 = int(solv_acc.fair_t4_cleared_ge1) + 1
+					solv_acc.fair_t4_ratio_sum = float(solv_acc.fair_t4_ratio_sum) + ratio
+					solv_acc.fair_cleared_all_n = int(solv_acc.fair_cleared_all_n) + 1
+					solv_acc.fair_cleared_all_ratio_sum = float(solv_acc.fair_cleared_all_ratio_sum) + ratio
+					if is_art:
+						solv_acc.fair_t4_art_cleared_ge1 = int(solv_acc.fair_t4_art_cleared_ge1) + 1
+						solv_acc.fair_t4_art_ratio_sum = float(solv_acc.fair_t4_art_ratio_sum) + ratio
+			else:
+				solv_acc.fair_t23_lots = int(solv_acc.fair_t23_lots) + 1
+				if is_art:
+					solv_acc.fair_t23_art_lots = int(solv_acc.fair_t23_art_lots) + 1
+				if hammer > 0 and bidders >= 1:
+					solv_acc.fair_t23_cleared_ge1 = int(solv_acc.fair_t23_cleared_ge1) + 1
+					solv_acc.fair_t23_ratio_sum = float(solv_acc.fair_t23_ratio_sum) + ratio
+					solv_acc.fair_cleared_all_n = int(solv_acc.fair_cleared_all_n) + 1
+					solv_acc.fair_cleared_all_ratio_sum = float(solv_acc.fair_cleared_all_ratio_sum) + ratio
+					if bidders >= 2:
+						solv_acc.fair_t23_cleared_ge2 = int(solv_acc.fair_t23_cleared_ge2) + 1
+						if is_art:
+							solv_acc.fair_t23_art_cleared_ge2 = int(solv_acc.fair_t23_art_cleared_ge2) + 1
+							solv_acc.fair_t23_art_ratio_sum = float(solv_acc.fair_t23_art_ratio_sum) + ratio
+
+
+static func _flush_hoard_window(gd: GameData, cal_acc: Dictionary) -> void:
+	var cfg: Dictionary = gd.file(WorldEconomy.FILE)
+	var inv_frac: float = float(cfg.money.inv_frac)
+	var inv_miss: float = float(cfg.money.inv_miss)
+	var goods_frac: float = float(cfg.demand.goods_frac)
+	var c_inv: float = inv_miss + (1.0 - inv_miss) * (1.0 - goods_frac)
+	var denom: float = maxf(1e-9, c_inv * inv_frac)
+	var k_e: float = (1.0 - c_inv * inv_frac) / denom
+	for sid in cal_acc.w20_n:
+		var n: int = int(cal_acc.w20_n[sid])
+		if n <= 0:
+			continue
+		var mean_ex: float = float(cal_acc.w20_excess.get(sid, 0.0)) / float(n)
+		var mean_net: float = float(cal_acc.w20_net.get(sid, 0.0)) / float(n)
+		var mean_r: float = float(cal_acc.w20_r.get(sid, 0.0)) / float(n)
+		var limit: float = (1.5 * mean_net * k_e) if mean_net > 0.0 else (0.05 * maxf(1.0, mean_r))
+		limit = maxf(limit, 0.05 * maxf(1.0, mean_r))
+		var ratio: float = mean_ex / maxf(1.0, limit)
+		cal_acc.hoard_max_ratio = maxf(float(cal_acc.hoard_max_ratio), ratio)
+		cal_acc.hoard_windows_checked = int(cal_acc.hoard_windows_checked) + 1
+		if mean_ex > limit + 1e-6:
+			cal_acc.hoard_violations = int(cal_acc.hoard_violations) + 1
+	cal_acc.w20_len = 0
+	cal_acc.w20_excess = {}
+	cal_acc.w20_net = {}
+	cal_acc.w20_r = {}
+	cal_acc.w20_n = {}
+
+
+static func _record_annual_dm(
+	cal_acc: Dictionary,
+	year_end: int,
+	sim_year: int,
+	burn_in_years: int,
+	m_start: float,
+	m_end: float,
+	yr_dm: float
+) -> void:
+	var pct: float = yr_dm * 100.0
+	(cal_acc.annual_dm_all as Array).append({
+		"sim_year": sim_year,
+		"year": year_end,
+		"m_start": snappedf(m_start, 0.01),
+		"m_end": snappedf(m_end, 0.01),
+		"dm_pct": snappedf(pct, 0.001),
+	})
+	if sim_year > burn_in_years:
+		cal_acc.pb_dm_min = minf(float(cal_acc.pb_dm_min), pct)
+		cal_acc.pb_dm_max = maxf(float(cal_acc.pb_dm_max), pct)
+		cal_acc.pb_dm_seen = true
+		if pct < -2.0 or pct > 5.0:
+			cal_acc.ac_re_37_violations = int(cal_acc.ac_re_37_violations) + 1
+
+
+static func _finalize_calibration(
+	gd: GameData,
+	db: WorldDB,
+	money: MoneyLedger,
+	cal_acc: Dictionary,
+	total_seasons: int
+) -> Dictionary:
+	var pb_n: float = float(maxi(1, int(cal_acc.pb_seasons)))
+	var pb_buckets_ps: Dictionary = {}
+	for k in cal_acc.pb_buckets:
+		pb_buckets_ps[str(k)] = snappedf(float(cal_acc.pb_buckets[k]) / pb_n, 0.1)
+	var pb_causes_ps: Dictionary = {}
+	for k in cal_acc.pb_causes:
+		pb_causes_ps[str(k)] = snappedf(float(cal_acc.pb_causes[k]) / pb_n, 0.1)
+	var holders := {"sects": 0.0, "npcs": 0.0, "pools": 0.0, "stashes": 0.0}
+	for s in db.all("sects"):
+		holders.sects = float(holders.sects) + float(s.get("treasury", 0.0))
+	for p in db.living_raw():
+		if bool(p.get("alive", true)) and not bool(p.get("is_player", false)):
+			holders.npcs = float(holders.npcs) + float(p.get("linh_thach", 0.0))
+	for r in db.all(MoneyLedger.TABLE):
+		var rid: String = str(r.get("id", ""))
+		if rid.begins_with("pool:"):
+			holders.pools = float(holders.pools) + float(r.get("balance", 0.0))
+		elif rid.begins_with("stash:"):
+			holders.stashes = float(holders.stashes) + float(r.get("balance", 0.0))
+	var m_end: float = money.money_in_world()
+	var tr_n: int = maxi(1, int(cal_acc.tr_share_n))
+	return {
+		"total_seasons": total_seasons,
+		"burn_in_seasons": int(cal_acc.burn_in_seasons),
+		"post_burnin_seasons": int(cal_acc.pb_seasons),
+		"m0": snappedf(float(cal_acc.m0), 0.1),
+		"m_end": snappedf(m_end, 0.1),
+		"holders_end": {
+			"sects": snappedf(float(holders.sects), 0.1),
+			"npcs": snappedf(float(holders.npcs), 0.1),
+			"pools": snappedf(float(holders.pools), 0.1),
+			"stashes": snappedf(float(holders.stashes), 0.1),
+		},
+		"d_scale": cal_acc.d_scale,
+		"d_scale_min": snappedf(float(cal_acc.d_scale_min), 0.0001),
+		"d_scale_max": snappedf(float(cal_acc.d_scale_max), 0.0001),
+		"d_scale_in_band": bool(cal_acc.d_scale_in_band),
+		"living_min": int(cal_acc.living_min),
+		"living_end": _count_living_cultivators(db),
+		"gap_max_abs": float(cal_acc.gap_max_abs),
+		"post_burnin_dm_min_pct": snappedf(float(cal_acc.pb_dm_min), 0.001) if bool(cal_acc.pb_dm_seen) else 0.0,
+		"post_burnin_dm_max_pct": snappedf(float(cal_acc.pb_dm_max), 0.001) if bool(cal_acc.pb_dm_seen) else 0.0,
+		"ac_re_37_violations": int(cal_acc.ac_re_37_violations),
+		"post_burnin_minted_per_season": snappedf(float(cal_acc.pb_minted) / pb_n, 0.1),
+		"post_burnin_burned_per_season": snappedf(float(cal_acc.pb_burned) / pb_n, 0.1),
+		"post_burnin_net_per_season": snappedf((float(cal_acc.pb_minted) - float(cal_acc.pb_burned)) / pb_n, 0.1),
+		"sink_breakdown_per_season": pb_buckets_ps,
+		"burned_by_cause_per_season": pb_causes_ps,
+		"treasury_share_min": snappedf(float(cal_acc.tr_share_min), 0.0001) if int(cal_acc.tr_share_n) > 0 else 0.0,
+		"treasury_share_max": snappedf(float(cal_acc.tr_share_max), 0.0001) if int(cal_acc.tr_share_n) > 0 else 0.0,
+		"treasury_share_mean": snappedf(float(cal_acc.tr_share_sum) / float(tr_n), 0.0001) if int(cal_acc.tr_share_n) > 0 else 0.0,
+		"treasury_share_ex_stash_min": snappedf(float(cal_acc.tr_share_ex_stash_min), 0.0001) if int(cal_acc.tr_share_n) > 0 else 0.0,
+		"treasury_share_ex_stash_max": snappedf(float(cal_acc.tr_share_ex_stash_max), 0.0001) if int(cal_acc.tr_share_n) > 0 else 0.0,
+		"hoard_max_ratio": snappedf(float(cal_acc.hoard_max_ratio), 0.001),
+		"hoard_violations": int(cal_acc.hoard_violations),
+		"hoard_windows_checked": int(cal_acc.hoard_windows_checked),
+		"min_burn_stone_plus_works": snappedf(float(cal_acc.min_stone_plus_works), 0.1) if float(cal_acc.min_stone_plus_works) < INF else 0.0,
+		"zero_sink_seasons": int(cal_acc.zero_sink_seasons),
+		"ledger_digest": str(cal_acc.ledger_hash),
+	}
+
+
+static func _finalize_solvency(gd: GameData, solv_acc: Dictionary, seasons_count: int) -> Dictionary:
+	var pill_means: Dictionary = {}
+	for k in solv_acc.pill_p_sum:
+		pill_means[str(k)] = float(solv_acc.pill_p_sum[k]) / float(maxi(1, int(solv_acc.pill_p_n.get(k, 1))))
+	var tal_means: Dictionary = {}
+	for k in solv_acc.tal_p_sum:
+		tal_means[str(k)] = float(solv_acc.tal_p_sum[k]) / float(maxi(1, int(solv_acc.tal_p_n.get(k, 1))))
+
+	var t1: Dictionary = solv_acc.tier1_static
+	var pill_reg_max: float = 0.0
+	for row in Array(t1.get("pills", [])):
+		var cid: String = "pill%d" % (int(row.tier) + 1)
+		var pm: float = float(pill_means.get(cid, 1.0))
+		pill_reg_max = maxf(pill_reg_max, float(row.mult_p1) * pm)
+	var tal_slip_reg_max: float = 0.0
+	var tal_3slip_reg_max: float = 0.0
+	for row in Array(t1.get("talismans_scaled", [])):
+		var cid: String = "talisman%d" % mini(4, int(row.tier) + 1)
+		var tm: float = float(tal_means.get(cid, 1.0))
+		tal_slip_reg_max = maxf(tal_slip_reg_max, float(row.slip_mult_p1) * tm)
+		if bool(row.is_slotted):
+			tal_3slip_reg_max = maxf(tal_3slip_reg_max, float(row.loadout3_mult_p1) * tm)
+
+	var t4s: Dictionary = solv_acc.t4_uniques_static
+	var m0: float = maxf(1.0, float(solv_acc.m0))
+	var m_min: float = maxf(1.0, float(solv_acc.m_min))
+	var t4_max_v: float = float(t4s.get("max_t4_unique_v", 0.0))
+	var t4_bv20_v: float = float(t4s.get("bv20_nonset_t4_unique_v", 0.0))
+
+	var t23_n: int = int(solv_acc.fair_t23_lots)
+	var t23_c2: int = int(solv_acc.fair_t23_cleared_ge2)
+	var t23_c1: int = int(solv_acc.fair_t23_cleared_ge1)
+	var t4_n: int = int(solv_acc.fair_t4_lots)
+	var t4_c1: int = int(solv_acc.fair_t4_cleared_ge1)
+	var clr_all_n: int = int(solv_acc.fair_cleared_all_n)
+	var live_gs_n: int = int(solv_acc.live_gs_lots)
+	var live_gs_s: int = int(solv_acc.live_gs_sold)
+	return {
+		"seasons": seasons_count,
+		"gap_max_abs": float(solv_acc.gap_max_abs),
+		"pool_min_bal": snappedf(float(solv_acc.pool_min_bal), 0.1) if float(solv_acc.pool_min_bal) < INF else 0.0,
+		"pool_min_seasons_cover": snappedf(float(solv_acc.pool_min_seasons_cover), 0.001) if float(solv_acc.pool_min_seasons_cover) < INF else 0.0,
+		"pool_war_min_seasons_cover": snappedf(float(solv_acc.pool_war_min_seasons_cover), 0.001) if float(solv_acc.pool_war_min_seasons_cover) < INF else -1.0,
+		"pool_below_2s_count": int(solv_acc.pool_below_2s_count),
+		"pool_low_samples": solv_acc.pool_low_samples,
+		"pawn_cap_frac_max": snappedf(float(solv_acc.pawn_cap_frac_max), 0.0001),
+		"pawn_paid_frac_max": snappedf(float(solv_acc.pawn_paid_frac_max), 0.0001),
+		"pawn_cap_breaches": int(solv_acc.pawn_cap_breaches),
+		"tier1_pills_p1_min": snappedf(float(t1.pill_min_p1), 0.001),
+		"tier1_pills_p1_max": snappedf(float(t1.pill_max_p1), 0.001),
+		"tier1_pills_reg_mean_max": snappedf(pill_reg_max, 0.001),
+		"tier1_talisman_slip_p1_min": snappedf(float(t1.tal_slip_min_p1), 0.001),
+		"tier1_talisman_slip_p1_max": snappedf(float(t1.tal_slip_max_p1), 0.001),
+		"tier1_talisman_3slip_p1_min": snappedf(float(t1.tal_3slip_min_p1), 0.001),
+		"tier1_talisman_3slip_p1_max": snappedf(float(t1.tal_3slip_max_p1), 0.001),
+		"tier1_talisman_slip_reg_mean_max": snappedf(tal_slip_reg_max, 0.001),
+		"tier1_talisman_3slip_reg_mean_max": snappedf(tal_3slip_reg_max, 0.001),
+		"gs_auctions_observed": int(solv_acc.gs_auctions_observed),
+		"live_gs_lots": live_gs_n,
+		"live_gs_sold": live_gs_s,
+		"live_gs_clear_pct": snappedf(100.0 * float(live_gs_s) / float(maxi(1, live_gs_n)), 0.1),
+		"live_gs_hammer_ratio_mean": snappedf(float(solv_acc.live_gs_hammer_ratio_sum) / float(maxi(1, live_gs_s)), 0.001) if live_gs_s > 0 else 0.0,
+		"live_city_lots": int(solv_acc.live_city_lots),
+		"live_city_sold": int(solv_acc.live_city_sold),
+		"live_npc_fair_lots": int(solv_acc.live_npc_fair_lots),
+		"live_npc_fair_sold": int(solv_acc.live_npc_fair_sold),
+		"fair_t23_lots": t23_n,
+		"fair_t23_cleared_ge2": t23_c2,
+		"fair_t23_clear_ge2_pct": snappedf(100.0 * float(t23_c2) / float(maxi(1, t23_n)), 0.1),
+		"fair_t23_clear_ge1_pct": snappedf(100.0 * float(t23_c1) / float(maxi(1, t23_n)), 0.1),
+		"fair_t23_hammer_ratio_mean": snappedf(float(solv_acc.fair_t23_ratio_sum) / float(maxi(1, t23_c1)), 0.001) if t23_c1 > 0 else 0.0,
+		"fair_t23_art_lots": int(solv_acc.fair_t23_art_lots),
+		"fair_t23_art_cleared_ge2": int(solv_acc.fair_t23_art_cleared_ge2),
+		"fair_t4_lots": t4_n,
+		"fair_t4_cleared_ge1": t4_c1,
+		"fair_t4_clear_ge1_pct": snappedf(100.0 * float(t4_c1) / float(maxi(1, t4_n)), 0.1),
+		"fair_t4_hammer_ratio_mean": snappedf(float(solv_acc.fair_t4_ratio_sum) / float(maxi(1, t4_c1)), 0.001) if t4_c1 > 0 else 0.0,
+		"fair_t4_art_lots": int(solv_acc.fair_t4_art_lots),
+		"fair_t4_art_cleared_ge1": int(solv_acc.fair_t4_art_cleared_ge1),
+		"fair_by_kind": solv_acc.fair_by_kind,
+		"fair_t4_by_kind": solv_acc.fair_t4_by_kind,
+		"fair_hammer_ratio_mean_all": snappedf(float(solv_acc.fair_cleared_all_ratio_sum) / float(maxi(1, clr_all_n)), 0.001) if clr_all_n > 0 else 0.0,
+		"t4_unique_max_v": t4_max_v,
+		"t4_unique_max_pct_of_min_m": snappedf(100.0 * t4_max_v / m_min, 0.01),
+		"t4_unique_bv20_nonset_v": t4_bv20_v,
+		"t4_unique_bv20_pct_of_m0": snappedf(100.0 * t4_bv20_v / m0, 0.01),
+		"t4_unique_over_45pct_count": 1 if (t4_max_v / m_min) > 0.45 else 0,
+	}
+
+
+static func _compute_tier1_affordability_static(gd: GameData) -> Dictionary:
+	var cfg: Dictionary = gd.file(WorldEconomy.FILE)
+	var m_base: float = float(cfg.money.mission_base)
+	var m_scale: Array = cfg.money.mission_scale
+	var mp: Array = []
+	for s in m_scale:
+		mp.append(m_base * float(s))
+	var rmap := {"luyen_khi": 0, "truc_co": 1, "ket_dan": 2, "nguyen_anh": 3, "hoa_than": 4}
+	var pills: Array = []
+	var pill_min: float = INF
+	var pill_max: float = 0.0
+	for r in gd.recipes():
+		if not (r is Dictionary):
+			continue
+		var eff_v: Variant = r.get("effect", null)
+		var eff: Dictionary = eff_v as Dictionary if eff_v is Dictionary else {}
+		if str(eff.get("type", "")) == "breakthrough" or eff.has("max_uses"):
+			continue
+		var price: float = float(r.get("price", 1))
+		var ti: int = int(rmap.get(str(eff.get("realm_scale", "")), 0 if price < 50.0 else 1))
+		ti = clampi(ti, 0, mp.size() - 1)
+		var buy_p: float = float(EconomyRules.buy_price(cfg, price, 1.0, false, "city"))
+		var mult: float = buy_p / maxf(1.0, float(mp[ti]))
+		pill_min = minf(pill_min, mult)
+		pill_max = maxf(pill_max, mult)
+		pills.append({"id": str(r.get("id", "")), "tier": ti, "buy_p1": buy_p, "mult_p1": mult})
+
+	var tal_rows: Array = []
+	var slip_min: float = INF
+	var slip_max: float = 0.0
+	var load3_min: float = INF
+	var load3_max: float = 0.0
+	if gd.registry != null and gd.registry.has_file("crafting_talismans"):
+		var tf: Dictionary = gd.file("crafting_talismans")
+		var vs: Array = Array(tf.get("talisman_value_scale", [1, 6, 35, 200, 1200]))
+		for td_v in Array(tf.get("talismans", [])):
+			if not (td_v is Dictionary):
+				continue
+			var td: Dictionary = td_v as Dictionary
+			var tid: String = str(td.get("id", ""))
+			if tid == "" or tid == "pha_canh" or bool(td.get("is_phu_bao", false)) or not bool(td.get("market_shelved", true)) or bool(td.get("requires_pattern", false)):
+				continue
+			if str(td.get("tier_mode", "scaled")) != "scaled":
+				continue
+			var cat: String = str(td.get("category", ""))
+			var is_slotted: bool = (cat == "slotted_combat")
+			var bv: float = float(td.get("base_value", td.get("value", 4)))
+			for ti in mini(5, mini(vs.size(), mp.size())):
+				var v_t: float = bv * float(vs[ti])
+				var buy_t: float = float(EconomyRules.buy_price(cfg, v_t, 1.0, false, "city"))
+				var smult: float = buy_t / maxf(1.0, float(mp[ti]))
+				slip_min = minf(slip_min, smult)
+				slip_max = maxf(slip_max, smult)
+				if is_slotted:
+					load3_min = minf(load3_min, 3.0 * smult)
+					load3_max = maxf(load3_max, 3.0 * smult)
+				tal_rows.append({
+					"id": tid, "tier": ti, "is_slotted": is_slotted,
+					"slip_mult_p1": smult, "loadout3_mult_p1": 3.0 * smult,
+				})
+	return {
+		"pills": pills,
+		"pill_min_p1": pill_min if pill_min < INF else 0.0,
+		"pill_max_p1": pill_max,
+		"talismans_scaled": tal_rows,
+		"tal_slip_min_p1": slip_min if slip_min < INF else 0.0,
+		"tal_slip_max_p1": slip_max,
+		"tal_3slip_min_p1": load3_min if load3_min < INF else 0.0,
+		"tal_3slip_max_p1": load3_max,
+	}
+
+
+static func _compute_t4_unique_bounds(gd: GameData) -> Dictionary:
+	var app_cfg: Dictionary = _MarketAppraisal.config(gd)
+	var cm: Array = Array(app_cfg.get("tier2_class_mult", [1.0, 1.2, 1.45]))
+	var u_mult: float = float(cm[2]) if cm.size() > 2 else 1.45
+	var set_b: float = float(app_cfg.get("set_piece_bonus", 0.15))
+	var af: Dictionary = gd.artifacts_file()
+	var tiers: Array = Array(af.get("tiers", []))
+	var grades: Array = Array(af.get("grades", []))
+	var t4_scale: float = float((tiers[4] as Dictionary).get("value_scale", 3000.0)) if tiers.size() > 4 else 3000.0
+	var g4_mult: float = float((grades[4] as Dictionary).get("value_mult", 4.0)) if grades.size() > 4 else 4.0
+	var max_bv: float = 20.0
+	for b in Array(af.get("bases", [])):
+		if b is Dictionary:
+			max_bv = maxf(max_bv, float((b as Dictionary).get("base_value", 20)))
+	var bv20_nonset: float = 20.0 * t4_scale * g4_mult * u_mult
+	var max_set: float = max_bv * t4_scale * g4_mult * u_mult * (1.0 + set_b)
+	return {
+		"bv20_nonset_t4_unique_v": bv20_nonset,
+		"max_t4_unique_v": max_set,
+	}
+
+
+static func _count_living_cultivators(db: WorldDB) -> int:
+	var n: int = 0
+	for p in db.living_raw():
+		if bool(p.get("alive", false)) and not bool(p.get("is_beast", false)) and not bool(p.get("is_player", false)):
+			n += 1
+	return n
+
+
+static func _render_calibration_solvency_markdown(cal: Dictionary, solv: Dictionary) -> Array:
+	var lines: Array = [
+		"",
+		"## Calibration & Solvency Summary (AC-RE-37/51/59..61, AC-MK-15)",
+		"",
+		"- **AC-RE-37 (seasons %d–%d):** annual ΔM/M [%.2f%%, %.2f%%] (violations: %d); M %.0f -> %.0f; holders %s" % [
+			int(cal.burn_in_seasons) + 1, int(cal.total_seasons),
+			float(cal.post_burnin_dm_min_pct), float(cal.post_burnin_dm_max_pct),
+			int(cal.ac_re_37_violations), float(cal.m0), float(cal.m_end), str(cal.holders_end),
+		],
+		"- **AC-RE-51 (`d_scale`):** %s (range %.3f..%.3f; in [0.5, 3.0]: %s)" % [
+			str(cal.d_scale), float(cal.d_scale_min), float(cal.d_scale_max), str(cal.d_scale_in_band),
+		],
+		"- **AC-RE-59..61 (hoarding & sinks):** treasury share [%.1f%%, %.1f%%] (ex-stash [%.1f%%, %.1f%%]); max hoard ratio %.3f (violations %d / %d windows); min(stone+works) %.1f; living min %d" % [
+			float(cal.treasury_share_min) * 100.0, float(cal.treasury_share_max) * 100.0,
+			float(cal.treasury_share_ex_stash_min) * 100.0, float(cal.treasury_share_ex_stash_max) * 100.0,
+			float(cal.hoard_max_ratio), int(cal.hoard_violations), int(cal.hoard_windows_checked),
+			float(cal.min_burn_stone_plus_works), int(cal.living_min),
+		],
+		"- **Post-burn-in sinks/season:** minted %.1f, burned %.1f (net %.1f) | buckets %s" % [
+			float(cal.post_burnin_minted_per_season), float(cal.post_burnin_burned_per_season),
+			float(cal.post_burnin_net_per_season), str(cal.sink_breakdown_per_season),
+		],
+		"- **AC-MK-15 (%d seasons):** |gap|_max=%s; pool min cover=%.2fs (war=%.2fs, <2s=%d); max Pawn cap=%.2f%% (breaches=%d); pills p=1 [%.2f..%.2f]x (reg max %.2f); tal slip [%.2f..%.2f]x / 3-slip [%.2f..%.2f]x (reg max %.2f/%.2f)" % [
+			int(solv.seasons), String.num_scientific(float(solv.gap_max_abs)),
+			float(solv.pool_min_seasons_cover), float(solv.pool_war_min_seasons_cover), int(solv.pool_below_2s_count),
+			float(solv.pawn_cap_frac_max) * 100.0, int(solv.pawn_cap_breaches),
+			float(solv.tier1_pills_p1_min), float(solv.tier1_pills_p1_max), float(solv.tier1_pills_reg_mean_max),
+			float(solv.tier1_talisman_slip_p1_min), float(solv.tier1_talisman_slip_p1_max),
+			float(solv.tier1_talisman_3slip_p1_min), float(solv.tier1_talisman_3slip_p1_max),
+			float(solv.tier1_talisman_slip_reg_mean_max), float(solv.tier1_talisman_3slip_reg_mean_max),
+		],
+		"- **AC-MK-15 Great-Seat Auctions:** observed %d | live %d/%d sold (%.1f%%, hammer %.2fx) | fair-reserve T2-T3 %d/%d >=2 bidders (%.1f%%, hammer %.2fx) | fair-reserve T4 %d/%d >=1 bidder (%.1f%%, hammer %.2fx) | T4 unique max %.2f%% of min(M), bv20 %.2f%% of M_0" % [
+			int(solv.gs_auctions_observed), int(solv.live_gs_sold), int(solv.live_gs_lots),
+			float(solv.live_gs_clear_pct), float(solv.live_gs_hammer_ratio_mean),
+			int(solv.fair_t23_cleared_ge2), int(solv.fair_t23_lots), float(solv.fair_t23_clear_ge2_pct), float(solv.fair_t23_hammer_ratio_mean),
+			int(solv.fair_t4_cleared_ge1), int(solv.fair_t4_lots), float(solv.fair_t4_clear_ge1_pct), float(solv.fair_t4_hammer_ratio_mean),
+			float(solv.t4_unique_max_pct_of_min_m), float(solv.t4_unique_bv20_pct_of_m0),
+		],
+		"- **Ledger digest (AC-RE-43):** `%s`" % str(cal.ledger_digest),
+	]
+	return lines

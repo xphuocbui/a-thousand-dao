@@ -14,7 +14,7 @@
       0.5,
       1.5
     ],
-    "pool_start": 20000,
+    "pool_start": 45000,
     "f_burn": 0.5,
     "lost_frac": 0.3,
     "inv_miss": 0.5,
@@ -33,8 +33,8 @@
     "absorb_cap": 0.5,
     "s_spend": 0.3,
     "pool_band": [
-      2,
-      4
+      3,
+      5
     ],
     "stash_share": 0.5,
     "stipend": [
@@ -55,13 +55,13 @@
     "tf0": 0.05,
     "tf_step": 0.025,
     "npc_rate_ref": [
-      30,
-      35,
-      200,
-      760,
-      2400
+      32,
+      58,
+      56,
+      13,
+      9
     ],
-    "stash_mine_share": 0.05,
+    "stash_mine_share": 0.003,
     "stash_start": 2000,
     "workshop_fuel": {
       "_doc": "W3 unified _workshop_fuel() (regional-economy-trade.md Formula H, AC-RE-29, AC-RE-60): executes strictly after _baskets and before _market_income per pool:<sect_id> in locked alchemy -> artifact -> talisman order via MoneyLedger.burn(..., 'burn_craft'). Multipliers scale each craft's base rate (items_recipes.alchemy.fuel_frac, crafting_refining.base_fuel_rate, crafting_talismans.ink_frac) with configurable ps_floor guards.",
@@ -168,9 +168,9 @@
       "special": 0.0
     },
     "bmix": {
-      "herb": 0.4,
-      "ore": 0.2,
-      "beast": 0.2,
+      "herb": 0.43,
+      "ore": 0.23,
+      "beast": 0.14,
       "special": 0.1,
       "pill": 0.1
     }
@@ -374,7 +374,7 @@
     "auction_resale_lock_seasons": 4,
     "auction_resale_barter_cap": 0.8,
     "N_mirror": 6,
-    "eval_half": 0.35,
+    "eval_half": 0.2,
     "diagram_manual_base_value": [
       40,
       200,
