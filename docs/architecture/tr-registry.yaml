@@ -38,7 +38,7 @@
 #   line in any other shape is reported as unsupported layout, with its number.
 
 version: 3
-last_updated: "2026-11-29"
+last_updated: "2026-12-02"
 
 requirements:
 - id: TR-sim-001
@@ -135,9 +135,10 @@ requirements:
 - id: TR-dao-001
   system: dao
   gdd: design/gdd/dao.md
+  adr: docs/architecture/adr-0016-the-way-94-way-graph-loader.md
   requirement: "94 Ways, each a graph of about 150 nodes"
   created: 2026-11-22
-  revised: ""
+  revised: "2026-12-02"
   status: active
 - id: TR-travel-001
   system: travel
