@@ -21,6 +21,8 @@ const LOANS_REC := "w_loans"
 const FOLLOWUPS_REC := "w_followups"
 const _EventEngine := preload("res://src/gameplay/events/event_engine.gd")
 const _QuestService := preload("res://src/gameplay/quests/quest_service.gd")
+const _MarketAppraisal := preload("res://src/gameplay/economy/market_appraisal.gd")
+const _MarketBarter := preload("res://src/gameplay/economy/market_barter.gd")
 
 var _gd: GameData
 var _db: WorldDB
@@ -748,12 +750,43 @@ func _exec_trade(session: GameSession, npc: Dictionary, verb: Dictionary, sh: St
 		return {"ok": true, "accepted": false, "result_key": "refuse"}
 
 	var offer: Dictionary = InteractionRules.trade_items_for(_gd, _db, npc)
+	var barter_offer: Dictionary = _MarketBarter.npc_barter_items(_gd, _db, npc)
 	var haggled: bool = _is_haggled(npc, season_now)
 	var action: String = str(params.get("trade_action", "browse"))
-	var trade_out := {"offer": offer, "haggled": haggled}
+	var trade_out := {"offer": offer, "barter_offer": barter_offer, "haggled": haggled}
 
-	if action == "buy":
+	if action == "barter":
+		var br: Dictionary = _MarketBarter.commit_barter(
+			_gd,
+			_db,
+			player,
+			npc_id,
+			Array(params.get("player_ids", [])),
+			Array(params.get("npc_ids", [])),
+			str(params.get("boot_dir", "")),
+			int(params.get("boot_amt", 0)),
+			year_now,
+			session.season,
+			session.seed_value,
+			params.get("confirmed", true),
+			_builds
+		)
+		if not bool(br.get("ok", false)):
+			var fail_out: Dictionary = br.duplicate(true)
+			fail_out["lines"] = [str(br.get("message", "Barter refused."))]
+			return fail_out
+		effect_lines.append(str(br.get("message", "Completed Tier-2 Barter with %s." % str(npc.name))))
+		trade_out["barter"] = br
+		trade_out["given_ids"] = Array(br.get("given_ids", []))
+		trade_out["received_ids"] = Array(br.get("received_ids", []))
+		trade_out["npc_equipped_ids"] = Array(br.get("npc_equipped_ids", []))
+		trade_out["leak_ids"] = Array(br.get("leak_ids", []))
+		trade_out["player_boot"] = int(br.get("player_boot", 0))
+		trade_out["npc_boot"] = int(br.get("npc_boot", 0))
+	elif action == "buy":
 		var item_id: String = str(params.get("item_id", ""))
+		if Array(npc.get("equipped", [])).has(item_id):
+			return {"ok": false, "reason": "npc_equipped_item", "lines": ["%s will not trade equipped gear." % str(npc.name)]}
 		var found: Dictionary = {}
 		for it in offer.shown:
 			if str(it.id) == item_id:
@@ -763,6 +796,8 @@ func _exec_trade(session: GameSession, npc: Dictionary, verb: Dictionary, sh: St
 			return {"ok": false, "lines": ["That item is not available for trade."]}
 		if Market.is_npc_trade_banned(found):
 			return {"ok": false, "reason": "npc_trade_banned", "lines": ["That item cannot be traded."]}
+		if _MarketAppraisal.is_non_fungible(_gd, found):
+			return {"ok": false, "reason": "use_barter_for_tier2", "lines": ["Tier-2 treasures require Direct NPC Barter."]}
 		var add_w: int = Market.item_weight_unit(_gd, found)
 		if add_w > 0 and Market.cargo_weight(_gd, _db, player.id) + add_w > Market.cargo_capacity(_gd, _db, player.id):
 			return {"ok": false, "reason": "cargo_full", "code": "cargo_full", "lines": ["Not enough carry capacity for %s." % str(found.name)]}
@@ -782,6 +817,8 @@ func _exec_trade(session: GameSession, npc: Dictionary, verb: Dictionary, sh: St
 		if not bool(vchk.ok):
 			return {"ok": false, "reason": str(vchk.reason), "code": str(vchk.code), "lines": [str(vchk.message)]}
 		var item: Dictionary = vchk.item
+		if _MarketAppraisal.is_non_fungible(_gd, item):
+			return {"ok": false, "reason": "use_barter_for_tier2", "lines": ["Tier-2 treasures require Direct NPC Barter."]}
 		if bool(vchk.get("is_natal", false)) and not bool(params.get("confirm_natal", true)):
 			return {
 				"ok": false,

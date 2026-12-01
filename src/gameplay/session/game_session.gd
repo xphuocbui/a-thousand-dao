@@ -27,6 +27,7 @@ const SAVE_VERSION := 3
 ## version 2 is the retired 300-level ladder with a dedicated refusal message; historical pre-w_meta v1 is retired).
 const SAVE_VERSIONS_READ := [3]
 const _MarketPavilion := preload("res://src/gameplay/economy/market_pavilion.gd")
+const _MarketBarter := preload("res://src/gameplay/economy/market_barter.gd")
 const _EventEngine := preload("res://src/gameplay/events/event_engine.gd")
 const _EventStore := preload("res://src/gameplay/events/event_store.gd")
 const _EventBudget := preload("res://src/gameplay/events/event_budget.gd")
@@ -6136,6 +6137,52 @@ func buy_showcase(item_id: String, confirmed: Variant = true) -> Dictionary:
 	return out
 
 
+## Commits a Tier-2 Direct NPC Barter exchange (*Dĩ Vật Dịch Vật*) with [param npc_id]
+## (0 seasons, Look-only locked via `_guard_mutating`; market.md Rule 10 Ch. 2B, Formula F7, AC-MK-13b).
+## Action. Returns {ok, reason, given_ids, received_ids, npc_equipped_ids, player_boot, npc_boot,
+## leak_ids, lines, ...}; a frontend calls it through run() (ADR-0006).
+func commit_barter(
+	npc_id: String,
+	player_ids: Array,
+	npc_ids: Array,
+	boot_dir: String = "",
+	boot_amt: int = 0,
+	confirmed: Variant = true
+) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	var r: Dictionary = _MarketBarter.commit_barter(
+		gd,
+		db,
+		player,
+		npc_id,
+		player_ids,
+		npc_ids,
+		boot_dir,
+		boot_amt,
+		year,
+		season,
+		seed_value,
+		confirmed,
+		builds
+	)
+	if bool(r.get("ok", false)):
+		for rid in Array(r.get("received_ids", [])):
+			var r_id_s: String = str(rid)
+			if r_id_s != "":
+				_codex_note_item(db.get_record("items", r_id_s))
+		if player.natal_item_id != "":
+			var nat_it: Dictionary = db.get_record("items", player.natal_item_id)
+			if nat_it.is_empty() or str(nat_it.get("owner_id", "")) != player.id:
+				Refinery.handle_natal_item_removed(gd, player, player.natal_item_id, false)
+		_bump_state_revision()
+	sync_player()
+	var out: Dictionary = r.duplicate(true)
+	out["lines"] = [str(r.get("message", ""))]
+	return out
+
+
 ## NPC Traits F3: at the player's first meeting with [param npc], its attitude to the player starts at att0 (its
 ## opinion of the player from traits, ties and sect, plus a quarter of the player's standing with its sect). Later
 ## meetings change nothing here (Quests' attitude rules take over).
@@ -6175,10 +6222,17 @@ func interact(person_id: String, verb_id: String, opts: Dictionary = {}) -> Dict
 		return {"ok": false, "reason": "event_waiting", "lines": ["An event is waiting: '%s' (Mercy decision). Use 'choose_mercy' to spare or kill." % str(pending_mercy.get("title", "duel"))]}
 	var res: Dictionary = interactions.execute(self, person_id, verb_id, opts)
 	if bool(res.get("ok", false)):
-		if is_mutating_trade and str(opts.get("trade_action", "")) == "buy" and bool(res.get("accepted", false)):
-			var bought_tid: String = str(res.get("item_id", ""))
-			if bought_tid != "":
-				_codex_note_item(db.get_record("items", bought_tid))
+		if is_mutating_trade and bool(res.get("accepted", false)):
+			var t_act: String = str(opts.get("trade_action", ""))
+			if t_act == "buy":
+				var bought_tid: String = str(res.get("item_id", ""))
+				if bought_tid != "":
+					_codex_note_item(db.get_record("items", bought_tid))
+			elif t_act == "barter":
+				for rid in Array(res.get("received_ids", [])):
+					var r_id_s: String = str(rid)
+					if r_id_s != "":
+						_codex_note_item(db.get_record("items", r_id_s))
 		if player.natal_item_id != "":
 			var nat_it: Dictionary = db.get_record("items", player.natal_item_id)
 			if nat_it.is_empty() or str(nat_it.get("owner_id", "")) != player.id:

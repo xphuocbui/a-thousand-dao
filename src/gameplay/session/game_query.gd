@@ -3,6 +3,8 @@ extends RefCounted
 
 const _MarketAppraisal := preload("res://src/gameplay/economy/market_appraisal.gd")
 const _MarketPavilion := preload("res://src/gameplay/economy/market_pavilion.gd")
+const _MarketEval := preload("res://src/gameplay/economy/market_eval.gd")
+const _MarketBarter := preload("res://src/gameplay/economy/market_barter.gd")
 
 const _EventEngine := preload("res://src/gameplay/events/event_engine.gd")
 const _EventStore := preload("res://src/gameplay/events/event_store.gd")
@@ -588,6 +590,166 @@ static func market_view(s: GameSession, place_id: String = "") -> Dictionary:
 		},
 	}
 	return view.duplicate(true)
+
+
+## Pure-peek read-only Tier-2 Direct NPC Barter view for [param npc_id] (ADR-0006, market.md
+## Rule 10 Ch. 2B, AC-MK-13b). Lists the NPC's unequipped Tier-2 surplus (strictly omitting
+## equipped gear per `#30` Rule 9) and the player's Tier-2 inventory with outbound/provenance metadata.
+## Leaves `s.to_dict()` and `s.rng` bit-identical; returns a complete deep copy (`duplicate(true)`).
+static func barter_view(s: GameSession, npc_id: String) -> Dictionary:
+	if s == null or s.player == null or s.gd == null or s.db == null or npc_id == "":
+		return {}
+	var gd: GameData = s.gd
+	var db: WorldDB = s.db
+	var c: Character = s.player
+	var npc: Dictionary = db.get_record("people", npc_id)
+	if npc.is_empty():
+		return {"ok": false, "reason": "not_found", "npc_id": npc_id}
+
+	var offer: Dictionary = _MarketBarter.npc_barter_items(gd, db, npc)
+	var held_traits: Array = NpcTraits.held(npc)
+	var app_cfg: Dictionary = _MarketAppraisal.config(gd)
+	var auc_lock_s: int = int(app_cfg.get("auction_resale_lock_seasons", 4))
+	var s_abs: int = s.season_index()
+	var mkt: Market = s.market if s.market != null else Market.new(gd, db, s.items if s.items != null else ItemFactory.new(gd))
+
+	var player_rows: Array = []
+	for it in db.items_of(c.id):
+		if it.has("destroyed_year") and it.get("destroyed_year", null) != null:
+			continue
+		if not _MarketAppraisal.is_non_fungible(gd, it):
+			continue
+		var iid: String = str(it.get("id", ""))
+		var vchk: Dictionary = mkt.validate_outbound_item(c, c.location_id, iid, false)
+		var is_forb_here: bool = mkt.is_forbidden_manual_here(it, c.location_id)
+		var is_forb_out: bool = str(it.get("sect_owner_id", "")) != "" and not is_forb_here
+		var out_ok: bool = bool(vchk.get("ok", false)) and not Market.is_npc_trade_banned(it) and not is_forb_here
+		var out_reason: String = str(vchk.get("reason", ""))
+		if out_reason == "" and Market.is_npc_trade_banned(it):
+			out_reason = "npc_trade_banned"
+		elif out_reason == "" and is_forb_here:
+			out_reason = "forbidden_sect_manual"
+		var lock_rem: int = 0
+		if it.has("auction_bought_s"):
+			lock_rem = maxi(0, auc_lock_s - (s_abs - int(it.get("auction_bought_s", 0))))
+		player_rows.append({
+			"id": iid,
+			"name": str(it.get("name", iid)),
+			"kind": str(it.get("kind", "")),
+			"rarity": ItemRarity.of(gd, it),
+			"tier": _market_item_tier(gd, it),
+			"grade_rank": int(it.get("grade", 0)),
+			"qty": maxi(1, int(it.get("qty", 1))),
+			"will_split": int(it.get("qty", 1)) > 1,
+			"v_appraised": _MarketAppraisal.v_appraised(gd, it),
+			"outbound_ok": out_ok,
+			"outbound_reason": out_reason,
+			"outbound_message": str(vchk.get("message", "")),
+			"is_natal": bool(vchk.get("is_natal", false)),
+			"natal_seasons": int(vchk.get("natal_seasons", 0)),
+			"is_forbidden_outside": is_forb_out,
+			"is_max_uses_pill": _MarketAppraisal.is_permanent_max_uses_pill(gd, it),
+			"shelf_origin": bool(it.get("shelf_origin", false)),
+			"market_bought": bool(it.get("market_bought", false)),
+			"auction_lock_remaining": lock_rem,
+			"weight_unit": Market.item_weight_unit(gd, it),
+			"item": it.duplicate(true),
+		})
+
+	var view := {
+		"ok": true,
+		"npc_id": npc_id,
+		"npc_name": str(npc.get("name", npc_id)),
+		"npc_alive": bool(npc.get("alive", false)),
+		"is_here": str(npc.get("location_id", "")) == c.location_id,
+		"attitude": int(offer.get("attitude", 0)),
+		"band": str(offer.get("band", "neutral")),
+		"can_barter_non_unique": bool(offer.get("can_barter_non_unique", false)),
+		"can_barter_unique": bool(offer.get("can_barter_unique", false)),
+		"cash_max": int(offer.get("cash_max", 0)),
+		"is_collector": held_traits.has("collector"),
+		"is_refiner": held_traits.has("refiner"),
+		"npc_build_sig": _MarketEval.npc_build_sig(gd, db, npc),
+		"look_only": s.has_pending_event() or s.has_pending_mercy(),
+		"player_stones": c.linh_thach,
+		"cargo_weight": Market.cargo_weight(gd, db, c.id),
+		"cargo_capacity": Market.cargo_capacity(gd, db, c.id),
+		"rule9_equipped_excluded": true,
+		"npc_items": Array(offer.get("offered", [])),
+		"npc_locked": Array(offer.get("locked", [])),
+		"player_items": player_rows,
+	}
+	return view.duplicate(true)
+
+
+## Pure-peek off-thread-safe Tier-2 Direct NPC Barter appraisal (`ADR-0006`, `AC-MK-13a`).
+## Evaluates [param player_ids] and [param npc_ids] via `MarketEval` (running Stage-2A mirror duels
+## on immutable clones or Stage-2B domain dispatch) with structured `Breakdown.to_dict()` payloads.
+## Memoizes strictly inside non-serialized `s._read_cache` keyed by `(state_revision, npc_id, item_id, build_sig)`
+## (never in a `static var`, never serialized in `s.to_dict()`), leaving `s.to_dict()` and `s.rng`
+## bit-identical before and after every call. Safe to run off the main thread via `BackgroundCall`
+## under `ADR-0006`'s one-job guard.
+static func appraise_barter(
+	s: GameSession,
+	npc_id: String,
+	player_ids: Array,
+	npc_ids: Array
+) -> Dictionary:
+	if s == null or s.player == null or s.gd == null or s.db == null:
+		return {"ok": false, "valid": false, "reason": "invalid_session", "from_cache": false}
+	var npc: Dictionary = s.db.get_record("people", npc_id)
+	var build_sig: String = _MarketEval.npc_build_sig(s.gd, s.db, npc)
+
+	# Ensure ephemeral per-session cache bucket exists and invalidates cleanly on state_revision change.
+	var cache_v: Variant = s._read_cache.get("barter_eval", null)
+	var cache: Dictionary
+	if cache_v is Dictionary and int((cache_v as Dictionary).get("rev", -1)) == s.state_revision:
+		cache = cache_v as Dictionary
+	else:
+		cache = {"rev": s.state_revision, "items": {}, "proposals": {}}
+		s._read_cache["barter_eval"] = cache
+
+	var p_key_arr: Array[String] = []
+	for pid in player_ids:
+		p_key_arr.append(str(pid))
+	p_key_arr.sort()
+	var n_key_arr: Array[String] = []
+	for nid in npc_ids:
+		n_key_arr.append(str(nid))
+	n_key_arr.sort()
+	var prop_key: String = "%d|%s|%s|%s|%s" % [
+		s.state_revision,
+		npc_id,
+		build_sig,
+		",".join(p_key_arr),
+		",".join(n_key_arr),
+	]
+	var proposals: Dictionary = cache["proposals"] as Dictionary
+	if proposals.has(prop_key):
+		var hit: Dictionary = (proposals[prop_key] as Dictionary).duplicate(true)
+		hit["from_cache"] = true
+		hit["cache_hits"] = maxi(1, int(hit.get("cache_hits", 0)))
+		hit["mirror_fights_run"] = 0
+		return hit
+
+	var item_cache: Dictionary = cache["items"] as Dictionary
+	var item_prefix: String = "%d|%s|%s" % [s.state_revision, npc_id, build_sig]
+	var res: Dictionary = _MarketBarter.appraise_barter(
+		s.gd,
+		s.db,
+		s.player,
+		npc_id,
+		player_ids,
+		npc_ids,
+		s.season_index(),
+		s.seed_value,
+		s.builds,
+		item_cache,
+		item_prefix
+	)
+	res["from_cache"] = false
+	proposals[prop_key] = res.duplicate(true)
+	return res.duplicate(true)
 
 
 static func _market_card_ctx(

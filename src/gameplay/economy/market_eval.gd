@@ -1,0 +1,1407 @@
+class_name MarketEval
+extends RefCounted
+## 2-Stage NPC Build-Upgrade Funnel (`fit_raw`, Stage-2A immutable mirror duels, Stage-2B domain-fit
+## dispatch, smooth continuous `WTP_mult`, provenance anti-flip clamps, `0.79` permanent `max_uses`
+## pill cap, and `1.25x` NPC unequipped surplus ask).
+##
+## Strictly pure read-only: never mutates live `WorldDB` NPC records (`ADR-0006`), runs mirror duels
+## on immutable `Character.from_dict(npc)` clones with fresh `StatSheet.build()` / `builds.sheet_of()`
+## (`ADR-0013`) and per-life keyed RNG `RngUtils.stable_hash("mkt_eval:%d:%s:%s:%d")` (`ADR-0002`),
+## and routes fights through `FightBackend.run()` (`ADR-0001`, `ADR-0015`).
+##
+## Spec: design/gdd/market.md (Rules 10-11, Formula F7, AC-MK-13a, AC-MK-13b).
+## Data: assets/data/economy.json (`appraisal`, `money`, `auction`), assets/data/combat_rankings.json,
+## assets/data/combat_library.json, assets/data/crafting_refining.json, assets/data/crafting_talismans.json.
+
+const _MarketAppraisal := preload("res://src/gameplay/economy/market_appraisal.gd")
+const _ItemSets := preload("res://src/gameplay/items/item_sets.gd")
+
+const _UNIVERSAL_BASE_ROLES: Array[String] = ["body_gear", "ring", "necklace"]
+const _AFFINITY_STAT_TAGS := {
+	"artifact_attack_pct": "weapon",
+	"artifact_defense_pct": "ward_gear",
+	"body_shield_pct": "body",
+	"block_rating": "ward_gear",
+}
+
+
+## Pure-peek disposable cash ceiling (`cash_max = max(0, floor(purse - reserve_by_realm[r]))`,
+## market.md Formula F7). Never mutates [param db] or [param npc].
+static func npc_cash_max(gd: GameData, _db: WorldDB, npc: Dictionary) -> int:
+	if npc.is_empty():
+		return 0
+	var purse: float = float(npc.get("linh_thach", 0.0))
+	var reserve_arr: Array = []
+	if gd != null and gd.registry != null and gd.registry.has_file(WorldEconomy.FILE):
+		var m_cfg: Variant = gd.file(WorldEconomy.FILE).get("money", null)
+		if m_cfg is Dictionary:
+			reserve_arr = Array((m_cfg as Dictionary).get("reserve_by_realm", []))
+	if reserve_arr.is_empty():
+		reserve_arr = [20, 160, 1200, 8000, 60000]
+	var r: int = clampi(int(npc.get("realm_index", 0)), 0, reserve_arr.size() - 1)
+	var reserve: float = float(reserve_arr[r])
+	return maxi(0, int(floor(purse - reserve)))
+
+
+## Pure-peek deterministic build signature for [param npc], used to key ephemeral appraisal caches
+## inside `GameSession._read_cache` (`(state_revision, npc_id, item_id, build_sig)`, ADR-0006).
+static func npc_build_sig(gd: GameData, db: WorldDB, npc: Dictionary) -> String:
+	if npc.is_empty():
+		return ""
+	var eq_ids: Array = []
+	for eid in Array(npc.get("equipped", [])):
+		eq_ids.append(str(eid))
+	eq_ids.sort()
+	var worn: Array = []
+	if db != null:
+		for eid in eq_ids:
+			var it: Dictionary = db.get_record("items", str(eid))
+			worn.append([
+				str(eid),
+				str(it.get("base", "")),
+				int(it.get("tier", 0)),
+				int(it.get("grade", 0)),
+				str(it.get("named", "")),
+				str(it.get("element", "")),
+			])
+	var tech_keys: Array = []
+	var techs_v: Variant = npc.get("techniques", {})
+	if techs_v is Dictionary:
+		var tks: Array = (techs_v as Dictionary).keys()
+		tks.sort()
+		for tk in tks:
+			var tv: Variant = (techs_v as Dictionary)[tk]
+			var layer: int = int((tv as Dictionary).get("layer", 0)) if tv is Dictionary else 0
+			tech_keys.append([str(tk), layer])
+	var skill_pairs: Array = []
+	var sk_v: Variant = npc.get("skills", {})
+	if sk_v is Dictionary:
+		var sks: Array = (sk_v as Dictionary).keys()
+		sks.sort()
+		for sk in sks:
+			var sv: Variant = (sk_v as Dictionary)[sk]
+			var lv: int = int((sv as Dictionary).get("level", 0)) if sv is Dictionary else 0
+			skill_pairs.append([str(sk), lv])
+	var payload: Array = [
+		str(npc.get("id", "")),
+		int(npc.get("realm_index", 0)),
+		int(npc.get("stage", 0)),
+		int(npc.get("level", 0)),
+		npc.get("linh_can", {}),
+		str(npc.get("main_tech", "")),
+		Array(npc.get("aux_tech", [])),
+		str(npc.get("second_tech", "")),
+		tech_keys,
+		worn,
+		npc.get("equip_slots", {}),
+		str(npc.get("natal_item_id", npc.get("nurtured_id", ""))),
+		int(npc.get("natal_seasons", 0)),
+		bool(npc.get("natal_paused", false)),
+		skill_pairs,
+		npc.get("known_diagrams", []),
+		npc.get("known_blueprints", []),
+		npc.get("known_talisman_patterns", []),
+		npc.get("pill_uses", {}),
+		npc.get("diagram", {}),
+		npc.get("beasts", []),
+		npc.get("insect_colonies", []),
+		NpcTraits.held(npc),
+		npc.get("tree_nodes", []),
+		npc.get("capabilities", []),
+		npc.get("perks", []),
+		_npc_max_storage_capacity(gd, db, npc),
+	]
+	return "%08x" % RngUtils.stable_hash(JSON.stringify(payload))
+
+
+## True iff `combat_rankings.json` enables combat ranking / mirror duel evaluation.
+static func rankings_enabled(gd: GameData) -> bool:
+	if gd == null or gd.registry == null or not gd.registry.has_file("combat_rankings"):
+		return false
+	return bool(gd.file("combat_rankings").get("enabled", false))
+
+
+## Stage-1 element match (`elem_match`, market.md Formula F7):
+## `+1.0` matches `npc.root` AND main `cong_phap`; `+0.5` matches `npc.root` or variant constituent;
+## `0.0` elementless or empty `cp.names == []` Body/element-free manuals; `-0.70` absent from `npc.root`.
+## Clamped `>= 0.0` for `is_phu_bao == true` and `kind == "treasure"`.
+static func element_match(gd: GameData, npc: Dictionary, item: Dictionary) -> float:
+	var kind: String = str(item.get("kind", ""))
+	if kind == "cong_phap":
+		var cp_names: Array = Array(item.get("names", []))
+		if cp_names.is_empty():
+			return 0.0
+		var best: float = -0.70
+		for el_v in cp_names:
+			var el: String = str(el_v)
+			if el == "":
+				continue
+			best = maxf(best, _single_element_match(gd, npc, el))
+		return best
+	var is_pb: bool = bool(item.get("is_phu_bao", false))
+	var el: String = ""
+	if is_pb:
+		el = str(item.get("sealed_element", item.get("element", "")))
+	elif kind == "artifact_blueprint":
+		el = str(item.get("element", ""))
+		if el == "" and gd != null:
+			el = str(gd.named_item(str(item.get("template", ""))).get("element", ""))
+	elif kind == "talisman_pattern":
+		el = str(item.get("element", ""))
+		if el == "" and not bool(item.get("is_phu_bao_pattern", false)) and gd != null:
+			var tdef: Dictionary = Talismans.def_of(gd, str(item.get("template_id", item.get("template", ""))))
+			el = str(tdef.get("element", ""))
+	else:
+		el = str(item.get("element", ""))
+	var sc: float = _single_element_match(gd, npc, el)
+	if is_pb or kind == "treasure":
+		return maxf(0.0, sc)
+	return sc
+
+
+## Extracts normalized combat/domain tags from [param item] for Stage-1 `tag_overlap` (market.md F7).
+## Returns empty array for universal items (e.g., `giap`/`dao_bao` armor, `storage`, universal elixirs)
+## so callers yield the canonical `0.50` universal `tag_overlap`.
+static func extract_item_tags(gd: GameData, item: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var seen: Dictionary = {}
+	var add_tag := func(raw: String) -> void:
+		var t: String = raw.strip_edges().to_lower()
+		if t != "" and not seen.has(t):
+			seen[t] = true
+			out.append(t)
+
+	var explicit_tags: Variant = item.get("tags", null)
+	if explicit_tags is Array:
+		for tv in (explicit_tags as Array):
+			add_tag.call(str(tv))
+
+	var kind: String = str(item.get("kind", ""))
+	if kind == "artifact" or kind == "artifact_blueprint":
+		var named_id: String = str(item.get("named", "")) if kind == "artifact" else str(item.get("template", ""))
+		var named_def: Dictionary = gd.named_item(named_id) if (gd != null and named_id != "") else {}
+		var base_id: String = str(item.get("base", named_def.get("base", "")))
+		var base_def: Dictionary = gd.artifact_base(base_id) if (gd != null and base_id != "") else {}
+		var base_roles: Array = Array(base_def.get("roles", []))
+
+		# Collect scoped modifiers from named template or rolled affixes.
+		var scoped_tags: Array[String] = []
+		if not named_def.is_empty():
+			for mv in Array(named_def.get("modifiers", [])):
+				if mv is Dictionary:
+					for sv in Array((mv as Dictionary).get("scope", [])):
+						var ss: String = str(sv).strip_edges().to_lower()
+						if ss != "" and ss != "buff" and ss != "debuff":
+							scoped_tags.append(ss)
+			var fam: String = str(named_def.get("family", "")).strip_edges().to_lower()
+			if fam != "" and fam != "general":
+				scoped_tags.append(fam)
+		for av in Array(item.get("affixes", [])):
+			if av is Dictionary:
+				var ad: Dictionary = av as Dictionary
+				for sv in Array(ad.get("scope", [])):
+					var ss: String = str(sv).strip_edges().to_lower()
+					if ss != "" and ss != "buff" and ss != "debuff":
+						scoped_tags.append(ss)
+				var st_key: String = str(ad.get("stat", ""))
+				if _AFFINITY_STAT_TAGS.has(st_key):
+					scoped_tags.append(str(_AFFINITY_STAT_TAGS[st_key]))
+
+		var is_universal_armor_or_jewelry: bool = false
+		if not base_roles.is_empty():
+			is_universal_armor_or_jewelry = true
+			for br in base_roles:
+				if not _UNIVERSAL_BASE_ROLES.has(str(br)):
+					is_universal_armor_or_jewelry = false
+					break
+
+		if is_universal_armor_or_jewelry and out.is_empty() and scoped_tags.is_empty():
+			return []
+
+		for br in base_roles:
+			var bs: String = str(br)
+			if not _UNIVERSAL_BASE_ROLES.has(bs):
+				add_tag.call(bs)
+		if base_id == "phi_kiem":
+			add_tag.call("sword")
+		elif base_id == "an":
+			add_tag.call("seal")
+		var dtype: String = str(base_def.get("damage_type", "")).strip_edges().to_lower()
+		if dtype != "" and not is_universal_armor_or_jewelry:
+			add_tag.call(dtype)
+		for st in scoped_tags:
+			add_tag.call(st)
+	elif kind == "cong_phap":
+		if str(item.get("tech_kind", "")) == "body":
+			add_tag.call("body")
+		for ab in _as_array(item.get("abilities", null)):
+			if ab is Dictionary:
+				for tv in _as_array((ab as Dictionary).get("tags", null)):
+					add_tag.call(str(tv))
+		for bn in _as_array(item.get("bonuses", null)) + _as_array(item.get("passives", null)):
+			if bn is Dictionary:
+				for sv in _as_array((bn as Dictionary).get("scope", null)):
+					add_tag.call(str(sv))
+	elif kind == "diagram_manual":
+		var did: String = str(item.get("diagram_id", ""))
+		var drec: Dictionary = Diagrams.record_of(gd, did) if (gd != null and did != "") else {}
+		for nv in _as_array(drec.get("nodes", null)):
+			if nv is Dictionary:
+				var rule_v: Variant = (nv as Dictionary).get("rule", null)
+				if rule_v is Dictionary:
+					for sv in _as_array((rule_v as Dictionary).get("scope", null)):
+						add_tag.call(str(sv))
+	elif kind == "talisman_pattern" and not bool(item.get("is_phu_bao_pattern", false)) and gd != null:
+		var tdef: Dictionary = Talismans.def_of(gd, str(item.get("template_id", item.get("template", ""))))
+		for tv in _as_array(tdef.get("tags", null)):
+			add_tag.call(str(tv))
+	return out
+
+
+## Extracts normalized build tags from [param npc]'s main/slotted techniques, equipped gear,
+## archetype, and companion ownership/`ngu_thu` skill (`R3-R3`, market.md Formula F7).
+static func extract_npc_build_tags(gd: GameData, db: WorldDB, npc: Dictionary) -> Dictionary:
+	var tags: Dictionary = {}
+	var add_tag := func(raw: String) -> void:
+		var t: String = raw.strip_edges().to_lower()
+		if t != "":
+			tags[t] = true
+
+	# Optional explicit test/fixture build tags.
+	var explicit: Variant = npc.get("build_tags", null)
+	if explicit is Array:
+		for tv in (explicit as Array):
+			add_tag.call(str(tv))
+
+	# Archetype hints.
+	var arch: String = str(npc.get("archetype", "")).to_lower()
+	match arch:
+		"kiem_tu":
+			add_tag.call("weapon")
+			add_tag.call("sword")
+			add_tag.call("blade")
+			add_tag.call("physical")
+		"the_tu":
+			add_tag.call("body")
+			add_tag.call("physical")
+		"phu_tu":
+			add_tag.call("talisman")
+		"tran_tu":
+			add_tag.call("formation")
+		"ngu_thu":
+			add_tag.call("companion")
+			add_tag.call("beast")
+			add_tag.call("insect")
+			add_tag.call("swarm")
+
+	# Main and slotted cong_phap abilities & scopes.
+	var techs_v: Variant = npc.get("techniques", {})
+	if techs_v is Dictionary:
+		var techs: Dictionary = techs_v as Dictionary
+		var slotted: Array[String] = []
+		var mk: String = str(npc.get("main_tech", ""))
+		if mk != "":
+			slotted.append(mk)
+		var sk2: String = str(npc.get("second_tech", ""))
+		if sk2 != "" and not slotted.has(sk2):
+			slotted.append(sk2)
+		for ak in _as_array(npc.get("aux_tech", null)):
+			var aks: String = str(ak)
+			if aks != "" and not slotted.has(aks):
+				slotted.append(aks)
+		for tk in slotted:
+			if not techs.has(tk):
+				continue
+			var td: Dictionary = _tech_def(techs[tk])
+			if str(td.get("tech_kind", "")) == "body":
+				add_tag.call("body")
+				add_tag.call("physical")
+			for nm in _as_array(td.get("names", null)):
+				add_tag.call(str(nm))
+			for ab in _as_array(td.get("abilities", null)):
+				if ab is Dictionary:
+					var abd: Dictionary = ab as Dictionary
+					for tv in _as_array(abd.get("tags", null)):
+						add_tag.call(str(tv))
+					var grp: String = str(abd.get("group", "")).to_lower()
+					if grp.find("sword") >= 0:
+						add_tag.call("sword")
+						add_tag.call("weapon")
+						add_tag.call("blade")
+			for bn in _as_array(td.get("bonuses", null)) + _as_array(td.get("passives", null)):
+				if bn is Dictionary:
+					for sv in _as_array((bn as Dictionary).get("scope", null)):
+						add_tag.call(str(sv))
+
+	# Equipped artifacts.
+	if db != null:
+		for eid in _as_array(npc.get("equipped", null)):
+			var eq_it: Dictionary = db.get_record("items", str(eid))
+			if eq_it.is_empty():
+				continue
+			for tg in extract_item_tags(gd, eq_it):
+				add_tag.call(tg)
+			var eq_el: String = str(eq_it.get("element", ""))
+			if eq_el != "":
+				add_tag.call(eq_el)
+
+	# Companion tags whenever ngu_thu > 0 or owns any beast/colony (R3-R3).
+	var ngu_thu_lv: int = _skill_level(npc, "ngu_thu")
+	var raw_beasts: Array = _as_array(npc.get("beasts", null))
+	var colonies: Array = _as_array(npc.get("insect_colonies", null))
+	var has_living_beast: bool = false
+	for bid in raw_beasts:
+		if db == null:
+			has_living_beast = true
+			break
+		var brec: Dictionary = db.get_record("people", str(bid))
+		if brec.is_empty() or bool(brec.get("alive", true)):
+			has_living_beast = true
+			break
+	if ngu_thu_lv > 0 or has_living_beast or not colonies.is_empty():
+		add_tag.call("companion")
+		add_tag.call("beast")
+		add_tag.call("insect")
+		add_tag.call("swarm")
+		for col in colonies:
+			if col is Dictionary:
+				add_tag.call(str((col as Dictionary).get("species_id", "")))
+		if db != null:
+			for bid in raw_beasts:
+				var brec: Dictionary = db.get_record("people", str(bid))
+				for bt in Array(brec.get("tags", [])):
+					add_tag.call(str(bt))
+				var bfam: String = str(brec.get("beast_family", brec.get("family", "")))
+				if bfam != "":
+					add_tag.call(bfam)
+	return tags
+
+
+## Stage-1 O(1) usability gate, slot-swap targeting, and `fit_raw` computation across all 10 Tier-2 kinds
+## (market.md Rule 11 & Formula F7, AC-MK-13a). Pure read-only: never mutates live `WorldDB` records.
+## Returns `{eligible, usable, fit_raw, target_slot, displaced_id, elem_match, tag_overlap, set_gain, reason}`.
+static func stage1_usability_and_fit(
+	gd: GameData,
+	db: WorldDB,
+	npc: Dictionary,
+	item: Dictionary,
+	builds: BuildGenerator = null
+) -> Dictionary:
+	if npc.is_empty() or item.is_empty():
+		return {
+			"eligible": false, "usable": false, "fit_raw": 0.0,
+			"target_slot": "", "displaced_id": "",
+			"elem_match": 0.0, "tag_overlap": 0.0, "set_gain": 0.0, "reason": "empty_input",
+		}
+	if Market.is_npc_trade_banned(item):
+		return {
+			"eligible": false, "usable": false, "fit_raw": 0.0,
+			"target_slot": "", "displaced_id": "",
+			"elem_match": 0.0, "tag_overlap": 0.0, "set_gain": 0.0, "reason": "npc_trade_banned",
+		}
+
+	var kind: String = str(item.get("kind", ""))
+	if kind == "beast_egg" or kind == "insect_brood":
+		var comp: Dictionary = Market.evaluate_companion_offer(gd, db, npc, item)
+		var comp_reason: String = str(comp.get("reason", ""))
+		var comp_usable: bool = bool(comp.get("eligible", false)) or comp_reason == "negative_fit"
+		return {
+			"eligible": bool(comp.get("eligible", false)),
+			"usable": comp_usable,
+			"fit_raw": float(comp.get("fit_raw", 0.0)),
+			"target_slot": "",
+			"displaced_id": "",
+			"elem_match": float(comp.get("elem_match", 0.0)),
+			"tag_overlap": float(comp.get("tag_overlap", 0.0)),
+			"set_gain": 0.0,
+			"reason": comp_reason,
+			"companion_g_eval": float(comp.get("g_eval", 0.0)),
+		}
+
+	var em: float = element_match(gd, npc, item)
+	var i_tags: Array[String] = extract_item_tags(gd, item)
+	var tag_ov: float = 0.50
+	if not i_tags.is_empty():
+		var n_tags: Dictionary = extract_npc_build_tags(gd, db, npc)
+		var hits: int = 0
+		for tg in i_tags:
+			if n_tags.has(tg):
+				hits += 1
+		tag_ov = float(hits) / float(i_tags.size())
+
+	var set_gain: float = 0.0
+	if kind == "artifact":
+		var nid: String = str(item.get("named", ""))
+		var sid: String = _ItemSets.set_of(gd, nid) if (gd != null and nid != "") else ""
+		if sid != "" and _npc_has_other_set_piece(gd, db, npc, sid, nid, str(item.get("id", ""))):
+			set_gain = 1.0
+
+	var fit_raw: float = clampf(0.50 * em + 0.50 * tag_ov + 0.40 * set_gain, -0.35, 1.40)
+
+	var npc_realm: int = int(npc.get("realm_index", 0))
+	var usable: bool = true
+	var reason: String = ""
+	var target_slot: String = ""
+	var displaced_id: String = ""
+
+	match kind:
+		"artifact":
+			if int(item.get("tier", 0)) > npc_realm:
+				usable = false
+				reason = "realm_too_high"
+			else:
+				var slot_res: Dictionary = _pick_artifact_slot_target(gd, db, npc, item, builds)
+				if not bool(slot_res.ok):
+					usable = false
+					reason = str(slot_res.reason)
+				else:
+					target_slot = str(slot_res.target_slot)
+					displaced_id = str(slot_res.displaced_id)
+		"cong_phap":
+			if int(item.get("tier", 0)) > npc_realm + 1:
+				usable = false
+				reason = "realm_too_high"
+		"diagram_manual":
+			var drec: Dictionary = Diagrams.record_of(gd, str(item.get("diagram_id", ""))) if gd != null else {}
+			if drec.is_empty():
+				usable = false
+				reason = "unknown_diagram"
+			elif int(drec.get("realm_min", 0)) > npc_realm:
+				usable = false
+				reason = "realm_too_high"
+		"artifact_blueprint":
+			var ref_cfg: Dictionary = gd.file("crafting_refining") if (gd != null and gd.registry != null and gd.registry.has_file("crafting_refining")) else {}
+			var min_tiers: Array = Array(ref_cfg.get("blueprint_min_tier", [0, 0, 1, 2]))
+			var g_idx: int = clampi(int(item.get("grade", 0)), 0, maxi(0, min_tiers.size() - 1))
+			var req_tier: int = int(min_tiers[g_idx]) if not min_tiers.is_empty() else 0
+			if req_tier > npc_realm + 1:
+				usable = false
+				reason = "realm_too_high"
+		"talisman_pattern":
+			var pl_lv: int = _skill_level(npc, "phu_luc")
+			var t_cfg: Dictionary = gd.file("crafting_talismans") if (gd != null and gd.registry != null and gd.registry.has_file("crafting_talismans")) else {}
+			if bool(item.get("is_phu_bao_pattern", false)):
+				var th: int = int(item.get("tier_hint", 2))
+				var ml_arr: Array = Array(t_cfg.get("min_level_by_tier", [0, 2, 4, 6, 8]))
+				var ml_t: int = int(ml_arr[clampi(th, 0, maxi(0, ml_arr.size() - 1))]) if not ml_arr.is_empty() else 4
+				var pb_cfg: Dictionary = t_cfg.get("phu_bao", {}) as Dictionary if t_cfg.get("phu_bao", null) is Dictionary else {}
+				var min_r: int = maxi(int(pb_cfg.get("min_realm", 2)), th)
+				var min_l: int = maxi(int(pb_cfg.get("min_level", 5)), ml_t)
+				if npc_realm < min_r:
+					usable = false
+					reason = "realm_too_high"
+				elif pl_lv < min_l:
+					usable = false
+					reason = "skill_too_low"
+			else:
+				var tid: String = str(item.get("template_id", item.get("template", "")))
+				var tdef: Dictionary = Talismans.def_of(gd, tid) if gd != null else {}
+				if tdef.is_empty():
+					usable = false
+					reason = "unknown_talisman"
+				elif pl_lv < int(tdef.get("min_level", 0)):
+					usable = false
+					reason = "skill_too_low"
+		"talisman":
+			if bool(item.get("is_phu_bao", false)):
+				var ch: int = int(item.get("charges", 0))
+				var pb_t: int = int(item.get("tier", 0))
+				if ch < 1:
+					usable = false
+					reason = "spent_phu_bao"
+				elif pb_t < npc_realm or pb_t > npc_realm + 2:
+					usable = false
+					reason = "realm_mismatch"
+		"storage":
+			var new_cap: int = _storage_capacity_of(gd, item)
+			var cur_cap: int = _npc_max_storage_capacity(gd, db, npc)
+			if new_cap <= cur_cap:
+				usable = false
+				reason = "no_capacity_gain"
+		"pill":
+			if _MarketAppraisal.is_permanent_max_uses_pill(gd, item):
+				var tpl: String = str(item.get("template", ""))
+				var rec: Dictionary = gd.recipe(tpl) if gd != null else {}
+				var eff: Dictionary = rec.get("effect", {}) as Dictionary if rec.get("effect", null) is Dictionary else {}
+				var max_u: int = int(eff.get("max_uses", 0))
+				var pu: Dictionary = npc.get("pill_uses", {}) as Dictionary if npc.get("pill_uses", null) is Dictionary else {}
+				if int(pu.get(tpl, 0)) >= max_u:
+					usable = false
+					reason = "max_uses_reached"
+		"treasure":
+			var tpl_tr: String = str(item.get("template", ""))
+			var tdef_tr: Dictionary = gd.treasure(tpl_tr) if gd != null else {}
+			var eff_v: Variant = tdef_tr.get("effect", null)
+			if eff_v is Dictionary and (eff_v as Dictionary).has("max_uses"):
+				var max_u_tr: int = int((eff_v as Dictionary).get("max_uses", 0))
+				var pu_tr: Dictionary = npc.get("pill_uses", {}) as Dictionary if npc.get("pill_uses", null) is Dictionary else {}
+				if max_u_tr > 0 and int(pu_tr.get(tpl_tr, 0)) >= max_u_tr:
+					usable = false
+					reason = "max_uses_reached"
+
+	var eligible: bool = usable and fit_raw >= 0.0
+	if not eligible and reason == "":
+		reason = "negative_fit"
+	return {
+		"eligible": eligible,
+		"usable": usable,
+		"fit_raw": fit_raw,
+		"target_slot": target_slot,
+		"displaced_id": displaced_id,
+		"elem_match": em,
+		"tag_overlap": tag_ov,
+		"set_gain": set_gain,
+		"reason": reason,
+	}
+
+
+## Stage-2A `N_mirror = 6` deterministic `ADR-0001` mirror duels on immutable `Character.from_dict(npc)`
+## clones (clone `A` current build vs. clone `B` wearing [param item] in [param target_slot], replacing
+## [param displaced_id] if non-empty; market.md Rule 11 & Formula F7, AC-MK-13a).
+##
+## Uses keyed `ADR-0002` seed `"mkt_eval:%d:%s:%s:%d" % [game_seed, npc_id, item_id, duel_idx]`
+## swapping sides on odd `duel_idx`. Falls back to deterministic proxy `clamp(fit_raw * 0.50, 0.0, 0.70)`
+## when `combat_rankings.enabled == false` or [param use_proxy] is true.
+## Returns `{g_eval, wins_b, wins_a, draws, mean_hp_margin, n_mirror, used_proxy, max_fight_ms}`.
+static func eval_mirror_duels(
+	gd: GameData,
+	db: WorldDB,
+	npc: Dictionary,
+	item: Dictionary,
+	game_seed: int,
+	target_slot: String = "",
+	displaced_id: String = "",
+	builds: BuildGenerator = null,
+	fit_raw: float = 0.0,
+	use_proxy: bool = false
+) -> Dictionary:
+	var app_cfg: Dictionary = _MarketAppraisal.config(gd)
+	var n_mirror: int = maxi(1, int(app_cfg.get("N_mirror", 6)))
+	if use_proxy or not rankings_enabled(gd):
+		var proxy_g: float = clampf(fit_raw * 0.50, 0.0, 0.70) if fit_raw >= 0.0 else 0.0
+		return {
+			"g_eval": proxy_g,
+			"wins_b": 0,
+			"wins_a": 0,
+			"draws": 0,
+			"mean_hp_margin": 0.0,
+			"n_mirror": 0,
+			"used_proxy": true,
+			"max_fight_ms": 0.0,
+		}
+
+	var npc_id: String = str(npc.get("id", ""))
+	var item_id: String = str(item.get("id", ""))
+	if npc_id == "" or item_id == "" or db == null or not db.has_record("items", item_id):
+		var fb_g: float = clampf(fit_raw * 0.50, 0.0, 0.70) if fit_raw >= 0.0 else 0.0
+		return {
+			"g_eval": fb_g,
+			"wins_b": 0,
+			"wins_a": 0,
+			"draws": 0,
+			"mean_hp_margin": 0.0,
+			"n_mirror": 0,
+			"used_proxy": true,
+			"max_fight_ms": 0.0,
+		}
+
+	# Clone immutable Characters strictly via Character.from_dict (never mutate live WorldDB NPC).
+	var clone_a := Character.from_dict(npc)
+	var clone_b := Character.from_dict(npc)
+	if displaced_id != "":
+		clone_b.equipped.erase(displaced_id)
+		clone_b.equip_slots.erase(displaced_id)
+	if not clone_b.equipped.has(item_id):
+		clone_b.equipped.append(item_id)
+	if target_slot != "":
+		clone_b.equip_slots[item_id] = target_slot
+
+	var sh_a: StatSheet = builds.sheet_of(clone_a) if builds != null else StatSheet.build(clone_a, gd, db, null)
+	var sh_b: StatSheet = builds.sheet_of(clone_b) if builds != null else StatSheet.build(clone_b, gd, db, null)
+
+	var build_a: Dictionary = FighterCompiler.character_build_file(clone_a, gd, db, sh_a, [], {"for_ranking": true})
+	var pay_a: Dictionary = Diagrams.panel_payload(gd, clone_a, sh_a)
+	if not pay_a.is_empty():
+		build_a["diagram"] = pay_a
+
+	var build_b: Dictionary = FighterCompiler.character_build_file(clone_b, gd, db, sh_b, [], {"for_ranking": true})
+	var pay_b: Dictionary = Diagrams.panel_payload(gd, clone_b, sh_b)
+	if not pay_b.is_empty():
+		build_b["diagram"] = pay_b
+
+	var prof_a: FighterProfile = FighterCompiler.from_build_file(build_a, gd)
+	var prof_b: FighterProfile = FighterCompiler.from_build_file(build_b, gd)
+	if prof_a == null or prof_b == null:
+		var fb2: float = clampf(fit_raw * 0.50, 0.0, 0.70) if fit_raw >= 0.0 else 0.0
+		return {
+			"g_eval": fb2,
+			"wins_b": 0,
+			"wins_a": 0,
+			"draws": 0,
+			"mean_hp_margin": 0.0,
+			"n_mirror": 0,
+			"used_proxy": true,
+			"max_fight_ms": 0.0,
+		}
+
+	var k: CombatConstants = CombatConstants.from_game_data(gd)
+	var wins_a: int = 0
+	var wins_b: int = 0
+	var hp_margin_sum: float = 0.0
+	var max_fight_ms: float = 0.0
+
+	for duel_idx in range(n_mirror):
+		var fight_seed: int = RngUtils.stable_hash("mkt_eval:%d:%s:%s:%d" % [game_seed, npc_id, item_id, duel_idx])
+		var swap_sides: bool = (duel_idx % 2 == 1)
+		var t0: int = Time.get_ticks_usec()
+		var res: FightResult = FightBackend.run(
+			prof_b if swap_sides else prof_a,
+			prof_a if swap_sides else prof_b,
+			k,
+			fight_seed,
+			Fight.Order.COIN,
+			{},
+			false
+		)
+		var dt_ms: float = float(Time.get_ticks_usec() - t0) / 1000.0
+		if dt_ms > max_fight_ms:
+			max_fight_ms = dt_ms
+		if res == null:
+			continue
+		var end_a: FighterEnd = res.b_end if swap_sides else res.a_end
+		var end_b: FighterEnd = res.a_end if swap_sides else res.b_end
+		if swap_sides:
+			if res.winner == FightResult.Winner.A:
+				wins_b += 1
+			elif res.winner == FightResult.Winner.B:
+				wins_a += 1
+		else:
+			if res.winner == FightResult.Winner.B:
+				wins_b += 1
+			elif res.winner == FightResult.Winner.A:
+				wins_a += 1
+		var hp_a_frac: float = clampf(end_a.health / maxf(1.0, end_a.health_max), 0.0, 1.0)
+		var hp_b_frac: float = clampf(end_b.health / maxf(1.0, end_b.health_max), 0.0, 1.0)
+		hp_margin_sum += (hp_b_frac - hp_a_frac)
+
+	var mean_hp_margin: float = hp_margin_sum / float(n_mirror)
+	var g_eval: float = clampf(
+		float(wins_b - wins_a) / float(n_mirror) + 0.25 * mean_hp_margin,
+		-1.0,
+		1.0
+	)
+	return {
+		"g_eval": g_eval,
+		"wins_b": wins_b,
+		"wins_a": wins_a,
+		"draws": maxi(0, n_mirror - wins_a - wins_b),
+		"mean_hp_margin": mean_hp_margin,
+		"n_mirror": n_mirror,
+		"used_proxy": false,
+		"max_fight_ms": max_fight_ms,
+	}
+
+
+## Stage-2B deterministic O(1) domain-fit dispatch for all non-artifact Tier-2 item kinds
+## (market.md Rule 11 Stage 2B, AC-MK-13a). Pure read-only. Returns `g_eval ∈ [0.0, 1.0]`.
+static func eval_stage2b(
+	gd: GameData,
+	db: WorldDB,
+	npc: Dictionary,
+	item: Dictionary,
+	fit_raw: float,
+	builds: BuildGenerator = null
+) -> float:
+	if npc.is_empty() or item.is_empty() or fit_raw < 0.0:
+		return 0.0
+	var kind: String = str(item.get("kind", ""))
+	var npc_realm: int = int(npc.get("realm_index", 0))
+
+	match kind:
+		"cong_phap":
+			var cp_tier: int = int(item.get("tier", 0))
+			if cp_tier > npc_realm + 1:
+				return 0.0
+			var tech_id: String = str(item.get("tech_id", ""))
+			var techs: Dictionary = npc.get("techniques", {}) as Dictionary if npc.get("techniques", null) is Dictionary else {}
+			if tech_id != "" and techs.has(tech_id):
+				return 0.0
+			var cp_kind: String = str(item.get("tech_kind", "main"))
+			var cp_names: Array = Array(item.get("names", []))
+			var ref_tier: int = -1
+			if cp_kind == "main":
+				var mk: String = str(npc.get("main_tech", ""))
+				if mk != "" and techs.has(mk):
+					ref_tier = int(_tech_def(techs[mk]).get("tier", -1))
+			else:
+				for tk in techs:
+					var td: Dictionary = _tech_def(techs[tk])
+					if str(td.get("tech_kind", "")) != cp_kind:
+						continue
+					if cp_names.is_empty():
+						ref_tier = maxi(ref_tier, int(td.get("tier", 0)))
+					else:
+						var td_names: Array = Array(td.get("names", []))
+						var overlaps: bool = false
+						for n_el in cp_names:
+							if td_names.has(n_el):
+								overlaps = true
+								break
+						if overlaps:
+							ref_tier = maxi(ref_tier, int(td.get("tier", 0)))
+			if cp_tier <= ref_tier:
+				return 0.0
+			return clampf(0.45 + 0.35 * float(cp_tier - ref_tier) + 0.20 * fit_raw, 0.0, 1.0)
+
+		"diagram_manual":
+			var did: String = str(item.get("diagram_id", ""))
+			var d: Dictionary = Diagrams.record_of(gd, did) if (gd != null and did != "") else {}
+			if d.is_empty():
+				return 0.0
+			if _npc_knows_diagram(npc, did):
+				return 0.0
+			if npc_realm < int(d.get("realm_min", 0)):
+				return 0.0
+			if _skill_level(npc, "tran_phap") < int(d.get("skill_min", 0)):
+				return 0.0
+			var open_l1_nodes: int = 0
+			for nv in Array(d.get("nodes", [])):
+				if nv is Dictionary and int((nv as Dictionary).get("unlock", 1)) <= 1:
+					open_l1_nodes += 1
+			var clone := Character.from_dict(npc)
+			var sh: StatSheet = builds.sheet_of(clone) if builds != null else StatSheet.build(clone, gd, db, null)
+			var slots_arr: Array = Array(gd.file("combat_library").get("constants", {}).get("slots_by_realm", [3, 4, 5, 6, 7])) if gd != null else [3, 4, 5, 6, 7]
+			var base_slots: int = int(slots_arr[clampi(npc_realm, 0, maxi(0, slots_arr.size() - 1))]) if not slots_arr.is_empty() else 3
+			var bonus_slots: int = int(sh.total("bonus_slots")) if sh != null else 0
+			var npc_slot_count: int = base_slots + bonus_slots
+			if open_l1_nodes > npc_slot_count:
+				return 0.0
+			var prof: FighterProfile = FighterCompiler.compile(clone, gd, db, sh)
+			var arts: Array = []
+			if prof != null:
+				for a in prof.arts:
+					arts.append({"id": str(a.id), "tags": Array(a.tags_s)})
+			var fit_d: float = float(Diagrams.place(d, arts, 1).get("fit", 0.0))
+			var best_known_fit: float = 0.0
+			var seen_known: Dictionary = {}
+			for kd in Array(npc.get("known_diagrams", [])):
+				var kid: String = str((kd as Dictionary).get("id", "")) if kd is Dictionary else str(kd)
+				if kid != "" and not seen_known.has(kid):
+					seen_known[kid] = true
+					var krec: Dictionary = Diagrams.record_of(gd, kid)
+					if not krec.is_empty():
+						best_known_fit = maxf(best_known_fit, float(Diagrams.place(krec, arts, 1).get("fit", 0.0)))
+			var set_did: String = str((npc.get("diagram", {}) as Dictionary).get("id", "")) if npc.get("diagram", null) is Dictionary else ""
+			if set_did != "" and not seen_known.has(set_did):
+				var srec: Dictionary = Diagrams.record_of(gd, set_did)
+				if not srec.is_empty():
+					best_known_fit = maxf(best_known_fit, float(Diagrams.place(srec, arts, 1).get("fit", 0.0)))
+			return clampf((fit_d - best_known_fit) / maxf(20.0, best_known_fit), 0.0, 1.0)
+
+		"artifact_blueprint":
+			var tpl: String = str(item.get("template", ""))
+			var known_bps: Array = Array(npc.get("known_blueprints", []))
+			if tpl != "" and known_bps.has(tpl):
+				return 0.0
+			var ref_cfg: Dictionary = gd.file("crafting_refining") if (gd != null and gd.registry != null and gd.registry.has_file("crafting_refining")) else {}
+			var min_levels: Array = Array(ref_cfg.get("blueprint_min_level", [0, 1, 3, 5]))
+			var min_tiers: Array = Array(ref_cfg.get("blueprint_min_tier", [0, 0, 1, 2]))
+			var grade: int = int(item.get("grade", 0))
+			var req_lv: int = int(min_levels[clampi(grade, 0, maxi(0, min_levels.size() - 1))]) if not min_levels.is_empty() else 0
+			var req_t: int = int(min_tiers[clampi(grade, 0, maxi(0, min_tiers.size() - 1))]) if not min_tiers.is_empty() else 0
+			if _skill_level(npc, "luyen_khi") < req_lv or req_t > npc_realm + 1:
+				return 0.0
+			var highest_known_g: int = 0
+			for kb in known_bps:
+				var kdef: Dictionary = gd.named_item(str(kb)) if gd != null else {}
+				if not kdef.is_empty():
+					highest_known_g = maxi(highest_known_g, int(kdef.get("grade", 0)))
+			return clampf(0.35 + 0.25 * float(maxi(0, grade - highest_known_g)) + 0.25 * fit_raw, 0.0, 1.0)
+
+		"talisman_pattern":
+			var tid: String = str(item.get("template_id", item.get("template", "")))
+			var is_pb: bool = bool(item.get("is_phu_bao_pattern", false))
+			var th: int = int(item.get("tier_hint", 2))
+			var pat_key: String = tid if tid != "" else ("phu_bao_t%d" % th if is_pb else "")
+			var known_pats: Array = Array(npc.get("known_talisman_patterns", []))
+			if pat_key != "" and known_pats.has(pat_key):
+				return 0.0
+			var pl_lv: int = _skill_level(npc, "phu_luc")
+			var t_cfg: Dictionary = gd.file("crafting_talismans") if (gd != null and gd.registry != null and gd.registry.has_file("crafting_talismans")) else {}
+			if is_pb:
+				var ml_arr: Array = Array(t_cfg.get("min_level_by_tier", [0, 2, 4, 6, 8]))
+				var ml_t: int = int(ml_arr[clampi(th, 0, maxi(0, ml_arr.size() - 1))]) if not ml_arr.is_empty() else 4
+				var pb_cfg: Dictionary = t_cfg.get("phu_bao", {}) as Dictionary if t_cfg.get("phu_bao", null) is Dictionary else {}
+				if npc_realm < maxi(int(pb_cfg.get("min_realm", 2)), th):
+					return 0.0
+				if pl_lv < maxi(int(pb_cfg.get("min_level", 5)), ml_t):
+					return 0.0
+			else:
+				var tdef: Dictionary = Talismans.def_of(gd, tid) if gd != null else {}
+				if tdef.is_empty() or pl_lv < int(tdef.get("min_level", 0)):
+					return 0.0
+			var rar: int = ItemRarity.of(gd, item) if gd != null else int(item.get("rarity", 2))
+			return clampf(0.35 + 0.25 * float(maxi(0, rar - 3)) + 0.25 * fit_raw, 0.0, 1.0)
+
+		"beast_egg", "insect_brood":
+			var comp: Dictionary = Market.evaluate_companion_offer(gd, db, npc, item)
+			return float(comp.get("g_eval", 0.0))
+
+		"talisman":
+			if not bool(item.get("is_phu_bao", false)):
+				return 0.0
+			var ch: int = int(item.get("charges", 0))
+			var max_ch: int = maxi(1, int(item.get("max_charges", 3)))
+			var pb_t: int = int(item.get("tier", 0))
+			if ch <= 0 or pb_t < npc_realm or pb_t > npc_realm + 2:
+				return 0.0
+			var em: float = maxf(0.0, element_match(gd, npc, item))
+			return clampf(
+				0.35
+				+ 0.35 * float(mini(2, pb_t - npc_realm))
+				+ 0.20 * em
+				+ 0.10 * (float(ch) / float(max_ch)),
+				0.0,
+				1.0
+			)
+
+		"storage":
+			return 0.65 if _storage_capacity_of(gd, item) > _npc_max_storage_capacity(gd, db, npc) else 0.0
+
+		"pill":
+			if not _MarketAppraisal.is_permanent_max_uses_pill(gd, item):
+				return 0.0
+			var tpl_p: String = str(item.get("template", ""))
+			var rec_p: Dictionary = gd.recipe(tpl_p) if gd != null else {}
+			var eff_p: Dictionary = rec_p.get("effect", {}) as Dictionary if rec_p.get("effect", null) is Dictionary else {}
+			var max_u_p: int = int(eff_p.get("max_uses", 0))
+			var pu_p: Dictionary = npc.get("pill_uses", {}) as Dictionary if npc.get("pill_uses", null) is Dictionary else {}
+			return 0.65 if (max_u_p > 0 and int(pu_p.get(tpl_p, 0)) < max_u_p) else 0.0
+
+		"treasure":
+			var tpl_t: String = str(item.get("template", ""))
+			var tdef_t: Dictionary = gd.treasure(tpl_t) if gd != null else {}
+			var eff_v: Variant = tdef_t.get("effect", null)
+			if eff_v is Dictionary and (eff_v as Dictionary).has("max_uses"):
+				var max_u_t: int = int((eff_v as Dictionary).get("max_uses", 0))
+				var pu_t: Dictionary = npc.get("pill_uses", {}) as Dictionary if npc.get("pill_uses", null) is Dictionary else {}
+				if max_u_t > 0 and int(pu_t.get(tpl_t, 0)) >= max_u_t:
+					return 0.0
+			return 0.65
+
+	return 0.0
+
+
+## True iff [param npc] receives the `+0.25` collector/heir fodder baseline (`fodder_mult = 0.80`):
+## `NpcTraits.held(npc).has("collector")` OR (`NpcTraits.held(npc).has("refiner")` on artifact/blueprint)
+## OR a living `#46` disciple or child/heir passes Stage 1 (market.md Formula F7).
+static func is_collector_or_heir_fit(
+	gd: GameData,
+	db: WorldDB,
+	npc: Dictionary,
+	item: Dictionary
+) -> bool:
+	if npc.is_empty() or item.is_empty():
+		return false
+	var held: Array = NpcTraits.held(npc)
+	if held.has("collector"):
+		return true
+	var kind: String = str(item.get("kind", ""))
+	if held.has("refiner") and (kind == "artifact" or kind == "artifact_blueprint"):
+		return true
+	if db == null:
+		return false
+	var npc_id: String = str(npc.get("id", ""))
+	if npc_id == "":
+		return false
+	var cand_ids: Dictionary = {}
+	for child in db.children_of(npc_id):
+		if child is Dictionary and bool((child as Dictionary).get("alive", false)) and not bool((child as Dictionary).get("is_beast", false)):
+			var cid: String = str((child as Dictionary).get("id", ""))
+			if cid != "" and cid != npc_id:
+				cand_ids[cid] = child
+	for tie in db.ties_of(npc_id):
+		if not (tie is Dictionary):
+			continue
+		var pin_v: Variant = (tie as Dictionary).get("pin", null)
+		if pin_v is Dictionary and str((pin_v as Dictionary).get("su_do", "")) == npc_id:
+			var a_id: String = str((tie as Dictionary).get("a", ""))
+			var b_id: String = str((tie as Dictionary).get("b", ""))
+			var disc_id: String = b_id if a_id == npc_id else a_id
+			if disc_id != "" and disc_id != npc_id and not cand_ids.has(disc_id):
+				var drec: Dictionary = db.get_record("people", disc_id)
+				if not drec.is_empty() and bool(drec.get("alive", false)) and not bool(drec.get("is_beast", false)):
+					cand_ids[disc_id] = drec
+	for cid in cand_ids:
+		var s1: Dictionary = stage1_usability_and_fit(gd, db, cand_ids[cid] as Dictionary, item, null)
+		if bool(s1.get("eligible", false)):
+			return true
+	return false
+
+
+## Smooth continuous `WTP_mult`, personal valuation `V_npc`, provenance anti-flip caps (`0.55` / `0.80`),
+## permanent `max_uses` `0.79` cap on BOTH `if` and `else` branches (Barter & player-consign), and
+## structured [Breakdown] payload (market.md Formula F7, AC-MK-13a, AC-MK-13b).
+static func compute_wtp(
+	gd: GameData,
+	db: WorldDB,
+	npc: Dictionary,
+	item: Dictionary,
+	channel: String,
+	s_abs: int,
+	g_eval: float,
+	fit_raw: float,
+	consignor_id: String = ""
+) -> Dictionary:
+	var app_cfg: Dictionary = _MarketAppraisal.config(gd)
+	var fodder_base: float = float(app_cfg.get("fodder_mult_base", 0.55))
+	var collector_bonus: float = float(app_cfg.get("fodder_mult_collector_bonus", 0.25))
+	var barter_cap: float = float(app_cfg.get("barter_bid_cap", 1.15))
+	var auction_cap: float = float(app_cfg.get("auction_bid_cap", 1.35))
+	var max_uses_cap: float = float(app_cfg.get("max_uses_upgrade_cap", 0.79))
+	var eval_half: float = maxf(1e-6, float(app_cfg.get("eval_half", 0.35)))
+	var prov_cap: float = float(app_cfg.get("provenance_resale_cap", 0.55))
+	var auc_lock_s: int = int(app_cfg.get("auction_resale_lock_seasons", 4))
+	var auc_barter_cap: float = float(app_cfg.get("auction_resale_barter_cap", 0.80))
+
+	var collector_fit: bool = is_collector_or_heir_fit(gd, db, npc, item)
+	var fodder_mult: float = fodder_base + (collector_bonus if collector_fit else 0.0)
+	var is_max_uses: bool = _MarketAppraisal.is_permanent_max_uses_pill(gd, item)
+	var is_auction: bool = (channel == "auction")
+
+	var upgrade_cap: float = auction_cap if is_auction else barter_cap
+	var max_uses_clamped: bool = false
+	if is_max_uses:
+		if is_auction and consignor_id == "":
+			upgrade_cap = auction_cap
+		else:
+			upgrade_cap = max_uses_cap
+			max_uses_clamped = true
+
+	var u: float = 0.0
+	var is_upgrade: bool = (g_eval > 0.0 and fit_raw >= 0.0)
+	var wtp_mult: float = 0.0
+	if is_upgrade:
+		u = (1.0 + eval_half) * g_eval / (g_eval + eval_half)
+		wtp_mult = minf(upgrade_cap, fodder_mult + maxf(0.0, upgrade_cap - fodder_mult) * u)
+	else:
+		# Clamps BOTH `if` and `else` branches so collectors (0.80) stay <= 0.79 on max_uses pills.
+		wtp_mult = minf(upgrade_cap, fodder_mult)
+
+	var pre_prov_mult: float = wtp_mult
+	var prov_flag: String = ""
+	var is_shelf_origin: bool = bool(item.get("shelf_origin", false))
+	var is_market_bought_cp: bool = (str(item.get("kind", "")) == "cong_phap" and bool(item.get("market_bought", false)))
+	if is_shelf_origin or is_market_bought_cp:
+		wtp_mult = prov_cap
+		prov_flag = "shelf_origin" if is_shelf_origin else "market_bought"
+	elif channel == "barter" and item.has("auction_bought_s"):
+		var delta_s: int = s_abs - int(item.get("auction_bought_s", 0))
+		if delta_s < auc_lock_s and wtp_mult > auc_barter_cap:
+			wtp_mult = auc_barter_cap
+			prov_flag = "auction_resale_lock"
+
+	var v_app: int = _MarketAppraisal.v_appraised(gd, item)
+	var v_npc: int = 0 if v_app <= 0 else maxi(1, int(floor(float(v_app) * wtp_mult)))
+	var will_equip: bool = (str(item.get("kind", "")) == "artifact" and g_eval > 0.0 and fit_raw >= 0.0)
+
+	# Structured Breakdown (ADR-0013).
+	var b := Breakdown.new("NPC Barter valuation" if channel == "barter" else "NPC Auction valuation")
+	if v_app <= 0:
+		b.base("Unavailable", 0.0)
+	else:
+		b.base("Appraised value (V_appraised)", float(v_app))
+		if is_upgrade:
+			b.mul("Build-upgrade WTP multiplier", pre_prov_mult)
+		else:
+			b.mul("Collector/heir resale baseline" if collector_fit else "Resale fodder baseline", fodder_mult)
+			if pre_prov_mult < fodder_mult - 1e-9:
+				b.clamp_to(-INF, float(v_app) * pre_prov_mult, "Permanent elixir private-resale cap (0.79x)", "ceil")
+		if is_upgrade and max_uses_clamped and pre_prov_mult >= max_uses_cap - 1e-9:
+			b.clamp_to(-INF, float(v_app) * max_uses_cap, "Permanent elixir private-resale cap (0.79x)", "ceil")
+		if prov_flag == "shelf_origin":
+			b.clamp_to(-INF, float(v_app) * prov_cap, "Shelf-origin provenance cap (0.55x)", "ceil")
+		elif prov_flag == "market_bought":
+			b.clamp_to(-INF, float(v_app) * prov_cap, "Market-bought manual cap (0.55x)", "ceil")
+		elif prov_flag == "auction_resale_lock":
+			b.clamp_to(-INF, float(v_app) * auc_barter_cap, "Recent Auction resale cap (0.80x)", "ceil")
+		if absf(float(v_npc) - b.total) > 1e-9:
+			b.add("Rounding (floor)", float(v_npc) - b.total)
+
+	return {
+		"v_appraised": v_app,
+		"wtp_mult": wtp_mult,
+		"v_npc": v_npc,
+		"fodder_mult": fodder_mult,
+		"upgrade_cap": upgrade_cap,
+		"u": u,
+		"g_eval": g_eval,
+		"fit_raw": fit_raw,
+		"is_upgrade": is_upgrade,
+		"will_equip": will_equip,
+		"collector_or_heir_fit": collector_fit,
+		"is_max_uses_pill": is_max_uses,
+		"max_uses_capped": max_uses_clamped,
+		"provenance_cap": prov_flag,
+		"breakdown": b.to_dict(),
+	}
+
+
+## Full 2-Stage Funnel evaluation for one [param npc] and one [param item] (Stage 1 -> Stage 2A/2B -> WTP).
+## Pure read-only: never mutates live `WorldDB` NPC records or `session.rng`.
+static func evaluate_item(
+	gd: GameData,
+	db: WorldDB,
+	npc: Dictionary,
+	item: Dictionary,
+	channel: String,
+	s_abs: int,
+	game_seed: int,
+	consignor_id: String = "",
+	builds: BuildGenerator = null,
+	use_proxy: bool = false
+) -> Dictionary:
+	var s1: Dictionary = stage1_usability_and_fit(gd, db, npc, item, builds)
+	var fit_raw: float = float(s1.get("fit_raw", 0.0))
+	var g_eval: float = 0.0
+	var mirror: Dictionary = {}
+	var kind: String = str(item.get("kind", ""))
+
+	if bool(s1.get("eligible", false)):
+		if kind == "artifact":
+			mirror = eval_mirror_duels(
+				gd,
+				db,
+				npc,
+				item,
+				game_seed,
+				str(s1.get("target_slot", "")),
+				str(s1.get("displaced_id", "")),
+				builds,
+				fit_raw,
+				use_proxy
+			)
+			g_eval = float(mirror.get("g_eval", 0.0))
+		elif s1.has("companion_g_eval"):
+			g_eval = float(s1.get("companion_g_eval", 0.0))
+		else:
+			g_eval = eval_stage2b(gd, db, npc, item, fit_raw, builds)
+
+	var wtp: Dictionary = compute_wtp(gd, db, npc, item, channel, s_abs, g_eval, fit_raw, consignor_id)
+	wtp["item_id"] = str(item.get("id", ""))
+	wtp["item_name"] = str(item.get("name", item.get("id", "")))
+	wtp["kind"] = kind
+	wtp["eligible"] = bool(s1.get("eligible", false))
+	wtp["usable"] = bool(s1.get("usable", false))
+	wtp["reason"] = str(s1.get("reason", ""))
+	wtp["target_slot"] = str(s1.get("target_slot", ""))
+	wtp["displaced_id"] = str(s1.get("displaced_id", ""))
+	wtp["elem_match"] = float(s1.get("elem_match", 0.0))
+	wtp["tag_overlap"] = float(s1.get("tag_overlap", 0.0))
+	wtp["set_gain"] = float(s1.get("set_gain", 0.0))
+	wtp["mirror"] = mirror
+	return wtp
+
+
+## Computes an NPC's Barter ask price on one unit of their own unequipped Tier-2 surplus
+## (`V_npc_ask = max(1, ceil(V_appraised * ask_mult - 1e-6))`, `ask_mult = 1.25`; market.md Formula F7).
+static func npc_surplus_ask(gd: GameData, item: Dictionary) -> Dictionary:
+	var app_cfg: Dictionary = _MarketAppraisal.config(gd)
+	var v_app: int = _MarketAppraisal.v_appraised(gd, item)
+	var ask_mult: float = float(app_cfg.get("ask_mult", 1.25))
+	var v_ask: int = 0 if v_app <= 0 else maxi(1, int(ceil(float(v_app) * ask_mult - 1e-6)))
+	var b := Breakdown.new("NPC Barter surplus ask")
+	if v_app <= 0:
+		b.base("Unavailable", 0.0)
+	else:
+		b.base("Appraised value (V_appraised)", float(v_app))
+		b.mul("NPC unequipped surplus ask", ask_mult)
+		if absf(float(v_ask) - b.total) > 1e-9:
+			b.add("Rounding (ceil)", float(v_ask) - b.total)
+	return {
+		"v_appraised": v_app,
+		"ask_mult": ask_mult,
+		"v_ask": v_ask,
+		"breakdown": b.to_dict(),
+	}
+
+
+# --- Internal Helpers -------------------------------------------------------------
+
+static func _as_array(v: Variant) -> Array:
+	return v as Array if v is Array else []
+
+
+static func _skill_level(npc: Dictionary, skill_id: String) -> int:
+	var sk_v: Variant = npc.get("skills", null)
+	if not (sk_v is Dictionary):
+		return 0
+	var entry: Variant = (sk_v as Dictionary).get(skill_id, null)
+	if entry is Dictionary:
+		return int((entry as Dictionary).get("level", 0))
+	return int(entry) if entry != null else 0
+
+
+static func _tech_def(entry: Variant) -> Dictionary:
+	if not (entry is Dictionary):
+		return {}
+	var d: Dictionary = entry as Dictionary
+	var def_v: Variant = d.get("def", null)
+	return def_v as Dictionary if def_v is Dictionary else d
+
+
+static func _single_element_match(gd: GameData, npc: Dictionary, el: String) -> float:
+	if el == "":
+		return 0.0
+	var lc_v: Variant = npc.get("linh_can", npc.get("root", {}))
+	var lc: Dictionary = lc_v as Dictionary if lc_v is Dictionary else {}
+	var els: Dictionary = lc.get("elements", {}) as Dictionary if lc.get("elements", null) is Dictionary else {}
+	var vars: Dictionary = lc.get("variants", {}) as Dictionary if lc.get("variants", null) is Dictionary else {}
+
+	var direct: bool = float(els.get(el, 0.0)) > 0.0 or float(vars.get(el, 0.0)) > 0.0
+	var constituents: Array = _variant_constituents(gd, el)
+	var const_match: bool = false
+	for cel in constituents:
+		var cs: String = str(cel)
+		if float(els.get(cs, 0.0)) > 0.0 or float(vars.get(cs, 0.0)) > 0.0:
+			const_match = true
+			break
+	if not const_match:
+		# Reverse check: npc owns a variant whose constituent parents include `el`.
+		for vk in vars:
+			if float(vars.get(vk, 0.0)) <= 0.0:
+				continue
+			if _variant_constituents(gd, str(vk)).has(el):
+				const_match = true
+				break
+
+	var cp_match: bool = false
+	var main_k: String = str(npc.get("main_tech", ""))
+	var techs_v: Variant = npc.get("techniques", null)
+	if main_k != "" and techs_v is Dictionary and (techs_v as Dictionary).has(main_k):
+		var td: Dictionary = _tech_def((techs_v as Dictionary)[main_k])
+		var cp_names: Array = Array(td.get("names", []))
+		if cp_names.has(el):
+			cp_match = true
+		else:
+			for cel in constituents:
+				if cp_names.has(str(cel)):
+					cp_match = true
+					break
+
+	if direct and cp_match:
+		return 1.0
+	if direct or const_match:
+		return 0.5
+	return -0.70
+
+
+static func _variant_constituents(gd: GameData, el: String) -> Array:
+	var out: Array = []
+	if gd == null or el == "":
+		return out
+	var attrs: Dictionary = gd.attributes()
+	var lc_cfg: Variant = attrs.get("linh_can", null)
+	if lc_cfg is Dictionary:
+		var vp: Variant = (lc_cfg as Dictionary).get("variant_parents", null)
+		if vp is Dictionary and (vp as Dictionary).has(el):
+			for p in Array((vp as Dictionary)[el]):
+				var ps: String = str(p)
+				if ps != "" and not out.has(ps):
+					out.append(ps)
+	var vdef: Dictionary = gd.variant(el)
+	if not vdef.is_empty():
+		for r in Array(vdef.get("requires", [])):
+			var rs: String = str(r)
+			if rs != "" and not out.has(rs):
+				out.append(rs)
+	if gd.registry != null and gd.registry.has_file("creatures_linh_thu"):
+		var vc: Variant = gd.file("creatures_linh_thu").get("variant_constituents", null)
+		if vc is Dictionary and (vc as Dictionary).has(el):
+			for c in Array((vc as Dictionary)[el]):
+				var cs: String = str(c)
+				if cs != "" and not out.has(cs):
+					out.append(cs)
+	return out
+
+
+static func _npc_has_other_set_piece(
+	gd: GameData,
+	db: WorldDB,
+	npc: Dictionary,
+	set_id: String,
+	item_named_id: String,
+	item_id: String
+) -> bool:
+	if db == null or set_id == "":
+		return false
+	var npc_id: String = str(npc.get("id", ""))
+	if npc_id == "":
+		return false
+	var checked: Dictionary = {}
+	for eid in Array(npc.get("equipped", [])):
+		var eids: String = str(eid)
+		if eids == "" or eids == item_id or checked.has(eids):
+			continue
+		checked[eids] = true
+		var it: Dictionary = db.get_record("items", eids)
+		var nid: String = str(it.get("named", ""))
+		if nid != "" and nid != item_named_id and _ItemSets.set_of(gd, nid) == set_id:
+			return true
+	for it in db.items_of(npc_id):
+		var iid: String = str(it.get("id", ""))
+		if iid == "" or iid == item_id or checked.has(iid):
+			continue
+		if it.has("destroyed_year") and it.get("destroyed_year", null) != null:
+			continue
+		var nid: String = str(it.get("named", ""))
+		if nid != "" and nid != item_named_id and _ItemSets.set_of(gd, nid) == set_id:
+			return true
+	return false
+
+
+static func _pick_artifact_slot_target(
+	gd: GameData,
+	db: WorldDB,
+	npc: Dictionary,
+	item: Dictionary,
+	builds: BuildGenerator
+) -> Dictionary:
+	var clone := Character.from_dict(npc)
+	var sh: StatSheet = builds.sheet_of(clone) if builds != null else StatSheet.build(clone, gd, db, null)
+	# Try compatible free base or extra slot first (honoring single_artifact 1-extra-slot cap).
+	var free_slot: String = EquipSlots.slot_for(clone, gd, db, sh, item, "", true)
+	if free_slot != "":
+		return {"ok": true, "target_slot": free_slot, "displaced_id": "", "reason": ""}
+
+	# Otherwise pick lowest-V_appraised compatible controlled equipped item, protecting Natal/unique/set pieces.
+	var ctrl: Dictionary = CombatPower.controlled(clone, gd, db, sh)
+	var slot_of: Dictionary = ctrl.get("slot_of", {}) as Dictionary
+	var used_ids: Array = Array(ctrl.get("used", []))
+
+	# Count active equipped distinct pieces per set to detect set-completing pieces.
+	var set_piece_counts: Dictionary = {}   # set_id -> Dictionary[named_id -> true]
+	var used_items: Dictionary = {}
+	for eid_v in used_ids:
+		var eid: String = str(eid_v)
+		var eq_it: Dictionary = db.get_record("items", eid) if db != null else {}
+		if eq_it.is_empty():
+			continue
+		used_items[eid] = eq_it
+		var eq_nid: String = str(eq_it.get("named", ""))
+		if eq_nid != "":
+			var eq_sid: String = _ItemSets.set_of(gd, eq_nid)
+			if eq_sid != "":
+				if not set_piece_counts.has(eq_sid):
+					set_piece_counts[eq_sid] = {}
+				(set_piece_counts[eq_sid] as Dictionary)[eq_nid] = true
+
+	var nat_id: String = clone.natal_item_id if clone.natal_item_id != "" else clone.nurtured_id
+	var unprotected: Array = []
+	var protected: Array = []
+	for eid_v in used_ids:
+		var eid: String = str(eid_v)
+		if not used_items.has(eid):
+			continue
+		var sl: String = str(slot_of.get(eid, EquipSlots.EXTRA))
+		if not EquipSlots.fits(gd, item, sl):
+			continue
+		var eq_it: Dictionary = used_items[eid] as Dictionary
+		var eq_v: int = _MarketAppraisal.v_appraised(gd, eq_it)
+		var eq_nid: String = str(eq_it.get("named", ""))
+		var is_nat: bool = (nat_id != "" and eid == nat_id)
+		var is_uniq: bool = _is_item_unique(gd, eq_it)
+		var is_set_comp: bool = false
+		if eq_nid != "":
+			var eq_sid: String = _ItemSets.set_of(gd, eq_nid)
+			if eq_sid != "" and (set_piece_counts.get(eq_sid, {}) as Dictionary).size() >= 2:
+				is_set_comp = true
+		var entry := {"id": eid, "slot": sl, "item": eq_it, "v": eq_v}
+		if is_nat or is_uniq or is_set_comp:
+			protected.append(entry)
+		else:
+			unprotected.append(entry)
+
+	var sort_weakest := func(a: Dictionary, b: Dictionary) -> bool:
+		var va: int = int(a.v)
+		var vb: int = int(b.v)
+		return va < vb or (va == vb and str(a.id) < str(b.id))
+
+	var chosen: Dictionary = {}
+	if not unprotected.is_empty():
+		unprotected.sort_custom(sort_weakest)
+		chosen = unprotected[0] as Dictionary
+	elif not protected.is_empty():
+		protected.sort_custom(sort_weakest)
+		var weakest: Dictionary = protected[0] as Dictionary
+		var w_item: Dictionary = weakest.item as Dictionary
+		var new_tier: int = int(item.get("tier", 0))
+		var w_tier: int = int(w_item.get("tier", 0))
+		if new_tier > w_tier or _is_item_unique(gd, item):
+			chosen = weakest
+		else:
+			return {"ok": false, "target_slot": "", "displaced_id": "", "reason": "protected_slots"}
+	else:
+		return {"ok": false, "target_slot": "", "displaced_id": "", "reason": "no_compatible_slot"}
+
+	var disp: Dictionary = chosen.item as Dictionary
+	if int(disp.get("tier", 0)) > int(item.get("tier", 0)) and int(disp.get("grade", 0)) >= int(item.get("grade", 0)):
+		return {"ok": false, "target_slot": "", "displaced_id": "", "reason": "slot_dominated"}
+	return {"ok": true, "target_slot": str(chosen.slot), "displaced_id": str(chosen.id), "reason": ""}
+
+
+static func _is_item_unique(gd: GameData, item: Dictionary) -> bool:
+	if bool(item.get("unique", false)):
+		return true
+	var nid: String = str(item.get("named", ""))
+	if nid == "" or gd == null:
+		return false
+	var tpl: Dictionary = gd.named_item(nid)
+	if tpl.is_empty():
+		return false
+	if bool(tpl.get("unique", false)):
+		return true
+	var named_cfg: Dictionary = gd.artifacts_file().get("named", {})
+	var offset: int = int(named_cfg.get("rarity_offset", 1))
+	var uniq_min: int = int(named_cfg.get("unique_rarity_min", 5))
+	return int(tpl.get("grade", 0)) + offset >= uniq_min
+
+
+static func _npc_knows_diagram(npc: Dictionary, diagram_id: String) -> bool:
+	if diagram_id == "":
+		return false
+	var cur_d: Variant = npc.get("diagram", null)
+	if cur_d is Dictionary and str((cur_d as Dictionary).get("id", "")) == diagram_id:
+		return true
+	for kd in Array(npc.get("known_diagrams", [])):
+		var kid: String = str((kd as Dictionary).get("id", "")) if kd is Dictionary else str(kd)
+		if kid == diagram_id:
+			return true
+	return false
+
+
+static func _storage_capacity_of(gd: GameData, item: Dictionary) -> int:
+	if item.has("capacity"):
+		return int(item.get("capacity", 0))
+	var caps: Array = Array(_MarketAppraisal.config(gd).get("storage_capacity_by_rarity", [150, 400, 1000, 2500, 6000, 15000]))
+	if caps.is_empty():
+		return 150
+	var r: int = clampi(int(item.get("rarity", 1)), 1, caps.size())
+	return int(caps[r - 1])
+
+
+static func _npc_max_storage_capacity(gd: GameData, db: WorldDB, npc: Dictionary) -> int:
+	var base_cap: int = int(_MarketAppraisal.config(gd).get("base_cargo_capacity", 30))
+	if db == null:
+		return base_cap
+	var npc_id: String = str(npc.get("id", ""))
+	if npc_id == "":
+		return base_cap
+	var best: int = base_cap
+	for it in db.items_of(npc_id):
+		if str(it.get("kind", "")) != "storage":
+			continue
+		if it.has("destroyed_year") and it.get("destroyed_year", null) != null:
+			continue
+		best = maxi(best, _storage_capacity_of(gd, it))
+	return best

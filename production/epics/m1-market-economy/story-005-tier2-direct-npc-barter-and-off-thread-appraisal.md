@@ -1,12 +1,12 @@
 # Story 005: Tier-2 Direct NPC Barter (*Dĩ Vật Dịch Vật*) & Off-Thread `GameQuery.appraise_barter`
 
 > **Epic**: Two-Tier Market, Periodic Auctions & Macro Economy Sinks (`m1-market-economy`)
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Feature
 > **Type**: Integration
 > **Estimate**: L
 > **Manifest Version**: 2026-11-29
-> **Last Updated**: 2026-11-30
+> **Last Updated**: 2026-12-01
 
 ## Context
 
@@ -32,10 +32,10 @@
 
 *From GDD `design/gdd/market.md` (Rules 10 Ch. 2B, 11, F7, `AC-MK-13a` [Barter/Funnel], `AC-MK-13b`), scoped to this story:*
 
-- [ ] **AC-1 (2-Stage Build-Upgrade Funnel — Stage-1 Filter, Stage-2A Immutable Mirror Duels, & Stage-2B Domain Dispatch — `AC-MK-13a`):** `MarketEval` implements Stage-1 live-schema usability gates for all 10 Tier-2 kinds (`artifact`, `cong_phap` with `origin == "authored"` & `cp.names == []` `elem_match == 0.0`, `diagram_manual` `npc.skills["tran_phap"].level` & `unlock <= 1` vs `npc_slot_count` + normalized `fit(d)`, `artifact_blueprint` `blueprint_min_tier[grade] <= r + 1`, `talisman_pattern` `Talismans.def_of`/`tier_hint`, *Phù Bảo* `r <= tier <= r + 2` & `elem_match >= 0.0`, `storage` ring capacity gain, `beast_egg` `egg.realm_index <= r` & free slot, `insect_brood` `tier <= r` & free slot & non-duplicate `species_id`, companion tags when `ngu_thu > 0`, `max_uses` pill & `rarity >= 3` `treasure` with `elem_match >= 0.0`), Stage-1 slot-swap protecting Natal/unique/set-completing gear, Stage-2A `N_mirror = 6` seeded `ADR-0001` mirror duels (`mkt_eval:%d:%s:%s:%d` with `game_seed`, swapping sides on odd `duel_idx`) on immutable `Character.from_dict(npc)` clones via fresh `builds.sheet_of()`, Stage-2B `O(1)` domain-fit dispatch, off-screen/disabled proxy `clamp(fit_raw × 0.50, 0.0, 0.70)`, and smooth continuous `WTP_mult` (`0` cliff at `g_eval = 0`; `(fit_raw < 0, g_eval > 0)` still yields `fodder_mult` with `0` equip; `collector_or_heir_fit` via `NpcTraits.held(npc)` raises `fodder_mult` to `0.80`). Live `WorldDB` NPC records are bit-identical before and after evaluation.
-- [ ] **AC-2 (Direct NPC Barter Gates, Bidirectional Boot, & `#30` Rule 9 — `AC-MK-13b`):** Direct Tier-2 Barter opens unequipped non-unique surplus at `warm` (`att >= 10`) and named/unique unequipped surplus at `friendly` (`att >= 30`), refuses NPC equipped items (`#30` Rule 9), evaluates pure item-for-item trades via `V_npc >= 1` even when `cash_max == 0` (capping NPC boot at `0`), supports bidirectional boot (`player_boot ∈ [0, c.linh_thach]` OR `npc_boot ∈ [0, min(cash_max, floor(0.30 × V_npc_received))]`), settles atomically via `MoneyLedger` (`gap == 0`) with `qty == 1` splitting, enforces `AC-TG-45` cargo cap, preserves `origin_market` on all bartered items, stamps `market_bought: true` on any `cong_phap` received by the player, equips won artifacts on the NPC iff `g_eval > 0.0 and fit_raw >= 0.0`, and arms `sects.md` F16 `-40` standing leak on outside-territory *chân truyền* Barter transfers.
-- [ ] **AC-3 (5-Band Anti-Flip Hierarchy, `0.79` `max_uses` Cap, & Provenance Caps — `AC-MK-13b`):** NPC unequipped surplus asks `1.25× V_appraised` (preserving strict monotone `0.55 < 1.15 < 1.215 < 1.25 < 1.80` with zero positive-EV flip across any channel pair). Permanent `max_uses > 0` pills clamp `WTP_mult <= 0.79` on BOTH `if` and `else` branches in Barter even for `collector` NPCs (`0.80` clamps to `0.79`). `shelf_origin: true` (Tier-1/Sect-Library) and `market_bought: true` (`cong_phap`) items clamp `WTP_mult = 0.55` (while looted duplicate `artifact_blueprint`s keep full valuation). `auction_bought_s` clamps Barter `WTP_mult <= 0.80` while `S_abs - auction_bought_s < 4` seasons and expires cleanly at `>= 4` seasons.
-- [ ] **AC-4 (Stateless `GameQuery.appraise_barter`, `BackgroundCall` One-Job Guard, & Performance Budget — `AC-MK-13a`):** `GameQuery.appraise_barter(s, npc_id, player_ids, npc_ids)` is pure (`to_dict()` and `session.rng` identical before/after), returns deep copies including structured `Breakdown.to_dict()` payloads, memoizes strictly inside non-serialized `GameSession._read_cache` keyed by `(state_revision, npc_id, item_id, build_sig)`, and executes off-thread via `BackgroundCall` under `ADR-0006`'s one-job guard (keeping main-thread frame time `<= 16.7 ms` and each mirror fight `< 50 ms` headless).
+- [x] **AC-1 (2-Stage Build-Upgrade Funnel — Stage-1 Filter, Stage-2A Immutable Mirror Duels, & Stage-2B Domain Dispatch — `AC-MK-13a`):** `MarketEval` implements Stage-1 live-schema usability gates for all 10 Tier-2 kinds (`artifact`, `cong_phap` with `origin == "authored"` & `cp.names == []` `elem_match == 0.0`, `diagram_manual` `npc.skills["tran_phap"].level` & `unlock <= 1` vs `npc_slot_count` + normalized `fit(d)`, `artifact_blueprint` `blueprint_min_tier[grade] <= r + 1`, `talisman_pattern` `Talismans.def_of`/`tier_hint`, *Phù Bảo* `r <= tier <= r + 2` & `elem_match >= 0.0`, `storage` ring capacity gain, `beast_egg` `egg.realm_index <= r` & free slot, `insect_brood` `tier <= r` & free slot & non-duplicate `species_id`, companion tags when `ngu_thu > 0`, `max_uses` pill & `rarity >= 3` `treasure` with `elem_match >= 0.0`), Stage-1 slot-swap protecting Natal/unique/set-completing gear, Stage-2A `N_mirror = 6` seeded `ADR-0001` mirror duels (`mkt_eval:%d:%s:%s:%d` with `game_seed`, swapping sides on odd `duel_idx`) on immutable `Character.from_dict(npc)` clones via fresh `builds.sheet_of()`, Stage-2B `O(1)` domain-fit dispatch, off-screen/disabled proxy `clamp(fit_raw × 0.50, 0.0, 0.70)`, and smooth continuous `WTP_mult` (`0` cliff at `g_eval = 0`; `(fit_raw < 0, g_eval > 0)` still yields `fodder_mult` with `0` equip; `collector_or_heir_fit` via `NpcTraits.held(npc)` raises `fodder_mult` to `0.80`). Live `WorldDB` NPC records are bit-identical before and after evaluation.
+- [x] **AC-2 (Direct NPC Barter Gates, Bidirectional Boot, & `#30` Rule 9 — `AC-MK-13b`):** Direct Tier-2 Barter opens unequipped non-unique surplus at `warm` (`att >= 10`) and named/unique unequipped surplus at `friendly` (`att >= 30`), refuses NPC equipped items (`#30` Rule 9), evaluates pure item-for-item trades via `V_npc >= 1` even when `cash_max == 0` (capping NPC boot at `0`), supports bidirectional boot (`player_boot ∈ [0, c.linh_thach]` OR `npc_boot ∈ [0, min(cash_max, floor(0.30 × V_npc_received))]`), settles atomically via `MoneyLedger` (`gap == 0`) with `qty == 1` splitting, enforces `AC-TG-45` cargo cap, preserves `origin_market` on all bartered items, stamps `market_bought: true` on any `cong_phap` received by the player, equips won artifacts on the NPC iff `g_eval > 0.0 and fit_raw >= 0.0`, and arms `sects.md` F16 `-40` standing leak on outside-territory *chân truyền* Barter transfers.
+- [x] **AC-3 (5-Band Anti-Flip Hierarchy, `0.79` `max_uses` Cap, & Provenance Caps — `AC-MK-13b`):** NPC unequipped surplus asks `1.25× V_appraised` (preserving strict monotone `0.55 < 1.15 < 1.215 < 1.25 < 1.80` with zero positive-EV flip across any channel pair). Permanent `max_uses > 0` pills clamp `WTP_mult <= 0.79` on BOTH `if` and `else` branches in Barter even for `collector` NPCs (`0.80` clamps to `0.79`). `shelf_origin: true` (Tier-1/Sect-Library) and `market_bought: true` (`cong_phap`) items clamp `WTP_mult = 0.55` (while looted duplicate `artifact_blueprint`s keep full valuation). `auction_bought_s` clamps Barter `WTP_mult <= 0.80` while `S_abs - auction_bought_s < 4` seasons and expires cleanly at `>= 4` seasons.
+- [x] **AC-4 (Stateless `GameQuery.appraise_barter`, `BackgroundCall` One-Job Guard, & Performance Budget — `AC-MK-13a`):** `GameQuery.appraise_barter(s, npc_id, player_ids, npc_ids)` is pure (`to_dict()` and `session.rng` identical before/after), returns deep copies including structured `Breakdown.to_dict()` payloads, memoizes strictly inside non-serialized `GameSession._read_cache` keyed by `(state_revision, npc_id, item_id, build_sig)`, and executes off-thread via `BackgroundCall` under `ADR-0006`'s one-job guard (keeping main-thread frame time `<= 16.7 ms` and each mirror fight `< 50 ms` headless).
 
 ---
 
@@ -64,13 +64,13 @@
 
 ## Files
 
-*The code and test files this story creates or changes. `/create-stories` lists the planned ones; `/dev-story` replaces the list with the files it changed; `/story-done` checks scope against it.*
+*The code and test files created or modified by this story:*
 
 - `src/gameplay/economy/market_eval.gd` (new)
 - `src/gameplay/economy/market_barter.gd` (new)
-- `src/gameplay/interaction/interaction_service.gd`
-- `src/gameplay/session/game_query.gd`
-- `src/gameplay/session/game_session.gd`
+- `src/gameplay/interaction/interaction_service.gd` (modified)
+- `src/gameplay/session/game_query.gd` (modified)
+- `src/gameplay/session/game_session.gd` (modified)
 - `tests/integration/economy/market_barter_and_appraisal_test.gd` (new)
 
 ---
@@ -109,9 +109,15 @@
 
 **Story Type**: Integration
 **Required evidence**:
-- Integration: `tests/integration/economy/market_barter_and_appraisal_test.gd` — must exist and pass
+- Integration: `tests/integration/economy/market_barter_and_appraisal_test.gd` — created and passed
 
-**Status**: [ ] Not yet created
+**Status**: [x] Verified (2026-12-01, GdUnit4 4.7.1 headless, exit code `0`, `0` errors, `0` failures, `0` orphans):
+- `tests/integration/economy/market_barter_and_appraisal_test.gd`: **5/5 PASSED** (`0` errors, `0` failures, `0` orphans) — 6 off-thread mirror duels via `BackgroundCall`: `12.11 ms` total (max single fight `1.30 ms`, well within `< 50 ms` guardrail); `_read_cache` hit: `0.296 ms` (`< 1 ms`).
+- `tests/unit/economy/market_pavilion_desk_test.gd`: **3/3 PASSED** (`0` errors, `0` failures, `0` orphans).
+- `tests/unit/economy/market_tier1_pricing_and_guards_test.gd`: **8/8 PASSED** (`0` errors, `0` failures, `0` orphans).
+- `tests/unit/interaction/interaction_session_test.gd`: **17/17 PASSED** (`0` errors, `0` failures, `0` orphans).
+- `tests/integration/economy/money_conservation_test.gd`: **1/1 PASSED** (`0` errors, `0` failures, `0` orphans).
+- **Combined targeted batch**: **34/34 PASSED** (`5/5` suites).
 
 ---
 
