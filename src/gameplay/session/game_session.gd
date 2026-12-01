@@ -147,6 +147,14 @@ var tribulation_fight_fn: Callable = Callable()
 ## Transient Fight Preparation toggles for the next Heavenly Tribulation attempt (offense_prep, defense_prep, phu_bao_armed).
 var tribulation_prep: Dictionary = {}
 
+# --- Utility Talisman Toggles (m1-tl-006; transient UI/session state, not serialized) ---
+## Explicit Breakthrough Preview `pha_canh` toggle override (`null` = default ON on first pill attempt).
+var _breakthrough_pha_canh_override: Variant = null
+## Transient Event Card utility toggles (`than_hanh` flee, `an_than` hide; OFF by default, cleared per event).
+var _event_talisman_toggles: Dictionary = {}
+## Transient Travel Focus Comparison departure toggles (`use_suc_dia`, `use_an_than`; OFF by default, cleared per trip).
+var _travel_talisman_toggles: Dictionary = {"use_suc_dia": false, "use_an_than": false}
+
 # --- Codex & Karmic Carryover (#12) -----------------------------------------------
 ## Profile-level Codex store (defaults to pure in-memory "" unless configured; no cyclic back-reference).
 var codex_store: CodexStore
@@ -314,6 +322,7 @@ func new_game(seed_v: int, spec: Dictionary) -> Dictionary:
 				var tal: Dictionary = items.talisman(str(si.talisman), int(si.qty))
 				tal["owner_id"] = player.id
 				db.add("items", tal)
+	_reset_utility_talisman_toggles()
 	sync_player()
 	_bump_state_revision()
 	_codex_note_player_variants()
@@ -616,6 +625,7 @@ func _activate_engine_event(ev: Dictionary, extra_meta: Dictionary = {}) -> Arra
 	if ev.is_empty():
 		return []
 	pending_event = ev
+	_event_talisman_toggles = {}
 	pending_meta = {"source": str(ev.get("source", "")), "warnings": Array(ev.get("_warnings", [])), "llm_error": ""}
 	for k in extra_meta.keys():
 		pending_meta[k] = extra_meta[k]
@@ -1184,17 +1194,44 @@ func explore() -> Dictionary:
 	return {"ok": true, "lines": lines}
 
 
+## Pure-peek preview of a travel route to [param dest_id] (place id or name) by [param how]
+## (`"ground"`, `"flight"`, or `"teleport"`) with optional departure talisman toggles
+## `{use_suc_dia: bool, use_an_than: bool}`. When [param talisman_opts] is null, reads current
+## transient travel toggles (default both OFF). Never mutates WorldDB or rng (`ADR-0002`, `ADR-0006`).
+## Read-only. Never changes the world (ADR-0006 decision 1).
+func preview_travel(dest_id: String, how: String = "ground", talisman_opts: Variant = null) -> Dictionary:
+	if db == null or player == null:
+		return {"ok": false, "code": "no_game", "reason": "No game in progress."}
+	var target_id: String = dest_id
+	if not db.has_record("places", target_id):
+		var named: Array = db.find("places", func(p): return str(p.name) == target_id)
+		if named.is_empty():
+			return {"ok": false, "code": "unknown_place", "reason": "No place '%s'." % dest_id}
+		target_id = str(named[0].id)
+	var eff_opts: Dictionary = (
+		(talisman_opts as Dictionary).duplicate(true)
+		if talisman_opts is Dictionary
+		else _travel_talisman_toggles.duplicate(true)
+	)
+	return Travel.preview(gd, db, player, sheet(), target_id, how, eff_opts)
+
+
 ## Travel to a linked place. Takes the link's seasons (faster with travel_speed_pct).
 ## Travels to [param dest_id] (a place id or name), any reachable place, by the quickest way (Travel & Map rules
-## 9-13, Formulas D-E; user decision 2026-11-20). On the continent the trip is a tile path: roads, rivers by boat,
-## sea lanes and the wilderness, or flight when [param how] is "flight" (Foundation Establishment and up); in an old
-## generated world it follows the links. A trip of T seasons spends ceil(T) seasons and the rest of the last season
+## 9-13, Formulas D-E; Talismans #18 Rule 5c & F7; user decision 2026-11-20). On the continent the trip is a tile path:
+## roads, rivers by boat, sea lanes and the wilderness, or flight when [param how] is "flight" (Foundation Establishment
+## and up); in an old generated world it follows the links. Optional [param talisman_opts] (`{use_suc_dia, use_an_than}`,
+## default both false) applies `suc_dia` piecewise FIRST then `an_than` hazard scaling SECOND and rolls departure `p_keep`
+## in fixed order `(1) suc_dia -> (2) an_than`. A trip of T seasons spends ceil(T) seasons and the rest of the last season
 ## cultivates at the destination; each season of the trip may draw one encounter (Formula E).
 ## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
-func travel(dest_id: String, how: String = "ground") -> Dictionary:
+func travel(dest_id: String, how: String = "ground", talisman_opts: Variant = null) -> Dictionary:
 	var g: Dictionary = _guard(true)
 	if not g.ok:
 		return g
+	var blk: Dictionary = pending_blocker()
+	if str(blk.get("kind", "none")) != "none":
+		return {"ok": false, "code": "look_only_lock", "reason": str(blk.get("kind", "event")), "lines": [str(blk.get("reason", "Locked while a blocking decision is waiting."))]}
 	var here: Dictionary = db.get_record("places", player.location_id)
 	if not db.has_record("places", dest_id):
 		var named: Array = db.find("places", func(p): return str(p.name) == dest_id)
@@ -1205,40 +1242,32 @@ func travel(dest_id: String, how: String = "ground") -> Dictionary:
 		return {"ok": false, "lines": ["You are already at %s." % here.name]}
 	if knowledge != null and not knowledge.knows_place(dest_id) and not _map_clue_for(dest_id):
 		return {"ok": false, "lines": ["You have not heard of such a place."]}
-	var f: float = Travel.speed_factor(gd, sheet().total("travel_speed_pct"))
+	var sh: StatSheet = sheet()
+	var eff_opts: Dictionary = (
+		(talisman_opts as Dictionary).duplicate(true)
+		if talisman_opts is Dictionary
+		else _travel_talisman_toggles.duplicate(true)
+	)
+	var plan: Dictionary = Travel.plan(gd, db, player, sh, dest_id, how, eff_opts)
+	if not bool(plan.ok):
+		return {
+			"ok": false,
+			"code": str(plan.get("code", "")),
+			"reason": str(plan.get("reason", "")),
+			"lines": [str(plan.get("reason", "Cannot travel."))],
+		}
+	var dep_tal: Dictionary = Travel.commit_departure_talismans(
+		gd, db, player, sh, rng, bool(plan.get("use_suc_dia", false)), bool(plan.get("use_an_than", false))
+	)
+	_travel_talisman_toggles = {"use_suc_dia": false, "use_an_than": false}
 	var dest: Dictionary = db.get_record("places", dest_id)
-	var t: float = -1.0
-	var hops: String = ""
-	var stretches: Array = []
-	var path_tiles: Array = []
-	var flown: float = 0.0
-	if here.has("tile") and dest.has("tile") and TravelGrid.of(gd).errors.is_empty():
-		var tg: TravelGrid = TravelGrid.of(gd)
-		var fly_speed: float = 0.0
-		if how == "flight":
-			fly_speed = tg.flight_speed(str(gd.realm(player.realm_index).id))
-			if fly_speed <= 0.0:
-				return {"ok": false, "lines": ["You cannot fly yet: flight opens at %s." % gd.realm(1).name]}
-		var trip: Dictionary = tg.trip(Vector2i(int(here.tile[0]), int(here.tile[1])), Vector2i(int(dest.tile[0]), int(dest.tile[1])), how, f, fly_speed)
-		if not trip.is_empty():
-			t = float(trip.seasons)
-			stretches = tg.stretches(trip)
-			path_tiles = trip.tiles
-			var legs: PackedStringArray = []
-			for m in trip.by_mode:
-				legs.append("%s %.2f" % [m, float(trip.by_mode[m])])
-			hops = "%d tiles: %s" % [trip.steps.size(), ", ".join(legs)]
-			if how == "flight":
-				flown = float(trip.steps.size())
-	if t < 0.0:
-		if how == "flight":
-			return {"ok": false, "lines": ["There is no flight path to %s." % dest.name]}
-		var route: Dictionary = Travel.quickest(db, player.location_id, dest_id, f)
-		if route.is_empty():
-			return {"ok": false, "lines": ["%s cannot be reached from %s." % [dest.name, here.name]]}
-		t = float(route.seasons)
-		hops = "%d leg(s)" % int(route.hops)
-		for pid in route.path:
+	var t: float = float(plan.seasons)
+	var hops: String = str(plan.get("hops", ""))
+	var stretches: Array = Array(plan.get("stretches", []))
+	var path_tiles: Array = Array(plan.get("path_tiles", []))
+	var flown: float = float(plan.get("flown", 0.0))
+	if str(plan.get("route_kind", "")) == "links":
+		for pid in Array(plan.get("route_path", [])):
 			if not player.visited.has(pid):
 				player.visited.append(pid)
 	var used_before: float = clampf(season_time_used, 0.0, 1.0)
@@ -1267,7 +1296,8 @@ func travel(dest_id: String, how: String = "ground") -> Dictionary:
 	if not player.visited.has(dest_id):
 		player.visited.append(dest_id)
 	Travel.relocate_owned_beasts(db, player)
-	var lines: Array = ["You travel %.2f season(s) (%s) and arrive at %s; %d season(s) pass." % [t, hops, dest.name, seasons]]
+	var lines: Array = Array(dep_tal.get("lines", [])).duplicate()
+	lines.append("You travel %.2f season(s) (%s) and arrive at %s; %d season(s) pass." % [t, hops, dest.name, seasons])
 	if knowledge != null:
 		knowledge.signposts(db, dest_id)
 	if knowledge != null and not path_tiles.is_empty():
@@ -1283,9 +1313,7 @@ func travel(dest_id: String, how: String = "ground") -> Dictionary:
 	if str(dest.get("slot", "")) != "":
 		_codex_note(Codex.BOOK_SECRETS, str(dest.slot), CodexStore.LEVEL_KNOWN)
 	if flown > 0.0:
-		var v_eff: float = TravelGrid.of(gd).flight_speed(str(gd.realm(player.realm_index).id)) * f
-		var last_tiles: float = minf(flown, v_eff * float(split.last_share))
-		var pool: float = clampf(1.0 - float(gd.file(Travel.RULES_FILE).get("flight_drain_per_season", 0.6)) * last_tiles / v_eff, 0.0, 1.0)
+		var pool: float = float(plan.get("flight_pool_arrive", 1.0))
 		lines.append("You land with %d%% of your linh lực (Formula D flight drain)." % int(round(pool * 100.0)))
 	var left: float = 1.0 - float(split.last_share)
 	if left > 0.0 and not CultivationRules.at_bottleneck(player, gd):
@@ -1313,7 +1341,7 @@ func travel(dest_id: String, how: String = "ground") -> Dictionary:
 			lines.append_array(arr_ev)
 		else:
 			lines.append_array(_maybe_event(0.0, "travel"))
-	return {"ok": true, "lines": lines}
+	return {"ok": true, "lines": lines, "plan": plan, "departure_talismans": dep_tal}
 
 
 ## Formula E & Event Engine AC-EV-08: an encounter on the way draws exclusively from [code]on_travel_stretch[/code]
@@ -1445,11 +1473,28 @@ func teleport_fee(dest_id: String) -> Dictionary:
 
 
 ## Jumps through the teleport array here to the one at [param dest_id] (a place id or name).
+## Refuses `use_suc_dia == true` (`code: "teleport_forbidden"`, Talismans Rule 5c & F7).
 ## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
-func teleport(dest_id: String) -> Dictionary:
+func teleport(dest_id: String, talisman_opts: Variant = null) -> Dictionary:
 	var g: Dictionary = _guard(true)
 	if not g.ok:
 		return g
+	var blk: Dictionary = pending_blocker()
+	if str(blk.get("kind", "none")) != "none":
+		return {"ok": false, "code": "look_only_lock", "reason": str(blk.get("kind", "event")), "lines": [str(blk.get("reason", "Locked while a blocking decision is waiting."))]}
+	var eff_opts: Dictionary = (
+		(talisman_opts as Dictionary).duplicate(true)
+		if talisman_opts is Dictionary
+		else _travel_talisman_toggles.duplicate(true)
+	)
+	var tval: Dictionary = Travel.validate_talisman_opts(gd, db, player, eff_opts, true)
+	if not bool(tval.ok):
+		return {
+			"ok": false,
+			"code": str(tval.get("code", "")),
+			"reason": str(tval.get("reason", "")),
+			"lines": [str(tval.get("reason", "Cannot use that talisman on a Teleport Array."))],
+		}
 	if not db.has_record("places", dest_id):
 		var named: Array = db.find("places", func(p): return str(p.name) == dest_id)
 		dest_id = str(named[0].id) if not named.is_empty() else dest_id
@@ -1458,6 +1503,7 @@ func teleport(dest_id: String) -> Dictionary:
 		return {"ok": false, "lines": ["A jump needs a teleport array here and at the destination (the great cities that hold one: 'arrays')."]}
 	if player.linh_thach < int(fee.fee):
 		return {"ok": false, "lines": ["The array keepers ask %d linh thạch; you have %d." % [int(fee.fee), player.linh_thach]]}
+	_travel_talisman_toggles = {"use_suc_dia": false, "use_an_than": false}
 	# Formula H: f_burn of the fee powers the arrays, the rest goes to the sect that holds the array here
 	var f_burn: float = float(gd.file(WorldEconomy.FILE).get("money", {}).get("f_burn", 0.5)) if db.count(WorldEconomy.TABLE) > 0 else 1.0
 	var burned: int = int(round(int(fee.fee) * f_burn))
@@ -2673,6 +2719,353 @@ func learn_talisman_pattern(item_id: String) -> Dictionary:
 		"seasons_spent": 0,
 		"events": _events.slice(ev_start).duplicate(true),
 		"lines": [str(r.message)],
+	}
+
+
+## Resets all transient utility talisman toggles back to their defaults (Breakthrough `pha_canh`
+## default ON on first pill attempt; Event Card & Travel departure toggles default OFF).
+func _reset_utility_talisman_toggles() -> void:
+	_breakthrough_pha_canh_override = null
+	_event_talisman_toggles = {}
+	_travel_talisman_toggles = {"use_suc_dia": false, "use_an_than": false}
+
+
+## Resolves the effective Event Card utility toggles (`{than_hanh: bool, an_than: bool}`) for
+## choice [param index] on the active pending event. Pure read-only helper.
+func _effective_event_toggles_for(index: int) -> Dictionary:
+	var use_th: bool = bool(_event_talisman_toggles.get("than_hanh", false))
+	var use_at: bool = bool(_event_talisman_toggles.get("an_than", false))
+	var by_ch: Variant = _event_talisman_toggles.get("by_choice", null)
+	if by_ch is Dictionary and (by_ch as Dictionary).has(index):
+		var cd: Dictionary = (by_ch as Dictionary)[index] as Dictionary
+		if cd.has("than_hanh"):
+			use_th = bool(cd["than_hanh"])
+		if cd.has("an_than"):
+			use_at = bool(cd["an_than"])
+	return {"than_hanh": use_th, "an_than": use_at}
+
+
+## Toggles an opt-in/opt-out utility talisman across Breakthrough (`pha_canh`), Event Card
+## (`than_hanh` flee / `an_than` hide), and Travel (`suc_dia` / `an_than`) contexts (0 seasons,
+## 0 RNG draws, 0 WorldDB mutations; Talismans #18 Rules 2, 5c, F7, AC-TL-10, AC-TL-11, AC-TL-14a).
+## Enforces partitioned `Look-only lock`:
+## - `context == "breakthrough"` & `context == "travel"` are REFUSED while `pending_blocker().kind != "none"`.
+## - `context == "event"` is explicitly ALLOWED in-context while `pending_blocker().kind == "event"`.
+## Action. Returns {ok, code, reason, context, template_id, on, lines}; a frontend calls it through run() (ADR-0006).
+func toggle_utility_talisman(params: Dictionary) -> Dictionary:
+	var g: Dictionary = _guard(false)
+	if not bool(g.ok):
+		return {
+			"ok": false,
+			"code": "no_game" if (db == null or player == null) else "life_ended",
+			"reason": "no_game" if (db == null or player == null) else "life_ended",
+			"lines": Array(g.get("lines", [])),
+		}
+	if playthrough_status == KarmicRules.STATUS_SUCCESSION or playthrough_status == KarmicRules.STATUS_ENDED:
+		return {
+			"ok": false,
+			"code": "life_ended",
+			"reason": "life_ended",
+			"lines": ["Succession or ended life is read-only; utility talisman toggles are locked."],
+		}
+	var ctx: String = str(params.get("context", "")).strip_edges().to_lower()
+	var tpl: String = str(params.get("template_id", params.get("talisman_id", ""))).strip_edges()
+	var on: bool = bool(params.get("on", true))
+	var blk: Dictionary = pending_blocker()
+	var blk_kind: String = str(blk.get("kind", "none"))
+
+	match ctx:
+		"breakthrough":
+			if blk_kind != "none":
+				return {
+					"ok": false,
+					"code": "look_only_lock",
+					"reason": blk_kind,
+					"context": ctx,
+					"template_id": tpl,
+					"on": false,
+					"lines": [str(blk.get("reason", "Locked while a blocking decision is waiting."))],
+				}
+			if tpl != "pha_canh":
+				return {
+					"ok": false,
+					"code": "invalid_talisman",
+					"reason": "Only Realm-Breaking Talisman (pha_canh) applies to Breakthrough.",
+					"context": ctx,
+					"template_id": tpl,
+					"on": false,
+					"lines": ["Only Phá Cảnh Phù applies to Breakthrough."],
+				}
+			if on:
+				if player.talisman_used:
+					return {
+						"ok": false,
+						"code": "already_used_this_step",
+						"reason": "A Realm-Breaking Talisman has already been used on this realm step.",
+						"context": ctx,
+						"template_id": tpl,
+						"on": false,
+						"lines": ["A Phá Cảnh Phù has already been used on this realm step."],
+					}
+				if Talismans.owned_talisman_qty(db, player.id, "pha_canh") <= 0:
+					return {
+						"ok": false,
+						"code": "none_held",
+						"reason": "No Realm-Breaking Talisman (pha_canh) held.",
+						"context": ctx,
+						"template_id": tpl,
+						"on": false,
+						"lines": ["No Phá Cảnh Phù held."],
+					}
+			_breakthrough_pha_canh_override = on
+			return {
+				"ok": true,
+				"code": "",
+				"reason": "",
+				"context": ctx,
+				"template_id": tpl,
+				"on": on,
+				"lines": ["Breakthrough Phá Cảnh Phù toggled %s." % ("ON" if on else "OFF")],
+			}
+		"event":
+			if blk_kind == "mercy" or blk_kind == "perk_pick":
+				return {
+					"ok": false,
+					"code": "look_only_lock",
+					"reason": blk_kind,
+					"context": ctx,
+					"template_id": tpl,
+					"on": false,
+					"lines": [str(blk.get("reason", "Locked while a blocking decision is waiting."))],
+				}
+			if not has_pending_event():
+				return {
+					"ok": false,
+					"code": "no_pending_event",
+					"reason": "No active Event Card is waiting.",
+					"context": ctx,
+					"template_id": tpl,
+					"on": false,
+					"lines": ["No active event is waiting."],
+				}
+			if tpl != "than_hanh" and tpl != "an_than":
+				return {
+					"ok": false,
+					"code": "invalid_talisman",
+					"reason": "Event Card toggles accept only than_hanh (flee) or an_than (hide).",
+					"context": ctx,
+					"template_id": tpl,
+					"on": false,
+					"lines": ["Only Thần Hành Phù or Ẩn Thân Phù may be toggled on an Event Card."],
+				}
+			var choices: Array = Array(pending_event.get("choices", []))
+			var choice_idx: int = int(params.get("choice_index", -1))
+			if choice_idx >= choices.size():
+				return {
+					"ok": false,
+					"code": "invalid_choice",
+					"reason": "choice_index %d out of range" % choice_idx,
+					"context": ctx,
+					"template_id": tpl,
+					"on": false,
+					"lines": ["Invalid event choice index."],
+				}
+			if on:
+				if choice_idx >= 0:
+					var ch: Dictionary = choices[choice_idx] as Dictionary
+					var chk: Dictionary = Dictionary(ch.get("check", {"type": "none"}))
+					var lbl: String = str(ch.get("label", ""))
+					var eligible: bool = (
+						EventResolver.is_flee_check(chk, lbl)
+						if tpl == "than_hanh"
+						else EventResolver.is_hide_check(chk, lbl)
+					)
+					if not eligible:
+						return {
+							"ok": false,
+							"code": "check_mismatch",
+							"reason": "%s does not apply to this check." % tpl,
+							"context": ctx,
+							"template_id": tpl,
+							"choice_index": choice_idx,
+							"on": false,
+							"lines": ["%s does not apply to this event check." % tpl],
+						}
+				else:
+					var any_eligible: bool = false
+					for raw_c in choices:
+						if raw_c is Dictionary:
+							var cd: Dictionary = raw_c as Dictionary
+							var chk: Dictionary = Dictionary(cd.get("check", {"type": "none"}))
+							var lbl: String = str(cd.get("label", ""))
+							if (tpl == "than_hanh" and EventResolver.is_flee_check(chk, lbl)) or (tpl == "an_than" and EventResolver.is_hide_check(chk, lbl)):
+								any_eligible = true
+								break
+					if not any_eligible:
+						return {
+							"ok": false,
+							"code": "check_mismatch",
+							"reason": "%s has no matching check on the active Event Card." % tpl,
+							"context": ctx,
+							"template_id": tpl,
+							"choice_index": -1,
+							"on": false,
+							"lines": ["%s does not apply to any choice on this event." % tpl],
+						}
+				if Talismans.owned_talisman_qty(db, player.id, tpl) <= 0:
+					return {
+						"ok": false,
+						"code": "none_held",
+						"reason": "No %s held." % tpl,
+						"context": ctx,
+						"template_id": tpl,
+						"choice_index": choice_idx,
+						"on": false,
+						"lines": ["No %s held." % tpl],
+					}
+			if choice_idx >= 0:
+				if not _event_talisman_toggles.has("by_choice") or not (_event_talisman_toggles["by_choice"] is Dictionary):
+					_event_talisman_toggles["by_choice"] = {}
+				var bc: Dictionary = _event_talisman_toggles["by_choice"] as Dictionary
+				if not bc.has(choice_idx) or not (bc[choice_idx] is Dictionary):
+					bc[choice_idx] = {}
+				(bc[choice_idx] as Dictionary)[tpl] = on
+			else:
+				_event_talisman_toggles[tpl] = on
+			return {
+				"ok": true,
+				"code": "",
+				"reason": "",
+				"context": ctx,
+				"template_id": tpl,
+				"choice_index": choice_idx,
+				"on": on,
+				"lines": ["Event Card %s toggled %s." % [tpl, "ON" if on else "OFF"]],
+			}
+		"travel":
+			if blk_kind != "none":
+				return {
+					"ok": false,
+					"code": "look_only_lock",
+					"reason": blk_kind,
+					"context": ctx,
+					"template_id": tpl,
+					"on": false,
+					"lines": [str(blk.get("reason", "Locked while a blocking decision is waiting."))],
+				}
+			if tpl != "suc_dia" and tpl != "an_than":
+				return {
+					"ok": false,
+					"code": "invalid_talisman",
+					"reason": "Travel departure toggles accept only suc_dia or an_than.",
+					"context": ctx,
+					"template_id": tpl,
+					"on": false,
+					"lines": ["Only Súc Địa Phù or Ẩn Thân Phù may be toggled on departure."],
+				}
+			if int(params.get("count", 1)) > 1:
+				return {
+					"ok": false,
+					"code": "max_one_per_departure",
+					"reason": "At most 1 %s may be armed per departure." % tpl,
+					"context": ctx,
+					"template_id": tpl,
+					"on": false,
+					"lines": ["At most 1 %s may be armed per departure." % tpl],
+				}
+			var is_tp: bool = bool(params.get("is_teleport", false)) or str(params.get("how", params.get("mode", ""))) == "teleport"
+			if tpl == "suc_dia" and on and is_tp:
+				return {
+					"ok": false,
+					"code": "teleport_forbidden",
+					"reason": "Earth-Shrinking Talisman (suc_dia) cannot be used on Teleport Array routes.",
+					"context": ctx,
+					"template_id": tpl,
+					"on": false,
+					"lines": ["Súc Địa Phù cannot be used on Teleport Arrays."],
+				}
+			if on and Talismans.owned_talisman_qty(db, player.id, tpl) <= 0:
+				return {
+					"ok": false,
+					"code": "none_held",
+					"reason": "No %s held." % tpl,
+					"context": ctx,
+					"template_id": tpl,
+					"on": false,
+					"lines": ["No %s held." % tpl],
+				}
+			_travel_talisman_toggles["use_" + tpl] = on
+			return {
+				"ok": true,
+				"code": "",
+				"reason": "",
+				"context": ctx,
+				"template_id": tpl,
+				"on": on,
+				"toggles": _travel_talisman_toggles.duplicate(true),
+				"lines": ["Travel %s toggled %s." % [tpl, "ON" if on else "OFF"]],
+			}
+		_:
+			return {
+				"ok": false,
+				"code": "invalid_context",
+				"reason": "Unknown utility talisman context '%s'." % ctx,
+				"context": ctx,
+				"template_id": tpl,
+				"on": false,
+				"lines": ["Unknown utility talisman context."],
+			}
+
+
+## Pure-peek preview of an active Event Card choice [param index], reflecting armed opt-in
+## `than_hanh` (`+20` `flee_score`) / `an_than` (`+25` `stealth`) toggles with 0 WorldDB mutations
+## and 0 RNG draws (`ADR-0002`, `ADR-0006`).
+## Read-only. Never changes the world (ADR-0006 decision 1).
+func preview_event_choice(index: int, talisman_opts: Variant = null) -> Dictionary:
+	if db == null or player == null or not has_pending_event():
+		return {"ok": false, "code": "no_pending_event", "reason": "No active event is waiting."}
+	var choices: Array = Array(pending_event.get("choices", []))
+	if index < 0 or index >= choices.size():
+		return {"ok": false, "code": "invalid_choice", "reason": "choice index out of range"}
+	var ch: Dictionary = choices[index] as Dictionary
+	var chk: Dictionary = Dictionary(ch.get("check", {"type": "none"}))
+	var lbl: String = str(ch.get("label", ""))
+	var ev_kind: String = EventResolver.evade_check_kind(chk, lbl)
+	var toggles: Dictionary = (
+		(talisman_opts as Dictionary).duplicate(true)
+		if talisman_opts is Dictionary
+		else _effective_event_toggles_for(index)
+	)
+	var use_th: bool = bool(toggles.get("than_hanh", false)) and EventResolver.is_flee_check(chk, lbl) and Talismans.owned_talisman_qty(db, player.id, "than_hanh") > 0
+	var use_at: bool = bool(toggles.get("an_than", false)) and EventResolver.is_hide_check(chk, lbl) and Talismans.owned_talisman_qty(db, player.id, "an_than") > 0
+	var sh: StatSheet = sheet()
+	var flee_bonus: float = 0.0
+	var stealth_bonus: float = 0.0
+	if use_th:
+		flee_bonus = Talismans.event_utility_bonus(gd, "than_hanh")
+		sh.add_mod("Phù lục: Thần Hành Phù", "flee_score", flee_bonus)
+	if use_at:
+		stealth_bonus = Talismans.event_utility_bonus(gd, "an_than")
+		sh.add_mod("Phù lục: Ẩn Thân Phù", "stealth", stealth_bonus)
+	var chance_val: float = 1.0
+	var bd_dict: Dictionary = {}
+	if str(chk.get("type", "none")) == "stat":
+		var is_ev: bool = bool(chk.get("evade", false)) or ev_kind != ""
+		var bd: Breakdown = resolver.stat_check_chance(player, sh, str(chk.stat), float(chk.difficulty), is_ev, ev_kind)
+		chance_val = bd.total
+		bd_dict = bd.to_dict()
+	return {
+		"ok": true,
+		"choice_index": index,
+		"evade_kind": ev_kind,
+		"can_use_than_hanh": EventResolver.is_flee_check(chk, lbl) and Talismans.owned_talisman_qty(db, player.id, "than_hanh") > 0,
+		"can_use_an_than": EventResolver.is_hide_check(chk, lbl) and Talismans.owned_talisman_qty(db, player.id, "an_than") > 0,
+		"use_than_hanh": use_th,
+		"use_an_than": use_at,
+		"flee_bonus": flee_bonus,
+		"stealth_bonus": stealth_bonus,
+		"chance": chance_val,
+		"breakdown": bd_dict,
 	}
 
 
@@ -4765,28 +5158,113 @@ func local_density(sh: StatSheet) -> float:
 	return float(LandQi.stacked_density(gd, player, here.qi, float(here.get("density", 1.0)), sh.total("density_bonus"), sh.total("home_array_density"), sh.total("formation_power_pct")).total)
 
 
-## True if a talisman would go on this attempt: one held, and none used this realm step.
+## True if a Realm-Breaking Talisman (`pha_canh`) may be armed on this realm step: at least 1
+## non-reserved slip held and none used yet this realm step (`not player.talisman_used`).
 ## Read-only. Never changes the world (ADR-0006 decision 1).
 func talisman_available() -> bool:
-	return not _breakthrough_talisman().is_empty() and not player.talisman_used
+	if db == null or player == null:
+		return false
+	return Talismans.owned_talisman_qty(db, player.id, "pha_canh") > 0 and not player.talisman_used
 
 
 func _breakthrough_talisman() -> Dictionary:
+	if db == null or player == null:
+		return {}
 	for it in db.items_of(player.id):
-		if it.kind == "talisman" and str(Talismans.def_of(gd, str(it.template)).get("use", "")) == "breakthrough":
-			return it
+		if str(it.get("kind", "")) == "talisman" and not bool(it.get("is_phu_bao", false)) and not bool(it.get("reserved", false)) and int(it.get("qty", 0)) > 0:
+			if str(Talismans.def_of(gd, str(it.get("template", ""))).get("use", "")) == "breakthrough":
+				return it
 	return {}
 
 
-## Attempts the great breakthrough (Realms rules 7-11). The best matching pill and the
-## talisman burn on a pill attempt. With a pill held but the condition unmet the attempt
-## would be bare: that needs [param confirm_bare]. [param use_talisman] is the preview toggle.
-## [param burn_life] commits capability #23's extra roll if this pill attempt fails.
+## Pure-peek Breakthrough Preview (Talismans #18 Rule 5c, AC-TL-10, AC-TL-14a; ADR-0006).
+## Always allowed read-only even under `Look-only lock` (`pending_blocker().kind != "none"`),
+## returning deep copies with 0 WorldDB mutations and 0 RNG draws.
+## Defaults `use_pha_canh` ON on the realm step's first pill attempt when held and unused.
+## Read-only. Never changes the world (ADR-0006 decision 1).
+func breakthrough_preview() -> Dictionary:
+	if db == null or player == null or gd == null:
+		return {"ok": false, "code": "no_game", "reason": "No game in progress."}
+	var blk: Dictionary = pending_blocker()
+	var look_only: bool = str(blk.get("kind", "none")) != "none"
+	var at_bt: bool = CultivationRules.at_bottleneck(player, gd)
+	var held_qty: int = Talismans.owned_talisman_qty(db, player.id, "pha_canh")
+	var avail: bool = held_qty > 0 and not player.talisman_used
+	if player.realm_index >= gd.realms().size() - 1:
+		return {
+			"ok": true,
+			"at_bottleneck": false,
+			"is_pill": false,
+			"is_bare": false,
+			"condition": {"met": false, "text": ""},
+			"pill": {},
+			"talisman_template_id": "pha_canh",
+			"talisman_held_qty": held_qty,
+			"talisman_used_this_breakthrough": player.talisman_used,
+			"talisman_available": avail,
+			"talisman_default_on": false,
+			"use_pha_canh": false,
+			"talisman_tau": 0.0,
+			"look_only_locked": look_only,
+			"blocker_kind": str(blk.get("kind", "none")),
+			"chance": 0.0,
+			"breakdown": {},
+		}
+	var next: Dictionary = gd.realm(player.realm_index + 1)
+	var sh: StatSheet = sheet()
+	var cond: Dictionary = CultivationRules.breakthrough_condition(player, gd, local_density(sh))
+	var pill: Dictionary = Advisor.best_pill(self, str(next.entry_requirement.item_tag))
+	var is_pill: bool = not pill.is_empty() and bool(cond.met)
+	var rank: int = int(pill.quality) if is_pill else -1
+	var default_on: bool = is_pill and avail
+	var toggle_on: bool = true if _breakthrough_pha_canh_override == null else bool(_breakthrough_pha_canh_override)
+	var use_pc: bool = is_pill and avail and toggle_on
+	var bd: Breakdown = CultivationRules.breakthrough_chance(player, gd, sh, rank, use_pc)
+	var tau_eff: float = CultivationRules.talisman_value(gd) if use_pc else 0.0
+	return {
+		"ok": true,
+		"at_bottleneck": at_bt,
+		"is_pill": is_pill,
+		"is_bare": not is_pill,
+		"condition": cond.duplicate(true),
+		"pill": pill.duplicate(true),
+		"talisman_template_id": "pha_canh",
+		"talisman_held_qty": held_qty,
+		"talisman_used_this_breakthrough": player.talisman_used,
+		"talisman_available": avail,
+		"talisman_default_on": default_on,
+		"use_pha_canh": use_pc,
+		"talisman_tau": tau_eff,
+		"look_only_locked": look_only,
+		"blocker_kind": str(blk.get("kind", "none")),
+		"chance": bd.total,
+		"breakdown": bd.to_dict(),
+	}
+
+
+## Attempts the great breakthrough (Realms rules 7-11; Talismans #18 Rule 5c, AC-TL-10, AC-TL-14a).
+## The best matching pill and (when armed on a pill attempt) Realm-Breaking Talisman (`pha_canh`)
+## apply; `pha_canh` rolls F4 `p_keep` and deducts via universal multi-stack order, setting
+## `player.talisman_used_this_breakthrough = true` even when preserved by `p_keep`.
+## With a pill held but the condition unmet the attempt would be bare: that needs [param confirm_bare].
+## [param use_talisman]: `null` reads the Breakthrough Preview toggle (defaults ON on first pill attempt),
+## or an explicit `bool` overrides it. [param burn_life] commits capability #23's extra roll if this pill
+## attempt fails. Refused under `Look-only lock` (`pending_blocker().kind != "none"`).
 ## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
-func breakthrough(confirm_bare: bool = false, use_talisman: bool = true, burn_life: bool = false, tk_prep: Dictionary = {}) -> Dictionary:
+func breakthrough(confirm_bare: bool = false, use_talisman: Variant = null, burn_life: bool = false, tk_prep: Dictionary = {}) -> Dictionary:
 	var g: Dictionary = _guard(true)
 	if not g.ok:
+		if str(g.get("reason", "")) == "event_waiting":
+			g["code"] = "look_only_lock"
 		return g
+	var blk: Dictionary = pending_blocker()
+	if str(blk.get("kind", "none")) != "none":
+		return {
+			"ok": false,
+			"code": "look_only_lock",
+			"reason": str(blk.get("kind", "event")),
+			"lines": [str(blk.get("reason", "Locked while a blocking decision is waiting."))],
+		}
 	if not CultivationRules.at_bottleneck(player, gd):
 		return {"ok": false, "lines": ["You are not at a bottleneck (%s, %.0f / %.0f tu vi)." % [gd.realm_label(player.realm_index, player.stage), player.tu_vi, CultivationRules.level_requirement(player, gd)]]}
 	var next: Dictionary = gd.realm(player.realm_index + 1)
@@ -4803,7 +5281,12 @@ func breakthrough(confirm_bare: bool = false, use_talisman: bool = true, burn_li
 		var bare: float = CultivationRules.breakthrough_chance(player, gd, sh, -1).total
 		return {"ok": false, "needs_confirm": true, "lines": ["Condition not met: %s. This would be a bare attempt at %.3f%%, burning no pill and using 1 of the %d of %d bare attempts left." % [cond.text, 100.0 * bare, cap - player.bare_attempts, cap]]}
 	var rank: int = int(pill.quality) if is_pill else -1
-	var talisman: bool = is_pill and use_talisman and talisman_available()
+	var want_talisman: bool = (
+		(true if _breakthrough_pha_canh_override == null else bool(_breakthrough_pha_canh_override))
+		if use_talisman == null
+		else bool(use_talisman)
+	)
+	var talisman: bool = is_pill and want_talisman and talisman_available()
 	var chance: Breakdown = CultivationRules.breakthrough_chance(player, gd, sh, rank, talisman)
 	var odds: float = chance.total
 	var lines: Array = Array(chance.lines())
@@ -4817,14 +5300,12 @@ func breakthrough(confirm_bare: bool = false, use_talisman: bool = true, burn_li
 		player.cap_used["22"] = true
 		step_used = true
 		lines.append("  Hồi Quang Phản Chiếu lifts this attempt to %.1f%%." % (odds * 100.0))
+	var tal_res: Dictionary = {}
 	if talisman:
-		var tal: Dictionary = _breakthrough_talisman()
-		if not Talismans.roll_keep(sh, gd, rng):
-			tal["qty"] = int(tal.qty) - 1
-			if int(tal.qty) <= 0:
-				db.remove("items", tal.id)
+		tal_res = Talismans.consume_utility(player, gd, db, sh, rng, "pha_canh")
 		player.talisman_used = true
-		lines.push_front("You burn %s." % tal.name)
+		var kept_note: String = " (preserved)" if bool(tal_res.get("kept", false)) else ""
+		lines.push_front("You burn %s%s." % [str(tal_res.get("name", "Phá Cảnh Phù")), kept_note])
 	if is_pill:
 		pill["qty"] = int(pill.qty) - 1
 		if int(pill.qty) <= 0:
@@ -4874,7 +5355,14 @@ func breakthrough(confirm_bare: bool = false, use_talisman: bool = true, burn_li
 		lines.append_array(bt_lines)
 		if bool(res.success) and not has_pending_event():
 			lines.append_array(_raise_event_hook("on_realm_enter", {"realm_index": player.realm_index}))
-	return {"ok": true, "lines": lines}
+	return {
+		"ok": true,
+		"success": bool(res.success),
+		"talisman_applied": talisman,
+		"talisman_kept": bool(tal_res.get("kept", false)),
+		"talisman_deducted": int(tal_res.get("deducted", 0)),
+		"lines": lines,
+	}
 
 
 ## Read-only. Previews the Heavenly Tribulation step, boss pool with weights, player setup,
@@ -5159,6 +5647,7 @@ func _run_tribulation(tk_step: Dictionary, next_realm: Dictionary, sh: StatSheet
 ## The player-only breakthrough_succeeded event: Mutation Awakening when capability #24 is held
 ## (linh-can.md rule 10). Only a formed variant is recorded.
 func _on_breakthrough_succeeded() -> Array:
+	_breakthrough_pha_canh_override = null
 	breakthrough_succeeded.emit(player.realm_index)
 	_events.append({"kind": "breakthrough", "realm_index": player.realm_index})
 	var unlocked_cols: Array = BeastKeeper.unlock_eligible_heirloom_colonies(player)
@@ -5423,6 +5912,7 @@ func choose(index: int) -> Dictionary:
 		return {"ok": false, "lines": ["Cannot choose that: %s." % check.reason]}
 	var event: Dictionary = pending_event
 	var ev_src_pre: String = str(event.get("source", ""))
+	var ev_toggles: Dictionary = _effective_event_toggles_for(index)
 	var sh: StatSheet = sheet()
 	var beasts_before: int = player.beasts.size()
 	var result: Dictionary
@@ -5432,6 +5922,7 @@ func choose(index: int) -> Dictionary:
 		result = event_engine.resolve_event(player, sh, rng, event, index, year, season, {
 			"map_knowledge": knowledge,
 			"emit_fight_end_hook": emit_fe,
+			"event_talisman_toggles": ev_toggles,
 		})
 		story = narrator.narrate(event, index, result)
 		var log_id: String = str(result.get("event_log_id", ""))
@@ -5444,7 +5935,7 @@ func choose(index: int) -> Dictionary:
 					ev_data["source"] = pending_meta.get("source", "")
 				ev_log["data"] = ev_data
 	else:
-		result = resolver.resolve(player, sh, rng, event, index)
+		result = resolver.resolve(player, sh, rng, event, index, {"event_talisman_toggles": ev_toggles})
 		story = narrator.narrate(event, index, result)
 		var people: Array = [player.id]
 		if str(event.get("npc_id", "")) != "":
@@ -5506,6 +5997,7 @@ func choose(index: int) -> Dictionary:
 	else:
 		pending_event = {}
 		pending_meta = {}
+	_event_talisman_toggles = {}
 	if result.died:
 		var killer_id: String = str(event.get("npc_id", "")) if str(event.choices[index].check.type) == "combat" else ""
 		var ckey: String = "duel" if killer_id != "" else "event"
@@ -5517,7 +6009,12 @@ func choose(index: int) -> Dictionary:
 		if not next_ev.is_empty():
 			lines.append_array(_activate_engine_event(next_ev, {"queued": true}))
 	_sync_and_rate()
-	return {"ok": true, "lines": lines}
+	return {
+		"ok": true,
+		"lines": lines,
+		"talisman_used": Array(result.get("talisman_used", [])),
+		"talisman_unslotted": Array(result.get("talisman_unslotted", [])),
+	}
 
 
 ## Resolves the pending post-duel cultivator Mercy choice (Event Engine Rule 17, AC-EV-30).
@@ -6965,6 +7462,7 @@ func load_dict(d: Variant) -> Dictionary:
 	var out: Array = ["Loaded %s — %s, %s." % [player.name, gd.realm_label(player.realm_index, player.stage), clock_label()]]
 	if migrated:
 		out.append("The Đạo Đồ was redrawn: your open Dao marks came back as %d unspent points. %s" % [player.tree_points, _start_line()])
+	_reset_utility_talisman_toggles()
 	_bump_state_revision()
 	return {"ok": true, "lines": out, "warnings": load_warnings}
 

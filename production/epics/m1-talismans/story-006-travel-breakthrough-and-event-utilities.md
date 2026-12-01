@@ -1,12 +1,12 @@
 # Story 006: Travel Departure Toggles (`suc_dia`/`an_than`), Breakthrough & Event Utility Integration
 
 > **Epic**: Talismans (Phù Lục / Phù Đạo)
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Feature
 > **Type**: Integration
 > **Estimate**: M
 > **Manifest Version**: 2026-11-29
-> **Last Updated**: 2026-11-30
+> **Last Updated**: 2026-12-01
 
 ## Context
 
@@ -32,9 +32,9 @@
 
 *From GDD `design/gdd/talismans.md`, scoped to this story:*
 
-- [ ] **AC-1 (Locked Realm-Breaking Talisman `pha_canh` Breakthrough Contract — `AC-TL-10`, `AC-TL-14a`)**: Drawing `pha_canh` (exempt from combat `tier <= realm_index` gate, fixed Tier 2 `V_struct = 300, min_rarity = 3, ink_base = 188, allow_bonus_yield = false`) produces exact `1` slip even with `calligrapher`. In Breakthrough Preview on a realm step's first pill attempt while holding `pha_canh`, the toggle defaults **`ON`**, and the player may toggle it **`OFF`** (leaving the slip unused and `talisman_used_this_breakthrough` unset). When left `ON` on a pill breakthrough, `CultivationRules.breakthrough_chance()` adds exact **`+5 pp` (`τ = 0.05`)** unscaled by `talisman_power_pct = +100%`, evaluates `p_keep` using universal multi-stack deduction order, sets `talisman_used_this_breakthrough = true` even when preserved by `p_keep` (blocking any second use on that realm step), clears that flag on a successful **great breakthrough**, and never applies or consumes on a **bare** breakthrough. While `GameSession.pending_blocker().kind != "none"`, toggling `pha_canh` or triggering breakthrough is refused (`Look-only lock`), while read-only breakthrough preview remains allowed.
-- [ ] **AC-2 (Dual-Use `than_hanh` & Event Card Utility Toggles Under Partitioned `Look-only lock` — `AC-TL-11`, `AC-TL-14a`)**: Qi Refining (`realm_index = 0, L = 1`) cultivators draw and use `than_hanh` (fixed Tier 1) without realm refusal. `than_hanh` acts both as a slotted Combat escape art (`e_art = 0.55, escape_channel = 1.0 s, cd = 6.0 s, cost_share = 0`) AND as an opt-in (OFF by default) Event Card flee check bonus (`+20` `flee_score`, never applied to hide/stealth checks), drawing from the same shared stack pool: consuming the last `owned_qty = 1` unit on an Event flee check (`talisman_keep_pct = 0`) immediately auto-unslots it from Combat (`Exhausted`). `an_than` (fixed Tier 1) acts as an opt-in Event Card hide/sneak bonus (`+25` `stealth`). Both Event Card toggles (`than_hanh` flee and `an_than` hide) are explicitly **ALLOWED** in-context while a blocking event is pending (`pending_blocker().kind == "event"`).
-- [ ] **AC-3 (Travel Departure Toggles `suc_dia` & `an_than`, Exact Piecewise Cutoffs, Combined Order, & RNG Determinism — `AC-TL-11`, `AC-TL-17`)**: On non-teleport travel departure (both toggles opt-in OFF by default; max `1` `an_than` + `1` `suc_dia` per departure; `suc_dia` refused on Teleport Arrays):
+- [x] **AC-1 (Locked Realm-Breaking Talisman `pha_canh` Breakthrough Contract — `AC-TL-10`, `AC-TL-14a`)**: Drawing `pha_canh` (exempt from combat `tier <= realm_index` gate, fixed Tier 2 `V_struct = 300, min_rarity = 3, ink_base = 188, allow_bonus_yield = false`) produces exact `1` slip even with `calligrapher`. In Breakthrough Preview on a realm step's first pill attempt while holding `pha_canh`, the toggle defaults **`ON`**, and the player may toggle it **`OFF`** (leaving the slip unused and `talisman_used_this_breakthrough` unset). When left `ON` on a pill breakthrough, `CultivationRules.breakthrough_chance()` adds exact **`+5 pp` (`τ = 0.05`)** unscaled by `talisman_power_pct = +100%`, evaluates `p_keep` using universal multi-stack deduction order, sets `talisman_used_this_breakthrough = true` even when preserved by `p_keep` (blocking any second use on that realm step), clears that flag on a successful **great breakthrough**, and never applies or consumes on a **bare** breakthrough. While `GameSession.pending_blocker().kind != "none"`, toggling `pha_canh` or triggering breakthrough is refused (`Look-only lock`), while read-only breakthrough preview remains allowed.
+- [x] **AC-2 (Dual-Use `than_hanh` & Event Card Utility Toggles Under Partitioned `Look-only lock` — `AC-TL-11`, `AC-TL-14a`)**: Qi Refining (`realm_index = 0, L = 1`) cultivators draw and use `than_hanh` (fixed Tier 1) without realm refusal. `than_hanh` acts both as a slotted Combat escape art (`e_art = 0.55, escape_channel = 1.0 s, cd = 6.0 s, cost_share = 0`) AND as an opt-in (OFF by default) Event Card flee check bonus (`+20` `flee_score`, never applied to hide/stealth checks), drawing from the same shared stack pool: consuming the last `owned_qty = 1` unit on an Event flee check (`talisman_keep_pct = 0`) immediately auto-unslots it from Combat (`Exhausted`). `an_than` (fixed Tier 1) acts as an opt-in Event Card hide/sneak bonus (`+25` `stealth`). Both Event Card toggles (`than_hanh` flee and `an_than` hide) are explicitly **ALLOWED** in-context while a blocking event is pending (`pending_blocker().kind == "event"`).
+- [x] **AC-3 (Travel Departure Toggles `suc_dia` & `an_than`, Exact Piecewise Cutoffs, Combined Order, & RNG Determinism — `AC-TL-11`, `AC-TL-17`)**: On non-teleport travel departure (both toggles opt-in OFF by default; max `1` `an_than` + `1` `suc_dia` per departure; `suc_dia` refused on Teleport Arrays):
   - `an_than` multiplies Travel Formula E stretch hazard by `0.50x` for stretches `s <= 3` only (`1.0x` for `s >= 4`): Stretch 2 hazard `0.2982` lowers encounter probability from `25.78%` to `13.85% ± 0.05 pp`, while Stretch 4 runs unmodified.
   - `suc_dia` (fixed Tier 2, Foundation Establishment `realm_index = 1` exempt from combat realm gate) adds `+100` `travel_speed_pct` (`tsp`) for up to `S_max = 2.0` seasons piecewise: (a) `36` grassland road (`c = 1, v = 54`) + `14` jungle (`c = 2, v = 18`) at `tsp = +20` cuts `1.852` seasons to `1.010 ± 0.001` seasons; (b) `10` road + `40` jungle at `tsp = 0` (`4.630` baseline) splits at exact `α = clamp(rem / Δt_boost(k), 0.0, 1.0) = 1/3` on jungle tile 35 (route tile `k = 45`), yielding `2.630 ± 0.001` seasons (`2 + 17/27`, saving exact `2.000` seasons, with flight drain reading boosted speed before cutoff and unboosted after).
   - When BOTH `suc_dia` and `an_than` are toggled ON on the same departure, `suc_dia` computes compressed tile durations and stretches `s = 1..ceil(T_eff)` FIRST (Formula D), `an_than` then applies `0.50x` hazard to stretches `1..3` of that compressed itinerary (Formula E), and departure `p_keep` RNG draws execute deterministically in fixed order `(1) suc_dia -> (2) an_than` (pure-peek travel previews leave `to_dict()` and `rng.state` byte-identical).
@@ -77,6 +77,7 @@
 - `src/gameplay/events/event_resolver.gd`
 - `src/gameplay/character/character.gd`
 - `src/gameplay/session/game_session.gd`
+- `tests/unit/crafting/talismans_test.gd` (updated)
 - `tests/integration/crafting/talisman_utilities_integration_test.gd` (new)
 
 ---
@@ -111,7 +112,16 @@
 **Required evidence**:
 - Integration: `tests/integration/crafting/talisman_utilities_integration_test.gd` — must exist and pass under gdUnit4.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Verified under GdUnit4 (Godot 4.7.1, 2026-12-01) — 0 errors, 0 failures, 0 orphans:
+- `tests/integration/crafting/talisman_utilities_integration_test.gd`: 8/8 PASSED
+- `tests/unit/crafting/talismans_test.gd`: 3/3 PASSED
+- `tests/unit/crafting/talisman_crafting_engine_test.gd`: 8/8 PASSED
+- `tests/unit/events/event_engine_runtime_test.gd`: 11/11 PASSED
+- `tests/unit/session/event_stealth_test.gd`: 3/3 PASSED
+- `tests/unit/world/travel_test.gd`: 8/8 PASSED
+- `tests/unit/world/travel_grid_test.gd`: 7/7 PASSED
+- `tests/unit/cultivation/cultivation_rules_test.gd`: 33/33 PASSED
+- `tests/integration/crafting/talisman_tribulation_and_economy_test.gd`: 6/6 PASSED
 
 ---
 

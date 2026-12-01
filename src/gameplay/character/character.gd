@@ -80,6 +80,12 @@ var bare_attempts: int = 0
 var failed_pills: int = 0
 ## True once this realm step's talisman is used.
 var talisman_used: bool = false
+## Talismans (#18 Rule 5c): canonical alias for [member talisman_used] (per-realm-step Phá Cảnh Phù gate).
+var talisman_used_this_breakthrough: bool:
+	get:
+		return talisman_used
+	set(v):
+		talisman_used = bool(v)
 ## q of each pill attempt made this realm step (Realms Formulas H).
 var attempt_log: Array = []
 ## True once the Deity Transformation breakthrough insight is gained; kept.
@@ -565,7 +571,7 @@ static func from_dict(d: Dictionary) -> Character:
 	c.tu_vi = _as_float(d, "tu_vi", 0.0)
 	c.bare_attempts = _as_int(d, "bare_attempts", 0)
 	c.failed_pills = _as_int(d, "failed_pills", 0)
-	c.talisman_used = _as_bool(d, "talisman_used", false)
+	c.talisman_used = _as_bool(d, "talisman_used", _as_bool(d, "talisman_used_this_breakthrough", false))
 	c.attempt_log = []
 	for x in _as_arr(d, "attempt_log"):
 		if x is int or x is float:

@@ -1,19 +1,25 @@
 class_name Travel
 extends RefCounted
 
-## Travel along the world's links (design/gdd/travel-map.md rules 10-12, Formula D; user decision 2026-11-20: go to
-## any reachable place by the quickest path, part seasons count). A link's "seasons" is Formula D's time at base
-## speed (cost / v_mode, set when the world is built); a character's travel_speed_pct divides it, never below
-## travel_speed_floor. A trip of T seasons spends ceil(T) seasons; the share of the last season not spent travelling
-## is spent cultivating at the destination (Formula D leftover_cultivation, at partial_season_efficiency).
+## Travel along the world's links and continent tile grid (design/gdd/travel-map.md rules 10-12,
+## Formulas D-E; design/gdd/talismans.md #18 Rule 5c & Formula F7; user decision 2026-11-20: go to
+## any reachable place by the quickest path, part seasons count).
+## Supports opt-in departure utility talismans (`use_suc_dia`, `use_an_than`, default OFF):
+## Earth-Shrinking (`suc_dia`, `+100` `travel_speed_pct` up to `S_max = 2.0` seasons piecewise via
+## `alpha = clampf(rem / dt_boost, 0.0, 1.0)`, refused on Teleport Arrays) computes compressed tile
+## durations and stretches FIRST, then Concealment (`an_than`, `0.50x` hazard for stretches `s <= 3`)
+## scales Formula E stretch hazards SECOND, and departure `p_keep` RNG rolls execute in fixed order
+## `(1) suc_dia -> (2) an_than` via universal multi-stack deduction order (`ADR-0002`, `ADR-0006`).
 ##
 ## Usage:
 ## [codeblock]
 ## var r: Dictionary = Travel.quickest(db, here_id, dest_id, Travel.speed_factor(gd, sheet.total("travel_speed_pct")))
-## if not r.is_empty(): print(r.path, " ", r.seasons)
+## var pv: Dictionary = Travel.preview(gd, db, c, sheet, dest_id, "ground", {"use_suc_dia": true, "use_an_than": true})
+## var dep: Dictionary = Travel.depart(gd, db, c, sheet, rng, dest_id, "ground", {"use_suc_dia": true, "use_an_than": true})
 ## [/codeblock]
 
 const RULES_FILE := "travel_rules"
+const TALISMAN_CONFIG_FILE := "crafting_talismans"
 
 
 ## Formula D's speed factor max(f_min, 1 + tsp / 100).
@@ -85,3 +91,562 @@ static func relocate_owned_beasts(db: WorldDB, c: Character) -> Array:
 			db.put("people", rec)
 		moved.append(bid)
 	return moved
+
+
+# --- Talismans (#18 F7): Opt-In Departure Utilities (`suc_dia` & `an_than`) -----------------------
+
+## Validates opt-in travel departure talisman options (`{use_suc_dia: bool, use_an_than: bool}`,
+## default both `false`). Enforces max `1` `suc_dia` + max `1` `an_than` per departure, refuses
+## `use_suc_dia == true` on Teleport Array routes (`code: "teleport_forbidden"`), and verifies
+## ownership when [param db] and [param c] are provided (fixed-tier utilities are exempt from the
+## combat `tier <= realm_index` gate). Pure (0 WorldDB writes, 0 RNG draws).
+static func validate_talisman_opts(
+	gd: GameData,
+	db: WorldDB,
+	c: Character,
+	talisman_opts: Dictionary = {},
+	is_teleport: bool = false
+) -> Dictionary:
+	var sd_count: int = int(talisman_opts.get("suc_dia_count", 0))
+	var at_count: int = int(talisman_opts.get("an_than_count", 0))
+	if talisman_opts.has("talismans") and talisman_opts["talismans"] is Array:
+		for raw_t in talisman_opts["talismans"] as Array:
+			var tid: String = str(raw_t)
+			if tid == "suc_dia":
+				sd_count += 1
+			elif tid == "an_than":
+				at_count += 1
+	var use_sd: bool = bool(talisman_opts.get("use_suc_dia", false)) or sd_count > 0
+	var use_at: bool = bool(talisman_opts.get("use_an_than", false)) or at_count > 0
+	if sd_count > 1 or at_count > 1:
+		return {
+			"ok": false,
+			"code": "max_one_per_departure",
+			"reason": "At most 1 Earth-Shrinking (suc_dia) and 1 Concealment (an_than) talisman may be armed per departure.",
+			"use_suc_dia": false,
+			"use_an_than": false,
+		}
+	if is_teleport and use_sd:
+		return {
+			"ok": false,
+			"code": "teleport_forbidden",
+			"reason": "Earth-Shrinking Talisman (suc_dia) cannot be used on Teleport Array routes.",
+			"use_suc_dia": false,
+			"use_an_than": false,
+		}
+	if db != null and c != null:
+		if use_sd and Talismans.owned_talisman_qty(db, c.id, "suc_dia") <= 0:
+			return {
+				"ok": false,
+				"code": "none_held",
+				"reason": "No Earth-Shrinking Talisman (suc_dia) held.",
+				"use_suc_dia": false,
+				"use_an_than": false,
+			}
+		if use_at and Talismans.owned_talisman_qty(db, c.id, "an_than") <= 0:
+			return {
+				"ok": false,
+				"code": "none_held",
+				"reason": "No Concealment Talisman (an_than) held.",
+				"use_suc_dia": false,
+				"use_an_than": false,
+			}
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"use_suc_dia": use_sd,
+		"use_an_than": use_at,
+	}
+
+
+static func _talisman_travel_knobs(gd: GameData) -> Dictionary:
+	var cfg: Dictionary = gd.file(TALISMAN_CONFIG_FILE) if (gd != null and gd.registry.has_file(TALISMAN_CONFIG_FILE)) else {}
+	var sd_def: Dictionary = Talismans.def_of(gd, "suc_dia")
+	var at_def: Dictionary = Talismans.def_of(gd, "an_than")
+	var sd_us: Dictionary = Dictionary(sd_def.get("utility_spec", {}))
+	var at_us: Dictionary = Dictionary(at_def.get("utility_spec", {}))
+	return {
+		"suc_dia_pct": float(sd_us.get("travel_speed_pct", cfg.get("suc_dia_travel_speed_pct", 100.0))),
+		"suc_dia_max_seasons": float(sd_us.get("travel_max_seasons", cfg.get("suc_dia_max_seasons", 2.0))),
+		"conceal_mult": float(at_us.get("travel_hazard_mult", cfg.get("conceal_hazard_mult", 0.5))),
+		"conceal_max_seasons": int(at_us.get("travel_max_seasons", cfg.get("conceal_max_seasons", 3))),
+	}
+
+
+static func _mode_speed_default(gd: GameData, mode: String, fly_speed: float = 0.0) -> float:
+	var sp: Dictionary = gd.file(RULES_FILE).get("speed", {}) if gd != null else {}
+	match mode:
+		"road":
+			return float(sp.get("road", 54.0))
+		"sea":
+			return float(sp.get("sea", 90.0))
+		"river_down":
+			return float(sp.get("river_down", 80.0))
+		"river", "river_up":
+			return float(sp.get("river_up", 45.0))
+		"flight":
+			return fly_speed if fly_speed > 0.0 else float(Dictionary(sp.get("flight", {})).get("truc_co", 135.0))
+		_:
+			return float(sp.get("wilderness", 18.0))
+
+
+## Applies Concealment Talisman (`an_than`) F7 hazard multiplier (`0.50x` for stretches `s <= 3`,
+## `1.0x` for `s >= 4`) to an array of Formula E stretch dictionaries. Pure (0 mutations, 0 RNG).
+static func apply_an_than_to_stretches(gd: GameData, raw_stretches: Array, use_an_than: bool) -> Dictionary:
+	var knobs: Dictionary = _talisman_travel_knobs(gd)
+	var c_mult: float = float(knobs.conceal_mult)
+	var c_max: int = int(knobs.conceal_max_seasons)
+	var out: Array = []
+	for i in raw_stretches.size():
+		var st: Dictionary = (raw_stretches[i] as Dictionary).duplicate(true)
+		var stretch_num: int = int(st.get("stretch", int(st.get("season", i)) + 1))
+		var base_h: float = float(st.get("hazard_base", st.get("hazard", 0.0)))
+		if base_h <= 0.0 and st.has("chance"):
+			var p0: float = clampf(float(st.chance), 0.0, 0.999999999)
+			base_h = -log(1.0 - p0)
+		var mult_s: float = c_mult if (use_an_than and stretch_num <= c_max) else 1.0
+		var eff_h: float = base_h * mult_s
+		st["season"] = int(st.get("season", i))
+		st["stretch"] = stretch_num
+		st["hazard_base"] = base_h
+		st["hazard"] = eff_h
+		st["conceal_mult"] = mult_s
+		st["baseline_chance"] = 1.0 - exp(-base_h)
+		st["chance"] = 1.0 - exp(-eff_h)
+		out.append(st)
+	return {
+		"stretches": out,
+		"an_than_truncated": use_an_than and out.size() > c_max,
+	}
+
+
+## Evaluates Talismans Formula F7 over an ordered array of route tile steps (`tiles`).
+## Executes the exact piecewise `suc_dia` tile loop (`alpha = clampf(rem / dt_boost, 0.0, 1.0)`)
+## FIRST (Formula D), then computes compressed Formula E stretches and applies `an_than` (`0.50x`
+## on stretches `s <= 3`, `1.0x` on `s >= 4`) SECOND. Tracks boosted vs. unboosted flight drain
+## before and after the `S_max` cutoff. Pure (0 WorldDB writes, 0 RNG draws).
+static func plan_tiles(
+	gd: GameData,
+	tiles: Array,
+	travel_speed_pct: float = 0.0,
+	talisman_opts: Dictionary = {},
+	extra_opts: Dictionary = {}
+) -> Dictionary:
+	var is_tp: bool = bool(extra_opts.get("is_teleport", talisman_opts.get("is_teleport", false)))
+	var val: Dictionary = validate_talisman_opts(gd, null, null, talisman_opts, is_tp)
+	if not bool(val.ok):
+		return val
+	var use_sd: bool = bool(val.use_suc_dia)
+	var use_at: bool = bool(val.use_an_than)
+	var knobs: Dictionary = _talisman_travel_knobs(gd)
+	var sd_pct: float = float(knobs.suc_dia_pct)
+	var s_max: float = float(knobs.suc_dia_max_seasons)
+	var c_mult: float = float(knobs.conceal_mult)
+	var c_max: int = int(knobs.conceal_max_seasons)
+
+	var rcfg: Dictionary = gd.file(RULES_FILE) if gd != null else {}
+	var hz: Array = rcfg.get("hazard_per_season", [0.15, 0.35, 0.7, 1.2])
+	var mf: Dictionary = rcfg.get("mode_factor", {})
+	var f_drain: float = float(rcfg.get("flight_drain_per_season", 0.6))
+	var f_base: float = speed_factor(gd, travel_speed_pct)
+	var f_boost: float = speed_factor(gd, travel_speed_pct + sd_pct)
+	var src_f: float = maxf(0.0001, float(extra_opts.get("source_speed_factor", f_base)))
+	var fly_speed_opt: float = float(extra_opts.get("fly_speed", 0.0))
+
+	# Step 1: Formula D + F7 piecewise suc_dia loop FIRST
+	var segments: Array = []
+	var by_mode: Dictionary = {}
+	var baseline_seasons: float = 0.0
+	var total_seasons: float = 0.0
+	var cum_boost: float = 0.0
+	var capped: bool = false
+	var suc_dia_truncated: bool = false
+	var split_tile_index: int = -1
+	var split_tile_number: int = -1
+	var split_alpha: float = 0.0
+
+	for idx in tiles.size():
+		var t: Dictionary = tiles[idx] as Dictionary
+		var mode: String = str(t.get("mode", "wilderness"))
+		var step_len: float = float(t.get("step", 1.0))
+		var danger: int = int(t.get("danger", 1))
+		var tile_coord: Variant = t.get("tile", Vector2i(idx, 0))
+		var tile_h: float = float(t.hazard) if t.has("hazard") else float(hz[clampi(danger - 1, 0, hz.size() - 1)])
+		var mode_m: float = float(t.mode_factor) if t.has("mode_factor") else float(mf.get(mode, 1.0))
+		var dt_base: float
+		var dt_boost: float
+		var v_base_mode: float
+		if t.has("c") or t.has("v_mode"):
+			var c_t: float = float(t.get("c", 1.0))
+			v_base_mode = maxf(0.0001, float(t.get("v_mode", _mode_speed_default(gd, mode, fly_speed_opt))))
+			dt_base = (step_len * c_t) / (v_base_mode * f_base)
+			dt_boost = (step_len * c_t) / (v_base_mode * f_boost)
+		else:
+			var raw_dt: float = maxf(0.0, float(t.get("dt", 0.0)))
+			dt_base = raw_dt * (src_f / f_base)
+			dt_boost = raw_dt * (src_f / f_boost)
+			v_base_mode = _mode_speed_default(gd, mode, fly_speed_opt)
+		baseline_seasons += dt_base
+
+		if not use_sd:
+			segments.append({
+				"tile": tile_coord, "tile_index": idx, "mode": mode, "dt": dt_base,
+				"step": step_len, "danger": danger, "hazard": tile_h, "mode_factor": mode_m,
+				"boosted": false, "fraction": 1.0, "v_eff": v_base_mode * f_base,
+			})
+			by_mode[mode] = float(by_mode.get(mode, 0.0)) + dt_base
+			total_seasons += dt_base
+		elif not capped:
+			if cum_boost + dt_boost <= s_max + 1e-12:
+				segments.append({
+					"tile": tile_coord, "tile_index": idx, "mode": mode, "dt": dt_boost,
+					"step": step_len, "danger": danger, "hazard": tile_h, "mode_factor": mode_m,
+					"boosted": true, "fraction": 1.0, "v_eff": v_base_mode * f_boost,
+				})
+				by_mode[mode] = float(by_mode.get(mode, 0.0)) + dt_boost
+				cum_boost += dt_boost
+				total_seasons += dt_boost
+			else:
+				capped = true
+				suc_dia_truncated = true
+				var rem: float = maxf(0.0, s_max - cum_boost)
+				var alpha: float = clampf(rem / dt_boost, 0.0, 1.0) if dt_boost > 0.0 else 0.0
+				split_tile_index = idx
+				split_tile_number = idx + 1
+				split_alpha = alpha
+				if alpha > 1e-12:
+					var dt_b: float = rem
+					segments.append({
+						"tile": tile_coord, "tile_index": idx, "mode": mode, "dt": dt_b,
+						"step": step_len * alpha, "danger": danger, "hazard": tile_h, "mode_factor": mode_m,
+						"boosted": true, "fraction": alpha, "v_eff": v_base_mode * f_boost,
+					})
+					by_mode[mode] = float(by_mode.get(mode, 0.0)) + dt_b
+					cum_boost += dt_b
+					total_seasons += dt_b
+				var rem_frac: float = 1.0 - alpha
+				if rem_frac > 1e-12:
+					var dt_u: float = rem_frac * dt_base
+					segments.append({
+						"tile": tile_coord, "tile_index": idx, "mode": mode, "dt": dt_u,
+						"step": step_len * rem_frac, "danger": danger, "hazard": tile_h, "mode_factor": mode_m,
+						"boosted": false, "fraction": rem_frac, "v_eff": v_base_mode * f_base,
+					})
+					by_mode[mode] = float(by_mode.get(mode, 0.0)) + dt_u
+					total_seasons += dt_u
+		else:
+			segments.append({
+				"tile": tile_coord, "tile_index": idx, "mode": mode, "dt": dt_base,
+				"step": step_len, "danger": danger, "hazard": tile_h, "mode_factor": mode_m,
+				"boosted": false, "fraction": 1.0, "v_eff": v_base_mode * f_base,
+			})
+			by_mode[mode] = float(by_mode.get(mode, 0.0)) + dt_base
+			total_seasons += dt_base
+
+	# Step 2: Formula E stretch hazard loop SECOND over compressed segments (an_than s <= 3 -> 0.50x)
+	var stretches: Array = []
+	var acc: float = 0.0
+	var cur := {"season": 0, "sum": 0.0, "weight": {}, "best": {}}
+	for seg in segments:
+		var dt_rem: float = float(seg.dt)
+		while dt_rem > 1e-12:
+			var room: float = float(int(cur.season) + 1) - acc
+			if room <= 1e-9:
+				if not cur.best.is_empty():
+					stretches.append(_close_stretch(cur, use_at, c_mult, c_max))
+				cur = {"season": int(cur.season) + 1, "sum": 0.0, "weight": {}, "best": {}}
+				continue
+			var take: float = minf(dt_rem, room)
+			cur.sum += float(seg.hazard) * float(seg.mode_factor) * take
+			var key: String = "%s|%d" % [str(seg.mode), int(seg.danger)]
+			cur.weight[key] = float(cur.weight.get(key, 0.0)) + take
+			if float(cur.weight[key]) >= float(cur.best.get("w", -1.0)):
+				cur.best = {"w": cur.weight[key], "tile": seg.tile, "mode": str(seg.mode), "danger": int(seg.danger)}
+			acc += take
+			dt_rem -= take
+			if acc >= float(int(cur.season) + 1) - 1e-9 and dt_rem > 1e-12:
+				stretches.append(_close_stretch(cur, use_at, c_mult, c_max))
+				cur = {"season": int(cur.season) + 1, "sum": 0.0, "weight": {}, "best": {}}
+	if not cur.best.is_empty():
+		stretches.append(_close_stretch(cur, use_at, c_mult, c_max))
+
+	var an_than_truncated: bool = use_at and stretches.size() > c_max
+
+	# Step 3: Piecewise flight drain (boosted v_fly_eff before cutoff, unboosted after cutoff)
+	var sp_info: Dictionary = split(total_seasons)
+	var last_start: float = float(maxi(0, int(sp_info.seasons) - 1))
+	var t_cursor: float = 0.0
+	var last_season_flight_drain: float = 0.0
+	var flight_drain_boosted: float = 0.0
+	var flight_drain_unboosted: float = 0.0
+	var has_flight: bool = false
+	for seg in segments:
+		var dt_s: float = float(seg.dt)
+		var t_next: float = t_cursor + dt_s
+		if str(seg.mode) == "flight":
+			has_flight = true
+			var seg_drain: float = f_drain * dt_s
+			if bool(seg.boosted):
+				flight_drain_boosted += seg_drain
+			else:
+				flight_drain_unboosted += seg_drain
+			var overlap: float = maxf(0.0, minf(t_next, total_seasons) - maxf(t_cursor, last_start))
+			last_season_flight_drain += f_drain * overlap
+		t_cursor = t_next
+	var flight_pool_arrive: float = clampf(1.0 - last_season_flight_drain, 0.0, 1.0) if has_flight else 1.0
+
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"seasons": total_seasons,
+		"baseline_seasons": baseline_seasons,
+		"seasons_saved": maxf(0.0, baseline_seasons - total_seasons),
+		"split": sp_info,
+		"steps": segments,
+		"by_mode": by_mode,
+		"stretches": stretches,
+		"use_suc_dia": use_sd,
+		"use_an_than": use_at,
+		"suc_dia_truncated": suc_dia_truncated,
+		"an_than_truncated": an_than_truncated,
+		"split_tile_index": split_tile_index,
+		"split_tile_number": split_tile_number,
+		"split_alpha": split_alpha,
+		"has_flight": has_flight,
+		"flight_drain_boosted": flight_drain_boosted,
+		"flight_drain_unboosted": flight_drain_unboosted,
+		"flight_pool_arrive": flight_pool_arrive,
+		"f_base": f_base,
+		"f_boost": f_boost,
+		"is_teleport": false,
+	}
+
+
+static func _close_stretch(cur: Dictionary, use_at: bool, c_mult: float, c_max: int) -> Dictionary:
+	var s_idx: int = int(cur.season)
+	var stretch_num: int = s_idx + 1
+	var raw_h: float = float(cur.sum)
+	var mult_s: float = c_mult if (use_at and stretch_num <= c_max) else 1.0
+	var eff_h: float = raw_h * mult_s
+	return {
+		"season": s_idx,
+		"stretch": stretch_num,
+		"hazard_base": raw_h,
+		"hazard": eff_h,
+		"conceal_mult": mult_s,
+		"baseline_chance": 1.0 - exp(-raw_h),
+		"chance": 1.0 - exp(-eff_h),
+		"tile": cur.best.tile,
+		"mode": str(cur.best.mode),
+		"danger": int(cur.best.danger),
+	}
+
+
+static func _quickest_legs(db: WorldDB, path: Array) -> Array:
+	var legs: Array = []
+	for i in range(path.size() - 1):
+		var a_id: String = str(path[i])
+		var b_id: String = str(path[i + 1])
+		var p_rec: Dictionary = db.get_record("places", a_id)
+		var best_t: float = 1.0
+		var found: bool = false
+		for l in p_rec.get("links", []):
+			if str(l.to) == b_id:
+				var lt: float = float(l.seasons)
+				if not found or lt < best_t:
+					best_t = lt
+					found = true
+		legs.append({"from": a_id, "to": b_id, "mode": "road", "dt": best_t, "danger": 1, "tile": Vector2i(i, 0)})
+	return legs
+
+
+## Plans a journey from [param c]'s current place to [param dest_id] by [param how]
+## (`"ground"`, `"flight"`, or `"teleport"`) with optional departure talisman toggles
+## `{use_suc_dia: bool, use_an_than: bool}` (default both `false`).
+## Pure (0 WorldDB writes, 0 RNG draws; `ADR-0002`, `ADR-0006`).
+static func plan(
+	gd: GameData,
+	db: WorldDB,
+	c: Character,
+	sheet: StatSheet,
+	dest_id: String,
+	how: String = "ground",
+	talisman_opts: Dictionary = {}
+) -> Dictionary:
+	if gd == null or db == null or c == null:
+		return {"ok": false, "code": "no_context", "reason": "missing travel context"}
+	var here: Dictionary = db.get_record("places", c.location_id)
+	var dest: Dictionary = db.get_record("places", dest_id)
+	if here.is_empty() or dest.is_empty():
+		return {"ok": false, "code": "unknown_place", "reason": "unknown origin or destination"}
+	if dest_id == c.location_id:
+		return {"ok": false, "code": "same_place", "reason": "You are already at %s." % str(here.get("name", dest_id))}
+	var is_tp: bool = (how == "teleport")
+	var val: Dictionary = validate_talisman_opts(gd, db, c, talisman_opts, is_tp)
+	if not bool(val.ok):
+		return val
+
+	if is_tp:
+		if not bool(here.get("array", false)) or not bool(dest.get("array", false)):
+			return {"ok": false, "code": "no_array", "reason": "A jump needs a teleport array here and at the destination."}
+		var tp_cfg: Dictionary = gd.file(RULES_FILE).get("teleport", {})
+		var d_tiles: int = maxi(absi(int(here.tile[0]) - int(dest.tile[0])), absi(int(here.tile[1]) - int(dest.tile[1])))
+		var frac: float = minf(float(tp_cfg.get("fee_base_frac", 0.05)) + float(tp_cfg.get("fee_per_tile_frac", 0.0005)) * float(d_tiles), float(tp_cfg.get("fee_frac_max", 0.3)))
+		var lt_max: float = float(gd.realm_budget(c.realm_index).get("linh_thach_max", 0))
+		var jump_s: float = float(tp_cfg.get("jump_seasons", 0.05))
+		return {
+			"ok": true,
+			"code": "",
+			"reason": "",
+			"dest_id": dest_id,
+			"how": "teleport",
+			"is_teleport": true,
+			"fee": int(round(lt_max * frac * float(tp_cfg.get("owner_mult", 1.0)))),
+			"tiles": d_tiles,
+			"seasons": jump_s,
+			"baseline_seasons": jump_s,
+			"seasons_saved": 0.0,
+			"split": split(jump_s),
+			"steps": [],
+			"by_mode": {},
+			"stretches": [],
+			"path_tiles": [],
+			"route_path": [c.location_id, dest_id],
+			"hops": "teleport array (%d tiles)" % d_tiles,
+			"use_suc_dia": false,
+			"use_an_than": bool(val.use_an_than),
+			"suc_dia_truncated": false,
+			"an_than_truncated": false,
+			"split_tile_index": -1,
+			"split_tile_number": -1,
+			"split_alpha": 0.0,
+			"has_flight": false,
+			"flight_pool_arrive": 1.0,
+		}
+
+	var tsp: float = sheet.total("travel_speed_pct") if sheet != null else 0.0
+	var f_base: float = speed_factor(gd, tsp)
+	if here.has("tile") and dest.has("tile") and TravelGrid.of(gd).errors.is_empty():
+		var tg: TravelGrid = TravelGrid.of(gd)
+		var fly_speed: float = 0.0
+		if how == "flight":
+			fly_speed = tg.flight_speed(str(gd.realm(c.realm_index).id))
+			if fly_speed <= 0.0:
+				return {"ok": false, "code": "cannot_fly", "reason": "You cannot fly yet: flight opens at %s." % str(gd.realm(1).name)}
+		var trip: Dictionary = tg.trip(
+			Vector2i(int(here.tile[0]), int(here.tile[1])),
+			Vector2i(int(dest.tile[0]), int(dest.tile[1])),
+			how, f_base, fly_speed
+		)
+		if not trip.is_empty():
+			var res: Dictionary = plan_tiles(gd, trip.steps, tsp, talisman_opts, {
+				"source_speed_factor": f_base,
+				"fly_speed": fly_speed,
+				"how": how,
+			})
+			if not bool(res.ok):
+				return res
+			var legs_str: PackedStringArray = []
+			for m in res.by_mode:
+				legs_str.append("%s %.2f" % [str(m), float(res.by_mode[m])])
+			res["dest_id"] = dest_id
+			res["how"] = how
+			res["route_kind"] = "grid"
+			res["path_tiles"] = Array(trip.tiles).duplicate()
+			res["route_path"] = [c.location_id, dest_id]
+			res["hops"] = "%d tiles: %s" % [trip.steps.size(), ", ".join(legs_str)]
+			res["flown"] = float(trip.steps.size()) if how == "flight" else 0.0
+			return res
+		if how == "flight":
+			return {"ok": false, "code": "no_route", "reason": "There is no flight path to %s." % str(dest.get("name", dest_id))}
+
+	if how == "flight":
+		return {"ok": false, "code": "no_route", "reason": "There is no flight path to %s." % str(dest.get("name", dest_id))}
+	var route: Dictionary = quickest(db, c.location_id, dest_id, 1.0)
+	if route.is_empty():
+		return {"ok": false, "code": "no_route", "reason": "%s cannot be reached from %s." % [str(dest.get("name", dest_id)), str(here.get("name", c.location_id))]}
+	var leg_tiles: Array = _quickest_legs(db, route.path)
+	var lres: Dictionary = plan_tiles(gd, leg_tiles, tsp, talisman_opts, {"source_speed_factor": 1.0, "how": how})
+	if not bool(lres.ok):
+		return lres
+	lres["dest_id"] = dest_id
+	lres["how"] = how
+	lres["route_kind"] = "links"
+	lres["path_tiles"] = []
+	lres["route_path"] = Array(route.path).duplicate()
+	lres["hops"] = "%d leg(s)" % int(route.hops)
+	lres["flown"] = 0.0
+	lres["stretches"] = []
+	lres["an_than_truncated"] = bool(lres.use_an_than) and int(lres.split.seasons) > int(_talisman_travel_knobs(gd).conceal_max_seasons)
+	return lres
+
+
+## Pure-peek preview of a travel plan with optional `{use_suc_dia: bool, use_an_than: bool}` toggles.
+## Returns a deep copy with 0 WorldDB writes and 0 RNG draws (`ADR-0002`, `ADR-0006`).
+static func preview(
+	gd: GameData,
+	db: WorldDB,
+	c: Character,
+	sheet: StatSheet,
+	dest_id: String,
+	how: String = "ground",
+	talisman_opts: Dictionary = {}
+) -> Dictionary:
+	return plan(gd, db, c, sheet, dest_id, how, talisman_opts).duplicate(true)
+
+
+## Commits departure utility talisman `p_keep` rolls and universal multi-stack deductions in strict
+## fixed order `(1) suc_dia -> (2) an_than` (`ADR-0002`, `AC-TL-11`, `AC-TL-17`).
+static func commit_departure_talismans(
+	gd: GameData,
+	db: WorldDB,
+	c: Character,
+	sheet: StatSheet,
+	rng: RandomNumberGenerator,
+	use_suc_dia: bool,
+	use_an_than: bool
+) -> Dictionary:
+	var order: Array = []
+	var sd_res: Dictionary = {}
+	var at_res: Dictionary = {}
+	var lines: Array = []
+	if use_suc_dia:
+		order.append("suc_dia")
+		sd_res = Talismans.consume_utility(c, gd, db, sheet, rng, "suc_dia")
+		if bool(sd_res.get("used", false)):
+			lines.append("Activated %s%s." % [str(sd_res.name), " (preserved)" if bool(sd_res.kept) else ""])
+	if use_an_than:
+		order.append("an_than")
+		at_res = Talismans.consume_utility(c, gd, db, sheet, rng, "an_than")
+		if bool(at_res.get("used", false)):
+			lines.append("Activated %s%s." % [str(at_res.name), " (preserved)" if bool(at_res.kept) else ""])
+	return {
+		"order": order,
+		"suc_dia": sd_res,
+		"an_than": at_res,
+		"lines": lines,
+	}
+
+
+## Validates, plans, and commits travel departure talisman consumption in fixed order
+## `(1) suc_dia -> (2) an_than`. Refuses cleanly with 0 spend and 0 RNG draws if invalid
+## (e.g., `use_suc_dia == true` on Teleport Array, >1 per template, or unheld).
+static func depart(
+	gd: GameData,
+	db: WorldDB,
+	c: Character,
+	sheet: StatSheet,
+	rng: RandomNumberGenerator,
+	dest_id: String,
+	how: String = "ground",
+	talisman_opts: Dictionary = {}
+) -> Dictionary:
+	var p: Dictionary = plan(gd, db, c, sheet, dest_id, how, talisman_opts)
+	if not bool(p.ok):
+		return p
+	p["departure_talismans"] = commit_departure_talismans(
+		gd, db, c, sheet, rng, bool(p.use_suc_dia), bool(p.use_an_than)
+	)
+	return p

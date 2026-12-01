@@ -1804,55 +1804,105 @@ static func deduct_stacks(
 	return deducted
 
 
-## Applies matching utility/breakthrough talismans to [param sheet] for [param check_type]
-## (`"breakthrough"`, or `"stat"` with [param evade]). With [param consume] == true, deducts 1 unit
-## in universal multi-stack order unless preserved by F4 [method roll_keep].
-## Note: v2 slotted combat talismans (`use: "combat_art"`) are handled by the Combat pouch (Story 004)
-## and are not auto-consumed here.
-static func apply_for_check(
+## Returns the unscaled event check stat key (`"flee_score"` for `than_hanh`, `"stealth"` for `an_than`)
+## read from `crafting_talismans.json` `utility_spec`, or `""` if not an event utility.
+static func event_utility_stat(gd: GameData, template_id: String) -> String:
+	var d: Dictionary = def_of(gd, template_id)
+	if d.is_empty():
+		return ""
+	var us: Variant = d.get("utility_spec", null)
+	if us is Dictionary:
+		return str((us as Dictionary).get("event_stat", ""))
+	return ""
+
+
+## Returns the unscaled event check bonus (`+20` for `than_hanh`, `+25` for `an_than`) read from
+## `crafting_talismans.json` (`utility_spec.event_bonus` / top-level fallback). Never scaled by
+## `talisman_power_pct` (Rule 5c, F7, AC-TL-11).
+static func event_utility_bonus(gd: GameData, template_id: String) -> float:
+	if gd == null or template_id == "":
+		return 0.0
+	var d: Dictionary = def_of(gd, template_id)
+	if not d.is_empty():
+		var us: Variant = d.get("utility_spec", null)
+		if us is Dictionary and (us as Dictionary).has("event_bonus"):
+			return float((us as Dictionary).event_bonus)
+	var cfg: Dictionary = gd.file(CONFIG_FILE)
+	if template_id == "than_hanh":
+		return float(cfg.get("than_hanh_event_bonus", 20.0))
+	if template_id == "an_than":
+		return float(cfg.get("an_than_stealth_bonus", 25.0))
+	return 0.0
+
+
+## Consumes 1 unit of utility/breakthrough talisman [param template_id] owned by [param c]:
+## evaluates F4 `p_keep` via [method roll_keep] (`0` RNG draws when `p_keep <= 0.0`), deducts
+## unkept units via universal multi-stack deduction order ([method deduct_stacks]: `bound: true ->
+## origin_market asc -> item_id asc`), and immediately reconciles Combat Pouch slotting via
+## [method sync_slotted_loadout] so consuming the last unit of dual-use `than_hanh` auto-unslots
+## it into terminal `"Exhausted"` (Rule 5c, AC-TL-07, AC-TL-10, AC-TL-11).
+## Returns `{ok, used, template_id, name, kept, deducted, remaining_qty, auto_unslotted, reason}`.
+static func consume_utility(
 	c: Character,
 	gd: GameData,
 	db: WorldDB,
 	sheet: StatSheet,
-	check_type: String,
-	evade: bool,
-	consume: bool,
-	rng: Variant = null
+	rng: Variant,
+	template_id: String,
+	opts: Dictionary = {}
+) -> Dictionary:
+	if c == null or gd == null or db == null or template_id == "":
+		return {
+			"ok": false, "used": false, "template_id": template_id, "name": template_id,
+			"kept": false, "deducted": 0, "remaining_qty": 0, "auto_unslotted": [],
+			"reason": "missing_context",
+		}
+	var d: Dictionary = def_of(gd, template_id)
+	var tname: String = str(d.get("name", template_id))
+	var tier_filter: int = int(opts.get("tier", -1))
+	var owned: int = owned_talisman_qty(db, c.id, template_id, tier_filter)
+	if owned <= 0:
+		return {
+			"ok": false, "used": false, "template_id": template_id, "name": tname,
+			"kept": false, "deducted": 0, "remaining_qty": 0, "auto_unslotted": [],
+			"reason": "none_held",
+		}
+	var kept: bool = (rng is RandomNumberGenerator) and roll_keep(sheet, gd, rng as RandomNumberGenerator)
+	var deducted: int = 0
+	var unslotted: Array = []
+	if not kept:
+		deducted = deduct_stacks(db, c.id, template_id, tier_filter, 1)
+		var sync_res: Dictionary = sync_slotted_loadout(db, c)
+		unslotted = Array(sync_res.get("events", []))
+	return {
+		"ok": true,
+		"used": true,
+		"template_id": template_id,
+		"name": tname,
+		"kept": kept,
+		"deducted": deducted,
+		"remaining_qty": owned_talisman_qty(db, c.id, template_id, tier_filter),
+		"auto_unslotted": unslotted,
+		"reason": "",
+	}
+
+
+## Retired legacy auto-consumption check hook (Story 004 & Story 006).
+## Combat talismans are slotted in Combat Pouch (`slot_combat_talisman`), breakthrough `pha_canh`
+## is toggled explicitly on Breakthrough Preview (`breakthrough`), and Event Card `than_hanh` /
+## `an_than` are explicit opt-in OFF-by-default toggles (`toggle_utility_talisman`).
+## Always returns `[]` with zero mutations and zero RNG draws.
+static func apply_for_check(
+	_c: Character,
+	_gd: GameData,
+	_db: WorldDB,
+	_sheet: StatSheet,
+	_check_type: String,
+	_evade: bool,
+	_consume: bool,
+	_rng: Variant = null
 ) -> Array:
-	var want: String = check_type if check_type in ["combat", "breakthrough"] else ("evade" if evade else "")
-	if want == "" or db == null or c == null or gd == null or sheet == null:
-		return []
-	var used: Array = []
-	var seen: Dictionary = {}
-	for it in db.items_of(c.id):
-		if str(it.get("kind", "")) != "talisman" or bool(it.get("is_phu_bao", false)) or bool(it.get("reserved", false)):
-			continue
-		var tpl: String = str(it.get("template", ""))
-		if seen.has(tpl):
-			continue
-		var d: Dictionary = def_of(gd, tpl)
-		if d.is_empty() or str(d.get("use", "")) != want:
-			continue
-		var stat_key: String = ""
-		var stat_val: float = 0.0
-		if d.has("stat") and d.has("value"):
-			stat_key = str(d.stat)
-			stat_val = float(d.value)
-		elif d.has("utility_spec"):
-			var us: Dictionary = d.utility_spec
-			if us.has("event_stat") and us.has("event_bonus"):
-				stat_key = str(us.event_stat)
-				stat_val = float(us.event_bonus)
-		if stat_key == "":
-			continue
-		seen[tpl] = true
-		sheet.add_mod("Phù lục: %s" % str(d.get("name", tpl)), stat_key, stat_val)
-		used.append(str(d.get("name", tpl)))
-		if consume:
-			var kept: bool = (rng is RandomNumberGenerator) and roll_keep(sheet, gd, rng as RandomNumberGenerator)
-			if not kept:
-				deduct_stacks(db, c.id, tpl, -1, 1)
-	return used
+	return []
 
 
 # --- F5: Phù Bảo Sealing Whitelist, Atomic Escrow, Cancellation, & Orphan Sanitization ------------

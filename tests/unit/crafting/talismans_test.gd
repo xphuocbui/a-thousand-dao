@@ -59,14 +59,25 @@ func test_slotted_combat_talismans_are_not_auto_consumed_by_legacy_event_hook() 
 	assert_eq(_count(s, "kim_cuong"), 1, "kim_cuong stack preserved for combat pouch")
 
 
-func test_evade_checks_use_than_hanh_and_other_checks_do_not() -> void:
+func test_evade_checks_use_than_hanh_only_when_opted_in_and_other_checks_refuse() -> void:
 	var s := _session()
 	_give(s, s.items.talisman("than_hanh", 2))
+	# Plain non-evade stat check: toggle refused and never consumed.
 	s.pending_event = _event(s, {"type": "stat", "stat": "ngo_tinh", "difficulty": 50.0})
 	s.pending_meta = {"source": "template"}
+	var bad_tog: Dictionary = s.toggle_utility_talisman({"context": "event", "template_id": "than_hanh", "choice_index": 0, "on": true})
+	assert_false(bool(bad_tog.ok), "plain stat check refuses than_hanh toggle")
 	s.choose(0)
 	assert_eq(_count(s, "than_hanh"), 2, "not used on a plain check")
+	# Evade check with opt-in OFF by default: not auto-consumed.
 	s.pending_event = _event(s, {"type": "stat", "stat": "than_hon", "difficulty": 50.0, "evade": true})
 	s.pending_meta = {"source": "template"}
 	s.choose(0)
-	assert_eq(_count(s, "than_hanh"), 1, "used when fleeing")
+	assert_eq(_count(s, "than_hanh"), 2, "OFF by default: never auto-consumed on evade check")
+	# Evade check with explicit opt-in toggle ON (allowed in-context under pending_event): consumed.
+	s.pending_event = _event(s, {"type": "stat", "stat": "than_hon", "difficulty": 50.0, "evade": true})
+	s.pending_meta = {"source": "template"}
+	var ok_tog: Dictionary = s.toggle_utility_talisman({"context": "event", "template_id": "than_hanh", "choice_index": 0, "on": true})
+	assert_true(bool(ok_tog.ok), "evade check allows in-context than_hanh toggle")
+	s.choose(0)
+	assert_eq(_count(s, "than_hanh"), 1, "consumed when explicitly opted in on fleeing")

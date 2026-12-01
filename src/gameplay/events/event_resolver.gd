@@ -64,19 +64,75 @@ func can_choose(c: Character, event: Dictionary, index: int) -> Dictionary:
 	return {"ok": true, "reason": ""}
 
 
+## Classifies a stat check into `"flee"`, `"hide"`, `"evade"` (generic evade), or `""` (non-evade).
+## Explicit `check` flags (`evade_kind`, `check_kind`, `flee`, `hide`, `sneak`, `stealth`) take
+## precedence; legacy `evade: true` templates fall back to folded label keywords (Talismans Rule 5c, F7).
+static func evade_check_kind(check: Dictionary, choice_label: String = "") -> String:
+	if str(check.get("type", "none")) != "stat":
+		return ""
+	var explicit: String = str(check.get("evade_kind", check.get("check_kind", check.get("kind", "")))).strip_edges().to_lower()
+	if explicit in ["flee", "escape", "run"]:
+		return "flee"
+	if explicit in ["hide", "sneak", "stealth", "conceal"]:
+		return "hide"
+	if bool(check.get("flee", false)):
+		return "flee"
+	if bool(check.get("hide", false)) or bool(check.get("sneak", false)) or bool(check.get("stealth", false)):
+		return "hide"
+	if bool(check.get("evade", false)):
+		var folded: String = TextNorm.fold(choice_label).to_lower()
+		for kw in ["an minh", "lan tranh", "lang le", "len ", " len", "hide", "sneak", "stealth", "conceal"]:
+			if folded.contains(kw):
+				return "hide"
+		for kw in ["bo chay", "chay", "thoat", "flee", "escape", "run"]:
+			if folded.contains(kw):
+				return "flee"
+		return "evade"
+	return ""
+
+
+## True when [param check] accepts opt-in Swift-Step Talisman (`than_hanh`, `+20` `flee_score`).
+## Never true for explicit hide/stealth checks or non-evade stat checks (Talismans Rule 5c, AC-TL-11).
+static func is_flee_check(check: Dictionary, choice_label: String = "") -> bool:
+	var k: String = evade_check_kind(check, choice_label)
+	return k == "flee" or k == "evade"
+
+
+## True when [param check] accepts opt-in Concealment Talisman (`an_than`, `+25` `stealth`).
+## Never true for explicit flee checks or non-evade stat checks (Talismans Rule 5c, AC-TL-11).
+static func is_hide_check(check: Dictionary, choice_label: String = "") -> bool:
+	var k: String = evade_check_kind(check, choice_label)
+	return k == "hide" or k == "evade"
+
+
 ## Chance (0..1) of passing a stat check, as a breakdown. [param evade] adds stealth
-## (fleeing or hiding checks).
-func stat_check_chance(c: Character, sheet: StatSheet, stat: String, difficulty: float, evade: bool = false) -> Breakdown:
+## (hiding/evading checks); [param evade_kind] (`"flee"` | `"hide"` | `"evade"` | `""`)
+## scopes `flee_score` strictly to flee/evade checks (never hide checks) and `stealth` to
+## hide/evade checks.
+func stat_check_chance(
+	c: Character,
+	sheet: StatSheet,
+	stat: String,
+	difficulty: float,
+	evade: bool = false,
+	evade_kind: String = ""
+) -> Breakdown:
 	var cfg: Dictionary = _gd.budgets().check
 	var v: float = sheet.effective(stat, c) if sheet != null else float(c.base_stat(stat))
 	var kv: float = sheet.effective("khi_van", c) if sheet != null else float(c.base_stat("khi_van"))
+	var eff_kind: String = evade_kind.strip_edges().to_lower()
+	if eff_kind == "" and evade:
+		eff_kind = "evade"
 	var b := Breakdown.new("Check chance")
 	b.base("Base", float(cfg.base))
 	b.add("%s %d vs difficulty %d" % [stat, int(v), int(difficulty)], (v - difficulty) * float(cfg.per_point))
 	if stat != "khi_van":
 		b.add("Khí vận %d" % int(kv), (kv - float(cfg.khi_van_neutral)) * float(cfg.khi_van_per_point))
-	if evade and sheet != null and sheet.total("stealth") != 0.0:
+	if (evade or eff_kind == "hide" or eff_kind == "evade") and sheet != null and sheet.total("stealth") != 0.0:
 		b.add("Stealth %d (evading)" % int(sheet.total("stealth")), sheet.total("stealth") * float(cfg.get("stealth_per_point", 0.0)))
+	if (eff_kind == "flee" or eff_kind == "evade") and sheet != null and sheet.total("flee_score") != 0.0:
+		var flee_per_pt: float = float(cfg.get("flee_per_point", cfg.get("per_point", 0.01)))
+		b.add("Flee score %d (fleeing)" % int(sheet.total("flee_score")), sheet.total("flee_score") * flee_per_pt)
 	b.clamp_to(float(cfg.min), float(cfg.max))
 	return b
 
@@ -168,12 +224,36 @@ func resolve(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: 
 	var check_line: String = ""
 	var chk: Dictionary = Dictionary(choice.get("check", {"type": "none"}))
 	var chk_type: String = str(chk.get("type", "none"))
-	var used: Array = Talismans.apply_for_check(c, _gd, _db, sheet, chk_type, bool(chk.get("evade", false)), true, rng)
-	if not used.is_empty():
-		lines.append("used %s" % ", ".join(used))
+	var choice_label: String = str(choice.get("label", ""))
+	var ev_kind: String = evade_check_kind(chk, choice_label)
+	var talisman_used: Array = []
+	var talisman_unslotted: Array = []
+	var ev_toggles: Dictionary = Dictionary(opts.get("event_talisman_toggles", opts.get("utility_talisman", {})))
+	if chk_type == "stat" and not ev_toggles.is_empty():
+		if bool(ev_toggles.get("than_hanh", false)) and is_flee_check(chk, choice_label):
+			if Talismans.owned_talisman_qty(_db, c.id, "than_hanh") > 0:
+				var bonus_flee: float = Talismans.event_utility_bonus(_gd, "than_hanh")
+				if sheet != null and bonus_flee != 0.0:
+					sheet.add_mod("Phù lục: Thần Hành Phù", "flee_score", bonus_flee)
+				var cr_th: Dictionary = Talismans.consume_utility(c, _gd, _db, sheet, rng, "than_hanh")
+				if bool(cr_th.get("used", false)):
+					talisman_used.append(cr_th)
+					talisman_unslotted.append_array(Array(cr_th.get("auto_unslotted", [])))
+					lines.append("used %s%s" % [str(cr_th.name), " (preserved)" if bool(cr_th.kept) else ""])
+		if bool(ev_toggles.get("an_than", false)) and is_hide_check(chk, choice_label):
+			if Talismans.owned_talisman_qty(_db, c.id, "an_than") > 0:
+				var bonus_st: float = Talismans.event_utility_bonus(_gd, "an_than")
+				if sheet != null and bonus_st != 0.0:
+					sheet.add_mod("Phù lục: Ẩn Thân Phù", "stealth", bonus_st)
+				var cr_at: Dictionary = Talismans.consume_utility(c, _gd, _db, sheet, rng, "an_than")
+				if bool(cr_at.get("used", false)):
+					talisman_used.append(cr_at)
+					talisman_unslotted.append_array(Array(cr_at.get("auto_unslotted", [])))
+					lines.append("used %s%s" % [str(cr_at.name), " (preserved)" if bool(cr_at.kept) else ""])
 	match chk_type:
 		"stat":
-			var chance: float = stat_check_chance(c, sheet, str(chk.stat), float(chk.difficulty), bool(chk.get("evade", false))).total
+			var is_ev: bool = bool(chk.get("evade", false)) or ev_kind != ""
+			var chance: float = stat_check_chance(c, sheet, str(chk.stat), float(chk.difficulty), is_ev, ev_kind).total
 			var roll: float = rng.randf()
 			success = roll < chance
 			check_line = "%s check: %.0f%% chance, roll %.0f -> %s" % [str(chk.stat), chance * 100.0, roll * 100.0, "SUCCESS" if success else "FAILURE"]
@@ -274,6 +354,8 @@ func resolve(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: 
 		"scheduled_followups": rctx.scheduled_followups,
 		"story_actions": rctx.story_actions,
 		"uncovered_chronicles": rctx.uncovered_chronicles,
+		"talisman_used": talisman_used,
+		"talisman_unslotted": talisman_unslotted,
 	}
 
 

@@ -239,11 +239,16 @@ static func _suppress(b: Breakdown, c: Character, gd: GameData) -> void:
 		b.mul("Heavenly suppression (thiên đạo áp chế)", f)
 
 
-## τ: the breakthrough talisman's bonus as a fraction.
+## τ: the breakthrough talisman's bonus as a fraction (unscaled by talisman_power_pct; Talismans Rule 5c).
 static func talisman_value(gd: GameData) -> float:
-	for t in gd.file("crafting_talismans").talismans:
+	if gd == null or not gd.registry.has_file("crafting_talismans"):
+		return 0.0
+	for t in gd.file("crafting_talismans").get("talismans", []):
 		if str(t.get("use", "")) == "breakthrough":
-			return float(t.value) / 100.0
+			var us: Variant = t.get("utility_spec", null)
+			if us is Dictionary and (us as Dictionary).has("tau"):
+				return float((us as Dictionary).tau)
+			return float(t.get("value", 0.0)) / 100.0
 	return 0.0
 
 
