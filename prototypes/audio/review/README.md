@@ -54,7 +54,7 @@ the ratings in git. Keys: Space play/pause, J/K previous/next, arrows seek 5 s, 
 
 Level, peak, dynamic variation, note density, brightness (spectral centroid) and length are direct measurements. Tempo is a rough
 autocorrelation estimate and often lands on half or double time. The **excitement index** is a hand-made guess (not validated).
-Rate each track's **energy feel** and **stars**; the header shows how well the index and each AI judge agree with you.
+Rate each track's **energy feel** and your **score**: click the stars (left half of a star = half a star) or type a score from 0 to 10 in 0.1 steps; the two stay in sync (5 stars = 10). The header shows how well the index and each AI judge agree with you.
 
 ## AI judge scores
 

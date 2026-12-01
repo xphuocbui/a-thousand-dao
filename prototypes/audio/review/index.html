@@ -80,8 +80,10 @@ input[type=range]{accent-color:var(--accent)}
 .row{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
 .row label{color:var(--dim);font-size:12px;min-width:84px}
 .stars{display:flex;gap:2px}
-.stars span{font-size:24px;cursor:pointer;color:#3a4260;transition:.1s}
-.stars span.on{color:var(--maybe)}
+.stars span{font-size:26px;cursor:pointer;line-height:1;-webkit-background-clip:text;background-clip:text;color:transparent}
+.scoreBox{display:flex;align-items:center;gap:6px;margin-left:10px}
+.scoreBox input{width:74px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:16px;font-weight:700;text-align:center}
+.scoreBox button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:5px 9px;cursor:pointer;color:var(--dim)}
 .energy{flex:1;display:flex;flex-direction:column;min-width:240px}
 .energy .lbls{display:flex;justify-content:space-between;font-size:10px;color:var(--dim)}
 .tags{display:flex;gap:6px;flex-wrap:wrap}
@@ -122,7 +124,7 @@ textarea{width:100%;min-height:64px;background:var(--panel2);border:1px solid va
     <select id="fGroup" style="grid-column:1/3"><option value="">All groups</option></select>
     <select id="sort" style="grid-column:1/3">
       <option value="order">Sort: original order</option><option value="excite">Excitement index (high first)</option>
-      <option value="energy">Your energy feel (calm → intense)</option><option value="stars">Your stars (high first)</option>
+      <option value="energy">Your energy feel (calm → intense)</option><option value="stars">Your score (high first)</option>
       <option value="level">Loudness (loud first)</option><option value="tempo">Tempo (fast first)</option><option value="gover">Gemini overall (high first)</option><option value="gener">Gemini energy (high first)</option><option value="fover">Flow Producer overall</option><option value="title">Title A–Z</option>
     </select>
   </div>
@@ -253,6 +255,34 @@ function spark(a){
   const d = pts.map((v,i)=>`${(i/(pts.length-1)*w).toFixed(1)},${(h-clamp((v-lo)/(hi-lo),0,1)*h).toFixed(1)}`).join(" ");
   return `<svg class="spark" viewBox="0 0 ${w} ${h}"><polyline points="${d}" fill="none" stroke="#7c9cff" stroke-width="1.6"/></svg>`;
 }
+/* Your score is stored as v.score (0-10, steps of 0.1; the stars use steps of 0.5 stars = 1 point). v.stars is kept in sync (score/2) for older data. */
+const fmtS = x => (Math.round(x*10)/10).toString();
+function scoreOf(v){ if(!v) return null; if(typeof v.score==="number") return v.score; return v.stars? v.stars*2 : null; }
+function starsHtml(score){
+  return [1,2,3,4,5].map(i=>{ const f = score==null ? 0 : clamp(score/2-(i-1),0,1)*100;
+    return `<span data-i="${i}" style="background-image:linear-gradient(90deg,#ffc857 ${f}%,#3a4260 ${f}%)">★</span>`; }).join("");
+}
+function saveScore(id, score){
+  if(score==null){ setV(id,{score:null,stars:0}); } else { score=clamp(Math.round(score*10)/10,0,10); setV(id,{score,stars:score/2}); }
+  refreshScore(id);
+}
+function refreshScore(id, keepInput){
+  const sc=scoreOf(state.verdicts[id]); const st=$("#stars"); if(st){ st.innerHTML=starsHtml(sc); bindStars(id); }
+  const inp=$("#score"); if(inp && !keepInput) inp.value = sc==null ? "" : fmtS(sc);
+}
+function bindStars(id){
+  $("#stars").querySelectorAll("span").forEach(s=>s.onclick=e=>{
+    const r=s.getBoundingClientRect(), half=(e.clientX-r.left)<r.width/2, pts=(+s.dataset.i)*2-(half?1:0);
+    const cur=scoreOf(state.verdicts[id]); saveScore(id, cur===pts?null:pts);
+  });
+}
+function bindScore(id){
+  bindStars(id);
+  $("#score").oninput=e=>{ const raw=e.target.value; if(raw===""){ saveScore(id,null); refreshScore(id,true); return; }
+    const x=parseFloat(raw); if(isNaN(x)) return; saveScore(id,x); refreshScore(id,true); };
+  $("#score").onchange=()=>refreshScore(id);
+  $("#clearScore").onclick=()=>saveScore(id,null);
+}
 function filtered(){
   const q=$("#q").value.toLowerCase(), fs=$("#fSource").value, fv=$("#fVerdict").value, fg=$("#fGroup").value, so=$("#sort").value;
   let L = state.tracks.filter(t=>{
@@ -260,7 +290,7 @@ function filtered(){
     const v=vOf(t); if(fv==="none"&&v) return false; if(fv&&fv!=="none"&&v!==fv) return false;
     if(q && !(t.title+" "+t.pool+" "+t.idea+" "+t.group).toLowerCase().includes(q)) return false; return true; });
   const A=t=>state.analysis[t.id], g=(f,d=-1e9)=>t=>f(t)??d;
-  const sorters = { excite:g(t=>excitement(A(t))), energy:g(t=>(state.verdicts[t.id]||{}).energy,0), stars:g(t=>(state.verdicts[t.id]||{}).stars,0),
+  const sorters = { excite:g(t=>excitement(A(t))), energy:g(t=>(state.verdicts[t.id]||{}).energy,0), stars:g(t=>scoreOf(state.verdicts[t.id]),0),
     level:g(t=>A(t)?.rmsDb), tempo:g(t=>A(t)?.tempo),
     gover:g(t=>(state.scores[t.id]||{}).gemini_overall), gener:g(t=>(state.scores[t.id]||{}).gemini_energy), fover:g(t=>(state.scores[t.id]||{}).flow_overall) };
   if(so==="title") L.sort((a,b)=>a.title.localeCompare(b.title));
@@ -277,7 +307,7 @@ function renderList(){
       <img class="thumb" loading="lazy" src="${artUrl(t)}" onerror="this.style.visibility='hidden'"><div class="t">${t.title}</div>${spark(a)}
       <div class="m"><span class="badge b-${t.source}">${t.source}</span>
         ${v.verdict?`<span class="chip v-${v.verdict}">${v.verdict}</span>`:""}
-        ${v.stars?`<span class="stars-s">${"★".repeat(v.stars)}</span>`:""}
+        ${scoreOf(v)!=null?`<span class="stars-s" title="Your score">★ ${fmtS(scoreOf(v))}</span>`:""}
         ${ex!=null?`<span>⚡${ex}</span>`:""}${(state.scores[t.id]||{}).gemini_overall!=null?`<span title="Gemini overall / energy">🤖${state.scores[t.id].gemini_overall}·E${state.scores[t.id].gemini_energy}</span>`:""}${a?`<span>${Math.round(a.tempo)} bpm</span>`:""}</div></div>`;
   }
   $("#list").innerHTML = html || `<div class="note" style="padding:20px">No tracks match.</div>`;
@@ -309,7 +339,7 @@ function aiPanel(id){
 function renderMain(keepScroll){
   const t=state.tracks.find(x=>x.id===state.sel); if(!t){ return; }
   const v=state.verdicts[t.id]||{}, a=state.analysis[t.id], ex=excitement(a), sc=state.scores[t.id]||{};
-  const st = n=>[1,2,3,4,5].map(i=>`<span data-s="${i}" class="${(v.stars||0)>=i?"on":""}">★</span>`).join("");
+  const st = ()=>starsHtml(scoreOf(v));
   const aiHtml = aiPanel(t.id);
   const prog=$("#main").scrollTop;
   $("#main").innerHTML = `
@@ -329,7 +359,7 @@ function renderMain(keepScroll){
       <button class="vb keep ${v.verdict==="keep"?"on":""}" data-v="keep">KEEP<small>press 1</small></button>
       <button class="vb maybe ${v.verdict==="maybe"?"on":""}" data-v="maybe">MAYBE<small>press 2</small></button>
       <button class="vb drop ${v.verdict==="drop"?"on":""}" data-v="drop">DROP<small>press 3</small></button></div>
-     <div class="row"><label>Overall</label><div class="stars" id="stars">${st()}</div></div>
+     <div class="row"><label>Your score</label><div class="stars" id="stars">${st()}</div><div class="scoreBox"><input id="score" type="number" min="0" max="10" step="0.1" placeholder="–" value="${scoreOf(v)??""}"><span class="note">/ 10</span><button id="clearScore" title="Clear score">✕</button></div></div>
      <div class="row"><label>Energy feel</label><div class="energy"><input type="range" id="energy" min="-2" max="2" step="1" value="${v.energy??0}">
         <div class="lbls"><span>way too calm</span><span>a bit calm</span><span>just right</span><span>a bit much</span><span>way too intense</span></div></div></div>
      <div class="row"><label>Feels like</label><div class="tags" id="tags">${TAGS.map(([n,c])=>`<span class="tag ${c} ${(v.tags||[]).includes(n)?"on":""}" data-t="${n}">${n}</span>`).join("")}</div></div>
@@ -364,7 +394,7 @@ function bind(t){
   $("#vol").oninput=e=>au.volume=+e.target.value; $("#auto").onchange=e=>state.auto=e.target.checked;
   $("#wave").onclick=e=>{ const r=e.target.getBoundingClientRect(); if(state.playing!==t.id) play(t.id); if(au.duration) au.currentTime=(e.clientX-r.left)/r.width*au.duration; };
   document.querySelectorAll(".vb").forEach(b=>b.onclick=()=>{ const cur=V(t.id).verdict; setV(t.id,{verdict:cur===b.dataset.v?"":b.dataset.v}); renderMain(true); });
-  $("#stars").querySelectorAll("span").forEach(s=>s.onclick=()=>{ const n=+s.dataset.s; setV(t.id,{stars:V(t.id).stars===n?0:n}); renderMain(true); });
+  bindScore(t.id);
   $("#energy").oninput=e=>setV(t.id,{energy:+e.target.value});
   $("#tags").querySelectorAll(".tag").forEach(el=>el.onclick=()=>toggleIn(t.id,"tags",el.dataset.t));
   $("#fit").querySelectorAll(".tag").forEach(el=>el.onclick=()=>toggleIn(t.id,"fit",el.dataset.t));
@@ -416,11 +446,11 @@ function updateCalib(){
   const parts=[
     ["energy: index", pr(r=>r.ex, r=>r.v.energy)],
     ["energy: Gemini", pr(r=>r.sc.gemini_energy, r=>r.v.energy)],
-    ["stars: Gemini", pr(r=>r.sc.gemini_overall, r=>r.v.stars||null)],
-    ["stars: Flow", pr(r=>r.sc.flow_overall, r=>r.v.stars||null)]
+    ["score: Gemini", pr(r=>r.sc.gemini_overall, r=>scoreOf(r.v))],
+    ["score: Flow", pr(r=>r.sc.flow_overall, r=>scoreOf(r.v))]
   ].filter(([,p])=>p.length>0);
   const el=$("#calib"), need=Math.max(0,5-Math.max(0,...parts.map(([,p])=>p.length)));
-  if(!parts.some(([,p])=>p.length>=5)){ el.innerHTML=`Agreement with your ratings: rate <b>energy feel</b> / <b>stars</b> on ${need} more track(s) to see how well each judge matches your ear`; return; }
+  if(!parts.some(([,p])=>p.length>=5)){ el.innerHTML=`Agreement with your ratings: rate <b>energy feel</b> / <b>score</b> on ${need} more track(s) to see how well each judge matches your ear`; return; }
   el.innerHTML="Agreement with you (r): "+parts.map(([n,p])=>{ const r=pearson(p); return r==null?`${n} <b>–</b>`:`${n} <b>${r.toFixed(2)}</b> (n=${p.length})`; }).join(" · ");
 }
 /* ---------------------------------------------------------------- playback */
