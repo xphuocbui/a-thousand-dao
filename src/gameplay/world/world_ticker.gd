@@ -336,9 +336,15 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			var p_stage: float = minf(stage_chance * tp_mult, 1.0)
 			var em_v: float = econ_mult if (has_econ_soa and not is_beast) else ((1.0 + float(p.get("prov", 0.0))) * (1.0 + float(p.get("stone_boost", 0.0))))
 			if rng.randf() < p_stage * em_v * (1.0 + tie_pct * 0.01):
+				var prev_lv_s: int = int(p.get("level", Ladder.stage_first_level(_gd, realm_index, stage)))
+				if not p.has("level_peak"):
+					p["level_peak"] = prev_lv_s
 				p["stage"] = stage + 1
 				p["level"] = Ladder.stage_first_level(_gd, realm_index, stage + 1)
-				_builds.refresh_power(p.id)
+				if is_beast:
+					_builds.refresh_power(p.id)
+				else:
+					_builds.on_stage_up(str(p.id), seed_str, abs_season, ratings == null or not ratings.enabled())
 		elif realm_index < realm_count - 1:
 			var max_r_allowed: int = mini(realm_count - 1, int(beast_owner_rec.get("realm_index", 0)) + 1) if is_beast else (realm_count - 1)
 			if realm_index < max_r_allowed:
@@ -350,12 +356,18 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 					fate = {"realm": realm_index, "ok": rng.randf() < ProgressionEdges.npc_step_chance(p, _gd, _db).total}
 					p["bt_fate"] = fate
 				if bool(fate.ok) and rng.randf() < fated_bt_p:
+					var prev_lv_bt: int = int(p.get("level", Ladder.stage_first_level(_gd, realm_index, stage)))
+					if not p.has("level_peak"):
+						p["level_peak"] = prev_lv_bt
 					realm_index += 1
 					p["realm_index"] = realm_index
 					_db.mark_hook_dirty(str(p.id))
 					p["stage"] = 0
 					p["level"] = Ladder.stage_first_level(_gd, realm_index, 0)
-					_builds.refresh_power(p.id)
+					if is_beast:
+						_builds.refresh_power(p.id)
+					else:
+						_builds.on_breakthrough(str(p.id), seed_str, abs_season, ratings == null or not ratings.enabled())
 					news.append(_log(year, season, "tick_breakthrough", texts, {"a": p.id, "realm": realm_names[realm_index]}))
 		if is_beast:
 			s6_npc_beasts.append(p)
@@ -522,13 +534,12 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 				duel = CombatPower.duel(float(a.get("power", 1.0)), float(b.get("power", 1.0)), float(a.thien_phu.get("khi_van", 50)), float(b.thien_phu.get("khi_van", 50)), _gd, rng)
 			var winner: Dictionary = a if duel.win else b
 			var loser: Dictionary = b if duel.win else a
-			if float(winner.get("power", 0.0)) < float(loser.get("power", 0.0)):   # NPC Traits: defeated_by_lesser
+			if duel_is_underdog(winner, loser):   # NPC Traits: defeated_by_lesser (npc-builds.md Rule 11a / F7)
 				_grant(loser, "humbled", year, season)
 			var place: String = str(a.location_id) if str(a.location_id) != "" else str(RngUtils.pick(rng, _db.all("places")).id)
 			news.append(_log(year, season, "tick_duel", texts, {"a": a.id, "b": b.id, "winner": winner.id, "place": place}))
 			# NPC Relationships decision 2 (user, 2026-11-21): a duel can kill, naming the winner, so world feuds form
-			var kp: float = minf(float(cfg.get("duel_kill_p", 0.0)) * float(winner.get("power", 1.0)) / maxf(float(loser.get("power", 1.0)), 1.0),
-				float(cfg.get("duel_kill_p_max", 0.25)))
+			var kp: float = duel_kill_chance(winner, loser, cfg)
 			if kp > 0.0 and not bool(loser.get("is_player", false)) and rng.randf() < kp:
 				soa_has_deaths = true
 				news.append_array(npc_death(loser, year, season, "Tử trận", "duel", str(winner.id), "tick_duel_kill", {"a": winner.id, "b": loser.id, "place": place}, null, inh_idx))
@@ -687,6 +698,34 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 	_tick_player_id = ""
 	_tick_met_set = {}
 	return news
+
+
+## Returns true if [param winner] is weaker than [param loser] (`defeated_by_lesser` -> `"humbled"` trait;
+## npc-builds.md Rule 11a, Formula F7, AC-NB-12). Uses [member ratings] exclusively when enabled; falls back
+## verbatim to legacy `power` when ratings are off.
+func duel_is_underdog(winner: Dictionary, loser: Dictionary) -> bool:
+	if ratings != null and ratings.enabled():
+		return ratings.rating_of(str(winner.id)) < ratings.rating_of(str(loser.id))
+	return float(winner.get("power", 0.0)) < float(loser.get("power", 0.0))
+
+
+## Computes the world-duel kill probability for [param winner] defeating [param loser]
+## (npc-builds.md Rule 11a, Formula F7, AC-NB-12). When [member ratings] is enabled, computes
+## `ratio_eff = pow(10.0, clampf((R_win - R_lose) / elo_kill_scale, -2.0, 2.0))`,
+## `kp = min(duel_kill_p * ratio_eff, duel_kill_p_max)` (safe for negative/zero ratings);
+## when ratings are off, falls back verbatim to `min(duel_kill_p * winner.power / max(loser.power, 1.0), duel_kill_p_max)`.
+func duel_kill_chance(winner: Dictionary, loser: Dictionary, cfg: Dictionary = {}) -> float:
+	var tick_cfg: Dictionary = cfg if not cfg.is_empty() else _gd.world_gen().tick
+	var base_p: float = float(tick_cfg.get("duel_kill_p", 0.0))
+	var max_p: float = float(tick_cfg.get("duel_kill_p_max", 0.25))
+	if base_p <= 0.0:
+		return 0.0
+	if ratings != null and ratings.enabled():
+		var scale: float = maxf(float(tick_cfg.get("elo_kill_scale", 800.0)), 1e-6)
+		var delta_r: float = ratings.rating_of(str(winner.id)) - ratings.rating_of(str(loser.id))
+		var ratio_eff: float = pow(10.0, clampf(delta_r / scale, -2.0, 2.0))
+		return minf(base_p * ratio_eff, max_p)
+	return minf(base_p * float(winner.get("power", 1.0)) / maxf(float(loser.get("power", 1.0)), 1.0), max_p)
 
 
 ## The cultivation_speed_pct an NPC record's tie rows give (TieTick.hook_pass writes them; 0 for most people).

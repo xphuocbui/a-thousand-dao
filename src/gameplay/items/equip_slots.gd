@@ -41,6 +41,27 @@ static func base_slot_size(gd: GameData, slot: String) -> int:
 	return int(gd.artifacts_file().equip.base_slots.get(slot, 0))
 
 
+## Total base slot capacity summed across all configured base slots (data-driven, 5 by default:
+## 1 weapon, 1 armour, 2 rings, 1 necklace; Item Database rule 11, npc-builds.md Formula F1).
+static func base_capacity(gd: GameData) -> int:
+	var total: int = 0
+	for slot in base_slot_names(gd):
+		total += base_slot_size(gd, str(slot))
+	return total
+
+
+## Total uncapped Rule 11 runtime equip capacity for [param c] (player and NPC alike;
+## `base_capacity(gd) + extra_limit`, never capped by `world_generation.json:npc_builds.artifacts_max`;
+## closes `#13` OQ `#26`, npc-builds.md Rule 4d & Formula F1). Under `single_artifact`, base slots
+## count normally and at most 1 extra slot counts.
+static func runtime_capacity(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet) -> int:
+	var a: Dictionary = assign(c, gd, db, sheet)
+	var extra_cap: int = int(a.limit)
+	if sheet != null and sheet.has_flag("single_artifact"):
+		extra_cap = mini(extra_cap, 1)
+	return base_capacity(gd) + extra_cap
+
+
 ## Whether a piece may sit in [param slot]: an extra slot takes any piece, a base slot only a fitting role.
 static func fits(gd: GameData, art: Dictionary, slot: String) -> bool:
 	if slot == EXTRA:
@@ -156,14 +177,19 @@ static func assign(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet) ->
 
 
 ## The slot a new piece would take: [param wanted] if it fits and is free, else (when [param wanted] is empty) the
-## first fitting free base slot, then an extra slot. Returns "" when nothing fits.
-static func slot_for(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, art: Dictionary, wanted: String = "") -> String:
+## first fitting free base slot, then an extra slot. When [param respect_single_artifact] is true, caps extra slots
+## at 1 whenever [param sheet] carries the `single_artifact` keystone (used by NPC runtime equipping; npc-builds.md
+## Rule 4d). Returns "" when nothing fits.
+static func slot_for(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, art: Dictionary, wanted: String = "", respect_single_artifact: bool = false) -> String:
 	var a: Dictionary = assign(c, gd, db, sheet)
 	var used: Dictionary = {}
 	for item_id in a.base:
 		var s: String = a.slot_of[item_id]
 		used[s] = int(used.get(s, 0)) + 1
-	var extra_free: bool = a.extra.size() + a.unslotted.size() < int(a.limit)
+	var extra_cap: int = int(a.limit)
+	if respect_single_artifact and sheet != null and sheet.has_flag("single_artifact"):
+		extra_cap = mini(extra_cap, 1)
+	var extra_free: bool = a.extra.size() + a.unslotted.size() < extra_cap
 	if wanted != "":
 		if wanted == EXTRA:
 			return EXTRA if extra_free else ""
