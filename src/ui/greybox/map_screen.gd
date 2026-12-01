@@ -905,15 +905,21 @@ func _codex_path() -> String:
 	return "user://codex.json"
 
 
-## Path for the profile-level AchievementStore: --achievements-file wins; test runs stay in-memory ("");
-## real play uses user://achievements.json (ADR-0011 §5).
-func _achievements_path() -> String:
-	var custom: String = _arg_value("--achievements-file", "")
-	if custom != "":
-		return custom
-	if _is_test_run():
+## Resolves the profile-level AchievementStore path for CLI user [param args]:
+## `--achievements-file <path>` (or `=<path>`) always wins; missing path after `--achievements-file`
+## isolates cleanly to in-memory `""` without touching `user://achievements.json`; test runs stay
+## in-memory `""`; real play uses `user://achievements.json` (ADR-0011 §5, AC-AC-05).
+static func resolve_achievements_path(args: PackedStringArray) -> String:
+	var res: Dictionary = AchievementStore.resolve_path_from_args(args)
+	if not bool(res.get("ok", false)):
+		printerr("%s; isolating to in-memory achievements store" % str(res.get("error", "--achievements-file: missing file path")))
 		return ""
-	return "user://achievements.json"
+	return str(res.get("path", ""))
+
+
+## Path for the profile-level AchievementStore for this launch's [member _args].
+func _achievements_path() -> String:
+	return resolve_achievements_path(_args)
 
 
 func _new_game(seed_v: int) -> Dictionary:

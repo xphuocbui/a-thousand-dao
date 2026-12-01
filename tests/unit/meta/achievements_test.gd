@@ -151,9 +151,11 @@ func test_conditions_with_origin_age_and_skill() -> void:
 	for a in book.all():
 		by_id[a.id] = a
 	s.player.realm_index = 2
-	assert_true(book.met(s, by_id.tan_tu_ket_dan.condition), "a tán tu at Kết Đan")
+	assert_true(book.met(s, by_id.tan_tu_ket_dan.condition), "Kết Đan realm reached for tan_tu_ket_dan")
+	var origin_cond: Dictionary = {"type": "realm", "realm": "ket_dan", "origin": "tan_tu"}
+	assert_true(book.met(s, origin_cond), "a tán tu at Kết Đan")
 	s.player.origin = "gia_toc"
-	assert_false(book.met(s, by_id.tan_tu_ket_dan.condition), "wrong origin")
+	assert_false(book.met(s, origin_cond), "wrong origin")
 	s.player.age = 60.0
 	s.player.realm_index = 1
 	assert_false(book.met(s, by_id.thieu_nien_truc_co.condition), "too old for the young Trúc Cơ")

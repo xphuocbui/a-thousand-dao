@@ -5,9 +5,9 @@
 > **GDD**: `design/gdd/achievements.md` (`#32`, Approved 2026-11-29)
 > **UX Spec**: `design/ux/codex-achievements-book.md` *(to be authored & approved via `/ux-design` + `/ux-review` in M2)*
 > **Architecture Module**: Profile Persistence & Meta UI (`src/gameplay/meta/achievement_store.gd`, `achievements.gd`, `src/gameplay/session/game_session.gd`, `game_query.gd`, `src/ui/windows/codex_window.gd`, `src/ui/hud/`)
-> **Control Manifest**: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-11-29`)
+> **Control Manifest**: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-12-01`)
 > **Status**: Ready
-> **Stories**: Not yet created — run `/create-stories m2-achievements`
+> **Stories**: 5 stories (0 Done, 5 Ready, 0 Blocked)
 
 ## Overview
 
@@ -48,6 +48,16 @@ Delivers **Phases B1–B3** of *Achievements (`#32`)*, closing all `9` surfaced 
 ## Owned Scenario Warnings
 
 None directly owned in `W1–W10` *(honors M0 `W7` via durable `player_milestones` immune to S11 pruning)*.
+
+## Stories
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | [40-Badge Achievement Catalogue, Crash-Safe `AchievementStore` & Test-Run Isolation](story-001-achievement-catalogue-and-store-hardening.md) | Config/Data | Ready | ADR-0012, ADR-0011 |
+| 002 | [Eligibility Gates, Pure Condition Evaluators, Heir Anti-Exploit & Cross-Life Root Mastery](story-002-eligibility-gates-evaluators-and-heir-anti-exploit.md) | Logic | Ready | ADR-0002, ADR-0011, ADR-0012 |
+| 003 | [`GameSession` Wiring, Durable Milestones, Cross-System Hooks & Debug Terminal Parity](story-003-session-wiring-milestones-and-terminal-parity.md) | Integration | Ready | ADR-0006, ADR-0011, ADR-0014, ADR-0002 |
+| 004 | [`GameQuery.achievements_view()` Facade & Synthetic 11th `Codex` Book Injection](story-004-game-query-achievements-and-synthetic-codex-book.md) | Logic | Ready | ADR-0006, ADR-0011, ADR-0002 |
+| 005 | [`CodexWindow` Synthetic 11th Tab, HUD Unlock Toast Stack & Startup Quarantine Banner UI](story-005-codex-achievements-tab-hud-toasts-and-quarantine-banner.md) | UI | Ready | ADR-0005, ADR-0006, ADR-0010, ADR-0011 |
 
 ## Definition of Done
 

@@ -83,16 +83,13 @@ static func run(args: PackedStringArray) -> int:
 		ai_llm += 1
 	var app := TerminalApp.new(gd, llm, io)
 	app.force_cheated = has_overrides
-	# Achievements persist for real play; scripted runs (--commands) keep them in memory so
+	# Achievements persist for real play; automated/scripted runs keep them in memory so
 	# tests never write into the player's record. --achievements-file overrides either way.
-	var ach_path: String = "" if args.has("--commands") else "user://achievements.json"
-	var af: int = args.find("--achievements-file")
-	if af != -1:
-		if af + 1 >= args.size():
-			printerr("--achievements-file: missing file path")
-			return 1
-		ach_path = args[af + 1]
-	app.achievements = Achievements.new(gd, AchievementStore.new(ach_path))
+	var ach_res: Dictionary = resolve_achievements_path(args)
+	if not bool(ach_res.get("ok", false)):
+		printerr(str(ach_res.get("error", "--achievements-file: missing file path")))
+		return 1
+	app.achievements = Achievements.new(gd, AchievementStore.new(str(ach_res.get("path", ""))))
 	# Codex persists for real play; scripted runs (--commands) keep it in memory unless --codex-file is passed.
 	var codex_path: String = "" if args.has("--commands") else "user://codex.json"
 	var cf: int = args.find("--codex-file")
@@ -123,6 +120,14 @@ static func run(args: PackedStringArray) -> int:
 	if app.session != null:
 		app.session.shutdown()   # a season batch may still run on its background thread
 	return 0
+
+
+## Resolves the achievements store path from CLI [param args] using the unified precedence
+## shared with [MapScreen]: `--achievements-file <path>` (or `=<path>`) always wins; test-run
+## flags (`--commands`, `--demo`, `--shot-and-quit`, `--windowed-run`) isolate to `""`; normal
+## launches resolve to `"user://achievements.json"`. Returns `{ok, path, error}`.
+static func resolve_achievements_path(args: PackedStringArray) -> Dictionary:
+	return AchievementStore.resolve_path_from_args(args)
 
 
 ## Applies one "--set file.key.path=value" override to [param gd]'s loaded data, in memory only (the files are never

@@ -22,13 +22,15 @@ const _AtomicFileStore := preload("res://src/core/save/atomic_file_store.gd")
 const _DataRegistry := preload("res://src/core/data/data_registry.gd")
 
 const SCHEMA_VERSION: int = 1
+## Default profile-wide persistence path for normal player launches.
+const DEFAULT_PATH: String = "user://achievements.json"
 
 ## Path of the JSON file, or "" for memory only.
 var path: String = ""
 ## Achievement id -> {life, year, age}.
 var earned: Dictionary = {}
 ## Profile-wide achievement metadata (e.g., `hoa_than_root_tiers`: sorted unique Array[int] in 1..5).
-var meta: Dictionary = {"hoa_than_root_tiers": []}
+var meta: Dictionary = _default_meta()
 ## One-time player-facing notice set when a corrupt file is quarantined or path is a directory.
 var load_notice: String = ""
 ## Path of the backup file created when a corrupt achievements file was quarantined ("" when none).
@@ -41,6 +43,59 @@ func _init(file_path: String = "", file_ops: RefCounted = null) -> void:
 	path = file_path
 	_file_ops = file_ops
 	load_file()
+
+
+## Returns true when [param args] contains any automated/test-run flag that isolates profile
+## stores to in-memory `""` (`--demo`, `--shot-and-quit`, `--windowed-run`, `--commands`).
+static func is_test_run_args(args: PackedStringArray) -> bool:
+	for a in args:
+		if a == "--demo" or a == "--windowed-run" or a == "--commands" or a == "--shot-and-quit":
+			return true
+		if a.begins_with("--shot-and-quit=") or a.begins_with("--commands="):
+			return true
+	return false
+
+
+## Resolves the achievements store path from CLI user [param args] with unified precedence
+## across [MapScreen] and [TerminalMain] (achievements.md Rule 9, AC-AC-05, ADR-0011 §5):
+## 1. Explicit `--achievements-file <path>` (or `--achievements-file=<path>`) always wins, even
+##    alongside test-run flags; missing or empty path fails cleanly (`ok = false`, `path = ""`)
+##    without touching `user://achievements.json`.
+## 2. Any test-run flag (`--demo`, `--shot-and-quit`, `--windowed-run`, `--commands`) resolves to
+##    in-memory `""`.
+## 3. Normal launches resolve to [constant DEFAULT_PATH] (`"user://achievements.json"`).
+static func resolve_path_from_args(args: PackedStringArray) -> Dictionary:
+	var has_flag: bool = false
+	var custom: String = ""
+	var i: int = 0
+	while i < args.size():
+		var a: String = args[i]
+		if a.begins_with("--achievements-file="):
+			has_flag = true
+			var val: String = a.substr("--achievements-file=".length()).strip_edges()
+			if val == "":
+				return {"ok": false, "path": "", "error": "--achievements-file: missing file path"}
+			custom = val
+		elif a == "--achievements-file":
+			has_flag = true
+			if i + 1 >= args.size():
+				return {"ok": false, "path": "", "error": "--achievements-file: missing file path"}
+			var next_val: String = args[i + 1].strip_edges()
+			if next_val == "" or next_val.begins_with("--"):
+				return {"ok": false, "path": "", "error": "--achievements-file: missing file path"}
+			custom = next_val
+			i += 1
+		i += 1
+	if has_flag:
+		return {"ok": true, "path": custom, "error": ""}
+	if is_test_run_args(args):
+		return {"ok": true, "path": "", "error": ""}
+	return {"ok": true, "path": DEFAULT_PATH, "error": ""}
+
+
+static func _default_meta() -> Dictionary:
+	var empty_tiers: Array[int] = []
+	return {"hoa_than_root_tiers": empty_tiers}
 
 
 ## True if the achievement was earned in any life.
@@ -66,7 +121,7 @@ func take_notice() -> String:
 ## corrupt or structurally invalid regular files to `<path>.corrupt.<ts>.bak` with a notice.
 func load_file() -> void:
 	earned = {}
-	meta = {"hoa_than_root_tiers": []}
+	meta = _default_meta()
 	load_notice = ""
 	backup_path = ""
 	if path == "":
@@ -144,7 +199,7 @@ static func _is_valid_payload(d: Dictionary) -> bool:
 
 func _quarantine_corrupt(reason: String, src_abs: String = "") -> void:
 	earned = {}
-	meta = {"hoa_than_root_tiers": []}
+	meta = _default_meta()
 	backup_path = _AtomicFileStore.quarantine_corrupt(path, src_abs, _file_ops)
 	if backup_path != "":
 		load_notice = "Achievements file %s; started with an empty Achievements record and saved a backup at %s." % [reason, backup_path]
