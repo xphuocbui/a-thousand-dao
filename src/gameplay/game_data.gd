@@ -221,6 +221,8 @@ func thien_phu_defs() -> Array:
 	return _arr(attributes(), "thien_phu")
 
 
+## @deprecated Presentation helper relocated to [code]LocaleFormat.grade_name()[/code] (ADR-0010 / ADR-0012 #1 OQ #4).
+## Kept as a thin backward-compatible wrapper for #36 Debug Terminal and legacy headless tests.
 ## Grade band name for a 1-100 value ("Hạ" .. "Thiên"); "" when empty or NaN.
 func grade_name(value: float) -> String:
 	if is_nan(value):
@@ -249,6 +251,8 @@ func treasure(treasure_id: String) -> Dictionary:
 	return {}
 
 
+## @deprecated Presentation helper relocated to [code]LocaleFormat.stat_name()[/code] (ADR-0010 / ADR-0012 #1 OQ #4).
+## Kept as a thin backward-compatible wrapper for #36 Debug Terminal and legacy headless tests.
 ## Readable name of a modifier stat key ("cultivation_speed_pct" -> "tu luyện speed").
 func stat_name(stat: String) -> String:
 	for def in thien_phu_defs():
@@ -260,8 +264,9 @@ func stat_name(stat: String) -> String:
 	return str(lname) if lname != null else stat
 
 
-## A modifier as player-facing text: "+0.8% tu luyện speed", "+20 years thọ nguyên",
-## "+5 Khí vận", or the bare name for on/off flags.
+## @deprecated Presentation helper relocated to [code]LocaleFormat.format_mod()[/code] (ADR-0010 / ADR-0012 #1 OQ #4).
+## Kept as a thin backward-compatible wrapper for #36 Debug Terminal and legacy headless tests;
+## Game UI must route strictly through [code]loc.fmt.format_mod()[/code] (retiring hardcoded "%s years %s").
 func format_mod(stat: String, value: float) -> String:
 	var label: Dictionary = _dict(_dict(file("character_stat_labels"), "labels"), stat)
 	var nm: String = stat_name(stat)
@@ -310,6 +315,8 @@ func element(element_id: String) -> Dictionary:
 	return _dict(_dict(elements_file(), "elements"), element_id)
 
 
+## @deprecated Presentation helper relocated to [code]LocaleFormat.element_name()[/code] (ADR-0010 / ADR-0012 #1 OQ #4).
+## Kept as a thin backward-compatible wrapper for #36 Debug Terminal and legacy headless tests.
 ## Data (Vietnamese) name of an element or variant id; used as stat sheet sources.
 func element_name(element_id: String) -> String:
 	var e: Dictionary = element(element_id)
@@ -321,7 +328,9 @@ func element_name(element_id: String) -> String:
 	return str(vn) if vn != null else element_id
 
 
-## Player-facing label of an element or variant id, such as "Fire [Hỏa]".
+## @deprecated Presentation helper relocated to [code]LocaleFormat.element_display()[/code] (ADR-0010 / ADR-0012 #1 OQ #4).
+## Kept as a thin backward-compatible wrapper for #36 Debug Terminal and legacy headless tests;
+## Game UI must route strictly through [code]loc.fmt.element_display()[/code] (retiring "[Hỏa]" brackets).
 func element_label(element_id: String) -> String:
 	var e: Dictionary = element(element_id)
 	if e.is_empty():
