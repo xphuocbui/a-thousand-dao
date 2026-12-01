@@ -723,6 +723,7 @@ static func _shallow_clone_for_swap(src: Character, new_eq: Array, new_slots: Di
 	c.known_diagrams = src.known_diagrams
 	c.slotted_talismans = src.slotted_talismans
 	c.slotted_phu_bao = src.slotted_phu_bao
+	c.talisman_pouch = src.talisman_pouch
 	c.sealing_exhaustion_seasons = src.sealing_exhaustion_seasons
 	c.sect_id = src.sect_id
 	c.location_id = src.location_id
@@ -914,6 +915,18 @@ static func has_slotted_shield_ward(c: Character, gd: GameData, db: WorldDB, fig
 				var aspec: Dictionary = tdef.get("art_spec", {}) as Dictionary if tdef.get("art_spec") is Dictionary else {}
 				if float(aspec.get("s_tal", 0.0)) > 0.0:
 					return true
+		if not c.is_player and db != null and not c.talisman_pouch.is_empty():
+			for raw_p in c.talisman_pouch:
+				var pid_item: String = str((raw_p as Dictionary).get("item_id", (raw_p as Dictionary).get("id", ""))) if raw_p is Dictionary else str(raw_p)
+				if pid_item == "":
+					continue
+				var pit: Dictionary = db.get_record("items", pid_item)
+				if pit.is_empty() or str(pit.get("owner_id", "")) != c.id or int(pit.get("qty", 0)) <= 0 or bool(pit.get("reserved", false)) or bool(pit.get("is_phu_bao", false)):
+					continue
+				var ptdef: Dictionary = Talismans.def_of(gd, str(pit.get("template", "")))
+				var paspec: Dictionary = ptdef.get("art_spec", {}) as Dictionary if ptdef.get("art_spec") is Dictionary else {}
+				if float(paspec.get("s_tal", 0.0)) > 0.0:
+					return true
 		if db != null and gd != null and gd.registry.has_file(LIBRARY_FILE):
 			var lib: Dictionary = gd.file(LIBRARY_FILE)
 			var lib_items: Dictionary = lib.get("items", {})
@@ -953,6 +966,53 @@ static func _compile_talismans_and_prep(c: Character, gd: GameData, db: WorldDB,
 	var prep_info: Dictionary = Talismans.validate_fight_prep(db, c, gd, fight_prep, has_sh)
 	var off_prep: Dictionary = prep_info.get("offense", {}) if bool(prep_info.get("ok", false)) else {}
 	var def_prep: Dictionary = prep_info.get("defense", {}) if bool(prep_info.get("ok", false)) else {}
+	# Phase B4 (npc-builds.md Rule 9b, AC-NB-22): resolve NPC real-fight talisman_pouch items strictly outside ranking.
+	var npc_pouch_slotted: Array = []
+	if not c.is_player and db != null and not c.talisman_pouch.is_empty():
+		var seen_tpls: Dictionary = {}
+		for raw_s0 in c.slotted_talismans:
+			if raw_s0 is Dictionary:
+				seen_tpls[str((raw_s0 as Dictionary).get("template", ""))] = true
+		for raw_p in c.talisman_pouch:
+			var pid_item: String = str((raw_p as Dictionary).get("item_id", (raw_p as Dictionary).get("id", ""))) if raw_p is Dictionary else str(raw_p)
+			if pid_item == "":
+				continue
+			var pit: Dictionary = db.get_record("items", pid_item)
+			if pit.is_empty() or str(pit.get("owner_id", "")) != c.id or str(pit.get("kind", "")) != "talisman":
+				continue
+			if bool(pit.get("is_phu_bao", false)) or bool(pit.get("reserved", false)) or int(pit.get("qty", 0)) <= 0:
+				continue
+			var ptpl: String = str(pit.get("template", ""))
+			var ptier: int = int(pit.get("tier", 0))
+			var ptdef: Dictionary = Talismans.def_of(gd, ptpl)
+			if ptdef.is_empty() or ptpl == "pha_canh" or bool(ptdef.get("requires_pattern", false)):
+				continue
+			var pcat: String = str(ptdef.get("category", ""))
+			if pcat == "breakthrough":
+				continue
+			if ptier < 0 or ptier > c.realm_index:
+				continue
+			if pcat == "fight_prep":
+				if sit != "blind":
+					var puse: String = str(ptdef.get("use", ""))
+					var pfp: Dictionary = ptdef.get("fight_payload", {}) as Dictionary if ptdef.get("fight_payload") is Dictionary else {}
+					if puse == "prep_offense" and off_prep.is_empty():
+						off_prep = {"template": ptpl, "tier": ptier, "def": ptdef, "payload": pfp}
+					elif puse == "prep_defense" and def_prep.is_empty():
+						if str(pfp.get("scope_gate", "")) != "has_slotted_shield_ward" or has_sh:
+							def_prep = {"template": ptpl, "tier": ptier, "def": ptdef, "payload": pfp}
+			elif pcat == "slotted_combat" or bool(ptdef.get("dual_use_combat", false)):
+				if seen_tpls.has(ptpl):
+					continue
+				seen_tpls[ptpl] = true
+				var paspec: Dictionary = ptdef.get("art_spec", {}) as Dictionary if ptdef.get("art_spec") is Dictionary else {}
+				npc_pouch_slotted.append({
+					"template": ptpl,
+					"tier": ptier,
+					"guard_spec": Talismans.parse_default_guard(str(paspec.get("default_guard", ""))),
+					"free_slot": false,
+					"_from_npc_pouch": true,
+				})
 	var prep_pts_arr: Array = Array(cfg.get("prep_base_pts", [12, 16, 20, 25, 30]))
 	var huyen_tier: int = -1
 	if not def_prep.is_empty():
@@ -1004,9 +1064,9 @@ static func _compile_talismans_and_prep(c: Character, gd: GameData, db: WorldDB,
 			"on": "always",
 			"do": do_list,
 		})
-	# Slotted normal combat talismans (ordinary first, then free_slots[talisman])
+	# Slotted normal combat talismans (ordinary first, then free_slots[talisman], then NPC pouch slips)
 	var has_slotted_attack: bool = false
-	if not c.slotted_talismans.is_empty():
+	if not c.slotted_talismans.is_empty() or not npc_pouch_slotted.is_empty():
 		var arts_arr: Array = Array(d.get("arts", [])).duplicate()
 		var ord_count: int = 0
 		for existing in arts_arr:
@@ -1032,11 +1092,14 @@ static func _compile_talismans_and_prep(c: Character, gd: GameData, db: WorldDB,
 		for raw_s in c.slotted_talismans:
 			if raw_s is Dictionary and bool((raw_s as Dictionary).get("free_slot", false)):
 				ordered_slotted.append(raw_s)
+		ordered_slotted.append_array(npc_pouch_slotted)
 		for raw_st in ordered_slotted:
 			var st: Dictionary = raw_st as Dictionary
 			var tpl: String = str(st.get("template", ""))
 			var tier: int = int(st.get("tier", 0))
 			var is_free: bool = bool(st.get("free_slot", false))
+			if bool(st.get("_from_npc_pouch", false)) and ord_count >= slots:
+				is_free = true
 			if not is_free and ord_count >= slots:
 				continue
 			var tdef: Dictionary = Talismans.def_of(gd, tpl)

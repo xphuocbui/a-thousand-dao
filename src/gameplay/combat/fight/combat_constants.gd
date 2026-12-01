@@ -153,6 +153,8 @@ var u: PackedFloat64Array
 var supp: PackedFloat64Array
 ## Block points to health, per realm.
 var block_unit: PackedFloat64Array
+## Base lifespan (years) per realm, loaded from cultivation_realms.json (ADR-0013, AC-EF-39).
+var realm_lifespan: PackedFloat64Array = []
 
 var pulse_ms: int
 var time_limit_ms: int
@@ -223,6 +225,12 @@ static func from_game_data(gd: GameData) -> CombatConstants:
 	_cache_mutex.unlock()
 	var built: CombatConstants = from_dict(d)
 	if built.errors.is_empty():
+		if gd.registry != null and gd.registry.has_file("cultivation_realms"):
+			var rl := PackedFloat64Array()
+			for r_rec in gd.realms():
+				if r_rec is Dictionary:
+					rl.append(float((r_rec as Dictionary).get("lifespan", 0.0)))
+			built.realm_lifespan = rl
 		_cache_mutex.lock()
 		if _cache.size() >= _MAX_CACHE_ENTRIES:
 			var dead_ids: Array = []

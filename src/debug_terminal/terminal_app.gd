@@ -622,14 +622,48 @@ func _game_command(cmd: String, args: Array, raw: String) -> void:
 			io.out("Unknown command '%s'. 'help' lists commands." % cmd)
 
 
+## Structured line kind/tag -> ANSI colour code map (localization.md Rule 9 / L10N-B10).
+## Replaces brittle Vietnamese/English prose substring matching so localized or edited copy
+## never breaks terminal ANSI styling.
+const LINE_KIND_ANSI := {
+	"rumor": "2",
+	"news": "2",
+	"success": "1;32",
+	"breakthrough_success": "1;32",
+	"discovery": "1;32",
+	"failure": "31",
+	"breakthrough_fail": "31",
+	"qi_deviation": "31",
+	"backlash": "31",
+	"wounded": "31",
+	"error": "31",
+	"bottleneck": "1;33",
+	"warning": "1;33",
+}
+
+
 func _r(result: Dictionary) -> void:
-	var lines: Array = result.get("lines", [])
+	var line_meta: Array = Array(result.get("line_meta", []))
+	var lines: Array = Array(result.get("lines", []))
+	var line_kinds: Array = Array(result.get("line_kinds", []))
+	var entries: Array = line_meta if not line_meta.is_empty() else lines
 	# The event card (shown after the HUD) replaces the session's one-line event notice.
-	var triggered: bool = lines.any(func(l): return str(l).begins_with("*** EVENT"))
-	for l in lines:
-		if triggered and (str(l).begins_with("*** EVENT") or str(l) == ""):
+	var triggered: bool = entries.any(func(entry):
+		var txt: String = str((entry as Dictionary).get("text", "")) if entry is Dictionary else str(entry)
+		var kind: String = str((entry as Dictionary).get("kind", (entry as Dictionary).get("tag", ""))) if entry is Dictionary else ""
+		return kind == "event_banner" or txt.begins_with("*** EVENT")
+	)
+	for i in entries.size():
+		var entry: Variant = entries[i]
+		var txt: String = str((entry as Dictionary).get("text", "")) if entry is Dictionary else str(entry)
+		var kind: String = ""
+		if entry is Dictionary:
+			kind = str((entry as Dictionary).get("kind", (entry as Dictionary).get("tag", "")))
+		elif i < line_kinds.size():
+			kind = str(line_kinds[i])
+		if triggered and (kind == "event_banner" or txt.begins_with("*** EVENT") or txt == ""):
 			continue
-		io.out(_style(str(l)))
+		io.out(_style(entry, kind))
 	_show_new_achievements(Array(result.get("newly_earned_achievements", [])))
 	if session != null and session.has_pending_event() and triggered:
 		_event_started = true
@@ -642,17 +676,23 @@ func _show_new_achievements(earned: Array) -> void:
 			io.out(io.paint("  ★ Thành tựu: %s — %s" % [str(a.get("name", "")), str(a.get("desc", ""))], "1;35"))
 
 
-## Colours the session's plain result lines by their conventional markers.
-func _style(l: String) -> String:
-	if l.begins_with("  [tin đồn]"):
-		return io.paint(l, "2")
-	if l.contains("THÀNH CÔNG") or l.contains("!!!"):
-		return io.paint(l, "1;32")
-	if l.begins_with("Breakthrough failed") or l.contains("Tẩu hỏa") or l.contains("wounded"):
-		return io.paint(l, "31")
-	if l.contains("Bình cảnh!"):
-		return io.paint(l, "1;33")
-	return l
+## Colours a session result line strictly from structured line kind/tag metadata
+## ([code]{kind, text}[/code] or [code]{tag, text}[/code], or explicit [param kind_override])
+## without inspecting Vietnamese or English prose substrings (localization.md Rule 9 / L10N-B10).
+func _style(entry: Variant, kind_override: String = "") -> String:
+	var text: String = ""
+	var kind: String = kind_override
+	if entry is Dictionary:
+		var d: Dictionary = entry as Dictionary
+		text = str(d.get("text", ""))
+		if kind == "":
+			kind = str(d.get("kind", d.get("tag", "")))
+	else:
+		text = str(entry)
+	var ansi: String = str(LINE_KIND_ANSI.get(kind.strip_edges().to_lower(), ""))
+	if ansi != "":
+		return io.paint(text, ansi)
+	return text
 
 
 # --- Turn display ------------------------------------------------------------------------

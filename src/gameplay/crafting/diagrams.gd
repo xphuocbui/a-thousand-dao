@@ -36,6 +36,20 @@ static func level_eff(gd: GameData, level: int, skill: int, keystone: bool = fal
 ## grade, and the formation manuals' drop knobs (user 2026-11-24).
 const TEACH_FILE := "sects_teaching"
 const RANKS := ["ngoai_mon", "noi_mon", "truong_lao", "tong_chu"]
+const _RANK_ALIASES := {
+	"chap_su": "noi_mon",
+	"chan_truyen": "noi_mon",
+	"thai_thuong": "truong_lao",
+	"retired_head": "truong_lao",
+	"war_marshal": "truong_lao",
+	"former_officer": "truong_lao",
+	"founder": "tong_chu",
+	"last_head": "tong_chu",
+}
+## Thread-safe O(1) lookup cache for `crafting_diagrams.json:diagrams` by `GameData` instance id (m2-nb-005).
+static var _record_mutex: Mutex = Mutex.new()
+static var _record_cache: Dictionary = {}   # gid -> {"cfg": Dictionary, "by_id": Dictionary}
+const _MAX_RECORD_CACHE: int = 64
 
 
 static func teaching(gd: GameData) -> Dictionary:
@@ -55,7 +69,9 @@ static func learn_cost(gd: GameData, grade: int) -> int:
 
 ## Whether rank [param have] reaches rank [param need] (the sect ladder's order).
 static func rank_reaches(have: String, need: String) -> bool:
-	return RANKS.find(have) >= RANKS.find(need)
+	var h: String = str(_RANK_ALIASES.get(have, have))
+	var n: String = str(_RANK_ALIASES.get(need, need))
+	return RANKS.find(h) >= RANKS.find(n)
 
 
 ## A formation manual's formation for a finder of [param realm] ("" for none): any catalogue formation but the special
@@ -77,12 +93,47 @@ static func manual_pick(gd: GameData, rng: RandomNumberGenerator, realm: int) ->
 	return "" if idx < 0 else str(ids[idx])
 
 
-## The catalogue record of [param id] ({} when unknown; the default line has no record).
+static func _record_index(gd: GameData) -> Dictionary:
+	if gd == null:
+		return {}
+	var c_dict: Dictionary = cfg(gd)
+	var gid: int = gd.get_instance_id()
+	_record_mutex.lock()
+	var entry: Variant = _record_cache.get(gid, null)
+	if entry is Dictionary:
+		var ed: Dictionary = entry as Dictionary
+		if is_same(ed.get("cfg", null), c_dict):
+			var by_id_cached: Dictionary = ed["by_id"] as Dictionary
+			_record_mutex.unlock()
+			return by_id_cached
+	_record_mutex.unlock()
+	var by_id: Dictionary = {}
+	for raw_d in Array(c_dict.get("diagrams", [])):
+		if raw_d is Dictionary:
+			var did: String = str((raw_d as Dictionary).get("id", ""))
+			if did != "" and not by_id.has(did):
+				by_id[did] = raw_d
+	_record_mutex.lock()
+	if _record_cache.size() >= _MAX_RECORD_CACHE:
+		var dead: Array = []
+		for cid in _record_cache:
+			if not is_instance_id_valid(int(cid)):
+				dead.append(cid)
+		for cid in dead:
+			_record_cache.erase(cid)
+		if _record_cache.size() >= _MAX_RECORD_CACHE:
+			_record_cache.clear()
+	_record_cache[gid] = {"cfg": c_dict, "by_id": by_id}
+	_record_mutex.unlock()
+	return by_id
+
+
+## The catalogue record of [param id] in O(1) ({} when unknown; the default line has no record).
 static func record_of(gd: GameData, id: String) -> Dictionary:
-	for d in Array(cfg(gd).get("diagrams", [])):
-		if str(d.get("id", "")) == id:
-			return d
-	return {}
+	if gd == null or id == "":
+		return {}
+	var hit: Variant = _record_index(gd).get(id, null)
+	return hit as Dictionary if hit is Dictionary else {}
 
 
 ## Rule 7 (amended 2026-11-24): whether a node or link [param entry] is open at [param level] (its unlock, 1 default).
@@ -547,17 +598,8 @@ static func compile_for_info(gd: GameData, db: WorldDB, c: Character, p: Fighter
 		chosen_level = lv_c
 		chosen_lay = cand_lay
 		break
-	if chosen_record.is_empty() and npc and candidates.is_empty() and bool(cfg(gd).get("npc_use", false)):   # user 2026-11-24: NPCs on the default line for now
-		var allowed: Array = Array(cfg(gd).get("diagrams", [])).filter(func(d): return int(d.get("realm_min", 0)) <= c.realm_index and int(d.get("skill_min", 0)) <= skill)
-		var pick: Dictionary = choose(gd, allowed, p.arts.map(func(a): return {"id": str(a.id), "tags": Array(a.tags_s)}))
-		if not (pick.diagram as Dictionary).is_empty():
-			var l_eff_n: int = level_eff(gd, 1, skill, c.has_capability(15), int(pick.diagram.get("max_level", 99)))
-			var ok_n: Dictionary = can_set(pick.diagram, slot_count, p.reserved, eff, k.reserve_cap, l_eff_n)
-			if bool(ok_n.ok):
-				chosen_record = pick.diagram
-				chosen_placement = pick.placement
-				chosen_level = 1
-				chosen_lay = true
+	# Phase B4 (npc-builds.md Rule 9a, AC-NB-21): NPC diagrams are pre-selected & persisted on c.diagram during
+	# BuildGenerator/CastBuilds assembly (never scanning crafting_diagrams.json on every fight compilation).
 	if chosen_record.is_empty():
 		info.lines = fail_lines
 		return info
@@ -567,6 +609,7 @@ static func compile_for_info(gd: GameData, db: WorldDB, c: Character, p: Fighter
 		pending.append([c, int(prep.fuel)])
 	var s: float = strength(gd, int(chosen_record.get("grade", 0)), l_eff, sheet.total("formation_power_pct") if sheet != null else 0.0)
 	var lines: Array = apply(gd, p, chosen_record, chosen_placement, s, float(prep.share), eff, l_eff)
+	p.formation_standing = bool(prep.laid)
 	if bool(prep.laid):
 		lines.append("laid: %d linh thạch burnt" % int(prep.fuel))
 	return {"lines": lines, "applied": true, "laid": bool(prep.laid), "share": float(prep.share), "fuel": int(prep.fuel), "id": str(chosen_record.get("id", ""))}
@@ -634,9 +677,11 @@ static func panel_payload(gd: GameData, c: Character, sheet: StatSheet) -> Dicti
 	var l_eff: int = level_eff(gd, maxi(1, int(set.get("level", 1))), c.skill_level("tran_phap"), c.has_capability(15), int(record.get("max_level", 99)))
 	var sl: Array = gd.file("combat_library").get("constants", {}).get("slots_by_realm", [3, 4, 5, 6, 7])
 	var slots: int = int(sl[clampi(c.realm_index, 0, sl.size() - 1)]) + (int(sheet.total("bonus_slots")) if sheet != null else 0)
+	var is_laid: bool = bool(set.get("lay", true))
 	return {"record": record, "placement": Array(set.get("placement", [])), "level": l_eff, "slots": slots,
 		"s": strength(gd, int(record.get("grade", 0)), l_eff, sheet.total("formation_power_pct") if sheet != null else 0.0),
-		"share": share_of(gd, FightRequest.Situation.FORESEEN, bool(set.get("lay", true))),
+		"share": share_of(gd, FightRequest.Situation.FORESEEN, is_laid),
+		"laid": is_laid,
 		"eff": sheet.total("reserve_eff_pct") if sheet != null else 0.0}
 
 
@@ -647,6 +692,7 @@ static func apply_payload(gd: GameData, p: FighterProfile, pay: Dictionary) -> v
 	var k: CombatConstants = CombatConstants.from_game_data(gd)
 	if bool(can_set(pay.record, int(pay.slots), p.reserved, float(pay.eff), k.reserve_cap, int(pay.level)).ok):
 		apply(gd, p, pay.record, Array(pay.placement), float(pay.s), float(pay.share), float(pay.eff), int(pay.level))
+		p.formation_standing = bool(pay.get("laid", float(pay.get("share", 0.0)) >= float(cfg(gd).share.laid) - 1e-6))
 
 
 ## Rule 9 and F2: prepares [param c]'s set diagram for a fight in [param situation]: in a foreseen fight (or any

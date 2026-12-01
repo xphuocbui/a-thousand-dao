@@ -6,8 +6,8 @@
 > **UX Spec**: `design/ux/birth-creation.md` *(to be authored & approved via `/ux-design` + `/ux-review` in M2)*
 > **Architecture Module**: Core Rules Kernel — Progression Edges & StatSheet Unification (`src/gameplay/cultivation/progression_edges.gd`, `src/gameplay/character/stat_sheet.gd`, `src/gameplay/session/game_session.gd`, `src/gameplay/events/`, `src/gameplay/world/`)
 > **Control Manifest**: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-12-01`)
-> **Status**: Ready
-> **Stories**: 6 stories (0 Done, 6 Ready, 0 Blocked)
+> **Status**: Done
+> **Stories**: 6 stories (6 Done, 0 Ready, 0 Blocked)
 
 ## Overview
 
@@ -54,12 +54,12 @@ None directly owned in `W1–W10`.
 
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
-| 001 | [Edges Config Hygiene, Event Data Schemas & Bounds-Safe Helpers](story-001-edges-config-hygiene-and-data-schemas.md) | Config/Data | Ready | ADR-0012, ADR-0013 |
-| 002 | [`StatSheet` Protagonist Unification, Itemized `KIND_PERK` Breakdown, Perk Curves & Talisman Cleanup](story-002-stat-sheet-unification-perk-curves-and-talisman-cleanup.md) | Logic | Ready | ADR-0013, ADR-0012, ADR-0011 |
-| 003 | [Reload-Safe Two-Step Perk Offer/Commit, Succession Views & `GameQuery` Fate Contract](story-003-two-step-perk-offer-commit-and-succession-views.md) | Integration | Ready | ADR-0006, ADR-0011, ADR-0002 |
-| 004 | [Offline *Cơ Duyên* Grant-Time Tracking, Event Conditions & Q1 Three-Channel `co_duyen_pct` Wiring](story-004-offline-co-duyen-grant-tracking-and-three-channel-wiring.md) | Logic | Ready | ADR-0002, ADR-0012, ADR-0013, ADR-0014 |
-| 005 | [Authored Cast `p.fates`, NPC `tho_nguyen` Lifespan Parity, Consistent `db` Passing & Macro Sanity Check](story-005-npc-fates-lifespan-parity-db-consistency-and-macro-check.md) | Integration | Ready | ADR-0014, ADR-0002, ADR-0012 |
-| 006 | [Birth & Succession Destiny Perk Picker UI, Character Sheet *Fate & life* Tab & Breakthrough Breakdown Polish](story-006-birth-succession-perk-picker-and-fate-sheet-ui.md) | UI | Ready | ADR-0005, ADR-0006, ADR-0013 |
+| 001 | [Edges Config Hygiene, Event Data Schemas & Bounds-Safe Helpers](story-001-edges-config-hygiene-and-data-schemas.md) | Config/Data | Done | ADR-0012, ADR-0013 |
+| 002 | [`StatSheet` Protagonist Unification, Itemized `KIND_PERK` Breakdown, Perk Curves & Talisman Cleanup](story-002-stat-sheet-unification-perk-curves-and-talisman-cleanup.md) | Logic | Done | ADR-0013, ADR-0012, ADR-0011 |
+| 003 | [Reload-Safe Two-Step Perk Offer/Commit, Succession Views & `GameQuery` Fate Contract](story-003-two-step-perk-offer-commit-and-succession-views.md) | Integration | Done | ADR-0006, ADR-0011, ADR-0002 |
+| 004 | [Offline *Cơ Duyên* Grant-Time Tracking, Event Conditions & Q1 Three-Channel `co_duyen_pct` Wiring](story-004-offline-co-duyen-grant-tracking-and-three-channel-wiring.md) | Logic | Done | ADR-0002, ADR-0012, ADR-0013, ADR-0014 |
+| 005 | [Authored Cast `p.fates`, NPC `tho_nguyen` Lifespan Parity, Consistent `db` Passing & Macro Sanity Check](story-005-npc-fates-lifespan-parity-db-consistency-and-macro-check.md) | Integration | Done | ADR-0014, ADR-0002, ADR-0012 |
+| 006 | [Birth & Succession Destiny Perk Picker UI, Character Sheet *Fate & life* Tab & Breakthrough Breakdown Polish](story-006-birth-succession-perk-picker-and-fate-sheet-ui.md) | UI | Done | ADR-0005, ADR-0006, ADR-0013 |
 
 ## Definition of Done
 

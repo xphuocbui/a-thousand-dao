@@ -62,14 +62,14 @@ add("Burning Lifespan", "Once a fight, when your health first falls to 30 % or b
     "years lost, win or lose.",
     counters=[{"id": "nhien_tho", "cap": 1}],
     records=[R("Burning Lifespan", ev, [{"counter": {"id": "nhien_tho", "add": 1}},
+                                         {"burn_life": {"share": 0.02}},
                                          mod(L5=40, art_speed=30, **{"for": 5})],
                **{"if": [{"read": "own.hp_share", "op": "<=", "value": 0.3},
-                         {"read": "own.counter.nhien_tho", "op": "==", "value": 0}]}) for ev in ("was_hit", "pulse")],
-    pending="the lifespan the fight burns: the fight result does not report years yet (Realms / Time & Turn host)")
+                         {"read": "own.counter.nhien_tho", "op": "==", "value": 0}]}) for ev in ("was_hit", "pulse")])
 for r in E["Burning Lifespan"]["records"]:
     r["id"] += " " + r["on"]
 add("Alchemist's Heart", "The first pill you take in each fight counts twice. Closes: pill toxicity fades half as fast.",
-    not_run="pills are not taken inside fights yet (Alchemy: pill use in combat has no host)")
+    records=[R("Alchemist's Heart", "always", [mod(pill_double=1)])])
 add("Overheat", "Art speed that cooldown_min clips on an art becomes L5 on that art, point for point, cap +30. Closes "
     "(tree keystone): your art costs +35 %.",
     records=[R("Overheat", "always", [mod(overheat=30)]), C("Overheat", [mod(cost_red=-0.35)])])
@@ -78,7 +78,10 @@ add("Immovable Mountain", "Slowed Time and timer delays never land on you. Close
              C("Immovable Mountain", [mod(speed_locked=1)])])
 add("Earth Vein Tap", "While your own formation stands, linh lực regeneration +50 % increased; with none, none. Closes: "
     "no linh lực regeneration while no formation of yours stands.",
-    not_run="formations do not stand inside fights yet (Formations host)")
+    records=[R("Earth Vein Tap", "always", [mod(regen=0.0175)],
+               **{"if": [{"read": "own.field_up", "op": ">=", "value": 1}]}),
+             C("Earth Vein Tap", [mod(no_regen=1)],
+               **{"if": [{"read": "own.field_up", "op": "==", "value": 0}]})])
 add("Open Sky", "Your wards are 5 % stronger for each extra item slot you leave empty. Closes (tree keystone): artifact "
     "power -30 %.",
     count={"of": "empty_extra_slots"},
@@ -129,7 +132,7 @@ add("Still Water", "Linh lực lost to a full pool restores health at half that 
     records=[R("Still Water", "overflow", [{"heal": {"of": "amount", "share": 0.5, "ignore_taken": True}}])],
     lines=[{"key": "healing_taken_pct", "value": -50}])
 add("Spirit Garden", "Herbs in your spirit fields ripen a season sooner. Closes: you can keep at most one spirit beast.",
-    not_run="spirit fields and seasons are outside fights (Spirit Herbs & Spirit Fields host); its closing waits with it")
+    host="herb_field")
 add("Ten Thousand Poisons", "Your Poison batches last until the fight ends. Closes: your hits deal 25 % less.",
     records=[R("Ten Thousand Poisons", "status_applied",
                [{"refresh": {"el": "wood", "side": "foe", "kind": "debuff", "hold": True}}], filter={"element": "wood"}),
@@ -142,9 +145,8 @@ add("Sun and Rain", "Your health regeneration also restores linh lực, at half 
 add("Bare Rack", "Your companion hits deal L5 +5 for each empty art slot, cap +20 (the basic-attack half is Pending). "
     "Closes (tree keystone): maximum health -15 %.",
     count={"of": "empty_art_slots", "cap": 4},
-    records=[R("Bare Rack", "always", [mod(dmg_more=0.05, kind="companion")])],
+    records=[R("Bare Rack", "always", [mod(L5=5, kind="companion")])],
     lines=[{"key": "khi_huyet_pct", "value": -15}],
-    engine_choice="companion hits skip the damage layers, so L5 +5 a slot is run as 5 % more damage a slot",
     pending="the [basic] half, until Combat adopts the basic tag (#43; re-review EF 24)")
 # --- keystones: the islands ------------------------------------------------------------------------------------------
 add("Heaven's Eye", "Your crits against an Exposed foe deal L5 +20 on that hit. Closes: your ward strength is 30 % "
@@ -154,7 +156,8 @@ add("Heaven's Eye", "Your crits against an Exposed foe deal L5 +20 on that hit. 
     lines=[{"key": "defense_pct", "value": -30}])
 add("Sun That Never Sets", "Each season you cultivate, you also gain 1 point of đạo tâm (+10 per realm). Closes: you "
     "can never conceal yourself; heart-demon resistance -30 %.",
-    not_run="seasons and đạo tâm are outside fights (Cultivation / Time & Turn host); its closings wait with it")
+    host="cultivation",
+    lines=[{"key": "tam_ma_resist_pct", "value": -30}])
 add("Glass Meridians", "Your arts run far faster (art speed +40), on a fragile body. Closes: maximum health -25 %; your "
     "body shields hold half.",
     records=[C("Glass Meridians", [mod(shield_hold=-0.5)])],

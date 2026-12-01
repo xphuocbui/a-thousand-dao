@@ -186,16 +186,19 @@ func test_safe_slot_stem_normalizes_vietnamese_punctuation_and_fallbacks() -> vo
 	var nfd_example: String = "  L" + "a" + String.chr(0x0302) + "m — Tru" + String.chr(0x0301) + "c Co" + String.chr(0x031B) + " #2!  "
 	assert_eq(_TextNorm.safe_slot_stem(nfd_example), "lam_truc_co_2", "NFD input matches NFC stem")
 
-	# Fallbacks for empty, dot-only, control-char-only, punctuation-only, and CJK-only inputs
+	# Fallbacks for empty, dot-only, control-char-only, and ASCII punctuation-only inputs
 	assert_eq(_TextNorm.safe_slot_stem(""), "save", "empty -> save")
 	assert_eq(_TextNorm.safe_slot_stem("   "), "save", "spaces -> save")
 	assert_eq(_TextNorm.safe_slot_stem("."), "save", "single dot -> save")
 	assert_eq(_TextNorm.safe_slot_stem(".."), "save", "double dot -> save")
 	assert_eq(_TextNorm.safe_slot_stem("..."), "save", "triple dot -> save")
 	assert_eq(_TextNorm.safe_slot_stem("___---!!!"), "save", "punctuation only -> save")
-	assert_eq(_TextNorm.safe_slot_stem("落霞宗"), "save", "CJK only -> save")
 	assert_eq(_TextNorm.safe_slot_stem(String.chr(0x01) + String.chr(0x09) + String.chr(0x0A) + String.chr(0x1F) + String.chr(0x7F)), "save",
 		"control chars only -> save")
+
+	# W9: CJK-only input disambiguates to deterministic save_<8hex> instead of collapsing to "save"
+	var cjk_sect: String = _TextNorm.safe_slot_stem("落霞宗")
+	assert_eq(cjk_sect, "save_%08x" % RngUtils.stable_hash(_TextNorm.to_nfc("落霞宗")), "CJK-only -> save_<8hex>")
 
 	# ASCII control chars (0x01..0x1F, 0x7F) are stripped rather than turned into underscores
 	assert_eq(_TextNorm.safe_slot_stem("lam" + String.chr(0x01) + "phong" + String.chr(0x1F) + String.chr(0x7F)),
@@ -274,4 +277,49 @@ func test_safe_slot_stem_output_invariants_across_edge_inputs() -> void:
 				"strict [a-z0-9] single-underscore invariant for <%s> -> <%s>" % [raw, out])
 			assert_false(_TextNorm.is_windows_reserved(out),
 				"never Windows reserved for <%s> -> <%s>" % [raw, out])
+
+
+func test_safe_slot_stem_w9_cjk_short_hash_disambiguation_and_purity() -> void:
+	var rx := RegEx.new()
+	rx.compile("^save_[0-9a-f]{8}$")
+
+	var stem_lin: String = _TextNorm.safe_slot_stem("林风")
+	var stem_zhang: String = _TextNorm.safe_slot_stem("张无忌")
+	var stem_sword: String = _TextNorm.safe_slot_stem("劍道第一")
+
+	assert_true(rx.search(stem_lin) != null, "林风 -> save_<8hex>: %s" % stem_lin)
+	assert_true(rx.search(stem_zhang) != null, "张无忌 -> save_<8hex>: %s" % stem_zhang)
+	assert_true(rx.search(stem_sword) != null, "劍道第一 -> save_<8hex>: %s" % stem_sword)
+	assert_true(stem_lin != stem_zhang, "distinct CJK names produce distinct stems")
+	assert_true(stem_lin != stem_sword, "distinct CJK names produce distinct stems")
+	assert_true(stem_zhang != stem_sword, "distinct CJK names produce distinct stems")
+
+	# Deterministic across repeated calls and matches FNV-1a over to_nfc(raw)
+	assert_eq(_TextNorm.safe_slot_stem("林风"), stem_lin, "repeated call is identical")
+	assert_eq(stem_lin, "save_%08x" % RngUtils.stable_hash(_TextNorm.to_nfc("林风")), "matches 32-bit FNV-1a over NFC UTF-8")
+	assert_eq(stem_zhang, "save_%08x" % RngUtils.stable_hash(_TextNorm.to_nfc("张无忌")), "matches 32-bit FNV-1a over NFC UTF-8")
+
+	# NFD vs NFC non-ASCII equivalents produce identical W9 hash stems
+	var nfd_cjk_mark: String = "林" + String.chr(0x0341)
+	var nfc_cjk_mark: String = "林" + String.chr(0x0301)
+	assert_eq(_TextNorm.safe_slot_stem(nfd_cjk_mark), _TextNorm.safe_slot_stem(nfc_cjk_mark),
+		"equivalent combining forms produce identical W9 stems")
+
+	# Mixed CJK + ASCII retains ASCII alnum without colliding with CJK-only hash stems
+	assert_eq(_TextNorm.safe_slot_stem("林风 2"), "2", "mixed CJK + ASCII keeps ASCII alnum")
+	assert_true(_TextNorm.safe_slot_stem("林风 2") != stem_lin, "mixed CJK + ASCII does not collide with CJK-only stem")
+
+	# max_bytes = 4 clamps cap = 16 so save_<8hex> (13 bytes) always fits intact
+	var clamped: String = _TextNorm.safe_slot_stem("林风", 4)
+	assert_eq(clamped, stem_lin, "max_bytes=4 clamps to 16 keeping full 13-byte save_<8hex>")
+	assert_eq(clamped.to_utf8_buffer().size(), 13, "save_<8hex> is exactly 13 bytes <= 16")
+
+	# Pure Foundation contract: src/core/text_norm.gd has zero external/gameplay/UI/RNG imports
+	var src: String = FileAccess.get_file_as_string("res://src/core/text_norm.gd")
+	for forbidden in ["WorldDB", "GameData", "GameSession", "RngUtils", "Loc", "src/ui", "src/gameplay"]:
+		var code_lines: PackedStringArray = src.split("\n")
+		for line in code_lines:
+			var code: String = line.split("#")[0]
+			assert_false(code.contains(forbidden), "text_norm.gd code must not reference %s" % forbidden)
+
 

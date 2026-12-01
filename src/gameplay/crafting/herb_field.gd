@@ -175,19 +175,26 @@ func harvest(c: Character, plot: int) -> Dictionary:
 
 
 ## Ages every non-Frozen planted herb by [param seasons] (Spirit Herbs Rules 3 & 6). Returns the growth multiplier used.
+## Holding Spirit Garden (`#6496`) grants each planted herb 1 extra season of growth once per growth cycle so it ripens
+## 1 season sooner without allowing harvest/re-transplant infinite-aging exploits.
 func grow(c: Character, sheet: StatSheet, seasons: int) -> float:
 	var mult: float = maxf(0.0, CharacterRules.herb_growth(c, _gd, sheet).total)
 	var spy: int = maxi(1, int(_gd.cultivation_rules().seasons_per_year))
 	var years: float = float(seasons) / float(spy) * mult
 	var home: Dictionary = _db.get_record("places", c.home_id)
 	var max_plots: int = plot_count(c, sheet)
+	var has_sg: bool = seasons > 0 and mult > 0.0 and BeastKeeper.has_spirit_garden(c, _gd, sheet)
 	for plot_idx in planted(c).keys():
 		if int(plot_idx) < 0 or int(plot_idx) >= max_plots:
 			continue   # Frozen plot (plot >= plot_count) does not age (Spirit Herbs Rule 6)
 		var item: Dictionary = planted(c)[plot_idx]
 		# Travel & Map Formula G: growth at g_max x fit on the field's ground (x1 where the ground has no qi)
 		var fg: float = maxf(0.0, float(HerbFit.fit(_gd, _gd.herb(str(item.get("template", ""))), home).growth))
-		item["age"] = float(item.age) + years * fg
+		var eff_years: float = years
+		if has_sg and fg > 0.0 and not bool(item.get("spirit_garden_applied", false)):
+			eff_years = float(seasons + 1) / float(spy) * mult
+			item["spirit_garden_applied"] = true
+		item["age"] = float(item.age) + eff_years * fg
 	if c.has_capability(12):
 		var rate: float = maxf(0.0, float(_gd.capability(12).params.rate))
 		for item in _db.items_of(c.id):
@@ -197,6 +204,7 @@ func grow(c: Character, sheet: StatSheet, seasons: int) -> float:
 
 
 ## Years until a planted herb reaches [param target_age] at the current growth rate and home climate fit.
+## Reflects Spirit Garden's (`#6496`) 1-season faster ripening while uncredited.
 ## Returns `INF` when growth or fit_growth is zero or the plot is Frozen.
 func years_until(c: Character, sheet: StatSheet, item: Dictionary, target_age: float) -> float:
 	var rem: float = maxf(target_age - float(item.get("age", 0.0)), 0.0)
@@ -211,7 +219,11 @@ func years_until(c: Character, sheet: StatSheet, item: Dictionary, target_age: f
 	var eff: float = mult * fg
 	if eff <= 0.0:
 		return INF
-	return rem / eff
+	var raw_years: float = rem / eff
+	if plot_idx >= 0 and not bool(item.get("spirit_garden_applied", false)) and BeastKeeper.has_spirit_garden(c, _gd, sheet):
+		var spy: int = maxi(1, int(_gd.cultivation_rules().seasons_per_year))
+		return maxf(0.0, raw_years - 1.0 / float(spy))
+	return raw_years
 
 
 func _can_work(c: Character, sheet: StatSheet, plot_override: int = -1) -> Dictionary:

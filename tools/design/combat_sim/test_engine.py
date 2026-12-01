@@ -2778,6 +2778,126 @@ def t_m2_nb_004_standalone_beast_compile_parity():
           str(res_f))
 
 
+def t_m2_gd_006_tree_effects_and_burning_lifespan():
+    """m2-gd-006 AC-2 & AC-3: Alchemist's Heart (pill_double), Earth Vein Tap (field_up/no_regen), Burning Lifespan (burn_life/life_costs)."""
+    import fight as F
+    root_dir = F.find_root()
+    with open(os.path.join(root_dir, "assets", "data", "combat_effects.json"), encoding="utf-8") as fh:
+        ce = json.load(fh)["effects"]
+
+    # Zero Pending/not_run on the 4 out-of-fight/hybrid Effects + Burning Lifespan
+    for ename in ("Spirit Garden", "Sun That Never Sets", "Alchemist's Heart", "Earth Vein Tap", "Burning Lifespan"):
+        ed = ce[ename]
+        check("m2-gd-006 %s: no not_run/pending" % ename,
+              not ed.get("not_run") and not ed.get("pending"), str(ed))
+
+    # 1) Alchemist's Heart (#2978): first combat burn_pill doubles stacks and fires pill_burned twice once per fight
+    ah_recs = [dict(r) for r in ce["Alchemist's Heart"]["records"]]
+    for r in ah_recs:
+        r.pop("fixed", None)
+    burn = {"id": "p", "on": "always", "do": []}
+    f, A, B = setup(a=dummy(effects=ah_recs, pill={"element": "fire", "grade": 2}))
+    f.event_trace_enable(True)
+    f.do(A, burn, [{"burn_pill": {}}], 1.0, {})
+    seen = [ev for ev in f.get_event_trace() if ev["event"] == "pill_burned"]
+    check("m2-gd-006 Alchemist's Heart: grade-2 Fire pill doubled to 16 stacks & 2 pill_burned events",
+          B.count(B.debuffs, "fire") == 16 and len(seen) == 2 and bool(A.pill_doubled),
+          "stacks=%d seen=%d doubled=%s" % (B.count(B.debuffs, "fire"), len(seen), A.pill_doubled))
+    # Even if pill_used is reset to simulate a second pill in the same fight, pill_double is once per fight
+    f.do(A, burn, [{"burn_pill": {}}], 1.0, {})
+    check("m2-gd-006 Alchemist's Heart: pill still single-use per fight",
+          B.count(B.debuffs, "fire") == 16, str(B.count(B.debuffs, "fire")))
+
+    # 2) Earth Vein Tap (#3839): +0.0175 regen when own.field_up >= 1, no_regen when own.field_up == 0
+    evt_recs = [dict(r) for r in ce["Earth Vein Tap"]["records"]]
+    for r in evt_recs:
+        r.pop("fixed", None)
+
+    # 2a) Standing laid formation (formation_standing=True) -> field_up == 1 -> regen +0.0175, no_regen == 0
+    b_stand = dummy(effects=evt_recs)
+    b_stand.formation_standing = True
+    f_st, A_st, _ = setup(a=b_stand)
+    check("m2-gd-006 Earth Vein Tap (laid formation): field_up == 1, regen +0.0175, no_regen == 0",
+          f_st.read(A_st, "own.field_up") == 1.0
+          and abs(f_st.mod(A_st, "regen") - 0.0175) <= 1e-9
+          and f_st.mod(A_st, "no_regen") == 0.0,
+          "fu=%.1f reg=%.6f nr=%.1f" % (f_st.read(A_st, "own.field_up"), f_st.mod(A_st, "regen"), f_st.mod(A_st, "no_regen")))
+
+    # 2b) Ambush / no formation standing (formation_standing=False) -> field_up == 0 -> regen 0, no_regen >= 1
+    b_amb = dummy(effects=evt_recs)
+    b_amb.formation_standing = False
+    f_am, A_am, _ = setup(a=b_amb)
+    check("m2-gd-006 Earth Vein Tap (ambush/no formation): field_up == 0, regen 0, no_regen >= 1",
+          f_am.read(A_am, "own.field_up") == 0.0
+          and abs(f_am.mod(A_am, "regen")) <= 1e-9
+          and f_am.mod(A_am, "no_regen") >= 1.0,
+          "fu=%.1f reg=%.6f nr=%.1f" % (f_am.read(A_am, "own.field_up"), f_am.mod(A_am, "regen"), f_am.mod(A_am, "no_regen")))
+
+    # 2c) Dynamic field stance activation/break mid-fight switches immediately between +0.0175 regen and no_regen
+    states = [{"id": "vein_field", "tags": ["field"], "mods": {}, "dur": 3.0}]
+    f_dyn, A_dyn, _ = setup(a=dummy(effects=evt_recs, states=states))
+    qm = A_dyn.qi_max()
+    A_dyn.qi = 0.5 * qm
+    qi_0 = A_dyn.qi
+    f_dyn.pulse(A_dyn)
+    check("m2-gd-006 Earth Vein Tap (no field yet): 0 qi regen",
+          abs(A_dyn.qi - qi_0) <= 1e-9, "qi=%.6f vs %.6f" % (A_dyn.qi, qi_0))
+    f_dyn.do(A_dyn, {"id": "s", "on": "always", "do": []}, [{"state": {"set": "vein_field", "dur": 3.0}}], 1.0, {})
+    check("m2-gd-006 Earth Vein Tap (field stance up): field_up == 1 & regen +0.0175",
+          f_dyn.read(A_dyn, "own.field_up") == 1.0 and abs(f_dyn.mod(A_dyn, "regen") - 0.0175) <= 1e-9)
+    qi_1 = A_dyn.qi
+    f_dyn.pulse(A_dyn)
+    # Base regen_base + curved Earth Vein Tap (+0.0175 = +50% linh_luc_regen_inc_pct)
+    kk = float(E.K["regen_k"])
+    expected_gain = (float(E.K["regen_base"]) + kk * math.log(1.0 + 0.0175 / kk)) * qm
+    check("m2-gd-006 Earth Vein Tap (field stance up): qi regenerates with +0.0175 curved bonus",
+          abs((A_dyn.qi - qi_1) - expected_gain) <= 1e-6,
+          "gain=%.6f expected=%.6f" % (A_dyn.qi - qi_1, expected_gain))
+    # Field breaks (state clears) -> immediately back to 0 regen
+    f_dyn.do(A_dyn, {"id": "s", "on": "always", "do": []}, [{"state": {"clear": "vein_field"}}], 1.0, {})
+    qi_2 = A_dyn.qi
+    f_dyn.pulse(A_dyn)
+    check("m2-gd-006 Earth Vein Tap (field broken): immediately switches back to 0 regen",
+          f_dyn.read(A_dyn, "own.field_up") == 0.0 and abs(A_dyn.qi - qi_2) <= 1e-9,
+          "fu=%.1f qi=%.6f vs %.6f" % (f_dyn.read(A_dyn, "own.field_up"), A_dyn.qi, qi_2))
+
+    # 3) Burning Lifespan (#2893, AC-EF-39): fires at hp_share <= 0.30 once per fight, reports 0.02 * L_base on win & loss
+    bl_recs = [dict(r) for r in ce["Burning Lifespan"]["records"]]
+    for r in bl_recs:
+        r.pop("fixed", None)
+    bl_ctrs = [dict(c) for c in ce["Burning Lifespan"].get("counters", [])]
+
+    # 3a) Winning fight where A drops <= 30% HP at realm 1 (L_base = 200 -> 4.0 years)
+    strong_finisher = E.Art("finisher", 4.0, 0.01, 1.5, element="fire", dtype="elem")
+    weak_poke = E.Art("poke", 0.3, 0.01, 1.0, element="metal", dtype="phys")
+    a_win = dummy(realm=1, M=1.0, arts=[strong_finisher], effects=bl_recs, counters=bl_ctrs, ward_pts=0, block=0)
+    b_lose = dummy(realm=1, M=0.4, arts=[weak_poke], ward_pts=0, block=0)
+    res_win = E.Fight(a_win, b_lose, seed=7, setup={"start_health_share": 0.25}).run()
+    check("m2-gd-006 Burning Lifespan (win, realm 1 L=200): life_costs.A == 4.0",
+          res_win["win"] == "A"
+          and abs(float(res_win["life_costs"]["A"]) - 4.0) <= 1e-6
+          and abs(float(res_win["life_costs"]["B"])) <= 1e-6,
+          str(res_win))
+
+    # 3b) Losing fight where A drops <= 30% HP at realm 1 (L_base = 200 -> 4.0 years)
+    a_lose = dummy(realm=1, M=0.2, arts=[weak_poke], effects=bl_recs, counters=bl_ctrs, ward_pts=0, block=0)
+    b_win = dummy(realm=1, M=2.0, arts=[strong_finisher], ward_pts=0, block=0)
+    res_loss = E.Fight(a_lose, b_win, seed=7).run()
+    check("m2-gd-006 Burning Lifespan (loss, realm 1 L=200): life_costs.A == 4.0",
+          res_loss["win"] == "B"
+          and abs(float(res_loss["life_costs"]["A"]) - 4.0) <= 1e-6,
+          str(res_loss))
+
+    # 3c) Clean win where A never drops <= 30% HP -> life_costs.A == 0.0
+    a_clean = dummy(realm=1, M=3.0, arts=[strong_finisher], effects=bl_recs, counters=bl_ctrs, ward_pts=500, block=50)
+    b_fragile = dummy(realm=1, M=0.2, arts=[weak_poke], ward_pts=0, block=0)
+    res_clean = E.Fight(a_clean, b_fragile, seed=7).run()
+    check("m2-gd-006 Burning Lifespan (never <= 30% HP): life_costs.A == 0.0",
+          res_clean["win"] == "A"
+          and abs(float(res_clean["life_costs"]["A"])) <= 1e-6,
+          str(res_clean))
+
+
 def main():
     for name, fn in sorted(globals().items()):
         if name.startswith("t_"):

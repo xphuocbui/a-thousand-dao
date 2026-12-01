@@ -382,5 +382,6 @@ static func _enter_next_realm(c: Character, gd: GameData, out: Dictionary) -> vo
 	c.talisman_used = false
 	c.attempt_log = []
 	c.cap_used = {}
+	c.sun_dao_tam_realm_gained = 0
 	out.success = true
 	out.points = c.tree_points - points_before

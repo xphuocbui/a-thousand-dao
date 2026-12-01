@@ -23,6 +23,9 @@ K = {k: (tuple(v) if isinstance(v, list) else v) for k, v in _C["K"].items()}
 U = list(_C["U"])
 SUPP = list(_C["SUPP"])
 BLOCK_UNIT = list(_C["BLOCK_UNIT"])
+_REALMS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "assets", "data", "cultivation_realms.json")
+with open(_REALMS_PATH, encoding="utf-8") as _rf:
+    REALM_LIFESPAN = [float(r.get("lifespan", 0.0)) for r in json.load(_rf).get("realms", [])]
 
 BUFF = _C["BUFF"]
 DEBUFF = _C["DEBUFF"]
@@ -167,6 +170,9 @@ class Build:
     # Formations rule 9 (a-formation-that-walks): pre-fight diagram laying flag; unannotated class attribute so
     # dataclasses.asdict() leaves combat_library.json / sim_defaults.json untouched while compile parity reads it.
     diagram_always = False
+    # Earth Vein Tap (#3839) & Burning Lifespan (#2893, AC-EF-39): unannotated class attributes keeping asdict() clean.
+    formation_standing = False
+    base_lifespan = 0.0
 
 
 def from_sim(b):

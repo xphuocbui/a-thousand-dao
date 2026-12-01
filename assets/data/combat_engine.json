@@ -432,10 +432,12 @@
     "curse_fast",
     "cast_ward_dur",
     "companion_power",
-    "curse_effect"
+    "curse_effect",
+    "pill_double"
   ],
   "ACTIONS": [
     "bank",
+    "burn_life",
     "burn_qi",
     "cleanse",
     "consume",

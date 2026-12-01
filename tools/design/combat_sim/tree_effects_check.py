@@ -58,6 +58,9 @@ def main():
         if e.get("not_run"):
             rows.append((name, "Pending (not run)", ""))
             continue
+        if e.get("host") and not e.get("records"):
+            rows.append((name, "Out-of-fight host (%s)" % e["host"], ""))
+            continue
         kit = KIT
         rule = e.get("rule", "")
         if "slow" in rule.lower() or "talisman" in rule.lower():

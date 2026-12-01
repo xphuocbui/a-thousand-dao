@@ -147,27 +147,27 @@
       "unit": "pct"
     },
     "ngo_tinh": {
-      "name": "ngo_tinh",
+      "name": "Ngộ tính",
       "unit": "flat"
     },
     "can_cot": {
-      "name": "can_cot",
+      "name": "Căn cốt",
       "unit": "flat"
     },
     "than_hon": {
-      "name": "than_hon",
+      "name": "Thần hồn",
       "unit": "flat"
     },
     "khi_van": {
-      "name": "khi_van",
+      "name": "Khí vận",
       "unit": "flat"
     },
     "dao_tam": {
-      "name": "dao_tam",
+      "name": "Đạo tâm",
       "unit": "flat"
     },
     "mi_luc": {
-      "name": "mi_luc",
+      "name": "Mị lực",
       "unit": "flat"
     },
     "accuracy_pct": {
@@ -291,27 +291,27 @@
       "fight_only": true
     },
     "leech_linh_luc_pct": {
-      "name": "leech linh luc",
+      "name": "leech linh lực",
       "unit": "pct",
       "fight_only": true
     },
     "linh_luc_on_crit_pct": {
-      "name": "linh luc on crit",
+      "name": "linh lực on crit",
       "unit": "pct",
       "fight_only": true
     },
     "linh_luc_on_hit_pct": {
-      "name": "linh luc on hit",
+      "name": "linh lực on hit",
       "unit": "pct",
       "fight_only": true
     },
     "linh_luc_regen_inc_pct": {
-      "name": "linh luc regen inc",
+      "name": "linh lực regen inc",
       "unit": "pct",
       "fight_only": true
     },
     "linh_luc_regen_pct": {
-      "name": "linh luc regen",
+      "name": "linh lực regen",
       "unit": "pct",
       "fight_only": true
     },

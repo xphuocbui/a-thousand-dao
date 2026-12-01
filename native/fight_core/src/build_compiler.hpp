@@ -1273,6 +1273,11 @@ inline bool compile_raw_action(const Constants &k, const LibraryData &lib, const
 			out.dur = has_arg_dict ? r.num_or(arg, "for", 6.0) : 6.0;
 			return true;
 		}
+		case V_BURN_LIFE: {
+			out.share = has_arg_dict ? r.num_or(arg, "share", 0.0) : 0.0;
+			out.n = has_arg_dict ? r.num_or(arg, "years", 0.0) : 0.0;
+			return true;
+		}
 		case V_MOVE_OWN_DEBUFFS: {
 			out.share = has_arg_dict ? r.num_or(arg, "pay_per_stack", 0.0) : 0.0;
 			return true;
@@ -3962,6 +3967,8 @@ inline bool apply_diagram_payload(const Constants &k, const LibraryData &lib, Pr
 	if (res_diag > 0.0) {
 		p.reserved += res_diag;
 	}
+	bool diag_laid = r.has(pay, "laid") ? r.flag(pay, "laid") : (share >= 1.0 - 1e-6);
+	p.formation_standing = diag_laid;
 	return true;
 }
 

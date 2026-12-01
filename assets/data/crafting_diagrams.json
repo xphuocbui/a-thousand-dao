@@ -7749,5 +7749,6 @@
   }
  ],
  "starter": "truong_xa",
+ "diagram_share_max": 0.25,
  "npc_use": false
 }

@@ -2724,23 +2724,168 @@ static func outliner(s: GameSession, pins: Array) -> Dictionary:
 	return out
 
 
-## The Đạo Đồ view's player state (design/ux/dao-do-view.md): {open (node ids), points, start (node id), starts (the
-## root's choices, while no Dao mark is open yet), can_change_start, gate_open, realm}. The map itself is static data
-## (DaoDoTree, read by the view). A copy; reads only.
+## The Đạo Đồ view's player state (design/ux/dao-do-view.md): {has_start, open (node ids), open_marks_count,
+## points, side_tree_points_spent, way_points_spent, points_total, start (node id), starts (with land, node,
+## preview_9pt), can_change_start, gate_open, gate_purity, purities, frontier, next_points, next_sources,
+## bt_tree_summary, capabilities, realm, event_waiting, migration_refund_pts}. Pure-peek deep copy (ADR-0006).
 static func dao_do(s: GameSession) -> Dictionary:
 	var c: Character = s.player
 	if c == null or s.tree == null:
 		return {}
 	var start: int = s.tree.start_of_character(c)
 	var marks: int = c.tree_nodes.filter(func(n): return int(n) != start).size()
+	var side_spent: int = SideTree.points_spent_total(c)
+	var way_spent: int = 0
 	var chaos: Dictionary = {"hon_don": c.linh_can.purity(DaoDoTree.CHAOS)}
 	for e in s.gd.element_cycle():
 		chaos[str(e)] = c.linh_can.purity(str(e))
-	return {"open": c.tree_nodes.map(func(n): return int(n)), "points": c.tree_points, "start": start,
-		"starts": s.tree_starts() if marks == 0 else [], "can_change_start": marks == 0,
-		"gate_open": s.tree.gate_open(c.linh_can, s.gd), "gate_purity": float(s.gd.tree_config().chaos_gate_purity), "purities": chaos,
-		"frontier": s.tree.frontier(c, s.gd), "next_points": DaoDoTree.next_points_line(s.gd, c),
-		"realm": c.realm_index, "event_waiting": s.has_pending_event()}
+	var starts_out: Array = []
+	if marks == 0:
+		for st in s.tree_starts():
+			var st_d: Dictionary = (st as Dictionary).duplicate(true)
+			var sid: int = int(st_d.get("id", -1))
+			var snd: Dictionary = s.tree.node(sid)
+			st_d["node"] = sid
+			st_d["land"] = str(snd.get("area", "el:" + str(st_d.get("key", ""))))
+			st_d["preview_9pt"] = s.tree.start_preview_9pt(sid, c.linh_can, s.gd, 9)
+			starts_out.append(st_d)
+	var sh: StatSheet = s.sheet()
+	var bt_raw: float = sh.tree_breakthrough_raw()
+	var bt_curved: float = sh.tree_breakthrough()
+	var bt_k: float = float(s.gd.dao_do_config().tree_breakthrough_k)
+	var caps_out: Array = []
+	for raw_cid in c.capabilities:
+		var cid: int = int(raw_cid)
+		var cdef: Dictionary = s.gd.capability(cid)
+		var sup_reason: String = DaoDoTree.capability_suppression_reason(c, s.gd, cid, sh, s.tree)
+		var is_sup: bool = DaoDoTree.is_capability_suppressed(c, s.gd, cid, sh, s.tree) or sup_reason != ""
+		caps_out.append({
+			"id": cid,
+			"name": str(cdef.get("name", "#%d" % cid)),
+			"name_en": str(cdef.get("name_en", cdef.get("name", "#%d" % cid))),
+			"rule_text": str(cdef.get("desc", "")),
+			"suppressed": is_sup,
+			"reason": sup_reason,
+		})
+	var out: Dictionary = {
+		"has_start": start >= 0,
+		"open": c.tree_nodes.map(func(n): return int(n)),
+		"open_marks_count": marks,
+		"points": c.tree_points,
+		"side_tree_points_spent": side_spent,
+		"way_points_spent": way_spent,
+		"points_total": c.tree_points + marks + side_spent + way_spent,
+		"start": start,
+		"starts": starts_out,
+		"can_change_start": marks == 0,
+		"gate_open": s.tree.gate_open(c.linh_can, s.gd),
+		"gate_purity": float(s.gd.tree_config().chaos_gate_purity),
+		"purities": chaos,
+		"frontier": s.tree.frontier(c, s.gd),
+		"next_points": DaoDoTree.next_points_line(s.gd, c),
+		"next_sources": DaoDoTree.next_point_sources(s.gd, c),
+		"bt_tree_summary": {"raw_sum": bt_raw, "curved_bt_tree": bt_curved, "k": bt_k},
+		"capabilities": caps_out,
+		"realm": c.realm_index,
+		"event_waiting": s.has_pending_event() or s.has_pending_mercy(),
+		"migration_refund_pts": s.player_migration_refund_pts(),
+	}
+	return out.duplicate(true)
+
+
+## Aggregated net stat deltas and purity grants for a list of pending Đạo Đồ node IDs (`D1 Points` tooltip).
+## Pure-peek read: never mutates the session or RNG.
+static func dao_do_plan_summary(s: GameSession, pending: Array) -> Array:
+	if s == null or s.player == null or s.tree == null or pending.is_empty():
+		return []
+	return _aggregate_dao_do_nodes(s.player, s.gd, s.tree, pending)
+
+
+static func _aggregate_dao_do_nodes(c: Character, gd: GameData, tr0: DaoDoTree, node_ids: Array) -> Array:
+	var sums: Dictionary = {}      # key -> {stat, scope, value}
+	var order: Array[String] = []
+	var purities: Dictionary = {}  # elem_id -> float
+	var rp: float = float(gd.tree_config().road_purity)
+	for raw_nid in node_ids:
+		var nid: int = int(raw_nid)
+		var nd: Dictionary = tr0.node(nid)
+		if nd.is_empty():
+			continue
+		var sc_val: float = tr0.node_scale(nid, c.linh_can, gd)
+		for m in Array(nd.get("mods", [])):
+			var md: Dictionary = m as Dictionary
+			var st: String = str(md.get("stat", ""))
+			var scope: Array = Array(md.get("scope", []))
+			var key: String = st + ("|" + ",".join(PackedStringArray(scope)) if not scope.is_empty() else "")
+			if not sums.has(key):
+				sums[key] = {"stat": st, "scope": scope, "value": 0.0}
+				order.append(key)
+			sums[key]["value"] = float(sums[key]["value"]) + float(md.get("value", 0.0)) * sc_val
+		if nd.has("grants"):
+			for e in Dictionary(nd.get("grants", {})):
+				var es: String = str(e)
+				purities[es] = float(purities.get(es, 0.0)) + float(nd.grants[e]) * rp
+	var out: Array = []
+	for key in order:
+		var rec: Dictionary = sums[key] as Dictionary
+		var val: float = float(rec.value)
+		if is_zero_approx(val):
+			continue
+		var line: String = gd.format_mod(str(rec.stat), val)
+		var sc: Array = Array(rec.scope)
+		if not sc.is_empty():
+			line += " [%s]" % ",".join(PackedStringArray(sc))
+		out.append(line)
+	var pkeys: Array = purities.keys()
+	pkeys.sort()
+	for e in pkeys:
+		out.append("+%s %s purity" % [LinhCan.fmt(float(purities[e])), gd.element_label(str(e))])
+	return out
+
+
+## Pure-peek read of all cultivation-technique and tree-bearing item Side-Trees for the player (`m2-gd-007`).
+## Returns a deep copy leaving `session.to_dict()` and `session.rng.state` bitwise identical (ADR-0006).
+static func side_trees(s: GameSession) -> Dictionary:
+	if s == null or s.player == null or s.gd == null:
+		return {}
+	var c: Character = s.player
+	var gd: GameData = s.gd
+	var budget: Dictionary = SideTree.shared_point_budget(c, s.tree)
+	var raw_trees: Array = SideTree.trees_for(c, gd, s.db)
+	var trees_out: Array = []
+	for raw_td in raw_trees:
+		var td: Dictionary = (raw_td as Dictionary).duplicate(true)
+		var nodes_formatted: Array = []
+		for raw_nd in Array(td.get("nodes", [])):
+			var nd: Dictionary = (raw_nd as Dictionary).duplicate(true)
+			var rk: int = int(nd.get("rank", 0))
+			var per_rank_lines: Array = []
+			var active_lines: Array = []
+			for raw_m in Array(nd.get("mods", [])):
+				var m: Dictionary = raw_m as Dictionary
+				var st: String = str(m.get("stat", ""))
+				var val: float = float(m.get("value", 0.0))
+				var sc: Array = Array(m.get("scope", []))
+				var suffix: String = (" [%s]" % ",".join(PackedStringArray(sc))) if not sc.is_empty() else ""
+				per_rank_lines.append(gd.format_mod(st, val) + suffix)
+				if rk > 0:
+					active_lines.append(gd.format_mod(st, val * float(rk)) + suffix)
+			nd["mod_lines_per_rank"] = per_rank_lines
+			nd["mod_lines_active"] = active_lines
+			nodes_formatted.append(nd)
+		td["nodes"] = nodes_formatted
+		trees_out.append(td)
+	var out: Dictionary = {
+		"points": int(budget.unspent),
+		"open_dao_marks": int(budget.open_dao_marks),
+		"side_tree_points_spent": int(budget.side_tree_points_spent),
+		"way_points_spent": int(budget.way_points_spent),
+		"points_total": int(budget.points_total),
+		"next_points": DaoDoTree.next_points_line(gd, c),
+		"event_waiting": s.has_pending_event() or s.has_pending_mercy(),
+		"trees": trees_out,
+	}
+	return out.duplicate(true)
 
 
 ## The next Đạo Đồ point sources from the character's level peak (AC-KMD-56 / AC-GL-04).
@@ -2774,6 +2919,15 @@ static func dao_do_node(s: GameSession, node_id: int, pending: Array = []) -> Di
 		var g: Dictionary = tr0.node(int(nid)).get("grants", {})
 		for e in g:
 			gains[str(e)] = float(gains.get(str(e), 0.0)) + float(g[e]) * float(gd.tree_config().road_purity)
+	var cap: int = int(nd.get("cap", 0))
+	var pending_caps: Array = []
+	for pid in pending:
+		var pc: int = int(tr0.node(int(pid)).get("cap", 0))
+		if pc > 0 and not pending_caps.has(pc):
+			pending_caps.append(pc)
+	var cap_sup_reason: String = DaoDoTree.capability_suppression_reason(c, gd, cap, null, tr0, pending_caps) if cap > 0 else ""
+	var rival_conflict: int = DaoDoTree.rival_capability_conflict(c, gd, cap, pending_caps) if cap > 0 else 0
+	var cap_suppressed: bool = (cap > 0 and (DaoDoTree.is_capability_suppressed(c, gd, cap, null, tr0) or rival_conflict > 0))
 	var reason: String = ""
 	if open:
 		reason = "already open"
@@ -2783,9 +2937,10 @@ static func dao_do_node(s: GameSession, node_id: int, pending: Array = []) -> Di
 		reason = "the Chaos land opens only to Primordial Chaos or five elements above %s" % LinhCan.fmt(float(gd.tree_config().chaos_gate_purity))
 	elif tr0.realm_min(node_id, gd) >= 0 and c.realm_index < tr0.realm_min(node_id, gd):
 		reason = "a capability notable needs %s" % str(gd.realm(tr0.realm_min(node_id, gd)).get("name", "?"))
+	elif rival_conflict > 0:
+		reason = cap_sup_reason
 	elif route.is_empty():
 		reason = "no route from your open marks"
-	var cap: int = int(nd.get("cap", 0))
 	# the node's own lines one by one, at the player's root (DaoDoTree.describe_mods' parts, for the PoE-style hover card)
 	var scale: float = tr0.node_scale(node_id, c.linh_can, gd)
 	var stats: Array = []
@@ -2802,15 +2957,18 @@ static func dao_do_node(s: GameSession, node_id: int, pending: Array = []) -> Di
 	var now_p: Dictionary = {}   # each granted element's purity now, for "Hỏa 34 → 36" (dao-do.md UI Requirements)
 	for e in gains:
 		now_p[e] = c.linh_can.purity(str(e))
-	return {"id": node_id, "name": str(nd.get("name", "")), "kind": str(nd.get("kind", "")), "area": str(nd.get("area", "")),
+	var route_net: Array = _aggregate_dao_do_nodes(c, gd, tr0, route) if route.size() > 1 else []
+	var out: Dictionary = {"id": node_id, "name": str(nd.get("name", "")), "kind": str(nd.get("kind", "")), "area": str(nd.get("area", "")),
 		"gated": bool(nd.get("gated", false)), "cap": cap, "cap_name": str(gd.capability(cap).get("name", "")) if cap > 0 else "",
+		"cap_suppressed": cap_suppressed, "cap_reason": cap_sup_reason,
 		"lines": tr0.describe_mods(node_id, c.linh_can, gd), "open": open, "planned": planned, "route": route, "cost": route.size(),
-		"gains": gains, "purity_now": now_p,
+		"route_net_stats": route_net, "gains": gains, "purity_now": now_p,
 		"route_lines": route.slice(0, 12).map(func(n): return "%s: %s" % [str(tr0.node(int(n)).get("name", "#%d" % int(n))) if str(tr0.node(int(n)).get("name", "")) != "" else str(tr0.node(int(n)).get("kind", "")), tr0.describe_mods(int(n), c.linh_can, gd)]),
 		"stats": stats, "scale": scale, "effect": str(nd.get("effect", "")),
 		"effect_rule": str(effect_of(gd, "eff:" + str(nd.get("effect", ""))).get("rule", "")) if str(nd.get("effect", "")) != "" else "",
 		"cap_desc": str(gd.capability(cap).get("desc", "")) if cap > 0 else "", "closes": str(nd.get("closes", "")),
 		"ok": reason == "", "reason": reason}
+	return out.duplicate(true)
 
 
 ## The attitude band word for [param attitude] (npc-interaction-dialogue.md rule 13; thresholds in ui_hud.json).

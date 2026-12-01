@@ -3001,6 +3001,19 @@ static func sync_slotted_loadout(db: WorldDB, c: Character, sold_item_ids: Array
 			var was_sold_pb: bool = sold_item_ids.has(pb_id)
 			c.slotted_phu_bao = {}
 			events.append({"kind": "phu_bao", "item_id": pb_id, "terminal_state": "Sold" if was_sold_pb else "Exhausted"})
+	if not c.talisman_pouch.is_empty():
+		var kept_pouch: Array = []
+		for raw_p in c.talisman_pouch:
+			if raw_p is String:
+				var pid_item: String = str(raw_p)
+				var pit: Dictionary = db.get_record("items", pid_item)
+				if not pit.is_empty() and str(pit.get("owner_id", "")) == c.id and int(pit.get("qty", 0)) > 0:
+					kept_pouch.append(pid_item)
+				else:
+					events.append({"kind": "talisman_pouch", "item_id": pid_item, "terminal_state": "Exhausted"})
+			else:
+				kept_pouch.append(raw_p)
+		c.talisman_pouch = kept_pouch
 	return {"events": events}
 
 
@@ -3266,8 +3279,34 @@ static func settle_post_fight(db: WorldDB, c: Character, gd: GameData, sheet: St
 	var s_key: String = side_label.to_upper()
 	# 1. Offense Prep -> 2. Defense Prep (never activated or consumed in Blind fights)
 	if sit != "blind":
+		var eff_preps: Dictionary = {}
 		for pk in ["offense_prep", "defense_prep"]:
 			var raw_p: Variant = fight_prep.get(pk, null)
+			if raw_p is Dictionary and not (raw_p as Dictionary).is_empty():
+				eff_preps[pk] = raw_p
+		if not c.is_player and not c.talisman_pouch.is_empty() and (not eff_preps.has("offense_prep") or not eff_preps.has("defense_prep")):
+			var has_sh_pouch: bool = FighterCompiler.has_slotted_shield_ward(c, gd, db, fight_prep)
+			for raw_p in c.talisman_pouch:
+				var pid_item: String = str((raw_p as Dictionary).get("item_id", (raw_p as Dictionary).get("id", ""))) if raw_p is Dictionary else str(raw_p)
+				if pid_item == "":
+					continue
+				var pit: Dictionary = db.get_record("items", pid_item)
+				if pit.is_empty() or str(pit.get("owner_id", "")) != c.id or bool(pit.get("reserved", false)) or bool(pit.get("is_phu_bao", false)) or int(pit.get("qty", 0)) <= 0:
+					continue
+				var ptpl: String = str(pit.get("template", ""))
+				var ptier: int = int(pit.get("tier", 0))
+				var ptdef: Dictionary = def_of(gd, ptpl)
+				if ptdef.is_empty() or str(ptdef.get("category", "")) != "fight_prep" or ptier > c.realm_index:
+					continue
+				var puse: String = str(ptdef.get("use", ""))
+				var pfp: Dictionary = ptdef.get("fight_payload", {}) as Dictionary if ptdef.get("fight_payload") is Dictionary else {}
+				if puse == "prep_offense" and not eff_preps.has("offense_prep"):
+					eff_preps["offense_prep"] = {"template": ptpl, "tier": ptier}
+				elif puse == "prep_defense" and not eff_preps.has("defense_prep"):
+					if str(pfp.get("scope_gate", "")) != "has_slotted_shield_ward" or has_sh_pouch:
+						eff_preps["defense_prep"] = {"template": ptpl, "tier": ptier}
+		for pk in ["offense_prep", "defense_prep"]:
+			var raw_p: Variant = eff_preps.get(pk, null)
 			if raw_p is Dictionary and not (raw_p as Dictionary).is_empty():
 				var pd: Dictionary = raw_p as Dictionary
 				var tpl_p: String = str(pd.get("template", pd.get("id", "")))

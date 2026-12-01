@@ -24,6 +24,12 @@ var icon_d: Dictionary = {"road": 0.53, "small": 0.68, "notable": 1.02, "capabil
 var icons_from: float = 9.0
 ## Reduced motion: matches are ringed without pulsing.
 var reduced_motion: bool = false
+## Red-green colorblind mode: swaps Wood (green) and Fire (red) land rings & dots to Okabe-Ito high-distinction hues.
+var colourblind: bool = false
+
+const CB_WOOD_COLOUR := Color("#56B4E9")   # Okabe-Ito sky blue (replaces Wood green)
+const CB_FIRE_COLOUR := Color("#E69F00")   # Okabe-Ito warm orange-gold (replaces Fire red)
+const CB_FAM_COLOURS := {"offence": "#E69F00", "sustain": "#56B4E9"}
 
 const DEFAULTS := {"map": "#070a12", "map_glow": "#141b2c", "line": "#3a3226", "line_open": "#e3b860", "line_plan": "#9fd3ff",
 	"line_route": "#cfe6ff", "dot": "#5a5244", "notable": "#deb25c", "key": "#e15f50", "start": "#f0f0f0", "chaos": "#9b6bff",
@@ -37,6 +43,7 @@ const REST_GATED_RIM_COLOUR := Color("#9274B8", 0.42)
 var _ids := PackedInt32Array()
 var _pos := PackedVector2Array()
 var _kind: Array = []
+var _area := PackedStringArray()
 var _cluster := PackedInt32Array()
 var _gated := PackedByteArray()
 var _index: Dictionary = {}
@@ -79,7 +86,26 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	set_process(not _matches.is_empty() and not reduced_motion)   # only the search pulse animates (Godot enables _process at ready)
+	set_process(not _matches.is_empty() and not _is_reduced_motion())   # only the search pulse animates (Godot enables _process at ready)
+
+
+## Sets both reduced-motion and red-green colorblind flags and schedules a single redraw if changed.
+func set_accessibility(reduced_on: bool, colourblind_on: bool) -> void:
+	var changed: bool = (reduced_motion != reduced_on) or (colourblind != colourblind_on)
+	reduced_motion = reduced_on
+	colourblind = colourblind_on
+	set_process(not _matches.is_empty() and not _is_reduced_motion())
+	if changed:
+		queue_redraw()
+
+
+## Sets red-green colorblind mode (Wood/Fire land swap).
+func set_colourblind(on: bool) -> void:
+	set_accessibility(reduced_motion, on)
+
+
+func _is_reduced_motion() -> bool:
+	return reduced_motion or (DisplayServer.accessibility_should_reduce_animation() == 1)
 
 
 ## Loads the map from [param tree] (static data).
@@ -87,6 +113,7 @@ func setup(tree: DaoDoTree) -> void:
 	_ids.clear()
 	_pos.clear()
 	_kind.clear()
+	_area.clear()
 	_cluster.clear()
 	_gated.clear()
 	_index.clear()
@@ -102,6 +129,7 @@ func setup(tree: DaoDoTree) -> void:
 		_ids.append(int(id))
 		_pos.append(Vector2(float(nd.get("x", 0.0)), float(nd.get("y", 0.0))))
 		_kind.append(str(nd.get("kind", "small")))
+		_area.append(str(nd.get("area", "exact")))
 		_cluster.append(int(nd.get("cluster", -1)))
 		_gated.append(1 if bool(nd.get("gated", false)) else 0)
 		_nbrs[int(id)] = tree.neighbors(int(id))
@@ -198,7 +226,7 @@ func set_state(open: Array, frontier: Array, planned: Array) -> void:
 ## Marks the search matches (pulsing rings; still rings under reduced motion).
 func set_matches(ids: Array) -> void:
 	_matches = _set_of(ids)
-	set_process(not _matches.is_empty() and not reduced_motion)
+	set_process(not _matches.is_empty() and not _is_reduced_motion())
 	queue_redraw()
 
 
@@ -413,14 +441,14 @@ func _draw() -> void:
 			base.append(sa)
 			base.append(sb)
 	if not base.is_empty():
-		draw_multiline(base, _c("line"), maxf(1.0, _scale * 0.12))
+		draw_multiline(base, _c("line"), maxf(1.5, _scale * 0.14))
 	if not route.is_empty():
-		draw_multiline(route, _c("line_route"), maxf(1.5, _scale * 0.16))
+		draw_multiline(route, _c("line_route"), maxf(2.0, _scale * 0.20))
 	if not plan.is_empty():
-		draw_multiline(plan, _c("line_plan"), maxf(1.5, _scale * 0.18))
+		draw_multiline(plan, _c("line_plan"), maxf(2.0, _scale * 0.22))
 	if not gold.is_empty():
-		draw_multiline(gold, Color(_c("line_open"), 0.35), maxf(3.0, _scale * 0.42))
-		draw_multiline(gold, _c("line_open"), maxf(1.5, _scale * 0.18))
+		draw_multiline(gold, Color(_c("line_open"), 0.35), maxf(3.6, _scale * 0.46))
+		draw_multiline(gold, _c("line_open"), maxf(2.0, _scale * 0.22))
 	for i in _ids.size():
 		var p: Vector2 = _pos[i]
 		if not view.has_point(p):
@@ -441,10 +469,11 @@ func _draw() -> void:
 					mod = Color(0.62, 0.5, 0.85) * bright   # the Chaos land, locked: violet
 				draw_texture_rect_region(tex, Rect2(sp - Vector2(dpx, dpx) * 0.5, Vector2(dpx, dpx)), ic[1], mod)
 				drawn_icons += 1
-				# the enamel ring in the land's colour, inside the frame (the viewer's ring)
+				# the enamel ring in the land's colour, inside the frame (the viewer's ring); swaps Wood/Fire in colourblind mode
 				var hole: float = float(_hole.get(str(ic[2]), 0.3))
 				var ring_a: float = minf(1.0, 0.85 * bright + (0.14 if state == "rest" else 0.0))
-				draw_arc(sp, (hole + 0.007) * dpx, 0.0, TAU, 28, Color(ic[3], ring_a), maxf(1.0, 0.014 * dpx))
+				var ring_col: Color = _land_ring_colour(i, ic[3] as Color)
+				draw_arc(sp, (hole + 0.007) * dpx, 0.0, TAU, 28, Color(ring_col, ring_a), maxf(1.2, 0.016 * dpx))
 		else:
 			var r: float = maxf(1.2, _dot_r(k) * _scale)
 			var col: Color = _dot_colour(i, k)
@@ -458,7 +487,7 @@ func _draw() -> void:
 		if state == "frontier":
 			draw_arc(sp, rr + maxf(1.0, _scale * 0.05), 0.0, TAU, 28, Color(_c("ring_frontier"), 0.7), maxf(1.0, _scale * 0.04))
 		if _matches.has(id):
-			var a2: float = 1.0 if reduced_motion else 0.35 + 0.65 * absf(sin(_pulse * PI))
+			var a2: float = 1.0 if _is_reduced_motion() else 0.35 + 0.65 * absf(sin(_pulse * PI))
 			draw_arc(sp, rr + maxf(3.0, _scale * 0.15), 0.0, TAU, 28, Color(_c("match"), a2), maxf(1.5, _scale * 0.08))
 		if id == _sel or id == _hover:
 			draw_arc(sp, rr + maxf(2.0, _scale * 0.08), 0.0, TAU, 28, Color(1, 1, 1, 0.9 if id == _sel else 0.6), 2.0)
@@ -509,7 +538,41 @@ func _dot_r(k: String) -> float:
 	return float({"start": 0.9, "road": 0.28, "small": 0.34, "notable": 0.55, "keystone": 0.8}.get(k, 0.34))
 
 
+## Enamel ring colour for node index [param i]: swaps Wood (moc) and Fire (hoa) lands in red-green colorblind mode.
+func _land_ring_colour(i: int, default_col: Color) -> Color:
+	if not colourblind or i < 0 or i >= _area.size():
+		return default_col
+	var a: String = _area[i]
+	if a == "el:moc" or a == "border:moc:thuy" or a == "border:thuy:moc":
+		return CB_WOOD_COLOUR
+	if a == "el:hoa" or a == "border:hoa:tho" or a == "border:tho:hoa":
+		return CB_FIRE_COLOUR
+	if a == "border:moc:hoa" or a == "border:hoa:moc":
+		return CB_WOOD_COLOUR.lerp(CB_FIRE_COLOUR, 0.5)
+	return default_col
+
+
+## Public helper returning the rendered land ring colour for [param area] under current colorblind state (for tests).
+func land_ring_colour_for_area(area: String, default_col: Color = Color.WHITE) -> Color:
+	if not colourblind:
+		return default_col
+	if area == "el:moc":
+		return CB_WOOD_COLOUR
+	if area == "el:hoa":
+		return CB_FIRE_COLOUR
+	if area == "border:moc:hoa" or area == "border:hoa:moc":
+		return CB_WOOD_COLOUR.lerp(CB_FIRE_COLOUR, 0.5)
+	return default_col
+
+
 func _dot_colour(i: int, k: String) -> Color:
+	if colourblind and i >= 0 and i < _area.size():
+		var a: String = _area[i]
+		if k == "small":
+			if a == "el:moc":
+				return CB_WOOD_COLOUR
+			if a == "el:hoa":
+				return CB_FIRE_COLOUR
 	match k:
 		"notable":
 			return _c("notable")
@@ -518,7 +581,12 @@ func _dot_colour(i: int, k: String) -> Color:
 		"start":
 			return _c("start")
 		"small":
-			return _c("fam_" + str(_fam_of_cluster[_cluster[i]])) if _fam_of_cluster.has(_cluster[i]) else _c("dot")
+			if _fam_of_cluster.has(_cluster[i]):
+				var fam: String = str(_fam_of_cluster[_cluster[i]])
+				if colourblind and CB_FAM_COLOURS.has(fam):
+					return Color.from_string(str(CB_FAM_COLOURS[fam]), _c("dot"))
+				return _c("fam_" + fam)
+			return _c("dot")
 	return _c("dot")
 
 

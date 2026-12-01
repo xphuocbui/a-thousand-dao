@@ -82,6 +82,8 @@ static func dan_doc_decay(c: Character, gd: GameData, sheet: StatSheet) -> Break
 	b.base("Natural", float(gd.attributes().derived.dan_doc_natural_decay))
 	b.add("Thủy purity %s" % LinhCan.fmt(c.linh_can.purity("thuy")), c.linh_can.purity("thuy") * float(fx.dan_doc_decay_per_purity))
 	b.add("dan_doc_decay", sheet.total("dan_doc_decay"))
+	if DaoDoTree.has_effect(c, gd, DaoDoTree.EFFECT_ALCHEMISTS_HEART, sheet):
+		b.mul("Đạo Đồ: Alchemist's Heart (Đan Tâm)", 0.5)
 	b.clamp_to(0.0, INF)
 	return b
 

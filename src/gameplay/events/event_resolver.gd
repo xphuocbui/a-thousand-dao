@@ -742,6 +742,14 @@ func fight_check(
 			erec["fight_meters"] = enemy.fight_meters.duplicate()
 	for due in fuel_due:
 		Diagrams.pay_fuel(_db, due[0], int(due[1]))
+	# Effects GDD AC-EF-39 (Burning Lifespan #2893): headless Fight never mutates Character.age;
+	# caller applies reported FightResult.life_costs after resolution on win and loss alike.
+	var burned_a: float = CombatService.apply_life_costs(c, r, "A")
+	var burned_b: float = CombatService.apply_life_costs(enemy, r, "B")
+	if burned_b > 0.0 and enemy.id != "" and _db != null:
+		var erec_lc: Dictionary = _db.get_record("people", enemy.id)
+		if not erec_lc.is_empty():
+			erec_lc["age"] = enemy.age
 	last_fight = r
 	last_fight_names = [c.name, enemy.name]
 	var code: String = r.win_code()
@@ -749,12 +757,16 @@ func fight_check(
 		var score: float = {"A": 1.0, "B": 0.0}.get(code, 0.5)
 		ratings.apply_fight(ratings.ensure(c), ratings.refresh_person(_db.get_record("people", enemy.id)), score)
 	var word: String = str({"A": "VICTORY", "B": "DEFEAT", "flight": "FLIGHT", "draw": "DRAW (a failure)", "time": "TIME LIMIT (a failure)"}.get(code, code.to_upper()))
+	var burn_note: String = ("; burned %.1f years of lifespan" % burned_a) if burned_a > 0.0 else ""
 	return {
 		"ran": true,
 		"win": code == "A",
 		"code": code,
 		"ending": r.ending,
-		"line": "Combat: fight against %s, %.1f s -> %s" % [enemy.name, r.seconds, word],
+		"life_costs": r.life_costs.duplicate(),
+		"life_cost_a": burned_a,
+		"life_cost_b": burned_b,
+		"line": "Combat: fight against %s, %.1f s -> %s%s" % [enemy.name, r.seconds, word, burn_note],
 	}
 
 

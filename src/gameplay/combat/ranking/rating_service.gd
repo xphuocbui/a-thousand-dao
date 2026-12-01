@@ -45,6 +45,8 @@ const WORKERS_FILE := "combat_rating_workers"
 const CAST_RATINGS_FILE := "cast_ratings"
 ## Build/combat data files hashed into cast_ratings.json's asset_digest beyond combat_rankings.json data_version.
 const CAST_ASSET_FILES := ["combat_library", "dao_do_map", "items_sets", "items_named", "items_cong_phap", "traits", "combat_rules", "creatures_linh_thu", "creatures_linh_trung"]
+## Diagram and sect-teaching data files additionally hashed into cast_asset_digest when crafting_diagrams.json:npc_use == true (npc-builds.md Rule 12).
+const CAST_DIAGRAM_ASSET_FILES := ["crafting_diagrams", "sects_teaching"]
 
 var ladder: RatingLadder
 ## Callable(c: Character) -> StatSheet used to compile NPCs; defaults to a sheet without the Đạo Đồ.
@@ -159,9 +161,10 @@ func _stable_hash(s: String) -> int:
 
 ## A person record's build signature (rule 5): a hash of what a build change changes — realm, stage, level, talents
 ## (without khí vận: AC-PR-08), linh căn, each technique's layer, the slotted techniques, the equipped items' records
-## and slots, opened đạo văn, capabilities, perks and the nurtured item. Not chiến lực: it moves with injury, and a
-## technique's mastery moves every season, neither of which is a build change. Numbers are normalised so a save and
-## load (ints back as floats) leaves it unchanged.
+## and slots, opened đạo văn, capabilities, perks, Natal state, diagram, and companions. Strictly excludes finite
+## consumables (`talisman_pouch`, `slotted_talismans`, `slotted_phu_bao`; `talismans.md:142`, `AC-NB-22`) and `bt_fate`.
+## Not chiến lực: it moves with injury, and a technique's mastery moves every season, neither of which is a build change.
+## Numbers are normalised so a save and load (ints back as floats) leaves it unchanged.
 func build_sig(person: Dictionary) -> String:
 	var pid: Variant = person.get("id", "")
 	if _planning and _plan_sigs.has(pid):
@@ -820,14 +823,48 @@ func snapshot_prev() -> void:
 		rec["prev_realm"] = int(rec.get("realm", 0))
 
 
-## Deterministic 16-hex SHA-256 digest of the combat and build data files hashed into cast_ratings.json (Core Rule 16a).
+## Returns the ordered list of data file stems hashed into [method cast_asset_digest] for [param gd],
+## including [constant CAST_DIAGRAM_ASSET_FILES] strictly when `crafting_diagrams.json:npc_use == true`
+## (npc-builds.md Rule 12, AC-NB-24).
+static func cast_asset_files(gd: GameData) -> Array[String]:
+	var out: Array[String] = []
+	for fid in CAST_ASSET_FILES:
+		out.append(str(fid))
+	var npc_use: bool = gd != null and gd.registry != null and gd.registry.has_file(Diagrams.FILE) and bool(Diagrams.cfg(gd).get("npc_use", false))
+	if npc_use:
+		for dfid in CAST_DIAGRAM_ASSET_FILES:
+			var ds: String = str(dfid)
+			if not out.has(ds):
+				out.append(ds)
+	return out
+
+
+## Deterministic 16-hex SHA-256 digest of the combat and build data files hashed into cast_ratings.json
+## (Core Rule 16a; npc-builds.md Rule 12, AC-NB-24). Hashes [constant CAST_ASSET_FILES] (plus
+## [constant CAST_DIAGRAM_ASSET_FILES] when `crafting_diagrams.json:npc_use == true`) and strictly the
+## build-relevant subsections of `world_generation.json` (`npc_builds`, `archetypes`, `people.age_min_by_realm`).
+## Never hashes combat backend choice (`FightBackend`) or `combat_rating_workers.json` knobs (ADR-0003 OQ1).
 static func cast_asset_digest(gd: GameData) -> String:
 	var ctx := HashingContext.new()
 	ctx.start(HashingContext.HASH_SHA256)
-	for fid in CAST_ASSET_FILES:
+	for fid in cast_asset_files(gd):
 		ctx.update((fid + "\n").to_utf8_buffer())
-		var content: Dictionary = gd.file(fid) if gd.registry.has_file(fid) else {}
+		var content: Dictionary = gd.file(fid) if (gd != null and gd.registry != null and gd.registry.has_file(fid)) else {}
 		ctx.update(JSON.stringify(content, "", true).to_utf8_buffer())
+		ctx.update("\n".to_utf8_buffer())
+	if gd != null and gd.registry != null and gd.registry.has_file("world_generation"):
+		var wg: Dictionary = gd.file("world_generation")
+		var people_v: Variant = wg.get("people", {})
+		var age_min: Variant = (people_v as Dictionary).get("age_min_by_realm", []) if people_v is Dictionary else []
+		var wg_selective: Dictionary = _norm_dict({
+			"archetypes": wg.get("archetypes", []),
+			"npc_builds": wg.get("npc_builds", {}),
+			"people": {
+				"age_min_by_realm": age_min,
+			},
+		})
+		ctx.update("world_generation:selective\n".to_utf8_buffer())
+		ctx.update(JSON.stringify(wg_selective, "", true).to_utf8_buffer())
 		ctx.update("\n".to_utf8_buffer())
 	return ctx.finish().hex_encode().substr(0, 16)
 
@@ -1089,13 +1126,49 @@ func _compile_bf(build: Dictionary, errors: Array = []) -> RefCounted:
 	return FighterCompiler.from_build_file(build, _gd, [], errors)
 
 
+## Fast compile-cache invalidation key for FighterCompiler inputs intentionally excluded from (or quantized in)
+## [method build_sig] (exact Natal tenure `natal_seasons_eff`, traits, ties, sect halls, buffs, formations,
+## side-tree ranks, sealing exhaustion, `tran_phap` level). Keeps `_compiled` bit-exact across save/load boundaries
+## without altering [method build_sig] or `STALE` transitions.
+func _compile_ephemeral_key(person: Dictionary) -> String:
+	var nat_id: String = str(person.get("natal_item_id", ""))
+	var nat_eff: int = BuildGenerator.natal_seasons_eff(person, Ties.now(_db)) if (nat_id != "" and _db != null) else 0
+	var sid: String = str(person.get("sect_id", ""))
+	var halls: Variant = _db.get_record("sects", sid).get("halls", null) if (sid != "" and _db != null) else null
+	var tp_lv: int = 0
+	var sk_v: Variant = person.get("skills", null)
+	if sk_v is Dictionary:
+		var tp_v: Variant = (sk_v as Dictionary).get("tran_phap", null)
+		if tp_v is Dictionary:
+			tp_lv = int((tp_v as Dictionary).get("level", 0))
+		elif tp_v is int or tp_v is float:
+			tp_lv = int(tp_v)
+	var parts: Array = [
+		nat_eff,
+		sid,
+		int(person.get("sealing_exhaustion_seasons", 0)),
+		bool(person.get("has_edge", false)),
+		tp_lv,
+	]
+	for k in ["npc_traits", "tie_rows", "tribulation_buffs", "quest_boons", "interaction_buffs", "formations", "side_tree_ranks"]:
+		var v: Variant = person.get(k, null)
+		if v is Dictionary and not (v as Dictionary).is_empty():
+			parts.append([k, _norm_dict(v as Dictionary)])
+		elif v is Array and not (v as Array).is_empty():
+			parts.append([k, _norm_array(v as Array)])
+	if halls is Dictionary and not (halls as Dictionary).is_empty():
+		parts.append(["halls", _norm_dict(halls as Dictionary)])
+	return str(_stable_hash(JSON.stringify(parts, "", true)))
+
+
 ## An NPC's compiled fighter ([code]NativeProfile[/code] when native is loaded, else [FighterProfile]), cached while
-## its build signature holds; null (logged) when the compiler refuses it.
+## its build signature and ephemeral compile inputs hold; null (logged) when the compiler refuses it.
 func _profile(person: Dictionary) -> RefCounted:
 	var id: String = str(person.id)
 	var sig: String = build_sig(person)
+	var eph: String = _compile_ephemeral_key(person)
 	var hit: Dictionary = _compiled.get(id, {})
-	if not hit.is_empty() and str(hit.sig) == sig:
+	if not hit.is_empty() and str(hit.sig) == sig and str(hit.get("eph", "")) == eph:
 		return hit.profile
 	var c := Character.from_dict(person)
 	var errors: Array = []
@@ -1109,7 +1182,7 @@ func _profile(person: Dictionary) -> RefCounted:
 		log_lines.append("cannot compile %s: %s" % [id, "; ".join(errors.map(func(e): return str(e)))])
 		_compiled.erase(id)
 		return null
-	_compiled[id] = {"sig": sig, "profile": p, "build": build}
+	_compiled[id] = {"sig": sig, "eph": eph, "profile": p, "build": build}
 	return p
 
 

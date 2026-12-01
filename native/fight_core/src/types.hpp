@@ -168,6 +168,7 @@ struct Constants {
 	std::vector<double> u;
 	std::vector<double> supp;
 	std::vector<double> block_unit;
+	std::vector<double> realm_lifespan;
 	double layer_caps[MAX_LAYERS] = { 0.0, 0.0, 0.0, 0.0, 0.0 };
 	double l1_soft[2] = { 0.0, 0.0 };
 
@@ -613,6 +614,8 @@ struct Profile {
 	bool has_layers = false;
 	double layers[MAX_LAYERS];
 	bool boss = false;
+	bool formation_standing = false;
+	double base_lifespan = 0.0;
 	bool has_art_guards = false;
 	bool has_art_steps_or_empower = false;
 	bool has_art_movements = false;
@@ -834,6 +837,8 @@ struct Side {
 	int64_t last_hit_t = 0;
 	// Slice 5 world-depth runtime state
 	bool pill_used = false;
+	bool pill_doubled = false;
+	double life_cost_years = 0.0;
 	std::vector<int64_t> meters; // permille, indexed parallel to p->meters
 	bool window_on = false;
 	int64_t window_until = 0;

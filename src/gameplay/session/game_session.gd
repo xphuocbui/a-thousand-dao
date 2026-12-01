@@ -42,6 +42,7 @@ var gd: GameData
 var tree: DaoDoTree
 ## Set by [method load_dict] when the loaded player's tree was migrated from the generated map (rule 19).
 var _player_migrated: bool = false
+var _player_migration_refund_pts: int = 0
 var llm: LlmService
 var db: WorldDB
 var rng := RandomNumberGenerator.new()
@@ -961,6 +962,15 @@ func _pass_season(mode: String, travel_share: float = -1.0, cd_warmup: bool = fa
 		out.tu_vi = gain
 		out.stages = res.stages
 		out.points = res.tree_points
+		if DaoDoTree.has_effect(player, gd, DaoDoTree.EFFECT_SUN_NEVER_SETS, sh, tree) \
+				and player.sun_dao_tam_realm_gained < DaoDoTree.SUN_DAO_TAM_PER_REALM_CAP:
+			var max_base_dt: int = int(gd.attributes().get("roll", {}).get("max", 100))
+			var cur_dt: int = player.base_stat("dao_tam")
+			if cur_dt < max_base_dt:
+				player.thien_phu["dao_tam"] = mini(max_base_dt, cur_dt + 1)
+				player.sun_dao_tam_realm_gained += 1
+				out["sun_dao_tam_gained"] = 1
+				sh = sheet()
 		if res.stages > 0:
 			sh = sheet()
 	elif mode == "travel" and player.has_capability(8):
@@ -1121,6 +1131,17 @@ func _news_lines(news: Array, limit: int = 3) -> Array:
 	return lines
 
 
+## Builds structured line metadata ({kind, text}) for news/notice lines so dev tools
+## (e.g., TerminalApp._style) style rumours by kind rather than prose substrings.
+func _news_line_meta(news: Array, limit: int = 3, notices_snapshot: Array = []) -> Array:
+	var meta: Array = []
+	for n_line in notices_snapshot:
+		meta.append({"kind": "plain", "text": str(n_line)})
+	for eid in news.slice(-limit):
+		meta.append({"kind": "rumor", "text": "  [tin đồn] " + str(db.get_record("events", eid).get("text", ""))})
+	return meta
+
+
 ## Computes the legacy (event_engine == null) season pulse probability using Formula A + Q1 Channel 1
 ## with the non-negative co_duyen_pct floor (progression-edges.md Formula F3, AC-PE-14).
 func _legacy_pulse_chance(bonus: float = 0.0) -> float:
@@ -1165,8 +1186,8 @@ func _maybe_event(bonus: float, mode: String = "cultivate") -> Array:
 	if not RngUtils.chance(rng, chance):
 		return []
 	var lines: Array = start_event("")
-	# Capability #20: a hostile event may pass the character by.
-	if player.has_capability(20) and has_pending_event() and rng.randf() >= float(gd.capability(20).params.hostile_mult):
+	# Capability #20: a hostile event may pass the character by (suppressed while Sun That Never Sets #8995 is active).
+	if DaoDoTree.can_capability_act(player, gd, 20, sheet(), tree) and has_pending_event() and rng.randf() >= float(gd.capability(20).params.hostile_mult):
 		if pending_event.choices.any(func(ch): return str(ch.check.type) == "combat"):
 			pending_event = {}
 			pending_meta = {}
@@ -1221,12 +1242,24 @@ func cultivate(seasons: int) -> Dictionary:
 	lines.push_front("Tu luyện %d season(s): +%.0f tu vi%s. Now %s (%.0f / %.0f)." % [done, total,
 		(", +%d stage(s), +%d Đạo Đồ points" % [stages, points]) if stages > 0 else "",
 		gd.realm_label(player.realm_index, player.stage), player.tu_vi, CultivationRules.level_requirement(player, gd)])
-	if CultivationRules.at_bottleneck(player, gd):
-		lines.insert(1, "  Bình cảnh! Further tu vi is wasted. Use 'breakthrough' (a %s helps greatly)." % str(gd.realm(player.realm_index + 1).entry_requirement.item_tag))
-	lines.append_array(_news_lines(news))
+	var line_meta: Array = []
+	for li in lines.size():
+		line_meta.append({"kind": "plain", "text": str(lines[li])})
+	var at_bn: bool = CultivationRules.at_bottleneck(player, gd)
+	if at_bn:
+		var bn_text: String = "  Bình cảnh! Further tu vi is wasted. Use 'breakthrough' (a %s helps greatly)." % str(gd.realm(player.realm_index + 1).entry_requirement.item_tag)
+		lines.insert(1, bn_text)
+		line_meta.insert(1, {"kind": "bottleneck", "text": bn_text})
+	var notices_snap: Array = _notices.duplicate()
+	var news_out: Array = _news_lines(news)
+	lines.append_array(news_out)
+	line_meta.append_array(_news_line_meta(news, 3, notices_snap))
 	if life_over:
-		lines.append_array(death_lines())
-	return {"ok": true, "lines": lines}
+		var dlines: Array = death_lines()
+		lines.append_array(dlines)
+		for dl in dlines:
+			line_meta.append({"kind": "failure", "text": str(dl)})
+	return {"ok": true, "bottleneck": at_bn, "lines": lines, "line_meta": line_meta}
 
 
 ## Bế quan for whole years: more efficient, no events, the world moves on.
@@ -4133,6 +4166,7 @@ func _virtual_herb_pool_snapshot(sh: StatSheet) -> Array:
 	var h: float = maxf(0.0, CharacterRules.herb_growth(player, gd, sh).total)
 	var home_place: Dictionary = db.get_record("places", player.home_id) if player.home_id != "" else {}
 	var max_plots: int = field.plot_count(player, sh) if field != null else 0
+	var has_sg: bool = h > 0.0 and BeastKeeper.has_spirit_garden(player, gd, sh, tree)
 	var has_cap12: bool = player.has_capability(12)
 	var cap12_rate: float = maxf(0.0, float(gd.capability(12).params.rate)) if has_cap12 else 0.0
 	for it in db.items_of(player.id):
@@ -4142,10 +4176,13 @@ func _virtual_herb_pool_snapshot(sh: StatSheet) -> Array:
 		var hdef: Dictionary = gd.herb(tpl)
 		var p_idx: int = int(it.get("plot", -1))
 		var delta_s: float = 0.0
+		var sg_bonus: float = 0.0
 		var source: String = "bag"
 		if p_idx >= 0 and p_idx < max_plots:
 			var fg: float = maxf(0.0, float(HerbFit.fit(gd, hdef, home_place).growth))
 			delta_s = (1.0 / float(spy)) * h * fg
+			if has_sg and fg > 0.0 and not bool(it.get("spirit_garden_applied", false)):
+				sg_bonus = delta_s
 			source = "plot"
 		elif p_idx >= max_plots:
 			delta_s = 0.0
@@ -4162,6 +4199,7 @@ func _virtual_herb_pool_snapshot(sh: StatSheet) -> Array:
 			"plot": p_idx,
 			"source": source,
 			"delta_s": delta_s,
+			"sg_bonus": sg_bonus,
 			"elements": els,
 			"el_count": els.size(),
 		})
@@ -4380,7 +4418,8 @@ func _analyze_retreat_until_ripe(recipe_id: String, is_preview: bool) -> Diction
 		proj_k += 1
 		for item in sim_pool:
 			if float(item.delta_s) > 0.0:
-				item["age"] = float(item.age) + float(item.delta_s)
+				var extra_sg: float = float(item.get("sg_bonus", 0.0)) if proj_k == 1 else 0.0
+				item["age"] = float(item.age) + float(item.delta_s) + extra_sg
 		if target_mode == "batch_ripe":
 			var all_batch_ripe: bool = true
 			for bid in batch_item_ids:
@@ -6975,7 +7014,7 @@ func breakthrough(confirm_bare: bool = false, use_talisman: Variant = null, burn
 	if not pill.is_empty() and not bool(cond.met) and not confirm_bare:
 		var cap: int = int(gd.ladder().bare_attempt_cap)
 		var bare: float = CultivationRules.breakthrough_chance(player, gd, sh, -1).total
-		return {"ok": false, "needs_confirm": true, "lines": ["Condition not met: %s. This would be a bare attempt at %.3f%%, burning no pill and using 1 of the %d of %d bare attempts left." % [cond.text, 100.0 * bare, cap - player.bare_attempts, cap]]}
+		return {"ok": false, "needs_confirm": true, "chance": bare, "lines": ["Condition not met: %s. This would be a bare attempt at %.3f%%, burning no pill and using 1 of the %d of %d bare attempts left." % [cond.text, 100.0 * bare, cap - player.bare_attempts, cap]]}
 	var rank: int = int(pill.quality) if is_pill else -1
 	var want_talisman: bool = (
 		(true if _breakthrough_pha_canh_override == null else bool(_breakthrough_pha_canh_override))
@@ -7024,40 +7063,70 @@ func breakthrough(confirm_bare: bool = false, use_talisman: Variant = null, burn
 			lines.append("Thiêu Thọ Phá Cảnh: %.0f years burn; an extra roll at %.1f%%." % [burn, retry * 100.0])
 			res = CultivationRules.resolve_attempt(player, gd, sheet(), rng, retry, true, tk_on)
 			lines.append("Roll %.0f vs %.0f%%." % [res.roll * 100.0, res.chance * 100.0])
+	var line_meta: Array = []
+	for bl in lines:
+		line_meta.append({"kind": "plain", "text": str(bl)})
 	if res.success and tk_on:
 		var tk_lines: Array = _run_tribulation(tk_step, next, sh, tk_prep)
 		lines.append_array(tk_lines)
+		for tl in tk_lines:
+			line_meta.append({"kind": "breakthrough_success" if not life_over else "breakthrough_fail", "text": str(tl)})
 	elif res.success:
 		_log("player_breakthrough", {"a": player.id, "realm": next.name})
-		lines.append("*** BREAKTHROUGH! You are now %s. +%d Đạo Đồ points. Lifespan rises to %.0f. ***" % [gd.realm_label(player.realm_index, player.stage), res.points, CultivationRules.lifespan(player, gd, sheet()).total])
-		lines.append_array(_on_breakthrough_succeeded())
+		var ok_line: String = "*** BREAKTHROUGH! You are now %s. +%d Đạo Đồ points. Lifespan rises to %.0f. ***" % [gd.realm_label(player.realm_index, player.stage), res.points, CultivationRules.lifespan(player, gd, sheet()).total]
+		lines.append(ok_line)
+		line_meta.append({"kind": "breakthrough_success", "text": ok_line})
+		var post_bt: Array = _on_breakthrough_succeeded()
+		lines.append_array(post_bt)
+		for pl in post_bt:
+			line_meta.append({"kind": "breakthrough_success", "text": str(pl)})
 	else:
 		_log("player_breakthrough_fail", {"a": player.id, "realm": next.name})
-		lines.append("Breakthrough failed: -%.0f tu vi, tâm ma +%.1f, khí huyết now %d%%." % [res.tu_vi_lost, res.tam_ma_gained, int(player.vitality * 100.0)])
+		var fail_line: String = "Breakthrough failed: -%.0f tu vi, tâm ma +%.1f, khí huyết now %d%%." % [res.tu_vi_lost, res.tam_ma_gained, int(player.vitality * 100.0)]
+		lines.append(fail_line)
+		line_meta.append({"kind": "breakthrough_fail", "text": fail_line})
 		if res.backlash:
-			lines.append("  Tẩu hỏa nhập ma! Your meridians convulse.")
+			var bl_line: String = "  Tẩu hỏa nhập ma! Your meridians convulse."
+			lines.append(bl_line)
+			line_meta.append({"kind": "qi_deviation", "text": bl_line})
 		if res.died:
 			_end_life(player.death_cause, "", "backlash")
-			lines.append_array(death_lines())
+			var dlines: Array = death_lines()
+			lines.append_array(dlines)
+			for dl in dlines:
+				line_meta.append({"kind": "qi_deviation", "text": str(dl)})
 	_sync_and_rate()
 	var t: Dictionary = {"died": false, "news": []}
 	if not life_over:
 		t = _pass_season("")
+	var notices_snap: Array = _notices.duplicate()
 	lines.append_array(_news_lines(t.news))
+	line_meta.append_array(_news_line_meta(t.news, 3, notices_snap))
 	if t.died:
-		lines.append_array(death_lines())
+		var dlines2: Array = death_lines()
+		lines.append_array(dlines2)
+		for dl2 in dlines2:
+			line_meta.append({"kind": "failure", "text": str(dl2)})
 	elif not life_over:
 		var bt_lines: Array = _raise_event_hook("on_breakthrough", {"success": bool(res.success), "realm_index": player.realm_index})
 		lines.append_array(bt_lines)
+		for hl in bt_lines:
+			line_meta.append({"kind": "plain", "text": str(hl)})
 		if bool(res.success) and not has_pending_event():
-			lines.append_array(_raise_event_hook("on_realm_enter", {"realm_index": player.realm_index}))
+			var enter_lines: Array = _raise_event_hook("on_realm_enter", {"realm_index": player.realm_index})
+			lines.append_array(enter_lines)
+			for el in enter_lines:
+				line_meta.append({"kind": "plain", "text": str(el)})
 	return {
 		"ok": true,
 		"success": bool(res.success),
+		"chance": float(res.chance),
+		"backlash": bool(res.backlash),
 		"talisman_applied": talisman,
 		"talisman_kept": bool(tal_res.get("kept", false)),
 		"talisman_deducted": int(tal_res.get("deducted", 0)),
 		"lines": lines,
+		"line_meta": line_meta,
 	}
 
 
@@ -7427,6 +7496,29 @@ func tree_choose_start(key: String) -> Dictionary:
 	player.tree_nodes = [sid]
 	_sync_and_rate()
 	return {"ok": true, "lines": ["You start at the %s (#%d)." % [str(tree.node(sid).name), sid]]}
+
+
+## Points refunded to the player during a pre-v5 Đạo Đồ migration on this load (0 if not migrated).
+## Read-only. Never changes the world (ADR-0006 decision 1).
+func player_migration_refund_pts() -> int:
+	return _player_migration_refund_pts
+
+
+## Spends shared Đạo Đồ points on ranked nodes inside a cultivation-technique or item side tree,
+## all or nothing (m2-gd-007, ADR-0004). Enforces blocking-modal guard, parent adjacency, rank caps,
+## and shared unspent point pool with zero refunds/respec.
+## Action. Returns {ok, tree_id, spent, points_left, lines, ...}; a frontend calls it through run() (ADR-0006).
+func side_tree_apply(tree_id: String, allocations: Array) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	var res: Dictionary = SideTree.apply_allocations(player, gd, db, tree_id, allocations)
+	if not bool(res.get("ok", false)):
+		return res
+	_sync_and_rate()
+	_bump_state_revision()
+	res["points_left"] = player.tree_points
+	return res
 
 
 ## Sets the player's start: [param key]'s if the root holds it, else the strongest element's (rule 3).
@@ -9501,6 +9593,7 @@ func load_dict(d: Variant, owns_dict: bool = false) -> Dictionary:
 	multi_end()
 	_finish_ratings(false)
 	_player_migrated = false
+	_player_migration_refund_pts = 0
 	_notices = []
 	_events = []
 	last_rating_batch = {}
@@ -9795,6 +9888,7 @@ func migrate_tree_record(rec: Dictionary) -> bool:
 	rec["tree_baseline"] = DaoDoTree.BASELINE
 	if bool(rec.get("is_player", false)):
 		_player_migrated = true
+		_player_migration_refund_pts = opened
 	elif opened > 0 or int(rec.get("tree_points", 0)) > 0:
 		rec["_tree_realloc"] = true
 	return true

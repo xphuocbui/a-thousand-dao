@@ -142,6 +142,9 @@ var tree_points: int = 0
 ## The map baseline the tree state belongs to (Đạo Đồ rule 19; DaoDoTree.BASELINE). A save without it is from the
 ## generated map and is migrated once.
 var tree_baseline: String = DaoDoTree.BASELINE
+## Đạo Đồ Side-Trees (m2-gd-007, additive under SAVE_VERSION = 3):
+## tree_id ("tech:<key>" or "item:<id>") -> {node_id: int rank (>= 1)}.
+var side_tree_ranks: Dictionary = {}
 ## Capability ids held (Character Stats rule 16). Only the Đạo Đồ adds to it.
 var capabilities: Array = []
 ## Artifact Refining rule 9: equipped artifact item id attuned as Natal Treasure (Bản Mệnh Pháp Bảo), or "".
@@ -242,6 +245,9 @@ var quest_tree_points_used: int = 0
 var slotted_talismans: Array = []
 ## Persistent slotted Phù Bảo (max 1): {item_id: String, guard_spec: Array, blind_auto_arm: bool, free_slot: bool} or {}.
 var slotted_phu_bao: Dictionary = {}
+## NPC Builds Rule 9b (m2-nb-005, additive under SAVE_VERSION = 3): real-fight WorldDB talisman item IDs for
+## phu_luc / talisman_maker NPCs (excluded from #44 RatingService and #30 trade, lootable via items_on_death).
+var talisman_pouch: Array = []
 
 # --- Achievements & Durable Milestones (#32, additive under SAVE_VERSION = 3) ---
 ## Exact character age recorded when entering each major realm while player-controlled (int realm_index -> float age).
@@ -252,6 +258,9 @@ var hoa_than_root_tier: int = 0
 var ever_joined_sect: bool = false
 ## Durable set of player-performed milestone ids ({milestone_id: true}), immune to WorldDB S11 event pruning.
 var player_milestones: Dictionary = {}
+## Đạo Đồ Sun That Never Sets (#8995): permanent dao_tam points gained this realm (cap +10, reset on great breakthrough).
+## Additive under SAVE_VERSION = 3 (default 0).
+var sun_dao_tam_realm_gained: int = 0
 
 
 ## Thiên phú value (base, before tree/item bonuses).
@@ -341,6 +350,7 @@ func to_dict() -> Dictionary:
 		"linh_thach": linh_thach, "techniques": techniques.duplicate(true), "main_tech": main_tech,
 		"aux_tech": aux_tech.duplicate(), "second_tech": second_tech, "equipped": equipped.duplicate(), "equip_slots": equip_slots.duplicate(),
 		"tree_nodes": tree_nodes.duplicate(), "tree_points": tree_points, "tree_baseline": tree_baseline,
+		"side_tree_ranks": normalize_side_tree_ranks(side_tree_ranks),
 		"capabilities": capabilities.duplicate(),
 		"natal_item_id": natal_item_id, "natal_seasons": natal_seasons, "natal_paused": natal_paused,
 		"natal_base_seasons": maxi(0, natal_base_seasons), "natal_anchor_season": natal_anchor_season,
@@ -359,10 +369,12 @@ func to_dict() -> Dictionary:
 		"quest_tree_points_used": quest_tree_points_used,
 		"slotted_talismans": _serialized_slotted_talismans(),
 		"slotted_phu_bao": normalize_slotted_phu_bao(slotted_phu_bao),
+		"talisman_pouch": normalize_talisman_pouch(talisman_pouch),
 		"breakthrough_ages": normalize_breakthrough_ages(breakthrough_ages),
 		"hoa_than_root_tier": clampi(hoa_than_root_tier, 0, 5),
 		"ever_joined_sect": ever_joined_sect,
 		"player_milestones": normalize_player_milestones(player_milestones),
+		"sun_dao_tam_realm_gained": maxi(0, sun_dao_tam_realm_gained),
 	}
 
 
@@ -421,6 +433,39 @@ static func normalize_breakthrough_ages(raw: Variant) -> Dictionary:
 	return out
 
 
+## Deep-copies and normalizes [member side_tree_ranks] (`tree_id: String -> {node_id: int rank >= 1}`),
+## converting JSON floats back to ints and dropping non-positive/empty entries (`ADR-0011`, `m2-gd-007`).
+static func normalize_side_tree_ranks(raw: Variant) -> Dictionary:
+	var out: Dictionary = {}
+	if not (raw is Dictionary):
+		return out
+	var src: Dictionary = raw as Dictionary
+	for raw_tid in src.keys():
+		var tid: String = str(raw_tid).strip_edges()
+		if tid == "":
+			continue
+		var rm_v: Variant = src[raw_tid]
+		if not (rm_v is Dictionary):
+			continue
+		var clean_rm: Dictionary = {}
+		for raw_nid in (rm_v as Dictionary).keys():
+			var nid: String = str(raw_nid).strip_edges()
+			if nid == "":
+				continue
+			var rv: Variant = (rm_v as Dictionary)[raw_nid]
+			var rk: int = 0
+			if rv is int or rv is float:
+				if is_finite(float(rv)):
+					rk = int(rv)
+			elif rv is String and (rv as String).strip_edges().is_valid_int():
+				rk = (rv as String).strip_edges().to_int()
+			if rk > 0:
+				clean_rm[nid] = rk
+		if not clean_rm.is_empty():
+			out[tid] = clean_rm
+	return out
+
+
 ## Deep-copies and normalizes [member player_milestones] (`milestone_id: String -> true`).
 static func normalize_player_milestones(raw: Variant) -> Dictionary:
 	var out: Dictionary = {}
@@ -476,6 +521,33 @@ static func normalize_slotted_phu_bao(raw: Variant) -> Dictionary:
 		"blind_auto_arm": _as_bool(src, "blind_auto_arm", true),
 		"free_slot": _as_bool(src, "free_slot", false),
 	}
+
+
+## Deep-copies and normalizes [member talisman_pouch] (NPC Builds Rule 9b, `ADR-0011`, `TR-save-001`),
+## preserving canonical `String` item IDs (deduplicated) as well as any legacy/fixture Dictionary entries.
+static func normalize_talisman_pouch(raw: Variant) -> Array:
+	var out: Array = []
+	if not (raw is Array):
+		return out
+	var seen_ids := {}
+	for entry in raw as Array:
+		if entry is String:
+			var eid: String = (entry as String).strip_edges()
+			if eid != "" and not seen_ids.has(eid):
+				seen_ids[eid] = true
+				out.append(eid)
+		elif entry is Dictionary:
+			var d: Dictionary = (entry as Dictionary).duplicate(true)
+			if d.has("tier"):
+				d["tier"] = clampi(_as_int(d, "tier", 0), 0, 4)
+			if d.has("qty"):
+				d["qty"] = maxi(1, _as_int(d, "qty", 1))
+			if d.has("item_id"):
+				var iid: String = _as_str(d, "item_id", "")
+				if iid != "":
+					d["item_id"] = iid
+			out.append(d)
+	return out
 
 
 func _serialized_insect_colonies() -> Array:
@@ -550,9 +622,20 @@ static func validate_dict(d: Variant) -> String:
 		return "Character 'alive' must be a bool."
 	for k in ["npc_traits", "diagram", "diagram_preset_foreseen", "diagram_preset_ambush", "thien_phu", "linh_can", "cap_used", "fight_meters",
 			"techniques", "equip_slots", "skills", "pill_uses", "bt_fate", "formations", "interaction_flags", "slotted_phu_bao",
-			"breakthrough_ages", "player_milestones"]:
+			"breakthrough_ages", "player_milestones", "side_tree_ranks"]:
 		if data.has(k) and not (data[k] is Dictionary):
 			return "Character '%s' must be a Dictionary." % k
+	if data.has("side_tree_ranks"):
+		var str_d: Dictionary = data["side_tree_ranks"] as Dictionary
+		for st_tid in str_d.keys():
+			if not (str_d[st_tid] is Dictionary):
+				return "Character 'side_tree_ranks.%s' must be a Dictionary." % str(st_tid)
+			var st_rm: Dictionary = str_d[st_tid] as Dictionary
+			for st_nid in st_rm.keys():
+				var st_v: Variant = st_rm[st_nid]
+				var st_t: int = typeof(st_v)
+				if (st_t != TYPE_INT and st_t != TYPE_FLOAT) or is_nan(float(st_v)) or is_inf(float(st_v)) or float(st_v) < 0.0:
+					return "Character 'side_tree_ranks.%s.%s' must be a non-negative integer." % [str(st_tid), str(st_nid)]
 	if data.has("hoa_than_root_tier"):
 		var ht_t: int = typeof(data["hoa_than_root_tier"])
 		if ht_t != TYPE_INT and ht_t != TYPE_FLOAT:
@@ -570,7 +653,7 @@ static func validate_dict(d: Variant) -> String:
 				return "Character 'breakthrough_ages' entry '%s' must be a finite number." % str(bk)
 	for k in ["traits", "tie_rows", "met_list", "known_diagrams", "known_blueprints", "known_talisman_patterns", "attempt_log", "aux_tech",
 			"equipped", "tree_nodes", "capabilities", "visited", "beasts", "insect_colonies", "perks",
-			"interaction_buffs", "active_visits", "tribulation_buffs", "quest_boons", "slotted_talismans"]:
+			"interaction_buffs", "active_visits", "tribulation_buffs", "quest_boons", "slotted_talismans", "talisman_pouch"]:
 		if data.has(k) and not (data[k] is Array):
 			return "Character '%s' must be an Array." % k
 	if data.has("sealing_job") and data["sealing_job"] != null:
@@ -583,7 +666,7 @@ static func validate_dict(d: Variant) -> String:
 		var ses_t: int = typeof(data["sealing_exhaustion_seasons"])
 		if ses_t != TYPE_INT and ses_t != TYPE_FLOAT:
 			return "Character 'sealing_exhaustion_seasons' must be an integer."
-	for nk in ["natal_base_seasons", "natal_anchor_season"]:
+	for nk in ["natal_base_seasons", "natal_anchor_season", "sun_dao_tam_realm_gained"]:
 		if data.has(nk):
 			var nt_t: int = typeof(data[nk])
 			if nt_t != TYPE_INT and nt_t != TYPE_FLOAT:
@@ -739,6 +822,7 @@ static func from_dict(d: Dictionary) -> Character:
 			c.tree_nodes.append(int(n))
 	c.tree_points = _as_int(d, "tree_points", 0)
 	c.tree_baseline = _as_str(d, "tree_baseline", "")
+	c.side_tree_ranks = normalize_side_tree_ranks(d.get("side_tree_ranks", {}))
 	c.capabilities = []
 	for cap_v in _as_arr(d, "capabilities"):
 		if cap_v is int or cap_v is float:
@@ -853,6 +937,7 @@ static func from_dict(d: Dictionary) -> Character:
 			if str(norm_st.get("template", "")) != "":
 				c.slotted_talismans.append(norm_st)
 	c.slotted_phu_bao = normalize_slotted_phu_bao(d.get("slotted_phu_bao", {}))
+	c.talisman_pouch = normalize_talisman_pouch(d.get("talisman_pouch", []))
 	c.breakthrough_ages = normalize_breakthrough_ages(d.get("breakthrough_ages", {}))
 	c.hoa_than_root_tier = clampi(_as_int(d, "hoa_than_root_tier", 0), 0, 5)
 	if d.has("ever_joined_sect"):
@@ -860,4 +945,5 @@ static func from_dict(d: Dictionary) -> Character:
 	else:
 		c.ever_joined_sect = (c.sect_id != "")
 	c.player_milestones = normalize_player_milestones(d.get("player_milestones", {}))
+	c.sun_dao_tam_realm_gained = maxi(0, _as_int(d, "sun_dao_tam_realm_gained", 0))
 	return c

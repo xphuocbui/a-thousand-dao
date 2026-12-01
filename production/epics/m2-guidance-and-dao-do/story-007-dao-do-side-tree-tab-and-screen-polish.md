@@ -1,7 +1,7 @@
 # Story 007: `#10` Đạo Đồ Dedicated Side-Tree Tab (Cultivation Technique & Item Mini-Trees) & `DaoDoScreen` Polish
 
 > **Epic**: Guidance Layer & Đạo Đồ Polish (Tầng Chỉ Dẫn & Đạo Đồ)
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Presentation
 > **Type**: UI
 > **Estimate**: M
@@ -33,9 +33,9 @@
 
 *From GDD `design/gdd/dao-do.md` (Rules 1, 2, 6; UI Requirements; `AC-KMD-56`, `AC-KMD-57`) and UX Spec `design/ux/dao-do-view.md`:*
 
-- [ ] **Shared-Pool Side-Tree Data Contract, `GameSession` Actions, `StatSheet` Integration & Save Persistence (`TR-dao-002`, `TR-save-004`, `TR-session-001`)**: Cultivation-technique and tree-bearing item mini-trees load read-only via `DataRegistry`/`GameData` (`assets/data/dao_do_side_trees.json`, `schema_version: 1`, small templated 10–30 node trees with ranked nodes) without modifying `assets/data/dao_do_map.json`; spending a point in a side tree deducts from the exact shared Đạo Đồ unspent point pool (`points_total - open_dao_marks - side_tree_points_spent - way_points_spent`, no refunds/respec), enforces parent adjacency and rank caps, routes active side-tree modifiers/effects cleanly into `StatSheet.build()` (with source `"Side-Tree: <tree> — <node> R<rank>"`), persists `Character.side_tree_ranks` additively under `SAVE_VERSION = 3` (clean save/load round-trip), and exposes `GameSession.side_tree_apply(tree_id, allocations)` (`## Action.`, `_guard()`-protected) and pure-peek deep-copied `GameQuery.side_trees(s)` leaving `session.to_dict()` and `session.rng.state` bitwise identical.
-- [ ] **`D1` Dedicated Side-Tree Tab & `DaoDoScreen` UX Polish (`dao-do-view.md`, `AC-KMD-56`, `AC-KMD-57`)**: `DaoDoScreen` activates the `D1` `Tab bar` hosting `Đạo Đồ` and `Side-Trees` (sharing one unified `Points` counter; `#39` The Way tab remains cleanly hidden/deferred until M3) with a side-tree switcher listing every cultivated technique and tree-bearing item the character holds, ranked node preview/planning, `Confirm in place` `Apply plan`, `Reset plan`, and **Keep / Discard / Cancel** guard on tab switch or Back with an uncommitted plan; populates `GameQuery.dao_do(s)` with **Start chooser 9-point neighbourhood previews (`preview_9pt`)** and **`D1 Points` `TooltipLayer` tooltip** (next point sources, aggregated pending-plan net stat summary, `bt_tree` curve summary, and held/suppressed capabilities list with reasons, including *Sun That Never Sets* suppressing Cap `#20` and rival keystones `#16`/`#17`); wires `AccessibilityServer.LIVE_POLITE` announcements on `D3 Node card` and `D4 Reply strip`; tunes `D3 Node card` stat/note colors to `>= 4.5:1` WCAG contrast; and adds the red-green colorblind Wood/Fire land swap palette + canonical Partial Gamepad bindings (`Left stick` pan, `LT`/`RT` zoom, `D-pad` spatial step, `A` plan, `Y` tooltip, `B` back).
-- [ ] **Run-and-Observe Retained Visual Evidence (`1280×720` & `1920×1080`)**: Automated integration tests (`dao_do_side_trees_test.gd` + `ui_frontend_rule_test.gd` + `ui_no_builtin_tooltips_test.gd`) pass with `0` violations and `<= 200 ms` re-open / `<= 16.7 ms` frame times; and retained screenshots in `production/qa/evidence/` visually verify the `Đạo Đồ` tab (`D1` tab bar, `D1 Points` tooltip, `D3 Node card` contrast, compact `1280×720` minimap non-overlap) and the `Side-Trees` tab (tree switcher, ranked node planning, shared point budget) at both `1280×720` and `1920×1080`.
+- [x] **Shared-Pool Side-Tree Data Contract, `GameSession` Actions, `StatSheet` Integration & Save Persistence (`TR-dao-002`, `TR-save-004`, `TR-session-001`)**: Cultivation-technique and tree-bearing item mini-trees load read-only via `DataRegistry`/`GameData` (`assets/data/dao_do_side_trees.json`, `schema_version: 1`, small templated 10–30 node trees with ranked nodes) without modifying `assets/data/dao_do_map.json`; spending a point in a side tree deducts from the exact shared Đạo Đồ unspent point pool (`points_total - open_dao_marks - side_tree_points_spent - way_points_spent`, no refunds/respec), enforces parent adjacency and rank caps, routes active side-tree modifiers/effects cleanly into `StatSheet.build()` (with source `"Side-Tree: <tree> — <node> R<rank>"`), persists `Character.side_tree_ranks` additively under `SAVE_VERSION = 3` (clean save/load round-trip), and exposes `GameSession.side_tree_apply(tree_id, allocations)` (`## Action.`, `_guard()`-protected) and pure-peek deep-copied `GameQuery.side_trees(s)` leaving `session.to_dict()` and `session.rng.state` bitwise identical.
+- [x] **`D1` Dedicated Side-Tree Tab & `DaoDoScreen` UX Polish (`dao-do-view.md`, `AC-KMD-56`, `AC-KMD-57`)**: `DaoDoScreen` activates the `D1` `Tab bar` hosting `Đạo Đồ` and `Side-Trees` (sharing one unified `Points` counter; `#39` The Way tab remains cleanly hidden/deferred until M3) with a side-tree switcher listing every cultivated technique and tree-bearing item the character holds, ranked node preview/planning, `Confirm in place` `Apply plan`, `Reset plan`, and **Keep / Discard / Cancel** guard on tab switch or Back with an uncommitted plan; populates `GameQuery.dao_do(s)` with **Start chooser 9-point neighbourhood previews (`preview_9pt`)** and **`D1 Points` `TooltipLayer` tooltip** (next point sources, aggregated pending-plan net stat summary, `bt_tree` curve summary, and held/suppressed capabilities list with reasons, including *Sun That Never Sets* suppressing Cap `#20` and rival keystones `#16`/`#17`); wires `AccessibilityServer.LIVE_POLITE` announcements on `D3 Node card` and `D4 Reply strip`; tunes `D3 Node card` stat/note colors to `>= 4.5:1` WCAG contrast; and adds the red-green colorblind Wood/Fire land swap palette + canonical Partial Gamepad bindings (`Left stick` pan, `LT`/`RT` zoom, `D-pad` spatial step, `A` plan, `Y` tooltip, `B` back).
+- [x] **Run-and-Observe Retained Visual Evidence (`1280×720` & `1920×1080`)**: Automated integration tests (`dao_do_side_trees_test.gd` + `ui_frontend_rule_test.gd` + `ui_no_builtin_tooltips_test.gd`) pass with `0` violations and `<= 200 ms` re-open / `<= 16.7 ms` frame times; and retained screenshots in `production/qa/evidence/` visually verify the `Đạo Đồ` tab (`D1` tab bar, `D1 Points` tooltip, `D3 Node card` contrast, compact `1280×720` minimap non-overlap) and the `Side-Trees` tab (tree switcher, ranked node planning, shared point budget) at both `1280×720` and `1920×1080`.
 
 ---
 
@@ -62,20 +62,24 @@
 
 ## Files
 
-*Planned code, data, and test files:*
+*Implemented code, data, test, and visual evidence files:*
 
-- `assets/data/dao_do_side_trees.json` (new)
+- `assets/data/dao_do_side_trees.json` (new, `schema_version: 1`, 10 templates: 7 technique + 3 item)
+- `src/gameplay/dao_do/side_tree.gd` (new, `SideTree`)
 - `src/gameplay/dao_do/dao_do_tree.gd`
-- `src/gameplay/dao_do/side_tree.gd` (new)
 - `src/gameplay/character/character.gd`
 - `src/gameplay/character/stat_sheet.gd`
 - `src/gameplay/session/game_session.gd`
 - `src/gameplay/session/game_query.gd`
-- `src/ui/dao_do/dao_do_screen.gd`
+- `src/ui/dao_do/side_tree_view.gd` (new, `SideTreeView`)
 - `src/ui/dao_do/dao_do_canvas.gd`
-- `src/ui/dao_do/side_tree_view.gd` (new)
+- `src/ui/dao_do/dao_do_screen.gd`
 - `src/ui/greybox/map_screen.gd`
 - `tests/integration/dao_do/dao_do_side_trees_test.gd` (new)
+- `production/qa/evidence/dao-do-side-tree-tab-1280x720.png` (new)
+- `production/qa/evidence/dao-do-side-tree-tab-1920x1080.png` (new)
+- `production/qa/evidence/dao-do-polish-points-tooltip-1280x720.png` (new)
+- `production/qa/evidence/dao-do-polish-points-tooltip-1920x1080.png` (new)
 
 ---
 
@@ -109,7 +113,15 @@
   - `production/qa/evidence/dao-do-polish-points-tooltip-1920x1080.png`
 - Automated UI & integration test: `tests/integration/dao_do/dao_do_side_trees_test.gd` — must exist and pass under GdUnit4 (alongside `ui_frontend_rule_test.gd` and `ui_no_builtin_tooltips_test.gd`)
 
-**Status**: [ ] Not yet created
+**Status**: [x] Complete & verified (2026-12-01)
+- **Automated GdUnit4 (`python -I tools/run-tests-balanced.py --jobs 4`, exit code 0, 42/42 cases, 0 errors, 0 failures, 0 orphans)**:
+  - `tests/integration/dao_do/dao_do_side_trees_test.gd` (4/4 PASS — `reopen_ms=6.72 ms <= 200 ms`, `frame_ms=0.61 ms <= 16.7 ms`)
+  - `tests/unit/dao_do/dao_do_out_of_fight_effects_test.gd` (PASS)
+  - `tests/unit/session/save_load_hardening_test.gd` (9/9 PASS)
+  - `tests/integration/ui/ui_frontend_rule_test.gd` (PASS, 0 violations)
+  - `tests/integration/ui/ui_no_builtin_tooltips_test.gd` (PASS, 0 violations)
+  - `tests/unit/ui/ui_dao_do_test.gd` (PASS)
+- **Run result: OBSERVED** — All 4 windowed Godot 4.7.1 PNG screenshots visually inspected (`dao-do-side-tree-tab-1280x720.png`, `dao-do-side-tree-tab-1920x1080.png`, `dao-do-polish-points-tooltip-1280x720.png`, `dao-do-polish-points-tooltip-1920x1080.png`): `D1` Tab bar (`Đạo Đồ` + `Side-Trees`, `#39` The Way hidden), unified shared `Points` badge & rich `TooltipLayer` tooltip (shared pool breakdown, next point sources, pending-plan net stats, `bt_tree` curve, held/suppressed Cap `#20`), `SideTreeView` switcher + ranked graph + `LIVE_POLITE` inspector, `D3 Node card` `>= 4.5:1` contrast, and compact `160 px` minimap all render cleanly with zero clipping or overlap at both `1280×720` and `1920×1080`.
 
 ---
 

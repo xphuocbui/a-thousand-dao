@@ -113,6 +113,10 @@ var layers: PackedFloat64Array = []
 var boss: bool = false
 ## Formations rule 9 (a-formation-that-walks): may lay diagram even in ambush or blind fights.
 var diagram_always: bool = false
+## True when an own combat formation diagram is actively standing (laid) for this fight (Earth Vein Tap #3839).
+var formation_standing: bool = false
+## Optional realm base lifespan override in years (0.0 = read CombatConstants.realm_lifespan[realm], AC-EF-39).
+var base_lifespan: float = 0.0
 ## Stances and forms (R29) by id: {"mods": {key: value}, "suppress": [art ids], "start": bool}; the one it starts in
 ## ("" none). Refusals of Down per fight (Effects rule 11).
 var states: Dictionary = {}

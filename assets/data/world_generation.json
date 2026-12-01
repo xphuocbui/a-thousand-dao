@@ -365,7 +365,13 @@
     "rich_family_upbringings": [
       "clan_heir",
       "mortal_noble"
-    ]
+    ],
+    "talisman_lower_tier_chance": 0.35,
+    "npc_companions_enabled": true,
+    "npc_beast_tamer_spawn_chance": 0.25,
+    "npc_insect_tamer_spawn_chance": 0.10,
+    "npc_generated_beasts_max": 80,
+    "npc_generated_colonies_max": 40
   },
   "realm_distribution": [
     {

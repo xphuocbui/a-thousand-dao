@@ -33,7 +33,11 @@
       "rule": "The Sweet Spring, full set: each heal you cast while above 80 % linh lực overflows into a stance ward worth 2.5 % of your maximum health (about half the heal). After holding full usable linh lực (overflowing each pulse) for 3 s, your next heal art gets +100 % healing.",
       "source": "world-depth:le_tuyen",
       "approx": "Ward overflow runs on heal-tagged art firings above 80 % qi_share as a 2.5 % HP ward_grow (ward_grow scales by hp/peak rather than heal amount; 2.5 % matches ~half of Mai Lễ Tuyền's 4.2-4.9 % Hundred-Herb Draught heal); full-qi 3 s timer tracks consecutive overflow pulses and grants +100 additive healing to all heals while armed until the next heal-tagged art fires.",
-      "counters": [{"id": "brimming_full_qi"}, {"id": "brimming_overflow_tick"}, {"id": "brimming_double"}],
+      "counters": [
+        {"id": "brimming_full_qi"},
+        {"id": "brimming_overflow_tick"},
+        {"id": "brimming_double"}
+      ],
       "records": [
         {"id": "eff:A Brimming Cup ward", "on": "art_fired", "filter": {"tags": ["heal"]}, "if": [{"read": "own.qi_share", "op": ">=", "value": 0.8}], "do": [{"ward_grow": {"share": 0.025, "of": "hp"}}]},
         {"id": "eff:A Brimming Cup overflow", "on": "overflow", "limit": {"per_pulse": 1}, "do": [{"counter": {"id": "brimming_overflow_tick", "set": 1}}, {"counter": {"id": "brimming_full_qi", "add": 1}}]},
@@ -48,7 +52,16 @@
       "rule": "The Small Morning, full set (3 pieces): each full plumage you spend gives you a ward worth 4 % of your health. While that ward holds, your plumage stacks build 25 % faster.",
       "source": "world-depth:phuong_minh",
       "approx": "+25 % plumage stack speed modelled as filling the next missing Five-Colour Plumage colour every fourth art fired while own.ward_share > 0",
-      "counters": [{"id": "pl_small_flag", "cap": 1}, {"id": "sm_fast"}, {"id": "plumage"}, {"id": "pl_c1", "cap": 1}, {"id": "pl_c2", "cap": 1}, {"id": "pl_c3", "cap": 1}, {"id": "pl_c4", "cap": 1}, {"id": "pl_c5", "cap": 1}],
+      "counters": [
+        {"id": "pl_small_flag", "cap": 1},
+        {"id": "sm_fast"},
+        {"id": "plumage"},
+        {"id": "pl_c1", "cap": 1},
+        {"id": "pl_c2", "cap": 1},
+        {"id": "pl_c3", "cap": 1},
+        {"id": "pl_c4", "cap": 1},
+        {"id": "pl_c5", "cap": 1}
+      ],
       "records": [
         {"id": "eff:A Copy in Small ward", "on": "art_fired", "if": [{"read": "own.counter.pl_small_flag", "op": ">=", "value": 1}], "do": [{"ward_grow": {"share": 0.04, "of": "hp"}}, {"counter": {"id": "pl_small_flag", "set": 0}}]},
         {"id": "eff:A Copy in Small pace", "on": "art_fired", "if": [{"read": "own.ward_share", "op": ">", "value": 0}], "do": [{"counter": {"id": "sm_fast", "add": 1}}]},
@@ -69,7 +82,10 @@
       "rule": "Crane Bond Rite (passive art, layer 2): each hit your crane companion lands gives you 1 Wind buff stack for 4 s, at most 2 a pulse. When you fire Crane Descends with no bonded crane companion, it calls a crane spirit that fights with you as a companion for 8 s (coefficient 0.5, Wind strikes), once every 20 s.",
       "source": "world-depth:cuu_cao",
       "approx": "Engine summon actions do not carry tags and there is no live own.companions readable; crane_bonded latches on the first crane-tagged companion hit or evade, and while crane_bonded == 0 a 20 s cooldown summon from Crane Descends grants Wind stacks via crane_spirit (each_for 8).",
-      "counters": [{"id": "crane_bonded", "cap": 1}, {"id": "crane_spirit", "each_for": 8}],
+      "counters": [
+        {"id": "crane_bonded", "cap": 1},
+        {"id": "crane_spirit", "each_for": 8}
+      ],
       "records": [
         {"id": "eff:A Crane for the Rider bonded", "on": "hit_landed", "filter": {"kind": "companion", "tags": ["crane"]}, "if": [{"read": "own.counter.crane_bonded", "op": "==", "value": 0}], "do": [{"counter": {"id": "crane_bonded", "set": 1}}]},
         {"id": "eff:A Crane for the Rider bonded evade", "on": "was_evaded", "filter": {"kind": "companion", "tags": ["crane"]}, "if": [{"read": "own.counter.crane_bonded", "op": "==", "value": 0}], "do": [{"counter": {"id": "crane_bonded", "set": 1}}]},
@@ -88,7 +104,11 @@
       "rule": "The House Weight (ck-house-weight): once a fight, you may make one roll that weighs against you come out slightly in your favour (a dodge, a resist or a crit).",
       "source": "world-depth:chan_kim",
       "approx": "when struck (a defensive roll went against you) while a charge holds, spends 1 charge to tip the next exchange in your favour (+25 evade and +25 status_resist for 3 s, and your next direct hit is a guaranteed crit)",
-      "counters": [{"id": "hair_light_charges", "cap": 2}, {"id": "hair_light_crit", "cap": 1}, {"id": "hair_light_tipped", "cap": 1}],
+      "counters": [
+        {"id": "hair_light_charges", "cap": 2},
+        {"id": "hair_light_crit", "cap": 1},
+        {"id": "hair_light_tipped", "cap": 1}
+      ],
       "records": [
         {"id": "eff:A Hair Light init", "on": "fight_start", "do": [{"counter": {"id": "hair_light_charges", "add": 1}}]},
         {"id": "eff:A Hair Light tip", "on": "was_hit", "filter": {"not_tags": ["trigger"]}, "if": [{"read": "own.counter.hair_light_charges", "op": ">=", "value": 1}], "do": [{"counter": {"id": "hair_light_charges", "add": -1}}, {"counter": {"id": "hair_light_crit", "set": 1}}, {"counter": {"id": "hair_light_tipped", "set": 1}}, {"mod": {"evade": 25, "status_resist": 25, "for": 3.0}}]},
@@ -116,7 +136,10 @@
       "rule": "Thumb on the Scale, full set (2 pieces: ck-house-weight, ck-counterweight-coin): the House Weight's tipped roll comes twice a fight; after each tipped roll you see the next art that foe will use.",
       "source": "world-depth:chan_kim",
       "approx": "grants +1 House Weight charge at fight_start; after each tipped roll, seeing the foe's next art grants +15 evade and +20 accuracy for 3 s",
-      "counters": [{"id": "hair_light_charges", "cap": 2}, {"id": "hair_light_tipped", "cap": 1}],
+      "counters": [
+        {"id": "hair_light_charges", "cap": 2},
+        {"id": "hair_light_tipped", "cap": 1}
+      ],
       "records": [
         {"id": "eff:A Second Lean init", "on": "fight_start", "do": [{"counter": {"id": "hair_light_charges", "add": 1}}]},
         {"id": "eff:A Second Lean read", "on": "was_hit", "filter": {"not_tags": ["trigger"]}, "if": [{"read": "own.counter.hair_light_tipped", "op": ">=", "value": 1}], "do": [{"counter": {"id": "hair_light_tipped", "set": 0}}, {"mod": {"evade": 15, "acc": 20, "for": 3.0}}]}
@@ -143,7 +166,10 @@
       "rule": "Hearing the Spring Rain, full set: the first hit the foe aims at you is heard. If you evade it, your next sword art at the foe is a sure crit.",
       "source": "world-depth:thinh_vu",
       "approx": "Exact engine form: tracks first_blow_seen; evading the first attack sets after_blow_crit = 1, spent as a 1 ms temp_mod sure_crit: 1 (scoped to kind: art, tags: [sword]) on the next damaging sword art_fired.",
-      "counters": [{"id": "first_blow_seen", "cap": 1}, {"id": "after_blow_crit", "cap": 1}],
+      "counters": [
+        {"id": "first_blow_seen", "cap": 1},
+        {"id": "after_blow_crit", "cap": 1}
+      ],
       "records": [
         {"id": "eff:After the First Blow:evade", "on": "evaded", "if": [{"read": "own.counter.first_blow_seen", "op": "==", "value": 0}], "do": [{"counter": {"id": "first_blow_seen", "set": 1}}, {"counter": {"id": "after_blow_crit", "set": 1}}]},
         {"id": "eff:After the First Blow:missed", "on": "was_hit", "if": [{"read": "own.counter.first_blow_seen", "op": "==", "value": 0}], "do": [{"counter": {"id": "first_blow_seen", "set": 1}}]},
@@ -159,13 +185,16 @@
     "Alchemist's Heart": {
       "rule": "The first pill you take in each fight counts twice. Closes: pill toxicity fades half as fast.",
       "source": "Đạo Đồ",
-      "not_run": "pills are not taken inside fights yet (Alchemy: pill use in combat has no host)"
+      "records": [{"id": "eff:Alchemist's Heart", "on": "always", "do": [{"mod": {"pill_double": 1}}]}]
     },
     "All Birds Bow": {
       "rule": "The Bird Mother, full set (2 pieces): each time your bird companions strike a foe, your next fan art throws one more feather (a free Fire hit of 0.375 and 1 Fire stack per feather). When three bird companion strikes land in 2 s, the foe gains 2 Slowed Time stacks.",
       "source": "world-depth:bach_vu",
       "approx": "companion hit events carry companion tags (bird), not individual beast ids, so bird_strike_2s (each_for 2) counts 3 bird companion hits within 2 s",
-      "counters": [{"id": "bow_feathers"}, {"id": "bird_strike_2s", "each_for": 2}],
+      "counters": [
+        {"id": "bow_feathers"},
+        {"id": "bird_strike_2s", "each_for": 2}
+      ],
       "records": [
         {"id": "eff:All Birds Bow count", "on": "hit_landed", "filter": {"kind": "companion", "tags": ["bird"]}, "do": [{"counter": {"id": "bow_feathers", "add": 1}}, {"counter": {"id": "bird_strike_2s", "add": 1}}]},
         {"id": "eff:All Birds Bow slow", "on": "hit_landed", "filter": {"kind": "companion", "tags": ["bird"]}, "if": [{"read": "own.counter.bird_strike_2s", "op": ">=", "value": 3}], "do": [{"status": {"id": "slowed_time", "stacks": 2, "dur": 3, "side": "foe"}}, {"counter": {"id": "bird_strike_2s", "set": 0}}]},
@@ -263,7 +292,11 @@
       "rule": "Plum and Snow, full set (2 pieces): while you fight with no companion and are below half health, each Petal you hold adds 6 % sword critical damage; when Last Blossom saves you, you gain 5 Petals.",
       "source": "world-depth:ngao_tuyet",
       "approx": "No live own.companions readable exists; has_companion latches on kind: companion hit/evade while own.since.flying-sword >= 15 so the canon's own Flying Sword summon does not disable the set even across short clock stops.",
-      "counters": [{"id": "plum_petal", "each_for": 12}, {"id": "has_companion", "cap": 1}, {"id": "last_blossom_saved", "cap": 1}],
+      "counters": [
+        {"id": "plum_petal", "each_for": 12},
+        {"id": "has_companion", "cap": 1},
+        {"id": "last_blossom_saved", "cap": 1}
+      ],
       "records": [
         {"id": "eff:Bare Branch Blooms comp hit", "on": "hit_landed", "filter": {"kind": "companion"}, "if": [{"read": "own.since.flying-sword", "op": ">=", "value": 15}], "do": [{"counter": {"id": "has_companion", "set": 1}}]},
         {"id": "eff:Bare Branch Blooms comp evade", "on": "was_evaded", "filter": {"kind": "companion"}, "if": [{"read": "own.since.flying-sword", "op": ">=", "value": 15}], "do": [{"counter": {"id": "has_companion", "set": 1}}]},
@@ -309,7 +342,17 @@
       "rule": "Five-Virtue Phoenix Canon (passive art, layer 5, authored d36): Each hit your bird companions land lays on you the next Five-Colour Plumage colour you lack, at most once a pulse. Each time you spend a full plumage (five colours), you heal 3 % of your maximum health and your companions' next hits deal 30 % more.",
       "source": "world-depth:phuong_minh",
       "approx": "bird_empowered (cap 1) buffs the next companion hit because engine does not distinguish individual companion instances",
-      "counters": [{"id": "plumage"}, {"id": "pl_c1", "cap": 1}, {"id": "pl_c2", "cap": 1}, {"id": "pl_c3", "cap": 1}, {"id": "pl_c4", "cap": 1}, {"id": "pl_c5", "cap": 1}, {"id": "pl_bird_flag", "cap": 1}, {"id": "bird_pl_pulse", "cap": 1}, {"id": "bird_empowered", "cap": 1}],
+      "counters": [
+        {"id": "plumage"},
+        {"id": "pl_c1", "cap": 1},
+        {"id": "pl_c2", "cap": 1},
+        {"id": "pl_c3", "cap": 1},
+        {"id": "pl_c4", "cap": 1},
+        {"id": "pl_c5", "cap": 1},
+        {"id": "pl_bird_flag", "cap": 1},
+        {"id": "bird_pl_pulse", "cap": 1},
+        {"id": "bird_empowered", "cap": 1}
+      ],
       "records": [
         {"id": "eff:Birds Pay Court to the Phoenix pulse", "on": "pulse", "if": [{"read": "own.counter.bird_pl_pulse", "op": ">=", "value": 1}], "do": [{"counter": {"id": "bird_pl_pulse", "set": 0}}]},
         {"id": "eff:Birds Pay Court to the Phoenix c5", "on": "hit_landed", "filter": {"kind": "companion", "tags": ["bird"]}, "if": [{"read": "own.counter.bird_pl_pulse", "op": "==", "value": 0}, {"read": "own.counter.plumage", "op": "<", "value": 5}, {"read": "own.counter.pl_c1", "op": "==", "value": 1}, {"read": "own.counter.pl_c2", "op": "==", "value": 1}, {"read": "own.counter.pl_c3", "op": "==", "value": 1}, {"read": "own.counter.pl_c4", "op": "==", "value": 1}, {"read": "own.counter.pl_c5", "op": "==", "value": 0}], "do": [{"counter": {"id": "pl_c5", "set": 1}}, {"counter": {"id": "plumage", "add": 1}}, {"counter": {"id": "bird_pl_pulse", "set": 1}}]},
@@ -346,7 +389,13 @@
     "Blood Turns to Jade": {
       "rule": "Watched curses (Slowed Time, Sundered, Slackened Soul) that expire un-cleansed leave 1 jade mark on the foe. At 5 or more, your next seal art spends all marks, stops the foe's clock for 1 s, and deals a light soul hit (0.45 c) for each mark past 5.",
       "source": "world-depth:thu_phan",
-      "counters": [{"id": "jade_mark"}, {"id": "jade_spending"}, {"id": "jw_slowed_time"}, {"id": "jw_sundered"}, {"id": "jw_slackened_soul"}],
+      "counters": [
+        {"id": "jade_mark"},
+        {"id": "jade_spending"},
+        {"id": "jw_slowed_time"},
+        {"id": "jw_sundered"},
+        {"id": "jw_slackened_soul"}
+      ],
       "records": [
         {"id": "eff:Blood Turns to Jade watch slowed_time", "on": "status_applied", "filter": {"status": "slowed_time"}, "do": [{"counter": {"id": "jw_slowed_time", "set": 1}}]},
         {"id": "eff:Blood Turns to Jade watch sundered", "on": "status_applied", "filter": {"status": "sundered"}, "do": [{"counter": {"id": "jw_sundered", "set": 1}}]},
@@ -401,7 +450,10 @@
     "Brittle from Its Own Blow": {
       "rule": "Star-Quench Canon (passive art, layer 4, authored wish d30): each hit from a foe you block gives the foe 1 Quench mark (Metal debuff stack, 8 s), at most once a second. When your hit lays a Quench mark on a foe carrying your Burn, it spends all Burn stacks on it and lays 1 more Quench mark for every 3 spent (rounded down).",
       "source": "world-depth:thoi_tinh",
-      "counters": [{"id": "quench_from_block", "cap": 1}, {"id": "burn_to_quench"}],
+      "counters": [
+        {"id": "quench_from_block", "cap": 1},
+        {"id": "burn_to_quench"}
+      ],
       "records": [
         {"id": "eff:Brittle from Its Own Blow block", "on": "blocked", "limit": {"cooldown": 1.0}, "do": [{"counter": {"id": "quench_from_block", "set": 1}}, {"stacks": {"el": "metal", "n": 1, "for": 8, "side": "foe"}}, {"counter": {"id": "quench_from_block", "set": 0}}]},
         {"id": "eff:Brittle from Its Own Blow count", "on": "status_applied", "filter": {"element": "metal"}, "if": [{"read": "own.counter.quench_from_block", "op": "==", "value": 0}, {"read": "foe.debuff.fire", "op": ">=", "value": 1}], "scale": {"read": "foe.debuff.fire", "per": 3}, "do": [{"counter": {"id": "burn_to_quench", "set": 0}}, {"counter": {"id": "burn_to_quench", "add": 1}}]},
@@ -424,7 +476,11 @@
       "rule": "Standing in the Fire, full set (3 pieces: pvd-xich-ha-ky, pvd-moving-fire-hide, pvd-cradle-feather): each time your body shield breaks (drops from positive to 0 on a hit taken), you regain 15 % of your maximum health and arm your next fist strike (fist art or basic blow) to deal an extra Fire free hit of 2.0. Once a fight (wearing the Xích Hà Kỳ as part of the set, superseding its 20 % rise), a blow that would put you Down leaves you standing at 33 % of your maximum health.",
       "source": "world-depth:phan_vu",
       "approx": "body shield break is tracked via body_shield_up transitioning from positive to 0 on was_hit (neither engine fires shield_broken on body_bar); 'equal to the shield's value' is a fixed Fire free hit of c 2.0 because no readable returns pre-break body shield HP",
-      "counters": [{"id": "has_standing_fire", "cap": 1}, {"id": "body_shield_up", "cap": 1}, {"id": "shield_fist_armed", "cap": 1}],
+      "counters": [
+        {"id": "has_standing_fire", "cap": 1},
+        {"id": "body_shield_up", "cap": 1},
+        {"id": "shield_fist_armed", "cap": 1}
+      ],
       "records": [
         {"id": "eff:Burn and Get Back Up flag", "on": "fight_start", "do": [{"counter": {"id": "has_standing_fire", "set": 1}}]},
         {"id": "eff:Burn and Get Back Up start", "on": "fight_start", "if": [{"read": "own.body_shield_share", "op": ">", "value": 0}], "do": [{"counter": {"id": "body_shield_up", "set": 1}}]},
@@ -456,10 +512,9 @@
       "source": "Đạo Đồ",
       "counters": [{"id": "nhien_tho", "cap": 1}],
       "records": [
-        {"id": "eff:Burning Lifespan was_hit", "on": "was_hit", "if": [{"read": "own.hp_share", "op": "<=", "value": 0.3}, {"read": "own.counter.nhien_tho", "op": "==", "value": 0}], "do": [{"counter": {"id": "nhien_tho", "add": 1}}, {"mod": {"L5": 40, "art_speed": 30, "for": 5}}]},
-        {"id": "eff:Burning Lifespan pulse", "on": "pulse", "if": [{"read": "own.hp_share", "op": "<=", "value": 0.3}, {"read": "own.counter.nhien_tho", "op": "==", "value": 0}], "do": [{"counter": {"id": "nhien_tho", "add": 1}}, {"mod": {"L5": 40, "art_speed": 30, "for": 5}}]}
-      ],
-      "pending": "the lifespan the fight burns: the fight result does not report years yet (Realms / Time & Turn host)"
+        {"id": "eff:Burning Lifespan was_hit", "on": "was_hit", "if": [{"read": "own.hp_share", "op": "<=", "value": 0.3}, {"read": "own.counter.nhien_tho", "op": "==", "value": 0}], "do": [{"counter": {"id": "nhien_tho", "add": 1}}, {"burn_life": {"share": 0.02}}, {"mod": {"L5": 40, "art_speed": 30, "for": 5}}]},
+        {"id": "eff:Burning Lifespan pulse", "on": "pulse", "if": [{"read": "own.hp_share", "op": "<=", "value": 0.3}, {"read": "own.counter.nhien_tho", "op": "==", "value": 0}], "do": [{"counter": {"id": "nhien_tho", "add": 1}}, {"burn_life": {"share": 0.02}}, {"mod": {"L5": 40, "art_speed": 30, "for": 5}}]}
+      ]
     },
     "Call of the Luan": {
       "rule": "Blue Luan Whistle: once per fight when your health falls to 80 % or below, your bonded birds answer the whistle: you regain 8 % of your maximum health (companions have no HP in Combat rule 19, so the shared roosting meridian heals the holder) and your next Loose the Flock sends one more bird.",
@@ -480,7 +535,12 @@
       "rule": "Loom of Letters Seal (Văn Cơ Ấn): a formation you have laid before in the same fight is laid again in half the time; once a fight, your array Field's duration is refreshed.",
       "source": "world-depth:market-folk",
       "approx": "Grants +100 % formation art speed after the first formation art fires (shared across formation arts, halving cooldown), and once a fight refreshes active stars_bow / walking_field counters when an array art fires.",
-      "counters": [{"id": "seal_arr_seen", "cap": 1}, {"id": "seal_arr_refreshed", "cap": 1}, {"id": "stars_bow"}, {"id": "walking_field"}],
+      "counters": [
+        {"id": "seal_arr_seen", "cap": 1},
+        {"id": "seal_arr_refreshed", "cap": 1},
+        {"id": "stars_bow"},
+        {"id": "walking_field"}
+      ],
       "states": [],
       "records": [
         {"id": "eff:Carried Array:speed", "on": "always", "if": [{"read": "own.counter.seal_arr_seen", "op": ">=", "value": 1}], "do": [{"mod": {"art_speed": 100, "tags": ["formation"]}}]},
@@ -590,7 +650,10 @@
     "Dawn Shot": {
       "rule": "Three Nights on the Road, full set (2 pieces): against a foe marked by The Leader First, your bow arts bypass 25 % more of its ward, and The Leader First deals 1.5 % more damage per second since your last shot or fight start (15 % per 10 s), resetting when The Leader First lands.",
       "source": "world-depth:tuan_tung",
-      "counters": [{"id": "dawn_wait"}, {"id": "marked_leader"}],
+      "counters": [
+        {"id": "dawn_wait"},
+        {"id": "marked_leader"}
+      ],
       "records": [
         {"id": "eff:Dawn Shot tick", "on": "pulse", "do": [{"counter": {"id": "dawn_wait", "add": 1}}]},
         {"id": "eff:Dawn Shot dmg", "on": "always", "if": [{"read": "own.counter.marked_leader", "op": ">=", "value": 1}], "scale": {"read": "own.counter.dawn_wait", "per": 1}, "do": [{"mod": {"dmg_more": 0.015, "art_id": "the-leader-first"}}]},
@@ -608,7 +671,10 @@
       "rule": "Mountain Heart Canon (passive art, layer 1, authored wish d11): every 20 % of maximum health lost in a fight counts (approximated as 6 damaging hits); your next hit deals +25 % of that threshold (approximated as a free c 0.75 Physical hit). Also arms Fished from the Shallows when Debt Stone is ready.",
       "source": "authored",
       "approx": "was_hit carries raw damage rather than max HP share; 6 damaging hits approximates 20 % max HP lost, and the return lands as a free c 0.75 Physical hit",
-      "counters": [{"id": "debt_stone"}, {"id": "debt_stone_ready"}],
+      "counters": [
+        {"id": "debt_stone"},
+        {"id": "debt_stone_ready"}
+      ],
       "records": [
         {"id": "eff:Debt Stone tick", "on": "was_hit", "if": [{"read": "event.amount", "op": ">", "value": 0}], "do": [{"counter": {"id": "debt_stone", "add": 1}}]},
         {"id": "eff:Debt Stone arm", "on": "was_hit", "if": [{"read": "own.counter.debt_stone", "op": ">=", "value": 6}, {"read": "own.counter.debt_stone_ready", "op": "==", "value": 0}], "do": [{"counter": {"id": "debt_stone_ready", "set": 1}}, {"counter": {"id": "debt_stone", "set": 0}}]},
@@ -674,7 +740,10 @@
     "Drink After the Raid": {
       "rule": "The First Night-Glow Cup (`dq-night-glow-cup`): when the foe is Broken (first drop to 25 % health), the cup fills: your next three arts shift 90 % of their linh lực cost to health (`art_cost_hp` 900) and heal you for 5 % of the damage their hits deal.",
       "source": "world-depth:da_quang",
-      "counters": [{"id": "raid_drink", "cap": 3}, {"id": "raid_drink_hit", "cap": 1}],
+      "counters": [
+        {"id": "raid_drink", "cap": 3},
+        {"id": "raid_drink_hit", "cap": 1}
+      ],
       "records": [
         {"id": "eff:Drink After the Raid:fill", "on": "broken", "do": [{"counter": {"id": "raid_drink", "set": 3}}]},
         {"id": "eff:Drink After the Raid:cost", "on": "always", "if": [{"read": "own.counter.raid_drink", "op": ">=", "value": 1}], "do": [{"mod": {"art_cost_hp": 900}}]},
@@ -703,7 +772,10 @@
     "Earth Vein Tap": {
       "rule": "While your own formation stands, linh lực regeneration +50 % increased; with none, none. Closes: no linh lực regeneration while no formation of yours stands.",
       "source": "Đạo Đồ",
-      "not_run": "formations do not stand inside fights yet (Formations host)"
+      "records": [
+        {"id": "eff:Earth Vein Tap", "on": "always", "if": [{"read": "own.field_up", "op": ">=", "value": 1}], "do": [{"mod": {"regen": 0.0175}}]},
+        {"id": "eff:Earth Vein Tap closes", "on": "always", "if": [{"read": "own.field_up", "op": "==", "value": 0}], "do": [{"mod": {"no_regen": 1}}], "fixed": true}
+      ]
     },
     "Earthen Armour": {
       "rule": "After 3 s without being hit, your body shield refills 10 % a pulse. Closes: maximum linh lực -20 %.",
@@ -814,7 +886,12 @@
       "rule": "Debt and Wall, full set (3 pieces): the Vô Định Tally also adds 1 mark each time you block damage (once per hit, never double-counted with damage taken), may be called a second time each fight (at 8 more marks or <= 40 % HP), and each call grants a body shield of 2 % of your maximum health per tallied mark.",
       "source": "world-depth:lac_ha",
       "approx": "shield size is 2 % max HP per tallied mark (matching the Tally's per-mark return approximation)",
-      "counters": [{"id": "debt_tally"}, {"id": "debt_calls"}, {"id": "debt_shield_due"}, {"id": "debt_blk_hit", "decay_per_pulse": 1}],
+      "counters": [
+        {"id": "debt_tally"},
+        {"id": "debt_calls"},
+        {"id": "debt_shield_due"},
+        {"id": "debt_blk_hit", "decay_per_pulse": 1}
+      ],
       "records": [
         {"id": "eff:Every Debt Called block", "on": "blocked", "if": [{"read": "event.amount", "op": ">", "value": 0}, {"read": "own.counter.debt_blk_hit", "op": "==", "value": 0}], "do": [{"counter": {"id": "debt_tally", "add": 1}}, {"counter": {"id": "debt_blk_hit", "set": 1}}]},
         {"id": "eff:Every Debt Called clear", "on": "was_hit", "if": [{"read": "own.counter.debt_blk_hit", "op": ">=", "value": 1}], "do": [{"counter": {"id": "debt_blk_hit", "set": 0}}]},
@@ -828,7 +905,12 @@
       "rule": "Vô Định Tally: each damaging blow you take adds 1 mark to your tally. Once per fight, when the tally reaches 8 marks or you fall to half health (with at least 1 mark), you call the tally: the foe takes a Physical Earth-ledger strike of c 0.35 per tallied mark (outside the trigger budget), and the tally resets.",
       "source": "world-depth:lac_ha",
       "approx": "return_damage cannot read an accumulated damage counter, so a third of damage dealt is approximated as c 0.35 per tallied blow (outside_budget) auto-called at 8 marks or <= 50 % HP",
-      "counters": [{"id": "debt_tally"}, {"id": "debt_calls"}, {"id": "debt_shield_due"}, {"id": "debt_blk_hit", "decay_per_pulse": 1}],
+      "counters": [
+        {"id": "debt_tally"},
+        {"id": "debt_calls"},
+        {"id": "debt_shield_due"},
+        {"id": "debt_blk_hit", "decay_per_pulse": 1}
+      ],
       "records": [
         {"id": "eff:Every Debt Written tally", "on": "was_hit", "if": [{"read": "event.amount", "op": ">", "value": 0}, {"read": "own.counter.debt_blk_hit", "op": "==", "value": 0}], "do": [{"counter": {"id": "debt_tally", "add": 1}}]},
         {"id": "eff:Every Debt Written call", "on": "pulse", "if": [{"read": "own.counter.debt_calls", "op": "==", "value": 0}, {"read": "own.counter.debt_tally", "op": ">=", "value": 1}, {"any": [{"read": "own.counter.debt_tally", "op": ">=", "value": 8}, {"read": "own.hp_share", "op": "<=", "value": 0.5}]}], "scale": {"read": "own.counter.debt_tally", "per": 1}, "do": [{"free_hit": {"c": 0.35, "dtype": "phys", "outside_budget": true}}, {"counter": {"id": "debt_shield_due", "add": 1}}]},
@@ -839,7 +921,10 @@
       "rule": "Clear Glaze, full set: each time a foe reaches 5 of your Ice stacks, your next sword cut against it is a sure crit and half of its damage goes past the foe's ward.",
       "source": "world-depth:bang_tam",
       "approx": "\"ignores the foe's ward\" is bypass 0.5, the engine's bypass_cap; a full ward pass exists only on free hits (pass_shields)",
-      "counters": [{"id": "star"}, {"id": "star_seen"}],
+      "counters": [
+        {"id": "star"},
+        {"id": "star_seen"}
+      ],
       "records": [
         {"id": "eff:Every Fifth a Star arm", "on": "status_applied", "filter": {"element": "ice"}, "if": [{"read": "foe.debuff.ice", "op": ">=", "value": 5}, {"read": "own.counter.star_seen", "op": "==", "value": 0}], "do": [{"counter": {"id": "star", "set": 1}}, {"counter": {"id": "star_seen", "set": 1}}]},
         {"id": "eff:Every Fifth a Star rearm", "on": "pulse", "if": [{"read": "foe.debuff.ice", "op": "<", "value": 5}], "do": [{"counter": {"id": "star_seen", "set": 0}}]},
@@ -872,7 +957,10 @@
     "False Moon": {
       "rule": "Moon-Fish Lantern: while the lantern is lit, your Moon in the Water reflection lasts twice as long (adds +4 s to its 4 s window), and while it is up you regenerate linh lực as if cultivating (+0.035 regen bonus, doubling base meditation regeneration).",
       "source": "world-depth:ham_nguyet",
-      "counters": [{"id": "refl_up"}, {"id": "refl_t"}],
+      "counters": [
+        {"id": "refl_up"},
+        {"id": "refl_t"}
+      ],
       "records": [
         {"id": "eff:False Moon extend", "on": "art_fired", "filter": {"art_id": "the-moon-in-the-water"}, "do": [{"counter": {"id": "refl_t", "add": 4}}]},
         {"id": "eff:False Moon regen", "on": "always", "if": [{"read": "own.counter.refl_up", "op": ">=", "value": 1}], "do": [{"mod": {"regen": 0.035}}]}
@@ -919,7 +1007,11 @@
     "Figure on the Clouds": {
       "rule": "Mother's Sky (Mẫu Thiên Song Bảo), full set (2 pieces): your reflection-double lasts 3 s longer; while it stands, your Water arts cost 10 % less; when it falls (by timeout or ward break), you gain 2 Water buff stacks for 10 s.",
       "source": "world-depth:nhan_van",
-      "counters": [{"id": "double_t", "decay_per_pulse": 1}, {"id": "double_up"}, {"id": "fig_up"}],
+      "counters": [
+        {"id": "double_t", "decay_per_pulse": 1},
+        {"id": "double_up"},
+        {"id": "fig_up"}
+      ],
       "records": [
         {"id": "eff:Figure on the Clouds extend", "on": "art_fired", "filter": {"art_id": "cloud-in-the-pool"}, "if": [{"read": "own.counter.fig_up", "op": "==", "value": 0}], "do": [{"counter": {"id": "double_t", "add": 3}}, {"counter": {"id": "fig_up", "set": 1}}]},
         {"id": "eff:Figure on the Clouds cost", "on": "always", "if": [{"read": "own.counter.double_up", "op": "==", "value": 1}], "do": [{"mod": {"cost_red": 0.1, "element": "water"}}]},
@@ -959,7 +1051,12 @@
     "Fire Runs the Thread": {
       "rule": "The Unbroken Thread (chc-unbroken-thread, 2 pieces): while a foe is bound by your thread, each Wood stack on them also burns as a Fire hit (c 0.03 per Wood stack each second). When the binding ends, the fire leaps back along the thread and lays one Fire stack (6 s) for every three Wood stacks it held.",
       "source": "world-depth:chuc_ha",
-      "counters": [{"id": "thread_t1", "cap": 5}, {"id": "thread_t2", "cap": 5}, {"id": "thread_ended", "cap": 2}, {"id": "thread_snapped", "cap": 2}],
+      "counters": [
+        {"id": "thread_t1", "cap": 5},
+        {"id": "thread_t2", "cap": 5},
+        {"id": "thread_ended", "cap": 2},
+        {"id": "thread_snapped", "cap": 2}
+      ],
       "records": [
         {"id": "eff:Fire Runs the Thread burn", "on": "pulse", "if": [{"any": [{"read": "own.counter.thread_t1", "op": ">=", "value": 1}, {"read": "own.counter.thread_t2", "op": ">=", "value": 1}]}, {"read": "foe.debuff.wood", "op": ">=", "value": 1}], "scale": {"read": "foe.debuff.wood", "per": 1}, "do": [{"free_hit": {"c": 0.03, "dtype": "fire"}}]},
         {"id": "eff:Fire Runs the Thread end", "on": "pulse", "if": [{"read": "own.counter.thread_ended", "op": ">=", "value": 1}, {"read": "foe.debuff.wood", "op": ">=", "value": 3}], "scale": {"read": "foe.debuff.wood", "per": 3}, "do": [{"stacks": {"el": "fire", "n": 1, "for": 6, "side": "foe"}}]},
@@ -979,7 +1076,10 @@
     "First and Often": {
       "rule": "Red Band, full set (3 pieces): your first three Fire cuts each fight cost no health (`hp_cost_red` 1) and each puts 2 Burn stacks (6 s); after that, every Fire cut that crits puts one more Burn stack (6 s).",
       "source": "world-depth:da_quang",
-      "counters": [{"id": "red_band_cuts", "cap": 3}, {"id": "red_band_after", "cap": 1}],
+      "counters": [
+        {"id": "red_band_cuts", "cap": 3},
+        {"id": "red_band_after", "cap": 1}
+      ],
       "records": [
         {"id": "eff:First and Often:free_hp", "on": "always", "if": [{"read": "own.counter.red_band_cuts", "op": "<", "value": 3}], "do": [{"mod": {"hp_cost_red": 1, "element": "fire", "kind": "art"}}]},
         {"id": "eff:First and Often:mark_after", "on": "hit_landed", "filter": {"element": "fire", "kind": "art"}, "if": [{"read": "own.counter.red_band_cuts", "op": ">=", "value": 3}], "limit": {"per_firing": 1}, "do": [{"counter": {"id": "red_band_after", "set": 1}}]},
@@ -1048,7 +1148,10 @@
     "Frost on the Field": {
       "rule": "Thanh Sương, Blue Frost: without Ice, the sword's cold modifiers sleep. Against a slowed foe (Slowed Time), each Ice debuff grant you lay adds 1 extra Ice stack (doubling single-stack grants), and when woken by its scabbard (Waits for Its Blade), sword hits on a slowed foe lay 1 Ice stack (8 s, doubled to 2).",
       "source": "world-depth:lac_ha",
-      "counters": [{"id": "has_thanh_suong"}, {"id": "frost_awake"}],
+      "counters": [
+        {"id": "has_thanh_suong"},
+        {"id": "frost_awake"}
+      ],
       "records": [
         {"id": "eff:Frost on the Field mark", "on": "fight_start", "do": [{"counter": {"id": "has_thanh_suong", "set": 1}}]},
         {"id": "eff:Frost on the Field double", "on": "always", "if": [{"read": "foe.status.slowed_time", "op": ">=", "value": 1}], "do": [{"mod": {"stack_grant": 1, "element": "ice", "kind": "debuff"}}]},
@@ -1058,7 +1161,10 @@
     "Geese Line": {
       "rule": "Standard of the First File (d17): while the standard stands (+8) and while Geese Stance holds (+8), you gain +8 block rating for each anchor of the file.",
       "source": "world-depth:nhan_tran",
-      "counters": [{"id": "banner_planted"}, {"id": "geese_stance"}],
+      "counters": [
+        {"id": "banner_planted"},
+        {"id": "geese_stance"}
+      ],
       "records": [
         {"id": "eff:Geese Line banner", "on": "always", "if": [{"read": "own.counter.banner_planted", "op": ">=", "value": 1}], "do": [{"mod": {"block": 8}}]},
         {"id": "eff:Geese Line file", "on": "always", "if": [{"read": "own.counter.geese_stance", "op": ">=", "value": 1}], "do": [{"mod": {"block": 8}}]}
@@ -1069,9 +1175,7 @@
       "source": "world-depth:lac_ha",
       "approx": "single-fighter duel cannot count allies in the field; reads own.field_up >= 1 (1 blade = 8 % of a flying sword strike, 0.08 x 1.97 = c 0.16)",
       "counters": [],
-      "records": [
-        {"id": "eff:Geese in File blade", "on": "hit_landed", "filter": {"tags": ["sword"], "kind": "art"}, "if": [{"read": "own.field_up", "op": ">=", "value": 1}], "limit": {"per_pulse": 2}, "do": [{"free_hit": {"c": 0.16, "dtype": "phys"}}]}
-      ]
+      "records": [{"id": "eff:Geese in File blade", "on": "hit_landed", "filter": {"tags": ["sword"], "kind": "art"}, "if": [{"read": "own.field_up", "op": ">=", "value": 1}], "limit": {"per_pulse": 2}, "do": [{"free_hit": {"c": 0.16, "dtype": "phys"}}]}]
     },
     "Geese in the Cold": {
       "rule": "What Came Off the Field, full set (3 pieces): while your Field stands (field_up, standing ruling R1), damage you take is dampened by 10 %; the first time you are Wounded while your Field stands, your sword hits gain two extra blades for the rest of the fight (a bonus c 0.32 Physical hit on each sword hit).",
@@ -1088,9 +1192,7 @@
       "rule": "Your arts run far faster (art speed +40), on a fragile body. Closes: maximum health -25 %; your body shields hold half.",
       "source": "Đạo Đồ",
       "records": [{"id": "eff:Glass Meridians closes", "on": "always", "do": [{"mod": {"shield_hold": -0.5}}], "fixed": true}],
-      "lines": [
-        {"key": "khi_huyet_pct", "value": -25}
-      ]
+      "lines": [{"key": "khi_huyet_pct", "value": -25}]
     },
     "Glass Rings": {
       "rule": "Coloured-Glass Flying Sword: When this sword is used as a lightning rod, the bolt it draws strikes twice, and you take a twentieth of your health as Lightning damage each time.",
@@ -1113,7 +1215,13 @@
       "rule": "Hammer, Pearl and Coin, full set: when Hammer Price spends 10 or more Metal stacks, you keep a third of them on the foe; Bought Fate pays 4 % of max health from the Seal's stance ward while it holds and may flip a second crit taken per fight by spending another 4 %; and while you still hold that stance ward at Down, a killing blow spends the stance ward instead of cracking the Pearl.",
       "source": "world-depth:thien_bao",
       "approx": "Effects rule 11 caps Down refusals at 1 per fight (`refusals: 1`), so while the Seal's stance ward holds at Down (for example against ticks, Soul hits or shield-bypassing strikes), the Pearl's save spends that ward instead of cracking rather than granting a second Down refusal in the same fight; spirit stones are not in the sim.",
-      "counters": [{"id": "hammer_big"}, {"id": "hammer_keep"}, {"id": "fate_flip_seen", "cap": 1}, {"id": "has_hammer_pearl_set", "cap": 1}, {"id": "pearl_cracked", "cap": 1}],
+      "counters": [
+        {"id": "hammer_big"},
+        {"id": "hammer_keep"},
+        {"id": "fate_flip_seen", "cap": 1},
+        {"id": "has_hammer_pearl_set", "cap": 1},
+        {"id": "pearl_cracked", "cap": 1}
+      ],
       "records": [
         {"id": "eff:Going Once, Going Twice set_mark", "on": "fight_start", "do": [{"counter": {"id": "has_hammer_pearl_set", "set": 1}}]},
         {"id": "eff:Going Once, Going Twice keep", "on": "art_fired", "filter": {"art_id": "hammer-price"}, "if": [{"read": "own.counter.hammer_big", "op": ">=", "value": 1}], "scale": {"read": "own.counter.hammer_keep", "per": 1}, "do": [{"stacks": {"el": "metal", "n": 1, "for": 8, "side": "foe"}}]},
@@ -1161,7 +1269,10 @@
       "rule": "Vermilion-Azure Censer (Đan Thanh Lô): a pill taken in a fight works a second time at half strength three seconds later; once a fight, a pill that would fail gives half its effect instead.",
       "source": "world-depth:market-folk",
       "approx": "Tracks pill_burned grade into paint_echo_g and pulses a half-strength Fire debuff + 2 % per grade heal 3 s later; a failed pill (event.failed >= 1) triggers an immediate half-strength Fire debuff + heal once per fight.",
-      "counters": [{"id": "paint_echo_t"}, {"id": "paint_echo_g"}],
+      "counters": [
+        {"id": "paint_echo_t"},
+        {"id": "paint_echo_g"}
+      ],
       "states": [],
       "records": [
         {"id": "eff:Ground Like Paint:arm", "on": "pill_burned", "do": [{"counter": {"id": "paint_echo_t", "set": 3}}]},
@@ -1187,7 +1298,11 @@
       "rule": "The Grown Red Pearl: cannot be stolen, sold or broken out of combat. Once a fight, a blow that would put you Down is taken by the pearl instead (leaving you at 15 % health); it cracks for the rest of the fight and loses its combat modifiers (ward_pct -10, L1 -10, Metal buff stack_dur -24). Skipped while Going Once, Going Twice spends the Seal's stance ward instead.",
       "source": "world-depth:thien_bao",
       "approx": "cannot-be-stolen/sold/broken is out-of-fight; losing the pearl's static modifiers (khi_huyet_pct 15, than_thuc_pct 8, stack_effect_pct 24 [kim, buff]) mid-fight is approximated by ward_pct -10, L1 -10 and Metal buff stack_dur -24.",
-      "counters": [{"id": "pearl_cracked", "cap": 1}, {"id": "has_hammer_pearl_set", "cap": 1}, {"id": "has_grown_pearl", "cap": 1}],
+      "counters": [
+        {"id": "pearl_cracked", "cap": 1},
+        {"id": "has_hammer_pearl_set", "cap": 1},
+        {"id": "has_grown_pearl", "cap": 1}
+      ],
       "records": [
         {"id": "eff:Grown, Not Made mark", "on": "fight_start", "do": [{"counter": {"id": "has_grown_pearl", "set": 1}}]},
         {"id": "eff:Grown, Not Made save", "on": "down", "if": [{"read": "own.counter.pearl_cracked", "op": "==", "value": 0}, {"any": [{"read": "own.counter.has_hammer_pearl_set", "op": "==", "value": 0}, {"read": "own.ward_share", "op": "<=", "value": 0}]}], "limit": {"per_fight": 1}, "do": [{"refuse_down": {"hp_share": 0.15}}, {"counter": {"id": "pearl_cracked", "set": 1}}]},
@@ -1209,7 +1324,12 @@
       "rule": "The Dusk Field (3 pieces): healing you would receive from your own arts while the Cold Furnace is unlit is stored in it instead, and the store fades by a twentieth each second; when the furnace lights, the store is restored to you at once, and lighting it costs you no health.",
       "source": "world-depth:yen_quang",
       "approx": "While furnace_lit == 0, heal_taken -50 holds back half of all incoming heals and heal_restored / heal_overflow store event.share (fading 5 % per second via decay_share 0.05) — unfiltered because art.heal and pulse-released heals do not carry kind: art; when furnace_lit >= 1, the full store is restored with ignore_taken and Unlit's 10 % HP cost is waived via dusk_no_lit_cost.",
-      "counters": [{"id": "furnace_lit"}, {"id": "dusk_no_lit_cost"}, {"id": "dusk_heal_store", "decay_share": 0.05}, {"id": "dusk_released"}],
+      "counters": [
+        {"id": "furnace_lit"},
+        {"id": "dusk_no_lit_cost"},
+        {"id": "dusk_heal_store", "decay_share": 0.05},
+        {"id": "dusk_released"}
+      ],
       "records": [
         {"id": "eff:Haze Held All Night:waive", "on": "fight_start", "do": [{"counter": {"id": "dusk_no_lit_cost", "set": 1}}]},
         {"id": "eff:Haze Held All Night:dampen", "on": "always", "if": [{"read": "own.counter.furnace_lit", "op": "==", "value": 0}], "do": [{"mod": {"heal_taken": -50}}]},
@@ -1223,7 +1343,11 @@
       "rule": "Locust Shade, full set (3 pieces): for each 10 s you are Composed, your wards gain +5% strength and your first damaging art after is a sure hit; the ward gain falls away by a fifth each pulse while you are not Composed.",
       "source": "world-depth:clans",
       "approx": "spatial 'Still / move' mapped to Composed (accumulates Composed pulses in wait_still; decays wait_ward by 1/5 per pulse via scale per:5, floor:false when un-Composed).",
-      "counters": [{"id": "wait_still", "start": 0, "cap": 10}, {"id": "wait_ward", "start": 0}, {"id": "wait_sure", "start": 0, "cap": 1}],
+      "counters": [
+        {"id": "wait_still", "start": 0, "cap": 10},
+        {"id": "wait_ward", "start": 0},
+        {"id": "wait_sure", "start": 0, "cap": 1}
+      ],
       "records": [
         {"id": "eff:He Waited:tick", "on": "pulse", "if": [{"read": "own.composed", "op": ">=", "value": 1}], "do": [{"counter": {"id": "wait_still", "add": 1}}]},
         {"id": "eff:He Waited:stack", "on": "pulse", "if": [{"read": "own.counter.wait_still", "op": ">=", "value": 10}], "do": [{"counter": {"id": "wait_ward", "add": 1}}, {"counter": {"id": "wait_still", "set": 0}}, {"counter": {"id": "wait_sure", "set": 1}}]},
@@ -1269,7 +1393,10 @@
     "Heard Through the Roots": {
       "rule": "Canon of the Bells in the Canopy (passive art, layer 4): the first strike each fight against you while you hold a Bell charge is warned (+30 pp evade) and partly evaded (if it still lands, it deals half damage).",
       "source": "world-depth:vu_linh",
-      "counters": [{"id": "canopy_bell", "upkeep": {"pool": "qi", "per_stack": 0.003}}, {"id": "roots_warned", "cap": 1}],
+      "counters": [
+        {"id": "canopy_bell", "upkeep": {"pool": "qi", "per_stack": 0.003}},
+        {"id": "roots_warned", "cap": 1}
+      ],
       "records": [
         {"id": "eff:Heard Through the Roots:guard", "on": "always", "if": [{"read": "own.counter.canopy_bell", "op": ">=", "value": 1}, {"read": "own.counter.roots_warned", "op": "==", "value": 0}], "do": [{"mod": {"evade": 30, "dampen_taken": 100}}]},
         {"id": "eff:Heard Through the Roots:hit", "on": "was_hit", "if": [{"read": "own.counter.canopy_bell", "op": ">=", "value": 1}, {"read": "own.counter.roots_warned", "op": "==", "value": 0}], "do": [{"counter": {"id": "roots_warned", "set": 1}}]},
@@ -1291,7 +1418,10 @@
       "rule": "Fallen Star Forge, full set (3 pieces, authored wish d43): each Fire art you fire heats your sword one step (Heat), each step giving +4 % pierce. Once it holds 5 steps or more, your next sword art quenches it: a certain crit that wakes Sky Iron Sings (3 rings) and clears all Heat steps.",
       "source": "world-depth:thoi_tinh",
       "approx": "pierce +4 % per Heat step applies to all hits while Heat holds rather than [kim, sword] alone because engine.py reads pierce without hit context; Heat only builds on Fire arts and clears on the first sword crit at 5+ steps.",
-      "counters": [{"id": "heat"}, {"id": "sky_iron_rings", "cap": 3}],
+      "counters": [
+        {"id": "heat"},
+        {"id": "sky_iron_rings", "cap": 3}
+      ],
       "records": [
         {"id": "eff:Heat the Edge step", "on": "art_fired", "filter": {"element": "fire"}, "do": [{"counter": {"id": "heat", "add": 1}}]},
         {"id": "eff:Heat the Edge pierce", "on": "always", "scale": {"read": "own.counter.heat", "per": 1}, "do": [{"mod": {"pierce": 4}}]},
@@ -1362,7 +1492,12 @@
       "rule": "Bridle Ring of Đạp Vân (authored wish d42): while a companion fights beside you (has struck within the last 6 s), direct hits on you deal 15 % less (dampen_taken 17.65), and each direct hit you take adds one tired share for 5 s (-2 % companion damage each). A joint strike (you and your companion hitting the foe within 1 s) rests it fully, clearing all tired shares.",
       "source": "world-depth:muc_van",
       "approx": "Engine has no own.companions readable or avoid-share verb; companion presence is tracked for 6 s after each companion hit (companion_present), and the 15 % share taken by the horse runs as dampen_taken 17.65 (1 / 1.1765 = 0.85 on direct hits, never ticks or Soul).",
-      "counters": [{"id": "companion_present", "cap": 1, "each_for": 6.0}, {"id": "horse_tired", "each_for": 5.0}, {"id": "hr_own_hit", "cap": 1, "each_for": 1.0}, {"id": "hr_comp_hit", "cap": 1, "each_for": 1.0}],
+      "counters": [
+        {"id": "companion_present", "cap": 1, "each_for": 6.0},
+        {"id": "horse_tired", "each_for": 5.0},
+        {"id": "hr_own_hit", "cap": 1, "each_for": 1.0},
+        {"id": "hr_comp_hit", "cap": 1, "each_for": 1.0}
+      ],
       "records": [
         {"id": "eff:Horse and Rider Bear It Together comp", "on": "hit_landed", "filter": {"kind": "companion"}, "do": [{"counter": {"id": "companion_present", "set": 1}}]},
         {"id": "eff:Horse and Rider Bear It Together mark comp", "on": "hit_landed", "filter": {"kind": "companion"}, "if": [{"any": [{"read": "own.counter.hr_own_hit", "op": "==", "value": 0}, {"read": "own.counter.horse_tired", "op": "==", "value": 0}]}], "do": [{"counter": {"id": "hr_comp_hit", "set": 1}}]},
@@ -1446,7 +1581,10 @@
       "rule": "The Unwritten Score, full set: while you cast Wood arts with no gap over 1.5 s, each chained art gives one Song stack (+2 % Wood art speed and +3 % soul resistance each, fading 8 s after gained, uncapped). A soul hit or Silence takes 4 Song instead.",
       "source": "world-depth:tung_dao",
       "approx": "Uses a 1.5 s charge counter (song_gap, refreshed via add: 1) so only consecutive Wood casts within 1.5 s grant Song; on unreflected soul_taken, spends 4 Song to restore health equal to event.amount (linh lực loss not refunded); at 4+ Song, grants Silence immunity without spending Song because the engine emits no blocked-status event.",
-      "counters": [{"id": "song", "each_for": 8}, {"id": "song_gap", "each_for": 1.5, "cap": 1}],
+      "counters": [
+        {"id": "song", "each_for": 8},
+        {"id": "song_gap", "each_for": 1.5, "cap": 1}
+      ],
       "records": [
         {"id": "eff:Keep Singing chain", "on": "art_fired", "filter": {"element": "wood"}, "if": [{"read": "own.counter.song_gap", "op": ">=", "value": 1}], "do": [{"counter": {"id": "song_gap", "add": 1}}, {"counter": {"id": "song", "add": 1}}]},
         {"id": "eff:Keep Singing start", "on": "art_fired", "filter": {"element": "wood"}, "if": [{"read": "own.counter.song_gap", "op": "==", "value": 0}], "do": [{"counter": {"id": "song_gap", "add": 1}}]},
@@ -1531,7 +1669,10 @@
     "Layered Against the Tide": {
       "rule": "The Breakwater, full set (3 pieces: vtd-breakwater-seal, vtd-sea-wall-shield, vtd-jetty-stone): each blow your shield or wards turn adds a layer that fades after 5 s, and each layer cuts the damage you take by a further 4 %. At five or more layers your next seal spends them all and lays 2 Heavy Breath on the foe, and one more for every five layers past five.",
       "source": "world-depth:vong_trieu",
-      "counters": [{"id": "tide_layer", "each_for": 5}, {"id": "seal", "cap": 9}],
+      "counters": [
+        {"id": "tide_layer", "each_for": 5},
+        {"id": "seal", "cap": 9}
+      ],
       "records": [
         {"id": "eff:Layered Against the Tide gain", "on": "was_hit", "filter": {"not_tags": ["trigger"]}, "if": [{"any": [{"read": "own.counter.seal", "op": ">=", "value": 1}, {"read": "own.qi_share", "op": ">", "value": 0}, {"read": "own.body_shield_share", "op": ">", "value": 0}]}], "do": [{"counter": {"id": "tide_layer", "add": 1}}]},
         {"id": "eff:Layered Against the Tide dampen", "on": "always", "if": [{"read": "own.counter.tide_layer", "op": ">=", "value": 1}], "scale": {"read": "own.counter.tide_layer", "per": 1}, "do": [{"mod": {"dampen_taken": 4}}]},
@@ -1554,7 +1695,12 @@
     "Lean Until It Breaks": {
       "rule": "Cliff Hall Champion (3 pieces): each hit on a foe whose guard you cracked adds a Wood stack and 3 % pierce against it, and every tenth such hit breaks the foe's block for 3 s; the pierce falls by 3 % each second you do not hit that foe.",
       "source": "world-depth:thuy_vi",
-      "counters": [{"id": "lean_pierce"}, {"id": "lean_hits", "cap": 10}, {"id": "lean_break"}, {"id": "lean_idle"}],
+      "counters": [
+        {"id": "lean_pierce"},
+        {"id": "lean_hits", "cap": 10},
+        {"id": "lean_break"},
+        {"id": "lean_idle"}
+      ],
       "records": [
         {"id": "eff:Lean Until It Breaks:hit", "on": "hit_landed", "if": [{"any": [{"read": "foe.status.sundered", "op": ">=", "value": 1}, {"read": "foe.status.exposed", "op": ">=", "value": 1}]}], "do": [{"stacks": {"el": "wood", "n": 1, "for": 8, "side": "foe"}}, {"counter": {"id": "lean_pierce", "add": 1}}, {"counter": {"id": "lean_hits", "add": 1}}, {"counter": {"id": "lean_idle", "set": 0}}]},
         {"id": "eff:Lean Until It Breaks:crack", "on": "hit_landed", "if": [{"read": "own.counter.lean_hits", "op": ">=", "value": 10}], "do": [{"counter": {"id": "lean_hits", "set": 0}}, {"counter": {"id": "lean_break", "set": 3}}]},
@@ -1580,7 +1726,10 @@
       "rule": "The Hỗ Fleet, full set (3 pieces): once a fight, dropping below half health cuts incoming damage by 99% for 2 s, restores 10% max linh lực, and makes your next art certain.",
       "source": "world-depth:clans",
       "approx": "dampen_taken 9900 (99% incoming damage reduction) for 2 s models ward-piercing avoidance without extra ward mechanics, and acc 1000 makes the next art certain.",
-      "counters": [{"id": "tide_used", "start": 0, "cap": 1}, {"id": "tide_sure", "start": 0, "cap": 1}],
+      "counters": [
+        {"id": "tide_used", "start": 0, "cap": 1},
+        {"id": "tide_sure", "start": 0, "cap": 1}
+      ],
       "records": [
         {"id": "eff:Leave With the Tide:hit", "on": "was_hit", "if": [{"read": "event.amount", "op": ">", "value": 0}, {"read": "own.hp_share", "op": "<", "value": 0.5}, {"read": "own.counter.tide_used", "op": "==", "value": 0}], "do": [{"counter": {"id": "tide_used", "set": 1}}, {"mod": {"dampen_taken": 9900, "for": 2}}, {"gain_qi": {"share": 0.1}}, {"counter": {"id": "tide_sure", "set": 1}}]},
         {"id": "eff:Leave With the Tide:pulse", "on": "pulse", "if": [{"read": "own.hp_share", "op": "<", "value": 0.5}, {"read": "own.counter.tide_used", "op": "==", "value": 0}], "do": [{"counter": {"id": "tide_used", "set": 1}}, {"mod": {"dampen_taken": 9900, "for": 2}}, {"gain_qi": {"share": 0.1}}, {"counter": {"id": "tide_sure", "set": 1}}]},
@@ -1591,7 +1740,11 @@
     "Let You Burn Out": {
       "rule": "Master of the Sittings, full set (3 pieces: pvd-cinder-knuckle-ring, pvd-sitting-stone-mail, pvd-weiqi-board-shield): each hit you block or take on your body shield adds 1 heat stack (feather_heat) to your store (counted once per hit). At 10 or more heat, your next fist art hit releases all heat as a Fire free hit (0.20 per heat stack, no cap), resets heat to 0, and for 3 s each hit the foe lands on you inflicts a 2-stack Fire Burn batch (6 s, up to 2 a pulse).",
       "source": "world-depth:phan_vu",
-      "counters": [{"id": "feather_heat"}, {"id": "burn_out_hit", "cap": 1}, {"id": "burn_out_thorns", "cap": 3}],
+      "counters": [
+        {"id": "feather_heat"},
+        {"id": "burn_out_hit", "cap": 1},
+        {"id": "burn_out_thorns", "cap": 3}
+      ],
       "records": [
         {"id": "eff:Let You Burn Out block", "on": "blocked", "do": [{"counter": {"id": "burn_out_hit", "set": 1}}, {"counter": {"id": "feather_heat", "add": 1}}]},
         {"id": "eff:Let You Burn Out shield", "on": "was_hit", "if": [{"read": "own.body_shield_share", "op": ">", "value": 0}, {"read": "own.counter.burn_out_hit", "op": "==", "value": 0}], "do": [{"counter": {"id": "feather_heat", "add": 1}}]},
@@ -1605,7 +1758,10 @@
     "Light as a Startled Goose": {
       "rule": "Swan Goose and Swimming Dragon, full set: each time the Sash slips a blow, you regrow 4 % of your health over 4 s and the attacker cannot evade for 1 s.",
       "source": "world-depth:tung_dao",
-      "counters": [{"id": "goose_regrow", "cap": 4}, {"id": "dragon_slipped", "cap": 1}],
+      "counters": [
+        {"id": "goose_regrow", "cap": 4},
+        {"id": "dragon_slipped", "cap": 1}
+      ],
       "records": [
         {"id": "eff:Light as a Startled Goose watch", "on": "was_hit", "if": [{"read": "own.counter.dragon_slipped", "op": ">=", "value": 1}], "do": [{"counter": {"id": "dragon_slipped", "set": 0}}, {"counter": {"id": "goose_regrow", "set": 4}}, {"status": {"id": "off_guard", "side": "foe", "stacks": 1, "dur": 1.0}}]},
         {"id": "eff:Light as a Startled Goose pulse", "on": "pulse", "if": [{"read": "own.counter.goose_regrow", "op": ">=", "value": 1}], "do": [{"heal": {"share": 0.01}}, {"counter": {"id": "goose_regrow", "add": -1}}]}
@@ -1692,7 +1848,11 @@
       "rule": "Passive art (mist-lock-array-canon L5; authored wish d2): each foe art that misses you, evaded or avoided, while your mist field is up adds one Lost; at five, your escape art comes ready at once and cannot fail, and the Lost are spent.",
       "source": "world-depth:vu_an",
       "approx": "timer lacks a tag filter in engine.py so cooldown reset uses which: 'all' (-99 s) alongside setting lost_ready = 1 (+100 escape mod until an escape art fires; escape_channel still respects bound/escape_max 0.95).",
-      "counters": [{"id": "mist_field", "cap": 20}, {"id": "lost", "cap": 5}, {"id": "lost_ready", "cap": 1}],
+      "counters": [
+        {"id": "mist_field", "cap": 20},
+        {"id": "lost", "cap": 5},
+        {"id": "lost_ready", "cap": 1}
+      ],
       "records": [
         {"id": "eff:Lost on the Road:evade-spend", "on": "evaded", "filter": {"kind": "art"}, "if": [{"read": "own.counter.mist_field", "op": ">=", "value": 1}, {"read": "own.counter.lost", "op": ">=", "value": 4}], "do": [{"counter": {"id": "lost", "set": 0}}, {"counter": {"id": "lost_ready", "set": 1}}, {"timer": {"side": "own", "which": "all", "by": -99}}]},
         {"id": "eff:Lost on the Road:evade-count", "on": "evaded", "filter": {"kind": "art"}, "if": [{"read": "own.counter.mist_field", "op": ">=", "value": 1}, {"read": "own.counter.lost_ready", "op": "==", "value": 0}, {"read": "own.counter.lost", "op": "<=", "value": 3}], "do": [{"counter": {"id": "lost", "add": 1}}]},
@@ -1719,7 +1879,10 @@
     "Measured Flood": {
       "rule": "Rain-Measure Gourd: Water field floods you lay (Open the Sluice or any Water field art) last 3 s longer (+3 flood_sec), and when the flood ends the foe keeps its slow (3 stacks of Slowed Time) for 1 more second.",
       "source": "world-depth:truc_thuc",
-      "counters": [{"id": "flood_sec", "decay_per_pulse": 1}, {"id": "flood_was_up"}],
+      "counters": [
+        {"id": "flood_sec", "decay_per_pulse": 1},
+        {"id": "flood_was_up"}
+      ],
       "records": [
         {"id": "eff:Measured Flood extend", "on": "art_fired", "filter": {"element": "water", "tags": ["field"]}, "do": [{"counter": {"id": "flood_sec", "add": 3}}, {"counter": {"id": "flood_was_up", "set": 1}}]},
         {"id": "eff:Measured Flood linger", "on": "pulse", "if": [{"read": "own.counter.flood_sec", "op": "<", "value": 1}, {"read": "own.counter.flood_was_up", "op": ">=", "value": 1}], "do": [{"status": {"id": "slowed_time", "stacks": 3, "dur": 1, "cap": 3, "side": "foe"}}, {"counter": {"id": "flood_was_up", "set": 0}}]}
@@ -1781,7 +1944,10 @@
     "Never the Eighth": {
       "rule": "The Seven Movements, full set (3 pieces): each movement of the Remnant Score you play lays one Slowed Time stack. When you play the seventh in a fight, the foe takes 5 Slowed Time stacks, and the score begins again from the first with your soul arts 20 % faster. There is no eighth.",
       "source": "world-depth:phuong_minh",
-      "counters": [{"id": "remnant_movement"}, {"id": "seven_restarted", "cap": 1}],
+      "counters": [
+        {"id": "remnant_movement"},
+        {"id": "seven_restarted", "cap": 1}
+      ],
       "records": [
         {"id": "eff:Never the Eighth step", "on": "art_fired", "filter": {"art_id": "remnant-next-movement"}, "do": [{"status": {"id": "slowed_time", "stacks": 1, "dur": 3, "side": "foe"}}]},
         {"id": "eff:Never the Eighth seventh", "on": "art_fired", "filter": {"art_id": "remnant-next-movement"}, "if": [{"read": "own.counter.remnant_movement", "op": ">=", "value": 7}], "do": [{"status": {"id": "slowed_time", "stacks": 5, "dur": 4, "side": "foe"}}, {"counter": {"id": "remnant_movement", "set": 0}}, {"counter": {"id": "seven_restarted", "set": 1}}]},
@@ -1818,7 +1984,10 @@
       "source": "world-depth:demonic",
       "reserve": 0.09,
       "approx": "Starts at 9 lit wicks (reserve 0.09). Arms last_hit_soul only when an unreflected soul_taken drops own.hp_share <= 0 so refuse_down (engine limit 1 save per fight, leaving 1 HP) triggers only on a lethal soul art, consuming 1 wick and restoring 1 % linh lực.",
-      "counters": [{"id": "wick_charges"}, {"id": "last_hit_soul", "cap": 1}],
+      "counters": [
+        {"id": "wick_charges"},
+        {"id": "last_hit_soul", "cap": 1}
+      ],
       "records": [
         {"id": "eff:Nine Wicks start", "on": "fight_start", "do": [{"counter": {"id": "wick_charges", "set": 9}}]},
         {"id": "eff:Nine Wicks soul mark", "on": "soul_taken", "if": [{"read": "own.hp_share", "op": "<=", "value": 0}, {"read": "event.reflected", "op": "==", "value": 0}], "do": [{"counter": {"id": "last_hit_soul", "set": 1}}]},
@@ -1909,7 +2078,10 @@
       "rule": "Road Mist (2 pieces: va-mist-lock-lantern, va-milestone-flag): while your mist formation holds, the first art aimed at you every 8 s misses; the mist holds 3 s longer.",
       "source": "world-depth:vu_an",
       "approx": "Adds +3 to mist_field once per active mist field on first pulse (avoids art_fired listener-order dependence); grants 1 decoy every 8 s via pulse cooldown (hit() consumes decoy on next direct attack since decoys cannot filter strictly to kind: 'art').",
-      "counters": [{"id": "mist_field", "cap": 20}, {"id": "nobody_ext_given", "cap": 1}],
+      "counters": [
+        {"id": "mist_field", "cap": 20},
+        {"id": "nobody_ext_given", "cap": 1}
+      ],
       "records": [
         {"id": "eff:Nobody Looked:extend-clear-cast", "on": "art_fired", "filter": {"tags": ["lock_road"]}, "if": [{"read": "own.counter.nobody_ext_given", "op": ">=", "value": 1}], "do": [{"counter": {"id": "nobody_ext_given", "set": 0}}]},
         {"id": "eff:Nobody Looked:extend", "on": "pulse", "if": [{"read": "own.counter.mist_field", "op": ">=", "value": 1}, {"read": "own.counter.nobody_ext_given", "op": "==", "value": 0}], "do": [{"counter": {"id": "mist_field", "add": 3}}, {"counter": {"id": "nobody_ext_given", "set": 1}}]},
@@ -1921,7 +2093,10 @@
       "rule": "The Gate, full set (3 pieces): after you block three hits, your next sword thrust is a sure crit, bypasses half of ward shields (bypass 0.5), and ignores 100 resistance points.",
       "source": "world-depth:le_hoa",
       "approx": "Uses bypass 0.5 (the engine's bypass_cap) + pen 100 on the next sword-tagged hit.",
-      "counters": [{"id": "gate_blocks"}, {"id": "gate_pass"}],
+      "counters": [
+        {"id": "gate_blocks"},
+        {"id": "gate_pass"}
+      ],
       "records": [
         {"id": "eff:None Shall Pass count", "on": "blocked", "if": [{"read": "own.counter.gate_pass", "op": "==", "value": 0}], "do": [{"counter": {"id": "gate_blocks", "add": 1}}]},
         {"id": "eff:None Shall Pass arm", "on": "blocked", "if": [{"read": "own.counter.gate_blocks", "op": ">=", "value": 3}], "do": [{"counter": {"id": "gate_blocks", "set": 0}}, {"counter": {"id": "gate_pass", "set": 1}}]},
@@ -1946,7 +2121,15 @@
     "Not One Lamp Out": {
       "rule": "The Lamp Chain, full set (3 pieces: vtd-unsleeping-lamp, vtd-kim-sa-seal, vtd-pearl-diver-robe): while you cast no escape art, your ward seals do not burn out, and each seal that turns a blow passes one more turn to the next seal in the line (+1 % ward strength per passed turn). If you cast an escape art, every seal burns out after 3 s.",
       "source": "world-depth:vong_trieu",
-      "counters": [{"id": "not_one_lamp", "cap": 1}, {"id": "lamp_escaped", "cap": 1}, {"id": "lamp_escape_ttl", "cap": 5}, {"id": "seal", "cap": 9}, {"id": "seal_blows"}, {"id": "seal_ttl", "cap": 14}, {"id": "seal_pass_turns"}],
+      "counters": [
+        {"id": "not_one_lamp", "cap": 1},
+        {"id": "lamp_escaped", "cap": 1},
+        {"id": "lamp_escape_ttl", "cap": 5},
+        {"id": "seal", "cap": 9},
+        {"id": "seal_blows"},
+        {"id": "seal_ttl", "cap": 14},
+        {"id": "seal_pass_turns"}
+      ],
       "records": [
         {"id": "eff:Not One Lamp Out init", "on": "fight_start", "do": [{"counter": {"id": "not_one_lamp", "set": 1}}]},
         {"id": "eff:Not One Lamp Out pass", "on": "was_hit", "filter": {"not_tags": ["trigger"]}, "if": [{"read": "own.counter.seal", "op": ">=", "value": 1}, {"read": "own.counter.lamp_escaped", "op": "==", "value": 0}], "do": [{"counter": {"id": "seal_pass_turns", "add": 1}}]},
@@ -1960,7 +2143,10 @@
       "rule": "Rain-Chain Sword Scripture (passive art, layer 4, authored wish d10): Each second in which you fire no damaging art fills a bronze cup: each cup raises your linh lực regeneration by 5 %. Your next art with a damage part spends every cup for 3 % more damage each.",
       "source": "world-depth:thinh_vu",
       "approx": "Tracks damaging-art pulses via not_a_drop_acted (immune to evades and non-damaging arts); each cup grants regen +0.00175 (= 5 * 0.00035, +5 % linh_luc_regen_inc_pct); spends all Cups via 1 ms temp_mod L5 (+3 per Cup, scoped to kind: art) on damaging art_fired (not_tags: movement, own.since_act <= 0).",
-      "counters": [{"id": "not_a_drop_cups"}, {"id": "not_a_drop_acted", "cap": 1}],
+      "counters": [
+        {"id": "not_a_drop_cups"},
+        {"id": "not_a_drop_acted", "cap": 1}
+      ],
       "records": [
         {"id": "eff:Not a Drop Spilled:fill", "on": "pulse", "if": [{"read": "own.counter.not_a_drop_acted", "op": "==", "value": 0}], "do": [{"counter": {"id": "not_a_drop_cups", "add": 1}}]},
         {"id": "eff:Not a Drop Spilled:reset_act", "on": "pulse", "if": [{"read": "own.counter.not_a_drop_acted", "op": ">=", "value": 1}], "do": [{"counter": {"id": "not_a_drop_acted", "set": 0}}]},
@@ -1983,7 +2169,13 @@
       "rule": "The Undefeated, full set: each second you go without attacking adds 12 % crit damage to your next sword art. The first sword art of each fight cannot be evaded. Return to the Scabbard (Quy Sao): after 3 s in which you fire no damaging art, the foe counts as unstruck again: No Second Cut and the first-art clause re-arm.",
       "source": "world-depth:thinh_vu",
       "approx": "Tracks pulses without a damaging art via drawn_acted + drawn_idle (immune to evades and non-damaging arts, separate from Return to the Scabbard's counters so both compose cleanly). Adds 1 drawn_out per idle pulse, spent on next damaging sword art via 1 ms temp_mod crit_mult +12 each (scoped to kind: art, tags: [sword]). First damaging sword art grants 1 ms acc: 500 (cannot be evaded); 3 idle pulses re-arm first_sword_done and no_second_done.",
-      "counters": [{"id": "drawn_out"}, {"id": "first_sword_done", "cap": 1}, {"id": "no_second_done", "cap": 1}, {"id": "drawn_acted", "cap": 1}, {"id": "drawn_idle"}],
+      "counters": [
+        {"id": "drawn_out"},
+        {"id": "first_sword_done", "cap": 1},
+        {"id": "no_second_done", "cap": 1},
+        {"id": "drawn_acted", "cap": 1},
+        {"id": "drawn_idle"}
+      ],
       "records": [
         {"id": "eff:One Cut Drawn Out:wait", "on": "pulse", "if": [{"read": "own.counter.drawn_acted", "op": "==", "value": 0}], "do": [{"counter": {"id": "drawn_out", "add": 1}}, {"counter": {"id": "drawn_idle", "add": 1}}]},
         {"id": "eff:One Cut Drawn Out:rearm", "on": "pulse", "if": [{"read": "own.counter.drawn_idle", "op": ">=", "value": 3}], "do": [{"counter": {"id": "first_sword_done", "set": 0}}, {"counter": {"id": "no_second_done", "set": 0}}]},
@@ -2029,7 +2221,11 @@
     "One Thread of Wind": {
       "rule": "Horse Lord of the Plain, full set (3 pieces): each time you (art or basic) and your companion land hits within 1 s, you heal 2 % of your health (companions have no health bar, Combat rule 19) and gain 1 Wind buff stack for 10 s (once a pulse). At 5 or more Wind stacks, your next Physical art hit spends 5 Wind stacks to knock the foe down for 1 s (foe clock stops 1 s and Off Guard 1 s). Your companion's hits deal 15 % more against a foe bearing any of your statuses.",
       "source": "world-depth:muc_van",
-      "counters": [{"id": "otw_own_hit", "cap": 1, "each_for": 1.0}, {"id": "otw_comp_hit", "cap": 1, "each_for": 1.0}, {"id": "otw_pulse_lock", "cap": 1}],
+      "counters": [
+        {"id": "otw_own_hit", "cap": 1, "each_for": 1.0},
+        {"id": "otw_comp_hit", "cap": 1, "each_for": 1.0},
+        {"id": "otw_pulse_lock", "cap": 1}
+      ],
       "records": [
         {"id": "eff:One Thread of Wind mark comp", "on": "hit_landed", "filter": {"kind": "companion"}, "if": [{"read": "own.counter.otw_own_hit", "op": "==", "value": 0}], "do": [{"counter": {"id": "otw_comp_hit", "set": 1}}]},
         {"id": "eff:One Thread of Wind joint comp", "on": "hit_landed", "filter": {"kind": "companion"}, "if": [{"read": "own.counter.otw_own_hit", "op": ">=", "value": 1}, {"read": "own.counter.otw_pulse_lock", "op": "==", "value": 0}], "do": [{"counter": {"id": "otw_own_hit", "set": 0}}, {"counter": {"id": "otw_pulse_lock", "set": 1}}, {"heal": {"share": 0.02}}, {"stacks": {"el": "wind", "n": 1, "for": 10.0, "side": "own"}}]},
@@ -2057,7 +2253,11 @@
       "rule": "Bobtail Axe: your first hit after your mist field ends strikes 20 % harder. By the sect's rule it is never struck while the mist is up.",
       "source": "world-depth:vu_an",
       "approx": "Tracks mist_field active -> 0 transitions on pulse, art_fired, was_hit, and evaded (so even a mid-pulse lift or Lantern-Stone break arms immediately), applies +20 % dmg_more (0.2) only while mist_field == 0, and spends the charge on hit_landed.",
-      "counters": [{"id": "mist_field", "cap": 20}, {"id": "out_mist_seen", "cap": 1}, {"id": "out_mist_armed", "cap": 1}],
+      "counters": [
+        {"id": "mist_field", "cap": 20},
+        {"id": "out_mist_seen", "cap": 1},
+        {"id": "out_mist_armed", "cap": 1}
+      ],
       "records": [
         {"id": "eff:Out of the Mist:watch-fire", "on": "art_fired", "filter": {"tags": ["lock_road"]}, "if": [{"read": "own.counter.mist_field", "op": ">=", "value": 1}, {"read": "own.counter.out_mist_seen", "op": "==", "value": 0}], "do": [{"counter": {"id": "out_mist_seen", "set": 1}}]},
         {"id": "eff:Out of the Mist:watch", "on": "pulse", "if": [{"read": "own.counter.mist_field", "op": ">=", "value": 1}, {"read": "own.counter.out_mist_seen", "op": "==", "value": 0}], "do": [{"counter": {"id": "out_mist_seen", "set": 1}}]},
@@ -2085,7 +2285,11 @@
       "rule": "The Miasma Watch, full set (3 pieces): each poison or miasma stack the Lantern sheds heals you 1 % of your health over 3 s (0.33 % per pulse) and loads 1 Earth stack onto your next anchor hit (Anchor Drop). When you lay an Earth stack that brings the foe to 6 or more Earth stacks, its clock stops for 1.5 s and it is Bound for 2 s (once every 12 s).",
       "source": "world-depth:lac_ha",
       "approx": "non-spatial lock: 'locked in place for 1.5 s' is stop_clock 1.5 s plus Bound 2 s; poison-faded stacks are fed by The Flame Turns Green",
-      "counters": [{"id": "poison_faded"}, {"id": "grey_heal", "each_for": 3}, {"id": "grey_anchor"}],
+      "counters": [
+        {"id": "poison_faded"},
+        {"id": "grey_heal", "each_for": 3},
+        {"id": "grey_anchor"}
+      ],
       "records": [
         {"id": "eff:Outlast the Grey fade", "on": "pulse", "if": [{"read": "own.counter.poison_faded", "op": ">=", "value": 1}], "scale": {"read": "own.counter.poison_faded", "per": 1}, "do": [{"counter": {"id": "grey_heal", "add": 1}}, {"counter": {"id": "grey_anchor", "add": 1}}]},
         {"id": "eff:Outlast the Grey clear", "on": "pulse", "if": [{"read": "own.counter.poison_faded", "op": ">=", "value": 1}], "do": [{"counter": {"id": "poison_faded", "set": 0}}]},
@@ -2140,7 +2344,12 @@
       "rule": "The Idle Cloud (Nhàn Vân Tam Bảo), full set (3 pieces): when your reflection-double falls (by timeout or ward break), the Plain Silk Scroll keeps the ward it grew (scroll_ward) and gives it to you as a stance ward; and the first time each fight your health falls to half or below, you regain 4 % + 3.5 % per hit taken in the last 3 s of your max health and 4 % + 4 % per art fired in the last 3 s of your max linh lực.",
       "source": "world-depth:nhan_van",
       "approx": "Because engine own.lost_last.hp.3 / qi.3 return raw points rather than shares and heal/gain_qi scale on hp_max/qi_max or event.amount, the 3 s rewind restores 4 % + 3.5 % max HP per hit/tick received in the last 3 s (hits_3s) and 4 % + 4 % max linh lực per distinct art fired in the last 3 s (own.fired_within.3.all).",
-      "counters": [{"id": "double_up"}, {"id": "scroll_ward", "decay_share": 0.1}, {"id": "hits_3s", "each_for": 3}, {"id": "paint_back_used"}],
+      "counters": [
+        {"id": "double_up"},
+        {"id": "scroll_ward", "decay_share": 0.1},
+        {"id": "hits_3s", "each_for": 3},
+        {"id": "paint_back_used"}
+      ],
       "records": [
         {"id": "eff:Paint It Back keep pulse", "on": "pulse", "if": [{"read": "own.counter.double_up", "op": "==", "value": 2}, {"read": "own.counter.scroll_ward", "op": ">", "value": 0}], "scale": {"read": "own.counter.scroll_ward", "per": 1}, "do": [{"ward_grow": {"share": 0.01, "of": "hp"}}]},
         {"id": "eff:Paint It Back clear pulse", "on": "pulse", "if": [{"read": "own.counter.double_up", "op": "==", "value": 2}, {"read": "own.counter.scroll_ward", "op": ">", "value": 0}], "do": [{"counter": {"id": "scroll_ward", "set": 0}}]},
@@ -2162,7 +2371,11 @@
       "rule": "The Dawn Half, full set (3 pieces): talismans you lay cost no linh lực up to the engine's 95 % cap until they fire, and for every 10 s a laid talisman stays unspent you gain 1 Dawn Growth: each growth gives your talisman arts 10 % more damage and 1 extra Wood stack on hit (once per firing), and costs 2 % of your maximum linh lực when a talisman fires.",
       "source": "world-depth:nam_pho",
       "approx": "cost reduction stops at cost_red_cap (0.95); growth ticks by laid_talisman talisman-seconds per pulse (converting every 10 s into +1 dawn_growth), scales all talisman arts, and subtracts 2 % max linh lực per growth when a talisman fires while qi_share >= 0.06.",
-      "counters": [{"id": "laid_talisman", "each_for": 20}, {"id": "dawn_unspent_s"}, {"id": "dawn_growth"}],
+      "counters": [
+        {"id": "laid_talisman", "each_for": 20},
+        {"id": "dawn_unspent_s"},
+        {"id": "dawn_growth"}
+      ],
       "records": [
         {"id": "eff:Paper Laid at Dawn free", "on": "always", "do": [{"mod": {"cost_red": 0.95, "tags": ["talisman"]}}]},
         {"id": "eff:Paper Laid at Dawn tick", "on": "pulse", "if": [{"read": "own.counter.laid_talisman", "op": ">=", "value": 1}], "scale": {"read": "own.counter.laid_talisman", "per": 1}, "do": [{"counter": {"id": "dawn_unspent_s", "add": 1}}]},
@@ -2176,7 +2389,12 @@
       "rule": "Toll Seal of the Nine Bends: your first Water art each fight stamps the foe Tolled. A Tolled foe loses 2 % of its maximum linh lực to you each time it casts an attacking art (up to 5 tolls, a tenth of its maximum); then the stamp turns to a Pass and you take 10 % less damage from it.",
       "source": "world-depth:lang_dao",
       "approx": "Since the engine emits no foe-side art_fired event, tolls trigger on was_hit and evaded with kind: art (limit per_pulse 1 plus a 1 ms toll_tick guard so a partially-evaded split-hit cast charges once); Pass uses dampen_taken 11.11 (1/1.1111 = 0.90).",
-      "counters": [{"id": "tolled", "cap": 1}, {"id": "toll_paid"}, {"id": "toll_pass", "cap": 1}, {"id": "toll_tick", "each_for": 0.001, "cap": 1}],
+      "counters": [
+        {"id": "tolled", "cap": 1},
+        {"id": "toll_paid"},
+        {"id": "toll_pass", "cap": 1},
+        {"id": "toll_tick", "each_for": 0.001, "cap": 1}
+      ],
       "records": [
         {"id": "eff:Pay the Toll:stamp", "on": "art_fired", "filter": {"element": "water"}, "limit": {"per_fight": 1}, "do": [{"counter": {"id": "tolled", "set": 1}}]},
         {"id": "eff:Pay the Toll:hit", "on": "was_hit", "filter": {"kind": "art"}, "limit": {"per_pulse": 1}, "if": [{"read": "own.counter.tolled", "op": ">=", "value": 1}, {"read": "own.counter.toll_tick", "op": "==", "value": 0}], "do": [{"burn_qi": {"of": "max", "share": 0.02, "to_self": 1.0}}, {"counter": {"id": "toll_paid", "add": 1}}, {"counter": {"id": "toll_tick", "set": 1}}]},
@@ -2253,7 +2471,13 @@
       "rule": "Shao Remnant Score (technique Effect, authored e4): Once a fight, firing Remnant Score's Next Movement right after its seventh attempts the eighth movement via a counted-chance meter (p = (thần hồn + khí vận) / 400). Success: 5 Slowed Time (5 s) on foe and +10 % linh lực. Failure: −10 % health and −10 % linh lực backlash. Restarts score at first either way.",
       "source": "world-depth:phuong_minh",
       "approx": "failure −10 % health and −10 % linh lực backlash are paid on the next pulse via 1 % upkeep counters (exact own max HP/linh lực at any realm gap, leaving pay_keep_health)",
-      "counters": [{"id": "remnant_movement"}, {"id": "remnant_ready_8", "cap": 1}, {"id": "break_tried", "cap": 1}, {"id": "break_hp_backlash", "cap": 10, "upkeep": {"pool": "hp", "per_stack": 0.01}}, {"id": "break_qi_backlash", "cap": 10, "upkeep": {"pool": "qi", "per_stack": 0.01}}],
+      "counters": [
+        {"id": "remnant_movement"},
+        {"id": "remnant_ready_8", "cap": 1},
+        {"id": "break_tried", "cap": 1},
+        {"id": "break_hp_backlash", "cap": 10, "upkeep": {"pool": "hp", "per_stack": 0.01}},
+        {"id": "break_qi_backlash", "cap": 10, "upkeep": {"pool": "qi", "per_stack": 0.01}}
+      ],
       "records": [
         {"id": "eff:Playing Past the Break", "on": "art_fired", "filter": {"art_id": "remnant-next-movement"}, "if": [{"read": "own.counter.remnant_ready_8", "op": "==", "value": 1}, {"read": "own.counter.remnant_movement", "op": ">=", "value": 7}, {"read": "own.counter.break_tried", "op": "==", "value": 0}], "do": [{"counter": {"id": "break_tried", "set": 1}}, {"counter": {"id": "remnant_ready_8", "set": 0}}, {"meter": {"id": "playing_past_the_break", "success": [{"status": {"id": "slowed_time", "stacks": 5, "dur": 5, "side": "foe"}}, {"gain_qi": {"share": 0.1}}, {"counter": {"id": "remnant_movement", "set": 0}}], "failure": [{"counter": {"id": "break_hp_backlash", "set": 10}}, {"counter": {"id": "break_qi_backlash", "set": 10}}, {"counter": {"id": "remnant_movement", "set": 0}}]}}]},
         {"id": "eff:Playing Past the Break backlash clear", "on": "pulse", "if": [{"any": [{"read": "own.counter.break_hp_backlash", "op": ">=", "value": 1}, {"read": "own.counter.break_qi_backlash", "op": ">=", "value": 1}]}], "do": [{"counter": {"id": "break_hp_backlash", "set": 0}}, {"counter": {"id": "break_qi_backlash", "set": 0}}]},
@@ -2302,7 +2526,11 @@
       "rule": "The Grain Rain, full set (3 pieces): once your healing rain begins, it stays on the field until you fall. For every 10 s it has fallen, you gain +10 % healing and pay 1 % of your maximum health each second (unreduced upkeep).",
       "source": "world-depth:coc_vu",
       "approx": "+10 healing per 10 s of rain applies to all incoming heals rather than only the rain field's pulse heal.",
-      "counters": [{"id": "good_rain"}, {"id": "rain_seconds"}, {"id": "rain_cost", "upkeep": {"pool": "hp", "per_stack": 0.01}}],
+      "counters": [
+        {"id": "good_rain"},
+        {"id": "rain_seconds"},
+        {"id": "rain_cost", "upkeep": {"pool": "hp", "per_stack": 0.01}}
+      ],
       "records": [
         {"id": "eff:Rain That Does Not Stop:heal", "on": "always", "if": [{"read": "own.counter.rain_seconds", "op": ">=", "value": 10}], "scale": {"read": "own.counter.rain_seconds", "per": 10}, "do": [{"mod": {"healing": 10}}]},
         {"id": "eff:Rain That Does Not Stop:keep", "on": "pulse", "if": [{"read": "own.counter.good_rain", "op": ">=", "value": 1}], "do": [{"counter": {"id": "good_rain", "set": 6}}, {"counter": {"id": "rain_seconds", "add": 1}}]},
@@ -2350,7 +2578,10 @@
       "rule": "The Reader's Pair, full set (2 pieces): ringing the bell (at fight start and when struck, 6 s cooldown) opens a 6 s window; each soul art you cast within it gets +25 % status duration (~1 s longer, up to the 5 s curse cap), and on your third such art your soul art speed surges (+1000 % soul art speed) so your next soul art casts at once (at the 1 s soul lockout).",
       "source": "world-depth:van_khoi",
       "approx": "vk-empty-hall-bell uses Golden Bell (a standing per-hit ward with no active ring), so ringing the bell is triggered at fight_start and on was_hit (6 s cooldown) for 6.5 s (covering exact 6 s casts), status duration uses +25 % status_dur (clamped by curse_duration_max = 5 on lamp-oil-lance's 5 s slackened_soul), and on read_aloud >= 2 while bell_ring >= 1 an always-on soul-tagged art_speed +1000 % fires the next soul art at cooldown_min / 1 s soul lockout before resetting read_aloud at 3.",
-      "counters": [{"id": "bell_ring", "each_for": 6.5, "cap": 1}, {"id": "read_aloud"}],
+      "counters": [
+        {"id": "bell_ring", "each_for": 6.5, "cap": 1},
+        {"id": "read_aloud"}
+      ],
       "records": [
         {"id": "eff:Read Aloud open", "on": "fight_start", "do": [{"counter": {"id": "bell_ring", "add": 1}}]},
         {"id": "eff:Read Aloud ring", "on": "was_hit", "limit": {"cooldown": 6.0}, "do": [{"counter": {"id": "bell_ring", "add": 1}}]},
@@ -2383,7 +2614,12 @@
       "rule": "Rain-Chain Sword Scripture (passive art, layer 6, authored wish d29): After 3 s in which you fire no damaging art, the foe counts as unstruck again: your pieces that read your first hit on a foe, or your first sword art of the fight, re-arm, and any later-hit penalty clears. Your first sword art on an unstruck foe cannot be evaded.",
       "source": "world-depth:thinh_vu",
       "approx": "Tracks consecutive pulses without a damaging art via scabbard_acted + scabbard_idle (immune to evades and non-damaging arts); at 3 idle pulses resets no_second_done and first_sword_done. Grants 1 ms acc: 500 on first damaging sword art_fired (guarantees p_ev == 0 without stealing a curse slot or failing to status_resist).",
-      "counters": [{"id": "no_second_done", "cap": 1}, {"id": "first_sword_done", "cap": 1}, {"id": "scabbard_acted", "cap": 1}, {"id": "scabbard_idle"}],
+      "counters": [
+        {"id": "no_second_done", "cap": 1},
+        {"id": "first_sword_done", "cap": 1},
+        {"id": "scabbard_acted", "cap": 1},
+        {"id": "scabbard_idle"}
+      ],
       "records": [
         {"id": "eff:Return to the Scabbard:tick", "on": "pulse", "if": [{"read": "own.counter.scabbard_acted", "op": "==", "value": 0}], "do": [{"counter": {"id": "scabbard_idle", "add": 1}}]},
         {"id": "eff:Return to the Scabbard:sheathe", "on": "pulse", "if": [{"read": "own.counter.scabbard_idle", "op": ">=", "value": 3}], "do": [{"counter": {"id": "no_second_done", "set": 0}}, {"counter": {"id": "first_sword_done", "set": 0}}]},
@@ -2484,7 +2720,12 @@
       "rule": "The Nine Landings, full set (3 pieces): each blow you slip (evade) also takes one toll (2 % of maximum linh lực) from a Tolled foe, as if it had cast; every nine slipped blows, the anchor drops with you as a Cold free hit (c 1.8) that ignores half the foe's ward (bypass 0.5, +150 pen).",
       "source": "world-depth:lang_dao",
       "approx": "Uses an independent anchor_bend counter on evaded so it neither double-counts nor breaks without Nine Bends Art; \"ignores half the foe's ward\" uses bypass 0.5 (bypass_cap) plus +150 pen.",
-      "counters": [{"id": "tolled", "cap": 1}, {"id": "toll_paid"}, {"id": "toll_pass", "cap": 1}, {"id": "anchor_bend"}],
+      "counters": [
+        {"id": "tolled", "cap": 1},
+        {"id": "toll_paid"},
+        {"id": "toll_pass", "cap": 1},
+        {"id": "anchor_bend"}
+      ],
       "records": [
         {"id": "eff:Round the Bend, Then the Anchor:toll", "on": "evaded", "if": [{"read": "own.counter.tolled", "op": ">=", "value": 1}], "do": [{"burn_qi": {"of": "max", "share": 0.02, "to_self": 1.0}}, {"counter": {"id": "toll_paid", "add": 1}}]},
         {"id": "eff:Round the Bend, Then the Anchor:toll_pass", "on": "evaded", "if": [{"read": "own.counter.tolled", "op": ">=", "value": 1}, {"read": "own.counter.toll_paid", "op": ">=", "value": 5}], "do": [{"counter": {"id": "tolled", "set": 0}}, {"counter": {"id": "toll_pass", "set": 1}}]},
@@ -2554,7 +2795,11 @@
     "Second Wind on the Ice": {
       "rule": "Ice-Fisher's Three, full set: the first time each fight you fall to half your health, you regain 20 % of your health and a quarter of your linh lực over 4 s, and your next five Snow Plum arts each lay one more Ice stack.",
       "source": "world-depth:bang_tam",
-      "counters": [{"id": "second_wind"}, {"id": "wind_cuts"}, {"id": "wind_used"}],
+      "counters": [
+        {"id": "second_wind"},
+        {"id": "wind_cuts"},
+        {"id": "wind_used"}
+      ],
       "records": [
         {"id": "eff:Second Wind on the Ice", "on": "was_hit", "if": [{"read": "own.hp_share", "op": "<=", "value": 0.5}, {"read": "own.counter.wind_used", "op": "==", "value": 0}], "do": [{"counter": {"id": "wind_used", "set": 1}}, {"counter": {"id": "second_wind", "set": 4}}, {"counter": {"id": "wind_cuts", "set": 5}}]},
         {"id": "eff:Second Wind on the Ice pulse", "on": "pulse", "if": [{"read": "own.counter.second_wind", "op": ">=", "value": 1}], "do": [{"heal": {"share": 0.05}}, {"gain_qi": {"share": 0.0625}}, {"counter": {"id": "second_wind", "add": -1}}]},
@@ -2578,7 +2823,11 @@
       "rule": "Contract Sword Canon (layer 1): each pulse you are Pressing (or evade an attack, at most 1 per pulse) and landed no art hit serves 1 Term (Khoản); each enemy art hit you take strikes 1 Term off.",
       "source": "world-depth:phat_y",
       "approx": "Tracks art hits on hit_landed/was_evaded (filter kind: art) rather than basic attacks (matching Return to the Scabbard and The Called Blow); caps Terms served via term_served at 1 per pulse across Pressing and evaded, and strips 1 Term on enemy art hits (was_hit, filter kind: art, cooldown 3.0 s) so basic attacks do not zero out Terms every second.",
-      "counters": [{"id": "term"}, {"id": "term_struck"}, {"id": "term_served", "cap": 1}],
+      "counters": [
+        {"id": "term"},
+        {"id": "term_struck"},
+        {"id": "term_served", "cap": 1}
+      ],
       "records": [
         {"id": "eff:Serve a Term:mark_hit", "on": "hit_landed", "filter": {"kind": "art"}, "do": [{"counter": {"id": "term_struck", "set": 1}}]},
         {"id": "eff:Serve a Term:mark_evaded", "on": "was_evaded", "filter": {"kind": "art"}, "do": [{"counter": {"id": "term_struck", "set": 1}}]},
@@ -2601,7 +2850,10 @@
     "Seven Stars in One Stroke": {
       "rule": "Candle and Ink, full set (2 pieces: ht-silver-candle, ht-rainfast-ink-gourd): every seventh talisman you throw at one foe closes the Dipper: it deals 0.85 Chaos damage per Wood debuff stack on that foe and spends them all, and your talisman marks and curses on that foe cannot be cleansed for 8 s.",
       "source": "world-depth:hoa_tinh",
-      "counters": [{"id": "dipper_close"}, {"id": "seven_stars_fast", "cap": 8}],
+      "counters": [
+        {"id": "dipper_close"},
+        {"id": "seven_stars_fast", "cap": 8}
+      ],
       "records": [
         {"id": "eff:Seven Stars in One Stroke count", "on": "art_fired", "filter": {"tags": ["talisman"]}, "do": [{"counter": {"id": "dipper_close", "add": 1}}]},
         {"id": "eff:Seven Stars in One Stroke close", "on": "art_fired", "filter": {"tags": ["talisman"]}, "if": [{"read": "own.counter.dipper_close", "op": ">=", "value": 7}, {"read": "foe.debuff.wood", "op": ">=", "value": 1}], "do": [{"consume": {"el": "wood", "side": "foe", "kind": "debuff", "then": [{"free_hit": {"c": 0.85, "dtype": "chaos"}}]}}, {"mod": {"talisman_fast": 1, "curse_fast": 1, "for": 8.0}}, {"counter": {"id": "seven_stars_fast", "set": 8}}, {"counter": {"id": "dipper_close", "set": 0}}]},
@@ -2652,7 +2904,10 @@
     "Sit as Thôi Sat": {
       "rule": "The Empty Mountain, full set (3 pieces): every 5 s you are Composed, you bank 1 Cloud; when you hold 5 or more Clouds, the next damaging hit on you is answered by a free hundred-echo palm (1.5 c Physical) that echoes once (+0.6 c Physical) for each Cloud spent.",
       "source": "world-depth:van_khoi",
-      "counters": [{"id": "thoi_sat_t"}, {"id": "cloud"}],
+      "counters": [
+        {"id": "thoi_sat_t"},
+        {"id": "cloud"}
+      ],
       "records": [
         {"id": "eff:Sit as Thôi Sat tick", "on": "pulse", "if": [{"read": "own.composed", "op": ">=", "value": 1}], "do": [{"counter": {"id": "thoi_sat_t", "add": 1}}]},
         {"id": "eff:Sit as Thôi Sat reset", "on": "pulse", "if": [{"read": "own.composed", "op": "<", "value": 1}], "do": [{"counter": {"id": "thoi_sat_t", "set": 0}}]},
@@ -2684,7 +2939,11 @@
     "Slack Water": {
       "rule": "Shell of the Claw King: when you block a hit, gain 1 Water buff stack (8 s); at 5 Water buff stacks (4 with The Tenth Layer), your next Still Moon Tide art heals you for 4 % of your health.",
       "source": "world-depth:binh_thuy",
-      "counters": [{"id": "slack_armed"}, {"id": "slack_water_threshold"}, {"id": "slack_just_healed"}],
+      "counters": [
+        {"id": "slack_armed"},
+        {"id": "slack_water_threshold"},
+        {"id": "slack_just_healed"}
+      ],
       "records": [
         {"id": "eff:Slack Water block", "on": "blocked", "if": [{"read": "event.amount", "op": ">", "value": 0}], "do": [{"stacks": {"el": "water", "n": 1, "for": 8, "side": "own"}}]},
         {"id": "eff:Slack Water arm", "on": "buff_gained", "filter": {"element": "water"}, "if": [{"any": [{"read": "own.buff.water", "op": ">=", "value": 5}, {"read": "own.counter.slack_water_threshold", "op": ">=", "value": 1}]}, {"read": "own.buff.water", "op": ">=", "value": 4}], "do": [{"counter": {"id": "slack_armed", "set": 1}}]},
@@ -2737,7 +2996,7 @@
     "Spirit Garden": {
       "rule": "Herbs in your spirit fields ripen a season sooner. Closes: you can keep at most one spirit beast.",
       "source": "Đạo Đồ",
-      "not_run": "spirit fields and seasons are outside fights (Spirit Herbs & Spirit Fields host); its closing waits with it"
+      "host": "herb_field"
     },
     "Stamp of Trust": {
       "rule": "False Cloud Seal (ls-false-cloud-seal): a paper or map stamped with this seal passes for Nam Phố's work to anyone who does not hold the true Southern Shore Cloud Seal; to the one who does, it reads as a forgery at a glance.",
@@ -2788,7 +3047,8 @@
     "Sun That Never Sets": {
       "rule": "Each season you cultivate, you also gain 1 point of đạo tâm (+10 per realm). Closes: you can never conceal yourself; heart-demon resistance -30 %.",
       "source": "Đạo Đồ",
-      "not_run": "seasons and đạo tâm are outside fights (Cultivation / Time & Turn host); its closings wait with it"
+      "host": "cultivation",
+      "lines": [{"key": "tam_ma_resist_pct", "value": -30}]
     },
     "Sun and Rain": {
       "rule": "Your health regeneration also restores linh lực, at half the amount (as a share of each pool). Closes: maximum linh lực -30 %.",
@@ -2960,7 +3220,10 @@
     "The Called Blow": {
       "rule": "Army-Breaker Spear (authored wish d21): after 3 s in which you strike nothing (no damaging or movement art and no evade, the Composed clock; your companions', summons' and the basic attack's hits do not count), your next spear art is a certain crit and ignores block. If its hit leaves a ward of the foe broken (its main ward down for want of linh lực, or a stance ward it raised gone), the wait for the next called blow (that one only) is halved to 1.5 s.",
       "source": "world-depth:thien_xu",
-      "counters": [{"id": "called_blow"}, {"id": "called_half"}],
+      "counters": [
+        {"id": "called_blow"},
+        {"id": "called_half"}
+      ],
       "records": [
         {"id": "eff:The Called Blow wait", "on": "pulse", "if": [{"read": "own.since_act", "op": ">=", "value": 3}], "do": [{"counter": {"id": "called_blow", "set": 1}}]},
         {"id": "eff:The Called Blow wait halved", "on": "pulse", "if": [{"read": "own.counter.called_half", "op": ">=", "value": 1}, {"read": "own.since_act", "op": ">=", "value": 1.5}], "do": [{"counter": {"id": "called_blow", "set": 1}}, {"counter": {"id": "called_half", "set": 0}}]},
@@ -2984,7 +3247,13 @@
     "The Censer Remembers": {
       "rule": "The Ash Seat, full set (3 pieces): each second a foe burns under your Fire, the censer banks 0.5 % of your health, and the bank leaks 2 % of itself each second you deal no Fire. When you rise from the ash, the bank returns as a ward. With no rebirth left, you may spend the bank once a fight as a heal when you fall below a quarter of your health.",
       "source": "world-depth:phuong_minh",
-      "counters": [{"id": "ash"}, {"id": "ash_bank"}, {"id": "ash_refused", "cap": 1}, {"id": "ash_healed", "cap": 1}, {"id": "censer_fire", "cap": 1}],
+      "counters": [
+        {"id": "ash"},
+        {"id": "ash_bank"},
+        {"id": "ash_refused", "cap": 1},
+        {"id": "ash_healed", "cap": 1},
+        {"id": "censer_fire", "cap": 1}
+      ],
       "records": [
         {"id": "eff:The Censer Remembers fire hit", "on": "hit_landed", "filter": {"dtype": "fire"}, "do": [{"counter": {"id": "censer_fire", "set": 1}}]},
         {"id": "eff:The Censer Remembers fire tick", "on": "tick_dealt", "filter": {"dtype": "fire"}, "do": [{"counter": {"id": "censer_fire", "set": 1}}]},
@@ -3005,7 +3274,13 @@
     "The Dead Sing Along": {
       "rule": "Each curse you lay (Slowed Time, Sundered, Heavy Breath, Slackened Soul) adds a Resentment mark. At 7 marks (plus 1 extra per earlier press in the fight), the seal presses: applies Sealed Meridian (layer 1, 3 s) and deals soul damage (1.6 c).",
       "source": "world-depth:thu_phan",
-      "counters": [{"id": "resentment_mark"}, {"id": "resentment_presses"}, {"id": "resentment_debt"}, {"id": "resentment_just_paid"}, {"id": "resentment_need_debt"}],
+      "counters": [
+        {"id": "resentment_mark"},
+        {"id": "resentment_presses"},
+        {"id": "resentment_debt"},
+        {"id": "resentment_just_paid"},
+        {"id": "resentment_need_debt"}
+      ],
       "records": [
         {"id": "eff:The Dead Sing Along debt slowed_time", "on": "status_applied", "filter": {"status": "slowed_time"}, "if": [{"read": "own.counter.resentment_debt", "op": ">=", "value": 1}], "do": [{"counter": {"id": "resentment_debt", "add": -1}}, {"counter": {"id": "resentment_just_paid", "set": 1}}]},
         {"id": "eff:The Dead Sing Along mark slowed_time", "on": "status_applied", "filter": {"status": "slowed_time"}, "if": [{"read": "own.counter.resentment_just_paid", "op": "==", "value": 0}], "do": [{"counter": {"id": "resentment_mark", "add": 1}}]},
@@ -3028,7 +3303,11 @@
       "rule": "Keeper's Desk, full set: each seal art you fire while Composed (as read at the last second's mark, since a damaging art ends Composed as it fires) lays a seal-ward: your stance ward grows by 4 % of your health (the engine's reading of \"4 % of your linh lực\"), and each seal-ward loses a tenth of its first value each second, so it is gone in 10 s. Once the inkstone has written the foe's name three times (The Ink Remembers), each seal art you fire holds its arts: its soonest art waits 2 s (the engine's reading of \"those that come ready in the next 2 s wait until the 2 s end\").",
       "source": "world-depth:thien_xu",
       "approx": "a seal-ward is stance ward of 4 % of health, not of linh lực; the hold is the foe's soonest art waiting 2 s",
-      "counters": [{"id": "door_still"}, {"id": "seal_ward", "each_for": 10}, {"id": "ink"}],
+      "counters": [
+        {"id": "door_still"},
+        {"id": "seal_ward", "each_for": 10},
+        {"id": "ink"}
+      ],
       "records": [
         {"id": "eff:The Door Stays Shut still", "on": "pulse", "if": [{"read": "own.composed", "op": ">=", "value": 1}], "do": [{"counter": {"id": "door_still", "set": 1}}]},
         {"id": "eff:The Door Stays Shut stir", "on": "pulse", "if": [{"read": "own.composed", "op": "<", "value": 1}], "do": [{"counter": {"id": "door_still", "set": 0}}]},
@@ -3049,7 +3328,11 @@
     "The Earned Rest": {
       "rule": "The Monk's Rest (passive art, layer 4, authored d28): When your Marching Dirge finale ends a march, The Held Rest starts at once and lasts 0.5 s for each Measure the finale spent instead of 2 s, and each later finale's rest this fight is half as long as the one before; while it holds, the foe carries one Heavy Breath stack (its arts cost 25 % more).",
       "source": "world-depth:van_hac",
-      "counters": [{"id": "held_rest"}, {"id": "earned_measures"}, {"id": "earned_halvings"}],
+      "counters": [
+        {"id": "held_rest"},
+        {"id": "earned_measures"},
+        {"id": "earned_halvings"}
+      ],
       "records": [
         {"id": "eff:The Earned Rest track", "on": "pulse", "if": [{"read": "own.state.march", "op": ">=", "value": 1}], "do": [{"counter": {"id": "earned_measures", "add": 1}}]},
         {"id": "eff:The Earned Rest prep", "on": "art_fired", "filter": {"art_id": "marching-dirge"}, "if": [{"read": "own.counter.earned_measures", "op": ">=", "value": 1}], "do": [{"counter": {"id": "held_rest", "set": 0}}]},
@@ -3135,7 +3418,10 @@
     "The Flood Feeds the Garden": {
       "rule": "The Rain Record, full set (3 pieces): each second your flood (flood_sec) or a Field stance is up, you gain 1 Wood buff stack for 6 s. When the flood ends, each Wood buff stack on you heals you for 1 % of your maximum health.",
       "source": "world-depth:truc_thuc",
-      "counters": [{"id": "flood_sec", "decay_per_pulse": 1}, {"id": "flood_fed_up"}],
+      "counters": [
+        {"id": "flood_sec", "decay_per_pulse": 1},
+        {"id": "flood_fed_up"}
+      ],
       "records": [
         {"id": "eff:The Flood Feeds the Garden grow", "on": "pulse", "if": [{"any": [{"read": "own.counter.flood_sec", "op": ">=", "value": 1}, {"read": "own.field_up", "op": ">=", "value": 1}]}], "do": [{"stacks": {"el": "wood", "n": 1, "for": 6, "side": "own", "kind": "buff"}}, {"counter": {"id": "flood_fed_up", "set": 1}}]},
         {"id": "eff:The Flood Feeds the Garden heal", "on": "pulse", "if": [{"read": "own.counter.flood_sec", "op": "<", "value": 1}, {"read": "own.field_up", "op": "<", "value": 1}, {"read": "own.counter.flood_fed_up", "op": ">=", "value": 1}], "scale": {"read": "own.buff.wood", "per": 1}, "do": [{"heal": {"share": 0.01}}]},
@@ -3164,7 +3450,10 @@
       "rule": "Drum of the Gate, full set: every fourth storm stack you lay beats the drum. The raised sword draws one bolt onto the foe, and the foe gains 2 Slowed Time stacks. Each beat in the same fight adds one more Slowed Time stack.",
       "source": "world-depth:thinh_vu",
       "approx": "Exact engine form: listens on status_applied (element: thunder, scale event.stacks) to count drum_storms; every 4th stack triggers extra_slow (drum_beats additional Slowed Time stacks on beats 2+) followed by beat (drum_storms -4, drum_beats +1, free_hit c: 1.0 dtype: lightning, and 2 base Slowed Time stacks -> 2, 3, 4... Slowed Time per beat).",
-      "counters": [{"id": "drum_storms"}, {"id": "drum_beats"}],
+      "counters": [
+        {"id": "drum_storms"},
+        {"id": "drum_beats"}
+      ],
       "records": [
         {"id": "eff:The Gate Drums:charge", "on": "status_applied", "filter": {"element": "thunder"}, "scale": {"read": "event.stacks", "per": 1}, "do": [{"counter": {"id": "drum_storms", "add": 1}}]},
         {"id": "eff:The Gate Drums:extra_slow", "on": "status_applied", "filter": {"element": "thunder"}, "if": [{"read": "own.counter.drum_storms", "op": ">=", "value": 4}, {"read": "own.counter.drum_beats", "op": ">=", "value": 1}], "limit": {"per_pulse": 2}, "scale": {"read": "own.counter.drum_beats", "per": 1}, "do": [{"status": {"id": "slowed_time", "stacks": 1, "dur": 4.0, "side": "foe"}}]},
@@ -3208,7 +3497,10 @@
       "rule": "Emerald Haze Regalia (3 pieces): the first time each fight you fall below a third of your health, haze (a Field) rises around you for 6 s. While it is up, you heal 3 % of your health each second, the foe gains 2 Wood stacks each second, and your Wood arts cost nothing while it lasts.",
       "source": "world-depth:thuy_vi",
       "approx": "Tracked cleanly via counter regalia_haze (6 s) without overwriting active stances such as Rooted Form or Pine Against the Wind (item/set Effects cannot register new engine state definitions via add_library_effect); Wood art cost reduction stops at cost_red_cap (0.95).",
-      "counters": [{"id": "regalia_haze"}, {"id": "regalia_used"}],
+      "counters": [
+        {"id": "regalia_haze"},
+        {"id": "regalia_used"}
+      ],
       "records": [
         {"id": "eff:The Green Comes Back:hit", "on": "was_hit", "if": [{"read": "own.hp_share", "op": "<", "value": 0.333}, {"read": "own.counter.regalia_used", "op": "==", "value": 0}], "do": [{"counter": {"id": "regalia_used", "set": 1}}, {"counter": {"id": "regalia_haze", "set": 6}}]},
         {"id": "eff:The Green Comes Back:trigger", "on": "pulse", "if": [{"read": "own.hp_share", "op": "<", "value": 0.333}, {"read": "own.counter.regalia_used", "op": "==", "value": 0}], "do": [{"counter": {"id": "regalia_used", "set": 1}}, {"counter": {"id": "regalia_haze", "set": 6}}]},
@@ -3220,7 +3512,10 @@
       "rule": "First-Sheaf Bell (cl-first-sheaf-bell): once a fight, when you drop below half health, you heal 2% max HP a second for 4 s.",
       "source": "world-depth:clans",
       "approx": "allies omitted in 1v1 combat; pulses 2% HP per second for 4 s on self.",
-      "counters": [{"id": "bell_used", "start": 0, "cap": 1}, {"id": "bell_heal", "start": 0, "cap": 4}],
+      "counters": [
+        {"id": "bell_used", "start": 0, "cap": 1},
+        {"id": "bell_heal", "start": 0, "cap": 4}
+      ],
       "records": [
         {"id": "eff:The Harvest Bell:hit", "on": "was_hit", "if": [{"read": "event.amount", "op": ">", "value": 0}, {"read": "own.hp_share", "op": "<", "value": 0.5}, {"read": "own.counter.bell_used", "op": "==", "value": 0}], "do": [{"counter": {"id": "bell_used", "set": 1}}, {"counter": {"id": "bell_heal", "set": 4}}]},
         {"id": "eff:The Harvest Bell:pulse_arm", "on": "pulse", "if": [{"read": "own.hp_share", "op": "<", "value": 0.5}, {"read": "own.counter.bell_used", "op": "==", "value": 0}], "do": [{"counter": {"id": "bell_used", "set": 1}}, {"counter": {"id": "bell_heal", "set": 4}}]},
@@ -3283,7 +3578,11 @@
     "The Lamp Flares": {
       "rule": "The Lamp Flares (Đăng Bùng, lamp-ward-seal-canon L4 passive art): when a blow spends the last of a ward seal, the seal flares with a crack of Force light striking the foe (0.3 + 0.1 per blow the seal turned; doubled under Bind the Flame Fuse) and inflicts 1 Slowed Time for 3 s.",
       "source": "world-depth:vong_trieu",
-      "counters": [{"id": "seal_popped", "cap": 1}, {"id": "seal_last_turned"}, {"id": "seal_fuse", "cap": 1}],
+      "counters": [
+        {"id": "seal_popped", "cap": 1},
+        {"id": "seal_last_turned"},
+        {"id": "seal_fuse", "cap": 1}
+      ],
       "records": [
         {"id": "eff:The Lamp Flares base", "on": "was_hit", "filter": {"not_tags": ["trigger"]}, "if": [{"read": "own.counter.seal_popped", "op": ">=", "value": 1}, {"read": "own.counter.seal_fuse", "op": "==", "value": 0}], "do": [{"free_hit": {"c": 0.3, "dtype": "force", "outside_budget": true}}, {"status": {"id": "slowed_time", "stacks": 1, "dur": 3, "side": "foe"}}]},
         {"id": "eff:The Lamp Flares scale", "on": "was_hit", "filter": {"not_tags": ["trigger"]}, "if": [{"read": "own.counter.seal_popped", "op": ">=", "value": 1}, {"read": "own.counter.seal_last_turned", "op": ">=", "value": 1}, {"read": "own.counter.seal_fuse", "op": "==", "value": 0}], "scale": {"read": "own.counter.seal_last_turned", "per": 1}, "do": [{"free_hit": {"c": 0.1, "dtype": "force", "outside_budget": true}}]},
@@ -3295,7 +3594,18 @@
     "The Lamp That Is Not Out": {
       "rule": "Unsleeping Lamp (vtd-unsleeping-lamp): while the lamp is lit, her ward seals last 4 s longer, and the first seal of hers to burn out each fight relights once.",
       "source": "world-depth:vong_trieu",
-      "counters": [{"id": "seal", "cap": 9}, {"id": "seal_blows"}, {"id": "seal_ttl", "cap": 14}, {"id": "seal_burned_out", "cap": 1}, {"id": "seal_just_emptied", "cap": 1}, {"id": "has_unsleeping_lamp", "cap": 1}, {"id": "unsleeping_used", "cap": 1}, {"id": "lamp_just_relit", "cap": 1}, {"id": "has_lamp_ward", "cap": 1}, {"id": "seal_fuse", "cap": 1}],
+      "counters": [
+        {"id": "seal", "cap": 9},
+        {"id": "seal_blows"},
+        {"id": "seal_ttl", "cap": 14},
+        {"id": "seal_burned_out", "cap": 1},
+        {"id": "seal_just_emptied", "cap": 1},
+        {"id": "has_unsleeping_lamp", "cap": 1},
+        {"id": "unsleeping_used", "cap": 1},
+        {"id": "lamp_just_relit", "cap": 1},
+        {"id": "has_lamp_ward", "cap": 1},
+        {"id": "seal_fuse", "cap": 1}
+      ],
       "records": [
         {"id": "eff:The Lamp That Is Not Out init", "on": "fight_start", "do": [{"counter": {"id": "has_unsleeping_lamp", "set": 1}}]},
         {"id": "eff:The Lamp That Is Not Out relight held", "on": "was_hit", "filter": {"not_tags": ["trigger"]}, "if": [{"read": "own.counter.seal_burned_out", "op": ">=", "value": 1}, {"read": "own.counter.seal", "op": ">=", "value": 1}, {"read": "own.counter.unsleeping_used", "op": "==", "value": 0}], "do": [{"counter": {"id": "seal", "add": 1}}, {"counter": {"id": "seal_burned_out", "set": 0}}, {"counter": {"id": "unsleeping_used", "set": 1}}]},
@@ -3313,7 +3623,10 @@
     "The Last Bridge": {
       "rule": "Cut Bridges (2 pieces): the first time in a fight a foe falls below half health from your hits, your next flying-sword hit is a certain crit and the foe cannot evade for 1 s.",
       "source": "world-depth:tung_dao",
-      "counters": [{"id": "bridge_cut", "cap": 1}, {"id": "bridge_crit", "cap": 1}],
+      "counters": [
+        {"id": "bridge_cut", "cap": 1},
+        {"id": "bridge_crit", "cap": 1}
+      ],
       "records": [
         {"id": "eff:The Last Bridge arm", "on": "hit_landed", "limit": {"per_fight": 1}, "if": [{"read": "foe.hp_share", "op": "<", "value": 0.5}, {"read": "own.counter.bridge_cut", "op": "==", "value": 0}], "do": [{"counter": {"id": "bridge_cut", "set": 1}}, {"counter": {"id": "bridge_crit", "set": 1}}, {"status": {"id": "off_guard", "side": "foe", "stacks": 1, "dur": 1.0}}]},
         {"id": "eff:The Last Bridge crit", "on": "always", "if": [{"read": "own.counter.bridge_crit", "op": ">=", "value": 1}], "do": [{"mod": {"sure_crit": 1, "tags": ["sword"]}}]},
@@ -3324,7 +3637,13 @@
       "rule": "Grey Sleeve and Seal (py-grey-seal, 2 pieces): after you vanish or evade an attack, your next sword art within 2 s deals 30 % more damage; if a hit makes the foe Broken, you vanish again. Return to the Scabbard (Quy Sao): after 3 s without firing a damaging art, the foe counts as unstruck again (first sword art cannot be evaded) and that counts as a vanish.",
       "source": "world-depth:phat_y",
       "approx": "Return to the Scabbard tracks consecutive pulses without a damaging art via scabbard_acted + scabbard_idle (matching thinh_vu). Grants acc: 500 on first sword art_fired after sheathing so it cannot be evaded.",
-      "counters": [{"id": "last_step", "cap": 1, "each_for": 2.0}, {"id": "vanish_crit", "cap": 1}, {"id": "scabbard_acted", "cap": 1}, {"id": "scabbard_idle"}, {"id": "first_sword_done", "cap": 1}],
+      "counters": [
+        {"id": "last_step", "cap": 1, "each_for": 2.0},
+        {"id": "vanish_crit", "cap": 1},
+        {"id": "scabbard_acted", "cap": 1},
+        {"id": "scabbard_idle"},
+        {"id": "first_sword_done", "cap": 1}
+      ],
       "records": [
         {"id": "eff:The Last Step:evade", "on": "evaded", "do": [{"counter": {"id": "last_step", "add": 1}}]},
         {"id": "eff:The Last Step:broken", "on": "broken", "do": [{"counter": {"id": "last_step", "add": 1}}]},
@@ -3342,7 +3661,10 @@
     "The Light That Stays": {
       "rule": "The Lamp on a Cold Night: your Cold Night Lamp lantern charge lasts twice as long (16 pulses instead of 8), and while you hold it, the first Laid Ward charge the foe crosses does not burn out.",
       "source": "world-depth:suong_tung",
-      "counters": [{"id": "lantern_double"}, {"id": "ward_save"}],
+      "counters": [
+        {"id": "lantern_double"},
+        {"id": "ward_save"}
+      ],
       "records": [
         {"id": "eff:The Light That Stays init", "on": "fight_start", "do": [{"counter": {"id": "lantern_double", "set": 1}}]},
         {"id": "eff:The Light That Stays arm", "on": "art_fired", "filter": {"art_id": "cold-night-lamp"}, "do": [{"counter": {"id": "ward_save", "set": 1}}]}
@@ -3352,7 +3674,12 @@
       "rule": "Tử Điện, Purple Lightning: without Thunder, the sword's lightning modifiers sleep and it strikes as a plain pierce sword. Every fourth Lightning art hit you land forks into a bonus Lightning hit (c 0.7) on the foe; if both Twin Swords are held together (Lightning and Frost), every fourth non-Lightning sword art hit wakes a half-strength fork (c 0.35 Lightning).",
       "source": "world-depth:lac_ha",
       "approx": "one-on-one fight: the fork strikes the single foe instead of a second foe (ruling 2026-11-26); wakes on Lightning art hits (Thunder builds) or on non-Lightning sword art hits when the Twin Swords set sets twins_awake",
-      "counters": [{"id": "td_fork"}, {"id": "td_twins_fork"}, {"id": "td_lit"}, {"id": "twins_awake"}],
+      "counters": [
+        {"id": "td_fork"},
+        {"id": "td_twins_fork"},
+        {"id": "td_lit"},
+        {"id": "twins_awake"}
+      ],
       "records": [
         {"id": "eff:The Lightning Sleeps count", "on": "hit_landed", "filter": {"dtype": "lightning", "kind": "art"}, "do": [{"counter": {"id": "td_fork", "add": 1}}, {"counter": {"id": "td_lit", "set": 1}}]},
         {"id": "eff:The Lightning Sleeps fork", "on": "hit_landed", "filter": {"dtype": "lightning", "kind": "art"}, "if": [{"read": "own.counter.td_fork", "op": ">=", "value": 4}], "do": [{"counter": {"id": "td_fork", "set": 0}}, {"free_hit": {"c": 0.7, "dtype": "lightning"}}]},
@@ -3371,7 +3698,10 @@
       "rule": "Lone Line, full set (2 pieces): while you hold the sitting stance, your linh lực leech also heals you for half as much (3 % health leech matching the set's 6 % linh lực leech), and every 5 s you hold the sitting stance your next hook art is a sure hit.",
       "source": "world-depth:lanh_giang",
       "approx": "The engine has no own.leech_qi readable, so 'half as much' uses leech_hp 3 (half of the Lone Line gear's 6 % leech_linh_luc_pct).",
-      "counters": [{"id": "patient_sec"}, {"id": "patient_sure", "cap": 1}],
+      "counters": [
+        {"id": "patient_sec"},
+        {"id": "patient_sure", "cap": 1}
+      ],
       "records": [
         {"id": "eff:The Line Is Patient leech", "on": "always", "if": [{"read": "own.state.sitting-in-the-snow", "op": ">=", "value": 1}], "do": [{"mod": {"leech_hp": 3}}]},
         {"id": "eff:The Line Is Patient tick", "on": "pulse", "if": [{"read": "own.state.sitting-in-the-snow", "op": ">=", "value": 1}, {"read": "own.counter.patient_sure", "op": "==", "value": 0}], "do": [{"counter": {"id": "patient_sec", "add": 1}}]},
@@ -3384,7 +3714,10 @@
       "rule": "Bells on the Roads, full set (3 pieces): your ward bells are linked. When any of them absorbs a hit, the striker gains 1 Slowed Time stack plus 1 per hung Canopy Bell (for 3 s). When the foe reaches 5 Slowed Time stacks, they take the pour (2.0 c Fire damage) and the bells pause adding Slowed Time for 3 s while the stacks clear.",
       "source": "world-depth:vu_linh",
       "approx": "Engine has no foe-side status consume; uses a 3 s pour_cd charge (each_for 3.0) so bells pause Slowed Time while the 3 s curse clears naturally, and approximates 'worth your apron's attack' with free_hit c 2.0 dtype fire (scaling with the apron's Fire attack_pct).",
-      "counters": [{"id": "canopy_bell", "upkeep": {"pool": "qi", "per_stack": 0.003}}, {"id": "pour_cd", "cap": 1, "each_for": 3.0}],
+      "counters": [
+        {"id": "canopy_bell", "upkeep": {"pool": "qi", "per_stack": 0.003}},
+        {"id": "pour_cd", "cap": 1, "each_for": 3.0}
+      ],
       "records": [
         {"id": "eff:The Line Is Tuned:ring_base", "on": "ward_absorbed", "if": [{"read": "own.counter.pour_cd", "op": "==", "value": 0}], "limit": {"per_pulse": 1}, "do": [{"status": {"id": "slowed_time", "stacks": 1, "dur": 3, "side": "foe"}}]},
         {"id": "eff:The Line Is Tuned:ring_bells", "on": "ward_absorbed", "if": [{"read": "own.counter.pour_cd", "op": "==", "value": 0}, {"read": "own.counter.canopy_bell", "op": ">=", "value": 1}], "limit": {"per_pulse": 1}, "scale": {"read": "own.counter.canopy_bell", "per": 1}, "do": [{"status": {"id": "slowed_time", "stacks": 1, "dur": 3, "side": "foe"}}]},
@@ -3416,7 +3749,10 @@
       "rule": "Mist-Lock Lantern: while you stand inside your own mist field, your mist does not fade; if you leave it, it fades twice as fast.",
       "source": "world-depth:vu_an",
       "approx": "Standing inside vs leaving in non-spatial fight.py is read via own.composed >= 1 vs == 0: sets mist_lantern = 1 at fight start so Lock the Road skips normal pulse decay while Composed, and deducts an extra 1 s on pulse while own.composed == 0.",
-      "counters": [{"id": "mist_field", "cap": 20}, {"id": "mist_lantern", "cap": 1}],
+      "counters": [
+        {"id": "mist_field", "cap": 20},
+        {"id": "mist_lantern", "cap": 1}
+      ],
       "records": [
         {"id": "eff:The Mist Does Not Ask:hold-flag", "on": "fight_start", "limit": {"per_fight": 1}, "do": [{"counter": {"id": "mist_lantern", "set": 1}}]},
         {"id": "eff:The Mist Does Not Ask:double-fade", "on": "pulse", "if": [{"read": "own.counter.mist_field", "op": ">=", "value": 1}, {"read": "own.composed", "op": "==", "value": 0}], "do": [{"counter": {"id": "mist_field", "add": -1}}]}
@@ -3426,7 +3762,10 @@
       "rule": "Ring of the Nine Bends: every ninth Water art you cast bends back and strikes again at half strength.",
       "source": "world-depth:tung_dao",
       "approx": "Ninth-art return strikes as a fixed Cold free_hit (c 1.1) on the pulse the ninth count is reached so utility Water arts (Gathering Wave, The Wave Comes Back) still return a blow and the Relics set's double-count runs first.",
-      "counters": [{"id": "bend_count"}, {"id": "ninth_bent", "cap": 1}],
+      "counters": [
+        {"id": "bend_count"},
+        {"id": "ninth_bent", "cap": 1}
+      ],
       "records": [
         {"id": "eff:The Ninth Bend count", "on": "art_fired", "filter": {"element": "water"}, "do": [{"counter": {"id": "bend_count", "add": 1}}]},
         {"id": "eff:The Ninth Bend release", "on": "pulse", "if": [{"read": "own.counter.bend_count", "op": ">=", "value": 9}], "do": [{"counter": {"id": "bend_count", "add": -9}}, {"free_hit": {"c": 1.1, "dtype": "cold"}}, {"counter": {"id": "ninth_bent", "set": 1}}]}
@@ -3458,7 +3797,12 @@
       "rule": "Fist Pearl of Tuyết Lộc: each Pearl you make with the Nacre Over Grit Canon stores 1 Nacre stack in the Fist Pearl (each fades after 30 s). When you fall below a third of your health, the Fist Pearl spends them all: your stance ward grows by 4 % of maximum health per stack (the engine's reading of '4 % of maximum linh lực', matching The Door Stays Shut).",
       "source": "world-depth:ham_nguyet",
       "approx": "4 % of maximum linh lực is expressed as 4 % of maximum health via ward_grow {share: 0.04, of: 'hp'}, matching existing combat_effects.json ward_grow conventions.",
-      "counters": [{"id": "pearl_just_made"}, {"id": "fist_nacre", "each_for": 30}, {"id": "fist_below"}, {"id": "fist_spent"}],
+      "counters": [
+        {"id": "pearl_just_made"},
+        {"id": "fist_nacre", "each_for": 30},
+        {"id": "fist_below"},
+        {"id": "fist_spent"}
+      ],
       "records": [
         {"id": "eff:The Pearl Remembers store", "on": "was_hit", "filter": {"kind": "art"}, "if": [{"read": "own.counter.pearl_just_made", "op": ">=", "value": 1}], "do": [{"counter": {"id": "fist_nacre", "add": 1}}, {"counter": {"id": "pearl_just_made", "set": 0}}]},
         {"id": "eff:The Pearl Remembers spend hit", "on": "was_hit", "if": [{"read": "own.hp_share", "op": "<=", "value": 0.3334}, {"read": "own.counter.fist_below", "op": "==", "value": 0}, {"read": "own.counter.fist_nacre", "op": ">=", "value": 1}], "scale": {"read": "own.counter.fist_nacre", "per": 1}, "do": [{"ward_grow": {"share": 0.04, "of": "hp"}}, {"counter": {"id": "fist_spent", "set": 1}}, {"counter": {"id": "fist_below", "set": 1}}]},
@@ -3471,7 +3815,12 @@
     "The Phoenix Comes with Stately Grace": {
       "rule": "Five-Virtue Regalia, full set (3 pieces): while you hold all three, each full five-colour plumage you spend heals you for 5 % of your health, and the next plumage starts with two colours.",
       "source": "world-depth:phuong_minh",
-      "counters": [{"id": "plumage"}, {"id": "pl_c1", "cap": 1}, {"id": "pl_c2", "cap": 1}, {"id": "pl_virtue_flag", "cap": 1}],
+      "counters": [
+        {"id": "plumage"},
+        {"id": "pl_c1", "cap": 1},
+        {"id": "pl_c2", "cap": 1},
+        {"id": "pl_virtue_flag", "cap": 1}
+      ],
       "records": [{"id": "eff:The Phoenix Comes with Stately Grace", "on": "art_fired", "if": [{"read": "own.counter.pl_virtue_flag", "op": ">=", "value": 1}], "do": [{"heal": {"share": 0.05}}, {"counter": {"id": "pl_c1", "set": 1}}, {"counter": {"id": "pl_c2", "set": 1}}, {"counter": {"id": "plumage", "set": 2}}, {"counter": {"id": "pl_virtue_flag", "set": 0}}]}]
     },
     "The Pine That Does Not Move": {
@@ -3493,7 +3842,11 @@
       "rule": "Night Rain Regalia, full set: While your rain field (The Night Is Long) stands or the umbrella is open, every hit you evade rings the chain; at three rings a bolt falls on the foe who struck at you, dealing Lightning damage scaled by your Metal. A holder whose root has no Thunder can still call this bolt.",
       "source": "world-depth:thinh_vu",
       "approx": "Checks own.counter.night_rain >= 1 or own.counter.umbrella_open >= 1 on evaded; every 3rd ring calls free_hit c: 1.6 dtype: lightning (scales off holder attack; runs even for Metal/Water-only roots).",
-      "counters": [{"id": "rain_rings"}, {"id": "night_rain"}, {"id": "umbrella_open", "cap": 1}],
+      "counters": [
+        {"id": "rain_rings"},
+        {"id": "night_rain"},
+        {"id": "umbrella_open", "cap": 1}
+      ],
       "records": [
         {"id": "eff:The Rain Answers:ring", "on": "evaded", "if": [{"any": [{"read": "own.counter.night_rain", "op": ">=", "value": 1}, {"read": "own.counter.umbrella_open", "op": ">=", "value": 1}]}], "do": [{"counter": {"id": "rain_rings", "add": 1}}]},
         {"id": "eff:The Rain Answers:bolt", "on": "evaded", "if": [{"read": "own.counter.rain_rings", "op": ">=", "value": 3}], "do": [{"counter": {"id": "rain_rings", "set": 0}}, {"free_hit": {"c": 1.6, "dtype": "lightning"}}]}
@@ -3514,7 +3867,10 @@
       "rule": "Relics of Still Water, full set: each Water art the Lamp makes free counts twice toward the Ring's ninth bend, and when the ninth wave bends back it also heals you for 3 % of your maximum linh lực.",
       "source": "world-depth:tung_dao",
       "approx": "Engine heal scales on hp_max rather than qi_max; 3 % of maximum linh lực is modelled as heal share 0.015 of hp_max when ninth_bent fires.",
-      "counters": [{"id": "bend_count"}, {"id": "ninth_bent", "cap": 1}],
+      "counters": [
+        {"id": "bend_count"},
+        {"id": "ninth_bent", "cap": 1}
+      ],
       "records": [
         {"id": "eff:The River Keeps Its Bed free", "on": "art_fired", "filter": {"element": "water"}, "if": [{"read": "event.cost", "op": "==", "value": 0}], "do": [{"counter": {"id": "bend_count", "add": 1}}]},
         {"id": "eff:The River Keeps Its Bed heal", "on": "pulse", "if": [{"read": "own.counter.ninth_bent", "op": ">=", "value": 1}], "do": [{"counter": {"id": "ninth_bent", "set": 0}}, {"heal": {"share": 0.015}}]}
@@ -3545,7 +3901,11 @@
       "rule": "Plain Silk Scroll (Tố Quyên Quyển): while your reflection-double stands (double_up == 1), each pulse your stance ward loses a tenth of its peak when above half peak and gains 3 % of your maximum health, while the blank scroll records the growing ward (scroll_ward, decaying 10 % each pulse). When the double is gone and no set hands the ward over, the scroll is blank again.",
       "source": "world-depth:nhan_van",
       "approx": "Stance-ward 10 %/s decay runs as -10 % of ward_peak on pulses while ward_of_peak >= 0.5 (exact 30 % max-HP equilibrium when unhit, while allowing rebuild after heavy hits); the scroll's own recorded ward counter (scroll_ward) decays by exact decay_share 0.1 each pulse.",
-      "counters": [{"id": "double_t", "decay_per_pulse": 1}, {"id": "double_up"}, {"id": "scroll_ward", "decay_share": 0.1}],
+      "counters": [
+        {"id": "double_t", "decay_per_pulse": 1},
+        {"id": "double_up"},
+        {"id": "scroll_ward", "decay_share": 0.1}
+      ],
       "records": [
         {"id": "eff:The Scroll Before the Painting decay", "on": "pulse", "if": [{"read": "own.counter.double_up", "op": "==", "value": 1}, {"read": "own.ward_of_peak", "op": ">=", "value": 0.5}], "do": [{"ward_grow": {"share": -0.1, "of": "peak"}}]},
         {"id": "eff:The Scroll Before the Painting grow", "on": "pulse", "if": [{"read": "own.counter.double_up", "op": "==", "value": 1}], "do": [{"ward_grow": {"share": 0.03, "of": "hp"}}, {"counter": {"id": "scroll_ward", "add": 3}}]},
@@ -3555,7 +3915,10 @@
     "The Sea Answers": {
       "rule": "Pine Waves Regalia, full set: while you stay Composed, every 3 s a wave goes out from you (wave 1 heals 2 % health and lays 1 Wood stack; each wave after adds +0.4 % heal and +1 Wood stack, uncapped); every wave after the fifth costs 2 % of your maximum linh lực, and waves break if you stop being Composed or cannot pay.",
       "source": "world-depth:tung_dao",
-      "counters": [{"id": "sea_tick", "cap": 3}, {"id": "sea_wave"}],
+      "counters": [
+        {"id": "sea_tick", "cap": 3},
+        {"id": "sea_wave"}
+      ],
       "records": [
         {"id": "eff:The Sea Answers break", "on": "pulse", "if": [{"read": "own.composed", "op": "==", "value": 0}], "do": [{"counter": {"id": "sea_tick", "set": 0}}, {"counter": {"id": "sea_wave", "set": 0}}]},
         {"id": "eff:The Sea Answers tick", "on": "pulse", "if": [{"read": "own.composed", "op": ">=", "value": 1}], "do": [{"counter": {"id": "sea_tick", "add": 1}}]},
@@ -3613,7 +3976,10 @@
       "rule": "Swallow Hall Fan (cl-swallow-hall-fan): once a fight, your first art is cast again 3 s later at 40% power.",
       "source": "world-depth:clans",
       "approx": "arms on the first art_fired of the fight; fires after 3 pulses (fire ordered before tick so it waits 3 full pulses) using fire_art {which:'last', share: 0.4} (echoes the latest damaging non-soul art active at t+3 pulses rather than storing the first art id).",
-      "counters": [{"id": "swallow_used", "start": 0, "cap": 1}, {"id": "swallow_wait", "start": 0, "cap": 3}],
+      "counters": [
+        {"id": "swallow_used", "start": 0, "cap": 1},
+        {"id": "swallow_wait", "start": 0, "cap": 3}
+      ],
       "records": [
         {"id": "eff:The Swallow Returns:arm", "on": "art_fired", "if": [{"read": "own.counter.swallow_used", "op": "==", "value": 0}], "do": [{"counter": {"id": "swallow_used", "set": 1}}, {"counter": {"id": "swallow_wait", "set": 3}}]},
         {"id": "eff:The Swallow Returns:fire", "on": "pulse", "if": [{"read": "own.counter.swallow_wait", "op": "==", "value": 1}], "do": [{"counter": {"id": "swallow_wait", "set": 0}}, {"fire_art": {"which": "last", "share": 0.4}}]},
@@ -3633,7 +3999,10 @@
     "The Tenth Layer": {
       "rule": "Slack Water, full set (3 pieces): the Shell's heal arms at 4 Water buff stacks instead of 5, each heal the Shell makes also grants 1 Water buff stack (8 s), and while you block, your Water buff stacks refresh their duration.",
       "source": "world-depth:binh_thuy",
-      "counters": [{"id": "slack_water_threshold"}, {"id": "slack_just_healed"}],
+      "counters": [
+        {"id": "slack_water_threshold"},
+        {"id": "slack_just_healed"}
+      ],
       "records": [
         {"id": "eff:The Tenth Layer threshold", "on": "fight_start", "do": [{"counter": {"id": "slack_water_threshold", "set": 1}}]},
         {"id": "eff:The Tenth Layer heal", "on": "heal_restored", "if": [{"read": "own.counter.slack_just_healed", "op": ">=", "value": 1}], "do": [{"counter": {"id": "slack_just_healed", "set": 0}}, {"stacks": {"el": "water", "n": 1, "for": 8, "side": "own"}}]},
@@ -3644,7 +4013,10 @@
     "The Thread Catches": {
       "rule": "Red Cloud Shuttle (chc-red-cloud-shuttle): when a foe is bound by two of the holder's threads at once, both threads catch fire: 2 Fire stacks (6 s) and a short burn (1 Fire stack for 3 s).",
       "source": "world-depth:chuc_ha",
-      "counters": [{"id": "thread_t1", "cap": 5}, {"id": "thread_t2", "cap": 5}],
+      "counters": [
+        {"id": "thread_t1", "cap": 5},
+        {"id": "thread_t2", "cap": 5}
+      ],
       "records": [{"id": "eff:The Thread Catches", "on": "art_fired", "filter": {"art_id": "reel-in"}, "if": [{"read": "own.counter.thread_t1", "op": ">=", "value": 1}, {"read": "own.counter.thread_t2", "op": ">=", "value": 1}], "do": [{"stacks": {"el": "fire", "n": 2, "for": 6, "side": "foe"}}, {"stacks": {"el": "fire", "n": 1, "for": 3, "side": "foe"}}]}]
     },
     "The Tiger's Weight": {
@@ -3693,7 +4065,10 @@
     "The Unfinished Pill": {
       "rule": "Nine-Cycle Gourd (Cửu Chuyển Hồ Lô): once a fight (at 75 % health or below, or from 8 s), drink from the gourd: heal a third of your health and gain +30 attack points for 10 s, then take 4 lingering uncleansable Poison stacks until the fight ends (sent to the foe instead when A Room Full of Fume is active).",
       "source": "world-depth:hoa_cai",
-      "counters": [{"id": "gourd_drunk"}, {"id": "sealed_room_set"}],
+      "counters": [
+        {"id": "gourd_drunk"},
+        {"id": "sealed_room_set"}
+      ],
       "records": [
         {"id": "eff:The Unfinished Pill drink", "on": "pulse", "if": [{"any": [{"read": "own.hp_share", "op": "<=", "value": 0.75}, {"read": "time", "op": ">=", "value": 8}]}], "limit": {"per_fight": 1}, "do": [{"heal": {"share": 0.333}}, {"mod": {"L1": 30, "for": 10}}, {"counter": {"id": "gourd_drunk", "set": 1}}]},
         {"id": "eff:The Unfinished Pill self poison", "on": "pulse", "if": [{"read": "own.counter.gourd_drunk", "op": "==", "value": 1}, {"read": "own.counter.sealed_room_set", "op": "==", "value": 0}], "do": [{"protect": {"el": "wood"}}, {"stacks": {"el": "wood", "kind": "debuff", "n": 4, "for": null, "side": "own"}}, {"counter": {"id": "gourd_drunk", "set": 2}}]},
@@ -3703,7 +4078,10 @@
     "The Unplayed Note": {
       "rule": "The Stringless Zither of Cầm Tượng (vh-stringless-zither): While you hold the Monk's Rest silence, this zither plays the note you did not: the next song art you cast after the silence ends costs no linh lực.",
       "source": "world-depth:van_hac",
-      "counters": [{"id": "held_rest"}, {"id": "unplayed_armed", "cap": 1}],
+      "counters": [
+        {"id": "held_rest"},
+        {"id": "unplayed_armed", "cap": 1}
+      ],
       "records": [
         {"id": "eff:The Unplayed Note arm art", "on": "art_fired", "if": [{"read": "own.counter.held_rest", "op": ">=", "value": 1}], "do": [{"counter": {"id": "unplayed_armed", "set": 1}}]},
         {"id": "eff:The Unplayed Note arm pulse", "on": "pulse", "if": [{"read": "own.counter.held_rest", "op": ">=", "value": 1}], "do": [{"counter": {"id": "unplayed_armed", "set": 1}}]},
@@ -3760,7 +4138,13 @@
       "rule": "Passive art (road-mist-primer L1, mist-lock-array-canon L1; authored wish d49): when the foe fires an art with the wind element tag, it lifts one mist of yours: your newest Field tagged mist ends, or your mist self-state (A Breath of Road Mist) if you have no mist Field. If a Lantern-Stone holds that field, the stone is spent instead and the field stands. The lift comes before that art's hit, so the mist it lifts cannot make it miss.",
       "source": "world-depth:vu_an",
       "approx": "engine.py fires events on resolution (was_hit/evaded) rather than pre-roll, and decoy_struck drops element; reacts to wind-element art hits/evades once per pulse in reverse priority (road_mist -> mist_field -> lantern_stone) without retroactively re-rolling that strike.",
-      "counters": [{"id": "mist_field", "cap": 20}, {"id": "lantern_stone", "cap": 3}, {"id": "lantern_wear", "cap": 6}, {"id": "road_mist", "cap": 1, "each_for": 4.0}, {"id": "wind_lifted", "cap": 1}],
+      "counters": [
+        {"id": "mist_field", "cap": 20},
+        {"id": "lantern_stone", "cap": 3},
+        {"id": "lantern_wear", "cap": 6},
+        {"id": "road_mist", "cap": 1, "each_for": 4.0},
+        {"id": "wind_lifted", "cap": 1}
+      ],
       "records": [
         {"id": "eff:The Wind Lifts the Mist:pulse-reset", "on": "pulse", "if": [{"read": "own.counter.wind_lifted", "op": ">=", "value": 1}], "do": [{"counter": {"id": "wind_lifted", "set": 0}}]},
         {"id": "eff:The Wind Lifts the Mist:hit-breath", "on": "was_hit", "filter": {"element": "wind", "kind": "art"}, "limit": {"per_pulse": 1}, "if": [{"read": "own.counter.wind_lifted", "op": "==", "value": 0}, {"read": "own.counter.mist_field", "op": "==", "value": 0}, {"read": "own.counter.road_mist", "op": ">=", "value": 1}], "do": [{"counter": {"id": "wind_lifted", "set": 1}}, {"counter": {"id": "road_mist", "set": 0}}]},
@@ -3775,7 +4159,10 @@
       "rule": "What the Old Man Kept, full set (2 pieces): when the Vase of the Abyss spills, the foe's clock stops for 2 s while yours runs, and each art you fire in those 2 s lays 1 stack (6 s) of every element you own (Fire, Water, Earth, Metal, Wood, Ice, Light) on the foe.",
       "source": "world-depth:hermits-sages",
       "approx": "Effects cannot read own.purity.<el>, so Mạc Quy Khư's seven stack-bearing elements (Fire, Water, Earth, Metal, Wood, Ice, Light) are listed explicitly.",
-      "counters": [{"id": "vase_spilled"}, {"id": "world_before_win"}],
+      "counters": [
+        {"id": "vase_spilled"},
+        {"id": "world_before_win"}
+      ],
       "records": [
         {"id": "eff:The World Before tick", "on": "pulse", "if": [{"read": "own.counter.world_before_win", "op": ">=", "value": 1}], "do": [{"counter": {"id": "world_before_win", "add": -1}}]},
         {"id": "eff:The World Before spill", "on": "pulse", "if": [{"read": "own.counter.vase_spilled", "op": ">=", "value": 1}], "limit": {"per_fight": 1}, "do": [{"stop_clock": {"side": "foe", "seconds": 2.0}}, {"counter": {"id": "world_before_win", "set": 2}}, {"counter": {"id": "vase_spilled", "set": 0}}]},
@@ -3857,7 +4244,10 @@
       "rule": "Assayer's Tools, full set (3 pieces: ck-hundred-fold-crucible, ck-hallmark-seal, ck-refiner-robe): a foe your art hits while it carries a buff is stamped for 6 s; the next buff it gains burns off at once, and you gain a ward worth 5 % of your health.",
       "source": "world-depth:chan_kim",
       "approx": "the engine has no foe buff_gained event, so the 6 s stamp checks foe.buff_elements >= 1 on each pulse and consumes the stamp on burn; strip does not report exact stack count, so touchstone_stripped counts 1 per burn",
-      "counters": [{"id": "stamped_ttl", "cap": 6}, {"id": "touchstone_stripped"}],
+      "counters": [
+        {"id": "stamped_ttl", "cap": 6},
+        {"id": "touchstone_stripped"}
+      ],
       "records": [
         {"id": "eff:Tried and Stamped mark", "on": "hit_landed", "filter": {"kind": "art"}, "if": [{"read": "foe.buff_elements", "op": ">=", "value": 1}], "do": [{"counter": {"id": "stamped_ttl", "set": 6}}]},
         {"id": "eff:Tried and Stamped burn", "on": "pulse", "if": [{"read": "own.counter.stamped_ttl", "op": ">=", "value": 1}, {"read": "foe.buff_elements", "op": ">=", "value": 1}], "do": [{"strip": {"n": 99}}, {"ward_grow": {"share": 0.05, "of": "hp"}}, {"counter": {"id": "touchstone_stripped", "add": 1}}, {"counter": {"id": "stamped_ttl", "set": 0}}]},
@@ -3868,7 +4258,11 @@
       "rule": "True Gold Does Not Fear the Furnace (Chân Kim Bất Phạ Hỏa, true-gold-canon L4 passive art, d31): each buff stack you strip from the foe, and each ward share your Assay strips, restores 1.5 % of your maximum linh lực and adds one Part the Dross stack (4 s).",
       "source": "world-depth:chan_kim",
       "approx": "the engine's strip action does not report exact stack count removed, so multi-stack strips (The Furnace Shows, Tried and Stamped) count 1 trigger per strip event rather than 1 per stack",
-      "counters": [{"id": "assay_did_strip", "cap": 1}, {"id": "touchstone_stripped"}, {"id": "dross", "each_for": 4}],
+      "counters": [
+        {"id": "assay_did_strip", "cap": 1},
+        {"id": "touchstone_stripped"},
+        {"id": "dross", "each_for": 4}
+      ],
       "records": [
         {"id": "eff:True Gold Does Not Fear the Furnace assay", "on": "art_fired", "filter": {"art_id": "assay"}, "if": [{"read": "own.counter.assay_did_strip", "op": ">=", "value": 1}], "do": [{"gain_qi": {"share": 0.015}}, {"counter": {"id": "dross", "add": 1}}, {"counter": {"id": "assay_did_strip", "set": 0}}]},
         {"id": "eff:True Gold Does Not Fear the Furnace strip", "on": "pulse", "if": [{"read": "own.counter.touchstone_stripped", "op": ">=", "value": 1}], "scale": {"read": "own.counter.touchstone_stripped", "per": 1}, "do": [{"gain_qi": {"share": 0.015}}, {"counter": {"id": "dross", "add": 1}}]},
@@ -3915,7 +4309,10 @@
     "Turn the Herd": {
       "rule": "Cloud-Herding Lance: when your companion's hit lands within 1 s of one of your art hits, the foe's soonest art waits 0.3 s and your companion's next hit deals 30 % more.",
       "source": "world-depth:muc_van",
-      "counters": [{"id": "rider_art_window", "cap": 1, "each_for": 1.0}, {"id": "herd_turn_next", "cap": 1}],
+      "counters": [
+        {"id": "rider_art_window", "cap": 1, "each_for": 1.0},
+        {"id": "herd_turn_next", "cap": 1}
+      ],
       "records": [
         {"id": "eff:Turn the Herd mark", "on": "hit_landed", "filter": {"kind": "art"}, "do": [{"counter": {"id": "rider_art_window", "set": 1}}]},
         {"id": "eff:Turn the Herd boost", "on": "always", "if": [{"read": "own.counter.herd_turn_next", "op": ">=", "value": 1}], "do": [{"mod": {"dmg_more": 0.3, "kind": "companion"}}]},
@@ -3980,7 +4377,12 @@
     "Unlit": {
       "rule": "The Cold Furnace (Lãnh Lô): until it is lit the furnace gives only its modifiers. It lights itself the first time the holder's health falls to 40 % or below: for 10 s his healing over time is doubled, and he loses 10 % of his maximum health (waived while Haze Held All Night is active via dusk_no_lit_cost).",
       "source": "world-depth:yen_quang",
-      "counters": [{"id": "furnace_lit"}, {"id": "furnace_burn"}, {"id": "furnace_hp_cost", "upkeep": {"pool": "hp", "per_stack": 0.1}}, {"id": "dusk_no_lit_cost"}],
+      "counters": [
+        {"id": "furnace_lit"},
+        {"id": "furnace_burn"},
+        {"id": "furnace_hp_cost", "upkeep": {"pool": "hp", "per_stack": 0.1}},
+        {"id": "dusk_no_lit_cost"}
+      ],
       "records": [
         {"id": "eff:Unlit:hit_cost", "on": "was_hit", "if": [{"read": "own.hp_share", "op": "<=", "value": 0.4}, {"read": "own.counter.furnace_lit", "op": "==", "value": 0}, {"read": "own.counter.dusk_no_lit_cost", "op": "==", "value": 0}], "do": [{"counter": {"id": "furnace_hp_cost", "set": 1}}]},
         {"id": "eff:Unlit:hit", "on": "was_hit", "if": [{"read": "own.hp_share", "op": "<=", "value": 0.4}, {"read": "own.counter.furnace_lit", "op": "==", "value": 0}], "do": [{"counter": {"id": "furnace_lit", "set": 1}}, {"counter": {"id": "furnace_burn", "set": 10}}]},
@@ -4008,7 +4410,10 @@
       "rule": "Scorched Cloud Seal (Tiêu Vân Ấn): talismans painted under this seal cost a third less to paint, and one in ten fails.",
       "source": "world-depth:market-folk",
       "approx": "Cuts talisman art linh lực cost by 33.3 % (`cost_red: 0.333`) and causes every tenth talisman art to misfire (`dmg_more: -1.0`).",
-      "counters": [{"id": "unstamped_n"}, {"id": "unstamped_skip", "cap": 1}],
+      "counters": [
+        {"id": "unstamped_n"},
+        {"id": "unstamped_skip", "cap": 1}
+      ],
       "states": [],
       "records": [
         {"id": "eff:Unstamped:discount", "on": "always", "do": [{"mod": {"cost_red": 0.333, "tags": ["talisman"]}}]},
@@ -4020,7 +4425,10 @@
     "Until It Stops Wanting": {
       "rule": "Pear-Blossom Vigil, full set (3 pieces): each Winter Toll Canon art you cast while the foe is held by your Frost Seal (seal_hold, Heavy Breath, or Slowed Time) makes the seal hold last 1 s longer, and reduces damage the foe deals by 5 % (dampen_taken 5.26) for 10 s; the tolls stack with no ceiling, and each fades on its own.",
       "source": "world-depth:le_hoa",
-      "counters": [{"id": "seal_hold", "decay_per_pulse": 1}, {"id": "vigil_toll", "each_for": 10}],
+      "counters": [
+        {"id": "seal_hold", "decay_per_pulse": 1},
+        {"id": "vigil_toll", "each_for": 10}
+      ],
       "records": [
         {"id": "eff:Until It Stops Wanting toll", "on": "art_fired", "filter": {"group": "winter-toll-canon"}, "if": [{"any": [{"read": "own.counter.seal_hold", "op": ">=", "value": 1}, {"read": "foe.status.heavy_breath", "op": ">=", "value": 1}, {"read": "foe.status.slowed_time", "op": ">=", "value": 1}]}], "do": [{"counter": {"id": "seal_hold", "add": 1}}, {"counter": {"id": "vigil_toll", "add": 1}}]},
         {"id": "eff:Until It Stops Wanting damp", "on": "always", "if": [{"read": "own.counter.vigil_toll", "op": ">=", "value": 1}], "scale": {"read": "own.counter.vigil_toll", "per": 1}, "do": [{"mod": {"dampen_taken": 5.26}}]}
@@ -4064,7 +4472,10 @@
     "Waits for Its Blade": {
       "rule": "Empty Frost Scabbard: while Thanh Sương is worn with this scabbard, the scabbard rises to grade 4 (+5 % ward strength, +4 % status resistance, +30 Cold resistance) and Thanh Sương's cold modifiers wake for any holder (+20 % attack and +10 % art speed on non-Cold sword arts, and Frost on the Field wakes on sword hits).",
       "source": "world-depth:lac_ha",
-      "counters": [{"id": "has_thanh_suong"}, {"id": "frost_awake"}],
+      "counters": [
+        {"id": "has_thanh_suong"},
+        {"id": "frost_awake"}
+      ],
       "records": [
         {"id": "eff:Waits for Its Blade wake", "on": "pulse", "if": [{"read": "own.counter.has_thanh_suong", "op": ">=", "value": 1}], "limit": {"per_fight": 1}, "do": [{"counter": {"id": "frost_awake", "set": 1}}]},
         {"id": "eff:Waits for Its Blade stats", "on": "always", "if": [{"read": "own.counter.has_thanh_suong", "op": ">=", "value": 1}], "do": [{"mod": {"ward_pct": 5, "status_resist": 4}}, {"mod": {"resist": 30, "dtype": "cold"}}, {"mod": {"L1": 20, "art_speed": 10, "tags": ["sword"], "not_tags": ["cold"]}}]}
@@ -4096,14 +4507,21 @@
     "Ward Written Inside": {
       "rule": "Lamp and Brush, full set (2 pieces): Laid Ward charges you lay while your Cold Night Lamp lantern charge is active are written twice, so each burns out only after a second foe crossing.",
       "source": "world-depth:suong_tung",
-      "counters": [{"id": "lantern", "decay_per_pulse": 1}, {"id": "ward_twice"}],
+      "counters": [
+        {"id": "lantern", "decay_per_pulse": 1},
+        {"id": "ward_twice"}
+      ],
       "records": [{"id": "eff:Ward Written Inside", "on": "art_fired", "filter": {"art_id": "laid-ward"}, "if": [{"read": "own.counter.lantern", "op": ">=", "value": 1}], "do": [{"counter": {"id": "ward_twice", "add": 3}}]}]
     },
     "Warden Geese Line": {
       "rule": "Pine Warden's Staff and Bow Canon (passive art, layer 2, authored wish d17 1v1 adaptation): while your warden file is braced (after firing a Pine Warden art), your Caravan Bell rally holds, or your companion fights with you, you gain +8 block rating for each active anchor.",
       "source": "world-depth:tuan_tung",
       "approx": "1v1 adaptation of Geese Line under a distinct key (nhan_tran owns Geese Line): counts warden_brace (Pine Warden art fired), ring_wardens (Caravan Bell rally), and warden_companion (companion hit/evade) instead of multi-fighter ally counts",
-      "counters": [{"id": "warden_brace"}, {"id": "ring_wardens", "each_for": 3}, {"id": "warden_companion"}],
+      "counters": [
+        {"id": "warden_brace"},
+        {"id": "ring_wardens", "each_for": 3},
+        {"id": "warden_companion"}
+      ],
       "records": [
         {"id": "eff:Warden Geese Line brace", "on": "art_fired", "filter": {"group": "pine-warden-staff-and-bow-canon"}, "if": [{"read": "own.counter.warden_brace", "op": "==", "value": 0}], "do": [{"counter": {"id": "warden_brace", "set": 1}}]},
         {"id": "eff:Warden Geese Line companion hit", "on": "hit_landed", "filter": {"kind": "companion"}, "if": [{"read": "own.counter.warden_companion", "op": "==", "value": 0}], "do": [{"counter": {"id": "warden_companion", "set": 1}}]},
@@ -4153,7 +4571,11 @@
     "What Hurts You, Wrap": {
       "rule": "Moon over Pearl, full set (3 pieces): each foe art your ward absorbs lays 1 Nacre on the Fist Pearl; when the Fist Pearl spends its Nacre, your stance ward freezes unbreakable for 2 s (ward_fixed) and the next Cast the Pearl you fire lays 2 Ice stacks (8 s).",
       "source": "world-depth:ham_nguyet",
-      "counters": [{"id": "fist_nacre", "each_for": 30}, {"id": "fist_spent"}, {"id": "next_pearl_ice"}],
+      "counters": [
+        {"id": "fist_nacre", "each_for": 30},
+        {"id": "fist_spent"},
+        {"id": "next_pearl_ice"}
+      ],
       "records": [
         {"id": "eff:What Hurts You, Wrap absorb", "on": "ward_absorbed", "filter": {"kind": "art"}, "limit": {"cooldown": 0.1}, "do": [{"counter": {"id": "fist_nacre", "add": 1}}]},
         {"id": "eff:What Hurts You, Wrap freeze hit", "on": "was_hit", "if": [{"read": "own.counter.fist_spent", "op": ">=", "value": 1}], "do": [{"mod": {"ward_fixed": 1, "for": 2}}, {"counter": {"id": "next_pearl_ice", "set": 2}}, {"counter": {"id": "fist_spent", "set": 0}}]},
@@ -4173,7 +4595,13 @@
     "When the Thread Breaks": {
       "rule": "When the Thread Breaks (Đoạn Ti, unbroken-thread-canon L3 passive art, d37): your Reel In thread on the foe breaks when the foe fires a heavy or slow art, costing 4 % of your maximum linh lực (the recoil, when you have it). A thread that runs its whole 5 s unbroken ties a Knot (no cap): each Knot makes your thread arts lay 1 more Wood stack and Burning Thread lay 2 more Fire stacks.",
       "source": "world-depth:chuc_ha",
-      "counters": [{"id": "thread_t1", "cap": 5}, {"id": "thread_t2", "cap": 5}, {"id": "thread_ended", "cap": 2}, {"id": "thread_snapped", "cap": 2}, {"id": "thread_knot"}],
+      "counters": [
+        {"id": "thread_t1", "cap": 5},
+        {"id": "thread_t2", "cap": 5},
+        {"id": "thread_ended", "cap": 2},
+        {"id": "thread_snapped", "cap": 2},
+        {"id": "thread_knot"}
+      ],
       "records": [
         {"id": "eff:When the Thread Breaks clear snap", "on": "pulse", "if": [{"read": "own.counter.thread_snapped", "op": ">=", "value": 1}], "do": [{"counter": {"id": "thread_snapped", "set": 0}}]},
         {"id": "eff:When the Thread Breaks tie knot", "on": "pulse", "if": [{"read": "own.counter.thread_ended", "op": ">=", "value": 1}], "scale": {"read": "own.counter.thread_ended", "per": 1}, "do": [{"counter": {"id": "thread_knot", "add": 1}}]},
@@ -4191,7 +4619,10 @@
       "rule": "Vase of the Abyss: once per fight, the first hit that leaves you at or below two-thirds health is poured into the vase instead (refunded in full); when you fall to half health or below, the vase spills 4 Ice and 4 Fire stacks onto the foe. At a Hóa Thần tribulation, the vase takes the lethal blow for its holder once.",
       "source": "world-depth:hermits-sages",
       "approx": "Engine was_hit fires after damage, so the poured hit is gated on hp_share <= 0.67 and refunded with heal (of: amount, ignore_taken); 'around you / every foe near you' becomes 4 Ice + 4 Fire stacks on the single foe in 1v1.",
-      "counters": [{"id": "vase_held"}, {"id": "vase_spilled"}],
+      "counters": [
+        {"id": "vase_held"},
+        {"id": "vase_spilled"}
+      ],
       "records": [
         {"id": "eff:Where All Waters Return pour", "on": "was_hit", "if": [{"read": "event.amount", "op": ">", "value": 0}, {"read": "own.hp_share", "op": "<=", "value": 0.67}], "limit": {"per_fight": 1}, "do": [{"heal": {"of": "amount", "share": 1.0, "ignore_taken": true}}, {"counter": {"id": "vase_held", "set": 1}}]},
         {"id": "eff:Where All Waters Return spill", "on": "pulse", "if": [{"read": "own.counter.vase_held", "op": ">=", "value": 1}, {"read": "own.hp_share", "op": "<=", "value": 0.5}], "do": [{"stacks": {"el": "ice", "n": 4, "for": 8, "side": "foe"}}, {"stacks": {"el": "fire", "n": 4, "for": 8, "side": "foe"}}, {"counter": {"id": "vase_held", "set": 0}}, {"counter": {"id": "vase_spilled", "set": 1}}]},
@@ -4225,7 +4656,11 @@
       "rule": "Night-Glow Blood Sabre Canon (passive art, layer 4, authored d19, a1): each 5 % of your maximum health you pay for arts or deal as Bleed fills the Night-Glow Cup by one, to five; a Broken foe fills it at once. At five you drink: your next art is free and heals you for 20 % of the health you paid since the last drink.",
       "source": "world-depth:da_quang",
       "approx": "Art health payments read exact `event.hp_paid_share`; Bleed ticks (`status: \"bleed\"`) advance the cup by 2 % of health per tick (`~1-2 Bleed stacks` at typical realm M) because `tick_dealt` carries raw HP rather than a `hp_max` share.",
-      "counters": [{"id": "cup_pct"}, {"id": "night_glow_cup", "cap": 5}, {"id": "cup_paid_pct"}],
+      "counters": [
+        {"id": "cup_pct"},
+        {"id": "night_glow_cup", "cap": 5},
+        {"id": "cup_paid_pct"}
+      ],
       "records": [
         {"id": "eff:Wine in the Night-Glow Cup:pay", "on": "art_fired", "if": [{"read": "event.hp_paid_share", "op": ">", "value": 0}], "scale": {"read": "event.hp_paid_share", "per": 0.01, "floor": false}, "do": [{"counter": {"id": "cup_pct", "add": 1}}, {"counter": {"id": "cup_paid_pct", "add": 1}}]},
         {"id": "eff:Wine in the Night-Glow Cup:bleed", "on": "tick_dealt", "filter": {"status": "bleed"}, "if": [{"read": "event.amount", "op": ">", "value": 0}], "do": [{"counter": {"id": "cup_pct", "add": 2.0}}]},
@@ -4260,7 +4695,10 @@
       "rule": "Keeper of the Old Tower, full set: for the first 5 s of each fight you take 25 % less damage while you cast no damaging art; each hit you evade in that time stores one Water buff stack, and your first sword art after it spends them all for 8 % more damage each.",
       "source": "world-depth:thinh_vu",
       "approx": "Uses words_window (5 pulses at fight_start, cleared immediately on any damaging art_fired); while words_window >= 1, always grants dampen_taken: 33 (~24.8 % less damage, 1/1.33 = 0.752) and evades store 1 Water buff + words_evades. Next damaging sword art spends words_evades via 1 ms temp_mod dmg_more 0.08 scoped to kind: art, tags: [sword].",
-      "counters": [{"id": "words_window", "decay_per_pulse": 1}, {"id": "words_evades"}],
+      "counters": [
+        {"id": "words_window", "decay_per_pulse": 1},
+        {"id": "words_evades"}
+      ],
       "records": [
         {"id": "eff:Words Before Blades:open", "on": "fight_start", "limit": {"per_fight": 1}, "do": [{"counter": {"id": "words_window", "set": 5}}]},
         {"id": "eff:Words Before Blades:guard", "on": "always", "if": [{"read": "own.counter.words_window", "op": ">=", "value": 1}], "do": [{"mod": {"dampen_taken": 33}}]},
@@ -4272,7 +4710,10 @@
     "Words Before Needles": {
       "rule": "Envoy's Credentials, full set: each attack you evade loads one needle into the fan, and each second in which you strike (fire a damaging or movement art; an evade alone is not a strike, though a ward or heal fired in the very instant of an evade reads as one) one needle falls out. Your next fan art (an art tagged needle, such as Needle Rain, or the fan's own Fan Gust, tagged artifact) throws them all: a free Physical hit of 0.1 per needle, no cap. Leaving the fight when you have struck no one is the Envoy's Jade Tally's rule (Envoys Are Not Struck), a piece of this set.",
       "source": "world-depth:thien_xu",
-      "counters": [{"id": "needles"}, {"id": "needle_strike"}],
+      "counters": [
+        {"id": "needles"},
+        {"id": "needle_strike"}
+      ],
       "records": [
         {"id": "eff:Words Before Needles load", "on": "evaded", "do": [{"counter": {"id": "needles", "add": 1}}]},
         {"id": "eff:Words Before Needles struck", "on": "art_fired", "if": [{"read": "own.since_act", "op": "<=", "value": 0}], "do": [{"counter": {"id": "needle_strike", "set": 1}}]},

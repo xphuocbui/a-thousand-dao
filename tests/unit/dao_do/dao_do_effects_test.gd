@@ -56,8 +56,15 @@ func test_an_effect_outside_fights_adds_nothing() -> void:
 	var src: String = "Đạo Đồ: %s" % str(t.node(SPIRIT_GARDEN).effect)   # the keystone's own lines carry "#<id>"
 	for key in sheet.stat_keys():
 		for m in sheet.sources(key):
-			assert_false(str(m.source) == src, "no line from the Pending Effect (%s)" % key)
-	assert_true(str(_lib()["Spirit Garden"].get("not_run", "")) != "", "listed as not run, with its host")
+			assert_false(str(m.source) == src, "Spirit Garden adds no plain stat line (%s); its host handles ripening & beast slot cap" % key)
+	var sg: Dictionary = _lib()["Spirit Garden"]
+	assert_eq(str(sg.get("not_run", "")), "", "Spirit Garden is wired and no longer not_run")
+	assert_eq(str(sg.get("host", "")), "herb_field", "Spirit Garden declares its out-of-fight host")
+	# All 4 former-Pending Effects + Burning Lifespan have zero Pending/not_run markers (m2-gd-006 AC-3)
+	for eff_name in ["Spirit Garden", "Sun That Never Sets", "Alchemist's Heart", "Earth Vein Tap", "Burning Lifespan"]:
+		var ed: Dictionary = _lib()[eff_name]
+		assert_eq(str(ed.get("not_run", "")), "", "%s has no not_run flag" % eff_name)
+		assert_eq(str(ed.get("pending", "")), "", "%s has no pending flag" % eff_name)
 
 
 func test_hundred_refinements_counts_half_the_artifact_power_as_attack() -> void:

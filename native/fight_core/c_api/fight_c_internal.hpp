@@ -474,6 +474,12 @@ inline void write_result_json(fc::json::JsonWriter &w, fc::Fight &f, const fc::R
 	write_side_talisman_reasons(w, f.b);
 	w.end_obj();
 
+	w.key("life_costs");
+	w.begin_obj();
+	w.kv_double("A", f.a.life_cost_years);
+	w.kv_double("B", f.b.life_cost_years);
+	w.end_obj();
+
 	if ((flags & FC_FLAG_LOG) != 0) {
 		w.key("plog");
 		w.begin_arr();

@@ -31,6 +31,16 @@ const AREA_BORDER := 3
 const AREA_CHAOS := 4
 ## The variant whose root opens the Chaos land at any purity (rule 3).
 const CHAOS := "hon_don"
+## Canonical base names of shipped Đạo Đồ Effects with out-of-fight or post-fight hosts (`m2-gd-006`).
+const EFFECT_SPIRIT_GARDEN := "Spirit Garden"
+const EFFECT_SUN_NEVER_SETS := "Sun That Never Sets"
+const EFFECT_ALCHEMISTS_HEART := "Alchemist's Heart"
+const EFFECT_EARTH_VEIN_TAP := "Earth Vein Tap"
+const EFFECT_BURNING_LIFESPAN := "Burning Lifespan"
+## Per-realm permanent `dao_tam` gain cap for Sun That Never Sets (`#8995`, reset on great breakthrough).
+const SUN_DAO_TAM_PER_REALM_CAP := 10
+## Capability #20 (Concealed Breath), suppressed while Sun That Never Sets is held.
+const CAP_CONCEALED_BREATH := 20
 
 ## Node id -> {id, x, y, kind, name, area, gate, cluster, grants, mods, pending, cap, effect, closes, links,
 ## area_kind, area_ids}. kind: start | road | small | notable | keystone.
@@ -43,6 +53,8 @@ var start_of: Dictionary = {}
 var baseline: String = ""
 
 static var _cache: Dictionary = {}
+## Cached node IDs per GameData instance id -> {effect_base_name: Array[int]}.
+static var _effect_nodes_by_name_cache: Dictionary = {}
 ## Node id -> its modifier lines before the land scale (collect_mods); nodes never change after loading.
 var _lines_cache: Dictionary = {}
 ## Fast pre-parsed modifier packs for nodes with non-empty plain mods: nid -> [area_str, nd, stats: PackedStringArray, vals: PackedFloat64Array]
@@ -345,6 +357,12 @@ func can_allocate(c: Character, node_id: int, gd: GameData) -> Dictionary:
 	var rmin: int = realm_min(node_id, gd)
 	if rmin >= 0 and c.realm_index < rmin:
 		return {"ok": false, "reason": "a capability notable needs %s" % gd.realm(rmin).get("name", "?")}
+	var cap_id: int = int(node(node_id).get("cap", 0))
+	if cap_id > 0:
+		var rival: int = rival_capability_conflict(c, gd, cap_id)
+		if rival > 0:
+			var rname: String = str(gd.capability(rival).get("name_en", gd.capability(rival).get("name", "#%d" % rival)))
+			return {"ok": false, "reason": "mutually exclusive with held capability %s (#%d)" % [rname, rival]}
 	var adjacent: bool = false
 	for nb in neighbors(node_id):
 		if c.tree_nodes.has(nb):
@@ -987,6 +1005,215 @@ func held_effects(c: Character) -> Array:
 		var es: String = h[1]
 		if not out.has(es):
 			out.append(es)
+	return out
+
+
+## True iff [param c] holds the Đạo Đồ Effect named [param effect_name] (base English name, stripping any
+## parenthesized Hán-Việt suffix). Checks [param sheet], [param tree], and `c.tree_nodes` against `dao_do_map.json`.
+static func has_effect(c: Character, gd: GameData, effect_name: String, sheet: StatSheet = null, tree: DaoDoTree = null) -> bool:
+	if effect_name == "":
+		return false
+	if sheet != null and sheet.has_held_effect(effect_name):
+		return true
+	if c == null:
+		return false
+	if tree != null:
+		for a in c.tree_nodes:
+			var ename: Variant = tree._effect_nodes.get(int(a))
+			if ename != null:
+				var s: String = str(ename)
+				if s == effect_name or s.split(" (")[0] == effect_name:
+					return true
+		return false
+	if c.tree_nodes.is_empty() or gd == null or gd.registry == null or not gd.registry.has_file(MAP_FILE):
+		return false
+	for nid in _effect_node_ids(gd, effect_name):
+		if c.tree_nodes.has(nid):
+			return true
+	return false
+
+
+static func _effect_node_ids(gd: GameData, effect_name: String) -> Array:
+	var gid: int = gd.get_instance_id()
+	if not _effect_nodes_by_name_cache.has(gid):
+		var by_name: Dictionary = {}
+		var dm: Dictionary = gd.file(MAP_FILE)
+		for raw_n in dm.get("nodes", []):
+			if not (raw_n is Dictionary):
+				continue
+			var nd: Dictionary = raw_n as Dictionary
+			var eff: String = str(nd.get("effect", ""))
+			if eff == "":
+				continue
+			var base: String = eff.split(" (")[0]
+			if not by_name.has(base):
+				by_name[base] = []
+			(by_name[base] as Array).append(int(nd.get("id", -1)))
+		_effect_nodes_by_name_cache[gid] = by_name
+	return Array((_effect_nodes_by_name_cache[gid] as Dictionary).get(effect_name, []))
+
+
+## True iff capability [param cap_id] is suppressed by a held Đạo Đồ closing (currently Cap #20 Concealed Breath
+## while Sun That Never Sets #8995 is active; design/gdd/effects.md).
+static func is_capability_suppressed(c: Character, gd: GameData, cap_id: int, sheet: StatSheet = null, tree: DaoDoTree = null) -> bool:
+	if cap_id == CAP_CONCEALED_BREATH:
+		return has_effect(c, gd, EFFECT_SUN_NEVER_SETS, sheet, tree)
+	return false
+
+
+## True iff [param c] holds capability [param cap_id] and it is not suppressed by any held Đạo Đồ closing.
+static func can_capability_act(c: Character, gd: GameData, cap_id: int, sheet: StatSheet = null, tree: DaoDoTree = null) -> bool:
+	return c != null and c.has_capability(cap_id) and not is_capability_suppressed(c, gd, cap_id, sheet, tree)
+
+
+## Returns capability IDs held by [param c] that are currently suppressed by a held Đạo Đồ closing.
+static func suppressed_capabilities(c: Character, gd: GameData, sheet: StatSheet = null, tree: DaoDoTree = null) -> Array[int]:
+	var out: Array[int] = []
+	if c == null:
+		return out
+	for raw_cid in c.capabilities:
+		var cid: int = int(raw_cid)
+		if is_capability_suppressed(c, gd, cid, sheet, tree) and not out.has(cid):
+			out.append(cid)
+	return out
+
+
+## Returns the conflicting held/pending rival capability ID for [param cap_id] (e.g. #16 vs #17), or 0 if none.
+static func rival_capability_conflict(c: Character, gd: GameData, cap_id: int, extra_caps: Array = []) -> int:
+	if c == null or gd == null or cap_id <= 0:
+		return 0
+	var def: Dictionary = gd.capability(cap_id)
+	if def.is_empty():
+		return 0
+	var rivals: Array = []
+	for k in ["mutually_exclusive_with", "incompatible"]:
+		for rv in Array(def.get(k, [])):
+			var rid: int = int(rv)
+			if rid > 0 and not rivals.has(rid):
+				rivals.append(rid)
+	for rid in rivals:
+		if c.has_capability(rid) or extra_caps.has(rid):
+			return rid
+	return 0
+
+
+## Human-readable reason why [param cap_id] is suppressed or blocked for [param c] (empty string if active/allowed).
+## Checks Sun That Never Sets (#8995) suppressing Cap #20 Concealed Breath and rival keystones (#16/#17).
+static func capability_suppression_reason(c: Character, gd: GameData, cap_id: int, sheet: StatSheet = null, tree: DaoDoTree = null, extra_caps: Array = []) -> String:
+	if c == null or gd == null or cap_id <= 0:
+		return ""
+	if cap_id == CAP_CONCEALED_BREATH and has_effect(c, gd, EFFECT_SUN_NEVER_SETS, sheet, tree):
+		return "Suppressed by Sun That Never Sets (Bất Lạc Nhật): Concealed Breath cannot act."
+	var rival: int = rival_capability_conflict(c, gd, cap_id, extra_caps)
+	if rival > 0:
+		var rdef: Dictionary = gd.capability(rival)
+		var rname: String = str(rdef.get("name_en", rdef.get("name", "#%d" % rival)))
+		return "Mutually exclusive with %s (#%d)." % [rname, rival]
+	return ""
+
+
+## Bounded BFS neighbourhood preview within [param max_dist] points (default 9) of [param start_id]
+## for the Start chooser tooltip (`dao-do-view.md`, `dao-do.md:920-921`, `m2-gd-007`). Pure read-only.
+func start_preview_9pt(start_id: int, lc: LinhCan, gd: GameData, max_dist: int = 9) -> Dictionary:
+	var empty: Dictionary = {"radius": max_dist, "node_count": 0, "clusters": 0, "notables": [], "keystones": [], "stat_families": [], "summary": ""}
+	if not nodes.has(start_id) or gd == null:
+		return empty
+	var gate: bool = gate_open(lc, gd) if lc != null else false
+	var dist: Dictionary = {start_id: 0}
+	var queue: Array[int] = [start_id]
+	var head: int = 0
+	var clusters_seen: Dictionary = {}
+	var notables: Array = []   # [dist, id, name]
+	var keystones: Array = []  # [dist, id, name]
+	var stat_counts: Dictionary = {}
+	var mark_count: int = 0
+	var families_cfg: Dictionary = gd.file("ui_windows").get("dao_do", {}).get("families", {}) if gd.registry.has_file("ui_windows") else {}
+	while head < queue.size():
+		var cur: int = queue[head]
+		head += 1
+		var d_cur: int = int(dist[cur])
+		if d_cur >= max_dist:
+			continue
+		for nb in neighbors(cur):
+			var nbi: int = int(nb)
+			if dist.has(nbi) or not nodes.has(nbi):
+				continue
+			var nd: Dictionary = nodes[nbi]
+			if bool(nd.get("gated", false)) and not gate:
+				continue
+			var d_next: int = d_cur + 1
+			dist[nbi] = d_next
+			queue.append(nbi)
+			var k: String = str(nd.get("kind", "small"))
+			if k in ["small", "notable", "keystone"]:
+				mark_count += 1
+			var cl: int = int(nd.get("cluster", -1))
+			if cl >= 0:
+				clusters_seen[cl] = true
+			if k == "notable":
+				notables.append([d_next, nbi, str(nd.get("name", "Notable"))])
+			elif k == "keystone":
+				keystones.append([d_next, nbi, str(nd.get("name", "Keystone"))])
+			for m in Array(nd.get("mods", [])):
+				var st: String = str((m as Dictionary).get("stat", ""))
+				var fam: String = "craft"
+				for fk in families_cfg:
+					if Array(families_cfg[fk]).has(st):
+						fam = str(fk)
+						break
+				stat_counts[fam] = int(stat_counts.get(fam, 0)) + 1
+	notables.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]) if int(a[0]) != int(b[0]) else int(a[1]) < int(b[1]))
+	keystones.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]) if int(a[0]) != int(b[0]) else int(a[1]) < int(b[1]))
+	var notable_names: Array = []
+	for item in notables.slice(0, 4):
+		notable_names.append("%s (%d pts)" % [str(item[2]), int(item[0])])
+	var keystone_names: Array = []
+	for item in keystones.slice(0, 3):
+		keystone_names.append("%s (%d pts)" % [str(item[2]), int(item[0])])
+	var fam_pairs: Array = []
+	for fk in stat_counts:
+		fam_pairs.append([int(stat_counts[fk]), str(fk)])
+	fam_pairs.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) > int(b[0]) if int(a[0]) != int(b[0]) else str(a[1]) < str(b[1]))
+	var top_fams: Array = []
+	for fp in fam_pairs.slice(0, 3):
+		top_fams.append(str(fp[1]).capitalize())
+	var parts: PackedStringArray = ["Within %d pts: %d marks across %d clusters" % [max_dist, mark_count, clusters_seen.size()]]
+	if not notable_names.is_empty():
+		parts.append("Notables: " + ", ".join(PackedStringArray(notable_names.slice(0, 3))))
+	if not keystone_names.is_empty():
+		parts.append("Keystone: " + ", ".join(PackedStringArray(keystone_names)))
+	if not top_fams.is_empty():
+		parts.append("Focus: " + ", ".join(PackedStringArray(top_fams)))
+	return {
+		"radius": max_dist,
+		"node_count": mark_count,
+		"clusters": clusters_seen.size(),
+		"notables": notable_names,
+		"keystones": keystone_names,
+		"stat_families": top_fams,
+		"summary": " · ".join(parts),
+	}
+
+
+## Structured list of next Đạo Đồ point sources (`[{label, points}]`) for the D1 Points tooltip.
+static func next_point_sources(gd: GameData, c: Character) -> Array:
+	var out: Array = []
+	if gd == null or c == null:
+		return out
+	var top: int = Ladder.clamp_level(gd, 1 << 20)
+	var nxt: int = c.level_peak + 1
+	if nxt > top:
+		return out
+	out.append({"label": "Level %d" % nxt, "points": 1})
+	var lv: int = nxt
+	while lv <= top and out.size() < 3:
+		var extra: int = Ladder.points_total(gd, lv) - Ladder.points_total(gd, lv - 1)
+		var r: int = Ladder.realm_of_level(gd, lv)
+		if r != Ladder.realm_of_level(gd, lv - 1):
+			out.append({"label": "%s breakthrough" % str(gd.realm(r).get("name", "?")), "points": extra})
+		elif extra > 1:
+			out.append({"label": gd.realm_label(r, Ladder.stage_of_level(gd, lv)), "points": extra - 1})
+		lv += 1
 	return out
 
 

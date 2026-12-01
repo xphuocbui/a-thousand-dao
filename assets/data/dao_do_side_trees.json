@@ -1,0 +1,2371 @@
+{
+  "schema_version": 1,
+  "_doc": "Đạo Đồ Side-Trees (m2-gd-007): templated cultivation-technique and tree-bearing item mini-trees sharing the single Đạo Đồ point pool (ADR-0004). Nodes carry ranked modifiers (linear per rank) and parent adjacency; points spent here are permanent (no refunds/respec). All stat keys match assets/data/character_stat_labels.json.",
+  "tech_bindings": {
+    "dia_kim": "tech_kim",
+    "thien_kim": "tech_kim",
+    "dia_moc": "tech_moc",
+    "thien_moc": "tech_moc",
+    "dia_thuy": "tech_thuy",
+    "thien_thuy": "tech_thuy",
+    "dia_hoa": "tech_hoa",
+    "thien_hoa": "tech_hoa",
+    "dia_tho": "tech_tho",
+    "thien_tho": "tech_tho",
+    "loi_de_chan_kinh": "tech_kim",
+    "phong_hanh_quyet": "tech_thuy"
+  },
+  "item_bindings": {
+    "blade-mirror-trace-sword": "item_blade",
+    "blade-rain-calling-sword": "item_blade",
+    "blade-thousand-cut-sword": "item_blade",
+    "blade-twin-edge-sword": "item_blade",
+    "blade-sword-nest-flag": "item_blade",
+    "body-vajra-hide-armour": "item_defence",
+    "body-iron-gate-armour": "item_defence",
+    "body-mountain-gate-shield": "item_defence",
+    "bt-clear-heart-mirror": "item_vessel",
+    "bt-jade-vessel": "item_vessel",
+    "bt-frost-lotus-banner": "item_vessel"
+  },
+  "item_family_templates": {
+    "blade": "item_blade",
+    "metal": "item_blade",
+    "sword": "item_blade",
+    "body": "item_defence",
+    "earth": "item_defence",
+    "ice": "item_vessel",
+    "water": "item_vessel",
+    "fire": "item_vessel",
+    "wood": "item_vessel",
+    "wind": "item_vessel",
+    "general": "item_vessel"
+  },
+  "item_base_templates": {
+    "phi_kiem": "item_blade",
+    "dao": "item_blade",
+    "phu": "item_blade",
+    "mao": "item_blade",
+    "giap": "item_defence",
+    "dao_bao": "item_defence",
+    "thuan": "item_defence"
+  },
+  "min_item_grade_for_tree": 2,
+  "templates": {
+    "tech_kim": {
+      "id": "tech_kim",
+      "title": "Metal Edge Meridian (Canh Kim Mạch)",
+      "subtitle": "Cultivation Technique Tree · Metal & Sword Mastery",
+      "kind": "technique",
+      "element": "kim",
+      "nodes": [
+        {
+          "id": "root",
+          "name": "Sword Breath Opening (Khai Kiếm Tức)",
+          "kind": "root",
+          "x": 0.5,
+          "y": 0.9,
+          "max_rank": 1,
+          "parents": [],
+          "mods": [
+            {
+              "stat": "attack_pct",
+              "value": 3.0,
+              "scope": []
+            },
+            {
+              "stat": "cultivation_speed_pct",
+              "value": 2.0,
+              "scope": []
+            }
+          ],
+          "desc": "Awakens the technique's internal Metal meridian."
+        },
+        {
+          "id": "edge_1",
+          "name": "Honed Intent (Phong Mang)",
+          "kind": "minor",
+          "x": 0.22,
+          "y": 0.69,
+          "max_rank": 3,
+          "parents": [
+            "root"
+          ],
+          "mods": [
+            {
+              "stat": "attack_pct",
+              "value": 2.5,
+              "scope": []
+            }
+          ],
+          "desc": "Sharpens every strike along the Metal current."
+        },
+        {
+          "id": "focus_1",
+          "name": "Still Metal Heart (Tĩnh Kim Tâm)",
+          "kind": "minor",
+          "x": 0.5,
+          "y": 0.69,
+          "max_rank": 3,
+          "parents": [
+            "root"
+          ],
+          "mods": [
+            {
+              "stat": "cultivation_speed_pct",
+              "value": 2.5,
+              "scope": []
+            },
+            {
+              "stat": "ngo_tinh",
+              "value": 1.0,
+              "scope": []
+            }
+          ],
+          "desc": "Refines spiritual circulation during quiet meditation."
+        },
+        {
+          "id": "swift_1",
+          "name": "Quickened Wrist (Tật Kiếm Thủ)",
+          "kind": "minor",
+          "x": 0.78,
+          "y": 0.69,
+          "max_rank": 3,
+          "parents": [
+            "root"
+          ],
+          "mods": [
+            {
+              "stat": "art_speed_pct",
+              "value": 2.5,
+              "scope": []
+            }
+          ],
+          "desc": "Accelerates art cadence and follow-through."
+        },
+        {
+          "id": "pierce_2",
+          "name": "Geng-Metal Piercing (Canh Kim Xuyên)",
+          "kind": "notable",
+          "x": 0.15,
+          "y": 0.47,
+          "max_rank": 2,
+          "parents": [
+            "edge_1"
+          ],
+          "mods": [
+            {
+              "stat": "pierce_pct",
+              "value": 3.0,
+              "scope": []
+            },
+            {
+              "stat": "crit_chance_pct",
+              "value": 2.0,
+              "scope": []
+            }
+          ],
+          "desc": "Concentrates Metal qi at the point of impact to split wards."
+        },
+        {
+          "id": "clarity_2",
+          "name": "Tempering Insight (Đoán Ngộ)",
+          "kind": "minor",
+          "x": 0.38,
+          "y": 0.47,
+          "max_rank": 2,
+          "parents": [
+            "edge_1",
+            "focus_1"
+          ],
+          "mods": [
+            {
+              "stat": "than_thuc_pct",
+              "value": 3.0,
+              "scope": []
+            },
+            {
+              "stat": "tam_ma_resist_pct",
+              "value": 4.0,
+              "scope": []
+            }
+          ],
+          "desc": "Clarifies divine sense like polished bronze."
+        },
+        {
+          "id": "crit_2",
+          "name": "Severing Flash (Đoạn Quang)",
+          "kind": "notable",
+          "x": 0.62,
+          "y": 0.47,
+          "max_rank": 2,
+          "parents": [
+            "focus_1",
+            "swift_1"
+          ],
+          "mods": [
+            {
+              "stat": "crit_damage_pct",
+              "value": 8.0,
+              "scope": []
+            },
+            {
+              "stat": "accuracy_pct",
+              "value": 3.0,
+              "scope": []
+            }
+          ],
+          "desc": "Turns clean openings into decisive critical strikes."
+        },
+        {
+          "id": "flow_2",
+          "name": "Returning Qi (Hồi Kiếm Khí)",
+          "kind": "minor",
+          "x": 0.85,
+          "y": 0.47,
+          "max_rank": 2,
+          "parents": [
+            "swift_1"
+          ],
+          "mods": [
+            {
+              "stat": "linh_luc_regen_inc_pct",
+              "value": 4.0,
+              "scope": []
+            }
+          ],
+          "desc": "Draws spent Metal qi back into the dantian between strikes."
+        },
+        {
+          "id": "break_3",
+          "name": "Bottleneck Cleave (Trảm Bình Cảnh)",
+          "kind": "notable",
+          "x": 0.33,
+          "y": 0.25,
+          "max_rank": 2,
+          "parents": [
+            "pierce_2",
+            "clarity_2"
+          ],
+          "mods": [
+            {
+              "stat": "breakthrough_chance",
+              "value": 1.5,
+              "scope": []
+            },
+            {
+              "stat": "dao_tam",
+              "value": 2.0,
+              "scope": []
+            }
+          ],
+          "desc": "Cuts through hesitation at realm bottlenecks."
+        },
+        {
+          "id": "blade_3",
+          "name": "Sword Halo (Kiếm Quang Luân)",
+          "kind": "notable",
+          "x": 0.67,
+          "y": 0.25,
+          "max_rank": 2,
+          "parents": [
+            "crit_2",
+            "flow_2"
+          ],
+          "mods": [
+            {
+              "stat": "attack_pct",
+              "value": 4.0,
+              "scope": [
+                "sword"
+              ]
+            },
+            {
+              "stat": "art_speed_pct",
+              "value": 3.0,
+              "scope": [
+                "sword"
+              ]
+            }
+          ],
+          "desc": "Weaves sword arts into an unbroken ring of blades."
+        },
+        {
+          "id": "apex",
+          "name": "One-Cut Heaven (Nhất Kiếm Khai Thiên)",
+          "kind": "keystone",
+          "x": 0.5,
+          "y": 0.06,
+          "max_rank": 1,
+          "parents": [
+            "break_3",
+            "blade_3"
+          ],
+          "mods": [
+            {
+              "stat": "attack_pct",
+              "value": 10.0,
+              "scope": []
+            },
+            {
+              "stat": "crit_chance_pct",
+              "value": 4.0,
+              "scope": []
+            },
+            {
+              "stat": "defense_pct",
+              "value": -4.0,
+              "scope": []
+            }
+          ],
+          "desc": "Commits the entire technique to lethal clarity; trades guard for pure edge."
+        }
+      ]
+    },
+    "tech_moc": {
+      "id": "tech_moc",
+      "title": "Evergreen Vitality Meridian (Thanh Mộc Mạch)",
+      "subtitle": "Cultivation Technique Tree · Life, Growth & Longevity",
+      "kind": "technique",
+      "element": "moc",
+      "nodes": [
+        {
+          "id": "root",
+          "name": "Spring Sprout Breath (Xuân Nha Tức)",
+          "kind": "root",
+          "x": 0.5,
+          "y": 0.9,
+          "max_rank": 1,
+          "parents": [],
+          "mods": [
+            {
+              "stat": "khi_huyet_pct",
+              "value": 3.0,
+              "scope": []
+            },
+            {
+              "stat": "cultivation_speed_pct",
+              "value": 2.0,
+              "scope": []
+            }
+          ],
+          "desc": "Awakens the gentle Wood current of renewal."
+        },
+        {
+          "id": "vital_1",
+          "name": "Deep Root Marrow (Thâm Căn Tủy)",
+          "kind": "minor",
+          "x": 0.25,
+          "y": 0.69,
+          "max_rank": 3,
+          "parents": [
+            "root"
+          ],
+          "mods": [
+            {
+              "stat": "khi_huyet_pct",
+              "value": 3.0,
+              "scope": []
+            },
+            {
+              "stat": "can_cot",
+              "value": 1.0,
+              "scope": []
+            }
+          ],
+          "desc": "Anchors vitality deep into sinew and bone."
+        },
+        {
+          "id": "nurture_1",
+          "name": "Dew Circulation (Lộ Châu Chuyển)",
+          "kind": "minor",
+          "x": 0.5,
+          "y": 0.69,
+          "max_rank": 3,
+          "parents": [
+            "root"
+          ],
+          "mods": [
+            {
+              "stat": "cultivation_speed_pct",
+              "value": 2.5,
+              "scope": []
+            },
+            {
+              "stat": "health_regen_inc_pct",
+              "value": 4.0,
+              "scope": []
+            }
+          ],
+          "desc": "Steady nourishment keeps qi flowing without strain."
+        },
+        {
+          "id": "herb_1",
+          "name": "Spirit Herb Sense (Linh Thảo Cảm)",
+          "kind": "minor",
+          "x": 0.75,
+          "y": 0.69,
+          "max_rank": 3,
+          "parents": [
+            "root"
+          ],
+          "mods": [
+            {
+              "stat": "herb_growth_pct",
+              "value": 5.0,
+              "scope": []
+            }
+          ],
+          "desc": "Harmonizes cave-abode spirit fields with Wood aura."
+        },
+        {
+          "id": "regen_2",
+          "name": "Banyan Recovery (Đa Thụ Phục)",
+          "kind": "notable",
+          "x": 0.22,
+          "y": 0.47,
+          "max_rank": 2,
+          "parents": [
+            "vital_1"
+          ],
+          "mods": [
+            {
+              "stat": "healing_pct",
+              "value": 5.0,
+              "scope": []
+            },
+            {
+              "stat": "dan_doc_resist_pct",
+              "value": 6.0,
+              "scope": []
+            }
+          ],
+          "desc": "Purges pill toxicity while mending injuries."
+        },
+        {
+          "id": "longevity_2",
+          "name": "Pine Years (Tùng Thọ)",
+          "kind": "notable",
+          "x": 0.5,
+          "y": 0.47,
+          "max_rank": 2,
+          "parents": [
+            "vital_1",
+            "nurture_1"
+          ],
+          "mods": [
+            {
+              "stat": "lifespan_pct",
+              "value": 3.0,
+              "scope": []
+            },
+            {
+              "stat": "tam_ma_resist_pct",
+              "value": 4.0,
+              "scope": []
+            }
+          ],
+          "desc": "Extends the cultivator's natural years."
+        },
+        {
+          "id": "alch_2",
+          "name": "Verdant Cauldron (Thanh Đỉnh)",
+          "kind": "notable",
+          "x": 0.78,
+          "y": 0.47,
+          "max_rank": 2,
+          "parents": [
+            "nurture_1",
+            "herb_1"
+          ],
+          "mods": [
+            {
+              "stat": "alchemy_success",
+              "value": 3.0,
+              "scope": []
+            },
+            {
+              "stat": "pill_effect_pct",
+              "value": 4.0,
+              "scope": []
+            }
+          ],
+          "desc": "Draws fuller medicinal essence from herbs and pills."
+        },
+        {
+          "id": "break_3",
+          "name": "Flourishing Canopy (Tán Mộc Đạo)",
+          "kind": "notable",
+          "x": 0.36,
+          "y": 0.25,
+          "max_rank": 2,
+          "parents": [
+            "regen_2",
+            "longevity_2"
+          ],
+          "mods": [
+            {
+              "stat": "breakthrough_chance",
+              "value": 1.5,
+              "scope": []
+            },
+            {
+              "stat": "khi_huyet_pct",
+              "value": 4.0,
+              "scope": []
+            }
+          ],
+          "desc": "Abundant vitality steadies realm breakthroughs."
+        },
+        {
+          "id": "spore_3",
+          "name": "Wood-Spirit Cycle (Mộc Linh Luân)",
+          "kind": "minor",
+          "x": 0.66,
+          "y": 0.25,
+          "max_rank": 2,
+          "parents": [
+            "longevity_2",
+            "alch_2"
+          ],
+          "mods": [
+            {
+              "stat": "linh_luc_regen_inc_pct",
+              "value": 5.0,
+              "scope": []
+            },
+            {
+              "stat": "status_resist_pct",
+              "value": 4.0,
+              "scope": []
+            }
+          ],
+          "desc": "Sustains combat arts over long battles."
+        },
+        {
+          "id": "apex",
+          "name": "Undying Ancient Tree (Bất Tức Cổ Mộc)",
+          "kind": "keystone",
+          "x": 0.5,
+          "y": 0.06,
+          "max_rank": 1,
+          "parents": [
+            "break_3",
+            "spore_3"
+          ],
+          "mods": [
+            {
+              "stat": "khi_huyet_pct",
+              "value": 12.0,
+              "scope": []
+            },
+            {
+              "stat": "health_regen_inc_pct",
+              "value": 12.0,
+              "scope": []
+            },
+            {
+              "stat": "art_speed_pct",
+              "value": -4.0,
+              "scope": []
+            }
+          ],
+          "desc": "Roots life force like a thousand-year tree; unhurried yet nearly unbreakable."
+        }
+      ]
+    },
+    "tech_thuy": {
+      "id": "tech_thuy",
+      "title": "Deep Current Meridian (Huyền Thủy Mạch)",
+      "subtitle": "Cultivation Technique Tree · Linh Lực Flow & Ward Mastery",
+      "kind": "technique",
+      "element": "thuy",
+      "nodes": [
+        {
+          "id": "root",
+          "name": "Still Brook Breath (Tĩnh Khê Tức)",
+          "kind": "root",
+          "x": 0.5,
+          "y": 0.9,
+          "max_rank": 1,
+          "parents": [],
+          "mods": [
+            {
+              "stat": "linh_luc_pct",
+              "value": 3.0,
+              "scope": []
+            },
+            {
+              "stat": "cultivation_speed_pct",
+              "value": 2.0,
+              "scope": []
+            }
+          ],
+          "desc": "Opens the Water channel for deep, calm spiritual reserves."
+        },
+        {
+          "id": "pool_1",
+          "name": "Tidal Reservoir (Triều Tích)",
+          "kind": "minor",
+          "x": 0.25,
+          "y": 0.69,
+          "max_rank": 3,
+          "parents": [
+            "root"
+          ],
+          "mods": [
+            {
+              "stat": "linh_luc_pct",
+              "value": 3.0,
+              "scope": []
+            }
+          ],
+          "desc": "Broadens the dantian's capacity for linh lực."
+        },
+        {
+          "id": "flow_1",
+          "name": "Mirror Mind (Kính Tâm)",
+          "kind": "minor",
+          "x": 0.5,
+          "y": 0.69,
+          "max_rank": 3,
+          "parents": [
+            "root"
+          ],
+          "mods": [
+            {
+              "stat": "cultivation_speed_pct",
+              "value": 2.5,
+              "scope": []
+            },
+            {
+              "stat": "ngo_tinh",
+              "value": 1.0,
+              "scope": []
+            }
+          ],
+          "desc": "Reflects principles clearly without distraction."
+        },
+        {
+          "id": "ward_1",
+          "name": "Water Curtain (Thủy Mạc)",
+          "kind": "minor",
+          "x": 0.75,
+          "y": 0.69,
+          "max_rank": 3,
+          "parents": [
+            "root"
+          ],
+          "mods": [
+            {
+              "stat": "ward_efficiency_pct",
+              "value": 3.5,
+              "scope": []
+            }
+          ],
+          "desc": "Softens incoming blows across layered spirit wards."
+        },
+        {
+          "id": "regen_2",
+          "name": "Endless Spring (Bất Tuyệt Tuyền)",
+          "kind": "notable",
+          "x": 0.22,
+          "y": 0.47,
+          "max_rank": 2,
+          "parents": [
+            "pool_1"
+          ],
+          "mods": [
+            {
+              "stat": "linh_luc_regen_inc_pct",
+              "value": 6.0,
+              "scope": []
+            },
+            {
+              "stat": "reserve_eff_pct",
+              "value": 3.0,
+              "scope": []
+            }
+          ],
+          "desc": "Replenishes spiritual power continuously in prolonged fights."
+        },
+        {
+          "id": "sense_2",
+          "name": "Calm Abyss (Trầm Uyên)",
+          "kind": "notable",
+          "x": 0.5,
+          "y": 0.47,
+          "max_rank": 2,
+          "parents": [
+            "pool_1",
+            "flow_1"
+          ],
+          "mods": [
+            {
+              "stat": "than_thuc_pct",
+              "value": 3.5,
+              "scope": []
+            },
+            {
+              "stat": "status_resist_pct",
+              "value": 5.0,
+              "scope": []
+            }
+          ],
+          "desc": "Steadies divine sense against curses and turmoil."
+        },
+        {
+          "id": "evade_2",
+          "name": "Mist Step (Vụ Bộ)",
+          "kind": "notable",
+          "x": 0.78,
+          "y": 0.47,
+          "max_rank": 2,
+          "parents": [
+            "flow_1",
+            "ward_1"
+          ],
+          "mods": [
+            {
+              "stat": "evade_pct",
+              "value": 2.5,
+              "scope": []
+            },
+            {
+              "stat": "travel_speed_pct",
+              "value": 4.0,
+              "scope": []
+            }
+          ],
+          "desc": "Yields like water to slip past heavy strikes."
+        },
+        {
+          "id": "talisman_3",
+          "name": "Ink-Tide Brush (Mặc Triều Bút)",
+          "kind": "notable",
+          "x": 0.36,
+          "y": 0.25,
+          "max_rank": 2,
+          "parents": [
+            "regen_2",
+            "sense_2"
+          ],
+          "mods": [
+            {
+              "stat": "talisman_keep_pct",
+              "value": 5.0,
+              "scope": []
+            },
+            {
+              "stat": "breakthrough_chance",
+              "value": 1.5,
+              "scope": []
+            }
+          ],
+          "desc": "Channels smooth Water qi into talismans and breakthroughs."
+        },
+        {
+          "id": "tide_3",
+          "name": "Sea-Shell Aegis (Hải Thuẫn)",
+          "kind": "minor",
+          "x": 0.66,
+          "y": 0.25,
+          "max_rank": 2,
+          "parents": [
+            "sense_2",
+            "evade_2"
+          ],
+          "mods": [
+            {
+              "stat": "defense_pct",
+              "value": 3.5,
+              "scope": []
+            },
+            {
+              "stat": "soul_res_pct",
+              "value": 5.0,
+              "scope": []
+            }
+          ],
+          "desc": "Disperses both physical and soul shock."
+        },
+        {
+          "id": "apex",
+          "name": "Vast Sea Returning (Vạn Xuyên Quy Hải)",
+          "kind": "keystone",
+          "x": 0.5,
+          "y": 0.06,
+          "max_rank": 1,
+          "parents": [
+            "talisman_3",
+            "tide_3"
+          ],
+          "mods": [
+            {
+              "stat": "linh_luc_pct",
+              "value": 12.0,
+              "scope": []
+            },
+            {
+              "stat": "ward_efficiency_pct",
+              "value": 10.0,
+              "scope": []
+            },
+            {
+              "stat": "attack_pct",
+              "value": -4.0,
+              "scope": []
+            }
+          ],
+          "desc": "Turns the dantian into a boundless sea of endurance and ward efficiency."
+        }
+      ]
+    },
+    "tech_hoa": {
+      "id": "tech_hoa",
+      "title": "Crimson Furnace Meridian (Xích Diễm Mạch)",
+      "subtitle": "Cultivation Technique Tree · Flame Burst & Alchemy Mastery",
+      "kind": "technique",
+      "element": "hoa",
+      "nodes": [
+        {
+          "id": "root",
+          "name": "Kindled Ember (Hỏa Chủng Khai)",
+          "kind": "root",
+          "x": 0.5,
+          "y": 0.9,
+          "max_rank": 1,
+          "parents": [],
+          "mods": [
+            {
+              "stat": "attack_pct",
+              "value": 3.0,
+              "scope": []
+            },
+            {
+              "stat": "alchemy_success",
+              "value": 2.0,
+              "scope": []
+            }
+          ],
+          "desc": "Ignites the technique's true flame within the dantian."
+        },
+        {
+          "id": "blaze_1",
+          "name": "Rising Spark (Viêm Tinh)",
+          "kind": "minor",
+          "x": 0.25,
+          "y": 0.69,
+          "max_rank": 3,
+          "parents": [
+            "root"
+          ],
+          "mods": [
+            {
+              "stat": "attack_pct",
+              "value": 2.5,
+              "scope": []
+            }
+          ],
+          "desc": "Fans every attack with fierce Fire qi."
+        },
+        {
+          "id": "temper_1",
+          "name": "Refined Will (Luyện Đạo Tâm)",
+          "kind": "minor",
+          "x": 0.5,
+          "y": 0.69,
+          "max_rank": 3,
+          "parents": [
+            "root"
+          ],
+          "mods": [
+            {
+              "stat": "cultivation_speed_pct",
+              "value": 2.5,
+              "scope": []
+            },
+            {
+              "stat": "dao_tam",
+              "value": 1.0,
+              "scope": []
+            }
+          ],
+          "desc": "Burns away impure thoughts during cultivation."
+        },
+        {
+          "id": "furnace_1",
+          "name": "Steady Flame Control (Khống Hỏa)",
+          "kind": "minor",
+          "x": 0.75,
+          "y": 0.69,
+          "max_rank": 3,
+          "parents": [
+            "root"
+          ],
+          "mods": [
+            {
+              "stat": "alchemy_success",
+              "value": 2.5,
+              "scope": []
+            }
+          ],
+          "desc": "Holds furnace heat exact from first boil to pill condensation."
+        },
+        {
+          "id": "scorch_2",
+          "name": "Cinder Surge (Xích Lãng)",
+          "kind": "notable",
+          "x": 0.22,
+          "y": 0.47,
+          "max_rank": 2,
+          "parents": [
+            "blaze_1"
+          ],
+          "mods": [
+            {
+              "stat": "crit_damage_pct",
+              "value": 9.0,
+              "scope": []
+            },
+            {
+              "stat": "art_speed_pct",
+              "value": 2.5,
+              "scope": []
+            }
+          ],
+          "desc": "Accelerates fiery arts into roaring crescendos."
+        },
+        {
+          "id": "ember_2",
+          "name": "Heartfire Temper (Tâm Hỏa Đoán)",
+          "kind": "notable",
+          "x": 0.5,
+          "y": 0.47,
+          "max_rank": 2,
+          "parents": [
+            "blaze_1",
+            "temper_1"
+          ],
+          "mods": [
+            {
+              "stat": "breakthrough_chance",
+              "value": 1.5,
+              "scope": []
+            },
+            {
+              "stat": "tam_ma_resist_pct",
+              "value": 4.0,
+              "scope": []
+            }
+          ],
+          "desc": "Scorches heart demons before they can take root."
+        },
+        {
+          "id": "pill_2",
+          "name": "Golden Pill Glow (Đan Quang)",
+          "kind": "notable",
+          "x": 0.78,
+          "y": 0.47,
+          "max_rank": 2,
+          "parents": [
+            "temper_1",
+            "furnace_1"
+          ],
+          "mods": [
+            {
+              "stat": "pill_effect_pct",
+              "value": 4.5,
+              "scope": []
+            },
+            {
+              "stat": "dan_doc_decay",
+              "value": 1.0,
+              "scope": []
+            }
+          ],
+          "desc": "Refines consumed pills cleanly and burns off residue."
+        },
+        {
+          "id": "sun_3",
+          "name": "Crimson Corona (Hồng Nhật Luân)",
+          "kind": "notable",
+          "x": 0.36,
+          "y": 0.25,
+          "max_rank": 2,
+          "parents": [
+            "scorch_2",
+            "ember_2"
+          ],
+          "mods": [
+            {
+              "stat": "attack_pct",
+              "value": 4.5,
+              "scope": [
+                "fire"
+              ]
+            },
+            {
+              "stat": "crit_chance_pct",
+              "value": 2.0,
+              "scope": []
+            }
+          ],
+          "desc": "Crowns Fire arts with searing brilliance."
+        },
+        {
+          "id": "ash_3",
+          "name": "Furnace Qi Flow (Lô Khí Chuyển)",
+          "kind": "minor",
+          "x": 0.66,
+          "y": 0.25,
+          "max_rank": 2,
+          "parents": [
+            "ember_2",
+            "pill_2"
+          ],
+          "mods": [
+            {
+              "stat": "linh_luc_pct",
+              "value": 4.0,
+              "scope": []
+            },
+            {
+              "stat": "artifact_power_pct",
+              "value": 3.0,
+              "scope": []
+            }
+          ],
+          "desc": "Infuses forged treasures with lingering furnace heat."
+        },
+        {
+          "id": "apex",
+          "name": "True Samadhi Flame (Tam Muội Chân Hỏa)",
+          "kind": "keystone",
+          "x": 0.5,
+          "y": 0.06,
+          "max_rank": 1,
+          "parents": [
+            "sun_3",
+            "ash_3"
+          ],
+          "mods": [
+            {
+              "stat": "attack_pct",
+              "value": 11.0,
+              "scope": []
+            },
+            {
+              "stat": "alchemy_success",
+              "value": 6.0,
+              "scope": []
+            },
+            {
+              "stat": "linh_luc_regen_inc_pct",
+              "value": -5.0,
+              "scope": []
+            }
+          ],
+          "desc": "Burns fiercely for combat and pill refinement alike, taxing spiritual recovery."
+        }
+      ]
+    },
+    "tech_tho": {
+      "id": "tech_tho",
+      "title": "Thick Earth Meridian (Hậu Thổ Mạch)",
+      "subtitle": "Cultivation Technique Tree · Bastion, Formations & Steadfastness",
+      "kind": "technique",
+      "element": "tho",
+      "nodes": [
+        {
+          "id": "root",
+          "name": "Bedrock Stance (Bàn Thạch Tức)",
+          "kind": "root",
+          "x": 0.5,
+          "y": 0.9,
+          "max_rank": 1,
+          "parents": [],
+          "mods": [
+            {
+              "stat": "defense_pct",
+              "value": 3.0,
+              "scope": []
+            },
+            {
+              "stat": "cultivation_speed_pct",
+              "value": 2.0,
+              "scope": []
+            }
+          ],
+          "desc": "Grounds spiritual power with immovable Earth weight."
+        },
+        {
+          "id": "guard_1",
+          "name": "Stone Wall (Thạch Bích)",
+          "kind": "minor",
+          "x": 0.25,
+          "y": 0.69,
+          "max_rank": 3,
+          "parents": [
+            "root"
+          ],
+          "mods": [
+            {
+              "stat": "defense_pct",
+              "value": 3.0,
+              "scope": []
+            }
+          ],
+          "desc": "Hardens defensive layers against sharp blows."
+        },
+        {
+          "id": "steady_1",
+          "name": "Mountain Calm (Sơn Tĩnh)",
+          "kind": "minor",
+          "x": 0.5,
+          "y": 0.69,
+          "max_rank": 3,
+          "parents": [
+            "root"
+          ],
+          "mods": [
+            {
+              "stat": "cultivation_speed_pct",
+              "value": 2.5,
+              "scope": []
+            },
+            {
+              "stat": "can_cot",
+              "value": 1.0,
+              "scope": []
+            }
+          ],
+          "desc": "Builds deep, unhurried cultivation foundations."
+        },
+        {
+          "id": "vein_1",
+          "name": "Earth Vein Attunement (Địa Mạch Cảm)",
+          "kind": "minor",
+          "x": 0.75,
+          "y": 0.69,
+          "max_rank": 3,
+          "parents": [
+            "root"
+          ],
+          "mods": [
+            {
+              "stat": "density_bonus",
+              "value": 0.04,
+              "scope": []
+            }
+          ],
+          "desc": "Draws denser earth-vein qi while cultivating at home."
+        },
+        {
+          "id": "block_2",
+          "name": "Ridge Rampart (Sơn Lũy)",
+          "kind": "notable",
+          "x": 0.22,
+          "y": 0.47,
+          "max_rank": 2,
+          "parents": [
+            "guard_1"
+          ],
+          "mods": [
+            {
+              "stat": "block_rating",
+              "value": 6.0,
+              "scope": []
+            },
+            {
+              "stat": "khi_huyet_pct",
+              "value": 3.5,
+              "scope": []
+            }
+          ],
+          "desc": "Turns glancing hits aside with earthen stability."
+        },
+        {
+          "id": "mind_2",
+          "name": "Unshaken Foundation (Cố Bản)",
+          "kind": "notable",
+          "x": 0.5,
+          "y": 0.47,
+          "max_rank": 2,
+          "parents": [
+            "guard_1",
+            "steady_1"
+          ],
+          "mods": [
+            {
+              "stat": "breakthrough_chance",
+              "value": 1.5,
+              "scope": []
+            },
+            {
+              "stat": "tam_ma_resist_pct",
+              "value": 5.0,
+              "scope": []
+            }
+          ],
+          "desc": "Protects the core against backlash during breakthroughs."
+        },
+        {
+          "id": "seal_2",
+          "name": "Array Anchor (Trận Trụ)",
+          "kind": "notable",
+          "x": 0.78,
+          "y": 0.47,
+          "max_rank": 2,
+          "parents": [
+            "steady_1",
+            "vein_1"
+          ],
+          "mods": [
+            {
+              "stat": "ward_efficiency_pct",
+              "value": 4.0,
+              "scope": []
+            },
+            {
+              "stat": "status_resist_pct",
+              "value": 5.0,
+              "scope": []
+            }
+          ],
+          "desc": "Locks protective formations firmly into place."
+        },
+        {
+          "id": "bastion_3",
+          "name": "Heavy Seal Aura (Trọng Ấn Khí)",
+          "kind": "notable",
+          "x": 0.36,
+          "y": 0.25,
+          "max_rank": 2,
+          "parents": [
+            "block_2",
+            "mind_2"
+          ],
+          "mods": [
+            {
+              "stat": "body_shield_pct",
+              "value": 6.0,
+              "scope": []
+            },
+            {
+              "stat": "defense_pct",
+              "value": 3.5,
+              "scope": []
+            }
+          ],
+          "desc": "Thickens body shields with earthen resonance."
+        },
+        {
+          "id": "earth_3",
+          "name": "Mountain Weight (Trầm Sơn)",
+          "kind": "minor",
+          "x": 0.66,
+          "y": 0.25,
+          "max_rank": 2,
+          "parents": [
+            "mind_2",
+            "seal_2"
+          ],
+          "mods": [
+            {
+              "stat": "artifact_power_pct",
+              "value": 3.5,
+              "scope": []
+            },
+            {
+              "stat": "than_thuc_pct",
+              "value": 3.0,
+              "scope": []
+            }
+          ],
+          "desc": "Steadies heavy treasures under calm divine sense."
+        },
+        {
+          "id": "apex",
+          "name": "Immovable Peak (Bất Động Sơn Nhạc)",
+          "kind": "keystone",
+          "x": 0.5,
+          "y": 0.06,
+          "max_rank": 1,
+          "parents": [
+            "bastion_3",
+            "earth_3"
+          ],
+          "mods": [
+            {
+              "stat": "defense_pct",
+              "value": 12.0,
+              "scope": []
+            },
+            {
+              "stat": "block_rating",
+              "value": 12.0,
+              "scope": []
+            },
+            {
+              "stat": "evade_pct",
+              "value": -4.0,
+              "scope": []
+            }
+          ],
+          "desc": "Stands like an ancient mountain; yields no ground, but gives up agility."
+        }
+      ]
+    },
+    "tech_body": {
+      "id": "tech_body",
+      "title": "Vajra Flesh Meridian (Kim Thân Mạch)",
+      "subtitle": "Body Tempering Technique Tree · Physique, Shields & Endurance",
+      "kind": "technique",
+      "element": "tho",
+      "nodes": [
+        {
+          "id": "root",
+          "name": "Marrow Awakening (Khai Tủy)",
+          "kind": "root",
+          "x": 0.5,
+          "y": 0.9,
+          "max_rank": 1,
+          "parents": [],
+          "mods": [
+            {
+              "stat": "khi_huyet_pct",
+              "value": 4.0,
+              "scope": []
+            },
+            {
+              "stat": "can_cot",
+              "value": 2.0,
+              "scope": []
+            }
+          ],
+          "desc": "Tempers sinew and bone to carry body-refining power."
+        },
+        {
+          "id": "flesh_1",
+          "name": "Copper Skin (Đồng Bì)",
+          "kind": "minor",
+          "x": 0.25,
+          "y": 0.69,
+          "max_rank": 3,
+          "parents": [
+            "root"
+          ],
+          "mods": [
+            {
+              "stat": "defense_pct",
+              "value": 2.5,
+              "scope": []
+            },
+            {
+              "stat": "body_shield_pct",
+              "value": 4.0,
+              "scope": []
+            }
+          ],
+          "desc": "Hardens the outer frame to absorb blows."
+        },
+        {
+          "id": "blood_1",
+          "name": "Vigorous Qi-Blood (Khí Huyết Thịnh)",
+          "kind": "minor",
+          "x": 0.5,
+          "y": 0.69,
+          "max_rank": 3,
+          "parents": [
+            "root"
+          ],
+          "mods": [
+            {
+              "stat": "khi_huyet_pct",
+              "value": 3.5,
+              "scope": []
+            }
+          ],
+          "desc": "Expands raw bodily vitality."
+        },
+        {
+          "id": "strike_1",
+          "name": "Iron Fist (Thiết Quyền)",
+          "kind": "minor",
+          "x": 0.75,
+          "y": 0.69,
+          "max_rank": 3,
+          "parents": [
+            "root"
+          ],
+          "mods": [
+            {
+              "stat": "attack_pct",
+              "value": 2.5,
+              "scope": []
+            }
+          ],
+          "desc": "Drives physical weight behind every strike."
+        },
+        {
+          "id": "shield_2",
+          "name": "Unbroken Shell (Bất Hoại Xác)",
+          "kind": "notable",
+          "x": 0.22,
+          "y": 0.47,
+          "max_rank": 2,
+          "parents": [
+            "flesh_1"
+          ],
+          "mods": [
+            {
+              "stat": "block_rating",
+              "value": 7.0,
+              "scope": []
+            },
+            {
+              "stat": "body_shield_pct",
+              "value": 6.0,
+              "scope": []
+            }
+          ],
+          "desc": "Turns body shields into formidable armour."
+        },
+        {
+          "id": "regen_2",
+          "name": "Boiling Marrow (Phí Tủy)",
+          "kind": "notable",
+          "x": 0.5,
+          "y": 0.47,
+          "max_rank": 2,
+          "parents": [
+            "flesh_1",
+            "blood_1"
+          ],
+          "mods": [
+            {
+              "stat": "health_regen_inc_pct",
+              "value": 8.0,
+              "scope": []
+            },
+            {
+              "stat": "dan_doc_resist_pct",
+              "value": 6.0,
+              "scope": []
+            }
+          ],
+          "desc": "Shakes off wounds and pill toxicity through fierce blood flow."
+        },
+        {
+          "id": "might_2",
+          "name": "Mountain Breaker (Liệt Sơn Lực)",
+          "kind": "notable",
+          "x": 0.78,
+          "y": 0.47,
+          "max_rank": 2,
+          "parents": [
+            "blood_1",
+            "strike_1"
+          ],
+          "mods": [
+            {
+              "stat": "attack_pct",
+              "value": 4.5,
+              "scope": [
+                "physical"
+              ]
+            },
+            {
+              "stat": "pierce_pct",
+              "value": 3.0,
+              "scope": []
+            }
+          ],
+          "desc": "Shatters guards with overwhelming bodily force."
+        },
+        {
+          "id": "break_3",
+          "name": "Refined Vessel (Luyện Thể Cảnh)",
+          "kind": "notable",
+          "x": 0.36,
+          "y": 0.25,
+          "max_rank": 2,
+          "parents": [
+            "shield_2",
+            "regen_2"
+          ],
+          "mods": [
+            {
+              "stat": "breakthrough_chance",
+              "value": 1.5,
+              "scope": []
+            },
+            {
+              "stat": "lifespan_pct",
+              "value": 2.5,
+              "scope": []
+            }
+          ],
+          "desc": "A tempered vessel endures the storm of breakthrough."
+        },
+        {
+          "id": "pulse_3",
+          "name": "Tiger Pulse (Hổ Mạch)",
+          "kind": "minor",
+          "x": 0.66,
+          "y": 0.25,
+          "max_rank": 2,
+          "parents": [
+            "regen_2",
+            "might_2"
+          ],
+          "mods": [
+            {
+              "stat": "healing_pct",
+              "value": 5.0,
+              "scope": []
+            },
+            {
+              "stat": "basic_speed_pct",
+              "value": 4.0,
+              "scope": []
+            }
+          ],
+          "desc": "Keeps relentless tempo through close combat."
+        },
+        {
+          "id": "apex",
+          "name": "Immortal Vajra Frame (Kim Cương Bất Hoại Thể)",
+          "kind": "keystone",
+          "x": 0.5,
+          "y": 0.06,
+          "max_rank": 1,
+          "parents": [
+            "break_3",
+            "pulse_3"
+          ],
+          "mods": [
+            {
+              "stat": "khi_huyet_pct",
+              "value": 14.0,
+              "scope": []
+            },
+            {
+              "stat": "body_shield_pct",
+              "value": 12.0,
+              "scope": []
+            },
+            {
+              "stat": "linh_luc_pct",
+              "value": -5.0,
+              "scope": []
+            }
+          ],
+          "desc": "Forgoes delicate spiritual reserves to forge an ironclad physique."
+        }
+      ]
+    },
+    "tech_general": {
+      "id": "tech_general",
+      "title": "Primordial Method Meridian (Hỗn Nguyên Mạch)",
+      "subtitle": "Cultivation Technique Tree · Balanced Cultivation & Dao Comprehension",
+      "kind": "technique",
+      "element": "kim",
+      "nodes": [
+        {
+          "id": "root",
+          "name": "Origin Breath (Nguyên Tức)",
+          "kind": "root",
+          "x": 0.5,
+          "y": 0.9,
+          "max_rank": 1,
+          "parents": [],
+          "mods": [
+            {
+              "stat": "cultivation_speed_pct",
+              "value": 3.0,
+              "scope": []
+            }
+          ],
+          "desc": "Opens the foundational circulation path of the method."
+        },
+        {
+          "id": "qi_1",
+          "name": "Clear Circulation (Thanh Chuyển)",
+          "kind": "minor",
+          "x": 0.26,
+          "y": 0.69,
+          "max_rank": 3,
+          "parents": [
+            "root"
+          ],
+          "mods": [
+            {
+              "stat": "linh_luc_pct",
+              "value": 2.5,
+              "scope": []
+            }
+          ],
+          "desc": "Deepens spiritual reservoirs steadily."
+        },
+        {
+          "id": "mind_1",
+          "name": "Quiet Reflection (Tĩnh Tư)",
+          "kind": "minor",
+          "x": 0.5,
+          "y": 0.69,
+          "max_rank": 3,
+          "parents": [
+            "root"
+          ],
+          "mods": [
+            {
+              "stat": "cultivation_speed_pct",
+              "value": 2.5,
+              "scope": []
+            },
+            {
+              "stat": "ngo_tinh",
+              "value": 1.0,
+              "scope": []
+            }
+          ],
+          "desc": "Sharpens insight into the method's deeper layers."
+        },
+        {
+          "id": "body_1",
+          "name": "Harmonious Meridians (Hòa Mạch)",
+          "kind": "minor",
+          "x": 0.74,
+          "y": 0.69,
+          "max_rank": 3,
+          "parents": [
+            "root"
+          ],
+          "mods": [
+            {
+              "stat": "khi_huyet_pct",
+              "value": 2.5,
+              "scope": []
+            }
+          ],
+          "desc": "Balances qi and blood without strain."
+        },
+        {
+          "id": "force_2",
+          "name": "Focused Projection (Ngưng Khí)",
+          "kind": "notable",
+          "x": 0.24,
+          "y": 0.47,
+          "max_rank": 2,
+          "parents": [
+            "qi_1"
+          ],
+          "mods": [
+            {
+              "stat": "attack_pct",
+              "value": 3.0,
+              "scope": []
+            },
+            {
+              "stat": "linh_luc_regen_inc_pct",
+              "value": 4.0,
+              "scope": []
+            }
+          ],
+          "desc": "Channels method qi cleanly into combat arts."
+        },
+        {
+          "id": "sense_2",
+          "name": "Dao Heart Anchor (Định Đạo Tâm)",
+          "kind": "notable",
+          "x": 0.5,
+          "y": 0.47,
+          "max_rank": 2,
+          "parents": [
+            "qi_1",
+            "mind_1",
+            "body_1"
+          ],
+          "mods": [
+            {
+              "stat": "than_thuc_pct",
+              "value": 3.0,
+              "scope": []
+            },
+            {
+              "stat": "dao_tam",
+              "value": 2.0,
+              "scope": []
+            }
+          ],
+          "desc": "Stabilizes divine sense and Dao heart."
+        },
+        {
+          "id": "guard_2",
+          "name": "Balanced Stance (Trung Chính)",
+          "kind": "notable",
+          "x": 0.76,
+          "y": 0.47,
+          "max_rank": 2,
+          "parents": [
+            "body_1"
+          ],
+          "mods": [
+            {
+              "stat": "defense_pct",
+              "value": 3.0,
+              "scope": []
+            },
+            {
+              "stat": "status_resist_pct",
+              "value": 4.0,
+              "scope": []
+            }
+          ],
+          "desc": "Keeps posture composed under pressure."
+        },
+        {
+          "id": "break_3",
+          "name": "Threshold Clarity (Phá Quan)",
+          "kind": "notable",
+          "x": 0.36,
+          "y": 0.25,
+          "max_rank": 2,
+          "parents": [
+            "force_2",
+            "sense_2"
+          ],
+          "mods": [
+            {
+              "stat": "breakthrough_chance",
+              "value": 1.5,
+              "scope": []
+            },
+            {
+              "stat": "tam_ma_resist_pct",
+              "value": 4.0,
+              "scope": []
+            }
+          ],
+          "desc": "Raises steadiness at realm thresholds."
+        },
+        {
+          "id": "craft_3",
+          "name": "Versatile Qi (Thông Đạt)",
+          "kind": "minor",
+          "x": 0.64,
+          "y": 0.25,
+          "max_rank": 2,
+          "parents": [
+            "sense_2",
+            "guard_2"
+          ],
+          "mods": [
+            {
+              "stat": "artifact_power_pct",
+              "value": 3.0,
+              "scope": []
+            },
+            {
+              "stat": "travel_speed_pct",
+              "value": 3.0,
+              "scope": []
+            }
+          ],
+          "desc": "Extends method harmony to treasures and travel."
+        },
+        {
+          "id": "apex",
+          "name": "Unified Dao Circulation (Hợp Nhất Chu Thiên)",
+          "kind": "keystone",
+          "x": 0.5,
+          "y": 0.06,
+          "max_rank": 1,
+          "parents": [
+            "break_3",
+            "craft_3"
+          ],
+          "mods": [
+            {
+              "stat": "cultivation_speed_pct",
+              "value": 8.0,
+              "scope": []
+            },
+            {
+              "stat": "attack_pct",
+              "value": 4.0,
+              "scope": []
+            },
+            {
+              "stat": "defense_pct",
+              "value": 4.0,
+              "scope": []
+            }
+          ],
+          "desc": "Completes the method's grand circulation in effortless harmony."
+        }
+      ]
+    },
+    "item_blade": {
+      "id": "item_blade",
+      "title": "Spirit Blade Resonance (Phi Kiếm Khí Linh)",
+      "subtitle": "Item Side-Tree · Weapon Spirit & Edge Awakening",
+      "kind": "item",
+      "element": "kim",
+      "nodes": [
+        {
+          "id": "root",
+          "name": "Blood-Bond Awakening (Huyết Luyện Khai)",
+          "kind": "root",
+          "x": 0.5,
+          "y": 0.88,
+          "max_rank": 1,
+          "parents": [],
+          "mods": [
+            {
+              "stat": "artifact_power_pct",
+              "value": 3.0,
+              "scope": []
+            }
+          ],
+          "desc": "Awakens the sleeping weapon spirit inside this blade."
+        },
+        {
+          "id": "keen_1",
+          "name": "Keen Temper (Lợi Nhận)",
+          "kind": "minor",
+          "x": 0.28,
+          "y": 0.66,
+          "max_rank": 3,
+          "parents": [
+            "root"
+          ],
+          "mods": [
+            {
+              "stat": "attack_pct",
+              "value": 2.5,
+              "scope": []
+            }
+          ],
+          "desc": "Sharpens the blade's spiritual edge."
+        },
+        {
+          "id": "sense_1",
+          "name": "Mind-Sword Thread (Tâm Kiếm Tuyến)",
+          "kind": "minor",
+          "x": 0.5,
+          "y": 0.64,
+          "max_rank": 3,
+          "parents": [
+            "root"
+          ],
+          "mods": [
+            {
+              "stat": "than_thuc_pct",
+              "value": 2.5,
+              "scope": []
+            }
+          ],
+          "desc": "Lightens divine-sense control over the treasure."
+        },
+        {
+          "id": "swift_1",
+          "name": "Wind-Cut Flight (Ngự Phong Trảm)",
+          "kind": "minor",
+          "x": 0.72,
+          "y": 0.66,
+          "max_rank": 3,
+          "parents": [
+            "root"
+          ],
+          "mods": [
+            {
+              "stat": "art_speed_pct",
+              "value": 2.5,
+              "scope": []
+            }
+          ],
+          "desc": "Speeds the treasure's arcs through the air."
+        },
+        {
+          "id": "crit_2",
+          "name": "Vital Seam (Trảm Yếu Hại)",
+          "kind": "notable",
+          "x": 0.25,
+          "y": 0.42,
+          "max_rank": 2,
+          "parents": [
+            "keen_1"
+          ],
+          "mods": [
+            {
+              "stat": "crit_chance_pct",
+              "value": 2.5,
+              "scope": []
+            },
+            {
+              "stat": "pierce_pct",
+              "value": 2.5,
+              "scope": []
+            }
+          ],
+          "desc": "Finds weak seams in enemy wards."
+        },
+        {
+          "id": "res_2",
+          "name": "Spirit Hum (Kiếm Minh)",
+          "kind": "notable",
+          "x": 0.5,
+          "y": 0.42,
+          "max_rank": 2,
+          "parents": [
+            "keen_1",
+            "sense_1",
+            "swift_1"
+          ],
+          "mods": [
+            {
+              "stat": "artifact_power_pct",
+              "value": 4.0,
+              "scope": []
+            }
+          ],
+          "desc": "Deepens resonance between wielder and artifact."
+        },
+        {
+          "id": "sustain_2",
+          "name": "Returning Edge (Hồi Phong)",
+          "kind": "notable",
+          "x": 0.75,
+          "y": 0.42,
+          "max_rank": 2,
+          "parents": [
+            "swift_1"
+          ],
+          "mods": [
+            {
+              "stat": "linh_luc_on_crit_pct",
+              "value": 0.3,
+              "scope": []
+            },
+            {
+              "stat": "accuracy_pct",
+              "value": 3.0,
+              "scope": []
+            }
+          ],
+          "desc": "Draws linh lực back from clean critical strikes."
+        },
+        {
+          "id": "apex",
+          "name": "Awakened Sword Spirit (Kiếm Linh Giác Tỉnh)",
+          "kind": "keystone",
+          "x": 0.5,
+          "y": 0.14,
+          "max_rank": 1,
+          "parents": [
+            "crit_2",
+            "res_2",
+            "sustain_2"
+          ],
+          "mods": [
+            {
+              "stat": "attack_pct",
+              "value": 8.0,
+              "scope": []
+            },
+            {
+              "stat": "crit_damage_pct",
+              "value": 12.0,
+              "scope": []
+            },
+            {
+              "stat": "than_thuc_cost_pct",
+              "value": 5.0,
+              "scope": []
+            }
+          ],
+          "desc": "Fully awakens the weapon spirit for devastating output at higher control demand."
+        }
+      ]
+    },
+    "item_defence": {
+      "id": "item_defence",
+      "title": "Aegis Spirit Resonance (Hộ Giáp Khí Linh)",
+      "subtitle": "Item Side-Tree · Armour, Shield & Ward Awakening",
+      "kind": "item",
+      "element": "tho",
+      "nodes": [
+        {
+          "id": "root",
+          "name": "Rune-Weave Awakening (Phù Văn Khai)",
+          "kind": "root",
+          "x": 0.5,
+          "y": 0.88,
+          "max_rank": 1,
+          "parents": [],
+          "mods": [
+            {
+              "stat": "defense_pct",
+              "value": 3.0,
+              "scope": []
+            }
+          ],
+          "desc": "Stirs the protective inscriptions woven into this treasure."
+        },
+        {
+          "id": "plate_1",
+          "name": "Layered Scales (Trùng Lân)",
+          "kind": "minor",
+          "x": 0.28,
+          "y": 0.66,
+          "max_rank": 3,
+          "parents": [
+            "root"
+          ],
+          "mods": [
+            {
+              "stat": "defense_pct",
+              "value": 2.5,
+              "scope": []
+            }
+          ],
+          "desc": "Reinforces structural resilience."
+        },
+        {
+          "id": "ward_1",
+          "name": "Spirit Lining (Linh Lý)",
+          "kind": "minor",
+          "x": 0.5,
+          "y": 0.64,
+          "max_rank": 3,
+          "parents": [
+            "root"
+          ],
+          "mods": [
+            {
+              "stat": "ward_efficiency_pct",
+              "value": 3.5,
+              "scope": []
+            }
+          ],
+          "desc": "Improves how wards distribute incoming force."
+        },
+        {
+          "id": "vit_1",
+          "name": "Warm Jade Backing (Noãn Ngọc)",
+          "kind": "minor",
+          "x": 0.72,
+          "y": 0.66,
+          "max_rank": 3,
+          "parents": [
+            "root"
+          ],
+          "mods": [
+            {
+              "stat": "khi_huyet_pct",
+              "value": 3.0,
+              "scope": []
+            }
+          ],
+          "desc": "Nourishes vitality beneath the armour."
+        },
+        {
+          "id": "block_2",
+          "name": "Deflecting Rim (Tả Lực)",
+          "kind": "notable",
+          "x": 0.25,
+          "y": 0.42,
+          "max_rank": 2,
+          "parents": [
+            "plate_1"
+          ],
+          "mods": [
+            {
+              "stat": "block_rating",
+              "value": 6.0,
+              "scope": []
+            },
+            {
+              "stat": "body_shield_pct",
+              "value": 5.0,
+              "scope": []
+            }
+          ],
+          "desc": "Turns heavy blows aside at the rim."
+        },
+        {
+          "id": "res_2",
+          "name": "Elemental Weave (Ngũ Hành Văn)",
+          "kind": "notable",
+          "x": 0.5,
+          "y": 0.42,
+          "max_rank": 2,
+          "parents": [
+            "plate_1",
+            "ward_1",
+            "vit_1"
+          ],
+          "mods": [
+            {
+              "stat": "status_resist_pct",
+              "value": 5.0,
+              "scope": []
+            },
+            {
+              "stat": "soul_res_pct",
+              "value": 5.0,
+              "scope": []
+            }
+          ],
+          "desc": "Wards off curses and spiritual shock."
+        },
+        {
+          "id": "mend_2",
+          "name": "Self-Mending Silk (Tự Phục Ti)",
+          "kind": "notable",
+          "x": 0.75,
+          "y": 0.42,
+          "max_rank": 2,
+          "parents": [
+            "vit_1"
+          ],
+          "mods": [
+            {
+              "stat": "health_regen_inc_pct",
+              "value": 6.0,
+              "scope": []
+            },
+            {
+              "stat": "healing_pct",
+              "value": 4.0,
+              "scope": []
+            }
+          ],
+          "desc": "Sustains steady recovery through long exchanges."
+        },
+        {
+          "id": "apex",
+          "name": "Awakened Guardian Spirit (Hộ Linh Giác Tỉnh)",
+          "kind": "keystone",
+          "x": 0.5,
+          "y": 0.14,
+          "max_rank": 1,
+          "parents": [
+            "block_2",
+            "res_2",
+            "mend_2"
+          ],
+          "mods": [
+            {
+              "stat": "defense_pct",
+              "value": 10.0,
+              "scope": []
+            },
+            {
+              "stat": "ward_efficiency_pct",
+              "value": 10.0,
+              "scope": []
+            },
+            {
+              "stat": "basic_speed_pct",
+              "value": -4.0,
+              "scope": []
+            }
+          ],
+          "desc": "Anchors an unyielding spirit aegis around the bearer."
+        }
+      ]
+    },
+    "item_vessel": {
+      "id": "item_vessel",
+      "title": "Treasure Spirit Resonance (Bảo Khí Linh Mạch)",
+      "subtitle": "Item Side-Tree · Spirit Conduit & Relic Awakening",
+      "kind": "item",
+      "element": "thuy",
+      "nodes": [
+        {
+          "id": "root",
+          "name": "Relic Attunement (Tế Luyện Khai)",
+          "kind": "root",
+          "x": 0.5,
+          "y": 0.88,
+          "max_rank": 1,
+          "parents": [],
+          "mods": [
+            {
+              "stat": "artifact_power_pct",
+              "value": 3.0,
+              "scope": []
+            }
+          ],
+          "desc": "Attunes the cultivator's qi to the relic's inner circuit."
+        },
+        {
+          "id": "pool_1",
+          "name": "Spirit Vessel (Tụ Linh Khí)",
+          "kind": "minor",
+          "x": 0.28,
+          "y": 0.66,
+          "max_rank": 3,
+          "parents": [
+            "root"
+          ],
+          "mods": [
+            {
+              "stat": "linh_luc_pct",
+              "value": 2.5,
+              "scope": []
+            }
+          ],
+          "desc": "Stores extra spiritual power inside the relic."
+        },
+        {
+          "id": "sense_1",
+          "name": "Clear Mirror Core (Minh Kính Tâm)",
+          "kind": "minor",
+          "x": 0.5,
+          "y": 0.64,
+          "max_rank": 3,
+          "parents": [
+            "root"
+          ],
+          "mods": [
+            {
+              "stat": "than_thuc_pct",
+              "value": 2.5,
+              "scope": []
+            }
+          ],
+          "desc": "Sharpens divine sense through the treasure."
+        },
+        {
+          "id": "flow_1",
+          "name": "Smooth Channel (Thuận Lưu)",
+          "kind": "minor",
+          "x": 0.72,
+          "y": 0.66,
+          "max_rank": 3,
+          "parents": [
+            "root"
+          ],
+          "mods": [
+            {
+              "stat": "linh_luc_regen_inc_pct",
+              "value": 4.0,
+              "scope": []
+            }
+          ],
+          "desc": "Improves continuous linh lực recovery."
+        },
+        {
+          "id": "amp_2",
+          "name": "Relic Amplification (Bảo Quang Tăng)",
+          "kind": "notable",
+          "x": 0.25,
+          "y": 0.42,
+          "max_rank": 2,
+          "parents": [
+            "pool_1"
+          ],
+          "mods": [
+            {
+              "stat": "artifact_power_pct",
+              "value": 4.5,
+              "scope": []
+            },
+            {
+              "stat": "attack_pct",
+              "value": 2.5,
+              "scope": []
+            }
+          ],
+          "desc": "Magnifies the relic's active output."
+        },
+        {
+          "id": "calm_2",
+          "name": "Heart-Seal Guard (Trấn Tâm)",
+          "kind": "notable",
+          "x": 0.5,
+          "y": 0.42,
+          "max_rank": 2,
+          "parents": [
+            "pool_1",
+            "sense_1",
+            "flow_1"
+          ],
+          "mods": [
+            {
+              "stat": "tam_ma_resist_pct",
+              "value": 5.0,
+              "scope": []
+            },
+            {
+              "stat": "status_resist_pct",
+              "value": 4.0,
+              "scope": []
+            }
+          ],
+          "desc": "Calms the mind against spiritual interference."
+        },
+        {
+          "id": "grace_2",
+          "name": "Lightened Control (Khinh Ngự)",
+          "kind": "notable",
+          "x": 0.75,
+          "y": 0.42,
+          "max_rank": 2,
+          "parents": [
+            "flow_1"
+          ],
+          "mods": [
+            {
+              "stat": "than_thuc_cost_pct",
+              "value": -4.0,
+              "scope": []
+            },
+            {
+              "stat": "ward_efficiency_pct",
+              "value": 3.5,
+              "scope": []
+            }
+          ],
+          "desc": "Reduces divine-sense burden of controlling treasures."
+        },
+        {
+          "id": "apex",
+          "name": "Awakened Relic Spirit (Khí Linh Thông Huyền)",
+          "kind": "keystone",
+          "x": 0.5,
+          "y": 0.14,
+          "max_rank": 1,
+          "parents": [
+            "amp_2",
+            "calm_2",
+            "grace_2"
+          ],
+          "mods": [
+            {
+              "stat": "artifact_power_pct",
+              "value": 9.0,
+              "scope": []
+            },
+            {
+              "stat": "linh_luc_pct",
+              "value": 8.0,
+              "scope": []
+            },
+            {
+              "stat": "than_thuc_pct",
+              "value": 4.0,
+              "scope": []
+            }
+          ],
+          "desc": "Awakens the relic spirit into full harmony with the cultivator's Dao."
+        }
+      ]
+    }
+  }
+}

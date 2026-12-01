@@ -17,6 +17,7 @@ extends RefCounted
 const _ItemSets = preload("res://src/gameplay/items/item_sets.gd")
 const _MarketAppraisal = preload("res://src/gameplay/economy/market_appraisal.gd")
 const _NativeDaoDoAllocator = preload("res://src/gameplay/dao_do/native_dao_do_allocator.gd")
+const _Colonies = preload("res://src/gameplay/character/insect_colony_keeper.gd")
 var _gd: GameData
 var _tree: DaoDoTree
 var _db: WorldDB
@@ -38,6 +39,7 @@ var _layers_per_realm: int = -1
 var _stage_first_lv := PackedInt32Array()
 var _points_total_lut := PackedInt32Array()
 var _ladder_cached: bool = false
+var _ladder_ref: Variant = null
 var _pcache_ref: Dictionary = {}
 ## Count of Đạo Đồ allocations terminated early by wall-clock budget or max-pops cap (npc-builds.md Rule 5c, AC-NB-09).
 static var alloc_timeout_count: int = 0
@@ -113,20 +115,23 @@ func _init(gd: GameData, tree: DaoDoTree, db: WorldDB) -> void:
 
 
 func _ensure_ladder_lut() -> void:
-	if _ladder_cached or _gd == null:
+	if _gd == null:
+		return
+	var cur_lad: Dictionary = _gd.ladder()
+	if _ladder_cached and is_same(_ladder_ref, cur_lad):
 		return
 	var r_cnt: int = _gd.realms().size()
 	_stage_first_lv.resize(r_cnt * 4)
 	for ri in r_cnt:
 		for st in 4:
 			_stage_first_lv[ri * 4 + st] = Ladder.stage_first_level(_gd, ri, st)
-	var lv_cap: int = int(_gd.ladder().level_cap)
+	var lv_cap: int = int(cur_lad.level_cap)
 	_points_total_lut.resize(lv_cap + 1)
 	_points_total_lut[0] = Ladder.points_total(_gd, 0)
 	for lv in range(1, lv_cap + 1):
 		_points_total_lut[lv] = Ladder.points_total(_gd, lv)
-	if _gd.is_frozen():
-		_ladder_cached = true
+	_ladder_ref = cur_lad
+	_ladder_cached = true
 
 
 func _stage_first_level_fast(realm_index: int, stage: int) -> int:
@@ -231,7 +236,12 @@ static func _gd_slot_risks(gd: GameData) -> Dictionary:
 	var gid: int = gd.get_instance_id()
 	var hit: Variant = _gd_neg_slots_cache.get(gid)
 	if hit is Dictionary:
-		return hit as Dictionary
+		var hd: Dictionary = hit as Dictionary
+		if is_instance_id_valid(gid) and is_same(instance_from_id(gid), gd):
+			if bool(hd.get("frozen", false)) or (gd.registry != null and is_same(hd.get("reg", null), gd.registry) \
+					and is_same(hd.get("tr_file", null), gd.file(NpcTraits.FILE) if gd.registry.has_file(NpcTraits.FILE) else null) \
+					and is_same(hd.get("ef_file", null), gd.file("combat_effects") if gd.registry.has_file("combat_effects") else null)):
+				return hd["risk"] as Dictionary
 	var risk := {"has_neg": false, "has_single": false}
 	if gd.registry != null and gd.registry.has_file(NpcTraits.FILE):
 		var cat: Dictionary = NpcTraits.catalogue(gd)
@@ -346,8 +356,20 @@ static func _gd_slot_risks(gd: GameData) -> Dictionary:
 							risk["has_single"] = true
 			if bool(risk["has_neg"]) and bool(risk["has_single"]):
 				break
-	if gd.is_frozen():
-		_gd_neg_slots_cache[gid] = risk
+	if _gd_neg_slots_cache.size() >= 32:
+		var dead_gids: Array = []
+		for k in _gd_neg_slots_cache:
+			if not is_instance_id_valid(int(k)):
+				dead_gids.append(k)
+		for dk in dead_gids:
+			_gd_neg_slots_cache.erase(dk)
+	_gd_neg_slots_cache[gid] = {
+		"risk": risk,
+		"frozen": gd.is_frozen(),
+		"reg": gd.registry,
+		"tr_file": gd.file(NpcTraits.FILE) if (gd.registry != null and gd.registry.has_file(NpcTraits.FILE)) else null,
+		"ef_file": gd.file("combat_effects") if (gd.registry != null and gd.registry.has_file("combat_effects")) else null,
+	}
 	return risk
 
 
@@ -594,7 +616,14 @@ func create_person(rng: RandomNumberGenerator, opts: Dictionary = {}) -> String:
 		_allocate_tree(c, rng, arch_id, alloc_budget_ms, exception)
 		_equip_build(c, rng, arch_id)
 		_train_skills(c, rng, arch_id)
-		attune_npc_natal(c, _gd, _db, _tree, Ties.now(_db), false)
+		var b4_sheet: StatSheet = null
+		var npc_use_diag: bool = _gd.registry.has_file(Diagrams.FILE) and bool(Diagrams.cfg(_gd).get("npc_use", false))
+		if npc_use_diag:
+			b4_sheet = StatSheet.build(c, _gd, _db, _tree)
+		attune_npc_natal(c, _gd, _db, _tree, Ties.now(_db), false, b4_sheet)
+		if npc_use_diag:
+			c.diagram = select_npc_diagram(c, _gd, _db, b4_sheet, _tree)
+		populate_talisman_pouch(c, _gd, _db, _items, _resolve_grow_seed(str(opts.get("game_seed", ""))), false)
 	var fresh: Dictionary = c.to_dict()
 	fresh["created_by"] = created_by
 	if birthplace != "":
@@ -633,6 +662,7 @@ func finalize_newcomer(rec: Dictionary, master_id: String = "") -> void:
 			"now": Ties.now(_db),
 		}
 		rec["npc_traits"] = NpcTraits.roll(_gd, trait_key(pid), str(rec.get("archetype", "")), str(rec.get("sect_id", "")) != "", lean, rec.get("thien_phu", {}), roll_opts)
+		ensure_npc_talisman_pouch(pid, "")
 	refresh_power(pid)
 
 
@@ -1863,6 +1893,8 @@ static func sync_natal_pause(db: WorldDB, gd: GameData, tree: DaoDoTree, pid: St
 func _resolve_grow_seed(game_seed: String) -> String:
 	if game_seed != "":
 		return game_seed
+	if trait_seed != "":
+		return trait_seed
 	if _db != null and _db.has_record("world", "w_meta"):
 		return str(_db.get_record("world", "w_meta").get("seed", ""))
 	return ""
@@ -1900,6 +1932,7 @@ func _write_build_fields(rec: Dictionary, c: Character, update_power: bool, extr
 	rec["natal_anchor_season"] = c.natal_anchor_season
 	rec["natal_paused"] = c.natal_paused
 	rec["diagram"] = c.diagram.duplicate(true)
+	rec["talisman_pouch"] = Character.normalize_talisman_pouch(c.talisman_pouch)
 	for ek in extra_fields:
 		rec[ek] = extra_fields[ek]
 	if update_power:
@@ -2092,8 +2125,12 @@ func on_stage_up(
 	if rec.is_empty() or not bool(rec.get("alive", true)) \
 			or bool(rec.get("is_beast", false)) or bool(rec.get("is_player", false)):
 		return {"ok": false}
+	var diag_v: Variant = rec.get("diagram", null)
+	var has_diag: bool = diag_v is Dictionary and not (diag_v as Dictionary).is_empty()
+	var track_diag: bool = _gd != null and _gd.registry != null and _gd.registry.has_file(Diagrams.FILE) \
+			and (bool(Diagrams.cfg(_gd).get("npc_use", false)) or has_diag)
 	# In-place native fast path: zero Character.from_dict(), zero deep copies of unchanged fields, zero _db.put().
-	if not force_gdscript_allocator and _tree != null \
+	if not track_diag and not force_gdscript_allocator and _tree != null \
 			and rec.has("linh_can") and rec.has("tree_nodes") and rec.has("capabilities") \
 			and rec.has("techniques") and rec.has("tree_baseline") and _ensure_native_handles():
 		var realm_index: int = int(rec.get("realm_index", 0))
@@ -2161,7 +2198,14 @@ func on_stage_up(
 	var step_rng := RandomNumberGenerator.new()
 	step_rng.seed = RngUtils.stable_hash("%s:npc_grow:%s:%d:%d" % [eff_seed, person_id, c.realm_index, c.stage])
 	var extra_fields := {}
+	var arts_before: Array = _art_id_list(art_tags_of(c, _gd, _db, StatSheet.build(c, _gd, _db, _tree))) if track_diag else []
 	var delta_pts: int = _apply_stage_up_steps(c, rec, step_rng, now_season, budget_ms_override, extra_fields)
+	if track_diag:
+		var sh_after := StatSheet.build(c, _gd, _db, _tree)
+		var arts_after_list: Array = art_tags_of(c, _gd, _db, sh_after)
+		var arts_after: Array = _art_id_list(arts_after_list)
+		if arts_after != arts_before or _diagram_has_dead_arts(c.diagram, arts_after) or (c.diagram.is_empty() and bool(Diagrams.cfg(_gd).get("npc_use", false))):
+			refresh_npc_diagram(c, _gd, _db, sh_after, _tree, false)
 	_write_build_fields(rec, c, update_power, extra_fields)
 	_db.put("people", rec)
 	return {"ok": true, "delta_points": delta_pts, "level_peak": c.level_peak}
@@ -2213,7 +2257,13 @@ func on_breakthrough(
 	# (6) Core Formation first Natal Treasure attunement (r' >= 2, live breakthrough starts at 0 seasons; Rule 6b step 6, Rule 7).
 	if c.realm_index >= 2 and c.natal_item_id == "":
 		attune_npc_natal(c, _gd, _db, _tree, now_season, true)
-	# (7) Selective in-place write-back preserving float linh_thach & foreign metadata.
+	# (7) Phase B4 loadout refresh: re-evaluate combat formation diagram & cleanly replace talisman pouch for realm r'
+	# (Rule 6b step 7, Rule 9a-b, AC-NB-21, AC-NB-22), then selective in-place write-back preserving float linh_thach.
+	if _gd.registry.has_file(Diagrams.FILE) and (bool(Diagrams.cfg(_gd).get("npc_use", false)) or not c.diagram.is_empty()):
+		var bt_sheet := StatSheet.build(c, _gd, _db, _tree)
+		refresh_npc_diagram(c, _gd, _db, bt_sheet, _tree, true)
+	if is_talisman_pouch_eligible(c) or not c.talisman_pouch.is_empty():
+		populate_talisman_pouch(c, _gd, _db, _items, eff_seed, true)
 	_write_build_fields(rec, c, update_power, extra_fields)
 	_db.put("people", rec)
 	if c.realm_index >= 2 and str(rec.get("natal_item_id", "")) != "":
@@ -2588,7 +2638,13 @@ func try_equip_acquired(pid: String, item_id: String, eval_ctx: Dictionary = {})
 	if c.realm_index >= 2 and str(rec.get("natal_item_id", "")) != "":
 		natal_pause_synced = sync_natal_pause(_db, _gd, _tree, pid, now_season)
 
-	# Story 005 hook: refresh c.diagram placement via art_tags_of() here when crafting_diagrams.json:npc_use == true.
+	# Phase B4 (npc-builds.md Rule 9a & Rule 10, AC-NB-21): refresh c.diagram placement via lightweight art_tags_of()
+	# whenever weapon/named-item equips or swaps change slotted arts or reserved share (0 dead art.ids).
+	if _gd.registry.has_file(Diagrams.FILE) and (bool(Diagrams.cfg(_gd).get("npc_use", false)) or not c.diagram.is_empty()):
+		var sh_swap := StatSheet.build(c, _gd, _db, _tree)
+		if refresh_npc_diagram(c, _gd, _db, sh_swap, _tree, false):
+			rec["diagram"] = c.diagram.duplicate(true)
+			_db.put("people", rec)
 
 	if bool(eval_ctx.get("update_power", true)):
 		refresh_power(pid)
@@ -2840,3 +2896,769 @@ func _baseline_refresh_on_breakthrough(c: Character, bt_rng: RandomNumberGenerat
 			"max_victim_tier": c.realm_index - 1,
 		}, sheet)
 	return {"tech_upgraded": tech_upgraded, "artifact_rolled": artifact_rolled}
+
+
+# --- Phase B4: Flag-Gated Combat Formation Diagrams (#17), Talisman Pouches (#18), & Procedural Companions (#19) ---
+
+static func _art_id_list(arts: Array) -> Array:
+	var out: Array = []
+	for raw_a in arts:
+		if raw_a is Dictionary:
+			var aid: String = str((raw_a as Dictionary).get("id", ""))
+			if aid != "":
+				out.append(aid)
+	return out
+
+
+static func _diagram_has_dead_arts(diag: Dictionary, live_ids: Array) -> bool:
+	if diag.is_empty():
+		return false
+	var live_set: Dictionary = {}
+	for raw_id in live_ids:
+		live_set[str(raw_id)] = true
+	for raw_pid in Array(diag.get("placement", [])):
+		var aid: String = str(raw_pid)
+		if aid != "" and not live_set.has(aid):
+			return true
+	return false
+
+
+static func _root_gate_ok(req: Variant, purity: Dictionary) -> bool:
+	if not (req is Dictionary) or (req as Dictionary).is_empty():
+		return true
+	var rd: Dictionary = req as Dictionary
+	var has_el: Dictionary = {}
+	for k in purity:
+		if float(purity[k]) > 0.0:
+			has_el[str(k)] = true
+	var need: Variant = rd.get("root_has", [])
+	for el in ([need] if need is String else Array(need)):
+		if not has_el.has(str(el)):
+			return false
+	var lack: Variant = rd.get("root_lacks", [])
+	for el in ([lack] if lack is String else Array(lack)):
+		if has_el.has(str(el)):
+			return false
+	return true
+
+
+## Lightweight slotted-art extractor for NPC Combat Formation Diagram choosing (`npc-builds.md` Rule 9a,
+## `AC-NB-21` Part 1): reads unlocked abilities from usable slotted techniques (`main_tech`, `second_tech`,
+## `aux_tech`) + `CombatPower.controlled().used` named-item `arts` and rolled-weapon `common_art` lookups
+## directly from `combat_library.json` with **zero** [FighterProfile] or [BuildFileCompiler] construction.
+## Returns `Array` of `{"id": String, "tags": Array}` in slot order up to `slots_by_realm[r] + bonus_slots`.
+static func art_tags_of(
+	c: Character,
+	gd: GameData,
+	db: WorldDB,
+	sheet: StatSheet = null,
+	control_hint: Dictionary = {}
+) -> Array:
+	var out: Array = []
+	if c == null or gd == null or c.is_beast:
+		return out
+	var lib: Dictionary = gd.file("combat_library")
+	var lib_arts: Dictionary = lib.get("arts", {})
+	var lib_items: Dictionary = lib.get("items", {})
+	var lib_bases: Dictionary = lib.get("bases", {})
+	var slots_arr: Array = Array(lib.get("constants", {}).get("slots_by_realm", [3, 4, 5, 6, 7]))
+	var r: int = clampi(c.realm_index, 0, maxi(0, slots_arr.size() - 1))
+	var bonus_slots: int = int(roundf(sheet.total("bonus_slots"))) if sheet != null else 0
+	var slots: int = maxi(1, int(slots_arr[r]) + bonus_slots)
+
+	var to_engine: Dictionary = gd.file("combat_engine").get("CHARACTER_MODS", {}).get("scope_element", {})
+	var purity: Dictionary = {}
+	if c.linh_can != null:
+		for el in Array(c.linh_can.elements.keys()) + Array(c.linh_can.variants.keys()) + Array(c.linh_can.road.keys()):
+			var els: String = str(el)
+			if to_engine.has(els) and c.linh_can.purity(els) > 0.0:
+				purity[str(to_engine[els])] = c.linh_can.purity(els)
+
+	var seen: Dictionary = {}
+	for key in [c.main_tech, c.second_tech] + Array(c.aux_tech):
+		var ks: String = str(key)
+		if ks == "":
+			continue
+		var e: Dictionary = c.techniques.get(ks, {})
+		if e.is_empty() or not CongPhap.usable(c, e.def):
+			continue
+		var layer: int = int(e.get("layer", 1))
+		for ab in Array(e.def.get("abilities", [])):
+			if not (ab is Dictionary):
+				continue
+			var abd: Dictionary = ab as Dictionary
+			var aid: String = str(abd.get("ability_id", ""))
+			if aid == "" or layer < int(abd.get("unlock_layer", 1)) or not lib_arts.has(aid) or seen.has(aid):
+				continue
+			if out.size() >= slots:
+				break
+			var art_rec: Dictionary = lib_arts[aid] as Dictionary
+			if not _root_gate_ok(art_rec.get("requires", {}), purity):
+				continue
+			seen[aid] = true
+			out.append({
+				"id": str(art_rec.get("id", aid)),
+				"tags": Array(art_rec.get("tags", [])).duplicate(),
+			})
+		if out.size() >= slots:
+			break
+
+	if out.size() < slots and db != null and not c.equipped.is_empty():
+		var control: Dictionary = control_hint
+		if control.is_empty():
+			if sheet != null and sheet.has_valid_cached_control(c):
+				control = sheet._cached_control as Dictionary
+			else:
+				control = CombatPower.controlled(c, gd, db, sheet)
+		for raw_iid in Array(control.get("used", [])):
+			if out.size() >= slots:
+				break
+			var rec: Dictionary = db.get_record("items", str(raw_iid))
+			if rec.is_empty():
+				continue
+			var named: String = str(rec.get("named", ""))
+			if named != "":
+				if not lib_items.has(named):
+					continue
+				for raw_aid in Array((lib_items[named] as Dictionary).get("arts", [])):
+					if out.size() >= slots:
+						break
+					var aid: String = str(raw_aid)
+					if aid == "" or not lib_arts.has(aid) or seen.has(aid):
+						continue
+					var art_rec: Dictionary = lib_arts[aid] as Dictionary
+					if not _root_gate_ok(art_rec.get("requires", {}), purity):
+						continue
+					seen[aid] = true
+					out.append({
+						"id": str(art_rec.get("id", aid)),
+						"tags": Array(art_rec.get("tags", [])).duplicate(),
+					})
+				continue
+			var b: Dictionary = lib_bases.get(str(rec.get("base", "")), {})
+			var roles: Array = Array(b.get("roles", []))
+			var common_art: String = str(b.get("common_art", ""))
+			if roles.has("weapon") and common_art != "" and lib_arts.has(common_art) and not seen.has(common_art):
+				var art_rec: Dictionary = lib_arts[common_art] as Dictionary
+				if _root_gate_ok(art_rec.get("requires", {}), purity):
+					seen[common_art] = true
+					out.append({
+						"id": str(art_rec.get("id", common_art)),
+						"tags": Array(art_rec.get("tags", [])).duplicate(),
+					})
+	return out
+
+
+## Lightweight pre-diagram reserved linh lực share estimator matching [BuildFileCompiler] without constructing
+## a [FighterProfile] or [BuildFileCompiler] (npc-builds.md Rule 9a gate 3, `AC-NB-21`).
+static func estimate_reserved_share(
+	c: Character,
+	gd: GameData,
+	db: WorldDB,
+	sheet: StatSheet = null,
+	tree: DaoDoTree = null,
+	control_hint: Dictionary = {},
+	art_count: int = -1
+) -> float:
+	if c == null or gd == null or c.is_beast:
+		return 0.0
+	var lib: Dictionary = gd.file("combat_library")
+	var lib_items: Dictionary = lib.get("items", {})
+	var lib_bases: Dictionary = lib.get("bases", {})
+	var lib_tech_effects: Dictionary = lib.get("tech_effects", {})
+	var c_consts: Dictionary = lib.get("constants", {})
+	var file_def: Dictionary = c_consts.get("file_defaults", {})
+	var eff_lib: Dictionary = gd.file("combat_effects").get("effects", {})
+	var reserved_cap: float = float(file_def.get("reserved_cap", 0.9))
+
+	var control: Dictionary = control_hint
+	if control.is_empty() and db != null and not c.equipped.is_empty():
+		if sheet != null and sheet.has_valid_cached_control(c):
+			control = sheet._cached_control as Dictionary
+		else:
+			control = CombatPower.controlled(c, gd, db, sheet)
+
+	var direct_res: float = 0.0
+	var no_ward: bool = false
+	var eff_seen: Dictionary = {}
+	var add_eff := func(ename: String) -> void:
+		var short: String = ename.split(" (")[0]
+		if short == "" or eff_seen.has(short):
+			return
+		eff_seen[short] = true
+		var ed: Variant = eff_lib.get(short, null)
+		if not (ed is Dictionary):
+			return
+		var edd: Dictionary = ed as Dictionary
+		if edd.get("not_run"):
+			return
+		if edd.get("no_ward"):
+			no_ward = true
+		if edd.get("reserve", null) != null:
+			direct_res += float(edd.reserve)
+
+	for key in [c.main_tech, c.second_tech] + Array(c.aux_tech):
+		var ks: String = str(key)
+		if ks == "":
+			continue
+		var e: Dictionary = c.techniques.get(ks, {})
+		if e.is_empty() or not CongPhap.usable(c, e.def):
+			continue
+		var tid: String = str(e.def.get("tech_id", ks))
+		var layer: int = int(e.get("layer", 1))
+		var te_list: Variant = e.def.get("effects")
+		if not (te_list is Array) or (te_list as Array).is_empty():
+			te_list = lib_tech_effects.get(tid, [])
+		for ef in Array(te_list):
+			if ef is Dictionary and layer < int((ef as Dictionary).get("unlock_layer", 1)):
+				continue
+			var ename: String = str((ef as Dictionary).get("name", "")) if ef is Dictionary else str(ef)
+			if ename != "":
+				add_eff.call(ename)
+
+	var worn_named: Array = []
+	var wards_raw: Array = []
+	var has_reserved_ward: bool = false
+	if db != null:
+		for raw_iid in Array(control.get("used", [])):
+			var rec: Dictionary = db.get_record("items", str(raw_iid))
+			if rec.is_empty():
+				continue
+			var named: String = str(rec.get("named", ""))
+			if named != "":
+				if not lib_items.has(named):
+					continue
+				worn_named.append(named)
+				var it_lib: Dictionary = lib_items[named] as Dictionary
+				for ra in Array(it_lib.get("reserve_arts", [])):
+					if ra is Dictionary:
+						direct_res += float((ra as Dictionary).get("reserve", 0.0))
+				var is_armour: bool = str(it_lib.get("role", "")) == "body_gear"
+				for w in Array(it_lib.get("wards", [])):
+					if w is Dictionary and (w as Dictionary).get("fields") is Dictionary:
+						var f: Dictionary = (w as Dictionary).fields as Dictionary
+						if str(f.get("model", "")) == "reserved":
+							has_reserved_ward = true
+						wards_raw.append({"fields": f, "own_slot": is_armour})
+				for ef in Array(it_lib.get("effects", [])):
+					add_eff.call(str(ef))
+				continue
+			var b: Dictionary = lib_bases.get(str(rec.get("base", "")), {})
+			var roles: Array = Array(b.get("roles", []))
+			var cw: Variant = b.get("common_ward", null)
+			if cw is Dictionary and (cw as Dictionary).get("fields") is Dictionary \
+					and not roles.is_empty() and str(roles[0]) in ["body_gear", "ward_gear"]:
+				var cf: Dictionary = (cw as Dictionary).fields as Dictionary
+				if str(cf.get("model", "")) == "reserved":
+					has_reserved_ward = true
+				wards_raw.append({"fields": cf, "own_slot": str(roles[0]) == "body_gear"})
+
+	if worn_named.size() >= 2:
+		var sets_data: Dictionary = gd.file("items_sets")
+		var need_min: int = int(sets_data.get("constants", {}).get("set_bonus_min_pieces", 2))
+		for s in Array(sets_data.get("sets", [])):
+			if not (s is Dictionary):
+				continue
+			var sd: Dictionary = s as Dictionary
+			var pset: Dictionary = {}
+			for pc in Array(sd.get("pieces", [])):
+				pset[str(pc)] = true
+			var cnt: int = 0
+			var seen_p: Dictionary = {}
+			for wn in worn_named:
+				var wns: String = str(wn)
+				if pset.has(wns) and not seen_p.has(wns):
+					seen_p[wns] = true
+					cnt += 1
+			if cnt < need_min:
+				continue
+			for bn in Array(sd.get("bonuses", [])):
+				if bn is Dictionary and (bn as Dictionary).get("effect", null) != null:
+					var eff_need: int = int((bn as Dictionary).get("pieces", pset.size()))
+					if cnt >= eff_need:
+						add_eff.call(str((bn as Dictionary).effect))
+
+	if not c.tree_nodes.is_empty():
+		var eff_tree: DaoDoTree = tree if tree != null else DaoDoTree.load_map(gd)
+		if eff_tree != null:
+			for tef in eff_tree.held_effects(c):
+				add_eff.call(str(tef))
+
+	var xres: float = 0.0
+	if has_reserved_ward and not no_ward:
+		var slots_arr: Array = Array(c_consts.get("slots_by_realm", [3, 4, 5, 6, 7]))
+		var ward_slots_arr: Array = Array(c_consts.get("ward_slots_by_realm", [1, 1, 2, 2, 3]))
+		var r: int = clampi(c.realm_index, 0, maxi(0, mini(slots_arr.size(), ward_slots_arr.size()) - 1))
+		var sh: StatSheet = sheet if sheet != null else StatSheet.build(c, gd, db, tree)
+		var bonus_slots: int = int(roundf(sh.total("bonus_slots")))
+		var max_art_slots: int = maxi(1, int(slots_arr[r]) + bonus_slots)
+		var used_arts: int = art_count if art_count >= 0 else art_tags_of(c, gd, db, sh, control).size()
+		var ds_pct: float = sh.total("than_thuc_pct")
+		var ds_mult: float = 1.0 + ds_pct / 100.0
+		var ds_step: float = maxf(0.01, float(c_consts.get("ward_slot_sense_step", 0.5)))
+		var free_ward: int = int(ward_slots_arr[r]) + mini(2, int(floorf(ds_mult / ds_step))) - 1
+		var free_art: int = maxi(0, max_art_slots - used_arts)
+		var a_w: float = 0.0
+		var unit: float = maxf(1.0, float(gd.realm(r).power_base) * Ladder.stage_mult(gd, c.stage))
+		for n in CombatPower.artifact_numbers(c, gd, db, sh, control):
+			var art_rec: Dictionary = db.get_record("items", str(n.id)) if db != null else {}
+			var roles: Array = EquipSlots.roles(gd, art_rec) if not art_rec.is_empty() else gd.artifact_base(str(n.base)).get("roles", [])
+			if not roles.has("body_gear"):
+				a_w += float(n.defense) / unit
+		var ws: float = 100.0 * float(gd.combat().fighter_gear.ward_gear_scale) * a_w
+		var we: float = ws + sh.total("ward_efficiency_pct")
+		var eff_div: float = maxf(0.1, 1.0 + we / 100.0)
+		for w_entry in wards_raw:
+			var wd: Dictionary = w_entry as Dictionary
+			var wf: Dictionary = wd.fields as Dictionary
+			if bool(wd.own_slot):
+				pass
+			elif free_ward > 0:
+				free_ward -= 1
+			elif free_art > 0:
+				free_art -= 1
+			else:
+				continue
+			if str(wf.get("model", "")) == "reserved":
+				xres += float(wf.get("reserve", 0.0)) / eff_div
+
+	return minf(reserved_cap, maxf(0.0, direct_res + xres))
+
+
+## Returns the filtered candidate diagram records from `crafting_diagrams.json` eligible for NPC [param c],
+## enforcing all five Phase B4 eligibility gates (`npc-builds.md` Rule 9a, `AC-NB-21` Part 1):
+## (1) `realm_min <= r` and `skill_min <= tran_phap`; (2) `open_count(d, 1) <= slots_by_realm[r] + bonus_slots`;
+## (3) `Diagrams.can_set(d, slot_count, p_reserved, eff, reserve_cap, l_eff).ok`; (4) excludes ALL
+## `sects_teaching.json:special` and `manual_only` (`phong_hoa_luan`, `van_tuong`) diagrams; and
+## (5) `sects_teaching.json:sects` rank gate (or starter `truong_xa`) for sect members vs `grade <= 1` for loose.
+static func allowed_npc_diagrams(
+	c: Character,
+	gd: GameData,
+	db: WorldDB,
+	sheet: StatSheet = null,
+	tree: DaoDoTree = null,
+	control_hint: Dictionary = {},
+	art_count: int = -1
+) -> Array:
+	var out: Array = []
+	if c == null or gd == null or c.is_beast or c.is_player:
+		return out
+	if gd.registry == null or not gd.registry.has_file(Diagrams.FILE):
+		return out
+	var dcfg: Dictionary = Diagrams.cfg(gd)
+	var all_diags: Array = Array(dcfg.get("diagrams", []))
+	if all_diags.is_empty():
+		return out
+	var teach: Dictionary = Diagrams.teaching(gd) if gd.registry.has_file(Diagrams.TEACH_FILE) else {}
+	var special_set: Dictionary = {}
+	for sid in Array(teach.get("special", [])):
+		special_set[str(sid)] = true
+	var manual_only_set: Dictionary = {}
+	for mid in Array(teach.get("manual_only", [])):
+		manual_only_set[str(mid)] = true
+	var starter_id: String = str(dcfg.get("starter", "truong_xa"))
+
+	var sect_allowed: Dictionary = {}
+	var is_sect: bool = c.sect_id != ""
+	if is_sect:
+		var sect_key: String = c.sect_id
+		if db != null and db.has_record("sects", c.sect_id):
+			var srec: Dictionary = db.get_record("sects", c.sect_id)
+			var sk: String = str(srec.get("key", ""))
+			if sk != "":
+				sect_key = sk
+		for entry in Diagrams.taught_at(gd, sect_key):
+			if entry is Dictionary:
+				var ed: Dictionary = entry as Dictionary
+				if Diagrams.rank_reaches(c.sect_rank, str(ed.get("rank", ""))):
+					sect_allowed[str(ed.get("id", ""))] = true
+
+	var sh: StatSheet = sheet if sheet != null else StatSheet.build(c, gd, db, tree)
+	var lib_consts: Dictionary = gd.file("combat_library").get("constants", {})
+	var slots_arr: Array = Array(lib_consts.get("slots_by_realm", [3, 4, 5, 6, 7]))
+	var r: int = clampi(c.realm_index, 0, maxi(0, slots_arr.size() - 1))
+	var slot_count: int = maxi(1, int(slots_arr[r]) + int(roundf(sh.total("bonus_slots"))))
+	var tran_phap: int = c.skill_level("tran_phap")
+	var eff: float = sh.total("reserve_eff_pct")
+	var reserve_cap: float = float(gd.file("combat_engine").get("K", {}).get("reserve_cap", 0.9))
+	var p_reserved: float = estimate_reserved_share(c, gd, db, sh, tree, control_hint, art_count)
+
+	for raw_d in all_diags:
+		if not (raw_d is Dictionary):
+			continue
+		var d: Dictionary = raw_d as Dictionary
+		var did: String = str(d.get("id", ""))
+		if did == "":
+			continue
+		# Gate 4: strictly exclude ALL special and manual_only diagrams at worldgen.
+		if special_set.has(did) or manual_only_set.has(did):
+			continue
+		# Gate 5: source gate (sect rank or starter vs loose grade <= 1).
+		if is_sect:
+			if did != starter_id and not sect_allowed.has(did):
+				continue
+		else:
+			if int(d.get("grade", 0)) > 1:
+				continue
+		# Gate 1: realm_min & tran_phap skill_min.
+		if int(d.get("realm_min", 0)) > c.realm_index:
+			continue
+		if int(d.get("skill_min", 0)) > tran_phap:
+			continue
+		# Gate 2: open_count(d, 1) <= slots_by_realm[r] + bonus_slots.
+		if Diagrams.open_count(d, 1) > slot_count:
+			continue
+		# Gate 3: Diagrams.can_set(d, slot_count, p_reserved, eff, reserve_cap, l_eff).ok.
+		var l_eff: int = Diagrams.level_eff(gd, 1, tran_phap, c.has_capability(15), int(d.get("max_level", 99)))
+		if not bool(Diagrams.can_set(d, slot_count, p_reserved, eff, reserve_cap, l_eff).ok):
+			continue
+		out.append(d)
+	return out
+
+
+## Pre-selects the best legal Combat Formation Diagram for NPC [param c] via [method Diagrams.choose] using
+## lightweight [method art_tags_of] (`npc-builds.md` Rule 9a, Formula F6, `AC-NB-21`).
+## Returns `{"id": d.id, "level": 1, "placement": pick.placement, "lay": true}` or `{}` when `npc_use == false`,
+## no diagram passes all 5 eligibility gates, or best fit `<= fit_min`.
+static func select_npc_diagram(
+	c: Character,
+	gd: GameData,
+	db: WorldDB,
+	sheet: StatSheet = null,
+	tree: DaoDoTree = null
+) -> Dictionary:
+	if c == null or gd == null or c.is_beast or c.is_player:
+		return {}
+	if gd.registry == null or not gd.registry.has_file(Diagrams.FILE):
+		return {}
+	if not bool(Diagrams.cfg(gd).get("npc_use", false)):
+		return {}
+	var sh: StatSheet = sheet if sheet != null else StatSheet.build(c, gd, db, tree)
+	var control: Dictionary = sh._cached_control as Dictionary \
+		if sh.has_valid_cached_control(c) \
+		else (CombatPower.controlled(c, gd, db, sh) if (db != null and not c.equipped.is_empty()) else {})
+	var arts: Array = art_tags_of(c, gd, db, sh, control)
+	if arts.is_empty():
+		return {}
+	var allowed: Array = allowed_npc_diagrams(c, gd, db, sh, tree, control, arts.size())
+	if allowed.is_empty():
+		return {}
+	var pick: Dictionary = Diagrams.choose(gd, allowed, arts)
+	if pick.is_empty() or (pick.get("diagram", {}) as Dictionary).is_empty():
+		return {}
+	return {
+		"id": str((pick.diagram as Dictionary).id),
+		"level": 1,
+		"placement": Array(pick.placement).duplicate(),
+		"lay": true,
+	}
+
+
+## Refreshes [member Character.diagram] placement (or re-chooses a legal diagram when [param rechoose] is true
+## or the prior diagram became un-settable) using lightweight [method art_tags_of] so `0` dead `art.id`s remain
+## after `on_stage_up`, `on_breakthrough`, or `try_equip_acquired` (`npc-builds.md` Rules 6a-b, 9a, 10, `AC-NB-21`).
+## Returns true iff `c.diagram` changed.
+static func refresh_npc_diagram(
+	c: Character,
+	gd: GameData,
+	db: WorldDB,
+	sheet: StatSheet = null,
+	tree: DaoDoTree = null,
+	rechoose: bool = false
+) -> bool:
+	if c == null or gd == null or c.is_beast or c.is_player:
+		return false
+	if gd.registry == null or not gd.registry.has_file(Diagrams.FILE):
+		return false
+	var npc_use: bool = bool(Diagrams.cfg(gd).get("npc_use", false))
+	if not npc_use and c.diagram.is_empty():
+		return false
+	var sh: StatSheet = sheet if sheet != null else StatSheet.build(c, gd, db, tree)
+	var control: Dictionary = sh._cached_control as Dictionary \
+		if sh.has_valid_cached_control(c) \
+		else (CombatPower.controlled(c, gd, db, sh) if (db != null and not c.equipped.is_empty()) else {})
+	var arts: Array = art_tags_of(c, gd, db, sh, control)
+	var live_ids: Array = _art_id_list(arts)
+	if npc_use:
+		if rechoose or c.diagram.is_empty():
+			var picked: Dictionary = select_npc_diagram(c, gd, db, sh, tree)
+			if picked != c.diagram:
+				c.diagram = picked
+				return true
+			return false
+		var cur_id: String = str(c.diagram.get("id", ""))
+		var rec_d: Dictionary = Diagrams.record_of(gd, cur_id)
+		var lib_consts: Dictionary = gd.file("combat_library").get("constants", {})
+		var slots_arr: Array = Array(lib_consts.get("slots_by_realm", [3, 4, 5, 6, 7]))
+		var r: int = clampi(c.realm_index, 0, maxi(0, slots_arr.size() - 1))
+		var slot_count: int = maxi(1, int(slots_arr[r]) + int(roundf(sh.total("bonus_slots"))))
+		var tran_phap: int = c.skill_level("tran_phap")
+		var lv: int = maxi(1, int(c.diagram.get("level", 1)))
+		var l_eff: int = Diagrams.level_eff(gd, lv, tran_phap, c.has_capability(15), int(rec_d.get("max_level", 99))) if not rec_d.is_empty() else 1
+		var p_res: float = estimate_reserved_share(c, gd, db, sh, tree, control, arts.size())
+		var eff: float = sh.total("reserve_eff_pct")
+		var reserve_cap: float = float(gd.file("combat_engine").get("K", {}).get("reserve_cap", 0.9))
+		if rec_d.is_empty() or not bool(Diagrams.can_set(rec_d, slot_count, p_res, eff, reserve_cap, l_eff).ok):
+			var replacement: Dictionary = select_npc_diagram(c, gd, db, sh, tree)
+			if replacement != c.diagram:
+				c.diagram = replacement
+				return true
+			return false
+		var pl: Dictionary = Diagrams.place(rec_d, arts, l_eff)
+		if float(pl.fit) <= float(Diagrams.cfg(gd).get("fit_min", 0.0)):
+			var replacement2: Dictionary = select_npc_diagram(c, gd, db, sh, tree)
+			if replacement2 != c.diagram:
+				c.diagram = replacement2
+				return true
+			return false
+		var new_pl: Array = Array(pl.placement).duplicate()
+		if new_pl != Array(c.diagram.get("placement", [])):
+			c.diagram["placement"] = new_pl
+			return true
+		return false
+	# npc_use == false with an existing (e.g., hand-authored) diagram: prune/re-place dead art.ids cleanly.
+	if not _diagram_has_dead_arts(c.diagram, live_ids):
+		return false
+	var rec_auth: Dictionary = Dictionary(c.diagram.get("record", {}))
+	if rec_auth.is_empty():
+		rec_auth = Diagrams.record_of(gd, str(c.diagram.get("id", "")))
+	if rec_auth.is_empty():
+		var cleaned: Array = []
+		var live_set: Dictionary = {}
+		for lid in live_ids:
+			live_set[str(lid)] = true
+		for raw_p in Array(c.diagram.get("placement", [])):
+			var ps: String = str(raw_p)
+			cleaned.append(ps if live_set.has(ps) else "")
+		c.diagram["placement"] = cleaned
+		return true
+	var lv_a: int = maxi(1, int(c.diagram.get("level", 1)))
+	var l_eff_a: int = Diagrams.level_eff(gd, lv_a, c.skill_level("tran_phap"), c.has_capability(15), int(rec_auth.get("max_level", 99)))
+	var pl_a: Dictionary = Diagrams.place(rec_auth, arts, l_eff_a)
+	c.diagram["placement"] = Array(pl_a.placement).duplicate()
+	return true
+
+
+## True iff living non-player, non-beast [param c] qualifies for a Phase B4 real-fight talisman pouch
+## (`c.skill_level("phu_luc") >= 1` OR `NpcTraits.held(c).has("talisman_maker")`; `npc-builds.md` Rule 9b, `AC-NB-22`).
+static func is_talisman_pouch_eligible(c: Character) -> bool:
+	if c == null or c.is_player or c.is_beast or not c.alive:
+		return false
+	if c.skill_level("phu_luc") >= 1:
+		return true
+	return NpcTraits.held({"npc_traits": c.npc_traits}).has("talisman_maker")
+
+
+## Deterministically generates (or cleanly replaces when [param clear_prior] is true) real-fight talisman pouch
+## items for eligible `phu_luc >= 1` / `talisman_maker` NPC [param c] on keyed stream `"%s:npc_talisman:%s:%d"`
+## (`0` `session.rng` draws; `npc-builds.md` Rule 9b, Formula F6, `AC-NB-22`).
+## Strictly excludes `pha_canh`, `requires_pattern`, and `is_phu_bao == true`, stores real `WorldDB` items owned by
+## `c.id`, and deletes superseded prior pouch item rows from [param db] on breakthrough refill (`0` tradable surplus leak).
+static func populate_talisman_pouch(
+	c: Character,
+	gd: GameData,
+	db: WorldDB,
+	items: ItemFactory,
+	game_seed: String,
+	clear_prior: bool = false
+) -> Array:
+	if c == null or gd == null or db == null or items == null or c.is_player or c.is_beast or not c.alive:
+		return []
+	if gd.registry == null or not gd.registry.has_file(Talismans.CONFIG_FILE):
+		return []
+	if clear_prior and not c.talisman_pouch.is_empty():
+		for entry in c.talisman_pouch:
+			if entry is String:
+				var old_id: String = str(entry)
+				if old_id == "":
+					continue
+				var old_it: Dictionary = db.get_record("items", old_id)
+				if not old_it.is_empty() and str(old_it.get("owner_id", "")) == c.id and not bool(old_it.get("is_phu_bao", false)):
+					db.remove("items", old_id)
+		c.talisman_pouch = []
+	if not is_talisman_pouch_eligible(c):
+		return c.talisman_pouch
+
+	var r: int = clampi(c.realm_index, 0, maxi(0, gd.realms().size() - 1))
+	var n_templates: int = 1 if r <= 1 else 2
+	var nb_cfg: Dictionary = gd.world_gen().get("npc_builds", {})
+	var lower_chance: float = clampf(float(nb_cfg.get("talisman_lower_tier_chance", 0.35)), 0.0, 1.0)
+	var phu_luc_lv: int = c.skill_level("phu_luc")
+	var pouch_qty: int = clampi(1 + int(floor(float(phu_luc_lv) / 3.0)), 1, 3)
+
+	var has_shield_ward: bool = FighterCompiler.has_slotted_shield_ward(c, gd, db)
+	var pool: Array = []
+	for raw_t in Array(gd.file(Talismans.CONFIG_FILE).get("talismans", [])):
+		if not (raw_t is Dictionary):
+			continue
+		var t: Dictionary = raw_t as Dictionary
+		var tid: String = str(t.get("id", ""))
+		if tid == "" or tid == "pha_canh":
+			continue
+		var cat: String = str(t.get("category", ""))
+		if cat == "breakthrough":
+			continue
+		if bool(t.get("requires_pattern", false)) or bool(t.get("is_phu_bao", false)):
+			continue
+		var is_combat_or_prep: bool = (cat == "slotted_combat" or cat == "fight_prep" or bool(t.get("dual_use_combat", false)))
+		if not is_combat_or_prep:
+			continue
+		if str(t.get("tier_mode", "scaled")) == "fixed" and t.get("fixed_tier", null) != null:
+			if int(t.fixed_tier) > r:
+				continue
+		var el: String = str(t.get("element", ""))
+		if el != "" and Talismans.element_match_purity(gd, c, el) <= 0.0:
+			continue
+		if cat == "fight_prep":
+			var fp: Dictionary = t.get("fight_payload", {}) if t.get("fight_payload") is Dictionary else {}
+			if str(fp.get("scope_gate", "")) == "has_slotted_shield_ward" and not has_shield_ward:
+				continue
+		pool.append(t)
+
+	if pool.is_empty():
+		c.talisman_pouch = []
+		return []
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = RngUtils.stable_hash("%s:npc_talisman:%s:%d" % [game_seed, c.id, r])
+	var new_ids: Array = []
+	var used_prep_slots: Dictionary = {}
+	for _slot in n_templates:
+		if pool.is_empty():
+			break
+		var idx: int = rng.randi_range(0, pool.size() - 1)
+		var picked: Dictionary = pool[idx] as Dictionary
+		pool.remove_at(idx)
+		var tid: String = str(picked.get("id", ""))
+		var p_use: String = str(picked.get("use", ""))
+		if p_use == "prep_offense" or p_use == "prep_defense":
+			used_prep_slots[p_use] = true
+			pool = pool.filter(func(x): return str((x as Dictionary).get("use", "")) != p_use)
+		var u: float = rng.randf()
+		var pouch_tier: int = clampi(r - (1 if (u < lower_chance and r > 0) else 0), 0, r)
+		var it: Dictionary = items.talisman(tid, pouch_qty, pouch_tier)
+		if it.is_empty() or bool(it.get("is_phu_bao", false)):
+			continue
+		it["owner_id"] = c.id
+		var iid: String = db.add("items", it)
+		if iid != "":
+			new_ids.append(iid)
+	c.talisman_pouch = new_ids
+	return new_ids
+
+
+## Ensures an eligible living NPC [param pid] has its real-fight talisman pouch populated (e.g., after a
+## master-lean trait re-roll in `WorldBuilder._join` or `finalize_newcomer` grants `talisman_maker` / `phu_luc`).
+func ensure_npc_talisman_pouch(pid: String, game_seed: String = "") -> Array:
+	if _db == null or _gd == null or _items == null or pid == "":
+		return []
+	var rec: Dictionary = _db.get_record("people", pid)
+	if rec.is_empty() or not bool(rec.get("alive", false)) \
+			or bool(rec.get("is_player", false)) or bool(rec.get("is_beast", false)):
+		return []
+	if not Array(rec.get("talisman_pouch", [])).is_empty():
+		return Array(rec.get("talisman_pouch", []))
+	var c := Character.from_dict(rec)
+	if not is_talisman_pouch_eligible(c):
+		return []
+	var ids: Array = populate_talisman_pouch(c, _gd, _db, _items, _resolve_grow_seed(game_seed), false)
+	if not ids.is_empty():
+		_db.sync_purse(pid)
+		rec["talisman_pouch"] = Character.normalize_talisman_pouch(ids)
+		_db.put("people", rec)
+	return ids
+
+
+## Spawns bounded procedural Spirit Beasts (`<= npc_generated_beasts_max = 80`) and starter Spirit Insect Colonies
+## (`<= npc_generated_colonies_max = 40`) on eligible procedural non-cast, non-beast cultivators (`ngu_thu >= 1`
+## or `beast_tamer`) behind `world_generation.json:npc_builds.npc_companions_enabled` (`npc-builds.md` Rule 9c,
+## Formula F8, `AC-NB-23`). Iterates [param candidate_pids] in deterministic creation order on isolated keyed
+## streams `"%s:npc_comp:%s"` (`0` `session.rng` draws). Returns `{enabled, beasts_spawned, colonies_spawned,
+## beast_ids, colony_owners}`.
+func spawn_procedural_companions(game_seed: String, candidate_pids: Array = [], update_power: bool = true) -> Dictionary:
+	var out := {
+		"enabled": false,
+		"beasts_spawned": 0,
+		"colonies_spawned": 0,
+		"beast_ids": [],
+		"colony_owners": [],
+	}
+	if _db == null or _gd == null:
+		return out
+	var cfg: Dictionary = _gd.world_gen().get("npc_builds", {})
+	if not bool(cfg.get("npc_companions_enabled", false)):
+		return out
+	out["enabled"] = true
+	var beast_chance: float = clampf(float(cfg.get("npc_beast_tamer_spawn_chance", 0.25)), 0.0, 1.0)
+	var insect_chance: float = clampf(float(cfg.get("npc_insect_tamer_spawn_chance", 0.10)), 0.0, 1.0)
+	var beasts_max: int = maxi(0, int(cfg.get("npc_generated_beasts_max", 80)))
+	var colonies_max: int = maxi(0, int(cfg.get("npc_generated_colonies_max", 40)))
+	if beasts_max <= 0 and colonies_max <= 0:
+		return out
+
+	var pids: Array = []
+	if not candidate_pids.is_empty():
+		pids = candidate_pids
+	else:
+		for p in _db.all("people"):
+			if p is Dictionary and not bool((p as Dictionary).get("is_beast", false)):
+				pids.append(str((p as Dictionary).get("id", "")))
+		pids.sort()
+
+	var eff_seed: String = _resolve_grow_seed(game_seed)
+	var beasts_spawned: int = 0
+	var colonies_spawned: int = 0
+	var max_realm: int = maxi(0, _gd.realms().size() - 1)
+
+	for raw_pid in pids:
+		if beasts_spawned >= beasts_max and colonies_spawned >= colonies_max:
+			break
+		var pid: String = str(raw_pid)
+		if pid == "":
+			continue
+		var rec: Dictionary = _db.get_record("people", pid)
+		if rec.is_empty() or not bool(rec.get("alive", false)) \
+				or bool(rec.get("is_player", false)) or bool(rec.get("is_beast", false)):
+			continue
+		if rec.has("cast_key") or str(rec.get("created_by", "")) == "cast":
+			continue
+		var sks: Variant = rec.get("skills", {})
+		var nt_lv: int = 0
+		if sks is Dictionary and (sks as Dictionary).has("ngu_thu"):
+			var nt_v: Variant = (sks as Dictionary)["ngu_thu"]
+			nt_lv = int((nt_v as Dictionary).get("level", 0)) if nt_v is Dictionary else int(nt_v)
+		var eligible: bool = nt_lv >= 1 or NpcTraits.held(rec).has("beast_tamer")
+		if not eligible:
+			continue
+
+		var comp_rng := RandomNumberGenerator.new()
+		comp_rng.seed = RngUtils.stable_hash("%s:npc_comp:%s" % [eff_seed, pid])
+		var u_b: float = comp_rng.randf()
+		var u_r: float = comp_rng.randf()
+		var u_i: float = comp_rng.randf()
+		var owner_r: int = clampi(int(rec.get("realm_index", 0)), 0, max_realm)
+		var owner_changed: bool = false
+
+		if beasts_spawned < beasts_max and u_b < beast_chance:
+			var b_realm: int = clampi(owner_r - (1 if (u_r < 0.4 and owner_r > 0) else 0), 0, owner_r)
+			var bid: String = BeastKeeper.create_procedural_beast(_gd, _db, rec, b_realm, comp_rng)
+			if bid != "":
+				beasts_spawned += 1
+				(out["beast_ids"] as Array).append(bid)
+				owner_changed = true
+				rec = _db.get_record("people", pid)
+
+		if colonies_spawned < colonies_max and u_i < insect_chance:
+			var col_tier: int = clampi(mini(1, owner_r), 0, 1)
+			var col: Dictionary = _Colonies.create_procedural_colony(_gd, _db, rec, col_tier, comp_rng)
+			if not col.is_empty():
+				colonies_spawned += 1
+				(out["colony_owners"] as Array).append(pid)
+				owner_changed = true
+
+		if owner_changed and update_power:
+			refresh_power(pid)
+
+	out["beasts_spawned"] = beasts_spawned
+	out["colonies_spawned"] = colonies_spawned
+	return out
