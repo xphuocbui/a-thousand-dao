@@ -20,6 +20,7 @@ const FOCUS_CULTIVATE := "cultivate"
 const FOCUS_TRAVEL := "travel"
 const FOCUS_EXPLORE := "explore"
 const FOCUS_MISSION := "mission"
+const FOCUS_DRAW_TALISMAN := "draw_talisman"
 
 var _session: Object
 ## The chosen focus (FOCUS_*).
@@ -28,6 +29,10 @@ var focus: String = FOCUS_CULTIVATE
 var destination_id: String = ""
 ## Travel's destination name, for labels.
 var destination_name: String = ""
+## UI-owned parameters for [constant FOCUS_DRAW_TALISMAN] (zero GameSession write until End turn; ADR-0007).
+var draw_talisman_params: Dictionary = {}
+## Display name for the armed draw_talisman template.
+var draw_talisman_label: String = ""
 ## Set by the screen while a Z7 window (summary, event card) is open: the gate refuses End turn then.
 var window_open: bool = false
 ## Set by the screen while a full-screen overlay (e.g. Đạo Đồ, Abode) is open (hud.md:544).
@@ -88,6 +93,8 @@ func choose_cultivate() -> void:
 	focus = FOCUS_CULTIVATE
 	destination_id = ""
 	destination_name = ""
+	draw_talisman_params = {}
+	draw_talisman_label = ""
 	fallback_note = ""
 	focus_can_do_reason = ""
 
@@ -109,8 +116,66 @@ func choose_travel(place_id: String, place_name: String) -> void:
 	focus = FOCUS_TRAVEL
 	destination_id = place_id
 	destination_name = place_name
+	draw_talisman_params = {}
+	draw_talisman_label = ""
 	fallback_note = ""
 	focus_can_do_reason = ""
+
+
+## Pure read-only check whether [param focus_kind] can legally run this season (zero session mutation).
+## Returns `{ok: bool, reason: String}`. Refuses `"draw_talisman"` whenever remaining season focus
+## yield is below 50% (`time-and-turn.md` Rule 9 Group 3) or `pending_blocker().kind != "none"`.
+func can_do(focus_kind: String) -> Dictionary:
+	if resolving:
+		return {"ok": false, "code": "resolving", "reason": tr_text("The season is resolving.")}
+	if multi_run_active:
+		return {"ok": false, "code": "multi_run_active", "reason": tr_text("A multi-season action is running.")}
+	if _session_is_life_over():
+		return {"ok": false, "code": "life_over", "reason": tr_text("This life has ended.")}
+	var blk: Dictionary = _session_pending_blocker()
+	var bkind: String = str(blk.get("kind", "none"))
+	if bkind != "" and bkind != "none":
+		var breason: String = str(blk.get("reason", ""))
+		if breason == "":
+			breason = tr_text("Locked while a blocking decision is waiting.")
+		return {"ok": false, "code": "look_only_lock", "reason": breason}
+	if focus_kind == FOCUS_DRAW_TALISMAN:
+		var eff_pct: int = _effective_focus_yield_pct()
+		if eff_pct < 50:
+			return {
+				"ok": false,
+				"code": "focus_low",
+				"reason": tr_text("Requires at least 50%% of the season remaining (currently %d%%)") % eff_pct,
+			}
+	return {"ok": true, "code": "", "reason": ""}
+
+
+## UI-owned season-focus selection for Draw Talismans (ADR-0006, ADR-0007).
+## Leaves `GameSession.to_dict()` and `session.rng` byte-identical until Map `End turn` dispatches
+## `draw_talisman(params)` off-thread via `BackgroundCall`. Returns true when armed, false if refused.
+func choose_draw_talisman(params: Dictionary) -> bool:
+	var chk: Dictionary = can_do(FOCUS_DRAW_TALISMAN)
+	if not bool(chk.ok):
+		return false
+	var tpl: String = str(params.get("template_id", params.get("talisman_id", ""))).strip_edges()
+	if tpl == "":
+		return false
+	focus = FOCUS_DRAW_TALISMAN
+	destination_id = ""
+	destination_name = ""
+	draw_talisman_params = params.duplicate(true)
+	draw_talisman_label = str(params.get("label", params.get("template_name", tpl)))
+	fallback_note = ""
+	focus_can_do_reason = ""
+	return true
+
+
+func _effective_focus_yield_pct() -> int:
+	var pct: int = focus_yield_pct
+	if not resolving and _session != null and _session is GameSession:
+		var fy: Dictionary = GameQuery.season_focus_yield(_session as GameSession)
+		pct = mini(pct, int(fy.get("pct", 100)))
+	return clampi(pct, 0, 100)
 
 
 ## The End turn button's label for the current state (ADR-0006 Decision 6: checks [member resolving]
@@ -155,6 +220,9 @@ func _base_focus_label() -> String:
 			return tr_text("Explore")
 		FOCUS_MISSION:
 			return tr_text("Mission")
+		FOCUS_DRAW_TALISMAN:
+			var nm: String = draw_talisman_label if draw_talisman_label != "" else str(draw_talisman_params.get("template_id", "Talisman"))
+			return tr_text("Draw") + " " + nm
 	return tr_text("Cultivate")
 
 
@@ -201,6 +269,12 @@ func gate() -> Dictionary:
 		return {"ok": false, "blocker": "checking_preview", "reason": tr_text("Checking focus…")}
 	if focus == FOCUS_TRAVEL and destination_id == "":
 		return {"ok": false, "blocker": "can_do", "reason": tr_text("Pick a destination on the map.")}
+	if focus == FOCUS_DRAW_TALISMAN:
+		var dt_chk: Dictionary = can_do(FOCUS_DRAW_TALISMAN)
+		if not bool(dt_chk.ok):
+			return {"ok": false, "blocker": "can_do", "reason": str(dt_chk.reason)}
+		if str(draw_talisman_params.get("template_id", draw_talisman_params.get("talisman_id", ""))) == "":
+			return {"ok": false, "blocker": "can_do", "reason": tr_text("Pick a talisman design first.")}
 	if focus_can_do_reason != "":
 		return {"ok": false, "blocker": "can_do", "reason": focus_can_do_reason}
 	return {"ok": true, "blocker": "none", "reason": ""}
@@ -241,6 +315,8 @@ func end_turn() -> Dictionary:
 			return _session.run(_session.explore)
 		FOCUS_MISSION:
 			return _session.run(_session.mission)
+		FOCUS_DRAW_TALISMAN:
+			return _session.run(_session.draw_talisman.bind(draw_talisman_params.duplicate(true)))
 	return _session.run(_session.cultivate.bind(1))
 
 

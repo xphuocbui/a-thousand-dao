@@ -449,6 +449,18 @@ func _work_row(w: Dictionary) -> void:
 		})
 		open_beasts.pressed.connect(func(): open_requested.emit("beasts", "", ""))
 		row2.add_child(open_beasts)
+	elif str(w.get("id", "")) == "talisman_altar":
+		var open_ts := Button.new()
+		open_ts.name = "OpenTalismanWorkshop_talisman_altar"
+		open_ts.text = tr("Open Talisman Workshop ›")
+		open_ts.theme_type_variation = &"TextButton"
+		open_ts.accessibility_name = tr("Open Talisman Workshop from Spirit-Brush Altar")
+		TooltipLayer.set_tip(open_ts, {
+			"title": tr("Talisman Workshop"),
+			"summary": tr("Open the Talisman Workshop (Tab 1) using this Spirit-Brush Altar; returning comes back to Abode."),
+		})
+		open_ts.pressed.connect(func(): open_requested.emit("talismans", "tab:0|return:abode", ""))
+		row2.add_child(open_ts)
 
 
 ## Formats a work cost dictionary with clean singular/plural counts.

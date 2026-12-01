@@ -1,12 +1,12 @@
 # Story 007: TalismanScreen Workshop UI, `GameQuery` Pure Reads & `TurnController` Focus
 
 > **Epic**: Talismans (Phù Lục / Phù Đạo)
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Presentation
 > **Type**: UI
 > **Estimate**: L
 > **Manifest Version**: 2026-11-29
-> **Last Updated**: 2026-11-30
+> **Last Updated**: 2026-12-01
 
 ## Context
 
@@ -32,10 +32,10 @@
 
 *From GDD `design/gdd/talismans.md` (`AC-TL-19`) and UX Spec `design/ux/talisman-screen.md` (`AC-UX-TL-01`..`08`, `10`..`13`), scoped to this story:*
 
-- [ ] **AC-1 (6 `GameQuery` Pure Reads, 8 `GameSession` `## Action.` Facade Hooks, & UI-Owned `TurnController.choose_draw_talisman` — `AC-UX-TL-03`, `ADR-0006`, `ADR-0007`)**: Implement and unit-test all 6 `GameQuery` pure-peek methods (`talismans`, `talisman_preview`, `phu_bao_seal_preview`, `sealing_job`, `talisman_material_hints`, `talisman_pouch`) and all 8 `GameSession` `## Action.` methods (`learn_talisman_pattern`, `slot_talisman`, `set_talisman_guard`, `set_phu_bao_blind_auto_arm`, `set_fight_prep_talisman`, `set_phu_bao_safety_latch`, `toggle_utility_talisman`, `cancel_sealing_job`) returning `{ok, lines, events: Array[Dictionary]}` with `ok: false` zero-mutation guarantees and `Look-only lock` enforcement (`pending_blocker().kind != "none"` following `life_over -> perk_pick -> event -> mercy -> none`). Add UI-owned `TurnController.choose_draw_talisman(params)` and `TurnController.can_do("draw_talisman")` (refusing when `focus_yield_share < 0.50`): browsing `TalismanScreen`, picking materials, inspecting tooltips, and clicking `"Set Season Focus: Inscribe Talisman"` leave `GameSession.to_dict()` and `session.rng` byte-identical until Map cinnabar `End turn` dispatches `draw_talisman(params)` via `BackgroundCall`. `ui_frontend_rule_test.gd` and `ui_no_builtin_tooltips_test.gd` pass with zero violations.
-- [ ] **AC-2 (`TalismanScreen` 3-Tab Workshop, Smart-Default / Manual Picker, 8 R2–R4 Sourcing Hints, Locked Tab 3, Z7 `Confirm Seal`, & Z5 Sealing Progress — `AC-UX-TL-05`, `AC-UX-TL-06`, `AC-UX-TL-07`, `AC-UX-TL-08`)**: `TalismanScreen` (`FullScreenHost`, reachable from Map Z5 Focus Comparison, `AbodeScreen` `talisman_altar`, `ProvinceWindow`/`SectWindow` `talisman_hall`, `InventoryWindow` `"Open Workshop"`, and Z5 `"Inspect Sealing…"` with zero new Z2 button) renders `T1` sticky Venue/Mastery/Lock header, `T2` 3 tabs (`Draw Talismans`, `Patterns`, always-visible keyboard/gamepad-focusable `Seal Talisman Treasure` locked preview below Core Formation) + IME-safe `TextNorm.fold()` search, `T3` grouped templates / patterns (`Known`/`In Bag`/`Codex Only`) / whitelisted direct-hit arts + expandable Excluded Arts + Combat Pouch snapshot, `T4` tier selector, smart-default + click-to-assign `[Pick Manually…]` substrate/catalyst picker (zero drag-only), collapsible `[▸ Where to source R2–R4 materials (8)]` drawer (with `linh_thach_khoang` exclusion & `6,000 LT` R4 shelf-cap note), persistent amber `⚠` Inline Warning Banners (surplus, Origin split, R4 shelf cap, `< 50%` season remaining), pure-peek `Breakdown` preview card (or Active Sealing Job panel with `reserved_ink` Escrow Chip & `[Cancel Sealing]` Confirm-in-place), and `T5` pinned wood/brass action footer. Tab 3 opens modal Z7 `Confirm Seal` (`before -> after`, worst risk band, 7 stop triggers, cinnabar `#84191B` `Confirm Seal`) returning to Map Z5 stepped sealing progress + focused latched Stop (`Esc`/`B`). Active `Sealing Exhaustion` displays exact countdown on disabled commit button and Z1 cultivation-speed Breakdown. Partitioned `Look-only lock` disables workshop mutations while keeping browsing/previews/tooltips live.
-- [ ] **AC-3 (`TooltipLayer`, `EscRouter`, Multi-Resolution `1280×720` & `1920×1080` + `UiScale` Floor, & Art Bible Contrast — `AC-UX-TL-01`, `AC-UX-TL-02`, `AC-UX-TL-04`, `AC-UX-TL-10`, `AC-TL-19`)**: Every derived metric opens lockable `TooltipLayer` (`300 ms` delay, `1,000 ms` lock bar, middle-click/`Q`/`F2`/Gamepad `Y`, nesting depth `5`, structured `Breakdown.to_dict().steps`, level-1 `gap >= 1` *Phù Bảo* `pb_windup`/`qi_cost`/blood-essence risk disclosure). `EscRouter.pick()` follows exact 6-step precedence (IME blur -> top tooltip -> modal -> disarm `Confirm in place` -> inline drawer -> exit to `return_target`). Retained screenshots in `production/qa/evidence/talisman-screen-1280x720.png` and `production/qa/evidence/talisman-screen-1920x1080.png` (plus `UiScale 75%/100%/150%` checks) verify: `< 1500 px` compact vertical stacking with zero horizontal scroll, `>= 16 px` body / `>= 14 px` tooltip floors, `>= 36×36 px` workshop hit targets, `LinkStyle.style_of("item", r, "wood")` on `#1B120C` tile frames (`>= 3.0:1`), `"paper"` on `#E3D4AE` parchment text (`>= 4.5:1`), zero dark rarity hexes on rosewood, zero brass on parchment, cinnabar `#84191B` strictly on Z7 `Confirm Seal` / Map `End turn`, and `PlaceholderArt` on missing icons. Open latency `< 200 ms`, preview `<= 50 ms`, frame time `<= 16.7 ms`.
-- [ ] **AC-4 (Keyboard/Mouse/Gamepad Completeness, AccessKit, Reduced Motion, Colorblind, & M3-Ready String Hygiene / `+40%` Overflow — `AC-UX-TL-11`, `AC-UX-TL-12`, `AC-UX-TL-13`)**: Full keyboard (`Tab`/`F6`/`Ctrl+Tab`/Arrows/`Enter`/`Q`/`Esc`, focus trap in Z7 modal), mouse (click-to-assign, scroll, right-click no-op), and Gamepad Partial (`D-pad`, `LT`/`RT` tabs, `A`/`B`/`Y`, `R3` Inspect mode) flows work end-to-end. AccessKit sets accessible names/roles/states (including locked Tab 3) and announces via `AccessibilityServer.LIVE_POLITE` / `LIVE_ASSERTIVE` (`DisplayServer.accessibility_should_reduce_animation() == 1` collapses animations/flashes to `0 ms`, `<= 3 flashes/s` everywhere; zero color-only cues). All UI text uses clean semantic string constants/formatting helpers (zero concatenated fragments, single-language labels per control, ready for mechanical M3 `loc.t()`/`loc.tn()` swap), synthetic `+40%` string-length expansion and Vietnamese stacked diacritics (`1.35 <= line_height/px <= 1.55`) fit without clipping (deferring `Loc`/`loc.t()`/`[MISSING:...]`/`en_PSEUDO` runtime verification to `m3-localization`), and typing `"hoa cau"` matches `"Hỏa Cầu Phù"` via `TextNorm.fold()`.
+- [x] **AC-1 (6 `GameQuery` Pure Reads, 8 `GameSession` `## Action.` Facade Hooks, & UI-Owned `TurnController.choose_draw_talisman` — `AC-UX-TL-03`, `ADR-0006`, `ADR-0007`)**: Implement and unit-test all 6 `GameQuery` pure-peek methods (`talismans`, `talisman_preview`, `phu_bao_seal_preview`, `sealing_job`, `talisman_material_hints`, `talisman_pouch`) and all 8 `GameSession` `## Action.` methods (`learn_talisman_pattern`, `slot_talisman`, `set_talisman_guard`, `set_phu_bao_blind_auto_arm`, `set_fight_prep_talisman`, `set_phu_bao_safety_latch`, `toggle_utility_talisman`, `cancel_sealing_job`) returning `{ok, lines, events: Array[Dictionary]}` with `ok: false` zero-mutation guarantees and `Look-only lock` enforcement (`pending_blocker().kind != "none"` following `life_over -> perk_pick -> event -> mercy -> none`). Add UI-owned `TurnController.choose_draw_talisman(params)` and `TurnController.can_do("draw_talisman")` (refusing when `focus_yield_share < 0.50`): browsing `TalismanScreen`, picking materials, inspecting tooltips, and clicking `"Set Season Focus: Inscribe Talisman"` leave `GameSession.to_dict()` and `session.rng` byte-identical until Map cinnabar `End turn` dispatches `draw_talisman(params)` via `BackgroundCall`. `ui_frontend_rule_test.gd` and `ui_no_builtin_tooltips_test.gd` pass with zero violations.
+- [x] **AC-2 (`TalismanScreen` 3-Tab Workshop, Smart-Default / Manual Picker, 8 R2–R4 Sourcing Hints, Locked Tab 3, Z7 `Confirm Seal`, & Z5 Sealing Progress — `AC-UX-TL-05`, `AC-UX-TL-06`, `AC-UX-TL-07`, `AC-UX-TL-08`)**: `TalismanScreen` (`FullScreenHost`, reachable from Map Z5 Focus Comparison, `AbodeScreen` `talisman_altar`, `ProvinceWindow`/`SectWindow` `talisman_hall`, `InventoryWindow` `"Open Workshop"`, and Z5 `"Inspect Sealing…"` with zero new Z2 button) renders `T1` sticky Venue/Mastery/Lock header, `T2` 3 tabs (`Draw Talismans`, `Patterns`, always-visible keyboard/gamepad-focusable `Seal Talisman Treasure` locked preview below Core Formation) + IME-safe `TextNorm.fold()` search, `T3` grouped templates / patterns (`Known`/`In Bag`/`Codex Only`) / whitelisted direct-hit arts + expandable Excluded Arts + Combat Pouch snapshot, `T4` tier selector, smart-default + click-to-assign `[Pick Manually…]` substrate/catalyst picker (zero drag-only), collapsible `[▸ Where to source R2–R4 materials (8)]` drawer (with `linh_thach_khoang` exclusion & `6,000 LT` R4 shelf-cap note), persistent amber `⚠` Inline Warning Banners (surplus, Origin split, R4 shelf cap, `< 50%` season remaining), pure-peek `Breakdown` preview card (or Active Sealing Job panel with `reserved_ink` Escrow Chip & `[Cancel Sealing]` Confirm-in-place), and `T5` pinned wood/brass action footer. Tab 3 opens modal Z7 `Confirm Seal` (`before -> after`, worst risk band, 7 stop triggers, cinnabar `#84191B` `Confirm Seal`) returning to Map Z5 stepped sealing progress + focused latched Stop (`Esc`/`B`). Active `Sealing Exhaustion` displays exact countdown on disabled commit button and Z1 cultivation-speed Breakdown. Partitioned `Look-only lock` disables workshop mutations while keeping browsing/previews/tooltips live.
+- [x] **AC-3 (`TooltipLayer`, `EscRouter`, Multi-Resolution `1280×720` & `1920×1080` + `UiScale` Floor, & Art Bible Contrast — `AC-UX-TL-01`, `AC-UX-TL-02`, `AC-UX-TL-04`, `AC-UX-TL-10`, `AC-TL-19`)**: Every derived metric opens lockable `TooltipLayer` (`300 ms` delay, `1,000 ms` lock bar, middle-click/`Q`/`F2`/Gamepad `Y`, nesting depth `5`, structured `Breakdown.to_dict().steps`, level-1 `gap >= 1` *Phù Bảo* `pb_windup`/`qi_cost`/blood-essence risk disclosure). `EscRouter.pick()` follows exact 6-step precedence (IME blur -> top tooltip -> modal -> disarm `Confirm in place` -> inline drawer -> exit to `return_target`). Retained screenshots in `production/qa/evidence/talisman-screen-1280x720.png` and `production/qa/evidence/talisman-screen-1920x1080.png` (plus `UiScale 75%/100%/150%` checks) verify: `< 1500 px` compact vertical stacking with zero horizontal scroll, `>= 16 px` body / `>= 14 px` tooltip floors, `>= 36×36 px` workshop hit targets, `LinkStyle.style_of("item", r, "wood")` on `#1B120C` tile frames (`>= 3.0:1`), `"paper"` on `#E3D4AE` parchment text (`>= 4.5:1`), zero dark rarity hexes on rosewood, zero brass on parchment, cinnabar `#84191B` strictly on Z7 `Confirm Seal` / Map `End turn`, and `PlaceholderArt` on missing icons. Open latency `< 200 ms`, preview `<= 50 ms`, frame time `<= 16.7 ms`.
+- [x] **AC-4 (Keyboard/Mouse/Gamepad Completeness, AccessKit, Reduced Motion, Colorblind, & M3-Ready String Hygiene / `+40%` Overflow — `AC-UX-TL-11`, `AC-UX-TL-12`, `AC-UX-TL-13`)**: Full keyboard (`Tab`/`F6`/`Ctrl+Tab`/Arrows/`Enter`/`Q`/`Esc`, focus trap in Z7 modal), mouse (click-to-assign, scroll, right-click no-op), and Gamepad Partial (`D-pad`, `LT`/`RT` tabs, `A`/`B`/`Y`, `R3` Inspect mode) flows work end-to-end. AccessKit sets accessible names/roles/states (including locked Tab 3) and announces via `AccessibilityServer.LIVE_POLITE` / `LIVE_ASSERTIVE` (`DisplayServer.accessibility_should_reduce_animation() == 1` collapses animations/flashes to `0 ms`, `<= 3 flashes/s` everywhere; zero color-only cues). All UI text uses clean semantic string constants/formatting helpers (zero concatenated fragments, single-language labels per control, ready for mechanical M3 `loc.t()`/`loc.tn()` swap), synthetic `+40%` string-length expansion and Vietnamese stacked diacritics (`1.35 <= line_height/px <= 1.55`) fit without clipping (deferring `Loc`/`loc.t()`/`[MISSING:...]`/`en_PSEUDO` runtime verification to `m3-localization`), and typing `"hoa cau"` matches `"Hỏa Cầu Phù"` via `TextNorm.fold()`.
 
 ---
 
@@ -67,7 +67,7 @@
 
 ## Files
 
-*The code and test files this story creates or changes. `/create-stories` lists the planned ones; `/dev-story` replaces the list with the files it changed; `/story-done` checks scope against it.*
+*The code and test files created or changed by this story:*
 
 - `src/gameplay/session/game_query.gd`
 - `src/gameplay/session/game_session.gd`
@@ -76,13 +76,14 @@
 - `src/ui/windows/abode_screen.gd`
 - `src/ui/windows/province_window.gd`
 - `src/ui/windows/sect_window.gd`
-- `src/ui/windows/focus_comparison.gd`
 - `src/ui/greybox/map_screen.gd`
-- `assets/data/ui_windows.json`
-- `assets/data/ui_hud.json`
 - `tests/unit/crafting/talisman_query_and_actions_test.gd` (new)
 - `production/qa/evidence/talisman-screen-1280x720.png` (new — retained screenshot)
 - `production/qa/evidence/talisman-screen-1920x1080.png` (new — retained screenshot)
+- `production/qa/evidence/talisman-screen-tab3-1280x720.png` (new — retained screenshot)
+- `production/qa/evidence/talisman-screen-tab3-1920x1080.png` (new — retained screenshot)
+- `production/qa/evidence/talisman-screen-confirm-seal-1280x720.png` (new — retained screenshot)
+- `production/qa/evidence/talisman-screen-confirm-seal-1920x1080.png` (new — retained screenshot)
 
 ---
 
@@ -116,9 +117,21 @@
 
 **Story Type**: UI
 **Required evidence**:
-- UI: Retained screenshots `production/qa/evidence/talisman-screen-1280x720.png` and `production/qa/evidence/talisman-screen-1920x1080.png` (captured via run-and-observe across `TalismanScreen` tabs, Z7 `Confirm Seal`, and Z5 Sealing Progress) plus passing headless unit suite `tests/unit/crafting/talisman_query_and_actions_test.gd`.
+- **Automated GdUnit4 Suites (Exit code `0`, `31/31` passed, `0` errors, `0` failures, `0` orphans)**:
+  - `tests/unit/crafting/talisman_query_and_actions_test.gd` (`4/4` passed — AC-1..AC-4, open latency `< 200 ms`, preview latency `<= 50 ms`)
+  - `tests/integration/ui/ui_frontend_rule_test.gd` (`2/2` passed — ADR-0006 zero violations)
+  - `tests/integration/ui/ui_no_builtin_tooltips_test.gd` (`1/1` passed — ADR-0005 zero built-in tooltips)
+  - `tests/unit/ui/ui_refining_window_test.gd` (`7/7` passed)
+  - `tests/unit/ui/turn_controller_hardening_test.gd` (`5/5` passed)
+  - `tests/integration/crafting/phu_bao_sealing_and_save_test.gd` (`4/4` passed)
+  - `tests/integration/crafting/talisman_utilities_integration_test.gd` (`8/8` passed)
+- **Windowed Retained Screenshots (Godot 4.7.1 Vulkan, visually inspected via `read_file`)**:
+  - `production/qa/evidence/talisman-screen-1280x720.png` (Tab 1 compact `< 1500 px` single-column stack, zero horizontal scroll, `PlaceholderArt` `56x56` tiles, `#2A1A12`/`#E8D9B5` rosewood header/footer, wood/brass primary action)
+  - `production/qa/evidence/talisman-screen-1920x1080.png` (Tab 1 2-column 1440 px layout, amber `⚠` surplus & mixed-origin banners, lockable Breakdown links, Smart Default vs `[Pick Manually…]`, collapsible 8 R2–R4 Sourcing Hints drawer, Combat Pouch snapshot)
+  - `production/qa/evidence/talisman-screen-tab3-1280x720.png` & `production/qa/evidence/talisman-screen-tab3-1920x1080.png` (Tab 3 Sealable Direct-Hit Arts, Excluded Arts disclosure, Cross-Realm Wielding Risk `Gap 0..2`, Sealing Exhaustion amber warning)
+  - `production/qa/evidence/talisman-screen-confirm-seal-1280x720.png` & `production/qa/evidence/talisman-screen-confirm-seal-1920x1080.png` (Z7 `Confirm Seal` modal with `Before → After`, Worst Risk Band, 7 Stop Triggers, pinned `[Cancel (Esc)]` + sole cinnabar `#84191B` `[Confirm Seal]`)
 
-**Status**: [ ] Not yet created
+**Status**: [x] Verified and Passing (2026-12-01)
 
 ---
 

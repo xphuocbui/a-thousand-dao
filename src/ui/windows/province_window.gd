@@ -639,6 +639,19 @@ func _build_works(v: Dictionary, box: VBoxContainer) -> void:
 			var badge := _badge(st_lbl, bg, Illustrated.BONE, compact)
 			badge.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			bcol.add_child(badge)
+		elif str(it.get("kind", "")) == "talisman_hall":
+			var open_ts := Button.new()
+			open_ts.name = "OpenTalismanWorkshop_talisman_hall"
+			open_ts.text = tr("Open Talisman Workshop ›")
+			open_ts.theme_type_variation = &"TextButton"
+			open_ts.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			open_ts.accessibility_name = tr("Open Talisman Workshop from Talisman Hall")
+			TooltipLayer.set_tip(open_ts, {
+				"title": tr("Talisman Workshop"),
+				"summary": tr("Open the Talisman Workshop (Tab 1) with this Talisman Hall's seat bonus."),
+			})
+			open_ts.pressed.connect(func(): open_requested.emit("talismans", "tab:0|return:map", ""))
+			bcol.add_child(open_ts)
 	for i in maxi(0, slots - b.size()):
 		var slot_card := PanelContainer.new()
 		slot_card.add_theme_stylebox_override("panel", Illustrated.recess(Color(Illustrated.PAPER_TILE, 0.55), Color(Illustrated.BRASS_DIM, 0.45), 1, 3.0 if compact else 4.0, 2))

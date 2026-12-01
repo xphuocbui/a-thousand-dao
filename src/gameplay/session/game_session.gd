@@ -154,6 +154,8 @@ var _breakthrough_pha_canh_override: Variant = null
 var _event_talisman_toggles: Dictionary = {}
 ## Transient Travel Focus Comparison departure toggles (`use_suc_dia`, `use_an_than`; OFF by default, cleared per trip).
 var _travel_talisman_toggles: Dictionary = {"use_suc_dia": false, "use_an_than": false}
+## Transient Fight Preparation talisman toggles (`offense_prep`, `defense_prep`, `phu_bao_armed`; OFF/SAFE by default).
+var _fight_prep_talismans: Dictionary = {"offense_prep": {}, "defense_prep": {}, "phu_bao_armed": false}
 
 # --- Codex & Karmic Carryover (#12) -----------------------------------------------
 ## Profile-level Codex store (defaults to pure in-memory "" unless configured; no cyclic back-reference).
@@ -538,10 +540,16 @@ func has_pending_mercy() -> bool:
 	return not pending_mercy.is_empty()
 
 
-## Returns the highest-priority blocking decision waiting for the player (`perk_pick`, `event`,
-## `mercy`, or `none`). Used by Look-only lock guards and TurnController.
+## Returns the highest-priority blocking decision waiting for the player (`life_over`, `perk_pick`,
+## `event`, `mercy`, or `none`). Used by Look-only lock guards and TurnController.
 ## Read-only. Never changes the world (ADR-0006 decision 1).
 func pending_blocker() -> Dictionary:
+	if life_over or playthrough_status == KarmicRules.STATUS_ENDED or (player != null and not player.alive):
+		return {
+			"kind": "life_over",
+			"title": "",
+			"reason": "This life has ended.",
+		}
 	if not pending_perk_offer.is_empty():
 		return {
 			"kind": "perk_pick",
@@ -2728,6 +2736,7 @@ func _reset_utility_talisman_toggles() -> void:
 	_breakthrough_pha_canh_override = null
 	_event_talisman_toggles = {}
 	_travel_talisman_toggles = {"use_suc_dia": false, "use_an_than": false}
+	_fight_prep_talismans = {"offense_prep": {}, "defense_prep": {}, "phu_bao_armed": false}
 
 
 ## Resolves the effective Event Card utility toggles (`{than_hanh: bool, an_than: bool}`) for
@@ -2751,7 +2760,7 @@ func _effective_event_toggles_for(index: int) -> Dictionary:
 ## Enforces partitioned `Look-only lock`:
 ## - `context == "breakthrough"` & `context == "travel"` are REFUSED while `pending_blocker().kind != "none"`.
 ## - `context == "event"` is explicitly ALLOWED in-context while `pending_blocker().kind == "event"`.
-## Action. Returns {ok, code, reason, context, template_id, on, lines}; a frontend calls it through run() (ADR-0006).
+## Action. Returns {ok, code, reason, context, template_id, on, events, lines}; a frontend calls it through run() (ADR-0006).
 func toggle_utility_talisman(params: Dictionary) -> Dictionary:
 	var g: Dictionary = _guard(false)
 	if not bool(g.ok):
@@ -2759,6 +2768,7 @@ func toggle_utility_talisman(params: Dictionary) -> Dictionary:
 			"ok": false,
 			"code": "no_game" if (db == null or player == null) else "life_ended",
 			"reason": "no_game" if (db == null or player == null) else "life_ended",
+			"events": [],
 			"lines": Array(g.get("lines", [])),
 		}
 	if playthrough_status == KarmicRules.STATUS_SUCCESSION or playthrough_status == KarmicRules.STATUS_ENDED:
@@ -2766,6 +2776,7 @@ func toggle_utility_talisman(params: Dictionary) -> Dictionary:
 			"ok": false,
 			"code": "life_ended",
 			"reason": "life_ended",
+			"events": [],
 			"lines": ["Succession or ended life is read-only; utility talisman toggles are locked."],
 		}
 	var ctx: String = str(params.get("context", "")).strip_edges().to_lower()
@@ -2773,6 +2784,7 @@ func toggle_utility_talisman(params: Dictionary) -> Dictionary:
 	var on: bool = bool(params.get("on", true))
 	var blk: Dictionary = pending_blocker()
 	var blk_kind: String = str(blk.get("kind", "none"))
+	var ev_start: int = _events.size()
 
 	match ctx:
 		"breakthrough":
@@ -2784,6 +2796,7 @@ func toggle_utility_talisman(params: Dictionary) -> Dictionary:
 					"context": ctx,
 					"template_id": tpl,
 					"on": false,
+					"events": [],
 					"lines": [str(blk.get("reason", "Locked while a blocking decision is waiting."))],
 				}
 			if tpl != "pha_canh":
@@ -2794,6 +2807,7 @@ func toggle_utility_talisman(params: Dictionary) -> Dictionary:
 					"context": ctx,
 					"template_id": tpl,
 					"on": false,
+					"events": [],
 					"lines": ["Only Phá Cảnh Phù applies to Breakthrough."],
 				}
 			if on:
@@ -2805,6 +2819,7 @@ func toggle_utility_talisman(params: Dictionary) -> Dictionary:
 						"context": ctx,
 						"template_id": tpl,
 						"on": false,
+						"events": [],
 						"lines": ["A Phá Cảnh Phù has already been used on this realm step."],
 					}
 				if Talismans.owned_talisman_qty(db, player.id, "pha_canh") <= 0:
@@ -2815,9 +2830,11 @@ func toggle_utility_talisman(params: Dictionary) -> Dictionary:
 						"context": ctx,
 						"template_id": tpl,
 						"on": false,
+						"events": [],
 						"lines": ["No Phá Cảnh Phù held."],
 					}
 			_breakthrough_pha_canh_override = on
+			_emit_event("utility_talisman_toggled", {"context": ctx, "template_id": tpl, "on": on})
 			return {
 				"ok": true,
 				"code": "",
@@ -2825,10 +2842,11 @@ func toggle_utility_talisman(params: Dictionary) -> Dictionary:
 				"context": ctx,
 				"template_id": tpl,
 				"on": on,
+				"events": _events.slice(ev_start).duplicate(true),
 				"lines": ["Breakthrough Phá Cảnh Phù toggled %s." % ("ON" if on else "OFF")],
 			}
 		"event":
-			if blk_kind == "mercy" or blk_kind == "perk_pick":
+			if blk_kind == "mercy" or blk_kind == "perk_pick" or blk_kind == "life_over":
 				return {
 					"ok": false,
 					"code": "look_only_lock",
@@ -2836,6 +2854,7 @@ func toggle_utility_talisman(params: Dictionary) -> Dictionary:
 					"context": ctx,
 					"template_id": tpl,
 					"on": false,
+					"events": [],
 					"lines": [str(blk.get("reason", "Locked while a blocking decision is waiting."))],
 				}
 			if not has_pending_event():
@@ -2846,6 +2865,7 @@ func toggle_utility_talisman(params: Dictionary) -> Dictionary:
 					"context": ctx,
 					"template_id": tpl,
 					"on": false,
+					"events": [],
 					"lines": ["No active event is waiting."],
 				}
 			if tpl != "than_hanh" and tpl != "an_than":
@@ -2856,6 +2876,7 @@ func toggle_utility_talisman(params: Dictionary) -> Dictionary:
 					"context": ctx,
 					"template_id": tpl,
 					"on": false,
+					"events": [],
 					"lines": ["Only Thần Hành Phù or Ẩn Thân Phù may be toggled on an Event Card."],
 				}
 			var choices: Array = Array(pending_event.get("choices", []))
@@ -2868,6 +2889,7 @@ func toggle_utility_talisman(params: Dictionary) -> Dictionary:
 					"context": ctx,
 					"template_id": tpl,
 					"on": false,
+					"events": [],
 					"lines": ["Invalid event choice index."],
 				}
 			if on:
@@ -2889,6 +2911,7 @@ func toggle_utility_talisman(params: Dictionary) -> Dictionary:
 							"template_id": tpl,
 							"choice_index": choice_idx,
 							"on": false,
+							"events": [],
 							"lines": ["%s does not apply to this event check." % tpl],
 						}
 				else:
@@ -2910,6 +2933,7 @@ func toggle_utility_talisman(params: Dictionary) -> Dictionary:
 							"template_id": tpl,
 							"choice_index": -1,
 							"on": false,
+							"events": [],
 							"lines": ["%s does not apply to any choice on this event." % tpl],
 						}
 				if Talismans.owned_talisman_qty(db, player.id, tpl) <= 0:
@@ -2921,6 +2945,7 @@ func toggle_utility_talisman(params: Dictionary) -> Dictionary:
 						"template_id": tpl,
 						"choice_index": choice_idx,
 						"on": false,
+						"events": [],
 						"lines": ["No %s held." % tpl],
 					}
 			if choice_idx >= 0:
@@ -2932,6 +2957,7 @@ func toggle_utility_talisman(params: Dictionary) -> Dictionary:
 				(bc[choice_idx] as Dictionary)[tpl] = on
 			else:
 				_event_talisman_toggles[tpl] = on
+			_emit_event("utility_talisman_toggled", {"context": ctx, "template_id": tpl, "choice_index": choice_idx, "on": on})
 			return {
 				"ok": true,
 				"code": "",
@@ -2940,6 +2966,7 @@ func toggle_utility_talisman(params: Dictionary) -> Dictionary:
 				"template_id": tpl,
 				"choice_index": choice_idx,
 				"on": on,
+				"events": _events.slice(ev_start).duplicate(true),
 				"lines": ["Event Card %s toggled %s." % [tpl, "ON" if on else "OFF"]],
 			}
 		"travel":
@@ -2951,6 +2978,7 @@ func toggle_utility_talisman(params: Dictionary) -> Dictionary:
 					"context": ctx,
 					"template_id": tpl,
 					"on": false,
+					"events": [],
 					"lines": [str(blk.get("reason", "Locked while a blocking decision is waiting."))],
 				}
 			if tpl != "suc_dia" and tpl != "an_than":
@@ -2961,6 +2989,7 @@ func toggle_utility_talisman(params: Dictionary) -> Dictionary:
 					"context": ctx,
 					"template_id": tpl,
 					"on": false,
+					"events": [],
 					"lines": ["Only Súc Địa Phù or Ẩn Thân Phù may be toggled on departure."],
 				}
 			if int(params.get("count", 1)) > 1:
@@ -2971,6 +3000,7 @@ func toggle_utility_talisman(params: Dictionary) -> Dictionary:
 					"context": ctx,
 					"template_id": tpl,
 					"on": false,
+					"events": [],
 					"lines": ["At most 1 %s may be armed per departure." % tpl],
 				}
 			var is_tp: bool = bool(params.get("is_teleport", false)) or str(params.get("how", params.get("mode", ""))) == "teleport"
@@ -2982,6 +3012,7 @@ func toggle_utility_talisman(params: Dictionary) -> Dictionary:
 					"context": ctx,
 					"template_id": tpl,
 					"on": false,
+					"events": [],
 					"lines": ["Súc Địa Phù cannot be used on Teleport Arrays."],
 				}
 			if on and Talismans.owned_talisman_qty(db, player.id, tpl) <= 0:
@@ -2992,9 +3023,11 @@ func toggle_utility_talisman(params: Dictionary) -> Dictionary:
 					"context": ctx,
 					"template_id": tpl,
 					"on": false,
+					"events": [],
 					"lines": ["No %s held." % tpl],
 				}
 			_travel_talisman_toggles["use_" + tpl] = on
+			_emit_event("utility_talisman_toggled", {"context": ctx, "template_id": tpl, "on": on})
 			return {
 				"ok": true,
 				"code": "",
@@ -3003,6 +3036,7 @@ func toggle_utility_talisman(params: Dictionary) -> Dictionary:
 				"template_id": tpl,
 				"on": on,
 				"toggles": _travel_talisman_toggles.duplicate(true),
+				"events": _events.slice(ev_start).duplicate(true),
 				"lines": ["Travel %s toggled %s." % [tpl, "ON" if on else "OFF"]],
 			}
 		_:
@@ -3013,8 +3047,236 @@ func toggle_utility_talisman(params: Dictionary) -> Dictionary:
 				"context": ctx,
 				"template_id": tpl,
 				"on": false,
+				"events": [],
 				"lines": ["Unknown utility talisman context."],
 			}
+
+
+## Slots or unslots a combat talisman or Phù Bảo in the player's Combat Pouch (0 seasons;
+## refused under Look-only lock when `pending_blocker().kind != "none"`).
+## [param params]: `{template_id?, tier?, item_id?, is_phu_bao?, unslot?, guard_spec?, free_slot?, blind_auto_arm?}`.
+## Action. Returns {ok, code, reason, slot, events, lines}; a frontend calls it through run() (ADR-0006).
+func slot_talisman(params: Dictionary) -> Dictionary:
+	var g: Dictionary = _guard_talisman_action(false)
+	if not bool(g.ok):
+		return g
+	var ev_start: int = _events.size()
+	var is_unslot: bool = bool(params.get("unslot", false))
+	var item_id: String = str(params.get("item_id", "")).strip_edges()
+	var tpl_id: String = str(params.get("template_id", params.get("template", ""))).strip_edges()
+	var is_pb: bool = bool(params.get("is_phu_bao", false))
+	if not is_pb and item_id != "":
+		var rec_chk: Dictionary = db.get_record("items", item_id)
+		if bool(rec_chk.get("is_phu_bao", false)):
+			is_pb = true
+		elif tpl_id == "" and str(rec_chk.get("kind", "")) == "talisman":
+			tpl_id = str(rec_chk.get("template", ""))
+	if is_unslot:
+		if is_pb or str(params.get("slot_id", "")) == "phu_bao":
+			var ur_pb: Dictionary = Talismans.unslot_phu_bao(player, "manual")
+			if not bool(ur_pb.ok):
+				return {"ok": false, "code": "not_slotted", "reason": "no Phù Bảo slotted", "events": [], "lines": ["No Phù Bảo is currently slotted."]}
+			sync_player()
+			_bump_state_revision()
+			_emit_event("talisman_loadout_updated", {"action": "unslot", "is_phu_bao": true})
+			return {"ok": true, "code": "", "reason": "", "slot": {}, "events": _events.slice(ev_start).duplicate(true), "lines": ["Unslotted Phù Bảo from Combat Pouch."]}
+		var ur: Dictionary = Talismans.unslot_combat_talisman(player, tpl_id, "manual")
+		if not bool(ur.ok):
+			return {"ok": false, "code": "not_slotted", "reason": "talisman '%s' is not slotted" % tpl_id, "events": [], "lines": ["Talisman '%s' is not slotted." % tpl_id]}
+		sync_player()
+		_bump_state_revision()
+		_emit_event("talisman_loadout_updated", {"action": "unslot", "template_id": tpl_id})
+		return {"ok": true, "code": "", "reason": "", "slot": {}, "events": _events.slice(ev_start).duplicate(true), "lines": ["Unslotted %s from Combat Pouch." % tpl_id]}
+	if is_pb:
+		var pb_opts: Dictionary = {"lock_active": false}
+		if params.has("guard_spec"):
+			pb_opts["guard_spec"] = params["guard_spec"]
+		if params.has("blind_auto_arm"):
+			pb_opts["blind_auto_arm"] = bool(params["blind_auto_arm"])
+		if params.has("free_slot"):
+			pb_opts["free_slot"] = bool(params["free_slot"])
+		var r_pb: Dictionary = Talismans.slot_phu_bao(db, player, item_id, pb_opts)
+		if not bool(r_pb.ok):
+			return {"ok": false, "code": "slot_refused", "reason": str(r_pb.get("reason", "")), "events": [], "lines": [str(r_pb.get("reason", "Cannot slot Phù Bảo."))]}
+		sync_player()
+		_bump_state_revision()
+		_emit_event("talisman_loadout_updated", {"action": "slot", "is_phu_bao": true, "item_id": item_id})
+		return {"ok": true, "code": "", "reason": "", "slot": Dictionary(r_pb.get("slot", {})).duplicate(true), "events": _events.slice(ev_start).duplicate(true), "lines": ["Slotted Phù Bảo in Combat Pouch."]}
+	var tier_val: int = int(params.get("tier", -1))
+	if tier_val < 0 and item_id != "":
+		var rec_t: Dictionary = db.get_record("items", item_id)
+		if not rec_t.is_empty():
+			tier_val = int(rec_t.get("tier", 0))
+	if tier_val < 0:
+		tier_val = 0
+	var sl_opts: Dictionary = {"lock_active": false}
+	if params.has("guard_spec"):
+		sl_opts["guard_spec"] = params["guard_spec"]
+	if params.has("free_slot"):
+		sl_opts["free_slot"] = bool(params["free_slot"])
+	var r_sl: Dictionary = Talismans.slot_combat_talisman(db, player, gd, tpl_id, tier_val, sl_opts)
+	if not bool(r_sl.ok):
+		return {"ok": false, "code": "slot_refused", "reason": str(r_sl.get("reason", "")), "events": [], "lines": [str(r_sl.get("reason", "Cannot slot talisman."))]}
+	sync_player()
+	_bump_state_revision()
+	_emit_event("talisman_loadout_updated", {"action": "slot", "template_id": tpl_id, "tier": tier_val})
+	return {"ok": true, "code": "", "reason": "", "slot": Dictionary(r_sl.get("slot", {})).duplicate(true), "events": _events.slice(ev_start).duplicate(true), "lines": ["Slotted %s (T%d) in Combat Pouch." % [tpl_id, tier_val]]}
+
+
+## Updates the firing guard predicate on a slotted combat talisman or slotted Phù Bảo (0 seasons;
+## refused under Look-only lock when `pending_blocker().kind != "none"`).
+## [param params]: `{slot_id?, template_id?, is_phu_bao?, guard_spec?: Array, guard_text?: String}`.
+## Action. Returns {ok, code, reason, guard_spec, events, lines}; a frontend calls it through run() (ADR-0006).
+func set_talisman_guard(params: Dictionary) -> Dictionary:
+	var g: Dictionary = _guard_talisman_action(false)
+	if not bool(g.ok):
+		return g
+	var ev_start: int = _events.size()
+	var new_guard: Array = []
+	if params.has("guard_spec"):
+		if not (params["guard_spec"] is Array):
+			return {"ok": false, "code": "invalid_guard", "reason": "guard_spec must be an Array", "events": [], "lines": ["Invalid talisman guard specification."]}
+		new_guard = (params["guard_spec"] as Array).duplicate(true)
+	elif params.has("guard_text"):
+		new_guard = Talismans.parse_default_guard(str(params["guard_text"]))
+	else:
+		return {"ok": false, "code": "invalid_guard", "reason": "missing guard_spec or guard_text", "events": [], "lines": ["Missing guard specification."]}
+	var is_pb: bool = bool(params.get("is_phu_bao", false)) or str(params.get("slot_id", "")) == "phu_bao"
+	if is_pb:
+		if player.slotted_phu_bao.is_empty() or str(player.slotted_phu_bao.get("item_id", "")) == "":
+			return {"ok": false, "code": "not_slotted", "reason": "no Phù Bảo slotted", "events": [], "lines": ["No Phù Bảo is currently slotted."]}
+		player.slotted_phu_bao["guard_spec"] = new_guard.duplicate(true)
+		sync_player()
+		_bump_state_revision()
+		_emit_event("talisman_loadout_updated", {"field": "guard_spec", "is_phu_bao": true})
+		return {"ok": true, "code": "", "reason": "", "guard_spec": new_guard.duplicate(true), "events": _events.slice(ev_start).duplicate(true), "lines": ["Updated Phù Bảo guard condition."]}
+	var target_tpl: String = str(params.get("template_id", params.get("slot_id", ""))).strip_edges()
+	var found_idx: int = -1
+	for i in player.slotted_talismans.size():
+		if player.slotted_talismans[i] is Dictionary and str((player.slotted_talismans[i] as Dictionary).get("template", "")) == target_tpl:
+			found_idx = i
+			break
+	if found_idx < 0:
+		return {"ok": false, "code": "not_slotted", "reason": "talisman '%s' is not slotted" % target_tpl, "events": [], "lines": ["Talisman '%s' is not slotted." % target_tpl]}
+	(player.slotted_talismans[found_idx] as Dictionary)["guard_spec"] = new_guard.duplicate(true)
+	sync_player()
+	_bump_state_revision()
+	_emit_event("talisman_loadout_updated", {"field": "guard_spec", "template_id": target_tpl})
+	return {"ok": true, "code": "", "reason": "", "guard_spec": new_guard.duplicate(true), "events": _events.slice(ev_start).duplicate(true), "lines": ["Updated guard condition for %s." % target_tpl]}
+
+
+## Toggles persistent `blind_auto_arm` on the player's slotted Phù Bảo (0 seasons;
+## refused under Look-only lock when `pending_blocker().kind != "none"`).
+## Action. Returns {ok, code, reason, blind_auto_arm, events, lines}; a frontend calls it through run() (ADR-0006).
+func set_phu_bao_blind_auto_arm(enabled_or_params: Variant) -> Dictionary:
+	var g: Dictionary = _guard_talisman_action(false)
+	if not bool(g.ok):
+		return g
+	var enabled: bool = bool(enabled_or_params.get("enabled", enabled_or_params.get("blind_auto_arm", true))) if enabled_or_params is Dictionary else bool(enabled_or_params)
+	var ev_start: int = _events.size()
+	var r: Dictionary = Talismans.set_phu_bao_blind_auto_arm(db, player, enabled, {"lock_active": false})
+	if not bool(r.ok):
+		return {"ok": false, "code": "not_slotted", "reason": str(r.get("reason", "")), "events": [], "lines": [str(r.get("reason", "No Phù Bảo slotted."))]}
+	sync_player()
+	_bump_state_revision()
+	_emit_event("talisman_loadout_updated", {"field": "blind_auto_arm", "blind_auto_arm": enabled})
+	return {"ok": true, "code": "", "reason": "", "blind_auto_arm": enabled, "events": _events.slice(ev_start).duplicate(true), "lines": ["Phù Bảo Blind-Fight Auto-Arm set to %s." % ("ON" if enabled else "OFF")]}
+
+
+## Sets or clears an opt-in Fight-Start Preparation talisman (`offense_prep` / `defense_prep`) for the
+## upcoming Foreseen or Ambush encounter / Heavenly Tribulation (0 seasons; explicitly ALLOWED in-context
+## when `pending_blocker().kind == "event"`, refused on `life_over` / `perk_pick` / `mercy`).
+## Action. Returns {ok, code, reason, prep, events, lines}; a frontend calls it through run() (ADR-0006).
+func set_fight_prep_talisman(params: Dictionary) -> Dictionary:
+	var g: Dictionary = _guard(false)
+	if not bool(g.ok):
+		return {"ok": false, "code": "no_game" if (db == null or player == null) else "life_ended", "reason": "no_game" if (db == null or player == null) else "life_ended", "events": [], "lines": Array(g.get("lines", []))}
+	if playthrough_status == KarmicRules.STATUS_SUCCESSION or playthrough_status == KarmicRules.STATUS_ENDED:
+		return {"ok": false, "code": "life_ended", "reason": "life_ended", "events": [], "lines": ["Succession or ended life is read-only."]}
+	var blk: Dictionary = pending_blocker()
+	var bkind: String = str(blk.get("kind", "none"))
+	if bkind in ["life_over", "perk_pick", "mercy"]:
+		return {"ok": false, "code": "look_only_lock", "reason": bkind, "events": [], "lines": [str(blk.get("reason", "Locked while a blocking decision is waiting."))]}
+	var slot_kind: String = str(params.get("kind", params.get("slot", ""))).strip_edges().to_lower()
+	if slot_kind == "offense" or slot_kind == "prep_offense":
+		slot_kind = "offense_prep"
+	elif slot_kind == "defense" or slot_kind == "prep_defense":
+		slot_kind = "defense_prep"
+	if slot_kind != "offense_prep" and slot_kind != "defense_prep":
+		return {"ok": false, "code": "invalid_kind", "reason": "kind must be offense_prep or defense_prep", "events": [], "lines": ["Invalid Fight Prep slot kind."]}
+	var ev_start: int = _events.size()
+	var item_id: String = str(params.get("item_id", "")).strip_edges()
+	var tpl_id: String = str(params.get("template_id", params.get("template", ""))).strip_edges()
+	var tier_val: int = int(params.get("tier", -1))
+	if item_id != "":
+		var rec: Dictionary = db.get_record("items", item_id)
+		if rec.is_empty() or str(rec.get("owner_id", "")) != player.id:
+			return {"ok": false, "code": "invalid_item", "reason": "prep talisman item not owned", "events": [], "lines": ["Fight Prep talisman not owned."]}
+		if tpl_id == "":
+			tpl_id = str(rec.get("template", ""))
+		if tier_val < 0:
+			tier_val = int(rec.get("tier", 0))
+	var clear_slot: bool = (tpl_id == "" and item_id == "") or (params.has("on") and not bool(params["on"]))
+	if clear_slot:
+		_fight_prep_talismans[slot_kind] = {}
+		tribulation_prep[slot_kind] = {}
+		_emit_event("fight_prep_updated", {"slot": slot_kind, "armed": false})
+		return {"ok": true, "code": "", "reason": "", "prep": _fight_prep_talismans.duplicate(true), "events": _events.slice(ev_start).duplicate(true), "lines": ["Cleared %s." % slot_kind]}
+	if tier_val < 0:
+		tier_val = 0
+	var has_shield: bool = bool(params.get("has_shield_ward", _player_has_slotted_shield_ward()))
+	var test_prep: Dictionary = {
+		"situation": str(params.get("situation", "foreseen")),
+		slot_kind: {"template": tpl_id, "tier": tier_val},
+	}
+	var chk: Dictionary = Talismans.validate_fight_prep(db, player, gd, test_prep, has_shield)
+	if not bool(chk.ok):
+		return {"ok": false, "code": "prep_refused", "reason": str(chk.get("reason", "")), "events": [], "lines": [str(chk.get("reason", "Fight Prep selection refused."))]}
+	var entry := {"template": tpl_id, "tier": tier_val, "item_id": item_id}
+	_fight_prep_talismans[slot_kind] = entry
+	tribulation_prep[slot_kind] = entry.duplicate(true)
+	_emit_event("fight_prep_updated", {"slot": slot_kind, "template_id": tpl_id, "tier": tier_val, "armed": true})
+	return {"ok": true, "code": "", "reason": "", "prep": _fight_prep_talismans.duplicate(true), "events": _events.slice(ev_start).duplicate(true), "lines": ["Armed %s (T%d) for Fight Preparation." % [tpl_id, tier_val]]}
+
+
+## Sets the per-fight Phù Bảo Safety Latch (`SAFE` = false, `ARMED` = true) on Fight Preparation
+## (0 seasons; explicitly ALLOWED in-context when `pending_blocker().kind == "event"`, refused on
+## `life_over` / `perk_pick` / `mercy`).
+## Action. Returns {ok, code, reason, armed, events, lines}; a frontend calls it through run() (ADR-0006).
+func set_phu_bao_safety_latch(armed_or_params: Variant) -> Dictionary:
+	var g: Dictionary = _guard(false)
+	if not bool(g.ok):
+		return {"ok": false, "code": "no_game" if (db == null or player == null) else "life_ended", "reason": "no_game" if (db == null or player == null) else "life_ended", "events": [], "lines": Array(g.get("lines", []))}
+	if playthrough_status == KarmicRules.STATUS_SUCCESSION or playthrough_status == KarmicRules.STATUS_ENDED:
+		return {"ok": false, "code": "life_ended", "reason": "life_ended", "events": [], "lines": ["Succession or ended life is read-only."]}
+	var blk: Dictionary = pending_blocker()
+	var bkind: String = str(blk.get("kind", "none"))
+	if bkind in ["life_over", "perk_pick", "mercy"]:
+		return {"ok": false, "code": "look_only_lock", "reason": bkind, "events": [], "lines": [str(blk.get("reason", "Locked while a blocking decision is waiting."))]}
+	var armed: bool = bool(armed_or_params.get("armed", armed_or_params.get("on", false))) if armed_or_params is Dictionary else bool(armed_or_params)
+	var ev_start: int = _events.size()
+	if armed:
+		if player.slotted_phu_bao.is_empty() or str(player.slotted_phu_bao.get("item_id", "")) == "":
+			return {"ok": false, "code": "no_phu_bao", "reason": "no Phù Bảo slotted", "events": [], "lines": ["No Phù Bảo is slotted to arm."]}
+		var pb_it: Dictionary = db.get_record("items", str(player.slotted_phu_bao.get("item_id", "")))
+		if pb_it.is_empty() or int(pb_it.get("charges", 0)) <= 0:
+			return {"ok": false, "code": "no_charges", "reason": "slotted Phù Bảo has 0 charges remaining", "events": [], "lines": ["Slotted Phù Bảo has no charges left."]}
+	_fight_prep_talismans["phu_bao_armed"] = armed
+	tribulation_prep["phu_bao_armed"] = armed
+	_emit_event("fight_prep_updated", {"field": "phu_bao_armed", "armed": armed})
+	return {"ok": true, "code": "", "reason": "", "armed": armed, "events": _events.slice(ev_start).duplicate(true), "lines": ["Phù Bảo Safety Latch set to %s." % ("ARMED" if armed else "SAFE")]}
+
+
+func _player_has_slotted_shield_ward() -> bool:
+	if player == null:
+		return false
+	for raw_st in player.slotted_talismans:
+		if raw_st is Dictionary:
+			var d: Dictionary = Talismans.def_of(gd, str((raw_st as Dictionary).get("template", "")))
+			var aspec: Variant = d.get("art_spec", null)
+			if aspec is Dictionary and float((aspec as Dictionary).get("s_tal", 0.0)) > 0.0:
+				return true
+	return false
 
 
 ## Pure-peek preview of an active Event Card choice [param index], reflecting armed opt-in
@@ -3460,7 +3722,7 @@ func multi_continue() -> Dictionary:
 ## burns `0` ink, and applies `0` `Sealing Exhaustion`.
 ## Action. Returns {ok, restored_ink, restored_items, seasons_spent: 0, lines, events};
 ## a frontend calls it through run() (ADR-0006).
-func cancel_sealing_job() -> Dictionary:
+func cancel_sealing_job(opts: Dictionary = {}) -> Dictionary:
 	var g: Dictionary = _guard(false)
 	if not bool(g.ok):
 		return {
@@ -3473,6 +3735,19 @@ func cancel_sealing_job() -> Dictionary:
 			"events": [],
 			"lines": Array(g.get("lines", [])),
 		}
+	if bool(opts.get("enforce_look_only", false)):
+		var blk: Dictionary = pending_blocker()
+		if str(blk.get("kind", "none")) != "none":
+			return {
+				"ok": false,
+				"code": "look_only_lock",
+				"reason": str(blk.get("kind", "event")),
+				"restored_ink": 0,
+				"restored_items": [],
+				"seasons_spent": 0,
+				"events": [],
+				"lines": [str(blk.get("reason", "Locked while a blocking decision is waiting."))],
+			}
 	if not (player.sealing_job is Dictionary):
 		return {
 			"ok": false,
@@ -6876,11 +7151,10 @@ func shutdown() -> void:
 	_finish_ratings(false)
 
 
-## Releases any active transient stepped multi-season bulk counters and `_multi_run` handle
+## Action. Releases any active transient stepped multi-season bulk counters and `_multi_run` handle
 ## WITHOUT cancelling persisted Phù Bảo `sealing_job` by default (ADR-0011 Section 4, time-and-turn.md Rule 7).
 ## Pass `{"cancel_sealing": true}` to explicitly cancel an active `sealing_job` (`Cancelled` before `Drawn`),
 ## or `{"replan_ratings": true}` on early abort outside save/shutdown to replan ratings at full budget.
-## Action / Internal.
 func multi_end(opts: Dictionary = {}) -> Dictionary:
 	var cancel_sealing: bool = bool(opts.get("cancel_sealing", false))
 	var replan: bool = bool(opts.get("replan_ratings", false)) or cancel_sealing

@@ -17,6 +17,7 @@ extends Control
 const UI_FILE := "ui_hud"
 const _QuestsWindow := preload("res://src/ui/windows/quests_window.gd")
 const _RefiningWindow := preload("res://src/ui/windows/refining_window.gd")
+const _TalismanScreen := preload("res://src/ui/windows/talisman_screen.gd")
 const _NewsWindow := preload("res://src/ui/windows/news_window.gd")
 const _BeastsWindow := preload("res://src/ui/windows/beasts_window.gd")
 const _BeastsWindowScene := preload("res://src/ui/windows/beasts_window.tscn")
@@ -98,6 +99,15 @@ var _dao_do_screen := DaoDoScreen.new()  # design/ux/dao-do-view.md
 var _tribulation_screen := TribulationScreen.new()   # design/gdd/thien-kiep.md (AC-TK-80..83)
 var _succession_screen := SuccessionScreen.new()     # design/gdd/codex-karmic-carryover.md (AC-CK-18)
 var _refining_screen := _RefiningWindow.new()         # design/ux/refining-window.md (AC-AR-17)
+var _talisman_screen := _TalismanScreen.new()         # design/ux/talisman-screen.md (m1-tl-007)
+var _sealing_strip := VBoxContainer.new()             # Z5 active Phù Bảo sealing progress strip
+var _sealing_label := Label.new()
+var _sealing_bar := ProgressBar.new()
+var _sealing_stop_btn := Button.new()
+var _sealing_step_btn := Button.new()
+var _sealing_inspect_btn := Button.new()
+var _sealing_cancel_btn := Button.new()
+var _sealing_cancel_armed: bool = false
 var _beasts_win: GameWindow = null                    # design/ux/beasts-window.md (m1-sb-009, hotkey B)
 var _mat_picker: Control = _CompanionMaterialPicker.new()   # Z7 multi-item material picker (advance_beast / evolve_swarm)
 var _z7_modal_holder: CenterContainer = null          # Z7 Natal / Tame decision window container over _dim
@@ -631,6 +641,22 @@ func _shot_and_quit(path: String) -> void:
 						_mat_picker.call("set_item_qty", "m_tukim", 1)
 						_process_dim()
 						await _frames(2)
+				"talisman_tab1", "talisman_tab2", "talisman_tab3", "talisman_confirm_seal", "talisman_locked_tab3":
+					var tvar: String = "default"
+					if tag_k == "talisman_tab2":
+						tvar = "tab2"
+					elif tag_k == "talisman_tab3":
+						tvar = "tab3"
+					elif tag_k == "talisman_confirm_seal":
+						tvar = "confirm_seal"
+					elif tag_k == "talisman_locked_tab3":
+						tvar = "locked_tab3"
+					_talisman_screen.preview_reader = Callable()
+					_talisman_screen.seal_preview_reader = Callable()
+					_talisman_screen.reduced_motion = true
+					_talisman_screen.layout_w = get_viewport_rect().size.x
+					var tfx: Dictionary = _TalismanScreen.sample_view(tvar)
+					_open_full_fixture("talismans", tfx)
 				"refining_tab1", "refining_tab2", "refining_tab3", "refining_tab4", "refining_result":
 					var rfx: Dictionary = _RefiningWindow.sample_view()
 					_refining_screen.preview_reader = Callable()
@@ -1359,6 +1385,66 @@ func _build_layout() -> void:
 	_turn_note.visible = false
 	turn_box.add_child(_turn_note)
 
+	# Z5 Active Phù Bảo Sealing Progress Strip (design/ux/talisman-screen.md §5.2, AC-2)
+	_sealing_strip.name = "Z5SealingProgressStrip"
+	_sealing_strip.add_theme_constant_override("separation", 4)
+	_sealing_strip.visible = false
+	turn_box.add_child(_sealing_strip)
+	_sealing_label.name = "Z5SealingLabel"
+	_sealing_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_sealing_label.custom_minimum_size = Vector2(296, 0)
+	_sealing_label.add_theme_font_size_override("font_size", 14)
+	_sealing_label.add_theme_color_override("font_color", Color("#E8D9B5"))
+	_sealing_strip.add_child(_sealing_label)
+	_sealing_bar.name = "Z5SealingBar"
+	_sealing_bar.custom_minimum_size = Vector2(296, 16)
+	_sealing_strip.add_child(_sealing_bar)
+	var seal_btns := HFlowContainer.new()
+	seal_btns.add_theme_constant_override("h_separation", 6)
+	seal_btns.add_theme_constant_override("v_separation", 4)
+	_sealing_strip.add_child(seal_btns)
+	_sealing_stop_btn.name = "Z5SealingStopBtn"
+	_sealing_stop_btn.text = tr("Stop (Esc)")
+	_sealing_stop_btn.custom_minimum_size = Vector2(88, 36)
+	_sealing_stop_btn.pressed.connect(func():
+		if session != null and not _busy():
+			session.multi_latch_stop()
+			_refresh_turn_button())
+	TooltipLayer.set_tip(_sealing_stop_btn, tr("Latch Stop so sealing pauses at the next season boundary (Esc / B)."))
+	seal_btns.add_child(_sealing_stop_btn)
+	_sealing_step_btn.name = "Z5SealingStepBtn"
+	_sealing_step_btn.text = tr("Advance Season")
+	_sealing_step_btn.custom_minimum_size = Vector2(120, 36)
+	_sealing_step_btn.pressed.connect(func():
+		if session != null and not _busy():
+			var sj_now: Variant = GameQuery.sealing_job(session)
+			if sj_now is Dictionary and bool((sj_now as Dictionary).get("paused", false)):
+				_on_window_action("talismans", "multi_continue", [])
+			else:
+				_on_window_action("talismans", "multi_step", []))
+	TooltipLayer.set_tip(_sealing_step_btn, tr("Advance one season of the active Talisman Treasure sealing job."))
+	seal_btns.add_child(_sealing_step_btn)
+	_sealing_inspect_btn.name = "Z5SealingInspectBtn"
+	_sealing_inspect_btn.text = tr("Inspect…")
+	_sealing_inspect_btn.custom_minimum_size = Vector2(84, 36)
+	_sealing_inspect_btn.pressed.connect(func(): _open_full("talismans", "tab:2|return:map"))
+	TooltipLayer.set_tip(_sealing_inspect_btn, tr("Open the Talisman Workshop Seal tab to inspect escrowed ink and materials."))
+	seal_btns.add_child(_sealing_inspect_btn)
+	_sealing_cancel_btn.name = "Z5SealingCancelBtn"
+	_sealing_cancel_btn.text = tr("Cancel Sealing")
+	_sealing_cancel_btn.custom_minimum_size = Vector2(120, 36)
+	_sealing_cancel_btn.pressed.connect(func():
+		if session == null or _busy():
+			return
+		if not _sealing_cancel_armed:
+			_sealing_cancel_armed = true
+			_refresh_turn_button()
+		else:
+			_sealing_cancel_armed = false
+			_on_window_action("talismans", "cancel_sealing_job", [{"enforce_look_only": true}]))
+	TooltipLayer.set_tip(_sealing_cancel_btn, tr("Confirm in place: cancels the active sealing job and refunds 100% of escrowed materials and ink."))
+	seal_btns.add_child(_sealing_cancel_btn)
+
 	# Z6 panel
 	_panel.set_anchors_preset(Control.PRESET_LEFT_WIDE)
 	_panel.anchor_right = 0.33
@@ -1476,6 +1562,14 @@ func _build_layout() -> void:
 		return {} if (_busy() or session == null) else GameQuery.refining_autofill(session, cfg)
 	_refining_screen.back_requested.connect(_on_refining_back)
 	_refining_screen.wiki_requested.connect(func(k: String): _open_wiki(k))
+	_full.register(_talisman_screen)
+	_talisman_screen.preview_reader = func(req: Dictionary) -> Dictionary:
+		return {} if (_busy() or session == null) else GameQuery.talisman_preview(session, req)
+	_talisman_screen.seal_preview_reader = func(req: Dictionary) -> Dictionary:
+		return {} if (_busy() or session == null) else GameQuery.phu_bao_seal_preview(session, req)
+	_talisman_screen.focus_selected.connect(_on_talisman_focus_selected)
+	_talisman_screen.back_requested.connect(_on_talisman_back)
+	_talisman_screen.wiki_requested.connect(func(k: String): _open_wiki(k))
 	if not InputMap.has_action(&"ui_open_refining"):
 		InputMap.add_action(&"ui_open_refining")
 		var ev_ref := InputEventKey.new()
@@ -1756,6 +1850,39 @@ func _refresh_turn_button() -> void:
 	TooltipLayer.set_tip(_end_turn, g.reason if not g.ok else tr("End the season (Enter)"))
 	_turn_note.text = turn.fallback_note
 	_turn_note.visible = _turn_note.text != ""
+	_refresh_sealing_strip()
+
+
+func _refresh_sealing_strip() -> void:
+	if session == null or _busy():
+		_sealing_strip.visible = false
+		return
+	var sj_v: Variant = GameQuery.sealing_job(session)
+	if not (sj_v is Dictionary):
+		_sealing_strip.visible = false
+		_sealing_cancel_armed = false
+		return
+	var sj: Dictionary = sj_v as Dictionary
+	var cur_s: int = int(sj.get("current_season_num", 1))
+	var tot_s: int = maxi(1, int(sj.get("total_seasons", 2)))
+	var done_s: int = int(sj.get("elapsed_seasons", 0))
+	_sealing_strip.visible = true
+	_sealing_label.text = "Sealing Talisman Treasure: season %d of %d (%s)" % [
+		cur_s,
+		tot_s,
+		str(sj.get("sealed_art_name", sj.get("sealed_art_id", ""))),
+	]
+	_sealing_bar.min_value = 0.0
+	_sealing_bar.max_value = float(tot_s)
+	_sealing_bar.value = float(done_s)
+	var stop_latched: bool = bool(sj.get("stop_latched", false))
+	_sealing_stop_btn.text = tr("Stop Latched") if stop_latched else tr("Stop (Esc)")
+	_sealing_stop_btn.disabled = stop_latched
+	var paused: bool = bool(sj.get("paused", false))
+	_sealing_step_btn.text = tr("Continue Sealing") if paused else tr("Advance Season")
+	_sealing_step_btn.disabled = not bool(sj.get("can_continue", false))
+	_sealing_cancel_btn.text = tr("Confirm Cancel") if _sealing_cancel_armed else tr("Cancel Sealing")
+	_sealing_cancel_btn.disabled = not bool(sj.get("can_cancel", false))
 
 
 func _refresh_map(location_id: String) -> void:
@@ -2530,6 +2657,22 @@ func _open_comparison(preselect: String, travel_place: String) -> void:
 			travel_note = (travel_note + tax_note) if travel_note != "" else tax_note.strip_edges()
 		opts.append({"id": TurnController.FOCUS_TRAVEL + ":" + dest, "label": tr("Travel to") + " " + str(rec.get("name", dest)),
 			"note": travel_note, "enabled": true})
+	var fy_pct: int = int(fy.get("pct", 100))
+	var draw_ok: bool = fy_pct >= 50
+	opts.append({
+		"id": "draw_talisman_open",
+		"label": tr("Draw Talismans"),
+		"note": tr("open Talisman Workshop (Tab 1)") + tax_note,
+		"enabled": draw_ok,
+		"reason": tr("Requires at least 50% season focus remaining."),
+	})
+	var p_realm: int = int(StateSnapshot.take(session).get("realm_index", 0))
+	opts.append({
+		"id": "seal_phu_bao_open",
+		"label": tr("Seal Talisman Treasure"),
+		"note": tr("open Talisman Workshop (Tab 3 — multi-season)") if p_realm >= 2 else tr("locked below Core Formation — inspect unlock checklist"),
+		"enabled": true,
+	})
 	var pre: String = preselect
 	if preselect == TurnController.FOCUS_TRAVEL and dest != "":
 		pre = TurnController.FOCUS_TRAVEL + ":" + dest
@@ -2539,6 +2682,14 @@ func _open_comparison(preselect: String, travel_place: String) -> void:
 
 
 func _on_comparison_confirmed(option_id: String) -> void:
+	if option_id == "draw_talisman_open":
+		_on_comparison_closed()
+		_open_full("talismans", "tab:0|return:map")
+		return
+	if option_id == "seal_phu_bao_open":
+		_on_comparison_closed()
+		_open_full("talismans", "tab:2|return:map")
+		return
 	if option_id.begins_with(TurnController.FOCUS_TRAVEL + ":"):
 		var dest: String = option_id.substr(TurnController.FOCUS_TRAVEL.length() + 1)
 		turn.choose_travel(dest, str(GameQuery.place(session, dest).get("name", dest)))
@@ -2928,6 +3079,11 @@ func _read_window(kind: String, subject: String) -> Dictionary:
 			if subject != "":
 				rv["_deeplink"] = subject
 			return rv
+		"talismans":
+			var tv: Dictionary = GameQuery.talismans(session)
+			if subject != "":
+				tv["_deeplink"] = subject
+			return tv
 		"relationships":
 			return GameQuery.relationships(session)
 		"sect":
@@ -3176,10 +3332,41 @@ func _on_window_action(_kind: String, action: String, args: Array) -> void:
 			return
 		"tree_step":
 			act = session.tree_allocate.bind(int(args[0]), false)
+		"learn_talisman_pattern":
+			var pat_iid: String = str(args[0].get("item_id", "")) if (args.size() > 0 and args[0] is Dictionary) else (str(args[0]) if args.size() > 0 else "")
+			act = session.learn_talisman_pattern.bind(pat_iid)
+		"multi_begin":
+			var mb_kind: String = str(args[0]) if args.size() > 0 else "seal_phu_bao"
+			var mb_params: Dictionary = Dictionary(args[1]) if (args.size() > 1 and args[1] is Dictionary) else {}
+			act = session.multi_begin.bind(mb_kind, mb_params)
+		"multi_step":
+			act = session.multi_step
+		"multi_continue":
+			act = session.multi_continue
+		"multi_end":
+			var me_opts: Dictionary = Dictionary(args[0]) if (args.size() > 0 and args[0] is Dictionary) else {}
+			act = session.multi_end.bind(me_opts)
+		"cancel_sealing_job":
+			var cs_opts: Dictionary = Dictionary(args[0]) if (args.size() > 0 and args[0] is Dictionary) else {}
+			act = session.cancel_sealing_job.bind(cs_opts)
+		"slot_talisman":
+			act = session.slot_talisman.bind(Dictionary(args[0]) if (args.size() > 0 and args[0] is Dictionary) else {})
+		"set_talisman_guard":
+			act = session.set_talisman_guard.bind(Dictionary(args[0]) if (args.size() > 0 and args[0] is Dictionary) else {})
+		"set_phu_bao_blind_auto_arm":
+			act = session.set_phu_bao_blind_auto_arm.bind(args[0] if args.size() > 0 else false)
+		"set_fight_prep_talisman":
+			act = session.set_fight_prep_talisman.bind(Dictionary(args[0]) if (args.size() > 0 and args[0] is Dictionary) else {})
+		"set_phu_bao_safety_latch":
+			act = session.set_phu_bao_safety_latch.bind(args[0] if args.size() > 0 else false)
+		"toggle_utility_talisman":
+			act = session.toggle_utility_talisman.bind(Dictionary(args[0]) if (args.size() > 0 and args[0] is Dictionary) else {})
 		_:
 			push_warning("window action not allowed: " + action)
 			return
 	_tips.close_all()
+	if _talisman_screen != null and is_instance_valid(_talisman_screen) and _full.visible and _full.current() == _talisman_screen:
+		_talisman_screen.set_busy(true)
 	if _beasts_win != null and is_instance_valid(_beasts_win) and _win.visible and _win.current() == _beasts_win:
 		_beasts_win.call("set_busy", true)
 	if _mat_picker != null and is_instance_valid(_mat_picker):
@@ -3208,6 +3395,12 @@ func _on_window_action_done(result: Dictionary) -> void:
 	_win_action = ""
 	if _refining_screen != null and is_instance_valid(_refining_screen):
 		_refining_screen.set_busy(false)
+	if _talisman_screen != null and is_instance_valid(_talisman_screen):
+		_talisman_screen.set_busy(false)
+	if done_action == "multi_begin" and bool(result.get("ok", false)) and _full.visible and _full.current() is _TalismanScreen:
+		_close_full()
+		if _sealing_stop_btn.visible and not _sealing_stop_btn.disabled:
+			_sealing_stop_btn.grab_focus()
 	if _beasts_win != null and is_instance_valid(_beasts_win):
 		_beasts_win.call("set_busy", false)
 	if _mat_picker != null and is_instance_valid(_mat_picker):
@@ -4386,6 +4579,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				_tips.close_top()
 			get_viewport().set_input_as_handled()
 			return
+		if fk == KEY_ESCAPE and _full.current() is _TalismanScreen:
+			var ts := _full.current() as _TalismanScreen
+			ts.handle_escape(_tips)
+			get_viewport().set_input_as_handled()
+			return
 		var text_active_full: bool = _RefiningWindow.is_text_input_active(owner_full)
 		if text_active_full and fk != KEY_ESCAPE and not ke.ctrl_pressed:
 			return
@@ -5302,6 +5500,10 @@ func _open_full(kind: String, subject: String = "") -> void:
 	_succession_screen.compact = is_compact
 	_refining_screen.compact = is_compact
 	_refining_screen.reduced_motion = bool(_settings.value("reduced_motion")) if _settings != null else false
+	_talisman_screen.compact = is_compact
+	_talisman_screen.layout_w = get_viewport_rect().size.x
+	if _settings != null:
+		_talisman_screen.apply_player_settings(_settings)
 	if _full.open(kind, subject):
 		_set_zones_shown(false)
 
@@ -5316,6 +5518,8 @@ func _open_full_fixture(kind: String, v: Dictionary) -> void:
 	_tribulation_screen.compact = is_compact
 	_succession_screen.compact = is_compact
 	_refining_screen.compact = is_compact
+	_talisman_screen.compact = is_compact
+	_talisman_screen.layout_w = get_viewport_rect().size.x
 	_full.open_view(kind, v)
 	_set_zones_shown(false)
 
@@ -6071,6 +6275,29 @@ func _on_refining_back(ret_to: String) -> void:
 		_open_full("abode")
 	else:
 		_close_full()
+
+
+func _on_talisman_back(ret_to: String) -> void:
+	if ret_to == "abode":
+		_talisman_screen.return_to = "map"
+		_open_full("abode")
+	elif ret_to == "inventory":
+		_talisman_screen.return_to = "map"
+		_close_full()
+		_open_window("inventory", "", "", _end_turn)
+	else:
+		_close_full()
+
+
+func _on_talisman_focus_selected(focus_kind: String, params: Dictionary) -> void:
+	if focus_kind != TurnController.FOCUS_DRAW_TALISMAN:
+		return
+	if not turn.choose_draw_talisman(params):
+		var chk: Dictionary = turn.can_do(TurnController.FOCUS_DRAW_TALISMAN)
+		_talisman_screen.show_refusal(str(chk.get("reason", "Cannot set talisman draw focus right now.")))
+		return
+	_close_full()
+	_toast_or_note("Season Focus set: %s" % turn.focus_label())
 
 
 func _close_full() -> void:

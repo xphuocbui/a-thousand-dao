@@ -163,11 +163,13 @@ func _build() -> void:
 	if mode == "member":
 		_sec("services", tr("Services"))
 		_build_beast_hall(v, sc)
+		_build_talisman_hall(v, sc)
 		_ln(tr("Other contribution services (residence, treasure loans, teaching) are not in the game yet."))
 		_build_leave()
-	elif not sc.is_empty() and str(sc.get("status", "active")) == "active" and not Dictionary(v.get("beast_hall", {})).is_empty():
+	elif not sc.is_empty() and str(sc.get("status", "active")) == "active" and (not Dictionary(v.get("beast_hall", {})).is_empty() or _has_talisman_hall(v, sc)):
 		_sec("services", tr("Services"))
 		_build_beast_hall(v, sc)
+		_build_talisman_hall(v, sc)
 	bar_open(tr("Character"), "character")
 	bar_open(tr("Places"), "places")
 	# Pin the primary commit/action button cleanly on the far right, separated from the footer breadcrumbs on the left.
@@ -711,6 +713,41 @@ func _build_beast_hall(v: Dictionary, sc: Dictionary) -> void:
 		else:
 			var buy_b := _arm_button(tr("Buy…"), arm_key, orow, why)
 			buy_b.name = "BuyBeastHall_" + okind
+
+
+func _has_talisman_hall(v: Dictionary, sc: Dictionary) -> bool:
+	var halls: Dictionary = Dictionary(sc.get("halls", {}))
+	if int(halls.get("talisman_hall", 0)) > 0:
+		return true
+	return bool(Dictionary(v.get("talisman_hall", {})).get("present", false))
+
+
+func _build_talisman_hall(v: Dictionary, sc: Dictionary) -> void:
+	if not _has_talisman_hall(v, sc):
+		return
+	var halls: Dictionary = Dictionary(sc.get("halls", {}))
+	var hall_lv: int = maxi(1, int(halls.get("talisman_hall", Dictionary(v.get("talisman_hall", {})).get("level", 1))))
+	var wrap := VBoxContainer.new()
+	wrap.name = "SectTalismanHall"
+	wrap.add_theme_constant_override("separation", 4)
+	_into.add_child(wrap)
+	var hdr := Label.new()
+	hdr.text = tr("Sect Talisman Hall (Level %d · +%d%% draw success at sect seat)") % [hall_lv, hall_lv * 3]
+	hdr.theme_type_variation = &"RowLabel"
+	hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	wrap.add_child(hdr)
+	var open_ts := Button.new()
+	open_ts.name = "OpenTalismanWorkshop_sect_hall"
+	open_ts.text = tr("Open Talisman Workshop ›")
+	open_ts.theme_type_variation = &"TextButton"
+	open_ts.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	open_ts.accessibility_name = tr("Open Talisman Workshop from Sect Talisman Hall")
+	TooltipLayer.set_tip(open_ts, {
+		"title": tr("Talisman Workshop"),
+		"summary": tr("Open the Talisman Workshop (Tab 1) using this sect's Talisman Hall bonus when at the sect seat."),
+	})
+	open_ts.pressed.connect(func(): open_requested.emit("talismans", "tab:0|return:map", ""))
+	wrap.add_child(open_ts)
 
 
 func _build_leave() -> void:
