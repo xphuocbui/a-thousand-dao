@@ -564,6 +564,62 @@ func cache_put(key: String, value: Variant) -> void:
 	_read_cache[key] = value
 
 
+## Validates the unified 4-key ADR-0007 `"frontend"` save block (`outliner_pins`, `focus_baselines`,
+## `once_per_bottleneck`, `once_per_lifespan`) independently per field with safe typed fallbacks so
+## missing or corrupted keys never crash load (ADR-0007, AC-GL-23). Pure static helper; never stored
+## on `GameSession` or serialized by `to_dict()`.
+## Read-only.
+static func validate_frontend_block(block: Variant) -> Dictionary:
+	var out: Dictionary = {
+		"outliner_pins": [],
+		"focus_baselines": {},
+		"once_per_bottleneck": false,
+		"once_per_lifespan": false,
+	}
+	if not (block is Dictionary):
+		return out
+	var d: Dictionary = block as Dictionary
+	var raw_pins: Variant = d.get("outliner_pins", null)
+	if raw_pins is Array:
+		var clean_pins: Array = []
+		for item in raw_pins as Array:
+			if item is String or item is Dictionary:
+				clean_pins.append(item.duplicate(true) if item is Dictionary else str(item))
+		out["outliner_pins"] = clean_pins
+	var raw_fb: Variant = d.get("focus_baselines", null)
+	if raw_fb is Dictionary:
+		var clean_fb: Dictionary = {}
+		var valid_bands := {"none": true, "low": true, "medium": true, "high": true, "can_kill": true}
+		for fk in (raw_fb as Dictionary).keys():
+			var ks: String = str(fk)
+			var fv: Variant = (raw_fb as Dictionary)[fk]
+			if fv is String and valid_bands.has(str(fv)):
+				clean_fb[ks] = str(fv)
+			elif fv is Dictionary:
+				var fd: Dictionary = (fv as Dictionary).duplicate(true)
+				if fd.has("risk_band") and valid_bands.has(str(fd["risk_band"])):
+					clean_fb[ks] = fd
+		out["focus_baselines"] = clean_fb
+	var raw_bn: Variant = d.get("once_per_bottleneck", null)
+	if raw_bn is bool:
+		out["once_per_bottleneck"] = bool(raw_bn)
+	var raw_ls: Variant = d.get("once_per_lifespan", null)
+	if raw_ls is bool:
+		out["once_per_lifespan"] = bool(raw_ls)
+	return out
+
+
+## Clears life-scoped ADR-0007 `"frontend"` stop state (`focus_baselines`, `once_per_bottleneck`,
+## `once_per_lifespan`) on Continue-mode succession while preserving `outliner_pins` (hud.md:580, AC-GL-23).
+## Read-only.
+static func clear_frontend_life_block(block: Variant) -> Dictionary:
+	var clean: Dictionary = validate_frontend_block(block)
+	clean["focus_baselines"] = {}
+	clean["once_per_bottleneck"] = false
+	clean["once_per_lifespan"] = false
+	return clean
+
+
 ## Fresh stat sheet for the player.
 ## Read-only. Never changes the world (ADR-0006 decision 1).
 func sheet() -> StatSheet:

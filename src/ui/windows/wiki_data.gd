@@ -77,6 +77,24 @@ static func view(gd: GameData, key: String) -> Dictionary:
 			if not t.is_empty():
 				return {"key": k, "category": "Term", "title": str(t.get("title", id)), "name_vi": "", "summary": str(t.get("summary", "")),
 					"body": TooltipLayer.parse_body(str(t.get("body", ""))), "facts": [], "links": []}
+		"wiki":
+			var ui_t: Dictionary = gd.file("ui_terms")
+			var w_entry: Dictionary = ui_t.get("wiki", {}).get(id, {})
+			if w_entry.is_empty():
+				w_entry = ui_t.get("terms", {}).get(id, {})
+			if not w_entry.is_empty():
+				return {
+					"key": k,
+					"category": "Guide",
+					"title": str(w_entry.get("title", id)),
+					"title_key": str(w_entry.get("title_key", "wiki.%s.title" % id)),
+					"name_vi": str(w_entry.get("name_vi", "")),
+					"summary": str(w_entry.get("summary", "")),
+					"summary_key": str(w_entry.get("summary_key", "wiki.%s.summary" % id)),
+					"body": TooltipLayer.parse_body(str(w_entry.get("body", ""))),
+					"facts": Array(w_entry.get("facts", [])).duplicate(),
+					"links": Array(w_entry.get("links", [])).duplicate(true),
+				}
 		"trait":
 			for g in TRAIT_GROUPS:
 				for t in Array(gd.file("traits").get(str(g[0]), [])):
@@ -170,6 +188,19 @@ static func categories(gd: GameData) -> Array:
 	for d in cat:
 		forms.append({"key": "formation:" + str(d.id), "title": str(d.name), "name_vi": str(d.get("name_vi", "")), "summary": str(d.get("idea", ""))})
 	out.append({"id": "formations", "title": "Formations (trận đồ)", "entries": forms})
+	var guides: Array = []
+	var wd: Dictionary = gd.file("ui_terms").get("wiki", {})
+	for wid in wd:
+		guides.append({
+			"key": "wiki:" + str(wid),
+			"title": str(wd[wid].get("title", wid)),
+			"title_key": str(wd[wid].get("title_key", "wiki.%s.title" % str(wid))),
+			"name_vi": str(wd[wid].get("name_vi", "")),
+			"summary": str(wd[wid].get("summary", "")),
+			"summary_key": str(wd[wid].get("summary_key", "wiki.%s.summary" % str(wid))),
+		})
+	if not guides.is_empty():
+		out.append({"id": "guides", "title": "Guides", "entries": guides})
 	return out
 
 

@@ -15,6 +15,37 @@ extends RefCounted
 
 
 const _InsectColonyKeeper := preload("res://src/gameplay/character/insect_colony_keeper.gd")
+const AGE_BURN_EPSILON: float = 0.05
+const _SKILL_FALLBACK_LABELS := {
+	"dan_dao": "Way of Alchemy (Đan Đạo)",
+	"luyen_khi": "Artifact Refining (Luyện Khí)",
+	"luyen_bao": "Artifact Refining (Luyện Bảo)",
+	"tran_phap": "Formations (Trận Pháp)",
+	"phu_luc": "Talismans (Phù Lục)",
+	"ngu_thu": "Beast Taming (Ngự Thú)",
+}
+
+
+## Resolves the display label for a craft skill key from `character_stat_labels.json` (with human-readable fallback),
+## never returning raw snake_case identifiers like `"dan_dao"` (guidance-layer.md Rule 9, AC-GL-21).
+static func skill_label(gd: GameData, skill_key: String) -> String:
+	if gd != null and gd.registry != null and gd.registry.has_file("character_stat_labels"):
+		var sl_file: Dictionary = gd.file("character_stat_labels")
+		var sk_map: Variant = sl_file.get("skill_labels", null)
+		if sk_map is Dictionary and (sk_map as Dictionary).has(skill_key):
+			var entry: Variant = (sk_map as Dictionary)[skill_key]
+			if entry is Dictionary and str((entry as Dictionary).get("name", "")) != "":
+				return str((entry as Dictionary).get("name", ""))
+			elif entry is String and str(entry) != "":
+				return str(entry)
+		var lbls: Variant = sl_file.get("labels", null)
+		if lbls is Dictionary and (lbls as Dictionary).has(skill_key):
+			var lentry: Variant = (lbls as Dictionary)[skill_key]
+			if lentry is Dictionary and str((lentry as Dictionary).get("name", "")) != "":
+				return str((lentry as Dictionary).get("name", ""))
+	if _SKILL_FALLBACK_LABELS.has(skill_key):
+		return str(_SKILL_FALLBACK_LABELS[skill_key])
+	return skill_key.replace("_", " ").capitalize()
 
 
 ## Read-only HUD / window guard and v2 companion summary snapshot (design/ux/beasts-window.md §8, ADR-0006).
@@ -161,86 +192,243 @@ static func of(s: GameSession) -> Dictionary:
 	}.duplicate(true)
 
 
-## Snapshot of the player's state, or {} when no life is in progress.
+## Snapshot of the player's state, or {} when no life is in progress (guidance-layer.md Rule 9, AC-GL-21).
+## Preserves `skills` strictly as `Dictionary[String, int]` while adding `skill_labels`, sect/abode/beast summaries,
+## and typed power metadata. Pure-peek: 0 DB writes, 0 RNG draws, deep-copied output.
 static func take(s: GameSession) -> Dictionary:
 	if s == null or s.player == null:
 		return {}
 	var c: Character = s.player
+	var gd: GameData = s.gd
+	var db: WorldDB = s.db
 	var sh: StatSheet = s.sheet()
 	var items: Dictionary = {}
-	for it in s.db.items_of(c.id):
+	for it in db.items_of(c.id):
 		if it.kind == "herb" and int(it.get("plot", -1)) >= 0:
 			continue
 		items[it.id] = {"name": str(it.name), "qty": int(it.get("qty", 1))}
 	var skills: Dictionary = {}
+	var skill_labels: Dictionary = {}
 	for k in c.skills.keys():
-		skills[k] = c.skill_level(k)
+		var sk: String = str(k)
+		skills[sk] = int(c.skill_level(sk))
+		skill_labels[sk] = skill_label(gd, sk)
 	var p_info: Dictionary = s.player_power()
 	var p_val: float = float(p_info.get("value", -1.0))
+	var p_int: int = roundi(p_val) if p_val >= 0.0 else -1
+	var p_rated: bool = p_val >= 0.0
+	var p_label_key: String = "stat.power" if s.ratings_on() else "stat.combat_power"
+
+	# Sect summary (pure read-only peek, never creating missing standing rows).
+	var sect_contrib: int = 0
+	if c.sect_id != "" and s.sect_members != null:
+		sect_contrib = int(s.sect_members.contribution(c.sect_id, c.id))
+	var sect_standing: Dictionary = {}
+	if db != null:
+		for raw_st in db.all(SectMembers.TABLE):
+			if not (raw_st is Dictionary):
+				continue
+			var st_rec: Dictionary = raw_st as Dictionary
+			if str(st_rec.get("person", "")) != c.id:
+				continue
+			var sv: float = float(st_rec.get("standing", 0.0))
+			if absf(sv) > 1e-6:
+				var sid: String = str(st_rec.get("sect", ""))
+				if sid != "":
+					sect_standing[sid] = sv
+
+	# Cave Abode summary (pure read-only peek).
+	var abode_grade: int = 0
+	var abode_unpaid: int = 0
+	var abode_dormant: int = 0
+	if c.home_id != "" and db != null:
+		var home_p: Dictionary = db.get_record("places", c.home_id)
+		var home_qi: Dictionary = Dictionary(home_p.get("qi", {}))
+		var hrec: Dictionary = CaveAbode.home_rec(home_qi, c.id)
+		if not hrec.is_empty():
+			abode_grade = CaveAbode.grade_of(hrec)
+			abode_unpaid = int(hrec.get("unpaid", 0))
+			abode_dormant = Array(hrec.get("dormant", [])).size()
+
+	# Companion summary (pure read-only peek).
+	var beasts_count: int = 0
+	var beasts_injured: int = 0
+	if s.beasts != null:
+		for raw_b in s.beasts.owned(c):
+			beasts_count += 1
+			if int((raw_b as Dictionary).get("injured_seasons", 0)) > 0:
+				beasts_injured += 1
+	var colonies_count: int = c.insect_colonies.size()
+
 	return {
 		"name": c.name, "player_name": c.name, "player_id": c.id, "playthrough_status": str(s.playthrough_status),
 		"year": s.year, "season": s.season,
-		"realm_index": c.realm_index, "stage": c.stage, "level": c.level, "realm_label": s.gd.realm_label(c.realm_index, c.stage),
-		"tu_vi": c.tu_vi, "age": c.age, "lifespan": CultivationRules.lifespan(c, s.gd, sh).total,
+		"realm_index": c.realm_index, "stage": c.stage, "level": c.level, "realm_label": gd.realm_label(c.realm_index, c.stage),
+		"tu_vi": c.tu_vi, "age": c.age, "lifespan": CultivationRules.lifespan(c, gd, sh).total,
 		"linh_thach": c.linh_thach, "vitality": c.vitality, "dan_doc": c.dan_doc, "tam_ma": c.tam_ma,
 		"tree_points": c.tree_points, "tree_nodes": c.tree_nodes.size(),
-		"power": p_val, "power_rated": p_val >= 0.0, "power_provisional": bool(p_info.get("provisional", false)),
-		"power_label": "Power" if s.ratings_on() else "Chiến lực", "location_id": c.location_id,
-		"location": str(s.db.get_record("places", c.location_id).get("name", "")),
-		"items": items, "skills": skills, "alive": c.alive,
-	}
+		"power": p_int, "power_rated": p_rated, "power_provisional": bool(p_info.get("provisional", false)),
+		"power_label": "Power" if s.ratings_on() else "Chiến lực", "power_label_key": p_label_key,
+		"sect_id": c.sect_id, "sect_contribution": sect_contrib, "sect_standing": sect_standing,
+		"abode_grade": abode_grade, "abode_unpaid_seasons": abode_unpaid, "abode_dormant_count": abode_dormant,
+		"beasts_count": beasts_count, "beasts_injured": beasts_injured, "colonies_count": colonies_count,
+		"location_id": c.location_id,
+		"location": str(db.get_record("places", c.location_id).get("name", "")),
+		"items": items, "skills": skills, "skill_labels": skill_labels, "alive": c.alive,
+	}.duplicate(true)
 
 
-## Changes from [param a] to [param b]: [{key, from, to, text}], in reading order.
-static func diff(a: Dictionary, b: Dictionary, gd: GameData) -> Array:
+## Canonical structured changes from [param a] to [param b] (guidance-layer.md Rule 9, Formula F5, AC-GL-21):
+## every entry carries all 8 canonical keys `{key, from, to, delta, label_key, params, tone, text}`.
+## [param mode] defaults to `"turn"`; `"action"` filters to toast-worthy player-action deltas (suppressing `"time"`
+## and silent housekeeping counters so HUD Z1 seasonal arrows stay frozen on free actions).
+static func diff(a: Dictionary, b: Dictionary, gd: GameData, mode: String = "turn") -> Array:
 	var out: Array = []
 	if a.is_empty() or b.is_empty():
 		return out
-	if int(b.year) != int(a.year) or int(b.season) != int(a.season):
-		var seasons: int = (int(b.year) - int(a.year)) * int(gd.cultivation_rules().seasons_per_year) + int(b.season) - int(a.season)
-		out.append(_c("time", seasons, seasons, "%s passed" % _duration(seasons, gd)))
+	var is_action_mode: bool = (mode == "action")
+	var spy: int = maxi(1, int(gd.cultivation_rules().seasons_per_year))
+	var d_seasons: int = (int(b.year) - int(a.year)) * spy + (int(b.season) - int(a.season))
+	if not is_action_mode and (int(b.year) != int(a.year) or int(b.season) != int(a.season)):
+		out.append(_entry("time", d_seasons, d_seasons, d_seasons, "delta.time", {"seasons": d_seasons}, "neutral", "%s passed" % _duration(d_seasons, gd)))
+
+	# Formula F5 non-time age burn detection (e.g. Cap #23 lifespan burn): fires iff |d_age_extra| >= 0.05.
+	var d_age_expected: float = float(d_seasons) / float(spy)
+	var d_age_extra: float = (float(b.get("age", 0.0)) - float(a.get("age", 0.0))) - d_age_expected
+	if absf(d_age_extra) >= AGE_BURN_EPSILON:
+		out.append(_entry(
+			"age_burn",
+			float(a.get("age", 0.0)),
+			float(b.get("age", 0.0)),
+			d_age_extra,
+			"delta.age_burn",
+			{"years": d_age_extra},
+			"warn" if d_age_extra > 0.0 else "gain",
+			"Age burned: %+.1f y" % d_age_extra
+		))
+
 	if int(b.realm_index) != int(a.realm_index) or int(b.stage) != int(a.stage):
-		out.append(_c("realm", a.realm_label, b.realm_label, "%s → %s" % [a.realm_label, b.realm_label]))
+		out.append(_entry("realm", a.realm_label, b.realm_label, int(b.level) - int(a.level), "delta.realm", {"from": str(a.realm_label), "to": str(b.realm_label)}, "gain", "%s → %s" % [a.realm_label, b.realm_label]))
 	elif int(b.level) != int(a.level):
-		out.append(_c("realm", int(a.level), int(b.level), "Level %d → %d" % [int(a.level), int(b.level)]))
+		var d_lv: int = int(b.level) - int(a.level)
+		out.append(_entry("realm", int(a.level), int(b.level), d_lv, "delta.level", {"from": int(a.level), "to": int(b.level)}, "gain" if d_lv > 0 else "loss", "Level %d → %d" % [int(a.level), int(b.level)]))
 	elif _moved(a.tu_vi, b.tu_vi):
-		out.append(_num("tu_vi", "Tu vi", float(a.tu_vi), float(b.tu_vi)))
+		out.append(_num("tu_vi", "Tu vi", float(a.tu_vi), float(b.tu_vi), "delta.tu_vi"))
 	if _moved(a.lifespan, b.lifespan):
-		out.append(_num("lifespan", "Thọ nguyên", float(a.lifespan), float(b.lifespan)))
+		out.append(_num("lifespan", "Thọ nguyên", float(a.lifespan), float(b.lifespan), "delta.lifespan"))
 	if int(b.linh_thach) != int(a.linh_thach):
-		out.append(_num("linh_thach", "Linh thạch", float(a.linh_thach), float(b.linh_thach)))
+		out.append(_num("linh_thach", "Linh thạch", float(a.linh_thach), float(b.linh_thach), "delta.linh_thach"))
 	if _moved(float(a.vitality) * 100.0, float(b.vitality) * 100.0):
-		out.append(_c("vitality", a.vitality, b.vitality, "Khí huyết %d%% → %d%%" % [int(roundf(float(a.vitality) * 100.0)), int(roundf(float(b.vitality) * 100.0))]))
-	for k in [["dan_doc", "Đan độc"], ["tam_ma", "Tâm ma"]]:
+		var va: int = roundi(float(a.vitality) * 100.0)
+		var vb: int = roundi(float(b.vitality) * 100.0)
+		var dv: int = vb - va
+		out.append(_entry("vitality", a.vitality, b.vitality, dv, "delta.vitality", {"from": va, "to": vb, "delta": dv}, "gain" if dv > 0 else "loss", "Khí huyết %d%% → %d%%" % [va, vb]))
+	for k in [["dan_doc", "Đan độc", "delta.dan_doc"], ["tam_ma", "Tâm ma", "delta.tam_ma"]]:
 		if _moved(a[k[0]], b[k[0]]):
-			out.append(_num(k[0], k[1], float(a[k[0]]), float(b[k[0]])))
+			var d_bad: int = roundi(float(b[k[0]])) - roundi(float(a[k[0]]))
+			out.append(_num(k[0], k[1], float(a[k[0]]), float(b[k[0]]), k[2], "warn" if d_bad > 0 else "gain"))
 	if int(b.tree_points) != int(a.tree_points):
-		out.append(_num("tree_points", "Đạo Đồ points", float(a.tree_points), float(b.tree_points)))
+		out.append(_num("tree_points", "Đạo Đồ points", float(a.tree_points), float(b.tree_points), "delta.tree_points"))
 	if int(b.tree_nodes) != int(a.tree_nodes):
-		out.append(_num("tree_nodes", "Open đạo văn", float(a.tree_nodes), float(b.tree_nodes)))
+		out.append(_num("tree_nodes", "Open đạo văn", float(a.tree_nodes), float(b.tree_nodes), "delta.tree_nodes"))
+
 	var pow_a: int = roundi(float(a.get("power", -1.0)))
 	var pow_b: int = roundi(float(b.get("power", -1.0)))
 	if pow_a < 0 and pow_b >= 0:
-		out.append({
-			"key": "power_rated",
-			"from": -1,
-			"to": pow_b,
-			"delta": 0,
-			"label_key": "delta.power.rated",
-			"params": {"rating": pow_b},
-			"tone": "neutral",
-			"text": "Rated: %d" % pow_b,
-		})
+		out.append(_entry("power_rated", -1, pow_b, 0, "delta.power.rated", {"rating": pow_b}, "neutral", "Rated: %d" % pow_b))
 	elif pow_a >= 0 and pow_b >= 0 and _moved(a.power, b.power):
-		var d_pow: int = pow_b - pow_a
-		var p_entry: Dictionary = _num("power", str(b.get("power_label", "Chiến lực")), float(a.power), float(b.power))
-		p_entry["tone"] = "gain" if d_pow > 0 else "loss"
-		out.append(p_entry)
+		out.append(_num("power", str(b.get("power_label", "Chiến lực")), float(a.power), float(b.power), "delta.power"))
+
 	if str(b.location_id) != str(a.location_id):
-		out.append(_c("location", a.location, b.location, "%s → %s" % [a.location, b.location]))
+		out.append(_entry("location", a.location, b.location, 0, "delta.location", {"from": str(a.location), "to": str(b.location)}, "neutral", "%s → %s" % [a.location, b.location]))
+
+	# Sect deltas
+	var sa_id: String = str(a.get("sect_id", ""))
+	var sb_id: String = str(b.get("sect_id", ""))
+	if sb_id != sa_id:
+		out.append(_entry("sect_id", sa_id, sb_id, 0, "delta.sect_id", {"from": sa_id, "to": sb_id}, "gain" if sb_id != "" else "warn", "Sect %s → %s" % [sa_id if sa_id != "" else "None", sb_id if sb_id != "" else "None"]))
+	var ca_c: int = int(a.get("sect_contribution", 0))
+	var cb_c: int = int(b.get("sect_contribution", 0))
+	if cb_c != ca_c:
+		out.append(_num("sect_contribution", "Sect contribution", float(ca_c), float(cb_c), "delta.sect_contribution"))
+	var st_a: Dictionary = Dictionary(a.get("sect_standing", {}))
+	var st_b: Dictionary = Dictionary(b.get("sect_standing", {}))
+	var st_keys: Dictionary = {}
+	for sk in st_a.keys():
+		st_keys[str(sk)] = true
+	for sk in st_b.keys():
+		st_keys[str(sk)] = true
+	var st_sorted: Array = st_keys.keys()
+	st_sorted.sort()
+	for sid in st_sorted:
+		var va_s: float = float(st_a.get(sid, 0.0))
+		var vb_s: float = float(st_b.get(sid, 0.0))
+		if _moved(va_s, vb_s):
+			var ds: int = roundi(vb_s) - roundi(va_s)
+			out.append(_entry(
+				"sect_standing_" + str(sid),
+				va_s,
+				vb_s,
+				ds,
+				"delta.sect_standing",
+				{"sect_id": str(sid), "from": roundi(va_s), "to": roundi(vb_s), "delta": ds},
+				"gain" if ds > 0 else "loss",
+				"Sect standing (%s) %d → %d (%+d)" % [str(sid), roundi(va_s), roundi(vb_s), ds]
+			))
+
+	# Cave Abode deltas
+	var ga: int = int(a.get("abode_grade", 0))
+	var gb: int = int(b.get("abode_grade", 0))
+	if gb != ga:
+		var dg: int = gb - ga
+		out.append(_num("abode_grade", "Abode grade", float(ga), float(gb), "delta.abode_grade", "gain" if dg > 0 else "warn"))
+	if not is_action_mode:
+		var ua: int = int(a.get("abode_unpaid_seasons", 0))
+		var ub: int = int(b.get("abode_unpaid_seasons", 0))
+		if ub != ua:
+			var du: int = ub - ua
+			out.append(_num("abode_unpaid_seasons", "Abode unpaid seasons", float(ua), float(ub), "delta.abode_unpaid_seasons", "warn" if du > 0 else "gain"))
+		var da: int = int(a.get("abode_dormant_count", 0))
+		var db_c: int = int(b.get("abode_dormant_count", 0))
+		if db_c != da:
+			var dd: int = db_c - da
+			out.append(_num("abode_dormant_count", "Dormant abode works", float(da), float(db_c), "delta.abode_dormant_count", "warn" if dd > 0 else "gain"))
+
+	# Companion deltas
+	var ba_cnt: int = int(a.get("beasts_count", 0))
+	var bb_cnt: int = int(b.get("beasts_count", 0))
+	if bb_cnt != ba_cnt:
+		out.append(_num("beasts_count", "Spirit Beasts", float(ba_cnt), float(bb_cnt), "delta.beasts_count"))
+	var ba_inj: int = int(a.get("beasts_injured", 0))
+	var bb_inj: int = int(b.get("beasts_injured", 0))
+	if bb_inj != ba_inj:
+		var di: int = bb_inj - ba_inj
+		out.append(_num("beasts_injured", "Injured Spirit Beasts", float(ba_inj), float(bb_inj), "delta.beasts_injured", "warn" if di > 0 else "gain"))
+	var ca_col: int = int(a.get("colonies_count", 0))
+	var cb_col: int = int(b.get("colonies_count", 0))
+	if cb_col != ca_col:
+		out.append(_num("colonies_count", "Insect Colonies", float(ca_col), float(cb_col), "delta.colonies_count"))
+
+	# Skills: preserve snap.skills[k] as int; display human-readable label from skill_labels (never raw "dan_dao").
+	var b_slabels: Dictionary = Dictionary(b.get("skill_labels", {}))
 	for k in b.skills.keys():
-		if int(b.skills[k]) != int(a.skills.get(k, 0)):
-			out.append(_c("skill_" + str(k), a.skills.get(k, 0), b.skills[k], "%s level %d → %d" % [k, int(a.skills.get(k, 0)), int(b.skills[k])]))
+		var sk: String = str(k)
+		var lv_a: int = int(a.skills.get(sk, 0))
+		var lv_b: int = int(b.skills[sk])
+		if lv_b != lv_a:
+			var lbl: String = str(b_slabels.get(sk, skill_label(gd, sk)))
+			var dlv: int = lv_b - lv_a
+			out.append(_entry(
+				"skill_" + sk,
+				lv_a,
+				lv_b,
+				dlv,
+				"delta.skill",
+				{"skill": sk, "label": lbl, "from": lv_a, "to": lv_b, "delta": dlv},
+				"gain" if dlv > 0 else "loss",
+				"%s level %d → %d" % [lbl, lv_a, lv_b]
+			))
+
 	var gained: PackedStringArray = []
 	var lost: PackedStringArray = []
 	for id in b.items.keys():
@@ -253,11 +441,11 @@ static func diff(a: Dictionary, b: Dictionary, gd: GameData) -> Array:
 		if not b.items.has(id):
 			lost.append(_item_text(a.items[id].name, int(a.items[id].qty)))
 	if not gained.is_empty():
-		out.append(_c("items_gained", "", "", "+ " + ", ".join(gained)))
+		out.append(_entry("items_gained", "", "", gained.size(), "delta.items_gained", {"items": Array(gained)}, "gain", "+ " + ", ".join(gained)))
 	if not lost.is_empty():
-		out.append(_c("items_lost", "", "", "− " + ", ".join(lost)))
+		out.append(_entry("items_lost", "", "", -lost.size(), "delta.items_lost", {"items": Array(lost)}, "loss", "− " + ", ".join(lost)))
 	if bool(a.alive) and not bool(b.alive):
-		out.append(_c("alive", true, false, "DEATH"))
+		out.append(_entry("alive", true, false, -1, "delta.death", {}, "critical", "DEATH"))
 	return out
 
 
@@ -279,16 +467,43 @@ static func _item_text(item_name: String, qty: int) -> String:
 	return item_name if qty == 1 else "%s ×%d" % [item_name, qty]
 
 
-static func _num(key: String, label: String, from: float, to: float) -> Dictionary:
+static func _num(key: String, label: String, from: float, to: float, label_key: String = "", tone_override: String = "") -> Dictionary:
 	var d: int = roundi(to) - roundi(from)
-	var entry: Dictionary = _c(key, from, to, "%s %s → %s (%+d)" % [label, _fmt(from), _fmt(to), d])
-	entry["delta"] = d
-	return entry
+	var tone: String = tone_override if tone_override != "" else ("gain" if d > 0 else ("loss" if d < 0 else "neutral"))
+	var lkey: String = label_key if label_key != "" else ("delta." + key)
+	return _entry(
+		key,
+		from,
+		to,
+		d,
+		lkey,
+		{"from": roundi(from), "to": roundi(to), "delta": d},
+		tone,
+		"%s %s → %s (%+d)" % [label, _fmt(from), _fmt(to), d]
+	)
 
 
 static func _fmt(v: float) -> String:
 	return str(int(roundf(v)))
 
 
-static func _c(key: String, from: Variant, to: Variant, text: String) -> Dictionary:
-	return {"key": key, "from": from, "to": to, "text": text}
+static func _entry(
+	key: String,
+	from: Variant,
+	to: Variant,
+	delta: Variant,
+	label_key: String,
+	params: Dictionary,
+	tone: String,
+	text: String
+) -> Dictionary:
+	return {
+		"key": key,
+		"from": from,
+		"to": to,
+		"delta": delta,
+		"label_key": label_key,
+		"params": params,
+		"tone": tone,
+		"text": text,
+	}

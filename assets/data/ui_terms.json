@@ -57,5 +57,63 @@
       "summary": "Your affinity for the five elements, set at birth.",
       "body": "Its purity per element decides how well you draw each element's [[linh_khi|spiritual qi]] and which arts suit you."
     }
+  },
+  "wiki": {
+    "tooltips": {
+      "title": "Tooltips & Pinning",
+      "title_key": "wiki.tooltips.title",
+      "summary": "Rest 1s, middle-click, or press Q to pin a tooltip and follow underlined term links.",
+      "summary_key": "wiki.tooltips.summary",
+      "body": "Hovering any number or term opens a live breakdown. Rest for 1 second, middle-click, or press Q from the keyboard to pin the tooltip in place, then follow highlighted links like [[linh_khi|spiritual qi]] or [[tu_vi|cultivation base]] to inspect nested rules."
+    },
+    "seasons": {
+      "title": "Seasons & Focuses",
+      "title_key": "wiki.seasons.title",
+      "summary": "Pick one Season Focus each quarter-year, take free actions around it, then press End Turn.",
+      "summary_key": "wiki.seasons.summary",
+      "body": "Every [[mua|season]] advances time by a quarter of a year and spends [[tho_nguyen|lifespan]]. Choose a Season Focus in the bottom-right, perform free actions around it, and end the turn. Timed free actions trim the remaining focus share for that season."
+    },
+    "breakthroughs": {
+      "title": "Breakthroughs & Bottlenecks",
+      "title_key": "wiki.breakthroughs.title",
+      "summary": "At a realm bottleneck, cultivation pauses until a breakthrough succeeds.",
+      "summary_key": "wiki.breakthroughs.summary",
+      "body": "Reaching the end of a [[canh_gioi|realm]] triggers a [[binh_canh|bottleneck]]. Your [[tu_vi|cultivation base]] stops growing until you attempt a [[dot_pha|breakthrough]] with a breakthrough pill or a bare attempt. Failed attempts raise heart demon and can trigger qi deviation."
+    },
+    "herbs_alchemy": {
+      "title": "Spirit Herbs & Alchemy",
+      "title_key": "wiki.herbs_alchemy.title",
+      "summary": "Spirit herbs age only while planted; use the Plant Plan to maximize breakthrough brews.",
+      "summary_key": "wiki.herbs_alchemy.summary",
+      "body": "Spirit herbs planted in your [[dong_phu|cave abode]] Spirit Field age each [[mua|season]] according to climate fit and herb growth. Use the staggered Plant Plan to align main and companion herbs before your [[tho_nguyen|lifespan]] runs out."
+    },
+    "dao_do": {
+      "title": "Đạo Đồ (Dao Diagram)",
+      "title_key": "wiki.dao_do.title",
+      "summary": "Spend Đạo Đồ points on connected Dao marks to shape your build.",
+      "summary_key": "wiki.dao_do.summary",
+      "body": "Advancing levels and [[canh_gioi|realms]] grants Đạo Đồ points. Spend them on connected Dao marks radiating from your chosen start; hover any distant node to preview the shortest route and cumulative stat gains."
+    },
+    "combat_formations": {
+      "title": "Combat & Formation Diagrams",
+      "title_key": "wiki.combat_formations.title",
+      "summary": "Configure separate Foreseen and Ambush Formation Diagrams and watch zero-qi defence.",
+      "summary_key": "wiki.combat_formations.summary",
+      "body": "Foreseen fights let you lay a full combat formation diagram for [[linh_thach|spirit stones]] fuel, while sudden Ambushes and Blind fights snap to your carried Ambush preset. Standing wards consume spiritual power on hits, so balance ward efficiency with body defence."
+    },
+    "market_auctions": {
+      "title": "Markets, Barter & Auctions",
+      "title_key": "wiki.market_auctions.title",
+      "summary": "Stalls carry common goods; rare Tier 2+ treasures move through Barter, Pavilions, and Auctions.",
+      "summary_key": "wiki.market_auctions.summary",
+      "body": "Tier-1 market stalls trade common goods priced in [[linh_thach|spirit stones]]. Rare Tier-2+ gear, manuals, and elixirs trade via direct NPC Barter, sect Pavilions, and staggered quadrennial Great-Seat or Trade-City Auctions, with won lots held safely in each place's Claim Box."
+    },
+    "cave_abode": {
+      "title": "Cave Abode & Works",
+      "title_key": "wiki.cave_abode.title",
+      "summary": "Abode grade sets work slots and free levels; unpaid upkeep fades works and lowers grade.",
+      "summary_key": "wiki.cave_abode.summary",
+      "body": "Your [[dong_phu|cave abode]] houses spirit-gathering arrays, Spirit Fields, and crafting works. Raising grade unlocks more slots and free work levels up to your [[canh_gioi|realm]] cap; unpaid upkeep fades upkept works and lowers Grade 2+ abodes after four unpaid seasons."
+    }
   }
 }

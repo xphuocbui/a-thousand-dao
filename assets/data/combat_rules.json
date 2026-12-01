@@ -1,5 +1,6 @@
 {
   "schema_version": 1,
+  "advisor_min_ehp_ratio": 1.25,
   "power": {
     "base_offense_share": 0.5,
     "base_defense_share": 0.5,

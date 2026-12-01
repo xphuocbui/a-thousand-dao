@@ -30,7 +30,8 @@
     "borders": {"default": true},
     "fight_formation_diagram": {"default": true},
     "outliner_open": {"default": true},
-    "spirit_stone_format": {"default": "plain", "options": ["plain", "graded"]}
+    "spirit_stone_format": {"default": "plain", "options": ["plain", "graded"]},
+    "new_player_hints": {"default": true}
   },
   "rarity_words": {"_doc": "The six rarity ranks' words (design/gdd/item-database.md Formulas A; Open Question 13 closed 2026-11-12); the art bible: the word always shows beside the rarity colour.", "1": "Phàm", "2": "Hạ", "3": "Trung", "4": "Thượng", "5": "Cực", "6": "Thánh"},
   "inventory": {"_doc": "The inventory window (design/ux/inventory.md): kind_order = its sections in order, with each kind's section title.", "kind_order": [["artifact", "Pháp bảo"], ["cong_phap", "Công pháp"], ["diagram_manual", "Trận đồ"], ["artifact_blueprint", "Đồ phổ"], ["pill", "Đan dược"], ["treasure", "Bảo vật"], ["talisman", "Phù lục"], ["beast_egg", "Trứng Linh Thú"], ["insect_brood", "Trùng Noãn"], ["herb", "Linh thảo"], ["material", "Tài liệu"]]},

@@ -12,6 +12,7 @@ var path: String = "user://settings.cfg"
 
 var _defs: Dictionary = {}       # key -> {default, min?, max?, options?}
 var _file := ConfigFile.new()
+var _seen_hint_opens: Dictionary = {}  # ephemeral rate-limit guard: hint_id -> {"season:open": true}
 
 
 ## [param defs] is ui_windows.json "settings" ({key: {default, min, max, options}}); [param file_path] the store ("" =
@@ -53,10 +54,120 @@ func set_value(key: String, v: Variant) -> Variant:
 		return null
 	var c: Variant = _clamp(d, v)
 	_file.set_value("player", key, c)
-	if path != "":   # "" keeps the settings in memory only (test runs)
-		_file.save(path)
+	if key == "new_player_hints":
+		_file.set_value("onboarding", "new_player_hints_user_override", true)
+	_save_if_persisted()
 	changed.emit(key, c)
 	return c
+
+
+## True when the player explicitly toggled `new_player_hints` in Settings (guidance-layer.md Rule 10, F7).
+func onboarding_user_override() -> bool:
+	return bool(_file.get_value("onboarding", "new_player_hints_user_override", false))
+
+
+## Sets `[player].new_player_hints` and latches `[onboarding].new_player_hints_user_override = true`.
+func set_new_player_hints(enabled: bool) -> bool:
+	var val: bool = bool(enabled)
+	_file.set_value("player", "new_player_hints", val)
+	_file.set_value("onboarding", "new_player_hints_user_override", true)
+	_save_if_persisted()
+	changed.emit("new_player_hints", val)
+	return val
+
+
+## Resolves `hints_enabled` per Formula F7: explicit user override wins; otherwise `true` on Life 1
+## (`lives_completed == 0`) and `false` automatically on Life 2+.
+func hints_enabled(lives_completed: int = 0) -> bool:
+	if onboarding_user_override():
+		var raw: Variant = _file.get_value("player", "new_player_hints", def("new_player_hints").get("default", true))
+		return bool(raw)
+	return lives_completed == 0
+
+
+## True when contextual hint [param hint_id] has been permanently dismissed (taught action or [Got it]).
+func hint_dismissed(hint_id: String) -> bool:
+	var m: Dictionary = _onboarding_map("hint_dismissed")
+	return bool(m.get(hint_id, false))
+
+
+## Number of distinct `(season_idx, screen_open_id)` views recorded for [param hint_id].
+func hint_shown(hint_id: String) -> int:
+	var m: Dictionary = _onboarding_map("hint_shown")
+	return maxi(0, int(m.get(hint_id, 0)))
+
+
+## Permanently retires [param hint_id] (sets `[onboarding].hint_dismissed[hint_id] = true`).
+func dismiss_hint(hint_id: String) -> void:
+	if hint_id == "":
+		return
+	var m: Dictionary = _onboarding_map("hint_dismissed")
+	m[hint_id] = true
+	_file.set_value("onboarding", "hint_dismissed", m)
+	_save_if_persisted()
+
+
+## Increments `[onboarding].hint_shown[hint_id]` at most once per distinct `(season_idx, screen_open_id)`
+## pair (Formula F7, AC-GL-24). Ignores non-open redraws (`screen_open_id < 0`) and locale-switch
+## rebuilds (`is_locale_rebuild == true`). Returns `true` iff `hint_shown[hint_id]` incremented.
+func increment_hint_shown(hint_id: String, season_idx: int, screen_open_id: int, is_locale_rebuild: bool = false) -> bool:
+	if hint_id == "" or is_locale_rebuild or screen_open_id < 0 or hint_dismissed(hint_id):
+		return false
+	var open_key: String = "%d:%d" % [season_idx, screen_open_id]
+	var bucket: Dictionary = _seen_hint_opens.get(hint_id, {}) as Dictionary
+	if bucket.has(open_key):
+		return false
+	bucket[open_key] = true
+	_seen_hint_opens[hint_id] = bucket
+	var m: Dictionary = _onboarding_map("hint_shown")
+	m[hint_id] = maxi(0, int(m.get(hint_id, 0))) + 1
+	_file.set_value("onboarding", "hint_shown", m)
+	_save_if_persisted()
+	return true
+
+
+## Clears all dismissed and shown onboarding hint counters (`[Reset Seen Hints]`, AC-GL-24).
+func reset_seen_hints() -> void:
+	_file.set_value("onboarding", "hint_dismissed", {})
+	_file.set_value("onboarding", "hint_shown", {})
+	_seen_hint_opens.clear()
+	_save_if_persisted()
+
+
+## Formula F7 display gate: `hints_enabled and not dismissed and shown < hint_max_shows and trigger_active`.
+func should_show_hint(hint_id: String, lives_completed: int, trigger_active: bool, hint_max_shows: int = 3) -> bool:
+	if hint_id == "" or not trigger_active:
+		return false
+	if not hints_enabled(lives_completed):
+		return false
+	if hint_dismissed(hint_id):
+		return false
+	return hint_shown(hint_id) < maxi(1, hint_max_shows)
+
+
+## Evaluates a canonical onboarding hint descriptor from `Advisor.onboarding_hint_defs()` against this store.
+func evaluate_hint(hint_def: Dictionary, lives_completed: int, trigger_active: bool, hint_max_shows: int = 3) -> Dictionary:
+	var hid: String = str(hint_def.get("id", ""))
+	var show: bool = should_show_hint(hid, lives_completed, trigger_active, hint_max_shows)
+	var out: Dictionary = hint_def.duplicate(true)
+	out["should_show"] = show
+	out["hints_enabled"] = hints_enabled(lives_completed)
+	out["dismissed"] = hint_dismissed(hid)
+	out["shown"] = hint_shown(hid)
+	out["max_shows"] = maxi(1, hint_max_shows)
+	return out
+
+
+func _onboarding_map(key: String) -> Dictionary:
+	var raw: Variant = _file.get_value("onboarding", key, {})
+	if raw is Dictionary:
+		return (raw as Dictionary).duplicate(true)
+	return {}
+
+
+func _save_if_persisted() -> void:
+	if path != "":   # "" keeps the settings in memory only (test runs)
+		_file.save(path)
 
 
 static func _clamp(d: Dictionary, v: Variant) -> Variant:

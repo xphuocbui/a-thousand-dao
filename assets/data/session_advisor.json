@@ -15,9 +15,19 @@
   },
   "beast_loyalty_warning": 40,
   "invest_affordability_mult": 2,
+  "reminder_escalate_seasons": 2,
   "combat_preview": {
     "ambush_elo_shift": -120.0,
     "blind_elo_shift": -200.0,
     "combat_bands": [0.15, 0.38, 0.62, 0.85]
+  },
+  "risk_bands": {
+    "enc_low": 0.10,
+    "enc_med": 0.30,
+    "enc_high": 0.55,
+    "can_kill_min_chance": 0.01
+  },
+  "onboarding": {
+    "hint_max_shows": 3
   }
 }

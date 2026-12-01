@@ -6934,21 +6934,71 @@ static func retreat_until_ripe_preview(s: GameSession, recipe_id: String = "") -
 	return out.duplicate(true)
 
 
-## Pure read-only precondition check for a season focus (`time-and-turn.md` Rule 16).
+## Pure read-only precondition check for a season focus (`time-and-turn.md` Rule 16, `guidance-layer.md` Rule 7).
 static func can_do(s: GameSession, focus: String, params: Dictionary = {}) -> Dictionary:
 	if s == null or s.player == null:
-		return {"ok": false, "reason": "no_game"}
+		return {"ok": false, "reason": "no_game", "reason_key": "focus.reason.no_game", "params": {}}
 	var blk: Dictionary = s.pending_blocker()
 	if str(blk.get("kind", "none")) != "none":
-		return {"ok": false, "reason": str(blk.get("kind", "event"))}
+		var bk: String = str(blk.get("kind", "event"))
+		return {"ok": false, "reason": bk, "reason_key": "focus.reason.blocked_" + bk, "params": {}}
 	if focus == "retreat_until_ripe":
 		var pv: Dictionary = retreat_until_ripe_preview(s, str(params.get("recipe_id", "")))
-		return {"ok": bool(pv.get("ok", false)), "reason": str(pv.get("reason", ""))}
-	return {"ok": true, "reason": ""}
+		return {"ok": bool(pv.get("ok", false)), "reason": str(pv.get("reason", "")), "reason_key": "focus.reason." + str(pv.get("reason", "")), "params": {}}
+	var fp: Dictionary = Advisor.focus_preview(s, focus, params)
+	var cd: Dictionary = Dictionary(fp.get("can_do", {}))
+	return {
+		"ok": bool(cd.get("ok", false)),
+		"reason": str(cd.get("reason_key", "")),
+		"reason_key": str(cd.get("reason_key", "")),
+		"params": Dictionary(cd.get("params", {})).duplicate(true),
+	}
 
 
-## Pure read-only preview for a season focus (`time-and-turn.md` Rules 8 & 16).
+## Pure read-only preview for a season focus (`time-and-turn.md` Rules 8 & 16, `guidance-layer.md` Rule 7).
 static func preview(s: GameSession, focus: String, params: Dictionary = {}) -> Dictionary:
 	if focus == "retreat_until_ripe":
 		return retreat_until_ripe_preview(s, str(params.get("recipe_id", "")))
-	return {"ok": false, "reason": "unsupported_focus", "focus": focus}
+	return Advisor.focus_preview(s, focus, params)
+
+
+## Deterministic, `_read_cache`-memoized, O(1) Focus Previews for all 10 legal Season Focuses
+## (`Cultivate`, `Explore`, `Mission`, `Travel`, `ClosedDoor`, `Brew`, `Refine`, `Talisman`,
+## `Breakthrough`, `RetreatUntilRipe`) scaled by `focus_yield_share` with 5-tier Risk Bands
+## (guidance-layer.md Rule 7, Formula F4, AC-GL-22, AC-GL-23).
+## Strictly read-only: < 1 ms, 0 WorldDB writes, 0 session.rng draws, 0 trial fights, 0 secret-tile leaks.
+static func focus_previews(s: GameSession, opts: Dictionary = {}) -> Dictionary:
+	if s == null or s.player == null or s.gd == null or s.db == null:
+		return {"state_revision": 0, "focus_yield_share": 0.0, "focuses": {}}
+	var opt_hash: String = Advisor._focus_params_hash(opts)
+	var cache_key: String = "%d|focus_previews|%s" % [s.state_revision, opt_hash]
+	var cached: Variant = s._read_cache.get(cache_key, null)
+	if cached is Dictionary:
+		return (cached as Dictionary).duplicate(true)
+
+	var shared: Dictionary = Advisor._build_focus_shared_ctx(s)
+	var focuses: Dictionary = {}
+	var focus_specs := [
+		["Cultivate", Dictionary(opts.get("Cultivate", {}))],
+		["Explore", Dictionary(opts.get("Explore", {}))],
+		["Mission", Dictionary(opts.get("Mission", {}))],
+		["Travel", Dictionary(opts.get("Travel", {"dest_id": str(opts.get("travel_dest_id", ""))}))],
+		["ClosedDoor", Dictionary(opts.get("ClosedDoor", {"years": int(opts.get("closed_door_years", 5))}))],
+		["Brew", Dictionary(opts.get("Brew", {"recipe_id": str(opts.get("brew_recipe_id", ""))}))],
+		["Refine", Dictionary(opts.get("Refine", {}))],
+		["Talisman", Dictionary(opts.get("Talisman", {}))],
+		["Breakthrough", Dictionary(opts.get("Breakthrough", {}))],
+		["RetreatUntilRipe", Dictionary(opts.get("RetreatUntilRipe", {"recipe_id": str(opts.get("retreat_recipe_id", ""))}))],
+	]
+	for spec in focus_specs:
+		var fname: String = str(spec[0])
+		var fparams: Dictionary = spec[1] as Dictionary
+		focuses[fname] = Advisor._focus_preview_impl(s, fname, fparams, shared)
+
+	var out := {
+		"state_revision": s.state_revision,
+		"focus_yield_share": InteractionRules.focus_yield_share(s.season_time_used),
+		"focuses": focuses,
+	}
+	s.cache_put(cache_key, out.duplicate(true))
+	return out.duplicate(true)
