@@ -6886,3 +6886,51 @@ static func talisman_pouch(s: GameSession) -> Dictionary:
 	}
 	s.cache_put(cache_slot, {"key": key, "data": out})
 	return out.duplicate(true)
+
+
+## Read-only deep-copied Realms (#8) Plant Plan view for UI/HUD panels (guidance-layer.md Rule 4, Formula F2,
+## AC-GL-13, AC-GL-14, W2). Cached ephemerally in [member GameSession._read_cache] keyed by `state_revision`.
+static func plant_plan(s: GameSession, recipe_id: String = "") -> Dictionary:
+	if s == null or s.player == null:
+		return Advisor._empty_plant_plan()
+	var cache_key: String = "plant_plan:%d:%s" % [s.state_revision, recipe_id]
+	var cached: Variant = s._read_cache.get(cache_key, null)
+	if cached is Dictionary:
+		return (cached as Dictionary).duplicate(true)
+	var out: Dictionary = Advisor.plant_plan(s, recipe_id)
+	s.cache_put(cache_key, out.duplicate(true))
+	return out.duplicate(true)
+
+
+## Read-only deep-copied confirm-dialog preview for `retreat_until_ripe(recipe_id)` (time-and-turn.md Rule 8, AC-TT-28).
+## Performs 0 WorldDB writes and 0 session.rng draws.
+static func retreat_until_ripe_preview(s: GameSession, recipe_id: String = "") -> Dictionary:
+	if s == null or s.player == null:
+		return {"ok": false, "code": "no_game", "reason": "no_game", "seasons_spent": 0, "lines": ["No game in progress."]}
+	var cache_key: String = "retreat_ripe_preview:%d:%s" % [s.state_revision, recipe_id]
+	var cached: Variant = s._read_cache.get(cache_key, null)
+	if cached is Dictionary:
+		return (cached as Dictionary).duplicate(true)
+	var out: Dictionary = s.preview_retreat_until_ripe(recipe_id)
+	s.cache_put(cache_key, out.duplicate(true))
+	return out.duplicate(true)
+
+
+## Pure read-only precondition check for a season focus (`time-and-turn.md` Rule 16).
+static func can_do(s: GameSession, focus: String, params: Dictionary = {}) -> Dictionary:
+	if s == null or s.player == null:
+		return {"ok": false, "reason": "no_game"}
+	var blk: Dictionary = s.pending_blocker()
+	if str(blk.get("kind", "none")) != "none":
+		return {"ok": false, "reason": str(blk.get("kind", "event"))}
+	if focus == "retreat_until_ripe":
+		var pv: Dictionary = retreat_until_ripe_preview(s, str(params.get("recipe_id", "")))
+		return {"ok": bool(pv.get("ok", false)), "reason": str(pv.get("reason", ""))}
+	return {"ok": true, "reason": ""}
+
+
+## Pure read-only preview for a season focus (`time-and-turn.md` Rules 8 & 16).
+static func preview(s: GameSession, focus: String, params: Dictionary = {}) -> Dictionary:
+	if focus == "retreat_until_ripe":
+		return retreat_until_ripe_preview(s, str(params.get("recipe_id", "")))
+	return {"ok": false, "reason": "unsupported_focus", "focus": focus}

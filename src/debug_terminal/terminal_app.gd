@@ -38,6 +38,7 @@ const HELP := [
 	]],
 	["Actions (cost time)", [
 		["cul [seasons]", "tu luyện (default 1 season)"], ["bequan <years>", "closed-door cultivation, no events"],
+		["retreat [recipe id | preview [recipe id]]", "closed-door retreat until target recipe herbs ripen (no auto-harvest)"],
 		["mission", "sect mission at your sect HQ, or bounty in a town"], ["explore", "search this place (events, lost treasures)"],
 		["go [place id]", "travel along a road (no id: pick from a list)"], ["craft [recipe id]", "luyện đan, one season (no id: pick)"],
 		["breakthrough [notalisman] [burn] [confirm]", "attempt the great breakthrough into the next realm"],
@@ -46,6 +47,7 @@ const HELP := [
 	["Actions (free)", [
 		["tech", "known techniques, layers, slots"], ["slot main|aux1|aux2|second <row> | slot clear <slot>", "change technique slots"],
 		["plant [herb id|item id]", "buy a seed / transplant a herb (at home)"], ["harvest [plot|all]", "harvest herbs"],
+		["plant_plan [recipe id] | apply_plan [recipe id]", "inspect or atomically apply the Realms Plant Plan"],
 		["use [item id]", "eat a pill"], ["equip|unequip [item id] [slot]", "pháp bảo; slot: weapon armour ring necklace extra"], ["nurture <item id>", "capability #3: the treasure nurtured within"], ["learn [item id]", "switch công pháp"],
 		["market / buy [id] / sell [id]", "trade at a market (market & buy picker are read-only)"], ["talk [person id] [what you say]", "conversation (LLM or template)"],
 		["event / choose <n>", "read / answer the pending event"],
@@ -218,10 +220,10 @@ func _dispatch(text: String) -> void:
 ## Commands that always pass time: blocked while a pending event or mercy decision waits, before pickers open.
 ## Subcommand-gated time commands (teleport/array <city>, work/works build, abode <x> <y>|raise|claim, formation build)
 ## are handled by [method _is_time_command].
-const TIME_COMMANDS := ["go", "travel", "search", "craft", "refine", "luyenkhi", "talisman", "phu", "phuluc", "cul", "cultivate", "bequan", "closed", "mission", "explore", "breakthrough", "bt"]
+const TIME_COMMANDS := ["go", "travel", "search", "craft", "refine", "luyenkhi", "talisman", "phu", "phuluc", "cul", "cultivate", "bequan", "closed", "retreat", "retreat_ripe", "bequan_ripe", "mission", "explore", "breakthrough", "bt"]
 
 ## Free gameplay commands that mutate live character/world state (blocked when life_over).
-const LIVE_FREE_COMMANDS := ["join", "promote", "leave", "residence", "plant", "harvest", "use", "eat", "equip", "nurture", "unequip", "learn", "blink", "slot", "release", "buy", "sell", "talk", "choose", "ch", "mercy", "choose_mercy"]
+const LIVE_FREE_COMMANDS := ["join", "promote", "leave", "residence", "plant", "apply_plan", "harvest", "use", "eat", "equip", "nurture", "unequip", "learn", "blink", "slot", "release", "buy", "sell", "talk", "choose", "ch", "mercy", "choose_mercy"]
 
 
 static func _is_life_over(s: GameSession) -> bool:
@@ -339,6 +341,49 @@ func _game_command(cmd: String, args: Array, raw: String) -> void:
 					return
 				years_n = int(str(args[0]).strip_edges())
 			_r(s.closed_door(years_n))
+		"retreat", "retreat_ripe", "bequan_ripe":
+			if args.size() > 0 and str(args[0]).strip_edges().to_lower() == "preview":
+				var prid: String = _arg(args, 1, "")
+				var pv: Dictionary = GameQuery.retreat_until_ripe_preview(s, prid)
+				if not bool(pv.get("ok", false)):
+					io.out("Retreat preview blocked (%s): %s" % [str(pv.get("reason", "")), "; ".join(PackedStringArray(Array(pv.get("lines", []))))])
+				else:
+					io.out("Retreat preview [%s] (%s): %d season(s) total (invocation %d), %.2f lifespan y, risk=%s." % [
+						str(pv.get("recipe_name", prid)),
+						str(pv.get("target_mode", "recipe_ripe")),
+						int(pv.get("projected_seasons_total", 0)),
+						int(pv.get("invocation_seasons", 0)),
+						float(pv.get("lifespan_years", 0.0)),
+						str(pv.get("risk_band", "none")),
+					])
+					if str(pv.get("batch_note", "")) != "":
+						io.out("  " + str(pv.batch_note))
+					if str(pv.get("chunk_note", "")) != "":
+						io.out("  " + str(pv.chunk_note))
+			else:
+				var rrid: String = _arg(args, 0, "")
+				_r(s.retreat_until_ripe(rrid))
+		"plant_plan":
+			var pp: Dictionary = GameQuery.plant_plan(s, _arg(args, 0, ""))
+			if str(pp.get("recipe_id", "")) == "":
+				io.out("No target recipe for plant plan.")
+			else:
+				var step_txt: String = str(pp.get("next_growth_step_text", ""))
+				io.out("Plant Plan [%s]: B_remaining=%d (held=%d), P_none=%.1f%%, +1 plot -> %d, seed_cost=%d LT, can_apply=%s." % [
+					str(pp.get("recipe_name", pp.recipe_id)),
+					int(pp.get("b_remaining", 0)),
+					int(pp.get("b_held", 0)),
+					float(pp.get("p_none", 1.0)) * 100.0,
+					int(pp.get("plus_one_plot_b", 0)),
+					int(pp.get("seed_cost_lt", 0)),
+					str(bool(pp.get("can_apply_now", false))),
+				])
+				if step_txt != "":
+					io.out("  " + step_txt)
+				for w in Array(pp.get("warnings", [])):
+					io.out("  ! " + str(w))
+		"apply_plan":
+			_r(s.apply_plant_plan(_arg(args, 0, "")))
 		"mission":
 			_r(s.mission())
 		"explore":

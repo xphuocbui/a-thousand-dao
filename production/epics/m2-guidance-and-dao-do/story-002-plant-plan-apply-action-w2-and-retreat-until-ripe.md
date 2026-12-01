@@ -1,7 +1,7 @@
 # Story 002: Full Realms Plant Plan, Atomic `apply_plant_plan()` (`W2`) & Stepped `retreat_until_ripe()`
 
 > **Epic**: Guidance Layer & Đạo Đồ Polish (Tầng Chỉ Dẫn & Đạo Đồ)
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Feature
 > **Type**: Integration
 > **Estimate**: L
@@ -32,9 +32,9 @@
 
 *From GDD `design/gdd/guidance-layer.md` (`AC-GL-13`, `AC-GL-14`, `W2`) and `design/gdd/time-and-turn.md` (`AC-TT-28`):*
 
-- [ ] **Full Realms `#8` `Advisor.plant_plan()`, `Used(k)` Isolation, Manual Downgrade Scorers & `W2` Gates (`AC-GL-13`, `AC-GL-14a,c`, `W2`)**: `Advisor.plant_plan(s, recipe_id = "")` computes live `B_remaining`, `P_none = (1 - p_brew)^B_remaining`, staggered multi-plot schedule (`K-K-C / K-C-K / C-K-K`), `plus_one_plot_b`, and exact unrolled refill-chain `next_growth_step_pct` inverted through `#7` `k = 10` (`W_avail <= 0.0` and `u > 20.0` return `INF` without divide-by-zero or `exp()` overflow); accounts for per-herb home climate `fit_growth(herb, home_place)` (excluding `fit_growth <= 0.0` or `fit < plant_floor = 0.2` on land-qi ground), `Used(k)` plot isolation (untouched non-plan plots never inflate `C_{k,live}`), `h <= 0.0` / `n_plots == 0` with `B_held >= 1` (`b_remaining == B_held, T_1 == 0.0`), and **`W2`** `seed_rarity_by_realm` + open-home-market gates (checking whether the home place's market is open and sells the seed's realm-eligible rarity before emitting `plant_seed` steps); and exposes both `Advisor.evaluate_manual_sow(s, plot_index, herb_or_item_id)` and `Advisor.evaluate_manual_layout(s, per_plot_queues)` firing downgrade warnings whenever `B_manual < B_remaining`.
-- [ ] **Read-Only Plan Payload & Atomic `GameSession.apply_plant_plan()` (`AC-GL-14b`, `W2`)**: `Advisor.plant_plan(s)` returns a pure deep-copied `recommended_steps: [{op: "harvest" | "plant_item" | "plant_seed", plot: int, target_id: String, cost_lt: int}]`, `seed_cost_lt`, and `can_apply_now` (`at_home or has_cap14`) leaving `session.to_dict()` and `session.rng.state` bitwise identical; `GameSession.apply_plant_plan(recipe_id = "")` (`## Action.`, gated by `_guard()` per `time-and-turn.md` Rules 2 & 3) performs full atomic pre-validation (blocking modal check, `can_apply_now`, `seed_rarity_by_realm`, open-home-market check for any `plant_seed` step, total `linh_thach >= seed_cost_lt`, plot/item validity) before mutating any plot or deducting stones via `MoneyLedger` — refusing cleanly with zero partial mutation if any step fails pre-validation, and bumping `state_revision` on success.
-- [ ] **Stepped One-Click `GameSession.retreat_until_ripe(recipe_id = "")` (`AC-TT-28`)**: Integrates `retreat_until_ripe` into `GameSession.multi_begin` / `multi_step` / `multi_continue` / `multi_end` (closed-door mode with Rule 7 Season-1 warm-up, Cap `#7` aging, and zero auto-harvesting) with all 6 zero-season pre-flight refusals (`at_max_realm` only when `recipe_id == ""`, scoped `already_ripe` on the requested recipe's virtual pool, `missing_non_growing_prereq`, `zero_herb_growth`, `unsafe_location`, `insufficient_focus_time` when `season_time_used > 0.50`), combined virtual Formula B + Cap `#12` bag-aging ripeness check, `done_reason = "recipe_ripe"` / `"batch_ripe"` (3-plot/4-herb recipes) / `"cap_reached"` (`K > 200` chunking where `Continue` resumes without re-triggering Season-1 warm-up), suppression of `"already at bottleneck"` stop while retreating, Formula I rating-budget preservation (`<= season_fight_budget`) even if a mid-retreat debuff extends ripening, confirm preview (`projected_seasons_total`, `invocation_seasons`), seclusion digest, and Debug Terminal command support.
+- [x] **Full Realms `#8` `Advisor.plant_plan()`, `Used(k)` Isolation, Manual Downgrade Scorers & `W2` Gates (`AC-GL-13`, `AC-GL-14a,c`, `W2`)**: `Advisor.plant_plan(s, recipe_id = "")` computes live `B_remaining`, `P_none = (1 - p_brew)^B_remaining`, staggered multi-plot schedule (`K-K-C / K-C-K / C-K-K`), `plus_one_plot_b`, and exact unrolled refill-chain `next_growth_step_pct` inverted through `#7` `k = 10` (`W_avail <= 0.0` and `u > 20.0` return `INF` without divide-by-zero or `exp()` overflow); accounts for per-herb home climate `fit_growth(herb, home_place)` (excluding `fit_growth <= 0.0` or `fit < plant_floor = 0.2` on land-qi ground), `Used(k)` plot isolation (untouched non-plan plots never inflate `C_{k,live}`), `h <= 0.0` / `n_plots == 0` with `B_held >= 1` (`b_remaining == B_held, T_1 == 0.0`), and **`W2`** `seed_rarity_by_realm` + open-home-market gates (checking whether the home place's market is open and sells the seed's realm-eligible rarity before emitting `plant_seed` steps); and exposes both `Advisor.evaluate_manual_sow(s, plot_index, herb_or_item_id)` and `Advisor.evaluate_manual_layout(s, per_plot_queues)` firing downgrade warnings whenever `B_manual < B_remaining`.
+- [x] **Read-Only Plan Payload & Atomic `GameSession.apply_plant_plan()` (`AC-GL-14b`, `W2`)**: `Advisor.plant_plan(s)` returns a pure deep-copied `recommended_steps: [{op: "harvest" | "plant_item" | "plant_seed", plot: int, target_id: String, cost_lt: int}]`, `seed_cost_lt`, and `can_apply_now` (`at_home or has_cap14`) leaving `session.to_dict()` and `session.rng.state` bitwise identical; `GameSession.apply_plant_plan(recipe_id = "")` (`## Action.`, gated by `_guard()` per `time-and-turn.md` Rules 2 & 3) performs full atomic pre-validation (blocking modal check, `can_apply_now`, `seed_rarity_by_realm`, open-home-market check for any `plant_seed` step, total `linh_thach >= seed_cost_lt`, plot/item validity) before mutating any plot or deducting stones via `MoneyLedger` — refusing cleanly with zero partial mutation if any step fails pre-validation, and bumping `state_revision` on success.
+- [x] **Stepped One-Click `GameSession.retreat_until_ripe(recipe_id = "")` (`AC-TT-28`)**: Integrates `retreat_until_ripe` into `GameSession.multi_begin` / `multi_step` / `multi_continue` / `multi_end` (closed-door mode with Rule 7 Season-1 warm-up, Cap `#7` aging, and zero auto-harvesting) with all 6 zero-season pre-flight refusals (`at_max_realm` only when `recipe_id == ""`, scoped `already_ripe` on the requested recipe's virtual pool, `missing_non_growing_prereq`, `zero_herb_growth`, `unsafe_location`, `insufficient_focus_time` when `season_time_used > 0.50`), combined virtual Formula B + Cap `#12` bag-aging ripeness check, `done_reason = "recipe_ripe"` / `"batch_ripe"` (3-plot/4-herb recipes) / `"cap_reached"` (`K > 200` chunking where `Continue` resumes without re-triggering Season-1 warm-up), suppression of `"already at bottleneck"` stop while retreating, Formula I rating-budget preservation (`<= season_fight_budget`) even if a mid-retreat debuff extends ripening, confirm preview (`projected_seasons_total`, `invocation_seasons`), seclusion digest, and Debug Terminal command support.
 
 ---
 
@@ -61,15 +61,15 @@
 
 ## Files
 
-*Planned code and test files:*
+*Modified and created code and test files:*
 
-- `src/gameplay/session/advisor.gd`
-- `src/gameplay/session/game_session.gd`
-- `src/gameplay/session/game_query.gd`
-- `src/gameplay/crafting/herb_field.gd`
-- `src/debug_terminal/terminal_app.gd`
-- `tests/integration/session/plant_plan_and_retreat_until_ripe_test.gd` (new)
-- `tests/unit/session/session_reads_test.gd`
+- `src/gameplay/session/advisor.gd` — Full Realms `#8` `plant_plan()`, `compute_next_growth_step()`, `evaluate_manual_sow()`, `evaluate_manual_layout()`, `W2` gates, backward-compatible `brew_plan()` wrapper
+- `src/gameplay/session/game_session.gd` — Atomic `## Action.` `apply_plant_plan()`, stepped `retreat_until_ripe()` (`multi_begin`/`multi_step`/`multi_continue`/`multi_end`), `is_safe_seclusion_location()`, `preview_retreat_until_ripe()`, Formula I overshoot/early-abort rating-budget preservation, Season-1 warm-up (`cd_warmup`), seclusion digest
+- `src/gameplay/session/game_query.gd` — Ephemerally cached deep-copy `plant_plan()`, `retreat_until_ripe_preview()`, `can_do()`, `preview()`
+- `src/gameplay/crafting/herb_field.gd` — `is_plot_frozen()`, `is_seed_allowed_at_realm()`, `home_market_access()`, optional `plot_override` on `plant_seed()`/`transplant()`, Frozen-plot skip in `grow()`, `fit_growth` handling in `years_until()`
+- `src/debug_terminal/terminal_app.gd` — `plant_plan`, `apply_plan`, and `retreat [preview] [recipe_id]` commands
+- `tests/integration/session/plant_plan_and_retreat_until_ripe_test.gd` (new) — 8 integration tests covering AC-1, AC-2, AC-3, W2, and Debug Terminal commands
+- `tests/unit/session/session_reads_test.gd` — Read-only purity checks (`to_dict()` & `rng.state` bitwise identical) for all new Plant Plan & Retreat read queries
 
 ---
 
@@ -99,9 +99,15 @@
 
 **Story Type**: Integration
 **Required evidence**:
-- Integration: `tests/integration/session/plant_plan_and_retreat_until_ripe_test.gd` — must exist and pass under GdUnit4
+- Integration: `tests/integration/session/plant_plan_and_retreat_until_ripe_test.gd` — **8/8 PASSED** (0 errors, 0 failures, 0 orphans, exit code 0)
+- Unit / Regression:
+  - `tests/unit/session/guidance_phase_b1_test.gd` — **12/12 PASSED** (0 errors, 0 failures, 0 orphans)
+  - `tests/unit/session/session_reads_test.gd` — **23/23 PASSED** (0 errors, 0 failures, 0 orphans)
+  - `tests/unit/session/advisor_goals_test.gd` — **12/12 PASSED** (0 errors, 0 failures, 0 orphans)
+  - `tests/integration/ui/ui_frontend_rule_test.gd` — **2/2 PASSED** (0 errors, 0 failures, 0 orphans)
+- **Total**: 57/57 passed across 5 suites under headless Godot 4.7.1 + GdUnit4 (`--ignoreHeadlessMode`), exit code 0.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Passing
 
 ---
 
