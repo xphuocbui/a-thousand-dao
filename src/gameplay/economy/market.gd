@@ -600,7 +600,7 @@ func restock_raw(place_id: String) -> void:
 
 
 ## True iff [param item] is strictly banned from NPC purchase, barter, looting, or auctioning
-## (Rule 18 unbought `shelf_protected: true` par manuals; market.md Rule 5, AC-MK-06).
+## (Rule 18 unbought `shelf_protected: true` par manuals; market.md Rule 5, AC-MK-06, AC-NB-19).
 static func is_npc_trade_banned(item: Dictionary) -> bool:
 	return bool(item.get("shelf_protected", false))
 
@@ -608,6 +608,145 @@ static func is_npc_trade_banned(item: Dictionary) -> bool:
 ## True iff an NPC may acquire [param item] (inverse of [method is_npc_trade_banned]).
 static func can_npc_acquire(item: Dictionary) -> bool:
 	return not is_npc_trade_banned(item)
+
+
+## Collects all item IDs referenced in [param npc]'s `talisman_pouch` (supporting both String IDs and
+## `{item_id}` / `{id}` entries) plus any `slotted_phu_bao.item_id` (`#30` Rule 9, npc-builds.md Rule 9b/10).
+static func talisman_pouch_ids(npc: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	if npc.is_empty():
+		return out
+	var raw_pouch: Variant = npc.get("talisman_pouch", null)
+	if raw_pouch is Array:
+		for entry in raw_pouch as Array:
+			var eid: String = ""
+			if entry is Dictionary:
+				eid = str((entry as Dictionary).get("item_id", (entry as Dictionary).get("id", "")))
+			else:
+				eid = str(entry)
+			if eid != "" and not out.has(eid):
+				out.append(eid)
+	elif raw_pouch is Dictionary:
+		for k in (raw_pouch as Dictionary).keys():
+			var v: Variant = (raw_pouch as Dictionary)[k]
+			var eid: String = str((v as Dictionary).get("item_id", (v as Dictionary).get("id", str(k)))) if v is Dictionary else str(k)
+			if eid != "" and not out.has(eid):
+				out.append(eid)
+	var spb: Variant = npc.get("slotted_phu_bao", null)
+	if spb is Dictionary:
+		var pbid: String = str((spb as Dictionary).get("item_id", ""))
+		if pbid != "" and not out.has(pbid):
+			out.append(pbid)
+	return out
+
+
+## True iff [param item_id] is protected under `#30` Rule 9 on [param npc] (`c.equipped` OR `c.talisman_pouch` /
+## `slotted_phu_bao`), barring it from NPC Barter offers, Direct Trade, and Auction consignment while keeping
+## it lootable on death via `WorldDB.items_on_death()` (npc-builds.md Rule 10, AC-NB-19).
+static func is_npc_protected_item(npc: Dictionary, item_id: String) -> bool:
+	if npc.is_empty() or item_id == "":
+		return false
+	if Array(npc.get("equipped", [])).has(item_id):
+		return true
+	return talisman_pouch_ids(npc).has(item_id)
+
+
+## True iff [param item] must be excluded from [param npc]'s Barter/Trade offers and Auction consignment lists
+## (`#30` Rule 9 `equipped`/`talisman_pouch`, `#20` Rule 18 `shelf_protected`, bound/reserved/consigned/destroyed).
+static func is_npc_offer_blocked(npc: Dictionary, item: Dictionary) -> bool:
+	if item.is_empty() or _is_item_destroyed(item):
+		return true
+	var iid: String = str(item.get("id", ""))
+	if iid == "" or is_npc_protected_item(npc, iid):
+		return true
+	if is_npc_trade_banned(item):
+		return true
+	if bool(item.get("bound", false)) or bool(item.get("reserved", false)) or bool(item.get("consigned", false)):
+		return true
+	if str(item.get("auction_id", "")) != "" or str(item.get("consigned_auction_id", "")) != "":
+		return true
+	if bool(item.get("is_phu_bao", false)) and int(item.get("charges", 0)) <= 0:
+		return true
+	if str(item.get("kind", "")) == "herb" and int(item.get("plot", -1)) >= 0:
+		return true
+	return false
+
+
+## Filters a Tier-2 Barter catalog `{offered, locked, ...}` so `0` `c.equipped`, `0` `c.talisman_pouch`,
+## and `0` `shelf_protected: true` items ever appear (`#30` Rule 9, `#20` Rule 5, AC-NB-19).
+static func filter_npc_barter_offer(npc: Dictionary, barter_offer: Dictionary) -> Dictionary:
+	var out: Dictionary = barter_offer.duplicate()
+	var clean_offered: Array = []
+	for entry in Array(barter_offer.get("offered", [])):
+		if not (entry is Dictionary):
+			continue
+		var ed: Dictionary = entry as Dictionary
+		var eid: String = str(ed.get("id", ed.get("item_id", "")))
+		var it: Dictionary = ed.get("item", {}) as Dictionary if ed.get("item", null) is Dictionary else {}
+		if is_npc_protected_item(npc, eid) or (not it.is_empty() and is_npc_trade_banned(it)):
+			continue
+		clean_offered.append(ed)
+	var clean_locked: Array = []
+	for entry in Array(barter_offer.get("locked", [])):
+		if not (entry is Dictionary):
+			continue
+		var ed: Dictionary = entry as Dictionary
+		var eid: String = str(ed.get("id", ed.get("item_id", "")))
+		var it: Dictionary = ed.get("item", {}) as Dictionary if ed.get("item", null) is Dictionary else {}
+		if is_npc_protected_item(npc, eid) or (not it.is_empty() and is_npc_trade_banned(it)):
+			continue
+		clean_locked.append(ed)
+	out["offered"] = clean_offered
+	out["locked"] = clean_locked
+	return out
+
+
+## Filters a Tier-1 Direct Trade catalog `{shown, locked, ...}` so `0` `c.equipped`, `0` `c.talisman_pouch`,
+## and `0` `shelf_protected: true` items ever appear (`#30` Rule 9, `#20` Rule 5, AC-NB-19).
+static func filter_npc_trade_offer(npc: Dictionary, trade_offer: Dictionary) -> Dictionary:
+	var out: Dictionary = trade_offer.duplicate()
+	var clean_shown: Array = []
+	for raw_it in Array(trade_offer.get("shown", [])):
+		if raw_it is Dictionary and not is_npc_offer_blocked(npc, raw_it as Dictionary):
+			clean_shown.append(raw_it)
+	var clean_locked: Array = []
+	for raw_lk in Array(trade_offer.get("locked", [])):
+		if raw_lk is Dictionary:
+			var lk: Dictionary = raw_lk as Dictionary
+			var it_v: Variant = lk.get("item", null)
+			if it_v is Dictionary and not is_npc_offer_blocked(npc, it_v as Dictionary):
+				clean_locked.append(lk)
+	out["shown"] = clean_shown
+	out["locked"] = clean_locked
+	return out
+
+
+## Returns [param npc]'s unequipped surplus items eligible for Auction consignment, strictly excluding
+## `c.equipped`, `c.talisman_pouch`, `c.natal_item_id`, `shelf_protected: true` Rule 18 par manuals,
+## bound/reserved/consigned items, spent Phù Bảo, permanent `max_uses` pills, and sect-forbidden manuals
+## (`#30` Rule 9, `#20` Rule 5, AC-NB-19).
+static func npc_auction_consignment_candidates(gd: GameData, db: WorldDB, npc: Dictionary) -> Array:
+	var out: Array = []
+	if gd == null or db == null or npc.is_empty():
+		return out
+	var npc_id: String = str(npc.get("id", ""))
+	if npc_id == "":
+		return out
+	var nat_id: String = str(npc.get("natal_item_id", npc.get("nurtured_id", "")))
+	for it in db.items_of(npc_id):
+		if is_npc_offer_blocked(npc, it):
+			continue
+		var iid: String = str(it.get("id", ""))
+		if nat_id != "" and iid == nat_id:
+			continue
+		if str(it.get("sect_owner_id", "")) != "":
+			continue
+		if not MarketAppraisal.is_non_fungible(gd, it):
+			continue
+		if MarketAppraisal.is_permanent_max_uses_pill(gd, it):
+			continue
+		out.append(it)
+	return out
 
 
 ## Evaluates public-market access at [param place_id] for a player in [param player_sect_id]
@@ -1093,6 +1232,12 @@ func validate_outbound_item(c: Character, place_id: String, item_id: String, req
 	var iname: String = str(item.get("name", item_id))
 	if c.equipped.has(item_id):
 		return {"ok": false, "reason": "equipped_item", "code": "equipped_item", "message": "Unequip %s first." % iname, "item": item}
+	if not c.is_player:
+		if is_npc_trade_banned(item):
+			return {"ok": false, "reason": "npc_trade_banned", "code": "npc_trade_banned", "message": "NPCs cannot trade shelf-protected Rule 18 par manuals.", "item": item}
+		var npc_rec: Dictionary = _db.get_record("people", c.id)
+		if is_npc_protected_item(npc_rec, item_id):
+			return {"ok": false, "reason": "npc_equipped_item", "code": "npc_equipped_item", "message": "NPCs will not trade equipped or talisman-pouch items (#30 Rule 9).", "item": item}
 	if ikind == "herb" and int(item.get("plot", -1)) >= 0:
 		return {"ok": false, "reason": "planted_herb", "code": "planted_herb", "message": "Harvest %s before selling it." % iname, "item": item}
 	if bool(item.get("bound", false)):
@@ -1507,6 +1652,8 @@ func buy_bulk(c: Character, sheet: StatSheet, place_id: String, item_id: String,
 	var item: Dictionary = _db.get_record("items", item_id)
 	if item.is_empty() or str(item.get("owner_id", "")) != owner_of(place_id):
 		return {"ok": false, "reason": "not_for_sale", "code": "not_for_sale", "message": "That item is not for sale here."}
+	if not c.is_player and is_npc_trade_banned(item):
+		return {"ok": false, "reason": "npc_trade_banned", "code": "npc_trade_banned", "message": "NPCs cannot acquire shelf-protected Rule 18 par manuals."}
 	var avail_qty: int = maxi(1, int(item.get("qty", 1)))
 	if qty < 1 or qty > avail_qty:
 		return {"ok": false, "reason": "invalid_qty", "code": "invalid_qty", "message": "Invalid quantity %d (available %d)." % [qty, avail_qty]}

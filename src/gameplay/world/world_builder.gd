@@ -1181,14 +1181,11 @@ func _step_named_items(rng: RandomNumberGenerator) -> void:
 
 
 func _equip_held(holder: Dictionary, item_id: String) -> void:
-	var c := Character.from_dict(holder)
-	var slot: String = EquipSlots.slot_for(c, _gd, _db, StatSheet.build(c, _gd, _db, _tree), _db.get_record("items", item_id))
-	if slot != "":
-		holder["equipped"] = Array(holder.get("equipped", [])) + [item_id]
-		var slots: Dictionary = holder.get("equip_slots", {})
-		slots[item_id] = slot
-		holder["equip_slots"] = slots
-	_builds.refresh_power(str(holder.id))
+	_builds.try_equip_acquired(str(holder.id), item_id, {
+		"source": "named_items",
+		"reselect_natal": true,
+		"now_season": Ties.now(_db),
+	})
 
 
 # --- helpers ----------------------------------------------------------------------------------------------------------

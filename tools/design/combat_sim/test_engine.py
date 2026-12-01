@@ -2,6 +2,7 @@
 
 Run: python -I tools/design/combat_sim/test_engine.py     (exit 1 on any failure)
 """
+import json
 import math
 import os
 import sys
@@ -2529,6 +2530,252 @@ def t_m1_talismans_combat_and_phu_bao():
           As.pb_windup_until is None and As.pb_charges_used == 0 and As.pb_ready == 7500
           and "Interrupted during windup" in As.pb_non_fire_reasons,
           "wu=%s used=%s ready=%s rsns=%s" % (As.pb_windup_until, As.pb_charges_used, As.pb_ready, As.pb_non_fire_reasons))
+
+
+def _compile_beast_hook_py(hook, comp_id, scale, min_thresh, el_map):
+    scaled_do = []
+    for act in hook.get("do", []):
+        if not isinstance(act, dict) or len(act) != 1:
+            continue
+        verb = next(iter(act.keys()))
+        arg = act[verb] if isinstance(act[verb], dict) else {}
+        if verb == "stacks":
+            el = str(arg.get("el", ""))
+            el_from = str(arg.get("el_from", ""))
+            if el_from == "mapped_buff":
+                mb = el_map.get("buff")
+                if not mb:
+                    continue
+                el = str(mb)
+            elif el_from == "mapped_debuff":
+                md = el_map.get("debuff")
+                if not md:
+                    continue
+                el = str(md)
+            n_val = math.floor(float(arg.get("n", 0.0)) * scale * 100.0 + 1e-9) / 100.0
+            if n_val < min_thresh:
+                continue
+            scaled_do.append({"stacks": {
+                "el": el, "n": n_val, "for": float(arg.get("for", 4.0)),
+                "side": str(arg.get("side", "foe")), "kind": str(arg.get("kind", "debuff")),
+            }})
+        elif verb == "status":
+            raw_ch = float(arg.get("chance", 1.0)) * scale
+            if raw_ch < min_thresh:
+                continue
+            scaled_do.append({"status": {
+                "id": str(arg.get("id", "")), "stacks": int(arg.get("stacks", 1)),
+                "dur": int(arg.get("dur", 3)), "chance": max(0.05, min(0.95, raw_ch)),
+                "side": str(arg.get("side", "foe")),
+            }})
+        elif verb == "heal":
+            sh = round(float(arg.get("share", 0.0)) * scale, 4)
+            if sh > 0.0:
+                scaled_do.append({"heal": {"of": str(arg.get("of", "health_max")), "share": sh}})
+        elif verb == "gain_qi":
+            sh_q = round(float(arg.get("share", 0.0)) * scale, 4)
+            if sh_q > 0.0:
+                scaled_do.append({"gain_qi": {"share": sh_q}})
+        elif verb == "shield":
+            bs = round(float(arg.get("body", 0.0)) * scale, 4)
+            if bs > 0.0:
+                scaled_do.append({"shield": {"body": bs}})
+        elif verb == "mod":
+            mod_out = {}
+            has_stat = False
+            for mk, mv_raw in arg.items():
+                if mk in ("for", "stack"):
+                    mod_out[mk] = mv_raw
+                else:
+                    mv = round(float(mv_raw) * scale, 2)
+                    if abs(mv) > 1e-9:
+                        mod_out[mk] = mv
+                        has_stat = True
+            if has_stat:
+                scaled_do.append({"mod": mod_out})
+    if not scaled_do:
+        return None
+    return {
+        "id": "%s:%s" % (comp_id, str(hook.get("slot", "a"))),
+        "on": str(hook.get("on", "hit_landed")),
+        "filter": {"tags": [comp_id]},
+        "limit": dict(hook.get("limit", {"per_pulse": 1})),
+        "do": scaled_do,
+    }
+
+
+def _option_a_beast_build_file_py(beast_rec, assets_dir, injured_seasons=0, power_mult_override=None):
+    with open(os.path.join(assets_dir, "combat_library.json"), encoding="utf-8") as fh:
+        lib = json.load(fh)
+    with open(os.path.join(assets_dir, "combat_engine.json"), encoding="utf-8") as fh:
+        ce = json.load(fh)
+    with open(os.path.join(assets_dir, "combat_rules.json"), encoding="utf-8") as fh:
+        cr = json.load(fh)
+    with open(os.path.join(assets_dir, "creatures_linh_thu.json"), encoding="utf-8") as fh:
+        cfg_b = json.load(fh)
+    with open(os.path.join(assets_dir, "cultivation_realms.json"), encoding="utf-8") as fh:
+        realms_doc = json.load(fh)
+
+    realm_ids = [r["id"] for r in realms_doc["realms"]]
+    r_raw = realm_ids.index(beast_rec["realm"]) if beast_rec.get("realm") in realm_ids else 0
+    r = max(0, min(len(lib["typical"]) - 1, r_raw))
+    base = lib["typical"][r]
+    stage = int(beast_rec.get("stage", 0))
+    stage_mults = realms_doc["realms"][r].get("stage_mult", realms_doc.get("stage_mult", [1.0, 1.15, 1.3, 1.45]))
+    base_stage_m = float(stage_mults[max(0, min(len(stage_mults) - 1, stage))])
+
+    btags = list(beast_rec.get("tags", []))
+    fid = str(beast_rec.get("family_id", ""))
+    if not fid:
+        for cand in cfg_b.get("family_inference_order", []):
+            mt = cfg_b["beast_families"][cand].get("match_tags", [])
+            if any(t in btags for t in mt):
+                fid = cand
+                break
+    fdef = cfg_b["beast_families"].get(fid, {})
+
+    # Rule 6 primary element resolution
+    primary_el = str((beast_rec.get("combat") or {}).get("strikes", ""))
+    if not primary_el:
+        root = beast_rec.get("root") or {}
+        for sub in ("variants", "elements"):
+            m = root.get(sub) or {}
+            if m:
+                primary_el = sorted(m.keys(), key=lambda k: (-float(m[k]), k))[0]
+                break
+    if not primary_el and fdef:
+        primary_el = str(fdef.get("default_element", ""))
+
+    scope_el = ce["CHARACTER_MODS"]["scope_element"]
+    elem_type = ce["ELEM_TYPE"]
+    el = scope_el.get(primary_el, primary_el)
+    if el not in E.ELEMENTS:
+        el = ""
+    art_el = "fire" if el == "light" else el
+    if el in ("metal", "earth"):
+        dtype = "phys"
+    elif el and el in elem_type:
+        dtype = elem_type[el]
+    else:
+        dtype = str(fdef.get("default_dtype", "phys"))
+    art_kind = "phys" if dtype == "phys" else "elem"
+
+    pm = float(cr["beast"]["power_mult"]) if power_mult_override is None else float(power_mult_override)
+    m_beast = math.sqrt(max(0.01, pm))
+    stage_mult = base_stage_m * m_beast
+    n_body = float(base["n_body"]) * m_beast
+    n_qi = float(base["n_qi"])
+    ward = {"ws_base": float(base["ward"]["ws_base"])}
+
+    purity = {}
+    root = beast_rec.get("root") or {}
+    for sub in ("elements", "variants"):
+        for k, v in (root.get(sub) or {}).items():
+            if k in scope_el and float(v) > 0.0:
+                purity[scope_el[k]] = float(v)
+
+    comp_id = "beast:" + str(beast_rec["key"])
+    art_tags = [comp_id, "creature"] + ([fid] if fid else [])
+    arts = [
+        {
+            "id": "beast_quick", "c_art": float(base["arts"][0]["c_art"]), "cost_share": 0.03,
+            "cooldown": 2.0, "element": art_el, "kind": art_kind, "tags": list(art_tags),
+        },
+        {
+            "id": "beast_heavy", "c_art": float(base["arts"][1]["c_art"]), "cost_share": 0.05,
+            "cooldown": 4.0, "element": art_el, "kind": art_kind, "tags": list(art_tags),
+        },
+    ]
+
+    effects = []
+    if fdef:
+        hook_min = float(cfg_b.get("hook_min_threshold", 0.10))
+        inj_mult = float(cfg_b.get("injured_power_mult", 0.70))
+        scale = 1.0 * (inj_mult if injured_seasons > 0 else 1.0)
+        el_map = cfg_b.get("element_stack_map", {}).get(el, {})
+        hooks_map = fdef.get("hooks", {})
+        hooks = hooks_map.get(primary_el, hooks_map.get("default", []))
+        for h in hooks:
+            eff = _compile_beast_hook_py(h, comp_id, scale, hook_min, el_map)
+            if eff is not None:
+                effects.append(eff)
+
+    return {
+        "name": str(beast_rec.get("name_hv", beast_rec["key"])),
+        "realm": r,
+        "layers": list(base["layers"]),
+        "n_body": n_body,
+        "n_qi": n_qi,
+        "ward": ward,
+        "arts": arts,
+        "purity": purity,
+        "effects": effects,
+        "stage_mult": stage_mult,
+    }
+
+
+def t_m2_nb_004_standalone_beast_compile_parity():
+    """m2-nb-004 AC-3 / AC-NB-20: Option A standalone c.is_beast compilation & fight.py parity across all 21 beasts."""
+    import fight as F
+    root_dir = F.find_root()
+    assets_dir = os.path.join(root_dir, "assets", "data")
+    with open(os.path.join(assets_dir, "world_history.json"), encoding="utf-8") as fh:
+        wh = json.load(fh)
+    beasts = wh.get("beasts", [])
+    check("m2-nb-004 AC-3: world_history.json has all 21 authored beasts", len(beasts) == 21, "got=%d" % len(beasts))
+
+    allowed_bfc_keys = {
+        "name", "realm", "layers", "n_body", "n_qi", "ward", "arts", "purity", "effects", "stage_mult",
+    }
+    for b in beasts:
+        d = _option_a_beast_build_file_py(b, assets_dir, injured_seasons=0)
+        check("m2-nb-004 AC-3 (%s): strictly existing BuildFileCompiler.KEYS" % b["key"],
+              set(d.keys()).issubset(allowed_bfc_keys) and set(d.keys()).issubset(F.TOP_KEYS),
+              str(set(d.keys()) - allowed_bfc_keys))
+        notes = []
+        eb = F.to_build(d, d["realm"], notes, b["key"])
+        check("m2-nb-004 AC-3 (%s): compiles in fight.py with 2 arts & valid M/ward_pts" % b["key"],
+              len(eb.arts) == 2 and eb.M > 0.0 and eb.ward_pts > 0.0 and len(eb.effects) >= 1,
+              "arts=%d M=%.4f ward=%.2f eff=%d" % (len(eb.arts), eb.M, eb.ward_pts, len(eb.effects)))
+
+    # Exact ngoc_dieu assertions (healthy & injured) + headless native fight smoke
+    ngoc = [b for b in beasts if b.get("key") == "ngoc_dieu"][0]
+    d_ngoc = _option_a_beast_build_file_py(ngoc, assets_dir, injured_seasons=0)
+    eb_ngoc = F.to_build(d_ngoc, 2, [], "ngoc_dieu")
+    check("m2-nb-004 AC-3 ngoc_dieu: exact Option A F8 numbers",
+          abs(d_ngoc["stage_mult"] - 1.0488) <= 1e-4
+          and abs(d_ngoc["n_body"] - 1.1414) <= 1e-4
+          and abs(d_ngoc["stage_mult"] * (d_ngoc["n_body"] / 1.0883) - 1.1000) <= 1e-4
+          and abs(d_ngoc["n_qi"] - 1.053) <= 1e-6
+          and abs(d_ngoc["ward"]["ws_base"] - 47.9) <= 1e-6
+          and d_ngoc["purity"] == {"water": 40.0, "ice": 52.0}
+          and len(eb_ngoc.arts) == 2
+          and eb_ngoc.arts[0].name == "beast_quick" and abs(eb_ngoc.arts[0].c - 1.773) <= 1e-6
+          and eb_ngoc.arts[1].name == "beast_heavy" and abs(eb_ngoc.arts[1].c - 2.655) <= 1e-6
+          and eb_ngoc.arts[0].element == "ice" and eb_ngoc.arts[0].dtype == "elem"
+          and len(eb_ngoc.effects) == 2,
+          "sm=%.5f nb=%.5f nq=%.4f ws=%.2f pur=%s eff=%d" % (
+              d_ngoc["stage_mult"], d_ngoc["n_body"], d_ngoc["n_qi"],
+              d_ngoc["ward"]["ws_base"], d_ngoc["purity"], len(eb_ngoc.effects)))
+
+    d_inj = _option_a_beast_build_file_py(ngoc, assets_dir, injured_seasons=2)
+    check("m2-nb-004 AC-3 ngoc_dieu injured: scales Effects A & B by 0.70",
+          abs(d_inj["effects"][0]["do"][0]["stacks"]["n"] - 0.70) <= 1e-6
+          and abs(d_inj["effects"][1]["do"][0]["gain_qi"]["share"] - 0.0035) <= 1e-6,
+          str(d_inj["effects"]))
+
+    # Floor guard: power_mult <= 0 -> sqrt(max(0.01, pm)) == 0.1
+    d_floor = _option_a_beast_build_file_py(ngoc, assets_dir, injured_seasons=0, power_mult_override=-2.0)
+    check("m2-nb-004 AC-3 floor guard: power_mult <= 0 clamps to sqrt(0.01) == 0.1",
+          abs(d_floor["stage_mult"] - 0.1) <= 1e-6 and abs(d_floor["n_body"] - 0.10883) <= 1e-5,
+          "sm=%.5f nb=%.5f" % (d_floor["stage_mult"], d_floor["n_body"]))
+
+    # Native C++ headless fight smoke with ngoc_dieu vs typical CF
+    typ_cf = F.to_build(F.enemy_file("typical", 2), 2, [], "typical-r2")
+    res_f = E.Fight(eb_ngoc, typ_cf, seed=42).run()
+    check("m2-nb-004 AC-3 ngoc_dieu: headless fight resolves cleanly",
+          isinstance(res_f, dict) and res_f.get("win") in ("A", "B", "draw") and float(res_f.get("t", 0.0)) > 0.0,
+          str(res_f))
 
 
 def main():

@@ -1,7 +1,7 @@
 # Story 004: Phase B3 Unified NPC Equip/Surplus-Swap Contract & Option A Standalone Spirit Beast Compilation
 
 > **Epic**: NPC Build Generation & Cast Ratings Regeneration
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Feature
 > **Type**: Integration
 > **Estimate**: L
@@ -32,9 +32,9 @@
 
 *From GDD `design/gdd/npc-builds.md` (`AC-NB-19`, `AC-NB-20`, Rules 10, 11b, F8):*
 
-- [ ] **Unified `BuildGenerator.try_equip_acquired` & Protected-Piece Surplus-Swap Contract (`AC-NB-19`, Rule 10)**: Implement `BuildGenerator.try_equip_acquired(pid, item_id, eval_ctx)` unifying `WorldBuilder._step_named_items._equip_held`, `on_breakthrough` refresh, Market `#20` Barter/Auction wins, inheritance, and Event loot: (1) for Market acquisitions, equip iff `g_eval > 0.0 and fit_raw >= 0.0`, otherwise leave unequipped in surplus; (2) place into a free Rule-11 slot via `EquipSlots.slot_for` (honoring `single_artifact`), or if full displace the lowest-`V_appraised` compatible non-Natal (`id != c.natal_item_id`), non-unique (`not unique`), non-set-completing artifact to unequipped surplus; (3) displace a non-Natal protected piece only when the incoming piece has strictly higher `tier` or `unique == true`, and **never** auto-break an active Natal bond for a non-unique rolled piece; (4) when called from `WorldBuilder._step_named_items` on a Core Formation+ recipient, immediately re-run Rule 7 Natal target selection (preserving initial `natal_base_seasons` and `natal_anchor_season`) so worldgen `unique` pieces take Priority 1; and (5) invoke `BuildGenerator.sync_natal_pause(db, pid, now_season)` whenever an equipped or displaced base-slot artifact alters `artifact_slots` on a CF+ NPC with `natal_item_id != ""`, using selective in-place write-back preserving float `linh_thach`.
-- [ ] **`#30` Rule 9 Trade/Consignment Protection & `#20` Rule 18 `shelf_protected` NPC Ban (`AC-NB-19`, Rule 10)**: Enforce across `Market` / `WorldMoney` / `InteractionService` / `InteractionValidator` that `0` items referenced in `c.equipped` OR `c.talisman_pouch` ever appear in NPC Barter offers or Auction consignment lists (`#30` Rule 9, while remaining lootable on death via `db.items_on_death`), and that every NPC acquisition, barter, loot, and auction path refuses `shelf_protected: true` Rule 18 par manuals (`#20` Rule 5).
-- [ ] **Option A Standalone `c.is_beast` `FighterCompiler` Branch & GDScript/Python Parity (`AC-NB-20`, Rule 11b, F8, Author Ruling A1)**: Add an explicit `if c.is_beast:` branch in `FighterCompiler.character_build_file()` reading canonical `tags` (NEVER `beast_tags`, verifying `WorldBuilder._step_beasts()` writes canonical `tags`) and `creatures_linh_thu.json` v2 family data: compute `m_beast = sqrt(max(0.01, beast.power_mult))` (`1.0488088` at `1.1`), set `layers = typical[r].layers.duplicate()`, `stage_mult = Ladder.stage_mult(gd, c.stage) * m_beast`, `n_body = typical[r].n_body * m_beast` (yielding exact `1.1000×` net solo scaling, NOT `1.21×`), `n_qi = typical[r].n_qi`, `ward = {"ws_base": typical[r].ward.ws_base}`, `purity` via `scope_element`, `2` creature-native strike arts (`beast_quick`: `c_art = typical[r].arts[0].c_art, cost_share = 0.03, cooldown = 2.0`; `beast_heavy`: `c_art = typical[r].arts[1].c_art, cost_share = 0.05, cooldown = 4.0`; `element = el`, `kind = "phys" | "elem"`, `tags = ["beast:" + c.id, "creature", fam.id]`, never appending `"fights with the typical kit"` to `report`), and inline family Effects A + optional cooled Effect B with `filter: {tags: ["beast:" + c.id]}` and `beast_hook_scale = 1.0 * (0.70 if injured_seasons > 0 else 1.0)`; emit strictly existing `BuildFileCompiler.KEYS` (`0` new keys) and verify across all `21` authored beasts (including `ngoc_dieu`: `stage_mult == 1.0488 ± 1e-4`, `n_body == 1.1414 ± 1e-4`, `n_qi == 1.053`, `ward.ws_base == 47.9`, `purity == {"water": 40.0, "ice": 52.0}`) that GDScript (`BuildFileCompiler` + `FighterProfileLoader`) and Python (`tools/design/combat_sim/fight.py`) produce identical `M`, `n_body`, `n_qi`, `stage_mult`, `ward_pts`, `arts.size()`, and `effects.size()` within `1e-4`.
+- [x] **Unified `BuildGenerator.try_equip_acquired` & Protected-Piece Surplus-Swap Contract (`AC-NB-19`, Rule 10)**: Implement `BuildGenerator.try_equip_acquired(pid, item_id, eval_ctx)` unifying `WorldBuilder._step_named_items._equip_held`, `on_breakthrough` refresh, Market `#20` Barter/Auction wins, inheritance, and Event loot: (1) for Market acquisitions, equip iff `g_eval > 0.0 and fit_raw >= 0.0`, otherwise leave unequipped in surplus; (2) place into a free Rule-11 slot via `EquipSlots.slot_for` (honoring `single_artifact`), or if full displace the lowest-`V_appraised` compatible non-Natal (`id != c.natal_item_id`), non-unique (`not unique`), non-set-completing artifact to unequipped surplus; (3) displace a non-Natal protected piece only when the incoming piece has strictly higher `tier` or `unique == true`, and **never** auto-break an active Natal bond for a non-unique rolled piece; (4) when called from `WorldBuilder._step_named_items` on a Core Formation+ recipient, immediately re-run Rule 7 Natal target selection (preserving initial `natal_base_seasons` and `natal_anchor_season`) so worldgen `unique` pieces take Priority 1; and (5) invoke `BuildGenerator.sync_natal_pause(db, pid, now_season)` whenever an equipped or displaced base-slot artifact alters `artifact_slots` on a CF+ NPC with `natal_item_id != ""`, using selective in-place write-back preserving float `linh_thach`.
+- [x] **`#30` Rule 9 Trade/Consignment Protection & `#20` Rule 18 `shelf_protected` NPC Ban (`AC-NB-19`, Rule 10)**: Enforce across `Market` / `WorldMoney` / `InteractionService` / `InteractionValidator` that `0` items referenced in `c.equipped` OR `c.talisman_pouch` ever appear in NPC Barter offers or Auction consignment lists (`#30` Rule 9, while remaining lootable on death via `db.items_on_death`), and that every NPC acquisition, barter, loot, and auction path refuses `shelf_protected: true` Rule 18 par manuals (`#20` Rule 5).
+- [x] **Option A Standalone `c.is_beast` `FighterCompiler` Branch & GDScript/Python Parity (`AC-NB-20`, Rule 11b, F8, Author Ruling A1)**: Add an explicit `if c.is_beast:` branch in `FighterCompiler.character_build_file()` reading canonical `tags` (NEVER `beast_tags`, verifying `WorldBuilder._step_beasts()` writes canonical `tags`) and `creatures_linh_thu.json` v2 family data: compute `m_beast = sqrt(max(0.01, beast.power_mult))` (`1.0488088` at `1.1`), set `layers = typical[r].layers.duplicate()`, `stage_mult = Ladder.stage_mult(gd, c.stage) * m_beast`, `n_body = typical[r].n_body * m_beast` (yielding exact `1.1000×` net solo scaling, NOT `1.21×`), `n_qi = typical[r].n_qi`, `ward = {"ws_base": typical[r].ward.ws_base}`, `purity` via `scope_element`, `2` creature-native strike arts (`beast_quick`: `c_art = typical[r].arts[0].c_art, cost_share = 0.03, cooldown = 2.0`; `beast_heavy`: `c_art = typical[r].arts[1].c_art, cost_share = 0.05, cooldown = 4.0`; `element = el`, `kind = "phys" | "elem"`, `tags = ["beast:" + c.id, "creature", fam.id]`, never appending `"fights with the typical kit"` to `report`), and inline family Effects A + optional cooled Effect B with `filter: {tags: ["beast:" + c.id]}` and `beast_hook_scale = 1.0 * (0.70 if injured_seasons > 0 else 1.0)`; emit strictly existing `BuildFileCompiler.KEYS` (`0` new keys) and verify across all `21` authored beasts (including `ngoc_dieu`: `stage_mult == 1.0488 ± 1e-4`, `n_body == 1.1414 ± 1e-4`, `n_qi == 1.053`, `ward.ws_base == 47.9`, `purity == {"water": 40.0, "ice": 52.0}`) that GDScript (`BuildFileCompiler` + `FighterProfileLoader`) and Python (`tools/design/combat_sim/fight.py`) produce identical `M`, `n_body`, `n_qi`, `stage_mult`, `ward_pts`, `arts.size()`, and `effects.size()` within `1e-4`.
 
 ---
 
@@ -61,17 +61,17 @@
 
 ## Files
 
-*Planned code and test files:*
+*Implemented code and test files:*
 
-- `src/gameplay/build/build_generator.gd`
-- `src/gameplay/world/world_builder.gd`
-- `src/gameplay/economy/market.gd`
-- `src/gameplay/economy/world_money.gd`
-- `src/gameplay/interaction/interaction_service.gd`
-- `src/gameplay/interaction/interaction_validator.gd`
-- `src/gameplay/combat/fight/fighter_compiler.gd`
-- `tests/integration/world/npc_equip_swap_and_beast_compile_parity_test.gd` (new)
-- `tools/design/combat_sim/test_engine.py` (extended with standalone `is_beast` compile parity test)
+- `src/gameplay/build/build_generator.gd` (unified `try_equip_acquired`, displacement protection, `on_breakthrough` unification, CF+ Natal re-selection & `sync_natal_pause`)
+- `src/gameplay/world/world_builder.gd` (`_step_named_items._equip_held` routed to `try_equip_acquired`; verified `_step_beasts` writes canonical `tags`)
+- `src/gameplay/economy/market.gd` (`#30` Rule 9 `talisman_pouch_ids` / `is_npc_protected_item` / `is_npc_offer_blocked` / `filter_npc_barter_offer` / `filter_npc_trade_offer` / `npc_auction_consignment_candidates` and `#20` Rule 18 `shelf_protected` guards)
+- `src/gameplay/economy/world_money.gd` (audited; stone-only ledger & death settlement preserving float `linh_thach`; `db.items_on_death` retains equipped & `talisman_pouch` death lootability)
+- `src/gameplay/interaction/interaction_service.gd` (filtered trade/barter offers, `#30` Rule 9 pouch/equipped refusal, `#20` Rule 18 `shelf_protected` refusal across gift/trade/barter/curio, post-barter `sync_natal_pause`)
+- `src/gameplay/interaction/interaction_validator.gd` (`is_npc_offer_allowed` & `validate_npc_offer_list`)
+- `src/gameplay/combat/fight/fighter_compiler.gd` (Author Ruling A1 Option A standalone `c.is_beast` branch `_beast_build_file` & `_compile_beast_hook` using strictly existing `BuildFileCompiler.KEYS`)
+- `tests/integration/world/npc_equip_swap_and_beast_compile_parity_test.gd` (new — 4 integration test cases covering AC-1, AC-2, and AC-3 + 21-beast GDScript/Python parity)
+- `tools/design/combat_sim/test_engine.py` (extended with `t_m2_nb_004_standalone_beast_compile_parity` covering all 21 authored beasts, `ngoc_dieu`, injured `0.70`, `power_mult` floor, and native Fight smoke)
 
 ---
 
@@ -103,7 +103,10 @@
 **Required evidence**:
 - Integration: `tests/integration/world/npc_equip_swap_and_beast_compile_parity_test.gd` passing under GdUnit4 + Python `python -I tools/design/combat_sim/test_engine.py` standalone beast compile parity assertion passing
 
-**Status**: [ ] Not yet created
+**Status**: [x] Verified 2026-12-01
+- `python -I tools/run-tests-balanced.py --jobs 1 tests/integration/world/npc_equip_swap_and_beast_compile_parity_test.gd` -> **PASS: 4 cases across 1 unit (0 errors, 0 failures)** (including 21/21 authored Spirit Beast GDScript vs Python `fight.py` parity within `1e-4` and `< 50 ms` headless `FightBackend.run`)
+- `python -I tools/run-tests-balanced.py --jobs 4 tests/integration/world/npc_equip_swap_and_beast_compile_parity_test.gd tests/integration/world/npc_lazy_natal_and_skills_test.gd tests/unit/world/cast_builds_test.gd tests/unit/combat/fighter_compiler_character_test.gd tests/unit/combat/fighter_compiler_test.gd tests/unit/combat/fight_native_parity_test.gd tests/unit/economy tests/unit/interaction` -> **PASS: 157 cases across 21 units in 3 buckets (0 errors, 0 failures)**
+- `python -I tools/design/combat_sim/test_engine.py` -> **PASS: 423 assertions, 0 failed (exit 0)**
 
 ---
 

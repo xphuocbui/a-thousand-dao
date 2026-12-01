@@ -546,6 +546,8 @@ func _exec_gift(session: GameSession, npc: Dictionary, _verb: Dictionary, _sh: S
 			return {"ok": false, "lines": ["Unequip %s before gifting it." % str(item.name)]}
 		if bool(item.get("bound", false)):
 			return {"ok": false, "code": "bound_item", "lines": ["%s is bound and cannot be gifted." % str(item.name)]}
+		if Market.is_npc_trade_banned(item):
+			return {"ok": false, "reason": "npc_trade_banned", "code": "npc_trade_banned", "lines": ["Shelf-protected Rule 18 par manuals cannot be given to NPCs."]}
 		if str(item.get("kind", "")) == "herb" and int(item.get("plot", -1)) >= 0:
 			return {"ok": false, "lines": ["Harvest %s before gifting it." % str(item.name)]}
 		val = maxi(0, _items.value_of(item))
@@ -749,20 +751,33 @@ func _exec_trade(session: GameSession, npc: Dictionary, verb: Dictionary, sh: St
 		meta["season_count"] = int(meta.season_count) + 1
 		return {"ok": true, "accepted": false, "result_key": "refuse"}
 
-	var offer: Dictionary = InteractionRules.trade_items_for(_gd, _db, npc)
-	var barter_offer: Dictionary = _MarketBarter.npc_barter_items(_gd, _db, npc)
+	var offer: Dictionary = Market.filter_npc_trade_offer(npc, InteractionRules.trade_items_for(_gd, _db, npc))
+	var barter_offer: Dictionary = Market.filter_npc_barter_offer(npc, _MarketBarter.npc_barter_items(_gd, _db, npc))
 	var haggled: bool = _is_haggled(npc, season_now)
 	var action: String = str(params.get("trade_action", "browse"))
 	var trade_out := {"offer": offer, "barter_offer": barter_offer, "haggled": haggled}
 
 	if action == "barter":
+		var p_ids: Array = Array(params.get("player_ids", []))
+		var n_ids: Array = Array(params.get("npc_ids", []))
+		for raw_nid in n_ids:
+			var nid_chk: String = str(raw_nid)
+			if Market.is_npc_protected_item(npc, nid_chk):
+				return {"ok": false, "reason": "npc_equipped_item", "code": "npc_equipped_item", "lines": ["%s will not trade equipped or pouch items (#30 Rule 9)." % str(npc.name)]}
+			var nit_chk: Dictionary = _db.get_record("items", nid_chk)
+			if not nit_chk.is_empty() and Market.is_npc_trade_banned(nit_chk):
+				return {"ok": false, "reason": "npc_trade_banned", "code": "npc_trade_banned", "lines": ["Shelf-protected Rule 18 par manuals cannot be bartered with NPCs."]}
+		for raw_pid in p_ids:
+			var pit_chk: Dictionary = _db.get_record("items", str(raw_pid))
+			if not pit_chk.is_empty() and Market.is_npc_trade_banned(pit_chk):
+				return {"ok": false, "reason": "npc_trade_banned", "code": "npc_trade_banned", "lines": ["Shelf-protected Rule 18 par manuals cannot be bartered with NPCs."]}
 		var br: Dictionary = _MarketBarter.commit_barter(
 			_gd,
 			_db,
 			player,
 			npc_id,
-			Array(params.get("player_ids", [])),
-			Array(params.get("npc_ids", [])),
+			p_ids,
+			n_ids,
 			str(params.get("boot_dir", "")),
 			int(params.get("boot_amt", 0)),
 			year_now,
@@ -775,6 +790,9 @@ func _exec_trade(session: GameSession, npc: Dictionary, verb: Dictionary, sh: St
 			var fail_out: Dictionary = br.duplicate(true)
 			fail_out["lines"] = [str(br.get("message", "Barter refused."))]
 			return fail_out
+		if _builds != null and not Array(br.get("npc_equipped_ids", [])).is_empty():
+			if int(npc.get("realm_index", 0)) >= 2 and str(npc.get("natal_item_id", "")) != "":
+				BuildGenerator.sync_natal_pause(_db, _gd, _builds._tree, npc_id, season_now)
 		effect_lines.append(str(br.get("message", "Completed Tier-2 Barter with %s." % str(npc.name))))
 		trade_out["barter"] = br
 		trade_out["given_ids"] = Array(br.get("given_ids", []))
@@ -785,8 +803,8 @@ func _exec_trade(session: GameSession, npc: Dictionary, verb: Dictionary, sh: St
 		trade_out["npc_boot"] = int(br.get("npc_boot", 0))
 	elif action == "buy":
 		var item_id: String = str(params.get("item_id", ""))
-		if Array(npc.get("equipped", [])).has(item_id):
-			return {"ok": false, "reason": "npc_equipped_item", "lines": ["%s will not trade equipped gear." % str(npc.name)]}
+		if Market.is_npc_protected_item(npc, item_id):
+			return {"ok": false, "reason": "npc_equipped_item", "code": "npc_equipped_item", "lines": ["%s will not trade equipped or pouch items (#30 Rule 9)." % str(npc.name)]}
 		var found: Dictionary = {}
 		for it in offer.shown:
 			if str(it.id) == item_id:
@@ -817,6 +835,8 @@ func _exec_trade(session: GameSession, npc: Dictionary, verb: Dictionary, sh: St
 		if not bool(vchk.ok):
 			return {"ok": false, "reason": str(vchk.reason), "code": str(vchk.code), "lines": [str(vchk.message)]}
 		var item: Dictionary = vchk.item
+		if Market.is_npc_trade_banned(item):
+			return {"ok": false, "reason": "npc_trade_banned", "code": "npc_trade_banned", "lines": ["NPCs cannot acquire shelf-protected Rule 18 par manuals."]}
 		if _MarketAppraisal.is_non_fungible(_gd, item):
 			return {"ok": false, "reason": "use_barter_for_tier2", "lines": ["Tier-2 treasures require Direct NPC Barter."]}
 		if bool(vchk.get("is_natal", false)) and not bool(params.get("confirm_natal", true)):
@@ -1899,12 +1919,12 @@ func _pull_history_lore(session: GameSession, npc: Dictionary) -> Dictionary:
 func _pick_curio(player: Character, item_id: String) -> Dictionary:
 	if item_id != "":
 		var it: Dictionary = _db.get_record("items", item_id)
-		if not it.is_empty() and str(it.get("owner_id", "")) == player.id and not player.equipped.has(item_id) and ItemRarity.of(_gd, it) >= 2:
+		if not it.is_empty() and str(it.get("owner_id", "")) == player.id and not player.equipped.has(item_id) and not Market.is_npc_trade_banned(it) and ItemRarity.of(_gd, it) >= 2:
 			if not (str(it.get("kind", "")) == "herb" and int(it.get("plot", -1)) >= 0):
 				return it
 		return {}
 	for it in _db.items_of(player.id):
-		if player.equipped.has(str(it.id)):
+		if player.equipped.has(str(it.id)) or Market.is_npc_trade_banned(it):
 			continue
 		if str(it.get("kind", "")) == "herb" and int(it.get("plot", -1)) >= 0:
 			continue
@@ -2005,7 +2025,7 @@ func _verb_options(verb_id: String, player: Character, player_sheet: StatSheet, 
 		"gift":
 			var giftable: Array = []
 			for it in _db.items_of(player.id):
-				if player.equipped.has(str(it.id)):
+				if player.equipped.has(str(it.id)) or Market.is_npc_trade_banned(it):
 					continue
 				if str(it.get("kind", "")) == "herb" and int(it.get("plot", -1)) >= 0:
 					continue
@@ -2030,7 +2050,7 @@ func _verb_options(verb_id: String, player: Character, player_sheet: StatSheet, 
 		"trade_curio":
 			var curios: Array = []
 			for it in _db.items_of(player.id):
-				if player.equipped.has(str(it.id)):
+				if player.equipped.has(str(it.id)) or Market.is_npc_trade_banned(it):
 					continue
 				if str(it.get("kind", "")) == "herb" and int(it.get("plot", -1)) >= 0:
 					continue
@@ -2038,7 +2058,7 @@ func _verb_options(verb_id: String, player: Character, player_sheet: StatSheet, 
 					curios.append({"id": str(it.id), "name": str(it.name), "rarity": ItemRarity.of(_gd, it)})
 			return curios
 		"trade":
-			var offer: Dictionary = InteractionRules.trade_items_for(_gd, _db, npc)
+			var offer: Dictionary = Market.filter_npc_trade_offer(npc, InteractionRules.trade_items_for(_gd, _db, npc))
 			var hag: bool = _is_haggled(npc, season_now)
 			var rows: Array = []
 			for it in offer.shown:
@@ -2048,3 +2068,12 @@ func _verb_options(verb_id: String, player: Character, player_sheet: StatSheet, 
 				rows.append({"id": str(lk.item.id), "name": str(lk.item.name), "locked": true, "band_needed": str(lk.band_needed)})
 			return rows
 	return []
+
+
+## Returns `#30` Rule 9 / `#20` Rule 5 filtered Tier-1 trade and Tier-2 Barter catalogs for [param npc],
+## guaranteeing `0` `c.equipped`, `0` `c.talisman_pouch`, and `0` `shelf_protected: true` items appear.
+func npc_trade_and_barter_offers(npc: Dictionary) -> Dictionary:
+	return {
+		"trade": Market.filter_npc_trade_offer(npc, InteractionRules.trade_items_for(_gd, _db, npc)),
+		"barter": Market.filter_npc_barter_offer(npc, _MarketBarter.npc_barter_items(_gd, _db, npc)),
+	}

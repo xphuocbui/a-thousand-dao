@@ -82,6 +82,32 @@ static func validate_all(gd: GameData, raw_interactions: Variant = null, raw_lin
 	return validate(gd, raw_interactions, raw_lines, raw_templates)
 
 
+## True iff [param item] may legally appear in [param npc]'s Barter/Trade offer or Auction consignment list
+## (`#30` Rule 9 bans `c.equipped` and `c.talisman_pouch`; `#20` Rule 5 bans `shelf_protected: true` par manuals;
+## AC-NB-19).
+static func is_npc_offer_allowed(npc: Dictionary, item: Dictionary) -> bool:
+	return not Market.is_npc_offer_blocked(npc, item)
+
+
+## Audits a candidate NPC Barter/Trade/Consignment item list [param items] against `#30` Rule 9
+## (`c.equipped` and `c.talisman_pouch` exclusion) and `#20` Rule 5 (`shelf_protected` ban).
+## Returns an empty Array when all items are legal surplus; otherwise returns descriptive violation strings.
+static func validate_npc_offer_list(npc: Dictionary, items: Array) -> Array:
+	var violations: Array = []
+	for raw in items:
+		if not (raw is Dictionary):
+			continue
+		var it: Dictionary = raw as Dictionary
+		if it.has("item") and it["item"] is Dictionary:
+			it = it["item"] as Dictionary
+		var iid: String = str(it.get("id", ""))
+		if Market.is_npc_protected_item(npc, iid):
+			violations.append("Rule 9 violation: protected equipped/talisman_pouch item '%s' offered by NPC '%s'" % [iid, str(npc.get("id", ""))])
+		if Market.is_npc_trade_banned(it):
+			violations.append("Rule 18 violation: shelf_protected par manual '%s' in NPC offer" % iid)
+	return violations
+
+
 static func _resolve_dict(gd: GameData, file_id: String, raw: Variant) -> Dictionary:
 	if raw != null:
 		return raw as Dictionary if typeof(raw) == TYPE_DICTIONARY else {}
