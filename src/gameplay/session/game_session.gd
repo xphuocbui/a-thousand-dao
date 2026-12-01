@@ -522,6 +522,31 @@ func has_pending_mercy() -> bool:
 	return not pending_mercy.is_empty()
 
 
+## Returns the highest-priority blocking decision waiting for the player (`perk_pick`, `event`,
+## `mercy`, or `none`). Used by Look-only lock guards and TurnController.
+## Read-only. Never changes the world (ADR-0006 decision 1).
+func pending_blocker() -> Dictionary:
+	if not pending_perk_offer.is_empty():
+		return {
+			"kind": "perk_pick",
+			"title": pending_perk_context,
+			"reason": "A destiny perk offer is waiting for your choice.",
+		}
+	if has_pending_event():
+		return {
+			"kind": "event",
+			"title": str(pending_event.get("title", "")),
+			"reason": "An event is waiting for your answer.",
+		}
+	if has_pending_mercy():
+		return {
+			"kind": "mercy",
+			"title": str(pending_mercy.get("title", "")),
+			"reason": "A mercy decision is waiting for your answer.",
+		}
+	return {"kind": "none", "title": "", "reason": ""}
+
+
 # --- Time ---------------------------------------------------------------------------
 
 func _guard(needs_time: bool) -> Dictionary:
@@ -2451,30 +2476,170 @@ func discard_bound_artifact(item_id: String) -> Dictionary:
 	}
 
 
-## Phù lục: draws one batch of talismans. One season.
-## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
-func draw_talisman(talisman_id: String) -> Dictionary:
-	var g: Dictionary = _guard(true)
-	if not g.ok:
+func _guard_talisman_action(needs_season: bool) -> Dictionary:
+	var g: Dictionary = _guard(false)
+	if not bool(g.ok):
+		return {
+			"ok": false,
+			"code": "no_game" if (db == null or player == null) else "life_ended",
+			"reason": "no_game" if (db == null or player == null) else "life_ended",
+			"seasons_spent": 0,
+			"events": [],
+			"lines": Array(g.get("lines", [])),
+		}
+	if playthrough_status == KarmicRules.STATUS_SUCCESSION or playthrough_status == KarmicRules.STATUS_ENDED:
+		return {
+			"ok": false,
+			"code": "life_ended",
+			"reason": "life_ended",
+			"seasons_spent": 0,
+			"events": [],
+			"lines": ["Succession or ended life is read-only; talisman actions are locked."],
+		}
+	var blk: Dictionary = pending_blocker()
+	if str(blk.get("kind", "none")) != "none":
+		return {
+			"ok": false,
+			"code": "look_only_lock",
+			"reason": str(blk.get("kind", "event")),
+			"seasons_spent": 0,
+			"events": [],
+			"lines": [str(blk.get("reason", "Locked while a blocking decision is waiting."))],
+		}
+	if needs_season:
+		var fshare: float = InteractionRules.focus_yield_share(season_time_used)
+		if fshare + 1e-6 < Talismans.FOCUS_TIME_REQUIRED:
+			return {
+				"ok": false,
+				"code": "focus_low",
+				"reason": "focus_low",
+				"seasons_spent": 0,
+				"events": [],
+				"lines": ["Not enough season focus remaining (%.0f%%; requires >= 50%%)." % (fshare * 100.0)],
+			}
+	return {"ok": true, "code": "", "reason": "", "lines": []}
+
+
+## Phù lục: draws one batch of talismans (1 season; requires >= 50% season focus and no pending
+## blocker). Accepts either a structured Dictionary `{template_id, tier, material_ids, catalyst_id, ...}`
+## or a legacy single `String` template id. Books ink via `MoneyLedger.player_pay(..., "burn_craft")`
+## and emits a `talisman_drawn` event.
+## Action. Returns {ok, lines, events, ...}; a frontend calls it through run() (ADR-0006).
+func draw_talisman(params: Variant) -> Dictionary:
+	var g: Dictionary = _guard_talisman_action(true)
+	if not bool(g.ok):
 		return g
-	var r: Dictionary = talismans.draw(player, sheet(), rng, talisman_id)
-	if not r.ok:
-		return {"ok": false, "lines": [r.message]}
-	if bool(r.get("success", false)):
-		_codex_note(Codex.BOOK_RECIPES, talisman_id, CodexStore.LEVEL_KNOWN)
-		if quests != null:
-			for it in db.items_of(player.id):
-				if str(it.get("kind", "")) == "talisman" and str(it.get("template", "")) == talisman_id:
-					quests.on_item_crafted(player, str(it.id), season_index())
-					break
+	var template_id: String = ""
+	var tier: int = -1
+	var opts: Dictionary = {"season_time_used": season_time_used}
+	if params is String:
+		template_id = str(params)
+	elif params is Dictionary:
+		var pd: Dictionary = params as Dictionary
+		template_id = str(pd.get("template_id", pd.get("talisman_id", "")))
+		if pd.has("tier"):
+			tier = int(pd["tier"])
+			opts["tier"] = tier
+		for k in ["material_ids", "materials", "catalyst_id", "catalyst", "catalyst_ids", "current_market", "altar_level_eff", "seat_hall_success"]:
+			if pd.has(k):
+				opts[k] = pd[k]
 	else:
-		_codex_note(Codex.BOOK_RECIPES, talisman_id, CodexStore.LEVEL_SEEN)
-	var lines: Array = [r.message]
+		return {"ok": false, "code": "invalid_params", "reason": "invalid draw_talisman params", "seasons_spent": 0, "events": [], "lines": ["Invalid talisman draw request."]}
+
+	var ev_start: int = _events.size()
+	var r: Dictionary = talismans.draw(player, sheet(), rng, template_id, tier, opts)
+	if not bool(r.ok):
+		return {
+			"ok": false,
+			"code": str(r.get("code", "")),
+			"reason": str(r.get("reason", "")),
+			"seasons_spent": 0,
+			"events": [],
+			"lines": [str(r.message)],
+		}
+	if bool(r.get("success", false)):
+		_codex_note(Codex.BOOK_RECIPES, template_id, CodexStore.LEVEL_KNOWN)
+		var out_id: String = str(r.get("item_id", ""))
+		if quests != null and out_id != "":
+			quests.on_item_crafted(player, out_id, season_index())
+	else:
+		_codex_note(Codex.BOOK_RECIPES, template_id, CodexStore.LEVEL_SEEN)
+	_emit_event("talisman_drawn", {
+		"template_id": template_id,
+		"tier": int(r.get("tier", 0)),
+		"success": bool(r.get("success", false)),
+		"qty": int(r.get("qty", 0)),
+		"item_id": str(r.get("item_id", "")),
+		"origin_market": str(r.get("origin_market", "")),
+		"ink": int(r.get("ink", 0)),
+		"ink_net": int(r.get("ink_net", 0)),
+		"ink_fail_refund": int(r.get("ink_fail_refund", 0)),
+		"xp_gain": int(r.get("xp_gain", 0)),
+		"levels": int(r.get("levels", 0)),
+	})
+	var lines: Array = [str(r.message)]
 	var p: Dictionary = _pass_season("")
 	lines.append_array(_news_lines(p.news))
-	if p.died:
+	if bool(p.died):
 		lines.append_array(death_lines())
-	return {"ok": true, "lines": lines}
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"success": bool(r.get("success", false)),
+		"template_id": template_id,
+		"tier": int(r.get("tier", 0)),
+		"qty": int(r.get("qty", 0)),
+		"item_id": str(r.get("item_id", "")),
+		"origin_market": str(r.get("origin_market", "")),
+		"ink": int(r.get("ink", 0)),
+		"ink_net": int(r.get("ink_net", 0)),
+		"ink_fail_refund": int(r.get("ink_fail_refund", 0)),
+		"xp_gain": int(r.get("xp_gain", 0)),
+		"levels": int(r.get("levels", 0)),
+		"seasons_spent": 1,
+		"events": _events.slice(ev_start).duplicate(true),
+		"lines": lines,
+	}
+
+
+## Learns an owned `talisman_pattern` consumable (0 seasons; refused under Look-only lock when
+## `pending_blocker().kind != "none"`). Records in `player.known_talisman_patterns` and `Codex`.
+## Action. Returns {ok, lines, events, ...}; a frontend calls it through run() (ADR-0006).
+func learn_talisman_pattern(item_id: String) -> Dictionary:
+	var g: Dictionary = _guard_talisman_action(false)
+	if not bool(g.ok):
+		return g
+	var ev_start: int = _events.size()
+	var r: Dictionary = talismans.learn_pattern(player, item_id, {})
+	if not bool(r.ok):
+		return {
+			"ok": false,
+			"code": str(r.get("code", "")),
+			"reason": str(r.get("reason", "")),
+			"seasons_spent": 0,
+			"events": [],
+			"lines": [str(r.message)],
+		}
+	var pat_id: String = str(r.get("pattern_id", ""))
+	_codex_note(Codex.BOOK_RECIPES, pat_id, CodexStore.LEVEL_KNOWN)
+	_emit_event("talisman_pattern_learned", {
+		"pattern_id": pat_id,
+		"is_phu_bao_pattern": bool(r.get("is_phu_bao_pattern", false)),
+	})
+	sync_player()
+	_bump_state_revision()
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"pattern_id": pat_id,
+		"is_phu_bao_pattern": bool(r.get("is_phu_bao_pattern", false)),
+		"seasons": 0,
+		"seasons_spent": 0,
+		"events": _events.slice(ev_start).duplicate(true),
+		"lines": [str(r.message)],
+	}
 
 
 ## Trận pháp: raises a formation at the động phủ one level. One season.
@@ -4016,7 +4181,7 @@ func breakthrough(confirm_bare: bool = false, use_talisman: bool = true, burn_li
 		lines.append("  Hồi Quang Phản Chiếu lifts this attempt to %.1f%%." % (odds * 100.0))
 	if talisman:
 		var tal: Dictionary = _breakthrough_talisman()
-		if not Talismans.keeps_talisman(player, gd, rng):
+		if not Talismans.roll_keep(sh, gd, rng):
 			tal["qty"] = int(tal.qty) - 1
 			if int(tal.qty) <= 0:
 				db.remove("items", tal.id)

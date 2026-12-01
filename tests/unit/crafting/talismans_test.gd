@@ -1,6 +1,6 @@
 extends DaoTestSuite
-## Phù lục: drawing talismans, and talismans used automatically on the check they help
-## (design/quick-specs/phu-luc-linh-thu-thanh-tuu.md).
+## Phù lục: baseline drawing flow, evade check utility, and non-auto-consumption of v2 slotted
+## combat art talismans (design/gdd/talismans.md #18).
 
 
 func _session() -> GameSession:
@@ -11,10 +11,6 @@ func _session() -> GameSession:
 	s.new_game(4242, {"mode": "roll", "name": "Phù", "gender": "male", "origin": "tan_tu"})
 	s.pending_event = {}
 	return s
-
-
-func _gd_stages(s: GameSession) -> Array:
-	return range(s.gd.stage_count(s.player.realm_index))
 
 
 func _give(s: GameSession, item: Dictionary) -> String:
@@ -40,44 +36,27 @@ func _event(s: GameSession, check: Dictionary) -> Dictionary:
 func test_drawing_spends_ink_and_materials_and_passes_a_season() -> void:
 	var s := _session()
 	var d: Dictionary = s.talismans.def("hoa_cau")
-	_give(s, s.items.material("tinh_thiet", 5))
+	_give(s, s.items.material("xich_dong", 5))
 	s.player.linh_thach = 500
+	var expected_ink: int = s.talismans.ink("hoa_cau", 0, s.player, s.sheet())
 	var season_before: int = s.season_index()
 	var r: Dictionary = s.draw_talisman("hoa_cau")
 	assert_true(r.ok, "drew: %s" % str(r.lines))
-	assert_eq(s.player.linh_thach, 500 - s.talismans.ink("hoa_cau"), "ink paid")
+	assert_eq(s.player.linh_thach, 500 - int(r.ink_net), "net ink paid")
+	assert_true(int(r.ink) == expected_ink, "pre-flight ink matches F2 readout")
 	assert_eq(s.season_index(), season_before + 1, "one season")
-	assert_true(_count(s, "hoa_cau") >= int(d.yield) or str(r.lines).contains("Failed"), "talismans on success")
+	assert_true(_count(s, "hoa_cau") >= int(d.yield_base) or not bool(r.success), "talismans on success")
 
 
-func test_combat_uses_attack_and_defense_talismans_and_the_card_shows_them() -> void:
+func test_slotted_combat_talismans_are_not_auto_consumed_by_legacy_event_hook() -> void:
 	var s := _session()
-	# An opponent the talismans can matter against: real fights are sharp, so against a much stronger NPC the odds are 0
-	# with or without talismans. A new player is far below a typical Luyện Khí NPC (weak start, by design), so the test
-	# raises the player's stage until the plain odds against a stage-0 kiem_tu are above 0 and under the "sure win"
-	# line, deterministically. (Before 2026-11-20 it relied on the order other suites consumed the shared rng.)
-	var enemy_id: String = s.builds.create_person(s.rng, {"realm_index": 0, "stage": 0, "archetype": "kiem_tu", "location_id": s.player.location_id})
-	var ev: Dictionary = _event(s, {"type": "combat", "enemy": enemy_id})
-	s.pending_event = ev
-	var plain: float = 0.0
-	for st in _gd_stages(s):
-		s.player.stage = st
-		s.player.level = Ladder.stage_first_level(s.gd, s.player.realm_index, st)
-		s.sync_player()
-		plain = Advisor.choice_odds(s, 0).chance
-		if plain > 0.0:
-			break
-	assert_true(plain < 0.94, "an opponent the talismans can matter against (plain odds %.2f)" % plain)
-	_give(s, s.items.talisman("hoa_cau", 2))
-	_give(s, s.items.talisman("kim_cuong", 1))
-	var with_t: Dictionary = Advisor.choice_odds(s, 0)
-	assert_true(float(with_t.chance) > plain or float(with_t.chance) >= 0.94, "odds rise: %.2f -> %.2f" % [plain, float(with_t.chance)])
-	assert_true(str(with_t.text).contains("Phù"), "card names the talisman: %s" % with_t.text)
-	assert_eq(_count(s, "hoa_cau"), 2, "showing odds consumes nothing")
-	s.pending_meta = {"source": "template"}
-	s.choose(0)
-	assert_eq(_count(s, "hoa_cau"), 1, "one attack talisman used")
-	assert_eq(_count(s, "kim_cuong"), 0, "the defense talisman used")
+	_give(s, s.items.talisman("hoa_cau", 2, 0))
+	_give(s, s.items.talisman("kim_cuong", 1, 0))
+	var sh: StatSheet = s.sheet()
+	var used: Array = Talismans.apply_for_check(s.player, s.gd, s.db, sh, "combat", false, true, s.rng)
+	assert_true(used.is_empty(), "v2 slotted combat_art talismans are not auto-consumed by legacy apply_for_check")
+	assert_eq(_count(s, "hoa_cau"), 2, "hoa_cau stack preserved for combat pouch")
+	assert_eq(_count(s, "kim_cuong"), 1, "kim_cuong stack preserved for combat pouch")
 
 
 func test_evade_checks_use_than_hanh_and_other_checks_do_not() -> void:

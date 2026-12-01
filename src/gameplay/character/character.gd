@@ -49,6 +49,8 @@ var diagram: Dictionary = {}
 var known_diagrams: Array = []
 ## Artifact Refining rule 6: repeatable named-item blueprint template ids learned this life (Array of Strings).
 var known_blueprints: Array = []
+## Talismans rule 6: discovered rare talisman pattern ids learned this life (Array of Strings).
+var known_talisman_patterns: Array[String] = []
 ## True for demon beasts (no sect, no items, no tree).
 var is_beast: bool = false
 
@@ -240,6 +242,19 @@ func learn_blueprint_id(named_id: String) -> bool:
 	return true
 
 
+## True if talisman pattern [param pattern_id] has been learned this life.
+func has_talisman_pattern(pattern_id: String) -> bool:
+	return pattern_id != "" and known_talisman_patterns.has(pattern_id)
+
+
+## Records talisman pattern [param pattern_id] on this character; returns true if newly added.
+func learn_talisman_pattern_id(pattern_id: String) -> bool:
+	if pattern_id == "" or known_talisman_patterns.has(pattern_id):
+		return false
+	known_talisman_patterns.append(pattern_id)
+	return true
+
+
 ## Adds skill XP and levels up using [param xp_per_level]; returns levels gained.
 ## Multi-level overflow carries across levels and surplus XP clamps to 0.0 at [param max_level] (F8).
 func add_skill_xp(skill_id: String, xp: float, xp_per_level: float, max_level: int) -> int:
@@ -271,7 +286,7 @@ func to_dict() -> Dictionary:
 	return {
 		"id": id, "name": name, "gender": gender, "age": age, "alive": alive,
 		"death_cause": death_cause, "is_player": is_player, "birth_mode": birth_mode,
-		"origin": origin, "archetype": archetype, "traits": traits.duplicate(), "npc_traits": npc_traits.duplicate(true), "tie_rows": tie_rows.duplicate(true), "met_list": met_list.duplicate(), "diagram": diagram.duplicate(true), "known_diagrams": known_diagrams.duplicate(true), "known_blueprints": known_blueprints.duplicate(), "is_beast": is_beast,
+		"origin": origin, "archetype": archetype, "traits": traits.duplicate(), "npc_traits": npc_traits.duplicate(true), "tie_rows": tie_rows.duplicate(true), "met_list": met_list.duplicate(), "diagram": diagram.duplicate(true), "known_diagrams": known_diagrams.duplicate(true), "known_blueprints": known_blueprints.duplicate(), "known_talisman_patterns": Array(known_talisman_patterns).duplicate(), "is_beast": is_beast,
 		"thien_phu": thien_phu.duplicate(), "linh_can": linh_can.to_dict(),
 		"realm_index": realm_index, "stage": stage, "level": level, "level_peak": level_peak, "tu_vi": tu_vi,
 		"bare_attempts": bare_attempts, "failed_pills": failed_pills, "talisman_used": talisman_used,
@@ -346,7 +361,7 @@ static func validate_dict(d: Variant) -> String:
 			"techniques", "equip_slots", "skills", "pill_uses", "bt_fate", "formations", "interaction_flags"]:
 		if data.has(k) and not (data[k] is Dictionary):
 			return "Character '%s' must be a Dictionary." % k
-	for k in ["traits", "tie_rows", "met_list", "known_diagrams", "known_blueprints", "attempt_log", "aux_tech",
+	for k in ["traits", "tie_rows", "met_list", "known_diagrams", "known_blueprints", "known_talisman_patterns", "attempt_log", "aux_tech",
 			"equipped", "tree_nodes", "capabilities", "visited", "beasts", "insect_colonies", "perks",
 			"interaction_buffs", "active_visits", "tribulation_buffs", "quest_boons"]:
 		if data.has(k) and not (data[k] is Array):
@@ -439,6 +454,11 @@ static func from_dict(d: Dictionary) -> Character:
 		var s_bp: String = str(bp)
 		if s_bp != "" and not c.known_blueprints.has(s_bp):
 			c.known_blueprints.append(s_bp)
+	c.known_talisman_patterns = []
+	for pat in _as_arr(d, "known_talisman_patterns"):
+		var s_pat: String = str(pat)
+		if s_pat != "" and not c.known_talisman_patterns.has(s_pat):
+			c.known_talisman_patterns.append(s_pat)
 	c.is_beast = _as_bool(d, "is_beast", false)
 	var tp: Dictionary = _as_dict(d, "thien_phu")
 	for k in tp.keys():

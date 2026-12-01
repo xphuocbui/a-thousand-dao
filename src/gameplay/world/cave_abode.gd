@@ -312,6 +312,16 @@ static func lines(gd: GameData, qi: Dictionary, c: Character, l1u_arrays: float 
 				gain = "+%.0f refining success, +%.2f grade heat, +%.0f%% fuel-cut share" % [rs_pts, heat_v, cut_pct]
 			else:
 				gain = "nothing"
+		elif is_w and id == Talismans.ALTAR_WORK_ID:
+			if eff > 0:
+				var tc: Dictionary = gd.file("crafting_talismans")
+				var ts_pts: float = float(tc.get("altar_success_per_level", 4.0)) * float(eff)
+				var cut_pct: float = float(tc.get("altar_ink_cut_per_level", 0.03)) * 100.0 * float(eff)
+				var yk: float = maxf(1e-6, float(tc.get("altar_yield_k", 10.0)))
+				var p_altar_pct: float = 100.0 * float(eff) / (float(eff) + yk)
+				gain = "+%.0f talisman success, +%.0f%% ink-cut share, %.1f%% bonus yield" % [ts_pts, cut_pct, p_altar_pct]
+			else:
+				gain = "nothing"
 		else:
 			gain = gd.format_mod("density_bonus" if stat == "density" else stat, float(d.get("per_level", 0.0)) * eff) if eff > 0 and stat != "" else "nothing"
 		var state: String = " (dormant)" if dormant.has(k) else ""

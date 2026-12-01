@@ -168,6 +168,16 @@ func is_recipe_remembered(recipe_id: String) -> bool:
 	return is_recipe_known(recipe_id)
 
 
+## True if talisman pattern [param pattern_id] is known in the Codex (Talismans rule 6).
+func is_talisman_pattern_known(pattern_id: String) -> bool:
+	return is_known(BOOK_RECIPES, pattern_id)
+
+
+## Records a discovered talisman pattern [param pattern_id] as known in the Codex (gated by Rule 9).
+func record_talisman_pattern(pattern_id: String, c: Character, cheated: bool, year: int) -> bool:
+	return record(BOOK_RECIPES, pattern_id, CodexStore.LEVEL_KNOWN, c, cheated, year)
+
+
 ## All currently authored alchemy recipes known in the Codex, each marked `"remembered": true`.
 func remembered_recipes() -> Array:
 	var out: Array = []
@@ -320,8 +330,19 @@ func _authored_catalogue(book: String) -> Dictionary:
 			for r in _gd.recipes():
 				out[str(r.get("id", ""))] = {"title": str(r.get("name", r.get("id", ""))), "desc": str(r.get("desc", ""))}
 			if _gd.registry.has_file("crafting_talismans"):
-				for t in _gd.file("crafting_talismans").get("talismans", []):
+				var ct: Dictionary = _gd.file("crafting_talismans")
+				for t in ct.get("talismans", []):
 					out[str(t.get("id", ""))] = {"title": str(t.get("name", t.get("id", ""))), "desc": str(t.get("desc", ""))}
+				var pb_cfg: Dictionary = ct.get("phu_bao", {})
+				var pb_min_r: int = int(pb_cfg.get("min_realm", 2))
+				var pb_rarities: Array = ct.get("phu_bao_pattern_rarities", [4, 5, 6])
+				for i in pb_rarities.size():
+					var pb_tier: int = pb_min_r + i
+					var pb_pid: String = "phu_bao_t%d" % pb_tier
+					out[pb_pid] = {
+						"title": "Phù Bảo Đồ Phổ (T%d)" % pb_tier,
+						"desc": "Talisman Treasure (Phù Bảo) sealing pattern for Tier %d." % pb_tier,
+					}
 			if _gd.registry.has_file("crafting_formations"):
 				for fm in _gd.file("crafting_formations").get("formations", []):
 					out[str(fm.get("id", ""))] = {"title": str(fm.get("name", fm.get("id", ""))), "desc": str(fm.get("desc", ""))}

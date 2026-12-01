@@ -1,18 +1,34 @@
 class_name Talismans
 extends RefCounted
-## Phù lục: talismans drawn from cheap materials and linh thạch ink (one season per
-## batch), then used automatically on the one check they help — attack and defense
-## talismans at the start of a fight, Thần Hành Phù when fleeing or hiding. Thần hồn and
-## Phù lục skill set the drawing chance. Spec: design/quick-specs/phu-luc-linh-thu-thanh-tuu.md.
-## Data: crafting_talismans.json.
+## Talismans (Phù Lục / Phù Đạo): slip crafting engine implementing F1 failure-divider
+## success odds with Soul Strength, Water ink-flow affinity, matching-element/variant purity,
+## effective home Spirit-Brush Altar (CaveAbode.eff_level), and home-vs-sect facility
+## non-stacking; F2 asymptotic spirit-stone ink with mixed penalty + discount, decoupled
+## structural-substrate (V_struct) vs. elemental-catalyst (V_cat) validation, and deterministic
+## smart-default picker; F4 dampened keep rolls and universal multi-stack deduction order;
+## F6 mastery XP (xp_override, round_half_up, L9 cap), atomic MoneyLedger Formula H
+## (`burn_craft`) conservation, Trade Goods Formula I `origin_market` inheritance, and
+## 0-season `talisman_pattern` learning.
+##
+## Spec: design/gdd/talismans.md (#18, Core Rules 2-4, 6-8; Formulas F1, F2, F4, F6;
+## Edge Cases; AC-TL-01..05, AC-TL-14a, AC-TL-14b, AC-TL-17).
+## Data: assets/data/crafting_talismans.json (schema_version 2), map_works.json,
+## items_materials.json, items_herbs.json, province_buildings.json.
 ##
 ## Usage:
 ## [codeblock]
 ## var t := Talismans.new(gd, db, items)
-## var r: Dictionary = t.draw(c, sheet, rng, "hoa_cau")      # {ok, success, message, qty}
-## # Before resolving a check (consume=false only previews, e.g. for the odds on a card):
-## var used: Array = Talismans.apply_for_check(c, gd, db, sheet, "combat", false, true)
+## var pv: Dictionary = t.preview_draw(c, sheet, "hoa_cau", 1)
+## var r: Dictionary = t.draw(c, sheet, rng, "hoa_cau", 1)
+## var lr: Dictionary = t.learn_pattern(c, pattern_item_id, {"codex": codex, "year": year})
 ## [/codeblock]
+
+const CONFIG_FILE := "crafting_talismans"
+const ALTAR_WORK_ID := "talisman_altar"
+const ALTAR_KEY := "w:talisman_altar"
+const HALL_KIND := "talisman_hall"
+const FORBIDDEN_MATERIAL_ID := "linh_thach_khoang"
+const FOCUS_TIME_REQUIRED := 0.50
 
 var _gd: GameData
 var _db: WorldDB
@@ -25,124 +41,1794 @@ func _init(gd: GameData, db: WorldDB, items: ItemFactory) -> void:
 	_items = items
 
 
-## crafting_talismans.json content.
+## Returns `crafting_talismans.json` content from frozen [GameData].
 func config() -> Dictionary:
-	return _gd.file("crafting_talismans")
+	return _gd.file(CONFIG_FILE)
 
 
-## Talisman definition by id, or {}.
+## Returns the Way of Talismans skill key (`phu_luc`).
+func skill() -> String:
+	return str(config().get("skill", "phu_luc"))
+
+
+## Returns the talisman template definition by [param talisman_id], or `{}`.
 func def(talisman_id: String) -> Dictionary:
 	return Talismans.def_of(_gd, talisman_id)
 
 
-## Talisman definition by id from game data, or {}.
+## Returns the talisman template definition by [param talisman_id] from [param gd], or `{}`.
 static func def_of(gd: GameData, talisman_id: String) -> Dictionary:
-	for t in gd.file("crafting_talismans").get("talismans", []):
-		if t.id == talisman_id:
+	if gd == null or talisman_id == "":
+		return {}
+	for t in gd.file(CONFIG_FILE).get("talismans", []):
+		if str(t.get("id", "")) == talisman_id:
 			return t
 	return {}
 
 
-## Drawing success chance (percent) as a breakdown.
-func success_chance(c: Character, sheet: StatSheet, talisman_id: String) -> Breakdown:
-	var cfg: Dictionary = config()
-	var d: Dictionary = def(talisman_id)
-	var skill: String = str(cfg.skill)
-	var b := Breakdown.new("Phù lục success %")
-	b.base("100 - difficulty %d" % int(d.get("difficulty", 50)), 100.0 - float(d.get("difficulty", 50)))
-	b.add("Phù lục level %d" % c.skill_level(skill), float(c.skill_level(skill)) * float(cfg.success_per_level))
-	b.add("Thần hồn %d" % int(sheet.effective("than_hon", c)), (sheet.effective("than_hon", c) - float(cfg.than_hon_neutral)) * float(cfg.than_hon_per_point))
-	var extra: float = sheet.total("talisman_success")   # a talisman hall at the sect seat (provinces Stage 4)
-	if extra != 0.0:
-		b.add("Talisman success (sheet)", extra)
-	b.clamp_to(float(cfg.min_success), float(cfg.max_success))
-	return b
+## Deterministic half-up integer rounding (`floor(x + 0.5)`).
+static func round_half_up(x: float) -> int:
+	return int(floor(x + 0.5))
 
 
-## Ink for one batch: ceil(ink_frac x base_value x yield) linh thach, a share of what is drawn
-## (Talismans quick spec, 2026-11-21 crafting-fuel pass). Paid up front, lost on failure.
-func ink(talisman_id: String) -> int:
-	var d: Dictionary = def(talisman_id)
-	return int(ceil(float(config().get("ink_frac", 0.625)) * float(d.get("base_value", 0)) * float(d.get("yield", 1)) - 1e-6))
+## IEEE-754 epsilon-safe ceiling (minimum 1) used by F2 ink calculations.
+static func ceil_pos(x: float) -> int:
+	if is_nan(x) or x <= 0.0:
+		return 1
+	return maxi(1, int(ceil(x - 1e-6)))
 
 
-## Whether a batch can be drawn: {ok, reason}.
-func check(c: Character, talisman_id: String) -> Dictionary:
-	var d: Dictionary = def(talisman_id)
+## Resolves the effective tier (`0..4`) for template [param d] given requested [param tier].
+## Fixed-tier templates always return their authored `fixed_tier`; scaled templates default to `0`
+## when [param tier] < 0.
+static func resolve_tier(d: Dictionary, tier: int = -1) -> int:
+	if str(d.get("tier_mode", "scaled")) == "fixed" and d.get("fixed_tier", null) != null:
+		return clampi(int(d.fixed_tier), 0, 4)
+	if tier < 0:
+		return 0
+	return clampi(tier, 0, 4)
+
+
+## Unit base value of template [param d] at [param tier] (F2).
+static func unit_value_of(gd: GameData, d: Dictionary, tier: int = -1) -> int:
 	if d.is_empty():
-		return {"ok": false, "reason": "unknown talisman '%s' (%s)" % [talisman_id, ", ".join(config().talismans.map(func(t): return t.id))]}
-	if c.skill_level(str(config().skill)) < int(d.min_level):
-		return {"ok": false, "reason": "%s needs Phù lục level %d" % [d.name, int(d.min_level)]}
-	if c.linh_thach < ink(talisman_id):
-		return {"ok": false, "reason": "needs %d linh thạch of ink" % ink(talisman_id)}
-	if MaterialBag.count(c, _gd, _db, int(d.material_rarity)) < int(d.materials):
-		return {"ok": false, "reason": "needs %d material(s) of rarity ≥ %d" % [int(d.materials), int(d.material_rarity)]}
-	return {"ok": true, "reason": ""}
+		return 1
+	var bv: float = float(d.get("base_value", 1))
+	if str(d.get("tier_mode", "scaled")) == "fixed":
+		return maxi(1, round_half_up(bv))
+	var eff_tier: int = resolve_tier(d, tier)
+	var scales: Array = gd.file(CONFIG_FILE).get("talisman_value_scale", [1, 6, 35, 200, 1200])
+	var idx: int = clampi(eff_tier, 0, maxi(0, scales.size() - 1))
+	var sc: float = float(scales[idx]) if not scales.is_empty() else 1.0
+	return maxi(1, round_half_up(bv * sc))
 
 
-## Draws one batch. Ink and materials are spent either way.
-## Returns {ok, success, message, qty, levels}.
-func draw(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, talisman_id: String) -> Dictionary:
-	var ck: Dictionary = check(c, talisman_id)
-	if not ck.ok:
-		return {"ok": false, "message": "Cannot draw: %s." % ck.reason}
-	var cfg: Dictionary = config()
-	var d: Dictionary = def(talisman_id)
-	c.linh_thach -= ink(talisman_id)
-	MaterialBag.spend(c, _gd, _db, int(d.material_rarity), int(d.materials))
-	var chance: float = success_chance(c, sheet, talisman_id).total
-	var roll: float = rng.randf() * 100.0
-	var out := {"ok": true, "success": roll < chance, "qty": 0, "levels": 0}
-	var xp: float = float(d.xp)
-	if out.success:
-		out.qty = int(d.yield)
-		_add(c, talisman_id, out.qty)
-		out.message = "Success (%.0f%% vs roll %.0f): %d × %s." % [chance, roll, out.qty, d.name]
-	else:
-		xp *= float(cfg.fail_xp_fraction)
-		out.message = "Failed (%.0f%% vs roll %.0f): the ink blots and the talisman paper burns." % [chance, roll]
-	out.levels = c.add_skill_xp(str(cfg.skill), xp, float(cfg.xp_per_level), int(cfg.max_level))
-	if out.levels > 0:
-		out.message += " Phù lục rises to level %d." % c.skill_level(str(cfg.skill))
+## Effective F1 difficulty `diff_eff` for template [param d] (or Phù Bảo when [param is_phu_bao] is true).
+static func effective_difficulty(gd: GameData, d: Dictionary, tier: int = -1, is_phu_bao: bool = false) -> float:
+	var cfg: Dictionary = gd.file(CONFIG_FILE)
+	var step: float = float(cfg.get("tier_diff_step", 10))
+	if is_phu_bao:
+		var pb: Dictionary = cfg.get("phu_bao", {})
+		var eff_t: int = clampi(tier if tier >= 0 else int(pb.get("min_realm", 2)), 0, 4)
+		return float(pb.get("base_difficulty", 55)) + step * float(eff_t) + float(pb.get("diff_offset", 15))
+	var base_d: float = float(d.get("difficulty", 50))
+	if str(d.get("tier_mode", "scaled")) == "scaled":
+		return base_d + step * float(resolve_tier(d, tier))
+	return base_d
+
+
+# --- Facility, Root Affinity, & Trait Helpers -----------------------------------------------------
+
+## Effective active home Spirit-Brush Altar (`talisman_altar`, Phù Án) level for [param c] (Rule 4, F1).
+## Reads `max(0, CaveAbode.eff_level(gd, qi, c.id, "w:talisman_altar", level, 0))` when
+## `at_home and not work.left` (`Active`, `Fading` while `level > 0`, and raise-in-progress `Building`
+## at its existing level); returns `0` for initial L0->L1 `Building`, `Dormant`, `Left`, `Faded` to `0`,
+## away-from-home, or negative stored level.
+static func altar_level_eff(gd: GameData, db: WorldDB, c: Character) -> int:
+	if gd == null or db == null or c == null:
+		return 0
+	if c.home_id == "" or c.location_id != c.home_id:
+		return 0
+	var place: Dictionary = db.get_record("places", c.home_id)
+	if place.is_empty():
+		return 0
+	var qi: Dictionary = place.get("qi", {})
+	if qi.is_empty():
+		return 0
+	var ab: Variant = qi.get("abode", null)
+	if ab is Dictionary and not (ab as Dictionary).is_empty():
+		var abd: Dictionary = ab as Dictionary
+		if str(abd.get("owner", "")) == c.id and str(abd.get("state", "open")) in ["left", "ruin"]:
+			if not Dictionary(qi.get("residences", {})).has(c.id):
+				return 0
+	var mine: Variant = qi.get("layer1", {}).get(c.id, {})
+	if not (mine is Dictionary):
+		return 0
+	var entry: Variant = (mine as Dictionary).get(ALTAR_WORK_ID, {})
+	if not (entry is Dictionary) or (entry as Dictionary).is_empty():
+		return 0
+	var ed: Dictionary = entry as Dictionary
+	if bool(ed.get("left", false)):
+		return 0
+	var level: int = int(ed.get("level", 0))
+	if level <= 0:
+		return 0
+	return maxi(0, CaveAbode.eff_level(gd, qi, c.id, ALTAR_KEY, level, 0))
+
+
+## Returns the seat `talisman_success` bonus already present on [param sheet] from a sect seat's
+## `talisman_hall` (Rule 4 non-stacking).
+static func seat_hall_talisman_success(gd: GameData, db: WorldDB, c: Character, sheet: StatSheet) -> float:
+	if sheet != null and not sheet._numeric:
+		var from_sheet: float = 0.0
+		for src_rec in sheet.sources("talisman_success"):
+			if str(src_rec.get("source", "")).begins_with("Sect hall:"):
+				from_sheet += float(src_rec.get("value", 0.0))
+		if from_sheet > 0.0:
+			return from_sheet
+	if gd == null or db == null or c == null or c.sect_id == "" or not db.has_record("sects", c.sect_id):
+		return 0.0
+	var s: Dictionary = db.get_record("sects", c.sect_id)
+	if c.location_id != str(s.get("hq_place_id", "")):
+		return 0.0
+	var halls: Dictionary = s.get("halls", {})
+	var total_hall: float = 0.0
+	for k in halls:
+		var kd: Dictionary = ProvinceBuildings.kind(gd, str(k))
+		var per: float = float(kd.get("seat_stats", {}).get("talisman_success", 0.0))
+		if per > 0.0:
+			total_hall += per * float(halls[k])
+	return total_hall
+
+
+## Constituent base elements for a variant element (union of `variant_parents` and `requires`).
+static func variant_constituents(gd: GameData, element: String) -> Array[String]:
+	var out: Array[String] = []
+	if gd == null or element == "":
+		return out
+	var vp: Array = gd.attributes().get("linh_can", {}).get("variant_parents", {}).get(element, [])
+	for e in vp:
+		var es: String = str(e)
+		if es != "" and not out.has(es):
+			out.append(es)
+	var vdef: Dictionary = gd.variant(element)
+	if not vdef.is_empty():
+		for e in vdef.get("requires", []):
+			var es: String = str(e)
+			if es != "" and not out.has(es):
+				out.append(es)
 	return out
 
 
-## Adds the talismans that help a check of [param check_type] ("combat", "breakthrough",
-## or "stat" with [param evade]) to [param sheet]; with [param consume] one of each kind
-## is used up.
-## Returns the names applied.
-static func apply_for_check(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, check_type: String, evade: bool, consume: bool, rng: Variant = null) -> Array:
+## Matching-element purity `Elem_match` for [param element] (Rule 3, F1).
+## Returns `0.0` for elementless designs; returns `max(0.0, purity(element))` for base elements;
+## returns `max(0.0, purity(element), purity(constituent_1), ...)` for variant elements.
+static func element_match_purity(gd: GameData, c: Character, element: String) -> float:
+	if element == "" or c == null or c.linh_can == null:
+		return 0.0
+	var best: float = maxf(0.0, c.linh_can.purity(element))
+	for base_e in variant_constituents(gd, element):
+		best = maxf(best, c.linh_can.purity(base_e))
+	return best
+
+
+## True if an input item carrying [param item_elements] satisfies [param target_element]
+## (exact match or constituent base element of a variant element).
+static func input_matches_element(gd: GameData, item_elements: Array, target_element: String) -> bool:
+	if target_element == "":
+		return true
+	var accepted: Array[String] = [target_element]
+	for base_e in variant_constituents(gd, target_element):
+		if not accepted.has(base_e):
+			accepted.append(base_e)
+	for raw_e in item_elements:
+		var es: String = str(raw_e)
+		if es != "" and accepted.has(es):
+			return true
+	return false
+
+
+## True when [param c] holds the `craft:talismans` lifestyle edge (`calligrapher` / Thư Gia).
+func has_calligrapher(c: Character) -> bool:
+	if c == null or c.npc_traits.is_empty():
+		return false
+	if not _gd.registry.has_file(NpcTraits.FILE):
+		return false
+	return NpcTraits.opened_hooks(_gd, {"npc_traits": c.npc_traits}).has("craft:talismans")
+
+
+# --- F1: Drawing & Sealing Success Breakdown ------------------------------------------------------
+
+## Pure F1 success-chance evaluator from explicit numeric inputs, returning a structured [Breakdown]
+## in percentage points (`min_success * 100 .. max_success * 100`, i.e. `5.0..95.0`).
+## Floors negative root terms and negative `talisman_success_total` cleanly with zero NaN/div-by-0.
+func success_chance_from_inputs(
+	diff_eff: float,
+	skill_lv: int,
+	than_hon: float,
+	thuy: float,
+	elem_match: float,
+	talisman_success_total: float
+) -> Breakdown:
+	var cfg: Dictionary = config()
+	var b := Breakdown.new("Phù lục success %")
+	var safe_diff: float = 0.0 if is_nan(diff_eff) else diff_eff
+	var safe_lv: int = maxi(0, skill_lv)
+	var safe_th: float = 0.0 if is_nan(than_hon) else than_hon
+	var safe_thuy: float = 0.0 if is_nan(thuy) else maxf(0.0, thuy)
+	var safe_elem: float = 0.0 if is_nan(elem_match) else maxf(0.0, elem_match)
+	var safe_ts: float = 0.0 if is_nan(talisman_success_total) else maxf(0.0, talisman_success_total)
+
+	var per_lv: float = float(cfg.get("skill_success_per_level", cfg.get("success_per_level", 6.0)))
+	var th_neutral: float = float(cfg.get("than_hon_neutral", 50.0))
+	var th_per_pt: float = float(cfg.get("than_hon_per_point", 0.2))
+	var thuy_per_p: float = float(cfg.get("thuy_success_per_purity", 0.0008)) * 100.0
+	var elem_per_p: float = float(cfg.get("elem_match_per_purity", 0.0015)) * 100.0
+
+	b.base("difficulty", 100.0 - safe_diff)
+	b.add("phu_dao_level", float(safe_lv) * per_lv)
+	b.add("than_hon", (safe_th - th_neutral) * th_per_pt)
+	if safe_thuy > 0.0:
+		b.add("thuy_ink_affinity", safe_thuy * thuy_per_p)
+	if safe_elem > 0.0:
+		b.add("element_match", safe_elem * elem_per_p)
+
+	var fail_raw_pp: float = maxf(0.0, 100.0 - b.total)
+	if safe_ts > 0.0 and fail_raw_pp > 0.0:
+		var divisor: float = 1.0 + safe_ts / 100.0
+		var delta_pp: float = fail_raw_pp - fail_raw_pp / divisor
+		b.add("talisman_success", delta_pp)
+
+	var min_raw: float = float(cfg.get("min_success", 0.05))
+	var max_raw: float = float(cfg.get("max_success", 0.95))
+	var min_pct: float = min_raw * 100.0 if min_raw <= 1.0 else min_raw
+	var max_pct: float = max_raw * 100.0 if max_raw <= 1.0 else max_raw
+	b.clamp_to(min_pct, max_pct)
+	return b
+
+
+## Computes F1 talisman drawing (or Phù Bảo sealing) success chance in percentage points (`5.0..95.0`)
+## as a structured [Breakdown]. Enforces CaveAbode `eff_level` and home-altar vs. sect-hall non-stacking.
+## Optional [param opts]: `{is_phu_bao, diff_eff, element, sealed_element, thuy, elem_match, than_hon,
+## skill_level, altar_level_eff, seat_hall_success, talisman_success_total}`.
+func success_chance(
+	c: Character,
+	sheet: StatSheet,
+	template_id: String,
+	tier: int = -1,
+	opts: Dictionary = {}
+) -> Breakdown:
+	var cfg: Dictionary = config()
+	var d: Dictionary = def(template_id)
+	var is_pb: bool = bool(opts.get("is_phu_bao", false))
+	var diff_eff: float = (
+		float(opts["diff_eff"])
+		if opts.has("diff_eff")
+		else effective_difficulty(_gd, d, tier, is_pb)
+	)
+	var elem: String = ""
+	if opts.has("element"):
+		elem = str(opts["element"])
+	elif is_pb:
+		elem = str(opts.get("sealed_element", ""))
+	else:
+		elem = str(d.get("element", ""))
+
+	var skill_lv: int = int(opts["skill_level"]) if opts.has("skill_level") else (c.skill_level(skill()) if c != null else 0)
+	var than_hon: float = (
+		float(opts["than_hon"])
+		if opts.has("than_hon")
+		else (sheet.effective("than_hon", c) if (sheet != null and c != null) else (float(c.base_stat("than_hon")) if c != null else 50.0))
+	)
+	var thuy: float = (
+		float(opts["thuy"])
+		if opts.has("thuy")
+		else (c.linh_can.purity("thuy") if (c != null and c.linh_can != null) else 0.0)
+	)
+	var elem_match: float = (
+		float(opts["elem_match"])
+		if opts.has("elem_match")
+		else element_match_purity(_gd, c, elem)
+	)
+
+	var ts_total: float = 0.0
+	if opts.has("talisman_success_total"):
+		ts_total = float(opts["talisman_success_total"])
+	else:
+		var sheet_ts: float = sheet.total("talisman_success") if sheet != null else 0.0
+		var altar_lv: int = maxi(0, int(opts["altar_level_eff"])) if opts.has("altar_level_eff") else altar_level_eff(_gd, _db, c)
+		var altar_per_lv: float = float(cfg.get("altar_success_per_level", 4.0))
+		var hall_already: float = (
+			maxf(0.0, float(opts["seat_hall_success"]))
+			if opts.has("seat_hall_success")
+			else seat_hall_talisman_success(_gd, _db, c, sheet)
+		)
+		var altar_marginal: float = maxf(0.0, float(altar_lv) * altar_per_lv - hall_already)
+		ts_total = sheet_ts + altar_marginal
+
+	return success_chance_from_inputs(diff_eff, skill_lv, than_hon, thuy, elem_match, ts_total)
+
+
+## Computes F1 success probability `p_draw` in `[0.05, 0.95]`.
+func success_prob(
+	c: Character,
+	sheet: StatSheet,
+	template_id: String,
+	tier: int = -1,
+	opts: Dictionary = {}
+) -> float:
+	return success_chance(c, sheet, template_id, tier, opts).total / 100.0
+
+
+# --- F2: Asymptotic Spirit-Stone Ink, Altar Bonus Yield, & Fortune Crit ---------------------------
+
+## Pure F2 ink-cost evaluator from explicit numeric inputs.
+## Returns `{ink, base_ink, unit_value, yield_base, d_raw, discount, penalty_mult, ink_mult,
+## altar_level_eff, thuy, talisman_ink_pct, breakdown}`.
+func ink_cost_from_inputs(
+	unit_val: int,
+	yield_base: int,
+	thuy: float,
+	talisman_ink_pct: float,
+	altar_lv_eff: int,
+	d_raw_override: float = -1.0
+) -> Dictionary:
+	var cfg: Dictionary = config()
+	var ink_frac: float = float(cfg.get("ink_frac", 0.625))
+	var max_cut: float = float(cfg.get("max_ink_cut", 0.50))
+	var thuy_k: float = float(cfg.get("thuy_ink_cut_per_purity", 0.0025))
+	var altar_k: float = float(cfg.get("altar_ink_cut_per_level", 0.03))
+
+	var safe_thuy: float = 0.0 if is_nan(thuy) else maxf(0.0, thuy)
+	var safe_pct: float = 0.0 if is_nan(talisman_ink_pct) else talisman_ink_pct
+	var safe_altar: int = maxi(0, altar_lv_eff)
+	var d_raw: float = (
+		maxf(0.0, d_raw_override)
+		if d_raw_override >= 0.0
+		else (safe_thuy * thuy_k + maxf(0.0, -safe_pct / 100.0) + float(safe_altar) * altar_k)
+	)
+	var discount: float = 0.0 if (d_raw <= 0.0 or max_cut <= 0.0) else (max_cut * d_raw / (d_raw + max_cut))
+	var penalty_mult: float = 1.0 + maxf(0.0, safe_pct / 100.0)
+	var ink_mult: float = (1.0 - discount) * penalty_mult
+	var base_ink: float = ink_frac * float(maxi(1, unit_val)) * float(maxi(1, yield_base))
+	var ink_val: int = ceil_pos(base_ink * ink_mult)
+
+	var b := Breakdown.new("Spirit-stone ink (LT)")
+	b.base("base_ink", base_ink)
+	if discount > 0.0:
+		b.mul("asymptotic_discount", 1.0 - discount)
+	if penalty_mult > 1.0:
+		b.mul("ink_penalty", penalty_mult)
+
+	return {
+		"ink": ink_val,
+		"base_ink": base_ink,
+		"unit_value": maxi(1, unit_val),
+		"yield_base": maxi(1, yield_base),
+		"d_raw": d_raw,
+		"discount": discount,
+		"penalty_mult": penalty_mult,
+		"ink_mult": ink_mult,
+		"altar_level_eff": safe_altar,
+		"thuy": safe_thuy,
+		"talisman_ink_pct": safe_pct,
+		"breakdown": b,
+	}
+
+
+## Computes F2 spirit-stone ink cost and itemized [Breakdown] for [param template_id] at [param tier].
+## Optional [param opts]: `{thuy, talisman_ink_pct, altar_level_eff, d_raw}`.
+func ink_cost(
+	c: Character,
+	sheet: StatSheet,
+	template_id: String,
+	tier: int = -1,
+	opts: Dictionary = {}
+) -> Dictionary:
+	var d: Dictionary = def(template_id)
+	var uv: int = unit_value_of(_gd, d, tier)
+	var yb: int = maxi(1, int(d.get("yield_base", d.get("yield", 1))))
+	var thuy: float = (
+		float(opts["thuy"])
+		if opts.has("thuy")
+		else (c.linh_can.purity("thuy") if (c != null and c.linh_can != null) else 0.0)
+	)
+	var ink_pct: float = (
+		float(opts["talisman_ink_pct"])
+		if opts.has("talisman_ink_pct")
+		else (sheet.total("talisman_ink_pct") if sheet != null else 0.0)
+	)
+	var altar_lv: int = (
+		maxi(0, int(opts["altar_level_eff"]))
+		if opts.has("altar_level_eff")
+		else altar_level_eff(_gd, _db, c)
+	)
+	var d_raw_ov: float = float(opts["d_raw"]) if opts.has("d_raw") else -1.0
+	return ink_cost_from_inputs(uv, yb, thuy, ink_pct, altar_lv, d_raw_ov)
+
+
+## Convenience integer ink readout for [param talisman_id] (preserving 1-argument compatibility).
+func ink(
+	talisman_id: String,
+	tier: int = -1,
+	c: Character = null,
+	sheet: StatSheet = null,
+	opts: Dictionary = {}
+) -> int:
+	return int(ink_cost(c, sheet, talisman_id, tier, opts).ink)
+
+
+## F2 dampened Spirit-Brush Altar bonus-yield chance `altar_level_eff / (altar_level_eff + altar_yield_k)`.
+func altar_bonus_chance(altar_lv_eff: int) -> float:
+	var lv: float = float(maxi(0, altar_lv_eff))
+	if lv <= 0.0:
+		return 0.0
+	var k: float = maxf(1e-6, float(config().get("altar_yield_k", 10.0)))
+	return lv / (lv + k)
+
+
+## F2 Fortune (Khí vận) crit bonus-yield chance `clamp(khi_van * crit_per_khi_van, 0.0, crit_cap)`.
+func crit_bonus_chance(khi_van: float) -> float:
+	if is_nan(khi_van) or khi_van <= 0.0:
+		return 0.0
+	var cfg: Dictionary = config()
+	return clampf(khi_van * float(cfg.get("crit_per_khi_van", 0.0015)), 0.0, float(cfg.get("crit_cap", 0.50)))
+
+
+# --- Trade Goods Formula I: Inherited origin_market -----------------------------------------------
+
+## Computes Trade Goods Formula I `origin_market` (`trade-goods.md:546-548` verbatim) over ALL
+## consumed inputs as held (structural materials plus catalyst, including held herb potency):
+## `argmax_i (V_i * q_i)`. Tie rules:
+## 1. tied inputs sharing one non-empty `origin_market` -> that origin;
+## 2. differing origins or any untagged tied input -> crafter's current market;
+## 3. marketless region -> lexicographically smallest non-empty `origin_market` among tied inputs.
+func origin_market_of_inputs(
+	c: Character,
+	mat_units: Array,
+	cat_unit: Dictionary = {},
+	current_market_override: String = ""
+) -> String:
+	var entries: Array = []
+	for raw in mat_units:
+		if not (raw is Dictionary):
+			continue
+		var entry: Dictionary = raw
+		var iid: String = str(entry.get("id", ""))
+		var take: int = int(entry.get("take", entry.get("qty", 0)))
+		if iid == "" or take <= 0:
+			continue
+		var it: Dictionary = _db.get_record("items", iid) if _db != null else {}
+		if it.is_empty():
+			continue
+		var unit_v: int = _input_unit_value(it)
+		entries.append({
+			"val": take * unit_v,
+			"origin": str(it.get("origin_market", "")),
+		})
+	if not cat_unit.is_empty():
+		var cid: String = str(cat_unit.get("id", ""))
+		var ctake: int = int(cat_unit.get("take", cat_unit.get("qty", 1)))
+		if cid != "" and ctake > 0:
+			var cit: Dictionary = _db.get_record("items", cid) if _db != null else {}
+			if not cit.is_empty():
+				entries.append({
+					"val": ctake * _input_unit_value(cit),
+					"origin": str(cit.get("origin_market", "")),
+				})
+
+	if entries.is_empty():
+		return _current_market_id(c, current_market_override)
+
+	var max_val: int = 0
+	for e in entries:
+		if int(e.val) > max_val:
+			max_val = int(e.val)
+	if max_val <= 0:
+		return _current_market_id(c, current_market_override)
+
+	var tied_origins: Array[String] = []
+	var has_untagged: bool = false
+	for e in entries:
+		if int(e.val) != max_val:
+			continue
+		var om: String = str(e.origin)
+		if om == "":
+			has_untagged = true
+		elif not tied_origins.has(om):
+			tied_origins.append(om)
+
+	if not has_untagged and tied_origins.size() == 1:
+		return tied_origins[0]
+
+	var local_mkt: String = _current_market_id(c, current_market_override)
+	if local_mkt != "":
+		return local_mkt
+
+	if not tied_origins.is_empty():
+		tied_origins.sort()
+		return tied_origins[0]
+	return ""
+
+
+func _input_unit_value(it: Dictionary) -> int:
+	var kind: String = str(it.get("kind", ""))
+	if kind == "herb":
+		return _items.herb_value(it) if _items != null else maxi(1, int(it.get("value", 1)))
+	var mdef: Dictionary = _gd.material(str(it.get("template", "")))
+	if not mdef.is_empty():
+		return maxi(1, int(mdef.get("base_value", 1)))
+	return maxi(1, int(it.get("value", 1)))
+
+
+func _current_market_id(c: Character, override: String = "") -> String:
+	if override != "":
+		return override
+	if c == null or c.location_id == "" or _db == null:
+		return ""
+	var place: Dictionary = _db.get_record("places", c.location_id)
+	if place.is_empty():
+		return ""
+	var rid: String = str(place.get("region_id", ""))
+	if rid == "":
+		return ""
+	var reg: Dictionary = _db.get_record("regions", rid)
+	if reg.is_empty():
+		return ""
+	return WorldEconomy.market_of_region(_db, reg)
+
+
+# --- Decoupled Substrate / Catalyst Validation & Smart-Default Picker -----------------------------
+
+func _material_meta(it: Dictionary) -> Dictionary:
+	var tpl: String = str(it.get("template", ""))
+	var mdef: Dictionary = _gd.material(tpl)
+	var r: int = int(mdef.get("rarity", it.get("rarity", 1))) if not mdef.is_empty() else int(it.get("rarity", 0))
+	var bv: int = maxi(1, int(mdef.get("base_value", it.get("value", 1)))) if not mdef.is_empty() else maxi(1, int(it.get("value", 1)))
+	var el: String = str(mdef.get("element", it.get("element", ""))) if not mdef.is_empty() else str(it.get("element", ""))
+	return {"template": tpl, "rarity": r, "base_value": bv, "element": el, "known": not mdef.is_empty()}
+
+
+func _herb_elements_of(it: Dictionary) -> Array:
+	var hdef: Dictionary = _gd.herb(str(it.get("template", "")))
+	if not hdef.is_empty():
+		return ItemFactory.herb_elements(hdef)
+	return ItemFactory.herb_elements(it)
+
+
+## Normalizes `material_specs` (Array of `{id, qty/take}` dicts OR Array of String item IDs) into
+## `[{id, take}]` preserving explicit submission errors.
+static func _normalize_spec_list(raw: Variant) -> Dictionary:
+	if raw == null:
+		return {"ok": true, "entries": []}
+	if not (raw is Array):
+		return {"ok": false, "code": "invalid_material", "reason": "materials must be an Array"}
+	var out: Array = []
+	for item in raw as Array:
+		if item is String:
+			var sid: String = str(item)
+			if sid == "":
+				return {"ok": false, "code": "invalid_material", "reason": "material item id is empty"}
+			out.append({"id": sid, "take": 1})
+		elif item is Dictionary:
+			var d: Dictionary = item as Dictionary
+			var iid: String = str(d.get("id", d.get("item_id", "")))
+			var take: int = int(d.get("take", d.get("qty", 1)))
+			if iid == "":
+				return {"ok": false, "code": "invalid_material", "reason": "material entry missing item id"}
+			if take <= 0:
+				return {"ok": false, "code": "invalid_qty", "reason": "material quantity must be positive (got %d for '%s')" % [take, iid]}
+			out.append({"id": iid, "take": take})
+		else:
+			return {"ok": false, "code": "invalid_material", "reason": "unsupported material entry type"}
+	return {"ok": true, "entries": out}
+
+
+## Normalizes `catalyst_spec` (null / "" / String / `{id, qty/take}` / Array) into `[{id, take}]`.
+static func _normalize_catalyst(raw: Variant) -> Dictionary:
+	if raw == null:
+		return {"ok": true, "entries": []}
+	if raw is String:
+		var sid: String = str(raw)
+		return {"ok": true, "entries": [] if sid == "" else [{"id": sid, "take": 1}]}
+	if raw is Dictionary:
+		var d: Dictionary = raw as Dictionary
+		if d.is_empty():
+			return {"ok": true, "entries": []}
+		var iid: String = str(d.get("id", d.get("item_id", "")))
+		var take: int = int(d.get("take", d.get("qty", 1)))
+		if iid == "":
+			return {"ok": false, "code": "invalid_catalyst", "reason": "catalyst entry missing item id"}
+		if take <= 0:
+			return {"ok": false, "code": "invalid_catalyst", "reason": "catalyst quantity must be positive"}
+		return {"ok": true, "entries": [{"id": iid, "take": take}]}
+	if raw is Array:
+		return _normalize_spec_list(raw)
+	return {"ok": false, "code": "invalid_catalyst", "reason": "unsupported catalyst entry type"}
+
+
+## Validates explicit substrate [param material_specs] and optional [param catalyst_spec] against
+## Rule 6 decoupled structural mass (`V_struct >= V_mat_talisman[tier]` counting strictly
+## `kind == "material"` with `rarity >= min_rarity[tier]`, excluding `linh_thach_khoang`, `bound`,
+## and `reserved`), catalyst cardinality (`<= 1`), and elemental satisfaction.
+## Pure (zero WorldDB writes, zero RNG draws).
+func validate_inputs(
+	c: Character,
+	template_id: String,
+	tier: int = -1,
+	material_specs: Variant = [],
+	catalyst_spec: Variant = null,
+	opts: Dictionary = {}
+) -> Dictionary:
+	var cfg: Dictionary = config()
+	var d: Dictionary = def(template_id)
+	var eff_tier: int = resolve_tier(d, tier)
+	var v_mats: Array = cfg.get("V_mat_talisman", [10, 55, 300, 1600, 9000])
+	var min_rs: Array = cfg.get("min_rarity", [1, 2, 3, 4, 4])
+	var v_req: int = int(opts["v_req"]) if opts.has("v_req") else int(v_mats[clampi(eff_tier, 0, v_mats.size() - 1)])
+	var min_r: int = int(opts["min_rarity"]) if opts.has("min_rarity") else int(min_rs[clampi(eff_tier, 0, min_rs.size() - 1)])
+	var elem: String = str(opts["element"]) if opts.has("element") else str(d.get("element", ""))
+
+	var norm_m: Dictionary = _normalize_spec_list(material_specs)
+	if not bool(norm_m.ok):
+		return {"ok": false, "code": norm_m.code, "reason": norm_m.reason, "v_struct": 0, "v_req": v_req, "v_cat": 0}
+	var norm_c: Dictionary = _normalize_catalyst(catalyst_spec)
+	if not bool(norm_c.ok):
+		return {"ok": false, "code": norm_c.code, "reason": norm_c.reason, "v_struct": 0, "v_req": v_req, "v_cat": 0}
+
+	var taken_by_id: Dictionary = {}
+	var mat_units: Array = []
+	var v_struct: int = 0
+	var elem_satisfied: bool = (elem == "")
+
+	for entry in norm_m.entries:
+		var iid: String = str(entry.id)
+		var take: int = int(entry.take)
+		var it: Dictionary = _db.get_record("items", iid) if _db != null else {}
+		if it.is_empty() or c == null or str(it.get("owner_id", "")) != c.id:
+			return {"ok": false, "code": "invalid_material", "reason": "material '%s' is not owned by crafter" % iid, "v_struct": v_struct, "v_req": v_req, "v_cat": 0}
+		if bool(it.get("bound", false)):
+			return {"ok": false, "code": "bound_item", "reason": "bound item '%s' cannot be used as crafting material" % iid, "v_struct": v_struct, "v_req": v_req, "v_cat": 0}
+		if bool(it.get("reserved", false)):
+			return {"ok": false, "code": "reserved_item", "reason": "reserved item '%s' cannot be used as crafting material" % iid, "v_struct": v_struct, "v_req": v_req, "v_cat": 0}
+		var kind: String = str(it.get("kind", ""))
+		if kind == "herb":
+			return {"ok": false, "code": "herb_in_substrate", "reason": "spirit herbs never count toward structural substrate value V_struct", "v_struct": v_struct, "v_req": v_req, "v_cat": 0}
+		if kind != "material":
+			return {"ok": false, "code": "invalid_material", "reason": "item '%s' is not a material" % iid, "v_struct": v_struct, "v_req": v_req, "v_cat": 0}
+		var meta: Dictionary = _material_meta(it)
+		if str(meta.template) == FORBIDDEN_MATERIAL_ID:
+			return {"ok": false, "code": "forbidden_material", "reason": "linh_thach_khoang cannot be used for talisman crafting", "v_struct": v_struct, "v_req": v_req, "v_cat": 0}
+		if not bool(meta.known):
+			return {"ok": false, "code": "unknown_material", "reason": "unknown material template '%s'" % str(meta.template), "v_struct": v_struct, "v_req": v_req, "v_cat": 0}
+		if int(meta.rarity) < min_r:
+			return {"ok": false, "code": "low_rarity_material", "reason": "structural materials require rarity >= %d (got rarity %d); below-min_rarity items never count toward V_struct" % [min_r, int(meta.rarity)], "v_struct": v_struct, "v_req": v_req, "v_cat": 0}
+		var stack_qty: int = int(it.get("qty", 1))
+		var accum: int = int(taken_by_id.get(iid, 0)) + take
+		if accum > stack_qty:
+			return {"ok": false, "code": "qty_exceeds_stack", "reason": "requested %d of '%s' exceeds stack quantity %d" % [accum, iid, stack_qty], "v_struct": v_struct, "v_req": v_req, "v_cat": 0}
+		taken_by_id[iid] = accum
+		v_struct += take * int(meta.base_value)
+		if not elem_satisfied and input_matches_element(_gd, [str(meta.element)], elem):
+			elem_satisfied = true
+		mat_units.append({
+			"id": iid,
+			"take": take,
+			"template": str(meta.template),
+			"rarity": int(meta.rarity),
+			"base_value": int(meta.base_value),
+			"element": str(meta.element),
+			"origin_market": str(it.get("origin_market", "")),
+		})
+
+	# Validate catalyst (at most 1 unit total; never contributes to V_struct)
+	var cat_total_qty: int = 0
+	for ce in norm_c.entries:
+		cat_total_qty += int(ce.take)
+	if cat_total_qty > 1:
+		return {"ok": false, "code": "too_many_catalysts", "reason": "at most 1 elemental catalyst unit may be submitted (got %d)" % cat_total_qty, "v_struct": v_struct, "v_req": v_req, "v_cat": 0}
+
+	var cat_unit: Dictionary = {}
+	var v_cat: int = 0
+	if cat_total_qty == 1:
+		var ce: Dictionary = norm_c.entries[0]
+		var cid: String = str(ce.id)
+		var cit: Dictionary = _db.get_record("items", cid) if _db != null else {}
+		if cit.is_empty() or c == null or str(cit.get("owner_id", "")) != c.id:
+			return {"ok": false, "code": "invalid_catalyst", "reason": "catalyst '%s' is not owned by crafter" % cid, "v_struct": v_struct, "v_req": v_req, "v_cat": 0}
+		if bool(cit.get("bound", false)):
+			return {"ok": false, "code": "bound_item", "reason": "bound item '%s' cannot be used as catalyst" % cid, "v_struct": v_struct, "v_req": v_req, "v_cat": 0}
+		if bool(cit.get("reserved", false)):
+			return {"ok": false, "code": "reserved_item", "reason": "reserved item '%s' cannot be used as catalyst" % cid, "v_struct": v_struct, "v_req": v_req, "v_cat": 0}
+		var cstack_qty: int = int(cit.get("qty", 1))
+		var caccum: int = int(taken_by_id.get(cid, 0)) + 1
+		if caccum > cstack_qty:
+			return {"ok": false, "code": "qty_exceeds_stack", "reason": "catalyst '%s' exceeds available stack quantity %d" % [cid, cstack_qty], "v_struct": v_struct, "v_req": v_req, "v_cat": 0}
+		taken_by_id[cid] = caccum
+
+		if elem == "":
+			return {"ok": false, "code": "unneeded_catalyst", "reason": "elementless talisman does not accept an elemental catalyst", "v_struct": v_struct, "v_req": v_req, "v_cat": 0}
+
+		var ckind: String = str(cit.get("kind", ""))
+		if ckind == "material":
+			var cmeta: Dictionary = _material_meta(cit)
+			if str(cmeta.template) == FORBIDDEN_MATERIAL_ID:
+				return {"ok": false, "code": "forbidden_material", "reason": "linh_thach_khoang cannot be used as catalyst", "v_struct": v_struct, "v_req": v_req, "v_cat": 0}
+			if not bool(cmeta.known):
+				return {"ok": false, "code": "unknown_material", "reason": "unknown catalyst material '%s'" % str(cmeta.template), "v_struct": v_struct, "v_req": v_req, "v_cat": 0}
+			if int(cmeta.rarity) < 1 or int(cmeta.rarity) >= min_r:
+				return {"ok": false, "code": "invalid_catalyst", "reason": "material catalyst must have rarity in 1..%d (qualifying materials belong in structural substrate)" % (min_r - 1), "v_struct": v_struct, "v_req": v_req, "v_cat": 0}
+			if not input_matches_element(_gd, [str(cmeta.element)], elem):
+				return {"ok": false, "code": "catalyst_element_mismatch", "reason": "catalyst '%s' does not match required element '%s'" % [str(cmeta.template), elem], "v_struct": v_struct, "v_req": v_req, "v_cat": 0}
+			v_cat = int(cmeta.base_value)
+			elem_satisfied = true
+			cat_unit = {
+				"id": cid,
+				"take": 1,
+				"kind": "material",
+				"template": str(cmeta.template),
+				"rarity": int(cmeta.rarity),
+				"value": v_cat,
+				"origin_market": str(cit.get("origin_market", "")),
+			}
+		elif ckind == "herb":
+			if int(cit.get("plot", -1)) >= 0:
+				return {"ok": false, "code": "planted_herb", "reason": "planted herb '%s' cannot be used as catalyst" % cid, "v_struct": v_struct, "v_req": v_req, "v_cat": 0}
+			var hels: Array = _herb_elements_of(cit)
+			if not input_matches_element(_gd, hels, elem):
+				return {"ok": false, "code": "catalyst_element_mismatch", "reason": "herb catalyst '%s' does not match required element '%s'" % [str(cit.get("template", "")), elem], "v_struct": v_struct, "v_req": v_req, "v_cat": 0}
+			v_cat = _input_unit_value(cit)
+			elem_satisfied = true
+			cat_unit = {
+				"id": cid,
+				"take": 1,
+				"kind": "herb",
+				"template": str(cit.get("template", "")),
+				"age": float(cit.get("age", 0.0)),
+				"value": v_cat,
+				"origin_market": str(cit.get("origin_market", "")),
+			}
+		else:
+			return {"ok": false, "code": "invalid_catalyst", "reason": "catalyst must be a below-min_rarity material or an unplanted spirit herb", "v_struct": v_struct, "v_req": v_req, "v_cat": 0}
+
+	if v_struct < v_req:
+		return {
+			"ok": false,
+			"code": "insufficient_materials",
+			"reason": "needs %d more structural material value of rarity >= %d (have %d / %d; catalysts never count toward V_struct)" % [v_req - v_struct, min_r, v_struct, v_req],
+			"v_struct": v_struct,
+			"v_req": v_req,
+			"v_cat": v_cat,
+		}
+	if not elem_satisfied:
+		return {
+			"ok": false,
+			"code": "missing_catalyst",
+			"reason": "requires a matching '%s' structural material or 1 elemental catalyst" % elem,
+			"v_struct": v_struct,
+			"v_req": v_req,
+			"v_cat": v_cat,
+		}
+
+	var origin_mkt: String = origin_market_of_inputs(c, mat_units, cat_unit, str(opts.get("current_market", "")))
+	var warnings: Array[String] = []
+	if v_struct > v_req:
+		warnings.append("surplus_no_change")
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"materials": mat_units,
+		"catalyst": cat_unit,
+		"v_struct": v_struct,
+		"v_req": v_req,
+		"v_cat": v_cat,
+		"surplus": v_struct - v_req,
+		"origin_market": origin_mkt,
+		"warnings": warnings,
+	}
+
+
+## Deterministic smart-default material & catalyst picker (Rule 6, AC-TL-04).
+## Step 1: fills `V_struct >= V_mat_talisman[tier]` from qualifying `rarity >= min_rarity[tier]`
+## materials ordered `(rarity asc, is_element_match desc, base_value asc, origin_market asc, item_id asc)`
+## minimizing overshoot within the lowest sufficient rarity band.
+## Step 2 (when `element != ""` and no Step-1 substrate carries `element`):
+## (a) below-`min_rarity[tier]` matching material ordered `(rarity asc, base_value asc, origin_market asc, item_id asc)`;
+## (b) unplanted matching spirit herb ordered strictly `(herb_value asc, age asc, origin_market asc, item_id asc)`;
+## (c) qualifying-substrate fallback: seeds 1 cheapest matching qualifying substrate ordered
+## `(rarity asc, base_value asc, origin_market asc, item_id asc)` into `V_struct` and refills only
+## remaining `max(0, V_req - fallback.base_value)` via Step 1.
+## Pure (zero WorldDB writes, zero RNG draws).
+func smart_pick_inputs(
+	c: Character,
+	template_id: String,
+	tier: int = -1,
+	opts: Dictionary = {}
+) -> Dictionary:
+	var cfg: Dictionary = config()
+	var d: Dictionary = def(template_id)
+	var eff_tier: int = resolve_tier(d, tier)
+	var v_mats: Array = cfg.get("V_mat_talisman", [10, 55, 300, 1600, 9000])
+	var min_rs: Array = cfg.get("min_rarity", [1, 2, 3, 4, 4])
+	var v_req: int = int(opts["v_req"]) if opts.has("v_req") else int(v_mats[clampi(eff_tier, 0, v_mats.size() - 1)])
+	var min_r: int = int(opts["min_rarity"]) if opts.has("min_rarity") else int(min_rs[clampi(eff_tier, 0, min_rs.size() - 1)])
+	var elem: String = str(opts["element"]) if opts.has("element") else str(d.get("element", ""))
+
+	if c == null or _db == null:
+		return {"ok": false, "code": "insufficient_materials", "reason": "no inventory available", "materials": [], "catalyst": {}, "v_struct": 0, "v_req": v_req, "v_cat": 0}
+
+	var qual_mats: Array = []
+	var cat_mats: Array = []
+	var cat_herbs: Array = []
+
+	for it in _db.items_of(c.id):
+		if bool(it.get("bound", false)) or bool(it.get("reserved", false)):
+			continue
+		var kind: String = str(it.get("kind", ""))
+		if kind == "material":
+			var meta: Dictionary = _material_meta(it)
+			if not bool(meta.known) or str(meta.template) == FORBIDDEN_MATERIAL_ID:
+				continue
+			var qty: int = int(it.get("qty", 1))
+			if qty <= 0:
+				continue
+			var matches: bool = elem != "" and input_matches_element(_gd, [str(meta.element)], elem)
+			var row := {
+				"id": str(it.get("id", "")),
+				"template": str(meta.template),
+				"rarity": int(meta.rarity),
+				"base_value": int(meta.base_value),
+				"element": str(meta.element),
+				"is_match": 1 if matches else 0,
+				"qty": qty,
+				"origin_market": str(it.get("origin_market", "")),
+			}
+			if int(meta.rarity) >= min_r:
+				qual_mats.append(row)
+			elif int(meta.rarity) >= 1 and matches:
+				cat_mats.append(row)
+		elif kind == "herb" and elem != "":
+			if int(it.get("plot", -1)) >= 0:
+				continue
+			if not input_matches_element(_gd, _herb_elements_of(it), elem):
+				continue
+			cat_herbs.append({
+				"id": str(it.get("id", "")),
+				"kind": "herb",
+				"template": str(it.get("template", "")),
+				"age": float(it.get("age", 0.0)),
+				"value": _input_unit_value(it),
+				"origin_market": str(it.get("origin_market", "")),
+			})
+
+	# Step 1: fill V_struct >= v_req from qualifying substrates (rarity-first, element-match desc, value asc)
+	var step1: Dictionary = _fill_structural_pool(qual_mats, v_req, elem, true)
+	if not bool(step1.ok):
+		return {
+			"ok": false,
+			"code": "insufficient_materials",
+			"reason": "needs %d structural material value of rarity >= %d" % [v_req, min_r],
+			"materials": [],
+			"catalyst": {},
+			"v_struct": int(step1.get("v_struct", 0)),
+			"v_req": v_req,
+			"v_cat": 0,
+		}
+
+	var chosen_mats: Array = step1.units
+	var chosen_cat: Dictionary = {}
+	var v_struct: int = int(step1.v_struct)
+	var v_cat: int = 0
+	var has_elem: bool = (elem == "") or bool(step1.has_elem)
+
+	# Step 2: element satisfaction if Step 1 substrates did not carry `elem`
+	if not has_elem:
+		# Step 2(a): below-min_rarity matching material catalyst
+		if not cat_mats.is_empty():
+			cat_mats.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+				if int(a.rarity) != int(b.rarity):
+					return int(a.rarity) < int(b.rarity)
+				if int(a.base_value) != int(b.base_value):
+					return int(a.base_value) < int(b.base_value)
+				if str(a.origin_market) != str(b.origin_market):
+					return str(a.origin_market) < str(b.origin_market)
+				return str(a.id) < str(b.id)
+			)
+			var cm: Dictionary = cat_mats[0]
+			v_cat = int(cm.base_value)
+			chosen_cat = {
+				"id": str(cm.id),
+				"take": 1,
+				"kind": "material",
+				"template": str(cm.template),
+				"rarity": int(cm.rarity),
+				"value": v_cat,
+				"origin_market": str(cm.origin_market),
+			}
+			has_elem = true
+		# Step 2(b): unplanted matching spirit herb catalyst, strictly cheapest value first
+		elif not cat_herbs.is_empty():
+			cat_herbs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+				if int(a.value) != int(b.value):
+					return int(a.value) < int(b.value)
+				if not is_equal_approx(float(a.age), float(b.age)):
+					return float(a.age) < float(b.age)
+				if str(a.origin_market) != str(b.origin_market):
+					return str(a.origin_market) < str(b.origin_market)
+				return str(a.id) < str(b.id)
+			)
+			var ch: Dictionary = cat_herbs[0]
+			v_cat = int(ch.value)
+			chosen_cat = {
+				"id": str(ch.id),
+				"take": 1,
+				"kind": "herb",
+				"template": str(ch.template),
+				"age": float(ch.age),
+				"value": v_cat,
+				"origin_market": str(ch.origin_market),
+			}
+			has_elem = true
+		# Step 2(c): qualifying-substrate fallback (seed 1 cheapest matching qualifying substrate, refill remainder)
+		else:
+			var matching_qual: Array = qual_mats.filter(func(m): return int(m.is_match) == 1)
+			if not matching_qual.is_empty():
+				matching_qual.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+					if int(a.rarity) != int(b.rarity):
+						return int(a.rarity) < int(b.rarity)
+					if int(a.base_value) != int(b.base_value):
+						return int(a.base_value) < int(b.base_value)
+					if str(a.origin_market) != str(b.origin_market):
+						return str(a.origin_market) < str(b.origin_market)
+					return str(a.id) < str(b.id)
+				)
+				var seed_m: Dictionary = matching_qual[0]
+				var rem_v: int = maxi(0, v_req - int(seed_m.base_value))
+				var seed_unit := {
+					"id": str(seed_m.id),
+					"take": 1,
+					"template": str(seed_m.template),
+					"rarity": int(seed_m.rarity),
+					"base_value": int(seed_m.base_value),
+					"element": str(seed_m.element),
+					"origin_market": str(seed_m.origin_market),
+				}
+				if rem_v == 0:
+					chosen_mats = [seed_unit]
+					v_struct = int(seed_m.base_value)
+					has_elem = true
+				else:
+					var rem_pool: Array = _pool_minus_one(qual_mats, str(seed_m.id))
+					var refill: Dictionary = _fill_structural_pool(rem_pool, rem_v, elem, false)
+					if bool(refill.ok):
+						chosen_mats = _merge_unit_entries([seed_unit], refill.units)
+						v_struct = int(seed_m.base_value) + int(refill.v_struct)
+						has_elem = true
+
+	if not has_elem:
+		return {
+			"ok": false,
+			"code": "missing_catalyst",
+			"reason": "no matching '%s' material or unplanted herb found" % elem,
+			"materials": chosen_mats,
+			"catalyst": {},
+			"v_struct": v_struct,
+			"v_req": v_req,
+			"v_cat": 0,
+		}
+
+	var origin_mkt: String = origin_market_of_inputs(c, chosen_mats, chosen_cat, str(opts.get("current_market", "")))
+	var warnings: Array[String] = []
+	if v_struct > v_req:
+		warnings.append("surplus_no_change")
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"materials": chosen_mats,
+		"catalyst": chosen_cat,
+		"v_struct": v_struct,
+		"v_req": v_req,
+		"v_cat": v_cat,
+		"surplus": maxi(0, v_struct - v_req),
+		"origin_market": origin_mkt,
+		"warnings": warnings,
+	}
+
+
+func _pool_minus_one(pool: Array, item_id: String) -> Array:
+	var out: Array = []
+	var decremented: bool = false
+	for m in pool:
+		var copy: Dictionary = (m as Dictionary).duplicate()
+		if not decremented and str(copy.id) == item_id:
+			copy["qty"] = int(copy.qty) - 1
+			decremented = true
+			if int(copy.qty) <= 0:
+				continue
+		out.append(copy)
+	return out
+
+
+func _merge_unit_entries(base_units: Array, extra_units: Array) -> Array:
+	var by_id: Dictionary = {}
+	var order: Array[String] = []
+	for src in [base_units, extra_units]:
+		for raw in src:
+			var u: Dictionary = (raw as Dictionary).duplicate()
+			var iid: String = str(u.id)
+			if by_id.has(iid):
+				by_id[iid]["take"] = int(by_id[iid]["take"]) + int(u.take)
+			else:
+				by_id[iid] = u
+				order.append(iid)
+	var out: Array = []
+	for iid in order:
+		out.append(by_id[iid])
+	return out
+
+
+## Fills `V_struct >= v_req` from [param pool] in the lowest sufficient rarity band, prioritizing
+## `(rarity asc, is_element_match desc, base_value asc, origin_market asc, item_id asc)` and
+## minimizing overshoot.
+func _fill_structural_pool(pool: Array, v_req: int, elem: String, prefer_match_in_band: bool) -> Dictionary:
+	if v_req <= 0:
+		return {"ok": true, "units": [], "v_struct": 0, "has_elem": (elem == "")}
+	if pool.is_empty():
+		return {"ok": false, "units": [], "v_struct": 0, "has_elem": false}
+
+	# Determine lowest rarity band `max_r` whose cumulative total value covers `v_req`
+	var rarities: Array[int] = []
+	for m in pool:
+		var r: int = int(m.rarity)
+		if not rarities.has(r):
+			rarities.append(r)
+	rarities.sort()
+	var max_r: int = -1
+	var cum_val: int = 0
+	for r in rarities:
+		for m in pool:
+			if int(m.rarity) == r:
+				cum_val += int(m.qty) * int(m.base_value)
+		if cum_val >= v_req:
+			max_r = r
+			break
+	if max_r < 0:
+		return {"ok": false, "units": [], "v_struct": cum_val, "has_elem": false}
+
+	var band: Array = pool.filter(func(m): return int(m.rarity) <= max_r)
+	band.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if int(a.rarity) != int(b.rarity):
+			return int(a.rarity) < int(b.rarity)
+		if int(a.is_match) != int(b.is_match):
+			return int(a.is_match) > int(b.is_match)
+		if int(a.base_value) != int(b.base_value):
+			return int(a.base_value) < int(b.base_value)
+		if str(a.origin_market) != str(b.origin_market):
+			return str(a.origin_market) < str(b.origin_market)
+		return str(a.id) < str(b.id)
+	)
+
+	# When `elem != ""` and an element-matching substrate exists in this rarity band, seed 1 cheapest
+	# matching substrate at the lowest matching rarity (honoring `is_element_match desc`), then fill
+	# the remainder with minimal overshoot.
+	if prefer_match_in_band and elem != "":
+		var first_match: Dictionary = {}
+		for m in band:
+			if int(m.is_match) == 1:
+				first_match = m
+				break
+		if not first_match.is_empty():
+			var seed_unit := {
+				"id": str(first_match.id),
+				"take": 1,
+				"template": str(first_match.template),
+				"rarity": int(first_match.rarity),
+				"base_value": int(first_match.base_value),
+				"element": str(first_match.element),
+				"origin_market": str(first_match.origin_market),
+			}
+			var rem: int = maxi(0, v_req - int(first_match.base_value))
+			if rem == 0:
+				return {"ok": true, "units": [seed_unit], "v_struct": int(first_match.base_value), "has_elem": true}
+			var rem_band: Array = _pool_minus_one(band, str(first_match.id))
+			var sub: Dictionary = _min_overshoot_pick(rem_band, rem)
+			if bool(sub.ok):
+				return {
+					"ok": true,
+					"units": _merge_unit_entries([seed_unit], sub.units),
+					"v_struct": int(first_match.base_value) + int(sub.v_struct),
+					"has_elem": true,
+				}
+
+	var res: Dictionary = _min_overshoot_pick(band, v_req)
+	if not bool(res.ok):
+		return {"ok": false, "units": [], "v_struct": 0, "has_elem": false}
+	var matched: bool = (elem == "")
+	if not matched:
+		for u in res.units:
+			if input_matches_element(_gd, [str(u.element)], elem):
+				matched = true
+				break
+	res["has_elem"] = matched
+	return res
+
+
+## Bounded knapsack minimal-overshoot picker over [param band] (already sorted in canonical
+## Step 1 priority order). Groups stacks with identical `(rarity, is_match, base_value)` and
+## allocates chosen units in ascending `(origin_market, item_id)` order.
+func _min_overshoot_pick(band: Array, v_req: int) -> Dictionary:
+	if v_req <= 0:
+		return {"ok": true, "units": [], "v_struct": 0}
+	if band.is_empty():
+		return {"ok": false, "units": [], "v_struct": 0}
+
+	var groups: Array = []
+	var group_ix: Dictionary = {}
+	var g_div: int = 0
+	var max_v: int = 0
+	for m in band:
+		var r: int = int(m.rarity)
+		var im: int = int(m.is_match)
+		var bv: int = int(m.base_value)
+		var key: String = "%d|%d|%d" % [r, im, bv]
+		if not group_ix.has(key):
+			group_ix[key] = groups.size()
+			groups.append({"rarity": r, "is_match": im, "val": bv, "cap": 0, "stacks": []})
+		var gi: int = int(group_ix[key])
+		groups[gi]["cap"] = int(groups[gi]["cap"]) + int(m.qty)
+		(groups[gi]["stacks"] as Array).append(m)
+		g_div = _gcd(g_div, bv)
+		if bv > max_v:
+			max_v = bv
+
+	g_div = maxi(1, g_div)
+	var req_s: int = int(ceil(float(v_req) / float(g_div)))
+	var limit: int = req_s + int(ceil(float(max_v) / float(g_div)))
+
+	# Fallback to deterministic sorted greedy if DP state space would be excessively large
+	if limit > 25000:
+		return _greedy_pick(band, v_req)
+
+	var reached := PackedByteArray()
+	reached.resize(limit + 1)
+	reached.fill(0)
+	reached[0] = 1
+	var parent_grp := PackedInt32Array()
+	parent_grp.resize(limit + 1)
+	parent_grp.fill(-1)
+	var count_k := PackedInt32Array()
+	count_k.resize(limit + 1)
+
+	var best_sum: int = limit + 1
+	for k in groups.size():
+		var v: int = int(groups[k].val) / g_div
+		var cap: int = int(groups[k].cap)
+		var upper: int = mini(limit, mini(best_sum - 1, req_s - 1 + v))
+		if upper < v:
+			continue
+		var sentinel: int = cap + 1
+		for i in upper + 1:
+			count_k[i] = 0 if reached[i] == 1 else sentinel
+		for s in range(v, upper + 1):
+			if reached[s] == 1:
+				continue
+			var prev_c: int = count_k[s - v]
+			if prev_c < cap:
+				reached[s] = 1
+				count_k[s] = prev_c + 1
+				parent_grp[s] = k
+				if s >= req_s:
+					best_sum = s
+					break
+		if best_sum == req_s:
+			break
+
+	if best_sum > limit:
+		return {"ok": false, "units": [], "v_struct": 0}
+
+	var counts := PackedInt32Array()
+	counts.resize(groups.size())
+	counts.fill(0)
+	var cur: int = best_sum
+	while cur > 0:
+		var gk: int = parent_grp[cur]
+		counts[gk] += 1
+		cur -= int(groups[gk].val) / g_div
+
+	var units: Array = []
+	for k in groups.size():
+		var need_u: int = counts[k]
+		if need_u <= 0:
+			continue
+		var stacks: Array = groups[k].stacks
+		stacks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			if str(a.origin_market) != str(b.origin_market):
+				return str(a.origin_market) < str(b.origin_market)
+			return str(a.id) < str(b.id)
+		)
+		for st in stacks:
+			if need_u <= 0:
+				break
+			var take: int = mini(int(st.qty), need_u)
+			if take > 0:
+				units.append({
+					"id": str(st.id),
+					"take": take,
+					"template": str(st.template),
+					"rarity": int(st.rarity),
+					"base_value": int(st.base_value),
+					"element": str(st.element),
+					"origin_market": str(st.origin_market),
+				})
+				need_u -= take
+
+	return {"ok": true, "units": units, "v_struct": best_sum * g_div}
+
+
+func _greedy_pick(band: Array, v_req: int) -> Dictionary:
+	var units: Array = []
+	var sum_v: int = 0
+	for st in band:
+		if sum_v >= v_req:
+			break
+		var bv: int = int(st.base_value)
+		var need_units: int = int(ceil(float(v_req - sum_v) / float(maxi(1, bv))))
+		var take: int = mini(int(st.qty), need_units)
+		if take > 0:
+			units.append({
+				"id": str(st.id),
+				"take": take,
+				"template": str(st.template),
+				"rarity": int(st.rarity),
+				"base_value": bv,
+				"element": str(st.element),
+				"origin_market": str(st.origin_market),
+			})
+			sum_v += take * bv
+	return {"ok": sum_v >= v_req, "units": units, "v_struct": sum_v}
+
+
+static func _gcd(a: int, b: int) -> int:
+	var x: int = absi(a)
+	var y: int = absi(b)
+	while y != 0:
+		var t: int = x % y
+		x = y
+		y = t
+	return x
+
+
+# --- Pure-Peek Preview & Pre-Flight Check ---------------------------------------------------------
+
+## Pure-peek drawing preview (Pillar 2, ADR-0006): returns full F1 `Breakdown`, itemized F2 ink
+## cost, smart-default or validated manual inputs, expected yield, warnings, and exact refusal
+## `code`/`reason` without mutating `WorldDB`, `Character`, or `rng`.
+func preview_draw(
+	c: Character,
+	sheet: StatSheet,
+	template_id: String,
+	tier: int = -1,
+	opts: Dictionary = {}
+) -> Dictionary:
+	var cfg: Dictionary = config()
+	var skill_id: String = skill()
+	var d: Dictionary = def(template_id)
+	var refusal_code: String = ""
+	var refusal_reason: String = ""
+
+	if bool(opts.get("look_only", false)) or bool(opts.get("event_waiting", false)) or bool(opts.get("pending_mercy", false)):
+		refusal_code = "look_only_lock"
+		refusal_reason = "locked while a blocking decision is waiting"
+	elif opts.has("season_time_used") and InteractionRules.focus_yield_share(float(opts.season_time_used)) + 1e-6 < FOCUS_TIME_REQUIRED:
+		refusal_code = "focus_low"
+		refusal_reason = "requires at least 50%% season focus remaining"
+	elif c == null:
+		refusal_code = "no_character"
+		refusal_reason = "no character provided"
+	elif d.is_empty():
+		refusal_code = "unknown_talisman"
+		refusal_reason = "unknown talisman '%s'" % template_id
+
+	if d.is_empty():
+		return {
+			"ok": false,
+			"code": refusal_code,
+			"reason": refusal_reason,
+			"template_id": template_id,
+			"tier": 0,
+			"materials": [],
+			"catalyst": {},
+			"warnings": [],
+		}
+
+	var is_fixed: bool = str(d.get("tier_mode", "scaled")) == "fixed"
+	var eff_tier: int = resolve_tier(d, tier)
+	if refusal_code == "":
+		if not is_fixed:
+			var raw_tier: int = int(opts["tier"]) if opts.has("tier") else tier
+			if raw_tier < -1 or raw_tier > 4:
+				refusal_code = "invalid_tier"
+				refusal_reason = "tier %d is outside 0..4" % raw_tier
+			elif eff_tier > c.realm_index:
+				refusal_code = "realm_too_low"
+				refusal_reason = "%s T%d requires realm %d" % [str(d.get("name", template_id)), eff_tier, eff_tier]
+
+	var min_lv_by_tier: Array = cfg.get("min_level_by_tier", [0, 2, 4, 6, 8])
+	var tier_lv_req: int = int(min_lv_by_tier[clampi(eff_tier, 0, min_lv_by_tier.size() - 1)])
+	var req_lv: int = int(d.get("min_level", 0)) if is_fixed else maxi(tier_lv_req, int(d.get("min_level", 0)))
+	if refusal_code == "" and c.skill_level(skill_id) < req_lv:
+		refusal_code = "skill_too_low"
+		refusal_reason = "%s needs Phù Đạo level %d" % [str(d.get("name", template_id)), req_lv]
+
+	if refusal_code == "" and bool(d.get("requires_pattern", false)) and not c.has_talisman_pattern(template_id):
+		refusal_code = "pattern_required"
+		refusal_reason = "%s requires learning its pattern first" % str(d.get("name", template_id))
+
+	var success_bd: Breakdown = success_chance(c, sheet, template_id, eff_tier, opts)
+	var ink_info: Dictionary = ink_cost(c, sheet, template_id, eff_tier, opts)
+	var ink_req: int = int(ink_info.ink)
+	var altar_lv: int = int(ink_info.altar_level_eff)
+	var p_altar: float = altar_bonus_chance(altar_lv)
+	var khi_van: float = (
+		float(opts["khi_van"])
+		if opts.has("khi_van")
+		else (sheet.effective("khi_van", c) if (sheet != null and c != null) else (float(c.base_stat("khi_van")) if c != null else 0.0))
+	)
+	var p_crit: float = crit_bonus_chance(khi_van)
+	var callig: bool = has_calligrapher(c)
+	var yb: int = int(ink_info.yield_base)
+	var allow_bonus: bool = bool(d.get("allow_bonus_yield", true))
+	var exp_yield: float = float(yb) if not allow_bonus else (float(yb) + (1.0 if callig else 0.0) + p_altar + p_crit)
+
+	var explicit_inputs: bool = (
+		opts.has("material_ids")
+		or opts.has("materials")
+		or opts.has("catalyst_id")
+		or opts.has("catalyst")
+		or opts.has("catalyst_ids")
+	)
+	var mat_res: Dictionary
+	if explicit_inputs:
+		var raw_mats: Variant = opts.get("material_ids", opts.get("materials", []))
+		var raw_cat: Variant = opts.get("catalyst_id", opts.get("catalyst", opts.get("catalyst_ids", null)))
+		mat_res = validate_inputs(c, template_id, eff_tier, raw_mats, raw_cat, opts)
+	else:
+		mat_res = smart_pick_inputs(c, template_id, eff_tier, opts)
+
+	if refusal_code == "" and not bool(mat_res.ok):
+		refusal_code = str(mat_res.get("code", "insufficient_materials"))
+		refusal_reason = str(mat_res.get("reason", "insufficient materials"))
+
+	if refusal_code == "" and c.linh_thach < ink_req:
+		refusal_code = "insufficient_ink"
+		refusal_reason = "needs %d linh thạch of ink; you have %d" % [ink_req, c.linh_thach]
+
+	return {
+		"ok": refusal_code == "",
+		"code": refusal_code,
+		"reason": refusal_reason,
+		"template_id": template_id,
+		"tier": eff_tier,
+		"success_breakdown": success_bd,
+		"success_pct": success_bd.total,
+		"p_draw": success_bd.total / 100.0,
+		"ink": ink_req,
+		"ink_info": ink_info,
+		"ink_breakdown": ink_info.breakdown,
+		"materials": Array(mat_res.get("materials", [])),
+		"catalyst": Dictionary(mat_res.get("catalyst", {})),
+		"v_struct": int(mat_res.get("v_struct", 0)),
+		"v_req": int(mat_res.get("v_req", 0)),
+		"v_cat": int(mat_res.get("v_cat", 0)),
+		"surplus": int(mat_res.get("surplus", 0)),
+		"origin_market": str(mat_res.get("origin_market", "")),
+		"altar_level_eff": altar_lv,
+		"p_altar": p_altar,
+		"p_crit": p_crit,
+		"calligrapher": callig,
+		"yield_base": yb,
+		"allow_bonus_yield": allow_bonus,
+		"expected_yield": exp_yield,
+		"warnings": Array(mat_res.get("warnings", [])),
+	}
+
+
+## Backward-compatible pre-flight check `{ok, code, reason}`.
+func check(
+	c: Character,
+	talisman_id: String,
+	tier: int = -1,
+	sheet: StatSheet = null,
+	opts: Dictionary = {}
+) -> Dictionary:
+	var pv: Dictionary = preview_draw(c, sheet, talisman_id, tier, opts)
+	return {"ok": bool(pv.ok), "code": str(pv.code), "reason": str(pv.reason)}
+
+
+# --- F6: Drawing Execution, Mastery XP, MoneyLedger Booking, & Pattern Learning -------------------
+
+## Computes F6 Way of Talismans mastery XP for one attempt (`xp_override` replaces `xp_base[tier]`
+## directly; `round_half_up`; `0` at `cur_level >= max_level`).
+func xp_for_draw(
+	d: Dictionary,
+	tier: int,
+	success: bool,
+	cur_level: int,
+	is_phu_bao: bool = false
+) -> int:
+	var cfg: Dictionary = config()
+	var max_lv: int = int(cfg.get("max_level", 9))
+	if cur_level >= max_lv:
+		return 0
+	var xp_base_arr: Array = cfg.get("xp_base", [25, 50, 100, 180, 280])
+	var eff_t: int = resolve_tier(d, tier)
+	var xp_src: float = (
+		float(d.xp_override)
+		if (not is_phu_bao and d.get("xp_override", null) != null)
+		else float(xp_base_arr[clampi(eff_t, 0, xp_base_arr.size() - 1)])
+	)
+	var pb_mult: float = float(cfg.get("phu_bao_xp_mult", 1.5)) if is_phu_bao else 1.0
+	var outcome_mult: float = 1.0 if success else float(cfg.get("fail_xp_fraction", 0.5))
+	return round_half_up(xp_src * pb_mult * outcome_mult)
+
+
+## Executes one normal talisman batch draw (1 season; caller advances the season).
+## Pre-flight refuses with 0 spend, 0 XP, 0 RNG draws when any gate fails.
+## On resolution, executes strict ADR-0002 RNG order: (1) F1 success -> (2) altar_bonus_yield
+## [drawn iff p_altar > 0 and allow_bonus_yield] -> (3) crit_bonus_yield [drawn iff p_crit > 0
+## and allow_bonus_yield], books `ink_net` ONCE via `MoneyLedger.player_pay(..., "burn_craft")`,
+## merges output stack by canonical `stack_key`, and awards F6 mastery XP.
+func draw(
+	c: Character,
+	sheet: StatSheet,
+	rng: RandomNumberGenerator,
+	template_id: String,
+	tier: int = -1,
+	opts: Dictionary = {}
+) -> Dictionary:
+	var pv: Dictionary = preview_draw(c, sheet, template_id, tier, opts)
+	if not bool(pv.ok):
+		return {
+			"ok": false,
+			"code": str(pv.code),
+			"reason": str(pv.reason),
+			"message": "Cannot draw: %s." % str(pv.reason),
+			"preview": pv,
+		}
+
+	var cfg: Dictionary = config()
+	var d: Dictionary = def(template_id)
+	var eff_tier: int = int(pv.tier)
+	var ink_req: int = int(pv.ink)
+	var p_draw: float = float(pv.p_draw)
+	var allow_bonus: bool = bool(pv.allow_bonus_yield)
+	var callig: bool = bool(pv.calligrapher)
+	var p_altar: float = float(pv.p_altar)
+	var p_crit: float = float(pv.p_crit)
+	var origin_mkt: String = str(pv.origin_market)
+
+	# 1. Consume submitted structural materials and optional catalyst
+	_consume_inputs(pv.materials, pv.catalyst)
+
+	# 2. Deterministic RNG draws (ADR-0002): (1) F1 success -> (2) altar -> (3) crit
+	var roll: float = rng.randf()
+	var success: bool = roll < p_draw
+	var altar_bonus: int = 0
+	var crit_bonus: int = 0
+	var callig_bonus: int = 0
+	var qty_out: int = 0
+	if success:
+		if allow_bonus:
+			callig_bonus = 1 if callig else 0
+			altar_bonus = 1 if RngUtils.chance(rng, p_altar) else 0
+			crit_bonus = 1 if RngUtils.chance(rng, p_crit) else 0
+		qty_out = int(pv.yield_base) + callig_bonus + altar_bonus + crit_bonus
+
+	# 3. Atomic Formula H ink burn via MoneyLedger.player_pay(..., "burn_craft") ONCE
+	var fail_refund_frac: float = float(cfg.get("calligrapher_fail_refund", 0.50))
+	var ink_fail_refund: int = int(floor(fail_refund_frac * float(ink_req))) if ((not success) and callig) else 0
+	var ink_net: int = ink_req if success else maxi(1, ink_req - ink_fail_refund)
+	MoneyLedger.player_pay(_db, c, "", ink_net, "burn_craft")
+
+	# 4. Merge output stack by canonical 8-key stack_key on success
+	var item_id: String = ""
+	if success and qty_out > 0:
+		item_id = _add_or_merge_talisman(c, template_id, qty_out, eff_tier, origin_mkt)
+
+	# 5. Award F6 mastery XP
+	var skill_id: String = skill()
+	var cur_lv: int = c.skill_level(skill_id)
+	var xp_gain: int = xp_for_draw(d, eff_tier, success, cur_lv, false)
+	var levels_gained: int = c.add_skill_xp(
+		skill_id,
+		float(xp_gain),
+		float(cfg.get("xp_per_level", 100)),
+		int(cfg.get("max_level", 9))
+	)
+
+	var msg: String
+	if success:
+		msg = "Success (%.1f%% vs roll %.1f%%): %d × %s (T%d, %d LT ink)." % [
+			p_draw * 100.0, roll * 100.0, qty_out, str(d.get("name", template_id)), eff_tier, ink_net
+		]
+	else:
+		var refund_note: String = (" (%d LT saved by Calligrapher)" % ink_fail_refund) if ink_fail_refund > 0 else ""
+		msg = "Failed (%.1f%% vs roll %.1f%%): ink blots and paper burns (%d LT burned%s)." % [
+			p_draw * 100.0, roll * 100.0, ink_net, refund_note
+		]
+	if levels_gained > 0:
+		msg += " Phù Đạo rises to level %d." % c.skill_level(skill_id)
+
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"success": success,
+		"template_id": template_id,
+		"tier": eff_tier,
+		"qty": qty_out,
+		"item_id": item_id,
+		"origin_market": origin_mkt,
+		"chance": p_draw * 100.0,
+		"p_draw": p_draw,
+		"roll": roll,
+		"ink": ink_req,
+		"ink_net": ink_net,
+		"ink_fail_refund": ink_fail_refund,
+		"altar_bonus": altar_bonus,
+		"crit_bonus": crit_bonus,
+		"calligrapher_bonus": callig_bonus,
+		"xp_gain": xp_gain,
+		"levels": levels_gained,
+		"message": msg,
+	}
+
+
+## Learns an owned `talisman_pattern` consumable (0 seasons, Rule 6, AC-TL-14a).
+## Records in [member Character.known_talisman_patterns] and optional Codex (`opts.codex`),
+## refuses duplicates without consuming the item, and allows learning Phù Bảo patterns at any realm.
+func learn_pattern(c: Character, item_id: String, opts: Dictionary = {}) -> Dictionary:
+	if bool(opts.get("look_only", false)) or bool(opts.get("event_waiting", false)) or bool(opts.get("pending_mercy", false)):
+		return {
+			"ok": false,
+			"code": "look_only_lock",
+			"reason": "look_only_lock",
+			"seasons": 0,
+			"message": "Cannot learn pattern while a blocking decision is pending.",
+		}
+	if c == null or item_id == "" or _db == null:
+		return {
+			"ok": false,
+			"code": "invalid_pattern",
+			"reason": "invalid talisman pattern item",
+			"seasons": 0,
+			"message": "Invalid talisman pattern item.",
+		}
+	var item: Dictionary = _db.get_record("items", item_id)
+	if item.is_empty() or str(item.get("owner_id", "")) != c.id or str(item.get("kind", "")) != "talisman_pattern":
+		return {
+			"ok": false,
+			"code": "invalid_pattern",
+			"reason": "item '%s' is not an owned talisman pattern" % item_id,
+			"seasons": 0,
+			"message": "Item is not an owned talisman pattern.",
+		}
+	if bool(item.get("reserved", false)):
+		return {
+			"ok": false,
+			"code": "reserved_item",
+			"reason": "reserved pattern cannot be consumed",
+			"seasons": 0,
+			"message": "Reserved pattern cannot be learned right now.",
+		}
+
+	var pat_id: String = str(item.get("template_id", item.get("template", "")))
+	var is_pb: bool = bool(item.get("is_phu_bao_pattern", false))
+	if pat_id == "":
+		return {
+			"ok": false,
+			"code": "invalid_pattern",
+			"reason": "pattern missing template_id",
+			"seasons": 0,
+			"message": "Pattern is missing a design id.",
+		}
+	if not is_pb and def(pat_id).is_empty():
+		return {
+			"ok": false,
+			"code": "unknown_pattern",
+			"reason": "unknown talisman design '%s'" % pat_id,
+			"seasons": 0,
+			"message": "Unknown talisman design '%s'." % pat_id,
+		}
+	if c.has_talisman_pattern(pat_id):
+		return {
+			"ok": false,
+			"code": "already_known",
+			"reason": "already known",
+			"seasons": 0,
+			"message": "Pattern '%s' is already known." % str(item.get("name", pat_id)),
+		}
+
+	c.learn_talisman_pattern_id(pat_id)
+	var qty: int = int(item.get("qty", 1))
+	if qty > 1:
+		item["qty"] = qty - 1
+	else:
+		_db.remove("items", item_id)
+
+	var cheated: bool = bool(opts.get("cheated", false))
+	var year: int = int(opts.get("year", 0))
+	var codex_opt: Variant = opts.get("codex", null)
+	if codex_opt is Codex:
+		(codex_opt as Codex).record_talisman_pattern(pat_id, c, cheated, year)
+	elif opts.get("codex_store", null) is CodexStore:
+		if Codex.can_write(c, cheated):
+			(opts["codex_store"] as CodexStore).promote(Codex.BOOK_RECIPES, pat_id, CodexStore.LEVEL_KNOWN, {"year": year, "life": c.name})
+
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"pattern_id": pat_id,
+		"is_phu_bao_pattern": is_pb,
+		"seasons": 0,
+		"message": "Learned talisman pattern: %s." % str(item.get("name", pat_id)),
+	}
+
+
+func _consume_inputs(mat_units: Array, cat_unit: Dictionary) -> void:
+	var to_take: Dictionary = {}
+	for raw in mat_units:
+		var u: Dictionary = raw
+		var iid: String = str(u.id)
+		to_take[iid] = int(to_take.get(iid, 0)) + int(u.take)
+	if not cat_unit.is_empty():
+		var cid: String = str(cat_unit.id)
+		to_take[cid] = int(to_take.get(cid, 0)) + int(cat_unit.get("take", 1))
+	for iid in to_take:
+		var it: Dictionary = _db.get_record("items", str(iid))
+		if it.is_empty():
+			continue
+		var left: int = int(it.get("qty", 1)) - int(to_take[iid])
+		if left <= 0:
+			_db.remove("items", str(iid))
+		else:
+			it["qty"] = left
+
+
+func _add_or_merge_talisman(c: Character, template_id: String, qty: int, tier: int, origin_market: String) -> String:
+	var item: Dictionary = _items.talisman(template_id, qty, tier, origin_market, false, false)
+	item["owner_id"] = c.id
+	for existing in _db.items_of(c.id):
+		if ItemFactory.can_stack(existing, item):
+			existing["qty"] = int(existing.get("qty", 1)) + qty
+			return str(existing.id)
+	return _db.add("items", item)
+
+
+# --- F4: Dampened Preservation Roll, Multi-Stack Deduction, & Check Hooks -------------------------
+
+## F4 dampened preservation probability `p_keep = keep_raw / (keep_raw + keep_half_k)` where
+## `keep_raw = max(0.0, sheet.total("talisman_keep_pct"))` (strictly < 1.0; subsumes Capability #13
+## `+30` -> `23.08%`).
+static func keep_chance(sheet: StatSheet, gd: GameData) -> float:
+	if sheet == null or gd == null:
+		return 0.0
+	var keep_raw: float = maxf(0.0, sheet.total("talisman_keep_pct"))
+	if keep_raw <= 0.0:
+		return 0.0
+	var half_k: float = maxf(1e-6, float(gd.file(CONFIG_FILE).get("keep_half_k", 100.0)))
+	return keep_raw / (keep_raw + half_k)
+
+
+## F4 per-use preservation roll via [method RngUtils.chance] (0 RNG draws when `p_keep <= 0.0`).
+static func roll_keep(sheet: StatSheet, gd: GameData, rng: RandomNumberGenerator) -> bool:
+	if rng == null:
+		return false
+	return RngUtils.chance(rng, keep_chance(sheet, gd))
+
+
+## Deducts up to [param count] units of non-reserved, non-Phù-Bảo talismans matching
+## ([param template_id], optional [param tier] >= 0) owned by [param owner_id] using the universal
+## multi-stack deduction order (Rule 5a, AC-TL-07):
+## `bound: true` first -> lexicographically smallest `origin_market` -> lowest `item_id`.
+## Returns the number of units actually deducted.
+static func deduct_stacks(
+	db: WorldDB,
+	owner_id: String,
+	template_id: String,
+	tier: int = -1,
+	count: int = 1
+) -> int:
+	if db == null or owner_id == "" or template_id == "" or count <= 0:
+		return 0
+	var stacks: Array = []
+	for it in db.items_of(owner_id):
+		if str(it.get("kind", "")) != "talisman" or bool(it.get("is_phu_bao", false)) or bool(it.get("reserved", false)):
+			continue
+		if str(it.get("template", "")) != template_id:
+			continue
+		if tier >= 0 and int(it.get("tier", 0)) != tier:
+			continue
+		if int(it.get("qty", 0)) > 0:
+			stacks.append(it)
+	stacks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ba: bool = bool(a.get("bound", false))
+		var bb: bool = bool(b.get("bound", false))
+		if ba != bb:
+			return ba and not bb
+		var oa: String = str(a.get("origin_market", ""))
+		var ob: String = str(b.get("origin_market", ""))
+		if oa != ob:
+			return oa < ob
+		return str(a.get("id", "")) < str(b.get("id", ""))
+	)
+	var rem: int = count
+	var deducted: int = 0
+	for st in stacks:
+		if rem <= 0:
+			break
+		var have: int = int(st.get("qty", 1))
+		var take: int = mini(have, rem)
+		if take <= 0:
+			continue
+		if have - take <= 0:
+			db.remove("items", str(st.id))
+		else:
+			st["qty"] = have - take
+		rem -= take
+		deducted += take
+	return deducted
+
+
+## Applies matching utility/breakthrough talismans to [param sheet] for [param check_type]
+## (`"breakthrough"`, or `"stat"` with [param evade]). With [param consume] == true, deducts 1 unit
+## in universal multi-stack order unless preserved by F4 [method roll_keep].
+## Note: v2 slotted combat talismans (`use: "combat_art"`) are handled by the Combat pouch (Story 004)
+## and are not auto-consumed here.
+static func apply_for_check(
+	c: Character,
+	gd: GameData,
+	db: WorldDB,
+	sheet: StatSheet,
+	check_type: String,
+	evade: bool,
+	consume: bool,
+	rng: Variant = null
+) -> Array:
 	var want: String = check_type if check_type in ["combat", "breakthrough"] else ("evade" if evade else "")
-	if want == "" or db == null:
+	if want == "" or db == null or c == null or gd == null or sheet == null:
 		return []
 	var used: Array = []
 	var seen: Dictionary = {}
 	for it in db.items_of(c.id):
-		if it.kind != "talisman" or seen.has(it.template):
+		if str(it.get("kind", "")) != "talisman" or bool(it.get("is_phu_bao", false)) or bool(it.get("reserved", false)):
 			continue
-		var d: Dictionary = def_of(gd, str(it.template))
-		if str(d.get("use", "")) != want:
+		var tpl: String = str(it.get("template", ""))
+		if seen.has(tpl):
 			continue
-		seen[it.template] = true
-		sheet.add_mod("Phù lục: %s" % d.name, str(d.stat), float(d.value))
-		used.append(str(d.name))
-		if consume and not (rng != null and keeps_talisman(c, gd, rng)):
-			it["qty"] = int(it.qty) - 1
-			if int(it.qty) <= 0:
-				db.remove("items", it.id)
+		var d: Dictionary = def_of(gd, tpl)
+		if d.is_empty() or str(d.get("use", "")) != want:
+			continue
+		var stat_key: String = ""
+		var stat_val: float = 0.0
+		if d.has("stat") and d.has("value"):
+			stat_key = str(d.stat)
+			stat_val = float(d.value)
+		elif d.has("utility_spec"):
+			var us: Dictionary = d.utility_spec
+			if us.has("event_stat") and us.has("event_bonus"):
+				stat_key = str(us.event_stat)
+				stat_val = float(us.event_bonus)
+		if stat_key == "":
+			continue
+		seen[tpl] = true
+		sheet.add_mod("Phù lục: %s" % str(d.get("name", tpl)), stat_key, stat_val)
+		used.append(str(d.get("name", tpl)))
+		if consume:
+			var kept: bool = (rng is RandomNumberGenerator) and roll_keep(sheet, gd, rng as RandomNumberGenerator)
+			if not kept:
+				deduct_stacks(db, c.id, tpl, -1, 1)
 	return used
-
-
-## Capability #13: a used talisman may survive.
-static func keeps_talisman(c: Character, gd: GameData, rng: Variant) -> bool:
-	return c.has_capability(13) and rng.randf() < float(gd.capability(13).params.chance)
-
-
-func _add(c: Character, talisman_id: String, qty: int) -> void:
-	for it in _db.items_of(c.id):
-		if it.kind == "talisman" and it.template == talisman_id:
-			it["qty"] = int(it.qty) + qty
-			return
-	var t: Dictionary = _items.talisman(talisman_id, qty)
-	t["owner_id"] = c.id
-	_db.add("items", t)

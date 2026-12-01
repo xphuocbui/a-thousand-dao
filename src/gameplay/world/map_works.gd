@@ -288,7 +288,8 @@ static func upkeep(gd: GameData, db: WorldDB, c: Character) -> Array:
 				var per: float = float(w.get("upkeep", 0))
 				if w.has("upkeep_site_frac") and p.has("site"):
 					per = float(w.upkeep_site_frac) * float(p.site.base_output)
-				var bill: int = int(ceil(per * float(lv_b) * ((1.0 - cut) if int(pair[0]) == 1 else 1.0)))
+				var raw_bill: float = snappedf(per * float(lv_b) * ((1.0 - cut) if int(pair[0]) == 1 else 1.0), 0.000001)
+				var bill: int = maxi(1, int(ceil(raw_bill))) if raw_bill > 0.0 else 0
 				var left: bool = int(pair[0]) == 1 and bool(works[id].get("left", false))   # Cave Abode rule 10: a home
 				if not left and c.linh_thach >= bill:   # left behind is not billed: its upkept works fade
 					if bill > 0:
