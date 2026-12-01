@@ -51,6 +51,10 @@ var known_diagrams: Array = []
 var known_blueprints: Array = []
 ## Talismans rule 6: discovered rare talisman pattern ids learned this life (Array of Strings).
 var known_talisman_patterns: Array[String] = []
+## Talismans rule 5d: active multi-season Phù Bảo sealing escrow (8-field Dictionary when active, else null).
+var sealing_job: Variant = null
+## Talismans rule 5d: remaining full seasons of Sealing Exhaustion (-30% cultivation_speed_pct, sealing locked).
+var sealing_exhaustion_seasons: int = 0
 ## True for demon beasts (no sect, no items, no tree).
 var is_beast: bool = false
 
@@ -286,7 +290,7 @@ func to_dict() -> Dictionary:
 	return {
 		"id": id, "name": name, "gender": gender, "age": age, "alive": alive,
 		"death_cause": death_cause, "is_player": is_player, "birth_mode": birth_mode,
-		"origin": origin, "archetype": archetype, "traits": traits.duplicate(), "npc_traits": npc_traits.duplicate(true), "tie_rows": tie_rows.duplicate(true), "met_list": met_list.duplicate(), "diagram": diagram.duplicate(true), "known_diagrams": known_diagrams.duplicate(true), "known_blueprints": known_blueprints.duplicate(), "known_talisman_patterns": Array(known_talisman_patterns).duplicate(), "is_beast": is_beast,
+		"origin": origin, "archetype": archetype, "traits": traits.duplicate(), "npc_traits": npc_traits.duplicate(true), "tie_rows": tie_rows.duplicate(true), "met_list": met_list.duplicate(), "diagram": diagram.duplicate(true), "known_diagrams": known_diagrams.duplicate(true), "known_blueprints": known_blueprints.duplicate(), "known_talisman_patterns": Array(known_talisman_patterns).duplicate(), "sealing_job": normalize_sealing_job(sealing_job), "sealing_exhaustion_seasons": maxi(0, sealing_exhaustion_seasons), "is_beast": is_beast,
 		"thien_phu": thien_phu.duplicate(), "linh_can": linh_can.to_dict(),
 		"realm_index": realm_index, "stage": stage, "level": level, "level_peak": level_peak, "tu_vi": tu_vi,
 		"bare_attempts": bare_attempts, "failed_pills": failed_pills, "talisman_used": talisman_used,
@@ -349,6 +353,32 @@ static func normalize_insect_colony(col_src: Dictionary) -> Dictionary:
 	return col
 
 
+## Deep-copies and normalizes an 8-field Phù Bảo [member sealing_job] dictionary (`ADR-0011`,
+## `TR-save-001`), returning `null` when idle and explicitly coercing integer, boolean, and
+## string fields so JSON float widening never leaks across save/load round-trips.
+static func normalize_sealing_job(raw: Variant) -> Variant:
+	if raw == null or not (raw is Dictionary):
+		return null
+	var src: Dictionary = raw as Dictionary
+	if src.is_empty():
+		return null
+	var items_clean: Array = []
+	for raw_id in _as_arr(src, "reserved_items"):
+		var s_id: String = str(raw_id)
+		if s_id != "":
+			items_clean.append(s_id)
+	return {
+		"tier": clampi(_as_int(src, "tier", 2), 2, 4),
+		"sealed_art_id": _as_str(src, "sealed_art_id", ""),
+		"sealed_element": _as_str(src, "sealed_element", ""),
+		"pattern_id": _as_str(src, "pattern_id", ""),
+		"seasons_remaining": maxi(0, _as_int(src, "seasons_remaining", 0)),
+		"reserved_ink": maxi(0, _as_int(src, "reserved_ink", 0)),
+		"reserved_items": items_clean,
+		"pending_resolution": _as_bool(src, "pending_resolution", false),
+	}
+
+
 ## Validates container and scalar types of a serialized character record before deserialization
 ## (ADR-0011 Section 3). Returns "" when valid, or an error description when malformed.
 static func validate_dict(d: Variant) -> String:
@@ -366,6 +396,16 @@ static func validate_dict(d: Variant) -> String:
 			"interaction_buffs", "active_visits", "tribulation_buffs", "quest_boons"]:
 		if data.has(k) and not (data[k] is Array):
 			return "Character '%s' must be an Array." % k
+	if data.has("sealing_job") and data["sealing_job"] != null:
+		if not (data["sealing_job"] is Dictionary):
+			return "Character 'sealing_job' must be null or a Dictionary."
+		var sj: Dictionary = data["sealing_job"] as Dictionary
+		if sj.has("reserved_items") and not (sj["reserved_items"] is Array):
+			return "Character 'sealing_job.reserved_items' must be an Array."
+	if data.has("sealing_exhaustion_seasons"):
+		var ses_t: int = typeof(data["sealing_exhaustion_seasons"])
+		if ses_t != TYPE_INT and ses_t != TYPE_FLOAT:
+			return "Character 'sealing_exhaustion_seasons' must be an integer."
 	if data.has("insect_colonies"):
 		for col in data["insect_colonies"]:
 			if not (col is Dictionary):
@@ -459,6 +499,8 @@ static func from_dict(d: Dictionary) -> Character:
 		var s_pat: String = str(pat)
 		if s_pat != "" and not c.known_talisman_patterns.has(s_pat):
 			c.known_talisman_patterns.append(s_pat)
+	c.sealing_job = normalize_sealing_job(d.get("sealing_job", null))
+	c.sealing_exhaustion_seasons = maxi(0, _as_int(d, "sealing_exhaustion_seasons", 0))
 	c.is_beast = _as_bool(d, "is_beast", false)
 	var tp: Dictionary = _as_dict(d, "thien_phu")
 	for k in tp.keys():

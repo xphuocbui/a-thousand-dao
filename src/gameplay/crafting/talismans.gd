@@ -29,6 +29,27 @@ const ALTAR_KEY := "w:talisman_altar"
 const HALL_KIND := "talisman_hall"
 const FORBIDDEN_MATERIAL_ID := "linh_thach_khoang"
 const FOCUS_TIME_REQUIRED := 0.50
+const RESERVED_REASON_SEALING := "talisman_sealing"
+const _EXCLUDED_ART_SOURCES := [
+	"basic", "talisman", "artifact", "item", "common_arts", "formation",
+	"companion", "beast", "insect", "ward", "heal", "escape",
+]
+const _EXCLUDED_ART_TAGS := [
+	"basic", "talisman", "artifact", "formation", "companion",
+	"escape", "heal", "ward", "suite",
+]
+const _SELF_SACRIFICE_ACTIONS := [
+	"self_hit", "self_damage", "pay_hp", "hp_cost", "sacrifice",
+	"self_sacrifice", "life_cost", "burn_lifespan",
+]
+const _CANONICAL_HV_ELEMENTS := [
+	"kim", "moc", "thuy", "hoa", "tho", "bang", "loi", "phong", "quang", "am",
+]
+const _ENG_TO_HV_FALLBACK := {
+	"fire": "hoa", "water": "thuy", "earth": "tho", "metal": "kim", "wood": "moc",
+	"ice": "bang", "thunder": "loi", "lightning": "loi", "wind": "phong",
+	"light": "quang", "dark": "am",
+}
 
 var _gd: GameData
 var _db: WorldDB
@@ -1832,3 +1853,891 @@ static func apply_for_check(
 			if not kept:
 				deduct_stacks(db, c.id, tpl, -1, 1)
 	return used
+
+
+# --- F5: Phù Bảo Sealing Whitelist, Atomic Escrow, Cancellation, & Orphan Sanitization ------------
+
+## Returns the `phu_bao` sub-dictionary from frozen `crafting_talismans.json`.
+func phu_bao_config() -> Dictionary:
+	return config().get("phu_bao", {})
+
+
+## Multi-season sealing duration (`2 / 3 / 4` seasons for Tiers `2 / 3 / 4`; F5).
+func phu_bao_seasons_for(tier: int) -> int:
+	var pb_cfg: Dictionary = phu_bao_config()
+	var min_r: int = int(pb_cfg.get("min_realm", 2))
+	var arr: Array = pb_cfg.get("seasons", [2, 3, 4])
+	if arr.is_empty():
+		return maxi(1, tier)
+	var idx: int = clampi(tier - min_r, 0, arr.size() - 1)
+	return maxi(1, int(arr[idx]))
+
+
+## Per-charge base value `pb_unit_value = round_half_up(phu_bao.base_value * talisman_value_scale[tier])` (F5).
+func phu_bao_unit_value(tier: int) -> int:
+	var cfg: Dictionary = config()
+	var pb_cfg: Dictionary = phu_bao_config()
+	var scales: Array = cfg.get("talisman_value_scale", [1, 6, 35, 200, 1200])
+	var idx: int = clampi(tier, 0, maxi(0, scales.size() - 1))
+	var sc: float = float(scales[idx]) if not scales.is_empty() else 35.0
+	return maxi(1, round_half_up(float(pb_cfg.get("base_value", 60)) * sc))
+
+
+## Full 3-charge `V_q0 = pb_unit_value * phu_bao.charges` (`6,300 / 36,000 / 216,000` for T2/T3/T4; F5).
+func phu_bao_full_value(tier: int) -> int:
+	var pb_cfg: Dictionary = phu_bao_config()
+	var charges: int = maxi(1, int(pb_cfg.get("charges", 3)))
+	return phu_bao_unit_value(tier) * charges
+
+
+## `ink_cut`-exempt Phù Bảo sealing ink cost `ceil(phu_bao_ink_frac * pb_unit_value * charges - 1e-6)`
+## (`7,875 / 45,000 / 270,000` for Tiers `2 / 3 / 4`; F5).
+func phu_bao_ink_cost(tier: int) -> int:
+	var cfg: Dictionary = config()
+	var pb_cfg: Dictionary = phu_bao_config()
+	var ink_frac: float = float(cfg.get("phu_bao_ink_frac", 1.25))
+	var charges: int = maxi(1, int(pb_cfg.get("charges", 3)))
+	return ceil_pos(ink_frac * float(phu_bao_unit_value(tier)) * float(charges))
+
+
+## Required structural substrate value `V_pb = round_half_up(V_mat_talisman[tier] * phu_bao.mat_mult)`
+## (`1,200 / 6,400 / 36,000` for Tiers `2 / 3 / 4`; F5).
+func phu_bao_v_req(tier: int) -> int:
+	var cfg: Dictionary = config()
+	var pb_cfg: Dictionary = phu_bao_config()
+	var v_mats: Array = cfg.get("V_mat_talisman", [10, 55, 300, 1600, 9000])
+	var idx: int = clampi(tier, 0, maxi(0, v_mats.size() - 1))
+	var base_v: float = float(v_mats[idx]) if not v_mats.is_empty() else 300.0
+	return maxi(1, round_half_up(base_v * float(pb_cfg.get("mat_mult", 4.0))))
+
+
+## Smooth asymptotic Sealer Mastery Bonus `sealed_l4_pts` read from live sealer stats at `Drawn` (F5):
+## `sealer_l4_raw = L * per_level + max(0.0, tp) * per_tp`;
+## `sealed_l4_pts = round_half_up(asym * raw / (raw + half_k))`.
+func phu_bao_sealed_l4_pts(skill_lv: int, talisman_power_pct: float) -> int:
+	var pb_cfg: Dictionary = phu_bao_config()
+	var per_lv: float = float(pb_cfg.get("sealer_l4_per_level", 2))
+	var per_tp: float = float(pb_cfg.get("sealer_l4_per_tp", 0.25))
+	var asym: float = float(pb_cfg.get("sealer_l4_asym", 40))
+	var half_k: float = maxf(1e-6, float(pb_cfg.get("sealer_l4_half_k", 28.0)))
+	var safe_tp: float = 0.0 if is_nan(talisman_power_pct) else maxf(0.0, talisman_power_pct)
+	var raw: float = float(maxi(0, skill_lv)) * per_lv + safe_tp * per_tp
+	if raw <= 0.0:
+		return 0
+	return round_half_up(asym * raw / (raw + half_k))
+
+
+## `Sealing Exhaustion` duration (`4` full seasons on success, `2` on failure; F5).
+func phu_bao_exhaustion_seasons(success: bool) -> int:
+	var pb_cfg: Dictionary = phu_bao_config()
+	var arr: Array = pb_cfg.get("exhaustion_seasons", [4, 2])
+	if arr.size() >= 2:
+		return maxi(0, int(arr[0] if success else arr[1]))
+	return 4 if success else 2
+
+
+## Enforces the Phù Bảo direct-hit-only sealable-art whitelist (talismans.md Rule 5d, F5, AC-TL-12b).
+## Returns `{ok: bool, reason_key: String, reason: String}` so both engine and UI Tab 3 share one SSOT.
+static func is_sealable_art(art_def: Variant) -> Dictionary:
+	if not (art_def is Dictionary) or (art_def as Dictionary).is_empty():
+		return {"ok": false, "reason_key": "unknown_art", "reason": "art definition is missing"}
+	var ad: Dictionary = art_def as Dictionary
+	var src: String = str(ad.get("source", "")).to_lower()
+	if src != "" and _EXCLUDED_ART_SOURCES.has(src):
+		return {
+			"ok": false,
+			"reason_key": "excluded_source_%s" % src,
+			"reason": "arts from source '%s' cannot be sealed into a Phù Bảo" % src,
+		}
+
+	var kind: String = str(ad.get("kind", "")).to_lower()
+	var aid: String = str(ad.get("id", "")).to_lower()
+	var tags: Array[String] = []
+	for raw_t in Array(ad.get("tags", [])):
+		var ts: String = str(raw_t).to_lower()
+		if ts != "" and not tags.has(ts):
+			tags.append(ts)
+
+	# 1. Soul attacks (primary or added Soul damage part, combat.md:919)
+	var dtype: String = str(ad.get("dtype", ad.get("damage_type", ""))).to_lower()
+	var conv: String = str(ad.get("convert", ad.get("convert_to", ""))).to_lower()
+	if (
+		float(ad.get("soul_pct", 0.0)) > 0.0
+		or float(ad.get("soul_part", 0.0)) > 0.0
+		or kind == "soul"
+		or dtype == "soul"
+		or conv == "soul"
+		or tags.has("soul")
+	):
+		return {"ok": false, "reason_key": "excluded_soul", "reason": "soul attacks cannot be sealed into a Phù Bảo"}
+
+	# 2. Body-cost / health-sacrifice arts (body_cost_share > 0 or hp_cost > 0)
+	if float(ad.get("body_cost_share", 0.0)) > 0.0 or float(ad.get("hp_cost", 0.0)) > 0.0:
+		return {"ok": false, "reason_key": "excluded_body_cost", "reason": "arts with body/health cost cannot be sealed into a Phù Bảo"}
+
+	# 3. Escape, heal, and ward arts
+	if float(ad.get("escape", 0.0)) > 0.0 or bool(ad.get("is_escape", false)) or kind == "escape" or tags.has("escape"):
+		return {"ok": false, "reason_key": "excluded_escape", "reason": "escape arts cannot be sealed into a Phù Bảo"}
+	if float(ad.get("c_heal", ad.get("heal", 0.0))) > 0.0 or kind == "heal" or tags.has("heal"):
+		return {"ok": false, "reason_key": "excluded_heal", "reason": "healing arts cannot be sealed into a Phù Bảo"}
+	if (
+		bool(ad.get("is_ward", false))
+		or ad.has("ward")
+		or ad.has("s_tal")
+		or kind in ["ward", "cast_ward", "standing_ward"]
+		or tags.has("ward")
+	):
+		return {"ok": false, "reason_key": "excluded_ward", "reason": "ward arts cannot be sealed into a Phù Bảo"}
+
+	# 4. Excluded source-like tags (basic, talisman, artifact, formation, companion)
+	for bad_tag in ["basic", "talisman", "artifact", "formation", "companion"]:
+		if tags.has(bad_tag) or kind == bad_tag:
+			return {
+				"ok": false,
+				"reason_key": "excluded_%s" % bad_tag,
+				"reason": "%s arts cannot be sealed into a Phù Bảo" % bad_tag,
+			}
+
+	# 5. Suite / group-dependent / second-pool arts
+	var pool: String = str(ad.get("pool", "")).to_lower()
+	if pool != "" and pool != "qi":
+		return {
+			"ok": false,
+			"reason_key": "excluded_second_pool",
+			"reason": "second-pool arts ('%s') cannot be sealed into a Phù Bảo" % pool,
+		}
+	if (
+		bool(ad.get("suite", false))
+		or bool(ad.get("is_suite", false))
+		or bool(ad.get("group_dependent", false))
+		or not Array(ad.get("movements", [])).is_empty()
+		or tags.has("suite")
+	):
+		return {"ok": false, "reason_key": "excluded_suite", "reason": "suite/group-dependent arts cannot be sealed into a Phù Bảo"}
+
+	# 6. Self-sacrifice Effects
+	if bool(ad.get("self_sacrifice", false)) or tags.has("self_sacrifice"):
+		return {"ok": false, "reason_key": "excluded_self_sacrifice", "reason": "self-sacrifice arts cannot be sealed into a Phù Bảo"}
+	for raw_ef in Array(ad.get("effects", [])):
+		if not (raw_ef is Dictionary):
+			continue
+		var ef: Dictionary = raw_ef as Dictionary
+		if bool(ef.get("self_sacrifice", false)):
+			return {"ok": false, "reason_key": "excluded_self_sacrifice", "reason": "arts with self-sacrifice Effects cannot be sealed into a Phù Bảo"}
+		for raw_act in Array(ef.get("do", [])):
+			if not (raw_act is Dictionary):
+				continue
+			var act: Dictionary = raw_act as Dictionary
+			for k in act.keys():
+				if _SELF_SACRIFICE_ACTIONS.has(str(k).to_lower()):
+					return {"ok": false, "reason_key": "excluded_self_sacrifice", "reason": "arts with self-sacrifice Effects cannot be sealed into a Phù Bảo"}
+
+	# 7. Standing Corpse Rot / Qi Disruption
+	var standing_st: String = str(ad.get("standing_status", "")).to_lower()
+	if (
+		aid in ["corpse_rot", "qi_disruption"]
+		or kind in ["corpse_rot", "qi_disruption"]
+		or standing_st in ["corpse_rot", "qi_disruption"]
+		or tags.has("corpse_rot")
+		or tags.has("qi_disruption")
+	):
+		return {"ok": false, "reason_key": "excluded_standing_status", "reason": "standing Corpse Rot / Qi Disruption arts cannot be sealed into a Phù Bảo"}
+	if bool(ad.get("standing", false)):
+		return {"ok": false, "reason_key": "excluded_standing_status", "reason": "standing status arts cannot be sealed into a Phù Bảo"}
+
+	# 8. Pure over_time and pure-curse arts
+	var c_val: float = float(ad.get("c_art", ad.get("c", 0.0)))
+	var has_hit_tag: bool = tags.has("hit")
+	if bool(ad.get("pure_over_time", false)) or kind == "over_time" or (tags.has("over_time") and not has_hit_tag):
+		return {"ok": false, "reason_key": "excluded_over_time", "reason": "pure over-time arts cannot be sealed into a Phù Bảo"}
+	if bool(ad.get("pure_curse", false)) or kind == "curse" or (tags.has("curse") and c_val <= 0.0 and not has_hit_tag):
+		return {"ok": false, "reason_key": "excluded_pure_curse", "reason": "pure curse arts cannot be sealed into a Phù Bảo"}
+
+	# 9. Must carry >= 1 non-Soul direct hit damage part (c_art > 0)
+	if is_nan(c_val) or c_val <= 0.0:
+		return {"ok": false, "reason_key": "no_direct_hit", "reason": "only direct-hit combat arts (c_art > 0) may be sealed into a Phù Bảo"}
+
+	return {"ok": true, "reason_key": "", "reason": ""}
+
+
+## Extracts the canonical Hán-Việt `sealed_element` from [param art_def] (Rule 5d):
+## reads the art's first authored element tag (mapping English combat elements to Hán-Việt),
+## falling back to `art_def.element`, or `""` if elementless.
+static func art_sealed_element(gd: GameData, art_def: Dictionary) -> String:
+	var eng_to_hv: Dictionary = _ENG_TO_HV_FALLBACK.duplicate()
+	if gd != null and gd.registry != null and gd.registry.has_file("combat_engine"):
+		var se: Variant = gd.file("combat_engine").get("CHARACTER_MODS", {}).get("scope_element", {})
+		if se is Dictionary:
+			for hv_k in (se as Dictionary):
+				var eng_v: String = str((se as Dictionary)[hv_k]).to_lower()
+				if eng_v != "":
+					eng_to_hv[eng_v] = str(hv_k).to_lower()
+	for raw_t in Array(art_def.get("tags", [])):
+		var ts: String = str(raw_t).to_lower()
+		if _CANONICAL_HV_ELEMENTS.has(ts):
+			return ts
+		if eng_to_hv.has(ts):
+			return str(eng_to_hv[ts])
+	var el: String = str(art_def.get("element", "")).to_lower()
+	if _CANONICAL_HV_ELEMENTS.has(el):
+		return el
+	if eng_to_hv.has(el):
+		return str(eng_to_hv[el])
+	return ""
+
+
+## Resolves whether [param c] knows [param art_id] (unlocked ability of a known technique, or
+## explicit `opts.art_def` for direct callers/fixtures) and returns `{known: bool, art_def: Dictionary}`.
+func resolve_known_art(c: Character, art_id: String, opts: Dictionary = {}) -> Dictionary:
+	if opts.has("art_def") and opts["art_def"] is Dictionary and not (opts["art_def"] as Dictionary).is_empty():
+		var inline_def: Dictionary = (opts["art_def"] as Dictionary).duplicate(true)
+		if str(inline_def.get("id", "")) == "" and art_id != "":
+			inline_def["id"] = art_id
+		return {"known": true, "art_def": inline_def}
+	if c == null or art_id == "":
+		return {"known": false, "art_def": {}}
+	var lib_arts: Dictionary = {}
+	if _gd != null and _gd.registry != null and _gd.registry.has_file("combat_library"):
+		lib_arts = _gd.file("combat_library").get("arts", {})
+	for tk in c.techniques:
+		var td_v: Variant = c.techniques[tk]
+		if not (td_v is Dictionary):
+			continue
+		var td: Dictionary = td_v as Dictionary
+		var layer: int = int(td.get("layer", 1))
+		var def_d: Dictionary = td.get("def", {}) as Dictionary if td.get("def", null) is Dictionary else {}
+		var ab_list: Array = Array(def_d.get("abilities", td.get("abilities", [])))
+		for ab in ab_list:
+			if not (ab is Dictionary):
+				continue
+			var abd: Dictionary = ab as Dictionary
+			var aid: String = str(abd.get("ability_id", abd.get("id", "")))
+			if aid != art_id:
+				continue
+			if layer < int(abd.get("unlock_layer", 1)):
+				continue
+			if lib_arts.has(art_id) and lib_arts[art_id] is Dictionary:
+				return {"known": true, "art_def": (lib_arts[art_id] as Dictionary).duplicate(true)}
+			if abd.has("c_art") or abd.has("source") or abd.has("tags"):
+				return {"known": true, "art_def": abd.duplicate(true)}
+			return {"known": true, "art_def": {}}
+	return {"known": false, "art_def": {}}
+
+
+func _resolve_phu_bao_pattern(c: Character, tier: int, explicit_pattern: String = "") -> Dictionary:
+	if c == null:
+		return {"ok": false, "pattern_id": ""}
+	if explicit_pattern != "":
+		if not c.has_talisman_pattern(explicit_pattern):
+			return {"ok": false, "pattern_id": explicit_pattern}
+		for t_chk in [2, 3, 4]:
+			if explicit_pattern.ends_with("_t%d" % t_chk) and t_chk != tier:
+				return {"ok": false, "pattern_id": explicit_pattern}
+		return {"ok": true, "pattern_id": explicit_pattern}
+	for cand in ["phu_bao_t%d" % tier, "pb_t%d" % tier, "phu_bao"]:
+		if c.has_talisman_pattern(cand):
+			return {"ok": true, "pattern_id": cand}
+	return {"ok": false, "pattern_id": "phu_bao_t%d" % tier}
+
+
+## Pure-peek preview for multi-season Phù Bảo sealing (Pillar 2, ADR-0006, Rule 5d, F5).
+## Validates all pre-flight gates without mutating `WorldDB`, `Character`, or `rng`.
+func preview_seal_phu_bao(
+	c: Character,
+	sheet: StatSheet,
+	tier: int,
+	art_id: String,
+	opts: Dictionary = {}
+) -> Dictionary:
+	var cfg: Dictionary = config()
+	var pb_cfg: Dictionary = phu_bao_config()
+	var min_realm: int = int(pb_cfg.get("min_realm", 2))
+	var min_pb_lv: int = int(pb_cfg.get("min_level", 5))
+	var min_lv_by_tier: Array = cfg.get("min_level_by_tier", [0, 2, 4, 6, 8])
+	var min_rs: Array = cfg.get("min_rarity", [1, 2, 3, 4, 4])
+
+	var refusal_code: String = ""
+	var refusal_reason: String = ""
+
+	if bool(opts.get("look_only", false)) or bool(opts.get("event_waiting", false)) or bool(opts.get("pending_mercy", false)):
+		refusal_code = "look_only_lock"
+		refusal_reason = "locked while a blocking decision is waiting"
+	elif opts.has("season_time_used") and InteractionRules.focus_yield_share(float(opts.season_time_used)) + 1e-6 < FOCUS_TIME_REQUIRED:
+		refusal_code = "focus_low"
+		refusal_reason = "requires at least 50%% season focus remaining"
+	elif c == null:
+		refusal_code = "no_character"
+		refusal_reason = "no character provided"
+	elif bool(opts.get("enforce_player_only", true)) and not c.is_player:
+		refusal_code = "player_only"
+		refusal_reason = "only the player may seal a Phù Bảo"
+	elif c.sealing_job != null:
+		refusal_code = "sealing_already_active"
+		refusal_reason = "a Phù Bảo sealing job is already in progress"
+	elif c.sealing_exhaustion_seasons > 0:
+		refusal_code = "sealing_exhausted"
+		refusal_reason = "Sealing Exhaustion active (%d season(s) remaining)" % c.sealing_exhaustion_seasons
+	elif c.realm_index < min_realm:
+		refusal_code = "realm_too_low"
+		refusal_reason = "Phù Bảo sealing requires Core Formation (realm %d+)" % min_realm
+	elif tier < min_realm or tier > 4:
+		refusal_code = "invalid_tier"
+		refusal_reason = "Phù Bảo tier %d is outside %d..4" % [tier, min_realm]
+	elif tier > c.realm_index:
+		refusal_code = "realm_too_low"
+		refusal_reason = "Tier %d Phù Bảo requires realm %d" % [tier, tier]
+
+	var eff_tier: int = clampi(tier, min_realm, 4)
+	var tier_lv_req: int = int(min_lv_by_tier[clampi(eff_tier, 0, min_lv_by_tier.size() - 1)])
+	var req_lv: int = maxi(min_pb_lv, tier_lv_req)
+	if refusal_code == "" and c != null and c.skill_level(skill()) < req_lv:
+		refusal_code = "skill_too_low"
+		refusal_reason = "Tier %d Phù Bảo sealing needs Phù Đạo level %d" % [eff_tier, req_lv]
+
+	var pat_chk: Dictionary = _resolve_phu_bao_pattern(c, eff_tier, str(opts.get("pattern_id", "")))
+	var pattern_id: String = str(pat_chk.pattern_id)
+	if refusal_code == "" and not bool(pat_chk.ok):
+		refusal_code = "pattern_required"
+		refusal_reason = "Tier %d Phù Bảo requires learning its pattern first" % eff_tier
+
+	var art_res: Dictionary = resolve_known_art(c, art_id, opts)
+	var art_def: Dictionary = Dictionary(art_res.get("art_def", {}))
+	var sealed_el: String = art_sealed_element(_gd, art_def) if not art_def.is_empty() else ""
+	if refusal_code == "":
+		if not bool(art_res.known) or art_def.is_empty():
+			refusal_code = "art_not_known"
+			refusal_reason = "sealed art '%s' is not a known art" % art_id
+		else:
+			var wl: Dictionary = is_sealable_art(art_def)
+			if not bool(wl.ok):
+				refusal_code = str(wl.reason_key)
+				refusal_reason = str(wl.reason)
+
+	var v_pb: int = phu_bao_v_req(eff_tier)
+	var min_r: int = int(min_rs[clampi(eff_tier, 0, min_rs.size() - 1)])
+	var ink_pb: int = phu_bao_ink_cost(eff_tier)
+	var seasons_req: int = phu_bao_seasons_for(eff_tier)
+	var v_q0: int = phu_bao_full_value(eff_tier)
+
+	var mat_opts: Dictionary = opts.duplicate()
+	mat_opts["v_req"] = v_pb
+	mat_opts["min_rarity"] = min_r
+	mat_opts["element"] = sealed_el
+
+	var explicit_inputs: bool = (
+		opts.has("material_ids")
+		or opts.has("materials")
+		or opts.has("catalyst_id")
+		or opts.has("catalyst")
+		or opts.has("catalyst_ids")
+	)
+	var mat_res: Dictionary
+	if explicit_inputs:
+		var raw_mats: Variant = opts.get("material_ids", opts.get("materials", []))
+		var raw_cat: Variant = opts.get("catalyst_id", opts.get("catalyst", opts.get("catalyst_ids", null)))
+		mat_res = validate_inputs(c, "", eff_tier, raw_mats, raw_cat, mat_opts)
+	else:
+		mat_res = smart_pick_inputs(c, "", eff_tier, mat_opts)
+
+	if refusal_code == "" and not bool(mat_res.ok):
+		refusal_code = str(mat_res.get("code", "insufficient_materials"))
+		refusal_reason = str(mat_res.get("reason", "insufficient structural materials"))
+
+	if refusal_code == "" and c != null and c.linh_thach < ink_pb:
+		refusal_code = "insufficient_ink"
+		refusal_reason = "needs %d linh thạch of escrowed ink; you have %d" % [ink_pb, c.linh_thach]
+
+	var succ_opts: Dictionary = opts.duplicate()
+	succ_opts["is_phu_bao"] = true
+	succ_opts["sealed_element"] = sealed_el
+	var success_bd: Breakdown = success_chance(c, sheet, "", eff_tier, succ_opts)
+	var tp: float = sheet.total("talisman_power_pct") if sheet != null else 0.0
+	var cur_lv: int = c.skill_level(skill()) if c != null else 0
+	var preview_l4: int = phu_bao_sealed_l4_pts(cur_lv, tp)
+
+	return {
+		"ok": refusal_code == "",
+		"code": refusal_code,
+		"reason": refusal_reason,
+		"tier": eff_tier,
+		"sealed_art_id": art_id,
+		"sealed_element": sealed_el,
+		"pattern_id": pattern_id,
+		"seasons": seasons_req,
+		"ink": ink_pb,
+		"v_req": v_pb,
+		"v_struct": int(mat_res.get("v_struct", 0)),
+		"v_cat": int(mat_res.get("v_cat", 0)),
+		"surplus": int(mat_res.get("surplus", 0)),
+		"materials": Array(mat_res.get("materials", [])),
+		"catalyst": Dictionary(mat_res.get("catalyst", {})),
+		"origin_market": str(mat_res.get("origin_market", "")),
+		"success_breakdown": success_bd,
+		"success_pct": success_bd.total,
+		"p_draw": success_bd.total / 100.0,
+		"sealed_l4_pts": preview_l4,
+		"v_q0": v_q0,
+		"exhaustion_success": phu_bao_exhaustion_seasons(true),
+		"exhaustion_fail": phu_bao_exhaustion_seasons(false),
+		"warnings": Array(mat_res.get("warnings", [])),
+	}
+
+
+## Starts a multi-season Phù Bảo sealing escrow (Rule 5d, F5, AC-TL-12a):
+## splits exact submitted quantities into dedicated `reserved: true` (`reserved_reason: "talisman_sealing"`)
+## item records, moves `ink_pb` from `c.linh_thach` into `sealing_job.reserved_ink` (0 `MoneyLedger` burn yet,
+## ΔM == 0), and writes the persisted 8-field `c.sealing_job`.
+func begin_sealing(
+	c: Character,
+	sheet: StatSheet,
+	tier: int,
+	art_id: String,
+	opts: Dictionary = {}
+) -> Dictionary:
+	var pv: Dictionary = preview_seal_phu_bao(c, sheet, tier, art_id, opts)
+	if not bool(pv.ok):
+		return {
+			"ok": false,
+			"code": str(pv.code),
+			"reason": str(pv.reason),
+			"message": "Cannot begin sealing: %s." % str(pv.reason),
+			"preview": pv,
+		}
+
+	var reserved_ids: Array = _split_and_reserve_inputs(c, Array(pv.materials), Dictionary(pv.catalyst))
+	var ink_pb: int = int(pv.ink)
+	c.linh_thach -= ink_pb
+	c.sealing_job = {
+		"tier": int(pv.tier),
+		"sealed_art_id": art_id,
+		"sealed_element": str(pv.sealed_element),
+		"pattern_id": str(pv.pattern_id),
+		"seasons_remaining": int(pv.seasons),
+		"reserved_ink": ink_pb,
+		"reserved_items": reserved_ids,
+		"pending_resolution": false,
+	}
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"sealing_job": Character.normalize_sealing_job(c.sealing_job),
+		"preview": pv,
+		"message": "Started sealing Tier %d Phù Bảo (%s): %d season(s), %d LT escrowed." % [
+			int(pv.tier), art_id, int(pv.seasons), ink_pb
+		],
+	}
+
+
+## Transitions an active `sealing_job` to `Cancelled` BEFORE `Drawn` (voluntary cancel or death hook):
+## atomically restores `reserved_ink` to `c.linh_thach` (ΔM == 0), unflags `reserved: false` and re-merges
+## `reserved_items` by canonical 8-key `stack_key`, clears `c.sealing_job = null`, burns 0 ink,
+## and applies 0 `Sealing Exhaustion`.
+func cancel_sealing(c: Character) -> Dictionary:
+	if c == null or c.sealing_job == null or not (c.sealing_job is Dictionary):
+		return {
+			"ok": false,
+			"code": "no_sealing_job",
+			"reason": "no active sealing job",
+			"restored_ink": 0,
+			"restored_items": [],
+			"message": "No active Phù Bảo sealing job to cancel.",
+		}
+	var job: Dictionary = c.sealing_job as Dictionary
+	var restored_ink: int = maxi(0, int(job.get("reserved_ink", 0)))
+	var reserved_ids: Array = Array(job.get("reserved_items", [])).duplicate()
+	c.linh_thach += restored_ink
+	job["reserved_ink"] = 0
+	var restored_items: Array = unflag_and_remerge_reserved_items(_db, c.id, reserved_ids)
+	c.sealing_job = null
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"restored_ink": restored_ink,
+		"restored_items": restored_items,
+		"message": "Cancelled Phù Bảo sealing: restored %d LT and released reserved materials." % restored_ink,
+	}
+
+
+## Resolves a completed Phù Bảo `sealing_job` into `Drawn` -> `Succeeded | Failed` (Rule 5d, F5, AC-TL-12a).
+## Reads LIVE sealer stats (`sheet`, `talisman_power_pct`, `phu_luc` level) at `Drawn`, restores `reserved_ink`
+## to `c.linh_thach` FIRST, consumes `reserved_items`, burns `ink_net` ONCE via
+## `MoneyLedger.player_pay(..., "burn_craft")`, clears `c.sealing_job = null`, awards F6 mastery XP,
+## and applies `Sealing Exhaustion` (`4` full seasons on success, `2` on fail).
+func resolve_sealing(
+	c: Character,
+	sheet: StatSheet,
+	rng: RandomNumberGenerator,
+	opts: Dictionary = {}
+) -> Dictionary:
+	if c == null or c.sealing_job == null or not (c.sealing_job is Dictionary):
+		return {
+			"ok": false,
+			"code": "no_sealing_job",
+			"reason": "no active sealing job",
+			"message": "No active Phù Bảo sealing job to resolve.",
+		}
+	var job: Dictionary = (c.sealing_job as Dictionary).duplicate(true)
+	var cfg: Dictionary = config()
+	var tier: int = clampi(int(job.get("tier", 2)), 2, 4)
+	var art_id: String = str(job.get("sealed_art_id", ""))
+	var sealed_el: String = str(job.get("sealed_element", ""))
+	var pattern_id: String = str(job.get("pattern_id", ""))
+	var reserved_ink: int = maxi(0, int(job.get("reserved_ink", 0)))
+	var reserved_ids: Array = Array(job.get("reserved_items", [])).duplicate()
+
+	# Compute Trade Goods Formula I origin_market BEFORE consuming reserved items.
+	var mat_entries: Array = []
+	for raw_rid in reserved_ids:
+		var rid: String = str(raw_rid)
+		var rit: Dictionary = _db.get_record("items", rid) if _db != null else {}
+		if not rit.is_empty():
+			mat_entries.append({"id": rid, "take": maxi(1, int(rit.get("qty", 1)))})
+	var origin_mkt: String = origin_market_of_inputs(c, mat_entries, {}, str(opts.get("current_market", "")))
+
+	# 1. Restore escrowed reserved_ink FIRST and clear sealing_job (mandatory Formula H escrow order).
+	c.linh_thach += reserved_ink
+	c.sealing_job = null
+
+	# 2. Consume reserved material/catalyst records.
+	for raw_rid in reserved_ids:
+		var rid: String = str(raw_rid)
+		if _db != null and _db.has_record("items", rid):
+			_db.remove("items", rid)
+
+	# 3. Evaluate LIVE sealer stats at Drawn (F1 draw odds + smooth asymptotic sealed_l4_pts).
+	var succ_opts: Dictionary = opts.duplicate()
+	succ_opts["is_phu_bao"] = true
+	succ_opts["sealed_element"] = sealed_el
+	var success_bd: Breakdown = success_chance(c, sheet, "", tier, succ_opts)
+	var p_draw: float = success_bd.total / 100.0
+	var cur_lv: int = c.skill_level(skill())
+	var live_tp: float = sheet.total("talisman_power_pct") if sheet != null else 0.0
+	var sealed_l4: int = phu_bao_sealed_l4_pts(cur_lv, live_tp)
+	var callig: bool = has_calligrapher(c)
+
+	# 4. Deterministic F1 draw roll (ADR-0002; no altar/crit/calligrapher bonus yields on Phù Bảo).
+	var roll: float = rng.randf()
+	var success: bool = roll < p_draw
+
+	# 5. Burn ink_net ONCE via MoneyLedger.player_pay(..., "burn_craft") (gap == 0).
+	var fail_refund_frac: float = float(cfg.get("calligrapher_fail_refund", 0.50))
+	var ink_fail_refund: int = int(floor(fail_refund_frac * float(reserved_ink))) if ((not success) and callig) else 0
+	var ink_net: int = reserved_ink if success else maxi(1, reserved_ink - ink_fail_refund)
+	if reserved_ink > 0:
+		MoneyLedger.player_pay(_db, c, "", ink_net, "burn_craft")
+	else:
+		ink_net = 0
+
+	# 6. Create 1 non-merging Phù Bảo instance on success.
+	var item_id: String = ""
+	if success:
+		var pb_item: Dictionary = _items.phu_bao(tier, art_id, sealed_el, sealed_l4, c.id, {
+			"origin_market": origin_mkt,
+			"owner_id": c.id,
+			"blind_auto_arm": true,
+		})
+		item_id = _db.add("items", pb_item)
+
+	# 7. Award F6 mastery XP (is_phu_bao = true).
+	var skill_id: String = skill()
+	var xp_gain: int = xp_for_draw({}, tier, success, cur_lv, true)
+	var levels_gained: int = c.add_skill_xp(
+		skill_id,
+		float(xp_gain),
+		float(cfg.get("xp_per_level", 100)),
+		int(cfg.get("max_level", 9))
+	)
+
+	# 8. Apply Sealing Exhaustion AFTER the final season tick has already completed (4 success / 2 fail).
+	var exh_seasons: int = phu_bao_exhaustion_seasons(success)
+	c.sealing_exhaustion_seasons = exh_seasons
+
+	var msg: String
+	if success:
+		msg = "Sealed Tier %d Phù Bảo (%s, +%d L4, 3/3 charges, %d LT ink); Sealing Exhaustion: %d seasons." % [
+			tier, art_id, sealed_l4, ink_net, exh_seasons
+		]
+	else:
+		var refund_note: String = (" (%d LT saved by Calligrapher)" % ink_fail_refund) if ink_fail_refund > 0 else ""
+		msg = "Phù Bảo sealing failed (%.1f%% vs roll %.1f%%): %d LT burned%s; +%d XP; Sealing Exhaustion: %d seasons." % [
+			p_draw * 100.0, roll * 100.0, ink_net, refund_note, xp_gain, exh_seasons
+		]
+	if levels_gained > 0:
+		msg += " Phù Đạo rises to level %d." % c.skill_level(skill_id)
+
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"success": success,
+		"tier": tier,
+		"sealed_art_id": art_id,
+		"sealed_element": sealed_el,
+		"pattern_id": pattern_id,
+		"sealed_l4_pts": sealed_l4,
+		"item_id": item_id,
+		"origin_market": origin_mkt,
+		"chance": p_draw * 100.0,
+		"p_draw": p_draw,
+		"roll": roll,
+		"ink": reserved_ink,
+		"ink_net": ink_net,
+		"ink_fail_refund": ink_fail_refund,
+		"xp_gain": xp_gain,
+		"levels": levels_gained,
+		"exhaustion_seasons": exh_seasons,
+		"message": msg,
+	}
+
+
+func _split_and_reserve_inputs(c: Character, mat_units: Array, cat_unit: Dictionary) -> Array:
+	var to_take: Dictionary = {}
+	var order: Array[String] = []
+	for raw in mat_units:
+		if not (raw is Dictionary):
+			continue
+		var u: Dictionary = raw as Dictionary
+		var iid: String = str(u.get("id", ""))
+		var take: int = int(u.get("take", u.get("qty", 0)))
+		if iid == "" or take <= 0:
+			continue
+		if not to_take.has(iid):
+			order.append(iid)
+		to_take[iid] = int(to_take.get(iid, 0)) + take
+	if not cat_unit.is_empty():
+		var cid: String = str(cat_unit.get("id", ""))
+		var ctake: int = int(cat_unit.get("take", cat_unit.get("qty", 1)))
+		if cid != "" and ctake > 0:
+			if not to_take.has(cid):
+				order.append(cid)
+			to_take[cid] = int(to_take.get(cid, 0)) + ctake
+
+	var reserved_ids: Array = []
+	for iid in order:
+		var take: int = int(to_take[iid])
+		var it: Dictionary = _db.get_record("items", iid)
+		if it.is_empty() or take <= 0:
+			continue
+		var have: int = int(it.get("qty", 1))
+		if take < have:
+			it["qty"] = have - take
+			var split_rec: Dictionary = it.duplicate(true)
+			split_rec.erase("id")
+			split_rec["qty"] = take
+			split_rec["owner_id"] = c.id
+			split_rec["reserved"] = true
+			split_rec["reserved_reason"] = RESERVED_REASON_SEALING
+			var new_id: String = _db.add("items", split_rec)
+			reserved_ids.append(new_id)
+		else:
+			it["reserved"] = true
+			it["reserved_reason"] = RESERVED_REASON_SEALING
+			reserved_ids.append(iid)
+	return reserved_ids
+
+
+## Unflags `reserved = false` (erasing `reserved_reason`) on every valid item in [param item_ids] owned by
+## [param owner_id] and re-merges stackable items into matching inventory stacks by canonical 8-key `stack_key`.
+## Non-stackable items (including `is_phu_bao: true` and `herb` records) are unflagged in place.
+static func unflag_and_remerge_reserved_items(db: WorldDB, owner_id: String, item_ids: Array) -> Array:
+	var surviving: Array = []
+	if db == null or owner_id == "":
+		return surviving
+	var seen: Dictionary = {}
+	for raw_id in item_ids:
+		var rid: String = str(raw_id)
+		if rid == "" or seen.has(rid):
+			continue
+		seen[rid] = true
+		var it: Dictionary = db.get_record("items", rid)
+		if it.is_empty() or str(it.get("owner_id", "")) != owner_id:
+			continue
+		it["reserved"] = false
+		it.erase("reserved_reason")
+		var merged_into: String = ""
+		if ItemFactory.is_stackable(it):
+			for other in db.items_of(owner_id):
+				var oid: String = str(other.get("id", ""))
+				if oid == rid or oid == "":
+					continue
+				if ItemFactory.can_stack(other, it):
+					other["qty"] = int(other.get("qty", 1)) + int(it.get("qty", 1))
+					db.remove("items", rid)
+					merged_into = oid
+					break
+		var final_id: String = merged_into if merged_into != "" else rid
+		if not surviving.has(final_id):
+			surviving.append(final_id)
+	return surviving
+
+
+## Load-time orphan sanitizer (talismans.md Rule 5d, AC-TL-18, ADR-0011):
+## heals stray `reserved: true` talisman-sealing items and stray `reserved_ink > 0` when `sealing_job == null`,
+## unflagging/re-merging items by `stack_key` and restoring stray ink onto `rec["linh_thach"]` (`gap == 0`).
+## Idempotent. Returns `{restored_ink: int, sanitized_items: Array, warning: String}`.
+static func sanitize_orphaned_sealing(db: WorldDB, rec: Dictionary, extra_stray_ink: int = 0) -> Dictionary:
+	var out := {"restored_ink": 0, "sanitized_items": [], "warning": ""}
+	if db == null or rec.is_empty():
+		return out
+	var pid: String = str(rec.get("id", ""))
+	if pid == "":
+		return out
+
+	rec["sealing_job"] = Character.normalize_sealing_job(rec.get("sealing_job", null))
+	var has_job: bool = rec["sealing_job"] is Dictionary
+	var active_ids: Dictionary = {}
+	if has_job:
+		for raw_id in Array((rec["sealing_job"] as Dictionary).get("reserved_items", [])):
+			active_ids[str(raw_id)] = true
+
+	var stray_ink: int = 0
+	if not has_job:
+		stray_ink += maxi(0, int(rec.get("reserved_ink", 0))) + maxi(0, extra_stray_ink)
+		if rec.has("reserved_ink"):
+			rec.erase("reserved_ink")
+		if stray_ink > 0:
+			db.sync_purse(pid)
+			rec["linh_thach"] = int(rec.get("linh_thach", 0)) + stray_ink
+			db.put("people", rec)
+
+	var orphan_ids: Array = []
+	for it in db.items_of(pid):
+		if not bool(it.get("reserved", false)):
+			continue
+		var iid: String = str(it.get("id", ""))
+		if active_ids.has(iid):
+			continue
+		var reason: String = str(it.get("reserved_reason", ""))
+		var is_sealing_orphan: bool = (
+			reason == RESERVED_REASON_SEALING
+			or (
+				not has_job
+				and reason == ""
+				and not it.has("auction_id")
+				and str(it.get("kind", "")) in ["material", "herb", "talisman"]
+			)
+		)
+		if is_sealing_orphan:
+			orphan_ids.append(iid)
+
+	var restored_items: Array = []
+	if not orphan_ids.is_empty():
+		restored_items = unflag_and_remerge_reserved_items(db, pid, orphan_ids)
+
+	if stray_ink > 0 or not orphan_ids.is_empty():
+		var warn: String = "Sanitized orphaned talisman sealing state on '%s' (restored %d LT, unflagged %d item(s))." % [
+			pid, stray_ink, orphan_ids.size()
+		]
+		out["restored_ink"] = stray_ink
+		out["sanitized_items"] = restored_items
+		out["warning"] = warn
+	return out
+
+
+## Additive idempotent SAVE_VERSION = 3 legacy talisman item migration (AC-TL-18, ADR-0011):
+## migrates legacy scaled stacks (`hoa_cau`, `kim_cuong`, etc.) lacking `tier` to `tier = 0`,
+## fixed-tier stacks (`than_hanh -> 1`, `an_than -> 1`, `suc_dia -> 2`, `pha_canh -> 2`) to their
+## authored `fixed_tier`, preserves exact `qty`, coerces integer fields, and defaults `blind_auto_arm = true`
+## on migrated/looted `is_phu_bao: true` instances. Returns the count of migrated item records.
+static func migrate_legacy_talisman_items(gd: GameData, db: WorldDB, items_factory: ItemFactory) -> int:
+	if gd == null or db == null:
+		return 0
+	var migrated: int = 0
+	for it in db.all("items"):
+		if str(it.get("kind", "")) != "talisman":
+			continue
+		if bool(it.get("is_phu_bao", false)):
+			var changed_pb: bool = false
+			var t_pb: int = clampi(int(it.get("tier", 2)), 2, 4)
+			if not it.has("tier") or typeof(it["tier"]) != TYPE_INT or int(it["tier"]) != t_pb:
+				it["tier"] = t_pb
+				changed_pb = true
+			if not it.has("rarity") or typeof(it["rarity"]) != TYPE_INT:
+				it["rarity"] = t_pb + 2
+				changed_pb = true
+			if not it.has("max_charges") or typeof(it["max_charges"]) != TYPE_INT:
+				it["max_charges"] = maxi(1, int(it.get("max_charges", 3)))
+				changed_pb = true
+			if not it.has("charges") or typeof(it["charges"]) != TYPE_INT:
+				it["charges"] = clampi(int(it.get("charges", int(it["max_charges"]))), 0, int(it["max_charges"]))
+				changed_pb = true
+			if not it.has("sealed_l4_pts") or typeof(it["sealed_l4_pts"]) != TYPE_INT:
+				var def_l4: int = int(gd.file(CONFIG_FILE).get("phu_bao", {}).get("default_loot_l4_pts", 15))
+				it["sealed_l4_pts"] = int(it.get("sealed_l4_pts", def_l4))
+				changed_pb = true
+			if not it.has("blind_auto_arm"):
+				it["blind_auto_arm"] = true
+				changed_pb = true
+			else:
+				it["blind_auto_arm"] = bool(it["blind_auto_arm"])
+			if not it.has("default_guard"):
+				it["default_guard"] = "own_health_pct <= 50"
+				changed_pb = true
+			if not it.has("qty") or typeof(it["qty"]) != TYPE_INT or int(it["qty"]) != 1:
+				it["qty"] = 1
+				changed_pb = true
+			if not it.has("quality") or typeof(it["quality"]) != TYPE_INT:
+				it["quality"] = 0
+				changed_pb = true
+			if not it.has("bound"):
+				it["bound"] = false
+				changed_pb = true
+			if not it.has("reserved"):
+				it["reserved"] = false
+				changed_pb = true
+			if not it.has("origin_market"):
+				it["origin_market"] = ""
+				changed_pb = true
+			if items_factory != null:
+				if not it.has("v_q0") or int(it.get("v_q0", 0)) <= 0:
+					var pb_cfg: Dictionary = gd.file(CONFIG_FILE).get("phu_bao", {})
+					var scales: Array = gd.file(CONFIG_FILE).get("talisman_value_scale", [1, 6, 35, 200, 1200])
+					var sc: float = float(scales[clampi(t_pb, 0, scales.size() - 1)])
+					it["v_q0"] = round_half_up(float(pb_cfg.get("base_value", 60)) * sc) * int(it["max_charges"])
+					changed_pb = true
+				else:
+					it["v_q0"] = int(it["v_q0"])
+				if not it.has("value") or typeof(it["value"]) != TYPE_INT:
+					it["value"] = items_factory.phu_bao_value(it)
+					changed_pb = true
+			if changed_pb:
+				migrated += 1
+			continue
+
+		var tpl: String = str(it.get("template", ""))
+		var d: Dictionary = def_of(gd, tpl)
+		var changed: bool = false
+		var want_tier: int = 0
+		if str(d.get("tier_mode", "scaled")) == "fixed" and d.get("fixed_tier", null) != null:
+			want_tier = clampi(int(d.fixed_tier), 0, 4)
+		elif it.has("tier") and it.get("tier", null) != null:
+			want_tier = clampi(int(it["tier"]), 0, 4)
+		else:
+			want_tier = 0
+		if not it.has("tier") or typeof(it["tier"]) != TYPE_INT or int(it["tier"]) != want_tier:
+			it["tier"] = want_tier
+			changed = true
+		var qty_i: int = maxi(1, int(it.get("qty", 1)))
+		if not it.has("qty") or typeof(it["qty"]) != TYPE_INT or int(it["qty"]) != qty_i:
+			it["qty"] = qty_i
+			changed = true
+		if not it.has("quality") or typeof(it["quality"]) != TYPE_INT:
+			it["quality"] = int(it.get("quality", 0))
+			changed = true
+		if not it.has("bound"):
+			it["bound"] = false
+			changed = true
+		if not it.has("reserved"):
+			it["reserved"] = false
+			changed = true
+		if not it.has("origin_market"):
+			it["origin_market"] = ""
+			changed = true
+		if items_factory != null and (not it.has("value") or typeof(it["value"]) != TYPE_INT or int(it.get("value", 0)) <= 0):
+			it["value"] = items_factory.talisman_value(it)
+			changed = true
+		if changed:
+			migrated += 1
+	return migrated

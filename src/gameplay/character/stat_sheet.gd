@@ -127,6 +127,8 @@ static func build_numeric(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTr
 						sheet.add_mod_num(lst, float(line.value))
 	if db != null and not c.beasts.is_empty():
 		sheet._add_mount_mod(c, db)
+	if c.sealing_exhaustion_seasons > 0:
+		sheet._add_sealing_exhaustion_mod(c)
 	if not held_fx.is_empty():
 		sheet._add_tree_effect_from_list(held_fx)
 	return sheet
@@ -195,6 +197,8 @@ static func build(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTree) -> S
 						sheet.add_mod("Pháp bảo: %s" % art.get("name", "?"), line.stat, line.value, KIND_ITEM)
 	if db != null and not c.beasts.is_empty():
 		sheet._add_mount_mod(c, db)
+	if c.sealing_exhaustion_seasons > 0:
+		sheet._add_sealing_exhaustion_mod(c)
 	if not held_fx.is_empty():
 		sheet._add_tree_effect_from_list(held_fx)
 	return sheet
@@ -374,6 +378,19 @@ func _add_mount_mod(c: Character, db: WorldDB) -> void:
 	var best: Dictionary = BeastKeeper.best_mount(c, _gd, db)
 	if not best.is_empty() and float(best.bonus_pct) > 0.0:
 		add_mod("Tọa kỵ: %s" % str(best.name), "travel_speed_pct", float(best.bonus_pct))
+
+
+## Talismans Rule 5d (AC-TL-12a): active Sealing Exhaustion penalty on `cultivation_speed_pct`
+## (data-driven from `crafting_talismans.json` `phu_bao.exhaustion_cultivation_speed_pct`, `-30%`).
+func _add_sealing_exhaustion_mod(c: Character) -> void:
+	if c == null or c.sealing_exhaustion_seasons <= 0:
+		return
+	var pen: float = -30.0
+	if _gd != null and _gd.registry != null and _gd.registry.has_file(Talismans.CONFIG_FILE):
+		var pb_cfg: Dictionary = _gd.file(Talismans.CONFIG_FILE).get("phu_bao", {})
+		pen = float(pb_cfg.get("exhaustion_cultivation_speed_pct", -30.0))
+	if pen != 0.0:
+		add_mod("Sealing Exhaustion (%d seasons)" % c.sealing_exhaustion_seasons, "cultivation_speed_pct", pen)
 
 
 ## Adds one modifier, quantized to its key's grid. [param kind] marks tree or perk sources. A non-empty

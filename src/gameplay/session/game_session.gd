@@ -73,6 +73,10 @@ var _rating_prev: SeasonBatch
 ## it passes. _bulk_left counts the command's seasons still to pass; -1 outside such a command.
 var _bulk_left: int = -1
 var _bulk_share: int = 0
+## Transient stepped multi-season handle (never serialized; released by multi_end without cancelling persisted sealing_job).
+var _multi_run: Dictionary = {}
+## Latched UI/player Stop flag applied at the next season boundary (hud.md:642-644).
+var _multi_stop_latched: bool = false
 var templates: EventTemplateSource
 var validator: EventValidator
 var resolver: EventResolver
@@ -797,6 +801,10 @@ func _pass_season(mode: String, travel_share: float = -1.0) -> Dictionary:
 	var s_idx: int = season_index()
 	if not player.interaction_buffs.is_empty():
 		player.interaction_buffs = player.interaction_buffs.filter(func(b): return b is Dictionary and int((b as Dictionary).get("expires_season", 0)) > s_idx)
+	# Talismans (#18 Rule 5d): decrement active Sealing Exhaustion once per completed season rollover
+	# (outgoing cultivation already read -30% cultivation_speed_pct; Drawn applies 4/2 AFTER final tick).
+	if player.sealing_exhaustion_seasons > 0:
+		player.sealing_exhaustion_seasons = maxi(0, player.sealing_exhaustion_seasons - 1)
 	# Step 9b (Artifact Refining #16 Rule 9, ADR-0014): out-of-combat Natal Treasure nourishment tick.
 	if player.natal_item_id != "" or player.natal_attuned_this_season:
 		out["natal"] = Refinery.step_natal_nourishment(gd, db, player, sheet())
@@ -2640,6 +2648,610 @@ func learn_talisman_pattern(item_id: String) -> Dictionary:
 		"events": _events.slice(ev_start).duplicate(true),
 		"lines": [str(r.message)],
 	}
+
+
+## Pure-peek preview for multi-season Phù Bảo sealing (Pillar 2, ADR-0006, talismans.md Rule 5d & F5).
+## Read-only. Never changes the world, WorldDB, or rng.
+func preview_seal_phu_bao(params: Dictionary) -> Dictionary:
+	if db == null or player == null or talismans == null:
+		return {"ok": false, "code": "no_game", "reason": "no game in progress"}
+	var tier: int = int(params.get("tier", 2))
+	var art_id: String = str(params.get("sealed_art_id", params.get("art_id", "")))
+	var opts: Dictionary = {
+		"look_only": str(pending_blocker().get("kind", "none")) != "none",
+		"season_time_used": season_time_used,
+	}
+	for k in ["pattern_id", "material_ids", "materials", "catalyst_id", "catalyst", "catalyst_ids",
+			"current_market", "art_def", "altar_level_eff", "seat_hall_success"]:
+		if params.has(k):
+			opts[k] = params[k]
+	return talismans.preview_seal_phu_bao(player, sheet(), tier, art_id, opts)
+
+
+## Begins a stepped multi-season command (time-and-turn.md Rules 3 & 7; ADR-0006; ADR-0014).
+## Currently supports `kind == "seal_phu_bao"`: validates all pre-flight gates (including focus >= 50%
+## and Look-only lock), splits exact material/catalyst quantities into dedicated `reserved: true`
+## records, deducts `ink_pb` into `player.sealing_job.reserved_ink`, allocates one Formula I
+## `_bulk_begin(planned_seasons)` rating budget, and initializes transient `_multi_run`.
+## Action. Returns {ok, planned_seasons, preview, sealing_job, lines, events}; a frontend calls it through run() (ADR-0006).
+func multi_begin(kind: String, params: Dictionary = {}) -> Dictionary:
+	if kind != "seal_phu_bao":
+		return {
+			"ok": false,
+			"code": "unsupported_kind",
+			"reason": "unsupported multi-season kind '%s'" % kind,
+			"seasons_spent": 0,
+			"events": [],
+			"lines": ["Unsupported multi-season command '%s'." % kind],
+		}
+	var g: Dictionary = _guard_talisman_action(true)
+	if not bool(g.ok):
+		return g
+	if not _multi_run.is_empty() or player.sealing_job != null:
+		return {
+			"ok": false,
+			"code": "multi_already_active",
+			"reason": "a multi-season job is already active",
+			"seasons_spent": 0,
+			"events": [],
+			"lines": ["A multi-season job is already in progress."],
+		}
+	var tier: int = int(params.get("tier", 2))
+	var art_id: String = str(params.get("sealed_art_id", params.get("art_id", "")))
+	var opts: Dictionary = {"season_time_used": season_time_used}
+	for k in ["pattern_id", "material_ids", "materials", "catalyst_id", "catalyst", "catalyst_ids",
+			"current_market", "art_def", "altar_level_eff", "seat_hall_success"]:
+		if params.has(k):
+			opts[k] = params[k]
+
+	var ev_start: int = _events.size()
+	var r: Dictionary = talismans.begin_sealing(player, sheet(), tier, art_id, opts)
+	if not bool(r.ok):
+		return {
+			"ok": false,
+			"code": str(r.get("code", "")),
+			"reason": str(r.get("reason", "")),
+			"seasons_spent": 0,
+			"events": [],
+			"preview": Dictionary(r.get("preview", {})),
+			"lines": [str(r.message)],
+		}
+
+	var planned: int = int((player.sealing_job as Dictionary).get("seasons_remaining", 2))
+	_bulk_begin(planned)
+	var sh_start: StatSheet = sheet()
+	var ls_total: float = maxf(1.0, CultivationRules.lifespan(player, gd, sh_start).total)
+	var ls_share: float = (ls_total - player.age) / ls_total
+	var ls_warn_share: float = float(gd.session().get("lifespan_warn_share", 0.10))
+	var at_bn: bool = CultivationRules.at_bottleneck(player, gd)
+	_multi_stop_latched = false
+	_multi_run = {
+		"kind": "seal_phu_bao",
+		"planned_seasons": planned,
+		"elapsed_seasons": 0,
+		"paused": false,
+		"stop_reason": "",
+		"done_reason": "",
+		"health_stop_armed": player.vitality >= 0.50,
+		"lifespan_warn_armed": (ls_share > ls_warn_share) or (not bool(params.get("lifespan_warn_acknowledged", false))),
+		"started_at_bottleneck": at_bn,
+		"was_at_bottleneck": at_bn,
+		"digest_event_ids": [],
+		"current_market": str(params.get("current_market", "")),
+	}
+	_emit_event("sealing_started", {
+		"tier": tier,
+		"sealed_art_id": art_id,
+		"sealed_element": str((player.sealing_job as Dictionary).get("sealed_element", "")),
+		"pattern_id": str((player.sealing_job as Dictionary).get("pattern_id", "")),
+		"seasons_remaining": planned,
+		"reserved_ink": int((player.sealing_job as Dictionary).get("reserved_ink", 0)),
+		"reserved_items": Array((player.sealing_job as Dictionary).get("reserved_items", [])).duplicate(),
+	})
+	sync_player()
+	_bump_state_revision()
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"kind": "seal_phu_bao",
+		"planned_seasons": planned,
+		"elapsed_seasons": 0,
+		"seasons_spent": 0,
+		"sealing_job": Character.normalize_sealing_job(player.sealing_job),
+		"preview": Dictionary(r.get("preview", {})),
+		"events": _events.slice(ev_start).duplicate(true),
+		"lines": [str(r.message)],
+	}
+
+
+## Latches a player Stop request (Z5 Stop / Esc / gamepad B; hud.md:642-644) applied at the next
+## season boundary of an active stepped multi-season command.
+## Action.
+func multi_latch_stop() -> void:
+	_multi_stop_latched = true
+
+
+## Advances an active stepped multi-season command by one season (time-and-turn.md Rule 7,
+## talismans.md Rule 5d & States Table 1). Preserves Formula I `_bulk_left`/`_bulk_share` across steps.
+## On the final `seal_phu_bao` tick (`seasons_remaining == 1`), advances the season FIRST and sets
+## `seasons_remaining = 0` and `pending_resolution = true` strictly BEFORE checking the 7 `hud.md`
+## boundary triggers so a non-fatal blocking event pauses cleanly and `Continue` resolves `Drawn`
+## in `0` extra seasons.
+## Action. Returns {ok, done, paused, stop_reason, done_reason, elapsed_seasons, planned_seasons, ...};
+## a frontend calls it through run() (ADR-0006).
+func multi_step(opts: Dictionary = {}) -> Dictionary:
+	var g: Dictionary = _guard(false)
+	if not bool(g.ok):
+		return {
+			"ok": false,
+			"code": "no_game" if (db == null or player == null) else "life_ended",
+			"reason": "no_game" if (db == null or player == null) else "life_ended",
+			"done": true,
+			"seasons_spent": 0,
+			"events": [],
+			"lines": Array(g.get("lines", [])),
+		}
+	if _multi_run.is_empty() or str(_multi_run.get("kind", "")) != "seal_phu_bao" or not (player.sealing_job is Dictionary):
+		return {
+			"ok": false,
+			"code": "no_multi_run",
+			"reason": "no active stepped sealing run",
+			"done": true,
+			"seasons_spent": 0,
+			"events": [],
+			"lines": ["No active stepped sealing run."],
+		}
+	if bool(_multi_run.get("paused", false)):
+		return {
+			"ok": false,
+			"code": "multi_paused",
+			"reason": "stepped run is paused; call multi_continue() or multi_end()",
+			"done": false,
+			"paused": true,
+			"stop_reason": str(_multi_run.get("stop_reason", "")),
+			"seasons_spent": 0,
+			"events": [],
+			"lines": ["Stepped sealing run is paused; continue or cancel first."],
+		}
+	var blk: Dictionary = pending_blocker()
+	if str(blk.get("kind", "none")) != "none":
+		return {
+			"ok": false,
+			"code": "look_only_lock",
+			"reason": str(blk.get("kind", "event")),
+			"done": false,
+			"paused": true,
+			"stop_reason": "blocking_event",
+			"seasons_spent": 0,
+			"events": [],
+			"lines": [str(blk.get("reason", "Locked while a blocking decision is waiting."))],
+		}
+	if bool(opts.get("player_stop", false)):
+		_multi_stop_latched = true
+
+	var ev_start: int = _events.size()
+	var job: Dictionary = player.sealing_job as Dictionary
+	if bool(job.get("pending_resolution", false)):
+		return _finish_sealing_step(ev_start, 0, [])
+
+	var realm_before: int = player.realm_index
+	var rem_before: int = int(job.get("seasons_remaining", 1))
+	var p: Dictionary = _pass_season("")
+	_multi_run["elapsed_seasons"] = int(_multi_run.get("elapsed_seasons", 0)) + 1
+	var digest_ids: Array = Array(_multi_run.get("digest_event_ids", []))
+	digest_ids.append_array(Array(p.get("news", [])))
+	_multi_run["digest_event_ids"] = digest_ids
+	var lines: Array = _news_lines(Array(p.get("news", [])))
+
+	# Terminal death path: _end_life() already executed W1 root death-cleanup hook BEFORE purse/items settlement.
+	if bool(p.get("died", false)) or life_over or not player.alive:
+		var elapsed_d: int = int(_multi_run.get("elapsed_seasons", 0))
+		var planned_d: int = int(_multi_run.get("planned_seasons", elapsed_d))
+		_multi_run = {}
+		_multi_stop_latched = false
+		_bulk_end()
+		lines.append_array(death_lines())
+		return {
+			"ok": true,
+			"code": "",
+			"reason": "",
+			"done": true,
+			"paused": false,
+			"stop_reason": "death",
+			"done_reason": "death",
+			"elapsed_seasons": elapsed_d,
+			"planned_seasons": planned_d,
+			"seasons_spent": 1,
+			"sealing_job": null,
+			"events": _events.slice(ev_start).duplicate(true),
+			"lines": lines,
+		}
+
+	# Advance remaining count; on final tick (rem_before == 1), set seasons_remaining = 0 AND
+	# pending_resolution = true strictly BEFORE boundary trigger checks (talismans.md Rule 5d, AC-TL-12b).
+	var rem_after: int = maxi(0, rem_before - 1)
+	job["seasons_remaining"] = rem_after
+	if rem_after == 0:
+		job["pending_resolution"] = true
+	sync_player()
+
+	# Drain mandatory queued events / due follow-ups at the season boundary (time-and-turn.md Rule 7).
+	if not has_pending_event() and not has_pending_mercy() and event_engine != null and not life_over:
+		var next_ev: Dictionary = event_engine.drain_queue(player, sheet(), rng, year, season, _event_extras())
+		if not next_ev.is_empty():
+			lines.append_array(_activate_engine_event(next_ev, {"queued": true}))
+	if opts.has("boundary_event") and opts["boundary_event"] is Dictionary and not (opts["boundary_event"] as Dictionary).is_empty() and not has_pending_event():
+		lines.append_array(_activate_engine_event((opts["boundary_event"] as Dictionary).duplicate(true), {"source": "boundary_trigger"}))
+
+	var bchk: Dictionary = _evaluate_multi_boundary_stops(realm_before, opts)
+	var stop_reason: String = str(bchk.stop_reason)
+	if stop_reason != "":
+		_multi_run["paused"] = true
+		_multi_run["stop_reason"] = stop_reason
+		sync_player()
+		_bump_state_revision()
+		return {
+			"ok": true,
+			"code": "",
+			"reason": "",
+			"done": false,
+			"paused": true,
+			"stop_reason": stop_reason,
+			"done_reason": "",
+			"elapsed_seasons": int(_multi_run.get("elapsed_seasons", 0)),
+			"planned_seasons": int(_multi_run.get("planned_seasons", 0)),
+			"seasons_remaining": rem_after,
+			"seasons_spent": 1,
+			"lifespan_warn_triggered": bool(bchk.lifespan_warn_triggered),
+			"lifespan_warn_reset": bool(bchk.lifespan_warn_reset),
+			"sealing_job": Character.normalize_sealing_job(player.sealing_job),
+			"events": _events.slice(ev_start).duplicate(true),
+			"lines": lines,
+		}
+
+	if bool(job.get("pending_resolution", false)):
+		return _finish_sealing_step(ev_start, 1, lines, bchk)
+
+	_bump_state_revision()
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"done": false,
+		"paused": false,
+		"stop_reason": "",
+		"done_reason": "",
+		"elapsed_seasons": int(_multi_run.get("elapsed_seasons", 0)),
+		"planned_seasons": int(_multi_run.get("planned_seasons", 0)),
+		"seasons_remaining": rem_after,
+		"seasons_spent": 1,
+		"lifespan_warn_triggered": bool(bchk.lifespan_warn_triggered),
+		"lifespan_warn_reset": bool(bchk.lifespan_warn_reset),
+		"sealing_job": Character.normalize_sealing_job(player.sealing_job),
+		"events": _events.slice(ev_start).duplicate(true),
+		"lines": lines,
+	}
+
+
+## Resumes a paused stepped multi-season run or a detached persisted `sealing_job` after reload
+## (time-and-turn.md Rule 7, talismans.md Rule 5d, AC-TL-12b, AC-TL-18).
+## If `sealing_job.pending_resolution == true`, transitions directly to `Drawn` in `0` extra seasons;
+## if `seasons_remaining > 0`, resumes (re-attaching a fresh `_bulk_begin(seasons_remaining)` budget
+## if `_multi_run` was detached by save/reload) preserving edge-trigger latches.
+## Action. Returns {ok, done, paused, stop_reason, seasons_spent, ...}; a frontend calls it through run() (ADR-0006).
+func multi_continue() -> Dictionary:
+	var g: Dictionary = _guard(false)
+	if not bool(g.ok):
+		return {
+			"ok": false,
+			"code": "no_game" if (db == null or player == null) else "life_ended",
+			"reason": "no_game" if (db == null or player == null) else "life_ended",
+			"done": true,
+			"seasons_spent": 0,
+			"events": [],
+			"lines": Array(g.get("lines", [])),
+		}
+	var blk: Dictionary = pending_blocker()
+	if str(blk.get("kind", "none")) != "none":
+		return {
+			"ok": false,
+			"code": "look_only_lock",
+			"reason": str(blk.get("kind", "event")),
+			"done": false,
+			"paused": true,
+			"seasons_spent": 0,
+			"events": [],
+			"lines": [str(blk.get("reason", "Resolve the pending decision before continuing."))],
+		}
+	if not (player.sealing_job is Dictionary):
+		return {
+			"ok": false,
+			"code": "no_multi_run",
+			"reason": "no paused sealing job to continue",
+			"done": true,
+			"seasons_spent": 0,
+			"events": [],
+			"lines": ["No paused sealing job to continue."],
+		}
+	var job: Dictionary = player.sealing_job as Dictionary
+	var ev_start: int = _events.size()
+
+	# Final-boundary resume (seasons_remaining == 0, pending_resolution == true): Drawn in 0 extra seasons!
+	if bool(job.get("pending_resolution", false)):
+		return _finish_sealing_step(ev_start, 0, [])
+
+	var rem: int = int(job.get("seasons_remaining", 0))
+	if rem <= 0:
+		job["pending_resolution"] = true
+		return _finish_sealing_step(ev_start, 0, [])
+
+	if _multi_run.is_empty():
+		var tier: int = clampi(int(job.get("tier", 2)), 2, 4)
+		var total_planned: int = maxi(rem, talismans.phu_bao_seasons_for(tier))
+		_bulk_begin(rem)
+		var sh_now: StatSheet = sheet()
+		var ls_total: float = maxf(1.0, CultivationRules.lifespan(player, gd, sh_now).total)
+		var ls_share: float = (ls_total - player.age) / ls_total
+		var ls_warn_share: float = float(gd.session().get("lifespan_warn_share", 0.10))
+		var at_bn: bool = CultivationRules.at_bottleneck(player, gd)
+		_multi_stop_latched = false
+		_multi_run = {
+			"kind": "seal_phu_bao",
+			"planned_seasons": total_planned,
+			"elapsed_seasons": maxi(0, total_planned - rem),
+			"paused": false,
+			"stop_reason": "",
+			"done_reason": "",
+			"health_stop_armed": player.vitality >= 0.50,
+			"lifespan_warn_armed": ls_share > ls_warn_share,
+			"started_at_bottleneck": at_bn,
+			"was_at_bottleneck": at_bn,
+			"digest_event_ids": [],
+			"current_market": "",
+		}
+	else:
+		_multi_run["paused"] = false
+		_multi_run["stop_reason"] = ""
+		_multi_stop_latched = false
+
+	_bump_state_revision()
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"done": false,
+		"paused": false,
+		"stop_reason": "",
+		"done_reason": "",
+		"elapsed_seasons": int(_multi_run.get("elapsed_seasons", 0)),
+		"planned_seasons": int(_multi_run.get("planned_seasons", rem)),
+		"seasons_remaining": rem,
+		"seasons_spent": 0,
+		"sealing_job": Character.normalize_sealing_job(player.sealing_job),
+		"events": _events.slice(ev_start).duplicate(true),
+		"lines": ["Resumed Phù Bảo sealing (%d season(s) remaining)." % rem],
+	}
+
+
+## Explicitly cancels an active Phù Bảo `sealing_job` (works whether `_multi_run` is attached OR
+## detached after save/reload, including at `pending_resolution == true` BEFORE `Drawn`).
+## Transitions to `Cancelled`: restores `reserved_ink` onto both `player.linh_thach` and
+## `p_rec["linh_thach"]`, unflags & re-merges `reserved_items` by `stack_key`, clears `sealing_job = null`,
+## burns `0` ink, and applies `0` `Sealing Exhaustion`.
+## Action. Returns {ok, restored_ink, restored_items, seasons_spent: 0, lines, events};
+## a frontend calls it through run() (ADR-0006).
+func cancel_sealing_job() -> Dictionary:
+	var g: Dictionary = _guard(false)
+	if not bool(g.ok):
+		return {
+			"ok": false,
+			"code": "no_game" if (db == null or player == null) else "life_ended",
+			"reason": "no_game" if (db == null or player == null) else "life_ended",
+			"restored_ink": 0,
+			"restored_items": [],
+			"seasons_spent": 0,
+			"events": [],
+			"lines": Array(g.get("lines", [])),
+		}
+	if not (player.sealing_job is Dictionary):
+		return {
+			"ok": false,
+			"code": "no_sealing_job",
+			"reason": "no active sealing job",
+			"restored_ink": 0,
+			"restored_items": [],
+			"seasons_spent": 0,
+			"events": [],
+			"lines": ["No active Phù Bảo sealing job to cancel."],
+		}
+	return multi_end({"cancel_sealing": true})
+
+
+func _evaluate_multi_boundary_stops(realm_before: int, opts: Dictionary) -> Dictionary:
+	var stop_reason: String = ""
+	var ls_triggered: bool = false
+	var ls_reset: bool = false
+	var sh_now: StatSheet = sheet()
+	var ls_total: float = maxf(1.0, CultivationRules.lifespan(player, gd, sh_now).total)
+	var ls_share: float = (ls_total - player.age) / ls_total
+	var ls_warn_share: float = float(gd.session().get("lifespan_warn_share", 0.10))
+	var was_bn: bool = bool(_multi_run.get("was_at_bottleneck", false))
+	var now_bn: bool = CultivationRules.at_bottleneck(player, gd)
+	_multi_run["was_at_bottleneck"] = now_bn
+
+	# Re-arm hysteresis / edge-trigger latches when condition clears.
+	if player.vitality >= 0.50:
+		_multi_run["health_stop_armed"] = true
+	if ls_share > ls_warn_share and not bool(_multi_run.get("lifespan_warn_armed", true)):
+		_multi_run["lifespan_warn_armed"] = true
+		ls_reset = true
+
+	# Exact priority order (time-and-turn.md Rule 7, hud.md:636-644):
+	# 1. death (handled before calling) -> 2. blocking_event -> 3. fight -> 4. breakthrough ->
+	# 5. bottleneck (edge) -> 6. lifespan_warning (edge) -> 7. health_below_half (hysteresis) -> 8. player_stop.
+	if has_pending_event() or has_pending_mercy() or not pending_perk_offer.is_empty():
+		stop_reason = "blocking_event"
+	elif bool(opts.get("fight_triggered", false)):
+		stop_reason = "fight"
+	elif player.realm_index > realm_before or bool(opts.get("breakthrough_triggered", false)):
+		stop_reason = "breakthrough"
+	elif (not was_bn) and now_bn:
+		stop_reason = "bottleneck"
+	elif bool(_multi_run.get("lifespan_warn_armed", false)) and ls_share <= ls_warn_share:
+		stop_reason = "lifespan_warning"
+		_multi_run["lifespan_warn_armed"] = false
+		ls_triggered = true
+	elif bool(_multi_run.get("health_stop_armed", true)) and player.vitality < 0.50:
+		stop_reason = "health_below_half"
+		_multi_run["health_stop_armed"] = false
+	elif _multi_stop_latched:
+		stop_reason = "player_stop"
+		_multi_stop_latched = false
+
+	return {
+		"stop_reason": stop_reason,
+		"lifespan_warn_triggered": ls_triggered,
+		"lifespan_warn_reset": ls_reset,
+	}
+
+
+func _finish_sealing_step(ev_start: int, seasons_spent: int, base_lines: Array, bchk: Dictionary = {}) -> Dictionary:
+	var elapsed: int = int(_multi_run.get("elapsed_seasons", 0))
+	var planned: int = int(_multi_run.get("planned_seasons", elapsed))
+	var cur_mkt: String = str(_multi_run.get("current_market", ""))
+	var draw_res: Dictionary = talismans.resolve_sealing(player, sheet(), rng, {"current_market": cur_mkt})
+	_multi_run = {}
+	_multi_stop_latched = false
+	_bulk_end()
+	if not bool(draw_res.get("ok", false)):
+		return {
+			"ok": false,
+			"code": str(draw_res.get("code", "sealing_resolve_failed")),
+			"reason": str(draw_res.get("reason", "failed to resolve sealing")),
+			"done": true,
+			"seasons_spent": seasons_spent,
+			"events": _events.slice(ev_start).duplicate(true),
+			"lines": [str(draw_res.get("message", "Failed to resolve sealing."))],
+		}
+	var out_id: String = str(draw_res.get("item_id", ""))
+	if bool(draw_res.get("success", false)) and quests != null and out_id != "":
+		quests.on_item_crafted(player, out_id, season_index())
+	_emit_event("phu_bao_sealed", {
+		"success": bool(draw_res.get("success", false)),
+		"tier": int(draw_res.get("tier", 2)),
+		"sealed_art_id": str(draw_res.get("sealed_art_id", "")),
+		"sealed_element": str(draw_res.get("sealed_element", "")),
+		"pattern_id": str(draw_res.get("pattern_id", "")),
+		"sealed_l4_pts": int(draw_res.get("sealed_l4_pts", 0)),
+		"item_id": out_id,
+		"origin_market": str(draw_res.get("origin_market", "")),
+		"ink": int(draw_res.get("ink", 0)),
+		"ink_net": int(draw_res.get("ink_net", 0)),
+		"ink_fail_refund": int(draw_res.get("ink_fail_refund", 0)),
+		"xp_gain": int(draw_res.get("xp_gain", 0)),
+		"levels": int(draw_res.get("levels", 0)),
+		"exhaustion_seasons": int(draw_res.get("exhaustion_seasons", 0)),
+	})
+	sync_player()
+	_bump_state_revision()
+	var lines: Array = base_lines.duplicate()
+	lines.push_front(str(draw_res.get("message", "")))
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"done": true,
+		"paused": false,
+		"stop_reason": "done",
+		"done_reason": "completed",
+		"elapsed_seasons": elapsed,
+		"planned_seasons": planned,
+		"seasons_remaining": 0,
+		"seasons_spent": seasons_spent,
+		"lifespan_warn_triggered": bool(bchk.get("lifespan_warn_triggered", false)),
+		"lifespan_warn_reset": bool(bchk.get("lifespan_warn_reset", false)),
+		"sealing_job": null,
+		"result": draw_res,
+		"success": bool(draw_res.get("success", false)),
+		"item_id": out_id,
+		"sealed_l4_pts": int(draw_res.get("sealed_l4_pts", 0)),
+		"ink": int(draw_res.get("ink", 0)),
+		"ink_net": int(draw_res.get("ink_net", 0)),
+		"ink_fail_refund": int(draw_res.get("ink_fail_refund", 0)),
+		"xp_gain": int(draw_res.get("xp_gain", 0)),
+		"levels": int(draw_res.get("levels", 0)),
+		"exhaustion_seasons": int(draw_res.get("exhaustion_seasons", 0)),
+		"events": _events.slice(ev_start).duplicate(true),
+		"lines": lines,
+	}
+
+
+func _cancel_sealing_job_internal(reason: String) -> Dictionary:
+	if player == null or db == null or talismans == null or not (player.sealing_job is Dictionary):
+		return {
+			"ok": false,
+			"code": "no_sealing_job",
+			"reason": "no active sealing job",
+			"restored_ink": 0,
+			"restored_items": [],
+			"seasons_spent": 0,
+			"events": [],
+			"lines": ["No active Phù Bảo sealing job to cancel."],
+		}
+	var ev_start: int = _events.size()
+	var cres: Dictionary = talismans.cancel_sealing(player)
+	db.sync_purse(player.id)
+	var p_rec: Dictionary = db.get_record("people", player.id)
+	if not p_rec.is_empty():
+		p_rec["linh_thach"] = player.linh_thach
+		p_rec["sealing_job"] = null
+		db.put("people", p_rec)
+	sync_player()
+	_emit_event("sealing_cancelled", {
+		"reason": reason,
+		"restored_ink": int(cres.get("restored_ink", 0)),
+		"restored_items": Array(cres.get("restored_items", [])).duplicate(),
+	})
+	_bump_state_revision()
+	return {
+		"ok": true,
+		"code": "",
+		"reason": "",
+		"restored_ink": int(cres.get("restored_ink", 0)),
+		"restored_items": Array(cres.get("restored_items", [])).duplicate(),
+		"seasons_spent": 0,
+		"sealing_job": null,
+		"events": _events.slice(ev_start).duplicate(true),
+		"lines": [str(cres.get("message", "Cancelled Phù Bảo sealing."))],
+	}
+
+
+## W1 Root Death-Cleanup Hook (talismans.md Rule 5d, AC-TL-12b, EPIC.md W1):
+## invoked by `_end_life()` immediately after `sync_player()` and `p_rec = db.get_record("people", player.id)`
+## and strictly BEFORE `_settle_player_purse()`, `db.items_on_death()`, and Continue-mode estate holding.
+## Restores `reserved_ink` onto BOTH `player.linh_thach` and `p_rec["linh_thach"]`, unflags/re-merges
+## `reserved_items` by `stack_key`, clears `sealing_job = null`, burns 0 ink, and applies 0 exhaustion.
+func _cancel_sealing_job_on_death(p_rec: Dictionary) -> void:
+	_multi_run = {}
+	_multi_stop_latched = false
+	_bulk_end()
+	if player == null or db == null or talismans == null:
+		return
+	if player.sealing_job == null and p_rec.get("sealing_job", null) is Dictionary:
+		player.sealing_job = Character.normalize_sealing_job(p_rec.get("sealing_job", null))
+	if not (player.sealing_job is Dictionary):
+		return
+	var cres: Dictionary = talismans.cancel_sealing(player)
+	db.sync_purse(player.id)
+	p_rec["linh_thach"] = player.linh_thach
+	p_rec["sealing_job"] = null
+	db.put("people", p_rec)
+	_emit_event("sealing_cancelled", {
+		"reason": "death",
+		"restored_ink": int(cres.get("restored_ink", 0)),
+		"restored_items": Array(cres.get("restored_items", [])).duplicate(),
+	})
 
 
 ## Trận pháp: raises a formation at the động phủ one level. One season.
@@ -5094,6 +5706,10 @@ func _end_life(cause: String, killer_id: String = "", cause_key: String = "") ->
 	sync_player()
 	var p_rec: Dictionary = db.get_record("people", player.id)
 
+	# W1 (Talismans #18 Rule 5d, AC-TL-12b, EPIC.md W1): cancel any active Phù Bảo sealing escrow
+	# strictly BEFORE _settle_player_purse(), db.items_on_death(), and Continue-mode estate holding.
+	_cancel_sealing_job_on_death(p_rec)
+
 	# Snapshot standard default estate heir BEFORE S8b removes the dead player's ties.
 	var estate_heir: String = _resolve_player_estate_heir(p_rec, killer_id)
 	_last_death_default_heir = estate_heir
@@ -5643,10 +6259,29 @@ func shutdown() -> void:
 	_finish_ratings(false)
 
 
-## Releases any active transient stepped multi-season bulk counters without cancelling persisted sealing jobs
-## (ADR-0011 Section 4, time-and-turn.md Rule 7).
-func multi_end() -> void:
-	_bulk_end()
+## Releases any active transient stepped multi-season bulk counters and `_multi_run` handle
+## WITHOUT cancelling persisted Phù Bảo `sealing_job` by default (ADR-0011 Section 4, time-and-turn.md Rule 7).
+## Pass `{"cancel_sealing": true}` to explicitly cancel an active `sealing_job` (`Cancelled` before `Drawn`),
+## or `{"replan_ratings": true}` on early abort outside save/shutdown to replan ratings at full budget.
+## Action / Internal.
+func multi_end(opts: Dictionary = {}) -> Dictionary:
+	var cancel_sealing: bool = bool(opts.get("cancel_sealing", false))
+	var replan: bool = bool(opts.get("replan_ratings", false)) or cancel_sealing
+	var had_bulk_left: bool = _bulk_left > 0
+	var out: Dictionary = {"ok": true, "code": "", "reason": "", "seasons_spent": 0, "events": [], "lines": []}
+	if cancel_sealing and player != null and player.sealing_job is Dictionary:
+		out = _cancel_sealing_job_internal("player_cancel")
+	_multi_run = {}
+	_multi_stop_latched = false
+	if replan and had_bulk_left and _rating_batch != null and not life_over and ratings_on():
+		_rating_batch.cancel()
+		_rating_batch.finish()
+		_rating_batch = null
+		_bulk_end()
+		_start_ratings()
+	else:
+		_bulk_end()
+	return out
 
 
 static func _mint_playthrough_id() -> String:
@@ -6134,6 +6769,7 @@ func load_dict(d: Variant) -> Dictionary:
 			load_warnings.append(nat_warn)
 	_wire()
 	_reallocate_migrated()
+	_migrate_and_sanitize_talismans(data, pid, load_warnings)
 	player = Character.from_dict(db.get_record("people", pid))
 	var migrated: bool = _player_migrated
 
@@ -6259,6 +6895,35 @@ func _migrate_and_sanitize_natal_record(rec: Dictionary, spy: int) -> String:
 		push_warning(warn)
 		return warn
 	return ""
+
+
+## Additive idempotent SAVE_VERSION = 3 migration for legacy talisman stacks, missing talisman
+## character fields, and load-time orphan sanitizer (Talismans #18 Rule 5d, AC-TL-18, ADR-0011).
+func _migrate_and_sanitize_talismans(data: Dictionary, pid: String, load_warnings: Array) -> void:
+	if db == null or gd == null:
+		return
+	Talismans.migrate_legacy_talisman_items(gd, db, items)
+	var top_stray_ink: int = maxi(0, int(data.get("reserved_ink", 0)))
+	for rec in db.all("people"):
+		if bool(rec.get("is_beast", false)):
+			continue
+		var is_player_rec: bool = str(rec.get("id", "")) == pid
+		if is_player_rec:
+			if not rec.has("known_talisman_patterns") or not (rec["known_talisman_patterns"] is Array):
+				rec["known_talisman_patterns"] = []
+			rec["sealing_job"] = Character.normalize_sealing_job(rec.get("sealing_job", null))
+			rec["sealing_exhaustion_seasons"] = maxi(0, int(rec.get("sealing_exhaustion_seasons", 0)))
+		else:
+			if rec.has("sealing_job"):
+				rec["sealing_job"] = Character.normalize_sealing_job(rec.get("sealing_job", null))
+			if rec.has("sealing_exhaustion_seasons"):
+				rec["sealing_exhaustion_seasons"] = maxi(0, int(rec.get("sealing_exhaustion_seasons", 0)))
+		var extra_ink: int = top_stray_ink if is_player_rec else 0
+		var san: Dictionary = Talismans.sanitize_orphaned_sealing(db, rec, extra_ink)
+		var w: String = str(san.get("warning", ""))
+		if w != "":
+			push_warning(w)
+			load_warnings.append(w)
 
 
 ## Rule 19: a people record from the generated map (no `tree_baseline`) is migrated once: every open node but the old
