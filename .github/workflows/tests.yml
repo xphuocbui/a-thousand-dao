@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  cancel-in-progress: true
 
 jobs:
   registry-and-python-parity:
@@ -65,8 +65,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          lfs: true
+          lfs: false
           submodules: recursive
+
+      - name: Pull Runtime Assets from Git LFS (assets/** only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git lfs pull --include="assets/**"
 
       - name: Install SCons
         shell: bash
@@ -159,6 +165,14 @@ jobs:
           chmod +x "$godot_bin"
           echo "GODOT_CONSOLE=${godot_bin}" >> "$GITHUB_ENV"
           "$godot_bin" --version
+
+      - name: Cache Godot Imported Resources
+        uses: actions/cache@v4
+        with:
+          path: .godot/imported
+          key: godot-imported-${{ env.GODOT_RELEASE }}-${{ hashFiles('assets/**/*.import') }}
+          restore-keys: |
+            godot-imported-${{ env.GODOT_RELEASE }}-
 
       # A fresh clone has no class cache; import first so class_name lookups and
       # .godot/extension_list.cfg are generated with the native .so already built.

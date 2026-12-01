@@ -23,6 +23,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
+import _native_bridge  # noqa: E402
 import engine as E  # noqa: E402
 import parity_export as P  # noqa: E402
 
@@ -91,15 +92,8 @@ def score(a_rec, b_rec, n, seed0):
     """a's score in n fights against b, half with a on each side of the coin order (1 a win, 0.5 a draw or the time
     limit, 0 a loss)."""
     a, b = P.to_build(a_rec, "a"), P.to_build(b_rec, "b")
-    s = 0.0
-    for i in range(n):
-        if i % 2 == 0:
-            w = E.fight(a, b, seed=seed0 + i)["win"]
-            s += 1.0 if w == "A" else 0.5 if w in ("draw", "time") else 0.0
-        else:
-            w = E.fight(b, a, seed=seed0 + i)["win"]
-            s += 1.0 if w == "B" else 0.5 if w in ("draw", "time") else 0.0
-    return s
+    stats = E.run_batch(a, b, seed0=seed0, count=n, alternate_sides=True, order="random")
+    return float(stats["wins_a"]) + 0.5 * (stats["draws"] + stats["timeouts"])
 
 
 def shrunk_share(s, n, prior):
@@ -214,10 +208,21 @@ def calibrate(workers=None):
         gap_results = [_run_gap_task(t) for t in gap_tasks]
         gaps_h = [_run_health_task(t) for t in health_tasks]
     else:
-        with concurrent.futures.ProcessPoolExecutor(max_workers=n_workers) as ex:
-            health_futs = [ex.submit(_run_health_task, t) for t in health_tasks]
-            gap_results = list(ex.map(_run_gap_task, gap_tasks, chunksize=16))
-            gaps_h = [f.result() for f in health_futs]
+        # Load/auto-build the native DLL once in the parent and pass FC_NO_AUTOBUILD=1 to workers
+        # so parallel Windows processes never race on DLL auto-build.
+        _native_bridge._load_lib()
+        prev_no_autobuild = os.environ.get("FC_NO_AUTOBUILD")
+        os.environ["FC_NO_AUTOBUILD"] = "1"
+        try:
+            with concurrent.futures.ProcessPoolExecutor(max_workers=n_workers) as ex:
+                health_futs = [ex.submit(_run_health_task, t) for t in health_tasks]
+                gap_results = list(ex.map(_run_gap_task, gap_tasks, chunksize=4))
+                gaps_h = [f.result() for f in health_futs]
+        finally:
+            if prev_no_autobuild is None:
+                os.environ.pop("FC_NO_AUTOBUILD", None)
+            else:
+                os.environ["FC_NO_AUTOBUILD"] = prev_no_autobuild
 
     gaps_by_realm = [[] for _ in range(5)]
     for r, k, sp, gap in gap_results:
