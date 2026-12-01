@@ -1642,7 +1642,8 @@ func _build_cultivation(v: Dictionary, parent: Control) -> void:
 		block.add_child(bt_row)
 	var chance: float = float(bn.get("chance", 0.0)) * 100.0
 	var risk: float = float(bn.get("backlash", 0.0))
-	row(tr("This attempt"), "%.1f %% " % chance + tr("success"), breakdown_tip(tr("Breakthrough chance"), bds.get("breakthrough", {})), block)
+	var bt_attempt_row: HBoxContainer = row(tr("This attempt"), "%.1f %% " % chance + tr("success"), breakthrough_breakdown_tip(tr("Breakthrough chance"), bds.get("breakthrough", {})), block)
+	bt_attempt_row.name = "BreakthroughAttemptRow"
 	row(tr("Qi deviation"), "%.0f %% " % risk + tr("if it fails"), breakdown_tip(tr("Qi deviation chance"), bds.get("backlash", {})), block)
 	row(tr("Bare attempts"), "%d / %d" % [int(bn.bare_attempts), int(bn.bare_cap)], null, block)
 	var tk: Dictionary = bn.get("tribulation", {}) if bn.get("tribulation") is Dictionary else {}
@@ -3513,6 +3514,63 @@ func _build_crafts(v: Dictionary, parent: Control) -> void:
 			row(tr(cid).capitalize(), tr("level %d") % clv, null, box)
 
 
+## Formats a Breakthrough Preview `Breakdown.to_dict()` dictionary into lockable [TooltipLayer] content
+## strictly from structured `steps` metadata (ADR-0005, ADR-0013, AC-PE-10a — never calls `Breakdown._fmt()`
+## or `Breakdown.lines()`). Preserves itemized per-source `KIND_PERK` labels (`"Thiên mệnh: <perk name>"`,
+## `"Thiên mệnh: nhân vật chính"`) and displays percentage-point values cleanly.
+static func breakthrough_breakdown_tip(title: String, bd: Variant, summary: String = "") -> Dictionary:
+	var d: Dictionary = bd if bd is Dictionary else {}
+	var has_steps: bool = d.has("steps") and d["steps"] is Array and not (d["steps"] as Array).is_empty()
+	var fact_str: String = ""
+	if d.has("total"):
+		var tot_pct: float = float(d.get("total", 0.0)) * 100.0
+		fact_str = "%.1f%%" % tot_pct
+	var out_lines: Array[String] = []
+	if has_steps:
+		for raw_s in Array(d["steps"]):
+			if not (raw_s is Dictionary):
+				continue
+			var s: Dictionary = raw_s as Dictionary
+			var lbl: String = str(s.get("label", ""))
+			var op: String = str(s.get("op", ""))
+			var val: float = float(s.get("value", 0.0))
+			var after: float = float(s.get("after", 0.0))
+			match op:
+				"=":
+					out_lines.append("%s: %.1f%%" % [lbl, val * 100.0])
+				"+":
+					var pp: float = val * 100.0
+					var sign_ch: String = "+" if pp >= 0.0 else "−"
+					out_lines.append("%s: %s%.1f pp → %.1f%%" % [lbl, sign_ch, absf(pp), after * 100.0])
+				"x":
+					if s.has("pct"):
+						var p: float = float(s.get("pct", 0.0))
+						var psign: String = "+" if p >= 0.0 else ""
+						out_lines.append("%s (%s%.1f%%): ×%.2f → %.1f%%" % [lbl, psign, p, val, after * 100.0])
+					else:
+						out_lines.append("%s: ×%.2f → %.1f%%" % [lbl, val, after * 100.0])
+				"clamp":
+					var clbl: String = lbl
+					if clbl == "" or clbl == "clamp":
+						if s.has("lo") and s.has("hi"):
+							clbl = "Clamped [%.1f%%..%.1f%%]" % [float(s.get("lo", 0.0)) * 100.0, float(s.get("hi", 0.0)) * 100.0]
+						else:
+							clbl = "Clamped"
+					out_lines.append("%s → %.1f%%" % [clbl, after * 100.0])
+				_:
+					out_lines.append("%s → %.1f%%" % [lbl, after * 100.0])
+	elif d.has("lines") and d["lines"] is Array:
+		# Graceful read-only fallback for synthetic unit fixtures that provide pre-built lines without steps.
+		for raw_l in Array(d["lines"]):
+			out_lines.append(str(raw_l))
+	return {
+		"title": title,
+		"fact": fact_str,
+		"summary": summary,
+		"lines": out_lines,
+	}
+
+
 func _build_fate(v: Dictionary, parent: Control) -> void:
 	var box: VBoxContainer = section_in(parent, "fate", tr("Fate"))
 	var f: Dictionary = v.get("fate", {})
@@ -3522,9 +3580,56 @@ func _build_fate(v: Dictionary, parent: Control) -> void:
 	row(tr("Birth"), tr("Thiên Định (achievements on)") if str(f.get("birth_mode", "")) == "thien_dinh" else tr("Tự Định (casual)"), null, box)
 	var perks: Array = Array(f.get("perks", []))
 	if perks.is_empty():
-		row(tr("Thiên mệnh"), tr("none"), null, box)
+		var none_row: HBoxContainer = row(tr("Thiên mệnh"), tr("none"), null, box)
+		none_row.name = "FatePerkRow_none"
 	for p in perks:
-		row(tr("Thiên mệnh"), str(p.name), {"title": str(p.name), "summary": str(p.text)}, box)
+		var pd: Dictionary = p if p is Dictionary else {}
+		var pid: String = str(pd.get("id", ""))
+		var pname: String = str(pd.get("name", pid))
+		var ptext: String = str(pd.get("text", ""))
+		var p_row: HBoxContainer = row(tr("Thiên mệnh"), pname, {
+			"id": "fate_perk:" + pid,
+			"title": pname,
+			"fact": tr("Destiny Perk (Thiên mệnh)"),
+			"summary": ptext,
+		}, box)
+		p_row.name = "FatePerkRow_" + (pid if pid != "" else "perk")
+	# Pillar 2 Protagonist Edge visibility (design/gdd/progression-edges.md Rule 8c, AC-PE-10a):
+	# Shown strictly for a protagonist (`is_player == true` and `fate.edge_on == true`) at realms with a next gate;
+	# automatically omitted at r = 4 (Deity Transformation), on `edge == false` runs, and on all NPC sheets.
+	var is_protagonist: bool = bool(v.get("is_player", true)) and bool(f.get("edge_on", false))
+	if is_protagonist:
+		var gate_bonus_pp: float = float(f.get("gate_bonus_pp", 0.0))
+		if gate_bonus_pp > 0.0:
+			var gb_val: String = "+%s pp" % num(gate_bonus_pp)
+			var gb_row: HBoxContainer = row(
+				tr("Protagonist bonus"),
+				tr("%s (next pill breakthrough)") % gb_val,
+				{
+					"id": "fate_gate_bonus",
+					"title": tr("Thiên mệnh: nhân vật chính"),
+					"fact": gb_val,
+					"summary": tr("Protagonist breakthrough edge on pill attempts at the current realm gate. Applied outside the 10 pp extras ceiling (hidden at Deity Transformation)."),
+				},
+				box
+			)
+			gb_row.name = "FateGateBonusRow"
+		var cd_limit: int = int(f.get("co_duyen_limit", 0))
+		if cd_limit > 0:
+			var cd_left: int = clampi(int(f.get("co_duyen_left", 0)), 0, cd_limit)
+			var cd_val: String = "%d / %d" % [cd_left, cd_limit]
+			var cd_row: HBoxContainer = row(
+				tr("Cơ duyên left"),
+				tr("%s remaining this realm") % cd_val,
+				{
+					"id": "fate_co_duyen",
+					"title": tr("Fortuitous Encounters (Cơ duyên)"),
+					"fact": tr("%s remaining") % cd_val,
+					"summary": tr("Bottleneck fortuitous gift encounters remaining in this realm (breakthrough pills, missing herbs, talismans, or DT insight). Charges only when a gift is granted."),
+				},
+				box
+			)
+			cd_row.name = "FateCoDuyenRow"
 	for raw_b in _tribulation_buffs_of(v):
 		if raw_b is Dictionary:
 			var b: Dictionary = raw_b as Dictionary

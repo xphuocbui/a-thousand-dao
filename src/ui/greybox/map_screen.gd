@@ -22,6 +22,7 @@ const _NewsWindow := preload("res://src/ui/windows/news_window.gd")
 const _BeastsWindow := preload("res://src/ui/windows/beasts_window.gd")
 const _BeastsWindowScene := preload("res://src/ui/windows/beasts_window.tscn")
 const _CompanionMaterialPicker := preload("res://src/ui/windows/companion_material_picker.gd")
+const _PerkPickerOverlay := preload("res://src/ui/windows/perk_picker_overlay.gd")
 
 var gd: GameData
 var session: GameSession
@@ -110,6 +111,7 @@ var _sealing_cancel_btn := Button.new()
 var _sealing_cancel_armed: bool = false
 var _beasts_win: GameWindow = null                    # design/ux/beasts-window.md (m1-sb-009, hotkey B)
 var _mat_picker: Control = _CompanionMaterialPicker.new()   # Z7 multi-item material picker (advance_beast / evolve_swarm)
+var _perk_picker: PerkPickerOverlay = _PerkPickerOverlay.new()   # Z7 Birth / Succession Destiny Perk picker (m2-pe-006)
 var _z7_modal_holder: CenterContainer = null          # Z7 Natal / Tame decision window container over _dim
 var _z7_modal_opener: Control = null
 var _codex_store: CodexStore = null      # profile-level Thiên Thư store (user://codex.json in play, "" in test runs)
@@ -192,7 +194,7 @@ func _ready() -> void:
 	for e in paper.errors:
 		push_warning("theme: " + str(e))
 	theme = wood.theme
-	for w in [_panel, _places, _centre, _comparison, _win, _menu, _mat_picker]:
+	for w in [_panel, _places, _centre, _comparison, _win, _menu, _mat_picker, _perk_picker]:
 		(w as Control).theme = paper.theme
 		(w as Control).theme_type_variation = &"WindowPanel"
 	if _z7_modal_holder != null:
@@ -612,6 +614,7 @@ func _shot_and_quit(path: String) -> void:
 			_centre.hide_window()
 			_centre.showing_event = false
 			_centre.showing_mercy = false
+			_perk_picker.close_picker()
 			_tips.close_all()
 			await _frames(2)
 			match tag_k:
@@ -897,6 +900,46 @@ func _shot_and_quit(path: String) -> void:
 					var av_fx: Dictionary = AuctionHouse.sample_view(avar, "plain")
 					_open_full_fixture("auction", av_fx)
 					await _frames(3)
+				"birth_perk_picker":
+					_close_full()
+					_fight.close_screen()
+					_win.close_panel()
+					var bp_view: Dictionary = _PerkPickerOverlay.sample_view("birth_fated", gd)
+					_perk_picker.open_picker(bp_view, _end_turn)
+					_perk_picker.select_perk("dao_cot")
+					_process_dim()
+					await _frames(4)
+				"succession_perk_picker":
+					_close_full()
+					_fight.close_screen()
+					_win.close_panel()
+					var sp_view: Dictionary = _PerkPickerOverlay.sample_view("succession_heir", gd)
+					sp_view["resumed"] = true
+					_perk_picker.open_picker(sp_view, _end_turn)
+					_perk_picker.select_perk("thien_do_ky_duyen")
+					_process_dim()
+					await _frames(4)
+				"character_fate_tab":
+					_close_full()
+					_fight.close_screen()
+					_perk_picker.close_picker()
+					_sync_compact_windows(false)
+					var cf_view: Dictionary = GameQuery.character(session, "")
+					if cf_view.get("fate") is Dictionary:
+						var cf_fate: Dictionary = (cf_view["fate"] as Dictionary).duplicate(true)
+						var dc_def: Dictionary = ProgressionEdges.perk(gd, "dao_cot")
+						cf_fate["perks"] = [{
+							"id": "dao_cot",
+							"name": str(dc_def.get("name", "Đạo Cốt Thiên Sinh")),
+							"text": str(dc_def.get("desc", "")),
+						}]
+						cf_fate["edge_on"] = true
+						cf_fate["gate_bonus_pp"] = ProgressionEdges.protagonist_gate_bonus(gd, 0)
+						cf_fate["co_duyen_left"] = ProgressionEdges.co_duyen_limit(gd, 0)
+						cf_fate["co_duyen_limit"] = ProgressionEdges.co_duyen_limit(gd, 0)
+						cf_view["fate"] = cf_fate
+					_win.open_view("character", cf_view, "fate", _end_turn)
+					await _frames(4)
 				"talisman_touchpoints_travel":
 					_close_full()
 					_fight.close_screen()
@@ -1306,6 +1349,8 @@ func _process(_delta: float) -> void:
 			_on_load_done(out)
 		"start_new_game":
 			_on_start_new_game_done(out)
+		"commit_perk":
+			_on_commit_perk_done(out)
 
 
 func _on_world_ready(out: Dictionary) -> void:
@@ -1324,9 +1369,10 @@ func _on_world_ready(out: Dictionary) -> void:
 	_end_turn.grab_focus()
 	_season_earned_achievements.clear()
 	consume_newly_earned_achievements(Dictionary(out.get("result", {})))
-	var init_lines: Array = _append_season_achievement_echo(Array(out.result.get("lines", [])))
-	_centre_summary(tr("A new life"), init_lines)
 	var shot: String = _arg_value("--shot-and-quit", "")
+	if not _open_perk_picker_if_pending(false):
+		var init_lines: Array = _append_season_achievement_echo(Array(out.result.get("lines", [])))
+		_centre_summary(tr("A new life"), init_lines)
 	if shot != "":
 		_shot_and_quit.call_deferred(shot)
 
@@ -1809,6 +1855,11 @@ func _build_layout() -> void:
 	centre_box.add_child(_mat_picker)
 	_mat_picker.connect("committed", _on_material_picker_committed)
 	_mat_picker.connect("cancelled", _on_material_picker_cancelled)
+	centre_box.add_child(_perk_picker)
+	_perk_picker.perk_confirmed.connect(_on_perk_confirmed)
+	_perk_picker.menu_requested.connect(func():
+		var cur_f: Control = get_viewport().gui_get_focus_owner() if get_viewport() != null else null
+		_open_menu("menu", cur_f if (cur_f != null and _perk_picker.is_ancestor_of(cur_f)) else _menu_button))
 	_z7_modal_holder = CenterContainer.new()
 	_z7_modal_holder.name = "CompanionZ7ModalHolder"
 	_z7_modal_holder.visible = false
@@ -1943,12 +1994,15 @@ func _greybox_theme() -> Theme:
 
 func _process_dim() -> void:
 	var mp_open: bool = _mat_picker != null and _mat_picker.visible
+	var pp_open: bool = _perk_picker != null and _perk_picker.visible
 	var z7_open: bool = _z7_modal_holder != null and _z7_modal_holder.visible
-	_dim.visible = _centre.visible or _comparison.visible or mp_open or z7_open or _job_kind in ["choose", "mercy"]
+	_dim.visible = _centre.visible or _comparison.visible or mp_open or pp_open or z7_open or _job_kind in ["choose", "mercy", "commit_perk"]
 
 
 func _has_blocking_event() -> bool:
-	return session != null and not _busy() and (session.has_pending_event() or session.has_pending_mercy())
+	if session == null or _busy():
+		return false
+	return str(session.pending_blocker().get("kind", "none")) in ["perk_pick", "event", "mercy"]
 
 
 func _show_loading(text: String) -> void:
@@ -3025,6 +3079,9 @@ func _try_end_turn() -> void:
 		_turn_note.text = tr("This life has ended — viewing chronicle and world in read-only mode.")
 		_turn_note.visible = true
 		return
+	if str(session.pending_blocker().get("kind", "none")) == "perk_pick":
+		_open_perk_picker_if_pending(false)
+		return
 	if session.has_pending_mercy():
 		_show_event()
 		_turn_note.text = tr("Decide whether to spare or kill your defeated foe first.")
@@ -3453,6 +3510,14 @@ func _read_window(kind: String, subject: String) -> Dictionary:
 				cv = CharacterWindow.enrich_from_refining(cv, GameQuery.refining_view(session))
 				if subject == "" or bool(cv.get("is_player", false)):
 					cv = CharacterWindow.enrich_from_talismans(cv, GameQuery.talismans(session), GameQuery.talisman_pouch(session), GameQuery.inventory(session))
+					var bn_d: Dictionary = Dictionary(Dictionary(cv.get("cultivation", {})).get("bottleneck", {}))
+					if not bn_d.is_empty():
+						var bt_odds: Dictionary = Advisor.breakthrough_odds(session)
+						var bt_bd: Variant = bt_odds.get("breakdown", null)
+						if bt_bd is Breakdown:
+							var bds_copy: Dictionary = Dictionary(cv.get("breakdowns", {})).duplicate(true)
+							bds_copy["breakthrough"] = (bt_bd as Breakdown).to_dict()
+							cv["breakdowns"] = bds_copy
 				var pdict: Dictionary = Dictionary(cv.get("person", {}))
 				if bool(pdict.get("is_beast", false)):
 					var bv_c: Dictionary = GameQuery.beasts(session, subject)
@@ -3985,6 +4050,8 @@ func _on_window_action_done(result: Dictionary) -> void:
 		_close_full()
 		_rebuild_places()
 		_refresh()
+		if _open_perk_picker_if_pending(false):
+			return
 		lines = _append_season_achievement_echo(lines)
 		_centre_summary(tr("A new life"), lines)
 		return
@@ -5150,6 +5217,7 @@ func _on_load_done(out: Dictionary) -> void:
 	_panel.close_panel()
 	_places.close_panel()
 	_full.close_screen()
+	_perk_picker.close_picker()
 	_set_zones_shown(true)
 	_menu.set_busy(false, "")
 	_menu.close_menu()
@@ -5165,13 +5233,9 @@ func _on_load_done(out: Dictionary) -> void:
 		ended_lines = _append_season_achievement_echo(ended_lines)
 		_centre_summary(tr("This life has ended"), ended_lines)
 		return
-	var gate_now: Dictionary = turn.gate()
-	if str(gate_now.get("blocker", "")) == "perk_pick":
-		var perk_lines: Array = [tr("Choose a Destiny Perk before continuing.")]
-		perk_lines.append_array(Array(out.get("lines", [])))
-		perk_lines = _append_season_achievement_echo(perk_lines)
-		_centre_summary(tr("Destiny Perk waiting"), perk_lines)
-		return
+	if str(session.pending_blocker().get("kind", "none")) == "perk_pick":
+		if _open_perk_picker_if_pending(true):
+			return
 	var loaded_lines: Array = _append_season_achievement_echo(Array(out.get("lines", [])))
 	_centre_summary(tr("Game loaded"), loaded_lines)
 
@@ -5203,6 +5267,7 @@ func _on_start_new_game_done(out: Dictionary) -> void:
 	_panel.close_panel()
 	_places.close_panel()
 	_full.close_screen()
+	_perk_picker.close_picker()
 	_set_zones_shown(true)
 	_menu.set_busy(false, "")
 	_menu.close_menu()
@@ -5210,8 +5275,80 @@ func _on_start_new_game_done(out: Dictionary) -> void:
 	_refresh()
 	var ng_res: Dictionary = Dictionary(out.get("result", {}))
 	consume_newly_earned_achievements(ng_res)
+	if _open_perk_picker_if_pending(false):
+		return
 	var ng_lines: Array = _append_season_achievement_echo(Array(ng_res.get("lines", [])))
 	_centre_summary(tr("A new life"), ng_lines)
+
+
+## Inspects `session.pending_blocker()` and pure-peek `GameQuery.succession_view(session)` /
+## `GameQuery.character(session, "")`; opens `_perk_picker` when a Birth or Succession Destiny Perk
+## offer is waiting (with [param resumed] = true showing the reload-safe resume banner).
+func _open_perk_picker_if_pending(resumed: bool = false) -> bool:
+	if session == null or _busy():
+		return false
+	var blk: Dictionary = session.pending_blocker()
+	if str(blk.get("kind", "none")) != "perk_pick":
+		return false
+	var sv: Dictionary = GameQuery.succession_view(session)
+	var offer_ids: Array = Array(sv.get("pending_perk_offer", []))
+	if offer_ids.is_empty():
+		return false
+	var cv: Dictionary = GameQuery.character(session, "")
+	var cf: Dictionary = Dictionary(cv.get("fate", {}))
+	var bm: String = str(cf.get("birth_mode", sv.get("birth_mode", "thien_dinh")))
+	var ctx: String = str(blk.get("title", "birth"))
+	var pinfo: Dictionary = {
+		"name": str(cv.get("name", "")),
+		"realm_label": str(cv.get("realm_label", "")),
+		"origin": str(cf.get("origin", "")),
+		"held_perks": Array(cf.get("perks", [])).duplicate(true),
+	}
+	var pview: Dictionary = _PerkPickerOverlay.build_offer_view(gd, offer_ids, ctx, bm, resumed, pinfo)
+	if Array(pview.get("perks", [])).is_empty():
+		return false
+	_tips.close_all()
+	_centre.hide_window()
+	turn.window_open = true
+	_perk_picker.reduced_motion = bool(_settings.value("reduced_motion")) if _settings != null else false
+	_perk_picker.open_picker(pview, _end_turn)
+	_process_dim()
+	return true
+
+
+## Dispatches `session.commit_perk(perk_id)` off the main thread via BackgroundCall (ADR-0006, AC-PE-10b).
+func _on_perk_confirmed(perk_id: String) -> void:
+	if _busy() or session == null:
+		return
+	_tips.close_all()
+	_perk_picker.set_busy(true, tr("Locking in Destiny Perk…"))
+	_job_kind = "commit_perk"
+	turn.resolving = true
+	_process_dim()
+	_job.start(func() -> Dictionary:
+		return session.run(session.commit_perk.bind(perk_id)))
+
+
+## Handles off-thread `commit_perk()` completion: routes achievements, unlocks TurnController, and refreshes HUD.
+func _on_commit_perk_done(result: Dictionary) -> void:
+	turn.resolving = false
+	if not bool(result.get("ok", false)):
+		_perk_picker.set_busy(false, "")
+		var err_lines: Array = Array(result.get("lines", [tr("Could not apply Destiny Perk.")]))
+		_perk_picker.show_error(" ".join(err_lines.map(func(x): return str(x))))
+		_refresh()
+		_process_dim()
+		return
+	_perk_picker.close_picker()
+	turn.window_open = _centre.visible
+	_process_dim()
+	consume_newly_earned_achievements(result)
+	_rebuild_places()
+	_refresh()
+	_win.refresh()
+	_full.refresh()
+	var done_lines: Array = _append_season_achievement_echo(Array(result.get("lines", [])))
+	_centre_summary(tr("Destiny Perk chosen"), done_lines)
 
 
 func _on_quit_requested(save_first: bool) -> void:
@@ -5321,7 +5458,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	var owner_ctl: Control = get_viewport().gui_get_focus_owner()
-	if (_mat_picker != null and _mat_picker.visible) or (_z7_modal_holder != null and _z7_modal_holder.visible):
+	if (_mat_picker != null and _mat_picker.visible) or (_perk_picker != null and _perk_picker.visible) or (_z7_modal_holder != null and _z7_modal_holder.visible):
 		if key == KEY_ESCAPE:
 			_on_escape(owner_ctl)
 			get_viewport().set_input_as_handled()
@@ -5378,9 +5515,11 @@ func _on_escape(owner_ctl: Control) -> void:
 		focus = "z7"
 	var card: bool = _centre.visible and _centre.showing_event
 	var mp_open: bool = _mat_picker != null and _mat_picker.visible
+	var pp_open: bool = _perk_picker != null and _perk_picker.visible
 	var z7_open: bool = _z7_modal_holder != null and _z7_modal_holder.visible
 	var notice_open: bool = _profile_notice_panel != null and is_instance_valid(_profile_notice_panel) and _profile_notice_panel.visible
-	match EscRouter.pick({"modal_open": _comparison.visible or mp_open or z7_open or notice_open, "focus": focus, "tooltip_open": _tips.is_open(),
+	var pp_modal_now: bool = pp_open and not _tips.is_open()
+	match EscRouter.pick({"modal_open": _comparison.visible or mp_open or pp_modal_now or z7_open or notice_open, "focus": focus, "tooltip_open": _tips.is_open(),
 			"z7_open": _centre.visible, "card_blocking": card, "panel_open": _panel.visible or _people_list.visible or _win.visible, "places_open": _places.visible}):
 		"modal":
 			if notice_open:
@@ -5390,6 +5529,9 @@ func _on_escape(owner_ctl: Control) -> void:
 			elif mp_open:
 				_mat_picker.call("handle_escape")
 				_process_dim()
+			elif pp_modal_now:
+				var pp_opener: Control = owner_ctl if (owner_ctl != null and _perk_picker.is_ancestor_of(owner_ctl)) else _menu_button
+				_open_menu("menu", pp_opener)
 			else:
 				_comparison.cancel()
 		"tooltip":

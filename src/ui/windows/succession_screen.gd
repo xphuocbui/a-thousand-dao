@@ -192,7 +192,7 @@ func confirm_selection() -> bool:
 		var h: Dictionary = _find_heir(_selected_id)
 		if h.is_empty() or not _is_heir_affordable(h):
 			return false
-		var opts := {"perk_extra": extra}
+		var opts := {"perk_extra": extra, "defer_perk_pick": true}
 		heir_chosen.emit(_selected_id, opts)
 		action_requested.emit("succeed_heir", [_selected_id, opts])
 		return true
@@ -213,6 +213,7 @@ func confirm_selection() -> bool:
 		"mode": "custom" if _rebirth_birth_mode == "tu_dinh" else "roll",
 		"lineage_kind": lin_kind,
 		"perk_extra": extra,
+		"defer_perk_pick": true,
 	}
 	rebirth_chosen.emit(ropts)
 	action_requested.emit("succeed_rebirth", [ropts])
@@ -409,6 +410,16 @@ func _build_heirs_section(parent: Control, heirs: Array) -> void:
 		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		tl.text = tr("Notable ties: %s") % (ties_text if ties_text != "" else tr("None"))
 		info.add_child(tl)
+
+		var held_p: Array = Array(h.get("perks", []))
+		if not held_p.is_empty() or h.has("unheld_perks"):
+			var unheld_h: int = int(h.get("unheld_perks", maxi(0, int(view.get("total_perks", DEFAULT_TOTAL_PERKS)) - held_p.size())))
+			var pl := Label.new()
+			pl.name = "HeirPerks_" + hid
+			pl.theme_type_variation = &"RowLabel"
+			pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			pl.text = tr("Destiny perks: %d held · %d unheld in pool") % [held_p.size(), unheld_h]
+			info.add_child(pl)
 
 		var btn := Button.new()
 		btn.name = "SelectHeir_" + hid

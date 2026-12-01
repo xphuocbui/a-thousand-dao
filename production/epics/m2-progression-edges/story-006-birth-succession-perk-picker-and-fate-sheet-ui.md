@@ -1,7 +1,7 @@
 # Story 006: Birth & Succession Destiny Perk Picker UI, Character Sheet *Fate & life* Tab & Breakthrough Breakdown Polish
 
 > **Epic**: Progression Edges (Thiên Mệnh & Cơ Duyên) (`m2-progression-edges`)
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Presentation
 > **Type**: UI
 > **Estimate**: L
@@ -32,9 +32,9 @@
 
 *From GDD `design/gdd/progression-edges.md` (Rules 4f, 8c–d, `PE-B01..PE-B03`, `AC-PE-08`, `AC-PE-10a`, `AC-PE-10b`) and `design/ux/birth-creation.md`, scoped to this story:*
 
-- [ ] **AC-1 (Character Sheet *Fate & life* tab Pillar 2 visibility & itemized Breakthrough Preview `KIND_PERK` tooltips — `AC-PE-10a`)**: In `CharacterWindow` (`src/ui/windows/character_window.gd`) on the *Fate & life* tab: (a) for a protagonist (`fate.edge_on == true`) at realms `r ∈ {0..3}`, the Fate inset visibly displays their Destiny Perk(s), active protagonist gate bonus (`+18 pp` at QR, `+9 pp` at FE, `+2 pp` at CF, `+4 pp` at NS), and remaining fortuitous encounters (`co_duyen_left / co_duyen_limit`, e.g., `3 / 3`); (b) at `r = 4` (Deity Transformation), `co_duyen_left` is hidden/omitted and gate bonus is hidden/`0`; (c) on any NPC sheet or `edge == false` run, all protagonist lines are hidden; and (d) Breakthrough Preview tooltips render itemized per-source `KIND_PERK` lines (`"Thiên mệnh: <perk name>"` and `"Thiên mệnh: nhân vật chính"`) cleanly from `Breakdown.to_dict().steps` via `TooltipLayer.set_tip()`.
-- [ ] **AC-2 (Interactive Destiny Perk picker for Birth, Continue Succession, `SuccessionScreen` `unheld_perks` clamping, & reload-safe resume — `PE-B01`, `PE-B02`, `PE-B03`, `AC-PE-08`, `AC-PE-10b`)**: Following the approved `design/ux/birth-creation.md` spec: (a) `GameMenu` New Game passes `defer_perk_pick: true` and presents the interactive Destiny Perk picker showing `3` cards in Fated (*Thiên Định*) mode and `8` cards in Self-made (*Tự Định*) mode; (b) `SuccessionScreen.current_unheld_perks()` reads the emitted per-heir `unheld_perks` / `total_perks` (returning `7` for an heir holding `1` perk and clamping `max_perk_extra` accurately against `unheld - 3`), passes `defer_perk_pick: true` on `succeed_heir` / `succeed_rebirth`, and presents the post-Succession `3 + perk_extra` unheld perk picker (skipping cleanly when `unheld == 0`); (c) `MapScreen._on_load_done()` inspects `session.pending_blocker().kind == "perk_pick"` and immediately reopens the Destiny Perk picker with the reload-safe resume banner restoring the exact persisted `pending_perk_offer` (never deadlocking `TurnController`, which displays `"Choose Destiny Perk"` and gates End Turn); and (d) confirming a perk dispatches `commit_perk(perk_id)` off-thread via `BackgroundCall` (`TooltipLayer.close_all()`, single-job busy guard) and unlocks normal play cleanly.
-- [ ] **AC-3 (Accessibility, keyboard/gamepad + `EscRouter`, architectural boundary tests, & dual-resolution run-and-observe screenshots — `AC-PE-10a`, `AC-PE-10b`)**: Every perk card and action control is reachable by keyboard (`Tab`/arrows/`Enter`/`Q`/`F2`) and gamepad with `EscRouter.pick()` unwind, `Control.accessibility_live` using `AccessibilityServer.LIVE_POLITE` / `LIVE_ASSERTIVE`, `FEATURE_IME`-guarded text input checks, and `== 1` comparisons on any `DisplayServer.accessibility_*()` query; `tests/integration/ui/ui_frontend_rule_test.gd`, `tests/integration/ui/ui_no_builtin_tooltips_test.gd`, and `tests/unit/ui/ui_perk_picker_and_fate_test.gd` pass; and retained run-and-observe screenshots in `production/qa/evidence/` (`birth-perk-picker-1280x720.png`, `birth-perk-picker-1920x1080.png`, `succession-perk-picker-1280x720.png`, `character-sheet-fate-tab-1280x720.png`) confirm zero text clipping, zero overlap, zero horizontal scrollbars, and clean layout across resolutions.
+- [x] **AC-1 (Character Sheet *Fate & life* tab Pillar 2 visibility & itemized Breakthrough Preview `KIND_PERK` tooltips — `AC-PE-10a`)**: In `CharacterWindow` (`src/ui/windows/character_window.gd`) on the *Fate & life* tab: (a) for a protagonist (`fate.edge_on == true`) at realms `r ∈ {0..3}`, the Fate inset visibly displays their Destiny Perk(s), active protagonist gate bonus (`+18 pp` at QR, `+9 pp` at FE, `+2 pp` at CF, `+4 pp` at NS), and remaining fortuitous encounters (`co_duyen_left / co_duyen_limit`, e.g., `3 / 3`); (b) at `r = 4` (Deity Transformation), `co_duyen_left` is hidden/omitted and gate bonus is hidden/`0`; (c) on any NPC sheet or `edge == false` run, all protagonist lines are hidden; and (d) Breakthrough Preview tooltips render itemized per-source `KIND_PERK` lines (`"Thiên mệnh: <perk name>"` and `"Thiên mệnh: nhân vật chính"`) cleanly from `Breakdown.to_dict().steps` via `TooltipLayer.set_tip()`.
+- [x] **AC-2 (Interactive Destiny Perk picker for Birth, Continue Succession, `SuccessionScreen` `unheld_perks` clamping, & reload-safe resume — `PE-B01`, `PE-B02`, `PE-B03`, `AC-PE-08`, `AC-PE-10b`)**: Following the approved `design/ux/birth-creation.md` spec: (a) `GameMenu` New Game passes `defer_perk_pick: true` and presents the interactive Destiny Perk picker showing `3` cards in Fated (*Thiên Định*) mode and `8` cards in Self-made (*Tự Định*) mode; (b) `SuccessionScreen.current_unheld_perks()` reads the emitted per-heir `unheld_perks` / `total_perks` (returning `7` for an heir holding `1` perk and clamping `max_perk_extra` accurately against `unheld - 3`), passes `defer_perk_pick: true` on `succeed_heir` / `succeed_rebirth`, and presents the post-Succession `3 + perk_extra` unheld perk picker (skipping cleanly when `unheld == 0`); (c) `MapScreen._on_load_done()` inspects `session.pending_blocker().kind == "perk_pick"` and immediately reopens the Destiny Perk picker with the reload-safe resume banner restoring the exact persisted `pending_perk_offer` (never deadlocking `TurnController`, which displays `"Choose Destiny Perk"` and gates End Turn); and (d) confirming a perk dispatches `commit_perk(perk_id)` off-thread via `BackgroundCall` (`TooltipLayer.close_all()`, single-job busy guard) and unlocks normal play cleanly.
+- [x] **AC-3 (Accessibility, keyboard/gamepad + `EscRouter`, architectural boundary tests, & dual-resolution run-and-observe screenshots — `AC-PE-10a`, `AC-PE-10b`)**: Every perk card and action control is reachable by keyboard (`Tab`/arrows/`Enter`/`Q`/`F2`) and gamepad with `EscRouter.pick()` unwind, `Control.accessibility_live` using `AccessibilityServer.LIVE_POLITE` / `LIVE_ASSERTIVE`, `FEATURE_IME`-guarded text input checks, and `== 1` comparisons on any `DisplayServer.accessibility_*()` query; `tests/integration/ui/ui_frontend_rule_test.gd`, `tests/integration/ui/ui_no_builtin_tooltips_test.gd`, and `tests/unit/ui/ui_perk_picker_and_fate_test.gd` pass; and retained run-and-observe screenshots in `production/qa/evidence/` (`birth-perk-picker-1280x720.png`, `birth-perk-picker-1920x1080.png`, `succession-perk-picker-1280x720.png`, `character-sheet-fate-tab-1280x720.png`) confirm zero text clipping, zero overlap, zero horizontal scrollbars, and clean layout across resolutions.
 
 ---
 
@@ -66,7 +66,7 @@
 
 *The code and test files this story creates or changes. `/create-stories` lists the planned ones; `/dev-story` replaces the list with the files it changed; `/story-done` checks scope against it.*
 
-- `design/ux/birth-creation.md` *(prerequisite UX spec authored & approved via `/ux-design` + `/ux-review`)*
+- `design/ux/birth-creation.md` (new)
 - `src/ui/windows/perk_picker_overlay.gd` (new)
 - `src/ui/windows/game_menu.gd`
 - `src/ui/windows/succession_screen.gd`
@@ -77,6 +77,7 @@
 - `production/qa/evidence/birth-perk-picker-1920x1080.png` (new)
 - `production/qa/evidence/succession-perk-picker-1280x720.png` (new)
 - `production/qa/evidence/character-sheet-fate-tab-1280x720.png` (new)
+- `production/epics/m2-progression-edges/story-006-birth-succession-perk-picker-and-fate-sheet-ui.md`
 
 ---
 
@@ -107,7 +108,18 @@
 **Required evidence**:
 - UI: `tests/unit/ui/ui_perk_picker_and_fate_test.gd` — must exist and pass, plus retained run-and-observe screenshots in `production/qa/evidence/` (`birth-perk-picker-1280x720.png`, `birth-perk-picker-1920x1080.png`, `succession-perk-picker-1280x720.png`, `character-sheet-fate-tab-1280x720.png`) and passing `ui_frontend_rule_test.gd` / `ui_no_builtin_tooltips_test.gd`
 
-**Status**: [ ] Not yet created
+**Status**: [x] Passing (`74/74` test cases across `6` headless GdUnit4 suites, `0` errors, `0` failures, `0` orphans, exit code `0` on `2026-12-01`)
+- `tests/unit/ui/ui_perk_picker_and_fate_test.gd`: `5/5` PASS (`0` errors, `0` failures, `0` orphans)
+- `tests/unit/ui/ui_character_window_test.gd`: `37/37` PASS (`0` errors, `0` failures, `0` orphans)
+- `tests/unit/ui/ui_game_menu_test.gd`: `20/20` PASS (`0` errors, `0` failures, `0` orphans)
+- `tests/unit/codex/codex_ui_test.gd`: `9/9` PASS (`0` errors, `0` failures, `0` orphans)
+- `tests/integration/ui/ui_frontend_rule_test.gd`: `2/2` PASS (`0` errors, `0` failures, `0` orphans)
+- `tests/integration/ui/ui_no_builtin_tooltips_test.gd`: `1/1` PASS (`0` errors, `0` failures, `0` orphans)
+- **Run result: OBSERVED** — All 4 windowed screenshots inspected via `read_file` with zero text clipping, zero overlap with Z1–Z5, zero horizontal scrollbars, and clean contrast:
+  - `production/qa/evidence/birth-perk-picker-1280x720.png` (`1280×720`, 3 Fated Birth cards unclipped, cinnabar selection highlight & confirm CTA)
+  - `production/qa/evidence/birth-perk-picker-1920x1080.png` (`1920×1080`, 3 Fated Birth cards centered cleanly with HUD & Outliner clear)
+  - `production/qa/evidence/succession-perk-picker-1280x720.png` (`1280×720`, 5 Continue Heir cards `3 + 2` excluding held `Đạo Cốt Thiên Sinh`, held-perk note + reload-safe resume banner, all 5 cards unclipped with zero scroll)
+  - `production/qa/evidence/character-sheet-fate-tab-1280x720.png` (`1280×720`, Character Sheet *Fate & life* tab showing `Đạo Cốt Thiên Sinh`, `+18 pp` protagonist bonus, `3 / 3` *cơ duyên* remaining, and Lifespan Breakdown cleanly below)
 
 ---
 

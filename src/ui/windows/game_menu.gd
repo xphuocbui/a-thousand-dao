@@ -649,6 +649,7 @@ func _emit_new_game() -> void:
 		"mode": "custom" if _new_birth_mode == "tu_dinh" else "roll",
 		"origin": _new_origin,
 		"name": clean_name if clean_name != "" else "Lâm Phong",
+		"defer_perk_pick": true,
 	}
 	if seed_txt.is_valid_int():
 		spec["seed"] = int(seed_txt)
