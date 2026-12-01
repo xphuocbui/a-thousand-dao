@@ -55,6 +55,8 @@ bin/
 /bin/*
 !/bin/fight_core.gdextension
 *.sconsign.dblite
+*.o
+*.obj
 obj/
 out/
 dist/

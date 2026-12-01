@@ -101,3 +101,61 @@ Reviewed-Content-Hash: design/gdd/systems-index.md 06a0048cac063dbaf726c1616bbe4
 Reviewed-Content-Hash: assets/data/world_generation.json 040a8757ebf71a85c03c9d77378017171d65e7d0
 Reviewed-Content-Hash: assets/data/combat_rules.json 4c701ffe5141439b8630a1bf9a83216a6de7b00e
 Reviewed-Content-Hash: docs/architecture/adr-0003-fight-based-power-ratings.md 58104e301fe7c3fb2c20d1e8d473e37cfbe913a3
+
+## Review — 2026-12-01 — Verdict: NEEDS REVISION
+Review mode: full · Workflow: standard
+Scope signal: L
+Specialists: systems-designer, gameplay-programmer, performance-analyst, qa-lead, game-designer, creative-director (in-session full-depth; nested subagents prohibited by headless runner)
+Blocking items: 4 | Recommended: 5
+Summary: Full-depth re-review following the 2026-11-22 one-season-late/ADR-0006 changes, 2026-11-28/30 A4 Option B & rule 16a precompute, and 2026-12-01 ADR-0015 OQ3 Option A fight-budget upgrades. All 6/6 required sections (8/8 total) are present, all 7 Option A knobs (`probe_fights` 8, `coarse_probe_fights` 4, `match_fights` [2,4,4,0,0], `season_fight_budget` 60,000, `worldgen_fight_budget` 60,000, `calibration_fights` 800, `calibration_probe_fights` 80) align exactly across `power-rankings.md`, `entities.yaml`, and `combat_rankings.json`, and all worked examples check out by hand. Four blocking documentation defects require surgical fixes before approval: (1) live shipped calibration figures still cite the superseded 2026-11-30 snapshot (`a66febe64e386d70`, `health_elo` 2,123.349) rather than the shipped 2026-12-01 `combat_rankings.json` (`e7b92e27924224a1`, `health_elo` 2,089.448) and `cast_ratings.json` (`993efc41c256efdd`); (2) Formulas B, Season budget, and Edge Cases carry over `rung_div = 4` probe counts (`3-4` warm / `5-8` cold -> `24-32` / `40-64` fights) that are impossible on the live `rung_div = 32` ladder (`>= 6` warm probes = `48+` fights, `8-10` cold = `64-80` fights) and contradict L480's `~126,000` cast fights; (3) Core Rules rule 14 (L142-143) directly contradicts rule 13's one-season-late batch application (L127-132); and (4) `AC-PR-06` (L671) asserts `rung_div = 4` probe traces against default `combat_rankings.json`, `AC-PR-25` (L690) cites the retired ADR-0006-forbidden `"on-open panel"`, and neither the one-season lag nor multi-season budget split has an AC.
+Prior verdict resolved: Yes (prior APPROVED 2026-11-14 covered pre-Option-A / pre-rule-16a / pre-one-season-lag text)
+Findings:
+- [BLOCKING] Header, Formulas A/B/C/F, Tuning Knobs, Open Questions #10 (L5, L242, L282, L321, L323-341, L422, L599, L755): `[systems-designer]` Labels superseded 2026-11-30 snapshot (`data_version = "a66febe64e386d70"`, `health_elo = 2123.349`, anchors `[1000.0, 21324.495, 43303.673, 65475.097, 87646.024]`, `asset_digest = d342e015864dcedc`) as `"live shipped data"`, contradicting shipped 2026-12-01 `combat_rankings.json` (`e7b92e27924224a1`, `health_elo = 2089.448`, anchors `[1000.0, 21378.797, 43346.86, 65443.402, 87781.361]`, spans `-27,185.2..28,074.9` to `64,055.5..109,683.6`) and `cast_ratings.json` (`asset_digest = 993efc41c256efdd`, `thoi_khinh_hong 108,949.9`, `mac_quy_khu 101,854.5`, `cu_thuy_bach 85,223.5`, plus 3 R2 off-bottom entries at `19,075.8`).
+- [BLOCKING] Formulas B, Season budget, Edge Cases (L292-293, L472, L527): `[systems-designer] / [performance-analyst]` Live probe/fight counts (`3-4` warm = `24-32` fights, `5-8` cold = `40-64` fights, steady-state `6,400` panel fights) carry over `rung_div = 4` probe counts; on live `rung_div = 32, warm_step = 16, cold_step = 64, probe_fights = 8`, interior warm searches take `6-8` probes (`48-64` fights, min `48`, max `96`), cold searches take `8-10` probes (`64-80` fights; `cast_ratings.json` measured mean `72.5`, matching L480's `~126,000` and contradicting L293/L472), steady-state panels are `~9,300-12,300` fights, and player sync panel latency is `~14-23 ms` (up to `~28 ms`), not `~10-20 ms` (L502, L624).
+- [BLOCKING] Core Rules 13 vs 14 (L127-132 vs L142-143): `[gameplay-programmer]` Direct rule contradiction — rule 13 (2026-11-22) applies season N's batch at the end of season N+1 (before season N+2), while rule 14 L142-143 still states `"A season's batch always completes before the next season begins"`.
+- [BLOCKING] Acceptance Criteria (L4, L671, L690): `[qa-lead]` `AC-PR-06` (L671) asserts `rung_div = 4` probe traces (`0, 8, 4, 6, 5` at 4 fights; coarse at 2 fights) without specifying the illustrative test ladder/knobs, failing against default `combat_rankings.json`; `AC-PR-25` (L690) cites `"the player's on-open panel"` directly contradicting Edge Cases (L503-505), `ADR-0006` D1, and `AC-PR-39` (L716); and neither Rule 13's one-season-late batch lag (claimed tested by `AC-PR-25` in L4) nor Rule 14's multi-season budget split has an AC.
+- [RECOMMENDED] Formulas A, C, D, E, F, G, Edge Cases (L243, L319, L374, L397, L421, L426-427, L448, L450, L546-547, L556): `[systems-designer]` Update or explicitly label stale illustrative-ladder ranges (`R_a/R_b` `-7,000..26,000` vs live `-27,185..109,684`; `gap` `200-280` vs live `21.3-348.4`; `offset_cap` `"under one rung"` / `4,400` vs live `~1.5-3` rungs / `~22,000`; Formulas F injury at live `health_elo 2,089.448` gives `-831.5` at `v_c = 0.4` and `-629.0` / `E = 0.026` at `v = 0.5`, not `-1,194` / `-903` floor; Formulas G stage 3 live `A_r + 3,108..3,914`; farming cap live `x1.021`).
+- [RECOMMENDED] Dependencies, Cross-References, Registry & Upstream Sync (L465-468, L564, L573, L582, L646-656): `[main-review]` Sync stale registry entries (`entities.yaml` `block_unit` `6.883` vs `48.181`, `rating_scale` 2026-11-30, `ladder_calibration` & `npc_rating_backed_world_duel` 2026-11-28), align Season budget weights with `world_generation.json` (`3,936/844/191/27/3`), update Dependencies statuses (`Game UI` built, `Realms` waived) and Cross-References (`ADR-0003`, `ADR-0006`, `ADR-0011`, `ADR-0012`, `ADR-0015`, `npc-builds.md`, `spirit-beasts.md`, `market.md`, `guidance-layer.md`, `design/ux/rankings.md`).
+- [RECOMMENDED] Acceptance Criteria (L693, L700, L706, L738): `[qa-lead]` Remove stale `"the flag stays off until this passes"` in `AC-PR-54` (flag enabled since 2026-11-15); state an explicit wall-clock pass/fail ceiling for the 60,000-fight season batch in `AC-PR-51`; name the seed-101 probe script and clarify off-bottom vs off-top clipping in `AC-PR-59`; explicitly state `calibration_fights = 400` in `AC-PR-30`.
+- [RECOMMENDED] Core Rules 14/16, Tuning Knobs (L139, L159, L596, L604): `[performance-analyst]` Define a fallback budget cap when `FightBackend` falls back to GDScript (`~42.5 ms/fight`), where `60,000` fights would take `~2,550 CPU-s` (`~6-7 min` on workers, violating `AC-PR-51`'s `120 s` worldgen limit).
+- [RECOMMENDED] Header, Season budget, Visual/Audio, Open Questions (L3, L485, L610, L752): `[creative-director] / [game-designer]` Mark OQ 9 resolved by `ADR-0015` (native C++ integer-keyed hot loop), clean up stale 2026-11-14/lean-mode status banner lines (L3, L610), and note in Season budget that `60,000` fights/season now clears the ~3,230 non-cast Provisional tail in ~8 seasons (~2 years) instead of 8-10+ years.
+Reviewed-Content-Hash: design/gdd/power-rankings.md 78a11a9ac1e95564bef48a2f7bbfb5a1b0d94a08
+Reviewed-Content-Hash: design/registry/entities.yaml 57a34de07e0d4223b974225f4e76388f04e9246b
+Reviewed-Content-Hash: .agents/skills/design-review/SKILL.md a97e820b576005d9fa1460cc568a4e26dd33da88
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/game-concept.md d39bc9929ec06ded8d07b85f41d0a1ec35de6c45
+Reviewed-Content-Hash: design/gdd/combat.md a389ae6a64c8e59dd7d43e8be003d0eea5216a0e
+Reviewed-Content-Hash: design/gdd/systems-index.md c7b9c94ccdca92a58d52803214f54c60fee7c4fd
+Reviewed-Content-Hash: assets/data/combat_rankings.json e3c0c8bce2bcfd588d3e0d749c730e4b7267ac06
+Reviewed-Content-Hash: assets/data/cast_ratings.json 4746f6ee92984b0f1d539c416d777de9aa6edcaf
+Reviewed-Content-Hash: assets/data/world_generation.json 01225dff3071b4fd5fb4f07f55185cf0508b0310
+Reviewed-Content-Hash: assets/data/combat_rules.json 18ca2431a1761ed411b0683f4c058c8d2e7e022a
+Reviewed-Content-Hash: docs/architecture/adr-0003-fight-based-power-ratings.md 66f580acfe9dcc44b083287e529d1511122319e3
+Reviewed-Content-Hash: docs/architecture/adr-0015-native-fight-core.md 199cdac3a0075d84afd79962298cf5efe6e80559
+
+## Review — 2026-12-01 (Round 2) — Verdict: APPROVED
+Review mode: full · Workflow: standard
+Scope signal: L
+Specialists: systems-designer, gameplay-programmer, performance-analyst, qa-lead, game-designer, creative-director (in-session full-depth; nested subagents prohibited by headless runner)
+Blocking items: 0 | Recommended: 0 | Minor: 3
+Summary: Full-depth Round 2 re-review verifying resolution of all 4 Round 1 blocking findings and all 5 Round 1 recommendations with zero regressions. All 6/6 required sections (8/8 total) are present, all 31 referenced GDD/UX/ADR/tool/evidence paths exist, `registry.sh validate` reports 0 errors across 689 entities, and every calibrated figure, knob, ladder span, cast rating, injury/provisional/budget formula, and acceptance criterion (`AC-PR-01`..`AC-PR-60`) aligns cleanly across `power-rankings.md`, `entities.yaml`, `combat_rankings.json` (`e7b92e27924224a1`), `cast_ratings.json` (`30aafe32abc10e53`), `combat_engine.json`, `combat_reference_fighters.json`, `world_generation.json`, and `combat_rules.json`. Three non-blocking minor notes remain (including downstream `systems-index.md` #44 status-row housekeeping).
+Prior verdict resolved: Yes (all 4 Round 1 blockers and all 5 Round 1 recommended items cleanly resolved)
+Findings:
+- [MINOR] Downstream `design/gdd/systems-index.md` (L98, L309, L494): housekeeping sync owed for `#44` status row (still cites 2026-11-14 approval, pending A4 calibration, and open OQ 9 after this Round 2 approval).
+- [MINOR] Tuning Knobs (L607): `rung_div` parenthetical still says `"about 120 Elo a rung at 32, measured"` (2026-11-14 baseline) rather than the 2026-12-01 measured `56.0–149.1` Elo near typical (already accurate in Formulas B/C and `entities.yaml` L6938).
+- [MINOR] Formulas B (L299): `"up to 12 probes = 96 fights across the full interior"` holds when starting from rung `0` (or typical interior shifts); a hypothetical extreme boundary-to-boundary warm jump (`−256` to `+255`) can take up to 14 probes (`112` fights).
+Reviewed-Content-Hash: design/gdd/power-rankings.md ab4b35c9365977533292380a635304fa41db2d56
+Reviewed-Content-Hash: design/registry/entities.yaml 842706a6684cdc58b733465cada730a7d9f53624
+Reviewed-Content-Hash: .agents/skills/design-review/SKILL.md a97e820b576005d9fa1460cc568a4e26dd33da88
+Reviewed-Content-Hash: .claude/skills/design-review/SKILL.md 4dcc8b81162613c757144532f1b72708ab3ba27f
+Reviewed-Content-Hash: design/gdd/game-concept.md d39bc9929ec06ded8d07b85f41d0a1ec35de6c45
+Reviewed-Content-Hash: design/gdd/combat.md a389ae6a64c8e59dd7d43e8be003d0eea5216a0e
+Reviewed-Content-Hash: design/gdd/systems-index.md c7b9c94ccdca92a58d52803214f54c60fee7c4fd
+Reviewed-Content-Hash: assets/data/combat_rankings.json e3c0c8bce2bcfd588d3e0d749c730e4b7267ac06
+Reviewed-Content-Hash: assets/data/cast_ratings.json a3bf9a5cbd3b2565d2fb020ff5dfb0cb9ba5f74e
+Reviewed-Content-Hash: assets/data/world_generation.json 01225dff3071b4fd5fb4f07f55185cf0508b0310
+Reviewed-Content-Hash: assets/data/combat_rules.json 18ca2431a1761ed411b0683f4c058c8d2e7e022a
+Reviewed-Content-Hash: assets/data/combat_engine.json d21d972e9f39066314c0507a2deb0ce8a8fa7158
+Reviewed-Content-Hash: assets/data/combat_reference_fighters.json 60cff6a4a3c2e430b35514105fbe9ecda5f9bc8b
+Reviewed-Content-Hash: docs/architecture/adr-0003-fight-based-power-ratings.md 66f580acfe9dcc44b083287e529d1511122319e3
+Reviewed-Content-Hash: docs/architecture/adr-0015-native-fight-core.md 199cdac3a0075d84afd79962298cf5efe6e80559

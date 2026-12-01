@@ -89067,6 +89067,9 @@
      {
       "id": "struck-answers-ward",
       "on": "ward_absorbed",
+      "limit": {
+       "per_pulse": 2
+      },
       "if": [
        {
         "read": "own.counter.unstruck_answer",
