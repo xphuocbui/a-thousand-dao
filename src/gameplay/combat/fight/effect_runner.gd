@@ -19,6 +19,8 @@ const _EQ_KEYS: Array = ["element", "kind", "status", "art_id", "source", "group
 ## (_EQ_KEYS); any other key is not a filter.
 const _FILTER_KIND: Dictionary = {"tags": 1, "not_tags": 2, "not_art_id": 3, "is_crit": 4, "dtype": 5, "element": 6,
 		"kind": 6, "status": 6, "art_id": 6, "source": 6, "group": 6}
+## Hard stack-safety ceiling for pathological recursive event cycles (matches native C++ EffectRunner::MAX_EFFECT_DEPTH).
+const MAX_EFFECT_DEPTH: int = 64
 
 static func read(f: Fight, s: FighterState, r: EffectDef.ReadDef, ev: Variant) -> float:
 	if r.side == 2:
@@ -393,6 +395,8 @@ static func _ctx_sig(fields: PackedStringArray, ctx: Variant) -> Variant:
 ## when held; else it must match the filter, be allowed by its limits, hold its conditions and pass its chance,
 ## then it is marked and runs its actions at its scale.
 static func fire(f: Fight, s: FighterState, name: String, ev: Dictionary) -> void:
+	if f.depth >= MAX_EFFECT_DEPTH:
+		return
 	f.ev_count += 1   # anything may change from here (Fight.pulse's plain-tick reads)
 	var listeners: Array = s.p.listeners.get(name, _NONE_A)
 	var is_down: bool = name == "down"

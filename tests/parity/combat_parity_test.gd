@@ -22,9 +22,14 @@ const SIGNOFF := ["t6_typical_mirror_r0", "t6_typical_mirror_r1", "t6_typical_mi
 ## Engine fixes of 2026-11-14 (both engines): step hp_cost, the Down step's events and refusal conditions, strip's
 ## tie order, stacking None statuses ignoring a recast; the Realms stage multiplier.
 const FIXES := ["t7_fixes_exact", "t8_stage_exact"]
+## Đạo Đồ tree Effects parity fixtures.
+const TREE := ["t9_tree_exact_a", "t9_tree_exact_b"]
 ## World-depth Stage 5 (2026-11-26): the depth engine features, one fixture per slice.
 const DEPTH := ["t10_depth_exact", "t11_statuses_exact", "t12_upkeep_exact", "t13_window_draw_exact", "t14_window_ends_exact",
 		"t15_escape_chancy", "t16_escape_bound_exact", "t17_readables_exact", "t18_pill_smoke_exact", "t19_light_tags_exact", "t20_readings_exact", "t21_vocab_exact", "t22_move_exact", "t23_movements_exact", "t24_meter_exact", "t25_stance_ward_exact", "t26_bang_tam_kit_exact", "t27_b01_exact", "t28_b02_exact", "t29_b03_exact", "t30_b04_exact", "t31_b05_exact", "t32_b06_exact", "t33_stage6_leftovers_exact"]
+## Post-depth combat extensions: curse reflect, darkness erosion, companions, talismans, Phù Bảo, and talisman cleanse.
+const EXTENSIONS := ["t34_curse_reflect_exact", "t35_darkness_erosion_exact", "t36_companions_parity_exact",
+		"t36_talismans_exact", "t37_phu_bao_exact", "t38_talisman_cleanse_chancy"]
 ## ADR-0001 decision 4 (amended 2026-11-13): chancy fixtures over 1,000 seeds; mean fight time within 5 %, each win
 ## share within 0.05 of the sim's reference (which parity_export.py takes over 10x the seeds).
 const TIME_TOL := 0.05
@@ -68,6 +73,31 @@ static func _read(path: String) -> Dictionary:
 
 static func _constants() -> CombatConstants:
 	return CombatConstants.load_file()
+
+
+## Extracts optional per-fixture fight setup fields (`setup`, `no_heal`, `tags`, `start_health_share`, `start_qi_share`)
+## for [method FightBackend.run].
+static func _fixture_setup(doc: Dictionary) -> Dictionary:
+	var setup: Dictionary = {}
+	var raw_setup: Variant = doc.get("setup", {})
+	if raw_setup is Dictionary:
+		setup = (raw_setup as Dictionary).duplicate()
+	if doc.has("no_heal") and not setup.has("no_heal"):
+		setup["no_heal"] = bool(doc["no_heal"])
+	if doc.has("tags") and not setup.has("tags"):
+		setup["tags"] = doc["tags"]
+	if doc.has("start_health_share") and not setup.has("start_health_share"):
+		setup["start_health_share"] = float(doc["start_health_share"])
+	if doc.has("start_qi_share") and not setup.has("start_qi_share"):
+		setup["start_qi_share"] = float(doc["start_qi_share"])
+	return setup
+
+
+## Runs one parity fight through [FightBackend] (ADR-0015 Decisions 6a and 7) so `-- --fight-backend=native` tests
+## the native backend end-to-end and `-- --fight-backend=gdscript` (or default) tests the GDScript oracle.
+static func _run_fight(a: FighterProfile, b: FighterProfile, k: CombatConstants, fight_seed: int,
+		order: int = Fight.Order.COIN, setup: Dictionary = {}, log_enabled: bool = false) -> FightResult:
+	return FightBackend.run(a, b, k, fight_seed, order, setup, log_enabled)
 
 
 ## Loads both fighters of an expected file. Returns [a, b], or [] with the loader's errors in [param out_errors].
@@ -132,14 +162,28 @@ func test_the_constants_load_from_the_shared_file() -> void:
 	assert_eq(k.pulse_ms, 1000, "a pulse is 1000 ms")
 
 
+func test_native_backend_is_available_when_forced() -> void:
+	if FightBackend.resolved() == FightBackend.Kind.NATIVE:
+		assert_true(
+			FightBackend.is_native_available(),
+			"forced --fight-backend=native requires the native fight extension to be loaded"
+		)
+
+
 func test_every_slice_fixture_has_an_expected_file() -> void:
 	if not _first():
 		return
-	for name in SLICE_1 + SLICE_2 + SLICE_3 + SLICE_4 + SLICE_5 + SIGNOFF + FIXES + DEPTH:
+	var all_listed: Array = SLICE_1 + SLICE_2 + SLICE_3 + SLICE_4 + SLICE_5 + SIGNOFF + FIXES + TREE + DEPTH + EXTENSIONS
+	for name in all_listed:
 		assert_true(FileAccess.file_exists(EXPECTED_DIR + name + ".json"), "%s.json is there" % name)
+	assert_eq(_expected_files().size(), all_listed.size(), "all expected parity fixtures are listed")
 
 
 func test_every_chance_free_fixture_matches_the_sim_exactly() -> void:
+	if FightBackend.resolved() == FightBackend.Kind.NATIVE:
+		assert_true(FightBackend.is_native_available(), "native backend must be loaded when forced")
+		if not FightBackend.is_native_available():
+			return
 	var k := _constants()
 	var ran := 0
 	var idx := -1
@@ -155,7 +199,10 @@ func test_every_chance_free_fixture_matches_the_sim_exactly() -> void:
 		assert_true(errs.is_empty(), "%s loads: %s" % [file, "; ".join(errs)])
 		if pr.is_empty():
 			continue
-		var r: FightResult = Fight.new(pr[0], pr[1], k, int(doc.seed), Fight.Order.FIXED, true).run()
+		var r: FightResult = _run_fight(pr[0], pr[1], k, int(doc.seed), Fight.Order.FIXED, _fixture_setup(doc), true)
+		assert_true(r != null, "%s ran on backend %s" % [file, FightBackend.effective_name()])
+		if r == null:
+			continue
 		var diff: String = _compare(doc, r)
 		assert_eq(diff, "", "%s matches the sim" % file)
 		ran += 1
@@ -174,8 +221,12 @@ func test_the_same_profiles_fight_twice_the_same_way() -> void:
 	assert_true(not pr.is_empty(), "loads")
 	if pr.is_empty():
 		return
-	var first: FightResult = Fight.new(pr[0], pr[1], k, 3, Fight.Order.FIXED, true).run()
-	var second: FightResult = Fight.new(pr[0], pr[1], k, 3, Fight.Order.FIXED, true).run()
+	var setup: Dictionary = _fixture_setup(doc)
+	var first: FightResult = _run_fight(pr[0], pr[1], k, 3, Fight.Order.FIXED, setup, true)
+	var second: FightResult = _run_fight(pr[0], pr[1], k, 3, Fight.Order.FIXED, setup, true)
+	assert_true(first != null and second != null, "both fights ran")
+	if first == null or second == null:
+		return
 	assert_eq(second.log_rows.size(), first.log_rows.size(), "same row count")
 	var same := true
 	for i in first.log_rows.size():
@@ -197,13 +248,20 @@ func test_the_coin_order_is_seeded_and_fair_in_a_mirror() -> void:
 	if pr.is_empty():
 		assert_true(false, "mirror loads: %s" % "; ".join(errs))
 		return
-	var r1: FightResult = Fight.new(pr[0], pr[1], k, 42).run()
-	var r2: FightResult = Fight.new(pr[0], pr[1], k, 42).run()
+	var setup: Dictionary = _fixture_setup(doc)
+	var r1: FightResult = _run_fight(pr[0], pr[1], k, 42, Fight.Order.COIN, setup, false)
+	var r2: FightResult = _run_fight(pr[0], pr[1], k, 42, Fight.Order.COIN, setup, false)
+	assert_true(r1 != null and r2 != null, "mirror fights ran")
+	if r1 == null or r2 == null:
+		return
 	assert_eq(r2.t_ms, r1.t_ms, "same seed, same end time")
 	assert_eq(r2.win_code(), r1.win_code(), "same seed, same winner")
 	var wins := {"A": 0, "B": 0, "draw": 0, "time": 0}
 	for s in 60:
-		var r: FightResult = Fight.new(pr[0], pr[1], k, s).run()
+		var r: FightResult = _run_fight(pr[0], pr[1], k, s, Fight.Order.COIN, setup, false)
+		assert_true(r != null, "mirror seed %d ran" % s)
+		if r == null:
+			return
 		wins[r.win_code()] += 1
 	assert_true(wins.A > 0 and wins.B > 0, "both sides win some mirrors: %s" % str(wins))
 
@@ -211,6 +269,10 @@ func test_the_coin_order_is_seeded_and_fair_in_a_mirror() -> void:
 func test_the_typical_mirror_lasts_30_to_60_s_at_every_realm() -> void:
 	# ADR-0001 Validation Criteria: the typical mirror lasts 30-60 s at every realm in the Godot engine, as in the sim
 	# (Combat Formulas A, the 30-60 s fight target). 200 seeds per realm.
+	if FightBackend.resolved() == FightBackend.Kind.NATIVE:
+		assert_true(FightBackend.is_native_available(), "native backend must be loaded when forced")
+		if not FightBackend.is_native_available():
+			return
 	var k := _constants()
 	for r in 5:
 		if not _mine(r):
@@ -221,9 +283,18 @@ func test_the_typical_mirror_lasts_30_to_60_s_at_every_realm() -> void:
 		assert_true(not pr.is_empty(), "realm %d loads: %s" % [r, "; ".join(errs)])
 		if pr.is_empty():
 			continue
+		var setup: Dictionary = _fixture_setup(doc)
 		var tot := 0.0
+		var ok := true
 		for s in 200:
-			tot += Fight.new(pr[0], pr[1], k, s).run().seconds
+			var res: FightResult = _run_fight(pr[0], pr[1], k, s, Fight.Order.COIN, setup, false)
+			if res == null:
+				assert_true(false, "realm %d seed %d returned null" % [r, s])
+				ok = false
+				break
+			tot += res.seconds
+		if not ok:
+			continue
 		var mean: float = tot / 200.0
 		assert_true(mean >= 30.0 and mean <= 60.0, "realm %d typical mirror lasts %.1f s (target 30-60)" % [r, mean])
 
@@ -234,7 +305,7 @@ func _load_and_fight(name: String) -> void:
 	var errs: Array = []
 	var pr: Array = _profiles(doc, name, k, errs)
 	if not pr.is_empty():
-		Fight.new(pr[0], pr[1], k, 1).run()
+		_run_fight(pr[0], pr[1], k, 1, Fight.Order.COIN, _fixture_setup(doc), false)
 
 
 func test_profiles_and_fights_leave_no_objects_behind() -> void:
@@ -243,14 +314,20 @@ func test_profiles_and_fights_leave_no_objects_behind() -> void:
 	# ADR-0001 Risks: cyclic RefCounted references leak. A step's art once kept the steps list that holds the step
 	# (76 objects leaked per run of the bench). Load and fight in a helper; once it returns, nothing may remain.
 	_load_and_fight("t5_steps_exact_1")   # warm up the class and data caches
+	NativeFightPack.prune_caches()
 	var before: float = Performance.get_monitor(Performance.OBJECT_COUNT)
 	for name in ["t5_steps_exact_1", "t4b_mechanics_exact", "t4_mechanics_exact"]:
 		_load_and_fight(name)
+	NativeFightPack.prune_caches()
 	var after: float = Performance.get_monitor(Performance.OBJECT_COUNT)
 	assert_eq(after - before, 0.0, "objects left behind by loading and fighting")
 
 
 func test_every_chancy_fixture_matches_the_sim_statistically() -> void:
+	if FightBackend.resolved() == FightBackend.Kind.NATIVE:
+		assert_true(FightBackend.is_native_available(), "native backend must be loaded when forced")
+		if not FightBackend.is_native_available():
+			return
 	var k := _constants()
 	var ran := 0
 	var idx := -1
@@ -267,18 +344,26 @@ func test_every_chancy_fixture_matches_the_sim_statistically() -> void:
 		if pr.is_empty():
 			continue
 		var n: int = int(doc.seeds)
+		var setup: Dictionary = _fixture_setup(doc)
 		var wins := {"A": 0, "B": 0, "draw": 0, "time": 0, "flight": 0}   # flight: escape (2026-11-26)
 		var total_t := 0.0
+		var ok := true
 		for s in n:
-			var r: FightResult = Fight.new(pr[0], pr[1], k, s).run()
+			var r: FightResult = _run_fight(pr[0], pr[1], k, s, Fight.Order.COIN, setup, false)
+			if r == null:
+				assert_true(false, "%s seed %d returned null" % [file, s])
+				ok = false
+				break
 			wins[r.win_code()] += 1
 			total_t += r.seconds
+		if not ok:
+			continue
 		var want: Dictionary = doc.stats
 		var mean_t: float = total_t / n
 		var rel: float = absf(mean_t - float(want.mean_t)) / float(want.mean_t)
-		print("PARITY %s: GDScript %d seeds mean %.2f s, A %.3f B %.3f draw %.3f | sim %d seeds mean %.2f s, A %.3f B %.3f draw %.3f" % [
-			file, n, mean_t, float(wins.A) / n, float(wins.B) / n, float(wins.draw) / n, int(doc.get("ref_seeds", n)),
-			float(want.mean_t), float(want.share.A), float(want.share.B), float(want.share.draw)])
+		print("PARITY %s: %s %d seeds mean %.2f s, A %.3f B %.3f draw %.3f | sim %d seeds mean %.2f s, A %.3f B %.3f draw %.3f" % [
+			file, FightBackend.effective_name(), n, mean_t, float(wins.A) / n, float(wins.B) / n, float(wins.draw) / n,
+			int(doc.get("ref_seeds", n)), float(want.mean_t), float(want.share.A), float(want.share.B), float(want.share.draw)])
 		assert_true(rel <= TIME_TOL, "%s mean fight %.2f s, sim %.2f s (%.1f %%)" % [file, mean_t, float(want.mean_t), rel * 100.0])
 		for key in wins:
 			var share: float = float(wins[key]) / n

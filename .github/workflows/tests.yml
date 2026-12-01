@@ -56,6 +56,42 @@ jobs:
         uses: actions/checkout@v7
         with:
           lfs: true
+          submodules: recursive
+
+      - name: Install SCons
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --upgrade scons
+          python3 -m SCons --version
+
+      - name: Compute godot-cpp Submodule Hash
+        id: godot-cpp-hash
+        shell: bash
+        run: |
+          set -euo pipefail
+          hash="$(git -C native/godot-cpp rev-parse HEAD)"
+          echo "hash=${hash}" >> "$GITHUB_OUTPUT"
+          echo "godot-cpp HEAD=${hash}"
+
+      - name: Cache godot-cpp Linux Build
+        uses: actions/cache@v4
+        with:
+          path: |
+            native/godot-cpp/bin
+            native/godot-cpp/gen
+            ~/.cache/scons-godot-cpp
+          key: godot-cpp-${{ runner.os }}-x86_64-api4.7-template_debug-${{ steps.godot-cpp-hash.outputs.hash }}
+
+      - name: Build Native FightCore (.so template_debug)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.cache/scons-godot-cpp"
+          SCONS_CACHE="$HOME/.cache/scons-godot-cpp" \
+            python3 -m SCons -C native/fight_core platform=linux target=template_debug -j"$(nproc)"
+          test -f bin/linux/libfight_core.linux.template_debug.x86_64.so
+          ls -lh bin/linux/libfight_core.linux.template_debug.x86_64.so
 
       - name: Cache Godot 4.7.1 Linux Binary
         id: cache-godot
@@ -87,18 +123,81 @@ jobs:
           echo "GODOT_CONSOLE=${godot_bin}" >> "$GITHUB_ENV"
           "$godot_bin" --version
 
-      # A fresh clone has no class cache; import first or class_name lookups fail.
+      # A fresh clone has no class cache; import first so class_name lookups and
+      # .godot/extension_list.cfg are generated with the native .so already built.
       - name: Import Godot Project Resources
         shell: bash
         run: |
           set -euo pipefail
           "$GODOT_CONSOLE" --headless --path . --import --quit
+          test -f .godot/extension_list.cfg
+          grep -F "res://bin/fight_core.gdextension" .godot/extension_list.cfg
+
+      - name: Assert Native FightCore Loads (Slice 0 RNG Probe)
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_CONSOLE" --headless --path . -s res://tools/perf/native_slice_gate.gd -- --slice=0 --mode=rng
 
       - name: Verify Precomputed Cast Ratings
         shell: bash
         run: |
           set -euo pipefail
           "$GODOT_CONSOLE" --headless --path . -s res://tools/design/ranking/export_cast_ratings.gd -- --check
+
+      - name: Run Native Slice 5 Parity & Paired Gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_CONSOLE" --headless --path . -s res://tools/perf/native_slice_gate.gd -- --slice=5 --mode=parity
+          "$GODOT_CONSOLE" --headless --path . -s res://tools/perf/native_slice_gate.gd -- --slice=5 --mode=paired --paired-seeds=25
+
+      - name: Run Dual-Backend Parity Suite (Native + GDScript)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f bin/linux/libfight_core.linux.template_debug.x86_64.so
+          # Assert FightCore is present before testing the native backend (ADR-0015 Decision 9).
+          "$GODOT_CONSOLE" --headless --path . -s res://tools/perf/native_slice_gate.gd -- --slice=0 --mode=rng
+
+          run_parity_backend() {
+            local backend="$1"
+            local out_dir
+            out_dir="$(mktemp -d)"
+            local pids=()
+            for shard in 0 1 2 3; do
+              (
+                TEST_SHARD="${shard}/4" timeout 600 "$GODOT_CONSOLE" --headless --path . -s -d \
+                  --remote-debug tcp://127.0.0.1:0 res://addons/gdUnit4/bin/GdUnitCmdTool.gd \
+                  -a res://tests/parity/combat_parity_test.gd \
+                  -rd "reports/parity-${backend}-shard-${shard}" --ignoreHeadlessMode \
+                  -- "--fight-backend=${backend}" >"${out_dir}/shard_${shard}.log" 2>&1
+              ) &
+              pids+=("$!")
+            done
+            local fail=0
+            for idx in "${!pids[@]}"; do
+              if ! wait "${pids[$idx]}"; then
+                fail=1
+              fi
+              local log="${out_dir}/shard_${idx}.log"
+              local summary
+              summary="$(sed 's/\x1b\[[0-9;]*m//g' "$log" | grep -E "Overall Summary" | tail -1 || true)"
+              if ! echo "$summary" | grep -q "0 errors | 0 failures"; then
+                fail=1
+                echo "::error::tests/parity (${backend}, shard ${idx}/4) failed: ${summary:-no summary}"
+                sed 's/\x1b\[[0-9;]*m//g' "$log" | grep -E " FAILED|^  [^r].*expected|SCRIPT ERROR|Parse Error" | head -30 || true
+              else
+                echo "ok  tests/parity (${backend}, shard ${idx}/4): ${summary}"
+              fi
+            done
+            return "$fail"
+          }
+
+          echo "== tests/parity on --fight-backend=native =="
+          run_parity_backend native
+          echo "== tests/parity on --fight-backend=gdscript =="
+          run_parity_backend gdscript
 
       # Runs the committed addons/gdUnit4 copy in parallel across tests/unit,
       # tests/integration, and tests/parity (including ## test-shards: N files).
@@ -110,6 +209,23 @@ jobs:
           set -euo pipefail
           bash tools/run-tests-parallel.sh
 
+      - name: Verify Missing-Library Fallback to GDScript
+        shell: bash
+        run: |
+          set -euo pipefail
+          so_path="bin/linux/libfight_core.linux.template_debug.x86_64.so"
+          bak_path="${RUNNER_TEMP}/libfight_core.linux.template_debug.x86_64.so.bak"
+          restore_so() {
+            if [ -f "$bak_path" ] && [ ! -f "$so_path" ]; then
+              mv "$bak_path" "$so_path"
+            fi
+          }
+          trap restore_so EXIT
+          mv "$so_path" "$bak_path"
+          "$GODOT_CONSOLE" --headless --path . -s res://tools/perf/native_slice_gate.gd -- --slice=0 --mode=fallback
+          restore_so
+          test -f "$so_path"
+
       - name: Upload Test Reports
         if: always()
         uses: actions/upload-artifact@v7
@@ -118,3 +234,199 @@ jobs:
           path: reports/
           if-no-files-found: warn
           retention-days: 14
+
+  build-native-windows:
+    name: Build Native FightCore (Windows MinGW)
+    runs-on: windows-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Setup UCRT64 MinGW Toolchain
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: false
+          path-type: inherit
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-binutils
+
+      - name: Add MinGW UCRT64 to PATH & Install SCons
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo 'C:\msys64\ucrt64\bin' >> "$GITHUB_PATH"
+          export PATH="/c/msys64/ucrt64/bin:$PATH"
+          g++ --version
+          objdump --version
+          python -m pip install --upgrade scons
+          python -m SCons --version
+
+      - name: Compute godot-cpp Submodule Hash
+        id: godot-cpp-hash
+        shell: bash
+        run: |
+          set -euo pipefail
+          hash="$(git -C native/godot-cpp rev-parse HEAD)"
+          echo "hash=${hash}" >> "$GITHUB_OUTPUT"
+          echo "godot-cpp HEAD=${hash}"
+
+      - name: Cache godot-cpp Windows Build
+        uses: actions/cache@v4
+        with:
+          path: |
+            native/godot-cpp/bin
+            native/godot-cpp/gen
+            ~/.cache/scons-godot-cpp
+          key: godot-cpp-${{ runner.os }}-ucrt64-x86_64-api4.7-${{ steps.godot-cpp-hash.outputs.hash }}
+
+      - name: Build Windows DLLs (template_debug & template_release)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.cache/scons-godot-cpp"
+          export SCONS_CACHE="$(cygpath -w "$HOME/.cache/scons-godot-cpp")"
+          jobs="${NUMBER_OF_PROCESSORS:-4}"
+          python -m SCons -C native/fight_core platform=windows target=template_debug use_mingw=yes use_static_cpp=yes -j"$jobs"
+          python -m SCons -C native/fight_core platform=windows target=template_release use_mingw=yes use_static_cpp=yes -j"$jobs"
+          test -f bin/windows/fight_core.windows.template_debug.x86_64.dll
+          test -f bin/windows/fight_core.windows.template_release.x86_64.dll
+          ls -lh bin/windows/*.dll
+
+      - name: Verify Zero MinGW Runtime DLL Dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          for dll in \
+            bin/windows/fight_core.windows.template_debug.x86_64.dll \
+            bin/windows/fight_core.windows.template_release.x86_64.dll; do
+            echo "== DLL imports for ${dll} =="
+            imports="$(objdump -p "$dll" | grep -i "DLL Name:")"
+            printf '%s\n' "$imports"
+            if printf '%s\n' "$imports" | grep -iE "libgcc|libstdc\+\+|libwinpthread"; then
+              echo "::error::${dll} imports a MinGW runtime DLL (use_static_cpp must hold)"
+              exit 1
+            fi
+          done
+
+  native-asan-ubsan:
+    name: Native FightCore ASan + UBSan Parity Smoke (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GODOT_VERSION: "4.7.1"
+      GODOT_RELEASE: "4.7.1-stable"
+      GODOT_BIN_NAME: "Godot_v4.7.1-stable_linux.x86_64"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          lfs: true
+          submodules: recursive
+
+      - name: Install SCons
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --upgrade scons
+          python3 -m SCons --version
+
+      - name: Compute godot-cpp Submodule Hash
+        id: godot-cpp-hash
+        shell: bash
+        run: |
+          set -euo pipefail
+          hash="$(git -C native/godot-cpp rev-parse HEAD)"
+          echo "hash=${hash}" >> "$GITHUB_OUTPUT"
+          echo "godot-cpp HEAD=${hash}"
+
+      - name: Cache godot-cpp Linux Build
+        uses: actions/cache@v4
+        with:
+          path: |
+            native/godot-cpp/bin
+            native/godot-cpp/gen
+            ~/.cache/scons-godot-cpp
+          key: godot-cpp-${{ runner.os }}-x86_64-api4.7-template_debug-${{ steps.godot-cpp-hash.outputs.hash }}
+
+      - name: Ensure godot-cpp Static Library Built
+        shell: bash
+        run: |
+          set -euo pipefail
+          lib_a="native/godot-cpp/bin/libgodot-cpp.linux.template_debug.x86_64.a"
+          if [ ! -f "$lib_a" ] || [ ! -d "native/godot-cpp/gen/include" ]; then
+            mkdir -p "$HOME/.cache/scons-godot-cpp"
+            SCONS_CACHE="$HOME/.cache/scons-godot-cpp" \
+              python3 -m SCons -C native/godot-cpp api_version=4.7 platform=linux target=template_debug -j"$(nproc)"
+          fi
+          test -f "$lib_a"
+
+      - name: Build FightCore (.so) with ASan + UBSan
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p bin/linux "${RUNNER_TEMP}/asan_obj"
+          cxx_flags=(
+            -std=c++17 -fno-exceptions -fPIC -Wwrite-strings -fvisibility=hidden
+            -ffp-contract=off -O1 -g -fno-omit-frame-pointer
+            -fsanitize=address,undefined -fno-sanitize-recover=all
+            -DDEBUG_ENABLED -DLINUX_ENABLED -DUNIX_ENABLED -DTHREADS_ENABLED -DGDEXTENSION
+            -Inative/godot-cpp/include -Inative/godot-cpp/gen/include -Inative/fight_core/src
+          )
+          objs=()
+          for src in native/fight_core/src/*.cpp; do
+            base="$(basename "$src" .cpp)"
+            obj="${RUNNER_TEMP}/asan_obj/${base}.o"
+            g++ -c "${cxx_flags[@]}" "$src" -o "$obj"
+            objs+=("$obj")
+          done
+          g++ -shared -fPIC -fvisibility=hidden -fsanitize=address,undefined -Wl,-R,'$ORIGIN' \
+            -o bin/linux/libfight_core.linux.template_debug.x86_64.so \
+            "${objs[@]}" \
+            native/godot-cpp/bin/libgodot-cpp.linux.template_debug.x86_64.a
+          ls -lh bin/linux/libfight_core.linux.template_debug.x86_64.so
+
+      - name: Cache Godot 4.7.1 Linux Binary
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/godot/${{ env.GODOT_RELEASE }}
+          key: godot-linux-x86_64-${{ env.GODOT_RELEASE }}
+
+      - name: Download Godot 4.7.1 Linux Binary
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.cache/godot/${GODOT_RELEASE}"
+          zip_path="${RUNNER_TEMP}/${GODOT_BIN_NAME}.zip"
+          curl -fSL --retry 3 --retry-delay 5 \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/${GODOT_BIN_NAME}.zip" \
+            -o "$zip_path"
+          unzip -q -o "$zip_path" -d "$HOME/.cache/godot/${GODOT_RELEASE}"
+          chmod +x "$HOME/.cache/godot/${GODOT_RELEASE}/${GODOT_BIN_NAME}"
+          rm -f "$zip_path"
+
+      - name: Run ASan + UBSan Exact Parity & Paired Smoke (t1-t37)
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot_bin="$HOME/.cache/godot/${GODOT_RELEASE}/${GODOT_BIN_NAME}"
+          chmod +x "$godot_bin"
+          asan_lib="$(readlink -f "$(g++ -print-file-name=libasan.so)")"
+          test -f "$asan_lib"
+          echo "Preloading ASan runtime: ${asan_lib}"
+          # detect_leaks=0 avoids false LSan reports in the uninstrumented Godot host binary
+          # while keeping full ASan memory-error and UBSan undefined-behavior checks active.
+          export ASAN_OPTIONS="detect_leaks=0:halt_on_error=1:abort_on_error=1"
+          export UBSAN_OPTIONS="print_stacktrace=1:halt_on_error=1"
+          LD_PRELOAD="$asan_lib" "$godot_bin" --headless --path . --import --quit
+          LD_PRELOAD="$asan_lib" "$godot_bin" --headless --path . -s res://tools/perf/native_slice_gate.gd -- --slice=0 --mode=rng
+          LD_PRELOAD="$asan_lib" "$godot_bin" --headless --path . -s res://tools/perf/native_slice_gate.gd -- --slice=5 --mode=parity
+          LD_PRELOAD="$asan_lib" "$godot_bin" --headless --path . -s res://tools/perf/native_slice_gate.gd -- --slice=5 --mode=paired --paired-seeds=5

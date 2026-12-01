@@ -1,0 +1,972 @@
+#pragma once
+
+#include "effect_runner.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+#include <limits>
+#include <memory>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+namespace fc {
+
+// Engine-defined vocabularies for hot-loop tables and enums.
+enum BKey {
+	B_SPEED,
+	B_QI_MAX,
+	B_DMG,
+	B_DMG_PHYS,
+	B_PHYS_DAMPEN,
+	B_REGEN,
+	B_HREGEN,
+	B_EVADE,
+	B_ACC,
+	B_CRIT,
+	NBK
+};
+
+enum DKey {
+	D_COST_UP,
+	D_PHYS_TAKEN,
+	D_CRITDMG_TAKEN,
+	D_CRIT_TAKEN,
+	D_CHAOS_SOUL_TAKEN,
+	D_EVADE_DOWN,
+	D_ACC_DOWN,
+	D_HEAL_TAKEN_DOWN,
+	NDK
+};
+
+enum Pool {
+	POOL_QI,
+	POOL_TAM_MA,
+	POOL_THAN_THUC
+};
+
+enum WardModel {
+	WM_DRAIN = 0,
+	WM_PER_HIT = 1,
+	WM_RESERVED = 2,
+	WM_CAST = 3
+};
+
+// ---------------------------------------------------------------- constants (immutable once packed)
+struct StatusDef {
+	std::string name;
+	uint64_t name_hash = 0;
+	int32_t tag_id = TAG_NONE;
+	bool is_tick = false;
+	bool is_curse = false;
+	int dtype = -1;
+	double c_tick = 0.0;
+	bool has_dur = false;
+	double dur = 0.0;
+	bool has_cap = false;
+	double cap = 0.0;
+	bool on_qi = false;
+	bool has_standing = false;
+	double standing = 0.0;
+	bool stacking_none = false;
+	bool has_lockout = false;
+	double lockout = 0.0;
+	// Slice 5 world-depth status flags & parameters (combat_engine.json STATUS)
+	bool stack_timers = false;
+	bool clock_stop = false;
+	bool falloff = false;
+	bool timer_resisted = false;
+	bool holds_caster = false;
+	double slow_per_stack = 0.0;
+	double acc_down = 0.0;
+	double water_taken_at = 0.0;
+	double water_taken = 0.0;
+	double wake_cut = 0.0;
+};
+
+struct Constants {
+	double fatigue_start = 0.0;
+	double fatigue_units = 0.0;
+	double fatigue_pow = 0.0;
+	double time_limit = 0.0;
+	bool fatigue_by_realm = false;
+	double health_mult = 0.0;
+	double regen_base = 0.0;
+	double regen_k = 0.0;
+	double cost_scale = 0.0;
+	double drain_scale = 0.0;
+	double cooldown_min = 0.0;
+	double basic_cooldown = 0.0;
+	double pulse = 0.0;
+	double bypass_cap = 0.0;
+	double pierce_cap = 0.0;
+	double health_units = 0.0;
+	double qi_units = 0.0;
+	double cost_red_cap = 0.0;
+	double reserve_cap = 0.0;
+	double pay_keep_health = 0.0;
+	double min_hit = 0.0;
+	double crit_cap = 0.0;
+	double evade_cap = 0.0;
+	double recharge_delay = 0.0;
+	double shield_recharge = 0.0;
+	double min_batch = 0.0;
+	double curse_duration_max = 0.0;
+	double slowed_time_pct = 0.0;
+	double status_chance_min = 0.0;
+	double status_chance_max = 0.0;
+	double cleanse_min_stacks = 0.0;
+	double soul_beta = 0.0;
+	double rho_min = 0.0;
+	double soul_cap = 0.0;
+	double curse_heal_taken_max = 0.0;
+	double curse_cost_raise_max = 0.5;
+	double curse_drain_raise_max = 0.5;
+	double broken_threshold = 0.25;
+	double escape_realm_step = 0.0;
+	double escape_lock_penalty = 0.0;
+	double escape_min = 0.0;
+	double escape_max = 1.0;
+	double sundered_res_pts = 0.0;
+	double exposed_res_all = 0.0;
+	double leaking_bill_up = 0.0;
+	double heavy_cost_up = 0.0;
+	double stagnation_dampen = 0.0;
+	double withering_heal_taken = 0.0;
+	double slackened_soul_res = 0.0;
+	int curse_slots = 3;
+	int slowed_cap = 5;
+	int trig_cap = 6;
+	int trig_depth = 2;
+	int avoid_budget = 2;
+	double trig_budget = 0.5;
+	double trig_floor_u = 0.5;
+	int64_t fire_log_ms = 30000;
+	int64_t pulse_ms = 1000;
+	int64_t time_limit_ms = 0;
+	int64_t fatigue_start_ms = 0;
+	int64_t cooldown_min_ms = 500;
+	int64_t recharge_delay_ms = 0;
+	int64_t soul_lockout_ms = 0;
+	int64_t escape_channel_ms = 0;
+	int64_t delay_window_ms = 3000;
+	int64_t fight_hour_ms = 5000;
+	int64_t lost_last_keep_ms = 30000;
+	int64_t composed_after_ms = 2000;
+	int64_t pressing_after_ms = 1000;
+	int64_t act_window_ms = 1000;
+	double delay_falloff = 0.5;
+	double summon_c = 0.5;
+	double summon_for = 10.0;
+	double injury_every = 3.0;
+	double refuse_down_health = 1.0;
+
+	std::vector<double> realm_def;
+	std::vector<double> u;
+	std::vector<double> supp;
+	std::vector<double> block_unit;
+	double layer_caps[MAX_LAYERS] = { 0.0, 0.0, 0.0, 0.0, 0.0 };
+	double l1_soft[2] = { 0.0, 0.0 };
+
+	int ndt = 0;
+	int nel = 0;
+	int dt_phys = -1;
+	int dt_elem = -1;
+	int dt_cold = -1;
+	int dt_chaos = -1;
+	int dt_soul = -1;
+	int el_water = -1;
+	int el_wood = -1;
+	int el_ice = -1;
+	std::vector<std::string> dt_names;
+	std::vector<std::string> el_names;
+
+	// Immutable dense tag vocabulary (0..N-1). Ad-hoc test tags fall back to negative FNV-1a (< 0) without mutating Constants.
+	std::vector<std::string> tag_names;
+	std::unordered_map<std::string, int32_t> tag_index;
+	int32_t tag_talisman = TAG_NONE;
+	int32_t tag_rekindled = TAG_NONE;
+	int32_t tag_movement = TAG_NONE;
+	int32_t tag_art = TAG_NONE;
+	int32_t tag_basic = TAG_NONE;
+	int32_t tag_companion = TAG_NONE;
+	int32_t tag_trigger = TAG_NONE;
+	int32_t tag_curse = TAG_NONE;
+	int32_t tag_tick = TAG_NONE;
+	int32_t tag_composed = TAG_NONE;
+	int32_t tag_pressing = TAG_NONE;
+	int32_t tag_field = TAG_NONE;
+
+	double buff_tab[MAXEL][NBK];
+	double debuff_tab[MAXEL][NDK];
+	double tick_c[MAXEL]; // burn + poison per element
+	int tick_dt[MAXEL];   // element tick damage type, -1 none
+	int elem_dt[MAXEL];   // "elem" art's damage type by element, -1 none
+
+	std::vector<StatusDef> status;
+	int sid_sundered = -1;
+	int sid_exposed = -1;
+	int sid_leaking = -1;
+	int sid_heavy = -1;
+	int sid_stagnation = -1;
+	int sid_withering = -1;
+	int sid_slackened = -1;
+	int sid_slowed = -1;
+	int sid_silence = -1;
+	int sid_sealed = -1;
+	int sid_off_guard = -1;
+	int sid_bound = -1;
+	int sid_sleep = -1;
+	int sid_charmed = -1;
+	int sid_drunk = -1;
+	int sid_internal_injury = -1;
+
+	Constants() {
+		for (int e = 0; e < MAXEL; e++) {
+			for (int j = 0; j < NBK; j++) {
+				buff_tab[e][j] = 0.0;
+			}
+			for (int j = 0; j < NDK; j++) {
+				debuff_tab[e][j] = 0.0;
+			}
+			tick_c[e] = 0.0;
+			tick_dt[e] = -1;
+			elem_dt[e] = -1;
+		}
+	}
+
+	// Thread-safe immutable tag interning: 0..N-1 if in tag_names, TAG_NONE if empty, deterministic negative FNV-1a otherwise.
+	int32_t intern_tag(const std::string &s) const {
+		if (s.empty()) {
+			return TAG_NONE;
+		}
+		auto it = tag_index.find(s);
+		if (it != tag_index.end()) {
+			return it->second;
+		}
+		return fnv1a_neg_tag(s);
+	}
+
+	// Resolve a dense tag ID back to its name (empty string for TAG_NONE or ad-hoc negative IDs).
+	const std::string &tag_name(int32_t id) const {
+		static const std::string kEmpty;
+		if (id >= 0 && static_cast<size_t>(id) < tag_names.size()) {
+			return tag_names[static_cast<size_t>(id)];
+		}
+		return kEmpty;
+	}
+};
+
+// ---------------------------------------------------------------- profile (immutable once packed)
+struct ShieldDef {
+	double size = 0.0;
+	bool standing = true;
+	double stops[MAXDT];
+	bool has_stop[MAXDT];
+	bool has_ticks = false;
+	double ticks = 0.0;
+	int pieces = 1;
+	double floor_share = 0.0;
+
+	ShieldDef() {
+		for (int i = 0; i < MAXDT; i++) {
+			stops[i] = 0.0;
+			has_stop[i] = false;
+		}
+	}
+};
+
+struct WardDef {
+	int model = WM_DRAIN;
+	double payload[MAXDT];
+	double payload_all = 0.0;
+	double block = 0.0;
+	double shield = 0.0;
+	double cost = 0.0;
+	double drain = 0.0;
+	double cooldown = 5.0;
+	double up = 3.0;
+	double evade = 0.0;
+
+	WardDef() {
+		for (int i = 0; i < MAXDT; i++) {
+			payload[i] = 0.0;
+		}
+	}
+};
+
+struct ArtDef;
+
+// Slice 4: multi-step art override, step, empower, and formation feed definitions (matching art_override.gd & fighter_profile.gd).
+enum OverrideFieldKind {
+	OV_C = 0,
+	OV_STATUSES,
+	OV_BUFF,
+	OV_DEBUFF,
+	OV_SPLIT,
+	OV_CONVERT,
+	OV_BYPASS,
+	OV_HEAL,
+	OV_QI_RESTORE,
+	OV_CLEANSE,
+	OV_SOUL_PART,
+	OV_DTYPE,
+	OV_TAGS
+};
+
+struct OverrideOp {
+	OverrideFieldKind kind = OV_C;
+	double num = 0.0;
+	double num2 = -1.0; // buff_dur or debuff_dur
+	int int_val = 0;    // cleanse, dtype, or convert_to
+	std::vector<double> split;
+	std::vector<StatusSpec> statuses;
+	std::vector<int32_t> tags;
+};
+
+struct ArtOverrideDef {
+	std::vector<OverrideOp> ops;
+	bool has_c_mult = false;
+	double c_mult = 1.0;
+	std::vector<StatusSpec> add_statuses;
+};
+
+struct ArtStepDef {
+	std::vector<CondDef> conds;
+	double hp_cost = 0.0;
+	std::vector<ActionDef> pay;
+	EffectDef pay_effect;
+	std::shared_ptr<ArtDef> art;
+};
+
+struct ArtEmpowerDef {
+	std::vector<CondDef> conds;
+	std::vector<ActionDef> pay;
+	EffectDef pay_effect;
+	ArtOverrideDef ov;
+};
+
+struct FeedDef {
+	int from_slot = 0;
+	int to_slot = 0;
+	int64_t ms = 0;
+};
+
+struct ArtMovementDef {
+	int n = 0;
+	std::vector<ActionDef> actions;
+	EffectDef pseudo_effect;
+};
+
+struct MeterDef {
+	std::string id;
+	uint64_t id_hash = 0;
+	double start = 0.0;
+	double p = 0.0;
+};
+
+struct TechLayerDef {
+	uint64_t id_hash = 0;
+	double layer = 0.0;
+};
+
+struct PhuBaoPart {
+	double share = 1.0;
+	int dtype = 0;
+	int element = 0;
+};
+
+struct PhuBaoDef {
+	bool present = false;
+	std::string id = "phu_bao";
+	uint64_t id_hash = 0;
+	int tier = 2;
+	double c_pb = 3.0;
+	double m_pb = 45.0;
+	double neg_dmg_mult = 1.0;
+	bool armed = false;
+	std::string unarmed_reason = "Safety Latch SAFE";
+	int64_t ready_cd_ms = 2500;
+	int64_t windup_ms = 0;
+	double qi_share = 0.0;
+	double blood_ratio = 0.5;
+	int uses_per_fight = 1;
+	std::vector<PhuBaoPart> parts;
+	std::vector<int32_t> tags;
+	std::vector<CondDef> guards;
+	std::vector<CondDef> gate_conds;
+};
+
+// Base art payload copied by value when shaping a multi-step or empowered firing (excludes guards/steps/empower/movements).
+struct ArtBase {
+	std::string id;
+	uint64_t id_hash = 0;
+	std::string group;
+	uint64_t group_hash = EMPTY_STR_HASH;
+	double c = 0.0;
+	double cost = 0.0;
+	double cd = 3.0;
+	int element = 0;
+	int dtype = 0;
+	double m_mult = 1.0;
+	std::vector<double> split;
+	int charges = 1;
+	double heal = 0.0;
+	double qi_restore = 0.0;
+	double hp_cost = 0.0;
+	double bypass = 0.0;
+	int convert_to = -1;
+	double convert_share = 0.0;
+	double buff_n = 0.0;
+	double buff_dur = -1.0;
+	double debuff_n = 0.0;
+	double debuff_dur = -1.0;
+	int cleanse = 0;
+	std::vector<StatusSpec> statuses;
+	double soul_pct = 0.0;
+	double soul_part = 0.0;
+	double escape = 0.0;
+	int pool = POOL_QI;
+	double node_speed_pct = 0.0;
+	double node_cost_pct = 0.0;
+	std::vector<int32_t> tags;
+	// Tag-derived flags (updated when OV_TAGS replaces tags)
+	bool has_talisman_tag = false;
+	bool is_movement = false;
+	// M1 Talismans (story-004) explicit combat talisman metadata (distinct from has_talisman_tag!)
+	bool is_talisman = false;
+	int talisman_tier = -1;
+	int talisman_stock = -1;
+	double talisman_ward_s = 0.0;
+	double talisman_ward_dur = 0.0;
+	double talisman_cleanse_share = 0.0;
+	int talisman_cleanse_curses = 0;
+	std::string talisman_template;
+	bool talisman_free_slot = false;
+	double talisman_cost_cd_mult = 1.0;
+	// Piece movements counter metadata (Nine Shao)
+	std::string movement_counter;
+	uint64_t movement_counter_hash = 0;
+	int movement_counter_idx = -1;
+	Context ctx;
+};
+
+struct ArtDef : ArtBase {
+	std::vector<CondDef> guards;
+	std::vector<ArtStepDef> steps;
+	std::vector<ArtEmpowerDef> empower;
+	std::vector<ArtMovementDef> movements;
+
+	// Shallow firing copy (matching ArtDef.copy() with steps/empower/guards cleared; zero shared_ptr refcount traffic).
+	ArtDef copy_for_firing() const {
+		ArtDef b;
+		static_cast<ArtBase &>(b) = static_cast<const ArtBase &>(*this);
+		return b;
+	}
+};
+
+// Rebuilds b.ctx from b's current fields while preserving b.group_hash (matches art_override.gd:92-93).
+inline void rebuild_art_ctx(ArtDef &b) {
+	b.ctx = Context();
+	b.ctx.dtype = b.dtype;
+	b.ctx.element = b.element;
+	b.ctx.has_element = true;
+	b.ctx.kind = CK_ART;
+	b.ctx.art_id_hash = b.id_hash;
+	b.ctx.group_hash = b.group_hash;
+	for (int32_t tid : b.tags) {
+		b.ctx.add_tag(tid);
+	}
+}
+
+// Applies an ArtOverrideDef in place to a firing copy (exact spec key order -> c_mult -> add_statuses -> rebuild ctx).
+inline void apply_override(ArtDef &b, const ArtOverrideDef &ov, const Constants &k) {
+	b.steps.clear();
+	b.empower.clear();
+	for (const OverrideOp &op : ov.ops) {
+		switch (op.kind) {
+			case OV_C:
+				b.c = op.num;
+				break;
+			case OV_STATUSES:
+				b.statuses = op.statuses;
+				break;
+			case OV_BUFF:
+				b.buff_n = op.num;
+				b.buff_dur = op.num2;
+				break;
+			case OV_DEBUFF:
+				b.debuff_n = op.num;
+				b.debuff_dur = op.num2;
+				break;
+			case OV_SPLIT:
+				b.split = op.split;
+				break;
+			case OV_CONVERT:
+				b.convert_share = op.num;
+				b.convert_to = (b.convert_share != 0.0) ? op.int_val : -1;
+				break;
+			case OV_BYPASS:
+				b.bypass = op.num;
+				break;
+			case OV_HEAL:
+				b.heal = op.num;
+				break;
+			case OV_QI_RESTORE:
+				b.qi_restore = op.num;
+				break;
+			case OV_CLEANSE:
+				b.cleanse = op.int_val;
+				break;
+			case OV_SOUL_PART:
+				b.soul_part = op.num;
+				break;
+			case OV_DTYPE:
+				b.dtype = op.int_val;
+				break;
+			case OV_TAGS:
+				b.tags = op.tags;
+				b.has_talisman_tag = false;
+				b.is_movement = false;
+				for (int32_t tid : b.tags) {
+					if (tid == k.tag_talisman) {
+						b.has_talisman_tag = true;
+					}
+					if (tid == k.tag_movement) {
+						b.is_movement = true;
+					}
+				}
+				break;
+		}
+	}
+	if (ov.has_c_mult) {
+		b.c = b.c * ov.c_mult;
+	}
+	if (!ov.add_statuses.empty()) {
+		b.statuses.insert(b.statuses.end(), ov.add_statuses.begin(), ov.add_statuses.end());
+	}
+	rebuild_art_ctx(b);
+}
+
+struct CompanionDef {
+	double c = 0.0;
+	int dtype = 0;
+	double cd = 1.0;
+	std::string comp_id;
+	std::vector<int32_t> tags;
+};
+
+struct Profile {
+	int realm = 0;
+	double m = 3.273;
+	double n_body = 1.0;
+	double n_qi = 1.0;
+	double crit = 0.0;
+	double crit_mult = 1.7;
+	double evade = 0.0;
+	double acc = 0.0;
+	double body_shield = 0.0;
+	std::vector<ShieldDef> shields;
+	std::vector<WardDef> wards;
+	double ward_pts = 0.0;
+	double ward_layer = 1.0;
+	double drain = 0.0;
+	double block = 0.0;
+	double body_pts = 0.0;
+	double body_block = 0.0;
+	double bs_mult = 1.0;
+	double resist[MAXDT];
+	double regen_bonus = 0.0;
+	double hregen = 0.0;
+	double healing = 0.0;
+	double cost_red = 0.0;
+	double hp_pay = 0.0;
+	double gain_on_hit = 0.0;
+	double leech_qi = 0.0;
+	double leech_hp = 0.0;
+	double reserved = 0.0;
+	double stage_mult = 1.0;
+	double art_speed_pct = 0.0;
+	double basic_speed_pct = 0.0;
+	double opening_haste_pct = 0.0;
+	double ward_bill_pct = 0.0;
+	double stack_power[2][MAXEL]; // [kind: 0 buff, 1 debuff][element]
+	bool stack_dur_has = false;
+	double stack_dur_pct[2][MAXEL];
+	std::vector<int> alias[MAXEL]; // buff stacks of element e also count as these elements
+	bool has_alias = false;
+	int cleanse_pulse = 0;
+	double cleanse_cost = 0.0;
+	double cleanse_share = 0.0;
+	double divine_sense = 1.0;
+	double soul_res = 0.0;
+	double x_soul = 0.0;
+	double tam_ma = 0.0;
+	double timer_resist = 0.0;
+	double basic_coef_add = 0.0;
+	std::vector<ArtDef> arts;
+	std::vector<FeedDef> feeds;
+	std::vector<CompanionDef> companions;
+	bool has_layers = false;
+	double layers[MAX_LAYERS];
+	bool boss = false;
+	bool has_art_guards = false;
+	bool has_art_steps_or_empower = false;
+	bool has_art_movements = false;
+	bool has_phu_bao_conds = false;
+	// True if any Effect listens to "batch_ended" (prevents Option A debuff merging).
+	bool has_batch_ended_listener = false;
+
+	// Slice 5 world-depth & M1 Talismans profile fields
+	bool has_pill = false;
+	int pill_smoke_el = -1;
+	int pill_grade = 1;
+	double pill_fail = 0.0;
+	std::vector<MeterDef> meters;
+	std::vector<TechLayerDef> tech_layers;
+	PhuBaoDef phu_bao;
+
+	// Slice 2 + Slice 3: compiled Effects, counters, stances, culls, always-on mod index, and event listeners.
+	std::vector<CounterDef> counter_defs;
+	std::vector<StateDef> states;
+	int state_start_idx = -1;
+	int refusals = 1;
+	std::vector<EffectDef> effects;
+	std::vector<CullEntry> culls;
+	bool has_stack_more = false;
+	size_t n_unique_eids = 0;
+	std::vector<AlwaysModEntry> always_by_key[MK_COUNT];
+	ModSplitMeta always_splits[MK_COUNT];
+	uint64_t always_mask[2] = { 0ULL, 0ULL };
+	bool has_any_always = false;
+	std::vector<uint32_t> listeners[EV_COUNT];
+	uint64_t listener_mask = 0ULL;
+
+	Profile() {
+		for (int i = 0; i < MAXDT; i++) {
+			resist[i] = 0.0;
+		}
+		for (int a = 0; a < 2; a++) {
+			for (int i = 0; i < MAXEL; i++) {
+				stack_power[a][i] = 1.0;
+				stack_dur_pct[a][i] = 0.0;
+			}
+		}
+		for (int i = 0; i < MAX_LAYERS; i++) {
+			layers[i] = 0.0;
+		}
+	}
+};
+
+// ---------------------------------------------------------------- fight runtime state
+struct StackBatch {
+	uint64_t id = 0;
+	int el = 0;
+	double n = 0.0;
+	int64_t until = -1;
+	int src_idx = 0;
+	int64_t length = -1;
+	double power = 1.0;
+	int32_t mark = TAG_NONE;
+};
+
+enum ClockKind {
+	CLK_READY = 0,
+	CLK_COMP_READY,
+	CLK_BASIC_READY,
+	CLK_SOUL_READY,
+	CLK_PB_READY,
+	CLK_TAL_SHIELD_UNTIL,
+	CLK_SUMMON_NEXT,
+	CLK_SUMMON_UNTIL,
+	CLK_BUFF_UNTIL,
+	CLK_DEBUFF_UNTIL,
+	CLK_STATUS_UNTIL,
+	CLK_STATUS_EACH
+};
+
+struct ClockRec {
+	ClockKind kind = CLK_READY;
+	uint64_t id = 0;   // slot index, batch id, summon id, tal shield uid, status uid, or stack_timer id
+	uint64_t uid2 = 0; // status uid for CLK_STATUS_EACH
+	int sid = -1;      // status sid for CLK_STATUS_UNTIL / CLK_STATUS_EACH
+	int64_t val = 0;
+};
+
+struct StatusState {
+	struct StackTimer {
+		double stacks = 0.0;
+		int64_t until = -1;
+		uint64_t id = 0;
+	};
+
+	bool present = false;
+	uint64_t uid = 0;
+	double stacks = 0.0;
+	int64_t until = -1;
+	int src_idx = 0;
+	bool has_tag = false;
+	int32_t tag = TAG_NONE;
+	int layer = 4;
+	bool crossing = false;
+	bool no_lockout = false;
+	bool fast = false;
+	// Internal Injury (stored damage, periodic release)
+	double stored = 0.0;
+	double every = 3.0;
+	int64_t next_release = 0;
+	// Drunk (stack_timers): each landing on its own timer
+	std::vector<StackTimer> each;
+	// Sleep (clock_stop): shifted entries for restart_clock on early wake
+	std::vector<ClockRec> clock;
+	// First-applied timestamp (ms) and per-side sequence number for deterministic oldest-first cleanse ordering
+	int64_t applied_ms = 0;
+	int64_t seq = 0;
+};
+
+struct TalShieldState {
+	uint64_t uid = 0;
+	std::string id;
+	uint64_t id_hash = 0;
+	double left = 0.0;
+	int64_t until = 0;
+};
+
+struct LossLogEntry {
+	int64_t t = 0;
+	double hp_loss = 0.0;
+	double qi_loss = 0.0;
+};
+
+struct ShieldState {
+	ShieldDef def;
+	double left = 0.0;
+	int64_t quiet_since = 0;
+	int pieces_left = 1;
+	int bar_id = 0;
+};
+
+struct WardState {
+	const WardDef *def = nullptr;
+	bool up = true;
+	int64_t until = 0;
+	int64_t ready = 0;
+	int bar_id = -1;
+	int64_t paid_hit = -1;
+};
+
+struct Side {
+	const Profile *p = nullptr;
+	char label = 'A';
+	int idx = 0;
+	double u = 0.0;
+	double u_att = 0.0;
+	double g = 0.0;
+	double hp_max = 0.0;
+	double qi_base = 0.0;
+	double hp = 0.0;
+	double qi = 0.0;
+	double reserve_keep = 1.0;
+	std::vector<int64_t> ready;
+	std::vector<int> charges;
+	std::vector<int> fired;
+	std::vector<int> step;
+	// M1 Talismans (story-004): per-art remaining talisman stock (-1 = unlimited) and extra-fire tallies
+	std::vector<int> art_stock;
+	std::vector<int> tal_extra_fired;
+	std::vector<TalShieldState> tal_shields;
+	uint64_t next_tal_shield_uid = 1;
+	bool has_talisman_cleanse = false;
+	int64_t status_seq = 0;
+	uint64_t next_status_uid = 1;
+	uint64_t next_status_timer_id = 1;
+	// Independent Phu Bao activation channel state
+	bool pb_armed = false;
+	int64_t pb_ready_cd_ms = 0;
+	int pb_uses_left = 0;
+	int64_t pb_ready = -1;
+	int64_t pb_windup_until = -1;
+	int pb_charges_used = 0;
+	double pb_blood_hp_paid = 0.0;
+	std::vector<std::string> pb_non_fire_reasons;
+	std::vector<std::string> talisman_non_fire_reasons;
+	int64_t basic_ready = 0;
+	std::vector<int64_t> comp_ready;
+	bool down = false;
+	bool fled = false;
+	bool crossed = false;
+	double body_bar = 0.0;
+	double sward = 0.0;
+	double sward_peak = 0.0;
+	std::vector<ShieldState> wshields;
+	std::vector<WardState> xwards;
+	int next_bar_id = 1;
+	uint64_t next_batch_id = 1;
+	std::vector<StackBatch> buffs;
+	std::vector<StackBatch> debuffs;
+	StatusState sts[MAXST];
+	int order[MAXST];
+	int n_order = 0;
+	int64_t lockouts[MAXST];
+	double tam_ma = 0.0;
+	double ts_spent = 0.0;
+	int64_t soul_ready = 0;
+	double dealt = 0.0;
+	double direct_dmg = 0.0;
+	double trig_dmg = 0.0;
+	int trig_count = 0;
+	int decoys = 0;
+	int avoided = 0;
+	double spent = 0.0;
+	double fat = 0.0;
+	double healed = 0.0;
+	double ward_paid = 0.0;
+	double last_cost = 0.0;
+	double hp_paid = 0.0;
+	int64_t channel_until = -1;
+	double channel_e = 0.0;
+	int64_t t_act = -1;
+	int64_t t_move = -1;
+	int64_t last_hit_t = 0;
+	// Slice 5 world-depth runtime state
+	bool pill_used = false;
+	std::vector<int64_t> meters; // permille, indexed parallel to p->meters
+	bool window_on = false;
+	int64_t window_until = 0;
+	int64_t window_next = 0;
+	int64_t window_every = 0;
+	LastActWindowSpec window_spec;
+	bool window_used = false;
+	std::vector<LossLogEntry> loss_log;
+	double loss_prev_hp = 0.0;
+	double loss_prev_qi = 0.0;
+	bool has_loss_prev = false;
+	std::vector<NextCostEntry> next_cost;
+	int nc_idx = -1;
+	std::vector<int64_t> soul_charges;
+	std::vector<int64_t> curse_charges;
+	// Slice 3: elements whose own debuff batches a cleanse skips ({for_first, swap_buff}).
+	ProtectRule protect[MAXEL];
+	double bc[NBK];
+	bool bc_ok = false;
+	double dc[NDK];
+	bool dc_ok = false;
+
+	// Slice 2 + Slice 3 runtime Effect state
+	std::vector<EffectLimitState> eff_state;
+	std::vector<double> eff_pulse_n;
+	std::vector<TempMod> temp_mods;
+	std::vector<Banked> banked;
+	std::vector<double> counters;
+	std::vector<std::vector<int64_t>> counter_times;
+	std::vector<ExtraCounter> extra_counters;
+	std::vector<FireLogEntry> fire_log;
+	bool has_cur_ev = false;
+	Context cur_ev;
+	int last_art = -1;
+	int state_idx = -1;
+	uint64_t state_hash = EMPTY_STR_HASH;
+	int64_t state_since = 0;
+	std::vector<int64_t> delays;
+	std::vector<SummonState> summons;
+	uint64_t next_summon_id = 1;
+	int refusals_left = 1;
+	bool reflected = false;
+	int64_t crit_meter = 0;
+	bool in_more = false;
+	int64_t mods_ver = 0;
+	mutable int64_t live_mask_ver = -1;
+	mutable uint64_t live_mask[2] = { 0ULL, 0ULL };
+
+	Side() {
+		for (int i = 0; i < MAXST; i++) {
+			lockouts[i] = -1;
+			order[i] = -1;
+		}
+		for (int i = 0; i < MAXEL; i++) {
+			protect[i] = ProtectRule();
+		}
+		for (int i = 0; i < NBK; i++) {
+			bc[i] = 0.0;
+		}
+		for (int i = 0; i < NDK; i++) {
+			dc[i] = 0.0;
+		}
+	}
+
+	double st(int sid) const {
+		if (sid < 0) {
+			return 0.0;
+		}
+		const StatusState &x = at_checked(sts, static_cast<size_t>(sid));
+		return x.present ? x.stacks : 0.0;
+	}
+
+	bool statuses_empty() const {
+		return n_order == 0;
+	}
+
+	void refresh_live_mask() const {
+		if (live_mask_ver == mods_ver) {
+			return;
+		}
+		live_mask_ver = mods_ver;
+		live_mask[0] = 0ULL;
+		live_mask[1] = 0ULL;
+		for (const TempMod &tm : temp_mods) {
+			int ki = static_cast<int>(tm.key);
+			live_mask[ki >> 6] |= (uint64_t(1) << (ki & 63));
+		}
+		if (p != nullptr) {
+			if (state_idx >= 0) {
+				const StateDef &st = at_checked(p->states, static_cast<size_t>(state_idx));
+				live_mask[0] |= st.mod_mask[0];
+				live_mask[1] |= st.mod_mask[1];
+			}
+			for (const Banked &b : banked) {
+				const EffectDef &e = at_checked(p->effects, b.eff_idx);
+				live_mask[0] |= e.bank_mod_mask[0];
+				live_mask[1] |= e.bank_mod_mask[1];
+			}
+		}
+	}
+};
+
+struct LogRow {
+	int kind = LK_PULSE;
+	int64_t t = 0;
+	char side = 'A';
+	char other = 0; // 0: none
+	std::string hit_kind;
+	std::string name;
+	double v[6] = { 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 };
+	int nv = 0;
+};
+
+struct Result {
+	int winner = 2; // 0 A, 1 B, 2 draw
+	int ending = 1; // 0 knockout, 1 draw, 2 flight
+	bool timed_out = false;
+	int fled_side = 0; // 0 none, 1 a, 2 b, 3 both
+	int64_t t_ms = 0;
+	int deciding_layer = -1;
+	std::vector<LogRow> log;
+};
+
+struct Setup {
+	bool no_heal = false;
+	std::vector<int32_t> tags;
+	double start_health_share = 1.0;
+	double start_qi_share = 1.0;
+};
+
+struct FightOptions {
+	bool fixed_order = false;
+	bool log_enabled = false;
+	Setup setup;
+};
+
+} // namespace fc

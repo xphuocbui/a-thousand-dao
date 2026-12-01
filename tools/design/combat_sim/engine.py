@@ -59,6 +59,8 @@ EVENTS = set(_C["EVENTS"])
 EVENT_ALIAS = dict(_C.get("EVENT_ALIAS", {}))   # an Effects GDD word for an engine event (world-depth Stage 5)
 MOD_KEYS = set(_C["MOD_KEYS"])
 ACTIONS = set(_C["ACTIONS"])
+# Hard stack-safety ceiling for pathological recursive event cycles (matches native C++ EffectRunner::MAX_EFFECT_DEPTH).
+MAX_EFFECT_DEPTH = 64
 
 
 class EngineError(Exception):
@@ -2258,6 +2260,8 @@ class Fight:
 
     # ---------------------------------------------------------- Effects
     def fire_event(self, s, name, ev):
+        if self.depth >= MAX_EFFECT_DEPTH:
+            return
         if name in ("step_unlocked", "empowered"):
             key = (name, ev.get("art_id", ""))
             s.engine_counts[key] = s.engine_counts.get(key, 0) + 1

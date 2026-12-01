@@ -1,0 +1,28 @@
+#!/usr/bin/env python
+# Production SConstruct for the native fight core GDExtension (ADR-0015).
+# Targets godot-cpp 10.0.0-stable with api_version=4.7 and static C++ runtime (use_static_cpp=yes by default).
+env = SConscript("../godot-cpp/SConstruct", {"api_version": "4.7"})
+
+if env.get("is_msvc", False):
+    env.AppendUnique(CCFLAGS=["/fp:precise"])
+else:
+    env.AppendUnique(CCFLAGS=["-ffp-contract=off"])
+
+if env["target"] == "template_debug":
+    env.AppendUnique(CPPDEFINES=["DEBUG_ENABLED"])
+
+env.Append(CPPPATH=["src/"])
+sources = Glob("src/*.cpp")
+
+if env["platform"] == "windows":
+    output_path = "../../bin/windows/fight_core.windows.{}.x86_64.dll".format(env["target"])
+elif env["platform"] == "linux":
+    output_path = "../../bin/linux/libfight_core.linux.{}.x86_64.so".format(env["target"])
+else:
+    output_path = "../../bin/{}/{}fight_core{}{}".format(
+        env["platform"], env["SHLIBPREFIX"], env["suffix"], env["SHLIBSUFFIX"]
+    )
+
+library = env.SharedLibrary(output_path, source=sources)
+env.NoCache(library)
+Default(library)

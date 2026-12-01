@@ -35,20 +35,29 @@ func resolve(request: FightRequest) -> FightResult:
 		errors.append("start_qi_share %s must be from 0 to 1" % str(request.start_qi_share))
 	if not errors.is_empty():
 		return null
-	var f := Fight.new(request.a, request.b, _k, request.fight_seed, Fight.Order.COIN, request.log_enabled)
-	f.no_heal = request.no_heal
+	var kept_tags := PackedStringArray()
 	var notes: PackedStringArray = []
 	for tag in request.ground_tags:   # Combat rules 12, 26 (AC-CB-104): keep the readable kinds, ignore the rest
-		if _k.request_tags.has(str(tag)):
-			if not f.tags.has(str(tag)):
-				f.tags.append(str(tag))
-		elif not notes.has("request tag %s ignored (a fight reads no place)" % str(tag)):
-			notes.append("request tag %s ignored (a fight reads no place)" % str(tag))
-	if request.start_health_share != 1.0 or request.start_qi_share != 1.0:
-		# starting shares replace the full start for side A (Combat Formulas A: health_max x share, qi_use x share)
-		f.a.hp = f.a.hp_max * request.start_health_share
-		f.a.qi = f.a.qi_use() * request.start_qi_share
-	var res: FightResult = f.run()
+		var tag_str: String = str(tag)
+		if _k.request_tags.has(tag_str):
+			if not kept_tags.has(tag_str):
+				kept_tags.append(tag_str)
+		elif not notes.has("request tag %s ignored (a fight reads no place)" % tag_str):
+			notes.append("request tag %s ignored (a fight reads no place)" % tag_str)
+	var setup: Dictionary = {
+		"no_heal": request.no_heal,
+		"tags": kept_tags,
+		"start_health_share": request.start_health_share,
+		"start_qi_share": request.start_qi_share,
+	}
+	var res: FightResult = FightBackend.run(
+		request.a, request.b, _k, request.fight_seed, Fight.Order.COIN, setup, request.log_enabled
+	)
+	if res == null:
+		var msg: String = "CombatService.resolve: FightBackend.run returned null (backend=%s)" % FightBackend.kind_name(FightBackend.resolved())
+		errors.append(msg)
+		push_error(msg)
+		return null
 	res.notes = notes
 	return res
 

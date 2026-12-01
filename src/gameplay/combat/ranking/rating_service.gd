@@ -360,10 +360,13 @@ func panel_core(p: FighterProfile, r: int, fid: String, warm: bool, start_k: int
 
 
 ## One fight's score for [param p] against [param q]: 1 a win, 0.5 a draw or the time limit, 0 a loss; [param p] is
-## side A when [param as_a]. Runs the engine directly (CombatService keeps per-call errors, so it is not shared
-## across threads).
+## side A when [param as_a]. Runs through [FightBackend] (ADR-0015 Decision 7; CombatService keeps per-call errors, so
+## it is not shared across threads).
 func fight_score(p: FighterProfile, q: FighterProfile, fight_seed: int, as_a: bool) -> float:
-	var res: FightResult = Fight.new(p if as_a else q, q if as_a else p, _k, fight_seed, Fight.Order.COIN, false).run()
+	var res: FightResult = FightBackend.run(p if as_a else q, q if as_a else p, _k, fight_seed, Fight.Order.COIN, {}, false)
+	if res == null:
+		push_error("RatingService.fight_score: FightBackend.run returned null (backend=%s)" % FightBackend.kind_name(FightBackend.resolved()))
+		return 0.5
 	match res.win_code():
 		"A":
 			return 1.0 if as_a else 0.0

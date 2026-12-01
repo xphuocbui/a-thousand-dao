@@ -18,6 +18,11 @@ extends SceneTree
 ## the batch file's idle_s (a coordinator that died).
 
 
+## Non-zero exit code when the worker is asked to run the native fight backend without the native extension loaded
+## (ADR-0015 decision 8: worker refuses its share so ADR-0003's thread fallback executes it).
+const EXIT_BACKEND_UNAVAILABLE := 4
+
+
 func _init() -> void:
 	OS.set_environment(RatingWorkerPool.WORKER_ENV_VAR, "1")
 	quit(run_from_args(OS.get_cmdline_user_args()))
@@ -30,13 +35,14 @@ static func _arg(args: PackedStringArray, key: String, dflt: String) -> String:
 	return dflt
 
 
-## Parses worker user arguments from [method OS.get_cmdline_user_args] (ADR-0003 decision 13a).
+## Parses worker user arguments from [method OS.get_cmdline_user_args] (ADR-0003 decision 13a; ADR-0015 decision 8).
 static func parse_args(args: PackedStringArray) -> Dictionary:
 	return {
 		"is_worker": args.has(RatingWorkerPool.WORKER_FLAG),
 		"dir": _arg(args, "--dir", ""),
 		"slice": int(_arg(args, "--slice", "0")),
 		"of": maxi(1, int(_arg(args, "--of", "1"))),
+		"fight_backend": _arg(args, "--fight-backend", ""),
 	}
 
 
@@ -76,9 +82,17 @@ static func _write(path: String, v: Variant) -> bool:
 	return true
 
 
-## Runs the worker; returns the exit code (0 when it quit as asked, 3 when batch dir/file missing).
+## Runs the worker; returns the exit code (0 when it quit as asked, 3 when batch dir/file missing,
+## [constant EXIT_BACKEND_UNAVAILABLE] when the requested native backend is unavailable).
 static func _run(args: PackedStringArray) -> int:
 	var parsed: Dictionary = parse_args(args)
+	var backend_kind: FightBackend.Kind = FightBackend.resolved()
+	var arg_backend: String = str(parsed.get("fight_backend", ""))
+	var arg_kind: int = FightBackend.parse_kind(arg_backend) if arg_backend != "" else -1
+	var wants_native: bool = (arg_kind == int(FightBackend.Kind.NATIVE)) if arg_kind >= 0 else (backend_kind == FightBackend.Kind.NATIVE)
+	if wants_native and not FightBackend.is_native_available():
+		push_error("RatingWorker: native fight backend requested but native fight GDExtension is not available")
+		return EXIT_BACKEND_UNAVAILABLE
 	var dir: String = str(parsed.dir)
 	var slice: int = int(parsed.slice)
 	var of: int = int(parsed.of)

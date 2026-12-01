@@ -94,15 +94,17 @@ static func supported() -> bool:
 	return OS.has_feature("pc") and not OS.has_feature("web") and not is_worker_context()
 
 
-## Builds the CLI arguments for spawning one rating worker process (ADR-0003 decision 13a). Never emits `-s` / `--script`
-## (stripped in Godot 4.7.1 release export templates); passes `--path <project_root>` only when [param is_template] is
-## false (editor/debug runs).
+## Builds the CLI arguments for spawning one rating worker process (ADR-0003 decision 13a; ADR-0015 decision 8).
+## Never emits `-s` / `--script` (stripped in Godot 4.7.1 release export templates); passes `--path <project_root>`
+## only when [param is_template] is false (editor/debug runs). When [param fight_backend] is non-empty, appends
+## `--fight-backend=<fight_backend>` after `--` so every worker runs the coordinator's resolved backend (AC-PR-52).
 static func build_worker_args(
 	batch_dir: String,
 	slice_index: int,
 	worker_total: int,
 	is_template: bool = OS.has_feature("template"),
-	project_root: String = ""
+	project_root: String = "",
+	fight_backend: String = ""
 ) -> PackedStringArray:
 	var argv := PackedStringArray(["--headless"])
 	if not is_template:
@@ -115,6 +117,8 @@ static func build_worker_args(
 		"--slice=%d" % slice_index,
 		"--of=%d" % worker_total,
 	])
+	if fight_backend != "":
+		argv.append(FightBackend.CLI_ARG_PREFIX + fight_backend)
 	return argv
 
 
@@ -144,6 +148,7 @@ func begin(builds: Dictionary) -> bool:
 		_release()
 		return false
 	var exe: String = OS.get_executable_path()
+	var backend_name: String = FightBackend.effective_name()
 	_pids = []
 	var refused := false
 	_env_gate.lock()
@@ -153,8 +158,9 @@ func begin(builds: Dictionary) -> bool:
 		var had_env: bool = OS.has_environment(WORKER_ENV_VAR)
 		var prev_env: String = OS.get_environment(WORKER_ENV_VAR) if had_env else ""
 		OS.set_environment(WORKER_ENV_VAR, "1")
+		var is_tpl: bool = OS.has_feature("template")
 		for wi in workers:
-			var argv: PackedStringArray = build_worker_args(_batch_dir, wi, workers)
+			var argv: PackedStringArray = build_worker_args(_batch_dir, wi, workers, is_tpl, "", backend_name)
 			_pids.append(OS.create_process(exe, argv))
 		if had_env:
 			OS.set_environment(WORKER_ENV_VAR, prev_env)
