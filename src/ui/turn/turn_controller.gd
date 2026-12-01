@@ -192,7 +192,7 @@ func button_label() -> String:
 	if bkind == "life_over":
 		return tr_text("Life ended")
 	if bkind == "perk_pick":
-		return tr_text("Perk waiting")
+		return tr_text("Choose Destiny Perk")
 	if bkind == "event":
 		return tr_text("Event waiting")
 	if bkind == "mercy":

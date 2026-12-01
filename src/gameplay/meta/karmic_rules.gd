@@ -353,6 +353,8 @@ static func heir_candidates(
 				var pin: Dictionary = t.get("pin", {})
 				if not pin.is_empty():
 					notable_ties.append({"id": other_id, "name": str(other_rec.get("name", other_id)), "kinds": pin.keys()})
+		var heir_perks: Array = Array(rec.get("perks", [])).duplicate(true)
+		var heir_unheld: int = unheld_perks(gd, heir_perks).size() if gd != null else 0
 		out.append({
 			"id": hid,
 			"name": str(rec.get("name", hid)),
@@ -367,6 +369,8 @@ static func heir_candidates(
 			"cost": cost,
 			"affordable": affordable,
 			"greyed": not affordable,
+			"perks": heir_perks,
+			"unheld_perks": heir_unheld,
 			"traits": Array(rec.get("traits", [])).duplicate(),
 			"notable_ties": notable_ties,
 		})

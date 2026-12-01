@@ -33,10 +33,15 @@ static func perks(gd: GameData) -> Array:
 	return config(gd).get("perks", [])
 
 
-## Distinct perk ids offered at birth (Thiên Định picks one of these).
-static func roll_perk_choices(gd: GameData, rng: RandomNumberGenerator) -> Array:
+## Distinct perk ids offered at birth.
+## In Self-made (`tu_dinh`) mode, returns all perk ids in stable catalogue order (0 RNG draws).
+## In Fated (`thien_dinh`, default) mode, shuffles via [param rng] and returns `perk_choices` ids.
+static func roll_perk_choices(gd: GameData, rng: RandomNumberGenerator, birth_mode: String = "thien_dinh") -> Array:
+	var all_perks: Array = perks(gd)
+	if birth_mode == "tu_dinh":
+		return all_perks.map(func(p): return str(p.id))
 	var n: int = int(config(gd).player.perk_choices)
-	return RngUtils.shuffled(rng, perks(gd)).slice(0, n).map(func(p): return str(p.id))
+	return RngUtils.shuffled(rng, all_perks).slice(0, n).map(func(p): return str(p.id))
 
 
 ## Gives a perk at birth: records it and applies its one-time birth effects.
@@ -59,15 +64,26 @@ static func add_perk_mods(c: Character, gd: GameData, sheet: StatSheet) -> void:
 			sheet.add_mod("Thiên mệnh: %s" % p.name, str(fx.stat), float(fx.value), StatSheet.KIND_PERK)
 
 
+## Active protagonist gate bonus (in percentage points) for [param realm_index], or 0.0 when
+## out of range (e.g., negative index or top realm with no next gate; ADR-0013).
+static func protagonist_gate_bonus(gd: GameData, realm_index: int) -> float:
+	if gd == null:
+		return 0.0
+	var by_gate: Array = config(gd).get("player", {}).get("breakthrough_bonus_by_gate", [])
+	if realm_index < 0 or realm_index >= by_gate.size():
+		return 0.0
+	return float(by_gate[realm_index])
+
+
 ## The protagonist's own breakthrough bonus (user decision 2026-11-13): a life with the edge gets
 ## `player.breakthrough_bonus_by_gate[gate]` points on pill attempts at the gate out of its realm, as a Thiên mệnh line,
 ## so it sits outside the extras ceiling like the destiny perk.
 static func add_protagonist_mods(c: Character, gd: GameData, sheet: StatSheet) -> void:
 	if c == null or gd == null or sheet == null:
 		return
-	var by_gate: Array = config(gd).get("player", {}).get("breakthrough_bonus_by_gate", [])
-	if c.realm_index >= 0 and c.realm_index < by_gate.size() and float(by_gate[c.realm_index]) != 0.0:
-		sheet.add_mod("Thiên mệnh: nhân vật chính", "breakthrough_chance", float(by_gate[c.realm_index]), StatSheet.KIND_PERK)
+	var bonus: float = protagonist_gate_bonus(gd, c.realm_index)
+	if bonus != 0.0:
+		sheet.add_mod("Thiên mệnh: nhân vật chính", "breakthrough_chance", bonus, StatSheet.KIND_PERK)
 
 
 ## Fortuitous encounters a life with the edge may receive in [param realm_index].

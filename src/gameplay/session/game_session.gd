@@ -342,7 +342,18 @@ func new_game(seed_v: int, spec: Dictionary) -> Dictionary:
 		player = CharacterFactory.roll_player(gd, rng, name, gender, origin)
 	player.has_edge = edge
 	if edge:
-		_grant_edge(str(spec.get("perk", "")))
+		var req_perk: String = str(spec.get("perk", ""))
+		var defer_pick: bool = bool(spec.get("defer_perk_pick", false))
+		if defer_pick and ProgressionEdges.perk(gd, req_perk).is_empty():
+			var offer_bm: String = str(spec.get("birth_mode", ""))
+			if offer_bm == "":
+				offer_bm = player.birth_mode
+			var offered: Array = ProgressionEdges.roll_perk_choices(gd, rng, offer_bm)
+			if not offered.is_empty():
+				pending_perk_offer = offered.duplicate(true)
+				pending_perk_context = "birth"
+		else:
+			_grant_edge(req_perk)
 	_choose_start(str(spec.get("start", "")))
 	player.id = db.add("people", player.to_dict())
 	_place_player()
@@ -393,7 +404,7 @@ func _grant_edge(perk_id: String) -> void:
 ## Internal: a frontend never calls it (ADR-0006 decision 2).
 func event_context() -> Dictionary:
 	var per: int = ProgressionEdges.co_duyen_limit(gd, player.realm_index)
-	var left: int = per - int(co_duyen_used.get(player.realm_index, 0)) if edge else 0
+	var left: int = maxi(0, per - int(co_duyen_used.get(player.realm_index, 0))) if edge else 0
 	var rec_max: int = KarmicRules.recognition_max(gd)
 	var rec_left: int = maxi(0, rec_max - recognition_used)
 	return EventContext.build(player, gd, db, sheet(), year, season, llm.language, {
@@ -610,11 +621,66 @@ func _guard(needs_time: bool) -> Dictionary:
 		return {"ok": false, "lines": ["No game in progress. Use 'new'."]}
 	if life_over or playthrough_status == KarmicRules.STATUS_ENDED or not player.alive:
 		return {"ok": false, "lines": ["This life has ended. Use 'new' to begin another."]}
+	if not pending_perk_offer.is_empty():
+		return {
+			"ok": false,
+			"reason": "perk_pick_waiting",
+			"lines": ["Choose your Destiny Perk (Thiên mệnh) first."],
+		}
 	if needs_time and has_pending_event():
 		return {"ok": false, "reason": "event_waiting", "lines": ["An event is waiting: '%s'. Use 'event' to read it and 'choose <n>'." % str(pending_event.get("title", "event"))]}
 	if needs_time and has_pending_mercy():
 		return {"ok": false, "reason": "event_waiting", "lines": ["An event is waiting: '%s' (Mercy decision). Use 'choose_mercy' to spare or kill." % str(pending_mercy.get("title", "duel"))]}
 	return {"ok": true, "lines": []}
+
+
+func _guard_reason(g: Dictionary) -> String:
+	var r: String = str(g.get("reason", ""))
+	if r != "":
+		return r
+	return "no_game" if (db == null or player == null) else "life_ended"
+
+
+## Commits a deferred birth or succession Destiny Perk (Thiên mệnh) from [member pending_perk_offer]
+## (design/gdd/progression-edges.md Rule 4, PE-B01, PE-B02, AC-PE-06, AC-PE-07).
+## Validates active life and offer directly (bypassing `_guard`), applies the perk once, clears the
+## pending offer, refreshes ratings, records variants/log/achievements, and unlocks actions.
+## Action. Returns {ok, perk_id, newly_earned_achievements, lines}; a frontend calls it through run() (ADR-0006).
+func commit_perk(perk_id: String) -> Dictionary:
+	if db == null or player == null:
+		return {"ok": false, "reason": "no_game", "lines": ["No game in progress. Use 'new'."]}
+	if life_over or playthrough_status != KarmicRules.STATUS_ACTIVE or not player.alive:
+		return {"ok": false, "reason": "life_ended", "lines": ["This life has ended. Use 'new' to begin another."]}
+	if pending_perk_offer.is_empty():
+		return {"ok": false, "reason": "no_pending_perk", "lines": ["No Destiny Perk offer is waiting."]}
+	if perk_id == "" or not pending_perk_offer.has(perk_id):
+		return {"ok": false, "reason": "invalid_perk", "lines": ["'%s' is not among the offered Destiny Perks." % perk_id]}
+	var perk_def: Dictionary = ProgressionEdges.perk(gd, perk_id)
+	if perk_def.is_empty():
+		return {"ok": false, "reason": "invalid_perk", "lines": ["Unknown Destiny Perk '%s'." % perk_id]}
+	var ctx: String = pending_perk_context
+	ProgressionEdges.apply_birth(player, gd, perk_id)
+	pending_perk_offer = []
+	pending_perk_context = ""
+	_sync_and_rate()
+	if ratings_on():
+		if _rating_batch != null:
+			_rating_batch.cancel()
+			_rating_batch.finish()
+			_rating_batch = null
+		_start_ratings()
+	_codex_note_player_variants()
+	_log("player_perk_committed", {"a": player.id, "perk": perk_id, "context": ctx})
+	_bump_state_revision()
+	var newly_earned: Array = _check_achievements()
+	var perk_name: String = str(perk_def.get("name", perk_id))
+	var lines: Array = ["Destiny Perk (Thiên mệnh) chosen: %s." % perk_name]
+	return {
+		"ok": true,
+		"perk_id": perk_id,
+		"newly_earned_achievements": newly_earned,
+		"lines": lines,
+	}
 
 
 ## Look-only lock guard for all mutating 0-season actions (Tier-1/Tier-2 market trades,
@@ -643,7 +709,7 @@ func _guard_mutating() -> Dictionary:
 ## Session extras passed to [EventEngine] pulses, hooks, and queue drains (no cyclic ref to self).
 func _event_extras(extra: Dictionary = {}) -> Dictionary:
 	var per: int = ProgressionEdges.co_duyen_limit(gd, player.realm_index) if player != null else 0
-	var left: int = per - int(co_duyen_used.get(player.realm_index, 0)) if (edge and player != null) else 0
+	var left: int = maxi(0, per - int(co_duyen_used.get(player.realm_index, 0))) if (edge and player != null) else 0
 	var rec_max: int = KarmicRules.recognition_max(gd)
 	var rec_left: int = maxi(0, rec_max - recognition_used)
 	var out := {
@@ -2636,10 +2702,11 @@ func discard_bound_artifact(item_id: String) -> Dictionary:
 func _guard_talisman_action(needs_season: bool) -> Dictionary:
 	var g: Dictionary = _guard(false)
 	if not bool(g.ok):
+		var gr: String = _guard_reason(g)
 		return {
 			"ok": false,
-			"code": "no_game" if (db == null or player == null) else "life_ended",
-			"reason": "no_game" if (db == null or player == null) else "life_ended",
+			"code": gr,
+			"reason": gr,
 			"seasons_spent": 0,
 			"events": [],
 			"lines": Array(g.get("lines", [])),
@@ -2833,10 +2900,11 @@ func _effective_event_toggles_for(index: int) -> Dictionary:
 func toggle_utility_talisman(params: Dictionary) -> Dictionary:
 	var g: Dictionary = _guard(false)
 	if not bool(g.ok):
+		var gr: String = _guard_reason(g)
 		return {
 			"ok": false,
-			"code": "no_game" if (db == null or player == null) else "life_ended",
-			"reason": "no_game" if (db == null or player == null) else "life_ended",
+			"code": gr,
+			"reason": gr,
 			"events": [],
 			"lines": Array(g.get("lines", [])),
 		}
@@ -3259,7 +3327,8 @@ func set_phu_bao_blind_auto_arm(enabled_or_params: Variant) -> Dictionary:
 func set_fight_prep_talisman(params: Dictionary) -> Dictionary:
 	var g: Dictionary = _guard(false)
 	if not bool(g.ok):
-		return {"ok": false, "code": "no_game" if (db == null or player == null) else "life_ended", "reason": "no_game" if (db == null or player == null) else "life_ended", "events": [], "lines": Array(g.get("lines", []))}
+		var gr: String = _guard_reason(g)
+		return {"ok": false, "code": gr, "reason": gr, "events": [], "lines": Array(g.get("lines", []))}
 	if playthrough_status == KarmicRules.STATUS_SUCCESSION or playthrough_status == KarmicRules.STATUS_ENDED:
 		return {"ok": false, "code": "life_ended", "reason": "life_ended", "events": [], "lines": ["Succession or ended life is read-only."]}
 	var blk: Dictionary = pending_blocker()
@@ -3315,7 +3384,8 @@ func set_fight_prep_talisman(params: Dictionary) -> Dictionary:
 func set_phu_bao_safety_latch(armed_or_params: Variant) -> Dictionary:
 	var g: Dictionary = _guard(false)
 	if not bool(g.ok):
-		return {"ok": false, "code": "no_game" if (db == null or player == null) else "life_ended", "reason": "no_game" if (db == null or player == null) else "life_ended", "events": [], "lines": Array(g.get("lines", []))}
+		var gr: String = _guard_reason(g)
+		return {"ok": false, "code": gr, "reason": gr, "events": [], "lines": Array(g.get("lines", []))}
 	if playthrough_status == KarmicRules.STATUS_SUCCESSION or playthrough_status == KarmicRules.STATUS_ENDED:
 		return {"ok": false, "code": "life_ended", "reason": "life_ended", "events": [], "lines": ["Succession or ended life is read-only."]}
 	var blk: Dictionary = pending_blocker()
@@ -3533,10 +3603,11 @@ func multi_latch_stop() -> void:
 func multi_step(opts: Dictionary = {}) -> Dictionary:
 	var g: Dictionary = _guard(false)
 	if not bool(g.ok):
+		var gr: String = _guard_reason(g)
 		return {
 			"ok": false,
-			"code": "no_game" if (db == null or player == null) else "life_ended",
-			"reason": "no_game" if (db == null or player == null) else "life_ended",
+			"code": gr,
+			"reason": gr,
 			"done": true,
 			"seasons_spent": 0,
 			"events": [],
@@ -3693,10 +3764,11 @@ func multi_step(opts: Dictionary = {}) -> Dictionary:
 func multi_continue() -> Dictionary:
 	var g: Dictionary = _guard(false)
 	if not bool(g.ok):
+		var gr: String = _guard_reason(g)
 		return {
 			"ok": false,
-			"code": "no_game" if (db == null or player == null) else "life_ended",
-			"reason": "no_game" if (db == null or player == null) else "life_ended",
+			"code": gr,
+			"reason": gr,
 			"done": true,
 			"seasons_spent": 0,
 			"events": [],
@@ -3794,10 +3866,11 @@ func multi_continue() -> Dictionary:
 func cancel_sealing_job(opts: Dictionary = {}) -> Dictionary:
 	var g: Dictionary = _guard(false)
 	if not bool(g.ok):
+		var gr: String = _guard_reason(g)
 		return {
 			"ok": false,
-			"code": "no_game" if (db == null or player == null) else "life_ended",
-			"reason": "no_game" if (db == null or player == null) else "life_ended",
+			"code": gr,
+			"reason": gr,
 			"restored_ink": 0,
 			"restored_items": [],
 			"seasons_spent": 0,
@@ -4123,9 +4196,10 @@ func _cap17_radio_bench_others(keep_kind: String, keep_id: String) -> Array:
 func _guard_companion_action(needs_season: bool) -> Dictionary:
 	var g: Dictionary = _guard(false)
 	if not bool(g.ok):
+		var gr: String = _guard_reason(g)
 		return {
 			"ok": false,
-			"reason": "no_game" if (db == null or player == null) else "life_ended",
+			"reason": gr,
 			"seasons_spent": 0,
 			"events": [],
 			"lines": Array(g.get("lines", [])),
@@ -6998,6 +7072,8 @@ func _end_life(cause: String, killer_id: String = "", cause_key: String = "") ->
 	pending_event = {}
 	pending_meta = {}
 	pending_mercy = {}
+	pending_perk_offer = []
+	pending_perk_context = ""
 	if not is_continue or killer_id != "":
 		db.items_on_death(player.id, player.location_id, killer_id, estate_heir)
 		player.equipped = []
@@ -7064,6 +7140,7 @@ func succession_options() -> Dictionary:
 	var sect_alive: bool = not sect_rec.is_empty() and str(sect_rec.get("status", "active")) == "active"
 	var l_cost: int = KarmicRules.lineage_cost(gd)
 	var origins: Array = Array(gd.attributes().get("origins", [])).duplicate(true)
+	var total_perks: int = ProgressionEdges.perks(gd).size()
 	return {
 		"status": playthrough_status,
 		"mode": playthrough_mode,
@@ -7086,6 +7163,9 @@ func succession_options() -> Dictionary:
 		"rebirth_years": KarmicRules.rebirth_years(gd),
 		"rebirth_seasons": KarmicRules.rebirth_seasons(gd),
 		"perk_extra_max": KarmicRules.perk_extra_max(gd),
+		"total_perks": total_perks,
+		"unheld_perks": total_perks,
+		"pending_perk_offer": pending_perk_offer.duplicate(true),
 	}
 
 
@@ -7177,8 +7257,16 @@ func succeed_heir(heir_id: String, opts: Dictionary = {}) -> Dictionary:
 		new_p.home_id = new_p.location_id
 	var offered_perks: Array = KarmicRules.roll_successor_perks(gd, rng, new_p.perks, perk_extra, birth_mode)
 	var chosen_perk: String = str(opts.get("perk", opts.get("chosen_perk_id", "")))
-	if chosen_perk != "" and offered_perks.has(chosen_perk):
+	var defer_pick: bool = bool(opts.get("defer_perk_pick", false))
+	var valid_explicit_perk: bool = chosen_perk != "" and not ProgressionEdges.perk(gd, chosen_perk).is_empty() and not new_p.perks.has(chosen_perk)
+	var next_perk_offer: Array = []
+	var next_perk_context: String = ""
+	if valid_explicit_perk:
 		ProgressionEdges.apply_birth(new_p, gd, chosen_perk)
+	elif defer_pick:
+		if not offered_perks.is_empty():
+			next_perk_offer = offered_perks.duplicate(true)
+			next_perk_context = "heir"
 	elif not offered_perks.is_empty():
 		ProgressionEdges.apply_birth(new_p, gd, str(offered_perks[0]))
 
@@ -7201,6 +7289,8 @@ func succeed_heir(heir_id: String, opts: Dictionary = {}) -> Dictionary:
 	pending_event = {}
 	pending_meta = {}
 	pending_mercy = {}
+	pending_perk_offer = next_perk_offer
+	pending_perk_context = next_perk_context
 	pending_tribulation_reward = {}
 	last_tribulation = {}
 	tribulation_prep = {}
@@ -7229,7 +7319,7 @@ func succeed_heir(heir_id: String, opts: Dictionary = {}) -> Dictionary:
 		"lines": ["You continue as %s (%s), carrying on the legacy." % [player.name, gd.realm_label(player.realm_index, player.stage)]],
 		"karma_spent": int(spend.total_cost),
 		"karma_left": karma,
-		"offered_perks": offered_perks,
+		"offered_perks": offered_perks.duplicate(true),
 		"newly_earned_achievements": newly_earned,
 	}
 
@@ -7304,8 +7394,16 @@ func succeed_rebirth(opts: Dictionary = {}) -> Dictionary:
 	player.has_edge = edge
 	var offered_perks: Array = KarmicRules.roll_successor_perks(gd, rng, player.perks, perk_extra, birth_mode)
 	var chosen_perk: String = str(opts.get("perk", opts.get("chosen_perk_id", "")))
-	if chosen_perk != "" and offered_perks.has(chosen_perk):
+	var defer_pick: bool = bool(opts.get("defer_perk_pick", false))
+	var valid_explicit_perk: bool = chosen_perk != "" and not ProgressionEdges.perk(gd, chosen_perk).is_empty() and not player.perks.has(chosen_perk)
+	var next_perk_offer: Array = []
+	var next_perk_context: String = ""
+	if valid_explicit_perk:
 		ProgressionEdges.apply_birth(player, gd, chosen_perk)
+	elif defer_pick:
+		if not offered_perks.is_empty():
+			next_perk_offer = offered_perks.duplicate(true)
+			next_perk_context = "rebirth"
 	elif not offered_perks.is_empty():
 		ProgressionEdges.apply_birth(player, gd, str(offered_perks[0]))
 	_choose_start(str(opts.get("start", "")))
@@ -7345,6 +7443,8 @@ func succeed_rebirth(opts: Dictionary = {}) -> Dictionary:
 	pending_event = {}
 	pending_meta = {}
 	pending_mercy = {}
+	pending_perk_offer = next_perk_offer
+	pending_perk_context = next_perk_context
 	pending_tribulation_reward = {}
 	last_tribulation = {}
 	tribulation_prep = {}
@@ -7370,7 +7470,7 @@ func succeed_rebirth(opts: Dictionary = {}) -> Dictionary:
 		"lineage_refunded": refunded,
 		"refund_amount": int(lin_res.refund_amount),
 		"karma_left": karma,
-		"offered_perks": offered_perks,
+		"offered_perks": offered_perks.duplicate(true),
 		"newly_earned_achievements": newly_earned,
 	}
 
