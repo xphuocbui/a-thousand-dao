@@ -90,6 +90,8 @@ static func build_numeric(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTr
 					if sc == null or (sc is Array and (sc as Array).is_empty()):
 						sheet.add_mod_num(str(ln.key), float(ln.value))
 	ProgressionEdges.add_perk_mods(c, gd, sheet)
+	if c.has_edge:
+		ProgressionEdges.add_protagonist_mods(c, gd, sheet)
 	if not c.formations.is_empty():
 		Formations.add_mods(c, gd, sheet, db)
 	if not c.npc_traits.is_empty() and gd.registry.has_file(NpcTraits.FILE):
@@ -141,7 +143,8 @@ func add_mod_num(stat: String, value: float) -> void:
 
 
 ## Collects all modifiers for [param c]. [param db] resolves item ids; [param tree] may be null.
-static func build(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTree) -> StatSheet:
+## [param edge_override] optionally overrides [member Character.has_edge] when non-null (testing/preview).
+static func build(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTree, edge_override: Variant = null) -> StatSheet:
 	var sheet := StatSheet.new()
 	sheet._gd = gd
 	if gd != null:
@@ -165,6 +168,9 @@ static func build(c: Character, gd: GameData, db: WorldDB, tree: DaoDoTree) -> S
 		if not held_fx.is_empty():
 			sheet._add_tree_effect_lines_list(held_fx)
 	ProgressionEdges.add_perk_mods(c, gd, sheet)
+	var edge_on: bool = c.has_edge if edge_override == null else bool(edge_override)
+	if edge_on:
+		ProgressionEdges.add_protagonist_mods(c, gd, sheet)
 	Formations.add_mods(c, gd, sheet, db)
 	sheet._add_trait_mods(c)
 	if not c.tribulation_buffs.is_empty():

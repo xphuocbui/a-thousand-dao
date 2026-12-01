@@ -168,6 +168,8 @@ var beasts: Array = []
 var insect_colonies: Array = []
 ## Thiên mệnh perks (ids in character_edges.json): the player's birth perk, or an NPC's blessing.
 var perks: Array = []
+## True when this character carries the protagonist Progression Edge (Thiên Mệnh & Cơ Duyên #11); always false for NPCs.
+var has_edge: bool = false
 ## NPC background edge ("" or "rich_family").
 var background: String = ""
 ## NPC breakthrough fate for its current realm: {realm, ok} (see WorldTicker).
@@ -326,7 +328,7 @@ func to_dict() -> Dictionary:
 		"visited": visited.duplicate(), "blink_year": blink_year,
 		"skills": skills.duplicate(true), "pill_uses": pill_uses.duplicate(), "formations": formations.duplicate(),
 		"beasts": beasts.duplicate(), "insect_colonies": _serialized_insect_colonies(), "owner_id": owner_id, "loyalty": loyalty,
-		"perks": perks.duplicate(), "background": background, "bt_fate": bt_fate.duplicate(),
+		"perks": perks.duplicate(), "has_edge": has_edge, "background": background, "bt_fate": bt_fate.duplicate(),
 		"sect_id": sect_id, "sect_rank": sect_rank, "location_id": location_id, "home_id": home_id,
 		"master_id": master_id, "parent_id": parent_id, "attitude": attitude, "last_talk_season": last_talk_season,
 		"season_time_used": season_time_used, "interaction_buffs": interaction_buffs.duplicate(true),
@@ -513,6 +515,8 @@ static func validate_dict(d: Variant) -> String:
 			return "Character 'hoa_than_root_tier' must be an integer."
 	if data.has("ever_joined_sect") and not (data["ever_joined_sect"] is bool):
 		return "Character 'ever_joined_sect' must be a bool."
+	if data.has("has_edge") and not (data["has_edge"] is bool):
+		return "Character 'has_edge' must be a bool."
 	if data.has("breakthrough_ages"):
 		var bta: Dictionary = data["breakthrough_ages"] as Dictionary
 		for bk in bta.keys():
@@ -711,6 +715,7 @@ static func from_dict(d: Dictionary) -> Character:
 		if raw_col is Dictionary:
 			c.insect_colonies.append(normalize_insect_colony(raw_col as Dictionary))
 	c.perks = _as_arr(d, "perks").map(func(x): return str(x) if x != null else "")
+	c.has_edge = _as_bool(d, "has_edge", false)
 	c.background = _as_str(d, "background", "")
 	c.bt_fate = _as_dict(d, "bt_fate").duplicate(true)
 	c.owner_id = _as_str(d, "owner_id", "")

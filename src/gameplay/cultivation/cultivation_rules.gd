@@ -219,9 +219,11 @@ static func breakthrough_chance(c: Character, gd: GameData, sheet: StatSheet, pi
 	var ceiling: float = float(rules.q_extras_ceiling_pp) / 100.0
 	if sum > ceiling:
 		b.add("q extras %.4f, ceiling %.2f" % [sum, ceiling], ceiling - sum)
-	var destiny: float = sheet.perk_breakthrough() / 100.0
-	if destiny != 0.0:
-		b.add("Thiên mệnh", destiny)
+	for m in sheet.sources("breakthrough_chance"):
+		if str(m.get("kind", "")) == StatSheet.KIND_PERK:
+			var v: float = float(m.get("value", 0.0)) / 100.0
+			if v != 0.0:
+				b.add(str(m.get("source", "Thiên mệnh")), v)
 	var insight: float = failure_insight(gd, c.failed_pills)
 	if insight > 0.0:
 		b.add("Failure insight (%d failed pill attempt%s)" % [c.failed_pills, "" if c.failed_pills == 1 else "s"], insight)
@@ -342,7 +344,10 @@ static func resolve_attempt(c: Character, gd: GameData, sheet: StatSheet, rng: V
 	var lost: float = 0.0 if safe else c.tu_vi * float(rules.failure_tu_vi_loss_pct)
 	c.tu_vi -= lost
 	out.tu_vi_lost = lost
-	out.tam_ma_gained = CharacterRules.add_tam_ma(c, gd, sheet, float(rules.failure_tam_ma_gain) * (0.5 if safe else 1.0))
+	var safe_mult: float = 1.0
+	if safe:
+		safe_mult = maxf(0.0, float(ProgressionEdges.config(gd).get("player", {}).get("safe_failure_tam_ma_mult", 0.5)))
+	out.tam_ma_gained = CharacterRules.add_tam_ma(c, gd, sheet, float(rules.failure_tam_ma_gain) * safe_mult)
 	var floor_v: float = float(rules.vitality_floor)
 	c.vitality = maxf(c.vitality - float(rules.failure_khi_huyet_loss_frac), floor_v)
 	if rng.randf() < backlash_chance(c, gd, sheet).total / 100.0:

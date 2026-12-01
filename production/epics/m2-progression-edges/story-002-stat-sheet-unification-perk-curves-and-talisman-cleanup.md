@@ -1,7 +1,7 @@
 # Story 002: `StatSheet` Protagonist Unification, Itemized `KIND_PERK` Breakdown, Perk Curves & Talisman Cleanup
 
 > **Epic**: Progression Edges (Thiên Mệnh & Cơ Duyên) (`m2-progression-edges`)
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Core
 > **Type**: Logic
 > **Estimate**: M
@@ -32,10 +32,10 @@
 
 *From GDD `design/gdd/progression-edges.md` (Rules 3, 5, 8, F1–F2, `PE-B06`, `AC-PE-09`, `AC-PE-11`, `AC-PE-17`), scoped to this story:*
 
-- [ ] **AC-1 (Persisted `Character.has_edge` & Unified `StatSheet.build()` Phase 2 — `AC-PE-09`)**: `Character` adds persisted `has_edge: bool = false` (defaulting to `false` for all NPCs and pre-Phase-B1 character records; explicitly set `player.has_edge = edge` in `GameSession.new_game()`, `succeed_heir()`, `succeed_rebirth()`, and backward-compatible `load_dict()` fallback when `"has_edge"` is absent from `player` record); `StatSheet.build(c, gd, db, tree, ...)` executes `ProgressionEdges.add_protagonist_mods(c, gd, sheet)` directly in Phase 2 whenever `c.has_edge` (or an explicit optional `edge_override` parameter) is `true`, and `GameSession.sheet()` calls `StatSheet.build()` with zero duplicate protagonist injection; `ProgressionEdges.add_protagonist_mods()` guards `c.realm_index >= 0 and c.realm_index < by_gate.size()`, producing identical `perk_breakthrough()` (`+12 + +18 = 30.0` for QR protagonist with `dao_cot`) from direct `StatSheet.build()` and `GameSession.sheet()`, and adding `0` protagonist bonus when `has_edge == false`, `r == 4`, or `r < 0`; after `succeed_heir()` (starting from an NPC with `has_edge == false`) or `succeed_rebirth()`, `player.has_edge == true` immediately emits the active gate bonus.
-- [ ] **AC-2 (Itemized `KIND_PERK` `Breakdown` lines in `CultivationRules.breakthrough_chance()` — `AC-PE-09`)**: On pill breakthrough attempts (`pill_rank >= 0`), `CultivationRules.breakthrough_chance()` iterates `sheet.sources("breakthrough_chance")` filtered to `m.kind == StatSheet.KIND_PERK` and emits one separate `Breakdown` line per source (`b.add(str(m.source), float(m.value) / 100.0)` — e.g., `"Thiên mệnh: Đạo Cốt Thiên Sinh" (+0.12)` and `"Thiên mệnh: nhân vật chính" (+0.18)`), both outside `q_extras_ceiling_pp` and multiplied by `gate_factor[r]` at Gates `2–3` (matching Formula F2 example: `0.4525` at Gate `0` and `0.0872` at Gate `2`); on bare attempts (`pill_rank < 0`), `KIND_PERK` lines and `τ_used` are skipped cleanly.
-- [ ] **AC-3 (Retire `Talismans.apply_for_check` `"breakthrough"` path, `p_keep` `talisman_used` lock, & `co_duyen_used` deep-copy isolation — `PE-B06`, `AC-PE-11`)**: `Talismans.apply_for_check(..., "breakthrough", ...)` no longer accepts `"breakthrough"`, returns `[]`, and adds `0` modifiers to `StatSheet` (making `GameSession.breakthrough()` + `CultivationRules.breakthrough_chance(..., talisman: bool)` the sole *Phá Cảnh Phù* runtime path); when a player uses *Phá Cảnh Phù* on a pill attempt and `Talismans.keeps_talisman()` returns `true`, the item quantity stays unchanged AND `player.talisman_used` is still set to `true` (blocking a second *Phá Cảnh Phù* use in the same realm step until advancing to `r + 1`); and mutating `session.co_duyen_used[0] = 99` after `var snap := session.to_dict()` leaves `snap.co_duyen_used` untouched.
-- [ ] **AC-4 (Exact Perk Curves & Externalized `safe_failure_tam_ma_mult` — `AC-PE-17`)**: Verified against live curves: (1) `to_truyen_linh_dien` grants `+1` uncapped integer `field_plots` (stacking with base `3` and Cave Abode field works) and curves `+40` `herb_growth_pct` to `10 × ln(5) = 16.094` (`±0.01`); (2) `dan_tam` divides raw alchemy failure by `1.15` and multiplies `PillEffects.consume()` potency by `1.25` while leaving breakthrough pill `pill_chance` untouched; (3) `tho_nguyen` multiplies `CultivationRules.lifespan()` by `1.20`; and (4) `CultivationRules.resolve_attempt()` reads `character_edges.json:player.safe_failure_tam_ma_mult` (default `0.5`) so overriding it from `0.5` to `0.25` changes `bat_diet_dao_tam` failed heart-demon gain from `7.5` to `3.75` while keeping `tu_vi_lost == 0.0` (and still allowing Qi Deviation death if accumulated `tam_ma >= backlash_death_tam_ma_threshold`).
+- [x] **AC-1 (Persisted `Character.has_edge` & Unified `StatSheet.build()` Phase 2 — `AC-PE-09`)**: `Character` adds persisted `has_edge: bool = false` (defaulting to `false` for all NPCs and pre-Phase-B1 character records; explicitly set `player.has_edge = edge` in `GameSession.new_game()`, `succeed_heir()`, `succeed_rebirth()`, and backward-compatible `load_dict()` fallback when `"has_edge"` is absent from `player` record); `StatSheet.build(c, gd, db, tree, ...)` executes `ProgressionEdges.add_protagonist_mods(c, gd, sheet)` directly in Phase 2 whenever `c.has_edge` (or an explicit optional `edge_override` parameter) is `true`, and `GameSession.sheet()` calls `StatSheet.build()` with zero duplicate protagonist injection; `ProgressionEdges.add_protagonist_mods()` guards `c.realm_index >= 0 and c.realm_index < by_gate.size()`, producing identical `perk_breakthrough()` (`+12 + +18 = 30.0` for QR protagonist with `dao_cot`) from direct `StatSheet.build()` and `GameSession.sheet()`, and adding `0` protagonist bonus when `has_edge == false`, `r == 4`, or `r < 0`; after `succeed_heir()` (starting from an NPC with `has_edge == false`) or `succeed_rebirth()`, `player.has_edge == true` immediately emits the active gate bonus.
+- [x] **AC-2 (Itemized `KIND_PERK` `Breakdown` lines in `CultivationRules.breakthrough_chance()` — `AC-PE-09`)**: On pill breakthrough attempts (`pill_rank >= 0`), `CultivationRules.breakthrough_chance()` iterates `sheet.sources("breakthrough_chance")` filtered to `m.kind == StatSheet.KIND_PERK` and emits one separate `Breakdown` line per source (`b.add(str(m.source), float(m.value) / 100.0)` — e.g., `"Thiên mệnh: Đạo Cốt Thiên Sinh" (+0.12)` and `"Thiên mệnh: nhân vật chính" (+0.18)`), both outside `q_extras_ceiling_pp` and multiplied by `gate_factor[r]` at Gates `2–3` (matching Formula F2 example: `0.4525` at Gate `0` and `0.0872` at Gate `2`); on bare attempts (`pill_rank < 0`), `KIND_PERK` lines and `τ_used` are skipped cleanly.
+- [x] **AC-3 (Retire `Talismans.apply_for_check` `"breakthrough"` path, `p_keep` `talisman_used` lock, & `co_duyen_used` deep-copy isolation — `PE-B06`, `AC-PE-11`)**: `Talismans.apply_for_check(..., "breakthrough", ...)` no longer accepts `"breakthrough"`, returns `[]`, and adds `0` modifiers to `StatSheet` (making `GameSession.breakthrough()` + `CultivationRules.breakthrough_chance(..., talisman: bool)` the sole *Phá Cảnh Phù* runtime path); when a player uses *Phá Cảnh Phù* on a pill attempt and `Talismans.keeps_talisman()` returns `true`, the item quantity stays unchanged AND `player.talisman_used` is still set to `true` (blocking a second *Phá Cảnh Phù* use in the same realm step until advancing to `r + 1`); and mutating `session.co_duyen_used[0] = 99` after `var snap := session.to_dict()` leaves `snap.co_duyen_used` untouched.
+- [x] **AC-4 (Exact Perk Curves & Externalized `safe_failure_tam_ma_mult` — `AC-PE-17`)**: Verified against live curves: (1) `to_truyen_linh_dien` grants `+1` uncapped integer `field_plots` (stacking with base `3` and Cave Abode field works) and curves `+40` `herb_growth_pct` to `10 × ln(5) = 16.094` (`±0.01`); (2) `dan_tam` divides raw alchemy failure by `1.15` and multiplies `PillEffects.consume()` potency by `1.25` while leaving breakthrough pill `pill_chance` untouched; (3) `tho_nguyen` multiplies `CultivationRules.lifespan()` by `1.20`; and (4) `CultivationRules.resolve_attempt()` reads `character_edges.json:player.safe_failure_tam_ma_mult` (default `0.5`) so overriding it from `0.5` to `0.25` changes `bat_diet_dao_tam` failed heart-demon gain from `7.5` to `3.75` while keeping `tu_vi_lost == 0.0` (and still allowing Qi Deviation death if accumulated `tam_ma >= backlash_death_tam_ma_threshold`).
 
 ---
 
@@ -70,14 +70,14 @@
 
 *The code and test files this story creates or changes. `/create-stories` lists the planned ones; `/dev-story` replaces the list with the files it changed; `/story-done` checks scope against it.*
 
-- `src/gameplay/character/character.gd`
-- `src/gameplay/character/stat_sheet.gd`
-- `src/gameplay/cultivation/progression_edges.gd`
-- `src/gameplay/cultivation/cultivation_rules.gd`
-- `src/gameplay/crafting/talismans.gd`
-- `src/gameplay/session/game_session.gd`
-- `tests/unit/cultivation/progression_edges_stat_sheet_test.gd` (new)
-- `tests/unit/cultivation/progression_edges_test.gd` *(regression compatibility check)*
+- `src/gameplay/character/character.gd` *(persisted `has_edge: bool = false`, `to_dict()`, `validate_dict()`, `from_dict()`)*
+- `src/gameplay/character/stat_sheet.gd` *(unified Phase 2 `ProgressionEdges.add_protagonist_mods()` in `build()` + optional `edge_override` + `build_numeric()` parity)*
+- `src/gameplay/cultivation/progression_edges.gd` *(bounds-safe `c.realm_index >= 0 and c.realm_index < by_gate.size()` + null/dict `.get()` guard in `add_protagonist_mods()`)*
+- `src/gameplay/cultivation/cultivation_rules.gd` *(itemized per-source `KIND_PERK` Breakdown lines in `breakthrough_chance()`; externalized `safe_failure_tam_ma_mult` from frozen `character_edges.json` in `resolve_attempt()`)*
+- `src/gameplay/session/game_session.gd` *(`player.has_edge = edge` in `new_game()`, `succeed_heir()`, `succeed_rebirth()`, pre-Phase-B1 `load_dict()` fallback; removed duplicate protagonist injection in `sheet()`; verified `co_duyen_used.duplicate(true)` and `p_keep` `talisman_used` lock)*
+- `src/gameplay/crafting/talismans.gd` *(verified already retired `apply_for_check()` returning `[]` with 0 mods from `m1-tl-006`; no edits required)*
+- `tests/unit/cultivation/progression_edges_stat_sheet_test.gd` *(new — 11 unit tests covering AC-1 through AC-4)*
+- `tests/unit/cultivation/progression_edges_test.gd` *(regression compatibility verified — 10/10 passing, no edits required)*
 
 ---
 
@@ -117,7 +117,15 @@
 **Required evidence**:
 - Logic: `tests/unit/cultivation/progression_edges_stat_sheet_test.gd` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Verified passing (2026-12-01, headless GdUnit4 on Godot 4.7.1, 0 errors, 0 failures, 0 orphans, exit code 0)
+- `tests/unit/cultivation/progression_edges_stat_sheet_test.gd`: **11/11 PASSED** (`AC-1..AC-4`)
+- `tests/unit/cultivation/progression_edges_test.gd`: **10/10 PASSED**
+- `tests/unit/session/edge_bonus_test.gd`: **2/2 PASSED**
+- `tests/unit/cultivation/cultivation_rules_test.gd`: **33/33 PASSED**
+- `tests/integration/crafting/talisman_utilities_integration_test.gd` (`m1-tl-006`): **8/8 PASSED**
+- `tests/unit/session/save_load_hardening_test.gd`: **9/9 PASSED**
+- `tests/integration/meta/achievements_session_integration_test.gd`: **6/6 PASSED**
+- **Total**: **79/79 PASSED** (0 errors, 0 failures, 0 orphans)
 
 ---
 

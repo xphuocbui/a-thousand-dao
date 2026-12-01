@@ -340,6 +340,7 @@ func new_game(seed_v: int, spec: Dictionary) -> Dictionary:
 		player = CharacterFactory.custom_player(gd, rng, name, gender, origin, spec.get("thien_phu", {}), spec.get("purities", {}), spec.get("variants", []))
 	else:
 		player = CharacterFactory.roll_player(gd, rng, name, gender, origin)
+	player.has_edge = edge
 	if edge:
 		_grant_edge(str(spec.get("perk", "")))
 	_choose_start(str(spec.get("start", "")))
@@ -542,10 +543,7 @@ func _bump_state_revision() -> void:
 ## Fresh stat sheet for the player.
 ## Read-only. Never changes the world (ADR-0006 decision 1).
 func sheet() -> StatSheet:
-	var sh := StatSheet.build(player, gd, db, tree)
-	if edge:
-		ProgressionEdges.add_protagonist_mods(player, gd, sh)
-	return sh
+	return StatSheet.build(player, gd, db, tree)
 
 
 ## "Năm 312, Thu" style clock label.
@@ -7186,6 +7184,7 @@ func succeed_heir(heir_id: String, opts: Dictionary = {}) -> Dictionary:
 
 	player = new_p
 	edge = KarmicRules.successor_gets_edge()
+	player.has_edge = edge
 	if player.known_diagrams.is_empty():
 		_teach_starter_diagram()
 	if player.tree_nodes.is_empty():
@@ -7302,6 +7301,7 @@ func succeed_rebirth(opts: Dictionary = {}) -> Dictionary:
 	else:
 		player = CharacterFactory.roll_player(gd, rng, new_name, new_gender, origin)
 	edge = KarmicRules.successor_gets_edge()
+	player.has_edge = edge
 	var offered_perks: Array = KarmicRules.roll_successor_perks(gd, rng, player.perks, perk_extra, birth_mode)
 	var chosen_perk: String = str(opts.get("perk", opts.get("chosen_perk_id", "")))
 	if chosen_perk != "" and offered_perks.has(chosen_perk):
@@ -8071,6 +8071,8 @@ func load_dict(d: Variant) -> Dictionary:
 	pending_perk_context = next_perk_context
 	cheated = bool(data.get("cheated", false)) or force_cheated
 	edge = bool(data.get("edge", true))
+	if not raw_player_rec.has("has_edge"):
+		player.has_edge = edge
 	season_time_used = clampf(float(data.get("season_time_used", player.season_time_used)), 0.0, 1.0)
 	player.season_time_used = season_time_used
 	co_duyen_used = parsed_co_duyen

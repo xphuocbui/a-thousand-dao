@@ -63,8 +63,10 @@ static func add_perk_mods(c: Character, gd: GameData, sheet: StatSheet) -> void:
 ## `player.breakthrough_bonus_by_gate[gate]` points on pill attempts at the gate out of its realm, as a Thiên mệnh line,
 ## so it sits outside the extras ceiling like the destiny perk.
 static func add_protagonist_mods(c: Character, gd: GameData, sheet: StatSheet) -> void:
-	var by_gate: Array = config(gd).player.get("breakthrough_bonus_by_gate", [])
-	if c.realm_index < by_gate.size() and float(by_gate[c.realm_index]) != 0.0:
+	if c == null or gd == null or sheet == null:
+		return
+	var by_gate: Array = config(gd).get("player", {}).get("breakthrough_bonus_by_gate", [])
+	if c.realm_index >= 0 and c.realm_index < by_gate.size() and float(by_gate[c.realm_index]) != 0.0:
 		sheet.add_mod("Thiên mệnh: nhân vật chính", "breakthrough_chance", float(by_gate[c.realm_index]), StatSheet.KIND_PERK)
 
 
