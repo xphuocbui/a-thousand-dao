@@ -51,6 +51,8 @@ var labels: bool = true
 var draw_icons: bool = true
 ## A thumbnail (the collection's medallions): no node buttons, no labels, nodes as small dots, no board fill.
 var thumb: bool = false
+## Optional preset badge drawn at the top-left corner of the board (e.g. "Foreseen · Laid 100%" or "Ambush · Carried 70%").
+var preset_badge_text: String = ""
 
 var _buttons: Array = []
 var _font: Font = null
@@ -526,6 +528,14 @@ func _draw_pip_overlay() -> void:
 			var ls: Vector2 = _font.get_string_size(ltxt, HORIZONTAL_ALIGNMENT_LEFT, -1, lock_fs)
 			var ly: float = c.y + (_font.get_ascent(lock_fs) - _font.get_descent(lock_fs)) * 0.5
 			_pip_overlay.draw_string(_font, Vector2(c.x - ls.x * 0.5, ly), ltxt, HORIZONTAL_ALIGNMENT_LEFT, -1, lock_fs, Color(0.9, 0.84, 0.66, a))
+	if preset_badge_text != "" and _font != null:
+		var bfs: int = 12
+		var ts: Vector2 = _font.get_string_size(preset_badge_text, HORIZONTAL_ALIGNMENT_LEFT, -1, bfs)
+		var rect := Rect2(Vector2(8.0, 8.0), Vector2(minf(size.x - 16.0, ts.x + 14.0), 22.0))
+		_pip_overlay.draw_rect(rect, Color(PLATE_BG.r, PLATE_BG.g, PLATE_BG.b, 0.92 * a), true)
+		_pip_overlay.draw_rect(rect, Color(BEZEL_OPEN.r, BEZEL_OPEN.g, BEZEL_OPEN.b, 0.90 * a), false, 1.0)
+		var ty: float = rect.position.y + (rect.size.y + _font.get_ascent(bfs) - _font.get_descent(bfs)) * 0.5
+		_pip_overlay.draw_string(_font, Vector2(rect.position.x + 7.0, ty), preset_badge_text, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 14.0, bfs, Color(PLATE_TEXT.r, PLATE_TEXT.g, PLATE_TEXT.b, a))
 
 
 # Samples a polyline at normalized arc-length fraction [param t] in [0..1], returning {pos, tang, nrm}.

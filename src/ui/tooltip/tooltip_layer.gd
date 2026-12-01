@@ -16,6 +16,10 @@ extends Control
 
 ## A highlighted word at the last level, or an "Open in wiki" button, was pressed.
 signal wiki_requested(key: String)
+## A root tooltip opened (for Q3b `hint_tooltip_pin` first-hover tracking, AC-GL-24).
+signal tooltip_opened(source_id: String, content: Dictionary)
+## A tooltip chain became locked (timer, middle-click, click, or Q/F2; retires `hint_tooltip_pin`).
+signal tooltip_locked(level_count: int)
 
 const META := &"tip"
 const WORD_META := &"tip_word"
@@ -47,6 +51,9 @@ var _built_version: int = -1
 var _root_source: Control = null
 var _return_focus: Array = []   # per level: the control focus goes back to when it closes (keyboard)
 var _last_input_mouse: bool = true
+var _was_open: bool = false
+var _was_locked: bool = false
+var _live_region := Label.new()
 
 
 ## Hosts [param tips] inside a high [CanvasLayer] attached to [param parent] so custom tooltips render above
@@ -113,6 +120,11 @@ func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ensure_action()
+	# Godot 4.7.1 AccessKit polite live region for tooltip open/lock announcements (ADR-0005).
+	_live_region.name = "TooltipLiveRegion"
+	_live_region.visible = false
+	_live_region.accessibility_live = AccessibilityServer.LIVE_POLITE
+	add_child(_live_region)
 
 
 ## Adds the tooltip action with its default keys (Q, F2) unless the project or a rebinding already defined it.
@@ -317,6 +329,19 @@ func _sync() -> void:
 		var mark: Control = _views[i].get_meta(&"lock_mark") as Control
 		if mark != null:
 			mark.visible = bool(chain.levels[i].locked)
+	var now_open: bool = chain.is_open()
+	var now_locked: bool = chain.is_locked()
+	if now_open and not _was_open:
+		var root_lvl: Dictionary = chain.levels[0]
+		var root_content: Dictionary = Dictionary(root_lvl.get("content", {})).duplicate(true)
+		_live_region.text = str(root_content.get("title", ""))
+		tooltip_opened.emit(str(root_lvl.get("source", "")), root_content)
+	if now_locked and not _was_locked:
+		var top_content: Dictionary = Dictionary(chain.levels[n - 1].get("content", {})) if n > 0 else {}
+		_live_region.text = "%s (%s)" % [str(top_content.get("title", "")), tr("Locked")]
+		tooltip_locked.emit(n)
+	_was_open = now_open
+	_was_locked = now_locked
 	_place_all()
 
 

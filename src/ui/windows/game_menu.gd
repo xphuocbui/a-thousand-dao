@@ -16,8 +16,33 @@ signal quit_requested(save_first: bool)
 signal wiki_requested
 ## Start a new game with [param spec] ({playthrough_mode, birth_mode, tribulation_enabled, origin, name, seed}).
 signal new_game_requested(spec: Dictionary)
+## Player toggled mute-by-kind for a non-blocking alert family in Notification Settings (guidance-layer.md Rule 2-3).
+signal alert_kind_mute_changed(kind: String, muted: bool)
+## Player clicked `[Reset Seen Hints]` in Settings (guidance-layer.md Rule 10, AC-GL-24).
+signal hints_reset_requested
 ## The menu closed.
 signal closed
+
+const MUTABLE_ALERT_KINDS := [
+	["lifespan", "Lifespan warnings"],
+	["health", "Health & injury"],
+	["toxicity", "Pill toxicity"],
+	["heart_demon", "Heart demon (tâm ma)"],
+	["breakthrough", "Breakthrough readiness"],
+	["field", "Spirit field & herbs"],
+	["alchemy", "Alchemy & brewing"],
+	["abode", "Cave abode upkeep & works"],
+	["market_auction", "Auction announcements"],
+	["claim_box", "Claim box lots"],
+	["companion", "Spirit beasts & colonies"],
+	["formation", "Formation diagram presets"],
+	["dao", "The Way & Đạo Đồ"],
+	["tribulation", "Heavenly Tribulation"],
+	["sect", "Sect duties & threats"],
+	["quest", "Quest deadlines"],
+	["gear", "Gear & Natal Treasure"],
+	["money", "Spirit stone reserves"],
+]
 
 const PAGES := ["menu", "new_game", "save", "load", "settings"]
 const NEW_GAME_ORIGINS := [
@@ -50,6 +75,8 @@ var seed_text: String = ""
 ## True when the active playthrough is in `"ended"` read-only mode (ADR-0011 §5.3): disables Save
 ## and Save-and-quit while keeping New Game, Load Game, Settings, Wiki, and Resume inspectable.
 var read_only_ended: bool = false
+## Muted non-blocking alert kinds (`kind -> true`) edited via Notification Settings (Rule 2-3, AC-GL-27).
+var muted_alert_kinds: Dictionary = {}
 ## Menu config from `ui_windows.json` `"menu"` (injected via [method configure], ADR-0012).
 var menu_cfg: Dictionary = {"banner": ""}
 ## Saves config from `ui_windows.json` `"saves"` (injected via [method configure], ADR-0012).
@@ -87,6 +114,7 @@ var _new_tribulation: bool = true
 var _new_origin: String = "tan_tu"
 var _new_name: String = "Lâm Phong"
 var _new_seed: String = ""
+var _notif_open: bool = false
 
 
 ## Injects the `menu` and `saves` config blocks from `GameData` (`ui_windows.json`, ADR-0012).
@@ -219,8 +247,8 @@ func fit_height(layout_h: float = 0.0) -> void:
 		var content_h: float = _body.get_combined_minimum_size().y + (6.0 if compact else 12.0)
 		_scroll.custom_minimum_size.y = clampf(content_h, 280.0, minf(max_h, 580.0))
 	elif _page == "settings":
-		var reserve: float = COMPACT_SUBPAGE_RESERVE if compact else 240.0
-		var max_h: float = clampf(_layout_h - reserve, 220.0, 720.0)
+		var reserve: float = COMPACT_SUBPAGE_RESERVE if compact else 200.0
+		var max_h: float = clampf(_layout_h - reserve, 220.0, 780.0)
 		var content_h: float = _body.get_combined_minimum_size().y + 16.0
 		_scroll.custom_minimum_size.y = clampf(content_h, 200.0, max_h)
 	else:
@@ -896,9 +924,12 @@ func _build_settings() -> void:
 		"lock_timer": tr("Tooltips lock after the delay"), "lock_middle": tr("Tooltips lock on a middle click"),
 		"lock_click": tr("Tooltips lock on a click"), "letter_hotkeys": tr("Single-letter window hotkeys (Q and V stay on)"),
 		"borders": tr("Region and province borders on the map"), "fight_formation_diagram": tr("Show formation diagram in fights"), "outliner_open": tr("Outliner shown"),
-		"spirit_stone_format": tr("Spirit stone display")}
+		"spirit_stone_format": tr("Spirit stone display"), "new_player_hints": tr("New player hints")}
 	var words := {"off": tr("off"), "red_green": tr("red-green"), "plain": tr("Plain (integers)"), "graded": tr("Graded (100× tiers)")}
+	var has_hints_key: bool = false
 	for key in settings.keys():
+		if key == "new_player_hints":
+			has_hints_key = true
 		var d: Dictionary = settings.def(key)
 		var v: Variant = settings.value(key)
 		if key == "ui_scale":
@@ -922,6 +953,27 @@ func _build_settings() -> void:
 			t.accessibility_name = "%s, %s" % [l.text, t.text]
 			t.toggled.connect(_on_toggle.bind(key, t, l.text))
 			r.add_child(t)
+			if key == "new_player_hints":
+				TooltipLayer.set_tip(t, {
+					"id": "setting_new_player_hints",
+					"title": tr("New Player Hints"),
+					"summary": tr("Shows one-line contextual hints on first use (defaults ON for Life 1, OFF for Life 2+)."),
+				})
+				var reset_b := Button.new()
+				reset_b.name = "ResetSeenHintsBtn"
+				reset_b.text = tr("Reset Seen Hints")
+				reset_b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				reset_b.accessibility_name = tr("Reset Seen Hints")
+				TooltipLayer.set_tip(reset_b, {
+					"id": "setting_reset_seen_hints",
+					"title": tr("Reset Seen Hints"),
+					"summary": tr("Clears dismissed and viewed counters for all 8 contextual onboarding hints."),
+				})
+				reset_b.pressed.connect(func():
+					settings.reset_seen_hints()
+					hints_reset_requested.emit()
+					show_status(tr("Seen onboarding hints reset.")))
+				r.add_child(reset_b)
 		elif d.has("options"):
 			var o := OptionButton.new()
 			o.name = "Option_" + key
@@ -965,6 +1017,85 @@ func _build_settings() -> void:
 			s.value_changed.connect(_on_slider.bind(key, s, n, l.text))
 			r.add_child(s)
 			r.add_child(n)
+	if not has_hints_key and settings != null:
+		var r_hint := HBoxContainer.new()
+		r_hint.name = "Setting_reset_hints_row"
+		r_hint.add_theme_constant_override("separation", 8)
+		_box.add_child(r_hint)
+		var r_lbl := Label.new()
+		r_lbl.text = tr("Contextual onboarding hints")
+		r_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		r_hint.add_child(r_lbl)
+		var rb2 := Button.new()
+		rb2.name = "ResetSeenHintsBtn"
+		rb2.text = tr("Reset Seen Hints")
+		rb2.pressed.connect(func():
+			settings.reset_seen_hints()
+			hints_reset_requested.emit()
+			show_status(tr("Seen onboarding hints reset.")))
+		TooltipLayer.set_tip(rb2, {"id": "setting_reset_seen_hints", "title": tr("Reset Seen Hints"), "summary": tr("Clears dismissed and viewed counters for all contextual onboarding hints.")})
+		r_hint.add_child(rb2)
+	# Collapsible Notification Settings (mute non-blocking alert kinds; blocking alerts can never be muted).
+	var muted_cnt: int = 0
+	for mk in muted_alert_kinds:
+		if bool(muted_alert_kinds.get(mk, false)):
+			muted_cnt += 1
+	var notif_btn := Button.new()
+	notif_btn.name = "NotificationSettingsToggle"
+	notif_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	notif_btn.text = ("%s (%d %s) %s" % [tr("Notification settings (mute alerts)"), muted_cnt, tr("muted"), "▾" if _notif_open else "▸"])
+	notif_btn.custom_minimum_size = Vector2(0, 32)
+	notif_btn.accessibility_name = notif_btn.text
+	TooltipLayer.set_tip(notif_btn, {
+		"id": "setting_notifications_toggle",
+		"title": tr("Notification Settings"),
+		"summary": tr("Mute or unmute non-blocking Z1a alert kinds. Blocking alerts (events, mercy, perks, succession) can never be muted."),
+	})
+	notif_btn.pressed.connect(func():
+		_notif_open = not _notif_open
+		_build())
+	_box.add_child(notif_btn)
+	if _notif_open:
+		var notif_box := VBoxContainer.new()
+		notif_box.name = "NotificationSettingsPanel"
+		notif_box.add_theme_constant_override("separation", 4)
+		_box.add_child(notif_box)
+		var nnote := Label.new()
+		nnote.text = tr("Blocking alerts (Events, Mercy, Destiny Perks, Succession) can never be muted.")
+		nnote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nnote.add_theme_font_size_override(&"font_size", 12)
+		nnote.add_theme_color_override(&"font_color", Illustrated.GILT)
+		notif_box.add_child(nnote)
+		for pair in MUTABLE_ALERT_KINDS:
+			var akind: String = str(pair[0])
+			var alabel: String = tr(str(pair[1]))
+			var is_muted: bool = bool(muted_alert_kinds.get(akind, false))
+			var nr := HBoxContainer.new()
+			nr.name = "MuteRow_" + akind
+			nr.add_theme_constant_override("separation", 8)
+			notif_box.add_child(nr)
+			var nl := Label.new()
+			nl.text = alabel
+			nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			nl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			nr.add_child(nl)
+			var mt := CheckButton.new()
+			mt.name = "MuteToggle_" + akind
+			mt.button_pressed = is_muted
+			mt.text = tr("muted") if is_muted else tr("shown")
+			mt.accessibility_name = "%s: %s" % [alabel, mt.text]
+			TooltipLayer.set_tip(mt, {
+				"id": "mute_kind:" + akind,
+				"title": alabel,
+				"summary": tr("Toggle whether %s alerts appear in the HUD Z1a alert row and Z5 escalation.") % alabel,
+			})
+			mt.toggled.connect(func(on: bool):
+				muted_alert_kinds[akind] = on
+				mt.text = tr("muted") if on else tr("shown")
+				mt.accessibility_name = "%s: %s" % [alabel, mt.text]
+				alert_kind_mute_changed.emit(akind, on))
+			nr.add_child(mt)
 
 
 func _effective_ui_scale_pct(stored_pct: int) -> int:

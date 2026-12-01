@@ -134,6 +134,7 @@ var _prep_open: bool = false
 var _prep_offense_on: String = ""
 var _prep_defense_on: String = ""
 var _prep_pb_armed: bool = false
+var _prep_odds_busy: bool = false
 var _filter_buttons: Dictionary = {}
 var _overlay := Control.new()
 var _float_overlay := Control.new()
@@ -699,7 +700,18 @@ func open_fight_prep(prep_ctx: Dictionary) -> void:
 ## Closes the Fight Preparation modal overlay.
 func close_fight_prep() -> void:
 	_prep_open = false
+	_prep_odds_busy = false
 	_prep_overlay.visible = false
+
+
+## Updates the Fight Preparation odds/band preview block asynchronously (e.g. after an off-thread
+## [method GameSession.preview_event_choice_job] recompute) without closing the overlay.
+func set_fight_prep_odds(odds_preview: Dictionary, is_busy: bool = false) -> void:
+	_prep_odds_busy = is_busy
+	if not odds_preview.is_empty():
+		_prep_ctx["odds_preview"] = odds_preview.duplicate(true)
+	if _prep_open:
+		_rebuild_fight_prep_overlay()
 
 
 ## True while the Fight Preparation overlay is visible.
@@ -747,6 +759,7 @@ func _rebuild_fight_prep_overlay() -> void:
 	sub.add_theme_font_size_override("font_size", 12)
 	sub.add_theme_color_override("font_color", Color("#D8CFC0"))
 	col.add_child(sub)
+	_build_fight_prep_odds_panel(col)
 	var held_prep: Array = Array(_prep_ctx.get("held_prep", []))
 	var has_shield: bool = bool(_prep_ctx.get("has_slotted_shield_ward", false))
 	# Offense Prep (max 1)
@@ -902,6 +915,124 @@ func _rebuild_fight_prep_overlay() -> void:
 		close_fight_prep()
 		fight_prep_confirmed.emit())
 	footer.add_child(go)
+
+
+func _build_fight_prep_odds_panel(parent: Control) -> void:
+	var odds: Dictionary = Dictionary(_prep_ctx.get("odds_preview", {}))
+	if odds.is_empty() and not _prep_odds_busy:
+		return
+	var panel := PanelContainer.new()
+	panel.name = "FightPrepOddsPanel"
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#140E0B")
+	sb.border_color = Color("#9E7F45")
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	panel.add_theme_stylebox_override(&"panel", sb)
+	parent.add_child(panel)
+	var row := HFlowContainer.new()
+	row.name = "FightPrepOddsRow"
+	row.add_theme_constant_override("h_separation", 8)
+	row.add_theme_constant_override("v_separation", 4)
+	panel.add_child(row)
+	var mode: String = str(odds.get("mode", "")).strip_edges().to_lower()
+	var sit: String = str(_prep_ctx.get("situation", odds.get("situation", "foreseen"))).strip_edges().to_lower()
+	var is_foreseen: bool = (mode == "trial_fights") or (mode == "" and sit == "foreseen" and odds.has("p_hat"))
+	var badge := PanelContainer.new()
+	badge.name = "FightPrepOddsBadge"
+	var bsb := StyleBoxFlat.new()
+	bsb.set_border_width_all(1)
+	bsb.set_corner_radius_all(3)
+	bsb.content_margin_left = 8
+	bsb.content_margin_right = 8
+	bsb.content_margin_top = 3
+	bsb.content_margin_bottom = 3
+	var blbl := Label.new()
+	blbl.name = "FightPrepOddsLabel"
+	blbl.add_theme_font_size_override("font_size", 13)
+	if is_foreseen:
+		var fmt: Dictionary = HudReadouts.format_foreseen_odds(odds)
+		var pct_txt: String = str(fmt.get("text", "50%"))
+		bsb.bg_color = Color("#2C2014")
+		bsb.border_color = Color("#E3B860")
+		blbl.text = "%s%s" % [str(fmt.get("pill_text", "⚔ " + pct_txt)), (" · " + tr("Recalculating…")) if _prep_odds_busy else ""]
+		blbl.add_theme_color_override("font_color", Color("#F4E5C0"))
+		TooltipLayer.set_tip(badge, {
+			"title": tr("Foreseen Fight Odds (%s)") % pct_txt,
+			"fact": str(fmt.get("fact_text", "")),
+			"summary": tr("Simulated trial fights using your current preparation."),
+			"lines": Array(fmt.get("tooltip_lines", [])),
+		})
+	else:
+		# Ambush / Blind: qualitative rating band ONLY — strictly zero '%' characters.
+		var qfmt: Dictionary = HudReadouts.format_qualitative_band(odds)
+		bsb.bg_color = Color("#241912")
+		bsb.border_color = Color("#D8A657")
+		blbl.text = str(qfmt.get("pill_text", "◆ Even · Ambush"))
+		blbl.add_theme_color_override("font_color", Color("#F4EEDB"))
+		TooltipLayer.set_tip(badge, {
+			"title": tr("Encounter Estimate — %s") % str(qfmt.get("band_display", "◆ Even")),
+			"fact": tr("%s — qualitative estimate only") % str(qfmt.get("sit_word", "Ambush")),
+			"summary": tr("Surprised or blind encounters show a qualitative rating band instead of numeric win odds."),
+			"lines": Array(qfmt.get("tooltip_lines", [])),
+		})
+	badge.add_theme_stylebox_override(&"panel", bsb)
+	badge.add_child(blbl)
+	row.add_child(badge)
+	if bool(odds.get("alarm_stepped", false)):
+		var ab := PanelContainer.new()
+		ab.name = "FightPrepAlarmBadge"
+		var asb := StyleBoxFlat.new()
+		asb.bg_color = Color("#1A2D26")
+		asb.border_color = Color("#6EC29C")
+		asb.set_border_width_all(1)
+		asb.set_corner_radius_all(3)
+		asb.content_margin_left = 7
+		asb.content_margin_right = 7
+		asb.content_margin_top = 3
+		asb.content_margin_bottom = 3
+		ab.add_theme_stylebox_override(&"panel", asb)
+		var al := Label.new()
+		al.text = tr("[↑] Alarm Array: stepped up")
+		al.add_theme_font_size_override("font_size", 12)
+		al.add_theme_color_override("font_color", Color("#CFEFE0"))
+		ab.add_child(al)
+		TooltipLayer.set_tip(ab, {
+			"title": tr("Alarm Array Step-Up"),
+			"fact": tr("Encounter readiness upgraded"),
+			"summary": tr("Your Alarm Array warned you in time, stepping this encounter up one readiness tier."),
+		})
+		row.add_child(ab)
+	if bool(odds.get("enemy_talisman_caution", false)):
+		var wc := PanelContainer.new()
+		wc.name = "FightPrepW6Chip"
+		var wsb := StyleBoxFlat.new()
+		wsb.bg_color = Color("#3A2414")
+		wsb.border_color = Color("#E8A444")
+		wsb.set_border_width_all(1)
+		wsb.set_corner_radius_all(3)
+		wsb.content_margin_left = 7
+		wsb.content_margin_right = 7
+		wsb.content_margin_top = 3
+		wsb.content_margin_bottom = 3
+		wc.add_theme_stylebox_override(&"panel", wsb)
+		var wl := Label.new()
+		wl.name = "FightPrepW6Label"
+		wl.text = tr("[!] Talisman caution")
+		wl.add_theme_font_size_override("font_size", 12)
+		wl.add_theme_color_override("font_color", Color("#FFE4B5"))
+		wc.add_child(wl)
+		wc.accessibility_name = tr("Talisman caution: opponent may carry hidden combat seals.")
+		TooltipLayer.set_tip(wc, {
+			"title": tr("Combat Talisman Caution"),
+			"fact": tr("Non-spoiler warning"),
+			"summary": tr("This opponent is seasoned enough to carry combat talismans or hidden seals. Exact templates and charges remain concealed."),
+		})
+		row.add_child(wc)
 
 
 ## True once playback has reached the end.

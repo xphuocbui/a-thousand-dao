@@ -23,6 +23,8 @@ const _BeastsWindow := preload("res://src/ui/windows/beasts_window.gd")
 const _BeastsWindowScene := preload("res://src/ui/windows/beasts_window.tscn")
 const _CompanionMaterialPicker := preload("res://src/ui/windows/companion_material_picker.gd")
 const _PerkPickerOverlay := preload("res://src/ui/windows/perk_picker_overlay.gd")
+const _AlertRow := preload("res://src/ui/hud/alert_row.gd")
+const _OnboardingHintBanner := preload("res://src/ui/hud/onboarding_hint_banner.gd")
 
 var gd: GameData
 var session: GameSession
@@ -36,7 +38,6 @@ var _args: PackedStringArray = []
 var _map := MapView.new()
 var _loading := ColorRect.new()
 var _loading_label := Label.new()
-var _alerts := Label.new()
 const BAR_TOP := 16.0                 # Z1's top edge: edge_margin (hud.md Layout Zones, safe zone)
 var _bar_h: float = 56.0              # top_bar_height (ui_hud.json; applied by _apply_topbar)
 var _z1 := Control.new()
@@ -47,7 +48,10 @@ var _sect_divider: TextureRect = null # hidden with the contextual sect box
 var _cartouche := TextureRect.new()   # element 3's frame
 var _season_icon := TextureRect.new()
 var _season_tex: Dictionary = {}      # season index -> its medallion
-var _alert_row := PanelContainer.new()
+var _alert_row := _AlertRow.new()
+var _hint_banner := _OnboardingHintBanner.new()
+var _reminder_pip := PanelContainer.new()
+var _reminder_pip_lbl := Label.new()
 var _z3 := PanelContainer.new()
 var _z4 := HBoxContainer.new()
 var _z5 := PanelContainer.new()
@@ -109,6 +113,37 @@ var _sealing_step_btn := Button.new()
 var _sealing_inspect_btn := Button.new()
 var _sealing_cancel_btn := Button.new()
 var _sealing_cancel_armed: bool = false
+var _multi_strip := VBoxContainer.new()               # Z5 stepped multi-season strip (ClosedDoor / RetreatUntilRipe)
+var _multi_label := Label.new()
+var _multi_bar := ProgressBar.new()
+var _multi_stop_btn := Button.new()
+var _multi_step_btn := Button.new()
+var _multi_end_btn := Button.new()
+var _multi_active: bool = false
+var _multi_kind: String = ""
+var _multi_elapsed: int = 0
+var _multi_planned: int = 0
+var _multi_paused: bool = false
+var _multi_stop_latched: bool = false
+var _multi_stop_reason: String = ""
+var _multi_digest_lines: Array = []
+var _abode_screen: AbodeScreen = null
+var _snoozed_alert_ids: Dictionary = {}               # alert_id -> true (cleared on season advance / new life)
+var _muted_alert_kinds: Dictionary = {}               # kind -> true (synced with GameMenu Notification Settings)
+var _ignored_alert_seasons: Dictionary = {}           # alert_id -> seasons unacknowledged while still active
+var _last_alerts: Array = []                          # latest sorted Advisor.alerts(session)
+var _hint_shown_keys: Dictionary = {}                 # "season:screen_open_id:hint_id" -> true (rate-limit)
+var _screen_open_id: int = 0                          # increments on window/full-screen open (not locale rebuild)
+var _tooltip_opened_once: bool = false
+var _tooltip_locked_once: bool = false
+var _pre_action_snap: Dictionary = {}                 # snapshot before 0-season window action (for action toasts)
+var _pre_action_season_idx: int = -1
+var _event_preview_override: Dictionary = {}          # temporary Foreseen Event Card prep override
+var _event_preview_choice: int = -1
+var _event_preview_token: int = 0
+var _event_preview_active_token: int = 0
+var _current_event_view: Dictionary = {}
+var _current_event_odds: Array = []
 var _beasts_win: GameWindow = null                    # design/ux/beasts-window.md (m1-sb-009, hotkey B)
 var _mat_picker: Control = _CompanionMaterialPicker.new()   # Z7 multi-item material picker (advance_beast / evolve_swarm)
 var _perk_picker: PerkPickerOverlay = _PerkPickerOverlay.new()   # Z7 Birth / Succession Destiny Perk picker (m2-pe-006)
@@ -184,6 +219,7 @@ func _ready() -> void:
 	if _handle_startup_data_errors(gd, auto_quit_on_err):
 		return
 	_cfg = gd.file(UI_FILE)
+	_alert_row.configure(_cfg)
 	_setup_windows()
 	_tips.configure(_cfg.get("tooltips", {}))
 	_fight.configure(_cfg.get("fight_screen", {}))
@@ -616,6 +652,10 @@ func _shot_and_quit(path: String) -> void:
 			_centre.showing_mercy = false
 			_perk_picker.close_picker()
 			_tips.close_all()
+			_toast_stack.clear_all()
+			_hint_banner.clear_hint()
+			turn.check_focus_reason = ""
+			turn.check_focus_alert_id = ""
 			await _frames(2)
 			match tag_k:
 				"tribulation_confirm":
@@ -1033,6 +1073,94 @@ func _shot_and_quit(path: String) -> void:
 					var cw_ref: CharacterWindow = _win.window("character") as CharacterWindow
 					if cw_ref != null:
 						cw_ref.show_view(cv_ref, "equipment", false)
+				"guidance_hud_z1a_hints":
+					_toast_stack.clear_all()
+					_toast_stack.set_deferred_mode(false)
+					var sample_alerts: Array = [
+						{"id": "event_waiting", "group": "blocking", "kind": "modal", "severity": "urgent", "icon_key": "event", "summary": tr("Event waiting: Rival Scout on the Ridge"), "target_window": "event", "escalate_seasons": 0},
+						{"id": "lifespan_low", "group": "warning", "kind": "warning", "severity": "warn", "icon_key": "lifespan", "summary": tr("Little lifespan left (9% remaining)"), "target_window": "character", "target_subject": "lifespan", "escalate_seasons": 2},
+						{"id": "bottleneck_ready", "group": "warning", "kind": "bottleneck", "severity": "warn", "icon_key": "bottleneck", "summary": tr("Cultivation full — breakthrough ready"), "target_window": "character", "target_subject": "cultivation", "escalate_seasons": 2},
+						{"id": "herbs_ripe", "group": "opportunity", "kind": "harvest", "severity": "info", "icon_key": "harvest", "summary": tr("Spirit Field herbs ready to harvest"), "target_window": "abode", "escalate_seasons": 0},
+						{"id": "dao_do_points", "group": "opportunity", "kind": "dao_do", "severity": "info", "icon_key": "dao_do", "summary": tr("Unspent Đạo Đồ points available"), "target_window": "dao_do", "escalate_seasons": 0},
+						{"id": "auction_open", "group": "opportunity", "kind": "market", "severity": "info", "icon_key": "auction", "summary": tr("Triennial Pavilion Auction is open"), "target_window": "market", "escalate_seasons": 0},
+					]
+					var avail_fx: float = 520.0 if _is_compact() else 720.0
+					_alert_row.show_alerts(sample_alerts, _is_compact(), avail_fx)
+					_position_alert_row()
+					turn.check_focus_reason = tr("bottleneck reached")
+					turn.reminder_alerts = [sample_alerts[3], sample_alerts[4]]
+					_refresh_turn_button()
+					_toast_stack.push_toast({"text": tr("Free action: -120 Linh Thạch · Bought Azure Spirit Seed ×3")})
+					_toast_stack.tick(0.15)
+					_hint_banner.show_hint({
+						"id": "hint_first_focus_turn",
+						"summary": tr("Pick a Season Focus at bottom-right, then press End Turn (Enter)."),
+						"wiki_key": "mua",
+					})
+					_layout_bottom_toolbar()
+				"guidance_plant_plan":
+					_abode_screen.manual_sow_evaluator = func(_pi: int, _hid: String) -> Dictionary:
+						return {"ok": true, "downgrade": true, "b_plan": 2, "b_manual": 1, "warning": tr("Manual sow drops full pill batches from 2 to 1.")}
+					_open_full_fixture("abode", AbodeScreen.sample_plant_plan_view())
+					_position_alert_row()
+					var ab_node: AbodeScreen = _full.current() as AbodeScreen
+					if ab_node != null:
+						await _frames(3)
+						var scs: Array = ab_node.find_children("*", "ScrollContainer", true, false)
+						var sec_pp: Control = ab_node.find_child("Section_plant_plan", true, false) as Control
+						if not scs.is_empty() and sec_pp != null:
+							var sc_ab: ScrollContainer = scs[0] as ScrollContainer
+							sc_ab.scroll_vertical = int(maxf(0.0, sec_pp.get_global_rect().position.y - sc_ab.get_global_rect().position.y + sc_ab.scroll_vertical - 12.0))
+				"guidance_fight_prep_foreseen_vs_ambush_w6":
+					var g_ev := {
+						"title": tr("Ambush on the Misty Ridge"),
+						"text": tr("A rival Foundation disciple blocks the mountain pass with talisman slips tucked inside their sleeve.\n\nCompare a Foreseen confrontation (trial-fight win % with CI_95 & Alarm Array step-up) against a surprised Ambush clash (qualitative rating band ONLY, zero percent odds, plus non-spoiler W6 Talisman caution)."),
+						"choices": [
+							{"index": 0, "text": tr("Stand and fight (Foreseen duel)"), "label": tr("Stand and fight (Foreseen duel)"), "hint": tr("Foreseen combat — laid formation, simulated trial odds"), "enabled": true},
+							{"index": 1, "text": tr("Break through the flank (Ambush clash)"), "label": tr("Break through the flank (Ambush clash)"), "hint": tr("Ambush combat — qualitative band only, zero percent odds"), "enabled": true},
+						],
+					}
+					var g_odds := [
+						{
+							"has_fight": true,
+							"fight_odds": {
+								"mode": "trial_fights", "situation": "foreseen", "p_hat": 0.74, "chance": 0.74, "ci_95": 0.06, "ci_half_width": 0.06, "wilson_lo": 0.65,
+								"samples": 24, "enemy_talisman_caution": false, "alarm_stepped": true,
+							},
+						},
+						{
+							"has_fight": true,
+							"fight_odds": {
+								"mode": "qualitative_band", "situation": "ambush", "chance": -1.0, "band_key": "even", "band": "even",
+								"e_qual": 0.52, "enemy_talisman_caution": true, "alarm_stepped": false,
+							},
+						},
+					]
+					_current_event_view = g_ev.duplicate(true)
+					_current_event_odds = g_odds.duplicate(true)
+					_centre.show_event(g_ev, g_odds)
+					_apply_guidance_event_card(g_ev, g_odds)
+					_hint_banner.clear_hint()
+					_process_dim()
+				"guidance_diagram_presets":
+					var cv_dp: Dictionary = GameQuery.character(session, "")
+					cv_dp["formations"] = CharacterWindow.sample_dual_presets_formations()
+					_open_window("character", "", "formation", _end_turn)
+					await _frames(2)
+					var cw_dp: CharacterWindow = _win.window("character") as CharacterWindow
+					if cw_dp != null:
+						cw_dp.show_view(cv_dp, "formation", false)
+					_position_alert_row()
+				"tooltip_demo_release":
+					_tips.close_all()
+					_hint_banner.clear_hint()
+					await _frames(3)
+					_stones.grab_focus()
+					await _frames(2)
+					await _key(KEY_Q)
+					for _lvl in 4:
+						await _key(KEY_ENTER)
+					await _frames(3)
 				_:
 					continue
 			await _frames(8)
@@ -1351,6 +1479,10 @@ func _process(_delta: float) -> void:
 			_on_start_new_game_done(out)
 		"commit_perk":
 			_on_commit_perk_done(out)
+		"event_preview":
+			_on_event_preview_done(out)
+		"multi_run":
+			_on_multi_run_done(out)
 
 
 func _on_world_ready(out: Dictionary) -> void:
@@ -1479,12 +1611,13 @@ func _build_layout() -> void:
 			gap.custom_minimum_size = Vector2(3, 0)
 			gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			bar.add_child(gap)
-	# Element 1: the alert row, below the bar, centred between Z6's width and Z2; only while alerts are open.
+	# Element 1 (Z1a): the alert row, below Z1, centred between Z6 and Z2; visible on map and full screens.
 	_alert_row.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_alert_row.theme_type_variation = &"WoodPanel"
+	_alert_row.z_index = 35
 	_alert_row.visible = false
+	_alert_row.alert_activated.connect(_on_alert_activated)
+	_alert_row.alert_snoozed.connect(_on_alert_snoozed)
 	add_child(_alert_row)
-	_alert_row.add_child(_alerts)
 
 	var note := Label.new()
 	note.name = "GreyboxNote"
@@ -1681,6 +1814,18 @@ func _build_layout() -> void:
 	_toast_stack.z_index = 45
 	add_child(_toast_stack)
 
+	# 1-line inline Onboarding Hint footer anchored above Z4 (guidance-layer.md Rule 10, AC-GL-25).
+	_hint_banner.anchor_left = 0.0
+	_hint_banner.anchor_right = 0.0
+	_hint_banner.anchor_top = 1.0
+	_hint_banner.anchor_bottom = 1.0
+	_hint_banner.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_hint_banner.z_index = 44
+	_hint_banner.visible = false
+	_hint_banner.wiki_requested.connect(func(target: String): _open_wiki(target.trim_prefix("wiki:")))
+	_hint_banner.hint_dismissed.connect(_on_hint_dismissed)
+	add_child(_hint_banner)
+
 	# Z5 the season turn (carved rosewood & brass corner trim, sleek focus dropdown, bevelled cinnabar seal button)
 	_z5.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	_z5.offset_right = -16
@@ -1694,10 +1839,33 @@ func _build_layout() -> void:
 	var turn_box := VBoxContainer.new()
 	turn_box.add_theme_constant_override("separation", 6)
 	_z5.add_child(turn_box)
+	var focus_row := HBoxContainer.new()
+	focus_row.name = "Z5FocusRow"
+	focus_row.add_theme_constant_override("separation", 6)
+	turn_box.add_child(focus_row)
 	TooltipLayer.set_tip(_focus, tr("Season focus: opens the focus comparison"))
 	_focus.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_focus.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_focus.pressed.connect(func(): _open_comparison(turn.focus, turn.destination_id))
-	turn_box.add_child(_focus)
+	focus_row.add_child(_focus)
+	_reminder_pip.name = "Z5ReminderPip"
+	_reminder_pip.visible = false
+	_reminder_pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var rpip_sb := StyleBoxFlat.new()
+	rpip_sb.bg_color = Color("#2D2114")
+	rpip_sb.border_color = Color("#C9A25A")
+	rpip_sb.set_border_width_all(1)
+	rpip_sb.set_corner_radius_all(10)
+	rpip_sb.content_margin_left = 7
+	rpip_sb.content_margin_right = 7
+	rpip_sb.content_margin_top = 2
+	rpip_sb.content_margin_bottom = 2
+	_reminder_pip.add_theme_stylebox_override(&"panel", rpip_sb)
+	_reminder_pip_lbl.name = "Z5ReminderPipLabel"
+	_reminder_pip_lbl.add_theme_font_size_override("font_size", 11)
+	_reminder_pip_lbl.add_theme_color_override("font_color", Color("#F4E5C0"))
+	_reminder_pip.add_child(_reminder_pip_lbl)
+	focus_row.add_child(_reminder_pip)
 	_end_turn.custom_minimum_size = Vector2(296, 48)
 	_end_turn.theme_type_variation = &"CommitButton"   # the cinnabar seal: committing the season (art bible Section 4)
 	_end_turn.pressed.connect(_try_end_turn)
@@ -1768,6 +1936,43 @@ func _build_layout() -> void:
 			_on_window_action("talismans", "cancel_sealing_job", [{"enforce_look_only": true}]))
 	TooltipLayer.set_tip(_sealing_cancel_btn, tr("Confirm in place: cancels the active sealing job and refunds 100% of escrowed materials and ink."))
 	seal_btns.add_child(_sealing_cancel_btn)
+
+	# Z5 Active Multi-Season Progress Strip (ClosedDoor / RetreatUntilRipe; guidance-layer.md Rule 7, AC-GL-26)
+	_multi_strip.name = "Z5MultiSeasonStrip"
+	_multi_strip.add_theme_constant_override("separation", 4)
+	_multi_strip.visible = false
+	turn_box.add_child(_multi_strip)
+	_multi_label.name = "Z5MultiLabel"
+	_multi_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_multi_label.custom_minimum_size = Vector2(296, 0)
+	_multi_label.add_theme_font_size_override("font_size", 13)
+	_multi_label.add_theme_color_override("font_color", Color("#E8D9B5"))
+	_multi_strip.add_child(_multi_label)
+	_multi_bar.name = "Z5MultiBar"
+	_multi_bar.custom_minimum_size = Vector2(296, 14)
+	_multi_strip.add_child(_multi_bar)
+	var multi_btns := HFlowContainer.new()
+	multi_btns.add_theme_constant_override("h_separation", 6)
+	multi_btns.add_theme_constant_override("v_separation", 4)
+	_multi_strip.add_child(multi_btns)
+	_multi_stop_btn.name = "Z5MultiStopBtn"
+	_multi_stop_btn.text = tr("Stop (Esc)")
+	_multi_stop_btn.custom_minimum_size = Vector2(88, 34)
+	_multi_stop_btn.pressed.connect(_latch_multi_stop)
+	TooltipLayer.set_tip(_multi_stop_btn, tr("Latch Stop so seclusion pauses cleanly at the next season boundary (Esc)."))
+	multi_btns.add_child(_multi_stop_btn)
+	_multi_step_btn.name = "Z5MultiStepBtn"
+	_multi_step_btn.text = tr("Advance Season")
+	_multi_step_btn.custom_minimum_size = Vector2(116, 34)
+	_multi_step_btn.pressed.connect(_step_or_continue_multi)
+	TooltipLayer.set_tip(_multi_step_btn, tr("Advance or resume the active multi-season seclusion."))
+	multi_btns.add_child(_multi_step_btn)
+	_multi_end_btn.name = "Z5MultiEndBtn"
+	_multi_end_btn.text = tr("End Seclusion")
+	_multi_end_btn.custom_minimum_size = Vector2(96, 34)
+	_multi_end_btn.pressed.connect(_end_multi_early)
+	TooltipLayer.set_tip(_multi_end_btn, tr("End this multi-season run now and view the Seclusion Digest."))
+	multi_btns.add_child(_multi_end_btn)
 
 	# Z6 panel
 	_panel.set_anchors_preset(Control.PRESET_LEFT_WIDE)
@@ -1888,7 +2093,9 @@ func _build_layout() -> void:
 	_full.offset_right = -16
 	_full.offset_bottom = -16
 	add_child(_full)
-	_full.register(AbodeScreen.new())
+	_abode_screen = AbodeScreen.new()
+	_abode_screen.manual_sow_evaluator = _evaluate_manual_sow
+	_full.register(_abode_screen)
 	_full.register(_dao_do_screen)
 	_full.register(_tribulation_screen)
 	_full.register(_succession_screen)
@@ -1966,6 +2173,8 @@ func _build_layout() -> void:
 	_menu.new_game_requested.connect(_on_new_game_requested)
 	_menu.quit_requested.connect(_on_quit_requested)
 	_menu.wiki_requested.connect(_on_menu_wiki)
+	_menu.alert_kind_mute_changed.connect(_on_alert_kind_mute_changed)
+	_menu.hints_reset_requested.connect(_on_hints_reset_requested)
 	_fight.settings_requested.connect(func(): _open_menu("settings", null, true))
 	_fight.formation_diagram_toggled.connect(func(shown: bool):
 		if _settings != null and bool(_settings.value("fight_formation_diagram")) != shown:
@@ -1976,6 +2185,8 @@ func _build_layout() -> void:
 	_tips.fallback_focus = func() -> Control: return _end_turn
 	_tips.busy = _busy   # no tip reads the session while its job runs (ADR-0005)
 	_tips.wiki_requested.connect(_open_wiki)
+	_tips.tooltip_opened.connect(_on_tooltip_opened)
+	_tips.tooltip_locked.connect(_on_tooltip_locked)
 
 
 ## The greybox look: Godot's defaults with opaque panels, so text always sits on a plate, never on the map
@@ -2022,20 +2233,7 @@ func _refresh() -> void:
 	# review 2026-11-24 #8: "date clipped by the buttons"): icon 28 + gap 6 + text + the art's 22 px rims, plus air
 	_cartouche.custom_minimum_size.x = maxf(170.0, _season.get_minimum_size().x + 28.0 + 6.0 + 44.0 + 16.0)
 	_refresh_boxes(snap)
-	var ev_waiting: bool = session.has_pending_event() or session.has_pending_mercy()
-	_alerts.text = tr("Alerts:") + " " + (tr("a mercy decision is waiting") if (session.has_pending_mercy() and not session.has_pending_event()) else (tr("an event is waiting") if ev_waiting else tr("none")))
-	_alert_row.visible = ev_waiting   # element 1 shows only while alerts are open
-	_alert_row.reset_size()
-	_alert_row.offset_left = -_alert_row.size.x / 2.0
-	_alert_row.offset_right = _alert_row.size.x / 2.0
-	_alert_row.offset_top = BAR_TOP + _bar_h + float(_cfg.get("alert_row_gap", 6))
-	# Z1a never reaches past the cartouche or Z2 (hud.md Z1): shift left when it would
-	var rail_right_guard: float = 84.0 if _rail_compact else 244.0
-	var limit: float = minf(_cartouche.get_global_rect().position.x, get_viewport_rect().size.x - rail_right_guard) - 8.0
-	var right: float = get_viewport_rect().size.x / 2.0 + _alert_row.size.x / 2.0
-	if right > limit:
-		_alert_row.offset_left -= right - limit
-		_alert_row.offset_right -= right - limit
+	_refresh_guidance_hud(snap)
 	var s_tex: Texture2D = _season_tex.get(int(GameQuery.clock(session).season))
 	_season_icon.texture = s_tex
 	_season_icon.visible = s_tex != null
@@ -2219,7 +2417,13 @@ func _refresh_turn_button() -> void:
 	TooltipLayer.set_tip(_end_turn, g.reason if not g.ok else tr("End the season (Enter)"))
 	_turn_note.text = turn.fallback_note
 	_turn_note.visible = _turn_note.text != ""
+	var rem_n: int = turn.reminder_count()
+	_reminder_pip.visible = rem_n > 0 and not _is_ended_playthrough()
+	if _reminder_pip.visible:
+		_reminder_pip_lbl.text = tr("· %d") % rem_n
+		TooltipLayer.set_tip(_reminder_pip, turn.reminder_tooltip())
 	_refresh_sealing_strip()
+	_refresh_multi_strip()
 
 
 func _refresh_sealing_strip() -> void:
@@ -2748,7 +2952,7 @@ func _kind_name(kind: String, count: int) -> String:
 ## True while the session is busy on the worker thread: the HUD is inert then and must not read the session
 ## (BackgroundCall's contract; design/ux/hud.md, The turn: "While a season resolves").
 func _busy() -> bool:
-	return session == null or _job.is_running()
+	return session == null or _job.is_running() or (turn != null and turn.resolving)
 
 
 func _on_place_clicked(place_id: String) -> void:
@@ -2997,12 +3201,20 @@ func _open_comparison(preselect: String, travel_place: String) -> void:
 	var tax_note: String = ""
 	if float(fy.get("used", 0.0)) > 0.0:
 		tax_note = tr(" (%d%% yield — %.2f season spent)") % [int(fy.get("pct", 100)), float(fy.get("used", 0.0))]
-	var opts: Array = [{"id": TurnController.FOCUS_CULTIVATE, "label": tr("Cultivate"), "note": tr("one season here") + tax_note, "enabled": true}]
-	opts.append({"id": TurnController.FOCUS_EXPLORE, "label": tr("Explore"), "note": tr("search this place for a season") + tax_note, "enabled": true})
-	var work: bool = Advisor.can_work_here(session)
-	opts.append({"id": TurnController.FOCUS_MISSION, "label": tr("Mission"), "note": tr("a mission or bounty here") + tax_note, "enabled": work,
-		"reason": tr("No work here: go to your sect's headquarters or a town or city with bounties.")})
 	var dest: String = travel_place if travel_place != "" else turn.destination_id
+	var fp_all: Dictionary = GameQuery.focus_previews(session, {
+		"travel_dest_id": dest,
+		"closed_door_years": turn.closed_door_years,
+		"retreat_recipe_id": turn.retreat_recipe_id,
+	})
+	var fp_map: Dictionary = Dictionary(fp_all.get("focuses", {}))
+	var rb_of := func(fname: String) -> String:
+		return str(Dictionary(fp_map.get(fname, {})).get("risk_band", ""))
+	var opts: Array = [{"id": TurnController.FOCUS_CULTIVATE, "label": tr("Cultivate"), "note": tr("one season here") + tax_note, "enabled": true, "risk_band": rb_of.call("Cultivate")}]
+	opts.append({"id": TurnController.FOCUS_EXPLORE, "label": tr("Explore"), "note": tr("search this place for a season") + tax_note, "enabled": true, "risk_band": rb_of.call("Explore")})
+	var work: bool = Advisor.can_work_here(session)
+	opts.append({"id": TurnController.FOCUS_MISSION, "label": tr("Mission"), "note": tr("a mission or bounty here") + tax_note, "enabled": work, "risk_band": rb_of.call("Mission"),
+		"reason": tr("No work here: go to your sect's headquarters or a town or city with bounties.")})
 	if dest != "":
 		var rec: Dictionary = GameQuery.place(session, dest)
 		var what: Array = []
@@ -3024,6 +3236,7 @@ func _open_comparison(preselect: String, travel_place: String) -> void:
 			"label": tr("Travel to") + " " + str(rec.get("name", dest)),
 			"note": travel_note,
 			"enabled": true,
+			"risk_band": rb_of.call("Travel"),
 		}
 		if int(held_u.get("suc_dia", 0)) > 0 or int(held_u.get("an_than", 0)) > 0:
 			travel_opt["travel_talismans"] = {
@@ -3038,6 +3251,27 @@ func _open_comparison(preselect: String, travel_place: String) -> void:
 				"locked": _has_blocking_event(),
 			}
 		opts.append(travel_opt)
+	var cd_fp: Dictionary = Dictionary(fp_map.get("ClosedDoor", {}))
+	var cd_can: Dictionary = Dictionary(cd_fp.get("can_do", {}))
+	opts.append({
+		"id": TurnController.FOCUS_CLOSED_DOOR,
+		"label": tr("Closed-Door Retreat (%d yr)") % turn.closed_door_years,
+		"note": tr("multi-season seclusion · pauses on stops or Esc") + tax_note,
+		"enabled": bool(cd_can.get("ok", true)),
+		"reason": str(cd_can.get("reason", tr("Must be at home or your sect with enough lifespan."))),
+		"risk_band": rb_of.call("ClosedDoor"),
+	})
+	var ripe_prev: Dictionary = GameQuery.retreat_until_ripe_preview(session, turn.retreat_recipe_id)
+	var ripe_ok: bool = bool(ripe_prev.get("ok", false))
+	opts.append({
+		"id": TurnController.FOCUS_RETREAT_UNTIL_RIPE,
+		"label": tr("Retreat Until Ripe"),
+		"note": tr("stepped retreat until herbs ripen (%d seasons)") % int(ripe_prev.get("seasons_spent", 0)) if ripe_ok else tr("requires planted herbs in your Spirit Field"),
+		"enabled": ripe_ok,
+		"reason": str(ripe_prev.get("reason", tr("No ripening herb batch planned in your Spirit Field."))),
+		"risk_band": rb_of.call("RetreatUntilRipe"),
+		"retreat_preview": ripe_prev,
+	})
 	var fy_pct: int = int(fy.get("pct", 100))
 	var draw_ok: bool = fy_pct >= 50
 	opts.append({
@@ -3046,6 +3280,7 @@ func _open_comparison(preselect: String, travel_place: String) -> void:
 		"note": tr("open Talisman Workshop (Tab 1)") + tax_note,
 		"enabled": draw_ok,
 		"reason": tr("Requires at least 50% season focus remaining."),
+		"risk_band": rb_of.call("Talisman"),
 	})
 	var p_realm: int = int(StateSnapshot.take(session).get("realm_index", 0))
 	opts.append({
@@ -3058,11 +3293,12 @@ func _open_comparison(preselect: String, travel_place: String) -> void:
 	if preselect == TurnController.FOCUS_TRAVEL and dest != "":
 		pre = TurnController.FOCUS_TRAVEL + ":" + dest
 	turn.window_open = true
-	_comparison.open(opts, pre)
+	_comparison.open(opts, pre, turn.check_focus_reason)
 	_refresh_turn_button()
 
 
 func _on_comparison_confirmed(option_id: String) -> void:
+	_acknowledge_check_focus()
 	if option_id == "draw_talisman_open":
 		_on_comparison_closed()
 		_open_full("talismans", "tab:0|return:map")
@@ -3080,6 +3316,10 @@ func _on_comparison_confirmed(option_id: String) -> void:
 				turn.choose_explore()
 			TurnController.FOCUS_MISSION:
 				turn.choose_mission()
+			TurnController.FOCUS_CLOSED_DOOR:
+				turn.choose_closed_door(turn.closed_door_years)
+			TurnController.FOCUS_RETREAT_UNTIL_RIPE:
+				turn.choose_retreat_until_ripe(turn.retreat_recipe_id, turn.retreat_recipe_label)
 			_:
 				turn.choose_cultivate()
 	_on_comparison_closed()
@@ -3112,8 +3352,13 @@ func _try_end_turn() -> void:
 	if not g.ok:
 		if session.has_pending_event():
 			_show_event()
+		elif turn.check_focus_reason != "":
+			_open_comparison(turn.focus, turn.destination_id)
 		_turn_note.text = g.reason
 		_turn_note.visible = _turn_note.text != ""
+		return
+	if turn.focus == TurnController.FOCUS_CLOSED_DOOR or turn.focus == TurnController.FOCUS_RETREAT_UNTIL_RIPE:
+		_start_multi_focus()
 		return
 	turn.resolving = true
 	_tips.close_all()   # a season change closes every tooltip, locked or not
@@ -3125,6 +3370,7 @@ func _try_end_turn() -> void:
 func _on_turn_done(result: Dictionary) -> void:
 	turn.resolving = false
 	_last_turn_msec = Time.get_ticks_msec()
+	_advance_guidance_season_counters()
 	turn.after_turn(result, _here_id())
 	_rebuild_places()
 	_refresh()
@@ -3164,13 +3410,16 @@ func _show_event() -> void:
 	if not session.has_pending_event() and not session.has_pending_mercy():
 		return
 	turn.window_open = true
-	var ev: Dictionary = GameQuery.pending_event(session)
+	var ev: Dictionary = GameQuery.pending_event(session, _event_preview_override)
 	var odds: Array = []
 	if session.has_pending_event():
 		for i in Array(ev.get("choices", [])).size():
-			odds.append(Advisor.choice_odds(session, i))
+			odds.append(Advisor.choice_odds(session, i, _event_preview_override))
+	_current_event_view = ev.duplicate(true)
+	_current_event_odds = odds.duplicate(true)
 	_centre.show_event(ev, odds)
 	if session.has_pending_event():
+		_apply_guidance_event_card(ev, odds)
 		_attach_event_talisman_bar(ev, GameQuery.talisman_pouch(session))
 	else:
 		_clear_event_talisman_bar()
@@ -3470,7 +3719,9 @@ func _open_window(kind: String, subject: String = "", section: String = "", open
 	var w: CharacterWindow = _win.window("character") as CharacterWindow
 	if w != null:
 		w.lifespan_warn_share = float(_cfg.get("lifespan_warn_share", 0.1))
+	_screen_open_id += 1
 	_win.open(kind, subject, section, opener)
+	_refresh_onboarding_hint()
 
 
 ## Syncs compact mode (< compact_width, e.g. 1280x720) to all Z6 windows (including ProvinceWindow) and PlacesPanel;
@@ -3639,7 +3890,10 @@ func _read_window(kind: String, subject: String) -> Dictionary:
 					sv["beast_hall"] = _sect_beast_hall_view(sv, sc_d)
 			return sv
 		"abode":
-			return GameQuery.abode(session)
+			var abv: Dictionary = GameQuery.abode(session)
+			if not abv.is_empty():
+				abv["plant_plan"] = GameQuery.plant_plan(session)
+			return abv
 		"dao_do":
 			return GameQuery.dao_do(session)
 		"wiki":   # static data only (design/ux/wiki.md): readable even while a job runs, but the host asks only when idle
@@ -3740,6 +3994,23 @@ func _on_window_action(_kind: String, action: String, args: Array) -> void:
 			act = session.place_diagram_art.bind(int(args[0]), str(args[1]))
 		"set_diagram_lay":
 			act = session.set_diagram_lay.bind(bool(args[0]))
+		"set_diagram_preset":
+			var dp_slot: String = str(args[0]) if args.size() > 0 else "foreseen"
+			var dp_id: String = str(args[1]) if args.size() > 1 else ""
+			var dp_lay: Variant = args[2] if args.size() > 2 else null
+			act = session.set_diagram_preset.bind(dp_slot, dp_id, dp_lay)
+		"place_diagram_preset_art":
+			var pa_slot: String = str(args[0]) if args.size() > 0 else "foreseen"
+			var pa_node: int = int(args[1]) if args.size() > 1 else 1
+			var pa_art: String = str(args[2]) if args.size() > 2 else ""
+			act = session.place_diagram_preset_art.bind(pa_slot, pa_node, pa_art)
+		"set_diagram_preset_lay":
+			var pl_slot: String = str(args[0]) if args.size() > 0 else "foreseen"
+			var pl_on: bool = bool(args[1]) if args.size() > 1 else false
+			act = session.set_diagram_preset_lay.bind(pl_slot, pl_on)
+		"apply_plant_plan":
+			var pp_rec: String = str(args[0]) if args.size() > 0 else ""
+			act = session.apply_plant_plan.bind(pp_rec)
 		"raise_diagram":
 			act = session.raise_diagram.bind(str(args[0]))
 		"learn_sect_diagram":   # the sect window's formation teaching
@@ -3977,6 +4248,8 @@ func _on_window_action(_kind: String, action: String, args: Array) -> void:
 		_beasts_win.call("set_busy", true)
 	if _mat_picker != null and is_instance_valid(_mat_picker):
 		_mat_picker.set("busy", true)
+	_pre_action_snap = StateSnapshot.take(session)
+	_pre_action_season_idx = int(GameQuery.clock(session).get("index", -1))
 	_job_kind = "window"
 	_win_action = action
 	_win_args = args
@@ -4027,6 +4300,21 @@ func _on_window_action_done(result: Dictionary) -> void:
 	_refresh()
 	_win.refresh()
 	_full.refresh()
+	if bool(result.get("ok", false)) and not _pre_action_snap.is_empty() and session != null and not _busy():
+		var cur_sidx: int = int(GameQuery.clock(session).get("index", -1))
+		if cur_sidx == _pre_action_season_idx:
+			var after_snap: Dictionary = StateSnapshot.take(session)
+			var act_deltas: Array = StateSnapshot.diff(_pre_action_snap, after_snap, gd, "action")
+			for ad in act_deltas:
+				if ad is Dictionary:
+					var dl: String = str((ad as Dictionary).get("line", ""))
+					if dl != "":
+						_toast_stack.push_toast({"text": dl, "kind": "action"})
+		_pre_action_snap = {}
+		_pre_action_season_idx = -1
+	else:
+		_pre_action_snap = {}
+		_pre_action_season_idx = -1
 	if done_action in ["auction_bid", "auction_pass"] and _auction_screen != null and is_instance_valid(_auction_screen) and _full.visible and _full.current() == _auction_screen:
 		_auction_screen.on_step_result(done_action, result)
 		_full.sync_title()
@@ -4299,13 +4587,26 @@ func _layout_bottom_toolbar() -> void:
 		_mode_legend.offset_right = leg_x + leg_w
 		_mode_legend.offset_bottom = _z4.offset_top - 6.0
 		_mode_legend.offset_top = _mode_legend.offset_bottom - leg_h
+	if _hint_banner != null and _hint_banner.visible:
+		var max_hw: float = maxf(280.0, minf(760.0, max_x - min_x))
+		_hint_banner.custom_minimum_size.x = minf(max_hw, 640.0)
+		var h_sz: Vector2 = _hint_banner.get_combined_minimum_size()
+		var hw: float = clampf(maxf(h_sz.x, minf(max_hw, 640.0)), 280.0, max_hw)
+		var hh: float = maxf(38.0, h_sz.y)
+		var hx: float = left_x + (z4_w - hw) * 0.5
+		hx = clampf(hx, maxf(16.0, min_x), maxf(16.0, minf(vw - hw - 16.0, max_x - hw)))
+		var hb: float = (_mode_legend.offset_top - 6.0) if (_mode_legend != null and _mode_legend.visible) else (_z4.offset_top - 6.0)
+		_hint_banner.offset_left = hx
+		_hint_banner.offset_right = hx + hw
+		_hint_banner.offset_bottom = hb
+		_hint_banner.offset_top = hb - hh
 	if _toast_stack != null:
 		var is_compact_hud: bool = vw < float(Array(_cfg.get("compact_below", [1600, 900]))[0])
 		_toast_stack.compact = is_compact_hud
 		var tw: float = _toast_stack.card_width()
 		var tx: float = left_x + (z4_w - tw) * 0.5
 		tx = clampf(tx, maxf(16.0, min_x), maxf(16.0, minf(vw - tw - 16.0, max_x - tw)))
-		var tb: float = (_mode_legend.offset_top - 8.0) if (_mode_legend != null and _mode_legend.visible) else (_z4.offset_top - 10.0)
+		var tb: float = (_hint_banner.offset_top - 8.0) if (_hint_banner != null and _hint_banner.visible) else ((_mode_legend.offset_top - 8.0) if (_mode_legend != null and _mode_legend.visible) else (_z4.offset_top - 10.0))
 		_toast_stack.offset_left = tx
 		_toast_stack.offset_right = tx + tw
 		_toast_stack.offset_bottom = tb
@@ -4600,6 +4901,7 @@ func _apply_settings() -> void:
 		_auction_screen.apply_stone_format(sfmt)
 	if session != null and not _busy() and not GameQuery.player(session).is_empty():
 		_refresh_boxes(StateSnapshot.take(session))
+		_refresh_onboarding_hint()
 		if _win.visible and _win.current_kind() in ["market", "inventory", "barter"]:
 			_win.refresh()
 
@@ -4883,6 +5185,13 @@ func _clear_frontend_life_flags() -> void:
 	_focus_baselines = {}
 	_once_per_bottleneck = false
 	_once_per_lifespan = false
+	_snoozed_alert_ids = {}
+	_ignored_alert_seasons = {}
+	_hint_shown_keys = {}
+	_multi_active = false
+	_multi_paused = false
+	_multi_stop_latched = false
+	_event_preview_override = {}
 
 
 ## Picks the next rotating autosave slot in `autosave_1..autosave_<ring_size>`, recycling the oldest
@@ -5538,7 +5847,10 @@ func _on_escape(owner_ctl: Control) -> void:
 	var z7_open: bool = _z7_modal_holder != null and _z7_modal_holder.visible
 	var notice_open: bool = _profile_notice_panel != null and is_instance_valid(_profile_notice_panel) and _profile_notice_panel.visible
 	var pp_modal_now: bool = pp_open and not _tips.is_open()
+	var text_active: bool = _RefiningWindow.is_text_input_active(owner_ctl)
+	var is_running_multi: bool = _multi_active or _sealing_strip.visible
 	match EscRouter.pick({"modal_open": _comparison.visible or mp_open or pp_modal_now or z7_open or notice_open, "focus": focus, "tooltip_open": _tips.is_open(),
+			"running": is_running_multi, "text_input_active": text_active,
 			"z7_open": _centre.visible, "card_blocking": card, "panel_open": _panel.visible or _people_list.visible or _win.visible, "places_open": _places.visible}):
 		"modal":
 			if notice_open:
@@ -5553,6 +5865,11 @@ func _on_escape(owner_ctl: Control) -> void:
 				_open_menu("menu", pp_opener)
 			else:
 				_comparison.cancel()
+		"stop":
+			_latch_multi_stop()
+		"text_blur":
+			if owner_ctl != null and is_instance_valid(owner_ctl):
+				owner_ctl.release_focus()
 		"tooltip":
 			_tips.close_top()
 		"panel":
@@ -5687,14 +6004,15 @@ func _free_unparented_member_nodes() -> void:
 			if dnode != null and is_instance_valid(dnode) and (dnode as Node).get_parent() == null:
 				(dnode as Node).free()
 	for n in [
-		_map, _loading, _loading_label, _alerts, _z1, _z1_boxes, _strip, _cartouche, _season_icon,
-		_alert_row, _z3, _z4, _z5, _mode_legend, _toast_stack, _stones, _box_life, _box_cult, _box_power,
-		_box_renown, _box_sect, _season, _focus, _zoom_button, _comparison, _end_turn, _turn_note,
-		_sheet_button, _portrait, _panel, _province, _fight, _people_list, _places, _win, _menu,
-		_full, _dao_do_screen, _tribulation_screen, _succession_screen, _refining_screen, _talisman_screen,
-		_sealing_strip, _sealing_label, _sealing_bar, _sealing_stop_btn, _sealing_step_btn,
-		_sealing_inspect_btn, _sealing_cancel_btn, _mat_picker, _menu_dim, _borders_button,
-		_outliner, _tips, _centre, _dim,
+		_map, _loading, _loading_label, _z1, _z1_boxes, _strip, _cartouche, _season_icon,
+		_alert_row, _hint_banner, _reminder_pip, _reminder_pip_lbl, _z3, _z4, _z5, _mode_legend,
+		_toast_stack, _stones, _box_life, _box_cult, _box_power, _box_renown, _box_sect, _season,
+		_focus, _zoom_button, _comparison, _end_turn, _turn_note, _sheet_button, _portrait, _panel,
+		_province, _fight, _people_list, _places, _win, _menu, _full, _dao_do_screen, _tribulation_screen,
+		_succession_screen, _refining_screen, _talisman_screen, _sealing_strip, _sealing_label,
+		_sealing_bar, _sealing_stop_btn, _sealing_step_btn, _sealing_inspect_btn, _sealing_cancel_btn,
+		_multi_strip, _multi_label, _multi_bar, _multi_stop_btn, _multi_step_btn, _multi_end_btn,
+		_mat_picker, _menu_dim, _borders_button, _outliner, _tips, _centre, _dim,
 	]:
 		if n != null and is_instance_valid(n) and (n as Node).get_parent() == null:
 			(n as Node).free()
@@ -6387,7 +6705,9 @@ func _open_full(kind: String, subject: String = "") -> void:
 	if _settings != null:
 		_talisman_screen.apply_player_settings(_settings)
 	if _full.open(kind, subject):
+		_screen_open_id += 1
 		_set_zones_shown(false)
+		_refresh_onboarding_hint()
 
 
 ## Opens full screen [param kind] directly from a display-only fixture view (screenshot runs).
@@ -7504,3 +7824,623 @@ func _set_zones_shown(on: bool) -> void:
 	if note is Control:
 		(note as Control).visible = on and (note as Label).text != ""
 	_mode_legend.visible = on and (_active_map_mode == "development" or _active_map_mode == "goods")
+
+
+# --- M2 Guidance Layer: Z1a Alerts, Z5 Escalation, Onboarding Hints, Event Prep & Multi-Season ---------------------
+
+func _refresh_guidance_hud(snap: Dictionary) -> void:
+	if session == null or _busy():
+		return
+	var raw_alerts: Array = Advisor.alerts(session)
+	_last_alerts = raw_alerts.duplicate(true)
+	var filtered: Array = []
+	var reminders: Array = []
+	for raw_a in raw_alerts:
+		if not (raw_a is Dictionary):
+			continue
+		var a: Dictionary = raw_a as Dictionary
+		var aid: String = str(a.get("id", ""))
+		var grp: String = str(a.get("group", "opportunity"))
+		var kind: String = str(a.get("kind", ""))
+		var is_blk: bool = (grp == "blocking")
+		if not is_blk and (bool(_snoozed_alert_ids.get(aid, false)) or bool(_muted_alert_kinds.get(kind, false))):
+			continue
+		filtered.append(a)
+		if not is_blk and int(a.get("escalate_seasons", 0)) == 0:
+			reminders.append(a)
+	var vw: float = get_viewport_rect().size.x
+	var rail_right_guard: float = 84.0 if _rail_compact else 244.0
+	var cart_left: float = _cartouche.get_global_rect().position.x if _cartouche.is_inside_tree() else (vw - rail_right_guard)
+	var avail_w: float = maxf(180.0, minf(cart_left, vw - rail_right_guard) - 120.0)
+	_alert_row.show_alerts(raw_alerts, _is_compact(), avail_w, _snoozed_alert_ids, _muted_alert_kinds)
+	_position_alert_row()
+	if turn != null:
+		turn.reminder_alerts = reminders
+		_evaluate_check_focus_escalation(snap, raw_alerts)
+	_refresh_onboarding_hint()
+
+
+func _position_alert_row() -> void:
+	if not is_inside_tree():
+		return
+	if _full != null:
+		_full.offset_top = BAR_TOP + _bar_h + (54.0 if _alert_row.visible else 20.0)
+	if not _alert_row.visible:
+		return
+	_alert_row.reset_size()
+	var w: float = maxf(_alert_row.size.x, _alert_row.get_combined_minimum_size().x)
+	_alert_row.offset_left = -w * 0.5
+	_alert_row.offset_right = w * 0.5
+	_alert_row.offset_top = BAR_TOP + _bar_h + float(_cfg.get("alert_row_gap", 6))
+	var rail_right_guard: float = 84.0 if _rail_compact else 244.0
+	var vw: float = get_viewport_rect().size.x
+	var limit: float = minf(_cartouche.get_global_rect().position.x, vw - rail_right_guard) - 8.0
+	var right: float = vw * 0.5 + w * 0.5
+	if right > limit:
+		var shift: float = right - limit
+		_alert_row.offset_left -= shift
+		_alert_row.offset_right -= shift
+	# Keep Z1a clear of open Z6 windows (e.g. wide CharacterWindow Combat/Formation tab).
+	if _win != null and _win.visible:
+		var win_right: float = _win.get_global_rect().end.x + 10.0
+		var cur_left: float = vw * 0.5 + _alert_row.offset_left
+		if cur_left < win_right:
+			if win_right + w <= limit:
+				var push_r: float = win_right - cur_left
+				_alert_row.offset_left += push_r
+				_alert_row.offset_right += push_r
+				_alert_row.z_index = 35
+			else:
+				_alert_row.z_index = 0
+		else:
+			_alert_row.z_index = 35
+	else:
+		_alert_row.z_index = 35
+
+
+func _evaluate_check_focus_escalation(snap: Dictionary, alerts_list: Array) -> void:
+	if turn == null or session == null:
+		return
+	turn.check_focus_reason = ""
+	turn.check_focus_alert_id = ""
+	if _is_ended_playthrough() or session.has_pending_event() or session.has_pending_mercy():
+		return
+	# 1) Escalated Z1a alerts (ignored >= escalate_seasons; unmuted)
+	var esc: Array = Advisor.escalated_alerts(alerts_list, _ignored_alert_seasons, _muted_alert_kinds)
+	if not esc.is_empty():
+		var top: Dictionary = esc[0] as Dictionary
+		var aid: String = str(top.get("id", ""))
+		turn.check_focus_alert_id = aid
+		turn.check_focus_reason = str(top.get("summary", tr("urgent alert")))
+		return
+	# 2) Once-per-bottleneck stop (ADR-0007 Phase C)
+	var res: Dictionary = GameQuery.resources(session)
+	var at_bn: bool = bool(res.get("held", false))
+	if at_bn and not _once_per_bottleneck and not bool(_muted_alert_kinds.get("bottleneck", false)):
+		turn.check_focus_alert_id = "bottleneck"
+		turn.check_focus_reason = tr("cultivation bottleneck reached")
+		return
+	if not at_bn:
+		_once_per_bottleneck = false
+	# 3) Once-per-lifespan <= 10% warning stop (ADR-0007 Phase C)
+	var adv_cfg: Dictionary = gd.file("session_advisor") if (gd != null and gd.registry != null and gd.registry.has_file("session_advisor")) else {}
+	var life_sev: String = lifespan_severity_for(float(snap.get("age", 0.0)), float(snap.get("lifespan", 100.0)), adv_cfg)
+	if life_sev != "none" and not _once_per_lifespan and not bool(_muted_alert_kinds.get("warning", false)):
+		turn.check_focus_alert_id = "lifespan"
+		turn.check_focus_reason = tr("little lifespan left")
+		return
+	if life_sev == "none":
+		_once_per_lifespan = false
+	# 4) Active focus risk-band rise vs baseline
+	var focus_key: String = _focus_preview_name(turn.focus)
+	if focus_key != "":
+		var fp_all: Dictionary = GameQuery.focus_previews(session, {"travel_dest_id": turn.destination_id})
+		var cur_band: String = str(Dictionary(Dictionary(fp_all.get("focuses", {})).get(focus_key, {})).get("risk_band", ""))
+		if cur_band != "":
+			var prev_band: String = str(_focus_baselines.get(focus_key, ""))
+			if prev_band == "":
+				_focus_baselines[focus_key] = cur_band
+			elif _risk_band_rank(cur_band) > _risk_band_rank(prev_band):
+				turn.check_focus_alert_id = "risk:" + focus_key
+				turn.check_focus_reason = tr("%s risk rose to %s") % [focus_key, cur_band.replace("_", " ")]
+
+
+static func _focus_preview_name(focus_id: String) -> String:
+	match focus_id:
+		TurnController.FOCUS_CULTIVATE:
+			return "Cultivate"
+		TurnController.FOCUS_EXPLORE:
+			return "Explore"
+		TurnController.FOCUS_MISSION:
+			return "Mission"
+		TurnController.FOCUS_TRAVEL:
+			return "Travel"
+		TurnController.FOCUS_CLOSED_DOOR:
+			return "ClosedDoor"
+		TurnController.FOCUS_RETREAT_UNTIL_RIPE:
+			return "RetreatUntilRipe"
+	return ""
+
+
+static func _risk_band_rank(band: String) -> int:
+	match band.strip_edges().to_lower():
+		"none", "safe":
+			return 0
+		"low", "mild":
+			return 1
+		"medium", "contested":
+			return 2
+		"high", "dangerous":
+			return 3
+		"can_kill", "deadly":
+			return 4
+	return 0
+
+
+func _acknowledge_check_focus() -> void:
+	if turn == null:
+		return
+	var aid: String = turn.check_focus_alert_id
+	if aid == "bottleneck":
+		_once_per_bottleneck = true
+	elif aid == "lifespan":
+		_once_per_lifespan = true
+	elif aid.begins_with("risk:") and session != null and not _busy():
+		var fk: String = aid.substr(5)
+		var fp_all: Dictionary = GameQuery.focus_previews(session, {"travel_dest_id": turn.destination_id})
+		var cur_band: String = str(Dictionary(Dictionary(fp_all.get("focuses", {})).get(fk, {})).get("risk_band", ""))
+		if cur_band != "":
+			_focus_baselines[fk] = cur_band
+	elif aid != "":
+		_ignored_alert_seasons[aid] = 0
+	turn.check_focus_reason = ""
+	turn.check_focus_alert_id = ""
+
+
+func _advance_guidance_season_counters() -> void:
+	_snoozed_alert_ids.clear()
+	var active_ids: Dictionary = {}
+	for raw_a in _last_alerts:
+		if not (raw_a is Dictionary):
+			continue
+		var a: Dictionary = raw_a as Dictionary
+		var aid: String = str(a.get("id", ""))
+		if aid == "":
+			continue
+		active_ids[aid] = true
+		if int(a.get("escalate_seasons", 0)) > 0 and str(a.get("group", "")) != "blocking":
+			_ignored_alert_seasons[aid] = int(_ignored_alert_seasons.get(aid, 0)) + 1
+	for old_id in _ignored_alert_seasons.keys():
+		if not active_ids.has(old_id):
+			_ignored_alert_seasons.erase(old_id)
+
+
+func _on_alert_activated(alert: Dictionary) -> void:
+	if _busy() or session == null:
+		return
+	var aid: String = str(alert.get("id", ""))
+	if aid != "":
+		_ignored_alert_seasons[aid] = 0
+	var tw: String = str(alert.get("target_window", "")).strip_edges().to_lower()
+	var subj: String = str(alert.get("target_subject", "")).strip_edges()
+	match tw:
+		"event", "mercy":
+			_show_event()
+		"perk_pick":
+			_open_perk_picker_if_pending(false)
+		"succession":
+			_open_full("succession")
+		"tribulation":
+			_open_full("tribulation", subj)
+		"abode", "field", "alchemy":
+			_open_full("abode", subj)
+		"dao_do":
+			_open_full("dao_do", subj)
+		"talismans":
+			_open_full("talismans", subj)
+		"refining":
+			_open_full("refining", subj)
+		"auction":
+			_open_full("auction", subj)
+		"character", "inventory", "relationships", "rankings", "sect", "quests", "news", "beasts", "market", "barter", "codex", "wiki":
+			_open_window(tw, "", subj, _end_turn)
+		_:
+			_open_comparison(turn.focus if turn != null else TurnController.FOCUS_CULTIVATE, turn.destination_id if turn != null else "")
+
+
+func _on_alert_snoozed(alert_id: String) -> void:
+	if alert_id == "":
+		return
+	_snoozed_alert_ids[alert_id] = true
+	if session != null and not _busy():
+		_refresh_guidance_hud(StateSnapshot.take(session))
+
+
+func _on_alert_kind_mute_changed(kind: String, muted: bool) -> void:
+	if kind == "":
+		return
+	_muted_alert_kinds[kind] = muted
+	_menu.muted_alert_kinds = _muted_alert_kinds.duplicate(true)
+	if session != null and not _busy():
+		_refresh_guidance_hud(StateSnapshot.take(session))
+
+
+func _on_hints_reset_requested() -> void:
+	if _settings != null:
+		_settings.reset_seen_hints()
+	_hint_shown_keys.clear()
+	_tooltip_locked_once = false
+	if session != null and not _busy():
+		_refresh_onboarding_hint()
+
+
+func _build_hint_ui_context() -> Dictionary:
+	var open_scr: String = ""
+	if _full.visible and _full.current() != null:
+		open_scr = str(_full.current().kind())
+	elif _win.visible:
+		open_scr = _win.current_kind()
+	return {
+		"tooltip_open": _tooltip_opened_once and not _tooltip_locked_once,
+		"on_map_screen": not _full.visible and not _win.visible and not _fight.visible,
+		"focus_taken": _seen_index > 0,
+		"open_screen": open_scr,
+		"field_or_alchemy_open": open_scr == "abode",
+		"foreseen_fight_open": (_centre.visible and _centre.showing_event) or (_fight.visible and _fight.is_fight_prep_open()),
+		"market_open": open_scr == "market" or open_scr == "auction",
+		"abode_open": open_scr == "abode",
+	}
+
+
+func _refresh_onboarding_hint() -> void:
+	if session == null or _busy() or _settings == null or _centre.visible or _comparison.visible or _fight.visible or _tips.is_open():
+		_hint_banner.clear_hint()
+		_layout_bottom_toolbar.call_deferred()
+		return
+	var meta: Dictionary = GameQuery.playthrough_meta(session)
+	var lives_done: int = int(meta.get("lives_completed", 0))
+	var max_shows: int = int(_cfg.get("hint_max_shows", 3))
+	var active_hints: Array = Advisor.active_onboarding_hints(session, _build_hint_ui_context())
+	var chosen: Dictionary = {}
+	for raw_h in active_hints:
+		if not (raw_h is Dictionary):
+			continue
+		var h: Dictionary = raw_h as Dictionary
+		var hid: String = str(h.get("id", ""))
+		if _settings.should_show_hint(hid, lives_done, true, max_shows):
+			chosen = h
+			break
+	if chosen.is_empty():
+		_hint_banner.clear_hint()
+	else:
+		var hid: String = str(chosen.get("id", ""))
+		var season_idx: int = int(GameQuery.clock(session).get("index", 0))
+		_settings.increment_hint_shown(hid, season_idx, _screen_open_id, false)
+		_hint_banner.show_hint(chosen)
+	_layout_bottom_toolbar.call_deferred()
+
+
+func _on_hint_dismissed(hint_id: String) -> void:
+	if _settings != null and hint_id != "":
+		_settings.dismiss_hint(hint_id)
+	_refresh_onboarding_hint()
+
+
+func _on_tooltip_opened(_source_id: String, _content: Dictionary) -> void:
+	if not _tooltip_opened_once:
+		_tooltip_opened_once = true
+		if session != null and not _busy():
+			_refresh_onboarding_hint()
+
+
+func _on_tooltip_locked(_level_count: int) -> void:
+	if not _tooltip_locked_once:
+		_tooltip_locked_once = true
+		if _settings != null:
+			_settings.dismiss_hint("hint_tooltip_pin")
+		if session != null and not _busy():
+			_refresh_onboarding_hint()
+
+
+func _evaluate_manual_sow(plot_idx: int, herb_or_item_id: String) -> Dictionary:
+	if session == null or _busy():
+		return {"ok": false, "downgrade": false, "warning": ""}
+	return Advisor.evaluate_manual_sow(session, plot_idx, herb_or_item_id)
+
+
+func _apply_guidance_event_card(ev: Dictionary, odds: Array) -> void:
+	var choices: Array = Array(ev.get("choices", []))
+	var has_foreseen_fight: bool = false
+	var first_foreseen_idx: int = -1
+	for i in choices.size():
+		var od: Dictionary = odds[i] as Dictionary if (i < odds.size() and odds[i] is Dictionary) else {}
+		if not bool(od.get("has_fight", false)):
+			continue
+		var fo: Dictionary = Dictionary(od.get("fight_odds", {}))
+		if fo.is_empty():
+			continue
+		var card: Node = _centre.find_child("ChoiceCard_%d" % i, true, false)
+		var badge: Control = _centre.find_child("OddsBadge_%d" % i, true, false) as Control
+		var mode: String = str(fo.get("mode", "")).strip_edges().to_lower()
+		var sit: String = str(fo.get("situation", "")).strip_edges().to_lower()
+		var is_qual: bool = (mode == "qualitative_band") or (sit in ["ambush", "blind"]) or (float(fo.get("chance", 0.0)) < 0.0)
+		if badge != null:
+			badge.visible = false
+		if card != null:
+			var card_host: Control = card.get_child(0) as Control if (card.get_child_count() > 0 and card.get_child(0) is Control) else (card as Control)
+			if card_host != null:
+				var old_row: Node = card_host.get_node_or_null("GuidanceBadgeRow_%d" % i)
+				if old_row != null:
+					card_host.remove_child(old_row)
+					old_row.queue_free()
+				var brow := HFlowContainer.new()
+				brow.name = "GuidanceBadgeRow_%d" % i
+				brow.add_theme_constant_override(&"h_separation", 6)
+				brow.add_theme_constant_override(&"v_separation", 4)
+				card_host.add_child(brow)
+				var main_pill := PanelContainer.new()
+				main_pill.name = "GuidanceOddsPill_%d" % i
+				main_pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+				var msb := StyleBoxFlat.new()
+				msb.set_border_width_all(1)
+				msb.set_corner_radius_all(3)
+				msb.content_margin_left = 8
+				msb.content_margin_right = 8
+				msb.content_margin_top = 3
+				msb.content_margin_bottom = 3
+				var mlbl := Label.new()
+				mlbl.name = "GuidanceOddsLabel_%d" % i
+				mlbl.add_theme_font_size_override(&"font_size", 12)
+				if is_qual:
+					# Ambush / Blind: qualitative band ONLY — strictly zero '%' characters!
+					var qfmt: Dictionary = HudReadouts.format_qualitative_band(fo)
+					msb.bg_color = Color("#241912")
+					msb.border_color = Color("#D8A657")
+					mlbl.text = str(qfmt.get("pill_text", "◆ Even · Ambush"))
+					mlbl.add_theme_color_override(&"font_color", Color("#F4EEDB"))
+					TooltipLayer.set_tip(main_pill, {
+						"title": tr("Encounter Estimate — %s") % str(qfmt.get("band_display", "◆ Even")),
+						"fact": tr("%s — qualitative band only") % str(qfmt.get("sit_word", "Ambush")),
+						"summary": tr("Surprised encounters show a qualitative band rather than numeric win odds."),
+						"lines": Array(qfmt.get("tooltip_lines", [])),
+					})
+				else:
+					has_foreseen_fight = true
+					if first_foreseen_idx < 0:
+						first_foreseen_idx = i
+					var ffmt: Dictionary = HudReadouts.format_foreseen_odds(fo)
+					msb.bg_color = Color("#2A1F12")
+					msb.border_color = Color("#E3B860")
+					mlbl.text = "%s · %s" % [str(ffmt.get("pill_text", "⚔ 50% · Foreseen")), str(ffmt.get("fact_text", ""))]
+					mlbl.add_theme_color_override(&"font_color", Color("#F4E5C0"))
+					TooltipLayer.set_tip(main_pill, {
+						"title": tr("Foreseen Fight Odds (%s)") % str(ffmt.get("text", "50%")),
+						"fact": str(ffmt.get("fact_text", "")),
+						"summary": tr("Simulated trial fights using your foreseen loadout."),
+						"lines": Array(ffmt.get("tooltip_lines", [])),
+					})
+				main_pill.add_theme_stylebox_override(&"panel", msb)
+				main_pill.add_child(mlbl)
+				brow.add_child(main_pill)
+				if bool(fo.get("alarm_stepped", false)):
+					var ab := PanelContainer.new()
+					ab.name = "AlarmSteppedBadge_%d" % i
+					ab.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+					var asb := StyleBoxFlat.new()
+					asb.bg_color = Color("#1A2D26")
+					asb.border_color = Color("#6EC29C")
+					asb.set_border_width_all(1)
+					asb.set_corner_radius_all(3)
+					asb.content_margin_left = 7
+					asb.content_margin_right = 7
+					asb.content_margin_top = 3
+					asb.content_margin_bottom = 3
+					ab.add_theme_stylebox_override(&"panel", asb)
+					var al := Label.new()
+					al.text = tr("[↑] Alarm Array: stepped up")
+					al.add_theme_font_size_override(&"font_size", 12)
+					al.add_theme_color_override(&"font_color", Color("#CFEFE0"))
+					ab.add_child(al)
+					TooltipLayer.set_tip(ab, {
+						"title": tr("Alarm Array Step-Up"),
+						"fact": tr("Encounter readiness upgraded"),
+						"summary": tr("Your Alarm Array warned you in time, stepping this encounter up one readiness tier."),
+					})
+					brow.add_child(ab)
+				if bool(fo.get("enemy_talisman_caution", false)):
+					var wc := PanelContainer.new()
+					wc.name = "W6CautionChip_%d" % i
+					wc.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+					var wsb := StyleBoxFlat.new()
+					wsb.bg_color = Color("#3A2414")
+					wsb.border_color = Color("#E8A444")
+					wsb.set_border_width_all(1)
+					wsb.set_corner_radius_all(3)
+					wsb.content_margin_left = 7
+					wsb.content_margin_right = 7
+					wsb.content_margin_top = 3
+					wsb.content_margin_bottom = 3
+					wc.add_theme_stylebox_override(&"panel", wsb)
+					var wl := Label.new()
+					wl.name = "W6CautionLabel_%d" % i
+					wl.text = tr("[!] Talisman caution")
+					wl.add_theme_font_size_override(&"font_size", 12)
+					wl.add_theme_color_override(&"font_color", Color("#FFE4B5"))
+					wc.add_child(wl)
+					TooltipLayer.set_tip(wc, {
+						"title": tr("Combat Talisman Caution"),
+						"fact": tr("Non-spoiler warning"),
+						"summary": tr("This opponent may carry combat talismans or hidden seals. Exact templates and charges remain hidden."),
+					})
+					brow.add_child(wc)
+	# Attach temporary Foreseen Prep Override toggle bar for live off-thread recompute
+	var old_bar: Node = _centre.find_child("EventPrepOverrideBar", true, false)
+	if old_bar != null:
+		old_bar.get_parent().remove_child(old_bar)
+		old_bar.queue_free()
+	if has_foreseen_fight and first_foreseen_idx >= 0:
+		var host: Control = _centre.get_node_or_null("VBoxContainer") as Control
+		if host == null and _centre.get_child_count() > 0 and _centre.get_child(0) is Control:
+			host = _centre.get_child(0) as Control
+		if host != null:
+			var bar := PanelContainer.new()
+			bar.name = "EventPrepOverrideBar"
+			bar.add_theme_stylebox_override(&"panel", Illustrated.box(Color("#E8DEC4"), Color("#9E7F45"), 1, 6.0, 2))
+			var brow := HBoxContainer.new()
+			brow.add_theme_constant_override("separation", 8)
+			bar.add_child(brow)
+			var bl := Label.new()
+			bl.text = tr("Foreseen formation override:")
+			bl.theme_type_variation = &"RowLabel"
+			bl.add_theme_font_size_override("font_size", 12)
+			brow.add_child(bl)
+			var lay_chk := CheckButton.new()
+			lay_chk.name = "EventLayOverrideToggle"
+			lay_chk.text = tr("Lay Diagram (100%)")
+			lay_chk.button_pressed = bool(_event_preview_override.get("lay", true))
+			TooltipLayer.set_tip(lay_chk, {
+				"title": tr("Foreseen Lay Override"),
+				"summary": tr("Recalculates Foreseen trial-fight odds off-thread with your formation laid (100%) vs. carried (70%)."),
+			})
+			var cidx: int = first_foreseen_idx
+			lay_chk.toggled.connect(func(on: bool): _request_event_preview_override(cidx, on))
+			brow.add_child(lay_chk)
+			var st_lbl := Label.new()
+			st_lbl.name = "EventPreviewBusyLabel"
+			st_lbl.text = ""
+			st_lbl.add_theme_font_size_override("font_size", 11)
+			st_lbl.add_theme_color_override("font_color", Color("#6E4600"))
+			brow.add_child(st_lbl)
+			host.add_child(bar)
+
+
+func _request_event_preview_override(choice_idx: int, lay_on: bool) -> void:
+	if session == null or _busy() or not session.has_pending_event():
+		return
+	_event_preview_override = {"lay": lay_on}
+	_event_preview_choice = choice_idx
+	_event_preview_token += 1
+	_event_preview_active_token = _event_preview_token
+	var st_lbl: Label = _centre.find_child("EventPreviewBusyLabel", true, false) as Label
+	if st_lbl != null:
+		st_lbl.text = tr("Updating odds…")
+	if _fight != null and _fight.is_fight_prep_open():
+		_fight.set_fight_prep_odds({}, true)
+	var job_fn: Callable = session.preview_event_choice_job(choice_idx, _event_preview_override)
+	_job_kind = "event_preview"
+	_job.start(job_fn)
+
+
+func _on_event_preview_done(out: Dictionary) -> void:
+	var st_lbl: Label = _centre.find_child("EventPreviewBusyLabel", true, false) as Label
+	if st_lbl != null:
+		st_lbl.text = ""
+	if _event_preview_active_token != _event_preview_token:
+		return
+	if _event_preview_choice >= 0 and _event_preview_choice < _current_event_odds.size():
+		_current_event_odds[_event_preview_choice] = out.duplicate(true)
+		_apply_guidance_event_card(_current_event_view, _current_event_odds)
+	if _fight != null and _fight.is_fight_prep_open():
+		_fight.set_fight_prep_odds(Dictionary(out.get("fight_odds", out)), false)
+
+
+func _start_multi_focus() -> void:
+	if session == null or _busy() or turn == null:
+		return
+	var kind: String = "retreat_until_ripe" if turn.focus == TurnController.FOCUS_RETREAT_UNTIL_RIPE else "closed_door"
+	var params: Dictionary = {
+		"lifespan_warn_acknowledged": _once_per_lifespan,
+	}
+	if kind == "closed_door":
+		params["years"] = turn.closed_door_years
+	else:
+		params["recipe_id"] = turn.retreat_recipe_id
+	_multi_kind = kind
+	_multi_digest_lines.clear()
+	_tips.close_all()
+	_job_kind = "multi_run"
+	_job.start(session.run.bind(session.multi_begin.bind(kind, params)))
+
+
+func _refresh_multi_strip() -> void:
+	if not _multi_active or _sealing_strip.visible:
+		_multi_strip.visible = false
+		return
+	_multi_strip.visible = true
+	var title_k: String = tr("Retreat Until Ripe") if _multi_kind == "retreat_until_ripe" else tr("Closed-Door Retreat")
+	var status_s: String = (" · " + tr("Paused (%s)") % _multi_stop_reason) if _multi_paused else ""
+	_multi_label.text = "%s: %d / %d %s%s" % [title_k, _multi_elapsed, maxi(1, _multi_planned), tr("seasons"), status_s]
+	_multi_bar.min_value = 0.0
+	_multi_bar.max_value = float(maxi(1, _multi_planned))
+	_multi_bar.value = float(_multi_elapsed)
+	_multi_stop_btn.text = tr("Stop Latched") if _multi_stop_latched else tr("Stop (Esc)")
+	_multi_stop_btn.disabled = _multi_stop_latched or _multi_paused
+	_multi_step_btn.text = tr("Continue") if _multi_paused else tr("Advance Season")
+	_multi_step_btn.disabled = _busy()
+
+
+func _latch_multi_stop() -> void:
+	if session == null:
+		return
+	session.multi_latch_stop()
+	_multi_stop_latched = true
+	_refresh_turn_button()
+
+
+func _step_or_continue_multi() -> void:
+	if session == null or _busy() or not _multi_active:
+		return
+	_tips.close_all()
+	_job_kind = "multi_run"
+	if _multi_paused:
+		_job.start(session.run.bind(session.multi_continue))
+	else:
+		_job.start(session.run.bind(session.multi_step.bind({"lifespan_warn_acknowledged": _once_per_lifespan})))
+
+
+func _end_multi_early() -> void:
+	if session == null or _busy() or not _multi_active:
+		return
+	_tips.close_all()
+	_job_kind = "multi_run"
+	_job.start(session.run.bind(session.multi_end.bind({"replan_ratings": true})))
+
+
+func _on_multi_run_done(out: Dictionary) -> void:
+	if bool(out.get("lifespan_warn_triggered", false)):
+		_once_per_lifespan = true
+	if bool(out.get("lifespan_warn_reset", false)):
+		_once_per_lifespan = false
+	var lines: Array = Array(out.get("lines", []))
+	_multi_digest_lines.append_array(lines)
+	if not bool(out.get("ok", false)):
+		_multi_active = false
+		_multi_paused = false
+		_multi_stop_latched = false
+		_refresh()
+		_toast_or_note(str(lines[0]) if not lines.is_empty() else tr("Seclusion could not continue."))
+		return
+	_multi_elapsed = int(out.get("elapsed_seasons", _multi_elapsed))
+	_multi_planned = maxi(1, int(out.get("planned_seasons", _multi_planned)))
+	var done: bool = bool(out.get("done", false))
+	var paused: bool = bool(out.get("paused", false))
+	_multi_paused = paused
+	_multi_stop_reason = str(out.get("stop_reason", ""))
+	_multi_stop_latched = bool(out.get("stop_latched", false))
+	_multi_active = not done
+	_advance_guidance_season_counters()
+	_rebuild_places()
+	_refresh()
+	consume_newly_earned_achievements(out)
+	if _needs_succession():
+		_multi_active = false
+		_open_full("succession")
+		return
+	if session.has_pending_event() or session.has_pending_mercy():
+		_show_event()
+		return
+	if done:
+		var digest_title: String = tr("Retreat Digest") if _multi_kind == "retreat_until_ripe" else tr("Seclusion Digest")
+		var d_lines: Array = _append_season_achievement_echo(_multi_digest_lines.duplicate())
+		_multi_digest_lines.clear()
+		_centre_summary(digest_title, d_lines)

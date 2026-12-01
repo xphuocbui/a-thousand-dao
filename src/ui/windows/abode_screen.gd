@@ -17,8 +17,14 @@ const HERO_HEIGHT_COMPACT := 92.0
 
 ## Optional layout height override (<= 0 reads the viewport height); used by tests and layout callers.
 var layout_h: float = 0.0
+## Optional pure-peek callback `(plot_index: int, herb_or_item_id: String) -> Dictionary` wired by MapScreen
+## to `Advisor.evaluate_manual_sow()` (ADR-0006: zero session coupling inside AbodeScreen).
+var manual_sow_evaluator: Callable = Callable()
 var _armed: Dictionary = {}     # {action, args, text}
 var _element_for: String = ""   # the share work whose element chooser is open ("" when none)
+var _manual_sow_result: Dictionary = {}  # latest evaluate_manual_sow() result for interactive pre-sow check
+var _manual_sow_plot: int = 0
+var _manual_sow_target: String = ""
 
 
 ## True when compact mode is active or the viewport height is at or below [constant COMPACT_LAYOUT_H] (e.g. 1280x720).
@@ -160,7 +166,9 @@ func _build() -> void:
 	TooltipLayer.set_tip(line1, {"title": tr("Grade and slots"), "summary": tr("Each work takes one slot; the grade sets the slots and prices the levels: above its free level each level costs x2 more. A cave abode pays grade upkeep each season; three unpaid seasons drop it a grade (grade 1 never falls).")})
 	header.add_child(line1)
 	if int(v.get("unpaid", 0)) > 0:
-		header.add_child(_warning_row(tr("Upkeep unpaid for %d season(s): the abode falls a grade if it stays unpaid.") % int(v.unpaid)))
+		var u_msg: String = tr("Upkeep unpaid for %d season(s): upkept works may fade (Grade 1 never drops grade).") % int(v.unpaid) if int(v.get("grade", 1)) <= 1 \
+			else tr("Upkeep unpaid for %d season(s): the abode falls a grade if it stays unpaid.") % int(v.unpaid)
+		header.add_child(_warning_row(u_msg))
 	if bool(v.get("here", false)):
 		var where := Label.new()
 		where.text = tr("You are here.")
@@ -180,9 +188,13 @@ func _build() -> void:
 		header.add_child(away_row)
 	_build_hero(v, ab)
 	var works: Array = Array(v.get("works", []))
-	var build_in_right: bool = works.size() <= 1
+	var pp: Dictionary = Dictionary(v.get("plant_plan", {}))
+	var has_pp: bool = not pp.is_empty() and (bool(pp.get("has_recipe", false)) or str(pp.get("recipe_id", "")) != "" or int(pp.get("n_plots", 0)) > 0)
+	var build_in_right: bool = works.size() <= 1 and not has_pp
 	var two: Array = _columns(build_in_right)
 	_col = two[0]
+	if has_pp:
+		_build_plant_plan(v, pp)
 	# Home
 	_sec("home", tr("Home"))
 	var nx: Dictionary = v.get("next", {})
@@ -648,6 +660,279 @@ func _confirm() -> void:
 func _open_elements(work_id: String) -> void:
 	_element_for = work_id
 	_rebuild()
+
+
+## Renders the Realms (#8) Spirit Field Plant Plan & Manual-Sow Downgrade Warning panel
+## (guidance-layer.md Rule 4, Formula F2, AC-GL-25). Strictly fed by deep-copied `GameQuery.plant_plan(s)` payloads.
+func _build_plant_plan(v: Dictionary, pp: Dictionary) -> void:
+	var rec_id: String = str(pp.get("recipe_id", ""))
+	var rec_name: String = str(pp.get("recipe_name", rec_id if rec_id != "" else tr("Breakthrough Pill")))
+	_sec("plant_plan", tr("Spirit Field · Plant Plan (%s)") % rec_name)
+
+	var b_rem: int = int(pp.get("b_remaining", 0))
+	var p_none: float = float(pp.get("p_none", 1.0))
+	var y_first: float = float(pp.get("years_first", INF))
+	var n_plots: int = int(pp.get("n_plots", 0))
+	var zero_g: bool = bool(pp.get("zero_growth", false))
+	var plus_one: int = int(pp.get("plus_one_plot_b", b_rem))
+	var plus_delta: int = maxi(0, plus_one - b_rem)
+	var growth_step: Dictionary = Dictionary(pp.get("growth_step", {}))
+	var growth_txt: String = str(growth_step.get("text", ""))
+	if growth_txt == "":
+		var g_pct: float = float(pp.get("next_growth_step_pct", INF))
+		if is_inf(g_pct):
+			growth_txt = tr("Attempt-time capped (refill time limits brews)")
+		else:
+			growth_txt = tr("Next brew step: +%d%% herb growth") % int(roundf(g_pct))
+
+	var eta_txt: String = tr("Ready now") if (not is_inf(y_first) and y_first <= 0.0) else (tr("∞ (unreachable)") if is_inf(y_first) else (tr("%.1f y") % y_first))
+	var summary_row := _rw(
+		tr("Brews before lifespan (B_remaining)"),
+		"%d  ·  %s %.1f%%  ·  %s %s" % [b_rem, tr("No-pill risk (P_none):"), p_none * 100.0, tr("1st ripe:"), eta_txt],
+		{
+			"id": "abode_plant_plan_summary",
+			"title": tr("Spirit Field Plant Plan"),
+			"fact": tr("B_remaining = %d · P_none = %.1f%% · %d active plots") % [b_rem, p_none * 100.0, n_plots],
+			"summary": tr("Optimal staggered multi-plot schedule maximizing breakthrough pill brews before lifespan runs out (canh-gioi.md Formulas D)."),
+		}
+	)
+	summary_row.name = "PlantPlanSummaryRow"
+
+	var hints_txt: String = (tr("+1 plot: +%d brew(s)") % plus_delta) if plus_delta > 0 else tr("+1 plot: +0 brews (already capped)")
+	var delta_row := _rw(
+		tr("Scaling hints"),
+		"%s  ·  %s" % [hints_txt, growth_txt],
+		{
+			"id": "abode_plant_plan_scaling",
+			"title": tr("Plot & Herb Growth Scaling"),
+			"fact": hints_txt,
+			"summary": growth_txt,
+		}
+	)
+	delta_row.name = "PlantPlanScalingRow"
+
+	if zero_g:
+		var zg_w: HBoxContainer = _warning_row(tr("No herb can ripen at current growth (h = 0). Held ripe herbs still count toward B_remaining."))
+		zg_w.name = "PlantPlanZeroGrowthWarn"
+		_into.add_child(zg_w)
+
+	for raw_w in Array(pp.get("warnings", [])):
+		var ws: String = str(raw_w).strip_edges()
+		if ws != "":
+			_into.add_child(_warning_row(ws))
+
+	# Staggered plot queue preview (e.g. Plot 1: K -> K -> C | Plot 2: K -> C -> K | Plot 3: C -> K -> K)
+	var queues: Array = Array(pp.get("plot_queues", []))
+	var sched: Array = Array(pp.get("schedule", []))
+	var q_box := VBoxContainer.new()
+	q_box.name = "PlantPlanScheduleBox"
+	q_box.add_theme_constant_override("separation", 3)
+	_into.add_child(q_box)
+	var q_hdr := Label.new()
+	q_hdr.text = tr("STAGGERED PLOT QUEUE (%d PLOT(S))") % maxi(n_plots, queues.size())
+	q_hdr.theme_type_variation = &"RowLabel"
+	q_hdr.add_theme_font_size_override(&"font_size", 12)
+	q_hdr.add_theme_color_override(&"font_color", Illustrated.GILT)
+	q_box.add_child(q_hdr)
+	var plot_cnt: int = maxi(queues.size(), sched.size())
+	if plot_cnt == 0:
+		var empty_q := Label.new()
+		empty_q.text = tr("No active plots available.")
+		empty_q.add_theme_color_override(&"font_color", Illustrated.INK)
+		q_box.add_child(empty_q)
+	else:
+		for p_i in plot_cnt:
+			var tokens: PackedStringArray = PackedStringArray()
+			if p_i < sched.size() and sched[p_i] is Array and not (sched[p_i] as Array).is_empty():
+				for raw_tk in Array(sched[p_i]):
+					if raw_tk is Dictionary:
+						var tk: Dictionary = raw_tk as Dictionary
+						var hlabel: String = str(tk.get("name", tk.get("label", tk.get("herb", "?"))))
+						var fy: float = float(tk.get("finish_years", 0.0))
+						tokens.append("%s (%.0fy)" % [hlabel, fy] if fy > 0.0 else hlabel)
+			elif p_i < queues.size() and queues[p_i] is Array:
+				for raw_q in Array(queues[p_i]):
+					tokens.append(str(raw_q))
+			var p_card := PanelContainer.new()
+			p_card.name = "PlantPlanPlot_%d" % p_i
+			p_card.add_theme_stylebox_override(&"panel", Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), 1, 5.0, 2))
+			var p_lbl := Label.new()
+			p_lbl.text = tr("Plot %d: %s") % [p_i + 1, " → ".join(tokens) if not tokens.is_empty() else tr("Idle / holds ripe stock")]
+			p_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			p_lbl.add_theme_font_size_override(&"font_size", 13)
+			p_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
+			p_card.add_child(p_lbl)
+			TooltipLayer.set_tip(p_card, {
+				"id": "abode_plant_plot:%d" % p_i,
+				"title": tr("Spirit Field Plot %d") % (p_i + 1),
+				"summary": p_lbl.text,
+			})
+			q_box.add_child(p_card)
+
+	# One-click [Apply Plan] button (Confirm in place; disabled with explicit reason tooltip when unavailable).
+	var steps: Array = Array(pp.get("recommended_steps", []))
+	var seed_cost: int = int(pp.get("seed_cost_lt", 0))
+	var can_apply: bool = bool(pp.get("can_apply_now", bool(v.get("here", false))))
+	var w2_blocked: bool = bool(pp.get("w2_blocked", false))
+	var apply_why: String = ""
+	if locked:
+		apply_why = tr("locked while an event waits")
+	elif not can_apply:
+		apply_why = tr("travel home (or unlock Portable Cave Abode) to apply plan")
+	elif steps.is_empty():
+		if w2_blocked:
+			apply_why = str(pp.get("w2_block_reason", tr("seed purchases blocked (W2 rarity/market gate)")))
+		else:
+			apply_why = tr("all free plots are already aligned with the plan")
+	var apply_wrap := VBoxContainer.new()
+	apply_wrap.name = "ApplyPlanBox"
+	apply_wrap.add_theme_constant_override("separation", 4)
+	_into.add_child(apply_wrap)
+	if str(_armed.get("action", "")) == "apply_plant_plan":
+		_confirm_rows(apply_wrap)
+	else:
+		var apply_label: String = tr("Apply Plan (%d step(s) · %s LT)") % [steps.size(), HudReadouts.stones_text(float(seed_cost))] if not steps.is_empty() else tr("Apply Plan")
+		var apply_btn: Button = _act(apply_label, apply_wrap, apply_why, {
+			"action": "apply_plant_plan",
+			"args": [rec_id],
+			"key": "apply_plant_plan",
+			"text": tr("Apply Plant Plan (%d step(s), %s linh thạch in seeds)? Harvests ripe plan herbs and plants empty plots in one action.") % [steps.size(), HudReadouts.stones_text(float(seed_cost))],
+		})
+		apply_btn.name = "ApplyPlanBtn"
+		if apply_why == "":
+			apply_btn.theme_type_variation = &"CommitButton"
+			TooltipLayer.set_tip(apply_btn, {
+				"id": "abode_apply_plant_plan",
+				"title": tr("Apply Plant Plan"),
+				"fact": tr("%d step(s) · %s linh thạch") % [steps.size(), HudReadouts.stones_text(float(seed_cost))],
+				"summary": tr("Harvests ripe plan herbs and plants empty plots following the optimal staggered schedule."),
+			})
+
+	# Manual-Sow Downgrade Warning (non-colour-only [!] callout + optional interactive check).
+	var ms_warn: Dictionary = _manual_sow_result if not _manual_sow_result.is_empty() else Dictionary(v.get("manual_sow_warning", {}))
+	var sow_opts: Array = Array(v.get("manual_sow_options", []))
+	if not sow_opts.is_empty() and manual_sow_evaluator.is_valid():
+		var ms_row := HBoxContainer.new()
+		ms_row.name = "ManualSowTestRow"
+		ms_row.add_theme_constant_override("separation", 6)
+		_into.add_child(ms_row)
+		var ms_lbl := Label.new()
+		ms_lbl.text = tr("Manual sow check:")
+		ms_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ms_row.add_child(ms_lbl)
+		var opt_btn := OptionButton.new()
+		opt_btn.name = "ManualSowHerbSelect"
+		for i in sow_opts.size():
+			var so: Dictionary = sow_opts[i] as Dictionary
+			opt_btn.add_item(str(so.get("name", so.get("id", "?"))), i)
+			if str(so.get("id", "")) == _manual_sow_target:
+				opt_btn.select(i)
+		opt_btn.item_selected.connect(func(idx: int):
+			if idx >= 0 and idx < sow_opts.size():
+				_manual_sow_target = str((sow_opts[idx] as Dictionary).get("id", ""))
+				_manual_sow_result = Dictionary(manual_sow_evaluator.call(_manual_sow_plot, _manual_sow_target))
+				_rebuild())
+		TooltipLayer.set_tip(opt_btn, {"id": "abode_manual_sow_select", "title": tr("Preview Manual Sow"), "summary": tr("Check whether manually sowing a herb on an open plot reduces B_remaining below the optimal plan.")})
+		ms_row.add_child(opt_btn)
+	if bool(ms_warn.get("downgrade", false)):
+		var b_man: int = int(ms_warn.get("b_manual", 0))
+		var b_pl: int = int(ms_warn.get("b_plan", b_rem))
+		var w_txt: String = str(ms_warn.get("warning", ""))
+		if w_txt == "":
+			w_txt = tr("This layout brews %d; the plan brews %d (%.0f%% pill failure risk)") % [b_man, b_pl, p_none * 100.0]
+		var warn_card := PanelContainer.new()
+		warn_card.name = "ManualSowWarningRow"
+		var wsb := StyleBoxFlat.new()
+		wsb.bg_color = Color("#F5E2BC")
+		wsb.border_color = Illustrated.CINNABAR
+		wsb.set_border_width_all(2)
+		wsb.set_corner_radius_all(4)
+		wsb.content_margin_left = 10.0
+		wsb.content_margin_right = 10.0
+		wsb.content_margin_top = 6.0
+		wsb.content_margin_bottom = 6.0
+		warn_card.add_theme_stylebox_override(&"panel", wsb)
+		var wh := HBoxContainer.new()
+		wh.add_theme_constant_override("separation", 8)
+		warn_card.add_child(wh)
+		var pill := PanelContainer.new()
+		pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var psb := StyleBoxFlat.new()
+		psb.bg_color = Illustrated.CINNABAR
+		psb.border_color = Illustrated.BRASS
+		psb.set_border_width_all(1)
+		psb.set_corner_radius_all(3)
+		psb.content_margin_left = 6.0
+		psb.content_margin_right = 6.0
+		psb.content_margin_top = 2.0
+		psb.content_margin_bottom = 2.0
+		pill.add_theme_stylebox_override(&"panel", psb)
+		var badge := Label.new()
+		badge.text = tr("[!] DOWNGRADE")
+		badge.add_theme_font_size_override(&"font_size", 12)
+		badge.add_theme_color_override(&"font_color", Illustrated.BONE)
+		pill.add_child(badge)
+		wh.add_child(pill)
+		var wl := Label.new()
+		wl.name = "ManualSowWarningLabel"
+		wl.text = w_txt
+		wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		wl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		wl.add_theme_font_size_override(&"font_size", 13)
+		wl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
+		wl.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
+		wh.add_child(wl)
+		TooltipLayer.set_tip(warn_card, {
+			"id": "abode_manual_sow_downgrade",
+			"title": tr("Manual-Sow Downgrade Warning"),
+			"fact": tr("Manual: %d brew(s) vs Plan: %d brew(s)") % [b_man, b_pl],
+			"summary": w_txt,
+		})
+		_into.add_child(warn_card)
+
+
+## A sample Foundation Establishment Plant Plan view for screenshot evidence and tests (AC-GL-25).
+## Pure display data: matches the worked F2 Foundation Establishment fixture (`B_remaining = 2`,
+## staggered `K-K-C / K-C-K / C-K-K`, `+1 plot: +1 brew`, `+15% herb growth`, manual-sow downgrade).
+static func sample_plant_plan_view() -> Dictionary:
+	var v: Dictionary = sample_view()
+	v["plant_plan"] = {
+		"has_recipe": true,
+		"recipe_id": "ket_dan_dan",
+		"recipe_name": "Kết Đan Đan (Core Formation Pill)",
+		"b_remaining": 2,
+		"p_none": 0.1296,
+		"years_first": 42.0,
+		"n_plots": 3,
+		"zero_growth": false,
+		"plus_one_plot_b": 3,
+		"next_growth_step_pct": 15.0,
+		"growth_step": {"ok": true, "next_growth_step_pct": 15.0, "text": "Next brew step: +15% herb growth"},
+		"can_apply_now": true,
+		"w2_blocked": false,
+		"seed_cost_lt": 90,
+		"plot_queues": [
+			["Kim Tủy Quả (42y)", "Kim Tủy Quả (42y)", "Companion (18y)"],
+			["Kim Tủy Quả (42y)", "Companion (18y)", "Kim Tủy Quả (42y)"],
+			["Companion (18y)", "Kim Tủy Quả (42y)", "Kim Tủy Quả (42y)"],
+		],
+		"recommended_steps": [
+			{"op": "plant_seed", "plot": 0, "target_id": "kim_tuy_qua", "cost_lt": 35},
+			{"op": "plant_seed", "plot": 1, "target_id": "kim_tuy_qua", "cost_lt": 35},
+			{"op": "plant_seed", "plot": 2, "target_id": "hoa_linh_thao", "cost_lt": 20},
+		],
+		"warnings": [],
+	}
+	v["manual_sow_warning"] = {
+		"ok": true,
+		"downgrade": true,
+		"b_manual": 1,
+		"b_plan": 2,
+		"p_none_manual": 0.36,
+		"p_none_plan": 0.1296,
+		"warning": "Manual sow on Plot 1 (Huyết Long Thảo, 60y): This layout brews 1; the plan brews 2 (13% pill failure risk).",
+	}
+	return v
 
 
 ## A sample view for screenshot evidence and tests (AC-CA-21: a grade-3 abode with a dormant work and a clamped cap).

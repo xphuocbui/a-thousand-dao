@@ -33,6 +33,117 @@ static func lifespan_warning(age: float, lifespan: float, warn_share: float) -> 
 	return (lifespan - age) / lifespan <= warn_share
 
 
+## Unified lifespan warning severity matching `Advisor.lifespan_severity()` (guidance-layer.md Rule 3, Formula F4):
+## returns `"urgent"` (`<= 0.03` or `<= 5.0y`), `"warn"` (`<= 0.10`), or `"none"`.
+static func lifespan_severity(age: float, lifespan: float, cfg: Dictionary = {}) -> String:
+	return Advisor.lifespan_severity(age, lifespan, cfg)
+
+
+## Formats a Foreseen trial-fight combat preview (`mode == "trial_fights"`) with `round(p_hat * 100)%`,
+## `CI_95` half-width, Wilson continuity floor at `0` / `N` wins, and Alarm Array step-up metadata (F3, AC-GL-26).
+static func format_foreseen_odds(fo: Dictionary) -> Dictionary:
+	var samples: int = maxi(1, int(fo.get("samples", fo.get("n_trials", 24))))
+	var chance: float = clampf(float(fo.get("chance", fo.get("p_hat", 0.5))), 0.0, 1.0)
+	var wins: int = int(fo.get("wins", roundi(chance * float(samples))))
+	var ci_hw: float = clampf(float(fo.get("ci_half_width", fo.get("ci_95", 1.96 * sqrt(chance * (1.0 - chance) / float(samples))))), 0.0, 0.5)
+	var ci_pct: int = int(fo.get("ci_pct", roundi(ci_hw * 100.0)))
+	var w_floor: int = int(fo.get("wilson_floor_pct", roundi(float(fo.get("wilson_lo", 1.0 / float(samples + 1))) * 100.0)))
+	var w_ceil: int = int(fo.get("wilson_ceil_pct", roundi(100.0 - 100.0 / float(samples + 1))))
+	var pct_int: int = roundi(chance * 100.0)
+	var main_pct: String = str(fo.get("display_pct", "%d%%" % pct_int))
+	var band_detail: String = ""
+	if wins <= 0:
+		band_detail = "<%d%% (%d/%d trials)" % [w_floor, wins, samples]
+	elif wins >= samples:
+		band_detail = ">%d%% (%d/%d trials)" % [w_ceil, wins, samples]
+	else:
+		band_detail = "%d%% ± %d%% (%d/%d trials · floor %d%%)" % [pct_int, ci_pct, wins, samples, w_floor]
+	var alarm_stepped: bool = bool(fo.get("alarm_stepped", false))
+	var alarm_badge: String = TranslationServer.translate("Alarm Array: Foreseen") if alarm_stepped else ""
+	var lines: Array = []
+	var enemy_name: String = str(fo.get("enemy_name", ""))
+	if enemy_name != "":
+		lines.append(TranslationServer.translate("Opponent: %s") % enemy_name)
+	lines.append(TranslationServer.translate("Trial fights: %s") % band_detail)
+	if alarm_stepped:
+		lines.append(TranslationServer.translate("Alarm Array active: stepped up from Ambush to Foreseen (enemy remains ambushed)."))
+	if bool(fo.get("enemy_talisman_caution", false)):
+		lines.append(TranslationServer.translate("Caution (W6): Opponent is known to carry concealed talismans or a Phù Bảo."))
+	var preset_used: String = str(fo.get("preset_used", ""))
+	if preset_used != "":
+		lines.append(TranslationServer.translate("Formation preset: %s") % preset_used)
+	return {
+		"text": main_pct,
+		"detail": band_detail,
+		"pill_text": "⚔ %s · %s" % [main_pct, TranslationServer.translate("Foreseen")],
+		"fact_text": band_detail,
+		"alarm_stepped": alarm_stepped,
+		"alarm_badge": alarm_badge,
+		"has_w6_caution": bool(fo.get("enemy_talisman_caution", false)),
+		"w6_badge": TranslationServer.translate("[!] Concealed Talismans") if bool(fo.get("enemy_talisman_caution", false)) else "",
+		"tooltip_lines": lines,
+	}
+
+
+## Formats an Ambush/Blind qualitative combat band preview (`mode == "qualitative_band"`).
+## Strictly emits ZERO `%` characters anywhere on Ambush/Blind cards (guidance-layer.md Rule 5, AC-GL-15, AC-GL-26, W6).
+static func format_qualitative_band(fo: Dictionary) -> Dictionary:
+	var band_key: String = str(fo.get("band_key", fo.get("band", "even"))).strip_edges().to_lower()
+	var labels := {
+		"overwhelming": {"en": "Overwhelming", "vi": "Áp đảo", "glyph": "★"},
+		"favored": {"en": "Favored", "vi": "Chiếm ưu thế", "glyph": "▲"},
+		"even": {"en": "Even", "vi": "Ngang tài", "glyph": "◆"},
+		"risky": {"en": "Risky", "vi": "Nguy hiểm", "glyph": "⚠"},
+		"deadly": {"en": "Deadly", "vi": "Cửu tử nhất sinh", "glyph": "☠"},
+	}
+	var meta: Dictionary = Dictionary(labels.get(band_key, labels["even"]))
+	var sit_key: String = str(fo.get("situation", "ambush")).strip_edges().to_lower()
+	var sit_a: int = int(fo.get("sit_a", 1))
+	var sit_word: String = TranslationServer.translate("Blind") if (sit_key == "blind" or sit_a == 2) else TranslationServer.translate("Ambush")
+	var alarm_stepped: bool = bool(fo.get("alarm_stepped", false))
+	var alarm_badge: String = TranslationServer.translate("Alarm Array: Stepped to Ambush") if alarm_stepped else ""
+	var has_w6: bool = bool(fo.get("enemy_talisman_caution", false))
+	var w6_badge: String = TranslationServer.translate("[!] Concealed Talismans") if has_w6 else ""
+	var band_display: String = "%s %s (%s)" % [str(meta.glyph), TranslationServer.translate(str(meta.en)), str(meta.vi)]
+	var lines: Array = []
+	var enemy_name: String = str(fo.get("enemy_name", ""))
+	if enemy_name != "":
+		lines.append(TranslationServer.translate("Opponent: %s") % enemy_name)
+	lines.append(TranslationServer.translate("Danger band: %s") % band_display)
+	lines.append(TranslationServer.translate("Qualitative estimate only — exact odds are hidden in sudden encounters."))
+	if alarm_stepped:
+		lines.append(TranslationServer.translate("Alarm Array active: stepped up from Blind to Ambush."))
+	if has_w6:
+		lines.append(TranslationServer.translate("Caution (W6): Enemy carries concealed talismans or a Phù Bảo; expect sudden burst or ward surges."))
+	return {
+		"band_key": band_key,
+		"pill_text": "%s · %s" % [band_display, sit_word],
+		"band_display": band_display,
+		"sit_word": sit_word,
+		"alarm_stepped": alarm_stepped,
+		"alarm_badge": alarm_badge,
+		"has_w6_caution": has_w6,
+		"w6_badge": w6_badge,
+		"tooltip_lines": lines,
+	}
+
+
+## Formats a 5-tier Focus Risk Band (`none | low | medium | high | can_kill`) with non-colour-only glyph & tone.
+static func format_risk_band(band: String) -> Dictionary:
+	var key: String = band.strip_edges().to_lower()
+	match key:
+		"can_kill":
+			return {"key": "can_kill", "glyph": "☠", "label": TranslationServer.translate("☠ Can kill"), "tone": "cinnabar"}
+		"high":
+			return {"key": "high", "glyph": "◆", "label": TranslationServer.translate("◆ High risk"), "tone": "cinnabar"}
+		"medium":
+			return {"key": "medium", "glyph": "▲", "label": TranslationServer.translate("▲ Medium risk"), "tone": "gilt"}
+		"low":
+			return {"key": "low", "glyph": "◇", "label": TranslationServer.translate("◇ Low risk"), "tone": "ink"}
+		_:
+			return {"key": "none", "glyph": "○", "label": TranslationServer.translate("○ Safe"), "tone": "jade"}
+
+
 ## The number separators of the current language (hud.md Localisation: numbers follow the language, 2026-11-22):
 ## [thousands, decimal], "," and "." in English, "." and "," in Vietnamese.
 static func separators() -> Array:

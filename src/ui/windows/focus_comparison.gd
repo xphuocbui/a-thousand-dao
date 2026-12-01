@@ -49,6 +49,8 @@ const SCROLL_THUMB_DOWN := Color("#7D602E")
 var _root := VBoxContainer.new()
 var _title := Label.new()
 var _close := Button.new()
+var _check_focus_banner := PanelContainer.new()
+var _check_focus_label := Label.new()
 var _hint := Label.new()
 var _well := PanelContainer.new()
 var _scroll := ScrollContainer.new()
@@ -59,6 +61,7 @@ var _group := ButtonGroup.new()
 
 var _selected: String = ""
 var _current_id: String = ""
+var _check_focus_reason: String = ""
 var _cards: Dictionary = {}   # option_id -> {card: PanelContainer, content: VBoxContainer, button: Button, enabled: bool, hovered: bool}
 var _option_count: int = 0
 var _layout_h: float = 1080.0
@@ -104,6 +107,21 @@ func _init() -> void:
 	header_rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(header_rule)
+
+	_check_focus_banner.name = "CheckFocusBanner"
+	_check_focus_banner.visible = false
+	var cf_sb := Illustrated.box(AMBER_WARN_BG, TONE_CINNABAR, 2, 7.0, 3)
+	_check_focus_banner.add_theme_stylebox_override(&"panel", cf_sb)
+	_check_focus_banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_check_focus_label.name = "CheckFocusLabel"
+	_check_focus_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_check_focus_label.custom_minimum_size = Vector2(LIST_WIDTH - 20.0, 0)
+	_check_focus_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_check_focus_label.add_theme_font_size_override(&"font_size", 13)
+	_check_focus_label.add_theme_color_override(&"font_color", TONE_CINNABAR)
+	_check_focus_label.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
+	_check_focus_banner.add_child(_check_focus_label)
+	_root.add_child(_check_focus_banner)
 
 	_hint.name = "HintLabel"
 	_hint.text = tr("Pick what this season is for; End turn then resolves it.")
@@ -167,9 +185,9 @@ func _ready() -> void:
 		get_viewport().size_changed.connect(_on_viewport_resized)
 
 
-## Shows [param options] ([{id, label, note, enabled, reason, current?, deltas?, gain?, seasons?, lifespan?, risk?}])
-## with [param preselect_id] selected.
-func open(options: Array, preselect_id: String) -> void:
+## Shows [param options] ([{id, label, note, enabled, reason, current?, deltas?, gain?, seasons?, lifespan?, risk?, risk_band?, retreat_preview?}])
+## with [param preselect_id] selected and optional highlighted [param check_focus_reason] banner (hud.md:589).
+func open(options: Array, preselect_id: String, check_focus_reason: String = "") -> void:
 	for c in _rows.get_children():
 		_rows.remove_child(c)
 		c.queue_free()
@@ -177,6 +195,13 @@ func open(options: Array, preselect_id: String) -> void:
 	_group = ButtonGroup.new()
 	_selected = ""
 	_current_id = ""
+	_check_focus_reason = check_focus_reason.strip_edges()
+	if _check_focus_reason != "":
+		_check_focus_label.text = tr("[!] Check focus: %s — confirm a focus below to acknowledge.") % _check_focus_reason
+		_check_focus_banner.visible = true
+	else:
+		_check_focus_label.text = ""
+		_check_focus_banner.visible = false
 	_option_count = options.size()
 	_scroll.scroll_vertical = 0
 
@@ -457,7 +482,58 @@ func _build_option_card(o: Dictionary, id: String, enabled: bool, is_current: bo
 	if o.get("travel_talismans") is Dictionary and not (o.get("travel_talismans") as Dictionary).is_empty():
 		_build_travel_talismans_block(o.get("travel_talismans") as Dictionary, col, enabled)
 
+	if o.get("retreat_preview") is Dictionary and not (o.get("retreat_preview") as Dictionary).is_empty():
+		_build_retreat_preview_block(o.get("retreat_preview") as Dictionary, col)
+
 	return {"card": card, "content": col, "button": btn}
+
+
+## Renders the `retreat_until_ripe` confirm preview block (time-and-turn.md Rule 8, AC-TT-28, AC-GL-27):
+## target recipe, seasons, lifespan spent, age at end / lifespan warning, and boundary stop conditions.
+func _build_retreat_preview_block(rp: Dictionary, parent: Control) -> void:
+	var panel := PanelContainer.new()
+	panel.name = "RetreatRipePreviewBox"
+	var ok: bool = bool(rp.get("ok", false))
+	panel.add_theme_stylebox_override(&"panel", Illustrated.box(
+		AMBER_WARN_BG if not ok else Color("#EDE3C7"),
+		TONE_CINNABAR if not ok else Illustrated.BRASS_DIM,
+		1,
+		6.0,
+		2
+	))
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override(&"separation", 3)
+	panel.add_child(col)
+	var hdr := Label.new()
+	hdr.name = "RetreatPreviewHeader"
+	hdr.text = tr("RETREAT UNTIL RIPE PREVIEW")
+	hdr.theme_type_variation = &"RowLabel"
+	hdr.add_theme_font_size_override(&"font_size", 11)
+	hdr.add_theme_color_override(&"font_color", TONE_GILT)
+	col.add_child(hdr)
+	var seasons_n: int = int(rp.get("seasons_spent", rp.get("seasons", 0)))
+	var life_y: float = float(rp.get("lifespan_years", float(seasons_n) * 0.25))
+	var end_age: float = float(rp.get("end_age", 0.0))
+	var rec_name: String = str(rp.get("recipe_name", rp.get("recipe_id", tr("Breakthrough pill"))))
+	var summary := Label.new()
+	summary.name = "RetreatPreviewSummary"
+	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	summary.add_theme_font_size_override(&"font_size", 12)
+	summary.add_theme_color_override(&"font_color", TONE_INK if ok else TONE_CINNABAR)
+	if ok:
+		var age_txt: String = (tr(" · age at end %.1f y") % end_age) if end_age > 0.0 else ""
+		summary.text = tr("%s · %d season(s) (%.2f y lifespan%s). Stops on blocking event, bottleneck, lifespan warning, or health < 50%%.") % [rec_name, seasons_n, life_y, age_txt]
+	else:
+		var lines: Array = Array(rp.get("lines", []))
+		summary.text = str(lines[0]) if not lines.is_empty() else str(rp.get("reason", tr("Unavailable")))
+	col.add_child(summary)
+	TooltipLayer.set_tip(panel, {
+		"id": "focus_retreat_preview",
+		"title": tr("Retreat Until Ripe"),
+		"fact": tr("%d season(s) · %.2f y") % [seasons_n, life_y],
+		"summary": summary.text,
+	})
+	parent.add_child(panel)
 
 
 ## Renders opt-in (`OFF` default) `suc_dia` / `an_than` Travel utility talisman toggles, live route time/hazard
@@ -765,6 +841,10 @@ static func _option_deltas(o: Dictionary, enabled: bool) -> Array:
 		if val != "":
 			var tone: String = _infer_tone(val, spec[1])
 			out.append({"text": val, "tone": tone})
+	var rb_key: String = str(o.get("risk_band", "")).strip_edges()
+	if rb_key != "":
+		var rb: Dictionary = HudReadouts.format_risk_band(rb_key)
+		out.append({"text": str(rb.label), "tone": str(rb.tone)})
 	if not out.is_empty():
 		return out
 

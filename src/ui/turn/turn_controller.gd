@@ -21,6 +21,8 @@ const FOCUS_TRAVEL := "travel"
 const FOCUS_EXPLORE := "explore"
 const FOCUS_MISSION := "mission"
 const FOCUS_DRAW_TALISMAN := "draw_talisman"
+const FOCUS_CLOSED_DOOR := "closed_door"
+const FOCUS_RETREAT_UNTIL_RIPE := "retreat_until_ripe"
 
 var _session: Object
 ## The chosen focus (FOCUS_*).
@@ -33,6 +35,12 @@ var destination_name: String = ""
 var draw_talisman_params: Dictionary = {}
 ## Display name for the armed draw_talisman template.
 var draw_talisman_label: String = ""
+## Target years for [constant FOCUS_CLOSED_DOOR].
+var closed_door_years: int = 5
+## Target recipe id for [constant FOCUS_RETREAT_UNTIL_RIPE] ("" = next breakthrough pill).
+var retreat_recipe_id: String = ""
+## Display label for [constant FOCUS_RETREAT_UNTIL_RIPE].
+var retreat_recipe_label: String = ""
 ## Set by the screen while a Z7 window (summary, event card) is open: the gate refuses End turn then.
 var window_open: bool = false
 ## Set by the screen while a full-screen overlay (e.g. Đạo Đồ, Abode) is open (hud.md:544).
@@ -51,6 +59,10 @@ var post_turn_pending: bool = false
 var end_turn_cooldown_left: float = 0.0
 ## Non-empty while a "Check focus" stop requires player confirmation before ending the turn (hud.md:548, 589).
 var check_focus_reason: String = ""
+## Alert id that triggered [member check_focus_reason] ("" for risk/bottleneck/lifespan stops).
+var check_focus_alert_id: String = ""
+## Non-blocking reminder alerts for Z5 reminder pip (`escalate_seasons == 0`, hud.md:255, 592).
+var reminder_alerts: Array = []
 ## True while the focus preview is still computing (hud.md:549: refused with "Checking focus…", never queued).
 var checking_preview: bool = false
 ## Non-empty when the chosen focus cannot legally run this season (can_do == false).
@@ -118,8 +130,49 @@ func choose_travel(place_id: String, place_name: String) -> void:
 	destination_name = place_name
 	draw_talisman_params = {}
 	draw_talisman_label = ""
+	retreat_recipe_id = ""
+	retreat_recipe_label = ""
 	fallback_note = ""
 	focus_can_do_reason = ""
+
+
+## Sets the focus to multi-season Closed-Door Cultivation for [param years].
+func choose_closed_door(years: int = 5) -> void:
+	choose_cultivate()
+	focus = FOCUS_CLOSED_DOOR
+	closed_door_years = maxi(1, years)
+
+
+## Sets the focus to multi-season Retreat Until Ripe for [param recipe_id].
+func choose_retreat_until_ripe(recipe_id: String = "", label: String = "") -> void:
+	choose_cultivate()
+	focus = FOCUS_RETREAT_UNTIL_RIPE
+	retreat_recipe_id = recipe_id
+	retreat_recipe_label = label
+
+
+## Number of active non-blocking Z5 reminders (`escalate_seasons == 0`).
+func reminder_count() -> int:
+	return reminder_alerts.size()
+
+
+## Tooltip payload for the Z5 non-blocking reminder pip (hud.md element 15).
+func reminder_tooltip() -> Dictionary:
+	if reminder_alerts.is_empty():
+		return {}
+	var lines: Array = []
+	for raw_r in reminder_alerts:
+		if raw_r is Dictionary:
+			lines.append("• " + str((raw_r as Dictionary).get("text", (raw_r as Dictionary).get("action", ""))))
+		else:
+			lines.append("• " + str(raw_r))
+	return {
+		"id": "z5_reminder_pip",
+		"title": tr_text("Reminders (%d)") % lines.size(),
+		"fact": tr_text("Non-blocking · does not stop End turn"),
+		"summary": tr_text("Optional opportunities or tasks waiting this season:"),
+		"lines": lines,
+	}
 
 
 ## Pure read-only check whether [param focus_kind] can legally run this season (zero session mutation).
@@ -223,6 +276,10 @@ func _base_focus_label() -> String:
 		FOCUS_DRAW_TALISMAN:
 			var nm: String = draw_talisman_label if draw_talisman_label != "" else str(draw_talisman_params.get("template_id", "Talisman"))
 			return tr_text("Draw") + " " + nm
+		FOCUS_CLOSED_DOOR:
+			return tr_text("Closed door (%dy)") % closed_door_years
+		FOCUS_RETREAT_UNTIL_RIPE:
+			return tr_text("Retreat until ripe") + ((" (%s)" % retreat_recipe_label) if retreat_recipe_label != "" else "")
 	return tr_text("Cultivate")
 
 

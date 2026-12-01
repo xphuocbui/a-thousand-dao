@@ -59,4 +59,6 @@ static func pick(s: Dictionary) -> String:
 		return "panel"
 	if bool(s.get("places_open", false)):
 		return "places"
+	if bool(s.get("text_input_active", false)):
+		return "text_blur"
 	return "menu"

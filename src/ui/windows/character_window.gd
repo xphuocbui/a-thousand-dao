@@ -85,6 +85,23 @@ var _guard_inspector_open: bool = false      # collapsible Guard & Phù Bảo In
 var _inspected_talisman_key: String = ""     # "phu_bao" or combat template_id currently inspected
 var _custom_guard_preds: Array = [{"read": "own.hp_share", "op": "<=", "value": 0.50}]
 var _custom_guard_combinator: String = "AND"
+var _formation_preset_slot: String = "foreseen"   # "foreseen" | "ambush" (guidance-layer.md Rule 6 / W6 dual diagram presets)
+
+
+## Returns the currently active Formation Diagram preset slot ("foreseen" or "ambush").
+func formation_preset_slot() -> String:
+	return _formation_preset_slot
+
+
+## Switches the Formation Diagram editor between "foreseen" and "ambush" presets and rebuilds in place.
+func set_formation_preset_slot(slot: String) -> void:
+	var norm: String = "ambush" if slot.strip_edges().to_lower() == "ambush" else "foreseen"
+	if _formation_preset_slot == norm:
+		return
+	_formation_preset_slot = norm
+	_sel_node = 0
+	if not view.is_empty():
+		_rebuild_keep("formation")
 
 
 ## Enriches a pure-peek [method GameQuery.character] view with [method GameQuery.refining_view] data (ADR-0006):
@@ -2348,10 +2365,122 @@ static func _polish_xuan_tile(tl: PanelContainer, min_h: float = 0.0, pad: float
 	tl.add_child(ring_ov)
 
 
-# The formation editor: the collection (left), the board with its level track (centre), the arts (right), the prices.
+# The formation editor: dual Foreseen vs. Ambush/Blind preset switcher, notices, collection (left), board (centre), arts (right), prices.
 func _build_formations(f: Dictionary, parent: Control) -> void:
 	var box: VBoxContainer = section_in(parent, "formation", tr("Formation (trận đồ)"))
 	var look_only: bool = locked or bool(f.get("event_waiting", false))
+	var presets: Dictionary = Dictionary(f.get("presets", {}))
+	var fp: Dictionary = Dictionary(presets.get("foreseen", {}))
+	var ap: Dictionary = Dictionary(presets.get("ambush", {}))
+	var foreseen_id: String = str(fp.get("id", f.get("foreseen_set", f.get("set", ""))))
+	var ambush_id: String = str(ap.get("id", f.get("ambush_set", "")))
+	var foreseen_cur: Dictionary = Dictionary(fp.get("current", f.get("current", {})))
+	var ambush_cur: Dictionary = Dictionary(ap.get("current", f.get("ambush_current", {})))
+	var foreseen_lay: bool = bool(fp.get("lay", f.get("lay", true)))
+	var foreseen_fuel: int = int(fp.get("fuel", f.get("fuel", 0)))
+	var foreseen_res: float = float(fp.get("reserved", f.get("reserved", 0.0)))
+	var ambush_res: float = float(ap.get("reserved", f.get("ambush_reserved", 0.0)))
+	var stones: int = int(f.get("stones", 0))
+	var slots_cap: int = int(f.get("slots", 0))
+	var reserve_cap: float = float(f.get("reserve_cap", 0.9))
+	var is_ambush_slot: bool = (_formation_preset_slot == "ambush")
+	var active_id: String = ambush_id if is_ambush_slot else foreseen_id
+	var cur: Dictionary = ambush_cur if is_ambush_slot else foreseen_cur
+	var active_fuel: int = 0 if is_ambush_slot else foreseen_fuel
+	var active_reserved: float = ambush_res if is_ambush_slot else foreseen_res
+	var active_lay: bool = false if is_ambush_slot else foreseen_lay
+	var active_placement: Array = Array(ap.get("placement", [])) if is_ambush_slot else Array(fp.get("placement", []))
+	# Dual Preset Switcher (Foreseen vs. Ambush/Blind; guidance-layer.md Rule 6)
+	var preset_row: BoxContainer = VBoxContainer.new() if compact else HBoxContainer.new()
+	preset_row.name = "PresetSwitcherRow"
+	preset_row.add_theme_constant_override("separation", 6 if compact else 8)
+	box.add_child(preset_row)
+	var foreseen_nm: String = str(foreseen_cur.get("name", tr("Plain Row"))) if not foreseen_cur.is_empty() else tr("Plain Row")
+	var ambush_nm: String = str(ambush_cur.get("name", tr("Plain Row"))) if not ambush_cur.is_empty() else tr("Plain Row")
+	var f_btn := Button.new()
+	f_btn.name = "PresetBtn_foreseen"
+	f_btn.toggle_mode = true
+	f_btn.button_pressed = not is_ambush_slot
+	f_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	f_btn.clip_text = true
+	f_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var f_mode_txt: String = tr("Laid 100%") if (foreseen_lay and not foreseen_cur.is_empty()) else (tr("Carried 70%") if not foreseen_cur.is_empty() else tr("Plain"))
+	f_btn.text = tr("Foreseen: %s (%s)") % [foreseen_nm, f_mode_txt]
+	_style_combat_button(f_btn, 34.0, not is_ambush_slot, 13)
+	TooltipLayer.set_tip(f_btn, {
+		"title": tr("Foreseen Fight Preset"),
+		"fact": "%s · %s" % [foreseen_nm, f_mode_txt],
+		"summary": tr("Used when you foresee a battle. Can be laid at 100% strength (burns Linh Thạch fuel) or carried at 70%."),
+	})
+	f_btn.pressed.connect(func(): set_formation_preset_slot("foreseen"))
+	preset_row.add_child(f_btn)
+	var a_btn := Button.new()
+	a_btn.name = "PresetBtn_ambush"
+	a_btn.toggle_mode = true
+	a_btn.button_pressed = is_ambush_slot
+	a_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	a_btn.clip_text = true
+	a_btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var a_mode_txt: String = tr("Carried 70%/50% · 0 LT") if not ambush_cur.is_empty() else tr("Plain · 0 LT")
+	a_btn.text = tr("Ambush/Blind: %s (%s)") % [ambush_nm, a_mode_txt]
+	_style_combat_button(a_btn, 34.0, is_ambush_slot, 13)
+	TooltipLayer.set_tip(a_btn, {
+		"title": tr("Ambush / Blind Preset"),
+		"fact": "%s · %s" % [ambush_nm, a_mode_txt],
+		"summary": tr("Used automatically when ambushed (70% carried) or blindsided (50% carried). Never laid and burns 0 Linh Thạch."),
+	})
+	a_btn.pressed.connect(func(): set_formation_preset_slot("ambush"))
+	preset_row.add_child(a_btn)
+	# Preset Notices (unset, invalid, or fuel-short; non-colour-only badges)
+	var notices: Array[Dictionary] = []
+	var known_arr: Array = Array(f.get("known", []))
+	var known_by_id: Dictionary = {}
+	for k in known_arr:
+		if k is Dictionary:
+			known_by_id[str((k as Dictionary).get("id", ""))] = k as Dictionary
+	if known_arr.size() > 1:
+		if foreseen_id == "":
+			notices.append({"level": "info", "text": tr("[i] Foreseen preset is unset (Plain Row). Pick a known formation for foreseen battles.")})
+		if ambush_id == "":
+			notices.append({"level": "info", "text": tr("[i] Ambush/Blind preset is unset (Plain Row). Assign a carried formation for surprise encounters.")})
+	if foreseen_id != "":
+		var fk: Dictionary = Dictionary(known_by_id.get(foreseen_id, {}))
+		if not fk.is_empty() and not bool(fk.get("can", true)):
+			notices.append({"level": "warn", "text": tr("[!] Foreseen preset invalid: %s") % str(fk.get("reason", tr("exceeds current limits")))})
+		elif slots_cap > 0 and int(foreseen_cur.get("open_nodes", 0)) > slots_cap:
+			notices.append({"level": "warn", "text": tr("[!] Foreseen preset invalid: needs %d slots (you have %d).") % [int(foreseen_cur.get("open_nodes", 0)), slots_cap]})
+		elif foreseen_res > reserve_cap + 0.0001:
+			notices.append({"level": "warn", "text": tr("[!] Foreseen preset invalid: reserves %.0f%% Linh Lực (cap %.0f%%).") % [foreseen_res * 100.0, reserve_cap * 100.0]})
+		elif foreseen_lay and foreseen_fuel > stones:
+			notices.append({"level": "warn", "text": tr("[!] Foreseen fuel short (%d / %d LT): will be carried at 70%% until you hold %d LT.") % [stones, foreseen_fuel, foreseen_fuel]})
+	if ambush_id != "":
+		var ak: Dictionary = Dictionary(known_by_id.get(ambush_id, {}))
+		if not ak.is_empty() and not bool(ak.get("can", true)):
+			notices.append({"level": "warn", "text": tr("[!] Ambush/Blind preset invalid: %s") % str(ak.get("reason", tr("exceeds current limits")))})
+		elif slots_cap > 0 and int(ambush_cur.get("open_nodes", 0)) > slots_cap:
+			notices.append({"level": "warn", "text": tr("[!] Ambush/Blind preset invalid: needs %d slots (you have %d).") % [int(ambush_cur.get("open_nodes", 0)), slots_cap]})
+		elif ambush_res > reserve_cap + 0.0001:
+			notices.append({"level": "warn", "text": tr("[!] Ambush/Blind preset invalid: reserves %.0f%% Linh Lực (cap %.0f%%).") % [ambush_res * 100.0, reserve_cap * 100.0]})
+	if not notices.is_empty():
+		var nbox := VBoxContainer.new()
+		nbox.name = "PresetNoticesBox"
+		nbox.add_theme_constant_override("separation", 4)
+		box.add_child(nbox)
+		for ni in notices.size():
+			var nd_info: Dictionary = notices[ni]
+			var is_warn: bool = str(nd_info.get("level", "info")) == "warn"
+			var np := PanelContainer.new()
+			np.name = "PresetNotice_%d" % ni
+			np.add_theme_stylebox_override("panel", Illustrated.box(
+				Color("#352212") if is_warn else Color("#1D1A15"),
+				Color("#E8A444") if is_warn else Color("#8C7B60"), 1, 6.0, 3))
+			var nl := Label.new()
+			nl.text = str(nd_info.get("text", ""))
+			nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			nl.add_theme_font_size_override("font_size", 12)
+			nl.add_theme_color_override("font_color", Color("#FFE4B5") if is_warn else Color("#E5D8BF"))
+			np.add_child(nl)
+			nbox.add_child(np)
 	var stage := PanelContainer.new()
 	stage.name = "FormationStage"
 	var stage_sb: StyleBoxFlat = Illustrated.box(Color("#1D130D"), Color("#9E7F45"), 1, 8.0 if compact else 10.0, 3)
@@ -2385,8 +2514,8 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 		(list as HFlowContainer).add_theme_constant_override("h_separation", 5)
 		(list as HFlowContainer).add_theme_constant_override("v_separation", 4)
 	coll.add_child(list)
-	for k in Array(f.get("known", [])):
-		list.add_child(_formation_card(k, look_only))
+	for k in known_arr:
+		list.add_child(_formation_card(k, look_only, active_id))
 	if not compact:
 		var vsep1 := ColorRect.new()
 		vsep1.color = Color("#9E7F45", 0.32)
@@ -2399,8 +2528,8 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 	centre.size_flags_stretch_ratio = 1.8
 	centre.add_theme_constant_override("separation", 4 if compact else 5)
 	cols.add_child(centre)
-	var cur: Dictionary = f.get("current", {})
-	var plaque: PanelContainer = Illustrated.plaque(("%s · %s" % [str(cur.name), str(cur.name_vi)]) if not cur.is_empty() else tr("Plain Row · your arts in plain slots"))
+	var plaque_prefix: String = tr("Ambush/Blind") if is_ambush_slot else tr("Foreseen")
+	var plaque: PanelContainer = Illustrated.plaque(("%s · %s · %s" % [plaque_prefix, str(cur.name), str(cur.name_vi)]) if not cur.is_empty() else tr("%s · Plain Row") % plaque_prefix)
 	plaque.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	if compact:
 		plaque.add_theme_stylebox_override("panel", Illustrated.box(Color("#2A1A12"), Illustrated.BRASS, 2, 3.0, 2))
@@ -2418,7 +2547,7 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 		for a in Array(f.get("pool", [])):
 			row.add_child(_art_icon(str(a.icon), 56.0, str(a.name)))
 		var plain_note := Label.new()
-		plain_note.text = tr("No rules, no reservation, no fuel. Choose a formation on the left to arrange your arts.")
+		plain_note.text = tr("No rules, no reservation, no fuel. Choose a formation on the left to arrange your arts for this preset.")
 		plain_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		plain_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		plain_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2436,6 +2565,8 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 		board.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		board.node_px = 21.0 if compact else 34.0
 		board.selected = _sel_node
+		board.dim = 0.88 if is_ambush_slot else 1.0
+		board.preset_badge_text = tr("Ambush/Blind · Carried 70%/50% · 0 LT") if is_ambush_slot else (tr("Foreseen · Laid 100%") if active_lay else tr("Foreseen · Carried 70%"))
 		board.show_view(cur)
 		board.node_pressed.connect(_on_formation_node.bind(look_only))
 		_active_board = board
@@ -2469,7 +2600,7 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 		lw.add_theme_color_override("font_color", Color("#E8DFC8"))
 		lt_meta.add_child(lw)
 		var rz: Dictionary = f.get("raise", {})
-		if int(cur.max_level) > 1 and not rz.is_empty():   # F3: raise it a level (at home, for linh thạch)
+		if not is_ambush_slot and int(cur.max_level) > 1 and not rz.is_empty():   # F3: raise it a level (at home, for linh thạch)
 			var rb := Button.new()
 			rb.name = "RaiseFormation"
 			rb.text = tr("Raise to level %d (%d linh thạch)…") % [int(rz.target), int(rz.cost)] if int(rz.target) <= int(cur.max_level) else tr("Raise…")
@@ -2521,8 +2652,12 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 		(alist as HFlowContainer).add_theme_constant_override("h_separation", 6)
 		(alist as HFlowContainer).add_theme_constant_override("v_separation", 6)
 	arts.add_child(alist)
-	for a in Array(f.get("pool", [])):
-		alist.add_child(_art_card(a, look_only or cur.is_empty(), _active_board))
+	for raw_a in Array(f.get("pool", [])):
+		var a_view: Dictionary = (raw_a as Dictionary).duplicate()
+		if is_ambush_slot:
+			var at_idx: int = active_placement.find(str(a_view.get("id", "")))
+			a_view["node"] = at_idx + 1 if at_idx >= 0 else 0
+		alist.add_child(_art_card(a_view, look_only or cur.is_empty(), _active_board))
 	if _sel_node > 0 and not cur.is_empty():
 		var held: String = ""
 		for nd in Array(cur.nodes):
@@ -2548,9 +2683,13 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 			empty.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			_style_combat_button(empty, 34.0, false, 13)
 			var nsel: int = _sel_node
+			var slot_name: String = _formation_preset_slot
 			empty.pressed.connect(func():
 				_sel_node = 0
-				action_requested.emit("place_diagram_art", [nsel, ""]))
+				if slot_name == "ambush":
+					action_requested.emit("place_diagram_preset_art", ["ambush", nsel, ""])
+				else:
+					action_requested.emit("place_diagram_art", [nsel, ""]))
 			arts.add_child(empty)
 	if not pouch.is_empty():
 		_build_pouch_assign_cards(pouch, arts, look_only)
@@ -2559,11 +2698,11 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 	# C4 the price of the choice (4 uniform-height tiles across)
 	var prices: GridContainer = Illustrated.grid(box, 2 if compact else 4, 8)
 	prices.name = "Prices"
-	var stones: int = int(f.get("stones", 0))
-	var fuel: int = int(f.get("fuel", 0))
-	var short: bool = fuel > stones and not cur.is_empty()
+	var short: bool = (not is_ambush_slot) and active_fuel > stones and not cur.is_empty()
+	var fuel_val: String = tr("0 linh thạch (carried)") if is_ambush_slot else ((tr("%d of %d linh thạch") % [active_fuel, stones]) if not cur.is_empty() else tr("none"))
+	var fuel_note: String = tr("Ambush/Blind never burns fuel") if is_ambush_slot else (tr("short: carried at 70 %") if short else tr("burnt when a foreseen fight begins"))
 	var t_fuel: PanelContainer = Illustrated.tile(Illustrated.tex("res://assets/icons/hud/res_linh_thach.png"), tr("Lay fuel"),
-		(tr("%d of %d linh thạch") % [fuel, stones]) if not cur.is_empty() else tr("none"), tr("short: carried at 70 %") if short else tr("burnt when a foreseen fight begins"), 0.0)
+		fuel_val, fuel_note, 0.0)
 	_polish_xuan_tile(t_fuel, 68.0, 8.0)
 	if short:
 		var fn: Label = t_fuel.find_child("TileNote", true, false) as Label
@@ -2571,22 +2710,22 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 			fn.add_theme_color_override("font_color", Color("#6E4600"))
 	prices.add_child(t_fuel)
 	var t_res: PanelContainer = Illustrated.tile(Illustrated.tex("res://assets/icons/hud/res_cultivation.png"), tr("Linh lực reserved"),
-		"%.0f %%" % (float(f.get("reserved", 0.0)) * 100.0), tr("cap %.0f %% with wards") % (float(f.get("reserve_cap", 0.9)) * 100.0), 0.0)
+		"%.0f %%" % (active_reserved * 100.0), tr("cap %.0f %% with wards") % (reserve_cap * 100.0), 0.0)
 	_polish_xuan_tile(t_res, 68.0, 8.0)
 	prices.add_child(t_res)
 	var sh: Dictionary = f.get("shares", {})
 	var t_str: PanelContainer = Illustrated.tile(Illustrated.tex("res://assets/icons/hud/res_rating.png"), tr("Strength"),
-		tr("laid %.0f %%") % (float(sh.get("laid", 1.0)) * 100.0),
-		tr("ambush %.0f %% · blind %.0f %%") % [float(sh.get("carried", 0.7)) * 100.0, float(sh.get("blind", 0.5)) * 100.0], 0.0)
+		tr("ambush %.0f %% · blind %.0f %%") % [float(sh.get("carried", 0.7)) * 100.0, float(sh.get("blind", 0.5)) * 100.0] if is_ambush_slot else (tr("laid %.0f %%") % (float(sh.get("laid", 1.0)) * 100.0)),
+		tr("always carried (never laid)") if is_ambush_slot else (tr("ambush %.0f %% · blind %.0f %%") % [float(sh.get("carried", 0.7)) * 100.0, float(sh.get("blind", 0.5)) * 100.0]), 0.0)
 	_polish_xuan_tile(t_str, 68.0, 8.0)
 	prices.add_child(t_str)
 	var lay := Button.new()
 	lay.name = "LayToggle"
 	lay.toggle_mode = true
-	var lay_on: bool = bool(f.get("lay", true))
+	var lay_on: bool = active_lay
 	lay.button_pressed = lay_on
 	lay.text = ""
-	lay.disabled = look_only or cur.is_empty()
+	lay.disabled = look_only or cur.is_empty() or is_ambush_slot
 	lay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lay.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	lay.custom_minimum_size = Vector2(0, 68)
@@ -2624,7 +2763,7 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 	lay_row.add_child(lay_col)
 	var lay_title := Label.new()
 	lay_title.name = "LayTitle"
-	lay_title.text = tr("Lay when foreseen")
+	lay_title.text = tr("Ambush/Blind mode") if is_ambush_slot else tr("Lay when foreseen")
 	lay_title.theme_type_variation = &"RowLabel"
 	lay_title.add_theme_color_override("font_color", Color("#5A4E3E"))
 	lay_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -2632,7 +2771,7 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 	lay_col.add_child(lay_title)
 	var lay_status := Label.new()
 	lay_status.name = "LayStatus"
-	lay_status.text = tr("On · 100% laid") if lay_on else tr("Off · 70% carried")
+	lay_status.text = tr("Carried · 0 LT") if is_ambush_slot else (tr("On · 100% laid") if lay_on else tr("Off · 70% carried"))
 	lay_status.add_theme_font_size_override("font_size", 16)
 	lay_status.add_theme_color_override("font_color", Color("#1B5E20") if lay_on else Color("#4E4234"))
 	lay_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -2640,14 +2779,15 @@ func _build_formations(f: Dictionary, parent: Control) -> void:
 	lay_col.add_child(lay_status)
 	var lay_hint := Label.new()
 	lay_hint.name = "LayHint"
-	lay_hint.text = tr("burns fuel · click to toggle") if lay_on else tr("burns no fuel · click to toggle")
+	lay_hint.text = tr("locked carried in surprise fights") if is_ambush_slot else (tr("burns fuel · click to toggle") if lay_on else tr("burns no fuel · click to toggle"))
 	lay_hint.add_theme_font_size_override("font_size", 12)
 	lay_hint.add_theme_color_override("font_color", Color("#4E4234"))
 	lay_hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	lay_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lay_col.add_child(lay_hint)
-	lay.accessibility_name = tr("Lay when foreseen: %s") % (tr("On, 100% laid") if lay_on else tr("Off, 70% carried"))
-	TooltipLayer.set_tip(lay, {"title": tr("Lay when foreseen"), "summary": tr("On: in a foreseen fight the formation is laid (its fuel burnt) and works at 100 %. Off: it is always carried at 70 % and burns nothing.")})
+	lay.accessibility_name = tr("Ambush/Blind mode: carried only, 0 linh thạch") if is_ambush_slot else (tr("Lay when foreseen: %s") % (tr("On, 100% laid") if lay_on else tr("Off, 70% carried")))
+	TooltipLayer.set_tip(lay, {"title": tr("Ambush/Blind mode") if is_ambush_slot else tr("Lay when foreseen"),
+		"summary": tr("Surprise encounters never allow laying a diagram; this preset is always carried at 70% (ambush) or 50% (blind) and burns 0 linh thạch.") if is_ambush_slot else tr("On: in a foreseen fight the formation is laid (its fuel burnt) and works at 100 %. Off: it is always carried at 70 % and burns nothing.")})
 	lay.toggled.connect(func(on: bool): action_requested.emit("set_diagram_lay", [on]))
 	prices.add_child(lay)
 
@@ -3278,7 +3418,8 @@ func _on_formation_node(n: int, look_only: bool) -> void:
 	if look_only:
 		return
 	var f_cfg: Dictionary = view.get("formations", {}) if view.get("formations") is Dictionary else {}
-	var cur: Dictionary = f_cfg.get("current", {}) if f_cfg.get("current") is Dictionary else {}
+	var presets: Dictionary = Dictionary(f_cfg.get("presets", {}))
+	var cur: Dictionary = Dictionary(Dictionary(presets.get("ambush", {})).get("current", f_cfg.get("ambush_current", {}))) if _formation_preset_slot == "ambush" else Dictionary(Dictionary(presets.get("foreseen", {})).get("current", f_cfg.get("current", {})))
 	var is_open: bool = false
 	for nd in Array(cur.get("nodes", [])):
 		if nd is Dictionary and int((nd as Dictionary).get("n", 0)) == n:
@@ -3297,13 +3438,13 @@ func _on_formation_node(n: int, look_only: bool) -> void:
 
 
 # A collection card: the formation's shape as a small gold drawing, its name, and what it is now.
-func _formation_card(k: Dictionary, look_only: bool) -> Button:
+func _formation_card(k: Dictionary, look_only: bool, active_id: String = "") -> Button:
 	var b := Button.new()
 	b.name = "Formation_" + (str(k.id) if str(k.id) != "" else "plain")
 	b.custom_minimum_size = Vector2(225, 62) if not compact else Vector2(186, 46)
 	if not compact:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var is_set: bool = bool(k.set)
+	var is_set: bool = (str(k.id) == active_id) if active_id != "" else (bool(k.get("ambush_set", false)) if _formation_preset_slot == "ambush" else bool(k.set))
 	var can_use: bool = bool(k.can)
 	b.toggle_mode = true
 	b.button_pressed = is_set
@@ -3368,9 +3509,13 @@ func _formation_card(k: Dictionary, look_only: bool) -> Button:
 		"summary": str(vv.get("idea", "")) + (("  " + tr("Taught by: %s.") % str(vv.taught_by)) if str(vv.get("taught_by", "")) != "" else "")})
 	b.accessibility_name = "%s, %s%s" % [str(k.name), tr("set") if is_set else tr("known"), (", " + str(k.reason)) if not can_use else ""]
 	var id: String = str(k.id)
+	var slot_name: String = _formation_preset_slot
 	b.pressed.connect(func():
 		_sel_node = 0
-		action_requested.emit("set_diagram", [id]))
+		if slot_name == "ambush":
+			action_requested.emit("set_diagram_preset", ["ambush", id, false])
+		else:
+			action_requested.emit("set_diagram", [id]))
 	return b
 
 
@@ -3446,10 +3591,14 @@ func _art_card(a: Dictionary, disabled: bool, board: FormationBoard = null) -> B
 	b.accessibility_name = "%s, %s" % [str(a.name), where.text]
 	TooltipLayer.set_tip(b, {"title": str(a.name), "fact": where.text, "summary": tr("Select a node on the board, then click this art to place it there.") if _sel_node == 0 else tr("Place it in node %d.") % _sel_node})
 	var aid: String = str(a.id)
+	var slot_name: String = _formation_preset_slot
 	b.pressed.connect(func():
 		var n: int = _sel_node
 		_sel_node = 0
-		action_requested.emit("place_diagram_art", [n, aid]))
+		if slot_name == "ambush":
+			action_requested.emit("place_diagram_preset_art", ["ambush", n, aid])
+		else:
+			action_requested.emit("place_diagram_art", [n, aid]))
 	var placed_node: int = int(a.get("node", 0))
 	if placed_node > 0 and board != null:
 		var on_hover_in := func():
@@ -4081,3 +4230,55 @@ func _build_lifespan(v: Dictionary, parent: Control) -> void:
 				val.add_theme_color_override("font_color", Illustrated.INK)
 			r.add_child(val)
 		rows_col.add_child(r)
+
+
+## Synthetic dual-preset formations payload for tests and evidence fixtures (Foreseen laid + Ambush/Blind carried + fuel-short notice).
+static func sample_dual_presets_formations() -> Dictionary:
+	var tri_nodes := [
+		{"n": 1, "pos": [0.0, -0.8], "open": true, "unlock": 1, "polarity": "+", "art": "art_a", "art_name": "Azure Sword Qi", "words": "Node 1 (+12% damage)", "icon": ""},
+		{"n": 2, "pos": [-0.85, 0.65], "open": true, "unlock": 1, "polarity": "+", "art": "art_b", "art_name": "Jade Shield Ward", "words": "Node 2 (+15% ward)", "icon": ""},
+		{"n": 3, "pos": [0.85, 0.65], "open": true, "unlock": 1, "polarity": "-", "art": "", "art_name": "", "words": "Node 3 (-10% cooldown, +8% qi cost)", "icon": ""},
+	]
+	var tri_view := {
+		"id": "tam_tai", "name": "Three Powers Array", "name_vi": "Tam Tài Trận",
+		"nodes": tri_nodes,
+		"links": [{"a": 1, "b": 2, "kind": "feed", "seconds": 2.0, "open": true, "unlock": 1}],
+		"figure": [{"shape": "poly", "points": [[0.0, -0.8], [-0.85, 0.65], [0.85, 0.65]], "closed": true}],
+		"open_nodes": 3, "total_nodes": 3, "level": 2, "level_eff": 2, "max_level": 3,
+		"idea": "Balanced three-point array: strong laid in foreseen fights.",
+	}
+	var line_nodes := [
+		{"n": 1, "pos": [-0.7, 0.0], "open": true, "unlock": 1, "polarity": "+", "art": "art_b", "art_name": "Jade Shield Ward", "words": "Node 1 (+10% ward)", "icon": ""},
+		{"n": 2, "pos": [0.7, 0.0], "open": true, "unlock": 1, "polarity": "?", "art": "art_a", "art_name": "Azure Sword Qi", "words": "Node 2 (+10% first strike)", "icon": ""},
+	]
+	var line_view := {
+		"id": "luong_nghi", "name": "Two Forces Array", "name_vi": "Lưỡng Nghi Trận",
+		"nodes": line_nodes,
+		"links": [{"a": 1, "b": 2, "kind": "adj", "open": true, "unlock": 1}],
+		"figure": [{"shape": "circle", "c": [0.0, 0.0], "r": 0.85}],
+		"open_nodes": 2, "total_nodes": 2, "level": 1, "level_eff": 1, "max_level": 2,
+		"idea": "Compact two-node defensive array ideal for carried ambush defence.",
+	}
+	return {
+		"slots": 4, "set": "tam_tai", "lay": true, "fuel": 180, "stones": 120,
+		"reserved": 0.25, "reserve_cap": 0.90,
+		"shares": {"laid": 1.0, "carried": 0.7, "blind": 0.5},
+		"event_waiting": false,
+		"current": tri_view,
+		"foreseen_set": "tam_tai", "ambush_set": "luong_nghi",
+		"ambush_current": line_view, "ambush_reserved": 0.15,
+		"presets": {
+			"foreseen": {"id": "tam_tai", "lay": true, "fuel": 180, "reserved": 0.25, "current": tri_view, "placement": ["art_a", "art_b", ""]},
+			"ambush": {"id": "luong_nghi", "lay": false, "fuel": 0, "reserved": 0.15, "current": line_view, "placement": ["art_b", "art_a"]},
+		},
+		"known": [
+			{"id": "", "name": "Plain Row", "name_vi": "Nhất Tự Trận", "set": false, "ambush_set": false, "can": true, "reason": "", "view": {"id": "", "name": "Plain Row", "nodes": [], "links": [], "figure": [], "open_nodes": 0, "total_nodes": 0, "level": 1, "level_eff": 1, "max_level": 1}},
+			{"id": "tam_tai", "name": "Three Powers Array", "name_vi": "Tam Tài Trận", "set": true, "ambush_set": false, "can": true, "reason": "", "view": tri_view},
+			{"id": "luong_nghi", "name": "Two Forces Array", "name_vi": "Lưỡng Nghi Trận", "set": false, "ambush_set": true, "can": true, "reason": "", "view": line_view},
+		],
+		"pool": [
+			{"id": "art_a", "name": "Azure Sword Qi", "icon": "", "node": 1},
+			{"id": "art_b", "name": "Jade Shield Ward", "icon": "", "node": 2},
+		],
+		"raise": {"ok": false, "target": 3, "cost": 300, "reason": "Need 300 linh thạch."},
+	}
