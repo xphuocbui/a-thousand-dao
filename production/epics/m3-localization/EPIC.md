@@ -5,9 +5,9 @@
 > **GDD**: `design/gdd/localization.md` (`#34`, Approved 2026-11-29)
 > **UX Spec**: Cross-cutting across `design/ux/hud.md`, `design/ux/game-menu.md`, `design/ux/person.md`, `design/accessibility-requirements.md`
 > **Architecture Module**: Foundation `TextNorm` & Presentation Localization (`src/core/text_norm.gd`, `src/ui/l10n/loc.gd`, `locale_format.gd`, `src/ui/theme/rosewood_theme.gd`, `assets/l10n/`, `assets/data/l10n/`, `tools/l10n/`)
-> **Control Manifest**: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-11-29`)
+> **Control Manifest**: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-12-01`)
 > **Status**: Ready
-> **Stories**: Not yet created — run `/create-stories m3-localization`
+> **Stories**: 6 stories (0 Done, 6 Ready, 0 Blocked)
 
 ## Overview
 
@@ -53,6 +53,17 @@ Delivers **Phases L1–L4** of *Localization & Hán-Việt Glossary (`#34`)*, sh
 | **W8** | `gameplay-programmer` & `localization-lead` | Persist raw typed `{year, season, realm_index, stage}` in `meta/<slot>.json` alongside fallback display strings so `GameMenu` Load list re-renders cleanly on mid-save locale switches. Verified via GdUnit4 live-switch integration test. |
 | **W9** | `localization-lead` & `gameplay-programmer` | Append deterministic short hash suffix in `TextNorm.safe_slot_stem()` when non-ASCII non-Vietnamese text (e.g., CJK) would collapse to `"save"`, preventing `zh_CN`/`zh_TW` slot collisions. Verified via GdUnit4 unit test. |
 | **W10** | `gameplay-programmer` & `localization-lead` | Populate `text_key` + typed `text_params` alongside fallback `text` on runtime `WorldTicker` / `EventResolver` `db.log_event()` calls so News logs and `{history}` NPC dialogue re-render cleanly across `vi ↔ en` locale switches. Verified via GdUnit4 live-switch integration test. |
+
+## Stories
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | [`l10n_config.json`, `glossary.json` SSOT, `TextNorm` W9 CJK Slot Safety & Dev-Tool Decoupling](story-001-l10n-config-glossary-ssot-and-text-norm-w9.md) | Logic | Ready | ADR-0010, ADR-0012, ADR-0011, ADR-0002 |
+| 002 | [Dependency-Injected `Loc` Runtime, `LocaleFormat` & BBCode-Safe `en_PSEUDO` Engine](story-002-loc-runtime-locale-format-and-pseudo-loc.md) | Logic | Ready | ADR-0010, ADR-0013, ADR-0012, ADR-0002 |
+| 003 | [Typography Fallbacks, Zero-Tofu Icon Replacement, Compact Z1 Sync & `font_check.gd`](story-003-typography-fallbacks-icon-replacement-and-font-check.md) | UI | Ready | ADR-0010, ADR-0005 |
+| 004 | [Tier-1 `.po` Catalogs, 100% `Loc.t()` UI Migration, Live Switch Settings (`W8`), AccessKit & IME Safety](story-004-tier1-po-migration-live-switch-w8-and-ime-a11y.md) | Integration | Ready | ADR-0010, ADR-0005, ADR-0006, ADR-0011, ADR-0013, ADR-0002 |
+| 005 | [Tier-2 P0 Overlays, 12-Row `DialogueVoice`, Frozen Quest Re-Render (`TR-quests-001`) & Chronicle `W10`](story-005-tier2-p0-overlays-dialogue-register-quests-and-w10.md) | Integration | Ready | ADR-0010, ADR-0011, ADR-0012, ADR-0014, ADR-0002 |
+| 006 | [Phase L4 P1 Lore & `world_history` Cleanup, `en_PSEUDO` Layout Sweep, CJK Smoke & Release QA](story-006-phase-l4-p1-lore-pseudo-loc-sweep-and-release-qa.md) | UI | Ready | ADR-0010, ADR-0005, ADR-0012 |
 
 ## Definition of Done
 
