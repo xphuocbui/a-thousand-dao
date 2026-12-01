@@ -62,7 +62,24 @@
       2400
     ],
     "stash_mine_share": 0.05,
-    "stash_start": 2000
+    "stash_start": 2000,
+    "workshop_fuel": {
+      "_doc": "W3 unified _workshop_fuel() (regional-economy-trade.md Formula H, AC-RE-29, AC-RE-60): executes strictly after _baskets and before _market_income per pool:<sect_id> in locked alchemy -> artifact -> talisman order via MoneyLedger.burn(..., 'burn_craft'). Multipliers scale each craft's base rate (items_recipes.alchemy.fuel_frac, crafting_refining.base_fuel_rate, crafting_talismans.ink_frac) with configurable ps_floor guards.",
+      "order": [
+        "alchemy",
+        "artifact",
+        "talisman"
+      ],
+      "alchemy_mult": 1.0,
+      "artifact_mult": 1.0,
+      "talisman_mult": 1.0,
+      "alchemy_fuel_frac_default": 0.05,
+      "artifact_fuel_rate_default": 0.85,
+      "talisman_ink_frac_default": 0.625,
+      "alchemy_ps_floor": 0.1,
+      "artifact_ps_floor": 0.1,
+      "talisman_ps_floor": 0.05
+    }
   },
   "classes": {
     "_doc": "Per raw kind (rule 4; a rarity band takes its kind's values). Formulas C-E. The pill, talisman and artifact rows are Trade Goods Formula E's crafted parameters.",

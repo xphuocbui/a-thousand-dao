@@ -61,7 +61,7 @@ func transfer(from: String, to: String, amount: float, cause: String = "") -> fl
 			return 0.0
 	elif _slot(to).is_empty():
 		return 0.0
-	var n: float = minf(maxf(0.0, amount), balance(from))
+	var n: float = minf(maxf(0.0, amount), maxf(0.0, balance(from)))
 	if from == PLAYER or to == PLAYER:
 		n = floorf(n)
 	if n <= 0.0:
@@ -246,7 +246,7 @@ func mint(to: String, amount: float, cause: String = "mine") -> float:
 
 ## Destroys up to [param amount] of [param from]'s balance (a sink: works, stones, fees, fuel). Returns what burned.
 func burn(from: String, amount: float, cause: String) -> float:
-	var n: float = minf(maxf(0.0, amount), balance(from))
+	var n: float = minf(maxf(0.0, amount), maxf(0.0, balance(from)))
 	if from == PLAYER:
 		n = floorf(n)
 	if n <= 0.0:
@@ -363,6 +363,12 @@ func season_check() -> Dictionary:
 	return {"m_start": float(b.season_start_m), "m_now": now, "minted": minted, "burned": burned,
 		"player_net": float(b.player_net),
 		"gap": (now - float(b.season_start_m)) - (minted - burned - float(b.player_net))}
+
+
+## Formula H conservation reconciliation for the current season (`AC-RE-07`): alias for [method season_check],
+## returning `{m_start, m_now, minted, burned, player_net, gap}` where `gap = ΔM − (minted − burned − player_net)`.
+func reconcile() -> Dictionary:
+	return season_check()
 
 
 ## The season's books (minted, burned and moved by cause, the player's net take).

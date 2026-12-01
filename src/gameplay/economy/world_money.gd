@@ -14,6 +14,10 @@ extends RefCounted
 ##    is left in linh thach (burned, up to the absorb cap at the realm's reference rate); the market's mean fill by
 ##    realm is kept for Formula C's demand next season, and each NPC's provisioned bonus (prov) and stone boost
 ##    (stone_boost, tu vi from stones over the rate) speed its advance (user decision 2026-11-20).
+## 4b. **Unified craft workshop fuel** (`W3`, Formula H `burn_craft`, `AC-RE-29`, `AC-RE-60`): strictly after baskets
+##    and before market income, iterates markets in sorted `market_id` order and burns per-pool craft workshop fuel in
+##    the locked deterministic sequence `alchemy -> artifact -> talisman` via `MoneyLedger.burn("pool:" + m.sect_id, ..., "burn_craft")`,
+##    each clamped to the pool's remaining balance (`>= 0.0`).
 ## 5. **The sects' market income**: tax on the market's turnover (Sects F3), and the goods each sect collected and sold
 ##    (Formula I's Inc_goods), both paid by the commons pool, limited by what it holds.
 ## 6. **The treasury rule** (Formula H): invest = max(0, Tr − R) · inv_frac with R = reserve_mult · Cost; inv_miss of it
@@ -32,6 +36,7 @@ const _MarketAuctions := preload("res://src/gameplay/economy/market_auctions.gd"
 
 static var _mine_places_cache: Dictionary = {}   # db_id -> [count_places, [place records]]
 static var _site_places_cache: Dictionary = {}   # db_id -> [count_places, {p, ridx, n_regs, reg_ids, sd, hd, uv, n}]
+static var _wf_hall_meta_cache: Dictionary = {}  # gd_id -> [hk_pill, hk_art, hk_tal, ps_k]
 static var _soa_purses_buf := PackedFloat64Array()
 static var _soa_mult_buf := PackedFloat64Array()
 static var _r5_mi := PackedInt32Array()
@@ -128,8 +133,9 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger, year: int = 0,
 		out["stipends"] = _stipends(gd, db, money, idx)
 		out["commons_missions"] = _commons_missions(gd, db, money, idx, markets)
 		out["baskets"] = _baskets(gd, db, money, idx, markets)
-	out["workshop_fuel"] = _workshop_fuel(gd, db, money, markets)
-	out["talisman_npc_ink"] = _burn_talisman_npc_ink(gd, db, money, markets)
+	var wf: Dictionary = _workshop_fuel(gd, db, money, markets)
+	out["workshop_fuel"] = wf
+	out["talisman_npc_ink"] = float(wf["talisman"])
 	out["market_income"] = _market_income(gd, db, money, markets, idx)
 	out["sects"] = SectEconomy.season(gd, db, money)   # upkeep and tribute (Sects F1, F4) before the treasury rule
 	var provs_by_payer: Dictionary = {}
@@ -182,7 +188,38 @@ static func _stipends_commons_baskets(gd: GameData, db: WorldDB, money: MoneyLed
 		stip_cash[rl] = float(stip[mini(rl, stip_max)]) * cash_share
 
 	# Precompute per-sect stipend solvency from idx.sect_realm_counts (only ~61 sects).
+	# When a direct caller invokes fused_only without pre-populated counts, derive them from db.living_raw()
+	# so fused and unfused paths remain bit-identical.
 	var sect_rc: Dictionary = idx.get("sect_realm_counts", {})
+	var heads_np: Dictionary = idx.get("nonplayer_heads_by_region", idx.get("heads_by_region", {}))
+	var need_sect_rc: bool = not idx.has("sect_realm_counts")
+	var need_heads_np: bool = not idx.has("nonplayer_heads_by_region") and not idx.has("heads_by_region")
+	if need_sect_rc or need_heads_np:
+		if need_sect_rc:
+			sect_rc = {}
+		if need_heads_np:
+			heads_np = {}
+		var pr_map: Dictionary = idx.get("place_region", {})
+		for p in db.living_raw():
+			if not bool(p.get("alive", false)) or bool(p.get("is_player", false)) or bool(p.get("is_beast", false)):
+				continue
+			var rl_c: int = clampi(int(p.get("realm_index", 0)), 0, 4)
+			if need_sect_rc:
+				var sid_c: String = str(p.get("sect_id", ""))
+				if sid_c != "":
+					var sc_v: Variant = sect_rc.get(sid_c)
+					if sc_v == null:
+						sc_v = [0, 0, 0, 0, 0]
+						sect_rc[sid_c] = sc_v
+					(sc_v as Array)[rl_c] = int((sc_v as Array)[rl_c]) + 1
+			if need_heads_np:
+				var rid_c: String = str(pr_map.get(str(p.get("location_id", "")), ""))
+				if rid_c != "":
+					var hc_v: Variant = heads_np.get(rid_c)
+					if hc_v == null:
+						hc_v = [0, 0, 0, 0, 0]
+						heads_np[rid_c] = hc_v
+					(hc_v as Array)[rl_c] = int((hc_v as Array)[rl_c]) + 1
 	var active_sect_rec: Dictionary = {}
 	var solvent_sects: Dictionary = {}
 	var insolvent_left: Dictionary = {}
@@ -226,7 +263,6 @@ static func _stipends_commons_baskets(gd: GameData, db: WorldDB, money: MoneyLed
 	for rl in 5:
 		pay_rl[rl] = m_base * float(m_scale[mini(rl, m_scale_max)])
 
-	var heads_np: Dictionary = idx.get("nonplayer_heads_by_region", idx.get("heads_by_region", {}))
 	var n_markets: int = markets.size()
 	var m_comm_pay: Array = []   # [PackedFloat64Array[5]]
 	var m_comm_left := PackedFloat64Array()
@@ -288,11 +324,8 @@ static func _stipends_commons_baskets(gd: GameData, db: WorldDB, money: MoneyLed
 	var bmix_keys: Array = bmix.keys()
 	var bmix_vals := PackedFloat64Array()
 	bmix_vals.resize(bmix_keys.size())
-	var bmix_sum: float = 0.0
 	for bi in bmix_keys.size():
-		var bv: float = float(bmix[bmix_keys[bi]])
-		bmix_vals[bi] = bv
-		bmix_sum += bv
+		bmix_vals[bi] = float(bmix[bmix_keys[bi]])
 	var reg_pack: Dictionary = {}
 	var has_soa: bool = idx.has("soa_recs")
 	if not has_soa:
@@ -303,16 +336,22 @@ static func _stipends_commons_baskets(gd: GameData, db: WorldDB, money: MoneyLed
 				continue
 			var mi: int = int(mi_v)
 			var pi: Dictionary = r.get("price_index", {})
-			var p_sum: float = 0.0
-			if pi.is_empty():
-				p_sum = bmix_sum
-			else:
-				for bi in bmix_keys.size():
-					p_sum += bmix_vals[bi] * float(pi.get(bmix_keys[bi], 1.0))
 			var arr := PackedFloat64Array()
 			arr.resize(5)
-			for rl in 5:
-				arr[rl] = basket_f[rl] * p_sum
+			if pi.is_empty():
+				for rl in 5:
+					var c_rl: float = 0.0
+					var b_rl: float = basket_f[rl]
+					for bi in bmix_keys.size():
+						c_rl += b_rl * bmix_vals[bi]
+					arr[rl] = c_rl
+			else:
+				for rl in 5:
+					var c_rl: float = 0.0
+					var b_rl: float = basket_f[rl]
+					for bi in bmix_keys.size():
+						c_rl += b_rl * bmix_vals[bi] * float(pi.get(bmix_keys[bi], 1.0))
+					arr[rl] = c_rl
 			reg_pack[rid] = [mi, arr, m_comm_pay[mi]]
 
 	var res_arr: Array = m_cfg.reserve_by_realm
@@ -441,17 +480,19 @@ static func _stipends_commons_baskets(gd: GameData, db: WorldDB, money: MoneyLed
 				var mi_r: int = int(mi_v)
 				var r_rec: Dictionary = db.get_record("regions", rid)
 				var pi_r: Dictionary = r_rec.get("price_index", {})
-				var p_sum_r: float = 0.0
-				if pi_r.is_empty():
-					p_sum_r = bmix_sum
-				else:
-					for bi in bmix_keys.size():
-						p_sum_r += bmix_vals[bi] * float(pi_r.get(bmix_keys[bi], 1.0))
+				var pi_empty: bool = pi_r.is_empty()
 				var cp_a: PackedFloat64Array = m_comm_pay[mi_r]
 				var mf_b: int = mi_r * 5
 				for rl in 5:
 					var idx5: int = r5_b + rl
-					var c_v: float = basket_f[rl] * p_sum_r
+					var c_v: float = 0.0
+					var b_rl_r: float = basket_f[rl]
+					if pi_empty:
+						for bi in bmix_keys.size():
+							c_v += b_rl_r * bmix_vals[bi]
+					else:
+						for bi in bmix_keys.size():
+							c_v += b_rl_r * bmix_vals[bi] * float(pi_r.get(bmix_keys[bi], 1.0))
 					if c_v <= 0.0:
 						any_zero_cost = true
 					var cm_v: float = cp_a[rl]
@@ -1198,93 +1239,196 @@ static func _baskets(gd: GameData, db: WorldDB, money: MoneyLedger, idx: Diction
 	return total
 
 
-# 4b. Artifact workshop aggregate fuel (artifact-refining.md Rule 11, AC-AR-15, AC-RE-29):
-# burns Σ (float(m.crafted[cid].get("out", 0.0)) / max(0.1, ps_m)) * base_fuel_rate from "pool:<sect_id>"
-# under cause "burn_craft", clamped cleanly at each pool's balance (never negative, Formula H |gap| == 0).
-static func _workshop_fuel(gd: GameData, db: WorldDB, money: MoneyLedger, markets: Array = []) -> float:
+# 4b. Unified craft workshop fuel sink (Scenario Warning W3, regional-economy-trade.md Formula H,
+# AC-RE-29, AC-RE-60, alchemy.md Rule 13/F2, artifact-refining.md Rule 11/AC-AR-15, talismans.md Rule 9/AC-TL-16):
+# executes strictly after _baskets / _stipends_commons_baskets and strictly before _market_income,
+# iterating markets in deterministic sorted market_id order and burning per-pool craft workshop fuel in
+# the locked sequence alchemy -> artifact -> talisman via MoneyLedger.burn("pool:" + m.sect_id, clamped, "burn_craft"),
+# clamping each draw to remaining pool balance (never negative, Formula H |gap| == 0).
+# Returns {"alchemy": float, "artifact": float, "talisman": float, "total": float}.
+static func _workshop_fuel(gd: GameData, db: WorldDB, money: MoneyLedger, markets: Array = []) -> Dictionary:
+	var zero_out := {"alchemy": 0.0, "artifact": 0.0, "talisman": 0.0, "total": 0.0}
 	if gd == null or db == null or money == null:
-		return 0.0
-	if gd.registry != null and not gd.registry.has_file("crafting_refining"):
-		return 0.0
-	var base_rate: float = float(gd.file("crafting_refining").get("base_fuel_rate", 0.0))
-	if base_rate <= 0.0:
-		return 0.0
+		return zero_out
+	var ordered_markets: Array
 	if markets.is_empty():
-		markets = WorldEconomy._sorted_markets(db)
-	var ps: float = float(_cfg(gd).get("crafted", {}).get("ps", 0.7))
-	var takes: Array = []
-	for m in markets:
+		ordered_markets = WorldEconomy._sorted_markets(db)
+	else:
+		var is_sorted: bool = true
+		var prev_id: String = ""
+		for mi_c in markets.size():
+			var cur_id: String = str((markets[mi_c] as Dictionary).get("id", ""))
+			if mi_c > 0 and cur_id < prev_id:
+				is_sorted = false
+				break
+			prev_id = cur_id
+		if is_sorted:
+			ordered_markets = markets
+		else:
+			ordered_markets = markets.duplicate()
+			ordered_markets.sort_custom(func(a, b): return str((a as Dictionary).get("id", "")) < str((b as Dictionary).get("id", "")))
+	if ordered_markets.is_empty():
+		return zero_out
+
+	var cfg: Dictionary = _cfg(gd)
+	var m_cfg: Dictionary = cfg.get("money", {})
+	var wf_cfg: Dictionary = m_cfg.get("workshop_fuel", {})
+	var crafted_cfg: Dictionary = cfg.get("crafted", {})
+	var ps_base: float = float(crafted_cfg.get("ps", 0.8))
+
+	var has_reg: bool = gd.registry != null
+	var alch_mult: float = maxf(0.0, float(wf_cfg.get("alchemy_mult", 1.0)))
+	var art_mult: float = maxf(0.0, float(wf_cfg.get("artifact_mult", 1.0)))
+	var tal_mult: float = maxf(0.0, float(wf_cfg.get("talisman_mult", 1.0)))
+
+	var alch_base_rate: float = 0.0
+	if not has_reg or gd.registry.has_file("items_recipes"):
+		var rec_file: Dictionary = gd.file("items_recipes")
+		var alch_block: Variant = rec_file.get("alchemy", null)
+		if alch_block is Dictionary:
+			alch_base_rate = float((alch_block as Dictionary).get("fuel_frac", wf_cfg.get("alchemy_fuel_frac_default", 0.0)))
+	var art_base_rate: float = 0.0
+	if not has_reg or gd.registry.has_file("crafting_refining"):
+		art_base_rate = float(gd.file("crafting_refining").get("base_fuel_rate", wf_cfg.get("artifact_fuel_rate_default", 0.0)))
+	var tal_base_rate: float = 0.0
+	if not has_reg or gd.registry.has_file(Talismans.CONFIG_FILE):
+		tal_base_rate = float(gd.file(Talismans.CONFIG_FILE).get("ink_frac", wf_cfg.get("talisman_ink_frac_default", 0.0)))
+
+	var alch_rate: float = maxf(0.0, alch_base_rate) * alch_mult
+	var art_rate: float = maxf(0.0, art_base_rate) * art_mult
+	var tal_rate: float = maxf(0.0, tal_base_rate) * tal_mult
+	if alch_rate <= 0.0 and art_rate <= 0.0 and tal_rate <= 0.0:
+		return zero_out
+
+	var alch_ps_floor: float = maxf(1e-6, float(wf_cfg.get("alchemy_ps_floor", 0.1)))
+	var art_ps_floor: float = maxf(1e-6, float(wf_cfg.get("artifact_ps_floor", 0.1)))
+	var tal_ps_floor: float = maxf(1e-6, float(wf_cfg.get("talisman_ps_floor", crafted_cfg.get("ink_ps_floor", 0.05))))
+
+	var gd_id: int = gd.get_instance_id()
+	var hm_v: Variant = _wf_hall_meta_cache.get(gd_id)
+	var hk_pill: String = ""
+	var hk_art: String = ""
+	var hk_tal: String = ""
+	var ps_k: float = 0.1
+	if hm_v is Array:
+		var hm: Array = hm_v as Array
+		hk_pill = str(hm[0])
+		hk_art = str(hm[1])
+		hk_tal = str(hm[2])
+		ps_k = float(hm[3])
+	else:
+		var pb_cfg: Dictionary = ProvinceBuildings.cfg(gd)
+		var pb_kinds: Dictionary = pb_cfg.get("kinds", {})
+		ps_k = float(pb_cfg.get("market_ps_k", 0.1))
+		for k in pb_kinds:
+			var mk_k: String = str(pb_kinds[k].get("market_kind", ""))
+			if mk_k == "pill":
+				hk_pill = str(k)
+			elif mk_k == "artifact":
+				hk_art = str(k)
+			elif mk_k == "talisman":
+				hk_tal = str(k)
+		_wf_hall_meta_cache[gd_id] = [hk_pill, hk_art, hk_tal, ps_k]
+
+	var tot_alchemy: float = 0.0
+	var tot_artifact: float = 0.0
+	var tot_talisman: float = 0.0
+
+	for m_v in ordered_markets:
+		var m: Dictionary = m_v as Dictionary
 		var crafted_v: Variant = m.get("crafted", null)
 		if not (crafted_v is Dictionary) or (crafted_v as Dictionary).is_empty():
 			continue
 		var crafted: Dictionary = crafted_v as Dictionary
-		var art_out: float = 0.0
-		for cid in crafted:
-			var cd_v: Variant = crafted[cid]
-			if not (cd_v is Dictionary):
-				continue
-			var cd: Dictionary = cd_v as Dictionary
-			var kind: String = str(cd.get("kind", CraftEconomy.kind_of_class(str(cid))))
-			if kind != "artifact":
-				continue
-			art_out += maxf(0.0, float(cd.get("out", 0.0)))
-		if art_out <= 0.0:
-			continue
-		var ps_m: float = maxf(0.1, CraftEconomy.ps_at(gd, db, m, "artifact", ps))
-		var fuel: float = (art_out / ps_m) * base_rate
-		if fuel > 0.0:
-			takes.append(["pool:%s" % str(m.sect_id), fuel])
-	if takes.is_empty():
-		return 0.0
-	return money.burn_many(takes, "burn_craft")
 
-
-# 4c. NPC talisman workshop aggregate spirit-stone ink burn (talismans.md Rule 9, AC-TL-16, AC-RE-60):
-# iterates markets in WorldEconomy._sorted_markets(db) order and crafted classes in sorted cid order
-# (talisman1..4), computing ink_npc_raw[m, c] = ink_frac * (out[m, c] / max(ink_ps_floor, ps_at[m, c])),
-# clamping per market to min(money.balance("pool:<m.sect_id>"), sum_raw), and burning strictly from
-# pool:<m.sect_id> via money.burn_many(..., "burn_craft") — never touching sect treasuries.
-static func _burn_talisman_npc_ink(gd: GameData, db: WorldDB, money: MoneyLedger, markets: Array = []) -> float:
-	if gd == null or db == null or money == null:
-		return 0.0
-	if gd.registry != null and not gd.registry.has_file(Talismans.CONFIG_FILE):
-		return 0.0
-	var ink_frac: float = float(gd.file(Talismans.CONFIG_FILE).get("ink_frac", 0.0))
-	if ink_frac <= 0.0:
-		return 0.0
-	if markets.is_empty():
-		markets = WorldEconomy._sorted_markets(db)
-	var crafted_cfg: Dictionary = _cfg(gd).get("crafted", {})
-	var ps: float = float(crafted_cfg.get("ps", 0.8))
-	var ps_floor: float = maxf(1e-6, float(crafted_cfg.get("ink_ps_floor", 0.05)))
-	var tal_cids: Array[String] = ["talisman1", "talisman2", "talisman3", "talisman4"]
-	var takes: Array = []
-	for m in markets:
-		var crafted_v: Variant = m.get("crafted", null)
-		if not (crafted_v is Dictionary) or (crafted_v as Dictionary).is_empty():
+		# Fast pre-check: short-circuit zero-volume markets with zero region/MoneyLedger touches.
+		var has_any_out: bool = false
+		for cid_k in crafted:
+			var cd_chk: Variant = crafted[cid_k]
+			if cd_chk is Dictionary and float((cd_chk as Dictionary).get("out", 0.0)) > 0.0:
+				has_any_out = true
+				break
+		if not has_any_out:
 			continue
-		var crafted: Dictionary = crafted_v as Dictionary
-		var ps_m: float = CraftEconomy.ps_at(gd, db, m, "talisman", ps)
-		var sum_raw: float = 0.0
-		for cid in tal_cids:
-			var cd_v: Variant = crafted.get(cid, null)
+
+		var lv_pill: int = 0
+		var lv_art: int = 0
+		var lv_tal: int = 0
+		if hk_pill != "" or hk_art != "" or hk_tal != "":
+			var m_regs_v: Variant = m.get("regions", null)
+			if m_regs_v is Dictionary:
+				for rid in m_regs_v as Dictionary:
+					var rh_v: Variant = db.get_record("regions", str(rid)).get("halls", null)
+					if rh_v is Dictionary and not (rh_v as Dictionary).is_empty():
+						var rh: Dictionary = rh_v as Dictionary
+						if hk_pill != "":
+							lv_pill += int(rh.get(hk_pill, 0))
+						if hk_art != "":
+							lv_art += int(rh.get(hk_art, 0))
+						if hk_tal != "":
+							lv_tal += int(rh.get(hk_tal, 0))
+		var ps_pill: float = 1.0 - (1.0 - ps_base) / (1.0 + ps_k * float(lv_pill)) if hk_pill != "" else ps_base
+		var ps_art: float = 1.0 - (1.0 - ps_base) / (1.0 + ps_k * float(lv_art)) if hk_art != "" else ps_base
+		var ps_tal: float = 1.0 - (1.0 - ps_base) / (1.0 + ps_k * float(lv_tal)) if hk_tal != "" else ps_base
+
+		var cids: Array = crafted.keys()
+		cids.sort()
+		var alch_demand: float = 0.0
+		var art_demand: float = 0.0
+		var tal_demand: float = 0.0
+		for cid_v in cids:
+			var cid_s: String = str(cid_v)
+			var cd_v: Variant = crafted[cid_v]
 			if not (cd_v is Dictionary):
 				continue
 			var cd: Dictionary = cd_v as Dictionary
 			var out_v: float = maxf(0.0, float(cd.get("out", 0.0)))
 			if out_v <= 0.0:
 				continue
-			var ps_eff: float = maxf(ps_floor, float(cd["ps_at"]) if cd.has("ps_at") else ps_m)
-			sum_raw += ink_frac * (out_v / ps_eff)
-		if sum_raw <= 0.0:
+			var kind: String = str(cd.get("kind", CraftEconomy.kind_of_class(cid_s)))
+			if kind == "pill":
+				if alch_rate > 0.0:
+					var ps_eff: float = maxf(alch_ps_floor, float(cd["ps_at"]) if cd.has("ps_at") else ps_pill)
+					alch_demand += alch_rate * (out_v / ps_eff)
+			elif kind == "artifact":
+				if art_rate > 0.0:
+					var ps_eff: float = maxf(art_ps_floor, float(cd["ps_at"]) if cd.has("ps_at") else ps_art)
+					art_demand += art_rate * (out_v / ps_eff)
+			elif kind == "talisman":
+				if tal_rate > 0.0:
+					var ps_eff: float = maxf(tal_ps_floor, float(cd["ps_at"]) if cd.has("ps_at") else ps_tal)
+					tal_demand += tal_rate * (out_v / ps_eff)
+
+		if alch_demand <= 0.0 and art_demand <= 0.0 and tal_demand <= 0.0:
 			continue
+
 		var pool_id: String = "pool:%s" % str(m.sect_id)
-		var paid: float = minf(money.balance(pool_id), sum_raw)
-		if paid > 0.0:
-			takes.append([pool_id, paid])
-	if takes.is_empty():
-		return 0.0
-	return money.burn_many(takes, "burn_craft")
+		var pool_bal: float = maxf(0.0, money.balance(pool_id))
+		if pool_bal <= 0.0:
+			continue
+
+		# Locked deterministic W3 burn order: alchemy -> artifact -> talisman (AC-RE-29 pool-clamped).
+		if alch_demand > 0.0:
+			var clamped_a: float = minf(alch_demand, pool_bal)
+			if clamped_a > 0.0:
+				tot_alchemy += money.burn(pool_id, clamped_a, "burn_craft")
+				pool_bal = maxf(0.0, money.balance(pool_id))
+		if art_demand > 0.0 and pool_bal > 0.0:
+			var clamped_r: float = minf(art_demand, pool_bal)
+			if clamped_r > 0.0:
+				tot_artifact += money.burn(pool_id, clamped_r, "burn_craft")
+				pool_bal = maxf(0.0, money.balance(pool_id))
+		if tal_demand > 0.0 and pool_bal > 0.0:
+			var clamped_t: float = minf(tal_demand, pool_bal)
+			if clamped_t > 0.0:
+				tot_talisman += money.burn(pool_id, clamped_t, "burn_craft")
+
+	return {
+		"alchemy": tot_alchemy,
+		"artifact": tot_artifact,
+		"talisman": tot_talisman,
+		"total": tot_alchemy + tot_artifact + tot_talisman,
+	}
 
 
 # 5. Market tax (Sects F3: tf · trade_mult · Turn_m, tf = tf0 + tf_step · Tax) and Inc_goods (Formula I: what each
@@ -1493,6 +1637,7 @@ static func _region_value(gd: GameData, db: WorldDB, rid: String, cid: String) -
 # of it as missions to the sect's members, the rest to a track: its cash share burned, its kind share kept from next
 # season's goods sales.
 static func _treasury_rule(gd: GameData, db: WorldDB, money: MoneyLedger, idx: Dictionary, year: int = 0, season_i: int = 0, provs_by_payer_opt: Variant = null) -> float:
+	idx.erase("miss_pay_s5")
 	var cfg: Dictionary = _cfg(gd)
 	var stip: Dictionary = db.get_record(MoneyLedger.TABLE, "m_stipends").get("by_sect", {})
 	var members: Dictionary = idx.get("by_sect", {})

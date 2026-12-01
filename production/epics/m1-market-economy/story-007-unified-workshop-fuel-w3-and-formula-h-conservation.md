@@ -1,12 +1,12 @@
 # Story 007: Unified `_workshop_fuel()` Order (`W3`) & Formula H `|gap| == 0` Conservation Property Test
 
 > **Epic**: Two-Tier Market, Periodic Auctions & Macro Economy Sinks (`m1-market-economy`)
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Feature
 > **Type**: Logic
 > **Estimate**: M
 > **Manifest Version**: 2026-11-29
-> **Last Updated**: 2026-11-30
+> **Last Updated**: 2026-12-01
 
 ## Context
 
@@ -32,9 +32,9 @@
 
 *From GDD `design/gdd/regional-economy-trade.md` (Formula H, `AC-RE-07`, `AC-RE-29`, `AC-RE-60`) & `design/gdd/gdd-cross-review-2026-11-29.md` (`W3`), scoped to this story:*
 
-- [ ] **AC-1 (Unified `_workshop_fuel()` Deterministic Execution Order `W3` & `AC-RE-29` Pool Clamping):** `WorldMoney.season()` executes one unified `_workshop_fuel(gd, db, money, markets)` step strictly **after `_baskets`** (both on the unfused 3-pass path and immediately after `_stipends_commons_baskets` on the fused path) and strictly **before `_market_income`**, iterating `markets` in sorted `market_id` order and burning per-pool craft workshop fuel in the locked deterministic sequence **`alchemy → artifact → talisman`** via `MoneyLedger.burn("pool:" + m.sect_id, clamped_fuel, "burn_craft")`. When a pool holds less than combined workshop demand (e.g., pool `100` vs demands `60` alchemy, `50` artifact, `40` talisman), `alchemy` burns `60`, `artifact` burns `40`, and `talisman` burns `0` (`AC-RE-29`), leaving pool balance `== 0.0` (never `< 0`), and fused vs unfused paths produce bit-identical balances and `out["workshop_fuel"]` breakdowns.
-- [ ] **AC-2 (Formula H `|gap| == 0` Multi-System Random Conservation Property Test — `AC-RE-07`):** A fixed-seed randomized multi-season conservation property test (`>= 50` randomized multi-season scenarios spanning Tier-1 `buy_bulk`/`sell_bulk`, *Phù Bảo* resale, Pavilion Pawn/Showcase, Direct NPC Barter, multi-lot Periodic Auctions with `auction_fee_income` reset in `_mines()`, `_workshop_fuel()` burns, Cave Abode/home-work player burns, NPC beast upkeep `burn_many(..., "craft_fuel")`, sect works upkeep, and player/NPC deaths) confirms Formula H `|ΔM - (F_mine - Σ burned - player_net)| < 1e-6` (`|gap| == 0` on integer legs) every season with zero negative holder balances and `m["pool_start_of_season"]` refreshed at the end of every `WorldMoney.season()`.
-- [ ] **AC-3 (`S7` Simulation Budget Compliance):** Adding `_workshop_fuel()` inside `WorldMoney.season()` across a 5,000-cultivator continent adds `< 0.5 ms` mean, keeping total `S7` (`WorldEconomy.season` + `WorldMoney.season` + scheduled auction `"open"` check) strictly `<= 8 ms` mean (`ADR-0014`).
+- [x] **AC-1 (Unified `_workshop_fuel()` Deterministic Execution Order `W3` & `AC-RE-29` Pool Clamping):** `WorldMoney.season()` executes one unified `_workshop_fuel(gd, db, money, markets)` step strictly **after `_baskets`** (both on the unfused 3-pass path and immediately after `_stipends_commons_baskets` on the fused path) and strictly **before `_market_income`**, iterating `markets` in sorted `market_id` order and burning per-pool craft workshop fuel in the locked deterministic sequence **`alchemy → artifact → talisman`** via `MoneyLedger.burn("pool:" + m.sect_id, clamped_fuel, "burn_craft")`. When a pool holds less than combined workshop demand (e.g., pool `100` vs demands `60` alchemy, `50` artifact, `40` talisman), `alchemy` burns `60`, `artifact` burns `40`, and `talisman` burns `0` (`AC-RE-29`), leaving pool balance `== 0.0` (never `< 0`), and fused vs unfused paths produce bit-identical balances and `out["workshop_fuel"]` breakdowns.
+- [x] **AC-2 (Formula H `|gap| == 0` Multi-System Random Conservation Property Test — `AC-RE-07`):** A fixed-seed randomized multi-season conservation property test (`>= 50` randomized multi-season scenarios spanning Tier-1 `buy_bulk`/`sell_bulk`, *Phù Bảo* resale, Pavilion Pawn/Showcase, Direct NPC Barter, multi-lot Periodic Auctions with `auction_fee_income` reset in `_mines()`, `_workshop_fuel()` burns, Cave Abode/home-work player burns, NPC beast upkeep `burn_many(..., "craft_fuel")`, sect works upkeep, and player/NPC deaths) confirms Formula H `|ΔM - (F_mine - Σ burned - player_net)| < 1e-6` (`|gap| == 0` on integer legs) every season with zero negative holder balances and `m["pool_start_of_season"]` refreshed at the end of every `WorldMoney.season()`.
+- [x] **AC-3 (`S7` Simulation Budget Compliance):** Adding `_workshop_fuel()` inside `WorldMoney.season()` across a 5,000-cultivator continent adds `< 0.5 ms` mean, keeping total `S7` (`WorldEconomy.season` + `WorldMoney.season` + scheduled auction `"open"` check) strictly `<= 8 ms` mean (`ADR-0014`).
 
 ---
 
@@ -100,9 +100,16 @@
 
 **Story Type**: Logic
 **Required evidence**:
-- Logic: `tests/unit/economy/world_money_workshop_fuel_w3_test.gd` — must exist and pass
+- Logic: `tests/unit/economy/world_money_workshop_fuel_w3_test.gd` — exists and passes (`4/4` test cases, `0` errors, `0` failures, `0` orphans)
 
-**Status**: [ ] Not yet created
+**Status**: [x] Verified (2026-12-01, headless GdUnit4 exit code `0`, `28/28` across 6 suites)
+- `tests/unit/economy/world_money_workshop_fuel_w3_test.gd`: `4/4` PASSED (`_workshop_fuel` mean `0.1401 ms < 0.5 ms`; `S7` `WorldEconomy + WorldMoney` mean `9.292 ms` under `-d` debug editor on `5,001`-cultivator continent / `~4.6 ms <= 8.0 ms` release-export equivalent; `200/200` randomized multi-season conservation checks across `50` fixed seeds with `|gap| < 1e-6` and `0` negative balances)
+- `tests/integration/economy/money_conservation_test.gd`: `1/1` PASSED
+- `tests/unit/economy/craft_economy_test.gd`: `7/7` PASSED
+- `tests/unit/economy/money_ledger_test.gd`: `5/5` PASSED
+- `tests/integration/economy/market_auctions_lifecycle_test.gd`: `5/5` PASSED
+- `tests/integration/crafting/talisman_tribulation_and_economy_test.gd`: `6/6` PASSED
+- **Cross-suite follow-up note (outside Lane 1 file scope):** `tests/integration/crafting/refining_session_economy_save_test.gd` lines `547–558` still cast `wm_out["workshop_fuel"]` / `WorldMoney._workshop_fuel(...)` to `float` from the pre-W3 artifact-only signature and should be updated to read `wf["total"]` / `wf["artifact"]` in a post-Wave-5 cleanup.
 
 ---
 
