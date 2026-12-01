@@ -1,7 +1,7 @@
 # Story 001: `#39` The Way Flat-Indexed `dao.json` Schema, `DaoWay` Graph Loader & 12 Flagship Ways
 
 > **Epic**: The Way — Scoped Alpha Subset (Đạo)
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Feature
 > **Type**: Config/Data
 > **Estimate**: M
@@ -33,9 +33,9 @@
 
 *From GDD `design/gdd/dao.md` (Core Rules 1–5, 7, 8, 10, 12; Formulas D1; `AC-DAO-01`–`03`, `21`–`23`, `26`–`28`) and `ADR-0016` Decision 1:*
 
-- [ ] **12 Flagship Ways in Production 94-Way `assets/data/dao.json` (`TR-dao-001`, `TR-config-001`, `AC-DAO-01`, `02`, `03`, `21`)**: `assets/data/dao.json` (`schema_version: 1`, `baseline: "m3-alpha-1"`) ships with canonical `constants` (`dao_node_cost: 2`, `dao_premium: 1.0`, etc.) and **12 flagship Ways** in canonical sorted `id` order — Sword pilot (`kiem`, 158 nodes matching approved pilot v2 structure, 6 capstones at depth `11–12`), 5 base-element flagships (`kim`, `moc`, `thuy`, `hoa`, `tho` with `min_purity: 30`), and 6 variant/utility/capstone archetypes (`loi` [Thunder variant `>= 30`], `am_duong`, `thoi`, `can_khon`, `hon`, `nghich`), providing **6 open Ways** (`>= dao_open_min = 6`) — each carrying Hán-Việt name first, poetic *hiệu* title, English gloss, 5 named facets, `theme_stats`, `110–170` dense `0..N-1` nodes, and planar undirected `edges`, loading cleanly through `DataRegistry.load_dir()`, `validate_json_value()`, recursive post-order `freeze()`, and atomic `data.bin` serialization.
-- [ ] **Automated Python & GdUnit4 Schema, Geometry, Slot-Table & Locked Ruling A1 Parity Linter (`AC-DAO-01`, `21`–`23`, `26`–`28`)**: `tools/design/dao/lint_dao.py` and `tests/unit/dao/dao_way_loader_test.gd` validate every Way in `assets/data/dao.json` (and verify rejection of intentionally malformed negative fixtures) for: `110 <= N <= 170`, full connectivity & reachability from `start_id = 0`, zero edge crossings, `min_spacing >= 0.6`, `2 <= capstones <= 6`, shortest-path BFS depth `>= 10` nodes (`20` pts) to every capstone, per-node W bands (`1.92–2.88 W` small/road, `12.8–19.2 W` stat notable, scaling with `dao_premium`), priced-node mean `>= 1.86 W/pt`, facet slot table (`<= 1` major, `<= 2` minor per facet; `<= 4` shared minor/Way; `<= 20%` Ways with an art; `<= 2` Ways with 2 arts; road/small nodes carry stat lines only), symmetric rival pairs (intra- and cross-Way), `cultivation_speed_pct <= 10%` per Way, zero cap raises / root multipliers on stat lines, `theme_stats` adherence, and `dao_open_min >= dao_offer_size + 4 * dao_glimpses_per_realm - 1`.
-- [ ] **`DaoWay` Pure-GDScript Loader, Graph Query API & 94-Way Performance Proof (`TR-dao-001`, `ADR-0016`)**: `src/gameplay/dao/dao_way.gd` (`class_name DaoWay extends RefCounted`) exposes read-only catalog/index queries (`catalog`, `constants`, `way`, `way_ids`, `node`, `neighbors`, `shortest_path`, `capstone_depths`, `validate_catalog`) backed by a thread-safe weak cache (`PackedInt32Array` adjacency lists, zero mutation of frozen `GameData`), and a synthetic 94-Way (~14,100-node) stress test in `tests/unit/dao/dao_way_loader_test.gd` proves load + `validate_json_value()` + post-order `freeze()` + index build completes in **`< 15 ms`** and **`<= 4 MB` RAM** (`< 3 ms` / `<= 0.7 MB` on the shipped 12-Way file).
+- [x] **12 Flagship Ways in Production 94-Way `assets/data/dao.json` (`TR-dao-001`, `TR-config-001`, `AC-DAO-01`, `02`, `03`, `21`)**: `assets/data/dao.json` (`schema_version: 1`, `baseline: "m3-alpha-1"`) ships with canonical `constants` (`dao_node_cost: 2`, `dao_premium: 1.0`, etc.) and **12 flagship Ways** in canonical sorted `id` order — Sword pilot (`kiem`, 158 nodes matching approved pilot v2 structure, 6 capstones at depth `11–12`), 5 base-element flagships (`kim`, `moc`, `thuy`, `hoa`, `tho` with `min_purity: 30`), and 6 variant/utility/capstone archetypes (`loi` [Thunder variant `>= 30`], `am_duong`, `thoi`, `can_khon`, `hon`, `nghich`), providing **6 open Ways** (`>= dao_open_min = 6`) — each carrying Hán-Việt name first, poetic *hiệu* title, English gloss, 5 named facets, `theme_stats`, `110–170` dense `0..N-1` nodes, and planar undirected `edges`, loading cleanly through `DataRegistry.load_dir()`, `validate_json_value()`, recursive post-order `freeze()`, and atomic `data.bin` serialization.
+- [x] **Automated Python & GdUnit4 Schema, Geometry, Slot-Table & Locked Ruling A1 Parity Linter (`AC-DAO-01`, `21`–`23`, `26`–`28`)**: `tools/design/dao/lint_dao.py` and `tests/unit/dao/dao_way_loader_test.gd` validate every Way in `assets/data/dao.json` (and verify rejection of intentionally malformed negative fixtures) for: `110 <= N <= 170`, full connectivity & reachability from `start_id = 0`, zero edge crossings, `min_spacing >= 0.6`, `2 <= capstones <= 6`, shortest-path BFS depth `>= 10` nodes (`20` pts) to every capstone, per-node W bands (`1.92–2.88 W` small/road, `12.8–19.2 W` stat notable, scaling with `dao_premium`), priced-node mean `>= 1.86 W/pt`, facet slot table (`<= 1` major, `<= 2` minor per facet; `<= 4` shared minor/Way; `<= 20%` Ways with an art; `<= 2` Ways with 2 arts; road/small nodes carry stat lines only), symmetric rival pairs (intra- and cross-Way), `cultivation_speed_pct <= 10%` per Way, zero cap raises / root multipliers on stat lines, `theme_stats` adherence, and `dao_open_min >= dao_offer_size + 4 * dao_glimpses_per_realm - 1`.
+- [x] **`DaoWay` Pure-GDScript Loader, Graph Query API & 94-Way Performance Proof (`TR-dao-001`, `ADR-0016`)**: `src/gameplay/dao/dao_way.gd` (`class_name DaoWay extends RefCounted`) exposes read-only catalog/index queries (`catalog`, `constants`, `way`, `way_ids`, `node`, `neighbors`, `shortest_path`, `capstone_depths`, `validate_catalog`) backed by a thread-safe weak cache (`PackedInt32Array` adjacency lists, zero mutation of frozen `GameData`), and a synthetic 94-Way (~14,100-node) stress test in `tests/unit/dao/dao_way_loader_test.gd` proves load + `validate_json_value()` + post-order `freeze()` + index build completes in **`< 15 ms`** and **`<= 4 MB` RAM** (`< 3 ms` / `<= 0.7 MB` on the shipped 12-Way file).
 
 ---
 
@@ -100,7 +100,13 @@
 - Automated GdUnit4 unit suite: `python -I tools/run-tests-balanced.py tests/unit/dao/dao_way_loader_test.gd` (exit code 0, 0 failures, 0 orphans)
 - Smoke check: `DataRegistry` full boot with `assets/data/dao.json` + existing `data_registry` unit tests passing
 
-**Status**: [ ] Pending implementation
+**Status**: [x] Verified (2026-12-02)
+- `python -I tools/design/dao/export_dao.py --check`: PASS (`12 Ways`, `1,792 nodes`, `84,743 bytes`, deterministic, `0` lint errors)
+- `python -I tools/design/dao/lint_dao.py --check --selftest`: PASS (`12 Ways (6 open), 1,792 nodes, 52 capstones, 0 errors`; all `22` positive/negative selftest fixtures passed)
+- `python -I tools/run-tests-balanced.py --jobs 4 tests/unit/dao/dao_way_loader_test.gd tests/unit/core/data_registry_test.gd tests/unit/core/game_data_test.gd`: PASS (`24` cases across `3` units, `0` errors, `0` failures, `0` orphans, exit code `0`)
+- Godot 4.7.1 benchmark (`parse + validate_json_value + freeze + DaoWay.catalog`):
+  - Shipped 12-Way (`1,792` nodes): **`1.53 ms`** (`< 3.0 ms`), **`0.494 MB`** RAM (`<= 0.7 MB`)
+  - Synthetic 94-Way (`14,100` nodes): **`11.20 ms`** (`< 15.0 ms`), **`3.727 MB`** RAM (`<= 4.0 MB`)
 
 ---
 

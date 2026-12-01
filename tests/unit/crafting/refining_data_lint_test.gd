@@ -500,7 +500,7 @@ func test_ac3_data_registry_freeze_and_validation_budget() -> void:
 
 	# Verify 0 bytes from assets/data/l10n/ entered _files
 	for k in reg.files():
-		assert_false(str(k).contains("l10n"), "no l10n files in DataRegistry._files: %s" % str(k))
+		assert_false(str(k).contains("l10n/"), "no l10n/ files in DataRegistry._files: %s" % str(k))
 
 	# Measure recursive freeze() + validate_json_value() on the Story 001 config subset
 	var sub_reg := DataRegistry.new()

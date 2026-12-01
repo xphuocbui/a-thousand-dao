@@ -1,0 +1,1334 @@
+class_name DaoWay
+extends RefCounted
+## Pure-RefCounted loader, weak-cached O(1) graph index, BFS query API, and parity validator
+## for System #39 The Way (Đạo) (`assets/data/dao.json`, `schema_version: 1`, ADR-0016 Decision 1).
+##
+## Reads exclusively through frozen [GameData] (`gd.file("dao")`) and never mutates frozen
+## containers or opens files via [FileAccess]. Adjacency lists are stored as compact
+## Compressed-Sparse-Row [PackedInt32Array] buffers inside a thread-safe [Mutex]-guarded weak
+## cache keyed by `gd.get_instance_id()` and `is_same(cached_src, gd.file("dao"))`, keeping
+## full 94-Way (~14,100-node) load + index overhead well under `< 15 ms` and `<= 4 MB` RAM.
+##
+## Usage:
+## [codeblock]
+## var ids: PackedStringArray = DaoWay.way_ids(gd)
+## var kiem: Dictionary = DaoWay.way(gd, "kiem")
+## var adj: PackedInt32Array = DaoWay.neighbors(gd, "kiem", 0)
+## var path: PackedInt32Array = DaoWay.shortest_path(gd, "kiem", 0, 152)
+## var depths: Dictionary = DaoWay.capstone_depths(gd, "kiem")
+## var errs: PackedStringArray = DaoWay.validate_catalog(gd)
+## [/codeblock]
+
+## DataRegistry file key for The Way catalog (`assets/data/dao.json`).
+const DATA_FILE := "dao"
+## Modifier System base grade budgets in W (`modifiers.md` Formulas C).
+const GRADE_SMALL := 1.2
+const GRADE_NOTABLE := 8.0
+## Đạo Đồ v5 mean W/pt target (`dao-do.md` Formulas A2) and Dao floor factor (`dao.md` Formulas D1).
+const W_BAR_TARGET := 2.58
+const MEAN_FLOOR_FACTOR := 0.72
+## Authoring geometry guards (`dao.md` Formulas D1 part 1).
+const MIN_SPACING := 0.6
+const GRAZE_THRESHOLD := 0.25
+
+const _MAX_CACHE: int = 64
+const _CODE_KIND := {"S": "start", "R": "road", "s": "small", "N": "notable", "K": "capstone"}
+const _CODE_TIER := {"M": "major", "m": "minor", "K": "keystone", "E": "enabler"}
+const _VALID_KINDS := {"start": true, "road": true, "small": true, "notable": true, "capstone": true}
+const _VALID_CAPSTONE_TIERS := {"keystone": true, "enabler": true}
+const _VALID_NOTABLE_TIERS := {"major": true, "minor": true}
+const _VALID_DAMAGE_TYPES := {
+	"physical": true, "force": true, "fire": true, "cold": true,
+	"lightning": true, "light": true, "chaos": true, "soul": true,
+}
+const _RARE_STATS := {
+	"bonus_slots": true, "free_slots": true, "field_plots": true, "alchemy_yield": true,
+	"stack_grant": true, "bonus_ward_slots": true, "beast_slots": true, "talisman_stock": true,
+	"artifact_slots": true, "status_stack_cap": true,
+}
+const _FORBIDDEN_EXACT := {
+	"resist_cap_pct": true, "crit_cap_pct": true, "crit_mult_cap": true, "c_comp_cap": true,
+	"q_extras_ceiling_pp": true, "evade_cap": true, "pierce_cap": true, "stack_cap": true,
+	"status_stack_cap": true, "cultivation_speed_mult": true, "lifespan_mult": true,
+	"breakthrough_mult": true, "root_mult": true, "purity_mult": true,
+}
+const _REQUIRED_CONSTANTS := [
+	"dao_node_cost", "dao_premium", "dao_node_count", "dao_node_min", "dao_node_max",
+	"dao_keystone_min", "dao_keystone_max", "dao_capstone_depth", "dao_node_tol",
+	"dao_rate_cap_pct", "dao_req_purity_min", "dao_shared_minor_max",
+	"dao_art_share_max", "dao_two_art_max", "dao_glimpses_per_realm",
+	"dao_glimpse_realm_min", "dao_offer_size", "dao_open_min",
+	"npc_dao_chance", "npc_dao_share",
+]
+
+static var _cache_mutex: Mutex = Mutex.new()
+## gd.get_instance_id() -> {src, schema_version, baseline, constants, way_ids, way_by_id, graphs}
+static var _cache: Dictionary = {}
+
+
+## Clears the internal weak catalog cache (useful for cold-load benchmarks and isolated tests).
+static func clear_cache() -> void:
+	_cache_mutex.lock()
+	_cache.clear()
+	_cache_mutex.unlock()
+
+
+## Returns the weak-cached read-only catalog index over frozen [code]gd.file("dao")[/code].
+## Builds CSR [PackedInt32Array] adjacency buffers without duplicating or mutating frozen nodes.
+static func catalog(gd: GameData) -> Dictionary:
+	if gd == null:
+		return _empty_catalog()
+	var src: Dictionary = gd.file(DATA_FILE)
+	if src.is_empty():
+		return _empty_catalog()
+	var gid: int = gd.get_instance_id()
+	_cache_mutex.lock()
+	var existing: Variant = _cache.get(gid, null)
+	if existing is Dictionary:
+		var ed: Dictionary = existing as Dictionary
+		if is_same(ed.get("src", null), src):
+			_cache_mutex.unlock()
+			return ed
+	_cache_mutex.unlock()
+
+	var built: Dictionary = _build_catalog_index(src)
+	_cache_mutex.lock()
+	if _cache.size() >= _MAX_CACHE:
+		var dead_ids: Array = []
+		for cid in _cache:
+			if not is_instance_id_valid(int(cid)):
+				dead_ids.append(cid)
+		for cid in dead_ids:
+			_cache.erase(cid)
+		if _cache.size() >= _MAX_CACHE:
+			_cache.clear()
+	_cache[gid] = built
+	_cache_mutex.unlock()
+	return built
+
+
+## Returns the [code]constants[/code] dictionary from [code]dao.json[/code], or an empty dictionary.
+static func constants(gd: GameData) -> Dictionary:
+	var cat: Dictionary = catalog(gd)
+	var c: Variant = cat.get("constants", null)
+	return c as Dictionary if c is Dictionary else {}
+
+
+## Returns canonical ascending Way IDs from [code]dao.json[/code].
+static func way_ids(gd: GameData) -> PackedStringArray:
+	var cat: Dictionary = catalog(gd)
+	var ids: Variant = cat.get("way_ids", null)
+	return ids as PackedStringArray if ids is PackedStringArray else PackedStringArray()
+
+
+## Returns the frozen Way dictionary for [param way_id], or an empty dictionary if absent.
+static func way(gd: GameData, way_id: String) -> Dictionary:
+	var cat: Dictionary = catalog(gd)
+	var by_id: Dictionary = cat["way_by_id"] as Dictionary
+	var w: Variant = by_id.get(way_id, null)
+	return w as Dictionary if w is Dictionary else {}
+
+
+## Returns the canonical array of node dictionaries for [param way_id] (unpacked and cached).
+static func way_nodes(gd: GameData, way_id: String) -> Array:
+	var g: Dictionary = _graph_for(gd, way_id)
+	if g.is_empty():
+		return []
+	return g["nodes"] as Array
+
+
+## Returns the canonical array of undirected `[u, v]` edge pairs for [param way_id].
+static func way_edges(gd: GameData, way_id: String) -> Array:
+	var g: Dictionary = _graph_for(gd, way_id)
+	if g.is_empty():
+		return []
+	return g["edges"] as Array
+
+
+## Unpacks a single Way dictionary (packed `nodes_pack`/`edges_pack` or already-expanded)
+## into a Dictionary carrying canonical `nodes: Array` and `edges: Array` without mutating [param w].
+static func unpack_way(w: Dictionary) -> Dictionary:
+	if w.has("nodes") and w.has("edges"):
+		return w
+	var out: Dictionary = w.duplicate(false)
+	var decoded: Dictionary = _decode_packed_way(w)
+	out["nodes"] = decoded["nodes"]
+	out["edges"] = decoded["edges"]
+	return out
+
+
+## Returns the frozen node dictionary for [param node_id] inside [param way_id], or {}.
+static func node(gd: GameData, way_id: String, node_id: int) -> Dictionary:
+	var g: Dictionary = _graph_for(gd, way_id)
+	if g.is_empty():
+		return {}
+	var nodes_arr: Array = g["nodes"] as Array
+	if bool(g["dense"]):
+		if node_id >= 0 and node_id < nodes_arr.size():
+			var nv: Variant = nodes_arr[node_id]
+			return nv as Dictionary if nv is Dictionary else {}
+		return {}
+	var n_map: Dictionary = g["node_by_id"] as Dictionary
+	var mapped: Variant = n_map.get(node_id, null)
+	return mapped as Dictionary if mapped is Dictionary else {}
+
+
+## Returns adjacent node IDs for [param node_id] inside [param way_id] as a [PackedInt32Array].
+static func neighbors(gd: GameData, way_id: String, node_id: int) -> PackedInt32Array:
+	var g: Dictionary = _graph_for(gd, way_id)
+	if g.is_empty():
+		return PackedInt32Array()
+	if bool(g["dense"]):
+		var offsets: PackedInt32Array = g["adj_offsets"] as PackedInt32Array
+		if node_id < 0 or node_id + 1 >= offsets.size():
+			return PackedInt32Array()
+		var start_idx: int = offsets[node_id]
+		var end_idx: int = offsets[node_id + 1]
+		if end_idx <= start_idx:
+			return PackedInt32Array()
+		var targets: PackedInt32Array = g["adj_targets"] as PackedInt32Array
+		return targets.slice(start_idx, end_idx)
+	var adj_map: Dictionary = g["adj_map"] as Dictionary
+	var adj_v: Variant = adj_map.get(node_id, null)
+	return adj_v as PackedInt32Array if adj_v is PackedInt32Array else PackedInt32Array()
+
+
+## Computes a deterministic BFS shortest path from [param from_id] to [param to_id] inside [param way_id].
+## Returns `[from_id, ..., to_id]` (or an empty [PackedInt32Array] if either node is invalid or unreachable).
+static func shortest_path(gd: GameData, way_id: String, from_id: int, to_id: int) -> PackedInt32Array:
+	var g: Dictionary = _graph_for(gd, way_id)
+	if g.is_empty():
+		return PackedInt32Array()
+	var is_dense: bool = bool(g["dense"])
+	var nodes_arr: Array = g["nodes"] as Array
+	var n_count: int = nodes_arr.size()
+	if is_dense:
+		if from_id < 0 or from_id >= n_count or to_id < 0 or to_id >= n_count:
+			return PackedInt32Array()
+		if from_id == to_id:
+			return PackedInt32Array([from_id])
+		var parent := PackedInt32Array()
+		parent.resize(n_count)
+		parent.fill(-1)
+		parent[from_id] = from_id
+		var queue := PackedInt32Array()
+		queue.resize(n_count)
+		var q_head: int = 0
+		var q_tail: int = 0
+		queue[q_tail] = from_id
+		q_tail += 1
+		var offsets: PackedInt32Array = g["adj_offsets"] as PackedInt32Array
+		var targets: PackedInt32Array = g["adj_targets"] as PackedInt32Array
+		var found: bool = false
+		while q_head < q_tail:
+			var u: int = queue[q_head]
+			q_head += 1
+			var lo: int = offsets[u]
+			var hi: int = offsets[u + 1]
+			for idx in range(lo, hi):
+				var v: int = targets[idx]
+				if parent[v] == -1:
+					parent[v] = u
+					if v == to_id:
+						found = true
+						break
+					queue[q_tail] = v
+					q_tail += 1
+			if found:
+				break
+		if not found:
+			return PackedInt32Array()
+		var rev := PackedInt32Array()
+		var cur: int = to_id
+		while true:
+			rev.append(cur)
+			if cur == from_id:
+				break
+			cur = parent[cur]
+		rev.reverse()
+		return rev
+	# Sparse fallback (deprecated node IDs)
+	var n_map: Dictionary = g["node_by_id"] as Dictionary
+	if not n_map.has(from_id) or not n_map.has(to_id):
+		return PackedInt32Array()
+	if from_id == to_id:
+		return PackedInt32Array([from_id])
+	var adj_map: Dictionary = g["adj_map"] as Dictionary
+	var par_map: Dictionary = {from_id: from_id}
+	var q_arr: Array[int] = [from_id]
+	var head: int = 0
+	var hit: bool = false
+	while head < q_arr.size():
+		var u: int = q_arr[head]
+		head += 1
+		var nb: PackedInt32Array = adj_map.get(u, PackedInt32Array())
+		for v in nb:
+			if not par_map.has(v):
+				par_map[v] = u
+				if v == to_id:
+					hit = true
+					break
+				q_arr.append(v)
+		if hit:
+			break
+	if not hit:
+		return PackedInt32Array()
+	var path := PackedInt32Array()
+	var c_id: int = to_id
+	while true:
+		path.append(c_id)
+		if c_id == from_id:
+			break
+		c_id = int(par_map[c_id])
+	path.reverse()
+	return path
+
+
+## Computes BFS shortest-path distances from [code]start_id[/code] to every capstone node in [param way_id].
+## Returns a Dictionary mapping `capstone_node_id (int) -> depth (int)` (`-1` if unreachable).
+static func capstone_depths(gd: GameData, way_id: String) -> Dictionary:
+	var g: Dictionary = _graph_for(gd, way_id)
+	if g.is_empty():
+		return {}
+	var start_id: int = int(g["start_id"])
+	var nodes_arr: Array = g["nodes"] as Array
+	var out: Dictionary = {}
+	if bool(g["dense"]):
+		var n_count: int = nodes_arr.size()
+		if start_id < 0 or start_id >= n_count:
+			return {}
+		var dist := PackedInt32Array()
+		dist.resize(n_count)
+		dist.fill(-1)
+		dist[start_id] = 0
+		var queue := PackedInt32Array()
+		queue.resize(n_count)
+		var q_head: int = 0
+		var q_tail: int = 0
+		queue[q_tail] = start_id
+		q_tail += 1
+		var offsets: PackedInt32Array = g["adj_offsets"] as PackedInt32Array
+		var targets: PackedInt32Array = g["adj_targets"] as PackedInt32Array
+		while q_head < q_tail:
+			var u: int = queue[q_head]
+			q_head += 1
+			var du: int = dist[u] + 1
+			var lo: int = offsets[u]
+			var hi: int = offsets[u + 1]
+			for idx in range(lo, hi):
+				var v: int = targets[idx]
+				if dist[v] == -1:
+					dist[v] = du
+					queue[q_tail] = v
+					q_tail += 1
+		for i in n_count:
+			var n: Dictionary = nodes_arr[i] as Dictionary
+			if str(n.get("kind", "")) == "capstone":
+				out[i] = dist[i]
+		return out
+	# Sparse fallback
+	var dist_map: Dictionary = {start_id: 0}
+	var q_arr: Array[int] = [start_id]
+	var head: int = 0
+	var adj_map: Dictionary = g["adj_map"] as Dictionary
+	while head < q_arr.size():
+		var u: int = q_arr[head]
+		head += 1
+		var du: int = int(dist_map[u]) + 1
+		var nb: PackedInt32Array = adj_map.get(u, PackedInt32Array())
+		for v in nb:
+			if not dist_map.has(v):
+				dist_map[v] = du
+				q_arr.append(v)
+	for nv in nodes_arr:
+		if nv is Dictionary and str((nv as Dictionary).get("kind", "")) == "capstone":
+			var nid: int = int((nv as Dictionary).get("id", -1))
+			out[nid] = int(dist_map.get(nid, -1))
+	return out
+
+
+## Validates [code]dao.json[/code] (or an optional [param raw_override] Dictionary) against all
+## Formulas D1, Locked Ruling A1, geometry, slot-table, rival, rate-cap, theme_stats, and
+## open-Way invariants (AC-DAO-01, 21-23, 26-28). Returns an empty [PackedStringArray] on success.
+static func validate_catalog(gd: GameData, raw_override: Variant = null) -> PackedStringArray:
+	var errors := PackedStringArray()
+	var data_v: Variant = raw_override if raw_override != null else (gd.file(DATA_FILE) if gd != null else null)
+	if not (data_v is Dictionary):
+		errors.append("Top-level dao.json must be a Dictionary")
+		return errors
+	var data: Dictionary = data_v as Dictionary
+
+	var known_stats: Dictionary = {}
+	var has_known_stats: bool = false
+	if gd != null and gd.registry != null and gd.registry.has_file("character_stat_labels"):
+		var lbl_file: Dictionary = gd.file("character_stat_labels")
+		var lbls: Variant = lbl_file.get("labels", null)
+		if lbls is Dictionary:
+			known_stats = lbls as Dictionary
+			has_known_stats = not known_stats.is_empty()
+
+	var sv: Variant = data.get("schema_version", null)
+	if not DataRegistry.is_json_int(sv) or float(sv) < 1.0:
+		errors.append("schema_version must be integer >= 1")
+	var baseline_s: String = str(data.get("baseline", "")).strip_edges()
+	if baseline_s == "":
+		errors.append("baseline must be a non-empty string")
+
+	var consts_v: Variant = data.get("constants", null)
+	if not (consts_v is Dictionary):
+		errors.append("constants must be a Dictionary")
+		return errors
+	var consts: Dictionary = consts_v as Dictionary
+	for ck in _REQUIRED_CONSTANTS:
+		if not consts.has(ck) or not _is_finite_num(consts[ck]):
+			errors.append("constants.%s missing or non-numeric" % ck)
+	if not errors.is_empty():
+		return errors
+
+	var c_cost: int = int(consts["dao_node_cost"])
+	var m_prem: float = float(consts["dao_premium"])
+	var n_min: int = int(consts["dao_node_min"])
+	var n_max: int = int(consts["dao_node_max"])
+	var k_min: int = int(consts["dao_keystone_min"])
+	var k_max: int = int(consts["dao_keystone_max"])
+	var cap_depth_min: int = int(consts["dao_capstone_depth"])
+	var tol: float = float(consts["dao_node_tol"])
+	var rate_cap: float = float(consts["dao_rate_cap_pct"])
+	var req_purity_min: int = int(consts["dao_req_purity_min"])
+	var shared_minor_max: int = int(consts["dao_shared_minor_max"])
+	var art_share_max: float = float(consts["dao_art_share_max"])
+	var two_art_max: int = int(consts["dao_two_art_max"])
+	var glimpses_per_realm: int = int(consts["dao_glimpses_per_realm"])
+	var offer_size: int = int(consts["dao_offer_size"])
+	var open_min: int = int(consts["dao_open_min"])
+
+	if c_cost < 1 or m_prem <= 0.0 or tol <= 0.0:
+		errors.append("constants dao_node_cost, dao_premium, dao_node_tol must be positive")
+	var req_open_min: int = offer_size + 4 * glimpses_per_realm - 1
+	if open_min < req_open_min:
+		errors.append("AC-DAO-21: dao_open_min (%d) < dao_offer_size + 4*dao_glimpses_per_realm - 1 (%d)" % [open_min, req_open_min])
+
+	var w_small: float = m_prem * float(c_cost) * GRADE_SMALL
+	var w_small_lo: float = w_small * (1.0 - tol) - 1e-6
+	var w_small_hi: float = w_small * (1.0 + tol) + 1e-6
+	var w_notable: float = m_prem * float(c_cost) * GRADE_NOTABLE
+	var w_notable_lo: float = w_notable * (1.0 - tol) - 1e-6
+	var w_notable_hi: float = w_notable * (1.0 + tol) + 1e-6
+	var mean_floor: float = MEAN_FLOOR_FACTOR * m_prem * W_BAR_TARGET - 1e-6
+
+	var ways_v: Variant = data.get("ways", null)
+	if not (ways_v is Array) or (ways_v as Array).is_empty():
+		errors.append("ways must be a non-empty Array")
+		return errors
+	var ways: Array = ways_v as Array
+
+	var seen_ids: Dictionary = {}
+	var seen_silhouettes: Dictionary = {}
+	var prev_id: String = ""
+	var has_prev_id: bool = false
+	var open_count: int = 0
+	var ways_with_art: int = 0
+	var ways_with_two_arts: int = 0
+
+	var unique_effects: Dictionary = {}       # effect_key -> [way_id, tier]
+	var minor_hosts: Dictionary = {}          # effect_key -> Dictionary(way_id -> true)
+	var minor_declared: Array = []            # [[where, eff, sorted_declared_array]]
+	var capstones_by_ref: Dictionary = {}     # "way_id:node_id" -> node Dictionary
+	var capstones_meta: Array = []            # [[way_id, ref, node]]
+
+	for wi in ways.size():
+		var wv: Variant = ways[wi]
+		if not (wv is Dictionary):
+			errors.append("ways[%d] must be a Dictionary" % wi)
+			continue
+		var raw_w: Dictionary = wv as Dictionary
+		var w: Dictionary = raw_w
+		if raw_w.has("nodes_pack") and not raw_w.has("nodes"):
+			w = unpack_way(raw_w)
+			if raw_w.has("node_count") and int(raw_w["node_count"]) != (w["nodes"] as Array).size():
+				errors.append("%s: node_count %d != unpacked %d" % [str(raw_w.get("id", wi)), int(raw_w["node_count"]), (w["nodes"] as Array).size()])
+			if raw_w.has("edge_count") and int(raw_w["edge_count"]) != (w["edges"] as Array).size():
+				errors.append("%s: edge_count %d != unpacked %d" % [str(raw_w.get("id", wi)), int(raw_w["edge_count"]), (w["edges"] as Array).size()])
+		var wid: String = str(w.get("id", ""))
+		if wid == "":
+			errors.append("ways[%d]: missing id" % wi)
+			continue
+		if seen_ids.has(wid):
+			errors.append("duplicate Way id '%s'" % wid)
+		seen_ids[wid] = true
+		if has_prev_id and wid < prev_id:
+			errors.append("ways not in canonical sorted id order: '%s' after '%s'" % [wid, prev_id])
+		prev_id = wid
+		has_prev_id = true
+
+		for req_k in ["name", "title", "gloss", "summary", "category", "accent"]:
+			if typeof(w.get(req_k, null)) != TYPE_STRING or str(w[req_k]).strip_edges() == "":
+				errors.append("%s: missing or empty '%s'" % [wid, req_k])
+
+		if w.has("silhouette"):
+			var sil_s: String = str(w["silhouette"]).strip_edges()
+			if sil_s == "":
+				errors.append("%s: empty silhouette" % wid)
+			elif seen_silhouettes.has(sil_s):
+				errors.append("%s: reuses silhouette '%s' from '%s'" % [wid, sil_s, str(seen_silhouettes[sil_s])])
+			else:
+				seen_silhouettes[sil_s] = wid
+
+		if _is_open_way(w):
+			open_count += 1
+		else:
+			var req_v: Variant = w.get("req", {})
+			if req_v is Dictionary:
+				var req_d: Dictionary = req_v as Dictionary
+				for grp in ["elements", "variants"]:
+					var gv: Variant = req_d.get(grp, null)
+					if gv is Dictionary:
+						for ek in (gv as Dictionary):
+							var pv: Variant = (gv as Dictionary)[ek]
+							if not _is_finite_num(pv) or float(pv) < float(req_purity_min):
+								errors.append("%s: req.%s.%s (%s) < dao_req_purity_min (%d)" % [wid, grp, str(ek), str(pv), req_purity_min])
+
+		var facet_ids: Dictionary = {}
+		var facets_v: Variant = w.get("facets", null)
+		if not (facets_v is Array) or (facets_v as Array).size() != 5:
+			errors.append("%s: must have exactly 5 facets" % wid)
+		else:
+			for fi in (facets_v as Array).size():
+				var fv: Variant = (facets_v as Array)[fi]
+				if not (fv is Dictionary) or str((fv as Dictionary).get("id", "")).strip_edges() == "":
+					errors.append("%s: facets[%d] missing id" % [wid, fi])
+					continue
+				var fid: String = str((fv as Dictionary)["id"])
+				if facet_ids.has(fid):
+					errors.append("%s: duplicate facet id '%s'" % [wid, fid])
+				facet_ids[fid] = true
+
+		var theme_stat_set: Dictionary = {}
+		var ts_v: Variant = w.get("theme_stats", null)
+		if not (ts_v is Array) or (ts_v as Array).is_empty():
+			errors.append("%s: theme_stats must be a non-empty Array" % wid)
+		else:
+			for s_item in (ts_v as Array):
+				theme_stat_set[str(s_item)] = true
+
+		var nodes_v: Variant = w.get("nodes", null)
+		var edges_v: Variant = w.get("edges", null)
+		if not (nodes_v is Array) or not (edges_v is Array):
+			errors.append("%s: nodes and edges must be Arrays" % wid)
+			continue
+		var nodes_arr: Array = nodes_v as Array
+		var edges_arr: Array = edges_v as Array
+		var n_count: int = nodes_arr.size()
+		if n_count < n_min or n_count > n_max:
+			errors.append("%s: AC-DAO-01 node count %d outside [%d, %d]" % [wid, n_count, n_min, n_max])
+
+		var node_by_id: Dictionary = {}
+		var start_count: int = 0
+		var xs := PackedFloat64Array()
+		var ys := PackedFloat64Array()
+		var id_to_idx: Dictionary = {}
+		xs.resize(n_count)
+		ys.resize(n_count)
+		for ni in n_count:
+			var nv: Variant = nodes_arr[ni]
+			if not (nv is Dictionary):
+				errors.append("%s: nodes[%d] must be a Dictionary" % [wid, ni])
+				continue
+			var n: Dictionary = nv as Dictionary
+			var nid_v: Variant = n.get("id", null)
+			if not DataRegistry.is_json_int(nid_v) or int(nid_v) < 0:
+				errors.append("%s: nodes[%d] invalid id" % [wid, ni])
+				continue
+			var nid: int = int(nid_v)
+			if node_by_id.has(nid):
+				errors.append("%s: duplicate node id %d" % [wid, nid])
+			node_by_id[nid] = n
+			id_to_idx[nid] = ni
+			if not _is_finite_num(n.get("x", null)) or not _is_finite_num(n.get("y", null)):
+				errors.append("%s#%d: invalid x/y coordinates" % [wid, nid])
+			else:
+				xs[ni] = float(n["x"])
+				ys[ni] = float(n["y"])
+			var kind: String = str(n.get("kind", ""))
+			if not _VALID_KINDS.has(kind):
+				errors.append("%s#%d: invalid kind '%s'" % [wid, nid, kind])
+			if kind == "start":
+				start_count += 1
+			elif not facet_ids.has(str(n.get("facet", ""))):
+				errors.append("%s#%d: unknown facet '%s'" % [wid, nid, str(n.get("facet", ""))])
+
+		var start_id_v: Variant = w.get("start_id", 0)
+		var start_id: int = int(start_id_v) if DataRegistry.is_json_int(start_id_v) else -1
+		if start_count != 1:
+			errors.append("%s: expected 1 start node, got %d" % [wid, start_count])
+		if not node_by_id.has(start_id) or str((node_by_id[start_id] as Dictionary).get("kind", "")) != "start":
+			errors.append("%s: start_id %d must reference start node" % [wid, start_id])
+
+		# Build undirected edge list and adjacency
+		var eu := PackedInt32Array()
+		var ev := PackedInt32Array()
+		var seen_edges: Dictionary = {}
+		var adj_lists: Array = []
+		adj_lists.resize(n_count)
+		for i in n_count:
+			adj_lists[i] = PackedInt32Array()
+		for ei in edges_arr.size():
+			var e_item: Variant = edges_arr[ei]
+			if not (e_item is Array) or (e_item as Array).size() != 2:
+				errors.append("%s: edges[%d] invalid pair" % [wid, ei])
+				continue
+			var pair: Array = e_item as Array
+			if not DataRegistry.is_json_int(pair[0]) or not DataRegistry.is_json_int(pair[1]):
+				errors.append("%s: edges[%d] non-integer endpoint" % [wid, ei])
+				continue
+			var u_id: int = int(pair[0])
+			var v_id: int = int(pair[1])
+			if u_id == v_id or not id_to_idx.has(u_id) or not id_to_idx.has(v_id):
+				errors.append("%s: edges[%d] invalid endpoints (%d, %d)" % [wid, ei, u_id, v_id])
+				continue
+			var a_idx: int = int(id_to_idx[u_id])
+			var b_idx: int = int(id_to_idx[v_id])
+			var lo_id: int = mini(u_id, v_id)
+			var hi_id: int = maxi(u_id, v_id)
+			var ekey: int = (lo_id << 20) | hi_id
+			if seen_edges.has(ekey):
+				errors.append("%s: duplicate edge (%d, %d)" % [wid, lo_id, hi_id])
+				continue
+			seen_edges[ekey] = true
+			eu.append(a_idx)
+			ev.append(b_idx)
+			var la: PackedInt32Array = adj_lists[a_idx] as PackedInt32Array
+			la.append(b_idx)
+			adj_lists[a_idx] = la
+			var lb: PackedInt32Array = adj_lists[b_idx] as PackedInt32Array
+			lb.append(a_idx)
+			adj_lists[b_idx] = lb
+
+		# BFS reachability & depths from start_id (AC-DAO-27)
+		var dist := PackedInt32Array()
+		dist.resize(n_count)
+		dist.fill(-1)
+		if id_to_idx.has(start_id):
+			var s_idx: int = int(id_to_idx[start_id])
+			dist[s_idx] = 0
+			var q := PackedInt32Array()
+			q.resize(n_count)
+			var qh: int = 0
+			var qt: int = 0
+			q[qt] = s_idx
+			qt += 1
+			while qh < qt:
+				var u_i: int = q[qh]
+				qh += 1
+				var du: int = dist[u_i] + 1
+				var nb: PackedInt32Array = adj_lists[u_i] as PackedInt32Array
+				for v_i in nb:
+					if dist[v_i] == -1:
+						dist[v_i] = du
+						q[qt] = v_i
+						qt += 1
+			var unreached: int = 0
+			for i in n_count:
+				if dist[i] == -1:
+					unreached += 1
+			if unreached > 0:
+				errors.append("%s: AC-DAO-27 %d unreachable nodes from start" % [wid, unreached])
+
+		# Geometry: spacing >= 0.6, zero edge crossings, zero grazing (AC-DAO-27)
+		var min_sp_sq: float = (MIN_SPACING - 1e-6) * (MIN_SPACING - 1e-6)
+		var spacing_bad: int = 0
+		for i in n_count:
+			var xi: float = xs[i]
+			var yi: float = ys[i]
+			for j in range(i + 1, n_count):
+				var dx: float = xi - xs[j]
+				var dy: float = yi - ys[j]
+				if dx * dx + dy * dy < min_sp_sq:
+					spacing_bad += 1
+					if spacing_bad == 1:
+						errors.append("%s: AC-DAO-27 spacing %.3f < %.2f between idx %d and %d" % [wid, sqrt(dx * dx + dy * dy), MIN_SPACING, i, j])
+		var edge_count: int = eu.size()
+		var crossings: int = 0
+		for i in edge_count:
+			var a1: int = eu[i]
+			var b1: int = ev[i]
+			var x1: float = xs[a1]
+			var y1: float = ys[a1]
+			var x2: float = xs[b1]
+			var y2: float = ys[b1]
+			var minx1: float = minf(x1, x2)
+			var maxx1: float = maxf(x1, x2)
+			var miny1: float = minf(y1, y2)
+			var maxy1: float = maxf(y1, y2)
+			for j in range(i + 1, edge_count):
+				var a2: int = eu[j]
+				var b2: int = ev[j]
+				if a1 == a2 or a1 == b2 or b1 == a2 or b1 == b2:
+					continue
+				var x3: float = xs[a2]
+				var y3: float = ys[a2]
+				var x4: float = xs[b2]
+				var y4: float = ys[b2]
+				if maxx1 < minf(x3, x4) or maxf(x3, x4) < minx1 or maxy1 < minf(y3, y4) or maxf(y3, y4) < miny1:
+					continue
+				if _seg_cross(x1, y1, x2, y2, x3, y3, x4, y4):
+					crossings += 1
+					if crossings == 1:
+						errors.append("%s: AC-DAO-27 crossing edges (%d,%d) x (%d,%d)" % [wid, a1, b1, a2, b2])
+		var graze_sq: float = GRAZE_THRESHOLD * GRAZE_THRESHOLD
+		var grazings: int = 0
+		for i in edge_count:
+			var a1: int = eu[i]
+			var b1: int = ev[i]
+			var x1: float = xs[a1]
+			var y1: float = ys[a1]
+			var x2: float = xs[b1]
+			var y2: float = ys[b1]
+			for k in n_count:
+				if k == a1 or k == b1:
+					continue
+				if _pseg_sq(xs[k], ys[k], x1, y1, x2, y2) < graze_sq:
+					grazings += 1
+					if grazings == 1:
+						errors.append("%s: AC-DAO-27 node idx %d sits on edge (%d,%d)" % [wid, k, a1, b1])
+
+		# Node-level W bands, slot table, rate cap, forbidden stats, theme_stats
+		var priced_w_sum: float = 0.0
+		var priced_count: int = 0
+		var cult_speed_sum: float = 0.0
+		var capstones_count: int = 0
+		var cap_shift_count: int = 0
+		var facet_majors: Dictionary = {}
+		var facet_minors: Dictionary = {}
+		var facet_arts: Dictionary = {}
+		var way_arts: int = 0
+		var way_shared_minors: int = 0
+
+		for ni in n_count:
+			var nv: Variant = nodes_arr[ni]
+			if not (nv is Dictionary):
+				continue
+			var n: Dictionary = nv as Dictionary
+			var nid: int = int(n.get("id", -1))
+			var kind: String = str(n.get("kind", ""))
+			var fid: String = str(n.get("facet", ""))
+			var where: String = "%s#%d" % [wid, nid]
+			var mods_v: Variant = n.get("mods", [])
+			var mods_arr: Array = mods_v as Array if mods_v is Array else []
+			var has_effect: bool = n.has("effect") and n["effect"] != null and str(n["effect"]) != ""
+			var has_art: bool = n.has("art") and n["art"] != null and (typeof(n["art"]) != TYPE_STRING or str(n["art"]) != "")
+			var rare_on_node: int = 0
+			var node_w: float = 0.0
+
+			for mi in mods_arr.size():
+				var mv: Variant = mods_arr[mi]
+				if not (mv is Dictionary):
+					errors.append("%s: mods[%d] must be a Dictionary" % [where, mi])
+					continue
+				var m: Dictionary = mv as Dictionary
+				var st: String = str(m.get("stat", ""))
+				if st == "" or not _is_finite_num(m.get("value", null)) or not _is_finite_num(m.get("w", null)):
+					errors.append("%s: mods[%d] missing valid stat/value/w" % [where, mi])
+					continue
+				if _is_forbidden_stat(st):
+					errors.append("%s: AC-DAO-22 forbidden cap-raise or root-multiplier stat '%s'" % [where, st])
+				if _RARE_STATS.has(st):
+					rare_on_node += 1
+					if kind != "capstone":
+						errors.append("%s: AC-DAO-22 rare stat '%s' forbidden on %s" % [where, st, kind])
+				elif not theme_stat_set.has(st):
+					errors.append("%s: AC-DAO-23 stat '%s' not in %s.theme_stats" % [where, st, wid])
+				if has_known_stats and not known_stats.has(st) and not _RARE_STATS.has(st):
+					errors.append("%s: stat '%s' not in character_stat_labels.json" % [where, st])
+				if st == "cultivation_speed_pct":
+					cult_speed_sum += float(m["value"])
+				node_w += float(m["w"])
+
+			if n.get("rare_mods", null) is Array:
+				var rm_sz: int = (n["rare_mods"] as Array).size()
+				rare_on_node += rm_sz
+				if kind != "capstone" and rm_sz > 0:
+					errors.append("%s: rare_mods allowed only on capstones" % where)
+
+			if kind == "start":
+				if has_effect or has_art:
+					errors.append("%s: AC-DAO-28 start node cannot carry Effect or art" % where)
+			elif kind == "road" or kind == "small":
+				if has_effect or has_art:
+					errors.append("%s: AC-DAO-28 %s node cannot carry Effect or art" % [where, kind])
+				if mods_arr.is_empty():
+					errors.append("%s: AC-DAO-01 %s node must carry stat lines" % [where, kind])
+				elif node_w < w_small_lo or node_w > w_small_hi:
+					errors.append("%s: AC-DAO-01 %s W=%.3f outside [%.2f, %.2f]" % [where, kind, node_w, w_small_lo, w_small_hi])
+				priced_w_sum += node_w
+				priced_count += 1
+			elif kind == "notable":
+				if has_effect and has_art:
+					errors.append("%s: AC-DAO-28 notable cannot carry both Effect and art" % where)
+				elif has_effect:
+					var eff: String = str(n["effect"])
+					var tier: String = str(n.get("effect_tier", ""))
+					if not _VALID_NOTABLE_TIERS.has(tier):
+						errors.append("%s: AC-DAO-28 notable effect_tier must be major/minor (got '%s')" % [where, tier])
+					var hosts_v: Variant = n.get("hosts", [])
+					if not (hosts_v is Array) or not (hosts_v as Array).has("dao"):
+						errors.append("%s: AC-DAO-28 Effect '%s' must list 'dao' in hosts" % [where, eff])
+					var hdao_v: Variant = n.get("host_dao", [wid])
+					var hdao_arr: Array = hdao_v as Array if hdao_v is Array else []
+					if not hdao_arr.has(wid):
+						errors.append("%s: AC-DAO-23 Effect '%s' host_dao must include '%s'" % [where, eff, wid])
+					if tier == "major":
+						facet_majors[fid] = int(facet_majors.get(fid, 0)) + 1
+						if unique_effects.has(eff):
+							var prev_u: Array = unique_effects[eff] as Array
+							errors.append("%s: AC-DAO-23 major Effect '%s' duplicates %s in '%s'" % [where, eff, str(prev_u[1]), str(prev_u[0])])
+						else:
+							unique_effects[eff] = [wid, "major"]
+						if hdao_arr.size() > 1:
+							errors.append("%s: AC-DAO-23 major Effect '%s' cannot be shared across Ways" % [where, eff])
+					elif tier == "minor":
+						facet_minors[fid] = int(facet_minors.get(fid, 0)) + 1
+						if unique_effects.has(eff):
+							var prev_u2: Array = unique_effects[eff] as Array
+							errors.append("%s: AC-DAO-23 minor Effect '%s' collides with %s in '%s'" % [where, eff, str(prev_u2[1]), str(prev_u2[0])])
+						if not minor_hosts.has(eff):
+							minor_hosts[eff] = {}
+						(minor_hosts[eff] as Dictionary)[wid] = true
+						var dec_sorted: Array[String] = []
+						for h_item in hdao_arr:
+							dec_sorted.append(str(h_item))
+						dec_sorted.sort()
+						minor_declared.append([where, eff, dec_sorted])
+						var is_shared: bool = bool(n.get("shared_minor", false)) or hdao_arr.size() > 1
+						if is_shared:
+							way_shared_minors += 1
+				elif has_art:
+					facet_arts[fid] = int(facet_arts.get(fid, 0)) + 1
+					way_arts += 1
+					var rider_n: int = _validate_art_record(n["art"], where, errors)
+					facet_minors[fid] = int(facet_minors.get(fid, 0)) + rider_n
+				else:
+					if mods_arr.is_empty():
+						errors.append("%s: AC-DAO-01 stat notable must carry stat lines" % where)
+					elif node_w < w_notable_lo or node_w > w_notable_hi:
+						errors.append("%s: AC-DAO-01 notable W=%.3f outside [%.2f, %.2f]" % [where, node_w, w_notable_lo, w_notable_hi])
+					priced_w_sum += node_w
+					priced_count += 1
+			elif kind == "capstone":
+				capstones_count += 1
+				if dist[ni] >= 0 and dist[ni] < cap_depth_min:
+					errors.append("%s: AC-DAO-27 capstone depth %d < dao_capstone_depth (%d)" % [where, dist[ni], cap_depth_min])
+				var cap_eff: String = str(n.get("effect", ""))
+				if typeof(n.get("effect", null)) != TYPE_STRING or cap_eff.strip_edges() == "":
+					errors.append("%s: AC-DAO-28 capstone must carry one valid Effect key" % where)
+				if n.has("extra_effects") and n["extra_effects"] is Array and not (n["extra_effects"] as Array).is_empty():
+					errors.append("%s: AC-DAO-28 capstone cannot carry multiple Effects" % where)
+				var cap_tier: String = str(n.get("effect_tier", ""))
+				if not _VALID_CAPSTONE_TIERS.has(cap_tier):
+					errors.append("%s: AC-DAO-28 capstone effect_tier must be keystone/enabler (got '%s')" % [where, cap_tier])
+				if typeof(n.get("closes", null)) != TYPE_STRING or str(n["closes"]).strip_edges() == "":
+					errors.append("%s: AC-DAO-28 capstone must declare non-empty 'closes'" % where)
+				var cap_hosts_v: Variant = n.get("hosts", [])
+				if not (cap_hosts_v is Array) or not (cap_hosts_v as Array).has("dao"):
+					errors.append("%s: AC-DAO-28 capstone Effect '%s' must list 'dao' in hosts" % [where, cap_eff])
+				if rare_on_node > 1:
+					errors.append("%s: AC-DAO-28 capstone has %d rare modifiers (max 1)" % [where, rare_on_node])
+				if bool(n.get("cap_shift", false)):
+					cap_shift_count += 1
+				if cap_eff != "":
+					if unique_effects.has(cap_eff):
+						var prev_c: Array = unique_effects[cap_eff] as Array
+						errors.append("%s: AC-DAO-23 capstone Effect '%s' duplicates %s in '%s'" % [where, cap_eff, str(prev_c[1]), str(prev_c[0])])
+					else:
+						unique_effects[cap_eff] = [wid, cap_tier]
+				var ref_s: String = "%s:%d" % [wid, nid]
+				capstones_by_ref[ref_s] = n
+				capstones_meta.append([wid, ref_s, n])
+
+		if capstones_count < k_min or capstones_count > k_max:
+			errors.append("%s: AC-DAO-27 capstone count %d outside [%d, %d]" % [wid, capstones_count, k_min, k_max])
+		if cap_shift_count > 1:
+			errors.append("%s: at most 1 cap-shift capstone allowed (got %d)" % [wid, cap_shift_count])
+		if priced_count == 0:
+			errors.append("%s: AC-DAO-01 has 0 priced stat nodes" % wid)
+		else:
+			var mean_wpt: float = (priced_w_sum / float(c_cost)) / float(priced_count)
+			if mean_wpt < mean_floor:
+				errors.append("%s: AC-DAO-01 priced mean %.3f W/pt < floor %.3f W/pt" % [wid, mean_wpt, mean_floor])
+
+		for fid_k in facet_ids:
+			var fk: String = str(fid_k)
+			if int(facet_majors.get(fk, 0)) > 1:
+				errors.append("%s.%s: AC-DAO-28 %d major Effects (max 1)" % [wid, fk, int(facet_majors[fk])])
+			if int(facet_minors.get(fk, 0)) > 2:
+				errors.append("%s.%s: AC-DAO-28 %d minor Effects (max 2)" % [wid, fk, int(facet_minors[fk])])
+			if int(facet_arts.get(fk, 0)) > 1:
+				errors.append("%s.%s: AC-DAO-28 %d arts in one facet (max 1)" % [wid, fk, int(facet_arts[fk])])
+
+		if way_shared_minors > shared_minor_max:
+			errors.append("%s: AC-DAO-23 %d shared minor Effects (max %d)" % [wid, way_shared_minors, shared_minor_max])
+
+		var two_art_ok: bool = bool(w.get("two_art_exception", false))
+		if way_arts > 2 or (way_arts == 2 and not two_art_ok):
+			errors.append("%s: AC-DAO-28 %d arts exceeds limit (two_art_exception=%s)" % [wid, way_arts, str(two_art_ok)])
+		if way_arts >= 1:
+			ways_with_art += 1
+		if way_arts == 2:
+			ways_with_two_arts += 1
+
+		if cult_speed_sum > rate_cap + 1e-6:
+			errors.append("%s: AC-DAO-26 cultivation_speed_pct sum %.2f%% > %.2f%%" % [wid, cult_speed_sum, rate_cap])
+
+	# Catalogue-wide invariants
+	if open_count < open_min:
+		errors.append("AC-DAO-21: only %d open Ways, need >= dao_open_min (%d)" % [open_count, open_min])
+	var art_share: float = float(ways_with_art) / float(ways.size())
+	if art_share > art_share_max + 1e-9:
+		errors.append("AC-DAO-28: art-holding Way share %.3f > dao_art_share_max (%.3f)" % [art_share, art_share_max])
+	if ways_with_two_arts > two_art_max:
+		errors.append("AC-DAO-28: %d Ways hold 2 arts > dao_two_art_max (%d)" % [ways_with_two_arts, two_art_max])
+
+	# Shared minor host_dao consistency
+	for item in minor_declared:
+		var md: Array = item as Array
+		var m_where: String = str(md[0])
+		var m_eff: String = str(md[1])
+		var dec_arr: Array = md[2] as Array
+		var actual_dict: Dictionary = minor_hosts.get(m_eff, {}) as Dictionary
+		var actual_sorted: Array[String] = []
+		for hk in actual_dict:
+			actual_sorted.append(str(hk))
+		actual_sorted.sort()
+		if actual_sorted.size() > 1 and dec_arr != actual_sorted:
+			errors.append("%s: AC-DAO-23 shared minor '%s' host_dao %s != actual %s" % [m_where, m_eff, str(dec_arr), str(actual_sorted)])
+		if unique_effects.has(m_eff):
+			var prev_m: Array = unique_effects[m_eff] as Array
+			errors.append("%s: AC-DAO-23 minor Effect '%s' collides with %s in '%s'" % [m_where, m_eff, str(prev_m[1]), str(prev_m[0])])
+
+	# Symmetric rival declarations & cross-Way contradiction check
+	for cm in capstones_meta:
+		var rec: Array = cm as Array
+		var ref_a: String = str(rec[1])
+		var cap_n: Dictionary = rec[2] as Dictionary
+		var rivals_v: Variant = cap_n.get("rivals", [])
+		if not (rivals_v is Array):
+			errors.append("%s: rivals must be an Array" % ref_a)
+			continue
+		for other_v in (rivals_v as Array):
+			var other_ref: String = str(other_v)
+			if not capstones_by_ref.has(other_ref):
+				errors.append("%s: AC-DAO-28 rival '%s' does not reference an existing capstone" % [ref_a, other_ref])
+				continue
+			if other_ref == ref_a:
+				errors.append("%s: AC-DAO-28 capstone cannot be its own rival" % ref_a)
+				continue
+			var other_rivals_v: Variant = (capstones_by_ref[other_ref] as Dictionary).get("rivals", [])
+			if not (other_rivals_v is Array) or not (other_rivals_v as Array).has(ref_a):
+				errors.append("%s: AC-DAO-28 asymmetric rival — '%s' does not list '%s' back" % [ref_a, other_ref, ref_a])
+
+	for i in capstones_meta.size():
+		var rec_i: Array = capstones_meta[i] as Array
+		var wi_s: String = str(rec_i[0])
+		var ref_i: String = str(rec_i[1])
+		var ni: Dictionary = rec_i[2] as Dictionary
+		var r_i_v: Variant = ni.get("rivals", [])
+		var r_i: Array = r_i_v as Array if r_i_v is Array else []
+		for j in range(i + 1, capstones_meta.size()):
+			var rec_j: Array = capstones_meta[j] as Array
+			var wj_s: String = str(rec_j[0])
+			if wi_s == wj_s:
+				continue
+			var ref_j: String = str(rec_j[1])
+			var nj: Dictionary = rec_j[2] as Dictionary
+			if _capstone_contradicts(ni, nj):
+				var r_j_v: Variant = nj.get("rivals", [])
+				var r_j: Array = r_j_v as Array if r_j_v is Array else []
+				if not r_i.has(ref_j) or not r_j.has(ref_i):
+					errors.append("AC-DAO-28: cross-Way contradictory capstones %s and %s must be marked symmetric rivals" % [ref_i, ref_j])
+
+	return errors
+
+
+# ---- Internal index building & helpers ----------------------------------------------------------
+
+static func _empty_catalog() -> Dictionary:
+	return {
+		"src": {},
+		"schema_version": 0,
+		"baseline": "",
+		"constants": {},
+		"way_ids": PackedStringArray(),
+		"way_by_id": {},
+		"graphs": {},
+	}
+
+
+static func _build_catalog_index(src: Dictionary) -> Dictionary:
+	var way_ids_arr := PackedStringArray()
+	var way_by_id: Dictionary = {}
+	var ways_v: Variant = src.get("ways", [])
+	if ways_v is Array:
+		var ways: Array = ways_v as Array
+		way_ids_arr.resize(ways.size())
+		var count: int = 0
+		for wv in ways:
+			if not (wv is Dictionary):
+				continue
+			var w: Dictionary = wv as Dictionary
+			var wid: String = str(w.get("id", ""))
+			if wid == "":
+				continue
+			way_ids_arr[count] = wid
+			count += 1
+			way_by_id[wid] = w
+		if count < way_ids_arr.size():
+			way_ids_arr.resize(count)
+	var consts_v: Variant = src.get("constants", {})
+	return {
+		"src": src,
+		"schema_version": int(src.get("schema_version", 0)),
+		"baseline": str(src.get("baseline", "")),
+		"constants": consts_v as Dictionary if consts_v is Dictionary else {},
+		"way_ids": way_ids_arr,
+		"way_by_id": way_by_id,
+		"graphs": {},
+	}
+
+
+static func _decode_packed_way(w: Dictionary) -> Dictionary:
+	var wid: String = str(w.get("id", ""))
+	var facets_v: Variant = w.get("facets", [])
+	var facets: Array = facets_v as Array if facets_v is Array else []
+	var road_name: String = str(w.get("road_name", ""))
+
+	var mod_pal: Array = []
+	var mp_str: String = str(w.get("mods_pack", ""))
+	if mp_str != "":
+		var mp_lines: PackedStringArray = mp_str.split("\n")
+		for line in mp_lines:
+			var m_list: Array = []
+			if line != "":
+				var entries: PackedStringArray = line.split(";")
+				for entry in entries:
+					var parts: PackedStringArray = entry.split(":")
+					if parts.size() >= 3:
+						var md: Dictionary = {
+							"stat": parts[0],
+							"value": parts[1].to_float(),
+							"w": parts[2].to_float(),
+						}
+						if parts.size() >= 4 and parts[3] != "":
+							md["scope"] = Array(parts[3].split(","))
+						m_list.append(md)
+			mod_pal.append(m_list)
+
+	var nodes_arr: Array = []
+	var np_str: String = str(w.get("nodes_pack", ""))
+	if np_str != "":
+		var n_lines: PackedStringArray = np_str.split("\n")
+		nodes_arr.resize(n_lines.size())
+		for nid in n_lines.size():
+			var cols: PackedStringArray = n_lines[nid].split("\t")
+			var head: PackedStringArray = cols[0].split(",")
+			var kind: String = str(_CODE_KIND.get(head[2], head[2]))
+			var fi_s: String = head[3] if head.size() > 3 else ""
+			var mi_s: String = head[4] if head.size() > 4 else ""
+			var facet_id: String = "root"
+			var default_sm: String = ""
+			if fi_s != "":
+				var fi: int = fi_s.to_int()
+				if fi >= 0 and fi < facets.size():
+					var fd: Dictionary = facets[fi] as Dictionary
+					facet_id = str(fd.get("id", ""))
+					default_sm = str(fd.get("small_name", ""))
+			var nm: String = cols[1] if (cols.size() > 1 and cols[1] != "") else (road_name if kind == "road" else (default_sm if kind == "small" else ""))
+			var mods_list: Array = []
+			if mi_s != "":
+				var mi: int = mi_s.to_int()
+				if mi >= 0 and mi < mod_pal.size():
+					mods_list = (mod_pal[mi] as Array).duplicate(true)
+			var rec: Dictionary = {
+				"id": nid,
+				"x": head[0].to_float(),
+				"y": head[1].to_float(),
+				"kind": kind,
+				"facet": facet_id,
+				"name": nm,
+				"mods": mods_list,
+			}
+			if cols.size() > 2 and cols[2] != "":
+				rec["effect"] = cols[2]
+				var tc: String = cols[3] if cols.size() > 3 else ""
+				rec["effect_tier"] = str(_CODE_TIER.get(tc, tc))
+				rec["hosts"] = ["dao"]
+				var hdao_s: String = cols[4] if cols.size() > 4 else ""
+				var hdao: Array = [wid] if hdao_s == "" else Array(hdao_s.split(","))
+				rec["host_dao"] = hdao
+				if hdao.size() > 1:
+					rec["shared_minor"] = true
+				if cols.size() > 5 and cols[5] != "":
+					rec["closes"] = cols[5]
+				if cols.size() > 6 and cols[6] != "":
+					rec["rivals"] = Array(cols[6].split(","))
+				if cols.size() > 7 and cols[7] != "":
+					var t_parts: PackedStringArray = cols[7].split("|")
+					if t_parts.size() >= 1 and t_parts[0] != "":
+						rec["closes_tags"] = Array(t_parts[0].split(","))
+					if t_parts.size() >= 2 and t_parts[1] != "":
+						rec["requires_tags"] = Array(t_parts[1].split(","))
+			nodes_arr[nid] = rec
+
+	var edges_arr: Array = []
+	var ep_str: String = str(w.get("edges_pack", ""))
+	if ep_str != "":
+		var rows: PackedStringArray = ep_str.split(";")
+		for u in rows.size():
+			var row: String = rows[u]
+			if row == "":
+				continue
+			var vs: PackedStringArray = row.split(",")
+			for v_str in vs:
+				if v_str != "":
+					edges_arr.append([u, v_str.to_int()])
+
+	return {"nodes": nodes_arr, "edges": edges_arr}
+
+
+static func _build_way_graph(w: Dictionary) -> Dictionary:
+	var nodes_arr: Array
+	var edges_arr: Array
+	if w.has("nodes_pack") and not w.has("nodes"):
+		var dec: Dictionary = _decode_packed_way(w)
+		nodes_arr = dec["nodes"] as Array
+		edges_arr = dec["edges"] as Array
+	else:
+		var nodes_v: Variant = w.get("nodes", [])
+		var edges_v: Variant = w.get("edges", [])
+		nodes_arr = nodes_v as Array if nodes_v is Array else []
+		edges_arr = edges_v as Array if edges_v is Array else []
+	var n_count: int = nodes_arr.size()
+	var start_id: int = int(w.get("start_id", 0))
+
+	# Fast check for dense 0..N-1 node IDs (zero node_by_id Dictionary allocation when dense!)
+	var is_dense: bool = true
+	for i in n_count:
+		var nv: Variant = nodes_arr[i]
+		if not (nv is Dictionary) or int((nv as Dictionary).get("id", -1)) != i:
+			is_dense = false
+			break
+
+	if is_dense:
+		var deg := PackedInt32Array()
+		deg.resize(n_count)
+		deg.fill(0)
+		var e_count: int = edges_arr.size()
+		for ei in e_count:
+			var e_pair: Array = edges_arr[ei] as Array
+			var u: int = int(e_pair[0])
+			var v: int = int(e_pair[1])
+			if u >= 0 and u < n_count and v >= 0 and v < n_count:
+				deg[u] += 1
+				deg[v] += 1
+		var offsets := PackedInt32Array()
+		offsets.resize(n_count + 1)
+		var acc: int = 0
+		for i in n_count:
+			offsets[i] = acc
+			acc += deg[i]
+		offsets[n_count] = acc
+		var targets := PackedInt32Array()
+		targets.resize(acc)
+		var cursor := offsets.duplicate()
+		for ei in e_count:
+			var e_pair: Array = edges_arr[ei] as Array
+			var u: int = int(e_pair[0])
+			var v: int = int(e_pair[1])
+			if u >= 0 and u < n_count and v >= 0 and v < n_count:
+				var pu: int = cursor[u]
+				targets[pu] = v
+				cursor[u] = pu + 1
+				var pv: int = cursor[v]
+				targets[pv] = u
+				cursor[v] = pv + 1
+		return {
+			"start_id": start_id,
+			"nodes": nodes_arr,
+			"edges": edges_arr,
+			"dense": true,
+			"node_by_id": {},
+			"adj_offsets": offsets,
+			"adj_targets": targets,
+			"adj_map": {},
+		}
+
+	# Sparse fallback (if future Phase D edits deprecate an ID)
+	var node_by_id: Dictionary = {}
+	var tmp_adj: Dictionary = {}
+	for nv in nodes_arr:
+		if nv is Dictionary:
+			var nid: int = int((nv as Dictionary).get("id", -1))
+			node_by_id[nid] = nv
+			tmp_adj[nid] = PackedInt32Array()
+	for e_item in edges_arr:
+		if e_item is Array and (e_item as Array).size() == 2:
+			var u: int = int((e_item as Array)[0])
+			var v: int = int((e_item as Array)[1])
+			if tmp_adj.has(u) and tmp_adj.has(v):
+				var au: PackedInt32Array = tmp_adj[u] as PackedInt32Array
+				au.append(v)
+				tmp_adj[u] = au
+				var av: PackedInt32Array = tmp_adj[v] as PackedInt32Array
+				av.append(u)
+				tmp_adj[v] = av
+	return {
+		"start_id": start_id,
+		"nodes": nodes_arr,
+		"edges": edges_arr,
+		"dense": false,
+		"node_by_id": node_by_id,
+		"adj_offsets": PackedInt32Array(),
+		"adj_targets": PackedInt32Array(),
+		"adj_map": tmp_adj,
+	}
+
+
+static func _graph_for(gd: GameData, way_id: String) -> Dictionary:
+	var cat: Dictionary = catalog(gd)
+	var graphs: Dictionary = cat["graphs"] as Dictionary
+	_cache_mutex.lock()
+	var existing: Variant = graphs.get(way_id, null)
+	if existing is Dictionary:
+		_cache_mutex.unlock()
+		return existing as Dictionary
+	_cache_mutex.unlock()
+
+	var by_id: Dictionary = cat["way_by_id"] as Dictionary
+	var wv: Variant = by_id.get(way_id, null)
+	if not (wv is Dictionary):
+		return {}
+	var built: Dictionary = _build_way_graph(wv as Dictionary)
+	_cache_mutex.lock()
+	graphs[way_id] = built
+	_cache_mutex.unlock()
+	return built
+
+
+static func _is_finite_num(v: Variant) -> bool:
+	var t: int = typeof(v)
+	if t == TYPE_INT:
+		return true
+	if t == TYPE_FLOAT:
+		var f: float = float(v)
+		return not is_nan(f) and not is_inf(f)
+	return false
+
+
+static func _is_forbidden_stat(stat: String) -> bool:
+	if _FORBIDDEN_EXACT.has(stat):
+		return true
+	return stat.ends_with("_mult") or stat.ends_with("_cap") or stat.ends_with("_cap_pct") or stat.contains("_ceiling")
+
+
+static func _is_open_way(w: Dictionary) -> bool:
+	var req_v: Variant = w.get("req", null)
+	if not (req_v is Dictionary) or (req_v as Dictionary).is_empty():
+		return true
+	var req: Dictionary = req_v as Dictionary
+	for k in ["elements", "variants", "tech_kinds"]:
+		var v: Variant = req.get(k, null)
+		if v is Dictionary and not (v as Dictionary).is_empty():
+			return false
+		if v is Array and not (v as Array).is_empty():
+			return false
+	if int(req.get("min_base_elements", 0)) > 0:
+		return false
+	return true
+
+
+static func _seg_cross(x1: float, y1: float, x2: float, y2: float, x3: float, y3: float, x4: float, y4: float) -> bool:
+	var d1: float = (x2 - x1) * (y3 - y1) - (y2 - y1) * (x3 - x1)
+	var d2: float = (x2 - x1) * (y4 - y1) - (y2 - y1) * (x4 - x1)
+	if d1 * d2 >= 0.0:
+		return false
+	var d3: float = (x4 - x3) * (y1 - y3) - (y4 - y3) * (x1 - x3)
+	var d4: float = (x4 - x3) * (y2 - y3) - (y4 - y3) * (x2 - x3)
+	return d3 * d4 < 0.0
+
+
+static func _pseg_sq(px: float, py: float, ax: float, ay: float, bx: float, by: float) -> float:
+	var dx: float = bx - ax
+	var dy: float = by - ay
+	var l2: float = dx * dx + dy * dy
+	if l2 < 1e-12:
+		var ex: float = px - ax
+		var ey: float = py - ay
+		return ex * ex + ey * ey
+	var t: float = clampf(((px - ax) * dx + (py - ay) * dy) / l2, 0.0, 1.0)
+	var cx: float = px - (ax + t * dx)
+	var cy: float = py - (ay + t * dy)
+	return cx * cx + cy * cy
+
+
+static func _validate_art_record(art: Variant, where: String, errors: PackedStringArray) -> int:
+	if typeof(art) == TYPE_STRING:
+		if str(art).strip_edges() == "":
+			errors.append("%s: art id string is empty" % where)
+		return 0
+	if not (art is Dictionary):
+		errors.append("%s: art must be a String id or Combat art Dictionary" % where)
+		return 0
+	var ad: Dictionary = art as Dictionary
+	for req_k in ["id", "name", "cost", "cooldown", "parts"]:
+		if not ad.has(req_k):
+			errors.append("%s: art record missing '%s'" % [where, req_k])
+	if not _is_finite_num(ad.get("cost", null)) or float(ad.get("cost", -1.0)) < 0.0:
+		errors.append("%s: art cost must be finite >= 0" % where)
+	if not _is_finite_num(ad.get("cooldown", null)) or float(ad.get("cooldown", 0.0)) <= 0.0:
+		errors.append("%s: art cooldown must be > 0" % where)
+	var parts_v: Variant = ad.get("parts", null)
+	if not (parts_v is Array) or (parts_v as Array).is_empty():
+		errors.append("%s: art parts must be a non-empty Array" % where)
+	else:
+		var parts: Array = parts_v as Array
+		for pi in parts.size():
+			var pv: Variant = parts[pi]
+			if not (pv is Dictionary):
+				errors.append("%s: art.parts[%d] must be a Dictionary" % [where, pi])
+				continue
+			var pd: Dictionary = pv as Dictionary
+			var dtype: String = str(pd.get("type", pd.get("dtype", ""))).to_lower()
+			if not _VALID_DAMAGE_TYPES.has(dtype):
+				errors.append("%s: art.parts[%d] invalid damage type '%s'" % [where, pi, dtype])
+			var wt: Variant = pd.get("share", pd.get("coef", pd.get("c", null)))
+			if not _is_finite_num(wt) or float(wt) <= 0.0:
+				errors.append("%s: art.parts[%d] must have positive share/coef" % [where, pi])
+	return 1 if ad.has("rider") and ad["rider"] != null and str(ad["rider"]) != "" else 0
+
+
+static func _capstone_contradicts(a: Dictionary, b: Dictionary) -> bool:
+	var a_ct: Variant = a.get("closes_tags", null)
+	var a_rt: Variant = a.get("requires_tags", null)
+	var b_ct: Variant = b.get("closes_tags", null)
+	var b_rt: Variant = b.get("requires_tags", null)
+	if a_ct is Array and b_rt is Array:
+		for t in (a_ct as Array):
+			if (b_rt as Array).has(t):
+				return true
+	if b_ct is Array and a_rt is Array:
+		for t in (b_ct as Array):
+			if (a_rt as Array).has(t):
+				return true
+	var ac: String = str(a.get("closes", "")).to_lower()
+	var ar: String = str(a.get("rule", "")).to_lower()
+	var bc: String = str(b.get("closes", "")).to_lower()
+	var br: String = str(b.get("rule", "")).to_lower()
+	if (ac.contains("only one sword art") and (br.contains("several sword art") or br.contains("multiple sword art") or br.contains("each sword art"))) or \
+		(bc.contains("only one sword art") and (ar.contains("several sword art") or ar.contains("multiple sword art") or ar.contains("each sword art"))):
+		return true
+	if (ac.contains("cannot slot arts that deal physical") and br.contains("convert to physical")) or \
+		(bc.contains("cannot slot arts that deal physical") and ar.contains("convert to physical")):
+		return true
+	if (ac.contains("cannot equip a weapon artifact") and br.contains("weapon artifact")) or \
+		(bc.contains("cannot equip a weapon artifact") and ar.contains("weapon artifact")):
+		return true
+	return false
