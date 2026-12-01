@@ -427,6 +427,28 @@ func _work_row(w: Dictionary) -> void:
 		})
 		open_wb.pressed.connect(func(): open_requested.emit("refining", "tab:0|return:abode", ""))
 		row2.add_child(open_wb)
+	elif str(w.get("id", "")) == "beast_pen":
+		var bp_status := Label.new()
+		bp_status.name = "BeastPenStatus"
+		bp_status.text = tr("Dormant: no pen bonus") if bool(w.get("dormant", false)) else tr("Active: +1 colony slot & dormancy protection")
+		bp_status.theme_type_variation = &"RowLabel"
+		bp_status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		TooltipLayer.set_tip(bp_status, {
+			"title": tr("Spirit Beast Pen (Linh Thú Viên)"),
+			"summary": tr("Active Beast Pen grants +1 insect colony slot and prevents dormant colony atrophy while you live here."),
+		})
+		row2.add_child(bp_status)
+		var open_beasts := Button.new()
+		open_beasts.name = "OpenBeasts_beast_pen"
+		open_beasts.text = tr("Open Beasts ›")
+		open_beasts.theme_type_variation = &"TextButton"
+		open_beasts.accessibility_name = tr("Open Companions window from Spirit Beast Pen")
+		TooltipLayer.set_tip(open_beasts, {
+			"title": tr("Companions (Linh Thú & Linh Trùng)"),
+			"summary": tr("Open the Companions window (B) to manage spirit beasts and insect colonies."),
+		})
+		open_beasts.pressed.connect(func(): open_requested.emit("beasts", "", ""))
+		row2.add_child(open_beasts)
 
 
 ## Formats a work cost dictionary with clean singular/plural counts.

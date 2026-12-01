@@ -16,7 +16,9 @@ signal event_requested
 signal quest_requested(id: String)
 ## Open the Quests window Stories tab focused on story [param id].
 signal story_requested(id: String)
-## Unpin that person.
+## Open the Companions window focused on companion [param id] ([param kind] is "beast" or "colony").
+signal companion_requested(kind: String, id: String)
+## Unpin that person or companion.
 signal unpin_requested(id: String)
 ## The header was toggled.
 signal toggled(open: bool)
@@ -108,6 +110,16 @@ func show_view(v: Dictionary) -> void:
 			_person_row(p)
 		any = true
 		sections += 1
+	var companions: Array = Array(v.get("companions", []))
+	if not companions.is_empty():
+		if sections > 0:
+			_divider()
+		_heading(tr("Companions"))
+		for c in companions:
+			if c is Dictionary:
+				_companion_row(c as Dictionary)
+		any = true
+		sections += 1
 	var home: Dictionary = v.get("home", {})
 	var seat: Dictionary = v.get("seat", {})
 	if not home.is_empty() or not seat.is_empty():
@@ -130,6 +142,11 @@ func show_view(v: Dictionary) -> void:
 		l.mouse_filter = Control.MOUSE_FILTER_STOP
 		TooltipLayer.set_tip(l, {"title": tr("Outliner"), "summary": tr("Pin a person or a place (the Pin button on its window) to follow it here.")})
 		_rows.add_child(l)
+
+
+## The number of companion rows (for tests).
+func companion_rows() -> int:
+	return _rows.get_children().filter(func(c): return str(c.name).begins_with("Companion_")).size()
 
 
 ## The number of person rows (for tests).
@@ -199,6 +216,93 @@ func _band_color(band: String) -> Color:
 		"hostile", "cold":
 			return Color("#E8907E")
 	return Color("#C6B698")
+
+
+func _companion_row(c: Dictionary) -> void:
+	var ckind: String = str(c.get("kind", "beast"))
+	var cid: String = str(c.get("id", ""))
+	var pin_id: String = str(c.get("pin_id", cid if ckind == "beast" else (OutlinerPins.COLONY_PREFIX + cid)))
+	var cname: String = str(c.get("name", cid))
+	var badge_s: String = str(c.get("badge", c.get("status", "")))
+	var sub_s: String = str(c.get("summary", ""))
+	var warn: bool = bool(c.get("warn", false))
+	var card := VBoxContainer.new()
+	card.name = "Companion_" + cid
+	card.add_theme_constant_override("separation", 1)
+	var top := HBoxContainer.new()
+	top.name = "TopLine"
+	top.add_theme_constant_override("separation", 4)
+	var tip_data := {
+		"title": cname,
+		"fact": badge_s,
+		"summary": sub_s if sub_s != "" else tr("Click to open in Companions (B)."),
+	}
+	var name_btn := _small_button(("⚠ " if warn else "") + cname)
+	name_btn.name = "NameButton"
+	name_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_btn.custom_minimum_size = Vector2(72, 18)
+	name_btn.pressed.connect(func(): companion_requested.emit(ckind, cid))
+	name_btn.accessibility_name = "%s, %s%s" % [cname, badge_s, (", " + sub_s) if sub_s != "" else ""]
+	TooltipLayer.set_tip(name_btn, tip_data)
+	top.add_child(name_btn)
+	if badge_s != "":
+		var pill := _pill(badge_s, warn, Color("#F6DC8A") if warn else Color("#8FD49E"))
+		pill.name = "CompanionBadge"
+		top.add_child(pill)
+	var x := Button.new()
+	x.name = "Unpin"
+	x.text = "×"
+	x.custom_minimum_size = Vector2(18, 18)
+	x.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var x_norm := StyleBoxFlat.new()
+	x_norm.bg_color = Color("#2B1C12", 0.90)
+	x_norm.border_color = Color("#C9A25A", 0.82)
+	x_norm.set_border_width_all(1)
+	x_norm.set_corner_radius_all(3)
+	x_norm.content_margin_left = 2
+	x_norm.content_margin_right = 2
+	x_norm.content_margin_top = 0
+	x_norm.content_margin_bottom = 0
+	var x_hov := x_norm.duplicate() as StyleBoxFlat
+	x_hov.bg_color = Color("#4A2B18")
+	x_hov.border_color = Color("#F6DC8A")
+	x.add_theme_stylebox_override(&"normal", x_norm)
+	x.add_theme_stylebox_override(&"hover", x_hov)
+	x.add_theme_stylebox_override(&"focus", x_hov)
+	x.add_theme_stylebox_override(&"pressed", x_hov)
+	x.add_theme_font_size_override("font_size", 13)
+	x.add_theme_color_override("font_color", Color("#F3D58A"))
+	x.add_theme_color_override("font_hover_color", Color("#FFF8DE"))
+	x.add_theme_color_override("font_focus_color", Color("#FFF8DE"))
+	x.add_theme_color_override("font_pressed_color", Color("#FFF8DE"))
+	x.accessibility_name = tr("Unpin %s") % cname
+	TooltipLayer.set_tip(x, tr("Unpin (Delete)"))
+	x.pressed.connect(func(): unpin_requested.emit(pin_id))
+	top.add_child(x)
+	name_btn.gui_input.connect(func(e: InputEvent):
+		if e is InputEventKey and e.is_pressed() and (e as InputEventKey).physical_keycode == KEY_DELETE:
+			unpin_requested.emit(pin_id))
+	card.add_child(top)
+	if sub_s != "":
+		var sub_wrap := MarginContainer.new()
+		sub_wrap.add_theme_constant_override("margin_left", 4)
+		sub_wrap.add_theme_constant_override("margin_bottom", 2)
+		var sub := Label.new()
+		sub.name = "CompanionSummary"
+		sub.text = sub_s
+		sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sub.add_theme_font_size_override("font_size", 11)
+		sub.add_theme_color_override("font_color", Color("#E87A5D") if warn else Color("#B9A88A"))
+		sub.mouse_filter = Control.MOUSE_FILTER_STOP
+		sub.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		TooltipLayer.set_tip(sub, tip_data)
+		sub.gui_input.connect(func(e: InputEvent):
+			if e is InputEventMouseButton and e.pressed and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+				companion_requested.emit(ckind, cid))
+		sub_wrap.add_child(sub)
+		card.add_child(sub_wrap)
+	_rows.add_child(card)
 
 
 func _person_row(p: Dictionary) -> void:

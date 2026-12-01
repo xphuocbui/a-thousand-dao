@@ -161,6 +161,9 @@ func resolve(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: 
 	for fx in choice.always:
 		lines.append(_apply(c, sheet, rng, event, fx, items, rctx))
 
+	var tame_offer: Dictionary = {}
+	var tame_pending: bool = false
+	var tame_result: Dictionary = {}
 	var success: bool = true
 	var check_line: String = ""
 	var chk: Dictionary = Dictionary(choice.get("check", {"type": "none"}))
@@ -203,9 +206,24 @@ func resolve(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: 
 				CharacterRules.add_tam_ma(c, _gd, sheet, float(p9.tam_ma))
 				lines.append("Hấp Tinh Đại Pháp: tu vi +%.0f" % (float(drained.gained) - float(drained.wasted)))
 			if success and enemy.is_beast:
-				var tame: Dictionary = BeastKeeper.new(_gd, _db).try_tame(c, sheet, rng, str(chk.enemy))
-				if str(tame.get("message", "")) != "":
-					lines.append(tame.message)
+				var tame_ctx: Dictionary = {
+					"year": year,
+					"season_index": now_season,
+					"event_id": str(event.get("id", event.get("template_id", ""))),
+				}
+				if opts.has("game_seed"):
+					tame_ctx["game_seed"] = int(opts.game_seed)
+				if opts.has("tree"):
+					tame_ctx["tree"] = opts.tree
+				tame_offer = build_tame_offer(c, sheet, str(chk.enemy), tame_ctx)
+				if bool(opts.get("opt_in_tame", false)):
+					tame_pending = bool(tame_offer.get("eligible", false))
+					if not tame_pending and str(tame_offer.get("message", "")) != "":
+						lines.append(str(tame_offer.message))
+				else:
+					tame_result = BeastKeeper.new(_gd, _db).try_tame(c, sheet, rng, str(chk.enemy), tame_ctx)
+					if str(tame_result.get("message", "")) != "":
+						lines.append(str(tame_result.message))
 	if check_line != "":
 		lines.push_front(check_line)
 
@@ -247,6 +265,9 @@ func resolve(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: 
 		"mercy_npc_id": mercy_npc_id,
 		"mercy_pending": mercy_npc_id != "",
 		"mercy_target_id": mercy_npc_id,
+		"tame_offer": tame_offer,
+		"tame_pending": tame_pending,
+		"tame_result": tame_result,
 		"warnings": warnings,
 		"paid": int(rctx.paid),
 		"budget_empty": bool(rctx.had_zero_grant),
@@ -254,6 +275,83 @@ func resolve(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: 
 		"story_actions": rctx.story_actions,
 		"uncovered_chronicles": rctx.uncovered_chronicles,
 	}
+
+
+## Builds a pure-peek post-combat wild-beast tame offer (AC-BW-14, spirit-beasts.md Rule 6) without drawing RNG.
+func build_tame_offer(c: Character, sheet: StatSheet, beast_id: String, ctx: Dictionary = {}) -> Dictionary:
+	var rec: Dictionary = _db.get_record("people", beast_id)
+	if rec.is_empty() or not bool(rec.get("is_beast", false)) or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != "":
+		return {"eligible": false, "beast_id": beast_id, "reason": "not_eligible", "message": ""}
+	var bk := BeastKeeper.new(_gd, _db)
+	var bname: String = str(rec.get("name", beast_id))
+	var realm_idx: int = int(rec.get("realm_index", 0))
+	var tree: DaoDoTree = ctx.get("tree", null) as DaoDoTree
+	var slots_used: int = bk.owned(c).size()
+	var slots_max: int = bk.beast_slots_total(c, sheet, tree)
+	var cb: Breakdown = bk.tame_chance(c, sheet, beast_id)
+	if realm_idx > c.realm_index:
+		return {
+			"eligible": false,
+			"beast_id": beast_id,
+			"name": bname,
+			"realm_index": realm_idx,
+			"chance": cb.total,
+			"chance_breakdown": cb.to_dict(),
+			"slots_used": slots_used,
+			"slots_max": slots_max,
+			"reason": "realm_too_high",
+			"message": "%s is beyond your realm and cannot be tamed." % bname,
+		}
+	if slots_used >= slots_max:
+		return {
+			"eligible": false,
+			"beast_id": beast_id,
+			"name": bname,
+			"realm_index": realm_idx,
+			"chance": cb.total,
+			"chance_breakdown": cb.to_dict(),
+			"slots_used": slots_used,
+			"slots_max": slots_max,
+			"reason": "slots_full",
+			"message": "%s flees; you cannot keep more linh thú (limit %d)." % [bname, slots_max],
+		}
+	return {
+		"eligible": true,
+		"beast_id": beast_id,
+		"name": bname,
+		"realm_index": realm_idx,
+		"chance": cb.total,
+		"chance_breakdown": cb.to_dict(),
+		"slots_used": slots_used,
+		"slots_max": slots_max,
+		"has_cap17": c.has_capability(17),
+		"reason": "",
+		"message": "%s is subdued — attempt to tame (%.0f%%)?" % [bname, cb.total * 100.0],
+	}
+
+
+## Resolves the player's opt-in post-combat wild-beast tame decision:
+## [param attempt] == false lets the beast flee with 0 RNG draws; true delegates to [method BeastKeeper.try_tame].
+func resolve_tame_decision(
+	c: Character,
+	sheet: StatSheet,
+	rng: RandomNumberGenerator,
+	beast_id: String,
+	attempt: bool,
+	ctx: Dictionary = {}
+) -> Dictionary:
+	var rec: Dictionary = _db.get_record("people", beast_id)
+	var bname: String = str(rec.get("name", beast_id))
+	if not attempt:
+		return {
+			"ok": true,
+			"tamed": false,
+			"skipped": true,
+			"draws": 0,
+			"beast_id": beast_id,
+			"message": "You let %s slip back into the wild." % bname,
+		}
+	return BeastKeeper.new(_gd, _db).try_tame(c, sheet, rng, beast_id, ctx)
 
 
 ## Applies the player's post-duel cultivator Mercy decision (Rule 17, AC-EV-30):
@@ -632,6 +730,34 @@ func _apply(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: D
 		"talisman":
 			var tal: Dictionary = _items.talisman(str(fx.talisman), 1)
 			return _give(c, tal, items)
+		"beast_egg":
+			var fam_id: String = str(fx.get("family_id", fx.get("family", "")))
+			if fam_id == "":
+				var cfg_b: Dictionary = _gd.file("creatures_linh_thu") if _gd.registry.has_file("creatures_linh_thu") else {}
+				var fams: Variant = cfg_b.get("beast_families", {})
+				if fams is Dictionary and not (fams as Dictionary).is_empty():
+					fam_id = str((fams as Dictionary).keys()[0])
+				elif fams is Array and not (fams as Array).is_empty() and (fams as Array)[0] is Dictionary:
+					fam_id = str(((fams as Array)[0] as Dictionary).get("id", ""))
+			if fam_id == "":
+				return ""
+			var egg_r: int = int(fx.get("rarity", 1))
+			var egg_opts: Dictionary = Dictionary(fx.get("opts", {}))
+			return _give(c, _items.beast_egg(fam_id, egg_r, egg_opts), items)
+		"insect_brood":
+			var sp_id: String = str(fx.get("species_id", fx.get("species", "")))
+			if sp_id == "":
+				var cfg_i: Dictionary = _gd.file("creatures_linh_trung") if _gd.registry.has_file("creatures_linh_trung") else {}
+				var sps: Variant = cfg_i.get("species", {})
+				if sps is Dictionary and not (sps as Dictionary).is_empty():
+					sp_id = str((sps as Dictionary).keys()[0])
+				elif sps is Array and not (sps as Array).is_empty() and (sps as Array)[0] is Dictionary:
+					sp_id = str(((sps as Array)[0] as Dictionary).get("id", ""))
+			if sp_id == "":
+				return ""
+			var brood_t: int = int(fx.get("tier", 0))
+			var brood_opts: Dictionary = Dictionary(fx.get("opts", {}))
+			return _give(c, _items.insect_brood(sp_id, brood_t, brood_opts), items)
 		"breakthrough_pill":
 			if c.realm_index >= _gd.realms().size() - 1:
 				return ""

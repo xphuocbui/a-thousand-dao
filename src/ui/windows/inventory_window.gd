@@ -478,7 +478,81 @@ func _icon_tex(path: String) -> Texture2D:
 
 func _kind_order() -> Array:
 	return Array(cfg.get("inventory", {}).get("kind_order", [["artifact", "Pháp bảo"], ["cong_phap", "Công pháp"], ["diagram_manual", "Trận đồ"],
-		["artifact_blueprint", "Đồ phổ"], ["pill", "Đan dược"], ["treasure", "Bảo vật"], ["talisman", "Phù lục"], ["herb", "Linh thảo"], ["material", "Tài liệu"]]))
+		["artifact_blueprint", "Đồ phổ"], ["beast_egg", "Trứng Linh Thú"], ["insect_brood", "Trùng Noãn"],
+		["pill", "Đan dược"], ["treasure", "Bảo vật"], ["talisman", "Phù lục"], ["herb", "Linh thảo"], ["material", "Tài liệu"]]))
+
+
+## Enriches a pure-peek [method GameQuery.inventory] view with [method GameQuery.beasts] data (ADR-0006):
+## adds [code]hatch_beast[/code] to [code]beast_egg[/code] items and [code]hatch_insect[/code] to
+## [code]insect_brood[/code] items with dynamic colony start counts, slot checks, and Cap #17 warnings.
+static func enrich_from_beasts(inv_view: Dictionary, beasts_view: Dictionary) -> Dictionary:
+	if inv_view.is_empty():
+		return inv_view
+	var out: Dictionary = inv_view.duplicate(true)
+	var cap: Dictionary = Dictionary(beasts_view.get("capacity", beasts_view.get("caps", {})))
+	var guard: Dictionary = Dictionary(beasts_view.get("guard", {}))
+	var pt_status: String = str(guard.get("playthrough_status", beasts_view.get("phase", "active")))
+	var life_over: bool = bool(guard.get("life_over", false))
+	var locked_ev: bool = bool(guard.get("event_waiting", beasts_view.get("event_waiting", false)))
+	var focus_low: bool = bool(guard.get("focus_low", not bool(beasts_view.get("can_timed_action", true))))
+	var beast_used: int = int(cap.get("beast_used", cap.get("beast_total", 0)))
+	var beast_max: int = int(cap.get("beast_total", cap.get("beast_total_max", 2)))
+	var colony_used: int = int(cap.get("colony_used", cap.get("colony_slots", 0)))
+	var colony_max: int = int(cap.get("colony_total", cap.get("colony_slots_max", 1)))
+	var has_cap17: bool = bool(cap.get("has_cap17", false))
+	var active_count: int = 0
+	for raw_b in Array(beasts_view.get("beasts", [])):
+		if raw_b is Dictionary and not bool((raw_b as Dictionary).get("dead", false)) and bool((raw_b as Dictionary).get("active_in_combat", false)):
+			active_count += 1
+	var active_max: int = 1 if has_cap17 else maxi(1, beast_max)
+	var start_counts: Dictionary = Dictionary(beasts_view.get("brood_start_counts", {}))
+	for raw_it in Array(out.get("items", [])):
+		if not (raw_it is Dictionary):
+			continue
+		var it: Dictionary = raw_it as Dictionary
+		var k: String = str(it.get("kind", ""))
+		if k == "beast_egg":
+			var why: String = ""
+			if life_over or pt_status in ["succession", "ended"]:
+				why = "Unavailable in %s mode" % pt_status
+			elif locked_ev:
+				why = "Resolve pending event first (locked)"
+			elif focus_low:
+				why = "Not enough season focus remaining (< 50%)"
+			elif beast_used >= beast_max and beast_max > 0:
+				why = "Beast roster full (%d/%d)" % [beast_used, beast_max]
+			var verbs: Array = Array(it.get("verbs", [])).filter(func(x): return str((x as Dictionary).get("id", "")) != "hatch_beast")
+			verbs.insert(0, {
+				"id": "hatch_beast",
+				"label": "Hatch… (1 season)",
+				"reason": why,
+				"has_cap17": has_cap17,
+				"active_full": active_count >= active_max,
+				"active_max": active_max,
+			})
+			it["verbs"] = verbs
+		elif k == "insect_brood":
+			var why: String = ""
+			if life_over or pt_status in ["succession", "ended"]:
+				why = "Unavailable in %s mode" % pt_status
+			elif locked_ev:
+				why = "Resolve pending event first (locked)"
+			elif focus_low:
+				why = "Not enough season focus remaining (< 50%)"
+			elif colony_used >= colony_max and colony_max > 0:
+				why = "Colony slots full (%d/%d)" % [colony_used, colony_max]
+			var sp_id: String = str(it.get("species_id", it.get("insect_species_id", "")))
+			var scount: int = int(it.get("start_count", start_counts.get(sp_id, 40)))
+			var verbs: Array = Array(it.get("verbs", [])).filter(func(x): return str((x as Dictionary).get("id", "")) != "hatch_insect")
+			verbs.insert(0, {
+				"id": "hatch_insect",
+				"label": "Hatch Colony… (1 season)",
+				"reason": why,
+				"start_count": scount,
+				"has_cap17": has_cap17,
+			})
+			it["verbs"] = verbs
+	return out
 
 
 ## Enriches a pure-peek [method GameQuery.inventory] view with [method GameQuery.refining_view] data (ADR-0006):
@@ -836,6 +910,33 @@ func _verbs(it: Dictionary) -> void:
 				b.name = "Verb_use_item"
 				var ask: String = (tr("Eat 1 %s?") if str(it.kind) == "pill" else tr("Use %s?")) % str(it.name)
 				b.pressed.connect(_arm.bind("use_item", [iid, ""], ask))
+			"hatch_beast":
+				var hb_why: String = reason
+				if hb_why == "" and low_focus and not locked:
+					hb_why = tr("Not enough season focus remaining (< 50%)")
+				b = _verb_button(tr(str(vb.label)), row, hb_why)
+				b.name = "Verb_hatch_beast"
+				var hb_parts: PackedStringArray = [
+					tr("Hatch %s? Spends 1 season.") % str(it.name),
+				]
+				if bool(vb.get("active_full", false)):
+					hb_parts.append(tr("Active beast slots are full (%d); the new beast will start Benched.") % int(vb.get("active_max", 1)))
+				if bool(vb.get("has_cap17", false)):
+					hb_parts.append(tr("Cap #17 (Beast Soul Union) active: 1 active slot limit applies."))
+				b.pressed.connect(_arm.bind("hatch_beast", [iid], " ".join(hb_parts), tr("Hatch")))
+			"hatch_insect":
+				var hi_why: String = reason
+				if hi_why == "" and low_focus and not locked:
+					hi_why = tr("Not enough season focus remaining (< 50%)")
+				b = _verb_button(tr(str(vb.label)), row, hi_why)
+				b.name = "Verb_hatch_insect"
+				var scount: int = int(vb.get("start_count", it.get("start_count", 40)))
+				var hi_parts: PackedStringArray = [
+					tr("Hatch %s? Spends 1 season. Starts colony at %d insects (first-season upkeep waived).") % [str(it.name), scount],
+				]
+				if bool(vb.get("has_cap17", false)):
+					hi_parts.append(tr("Cap #17 (Beast Soul Union) active."))
+				b.pressed.connect(_arm.bind("hatch_insect", [iid], " ".join(hi_parts), tr("Hatch")))
 			_:
 				b = _verb_button(tr(str(vb.label)), row, reason)
 				b.name = "Verb_" + str(vb.id)
@@ -853,7 +954,7 @@ func _verbs(it: Dictionary) -> void:
 		box.add_child(cr)
 		var ok := Button.new()
 		ok.name = "Confirm"
-		ok.text = tr("Confirm")
+		ok.text = str(_armed.get("confirm_label", tr("Confirm")))
 		ok.theme_type_variation = &"CommitButton"
 		var verb: String = str(_armed.verb)
 		var args: Array = Array(_armed.args)
@@ -894,8 +995,8 @@ func _verb_button(text: String, parent: Control, reason: String, lock_on_event: 
 	return b
 
 
-func _arm(verb: String, args: Array, text: String) -> void:
-	_armed = {"verb": verb, "args": args, "text": text}
+func _arm(verb: String, args: Array, text: String, confirm_label: String = "") -> void:
+	_armed = {"verb": verb, "args": args, "text": text, "confirm_label": confirm_label if confirm_label != "" else tr("Confirm")}
 	_rebuild()
 
 

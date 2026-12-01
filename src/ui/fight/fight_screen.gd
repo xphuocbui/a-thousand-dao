@@ -51,6 +51,9 @@ var _playing: bool = false
 var _speed: float = 1.0
 var _log_key: String = ""
 var _show_formation_diagram: bool = true
+var _reduced_motion: bool = false
+var _flash_timestamps_ms: Array[int] = []
+var _last_comp_hit_ms: Dictionary = {}   # "A:<comp_id>" -> last t_ms flashed
 ## The log's mode ("summary" or "full"), its filters ([method FightLog.default_options]) and the expanded entries.
 var _log_mode: String = "summary"
 var _log_opts: Dictionary = {}
@@ -339,6 +342,8 @@ func open_fight(fight: Dictionary, situation: String) -> void:
 	_playing = false
 	_log_key = ""
 	_expanded = {}
+	_flash_timestamps_ms.clear()
+	_last_comp_hit_ms.clear()
 	if _log_opts.is_empty():
 		_log_opts = FightLog.default_options({})
 	_render()
@@ -359,6 +364,49 @@ func art_slots(side: String) -> Array:
 ## The chips shown in [param side]'s row [param row] ("buffs", "debuffs", "status").
 func chips(side: String, row: String) -> Array:
 	return _cols[side][row].get_children()
+
+
+## Sets reduced-motion mode (suppresses companion strike flashes).
+func set_reduced_motion(on: bool) -> void:
+	_reduced_motion = on
+
+
+## The bottom Companions Strip container for [param side] ("A" or "B"), or null.
+func companion_strip(side: String) -> Control:
+	return _cols.get(side, {}).get("comp_strip", null) as Control
+
+
+## The visible companion tile nodes for [param side] ("A" or "B") (up to 4).
+func companion_tiles(side: String) -> Array:
+	return Array(_cols.get(side, {}).get("comp_tiles", []))
+
+
+## The "+N" companion overflow chip for [param side] ("A" or "B"), or null when <= 4 companions.
+func companion_overflow_chip(side: String) -> Control:
+	return _cols.get(side, {}).get("comp_overflow", null) as Control
+
+
+## Screen-wide flash timestamps recorded in the last 1000 ms (for rate-limiter tests; max 3/s).
+func recent_companion_flash_count() -> int:
+	return _flash_timestamps_ms.size()
+
+
+func _effective_reduced_motion() -> bool:
+	return _reduced_motion or DisplayServer.accessibility_should_reduce_animation() == 1
+
+
+func _try_consume_flash_slot(now_ms: int) -> bool:
+	if _effective_reduced_motion():
+		return false
+	var kept: Array[int] = []
+	for ts in _flash_timestamps_ms:
+		if now_ms - ts < 1000 and now_ms >= ts:
+			kept.append(ts)
+	_flash_timestamps_ms = kept
+	if _flash_timestamps_ms.size() >= 3:
+		return false
+	_flash_timestamps_ms.append(now_ms)
+	return true
 
 
 func close_screen() -> void:
@@ -575,6 +623,47 @@ func _render_column(side: String) -> void:
 	col.down.text = tr("DOWN") if bool(st.down) else ""
 	if col.has("down_pill"):
 		(col.down_pill as Control).visible = bool(st.down)
+	_render_companion_strip(side, col, info, flash_ms)
+
+
+func _render_companion_strip(side: String, col: Dictionary, info: Dictionary, flash_ms: float) -> void:
+	var tiles: Array = Array(col.get("comp_tiles", []))
+	if tiles.is_empty():
+		return
+	var comps: Array = Array(info.get("companions", []))
+	var now_wall: int = Time.get_ticks_msec()
+	for i in tiles.size():
+		var tile: PanelContainer = tiles[i] as PanelContainer
+		if tile == null or i >= comps.size():
+			continue
+		var cd: Dictionary = comps[i] as Dictionary
+		var cid: String = str(cd.get("id", cd.get("comp_id", "")))
+		var interval_s: float = maxf(0.1, float(cd.get("interval", cd.get("cd", 2.0))))
+		var last_hit: float = -1.0
+		for r in _state.log:
+			if str(r.get("kind", "")) == "hit" and str(r.get("hit_kind", "")) == "companion" and str(r.get("side", "")) == side and str(r.get("art", "")) == cid:
+				last_hit = maxf(last_hit, float(r.get("t_ms", 0.0)))
+		var cd_lbl: Label = tile.get_meta(&"cd_label", null) as Label
+		if cd_lbl != null:
+			if last_hit < 0.0:
+				cd_lbl.text = "%.1fs" % interval_s
+			else:
+				var rem: float = maxf(0.0, interval_s - (_t - last_hit) / 1000.0)
+				cd_lbl.text = "%.1fs" % rem if rem > 0.05 else tr("Ready")
+		var key: String = "%s:%s" % [side, cid]
+		var is_flashing: bool = false
+		if last_hit >= 0.0 and (_t - last_hit) <= flash_ms and not _effective_reduced_motion():
+			var prev_hit: float = float(_last_comp_hit_ms.get(key, -1.0))
+			if absf(last_hit - prev_hit) > 0.5:
+				if _try_consume_flash_slot(now_wall):
+					_last_comp_hit_ms[key] = last_hit
+					is_flashing = true
+			else:
+				is_flashing = true
+		var sb: StyleBoxFlat = tile.get_theme_stylebox(&"panel") as StyleBoxFlat
+		if sb != null:
+			sb.border_color = Color("#E6C882") if is_flashing else Color("#6E5432")
+			sb.set_border_width_all(2 if is_flashing else 1)
 
 
 func _last_fire(side: String, art_id: String) -> float:
@@ -806,6 +895,8 @@ func _line(r: Dictionary) -> String:
 			return tr("{t}  {who} culls").format(slots)
 		"down":
 			return tr("{t}  {who} is down").format(slots)
+		"overload":
+			return tr("{t}  ⚠ {who}: {note}").format({"t": slots.t, "who": slots.who, "note": str(r.get("text", tr("Swarm Overload")))})
 		"pulse":
 			return tr("{t}  {who}: pulse").format(slots)
 	slots.kind = str(r.kind)
@@ -907,6 +998,14 @@ func _render_log() -> void:
 	var full_colour: Color = Color.from_string(str(_cfg.get("log", {}).get("full_color", "#DCDEE6")), Color(0.86, 0.87, 0.9))
 	if ended():
 		lines.append({"id": "result", "text": _result_line(), "color": result_colour})
+	var overload_colour: Color = Color("#84191B") if not _colourblind else CB_DEBUFF
+	var overload_idx: int = 0
+	for ov in FightLog.overload_rows(_fight):
+		if FightLog.passes(ov, _log_opts):
+			var oid: String = "ov:%d" % overload_idx
+			_line_entries[oid] = ov
+			lines.append({"id": oid, "text": "  " + _line(ov), "color": overload_colour})
+		overload_idx += 1
 	var entries: Array = FightLog.summary(rows, _log_opts) if _log_mode == "summary" else FightLog.full(rows, _log_opts, _type_of())
 	var prefix: String = "s:" if _log_mode == "summary" else "f:"
 	for k in range(entries.size() - 1, -1, -1):   # newest at the top
@@ -1025,7 +1124,7 @@ func _build_log_filters(parent: Control, title_row: Control) -> void:
 	flow.add_child(show)
 	_filter_button(flow, "A", tr("You"), tr("Show your lines"), null)
 	_filter_button(flow, "B", tr("Foe"), tr("Show the foe's lines"), null)
-	var names := {"damage": tr("Damage"), "arts": tr("Arts"), "stacks": tr("Stacks"), "status": tr("Status"),
+	var names := {"damage": tr("Damage"), "arts": tr("Arts"), "companions": tr("Companions"), "stacks": tr("Stacks"), "status": tr("Status"),
 		"feeds": tr("Feeds"), "qi": tr("Linh lực")}
 	for g in FightLog.FILTER_GROUPS:
 		_filter_button(flow, g, str(names[g]), tr("Show or hide {kind} lines").format({"kind": str(names[g]).to_lower()}), null)
@@ -1088,7 +1187,8 @@ func _dim_off(b: Button) -> void:
 
 func _type_of() -> Callable:
 	var arts_of := {"A": Array(_fight.a.get("arts", [])), "B": Array(_fight.b.get("arts", []))}
-	return func(r: Dictionary) -> String: return FightLog.type_label(r, arts_of)
+	var comps_of := {"A": Array(_fight.a.get("companions", [])), "B": Array(_fight.b.get("companions", []))}
+	return func(r: Dictionary) -> String: return FightLog.type_label(r, arts_of, comps_of)
 
 
 func _who(side: String) -> String:
@@ -1505,7 +1605,130 @@ func _build_column(side: String, info: Dictionary) -> void:
 	col.down.add_theme_color_override("font_color", Color("#E8D9B5"))
 	col.down.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	down_pill.add_child(col.down)
+	_build_companion_strip(side, col, box, info, mirror)
 	_apply_colourblind_styles()
+
+
+func _build_companion_strip(side: String, col: Dictionary, box: Control, info: Dictionary, mirror: bool) -> void:
+	var comps: Array = Array(info.get("companions", []))
+	var strip := PanelContainer.new()
+	strip.name = "CompanionsStrip_" + side
+	var ssb := StyleBoxFlat.new()
+	ssb.bg_color = Color("#16191D")
+	ssb.border_color = Color("#6E5432")
+	ssb.set_border_width_all(1)
+	ssb.set_corner_radius_all(3)
+	ssb.content_margin_left = 6
+	ssb.content_margin_right = 6
+	ssb.content_margin_top = 4
+	ssb.content_margin_bottom = 4
+	strip.add_theme_stylebox_override(&"panel", ssb)
+	strip.visible = not comps.is_empty()
+	box.add_child(strip)
+	col.comp_strip = strip
+	col.comp_tiles = []
+	col.comp_overflow = null
+	if comps.is_empty():
+		return
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	row.alignment = BoxContainer.ALIGNMENT_END if mirror else BoxContainer.ALIGNMENT_BEGIN
+	strip.add_child(row)
+	var hdr := Label.new()
+	hdr.text = tr("COMPANIONS")
+	hdr.add_theme_font_size_override("font_size", 11)
+	hdr.add_theme_color_override("font_color", Color("#C9A25A"))
+	hdr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(hdr)
+	var shown_count: int = mini(4, comps.size())
+	for i in shown_count:
+		var cd: Dictionary = comps[i] as Dictionary
+		var tile := PanelContainer.new()
+		tile.name = "CompanionTile_%s_%d" % [side, i]
+		var tsb := StyleBoxFlat.new()
+		tsb.bg_color = Color("#1E2227")   # Art Bible §7.6 dark tile, 1 px drop shadow, no outer glow
+		tsb.border_color = Color("#6E5432")
+		tsb.set_border_width_all(1)
+		tsb.set_corner_radius_all(3)
+		tsb.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
+		tsb.shadow_size = 1
+		tsb.shadow_offset = Vector2(0, 1)
+		tsb.content_margin_left = 4
+		tsb.content_margin_right = 5
+		tsb.content_margin_top = 2
+		tsb.content_margin_bottom = 2
+		tile.add_theme_stylebox_override(&"panel", tsb)
+		var trw := HBoxContainer.new()
+		trw.add_theme_constant_override("separation", 4)
+		tile.add_child(trw)
+		var icon_path: String = str(cd.get("icon", cd.get("portrait", "")))
+		var tex: Texture2D = _icon(icon_path) if icon_path != "" else null
+		if tex != null:
+			var ic := TextureRect.new()
+			ic.texture = tex
+			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ic.custom_minimum_size = Vector2(22, 22)
+			trw.add_child(ic)
+		else:
+			var ph := PlaceholderArt.make(Vector2(22, 22), str(cd.get("name", "C")).left(2))
+			trw.add_child(ph)
+		var tcol := VBoxContainer.new()
+		tcol.add_theme_constant_override("separation", 0)
+		trw.add_child(tcol)
+		var nm_l := Label.new()
+		var cname: String = str(cd.get("name", cd.get("id", "Companion")))
+		var cnt: int = int(cd.get("count", 0))
+		nm_l.text = ("%s ×%d" % [cname, cnt]) if cnt > 1 else cname
+		nm_l.add_theme_font_size_override("font_size", 11)
+		nm_l.add_theme_color_override("font_color", Color("#E8D9B5"))
+		tcol.add_child(nm_l)
+		var cd_l := Label.new()
+		cd_l.name = "CdLabel"
+		cd_l.text = "%.1fs" % float(cd.get("interval", cd.get("cd", 2.0)))
+		cd_l.add_theme_font_size_override("font_size", 10)
+		cd_l.add_theme_color_override("font_color", Color("#C9A25A"))
+		tcol.add_child(cd_l)
+		tile.set_meta(&"cd_label", cd_l)
+		var tip_lines: Array = [
+			"%s · %s" % [tr(str(cd.get("kind", "companion")).capitalize()), _type_name(str(cd.get("dtype", "phys")))],
+			tr("Interval %.1f s") % float(cd.get("interval", cd.get("cd", 2.0))),
+		]
+		if cnt > 0:
+			tip_lines.append(tr("Deployed: %d") % cnt)
+		if float(cd.get("dmg", 0.0)) > 0.0:
+			tip_lines.append(tr("Base strike: %s") % _amount(float(cd.get("dmg", 0.0))))
+		TooltipLayer.set_tip(tile, {"title": cname, "fact": str(cd.get("role", tr("Companion"))), "lines": tip_lines})
+		row.add_child(tile)
+		col.comp_tiles.append(tile)
+	if comps.size() > 4:
+		var extra: int = comps.size() - 4
+		var ov := PanelContainer.new()
+		ov.name = "CompanionOverflow_" + side
+		var osb := StyleBoxFlat.new()
+		osb.bg_color = Color("#2A1A12")
+		osb.border_color = Color("#C9A25A")
+		osb.set_border_width_all(1)
+		osb.set_corner_radius_all(3)
+		osb.content_margin_left = 6
+		osb.content_margin_right = 6
+		osb.content_margin_top = 3
+		osb.content_margin_bottom = 3
+		ov.add_theme_stylebox_override(&"panel", osb)
+		var ol := Label.new()
+		ol.text = "+%d" % extra
+		ol.add_theme_font_size_override("font_size", 12)
+		ol.add_theme_color_override("font_color", Color("#E8D9B5"))
+		ov.add_child(ol)
+		var extra_lines: Array = []
+		for j in range(4, comps.size()):
+			var ec: Dictionary = comps[j] as Dictionary
+			var ename: String = str(ec.get("name", ec.get("id", "Companion")))
+			var ecnt: int = int(ec.get("count", 0))
+			extra_lines.append(("%s ×%d" % [ename, ecnt]) if ecnt > 1 else ename)
+		TooltipLayer.set_tip(ov, {"title": tr("+%d more companions") % extra, "lines": extra_lines})
+		row.add_child(ov)
+		col.comp_overflow = ov
 
 
 ## The portrait's tooltip: the side's fight sheet (spec Component Inventory, Portrait) as the fight record has it.
@@ -1863,6 +2086,11 @@ func _art_name(side: String, id: String) -> String:
 	for art in info.get("arts", []):
 		if str(art.id) == id and str(art.get("name", "")) != "":
 			return str(art.name)
+	for raw_c in Array(info.get("companions", [])):
+		if raw_c is Dictionary:
+			var cd: Dictionary = raw_c as Dictionary
+			if str(cd.get("id", cd.get("comp_id", ""))) == id and str(cd.get("name", "")) != "":
+				return str(cd.name)
 	return _pretty(id)
 
 

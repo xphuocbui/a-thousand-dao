@@ -176,6 +176,31 @@ func open(kind: String, subject: String = "", section: String = "", opener: Cont
 	return true
 
 
+## Opens window [param kind] with a prepared view dictionary [param v] (for display-only screenshot fixtures).
+func open_view(kind: String, v: Dictionary, section: String = "", opener: Control = null) -> bool:
+	if not _windows.has(kind) or v.is_empty():
+		return false
+	for k in _windows:
+		(_windows[k] as Control).visible = k == kind
+	var w: GameWindow = _windows[kind]
+	anchor_right = float(widths.get(kind, default_share))
+	w.show_view(v, section, bool(is_locked.call()))
+	_title.text = w.window_title(v)
+	accessibility_name = _title.text
+	if not visible or opener != null:
+		_opener = opener if opener != null else _opener
+	var entry := {"kind": kind, "subject": "", "section": section}
+	_history = _history.slice(0, _at + 1)
+	_history.append(entry)
+	while _history.size() > history_max:
+		_history.pop_front()
+	_at = _history.size() - 1
+	_sync_arrows()
+	visible = true
+	shown.emit(kind, "")
+	return true
+
+
 ## Re-reads and rebuilds the current window in place (after a job); keeps its scroll position.
 func refresh() -> void:
 	if not visible or _at < 0:

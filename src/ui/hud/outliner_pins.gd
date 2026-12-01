@@ -4,10 +4,28 @@ extends RefCounted
 ## ConfigFile at [member path] ("" keeps them in memory only: test runs); a save carries them in its frontend block
 ## (ADR-0007, user decision 2026-11-24 "Save them"): [method to_save] when writing, [method from_save] when loading.
 
+## Prefix used when pinning a spirit insect colony inside the shared 12-pin cap.
+const COLONY_PREFIX := "colony:"
+
 ## The ConfigFile path ("" = memory only).
 var path: String = "user://outliner_pins.cfg"
-## The most people that can be pinned (ui_windows.json outliner_pins_max).
+## The most people/companions that can be pinned (ui_windows.json outliner_pins_max).
 var max_pins: int = 12
+
+
+## Encodes a colony id into its namespaced outliner pin key.
+static func colony_pin_id(colony_id: String) -> String:
+	return colony_id if colony_id.begins_with(COLONY_PREFIX) else (COLONY_PREFIX + colony_id)
+
+
+## True when [param pin_id] refers to a spirit insect colony.
+static func is_colony_pin(pin_id: String) -> bool:
+	return pin_id.begins_with(COLONY_PREFIX)
+
+
+## Strips the [constant COLONY_PREFIX] from a colony pin id.
+static func strip_colony_pin(pin_id: String) -> String:
+	return pin_id.substr(COLONY_PREFIX.length()) if pin_id.begins_with(COLONY_PREFIX) else pin_id
 
 var _file := ConfigFile.new()
 

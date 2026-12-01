@@ -292,6 +292,7 @@ func _bar_buttons() -> void:
 	bar_open(tr("Inventory"), "inventory")
 	bar_open(tr("Đạo Đồ"), "dao_do")
 	bar_open(tr("Rankings"), "rankings")
+	bar_open(tr("Companions"), "beasts")
 
 
 # Another person's action bar (person.md P5): Pin / Unpin, Relations, Practice fight, Travel there.
@@ -407,6 +408,15 @@ func _build_interact(v: Dictionary, g: Control) -> void:
 		return
 	if is_beast:
 		line(tr("%s only growls.") % str(v.get("name", "")), vb)
+		if bool(p.get("owned_by_player", false)):
+			var bid: String = str(v.get("id", ""))
+			var manage_btn := Button.new()
+			manage_btn.name = "ManageInCompanions"
+			manage_btn.text = tr("Manage in Companions ›")
+			manage_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			TooltipLayer.set_tip(manage_btn, {"title": tr("Companions"), "summary": tr("Open this spirit beast in the Companions window.")})
+			manage_btn.pressed.connect(func(): open_requested.emit("beasts", bid, "beasts"))
+			vb.add_child(manage_btn)
 		_person_bar()
 		return
 	var v_block: Dictionary = Dictionary(p.get("verbs", {}))

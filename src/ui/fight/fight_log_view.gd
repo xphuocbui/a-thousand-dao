@@ -19,7 +19,7 @@ var _ring_color := Color(0.95, 0.8, 0.45)
 
 func _init() -> void:
 	focus_mode = Control.FOCUS_ALL
-	horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_box.add_theme_constant_override("separation", 2)
 	_box.draw.connect(_draw_selection)

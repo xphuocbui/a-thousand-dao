@@ -162,8 +162,12 @@ func _build() -> void:
 		_build_teaching(v)
 	if mode == "member":
 		_sec("services", tr("Services"))
-		_ln(tr("Services bought with contribution (residence, treasure loans, teaching) are not in the game yet."))
+		_build_beast_hall(v, sc)
+		_ln(tr("Other contribution services (residence, treasure loans, teaching) are not in the game yet."))
 		_build_leave()
+	elif not sc.is_empty() and str(sc.get("status", "active")) == "active" and not Dictionary(v.get("beast_hall", {})).is_empty():
+		_sec("services", tr("Services"))
+		_build_beast_hall(v, sc)
 	bar_open(tr("Character"), "character")
 	bar_open(tr("Places"), "places")
 	# Pin the primary commit/action button cleanly on the far right, separated from the footer breadcrumbs on the left.
@@ -616,6 +620,97 @@ func _build_facts(sc: Dictionary) -> void:
 	_rw(tr("Holds"), (tr("%d regions: ") % regions.size() + ", ".join(regions)) if not regions.is_empty() else tr("no region"))
 	if str(sc.liege.get("name", "")) != "":
 		_link_row(tr("Liege") + ": " + str(sc.liege.name), "sect", str(sc.liege.id), "")
+
+
+func _build_beast_hall(v: Dictionary, sc: Dictionary) -> void:
+	var bh: Dictionary = Dictionary(v.get("beast_hall", {}))
+	var sect_id: String = str(sc.get("id", ""))
+	if sect_id == "":
+		return
+	var min_standing: int = int(bh.get("min_standing", 10))
+	var standing: int = int(bh.get("standing", v.get("you", {}).get("standing", v.get("join", {}).get("standing", 0))))
+	var already_bought: bool = bool(bh.get("bought", false))
+	var stones: float = float(bh.get("stones", -1.0))
+	var offers: Array = Array(bh.get("offers", []))
+	if offers.is_empty():
+		var price_lt: int = int(bh.get("price_lt", 144))
+		offers = [
+			{"kind": "beast_egg", "name": tr("Starter Spirit Beast Egg (T0)"), "price_lt": price_lt, "summary": tr("Tier-0 spirit beast egg. Hatch in Inventory (1 season).")},
+			{"kind": "insect_brood", "name": tr("Starter Spirit Insect Brood (T0)"), "price_lt": price_lt, "summary": tr("Tier-0 spirit insect brood. Hatch in Inventory (1 season).")},
+		]
+	var wrap := PanelContainer.new()
+	wrap.name = "SectBeastHall"
+	wrap.add_theme_stylebox_override("panel", Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 6.0, 2))
+	_into.add_child(wrap)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
+	wrap.add_child(col)
+	var hdr := Label.new()
+	hdr.text = tr("Sect Beast Hall (Ngự Thú Đường) · 0 seasons · 1 starter per life per sect")
+	hdr.theme_type_variation = &"HeadingLabel"
+	if compact:
+		hdr.add_theme_font_size_override("font_size", 14)
+	hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(hdr)
+	if already_bought:
+		var done_l := Label.new()
+		done_l.name = "BeastHallUsed"
+		done_l.text = "✓ " + tr("Already claimed this sect's starter companion offer in this life.")
+		done_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(done_l)
+		return
+	for raw_o in offers:
+		if not (raw_o is Dictionary):
+			continue
+		var o: Dictionary = raw_o as Dictionary
+		var okind: String = str(o.get("kind", "beast_egg"))
+		var oname: String = str(o.get("name", okind))
+		var oprice: int = int(o.get("price_lt", 144))
+		var arm_key: String = "beast_hall:" + okind
+		var why: String = ""
+		if standing < min_standing:
+			why = tr("Needs standing ≥ %d (have %d)") % [min_standing, standing]
+		elif stones >= 0.0 and stones < float(oprice):
+			why = tr("Needs %s linh thạch") % HudReadouts.stones_text(float(oprice))
+		elif bool(o.get("disabled", false)):
+			why = str(o.get("reason", tr("Unavailable")))
+		var orow := HBoxContainer.new()
+		orow.name = "BeastHallOffer_" + okind
+		orow.add_theme_constant_override("separation", 8)
+		col.add_child(orow)
+		var olbl := Label.new()
+		olbl.text = "%s · %s linh thạch (0 seasons)" % [oname, HudReadouts.stones_text(float(oprice))]
+		olbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		olbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if str(o.get("summary", "")) != "":
+			TooltipLayer.set_tip(olbl, {"title": oname, "fact": "%s LT · 0 seasons" % HudReadouts.stones_text(float(oprice)), "summary": str(o.get("summary", ""))})
+		orow.add_child(olbl)
+		if _armed == arm_key and not locked:
+			var cbox := VBoxContainer.new()
+			cbox.name = "ConfirmBeastHall_" + okind
+			col.add_child(cbox)
+			var cask := Label.new()
+			cask.text = tr("Buy %s from %s for %s linh thạch (0 seasons)? Limit 1 per life per sect.") % [oname, str(sc.get("name", "")), HudReadouts.stones_text(float(oprice))]
+			cask.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			cbox.add_child(cask)
+			var cr := HBoxContainer.new()
+			cr.add_theme_constant_override("separation", 6)
+			cbox.add_child(cr)
+			var ok_b := Button.new()
+			ok_b.name = "Confirm"
+			ok_b.text = tr("Buy (%s LT)") % HudReadouts.stones_text(float(oprice))
+			ok_b.theme_type_variation = &"CommitButton"
+			ok_b.pressed.connect(_confirm.bind("buy_sect_starter_companion", [sect_id, okind]))
+			cr.add_child(ok_b)
+			var ca_b := Button.new()
+			ca_b.name = "Cancel"
+			ca_b.text = tr("Cancel")
+			ca_b.pressed.connect(cancel_inline)
+			cr.add_child(ca_b)
+			focus_later(ca_b)
+		else:
+			var buy_b := _arm_button(tr("Buy…"), arm_key, orow, why)
+			buy_b.name = "BuyBeastHall_" + okind
 
 
 func _build_leave() -> void:

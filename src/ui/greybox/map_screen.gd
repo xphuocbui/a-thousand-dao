@@ -18,6 +18,9 @@ const UI_FILE := "ui_hud"
 const _QuestsWindow := preload("res://src/ui/windows/quests_window.gd")
 const _RefiningWindow := preload("res://src/ui/windows/refining_window.gd")
 const _NewsWindow := preload("res://src/ui/windows/news_window.gd")
+const _BeastsWindow := preload("res://src/ui/windows/beasts_window.gd")
+const _BeastsWindowScene := preload("res://src/ui/windows/beasts_window.tscn")
+const _CompanionMaterialPicker := preload("res://src/ui/windows/companion_material_picker.gd")
 
 var gd: GameData
 var session: GameSession
@@ -95,6 +98,10 @@ var _dao_do_screen := DaoDoScreen.new()  # design/ux/dao-do-view.md
 var _tribulation_screen := TribulationScreen.new()   # design/gdd/thien-kiep.md (AC-TK-80..83)
 var _succession_screen := SuccessionScreen.new()     # design/gdd/codex-karmic-carryover.md (AC-CK-18)
 var _refining_screen := _RefiningWindow.new()         # design/ux/refining-window.md (AC-AR-17)
+var _beasts_win: GameWindow = null                    # design/ux/beasts-window.md (m1-sb-009, hotkey B)
+var _mat_picker: Control = _CompanionMaterialPicker.new()   # Z7 multi-item material picker (advance_beast / evolve_swarm)
+var _z7_modal_holder: CenterContainer = null          # Z7 Natal / Tame decision window container over _dim
+var _z7_modal_opener: Control = null
 var _codex_store: CodexStore = null      # profile-level Thiên Thư store (user://codex.json in play, "" in test runs)
 var _achievement_store: AchievementStore = null  # profile-level Thành Tựu store (user://achievements.json in play, "" in test runs)
 var _achievements: Achievements = null   # achievement evaluator backed by _achievement_store
@@ -166,9 +173,11 @@ func _ready() -> void:
 	for e in paper.errors:
 		push_warning("theme: " + str(e))
 	theme = wood.theme
-	for w in [_panel, _places, _centre, _comparison, _win, _menu]:
+	for w in [_panel, _places, _centre, _comparison, _win, _menu, _mat_picker]:
 		(w as Control).theme = paper.theme
 		(w as Control).theme_type_variation = &"WindowPanel"
+	if _z7_modal_holder != null:
+		_z7_modal_holder.theme = paper.theme
 	_tips.theme = paper.theme
 	_full.theme = paper.theme   # a board under the top bar with a parchment column (its own variations)
 	_region_font = paper.fonts.heading
@@ -607,6 +616,21 @@ func _shot_and_quit(path: String) -> void:
 					if nw != null:
 						nw.show_view(_news_chronicle_fixture(), "all", false)
 						_win.sync_title()
+				"beasts_tab1", "beasts_tab2", "beasts_picker":
+					_close_z7_companion_modals()
+					_sync_compact_windows(false)
+					var bfx: Dictionary = _BeastsWindow.sample_view()
+					if _beasts_win != null and "cfg" in _beasts_win:
+						_beasts_win.set("cfg", _wcfg)
+					var sec_b: String = "insects" if tag_k == "beasts_tab2" else "beasts"
+					_win.open_view("beasts", bfx, sec_b, _end_turn)
+					await _frames(2)
+					if tag_k == "beasts_picker" and _mat_picker != null:
+						var pfx: Dictionary = _BeastsWindow.sample_material_picker_view("colony")
+						_mat_picker.call("open_picker", pfx, {"title": tr("Devouring Evolution — Thiết Khải Giáp Trùng (T2 → T3)"), "current_count": 620}, _end_turn)
+						_mat_picker.call("set_item_qty", "m_tukim", 1)
+						_process_dim()
+						await _frames(2)
 				"refining_tab1", "refining_tab2", "refining_tab3", "refining_tab4", "refining_result":
 					var rfx: Dictionary = _RefiningWindow.sample_view()
 					_refining_screen.preview_reader = Callable()
@@ -1166,6 +1190,8 @@ func _build_layout() -> void:
 	_outliner.event_requested.connect(_show_event)
 	_outliner.quest_requested.connect(func(id: String): _open_window("quests", id, "journal", _end_turn))
 	_outliner.story_requested.connect(func(id: String): _open_window("quests", id, "stories", _end_turn))
+	_outliner.companion_requested.connect(func(ckind: String, cid: String):
+		_open_window("beasts", cid, "beasts" if ckind == "beast" else "insects", _end_turn))
 	_outliner.unpin_requested.connect(_on_pin.bind(false))
 	_outliner.toggled.connect(func(on: bool):
 		if _settings != null:
@@ -1352,6 +1378,14 @@ func _build_layout() -> void:
 	_win.register(CodexWindow.new())   # design/gdd/codex-karmic-carryover.md (10-book ink-wash Thiên Thư, hotkey X)
 	_win.register(_QuestsWindow.new())   # Template Quests (#31) + Event Engine Stories (#23), hotkey J
 	_win.register(_NewsWindow.new())     # World News (AC-EV-36) + Uncovered Chronicles (AC-WG-56), hotkey N
+	_beasts_win = _BeastsWindowScene.instantiate() as GameWindow
+	if _beasts_win == null:
+		_beasts_win = _BeastsWindow.new()
+	_win.register(_beasts_win)           # Companions: Spirit Beasts & Insect Colonies (m1-sb-009), hotkey B
+	_beasts_win.connect("material_picker_requested", _on_beasts_material_picker_requested)
+	_beasts_win.connect("natal_decision_requested", _on_beasts_natal_decision_requested)
+	_beasts_win.connect("pin_requested", _on_pin)
+	_beasts_win.connect("toast_requested", _toast_or_note)
 	# (a "provinces" window kind is the province panel on branch provinces-v2, another session: register it here)
 	_win.reader = _read_window
 	_win.is_locked = _has_blocking_event
@@ -1395,6 +1429,14 @@ func _build_layout() -> void:
 	add_child(centre_box)
 	centre_box.add_child(_centre)
 	centre_box.add_child(_comparison)
+	centre_box.add_child(_mat_picker)
+	_mat_picker.connect("committed", _on_material_picker_committed)
+	_mat_picker.connect("cancelled", _on_material_picker_cancelled)
+	_z7_modal_holder = CenterContainer.new()
+	_z7_modal_holder.name = "CompanionZ7ModalHolder"
+	_z7_modal_holder.visible = false
+	_z7_modal_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	centre_box.add_child(_z7_modal_holder)
 	_comparison.confirmed.connect(_on_comparison_confirmed)
 	_comparison.cancelled.connect(_on_comparison_closed)
 	_centre.closed.connect(_on_centre_closed)
@@ -1433,6 +1475,11 @@ func _build_layout() -> void:
 		var ev_ref := InputEventKey.new()
 		ev_ref.physical_keycode = KEY_F
 		InputMap.action_add_event(&"ui_open_refining", ev_ref)
+	if not InputMap.has_action(&"ui_open_beasts"):
+		InputMap.add_action(&"ui_open_beasts")
+		var ev_beasts := InputEventKey.new()
+		ev_beasts.physical_keycode = KEY_B
+		InputMap.action_add_event(&"ui_open_beasts", ev_beasts)
 	_tribulation_screen.confirm_cancelled.connect(_close_full)
 	_tribulation_screen.watch_fight_requested.connect(_on_tribulation_watch_fight)
 	_tribulation_screen.continue_requested.connect(_on_tribulation_continue)
@@ -1503,7 +1550,9 @@ func _greybox_theme() -> Theme:
 
 
 func _process_dim() -> void:
-	_dim.visible = _centre.visible or _comparison.visible or _job_kind in ["choose", "mercy"]
+	var mp_open: bool = _mat_picker != null and _mat_picker.visible
+	var z7_open: bool = _z7_modal_holder != null and _z7_modal_holder.visible
+	_dim.visible = _centre.visible or _comparison.visible or mp_open or z7_open or _job_kind in ["choose", "mercy"]
 
 
 func _has_blocking_event() -> bool:
@@ -2350,6 +2399,15 @@ func _open_person(person_id: String, opener: Control) -> void:
 	if bool(v.get("is_player", false)):
 		_open_sheet_from(opener)
 		return
+	if bool(v.get("is_beast", false)) and session != null:
+		var bv: Dictionary = GameQuery.beasts(session, person_id)
+		for raw_b in Array(bv.get("beasts", [])):
+			if raw_b is Dictionary and str((raw_b as Dictionary).get("id", "")) == person_id:
+				_panel.close_panel()
+				_places.close_panel()
+				_people_list.visible = false
+				_open_window("beasts", person_id, "beasts", opener)
+				return
 	_panel.close_panel()
 	_places.close_panel()
 	_people_list.visible = false
@@ -2746,6 +2804,12 @@ func _window_for_key(key: Key) -> String:
 				return "refining"
 	elif key == KEY_F:
 		return "refining"
+	if InputMap.has_action(&"ui_open_beasts"):
+		for ev in InputMap.action_get_events(&"ui_open_beasts"):
+			if ev is InputEventKey and ((ev as InputEventKey).physical_keycode == key or (ev as InputEventKey).keycode == key):
+				return "beasts"
+	elif key == KEY_B:
+		return "beasts"
 	return ""
 
 
@@ -2768,7 +2832,7 @@ func _open_window(kind: String, subject: String = "", section: String = "", open
 	var cx: CodexWindow = _win.window("codex") as CodexWindow
 	if cx != null:
 		cx.cfg = _wcfg
-	for qk in ["quests", "news"]:
+	for qk in ["quests", "news", "beasts"]:
 		var qnw: GameWindow = _win.window(qk)
 		if qnw != null and "cfg" in qnw:
 			qnw.set("cfg", _wcfg)
@@ -2786,7 +2850,7 @@ func _sync_compact_windows(refresh_open: bool = false) -> void:
 		return
 	var is_compact: bool = get_viewport_rect().size.x < float(_wcfg.get("compact_width", 1500))
 	var win_changed: bool = false
-	for k in ["character", "inventory", "relationships", "rankings", "sect", "wiki", "codex", "quests", "news", "provinces", "places"]:
+	for k in ["character", "inventory", "relationships", "rankings", "sect", "wiki", "codex", "quests", "news", "provinces", "places", "beasts"]:
 		var win_node: GameWindow = _win.window(k)
 		if win_node != null:
 			if win_node.compact != is_compact:
@@ -2833,9 +2897,26 @@ func _read_window(kind: String, subject: String) -> Dictionary:
 				cv["pinned"] = _pins.has(_world_key(), subject)
 			if not cv.is_empty():
 				cv = CharacterWindow.enrich_from_refining(cv, GameQuery.refining_view(session))
+				var pdict: Dictionary = Dictionary(cv.get("person", {}))
+				if bool(pdict.get("is_beast", false)):
+					var bv_c: Dictionary = GameQuery.beasts(session, subject)
+					for raw_b in Array(bv_c.get("beasts", [])):
+						if raw_b is Dictionary and str((raw_b as Dictionary).get("id", "")) == subject:
+							pdict["owned_by_player"] = true
+							cv["person"] = pdict
+							break
 			return cv
 		"inventory":
-			return InventoryWindow.enrich_from_refining(GameQuery.inventory(session), GameQuery.refining_view(session))
+			var iv: Dictionary = InventoryWindow.enrich_from_refining(GameQuery.inventory(session), GameQuery.refining_view(session))
+			return InventoryWindow.enrich_from_beasts(iv, GameQuery.beasts(session))
+		"beasts":
+			var bv: Dictionary = GameQuery.beasts(session, subject)
+			if not bv.is_empty() and _pins != null:
+				var pmap: Dictionary = {}
+				for pid in _pins.pins(_world_key()):
+					pmap[str(pid)] = true
+				bv["pinned_ids"] = pmap
+			return bv
 		"refining":
 			var rv: Dictionary = GameQuery.refining_view(session)
 			if subject != "":
@@ -2844,7 +2925,12 @@ func _read_window(kind: String, subject: String) -> Dictionary:
 		"relationships":
 			return GameQuery.relationships(session)
 		"sect":
-			return GameQuery.sect(session, subject)
+			var sv: Dictionary = GameQuery.sect(session, subject)
+			if not sv.is_empty():
+				var sc_d: Dictionary = Dictionary(sv.get("sect", {}))
+				if not sc_d.is_empty() and str(sc_d.get("status", "active")) == "active":
+					sv["beast_hall"] = _sect_beast_hall_view(sv, sc_d)
+			return sv
 		"abode":
 			return GameQuery.abode(session)
 		"dao_do":
@@ -3035,6 +3121,48 @@ func _on_window_action(_kind: String, action: String, args: Array) -> void:
 			act = session.quest_start_stage.bind(str(args[0]))
 		"quest_ask_work":
 			act = session.quest_ask_work.bind(str(args[0]))
+		"toggle_beast_active":
+			act = session.toggle_beast_active.bind(str(args[0]), bool(args[1]))
+		"set_beast_active":
+			act = session.set_beast_active.bind(str(args[0]), bool(args[1]))
+		"rename_beast":
+			act = session.rename_beast.bind(str(args[0]), str(args[1]))
+		"release_beast":
+			act = session.release_beast.bind(str(args[0]), bool(args[1]) if args.size() > 1 else true)
+		"set_colony_mode":
+			act = session.set_colony_mode.bind(str(args[0]), str(args[1]), bool(args[2]) if args.size() > 2 else true)
+		"reorder_colony":
+			act = session.reorder_colony.bind(str(args[0]), int(args[1]))
+		"set_colony_deploy":
+			act = session.set_colony_deploy.bind(str(args[0]), int(args[1]))
+		"set_colony_breed_target":
+			act = session.set_colony_breed_target.bind(str(args[0]), int(args[1]))
+		"set_colony_stone_substitute":
+			act = session.set_colony_stone_substitute.bind(str(args[0]), bool(args[1]))
+		"cull_colony":
+			act = session.cull_colony.bind(str(args[0]), int(args[1]))
+		"disband_colony":
+			act = session.disband_colony.bind(str(args[0]))
+		"buy_sect_starter_companion":
+			act = session.buy_sect_starter_companion.bind(str(args[0]), str(args[1]) if args.size() > 1 else "beast_egg", Dictionary(args[2]) if args.size() > 2 and args[2] is Dictionary else {})
+		"hatch_beast":
+			if _kind == "inventory":
+				_win.close_panel()
+			act = session.hatch_beast.bind(str(args[0]))
+		"advance_beast":
+			act = session.advance_beast.bind(str(args[0]), Array(args[1]))
+		"bind_natal_beast":
+			act = session.bind_natal_beast.bind(str(args[0]))
+		"unbind_natal_beast":
+			act = session.unbind_natal_beast.bind(str(args[0]))
+		"tend_beast":
+			act = session.tend_beast.bind(str(args[0]))
+		"hatch_insect":
+			if _kind == "inventory":
+				_win.close_panel()
+			act = session.hatch_insect.bind(str(args[0]))
+		"evolve_swarm":
+			act = session.evolve_swarm.bind(str(args[0]), Array(args[1]))
 		"tree_apply":   # the Đạo Đồ plan: one tree_allocate job per mark, in order (dao-do-view.md)
 			_tree_queue = Array(args[0]).duplicate()
 			_tree_lines = []
@@ -3046,6 +3174,10 @@ func _on_window_action(_kind: String, action: String, args: Array) -> void:
 			push_warning("window action not allowed: " + action)
 			return
 	_tips.close_all()
+	if _beasts_win != null and is_instance_valid(_beasts_win) and _win.visible and _win.current() == _beasts_win:
+		_beasts_win.call("set_busy", true)
+	if _mat_picker != null and is_instance_valid(_mat_picker):
+		_mat_picker.set("busy", true)
 	_job_kind = "window"
 	_win_action = action
 	_win_args = args
@@ -3070,6 +3202,10 @@ func _on_window_action_done(result: Dictionary) -> void:
 	_win_action = ""
 	if _refining_screen != null and is_instance_valid(_refining_screen):
 		_refining_screen.set_busy(false)
+	if _beasts_win != null and is_instance_valid(_beasts_win):
+		_beasts_win.call("set_busy", false)
+	if _mat_picker != null and is_instance_valid(_mat_picker):
+		_mat_picker.set("busy", false)
 	_rebuild_places()
 	_refresh()
 	_win.refresh()
@@ -3078,6 +3214,12 @@ func _on_window_action_done(result: Dictionary) -> void:
 	var lines: Array = Array(result.get("lines", []))
 	_win.show_reply(lines)
 	_full.show_reply(lines)
+	if not bool(result.get("ok", false)) and _beasts_win != null and _win.visible and _win.current() == _beasts_win:
+		_beasts_win.call("show_refusal", str(lines[0]) if not lines.is_empty() else tr("Action refused."))
+	for ev in Array(result.get("events", [])):
+		if ev is Dictionary and str((ev as Dictionary).get("kind", "")) == "companion_auto_benched":
+			var ab_name: String = str((ev as Dictionary).get("name", (ev as Dictionary).get("beast_name", tr("companion"))))
+			_toast_or_note(tr("Auto-benched %s under Beast Soul Union") % ab_name)
 	if done_action in ["custom_forge", "named_forge", "tier_raise", "commission_tier_raise", "temper_affixes", "elevate_grade", "attune_natal"] \
 			and _full.visible and _full.current() is _RefiningWindow:
 		var r6_res: Dictionary = result.duplicate(true)
@@ -3554,6 +3696,14 @@ func _apply_accessibility(reduced_motion: bool, colourblind: bool) -> void:
 	_map.set_accessibility(reduced_motion, colourblind)
 	if _fight != null and _fight.has_method("set_colourblind"):
 		_fight.call("set_colourblind", colourblind)
+	if _fight != null and _fight.has_method("set_reduced_motion"):
+		_fight.call("set_reduced_motion", reduced_motion)
+	if _beasts_win != null and is_instance_valid(_beasts_win):
+		_beasts_win.set("reduced_motion", reduced_motion)
+		_beasts_win.set("colourblind", colourblind)
+	if _mat_picker != null and is_instance_valid(_mat_picker):
+		_mat_picker.set("reduced_motion", reduced_motion)
+		_mat_picker.set("colourblind", colourblind)
 	if _active_map_mode == "goods" and session != null:
 		_set_province_mode("goods")
 	_map.queue_redraw()
@@ -4260,6 +4410,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	var owner_ctl: Control = get_viewport().gui_get_focus_owner()
+	if (_mat_picker != null and _mat_picker.visible) or (_z7_modal_holder != null and _z7_modal_holder.visible):
+		if key == KEY_ESCAPE:
+			_on_escape(owner_ctl)
+			get_viewport().set_input_as_handled()
+		return
 	if key == KEY_V and _person_open() and not (owner_ctl is LineEdit or owner_ctl is TextEdit):
 		(_win.current() as CharacterWindow).jump_to_verbs()
 		get_viewport().set_input_as_handled()
@@ -4311,10 +4466,18 @@ func _on_escape(owner_ctl: Control) -> void:
 	elif owner_ctl != null and _centre.is_ancestor_of(owner_ctl):
 		focus = "z7"
 	var card: bool = _centre.visible and _centre.showing_event
-	match EscRouter.pick({"modal_open": _comparison.visible, "focus": focus, "tooltip_open": _tips.is_open(),
+	var mp_open: bool = _mat_picker != null and _mat_picker.visible
+	var z7_open: bool = _z7_modal_holder != null and _z7_modal_holder.visible
+	match EscRouter.pick({"modal_open": _comparison.visible or mp_open or z7_open, "focus": focus, "tooltip_open": _tips.is_open(),
 			"z7_open": _centre.visible, "card_blocking": card, "panel_open": _panel.visible or _people_list.visible or _win.visible, "places_open": _places.visible}):
 		"modal":
-			_comparison.cancel()
+			if z7_open:
+				_close_z7_companion_modals()
+			elif mp_open:
+				_mat_picker.call("handle_escape")
+				_process_dim()
+			else:
+				_comparison.cancel()
 		"tooltip":
 			_tips.close_top()
 		"panel":
@@ -5937,7 +6100,58 @@ func _refresh_outliner() -> void:
 	var compact: bool = get_viewport_rect().size.x < float(_wcfg.get("compact_width", 1500))
 	# the player's setting wins; the compact layout only collapses it while the setting has never been touched
 	_outliner.set_open(bool(_settings.value("outliner_open")) and not (compact and not _settings_touched("outliner_open")))
-	_outliner.show_view(GameQuery.outliner(session, _pins.pins(_world_key())))
+	var pin_list: Array = _pins.pins(_world_key())
+	var ov: Dictionary = GameQuery.outliner(session, pin_list)
+	var bv: Dictionary = GameQuery.beasts(session)
+	var comp_rows: Array = []
+	var owned_beast_ids: Dictionary = {}
+	for raw_b in Array(bv.get("beasts", [])):
+		if not (raw_b is Dictionary):
+			continue
+		var b: Dictionary = raw_b as Dictionary
+		var bid: String = str(b.get("id", ""))
+		owned_beast_ids[bid] = true
+		if pin_list.has(bid):
+			var status_s: String = tr("Dead") if not bool(b.get("alive", true)) else (tr("Active") if bool(b.get("active_in_combat", false)) else tr("Benched"))
+			var inj: int = int(b.get("injured_seasons", 0))
+			var loy: int = int(b.get("loyalty", 100))
+			var warn_b: bool = inj > 0 or loy < 50 or not bool(b.get("alive", true))
+			var sum_s: String = "%s · %s %d" % [str(b.get("realm_label", "")), tr("Loyalty"), loy]
+			if inj > 0:
+				sum_s += " · " + tr("Injured %ds") % inj
+			comp_rows.append({
+				"kind": "beast",
+				"id": bid,
+				"pin_id": bid,
+				"name": str(b.get("name", bid)),
+				"badge": status_s,
+				"summary": sum_s,
+				"warn": warn_b,
+			})
+	for raw_c in Array(bv.get("colonies", [])):
+		if not (raw_c is Dictionary):
+			continue
+		var c: Dictionary = raw_c as Dictionary
+		var cid: String = str(c.get("id", ""))
+		var cpin: String = OutlinerPins.colony_pin_id(cid)
+		if pin_list.has(cpin):
+			var mode_s: String = str(c.get("mode", "active"))
+			var cnt: int = int(c.get("count", 0))
+			var dep: int = int(c.get("deploy_count", 0))
+			var warn_c: bool = bool(c.get("heirloom_locked", false)) or mode_s == "dormant"
+			comp_rows.append({
+				"kind": "colony",
+				"id": cid,
+				"pin_id": cpin,
+				"name": str(c.get("name", cid)),
+				"badge": "×%d" % cnt,
+				"summary": "%s · %s %d" % [mode_s.capitalize(), tr("Deploy"), dep],
+				"warn": warn_c,
+			})
+	if not comp_rows.is_empty():
+		ov["companions"] = comp_rows
+		ov["people"] = Array(ov.get("people", [])).filter(func(p): return not (p is Dictionary and owned_beast_ids.has(str((p as Dictionary).get("id", "")))))
+	_outliner.show_view(ov)
 	_layout_right_rail.call_deferred()
 
 
@@ -5945,17 +6159,102 @@ func _settings_touched(key: String) -> bool:
 	return _settings != null and _settings.is_stored(key)
 
 
-## Pins or unpins [param id] (the person window's Pin, the outliner's ×).
+## Pins or unpins [param id] (the person window's Pin, the companions window's Pin, the outliner's ×).
 func _on_pin(id: String, on: bool) -> void:
 	if _pins == null or session == null:
 		return
 	if on and not _pins.pin(_world_key(), id):
-		_toast_or_note(tr("The outliner is full (%d people).") % _pins.max_pins)
+		_toast_or_note(tr("Outliner full (%d pins max).") % _pins.max_pins)
 	elif not on:
 		_pins.unpin(_world_key(), id)
 	_refresh_outliner()
-	if _person_shown() == id:
+	if _person_shown() == id or (_win.visible and _win.current_kind() == "beasts"):
 		_win.refresh()
+
+
+func _on_beasts_material_picker_requested(target_kind: String, target_id: String) -> void:
+	if _busy() or turn.resolving or session == null or _mat_picker == null:
+		return
+	var data: Dictionary = GameQuery.companion_materials(session, target_kind, target_id)
+	if data.is_empty():
+		_toast_or_note(tr("Cannot inspect materials right now."))
+		return
+	var ctx: Dictionary = {}
+	if target_kind == "beast":
+		ctx["title"] = tr("Advance Spirit Beast Realm")
+		ctx["subtitle"] = tr("Select eligible materials · Spends 1 season")
+	else:
+		ctx["title"] = tr("Devouring Evolution — Insect Colony")
+		ctx["subtitle"] = tr("Select eligible materials · Spends 1 season")
+	var opener_ctl: Control = get_viewport().gui_get_focus_owner()
+	_mat_picker.call("open_picker", data, ctx, opener_ctl if opener_ctl != null else _end_turn)
+	_process_dim()
+
+
+func _on_material_picker_committed(target_kind: String, target_id: String, material_selection: Array) -> void:
+	_process_dim()
+	var act_name: String = "advance_beast" if target_kind == "beast" else "evolve_swarm"
+	_on_window_action("beasts", act_name, [target_id, material_selection])
+
+
+func _on_material_picker_cancelled() -> void:
+	_process_dim()
+
+
+func _on_beasts_natal_decision_requested(spec: Dictionary) -> void:
+	if _z7_modal_holder == null:
+		return
+	_close_z7_companion_modals()
+	_z7_modal_opener = get_viewport().gui_get_focus_owner()
+	var modal: PanelContainer = _BeastsWindow.build_natal_decision_modal(
+		spec,
+		func(action: String, args: Array) -> void:
+			_close_z7_companion_modals()
+			_on_window_action("beasts", action, args),
+		func() -> void:
+			_close_z7_companion_modals()
+	)
+	_z7_modal_holder.add_child(modal)
+	_z7_modal_holder.visible = true
+	_process_dim()
+
+
+func _close_z7_companion_modals() -> void:
+	if _mat_picker != null and _mat_picker.visible:
+		_mat_picker.call("close_picker")
+	if _z7_modal_holder != null:
+		for ch in _z7_modal_holder.get_children():
+			_z7_modal_holder.remove_child(ch)
+			ch.queue_free()
+		_z7_modal_holder.visible = false
+	if _z7_modal_opener != null and is_instance_valid(_z7_modal_opener) and _z7_modal_opener.is_visible_in_tree():
+		_z7_modal_opener.grab_focus.call_deferred()
+	_z7_modal_opener = null
+	_process_dim()
+
+
+func _sect_beast_hall_view(sv: Dictionary, sc_d: Dictionary) -> Dictionary:
+	var cfg_b: Dictionary = gd.file("creatures_linh_thu") if (gd != null and gd.registry.has_file("creatures_linh_thu")) else {}
+	var econ: Dictionary = Dictionary(cfg_b.get("economy", {}))
+	var min_standing: int = int(econ.get("sect_hall_min_standing", 10))
+	var mult: float = float(econ.get("sect_hall_price_mult", 1.2))
+	var base_val: int = int(econ.get("starter_base_value_lt", 120))
+	var price_lt: int = int(roundf(float(base_val) * mult))
+	var standing: int = int(Dictionary(sv.get("you", {})).get("standing", Dictionary(sv.get("join", {})).get("standing", 0)))
+	var snap: Dictionary = StateSnapshot.take(session)
+	var sect_id: String = str(sc_d.get("id", ""))
+	var bought_list: Array = Array(snap.get("sect_beast_hall_bought", []))
+	return {
+		"min_standing": min_standing,
+		"standing": standing,
+		"bought": bought_list.has(sect_id),
+		"price_lt": price_lt,
+		"stones": float(snap.get("linh_thach", 0.0)),
+		"offers": [
+			{"kind": "beast_egg", "name": tr("Starter Spirit Beast Egg (T0)"), "price_lt": price_lt, "summary": tr("Tier-0 spirit beast egg. Hatch in Inventory (1 season).")},
+			{"kind": "insect_brood", "name": tr("Starter Spirit Insect Brood (T0)"), "price_lt": price_lt, "summary": tr("Tier-0 spirit insect brood. Hatch in Inventory (1 season).")},
+		],
+	}
 
 
 ## A place row: the map centres on it and its details open (hud.md element 6: "a click centres the map or opens the
