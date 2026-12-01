@@ -330,7 +330,8 @@
     "phi_p": 0.05,
     "fill_tol": 0.95,
     "rho_ref": 0.05,
-    "ps": 0.8
+    "ps": 0.8,
+    "ink_ps_floor": 0.05
   },
   "appraisal": {
     "_doc": "Market & Spirit Stone Economy (#20) Rules 9-10 and Formulas F6-F7 (Option A). tier2_class_mult indexes [0=rolled, 1=named, 2=unique]. diagram_manual_base_value indexes grade 0..4; storage_capacity_by_rarity and storage_base_value_by_rarity index rarity 1..6.",

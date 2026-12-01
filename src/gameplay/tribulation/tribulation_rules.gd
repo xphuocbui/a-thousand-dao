@@ -180,6 +180,20 @@ static func wave_seed(tk_id: int, wave_k: int) -> int:
 	return RngUtils.stable_hash("tk_wave:%d:%d" % [tk_id, wave_k])
 
 
+## Rule 11 / Talismans AC-TL-15 (ADR-0002, AC-TK-20): deterministic seed for the isolated post-run
+## Heavenly Tribulation talisman keep RNG stream `(tribulation_id, "talisman_keep")`.
+static func talisman_keep_seed(world_seed: int, tk_id: int) -> int:
+	return RngUtils.stable_hash("talisman_keep:%d:%d" % [world_seed, tk_id])
+
+
+## Creates a dedicated local [RandomNumberGenerator] seeded for post-run Heavenly Tribulation
+## talisman keep rolls without touching any outer session RNG (`AC-TK-20`, `AC-TL-15`).
+static func talisman_keep_rng(world_seed: int, tk_id: int) -> RandomNumberGenerator:
+	var local_rng := RandomNumberGenerator.new()
+	local_rng.seed = talisman_keep_seed(world_seed, tk_id)
+	return local_rng
+
+
 ## Rules 4 & 11 (AC-TK-13..15, AC-TK-20): draws [param wave_count] distinct bosses from [param pool],
 ## weighted by each boss's "weight", without replacement, using a fresh local RNG seeded from [param tk_id].
 ## Leaves any external RNG untouched.

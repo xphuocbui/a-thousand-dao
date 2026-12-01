@@ -144,6 +144,8 @@ var pending_tribulation_reward: Dictionary = {}
 var last_tribulation: Dictionary = {}
 ## Optional injected fight callable for deterministic tribulation integration tests (empty = real CombatService).
 var tribulation_fight_fn: Callable = Callable()
+## Transient Fight Preparation toggles for the next Heavenly Tribulation attempt (offense_prep, defense_prep, phu_bao_armed).
+var tribulation_prep: Dictionary = {}
 
 # --- Codex & Karmic Carryover (#12) -----------------------------------------------
 ## Profile-level Codex store (defaults to pure in-memory "" unless configured; no cyclic back-reference).
@@ -259,6 +261,7 @@ func new_game(seed_v: int, spec: Dictionary) -> Dictionary:
 	epitaph_text = ""
 	pending_tribulation_reward = {}
 	last_tribulation = {}
+	tribulation_prep = {}
 	var name: String = str(spec.get("name", "Vô Danh"))
 	var gender: String = str(spec.get("gender", "male"))
 	var origin: String = str(spec.get("origin", "tan_tu"))
@@ -4780,7 +4783,7 @@ func _breakthrough_talisman() -> Dictionary:
 ## would be bare: that needs [param confirm_bare]. [param use_talisman] is the preview toggle.
 ## [param burn_life] commits capability #23's extra roll if this pill attempt fails.
 ## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
-func breakthrough(confirm_bare: bool = false, use_talisman: bool = true, burn_life: bool = false) -> Dictionary:
+func breakthrough(confirm_bare: bool = false, use_talisman: bool = true, burn_life: bool = false, tk_prep: Dictionary = {}) -> Dictionary:
 	var g: Dictionary = _guard(true)
 	if not g.ok:
 		return g
@@ -4845,7 +4848,7 @@ func breakthrough(confirm_bare: bool = false, use_talisman: bool = true, burn_li
 			res = CultivationRules.resolve_attempt(player, gd, sheet(), rng, retry, true, tk_on)
 			lines.append("Roll %.0f vs %.0f%%." % [res.roll * 100.0, res.chance * 100.0])
 	if res.success and tk_on:
-		var tk_lines: Array = _run_tribulation(tk_step, next, sh)
+		var tk_lines: Array = _run_tribulation(tk_step, next, sh, tk_prep)
 		lines.append_array(tk_lines)
 	elif res.success:
 		_log("player_breakthrough", {"a": player.id, "realm": next.name})
@@ -4971,13 +4974,46 @@ func choose_tribulation_reward(index: int) -> Dictionary:
 	return claim_tribulation_reward(index)
 
 
-func _run_tribulation(tk_step: Dictionary, next_realm: Dictionary, sh: StatSheet) -> Array:
+func _run_tribulation(tk_step: Dictionary, next_realm: Dictionary, sh: StatSheet, tk_prep: Dictionary = {}) -> Array:
 	var lines: Array = []
-	var prof: FighterProfile = FighterCompiler.compile(player, gd, db, sh)
+	var merged_prep: Dictionary = tribulation_prep.duplicate(true)
+	for pk in tk_prep:
+		merged_prep[pk] = tk_prep[pk]
+	tribulation_prep = {}
+
+	var fight_prep: Dictionary = {
+		"situation": "foreseen",
+		"phu_bao_armed": bool(merged_prep.get("phu_bao_armed", false)),
+	}
+	if merged_prep.get("offense_prep") is Dictionary and not (merged_prep["offense_prep"] as Dictionary).is_empty():
+		fight_prep["offense_prep"] = (merged_prep["offense_prep"] as Dictionary).duplicate(true)
+	if merged_prep.get("defense_prep") is Dictionary and not (merged_prep["defense_prep"] as Dictionary).is_empty():
+		fight_prep["defense_prep"] = (merged_prep["defense_prep"] as Dictionary).duplicate(true)
+	if merged_prep.has("sealed_art_def"):
+		fight_prep["sealed_art_def"] = merged_prep["sealed_art_def"]
+	var has_sh_ward: bool = FighterCompiler.has_slotted_shield_ward(player, gd, db, fight_prep)
+	var prep_chk: Dictionary = Talismans.validate_fight_prep(db, player, gd, fight_prep, has_sh_ward)
+	var valid_off_prep: Dictionary = {}
+	var valid_def_prep: Dictionary = {}
+	if bool(prep_chk.get("ok", false)):
+		var raw_off: Dictionary = prep_chk.get("offense", {})
+		if not raw_off.is_empty():
+			valid_off_prep = {"template": str(raw_off.template), "tier": int(raw_off.tier)}
+		var raw_def: Dictionary = prep_chk.get("defense", {})
+		if not raw_def.is_empty():
+			valid_def_prep = {"template": str(raw_def.template), "tier": int(raw_def.tier)}
+	else:
+		fight_prep.erase("offense_prep")
+		fight_prep.erase("defense_prep")
+
+	var prof: FighterProfile = FighterCompiler.compile(player, gd, db, sh, [], [], fight_prep)
 	var fuel_due: Array = []
-	if prof != null:
-		Diagrams.compile_for(gd, db, player, prof, sh, FightRequest.Situation.FORESEEN, -1, fuel_due)
+	var diagram_apply_fn: Callable = func(wp: FighterProfile, wave_k: int) -> void:
+		Diagrams.compile_for(gd, db, player, wp, sh, FightRequest.Situation.FORESEEN, -1, fuel_due if wave_k == 1 else [])
 	var stock: Dictionary = _tribulation_talisman_stock()
+	var run_remaining: Dictionary = _tribulation_run_remaining()
+	var run_pb_charges: int = _tribulation_pb_charges()
+	var stock_cap: int = Talismans.fight_stock_cap(sh, gd)
 	var place_tags: Array = _tribulation_place_tags()
 	var stock_norm: Dictionary = {}
 	for sk in stock.keys():
@@ -4992,6 +5028,12 @@ func _run_tribulation(tk_step: Dictionary, next_realm: Dictionary, sh: StatSheet
 		"diagram_lay": bool(player.diagram.get("lay", true)),
 		"place_id": str(player.location_id),
 		"consumable_stock": stock_norm,
+		"run_remaining": run_remaining,
+		"run_pb_charges": run_pb_charges,
+		"fight_stock_cap": stock_cap,
+		"phu_bao_armed": bool(fight_prep.get("phu_bao_armed", false)),
+		"offense_prep": valid_off_prep,
+		"defense_prep": valid_def_prep,
 	}
 	var params := {
 		"world_seed": seed_value,
@@ -5004,6 +5046,7 @@ func _run_tribulation(tk_step: Dictionary, next_realm: Dictionary, sh: StatSheet
 		"start_vitality": player.vitality,
 		"abs_season": season_index(),
 		"log_enabled": true,
+		"diagram_apply_fn": diagram_apply_fn,
 	}
 	var tk: Dictionary = TribulationRunner.run(params, gd, tribulation_fight_fn)
 	last_tribulation = tk
@@ -5015,8 +5058,13 @@ func _run_tribulation(tk_step: Dictionary, next_realm: Dictionary, sh: StatSheet
 		player.save_fight_meters(end_m)
 	for due in fuel_due:
 		Diagrams.pay_fuel(db, due[0], int(due[1]))
-	# Rule 9 / AC-TK-53: decrement spent consumable stock once, whether the player survives or dies.
-	_spend_tribulation_stock(Dictionary(tk.get("spent_stock", {})))
+	# W1 (Talismans #18 Rules 5a/5b/5d, AC-TL-15, AC-TK-20, AC-TK-53, EPIC.md W1):
+	# Commit spent run_pb_charges (burning to ash at 0) and execute isolated (tribulation_id, "talisman_keep")
+	# post-run p_keep rolls & universal multi-stack deductions on BOTH Survival AND Death,
+	# strictly BEFORE _end_life() / db.items_on_death so spent charges never falsely persist into estate inheritance.
+	var tal_settle: Dictionary = TribulationRunner.settle_talismans(db, player, gd, sh, tk, seed_value)
+	tk["talisman_settlement"] = tal_settle
+	sync_player()
 	for w in Array(tk.get("waves", [])):
 		lines.append(str(w.get("header", "")))
 		lines.append("  -> %s (%s, %.1f s | HP %.0f/%.0f, Qi %.0f/%.0f)" % [
@@ -6020,6 +6068,7 @@ func succeed_heir(heir_id: String, opts: Dictionary = {}) -> Dictionary:
 	pending_mercy = {}
 	pending_tribulation_reward = {}
 	last_tribulation = {}
+	tribulation_prep = {}
 	epitaph_text = ""
 	life_over = false
 	playthrough_status = KarmicRules.STATUS_ACTIVE
@@ -6155,6 +6204,7 @@ func succeed_rebirth(opts: Dictionary = {}) -> Dictionary:
 	pending_mercy = {}
 	pending_tribulation_reward = {}
 	last_tribulation = {}
+	tribulation_prep = {}
 	epitaph_text = ""
 	life_over = false
 	playthrough_status = KarmicRules.STATUS_ACTIVE
@@ -6805,6 +6855,7 @@ func load_dict(d: Variant) -> Dictionary:
 	_events = []
 	last_rating_batch = {}
 	last_tribulation = {}
+	tribulation_prep = {}
 	_bulk_left = -1
 	_bulk_share = 0
 
@@ -7219,11 +7270,40 @@ func _tribulation_talisman_stock() -> Dictionary:
 	if db == null or player == null:
 		return stock
 	for it in db.items_of(player.id):
-		if str(it.get("kind", "")) == "talisman":
+		if str(it.get("kind", "")) == "talisman" and not bool(it.get("is_phu_bao", false)) and not bool(it.get("reserved", false)):
 			var tpl: String = str(it.get("template", ""))
 			if tpl != "":
 				stock[tpl] = int(stock.get(tpl, 0)) + maxi(1, int(it.get("qty", 1)))
 	return stock
+
+
+func _tribulation_run_remaining() -> Dictionary:
+	var out: Dictionary = {}
+	if db == null or player == null:
+		return out
+	for raw_st in player.slotted_talismans:
+		if not (raw_st is Dictionary):
+			continue
+		var st: Dictionary = raw_st as Dictionary
+		var tpl: String = str(st.get("template", ""))
+		var tier: int = int(st.get("tier", 0))
+		if tpl == "":
+			continue
+		var aid: String = "tal:%s:t%d" % [tpl, tier]
+		out[aid] = Talismans.owned_talisman_qty(db, player.id, tpl, tier)
+	return out
+
+
+func _tribulation_pb_charges() -> int:
+	if db == null or player == null or player.slotted_phu_bao.is_empty():
+		return 0
+	var pb_id: String = str(player.slotted_phu_bao.get("item_id", ""))
+	if pb_id == "":
+		return 0
+	var pb_it: Dictionary = db.get_record("items", pb_id)
+	if pb_it.is_empty() or str(pb_it.get("owner_id", "")) != player.id or not bool(pb_it.get("is_phu_bao", false)):
+		return 0
+	return maxi(0, int(pb_it.get("charges", 0)))
 
 
 func _spend_tribulation_stock(spent: Dictionary) -> void:

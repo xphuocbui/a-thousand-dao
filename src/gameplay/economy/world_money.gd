@@ -126,6 +126,7 @@ static func season(gd: GameData, db: WorldDB, money: MoneyLedger, year: int = 0,
 		out["commons_missions"] = _commons_missions(gd, db, money, idx, markets)
 		out["baskets"] = _baskets(gd, db, money, idx, markets)
 	out["workshop_fuel"] = _workshop_fuel(gd, db, money, markets)
+	out["talisman_npc_ink"] = _burn_talisman_npc_ink(gd, db, money, markets)
 	out["market_income"] = _market_income(gd, db, money, markets, idx)
 	out["sects"] = SectEconomy.season(gd, db, money)   # upkeep and tribute (Sects F1, F4) before the treasury rule
 	var provs_by_payer: Dictionary = {}
@@ -1212,6 +1213,54 @@ static func _workshop_fuel(gd: GameData, db: WorldDB, money: MoneyLedger, market
 		var fuel: float = (art_out / ps_m) * base_rate
 		if fuel > 0.0:
 			takes.append(["pool:%s" % str(m.sect_id), fuel])
+	if takes.is_empty():
+		return 0.0
+	return money.burn_many(takes, "burn_craft")
+
+
+# 4c. NPC talisman workshop aggregate spirit-stone ink burn (talismans.md Rule 9, AC-TL-16, AC-RE-60):
+# iterates markets in WorldEconomy._sorted_markets(db) order and crafted classes in sorted cid order
+# (talisman1..4), computing ink_npc_raw[m, c] = ink_frac * (out[m, c] / max(ink_ps_floor, ps_at[m, c])),
+# clamping per market to min(money.balance("pool:<m.sect_id>"), sum_raw), and burning strictly from
+# pool:<m.sect_id> via money.burn_many(..., "burn_craft") — never touching sect treasuries.
+static func _burn_talisman_npc_ink(gd: GameData, db: WorldDB, money: MoneyLedger, markets: Array = []) -> float:
+	if gd == null or db == null or money == null:
+		return 0.0
+	if gd.registry != null and not gd.registry.has_file(Talismans.CONFIG_FILE):
+		return 0.0
+	var ink_frac: float = float(gd.file(Talismans.CONFIG_FILE).get("ink_frac", 0.0))
+	if ink_frac <= 0.0:
+		return 0.0
+	if markets.is_empty():
+		markets = WorldEconomy._sorted_markets(db)
+	var crafted_cfg: Dictionary = _cfg(gd).get("crafted", {})
+	var ps: float = float(crafted_cfg.get("ps", 0.8))
+	var ps_floor: float = maxf(1e-6, float(crafted_cfg.get("ink_ps_floor", 0.05)))
+	var tal_cids: Array[String] = ["talisman1", "talisman2", "talisman3", "talisman4"]
+	var takes: Array = []
+	for m in markets:
+		var crafted_v: Variant = m.get("crafted", null)
+		if not (crafted_v is Dictionary) or (crafted_v as Dictionary).is_empty():
+			continue
+		var crafted: Dictionary = crafted_v as Dictionary
+		var ps_m: float = CraftEconomy.ps_at(gd, db, m, "talisman", ps)
+		var sum_raw: float = 0.0
+		for cid in tal_cids:
+			var cd_v: Variant = crafted.get(cid, null)
+			if not (cd_v is Dictionary):
+				continue
+			var cd: Dictionary = cd_v as Dictionary
+			var out_v: float = maxf(0.0, float(cd.get("out", 0.0)))
+			if out_v <= 0.0:
+				continue
+			var ps_eff: float = maxf(ps_floor, float(cd["ps_at"]) if cd.has("ps_at") else ps_m)
+			sum_raw += ink_frac * (out_v / ps_eff)
+		if sum_raw <= 0.0:
+			continue
+		var pool_id: String = "pool:%s" % str(m.sect_id)
+		var paid: float = minf(money.balance(pool_id), sum_raw)
+		if paid > 0.0:
+			takes.append([pool_id, paid])
 	if takes.is_empty():
 		return 0.0
 	return money.burn_many(takes, "burn_craft")

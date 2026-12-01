@@ -1582,12 +1582,17 @@ func sell_bulk_quote(c: Character, sheet: StatSheet, place_id: String, item_id: 
 		return {
 			"ok": bool(pbq.ok),
 			"reason": str(pbq.get("reason", "")),
+			"branch": int(pbq.get("branch", 0)),
 			"total": int(pbq.get("offer_raw", 0)),
+			"offer_raw": int(pbq.get("offer_raw", 0)),
+			"slip_eff": float(pbq.get("slip_eff", 1.0)),
 			"early_exited": false,
 			"is_single_crafted": false,
 			"is_phu_bao": true,
 			"pool_avail": int(pbq.get("pool_avail", 0)),
 			"capped_offer": int(pbq.get("capped_offer", 0)),
+			"is_capped": bool(pbq.get("is_capped", false)),
+			"shortfall": int(pbq.get("shortfall", 0)),
 		}
 	var cfg: Dictionary = _gd.file(WorldEconomy.FILE)
 	var place: Dictionary = _db.get_record("places", place_id)
@@ -1639,7 +1644,13 @@ func sell_bulk_quote(c: Character, sheet: StatSheet, place_id: String, item_id: 
 		"is_phu_bao": false,
 		"pool_avail": pool_avail,
 		"capped_offer": capped_offer,
+		"is_capped": is_single_crafted and pool_avail >= 0 and pool_avail < total,
 	}
+
+
+## Read-only single-unit sell quote convenience wrapper delegating to [method sell_bulk_quote] (`qty = 1`).
+func quote_sell(c: Character, sheet: StatSheet, place_id: String, item_id: String) -> Dictionary:
+	return sell_bulk_quote(c, sheet, place_id, item_id, 1)
 
 
 ## Sells [param qty] units of [param item_id] at [param place_id] using exact iterative Formula F2 slippage
@@ -1726,6 +1737,9 @@ func sell_bulk(c: Character, sheet: StatSheet, place_id: String, item_id: String
 	else:
 		_db.remove("items", item_id)
 		clear_natal_on_voluntary_outbound(c, item_id)
+	var sync_events: Array = []
+	if str(item.get("kind", "")) == "talisman":
+		sync_events = Array(Talismans.sync_slotted_loadout(_db, c, [item_id]).get("events", []))
 	var msg: String = "Sold %s for %d linh thạch." % [iname, paid] if qty == 1 else "Sold %dx %s for %d linh thạch." % [qty, iname, paid]
 	return {
 		"ok": true,
@@ -1737,6 +1751,7 @@ func sell_bulk(c: Character, sheet: StatSheet, place_id: String, item_id: String
 		"capped": capped,
 		"qty": qty,
 		"early_exited": bool(qres.get("early_exited", false)),
+		"sync_events": sync_events,
 	}
 
 
@@ -1948,6 +1963,7 @@ func sell_phu_bao_collector(c: Character, place_id: String, item_id: String, opt
 	var iname: String = str(item.get("name", item_id))
 	_db.remove("items", item_id)
 	clear_natal_on_voluntary_outbound(c, item_id)
+	var sync_events: Array = Array(Talismans.sync_slotted_loadout(_db, c, [item_id]).get("events", []))
 	return {
 		"ok": true,
 		"reason": "",
@@ -1957,6 +1973,7 @@ func sell_phu_bao_collector(c: Character, place_id: String, item_id: String, opt
 		"capped": is_capped,
 		"slip_eff": float(q.slip_eff),
 		"paid": paid,
+		"sync_events": sync_events,
 		"message": "Sold %s to private collector for %d linh thạch." % [iname, paid],
 	}
 

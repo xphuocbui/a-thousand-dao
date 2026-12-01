@@ -35,15 +35,33 @@ static func class_of_recipe(gd: GameData, recipe: Dictionary) -> String:
 	return "pill%d" % tier_of(gd, float(recipe.get("price", 1)))
 
 
-## The crafted class of a finished item: a pill by its recipe's price, a talisman or artifact by its own value at quality
-## 0 (Formula E's V_q0). "" for anything else.
+## Trade Goods Formula E amendment (talismans.md Rule 9, AC-TL-16): resolves the crafted class of a
+## normal talisman strictly by tier (`min(4, tier + 1)` -> `"talisman1"`..`"talisman4"`). Fixed-tier
+## utilities use their authored `fixed_tier`; bespoke `is_phu_bao: true` instances return `""` (private
+## collector resale only; never mutate `(talisman, 4)` books).
+static func talisman_class_of(gd: GameData, item: Dictionary) -> String:
+	if bool(item.get("is_phu_bao", false)):
+		return ""
+	var tpl: String = str(item.get("template", ""))
+	var d: Dictionary = Talismans.def_of(gd, tpl) if (gd != null and tpl != "") else {}
+	var t: int = 0
+	if not d.is_empty() and str(d.get("tier_mode", "scaled")) == "fixed" and d.get("fixed_tier", null) != null:
+		t = clampi(int(d.fixed_tier), 0, 4)
+	elif item.has("tier"):
+		t = clampi(int(item.get("tier", 0)), 0, 4)
+	return TradeGoods.talisman_class_of(t)
+
+
+## The crafted class of a finished item: a pill by its recipe's price, a normal talisman strictly by
+## talisman tier (`min(4, tier + 1)` -> `talisman1..4`; bespoke Phù Bảo returns `""`), or an artifact
+## by its value at quality 0 (Formula E's V_q0). "" for anything else.
 static func class_of_item(gd: GameData, item: Dictionary, value: float) -> String:
 	match str(item.get("kind", "")):
 		"pill":
 			var r: Dictionary = gd.recipe(str(item.get("template", "")))
 			return "" if r.is_empty() else class_of_recipe(gd, r)
 		"talisman":
-			return "talisman%d" % tier_of(gd, value)
+			return talisman_class_of(gd, item)
 		"artifact":
 			return "artifact%d" % tier_of(gd, value)
 	return ""
@@ -220,11 +238,38 @@ static func _build_specs(gd: GameData) -> Dictionary:
 		for g in a:
 			a[g] = float(a[g]) / maxf(tot, 1e-9)
 		_add(by, cid, int(cid.substr(4)) - 1, {"id": str(r.id), "out": float(r.get("price", 1)) * float(r.get("yield", 1)), "a": a, "in": tot})
-	for t in gd.file("crafting_talismans").get("talismans", []):
-		var g: Dictionary = _group(gd, int(t.get("material_rarity", 1)))
-		var out_v: float = float(t.base_value) * float(t.get("yield", 1))
-		var cid: String = "talisman%d" % tier_of(gd, float(t.base_value))
-		_add(by, cid, clampi(int(t.get("material_rarity", 1)) - 1, 0, 4), {"id": str(t.id), "out": out_v, "group": g.goods, "in": float(t.get("materials", 1)) * float(g.v)})
+	var tf: Dictionary = gd.file("crafting_talismans")
+	var v_mat_t: Array = Array(tf.get("V_mat_talisman", []))
+	var min_r_t: Array = Array(tf.get("min_rarity", []))
+	var val_sc_t: Array = Array(tf.get("talisman_value_scale", []))
+	if not v_mat_t.is_empty() and not min_r_t.is_empty() and not val_sc_t.is_empty():
+		# Trade Goods Formula E / talismans.md Rule 9 (AC-TL-16):
+		# NPC workshops produce normal classes talisman1..4 (tiers 0..3; never T4 or Phù Bảo).
+		# Reference batch output base = scaled template base_value * yield_base (24.0 for starter combat/prep).
+		var ref_batch_base: float = 0.0
+		for t_def in tf.get("talismans", []):
+			if t_def is Dictionary and str((t_def as Dictionary).get("tier_mode", "scaled")) == "scaled":
+				var bv_t: float = float((t_def as Dictionary).get("base_value", 0))
+				var yb_t: float = float((t_def as Dictionary).get("yield_base", (t_def as Dictionary).get("yield", 0)))
+				if bv_t > 0.0 and yb_t > 0.0:
+					ref_batch_base = bv_t * yb_t
+					break
+		if ref_batch_base <= 0.0:
+			ref_batch_base = 24.0
+		var n_tal_classes: int = mini(4, mini(v_mat_t.size(), mini(min_r_t.size(), val_sc_t.size())))
+		for ti in n_tal_classes:
+			var mr: int = int(min_r_t[ti])
+			var g: Dictionary = _group(gd, mr)
+			var in_v: float = maxf(1.0, float(v_mat_t[ti]))
+			var out_v: float = ref_batch_base * float(val_sc_t[ti])
+			var cid: String = TradeGoods.talisman_class_of(ti)
+			_add(by, cid, ti, {"id": cid, "out": out_v, "group": g.goods, "in": in_v})
+	else:
+		for t in tf.get("talismans", []):
+			var g: Dictionary = _group(gd, int(t.get("material_rarity", 1)))
+			var out_v: float = float(t.base_value) * float(t.get("yield", 1))
+			var cid: String = "talisman%d" % tier_of(gd, float(t.base_value))
+			_add(by, cid, clampi(int(t.get("material_rarity", 1)) - 1, 0, 4), {"id": str(t.id), "out": out_v, "group": g.goods, "in": float(t.get("materials", 1)) * float(g.v)})
 	var rf: Dictionary = gd.file("crafting_refining")
 	var af: Dictionary = gd.file("items_artifacts")
 	var base_mean: float = 0.0
@@ -334,8 +379,9 @@ static func build(gd: GameData, db: WorldDB, heads_by_market: Dictionary, reache
 			var ps_m: float = ps_at(gd, db, m, kind, ps)
 			for rr in sp[cid].recipes:
 				var need: float = plan_ref * float(rr.share) / (float(rr.mu) * ps_m)
-				for g in _spread(rr, need, reached_g.get(str(m.id), {})):
-					draw[g] = float(draw.get(g, 0.0)) + float(_spread(rr, need, reached_g.get(str(m.id), {}))[g])
+				var sp_d: Dictionary = _spread(rr, need, reached_g.get(str(m.id), {}))
+				for g in sp_d:
+					draw[g] = float(draw.get(g, 0.0)) + float(sp_d[g])
 		m["crafted"] = crafted
 		draws[str(m.id)] = draw
 	return draws

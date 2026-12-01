@@ -25,6 +25,58 @@ static func class_of(gd: GameData, good_id: String, kind: String) -> String:
 	return "%s%d" % [kind, band_of(r)]
 
 
+## Trade Goods Formula E amendment (talismans.md Rule 9, AC-TL-16): maps a normal talisman's tier (`0..4`)
+## strictly to crafted class `"talisman1"`..`"talisman4"` (`min(4, tier + 1)`), so Tier 3 and Tier 4
+## both map to `"talisman4"` (never undefined `"talisman5"`).
+static func talisman_class_of(tier: int) -> String:
+	return "talisman%d" % clampi(tier + 1, 1, 4)
+
+
+## Trade Goods Formula I (`trade-goods.md:546-548` verbatim): resolves the inherited `origin_market`
+## of a crafted good from its consumed [param inputs] as held (`V_i * q_i`, including held herb potency).
+## Each element of [param inputs] is a Dictionary carrying `{val | (value, qty), origin_market | origin}`.
+## Exact ties on `argmax_i (V_i * q_i)` resolve verbatim:
+## 1. tied inputs sharing one non-empty `origin_market` -> that shared origin;
+## 2. differing origins or any untagged tied input -> [param current_market] (if non-empty);
+## 3. marketless region (`current_market == ""`) -> lexicographically smallest non-empty `origin_market` among tied inputs.
+static func crafted_origin(inputs: Array, current_market: String = "") -> String:
+	var best_v: float = -1.0
+	var vals: PackedFloat64Array = PackedFloat64Array()
+	var origins: PackedStringArray = PackedStringArray()
+	for raw in inputs:
+		if not (raw is Dictionary):
+			continue
+		var d: Dictionary = raw as Dictionary
+		var v: float = float(d["val"]) if d.has("val") else (float(d.get("value", 0.0)) * float(d.get("qty", 1.0)))
+		if v <= 0.0:
+			continue
+		var om: String = str(d.get("origin_market", d.get("origin", "")))
+		vals.append(v)
+		origins.append(om)
+		if v > best_v:
+			best_v = v
+	if vals.is_empty() or best_v <= 0.0:
+		return current_market
+	var tied_origins: Array[String] = []
+	var has_untagged: bool = false
+	for i in vals.size():
+		if absf(vals[i] - best_v) > 1e-9:
+			continue
+		var om: String = origins[i]
+		if om == "":
+			has_untagged = true
+		elif not tied_origins.has(om):
+			tied_origins.append(om)
+	if not has_untagged and tied_origins.size() == 1:
+		return tied_origins[0]
+	if current_market != "":
+		return current_market
+	if not tied_origins.is_empty():
+		tied_origins.sort()
+		return tied_origins[0]
+	return ""
+
+
 static var _unit_val_cache: Dictionary = {}   # gd_id -> {good_id: float}
 
 

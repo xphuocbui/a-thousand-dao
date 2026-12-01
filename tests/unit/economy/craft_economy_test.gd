@@ -71,17 +71,24 @@ func test_military_spending_buys_talismans_and_artifacts_formula_h() -> void:
 
 
 func test_a_talisman_draws_any_material_of_its_rarity() -> void:
-	# Phá Cảnh Phù takes 2 materials of rarity 3 or more: its group holds every such material, and none below
+	# Talismans v2 (Rule 9, AC-TL-16): NPC workshop classes talisman1..4 draw 100% from materials of
+	# rarity >= min_rarity[tier] ([1, 2, 3, 4], excluding linh_thach_khoang). Phá Cảnh Phù (fixed_tier 2)
+	# maps to talisman3 (rarity >= 3): holds linh_moc_tam (r3) and tu_kim_sa (r4), never tinh_thiet (r1).
 	var gd := game_data()
 	var sp := CraftEconomy.specs(gd)
-	var pc: Dictionary = {}
-	for cid in sp:
-		for rr in sp[cid].recipes:
-			if str(rr.id) == "pha_canh":
-				pc = rr
-	assert_false(pc.is_empty(), "Phá Cảnh Phù is a crafted recipe")
-	assert_true(Array(pc.group).has("linh_moc_tam") and Array(pc.group).has("tu_kim_sa"), "rarity 3 and 4 materials")
-	assert_false(Array(pc.group).has("tinh_thiet"), "not a rarity-1 material")
+	var items := ItemFactory.new(gd)
+	var pc_item: Dictionary = items.talisman("pha_canh", 1)
+	var pc_cid: String = CraftEconomy.class_of_item(gd, pc_item, float(items.value_of(pc_item)))
+	assert_eq(pc_cid, "talisman3", "Phá Cảnh Phù (fixed_tier 2) maps to talisman3")
+	assert_true(sp.has("talisman3"), "talisman3 is a crafted class")
+	var t3_rec: Dictionary = sp["talisman3"].recipes[0]
+	assert_true(Array(t3_rec.group).has("linh_moc_tam") and Array(t3_rec.group).has("tu_kim_sa"), "rarity 3 and 4 materials")
+	assert_false(Array(t3_rec.group).has("tinh_thiet"), "not a rarity-1 material")
+	for cid in ["talisman1", "talisman2", "talisman3", "talisman4"]:
+		assert_true(sp.has(cid), "%s exists in CraftEconomy.specs" % cid)
+		var grp: Array = Array(sp[cid].recipes[0].group)
+		assert_false(grp.is_empty(), "%s group is non-empty" % cid)
+		assert_false(grp.has("linh_thach_khoang"), "%s excludes linh_thach_khoang" % cid)
 
 
 func test_the_plan_at_rest_drifts_toward_demand_formula_f() -> void:
