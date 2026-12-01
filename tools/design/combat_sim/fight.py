@@ -166,13 +166,16 @@ TOP_KEYS = {"name", "realm", "layers", "crit", "n_body", "n_qi", "art_speed_pct"
             "basic_coef_add", "timer_resist_pct", "ward_bill_pct", "refusals", "divine_sense", "soul_res_pct",
             "x_soul", "tam_ma", "resist", "boss", "tags", "states", "techniques", "items", "reserved",
             "stack_eff", "stack_dur", "wards", "pierce_pct", "stage_mult", "tree_effects", "tree_lines_on_sheet",
-            "counts", "stack_alias", "no_ward", "diagram_always"}
-WARD_KEYS = {"model", "payload", "drain_base", "ws_base", "we", "layers", "block"}
+            "counts", "stack_alias", "no_ward", "diagram_always", "phu_bao"}
+WARD_KEYS = {"model", "payload", "drain_base", "ws_base", "we", "layers", "block", "shield_prep_pts"}
 BODY_KEYS = {"block", "resistance", "shield", "layers"}
 ART_KEYS = {"id", "c_art", "cost_share", "cooldown", "element", "kind", "buff", "debuff", "c_heal",
             "qi_restore", "cleanse", "x", "_comment", "tags", "guards", "statuses", "split", "soul_pct",
             "soul_part", "bypass", "pool", "convert", "hp_cost", "charges", "group", "steps", "empower",
-            "escape", "movements", "movement_counter"}
+            "escape", "movements", "movement_counter",
+            "is_talisman", "talisman_tier", "talisman_stock", "talisman_ward_s", "talisman_ward_dur",
+            "talisman_cleanse_share", "talisman_cleanse_curses", "talisman_template", "talisman_free_slot",
+            "talisman_cost_cd_mult"}
 CLEANSE_KEYS = {"per_pulse", "fee_share", "share"}
 KEYSTONES = {f for f in sim.Build.__dataclass_fields__ if f.startswith("k_")}
 CURSES = {"withering": "curse_wither", "stagnation": "curse_stagnate"}
@@ -714,15 +717,19 @@ def parse_ward(w):
     return out, skip
 
 
-def extra_wards(d, r, notes, who, ws_mult, we):
+def extra_wards(d, r, notes, who, ws_mult, we, ws_shield_mult=None):
     """The build's extra wards (its own "wards" and its items'), scaled by its ward strength and efficiency, in the
-    free ward slots, then the free art slots [Combat Defence & Healing rule 5, Formulas D]."""
+    free ward slots, then the free art slots [Combat Defence & Healing rule 5, Formulas D].
+    Dual-payload wards scale resistance/block by ws_mult (W4_standing) and shield payload ONLY by ws_shield_mult (W4_shield)."""
+    if ws_shield_mult is None:
+        ws_shield_mult = ws_mult
     unmod = d.setdefault("unmodelled", [])
     main = 0 if d.get("ward", {}).get("model") == "off" else 1
     ds = d.get("divine_sense", 1.0)
     free_ward = C["ward_slots_by_realm"][r] + min(2, int(ds // C["ward_slot_sense_step"])) - main
     max_art_slots = max(1, C["slots_by_realm"][r] + int(d.get("bonus_slots", 0)))
-    free_art = max(0, max_art_slots - len(d.get("arts", [])))
+    ord_arts = sum(1 for a in d.get("arts", []) if not (isinstance(a, dict) and a.get("talisman_free_slot")))
+    free_art = max(0, max_art_slots - ord_arts)
     out, reserved = [], 0.0
     for w in d.get("wards", []):
         name = w.get("name", w.get("id", "ward"))
@@ -748,7 +755,7 @@ def extra_wards(d, r, notes, who, ws_mult, we):
         if f.get("block"):
             f["block"] *= ws_mult
         if f.get("shield"):
-            f["shield"] *= ws_mult
+            f["shield"] *= ws_shield_mult
         if "cost" in f:
             f["cost"] /= eff
         if f["model"] == "drain":
@@ -796,9 +803,16 @@ def to_build(d, r, notes, who):
     kw.update(ward_fields(ward, r, notes, who))
     kw["block"] = ward.get("block", C["typical_block"][r])
     _ws = ward.get("ws_base", C["typical_ws"][r])
-    _xw, _xres = extra_wards(d, r, notes, who,
-                             max(0.1, 1 + _ws / 100) * defence_layers(ward.get("layers", [40, 40, 20, 10]), [], who) / C["w_ref"],
-                             ward.get("we", _ws))
+    _wl = list(ward.get("layers", [40, 40, 20, 10]))
+    _ws_standing_mult = max(0.1, 1 + _ws / 100) * defence_layers(_wl, [], who) / C["w_ref"]
+    _sprep = float(ward.get("shield_prep_pts", 0.0))
+    if _sprep > 0.0:
+        _wl_sh = list(_wl) + [0] * max(0, 4 - len(_wl))
+        _wl_sh[2] = float(_wl_sh[2]) + _sprep
+        _ws_shield_mult = max(0.1, 1 + _ws / 100) * defence_layers(_wl_sh, [], who + " shield") / C["w_ref"]
+    else:
+        _ws_shield_mult = _ws_standing_mult
+    _xw, _xres = extra_wards(d, r, notes, who, _ws_standing_mult, ward.get("we", _ws), _ws_shield_mult)
     body = d.get("body", {})
     check_keys(body, BODY_KEYS, who + ".body")
     if body:
@@ -830,14 +844,18 @@ def to_build(d, r, notes, who):
     for i, a in enumerate(d.get("arts", [])):
         check_keys(a, ART_KEYS, "%s.arts[%d]" % (who, i))
         aid = a.get("id", "art%d" % (i + 1))
-        c, cost, cd = a.get("c_art", 0.0), a.get("cost_share", 0.05), a.get("cooldown", 3.0)
-        lint = 1.0 * (1 + per_cost * cost) + per_cd * (cd - 1)
+        is_tal = bool(a.get("is_talisman", False))
+        c = a.get("c_art", 0.0)
+        cost = 0.0 if is_tal else a.get("cost_share", 0.05)
+        cd = a.get("cooldown", 3.0)
+        eff_cost_lint = 0.05 if is_tal else cost
+        lint = 1.0 * (1 + per_cost * eff_cost_lint) + per_cd * (cd - 1)
         if c > lint + 1e-9:
             notes.append("lint_over\t%s\t%s: c_art %.2f over the art lint %.2f" % (who, aid, c, lint))
         if a.get("c_heal", 0) > C["heal_lint_ratio"] * lint + 1e-9:
             notes.append("lint_over\t%s\t%s: c_heal %.2f over the heal lint %.2f" % (who, aid, a["c_heal"],
                                                                                     C["heal_lint_ratio"] * lint))
-        if not lo <= cost <= hi:
+        if not is_tal and not lo <= cost <= hi:
             notes.append("range\t%s\t%s: cost_share %.3f outside %.3f-%.3f" % (who, aid, cost, lo, hi))
         if not cmin <= cd <= cmax:
             notes.append("range\t%s\t%s: cooldown %.2f outside %.1f-%.0f s" % (who, aid, cd, cmin, cmax))
@@ -857,8 +875,9 @@ def to_build(d, r, notes, who):
                             tuple(a.get("debuff", ())), a.get("c_heal", 0.0), a.get("qi_restore", 0.0),
                             int(a.get("cleanse", 0)), m_mult))
     slots = max(1, C["slots_by_realm"][r] + int(d.get("bonus_slots", 0)))
-    if len(arts) > slots:
-        raise BadInput("%s: %d arts in %d slots (slots_by_realm + bonus_slots)" % (who, len(arts), slots))
+    ord_arts = sum(1 for a in d.get("arts", []) if not (isinstance(a, dict) and a.get("talisman_free_slot")))
+    if ord_arts > slots:
+        raise BadInput("%s: %d arts in %d slots (slots_by_realm + bonus_slots)" % (who, ord_arts, slots))
     kw["arts"] = arts
     old = sim.Build(d.get("name", who), **kw)
     try:
@@ -885,8 +904,19 @@ def to_build(d, r, notes, who):
         ea.group = a.get("group", "")
         ea.steps = list(a.get("steps", []))
         ea.empower = list(a.get("empower", []))
+        ea.is_talisman = bool(a.get("is_talisman", False))
+        ea.talisman_tier = int(a.get("talisman_tier", -1))
+        ea.talisman_stock = int(a.get("talisman_stock", -1))
+        ea.talisman_ward_s = float(a.get("talisman_ward_s", 0.0))
+        ea.talisman_ward_dur = float(a.get("talisman_ward_dur", 0.0))
+        ea.talisman_cleanse_share = float(a.get("talisman_cleanse_share", 0.0))
+        ea.talisman_cleanse_curses = int(a.get("talisman_cleanse_curses", 0))
+        ea.talisman_template = str(a.get("talisman_template", ""))
+        ea.talisman_free_slot = bool(a.get("talisman_free_slot", False))
+        ea.talisman_cost_cd_mult = float(a.get("talisman_cost_cd_mult", 1.0))
         if ea.soul_pct:
             ea.c = 0.0
+    eb.phu_bao = dict(d.get("phu_bao", {}))
     eb.effects = eb.effects + list(d.get("effects", [])) + (
         [{"id": "build-fields", "on": "always", "do": top_fx}] if top_fx else [])
     eb.counters = list(d.get("counters", []))

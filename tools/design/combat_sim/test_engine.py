@@ -2386,6 +2386,158 @@ def t_identical_grants_merge():
     check("no merging under swap_buff (Embers Never Die)", len(B.debuffs) == 2, str(B.debuffs))
 
 
+def t_m1_talismans_combat_and_phu_bao():
+    """M1 Talismans Story 004 (m1-tl-004): AC-1..AC-3 Python engine parity tests."""
+    # 1. AC-1: hoa_cau U_r[tier] * stage_eff scaling + zero-qi battery exemption
+    hoa_t2 = E.Art("tal:hoa_cau:t2", c=2.6, cost=0.0, cd=3.0, element="fire", dtype="fire",
+                   tags=("talisman", "hoa", "fire", "hit"), is_talisman=True, talisman_tier=2,
+                   talisman_stock=3, talisman_template="hoa_cau", talisman_cost_cd_mult=1.21)
+    hoa_t1 = E.Art("tal:hoa_cau:t1", c=2.6, cost=0.0, cd=3.0, element="fire", dtype="fire",
+                   tags=("talisman", "hoa", "fire", "hit"), is_talisman=True, talisman_tier=1,
+                   talisman_stock=2, talisman_template="hoa_cau", talisman_free_slot=True)
+    target = dummy(realm=2, ward_pts=0.0, block=0.0, evade=0.0, body_pts=0.0, n_body=20.0)
+    a_cf = dummy(realm=2, stage_mult=1.30, M=1.0, layers=[0, 0, 0, 0, 0], crit=0.0,
+                 gain_on_hit=0.05, leech_qi=0.05, leech_hp=0.05, arts=[hoa_t2, hoa_t1],
+                 effects=[{"id": "qc", "on": "always", "do": [{"mod": {"qi_on_crit": 5.0}}]}])
+    f1, A1, B1 = setup(a=a_cf, b=target)
+    A1.qi = 10.0
+    A1.hp = A1.hp_max * 0.5
+    hp0_a = A1.hp
+    hp0_b = B1.hp
+    f1.hit(A1, B1, 2.6, "fire", hoa_t2, kind="art")
+    dmg_t2 = hp0_b - B1.hp
+    check("m1-tl-004 AC-1: T2 hoa_cau at CF stage 1.30 deals 134.56 pre-M",
+          abs(dmg_t2 - 39.81 * 1.30 * 2.6) < 1e-6 and abs(round(dmg_t2, 2) - 134.56) < 1e-6, str(dmg_t2))
+    check("m1-tl-004 AC-1: hoa_cau gains 0 spiritual power on hit/leech while keeping leech_hp",
+          abs(A1.qi - 10.0) < 1e-9 and A1.hp > hp0_a, "qi=%s hp=%s->%s" % (A1.qi, hp0_a, A1.hp))
+    hp1_b = B1.hp
+    f1.hit(A1, B1, 2.6, "fire", hoa_t1, kind="art")
+    dmg_t1 = hp1_b - B1.hp
+    check("m1-tl-004 AC-1: T1 hoa_cau at CF uses stage_eff=1.0 -> 41.21",
+          abs(dmg_t1 - 15.85 * 1.0 * 2.6) < 1e-6 and abs(round(dmg_t1, 2) - 41.21) < 1e-6, str(dmg_t1))
+    check("m1-tl-004 AC-2: Formation +21% art_cost_pct sets hoa_cau opening cd to 3630 ms",
+          A1.ready[0] == 3630, str(A1.ready[0]))
+
+    # 2. AC-1: thanh_tam 0 RNG draws at supp=1.0 on 2-stack debuff, skips Embers Never Die & Moss Ledger & fatigue,
+    #    and strips 1-stack Corpse Rot at 12.5% (supp=0.25)
+    tt_t2 = E.Art("tal:thanh_tam:t2", c=0.0, cost=0.0, cd=6.0, element="water", dtype="phys",
+                  tags=("talisman", "thuy", "cleanse"), is_talisman=True, talisman_tier=2,
+                  talisman_stock=2, talisman_cleanse_share=0.5, talisman_cleanse_curses=1)
+    f_cl, Ac, Bc = setup(
+        a=dummy(realm=2, arts=[tt_t2]),
+        b=dummy(realm=2, effects=[
+            {"id": "end", "on": "fight_start", "do": [{"protect": {"el": "fire", "swap_buff": True}}]},
+            {"id": "ml", "on": "fight_start", "do": [{"protect": {"el": "wood", "for_first": 4}}]},
+        ]),
+    )
+    f_cl.fire_event(Bc, "fight_start", {})
+    f_cl.add_stacks(Bc, Ac, "fire", 2, 10, False)
+    f_cl.add_stacks(Bc, Ac, "wood", 2, 10, False)
+    f_cl.add_stacks(Bc, Ac, "metal", 2, 10, False)
+    f_cl.apply_status(Bc, Ac, {"id": "sundered", "stacks": 1, "dur": 5.0, "chance": 1.0})
+    st_before = f_cl.rng.getstate()
+    rem_c = f_cl.talisman_cleanse(Ac, tt_t2)
+    st_after = f_cl.rng.getstate()
+    check("m1-tl-004 AC-1: same-realm thanh_tam on 2-stack metal + 1 curse uses 0 RNG draws and skips Embers/Moss",
+          st_before == st_after and abs(rem_c - 2.0) < 1e-9
+          and abs(Ac.count(Ac.debuffs, "fire") - 2.0) < 1e-9
+          and abs(Ac.count(Ac.debuffs, "wood") - 2.0) < 1e-9
+          and abs(Ac.count(Ac.debuffs, "metal") - 1.0) < 1e-9
+          and Ac.st("sundered") == 0,
+          "rem=%s fire=%s wood=%s metal=%s sun=%s" % (rem_c, Ac.count(Ac.debuffs, "fire"),
+                                                     Ac.count(Ac.debuffs, "wood"), Ac.count(Ac.debuffs, "metal"), Ac.st("sundered")))
+
+    # T0 thanh_tam vs DT (realm 4, supp=0.25) on 1-stack Corpse Rot -> 12.5% roll
+    tt_t0 = E.Art("tal:thanh_tam:t0", c=0.0, cost=0.0, cd=6.0, element="water", dtype="phys",
+                  tags=("talisman", "thuy", "cleanse"), is_talisman=True, talisman_tier=0,
+                  talisman_stock=2, talisman_cleanse_share=0.5, talisman_cleanse_curses=1)
+    hits_cr = 0
+    for sd in range(400):
+        f_cr = E.Fight(dummy(realm=0, arts=[tt_t0]), dummy(realm=4), seed=sd + 10, order="fixed")
+        f_cr.apply_status(f_cr.B, f_cr.A, {"id": "corpse_rot", "stacks": 1, "dur": 10.0, "chance": 1.0})
+        if f_cr.talisman_cleanse(f_cr.A, tt_t0) > 0:
+            hits_cr += 1
+    check("m1-tl-004 AC-1: T0 vs DT 1-stack Corpse Rot strips ~12.5% (400 trials in [28, 75])",
+          28 <= hits_cr <= 75, "hits=%d/400" % hits_cr)
+
+    # 3. AC-2: W4_standing vs W4_shield separation on dual-payload ward in fight.py
+    import fight as F
+    d_dual = {
+        "name": "dual_w4",
+        "realm": 2,
+        "layers": [0, 0, 0, 0, 0],
+        "ward": {"ws_base": 0.0, "we": 0.0, "layers": [0, 0, 0, 0], "shield_prep_pts": 14.0},
+        "wards": [{"id": "dual", "model": "reserved", "payload": "physical 100 points, shield 0.20", "payment": "reserved 0.10"}],
+        "arts": [{"id": "a1", "c_art": 1.0, "cost_share": 0.05, "cooldown": 2.0, "kind": "phys"}],
+    }
+    b_dual = F.to_build(d_dual, 2, [], "dual_w4")
+    w_ref = F.C["w_ref"]
+    check("m1-tl-004 AC-2: huyen_thuan_phu scales shield payload (W4_shield=1.14) without altering resistance (W4_standing=1.00)",
+          abs(b_dual.wards[0]["payload"]["phys"] - 100.0 / w_ref) < 1e-6
+          and abs(b_dual.wards[0]["shield"] - 0.20 * 1.14 / w_ref) < 1e-6,
+          str(b_dual.wards[0]))
+
+    # 4. AC-3: Phu Bao blood-essence full-affordability (hp in {500, 121, 120, 2}), exemption from 3 Effects,
+    #    Sleep stop_clock pause, mid-channel Silence interrupt, and direct hit 7768.62 / 6991.76 vs NS
+    pb_spec = {
+        "id": "pb:fire_t2", "tier": 2, "c_pb": 3.675, "M_pb": 53.10, "dtype": "fire", "element": "fire",
+        "parts": [[1.0, "fire", "fire"]], "tags": ["talisman", "hit", "hoa", "fire"],
+        "armed": True, "unarmed_reason": "Safety Latch SAFE",
+        "ready_cd": 2.5, "ready_cd_ms": 2500, "windup_ms": 2000, "qi_share": 0.24, "blood_ratio": 0.50,
+        "uses_per_fight": 1, "guards": [], "gate_conds": [], "neg_dmg_mult": 1.0,
+    }
+    three_fx = [
+        {"id": "eff:Debt of Stone", "on": "art_fired", "scale": {"read": "event.hp_paid_share", "per": 0.02},
+         "do": [{"stacks": {"el": "earth", "n": 1, "for": 15, "side": "own"}}]},
+        {"id": "eff:Shield Pays the Blood", "on": "always", "do": [{"mod": {"shield_pays": 1, "healing": -20}}]},
+        {"id": "eff:Whetstone Vow", "on": "always", "do": [{"mod": {"hp_cost_red": 0.5, "heal_cap": 0.8}}]},
+    ]
+    for hp_start, should_start in ((500.0, True), (121.0, True), (120.0, False), (2.0, False)):
+        fp, Ap, Bp = setup(a=dummy(realm=0, body_shield=0.5, phu_bao=pb_spec, effects=three_fx), b=dummy(realm=2))
+        Ap.hp_max = 1000.0
+        Ap.hp = hp_start
+        Ap.qi = 0.0
+        bb0 = Ap.body_bar
+        fp.t = 2500
+        fp._try_start_pb(Ap, Bp)
+        if should_start:
+            check("m1-tl-004 AC-3: hp=%g affords 120 blood-essence HP (exempt from 3 Effects)" % hp_start,
+                  Ap.pb_windup_until == 4500 and abs(Ap.hp - (hp_start - 120.0)) < 1e-6
+                  and abs(Ap.body_bar - bb0) < 1e-6 and Ap.count(Ap.buffs, "earth") == 0.0
+                  and abs(Ap.pb_blood_hp_paid - 120.0) < 1e-6,
+                  "wu=%s hp=%s bb=%s/%s earth=%s" % (Ap.pb_windup_until, Ap.hp, Ap.body_bar, bb0, Ap.count(Ap.buffs, "earth")))
+        else:
+            check("m1-tl-004 AC-3: hp=%g waits cleanly (0 spend, 0 charge, no cd reset)" % hp_start,
+                  Ap.pb_windup_until is None and abs(Ap.hp - hp_start) < 1e-6 and Ap.pb_ready == 2500
+                  and "Insufficient Spiritual Power / Health for Blood-Essence" in Ap.pb_non_fire_reasons,
+                  "wu=%s hp=%s ready=%s rsns=%s" % (Ap.pb_windup_until, Ap.hp, Ap.pb_ready, Ap.pb_non_fire_reasons))
+
+    # Direct hit damage 7768.62 vs CF (realm 2) and 6991.76 vs NS (realm 3, supp=0.90)
+    for foe_r, want_d in ((2, 7768.62), (3, 6991.76)):
+        fd, Ad, Bd = setup(a=dummy(realm=0, phu_bao=pb_spec),
+                           b=dummy(realm=foe_r, ward_pts=0.0, block=0.0, evade=0.0, body_pts=0.0, n_body=50.0))
+        hp0 = Bd.hp
+        fd._fire_phu_bao_strike(Ad, Bd)
+        got_d = hp0 - Bd.hp
+        check("m1-tl-004 AC-3: Phu Bao T2 Fire pre-defence damage vs realm %d = %.2f" % (foe_r, want_d),
+              abs(round(got_d, 2) - want_d) < 1e-6, "got=%.6f" % got_d)
+
+    # Sleep pauses pb_ready without resetting; mid-channel Silence aborts with 0 charge & resets pb_ready
+    fs, As, Bs = setup(a=dummy(realm=0, phu_bao=pb_spec), b=dummy(realm=2))
+    fs.t = 1000
+    fs.stop_clock(As, 2000)
+    check("m1-tl-004 AC-3: Sleep stop_clock pauses pb_ready (2500 + 2000 = 4500)", As.pb_ready == 4500, str(As.pb_ready))
+    fs.t = 4500
+    fs._try_start_pb(As, Bs)
+    check("m1-tl-004 AC-3: windup opens at 4500 -> 6500", As.pb_windup_until == 6500, str(As.pb_windup_until))
+    fs.t = 5000
+    fs.apply_status(Bs, As, {"id": "silence", "stacks": 1, "dur": 2.0, "tag": "hoa", "chance": 1.0})
+    check("m1-tl-004 AC-3: mid-channel Silence aborts windup, 0 charge spent, resets pb_ready to 7500",
+          As.pb_windup_until is None and As.pb_charges_used == 0 and As.pb_ready == 7500
+          and "Interrupted during windup" in As.pb_non_fire_reasons,
+          "wu=%s used=%s ready=%s rsns=%s" % (As.pb_windup_until, As.pb_charges_used, As.pb_ready, As.pb_non_fire_reasons))
+
+
 def main():
     for name, fn in sorted(globals().items()):
         if name.startswith("t_"):

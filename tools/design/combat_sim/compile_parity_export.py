@@ -139,11 +139,15 @@ def compile_case(inp):
     rec = dataclasses.asdict(b)
     if getattr(b, "diagram_always", False):
         rec["diagram_always"] = True
-    for late in ("pill", "tech_layers", "meters"):   # fields added later stay out at their default (world-depth Stage 5)
+    for late in ("pill", "tech_layers", "meters", "phu_bao"):   # fields added later stay out at their default
         if rec.get(late) == {}:
             rec.pop(late, None)
-    for art in rec.get("arts", []):   # fields added later stay out at their default (world-depth Stage 5: escape)
-        for late, dv in (("escape", 0.0), ("movements", []), ("movement_counter", "")):
+    for art in rec.get("arts", []):   # fields added later stay out at their default
+        for late, dv in (("escape", 0.0), ("movements", []), ("movement_counter", ""),
+                         ("is_talisman", False), ("talisman_tier", -1), ("talisman_stock", -1),
+                         ("talisman_ward_s", 0.0), ("talisman_ward_dur", 0.0),
+                         ("talisman_cleanse_share", 0.0), ("talisman_cleanse_curses", 0),
+                         ("talisman_template", ""), ("talisman_free_slot", False), ("talisman_cost_cd_mult", 1.0)):
             if art.get(late) == dv:
                 art.pop(late, None)
     return {"name": inp["name"], "input": inp, "build": rec, "unmodelled": exp["unmodelled"]}

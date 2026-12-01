@@ -3,7 +3,7 @@ extends RefCounted
 ## One row of a fight's timeline log (ADR-0001: built only when the request turns the log on). The layout matches
 ## the sim's parity log ([code]Fight.plog[/code]) so the parity suite compares them directly.
 
-enum Kind { PULSE, ART, HIT, TICK, QI_TICK, STACKS, STATUS, SOUL, CLEANSE, EFFECT, BANK, CULL, DOWN, STEP, EMPOWER, REFLECT, RETURN, FEED, ESCAPE, MOVEMENT, METER }
+enum Kind { PULSE, ART, HIT, TICK, QI_TICK, STACKS, STATUS, SOUL, CLEANSE, EFFECT, BANK, CULL, DOWN, STEP, EMPOWER, REFLECT, RETURN, FEED, ESCAPE, MOVEMENT, METER, TAL_WARD, PB_START, PB_INTERRUPT }
 
 var kind: Kind
 var t_ms: int
@@ -68,6 +68,12 @@ func to_array() -> Array:
 			out = ["reflect", t_ms, side]
 		Kind.RETURN:
 			out = ["return", t_ms, side]
+		Kind.TAL_WARD:
+			out = ["tal_ward", t_ms, side, str(art_id)]
+		Kind.PB_START:
+			out = ["pb_start", t_ms, side, str(art_id)]
+		Kind.PB_INTERRUPT:
+			out = ["pb_interrupt", t_ms, side, str(art_id)]
 	for v in values:
 		out.append(v)
 	return out

@@ -1,0 +1,134 @@
+{
+  "name": "t36_talismans_exact",
+  "slice": 36,
+  "chance_free": true,
+  "seed": 362,
+  "doc": "M1 Talismans Story 004 (m1-tl-004), chance-free: slotted T2/T1 hoa_cau (stage_eff 1.30 on tier==realm vs 1.0 on tier<realm, Formation +21% art_cost_pct -> 3.630 s cd, stock exhaustion, zero-qi battery exemption while keeping leech_hp), kim_cuong cast shield bar (W4_tal 375.35, 4.0 s dur), same-realm thanh_tam cleanse (0 RNG draws on 2-stack debuff & same-realm curse), and liet_hoa_phu non-double-dip L4 prep.",
+  "a": {
+    "name": "talisman-duelist",
+    "realm": 2,
+    "stage_mult": 1.3,
+    "layers": [20, 40, 10, 0, 0],
+    "crit": 0.0,
+    "evade": 0.0,
+    "acc": 1.0,
+    "n_body": 1.6,
+    "n_qi": 1.4,
+    "ward_pts": 150.0,
+    "block": 12.0,
+    "gain_on_hit": 0.05,
+    "leech_qi": 0.05,
+    "leech_hp": 0.02,
+    "arts": [
+      {
+        "name": "tal:hoa_cau:t2",
+        "c": 2.6,
+        "cost": 0.0,
+        "cd": 3.0,
+        "element": "fire",
+        "dtype": "fire",
+        "tags": ["talisman", "hoa", "fire", "hit"],
+        "is_talisman": true,
+        "talisman_tier": 2,
+        "talisman_stock": 3,
+        "talisman_template": "hoa_cau",
+        "talisman_cost_cd_mult": 1.21
+      },
+      {
+        "name": "tal:hoa_cau:t1",
+        "c": 2.6,
+        "cost": 0.0,
+        "cd": 3.0,
+        "element": "fire",
+        "dtype": "fire",
+        "tags": ["talisman", "hoa", "fire", "hit"],
+        "is_talisman": true,
+        "talisman_tier": 1,
+        "talisman_stock": 2,
+        "talisman_template": "hoa_cau",
+        "talisman_free_slot": true
+      },
+      {
+        "name": "tal:kim_cuong:t2",
+        "c": 0.0,
+        "cost": 0.0,
+        "cd": 6.0,
+        "element": "",
+        "dtype": "phys",
+        "tags": ["talisman", "ward"],
+        "guards": [{"read": "own.hp_share", "op": "<=", "value": 0.98}],
+        "is_talisman": true,
+        "talisman_tier": 2,
+        "talisman_stock": 2,
+        "talisman_ward_s": 375.35,
+        "talisman_ward_dur": 4.0,
+        "talisman_template": "kim_cuong"
+      },
+      {
+        "name": "tal:thanh_tam:t2",
+        "c": 0.0,
+        "cost": 0.0,
+        "cd": 6.0,
+        "element": "water",
+        "dtype": "phys",
+        "tags": ["talisman", "thuy", "cleanse"],
+        "guards": [{"read": "own.cleansable", "op": ">=", "value": 1.0}],
+        "is_talisman": true,
+        "talisman_tier": 2,
+        "talisman_stock": 2,
+        "talisman_cleanse_share": 0.5,
+        "talisman_cleanse_curses": 1,
+        "talisman_template": "thanh_tam"
+      },
+      {
+        "name": "flame-slash",
+        "c": 1.5,
+        "cost": 0.06,
+        "cd": 2.5,
+        "element": "fire",
+        "dtype": "fire",
+        "tags": ["fire", "hit"]
+      }
+    ],
+    "effects": [
+      {
+        "id": "talisman:power_l4",
+        "on": "always",
+        "do": [{"mod": {"L4": 50.0, "tags": ["talisman"]}}]
+      },
+      {
+        "id": "prep:liet_hoa_phu",
+        "on": "always",
+        "do": [
+          {"mod": {"L4": 30.0, "element": "fire", "not_tags": ["talisman"]}},
+          {"mod": {"L4": 20.0, "element": "fire", "tags": ["talisman"]}}
+        ]
+      }
+    ]
+  },
+  "b": {
+    "name": "ember-warden",
+    "realm": 2,
+    "layers": [20, 30, 10, 0, 0],
+    "crit": 0.0,
+    "evade": 0.0,
+    "acc": 1.0,
+    "n_body": 2.2,
+    "n_qi": 1.8,
+    "ward_pts": 160.0,
+    "block": 12.0,
+    "arts": [
+      {
+        "name": "venom-palm",
+        "c": 1.6,
+        "cost": 0.05,
+        "cd": 3.0,
+        "element": "wood",
+        "dtype": "elem",
+        "debuff": [2.0, 8.0],
+        "statuses": [{"id": "sundered", "stacks": 1, "chance": 1.0}],
+        "tags": ["wood", "hit"]
+      }
+    ]
+  }
+}

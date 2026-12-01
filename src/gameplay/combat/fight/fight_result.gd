@@ -23,6 +23,12 @@ var deciding_layer: int = -1
 var log_rows: Array[FightLogRow] = []
 ## Notes on the request (2026-11-26): a request tag the fight ignored, once each (Combat rule 26, AC-CB-104).
 var notes: PackedStringArray = []
+## M1 Talismans (story-004): per-side talisman firing tallies, Phu Bao charges used, blood-essence HP paid,
+## and canonical non-fire reason strings (keys "A" and "B").
+var talisman_usages: Dictionary = {}
+var phu_bao_charges_used: Dictionary = {}
+var blood_essence_hp_paid: Dictionary = {}
+var talisman_non_fire_reasons: Dictionary = {}
 
 
 ## The sim's win code: "A", "B", "draw" (both down) or "time" (the limit).

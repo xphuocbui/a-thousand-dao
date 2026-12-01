@@ -67,8 +67,9 @@ static func defend(f: Fight, att: FighterState, dfn: FighterState, amount: float
 		x_sum += r
 	var r_raw: float = rw + ro + x_sum
 	# penetration in points, its type scope matching this part's final type (CD&H rule 4, AC-CD-13)
+	var is_pb: bool = str(ctx.get("kind", "")) == "phu_bao"
 	var r: float = r_raw
-	if am:
+	if am and not is_pb:
 		# the hit's context already carries this part's type in the usual case; a copy only when it does not
 		var pen_ctx: Dictionary = ctx
 		if str(ctx.get("dtype", "")) != sdt or ctx.size() == 0:
@@ -86,7 +87,8 @@ static func defend(f: Fight, att: FighterState, dfn: FighterState, amount: float
 	else:
 		prevented = -amount * absf(r) / 100.0
 		bill_share = 0.0
-	var bill_up: float = 1.0 + (att.p.ward_bill_pct + ((asm[FighterState.SM_WARD_BILL] if asf else f.m(att, "ward_bill", null)) if am else 0.0)) / 100.0
+	var att_wb: float = 0.0 if is_pb else (att.p.ward_bill_pct + ((asm[FighterState.SM_WARD_BILL] if asf else f.m(att, "ward_bill", null)) if am else 0.0))
+	var bill_up: float = 1.0 + att_wb / 100.0
 	if not dfn.statuses.is_empty():
 		var lw_n: float = dfn.st("leaking_ward")
 		if lw_n > 0.0:
@@ -121,7 +123,7 @@ static func defend(f: Fight, att: FighterState, dfn: FighterState, amount: float
 		blk *= ((dsm[FighterState.SM_TICK_BLOCK] if dsf else f.m(dfn, "tick_block", null)) if dm else 0.0) / 100.0
 	# Keen Edge, Hidden Moon: the defender's own block counts nothing, or the attacker's hits ignore it
 	if (dm and (dsm[FighterState.SM_NO_BLOCK] if dsf else f.m(dfn, "no_block", null)) > 0.0) \
-			or (att != null and am and (asm[FighterState.SM_IGNORE_BLOCK] if asf else f.m(att, "ignore_block", null)) > 0.0):
+			or (not is_pb and att != null and am and (asm[FighterState.SM_IGNORE_BLOCK] if asf else f.m(att, "ignore_block", null)) > 0.0):
 		blk = 0.0
 	var blocked: float = minf(maxf(0.0, a), blk)
 	a = maxf(0.0, a - blk)
@@ -135,7 +137,7 @@ static func defend(f: Fight, att: FighterState, dfn: FighterState, amount: float
 		asf = false
 	var reached := false
 	if a > 0.0:
-		var byp: float = 0.0 if is_tick else minf(k.bypass_cap, (art.bypass if art != null else 0.0) + (f.m(att, "bypass", ctx) if am else 0.0))
+		var byp: float = 0.0 if (is_tick or is_pb) else minf(k.bypass_cap, (art.bypass if art != null else 0.0) + (f.m(att, "bypass", ctx) if am else 0.0))
 		if ctx is Dictionary and bool((ctx as Dictionary).get("pass_shields", false)):   # a free hit passing shields
 			byp = 1.0
 		var through: float = a * byp
@@ -166,6 +168,25 @@ static func defend(f: Fight, att: FighterState, dfn: FighterState, amount: float
 			w.quiet_since = f.t
 			rest -= soak
 			ward_took += soak
+		if rest > 0.0 and not dfn.tal_shields.is_empty() and not is_tick and dtype != &"soul":
+			var live_ts: Array[FighterState.TalShieldState] = []
+			for ts in dfn.tal_shields:
+				if ts.until <= f.t or ts.left <= 0.0:
+					continue
+				if rest > 0.0:
+					var tsoak: float = minf(rest, ts.left)
+					ts.left -= tsoak
+					rest -= tsoak
+					ward_took += tsoak
+					if ts.left <= 1e-9:
+						ts.left = 0.0
+						if dp.listeners.has("shield_broken"):
+							EffectRunner.fire(f, dfn, "shield_broken", {"talisman_ward": 1})
+							dsf = false
+							asf = false
+				if ts.left > 0.0:
+					live_ts.append(ts)
+			dfn.tal_shields = live_ts
 		if rest > 0.0 and dfn.sward > 0.0 and not is_tick and dtype != &"soul":   # the stance ward (W1, 2026-11-26)
 			var ssoak: float = minf(rest, dfn.sward)
 			if not (dm and f.m(dfn, "ward_fixed", null) > 0.0):   # Hold a ward: it stops hits but loses nothing

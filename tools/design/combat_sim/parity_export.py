@@ -117,8 +117,14 @@ def run_chancy(fx, name, a, b):
 
 # Fields added after the expected files were written are left out while at their default, so every earlier
 # expected file stays byte-identical (world-depth Stage 5): an art's escape (slice E).
-LATE_ART_FIELDS = {"escape": 0.0, "movements": [], "movement_counter": ""}   # movements: slice 8b
-LATE_BUILD_FIELDS = {"pill": {}, "tech_layers": {}, "meters": {}}
+LATE_ART_FIELDS = {
+    "escape": 0.0, "movements": [], "movement_counter": "",   # movements: slice 8b
+    "is_talisman": False, "talisman_tier": -1, "talisman_stock": -1,
+    "talisman_ward_s": 0.0, "talisman_ward_dur": 0.0,
+    "talisman_cleanse_share": 0.0, "talisman_cleanse_curses": 0,
+    "talisman_template": "", "talisman_free_slot": False, "talisman_cost_cd_mult": 1.0,
+}
+LATE_BUILD_FIELDS = {"pill": {}, "tech_layers": {}, "meters": {}, "phu_bao": {}}
 
 
 def as_doc(b):

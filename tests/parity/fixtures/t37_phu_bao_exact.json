@@ -1,0 +1,117 @@
+{
+  "name": "t37_phu_bao_exact",
+  "slice": 37,
+  "chance_free": true,
+  "seed": 371,
+  "doc": "M1 Talismans Story 004 (m1-tl-004), chance-free: cross-realm gap=2 Phu Bao (pb_windup=2.0s concurrent with ordinary arts, Formation +21% cost -> 3.025 s ready_cd & -14% damage -> 0.86x, blood-essence hp_need at low qi exempt from Debt of Stone / Shield Pays the Blood / Whetstone Vow), plus gap=0 Phu Bao on side B and Silence pre-activation wait.",
+  "a": {
+    "name": "qr-phu-bao-wielder",
+    "realm": 0,
+    "layers": [20, 20, 0, 0, 0],
+    "crit": 0.0,
+    "evade": 0.0,
+    "acc": 1.0,
+    "n_body": 4.0,
+    "n_qi": 0.4,
+    "ward_pts": 80.0,
+    "block": 5.0,
+    "body_shield": 0.2,
+    "arts": [
+      {
+        "name": "heavy-strike",
+        "c": 1.2,
+        "cost": 0.3,
+        "cd": 1.5,
+        "element": "fire",
+        "dtype": "fire",
+        "tags": ["fire", "hit"]
+      }
+    ],
+    "phu_bao": {
+      "id": "pb:fire_t2",
+      "tier": 2,
+      "c_pb": 3.675,
+      "M_pb": 53.1,
+      "dtype": "fire",
+      "element": "fire",
+      "parts": [[1.0, "fire", "fire"]],
+      "tags": ["talisman", "hit", "hoa", "fire"],
+      "armed": true,
+      "unarmed_reason": "Safety Latch SAFE",
+      "ready_cd": 3.025,
+      "ready_cd_ms": 3025,
+      "windup_ms": 2000,
+      "qi_share": 0.24,
+      "blood_ratio": 0.5,
+      "uses_per_fight": 1,
+      "guards": [{"read": "own.hp_share", "op": "<=", "value": 0.99}],
+      "gate_conds": [],
+      "neg_dmg_mult": 0.86,
+      "in_formation": true
+    },
+    "effects": [
+      {
+        "id": "eff:Debt of Stone",
+        "on": "art_fired",
+        "scale": {"read": "event.hp_paid_share", "per": 0.02},
+        "do": [{"stacks": {"el": "earth", "n": 1, "for": 15, "side": "own"}}]
+      },
+      {
+        "id": "eff:Shield Pays the Blood",
+        "on": "always",
+        "do": [{"mod": {"shield_pays": 1, "healing": -20}}]
+      },
+      {
+        "id": "eff:Whetstone Vow",
+        "on": "always",
+        "do": [{"mod": {"hp_cost_red": 0.5, "heal_cap": 0.8}}]
+      }
+    ]
+  },
+  "b": {
+    "name": "cf-guardian",
+    "realm": 2,
+    "layers": [10, 10, 0, 0, 0],
+    "crit": 0.0,
+    "evade": 0.0,
+    "acc": 1.0,
+    "n_body": 2.4,
+    "n_qi": 1.6,
+    "ward_pts": 120.0,
+    "block": 10.0,
+    "arts": [
+      {
+        "name": "seal-talisman-palm",
+        "c": 0.6,
+        "cost": 0.05,
+        "cd": 4.0,
+        "element": "metal",
+        "dtype": "phys",
+        "statuses": [{"id": "silence", "stacks": 1, "dur": 2.0, "tag": "talisman", "chance": 1.0}],
+        "tags": ["metal", "hit"]
+      }
+    ],
+    "phu_bao": {
+      "id": "pb:metal_t2",
+      "tier": 2,
+      "c_pb": 3.2,
+      "M_pb": 45.0,
+      "dtype": "phys",
+      "element": "metal",
+      "parts": [[1.0, "phys", "metal"]],
+      "tags": ["talisman", "hit", "kim", "metal", "phys"],
+      "armed": true,
+      "unarmed_reason": "Safety Latch SAFE",
+      "ready_cd": 2.5,
+      "ready_cd_ms": 2500,
+      "windup_ms": 0,
+      "qi_share": 0.0,
+      "blood_ratio": 0.5,
+      "uses_per_fight": 1,
+      "guards": [{"read": "own.hp_share", "op": "<=", "value": 0.85}],
+      "gate_conds": [],
+      "neg_dmg_mult": 1.0,
+      "in_formation": false
+    }
+  }
+}

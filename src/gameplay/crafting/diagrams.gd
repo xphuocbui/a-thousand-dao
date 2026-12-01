@@ -237,16 +237,34 @@ static func apply(gd: GameData, p: FighterProfile, diagram: Dictionary, placemen
 		by_id[str(a.id)] = a
 	var node_art: Array = []   # node index -> ArtDef copy or null
 	var placed := {}
+	var pb_id: String = str(p.phu_bao.get("id", "")) if not p.phu_bao.is_empty() else ""
+	var pb_armed: bool = bool(p.phu_bao.get("armed", false)) if not p.phu_bao.is_empty() else false
+	var pb_node: int = -1
 	for ni in nodes.size():
 		var aid: String = str(placement[ni]) if ni < placement.size() else ""
 		if not is_open(nodes[ni], level):
 			aid = ""   # a closed node holds no art (rule 7)
+		if aid != "" and pb_id != "" and (aid == pb_id or aid == "phu_bao"):
+			# Unarmed Phù Bảo reads "empty" (talismans.md AC-TL-08); ARMED Phù Bảo occupies the node.
+			if pb_armed and int(p.phu_bao.get("uses_per_fight", 1)) > 0:
+				pb_node = ni
+				p.phu_bao["in_formation"] = true
+			node_art.append(null)
+			continue
 		if aid != "" and by_id.has(aid) and not placed.has(aid):
+			var cand: ArtDef = by_id[aid]
+			# free_slots[talisman] sits outside the Combat Formation diagram; exhausted talisman reads "empty".
+			if cand.talisman_free_slot or (cand.is_talisman and cand.talisman_stock == 0):
+				node_art.append(null)
+				continue
 			placed[aid] = true
-			node_art.append(_copy(by_id[aid]))
+			node_art.append(_copy(cand))
 		else:
 			node_art.append(null)
-	var tags_of := func(i: int) -> Array: return [] if node_art[i] == null else Array(node_art[i].tags_s)
+	var tags_of := func(i: int) -> Array:
+		if i == pb_node:
+			return Array(p.phu_bao.get("tags", []))
+		return [] if node_art[i] == null else Array(node_art[i].tags_s)
 	var adj := {}
 	for l in diagram.get("links", []):
 		if str(l.kind) == "adj" and is_open(l, level):
@@ -255,12 +273,40 @@ static func apply(gd: GameData, p: FighterProfile, diagram: Dictionary, placemen
 					adj[pair[0]] = []
 				adj[pair[0]].append(pair[1])
 	for ni in nodes.size():
-		var art: ArtDef = node_art[ni]
-		if art == null:
-			continue   # an empty node does nothing (Edge Cases)
 		var node: Dictionary = nodes[ni]
 		var rule: Dictionary = node.get("rule", {})
 		var pol: String = str(node.get("polarity", "+"))
+		if ni == pb_node:
+			var pb_tags_a: Array = Array(p.phu_bao.get("tags", []))
+			match str(rule.get("type", "")):
+				"mod":
+					if _matches(node, pb_tags_a):
+						var vp: float = scaled(float(rule.value), pol, s, share)
+						_set_phu_bao_mod(p.phu_bao, str(rule.key), vp)
+						lines.append("node %d (%s %s): phu_bao %s %+.1f%%" % [ni + 1, pol, str(rule.key), str(rule.key), vp])
+				"adj_mod":
+					var hit_pb: bool = false
+					for o_pb in adj.get(ni, []):
+						if Array(tags_of.call(o_pb)).has(str(rule.tag)):
+							hit_pb = true
+					if hit_pb:
+						var vp2: float = scaled(float(rule.value), pol, s, share)
+						_set_phu_bao_mod(p.phu_bao, str(rule.key), vp2)
+						lines.append("node %d (%s, beside %s): phu_bao %s %+.1f%%" % [ni + 1, pol, str(rule.tag), str(rule.key), vp2])
+				"gate":
+					var ec_pb := EffectCompiler.new(CombatConstants.from_game_data(gd))
+					var g_pb: Array[EffectDef.CondDef] = ec_pb.compile_conds([rule.cond], "diagram %s node %d" % [diagram.get("id", ""), ni + 1], {})
+					var cur_g: Array[EffectDef.CondDef] = p.phu_bao_gate_conds.duplicate()
+					cur_g.append_array(g_pb)
+					p.phu_bao_gate_conds = cur_g
+					var raw_gc: Array = Array(p.phu_bao.get("gate_conds", [])).duplicate(true)
+					raw_gc.append((rule.cond as Dictionary).duplicate(true))
+					p.phu_bao["gate_conds"] = raw_gc
+					lines.append("node %d (gate): phu_bao fires only while %s %s %s" % [ni + 1, rule.cond.read, rule.cond.op, str(rule.cond.value)])
+			continue
+		var art: ArtDef = node_art[ni]
+		if art == null:
+			continue   # an empty node does nothing (Edge Cases)
 		match str(rule.get("type", "")):
 			"mod":
 				if _matches(node, Array(art.tags_s)):
@@ -318,10 +364,34 @@ static func _set_mod(art: ArtDef, key: String, v: float, cost_min_pct: float = -
 	match key:
 		"art_speed_pct":
 			art.node_speed_pct += v
-		"art_cost_pct":   # F1's bounds: art_cost_pct's reduction stays within its Modifier System bound
-			art.node_cost_pct = maxf(cost_min_pct, art.node_cost_pct + v)
+		"art_cost_pct":   # F1's bounds; on source:talisman, negative-polarity +X% converts to cooldown mult (AC-TL-08)
+			if art.is_talisman:
+				if v > 0.0:
+					art.talisman_cost_cd_mult *= 1.0 + v / 100.0
+			else:
+				art.node_cost_pct = maxf(cost_min_pct, art.node_cost_pct + v)
 		"damage_pct":
 			art.m_mult *= 1.0 + v / 100.0
+
+
+## Applies Formation node rules onto an ARMED Phù Bảo (talismans.md AC-TL-08):
+## - `+art_cost_pct` (v > 0) scales `ready_cd_ms = round_ms(ready_cd * (1 + v / 100))`
+## - negative `damage_pct` (v < 0) scales `neg_dmg_mult` floored at `0.50`
+## - positive `+damage_pct`, `±art_speed_pct`, and Feed links are ignored.
+static func _set_phu_bao_mod(pb: Dictionary, key: String, v: float) -> void:
+	match key:
+		"art_cost_pct":
+			if v > 0.0:
+				var base_cd: float = float(pb.get("ready_cd", 2.5))
+				var new_cd: float = base_cd * (1.0 + v / 100.0)
+				pb["ready_cd"] = new_cd
+				pb["ready_cd_ms"] = CombatConstants.ms(new_cd)
+		"damage_pct":
+			if v < 0.0:
+				var cur_m: float = float(pb.get("neg_dmg_mult", 1.0))
+				pb["neg_dmg_mult"] = maxf(0.50, cur_m * (1.0 + v / 100.0))
+		"art_speed_pct":
+			pass   # ARMED Phù Bảo ignores both +art_speed_pct and -art_speed_pct (AC-TL-08)
 
 
 static func _copy(a: ArtDef) -> ArtDef:

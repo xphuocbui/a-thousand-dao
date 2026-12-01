@@ -124,6 +124,8 @@ func _init(profile_a: FighterProfile, profile_b: FighterProfile, constants: Comb
 		for art in p.arts:
 			if not art.guards.is_empty() or not art.steps.is_empty() or not art.empower.is_empty():   # these read the fire log
 				_fx = true
+		if not p.phu_bao.is_empty() and (not p.phu_bao_guards.is_empty() or not p.phu_bao_gate_conds.is_empty()):
+			_fx = true
 	_open(a)
 	_open(b)
 
@@ -135,6 +137,8 @@ func _open(s: FighterState) -> void:
 		# the opening cooldown honours art speed (scoped to the art), then opening haste (Combat 13)
 		var hz: float = 1.0 if m(s, "speed_locked", null) > 0.0 else 1.0 + (p.art_speed_pct + m(s, "art_speed", art.ctx) + art.node_speed_pct) / 100.0
 		var cd: float = maxf(k.cooldown_min, art.cd / hz)
+		if art.is_talisman and art.talisman_cost_cd_mult != 1.0:
+			cd = cd * art.talisman_cost_cd_mult
 		var first: float = maxf(k.cooldown_min, cd / (1.0 + (p.opening_haste_pct + m(s, "opening_haste", null)) / 100.0))
 		s.ready[i] = CombatConstants.ms(first)
 	s.basic_ready = CombatConstants.ms(basic_cd(s))
@@ -172,9 +176,17 @@ func run() -> FightResult:
 			act(b)
 			act(a)
 		escape_rolls()
+		if a.fled:
+			_check_pb_interrupt(a)
+		if b.fled:
+			_check_pb_interrupt(b)
 		if a.fled or b.fled:   # a success ends the fight there (Combat rule 10)
 			break
 		_defeat_check()
+		if a.down:
+			_check_pb_interrupt(a)
+		if b.down:
+			_check_pb_interrupt(b)
 		if a.down or b.down:
 			break
 	return _result()
@@ -213,7 +225,10 @@ func _earliest(s: FighterState, tn: int) -> int:
 		if s.window_next >= t and s.window_next < tn:
 			tn = s.window_next
 		return tn
-	for r in s.ready:
+	for i in s.ready.size():
+		if s.art_stock[i] == 0:
+			continue
+		var r: int = s.ready[i]
 		if r > t and r < tn:
 			tn = r
 	if s.basic_ready >= t and s.basic_ready < tn:
@@ -221,6 +236,10 @@ func _earliest(s: FighterState, tn: int) -> int:
 	for c in s.comp_ready:
 		if c > t and c < tn:
 			tn = c
+	if s.pb_windup_until >= t and s.pb_windup_until < tn:
+		tn = s.pb_windup_until
+	elif s.pb_windup_until < 0 and s.pb_ready > t and s.pb_uses_left > 0 and s.pb_ready < tn:
+		tn = s.pb_ready
 	return tn
 
 
@@ -780,6 +799,12 @@ func stop_clock(s: FighterState, d: int) -> Array:
 	rec.append([s, "basic_ready", -1, s.basic_ready])
 	s.soul_ready = maxi(s.soul_ready, t) + d
 	rec.append([s, "soul_ready", -1, s.soul_ready])
+	if s.pb_ready >= 0 and s.pb_uses_left > 0 and s.pb_windup_until < 0:
+		s.pb_ready = maxi(s.pb_ready, t) + d
+		rec.append([s, "pb_ready", -1, s.pb_ready])
+	for ts in s.tal_shields:
+		ts.until += d
+		rec.append([ts, "until", -1, ts.until])
 	for sm in s.summons:
 		sm[3] = int(sm[3]) + d
 		rec.append([sm, "", 3, sm[3]])
@@ -1154,6 +1179,8 @@ func act(s: FighterState) -> void:
 	if not s.xwards.is_empty():
 		cast_wards(s)
 	var o: FighterState = foe_of(s)
+	if s.pb_windup_until >= 0:
+		_resolve_pb_windup(s, o)
 	var p: FighterProfile = s.p
 	var speed_base: float = 1.0 + s.bsum("speed") + p.art_speed_pct / 100.0
 	var sup: Array = s.p.states.get(s.state, EffectRunner._NONE_D).get("suppress", EffectRunner._NONE_A) if s.state != "" else EffectRunner._NONE_A
@@ -1163,6 +1190,10 @@ func act(s: FighterState) -> void:
 	var held: bool = caster_held(s)
 	for i in p.arts.size():
 		if t < s.ready[i]:
+			continue
+		if s.art_stock[i] == 0:
+			if not s.talisman_non_fire_reasons.has("Stock exhausted"):
+				s.talisman_non_fire_reasons.append("Stock exhausted")
 			continue
 		var art: ArtDef = p.arts[i]
 		if art.escape != 0.0 and s.channel_until >= 0:   # one escape channel open at a time; a ready one waits
@@ -1191,12 +1222,16 @@ func act(s: FighterState) -> void:
 			for eid in s.eff_state:
 				(s.eff_state[eid] as Array)[3] = 0
 		var cd: float = maxf(k.cooldown_min, art.cd / speed) * slow(s)
+		if art.is_talisman and art.talisman_cost_cd_mult != 1.0:
+			cd = cd * art.talisman_cost_cd_mult
 		s.charges[i] -= 1
 		if s.charges[i] > 0:
 			s.ready[i] = t + k.cooldown_min_ms
 		else:
 			s.ready[i] = t + CombatConstants.ms(cd)
 			s.charges[i] = art.charges
+		if s.art_stock[i] > 0:
+			s.art_stock[i] -= 1
 		s.fired[i] += 1
 		if not p.feeds.is_empty():
 			_feed(s, i)
@@ -1213,6 +1248,22 @@ func act(s: FighterState) -> void:
 			add_stacks(s, s, str(art.element), art.buff_n, art.buff_dur, true)
 		if art.cleanse != 0:
 			cleanse(s, art.cleanse)
+		if art.talisman_cleanse_share > 0.0 or art.talisman_cleanse_curses > 0:
+			talisman_cleanse(s, art)
+		if art.talisman_ward_s > 0.0:
+			var until_w: int = t + CombatConstants.ms(art.talisman_ward_dur)
+			var keep_ts: Array[FighterState.TalShieldState] = []
+			for ts in s.tal_shields:
+				if ts.id != str(art.id) and ts.until > t and ts.left > 0.0:
+					keep_ts.append(ts)
+			var nts := FighterState.TalShieldState.new()
+			nts.id = str(art.id)
+			nts.left = art.talisman_ward_s
+			nts.until = until_w
+			keep_ts.append(nts)
+			s.tal_shields = keep_ts
+			if _log_enabled:
+				_row(FightLogRow.Kind.TAL_WARD, s.label, &"", art.id, [art.talisman_ward_s, float(until_w)])
 		if art.heal != 0.0:
 			var got0: float = s.healed
 			heal(s, s.u_att * art.heal * k.health_mult)
@@ -1285,6 +1336,8 @@ func act(s: FighterState) -> void:
 			hit(s, o, c_comp, comp.dtype, null, KIND_COMPANION, false, comp.tags, false, comp.comp_id)
 			var ccd: float = comp.cd / cs
 			s.comp_ready[j] += CombatConstants.ms(maxf(k.cooldown_min, ccd))
+	if not p.phu_bao.is_empty() and s.pb_armed and s.pb_uses_left > 0 and s.pb_windup_until < 0 and not s.down:
+		_try_start_pb(s, o)
 
 
 ## The art as it fires (the sim's shape; Combat 13, Effects 6): a multi-step art fires as its next step when that
@@ -1445,10 +1498,12 @@ func hit(att: FighterState, dfn: FighterState, c: float, dtype: StringName, art:
 			_event(dfn, "decoy_struck", {"kind": str(kind), "art_id": str(art_or_comp_id)})
 		return 0.0
 	# Returning Wave: the first hit taken does no harm and strikes the attacker at full damage, once a fight
+	var u_hit: float = (k.u[art.talisman_tier] * (att.p.stage_mult if art.talisman_tier == att.p.realm else 1.0)) \
+			if (art != null and art.is_talisman and art.talisman_tier >= 0) else att.u_att
 	if not trig and not dfn.reflected and dm and m(dfn, "reflect_first", null) > 0.0:
 		dfn.reflected = true
 		var back: float = layers_m(att, art, ctx)
-		var d0: float = att.u_att * c * back * _supp(att, dfn, m(att, "pierce", null) / 100.0)
+		var d0: float = u_hit * c * back * _supp(att, dfn, m(att, "pierce", null) / 100.0)
 		var rctx: Dictionary = ctx.duplicate()
 		rctx["kind"] = "trigger"
 		var got_r: float = DefencePath.defend(self, dfn, att, d0, dtype, null, rctx, false)
@@ -1492,7 +1547,7 @@ func hit(att: FighterState, dfn: FighterState, c: float, dtype: StringName, art:
 	var more: float = 1.0 + att.bsum("dmg") + ((att.bsum("dmg_phys") + dfn.dsum("phys_taken")) if phys else 0.0)
 	more *= 1.0 + (m(att, "dmg_more", ctx) if am else 0.0)
 	var mm: float = layers_m(att, art, ctx)
-	var d: float = att.u_att * c * mm * crit * more * _supp(att, dfn, (m(att, "pierce", null) if am else 0.0) / 100.0)
+	var d: float = u_hit * c * mm * crit * more * _supp(att, dfn, (m(att, "pierce", null) if am else 0.0) / 100.0)
 	if wake_cut != 0.0:   # the hit that wakes a sleeper deals less
 		d *= 1.0 - wake_cut
 	if art != null and art.element == &"water" and dfn.st("drunk") >= float(k.status.drunk.water_taken_at):
@@ -1531,10 +1586,11 @@ func hit(att: FighterState, dfn: FighterState, c: float, dtype: StringName, art:
 		att.trig_dmg += dealt
 	else:
 		att.direct_dmg += dealt
-	var on_hit: float = 0.0 if (is_comp or (am and m(att, "no_gain_on_hit", null) > 0.0)) \
+	var is_tal: bool = art != null and art.is_talisman
+	var on_hit: float = 0.0 if (is_comp or is_tal or (am and m(att, "no_gain_on_hit", null) > 0.0)) \
 			else att.p.gain_on_hit + (m(att, "gain_on_hit", null) if am else 0.0) / 100.0
-	var gain: float = on_hit * att.qi_max() \
-			+ (att.p.leech_qi + (m(att, "leech_qi", null) if am else 0.0) / 100.0) * dealt
+	var lqi: float = 0.0 if is_tal else (att.p.leech_qi + (m(att, "leech_qi", null) if am else 0.0) / 100.0) * dealt
+	var gain: float = on_hit * att.qi_max() + lqi
 	att.qi = minf(att.qi_use(), att.qi + gain)
 	var lh: float = att.p.leech_hp + (m(att, "leech_hp", null) if am else 0.0) / 100.0
 	if lh != 0.0:
@@ -1562,9 +1618,10 @@ func hit(att: FighterState, dfn: FighterState, c: float, dtype: StringName, art:
 		ev["cost"] = att.last_cost if kind == KIND_ART and not trig else 0.0
 		_event(att, "hit_landed", ev)
 		if is_crit:
-			var qc: float = m(att, "qi_on_crit", ctx) / 100.0   # linh_luc_on_crit_pct: pp of maximum per crit (#44 B3)
-			if qc != 0.0:
-				att.qi = minf(att.qi_use(), att.qi + qc * att.qi_max())
+			if not is_tal:
+				var qc: float = m(att, "qi_on_crit", ctx) / 100.0   # linh_luc_on_crit_pct: pp of maximum per crit (#44 B3)
+				if qc != 0.0:
+					att.qi = minf(att.qi_use(), att.qi + qc * att.qi_max())
 			_event(att, "crit", ev)
 		_event(dfn, "was_hit", ev)
 		if bool(ev.get("stopped", false)):
@@ -1961,7 +2018,7 @@ func _merge_last(target: FighterState, x: FighterState.StackBatch, is_debuff: bo
 	if not (y.n > 0.0 and x.n > 0.0):
 		return false
 	if is_debuff:
-		if y.mark != x.mark or y.n != floorf(y.n) or x.n != floorf(x.n) or target.p.cleanse_share != 0.0:
+		if y.mark != x.mark or y.n != floorf(y.n) or x.n != floorf(x.n) or target.p.cleanse_share != 0.0 or target.has_talisman_cleanse:
 			return false
 		var src: FighterState = _side(x.src_idx)
 		# the holder too: Move the Sickness hands its batches on, one moved batch per batch, as its own
@@ -2051,6 +2108,9 @@ func apply_status(src: FighterState, target: FighterState, spec: StatusSpec, ref
 	var cap_v: Variant = spec.extra["cap"] if spec.extra.has("cap") else d.get("cap")
 	if st == null:
 		st = FighterState.StatusState.new()
+		st.applied_ms = t
+		st.seq = target.status_seq
+		target.status_seq += 1
 		target.statuses[sid] = st
 	st.src_idx = _idx(src)
 	if is_curse and has_mods(src) and m(src, "curse_fast", sctx) >= 1.0:
@@ -2070,6 +2130,10 @@ func apply_status(src: FighterState, target: FighterState, spec: StatusSpec, ref
 		st.until = -1 if open_s else last_s
 	else:
 		st.stacks = st.stacks + spec.stacks if cap_v == null else minf(float(cap_v), st.stacks + spec.stacks)
+		if spec.extra.has("tag"):
+			st.tag = str(spec.extra.tag)
+		if (sid == "silence" or sid == "charmed" or sid == "sleep") and target.pb_windup_until >= 0:
+			_check_pb_interrupt(target)
 		if has_dur and bool(d.get("clock_stop", false)):   # Sleep: the target's clock stops for its time (rule 6)
 			st.clock = stop_clock(target, CombatConstants.ms(dur))
 		st.until = -1 if not has_dur else t + CombatConstants.ms(dur)
@@ -2081,6 +2145,8 @@ func apply_status(src: FighterState, target: FighterState, spec: StatusSpec, ref
 		st.crossing = bool(spec.extra.crossing)
 	if spec.extra.has("no_lockout"):
 		st.no_lockout = bool(spec.extra.no_lockout)
+	if (sid == "silence" or sid == "charmed" or sid == "sleep") and target.pb_windup_until >= 0:
+		_check_pb_interrupt(target)
 	if _log_enabled:
 		_row(FightLogRow.Kind.STATUS, src.label, &"", StringName(sid), [st.stacks, float(st.until)], target.label)
 	_event(src, "status_applied", {"status": sid, "stacks": spec.stacks})
@@ -2149,6 +2215,352 @@ func cleanse(s: FighterState, n: int, el: String = "") -> float:
 	if removed != 0.0:
 		_event(foe_of(s), "cleansed", {"amount": removed})
 	return removed
+
+
+# ------------------------------------------------------------------ M1 Talismans & Phu Bao (story-004)
+
+func _debuff_cleanse_locked(x: FighterState.StackBatch) -> bool:
+	if held_fast(x):
+		return true
+	var owner: FighterState = _side(x.src_idx)
+	var guard: Dictionary = owner.protect.get(x.el, EffectRunner._NONE_D)
+	if not guard.is_empty():
+		var ff: Variant = guard.get("for_first")
+		var started: int = (x.until - x.length) if (x.until != -1 and x.length != -1) else -1
+		if ff == null or started == -1 or t - started < CombatConstants.ms(float(ff)):
+			return true
+	return false
+
+
+## Counts active cleansable curses, cleansable element debuff batches, and cleansable tick statuses on [param s].
+func cleansable_count(s: FighterState) -> int:
+	var cnt: int = 0
+	for sid in s.statuses:
+		var stt: FighterState.StatusState = s.statuses[sid]
+		if stt.stacks <= 0.0 or stt.fast:
+			continue
+		var d: Variant = k.status.get(sid)
+		if not (d is Dictionary):
+			continue
+		var kind_s: String = str((d as Dictionary).get("kind", ""))
+		if kind_s == "curse":
+			cnt += 1
+		elif kind_s == "tick" and stt.stacks >= 1.0 - 1e-9:
+			cnt += 1
+	for x in s.debuffs:
+		if x.n >= 1.0 - 1e-9 and not _debuff_cleanse_locked(x):
+			cnt += 1
+	return cnt
+
+
+## Clear-Mind Talisman (thanh_tam) deterministic cleanse on Combat's Formulas I RNG stream (unshifted by khi_van).
+## As engine.py talisman_cleanse.
+func talisman_cleanse(s: FighterState, art: ArtDef) -> float:
+	var tier: int = art.talisman_tier if art.talisman_tier >= 0 else s.p.realm
+	var share: float = art.talisman_cleanse_share
+	var curses_n: int = art.talisman_cleanse_curses
+	var total_removed: float = 0.0
+	# 1. Oldest-first cleansable curse removal
+	if curses_n > 0:
+		var curse_cands: Array = []
+		for sid in s.statuses:
+			var stt: FighterState.StatusState = s.statuses[sid]
+			if stt.stacks <= 0.0 or stt.fast:
+				continue
+			var d: Variant = k.status.get(sid)
+			if d is Dictionary and str((d as Dictionary).get("kind", "")) == "curse":
+				curse_cands.append([stt.applied_ms, stt.seq, str(sid), stt])
+		curse_cands.sort_custom(func(p1, p2):
+			if int(p1[0]) != int(p2[0]):
+				return int(p1[0]) < int(p2[0])
+			if int(p1[1]) != int(p2[1]):
+				return int(p1[1]) < int(p2[1])
+			return str(p1[2]) < str(p2[2]))
+		var limit_c: int = mini(curses_n, curse_cands.size())
+		for ci in limit_c:
+			var sid_c: String = str(curse_cands[ci][2])
+			var stt_c: FighterState.StatusState = curse_cands[ci][3]
+			var r_src: int = _side(stt_c.src_idx).p.realm if (stt_c.src_idx >= 0 and stt_c.src_idx <= 1) else 0
+			var sp: float = 1.0 - k.supp[clampi(r_src - tier, 0, 4)]
+			if sp >= 1.0 - 1e-9 or rng.randf() < sp:
+				end_status(s, sid_c, true)
+				total_removed += 1.0
+	# 2. Per-batch debuff & tick stack stripping in sorted (effect_id, applied_ms, batch_index) order
+	if share > 0.0:
+		var entries: Array = []
+		for idx in s.debuffs.size():
+			var x: FighterState.StackBatch = s.debuffs[idx]
+			if x.n < 1.0 - 1e-9 or _debuff_cleanse_locked(x):
+				continue
+			var started: int = (x.until - x.length) if (x.until != -1 and x.length != -1) else 0
+			entries.append([x.el, started, idx, 0, x])
+		for sid in s.statuses:
+			var stt2: FighterState.StatusState = s.statuses[sid]
+			if stt2.stacks < 1.0 - 1e-9 or stt2.fast:
+				continue
+			var d2: Variant = k.status.get(sid)
+			if d2 is Dictionary and str((d2 as Dictionary).get("kind", "")) == "tick":
+				entries.append([str(sid), stt2.applied_ms, 0, 1, str(sid)])
+		entries.sort_custom(func(p1, p2):
+			if str(p1[0]) != str(p2[0]):
+				return str(p1[0]) < str(p2[0])
+			if int(p1[1]) != int(p2[1]):
+				return int(p1[1]) < int(p2[1])
+			return int(p1[2]) < int(p2[2]))
+		for ent in entries:
+			var kind_e: int = int(ent[3])
+			if kind_e == 0:
+				var x2: FighterState.StackBatch = ent[4]
+				var r_src2: int = _side(x2.src_idx).p.realm if (x2.src_idx >= 0 and x2.src_idx <= 1) else 0
+				var sp2: float = 1.0 - k.supp[clampi(r_src2 - tier, 0, 4)]
+				var xv: float = share * sp2 * x2.n
+				var fl: int = int(floorf(xv + 1e-9))
+				var frac: float = maxf(0.0, xv - float(fl))
+				var extra: int = 1 if (frac > 1e-6 and rng.randf() < frac) else 0
+				var rem: float = minf(x2.n, float(fl + extra))
+				if rem > 0.0:
+					x2.n -= rem
+					total_removed += rem
+			else:
+				var sid_t: String = str(ent[4])
+				var stt_t: FighterState.StatusState = s.statuses.get(sid_t)
+				if stt_t == null or stt_t.stacks <= 0.0:
+					continue
+				var r_src3: int = _side(stt_t.src_idx).p.realm if (stt_t.src_idx >= 0 and stt_t.src_idx <= 1) else 0
+				var sp3: float = 1.0 - k.supp[clampi(r_src3 - tier, 0, 4)]
+				var xv2: float = share * sp3 * stt_t.stacks
+				var fl2: int = int(floorf(xv2 + 1e-9))
+				var frac2: float = maxf(0.0, xv2 - float(fl2))
+				var extra2: int = 1 if (frac2 > 1e-6 and rng.randf() < frac2) else 0
+				var rem2: float = minf(stt_t.stacks, float(fl2 + extra2))
+				if rem2 > 0.0:
+					stt_t.stacks -= rem2
+					total_removed += rem2
+					if stt_t.stacks <= 1e-9:
+						end_status(s, sid_t, true)
+		var kept_d: Array[FighterState.StackBatch] = []
+		for x3 in s.debuffs:
+			if x3.n > 1e-9:
+				kept_d.append(x3)
+		s.debuffs = kept_d
+		s.touch_debuffs()
+	if _log_enabled and total_removed > 0.0:
+		_row(FightLogRow.Kind.CLEANSE, s.label, &"", &"", [total_removed])
+	if total_removed > 0.0:
+		_event(foe_of(s), "cleansed", {"amount": total_removed})
+	return total_removed
+
+
+func _pb_curse_blocked(s: FighterState) -> bool:
+	if s.st("charmed") > 0.0 or s.st("sleep") > 0.0:
+		return true
+	if s.st("silence") > 0.0:
+		var sil: FighterState.StatusState = s.statuses["silence"]
+		var pb_tags: Array = s.p.phu_bao.get("tags", EffectRunner._NONE_A)
+		if sil.tag == "" or pb_tags.has(sil.tag):
+			return true
+	return false
+
+
+func _record_pb_reason(s: FighterState, reason: String) -> void:
+	if not s.pb_non_fire_reasons.has(reason):
+		s.pb_non_fire_reasons.append(reason)
+	if not s.talisman_non_fire_reasons.has(reason):
+		s.talisman_non_fire_reasons.append(reason)
+
+
+func _check_pb_interrupt(s: FighterState) -> bool:
+	if s.pb_windup_until < 0:
+		return false
+	if s.down or s.fled or _pb_curse_blocked(s):
+		s.pb_windup_until = -1
+		s.pb_ready = t + s.pb_ready_cd_ms
+		_record_pb_reason(s, "Interrupted during windup")
+		if _log_enabled:
+			_row(FightLogRow.Kind.PB_INTERRUPT, s.label, &"", StringName(str(s.p.phu_bao.get("id", "phu_bao"))), [float(s.pb_ready)])
+		return true
+	return false
+
+
+func _resolve_pb_windup(s: FighterState, o: FighterState) -> void:
+	if s.pb_windup_until < 0:
+		return
+	if _check_pb_interrupt(s):
+		return
+	if t >= s.pb_windup_until:
+		s.pb_windup_until = -1
+		_fire_phu_bao_strike(s, o)
+		s.pb_uses_left -= 1
+		s.pb_charges_used += 1
+		s.pb_ready = (t + s.pb_ready_cd_ms) if s.pb_uses_left > 0 else -1
+
+
+func _try_start_pb(s: FighterState, o: FighterState) -> void:
+	var pb: Dictionary = s.p.phu_bao
+	if s.pb_ready < 0 or t < s.pb_ready:
+		return
+	if not s.p.phu_bao_gate_conds.is_empty() and not EffectRunner.holds(self, s, s.p.phu_bao_gate_conds, null):
+		return
+	if not s.p.phu_bao_guards.is_empty() and not EffectRunner.holds(self, s, s.p.phu_bao_guards, null):
+		return
+	if _pb_curse_blocked(s):
+		_record_pb_reason(s, "Blocked by Curse (Silence / Charmed / Sleep)")
+		return
+	var qi_share: float = float(pb.get("qi_share", 0.0))
+	var blood_ratio: float = float(pb.get("blood_ratio", 0.50))
+	var qi_paid: float = 0.0
+	var hp_need: float = 0.0
+	if qi_share > 0.0:
+		var qi_u: float = s.qi_use()
+		var qi_cost: float = qi_share * qi_u
+		qi_paid = minf(maxf(0.0, s.qi), qi_cost)
+		var shortfall: float = maxf(0.0, qi_cost - qi_paid)
+		hp_need = 0.0 if shortfall <= 1e-6 else blood_ratio * (shortfall / maxf(1e-6, qi_u)) * s.hp_max
+		if shortfall > 1e-6 and (s.hp - 1.0) < (hp_need - 1e-6):
+			_record_pb_reason(s, "Insufficient Spiritual Power / Health for Blood-Essence")
+			return
+		s.qi = maxf(0.0, s.qi - qi_paid)
+		s.spent += qi_paid
+		if hp_need > 0.0:
+			# Exempt from Debt of Stone, Shield Pays the Blood, and Whetstone Vow (talismans.md F5).
+			s.hp = maxf(1.0, s.hp - hp_need)
+			s.pb_blood_hp_paid += hp_need
+	var windup_ms: int = int(pb.get("windup_ms", 0))
+	if windup_ms <= 0:
+		_fire_phu_bao_strike(s, o)
+		s.pb_uses_left -= 1
+		s.pb_charges_used += 1
+		s.pb_ready = (t + s.pb_ready_cd_ms) if s.pb_uses_left > 0 else -1
+	else:
+		s.pb_windup_until = t + windup_ms
+		if _log_enabled:
+			_row(FightLogRow.Kind.PB_START, s.label, &"", StringName(str(pb.get("id", "phu_bao"))),
+					[qi_paid, hp_need, float(s.pb_windup_until)])
+
+
+func _fire_phu_bao_strike(att: FighterState, dfn: FighterState) -> float:
+	if dfn.window_on:
+		return 0.0
+	var pb: Dictionary = att.p.phu_bao
+	var pb_tier: int = int(pb.get("tier", 2))
+	var c_pb: float = float(pb.get("c_pb", 3.0))
+	var m_pb: float = float(pb.get("M_pb", 45.0))
+	var neg_mult: float = maxf(0.50, float(pb.get("neg_dmg_mult", 1.0)))
+	var sp: float = 1.0 - k.supp[clampi(dfn.p.realm - pb_tier, 0, 4)]
+	var base: float = k.u[pb_tier] * 1.0 * c_pb
+	var parts: Array = pb.get("parts", [])
+	if parts.is_empty():
+		parts = [[1.0, str(pb.get("dtype", "phys")), str(pb.get("element", ""))]]
+	var pb_tags: Array = pb.get("tags", ["talisman", "hit"])
+	var pb_id: String = str(pb.get("id", "phu_bao"))
+	var pb_id_sn := StringName(pb_id)
+	var dm: bool = has_mods(dfn)
+	var total_dealt: float = 0.0
+	for part in parts:
+		var share: float = float(part[0])
+		var p_dtype_s: String = str(part[1])
+		var p_dtype := StringName(p_dtype_s)
+		var p_elem: String = str(part[2])
+		var ctx := {"dtype": p_dtype_s, "element": p_elem, "tags": pb_tags, "kind": "phu_bao", "art_id": pb_id, "crit": false}
+		# Evade check (accuracy = 0; 0 RNG draws when effective evade <= 0)
+		var w_ev: float = 0.0
+		for xw in dfn.xwards:
+			if xw.up and (xw.def.model == ExtraWardDef.Model.RESERVED or dfn.qi > 0.0):
+				w_ev += xw.def.evade
+		w_ev /= 100.0
+		var p_ev: float = 0.0
+		if not (dm and m(dfn, "no_evade", null) > 0.0) and dfn.st("off_guard") <= 0.0:
+			var ev_m: float = m(dfn, "evade", null) if dm else 0.0
+			p_ev = minf(k.evade_cap, maxf(0.0, dfn.p.evade + w_ev + dfn.bsum("evade") + ev_m / 100.0 - dfn.dsum("evade_down")))
+		if p_ev > 0.0 and rng.randf() < p_ev:
+			dfn.t_act = t
+			dfn.t_move = t
+			_event(dfn, "evaded", ctx)
+			_event(att, "was_evaded", ctx)
+			continue
+		dfn.last_hit_t = t
+		var wake_cut: float = 0.0
+		if not dfn.statuses.is_empty():
+			if dfn.st("sleep") > 0.0:
+				wake_cut = float(k.status.sleep.wake_cut)
+				end_status(dfn, "sleep", true)
+			var ch_st: FighterState.StatusState = dfn.statuses.get("charmed")
+			if ch_st != null and ch_st.src_idx == _idx(att):
+				end_status(dfn, "charmed", true)
+		var d: float = base * share * m_pb * sp * neg_mult
+		if wake_cut != 0.0:
+			d *= 1.0 - wake_cut
+		var phys: bool = p_dtype == &"phys"
+		var damp: float = (dfn.bsum("phys_dampen") if phys else 0.0) + (m(dfn, "dampen_taken", ctx) if dm else 0.0) / 100.0
+		if damp != 0.0:
+			d /= 1.0 + damp
+		var d_in: float = d
+		hit_id += 1
+		var dealt: float = DefencePath.defend(self, att, dfn, d, p_dtype, null, ctx, false, false)
+		if dealt > 0.0:
+			_note_dmg(dfn, _layer_of(p_dtype))
+		att.dealt += dealt
+		att.direct_dmg += dealt
+		total_dealt += dealt
+		if _log_enabled:
+			_row(FightLogRow.Kind.HIT, att.label, &"phu_bao", pb_id_sn, [d_in, dealt, dfn.hp, dfn.qi, att.hp, att.qi])
+		var ev: Dictionary = ctx.duplicate()
+		ev["amount"] = dealt
+		ev["cost"] = 0.0
+		if not dfn.crossed and dfn.hp <= k.broken_threshold * dfn.hp_max:
+			check_cross(dfn, ev)
+		_event(att, "hit_landed", ev)
+		_event(dfn, "was_hit", ev)
+		if bool(ev.get("stopped", false)):
+			_event(dfn, "hit_stopped", ev)
+	return total_dealt
+
+
+func _talisman_usages(s: FighterState) -> Array:
+	var out: Array = []
+	for i in s.p.arts.size():
+		var art: ArtDef = s.p.arts[i]
+		if art.is_talisman:
+			var fired_n: int = s.fired[i] + s.tal_extra_fired[i]
+			out.append({
+				"slot": i,
+				"art_id": str(art.id),
+				"template": art.talisman_template if art.talisman_template != "" else str(art.id),
+				"tier": art.talisman_tier,
+				"free_slot": art.talisman_free_slot,
+				"fired": fired_n,
+				"stock_start": art.talisman_stock,
+				"stock_left": s.art_stock[i],
+			})
+	return out
+
+
+func _finalize_talisman_reasons(s: FighterState) -> void:
+	if not s.p.phu_bao.is_empty() and s.pb_charges_used == 0:
+		if not s.pb_armed:
+			_record_pb_reason(s, str(s.p.phu_bao.get("unarmed_reason", "Safety Latch SAFE")))
+		elif s.pb_non_fire_reasons.is_empty():
+			if s.pb_ready >= 0 and t < s.pb_ready:
+				_record_pb_reason(s, "Readiness timer not elapsed")
+			else:
+				_record_pb_reason(s, "Guard not met")
+	for i in s.p.arts.size():
+		var art: ArtDef = s.p.arts[i]
+		if not art.is_talisman:
+			continue
+		if art.talisman_stock == 0 or s.art_stock[i] == 0:
+			if not s.talisman_non_fire_reasons.has("Stock exhausted"):
+				s.talisman_non_fire_reasons.append("Stock exhausted")
+		elif s.fired[i] + s.tal_extra_fired[i] == 0:
+			var rsn: String
+			if t < s.ready[i]:
+				rsn = "Readiness timer not elapsed"
+			elif s.st("sleep") > 0.0 or s.st("charmed") > 0.0 or (not art.tags.is_empty() and s.st("silence") > 0.0 and (s.statuses["silence"].tag == "" or art.tags.has(StringName(s.statuses["silence"].tag)))):
+				rsn = "Blocked by Curse (Silence / Charmed / Sleep)"
+			else:
+				rsn = "Guard not met"
+			if not s.talisman_non_fire_reasons.has(rsn):
+				s.talisman_non_fire_reasons.append(rsn)
 
 
 ## The chance [param dfn] evades a hit from [param att] (Combat Formulas I): evade, its up wards' evade (a reserved
@@ -2392,7 +2804,13 @@ func _result() -> FightResult:
 	r.fled_side = "both" if (a.fled and b.fled) else ("a" if a.fled else ("b" if b.fled else "none"))
 	if r.ending == FightResult.Ending.KNOCKOUT:
 		r.deciding_layer = _last_dmg_layer[1] if r.winner == FightResult.Winner.A else _last_dmg_layer[0]
+	_finalize_talisman_reasons(a)
+	_finalize_talisman_reasons(b)
 	r.a_end = FighterEnd.of(a)
 	r.b_end = FighterEnd.of(b)
 	r.log_rows = _log
+	r.talisman_usages = {"A": _talisman_usages(a), "B": _talisman_usages(b)}
+	r.phu_bao_charges_used = {"A": a.pb_charges_used, "B": b.pb_charges_used}
+	r.blood_essence_hp_paid = {"A": a.pb_blood_hp_paid, "B": b.pb_blood_hp_paid}
+	r.talisman_non_fire_reasons = {"A": a.talisman_non_fire_reasons.duplicate(), "B": b.talisman_non_fire_reasons.duplicate()}
 	return r

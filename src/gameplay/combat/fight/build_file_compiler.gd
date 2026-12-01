@@ -28,15 +28,18 @@ const LIBRARY_FILE := "combat_library"
 const KEYS := ["name", "realm", "layers", "n_body", "n_qi", "ward", "arts", "items", "modifiers", "purity", "effects",
 	"counters", "states", "unmodelled", "wards", "reserved", "stack_eff", "stack_dur", "body", "divine_sense",
 	"stage_mult", "tree_effects", "tree_lines_on_sheet", "counts", "stack_alias", "no_ward", "diagram_always", "pill", "tech_layers", "tech_effects", "meters",
-	"companions", "bonus_slots", "max_companions"]
+	"companions", "bonus_slots", "max_companions", "phu_bao"]
 ## Base elements among slotted arts (the art_elements count: Utmost Yang, Utmost Yin).
 const BASE_ELEMENTS := ["fire", "water", "earth", "metal", "wood"]
-const WARD_KEYS := ["model", "payload", "drain_base", "ws_base", "we", "layers", "block"]
+const WARD_KEYS := ["model", "payload", "drain_base", "ws_base", "we", "layers", "block", "shield_prep_pts"]
 const BODY_KEYS := ["block", "resistance", "shield", "layers"]
 const ART_KEYS := ["id", "c_art", "cost_share", "cooldown", "element", "kind", "buff", "debuff", "c_heal",
 	"qi_restore", "cleanse", "x", "_comment", "tags", "guards", "statuses", "split", "soul_pct", "soul_part", "bypass",
 	"pool", "convert", "hp_cost", "charges", "group", "steps", "empower", "escape",
-	"movements", "movement_counter"]
+	"movements", "movement_counter",
+	"is_talisman", "talisman_tier", "talisman_stock", "talisman_ward_s", "talisman_ward_dur",
+	"talisman_cleanse_share", "talisman_cleanse_curses", "talisman_template", "talisman_free_slot",
+	"talisman_cost_cd_mult"]
 ## The synthetic technique a Character's sheet lines are compiled as (fight.py treats it like any technique).
 const SHEET_ID := "character"
 
@@ -604,13 +607,20 @@ func _to_build(d: Dictionary, r: int, who: String) -> Dictionary:
 		return {}
 	var ws_base: float = float(ward.get("ws_base", _c.typical_ws[r]))
 	var we_main: float = float(ward.get("we", ws_base))
-	var m_w: float = _defence_layers(ward.get("layers", _file.ward_layers))
+	var w_layers: Array = Array(ward.get("layers", _file.ward_layers))
+	var m_w: float = _defence_layers(w_layers)
 	var ws_mult: float = maxf(float(_file.ws_floor), 1 + ws_base / 100) * m_w / float(_c.w_ref)
+	var sprep: float = float(ward.get("shield_prep_pts", 0.0))
+	var ws_shield_mult: float = ws_mult
+	if sprep > 0.0:
+		var wl_sh: Array = _pad(w_layers, 4)
+		wl_sh[2] = float(wl_sh[2]) + sprep
+		ws_shield_mult = maxf(float(_file.ws_floor), 1 + ws_base / 100) * _defence_layers(wl_sh) / float(_c.w_ref)
 	var drain_base: float = float(ward.get("drain_base", _file.drain_base))
 	b["ward_pts"] = float(ward.get("payload", _c.common_ward)) * ws_mult
 	b["drain"] = drain_base / float(_c.drain_44) / (ws_mult * (1 + we_main / 100))
 	b["block"] = float(ward.get("block", _c.typical_block[r]))
-	var xw: Array = _extra_wards(d, r, ws_mult, we_main)
+	var xw: Array = _extra_wards(d, r, ws_mult, we_main, ws_shield_mult)
 	var body: Dictionary = d.get("body", {})
 	_check(body, BODY_KEYS, who + ".body")
 	if not body.is_empty():
@@ -631,8 +641,12 @@ func _to_build(d: Dictionary, r: int, who: String) -> Dictionary:
 	base_x.append_array([0, 0, 0, 0, 0])
 	var art_files: Array = d.arts
 	var max_art_slots: int = _max_art_slots(d, r)
-	if art_files.size() > max_art_slots:
-		errors.append("%s: %d arts in %d slots (slots_by_realm + bonus_slots)" % [who, art_files.size(), max_art_slots])
+	var ord_arts: int = 0
+	for a_cnt in art_files:
+		if not (a_cnt is Dictionary and bool((a_cnt as Dictionary).get("talisman_free_slot", false))):
+			ord_arts += 1
+	if ord_arts > max_art_slots:
+		errors.append("%s: %d arts in %d slots (slots_by_realm + bonus_slots)" % [who, ord_arts, max_art_slots])
 	for i in art_files.size():
 		var a: Dictionary = art_files[i]
 		_check(a, ART_KEYS, "%s.arts[%d]" % [who, i])
@@ -674,6 +688,27 @@ func _to_build(d: Dictionary, r: int, who: String) -> Dictionary:
 		if not Array(a.get("movements", [])).is_empty():   # a piece's movements (2026-11-26); absent when none
 			art["movements"] = Array(a.movements).duplicate(true)
 			art["movement_counter"] = str(a.get("movement_counter", ""))
+		if bool(a.get("is_talisman", false)):
+			art["is_talisman"] = true
+			art["cost"] = 0.0
+		if int(a.get("talisman_tier", -1)) >= 0:
+			art["talisman_tier"] = int(a.talisman_tier)
+		if int(a.get("talisman_stock", -1)) >= 0:
+			art["talisman_stock"] = int(a.talisman_stock)
+		if float(a.get("talisman_ward_s", 0.0)) != 0.0:
+			art["talisman_ward_s"] = float(a.talisman_ward_s)
+		if float(a.get("talisman_ward_dur", 0.0)) != 0.0:
+			art["talisman_ward_dur"] = float(a.talisman_ward_dur)
+		if float(a.get("talisman_cleanse_share", 0.0)) != 0.0:
+			art["talisman_cleanse_share"] = float(a.talisman_cleanse_share)
+		if int(a.get("talisman_cleanse_curses", 0)) != 0:
+			art["talisman_cleanse_curses"] = int(a.talisman_cleanse_curses)
+		if str(a.get("talisman_template", "")) != "":
+			art["talisman_template"] = str(a.talisman_template)
+		if bool(a.get("talisman_free_slot", false)):
+			art["talisman_free_slot"] = true
+		if float(a.get("talisman_cost_cd_mult", 1.0)) != 1.0:
+			art["talisman_cost_cd_mult"] = float(a.talisman_cost_cd_mult)
 		arts.append(art)
 	b["arts"] = arts
 	var comps: Array = Array(d.get("companions", [])).duplicate(true)
@@ -699,6 +734,8 @@ func _to_build(d: Dictionary, r: int, who: String) -> Dictionary:
 		b["meters"] = (d.meters as Dictionary).duplicate(true)
 	if d.get("pill") is Dictionary and not (d.pill as Dictionary).is_empty():   # absent while empty, as fight.py's cases
 		b["pill"] = (d.pill as Dictionary).duplicate()
+	if d.get("phu_bao") is Dictionary and not (d.phu_bao as Dictionary).is_empty():
+		b["phu_bao"] = (d.phu_bao as Dictionary).duplicate(true)
 	b["states"] = Array(d.get("states", [])).duplicate(true)
 	if d.has("divine_sense"):
 		b["divine_sense"] = float(d.divine_sense)
@@ -722,7 +759,9 @@ func _to_build(d: Dictionary, r: int, who: String) -> Dictionary:
 
 
 
-func _extra_wards(d: Dictionary, r: int, ws_mult: float, we: float) -> Array:
+func _extra_wards(d: Dictionary, r: int, ws_mult: float, we: float, ws_shield_mult: float = -1.0) -> Array:
+	if ws_shield_mult < 0.0:
+		ws_shield_mult = ws_mult
 	_xres = 0.0
 	if not d.has("unmodelled"):
 		d["unmodelled"] = []
@@ -730,7 +769,11 @@ func _extra_wards(d: Dictionary, r: int, ws_mult: float, we: float) -> Array:
 	var main: int = 0 if str(d.get("ward", {}).get("model", "drain")) == "off" else 1
 	var ds: float = float(d.get("divine_sense", 1.0))
 	var free_ward: int = int(_c.ward_slots_by_realm[r]) + mini(2, int(floorf(ds / float(_c.ward_slot_sense_step)))) - main
-	var free_art: int = maxi(0, _max_art_slots(d, r) - Array(d.get("arts", [])).size())
+	var ord_arts_w: int = 0
+	for a_w in Array(d.get("arts", [])):
+		if not (a_w is Dictionary and bool((a_w as Dictionary).get("talisman_free_slot", false))):
+			ord_arts_w += 1
+	var free_art: int = maxi(0, _max_art_slots(d, r) - ord_arts_w)
 	var out: Array = []
 	for w in d.get("wards", []):
 		var name: String = str(w.get("name", w.get("id", "ward")))
@@ -757,7 +800,7 @@ func _extra_wards(d: Dictionary, r: int, ws_mult: float, we: float) -> Array:
 		if f.get("block"):
 			f["block"] = float(f.block) * ws_mult
 		if f.get("shield"):
-			f["shield"] = float(f.shield) * ws_mult
+			f["shield"] = float(f.shield) * ws_shield_mult
 		if f.has("cost"):
 			f["cost"] = float(f.cost) / eff
 		if str(f.model) == "drain":

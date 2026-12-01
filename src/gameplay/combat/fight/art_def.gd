@@ -73,6 +73,24 @@ var ctx: Dictionary = {}
 ## on every firing.
 var steps: Array = []
 var empower: Array = []
+## M1 Talismans (story-004): slotted combat talisman metadata (default neutral for non-talisman arts).
+var is_talisman: bool = false
+## Native realm tier 0..4 for talisman attack/cleanse scaling (-1 for non-talisman arts).
+var talisman_tier: int = -1
+## Per-fight stock cap usable_in_fight (-1 for unlimited non-talisman arts).
+var talisman_stock: int = -1
+## Precomputed cast-ward talisman shield HP (kim_cuong; W4_tal) and active duration in seconds.
+var talisman_ward_s: float = 0.0
+var talisman_ward_dur: float = 0.0
+## Cleanse talisman strip share (0.50 on thanh_tam) and max cleansable curses removed per firing (1).
+var talisman_cleanse_share: float = 0.0
+var talisman_cleanse_curses: int = 0
+## Template id for post-fight settlement usage tracking (e.g. "hoa_cau", "kim_cuong", "thanh_tam").
+var talisman_template: String = ""
+## True when slotted in free_slots[talisman] (sits outside the Combat Formation diagram).
+var talisman_free_slot: bool = false
+## Formation negative-polarity +art_cost_pct converted to a post-art_speed_pct cooldown multiplier.
+var talisman_cost_cd_mult: float = 1.0
 
 
 ## A shallow copy (the sim's copy.copy): lists are shared, since compiled records are read-only.

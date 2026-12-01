@@ -81,6 +81,8 @@ static func read(f: Fight, s: FighterState, r: EffectDef.ReadDef, ev: Variant) -
 				if x.statuses[sid].stacks > 0 and str(f.k.status.get(sid, _NONE_D).get("kind", "")) == "curse":
 					c += 1
 			return float(c + f.counted_curses(s, x))
+		"cleansable":
+			return float(f.cleansable_count(x))
 		"tech_layer":   # a technique's layer (2026-11-26; Move the Sickness)
 			return float(x.p.tech_layers.get(r.param, 0))
 		"ward_paid":
@@ -745,7 +747,7 @@ static func run(f: Fight, s: FighterState, e: EffectDef, actions: Array, n: floa
 				if which_a == "longest":
 					for i in s.p.arts.size():
 						var x: ArtDef = s.p.arts[i]
-						if x.c != 0.0 and x.soul_pct == 0.0 and (ai < 0 or x.cd > s.p.arts[ai].cd):
+						if x.c != 0.0 and x.soul_pct == 0.0 and s.art_stock[i] != 0 and (ai < 0 or x.cd > s.p.arts[ai].cd):
 							ai = i
 				elif which_a == "last" and arg.get("filter", _NONE_D).get("element") != null:   # the last art of an element
 					var el_f: String = str(arg.filter.element)
@@ -767,7 +769,12 @@ static func run(f: Fight, s: FighterState, e: EffectDef, actions: Array, n: floa
 				if ai < 0:
 					continue
 				var fa: ArtDef = s.p.arts[ai]
+				if fa.is_talisman and s.art_stock[ai] == 0:
+					continue
 				if fa.c != 0.0 and fa.soul_pct == 0.0:
+					if fa.is_talisman and s.art_stock[ai] > 0:
+						s.art_stock[ai] -= 1
+						s.tal_extra_fired[ai] += 1
 					f.hit(s, o, fa.c * float(arg.get("share", 1.0)) * n, fa.dtype, fa, Fight.KIND_ART)
 			"consume":
 				var tgt_c: FighterState = o if str(arg.get("side", "foe")) == "foe" else s

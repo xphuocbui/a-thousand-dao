@@ -119,3 +119,8 @@ var states: Dictionary = {}
 var state_start: String = ""
 var refusals: int = 1
 var companions: Array[Companion] = []
+## M1 Talismans (story-004): single optional slotted Phu Bao treasure spec (empty when none slotted).
+var phu_bao: Dictionary = {}
+## Compiled guard and Formation Gate conditions for [member phu_bao] (built by loader/compiler).
+var phu_bao_guards: Array[EffectDef.CondDef] = []
+var phu_bao_gate_conds: Array[EffectDef.CondDef] = []

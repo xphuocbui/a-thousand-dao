@@ -42,11 +42,19 @@ const ART_PORTED := [
 	"name", "c", "cost", "cd", "element", "dtype", "m_mult", "split", "charges", "heal", "qi_restore", "hp_cost",
 	"bypass", "tags", "pool", "convert", "buff", "debuff", "cleanse", "statuses", "soul_pct", "soul_part", "guards",
 	"group", "steps", "empower", "escape", "movements", "movement_counter",
+	"is_talisman", "talisman_tier", "talisman_stock", "talisman_ward_s", "talisman_ward_dur",
+	"talisman_cleanse_share", "talisman_cleanse_curses", "talisman_template", "talisman_free_slot",
+	"talisman_cost_cd_mult",
 ]
 const ART_NEUTRAL := []
 ## Art fields added after the records were resolved: absent means the default (world-depth Stage 5: escape 0, not an
-## escape art), so earlier build files and the compile cases stay as they were.
-const ART_OPTIONAL := ["escape", "movements", "movement_counter"]
+## escape art; M1 Talismans story-004: talisman metadata), so earlier build files and compile cases stay as they were.
+const ART_OPTIONAL := [
+	"escape", "movements", "movement_counter",
+	"is_talisman", "talisman_tier", "talisman_stock", "talisman_ward_s", "talisman_ward_dur",
+	"talisman_cleanse_share", "talisman_cleanse_curses", "talisman_template", "talisman_free_slot",
+	"talisman_cost_cd_mult",
+]
 const ART_NOT_PORTED := [
 ]
 
@@ -75,7 +83,7 @@ func from_sim_build(d: Dictionary, where: String) -> FighterProfile:
 		var name: String = str(key)
 		if BUILD_FLOATS.has(name) or name in ["realm", "resist", "arts", "companions", "shields", "wards", "purity",
 				"stack_eff", "stack_dur", "cleanse_pulse", "effects", "counters", "layers", "boss", "states", "refusals",
-			"stack_alias", "pill", "tech_layers", "meters", "diagram_always"] \
+			"stack_alias", "pill", "tech_layers", "meters", "diagram_always", "phu_bao"] \
 				or name in BUILD_NEUTRAL:
 			continue
 		if name in BUILD_NOT_PORTED:
@@ -122,6 +130,8 @@ func from_sim_build(d: Dictionary, where: String) -> FighterProfile:
 		p.meters = (d.meters as Dictionary).duplicate(true)
 	if d.get("pill") is Dictionary:   # a prepared pill (world-depth Stage 5, smoke only)
 		p.pill = (d.pill as Dictionary).duplicate()
+	if d.get("phu_bao") is Dictionary and not (d.phu_bao as Dictionary).is_empty():
+		p.phu_bao = (d.phu_bao as Dictionary).duplicate(true)
 	for c in d.get("counters", []):
 		if not (c is Dictionary) or str(c.get("id", "")) == "":
 			errors.append("%s: a counter has no id" % where)
@@ -138,6 +148,13 @@ func from_sim_build(d: Dictionary, where: String) -> FighterProfile:
 		var art: ArtDef = _art(d.arts[i], "%s.arts[%d]" % [where, i])
 		if art != null:
 			p.arts.append(art)
+	if not p.phu_bao.is_empty():
+		var pb_guards: Array = p.phu_bao.get("guards", [])
+		if not pb_guards.is_empty():
+			p.phu_bao_guards = eff_comp.compile_conds(pb_guards, where + ".phu_bao.guards", p.counter_def)
+		var pb_gate: Array = p.phu_bao.get("gate_conds", [])
+		if not pb_gate.is_empty():
+			p.phu_bao_gate_conds = eff_comp.compile_conds(pb_gate, where + ".phu_bao.gate_conds", p.counter_def)
 	for i in (d.get("companions", []) as Array).size():
 		var comp: FighterProfile.Companion = _companion(d.companions[i], "%s.companions[%d]" % [where, i])
 		if comp != null:
@@ -371,6 +388,16 @@ func _art(d: Dictionary, where: String) -> ArtDef:
 	a.soul_pct = float(d.get("soul_pct", 0.0))
 	a.soul_part = float(d.get("soul_part", 0.0))
 	a.escape = float(d.get("escape", 0.0))
+	a.is_talisman = bool(d.get("is_talisman", false))
+	a.talisman_tier = int(d.get("talisman_tier", -1))
+	a.talisman_stock = int(d.get("talisman_stock", -1))
+	a.talisman_ward_s = float(d.get("talisman_ward_s", 0.0))
+	a.talisman_ward_dur = float(d.get("talisman_ward_dur", 0.0))
+	a.talisman_cleanse_share = float(d.get("talisman_cleanse_share", 0.0))
+	a.talisman_cleanse_curses = int(d.get("talisman_cleanse_curses", 0))
+	a.talisman_template = str(d.get("talisman_template", ""))
+	a.talisman_free_slot = bool(d.get("talisman_free_slot", false))
+	a.talisman_cost_cd_mult = float(d.get("talisman_cost_cd_mult", 1.0))
 	a.movement_counter = str(d.get("movement_counter", ""))
 	var mv_e: EffectDef = _pseudo(str(d.get("name", "")) + "-movement")
 	for j in (d.get("movements", []) as Array).size():   # a piece's movements (2026-11-26)

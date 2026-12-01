@@ -211,6 +211,12 @@ var quest_gain_total_w: float = 0.0
 ## Cumulative lifetime Đạo Đồ points earned from quests (cap quest_tree_point_cap = 3).
 var quest_tree_points_used: int = 0
 
+# --- Combat Pouch Talismans & Phù Bảo (m1-tl-004, additive under SAVE_VERSION = 3) ---
+## Persistent slotted normal combat talismans: [{template: String, tier: int, guard_spec: Array, free_slot: bool}].
+var slotted_talismans: Array = []
+## Persistent slotted Phù Bảo (max 1): {item_id: String, guard_spec: Array, blind_auto_arm: bool, free_slot: bool} or {}.
+var slotted_phu_bao: Dictionary = {}
+
 
 ## Thiên phú value (base, before tree/item bonuses).
 func base_stat(stat_id: String) -> int:
@@ -314,6 +320,52 @@ func to_dict() -> Dictionary:
 		"quest_boons": quest_boons.duplicate(true),
 		"quest_gain_total_w": quest_gain_total_w,
 		"quest_tree_points_used": quest_tree_points_used,
+		"slotted_talismans": _serialized_slotted_talismans(),
+		"slotted_phu_bao": normalize_slotted_phu_bao(slotted_phu_bao),
+	}
+
+
+func _serialized_slotted_talismans() -> Array:
+	var out: Array = []
+	for raw_st in slotted_talismans:
+		if raw_st is Dictionary:
+			var norm: Dictionary = normalize_slotted_talisman(raw_st as Dictionary)
+			if str(norm.get("template", "")) != "":
+				out.append(norm)
+	return out
+
+
+## Deep-copies and normalizes a slotted combat talisman entry (`ADR-0011`, `TR-save-001`).
+static func normalize_slotted_talisman(src: Dictionary) -> Dictionary:
+	var guards_clean: Array = []
+	for raw_g in _as_arr(src, "guard_spec"):
+		if raw_g is Dictionary:
+			guards_clean.append((raw_g as Dictionary).duplicate(true))
+	return {
+		"template": _as_str(src, "template", _as_str(src, "template_id", "")),
+		"tier": clampi(_as_int(src, "tier", 0), 0, 4),
+		"guard_spec": guards_clean,
+		"free_slot": _as_bool(src, "free_slot", false),
+	}
+
+
+## Deep-copies and normalizes a slotted Phù Bảo loadout record (`ADR-0011`, `TR-save-001`), returning `{}` when empty.
+static func normalize_slotted_phu_bao(raw: Variant) -> Dictionary:
+	if not (raw is Dictionary):
+		return {}
+	var src: Dictionary = raw as Dictionary
+	var iid: String = _as_str(src, "item_id", "")
+	if iid == "":
+		return {}
+	var guards_clean: Array = []
+	for raw_g in _as_arr(src, "guard_spec"):
+		if raw_g is Dictionary:
+			guards_clean.append((raw_g as Dictionary).duplicate(true))
+	return {
+		"item_id": iid,
+		"guard_spec": guards_clean,
+		"blind_auto_arm": _as_bool(src, "blind_auto_arm", true),
+		"free_slot": _as_bool(src, "free_slot", false),
 	}
 
 
@@ -388,12 +440,12 @@ static func validate_dict(d: Variant) -> String:
 	if data.has("alive") and not (data["alive"] is bool):
 		return "Character 'alive' must be a bool."
 	for k in ["npc_traits", "diagram", "thien_phu", "linh_can", "cap_used", "fight_meters",
-			"techniques", "equip_slots", "skills", "pill_uses", "bt_fate", "formations", "interaction_flags"]:
+			"techniques", "equip_slots", "skills", "pill_uses", "bt_fate", "formations", "interaction_flags", "slotted_phu_bao"]:
 		if data.has(k) and not (data[k] is Dictionary):
 			return "Character '%s' must be a Dictionary." % k
 	for k in ["traits", "tie_rows", "met_list", "known_diagrams", "known_blueprints", "known_talisman_patterns", "attempt_log", "aux_tech",
 			"equipped", "tree_nodes", "capabilities", "visited", "beasts", "insect_colonies", "perks",
-			"interaction_buffs", "active_visits", "tribulation_buffs", "quest_boons"]:
+			"interaction_buffs", "active_visits", "tribulation_buffs", "quest_boons", "slotted_talismans"]:
 		if data.has(k) and not (data[k] is Array):
 			return "Character '%s' must be an Array." % k
 	if data.has("sealing_job") and data["sealing_job"] != null:
@@ -651,4 +703,11 @@ static func from_dict(d: Dictionary) -> Character:
 		c.quest_tree_points_used = maxi(0, int(raw_qtp))
 	else:
 		c.quest_tree_points_used = 0
+	c.slotted_talismans = []
+	for raw_st in _as_arr(d, "slotted_talismans"):
+		if raw_st is Dictionary:
+			var norm_st: Dictionary = normalize_slotted_talisman(raw_st as Dictionary)
+			if str(norm_st.get("template", "")) != "":
+				c.slotted_talismans.append(norm_st)
+	c.slotted_phu_bao = normalize_slotted_phu_bao(d.get("slotted_phu_bao", {}))
 	return c

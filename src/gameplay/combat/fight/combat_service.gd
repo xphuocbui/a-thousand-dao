@@ -118,3 +118,15 @@ static func swarm_attrition_loss(count: int, n_eff: int, loss_rate: float) -> in
 	var raw_lost: int = maxi(1, int(floor(float(n_eff) * loss_rate + 1e-9)))
 	var after: int = maxi(1, count - raw_lost)
 	return count - after
+
+
+## Executes post-fight talisman & Phù Bảo settlement for [param c] on [param side_label] ("A" or "B"):
+## rolls `p_keep` in fixed order (1) Offense Prep -> (2) Defense Prep -> (3) Slotted Combat ascending ordinary then
+## `free_slots[talisman]` then firing index, deducts unkept units via universal multi-stack order (`bound: true` ->
+## `origin_market` asc -> `item_id` asc), decrements Phù Bảo `charges` unconditionally (burning to ash at 0), and
+## auto-unslots any depleted stacks. Skipped when `opts.get("is_rating", false)` or `opts.get("is_practice", false)`.
+static func settle_talismans(db: WorldDB, c: Character, gd: GameData, sheet: StatSheet, res: FightResult,
+		side_label: String, fight_prep: Dictionary, rng: RandomNumberGenerator, opts: Dictionary = {}) -> Dictionary:
+	if bool(opts.get("is_rating", false)) or bool(opts.get("is_practice", false)) or bool(opts.get("is_spar", false)):
+		return {"ok": true, "skipped": true, "deductions": [], "phu_bao_burned": false, "kept_draws": 0}
+	return Talismans.settle_post_fight(db, c, gd, sheet, res, side_label, fight_prep, rng)

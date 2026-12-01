@@ -279,20 +279,246 @@ static func character_build_file(c: Character, gd: GameData, db: WorldDB, sheet:
 	if not (cc.get("companions", []) as Array).is_empty():
 		d["companions"] = cc.companions
 	inline_effects.append_array(cc.get("effects", []))
+	# M1 Talismans (story-004): strip all finite talismans, Fight-Start Prep, and Phù Bảo for Power Rankings.
+	var for_ranking: bool = bool(fight_prep.get("for_ranking", false)) or bool(fight_prep.get("exclude_consumables", false))
+	if not for_ranking:
+		_compile_talismans_and_prep(c, gd, db, sheet, d, slots, inline_effects, fight_prep)
 	if not inline_effects.is_empty():
 		d["effects"] = inline_effects
 	return d
 
 
+## True when [param c] (or its build file [param d] / [param fight_prep]) has at least one shield-payload ward slotted
+## (e.g. `kim_cuong` or an extra ward with `shield > 0`; `Common Ward` does NOT qualify).
+static func has_slotted_shield_ward(c: Character, gd: GameData, db: WorldDB, fight_prep: Dictionary = {}) -> bool:
+	if bool(fight_prep.get("has_slotted_shield_ward", false)):
+		return true
+	if c != null:
+		for raw_st in c.slotted_talismans:
+			if raw_st is Dictionary:
+				var tpl: String = str((raw_st as Dictionary).get("template", ""))
+				var tdef: Dictionary = Talismans.def_of(gd, tpl)
+				var aspec: Dictionary = tdef.get("art_spec", {}) as Dictionary if tdef.get("art_spec") is Dictionary else {}
+				if float(aspec.get("s_tal", 0.0)) > 0.0:
+					return true
+		if db != null and gd != null and gd.registry.has_file(LIBRARY_FILE):
+			var lib: Dictionary = gd.file(LIBRARY_FILE)
+			var lib_items: Dictionary = lib.get("items", {})
+			var lib_bases: Dictionary = lib.get("bases", {})
+			for item_id in c.equipped:
+				var rec: Dictionary = db.get_record("items", str(item_id))
+				if rec.is_empty():
+					continue
+				var named: String = str(rec.get("named", ""))
+				if named != "" and lib_items.has(named):
+					for w in Array(lib_items[named].get("wards", [])):
+						if w is Dictionary and float((w as Dictionary).get("fields", {}).get("shield", 0.0)) > 0.0:
+							return true
+				var b_rec: Dictionary = lib_bases.get(str(rec.get("base", "")), {})
+				var cw: Variant = b_rec.get("common_ward", null)
+				if cw is Dictionary and float((cw as Dictionary).get("fields", {}).get("shield", 0.0)) > 0.0:
+					return true
+	return false
+
+
+static func _compile_talismans_and_prep(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet,
+		d: Dictionary, slots: int, inline_effects: Array, fight_prep: Dictionary) -> void:
+	if c == null or gd == null or not gd.registry.has_file(Talismans.CONFIG_FILE):
+		return
+	var cfg: Dictionary = gd.file(Talismans.CONFIG_FILE)
+	var eng: Dictionary = gd.file("combat_engine")
+	var cm: Dictionary = eng.get("CHARACTER_MODS", {})
+	var scope_el: Dictionary = cm.get("scope_element", {})
+	var elem_type: Dictionary = eng.get("ELEM_TYPE", {})
+	var lib_c: Dictionary = gd.file(LIBRARY_FILE).get("constants", {})
+	var w_ref: float = float(lib_c.get("w_ref", 2.0944))
+	var tp: float = sheet.total("talisman_power_pct") if sheet != null else 0.0
+	var floor_pct: float = float(cfg.get("talisman_power_floor_pct", -50.0))
+	var floor_mult: float = 1.0 + floor_pct / 100.0
+	var sit: String = str(fight_prep.get("situation", "foreseen")).to_lower()
+	var has_sh: bool = has_slotted_shield_ward(c, gd, db, fight_prep)
+	var prep_info: Dictionary = Talismans.validate_fight_prep(db, c, gd, fight_prep, has_sh)
+	var off_prep: Dictionary = prep_info.get("offense", {}) if bool(prep_info.get("ok", false)) else {}
+	var def_prep: Dictionary = prep_info.get("defense", {}) if bool(prep_info.get("ok", false)) else {}
+	var prep_pts_arr: Array = Array(cfg.get("prep_base_pts", [12, 16, 20, 25, 30]))
+	var huyen_tier: int = -1
+	if not def_prep.is_empty():
+		var dtpl: String = str(def_prep.get("template", ""))
+		var dtier: int = int(def_prep.get("tier", 0))
+		var pbase_d: float = float(prep_pts_arr[clampi(dtier, 0, prep_pts_arr.size() - 1)])
+		var peff_d: float = pbase_d * maxf(floor_mult, 1.0 + tp / 100.0)
+		if dtpl == "huyen_thuan_phu":
+			huyen_tier = dtier
+			var wdict: Dictionary = d.get("ward", {})
+			wdict["shield_prep_pts"] = peff_d
+			d["ward"] = wdict
+		elif dtpl == "thiet_cot_phu":
+			var bdict: Dictionary = d.get("body", {})
+			var blayers: Array = Array(bdict.get("layers", [0, 0, 0, 0])).duplicate()
+			while blayers.size() < 4:
+				blayers.append(0.0)
+			blayers[2] = float(blayers[2]) + peff_d
+			bdict["layers"] = blayers
+			d["body"] = bdict
+	if not off_prep.is_empty():
+		var otpl: String = str(off_prep.get("template", ""))
+		var otier: int = int(off_prep.get("tier", 0))
+		var pbase_o: float = float(prep_pts_arr[clampi(otier, 0, prep_pts_arr.size() - 1)])
+		var peff_o: float = pbase_o * maxf(floor_mult, 1.0 + tp / 100.0)
+		var opay: Dictionary = off_prep.get("payload", {})
+		var oscope: Array = Array(opay.get("scope", []))
+		var mod_non_tal: Dictionary = {"L4": peff_o, "not_tags": ["talisman"]}
+		var mod_tal: Dictionary = {"L4": pbase_o, "tags": ["talisman"]}
+		var emit_tal_mod: bool = true
+		if not oscope.is_empty():
+			var sc0: String = str(oscope[0]).to_lower()
+			if scope_el.has(sc0):
+				var eng_sc: String = str(scope_el[sc0])
+				mod_non_tal["element"] = eng_sc
+				mod_tal["element"] = eng_sc
+			elif sc0 in ["fire", "water", "earth", "metal", "wood", "ice", "thunder", "wind", "dark"]:
+				mod_non_tal["element"] = sc0
+				mod_tal["element"] = sc0
+			else:
+				mod_non_tal["tags"] = [sc0]
+				# Engine `tags` filter is any-of; scope talisman non-element tags per matching talisman art only.
+				emit_tal_mod = false
+		var do_list: Array = [{"mod": mod_non_tal}]
+		if emit_tal_mod:
+			do_list.append({"mod": mod_tal})
+		inline_effects.append({
+			"id": "prep:%s" % otpl,
+			"on": "always",
+			"do": do_list,
+		})
+	# Slotted normal combat talismans (ordinary first, then free_slots[talisman])
+	var has_slotted_attack: bool = false
+	if not c.slotted_talismans.is_empty():
+		var arts_arr: Array = Array(d.get("arts", [])).duplicate()
+		var ord_count: int = 0
+		for existing in arts_arr:
+			if not (existing is Dictionary and bool((existing as Dictionary).get("talisman_free_slot", false))):
+				ord_count += 1
+		var w_info: Dictionary = d.get("ward", {})
+		var w_layers: Array = Array(w_info.get("layers", [40, 40, 20, 10]))
+		var y2: float = float(w_layers[0]) if w_layers.size() > 0 else 40.0
+		var y3: float = float(w_layers[1]) if w_layers.size() > 1 else 40.0
+		var y4_other: float = float(w_layers[2]) if w_layers.size() > 2 else 20.0
+		var y5: float = float(w_layers[3]) if w_layers.size() > 3 else 10.0
+		var w235_over_wref: float = ((1.0 + minf(150.0, maxf(0.0, y2)) / 100.0)
+				* (1.0 + minf(150.0, maxf(0.0, y3)) / 100.0)
+				* (1.0 + minf(150.0, maxf(0.0, y5)) / 100.0)) / w_ref
+		var r_idx: int = clampi(int(d.get("realm", c.realm_index)), 0, 4)
+		var typical_ws: Array = Array(lib_c.get("typical_ws", [0, 0, 0, 0, 0]))
+		var ws_base: float = float(w_info.get("ws_base", typical_ws[r_idx]))
+		var stage_m: float = float(d.get("stage_mult", 1.0))
+		var ordered_slotted: Array = []
+		for raw_s in c.slotted_talismans:
+			if raw_s is Dictionary and not bool((raw_s as Dictionary).get("free_slot", false)):
+				ordered_slotted.append(raw_s)
+		for raw_s in c.slotted_talismans:
+			if raw_s is Dictionary and bool((raw_s as Dictionary).get("free_slot", false)):
+				ordered_slotted.append(raw_s)
+		for raw_st in ordered_slotted:
+			var st: Dictionary = raw_st as Dictionary
+			var tpl: String = str(st.get("template", ""))
+			var tier: int = int(st.get("tier", 0))
+			var is_free: bool = bool(st.get("free_slot", false))
+			if not is_free and ord_count >= slots:
+				continue
+			var tdef: Dictionary = Talismans.def_of(gd, tpl)
+			if tdef.is_empty():
+				continue
+			var aspec: Dictionary = tdef.get("art_spec", {}) as Dictionary if tdef.get("art_spec") is Dictionary else {}
+			var stock: int = Talismans.usable_in_fight(db, c.id, tpl, tier, sheet, gd) if db != null else Talismans.fight_stock_cap(sheet, gd)
+			var el_hv: String = str(tdef.get("element", ""))
+			var el_eng: String = str(scope_el.get(el_hv, el_hv)).to_lower()
+			var raw_tags: Array = Array(aspec.get("tags", ["talisman"])).duplicate()
+			var clean_tags: Array = []
+			for tg in raw_tags:
+				var ts: String = str(tg)
+				if ts != "cheap" and not clean_tags.has(ts):
+					clean_tags.append(ts)
+			if not clean_tags.has("talisman"):
+				clean_tags.insert(0, "talisman")
+			var guards_st: Array = Array(st.get("guard_spec", [])).duplicate(true)
+			var art_rec: Dictionary = {
+				"id": "tal:%s:t%d" % [tpl, tier],
+				"c_art": float(aspec.get("c_art", 0.0)),
+				"cost_share": 0.0,
+				"cooldown": float(aspec.get("cooldown", 3.0)),
+				"element": el_eng,
+				"kind": "elem" if (el_eng != "" and elem_type.has(el_eng)) else "phys",
+				"tags": clean_tags,
+				"guards": guards_st,
+				"is_talisman": true,
+				"talisman_tier": tier,
+				"talisman_stock": stock,
+				"talisman_template": tpl,
+				"talisman_free_slot": is_free,
+			}
+			if float(aspec.get("c_art", 0.0)) > 0.0:
+				has_slotted_attack = true
+			if float(aspec.get("s_tal", 0.0)) > 0.0:
+				art_rec["talisman_ward_s"] = Talismans.compute_kim_cuong_shield(
+					float(aspec.s_tal), tier, c.realm_index, stage_m, y4_other, ws_base, w235_over_wref, tp, huyen_tier, gd)
+				art_rec["talisman_ward_dur"] = float(aspec.get("duration", 4.0))
+			if bool(aspec.get("cleanse", false)) or tpl == "thanh_tam":
+				art_rec["talisman_cleanse_share"] = float(cfg.get("cleanse_share_talisman", 0.50))
+				art_rec["talisman_cleanse_curses"] = int(aspec.get("cleanse_curses", 1))
+			if float(aspec.get("e_art", 0.0)) > 0.0 or tpl == "than_hanh":
+				art_rec["escape"] = float(aspec.get("e_art", cfg.get("than_hanh_e_art", 0.55)))
+			arts_arr.append(art_rec)
+			if not is_free:
+				ord_count += 1
+		d["arts"] = arts_arr
+	if has_slotted_attack and absf(tp) > 1e-9:
+		if tp > 0.0:
+			inline_effects.append({
+				"id": "talisman:power_l4",
+				"on": "always",
+				"do": [{"mod": {"L4": tp, "tags": ["talisman"]}}],
+			})
+		else:
+			inline_effects.append({
+				"id": "talisman:power_l1",
+				"on": "always",
+				"do": [{"mod": {"L1": maxf(floor_pct, tp), "tags": ["talisman"]}}],
+			})
+	# Slotted Phù Bảo
+	if not c.slotted_phu_bao.is_empty() and db != null:
+		var pb_id: String = str(c.slotted_phu_bao.get("item_id", ""))
+		var pb_item: Dictionary = db.get_record("items", pb_id)
+		if not pb_item.is_empty() and bool(pb_item.get("is_phu_bao", false)) and int(pb_item.get("charges", 0)) > 0:
+			var pb_opts: Dictionary = {
+				"situation": sit,
+				"phu_bao_armed": bool(fight_prep.get("phu_bao_armed", false)),
+				"blind_auto_arm": bool(c.slotted_phu_bao.get("blind_auto_arm", pb_item.get("blind_auto_arm", true))),
+				"guard_spec": Array(c.slotted_phu_bao.get("guard_spec", [])),
+			}
+			if fight_prep.has("sealed_art_def"):
+				pb_opts["sealed_art_def"] = fight_prep["sealed_art_def"]
+			var pb_spec: Dictionary = Talismans.compile_phu_bao_spec(pb_item, c, sheet, gd, pb_opts)
+			if not pb_spec.is_empty():
+				d["phu_bao"] = pb_spec
+
+
 ## Validates per-fight companion overrides from Fight Preparation (Rule 9, AC-SB-14a).
 ## In `"blind"` fights, all overrides are ignored (`{ok: true, ignored: true}`) and saved defaults apply.
 ## In Foreseen/Ambush fights, attempting to wake or deploy (`> 0`) a `"dormant"` colony is refused.
-static func validate_fight_prep(c: Character, _gd: GameData, _db: WorldDB, fight_prep: Dictionary) -> Dictionary:
+static func validate_fight_prep(c: Character, gd: GameData, db: WorldDB, fight_prep: Dictionary) -> Dictionary:
 	if fight_prep.is_empty() or c == null:
 		return {"ok": true, "ignored": false}
+	if bool(fight_prep.get("for_ranking", false)) or bool(fight_prep.get("exclude_consumables", false)):
+		return {"ok": true, "ignored": true}
 	var sit: String = str(fight_prep.get("situation", "")).to_lower()
 	if sit == "blind":
 		return {"ok": true, "ignored": true}
+	if gd != null and gd.registry != null and gd.registry.has_file(Talismans.CONFIG_FILE):
+		var has_sh: bool = has_slotted_shield_ward(c, gd, db, fight_prep)
+		var tp_chk: Dictionary = Talismans.validate_fight_prep(db, c, gd, fight_prep, has_sh)
+		if not bool(tp_chk.get("ok", true)):
+			return {"ok": false, "reason": "talisman_prep", "message": str(tp_chk.get("reason", "Invalid talisman Fight Preparation."))}
 	var col_by_id: Dictionary = {}
 	for raw_col in c.insect_colonies:
 		if raw_col is Dictionary:

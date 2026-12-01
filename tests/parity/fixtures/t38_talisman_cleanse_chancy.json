@@ -1,0 +1,108 @@
+{
+  "name": "t38_talisman_cleanse_chancy",
+  "slice": 38,
+  "chance_free": false,
+  "seed": 381,
+  "seeds": 1000,
+  "ref_seeds": 5000,
+  "doc": "M1 Talismans Story 004 (m1-tl-004), chancy: T0 thanh_tam against DT realm-4 debuffs & curses (supp=0.25 -> 12.5% fractional strip on 1-stack Corpse Rot, 25% curse cleanse on Withering, Embers Never Die skip, Moss Ledger 4 s protection window).",
+  "a": {
+    "name": "t0-cleanse-disciple",
+    "realm": 0,
+    "layers": [40, 40, 20, 0, 0],
+    "crit": 0.0,
+    "evade": 0.0,
+    "acc": 1.0,
+    "n_body": 4.0,
+    "n_qi": 2.0,
+    "ward_pts": 60.0,
+    "block": 4.0,
+    "arts": [
+      {
+        "name": "tal:thanh_tam:t0",
+        "c": 0.0,
+        "cost": 0.0,
+        "cd": 3.5,
+        "element": "water",
+        "dtype": "phys",
+        "tags": ["talisman", "thuy", "cleanse"],
+        "guards": [{"read": "own.cleansable", "op": ">=", "value": 1.0}],
+        "is_talisman": true,
+        "talisman_tier": 0,
+        "talisman_stock": 5,
+        "talisman_cleanse_share": 0.5,
+        "talisman_cleanse_curses": 1,
+        "talisman_template": "thanh_tam"
+      },
+      {
+        "name": "steady-sword",
+        "c": 2.2,
+        "cost": 0.04,
+        "cd": 2.0,
+        "element": "metal",
+        "dtype": "phys",
+        "tags": ["metal", "hit"]
+      },
+      {
+        "name": "calm-breath",
+        "c": 0.0,
+        "cost": 0.04,
+        "cd": 5.0,
+        "heal": 2.5,
+        "tags": ["heal"]
+      }
+    ]
+  },
+  "b": {
+    "name": "dt-plague-elder",
+    "realm": 4,
+    "M": 0.12,
+    "layers": [0, 0, 0, 0, 0],
+    "crit": 0.0,
+    "evade": 0.0,
+    "acc": 1.0,
+    "basic_coef_add": -0.95,
+    "n_body": 0.002,
+    "n_qi": 1.0,
+    "ward_pts": 10.0,
+    "block": 0.0,
+    "arts": [
+      {
+        "name": "plague-touch",
+        "c": 0.2,
+        "cost": 0.02,
+        "cd": 7.0,
+        "element": "wood",
+        "dtype": "elem",
+        "debuff": [2.0, 10.0],
+        "statuses": [
+          {"id": "corpse_rot", "stacks": 1, "dur": 10.0, "chance": 1.0},
+          {"id": "withering", "stacks": 1, "dur": 5.0, "chance": 1.0}
+        ],
+        "tags": ["wood", "hit"]
+      },
+      {
+        "name": "ember-spark",
+        "c": 0.2,
+        "cost": 0.02,
+        "cd": 8.0,
+        "element": "fire",
+        "dtype": "fire",
+        "debuff": [2.0, 8.0],
+        "tags": ["fire", "hit"]
+      }
+    ],
+    "effects": [
+      {
+        "id": "eff:Embers Never Die",
+        "on": "fight_start",
+        "do": [{"protect": {"el": "fire", "swap_buff": true}}]
+      },
+      {
+        "id": "eff:Moss Ledger",
+        "on": "fight_start",
+        "do": [{"protect": {"el": "wood", "for_first": 4}}]
+      }
+    ]
+  }
+}

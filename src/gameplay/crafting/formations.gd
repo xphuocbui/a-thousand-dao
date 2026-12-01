@@ -115,6 +115,13 @@ func build(c: Character, formation_id: String) -> Dictionary:
 	return {"ok": true, "message": msg, "level": lv, "levels": gained}
 
 
+## Applies a Combat Formation diagram [param diagram] with talisman & Phù Bảo node rules onto [param p]
+## (delegating to [method Diagrams.apply], keeping `free_slots[talisman]` outside the diagram).
+static func apply_talisman_diagram(gd: GameData, p: FighterProfile, diagram: Dictionary, placement: Array,
+		s: float, share: float, efficiency_pct: float = 0.0, level: int = 99) -> Array:
+	return Diagrams.apply(gd, p, diagram, placement, s, share, efficiency_pct, level)
+
+
 ## Yearly upkeep in linh thạch for every formation, after the Thổ discount.
 func upkeep(c: Character) -> int:
 	var total: float = 0.0

@@ -316,7 +316,7 @@ func peek_person(p: Dictionary) -> Dictionary:
 ## {ok: false, errors}.
 func run_panel(c: Character, sheet: StatSheet, game_seed: int, season: int, coarse: bool = false) -> Dictionary:
 	var errors: Array = []
-	var p: FighterProfile = FighterCompiler.compile(c, _gd, _db, sheet, [], errors)
+	var p: FighterProfile = FighterCompiler.compile(c, _gd, _db, sheet, [], errors, {"for_ranking": true})
 	if p == null:
 		return {"ok": false, "errors": errors}
 	var rec: Dictionary = ensure(c)
@@ -426,7 +426,7 @@ func _plan(game_seed: int, season_key: int, year: int, season_in_year: int, play
 	if player != null:
 		var prec: Dictionary = ensure(player)
 		if str(prec.state) == STALE or str(prec.state) == PROVISIONAL:
-			player_build = FighterCompiler.character_build_file(player, _gd, _db, player_sheet)
+			player_build = FighterCompiler.character_build_file(player, _gd, _db, player_sheet, [], {"for_ranking": true})
 			var pp: FighterProfile = FighterCompiler.from_build_file(player_build, _gd, [], [])
 			if pp != null:
 				b.panels.append(_queue_panel(prec, pp, false, build_sig(_db.get_record("people", player.id)), season_key))
@@ -758,7 +758,7 @@ func _profile(person: Dictionary) -> FighterProfile:
 		return hit.profile
 	var c := Character.from_dict(person)
 	var errors: Array = []
-	var build: Dictionary = FighterCompiler.character_build_file(c, _gd, _db, sheet_fn.call(c))
+	var build: Dictionary = FighterCompiler.character_build_file(c, _gd, _db, sheet_fn.call(c), [], {"for_ranking": true})
 	var pay: Dictionary = Diagrams.panel_payload(_gd, c, sheet_fn.call(c))
 	if not pay.is_empty():
 		build["diagram"] = pay   # the worker processes apply it too (FighterCompiler.from_build_file)

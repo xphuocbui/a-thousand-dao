@@ -2741,3 +2741,533 @@ static func migrate_legacy_talisman_items(gd: GameData, db: WorldDB, items_facto
 		if changed:
 			migrated += 1
 	return migrated
+
+
+# ==============================================================================
+# M1 Talismans Story 004: Combat Pouch Slotting, Lints, W4 Separation,
+# Fight-Start Prep, Phù Bảo Combat Compile, & Post-Fight Settlement
+# ==============================================================================
+
+## Total non-reserved, non-Phù-Bảo units of ([param template_id], [param tier]) owned by [param owner_id]
+## across all stacks (pooled across `bound` and `origin_market`).
+static func owned_talisman_qty(db: WorldDB, owner_id: String, template_id: String, tier: int = -1) -> int:
+	if db == null or owner_id == "" or template_id == "":
+		return 0
+	var total: int = 0
+	for it in db.items_of(owner_id):
+		if str(it.get("kind", "")) != "talisman" or bool(it.get("is_phu_bao", false)) or bool(it.get("reserved", false)):
+			continue
+		if str(it.get("template", "")) != template_id:
+			continue
+		if tier >= 0 and int(it.get("tier", 0)) != tier:
+			continue
+		total += maxi(0, int(it.get("qty", 0)))
+	return total
+
+
+## F4 per-fight stock cap: `base_stock + max(0, floor(talisman_stock))` (negative `talisman_stock` floors at `0`).
+static func fight_stock_cap(sheet: StatSheet, gd: GameData) -> int:
+	var base_stock: int = int(gd.file(CONFIG_FILE).get("base_stock", 3)) if gd != null else 3
+	var extra: int = 0
+	if sheet != null:
+		extra = maxi(0, int(floor(sheet.total("talisman_stock"))))
+	return maxi(1, base_stock + extra)
+
+
+## F4 per-fight usable firing cap: `min(max(0, owned_qty), fight_stock_cap)`.
+static func usable_in_fight(db: WorldDB, owner_id: String, template_id: String, tier: int,
+		sheet: StatSheet, gd: GameData) -> int:
+	var owned: int = owned_talisman_qty(db, owner_id, template_id, tier)
+	return mini(maxi(0, owned), fight_stock_cap(sheet, gd))
+
+
+## Maps a human/GDD default guard string into engine condition dictionaries.
+static func parse_default_guard(guard_text: String) -> Array:
+	var s: String = guard_text.strip_edges().to_lower()
+	if s == "" or s == "none" or s == "always":
+		return []
+	if s.contains("cleansable"):
+		return [{"read": "own.cleansable", "op": ">=", "value": 1.0}]
+	if s.contains("spiritual") or s.contains("qi") or s.contains("linh"):
+		var thr_q: float = _extract_guard_pct(s, 0.50)
+		return [{"read": "own.qi_share", "op": "<=", "value": thr_q}]
+	if s.contains("health") or s.contains("hp"):
+		var thr_h: float = _extract_guard_pct(s, 0.50)
+		return [{"read": "own.hp_share", "op": "<=", "value": thr_h}]
+	return []
+
+
+static func _extract_guard_pct(s: String, fallback: float) -> float:
+	var re := RegEx.new()
+	re.compile("(\\d+(?:\\.\\d+)?)")
+	var m: RegExMatch = re.search(s)
+	if m == null:
+		return fallback
+	var v: float = float(m.get_string(1))
+	return v / 100.0 if v > 1.0 else v
+
+
+## Slots a normal combat talisman ([param template_id], [param tier]) into [param c]'s Combat Pouch.
+## Enforces Look-only lock (`opts.lock_active`), `tier <= c.realm_index` for scaled templates, unique template
+## across ordinary + `free_slots[talisman]` combined, owned qty >= 1, and eligible category (`slotted_combat`
+## or `dual_use_combat`). Returns `{ok, reason, slot}`.
+static func slot_combat_talisman(db: WorldDB, c: Character, gd: GameData, template_id: String, tier: int,
+		opts: Dictionary = {}) -> Dictionary:
+	if bool(opts.get("lock_active", false)):
+		return {"ok": false, "reason": "Look-only lock active: cannot edit Combat Pouch while a blocking event is pending."}
+	if c == null or gd == null:
+		return {"ok": false, "reason": "missing character or game data"}
+	var d: Dictionary = def_of(gd, template_id)
+	if d.is_empty():
+		return {"ok": false, "reason": "unknown talisman template '%s'" % template_id}
+	var cat: String = str(d.get("category", ""))
+	if cat != "slotted_combat" and not bool(d.get("dual_use_combat", false)):
+		return {"ok": false, "reason": "template '%s' cannot be slotted in Combat Pouch" % template_id}
+	var is_fixed: bool = str(d.get("tier_mode", "scaled")) == "fixed"
+	var eff_tier: int = int(d.get("fixed_tier", tier)) if is_fixed else tier
+	if eff_tier < 0 or eff_tier > 4:
+		return {"ok": false, "reason": "tier %d out of range 0..4" % eff_tier}
+	if not is_fixed and eff_tier > c.realm_index:
+		return {"ok": false, "reason": "scaled combat talisman tier %d exceeds wielder realm %d" % [eff_tier, c.realm_index]}
+	for raw_st in c.slotted_talismans:
+		if raw_st is Dictionary and str((raw_st as Dictionary).get("template", "")) == template_id:
+			return {"ok": false, "reason": "duplicate template '%s' already slotted in loadout" % template_id}
+	if db != null and not bool(opts.get("skip_owned_check", false)):
+		if owned_talisman_qty(db, c.id, template_id, eff_tier) <= 0:
+			return {"ok": false, "reason": "no owned units of %s (tier %d)" % [template_id, eff_tier]}
+	var guard_spec: Array = []
+	if opts.has("guard_spec") and opts["guard_spec"] is Array:
+		guard_spec = (opts["guard_spec"] as Array).duplicate(true)
+	else:
+		var aspec: Dictionary = d.get("art_spec", {}) as Dictionary if d.get("art_spec") is Dictionary else {}
+		guard_spec = parse_default_guard(str(aspec.get("default_guard", "")))
+	var entry: Dictionary = Character.normalize_slotted_talisman({
+		"template": template_id,
+		"tier": eff_tier,
+		"guard_spec": guard_spec,
+		"free_slot": bool(opts.get("free_slot", false)),
+	})
+	c.slotted_talismans.append(entry)
+	return {"ok": true, "reason": "", "slot": entry}
+
+
+## Unslots a normal combat talisman by [param template_id]. Returns `{ok, removed, terminal_state}`.
+static func unslot_combat_talisman(c: Character, template_id: String, reason: String = "manual") -> Dictionary:
+	if c == null:
+		return {"ok": false, "removed": false, "terminal_state": ""}
+	var kept: Array = []
+	var removed := false
+	for raw_st in c.slotted_talismans:
+		if raw_st is Dictionary and str((raw_st as Dictionary).get("template", "")) == template_id:
+			removed = true
+		else:
+			kept.append(raw_st)
+	c.slotted_talismans = kept
+	var term: String = "Sold" if reason == "sold" else ("Exhausted" if reason == "exhausted" else "Unslotted")
+	return {"ok": removed, "removed": removed, "terminal_state": term}
+
+
+## Slots a Phù Bảo item ([param item_id]) into [param c]'s Combat Pouch.
+## Enforces Look-only lock, max 1 Phù Bảo across ordinary + `free_slots[talisman]`, owned `is_phu_bao: true` item
+## with `charges >= 1`. Returns `{ok, reason, slot}`.
+static func slot_phu_bao(db: WorldDB, c: Character, item_id: String, opts: Dictionary = {}) -> Dictionary:
+	if bool(opts.get("lock_active", false)):
+		return {"ok": false, "reason": "Look-only lock active: cannot slot Phù Bảo while a blocking event is pending."}
+	if c == null or db == null or item_id == "":
+		return {"ok": false, "reason": "invalid character, database, or item_id"}
+	if not c.slotted_phu_bao.is_empty() and str(c.slotted_phu_bao.get("item_id", "")) != "":
+		return {"ok": false, "reason": "max 1 Phù Bảo may be slotted per loadout"}
+	var it: Dictionary = db.get_record("items", item_id)
+	if it.is_empty() or str(it.get("owner_id", "")) != c.id:
+		return {"ok": false, "reason": "Phù Bảo item '%s' not owned by character" % item_id}
+	if not bool(it.get("is_phu_bao", false)):
+		return {"ok": false, "reason": "item '%s' is not a Phù Bảo" % item_id}
+	if bool(it.get("reserved", false)):
+		return {"ok": false, "reason": "reserved item cannot be slotted"}
+	if int(it.get("charges", 0)) <= 0:
+		return {"ok": false, "reason": "Phù Bảo has 0 charges remaining"}
+	var guard_spec: Array = []
+	if opts.has("guard_spec") and opts["guard_spec"] is Array:
+		guard_spec = (opts["guard_spec"] as Array).duplicate(true)
+	else:
+		guard_spec = parse_default_guard(str(it.get("default_guard", "own_health_pct <= 50")))
+	var baa: bool = bool(opts.get("blind_auto_arm", it.get("blind_auto_arm", true)))
+	c.slotted_phu_bao = Character.normalize_slotted_phu_bao({
+		"item_id": item_id,
+		"guard_spec": guard_spec,
+		"blind_auto_arm": baa,
+		"free_slot": bool(opts.get("free_slot", false)),
+	})
+	return {"ok": true, "reason": "", "slot": c.slotted_phu_bao.duplicate(true)}
+
+
+## Unslots [param c]'s Phù Bảo. Returns `{ok, removed, terminal_state}`.
+static func unslot_phu_bao(c: Character, reason: String = "manual") -> Dictionary:
+	if c == null or c.slotted_phu_bao.is_empty():
+		return {"ok": false, "removed": false, "terminal_state": ""}
+	c.slotted_phu_bao = {}
+	var term: String = "Sold" if reason == "sold" else ("Exhausted" if reason == "exhausted" else "Unslotted")
+	return {"ok": true, "removed": true, "terminal_state": term}
+
+
+## Toggles persistent `blind_auto_arm` on [param c]'s slotted Phù Bảo (and mirrors onto the WorldDB item).
+static func set_phu_bao_blind_auto_arm(db: WorldDB, c: Character, enabled: bool, opts: Dictionary = {}) -> Dictionary:
+	if bool(opts.get("lock_active", false)):
+		return {"ok": false, "reason": "Look-only lock active: cannot change Blind Auto-Arm while a blocking event is pending."}
+	if c == null or c.slotted_phu_bao.is_empty():
+		return {"ok": false, "reason": "no Phù Bảo slotted"}
+	c.slotted_phu_bao["blind_auto_arm"] = enabled
+	var iid: String = str(c.slotted_phu_bao.get("item_id", ""))
+	if db != null and iid != "":
+		var it: Dictionary = db.get_record("items", iid)
+		if not it.is_empty():
+			it["blind_auto_arm"] = enabled
+	return {"ok": true, "blind_auto_arm": enabled}
+
+
+## Reconciles slotted talismans and Phù Bảo against inventory after sales or external consumption,
+## cleanly auto-unslotting emptied entries into terminal `"Sold"` or `"Exhausted"`.
+static func sync_slotted_loadout(db: WorldDB, c: Character, sold_item_ids: Array = []) -> Dictionary:
+	var events: Array = []
+	if db == null or c == null:
+		return {"events": events}
+	var kept: Array = []
+	for raw_st in c.slotted_talismans:
+		if not (raw_st is Dictionary):
+			continue
+		var st: Dictionary = raw_st as Dictionary
+		var tpl: String = str(st.get("template", ""))
+		var tier: int = int(st.get("tier", 0))
+		if owned_talisman_qty(db, c.id, tpl, tier) <= 0:
+			var was_sold: bool = not sold_item_ids.is_empty()
+			events.append({"kind": "talisman", "template": tpl, "tier": tier, "terminal_state": "Sold" if was_sold else "Exhausted"})
+		else:
+			kept.append(st)
+	c.slotted_talismans = kept
+	if not c.slotted_phu_bao.is_empty():
+		var pb_id: String = str(c.slotted_phu_bao.get("item_id", ""))
+		var it: Dictionary = db.get_record("items", pb_id)
+		if it.is_empty() or str(it.get("owner_id", "")) != c.id or int(it.get("charges", 0)) <= 0:
+			var was_sold_pb: bool = sold_item_ids.has(pb_id)
+			c.slotted_phu_bao = {}
+			events.append({"kind": "phu_bao", "item_id": pb_id, "terminal_state": "Sold" if was_sold_pb else "Exhausted"})
+	return {"events": events}
+
+
+## F3 Talisman Art Lint (`cost_share = 0` amendment to Combat Formulas C):
+## verifies `cost_share == 0`, `body_cost_share == 0`, `cooldown in [2, 12]`, and
+## `c_art <= 1.0 * (1 + per_cost * talisman_equiv_cost_share) + per_cd * (cooldown - 1)`.
+static func talisman_art_lint(c_art: float, cooldown: float, cost_share: float, body_cost_share: float, gd: GameData) -> Dictionary:
+	var cfg: Dictionary = gd.file(CONFIG_FILE) if gd != null else {}
+	var eq_cost: float = float(cfg.get("talisman_equiv_cost_share", 0.05))
+	var lib_c: Dictionary = gd.file("combat_library").get("constants", {}) if (gd != null and gd.registry.has_file("combat_library")) else {}
+	var al: Array = Array(lib_c.get("art_lint", [24.0, 0.25]))
+	var per_cost: float = float(al[0]) if al.size() > 0 else 24.0
+	var per_cd: float = float(al[1]) if al.size() > 1 else 0.25
+	var max_c: float = 1.0 * (1.0 + per_cost * eq_cost) + per_cd * (cooldown - 1.0)
+	if absf(cost_share) > 1e-9 or absf(body_cost_share) > 1e-9:
+		return {"ok": false, "max_c": max_c, "reason": "talisman art must have cost_share == 0 and body_cost_share == 0"}
+	if cooldown < 2.0 - 1e-9 or cooldown > 12.0 + 1e-9:
+		return {"ok": false, "max_c": max_c, "reason": "talisman cooldown %.2f outside [2.0, 12.0]" % cooldown}
+	if c_art > max_c + 1e-9:
+		return {"ok": false, "max_c": max_c, "reason": "c_art %.2f exceeds Talisman Art Lint %.2f" % [c_art, max_c]}
+	return {"ok": true, "max_c": max_c, "reason": ""}
+
+
+## F3 Talisman Ward Lint (`kappa_equiv = talisman_equiv_cost_share = 0.05`):
+## verifies `sigma_equiv = s_tal / qi_units <= shield_per_cost * beta_w * kappa_equiv` (`0.1905`) and
+## `V_w / C_w <= eps_0 * beta_w * alpha_cast` (`3.8125`).
+static func talisman_ward_lint(s_tal: float, cooldown: float, duration: float, gd: GameData) -> Dictionary:
+	var cfg: Dictionary = gd.file(CONFIG_FILE) if gd != null else {}
+	var eng_k: Dictionary = gd.file("combat_engine").get("K", {}) if (gd != null and gd.registry.has_file("combat_engine")) else {}
+	var kappa_eq: float = float(cfg.get("talisman_equiv_cost_share", 0.05))
+	var qi_units: float = float(eng_k.get("qi_units", 26.0))
+	var sigma_eq: float = s_tal / maxf(1e-6, qi_units)
+	var sigma_max: float = 3.81 * 1.0 * kappa_eq
+	var t_ref: float = 30.0
+	var casts: float = floor(t_ref / maxf(0.5, cooldown))
+	var i_unit: float = 1.6   # reference incoming DPS per U_r
+	var v_w: float = casts * minf(s_tal, i_unit * duration)
+	var c_w: float = casts * kappa_eq * qi_units
+	var ratio: float = v_w / maxf(1e-6, c_w)
+	var ratio_max: float = 3.05 * 1.0 * 1.25
+	if sigma_eq > sigma_max + 1e-9:
+		return {"ok": false, "sigma_equiv": sigma_eq, "ratio": ratio, "reason": "sigma_equiv %.4f > %.4f" % [sigma_eq, sigma_max]}
+	if ratio > ratio_max + 1e-9:
+		return {"ok": false, "sigma_equiv": sigma_eq, "ratio": ratio, "reason": "V_w/C_w %.4f > %.4f" % [ratio, ratio_max]}
+	return {"ok": true, "sigma_equiv": sigma_eq, "ratio": ratio, "reason": ""}
+
+
+## F3 separated Layer-4 ward multipliers (`W4_standing`, `W4_shield`, `W4_tal_base`, `W4_tal`) with zero leak into
+## `Common Ward`, zero illegal `W1`, and zero `talisman_power_pct` double-dip.
+## Pass [param huyen_thuan_tier] = `-1` when `huyen_thuan_phu` is not armed.
+static func compute_w4_layers(y4_other: float, ws_base: float, w235_over_wref: float, tp: float,
+		huyen_thuan_tier: int, gd: GameData) -> Dictionary:
+	var cfg: Dictionary = gd.file(CONFIG_FILE) if gd != null else {}
+	var prep_pts_arr: Array = Array(cfg.get("prep_base_pts", [12, 16, 20, 25, 30]))
+	var floor_mult: float = 1.0 + float(cfg.get("talisman_power_floor_pct", -50.0)) / 100.0
+	var prep_tal_pts: float = 0.0
+	var prep_pts_eff: float = 0.0
+	if huyen_thuan_tier >= 0 and huyen_thuan_tier < prep_pts_arr.size():
+		prep_tal_pts = float(prep_pts_arr[huyen_thuan_tier])
+		prep_pts_eff = prep_tal_pts * maxf(floor_mult, 1.0 + tp / 100.0)
+	var w4_standing: float = 1.0 + minf(150.0, maxf(0.0, y4_other)) / 100.0
+	var w4_shield: float = 1.0 + minf(150.0, maxf(0.0, y4_other + prep_pts_eff)) / 100.0
+	var w4_tal_base: float = 1.0 + minf(150.0, maxf(0.0, y4_other + prep_tal_pts)) / 100.0
+	var w4_tal: float = 1.0 + minf(150.0, maxf(0.0, y4_other + prep_tal_pts + maxf(0.0, tp))) / 100.0
+	var base_fac: float = maxf(0.1, 1.0 + ws_base / 100.0) * w235_over_wref
+	return {
+		"W4_standing": w4_standing,
+		"W4_shield": w4_shield,
+		"W4_tal_base": w4_tal_base,
+		"W4_tal": w4_tal,
+		"prep_pts_eff": prep_pts_eff,
+		"prep_tal_pts": prep_tal_pts,
+		"ws_standing_mult": base_fac * w4_standing,
+		"ws_shield_mult": base_fac * w4_shield,
+		"ws_tal_mult": base_fac * w4_tal,
+		"neg_tp_mult": maxf(floor_mult, 1.0 + tp / 100.0) if tp < 0.0 else 1.0,
+	}
+
+
+## F3 cast-shield HP `S_tal` for `kim_cuong` (or any cast-ward talisman with `s_tal`).
+static func compute_kim_cuong_shield(s_tal: float, tier: int, wielder_realm: int, stage_def: float,
+		y4_other: float, ws_base: float, w235_over_wref: float, tp: float, huyen_thuan_tier: int,
+		gd: GameData, u_table: Array = []) -> float:
+	var u_arr: Array = u_table
+	if u_arr.is_empty() and gd != null and gd.registry.has_file("combat_engine"):
+		u_arr = Array(gd.file("combat_engine").get("U", [6.31, 15.85, 39.81, 100.0, 251.19]))
+	if u_arr.is_empty():
+		u_arr = [6.31, 15.85, 39.81, 100.0, 251.19]
+	var t_clamped: int = clampi(tier, 0, u_arr.size() - 1)
+	var stage_eff: float = stage_def if tier == wielder_realm else 1.0
+	var s_tal_0: float = s_tal * float(u_arr[t_clamped]) * stage_eff
+	var w4: Dictionary = compute_w4_layers(y4_other, ws_base, w235_over_wref, tp, huyen_thuan_tier, gd)
+	return s_tal_0 * float(w4.ws_tal_mult) * float(w4.neg_tp_mult)
+
+
+## Validates Fight-Start Preparation talisman selections (`offense_prep`, `defense_prep`) against `situation`,
+## `tier <= c.realm_index`, `huyen_thuan_phu`'s `has_slotted_shield_ward` gate, and inventory ownership.
+## In Blind fights (`situation == "blind"`), prep NEVER activates and NEVER consumes (`{ok: true, blind: true}`).
+static func validate_fight_prep(db: WorldDB, c: Character, gd: GameData, fight_prep: Dictionary,
+		has_shield_ward: bool) -> Dictionary:
+	if fight_prep.is_empty() or c == null or gd == null:
+		return {"ok": true, "blind": false, "offense": {}, "defense": {}}
+	var sit: String = str(fight_prep.get("situation", "foreseen")).to_lower()
+	if sit == "blind":
+		return {"ok": true, "blind": true, "offense": {}, "defense": {}}
+	# Refuse multiple offense or defense prep entries if passed as arrays of length > 1
+	for list_k in ["offense_preps", "defense_preps"]:
+		if fight_prep.has(list_k) and fight_prep[list_k] is Array and (fight_prep[list_k] as Array).size() > 1:
+			return {"ok": false, "reason": "at most 1 Offense Prep and 1 Defense Prep talisman may be armed"}
+	var off_res: Dictionary = {}
+	var def_res: Dictionary = {}
+	for pair in [["offense_prep", "prep_offense"], ["defense_prep", "prep_defense"]]:
+		var raw: Variant = fight_prep.get(pair[0], null)
+		if raw == null or (raw is Dictionary and (raw as Dictionary).is_empty()):
+			continue
+		if not (raw is Dictionary):
+			return {"ok": false, "reason": "%s must be a Dictionary" % pair[0]}
+		var pd: Dictionary = raw as Dictionary
+		var tpl: String = str(pd.get("template", pd.get("id", "")))
+		var tier: int = int(pd.get("tier", 0))
+		var tdef: Dictionary = def_of(gd, tpl)
+		if tdef.is_empty() or str(tdef.get("category", "")) != "fight_prep" or str(tdef.get("use", "")) != pair[1]:
+			return {"ok": false, "reason": "'%s' is not a valid %s talisman" % [tpl, pair[1]]}
+		if tier < 0 or tier > c.realm_index:
+			return {"ok": false, "reason": "prep '%s' tier %d exceeds wielder realm %d" % [tpl, tier, c.realm_index]}
+		var fp: Dictionary = tdef.get("fight_payload", {}) as Dictionary if tdef.get("fight_payload") is Dictionary else {}
+		if str(fp.get("scope_gate", "")) == "has_slotted_shield_ward" and not has_shield_ward:
+			return {"ok": false, "reason": "huyen_thuan_phu requires at least one slotted shield-payload ward (Common Ward does not qualify)"}
+		if db != null and not bool(fight_prep.get("skip_owned_check", false)):
+			if owned_talisman_qty(db, c.id, tpl, tier) <= 0:
+				return {"ok": false, "reason": "no owned units of prep talisman '%s' (tier %d)" % [tpl, tier]}
+		var entry := {"template": tpl, "tier": tier, "def": tdef, "payload": fp}
+		if pair[0] == "offense_prep":
+			off_res = entry
+		else:
+			def_res = entry
+	return {"ok": true, "blind": false, "offense": off_res, "defense": def_res}
+
+
+## Compiles a slotted Phù Bảo item record into the engine's `Build.phu_bao` combat spec (F5).
+static func compile_phu_bao_spec(item: Dictionary, wielder: Character, sheet: StatSheet, gd: GameData,
+		opts: Dictionary = {}) -> Dictionary:
+	if item.is_empty() or not bool(item.get("is_phu_bao", false)) or gd == null:
+		return {}
+	var charges_left: int = int(item.get("charges", 0))
+	if charges_left <= 0:
+		return {}
+	var cfg: Dictionary = gd.file(CONFIG_FILE)
+	var pb_cfg: Dictionary = cfg.get("phu_bao", {})
+	var pb_tier: int = clampi(int(item.get("tier", 2)), 2, 4)
+	var sealed_art_id: String = str(item.get("sealed_art_id", ""))
+	var sealed_art: Dictionary = opts.get("sealed_art_def", {}) as Dictionary if opts.get("sealed_art_def") is Dictionary else {}
+	if sealed_art.is_empty() and sealed_art_id != "" and gd.registry.has_file("combat_library"):
+		var lib_arts: Dictionary = gd.file("combat_library").get("arts", {})
+		if lib_arts.has(sealed_art_id):
+			sealed_art = lib_arts[sealed_art_id]
+	var c_art_donor: float = float(sealed_art.get("c_art", opts.get("donor_c_art", 3.0)))
+	var c_pb: float = clampf(
+		float(pb_cfg.get("c_pb_base", 2.8)) + float(pb_cfg.get("c_pb_slope", 0.25)) * c_art_donor,
+		float(pb_cfg.get("c_pb_min", 3.0)),
+		float(pb_cfg.get("c_pb_max", 4.5))
+	)
+	var base_m_arr: Array = Array(pb_cfg.get("base_M", [45.0, 62.0, 80.0]))
+	var base_m: float = float(base_m_arr[clampi(pb_tier - 2, 0, base_m_arr.size() - 1)])
+	var l4_pts: int = int(item.get("sealed_l4_pts", pb_cfg.get("default_loot_l4_pts", 15)))
+	var m_pb: float = base_m * (1.0 + float(l4_pts) / 100.0)
+	var sealed_el_hv: String = str(item.get("sealed_element", ""))
+	var eng_cm: Dictionary = gd.file("combat_engine").get("CHARACTER_MODS", {}) if gd.registry.has_file("combat_engine") else {}
+	var scope_el: Dictionary = eng_cm.get("scope_element", {})
+	var elem_type: Dictionary = gd.file("combat_engine").get("ELEM_TYPE", {}) if gd.registry.has_file("combat_engine") else {}
+	var eng_el: String = str(scope_el.get(sealed_el_hv, sealed_el_hv)).to_lower()
+	var final_dtype: String = str(opts.get("dtype", ""))
+	if final_dtype == "":
+		if eng_el != "" and elem_type.has(eng_el):
+			final_dtype = str(elem_type[eng_el])
+		elif str(sealed_art.get("kind", "phys")) == "elem" and eng_el != "":
+			final_dtype = str(elem_type.get(eng_el, "elem"))
+		else:
+			final_dtype = "phys"
+	# Compiled tags: ["talisman", "hit"] + [sealed_element] + final_damage_type_tags (deduplicated)
+	var compiled_tags: Array = ["talisman", "hit"]
+	if sealed_el_hv != "" and not compiled_tags.has(sealed_el_hv):
+		compiled_tags.append(sealed_el_hv)
+	if eng_el != "" and not compiled_tags.has(eng_el):
+		compiled_tags.append(eng_el)
+	if final_dtype != "" and not compiled_tags.has(final_dtype):
+		compiled_tags.append(final_dtype)
+	var wielder_realm: int = wielder.realm_index if wielder != null else pb_tier
+	var gap: int = maxi(0, pb_tier - wielder_realm)
+	var tp: float = sheet.total("talisman_power_pct") if sheet != null else 0.0
+	var l_phu: int = wielder.skill_level(str(cfg.get("skill", "phu_luc"))) if wielder != null else 0
+	var windup_ms: int = 0
+	var qi_share: float = 0.0
+	if gap >= 1:
+		var w_min: float = float(pb_cfg.get("windup_min", 0.5))
+		var w_base: float = float(pb_cfg.get("windup_base", 0.5))
+		var w_gap: float = float(pb_cfg.get("windup_per_gap", 0.75))
+		var windup_s: float = maxf(w_min, (w_base + w_gap * float(gap)) / (1.0 + maxf(0.0, tp) / 100.0))
+		windup_ms = CombatConstants.ms(windup_s)
+		var q_gap: float = float(pb_cfg.get("qi_per_gap", 0.12))
+		var q_cap: float = float(pb_cfg.get("qi_cap", 0.35))
+		var q_mit: float = float(pb_cfg.get("qi_mit_per_level", 10.0))
+		qi_share = minf(q_cap, (q_gap * float(gap)) / (1.0 + (float(l_phu) * q_mit + maxf(0.0, tp)) / 100.0))
+	var sit: String = str(opts.get("situation", "foreseen")).to_lower()
+	var armed: bool = false
+	var unarmed_reason: String = "Safety Latch SAFE"
+	if sit == "blind":
+		armed = bool(opts.get("blind_auto_arm", item.get("blind_auto_arm", true)))
+		unarmed_reason = "Blind Auto-Arm OFF"
+	else:
+		armed = bool(opts.get("phu_bao_armed", false))
+		unarmed_reason = "Safety Latch SAFE"
+	var ready_cd: float = float(pb_cfg.get("ready_cd", 2.5))
+	var guards: Array = []
+	if opts.has("guard_spec") and opts["guard_spec"] is Array:
+		guards = (opts["guard_spec"] as Array).duplicate(true)
+	else:
+		guards = parse_default_guard(str(item.get("default_guard", "own_health_pct <= 50")))
+	return {
+		"id": str(item.get("id", "phu_bao")),
+		"tier": pb_tier,
+		"c_pb": c_pb,
+		"M_pb": m_pb,
+		"dtype": final_dtype,
+		"element": eng_el,
+		"parts": [[1.0, final_dtype, eng_el]],
+		"tags": compiled_tags,
+		"armed": armed,
+		"unarmed_reason": unarmed_reason,
+		"ready_cd": ready_cd,
+		"ready_cd_ms": CombatConstants.ms(ready_cd),
+		"windup_ms": windup_ms,
+		"qi_share": qi_share,
+		"blood_ratio": float(pb_cfg.get("pb_blood_ratio", 0.50)),
+		"uses_per_fight": mini(charges_left, int(pb_cfg.get("uses_per_fight", 1))),
+		"guards": guards,
+		"gate_conds": [],
+		"neg_dmg_mult": 1.0,
+		"in_formation": false,
+	}
+
+
+## Post-fight normal talisman `p_keep` settlement + universal multi-stack deduction + unconditional Phù Bảo charge
+## decrement (0-charge burn-to-ash removal from WorldDB & unslot).
+## RNG draw order (F4): (1) Offense Prep -> (2) Defense Prep -> (3) Slotted Combat ascending ordinary slots then
+## `free_slots[talisman]` slots, then ascending firing index `1..fired`.
+static func settle_post_fight(db: WorldDB, c: Character, gd: GameData, sheet: StatSheet, res: FightResult,
+		side_label: String, fight_prep: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	var out := {
+		"ok": true,
+		"skipped": false,
+		"kept_count": 0,
+		"consumed_count": 0,
+		"deductions": [],
+		"phu_bao_charges_used": 0,
+		"phu_bao_charges_left": -1,
+		"phu_bao_burned": false,
+		"sync_events": [],
+	}
+	if db == null or c == null or gd == null or res == null:
+		return out
+	var sit: String = str(fight_prep.get("situation", "foreseen")).to_lower()
+	var s_key: String = side_label.to_upper()
+	# 1. Offense Prep -> 2. Defense Prep (never activated or consumed in Blind fights)
+	if sit != "blind":
+		for pk in ["offense_prep", "defense_prep"]:
+			var raw_p: Variant = fight_prep.get(pk, null)
+			if raw_p is Dictionary and not (raw_p as Dictionary).is_empty():
+				var pd: Dictionary = raw_p as Dictionary
+				var tpl_p: String = str(pd.get("template", pd.get("id", "")))
+				var tier_p: int = int(pd.get("tier", 0))
+				if tpl_p == "":
+					continue
+				if roll_keep(sheet, gd, rng):
+					out["kept_count"] = int(out["kept_count"]) + 1
+				else:
+					var ded_p: int = deduct_stacks(db, c.id, tpl_p, tier_p, 1)
+					out["consumed_count"] = int(out["consumed_count"]) + ded_p
+					(out["deductions"] as Array).append({"source": pk, "template": tpl_p, "tier": tier_p, "deducted": ded_p})
+	# 3. Slotted Combat talismans: ordinary slots first (ascending), then free_slots[talisman] (ascending), then firing index
+	var usages: Array = Array(res.talisman_usages.get(s_key, [])).duplicate()
+	usages.sort_custom(func(u1, u2):
+		var f1: bool = bool(u1.get("free_slot", false))
+		var f2: bool = bool(u2.get("free_slot", false))
+		if f1 != f2:
+			return not f1 and f2
+		return int(u1.get("slot", 0)) < int(u2.get("slot", 0)))
+	for u in usages:
+		var fired_n: int = int(u.get("fired", 0))
+		if fired_n <= 0:
+			continue
+		var tpl_u: String = str(u.get("template", ""))
+		var tier_u: int = int(u.get("tier", -1))
+		var unkept: int = 0
+		for _fi in fired_n:
+			if roll_keep(sheet, gd, rng):
+				out["kept_count"] = int(out["kept_count"]) + 1
+			else:
+				unkept += 1
+		if unkept > 0:
+			var ded_u: int = deduct_stacks(db, c.id, tpl_u, tier_u, unkept)
+			out["consumed_count"] = int(out["consumed_count"]) + ded_u
+			(out["deductions"] as Array).append({"source": "slotted_combat", "template": tpl_u, "tier": tier_u, "deducted": ded_u})
+	# 4. Phù Bảo charges decrement unconditionally (NEVER rolls p_keep); 0 charges burns to ash
+	var pb_used: int = int(res.phu_bao_charges_used.get(s_key, 0))
+	out["phu_bao_charges_used"] = pb_used
+	if pb_used > 0 and not c.slotted_phu_bao.is_empty():
+		var pb_id: String = str(c.slotted_phu_bao.get("item_id", ""))
+		var pb_it: Dictionary = db.get_record("items", pb_id)
+		if not pb_it.is_empty() and bool(pb_it.get("is_phu_bao", false)):
+			var left: int = maxi(0, int(pb_it.get("charges", 0)) - pb_used)
+			pb_it["charges"] = left
+			out["phu_bao_charges_left"] = left
+			if left <= 0:
+				db.remove("items", pb_id)
+				c.slotted_phu_bao = {}
+				out["phu_bao_burned"] = true
+	var sync_r: Dictionary = sync_slotted_loadout(db, c, [])
+	out["sync_events"] = sync_r.get("events", [])
+	return out

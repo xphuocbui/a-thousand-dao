@@ -1,0 +1,361 @@
+{
+ "fixture": "t38_talisman_cleanse_chancy",
+ "slice": 38,
+ "chance_free": false,
+ "seeds": 1000,
+ "ref_seeds": 5000,
+ "generated_by": "tools/design/combat_sim/parity_export.py (order=random)",
+ "a": {
+  "name": "t0-cleanse-disciple",
+  "realm": 0,
+  "M": 3.273,
+  "layers": [
+   40,
+   40,
+   20,
+   0,
+   0
+  ],
+  "crit": 0.0,
+  "crit_mult": 1.7,
+  "evade": 0.0,
+  "acc": 1.0,
+  "n_body": 4.0,
+  "n_qi": 2.0,
+  "ward_pts": 60.0,
+  "drain": 0.959,
+  "block": 4.0,
+  "regen_bonus": 0.0,
+  "hregen": 0.0,
+  "cost_red": 0.0,
+  "gain_on_hit": 0.0,
+  "leech_qi": 0.0,
+  "leech_hp": 0.0,
+  "hp_pay": 0.0,
+  "healing": 0.0,
+  "cleanse_pulse": 0,
+  "cleanse_cost": 0.0,
+  "cleanse_share": 0.0,
+  "art_speed_pct": 0.0,
+  "basic_speed_pct": 0.0,
+  "opening_haste_pct": 0.0,
+  "basic_coef_add": 0.0,
+  "ward_layer": 1.0,
+  "body_pts": 0.0,
+  "body_block": 0.0,
+  "bs_mult": 1.0,
+  "body_shield": 0.0,
+  "resist": {},
+  "shields": [],
+  "arts": [
+   {
+    "name": "tal:thanh_tam:t0",
+    "c": 0.0,
+    "cost": 0.0,
+    "cd": 3.5,
+    "element": "water",
+    "dtype": "phys",
+    "buff": [],
+    "debuff": [],
+    "heal": 0.0,
+    "qi_restore": 0.0,
+    "cleanse": 0,
+    "m_mult": 1.0,
+    "tags": [
+     "talisman",
+     "thuy",
+     "cleanse"
+    ],
+    "guards": [
+     {
+      "read": "own.cleansable",
+      "op": ">=",
+      "value": 1.0
+     }
+    ],
+    "statuses": [],
+    "split": [],
+    "soul_pct": 0.0,
+    "soul_part": 0.0,
+    "bypass": 0.0,
+    "pool": "qi",
+    "convert": {},
+    "hp_cost": 0.0,
+    "charges": 1,
+    "group": "",
+    "steps": [],
+    "empower": [],
+    "is_talisman": true,
+    "talisman_tier": 0,
+    "talisman_stock": 5,
+    "talisman_cleanse_share": 0.5,
+    "talisman_cleanse_curses": 1,
+    "talisman_template": "thanh_tam"
+   },
+   {
+    "name": "steady-sword",
+    "c": 2.2,
+    "cost": 0.04,
+    "cd": 2.0,
+    "element": "metal",
+    "dtype": "phys",
+    "buff": [],
+    "debuff": [],
+    "heal": 0.0,
+    "qi_restore": 0.0,
+    "cleanse": 0,
+    "m_mult": 1.0,
+    "tags": [
+     "metal",
+     "hit"
+    ],
+    "guards": [],
+    "statuses": [],
+    "split": [],
+    "soul_pct": 0.0,
+    "soul_part": 0.0,
+    "bypass": 0.0,
+    "pool": "qi",
+    "convert": {},
+    "hp_cost": 0.0,
+    "charges": 1,
+    "group": "",
+    "steps": [],
+    "empower": []
+   },
+   {
+    "name": "calm-breath",
+    "c": 0.0,
+    "cost": 0.04,
+    "cd": 5.0,
+    "element": "",
+    "dtype": "phys",
+    "buff": [],
+    "debuff": [],
+    "heal": 2.5,
+    "qi_restore": 0.0,
+    "cleanse": 0,
+    "m_mult": 1.0,
+    "tags": [
+     "heal"
+    ],
+    "guards": [],
+    "statuses": [],
+    "split": [],
+    "soul_pct": 0.0,
+    "soul_part": 0.0,
+    "bypass": 0.0,
+    "pool": "qi",
+    "convert": {},
+    "hp_cost": 0.0,
+    "charges": 1,
+    "group": "",
+    "steps": [],
+    "empower": []
+   }
+  ],
+  "purity": {},
+  "effects": [],
+  "counters": [],
+  "companions": [],
+  "divine_sense": 1.0,
+  "soul_res": 0.0,
+  "x_soul": 0.0,
+  "tam_ma": 0.0,
+  "timer_resist": 0.0,
+  "ward_bill_pct": 0.0,
+  "refusals": 1,
+  "boss": false,
+  "tags": [],
+  "states": [],
+  "reserved": 0.0,
+  "stage_mult": 1.0,
+  "stack_eff": {},
+  "stack_dur": {},
+  "wards": [],
+  "stack_alias": {}
+ },
+ "b": {
+  "name": "dt-plague-elder",
+  "realm": 4,
+  "M": 0.12,
+  "layers": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "crit": 0.0,
+  "crit_mult": 1.7,
+  "evade": 0.0,
+  "acc": 1.0,
+  "n_body": 0.002,
+  "n_qi": 1.0,
+  "ward_pts": 10.0,
+  "drain": 0.959,
+  "block": 0.0,
+  "regen_bonus": 0.0,
+  "hregen": 0.0,
+  "cost_red": 0.0,
+  "gain_on_hit": 0.0,
+  "leech_qi": 0.0,
+  "leech_hp": 0.0,
+  "hp_pay": 0.0,
+  "healing": 0.0,
+  "cleanse_pulse": 0,
+  "cleanse_cost": 0.0,
+  "cleanse_share": 0.0,
+  "art_speed_pct": 0.0,
+  "basic_speed_pct": 0.0,
+  "opening_haste_pct": 0.0,
+  "basic_coef_add": -0.95,
+  "ward_layer": 1.0,
+  "body_pts": 0.0,
+  "body_block": 0.0,
+  "bs_mult": 1.0,
+  "body_shield": 0.0,
+  "resist": {},
+  "shields": [],
+  "arts": [
+   {
+    "name": "plague-touch",
+    "c": 0.2,
+    "cost": 0.02,
+    "cd": 7.0,
+    "element": "wood",
+    "dtype": "elem",
+    "buff": [],
+    "debuff": [
+     2.0,
+     10.0
+    ],
+    "heal": 0.0,
+    "qi_restore": 0.0,
+    "cleanse": 0,
+    "m_mult": 1.0,
+    "tags": [
+     "wood",
+     "hit"
+    ],
+    "guards": [],
+    "statuses": [
+     {
+      "id": "corpse_rot",
+      "stacks": 1,
+      "dur": 10.0,
+      "chance": 1.0
+     },
+     {
+      "id": "withering",
+      "stacks": 1,
+      "dur": 5.0,
+      "chance": 1.0
+     }
+    ],
+    "split": [],
+    "soul_pct": 0.0,
+    "soul_part": 0.0,
+    "bypass": 0.0,
+    "pool": "qi",
+    "convert": {},
+    "hp_cost": 0.0,
+    "charges": 1,
+    "group": "",
+    "steps": [],
+    "empower": []
+   },
+   {
+    "name": "ember-spark",
+    "c": 0.2,
+    "cost": 0.02,
+    "cd": 8.0,
+    "element": "fire",
+    "dtype": "fire",
+    "buff": [],
+    "debuff": [
+     2.0,
+     8.0
+    ],
+    "heal": 0.0,
+    "qi_restore": 0.0,
+    "cleanse": 0,
+    "m_mult": 1.0,
+    "tags": [
+     "fire",
+     "hit"
+    ],
+    "guards": [],
+    "statuses": [],
+    "split": [],
+    "soul_pct": 0.0,
+    "soul_part": 0.0,
+    "bypass": 0.0,
+    "pool": "qi",
+    "convert": {},
+    "hp_cost": 0.0,
+    "charges": 1,
+    "group": "",
+    "steps": [],
+    "empower": []
+   }
+  ],
+  "purity": {},
+  "effects": [
+   {
+    "id": "eff:Embers Never Die",
+    "on": "fight_start",
+    "do": [
+     {
+      "protect": {
+       "el": "fire",
+       "swap_buff": true
+      }
+     }
+    ]
+   },
+   {
+    "id": "eff:Moss Ledger",
+    "on": "fight_start",
+    "do": [
+     {
+      "protect": {
+       "el": "wood",
+       "for_first": 4
+      }
+     }
+    ]
+   }
+  ],
+  "counters": [],
+  "companions": [],
+  "divine_sense": 1.0,
+  "soul_res": 0.0,
+  "x_soul": 0.0,
+  "tam_ma": 0.0,
+  "timer_resist": 0.0,
+  "ward_bill_pct": 0.0,
+  "refusals": 1,
+  "boss": false,
+  "tags": [],
+  "states": [],
+  "reserved": 0.0,
+  "stage_mult": 1.0,
+  "stack_eff": {},
+  "stack_dur": {},
+  "wards": [],
+  "stack_alias": {}
+ },
+ "stats": {
+  "mean_t": 58.223,
+  "share": {
+   "A": 0.239,
+   "B": 0.7492,
+   "draw": 0.0118,
+   "time": 0.0
+  }
+ },
+ "rows": [
+
+ ]
+}

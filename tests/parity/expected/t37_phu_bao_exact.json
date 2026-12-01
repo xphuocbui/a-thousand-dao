@@ -1,0 +1,413 @@
+{
+ "fixture": "t37_phu_bao_exact",
+ "slice": 37,
+ "chance_free": true,
+ "seed": 371,
+ "generated_by": "tools/design/combat_sim/parity_export.py (order=fixed)",
+ "a": {
+  "name": "qr-phu-bao-wielder",
+  "realm": 0,
+  "M": 3.273,
+  "layers": [
+   20,
+   20,
+   0,
+   0,
+   0
+  ],
+  "crit": 0.0,
+  "crit_mult": 1.7,
+  "evade": 0.0,
+  "acc": 1.0,
+  "n_body": 4.0,
+  "n_qi": 0.4,
+  "ward_pts": 80.0,
+  "drain": 0.959,
+  "block": 5.0,
+  "regen_bonus": 0.0,
+  "hregen": 0.0,
+  "cost_red": 0.0,
+  "gain_on_hit": 0.0,
+  "leech_qi": 0.0,
+  "leech_hp": 0.0,
+  "hp_pay": 0.0,
+  "healing": 0.0,
+  "cleanse_pulse": 0,
+  "cleanse_cost": 0.0,
+  "cleanse_share": 0.0,
+  "art_speed_pct": 0.0,
+  "basic_speed_pct": 0.0,
+  "opening_haste_pct": 0.0,
+  "basic_coef_add": 0.0,
+  "ward_layer": 1.0,
+  "body_pts": 0.0,
+  "body_block": 0.0,
+  "bs_mult": 1.0,
+  "body_shield": 0.2,
+  "resist": {},
+  "shields": [],
+  "arts": [
+   {
+    "name": "heavy-strike",
+    "c": 1.2,
+    "cost": 0.3,
+    "cd": 1.5,
+    "element": "fire",
+    "dtype": "fire",
+    "buff": [],
+    "debuff": [],
+    "heal": 0.0,
+    "qi_restore": 0.0,
+    "cleanse": 0,
+    "m_mult": 1.0,
+    "tags": [
+     "fire",
+     "hit"
+    ],
+    "guards": [],
+    "statuses": [],
+    "split": [],
+    "soul_pct": 0.0,
+    "soul_part": 0.0,
+    "bypass": 0.0,
+    "pool": "qi",
+    "convert": {},
+    "hp_cost": 0.0,
+    "charges": 1,
+    "group": "",
+    "steps": [],
+    "empower": []
+   }
+  ],
+  "purity": {},
+  "effects": [
+   {
+    "id": "eff:Debt of Stone",
+    "on": "art_fired",
+    "scale": {
+     "read": "event.hp_paid_share",
+     "per": 0.02
+    },
+    "do": [
+     {
+      "stacks": {
+       "el": "earth",
+       "n": 1,
+       "for": 15,
+       "side": "own"
+      }
+     }
+    ]
+   },
+   {
+    "id": "eff:Shield Pays the Blood",
+    "on": "always",
+    "do": [
+     {
+      "mod": {
+       "shield_pays": 1,
+       "healing": -20
+      }
+     }
+    ]
+   },
+   {
+    "id": "eff:Whetstone Vow",
+    "on": "always",
+    "do": [
+     {
+      "mod": {
+       "hp_cost_red": 0.5,
+       "heal_cap": 0.8
+      }
+     }
+    ]
+   }
+  ],
+  "counters": [],
+  "companions": [],
+  "divine_sense": 1.0,
+  "soul_res": 0.0,
+  "x_soul": 0.0,
+  "tam_ma": 0.0,
+  "timer_resist": 0.0,
+  "ward_bill_pct": 0.0,
+  "refusals": 1,
+  "boss": false,
+  "tags": [],
+  "states": [],
+  "reserved": 0.0,
+  "stage_mult": 1.0,
+  "stack_eff": {},
+  "stack_dur": {},
+  "wards": [],
+  "stack_alias": {},
+  "phu_bao": {
+   "id": "pb:fire_t2",
+   "tier": 2,
+   "c_pb": 3.675,
+   "M_pb": 53.1,
+   "dtype": "fire",
+   "element": "fire",
+   "parts": [
+    [
+     1.0,
+     "fire",
+     "fire"
+    ]
+   ],
+   "tags": [
+    "talisman",
+    "hit",
+    "hoa",
+    "fire"
+   ],
+   "armed": true,
+   "unarmed_reason": "Safety Latch SAFE",
+   "ready_cd": 3.025,
+   "ready_cd_ms": 3025,
+   "windup_ms": 2000,
+   "qi_share": 0.24,
+   "blood_ratio": 0.5,
+   "uses_per_fight": 1,
+   "guards": [
+    {
+     "read": "own.hp_share",
+     "op": "<=",
+     "value": 0.99
+    }
+   ],
+   "gate_conds": [],
+   "neg_dmg_mult": 0.86,
+   "in_formation": true
+  }
+ },
+ "b": {
+  "name": "cf-guardian",
+  "realm": 2,
+  "M": 3.273,
+  "layers": [
+   10,
+   10,
+   0,
+   0,
+   0
+  ],
+  "crit": 0.0,
+  "crit_mult": 1.7,
+  "evade": 0.0,
+  "acc": 1.0,
+  "n_body": 2.4,
+  "n_qi": 1.6,
+  "ward_pts": 120.0,
+  "drain": 0.959,
+  "block": 10.0,
+  "regen_bonus": 0.0,
+  "hregen": 0.0,
+  "cost_red": 0.0,
+  "gain_on_hit": 0.0,
+  "leech_qi": 0.0,
+  "leech_hp": 0.0,
+  "hp_pay": 0.0,
+  "healing": 0.0,
+  "cleanse_pulse": 0,
+  "cleanse_cost": 0.0,
+  "cleanse_share": 0.0,
+  "art_speed_pct": 0.0,
+  "basic_speed_pct": 0.0,
+  "opening_haste_pct": 0.0,
+  "basic_coef_add": 0.0,
+  "ward_layer": 1.0,
+  "body_pts": 0.0,
+  "body_block": 0.0,
+  "bs_mult": 1.0,
+  "body_shield": 0.0,
+  "resist": {},
+  "shields": [],
+  "arts": [
+   {
+    "name": "seal-talisman-palm",
+    "c": 0.6,
+    "cost": 0.05,
+    "cd": 4.0,
+    "element": "metal",
+    "dtype": "phys",
+    "buff": [],
+    "debuff": [],
+    "heal": 0.0,
+    "qi_restore": 0.0,
+    "cleanse": 0,
+    "m_mult": 1.0,
+    "tags": [
+     "metal",
+     "hit"
+    ],
+    "guards": [],
+    "statuses": [
+     {
+      "id": "silence",
+      "stacks": 1,
+      "dur": 2.0,
+      "tag": "talisman",
+      "chance": 1.0
+     }
+    ],
+    "split": [],
+    "soul_pct": 0.0,
+    "soul_part": 0.0,
+    "bypass": 0.0,
+    "pool": "qi",
+    "convert": {},
+    "hp_cost": 0.0,
+    "charges": 1,
+    "group": "",
+    "steps": [],
+    "empower": []
+   }
+  ],
+  "purity": {},
+  "effects": [],
+  "counters": [],
+  "companions": [],
+  "divine_sense": 1.0,
+  "soul_res": 0.0,
+  "x_soul": 0.0,
+  "tam_ma": 0.0,
+  "timer_resist": 0.0,
+  "ward_bill_pct": 0.0,
+  "refusals": 1,
+  "boss": false,
+  "tags": [],
+  "states": [],
+  "reserved": 0.0,
+  "stage_mult": 1.0,
+  "stack_eff": {},
+  "stack_dur": {},
+  "wards": [],
+  "stack_alias": {},
+  "phu_bao": {
+   "id": "pb:metal_t2",
+   "tier": 2,
+   "c_pb": 3.2,
+   "M_pb": 45.0,
+   "dtype": "phys",
+   "element": "metal",
+   "parts": [
+    [
+     1.0,
+     "phys",
+     "metal"
+    ]
+   ],
+   "tags": [
+    "talisman",
+    "hit",
+    "kim",
+    "metal",
+    "phys"
+   ],
+   "armed": true,
+   "unarmed_reason": "Safety Latch SAFE",
+   "ready_cd": 2.5,
+   "ready_cd_ms": 2500,
+   "windup_ms": 0,
+   "qi_share": 0.0,
+   "blood_ratio": 0.5,
+   "uses_per_fight": 1,
+   "guards": [
+    {
+     "read": "own.hp_share",
+     "op": "<=",
+     "value": 0.85
+    }
+   ],
+   "gate_conds": [],
+   "neg_dmg_mult": 1.0,
+   "in_formation": false
+  }
+ },
+ "result": {
+  "t_ms": 8000,
+  "win": "B",
+  "A": {
+   "hp": -4843.699951474453,
+   "qi": 0.0,
+   "hp_max": 1615.36,
+   "qi_base": 65.62400000000001,
+   "dealt": 3041.7069315909093,
+   "spent": 21.98404,
+   "fat": 0.0,
+   "healed": 0.0,
+   "ward_paid": 59.717840000000024,
+   "fired": [
+    2
+   ],
+   "down": true
+  },
+  "B": {
+   "hp": 7196.35957620011,
+   "qi": 1196.2655171938145,
+   "hp_max": 10238.066507791018,
+   "qi_base": 1656.096,
+   "dealt": 6293.485551474453,
+   "spent": 82.8048,
+   "fat": 0.0,
+   "healed": 0.0,
+   "ward_paid": 427.52589770202144,
+   "fired": [
+    2
+   ],
+   "down": false
+  }
+ },
+ "rows": [
+  ["pulse", 1000, "A", 1615.36, 65.62400000000001],
+  ["pulse", 1000, "B", 10238.066507791018, 1656.096],
+  ["hit", 1000, "A", "basic", "basic", 15.489472499999998, 1.0, 10237.066507791018, 1655.1281473515069, 1615.36, 65.62400000000001],
+  ["hit", 1000, "B", "basic", "basic", 130.29813000000001, 0.0, 1615.36, 54.51680829600001, 10237.066507791018, 1655.1281473515069],
+  ["art", 1500, "A", "heavy-strike", 9.8436, 1615.36, 44.673208296000006],
+  ["effect", 1500, "A", "eff:Debt of Stone"],
+  ["hit", 1500, "A", "art", "heavy-strike", 18.587367, 1.776803181818181, 10235.2897046092, 1653.966724173315, 1615.36, 44.673208296000006],
+  ["pulse", 2000, "A", 1615.36, 46.97004829600001],
+  ["pulse", 2000, "B", 10235.2897046092, 1656.096],
+  ["hit", 2000, "A", "basic", "basic", 15.489472499999998, 1.0, 10234.2897046092, 1655.1281473515069, 1615.36, 46.97004829600001],
+  ["hit", 2000, "B", "basic", "basic", 130.29813000000001, 0.0, 1615.36, 35.86285659200001, 10234.2897046092, 1655.1281473515069],
+  ["pulse", 3000, "A", 1615.36, 38.15969659200001],
+  ["pulse", 3000, "B", 10234.2897046092, 1656.096],
+  ["art", 3000, "A", "heavy-strike", 9.8436, 1615.36, 28.316096592000008],
+  ["effect", 3000, "A", "eff:Debt of Stone"],
+  ["hit", 3000, "A", "art", "heavy-strike", 18.587367, 1.776803181818181, 10232.512901427383, 1654.9345768218082, 1615.36, 28.316096592000008],
+  ["hit", 3000, "A", "basic", "basic", 15.489472499999998, 1.0, 10231.512901427383, 1653.966724173315, 1615.36, 28.316096592000008],
+  ["hit", 3000, "B", "basic", "basic", 130.29813000000001, 0.0, 1615.36, 17.208904888000006, 10231.512901427383, 1653.966724173315],
+  ["pulse", 4000, "A", 1615.36, 19.505744888000006],
+  ["pulse", 4000, "B", 10231.512901427383, 1656.096],
+  ["hit", 4000, "A", "basic", "basic", 15.489472499999998, 1.0, 10230.512901427383, 1655.1281473515069, 1615.36, 19.505744888000006],
+  ["art", 4000, "B", "seal-talisman-palm", 41.4024, 10230.512901427383, 1613.725747351507],
+  ["hit", 4000, "B", "art", "seal-talisman-palm", 78.178878, 0.0, 1615.36, 12.841429865600006, 10230.512901427383, 1613.725747351507],
+  ["status", 4000, "B", "A", "silence", 1, 6000],
+  ["hit", 4000, "B", "basic", "basic", 130.29813000000001, 8.334610000000083, 1607.0253899999998, 1.734238161600004, 10230.512901427383, 1613.725747351507],
+  ["pulse", 5000, "A", 1607.0253899999998, 4.031078161600004],
+  ["pulse", 5000, "B", 10230.512901427383, 1656.096],
+  ["hit", 5000, "A", "basic", "basic", 15.489472499999998, 1.0, 10229.512901427383, 1655.1281473515069, 1607.0253899999998, 4.031078161600004],
+  ["hit", 5000, "B", "basic", "basic", 130.29813000000001, 108.9655384379562, 1498.0598515620436, 0.0, 10229.512901427383, 1655.1281473515069],
+  ["pulse", 6000, "A", 1498.0598515620436, 2.2968400000000004],
+  ["pulse", 6000, "B", 10229.512901427383, 1656.096],
+  ["hit", 6000, "A", "basic", "basic", 15.489472499999998, 1.0, 10228.512901427383, 1655.1281473515069, 1498.0598515620436, 2.2968400000000004],
+  ["pb_start", 6000, "A", "pb:fire_t2", 2.2968400000000004, 165.5744, 8000],
+  ["hit", 6000, "B", "basic", "basic", 130.29813000000001, 129.98263000000003, 1202.5028215620437, 0.0, 10228.512901427383, 1655.1281473515069],
+  ["pulse", 7000, "A", 1202.5028215620437, 2.2968400000000004],
+  ["pulse", 7000, "B", 10228.512901427383, 1656.096],
+  ["hit", 7000, "A", "basic", "basic", 15.489472499999998, 1.0, 10227.512901427383, 1655.1281473515069, 1202.5028215620437, 2.2968400000000004],
+  ["hit", 7000, "B", "basic", "basic", 130.29813000000001, 118.00744751824818, 1084.4953740437954, 0.0, 10227.512901427383, 1655.1281473515069],
+  ["pulse", 8000, "A", 1084.4953740437954, 2.2968400000000004],
+  ["pulse", 8000, "B", 10227.512901427383, 1656.096],
+  ["hit", 8000, "A", "phu_bao", "pb:fire_t2", 6681.015715500001, 3030.153325227273, 7197.35957620011, 1238.6357698423076, 1084.4953740437954, 2.2968400000000004],
+  ["hit", 8000, "A", "basic", "basic", 15.489472499999998, 1.0, 7196.35957620011, 1237.6679171938144, 1084.4953740437954, 2.2968400000000004],
+  ["art", 8000, "B", "seal-talisman-palm", 41.4024, 7196.35957620011, 1196.2655171938145],
+  ["hit", 8000, "B", "art", "seal-talisman-palm", 78.178878, 65.88819551824817, 1018.6071785255473, 0.0, 7196.35957620011, 1196.2655171938145],
+  ["status", 8000, "B", "A", "silence", 1, 10000],
+  ["hit", 8000, "B", "basic", "basic", 130.29813000000001, 129.98263000000003, 888.6245485255472, 0.0, 7196.35957620011, 1196.2655171938145],
+  ["hit", 8000, "B", "phu_bao", "pb:metal_t2", 5732.64, 5732.324500000001, -4843.699951474453, 0.0, 7196.35957620011, 1196.2655171938145],
+  ["down", 8000, "A", "down"]
+ ]
+}

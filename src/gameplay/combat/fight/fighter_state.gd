@@ -43,6 +43,16 @@ class StatusState extends RefCounted:
 	var each: Array = []
 	## Sleep (clock_stop): what its clock stop moved, [holder, key, new value], so an early wake gives the rest back.
 	var clock: Array = []
+	## First-applied timestamp (ms) and per-side sequence number for deterministic oldest-first cleanse ordering.
+	var applied_ms: int = 0
+	var seq: int = 0
+
+
+## A cast talisman shield bar (kim_cuong): art id, remaining shield HP, expiry ms.
+class TalShieldState extends RefCounted:
+	var id: String = ""
+	var left: float = 0.0
+	var until: int = 0
 
 
 ## A ward shield bar in this fight: its definition, what is left, when it was last hit (ms), pieces left.
@@ -99,6 +109,25 @@ var charges: PackedInt32Array = []
 var fired: PackedInt32Array = []
 ## Per art: the step a multi-step art tries next (0 = its first form).
 var step: PackedInt32Array = []
+## M1 Talismans (story-004): per-art remaining talisman stock (-1 = unlimited) and extra-fire tallies.
+var art_stock: PackedInt32Array = []
+var tal_extra_fired: PackedInt32Array = []
+## Active cast talisman ward bars (kim_cuong).
+var tal_shields: Array[TalShieldState] = []
+## True when any slotted art carries a talisman cleanse share (prevents batch merging onto this side).
+var has_talisman_cleanse: bool = false
+## Monotonic per-side sequence counter for deterministic status tie-breaking.
+var status_seq: int = 0
+## Independent Phu Bao activation channel state (runs concurrently with ordinary arts, basics, wards, escape).
+var pb_armed: bool = false
+var pb_ready_cd_ms: int = 0
+var pb_uses_left: int = 0
+var pb_ready: int = -1
+var pb_windup_until: int = -1
+var pb_charges_used: int = 0
+var pb_blood_hp_paid: float = 0.0
+var pb_non_fire_reasons: Array[String] = []
+var talisman_non_fire_reasons: Array[String] = []
 ## Next basic attack (ms) and next hit per companion (ms).
 var basic_ready: int = 0
 var comp_ready: PackedInt64Array = []
@@ -379,8 +408,22 @@ func _init(profile: FighterProfile, side_label: String, k: CombatConstants) -> v
 	charges.resize(n)
 	fired.resize(n)
 	step.resize(n)
+	art_stock.resize(n)
+	tal_extra_fired.resize(n)
 	for i in n:
 		charges[i] = p.arts[i].charges
+		art_stock[i] = p.arts[i].talisman_stock
+		if p.arts[i].talisman_cleanse_share > 0.0:
+			has_talisman_cleanse = true
+	if not p.phu_bao.is_empty():
+		pb_armed = bool(p.phu_bao.get("armed", false))
+		pb_ready_cd_ms = int(p.phu_bao.get("ready_cd_ms", CombatConstants.ms(float(p.phu_bao.get("ready_cd", 2.5)))))
+		pb_uses_left = int(p.phu_bao.get("uses_per_fight", 1)) if pb_armed else 0
+		pb_ready = pb_ready_cd_ms if (pb_armed and pb_uses_left > 0) else -1
+		if not pb_armed:
+			var rsn: String = str(p.phu_bao.get("unarmed_reason", "Safety Latch SAFE"))
+			pb_non_fire_reasons.append(rsn)
+			talisman_non_fire_reasons.append(rsn)
 	comp_ready.resize(p.companions.size())
 	state = p.state_start
 	refusals_left = p.refusals
