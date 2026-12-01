@@ -165,6 +165,7 @@ func test_every_read_method_and_guidance_read_leaves_the_world_unchanged() -> vo
 		"GameQuery.codex_overview": func(): return GameQuery.codex_overview(s),
 		"GameQuery.codex_book": func(): return GameQuery.codex_book(s, Codex.BOOK_RECIPES),
 		"GameQuery.codex_view": func(): return GameQuery.codex_view(s),
+		"GameQuery.achievements_view": func(): return GameQuery.achievements_view(s),
 		"GameQuery.succession_view": func(): return GameQuery.succession_view(s),
 		"GameQuery.recipes_view": func(): return GameQuery.recipes_view(s),
 		"GameQuery.playthrough_meta": func(): return GameQuery.playthrough_meta(s),
@@ -218,6 +219,16 @@ func test_game_query_returns_deep_copies_so_changing_one_leaves_the_world_alone(
 		(p as Dictionary)["name"] = "changed"
 	var ev: Dictionary = GameQuery.pending_event(s)
 	ev["title"] = "changed"
+	s.achievement_store.load_notice = "persist_notice"
+	var av: Dictionary = GameQuery.achievements_view(s)
+	av["notice"] = "changed"
+	if not Array(av.get("categories", [])).is_empty():
+		var cat0: Dictionary = av.categories[0]
+		if not Array(cat0.get("entries", [])).is_empty():
+			(cat0.entries[0] as Dictionary)["name"] = "changed"
+	(av.hoa_than_root_tiers as Array).append(99)
+	assert_eq(s.achievement_store.load_notice, "persist_notice", "achievements_view must peek load_notice without draining")
+	assert_eq(Array(s.achievement_store.meta.get("hoa_than_root_tiers", [])), [], "mutating achievements_view did not touch store meta")
 	assert_eq(_state(s), before, "a copy reached the world")
 	assert_true(str(GameQuery.here(s).name) != "changed", "the place's name is untouched")
 	s.shutdown()

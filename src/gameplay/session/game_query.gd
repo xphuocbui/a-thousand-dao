@@ -11,6 +11,8 @@ const _EventEngine := preload("res://src/gameplay/events/event_engine.gd")
 const _EventStore := preload("res://src/gameplay/events/event_store.gd")
 const _QuestRules := preload("res://src/gameplay/quests/quest_rules.gd")
 const _InsectColonyKeeper := preload("res://src/gameplay/character/insect_colony_keeper.gd")
+const _Achievements := preload("res://src/gameplay/meta/achievements.gd")
+const _AchievementStore := preload("res://src/gameplay/meta/achievement_store.gd")
 ## The read-only queries a shipped frontend uses beside GameSession's read methods, StateSnapshot and Advisor
 ## (ADR-0006 decision 3). Static functions that take the session and return deep copies built for the purpose, never a
 ## World DB record or a live service object, and never change the world (tests/unit/session/session_reads_test.gd).
@@ -3203,15 +3205,291 @@ static func codex_book(s: GameSession, book_id: String) -> Dictionary:
 	}
 
 
-## Read-only. Full 10-book Codex view combining overview counts and per-book visible entries (AC-CK-14, 19).
+## Read-only. Deep-copied Achievements (Thành Tựu) profile snapshot for UI/terminal display
+## (ADR-0006, achievements.md Rules 8 & 10, Formula F5, AC-AC-18).
+## Strictly pure-peek: never mutates `WorldDB`, `rng`, or `AchievementStore` (peeks `store.load_notice`
+## without calling `take_notice()`). Accepts `s == null` with an explicit [param book] for start-menu
+## inspection (or `s == null, book == null` returning an empty well-formed snapshot).
+static func achievements_view(s: GameSession, book: _Achievements = null) -> Dictionary:
+	var active_book: _Achievements = book
+	if active_book == null and s != null:
+		active_book = s.achievements
+	var elig: Dictionary = _achievements_eligibility(s)
+	if active_book == null or active_book.store == null:
+		var empty_tiers: Array[int] = []
+		return {
+			"total": 0,
+			"earned_count": 0,
+			"pct": 0.0,
+			"categories": [],
+			"eligibility": elig,
+			"hoa_than_root_tiers": empty_tiers,
+			"notice_key": "",
+			"notice_params": {},
+			"notice": "",
+		}.duplicate(true)
+
+	var hoa_than_tiers: Array[int] = []
+	var seen_tiers: Dictionary = {}
+	var raw_tiers: Variant = active_book.store.meta.get("hoa_than_root_tiers", [])
+	if raw_tiers is Array:
+		for raw_t in (raw_tiers as Array):
+			var ti: int = int(raw_t)
+			if ti >= 1 and ti <= 5 and not seen_tiers.has(ti):
+				seen_tiers[ti] = true
+				hoa_than_tiers.append(ti)
+	hoa_than_tiers.sort()
+
+	var cat_order: Array = []
+	var cat_map: Dictionary = {}
+	for raw_c in active_book.categories():
+		if not (raw_c is Dictionary):
+			continue
+		var cd: Dictionary = raw_c as Dictionary
+		var cid: String = str(cd.get("id", ""))
+		if cid == "" or cat_map.has(cid):
+			continue
+		var cat_obj: Dictionary = {
+			"id": cid,
+			"name_key": "ui.achievements.cat." + cid,
+			"name": str(cd.get("name", cid)),
+			"earned_count": 0,
+			"total": 0,
+			"entries": [],
+		}
+		cat_order.append(cat_obj)
+		cat_map[cid] = cat_obj
+
+	var total: int = 0
+	var earned_count: int = 0
+	var uncategorized: Array = []
+	var uncategorized_earned: int = 0
+	var seen_ids: Dictionary = {}
+	for raw_a in active_book.all():
+		if not (raw_a is Dictionary):
+			continue
+		var a: Dictionary = raw_a as Dictionary
+		var aid: String = str(a.get("id", ""))
+		if aid == "" or seen_ids.has(aid):
+			continue
+		seen_ids[aid] = true
+		var cid: String = str(a.get("category", ""))
+		var is_earned: bool = active_book.store.has(aid)
+		var rec: Dictionary = {}
+		if is_earned:
+			var raw_rec: Variant = active_book.store.earned.get(aid, {})
+			if raw_rec is Dictionary:
+				rec = raw_rec as Dictionary
+
+		var progress_key: String = ""
+		var progress_params: Dictionary = {}
+		var progress_text: String = ""
+		var cond: Variant = a.get("condition", {})
+		if cond is Dictionary and str((cond as Dictionary).get("type", "")) == "root_tier_mastery":
+			var prog: Dictionary = _root_tier_mastery_progress(cond as Dictionary, seen_tiers)
+			progress_key = str(prog.get("progress_key", ""))
+			progress_params = Dictionary(prog.get("progress_params", {}))
+			progress_text = str(prog.get("progress_text", ""))
+
+		var entry: Dictionary = {
+			"id": aid,
+			"name": str(a.get("name", aid)),
+			"desc": str(a.get("desc", "")),
+			"category": cid,
+			"one_life": bool(a.get("one_life", false)),
+			"requires_tribulation": bool(a.get("requires_tribulation", false)),
+			"earned": is_earned,
+			"life": str(rec.get("life", "")) if is_earned else "",
+			"year": int(rec.get("year", 0)) if is_earned else 0,
+			"age": int(rec.get("age", 0)) if is_earned else 0,
+			"progress_key": progress_key,
+			"progress_params": progress_params,
+			"progress_text": progress_text,
+		}
+		total += 1
+		if is_earned:
+			earned_count += 1
+		if cat_map.has(cid):
+			var cobj: Dictionary = cat_map[cid]
+			(cobj["entries"] as Array).append(entry)
+			cobj["total"] = int(cobj["total"]) + 1
+			if is_earned:
+				cobj["earned_count"] = int(cobj["earned_count"]) + 1
+		else:
+			uncategorized.append(entry)
+			if is_earned:
+				uncategorized_earned += 1
+
+	if not uncategorized.is_empty():
+		cat_order.append({
+			"id": "_other",
+			"name_key": "ui.achievements.cat._other",
+			"name": "Other",
+			"earned_count": uncategorized_earned,
+			"total": uncategorized.size(),
+			"entries": uncategorized,
+		})
+
+	var pct: float = 0.0 if total == 0 else (100.0 * float(earned_count) / float(total))
+	var raw_notice: String = str(active_book.store.load_notice)
+	return {
+		"total": total,
+		"earned_count": earned_count,
+		"pct": pct,
+		"categories": cat_order,
+		"eligibility": elig,
+		"hoa_than_root_tiers": hoa_than_tiers,
+		"notice_key": "ui.achievements.notice.store" if raw_notice != "" else "",
+		"notice_params": {"message": raw_notice} if raw_notice != "" else {},
+		"notice": raw_notice,
+	}.duplicate(true)
+
+
+static func _achievements_eligibility(s: GameSession) -> Dictionary:
+	var reason_entries: Array = []
+	var reasons: Array[String] = []
+	if s == null or s.player == null:
+		var msg: String = "No active life in progress (start a Fated life to earn achievements)."
+		reason_entries.append({"reason_key": "ui.achievements.eligibility.no_active_life", "params": {}})
+		reasons.append(msg)
+		return {
+			"can_earn_normal": false,
+			"can_earn_one_life": false,
+			"can_earn_tribulation": false,
+			"birth_mode": "",
+			"cheated": false,
+			"playthrough_mode": "",
+			"death_reloaded": false,
+			"tribulation_enabled": true,
+			"reason_entries": reason_entries,
+			"reasons": reasons,
+		}
+	var c: Character = s.player
+	var birth_mode: String = str(c.birth_mode)
+	var cheated: bool = bool(s.cheated)
+	var mode: String = str(s.playthrough_mode)
+	var death_reloaded: bool = bool(s.death_reloaded)
+	var trib_on: bool = bool(s.tribulation_enabled)
+	var enabled: bool = _Achievements.enabled_for(c)
+	var can_normal: bool = enabled and not cheated
+	var can_one_life: bool = can_normal and _Achievements.one_life_eligible(s)
+	var can_trib: bool = can_normal and trib_on
+
+	if not enabled:
+		var m_sm: String = "Self-made (Tự Định) life: achievements are disabled."
+		reason_entries.append({"reason_key": "ui.achievements.eligibility.self_made", "params": {"birth_mode": birth_mode}})
+		reasons.append(m_sm)
+	if cheated:
+		var m_ch: String = "Debug commands, buildgen, or --set overrides were used in this playthrough: achievements are disabled."
+		reason_entries.append({"reason_key": "ui.achievements.eligibility.cheated", "params": {}})
+		reasons.append(m_ch)
+	if mode == KarmicRules.MODE_CONTINUE:
+		var m_ct: String = "Continue mode playthrough: [One Life] prestige achievements are unavailable."
+		reason_entries.append({"reason_key": "ui.achievements.eligibility.continue_mode", "params": {"playthrough_mode": mode}})
+		reasons.append(m_ct)
+	elif mode == KarmicRules.MODE_ONE_LIFE:
+		if death_reloaded:
+			var m_dr: String = "One Life save was reloaded after a prior death (death_reloaded): [One Life] prestige achievements are blocked."
+			reason_entries.append({"reason_key": "ui.achievements.eligibility.death_reloaded", "params": {}})
+			reasons.append(m_dr)
+		elif str(s.playthrough_id) == "":
+			var m_id: String = "Missing playthrough identifier (playthrough_id): [One Life] prestige achievements are blocked."
+			reason_entries.append({"reason_key": "ui.achievements.eligibility.missing_playthrough_id", "params": {}})
+			reasons.append(m_id)
+	if not trib_on:
+		var m_tr: String = "Heavenly Tribulation is OFF: [Tribulation] and One Life Deity Transformation achievements are blocked."
+		reason_entries.append({"reason_key": "ui.achievements.eligibility.tribulation_off", "params": {}})
+		reasons.append(m_tr)
+
+	return {
+		"can_earn_normal": can_normal,
+		"can_earn_one_life": can_one_life,
+		"can_earn_tribulation": can_trib,
+		"birth_mode": birth_mode,
+		"cheated": cheated,
+		"playthrough_mode": mode,
+		"death_reloaded": death_reloaded,
+		"tribulation_enabled": trib_on,
+		"reason_entries": reason_entries,
+		"reasons": reasons,
+	}
+
+
+static func _root_tier_mastery_progress(cond: Dictionary, seen_tiers: Dictionary) -> Dictionary:
+	var req_tiers: Array[int] = []
+	var seen_req: Dictionary = {}
+	var raw_req: Variant = cond.get("tiers", [1, 2, 3, 4, 5])
+	if raw_req is Array:
+		for raw_t in (raw_req as Array):
+			var ti: int = int(raw_t)
+			if not seen_req.has(ti):
+				seen_req[ti] = true
+				req_tiers.append(ti)
+	req_tiers.sort()
+	var completed: Array[int] = []
+	var remaining: Array[int] = []
+	for ti in req_tiers:
+		if seen_tiers.has(ti):
+			completed.append(ti)
+		else:
+			remaining.append(ti)
+	var completed_strs: PackedStringArray = PackedStringArray()
+	for ti in completed:
+		completed_strs.append(str(ti))
+	var remaining_strs: PackedStringArray = PackedStringArray()
+	for ti in remaining:
+		remaining_strs.append(str(ti))
+	var text: String = ""
+	if completed.is_empty():
+		text = "%d / %d root tiers (remaining: %s)" % [0, req_tiers.size(), ", ".join(remaining_strs)]
+	elif remaining.is_empty():
+		text = "%d / %d root tiers (completed: %s)" % [completed.size(), req_tiers.size(), ", ".join(completed_strs)]
+	else:
+		text = "%d / %d root tiers (completed: %s; remaining: %s)" % [
+			completed.size(),
+			req_tiers.size(),
+			", ".join(completed_strs),
+			", ".join(remaining_strs),
+		]
+	return {
+		"progress_key": "ui.achievements.progress.root_tier_mastery",
+		"progress_params": {
+			"earned": completed.size(),
+			"total": req_tiers.size(),
+			"earned_tiers": completed,
+			"remaining_tiers": remaining,
+			"required_tiers": req_tiers,
+		},
+		"progress_text": text,
+	}
+
+
+## Read-only. Full Codex view combining the 10 Codex books (overview counts + per-book visible entries)
+## plus the synthetic 11th Achievements (Thành Tựu) book descriptor (`counts_for_karma: false`,
+## `has_known_tier: false`) and embedded `achievements` snapshot (AC-CK-14, AC-CK-19, AC-AC-19).
+## Strictly pure-peek: never mutates `WorldDB`, `CodexStore`, `AchievementStore`, or `rng`.
 static func codex_view(s: GameSession) -> Dictionary:
 	var ov: Dictionary = codex_overview(s)
+	var books: Array = Array(ov.get("books", [])).duplicate(true)
 	var by_book: Dictionary = {}
-	for b in Array(ov.get("books", [])):
+	for b in books:
 		var bid: String = str(b.get("id", ""))
 		by_book[bid] = codex_book(s, bid)
+	var av: Dictionary = achievements_view(s)
+	books.append({
+		"id": "achievements",
+		"name_key": "ui.codex.book.achievements",
+		"name": "Achievements (Thành Tựu)",
+		"effect": "",
+		"counts_for_karma": false,
+		"has_known_tier": false,
+		"earned": int(av.get("earned_count", 0)),
+		"total": int(av.get("total", 0)),
+	})
+	ov["books"] = books
 	ov["by_book"] = by_book
-	return ov
+	ov["achievements"] = av
+	return ov.duplicate(true)
 
 
 ## Read-only. Succession screen view (epitaph, karma, heirs with portraits & costs, lineage survival,

@@ -1,7 +1,7 @@
 # Story 004: `GameQuery.achievements_view()` Facade & Synthetic 11th `Codex` Book Injection
 
 > **Epic**: Achievements (Thành Tựu) (`m2-achievements`)
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Presentation
 > **Type**: Logic
 > **Estimate**: S
@@ -32,9 +32,9 @@
 
 *From GDD `design/gdd/achievements.md` (Rules 8 & 10, Formula F5, `AC-AC-18`, `AC-AC-19`), scoped to this story:*
 
-- [ ] **AC-1 (`GameQuery.achievements_view(s, book)` pure-peek contract & start-menu support — `AC-AC-18`)**: `GameQuery.achievements_view(s: GameSession, book: Achievements = null) -> Dictionary` returns a deep-copied, strictly read-only snapshot containing: `total: int`, `earned_count: int`, `pct: float`, ordered `6`-category `categories: Array` of `{id, name_key, name, earned_count, total, entries: [{id, name, desc, category, one_life, requires_tribulation, earned, life, year, age, progress_key, progress_params, progress_text}]}`, `eligibility: {can_earn_normal, can_earn_one_life, can_earn_tribulation, birth_mode, cheated, playthrough_mode, death_reloaded, tribulation_enabled, reason_entries, reasons}`, sorted `hoa_than_root_tiers: Array[int]`, and non-destructive `notice: String` (`store.load_notice`); accepts `s == null` with an explicit `book` for start-menu inspection; mutating any returned dictionary/array does not affect subsequent calls; and `s.to_dict()`, `s.rng.state`, and `AchievementStore.load_notice` remain identical before and after the call (`0` writes, `0` RNG draws, `<= 10 ms` headless).
-- [ ] **AC-2 (Formula F5 profile completion & orphan-ID bounds — `AC-AC-18`)**: `GameQuery.achievements_view()` computes `earned_count` strictly over the intersection of `store.earned` and the active catalogue `A` (`0 <= earned_count <= total`, `pct = 0.0` when `total == 0` else `100.0 * float(earned_count) / float(total)`), ensuring category `total` values sum to `total` (`11 + 11 + 4 + 6 + 4 + 4 = 40`) and category `earned_count` values sum to `earned_count`, so unknown legacy/modded IDs in `store.earned` never inflate `earned_count > total` or `pct > 100.0` while remaining preserved untouched in `store.earned` on save; and `ngu_can_hoa_than` includes structured tier progress (`earned_tiers.size()` of `5`, listing completed and remaining root tiers).
-- [ ] **AC-3 (Synthetic 11th book in `GameQuery.codex_view(s)` & `CodexStore` zero-Karma isolation — `AC-AC-19`)**: `GameQuery.codex_view(s)` computes `av = GameQuery.achievements_view(s)`, appends the synthetic 11th book descriptor `{"id": "achievements", "name_key": "ui.codex.book.achievements", "name": "Achievements (Thành Tựu)", "effect": "", "counts_for_karma": false, "has_known_tier": false, "earned": av.earned_count, "total": av.total}` to `books` (preserving all `10` knowledge/lives books untouched), and embeds `out["achievements"] = av`, without adding `"achievements"` to `assets/data/meta_codex.json` or `CodexStore`; earning `5` achievements with `0` Codex entries leaves `CodexStore.total_entries() == 0`, `s.k_new_this_life == 0`, and `KarmicRules.karma_earned()` contributing `0` Karma from achievements.
+- [x] **AC-1 (`GameQuery.achievements_view(s, book)` pure-peek contract & start-menu support — `AC-AC-18`)**: `GameQuery.achievements_view(s: GameSession, book: Achievements = null) -> Dictionary` returns a deep-copied, strictly read-only snapshot containing: `total: int`, `earned_count: int`, `pct: float`, ordered `6`-category `categories: Array` of `{id, name_key, name, earned_count, total, entries: [{id, name, desc, category, one_life, requires_tribulation, earned, life, year, age, progress_key, progress_params, progress_text}]}`, `eligibility: {can_earn_normal, can_earn_one_life, can_earn_tribulation, birth_mode, cheated, playthrough_mode, death_reloaded, tribulation_enabled, reason_entries, reasons}`, sorted `hoa_than_root_tiers: Array[int]`, and non-destructive `notice: String` (`store.load_notice`); accepts `s == null` with an explicit `book` for start-menu inspection; mutating any returned dictionary/array does not affect subsequent calls; and `s.to_dict()`, `s.rng.state`, and `AchievementStore.load_notice` remain identical before and after the call (`0` writes, `0` RNG draws, `<= 10 ms` headless).
+- [x] **AC-2 (Formula F5 profile completion & orphan-ID bounds — `AC-AC-18`)**: `GameQuery.achievements_view()` computes `earned_count` strictly over the intersection of `store.earned` and the active catalogue `A` (`0 <= earned_count <= total`, `pct = 0.0` when `total == 0` else `100.0 * float(earned_count) / float(total)`), ensuring category `total` values sum to `total` (`11 + 11 + 4 + 6 + 4 + 4 = 40`) and category `earned_count` values sum to `earned_count`, so unknown legacy/modded IDs in `store.earned` never inflate `earned_count > total` or `pct > 100.0` while remaining preserved untouched in `store.earned` on save; and `ngu_can_hoa_than` includes structured tier progress (`earned_tiers.size()` of `5`, listing completed and remaining root tiers).
+- [x] **AC-3 (Synthetic 11th book in `GameQuery.codex_view(s)` & `CodexStore` zero-Karma isolation — `AC-AC-19`)**: `GameQuery.codex_view(s)` computes `av = GameQuery.achievements_view(s)`, appends the synthetic 11th book descriptor `{"id": "achievements", "name_key": "ui.codex.book.achievements", "name": "Achievements (Thành Tựu)", "effect": "", "counts_for_karma": false, "has_known_tier": false, "earned": av.earned_count, "total": av.total}` to `books` (preserving all `10` knowledge/lives books untouched), and embeds `out["achievements"] = av`, without adding `"achievements"` to `assets/data/meta_codex.json` or `CodexStore`; earning `5` achievements with `0` Codex entries leaves `CodexStore.total_entries() == 0`, `s.k_new_this_life == 0`, and `KarmicRules.karma_earned()` contributing `0` Karma from achievements.
 
 ---
 
@@ -72,8 +72,10 @@
 
 - `src/gameplay/session/game_query.gd`
 - `tests/unit/meta/achievements_query_test.gd` (new)
-- `tests/unit/session/session_reads_test.gd` (add `achievements_view` pure-peek check)
-- `tests/unit/codex/codex_ui_test.gd` (verify synthetic 11th book compatibility if `codex_view` book count is asserted)
+- `tests/unit/session/session_reads_test.gd`
+- `production/epics/m2-achievements/story-004-game-query-achievements-and-synthetic-codex-book.md`
+
+*(Verified `tests/unit/codex/codex_ui_test.gd` passes 8/8 unchanged; 11th-tab UI rendering updates belong to Story 005.)*
 
 ---
 
@@ -107,7 +109,12 @@
 **Required evidence**:
 - Logic: `tests/unit/meta/achievements_query_test.gd` and `tests/unit/session/session_reads_test.gd` — must exist and pass via headless GdUnit4
 
-**Status**: [ ] Not yet created
+**Status**: [x] Verified passing on 2026-12-01 (Godot 4.7.1 headless GdUnit4; `0` errors, `0` failures, `0` orphans, exit code `0`):
+- `tests/unit/meta/achievements_query_test.gd`: **4/4 PASSED** (exit `0`, `0` orphans; measured `GameQuery.achievements_view()` latency: **`0.379 ms`**, well under `<= 10 ms` guardrail)
+- `tests/unit/session/session_reads_test.gd`: **23/23 PASSED** (exit `0`, `0` orphans; includes `GameQuery.achievements_view` pure-peek & deep-copy invariance)
+- `tests/unit/codex/codex_ui_test.gd`: **8/8 PASSED** (exit `0`, `0` orphans)
+- `tests/integration/meta/achievements_session_integration_test.gd`: **6/6 PASSED** (exit `0`, `0` orphans)
+- `tests/integration/ui/ui_frontend_rule_test.gd`: **2/2 PASSED** (exit `0`, `0` orphans)
 
 ---
 
