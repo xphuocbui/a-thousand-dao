@@ -147,15 +147,24 @@ func test_tu_dinh_lives_earn_nothing() -> void:
 func test_conditions_with_origin_age_and_skill() -> void:
 	var s := _session()
 	var book := Achievements.new(s.gd, AchievementStore.new())
+	assert_eq(book.categories().size(), 6, "6 canonical achievement categories")
 	var by_id: Dictionary = {}
 	for a in book.all():
 		by_id[a.id] = a
 	s.player.realm_index = 2
-	assert_true(book.met(s, by_id.tan_tu_ket_dan.condition), "Kết Đan realm reached for tan_tu_ket_dan")
+	assert_true(book.met(s, by_id.tan_tu_ket_dan.condition), "sectless Kết Đan earns tan_tu_ket_dan")
+	s.player.sect_id = "sect_test"
+	assert_false(book.met(s, by_id.tan_tu_ket_dan.condition), "sect member fails tan_tu_ket_dan")
+	s.player.sect_id = ""
+	if "ever_joined_sect" in s.player:
+		s.player.set("ever_joined_sect", true)
+	else:
+		s.player.set_meta("ever_joined_sect", true)
+	assert_false(book.met(s, by_id.tan_tu_ket_dan.condition), "former sect member (ever_joined_sect) fails tan_tu_ket_dan")
 	var origin_cond: Dictionary = {"type": "realm", "realm": "ket_dan", "origin": "tan_tu"}
-	assert_true(book.met(s, origin_cond), "a tán tu at Kết Đan")
+	assert_true(book.met(s, origin_cond), "legacy origin condition matches tán tu at Kết Đan")
 	s.player.origin = "gia_toc"
-	assert_false(book.met(s, origin_cond), "wrong origin")
+	assert_false(book.met(s, origin_cond), "legacy origin condition rejects wrong origin")
 	s.player.age = 60.0
 	s.player.realm_index = 1
 	assert_false(book.met(s, by_id.thieu_nien_truc_co.condition), "too old for the young Trúc Cơ")

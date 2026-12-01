@@ -88,3 +88,40 @@ func test_cheated_or_self_made_blocks_all_achievements_including_one_life() -> v
 	s_custom.set_meta("playthrough_mode", "one_life")
 	s_custom.player.realm_index = 4
 	assert_eq(book.check(s_custom).size(), 0, "Self-made One Life earns zero achievements")
+
+
+func test_empty_playthrough_id_blocks_one_life_badges_but_keeps_normal() -> void:
+	var s := _session()
+	s.playthrough_mode = "one_life"
+	s.death_reloaded = false
+	s.playthrough_id = ""
+	assert_false(Achievements.one_life_eligible(s), "AC-B02: empty playthrough_id denies one_life prestige")
+	var book := Achievements.new(s.gd, AchievementStore.new())
+	s.player.realm_index = 4
+	var earned: Array = _ids(book.check(s))
+	assert_true(earned.has("truc_co"), "normal truc_co earned with empty playthrough_id")
+	assert_true(earned.has("hoa_than"), "normal hoa_than earned with empty playthrough_id")
+	assert_false(earned.has("one_life_truc_co"), "one_life_truc_co blocked with empty playthrough_id")
+	assert_false(earned.has("one_life_ket_dan"), "one_life_ket_dan blocked with empty playthrough_id")
+	assert_false(earned.has("one_life_nguyen_anh"), "one_life_nguyen_anh blocked with empty playthrough_id")
+	assert_false(earned.has("one_life_hoa_than"), "one_life_hoa_than blocked with empty playthrough_id")
+
+
+func test_tribulation_off_blocks_one_life_hoa_than_and_do_kiep_only() -> void:
+	var s := _session()
+	s.playthrough_mode = "one_life"
+	s.death_reloaded = false
+	s.tribulation_enabled = false
+	if "player_milestones" in s.player:
+		s.player.set("player_milestones", {"player_tribulation_survived": true})
+	else:
+		s.player.set_meta("player_milestones", {"player_tribulation_survived": true})
+	var book := Achievements.new(s.gd, AchievementStore.new())
+	s.player.realm_index = 4
+	var earned: Array = _ids(book.check(s))
+	assert_true(earned.has("hoa_than"), "normal hoa_than allowed with tribulation OFF")
+	assert_true(earned.has("one_life_truc_co"), "one_life_truc_co allowed with tribulation OFF")
+	assert_true(earned.has("one_life_ket_dan"), "one_life_ket_dan allowed with tribulation OFF")
+	assert_true(earned.has("one_life_nguyen_anh"), "one_life_nguyen_anh allowed with tribulation OFF")
+	assert_false(earned.has("one_life_hoa_than"), "Q2a: one_life_hoa_than blocked with tribulation OFF")
+	assert_false(earned.has("do_kiep_thanh_cong"), "Q2a: do_kiep_thanh_cong blocked with tribulation OFF")
