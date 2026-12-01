@@ -852,7 +852,7 @@ static func show(s: GameSession, id: String) -> Array:
 			for k in c.thien_phu.keys():
 				tp.append("%s %d" % [k, int(c.thien_phu[k])])
 			lines.append("  thiên phú " + ", ".join(tp))
-			lines.append("  traits: %s" % ", ".join(rec.get("traits", []).map(func(x): return _trait_name(s, x))))
+			lines.append("  traits: %s" % ", ".join(NpcTraits.held(rec).map(func(x): return _trait_name(s, str(x)))))
 			if not rec.get("is_player", false) and not rec.get("is_beast", false):
 				var step: Breakdown = ProgressionEdges.npc_step_chance(rec, s.gd)
 				var why: PackedStringArray = []
@@ -1081,9 +1081,11 @@ static func elem(io: TerminalIO, gd: GameData, element_id: String, text: String)
 
 
 static func _trait_name(s: GameSession, trait_id: String) -> String:
-	for t in s.gd.names().traits:
-		if t.id == trait_id:
-			return t.name
+	if s != null and s.gd != null and s.gd.registry.has_file(NpcTraits.FILE):
+		var td: Dictionary = NpcTraits.catalogue(s.gd).get("by_id", {}).get(trait_id, {})
+		if not td.is_empty():
+			var nm: String = str(td.get("name_vi", ""))
+			return nm if nm != "" else str(td.get("name", trait_id))
 	return trait_id
 
 

@@ -220,6 +220,9 @@
       "mutually_exclusive_with": [
         17
       ],
+      "incompatible": [
+        17
+      ],
       "params": {
         "extra_beasts": 2,
         "loyalty_floor": 30,
@@ -240,6 +243,9 @@
         "value": 1.05
       },
       "mutually_exclusive_with": [
+        16
+      ],
+      "incompatible": [
         16
       ],
       "params": {

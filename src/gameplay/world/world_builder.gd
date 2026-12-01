@@ -326,10 +326,11 @@ func _step_cast() -> void:
 		# build is not written yet is filled from a stream keyed on the person alone, the same in every game.
 		var authored: Dictionary = _hist.get("cast_builds", {}).get(str(p.key), {})
 		if not authored.is_empty():
-			CastBuilds.make(_gd, _tree, _db, _items, _builds, p, authored, pid, sect, str(opts.sect_rank), home, current_year)
+			CastBuilds.make(_gd, _tree, _db, _items, _builds, p, authored, pid, sect, str(opts.sect_rank), home, current_year, _seed)
 		else:
 			var crng := RandomNumberGenerator.new()
 			crng.seed = RngUtils.stable_hash("cast:" + str(p.key))
+			opts["tree_alloc_budget_ms"] = 0.0
 			_builds.create_person(crng, opts)
 		var rec: Dictionary = _db.get_record("people", pid)
 		rec["birthplace"] = birthplace
@@ -344,9 +345,10 @@ func _step_cast() -> void:
 			rec["secret"] = str(p.secrets)
 		if p.has("wants") and str(p.wants).strip_edges() != "":
 			rec["wants"] = str(p.wants)
-		rec["npc_traits"] = NpcTraits.from_authored(_gd, p.get("traits", {}), current_year * 4)   # the cast's authored traits, as catalogue ids
-		NpcTraits.grant_authored(_gd, rec, Array(p.get("traits", {}).get("gained", [])), current_year * 4)   # world-depth
-		_builds.refresh_power(pid)
+		if authored.is_empty():
+			rec["npc_traits"] = NpcTraits.from_authored(_gd, p.get("traits", {}), current_year * 4)   # stand-in cast authored traits
+			NpcTraits.grant_authored(_gd, rec, Array(p.get("traits", {}).get("gained", [])), current_year * 4)   # world-depth
+			_builds.refresh_power(pid)
 		rec["build_source"] = "authored" if not authored.is_empty() else "stand-in"
 		rec.erase("pending")
 		if not sect_rec.is_empty():
@@ -1113,7 +1115,8 @@ func _step_named_items(rng: RandomNumberGenerator) -> void:
 		if not _items.is_unique(str(t.id)):
 			continue
 		var holder: Dictionary = {}
-		if not candidates.is_empty() and rng.randf() < held_chance:
+		var npc_allowed: bool = not BuildGenerator.is_record_npc_forbidden(_gd, t)
+		if npc_allowed and not candidates.is_empty() and rng.randf() < held_chance:
 			holder = RngUtils.pick(rng, candidates)
 			candidates.erase(holder)
 		var tier: int = int(holder.realm_index) if not holder.is_empty() else rng.randi_range(int(cfg.holder_realm_min), _gd.realms().size() - 1)

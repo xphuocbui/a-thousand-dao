@@ -20,6 +20,8 @@ var _db: WorldDB
 ## The world's seed, salting each person's trait roll (NPC Traits F4); read from the world's w_meta when unset.
 var trait_seed: String = ""
 var _items: ItemFactory
+## Count of Đạo Đồ allocations terminated early by wall-clock budget or max-pops cap (npc-builds.md Rule 5c, AC-NB-09).
+static var alloc_timeout_count: int = 0
 ## Runtime-only per-WorldDB stage-invariant power profile cache: db_id -> {pid: Dictionary}
 static var _power_cache_by_db: Dictionary = {}
 ## Per-GameData list of hall kinds whose member_stats/seat_stats touch any combat-power stat (usually empty).
@@ -123,8 +125,6 @@ func create_person(rng: RandomNumberGenerator, opts: Dictionary = {}) -> String:
 	c.sect_rank = str(opts.get("sect_rank", ""))
 	c.location_id = str(opts.get("location_id", ""))
 	if not c.is_beast:
-		var traits: Array = RngUtils.shuffled(rng, _gd.names().traits).slice(0, int(people_cfg.traits_per_person))
-		c.traits = traits.map(func(t): return t.id)
 		ProgressionEdges.assign_npc_edges(c, _gd, rng)
 
 	c.id = str(opts.get("id", ""))   # a person whose id was reserved earlier (WorldBuilder's cast)
@@ -155,8 +155,10 @@ func create_person(rng: RandomNumberGenerator, opts: Dictionary = {}) -> String:
 			roll_opts["family_kind"] = str(opts.family_kind)
 		c.npc_traits = NpcTraits.roll(_gd, trait_key(pid), str(arch_id), c.sect_id != "", lean, c.thien_phu, roll_opts)
 	if not c.is_beast:
+		_learn_techniques(c, rng, arch_id)
+		var alloc_budget_ms: float = float(opts.get("tree_alloc_budget_ms", NAN))
+		_allocate_tree(c, rng, arch_id, alloc_budget_ms)
 		_equip_build(c, rng, arch_id)
-		_allocate_tree(c, rng, arch_id)
 		_train_skills(c, rng, arch_id)
 	var fresh: Dictionary = c.to_dict()
 	fresh["created_by"] = created_by
@@ -420,45 +422,140 @@ func beast_name(rng: RandomNumberGenerator) -> String:
 	return "%s %s" % [RngUtils.pick(rng, b.name_prefixes), RngUtils.pick(rng, b.name_bases)]
 
 
-func _equip_build(c: Character, rng: RandomNumberGenerator, arch_id: String) -> void:
+## Returns true if the named Effect (with optional parenthetical Hán-Việt suffix) is tagged `"npc": false`
+## in combat_effects.json (npc-builds.md Rule 5d, AC-EF-34, AC-NB-09).
+static func is_effect_npc_forbidden(gd: GameData, ef_name: String) -> bool:
+	if ef_name == "" or gd == null:
+		return false
+	var effs: Dictionary = gd.file("combat_effects").get("effects", {})
+	return _is_effect_forbidden_in(effs, ef_name)
+
+
+static func _is_effect_forbidden_in(effs: Dictionary, ef_name: String) -> bool:
+	if ef_name == "" or effs.is_empty():
+		return false
+	var rec: Variant = effs.get(ef_name, null)
+	if rec == null:
+		rec = effs.get(ef_name.split(" (")[0], null)
+	return rec is Dictionary and not bool((rec as Dictionary).get("npc", true))
+
+
+## Returns true if a named item or technique template declares `"npc": false` or hosts any `npc: false` Effect
+## (npc-builds.md Rule 5d, AC-EF-34, AC-NB-09).
+static func is_record_npc_forbidden(gd: GameData, rec: Dictionary) -> bool:
+	if rec.is_empty():
+		return false
+	if not bool(rec.get("npc", true)):
+		return true
+	var ef_single: String = str(rec.get("effect", ""))
+	if ef_single != "" and is_effect_npc_forbidden(gd, ef_single):
+		return true
+	for ef in rec.get("effects", []):
+		var ename: String = str(ef.get("name", "")) if ef is Dictionary else str(ef)
+		if is_effect_npc_forbidden(gd, ename):
+			return true
+	return false
+
+
+static func _cap_incompat_ids(cap_def: Dictionary, cap_id: int) -> Array:
+	var out: Array = []
+	var has_field: bool = false
+	if cap_def.has("incompatible"):
+		has_field = true
+		for x in Array(cap_def.get("incompatible", [])):
+			var xi: int = int(x)
+			if not out.has(xi):
+				out.append(xi)
+	if cap_def.has("mutually_exclusive_with"):
+		has_field = true
+		for x in Array(cap_def.get("mutually_exclusive_with", [])):
+			var xi: int = int(x)
+			if not out.has(xi):
+				out.append(xi)
+	if not has_field:
+		# Defensive AC-SB-13 fallback when neither incompatibility field is present in data.
+		if cap_id == 16:
+			out.append(17)
+		elif cap_id == 17:
+			out.append(16)
+	return out
+
+
+## Returns true if capability [param cap_id] is symmetrically incompatible with any capability already held by [param c]
+## (npc-builds.md Rule 5d, AC-SB-13, AC-NB-09).
+static func is_cap_incompatible(gd: GameData, c: Character, cap_id: int) -> bool:
+	if cap_id <= 0 or c == null or c.capabilities.is_empty():
+		return false
+	var cand_def: Dictionary = gd.capability(cap_id) if gd != null else {}
+	var cand_excl: Array = _cap_incompat_ids(cand_def, cap_id)
+	for held_raw in c.capabilities:
+		var held_id: int = int(held_raw)
+		if held_id == cap_id:
+			continue
+		if cand_excl.has(held_id):
+			return true
+		var held_def: Dictionary = gd.capability(held_id) if gd != null else {}
+		if _cap_incompat_ids(held_def, held_id).has(cap_id):
+			return true
+	return false
+
+
+func _learn_techniques(c: Character, rng: RandomNumberGenerator, arch_id: String) -> void:
 	var cfg: Dictionary = _gd.world_gen().npc_builds
-	var arch: Dictionary = _gd.archetype(arch_id)
+	var tier_max: int = int(cfg.get("cong_phap_tier_max", 3))
+	var layers_per_realm: int = int(cfg.get("tech_layers_per_realm", 3))
+	var aux_retries: int = maxi(0, int(cfg.get("aux_retry_attempts", 3)))
 	# Công pháp matching the strongest element(s).
 	var lib: float = float(ProvinceBuildings.kind(_gd, "scripture_pavilion").get("tier_per_level", 0.0)) * ProvinceBuildings.sect_hall(_db, c.sect_id, "scripture_pavilion")   # provinces Stage 4
-	var tier: int = clampi(int(float(c.realm_index) * float(cfg.cong_phap_tier_per_realm) + rng.randf() + lib), 0, 3)
+	var tier: int = clampi(int(float(c.realm_index) * float(cfg.cong_phap_tier_per_realm) + rng.randf() + lib), 0, tier_max)
 	var elems: Array = [c.linh_can.strongest_element()]
 	var cp: Dictionary = _items.cong_phap(rng, tier, elems)
-	cp["owner_id"] = c.id
-	_db.add("items", cp)
-	CongPhap.learn(c, cp)
-	c.main_tech = str(cp.tech_id)
-	# NPC Build Generation sets layers to fit the realm (cong-phap.md rule 19).
-	c.techniques[c.main_tech]["layer"] = mini(3 * (c.realm_index + 1), int(cp.layers))
+	for attempt in aux_retries:
+		if cp.is_empty() or not is_record_npc_forbidden(_gd, cp):
+			break
+		cp = _items.cong_phap(rng, tier, elems)
+	if not cp.is_empty() and is_record_npc_forbidden(_gd, cp):
+		cp = _items.cong_phap(rng, int(_gd.cong_phap_file().commons_tiers[-1]), elems)
+	if not cp.is_empty() and not is_record_npc_forbidden(_gd, cp):
+		cp["owner_id"] = c.id
+		_db.add("items", cp)
+		CongPhap.learn(c, cp)
+		c.main_tech = str(cp.tech_id)
+		# NPC Build Generation sets layers to fit the realm (cong-phap.md rule 19; Formula F2).
+		c.techniques[c.main_tech]["layer"] = clampi(layers_per_realm * (c.realm_index + 1), 1, int(cp.layers))
 	# Auxiliary slots (rule 6; AC-CP-42: at most 2): secret arts of the NPC's own elements, or body techniques for
 	# body cultivators, at the same tier roll and layer rule as the main method (2026-11-14: generation filled none)
-	var n_aux: int = mini(int(cfg.get("aux_techniques_by_realm", [0])[mini(c.realm_index, cfg.get("aux_techniques_by_realm", [0]).size() - 1)]), c.aux_tech.size())
+	var aux_by_realm: Array = cfg.get("aux_techniques_by_realm", [0])
+	var n_aux: int = mini(int(aux_by_realm[mini(c.realm_index, aux_by_realm.size() - 1)]), c.aux_tech.size())
 	var own: Array = c.linh_can.elements.keys()
 	for i in n_aux:
 		var body: bool = Array(cfg.get("aux_body_archetypes", [])).has(arch_id)
-		var t_aux: int = clampi(int(float(c.realm_index) * float(cfg.cong_phap_tier_per_realm) + rng.randf() + lib), 0, 3)
+		var t_aux: int = clampi(int(float(c.realm_index) * float(cfg.cong_phap_tier_per_realm) + rng.randf() + lib), 0, tier_max)
 		var names: Array = [] if body or own.is_empty() else [str(RngUtils.pick(rng, own))]
 		var kind_aux: String = "body" if body else "secret"
 		var aux: Dictionary = _items.cong_phap(rng, t_aux, names, "", {"kind": kind_aux})
-		# an authored template already known: a few more picks, then a generated common of the top common tier
-		for attempt in 3:
-			if aux.is_empty() or not c.techniques.has(str(aux.tech_id)):
+		# an authored template already known or npc-forbidden: a few more picks, then a generated common of the top common tier
+		for attempt in aux_retries:
+			if aux.is_empty() or (not c.techniques.has(str(aux.tech_id)) and not is_record_npc_forbidden(_gd, aux)):
 				break
 			aux = _items.cong_phap(rng, t_aux, names, "", {"kind": kind_aux})
-		if not aux.is_empty() and c.techniques.has(str(aux.tech_id)):
+		if not aux.is_empty() and (c.techniques.has(str(aux.tech_id)) or is_record_npc_forbidden(_gd, aux)):
 			aux = _items.cong_phap(rng, int(_gd.cong_phap_file().commons_tiers[-1]), names, "", {"kind": kind_aux})
-		if aux.is_empty() or c.techniques.has(str(aux.tech_id)):
+		if aux.is_empty() or c.techniques.has(str(aux.tech_id)) or is_record_npc_forbidden(_gd, aux):
 			continue
 		aux["owner_id"] = c.id
 		_db.add("items", aux)
 		CongPhap.learn(c, aux)
 		c.aux_tech[i] = str(aux.tech_id)
-		c.techniques[str(aux.tech_id)]["layer"] = mini(3 * (c.realm_index + 1), int(aux.layers))
-	# Pháp bảo, equipped while a slot is free (item-database.md rule 11).
+		c.techniques[str(aux.tech_id)]["layer"] = clampi(layers_per_realm * (c.realm_index + 1), 1, int(aux.layers))
+
+
+func _equip_build(c: Character, rng: RandomNumberGenerator, arch_id: String) -> void:
+	var cfg: Dictionary = _gd.world_gen().npc_builds
+	var arch: Dictionary = _gd.archetype(arch_id)
+	var grade_cap_base: int = int(cfg.get("artifact_grade_cap_base", 1))
+	var grade_cap_max: int = int(cfg.get("artifact_grade_cap_max", 4))
+	# Pháp bảo, equipped while a slot is free (item-database.md rule 11; runs strictly after _allocate_tree).
 	var count: int = mini(int(cfg.artifacts_base) + c.realm_index * int(cfg.artifacts_per_realm), int(cfg.artifacts_max))
 	var bases: Array = arch.get("artifact_bases", [])
 	var sheet: StatSheet = null
@@ -467,7 +564,7 @@ func _equip_build(c: Character, rng: RandomNumberGenerator, arch_id: String) -> 
 	var used_base := {}
 	for i in count:
 		var base_id: String = str(RngUtils.pick(rng, bases)) if not bases.is_empty() else ""
-		var grade: int = _items.roll_grade(rng, mini(1 + c.realm_index, 4))
+		var grade: int = _items.roll_grade(rng, mini(grade_cap_base + c.realm_index, grade_cap_max))
 		var elem: String = c.linh_can.strongest_element() if rng.randf() < float(cfg.artifact_root_element_chance) else "none"
 		var art: Dictionary = _items.artifact(rng, c.realm_index, grade, elem, base_id)
 		art["owner_id"] = c.id
@@ -481,7 +578,7 @@ func _equip_build(c: Character, rng: RandomNumberGenerator, arch_id: String) -> 
 				break
 		if slot == "":
 			if sheet == null:
-				sheet = StatSheet.build_numeric(c, _gd, _db, _tree)
+				sheet = StatSheet.build(c, _gd, _db, _tree)
 			slot = EquipSlots.slot_for(c, _gd, _db, sheet, art)
 		if slot == "":
 			continue
@@ -489,7 +586,7 @@ func _equip_build(c: Character, rng: RandomNumberGenerator, arch_id: String) -> 
 		c.equip_slots[aid] = slot
 
 
-func _allocate_tree(c: Character, rng: RandomNumberGenerator, arch_id: String) -> void:
+func _allocate_tree(c: Character, rng: RandomNumberGenerator, arch_id: String, budget_ms_override: float = NAN) -> void:
 	var start: int = _tree.npc_start(c.linh_can, _gd)
 	c.tree_nodes = [start] if start >= 0 else []
 	c.tree_points = tree_points_for(c.realm_index, c.stage)
@@ -498,29 +595,87 @@ func _allocate_tree(c: Character, rng: RandomNumberGenerator, arch_id: String) -
 	var focus: Array = _gd.archetype(arch_id).get("tree_focus", []).duplicate()
 	if focus.is_empty():
 		focus = [c.linh_can.strongest_element()]
-	allocate(c, rng, focus)
+	allocate(c, rng, focus, {}, budget_ms_override)
 
 
-## Đạo Đồ rule 5 (Computational budget): spends [param c]'s points greedily from its open nodes. Every reachable
-## node is scored once when first seen: its kind's `tree_kind_scores` entry, times `tree_focus_weight` when it lies in
-## a land of [param focus] (or a road grants it), plus a random term drawn once. Opening a node adds only its new
-## neighbours, so each point is one pop. A gated node behind a closed Chaos gate is parked and joins the ranking when
-## roads open the gate; a capability notable below `cap_realm_min` is never taken. [param stats] gets the counts
-## {pushes, pops, scans} (AC-KMD-55: no rescan of the frontier per point).
-func allocate(c: Character, rng: RandomNumberGenerator, focus: Array, stats: Dictionary = {}) -> void:
+## Computes the deterministic pre-jitter frontier score for Đạo Đồ node [param node_id] under [param c] and [param focus]
+## (npc-builds.md Formula F3: kind_score * focus_weight * node_scale).
+func score_tree_node(c: Character, node_id: int, focus: Array) -> float:
+	var cfg: Dictionary = _gd.world_gen().npc_builds
+	var nd: Dictionary = _tree.node(node_id)
+	if nd.is_empty():
+		return 0.0
+	var s: float = float(cfg.tree_kind_scores.get(str(nd.kind), 1.0))
+	var ak: int = int(nd.get("area_kind", DaoDoTree.AREA_EXACT))
+	var area_ids: Array = Array(nd.get("area_ids", []))
+	var matched: bool = (ak == DaoDoTree.AREA_CHAOS and focus.has(DaoDoTree.CHAOS))
+	if not matched:
+		var grants: Dictionary = nd.get("grants", {})
+		for f in focus:
+			if area_ids.has(f) or grants.has(f):
+				matched = true
+				break
+	if matched:
+		s *= float(cfg.tree_focus_weight)
+	return s * _tree.node_scale(node_id, c.linh_can, _gd)
+
+
+## Đạo Đồ rule 5 (Computational budget; npc-builds.md Rules 5a-d, Formula F3): spends [param c]'s points greedily
+## from its open nodes. Every reachable node is scored once when first seen: its kind's `tree_kind_scores` entry,
+## times `tree_focus_weight` when it lies in a land of [param focus] (including `AREA_CHAOS` when `hon_don` is in
+## focus, or a road granting a focus id), times `DaoDoTree.node_scale` (cached per area key and invalidated on any
+## road purity grant or Chaos gate flip), plus a jitter draw scaled by `tree_score_jitter`. Gated Chaos nodes are
+## parked as IDs only and scored lazily upon unparking. Nodes below `cap_realm_min`, `npc: false` Effects, and
+## mutually exclusive Capabilities (#16/#17) are permanently skipped. Enforces deterministic `tree_alloc_max_pops`
+## and optional wall-clock `tree_alloc_budget_ms` (disabled when `<= 0.0`, or overridden via [param budget_ms_override]).
+## [param stats] gets {pushes, pops, scans, budget_exceeded} (AC-KMD-55: no rescan of the frontier per point).
+func allocate(c: Character, rng: RandomNumberGenerator, focus: Array, stats: Dictionary = {}, budget_ms_override: float = NAN) -> void:
 	var cfg: Dictionary = _gd.world_gen().npc_builds
 	var scores: Dictionary = cfg.tree_kind_scores
 	var focus_w: float = float(cfg.tree_focus_weight)
+	var jitter: float = float(cfg.get("tree_score_jitter", 0.5))
+	var budget_ms: float = float(cfg.get("tree_alloc_budget_ms", 50.0)) if is_nan(budget_ms_override) else budget_ms_override
+	var use_wall_budget: bool = budget_ms > 0.0
+	var budget_usec: int = int(budget_ms * 1000.0) if use_wall_budget else 0
+	var max_pops: int = maxi(0, int(cfg.get("tree_alloc_max_pops", 2000)))
+	var start_usec: int = Time.get_ticks_usec() if use_wall_budget else 0
 	var rmin: int = int(_gd.tree_config().cap_realm_min)
+	var eff_lib: Dictionary = _gd.file("combat_effects").get("effects", {})
+	var has_chaos_focus: bool = focus.has(DaoDoTree.CHAOS)
 	var st := {"gate": _tree.gate_open(c.linh_can, _gd)}   # a lambda captures locals by value: shared state
 	var ranked: Array = []
-	var parked: Array = []
+	var parked: Array = []   # node IDs only; scored lazily when st.gate flips true
 	var seen: Dictionary = {}
+	var scales: Dictionary = {}   # "%d|%s" % [area_kind, str(area_ids)] -> float
 	stats["pushes"] = 0
 	stats["pops"] = 0
 	stats["scans"] = 0
+	stats["budget_exceeded"] = false
 	for a in c.tree_nodes:
 		seen[int(a)] = true
+	var score_node := func(nb: int, nd: Dictionary) -> float:
+		var s: float = float(scores.get(str(nd.kind), 1.0))
+		var ak: int = int(nd.get("area_kind", DaoDoTree.AREA_EXACT))
+		var area_ids: Array = Array(nd.get("area_ids", []))
+		var matched_focus: bool = (ak == DaoDoTree.AREA_CHAOS and has_chaos_focus)
+		if not matched_focus:
+			var grants: Dictionary = nd.get("grants", {})
+			for f in focus:
+				if area_ids.has(f) or grants.has(f):
+					matched_focus = true
+					break
+		if matched_focus:
+			s *= focus_w
+		var skey: String = "%d|%s" % [ak, str(area_ids)]
+		var mult: float
+		if scales.has(skey):
+			mult = float(scales[skey])
+		else:
+			mult = _tree.node_scale(nb, c.linh_can, _gd)
+			scales[skey] = mult
+		s *= mult
+		s += rng.randf() * jitter
+		return s
 	var push := func(id: int, s: float) -> void:
 		var at: int = ranked.bsearch_custom([s, id], func(x, y): return float(x[0]) < float(y[0]))
 		ranked.insert(at, [s, id])
@@ -531,29 +686,61 @@ func allocate(c: Character, rng: RandomNumberGenerator, focus: Array, stats: Dic
 				continue
 			seen[nb] = true
 			var nd: Dictionary = _tree.node(nb)
-			if c.realm_index < rmin and int(nd.get("cap", 0)) > 0:
-				continue
-			var s: float = float(scores.get(str(nd.kind), 1.0))
-			var ids: Array = Array(nd.get("area_ids", [])) + Array(nd.get("grants", {}).keys())
-			for f in focus:
-				if ids.has(f):
-					s *= focus_w
-					break
-			s += rng.randf() * 0.5
+			if nd.has("cap"):
+				var cap_id: int = int(nd.cap)
+				if cap_id > 0:
+					if c.realm_index < rmin:
+						continue
+					if is_cap_incompatible(_gd, c, cap_id):
+						continue
+			if nd.has("effect"):
+				var ef_name: String = str(nd.effect)
+				if ef_name != "" and _is_effect_forbidden_in(eff_lib, ef_name):
+					continue
 			if bool(nd.gated) and not bool(st.gate):
-				parked.append([s, nb])
+				parked.append(nb)
 			else:
-				push.call(nb, s)
+				push.call(nb, score_node.call(nb, nd))
 	for a in c.tree_nodes.duplicate():
 		see.call(int(a))
+	var pops: int = 0
 	while c.tree_points > 0 and not ranked.is_empty():
-		var best: int = ranked.pop_back()[1]
-		stats.pops = int(stats.pops) + 1
-		_tree.open_node(c, best, _gd)
-		if not bool(st.gate) and _tree.node(best).has("grants") and _tree.gate_open(c.linh_can, _gd):
+		if (max_pops > 0 and pops >= max_pops) or (use_wall_budget and Time.get_ticks_usec() - start_usec >= budget_usec):
+			stats["budget_exceeded"] = true
+			alloc_timeout_count += 1
+			break
+		var best: int = int(ranked.pop_back()[1])
+		var bnd: Dictionary = _tree.node(best)
+		if bnd.has("cap"):
+			var bcap: int = int(bnd.cap)
+			if bcap > 0 and is_cap_incompatible(_gd, c, bcap):
+				continue
+		if bnd.has("effect"):
+			var bef: String = str(bnd.effect)
+			if bef != "" and _is_effect_forbidden_in(eff_lib, bef):
+				continue
+		pops += 1
+		stats.pops = pops
+		var res: Dictionary = _tree.open_node(c, best, _gd)
+		var road_grants: Dictionary = res.get("road", {})
+		var flipped_gate: bool = not bool(st.gate) and not road_grants.is_empty() and _tree.gate_open(c.linh_can, _gd)
+		if flipped_gate:
 			st.gate = true
-			for p in parked:
-				push.call(int(p[1]), float(p[0]))
+		if not road_grants.is_empty() or flipped_gate:
+			scales.clear()
+		if flipped_gate:
+			for p_nid in parked:
+				var p_id: int = int(p_nid)
+				var pnd: Dictionary = _tree.node(p_id)
+				if pnd.has("cap"):
+					var pcap: int = int(pnd.cap)
+					if pcap > 0 and is_cap_incompatible(_gd, c, pcap):
+						continue
+				if pnd.has("effect"):
+					var pef: String = str(pnd.effect)
+					if pef != "" and _is_effect_forbidden_in(eff_lib, pef):
+						continue
+				push.call(p_id, score_node.call(p_id, pnd))
 			parked.clear()
 		see.call(best)
 
@@ -563,5 +750,8 @@ func _train_skills(c: Character, rng: RandomNumberGenerator, arch_id: String) ->
 	var skill: String = str(cfg.archetype_skills.get(arch_id, ""))
 	if skill == "":
 		return
-	var level: int = clampi(int(cfg.skill_level_base) + c.realm_index * int(cfg.skill_level_per_realm) + rng.randi_range(0, 1), 1, 9)
+	var jitter_max: int = maxi(0, int(cfg.get("skill_level_jitter_max", 1)))
+	var lv_min: int = int(cfg.get("skill_level_min", 1))
+	var lv_max: int = maxi(lv_min, int(cfg.get("skill_level_max", 9)))
+	var level: int = clampi(int(cfg.skill_level_base) + c.realm_index * int(cfg.skill_level_per_realm) + rng.randi_range(0, jitter_max), lv_min, lv_max)
 	c.skills[skill] = {"level": level, "xp": 0.0}

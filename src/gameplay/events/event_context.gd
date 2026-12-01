@@ -84,13 +84,20 @@ static func _person_summary(p: Dictionary, gd: GameData) -> Dictionary:
 	return {
 		"id": p.id, "name": p.name, "realm": gd.realm_label(int(p.realm_index), int(p.stage)),
 		"archetype": gd.archetype(str(p.archetype)).get("name", p.archetype), "sect_id": p.sect_id,
-		"traits": trait_names(p.get("traits", []), gd), "attitude_to_player": int(p.get("attitude", 0)),
+		"traits": trait_names(NpcTraits.held(p), gd), "attitude_to_player": int(p.get("attitude", 0)),
 	}
 
 
-## Trait ids to their Vietnamese names (world_names.json).
+## Trait ids to their display names from `traits.json` via [NpcTraits] (retires legacy world_names.json:traits).
 static func trait_names(ids: Array, gd: GameData) -> Array:
-	var names: Dictionary = {}
-	for t in gd.names().traits:
-		names[t.id] = t.name
-	return ids.map(func(i): return names.get(i, i))
+	var by_id: Dictionary = NpcTraits.catalogue(gd).get("by_id", {}) if gd != null and gd.registry.has_file(NpcTraits.FILE) else {}
+	var out: Array = []
+	for raw_id in ids:
+		var tid: String = str(raw_id)
+		var td: Dictionary = by_id.get(tid, {})
+		if not td.is_empty():
+			var nm: String = str(td.get("name_vi", ""))
+			out.append(nm if nm != "" else str(td.get("name", tid)))
+		else:
+			out.append(tid)
+	return out

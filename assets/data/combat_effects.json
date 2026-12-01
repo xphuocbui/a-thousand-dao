@@ -2519,7 +2519,8 @@
     },
     "Seal of Full Payment": {
       "rule": "Your arts and wards are paid in carried spirit stones.",
-      "not_run": "carried spirit stones are not in the sim"
+      "not_run": "carried spirit stones are not in the sim",
+      "npc": false
     },
     "Sealed Cask": {
       "rule": "Seal of the Hundred Jars: a foe struck by your Water art while carrying three or more of your Water stacks gains one Drunk stack and one Heavy Breath.",

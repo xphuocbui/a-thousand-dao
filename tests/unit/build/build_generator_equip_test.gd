@@ -97,3 +97,52 @@ func test_a_person_starting_at_a_gate_has_rolled_its_fate() -> void:
 	assert_true(fated <= 2, "a mature gate's share is fated (%d of 60)" % fated)
 	var low: Dictionary = f.db.get_record("people", f.gen.create_person(r, {"realm_index": 0, "stage": 1}))
 	assert_true(Dictionary(low.get("bt_fate", {})).is_empty(), "below the gate: not rolled")
+
+
+func test_pipeline_runs_tree_before_equip_for_procedural_cf_ac_nb_05() -> void:
+	# AC-NB-05: _allocate_tree runs strictly before _equip_build so tree artifact_slots & Cap #2 are live in StatSheet/EquipSlots.
+	var base_gd := game_data()
+	var files: Dictionary = base_gd.registry.files().duplicate()
+	var wg: Dictionary = base_gd.world_gen().duplicate(true)
+	wg["npc_builds"]["artifacts_base"] = 6
+	wg["npc_builds"]["artifacts_per_realm"] = 0
+	wg["npc_builds"]["artifacts_max"] = 6
+	files["world_generation"] = wg
+	var art_cfg: Dictionary = base_gd.artifacts_file().duplicate(true)
+	art_cfg["equip"]["extra_slots_by_realm"] = [0, 0, 0, 0, 0]
+	art_cfg["equip"]["artifact_slot_sense_step"] = 999.0   # 0 sense-derived extra slots pre-tree
+	files["items_artifacts"] = art_cfg
+	var gd_mod := GameData.new()
+	gd_mod.setup(DataRegistry.from_files(files))
+
+	# Minimal deterministic tree: kim start -> +4 artifact_slots notable -> Cap #2 (+1 extra slot) notable.
+	var mini_tree := DaoDoTree.new()
+	mini_tree._read({
+		"baseline": "v5",
+		"starts": {"kim": 1},
+		"nodes": [
+			{"id": 1, "x": 0.0, "y": 0.0, "kind": "start", "name": "Kim Start", "area": "exact"},
+			{"id": 2, "x": 1.0, "y": 0.0, "kind": "notable", "name": "Sense Vault", "area": "el:kim",
+				"mods": [{"stat": "artifact_slots", "value": 4, "w": 8.0}]},
+			{"id": 3, "x": 2.0, "y": 0.0, "kind": "notable", "name": "Divided Sense", "area": "el:kim", "cap": 2},
+		],
+		"edges": [[1, 2], [2, 3]],
+	})
+	var db := WorldDB.new()
+	var gen := BuildGenerator.new(gd_mod, mini_tree, db)
+	var lc := LinhCan.new()
+	lc.elements = {"kim": 80.0}
+	var pid: String = gen.create_person(rng(23), {
+		"realm_index": 2,
+		"stage": 0,
+		"archetype": "kiem_tu",
+		"linh_can": lc,
+	})
+	var c := Character.from_dict(db.get_record("people", pid))
+	assert_true(c.tree_nodes.has(2) and c.tree_nodes.has(3), "Đạo Đồ opened both +4 artifact_slots and Cap #2")
+	assert_true(c.has_capability(2), "Cap #2 granted before gear equipping")
+	# Without tree-before-equip, extra_limit would be 0 and only 1 weapon base slot would fill.
+	# With tree-before-equip: 1 weapon base + 4 (artifact_slots) + 1 (Cap #2) = 6 equipped, 0 unslotted.
+	assert_eq(c.equipped.size(), 6, "all 6 kiem_tu weapons equipped via live tree extra slots")
+	var assigned: Dictionary = EquipSlots.assign(c, gd_mod, db, StatSheet.build(c, gd_mod, db, mini_tree))
+	assert_true(assigned.unslotted.is_empty(), "zero unslotted gear when tree runs before equip")
