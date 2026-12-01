@@ -22,6 +22,7 @@ extends RefCounted
 ## [/codeblock]
 
 const TABLE := "ratings"
+const _MarketAuctions := preload("res://src/gameplay/economy/market_auctions.gd")
 ## The ratings-table record holding the season work that outlives a season (the year's Kết Đan round robin).
 const SEASON_RECORD := "~season"
 
@@ -375,6 +376,13 @@ func fight_score(p: FighterProfile, q: FighterProfile, fight_seed: int, as_a: bo
 	return 0.5
 
 
+## One Market Auction mirror duel (`"m"` wave, market.md Rule 11 & AC-MK-13a) between immutable profiles
+## [param p_a] (current build) and [param p_b] (with candidate item), swapping sides when [param swap_sides] is true
+## and returning `[win_code ("A"/"B"/"D"), a_hp_frac, b_hp_frac]` in un-swapped `(A, B)` coordinates.
+func mirror_duel(p_a: FighterProfile, p_b: FighterProfile, fight_seed: int, swap_sides: bool) -> Array:
+	return _MarketAuctions.run_mirror_duel(p_a, p_b, _k, fight_seed, swap_sides)
+
+
 ## Formulas D's K for a fighter with [param n] rated fights.
 func k_factor(n: int) -> float:
 	return maxf(float(_knobs.K_min), float(_knobs.K_0) / (1.0 + float(n) / float(_knobs.n_half)))
@@ -479,6 +487,9 @@ func _plan(game_seed: int, season_key: int, year: int, season_in_year: int, play
 	for f in b.pairs:
 		b.profiles[f.a] = _compiled[f.a].profile
 		b.profiles[f.b] = _compiled[f.b].profile
+	# T-2 Market Auction `"m"` mirror wave (market.md Rule 11 & AC-MK-13a): populates BOTH clone A & B in
+	# b.builds AND b.profiles unconditionally (surviving pool == null thread fallback & budget == 0).
+	_MarketAuctions.plan_batch_mirrors(_gd, _db, b, sheet_fn)
 	_hand_to_workers(b, player_build, player.id if player != null else "")
 	return b
 
@@ -512,6 +523,8 @@ func apply_batch(b: SeasonBatch) -> void:
 		if not _alive(f.a) or not _alive(f.b):
 			continue
 		apply_fight(_db.get_record(TABLE, f.a), _db.get_record(TABLE, f.b), f.score)
+	if not b.mirrors.is_empty():
+		_MarketAuctions.apply_batch_mirrors(_db, b)
 
 
 ## The rankings' change column (design/ux/rankings.md, user 2026-11-24: "change since last season"): every record keeps

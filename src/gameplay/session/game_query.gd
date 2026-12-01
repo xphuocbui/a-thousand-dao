@@ -5,6 +5,7 @@ const _MarketAppraisal := preload("res://src/gameplay/economy/market_appraisal.g
 const _MarketPavilion := preload("res://src/gameplay/economy/market_pavilion.gd")
 const _MarketEval := preload("res://src/gameplay/economy/market_eval.gd")
 const _MarketBarter := preload("res://src/gameplay/economy/market_barter.gd")
+const _MarketAuctions := preload("res://src/gameplay/economy/market_auctions.gd")
 
 const _EventEngine := preload("res://src/gameplay/events/event_engine.gd")
 const _EventStore := preload("res://src/gameplay/events/event_store.gd")
@@ -557,6 +558,39 @@ static func market_view(s: GameSession, place_id: String = "") -> Dictionary:
 			"item": it.duplicate(true),
 		})
 
+	# 4. Periodic Auctions & Place Claim Box blocks (Phase C2, pure read-only)
+	var auc_rows: Array = []
+	var s_now: int = s.season_index()
+	for raw_a in db.all(_MarketAuctions.TABLE):
+		if not (raw_a is Dictionary):
+			continue
+		var a: Dictionary = raw_a as Dictionary
+		if str(a.get("place_id", "")) != eff_pid:
+			continue
+		var ast: String = str(a.get("status", ""))
+		if ast != "announced" and ast != "open":
+			continue
+		var fire_s: int = int(a.get("fire_season", 0))
+		auc_rows.append({
+			"id": str(a.get("id", "")),
+			"place_id": eff_pid,
+			"place_name": str(a.get("place_name", eff_pid)),
+			"is_great_seat": bool(a.get("is_great_seat", false)),
+			"status": ast,
+			"announce_season": int(a.get("announce_season", 0)),
+			"fire_season": fire_s,
+			"seasons_until_fire": maxi(0, fire_s - s_now),
+			"lot_count": Array(a.get("lots", [])).size(),
+			"can_consign": ast == "announced" and s_now < fire_s and eff_pid == c.location_id and bool(acc.ok),
+			"can_attend": ast == "open" and eff_pid == c.location_id and bool(acc.ok),
+		})
+	auc_rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var fa: int = int(a.fire_season)
+		var fb: int = int(b.fire_season)
+		return fa < fb if fa != fb else str(a.id) < str(b.id)
+	)
+	var cb_view: Dictionary = claim_box(s, eff_pid)
+
 	var view := {
 		"place_id": eff_pid,
 		"place_name": str(place.get("name", eff_pid)),
@@ -588,8 +622,133 @@ static func market_view(s: GameSession, place_id: String = "") -> Dictionary:
 			"showcase": showcase_rows,
 			"pawn_candidates": pawn_rows,
 		},
+		"auctions": auc_rows,
+		"claim_box": cb_view,
 	}
 	return view.duplicate(true)
+
+
+## Pure-peek read-only view of one Periodic Auction [param auction_id] (ADR-0006, market.md Rule 10 Ch. 2C).
+## Leaves `WorldDB` and `rng` completely untouched; returns a complete deep copy.
+static func auction_view(s: GameSession, auction_id: String) -> Dictionary:
+	if s == null or s.player == null or s.gd == null or s.db == null or auction_id == "":
+		return {}
+	var gd: GameData = s.gd
+	var db: WorldDB = s.db
+	var c: Character = s.player
+	var auc: Dictionary = db.get_record(_MarketAuctions.TABLE, auction_id)
+	if auc.is_empty():
+		return {}
+	var pid: String = str(auc.get("place_id", ""))
+	var st: String = str(auc.get("status", ""))
+	var fire_s: int = int(auc.get("fire_season", 0))
+	var s_now: int = s.season_index()
+	var acc: Dictionary = s.market.market_access_check(pid, c.sect_id) if s.market != null else {"ok": true}
+	var cfg: Dictionary = _MarketAuctions.config(gd)
+	var max_consign: int = maxi(1, int(cfg.get("consign_max_lots", 2)))
+
+	var lot_rows: Array = []
+	var player_consigned: int = 0
+	for raw_l in Array(auc.get("lots", [])):
+		if not (raw_l is Dictionary):
+			continue
+		var lot: Dictionary = raw_l as Dictionary
+		var iid: String = str(lot.get("item_id", ""))
+		var it: Dictionary = db.get_record("items", iid)
+		var cid: String = str(lot.get("consignor_id", ""))
+		var lst: String = str(lot.get("status", "pending"))
+		if cid == c.id and lst == "pending":
+			player_consigned += 1
+		var v_app: int = int(lot.get("v_appraised", _MarketAppraisal.v_appraised(gd, it) if not it.is_empty() else 0))
+		lot_rows.append({
+			"lot_id": str(lot.get("lot_id", "")),
+			"item_id": iid,
+			"name": str(it.get("name", iid)),
+			"kind": str(it.get("kind", "")),
+			"rarity": ItemRarity.of(gd, it) if not it.is_empty() else 1,
+			"tier": _market_item_tier(gd, it) if not it.is_empty() else 0,
+			"text": s.items.describe(it) if (s.items != null and not it.is_empty()) else "",
+			"icon": item_icon(it) if not it.is_empty() else "",
+			"consignor_id": cid,
+			"is_player_consignor": cid == c.id,
+			"source": str(lot.get("source", "")),
+			"v_appraised": v_app,
+			"reserve": int(lot.get("reserve", 0)),
+			"listing_fee": int(lot.get("listing_fee", 0)),
+			"reserved_listing_fee": int(lot.get("reserved_listing_fee", 0)),
+			"hammer": int(lot.get("hammer", 0)),
+			"winner_id": str(lot.get("winner_id", "")),
+			"status": lst,
+			"delivery": str(lot.get("delivery", "")),
+		})
+
+	var ls_v: Variant = auc.get("live_state", {})
+	var ls_copy: Dictionary = (ls_v as Dictionary).duplicate(true) if ls_v is Dictionary else {}
+	var view := {
+		"id": auction_id,
+		"place_id": pid,
+		"place_name": str(auc.get("place_name", pid)),
+		"place_kind": str(auc.get("place_kind", "")),
+		"is_great_seat": bool(auc.get("is_great_seat", false)),
+		"status": st,
+		"announce_season": int(auc.get("announce_season", 0)),
+		"fire_season": fire_s,
+		"seasons_until_fire": maxi(0, fire_s - s_now),
+		"is_here": pid == c.location_id,
+		"look_only": s.has_pending_event() or s.has_pending_mercy(),
+		"access": acc,
+		"player_stones": c.linh_thach,
+		"consign_count": player_consigned,
+		"consign_max_lots": max_consign,
+		"can_consign": st == "announced" and s_now < fire_s and pid == c.location_id and bool(acc.get("ok", false)) and player_consigned < max_consign,
+		"can_attend": st == "open" and pid == c.location_id and bool(acc.get("ok", false)),
+		"lots": lot_rows,
+		"live_state": ls_copy,
+		"resolved_lots": Array(auc.get("resolved_lots", [])).duplicate(true),
+	}
+	return view.duplicate(true)
+
+
+## Pure-peek read-only view of the player's non-decaying Place Claim Box at [param place_id]
+## (`"claim:<place_id>:<player_id>"`; ADR-0006, market.md Rule 10 Ch. 2C, AC-MK-13e).
+static func claim_box(s: GameSession, place_id: String = "") -> Dictionary:
+	if s == null or s.player == null or s.gd == null or s.db == null:
+		return {}
+	var gd: GameData = s.gd
+	var db: WorldDB = s.db
+	var c: Character = s.player
+	var eff_pid: String = place_id if place_id != "" else c.location_id
+	var place: Dictionary = db.get_record("places", eff_pid)
+	var raw_items: Array = _MarketAuctions.claim_box_items(db, eff_pid, c.id)
+	var rows: Array = []
+	var total_wt: int = 0
+	for it in raw_items:
+		var w_u: int = Market.item_weight_unit(gd, it)
+		var q: int = maxi(1, int(it.get("qty", 1)))
+		total_wt += w_u * q
+		rows.append({
+			"id": str(it.get("id", "")),
+			"name": str(it.get("name", it.get("id", ""))),
+			"kind": str(it.get("kind", "")),
+			"rarity": ItemRarity.of(gd, it),
+			"tier": _market_item_tier(gd, it),
+			"qty": q,
+			"weight_unit": w_u,
+			"text": s.items.describe(it) if s.items != null else "",
+			"icon": item_icon(it),
+			"item": it.duplicate(true),
+		})
+	return {
+		"place_id": eff_pid,
+		"place_name": str(place.get("name", eff_pid)),
+		"is_here": eff_pid == c.location_id,
+		"look_only": s.has_pending_event() or s.has_pending_mercy(),
+		"count": rows.size(),
+		"total_weight": total_wt,
+		"cargo_weight": Market.cargo_weight(gd, db, c.id),
+		"cargo_capacity": Market.cargo_capacity(gd, db, c.id),
+		"items": rows,
+	}.duplicate(true)
 
 
 ## Pure-peek read-only Tier-2 Direct NPC Barter view for [param npc_id] (ADR-0006, market.md
@@ -1883,6 +2042,51 @@ static func inventory(s: GameSession) -> Dictionary:
 			card_ctx["compare_slot"] = compare_slot
 		row["card"] = ItemCard.build(gd, it, card_ctx)
 		out.items.append(row)
+	# Projected read-only Consigned Auction rows (0 carried weight, market.md Rule 10 Ch. 2C & AC-MK-11c).
+	var consigned_lots: Array = _MarketAuctions.consigned_lots_of(s.db, c.id)
+	out["consigned_count"] = consigned_lots.size()
+	for cl in consigned_lots:
+		var cit: Dictionary = cl.item
+		var ciid: String = str(cl.item_id)
+		var ckind: String = str(cit.get("kind", ""))
+		var cicon: String = item_icon(cit)
+		var crow := {
+			"id": ciid,
+			"kind": ckind,
+			"name": str(cit.get("name", ciid)),
+			"rarity": ItemRarity.of(gd, cit),
+			"text": s.items.describe(cit),
+			"qty": maxi(1, int(cit.get("qty", 1))),
+			"equipped": false,
+			"slot": "",
+			"known": false,
+			"consigned": true,
+			"carried_wt": 0.0,
+			"auction_id": str(cl.auction_id),
+			"place_id": str(cl.place_id),
+			"place_name": str(cl.place_name),
+			"fire_season": int(cl.fire_season),
+			"reserve": int(cl.reserve),
+			"reserved_listing_fee": int(cl.reserved_listing_fee),
+			"fact": "Consigned · %s (reserve %d)" % [str(cl.place_name), int(cl.reserve)],
+			"fits": [],
+			"displaces": {},
+			"compare": [],
+			"verbs": [],
+			"icon": cicon,
+			"card": ItemCard.build(gd, cit, {
+				"linh_can": c.linh_can,
+				"equipped": false,
+				"slot": "",
+				"unslotted": false,
+				"known": false,
+				"equipped_named_ids": equipped_named_ids,
+				"value": s.items.value_of(cit),
+				"icon": cicon,
+				"art_icon_fn": Callable(GameQuery, "art_icon"),
+			}),
+		}
+		out.items.append(crow)
 	# the equipment panel (weak-point review 2026-11-24: "no equipment shown"): each base slot with its size and what
 	# sits in it, then the extra slots
 	out["slots"] = []

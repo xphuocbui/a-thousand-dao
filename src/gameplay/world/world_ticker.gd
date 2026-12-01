@@ -12,6 +12,7 @@ extends RefCounted
 ## [/codeblock]
 
 const _EventEngine = preload("res://src/gameplay/events/event_engine.gd")
+const _MarketAuctions = preload("res://src/gameplay/economy/market_auctions.gd")
 
 var _gd: GameData
 var _db: WorldDB
@@ -643,6 +644,8 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			prof["S7_economy"] = Time.get_ticks_usec() - t0
 			t0 = Time.get_ticks_usec()
 		last_money = WorldMoney.season(_gd, _db, money, year, season, shared_econ_idx)
+		var auc_seed: int = int(seed_str) if seed_str.is_valid_int() else int(RngUtils.stable_hash(seed_str))
+		news.append_array(_MarketAuctions.tick_world_season(_gd, _db, money, year, season, auc_seed, player_id, _builds))
 		if do_trace: trace.append("S7_money")
 		if do_prof:
 			prof["S7_money"] = Time.get_ticks_usec() - t0
@@ -753,6 +756,10 @@ func npc_death(p: Dictionary, year: int, season: int, cause: String, cause_key: 
 	var pid_s: String = str(p.id)
 	var is_beast_rec: bool = bool(p.get("is_beast", false))
 	var heir: String = ""
+	# Market Auctions (#20 Rule 10 Ch. 2C, AC-MK-13e, R3-B3): cancel pending lots across announced/open
+	# auctions, refund escrowed deposits, and sweep Claim Box items strictly BEFORE estate_at_death & settle_death.
+	if not is_beast_rec:
+		_MarketAuctions.on_person_death(_db, pid_s, null)
 	# Quests (#31, Rule 10, AC-QS-53..54): snapshot purse before settlement so orphaned quests can check estate solvency
 	_db.sync_purse(pid_s)
 	p["estate_at_death"] = float(p.get("linh_thach", 0.0))

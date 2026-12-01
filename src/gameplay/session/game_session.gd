@@ -28,6 +28,7 @@ const SAVE_VERSION := 3
 const SAVE_VERSIONS_READ := [3]
 const _MarketPavilion := preload("res://src/gameplay/economy/market_pavilion.gd")
 const _MarketBarter := preload("res://src/gameplay/economy/market_barter.gd")
+const _MarketAuctions := preload("res://src/gameplay/economy/market_auctions.gd")
 const _EventEngine := preload("res://src/gameplay/events/event_engine.gd")
 const _EventStore := preload("res://src/gameplay/events/event_store.gd")
 const _EventBudget := preload("res://src/gameplay/events/event_budget.gd")
@@ -833,6 +834,15 @@ func _pass_season(mode: String, travel_share: float = -1.0) -> Dictionary:
 	for p in db.all("places"):
 		if p.has("cycle"):
 			realm_was_open[str(p.id)] = bool(p.get("open", false))
+	# S0 end-of-T auto-resolve for still-"open" Periodic Auctions via MoneyLedger.new(db, player)
+	# strictly BEFORE season += 1 and WorldTicker.tick() (ADR-0014, market.md Rule 10 Ch. 2C, AC-MK-13e).
+	if db != null and db.count(WorldEconomy.TABLE) > 0 and db.count(_MarketAuctions.TABLE) > 0:
+		var auc_money := MoneyLedger.new(db, player)
+		var auc_res: Dictionary = _MarketAuctions.auto_resolve_open_auctions(gd, db, auc_money, player, season_index(), seed_value, builds)
+		for nl in Array(auc_res.get("notices", [])):
+			_notices.append("  " + str(nl))
+		if int(auc_res.get("resolved_count", 0)) > 0:
+			sync_player()
 	season += 1
 	var year_rolled: bool = false
 	if season >= spy:
@@ -865,6 +875,7 @@ func _pass_season(mode: String, travel_share: float = -1.0) -> Dictionary:
 	_roll_ratings()   # rule 13, one season late: the previous season's batch applies; this season's waits a season
 	db.mark_hook_dirty(player.id)   # NPC Relationships rule 15a: the player's realm and place change often
 	out.news = ticker.tick(rng, year, season)
+	_MarketAuctions.reconcile_player_refunds(db, player)
 	# NPC Relationships rule 15a: the hook pass wrote the player's tie rows on the World DB record
 	player.tie_rows = Array(db.get_record("people", player.id).get("tie_rows", [])).duplicate(true)
 	# Step 13b (Spirit Beasts & Spirit Insects #19, ADR-0014): player companions tick strictly AFTER
@@ -6183,6 +6194,129 @@ func commit_barter(
 	return out
 
 
+## Consigns one unit (`qty == 1` split) of an owned Tier-2 treasure to an announced Periodic Auction
+## (0 seasons, Look-only locked via `_guard_mutating`; market.md Rule 10 Ch. 2C, AC-MK-13d).
+func consign_auction_item(
+	auction_id: String,
+	item_id: String,
+	reserve: int,
+	confirmed_flags: Dictionary = {}
+) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	var r: Dictionary = _MarketAuctions.consign_item(
+		gd, db, player, player.location_id, auction_id, item_id, reserve,
+		season_index(), seed_value, confirmed_flags, builds
+	)
+	if bool(r.get("ok", false)):
+		_bump_state_revision()
+	sync_player()
+	var out: Dictionary = r.duplicate(true)
+	out["lines"] = [str(r.get("message", ""))]
+	return out
+
+
+## Cancels a pending player consignment before the Auction opens (`0` penalty, refunds deposit; 0 seasons).
+func cancel_auction_consignment(auction_id: String, item_id: String) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	var r: Dictionary = _MarketAuctions.cancel_consignment(db, player, auction_id, item_id)
+	if bool(r.get("ok", false)):
+		_bump_state_revision()
+	sync_player()
+	var out: Dictionary = r.duplicate(true)
+	out["lines"] = [str(r.get("message", ""))]
+	return out
+
+
+## Enters an `"open"` Periodic Auction at the player's current settlement in `0` seasons (AC-MK-13e).
+func auction_enter(auction_id: String) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	var r: Dictionary = _MarketAuctions.auction_enter(gd, db, player, auction_id, season_index(), builds)
+	if bool(r.get("ok", false)):
+		_bump_state_revision()
+	sync_player()
+	var out: Dictionary = r.duplicate(true)
+	out["lines"] = [str(r.get("message", ""))]
+	return out
+
+
+## Submits a turn-stepped English bid in an attended `"open"` Auction (0 seasons; market.md F8, AC-MK-13d).
+func auction_bid(auction_id: String, bid_amount: int) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	var money := MoneyLedger.new(db, player)
+	var r: Dictionary = _MarketAuctions.auction_bid(gd, db, money, player, auction_id, bid_amount, season_index(), builds)
+	if bool(r.get("ok", false)):
+		if bool(r.get("lot_settled", false)):
+			var st: Dictionary = r.get("settlement", {}) as Dictionary
+			if str(st.get("winner_id", "")) == player.id:
+				var iid: String = str(st.get("item_id", ""))
+				if iid != "":
+					_codex_note_item(db.get_record("items", iid))
+		_bump_state_revision()
+	sync_player()
+	var out: Dictionary = r.duplicate(true)
+	out["lines"] = [str(r.get("message", ""))]
+	return out
+
+
+## Passes on the active lot (or advances a Consignor Spectator lot) in an attended Auction (0 seasons).
+func auction_pass(auction_id: String) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	var money := MoneyLedger.new(db, player)
+	var r: Dictionary = _MarketAuctions.auction_pass(gd, db, money, player, auction_id, season_index(), builds)
+	if bool(r.get("ok", false)):
+		_bump_state_revision()
+	sync_player()
+	var out: Dictionary = r.duplicate(true)
+	out["lines"] = [str(r.get("message", ""))]
+	return out
+
+
+## Leaves an attended `"open"` Auction early (`Back to map`), clearing remaining lots immediately via
+## `MoneyLedger.new(db, player)` (0 seasons; AC-MK-13e).
+func auction_leave(auction_id: String) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	var money := MoneyLedger.new(db, player)
+	var r: Dictionary = _MarketAuctions.auction_leave(gd, db, money, player, auction_id, season_index(), builds)
+	if bool(r.get("ok", false)):
+		_bump_state_revision()
+	sync_player()
+	var out: Dictionary = r.duplicate(true)
+	out["lines"] = [str(r.get("message", ""))]
+	return out
+
+
+## Collects items from the non-decaying Place Claim Box (`"claim:<place_id>:<player_id>"`) in `0` seasons
+## (allowed even when market is Embargoed/Closed; enforces `AC-TG-45` carry capacity; AC-MK-13e).
+func collect_claim_box(place_id: String = "", item_ids: Array = []) -> Dictionary:
+	var g: Dictionary = _guard_mutating()
+	if not g.ok:
+		return g
+	var eff_pid: String = place_id if place_id != "" else player.location_id
+	var r: Dictionary = _MarketAuctions.collect_claim_box(gd, db, player, eff_pid, item_ids)
+	if bool(r.get("ok", false)):
+		for cid in Array(r.get("collected_ids", [])):
+			var s_cid: String = str(cid)
+			if s_cid != "":
+				_codex_note_item(db.get_record("items", s_cid))
+		_bump_state_revision()
+	sync_player()
+	var out: Dictionary = r.duplicate(true)
+	out["lines"] = [str(r.get("message", ""))]
+	return out
+
+
 ## NPC Traits F3: at the player's first meeting with [param npc], its attitude to the player starts at att0 (its
 ## opinion of the player from traits, ties and sect, plus a quarter of the player's standing with its sect). Later
 ## meetings change nothing here (Quests' attitude rules take over).
@@ -6705,6 +6839,10 @@ func _end_life(cause: String, killer_id: String = "", cause_key: String = "") ->
 	# W1 (Talismans #18 Rule 5d, AC-TL-12b, EPIC.md W1): cancel any active Phù Bảo sealing escrow
 	# strictly BEFORE _settle_player_purse(), db.items_on_death(), and Continue-mode estate holding.
 	_cancel_sealing_job_on_death(p_rec)
+	# Market Auctions (#20 Rule 10 Ch. 2C, AC-MK-13e, R3-B3): cancel pending lots across BOTH "announced"
+	# and "open" auctions, credit reserved_listing_fee on BOTH live player & DB, and sweep "claim:*:<pid>"
+	# strictly BEFORE _settle_player_purse(), db.items_on_death(), and Continue-mode estate holding.
+	_MarketAuctions.on_person_death(db, player.id, player)
 
 	# Snapshot standard default estate heir BEFORE S8b removes the dead player's ties.
 	var estate_heir: String = _resolve_player_estate_heir(p_rec, killer_id)

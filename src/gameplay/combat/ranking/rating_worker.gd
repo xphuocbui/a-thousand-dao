@@ -13,9 +13,10 @@ extends SceneTree
 ## Direct `-s res://src/gameplay/combat/ranking/rating_worker.gd -- ...` remains supported for editor/dev tooling.
 ## Then for k = 1, 2, …: it waits for `job_<k>.bin` (or `quit`), runs tasks i, i + n, i + 2n, … of it (dealt round
 ## robin: a batch lists its costly top-realm fights first) and writes `out_<k>_<i>.bin`. A task is ["p", id, realm, warm,
-## start_k, coarse, counts, game_seed, season] (a panel) or ["f", a, b, seed] (a pair fight); the result is
-## {index: [result, counts]} for a panel and {index: score} for a pair fight. It quits on `quit`, or when no job comes for
-## the batch file's idle_s (a coordinator that died).
+## start_k, coarse, counts, game_seed, season] (a panel), ["f", a, b, seed] (a pair fight), or ["m", id_a, id_b, seed,
+## swap_sides] (a Market Auction mirror duel); the result is {index: [result, counts]} for a panel, {index: score} for a
+## pair fight, and {index: [win_code, a_hp_frac, b_hp_frac]} for a mirror duel. It quits on `quit`, or when no job comes
+## for the batch file's idle_s (a coordinator that died).
 
 
 ## Non-zero exit code when the worker is asked to run the native fight backend without the native extension loaded
@@ -134,13 +135,20 @@ static func _run(args: PackedStringArray) -> int:
 		var out: Dictionary = {}
 		for i in range(slice, tasks.size(), of):
 			var t: Array = tasks[i]
-			if str(t[0]) == "p":
+			var op: String = str(t[0])
+			if op == "p":
 				var p: FighterProfile = _profile(str(t[1]), builds, profiles, gd)
 				if p == null:
 					continue
 				var counts: Dictionary = Dictionary(t[6]).duplicate()
 				var res: Dictionary = rs.panel_core(p, int(t[2]), str(t[1]), bool(t[3]), int(t[4]), bool(t[5]), counts, int(t[7]), int(t[8]))
 				out[i] = [res, counts]
+			elif op == "m":
+				var ma: FighterProfile = _profile(str(t[1]), builds, profiles, gd)
+				var mb: FighterProfile = _profile(str(t[2]), builds, profiles, gd)
+				if ma == null or mb == null:
+					continue
+				out[i] = rs.mirror_duel(ma, mb, int(t[3]), bool(t[4]))
 			else:
 				var a: FighterProfile = _profile(str(t[1]), builds, profiles, gd)
 				var b: FighterProfile = _profile(str(t[2]), builds, profiles, gd)
@@ -156,5 +164,18 @@ static func _run(args: PackedStringArray) -> int:
 
 static func _profile(id: String, builds: Dictionary, cache: Dictionary, gd: GameData) -> FighterProfile:
 	if not cache.has(id):
-		cache[id] = FighterCompiler.from_build_file(builds[id], gd) if builds.has(id) else null
+		if not builds.has(id):
+			cache[id] = null
+		else:
+			var bd: Dictionary = builds[id]
+			if bd.has("diagram"):
+				var clean: Dictionary = bd.duplicate()
+				var pay: Variant = clean.get("diagram", null)
+				clean.erase("diagram")
+				var p: FighterProfile = FighterCompiler.from_build_file(clean, gd)
+				if p != null and pay is Dictionary:
+					Diagrams.apply_payload(gd, p, pay as Dictionary)
+				cache[id] = p
+			else:
+				cache[id] = FighterCompiler.from_build_file(bd, gd)
 	return cache[id]

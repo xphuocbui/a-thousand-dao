@@ -48,6 +48,20 @@ class PairFight extends RefCounted:
 	## a's score, set by the run: 1, 0.5 or 0; -1 when it did not run.
 	var score: float = -1.0
 
+## A planned `T-2` Market Auction mirror duel (`"m"` wave, market.md Rule 11 & AC-MK-13a): runs strictly outside
+## `budget`/`panel_budget` after pair fights and before `pool.end()`, storing `[win_code, a_hp_frac, b_hp_frac]`.
+class MirrorEval extends RefCounted:
+	var auction_id: String = ""
+	var npc_id: String = ""
+	var item_id: String = ""
+	var id_a: String = ""
+	var id_b: String = ""
+	var duel_idx: int = 0
+	var seed: int = 0
+	var swap_sides: bool = false
+	## Result set by run(): `[win_code ("A"/"B"/"D"), a_hp_frac, b_hp_frac]`; empty when not run.
+	var result: Array = []
+
 var game_seed: int = 0
 ## The season key every seed uses (GameSession.season_index(); 0 at world generation).
 var season: int = 0
@@ -61,11 +75,14 @@ var panels: Array[PanelJob] = []
 var waiting: int = 0
 ## PairFight fights in rule 14's order (round robin, matchmaking, Kết Đan slice); the run plays a prefix.
 var pairs: Array[PairFight] = []
-## Compiled fighters of the pair fights, by id.
+## `T-2` Market Auction mirror duels (`"m"` wave); executed strictly outside `budget`/`panel_budget`.
+var mirrors: Array[MirrorEval] = []
+## Compiled fighters of the pair fights and mirror evals, by id.
 var profiles: Dictionary = {}
 ## Set by the run.
 var panel_fights: int = 0
 var pair_fights: int = 0
+var mirror_fights: int = 0
 var ran: bool = false
 ## Each fighter's build file (id -> build file), kept by the planner beside its compiled profile, so worker processes
 ## can rebuild the fighters exactly (ADR-0003 decision 13).
@@ -80,6 +97,7 @@ var fallback_tasks: int = 0
 var _service: RatingService
 var _admitted: Array[PanelJob] = []
 var _todo: Array[PairFight] = []
+var _todo_mirrors: Array[MirrorEval] = []
 var _thread: Thread
 var _cancelled := false
 
@@ -88,9 +106,25 @@ func _init(service: RatingService) -> void:
 	_service = service
 
 
+## Appends a `T-2` Market Auction mirror duel (`"m"` wave) to [member mirrors].
+func add_mirror(auction_id: String, npc_id: String, item_id: String, duel_idx: int, fight_seed: int, swap_sides: bool) -> MirrorEval:
+	var m := MirrorEval.new()
+	m.auction_id = auction_id
+	m.npc_id = npc_id
+	m.item_id = item_id
+	m.id_a = npc_id
+	m.id_b = "%s|m|%s" % [npc_id, item_id]
+	m.duel_idx = duel_idx
+	m.seed = fight_seed
+	m.swap_sides = swap_sides
+	mirrors.append(m)
+	return m
+
+
 ## Runs the batch now, blocking: panels in waves (each wave admits the queue's next panels while their worst cases
 ## fit the panel share left, so the share is never exceeded), then as many pair fights as the budget leaves, in plan
-## order. [param threaded] spreads each wave over WorkerThreadPool; results are identical either way.
+## order, then the `"m"` mirror wave strictly outside `budget`/`panel_budget` and before `pool.end()`.
+## [param threaded] spreads each wave over WorkerThreadPool; results are identical either way.
 func run(threaded: bool) -> void:
 	_use_pool = pool != null and not _cancelled and pool.begin(builds)
 	var left: int = panel_budget
@@ -114,6 +148,14 @@ func run(threaded: bool) -> void:
 	_run_pairs(threaded)
 	pair_fights = _todo.size()
 	_todo = []
+	if not _cancelled and not mirrors.is_empty():
+		_todo_mirrors = mirrors.duplicate()
+		_run_mirrors(threaded)
+		mirror_fights = 0
+		for m in mirrors:
+			if not m.result.is_empty():
+				mirror_fights += 1
+		_todo_mirrors = []
 	if _use_pool:
 		pool.end()
 	_use_pool = false
@@ -172,8 +214,11 @@ func results_to_dict() -> Dictionary:
 	var fs: Array = []
 	for f in pairs:
 		fs.append([f.a, f.b, f.index, f.kind, f.score, str(f.seed)])
+	var ms: Array = []
+	for m in mirrors:
+		ms.append([m.auction_id, m.npc_id, m.item_id, m.duel_idx, str(m.seed), m.swap_sides, m.result.duplicate()])
 	return {"game_seed": str(game_seed), "season": season, "budget": budget, "panel_budget": panel_budget, "waiting": waiting,
-		"panel_fights": panel_fights, "pair_fights": pair_fights, "panels": ps, "pairs": fs}
+		"panel_fights": panel_fights, "pair_fights": pair_fights, "mirror_fights": mirror_fights, "panels": ps, "pairs": fs, "mirrors": ms}
 
 
 ## Validates a serialized SeasonBatch results dictionary before deserializing (ADR-0011 Section 3).
@@ -184,7 +229,7 @@ static func validate_results(d: Variant) -> String:
 	var data: Dictionary = d
 	if data.has("game_seed") and not bool(_parse_int64(data["game_seed"]).ok):
 		return "SeasonBatch 'game_seed' must be a 64-bit integer string or exact JSON integer."
-	for k in ["season", "budget", "panel_budget", "waiting", "panel_fights", "pair_fights"]:
+	for k in ["season", "budget", "panel_budget", "waiting", "panel_fights", "pair_fights", "mirror_fights"]:
 		if data.has(k) and not DataRegistry.is_json_int(data[k]):
 			return "SeasonBatch '%s' must be an exact integer." % k
 	if data.has("panels"):
@@ -224,6 +269,33 @@ static func validate_results(d: Variant) -> String:
 				return "SeasonBatch pair entry score must be a finite number."
 			if fd.size() >= 6 and not bool(_parse_int64(fd[5]).ok):
 				return "SeasonBatch pair entry seed must be a 64-bit integer string or exact JSON integer."
+	if data.has("mirrors"):
+		if not (data["mirrors"] is Array):
+			return "SeasonBatch 'mirrors' must be an Array."
+		for md_v in (data["mirrors"] as Array):
+			if not (md_v is Array):
+				return "SeasonBatch mirror entry must be an Array."
+			var md: Array = md_v as Array
+			if md.size() != 7:
+				return "SeasonBatch mirror entry must have 7 elements."
+			if not (md[0] is String) or not (md[1] is String) or not (md[2] is String):
+				return "SeasonBatch mirror entry requires string auction/npc/item ids."
+			if not DataRegistry.is_json_int(md[3]):
+				return "SeasonBatch mirror entry duel_idx must be an exact integer."
+			if not bool(_parse_int64(md[4]).ok):
+				return "SeasonBatch mirror entry seed must be a 64-bit integer string or exact JSON integer."
+			if not (md[5] is bool):
+				return "SeasonBatch mirror entry swap_sides must be a bool."
+			if not (md[6] is Array):
+				return "SeasonBatch mirror entry result must be an Array."
+			var mr: Array = md[6] as Array
+			if not mr.is_empty():
+				if mr.size() != 3 or not (mr[0] is String):
+					return "SeasonBatch mirror result must be [win_code, a_hp_frac, b_hp_frac]."
+				for ri in [1, 2]:
+					var rt: int = typeof(mr[ri])
+					if (rt != TYPE_INT and rt != TYPE_FLOAT) or is_nan(float(mr[ri])) or is_inf(float(mr[ri])):
+						return "SeasonBatch mirror HP fraction must be a finite number."
 	return ""
 
 
@@ -240,6 +312,7 @@ static func from_results(service: RatingService, d: Dictionary) -> SeasonBatch:
 	b.waiting = int(d.get("waiting", 0))
 	b.panel_fights = int(d.get("panel_fights", 0))
 	b.pair_fights = int(d.get("pair_fights", 0))
+	b.mirror_fights = int(d.get("mirror_fights", 0))
 	for pd_v in Array(d.get("panels", [])):
 		var pd: Dictionary = pd_v
 		var p := PanelJob.new()
@@ -263,6 +336,12 @@ static func from_results(service: RatingService, d: Dictionary) -> SeasonBatch:
 		f.score = float(fd[4])
 		f.seed = int(_parse_int64(fd[5]).value) if fd.size() >= 6 else 0
 		b.pairs.append(f)
+	for md_v in Array(d.get("mirrors", [])):
+		var md: Array = md_v as Array
+		var m: MirrorEval = b.add_mirror(str(md[0]), str(md[1]), str(md[2]), int(md[3]), int(_parse_int64(md[4]).value), bool(md[5]))
+		var mr: Array = md[6] as Array
+		if mr.size() == 3:
+			m.result = [str(mr[0]), float(mr[1]), float(mr[2])]
 	b.ran = true
 	return b
 
@@ -336,6 +415,36 @@ func _run_pairs(threaded: bool) -> void:
 		_todo = keep
 
 
+## Runs the `T-2` Market Auction `"m"` mirror eval wave in [member _todo_mirrors] strictly outside
+## `budget`/`panel_budget` and before `pool.end()`, honoring `_cancelled` (market.md Rule 11, AC-MK-13a).
+func _run_mirrors(threaded: bool) -> void:
+	if _cancelled or _todo_mirrors.is_empty():
+		return
+	if not _use_pool:
+		_each(_todo_mirrors.size(), _mirror_task, threaded)
+		return
+	var tasks: Array = []
+	for m in _todo_mirrors:
+		tasks.append(["m", m.id_a, m.id_b, m.seed, m.swap_sides])
+	var got: Array = pool.run(tasks)
+	var left: Array[MirrorEval] = []
+	for i in _todo_mirrors.size():
+		if _cancelled:
+			return
+		var r: Variant = got[i]
+		if r is Array and (r as Array).size() == 3:
+			_todo_mirrors[i].result = r as Array
+			worker_tasks += 1
+		else:
+			left.append(_todo_mirrors[i])
+	if not left.is_empty() and not _cancelled:
+		fallback_tasks += left.size()
+		var keep: Array[MirrorEval] = _todo_mirrors
+		_todo_mirrors = left
+		_each(_todo_mirrors.size(), _mirror_task, threaded)
+		_todo_mirrors = keep
+
+
 func _each(n: int, task: Callable, threaded: bool) -> void:
 	if n == 0:
 		return
@@ -359,3 +468,14 @@ func _pair_task(i: int) -> void:
 		return
 	var f: PairFight = _todo[i]
 	f.score = _service.fight_score(profiles[f.a], profiles[f.b], f.seed, true)
+
+
+func _mirror_task(i: int) -> void:
+	if _cancelled:
+		return
+	var m: MirrorEval = _todo_mirrors[i]
+	var pa: FighterProfile = profiles.get(m.id_a, null)
+	var pb: FighterProfile = profiles.get(m.id_b, null)
+	if pa == null or pb == null:
+		return
+	m.result = _service.mirror_duel(pa, pb, m.seed, m.swap_sides)
