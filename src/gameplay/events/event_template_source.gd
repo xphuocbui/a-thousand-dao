@@ -213,7 +213,7 @@ func env_from_ctx(ctx: Dictionary, other: Dictionary = {}, story: Dictionary = {
 	var root_rec: Dictionary = _db.get_record("people", pid) if (_db != null and pid != "") else {}
 	var root_merged: Dictionary = root_rec.duplicate()
 	for k in Dictionary(ctx.get("player", {})):
-		if not root_merged.has(k) or k in ["at_bottleneck", "tam_ma", "linh_thach", "realm_index"]:
+		if not root_merged.has(k) or k in ["at_bottleneck", "tam_ma", "linh_thach", "realm_index", "talisman_used", "has_insight", "needs_breakthrough_herb"]:
 			root_merged[k] = ctx.player[k]
 	var place_id: String = str(Dictionary(ctx.get("place", {})).get("id", ""))
 	var place_rec: Dictionary = _db.get_record("places", place_id) if (_db != null and place_id != "") else {}
@@ -238,9 +238,14 @@ func env_from_ctx(ctx: Dictionary, other: Dictionary = {}, story: Dictionary = {
 		"season": season,
 		"edge": bool(ctx.get("edge", false)),
 		"co_duyen_left": int(ctx.get("co_duyen_left", 0)),
+		"co_duyen_pct": float(ctx.get("co_duyen_pct", 0.0)),
 		"biome": str(ctx.get("biome", place_merged.get("biome", Dictionary(place_merged.get("qi", {})).get("part_biome", "")))),
 		"travel_mode": str(ctx.get("travel_mode", "")),
-		"extra": Dictionary(ctx.get("extra", {})).merged({"at_bottleneck": bool(Dictionary(ctx.get("player", {})).get("at_bottleneck", false))}, false),
+		"extra": Dictionary(ctx.get("extra", {})).merged({
+			"at_bottleneck": bool(Dictionary(ctx.get("player", {})).get("at_bottleneck", false)),
+			"talisman_used": bool(Dictionary(ctx.get("player", {})).get("talisman_used", root_merged.get("talisman_used", false))),
+			"has_insight": bool(Dictionary(ctx.get("player", {})).get("has_insight", root_merged.get("has_insight", false))),
+		}, false),
 	}
 
 
@@ -491,6 +496,7 @@ func fill_template(
 		"once_per_life": bool(t.get("once_per_life", t.get("once", false))),
 		"once_per_world": bool(t.get("once_per_world", false)),
 		"cooldown_seasons": int(t.get("cooldown_seasons", _gd.budgets().get("pacing", {}).get("default_cooldown_seasons", 8))),
+		"requires_edge": bool(t.get("requires_edge", false)),
 		"npc_capable": bool(t.get("npc_capable", false)),
 		"newsworthy": bool(t.get("newsworthy", false)),
 		"situation": str(t.get("situation", "")),

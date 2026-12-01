@@ -735,9 +735,6 @@ func _activate_engine_event(ev: Dictionary, extra_meta: Dictionary = {}) -> Arra
 	pending_meta = {"source": str(ev.get("source", "")), "warnings": Array(ev.get("_warnings", [])), "llm_error": ""}
 	for k in extra_meta.keys():
 		pending_meta[k] = extra_meta[k]
-	if _is_co_duyen(pending_event):
-		co_duyen_used[player.realm_index] = int(co_duyen_used.get(player.realm_index, 0)) + 1
-		_log("player_co_duyen", {"a": player.id, "place": player.location_id})
 	if _is_past_life_event(pending_event):
 		recognition_used += 1
 	return ["", "*** EVENT: %s ***  (type 'event' to read, 'choose <n>' to act)" % str(pending_event.get("title", ""))]
@@ -1054,16 +1051,16 @@ func _news_lines(news: Array, limit: int = 3) -> Array:
 	return lines
 
 
-## True when an event carries a cơ duyên gift (counted against the realm's allowance).
-func _is_co_duyen(ev: Dictionary) -> bool:
-	var gifts: Array = gd.budgets().get("co_duyen_effects", [])
-	for ch in ev.get("choices", []):
-		for part in [ch.get("always", []), ch.get("success", {}).get("effects", []), ch.get("failure", {}).get("effects", [])]:
-			for fx in part:
-				var key: String = str(fx.type) if str(fx.type) != "talisman" else "talisman:" + str(fx.get("talisman", ""))
-				if gifts.has(key):
-					return true
-	return false
+## Computes the legacy (event_engine == null) season pulse probability using Formula A + Q1 Channel 1
+## with the non-negative co_duyen_pct floor (progression-edges.md Formula F3, AC-PE-14).
+func _legacy_pulse_chance(bonus: float = 0.0) -> float:
+	var cfg: Dictionary = gd.event_templates().random_event_chance
+	var place: Dictionary = db.get_record("places", player.location_id)
+	var chance: float = float(cfg.base) + float(cfg.per_danger) * float(place.get("danger", 1)) + bonus
+	var cd_left: int = maxi(0, ProgressionEdges.co_duyen_limit(gd, player.realm_index) - int(co_duyen_used.get(player.realm_index, 0))) if edge else 0
+	if edge and CultivationRules.at_bottleneck(player, gd) and cd_left > 0:
+		chance += float(ProgressionEdges.config(gd).player.co_duyen_bottleneck_event_bonus) * maxf(0.0, 1.0 + float(sheet().total("co_duyen_pct")) / 100.0)
+	return clampf(chance, 0.0, 1.0)
 
 
 ## Rolls for a random event at the current place via [EventEngine]. Returns lines describing it, or [].
@@ -1094,12 +1091,8 @@ func _maybe_event(bonus: float, mode: String = "cultivate") -> Array:
 		if not pulsed.is_empty():
 			return _activate_engine_event(pulsed)
 		return []
-	var cfg: Dictionary = gd.event_templates().random_event_chance
-	var place: Dictionary = db.get_record("places", player.location_id)
-	var chance: float = float(cfg.base) + float(cfg.per_danger) * float(place.get("danger", 1)) + bonus
-	if edge and CultivationRules.at_bottleneck(player, gd) and int(co_duyen_used.get(player.realm_index, 0)) < ProgressionEdges.co_duyen_limit(gd, player.realm_index):
-		chance += float(ProgressionEdges.config(gd).player.co_duyen_bottleneck_event_bonus) * (1.0 + sheet().total("co_duyen_pct") / 100.0)
-	if rng.randf() >= chance:
+	var chance: float = _legacy_pulse_chance(bonus)
+	if not RngUtils.chance(rng, chance):
 		return []
 	var lines: Array = start_event("")
 	# Capability #20: a hostile event may pass the character by.
@@ -1120,9 +1113,6 @@ func start_event(template_id: String) -> Array:
 		return ["(No event fits here.%s)" % ((" " + res.llm_error) if res.llm_error != "" else "")]
 	pending_event = res.event
 	pending_meta = {"source": res.source, "warnings": res.warnings, "llm_error": res.llm_error}
-	if _is_co_duyen(pending_event):
-		co_duyen_used[player.realm_index] = int(co_duyen_used.get(player.realm_index, 0)) + 1
-		_log("player_co_duyen", {"a": player.id, "place": player.location_id})
 	if _is_past_life_event(pending_event):
 		recognition_used += 1
 	return ["", "*** EVENT: %s ***  (type 'event' to read, 'choose <n>' to act)" % pending_event.title]
@@ -1428,12 +1418,14 @@ func travel(dest_id: String, how: String = "ground", talisman_opts: Variant = nu
 	if knowledge != null:
 		knowledge.signposts(db, dest_id)
 	if knowledge != null and not path_tiles.is_empty():
-		var ds: float = CharacterRules.than_thuc(player, gd, sheet()).total
+		var sh_travel: StatSheet = sheet()
+		var ds: float = CharacterRules.than_thuc(player, gd, sh_travel).total
+		var cd_pct_travel: float = float(sh_travel.total("co_duyen_pct"))
 		var seen: Array = knowledge.reveal_path(db, path_tiles, MapKnowledge.sight_radius(gd, ds))
 		if not seen.is_empty():
 			lines.append("You see %d place(s) you did not know along the way." % seen.size())
 		var found_before: int = knowledge.found.size()
-		lines.append_array(Discovery.check_path(gd, db, knowledge, rng, player, ds, path_tiles, how == "flight", year, season))
+		lines.append_array(Discovery.check_path(gd, db, knowledge, rng, player, ds, path_tiles, how == "flight", year, season, cd_pct_travel))
 		_codex_note_knowledge_secrets()
 		if knowledge.found.size() > found_before:
 			lines.append_array(_raise_event_hook("on_discover", {"place_id": dest_id}))
@@ -1540,10 +1532,12 @@ func search() -> Dictionary:
 		return {"ok": false, "lines": ["There is nothing hidden to search for in this world."]}
 	var place: Dictionary = db.get_record("places", player.location_id)
 	var region_id: String = str(place.get("region_id", ""))
-	var ds: float = CharacterRules.than_thuc(player, gd, sheet()).total
-	var f: float = Travel.speed_factor(gd, sheet().total("travel_speed_pct"))
+	var sh_search: StatSheet = sheet()
+	var ds: float = CharacterRules.than_thuc(player, gd, sh_search).total
+	var f: float = Travel.speed_factor(gd, sh_search.total("travel_speed_pct"))
+	var cd_pct_search: float = float(sh_search.total("co_duyen_pct"))
 	var found_before_s: int = knowledge.found.size()
-	var res: Dictionary = Discovery.search(gd, db, knowledge, rng, player, ds, f, region_id, year, season)
+	var res: Dictionary = Discovery.search(gd, db, knowledge, rng, player, ds, f, region_id, year, season, cd_pct_search)
 	_codex_note_knowledge_secrets()
 	var lines: Array = ["You spend a season searching the wilds of %s." % db.get_record("regions", region_id).get("name", "")]
 	lines.append_array(res.lines)
@@ -6630,6 +6624,9 @@ func choose(index: int) -> Dictionary:
 			people.append(event.npc_id)
 		db.log_event(year, season, "story", "%s — %s: %s" % [event.title, event.choices[index].label, "thành công" if result.success else "thất bại"],
 			people, [event.place_id], result.items, {"narration": story.text, "effects": result.lines, "source": pending_meta.get("source", "")})
+	if bool(result.get("co_duyen_granted", false)):
+		co_duyen_used[player_realm_before] = int(co_duyen_used.get(player_realm_before, 0)) + 1
+		_log("player_co_duyen", {"a": player.id, "place": player.location_id})
 	if combat_enemy_realm >= player_realm_before + 1 and bool(result.get("success", false)) and not bool(result.get("died", false)):
 		_record_milestone("cross_realm_win")
 	if player.sect_id != "" and prev_sect_id != player.sect_id:

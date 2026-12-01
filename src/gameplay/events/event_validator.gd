@@ -147,6 +147,7 @@ func normalize(raw: Variant, ctx: Dictionary, rng: RandomNumberGenerator, source
 		"once_per_life": bool(rd.get("once_per_life", rd.get("once", false))),
 		"once_per_world": bool(rd.get("once_per_world", false)),
 		"cooldown_seasons": int(rd.get("cooldown_seasons", cfg.get("pacing", {}).get("default_cooldown_seasons", 8))),
+		"requires_edge": bool(rd.get("requires_edge", false)),
 		"npc_capable": bool(rd.get("npc_capable", false)),
 		"newsworthy": bool(rd.get("newsworthy", false)),
 		"choices": choices,
@@ -348,7 +349,7 @@ func _effects(raw: Variant, ctx: Dictionary, warnings: Array, label: String, fx_
 					warnings.append("%s: unknown talisman dropped" % label)
 					continue
 				if Array(cfg.get("co_duyen_effects", [])).has(key) and not _co_duyen_allowed(ctx):
-					warnings.append("%s: %s is a cơ duyên gift (edge, bình cảnh, once per realm); dropped" % [label, key])
+					warnings.append("%s: %s is a cơ duyên gift (requires edge, bottleneck, and remaining realm allowance); dropped" % [label, key])
 					continue
 				if t == "talisman":
 					e.talisman = str(fxd.talisman)

@@ -205,6 +205,7 @@ func resolve(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: 
 		"warnings": warnings,
 		"paid": 0,
 		"had_zero_grant": false,
+		"co_duyen_granted": false,
 		"scheduled_followups": [],
 		"story_actions": [],
 		"uncovered_chronicles": [],
@@ -215,7 +216,9 @@ func resolve(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: 
 	}
 
 	for fx in choice.always:
-		lines.append(_apply(c, sheet, rng, event, fx, items, rctx))
+		var always_line: String = _apply(c, sheet, rng, event, fx, items, rctx)
+		_mark_co_duyen_if_granted(fx, always_line, rctx)
+		lines.append(always_line)
 
 	var tame_offer: Dictionary = {}
 	var tame_pending: bool = false
@@ -309,7 +312,9 @@ func resolve(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: 
 
 	var outcome: Dictionary = choice.success if success else choice.failure
 	for fx in outcome.effects:
-		lines.append(_apply(c, sheet, rng, event, fx, items, rctx))
+		var out_line: String = _apply(c, sheet, rng, event, fx, items, rctx)
+		_mark_co_duyen_if_granted(fx, out_line, rctx)
+		lines.append(out_line)
 
 	var raw_otext: String = str(outcome.get("text", ""))
 	if bool(rctx.had_zero_grant) and str(outcome.get("empty_text", "")).strip_edges() != "":
@@ -351,6 +356,7 @@ func resolve(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: 
 		"warnings": warnings,
 		"paid": int(rctx.paid),
 		"budget_empty": bool(rctx.had_zero_grant),
+		"co_duyen_granted": bool(rctx.get("co_duyen_granted", false)),
 		"scheduled_followups": rctx.scheduled_followups,
 		"story_actions": rctx.story_actions,
 		"uncovered_chronicles": rctx.uncovered_chronicles,
@@ -779,6 +785,8 @@ func _apply(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: D
 		"insight":
 			if c.realm_index == _gd.realm_index("nguyen_anh") and not c.has_insight:
 				c.has_insight = true
+				if bool(event.get("requires_edge", false)):
+					rctx["co_duyen_granted"] = true
 				return "breakthrough insight gained"
 			return ""
 		"unseal_sealed", "unseal_open":
@@ -864,7 +872,8 @@ func _apply(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: D
 						var basic: String = Alchemy.basic_herb(_gd, el)
 						if basic != "":
 							var age: float = float(_gd.herb(basic).get("mature_years", 1.0))
-							while Alchemy.value_at(_gd, basic, age) < float(ing.value) - held - 1e-9 and age < 500.0:
+							var age_cap: float = float(ProgressionEdges.config(_gd).get("player", {}).get("plan_herb_age_search_cap", 500.0))
+							while Alchemy.value_at(_gd, basic, age) < float(ing.value) - held - 1e-9 and age < age_cap:
 								age += 1.0
 							return _give(c, _items.herb(basic, age), items)
 					continue
@@ -1347,6 +1356,15 @@ func _apply_npc_effect(
 
 
 # --- Internal Helpers ----------------------------------------------------------------------------
+
+func _mark_co_duyen_if_granted(fx: Dictionary, line: String, rctx: Dictionary) -> void:
+	if line == "":
+		return
+	var ftype: String = str(fx.get("type", ""))
+	var key: String = ftype if ftype != "talisman" else ("talisman:" + str(fx.get("talisman", "")))
+	if Array(_gd.budgets().get("co_duyen_effects", [])).has(key):
+		rctx["co_duyen_granted"] = true
+
 
 func _money_holder(source: String, c: Character, event: Dictionary, fx: Dictionary, amt: int) -> String:
 	if amt < 0 and str(event.get("source", "")) == "template:loan_collection" and str(event.get("npc_id", "")) != "":

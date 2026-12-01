@@ -75,7 +75,7 @@ func pulse_chance(c: Character, sheet: StatSheet, place: Dictionary, explore_bon
 	if edge_on and co_duyen_left > 0 and CultivationRules.at_bottleneck(c, _gd):
 		var b_cd0: float = float(ProgressionEdges.config(_gd).player.co_duyen_bottleneck_event_bonus)
 		var cd_pct: float = sheet.total("co_duyen_pct") if sheet != null else 0.0
-		b_cd = b_cd0 * (1.0 + cd_pct / 100.0)
+		b_cd = b_cd0 * maxf(0.0, 1.0 + cd_pct / 100.0)
 	return clampf(p_base + p_danger * float(d) + explore_bonus + b_cd, 0.0, 1.0)
 
 
@@ -962,6 +962,23 @@ func _pick_and_fill_from_pool(pool: Array, ctx: Dictionary, env: Dictionary, rng
 	return {}
 
 
+## Allocation-free lightweight sum of an NPC's [code]co_duyen_pct[/code] from [NpcTraits]
+## and held [ProgressionEdges] perks (0 [StatSheet] allocations; ADR-0014, progression-edges.md Rule 7).
+static func npc_co_duyen_pct(gd: GameData, npc_rec: Dictionary) -> float:
+	if gd == null or npc_rec.is_empty():
+		return 0.0
+	var total: float = 0.0
+	for row in NpcTraits.stat_rows(gd, npc_rec):
+		if str(row.get("stat", "")) == "co_duyen_pct" and Array(row.get("scope", [])).is_empty():
+			total += float(row.get("value", 0.0))
+	for pid in Array(npc_rec.get("perks", [])):
+		var pdef: Dictionary = ProgressionEdges.perk(gd, str(pid))
+		for fx in Array(pdef.get("effects", [])):
+			if fx is Dictionary and str((fx as Dictionary).get("stat", "")) == "co_duyen_pct":
+				total += float((fx as Dictionary).get("value", 0.0))
+	return total
+
+
 func _run_single_npc_event(npc_rec: Dictionary, pool_templates: Array, year: int, season: int, abs_season: int, game_seed: int, player_id: String, r_pick_opt: RandomNumberGenerator = null, met_set_opt: Variant = null) -> Dictionary:
 	var pid: String = str(npc_rec.id)
 	var place_id: String = str(npc_rec.get("location_id", ""))
@@ -983,6 +1000,7 @@ func _run_single_npc_event(npc_rec: Dictionary, pool_templates: Array, year: int
 		"language": "vi",
 		"edge": false,
 		"co_duyen_left": 0,
+		"co_duyen_pct": npc_co_duyen_pct(_gd, npc_rec),
 		"player": {
 			"id": pid,
 			"name": str(npc_rec.get("name", pid)),

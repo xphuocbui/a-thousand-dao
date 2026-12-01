@@ -87,9 +87,26 @@ static func _kind_words(kind: String) -> String:
 	return "something hidden"
 
 
-## Formula F's search chance for a season with [param clue], divine sense [param ds], speed factor [param f] and the
-## region's wilderness tiles [param region_tiles] and mean tile cost [param c_area].
-static func search_chance(gd: GameData, clue: Dictionary, ds: float, h: float, f: float, region_tiles: int, c_area: float) -> float:
+## Monotonic Q1 Channel 3 detection probability with [param co_duyen_pct] (progression-edges.md Formula F4, AC-PE-16):
+## [code]m_disc = clamp(1.0 + k_disc * max(0.0, co_duyen_pct) / 100.0, 1.0, m_disc_max)[/code],
+## [code]p_detect_eff = p_detect if m_disc <= 1.0 else min(max(p_detect, cap), p_detect * m_disc)[/code].
+static func effective_detect(gd: GameData, ds: float, h: float, co_duyen_pct: float = 0.0) -> float:
+	var p_detect: float = MapKnowledge.detect(ds, h)
+	if p_detect <= 0.0:
+		return 0.0
+	var cd_cfg: Dictionary = Dictionary(gd.file("character_edges").get("co_duyen", {})) if gd != null else {}
+	var k_disc: float = float(cd_cfg.get("discovery_scale", 0.5))
+	var m_disc_max: float = float(cd_cfg.get("discovery_mult_max", 2.0))
+	var p_cap: float = float(cd_cfg.get("detect_chance_cap", 0.99))
+	var m_disc: float = clampf(1.0 + k_disc * maxf(0.0, co_duyen_pct) / 100.0, 1.0, m_disc_max)
+	if m_disc <= 1.0:
+		return p_detect
+	return minf(maxf(p_detect, p_cap), p_detect * m_disc)
+
+
+## Formula F's search chance for a season with [param clue], divine sense [param ds], speed factor [param f],
+## region wilderness tiles [param region_tiles], mean tile cost [param c_area], and optional [param co_duyen_pct].
+static func search_chance(gd: GameData, clue: Dictionary, ds: float, h: float, f: float, region_tiles: int, c_area: float, co_duyen_pct: float = 0.0) -> float:
 	if bool(clue.get("false", false)):
 		return 0.0
 	var cfg: Dictionary = _cfg(gd)
@@ -103,13 +120,13 @@ static func search_chance(gd: GameData, clue: Dictionary, ds: float, h: float, f
 			return 1.0
 		_:
 			area = maxf(1.0, float(region_tiles) * float(cfg.get("rumour_area_share", 0.2)))
-	var p: float = MapKnowledge.detect(ds, h)
+	var p: float = effective_detect(gd, ds, h, co_duyen_pct)
 	return 1.0 - exp(-float(clue.get("quality", 1.0)) * (v / maxf(c_area, 0.1)) * float(2 * r + 1) * p / area)
 
 
 ## A season of searching in [param region_id] with every clue held for it. Returns {lines, found: [slot]}.
 static func search(gd: GameData, db: WorldDB, k: MapKnowledge, rng: RandomNumberGenerator, c: Character, ds: float, f: float,
-		region_id: String, year: int, season: int) -> Dictionary:
+		region_id: String, year: int, season: int, co_duyen_pct: float = 0.0) -> Dictionary:
 	var led: Dictionary = ledger(db)
 	var lines: Array = []
 	var found: Array = []
@@ -123,10 +140,10 @@ static func search(gd: GameData, db: WorldDB, k: MapKnowledge, rng: RandomNumber
 		var roll: Dictionary = led.get(str(clue.slot), {})
 		var place: Dictionary = db.get_record("places", str(roll.get("place_id", "")))
 		var h: float = float(place.get("hidden_h", 1000.0))
-		var p: float = search_chance(gd, clue, ds, h, f, int(stats.tiles), float(stats.mean_cost))
+		var p: float = search_chance(gd, clue, ds, h, f, int(stats.tiles), float(stats.mean_cost), co_duyen_pct)
 		# the chance shown is the clue's as if it were true: a false clue must not give itself away (rule 16)
-		var shown: float = search_chance(gd, clue.merged({"false": false}, true), ds, h, f, int(stats.tiles), float(stats.mean_cost))
-		if rng.randf() < p:
+		var shown: float = search_chance(gd, clue.merged({"false": false}, true), ds, h, f, int(stats.tiles), float(stats.mean_cost), co_duyen_pct)
+		if RngUtils.chance(rng, p):
 			lines.append_array(discover(gd, db, k, c, str(clue.slot), year, season, "search"))
 			found.append(str(clue.slot))
 		else:
@@ -137,7 +154,7 @@ static func search(gd: GameData, db: WorldDB, k: MapKnowledge, rng: RandomNumber
 ## Rolls p_detect for every hidden place and tile secret whose tile is on [param tiles] (rule 30; flying over a tile
 ## counts at fly_detect_mult). Returns the lines of what was found.
 static func check_path(gd: GameData, db: WorldDB, k: MapKnowledge, rng: RandomNumberGenerator, c: Character, ds: float,
-		tiles: Array, flying: bool, year: int, season: int) -> Array:
+		tiles: Array, flying: bool, year: int, season: int, co_duyen_pct: float = 0.0) -> Array:
 	var cfg: Dictionary = _cfg(gd)
 	var on := {}
 	for t in tiles:
@@ -156,8 +173,8 @@ static func check_path(gd: GameData, db: WorldDB, k: MapKnowledge, rng: RandomNu
 			continue
 		var sure: bool = k.clues.any(func(x): return str(x.slot) == str(slot) and str(x.kind) == "map" and not bool(x.get("false", false)))
 		var h: float = float(db.get_record("places", str(roll.get("place_id", ""))).get("hidden_h", _secret_h(gd, roll)))
-		var p: float = MapKnowledge.detect(ds, h) * (float(cfg.get("fly_detect_mult", 0.5)) if flying else 1.0)
-		if sure or rng.randf() < p:
+		var p: float = effective_detect(gd, ds, h, co_duyen_pct) * (float(cfg.get("fly_detect_mult", 0.5)) if flying else 1.0)
+		if sure or RngUtils.chance(rng, p):
 			lines.append_array(discover(gd, db, k, c, str(slot), year, season, "map" if sure else "passing"))
 	return lines
 

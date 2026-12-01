@@ -35,10 +35,14 @@ static func build(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet, yea
 	var ctx := {
 		"year": year, "season": season, "language": language,
 		"edge": bool(extras.get("edge", false)), "co_duyen_left": int(extras.get("co_duyen_left", 0)),
+		"co_duyen_pct": float(sheet.total("co_duyen_pct")) if sheet != null else 0.0,
 		"past_ties": Array(extras.get("past_ties", [])).duplicate(true),
 		"recognition_left": int(extras.get("recognition_left", 0)),
 		"player": {
 			"at_bottleneck": CultivationRules.at_bottleneck(c, gd),
+			"talisman_used": bool(c.talisman_used),
+			"has_insight": bool(c.has_insight),
+			"needs_breakthrough_herb": EventConditions.needs_breakthrough_herb(gd, db, c.id, c.realm_index),
 			"id": c.id, "name": c.name, "realm": gd.realm_label(c.realm_index, c.stage), "realm_index": c.realm_index,
 			"age": int(c.age), "linh_can": c.linh_can.describe(gd), "sect": sect.get("name", ""),
 			"thien_phu": c.thien_phu.duplicate(), "tam_ma": int(c.tam_ma), "vitality_pct": int(c.vitality * 100.0),

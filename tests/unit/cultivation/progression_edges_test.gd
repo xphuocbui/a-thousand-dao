@@ -133,8 +133,17 @@ func test_co_duyen_needs_the_edge_and_a_binh_canh_and_comes_once_per_realm() -> 
 	assert_eq(ids.call(s).size(), 0, "not before the bình cảnh")
 	_to_bottleneck(s)
 	assert_true(ids.call(s).size() > 0, "eligible at the bình cảnh")
+	# Offer-time activation never consumes realm allowance; declining keeps co_duyen_used[0] == 0.
+	s.start_event("co_duyen_di_dan")
+	assert_eq(int(s.co_duyen_used.get(0, 0)), 0, "offer alone does not charge co_duyen_used")
+	s.choose(1)
+	assert_eq(int(s.co_duyen_used.get(0, 0)), 0, "declining leaves co_duyen_used unchanged")
+	# Accepting and receiving the breakthrough pill increments co_duyen_used[0] at grant time.
+	s.start_event("co_duyen_di_dan")
+	s.choose(0)
+	assert_eq(int(s.co_duyen_used.get(0, 0)), 1, "grant increments co_duyen_used at grant time")
 	s.co_duyen_used[0] = ProgressionEdges.co_duyen_limit(s.gd, 0)
-	assert_eq(ids.call(s).size(), 0, "not after this realm's cơ duyên")
+	assert_eq(ids.call(s).size(), 0, "not after this realm's cơ duyên allowance is exhausted")
 	var plain := _session(false)
 	_to_bottleneck(plain)
 	assert_eq(ids.call(plain).size(), 0, "never without the edge")

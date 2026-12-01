@@ -128,7 +128,10 @@ static func evaluate(cond: Dictionary, env: Dictionary, gd: GameData, db: WorldD
 				return false
 			var target: String = str(cond.get("value", cond.get("item", "")))
 			for it in db.items_of(str(p.get("id", ""))):
+				if int(it.get("qty", 1)) <= 0:
+					continue
 				if str(it.get("id", "")) == target or str(it.get("template_id", "")) == target \
+						or str(it.get("template", "")) == target \
 						or str(it.get("herb", "")) == target or str(it.get("material", "")) == target \
 						or str(it.get("recipe", "")) == target or str(it.get("named_id", "")) == target \
 						or str(it.get("talisman", "")) == target or str(it.get("treasure", "")) == target \
@@ -288,12 +291,78 @@ static func evaluate(cond: Dictionary, env: Dictionary, gd: GameData, db: WorldD
 			var want_war: bool = bool(cond.get("value", true))
 			var at_war: bool = not s.is_empty() and not Array(s.get("wars", [])).is_empty()
 			return at_war == want_war
+		"needs_breakthrough_herb":
+			var p: Dictionary = _person(cond, env, db, "root")
+			var want_nbh: bool = bool(cond.get("value", true))
+			var extra_nbh: Dictionary = Dictionary(env.get("extra", {}))
+			var pid_nbh: String = str(p.get("id", ""))
+			var needs: bool = false
+			if gd != null and db != null and pid_nbh != "":
+				needs = needs_breakthrough_herb(gd, db, pid_nbh, int(p.get("realm_index", 0)))
+			else:
+				needs = bool(p.get("needs_breakthrough_herb", extra_nbh.get("needs_breakthrough_herb", false)))
+			return needs == want_nbh
+		"talisman_used":
+			var p: Dictionary = _person(cond, env, db, "root")
+			var extra_tu: Dictionary = Dictionary(env.get("extra", {}))
+			var used_t: bool = bool(p.get("talisman_used", extra_tu.get("talisman_used", false)))
+			return used_t == bool(cond.get("value", true))
+		"has_insight":
+			var p: Dictionary = _person(cond, env, db, "root")
+			var extra_hi: Dictionary = Dictionary(env.get("extra", {}))
+			var has_i: bool = bool(p.get("has_insight", extra_hi.get("has_insight", false)))
+			return has_i == bool(cond.get("value", true))
 	return false
 
 
-## Formulas B (Rule 7, AC-EV-10): effective weight of [param rec] in [param env].
+## Pure read helper mirroring [EventResolver]'s [code]plan_herb[/code] missing-ingredient check
+## for [code]realm(realm_index + 1)[/code]'s breakthrough pill (progression-edges.md Rule 6, AC-PE-12).
+## Returns false at max realm ([code]realm_index >= realms.size() - 1[/code]), out-of-range realms,
+## or when sufficient aged main herbs and companion element value are already owned.
+static func needs_breakthrough_herb(gd: GameData, db: WorldDB, owner_id: String, realm_index: int) -> bool:
+	if gd == null or db == null or owner_id == "":
+		return false
+	if realm_index < 0 or realm_index >= gd.realms().size() - 1:
+		return false
+	var next_realm: Dictionary = gd.realm(realm_index + 1)
+	var item_tag: String = str(Dictionary(next_realm.get("entry_requirement", {})).get("item_tag", ""))
+	if item_tag == "":
+		return false
+	var recipe: Dictionary = _recipe_for_tag(gd, item_tag)
+	if recipe.is_empty():
+		return false
+	var owned: Array = db.items_of(owner_id)
+	for ing in Array(recipe.get("ingredients", [])):
+		if not (ing is Dictionary):
+			continue
+		var ing_d: Dictionary = ing as Dictionary
+		if not Alchemy.is_herb_entry(ing_d):
+			var el: String = str(ing_d.get("element", ""))
+			if el == "":
+				continue
+			var held: float = 0.0
+			for it in owned:
+				if str(it.get("kind", "")) == "herb" and ItemFactory.herb_elements(gd.herb(str(it.get("template", "")))).has(el):
+					held += Alchemy.value_at(gd, str(it.get("template", "")), float(it.get("age", 0.0)))
+			if held < float(ing_d.get("value", 0.0)) - 1e-9 and Alchemy.basic_herb(gd, el) != "":
+				return true
+			continue
+		var have_n: int = 0
+		var req_herb: String = str(ing_d.get("herb", ""))
+		var min_age: float = float(ing_d.get("min_age", 0.0))
+		for it in owned:
+			if str(it.get("kind", "")) == "herb" and str(it.get("template", "")) == req_herb and float(it.get("age", 0.0)) >= min_age - 1e-9:
+				have_n += 1
+		if have_n < int(ing_d.get("qty", 1)):
+			return true
+	return false
+
+
+## Formulas B (Rule 7, AC-EV-10) & Progression Edges Q1 Channel 2 (AC-PE-15):
+## effective weight of [param rec] in [param env].
 ## Returns 0.0 if [code]w_base <= 0[/code] or any active modifier has [code]factor <= 0[/code];
-## otherwise [code]w_base * clamp(product(active factors), f_lo, f_hi)[/code].
+## for [code]kind == "pulse"[/code] templates tagged [code]"co_duyen"[/code], multiplies the product by
+## [code]clamp(1.0 + co_duyen_pct / 100.0, f_lo, f_hi)[/code] before clamping to [code][f_lo, f_hi][/code].
 static func effective_weight(rec: Dictionary, env: Dictionary, gd: GameData, db: WorldDB) -> float:
 	var w_base: float = float(rec.get("weight", 1.0))
 	if w_base <= 0.0:
@@ -320,6 +389,10 @@ static func effective_weight(rec: Dictionary, env: Dictionary, gd: GameData, db:
 	var w_cfg: Dictionary = gd.budgets().get("weights", {}) if gd != null else {}
 	var f_lo: float = float(w_cfg.get("f_lo", 0.1))
 	var f_hi: float = float(w_cfg.get("f_hi", 10.0))
+	if str(rec.get("kind", "pulse")) == "pulse" and str(rec.get("hook", "")) == "" and Array(rec.get("tags", [])).has("co_duyen"):
+		var cd_pct: float = float(env.get("co_duyen_pct", 0.0))
+		var f_cd: float = clampf(1.0 + cd_pct / 100.0, f_lo, f_hi)
+		prod *= f_cd
 	return w_base * clampf(prod, f_lo, f_hi)
 
 
@@ -507,3 +580,10 @@ static func _is_chronicle_hidden(db: WorldDB, cid: String) -> bool:
 		if str(data.get("id", "")) == cid:
 			return str(e.get("type", "")) == "hidden" or bool(data.get("secret", false))
 	return false
+
+
+static func _recipe_for_tag(gd: GameData, tag: String) -> Dictionary:
+	for r in gd.recipes():
+		if r is Dictionary and str(Dictionary((r as Dictionary).get("effect", {})).get("tag", "")) == tag:
+			return r as Dictionary
+	return {}
