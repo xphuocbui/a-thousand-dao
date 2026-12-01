@@ -1,0 +1,464 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Music Review Studio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --bg:#0b0d14; --panel:#131724; --panel2:#1a2033; --line:#262d45; --text:#e8ebf5; --dim:#8d96b3;
+  --keep:#3ddc97; --maybe:#ffc857; --drop:#ff5d73; --gem:#4aa3ff; --flow:#b388ff; --accent:#7c9cff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:radial-gradient(1200px 600px at 80% -10%,#1b2250 0%,transparent 60%),var(--bg);color:var(--text);
+  font:14px/1.4 "Segoe UI",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+#app{display:grid;grid-template-columns:380px 1fr;grid-template-rows:auto 1fr;height:100vh}
+header{grid-column:1/3;display:flex;align-items:center;gap:18px;padding:12px 20px;border-bottom:1px solid var(--line);background:rgba(11,13,20,.7);backdrop-filter:blur(8px)}
+header h1{font-size:17px;margin:0;letter-spacing:.3px}
+header h1 span{color:var(--accent)}
+.stat{display:flex;flex-direction:column;font-size:11px;color:var(--dim)}
+.stat b{font-size:16px;color:var(--text)}
+.bar{flex:1;max-width:320px;height:8px;border-radius:6px;background:var(--panel2);overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+#anaStatus{margin-left:auto;font-size:12px;color:var(--dim)}
+#calib{font-size:12px;color:var(--dim);padding:4px 10px;border:1px solid var(--line);border-radius:20px}
+#calib b{color:var(--text)}
+/* list */
+aside{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#filters{padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:6px;border-bottom:1px solid var(--line)}
+#filters input,#filters select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px;width:100%}
+#filters input{grid-column:1/3}
+#list{overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px}
+.group{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--dim);padding:10px 6px 2px}
+.card{display:grid;grid-template-columns:52px 1fr 70px;gap:4px 10px;padding:9px 10px;border-radius:10px;background:var(--panel);border:1px solid transparent;cursor:pointer;position:relative}
+.card:hover{border-color:var(--line)}
+.card.sel{border-color:var(--accent);background:var(--panel2)}
+.card.playing::after{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--accent)}
+.card .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .m{font-size:11px;color:var(--dim);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.badge{font-size:10px;padding:1px 6px;border-radius:10px;border:1px solid currentColor;text-transform:uppercase;letter-spacing:.6px}
+.b-Gemini{color:var(--gem)} .b-Flow{color:var(--flow)}
+.chip{font-size:10px;padding:1px 7px;border-radius:10px;font-weight:700;text-transform:uppercase}
+.v-keep{background:rgba(61,220,151,.15);color:var(--keep)} .v-maybe{background:rgba(255,200,87,.15);color:var(--maybe)} .v-drop{background:rgba(255,93,115,.15);color:var(--drop)}
+.thumb{grid-row:1/3;grid-column:1;width:52px;height:52px;border-radius:8px;object-fit:cover;background:var(--panel2)}
+.spark{grid-row:1/3;grid-column:3;width:70px;height:34px;align-self:center}
+.stars-s{color:var(--maybe);letter-spacing:1px;font-size:11px}
+/* main */
+main{overflow:auto;padding:18px 24px 40px;min-height:0}
+#empty{color:var(--dim);margin-top:80px;text-align:center}
+.hero{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap}
+.cover{width:230px;height:230px;border-radius:14px;object-fit:cover;box-shadow:0 10px 40px rgba(0,0,0,.55);border:1px solid var(--line)}
+.heroWrap{position:relative;border-radius:16px;overflow:hidden;padding:18px}
+.heroWrap .bg{position:absolute;inset:-30px;background-size:cover;background-position:center;filter:blur(36px) saturate(1.2) brightness(.45);z-index:0}
+.heroWrap .hero{position:relative;z-index:1}
+.hero h2{margin:0;font-size:26px}
+.hero .sub{color:var(--dim);margin-top:2px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:14px}
+.panel h3{margin:0 0 10px;font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--dim);font-weight:600}
+#wave{width:100%;height:150px;display:block;cursor:pointer;border-radius:8px;background:#0e1220}
+.transport{display:flex;align-items:center;gap:12px;margin-top:10px}
+.play{width:48px;height:48px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--accent),#b388ff);color:#fff;font-size:18px;cursor:pointer;box-shadow:0 4px 20px rgba(124,156,255,.4)}
+.tbtn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
+.tbtn:hover{border-color:var(--accent)}
+.time{font-variant-numeric:tabular-nums;color:var(--dim);min-width:92px}
+input[type=range]{accent-color:var(--accent)}
+.grid2{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}
+@media(max-width:1200px){.grid2{grid-template-columns:1fr}}
+.gauges{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}
+.gauge{background:var(--panel2);border-radius:10px;padding:10px}
+.gauge .k{font-size:11px;color:var(--dim)} .gauge .v{font-size:20px;font-weight:700;margin:2px 0 6px}
+.gauge .v small{font-size:11px;color:var(--dim);font-weight:400}
+.meter{height:6px;border-radius:4px;background:#0e1220;overflow:hidden}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--gem),var(--flow),var(--drop))}
+.verdicts{display:flex;gap:8px}
+.vb{flex:1;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-weight:700;letter-spacing:.5px}
+.vb small{display:block;font-weight:400;color:var(--dim);font-size:10px}
+.vb.keep.on{background:rgba(61,220,151,.18);border-color:var(--keep);color:var(--keep)}
+.vb.maybe.on{background:rgba(255,200,87,.18);border-color:var(--maybe);color:var(--maybe)}
+.vb.drop.on{background:rgba(255,93,115,.18);border-color:var(--drop);color:var(--drop)}
+.row{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
+.row label{color:var(--dim);font-size:12px;min-width:84px}
+.stars{display:flex;gap:2px}
+.stars span{font-size:24px;cursor:pointer;color:#3a4260;transition:.1s}
+.stars span.on{color:var(--maybe)}
+.energy{flex:1;display:flex;flex-direction:column;min-width:240px}
+.energy .lbls{display:flex;justify-content:space-between;font-size:10px;color:var(--dim)}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tag{padding:3px 10px;border-radius:20px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:12px;color:var(--dim)}
+.tag.on{border-color:var(--accent);color:#fff;background:rgba(124,156,255,.2)}
+.tag.neg.on{border-color:var(--drop);background:rgba(255,93,115,.18)} .tag.pos.on{border-color:var(--keep);background:rgba(61,220,151,.18)}
+textarea{width:100%;min-height:64px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px;resize:vertical}
+#scatter{width:100%;height:230px;display:block;background:#0e1220;border-radius:10px}
+.legend{display:flex;gap:12px;font-size:11px;color:var(--dim);margin-top:6px;flex-wrap:wrap}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+.kbd{font-size:11px;color:var(--dim);margin-top:14px}
+.kbd kbd{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:1px 6px;margin:0 2px}
+.ai{display:block}
+.note{color:var(--dim);font-size:12px}
+.judge{background:var(--panel2);border-radius:10px;padding:10px;margin-bottom:10px}
+.jh{font-size:12px;font-weight:600;margin-bottom:6px}
+.aibar{display:grid;grid-template-columns:92px 1fr 22px;gap:8px;align-items:center;font-size:12px;color:var(--dim);margin:3px 0}
+.aibar b{color:var(--text);text-align:right}
+#tip{position:fixed;pointer-events:none;background:#000c;border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:12px;display:none;z-index:9}
+::-webkit-scrollbar{width:10px}::-webkit-scrollbar-thumb{background:#262d45;border-radius:6px}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <h1>Music <span>Review Studio</span></h1>
+  <div class="stat"><b id="sTotal">0</b>tracks</div>
+  <div class="stat"><b id="sRated">0</b>reviewed</div>
+  <div class="bar" id="sBar"></div>
+  <div id="calib"></div>
+  <div id="anaStatus"></div>
+</header>
+<aside>
+  <div id="filters">
+    <input id="q" placeholder="Search title, pool, idea…">
+    <select id="fSource"><option value="">All sources</option><option>Flow</option><option>Gemini</option></select>
+    <select id="fVerdict"><option value="">All verdicts</option><option value="none">Unreviewed</option><option value="keep">Keep</option><option value="maybe">Maybe</option><option value="drop">Drop</option></select>
+    <select id="fGroup" style="grid-column:1/3"><option value="">All groups</option></select>
+    <select id="sort" style="grid-column:1/3">
+      <option value="order">Sort: original order</option><option value="excite">Excitement index (high first)</option>
+      <option value="energy">Your energy feel (calm → intense)</option><option value="stars">Your stars (high first)</option>
+      <option value="level">Loudness (loud first)</option><option value="tempo">Tempo (fast first)</option><option value="gover">Gemini overall (high first)</option><option value="gener">Gemini energy (high first)</option><option value="fover">Flow Producer overall</option><option value="title">Title A–Z</option>
+    </select>
+  </div>
+  <div id="list"></div>
+</aside>
+<main id="main"><div id="empty">Select a track on the left.</div></main>
+</div>
+<div id="tip"></div>
+<audio id="au" preload="auto"></audio>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const au = $("#au");
+const TAGS = [
+ ["too calm","neg"],["too busy","neg"],["too generic","neg"],["too loud/harsh","neg"],["repetitive","neg"],["muddy","neg"],
+ ["great hook","pos"],["great mood","pos"],["great rhythm","pos"],["fits xianxia","pos"],["fits medieval","pos"],["loopable","pos"],["won't fatigue","pos"]
+];
+const FIT = ["map_peace","map_peace_solo","map_peace_medieval","war","calamity","tribulation","menu","event"];
+const state = { tracks:[], verdicts:{}, analysis:{}, scores:{}, notes:{}, sel:null, playing:null, queue:[], anaDone:0 };
+const store = {
+  async load(name){
+    try{ const r = await fetch(`/api/store/${name}`); if(r.ok){ const j = await r.json(); if(Object.keys(j).length) return j; } }catch(e){}
+    try{ return JSON.parse(localStorage.getItem("mrs_"+name)||"{}"); }catch(e){ return {}; }
+  },
+  timers:{},
+  save(name, obj){
+    localStorage.setItem("mrs_"+name, JSON.stringify(obj));
+    clearTimeout(this.timers[name]);
+    this.timers[name] = setTimeout(()=>fetch(`/api/store/${name}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(obj)}).catch(()=>{}),400);
+  }
+};
+const fmtT = s => isFinite(s) ? Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0") : "–:––";
+const clamp = (x,a,b) => Math.max(a,Math.min(b,x));
+const V = id => state.verdicts[id] || (state.verdicts[id] = {});
+const artUrl = t => "/art/"+t.file.split("/").pop().replace(/\.mp3$/,".jpg");
+const vOf = t => (state.verdicts[t.id]||{}).verdict || "";
+
+/* ---------------------------------------------------------------- analysis */
+function fft(re, im){
+  const n = re.length;
+  for(let i=1,j=0;i<n;i++){ let bit=n>>1; for(;j&bit;bit>>=1) j^=bit; j^=bit; if(i<j){ [re[i],re[j]]=[re[j],re[i]]; [im[i],im[j]]=[im[j],im[i]]; } }
+  for(let len=2;len<=n;len<<=1){
+    const ang=-2*Math.PI/len, wr=Math.cos(ang), wi=Math.sin(ang);
+    for(let i=0;i<n;i+=len){ let cr=1, ci=0;
+      for(let k=0;k<len/2;k++){
+        const ur=re[i+k], ui=im[i+k], vr=re[i+k+len/2]*cr-im[i+k+len/2]*ci, vi=re[i+k+len/2]*ci+im[i+k+len/2]*cr;
+        re[i+k]=ur+vr; im[i+k]=ui+vi; re[i+k+len/2]=ur-vr; im[i+k+len/2]=ui-vi;
+        const nr=cr*wr-ci*wi; ci=cr*wi+ci*wr; cr=nr;
+      } }
+  }
+}
+function analyze(buf){
+  const sr = buf.sampleRate, n = buf.length, ch = buf.numberOfChannels;
+  const mono = new Float32Array(n);
+  for(let c=0;c<ch;c++){ const d = buf.getChannelData(c); for(let i=0;i<n;i++) mono[i]+=d[i]/ch; }
+  const dur = n/sr;
+  // peak and overall RMS
+  let peak=0, sumsq=0;
+  for(let i=0;i<n;i++){ const a=Math.abs(mono[i]); if(a>peak) peak=a; sumsq+=mono[i]*mono[i]; }
+  const rmsDb = 10*Math.log10(sumsq/n+1e-12), peakDb = 20*Math.log10(peak+1e-9);
+  // waveform peaks (max abs per bucket)
+  const B=700, peaks=new Array(B), bs=Math.floor(n/B);
+  for(let b=0;b<B;b++){ let m=0; for(let i=b*bs;i<(b+1)*bs;i++){ const a=Math.abs(mono[i]); if(a>m) m=a; } peaks[b]=+m.toFixed(3); }
+  // energy curve: RMS dB per 1 s
+  const per = Math.floor(dur), curve=[];
+  for(let s=0;s<per;s++){ let e=0; const a=s*sr, b=Math.min(n,(s+1)*sr); for(let i=a;i<b;i++) e+=mono[i]*mono[i]; curve.push(Math.max(-60,+(10*Math.log10(e/(b-a)+1e-12)).toFixed(1))); }
+  const core = curve.slice(0,-3).filter(v=>v>-55);   // ignore the final fade-out and silence
+  const mean = core.reduce((a,b)=>a+b,0)/core.length;
+  const std = Math.sqrt(core.reduce((a,b)=>a+(b-mean)**2,0)/core.length);
+  const sorted=[...core].sort((a,b)=>a-b), range = sorted[Math.floor(sorted.length*.9)]-sorted[Math.floor(sorted.length*.1)];
+  const silence = curve.filter(v=>v<-50).length/curve.length;
+  // onset envelope at ~100 Hz (log-energy flux)
+  const hop = Math.floor(sr/100), win = hop*2, frames = Math.floor((n-win)/hop);
+  const env = new Float32Array(frames); let prev=-100;
+  for(let f=0;f<frames;f++){ let e=0; const o=f*hop; for(let i=0;i<win;i++){ const v=mono[o+i]; e+=v*v; }
+    const l=10*Math.log10(e/win+1e-10); env[f]=Math.max(0,l-prev); prev=l; }
+  let em=0; for(const v of env) em+=v; em/=frames; let es=0; for(const v of env) es+=(v-em)**2; es=Math.sqrt(es/frames);
+  let onsets=0, last=-99; for(let f=1;f<frames-1;f++){ if(env[f]>em+1.2*es && env[f]>=env[f-1] && env[f]>=env[f+1] && f-last>8){ onsets++; last=f; } }
+  const onsetRate = onsets/dur;
+  // tempo from autocorrelation (60..180 BPM)
+  let bestLag=0, best=-1; const cen = Array.from(env, v=>v-em);
+  for(let bpm=60; bpm<=150; bpm+=0.5){ const lag=Math.round(6000/bpm); let acc=0; const lim=frames-lag; for(let i=0;i<lim;i+=1) acc+=cen[i]*cen[i+lag]; acc/=lim;
+    // reward lag multiples for stability
+    const lag2=lag*2; let acc2=0; if(frames-lag2>0){ const l2=frames-lag2; for(let i=0;i<l2;i++) acc2+=cen[i]*cen[i+lag2]; acc2/=l2; }
+    const sc=acc+0.5*acc2; if(sc>best){ best=sc; bestLag=bpm; } }
+  const tempo = bestLag;
+  // spectral centroid: FFT 2048 once per second
+  const N=2048, re=new Float32Array(N), im=new Float32Array(N); let cSum=0, cN=0;
+  for(let s=1;s<per-1;s++){ const o=Math.floor(s*sr); for(let i=0;i<N;i++){ re[i]=mono[o+i]*(0.5-0.5*Math.cos(2*Math.PI*i/(N-1))); im[i]=0; }
+    fft(re,im); let num=0, den=0; for(let k=1;k<N/2;k++){ const m=Math.hypot(re[k],im[k]); num+=m*k*sr/N; den+=m; } if(den>0){ cSum+=num/den; cN++; } }
+  const centroid = cN? cSum/cN : 0;
+  return { dur:+dur.toFixed(1), rmsDb:+rmsDb.toFixed(1), peakDb:+peakDb.toFixed(1), crest:+(peakDb-rmsDb).toFixed(1),
+    dynStd:+std.toFixed(2), dynRange:+range.toFixed(1), silence:+silence.toFixed(3), onsetRate:+onsetRate.toFixed(2),
+    tempo:+tempo.toFixed(1), centroid:Math.round(centroid), curve, peaks };
+}
+/* Heuristic excitement index (0-100). NOT validated: calibrate against your own "energy feel" ratings (see header). */
+function excitement(a){
+  if(!a) return null;
+  const n=(x,lo,hi)=>clamp((x-lo)/(hi-lo),0,1);
+  return Math.round(100*(0.10*n(a.tempo,60,140)+0.30*n(a.onsetRate,2,6)+0.10*n(a.rmsDb,-26,-14)+0.10*n(a.dynStd,0.5,5)+0.40*n(a.centroid,700,2500)));
+}
+async function runAnalysis(){
+  const todo = state.tracks.filter(t=>!state.analysis[t.id]);
+  if(!todo.length){ $("#anaStatus").textContent=""; return; }
+  const ctx = new (window.AudioContext||window.webkitAudioContext)();
+  for(const t of todo){
+    $("#anaStatus").textContent = `Analyzing audio… ${state.tracks.length-todo.length+todo.indexOf(t)}/${state.tracks.length}`;
+    try{
+      const ab = await (await fetch("/"+t.file)).arrayBuffer();
+      const buf = await ctx.decodeAudioData(ab);
+      state.analysis[t.id] = analyze(buf);
+      store.save("analysis_v2", state.analysis);
+      renderList(); drawScatter(); updateCalib(); if(state.sel===t.id) renderMain(true);
+    }catch(e){ console.error("analysis failed", t.file, e); }
+    await new Promise(r=>setTimeout(r,20));
+  }
+  $("#anaStatus").textContent = "Analysis complete ✓"; setTimeout(()=>$("#anaStatus").textContent="",4000);
+  ctx.close();
+}
+
+/* ---------------------------------------------------------------- list */
+function spark(a){
+  if(!a) return `<svg class="spark"></svg>`;
+  const c=a.curve, w=70,h=34, step=Math.max(1,Math.floor(c.length/35)); let pts=[];
+  for(let i=0;i<c.length;i+=step){ let m=0,k=0; for(let j=i;j<Math.min(c.length,i+step);j++){ m+=c[j]; k++; } pts.push(m/k); }
+  const lo=-40, hi=-8;
+  const d = pts.map((v,i)=>`${(i/(pts.length-1)*w).toFixed(1)},${(h-clamp((v-lo)/(hi-lo),0,1)*h).toFixed(1)}`).join(" ");
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}"><polyline points="${d}" fill="none" stroke="#7c9cff" stroke-width="1.6"/></svg>`;
+}
+function filtered(){
+  const q=$("#q").value.toLowerCase(), fs=$("#fSource").value, fv=$("#fVerdict").value, fg=$("#fGroup").value, so=$("#sort").value;
+  let L = state.tracks.filter(t=>{
+    if(fs&&t.source!==fs) return false; if(fg&&t.group!==fg) return false;
+    const v=vOf(t); if(fv==="none"&&v) return false; if(fv&&fv!=="none"&&v!==fv) return false;
+    if(q && !(t.title+" "+t.pool+" "+t.idea+" "+t.group).toLowerCase().includes(q)) return false; return true; });
+  const A=t=>state.analysis[t.id], g=(f,d=-1e9)=>t=>f(t)??d;
+  const sorters = { excite:g(t=>excitement(A(t))), energy:g(t=>(state.verdicts[t.id]||{}).energy,0), stars:g(t=>(state.verdicts[t.id]||{}).stars,0),
+    level:g(t=>A(t)?.rmsDb), tempo:g(t=>A(t)?.tempo),
+    gover:g(t=>(state.scores[t.id]||{}).gemini_overall), gener:g(t=>(state.scores[t.id]||{}).gemini_energy), fover:g(t=>(state.scores[t.id]||{}).flow_overall) };
+  if(so==="title") L.sort((a,b)=>a.title.localeCompare(b.title));
+  else if(so==="energy") L.sort((a,b)=>sorters.energy(a)-sorters.energy(b));
+  else if(sorters[so]) L.sort((a,b)=>sorters[so](b)-sorters[so](a));
+  return L;
+}
+function renderList(){
+  const L=filtered(), so=$("#sort").value; let html="", lastG=null;
+  for(const t of L){
+    if(so==="order" && t.group!==lastG){ html+=`<div class="group">${t.group}</div>`; lastG=t.group; }
+    const v=state.verdicts[t.id]||{}, a=state.analysis[t.id], ex=excitement(a);
+    html+=`<div class="card ${state.sel===t.id?"sel":""} ${state.playing===t.id&&!au.paused?"playing":""}" data-id="${t.id}">
+      <img class="thumb" loading="lazy" src="${artUrl(t)}" onerror="this.style.visibility='hidden'"><div class="t">${t.title}</div>${spark(a)}
+      <div class="m"><span class="badge b-${t.source}">${t.source}</span>
+        ${v.verdict?`<span class="chip v-${v.verdict}">${v.verdict}</span>`:""}
+        ${v.stars?`<span class="stars-s">${"★".repeat(v.stars)}</span>`:""}
+        ${ex!=null?`<span>⚡${ex}</span>`:""}${(state.scores[t.id]||{}).gemini_overall!=null?`<span title="Gemini overall / energy">🤖${state.scores[t.id].gemini_overall}·E${state.scores[t.id].gemini_energy}</span>`:""}${a?`<span>${Math.round(a.tempo)} bpm</span>`:""}</div></div>`;
+  }
+  $("#list").innerHTML = html || `<div class="note" style="padding:20px">No tracks match.</div>`;
+  $("#list").querySelectorAll(".card").forEach(c=>c.onclick=()=>select(c.dataset.id));
+  const n=state.tracks.length, k=state.tracks.filter(t=>vOf(t)==="keep").length, m=state.tracks.filter(t=>vOf(t)==="maybe").length, d=state.tracks.filter(t=>vOf(t)==="drop").length;
+  $("#sTotal").textContent=n; $("#sRated").textContent=k+m+d;
+  $("#sBar").innerHTML=`<i style="width:${k/n*100}%;background:var(--keep)"></i><i style="width:${m/n*100}%;background:var(--maybe)"></i><i style="width:${d/n*100}%;background:var(--drop)"></i>`;
+  $("#sBar").title=`${k} keep · ${m} maybe · ${d} drop`;
+}
+
+/* ---------------------------------------------------------------- main panel */
+function gauge(k,val,unit,lo,hi,fmt){
+  if(val==null) return `<div class="gauge"><div class="k">${k}</div><div class="v">–</div><div class="meter"><i style="width:0"></i></div></div>`;
+  return `<div class="gauge"><div class="k">${k}</div><div class="v">${fmt?fmt(val):val}<small> ${unit}</small></div><div class="meter"><i style="width:${clamp((val-lo)/(hi-lo),0,1)*100}%"></i></div></div>`;
+}
+const JUDGES = { gemini:"Gemini (web, strict rubric)", flow:"Flow Producer (made the track; tends to be generous)" };
+const METRICS = [["energy","Energy",0],["hook","Hook",0],["production_quality","Production",0],["arrangement_variety","Variety",0],["repetitiveness","Repetitive",1],["mood_fit","Mood fit",0],["fatigue_risk","Fatigue risk",1],["mass_appeal","Mass appeal",0],["overall","Overall",0]];
+function aiPanel(id){
+  const sc = state.scores[id]||{}, nt = state.notes[id]||{};
+  const parts = Object.keys(JUDGES).filter(j=>sc[j+"_overall"]!=null).map(j=>{
+    const bars = METRICS.filter(m=>sc[j+"_"+m[0]]!=null).map(([k,label,inv])=>{ const v=sc[j+"_"+k], pct=v*10;
+      const col = k==="energy" ? "linear-gradient(90deg,#4aa3ff,#ffc857,#ff5d73)" : (inv ? "linear-gradient(90deg,#3ddc97,#ffc857,#ff5d73)" : "linear-gradient(90deg,#ff5d73,#ffc857,#3ddc97)");
+      return `<div class="aibar"><span>${label}${inv?" ↓":""}</span><div class="meter"><i style="width:${pct}%;background:${col}"></i></div><b>${v}</b></div>`; }).join("");
+    const n = nt[j]||{};
+    return `<div class="judge"><div class="jh">${JUDGES[j]}</div>${bars}${n.reason?`<div class="note" style="margin-top:6px"><b>Why:</b> ${n.reason}</div>`:""}${n.weakness?`<div class="note"><b>Weakness:</b> ${n.weakness}</div>`:""}</div>`;
+  });
+  return parts.length ? parts.join("") : `<div class="note">No AI judge scores for this track yet.</div>`;
+}
+function renderMain(keepScroll){
+  const t=state.tracks.find(x=>x.id===state.sel); if(!t){ return; }
+  const v=state.verdicts[t.id]||{}, a=state.analysis[t.id], ex=excitement(a), sc=state.scores[t.id]||{};
+  const st = n=>[1,2,3,4,5].map(i=>`<span data-s="${i}" class="${(v.stars||0)>=i?"on":""}">★</span>`).join("");
+  const aiHtml = aiPanel(t.id);
+  const prog=$("#main").scrollTop;
+  $("#main").innerHTML = `
+  <div class="heroWrap"><div class="bg" style="background-image:url(${artUrl(t)})"></div><div class="hero"><img class="cover" src="${artUrl(t)}" onerror="this.style.display='none'"><div><h2>${t.title}</h2><div class="sub"><span class="badge b-${t.source}">${t.source}</span> ${t.group} · pool <b>${t.pool}</b>${t.bpm?` · prompted ${t.bpm} BPM`:""}${t.key?` · ${t.key}`:""}</div>
+    <div class="sub">${t.idea||""}</div></div></div></div>
+  <div class="panel"><canvas id="wave"></canvas>
+    <div class="transport">
+      <button class="tbtn" id="bPrev">⏮</button><button class="play" id="bPlay">▶</button><button class="tbtn" id="bNext">⏭</button>
+      <span class="time" id="time">0:00 / ${fmtT(a?a.dur:t.length)}</span>
+      <button class="tbtn" id="bBack">−10s</button><button class="tbtn" id="bFwd">+10s</button>
+      <label class="note" style="margin-left:auto">vol <input type="range" id="vol" min="0" max="1" step="0.01" value="${au.volume}"></label>
+      <label class="note"><input type="checkbox" id="auto" ${state.auto?"checked":""}> autoplay next</label>
+    </div></div>
+  <div class="grid2">
+   <div class="panel"><h3>Your verdict</h3>
+     <div class="verdicts">
+      <button class="vb keep ${v.verdict==="keep"?"on":""}" data-v="keep">KEEP<small>press 1</small></button>
+      <button class="vb maybe ${v.verdict==="maybe"?"on":""}" data-v="maybe">MAYBE<small>press 2</small></button>
+      <button class="vb drop ${v.verdict==="drop"?"on":""}" data-v="drop">DROP<small>press 3</small></button></div>
+     <div class="row"><label>Overall</label><div class="stars" id="stars">${st()}</div></div>
+     <div class="row"><label>Energy feel</label><div class="energy"><input type="range" id="energy" min="-2" max="2" step="1" value="${v.energy??0}">
+        <div class="lbls"><span>way too calm</span><span>a bit calm</span><span>just right</span><span>a bit much</span><span>way too intense</span></div></div></div>
+     <div class="row"><label>Feels like</label><div class="tags" id="tags">${TAGS.map(([n,c])=>`<span class="tag ${c} ${(v.tags||[]).includes(n)?"on":""}" data-t="${n}">${n}</span>`).join("")}</div></div>
+     <div class="row"><label>Fits pool</label><div class="tags" id="fit">${FIT.map(n=>`<span class="tag ${(v.fit||[]).includes(n)?"on":""}" data-t="${n}">${n}</span>`).join("")}</div></div>
+     <div class="row"><label>Notes</label><textarea id="notes" placeholder="Why? What would you change in the prompt?">${v.notes||""}</textarea></div>
+   </div>
+   <div class="panel"><h3>Measured numbers ${a?"":"(analyzing…)"}</h3>
+     <div class="gauges">
+      ${gauge("Excitement index",ex,"/100",0,100)}
+      ${gauge("Tempo (rough estimate)",a&&a.tempo,"BPM",60,180,x=>Math.round(x))}
+      ${gauge("Note density",a&&a.onsetRate,"onsets/s",0,6,x=>x.toFixed(1))}
+      ${gauge("Avg level",a&&a.rmsDb,"dBFS",-34,-8,x=>x.toFixed(1))}
+      ${gauge("Peak",a&&a.peakDb,"dBFS",-12,0,x=>x.toFixed(1))}
+      ${gauge("Dynamic variation",a&&a.dynStd,"dB σ",0,6,x=>x.toFixed(1))}
+      ${gauge("Brightness",a&&a.centroid,"Hz",400,3500)}
+      ${gauge("Length",a&&a.dur,"s",30,200,x=>fmtT(x))}
+     </div>
+     <div class="note" style="margin-top:8px">Excitement index is a hand-made guess (tempo, note density, level, dynamics, brightness). The header shows how well it matches <i>your</i> energy ratings.</div>
+     <h3 style="margin-top:14px">AI judges</h3><div class="ai">${aiHtml}</div>
+   </div>
+  </div>
+  <div class="panel"><h3>All tracks: tempo vs excitement (click a dot)</h3><canvas id="scatter"></canvas>
+    <div class="legend"><span><i style="background:#555"></i>unreviewed</span><span><i style="background:var(--keep)"></i>keep</span><span><i style="background:var(--maybe)"></i>maybe</span><span><i style="background:var(--drop)"></i>drop</span><span>ring = selected · x: measured BPM · y: excitement index</span></div></div>
+  <div class="kbd"><kbd>Space</kbd> play/pause <kbd>J</kbd>/<kbd>K</kbd> prev/next <kbd>←</kbd>/<kbd>→</kbd> seek 5 s <kbd>1</kbd> keep <kbd>2</kbd> maybe <kbd>3</kbd> drop <kbd>0</kbd> clear</div>`;
+  $("#main").scrollTop = keepScroll? prog : 0;
+  bind(t); drawWave(); drawScatter(); setPlayIcon();
+}
+function setV(id, patch){ Object.assign(V(id), patch, {updated:new Date().toISOString()}); store.save("verdicts", state.verdicts); renderList(); updateCalib(); }
+function bind(t){
+  $("#bPlay").onclick=toggle; $("#bPrev").onclick=()=>step(-1); $("#bNext").onclick=()=>step(1);
+  $("#bBack").onclick=()=>au.currentTime=Math.max(0,au.currentTime-10); $("#bFwd").onclick=()=>au.currentTime+=10;
+  $("#vol").oninput=e=>au.volume=+e.target.value; $("#auto").onchange=e=>state.auto=e.target.checked;
+  $("#wave").onclick=e=>{ const r=e.target.getBoundingClientRect(); if(state.playing!==t.id) play(t.id); if(au.duration) au.currentTime=(e.clientX-r.left)/r.width*au.duration; };
+  document.querySelectorAll(".vb").forEach(b=>b.onclick=()=>{ const cur=V(t.id).verdict; setV(t.id,{verdict:cur===b.dataset.v?"":b.dataset.v}); renderMain(true); });
+  $("#stars").querySelectorAll("span").forEach(s=>s.onclick=()=>{ const n=+s.dataset.s; setV(t.id,{stars:V(t.id).stars===n?0:n}); renderMain(true); });
+  $("#energy").oninput=e=>setV(t.id,{energy:+e.target.value});
+  $("#tags").querySelectorAll(".tag").forEach(el=>el.onclick=()=>toggleIn(t.id,"tags",el.dataset.t));
+  $("#fit").querySelectorAll(".tag").forEach(el=>el.onclick=()=>toggleIn(t.id,"fit",el.dataset.t));
+  $("#notes").oninput=e=>{ V(t.id).notes=e.target.value; V(t.id).updated=new Date().toISOString(); store.save("verdicts",state.verdicts); };
+  $("#scatter").onclick=e=>{ const h=hitDot(e); if(h) select(h.id); };
+  $("#scatter").onmousemove=e=>{ const h=hitDot(e), tip=$("#tip"); if(h){ tip.style.display="block"; tip.style.left=e.clientX+12+"px"; tip.style.top=e.clientY+12+"px"; tip.textContent=h.title; } else tip.style.display="none"; };
+  $("#scatter").onmouseleave=()=>$("#tip").style.display="none";
+}
+function toggleIn(id,key,val){ const arr=V(id)[key]||[]; const i=arr.indexOf(val); if(i>=0) arr.splice(i,1); else arr.push(val); setV(id,{[key]:arr}); renderMain(true); }
+
+/* ---------------------------------------------------------------- drawing */
+function fitCanvas(c){ const r=c.getBoundingClientRect(), d=window.devicePixelRatio||1; c.width=r.width*d; c.height=r.height*d; const x=c.getContext("2d"); x.setTransform(d,0,0,d,0,0); return [x,r.width,r.height]; }
+function drawWave(){
+  const c=$("#wave"); if(!c) return; const t=state.tracks.find(x=>x.id===state.sel), a=state.analysis[t.id];
+  const [x,w,h]=fitCanvas(c); x.clearRect(0,0,w,h);
+  if(!a){ x.fillStyle="#8d96b3"; x.fillText("analyzing…",12,22); return; }
+  const prog = state.playing===t.id && au.duration ? au.currentTime/au.duration : 0, B=a.peaks.length;
+  // energy curve behind
+  const lo=-40,hi=-8; x.beginPath(); a.curve.forEach((v,i)=>{ const px=i/(a.curve.length-1)*w, py=h-clamp((v-lo)/(hi-lo),0,1)*h*.9-4; i?x.lineTo(px,py):x.moveTo(px,py); });
+  x.strokeStyle="rgba(255,200,87,.7)"; x.lineWidth=2; x.stroke();
+  for(let i=0;i<B;i++){ const px=i/B*w, bw=Math.max(1,w/B-0.6), amp=Math.max(1,a.peaks[i]*h*.48);
+    x.fillStyle = (i/B<prog)? "#7c9cff" : "#3a4573"; x.fillRect(px,h/2-amp,bw,amp*2); }
+  x.fillStyle="#ffc857"; x.font="11px sans-serif"; x.fillText("gold line = loudness over time", 8, 14);
+  if(prog>0){ x.fillStyle="#fff"; x.fillRect(prog*w-1,0,2,h); }
+}
+let dots=[];
+function drawScatter(){
+  const c=$("#scatter"); if(!c) return; const [x,w,h]=fitCanvas(c); x.clearRect(0,0,w,h); dots=[];
+  const P={l:36,r:10,t:10,b:24}, X=v=>P.l+(v-60)/120*(w-P.l-P.r), Y=v=>h-P.b-v/100*(h-P.t-P.b);
+  x.strokeStyle="#262d45"; x.fillStyle="#8d96b3"; x.font="10px sans-serif"; x.lineWidth=1;
+  for(let b=60;b<=180;b+=20){ x.beginPath(); x.moveTo(X(b),P.t); x.lineTo(X(b),h-P.b); x.stroke(); x.fillText(b,X(b)-8,h-8); }
+  for(let e=0;e<=100;e+=25){ x.beginPath(); x.moveTo(P.l,Y(e)); x.lineTo(w-P.r,Y(e)); x.stroke(); x.fillText(e,6,Y(e)+3); }
+  for(const t of state.tracks){ const a=state.analysis[t.id]; if(!a) continue; const ex=excitement(a), v=vOf(t);
+    const px=X(clamp(a.tempo,60,180)), py=Y(ex), col={keep:"#3ddc97",maybe:"#ffc857",drop:"#ff5d73"}[v]||"#6a728f";
+    x.beginPath(); x.arc(px,py,6,0,7); x.fillStyle=col; x.fill();
+    if(t.id===state.sel){ x.beginPath(); x.arc(px,py,10,0,7); x.strokeStyle="#fff"; x.lineWidth=2; x.stroke(); }
+    dots.push({id:t.id,title:t.title,px,py}); }
+}
+function hitDot(e){ const r=e.target.getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top; return dots.find(d=>Math.hypot(d.px-mx,d.py-my)<9); }
+function pearson(pairs){
+  if(pairs.length<5) return null;
+  const mx=pairs.reduce((a,p)=>a+p[0],0)/pairs.length, my=pairs.reduce((a,p)=>a+p[1],0)/pairs.length;
+  let sxy=0,sxx=0,syy=0; for(const [a,b] of pairs){ sxy+=(a-mx)*(b-my); sxx+=(a-mx)**2; syy+=(b-my)**2; }
+  return sxx&&syy ? sxy/Math.sqrt(sxx*syy) : 0;
+}
+function updateCalib(){
+  const rows=state.tracks.map(t=>({v:state.verdicts[t.id]||{}, sc:state.scores[t.id]||{}, ex:excitement(state.analysis[t.id])}));
+  const pr=(xf,yf)=>rows.map(r=>[xf(r),yf(r)]).filter(p=>p[0]!=null&&p[1]!=null);
+  const parts=[
+    ["energy: index", pr(r=>r.ex, r=>r.v.energy)],
+    ["energy: Gemini", pr(r=>r.sc.gemini_energy, r=>r.v.energy)],
+    ["stars: Gemini", pr(r=>r.sc.gemini_overall, r=>r.v.stars||null)],
+    ["stars: Flow", pr(r=>r.sc.flow_overall, r=>r.v.stars||null)]
+  ].filter(([,p])=>p.length>0);
+  const el=$("#calib"), need=Math.max(0,5-Math.max(0,...parts.map(([,p])=>p.length)));
+  if(!parts.some(([,p])=>p.length>=5)){ el.innerHTML=`Agreement with your ratings: rate <b>energy feel</b> / <b>stars</b> on ${need} more track(s) to see how well each judge matches your ear`; return; }
+  el.innerHTML="Agreement with you (r): "+parts.map(([n,p])=>{ const r=pearson(p); return r==null?`${n} <b>–</b>`:`${n} <b>${r.toFixed(2)}</b> (n=${p.length})`; }).join(" · ");
+}
+/* ---------------------------------------------------------------- playback */
+function select(id){ state.sel=id; renderList(); renderMain(); }
+function play(id){
+  const t=state.tracks.find(x=>x.id===id); if(!t) return;
+  if(state.playing!==id){ state.playing=id; au.src="/"+t.file; }
+  au.play().catch(()=>{}); renderList();
+}
+function toggle(){ if(state.playing!==state.sel){ play(state.sel); } else if(au.paused) au.play(); else au.pause(); }
+function setPlayIcon(){ const b=$("#bPlay"); if(b) b.textContent=(state.playing===state.sel&&!au.paused)?"⏸":"▶"; }
+function step(d){ const L=filtered(); if(!L.length) return; let i=L.findIndex(t=>t.id===state.sel); i=clamp(i+d,0,L.length-1); select(L[i].id); if(!au.paused||state.auto) play(L[i].id); }
+au.addEventListener("play",()=>{ setPlayIcon(); renderList(); });
+au.addEventListener("pause",()=>{ setPlayIcon(); renderList(); });
+au.addEventListener("ended",()=>{ if(state.auto) step(1); });
+au.addEventListener("timeupdate",()=>{ const t=$("#time"); if(t&&state.playing===state.sel){ t.textContent=fmtT(au.currentTime)+" / "+fmtT(au.duration); drawWave(); } });
+document.addEventListener("keydown",e=>{
+  if(["TEXTAREA","INPUT","SELECT"].includes(document.activeElement.tagName) && document.activeElement.type!=="range" && document.activeElement.type!=="checkbox") return;
+  if(!state.sel) return; const k=e.key;
+  if(k===" "){ e.preventDefault(); toggle(); }
+  else if(k==="j"||k==="J"){ step(-1); } else if(k==="k"||k==="K"){ step(1); }
+  else if(k==="ArrowLeft"){ au.currentTime=Math.max(0,au.currentTime-5); } else if(k==="ArrowRight"){ au.currentTime+=5; }
+  else if(k==="1"||k==="2"||k==="3"){ setV(state.sel,{verdict:["keep","maybe","drop"][+k-1]}); renderMain(true); }
+  else if(k==="0"){ setV(state.sel,{verdict:""}); renderMain(true); }
+});
+window.addEventListener("resize",()=>{ drawWave(); drawScatter(); });
+
+/* ---------------------------------------------------------------- boot */
+(async function(){
+  state.tracks = await (await fetch("tracks.json")).json();
+  state.verdicts = await store.load("verdicts"); state.analysis = await store.load("analysis_v2"); state.scores = await store.load("scores"); state.notes = (await store.load("judge_notes")).notes || {};
+  for(const t of state.tracks){ if(t.seed && !state.verdicts[t.id]) state.verdicts[t.id]={...t.seed}; }
+  for(const g of [...new Set(state.tracks.map(t=>t.group))]) $("#fGroup").insertAdjacentHTML("beforeend",`<option>${g}</option>`);
+  ["q","fSource","fVerdict","fGroup","sort"].forEach(id=>$("#"+id).addEventListener("input",renderList));
+  renderList(); updateCalib();
+  select(state.tracks.find(t=>!vOf(t))?.id || state.tracks[0].id);
+  runAnalysis();
+})();
+</script>
+</body>
+</html>

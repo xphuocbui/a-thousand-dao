@@ -1,0 +1,289 @@
+{
+ "notes": {
+  "gem-main-01": {
+   "gemini": {
+    "reason": "It is a cleanly produced, atmospheric piece with natural transitions between plucked strings, flute, and erhu that sits comfortably in the background without irritating the player.",
+    "weakness": "The composition leans too heavily on generic pentatonic tropes and lacks the subtle grandeur or memorable thematic identity needed to elevate it above standard library music over multi-hour sessions."
+   }
+  },
+  "gem-main-02": {
+   "gemini": {
+    "reason": "The track delivers a clean, serene xianxia atmosphere with a graceful dizi melody and soft guzheng accompaniment that sits comfortably in the background.",
+    "weakness": "It feels more like a brief, peaceful town cue than a grand-strategy map theme, lacking the structural scale and subtle epic weight needed to carry hours of strategic play."
+   }
+  },
+  "gem-main-03": {
+   "gemini": {
+    "reason": "The track delivers a clean, authentically serene xianxia atmosphere with a pleasant pentatonic flute melody and unobtrusive accompaniment.",
+    "weakness": "It is far too short and placid for a grand-strategy map, lacking the subtle gravitas, dynamic evolution, and epic scale needed to sustain hours of play."
+   }
+  },
+  "flow-council-03": {
+   "gemini": {
+    "reason": "It nails the contemplative, subtly grand xianxia atmosphere with a clean mix and a graceful bamboo flute lead that works well for a strategy map.",
+    "weakness": "The melodic phrasing relies on familiar genre tropes and the high-register flute swells feel a bit too emotionally front-and-center for endless background looping."
+   },
+   "flow": {
+    "reason": "The track achieves an exceptionally non-intrusive balance of traditional acoustic timbre and spacious reverb that fits a contemplative map view without distracting the player.",
+    "weakness": "The dynamic swells between 0:43 and 1:12 introduce slightly more melodic dominance than strictly necessary for passive multi-hour background listening."
+   }
+  },
+  "flow-solo-xiao": {
+   "gemini": {
+    "reason": "It delivers a clean, authentically tranquil xianxia atmosphere that sits unobtrusively in the background, but it plays like generic stock meditation music rather than a memorable grand-strategy theme.",
+    "weakness": "The arrangement is completely static with zero orchestral weight or dynamic evolution, leaving it devoid of the epic scale and strategic gravitas needed to sustain hours of map gameplay."
+   },
+   "flow": {
+    "reason": "Its quiet breathiness and sparse pentatonic phrasing create an authentically serene Xianxia atmosphere that easily fades into the background without distracting the player.",
+    "weakness": "The minimal single-instrument arrangement offers little thematic variation over long sessions, leading to noticeable motif repetition if played continuously."
+   }
+  },
+  "flow-med-01": {
+   "gemini": {
+    "reason": "The track delivers a genuinely lyrical pentatonic flute melody and a well-paced orchestral swell that immediately evokes a serene xianxia atmosphere.",
+    "weakness": "Its prominent, sentimental melody and safe sample-library palette feel more like peaceful town music than restrained grand-strategy BGM, risking mild loop fatigue over long sessions."
+   },
+   "flow": {
+    "reason": "While the mix is unhurried and low-fatigue for extended gameplay, its Western Celtic-pastoral instrumentation completely fails to convey the traditional East Asian timbres or cultivation aesthetic required for a Xianxia setting.",
+    "weakness": "The acoustic guitar picking pattern and Western flute voicing sound like European fantasy village music rather than authentic Chinese bamboo flute, erhu, or guzheng instrumentation."
+   }
+  },
+  "flow-solo-guqin": {
+   "gemini": {
+    "reason": "It is a cleanly recorded, pleasant acoustic guitar piece, but it completely misses the Chinese xianxia aesthetic and lacks the scale needed for a grand-strategy map.",
+    "weakness": "The solo Western acoustic guitar timbre and static, sparse arrangement sound like a generic folk ballad rather than epic, restrained Eastern fantasy music."
+   },
+   "flow": {
+    "reason": "While the acoustic recording is pristine and dynamic, the arrangement generated as a solo classical guitar rather than authentic guqin instrumentation weakens its authentic xianxia immersion.",
+    "weakness": "The presence of Western nylon-string guitar harmonies and jazz-ballad syncopation departs from traditional Chinese pentatonic guqin timbre necessary for long-term grand-strategy map background music."
+   }
+  },
+  "flow-solo-guzheng": {
+   "gemini": {
+    "reason": "It nails the serene, mystical xianxia atmosphere with a clean, unobtrusive mix that will not wear out players over long sessions.",
+    "weakness": "The composition is too sleepy and generic, lacking a memorable melodic hook or the subtle gravitas needed to evoke grand-strategy scale."
+   },
+   "flow": {
+    "reason": "The intimate acoustic plucks and low-dynamic spacing create a non-intrusive, tranquil atmosphere ideal for extended background listening during low-intensity map phases.",
+    "weakness": "The sonic profile relies heavily on Western acoustic textures rather than traditional Xianxia instrumentation, missing the epic, mystical gravitas required for grand-strategy overworld gameplay."
+   }
+  },
+  "gem-main-04": {
+   "gemini": {
+    "reason": "It nails the serene, ethereal xianxia atmosphere with clean traditional instrumentation, making it competent but unremarkable background filler.",
+    "weakness": "The composition is overly static and lacks the subtle gravitas, harmonic progression, and melodic distinction needed to carry hours of grand-strategy gameplay without becoming forgettable."
+   }
+  },
+  "flow-med-04": {
+   "gemini": {
+    "reason": "It is a cleanly produced, soothing orchestral cue with a lyrical melody that sits comfortably in the background without grating on the ear over long sessions.",
+    "weakness": "It leans too heavily on generic Western cinematic string tropes and a static harp arpeggio, lacking both distinct xianxia character and the underlying grand-strategy weight needed to feel epic."
+   },
+   "flow": {
+    "reason": "While the low dynamic intensity and sparse texture provide solid non-fatiguing background functionality, the Western acoustic guitar and violin composition lacks the pentatonic phrasing and traditional instrumentation required for a authentic Chinese xianxia setting.",
+    "weakness": "The complete absence of traditional East Asian instruments like guzheng, erhu, or dizi breaks the immersive atmosphere of a xianxia world."
+   }
+  },
+  "flow-solo-lute": {
+   "gemini": {
+    "reason": "It is a cleanly recorded, pleasant solo nylon-string guitar piece, but it completely misses the Chinese xianxia grand-strategy brief.",
+    "weakness": "The Western folk-classical guitar style lacks any Eastern musical identity or epic scale, and the static solo arrangement grows monotonous."
+   },
+   "flow": {
+    "reason": "While the warm acoustic solo performance is cleanly produced, standard Western fingerstyle guitar lacks the authentic traditional Chinese instrumentation and ambient depth required for an immersive xianxia grand-strategy map backdrop.",
+    "weakness": "The heavy cultural and stylistic mismatch breaks immersion for an ancient Chinese fantasy empire map."
+   }
+  },
+  "flow-calamity-01": {
+   "gemini": {
+    "reason": "Authentic-sounding traditional instrumentation and a well-paced dynamic arc create a genuinely atmospheric and restrained xianxia soundscape.",
+    "weakness": "The consistently mournful tone leans more toward tragic drama than grand strategy, and the piercing high-register erhu climax could feel emotionally heavy over multi-hour map sessions."
+   },
+   "flow": {
+    "reason": "The track captures an authentic, deeply sorrowful xianxia aesthetic through spacious string phrasing and a restrained acoustic dynamic, rendering it ideal for a sombre map overlay.",
+    "weakness": "The mix lacks a resonant low-frequency sub-drone to anchor the gravity of the calamity, slightly thinning out the environmental weight during longer playback loops."
+   }
+  },
+  "gem-war-01": {
+   "gemini": {
+    "reason": "It is a cleanly mixed, pleasant Chinese-fusion track with a nice handoff from dizi to erhu, but it feels more like competent stock library music than an iconic grand-strategy theme.",
+    "weakness": "The modern, slightly static drum groove clashes with traditional xianxia immersion and would become noticeably repetitive over multi-hour map sessions."
+   }
+  },
+  "flow-solo-erhu": {
+   "gemini": {
+    "reason": "It delivers a clean, authentic xianxia atmosphere with an expressive erhu lead, but remains too sparse and static to rise above average library music.",
+    "weakness": "The bare duet arrangement lacks the epic grand-strategy scale and textural evolution needed for hours of map gameplay, and the prominent, mournful erhu risks becoming emotionally draining on a loop."
+   },
+   "flow": {
+    "reason": "While it captures an expressive, contemplative mood suited for historical Asian settings, the addition of western classical guitar and low string ensemble departs from a purely minimalist solo erhu atmosphere.",
+    "weakness": "The prominent violin/guitar combination and recurring chord cycles feel more like a dramatic story cutscene cue than an unobtrusive map track optimized for hundreds of hours of strategy play."
+   }
+  },
+  "flow-solo-harp": {
+   "gemini": {
+    "reason": "It is a cleanly produced, unobtrusive ambient piece with a pleasant string swell, making it serviceable background music that will not annoy players.",
+    "weakness": "It sounds like generic Western high-fantasy menu music rather than Chinese xianxia, lacking both traditional instrumentation and the subtle strategic gravitas needed for a grand-strategy map."
+   },
+   "flow": {
+    "reason": "While nicely produced with a serene, low-fatigue ambient flow, the Western harp and orchestral arrangement lacks authentic East Asian folk timbres like guzheng, pipa, or erhu essential for a Chinese xianxia setting.",
+    "weakness": "The entry of Western orchestral strings mid-track strays from traditional xianxia instrumentation and weakens genre authenticity for background map music."
+   }
+  },
+  "flow-med-02": {
+   "gemini": {
+    "reason": "It is a cleanly produced, pleasant orchestral cue with good dynamic pacing that sits comfortably in the background for long sessions without becoming grating.",
+    "weakness": "It sounds too much like generic Western fantasy library music, lacking distinctive Chinese xianxia instrumentation and a truly memorable melodic hook."
+   },
+   "flow": {
+    "reason": "While nicely produced as a western European fantasy piece, its pronounced orchestral dynamic swells and European instrumentation clash with the continuous, unobtrusive ambient needs of a Chinese xianxia grand-strategy map screen.",
+    "weakness": "The dynamic string swells create high listening fatigue during long menu/map sessions, and the lack of traditional Chinese instrumentation fails the xianxia thematic requirements."
+   }
+  },
+  "flow-council-02": {
+   "gemini": {
+    "reason": "It nails the contemplative, noble xianxia atmosphere with a clean mix and a well-paced dynamic arc that stays unobtrusive for strategy gameplay.",
+    "weakness": "The melody and orchestral swells lean heavily on familiar Chinese library-music tropes, and the high-register flute peaks risk becoming fatiguing over multi-hour loops."
+   },
+   "flow": {
+    "reason": "The track achieves an exceptionally tranquil, non-fatiguing ambiance through lush spatial reverbs, rounded high frequencies, and gentle dynamic arcs tailored for hours of grand-strategy gameplay.",
+    "weakness": "The main pentatonic lead melody relies on standard genre tropes and lacks a truly standout signature motif to differentiate it from generic high-end wuxia library cues."
+   }
+  },
+  "gem-main-05": {
+   "gemini": {
+    "reason": "The track delivers a clean, well-paced xianxia atmosphere with graceful transitions between dizi, plucked strings, and warm orchestral swells that remain unobtrusive over long sessions.",
+    "weakness": "It leans a bit too heavily into peaceful, generic village ambiance and lacks the gravitas or distinctive thematic weight expected of a grand-strategy map."
+   }
+  },
+  "flow-war-01": {
+   "gemini": {
+    "reason": "It nails the contemplative-yet-epic xianxia strategy atmosphere with a clean mix and a well-paced dynamic arc that avoids becoming static.",
+    "weakness": "The pentatonic dizi melody and orchestral swells rely heavily on familiar genre tropes rather than offering a truly distinctive, memorable theme."
+   },
+   "flow": {
+    "reason": "The track delivers an authentic, non-fatiguing acoustic atmosphere with excellent dynamic restraint that sits comfortably under long strategy sessions.",
+    "weakness": "The dynamic climaxes mid-track push slightly more cinematic weight than ideal for purely passive background map loop seamlessness."
+   }
+  },
+  "flow-council-01": {
+   "gemini": {
+    "reason": "It nails the dignified, restrained xianxia atmosphere with clean dynamics and a well-paced structural arc, making it solid, functional map music.",
+    "weakness": "Its reliance on predictable pentatonic clichés, slightly synthetic sustained string and flute timbres, and short 2.5-minute runtime will make it feel generic over multi-hour strategy sessions."
+   },
+   "flow": {
+    "reason": "The track achieves an authentic Xianxia atmosphere with pristine acoustic chamber textures and a gentle, non-obtrusive pentatonic arc tailored for long strategy sessions.",
+    "weakness": "The dynamic arc remains strictly within a peaceful window, limiting its utility to safe territory or non-combat map states."
+   }
+  },
+  "gem-calamity-01": {
+   "gemini": {
+    "reason": "The track delivers a clean, atmospheric blend of xiao and plucked strings that sits comfortably in the background for long strategy sessions without causing ear fatigue.",
+    "weakness": "Its sparse, static arrangement lacks dynamic progression and a distinct melodic hook, making it feel more like generic ambient filler than an epic xianxia theme."
+   }
+  },
+  "flow-exc-01": {
+   "gemini": {
+    "reason": "It is a cleanly produced, well-structured xianxia orchestral piece with good dynamic pacing, though its melodies rely heavily on familiar genre tropes.",
+    "weakness": "The constant high-register flute lead and driving cinematic swells are too melodically demanding and busy to sit comfortably in the background for hours of strategy gameplay."
+   },
+   "flow": {
+    "reason": "The track hits the Xianxia aesthetic precisely with strong melodic hooks and authentic instrumentation, perfectly encapsulating a grand-strategy expansion vibe.",
+    "weakness": "The driving taiko pulse and prominent lead dizi phrasing maintain a high density that risks becoming grating after prolonged looping on a strategy map."
+   }
+  },
+  "flow-med-03": {
+   "gemini": {
+    "reason": "It is a cleanly produced, pleasant world-fusion track with good instrumental variety and a gentle melody, but it completely misses the epic, restrained gravity needed for a xianxia grand-strategy map.",
+    "weakness": "The prominent nylon-string acoustic guitar solo and breezy light percussion make it sound like a cozy JRPG coastal village or travel vlog rather than a Chinese xianxia strategy game."
+   },
+   "flow": {
+    "reason": "While it serves as pleasant Western European medieval folk, its total lack of traditional Chinese instrumentation and harmonic language makes it an incongruous fit for a Xianxia grand-strategy map screen.",
+    "weakness": "The Western fiddle and 3/4 waltz rhythm lack authentic Eastern instruments like guzheng, erhu, or dizi, which creates high thematic dissonance and listener fatigue over extended gameplay."
+   }
+  },
+  "flow-exc-04": {
+   "gemini": {
+    "reason": "While well-produced with a catchy dizi melody and solid orchestral swells, it functions as a triumphant main title or cutscene theme rather than restrained background map music.",
+    "weakness": "The relentless driving percussion, bright high-register flute, and bombastic orchestral peaks make it far too fatiguing to loop for hours during strategic planning."
+   },
+   "flow": {
+    "reason": "While this is a lively and charming Western medieval folk track, its European instrumentation and brisk, upbeat melody completely misalign with a Chinese xianxia setting and will induce high listener fatigue during multi-hour grand-strategy map gameplay.",
+    "weakness": "The complete absence of East Asian traditional instrumentation alongside a high-energy Western tavern bounce makes it culturally incongruous and too prominent for background map loop endurance."
+   }
+  },
+  "flow-exc-02": {
+   "gemini": {
+    "reason": "It is a well-crafted, cinematic xianxia orchestral piece with a strong dynamic arc and authentic-sounding pentatonic motifs, making it great for a main menu or trailer.",
+    "weakness": "The frequent, loud, percussion-heavy orchestral climaxes lack restraint and will quickly cause listener fatigue when looped for hours over a strategy map."
+   },
+   "flow": {
+    "reason": "The piece beautifully captures authentic xianxia grand imperial flavor with pristine dynamic orchestration and sweeping traditional melodies.",
+    "weakness": "Its dramatic volume spikes and high-energy orchestral climaxes draw too much focal attention for continuous idle map looping during hours-long strategy sessions."
+   }
+  },
+  "flow-exc-05": {
+   "gemini": {
+    "reason": "A polished, high-energy Chinese orchestral track with solid instrumentation that misses the brief by being far too percussive and relentless for long-session strategy map listening.",
+    "weakness": "The constant driving percussion and busy high-register melodies create severe listener fatigue and lack the restraint needed for hours of contemplative map management."
+   },
+   "flow": {
+    "reason": "The blend of traditional acoustic instrumentation and a steady mid-tempo rhythmic groove strikes an excellent balance between tense sect intrigue and low-fatigue map background music.",
+    "weakness": "The primary erhu motif re-engages relatively quickly after the mid-track dynamic dip, which could feel slightly prominent after several consecutive hours of gameplay looping."
+   }
+  },
+  "gem-main-06": {
+   "gemini": {
+    "reason": "The track nails the contemplative, gently sweeping xianxia atmosphere with a clean dynamic arc, making it a solid and unobtrusive fit for a strategy map.",
+    "weakness": "At under two minutes with a somewhat generic pentatonic melody and slightly synthetic backing instruments, it feels like competent stock music that will wear thin over multi-hour sessions."
+   }
+  },
+  "flow-main-01": {
+   "gemini": {
+    "reason": "A well-produced, atmospheric xianxia cue with a strong dynamic arc from sparse flute and plucked strings to a lush orchestral swell.",
+    "weakness": "The soaring, melodramatic climax feels more like a television drama cutscene than unobtrusive grand-strategy map music and may feel slightly heavy on a tight loop."
+   },
+   "flow": {
+    "reason": "The track delivers exceptional Xianxia atmosphere with pristine acoustic spatial depth and an unhurried, non-fatiguing dynamic arc suited for multi-hour empire management.",
+    "weakness": "The emotional orchestral swell near the two-minute mark slightly swells in dynamic volume, which may briefly distract players engaged in heavy map calculation."
+   }
+  },
+  "flow-exc-03": {
+   "gemini": {
+    "reason": "It is a well-arranged, melodic xianxia theme with strong dynamic progression, but it leans too hard into triumphant main-menu bombast to function comfortably as restrained strategy map music.",
+    "weakness": "The frequent soaring climaxes, bright high-register flute leads, and heavy percussion swells create high listener fatigue when looped over hours of gameplay."
+   },
+   "flow": {
+    "reason": "The track delivers an authentic, sweeping xianxia atmosphere with pristine acoustic production and a soaring lead melody, but its melodic prominence leans closer to a cinematic feature than a seamless, low-fatigue background map loop.",
+    "weakness": "The strong, active lead melody and dynamic builds draw too much direct player focus, creating a moderate risk of listener fatigue over multi-hour strategy campaign sessions."
+   }
+  }
+ },
+ "meta": {
+  "repeat_check": {
+   "track": "flow-war-01",
+   "first": {
+    "energy": 5,
+    "hook": 6,
+    "production_quality": 7,
+    "arrangement_variety": 7,
+    "repetitiveness": 4,
+    "mood_fit": 8,
+    "fatigue_risk": 4,
+    "mass_appeal": 7,
+    "overall": 7
+   },
+   "second": {
+    "energy": 5,
+    "hook": 6,
+    "production_quality": 6,
+    "arrangement_variety": 7,
+    "repetitiveness": 5,
+    "mood_fit": 8,
+    "fatigue_risk": 4,
+    "mass_appeal": 7,
+    "overall": 7
+   }
+  }
+ }
+}
