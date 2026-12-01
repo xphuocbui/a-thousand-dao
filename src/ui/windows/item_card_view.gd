@@ -73,7 +73,7 @@ static func build_header(
 		var outer_sb := StyleBoxFlat.new()
 		outer_sb.bg_color = washed_bg
 		outer_sb.border_color = outer_col
-		outer_sb.set_border_width_all(2)
+		outer_sb.set_border_width_all(3)   # widened for Godot 4.7 non-feathered rim clarity
 		outer_sb.set_corner_radius_all(3)
 		outer_sb.set_content_margin_all(2.0)
 		outer.add_theme_stylebox_override(&"panel", outer_sb)
@@ -204,8 +204,8 @@ static func build_header(
 	if not hero_stats.is_empty() or is_jewellery_focus:
 		var rule := ColorRect.new()
 		rule.name = "HeroStatsRule"
-		rule.color = Color(rarity_col, 0.32)
-		rule.custom_minimum_size = Vector2(0.0, 1.0)
+		rule.color = Color(rarity_col, 0.38)
+		rule.custom_minimum_size = Vector2(0.0, 2.0)   # Godot 4.7 non-feathered divider compensation
 		rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(rule)
@@ -226,7 +226,7 @@ static func build_header(
 		else:
 			var vfs: int = 17 if compact else 20
 			var lfs: int = 11 if compact else 12
-			var dfs: int = 10 if compact else 11
+			var dfs: int = 11 if compact else 12
 			var val_hex: String = _hex(HERO_VALUE_GOLD)
 			var lbl_hex: String = _hex(HERO_LABEL_BONE)
 			var det_hex: String = _hex(HERO_DETAIL_BONE)
@@ -280,10 +280,13 @@ static func build_header(
 			ic.name = "ItemCardIcon"
 			ic.texture = resolved_tex
 			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			ic.stretch_mode = TextureRect.STRETCH_TILE if PlaceholderArt.is_placeholder(resolved_tex) else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			var is_ph: bool = PlaceholderArt.is_placeholder(resolved_tex)
+			ic.stretch_mode = TextureRect.STRETCH_TILE if is_ph else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			ic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			frame.add_child(ic)
+			if is_ph:
+				frame.set_meta(&"placeholder", true)
 			right_col.add_child(frame)
 
 	return outer
@@ -357,7 +360,7 @@ static func build_footer(card: Dictionary, width: float, compact: bool = false) 
 
 ## Builds a standalone comparison strip for [param compare] (from [code]card.compare[/code]).
 ## Used directly by [InventoryWindow] above action buttons and by [method populate_body].
-static func build_compare(compare: Dictionary, width: float, compact: bool = false) -> VBoxContainer:
+static func build_compare(compare: Dictionary, width: float, compact: bool = false, colourblind: bool = false) -> VBoxContainer:
 	var sec := VBoxContainer.new()
 	sec.name = "CompareSection"
 	sec.add_theme_constant_override(&"separation", 2 if compact else 3)
@@ -387,6 +390,8 @@ static func build_compare(compare: Dictionary, width: float, compact: bool = fal
 	sec.add_child(flow)
 
 	var fs: int = 12 if compact else 13
+	var good_col: Color = RosewoodTheme.SEMANTIC_GOOD_PAPER_CB if colourblind else JADE_GOOD
+	var bad_col: Color = RosewoodTheme.SEMANTIC_BAD_PAPER_CB if colourblind else CINNABAR_BAD
 	for raw_r in Array(compare.get("rows", [])):
 		if not (raw_r is Dictionary):
 			continue
@@ -398,11 +403,11 @@ static func build_compare(compare: Dictionary, width: float, compact: bool = fal
 		var suffix: String = "="
 		var bold: bool = false
 		if delta > 1e-4:
-			col = JADE_GOOD
+			col = good_col
 			suffix = "▲ +%s" % _fmt_num(delta)
 			bold = true
 		elif delta < -1e-4:
-			col = CINNABAR_BAD
+			col = bad_col
 			suffix = "▼ -%s" % _fmt_num(absf(delta))
 			bold = true
 		var item_lbl := Label.new()
@@ -418,7 +423,7 @@ static func build_compare(compare: Dictionary, width: float, compact: bool = fal
 
 
 ## Populates [param body_box] with the segmented PoE2-style card sections separated by
-## crisp 1 px antique-brass hairlines: Comparison (unless [param include_compare] is false),
+## crisp 2 px antique-brass dividers: Comparison (unless [param include_compare] is false),
 ## Properties, Modifiers/Affixes, Granted Arts/Wards/Reserve Arts, Unique Effects,
 ## Item Set checklist & bonuses, and Notes.
 static func populate_body(
@@ -426,14 +431,15 @@ static func populate_body(
 	card: Dictionary,
 	width: float,
 	compact: bool = false,
-	include_compare: bool = true
+	include_compare: bool = true,
+	colourblind: bool = false
 ) -> void:
 	var sections: int = 0
 
 	# 1. Comparison block
 	var cmp: Dictionary = card.get("compare", {}) if card.get("compare") is Dictionary else {}
 	if include_compare and not cmp.is_empty():
-		body_box.add_child(build_compare(cmp, width, compact))
+		body_box.add_child(build_compare(cmp, width, compact, colourblind))
 		sections += 1
 
 	# 2. Secondary Properties block (skips entries already shown in BG3 Hero Banner or Footer Bar)
@@ -488,7 +494,7 @@ static func populate_body(
 				break
 		msec.add_child(_make_heading("AFFIXES" if all_affix else "MODIFIERS", SEPIA_MUTED, width))
 		var mfs: int = 12 if compact else 13
-		var rfs: int = 10 if compact else 11
+		var rfs: int = 11 if compact else 12
 		for raw_m in mods:
 			if not (raw_m is Dictionary):
 				continue
@@ -584,8 +590,8 @@ static func populate_body(
 static func _make_divider() -> ColorRect:
 	var div := ColorRect.new()
 	div.name = "SectionDivider"
-	div.color = Color(Illustrated.BRASS_DIM, 0.70)
-	div.custom_minimum_size = Vector2(0.0, 1.0)
+	div.color = Color(Illustrated.BRASS_DIM, 0.62)
+	div.custom_minimum_size = Vector2(0.0, 2.0)   # Godot 4.7 non-feathered divider compensation
 	div.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	div.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return div
@@ -672,31 +678,33 @@ static func _make_flag_pill(label_text: String, tone: String, compact: bool) -> 
 			bg = Color("#17332C")
 			border = Color("#5AA88B")
 			fg = Color("#D2F5E7")
-	return _make_pill(label_text.to_upper(), bg, border, fg, 10 if compact else 11)
+	return _make_pill(label_text.to_upper(), bg, border, fg, 11)
 
 
 ## Canonical Art Bible §7.6 top-left Bản Mệnh micro-badge plate (#0B0D10 85% alpha, 1 px #1E2227 border, #F4F1E8 text,
 ## >= 11 px font, occupying <= 30% of tile width). Shared by InventoryWindow, RefiningWindow, and CharacterWindow.
-static func make_natal_tile_badge(paused: bool, compact: bool = false) -> PanelContainer:
+static func make_natal_tile_badge(paused: bool, _compact: bool = false) -> PanelContainer:
 	var plate := PanelContainer.new()
 	plate.name = "NatalBadgePlate"
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	plate.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	plate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	plate.accessibility_name = "Bản Mệnh · Paused" if paused else "Bản Mệnh · Active"
+	plate.set_meta(&"natal_paused", paused)
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.043, 0.051, 0.063, 0.85)   # #0B0D10 @ 85%
-	sb.border_color = Color("#1E2227") if not paused else Color("#C9A25A")
+	sb.bg_color = Color(0.043, 0.051, 0.063, 0.85)   # #0B0D10 @ 85% (Art Bible §7.6)
+	sb.border_color = Color("#1E2227")               # 1 px #1E2227 border (Art Bible §7.6)
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(2)
-	sb.content_margin_left = 4.0
-	sb.content_margin_right = 4.0
+	sb.content_margin_left = 3.0
+	sb.content_margin_right = 3.0
 	sb.content_margin_top = 1.0
 	sb.content_margin_bottom = 1.0
 	plate.add_theme_stylebox_override(&"panel", sb)
 	var lbl := Label.new()
 	lbl.name = "NatalBadgeLabel"
-	lbl.text = "BM [!]" if paused else "BM"
-	lbl.add_theme_font_size_override(&"font_size", 11 if compact else 11)
+	lbl.text = "BM·P" if paused else "BM"
+	lbl.add_theme_font_size_override(&"font_size", 11)
 	lbl.add_theme_color_override(&"font_color", Color("#F4F1E8"))
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	plate.add_child(lbl)
@@ -798,7 +806,7 @@ static func _make_granted_card(g: Dictionary, inner_w: float, compact: bool) -> 
 		b_bg = Color("#301D3D")
 		b_edge = Color("#9B6EC2")
 		b_fg = Color("#EEDBFA")
-	top.add_child(_make_pill(badge_txt, b_bg, b_edge, b_fg, 10))
+	top.add_child(_make_pill(badge_txt, b_bg, b_edge, b_fg, 11))
 
 	var gname := Label.new()
 	gname.text = str(g.get("name", ""))

@@ -37,6 +37,86 @@ const CHECK_ON_TRACK := Color("#9E7735")
 const CHECK_ON_BORDER := Color("#E6C882")
 const CHECK_ON_KNOB := Color("#F7EDD4")
 
+## Canonical Art Bible §7.5 element chip backing & emblem core (strictly #0B0D10 — forbids #2A1A12 / #1B120C
+## standalone backing for Water #2A50E0 [2.65:1] and Darkness #8A3AB8 [2.69:1]; >= 3.08:1 across all 11 hues).
+const ELEMENT_CHIP_BG := Color("#0B0D10")
+const ELEMENT_CHIP_BORDER := Color("#1E2227")
+const ELEMENT_CORE_WHITE := Color("#F4F1E8")
+const ELEMENT_ORDER := ["kim", "moc", "thuy", "hoa", "tho", "bang", "loi", "phong", "quang", "am", "hon_don"]
+const ELEMENT_HUES := {
+	"kim": {"label": "Kim", "en": "Metal", "shape": "ingot", "glyph": "金", "color": Color("#FFFFFF")},
+	"moc": {"label": "Mộc", "en": "Wood", "shape": "leaf", "glyph": "木", "color": Color("#22B07A")},
+	"thuy": {"label": "Thủy", "en": "Water", "shape": "drop", "glyph": "水", "color": Color("#2A50E0")},
+	"hoa": {"label": "Hỏa", "en": "Fire", "shape": "flame", "glyph": "火", "color": Color("#FF7A1A")},
+	"tho": {"label": "Thổ", "en": "Earth", "shape": "mountain", "glyph": "土", "color": Color("#B47A40")},
+	"bang": {"label": "Băng", "en": "Ice", "shape": "crystal", "glyph": "冰", "color": Color("#C8F8FF")},
+	"loi": {"label": "Lôi", "en": "Lightning", "shape": "bolt", "glyph": "雷", "color": Color("#B060FF")},
+	"phong": {"label": "Phong", "en": "Wind", "shape": "curls", "glyph": "風", "color": Color("#B5F5E0")},
+	"quang": {"label": "Quang", "en": "Light", "shape": "sun", "glyph": "光", "color": Color("#FFFBE0")},
+	"am": {"label": "Ám", "en": "Darkness", "shape": "crescent", "glyph": "暗", "color": Color("#8A3AB8")},
+	"hon_don": {"label": "Hỗn Độn", "en": "Chaos", "shape": "spiral", "glyph": "混", "color": Color("#C02CA8")},
+}
+## Red-green colourblind (Protanopia + Deuteranopia) swap palette for all 11 §7.5 element hues on #0B0D10.
+## Separates Hỏa/Mộc/Thổ & variants cleanly while maintaining >= 4.0:1 WCAG SC 1.4.11 non-text contrast on #0B0D10.
+const ELEMENT_HUES_CB_RED_GREEN := {
+	"kim": Color("#FFFFFF"),
+	"moc": Color("#00B4D8"),
+	"thuy": Color("#3B6EF5"),
+	"hoa": Color("#FF8C00"),
+	"tho": Color("#D4A359"),
+	"bang": Color("#D6F8FF"),
+	"loi": Color("#F0E442"),
+	"phong": Color("#9AD0EC"),
+	"quang": Color("#FFFBE0"),
+	"am": Color("#9B59D0"),
+	"hon_don": Color("#E056B8"),
+}
+
+## Canonical Art Bible §4 rarity ladder (Phàm..Thánh): regular-weight ink on #E3D4AE parchment (>= 5.5:1) + bar fills.
+const RARITY_WORDS := ["Phàm", "Hạ", "Trung", "Thượng", "Cực", "Thánh"]
+const RARITY_COLORS_PAPER := [
+	Color("#2B2118"),
+	Color("#14523B"),
+	Color("#1F4580"),
+	Color("#5E2A84"),
+	Color("#5E4316"),
+	Color("#7A1030"),
+]
+const RARITY_COLORS_PAPER_CB := [
+	Color("#2B2118"),
+	Color("#1B5A8C"),
+	Color("#2E3A87"),
+	Color("#6C2B8A"),
+	Color("#6E4600"),
+	Color("#8F2600"),
+]
+const RARITY_BAR_COLORS := [
+	Color("#6B5B4A"),
+	Color("#1F7A54"),
+	Color("#2A5DA8"),
+	Color("#7A3CA6"),
+	Color("#A67724"),
+	Color("#9B1B3B"),
+]
+const RARITY_BAR_COLORS_CB := [
+	Color("#63594E"),
+	Color("#2B7BBA"),
+	Color("#1F4580"),
+	Color("#8E44AD"),
+	Color("#D99B26"),
+	Color("#B34700"),
+]
+
+## Semantic on-parchment polarity colours (normal jade/cinnabar vs Okabe-Ito red-green swap blue/vermilion).
+const SEMANTIC_GOOD_PAPER := Color("#14523B")
+const SEMANTIC_GOOD_PAPER_CB := Color("#1B5A8C")
+const SEMANTIC_BAD_PAPER := Color("#84191B")
+const SEMANTIC_BAD_PAPER_CB := Color("#8F3500")   # >= 5.2:1 on #E3D4AE parchment & #E8D2AA warn banner
+const SEMANTIC_GOOD_BG := Color("#D1E0D4")
+const SEMANTIC_GOOD_BG_CB := Color("#D2E2EF")
+
+static var _element_icon_cache: Dictionary = {}   # "elem_id|cb" -> ImageTexture (cached once, 0 per-frame alloc)
+
 
 ## Builds the theme. [param cfg] is ui_hud.json "theme"; [param kit] is assets/ui/kit.json's content (read from
 ## cfg.kit when empty). Returns {theme: Theme, errors: PackedStringArray, fonts: {body, strong, heading}}: errors
@@ -248,7 +328,7 @@ static func build(cfg: Dictionary, kit: Dictionary = {}, surface: String = "pape
 	t.set_stylebox(&"grabber_area_highlight", &"HSlider", grab)
 	var line := StyleBoxLine.new()
 	line.color = Color(brass, 0.6)
-	line.thickness = 1
+	line.thickness = 2   # Godot 4.7 CanvasItem lines have no AA feather; widen 1 px -> 2 px
 	t.set_stylebox(&"separator", &"HSeparator", line)
 	# scrollbars: explicit content margins give Godot a crisp ~9-10 px brass thumb over a recessed wood/parchment track
 	var thumb_col := Color("#9E7C40")
@@ -628,3 +708,219 @@ static func _modulated(sb: StyleBox, tint: Color, down: int) -> StyleBox:
 	copy.content_margin_top += down
 	copy.content_margin_bottom -= down
 	return copy
+
+
+# --- Centralized Art Bible §4 & §7.5 Element Chips, Rarity Helpers, & WCAG Contrast ---------------------------
+
+## WCAG 2.1 relative luminance contrast ratio between two sRGB colours (1.0 .. 21.0).
+static func contrast_ratio(fg: Color, bg: Color) -> float:
+	var lum := func(c: Color) -> float:
+		var lin := func(ch: float) -> float: return ch / 12.92 if ch <= 0.03928 else pow((ch + 0.055) / 1.055, 2.4)
+		return 0.2126 * lin.call(c.r) + 0.7152 * lin.call(c.g) + 0.0722 * lin.call(c.b)
+	var la: float = lum.call(fg)
+	var lb: float = lum.call(bg)
+	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
+
+
+## Returns Art Bible §4 regular-weight rarity text colour on #E3D4AE parchment (or colourblind-safe ramp).
+static func rarity_color_paper(idx: int, colourblind: bool = false) -> Color:
+	var ci: int = clampi(idx, 0, RARITY_COLORS_PAPER.size() - 1)
+	return RARITY_COLORS_PAPER_CB[ci] if colourblind else RARITY_COLORS_PAPER[ci]
+
+
+## Returns Art Bible §4 / Okabe-Ito grade bar segment colour for grade/rarity index [param idx] (0..5).
+static func rarity_bar_color(idx: int, colourblind: bool = false) -> Color:
+	var ci: int = clampi(idx, 0, RARITY_BAR_COLORS.size() - 1)
+	return RARITY_BAR_COLORS_CB[ci] if colourblind else RARITY_BAR_COLORS[ci]
+
+
+## Returns canonical Art Bible §7.5 metadata + resolved colour for element [param elem_id] (all 11 hues).
+static func element_meta(elem_id: String, colourblind: bool = false) -> Dictionary:
+	var key: String = elem_id.strip_edges().to_lower()
+	var base: Dictionary = ELEMENT_HUES.get(key, {
+		"label": elem_id.capitalize() if elem_id != "" else "Neutral",
+		"en": "Neutral",
+		"shape": "diamond",
+		"glyph": "◇",
+		"color": Color("#E8D9B5"),
+	})
+	var col: Color = base.color as Color
+	if colourblind and ELEMENT_HUES_CB_RED_GREEN.has(key):
+		col = ELEMENT_HUES_CB_RED_GREEN[key] as Color
+	return {
+		"id": key,
+		"label": str(base.label),
+		"en": str(base.en),
+		"shape": str(base.shape),
+		"glyph": str(base.glyph),
+		"color": col,
+		"bg": ELEMENT_CHIP_BG,
+		"core": ELEMENT_CORE_WHITE,
+	}
+
+
+## Builds an Art Bible §7.5 element chip strictly backed by near-black #0B0D10 with near-white emblem core,
+## distinct geometric icon shape (ingot/leaf/drop/flame/mountain/crystal/bolt/curls/sun/crescent/spiral),
+## and #2B2118 iron-gall ink label. Honours [param colourblind] ("red_green") swap palette.
+static func make_element_chip(elem_id: String, show_word: bool = true, extra_text: String = "", colourblind: bool = false) -> HBoxContainer:
+	var meta: Dictionary = element_meta(elem_id, colourblind)
+	var hue: Color = meta.color as Color
+	var row_box := HBoxContainer.new()
+	row_box.name = "ElementChip_" + (elem_id if elem_id != "" else "none")
+	row_box.add_theme_constant_override(&"separation", 5)
+	row_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row_box.set_meta(&"element_id", str(meta.id))
+	row_box.set_meta(&"element_shape", str(meta.shape))
+	row_box.set_meta(&"colourblind", colourblind)
+
+	var badge := PanelContainer.new()
+	badge.name = "ElementBacking"
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = ELEMENT_CHIP_BG   # strictly #0B0D10 (>= 3.08:1 across all 11 §7.5 hues)
+	sb.border_color = hue
+	sb.set_border_width_all(2)      # 2 px compensates for Godot 4.7 non-feathered 1 px lines
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = 2.0
+	sb.content_margin_right = 2.0
+	sb.content_margin_top = 2.0
+	sb.content_margin_bottom = 2.0
+	badge.add_theme_stylebox_override(&"panel", sb)
+
+	var icon := TextureRect.new()
+	icon.name = "ElementIcon"
+	icon.texture = element_icon_texture(str(meta.id), colourblind)
+	icon.custom_minimum_size = Vector2(18, 18)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.add_child(icon)
+	row_box.add_child(badge)
+
+	var word_txt: String = str(meta.label) + ((" " + extra_text) if extra_text != "" else "")
+	row_box.accessibility_name = "%s (%s)%s" % [str(meta.label), str(meta.en), (" " + extra_text) if extra_text != "" else ""]
+
+	if show_word:
+		var lbl := Label.new()
+		lbl.name = "ElementWord"
+		lbl.text = word_txt
+		lbl.add_theme_color_override(&"font_color", Color("#2B2118"))
+		lbl.add_theme_font_size_override(&"font_size", 14)
+		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row_box.add_child(lbl)
+	return row_box
+
+
+## Cached 20×20 procedural Art Bible §7.5 element emblem: near-white #F4F1E8 core + element hue glow/rim strictly on
+## #0B0D10 near-black ground. Zero per-frame allocations; distinct geometric silhouette per element.
+static func element_icon_texture(elem_id: String, colourblind: bool = false) -> ImageTexture:
+	var meta: Dictionary = element_meta(elem_id, colourblind)
+	var key: String = "%s|%s" % [str(meta.id), "cb" if colourblind else "std"]
+	if _element_icon_cache.has(key):
+		return _element_icon_cache[key] as ImageTexture
+	const SZ := 20
+	var img := Image.create(SZ, SZ, false, Image.FORMAT_RGBA8)
+	img.fill(ELEMENT_CHIP_BG)
+	var hue: Color = meta.color as Color
+	var shape: String = str(meta.shape)
+	var mask: PackedByteArray = PackedByteArray()
+	mask.resize(SZ * SZ)
+	for y in SZ:
+		for x in SZ:
+			var fx: float = (float(x) + 0.5 - float(SZ) * 0.5) / (float(SZ) * 0.5)   # -1..1
+			var fy: float = (float(y) + 0.5 - float(SZ) * 0.5) / (float(SZ) * 0.5)   # -1..1
+			if _point_in_element_shape(shape, fx, fy):
+				mask[y * SZ + x] = 1
+	# Pass 1: hue rim/halo (1–2 px around core) strictly inside #0B0D10 backing (Art Bible §7.5: hue for glow/rim, near-white core)
+	for y in SZ:
+		for x in SZ:
+			if mask[y * SZ + x] == 1:
+				continue
+			var near1: bool = false
+			var near2: bool = false
+			for dy in range(-2, 3):
+				var ny: int = y + dy
+				if ny < 0 or ny >= SZ:
+					continue
+				for dx in range(-2, 3):
+					var nx: int = x + dx
+					if nx < 0 or nx >= SZ:
+						continue
+					if mask[ny * SZ + nx] == 1:
+						var d2: int = dx * dx + dy * dy
+						if d2 <= 2:
+							near1 = true
+						elif d2 <= 5:
+							near2 = true
+			if near1:
+				img.set_pixel(x, y, hue)
+			elif near2:
+				img.set_pixel(x, y, ELEMENT_CHIP_BG.lerp(hue, 0.42))
+	# Pass 2: near-white #F4F1E8 emblem core
+	for y in SZ:
+		for x in SZ:
+			if mask[y * SZ + x] == 1:
+				img.set_pixel(x, y, ELEMENT_CORE_WHITE)
+	var tex := ImageTexture.create_from_image(img)
+	_element_icon_cache[key] = tex
+	return tex
+
+
+static func _point_in_element_shape(shape: String, x: float, y: float) -> bool:
+	match shape:
+		"ingot":   # Kim (Metal): trapezoidal ingot / forged bar
+			return y >= -0.35 and y <= 0.45 and absf(x) <= 0.42 + (y + 0.35) * 0.30
+		"leaf":    # Mộc (Wood): pointed upright leaf with stem
+			var leaf_w: float = 0.56 * sin(clampf((y + 0.72) / 1.18, 0.0, 1.0) * PI)
+			var in_blade: bool = y >= -0.72 and y <= 0.46 and absf(x) <= leaf_w
+			var in_stem: bool = y > 0.40 and y <= 0.74 and absf(x) <= 0.11
+			return in_blade or in_stem
+		"drop":    # Thủy (Water): teardrop
+			var r_bot: float = Vector2(x, y - 0.22).length()
+			var in_base: bool = r_bot <= 0.46
+			var in_tip: bool = y >= -0.72 and y <= 0.22 and absf(x) <= ((y + 0.72) / 0.94) * 0.44
+			return in_base or in_tip
+		"flame":   # Hỏa (Fire): leaping twin-lick flame
+			var in_body: bool = y >= -0.74 and y <= 0.62 and absf(x + 0.10 * sin(y * 4.2)) <= (0.52 * sin(clampf((y + 0.74) / 1.36, 0.0, 1.0) * PI))
+			var inner_hollow: bool = y >= 0.15 and y <= 0.50 and absf(x) <= 0.12
+			return in_body and not inner_hollow
+		"mountain":   # Thổ (Earth): 3-peak stepped mountain ridge
+			var p_mid: bool = y >= -0.62 and y <= 0.58 and absf(x) <= (y + 0.62) * 0.58
+			var p_left: bool = y >= -0.18 and y <= 0.58 and absf(x + 0.46) <= (y + 0.18) * 0.52
+			var p_right: bool = y >= -0.10 and y <= 0.58 and absf(x - 0.46) <= (y + 0.10) * 0.52
+			return p_mid or p_left or p_right
+		"crystal":    # Băng (Ice): 6-point frost star / crystal
+			var r: float = Vector2(x, y).length()
+			if r > 0.76:
+				return false
+			var a: float = absf(x) <= 0.13 and absf(y) <= 0.74
+			var b: float = absf(0.5 * x + 0.866 * y) <= 0.13 and r <= 0.72
+			var c: float = absf(0.5 * x - 0.866 * y) <= 0.13 and r <= 0.72
+			return a or b or c
+		"bolt":       # Lôi (Lightning): sharp zig-zag lightning bolt
+			var top_seg: bool = y >= -0.74 and y <= 0.04 and absf(x - (-0.12 - (y + 0.74) * 0.42)) <= 0.22
+			var mid_bar: bool = y >= -0.10 and y <= 0.12 and x >= -0.44 and x <= 0.40
+			var bot_seg: bool = y >= 0.02 and y <= 0.76 and absf(x - (0.30 - (y - 0.02) * 0.62)) <= 0.20
+			return top_seg or mid_bar or bot_seg
+		"curls":      # Phong (Wind): 3 flowing wind streams
+			var s1: bool = absf(y + 0.42 - 0.12 * sin(x * 4.5)) <= 0.11 and x >= -0.68 and x <= 0.58
+			var s2: bool = absf(y - 0.0 - 0.12 * sin(x * 4.5 + 0.8)) <= 0.11 and x >= -0.56 and x <= 0.70
+			var s3: bool = absf(y - 0.42 - 0.12 * sin(x * 4.5 + 1.6)) <= 0.11 and x >= -0.68 and x <= 0.48
+			return s1 or s2 or s3
+		"sun":        # Quang (Light): radiant sun disc + 4 cardinal rays
+			var r: float = Vector2(x, y).length()
+			var disc: bool = r <= 0.36
+			var rays: bool = (absf(x) <= 0.11 and absf(y) <= 0.76 and r >= 0.46) or (absf(y) <= 0.11 and absf(x) <= 0.76 and r >= 0.46)
+			return disc or rays
+		"crescent":   # Ám (Darkness): crescent moon
+			var outer_d: float = Vector2(x + 0.08, y).length()
+			var cut_d: float = Vector2(x - 0.24, y + 0.06).length()
+			return outer_d <= 0.66 and cut_d >= 0.50
+		"spiral":     # Hỗn Độn (Chaos): vortex / yin-yang spiral ring
+			var r: float = Vector2(x, y).length()
+			var ang: float = atan2(y, x)
+			var spiral_r: float = fposmod(r * 2.8 - ang / (2.0 * PI), 1.0)
+			return r <= 0.72 and (r <= 0.20 or spiral_r <= 0.36)
+	# Fallback diamond
+	return absf(x) + absf(y) <= 0.64

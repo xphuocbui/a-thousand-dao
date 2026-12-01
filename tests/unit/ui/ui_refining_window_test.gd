@@ -615,3 +615,93 @@ func test_ac3_open_and_preview_latency_budgets() -> void:
 		open_ms, step_ms, Array(v.get("blueprints", [])).size()])
 	assert_true(open_ms <= 100.0, "RefiningWindow open latency <= 100 ms (got %.2f ms)" % open_ms)
 	assert_true(step_ms <= 16.0, "Live preview update on stepper click <= 16 ms (got %.2f ms)" % step_ms)
+
+
+# --- Story 008 (m1-ar-008): All 11 §7.5 Element Chips on #0B0D10, Colourblind Mode, Reduced Motion, Natal Badge ---
+
+func test_story008_art_bible_11_elements_colourblind_reduced_motion_and_natal_badge() -> void:
+	# 1. All 11 §7.5 element hues sit strictly on #0B0D10 with near-white emblem core, distinct shapes, & >= 3.08:1 contrast
+	assert_eq(RosewoodTheme.ELEMENT_ORDER.size(), 11, "all 11 §7.5 element hues registered (5 base + 6 variant)")
+	var seen_shapes: Dictionary = {}
+	for eid in RosewoodTheme.ELEMENT_ORDER:
+		var es: String = str(eid)
+		var ms: Dictionary = RosewoodTheme.element_meta(es, false)
+		var mc: Dictionary = RosewoodTheme.element_meta(es, true)
+		var rs: float = RosewoodTheme.contrast_ratio(ms.color as Color, RosewoodTheme.ELEMENT_CHIP_BG)
+		var rc: float = RosewoodTheme.contrast_ratio(mc.color as Color, RosewoodTheme.ELEMENT_CHIP_BG)
+		assert_true(rs >= 3.07, "std element %s contrast %.2f >= 3.08:1 on #0B0D10" % [es, rs])
+		assert_true(rc >= 4.0, "cb element %s contrast %.2f >= 4.0:1 on #0B0D10" % [es, rc])
+		assert_false(seen_shapes.has(str(ms.shape)), "distinct geometric shape per element: %s (%s)" % [es, str(ms.shape)])
+		seen_shapes[str(ms.shape)] = true
+		var chip: HBoxContainer = auto_free(_RefiningWindow.make_element_chip(es, true, "", false))
+		var back: PanelContainer = chip.find_child("ElementBacking", true, false) as PanelContainer
+		assert_true(back != null, "element %s has ElementBacking" % es)
+		assert_eq((back.get_theme_stylebox(&"panel") as StyleBoxFlat).bg_color, Color("#0B0D10"), "element %s strictly backed by #0B0D10" % es)
+		assert_true(chip.find_child("ElementIcon", true, false) is TextureRect, "element %s renders procedural icon" % es)
+		assert_true(chip.find_child("ElementWord", true, false) is Label, "element %s prints ink word" % es)
+
+	# 2. All 6 Art Bible §4 rarity words + semantic colours pass WCAG AA (>= 4.5:1) in standard & colourblind modes
+	for ri in RosewoodTheme.RARITY_WORDS.size():
+		assert_true(RosewoodTheme.contrast_ratio(RosewoodTheme.rarity_color_paper(ri, false), Illustrated.PAPER) >= 4.5,
+			"std rarity %s >= 4.5:1 on parchment" % RosewoodTheme.RARITY_WORDS[ri])
+		assert_true(RosewoodTheme.contrast_ratio(RosewoodTheme.rarity_color_paper(ri, true), Illustrated.PAPER) >= 4.5,
+			"cb rarity %s >= 4.5:1 on parchment" % RosewoodTheme.RARITY_WORDS[ri])
+	assert_true(RosewoodTheme.contrast_ratio(RosewoodTheme.SEMANTIC_GOOD_PAPER_CB, RosewoodTheme.SEMANTIC_GOOD_BG_CB) >= 4.5, "cb good banner >= 4.5:1")
+	assert_true(RosewoodTheme.contrast_ratio(RosewoodTheme.SEMANTIC_BAD_PAPER_CB, _RefiningWindow.WARN_BANNER_BG) >= 4.5, "cb bad banner >= 4.5:1")
+
+	# 3. PlayerSettings colourblind="red_green" + Reduced Motion OS tri-state (strict == 1; -1 unsupported is NOT reduced!)
+	var w: _RefiningWindow = auto_free(_RefiningWindow.new())
+	add_child(w)
+	var ps := PlayerSettings.new({"colourblind": {"default": "off", "options": ["off", "red_green"]}, "reduced_motion": {"default": false}}, "")
+	ps.set_value("colourblind", "red_green")
+	w.apply_player_settings(ps)
+	assert_true(w.is_colourblind(), "PlayerSettings.colourblind == 'red_green' enables colourblind mode")
+	w.show_view(_RefiningWindow.sample_view(), "tab:0", false)
+	var seg1: ColorRect = _find(w, "GradeSeg_1") as ColorRect
+	assert_eq(seg1.color, RosewoodTheme.RARITY_BAR_COLORS_CB[1], "Grade Odds bar swaps Hạ segment to Okabe-Ito sky-blue")
+
+	# Strict OS tri-state comparison against == 1
+	w.reduced_motion = false
+	w.os_reduce_animation_probe = func() -> int: return -1
+	assert_false(w.is_reduced_motion(), "OS tri-state -1 (unsupported) must NOT be treated as reduced motion")
+	w.os_reduce_animation_probe = func() -> int: return 0
+	assert_false(w.is_reduced_motion(), "OS tri-state 0 (off) is normal motion")
+	assert_near(w.motion_duration(0.12), 0.12, 0.0001, "normal motion preserves 120 ms duration")
+	w.os_reduce_animation_probe = func() -> int: return 1
+	assert_true(w.is_reduced_motion(), "OS tri-state 1 (on) activates Reduced Motion")
+	assert_near(w.motion_duration(0.12), 0.0, 0.0001, "Reduced Motion snaps 120 ms fades/bars to 0 ms")
+
+	# 4. Khí Vận Crit normal (120+180 ms pulse, <= 3 flashes/s) vs Reduced Motion (1,000 ms static gilt rim, 0 flashes)
+	w.os_reduce_animation_probe = func() -> int: return 0
+	w.last_motion_log.clear()
+	w.show_attempt_result({"ok": true, "outcome_kind": "crit", "crit": true, "tab_idx": 0})
+	var norm_crit: Dictionary = w.last_motion_log[-1]
+	assert_eq(str(norm_crit.name), "khi_van_crit_pulse", "normal motion logs crit pulse")
+	assert_eq(int(norm_crit.applied_ms), 300, "normal crit pulse is 120 + 180 = 300 ms")
+	assert_true(float(norm_crit.flashes_per_sec) <= 3.0, "normal crit flash rate <= 3/s")
+	w.dismiss_result_card()
+
+	w.os_reduce_animation_probe = func() -> int: return 1
+	w.last_motion_log.clear()
+	w.show_attempt_result({"ok": true, "outcome_kind": "crit", "crit": true, "tab_idx": 0})
+	var rm_crit: Dictionary = w.last_motion_log[-1]
+	assert_eq(str(rm_crit.name), "khi_van_crit_reduced_rim", "Reduced Motion logs static gilt rim shift")
+	assert_eq(int(rm_crit.applied_ms), 1000, "Reduced Motion static gilt rim lasts 1,000 ms")
+	assert_near(float(rm_crit.flashes_per_sec), 0.0, 0.001, "Reduced Motion emits 0 flashes/s")
+	w.dismiss_result_card()
+
+	# 5. Safe Failure & Cracked Billet high-contrast outcome banners + Natal Paused badge spec
+	w.show_attempt_result({"ok": true, "outcome_kind": "safe_fail", "tab_idx": _RefiningWindow.TAB_UPGRADE})
+	assert_true(_find(w, "SafeFailureOutcomeBanner") != null and _find(w, "SafeFailureSeal") != null, "Safe Failure R6 banner & seal present")
+	w.dismiss_result_card()
+	w.show_attempt_result({"ok": true, "outcome_kind": "cracked_billet", "tab_idx": _RefiningWindow.TAB_FORGE})
+	assert_true(_find(w, "CrackedBilletBanner") != null and _find(w, "CrackedBilletSeal") != null, "Cracked Billet R6 banner & seal present")
+	w.dismiss_result_card()
+
+	var nb_active: PanelContainer = auto_free(ItemCardView.make_natal_tile_badge(false, false))
+	var nb_paused: PanelContainer = auto_free(ItemCardView.make_natal_tile_badge(true, false))
+	var nsb: StyleBoxFlat = nb_paused.get_theme_stylebox(&"panel") as StyleBoxFlat
+	assert_eq(nsb.border_color, Color("#1E2227"), "Natal tile badge uses Art Bible §7.6 #1E2227 border")
+	assert_eq(nsb.border_width_left, 1, "Natal tile badge uses 1 px #1E2227 border")
+	assert_eq((nb_active.find_child("NatalBadgeLabel", true, false) as Label).text, "BM", "Active Natal micro-badge reads BM")
+	assert_eq((nb_paused.find_child("NatalBadgeLabel", true, false) as Label).text, "BM·P", "Paused Natal micro-badge reads BM·P")

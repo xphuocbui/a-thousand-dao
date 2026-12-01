@@ -39,22 +39,11 @@ const ROLE_CHIPS := [
 ]
 
 ## Canonical Art Bible §7.5 element hues — ALWAYS rendered on near-black #0B0D10 backing with near-white emblem core.
-const ELEMENT_CHIP_BG := Color("#0B0D10")
-const ELEMENT_CHIP_BORDER := Color("#1E2227")
-const ELEMENT_CORE_WHITE := Color("#F4F1E8")
-const ELEMENT_META := {
-	"kim": {"label": "Kim", "en": "Metal", "glyph": "金", "color": Color("#FFFFFF")},
-	"moc": {"label": "Mộc", "en": "Wood", "glyph": "木", "color": Color("#22B07A")},
-	"thuy": {"label": "Thủy", "en": "Water", "glyph": "水", "color": Color("#2A50E0")},
-	"hoa": {"label": "Hỏa", "en": "Fire", "glyph": "火", "color": Color("#FF7A1A")},
-	"tho": {"label": "Thổ", "en": "Earth", "glyph": "土", "color": Color("#B47A40")},
-	"bang": {"label": "Băng", "en": "Ice", "glyph": "冰", "color": Color("#C8F8FF")},
-	"loi": {"label": "Lôi", "en": "Lightning", "glyph": "雷", "color": Color("#B060FF")},
-	"phong": {"label": "Phong", "en": "Wind", "glyph": "風", "color": Color("#B5F5E0")},
-	"quang": {"label": "Quang", "en": "Light", "glyph": "光", "color": Color("#FFFBE0")},
-	"am": {"label": "Ám", "en": "Darkness", "glyph": "暗", "color": Color("#8A3AB8")},
-	"hon_don": {"label": "Hỗn Độn", "en": "Chaos", "glyph": "混", "color": Color("#C02CA8")},
-}
+## Centralized in [RosewoodTheme] so Water #2A50E0 (3.08:1) and Darkness #8A3AB8 (3.13:1) never regress onto wood/tile.
+const ELEMENT_CHIP_BG := RosewoodTheme.ELEMENT_CHIP_BG
+const ELEMENT_CHIP_BORDER := RosewoodTheme.ELEMENT_CHIP_BORDER
+const ELEMENT_CORE_WHITE := RosewoodTheme.ELEMENT_CORE_WHITE
+const ELEMENT_META := RosewoodTheme.ELEMENT_HUES
 
 ## Grade / Rarity names & Art Bible §4 paper-surface ink colours (>= 5.5:1 on #E3D4AE parchment).
 const GRADE_WORDS := ["Phàm", "Hạ", "Trung", "Thượng", "Cực"]
@@ -76,12 +65,25 @@ const GRADE_BAR_COLORS := [
 const DISABLED_BG := Color("#CFC09A")
 const DISABLED_BORDER := Color("#7A5C38")
 const DISABLED_TEXT := Color("#594A3C")   # >= 5.2:1 muted ink on #E3D4AE/#CFC09A
-const SAFE_SHIELD_BG := Color("#D1E0D4")
-const SAFE_SHIELD_INK := Color("#14523B")
+const SAFE_SHIELD_BG := RosewoodTheme.SEMANTIC_GOOD_BG
+const SAFE_SHIELD_INK := RosewoodTheme.SEMANTIC_GOOD_PAPER
 const WARN_BANNER_BG := Color("#E8D2AA")
 const WARN_BANNER_BORDER := Color("#8B5A1E")
 const CRIT_SEAL_BG := Color("#E3D4AE")
 const CRIT_SEAL_INK := Color("#5E4316")   # gilt on parchment (5.8:1; never #C9A25A on parchment)
+
+## Section 10 canonical UI motion durations (seconds).
+const MOTION_ENTER_SEC := 0.12
+const MOTION_EXIT_SEC := 0.08
+const MOTION_HOVER_SEC := 0.08
+const MOTION_CONFIRM_SEC := 0.10
+const MOTION_BAR_SEC := 0.12
+const MOTION_R6_OPEN_SEC := 0.12
+const MOTION_CRIT_BRIGHTEN_SEC := 0.12
+const MOTION_CRIT_PULSE_SEC := 0.18
+const MOTION_CRIT_REDUCED_HOLD_SEC := 1.0
+const MOTION_BANNER_IN_SEC := 0.08
+const MOTION_BANNER_OUT_SEC := 0.12
 
 ## Pure-peek preview callback: func(cfg: Dictionary) -> Dictionary (wired to GameQuery.refining_preview).
 var preview_reader: Callable = Callable()
@@ -91,6 +93,12 @@ var autofill_reader: Callable = Callable()
 var layout_w: float = 0.0
 ## Reduced motion flag (also checks DisplayServer.accessibility_should_reduce_animation() == 1).
 var reduced_motion: bool = false
+## Red-green colourblind mode flag (PlayerSettings.colourblind == "red_green").
+var colourblind: bool = false
+## Optional injectable OS reduced-motion probe returning tri-state int (-1 unsupported, 0 off, 1 on).
+var os_reduce_animation_probe: Callable = Callable()
+## Rolling transition telemetry log ({name, reduced_motion, requested_ms, applied_ms, flashes_per_sec}).
+var last_motion_log: Array = []
 
 # Ephemeral UI-only configuration state (zero gameplay state owned; ADR-0006).
 var tab_idx: int = TAB_FORGE
@@ -155,6 +163,15 @@ var _r3_headings: Array = []
 var _r4_headings: Array = []
 var _zone_stops: Array = []
 var _crit_pulse_tween: Tween = null
+var _enter_tween: Tween = null
+var _exit_tween: Tween = null
+var _bar_tween: Tween = null
+var _confirm_tween: Tween = null
+var _r6_enter_tween: Tween = null
+var _refusal_tween: Tween = null
+var _toast_tween: Tween = null
+var _prev_p_refine: float = -1.0
+var _prev_grade_probs: Array = []
 
 
 func _init() -> void:
@@ -199,17 +216,13 @@ func _init() -> void:
 	_refusal_timer = Timer.new()
 	_refusal_timer.one_shot = true
 	_refusal_timer.wait_time = 2.0
-	_refusal_timer.timeout.connect(func():
-		if _refusal_strip != null and is_instance_valid(_refusal_strip):
-			_refusal_strip.visible = false)
+	_refusal_timer.timeout.connect(_fade_out_refusal)
 	add_child(_refusal_timer)
 
 	_toast_timer = Timer.new()
 	_toast_timer.one_shot = true
 	_toast_timer.wait_time = 3.0
-	_toast_timer.timeout.connect(func():
-		if _toast_strip != null and is_instance_valid(_toast_strip):
-			_toast_strip.visible = false)
+	_toast_timer.timeout.connect(_fade_out_toast)
 	add_child(_toast_timer)
 
 
@@ -221,6 +234,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if Input.joy_connection_changed.is_connected(_on_joy_connection_changed):
 		Input.joy_connection_changed.disconnect(_on_joy_connection_changed)
+	_kill_all_motion_tweens()
 
 
 func _process(_delta: float) -> void:
@@ -258,7 +272,145 @@ func is_compact_layout() -> bool:
 
 ## True when Reduced Motion is active via settings OR Godot 4.7.1 OS tri-state accessibility query (strict == 1).
 func is_reduced_motion() -> bool:
-	return reduced_motion or (DisplayServer.accessibility_should_reduce_animation() == 1)
+	if reduced_motion:
+		return true
+	var os_state: int = int(os_reduce_animation_probe.call()) if os_reduce_animation_probe.is_valid() else DisplayServer.accessibility_should_reduce_animation()
+	return os_state == 1
+
+
+## Central motion duration resolver (Art Bible §7.15 & refining-window.md Section 10).
+## Returns 0.0 when Reduced Motion is active; otherwise returns [param normal_sec].
+func motion_duration(normal_sec: float) -> float:
+	return 0.0 if is_reduced_motion() else maxf(0.0, normal_sec)
+
+
+## Toggles red-green colourblind mode (PlayerSettings.colourblind == "red_green") and re-renders in place.
+func set_colourblind(on: bool) -> void:
+	if colourblind == on:
+		return
+	colourblind = on
+	if not view.is_empty():
+		_build()
+
+
+## True when red-green colourblind swap palette is active.
+func is_colourblind() -> bool:
+	return colourblind
+
+
+## Applies both reduced-motion and red-green colourblind accessibility flags atomically.
+func set_accessibility(rm: bool, cb: bool) -> void:
+	reduced_motion = rm
+	var cb_changed: bool = (colourblind != cb)
+	colourblind = cb
+	if cb_changed and not view.is_empty():
+		_build()
+
+
+## Syncs accessibility flags from a [PlayerSettings] store (colourblind == "red_green", reduced_motion).
+func apply_player_settings(settings: PlayerSettings) -> void:
+	if settings == null:
+		return
+	set_accessibility(bool(settings.value("reduced_motion")), str(settings.value("colourblind")) == "red_green")
+
+
+func _good_ink() -> Color:
+	return RosewoodTheme.SEMANTIC_GOOD_PAPER_CB if colourblind else RosewoodTheme.SEMANTIC_GOOD_PAPER
+
+
+func _bad_ink() -> Color:
+	return RosewoodTheme.SEMANTIC_BAD_PAPER_CB if colourblind else RosewoodTheme.SEMANTIC_BAD_PAPER
+
+
+func _good_bg() -> Color:
+	return RosewoodTheme.SEMANTIC_GOOD_BG_CB if colourblind else RosewoodTheme.SEMANTIC_GOOD_BG
+
+
+func _grade_paper_color(idx: int) -> Color:
+	return RosewoodTheme.rarity_color_paper(idx, colourblind)
+
+
+func _grade_bar_color(idx: int) -> Color:
+	return RosewoodTheme.rarity_bar_color(idx, colourblind)
+
+
+func _record_motion(transition_name: String, requested_sec: float, applied_sec: float, flashes_per_sec: float = 0.0) -> void:
+	last_motion_log.append({
+		"name": transition_name,
+		"reduced_motion": is_reduced_motion(),
+		"requested_ms": int(roundf(requested_sec * 1000.0)),
+		"applied_ms": int(roundf(applied_sec * 1000.0)),
+		"flashes_per_sec": flashes_per_sec,
+	})
+	if last_motion_log.size() > 32:
+		last_motion_log.pop_front()
+
+
+func _kill_tween(t: Tween) -> void:
+	if t != null and t.is_valid():
+		t.kill()
+
+
+func _kill_all_motion_tweens() -> void:
+	_kill_tween(_crit_pulse_tween)
+	_crit_pulse_tween = null
+	_kill_tween(_enter_tween)
+	_enter_tween = null
+	_kill_tween(_exit_tween)
+	_exit_tween = null
+	_kill_tween(_bar_tween)
+	_bar_tween = null
+	_kill_tween(_confirm_tween)
+	_confirm_tween = null
+	_kill_tween(_r6_enter_tween)
+	_r6_enter_tween = null
+	_kill_tween(_refusal_tween)
+	_refusal_tween = null
+	_kill_tween(_toast_tween)
+	_toast_tween = null
+
+
+## Plays Screen Enter transition (120 ms fade in + 2 px container-safe offset_transform settle; 0 ms in Reduced Motion).
+func play_screen_enter() -> void:
+	_kill_tween(_enter_tween)
+	_enter_tween = null
+	var dur: float = motion_duration(MOTION_ENTER_SEC)
+	_record_motion("screen_enter", MOTION_ENTER_SEC, dur, 0.0)
+	if _workbench_root == null or not is_instance_valid(_workbench_root):
+		return
+	if dur <= 0.0 or not is_inside_tree():
+		_workbench_root.modulate.a = 1.0
+		_workbench_root.offset_transform_enabled = false
+		_workbench_root.offset_transform_position = Vector2.ZERO
+		return
+	_workbench_root.modulate.a = 0.0
+	_workbench_root.offset_transform_enabled = true
+	_workbench_root.offset_transform_position = Vector2(0.0, 2.0)
+	_enter_tween = create_tween()
+	_enter_tween.set_parallel(true)
+	_enter_tween.tween_property(_workbench_root, "modulate:a", 1.0, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_enter_tween.tween_property(_workbench_root, "offset_transform_position", Vector2.ZERO, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_enter_tween.chain().tween_callback(func():
+		if is_instance_valid(_workbench_root):
+			_workbench_root.offset_transform_enabled = false)
+
+
+## Plays Screen Exit transition (80 ms fade out; 0 ms instant hide in Reduced Motion).
+func play_screen_exit() -> void:
+	_kill_tween(_exit_tween)
+	_exit_tween = null
+	var dur: float = motion_duration(MOTION_EXIT_SEC)
+	_record_motion("screen_exit", MOTION_EXIT_SEC, dur, 0.0)
+	if _workbench_root == null or not is_instance_valid(_workbench_root):
+		return
+	if dur <= 0.0 or not is_inside_tree():
+		_workbench_root.modulate.a = 1.0
+		return
+	_exit_tween = create_tween()
+	_exit_tween.tween_property(_workbench_root, "modulate:a", 0.0, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_exit_tween.tween_callback(func():
+		if is_instance_valid(_workbench_root):
+			_workbench_root.modulate.a = 1.0)
 
 
 ## Godot 4.7.1 IME-safe text input check (ADR-0010 Probe #4: guards ime_get_text with FEATURE_IME).
@@ -376,48 +528,12 @@ static func _personal_savings_text(sav: int) -> String:
 
 
 ## Builds an Art Bible §7.5 element chip strictly backed by near-black #0B0D10 with near-white emblem core + ink label.
-static func make_element_chip(elem_id: String, show_word: bool = true, extra_text: String = "") -> HBoxContainer:
-	var row_box := HBoxContainer.new()
-	row_box.name = "ElementChip_" + (elem_id if elem_id != "" else "none")
-	row_box.add_theme_constant_override(&"separation", 5)
-	row_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var meta: Dictionary = ELEMENT_META.get(elem_id, {"label": elem_id.capitalize() if elem_id != "" else "Neutral", "en": "Neutral", "glyph": "◇", "color": Color("#E8D9B5")})
-	var hue: Color = meta.color as Color
+static func make_element_chip(elem_id: String, show_word: bool = true, extra_text: String = "", cb: bool = false) -> HBoxContainer:
+	return RosewoodTheme.make_element_chip(elem_id, show_word, extra_text, cb)
 
-	var badge := PanelContainer.new()
-	badge.name = "ElementBacking"
-	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = ELEMENT_CHIP_BG   # strictly #0B0D10 (>= 3.08:1 across all 11 hues)
-	sb.border_color = hue
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(3)
-	sb.content_margin_left = 5.0
-	sb.content_margin_right = 5.0
-	sb.content_margin_top = 1.0
-	sb.content_margin_bottom = 1.0
-	badge.add_theme_stylebox_override(&"panel", sb)
-	var glyph := Label.new()
-	glyph.name = "ElementGlyph"
-	glyph.text = str(meta.glyph)
-	glyph.add_theme_color_override(&"font_color", ELEMENT_CORE_WHITE)
-	glyph.add_theme_font_size_override(&"font_size", 14)
-	glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	badge.add_child(glyph)
-	row_box.add_child(badge)
 
-	if show_word:
-		var lbl := Label.new()
-		lbl.name = "ElementWord"
-		var wtxt: String = str(meta.label)
-		if extra_text != "":
-			wtxt += " " + extra_text
-		lbl.text = wtxt
-		lbl.add_theme_color_override(&"font_color", Illustrated.INK)
-		lbl.add_theme_font_size_override(&"font_size", 14)
-		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row_box.add_child(lbl)
-	return row_box
+func _make_elem_chip(elem_id: String, show_word: bool = true, extra_text: String = "") -> HBoxContainer:
+	return RosewoodTheme.make_element_chip(elem_id, show_word, extra_text, colourblind)
 
 
 ## Applies a deep-link directive string ("tab:2|item:it_1|return:abode").
@@ -518,6 +634,8 @@ func dismiss_result_card() -> void:
 	if _crit_pulse_tween != null and _crit_pulse_tween.is_valid():
 		_crit_pulse_tween.kill()
 		_crit_pulse_tween = null
+	_kill_tween(_r6_enter_tween)
+	_r6_enter_tween = null
 	if _r6_overlay != null and is_instance_valid(_r6_overlay):
 		if _r6_overlay.get_parent() != null:
 			_r6_overlay.get_parent().remove_child(_r6_overlay)
@@ -577,6 +695,7 @@ func handle_escape_with_tooltips(tooltip_open: bool, tooltip_focused: bool) -> S
 		"result_card":
 			dismiss_result_card()
 		"exit":
+			play_screen_exit()
 			back_requested.emit(return_to)
 	return pick
 
@@ -715,8 +834,11 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	view = v
 	locked = is_locked
 	_armed_confirm = {}
+	_prev_p_refine = -1.0
+	_prev_grade_probs.clear()
 	_ensure_defaults()
 	super.show_view(v, "", is_locked)
+	play_screen_enter()
 	var ctx: Dictionary = Dictionary(v.get("context", {}))
 	var locks_d: Dictionary = Dictionary(v.get("locks", {}))
 	var focus_pct: int = int(roundf(float(locks_d.get("focus_yield_share", 1.0)) * 100.0))
@@ -873,9 +995,11 @@ func _icon_tex(path: String) -> Texture2D:
 func _make_icon_frame(path: String, px: float, rarity: int = 1, missing_tip: bool = true) -> PanelContainer:
 	var frame := PanelContainer.new()
 	frame.name = "IconFrame"
-	var st: Dictionary = LinkStyle.style_of("item", str(clampi(rarity, 1, 6)), "wood")
-	var edge: Color = st.colour if st.colour is Color else Illustrated.BRASS_DIM
-	frame.add_theme_stylebox_override(&"panel", Illustrated.box(Color("#1B120C"), edge, 2, 2.0, 3))
+	var rc: int = clampi(rarity, 1, 6)
+	var st: Dictionary = LinkStyle.style_of("item", str(rc), "wood")
+	var edge: Color = _grade_bar_color(rc - 1) if colourblind else (st.colour if st.colour is Color else Illustrated.BRASS_DIM)
+	var border_px: int = 3 if rc >= 4 else 2   # Godot 4.7 non-feathered rim width compensation
+	frame.add_theme_stylebox_override(&"panel", Illustrated.box(Color("#1B120C"), edge, border_px, 2.0, 3))
 	frame.custom_minimum_size = Vector2(px, px)
 	frame.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -905,7 +1029,7 @@ func _build_r1_and_r2() -> void:
 	# R1 Tab Bar (4 primary tabs)
 	var r1_panel := PanelContainer.new()
 	r1_panel.name = "R1TabBar"
-	r1_panel.add_theme_stylebox_override(&"panel", Illustrated.box(Color("#2A1A12"), Illustrated.BRASS_DIM, 1, 4.0 if comp else 6.0, 3))
+	r1_panel.add_theme_stylebox_override(&"panel", Illustrated.box(Color("#2A1A12"), Illustrated.BRASS_DIM, 2, 4.0 if comp else 6.0, 3))
 	header.add_child(r1_panel)
 
 	_r1_tabs = HFlowContainer.new()
@@ -931,6 +1055,7 @@ func _build_r1_and_r2() -> void:
 		b.custom_minimum_size = Vector2(0, 36 if comp else 40)
 		b.accessibility_name = "%s, tab %d of 4%s" % [lbl, idx + 1, ", selected" if tab_idx == idx else ""]
 		_style_tab_button(b, tab_idx == idx)
+		_attach_brass_hover(b)
 		b.pressed.connect(select_tab.bind(idx))
 		TooltipLayer.set_tip(b, {"title": lbl, "summary": "Switch tab (Ctrl+Tab or LB/RB)."})
 		_r1_tabs.add_child(b)
@@ -938,7 +1063,7 @@ func _build_r1_and_r2() -> void:
 	# R2 Sticky Workshop Context Header (NO duplicate Linh thạch — Z1 top bar already displays it!)
 	_r2_header = PanelContainer.new()
 	_r2_header.name = "R2ContextHeader"
-	_r2_header.add_theme_stylebox_override(&"panel", Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 1, 6.0 if comp else 8.0, 2))
+	_r2_header.add_theme_stylebox_override(&"panel", Illustrated.recess(Illustrated.PAPER, Color(Illustrated.SEPIA, 0.85), 2, 6.0 if comp else 8.0, 2))
 	header.add_child(_r2_header)
 
 	var ctx: Dictionary = Dictionary(view.get("context", {}))
@@ -1048,13 +1173,13 @@ func _build_r1_and_r2() -> void:
 	})
 	row2.add_child(kd_box)
 
-	# Kim & Hỏa purity chips (#0B0D10-backed Art Bible §7.5)
-	var kim_chip := make_element_chip("kim", true, "%d" % int(roundf(float(crafter.get("kim", 0.0)))))
+	# Kim & Hỏa purity chips (#0B0D10-backed Art Bible §7.5; honours colourblind: "red_green")
+	var kim_chip := _make_elem_chip("kim", true, "%d" % int(roundf(float(crafter.get("kim", 0.0)))))
 	kim_chip.focus_mode = Control.FOCUS_ALL
 	TooltipLayer.set_tip(kim_chip, {"title": "Kim (Metal) Purity", "summary": "Raises artifact refining success rate."})
 	row2.add_child(kim_chip)
 
-	var hoa_chip := make_element_chip("hoa", true, "%d" % int(roundf(float(crafter.get("hoa", 0.0)))))
+	var hoa_chip := _make_elem_chip("hoa", true, "%d" % int(roundf(float(crafter.get("hoa", 0.0)))))
 	hoa_chip.focus_mode = Control.FOCUS_ALL
 	TooltipLayer.set_tip(hoa_chip, {"title": "Hỏa (Fire) Purity", "summary": "Reduces spirit-stone refining fuel cost asymptotically."})
 	row2.add_child(hoa_chip)
@@ -1068,10 +1193,10 @@ func _build_r1_and_r2() -> void:
 	foc_lbl.focus_mode = Control.FOCUS_ALL
 	if focus_ok:
 		foc_lbl.text = "Focus: %d%% (≥ 50%% ✓)" % focus_pct
-		foc_lbl.add_theme_color_override(&"font_color", SAFE_SHIELD_INK)
+		foc_lbl.add_theme_color_override(&"font_color", _good_ink())
 	else:
 		foc_lbl.text = "[!] Focus %d%% — needs ≥ 50%%" % focus_pct
-		foc_lbl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
+		foc_lbl.add_theme_color_override(&"font_color", _bad_ink())
 	foc_lbl.add_theme_font_size_override(&"font_size", 14 if comp else 16)
 	TooltipLayer.set_tip(foc_lbl, {
 		"title": "Season Focus Remaining",
@@ -1903,13 +2028,13 @@ func _add_material_stepper_row(parent: Control, m: Dictionary, is_catalyst: bool
 	info.add_child(hline)
 
 	var nl := Label.new()
-	nl.text = "%s (R%d · V%d)" % [mname, rar, bv]
-	nl.theme_type_variation = &"RowLabel"
-	nl.add_theme_color_override(&"font_color", Illustrated.INK)
+	var rar_word: String = RosewoodTheme.RARITY_WORDS[clampi(rar - 1, 0, RosewoodTheme.RARITY_WORDS.size() - 1)]
+	nl.text = "%s (R%d %s · V%d)" % [mname, rar, rar_word, bv]
+	nl.add_theme_color_override(&"font_color", _grade_paper_color(rar - 1))
 	nl.add_theme_font_size_override(&"font_size", 15)
 	hline.add_child(nl)
 	if elem != "":
-		hline.add_child(make_element_chip(elem, true))
+		hline.add_child(_make_elem_chip(elem, true))
 
 	var meta_lbl := Label.new()
 	meta_lbl.name = "OriginLabel_" + iid
@@ -1965,6 +2090,8 @@ func _add_material_stepper_row(parent: Control, m: Dictionary, is_catalyst: bool
 func _rebuild_r4_preview() -> void:
 	if _r4_col == null or not is_instance_valid(_r4_col):
 		return
+	_kill_tween(_bar_tween)
+	_bar_tween = null
 	_r4_headings.clear()
 	for ch in _r4_col.get_children():
 		_r4_col.remove_child(ch)
@@ -2001,11 +2128,11 @@ func _rebuild_r4_preview() -> void:
 	if tab_idx == TAB_UPGRADE:
 		var safe_box := PanelContainer.new()
 		safe_box.name = "SafeFailureBanner"
-		safe_box.add_theme_stylebox_override(&"panel", Illustrated.recess(SAFE_SHIELD_BG, SAFE_SHIELD_INK, 1, 6.0, 3))
+		safe_box.add_theme_stylebox_override(&"panel", Illustrated.recess(_good_bg(), _good_ink(), 2, 6.0, 3))
 		var safe_lbl := Label.new()
-		safe_lbl.text = "Original treasure safe on failure — tier, grade, equip state, bound state, and Natal seasons are preserved."
+		safe_lbl.text = "[Safe] Original treasure safe on failure — tier, grade, equip state, bound state, and Natal seasons are preserved."
 		safe_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		safe_lbl.add_theme_color_override(&"font_color", SAFE_SHIELD_INK)
+		safe_lbl.add_theme_color_override(&"font_color", _good_ink())
 		safe_lbl.add_theme_font_size_override(&"font_size", 14)
 		safe_box.add_child(safe_lbl)
 		sec_prev.add_child(safe_box)
@@ -2031,7 +2158,7 @@ func _rebuild_r4_preview() -> void:
 		el_pre.add_theme_color_override(&"font_color", Illustrated.INK)
 		el_pre.add_theme_font_size_override(&"font_size", 16)
 		erow.add_child(el_pre)
-		erow.add_child(make_element_chip(elem_id, true))
+		erow.add_child(_make_elem_chip(elem_id, true))
 		sec_prev.add_child(erow)
 
 	if tab_idx == TAB_FORGE:
@@ -2072,7 +2199,21 @@ func _rebuild_r4_preview() -> void:
 	TooltipLayer.set_tip(bd_hint, odds_tip)
 	odds_row.add_child(bd_hint)
 
-	sec_prev.add_child(Illustrated.gauge(clampf(p_ref / 100.0, 0.0, 1.0), SAFE_SHIELD_INK if p_ref >= 60.0 else Illustrated.GILT, 12.0))
+	var target_share: float = clampf(p_ref / 100.0, 0.0, 1.0)
+	var start_share: float = _prev_p_refine if _prev_p_refine >= 0.0 else target_share
+	var p_bar: ProgressBar = Illustrated.gauge(start_share, _good_ink() if p_ref >= 60.0 else Illustrated.GILT, 12.0)
+	p_bar.name = "SuccessOddsGauge"
+	sec_prev.add_child(p_bar)
+	_prev_p_refine = target_share
+	if absf(target_share - start_share) > 0.0005:
+		var bdur: float = motion_duration(MOTION_BAR_SEC)
+		_record_motion("p_refine_bar", MOTION_BAR_SEC, bdur, 0.0)
+		if bdur > 0.0 and is_inside_tree():
+			_kill_tween(_bar_tween)
+			_bar_tween = create_tween()
+			_bar_tween.tween_property(p_bar, "value", target_share, bdur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		else:
+			p_bar.value = target_share
 
 	if tab_idx == TAB_FORGE or tab_idx == TAB_BLUEPRINTS:
 		var fail_note := Label.new()
@@ -2216,27 +2357,33 @@ func _build_grade_odds_bar(parent: Control) -> void:
 	ghead.add_theme_font_size_override(&"font_size", 14)
 	parent.add_child(ghead)
 
-	# Segmented odds bar
+	# Segmented odds bar (widened 2 px frame for Godot 4.7 non-feathered lines; 120 ms ease-out or 0 ms Reduced Motion)
 	var bar_frame := PanelContainer.new()
 	bar_frame.name = "GradeOddsBar"
-	bar_frame.add_theme_stylebox_override(&"panel", Illustrated.recess(Color("#2B2118"), Illustrated.BRASS_DIM, 1, 2.0, 2))
-	bar_frame.custom_minimum_size = Vector2(0, 20)
+	bar_frame.add_theme_stylebox_override(&"panel", Illustrated.recess(Color("#2B2118"), Illustrated.BRASS_DIM, 2, 2.0, 2))
+	bar_frame.custom_minimum_size = Vector2(0, 22)
 	parent.add_child(bar_frame)
 
 	var seg_row := HBoxContainer.new()
 	seg_row.add_theme_constant_override(&"separation", 1)
 	bar_frame.add_child(seg_row)
+	var seg_targets: Array = []   # [{seg: ColorRect, from: float, to: float}]
+	var probs_changed: bool = false
 	for i in 5:
 		var pv: float = float(probs[i]) if i < probs.size() else 0.0
+		var prev_v: float = float(_prev_grade_probs[i]) if i < _prev_grade_probs.size() else pv
+		if absf(pv - prev_v) > 0.0005:
+			probs_changed = true
 		if pv > 0.0001:
 			var seg := ColorRect.new()
 			seg.name = "GradeSeg_%d" % i
-			seg.color = GRADE_BAR_COLORS[i]
+			seg.color = _grade_bar_color(i)
 			seg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			seg.size_flags_stretch_ratio = pv
+			seg.size_flags_stretch_ratio = maxf(0.001, prev_v if prev_v > 0.0001 else pv)
 			seg.custom_minimum_size = Vector2(4, 16)
 			TooltipLayer.set_tip(seg, {"title": "%s phẩm" % GRADE_WORDS[i], "fact": "%.1f%%" % (pv * 100.0)})
 			seg_row.add_child(seg)
+			seg_targets.append({"seg": seg, "to": pv})
 		if i == cap and cap < 4:
 			var cap_mark := ColorRect.new()
 			cap_mark.name = "GradeCapMarker"
@@ -2244,8 +2391,22 @@ func _build_grade_odds_bar(parent: Control) -> void:
 			cap_mark.custom_minimum_size = Vector2(3, 16)
 			TooltipLayer.set_tip(cap_mark, {"title": "Grade Cap", "summary": "Max rollable grade here is %s phẩm." % GRADE_WORDS[cap]})
 			seg_row.add_child(cap_mark)
+	_prev_grade_probs = probs.duplicate()
+	if probs_changed and not seg_targets.is_empty():
+		var gdur: float = motion_duration(MOTION_BAR_SEC)
+		_record_motion("grade_odds_bar", MOTION_BAR_SEC, gdur, 0.0)
+		if gdur > 0.0 and is_inside_tree():
+			var gtween: Tween = _bar_tween if (_bar_tween != null and _bar_tween.is_valid()) else create_tween()
+			_bar_tween = gtween
+			gtween.set_parallel(true)
+			for st_d in seg_targets:
+				var seg_c: ColorRect = st_d.seg as ColorRect
+				gtween.tween_property(seg_c, "size_flags_stretch_ratio", float(st_d.to), gdur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		else:
+			for st_d in seg_targets:
+				(st_d.seg as ColorRect).size_flags_stretch_ratio = float(st_d.to)
 
-	# Printed colourblind-safe rarity words + exact percentages + Cap marker + Khí Vận crit
+	# Printed colourblind-safe regular-weight rarity words + exact percentages + Cap marker + Khí Vận crit
 	var leg := HFlowContainer.new()
 	leg.name = "GradeOddsLegend"
 	leg.add_theme_constant_override(&"h_separation", 10)
@@ -2257,7 +2418,7 @@ func _build_grade_odds_bar(parent: Control) -> void:
 		var cap_s: String = " [Cap]" if i == cap else ""
 		var sc_s: String = " (↑ Hạ)" if (i == 0 and scarred) else ""
 		l.text = "%s %.1f%%%s%s" % [GRADE_WORDS[i], pv * 100.0, sc_s, cap_s]
-		l.add_theme_color_override(&"font_color", GRADE_COLORS_PAPER[i])
+		l.add_theme_color_override(&"font_color", _grade_paper_color(i))
 		l.add_theme_font_size_override(&"font_size", 14)
 		leg.add_child(l)
 
@@ -2301,15 +2462,21 @@ func _build_upgrade_diff_and_locks(parent: Control) -> void:
 		var aval: int = int(aft.get("value", 0))
 
 		var lines_arr: Array = [
-			"Tier / Grade: T%d %s  →  T%d %s" % [bt, GRADE_WORDS[bg], at, GRADE_WORDS[ag]],
-			"ATK: %d  →  %d (%s)" % [int(batk), int(aatk), _delta_text(aatk - batk)],
-			"DEF: %d  →  %d (%s)" % [int(bdef), int(adef), _delta_text(adef - bdef)],
-			"Value: %s LT  →  %s LT (%s)" % [_fmt_int(bval), _fmt_int(aval), _delta_text(float(aval - bval))],
+			["Tier / Grade: T%d %s  →  T%d %s" % [bt, GRADE_WORDS[bg], at, GRADE_WORDS[ag]], 0.0],
+			["ATK: %d  →  %d (%s)" % [int(batk), int(aatk), _delta_text(aatk - batk)], aatk - batk],
+			["DEF: %d  →  %d (%s)" % [int(bdef), int(adef), _delta_text(adef - bdef)], adef - bdef],
+			["Value: %s LT  →  %s LT (%s)" % [_fmt_int(bval), _fmt_int(aval), _delta_text(float(aval - bval))], float(aval - bval)],
 		]
-		for ln in lines_arr:
+		for row_spec in lines_arr:
 			var l := Label.new()
-			l.text = str(ln)
-			l.add_theme_color_override(&"font_color", Illustrated.INK)
+			l.text = str(row_spec[0])
+			var dv: float = float(row_spec[1])
+			var row_col: Color = Illustrated.INK
+			if dv > 0.01:
+				row_col = _good_ink()
+			elif dv < -0.01:
+				row_col = _bad_ink()
+			l.add_theme_color_override(&"font_color", row_col)
 			l.add_theme_font_size_override(&"font_size", 14)
 			dc.add_child(l)
 
@@ -2417,7 +2584,7 @@ func _build_affix_bias_section() -> void:
 		var rl := Label.new()
 		rl.name = "Bias_" + str(k)
 		rl.text = "↑↑ %s: ×%.1f" % [str(k).replace("_", " ").capitalize(), wv]
-		rl.add_theme_color_override(&"font_color", SAFE_SHIELD_INK)
+		rl.add_theme_color_override(&"font_color", _good_ink())
 		rl.add_theme_font_size_override(&"font_size", 14)
 		rl.focus_mode = Control.FOCUS_ALL
 		TooltipLayer.set_tip(rl, {"title": "F4 Affix Bias: %s" % str(k), "fact": "×%.1f weight" % wv, "summary": "Material element / resource share >= 25% of V_struct boosts this affix weight."})
@@ -2457,7 +2624,7 @@ func _build_fuel_section() -> void:
 	tot_lbl.focus_mode = Control.FOCUS_ALL
 	tot_lbl.text = "Total Fuel: %s LT  (After: %s LT %s)" % [_fmt_int(fuel_tot), _fmt_int(after_lt), "✓" if after_lt >= 0 else "[short]"]
 	tot_lbl.theme_type_variation = &"RowLabel"
-	tot_lbl.add_theme_color_override(&"font_color", Illustrated.INK if after_lt >= 0 else Illustrated.CINNABAR)
+	tot_lbl.add_theme_color_override(&"font_color", Illustrated.INK if after_lt >= 0 else _bad_ink())
 	tot_lbl.add_theme_font_size_override(&"font_size", 16)
 	TooltipLayer.set_tip(tot_lbl, {
 		"title": "Itemized Fuel Ledger",
@@ -2583,14 +2750,14 @@ func _build_r4_natal() -> void:
 		mult_lbl.name = "NatalBonusLabel"
 		mult_lbl.text = "Live Bonus: " + mult_txt
 		mult_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		mult_lbl.add_theme_color_override(&"font_color", SAFE_SHIELD_INK if not n_paused else Illustrated.INK)
+		mult_lbl.add_theme_color_override(&"font_color", _good_ink() if not n_paused else Illustrated.INK)
 		mult_lbl.add_theme_font_size_override(&"font_size", 16)
 		info.add_child(mult_lbl)
 
 		if n_paused:
 			var pbox := PanelContainer.new()
 			pbox.name = "NatalPausedBanner"
-			pbox.add_theme_stylebox_override(&"panel", Illustrated.recess(WARN_BANNER_BG, WARN_BANNER_BORDER, 1, 6.0, 2))
+			pbox.add_theme_stylebox_override(&"panel", Illustrated.recess(WARN_BANNER_BG, WARN_BANNER_BORDER, 2, 6.0, 2))
 			var pl := Label.new()
 			pl.text = "Nourishment paused (extra slots full) — %s preserved; bonus inactive until an extra slot re-opens." % tenure_s
 			pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -2602,7 +2769,7 @@ func _build_r4_natal() -> void:
 	# Đạo Đồ Capability #3 banner (strictly keyed on c.natal_item_id != "", never circularly on not natal_paused)
 	var cap_box := PanelContainer.new()
 	cap_box.name = "Cap3NatalBanner"
-	cap_box.add_theme_stylebox_override(&"panel", Illustrated.recess(SAFE_SHIELD_BG if (has_cap3 and cap3_active) else Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 6.0, 2))
+	cap_box.add_theme_stylebox_override(&"panel", Illustrated.recess(_good_bg() if (has_cap3 and cap3_active) else Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 2, 6.0, 2))
 	var cap_lbl := Label.new()
 	if has_cap3:
 		if cap3_active:
@@ -2649,6 +2816,10 @@ func _build_r4_natal() -> void:
 func _refresh_commit_bar() -> void:
 	if _r5_bar == null or not is_instance_valid(_r5_bar):
 		return
+	_kill_tween(_confirm_tween)
+	_confirm_tween = null
+	_kill_tween(_refusal_tween)
+	_refusal_tween = null
 	for ch in _r5_bar.get_children():
 		_r5_bar.remove_child(ch)
 		ch.queue_free()
@@ -2660,23 +2831,23 @@ func _refresh_commit_bar() -> void:
 	vbox.add_theme_constant_override(&"separation", 5)
 	_r5_bar.add_child(vbox)
 
-	# Transient refusal strip (2 s hold)
+	# Transient refusal strip (2 s hold; 2 px border for Godot 4.7 non-feathered clarity)
 	_refusal_strip = PanelContainer.new()
 	_refusal_strip.name = "RefusalStrip"
 	_refusal_strip.visible = false
-	_refusal_strip.add_theme_stylebox_override(&"panel", Illustrated.recess(WARN_BANNER_BG, Illustrated.CINNABAR, 1, 5.0, 2))
+	_refusal_strip.add_theme_stylebox_override(&"panel", Illustrated.recess(WARN_BANNER_BG, _bad_ink(), 2, 5.0, 2))
 	_refusal_label = Label.new()
 	_refusal_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_refusal_label.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
+	_refusal_label.add_theme_color_override(&"font_color", _bad_ink())
 	_refusal_label.add_theme_font_size_override(&"font_size", 14)
 	_refusal_strip.add_child(_refusal_label)
 	vbox.add_child(_refusal_strip)
 
-	# Inline Confirm in place (never times out, never a popup)
+	# Inline Confirm in place (never times out, never a popup; 100 ms ease-out or 0 ms Reduced Motion)
 	if is_confirm_armed():
 		var cbox := PanelContainer.new()
 		cbox.name = "ConfirmInPlaceBox"
-		cbox.add_theme_stylebox_override(&"panel", Illustrated.recess(WARN_BANNER_BG, WARN_BANNER_BORDER, 1, 6.0, 2))
+		cbox.add_theme_stylebox_override(&"panel", Illustrated.recess(WARN_BANNER_BG, WARN_BANNER_BORDER, 2, 6.0, 2))
 		vbox.add_child(cbox)
 		var cc := VBoxContainer.new()
 		cc.add_theme_constant_override(&"separation", 5)
@@ -2696,14 +2867,17 @@ func _refresh_commit_bar() -> void:
 		ok_btn.text = "Confirm"
 		ok_btn.theme_type_variation = &"CommitButton"
 		ok_btn.custom_minimum_size = Vector2(100, 36)
+		_attach_brass_hover(ok_btn)
 		ok_btn.pressed.connect(_execute_confirmed_commit)
 		crow.add_child(ok_btn)
 		var cancel_btn := Button.new()
 		cancel_btn.name = "CancelCommitBtn"
 		cancel_btn.text = "Cancel"
 		cancel_btn.custom_minimum_size = Vector2(90, 36)
+		_attach_brass_hover(cancel_btn)
 		cancel_btn.pressed.connect(_disarm_confirm)
 		crow.add_child(cancel_btn)
+		_play_confirm_enter(cbox)
 		if bool(_armed_confirm.get("focus_cancel", false)):
 			focus_later(cancel_btn)
 		else:
@@ -2749,6 +2923,7 @@ func _refresh_commit_bar() -> void:
 		commit_btn.theme_type_variation = &"CommitButton"
 		commit_btn.disabled = false
 		commit_btn.accessibility_name = label_txt
+		_attach_brass_hover(commit_btn)
 		TooltipLayer.set_tip(commit_btn, {"title": label_txt, "summary": "Commits 1 season via off-thread simulation."})
 		commit_btn.pressed.connect(_on_commit_pressed)
 	else:
@@ -3022,8 +3197,8 @@ func _build_r6_overlay() -> void:
 	card.name = "R6ResultCard"
 	var card_w: float = 520.0 if is_compact_layout() else 620.0
 	card.custom_minimum_size = Vector2(card_w, 0)
-	var border_col: Color = CRIT_SEAL_INK if is_crit else Illustrated.BRASS
-	card.add_theme_stylebox_override(&"panel", Illustrated.box(Illustrated.PAPER, border_col, 3 if is_crit else 2, 12.0, 4))
+	var border_col: Color = CRIT_SEAL_INK if is_crit else (_good_ink() if outcome == "safe_fail" else (_bad_ink() if outcome == "cracked_billet" else Illustrated.BRASS))
+	card.add_theme_stylebox_override(&"panel", Illustrated.box(Illustrated.PAPER, border_col, 3 if (is_crit or outcome in ["safe_fail", "cracked_billet"]) else 2, 12.0, 4))
 	center.add_child(card)
 
 	var col := VBoxContainer.new()
@@ -3032,7 +3207,7 @@ func _build_r6_overlay() -> void:
 
 	# Outcome heading
 	var head_txt: String = "Success"
-	var head_col: Color = SAFE_SHIELD_INK
+	var head_col: Color = _good_ink()
 	match outcome:
 		"crit":
 			head_txt = "Khí Vận Crit (+1 Grade Rank)"
@@ -3045,7 +3220,7 @@ func _build_r6_overlay() -> void:
 			head_col = Illustrated.INK
 		"natal_attuned":
 			head_txt = "Natal Bond Attuned"
-			head_col = SAFE_SHIELD_INK
+			head_col = _good_ink()
 
 	var head_row := HBoxContainer.new()
 	head_row.add_theme_constant_override(&"separation", 8)
@@ -3061,6 +3236,7 @@ func _build_r6_overlay() -> void:
 	hlbl.add_theme_color_override(&"font_color", head_col)
 	head_row.add_child(hlbl)
 
+	var seal_ref: PanelContainer = null
 	if is_crit:
 		var seal := PanelContainer.new()
 		seal.name = "KhiVanCritSeal"
@@ -3073,20 +3249,56 @@ func _build_r6_overlay() -> void:
 		sl.add_theme_font_size_override(&"font_size", 14)
 		seal.add_child(sl)
 		head_row.add_child(seal)
-		if is_inside_tree():
-			_play_crit_highlight(card)
+		seal_ref = seal
+	elif outcome == "safe_fail":
+		var sf_pill := _make_dark_badge("SAFE FAILURE", _good_ink())
+		sf_pill.name = "SafeFailureSeal"
+		sf_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		head_row.add_child(sf_pill)
+	elif outcome == "cracked_billet":
+		var cb_pill := _make_dark_badge("CRACKED BILLET", _bad_ink())
+		cb_pill.name = "CrackedBilletSeal"
+		cb_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		head_row.add_child(cb_pill)
+
+	if outcome == "safe_fail":
+		var sf_box := PanelContainer.new()
+		sf_box.name = "SafeFailureOutcomeBanner"
+		sf_box.add_theme_stylebox_override(&"panel", Illustrated.recess(_good_bg(), _good_ink(), 2, 7.0, 3))
+		var sf_l := Label.new()
+		sf_l.text = "[Safe] Original Treasure Unharmed — tier, grade, equip state, bound state, and Natal seasons remain completely preserved."
+		sf_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		sf_l.add_theme_color_override(&"font_color", _good_ink())
+		sf_l.add_theme_font_size_override(&"font_size", 14)
+		sf_box.add_child(sf_l)
+		col.add_child(sf_box)
+	elif outcome == "cracked_billet":
+		var cb_box := PanelContainer.new()
+		cb_box.name = "CrackedBilletBanner"
+		cb_box.add_theme_stylebox_override(&"panel", Illustrated.recess(WARN_BANNER_BG, _bad_ink(), 2, 7.0, 3))
+		var cb_l := Label.new()
+		cb_l.text = "[×] Cracked Billet — allocated structural materials and spirit-stone fuel were consumed in the furnace; partial Khí Đạo XP awarded."
+		cb_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cb_l.add_theme_color_override(&"font_color", Illustrated.INK)
+		cb_l.add_theme_font_size_override(&"font_size", 14)
+		cb_box.add_child(cb_l)
+		col.add_child(cb_box)
 
 	# Khí Đạo Level Up banner (Tabs 1–3 when leveled_up == true)
 	if leveled_up and not is_natal_res:
 		var lv_box := PanelContainer.new()
 		lv_box.name = "R6LevelUpBanner"
-		lv_box.add_theme_stylebox_override(&"panel", Illustrated.recess(SAFE_SHIELD_BG, SAFE_SHIELD_INK, 2, 6.0, 3))
+		lv_box.add_theme_stylebox_override(&"panel", Illustrated.recess(_good_bg(), _good_ink(), 2, 6.0, 3))
 		var lv_l := Label.new()
 		lv_l.text = "Khí Đạo Level Up: Lv.%d → Lv.%d" % [int(res.get("old_level", 0)), int(res.get("new_level", 0))]
 		lv_l.theme_type_variation = &"HeadingLabel"
-		lv_l.add_theme_color_override(&"font_color", SAFE_SHIELD_INK)
+		lv_l.add_theme_color_override(&"font_color", _good_ink())
 		lv_box.add_child(lv_l)
 		col.add_child(lv_box)
+
+	_play_r6_enter(dim, card)
+	if is_crit:
+		_play_crit_highlight(card, seal_ref)
 
 	# Body (scrollable if long)
 	var body_col := VBoxContainer.new()
@@ -3204,23 +3416,70 @@ func _build_r6_overlay() -> void:
 	focus_later(back_wb)
 
 
-func _play_crit_highlight(card: PanelContainer) -> void:
-	if _crit_pulse_tween != null and _crit_pulse_tween.is_valid():
-		_crit_pulse_tween.kill()
+func _play_confirm_enter(cbox: PanelContainer) -> void:
+	_kill_tween(_confirm_tween)
+	_confirm_tween = null
+	var dur: float = motion_duration(MOTION_CONFIRM_SEC)
+	_record_motion("confirm_in_place", MOTION_CONFIRM_SEC, dur, 0.0)
+	if dur <= 0.0 or not is_inside_tree():
+		cbox.modulate.a = 1.0
+		return
+	cbox.modulate.a = 0.0
+	cbox.offset_transform_enabled = true
+	cbox.offset_transform_position = Vector2(0.0, 2.0)
+	_confirm_tween = create_tween()
+	_confirm_tween.set_parallel(true)
+	_confirm_tween.tween_property(cbox, "modulate:a", 1.0, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_confirm_tween.tween_property(cbox, "offset_transform_position", Vector2.ZERO, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_confirm_tween.chain().tween_callback(func():
+		if is_instance_valid(cbox):
+			cbox.offset_transform_enabled = false)
+
+
+func _play_r6_enter(dim: ColorRect, card: PanelContainer) -> void:
+	_kill_tween(_r6_enter_tween)
+	_r6_enter_tween = null
+	var dur: float = motion_duration(MOTION_R6_OPEN_SEC)
+	_record_motion("r6_open", MOTION_R6_OPEN_SEC, dur, 0.0)
+	if dur <= 0.0 or not is_inside_tree():
+		dim.color.a = 0.35
+		card.modulate.a = 1.0
+		return
+	dim.color.a = 0.0
+	card.modulate.a = 0.0
+	_r6_enter_tween = create_tween()
+	_r6_enter_tween.set_parallel(true)
+	_r6_enter_tween.tween_property(dim, "color:a", 0.35, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_r6_enter_tween.tween_property(card, "modulate:a", 1.0, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
+func _play_crit_highlight(card: PanelContainer, seal: PanelContainer = null) -> void:
+	_kill_tween(_crit_pulse_tween)
+	_crit_pulse_tween = null
 	if is_reduced_motion():
-		# Reduced Motion: static 1,000 ms gilt rim colour shift, zero flash
+		# Reduced Motion (Art Bible §7.7 & Section 10): static 1,000 ms gilt #5E4316 rim colour shift + instant seal stamp, 0 flashes
+		card.set_meta(&"crit_mode", "reduced_static_rim")
+		card.modulate = Color(1.0, 1.0, 1.0, 1.0)
 		var static_sb: StyleBoxFlat = Illustrated.box(Illustrated.PAPER, CRIT_SEAL_INK, 4, 12.0, 4)
 		card.add_theme_stylebox_override(&"panel", static_sb)
-		_crit_pulse_tween = create_tween()
-		_crit_pulse_tween.tween_interval(1.0)
-		_crit_pulse_tween.tween_callback(func():
-			if is_instance_valid(card):
-				card.add_theme_stylebox_override(&"panel", Illustrated.box(Illustrated.PAPER, Illustrated.BRASS, 2, 12.0, 4)))
+		if seal != null and is_instance_valid(seal):
+			seal.add_theme_stylebox_override(&"panel", Illustrated.recess(CRIT_SEAL_BG, CRIT_SEAL_INK, 3, 4.0, 3))
+		_record_motion("khi_van_crit_reduced_rim", MOTION_CRIT_REDUCED_HOLD_SEC, MOTION_CRIT_REDUCED_HOLD_SEC, 0.0)
+		if is_inside_tree():
+			_crit_pulse_tween = create_tween()
+			_crit_pulse_tween.tween_interval(MOTION_CRIT_REDUCED_HOLD_SEC)
+			_crit_pulse_tween.tween_callback(func():
+				if is_instance_valid(card):
+					card.add_theme_stylebox_override(&"panel", Illustrated.box(Illustrated.PAPER, Illustrated.BRASS, 2, 12.0, 4)))
 	else:
-		# Art Bible §7.7: single non-looping 120 ms brighten + 180 ms ease-out
-		_crit_pulse_tween = create_tween()
-		_crit_pulse_tween.tween_property(card, "modulate", Color(1.12, 1.08, 0.98, 1.0), 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		_crit_pulse_tween.tween_property(card, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		# Normal Motion (Art Bible §7.7): single non-looping 120 ms white-core brighten + 180 ms ease-out pulse (<= 1 flash, <= 3/s)
+		card.set_meta(&"crit_mode", "normal_pulse")
+		var total_s: float = MOTION_CRIT_BRIGHTEN_SEC + MOTION_CRIT_PULSE_SEC
+		_record_motion("khi_van_crit_pulse", total_s, total_s, 1.0)
+		if is_inside_tree():
+			_crit_pulse_tween = create_tween()
+			_crit_pulse_tween.tween_property(card, "modulate", Color(1.14, 1.11, 1.04, 1.0), MOTION_CRIT_BRIGHTEN_SEC).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			_crit_pulse_tween.tween_property(card, "modulate", Color(1.0, 1.0, 1.0, 1.0), MOTION_CRIT_PULSE_SEC).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
 # --- Keyboard & Gamepad Input Handling (AC-2) -----------------------------------------------------------------
@@ -3414,19 +3673,75 @@ func _announce_r6_outcome(res: Dictionary) -> void:
 func _show_refusal(msg: String) -> void:
 	_announce_assertive("Cannot proceed: %s" % msg)
 	if _refusal_strip != null and is_instance_valid(_refusal_strip) and _refusal_label != null:
+		_kill_tween(_refusal_tween)
+		_refusal_tween = null
 		_refusal_label.text = msg
 		_refusal_strip.visible = true
+		var dur: float = motion_duration(MOTION_BANNER_IN_SEC)
+		_record_motion("refusal_in", MOTION_BANNER_IN_SEC, dur, 0.0)
+		if dur > 0.0 and is_inside_tree():
+			_refusal_strip.modulate.a = 0.0
+			_refusal_tween = create_tween()
+			_refusal_tween.tween_property(_refusal_strip, "modulate:a", 1.0, dur)
+		else:
+			_refusal_strip.modulate.a = 1.0
 		if _refusal_timer != null and is_inside_tree():
 			_refusal_timer.start()
+
+
+func _fade_out_refusal() -> void:
+	if _refusal_strip == null or not is_instance_valid(_refusal_strip):
+		return
+	_kill_tween(_refusal_tween)
+	_refusal_tween = null
+	var dur: float = motion_duration(MOTION_BANNER_OUT_SEC)
+	if dur > 0.0 and is_inside_tree():
+		_refusal_tween = create_tween()
+		_refusal_tween.tween_property(_refusal_strip, "modulate:a", 0.0, dur)
+		_refusal_tween.tween_callback(func():
+			if is_instance_valid(_refusal_strip):
+				_refusal_strip.visible = false
+				_refusal_strip.modulate.a = 1.0)
+	else:
+		_refusal_strip.visible = false
+		_refusal_strip.modulate.a = 1.0
 
 
 func _show_toast(msg: String) -> void:
 	_announce_polite(msg)
 	if _toast_strip != null and is_instance_valid(_toast_strip) and _toast_label != null:
+		_kill_tween(_toast_tween)
+		_toast_tween = null
 		_toast_label.text = msg
 		_toast_strip.visible = true
+		var dur: float = motion_duration(MOTION_BANNER_IN_SEC)
+		_record_motion("toast_in", MOTION_BANNER_IN_SEC, dur, 0.0)
+		if dur > 0.0 and is_inside_tree():
+			_toast_strip.modulate.a = 0.0
+			_toast_tween = create_tween()
+			_toast_tween.tween_property(_toast_strip, "modulate:a", 1.0, dur)
+		else:
+			_toast_strip.modulate.a = 1.0
 		if _toast_timer != null and is_inside_tree():
 			_toast_timer.start()
+
+
+func _fade_out_toast() -> void:
+	if _toast_strip == null or not is_instance_valid(_toast_strip):
+		return
+	_kill_tween(_toast_tween)
+	_toast_tween = null
+	var dur: float = motion_duration(MOTION_BANNER_OUT_SEC)
+	if dur > 0.0 and is_inside_tree():
+		_toast_tween = create_tween()
+		_toast_tween.tween_property(_toast_strip, "modulate:a", 0.0, dur)
+		_toast_tween.tween_callback(func():
+			if is_instance_valid(_toast_strip):
+				_toast_strip.visible = false
+				_toast_strip.modulate.a = 1.0)
+	else:
+		_toast_strip.visible = false
+		_toast_strip.modulate.a = 1.0
 
 
 # --- Shared UI Helpers & Styling ------------------------------------------------------------------------------
@@ -3442,8 +3757,8 @@ func _make_section(parent: Control, title: String, is_r3: bool) -> VBoxContainer
 	h.add_theme_font_size_override(&"font_size", 14)
 	col.add_child(h)
 	var rule := ColorRect.new()
-	rule.color = Color(Illustrated.SEPIA, 0.55)
-	rule.custom_minimum_size = Vector2(0, 1)
+	rule.color = Color(Illustrated.SEPIA, 0.50)
+	rule.custom_minimum_size = Vector2(0, 2)   # Godot 4.7 non-feathered divider compensation
 	col.add_child(rule)
 	if is_r3:
 		_r3_headings.append(h)
@@ -3538,20 +3853,62 @@ static func _make_dark_badge(text: String, border_col: Color) -> PanelContainer:
 	return p
 
 
+func _attach_brass_hover(b: Button) -> void:
+	var wr: WeakRef = weakref(b)
+	var on_enter := func():
+		var btn: Button = wr.get_ref() as Button
+		if btn == null or not is_instance_valid(btn) or btn.disabled:
+			return
+		var dur: float = motion_duration(MOTION_HOVER_SEC)
+		_record_motion("brass_hover", MOTION_HOVER_SEC, dur, 0.0)
+		if btn.has_meta(&"_hover_tween"):
+			var prev: Variant = btn.get_meta(&"_hover_tween")
+			if prev is Tween and (prev as Tween).is_valid():
+				(prev as Tween).kill()
+		if dur > 0.0 and btn.is_inside_tree():
+			var tw: Tween = btn.create_tween()
+			tw.tween_property(btn, "modulate", Color(1.08, 1.05, 1.0, 1.0), dur).set_trans(Tween.TRANS_LINEAR)
+			btn.set_meta(&"_hover_tween", tw)
+		else:
+			btn.modulate = Color(1.08, 1.05, 1.0, 1.0)
+	var on_exit := func():
+		var btn: Button = wr.get_ref() as Button
+		if btn == null or not is_instance_valid(btn):
+			return
+		var dur: float = motion_duration(MOTION_HOVER_SEC)
+		if btn.has_meta(&"_hover_tween"):
+			var prev: Variant = btn.get_meta(&"_hover_tween")
+			if prev is Tween and (prev as Tween).is_valid():
+				(prev as Tween).kill()
+		if dur > 0.0 and btn.is_inside_tree():
+			var tw: Tween = btn.create_tween()
+			tw.tween_property(btn, "modulate", Color(1.0, 1.0, 1.0, 1.0), dur).set_trans(Tween.TRANS_LINEAR)
+			btn.set_meta(&"_hover_tween", tw)
+		else:
+			btn.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	b.mouse_entered.connect(on_enter)
+	b.focus_entered.connect(on_enter)
+	b.mouse_exited.connect(on_exit)
+	b.focus_exited.connect(on_exit)
+
+
 static func _style_tab_button(b: Button, active: bool) -> void:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color("#40291B") if active else Color("#2A1A12")
 	sb.border_color = Illustrated.BRASS if active else Illustrated.BRASS_DIM
-	sb.set_border_width_all(2 if active else 1)
+	sb.set_border_width_all(2)   # 2 px rim compensates for Godot 4.7 non-feathered lines
 	sb.set_corner_radius_all(3)
 	sb.content_margin_left = 10.0
 	sb.content_margin_right = 10.0
 	sb.content_margin_top = 6.0
 	sb.content_margin_bottom = 6.0
+	var sb_hover := sb.duplicate() as StyleBoxFlat
+	sb_hover.border_color = Illustrated.BRASS.lightened(0.18)
+	sb_hover.bg_color = sb.bg_color.lightened(0.08)
 	b.add_theme_stylebox_override(&"normal", sb)
-	b.add_theme_stylebox_override(&"hover", sb)
+	b.add_theme_stylebox_override(&"hover", sb_hover)
 	b.add_theme_stylebox_override(&"pressed", sb)
-	b.add_theme_stylebox_override(&"hover_pressed", sb)
+	b.add_theme_stylebox_override(&"hover_pressed", sb_hover)
 	b.add_theme_stylebox_override(&"focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER))
 	b.add_theme_color_override(&"font_color", Illustrated.BONE)
 	b.add_theme_color_override(&"font_hover_color", Color("#FFF0CC"))
@@ -3571,10 +3928,13 @@ static func _style_chip_button(b: Button, active: bool) -> void:
 	sb.content_margin_right = 8.0
 	sb.content_margin_top = 4.0
 	sb.content_margin_bottom = 4.0
+	var sb_hover := sb.duplicate() as StyleBoxFlat
+	sb_hover.border_color = Illustrated.BRASS if active else Illustrated.GILT
+	sb_hover.bg_color = sb.bg_color.lightened(0.06) if active else Color("#E9DBB8")
 	b.add_theme_stylebox_override(&"normal", sb)
-	b.add_theme_stylebox_override(&"hover", sb)
+	b.add_theme_stylebox_override(&"hover", sb_hover)
 	b.add_theme_stylebox_override(&"pressed", sb)
-	b.add_theme_stylebox_override(&"hover_pressed", sb)
+	b.add_theme_stylebox_override(&"hover_pressed", sb_hover)
 	b.add_theme_stylebox_override(&"focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER))
 	var fg: Color = Illustrated.BONE if active else Illustrated.INK
 	b.add_theme_color_override(&"font_color", fg)
@@ -3595,10 +3955,13 @@ static func _style_radio_button(b: Button, active: bool) -> void:
 	sb.content_margin_right = 8.0
 	sb.content_margin_top = 5.0
 	sb.content_margin_bottom = 5.0
+	var sb_hover := sb.duplicate() as StyleBoxFlat
+	sb_hover.border_color = Illustrated.GILT
+	sb_hover.bg_color = Color("#F3E7C8") if active else Color("#E5D5AE")
 	b.add_theme_stylebox_override(&"normal", sb)
-	b.add_theme_stylebox_override(&"hover", sb)
+	b.add_theme_stylebox_override(&"hover", sb_hover)
 	b.add_theme_stylebox_override(&"pressed", sb)
-	b.add_theme_stylebox_override(&"hover_pressed", sb)
+	b.add_theme_stylebox_override(&"hover_pressed", sb_hover)
 	b.add_theme_stylebox_override(&"focus", RosewoodTheme.focus_ring(Illustrated.BONE, RosewoodTheme.FOCUS_INNER))
 	b.add_theme_color_override(&"font_color", Illustrated.INK)
 	b.add_theme_color_override(&"font_hover_color", Illustrated.INK)
