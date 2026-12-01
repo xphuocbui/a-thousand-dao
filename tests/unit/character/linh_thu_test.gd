@@ -56,18 +56,31 @@ func test_unfed_beasts_lose_loyalty_and_leave_at_zero() -> void:
 	assert_false(s.player.beasts.has(bid), "no longer listed")
 
 
-func test_owned_beasts_grow_with_the_world_tick_and_wild_ones_do_not() -> void:
+func test_owned_beasts_grow_with_step_13b_player_season_and_wild_ones_do_not() -> void:
+	# Per m1-sb-004 (Spirit Beasts #19, ADR-0014): WorldTicker.tick() skips player-owned beasts pre-L67;
+	# player-owned beasts grow via _pass_season Step 13b (BeastKeeper.player_season), while wild beasts do not.
 	var s := _session()
 	var owned: String = _beast(s)
 	var wild: String = _beast(s)
 	s.beasts.tame(s.player, owned)
 	s.db.get_record("people", owned)["stage"] = 0
+	s.db.get_record("people", owned)["tu_vi"] = 0.0
 	s.db.get_record("people", wild)["stage"] = 0
-	for i in 200:
-		s.ticker.tick(s.rng, s.year, 0)
+	s.db.get_record("people", wild)["tu_vi"] = 0.0
+	s.player.linh_thach = 500
+	s.sync_player()
+
+	s.ticker.tick(s.rng, s.year, 0)
+	var o_after_tick: Dictionary = s.db.get_record("people", owned)
+	assert_eq(int(o_after_tick.stage), 0, "WorldTicker skips player-owned beast pre-L67")
+	assert_eq(float(o_after_tick.get("tu_vi", 0.0)), 0.0, "WorldTicker does not add tu_vi to player-owned beast")
+
+	var sh: StatSheet = s.sheet()
+	for i in 12:
+		s.beasts.player_season(s.player, sh, {"year": s.year, "season": i % 4})
 	var o: Dictionary = s.db.get_record("people", owned)
 	var w: Dictionary = s.db.get_record("people", wild)
-	assert_true(int(o.stage) > 0 or int(o.realm_index) > 0 or not o.alive, "owned beast grew")
+	assert_true(int(o.stage) > 0 or int(o.realm_index) > 0, "owned beast grew via Step 13b player_season")
 	assert_eq(int(w.stage), 0, "wild beast unchanged")
 
 

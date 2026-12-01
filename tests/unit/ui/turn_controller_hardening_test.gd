@@ -139,7 +139,7 @@ func test_gate_enforces_full_hud_inhibitor_chain_in_order() -> void:
 
 	# pending_blocker(): perk_pick -> event -> mercy -> none
 	assert_eq(str(tc.gate().blocker), "perk_pick")
-	assert_eq(tc.button_label(), "Perk waiting")
+	assert_eq(tc.button_label(), "Choose Destiny Perk")
 
 	s.blocker = {"kind": "event", "title": "Storm", "reason": "Event waits."}
 	assert_eq(str(tc.gate().blocker), "event")

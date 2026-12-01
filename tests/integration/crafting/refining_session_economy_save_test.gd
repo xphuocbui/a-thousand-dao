@@ -544,8 +544,10 @@ func test_ac2_world_money_step4b_workshop_fuel_pool_clamp_and_ac_re_51_calibrati
 
 	money.open_season()
 	var wm_out: Dictionary = WorldMoney.season(gd, db, money, 1200, 0)
-	assert_true(float(wm_out.get("workshop_fuel", 0.0)) > 0.0, "WorldMoney step 4b burned workshop fuel")
-	assert_true(float(money.books().burned.get("burn_craft", 0.0)) >= float(wm_out.workshop_fuel) - 1e-6,
+	var wf: Dictionary = wm_out.get("workshop_fuel", {})
+	assert_true(float(wf.get("total", 0.0)) > 0.0, "WorldMoney step 4b burned workshop fuel")
+	assert_true(float(wf.get("artifact", 0.0)) > 0.0, "WorldMoney step 4b burned artifact workshop fuel")
+	assert_true(float(money.books().burned.get("burn_craft", 0.0)) >= float(wf.get("total", 0.0)) - 1e-6,
 		"workshop fuel booked under burned['burn_craft']")
 	assert_near(float(money.season_check().gap), 0.0, 1e-6, "Formula H |gap| < 1e-6 after WorldMoney step 4b + clamp")
 
@@ -554,8 +556,8 @@ func test_ac2_world_money_step4b_workshop_fuel_pool_clamp_and_ac_re_51_calibrati
 	var pool_rec: Dictionary = db.get_record(MoneyLedger.TABLE, pool0_id)
 	pool_rec["balance"] = low_bal
 	money.open_season()
-	var burned_iso: float = WorldMoney._workshop_fuel(gd, db, money, [m0])
-	assert_near(burned_iso, low_bal, 1e-6, "AC-RE-29: _workshop_fuel clamps cleanly to pool balance")
+	var burned_iso: Dictionary = WorldMoney._workshop_fuel(gd, db, money, [m0])
+	assert_near(float(burned_iso.get("total", 0.0)), low_bal, 1e-6, "AC-RE-29: _workshop_fuel clamps cleanly to pool balance")
 	assert_near(money.balance(pool0_id), 0.0, 1e-6, "pool balance floors at 0.0 (never negative)")
 	assert_near(float(money.season_check().gap), 0.0, 1e-6, "Formula H |gap| == 0 on clamped workshop burn")
 	for rec in db.all(MoneyLedger.TABLE):

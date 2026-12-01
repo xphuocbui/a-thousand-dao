@@ -6,8 +6,8 @@
 > **UX Spec**: `design/ux/beasts-window.md` (Approved 2026-11-30)
 > **Architecture Module**: Crafts — Spirit Beasts & Spirit Insects (`src/gameplay/creatures/`, `src/gameplay/world/`, `src/gameplay/combat/fight/`, `tools/design/combat_sim/`, `src/ui/windows/beasts_window.*`)
 > **Control Manifest**: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-11-29`)
-> **Status**: In Progress
-> **Stories**: 9 stories (5 Done, 4 Ready, 0 Blocked)
+> **Status**: Done
+> **Stories**: 9 stories (9 Done, 0 Ready, 0 Blocked)
 
 ## Overview
 
@@ -73,9 +73,9 @@ None directly owned in `W1–W10` *(consumes M0 `W5` `_yearly()` vs. `MoneyLedge
 | 001 | [Companion Data v2 Schemas, Material Catalogue & Data-Lint Gate](story-001-companion-data-v2-and-supply-pipeline.md) | Config/Data | Done | ADR-0012, ADR-0001 |
 | 002 | [Continent-11 Supply, Market Companion Hooks & Cave Abode Beast Pen](story-002-continent-supply-market-and-abode-beast-pen.md) | Integration | Done | ADR-0012, ADR-0014, ADR-0002 |
 | 003 | [Spirit Beast v2 Lifecycle, Blood-Soul Contract, Mounts & Advancement](story-003-spirit-beast-lifecycle-contract-and-advancement.md) | Logic | Done | ADR-0002, ADR-0013, ADR-0012 |
-| 004 | [Step 13b Companion Tick, WorldTicker Pre-L67 Skip & Conserved NPC Upkeep](story-004-step-13b-world-ticker-and-npc-beast-upkeep.md) | Integration | Ready | ADR-0014, ADR-0002, ADR-0006, ADR-0012 |
+| 004 | [Step 13b Companion Tick, WorldTicker Pre-L67 Skip & Conserved NPC Upkeep](story-004-step-13b-world-ticker-and-npc-beast-upkeep.md) | Integration | Done | ADR-0014, ADR-0002, ADR-0006, ADR-0012 |
 | 005 | [Spirit Insect Colonies, Swarm Budget, Care Modes & Devouring Evolution](story-005-spirit-insect-colonies-care-and-devouring-evolution.md) | Logic | Done | ADR-0002, ADR-0013, ADR-0012, ADR-0014 |
 | 006 | [Companion & Swarm Combat Integration, F6 Outcomes & GDScript/Python Parity](story-006-companion-combat-compilation-and-dual-engine-parity.md) | Integration | Done | ADR-0001, ADR-0002, ADR-0003, ADR-0013 |
-| 007 | [Continue-Mode Succession Holding, Companion Release, Codex & Save/Load v3 Round-Trip](story-007-succession-holding-death-release-and-save-roundtrip.md) | Integration | Ready | ADR-0011, ADR-0006, ADR-0002 |
-| 008 | [GameSession Companion Commands, Pure-Peek GameQuery & Advisor v2 Migration](story-008-game-session-actions-and-game-query-beasts.md) | Integration | Ready | ADR-0006, ADR-0013, ADR-0002, ADR-0014 |
-| 009 | [BeastsWindow Side Panel, Z7 Material Picker, PlaceholderArt & Companion UI Touchpoints](story-009-beasts-window-ui-picker-and-companion-touchpoints.md) | UI | Ready | ADR-0005, ADR-0006, ADR-0013 |
+| 007 | [Continue-Mode Succession Holding, Companion Release, Codex & Save/Load v3 Round-Trip](story-007-succession-holding-death-release-and-save-roundtrip.md) | Integration | Done | ADR-0011, ADR-0006, ADR-0002 |
+| 008 | [GameSession Companion Commands, Pure-Peek GameQuery & Advisor v2 Migration](story-008-game-session-actions-and-game-query-beasts.md) | Integration | Done | ADR-0006, ADR-0013, ADR-0002, ADR-0014 |
+| 009 | [BeastsWindow Side Panel, Z7 Material Picker, PlaceholderArt & Companion UI Touchpoints](story-009-beasts-window-ui-picker-and-companion-touchpoints.md) | UI | Done | ADR-0005, ADR-0006, ADR-0013 |

@@ -6,8 +6,8 @@
 > **UX Spec**: `design/ux/market-window.md` (Approved 2026-11-30)
 > **Architecture Module**: Market & Regional Economy (`src/core/world_db.gd` [`"auctions"`], `src/gameplay/economy/`, `src/gameplay/combat/ranking/` [`"m"` mirror wave], `src/ui/windows/market_window.*`, `barter_window.*`, `auction_house.*`)
 > **Control Manifest**: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-11-29`)
-> **Status**: In Progress
-> **Stories**: 10 stories (2 Done, 8 Ready, 0 Blocked)
+> **Status**: Done
+> **Stories**: 10 stories (10 Done, 0 Ready, 0 Blocked)
 
 ## Overview
 
@@ -65,14 +65,14 @@ On **Tier 2 (Non-Fungible & Unique Treasure Channels)**, adopts Option A's unifi
 |---|-------|------|--------|-----|
 | 001 | [WorldDB `"auctions"` Table, `SAVE_VERSION = 3` Round-Trip & Option A Appraisal Foundation](story-001-worlddb-auctions-table-and-option-a-appraisal-foundation.md) | Integration | Done | ADR-0011, ADR-0012, ADR-0002, ADR-0008 |
 | 002 | [Tier-1 Shelves, `restock_raw` Hub Floor & Rule 18 `shelf_protected` Par Manuals](story-002-tier1-shelves-restock-raw-and-rule18-par-manuals.md) | Logic | Done | ADR-0002, ADR-0006, ADR-0012, ADR-0014 |
-| 003 | [Tier-1 Pricing, Anti-Arbitrage Bounds, Bulk Slippage, *Phù Bảo* Resale & Access Guards](story-003-tier1-pricing-anti-arbitrage-bulk-and-access-guards.md) | Logic | Ready | ADR-0013, ADR-0006, ADR-0002, ADR-0012 |
-| 004 | [Treasure Pavilion Desk (*Vạn Bảo Lâu*) — Instant Pawn, Showcase & Regional Vault](story-004-treasure-pavilion-desk-pawn-showcase-and-vault.md) | Logic | Ready | ADR-0002, ADR-0006, ADR-0011, ADR-0012 |
-| 005 | [Tier-2 Direct NPC Barter (*Dĩ Vật Dịch Vật*) & Off-Thread `GameQuery.appraise_barter`](story-005-tier2-direct-npc-barter-and-off-thread-appraisal.md) | Integration | Ready | ADR-0006, ADR-0001, ADR-0002, ADR-0003, ADR-0013 |
-| 006 | [Periodic Auctions — Staggered Schedule, `T−2` `"m"` Mirror Wave, End-of-`T` Auto-Resolve & Place Claim Box](story-006-periodic-auctions-mirror-wave-and-settlement.md) | Integration | Ready | ADR-0003, ADR-0014, ADR-0011, ADR-0002, ADR-0006 |
-| 007 | [Unified `_workshop_fuel()` Order (`W3`) & Formula H `|gap| == 0` Conservation Property Test](story-007-unified-workshop-fuel-w3-and-formula-h-conservation.md) | Logic | Ready | ADR-0014, ADR-0008, ADR-0002, ADR-0012 |
-| 008 | [Locked Ruling A3 400-Season Macro Sink Calibration (`AC-RE-37`) & 200-Season Solvency Gate (`AC-MK-15`)](story-008-locked-ruling-a3-macro-sink-calibration-and-solvency.md) | Config/Data | Ready | ADR-0014, ADR-0012, ADR-0008, ADR-0003 |
-| 009 | [UI Prerequisites (`16 px` Lock Badge, `TooltipLayer` `CanvasLayer`, `spirit_stone_format`) & `MarketWindow`](story-009-ui-prerequisites-spirit-stone-format-and-market-window.md) | UI | Ready | ADR-0005, ADR-0006, ADR-0013, ADR-0012, ADR-0010 |
-| 010 | [`BarterWindow` (Tier-1 & Tier-2 Tabs) & `AuctionHouse` Full-Screen UI](story-010-barter-window-and-auction-house-ui.md) | UI | Ready | ADR-0005, ADR-0006, ADR-0013, ADR-0010 |
+| 003 | [Tier-1 Pricing, Anti-Arbitrage Bounds, Bulk Slippage, *Phù Bảo* Resale & Access Guards](story-003-tier1-pricing-anti-arbitrage-bulk-and-access-guards.md) | Logic | Done | ADR-0013, ADR-0006, ADR-0002, ADR-0012 |
+| 004 | [Treasure Pavilion Desk (*Vạn Bảo Lâu*) — Instant Pawn, Showcase & Regional Vault](story-004-treasure-pavilion-desk-pawn-showcase-and-vault.md) | Logic | Done | ADR-0002, ADR-0006, ADR-0011, ADR-0012 |
+| 005 | [Tier-2 Direct NPC Barter (*Dĩ Vật Dịch Vật*) & Off-Thread `GameQuery.appraise_barter`](story-005-tier2-direct-npc-barter-and-off-thread-appraisal.md) | Integration | Done | ADR-0006, ADR-0001, ADR-0002, ADR-0003, ADR-0013 |
+| 006 | [Periodic Auctions — Staggered Schedule, `T−2` `"m"` Mirror Wave, End-of-`T` Auto-Resolve & Place Claim Box](story-006-periodic-auctions-mirror-wave-and-settlement.md) | Integration | Done | ADR-0003, ADR-0014, ADR-0011, ADR-0002, ADR-0006 |
+| 007 | [Unified `_workshop_fuel()` Order (`W3`) & Formula H `|gap| == 0` Conservation Property Test](story-007-unified-workshop-fuel-w3-and-formula-h-conservation.md) | Logic | Done | ADR-0014, ADR-0008, ADR-0002, ADR-0012 |
+| 008 | [Locked Ruling A3 400-Season Macro Sink Calibration (`AC-RE-37`) & 200-Season Solvency Gate (`AC-MK-15`)](story-008-locked-ruling-a3-macro-sink-calibration-and-solvency.md) | Config/Data | Done | ADR-0014, ADR-0012, ADR-0008, ADR-0003 |
+| 009 | [UI Prerequisites (`16 px` Lock Badge, `TooltipLayer` `CanvasLayer`, `spirit_stone_format`) & `MarketWindow`](story-009-ui-prerequisites-spirit-stone-format-and-market-window.md) | UI | Done | ADR-0005, ADR-0006, ADR-0013, ADR-0012, ADR-0010 |
+| 010 | [`BarterWindow` (Tier-1 & Tier-2 Tabs) & `AuctionHouse` Full-Screen UI](story-010-barter-window-and-auction-house-ui.md) | UI | Done | ADR-0005, ADR-0006, ADR-0013, ADR-0010 |
 
 ## Definition of Done
 

@@ -183,11 +183,11 @@ func test_starting_technique_is_a_yellow_main_method_on_the_strongest_element_ru
 
 func test_every_realm_has_a_reserved_par_method_per_element_rule18() -> void:
 	var s := _session()
-	var reserved: Array = s.db.all("items").filter(func(i): return bool(i.get("reserved", false)))
-	assert_eq(reserved.size(), 15, "3 realms x 5 elements")
+	var protected: Array = s.db.all("items").filter(func(i): return bool(i.get("shelf_protected", false)))
+	assert_eq(protected.size(), 15, "3 realms x 5 elements")
 	var place: Dictionary = s.db.find("places", func(p): return bool(p.get("market", false)))[0]
 	s.market.ensure_stock(s.rng, place.id, s.year + 50, 0)
-	assert_eq(s.db.all("items").filter(func(i): return bool(i.get("reserved", false))).size(), 15, "a restock keeps them")
+	assert_eq(s.db.all("items").filter(func(i): return bool(i.get("shelf_protected", false))).size(), 15, "a restock keeps them")
 
 
 func test_the_plant_plan_fills_recipes_in_order_ac66() -> void:

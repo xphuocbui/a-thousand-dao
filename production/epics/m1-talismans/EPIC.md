@@ -6,8 +6,8 @@
 > **UX Spec**: `design/ux/talisman-screen.md` (Approved 2026-11-30)
 > **Architecture Module**: Crafts — Talismans (`src/gameplay/crafting/`, `src/gameplay/combat/fight/`, `tools/design/combat_sim/`, `src/ui/screens/talisman_screen.*`, cross-screen touchpoints)
 > **Control Manifest**: `docs/architecture/control-manifest.md` (`Manifest Version: 2026-11-29`)
-> **Status**: In Progress
-> **Stories**: 8 stories (1 Done, 7 Ready, 0 Blocked)
+> **Status**: Done
+> **Stories**: 8 stories (8 Done, 0 Ready, 0 Blocked)
 
 ## Overview
 
@@ -72,10 +72,10 @@ Adds the **8 R2–R4 prerequisite materials** to `assets/data/items_materials.js
 | # | Story | Type | Estimate | Status | ADR |
 |---|-------|------|----------|--------|-----|
 | 001 | [Talisman Data Catalogue, 8 R2–R4 Materials Sourcing & Stat Modifiers](story-001-data-catalogue-modifiers-and-materials.md) | Config/Data | M | Done | ADR-0012, ADR-0013 |
-| 002 | [Slip Crafting Engine, Smart-Default Picker, Altar & MoneyLedger](story-002-slip-crafting-engine-and-ledger.md) | Logic | L | Ready | ADR-0002, ADR-0013, ADR-0012, ADR-0014 |
-| 003 | [Phù Bảo Stepped Sealing, Non-Cancelling `sealing_job`, W1 Death Escrow & Save/Load](story-003-phu-bao-sealing-escrow-and-save.md) | Integration | L | Ready | ADR-0011, ADR-0006, ADR-0014, ADR-0002 |
-| 004 | [Slotted Combat Talismans, Fight-Start Prep, Phù Bảo Combat & Dual-Engine Parity](story-004-combat-pouch-and-dual-engine-parity.md) | Logic | L | Ready | ADR-0001, ADR-0002, ADR-0013 |
-| 005 | [Heavenly Tribulation Multi-Wave (`W1` `run_pb_charges`) & Regional Economy / Collector Resale](story-005-tribulation-multiwave-and-economy.md) | Integration | M | Ready | ADR-0002, ADR-0014, ADR-0011, ADR-0012 |
-| 006 | [Travel Departure Toggles (`suc_dia`/`an_than`), Breakthrough & Event Utility Integration](story-006-travel-breakthrough-and-event-utilities.md) | Integration | M | Ready | ADR-0002, ADR-0006, ADR-0013 |
-| 007 | [TalismanScreen Workshop UI, `GameQuery` Pure Reads & `TurnController` Focus](story-007-talisman-screen-workshop-ui.md) | UI | L | Ready | ADR-0005, ADR-0006, ADR-0007, ADR-0010 |
-| 008 | [Cross-Screen Talisman Touchpoints UI (Combat Pouch, Fight Prep/Screen, Inventory, Breakthrough, Travel, Events)](story-008-cross-screen-talisman-touchpoints-ui.md) | UI | L | Ready | ADR-0005, ADR-0006, ADR-0010 |
+| 002 | [Slip Crafting Engine, Smart-Default Picker, Altar & MoneyLedger](story-002-slip-crafting-engine-and-ledger.md) | Logic | L | Done | ADR-0002, ADR-0013, ADR-0012, ADR-0014 |
+| 003 | [Phù Bảo Stepped Sealing, Non-Cancelling `sealing_job`, W1 Death Escrow & Save/Load](story-003-phu-bao-sealing-escrow-and-save.md) | Integration | L | Done | ADR-0011, ADR-0006, ADR-0014, ADR-0002 |
+| 004 | [Slotted Combat Talismans, Fight-Start Prep, Phù Bảo Combat & Dual-Engine Parity](story-004-combat-pouch-and-dual-engine-parity.md) | Logic | L | Done | ADR-0001, ADR-0002, ADR-0013 |
+| 005 | [Heavenly Tribulation Multi-Wave (`W1` `run_pb_charges`) & Regional Economy / Collector Resale](story-005-tribulation-multiwave-and-economy.md) | Integration | M | Done | ADR-0002, ADR-0014, ADR-0011, ADR-0012 |
+| 006 | [Travel Departure Toggles (`suc_dia`/`an_than`), Breakthrough & Event Utility Integration](story-006-travel-breakthrough-and-event-utilities.md) | Integration | M | Done | ADR-0002, ADR-0006, ADR-0013 |
+| 007 | [TalismanScreen Workshop UI, `GameQuery` Pure Reads & `TurnController` Focus](story-007-talisman-screen-workshop-ui.md) | UI | L | Done | ADR-0005, ADR-0006, ADR-0007, ADR-0010 |
+| 008 | [Cross-Screen Talisman Touchpoints UI (Combat Pouch, Fight Prep/Screen, Inventory, Breakthrough, Travel, Events)](story-008-cross-screen-talisman-touchpoints-ui.md) | UI | L | Done | ADR-0005, ADR-0006, ADR-0010 |
