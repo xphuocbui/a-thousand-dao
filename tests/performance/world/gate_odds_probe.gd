@@ -14,7 +14,7 @@ func _init() -> void:
 		var ps: Array = []
 		for p in db.living():
 			if int(p.get("realm_index", -1)) == r and not bool(p.get("is_beast", false)) and not bool(p.get("is_player", false)):
-				ps.append(float(ProgressionEdges.npc_step_chance(p, gd).total))
+				ps.append(float(ProgressionEdges.npc_step_chance(p, gd, db).total))
 		if ps.is_empty():
 			continue
 		var mean: float = ps.reduce(func(a, x): return a + x, 0.0) / ps.size()

@@ -140,9 +140,14 @@ func create_person(rng: RandomNumberGenerator, opts: Dictionary = {}) -> String:
 	c.id = str(opts.get("id", ""))   # a person whose id was reserved earlier (WorldBuilder's cast)
 	c.master_id = str(opts.get("master_id", ""))   # Sects rule 20a: a master given at joining
 	var q0: Array = ProgressionEdges.config(_gd).npc.get("fate_start_share", [])
-	if not c.is_beast and c.stage == _gd.stage_count(c.realm_index) - 1 and c.realm_index < q0.size():
-		# World Generation fate0: a person starting at a gate has rolled its fate already, at a mature gate's share
-		c.bt_fate = {"realm": c.realm_index, "ok": rng.randf() < float(q0[c.realm_index])}
+	if not c.is_beast and c.stage == _gd.stage_count(c.realm_index) - 1 and c.realm_index < _gd.realms().size() - 1:
+		# Authored p.fates[r] takes precedence over fate_start_share[r] with 0 RNG draws (PE-B05, AC-PE-19).
+		var af: Variant = ProgressionEdges.authored_fate(opts, c.realm_index) if opts.has("fates") else null
+		if af != null:
+			c.bt_fate = {"realm": c.realm_index, "ok": bool(af), "authored": true}
+		elif c.realm_index < q0.size():
+			# World Generation fate0: a person starting at a gate has rolled its fate already, at a mature gate's share
+			c.bt_fate = {"realm": c.realm_index, "ok": rng.randf() < float(q0[c.realm_index])}
 	var birthplace: String = str(opts.get("birthplace", ""))
 	var created_by: String = str(opts.get("created_by", "worldgen"))
 	var stub := {"id": c.id, "alive": true, "is_beast": c.is_beast, "is_player": c.is_player}
@@ -174,6 +179,8 @@ func create_person(rng: RandomNumberGenerator, opts: Dictionary = {}) -> String:
 	fresh["created_by"] = created_by
 	if birthplace != "":
 		fresh["birthplace"] = birthplace
+	if opts.has("fates") and opts.fates != null:
+		fresh["fates"] = opts.fates.duplicate(true) if (opts.fates is Dictionary or opts.fates is Array) else opts.fates
 	fresh["power"] = 0.0 if defer_tp else _power_and_cache(c, fresh)
 	_db.put("people", fresh)
 	if c.master_id != "":   # NPC Relationships rule 2: the tie and master_id together

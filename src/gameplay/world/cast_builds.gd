@@ -94,13 +94,20 @@ static func make(gd: GameData, tree: DaoDoTree, db: WorldDB, items: ItemFactory,
 		if up_id != "" and rich_up.has(up_id):
 			c.background = "rich_family"
 	# Step 1d: Peak-stage mature fate roll on isolated game_seed-mixed stream (Rule 4b, AC-NB-07).
+	# Authored p.fates[r] takes precedence over fate_start_share[r] with 0 RNG draws (PE-B05, AC-PE-19).
 	var q0: Array = ProgressionEdges.config(gd).npc.get("fate_start_share", [])
-	if c.stage == gd.stage_count(c.realm_index) - 1 and c.realm_index < q0.size():
-		var fate_rng := RandomNumberGenerator.new()
-		fate_rng.seed = RngUtils.stable_hash("%s:cast_fate:%s" % [game_seed, str(p.key)])
-		c.bt_fate = {"realm": c.realm_index, "ok": fate_rng.randf() < float(q0[c.realm_index])}
+	if c.stage == gd.stage_count(c.realm_index) - 1 and c.realm_index < gd.realms().size() - 1:
+		var af: Variant = ProgressionEdges.authored_fate(p, c.realm_index)
+		if af != null:
+			c.bt_fate = {"realm": c.realm_index, "ok": bool(af), "authored": true}
+		elif c.realm_index < q0.size():
+			var fate_rng := RandomNumberGenerator.new()
+			fate_rng.seed = RngUtils.stable_hash("%s:cast_fate:%s" % [game_seed, str(p.key)])
+			c.bt_fate = {"realm": c.realm_index, "ok": fate_rng.randf() < float(q0[c.realm_index])}
 	var rec: Dictionary = c.to_dict()
 	rec["created_by"] = "cast"
+	if p.has("fates") and p.fates != null:
+		rec["fates"] = p.fates.duplicate(true) if (p.fates is Dictionary or p.fates is Array) else p.fates
 	db.put("people", rec)
 	# Step 2: Cultivation techniques
 	var main: Dictionary = b.get("main", {})
@@ -173,6 +180,8 @@ static func make(gd: GameData, tree: DaoDoTree, db: WorldDB, items: ItemFactory,
 		c.skills[str(sk)] = {"level": int(b.skills[sk]), "xp": 0.0}
 	var fresh: Dictionary = c.to_dict()
 	fresh["created_by"] = "cast"
+	if p.has("fates") and p.fates != null:
+		fresh["fates"] = p.fates.duplicate(true) if (p.fates is Dictionary or p.fates is Array) else p.fates
 	fresh["power"] = builds.power_of(c)
 	db.put("people", fresh)
 	return c

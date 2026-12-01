@@ -912,7 +912,7 @@ static func show(s: GameSession, id: String) -> Array:
 			lines.append("  thiên phú " + ", ".join(tp))
 			lines.append("  traits: %s" % ", ".join(NpcTraits.held(rec).map(func(x): return _trait_name(s, str(x)))))
 			if not rec.get("is_player", false) and not rec.get("is_beast", false):
-				var step: Breakdown = ProgressionEdges.npc_step_chance(rec, s.gd)
+				var step: Breakdown = ProgressionEdges.npc_step_chance(rec, s.gd, s.db)
 				var why: PackedStringArray = []
 				for st in step.steps:
 					if str(st.op) == "+":

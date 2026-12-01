@@ -11,7 +11,7 @@ extends RefCounted
 ## var offered: Array = ProgressionEdges.roll_perk_choices(gd, rng)   # three perk ids
 ## ProgressionEdges.apply_birth(player, gd, offered[0])
 ## ProgressionEdges.add_perk_mods(player, gd, sheet)                   # StatSheet.build does this
-## var p: Breakdown = ProgressionEdges.npc_step_chance(npc_record, gd) # gate_steps[g].base .. max
+## var p: Breakdown = ProgressionEdges.npc_step_chance(npc_record, gd, db) # gate_steps[g].base .. max
 ## [/codeblock]
 
 
@@ -165,3 +165,66 @@ static func npc_step_chance(rec: Dictionary, gd: GameData, db: WorldDB = null) -
 			b.add("Meditation chamber %d" % ch, float(ProvinceBuildings.kind(gd, "meditation_chamber").get("step_per_level", 0.0)) * float(ch))
 	b.clamp_to(lo, hi)
 	return b
+
+
+## Parses an authored cast member's gate fate override for [param realm_index] from `p.fates`
+## (living-world-tick.md Rule 15, PE-B05, AC-PE-19). Supports Dictionary (keyed by `str(r)` or `int(r)`)
+## or Array (indexed by `r`). Accepts native `bool` or canonical case-insensitive trimmed strings
+## (`"will"` -> `true`, `"won't"` / `"wont"` -> `false`); returns `null` when absent, empty, or unknown
+## (never raw GDScript `bool(string)`).
+static func authored_fate(p: Dictionary, realm_index: int) -> Variant:
+	if p.is_empty():
+		return null
+	var raw: Variant = p.get("fates", null)
+	if raw == null:
+		return null
+	var val: Variant = null
+	if raw is Dictionary:
+		var d: Dictionary = raw as Dictionary
+		var k_str: String = str(realm_index)
+		if d.has(k_str):
+			val = d[k_str]
+		elif d.has(realm_index):
+			val = d[realm_index]
+		else:
+			return null
+	elif raw is Array:
+		var arr: Array = raw as Array
+		if realm_index < 0 or realm_index >= arr.size():
+			return null
+		val = arr[realm_index]
+	else:
+		return null
+	if val is bool:
+		return val
+	if val is String:
+		var s: String = (val as String).strip_edges().to_lower()
+		if s == "will":
+			return true
+		if s == "won't" or s == "wont":
+			return false
+		return null
+	return null
+
+
+## Lightweight allocation-free sum of `lifespan_pct` effects across an NPC record's `perks`
+## (PE-B07, AC-PE-20, Formula F7). Fast-returns `0.0` in O(1) when `perks` is absent or empty;
+## never instantiates [StatSheet] or [Character] (ADR-0014).
+static func npc_perk_lifespan_pct(p: Dictionary, gd: GameData) -> float:
+	if gd == null or not p.has("perks"):
+		return 0.0
+	var ps_v: Variant = p["perks"]
+	if not (ps_v is Array):
+		return 0.0
+	var ps: Array = ps_v as Array
+	if ps.is_empty():
+		return 0.0
+	var pct: float = 0.0
+	for pid in ps:
+		var pk: Dictionary = perk(gd, str(pid))
+		if pk.is_empty():
+			continue
+		for fx in pk.get("effects", []):
+			if str(fx.get("stat", "")) == "lifespan_pct":
+				pct += float(fx.get("value", 0.0))
+	return pct

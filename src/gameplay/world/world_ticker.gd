@@ -249,6 +249,10 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 		var base_life: float = beast_lifespans[realm_index] if is_beast else realm_lifespans[realm_index]
 		var lb: float = float(p.get("lifespan_bonus", 0.0))
 		var lifespan: float = base_life if lb == 0.0 else (base_life + CultivationRules.lifespan_bonus_curved(_gd, realm_index, lb))
+		if not is_beast:
+			var life_pct: float = ProgressionEdges.npc_perk_lifespan_pct(p, _gd)
+			if life_pct != 0.0:
+				lifespan *= maxf(0.0, 1.0 + life_pct / 100.0)
 		if new_age >= lifespan:
 			if inh_idx == null:
 				inh_idx = Inheritance.season_index(living_list)
@@ -354,7 +358,11 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 				if fate_v is Dictionary and int((fate_v as Dictionary).get("realm", -1)) == realm_index:
 					fate = fate_v as Dictionary
 				else:
-					fate = {"realm": realm_index, "ok": rng.randf() < ProgressionEdges.npc_step_chance(p, _gd, _db).total}
+					var authored: Variant = null if is_beast else ProgressionEdges.authored_fate(p, realm_index)
+					if authored != null:
+						fate = {"realm": realm_index, "ok": bool(authored), "authored": true}
+					else:
+						fate = {"realm": realm_index, "ok": rng.randf() < ProgressionEdges.npc_step_chance(p, _gd, _db).total}
 					p["bt_fate"] = fate
 				if bool(fate.ok) and rng.randf() < fated_bt_p:
 					var prev_lv_bt: int = int(p.get("level", Ladder.stage_first_level(_gd, realm_index, stage)))
@@ -1403,7 +1411,7 @@ func _prune_old_events(year: int, player_id: String, keep_years: int) -> int:
 			continue
 		var data_v: Variant = ev.get("data", null)
 		var data: Dictionary = data_v if data_v is Dictionary else {}
-		if bool(data.get("news", false)):
+		if _is_truthy(data.get("news", false)):
 			continue
 		if _is_protected_event_header(ev, data, player_id):
 			continue
@@ -1442,14 +1450,32 @@ func _prune_old_events(year: int, player_id: String, keep_years: int) -> int:
 	return _db.prune_events(to_prune)
 
 
+static func _is_truthy(v: Variant) -> bool:
+	if v == null:
+		return false
+	if v is bool:
+		return v as bool
+	if v is int:
+		return (v as int) != 0
+	if v is float:
+		return (v as float) != 0.0
+	if v is String:
+		return not (v as String).is_empty()
+	if v is Array:
+		return not (v as Array).is_empty()
+	if v is Dictionary:
+		return not (v as Dictionary).is_empty()
+	return true
+
+
 static func _is_protected_event_header(ev: Dictionary, data: Dictionary, player_id: String) -> bool:
 	var ev_type: String = str(ev.get("type", ""))
 	# Chronicles, hidden annals, and authored history entries (Rule 13 & Rule 19).
-	if ev_type == "chronicle" or ev_type == "hidden" or bool(data.get("chronicle", false)) \
-			or bool(data.get("secret", false)) or data.has("tier") or data.has("id"):
+	if ev_type == "chronicle" or ev_type == "hidden" or _is_truthy(data.get("chronicle", false)) \
+			or _is_truthy(data.get("secret", false)) or data.has("tier") or data.has("id"):
 		return true
 	# Durable milestones (#32 / Rule 19).
-	if bool(data.get("milestone", false)) or data.has("milestone_id") \
+	if _is_truthy(data.get("milestone", false)) or data.has("milestone_id") \
 			or ev_type in ["realm_breakthrough", "tribulation", "codex_milestone", "sect_founded", "sect_fallen"]:
 		return true
 	# Any event referencing the player directly.

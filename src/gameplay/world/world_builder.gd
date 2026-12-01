@@ -331,12 +331,16 @@ func _step_cast() -> void:
 			var crng := RandomNumberGenerator.new()
 			crng.seed = RngUtils.stable_hash("cast:" + str(p.key))
 			opts["tree_alloc_budget_ms"] = 0.0
+			if p.has("fates") and p.fates != null:
+				opts["fates"] = p.fates.duplicate(true) if (p.fates is Dictionary or p.fates is Array) else p.fates
 			_builds.create_person(crng, opts)
 		var rec: Dictionary = _db.get_record("people", pid)
 		rec["birthplace"] = birthplace
 		rec["cast_key"] = str(p.key)
 		rec["born_year"] = int(p.born)
 		rec["role"] = str(p.get("role", ""))
+		if p.has("fates") and p.fates != null:
+			rec["fates"] = p.fates.duplicate(true) if (p.fates is Dictionary or p.fates is Array) else p.fates
 		if p.has("secret") and str(p.secret).strip_edges() != "":
 			rec["secret"] = str(p.secret)
 			rec["secrets"] = str(p.secret)
