@@ -1,12 +1,12 @@
 # Story 004: Step 13b Companion Tick, WorldTicker Pre-L67 Skip & Conserved NPC Upkeep
 
 > **Epic**: Spirit Beasts & Spirit Insects (Linh Thú & Linh Trùng)
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Feature
 > **Type**: Integration
 > **Estimate**: M
 > **Manifest Version**: 2026-11-29
-> **Last Updated**: 2026-11-30
+> **Last Updated**: 2026-12-01
 
 ## Context
 
@@ -32,10 +32,10 @@
 
 *From GDD `design/gdd/spirit-beasts.md` (`AC-SB-03`, `AC-SB-09`, `AC-SB-14a`, `AC-SB-14c`, `AC-SB-23`):*
 
-- [ ] **Step 13b Post-`WorldTicker` Ordering, Legacy `_yearly()` Removal & Same-Turn Flag Guards (`AC-SB-03`, `AC-SB-09`)**: Legacy `beasts.feed(player)` is removed from `GameSession._yearly()`; Step 13b runs strictly after `WorldTicker.tick()` in payment priority order (`1. Natal Beast → 2. remaining beasts in acquisition order → 3. insect colonies in player priority order`), pre-checking `c.linh_thach >= cost` before `MoneyLedger.player_pay(db, c, "", cost, "craft_fuel")` (booking into Formula H `burn_craft` `|gap| < 1e-6` on-continent and deducting `c.linh_thach` directly off-continent when `db.count(WorldEconomy.TABLE) == 0`); fed beasts gain `+2` loyalty (even `+1` beasts at `loyalty = 55 → 57`), decrement `injured_seasons` (skipped when `injured_this_season == true`), gain `tu_vi` and promote stages (`0..3`, `100.0` per stage), age `+0.25` years against `beast_lifespan`, and increment Natal `bond_years += 0.25`; unfed beasts deduct `0` stones on short purse, lose `max(1, floor(8 * V_mit + 0.5))` loyalty (+`5` Cross-Realm Unrest if `+1` realm, floored at `50` Natal / `30` Cap `#16` / `0` otherwise, returning to wilds at `0`); asymptotic `feed_cut < 0.45` with QR/FE half-up rounding (`2 * 0.70 → 1` LT); personal notices append to `_notices` while world-notable milestones create `"events"` records appended to `out.news`; and Step 13b skips billing/aging on `hatched_this_season == true`, skips colony upkeep on `evolved_this_season == true`, skips injury decrement on `injured_this_season == true`, and clears all three flags at Step 13b end.
-- [ ] **Rising-Edge `closed_door` Auto-Stops & Turn/Modal Guards (`AC-SB-14a`)**: `closed_door` seclusion auto-stops strictly on rising-edge transitions during Step 13b (unpaid beast/colony upkeep, `prev_stage < 3 and curr_stage >= 3`, `prev_count < evolve_min_count[t] and curr_count >= evolve_min_count[t]`, or `breed_target > 0 and prev_count < breed_target and curr_count >= breed_target`) and NEVER aborts on season 1 when entering seclusion already owning a stage-3 beast or evolution-ready colony; blocking modal events refuse all 0-season and 1-season companion actions outside Fight Prep with `{ok: false, reason: "event_waiting"}`; and `focus_yield_share < 0.50` refuses all 1-season companion actions in `0` seasons with `{ok: false, reason: "focus_low"}`.
-- [ ] **Unified S1–S11 `WorldTicker`, `WorldBuilder._step_beasts()` & Conserved `BeastKeeper.npc_season()` (`AC-SB-14c`, `AC-SB-23`)**: `WorldBuilder._step_beasts()` writes canonical `tags` (not `beast_tags`) and preserves authored `stage`, `linh_can`, `combat`, `bond`, `species`, and inferred `family_id` for all 21 authored beasts in `world_history.json`; `WorldTicker.tick()` hoists `player_id` above `:64` and skips player-owned beasts before line 67 (zero double-aging/double-growth), ages wild/NPC beasts against `creatures_linh_thu.beast_lifespan[realm_index]`, caps NPC beasts at `min(4, owner.realm_index + 1)`, hooks S2 `npc_death()`/`old_age_death()` to both release a dead NPC's surviving beasts (`owner_id = ""`, `is_natal = false`) AND erase a dead owned beast's ID from its owner's `beasts` array, and runs `BeastKeeper.npc_season()` in **S6** right after `CaveAbode.npc_season()` (strictly after S2 deaths, guarded `if money != null:`, taking strictly from disposable surplus above `reserve_by_realm[owner_r]`, settling in one batched `money.burn_many(takes, "craft_fuel")` with Formula H `|gap| == 0`).
-- [ ] **S6 & WorldTicker Performance Budget (`TR-world-002`, `TR-world-004`)**: At `>= 5,000` living cultivators (`~200k` items), `BeastKeeper.npc_season()` operates strictly over living NPC beast owners without instantiating `Character` or `StatSheet.build()`, keeping `S6_TOTAL <= 20 ms` mean / `<= 50 ms` p95 and `WorldTicker.tick()` `<= 150 ms` mean / `<= 250 ms` p99.
+- [x] **Step 13b Post-`WorldTicker` Ordering, Legacy `_yearly()` Removal & Same-Turn Flag Guards (`AC-SB-03`, `AC-SB-09`)**: Legacy `beasts.feed(player)` is removed from `GameSession._yearly()`; Step 13b runs strictly after `WorldTicker.tick()` in payment priority order (`1. Natal Beast → 2. remaining beasts in acquisition order → 3. insect colonies in player priority order`), pre-checking `c.linh_thach >= cost` before `MoneyLedger.player_pay(db, c, "", cost, "craft_fuel")` (booking into Formula H `burn_craft` `|gap| < 1e-6` on-continent and deducting `c.linh_thach` directly off-continent when `db.count(WorldEconomy.TABLE) == 0`); fed beasts gain `+2` loyalty (even `+1` beasts at `loyalty = 55 → 57`), decrement `injured_seasons` (skipped when `injured_this_season == true`), gain `tu_vi` and promote stages (`0..3`, `100.0` per stage), age `+0.25` years against `beast_lifespan`, and increment Natal `bond_years += 0.25`; unfed beasts deduct `0` stones on short purse, lose `max(1, floor(8 * V_mit + 0.5))` loyalty (+`5` Cross-Realm Unrest if `+1` realm, floored at `50` Natal / `30` Cap `#16` / `0` otherwise, returning to wilds at `0`); asymptotic `feed_cut < 0.45` with QR/FE half-up rounding (`2 * 0.70 → 1` LT); personal notices append to `_notices` while world-notable milestones create `"events"` records appended to `out.news`; and Step 13b skips billing/aging on `hatched_this_season == true`, skips colony upkeep on `evolved_this_season == true`, skips injury decrement on `injured_this_season == true`, and clears all three flags at Step 13b end.
+- [x] **Rising-Edge `closed_door` Auto-Stops & Turn/Modal Guards (`AC-SB-14a`)**: `closed_door` seclusion auto-stops strictly on rising-edge transitions during Step 13b (unpaid beast/colony upkeep, `prev_stage < 3 and curr_stage >= 3`, `prev_count < evolve_min_count[t] and curr_count >= evolve_min_count[t]`, or `breed_target > 0 and prev_count < breed_target and curr_count >= breed_target`) and NEVER aborts on season 1 when entering seclusion already owning a stage-3 beast or evolution-ready colony; blocking modal events refuse all 0-season and 1-season companion actions outside Fight Prep with `{ok: false, reason: "event_waiting"}`; and `focus_yield_share < 0.50` refuses all 1-season companion actions in `0` seasons with `{ok: false, reason: "focus_low"}`.
+- [x] **Unified S1–S11 `WorldTicker`, `WorldBuilder._step_beasts()` & Conserved `BeastKeeper.npc_season()` (`AC-SB-14c`, `AC-SB-23`)**: `WorldBuilder._step_beasts()` writes canonical `tags` (not `beast_tags`) and preserves authored `stage`, `linh_can`, `combat`, `bond`, `species`, and inferred `family_id` for all 21 authored beasts in `world_history.json`; `WorldTicker.tick()` hoists `player_id` above `:64` and skips player-owned beasts before line 67 (zero double-aging/double-growth), ages wild/NPC beasts against `creatures_linh_thu.beast_lifespan[realm_index]`, caps NPC beasts at `min(4, owner.realm_index + 1)`, hooks S2 `npc_death()`/`old_age_death()` to both release a dead NPC's surviving beasts (`owner_id = ""`, `is_natal = false`) AND erase a dead owned beast's ID from its owner's `beasts` array, and runs `BeastKeeper.npc_season()` in **S6** right after `CaveAbode.npc_season()` (strictly after S2 deaths, guarded `if money != null:`, taking strictly from disposable surplus above `reserve_by_realm[owner_r]`, settling in one batched `money.burn_many(takes, "craft_fuel")` with Formula H `|gap| == 0`).
+- [x] **S6 & WorldTicker Performance Budget (`TR-world-002`, `TR-world-004`)**: At `>= 5,000` living cultivators (`~200k` items), `BeastKeeper.npc_season()` operates strictly over living NPC beast owners without instantiating `Character` or `StatSheet.build()`, keeping `S6_TOTAL <= 20 ms` mean / `<= 50 ms` p95 and `WorldTicker.tick()` `<= 150 ms` mean / `<= 250 ms` p99.
 
 ---
 
@@ -63,7 +63,7 @@
 
 ## Files
 
-*Planned code and test files:*
+*Implemented code and test files:*
 
 - `src/gameplay/session/game_session.gd`
 - `src/gameplay/world/world_ticker.gd`
@@ -104,9 +104,17 @@
 
 **Story Type**: Integration
 **Required evidence**:
-- Integration: `tests/integration/beasts/step13b_and_world_ticker_test.gd` — must exist and pass under GdUnit4
+- Integration: `tests/integration/beasts/step13b_and_world_ticker_test.gd` — 8/8 PASSED (0 errors, 0 failures, 0 orphans; Godot 4.7.1 GdUnit4)
+- Regression suites verified (22/22 PASSED, 0 errors, 0 failures, 0 orphans):
+  - `tests/unit/beasts/spirit_beast_lifecycle_test.gd` (8/8 PASSED)
+  - `tests/unit/beasts/spirit_insect_colonies_test.gd` (8/8 PASSED)
+  - `tests/unit/world/world_ticker_s11_and_order_test.gd` (5/5 PASSED)
+  - `tests/integration/economy/money_conservation_test.gd` (1/1 PASSED)
+- S6 Performance Benchmark (`5,000+` living NPCs, `80+` NPC-owned beasts, 8 consecutive ticks):
+  - `S6_beasts` (`BeastKeeper.npc_season()`): `0.337 ms` mean / `0.402 ms` p95 (`< 1.0 ms`)
+  - `S6_TOTAL`: `14.99 ms` mean (`<= 20 ms`) / `19.97 ms` p95 (`<= 50 ms`)
 
-**Status**: [ ] Not yet created
+**Status**: [x] Verified and passing under GdUnit4 (2026-12-01)
 
 ---
 

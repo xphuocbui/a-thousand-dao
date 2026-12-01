@@ -98,11 +98,13 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 	var waning_share: float = float(NpcTraits.catalogue(_gd).file.get("roll_v2", {}).get("waning_share", 0.10)) if has_traits_file else 0.10
 	var realm_count: int = _gd.realms().size()
 	var realm_lifespans: Array[float] = []
+	var beast_lifespans: Array[float] = []
 	var realm_max_stages: Array[int] = []
 	var realm_names: Array[String] = []
 	for ri in realm_count:
 		var rdef: Dictionary = _gd.realm(ri)
 		realm_lifespans.append(float(rdef.lifespan))
+		beast_lifespans.append(BeastKeeper.beast_lifespan_for(_gd, ri))
 		realm_max_stages.append(_gd.stage_count(ri) - 1)
 		realm_names.append(str(rdef.name))
 	var fated_bt_p: float = float(ProgressionEdges.config(_gd).npc.fated_breakthrough_per_season)
@@ -197,6 +199,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 	soa_slot.resize(max_liv)
 	var soa_n: int = 0
 	var soa_loose_recs: Array = []
+	var s6_npc_beasts: Array = []
 	var inh_idx: Variant = null
 	var has_econ_soa: bool = _db._econ_dirty
 	var econ_recs: Array = _db._econ_recs if has_econ_soa else []
@@ -215,10 +218,10 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 					reg_heads_flat[p_ridx * 5 + p_rl] += 1
 					reg_pop_flat[p_ridx] += 1
 			continue
-		# NOTE (ADR-0014 / Spirit Beasts #19): player_id is hoisted above S2 in S1, ready for the
-		# pre-aging player-owned beast skip once GameSession._pass_season Step 13b owns player beasts.
-		# Until Step 13b is built, owned beasts (including the player's) still age and grow here while
-		# wild beasts (owner_id == "") skip growth below.
+		# ADR-0014 / Spirit Beasts #19 (AC-SB-03, AC-SB-23): skip player-owned beasts strictly
+		# BEFORE aging/growth so GameSession._pass_season Step 13b is the sole owner of player beasts.
+		if is_beast and player_id != "" and str(p.get("owner_id", "")) == player_id:
+			continue
 		var econ_mult: float = 1.0
 		if has_econ_soa and not is_beast:
 			while econ_i < econ_n and not bool((econ_recs[econ_i] as Dictionary).alive):
@@ -242,7 +245,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 				NpcTraits.fade(p, abs_season)
 		var realm_index: int = int(p.realm_index)
 		var stage: int = int(p.get("stage", 0))
-		var base_life: float = realm_lifespans[realm_index]
+		var base_life: float = beast_lifespans[realm_index] if is_beast else realm_lifespans[realm_index]
 		var lb: float = float(p.get("lifespan_bonus", 0.0))
 		var lifespan: float = base_life if lb == 0.0 else (base_life + CultivationRules.lifespan_bonus_curved(_gd, realm_index, lb))
 		if new_age >= lifespan:
@@ -261,10 +264,20 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 				has_waning = str(raw_h) == "waning_years"
 			if should_wane != has_waning:
 				NpcTraits.update_waning(_gd, p, new_age, lifespan)
+		var beast_owner_rec: Dictionary = {}
 		if not is_beast:
 			cultivators += 1
-		elif str(p.get("owner_id", "")) == "":
-			continue
+		else:
+			var b_oid: String = str(p.get("owner_id", ""))
+			if b_oid == "":
+				continue
+			beast_owner_rec = _db.get_record("people", b_oid)
+			if beast_owner_rec.is_empty() or not bool(beast_owner_rec.get("alive", false)):
+				p["owner_id"] = ""
+				p["is_natal"] = false
+				p["bond_years"] = 0.0
+				_db.put("people", p)
+				continue
 		var sid_p: String = str(p.get("sect_id", ""))
 		var loc_id: String = str(p.get("location_id", ""))
 		if stage < realm_max_stages[realm_index]:
@@ -327,21 +340,25 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 				p["level"] = Ladder.stage_first_level(_gd, realm_index, stage + 1)
 				_builds.refresh_power(p.id)
 		elif realm_index < realm_count - 1:
-			var fate_v: Variant = p.get("bt_fate")
-			var fate: Dictionary
-			if fate_v is Dictionary and int((fate_v as Dictionary).get("realm", -1)) == realm_index:
-				fate = fate_v as Dictionary
-			else:
-				fate = {"realm": realm_index, "ok": rng.randf() < ProgressionEdges.npc_step_chance(p, _gd, _db).total}
-				p["bt_fate"] = fate
-			if bool(fate.ok) and rng.randf() < fated_bt_p:
-				realm_index += 1
-				p["realm_index"] = realm_index
-				_db.mark_hook_dirty(str(p.id))
-				p["stage"] = 0
-				p["level"] = Ladder.stage_first_level(_gd, realm_index, 0)
-				_builds.refresh_power(p.id)
-				news.append(_log(year, season, "tick_breakthrough", texts, {"a": p.id, "realm": realm_names[realm_index]}))
+			var max_r_allowed: int = mini(realm_count - 1, int(beast_owner_rec.get("realm_index", 0)) + 1) if is_beast else (realm_count - 1)
+			if realm_index < max_r_allowed:
+				var fate_v: Variant = p.get("bt_fate")
+				var fate: Dictionary
+				if fate_v is Dictionary and int((fate_v as Dictionary).get("realm", -1)) == realm_index:
+					fate = fate_v as Dictionary
+				else:
+					fate = {"realm": realm_index, "ok": rng.randf() < ProgressionEdges.npc_step_chance(p, _gd, _db).total}
+					p["bt_fate"] = fate
+				if bool(fate.ok) and rng.randf() < fated_bt_p:
+					realm_index += 1
+					p["realm_index"] = realm_index
+					_db.mark_hook_dirty(str(p.id))
+					p["stage"] = 0
+					p["level"] = Ladder.stage_first_level(_gd, realm_index, 0)
+					_builds.refresh_power(p.id)
+					news.append(_log(year, season, "tick_breakthrough", texts, {"a": p.id, "realm": realm_names[realm_index]}))
+		if is_beast:
+			s6_npc_beasts.append(p)
 		if not is_beast:
 			var final_rl: int = clampi(realm_index, 0, 4)
 			var r_idx: int = int(place_ridx.get(loc_id, -1))
@@ -410,6 +427,7 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 		if SectPolitics.last_war_deaths > 0:
 			soa_has_deaths = true
 		for dp in SectPolitics.last_war_dead_recs:
+			_release_npc_beasts(dp)
 			var drl: int = clampi(int(dp.get("realm_index", 0)), 0, 4)
 			var drid: String = str(place_region.get(str(dp.get("location_id", "")), ""))
 			if drid != "":
@@ -560,7 +578,9 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 		if do_prof:
 			prof["S6_abode"] = Time.get_ticks_usec() - t0
 			t0 = Time.get_ticks_usec()
-		# S6_beasts: conserved BeastKeeper.npc_season slot (after S2 old_age_death, ADR-0014)
+		# S6_beasts: conserved BeastKeeper.npc_season slot (strictly after S2 deaths and CaveAbode.npc_season, ADR-0014)
+		if money != null:
+			BeastKeeper.npc_season(_gd, _db, money, s6_npc_beasts)
 		if do_trace: trace.append("S6_beasts")
 		if do_prof:
 			prof["S6_beasts"] = Time.get_ticks_usec() - t0
@@ -572,12 +592,18 @@ func tick(rng: RandomNumberGenerator, year: int, season: int) -> Array:
 			t0 = Time.get_ticks_usec()
 	else:
 		if do_trace:
-			trace.append_array(["S6_map_prod", "S6_provinces", "S6_abode", "S6_beasts", "S6_map_change"])
+			trace.append_array(["S6_map_prod", "S6_provinces", "S6_abode"])
 		if do_prof:
 			prof["S6_map_prod"] = 0
 			prof["S6_provinces"] = 0
 			prof["S6_abode"] = 0
-			prof["S6_beasts"] = 0
+			t0 = Time.get_ticks_usec()
+		if money != null:
+			BeastKeeper.npc_season(_gd, _db, money, s6_npc_beasts)
+		if do_trace:
+			trace.append_array(["S6_beasts", "S6_map_change"])
+		if do_prof:
+			prof["S6_beasts"] = Time.get_ticks_usec() - t0
 			prof["S6_map_change"] = 0
 			t0 = Time.get_ticks_usec()
 
@@ -685,27 +711,73 @@ func old_age_death(p: Dictionary, year: int, season: int, living_list: Variant =
 func npc_death(p: Dictionary, year: int, season: int, cause: String, cause_key: String, killer: String, text_id: String, args: Dictionary, living_list: Variant = null, inh_idx: Variant = null, money_opt: MoneyLedger = null) -> Array:
 	var texts: Dictionary = _gd.world_gen().history.texts
 	var news: Array = []
-	var heir: String = killer if killer != "" else Inheritance.heir_of(_db, _gd, p, living_list, inh_idx)
+	var pid_s: String = str(p.id)
+	var is_beast_rec: bool = bool(p.get("is_beast", false))
+	var heir: String = ""
 	# Quests (#31, Rule 10, AC-QS-53..54): snapshot purse before settlement so orphaned quests can check estate solvency
-	_db.sync_purse(str(p.id))
+	_db.sync_purse(pid_s)
 	p["estate_at_death"] = float(p.get("linh_thach", 0.0))
-	if _db.count(WorldEconomy.TABLE) > 0:   # the purse goes to the killer, the heir, the sect or the lost stash (Formula H)
-		var m_ledger: MoneyLedger = money_opt if money_opt != null else MoneyLedger.new(_db)
-		WorldMoney.settle_death(_gd, _db, m_ledger, p, heir)
+	if not is_beast_rec or float(p.get("linh_thach", 0.0)) > 0.0:
+		heir = killer if killer != "" else Inheritance.heir_of(_db, _gd, p, living_list, inh_idx)
+		if _db.count(WorldEconomy.TABLE) > 0:   # the purse goes to the killer, the heir, the sect or the lost stash (Formula H)
+			var m_ledger: MoneyLedger = money_opt if money_opt != null else MoneyLedger.new(_db)
+			WorldMoney.settle_death(_gd, _db, m_ledger, p, heir)
 	p["alive"] = false
-	_db.mark_dead(str(p.id))
+	_db.mark_dead(pid_s)
 	p["death_cause"] = cause
 	p["death_year"] = year
+	# Spirit Beasts (#19, Rule 6, AC-SB-23):
+	# (1) Dead owned beast: erase its ID from owner's `beasts` array and clear `owner_id`/`is_natal`.
+	# (2) Dead NPC owner: release every surviving owned beast to the wilds (`owner_id = ""`, `is_natal = false`).
+	if is_beast_rec:
+		var owner_id: String = str(p.get("owner_id", ""))
+		if owner_id != "":
+			var owner_rec: Dictionary = _db.get_record("people", owner_id)
+			if not owner_rec.is_empty():
+				var ob: Array = Array(owner_rec.get("beasts", []))
+				if ob.has(pid_s):
+					ob.erase(pid_s)
+					owner_rec["beasts"] = ob
+					_db.sync_purse(owner_id)
+					_db.put("people", owner_rec)
+		p["owner_id"] = ""
+		p["is_natal"] = false
+		p["bond_years"] = 0.0
+	else:
+		_release_npc_beasts(p)
+	_db.put("people", p)
 	_bereave(p, year, season)
-	InteractionService.on_npc_death(_db, str(p.id), year, season)
+	InteractionService.on_npc_death(_db, pid_s, year, season)
 	news.append(_log(year, season, text_id, texts, args))
-	TieTick.enqueue(_db, {"kind": "death", "dead": str(p.id), "killer": killer, "known": killer != "", "cause": cause_key,
+	TieTick.enqueue(_db, {"kind": "death", "dead": pid_s, "killer": killer, "known": killer != "", "cause": cause_key,
 		"place": str(p.get("location_id", "")), "event": str(news[-1])})   # NPC Relationships rule 13 at S8b
-	_db.items_on_death(p.id, str(p.get("location_id", "")), killer, heir)
-	var succ: String = _succeed_leader(p, living_list, inh_idx)
-	if succ != "":
-		news.append(_log(year, season, "tick_succession", texts, {"a": succ, "b": p.id}))
+	if not is_beast_rec:
+		_db.items_on_death(p.id, str(p.get("location_id", "")), killer, heir)
+		var succ: String = _succeed_leader(p, living_list, inh_idx)
+		if succ != "":
+			news.append(_log(year, season, "tick_succession", texts, {"a": succ, "b": p.id}))
 	return news
+
+
+# Releases every surviving Spirit Beast listed under a dying NPC's `beasts` array back to the wilds
+# (`owner_id = ""`, `is_natal = false`, `bond_years = 0.0`) via `WorldDB.put`.
+func _release_npc_beasts(dead_npc: Dictionary) -> void:
+	var pid_s: String = str(dead_npc.get("id", ""))
+	var owned_beasts: Variant = dead_npc.get("beasts", null)
+	if not (owned_beasts is Array) or (owned_beasts as Array).is_empty():
+		return
+	for raw_bid in (owned_beasts as Array).duplicate():
+		var bid: String = str(raw_bid)
+		var brec: Dictionary = _db.get_record("people", bid)
+		if brec.is_empty():
+			continue
+		if str(brec.get("owner_id", "")) == pid_s:
+			_db.sync_purse(bid)
+			brec["owner_id"] = ""
+			brec["is_natal"] = false
+			brec["bond_years"] = 0.0
+			_db.put("people", brec)
+	dead_npc["beasts"] = []
 
 
 # NPC Traits rule 11 with the catalogue's trigger `bereaved`: the dead person's living close ties (NPC Relationships

@@ -31,6 +31,7 @@ const _EventStore := preload("res://src/gameplay/events/event_store.gd")
 const _EventBudget := preload("res://src/gameplay/events/event_budget.gd")
 const _QuestBoard := preload("res://src/gameplay/quests/quest_board.gd")
 const _QuestService := preload("res://src/gameplay/quests/quest_service.gd")
+const _InsectColonyKeeper := preload("res://src/gameplay/character/insect_colony_keeper.gd")
 
 var gd: GameData
 var tree: DaoDoTree
@@ -47,6 +48,8 @@ var alchemy: Alchemy
 var refinery: Refinery
 var talismans: Talismans
 var beasts: BeastKeeper
+## Spirit Insect Colonies (Linh Trùng) lifecycle keeper (ADR-0014, Spirit Beasts #19).
+var colonies: _InsectColonyKeeper
 var formations: Formations
 var market: Market
 var ticker: WorldTicker
@@ -349,6 +352,7 @@ func _wire() -> void:
 	refinery = Refinery.new(gd, db, items)
 	talismans = Talismans.new(gd, db, items)
 	beasts = BeastKeeper.new(gd, db)
+	colonies = _InsectColonyKeeper.new(gd, db)
 	formations = Formations.new(gd, db)
 	market = Market.new(gd, db, items)
 	ticker = WorldTicker.new(gd, db, builds)
@@ -775,6 +779,26 @@ func _pass_season(mode: String, travel_share: float = -1.0) -> Dictionary:
 	out.news = ticker.tick(rng, year, season)
 	# NPC Relationships rule 15a: the hook pass wrote the player's tie rows on the World DB record
 	player.tie_rows = Array(db.get_record("people", player.id).get("tie_rows", [])).duplicate(true)
+	# Step 13b (Spirit Beasts & Spirit Insects #19, ADR-0014): player companions tick strictly AFTER
+	# WorldTicker.tick() (which opens MoneyLedger for the season and skips player beasts pre-L67).
+	if not life_over and beasts != null:
+		var comp_tick: Dictionary = beasts.player_season(player, sheet(), {"year": year, "season": season, "colonies": colonies})
+		out["companions"] = comp_tick
+		for nl in Array(comp_tick.get("notices", [])):
+			_notices.append("  " + str(nl))
+		for ms in Array(comp_tick.get("milestones", [])):
+			if ms is Dictionary:
+				var msd: Dictionary = ms as Dictionary
+				var mtype: String = str(msd.get("type", "companion_milestone"))
+				var eid: String = _log(mtype, Dictionary(msd.get("refs", {})))
+				if eid != "" and str(msd.get("text", "")) != "":
+					var ev_rec: Dictionary = db.get_record("events", eid)
+					if not ev_rec.is_empty() and str(ev_rec.get("text", "")) == mtype:
+						ev_rec["text"] = str(msd.get("text", ""))
+				if eid != "":
+					out.news.append(eid)
+		if bool(comp_tick.get("should_stop_closed_door", false)):
+			out["closed_door_stops"] = Array(comp_tick.get("closed_door_stops", []))
 	_check_secret_realm_transitions(realm_was_open)
 	if market != null and not life_over:
 		var start_reg: String = str(db.get_record("places", player.home_id).get("region_id", ""))
@@ -810,8 +834,6 @@ func _yearly() -> void:
 		var got: int = MoneyLedger.player_take(db, player, "sect:%s" % player.sect_id, stipend, "stipend")   # paid by the treasury (Formula H)
 		if got < stipend:
 			_notices.append("  Your sect's treasury could pay only %d of your %d linh thạch stipend." % [got, stipend])
-	for l in beasts.feed(player):
-		_notices.append("  " + l)
 	for l in formations.pay_upkeep(player):
 		_notices.append("  " + l)
 		_log("player_formation_decay", {"a": player.id})
@@ -954,6 +976,7 @@ func closed_door(years: int) -> Dictionary:
 	var news: Array = []
 	var seasons: int = y * int(gd.cultivation_rules().seasons_per_year)
 	var done: int = 0
+	var auto_stops: Array = []
 	_bulk_begin(seasons)
 	for i in seasons:
 		var r: Dictionary = _pass_season("closed_door")
@@ -963,17 +986,29 @@ func closed_door(years: int) -> Dictionary:
 		news.append_array(r.news)
 		if r.died:
 			break
+		var c_stops: Array = Array(r.get("closed_door_stops", []))
+		if not c_stops.is_empty():
+			auto_stops = c_stops
+			break
 	_bulk_end()
 	var lines: Array = ["Bế quan %.1f năm: +%.0f tu vi (x%s efficiency)%s. Now %s, age %d." % [
 		float(done) / float(gd.cultivation_rules().seasons_per_year), total, str(gd.cultivation_rules().closed_door_efficiency),
 		(", +%d stage(s)" % stages) if stages > 0 else "", gd.realm_label(player.realm_index, player.stage), int(player.age)]]
+	if not auto_stops.is_empty():
+		lines.append("  Seclusion paused early (%d companion alert(s))." % auto_stops.size())
 	if CultivationRules.at_bottleneck(player, gd):
 		lines.append("  You reached a bình cảnh during seclusion; excess tu vi was lost.")
 	lines.append("  %d things happened in the world while you were secluded; 'news' shows them." % news.size())
 	lines.append_array(_news_lines(news))
 	if life_over:
 		lines.append_array(death_lines())
-	return {"ok": true, "lines": lines}
+	return {
+		"ok": true,
+		"lines": lines,
+		"seasons_done": done,
+		"auto_stopped": not auto_stops.is_empty(),
+		"auto_stops": auto_stops,
+	}
 
 
 ## Sect mission (at your sect's headquarters) or bounty work (in a town). One season.
@@ -2452,15 +2487,407 @@ func formation_build(formation_id: String) -> Dictionary:
 	return {"ok": true, "lines": lines}
 
 
-## Lets an owned linh thú go.
-## Action. Returns {ok, lines, ...}; a frontend calls it through run() (ADR-0006).
-func release_beast(beast_id: String) -> Dictionary:
+## Shared companion action guard (Spirit Beasts #19 Rule 2, AC-SB-14a):
+## refuses all 0-season and 1-season companion actions during blocking modal events or Mercy decisions
+## with `{ok: false, reason: "event_waiting"}`, and refuses 1-season actions (`needs_season == true`)
+## when `focus_yield_share < 0.50` in `0` seasons with `{ok: false, reason: "focus_low"}`.
+func _guard_companion_action(needs_season: bool) -> Dictionary:
 	var g: Dictionary = _guard(false)
-	if not g.ok:
+	if not bool(g.ok):
+		return {
+			"ok": false,
+			"reason": "no_game" if (db == null or player == null) else "life_ended",
+			"seasons_spent": 0,
+			"events": [],
+			"lines": Array(g.get("lines", [])),
+		}
+	if playthrough_status == KarmicRules.STATUS_SUCCESSION:
+		return {
+			"ok": false,
+			"reason": "life_ended",
+			"seasons_spent": 0,
+			"events": [],
+			"lines": ["Succession is pending; companion actions are locked."],
+		}
+	if has_pending_event():
+		return {
+			"ok": false,
+			"reason": "event_waiting",
+			"seasons_spent": 0,
+			"events": [],
+			"lines": ["An event is waiting: '%s'. Use 'event' to read it and 'choose <n>'." % str(pending_event.get("title", "event"))],
+		}
+	if has_pending_mercy():
+		return {
+			"ok": false,
+			"reason": "event_waiting",
+			"seasons_spent": 0,
+			"events": [],
+			"lines": ["An event is waiting: '%s' (Mercy decision). Use 'choose_mercy' to spare or kill." % str(pending_mercy.get("title", "duel"))],
+		}
+	if needs_season:
+		var fshare: float = InteractionRules.focus_yield_share(season_time_used)
+		if fshare + 1e-6 < 0.50:
+			return {
+				"ok": false,
+				"reason": "focus_low",
+				"seasons_spent": 0,
+				"events": [],
+				"lines": ["Not enough season focus remaining (%.0f%%; requires >= 50%%)." % (fshare * 100.0)],
+			}
+	return {"ok": true, "reason": "", "lines": []}
+
+
+## Lets an owned linh thú go (0 seasons; immediate Violent Severance if Natal).
+## Action. Returns {ok, reason, lines, events, ...}; a frontend calls it through run() (ADR-0006).
+func release_beast(beast_id: String, confirm_violent: bool = true) -> Dictionary:
+	var g: Dictionary = _guard_companion_action(false)
+	if not bool(g.ok):
 		return g
-	var r: Dictionary = beasts.release(player, beast_id)
-	sync_player()
-	return {"ok": r.ok, "lines": [r.message]}
+	var brec: Dictionary = db.get_record("people", beast_id)
+	if not confirm_violent and not brec.is_empty() and bool(brec.get("is_natal", false)):
+		return {
+			"ok": false,
+			"reason": "confirm_violent_required",
+			"seasons_spent": 0,
+			"events": [],
+			"lines": ["Releasing a Natal Spirit Beast triggers Violent Severance; pass confirm_violent=true to proceed."],
+		}
+	var r: Dictionary = beasts.release_beast(player, sheet(), beast_id)
+	if not bool(r.get("ok", false)):
+		return {
+			"ok": false,
+			"reason": str(r.get("reason", "not_owned")),
+			"seasons_spent": 0,
+			"events": [],
+			"lines": [str(r.get("message", ""))],
+		}
+	_sync_and_rate()
+	_bump_state_revision()
+	return {
+		"ok": true,
+		"reason": "",
+		"seasons_spent": 0,
+		"was_natal": bool(r.get("was_natal", false)),
+		"tam_ma_added": float(r.get("tam_ma_added", 0.0)),
+		"tu_vi_lost": float(r.get("tu_vi_lost", 0.0)),
+		"events": [],
+		"lines": [str(r.get("message", ""))],
+	}
+
+
+## Switches an owned Spirit Insect colony's seasonal care mode (`"breed"`, `"maintain"`, `"dormant"`, 0 seasons).
+## Action. Returns {ok, reason, lines, events, ...}; a frontend calls it through run() (ADR-0006).
+func set_colony_mode(colony_id: String, new_mode: String, confirm_wake: bool = true) -> Dictionary:
+	var g: Dictionary = _guard_companion_action(false)
+	if not bool(g.ok):
+		return g
+	var col: Dictionary = colonies.find_colony(player, colony_id)
+	if not confirm_wake and not col.is_empty() and str(col.get("mode", "")) == "dormant" and new_mode != "dormant":
+		return {
+			"ok": false,
+			"reason": "confirm_wake_required",
+			"seasons_spent": 0,
+			"events": [],
+			"lines": ["Waking a dormant colony charges upfront maintain feed; confirm to proceed."],
+		}
+	var r: Dictionary = colonies.set_colony_mode(player, colony_id, new_mode)
+	if not bool(r.get("ok", false)):
+		return {
+			"ok": false,
+			"reason": str(r.get("reason", "")),
+			"seasons_spent": 0,
+			"events": [],
+			"lines": [str(r.get("message", ""))],
+		}
+	_sync_and_rate()
+	_bump_state_revision()
+	return {
+		"ok": true,
+		"reason": "",
+		"seasons_spent": 0,
+		"mode": str(r.get("mode", new_mode)),
+		"wake_fee_paid": int(r.get("wake_fee_paid", 0)),
+		"events": [],
+		"lines": [str(r.get("message", ""))],
+	}
+
+
+## Hatches an owned `beast_egg` item into a Spirit Beast (1 season; Group 3 focus >= 50%; AC-SB-14a, AC-SB-16).
+## Job. One at a time, off the main thread (ADR-0006).
+func hatch_beast(egg_item_id: String) -> Dictionary:
+	var g: Dictionary = _guard_companion_action(true)
+	if not bool(g.ok):
+		return g
+	var r: Dictionary = beasts.hatch_beast(player, sheet(), egg_item_id, {"tree": tree, "year": year})
+	if not bool(r.get("ok", false)):
+		return {
+			"ok": false,
+			"reason": str(r.get("reason", "")),
+			"seasons_spent": 0,
+			"events": [],
+			"lines": [str(r.get("message", ""))],
+		}
+	var centry: String = str(r.get("codex_entry", ""))
+	if centry != "":
+		_codex_note(Codex.BOOK_BEASTS, centry, CodexStore.LEVEL_KNOWN)
+	var lines: Array = [str(r.get("message", ""))]
+	var p: Dictionary = _pass_season("")
+	lines.append_array(_news_lines(p.news))
+	if bool(p.died):
+		lines.append_array(death_lines())
+	else:
+		_sync_and_rate()
+	return {
+		"ok": true,
+		"reason": "",
+		"seasons_spent": 1,
+		"beast_id": str(r.get("beast_id", "")),
+		"family_id": str(r.get("family_id", "")),
+		"auto_benched": bool(r.get("auto_benched", false)),
+		"events": [],
+		"lines": lines,
+	}
+
+
+## Attempts active 1-season deterministic Beast Advancement (Thú Đột Phá; Group 3 focus >= 50%; AC-SB-04, AC-SB-14a).
+## Job. One at a time, off the main thread (ADR-0006).
+func advance_beast(beast_id: String, material_selection: Array, ctx_override: Dictionary = {}) -> Dictionary:
+	var g: Dictionary = _guard_companion_action(true)
+	if not bool(g.ok):
+		return g
+	var ctx := {
+		"game_seed": seed_value,
+		"season_index": season_index(),
+		"year": year,
+	}
+	for k in ctx_override.keys():
+		ctx[k] = ctx_override[k]
+	var r: Dictionary = beasts.advance_beast(player, sheet(), beast_id, material_selection, ctx)
+	if not bool(r.get("ok", false)):
+		return {
+			"ok": false,
+			"reason": str(r.get("reason", "")),
+			"seasons_spent": 0,
+			"events": [],
+			"lines": [str(r.get("message", ""))],
+		}
+	var milestone_eid: String = ""
+	if bool(r.get("success", false)):
+		milestone_eid = _log("player_beast_advance", {"a": player.id, "b": beast_id})
+		if milestone_eid != "":
+			var ev_rec: Dictionary = db.get_record("events", milestone_eid)
+			if not ev_rec.is_empty() and str(ev_rec.get("text", "")) == "player_beast_advance":
+				ev_rec["text"] = str(r.get("message", ""))
+	var lines: Array = [str(r.get("message", ""))]
+	var p: Dictionary = _pass_season("")
+	if milestone_eid != "":
+		p.news.append(milestone_eid)
+	lines.append_array(_news_lines(p.news))
+	if bool(p.died):
+		lines.append_array(death_lines())
+	else:
+		_sync_and_rate()
+	return {
+		"ok": true,
+		"reason": "",
+		"seasons_spent": 1,
+		"success": bool(r.get("success", false)),
+		"beast_id": beast_id,
+		"target_realm": int(r.get("target_realm", 0)),
+		"fuel_paid": int(r.get("fuel_paid", 0)),
+		"events": [],
+		"lines": lines,
+	}
+
+
+## Forges a lifelong Blood-Soul Contract (Huyết Khế) with an owned Spirit Beast (1 season; focus >= 50%; AC-SB-05, AC-SB-14a).
+## Job. One at a time, off the main thread (ADR-0006).
+func bind_natal_beast(beast_id: String) -> Dictionary:
+	var g: Dictionary = _guard_companion_action(true)
+	if not bool(g.ok):
+		return g
+	var r: Dictionary = beasts.bind_natal_beast(player, beast_id)
+	if not bool(r.get("ok", false)):
+		return {
+			"ok": false,
+			"reason": str(r.get("reason", "")),
+			"seasons_spent": 0,
+			"events": [],
+			"lines": [str(r.get("message", ""))],
+		}
+	var lines: Array = [str(r.get("message", ""))]
+	var p: Dictionary = _pass_season("")
+	lines.append_array(_news_lines(p.news))
+	if bool(p.died):
+		lines.append_array(death_lines())
+	else:
+		_sync_and_rate()
+	return {
+		"ok": true,
+		"reason": "",
+		"seasons_spent": 1,
+		"beast_id": beast_id,
+		"events": [],
+		"lines": lines,
+	}
+
+
+## Safely dissolves a Blood-Soul Contract without losing the beast (1 season; focus >= 50%; AC-SB-05, AC-SB-14a).
+## Job. One at a time, off the main thread (ADR-0006).
+func unbind_natal_beast(beast_id: String) -> Dictionary:
+	var g: Dictionary = _guard_companion_action(true)
+	if not bool(g.ok):
+		return g
+	var r: Dictionary = beasts.unbind_natal_beast(player, sheet(), beast_id)
+	if not bool(r.get("ok", false)):
+		return {
+			"ok": false,
+			"reason": str(r.get("reason", "")),
+			"seasons_spent": 0,
+			"events": [],
+			"lines": [str(r.get("message", ""))],
+		}
+	var lines: Array = [str(r.get("message", ""))]
+	var p: Dictionary = _pass_season("")
+	lines.append_array(_news_lines(p.news))
+	if bool(p.died):
+		lines.append_array(death_lines())
+	else:
+		_sync_and_rate()
+	return {
+		"ok": true,
+		"reason": "",
+		"seasons_spent": 1,
+		"beast_id": beast_id,
+		"tam_ma_added": float(r.get("tam_ma_added", 0.0)),
+		"events": [],
+		"lines": lines,
+	}
+
+
+## Treats an injured or low-loyalty owned Spirit Beast (1 season; focus >= 50%; AC-SB-11b, AC-SB-14a).
+## Job. One at a time, off the main thread (ADR-0006).
+func tend_beast(beast_id: String) -> Dictionary:
+	var g: Dictionary = _guard_companion_action(true)
+	if not bool(g.ok):
+		return g
+	var r: Dictionary = beasts.tend_beast(player, beast_id)
+	if not bool(r.get("ok", false)):
+		return {
+			"ok": false,
+			"reason": str(r.get("reason", "")),
+			"seasons_spent": 0,
+			"events": [],
+			"lines": [str(r.get("message", ""))],
+		}
+	var lines: Array = [str(r.get("message", ""))]
+	var p: Dictionary = _pass_season("")
+	lines.append_array(_news_lines(p.news))
+	if bool(p.died):
+		lines.append_array(death_lines())
+	else:
+		_sync_and_rate()
+	return {
+		"ok": true,
+		"reason": "",
+		"seasons_spent": 1,
+		"beast_id": beast_id,
+		"cost": int(r.get("cost", 0)),
+		"events": [],
+		"lines": lines,
+	}
+
+
+## Hatches an owned `insect_brood` item into a Spirit Insect Colony (1 season; focus >= 50%; AC-SB-07, AC-SB-14a).
+## Job. One at a time, off the main thread (ADR-0006).
+func hatch_insect(brood_item_id: String) -> Dictionary:
+	var g: Dictionary = _guard_companion_action(true)
+	if not bool(g.ok):
+		return g
+	var r: Dictionary = colonies.hatch_insect(player, brood_item_id, {
+		"season_index": season_index(),
+		"year": year,
+	})
+	if not bool(r.get("ok", false)):
+		return {
+			"ok": false,
+			"reason": str(r.get("reason", "")),
+			"seasons_spent": 0,
+			"events": [],
+			"lines": [str(r.get("message", ""))],
+		}
+	var centry: String = str(r.get("codex_entry", ""))
+	if centry != "":
+		_codex_note(Codex.BOOK_BEASTS, centry, CodexStore.LEVEL_KNOWN)
+	var lines: Array = [str(r.get("message", ""))]
+	var p: Dictionary = _pass_season("")
+	lines.append_array(_news_lines(p.news))
+	if bool(p.died):
+		lines.append_array(death_lines())
+	else:
+		_sync_and_rate()
+	return {
+		"ok": true,
+		"reason": "",
+		"seasons_spent": 1,
+		"colony_id": str(r.get("colony_id", "")),
+		"species_id": str(r.get("species_id", "")),
+		"auto_benched": bool(r.get("auto_benched", false)),
+		"events": [],
+		"lines": lines,
+	}
+
+
+## Performs active 1-season Devouring Evolution on a non-dormant Insect Colony (focus >= 50%; AC-SB-08, AC-SB-14a).
+## Job. One at a time, off the main thread (ADR-0006).
+func evolve_swarm(colony_id: String, material_selection: Array, ctx_override: Dictionary = {}) -> Dictionary:
+	var g: Dictionary = _guard_companion_action(true)
+	if not bool(g.ok):
+		return g
+	var ctx := {
+		"game_seed": seed_value,
+		"season_index": season_index(),
+		"year": year,
+	}
+	for k in ctx_override.keys():
+		ctx[k] = ctx_override[k]
+	var r: Dictionary = colonies.evolve_swarm(player, sheet(), colony_id, material_selection, ctx)
+	if not bool(r.get("ok", false)):
+		return {
+			"ok": false,
+			"reason": str(r.get("reason", "")),
+			"seasons_spent": 0,
+			"events": [],
+			"lines": [str(r.get("message", ""))],
+		}
+	var milestone_eid: String = ""
+	if bool(r.get("sovereign_awakened", false)):
+		milestone_eid = _log("player_swarm_sovereign", {"a": player.id})
+		if milestone_eid != "":
+			var ev_rec: Dictionary = db.get_record("events", milestone_eid)
+			if not ev_rec.is_empty() and str(ev_rec.get("text", "")) == "player_swarm_sovereign":
+				ev_rec["text"] = "Trùng đàn của %s thức tỉnh Trùng Vương!" % player.name
+	var lines: Array = [str(r.get("message", ""))]
+	var p: Dictionary = _pass_season("")
+	if milestone_eid != "":
+		p.news.append(milestone_eid)
+	lines.append_array(_news_lines(p.news))
+	if bool(p.died):
+		lines.append_array(death_lines())
+	else:
+		_sync_and_rate()
+	return {
+		"ok": true,
+		"reason": "",
+		"seasons_spent": 1,
+		"success": bool(r.get("success", false)),
+		"colony_id": colony_id,
+		"target_tier": int(r.get("target_tier", 0)),
+		"sovereign_awakened": bool(r.get("sovereign_awakened", false)),
+		"events": [],
+		"lines": lines,
+	}
 
 
 ## Plants a seed (herb template id or name) or transplants an owned herb item id.

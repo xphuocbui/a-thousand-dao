@@ -784,6 +784,11 @@ func hatch_beast(c: Character, sheet: StatSheet, egg_item_id: String, ctx: Dicti
 		"alive": true,
 		"is_player": false,
 		"is_beast": true,
+		"archetype": "yeu_thu",
+		"sect_id": "",
+		"traits": [],
+		"attitude": 0,
+		"thien_phu": {"khi_van": 50},
 		"hatched": true,
 		"species": species,
 		"family_id": fid,
@@ -1307,9 +1312,11 @@ func release_beast(c: Character, sheet: StatSheet, beast_id: String) -> Dictiona
 	var rec: Dictionary = _db.get_record("people", beast_id)
 	var was_natal: bool = bool(rec.get("is_natal", false))
 	var bname: String = str(rec.get("name", beast_id))
-	rec["owner_id"] = ""
-	rec["is_natal"] = false
-	rec["bond_years"] = 0.0
+	if not rec.is_empty():
+		rec["owner_id"] = ""
+		rec["is_natal"] = false
+		rec["bond_years"] = 0.0
+		_db.put("people", rec)
 	c.beasts.erase(beast_id)
 
 	if not was_natal:
@@ -1352,6 +1359,8 @@ func on_beast_death(c: Character, sheet: StatSheet, beast_id: String, cause: Str
 	rec["owner_id"] = ""
 	rec["is_natal"] = false
 	rec["bond_years"] = 0.0
+	_db.mark_dead(beast_id)
+	_db.put("people", rec)
 	c.beasts.erase(beast_id)
 	if not was_natal:
 		return {"ok": true, "was_natal": false, "tam_ma_added": 0.0, "tu_vi_lost": 0.0}
@@ -1509,7 +1518,7 @@ func feed_cost(c: Character) -> int:
 	return total
 
 
-## Legacy feeding helper retained until Story 004 replaces `GameSession._yearly()` with Step 13b.
+## Legacy feeding helper retained for backwards compatibility; `GameSession._pass_season()` now calls [method player_season] at Step 13b.
 func feed(c: Character) -> Array:
 	var cfg: Dictionary = config()
 	var xp_fed: float = float(cfg.get("xp_per_season_fed", 3.0))
@@ -1536,6 +1545,331 @@ func feed(c: Character) -> Array:
 		else:
 			lines.append("%s goes hungry (needs %d linh thạch): loyalty %d." % [str(b.get("name", id)), cost, int(b.loyalty)])
 	return lines
+
+
+# --- Step 13b Player Companion Tick & S6 Conserved NPC Upkeep (m1-sb-004) -------------------
+
+## Natural lifespan (in years) for a Spirit Beast at [param realm_index], read from frozen
+## `creatures_linh_thu.json` `beast_lifespan` (Rule 6, AC-SB-03, AC-SB-23).
+static func beast_lifespan_for(gd: GameData, realm_index: int) -> float:
+	if gd == null:
+		return 150.0
+	var cfg: Dictionary = gd.file("creatures_linh_thu")
+	var arr: Array = Array(cfg.get("beast_lifespan", [150, 260, 650, 1400, 3000]))
+	if arr.is_empty():
+		return float(gd.realm(realm_index).get("lifespan", 120.0))
+	return float(arr[clampi(realm_index, 0, arr.size() - 1)])
+
+
+## Seasonal Spirit Beast cultivation growth `tu_vi_gain` (Formula F3, Rule 6):
+## `beast_base_tu_vi[r] * (1.0 + 0.10*L + 0.003*max(0, Moc) + 0.12*pen_eff_here + 0.005*max(0, companion_health_pct))`.
+func beast_growth_season(c: Character, sheet: StatSheet, beast_rec: Dictionary = {}) -> float:
+	var cfg: Dictionary = config()
+	var raw_base: Variant = cfg.get("beast_base_tu_vi", 10.0)
+	var base_tv: float = 10.0
+	if raw_base is Array and not (raw_base as Array).is_empty():
+		var arr: Array = raw_base as Array
+		var r_b: int = clampi(int(beast_rec.get("realm_index", 0)), 0, arr.size() - 1)
+		base_tv = float(arr[r_b])
+	else:
+		base_tv = float(raw_base)
+	var lv: int = c.skill_level(str(cfg.get("skill", "ngu_thu")))
+	var moc: float = maxf(0.0, c.linh_can.purity("moc"))
+	var pen: int = pen_eff_here(_gd, _db, c)
+	var vit: float = maxf(0.0, sheet.total("companion_health_pct")) if sheet != null else 0.0
+	var mult: float = 1.0
+	mult += float(lv) * float(cfg.get("growth_per_skill_level", 0.10))
+	mult += moc * float(cfg.get("growth_per_moc_purity", 0.003))
+	mult += float(pen) * float(cfg.get("growth_per_pen_level", 0.12))
+	mult += vit * float(cfg.get("growth_per_vitality_pct", 0.005))
+	return base_tv * mult
+
+
+## Executes Step 13b seasonal player companion upkeep, growth, aging, and rising-edge seclusion
+## auto-stop detection strictly AFTER `WorldTicker.tick()` (`ADR-0014`, `AC-SB-03`, `AC-SB-09`, `AC-SB-14a`).
+## Payment priority: (1) Natal Spirit Beast -> (2) remaining beasts in acquisition order ->
+## (3) Spirit Insect colonies in player priority order via [method InsectColonyKeeper.tick_all_colonies].
+## Routine personal notices return in `notices` (for `GameSession._notices`); world-notable milestones
+## return in `milestones` (for `GameSession._log` -> `out.news` event IDs).
+func player_season(c: Character, sheet: StatSheet, _ctx: Dictionary = {}) -> Dictionary:
+	var cfg: Dictionary = config()
+	var eff_sheet: StatSheet = sheet if sheet != null else StatSheet.build(c, _gd, _db, null)
+	var spy: int = maxi(1, int(_gd.cultivation_rules().get("seasons_per_year", 4)))
+	var season_years: float = 1.0 / float(spy)
+	var max_stage: int = int(cfg.get("max_stage", 3))
+	var max_loy: int = int(cfg.loyalty.get("max", 100))
+	var fed_gain: int = int(cfg.loyalty.get("fed_gain", 2))
+	var unfed_base: float = float(cfg.loyalty.get("unfed_loss", 8))
+	var cross_unrest: int = int(cfg.loyalty.get("cross_realm_unrest", 5))
+	var xp_fed: float = float(cfg.get("xp_per_season_fed", 3.0))
+	var xp_per_lv: float = float(cfg.get("xp_per_level", 100.0))
+	var max_lv: int = int(cfg.get("max_level", 9))
+	var skill_id: String = str(cfg.get("skill", "ngu_thu"))
+	var vit_pct: float = eff_sheet.total("companion_health_pct") if eff_sheet != null else 0.0
+	var v_mit: float = vitality_mitigation(vit_pct)
+
+	var notices: Array = []
+	var milestones: Array = []
+	var beast_results: Array = []
+	var closed_door_stops: Array = []
+	var any_unpaid: bool = false
+
+	# Partition living owned beasts into priority order: (1) Natal first, (2) remaining in acquisition order.
+	var natal_ids: Array = []
+	var other_ids: Array = []
+	for raw_id in c.beasts.duplicate():
+		var bid: String = str(raw_id)
+		var rec: Dictionary = _db.get_record("people", bid)
+		if rec.is_empty() or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != c.id:
+			c.beasts.erase(raw_id)
+			if not rec.is_empty() and not bool(rec.get("alive", false)):
+				notices.append("Your linh thú %s has died." % str(rec.get("name", bid)))
+			continue
+		if bool(rec.get("is_natal", false)):
+			natal_ids.append(bid)
+		else:
+			other_ids.append(bid)
+	var ordered_ids: Array = natal_ids + other_ids
+
+	for raw_bid in ordered_ids:
+		var bid: String = str(raw_bid)
+		var rec: Dictionary = _db.get_record("people", bid)
+		if rec.is_empty() or not bool(rec.get("alive", false)):
+			continue
+		var bname: String = str(rec.get("name", bid))
+
+		# Same-turn hatch guard: skip billing, growth, and aging; clear flags at Step 13b end.
+		if bool(rec.get("hatched_this_season", false)):
+			rec["hatched_this_season"] = false
+			rec["injured_this_season"] = false
+			_db.put("people", rec)
+			beast_results.append({
+				"beast_id": bid,
+				"skipped": true,
+				"skip_reason": "hatched_this_season",
+				"paid": true,
+				"unpaid": false,
+				"cost": 0,
+				"age": float(rec.get("age", 0.0)),
+				"stage": int(rec.get("stage", 0)),
+				"loyalty": int(rec.get("loyalty", 0)),
+			})
+			continue
+
+		var inj_this_season: bool = bool(rec.get("injured_this_season", false))
+		var cost: int = beast_feed_season(c, rec)
+		var paid: bool = false
+		var abandoned: bool = false
+		var died: bool = false
+		var prev_stage: int = int(rec.get("stage", 0))
+		var curr_stage: int = prev_stage
+		var mount_unlocked: bool = false
+
+		# Upfront purse pre-check prevents MoneyLedger.player_pay's silent partial clamp on short purse.
+		if c.linh_thach >= cost:
+			MoneyLedger.player_pay(_db, c, "", cost, "craft_fuel")
+			paid = true
+			rec["loyalty"] = mini(max_loy, int(rec.get("loyalty", 0)) + fed_gain)
+			if not inj_this_season and int(rec.get("injured_seasons", 0)) > 0:
+				rec["injured_seasons"] = maxi(0, int(rec.get("injured_seasons", 0)) - 1)
+			var gain: float = beast_growth_season(c, eff_sheet, rec)
+			var prog: Dictionary = apply_beast_tu_vi(_gd, rec, gain)
+			prev_stage = int(prog.prev_stage)
+			curr_stage = int(prog.curr_stage)
+			mount_unlocked = bool(prog.mount_unlocked)
+			c.add_skill_xp(skill_id, xp_fed, xp_per_lv, max_lv)
+			if bool(prog.promoted):
+				if prev_stage < max_stage and curr_stage >= max_stage:
+					notices.append("%s reaches Great Perfection (stage %d) and is ready for Beast Advancement." % [bname, curr_stage])
+					closed_door_stops.append({"kind": "beast_peak_stage", "beast_id": bid, "name": bname, "stage": curr_stage})
+				else:
+					notices.append("%s advances to stage %d." % [bname, curr_stage])
+			if mount_unlocked:
+				notices.append("%s matures into a mount." % bname)
+		else:
+			any_unpaid = true
+			closed_door_stops.append({"kind": "beast_unpaid", "beast_id": bid, "name": bname, "cost": cost})
+			var base_loss: int = maxi(1, int(floor(unfed_base * v_mit + 0.5)))
+			var unrest: int = cross_unrest if int(rec.get("realm_index", 0)) > c.realm_index else 0
+			var fl: int = loyalty_floor(c, rec)
+			var new_loy: int = maxi(fl, int(rec.get("loyalty", 0)) - (base_loss + unrest))
+			rec["loyalty"] = new_loy
+			if new_loy <= 0 and not bool(rec.get("is_natal", false)):
+				abandoned = true
+				rec["owner_id"] = ""
+				rec["is_natal"] = false
+				rec["bond_years"] = 0.0
+				c.beasts.erase(bid)
+				notices.append("Unfed, %s turns wild and leaves you." % bname)
+			else:
+				notices.append("%s goes hungry (needs %d linh thạch): loyalty %d." % [bname, cost, new_loy])
+
+		# Clear same-turn flags at end of beast processing.
+		rec["hatched_this_season"] = false
+		rec["injured_this_season"] = false
+
+		# Age strictly once (+0.25 yr/season), advance Natal bond_years, and check beast_lifespan.
+		var new_age: float = float(rec.get("age", 0.0)) + season_years
+		rec["age"] = new_age
+		if not abandoned and bool(rec.get("is_natal", false)):
+			rec["bond_years"] = float(rec.get("bond_years", 0.0)) + season_years
+		var max_life: float = beast_lifespan_for(_gd, int(rec.get("realm_index", 0)))
+		if new_age >= max_life:
+			died = true
+			if not abandoned:
+				var dres: Dictionary = on_beast_death(c, eff_sheet, bid, "old_age")
+				if bool(dres.get("was_natal", false)):
+					notices.append("Your Natal Spirit Beast %s has died of old age (+%.1f Heart Demon, -%.1f tu vi)." % [
+						bname, float(dres.get("tam_ma_added", 0.0)), float(dres.get("tu_vi_lost", 0.0))
+					])
+					milestones.append({
+						"type": "player_natal_beast_death",
+						"refs": {"a": c.id, "b": bid},
+						"text": "Bản mệnh linh thú %s của %s thọ nguyên cạn kiệt mà tọa hóa." % [bname, c.name],
+					})
+				else:
+					notices.append("Your linh thú %s has died of old age." % bname)
+			else:
+				rec["alive"] = false
+				rec["death_cause"] = "old_age"
+				_db.mark_dead(bid)
+				_db.put("people", rec)
+		else:
+			_db.put("people", rec)
+
+		beast_results.append({
+			"beast_id": bid,
+			"skipped": false,
+			"paid": paid,
+			"unpaid": not paid,
+			"cost": cost if paid else 0,
+			"abandoned": abandoned,
+			"died": died,
+			"prev_stage": prev_stage,
+			"stage": curr_stage,
+			"tu_vi": float(rec.get("tu_vi", 0.0)),
+			"age": float(rec.get("age", 0.0)),
+			"loyalty": int(rec.get("loyalty", 0)),
+			"injured_seasons": int(rec.get("injured_seasons", 0)),
+			"bond_years": float(rec.get("bond_years", 0.0)),
+			"mount_unlocked": mount_unlocked,
+		})
+
+	# Step 3 of priority order: Spirit Insect colonies in player priority order.
+	# Use injected keeper from ctx (or runtime load) to avoid cyclic BeastKeeper <-> InsectColonyKeeper preloads.
+	var colonies: Variant = _ctx.get("colonies", null)
+	if colonies == null and not c.insect_colonies.is_empty():
+		var ck_script: GDScript = load("res://src/gameplay/character/insect_colony_keeper.gd") as GDScript
+		if ck_script != null:
+			colonies = ck_script.new(_gd, _db)
+	var colony_results: Array = colonies.tick_all_colonies(c, eff_sheet) if colonies != null else []
+	for raw_cr in colony_results:
+		if not (raw_cr is Dictionary):
+			continue
+		var cr: Dictionary = raw_cr as Dictionary
+		var cid: String = str(cr.get("colony_id", ""))
+		var col_rec: Dictionary = colonies.find_colony(c, cid) if colonies != null else {}
+		var sp_id: String = str(col_rec.get("species_id", cid))
+		var sp_name: String = str(colonies.species_def(sp_id).get("name_vi", sp_id)) if colonies != null else sp_id
+		if bool(cr.get("unpaid", false)):
+			any_unpaid = true
+			var shock: String = str(cr.get("shock", "hunger_shock"))
+			closed_door_stops.append({"kind": "colony_unpaid", "colony_id": cid, "species_id": sp_id, "shock": shock})
+			if shock == "swarm_backlash":
+				notices.append("Swarm Backlash! %s went unpaid: count -> %d, +%.1f Heart Demon, entered dormant." % [
+					sp_name, int(cr.get("count", 1)), float(cr.get("tam_ma_added", 0.0))
+				])
+			else:
+				notices.append("Hunger Shock! %s went unpaid: count -> %d, entered dormant." % [sp_name, int(cr.get("count", 1))])
+		if bool(cr.get("crossed_breed_target", false)):
+			closed_door_stops.append({"kind": "colony_breed_target", "colony_id": cid, "species_id": sp_id, "count": int(cr.get("count", 0))})
+			notices.append("%s reached its breed target (%d) and switched to maintain." % [sp_name, int(cr.get("count", 0))])
+		if bool(cr.get("crossed_evolve_min", false)):
+			closed_door_stops.append({"kind": "colony_evolve_ready", "colony_id": cid, "species_id": sp_id, "count": int(cr.get("count", 0))})
+			notices.append("%s reached %d insects and is ready for Devouring Evolution." % [sp_name, int(cr.get("count", 0))])
+		var skipped_rare: Array = Array(cr.get("skipped_rare_aged", []))
+		if not skipped_rare.is_empty():
+			notices.append("%s skipped %d rare/aged item(s) during auto-feed." % [sp_name, skipped_rare.size()])
+		if bool(cr.get("decayed", false)):
+			notices.append("Dormant %s decayed to %d insects." % [sp_name, int(cr.get("count", 1))])
+
+	return {
+		"notices": notices,
+		"milestones": milestones,
+		"beast_results": beast_results,
+		"colony_results": colony_results,
+		"closed_door_stops": closed_door_stops,
+		"should_stop_closed_door": not closed_door_stops.is_empty(),
+		"any_unpaid": any_unpaid,
+	}
+
+
+## Conserved S6 NPC Spirit Beast upkeep (Rule 6, `ADR-0014`, `AC-SB-23`, `TR-world-002`/`004`).
+## Runs strictly after S2 deaths and `CaveAbode.npc_season()`, guarded on `money != null`.
+## Operates strictly on plain `WorldDB` Dictionaries (ZERO `Character` or `StatSheet` allocations),
+## taking solely from disposable surplus above `reserve_by_realm[owner_r]` via a single batched
+## `money.burn_many(takes, "craft_fuel")` call (Formula H `|gap| == 0`).
+## Optional [param beasts_opt] supplies the pre-filtered Array of living NPC-owned beast records from S2.
+static func npc_season(gd: GameData, db: WorldDB, money: MoneyLedger, beasts_opt: Variant = null) -> float:
+	if gd == null or db == null or money == null:
+		return 0.0
+	if gd.registry == null or not gd.registry.has_file("creatures_linh_thu"):
+		return 0.0
+	var cfg: Dictionary = gd.file("creatures_linh_thu")
+	var feed_arr: Array = Array(cfg.get("feed_lt_by_season", [2, 10, 75, 500, 3750]))
+	if feed_arr.is_empty():
+		return 0.0
+	var feed_max_i: int = feed_arr.size() - 1
+	var cross_mult: float = float(cfg.get("cross_realm_feed_mult", 2.0))
+	var econ_money: Dictionary = gd.file("economy").get("money", {}) if gd.registry.has_file("economy") else {}
+	var res_arr: Array = Array(econ_money.get("reserve_by_realm", [20, 160, 1200, 8000, 60000]))
+	var res_max_i: int = res_arr.size() - 1
+
+	var due_by_owner: Dictionary = {}
+	var owner_recs: Dictionary = {}
+	var cand_list: Array = beasts_opt as Array if beasts_opt is Array else db.living_raw()
+	for raw_b in cand_list:
+		var b: Dictionary = raw_b
+		if not bool(b.get("alive", false)) or not bool(b.get("is_beast", false)):
+			continue
+		var oid: String = str(b.get("owner_id", ""))
+		if oid == "":
+			continue
+		var owner: Dictionary
+		if owner_recs.has(oid):
+			owner = owner_recs[oid]
+		else:
+			owner = db.get_record("people", oid)
+			if owner.is_empty() or not bool(owner.get("alive", false)) or bool(owner.get("is_player", false)):
+				continue
+			owner_recs[oid] = owner
+		var r_b: int = clampi(int(b.get("realm_index", 0)), 0, feed_max_i)
+		var owner_r: int = int(owner.get("realm_index", 0))
+		var bill: float = float(feed_arr[r_b]) * (cross_mult if r_b > owner_r else 1.0)
+		due_by_owner[oid] = float(due_by_owner.get(oid, 0.0)) + bill
+
+	if due_by_owner.is_empty():
+		return 0.0
+
+	var owner_ids: Array = due_by_owner.keys()
+	owner_ids.sort()
+	var takes: Array = []
+	for raw_oid in owner_ids:
+		var oid: String = str(raw_oid)
+		var owner: Dictionary = owner_recs[oid]
+		if db._any_purse_dirty:
+			db.sync_purse(oid)
+		var purse: float = float(owner.get("linh_thach", 0.0))
+		var owner_r: int = clampi(int(owner.get("realm_index", 0)), 0, maxi(0, res_max_i))
+		var reserve: float = float(res_arr[owner_r]) if res_max_i >= 0 else 0.0
+		var surplus: float = maxf(0.0, floor(purse - reserve))
+		var take: float = minf(float(due_by_owner[oid]), surplus)
+		if take > 0.0:
+			takes.append(["npc:" + oid, take])
+
+	if takes.is_empty():
+		return 0.0
+	return money.burn_many(takes, "craft_fuel")
 
 
 ## Resolves the beast's combat `dtype` via 2-step resolution (Rule 9):

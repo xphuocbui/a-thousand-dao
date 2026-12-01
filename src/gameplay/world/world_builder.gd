@@ -361,9 +361,12 @@ func _step_cast() -> void:
 		errors.append("sect %s has no living leader" % s.name)
 
 
-## The authored beasts (world-depth, ADR-0009; world_history `beasts`): each is a people record with `is_beast`, its
-## owner's id and loyalty, listed in its owner's beasts (BeastKeeper's form). A beast whose owner is absent is skipped.
+## The authored beasts (world-depth, ADR-0009; world_history `beasts`; spirit-beasts.md Rule 6 & Appendix A.2):
+## each is a people record with `is_beast`, canonical `tags`, authored `stage`, `linh_can` (from `root`), `combat`,
+## `bond`, `species`, inferred `family_id`, its owner's id and loyalty, listed in its owner's beasts.
+## A beast whose owner is absent or dead is skipped.
 func _step_beasts() -> void:
+	var beast_cfg: Dictionary = _gd.file("creatures_linh_thu") if _gd.registry.has_file("creatures_linh_thu") else {}
 	for b in _hist.get("beasts", []):
 		var owner_id: String = str(person_ids.get(str(b.owner_id), ""))
 		var owner: Dictionary = _db.get_record("people", owner_id) if owner_id != "" else {}
@@ -373,9 +376,21 @@ func _step_beasts() -> void:
 		var crng := RandomNumberGenerator.new()
 		crng.seed = RngUtils.stable_hash("beast:" + str(b.key))
 		var home: String = place_ids.get(int(b.home), str(owner.get("location_id", ""))) if b.get("home") != null else str(owner.get("location_id", ""))
-		_builds.create_person(crng, {"realm_index": _realm_index(str(b.realm)), "is_beast": true, "location_id": home,
-			"name": str(b.name_hv), "gender": "female" if str(b.get("sex", "")) == "F" else "male",
-			"age": float(current_year - int(b.born)), "created_by": "cast", "id": pid})
+		var opts := {
+			"realm_index": _realm_index(str(b.realm)),
+			"is_beast": true,
+			"location_id": home,
+			"name": str(b.name_hv),
+			"gender": "female" if str(b.get("sex", "")) == "F" else "male",
+			"age": float(current_year - int(b.born)),
+			"created_by": "cast",
+			"id": pid,
+		}
+		if b.has("stage"):
+			opts["stage"] = int(b.stage)
+		if b.has("root") and b.root is Dictionary:
+			opts["linh_can"] = Dictionary(b.root).duplicate(true)
+		_builds.create_person(crng, opts)
 		var rec: Dictionary = _db.get_record("people", pid)
 		rec.erase("pending")
 		rec["cast_key"] = str(b.key)
@@ -383,12 +398,35 @@ func _step_beasts() -> void:
 		rec["owner_id"] = owner_id
 		rec["loyalty"] = int(b.get("loyalty", 50))
 		rec["species"] = str(b.get("species", ""))
-		rec["beast_tags"] = Array(b.get("tags", []))
+		var btags: Array = Array(b.get("tags", [])).duplicate()
+		rec["tags"] = btags
+		rec.erase("beast_tags")
+		var fid: String = str(b.get("family_id", ""))
+		if fid == "" and not beast_cfg.is_empty():
+			fid = BeastKeeper.infer_family(beast_cfg, btags)
+		rec["family_id"] = fid
+		if b.has("root") and b.root is Dictionary:
+			rec["root"] = Dictionary(b.root).duplicate(true)
+		if b.has("combat") and b.combat is Dictionary:
+			rec["combat"] = Dictionary(b.combat).duplicate(true)
+		if b.has("bond") and b.bond is Dictionary:
+			rec["bond"] = Dictionary(b.bond).duplicate(true)
+		rec["tu_vi"] = 0.0
+		rec["is_natal"] = false
+		rec["bond_years"] = 0.0
+		rec["injured_seasons"] = 0
+		rec["injured_this_season"] = false
+		rec["hatched_this_season"] = false
+		rec["advance_insight_pp"] = 0.0
+		rec["active_in_combat"] = true
+		rec["nickname"] = ""
+		_db.put("people", rec)
 		person_ids[str(b.key)] = pid
 		var owned: Array = Array(owner.get("beasts", []))
 		if not owned.has(pid):
 			owned.append(pid)
 		owner["beasts"] = owned
+		_db.put("people", owner)
 
 
 ## The authored ties (world-depth, ADR-0009; world_history `ties`, mapped by the export): each through its Ties writer.
