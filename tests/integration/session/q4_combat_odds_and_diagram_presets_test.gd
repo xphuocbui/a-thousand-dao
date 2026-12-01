@@ -21,38 +21,28 @@ class CountingCombatService:
 
 
 static var _gd_light: GameData
-static var _base_save_json: String = ""
 
 
 static func _light_gd() -> GameData:
 	if _gd_light == null:
-		_gd_light = GameData.load_from("res://assets/data")
-		_gd_light.world_gen().people.world_cultivators = 60
-		_gd_light.world_gen().people.world_cultivators_min = 0
-		var rk: Dictionary = _gd_light.file("combat_rankings")
+		var base := game_data()
+		var files_copy: Dictionary = base.registry.files().duplicate()
+		var wg: Dictionary = base.file("world_generation").duplicate(true)
+		wg["people"]["world_cultivators"] = 60
+		wg["people"]["world_cultivators_min"] = 0
+		files_copy["world_generation"] = wg
+		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
 		rk["enabled"] = true
 		rk["season_fight_budget"] = 120
 		rk["worldgen_fight_budget"] = 40
+		files_copy["combat_rankings"] = rk
+		_gd_light = GameData.new()
+		_gd_light.setup(DataRegistry.from_files(files_copy))
 	return _gd_light
 
 
 func _session() -> GameSession:
-	var gd := _light_gd()
-	if _base_save_json == "":
-		var llm0 := LlmService.new(gd)
-		llm0.enabled = false
-		var s0 := GameSession.new(gd, llm0, TestFixtures.tree())
-		s0.ratings_background = false
-		s0.new_game(9043, {"mode": "roll", "name": "Hàn Lập Q4", "gender": "male", "origin": "tan_tu"})
-		s0.pending_event = {}
-		_base_save_json = JSON.stringify(s0.to_dict(), "", false, true)
-		s0.shutdown()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.ratings_background = false
-	var lr: Dictionary = s.load_dict(JSON.parse_string(_base_save_json))
-	assert_true(bool(lr.ok), "fixture session loaded cleanly")
+	var s := TestFixtures.cached_session(9043, {"mode": "roll", "name": "Hàn Lập Q4", "gender": "male", "origin": "tan_tu"}, _light_gd())
 	s.pending_event = {}
 	return s
 
@@ -589,12 +579,11 @@ func test_ac3_dual_diagram_presets_save_migration_diagram_always_rating_and_aler
 	assert_false(bool(s.player.diagram_preset_ambush.get("lay", true)))
 
 	# Legacy single-c.diagram save migration: erase both new keys and keep only `diagram` with `lay: true`
-	var legacy: Dictionary = saved.duplicate(true)
-	var p_leg: Dictionary = legacy.db.tables.people[s.player.id]
+	var p_leg: Dictionary = saved.db.tables.people[s.player.id]
 	p_leg.erase("diagram_preset_foreseen")
 	p_leg.erase("diagram_preset_ambush")
 	p_leg["diagram"] = {"id": diag_b_id, "level": 1, "placement": [], "lay": true}
-	var lr_leg: Dictionary = s.load_dict(legacy)
+	var lr_leg: Dictionary = s.load_dict(saved)
 	assert_true(bool(lr_leg.ok), "legacy single-diagram SAVE_VERSION=3 save loads cleanly")
 	assert_eq(str(s.player.diagram_preset_foreseen.get("id", "")), diag_b_id, "legacy c.diagram migrates into foreseen preset")
 	assert_true(bool(s.player.diagram_preset_foreseen.get("lay", false)), "foreseen preserves lay: true")

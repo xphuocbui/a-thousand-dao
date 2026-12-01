@@ -9,7 +9,7 @@ func test_the_ticking_world_conserves_money_every_season() -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = 7
 	var tree := TestFixtures.tree()
-	var db: WorldDB = WorldBuilder.new(gd, tree).generate(r, "7")
+	var db: WorldDB = TestFixtures.cached_world(7)
 	var ticker := WorldTicker.new(gd, db, BuildGenerator.new(gd, tree, db))
 	var money := MoneyLedger.new(db)
 	# old age comes for thirty of them in the first season, so deaths with purses are settled in the books

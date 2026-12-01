@@ -5,7 +5,6 @@ extends DaoTestSuite
 ## Spec: design/gdd/talismans.md (Rule 5d, F5, States Table 1, AC-TL-12a, AC-TL-12b, AC-TL-18) + EPIC.md W1.
 
 static var _small_gd: GameData
-static var _base_save_json: String = ""
 static var _cached_succ_seed: int = -1
 static var _cached_fail_seed: int = -1
 
@@ -13,7 +12,7 @@ static var _cached_fail_seed: int = -1
 static func _gd_fast() -> GameData:
 	if _small_gd != null:
 		return _small_gd
-	var base := GameData.load_from("res://assets/data")
+	var base := game_data()
 	var files_copy: Dictionary = base.registry.files().duplicate()
 	var wg: Dictionary = base.file("world_generation").duplicate(true)
 	var cast: int = 0
@@ -32,23 +31,20 @@ static func _gd_fast() -> GameData:
 	return gd
 
 
-func _session(seed_val: int = 18003, mode: String = "one_life") -> GameSession:
+func _empty_session() -> GameSession:
 	var gd := _gd_fast()
 	var llm := LlmService.new(gd)
 	llm.enabled = false
 	var s := GameSession.new(gd, llm, TestFixtures.tree())
 	s.ratings_background = false
-	if _base_save_json == "":
-		s.new_game(18003, {
-			"mode": "roll", "name": "Phù Bảo Sư", "gender": "male", "origin": "tan_tu",
-			"playthrough_mode": "one_life",
-		})
-		s.pending_event = {}
-		s.pending_mercy = {}
-		s.pending_perk_offer = []
-		_base_save_json = JSON.stringify(s.to_dict(), "", false, true)
-	else:
-		s.load_dict(JSON.parse_string(_base_save_json))
+	return s
+
+
+func _session(seed_val: int = 18003, mode: String = "one_life") -> GameSession:
+	var s := TestFixtures.cached_session(18003, {
+		"mode": "roll", "name": "Phù Bảo Sư", "gender": "male", "origin": "tan_tu",
+		"playthrough_mode": "one_life",
+	}, _gd_fast())
 	s.seed_value = seed_val
 	s.rng.seed = seed_val
 	s.playthrough_mode = mode
@@ -564,7 +560,7 @@ func test_ac2_excluded_art_whitelist_market_sell_pending_resolution_and_voluntar
 	sd.multi_step()
 	sd.multi_step({"boundary_event": _non_fatal_event(sd.player.location_id)})
 	var saved_json: String = JSON.stringify(sd.to_dict(), "", false, true)
-	var sd_reloaded := _session(18202)
+	var sd_reloaded := _empty_session()
 	assert_true(bool(sd_reloaded.load_dict(JSON.parse_string(saved_json)).ok), "reloaded paused sealing save")
 	assert_true(sd_reloaded._multi_run.is_empty(), "_multi_run is detached post-reload")
 	assert_true(sd_reloaded.player.sealing_job is Dictionary, "sealing_job persisted intact post-reload")
@@ -724,7 +720,7 @@ func test_ac4_save_version_3_roundtrip_orphan_sanitizer_and_legacy_migration() -
 	assert_true(s1._multi_run.is_empty(), "to_dict() releases transient _multi_run")
 
 	var raw_json1: String = JSON.stringify(save1, "", false, true)
-	var s1_loaded := _session(1)
+	var s1_loaded := _empty_session()
 	var lr1: Dictionary = s1_loaded.load_dict(JSON.parse_string(raw_json1))
 	assert_true(bool(lr1.ok), "load_dict(a) succeeded: %s" % str(lr1.lines))
 	assert_eq(s1_loaded.player.sealing_job, live_job_before, "all 8 sealing_job fields preserved identically")
@@ -747,7 +743,7 @@ func test_ac4_save_version_3_roundtrip_orphan_sanitizer_and_legacy_migration() -
 	# Verify Sealing Exhaustion survives save/reload identically.
 	var exh_before: int = s1_loaded.player.sealing_exhaustion_seasons
 	var raw_exh_json: String = JSON.stringify(s1_loaded.to_dict(), "", false, true)
-	var s_exh_loaded := _session(2)
+	var s_exh_loaded := _empty_session()
 	assert_true(bool(s_exh_loaded.load_dict(JSON.parse_string(raw_exh_json)).ok), "reloaded save with Sealing Exhaustion")
 	assert_eq(s_exh_loaded.player.sealing_exhaustion_seasons, exh_before, "Sealing Exhaustion seasons preserved identically")
 
@@ -759,7 +755,7 @@ func test_ac4_save_version_3_roundtrip_orphan_sanitizer_and_legacy_migration() -
 	var s2_t2: Dictionary = s2.multi_step({"boundary_event": _non_fatal_event(s2.player.location_id)})
 	assert_true(bool(s2_t2.paused) and bool((s2.player.sealing_job as Dictionary).pending_resolution), "(b) paused at final boundary")
 	var raw_json2: String = JSON.stringify(s2.to_dict(), "", false, true)
-	var s2_loaded := _session(3)
+	var s2_loaded := _empty_session()
 	assert_true(bool(s2_loaded.load_dict(JSON.parse_string(raw_json2)).ok), "load_dict(b) succeeded")
 	assert_eq(int((s2_loaded.player.sealing_job as Dictionary).seasons_remaining), 0, "(b) seasons_remaining == 0 preserved")
 	assert_true(bool((s2_loaded.player.sealing_job as Dictionary).pending_resolution), "(b) pending_resolution == true preserved")
@@ -788,7 +784,7 @@ func test_ac4_save_version_3_roundtrip_orphan_sanitizer_and_legacy_migration() -
 	var corrupt_dump: Dictionary = JSON.parse_string(JSON.stringify(s3.to_dict(), "", false, true))
 	corrupt_dump["db"]["tables"]["people"][s3.player.id]["sealing_job"] = null
 	corrupt_dump["db"]["tables"]["people"][s3.player.id]["reserved_ink"] = 500
-	var s3_loaded := _session(4)
+	var s3_loaded := _empty_session()
 	var lr3: Dictionary = s3_loaded.load_dict(corrupt_dump)
 	assert_true(bool(lr3.ok), "(c) load_dict succeeded with orphan sanitizer")
 	assert_eq(s3_loaded.player.linh_thach, 1500, "(c) orphan sanitizer restored 500 LT to player.linh_thach (1000 -> 1500)")
@@ -796,7 +792,7 @@ func test_ac4_save_version_3_roundtrip_orphan_sanitizer_and_legacy_migration() -
 	assert_eq(_count_material_qty(s3_loaded.db, s3_loaded.player.id, "huyen_hoang_thach", true), 30, "(c) stray reserved item unflagged and re-merged (10 + 20 -> 30)")
 	assert_near(MoneyLedger.new(s3_loaded.db, s3_loaded.player).season_check().gap, 0.0, 1e-6, "(c) Formula H gap == 0 after orphan sanitization")
 	# Idempotency: second save/load changes nothing and adds no extra LT.
-	var s3_again := _session(5)
+	var s3_again := _empty_session()
 	assert_true(bool(s3_again.load_dict(JSON.parse_string(JSON.stringify(s3_loaded.to_dict(), "", false, true))).ok), "(c) idempotent second load ok")
 	assert_eq(s3_again.player.linh_thach, 1500, "(c) idempotent reload keeps exact 1500 LT")
 
@@ -818,7 +814,7 @@ func test_ac4_save_version_3_roundtrip_orphan_sanitizer_and_legacy_migration() -
 		"name": "Ancient Elder Seal", "tier": 2, "charges": 3, "max_charges": 3,
 		"sealed_art_id": "fire_sword_direct", "sealed_element": "hoa", "owner_id": s4.player.id,
 	}
-	var s4_loaded := _session(6)
+	var s4_loaded := _empty_session()
 	var lr4: Dictionary = s4_loaded.load_dict(legacy_dump)
 	assert_true(bool(lr4.ok), "(d) legacy pre-redesign SAVE_VERSION = 3 save loaded cleanly: %s" % str(lr4.lines))
 	assert_eq(s4_loaded.player.known_talisman_patterns.size(), 0, "(d) missing known_talisman_patterns defaults to []")

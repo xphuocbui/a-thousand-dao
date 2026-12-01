@@ -13,26 +13,31 @@ static var _on: GameData
 ## A GameData of its own with ratings on (shared by this suite only; the fixture's copy stays off).
 static func _gd_on() -> GameData:
 	if _on == null:
-		_on = GameData.load_from("res://assets/data")
-		var cast: int = 0
-		for n in Dictionary(_on.file("world_history").get("living_cast_by_realm", {})).values():
-			cast += int(n)
-		_on.world_gen().people.world_cultivators = cast + 80
-		_on.world_gen().people.world_cultivators_min = 0
-		var k: Dictionary = _on.file("combat_rankings")
+		var base := TestFixtures.game_data()
+		var files_copy: Dictionary = base.registry.files().duplicate()
+		var k: Dictionary = base.file("combat_rankings").duplicate(true)
 		k["enabled"] = true
 		k["season_fight_budget"] = BUDGET
 		k["worldgen_fight_budget"] = WORLDGEN_BUDGET
+		files_copy["combat_rankings"] = k
+		_on = GameData.new()
+		_on.setup(DataRegistry.from_files(files_copy))
 	return _on
 
 
-func _session(seed: int, background: bool = false) -> GameSession:
+func _session_fresh(seed: int, background: bool = false) -> GameSession:
 	var gd := _gd_on()
 	var llm := LlmService.new(gd)
 	llm.enabled = false
 	var s := GameSession.new(gd, llm, TestFixtures.tree())
 	s.ratings_background = background
 	s.new_game(seed, {"mode": "roll", "name": "Thí Sinh", "gender": "male", "origin": "tan_tu"})
+	return s
+
+
+func _session(seed: int, background: bool = false) -> GameSession:
+	var s := TestFixtures.cached_session(seed, {"mode": "roll", "name": "Thí Sinh", "gender": "male", "origin": "tan_tu"}, _gd_on())
+	s.ratings_background = background
 	return s
 
 
@@ -45,7 +50,7 @@ static func _ratings(s: GameSession) -> Dictionary:
 
 
 func test_world_generation_rates_the_player_and_the_load_set_ac_pr_26() -> void:
-	var s := _session(31)
+	var s := _session_fresh(31)
 	var prec: Dictionary = s.db.get_record(RatingService.TABLE, s.player.id)
 	assert_eq(str(prec.state), RatingService.RATED, "the player is Rated from a full panel")
 	var cast_rated := 0
@@ -106,7 +111,7 @@ func test_world_generation_falls_back_to_rule_16_without_cast_ratings_ac_pr_58()
 
 
 func test_the_batch_follows_rule_14s_order_and_never_pairs_the_player_or_beasts_ac_pr_24_13_01() -> void:
-	var s := _session(32)
+	var s := _session(31)
 	s.player.stage = mini(s.player.stage + 1, 3)   # a build change: the player is Stale
 	s.sync_player()
 	var top: int = s.db.find("people", func(p): return p.alive and not p.get("is_player", false) and not p.get("is_beast", false) and int(p.realm_index) >= 3).size()
@@ -133,7 +138,7 @@ func test_the_batch_follows_rule_14s_order_and_never_pairs_the_player_or_beasts_
 func test_a_season_runs_its_budget_and_applies_one_season_late_ac_pr_25() -> void:
 	# Rule 13, one season late (user decision 2026-11-22): the batch planned at the start of season N applies at the end
 	# of season N+1.
-	var s := _session(33)
+	var s := _session(31)
 	var first: int = s.season_index()
 	s.cultivate(1)
 	assert_true(s.last_rating_batch.is_empty(), "nothing applies at the end of the first season")
@@ -153,7 +158,7 @@ func test_a_season_runs_its_budget_and_applies_one_season_late_ac_pr_25() -> voi
 func test_two_batches_are_in_flight_and_pairing_reads_ratings_without_the_last_seasons_results() -> void:
 	# Rule 13, one season late: after one season the season-0 batch is still pending and the season-1 batch was planned
 	# on ratings that do not yet hold it.
-	var s := _session(37)
+	var s := _session(31)
 	var before: Dictionary = _ratings(s)
 	var first: int = s.season_index()
 	s.cultivate(1)
@@ -174,8 +179,8 @@ func test_two_batches_are_in_flight_and_pairing_reads_ratings_without_the_last_s
 
 
 func test_background_and_blocking_seasons_give_identical_ratings_ac_pr_52() -> void:
-	var a := _session(34, false)
-	var b := _session(34, true)
+	var a := _session(31, false)
+	var b := _session(31, true)
 	a.cultivate(2)
 	b.cultivate(2)
 	b._finish_ratings()
@@ -190,7 +195,7 @@ func test_a_reloaded_game_rates_exactly_as_one_never_saved_ac_pr_48() -> void:
 	# season after the load; the current season's batch is not saved: it is planned again from the saved state, so it
 	# must come out identical, and the next season must rate exactly as in a game never saved (stored ratings are
 	# re-snapped on load: JSON does not give back every double bit-exact).
-	var a := _session(35)
+	var a := _session_fresh(35)
 	a.cultivate(1)
 	var raw: Dictionary = a.to_dict()
 	assert_false(Dictionary(raw.get("rating_pending", {})).is_empty(), "the unapplied previous batch is in the save")
@@ -265,7 +270,7 @@ func test_the_ranking_orders_by_rating_then_fights_then_age_then_id_provisional_
 
 func test_a_multi_season_command_shares_one_season_budget_user_decision() -> void:
 	# User decision 2026-11-14: the seasons that begin inside a multi-season command share one season_fight_budget
-	var s := _session(36)
+	var s := _session(31)
 	s.closed_door(1)   # 4 seasons, no events
 	assert_eq(int(s.last_rating_batch.budget), BUDGET / 3, "the 3 seasons begun inside the command get a third each")
 	assert_true(int(s.last_rating_batch.panel_fights) + int(s.last_rating_batch.pair_fights) <= BUDGET / 3, "and keep to it")

@@ -63,9 +63,7 @@ func test_every_market_shelves_named_goods_and_prices_them_by_scarcity() -> void
 	# Trade Goods rules 8-9 on the built world: class pools hold named goods, and a good absent from a market's pool
 	# sells dearer there than where it is plentiful
 	var gd := game_data()
-	var r := RandomNumberGenerator.new()
-	r.seed = 7
-	var db: WorldDB = WorldBuilder.new(gd, TestFixtures.tree()).generate(r, "7")
+	var db: WorldDB = cached_world(7)
 	MapProduction.season(gd, db, true)
 	WorldEconomy.season(gd, db)
 	var ms: Array = db.find(WorldEconomy.TABLE, func(x): return str(x.id).begins_with("mk:"))

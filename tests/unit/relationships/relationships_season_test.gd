@@ -495,12 +495,16 @@ func test_the_master_row_carries_source_tie_and_goes_the_season_the_master_falls
 	assert_false(db.get_record("people", "p2").has("tie_rows"), "removed the same season")
 
 
+func _session(player_name: String) -> GameSession:
+	var s := cached_session(4242, {"mode": "roll", "gender": "male", "origin": "tan_tu"})
+	if s.player.name != player_name:
+		s.player.name = player_name
+		s.sync_player()
+	return s
+
+
 func test_a_masters_tie_row_speeds_an_npcs_stage_chance_too_rule_15a() -> void:
-	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.new_game(4242, {"mode": "roll", "name": "Thầy", "gender": "male", "origin": "tan_tu"})
+	var s := _session("Thầy")
 	assert_near(WorldTicker.tie_cult_pct({"tie_rows": [{"stat": "cultivation_speed_pct", "value": 5.0}, {"stat": "x", "value": 9.0}]}), 5.0, 1e-9, "only the cultivation rows")
 	var pool: Array = s.db.living().filter(func(p): return not bool(p.get("is_player", false)) and not bool(p.get("is_beast", false)) and int(p.realm_index) == 0)
 	assert_true(pool.size() >= 40, "Qi Refining NPCs: %d" % pool.size())
@@ -528,10 +532,7 @@ func test_a_masters_tie_row_speeds_an_npcs_stage_chance_too_rule_15a() -> void:
 
 func test_a_world_duel_can_kill_and_names_the_winner_as_a_known_killer() -> void:
 	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.new_game(4242, {"mode": "roll", "name": "Kiếm", "gender": "male", "origin": "tan_tu"})
+	var s := _session("Kiếm")
 	var tick: Dictionary = gd.world_gen().tick
 	var saved: Dictionary = tick.duplicate()
 	tick["event_chance_per_season"] = 1.0
@@ -559,10 +560,7 @@ func test_a_world_duel_can_kill_and_names_the_winner_as_a_known_killer() -> void
 
 func test_with_rankings_off_a_close_world_fight_by_power_makes_rivals_rule_8() -> void:
 	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.new_game(4242, {"mode": "roll", "name": "Đấu", "gender": "male", "origin": "tan_tu"})
+	var s := _session("Đấu")
 	s.ticker.ratings = null
 	var tick: Dictionary = gd.world_gen().tick
 	var saved: Dictionary = tick.duplicate()
@@ -585,10 +583,7 @@ func test_with_rankings_off_a_close_world_fight_by_power_makes_rivals_rule_8() -
 
 func test_the_incremental_hook_pass_matches_a_full_recompute_every_season_ac_nr_31() -> void:
 	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.new_game(4242, {"mode": "roll", "name": "Đối", "gender": "male", "origin": "tan_tu"})
+	var s := _session("Đối")
 	var c: Dictionary = Ties.cfg(gd)
 	var people: Array = s.db.all("people")
 	for i in mini(12, people.size() - 1):   # some đạo lữ pairs in one place, so place moves matter

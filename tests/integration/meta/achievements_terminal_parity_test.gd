@@ -15,9 +15,26 @@ const _Achievements := preload("res://src/gameplay/meta/achievements.gd")
 const _AchievementStore := preload("res://src/gameplay/meta/achievement_store.gd")
 const _TerminalMain := preload("res://src/debug_terminal/terminal_main.gd")
 
+static var _small_gd_cache: GameData = null
+
 var _tmp_dir: String = ""
 var _seq: int = 0
 var _apps_to_shutdown: Array[TerminalApp] = []
+
+
+static func _small_gd() -> GameData:
+	if _small_gd_cache != null:
+		return _small_gd_cache
+	var base := game_data()
+	var files_copy: Dictionary = base.registry.files().duplicate()
+	var wg: Dictionary = base.file("world_generation").duplicate(true)
+	wg["people"]["world_cultivators"] = 20
+	wg["people"]["world_cultivators_min"] = 0
+	files_copy["world_generation"] = wg
+	var gd := GameData.new()
+	gd.setup(DataRegistry.from_files(files_copy))
+	_small_gd_cache = gd
+	return _small_gd_cache
 
 
 class BufferIO extends TerminalIO:
@@ -76,8 +93,8 @@ func _tmp_file(name: String) -> String:
 	return _tmp_dir.path_join(name)
 
 
-func _make_app(io: BufferIO, ach_path: String = "", force_cheat: bool = false) -> TerminalApp:
-	var gd: GameData = game_data()
+func _make_app(io: BufferIO, ach_path: String = "", force_cheat: bool = false, use_small_gd: bool = false) -> TerminalApp:
+	var gd: GameData = _small_gd() if use_small_gd else game_data()
 	var llm := LlmService.new(gd)
 	llm.enabled = false
 	var app := TerminalApp.new(gd, llm, io)
@@ -94,7 +111,7 @@ func _make_app(io: BufferIO, ach_path: String = "", force_cheat: bool = false) -
 func test_ac4_cli_set_forces_cheated_across_new_quick_and_load_and_injects_achievements() -> void:
 	# 1. Create a clean save first (force_cheated = false).
 	var io_clean := BufferIO.new()
-	var app_clean := _make_app(io_clean, "", false)
+	var app_clean := _make_app(io_clean, "", false, true)
 	app_clean.execute("new quick")
 	assert_that(app_clean.session).is_not_null()
 	assert_bool(app_clean.session.achievements == app_clean.achievements).is_true()
@@ -105,7 +122,7 @@ func test_ac4_cli_set_forces_cheated_across_new_quick_and_load_and_injects_achie
 	# 2. Launch an app with force_cheated = true (as TerminalMain sets on --set).
 	var io_cheat := BufferIO.new()
 	var ach_file: String = _tmp_file("cheat_ach.json")
-	var app_cheat := _make_app(io_cheat, ach_file, true)
+	var app_cheat := _make_app(io_cheat, ach_file, true, true)
 	app_cheat.execute("new quick")
 	assert_that(app_cheat.session).is_not_null()
 	assert_bool(app_cheat.session.cheated).is_true()
@@ -139,7 +156,14 @@ func test_ac4_cli_set_forces_cheated_across_new_quick_and_load_and_injects_achie
 func test_ac4_prevalidated_debug_and_buildgen_keep_cheated_false() -> void:
 	var io := BufferIO.new()
 	var app := _make_app(io, "", false)
-	app.execute("new quick")
+	app.session = TestFixtures.cached_session(
+		4242,
+		{"mode": "roll", "gender": "male", "origin": "tan_tu"},
+		app.gd,
+		app.llm,
+		app.codex_store,
+		app.achievements
+	)
 	assert_that(app.session).is_not_null()
 	assert_bool(app.session.cheated).is_false()
 

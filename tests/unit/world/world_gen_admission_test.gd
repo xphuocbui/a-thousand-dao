@@ -18,6 +18,17 @@ func before() -> void:
 	_db = _builder.generate(r, WORLD_SEED)
 
 
+func _gd_with(patch_wg: Callable) -> GameData:
+	var base := game_data()
+	var files_copy: Dictionary = base.registry.files().duplicate()
+	var wg: Dictionary = base.file("world_generation").duplicate(true)
+	patch_wg.call(wg)
+	files_copy["world_generation"] = wg
+	var gd := GameData.new()
+	gd.setup(DataRegistry.from_files(files_copy))
+	return gd
+
+
 func _script(draws: Array) -> ScriptedRng:
 	var out: Array = []
 	for d in draws:
@@ -170,14 +181,6 @@ func test_random_sect_members_pass_admission_and_no_lean_accepts_all_ac_wg_44() 
 # --- AC-WG-45: Step 6 own-ground preference & Step 7 L>0 loose vs L=0 redraws/empty ---
 
 func test_step6_own_ground_preference_and_step7_loose_vs_redraws_ac_wg_45() -> void:
-	var gd := game_data()
-	var people_cfg: Dictionary = gd.world_gen().people
-	var cont_cfg: Dictionary = gd.world_gen().continent
-	var saved_n: int = int(people_cfg.world_cultivators)
-	var saved_min: int = int(people_cfg.world_cultivators_min)
-	var saved_local: float = float(cont_cfg.local_recruit)
-	var saved_tries: int = int(cont_cfg.admit_tries)
-
 	# Part 1: Step 6 — candidate born on sect X's ground fails sect A (hon_don impossible at low rank -> use bang with no Water/Ice, or Fire-only vs Ice sect), passes X and Y (Y closer by tile distance but NOT on own ground).
 	# Make sect A require Chaos ("hon_don") so practically every draw fails A; X and Y are no-lean; place X's ground at pl_x, Y closer to pl_x than X's seat!
 	var db1 := _make_mini_db()
@@ -205,11 +208,13 @@ func test_step6_own_ground_preference_and_step7_loose_vs_redraws_ac_wg_45() -> v
 		"lineage_elements": [],   # passes everyone
 	})
 	# Remove pl_a and pl_s2 so A's own ground is strictly [pl_x] (territory s_x in r1)
-	people_cfg.world_cultivators = 5
-	people_cfg.world_cultivators_min = 0
-	cont_cfg.local_recruit = 1.0   # force A to draw strictly from its own ground [pl_x]
-	var wb1 := WorldBuilder.new(gd, TestFixtures.tree())
-	wb1.run_random_fill(rng(101), db1, BuildGenerator.new(gd, TestFixtures.tree(), db1), "ac45_step6")
+	var gd1 := _gd_with(func(wg: Dictionary) -> void:
+		wg.people["world_cultivators"] = 5
+		wg.people["world_cultivators_min"] = 0
+		wg.continent["local_recruit"] = 1.0   # force A to draw strictly from its own ground [pl_x]
+	)
+	var wb1 := WorldBuilder.new(gd1, TestFixtures.tree())
+	wb1.run_random_fill(rng(101), db1, BuildGenerator.new(gd1, TestFixtures.tree(), db1), "ac45_step6")
 	var joined_x: int = 0
 	var joined_y: int = 0
 	for p in db1.all("people"):
@@ -229,12 +234,14 @@ func test_step6_own_ground_preference_and_step7_loose_vs_redraws_ac_wg_45() -> v
 		"levels": {"institutions": 0}, "members": [], "specialty": "kiem_tu",
 		"lineage_elements": ["hon_don"],
 	})
-	people_cfg.world_cultivators = 30
-	people_cfg.world_cultivators_min = 0
-	cont_cfg.local_recruit = 0.75
-	cont_cfg.admit_tries = 4
-	var wb2 := WorldBuilder.new(gd, TestFixtures.tree())
-	var rep2: Dictionary = wb2.run_random_fill(rng(202), db2, BuildGenerator.new(gd, TestFixtures.tree(), db2), "ac45_L_pos")
+	var gd2 := _gd_with(func(wg: Dictionary) -> void:
+		wg.people["world_cultivators"] = 30
+		wg.people["world_cultivators_min"] = 0
+		wg.continent["local_recruit"] = 0.75
+		wg.continent["admit_tries"] = 4
+	)
+	var wb2 := WorldBuilder.new(gd2, TestFixtures.tree())
+	var rep2: Dictionary = wb2.run_random_fill(rng(202), db2, BuildGenerator.new(gd2, TestFixtures.tree(), db2), "ac45_L_pos")
 	assert_eq(db2.count("people"), 30, "L>0 world holds exact N=30")
 	assert_true(int(rep2.loose_count) >= 8, "L>0 puts failing candidates loose")
 	assert_true(int(rep2.empty_openings) > 0, "once L exhausted, remaining openings hit empty_openings")
@@ -253,20 +260,19 @@ func test_step6_own_ground_preference_and_step7_loose_vs_redraws_ac_wg_45() -> v
 		"levels": {"institutions": 0}, "members": [], "specialty": "kiem_tu",
 		"lineage_elements": ["hon_don"],
 	})
-	people_cfg.world_cultivators = 6
-	people_cfg.world_cultivators_min = 0
-	cont_cfg.admit_tries = 3
+	var gd3 := _gd_with(func(wg: Dictionary) -> void:
+		wg.people["world_cultivators"] = 6
+		wg.people["world_cultivators_min"] = 0
+		wg.continent["local_recruit"] = 0.75
+		wg.continent["admit_tries"] = 3
+	)
 	var tries_by_cand := {}
-	var wb3 := WorldBuilder.new(gd, TestFixtures.tree())
+	var wb3 := WorldBuilder.new(gd3, TestFixtures.tree())
 	wb3.birth_spy = func(ev: Dictionary) -> void:
 		if str(ev.event) == "birth_rolled":
 			var c: int = int(ev.candidate_index)
 			tries_by_cand[c] = int(tries_by_cand.get(c, 0)) + 1
-	var rep3: Dictionary = wb3.run_random_fill(rng(303), db3, BuildGenerator.new(gd, TestFixtures.tree(), db3), "ac45_L_zero")
-	people_cfg.world_cultivators = saved_n
-	people_cfg.world_cultivators_min = saved_min
-	cont_cfg.local_recruit = saved_local
-	cont_cfg.admit_tries = saved_tries
+	var rep3: Dictionary = wb3.run_random_fill(rng(303), db3, BuildGenerator.new(gd3, TestFixtures.tree(), db3), "ac45_L_zero")
 
 	assert_eq(db3.count("people"), 6, "L=0 world still holds exact N=6")
 	assert_eq(int(rep3.empty_openings), 6, "all 6 openings stay empty after admit_tries redraws")
@@ -279,12 +285,10 @@ func test_step6_own_ground_preference_and_step7_loose_vs_redraws_ac_wg_45() -> v
 # --- AC-WG-46: Determinism across same seed and reversed sect order in memory ---
 
 func test_determinism_and_reverse_sect_order_ac_wg_46() -> void:
-	var gd := game_data()
-	var people_cfg: Dictionary = gd.world_gen().people
-	var saved_n: int = int(people_cfg.world_cultivators)
-	var saved_min: int = int(people_cfg.world_cultivators_min)
-	people_cfg.world_cultivators = 25
-	people_cfg.world_cultivators_min = 0
+	var gd := _gd_with(func(wg: Dictionary) -> void:
+		wg.people["world_cultivators"] = 25
+		wg.people["world_cultivators_min"] = 0
+	)
 
 	var build_snapshot := func(reverse_sects: bool) -> Array:
 		var db := _make_mini_db()
@@ -316,8 +320,6 @@ func test_determinism_and_reverse_sect_order_ac_wg_46() -> void:
 	var snap_a: Array = build_snapshot.call(false)
 	var snap_b: Array = build_snapshot.call(false)
 	var snap_rev: Array = build_snapshot.call(true)
-	people_cfg.world_cultivators = saved_n
-	people_cfg.world_cultivators_min = saved_min
 
 	assert_eq(snap_a, snap_b, "same seed produces identical birthplaces, roots, and sect choices")
 	assert_eq(snap_a, snap_rev, "reversing sects in memory produces identical birthplaces, roots, and sect choices")
@@ -326,24 +328,16 @@ func test_determinism_and_reverse_sect_order_ac_wg_46() -> void:
 # --- AC-WG-47: Step 8 loose person in region R has a settled birthplace in R ---
 
 func test_step8_loose_person_has_settled_birthplace_in_its_region_ac_wg_47() -> void:
-	var gd := game_data()
-	var people_cfg: Dictionary = gd.world_gen().people
-	var cont_cfg: Dictionary = gd.world_gen().continent
-	var saved_n: int = int(people_cfg.world_cultivators)
-	var saved_min: int = int(people_cfg.world_cultivators_min)
-	var saved_share: float = float(cont_cfg.npc_settled_share)
-
 	# No sects -> every candidate goes through Step 8; set npc_settled_share = 0.5 so both settled & wild branches run.
+	var gd := _gd_with(func(wg: Dictionary) -> void:
+		wg.people["world_cultivators"] = 40
+		wg.people["world_cultivators_min"] = 0
+		wg.continent["npc_settled_share"] = 0.5
+	)
+	var cont_cfg: Dictionary = gd.world_gen().continent
 	var db := _make_mini_db()
-	people_cfg.world_cultivators = 40
-	people_cfg.world_cultivators_min = 0
-	cont_cfg.npc_settled_share = 0.5
 	var wb := WorldBuilder.new(gd, TestFixtures.tree())
 	wb.run_random_fill(rng(4747), db, BuildGenerator.new(gd, TestFixtures.tree(), db), "step8_47")
-
-	people_cfg.world_cultivators = saved_n
-	people_cfg.world_cultivators_min = saved_min
-	cont_cfg.npc_settled_share = saved_share
 
 	var settled_kinds: Array = cont_cfg.settled_kinds
 	var wild_kinds: Array = cont_cfg.wild_kinds
@@ -489,22 +483,14 @@ func test_living_world_tick_formulas_d_and_f21_pool_intake() -> void:
 		"invested": {"holdings": 0.0, "institutions": 100.0, "military": 0.0, "trade": 0.0},
 		"dials": {"recruitment": 2},
 	})
-	var people_cfg: Dictionary = gd.world_gen().people
-	var fam_cfg: Dictionary = Families.cfg(gd)
-	var saved_n: int = int(people_cfg.world_cultivators)
-	var saved_min: int = int(people_cfg.world_cultivators_min)
-	var saved_birth: float = float(fam_cfg.birth_share)
-	people_cfg.world_cultivators = 20
-	people_cfg.world_cultivators_min = 0
-	fam_cfg.birth_share = 0.0   # pure pool intake
-
-	var builds := BuildGenerator.new(gd, TestFixtures.tree(), db)
-	var ticker := WorldTicker.new(gd, db, builds)
+	var gd_intake := _gd_with(func(wg: Dictionary) -> void:
+		wg.people["world_cultivators"] = 20
+		wg.people["world_cultivators_min"] = 0
+		wg.families["birth_share"] = 0.0   # pure pool intake
+	)
+	var builds := BuildGenerator.new(gd_intake, TestFixtures.tree(), db)
+	var ticker := WorldTicker.new(gd_intake, db, builds)
 	ticker._intake(rng(777), 0)
-
-	people_cfg.world_cultivators = saved_n
-	people_cfg.world_cultivators_min = saved_min
-	fam_cfg.birth_share = saved_birth
 
 	assert_eq(db.count("people"), 20, "conservation: exact 20 newcomers created")
 	var s_a: Dictionary = db.get_record("sects", "s_a")
@@ -572,18 +558,13 @@ func test_living_world_tick_refused_child_enters_pool_and_kin_home_helpers() -> 
 	assert_true(ticker._is_sect_kin(s_open, mock_child), "kin true via living grandparent in sect")
 
 	# Run _intake with birth_share=1.0: children born to p_parent fail s_impossible outer test -> enter pool -> claimed by s_open!
-	var people_cfg: Dictionary = gd.world_gen().people
-	var fam_cfg: Dictionary = Families.cfg(gd)
-	var saved_n: int = int(people_cfg.world_cultivators)
-	var saved_min: int = int(people_cfg.world_cultivators_min)
-	var saved_birth: float = float(fam_cfg.birth_share)
-	people_cfg.world_cultivators = 12   # 2 existing + 10 births -> s_open gets positive Formulas D claim
-	people_cfg.world_cultivators_min = 0
-	fam_cfg.birth_share = 1.0
-	ticker._intake(rng(888), 2)
-	people_cfg.world_cultivators = saved_n
-	people_cfg.world_cultivators_min = saved_min
-	fam_cfg.birth_share = saved_birth
+	var gd_intake := _gd_with(func(wg: Dictionary) -> void:
+		wg.people["world_cultivators"] = 12   # 2 existing + 10 births -> s_open gets positive Formulas D claim
+		wg.people["world_cultivators_min"] = 0
+		wg.families["birth_share"] = 1.0
+	)
+	var intake_ticker := WorldTicker.new(gd_intake, db, BuildGenerator.new(gd_intake, TestFixtures.tree(), db))
+	intake_ticker._intake(rng(888), 2)
 
 	var children: Array = db.all("people").filter(func(p): return str(p.get("parent_id", "")) == "p_parent")
 	assert_true(children.size() > 0, "at least one birth to p_parent (%d)" % children.size())

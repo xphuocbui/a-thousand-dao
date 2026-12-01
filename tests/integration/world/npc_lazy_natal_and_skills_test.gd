@@ -18,7 +18,6 @@ func _cloned_gd(patch_fn: Callable = Callable()) -> GameData:
 		patch_fn.call(files)
 	var gd := GameData.new()
 	gd.setup(DataRegistry.from_files(files))
-	gd.freeze()
 	return gd
 
 
@@ -333,16 +332,8 @@ func test_ac1_lazy_natal_edge_cases_prodigy_breakthrough_zero_jewellery_clamp_bo
 
 func test_ac1_succeed_heir_materialization_and_save_v3_roundtrip() -> void:
 	# Active heir at season 4880 (base=440, anchor=4860, Cap #3 -> 480) + Paused heir at season 4850 (base=440)
-	var gd := _cloned_gd(func(files: Dictionary) -> void:
-		var rk: Dictionary = (files["combat_rankings"] as Dictionary).duplicate(true)
-		rk["enabled"] = false
-		files["combat_rankings"] = rk
-	)
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.ratings_background = false
-	s.new_game(101, {"mode": "roll", "name": "Tiên Tổ", "gender": "male", "origin": "tan_tu"})
+	var gd := game_data()
+	var s := TestFixtures.cached_session(101, {"mode": "roll", "name": "Tiên Tổ", "gender": "male", "origin": "tan_tu"})
 	# Set session clock to season_index == 4880 (year 1220, season 0)
 	s.year = 1220
 	s.season = 0
@@ -523,15 +514,9 @@ func test_ac2_all_six_craft_skills_procedural_synergy_and_distinct_training() ->
 
 
 func test_ac2_full_continent_authored_cast_craft_backfill_and_16_beast_owners() -> void:
-	var gd := _cloned_gd(func(files: Dictionary) -> void:
-		var rk: Dictionary = (files["combat_rankings"] as Dictionary).duplicate(true)
-		rk["enabled"] = false
-		files["combat_rankings"] = rk
-	)
+	var gd := game_data()
 	var tree := TestFixtures.tree()
-	var rng_w := RandomNumberGenerator.new()
-	rng_w.seed = 2026
-	var db: WorldDB = WorldBuilder.new(gd, tree).generate(rng_w, "2026")
+	var db: WorldDB = TestFixtures.cached_world(2026)
 	var builds := BuildGenerator.new(gd, tree, db)
 
 	# 1. All living authored beast owners (16/16) hold ngu_thu >= clamp(1 + r, 1, 9) and refreshed owner["power"]

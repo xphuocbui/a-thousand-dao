@@ -2,9 +2,14 @@ extends DaoTestSuite
 ## WorldGenerator: generated history must stay consistent with the present state.
 
 
+static var _worlds: Dictionary = {}
+
+
 func _world(seed_v: int) -> WorldDB:
-	var gen := WorldGenerator.new(game_data(), TestFixtures.tree())
-	return gen.generate(rng(seed_v))
+	if not _worlds.has(seed_v):
+		var gen := WorldGenerator.new(game_data(), TestFixtures.tree())
+		_worlds[seed_v] = gen.generate(rng(seed_v))
+	return _worlds[seed_v] as WorldDB
 
 
 func test_breakthrough_legends_are_ordered_and_unique_per_person() -> void:

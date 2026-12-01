@@ -4,11 +4,11 @@ extends DaoTestSuite
 
 
 func _session(origin: String = "tan_tu") -> GameSession:
-	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.new_game(4242, {"mode": "roll", "name": "Lâm Vô Danh", "gender": "male", "origin": origin})
+	var spec: Dictionary = {"mode": "roll", "gender": "male", "origin": "tan_tu"} if origin == "tan_tu" else {"mode": "roll", "name": "Lâm Vô Danh", "gender": "male", "origin": origin}
+	var s := TestFixtures.cached_session(4242, spec)
+	if s.player.name != "Lâm Vô Danh":
+		s.player.name = "Lâm Vô Danh"
+		s.sync_player()
 	s.pending_event = {}
 	return s
 
@@ -45,10 +45,13 @@ func test_the_start_gives_about_kin_share_of_the_random_cultivators_a_parent_wit
 
 func test_births_are_born_to_a_living_cultivator_where_the_parent_is() -> void:
 	var s := _session()
-	var fam: Dictionary = Families.cfg(s.gd)
-	var saved: float = float(fam.birth_share)
-	fam["birth_share"] = 1.0
-	var people: Dictionary = s.gd.world_gen().people
+	var files_birth: Dictionary = s.gd.registry.files().duplicate()
+	var wg_birth: Dictionary = s.gd.file("world_generation").duplicate(true)
+	wg_birth["families"]["birth_share"] = 1.0
+	files_birth["world_generation"] = wg_birth
+	var gd_birth := GameData.new()
+	gd_birth.setup(DataRegistry.from_files(files_birth))
+	var people: Dictionary = gd_birth.world_gen().people
 	var target: int = maxi(int(people.world_cultivators), int(people.world_cultivators_min))
 	var n0: int = s.db.count("people")
 	var npcs: Array = s.db.living().filter(func(x): return not bool(x.get("is_player", false)) and not bool(x.get("is_beast", false)) and bool(x.get("alive", true)))
@@ -58,8 +61,8 @@ func test_births_are_born_to_a_living_cultivator_where_the_parent_is() -> void:
 		npcs[i]["alive"] = false
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9
-	s.ticker.tick(rng, 1200, 0)
-	fam["birth_share"] = saved
+	var ticker := WorldTicker.new(gd_birth, s.db, BuildGenerator.new(gd_birth, TestFixtures.tree(), s.db))
+	ticker.tick(rng, 1200, 0)
 	var born: Array = s.db.all("people").slice(n0).filter(func(p): return not bool(p.get("is_beast", false)) and float(p.get("age", 0.0)) <= 16.5)
 	assert_true(born.size() >= 30, "the intake refilled: %d" % born.size())
 	var with_parent: Array = born.filter(func(p): return str(p.get("parent_id", "")) != "")

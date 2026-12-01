@@ -12,6 +12,8 @@ const WorldSim := preload("res://tools/balance/world_sim.gd")
 const WorldCensus := preload("res://tools/balance/world_census.gd")
 
 var _tmp_dirs: Array[String] = []
+static var _frozen_gds: Dictionary = {}
+static var _autoplay_snap: Dictionary = {}
 
 
 func after_test() -> void:
@@ -41,14 +43,34 @@ func _rm_tree_abs(abs_dir: String) -> void:
 
 
 func _fresh_frozen_gd(world_size: int = 30, ratings_on: bool = false) -> GameData:
-	var gd := GameData.load_from(GameData.DEFAULT_DIR)
-	assert_eq(gd.registry.errors.size(), 0, "GameData loads cleanly without registry errors")
-	gd.file("combat_rankings")["enabled"] = ratings_on
-	gd.world_gen().people.world_cultivators = world_size
-	gd.world_gen().people.world_cultivators_min = world_size
-	gd.setup(gd.registry)
-	gd.freeze()
-	return gd
+	var key: String = "%d:%s" % [world_size, str(ratings_on)]
+	if not _frozen_gds.has(key):
+		var gd := GameData.load_from(GameData.DEFAULT_DIR)
+		assert_eq(gd.registry.errors.size(), 0, "GameData loads cleanly without registry errors")
+		gd.file("combat_rankings")["enabled"] = ratings_on
+		gd.world_gen().people.world_cultivators = world_size
+		gd.world_gen().people.world_cultivators_min = world_size
+		gd.setup(gd.registry)
+		gd.freeze()
+		_frozen_gds[key] = gd
+	return _frozen_gds[key] as GameData
+
+
+func _autoplay_session(gd: GameData, tree: DaoDoTree) -> GameSession:
+	if _autoplay_snap.is_empty():
+		var llm0 := LlmService.new(gd)
+		llm0.enabled = false
+		var s0 := GameSession.new(gd, llm0, tree)
+		s0.ratings_background = false
+		s0.new_game(101, {"mode": "roll", "name": "AutoplayTest", "origin": "tan_tu", "edge": false, "tribulation_enabled": false})
+		_autoplay_snap = s0.to_dict()
+		s0.shutdown()
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, tree)
+	s.ratings_background = false
+	s.load_dict(_autoplay_snap)
+	return s
 
 
 # --- 1. CLI Flag Parsing & --out Parent Directory Creation --------------------------------
@@ -126,12 +148,8 @@ func test_autoplay_don_ngo_gate3_insight_chase_no_crash() -> void:
 	assert_true(not kinds.is_empty(), "don_ngo_place_kinds reads canonical place_kinds")
 	assert_true(kinds.has("peak"), "don_ngo place_kinds contains 'peak'")
 
-	var tree := DaoDoTree.load_map(gd)
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, tree)
-	s.ratings_background = false
-	s.new_game(101, {"mode": "roll", "name": "InsightTest", "origin": "tan_tu", "edge": false, "tribulation_enabled": false})
+	var tree := TestFixtures.tree()
+	var s := _autoplay_session(gd, tree)
 	var c: Character = s.player
 	# Place player at Nascent Soul (realm 3) bottleneck with insight unmet.
 	c.realm_index = 3
@@ -170,12 +188,8 @@ func test_autoplay_don_ngo_gate3_insight_chase_no_crash() -> void:
 
 func test_autoplay_pending_mercy_resolves_without_deadlock() -> void:
 	var gd: GameData = _fresh_frozen_gd(20, false)
-	var tree := DaoDoTree.load_map(gd)
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, tree)
-	s.ratings_background = false
-	s.new_game(202, {"mode": "roll", "name": "MercyTest", "origin": "tan_tu", "edge": false, "tribulation_enabled": false})
+	var tree := TestFixtures.tree()
+	var s := _autoplay_session(gd, tree)
 	var foe_id: String = ""
 	for p in s.db.living():
 		if not bool(p.get("is_player", false)) and not bool(p.get("is_beast", false)):
@@ -194,12 +208,8 @@ func test_autoplay_pending_mercy_resolves_without_deadlock() -> void:
 
 func test_autoplay_unknown_place_livelock_prevented_and_gather_preserves_target() -> void:
 	var gd: GameData = _fresh_frozen_gd(20, false)
-	var tree := DaoDoTree.load_map(gd)
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, tree)
-	s.ratings_background = false
-	s.new_game(303, {"mode": "roll", "name": "NavTest", "origin": "tan_tu", "edge": false, "tribulation_enabled": false})
+	var tree := TestFixtures.tree()
+	var s := _autoplay_session(gd, tree)
 	var runner := Autoplay.Runner.new(gd, tree, {})
 	var st: Dictionary = Autoplay.Runner.make_state(303, "tan_tu")
 	# Force travel_step against an unknown place: must fail cleanly, clear target, and mark unreachable.
@@ -236,12 +246,8 @@ func test_autoplay_unknown_place_livelock_prevented_and_gather_preserves_target(
 
 func test_autoplay_odds_no_zeroing_and_json_tsv_formatting() -> void:
 	var gd: GameData = _fresh_frozen_gd(20, false)
-	var tree := DaoDoTree.load_map(gd)
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, tree)
-	s.ratings_background = false
-	s.new_game(404, {"mode": "roll", "name": "OddsTest", "origin": "tan_tu", "edge": false, "tribulation_enabled": false})
+	var tree := TestFixtures.tree()
+	var s := _autoplay_session(gd, tree)
 	assert_false(s.tribulation_enabled, "tribulation_enabled=false propagates to GameSession")
 	var c: Character = s.player
 	c.realm_index = 2
@@ -284,7 +290,7 @@ func test_autoplay_odds_no_zeroing_and_json_tsv_formatting() -> void:
 
 func test_world_sim_wiring_growth_prune_safe_events_and_ledger() -> void:
 	var gd: GameData = _fresh_frozen_gd(50, false)
-	var tree := DaoDoTree.load_map(gd)
+	var tree := TestFixtures.tree()
 	var db := WorldDB.new()
 	var ticker_off: WorldTicker = WorldSim.wire_ticker(gd, db, tree, false)
 	assert_true(ticker_off.event_engine != null, "world_sim wires ticker.event_engine")
@@ -329,7 +335,7 @@ func test_world_sim_wiring_growth_prune_safe_events_and_ledger() -> void:
 
 func test_world_census_event_engine_and_db_in_npc_step_chance() -> void:
 	var gd: GameData = _fresh_frozen_gd(50, false)
-	var tree := DaoDoTree.load_map(gd)
+	var tree := TestFixtures.tree()
 	var db := WorldDB.new()
 	var ticker: WorldTicker = WorldCensus.wire_ticker(gd, db, tree, false)
 	assert_true(ticker.event_engine != null, "world_census wires ticker.event_engine")
@@ -359,7 +365,7 @@ func test_world_census_event_engine_and_db_in_npc_step_chance() -> void:
 
 func test_npc_cohort_shutdown_freeze_and_per_gate_output() -> void:
 	var gd: GameData = _fresh_frozen_gd(0, false)
-	var tree := DaoDoTree.load_map(gd)
+	var tree := TestFixtures.tree()
 	var shutdowns: Array = []
 	var res: Dictionary = NpcCohort.run_cohorts(gd, tree, {"size": 2, "seed": 7, "max_seasons": 4, "ratings_on": false}, shutdowns)
 	assert_eq(shutdowns, ["no edge", "all edges"], "npc_cohort calls s.shutdown() on every cohort session")

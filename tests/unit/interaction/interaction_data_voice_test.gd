@@ -290,10 +290,7 @@ func test_address_forms_same_sect_senior_su_de_su_huynh_ac_ni_24() -> void:
 
 func test_appended_event_templates_load_and_normalize_cleanly() -> void:
 	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.new_game(5151, {"mode": "roll", "name": "Đào", "gender": "male", "origin": "tan_tu"})
+	var s := cached_session(4242, {"mode": "roll", "gender": "male", "origin": "tan_tu"})
 	s.pending_event = {}
 
 	var tpls: Array = Array(gd.event_templates().get("templates", []))
@@ -328,3 +325,4 @@ func test_appended_event_templates_load_and_normalize_cleanly() -> void:
 		var norm: Dictionary = s.validator.normalize(raw, ctx, rng(100), str(raw.source))
 		assert_true(bool(norm.ok), "template '%s' normalizes ok: %s" % [tid, str(norm.get("error", ""))])
 		assert_eq(norm.warnings, [], "template '%s' normalizes with zero warnings: %s" % [tid, str(norm.warnings)])
+	s.shutdown()

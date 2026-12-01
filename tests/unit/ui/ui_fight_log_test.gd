@@ -226,7 +226,7 @@ func test_callout_specs_use_high_contrast_blocked_pill_hit_prefix_and_strip_scri
 
 
 func test_filter_chips_fit_one_row_at_1080p_and_wrap_two_rows_at_720p() -> void:
-	var gd := GameData.load_from("res://assets/data")
+	var gd: GameData = game_data()
 	var hud: Dictionary = gd.file("ui_hud")
 	var built: Dictionary = RosewoodTheme.build(hud.get("theme", {}))
 	var f := {"winner": "B", "ending": "knockout", "seconds": 3.7,
@@ -265,7 +265,7 @@ func test_filter_chips_fit_one_row_at_1080p_and_wrap_two_rows_at_720p() -> void:
 
 
 func test_effect_chip_3_tier_resolver_override_autoprobe_and_parent_art_fallback() -> void:
-	var gd := GameData.load_from("res://assets/data")
+	var gd: GameData = game_data()
 	var hud: Dictionary = gd.file("ui_hud")
 	var seed_info: Dictionary = GameQuery.effect_of(gd, "seed-sow")
 	assert_eq(str(seed_info.get("art_id", "")), "seed-of-spring")
@@ -367,7 +367,7 @@ func test_effect_slug_handles_apostrophes_and_all_mapped_effect_icons_exist() ->
 	assert_eq(FightScreen._effect_slug("eff:The Empty Mountain's Answer"), "the_empty_mountain_s_answer")
 	assert_eq(FightScreen._effect_slug("Grave-Silk Shroud"), "grave_silk_shroud")
 	assert_eq(FightScreen._effect_slug("  --Foo''s  Bar! "), "foo_s_bar")
-	var gd := GameData.load_from("res://assets/data")
+	var gd: GameData = game_data()
 	var eff_icons: Dictionary = gd.file("ui_hud").get("fight_screen", {}).get("effect_icons", {})
 	assert_eq(str(eff_icons.get("The Empty Mountain's Answer", "")), "status/effect_the_empty_mountain_s_answer.png")
 	for k in eff_icons:
@@ -379,7 +379,7 @@ func test_effect_slug_handles_apostrophes_and_all_mapped_effect_icons_exist() ->
 
 
 func test_nbsp_wrapping_guards_and_no_raw_emojis_in_fight_screen_and_linh_can() -> void:
-	var gd := GameData.load_from("res://assets/data")
+	var gd: GameData = game_data()
 	var lc := LinhCan.new()
 	lc.elements = {"hoa": 40.0, "moc": 25.0}
 	for def in gd.variant_defs():
@@ -429,7 +429,7 @@ func test_nbsp_wrapping_guards_and_no_raw_emojis_in_fight_screen_and_linh_can() 
 
 
 func test_colourblind_mode_and_linh_luc_bar_contrast_on_fight_screen() -> void:
-	var gd := GameData.load_from("res://assets/data")
+	var gd: GameData = game_data()
 	var fcfg: Dictionary = gd.file("ui_hud").get("fight_screen", {})
 	assert_eq(str(fcfg.get("bar_colors", {}).get("qi", "")), "#1F5498", "ui_hud.json qi fill uses deep rich azure #1F5498")
 	var f := {"winner": "B", "ending": "knockout", "seconds": 2.0,
@@ -482,7 +482,7 @@ func test_colourblind_mode_and_linh_luc_bar_contrast_on_fight_screen() -> void:
 
 
 func test_formation_diagram_toggle_switches_between_compact_diagram_and_box_section() -> void:
-	var gd := GameData.load_from("res://assets/data")
+	var gd: GameData = game_data()
 	var fcfg: Dictionary = gd.file("ui_hud").get("fight_screen", {})
 	var f := {"winner": "B", "ending": "knockout", "seconds": 3.0,
 		"a": {"name": "Vô Danh", "realm": "Luyện Khí", "roots": "Kim",
@@ -555,7 +555,7 @@ func test_fight_slot_full_brightness_no_dark_veils_and_linear_filter() -> void:
 
 
 func test_fight_screen_compact_lower_trays_and_empty_none_labels_outside_flow() -> void:
-	var gd := GameData.load_from("res://assets/data")
+	var gd: GameData = game_data()
 	var fcfg: Dictionary = gd.file("ui_hud").get("fight_screen", {})
 	var f := {"winner": "A", "ending": "knockout", "seconds": 3.0,
 		"a": {"name": "Vô Danh", "realm": "Luyện Khí", "roots": "Kim",
@@ -635,7 +635,7 @@ func test_fight_log_view_two_column_rich_text_preserves_plain_line_text() -> voi
 
 
 func test_p0_p1_ux_polish_regressions_pip_zorder_focus_targets_zero_shift_down_and_speeds() -> void:
-	var gd := GameData.load_from("res://assets/data")
+	var gd: GameData = game_data()
 	var hud: Dictionary = gd.file("ui_hud")
 	var built: Dictionary = RosewoodTheme.build(hud.get("theme", {}))
 	var comps: Array = []
@@ -732,7 +732,7 @@ func test_p0_p1_ux_polish_regressions_pip_zorder_focus_targets_zero_shift_down_a
 
 
 func test_p2_4_5_6_node_scale_crisp_pipe_dash_key_l_chip_focus_and_node_talisman_draw() -> void:
-	var gd := GameData.load_from("res://assets/data")
+	var gd: GameData = game_data()
 	var hud: Dictionary = gd.file("ui_hud")
 	var built: Dictionary = RosewoodTheme.build(hud.get("theme", {}))
 	var f := {"winner": "B", "ending": "knockout", "seconds": 3.0,
@@ -863,7 +863,7 @@ func test_p2_4_5_6_node_scale_crisp_pipe_dash_key_l_chip_focus_and_node_talisman
 
 
 func test_clean_single_row_header_hides_foe_realm_and_binds_live_fighter_dossier_tip() -> void:
-	var gd := GameData.load_from("res://assets/data")
+	var gd: GameData = game_data()
 	var hud: Dictionary = gd.file("ui_hud")
 	var built: Dictionary = RosewoodTheme.build(hud.get("theme", {}))
 	var f := {"winner": "B", "ending": "knockout", "seconds": 3.0,
@@ -962,7 +962,7 @@ func test_clean_single_row_header_hides_foe_realm_and_binds_live_fighter_dossier
 
 
 func test_floating_damage_and_heal_numbers_ease_fade_budget_and_reduced_motion() -> void:
-	var gd := GameData.load_from("res://assets/data")
+	var gd: GameData = game_data()
 	var hud: Dictionary = gd.file("ui_hud")
 	var fcfg: Dictionary = hud.get("fight_screen", {})
 	assert_eq(int(fcfg.get("float_ms", 0)), 750, "ui_hud.json float_ms synced to 750")
@@ -1094,7 +1094,7 @@ func test_fight_stat_bar_hp_lag_hold_drain_snap_and_mirror() -> void:
 
 
 func test_click_art_slot_filters_fight_log_and_toggles_selection_in_both_modes() -> void:
-	var gd := GameData.load_from("res://assets/data")
+	var gd: GameData = game_data()
 	var hud: Dictionary = gd.file("ui_hud")
 	var f := {"winner": "A", "ending": "knockout", "seconds": 3.0,
 		"a": {"name": "Vô Danh", "realm": "Luyện Khí", "roots": "Kim",
@@ -1180,7 +1180,7 @@ func test_click_art_slot_filters_fight_log_and_toggles_selection_in_both_modes()
 
 
 func test_styled_hit_breakdown_panel_opens_and_closes_cleanly() -> void:
-	var gd := GameData.load_from("res://assets/data")
+	var gd: GameData = game_data()
 	var hud: Dictionary = gd.file("ui_hud")
 	var built: Dictionary = RosewoodTheme.build(hud.get("theme", {}))
 	var f := {"winner": "A", "ending": "knockout", "seconds": 3.0,
@@ -1234,7 +1234,7 @@ func test_styled_hit_breakdown_panel_opens_and_closes_cleanly() -> void:
 
 
 func test_unit_frame_places_bars_beside_portrait_symmetrically_at_1080p_and_720p() -> void:
-	var gd := GameData.load_from("res://assets/data")
+	var gd: GameData = game_data()
 	var hud: Dictionary = gd.file("ui_hud")
 	var built: Dictionary = RosewoodTheme.build(hud.get("theme", {}))
 	var f := {"winner": "B", "ending": "knockout", "seconds": 3.0,

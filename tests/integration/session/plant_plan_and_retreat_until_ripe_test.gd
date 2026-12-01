@@ -5,12 +5,11 @@ extends DaoTestSuite
 
 static var _gd_light: GameData
 static var _gd_rated: GameData
-static var _base_saves: Dictionary = {}
 
 
 static func _light_gd() -> GameData:
 	if _gd_light == null:
-		var base := GameData.load_from("res://assets/data")
+		var base := game_data()
 		var files_copy: Dictionary = base.registry.files().duplicate()
 		var wg: Dictionary = base.file("world_generation").duplicate(true)
 		wg["people"]["world_cultivators"] = 30
@@ -21,6 +20,7 @@ static func _light_gd() -> GameData:
 		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
 		rk["enabled"] = false
 		files_copy["combat_rankings"] = rk
+		files_copy["session"] = base.file("session").duplicate(true)
 		_gd_light = GameData.new()
 		_gd_light.setup(DataRegistry.from_files(files_copy))
 	return _gd_light
@@ -47,23 +47,7 @@ static func _rated_gd() -> GameData:
 
 
 func _session(seed_v: int = 7202, origin: String = "gia_toc", with_ratings: bool = false) -> GameSession:
-	var gd := _light_gd()
-	var key: String = "%d:%s" % [seed_v, origin]
-	if not _base_saves.has(key):
-		var llm0 := LlmService.new(gd)
-		llm0.enabled = false
-		var s0 := GameSession.new(gd, llm0, TestFixtures.tree())
-		s0.ratings_background = false
-		s0.new_game(seed_v, {"mode": "roll", "name": "Dược Sư", "gender": "male", "origin": origin})
-		s0.pending_event = {}
-		_base_saves[key] = JSON.stringify(s0.to_dict(), "", false, true)
-		s0.shutdown()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.ratings_background = false
-	var lr: Dictionary = s.load_dict(JSON.parse_string(str(_base_saves[key])))
-	assert_true(bool(lr.ok), "cached fixture load succeeds")
+	var s := TestFixtures.cached_session(seed_v, {"mode": "roll", "name": "Dược Sư", "gender": "male", "origin": origin}, _light_gd())
 	if with_ratings:
 		s.gd = _rated_gd()
 		s._wire()

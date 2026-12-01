@@ -13,9 +13,11 @@ extends DaoTestSuite
 const _Achievements := preload("res://src/gameplay/meta/achievements.gd")
 const _AchievementStore := preload("res://src/gameplay/meta/achievement_store.gd")
 
+const _BASE_SPEC: Dictionary = {"mode": "roll", "name": "Lâm Sơ", "gender": "male", "origin": "tan_tu", "playthrough_mode": "continue"}
+static var _gd_rated_cache: GameData = null
+
 var _tmp_dir: String = ""
 var _seq: int = 0
-var _cached_world_dump: Dictionary = {}
 var _sessions_to_shutdown: Array[GameSession] = []
 
 
@@ -61,22 +63,29 @@ func _make_llm(gd: GameData) -> LlmService:
 	return llm
 
 
-func _base_world_dump() -> Dictionary:
-	if _cached_world_dump.is_empty():
-		var gd: GameData = game_data()
-		var s := GameSession.new(gd, _make_llm(gd), TestFixtures.tree())
-		s.ratings_background = false
-		s.new_game(4242, {"mode": "roll", "name": "Lâm Sơ", "gender": "male", "origin": "tan_tu", "playthrough_mode": "continue"})
-		_cached_world_dump = s.to_dict()
-		s.shutdown()
-	return _cached_world_dump.duplicate(true)
+static func _rated_gd() -> GameData:
+	if _gd_rated_cache == null:
+		var base := game_data()
+		var files_copy: Dictionary = base.registry.files().duplicate()
+		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
+		rk["enabled"] = true
+		files_copy["combat_rankings"] = rk
+		var gd := GameData.new()
+		gd.setup(DataRegistry.from_files(files_copy))
+		gd.freeze()
+		_gd_rated_cache = gd
+	return _gd_rated_cache
 
 
 func _load_fresh_session(ach_inst: Variant = null, codex_inst: Variant = null, gd_override: GameData = null) -> GameSession:
-	var gd: GameData = gd_override if gd_override != null else game_data()
-	var s := _track(GameSession.new(gd, _make_llm(gd), TestFixtures.tree(), codex_inst, ach_inst))
+	if gd_override == null:
+		return _track(TestFixtures.cached_session(4242, _BASE_SPEC, null, null, codex_inst, ach_inst))
+	var s_src := TestFixtures.cached_session(4242, _BASE_SPEC)
+	var snap: Dictionary = s_src.to_dict()
+	s_src.shutdown()
+	var s := _track(GameSession.new(gd_override, _make_llm(gd_override), TestFixtures.tree(), codex_inst, ach_inst))
 	s.ratings_background = false
-	var res: Dictionary = s.load_dict(_base_world_dump())
+	var res: Dictionary = s.load_dict(snap)
 	assert_bool(bool(res.get("ok", false))).is_true()
 	return s
 
@@ -270,9 +279,7 @@ func test_ac2_cheated_persists_across_continue_succeed_heir_and_succeed_rebirth(
 
 
 func test_ac2_continue_heir_turn_zero_zero_pops_save_v3_round_trip_and_post_succession_unlocks() -> void:
-	var gd_rated: GameData = GameData.load_from("res://assets/data")
-	gd_rated.file("combat_rankings")["enabled"] = true
-	gd_rated.freeze()
+	var gd_rated: GameData = _rated_gd()
 
 	var store := _AchievementStore.new(_tmp_file("heir_anti_exploit.json"))
 	var s := _load_fresh_session(store, null, gd_rated)
@@ -413,7 +420,9 @@ func test_ac2_continue_heir_turn_zero_zero_pops_save_v3_round_trip_and_post_succ
 
 func test_ac2_legacy_save_defaults_and_s11_pruning_immunity() -> void:
 	var gd: GameData = game_data()
-	var dump: Dictionary = _base_world_dump()
+	var s_src := TestFixtures.cached_session(4242, _BASE_SPEC)
+	var dump: Dictionary = s_src.to_dict()
+	s_src.shutdown()
 	# Strip all new Phase-B1/B2 keys to simulate a legacy SAVE_VERSION = 3 save.
 	dump.erase("continue_generation")
 	dump.erase("fated_continue_generation")

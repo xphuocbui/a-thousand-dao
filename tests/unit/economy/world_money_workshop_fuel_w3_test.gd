@@ -372,7 +372,6 @@ func test_ac1_edge_cases_zero_pool_shuffled_markets_zero_volume_and_missing_craf
 	stripped_files.erase("crafting_talismans")
 	var gd_strip := GameData.new()
 	gd_strip.setup(DataRegistry.from_files(stripped_files))
-	gd_strip.freeze()
 	var f_st := _make_w3_fixture(500.0, true)
 	var wf_st: Dictionary = WorldMoney._workshop_fuel(gd_strip, f_st.db, f_st.money)
 	assert_near(float(wf_st["alchemy"]), 60.0, 1e-12, "missing refining/talisman files: alchemy still burns 60.0")
@@ -748,15 +747,15 @@ func test_ac2_formula_h_multi_system_50_seed_conservation_property_test() -> voi
 # ==============================================================================
 
 func test_ac3_s7_simulation_budget_5000_cultivator_continent() -> void:
-	# Load full shipped continent data (>= 5,000 living cultivators; ratings off for worldgen speed).
-	var base := GameData.load_from("res://assets/data")
+	# Shallow-clone shared GameData and reload only world_generation.json for full shipped 5,000-cultivator headcount
+	# (ratings stay off from TestFixtures.game_data(); never freeze a shallow clone of shared GameData).
+	var base := game_data()
 	var files_copy: Dictionary = base.registry.files().duplicate()
-	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-	rk["enabled"] = false
-	files_copy["combat_rankings"] = rk
+	var shipped_wg: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/data/world_generation.json"))
+	assert_true(shipped_wg is Dictionary, "shipped world_generation.json parses cleanly")
+	files_copy["world_generation"] = shipped_wg
 	var gd := GameData.new()
 	gd.setup(DataRegistry.from_files(files_copy))
-	gd.freeze()
 
 	var r := rng(7)
 	var tree := TestFixtures.tree()

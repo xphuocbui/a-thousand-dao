@@ -399,54 +399,77 @@ func test_ac3_formula_j_margin_bounds_and_telescoping_parity() -> void:
 	var max_margin_retail: float = 0.0
 	var max_margin_city: float = 0.0
 
+	var n_grades: int = grades.size()
+	var g_weights := PackedFloat64Array()
+	var g_vm := PackedFloat64Array()
+	var g_vm_crit := PackedFloat64Array()
+	g_weights.resize(n_grades)
+	g_vm.resize(n_grades)
+	g_vm_crit.resize(n_grades)
+	for g in n_grades:
+		g_weights[g] = float(grades[g].weight)
+		g_vm[g] = float(grades[g].value_mult)
+		g_vm_crit[g] = float(grades[mini(4, g + 1)].value_mult)
+
+	var furn_lvs := [0, 5, 20]
+	var fcut_by_furn := {}
+	for flv in furn_lvs:
+		var fcut_raw: float = 100.0 * hoa_cut_k + float(flv) * furn_cut_k
+		fcut_by_furn[flv] = cut_asym * (fcut_raw / (fcut_raw + cut_half))
+
 	for t in tiers.size():
 		var t_scale: float = float(tiers[t].value_scale)
 		var v_req: float = float(v_mat[t])
 		var mr: float = float(min_rarity[t])
 		var l_lo: int = maxi(0, int(min_level[t]) - 1)
-		for bv in base_vals:
-			for lv in [l_lo, mini(9, l_lo + 2), 9]:
-				for avg_r in [mr, minf(4.0, mr + 0.4999), 4.0]:
-					for rgc in [0.0, 9.9999, 10.0, 20.0]:
-						var gcap: int = clampi(
-							1 + lv / levels_per_grade + int(floor(avg_r - mr + 0.5)) + int(floor(maxf(0.0, rgc) / pts_per_cap)),
-							0, mini(4, t + 2)
-						)
-						for rho in [1.0, 2.0, 4.0]:
-							for furn_lv in [0, 5, 20]:
-								var s: float = 1.0 + rho_grade_k * log(maxf(rho, 1.0)) + rarity_heat_k * maxf(0.0, avg_r - mr) + grade_mod_k * maxf(0.0, rgc) + float(furn_lv) * furnace_heat
-								var w_sum: float = 0.0
-								var w_arr := PackedFloat64Array()
-								w_arr.resize(gcap + 1)
+		for lv in [l_lo, mini(9, l_lo + 2), 9]:
+			for avg_r in [mr, minf(4.0, mr + 0.4999), 4.0]:
+				var r_excess: float = maxf(0.0, avg_r - mr)
+				for rgc in [0.0, 9.9999, 10.0, 20.0]:
+					var gcap: int = clampi(
+						1 + lv / levels_per_grade + int(floor(avg_r - mr + 0.5)) + int(floor(maxf(0.0, rgc) / pts_per_cap)),
+						0, mini(4, t + 2)
+					)
+					var base_s: float = 1.0 + rarity_heat_k * r_excess + grade_mod_k * maxf(0.0, rgc)
+					for rho in [1.0, 2.0, 4.0]:
+						var rho_s: float = base_s + rho_grade_k * log(maxf(rho, 1.0))
+						var mat_cost: float = bm_raw * (v_req * rho)
+						for furn_lv in furn_lvs:
+							var s: float = rho_s + float(furn_lv) * furnace_heat
+							var w_sum: float = 0.0
+							var w_arr := PackedFloat64Array()
+							w_arr.resize(gcap + 1)
+							var spow: float = 1.0
+							for g in gcap + 1:
+								var wg: float = g_weights[g] * spow
+								w_arr[g] = wg
+								w_sum += wg
+								spow *= s
+							var inv_w_sum: float = 1.0 / w_sum
+							var raw_p := PackedFloat64Array()
+							raw_p.resize(gcap + 1)
+							for g in gcap + 1:
+								raw_p[g] = w_arr[g] * inv_w_sum
+							var fuel_factor: float = base_fuel_rate * (1.0 - float(fcut_by_furn[furn_lv]))
+							for scarred in [false, true]:
+								var e_mult_pre: float = 0.0
+								var e_mult_post: float = 0.0
 								for g in gcap + 1:
-									var wg: float = float(grades[g].weight) * pow(s, float(g))
-									w_arr[g] = wg
-									w_sum += wg
-								var raw_p := PackedFloat64Array()
-								raw_p.resize(gcap + 1)
-								for g in gcap + 1:
-									raw_p[g] = w_arr[g] / w_sum
-								var fcut_raw: float = 100.0 * hoa_cut_k + float(furn_lv) * furn_cut_k
-								var fcut: float = cut_asym * (fcut_raw / (fcut_raw + cut_half))
-								for scarred in [false, true]:
-									var pre_p := PackedFloat64Array()
-									pre_p.resize(gcap + 1)
-									for g in gcap + 1:
-										pre_p[g] = raw_p[g]
+									var pg: float = raw_p[g]
 									if scarred and gcap >= 1:
-										pre_p[1] += pre_p[0]
-										pre_p[0] = 0.0
-									var e_mult_pre: float = 0.0
-									var e_mult_post: float = 0.0
-									for g in gcap + 1:
-										var pg: float = pre_p[g]
-										var vm_g: float = float(grades[g].value_mult)
-										var vm_crit: float = float(grades[mini(4, g + 1)].value_mult)
-										e_mult_pre += pg * vm_g
-										e_mult_post += pg * ((1.0 - p_crit_max) * vm_g + p_crit_max * vm_crit)
-									var fuel: float = maxf(1.0, ceil(bv * t_scale * e_mult_pre * base_fuel_rate * (1.0 - fcut) - 1e-6))
-									var cost: float = bm_raw * (v_req * rho) + fuel
-									var e_out: float = bv * t_scale * e_mult_post * p_succ
+										if g == 0:
+											continue
+										elif g == 1:
+											pg += raw_p[0]
+									var vm_g: float = g_vm[g]
+									var vm_crit: float = g_vm_crit[g]
+									e_mult_pre += pg * vm_g
+									e_mult_post += pg * ((1.0 - p_crit_max) * vm_g + p_crit_max * vm_crit)
+								for bv in base_vals:
+									var bv_scale: float = bv * t_scale
+									var fuel: float = maxf(1.0, ceil(bv_scale * e_mult_pre * fuel_factor - 1e-6))
+									var cost: float = mat_cost + fuel
+									var e_out: float = bv_scale * e_mult_post * p_succ
 									max_margin_retail = maxf(max_margin_retail, (sr_fin * e_out) / cost)
 									max_margin_city = maxf(max_margin_city, (sr_city_max * e_out) / cost)
 

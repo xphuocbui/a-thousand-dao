@@ -5,11 +5,7 @@ extends DaoTestSuite
 
 
 func _world() -> Dictionary:
-	var gd := game_data()
-	var r := RandomNumberGenerator.new()
-	r.seed = 7
-	var db: WorldDB = WorldBuilder.new(gd, TestFixtures.tree()).generate(r, "7")
-	return {"gd": gd, "db": db}
+	return {"gd": game_data(), "db": TestFixtures.cached_world(7)}
 
 
 func test_work_max_follows_holdings() -> void:

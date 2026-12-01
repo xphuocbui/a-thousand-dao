@@ -3,12 +3,11 @@ extends DaoTestSuite
 
 
 func _session(mode: String = "roll") -> GameSession:
-	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	var spec := {"mode": mode, "name": "Nhất Sinh", "gender": "male", "origin": "tan_tu", "thien_phu": {}, "purities": {"hoa": 60}, "variants": []}
-	s.new_game(4242, spec)
+	var spec: Dictionary = {"mode": "roll", "gender": "male", "origin": "tan_tu"} if mode == "roll" else {"mode": mode, "name": "Nhất Sinh", "gender": "male", "origin": "tan_tu", "thien_phu": {}, "purities": {"hoa": 60}, "variants": []}
+	var s := cached_session(4242, spec)
+	if s.player.name != "Nhất Sinh":
+		s.player.name = "Nhất Sinh"
+		s.sync_player()
 	s.pending_event = {}
 	return s
 

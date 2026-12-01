@@ -7,7 +7,13 @@ extends DaoTestSuite
 ## failure death/no-advance/no-cap9/no-mercy), AC-TK-80..81 (preview purity & escape warning).
 
 
+static var _gd_cache: Dictionary = {}
+
+
 func _gd_tk(enabled: bool, extra_bosses: Array = [], force_breakthrough: bool = false) -> GameData:
+	var cache_key: String = "%s:%s" % [str(enabled), str(force_breakthrough)]
+	if extra_bosses.is_empty() and _gd_cache.has(cache_key):
+		return _gd_cache[cache_key] as GameData
 	var base := game_data()
 	var files_copy: Dictionary = base.registry.files().duplicate()
 	var tk_rules: Dictionary = base.file("tribulation_rules").duplicate(true)
@@ -34,19 +40,25 @@ func _gd_tk(enabled: bool, extra_bosses: Array = [], force_breakthrough: bool = 
 	files_copy["combat_rankings"] = rk
 	var gd := GameData.new()
 	gd.setup(DataRegistry.from_files(files_copy))
+	if extra_bosses.is_empty():
+		_gd_cache[cache_key] = gd
 	return gd
 
 
-func _session(gd: GameData, seed_v: int = 7101) -> GameSession:
+func _empty_session(gd: GameData) -> GameSession:
 	var llm := LlmService.new(gd)
 	llm.enabled = false
 	var s := GameSession.new(gd, llm, TestFixtures.tree())
 	s.ratings_background = false
-	s.new_game(seed_v, {
+	return s
+
+
+func _session(gd: GameData, seed_v: int = 7101) -> GameSession:
+	var s := TestFixtures.cached_session(seed_v, {
 		"mode": "custom", "name": "Độ Kiếp", "gender": "male", "origin": "tan_tu",
 		"thien_phu": {"ngo_tinh": 95, "dao_tam": 95, "can_cot": 90, "than_hon": 90, "khi_van": 80, "mi_luc": 60},
 		"purities": {"hoa": 90, "kim": 80}, "variants": [], "edge": true,
-	})
+	}, gd)
 	s.pending_event = {}
 	return s
 
@@ -90,7 +102,7 @@ static func _stub_result(winner: FightResult.Winner, ending: FightResult.Ending,
 
 func test_fated_npcs_at_gates_never_trigger_tribulation_ac05() -> void:
 	var gd := _gd_tk(true)
-	var s := _session(gd, 7102)
+	var s := _session(gd, 7101)
 	# Seed 6 fated Nascent Soul great-perfection NPCs ready to break through to Deity Transformation.
 	var fated_ids: Array = []
 	for i in 6:
@@ -126,7 +138,7 @@ func test_fated_npcs_at_gates_never_trigger_tribulation_ac05() -> void:
 func test_abort_reload_equals_pre_attempt_and_reload_matches_uninterrupted_ac10_ac11() -> void:
 	# Force guaranteed breakthrough roll so real Combat tribulation runs deterministically.
 	var gd := _gd_tk(true, [], true)
-	var s1 := _session(gd, 7103)
+	var s1 := _session(gd, 7101)
 	_prep_ns_gate(s1)
 	var pre_year: int = s1.year
 	var pre_season: int = s1.season
@@ -143,9 +155,9 @@ func test_abort_reload_equals_pre_attempt_and_reload_matches_uninterrupted_ac10_
 	assert_true(Array(tk1.waves).size() >= 1, "at least wave 1 ran in real Combat")
 
 	# AC-TK-10 & AC-TK-11: reload pre-attempt save -> equals pre-attempt state, and identical attempt produces identical draw & result.
-	var s_base := _session(gd, 9998)
+	var s_base := _empty_session(gd)
 	assert_true(bool(s_base.load_dict(JSON.parse_string(pre_json)).ok), "baseline reload ok")
-	var s2 := _session(gd, 9999)
+	var s2 := _empty_session(gd)
 	var load_res: Dictionary = s2.load_dict(JSON.parse_string(pre_json))
 	assert_true(bool(load_res.ok), "pre-attempt save loaded")
 	assert_eq(s2.year, pre_year, "AC-TK-10: year restored")
@@ -201,7 +213,7 @@ func test_json_only_fixture_boss_completes_real_combat_ac12() -> void:
 	}
 	var gd := _gd_tk(true, [custom_boss])
 	assert_eq(TribulationRules.lint(gd), PackedStringArray(), "AC-TK-12: JSON-only fixture boss passes TribulationRules.lint")
-	var s := _session(gd, 7104)
+	var s := _session(_gd_tk(true), 7101)
 	_prep_ns_gate(s)
 	var prof: FighterProfile = FighterCompiler.compile(s.player, gd, s.db, s.sheet())
 	var out: Dictionary = TribulationRunner.run({
@@ -225,7 +237,7 @@ func test_json_only_fixture_boss_completes_real_combat_ac12() -> void:
 
 func test_survival_advances_realm_buff_reward_stock_log_and_lifespan_ac44_to_54_ac07() -> void:
 	var gd := _gd_tk(true, [], true)
-	var s := _session(gd, 7105)
+	var s := _session(gd, 7101)
 	_prep_ns_gate(s)
 	# AC-TK-07: leave only 0.25 years (1 season) of lifespan before breakthrough; surviving lifts DT lifespan!
 	var life_before: float = CultivationRules.lifespan(s.player, gd, s.sheet()).total
@@ -261,7 +273,7 @@ func test_survival_advances_realm_buff_reward_stock_log_and_lifespan_ac44_to_54_
 	assert_true(sh_after.sources("attack_pct").any(func(m): return str(m.source) == "tribulation_tempered" and is_equal_approx(float(m.value), 30.0)), "AC-TK-49: attack_pct +30 from tribulation_tempered")
 	assert_true(sh_after.sources("defense_pct").any(func(m): return str(m.source) == "tribulation_tempered" and is_equal_approx(float(m.value), 30.0)), "AC-TK-49: defense_pct +30 from tribulation_tempered")
 	var saved_json: String = JSON.stringify(s.to_dict())
-	var s_reloaded := _session(gd, 1111)
+	var s_reloaded := _empty_session(gd)
 	assert_true(bool(s_reloaded.load_dict(JSON.parse_string(saved_json)).ok), "reloaded survived save")
 	assert_true(s_reloaded.sheet().sources("attack_pct").any(func(m): return str(m.source) == "tribulation_tempered"), "AC-TK-49: tribulation_tempered persists after save/reload")
 	s_reloaded.shutdown()
@@ -287,7 +299,7 @@ func test_survival_advances_realm_buff_reward_stock_log_and_lifespan_ac44_to_54_
 
 func test_failure_on_wave_2_kills_without_advance_buff_reward_cap9_or_mercy_ac46_50_53_55_56_57() -> void:
 	var gd := _gd_tk(true, [], true)
-	var s := _session(gd, 7106)
+	var s := _session(gd, 7101)
 	_prep_ns_gate(s)
 	s.player.grant_capability(9)   # AC-TK-56: cap #9 must NOT drain tu_vi on tribulation boss defeat
 	var tu_vi_before: float = s.player.tu_vi
@@ -327,7 +339,7 @@ func test_failure_on_wave_2_kills_without_advance_buff_reward_cap9_or_mercy_ac46
 
 func test_tribulation_preview_pure_and_shows_pool_without_draw_ac80_81() -> void:
 	var gd := _gd_tk(true)
-	var s := _session(gd, 7107)
+	var s := _session(gd, 7101)
 	_prep_ns_gate(s)
 	var before: String = JSON.stringify(s.to_dict(), "", false, true)
 	var pv: Dictionary = GameQuery.tribulation_preview(s)
@@ -343,7 +355,7 @@ func test_new_game_tribulation_toggle_default_on_and_off_persists_across_save_re
 	var gd := _gd_tk(true, [], true)
 
 	# 1. Default new_game omits tribulation_enabled -> defaults ON (true) and runs tribulation at NA -> HT.
-	var s_on := _session(gd, 7108)
+	var s_on := _session(gd, 7101)
 	assert_true(s_on.tribulation_enabled, "default new_game has tribulation_enabled == true")
 	assert_true(bool(GameQuery.playthrough_meta(s_on).get("tribulation_enabled", false)), "GameQuery.playthrough_meta exposes tribulation_enabled == true")
 	_prep_ns_gate(s_on)
@@ -383,7 +395,7 @@ func test_new_game_tribulation_toggle_default_on_and_off_persists_across_save_re
 	# Persist OFF across save/reload.
 	var saved_off: Dictionary = JSON.parse_string(JSON.stringify(s_off.to_dict()))
 	assert_false(bool(saved_off.get("tribulation_enabled", true)), "to_dict persists tribulation_enabled == false")
-	var s_reloaded := _session(gd, 7110)
+	var s_reloaded := _empty_session(gd)
 	assert_true(bool(s_reloaded.load_dict(saved_off).ok), "reload OFF save ok")
 	assert_false(s_reloaded.tribulation_enabled, "tribulation_enabled == false survives save/reload")
 	assert_false(bool(GameQuery.playthrough_meta(s_reloaded).get("tribulation_enabled", true)), "playthrough_meta stays false after reload")
@@ -393,9 +405,9 @@ func test_new_game_tribulation_toggle_default_on_and_off_persists_across_save_re
 	assert_eq(s_reloaded.player.realm_index, 4, "toggled-OFF breakthrough directly advances to Hóa Thần")
 
 	# 3. Legacy save lacking tribulation_enabled cleanly defaults to TribulationRules.is_enabled(gd) (true).
-	var legacy: Dictionary = JSON.parse_string(JSON.stringify(s_off.to_dict()))
+	var legacy: Dictionary = saved_off.duplicate(false)
 	legacy.erase("tribulation_enabled")
-	var s_leg := _session(gd, 7111)
+	var s_leg := _empty_session(gd)
 	assert_true(bool(s_leg.load_dict(legacy).ok), "legacy save loads cleanly")
 	assert_true(s_leg.tribulation_enabled, "legacy save missing tribulation_enabled defaults to data default (true)")
 	s_off.shutdown()

@@ -3,11 +3,7 @@ extends DaoTestSuite
 
 
 func _session() -> GameSession:
-	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.new_game(31337, {"mode": "roll", "name": "Nông Phu", "gender": "male", "origin": "tan_tu"})
+	var s := cached_session(31337, {"mode": "roll", "name": "Nông Phu", "gender": "male", "origin": "tan_tu"})
 	for item in s.field.planted(s.player).values():
 		s.db.remove("items", item.id)
 	return s

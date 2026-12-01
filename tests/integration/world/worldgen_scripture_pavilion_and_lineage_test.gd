@@ -12,14 +12,11 @@ extends DaoTestSuite
 
 func _cloned_gd(patch_fn: Callable = Callable()) -> GameData:
 	var base := game_data()
-	var files: Dictionary = {}
-	for k in base.registry.files().keys():
-		files[str(k)] = base.registry.files()[k]
+	var files: Dictionary = base.registry.files().duplicate()
 	if patch_fn.is_valid():
 		patch_fn.call(files)
 	var gd := GameData.new()
 	gd.setup(DataRegistry.from_files(files))
-	gd.freeze()
 	return gd
 
 
@@ -46,15 +43,8 @@ func _main_tech_tier(gd: GameData, db: WorldDB, rec: Dictionary) -> int:
 # ================================================================================================
 
 func test_ac3_worldgen_ordering_preserves_good_buildings_and_scripture_pavilion_live() -> void:
-	var gd := _cloned_gd(func(files: Dictionary) -> void:
-		var rk: Dictionary = (files["combat_rankings"] as Dictionary).duplicate(true)
-		rk["enabled"] = false
-		files["combat_rankings"] = rk
-	)
-	var tree := TestFixtures.tree()
-	var rng_w := RandomNumberGenerator.new()
-	rng_w.seed = 2026
-	var db: WorldDB = WorldBuilder.new(gd, tree).generate(rng_w, "2026")
+	var gd := game_data()
+	var db: WorldDB = TestFixtures.cached_world(2026)
 
 	# 1. Verify settlement provinces have non-zero good_buildings AND match an independent reference pass
 	#    (Provinces.build -> MapProduction.season(..., true, false) -> Provinces.season -> ProvinceBuildings.place_start)

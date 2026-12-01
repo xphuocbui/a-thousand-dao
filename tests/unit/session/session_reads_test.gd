@@ -4,8 +4,6 @@ extends DaoTestSuite
 ## exactly as it was. A small world with Power Rankings on, so the power reads have rating records to touch.
 
 static var _on: GameData
-static var _off: GameData
-static var _base_save: String = ""
 
 
 static func _gd_on() -> GameData:
@@ -20,43 +18,12 @@ static func _gd_on() -> GameData:
 	return _on
 
 
-static func _gd_off() -> GameData:
-	if _off == null:
-		var base := _gd_on()
-		var files_copy: Dictionary = base.registry.files().duplicate()
-		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-		rk["enabled"] = false
-		files_copy["combat_rankings"] = rk
-		_off = GameData.new()
-		_off.setup(DataRegistry.from_files(files_copy))
-	return _off
-
-
-static func _base_save_json() -> String:
-	if _base_save == "":
-		var gd := _gd_on()
-		var llm := LlmService.new(gd)
-		llm.enabled = false
-		var s := GameSession.new(gd, llm, TestFixtures.tree())
-		s.ratings_background = false
-		s.new_game(5151, {"mode": "roll", "name": "Đọc Thử", "gender": "male", "origin": "tan_tu"})
-		_base_save = JSON.stringify(s.to_dict(), "", false, true)
-		s.shutdown()
-	return _base_save
-
-
 func _session() -> GameSession:
-	var save_json: String = _base_save_json()
-	var gd_on := _gd_on()
-	var gd_off := _gd_off()
-	var llm := LlmService.new(gd_on)
-	llm.enabled = false
-	var s := GameSession.new(gd_off, llm, TestFixtures.tree())
-	s.ratings_background = false
-	s.load_dict(JSON.parse_string(save_json))
-	s.gd = gd_on
-	s._wire()
-	return s
+	return TestFixtures.cached_session(
+		5151,
+		{"mode": "roll", "name": "Đọc Thử", "gender": "male", "origin": "tan_tu"},
+		_gd_on()
+	)
 
 
 static func _state(s: GameSession) -> String:
@@ -81,8 +48,7 @@ func test_reading_the_power_of_a_stale_player_changes_nothing() -> void:
 	s.shutdown()
 
 
-func test_every_read_method_and_guidance_read_leaves_the_world_unchanged() -> void:
-	var s := _session()
+func _build_reads(s: GameSession) -> Dictionary:
 	var here: String = str(s.player.location_id)
 	var other: String = ""
 	for p in s.db.all("places"):
@@ -94,7 +60,7 @@ func test_every_read_method_and_guidance_read_leaves_the_world_unchanged() -> vo
 		if not bool(p.get("is_player", false)) and bool(p.get("alive", true)):
 			npc = str(p.id)
 			break
-	var reads := {
+	return {
 		"clock_label": func(): return s.clock_label(),
 		"season_index": func(): return s.season_index(),
 		"has_pending_event": func(): return s.has_pending_event(),
@@ -191,14 +157,34 @@ func test_every_read_method_and_guidance_read_leaves_the_world_unchanged() -> vo
 		"GameQuery.recipes_view": func(): return GameQuery.recipes_view(s),
 		"GameQuery.playthrough_meta": func(): return GameQuery.playthrough_meta(s),
 	}
+
+
+func test_every_read_method_and_guidance_read_leaves_the_world_unchanged() -> void:
+	var s := _session()
+	var reads := _build_reads(s)
 	var before: String = _state(s)
 	var rng_before: int = s.rng.state
 	for name in reads:
 		(reads[name] as Callable).call()
-		var after: String = _state(s)
-		assert_eq(after, before, "%s changed the world" % name)
 		assert_eq(s.rng.state, rng_before, "%s drew from session.rng" % name)
-		before = after
+	var after: String = _state(s)
+	if after != before:
+		var s_diag := _session()
+		var diag_reads := _build_reads(s_diag)
+		var d_before: String = _state(s_diag)
+		var identified: bool = false
+		for name in diag_reads:
+			(diag_reads[name] as Callable).call()
+			var d_after: String = _state(s_diag)
+			if d_after != d_before:
+				assert_eq(d_after, d_before, "%s changed the world" % name)
+				identified = true
+				d_before = d_after
+		if not identified:
+			assert_eq(after, before, "combined read methods changed the world")
+		s_diag.shutdown()
+	else:
+		assert_eq(after, before, "all %d read methods left the world unchanged" % reads.size())
 	s.shutdown()
 
 

@@ -21,13 +21,7 @@ extends DaoTestSuite
 
 
 func _session(seed_v: int = 4242, purities: Dictionary = {"hoa": 60, "thuy": 40, "tho": 50}) -> GameSession:
-	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.ratings_background = false
-	s.tribulation_enabled = false
-	s.new_game(seed_v, {
+	var s := cached_session(6101, {
 		"mode": "custom",
 		"name": "Phù Sư",
 		"gender": "male",
@@ -36,7 +30,11 @@ func _session(seed_v: int = 4242, purities: Dictionary = {"hoa": 60, "thuy": 40,
 		"purities": purities,
 		"variants": [],
 		"edge": false,
+		"tribulation_enabled": false,
 	})
+	s.tribulation_enabled = false
+	s.seed_value = seed_v
+	s.rng.seed = seed_v
 	s.pending_event = {}
 	s.pending_meta = {}
 	return s

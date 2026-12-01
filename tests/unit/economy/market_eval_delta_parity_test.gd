@@ -16,15 +16,20 @@ const _MarketAuctions := preload("res://src/gameplay/economy/market_auctions.gd"
 const HUNDRED_REFINEMENTS := 9012
 
 
+static var _gd_rankings_on_cache: GameData = null
+
+
 static func _make_gd_rankings_on() -> GameData:
-	var base := GameData.load_from("res://assets/data")
+	if _gd_rankings_on_cache != null:
+		return _gd_rankings_on_cache
+	var base := game_data()
 	var files_copy: Dictionary = base.registry.files().duplicate()
 	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
 	rk["enabled"] = true
 	files_copy["combat_rankings"] = rk
 	var gd := GameData.new()
 	gd.setup(DataRegistry.from_files(files_copy))
-	gd.freeze()
+	_gd_rankings_on_cache = gd
 	return gd
 
 
@@ -406,7 +411,7 @@ func test_stat_sheet_build_combat_matches_build_across_all_realms() -> void:
 
 
 func test_combat_constants_cache_and_invalidation() -> void:
-	var base := GameData.load_from("res://assets/data")
+	var base := game_data()
 	var files_copy: Dictionary = base.registry.files().duplicate()
 	var gd := GameData.new()
 	gd.setup(DataRegistry.from_files(files_copy))

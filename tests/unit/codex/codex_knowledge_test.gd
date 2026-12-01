@@ -54,16 +54,14 @@ func test_ac_ck_12_writing_gate_fated_vs_self_made_and_cheated() -> void:
 	assert_false(k_second, "second Fated craft does not recount newly_known")
 
 	# Lives chronicle ALWAYS writes on death — even for Self-made and cheated lives.
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.new_game(4242, {"mode": "custom", "name": "Tự Định", "gender": "male", "origin": "tan_tu", "thien_phu": {}, "purities": {"hoa": 60}, "variants": []})
+	var s := cached_session(4242, {"mode": "custom", "name": "Tự Định", "gender": "male", "origin": "tan_tu", "thien_phu": {}, "purities": {"hoa": 60}, "variants": []})
 	s.cheated = true
 	s.epitaph_text = "Fell while testing."
 	var life_rec: Dictionary = codex.record_life(s, "Old age", "one_life", "pt_self_1")
 	assert_eq(store.lives.size(), 1, "AC-CK-12: Lives entry written even for Self-made cheated life")
 	assert_eq(str(life_rec.playthrough_id), "pt_self_1", "Lives entry records playthrough_id")
 	assert_eq(str(life_rec.birth_mode), "tu_dinh", "Lives entry records birth_mode")
+	s.shutdown()
 
 
 func test_ac_ck_13_remembered_recipes_lookup() -> void:

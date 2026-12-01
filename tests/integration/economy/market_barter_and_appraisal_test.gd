@@ -31,9 +31,10 @@ const _BackgroundCall := preload("res://src/ui/turn/background_call.gd")
 ## Spec: design/gdd/market.md (Rules 10 Ch. 2B, 11, Formula F7, AC-MK-13a, AC-MK-13b).
 
 
+const _BASE_SPEC: Dictionary = {"mode": "roll", "name": "Lâm Thương", "gender": "male", "origin": "tan_tu"}
+
 static var _gd_on_cache: GameData = null
 static var _gd_off_cache: GameData = null
-static var _base_save_json: String = ""
 
 
 func _make_gd(rankings_on: bool) -> GameData:
@@ -41,7 +42,7 @@ func _make_gd(rankings_on: bool) -> GameData:
 		return _gd_on_cache
 	if not rankings_on and _gd_off_cache != null:
 		return _gd_off_cache
-	var base := GameData.load_from("res://assets/data")
+	var base := game_data()
 	var files_copy: Dictionary = base.registry.files().duplicate()
 	var wg: Dictionary = base.file("world_generation").duplicate(true)
 	wg["people"]["world_cultivators"] = 20
@@ -52,7 +53,6 @@ func _make_gd(rankings_on: bool) -> GameData:
 	files_copy["combat_rankings"] = cr
 	var gd := GameData.new()
 	gd.setup(DataRegistry.from_files(files_copy))
-	gd.freeze()
 	if rankings_on:
 		_gd_on_cache = gd
 	else:
@@ -61,23 +61,22 @@ func _make_gd(rankings_on: bool) -> GameData:
 
 
 func _make_session(rankings_on: bool = true, seed_v: int = 5055) -> GameSession:
-	var gd := _make_gd(rankings_on)
-	if _base_save_json == "":
-		var gd_init := _make_gd(false)
-		var llm0 := LlmService.new(gd_init)
-		llm0.enabled = false
-		var s0 := GameSession.new(gd_init, llm0, TestFixtures.tree())
-		s0.ratings_background = false
-		s0.new_game(5055, {"mode": "roll", "name": "Lâm Thương", "gender": "male", "origin": "tan_tu"})
-		s0.pending_event = {}
-		s0.pending_mercy = {}
-		_base_save_json = JSON.stringify(s0.to_dict())
-		s0.shutdown()
+	var gd_off := _make_gd(false)
+	if not rankings_on:
+		var s_off := TestFixtures.cached_session(5055, _BASE_SPEC, gd_off)
+		s_off.seed_value = seed_v
+		s_off.pending_event = {}
+		s_off.pending_mercy = {}
+		return s_off
+	var s_src := TestFixtures.cached_session(5055, _BASE_SPEC, gd_off)
+	var snap: Dictionary = s_src.to_dict()
+	s_src.shutdown()
+	var gd := _make_gd(true)
 	var llm := LlmService.new(gd)
 	llm.enabled = false
 	var s := GameSession.new(gd, llm, TestFixtures.tree())
 	s.ratings_background = false
-	s.load_dict(JSON.parse_string(_base_save_json))
+	s.load_dict(snap)
 	s.seed_value = seed_v
 	s.pending_event = {}
 	s.pending_mercy = {}

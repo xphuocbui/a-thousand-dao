@@ -38,8 +38,16 @@ func test_spring_means_make_the_mean_multiplier_one_and_keep_the_order_ac_lw_31(
 
 
 func test_gamma_zero_makes_every_multiplier_one_ac_lw_32() -> void:
-	var gd := GameData.load_from("res://assets/data")   # its own copy: the knob is changed here
-	gd.world_gen().tick["talent_gamma"] = 0.0
+	var base := game_data()
+	var files_copy: Dictionary = base.registry.files().duplicate()
+	var wg: Dictionary = base.file("world_generation").duplicate(true)
+	wg["tick"]["talent_gamma"] = 0.0
+	files_copy["world_generation"] = wg
+	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
+	rk["enabled"] = false
+	files_copy["combat_rankings"] = rk
+	var gd := GameData.new()
+	gd.setup(DataRegistry.from_files(files_copy))
 	var cache := {}
 	TalentPlace.recompute(gd, _db, cache)
 	for p in _npcs(_db).slice(0, 30):

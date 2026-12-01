@@ -4,11 +4,7 @@ extends DaoTestSuite
 
 
 func _session_in_sect() -> GameSession:
-	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.new_game(4242, {"mode": "roll", "name": "Thợ Đất", "gender": "male", "origin": "tan_tu"})
+	var s := TestFixtures.cached_session(4242, {"mode": "roll", "name": "Thợ Đất", "gender": "male", "origin": "tan_tu"})
 	s.pending_event = {}
 	var sect: Dictionary = s.db.find("sects", func(x): return str(x.get("key", "")) == "thien_xu")[0]
 	s.player.sect_id = str(sect.id)

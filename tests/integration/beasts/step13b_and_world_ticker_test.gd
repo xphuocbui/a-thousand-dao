@@ -8,15 +8,12 @@ extends DaoTestSuite
 ## AC-SB-03, AC-SB-09, AC-SB-14a, AC-SB-14c, AC-SB-23).
 
 static var _small_gd: GameData
-static var _small_world_dump: Dictionary = {}
-static var _small_world_year: int = 0
-static var _small_world_rng_state: int = 0
 
 
 static func _gd_small() -> GameData:
 	if _small_gd != null:
 		return _small_gd
-	var base := GameData.load_from("res://assets/data")
+	var base := game_data()
 	var files_copy: Dictionary = base.registry.files().duplicate()
 	var wg: Dictionary = base.file("world_generation").duplicate(true)
 	var cast: int = 0
@@ -59,15 +56,8 @@ func _make_session(seed_v: int = 4041, off_continent: bool = false) -> GameSessi
 		s.player = p
 		s.sync_player()
 	else:
-		if _small_world_dump.is_empty():
-			var wr := rng(4041)
-			var wb := WorldBuilder.new(gd, TestFixtures.tree())
-			var wdb: WorldDB = wb.generate(wr, "4041")
-			_small_world_dump = wdb.to_dict()
-			_small_world_year = wb.current_year
-			_small_world_rng_state = wr.state
-		s.db = WorldDB.from_dict(_small_world_dump, true)
-		s.year = _small_world_year
+		s.db = TestFixtures.cached_world(4041, gd)
+		s.year = int(gd.file(WorldBuilder.HISTORY_FILE).start_year)
 		s.season = 0
 		s.seed_value = seed_v
 		s.rng.seed = seed_v
@@ -474,8 +464,8 @@ func test_ac3_world_builder_preserves_all_21_authored_beasts() -> void:
 
 func test_ac3_world_ticker_s2_deaths_lifespan_cap_and_s6_conserved_npc_upkeep() -> void:
 	var gd: GameData = _gd_small()
-	var wb := WorldBuilder.new(gd, TestFixtures.tree())
-	var db: WorldDB = wb.generate(rng(606), "606")
+	var current_year: int = int(gd.file(WorldBuilder.HISTORY_FILE).start_year)
+	var db: WorldDB = TestFixtures.cached_world(606, gd)
 	var builds := BuildGenerator.new(gd, TestFixtures.tree(), db)
 	var ticker := WorldTicker.new(gd, db, builds)
 	var place_id: String = str(db.all("places")[0].id)
@@ -546,7 +536,7 @@ func test_ac3_world_ticker_s2_deaths_lifespan_cap_and_s6_conserved_npc_upkeep() 
 
 	var trace: Array = []
 	ticker.trace_steps = trace
-	ticker.tick(rng(607), wb.current_year, 1)
+	ticker.tick(rng(607), current_year, 1)
 
 	# Verify S6_beasts ran strictly after S2_people and S6_abode.
 	assert_true(trace.find("S2_people") < trace.find("S6_abode"), "S2_people precedes S6_abode")
@@ -604,6 +594,7 @@ func test_ac4_s6_and_npc_season_performance_budget_at_5000_cultivators() -> void
 	var gd: GameData = _gd_small()
 	var wb := WorldBuilder.new(gd, TestFixtures.tree())
 	var db: WorldDB = wb.generate(rng(707), "707")
+	var current_year: int = wb.current_year
 	var places: Array = db.all("places")
 	var n_places: int = places.size()
 	var living_now: int = db.living_raw().size()
@@ -665,7 +656,7 @@ func test_ac4_s6_and_npc_season_performance_budget_at_5000_cultivators() -> void
 	for step in 8:
 		var prof: Dictionary = {}
 		ticker.profile_us = prof
-		ticker.tick(r, wb.current_year + int(step / 4), step % 4)
+		ticker.tick(r, current_year + int(step / 4), step % 4)
 		var s6_us: int = int(prof.get("S6_map_prod", 0)) + int(prof.get("S6_provinces", 0)) + int(prof.get("S6_abode", 0)) + int(prof.get("S6_beasts", 0)) + int(prof.get("S6_map_change", 0))
 		s6_total_ms.append(float(s6_us) / 1000.0)
 		s6_beasts_ms.append(float(int(prof.get("S6_beasts", 0))) / 1000.0)

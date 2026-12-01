@@ -9,12 +9,7 @@ const _QuestGenerator := preload("res://src/gameplay/quests/quest_generator.gd")
 
 
 func _session(seed_v: int = 8101) -> GameSession:
-	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.ratings_background = false
-	s.new_game(seed_v, {"mode": "custom", "name": "Hành Giả", "gender": "male", "origin": "tan_tu", "thien_phu": {}, "purities": {"kim": 75, "hoa": 45}, "variants": [], "edge": false})
+	var s := cached_session(seed_v, {"mode": "custom", "name": "Hành Giả", "gender": "male", "origin": "tan_tu", "thien_phu": {}, "purities": {"kim": 75, "hoa": 45}, "variants": [], "edge": false})
 	s.pending_event = {}
 	s.pending_meta = {}
 	s.pending_mercy = {}

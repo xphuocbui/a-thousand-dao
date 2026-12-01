@@ -6,30 +6,46 @@ extends DaoTestSuite
 ## AC-CK-11 (lineage rebirth into sect destroyed during 64 ticks refunds lineage_cost & falls back to tan_tu).
 
 
+static var _gd_small: GameData = null
+static var _base_snaps: Dictionary = {}
+
+
 func _small_gd() -> GameData:
-	var base := game_data()
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	wg["people"]["world_cultivators"] = 40
-	wg["people"]["world_cultivators_min"] = 0
-	files_copy["world_generation"] = wg
-	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-	rk["enabled"] = false
-	files_copy["combat_rankings"] = rk
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
-	return gd
+	if _gd_small == null:
+		var base := game_data()
+		var files_copy: Dictionary = base.registry.files().duplicate()
+		var wg: Dictionary = base.file("world_generation").duplicate(true)
+		wg["people"]["world_cultivators"] = 40
+		wg["people"]["world_cultivators_min"] = 0
+		files_copy["world_generation"] = wg
+		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
+		rk["enabled"] = false
+		files_copy["combat_rankings"] = rk
+		var gd := GameData.new()
+		gd.setup(DataRegistry.from_files(files_copy))
+		_gd_small = gd
+	return _gd_small
 
 
 func _continue_session(gd: GameData, store: CodexStore, origin: String = "tan_tu", seed_v: int = 8201) -> GameSession:
+	var key: String = "%s:%d" % [origin, seed_v]
+	if not _base_snaps.has(key):
+		var llm0 := LlmService.new(gd)
+		llm0.enabled = false
+		var s0 := GameSession.new(gd, llm0, TestFixtures.tree(), CodexStore.new(""))
+		s0.ratings_background = false
+		s0.new_game(seed_v, {
+			"mode": "roll", "name": "Lâm Tiền Bối", "gender": "male", "origin": origin,
+			"playthrough_mode": "continue",
+		})
+		s0.pending_event = {}
+		_base_snaps[key] = s0.to_dict()
+		s0.shutdown()
 	var llm := LlmService.new(gd)
 	llm.enabled = false
 	var s := GameSession.new(gd, llm, TestFixtures.tree(), store)
 	s.ratings_background = false
-	s.new_game(seed_v, {
-		"mode": "roll", "name": "Lâm Tiền Bối", "gender": "male", "origin": origin,
-		"playthrough_mode": "continue",
-	})
+	s.load_dict(_base_snaps[key] as Dictionary)
 	s.pending_event = {}
 	return s
 
@@ -148,7 +164,7 @@ func test_heir_succession_preserves_state_and_gives_no_starting_talismans_ac05()
 func test_rebirth_ticks_64_seasons_and_spawns_age_16_ac06() -> void:
 	var gd := _small_gd()
 	var store := CodexStore.new("")
-	var s := _continue_session(gd, store, "tan_tu", 8203)
+	var s := _continue_session(gd, store, "tan_tu", 8201)
 	var old_id: String = s.player.id
 	var year_before: int = s.year
 	var season_before: int = s.season
@@ -176,7 +192,7 @@ func test_rebirth_ticks_64_seasons_and_spawns_age_16_ac06() -> void:
 func test_destroyed_lineage_during_64_ticks_refunds_karma_and_falls_back_ac11() -> void:
 	var gd := _small_gd()
 	var store := CodexStore.new("")
-	var s := _continue_session(gd, store, "tong_mon", 8204)
+	var s := _continue_session(gd, store, "tong_mon", 8202)
 	assert_true(s.player.sect_id != "", "precondition: player starts in a sect")
 	var old_sect_id: String = s.player.sect_id
 	var old_region_id: String = str(s.db.get_record("places", s.player.location_id).get("region_id", ""))

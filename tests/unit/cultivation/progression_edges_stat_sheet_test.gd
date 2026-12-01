@@ -28,13 +28,19 @@ func _session(edge: bool = true, perk: String = "", mode: String = "one_life", f
 	var s := GameSession.new(gd, llm, TestFixtures.tree())
 	s.ratings_background = false
 	s.tribulation_enabled = false
-	if not fresh and mode == "one_life" and perk == "" and edge and not _cached_snap_on.is_empty():
-		s.load_dict(_cached_snap_on.duplicate(true))
+	var cache_on: bool = edge and (perk == "" or perk == "dao_cot")
+	var cache_off: bool = not edge and perk == ""
+	if not fresh and cache_on and not _cached_snap_on.is_empty():
+		s.load_dict(_cached_snap_on)
+		s.playthrough_mode = mode
+		s.tribulation_enabled = false
 		s.pending_event = {}
 		s.pending_meta = {}
 		return s
-	if not fresh and mode == "one_life" and perk == "" and not edge and not _cached_snap_off.is_empty():
-		s.load_dict(_cached_snap_off.duplicate(true))
+	if not fresh and cache_off and not _cached_snap_off.is_empty():
+		s.load_dict(_cached_snap_off)
+		s.playthrough_mode = mode
+		s.tribulation_enabled = false
 		s.pending_event = {}
 		s.pending_meta = {}
 		return s
@@ -47,18 +53,23 @@ func _session(edge: bool = true, perk: String = "", mode: String = "one_life", f
 		"purities": {"hoa": 60, "moc": 50, "tho": 40},
 		"variants": [],
 		"edge": edge,
-		"playthrough_mode": mode,
+		"playthrough_mode": KarmicRules.MODE_ONE_LIFE if (cache_on or cache_off) else mode,
+		"tribulation_enabled": false,
 	}
-	if perk != "":
+	if cache_on:
+		spec["perk"] = "dao_cot"
+	elif perk != "":
 		spec["perk"] = perk
 	s.new_game(4242, spec)
+	s.tribulation_enabled = false
 	s.pending_event = {}
 	s.pending_meta = {}
-	if mode == "one_life" and perk == "":
-		if edge:
-			_cached_snap_on = s.to_dict()
-		else:
-			_cached_snap_off = s.to_dict()
+	if cache_on:
+		_cached_snap_on = s.to_dict()
+		s.playthrough_mode = mode
+	elif cache_off:
+		_cached_snap_off = s.to_dict()
+		s.playthrough_mode = mode
 	return s
 
 
@@ -88,7 +99,6 @@ func _gd_with_safe_failure_mult(mult: float) -> GameData:
 	files_copy["character_edges"] = edges
 	var gd := GameData.new()
 	gd.setup(DataRegistry.from_files(files_copy))
-	gd.freeze()
 	return gd
 
 
@@ -159,7 +169,7 @@ func test_ac1_has_edge_unified_stat_sheet_guards_and_save_fallback() -> void:
 	assert_true(loaded.player.has_edge, "round-trip preserves player.has_edge=true")
 	assert_near(StatSheet.build(loaded.player, loaded.gd, loaded.db, loaded.tree).perk_breakthrough(), 30.0, 1e-6, "loaded protagonist keeps exact perk_breakthrough")
 
-	var legacy_on: Dictionary = snap.duplicate(true)
+	var legacy_on: Dictionary = snap
 	var pid: String = str(legacy_on["player_id"])
 	(legacy_on["db"]["tables"]["people"][pid] as Dictionary).erase("has_edge")
 	var loaded_legacy_on := GameSession.new(s.gd, LlmService.new(s.gd), TestFixtures.tree())
@@ -168,7 +178,7 @@ func test_ac1_has_edge_unified_stat_sheet_guards_and_save_fallback() -> void:
 	assert_true(loaded_legacy_on.player.has_edge, "pre-Phase-B1 save fallback sets player.has_edge = session.edge (true)")
 	assert_near(StatSheet.build(loaded_legacy_on.player, loaded_legacy_on.gd, loaded_legacy_on.db, loaded_legacy_on.tree).perk_breakthrough(), 30.0, 1e-6, "fallback protagonist emits Gate 0 bonus")
 
-	var legacy_off: Dictionary = plain.to_dict().duplicate(true)
+	var legacy_off: Dictionary = plain.to_dict()
 	var pid_off: String = str(legacy_off["player_id"])
 	(legacy_off["db"]["tables"]["people"][pid_off] as Dictionary).erase("has_edge")
 	var loaded_legacy_off := GameSession.new(plain.gd, LlmService.new(plain.gd), TestFixtures.tree())

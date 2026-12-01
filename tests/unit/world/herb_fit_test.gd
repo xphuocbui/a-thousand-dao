@@ -48,19 +48,18 @@ func test_ground_without_qi_grows_as_before() -> void:
 
 func test_a_field_grows_at_its_fit_on_continent_ground() -> void:
 	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.new_game(4242, {"mode": "roll", "name": "Nông", "gender": "male", "origin": "gia_toc"})
+	var s := TestFixtures.cached_session(4242, {"mode": "roll", "name": "Nông", "gender": "male", "origin": "gia_toc"})
 	var home: Dictionary = s.db.get_record("places", s.player.home_id)
 	var planted: Dictionary = s.field.planted(s.player)
 	if planted.is_empty():
+		s.shutdown()
 		return
 	var item: Dictionary = planted.values()[0]
 	var before: float = float(item.age)
 	var mult: float = s.field.grow(s.player, s.sheet(), 4)
 	var fit: Dictionary = HerbFit.fit(gd, gd.herb(str(item.template)), home)
 	assert_near(float(item.age) - before, mult * float(fit.growth), 0.0001, "a year x the field multiplier x g_max x fit")
+	s.shutdown()
 
 
 func test_a_planted_herb_below_the_floor_keeps_growing_slowly_ac_tm_74() -> void:
@@ -72,22 +71,25 @@ func test_a_planted_herb_below_the_floor_keeps_growing_slowly_ac_tm_74() -> void
 
 func test_exploring_a_wild_herb_ground_gathers_its_herbs_aged_by_formula_k() -> void:
 	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.new_game(4242, {"mode": "roll", "name": "Hái", "gender": "male", "origin": "tan_tu"})
+	var s := TestFixtures.cached_session(4242, {"mode": "roll", "gender": "male", "origin": "tan_tu"})
+	s.player.name = "Hái"
+	s.sync_player()
 	s.pending_event = {}
 	var ground: Array = s.db.all("places").filter(func(p): return not Array(p.get("herb_grounds", [])).is_empty())
 	assert_false(ground.is_empty(), "the continent has wild herb grounds")
 	for g in ground[0].herb_grounds:
 		assert_true(float(g.fit) >= 0.6, "a ground fits its herb at 0.6 or more")
-	var hg: Dictionary = gd.file("map_resources").herb_ground
-	var chance: float = float(hg.gather_chance)
-	hg["gather_chance"] = 1.0
+	var files_gather: Dictionary = gd.registry.files().duplicate()
+	var mr_copy: Dictionary = gd.file("map_resources").duplicate(true)
+	mr_copy["herb_ground"]["gather_chance"] = 1.0
+	files_gather["map_resources"] = mr_copy
+	var gd_gather := GameData.new()
+	gd_gather.setup(DataRegistry.from_files(files_gather))
 	s.player.location_id = str(ground[0].id)
 	var before: int = s.db.items_of(s.player.id).filter(func(i): return str(i.kind) == "herb").size()
+	s.gd = gd_gather
 	var r: Dictionary = s.explore()
-	hg["gather_chance"] = chance
+	s.gd = gd
 	assert_true(r.ok, "explored: %s" % str(r.lines))
 	var herbs: Array = s.db.items_of(s.player.id).filter(func(i): return str(i.kind) == "herb")
 	assert_true(herbs.size() > before, "herbs gathered")
@@ -95,3 +97,4 @@ func test_exploring_a_wild_herb_ground_gathers_its_herbs_aged_by_formula_k() -> 
 		var mature: float = float(gd.herb(str(h.template)).mature_years)
 		var steps: float = log(float(h.age) / mature) / log(2.0)
 		assert_near(steps, round(steps), 0.0001, "age is mature_years x 2^j (%s at %.1f)" % [h.template, float(h.age)])
+	s.shutdown()

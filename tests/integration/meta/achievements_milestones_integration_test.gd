@@ -23,7 +23,9 @@ const _Achievements := preload("res://src/gameplay/meta/achievements.gd")
 const _AchievementStore := preload("res://src/gameplay/meta/achievement_store.gd")
 const _MarketAuctions := preload("res://src/gameplay/economy/market_auctions.gd")
 
-var _cached_world_dump: Dictionary = {}
+const _BASE_SPEC: Dictionary = {"mode": "roll", "name": "Cố Thanh", "gender": "male", "origin": "tan_tu", "playthrough_mode": "continue"}
+static var _gd_rated_cache: GameData = null
+
 var _sessions_to_shutdown: Array[GameSession] = []
 
 
@@ -49,23 +51,32 @@ func _make_llm(gd: GameData) -> LlmService:
 	return llm
 
 
-func _base_world_dump() -> Dictionary:
-	if _cached_world_dump.is_empty():
-		var gd: GameData = game_data()
-		var s := GameSession.new(gd, _make_llm(gd), TestFixtures.tree())
-		s.ratings_background = false
-		s.new_game(5151, {"mode": "roll", "name": "Cố Thanh", "gender": "male", "origin": "tan_tu", "playthrough_mode": "continue"})
-		_cached_world_dump = s.to_dict()
-		s.shutdown()
-	return _cached_world_dump.duplicate(true)
+static func _rated_gd() -> GameData:
+	if _gd_rated_cache == null:
+		var base := game_data()
+		var files_copy: Dictionary = base.registry.files().duplicate()
+		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
+		rk["enabled"] = true
+		files_copy["combat_rankings"] = rk
+		var gd := GameData.new()
+		gd.setup(DataRegistry.from_files(files_copy))
+		gd.freeze()
+		_gd_rated_cache = gd
+	return _gd_rated_cache
 
 
 func _fresh_session(gd_override: GameData = null) -> GameSession:
-	var gd: GameData = gd_override if gd_override != null else game_data()
-	var s := _track(GameSession.new(gd, _make_llm(gd), TestFixtures.tree(), null, _AchievementStore.new("")))
-	s.ratings_background = false
-	var res: Dictionary = s.load_dict(_base_world_dump())
-	assert_bool(bool(res.get("ok", false))).is_true()
+	var s: GameSession
+	if gd_override == null:
+		s = _track(TestFixtures.cached_session(5151, _BASE_SPEC, null, null, null, _AchievementStore.new("")))
+	else:
+		var s_src := TestFixtures.cached_session(5151, _BASE_SPEC)
+		var snap: Dictionary = s_src.to_dict()
+		s_src.shutdown()
+		s = _track(GameSession.new(gd_override, _make_llm(gd_override), TestFixtures.tree(), null, _AchievementStore.new("")))
+		s.ratings_background = false
+		var res: Dictionary = s.load_dict(snap)
+		assert_bool(bool(res.get("ok", false))).is_true()
 	s.player.linh_thach = 500000
 	s.sync_player()
 	return s
@@ -502,9 +513,7 @@ func test_auction_win_combat_cross_realm_vs_spar_and_tribulation_survival() -> v
 
 
 func test_sects_legendary_quest_rankings_ties_abode_and_npc_isolation() -> void:
-	var gd_rated: GameData = GameData.load_from("res://assets/data")
-	gd_rated.file("combat_rankings")["enabled"] = true
-	gd_rated.freeze()
+	var gd_rated: GameData = _rated_gd()
 	var s := _fresh_session(gd_rated)
 
 	# 1. Sect desertion negative control for tan_tu_ket_dan + Sect Head promotion for tong_chu_chi_vi.

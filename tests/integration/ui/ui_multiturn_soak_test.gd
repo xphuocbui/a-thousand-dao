@@ -35,14 +35,7 @@ const PROV_SECTIONS := ["overview", "places", "economy", "works", "modifiers"]
 
 
 static func _new_session(seed_value: int = SOAK_SEED) -> GameSession:
-	var gd: GameData = game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.ratings_background = false
-	var r: Dictionary = s.new_game(seed_value, {"mode": "roll", "name": "Hàn Lập", "gender": "male", "origin": "tan_tu"})
-	if not bool(r.get("ok", true)):
-		push_error("GameSession.new_game failed: %s" % str(r))
+	var s: GameSession = TestFixtures.cached_session(seed_value, {"mode": "roll", "name": "Hàn Lập", "gender": "male", "origin": "tan_tu"})
 	s.pending_event = {}
 	return s
 
@@ -639,6 +632,7 @@ func test_eight_season_two_year_ui_soak_full_and_compact_modes() -> void:
 	assert_true(hits.is_empty(), "forbidden emoji or raw engine keys found across 8-turn soak (%d hits):\n%s" % [hits.size(), "\n".join(hits.slice(0, 20))])
 
 	# Clean teardown and zero-orphan verification.
+	session.shutdown()
 	(rig.full_host as FullScreenHost).close_screen()
 	(rig.win_host as WindowHost).close_panel()
 	(rig.places_panel as PlacesPanel).close_panel()
@@ -671,6 +665,7 @@ func test_locked_event_mode_renders_zero_raw_emoji_and_zero_orphans() -> void:
 
 	assert_true(hits.is_empty(), "locked look-only mode emitted forbidden emoji or raw keys:\n%s" % "\n".join(hits.slice(0, 20)))
 
+	session.shutdown()
 	(rig.full_host as FullScreenHost).close_screen()
 	(rig.win_host as WindowHost).close_panel()
 	(rig.places_panel as PlacesPanel).close_panel()

@@ -7,13 +7,32 @@ extends DaoTestSuite
 
 const _Colonies := preload("res://src/gameplay/character/insect_colony_keeper.gd")
 
-static var _gd: GameData = null
+static var _gd_practice: GameData = null
 
 
 func _data() -> GameData:
-	if _gd == null:
-		_gd = GameData.load_from("res://assets/data")
-	return _gd
+	return game_data()
+
+
+static func _practice_gd() -> GameData:
+	if _gd_practice == null:
+		var base: GameData = game_data()
+		var files_copy: Dictionary = base.registry.files().duplicate()
+		var wg: Dictionary = base.file("world_generation").duplicate(true)
+		wg["people"]["world_cultivators"] = 20
+		wg["people"]["world_cultivators_min"] = 0
+		files_copy["world_generation"] = wg
+		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
+		rk["enabled"] = false
+		files_copy["combat_rankings"] = rk
+		var cr: Dictionary = base.file("combat_rules").duplicate(true)
+		cr["fight_engine"]["enabled"] = true
+		files_copy["combat_rules"] = cr
+		var gd := GameData.new()
+		gd.setup(DataRegistry.from_files(files_copy))
+		gd.freeze()
+		_gd_practice = gd
+	return _gd_practice
 
 
 func _make_owner(db: WorldDB, id: String, realm: int, stage: int = 0, caps: Array = [],
@@ -764,25 +783,7 @@ func test_ac4_fight_prep_game_query_fight_log_and_playback() -> void:
 
 
 func test_ac4_game_query_practice_fight_populates_companions_and_overload_notes() -> void:
-	var base: GameData = _data()
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	wg["people"]["world_cultivators"] = 20
-	wg["people"]["world_cultivators_min"] = 0
-	files_copy["world_generation"] = wg
-	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-	rk["enabled"] = false
-	files_copy["combat_rankings"] = rk
-	var cr: Dictionary = base.file("combat_rules").duplicate(true)
-	cr["fight_engine"]["enabled"] = true
-	files_copy["combat_rules"] = cr
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
-
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm)
-	s.new_game(4242, {"name": "Beast Tester"})
+	var s := TestFixtures.cached_session(4242, {"name": "Beast Tester"}, _practice_gd())
 	# Give player an active Ice Wolf beast and an overloaded Iron-Shell Beetle colony.
 	_add_beast(s.db, s.player, "pf_wolf", "wolf_hound", s.player.realm_index, {"element": "bang", "name": "Hàn Lang"})
 	_add_colony(s.player, "pf_col", "thiet_khai", s.player.realm_index, 500, 500, {"mode": "maintain"})

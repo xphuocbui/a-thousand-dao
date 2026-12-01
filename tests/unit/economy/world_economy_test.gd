@@ -2,17 +2,8 @@ extends DaoTestSuite
 ## The seasonal markets on the built continent (design/gdd/regional-economy-trade.md rules 1-11, 19-20; Formulas A-E,
 ## L1; AC-RE-01, AC-RE-51, AC-RE-57). One world is built for the suite; each test works on its own copy.
 
-var _base: Dictionary = {}
-
-
-func before() -> void:
-	var r := RandomNumberGenerator.new()
-	r.seed = 7
-	_base = WorldBuilder.new(game_data(), TestFixtures.tree()).generate(r, "7").to_dict()
-
-
 func _world() -> WorldDB:
-	return WorldDB.from_dict(_base.duplicate(true))
+	return TestFixtures.cached_world(7)
 
 
 func _markets(db: WorldDB) -> Array:
@@ -113,7 +104,7 @@ func test_a_saved_world_resumes_the_same_prices() -> void:
 	var a := _world()
 	MapProduction.season(gd, a, true)
 	WorldEconomy.season(gd, a)
-	var b := WorldDB.from_dict(a.to_dict().duplicate(true))
+	var b := WorldDB.from_dict(a.to_dict())
 	for db in [a, b]:
 		MapProduction.season(gd, db, false)
 		WorldEconomy.season(gd, db)

@@ -599,12 +599,7 @@ func test_event_resolver_companion_drops_and_opt_in_tame() -> void:
 
 
 func test_live_session_beasts_window_and_picker_roundtrip() -> void:
-	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.ratings_background = false
-	s.new_game(77, {"name": "Hàn Lập", "gender": "male", "origin": "tan_tu"})
+	var s: GameSession = cached_session(77, {"name": "Hàn Lập", "gender": "male", "origin": "tan_tu"})
 	var bv: Dictionary = GameQuery.beasts(s)
 	assert_bool(bv.is_empty()).is_false()
 	assert_bool(bv.has("beasts")).is_true()

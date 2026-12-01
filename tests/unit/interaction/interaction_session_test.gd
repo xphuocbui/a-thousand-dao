@@ -5,20 +5,42 @@ extends DaoTestSuite
 
 
 static var _gd_off: GameData
-static var _base_save_off: String = ""
+static var _gd_on: GameData
+static var _base_snap_off: Dictionary = {}
 
 
 static func _shared_gd_off() -> GameData:
 	if _gd_off == null:
-		_gd_off = GameData.load_from("res://assets/data")
-		_gd_off.world_gen().people.world_cultivators = 60
-		_gd_off.world_gen().people.world_cultivators_min = 0
-		_gd_off.file("combat_rankings")["enabled"] = false
+		var base := TestFixtures.game_data()
+		var files_copy: Dictionary = base.registry.files().duplicate()
+		var wg: Dictionary = base.file("world_generation").duplicate(true)
+		wg["people"]["world_cultivators"] = 60
+		wg["people"]["world_cultivators_min"] = 0
+		files_copy["world_generation"] = wg
+		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
+		rk["enabled"] = false
+		files_copy["combat_rankings"] = rk
+		_gd_off = GameData.new()
+		_gd_off.setup(DataRegistry.from_files(files_copy))
 	return _gd_off
 
 
-static func _cached_save_off() -> String:
-	if _base_save_off == "":
+static func _shared_gd_on() -> GameData:
+	if _gd_on == null:
+		var base := _shared_gd_off()
+		var files_copy: Dictionary = base.registry.files().duplicate()
+		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
+		rk["enabled"] = true
+		rk["worldgen_fight_budget"] = 0
+		rk["season_fight_budget"] = 0
+		files_copy["combat_rankings"] = rk
+		_gd_on = GameData.new()
+		_gd_on.setup(DataRegistry.from_files(files_copy))
+	return _gd_on
+
+
+static func _cached_snap_off() -> Dictionary:
+	if _base_snap_off.is_empty():
 		var gd := _shared_gd_off()
 		var llm := LlmService.new(gd)
 		llm.enabled = false
@@ -26,32 +48,38 @@ static func _cached_save_off() -> String:
 		s.ratings_background = false
 		s.new_game(3030, {"mode": "roll", "name": "Hàn Minh", "gender": "male", "origin": "tan_tu"})
 		s.pending_event = {}
-		_base_save_off = JSON.stringify(s.to_dict())
+		_base_snap_off = s.to_dict()
 		s.shutdown()
-	return _base_save_off
+	return _base_snap_off
 
 
-func _session(seed_v: int = 3030, ratings_on: bool = false) -> GameSession:
-	if seed_v == 3030 and not ratings_on:
-		var gd := _shared_gd_off()
-		var llm := LlmService.new(gd)
-		llm.enabled = false
-		var s := GameSession.new(gd, llm, TestFixtures.tree())
-		s.ratings_background = false
-		s.load_dict(JSON.parse_string(_cached_save_off()))
+func _empty_session(gd_override: GameData = null) -> GameSession:
+	var gd: GameData = gd_override if gd_override != null else _shared_gd_off()
+	var llm := LlmService.new(gd)
+	llm.enabled = false
+	var s := GameSession.new(gd, llm, TestFixtures.tree())
+	s.ratings_background = false
+	return s
+
+
+func _session(seed_v: int = 3030, ratings_on: bool = false, fresh_gd: bool = false) -> GameSession:
+	var gd: GameData
+	if ratings_on:
+		gd = _shared_gd_on()
+	elif fresh_gd:
+		var files_copy: Dictionary = _shared_gd_off().registry.files().duplicate()
+		gd = GameData.new()
+		gd.setup(DataRegistry.from_files(files_copy))
+	else:
+		gd = _shared_gd_off()
+	var s := _empty_session(gd)
+	if seed_v == 3030:
+		s.load_dict(_cached_snap_off())
 		s.pending_event = {}
 		return s
-	var gd2 := GameData.load_from("res://assets/data")
-	gd2.world_gen().people.world_cultivators = 60
-	gd2.world_gen().people.world_cultivators_min = 0
-	gd2.file("combat_rankings")["enabled"] = ratings_on
-	var llm2 := LlmService.new(gd2)
-	llm2.enabled = false
-	var s2 := GameSession.new(gd2, llm2, TestFixtures.tree())
-	s2.ratings_background = false
-	s2.new_game(seed_v, {"mode": "roll", "name": "Hàn Minh", "gender": "male", "origin": "tan_tu"})
-	s2.pending_event = {}
-	return s2
+	s.new_game(seed_v, {"mode": "roll", "name": "Hàn Minh", "gender": "male", "origin": "tan_tu"})
+	s.pending_event = {}
+	return s
 
 
 func _spawn_here(s: GameSession, opts: Dictionary = {}) -> Dictionary:
@@ -173,9 +201,9 @@ func test_teaching_spends_quarter_season_focus_greet_spends_none_ac_ni_03() -> v
 	assert_near(s.season_time_used, 0.0, 1e-6, "AC-NI-03: greeting spends no time")
 
 	# Measure full baseline cultivation yield vs taxed 75% yield (after 0.25 teaching).
-	var snap: String = JSON.stringify(s.to_dict())
-	var s_full := _session()
-	s_full.load_dict(JSON.parse_string(snap))
+	var snap: Dictionary = s.to_dict()
+	var s_full := _empty_session()
+	s_full.load_dict(snap)
 	var tu_before_full: float = s_full.player.tu_vi
 	s_full._pass_season("cultivate")
 	var gain_full: float = s_full.player.tu_vi - tu_before_full
@@ -400,7 +428,7 @@ func test_loan_purse_cap_money_conservation_and_overdue_followup_ac_ni_15() -> v
 # --- AC-NI-17, AC-NI-19, AC-NI-20, AC-NI-25 ---------------------------------------------------------------------------
 
 func test_spar_foreseen_nonlethal_half_vitality_loss_and_rated_ac_ni_17() -> void:
-	var s := _session(3031, true)
+	var s := _session(3030, true)
 	var foe: Dictionary = _spawn_here(s, {"realm_index": s.player.realm_index, "attitude": 50, "met_player": true})
 	var p_vit_before: float = s.player.vitality
 	var n_vit_before: float = float(foe.get("vitality", 1.0))
@@ -422,7 +450,7 @@ func test_spar_foreseen_nonlethal_half_vitality_loss_and_rated_ac_ni_17() -> voi
 
 
 func test_provoke_opens_foreseen_fight_event_with_mercy_choice_ac_ni_19() -> void:
-	var s := _session(3032, false)
+	var s := _session()
 	# Make player strong so provoke duel is a guaranteed win.
 	s.player.realm_index = 2
 	s.player.level = Ladder.stage_first_level(s.gd, 2, 0)
@@ -451,7 +479,7 @@ func test_provoke_opens_foreseen_fight_event_with_mercy_choice_ac_ni_19() -> voi
 
 
 func test_bond_verbs_absent_when_ties_disabled_ac_ni_20() -> void:
-	var s := _session(3035, false)   # own GameData copy so erasing Ties.FILE never affects shared cache
+	var s := _session(3030, false, true)   # own GameData copy so erasing Ties.FILE never affects shared cache
 	var npc: Dictionary = _spawn_here(s, {"attitude": 80, "met_player": true})
 	# Remove npc_relationships file from this session's GameData registry to simulate #46 disabled.
 	s.gd.registry._files.erase(Ties.FILE)
@@ -623,7 +651,7 @@ func test_save_load_preserves_interaction_state_and_loads_old_saves_safely() -> 
 	assert_true(bool(s.interact(str(elder.id), "help", {"sub": "loan", "amount": 30}).accepted))
 
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(s.to_dict()))
-	var s2 := _session()
+	var s2 := _empty_session()
 	var lr: Dictionary = s2.load_dict(saved)
 	assert_true(bool(lr.ok), "round-trip load ok")
 	assert_near(s2.season_time_used, 0.25, 1e-6, "season_time_used preserved")
@@ -632,12 +660,12 @@ func test_save_load_preserves_interaction_state_and_loads_old_saves_safely() -> 
 	assert_eq(InteractionService.loans_of(s2.db, s2.player.id, str(elder.id)).size(), 1, "w_loans preserved")
 
 	# Simulate loading an older pre-Wave-2 save lacking every new field.
-	var old_save: Dictionary = saved.duplicate(true)
+	var old_save: Dictionary = saved
 	old_save.erase("season_time_used")
 	var old_pl: Dictionary = old_save.db.tables.people[old_save.player_id]
 	for k in ["season_time_used", "interaction_buffs", "heart_demon_used", "active_visits", "interaction_flags"]:
 		old_pl.erase(k)
-	var s3 := _session()
+	var s3 := _empty_session()
 	var lr_old: Dictionary = s3.load_dict(old_save)
 	assert_true(bool(lr_old.ok), "old save without Wave 2 keys loads cleanly")
 	assert_near(s3.season_time_used, 0.0, 1e-6, "old save defaults season_time_used to 0.0")

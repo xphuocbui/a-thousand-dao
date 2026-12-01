@@ -40,24 +40,32 @@ class _StubSession:
 		return false
 
 
+static var _gd_small: GameData = null
+
+
 static func _make_gd() -> GameData:
-	var gd: GameData = GameData.load_from("res://assets/data")
-	gd.world_gen().people.world_cultivators = 80
-	gd.world_gen().people.world_cultivators_min = 0
-	var rankings: Dictionary = gd.file("combat_rankings")
-	if rankings.has("enabled"):
-		rankings["enabled"] = false
-	gd.freeze()
-	return gd
+	if _gd_small == null:
+		var base: GameData = TestFixtures.game_data()
+		var files_copy: Dictionary = base.registry.files().duplicate()
+		var wg: Dictionary = base.world_gen().duplicate(true)
+		wg["people"]["world_cultivators"] = 80
+		wg["people"]["world_cultivators_min"] = 0
+		files_copy["world_generation"] = wg
+		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
+		rk["enabled"] = false
+		files_copy["combat_rankings"] = rk
+		_gd_small = GameData.new()
+		_gd_small.setup(DataRegistry.from_files(files_copy))
+	return _gd_small
 
 
 static func _make_session(seed_val: int, gd: GameData = null) -> GameSession:
 	var use_gd: GameData = gd if gd != null else _make_gd()
-	var llm := LlmService.new(use_gd)
-	llm.enabled = false
-	var s := GameSession.new(use_gd, llm, TestFixtures.tree())
-	s.ratings_background = false
-	s.new_game(seed_val, {"mode": "roll", "name": "Han Li", "gender": "male", "origin": "tan_tu"})
+	var s: GameSession = TestFixtures.cached_session(
+		seed_val,
+		{"mode": "roll", "name": "Han Li", "gender": "male", "origin": "tan_tu"},
+		use_gd
+	)
 	if str(s.pending_blocker().get("kind", "none")) == "perk_pick":
 		var sv: Dictionary = GameQuery.succession_view(s)
 		var offers: Array = Array(sv.get("pending_perk_offer", []))
@@ -165,7 +173,7 @@ func test_onboarding_hint_banner_player_settings_and_game_menu_controls() -> voi
 	assert_bool(banner.visible).is_false()
 
 	# PlayerSettings: Life 1 ON, Life 2+ OFF, rate-limited per (season, screen_open_id), locale-rebuild immune
-	var gd: GameData = GameData.load_from("res://assets/data")
+	var gd: GameData = TestFixtures.game_data()
 	var ps := PlayerSettings.new(gd.file("ui_windows").get("settings", {}), "")
 	assert_bool(ps.should_show_hint("hint_first_focus_turn", 0, true, 3)).is_true()
 	assert_bool(ps.should_show_hint("hint_first_focus_turn", 1, true, 3)).is_false()

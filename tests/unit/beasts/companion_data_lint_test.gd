@@ -4,6 +4,16 @@ extends DaoTestSuite
 ## & ADR-0012 (Data-Driven Config & Worker Snapshot Contract) & ADR-0001 (Combat Engine in Godot).
 
 
+static var _frozen_gd_cache: GameData = null
+
+
+static func _frozen_gd() -> GameData:
+	if _frozen_gd_cache == null:
+		_frozen_gd_cache = GameData.load_from("res://assets/data")
+		_frozen_gd_cache.freeze()
+	return _frozen_gd_cache
+
+
 static func _assert_all_read_only(v: Variant, path: String, errors: PackedStringArray) -> void:
 	if v is Dictionary:
 		var d: Dictionary = v
@@ -159,9 +169,8 @@ static func _breakthrough_main_herb_set(gd: GameData) -> Dictionary:
 
 
 func test_ac1_spirit_beast_v2_and_insect_catalogue_schemas() -> void:
-	var gd := GameData.load_from("res://assets/data")
+	var gd := _frozen_gd()
 	assert_true(gd.registry.errors.is_empty(), "DataRegistry loaded cleanly: %s" % str(gd.registry.errors))
-	gd.freeze()
 	assert_true(gd.is_frozen(), "GameData frozen")
 	assert_true(gd.registry.is_frozen(), "DataRegistry frozen")
 
@@ -283,8 +292,7 @@ func test_ac1_spirit_beast_v2_and_insect_catalogue_schemas() -> void:
 
 
 func test_ac2_materials_map_resources_works_capabilities_budgets_traits_and_ui() -> void:
-	var gd := GameData.load_from("res://assets/data")
-	gd.freeze()
+	var gd := _frozen_gd()
 
 	# --- items_materials.json & map_resources.json ---
 	var mats: Array = gd.materials()
@@ -445,8 +453,7 @@ func test_ac2_materials_map_resources_works_capabilities_budgets_traits_and_ui()
 
 
 func test_ac3_static_companion_and_economy_data_lint_ac_sb_24a() -> void:
-	var gd := GameData.load_from("res://assets/data")
-	gd.freeze()
+	var gd := _frozen_gd()
 
 	var ce: Dictionary = gd.file("combat_engine")
 	var effects_file: Dictionary = gd.file("combat_effects")

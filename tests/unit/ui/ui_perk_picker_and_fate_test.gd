@@ -31,7 +31,7 @@ func after_test() -> void:
 
 static func _small_gd() -> GameData:
 	if _gd_small == null:
-		var base := GameData.load_from("res://assets/data")
+		var base: GameData = TestFixtures.game_data()
 		var files_copy: Dictionary = base.registry.files().duplicate()
 		var wg: Dictionary = base.world_gen().duplicate(true)
 		wg["people"]["world_cultivators"] = 60
@@ -42,7 +42,6 @@ static func _small_gd() -> GameData:
 		files_copy["combat_rankings"] = rk
 		_gd_small = GameData.new()
 		_gd_small.setup(DataRegistry.from_files(files_copy))
-		_gd_small.freeze()
 	return _gd_small
 
 
@@ -52,6 +51,13 @@ func _make_session() -> GameSession:
 	llm.enabled = false
 	var s := GameSession.new(gd, llm, TestFixtures.tree())
 	s.ratings_background = false
+	s.tribulation_enabled = false
+	_sessions.append(s)
+	return s
+
+
+func _cached_small_session(seed_val: int, spec: Dictionary) -> GameSession:
+	var s: GameSession = TestFixtures.cached_session(seed_val, spec, _small_gd())
 	s.tribulation_enabled = false
 	_sessions.append(s)
 	return s
@@ -319,12 +325,11 @@ func test_ac2_picker_modes_reload_safe_resume_and_background_commit_perk() -> vo
 	add_child(picker)
 
 	# 1. Fated birth (3 cards) & Self-made birth (8 cards) from real GameSession + GameQuery
-	var s_fated: GameSession = _make_session()
-	var res_f: Dictionary = s_fated.new_game(777, {
+	var s_fated: GameSession = _cached_small_session(777, {
 		"mode": "roll", "name": "Lâm Thiên", "gender": "male", "origin": "tan_tu",
 		"edge": true, "birth_mode": "thien_dinh", "defer_perk_pick": true,
 	})
-	assert_true(bool(res_f.ok), "deferred fated birth succeeds")
+	assert_true(s_fated.player != null and str(s_fated.pending_blocker().get("kind", "")) == "perk_pick", "deferred fated birth succeeds")
 	var tc := TurnController.new(s_fated)
 	assert_eq(tc.button_label(), "Choose Destiny Perk", "TurnController shows Choose Destiny Perk")
 	assert_false(bool(tc.gate().ok), "TurnController blocks End Turn during pending pick")
@@ -381,12 +386,11 @@ func test_ac2_picker_modes_reload_safe_resume_and_background_commit_perk() -> vo
 	assert_eq(owned_ids, [chosen_id], "Character Sheet Fate tab now lists committed card 2 perk")
 
 	# 2. Self-made birth renders all 8 cards in 4 columns.
-	var s_self: GameSession = _make_session()
-	var res_sm: Dictionary = s_self.new_game(888, {
+	var s_self: GameSession = _cached_small_session(888, {
 		"mode": "custom", "name": "Lâm Tự", "gender": "male", "origin": "tan_tu",
 		"edge": true, "birth_mode": "tu_dinh", "defer_perk_pick": true,
 	})
-	assert_true(bool(res_sm.ok), "deferred self-made birth succeeds")
+	assert_true(s_self.player != null and str(s_self.pending_blocker().get("kind", "")) == "perk_pick", "deferred self-made birth succeeds")
 	var sm_offer: Array = Array(GameQuery.succession_view(s_self).get("pending_perk_offer", []))
 	assert_eq(sm_offer.size(), 8, "Self-made offers all 8 perks")
 	picker.open_picker(PerkPickerOverlay.build_offer_view(gd, sm_offer, "birth", "tu_dinh", false))

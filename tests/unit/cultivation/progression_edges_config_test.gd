@@ -7,6 +7,26 @@ extends DaoTestSuite
 const _EventDataValidator = preload("res://src/gameplay/events/event_data_validator.gd")
 const _EventConditions = preload("res://src/gameplay/events/event_conditions.gd")
 
+static var _frozen_gd_cache: GameData = null
+
+
+static func _frozen_gd() -> GameData:
+	if _frozen_gd_cache == null:
+		_frozen_gd_cache = GameData.load_from("res://assets/data")
+		_frozen_gd_cache.freeze()
+	return _frozen_gd_cache
+
+
+static func _clone_edges_gd(patch_fn: Callable) -> GameData:
+	var base := game_data()
+	var files_copy: Dictionary = base.registry.files().duplicate()
+	var ce: Dictionary = base.file("character_edges").duplicate(true)
+	patch_fn.call(ce)
+	files_copy["character_edges"] = ce
+	var gd := GameData.new()
+	gd.setup(DataRegistry.from_files(files_copy))
+	return gd
+
 
 static func _assert_all_read_only(v: Variant, path: String, errors: PackedStringArray) -> void:
 	if v is Dictionary:
@@ -46,9 +66,8 @@ func _find_template(gd: GameData, tid: String) -> Dictionary:
 
 ## AC-1: character_edges.json dead-key removal, externalized knobs, Q1 copy, and Q4 config verification.
 func test_ac1_character_edges_hygiene_knobs_q1_copy_and_q4_locks() -> void:
-	var gd := GameData.load_from("res://assets/data")
+	var gd := _frozen_gd()
 	assert_true(gd.registry.errors.is_empty(), "DataRegistry loaded cleanly: %s" % str(gd.registry.errors))
-	gd.freeze()
 	assert_true(gd.is_frozen() and gd.registry.is_frozen(), "GameData & DataRegistry frozen")
 
 	# Edge case: pure JSON validation & recursive post-order read-only freeze across all touched files
@@ -148,8 +167,7 @@ func test_ac1_character_edges_hygiene_knobs_q1_copy_and_q4_locks() -> void:
 
 ## AC-2: events_budgets.json and events_templates.json offline cơ duyên pool & authoring guardrails.
 func test_ac2_events_budgets_and_templates_co_duyen_pool_and_guardrails() -> void:
-	var gd := GameData.load_from("res://assets/data")
-	gd.freeze()
+	var gd := _frozen_gd()
 
 	# Full EventDataValidator pass with 0 errors and 0 warnings
 	var val_res: Dictionary = _EventDataValidator.validate_all(gd)
@@ -266,8 +284,7 @@ func test_ac2_events_budgets_and_templates_co_duyen_pool_and_guardrails() -> voi
 
 ## AC-3: Bounds-safe co_duyen_limit() and zero-span / inverted-span / empty-elements npc_edge_score() guard.
 func test_ac3_bounds_safe_co_duyen_limit_and_npc_edge_score_guards() -> void:
-	var gd := GameData.load_from("res://assets/data")
-	gd.freeze()
+	var gd := _frozen_gd()
 
 	# Bounds-safe co_duyen_limit() for r in {-1, 0, 1, 2, 3, 4, 99}
 	var cases := [
@@ -297,23 +314,19 @@ func test_ac3_bounds_safe_co_duyen_limit_and_npc_edge_score_guards() -> void:
 	assert_false(is_nan(empty_bd.total) or is_inf(empty_bd.total), "empty elements finite")
 
 	# Zero-span fixture: purity_from = 75, purity_to = 75 -> e_root == 0.0, no INF/NAN
-	var gd_zero := GameData.load_from("res://assets/data")
-	var ce_zero: Dictionary = gd_zero.file("character_edges").duplicate(true)
-	ce_zero["npc"]["strong_root"]["purity_from"] = 75
-	ce_zero["npc"]["strong_root"]["purity_to"] = 75
-	gd_zero.registry.set_file("character_edges", ce_zero)
-	gd_zero.freeze()
+	var gd_zero := _clone_edges_gd(func(ce: Dictionary) -> void:
+		ce["npc"]["strong_root"]["purity_from"] = 75
+		ce["npc"]["strong_root"]["purity_to"] = 75
+	)
 	var zero_bd: Breakdown = ProgressionEdges.npc_edge_score(root_rec, gd_zero)
 	assert_false(is_nan(zero_bd.total) or is_inf(zero_bd.total), "zero-span strong_root has no INF/NAN")
 	assert_near(zero_bd.total, 0.0, 1e-9, "zero-span strong_root returns e_root == 0.0")
 
 	# Inverted-span fixture: purity_from = 80, purity_to = 60 -> e_root == 0.0, no INF/NAN
-	var gd_inv := GameData.load_from("res://assets/data")
-	var ce_inv: Dictionary = gd_inv.file("character_edges").duplicate(true)
-	ce_inv["npc"]["strong_root"]["purity_from"] = 80
-	ce_inv["npc"]["strong_root"]["purity_to"] = 60
-	gd_inv.registry.set_file("character_edges", ce_inv)
-	gd_inv.freeze()
+	var gd_inv := _clone_edges_gd(func(ce: Dictionary) -> void:
+		ce["npc"]["strong_root"]["purity_from"] = 80
+		ce["npc"]["strong_root"]["purity_to"] = 60
+	)
 	var inv_bd: Breakdown = ProgressionEdges.npc_edge_score(root_rec, gd_inv)
 	assert_false(is_nan(inv_bd.total) or is_inf(inv_bd.total), "inverted-span strong_root has no INF/NAN")
 	assert_near(inv_bd.total, 0.0, 1e-9, "inverted-span strong_root returns e_root == 0.0")

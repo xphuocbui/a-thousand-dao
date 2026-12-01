@@ -112,12 +112,11 @@ func _tmp_file(name: String) -> String:
 
 
 func _session(mode: String = "roll") -> GameSession:
-	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	var spec := {"mode": mode, "name": "Thành", "gender": "male", "origin": "tan_tu", "thien_phu": {}, "purities": {"hoa": 60}, "variants": []}
-	s.new_game(4242, spec)
+	var spec: Dictionary = {"mode": "roll", "gender": "male", "origin": "tan_tu"} if mode == "roll" else {"mode": mode, "name": "Thành", "gender": "male", "origin": "tan_tu", "thien_phu": {}, "purities": {"hoa": 60}, "variants": []}
+	var s := TestFixtures.cached_session(4242, spec)
+	if s.player.name != "Thành":
+		s.player.name = "Thành"
+		s.sync_player()
 	s.pending_event = {}
 	return s
 

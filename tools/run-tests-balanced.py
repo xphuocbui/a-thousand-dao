@@ -26,7 +26,9 @@ from typing import Iterable, Optional
 DEFAULT_JOBS = 8
 DEFAULT_TIMEOUT = 600
 DEFAULT_BOOT_SECS = 3.5
-DEFAULT_UNKNOWN_BODY = 15.0
+DEFAULT_UNKNOWN_BODY = 12.0
+DEFAULT_UNKNOWN_INTEGRATION_BODY = 45.0
+DEFAULT_MAX_UNKNOWN_PER_BUCKET = 1
 DEFAULT_MAX_PER_BUCKET = 12
 DEFAULT_SCAN_DIRS = ("tests/unit", "tests/integration", "tests/parity")
 TIMES_REL_PATH = "reports/test-times.tsv"
@@ -170,9 +172,61 @@ def load_test_times(times_path: Path) -> dict[str, float]:
     return times
 
 
-def save_test_times_atomic(times_path: Path, updates: dict[str, int]) -> None:
-    if not updates:
-        return
+def prune_stale_entries(
+    ordered: list[tuple[str, str]],
+    root: Optional[Path] = None,
+    prune_missing: bool = False,
+) -> tuple[list[tuple[str, str]], list[str]]:
+    sharded_bases = {k.split("@", 1)[0] for k, _ in ordered if "@" in k}
+    kept: list[tuple[str, str]] = []
+    pruned: list[str] = []
+    shard_counts: dict[str, int] = {}
+    for k, v in ordered:
+        if "@" not in k and k in sharded_bases:
+            pruned.append(k)
+            continue
+        if prune_missing and root is not None:
+            if "@" in k:
+                base, spec = k.split("@", 1)
+                full = root / base
+                if not full.is_file():
+                    pruned.append(k)
+                    continue
+                if base not in shard_counts:
+                    shard_counts[base] = detect_shards(full)
+                expected_n = shard_counts[base]
+                valid_spec = False
+                if "/" in spec:
+                    parts = spec.split("/", 1)
+                    if parts[0].isdigit() and parts[1].isdigit():
+                        idx_v, total_v = int(parts[0]), int(parts[1])
+                        valid_spec = (total_v == expected_n and expected_n > 1 and 0 <= idx_v < total_v)
+                if not valid_spec:
+                    pruned.append(k)
+                    continue
+            else:
+                full = root / k
+                if not full.is_file():
+                    pruned.append(k)
+                    continue
+                if k not in shard_counts:
+                    shard_counts[k] = detect_shards(full)
+                if shard_counts[k] > 1:
+                    pruned.append(k)
+                    continue
+        kept.append((k, v))
+    return kept, pruned
+
+
+def save_test_times_atomic(
+    times_path: Path,
+    updates: dict[str, int],
+    prune_superseded: bool = True,
+    root: Optional[Path] = None,
+    prune_missing: bool = False,
+) -> list[str]:
+    if not updates and not prune_missing:
+        return []
     times_path.parent.mkdir(parents=True, exist_ok=True)
     ordered: list[tuple[str, str]] = []
     seen: dict[str, int] = {}
@@ -194,6 +248,11 @@ def save_test_times_atomic(times_path: Path, updates: dict[str, int]) -> None:
         else:
             seen[k] = len(ordered)
             ordered.append((k, val_str))
+    pruned: list[str] = []
+    if prune_superseded or prune_missing:
+        ordered, pruned = prune_stale_entries(ordered, root=root, prune_missing=prune_missing)
+    if not updates and not pruned:
+        return []
     tmp_name = f".{times_path.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp"
     tmp_path = times_path.parent / tmp_name
     content = "".join(f"{k}\t{v}\n" for k, v in ordered)
@@ -207,6 +266,7 @@ def save_test_times_atomic(times_path: Path, updates: dict[str, int]) -> None:
             except OSError:
                 pass
         raise
+    return pruned
 
 
 def detect_shards(file_path: Path) -> int:
@@ -262,6 +322,17 @@ def discover_test_files(
     return discovered
 
 
+def default_unknown_body_for(
+    rel: str,
+    unknown_body: float = DEFAULT_UNKNOWN_BODY,
+    unknown_integration_body: float = DEFAULT_UNKNOWN_INTEGRATION_BODY,
+) -> float:
+    norm = rel.replace("\\", "/")
+    if norm.startswith("tests/integration/") or "/tests/integration/" in norm:
+        return unknown_integration_body
+    return unknown_body
+
+
 def build_units(
     root: Path,
     files: list[str],
@@ -269,9 +340,11 @@ def build_units(
     honor_shards: bool = True,
     boot_secs: float = DEFAULT_BOOT_SECS,
     unknown_body: float = DEFAULT_UNKNOWN_BODY,
+    unknown_integration_body: float = DEFAULT_UNKNOWN_INTEGRATION_BODY,
 ) -> list[TestUnit]:
     units: list[TestUnit] = []
     for rel in files:
+        default_body = default_unknown_body_for(rel, unknown_body, unknown_integration_body)
         n_shards = detect_shards(root / rel) if honor_shards else 1
         if n_shards > 1:
             base_rec = times.get(rel)
@@ -286,7 +359,7 @@ def build_units(
                     body = max(MIN_BODY_SECS, (base_rec - boot_secs) / n_shards)
                     is_known = True
                 else:
-                    body = unknown_body
+                    body = default_body
                     is_known = False
                 units.append(
                     TestUnit(
@@ -304,7 +377,7 @@ def build_units(
                 body = max(MIN_BODY_SECS, rec - boot_secs)
                 is_known = True
             else:
-                body = unknown_body
+                body = default_body
                 is_known = False
             units.append(
                 TestUnit(
@@ -335,27 +408,33 @@ def _pack_into_m(
     m: int,
     max_per_bucket: int,
     boot_secs: float,
+    max_unknown_per_bucket: int = DEFAULT_MAX_UNKNOWN_PER_BUCKET,
 ) -> list[Bucket]:
     slots: list[list[TestUnit]] = [[] for _ in range(m)]
     loads: list[float] = [boot_secs] * m
+    unknowns: list[int] = [0] * m
     for u in items:
         best_idx = -1
         best_key: Optional[tuple[float, int, int]] = None
-        for i in range(m):
+        for i in range(len(slots)):
             if len(slots[i]) >= max_per_bucket:
+                continue
+            if not u.is_known and max_unknown_per_bucket > 0 and unknowns[i] >= max_unknown_per_bucket:
                 continue
             cand_key = (loads[i], len(slots[i]), i)
             if best_key is None or cand_key < best_key:
                 best_key = cand_key
                 best_idx = i
         if best_idx < 0:
-            # Should not happen when m >= ceil(len(items) / max_per_bucket),
-            # but handle defensively by opening a new slot.
+            # Defensively open a new slot when capacity or unknown-per-bucket cap requires it.
             best_idx = len(slots)
             slots.append([])
             loads.append(boot_secs)
+            unknowns.append(0)
         slots[best_idx].append(u)
         loads[best_idx] += u.body_secs
+        if not u.is_known:
+            unknowns[best_idx] += 1
     result: list[Bucket] = []
     for slot, load in zip(slots, loads):
         if slot:
@@ -368,25 +447,33 @@ def _pack_with_cap(
     cap: float,
     max_per_bucket: int,
     boot_secs: float,
+    max_unknown_per_bucket: int = DEFAULT_MAX_UNKNOWN_PER_BUCKET,
 ) -> list[Bucket]:
     buckets: list[Bucket] = []
+    unknowns: list[int] = []
     for u in items:
         unit_total = boot_secs + u.body_secs
         if unit_total >= cap:
             buckets.append(Bucket(index=0, units=[u], est_secs=unit_total, pinned=False, shard=None))
+            unknowns.append(0 if u.is_known else 1)
             continue
-        best_b: Optional[Bucket] = None
-        for b in buckets:
+        best_idx = -1
+        for i, b in enumerate(buckets):
             if len(b.units) >= max_per_bucket:
                 continue
+            if not u.is_known and max_unknown_per_bucket > 0 and unknowns[i] >= max_unknown_per_bucket:
+                continue
             if b.est_secs + u.body_secs <= cap:
-                if best_b is None or (b.est_secs, len(b.units)) < (best_b.est_secs, len(best_b.units)):
-                    best_b = b
-        if best_b is not None:
-            best_b.units.append(u)
-            best_b.est_secs += u.body_secs
+                if best_idx < 0 or (b.est_secs, len(b.units)) < (buckets[best_idx].est_secs, len(buckets[best_idx].units)):
+                    best_idx = i
+        if best_idx >= 0:
+            buckets[best_idx].units.append(u)
+            buckets[best_idx].est_secs += u.body_secs
+            if not u.is_known:
+                unknowns[best_idx] += 1
         else:
             buckets.append(Bucket(index=0, units=[u], est_secs=unit_total, pinned=False, shard=None))
+            unknowns.append(0 if u.is_known else 1)
     return buckets
 
 
@@ -404,6 +491,7 @@ def plan_buckets(
     max_per_bucket: int = DEFAULT_MAX_PER_BUCKET,
     isolate: bool = False,
     timeout_secs: int = DEFAULT_TIMEOUT,
+    max_unknown_per_bucket: int = DEFAULT_MAX_UNKNOWN_PER_BUCKET,
 ) -> list[Bucket]:
     if not units:
         return []
@@ -449,7 +537,13 @@ def plan_buckets(
         return _finalize_buckets(pinned)
 
     remaining.sort(key=lambda u: (-u.body_secs, u.key))
-    min_needed = math.ceil(len(remaining) / max_per_bucket)
+    unknown_remaining = sum(1 for u in remaining if not u.is_known)
+    min_unknown_buckets = (
+        math.ceil(unknown_remaining / max_unknown_per_bucket)
+        if (max_unknown_per_bucket > 0 and unknown_remaining > 0)
+        else 0
+    )
+    min_needed = max(math.ceil(len(remaining) / max_per_bucket), min_unknown_buckets)
     avail_slots = jobs - len(pinned)
     safe_multi_cap = max(30.0, timeout_secs * 0.75)
 
@@ -462,7 +556,9 @@ def plan_buckets(
         best_tuple: Optional[tuple[float, float, int]] = None
         best_all: list[Bucket] = []
         for m in range(min_needed, max_m + 1):
-            cand_pack = _pack_into_m(remaining, m, max_per_bucket, boot_secs)
+            cand_pack = _pack_into_m(
+                remaining, m, max_per_bucket, boot_secs, max_unknown_per_bucket=max_unknown_per_bucket
+            )
             # Reject single-wave plans that create a multi-file bucket near timeout.
             if any(len(b.units) > 1 and b.est_secs > safe_multi_cap for b in cand_pack):
                 continue
@@ -502,7 +598,11 @@ def plan_buckets(
         if r in seen_caps:
             continue
         seen_caps.add(r)
-        candidate_plans.append(_pack_with_cap(remaining, cap, max_per_bucket, boot_secs))
+        candidate_plans.append(
+            _pack_with_cap(
+                remaining, cap, max_per_bucket, boot_secs, max_unknown_per_bucket=max_unknown_per_bucket
+            )
+        )
 
     best_r2_key: Optional[tuple[float, float, int]] = None
     best_r2_all: list[Bucket] = []
@@ -963,6 +1063,92 @@ def run_selftest() -> int:
         "MSYS drive path conversion failed",
     )
 
+    # 11. Unrecorded integration files get higher default body and cap at max_unknown_per_bucket=1
+    with tempfile.TemporaryDirectory(prefix="gdunit_bal_int_") as td2:
+        root2 = Path(td2)
+        (root2 / "tests/unit/u").mkdir(parents=True)
+        (root2 / "tests/integration/i").mkdir(parents=True)
+        (root2 / "tests/unit/u/u_new_test.gd").write_text("extends GdUnitTestSuite\n", encoding="utf-8")
+        for idx_i in range(3):
+            (root2 / f"tests/integration/i/int_{idx_i}_test.gd").write_text(
+                "extends GdUnitTestSuite\n", encoding="utf-8"
+            )
+        int_files = discover_test_files(root2, [], run_all=True)
+        int_units = build_units(root2, int_files, {}, honor_shards=True, boot_secs=3.5)
+        u_unit = [u for u in int_units if u.path.startswith("tests/unit/")][0]
+        i_units = [u for u in int_units if u.path.startswith("tests/integration/")]
+        check(
+            u_unit.body_secs == DEFAULT_UNKNOWN_BODY,
+            f"unrecorded unit body expected {DEFAULT_UNKNOWN_BODY}, got {u_unit.body_secs}",
+        )
+        check(
+            all(u.body_secs == DEFAULT_UNKNOWN_INTEGRATION_BODY for u in i_units),
+            f"unrecorded integration body expected {DEFAULT_UNKNOWN_INTEGRATION_BODY}, got {[u.body_secs for u in i_units]}",
+        )
+        # Regime 1 (jobs=4): 3 unknown integration + 1 unknown unit -> at most 1 unknown per bucket
+        b_r1 = plan_buckets(int_units, jobs=4, boot_secs=3.5, max_unknown_per_bucket=1)
+        check(
+            all(sum(1 for u in b.units if not u.is_known) <= 1 for b in b_r1),
+            f"Regime 1 co-packed >1 unrecorded unit in one bucket: {b_r1}",
+        )
+        # Regime 2 (jobs=2, multi-wave with known fast units): still at most 1 unknown per bucket
+        known_fast = [
+            TestUnit(f"tests/unit/u/k{k}.gd", f"tests/unit/u/k{k}.gd", None, 5.0, 1.5, True)
+            for k in range(10)
+        ]
+        b_r2 = plan_buckets(i_units + known_fast, jobs=2, boot_secs=3.5, max_unknown_per_bucket=1)
+        check(
+            all(sum(1 for u in b.units if not u.is_known) <= 1 for b in b_r2),
+            f"Regime 2 co-packed >1 unrecorded unit in one bucket: {b_r2}",
+        )
+
+        # 12. Auto-prune superseded unsharded entries + --prune-stale missing/mismatched shards
+        (root2 / "tests/parity").mkdir(parents=True)
+        (root2 / "tests/parity/sharded_test.gd").write_text(
+            "extends GdUnitTestSuite\n## test-shards: 2\n", encoding="utf-8"
+        )
+        tsv2 = root2 / "reports/test-times.tsv"
+        save_test_times_atomic(
+            tsv2,
+            {
+                "tests/parity/sharded_test.gd": 100,
+                "tests/unit/u/u_new_test.gd": 10,
+                "tests/unit/u/deleted_test.gd": 15,
+            },
+            prune_superseded=False,
+        )
+        pruned_auto = save_test_times_atomic(
+            tsv2,
+            {
+                "tests/parity/sharded_test.gd@0/2": 45,
+                "tests/parity/sharded_test.gd@1/2": 40,
+            },
+            prune_superseded=True,
+        )
+        check(
+            pruned_auto == ["tests/parity/sharded_test.gd"],
+            f"auto-prune superseded failed: {pruned_auto}",
+        )
+        after_auto = load_test_times(tsv2)
+        check(
+            "tests/parity/sharded_test.gd" not in after_auto
+            and "tests/parity/sharded_test.gd@0/2" in after_auto
+            and "tests/unit/u/deleted_test.gd" in after_auto,
+            f"unexpected keys after auto-prune: {after_auto}",
+        )
+        pruned_stale = save_test_times_atomic(tsv2, {}, prune_superseded=True, root=root2, prune_missing=True)
+        check(
+            "tests/unit/u/deleted_test.gd" in pruned_stale,
+            f"prune_missing failed to remove deleted file: {pruned_stale}",
+        )
+        after_stale = load_test_times(tsv2)
+        check(
+            "tests/unit/u/deleted_test.gd" not in after_stale
+            and "tests/unit/u/u_new_test.gd" in after_stale
+            and "tests/parity/sharded_test.gd@0/2" in after_stale,
+            f"unexpected keys after --prune-stale: {after_stale}",
+        )
+
     if failures:
         print(f"SELFTEST FAILED ({len(failures)} failures):")
         for f in failures:
@@ -1031,13 +1217,24 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument(
         "--record-times",
         action="store_true",
-        help="Atomically update reports/test-times.tsv with measured suite timings.",
+        help="Atomically update reports/test-times.tsv with measured suite timings (auto-prunes superseded unsharded keys).",
+    )
+    parser.add_argument(
+        "--prune-stale",
+        action="store_true",
+        help="Prune stale entries (missing files, outdated shard counts, and unsharded keys superseded by @i/N shards) from reports/test-times.tsv.",
     )
     parser.add_argument(
         "--max-per-bucket",
         type=int,
         default=DEFAULT_MAX_PER_BUCKET,
         help="Maximum test files packed into a single bucket.",
+    )
+    parser.add_argument(
+        "--max-unknown-per-bucket",
+        type=int,
+        default=DEFAULT_MAX_UNKNOWN_PER_BUCKET,
+        help="Maximum unrecorded test files allowed in a single bucket (<=0 disables cap).",
     )
     parser.add_argument(
         "--boot-secs",
@@ -1049,7 +1246,13 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         "--unknown-secs",
         type=float,
         default=DEFAULT_UNKNOWN_BODY,
-        help="Conservative body time estimate (s) for files missing from reports/test-times.tsv.",
+        help="Conservative body time estimate (s) for non-integration files missing from reports/test-times.tsv.",
+    )
+    parser.add_argument(
+        "--unknown-integration-secs",
+        type=float,
+        default=DEFAULT_UNKNOWN_INTEGRATION_BODY,
+        help="Conservative body time estimate (s) for tests/integration/ files missing from reports/test-times.tsv.",
     )
     parser.add_argument(
         "--keep-logs",
@@ -1070,11 +1273,20 @@ def main(argv: Optional[list[str]] = None) -> int:
     if args.selftest:
         return run_selftest()
 
+    root = Path(__file__).resolve().parent.parent
+    times_path = root / TIMES_REL_PATH
+
+    if args.prune_stale and not args.all and not args.paths:
+        pruned = save_test_times_atomic(times_path, {}, prune_superseded=True, root=root, prune_missing=True)
+        print(f"Pruned {len(pruned)} stale timing entry(s) from {TIMES_REL_PATH}.")
+        for k in pruned:
+            print(f"  - {k}")
+        return 0
+
     if not args.all and not args.paths:
-        print("Error: specify one or more test paths, --all, or --selftest.", file=sys.stderr)
+        print("Error: specify one or more test paths, --all, --prune-stale, or --selftest.", file=sys.stderr)
         return 2
 
-    root = Path(__file__).resolve().parent.parent
     try:
         files = discover_test_files(root, args.paths, run_all=args.all)
     except FileNotFoundError as exc:
@@ -1085,7 +1297,6 @@ def main(argv: Optional[list[str]] = None) -> int:
         print("Error: no *_test.gd files matched the given targets.", file=sys.stderr)
         return 2
 
-    times_path = root / TIMES_REL_PATH
     times = load_test_times(times_path)
     units = build_units(
         root=root,
@@ -1094,6 +1305,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         honor_shards=not args.no_shards,
         boot_secs=args.boot_secs,
         unknown_body=args.unknown_secs,
+        unknown_integration_body=args.unknown_integration_secs,
     )
     eff_jobs = max(1, min(args.jobs, len(units)))
     buckets = plan_buckets(
@@ -1103,6 +1315,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         max_per_bucket=args.max_per_bucket,
         isolate=args.isolate,
         timeout_secs=args.timeout,
+        max_unknown_per_bucket=args.max_unknown_per_bucket,
     )
     eff_jobs = max(1, min(eff_jobs, len(buckets)))
 
@@ -1225,23 +1438,33 @@ def main(argv: Optional[list[str]] = None) -> int:
     all_skipped = len(results) > 0 and total_cases == 0 and all(r.no_tests_found for r in results)
     overall_ok = (len(failed_buckets) == 0) and (len(results) == len(buckets)) and not all_skipped
 
-    if args.record_times:
+    if args.record_times or args.prune_stale:
         updates: dict[str, int] = {}
-        for res in results:
-            if res.timed_out:
-                continue
-            b = res.bucket
-            if len(b.units) == 1:
-                if res.has_summary or res.passed:
-                    updates[b.units[0].key] = max(1, round(res.wall_secs))
-            else:
-                for u in b.units:
-                    sr = res.suite_results.get(u.path)
-                    if sr is not None and sr.elapsed_secs is not None:
-                        updates[u.key] = max(1, round(args.boot_secs + sr.elapsed_secs))
-        if updates:
-            save_test_times_atomic(times_path, updates)
-            print(f"   recorded {len(updates)} suite timing(s) to {TIMES_REL_PATH}", flush=True)
+        if args.record_times:
+            for res in results:
+                if res.timed_out:
+                    continue
+                b = res.bucket
+                if len(b.units) == 1:
+                    if res.has_summary or res.passed:
+                        updates[b.units[0].key] = max(1, round(res.wall_secs))
+                else:
+                    for u in b.units:
+                        sr = res.suite_results.get(u.path)
+                        if sr is not None and sr.elapsed_secs is not None:
+                            updates[u.key] = max(1, round(args.boot_secs + sr.elapsed_secs))
+        if updates or args.prune_stale:
+            pruned = save_test_times_atomic(
+                times_path,
+                updates,
+                prune_superseded=True,
+                root=root,
+                prune_missing=args.prune_stale,
+            )
+            if updates:
+                print(f"   recorded {len(updates)} suite timing(s) to {TIMES_REL_PATH}", flush=True)
+            if pruned:
+                print(f"   pruned {len(pruned)} stale timing entry(s) from {TIMES_REL_PATH}", flush=True)
 
     status_word = "PASS" if overall_ok else "FAIL"
     slowest_desc = (

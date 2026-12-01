@@ -33,9 +33,16 @@ const _MarketAuctions := preload("res://src/gameplay/economy/market_auctions.gd"
 const _TMP_WORKER_DIR := "user://tmp_m1_mk_006_worker"
 const _TMP_SAVE_DIR := "user://tmp_m1_mk_006_saves"
 
+const _BASE_SPEC: Dictionary = {
+	"mode": "roll",
+	"name": "Lâm Đấu",
+	"gender": "male",
+	"origin": "tan_tu",
+	"playthrough_mode": KarmicRules.MODE_ONE_LIFE,
+}
+
 static var _gd_rank_on: GameData
 static var _gd_rank_off: GameData
-static var _base_save_json: String = ""
 
 
 func _assert_gt(a: float, b: float, msg: String) -> void:
@@ -63,7 +70,7 @@ static func _make_gd(rankings_on: bool) -> GameData:
 		return _gd_rank_on
 	if not rankings_on and _gd_rank_off != null:
 		return _gd_rank_off
-	var base := GameData.load_from("res://assets/data")
+	var base := game_data()
 	var files_copy: Dictionary = base.registry.files().duplicate()
 	var wg: Dictionary = base.file("world_generation").duplicate(true)
 	var cast: int = 0
@@ -79,7 +86,6 @@ static func _make_gd(rankings_on: bool) -> GameData:
 	files_copy["combat_rankings"] = rk
 	var gd := GameData.new()
 	gd.setup(DataRegistry.from_files(files_copy))
-	gd.freeze()
 	if rankings_on:
 		_gd_rank_on = gd
 	else:
@@ -88,29 +94,7 @@ static func _make_gd(rankings_on: bool) -> GameData:
 
 
 static func _make_session(gd: GameData, seed_v: int, mode: String = KarmicRules.MODE_ONE_LIFE) -> GameSession:
-	if _base_save_json == "":
-		var gd_init: GameData = _make_gd(false)
-		var llm0 := LlmService.new(gd_init)
-		llm0.enabled = false
-		var s0 := GameSession.new(gd_init, llm0, TestFixtures.tree())
-		s0.ratings_background = false
-		s0.new_game(50501, {
-			"mode": "roll",
-			"name": "Lâm Đấu",
-			"gender": "male",
-			"origin": "tan_tu",
-			"playthrough_mode": KarmicRules.MODE_ONE_LIFE,
-		})
-		s0.pending_event = {}
-		s0.pending_meta = {}
-		s0.pending_mercy = {}
-		_base_save_json = JSON.stringify(s0.to_dict())
-		s0.shutdown()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.ratings_background = false
-	s.load_dict(JSON.parse_string(_base_save_json))
+	var s := TestFixtures.cached_session(50501, _BASE_SPEC, gd)
 	s.seed_value = seed_v
 	s.playthrough_mode = mode
 	s.pending_event = {}
@@ -930,6 +914,7 @@ func test_ac3_stagger_schedule_s_spend_pause_english_bidding_and_dominance_regat
 			_assert_near(float(f2.g_eval), 0.0, 1e-9, "O(1) Stage-1 slot-dominance re-gate set g_eval == 0.0 for Lot 2 with 0 live mirror duels")
 			assert_true(bool(f2.dominated), "Dominated flag marked true on Lot 2")
 	var _u_s1 := s1_after
+	sess.shutdown()
 
 
 # ==================================================================================
@@ -1001,12 +986,15 @@ func test_ac4_open_window_auto_resolve_claim_box_death_hooks_save_load_and_tick_
 	assert_eq(store.write("mk006_mid_notice", snap1), OK, "Saved mid-notice session")
 	var loaded_v: Variant = store.read("mk006_mid_notice")
 	assert_true(loaded_v is Dictionary, "Read back mid-notice save")
-	var sess_re := GameSession.new(gd, LlmService.new(gd), TestFixtures.tree())
+	var llm_re := LlmService.new(gd)
+	llm_re.enabled = false
+	var sess_re := GameSession.new(gd, llm_re, TestFixtures.tree())
 	sess_re.ratings_background = false
 	var lr: Dictionary = sess_re.load_dict(loaded_v)
 	assert_true(bool(lr.ok), "Reloaded mid-notice save cleanly")
 	assert_eq(sess_re.db.get_record(_MarketAuctions.TABLE, auc_id).get("lots", []).size(), 2, "Consigned lots preserved across Save/Load")
 	assert_eq(sess_re.player.linh_thach, sess.player.linh_thach, "Escrowed player purse preserved across Save/Load")
+	sess_re.shutdown()
 
 	# 3) Advance 1 season to enter season T: WorldTicker.tick() must mark "open" and NEVER auto-resolve!
 	sess._pass_season("")
@@ -1158,3 +1146,6 @@ func test_ac4_open_window_auto_resolve_claim_box_death_hooks_save_load_and_tick_
 
 	# Cleanup save artifact
 	store.delete("mk006_mid_notice")
+	ol_sess.shutdown()
+	ct_sess.shutdown()
+	sess.shutdown()

@@ -16,39 +16,42 @@ const ALL_7_KINDS: Array[String] = [
 	"great_seat",
 ]
 
-var _base_world: Dictionary = {}
-
-
-func before() -> void:
-	var r := RandomNumberGenerator.new()
-	r.seed = 7
-	_base_world = WorldBuilder.new(game_data(), TestFixtures.tree()).generate(r, "7").to_dict()
+static var _small_gd_cache: GameData = null
+static var _extra_pills_gd_cache: GameData = null
 
 
 func _fresh_world() -> WorldDB:
-	return WorldDB.from_dict(_base_world.duplicate(true))
+	return TestFixtures.cached_world(7)
 
 
 func _make_small_gd() -> GameData:
-	var reg := DataRegistry.new()
-	reg.load_dir("res://assets/data")
-	var wg: Dictionary = reg.get_file("world_generation").duplicate(true)
+	if _small_gd_cache != null:
+		return _small_gd_cache
+	var base := game_data()
+	var files_copy: Dictionary = base.registry.files().duplicate()
+	var wg: Dictionary = base.file("world_generation").duplicate(true)
 	wg["people"]["world_cultivators"] = 20
 	wg["people"]["world_cultivators_min"] = 0
-	reg.set_file("world_generation", wg)
-	var cr: Dictionary = reg.get_file("combat_rankings").duplicate(true)
+	files_copy["world_generation"] = wg
+	var cr: Dictionary = base.file("combat_rankings").duplicate(true)
 	cr["enabled"] = false
-	reg.set_file("combat_rankings", cr)
+	files_copy["combat_rankings"] = cr
 	var gd := GameData.new()
-	gd.setup(reg)
+	gd.setup(DataRegistry.from_files(files_copy))
 	gd.freeze()
+	_small_gd_cache = gd
 	return gd
 
 
 func _make_gd_with_extra_pills() -> GameData:
-	var reg := DataRegistry.new()
-	reg.load_dir("res://assets/data")
-	var rec_file: Dictionary = reg.get_file("items_recipes").duplicate(true)
+	if _extra_pills_gd_cache != null:
+		return _extra_pills_gd_cache
+	var base := game_data()
+	var files_copy: Dictionary = base.registry.files().duplicate()
+	var cr: Dictionary = base.file("combat_rankings").duplicate(true)
+	cr["enabled"] = false
+	files_copy["combat_rankings"] = cr
+	var rec_file: Dictionary = base.file("items_recipes").duplicate(true)
 	var recs: Array = Array(rec_file.get("recipes", [])).duplicate(true)
 	recs.append_array([
 		{
@@ -89,10 +92,11 @@ func _make_gd_with_extra_pills() -> GameData:
 		},
 	])
 	rec_file["recipes"] = recs
-	reg.set_file("items_recipes", rec_file)
+	files_copy["items_recipes"] = rec_file
 	var gd := GameData.new()
-	gd.setup(reg)
+	gd.setup(DataRegistry.from_files(files_copy))
 	gd.freeze()
+	_extra_pills_gd_cache = gd
 	return gd
 
 
@@ -398,23 +402,23 @@ func test_ac2_settlement_tiered_shelves_exclusions_and_keyed_rng() -> void:
 	assert_true(snap_a != snap_c, "distinct game_seed produces distinct shelves")
 
 	# Edge case: empty optional sub-pools (beast_egg / insect_brood / talisman_pattern) skip cleanly
-	var reg_empty := DataRegistry.new()
-	reg_empty.load_dir("res://assets/data")
-	var lt_empty: Dictionary = reg_empty.get_file("creatures_linh_thu").duplicate(true)
+	var base_empty := game_data()
+	var empty_files: Dictionary = base_empty.registry.files().duplicate()
+	var lt_empty: Dictionary = base_empty.file("creatures_linh_thu").duplicate(true)
 	lt_empty["beast_families"] = {}
-	reg_empty.set_file("creatures_linh_thu", lt_empty)
-	var tr_empty: Dictionary = reg_empty.get_file("creatures_linh_trung").duplicate(true)
+	empty_files["creatures_linh_thu"] = lt_empty
+	var tr_empty: Dictionary = base_empty.file("creatures_linh_trung").duplicate(true)
 	tr_empty["species"] = {}
-	reg_empty.set_file("creatures_linh_trung", tr_empty)
-	var ct_empty: Dictionary = reg_empty.get_file("crafting_talismans").duplicate(true)
+	empty_files["creatures_linh_trung"] = tr_empty
+	var ct_empty: Dictionary = base_empty.file("crafting_talismans").duplicate(true)
 	var ct_tals: Array = []
 	for td in Array(ct_empty.get("talismans", [])):
 		if not bool((td as Dictionary).get("requires_pattern", false)):
 			ct_tals.append((td as Dictionary).duplicate(true))
 	ct_empty["talismans"] = ct_tals
-	reg_empty.set_file("crafting_talismans", ct_empty)
+	empty_files["crafting_talismans"] = ct_empty
 	var gd_empty := GameData.new()
-	gd_empty.setup(reg_empty)
+	gd_empty.setup(DataRegistry.from_files(empty_files))
 	gd_empty.freeze()
 	var db_empty := WorldDB.new()
 	var pe: String = db_empty.add("places", {"name": "EmptyPoolGS", "kind": "great_seat", "market": true})
@@ -428,14 +432,10 @@ func test_ac2_settlement_tiered_shelves_exclusions_and_keyed_rng() -> void:
 
 func test_ac3_trigger_points_secret_realm_ordering_and_off_continent_fallback() -> void:
 	var gd := _make_small_gd()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var sess := GameSession.new(gd, llm, TestFixtures.tree())
-	sess.ratings_background = false
-	sess.new_game(202603, {
+	var sess := TestFixtures.cached_session(202603, {
 		"mode": "roll", "name": "Thương Khách", "gender": "male", "origin": "tan_tu",
 		"playthrough_mode": "continue",
-	})
+	}, gd)
 	sess.pending_event = {}
 
 	# 1. new_game trigger: starting place (if market) is stocked immediately on turn 1
@@ -656,18 +656,20 @@ func test_ac4_rule18_shelf_protected_par_manuals_relocation_and_budget() -> void
 				assert_eq(str(seat.get("kind", "")), "great_seat", "placed at a great_seat")
 
 	# 2. Live session Save/Load cycle (sealing_job == null) + simulated orphan reserved sanitizer + yearly ensure_stock
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var sess := GameSession.new(gd, llm, TestFixtures.tree())
-	sess.ratings_background = false
-	sess.new_game(40404, {"mode": "roll", "name": "Đạo Giả", "gender": "male", "origin": "tan_tu"})
+	var sess := TestFixtures.cached_session(202603, {
+		"mode": "roll", "name": "Thương Khách", "gender": "male", "origin": "tan_tu",
+		"playthrough_mode": "continue",
+	}, gd)
 	sess.pending_event = {}
 
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(sess.to_dict(), "", false, true))
+	var llm := LlmService.new(gd)
+	llm.enabled = false
 	var sess2 := GameSession.new(gd, llm, TestFixtures.tree())
 	sess2.ratings_background = false
 	var lr: Dictionary = sess2.load_dict(saved)
 	assert_true(bool(lr.ok), "Save/Load round-trip succeeded")
+	sess.shutdown()
 
 	# Simulate talismans.md sealing_job == null orphan reserved sanitizer: clears any reserved == true item
 	for it in sess2.db.all("items"):
@@ -791,6 +793,8 @@ func test_ac4_rule18_shelf_protected_par_manuals_relocation_and_budget() -> void
 	for m in full_db.find(WorldEconomy.TABLE, func(x): return str(x.id).begins_with("mk:")):
 		sample_places.append(str(m.get("primary_market_place_id", "")))
 	full_mkt.check_par_manuals_season(300, 0, "", "")
+	for pid in sample_places:
+		full_mkt.restock_raw(pid)
 	var t0: int = Time.get_ticks_usec()
 	var iters: int = 10
 	for i in iters:

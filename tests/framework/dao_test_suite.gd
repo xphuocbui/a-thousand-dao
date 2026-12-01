@@ -60,6 +60,16 @@ static func game_data() -> GameData:
 	return TestFixtures.game_data()
 
 
+## A fresh, isolated GameSession restored from a process-wide cached snapshot.
+static func cached_session(seed_v: int = 4242, spec: Dictionary = {}, gd: GameData = null, llm: LlmService = null) -> GameSession:
+	return TestFixtures.cached_session(seed_v, spec, gd, llm)
+
+
+## A fresh, isolated WorldDB restored from a process-wide cached snapshot.
+static func cached_world(seed_v: int = 4242, gd: GameData = null) -> WorldDB:
+	return TestFixtures.cached_world(seed_v, gd)
+
+
 ## A seeded RNG for deterministic tests.
 static func rng(seed_value: int = 12345) -> RandomNumberGenerator:
 	var r := RandomNumberGenerator.new()

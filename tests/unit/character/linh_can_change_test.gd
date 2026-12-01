@@ -3,11 +3,7 @@ extends DaoTestSuite
 
 
 func _session(purities: Dictionary = {"hoa": 70, "moc": 30}) -> GameSession:
-	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.new_game(4242, {"mode": "custom", "name": "Đổi", "gender": "male", "origin": "tan_tu",
+	var s := TestFixtures.cached_session(4242, {"mode": "custom", "name": "Đổi", "gender": "male", "origin": "tan_tu",
 		"thien_phu": {}, "purities": purities, "variants": []})
 	s.pending_event = {}
 	return s

@@ -6,30 +6,47 @@ extends DaoTestSuite
 ## AC-CK-14 (entered hidden place shows authored candidates only, never new game's rolled site).
 
 
+static var _gd_small: GameData = null
+static var _base_snaps: Dictionary = {}
+
+
 func _small_gd() -> GameData:
-	var base := game_data()
-	var files_copy: Dictionary = base.registry.files().duplicate()
-	var wg: Dictionary = base.file("world_generation").duplicate(true)
-	wg["people"]["world_cultivators"] = 40
-	wg["people"]["world_cultivators_min"] = 0
-	files_copy["world_generation"] = wg
-	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
-	rk["enabled"] = false
-	files_copy["combat_rankings"] = rk
-	var gd := GameData.new()
-	gd.setup(DataRegistry.from_files(files_copy))
-	return gd
+	if _gd_small == null:
+		var base := game_data()
+		var files_copy: Dictionary = base.registry.files().duplicate()
+		var wg: Dictionary = base.file("world_generation").duplicate(true)
+		wg["people"]["world_cultivators"] = 40
+		wg["people"]["world_cultivators_min"] = 0
+		files_copy["world_generation"] = wg
+		var rk: Dictionary = base.file("combat_rankings").duplicate(true)
+		rk["enabled"] = false
+		files_copy["combat_rankings"] = rk
+		var gd := GameData.new()
+		gd.setup(DataRegistry.from_files(files_copy))
+		_gd_small = gd
+	return _gd_small
 
 
 func _session(gd: GameData, store: CodexStore, mode: String, seed_v: int) -> GameSession:
+	if not _base_snaps.has(seed_v):
+		var llm0 := LlmService.new(gd)
+		llm0.enabled = false
+		var s0 := GameSession.new(gd, llm0, TestFixtures.tree(), CodexStore.new(""))
+		s0.ratings_background = false
+		s0.new_game(seed_v, {
+			"mode": "roll", "name": "Tiền Kiếp", "gender": "male", "origin": "tan_tu",
+			"playthrough_mode": KarmicRules.MODE_ONE_LIFE,
+		})
+		s0.pending_event = {}
+		_base_snaps[seed_v] = s0.to_dict()
+		s0.shutdown()
 	var llm := LlmService.new(gd)
 	llm.enabled = false
 	var s := GameSession.new(gd, llm, TestFixtures.tree(), store)
 	s.ratings_background = false
-	s.new_game(seed_v, {
-		"mode": "roll", "name": "Tiền Kiếp", "gender": "male", "origin": "tan_tu",
-		"playthrough_mode": mode,
-	})
+	s.load_dict(_base_snaps[seed_v] as Dictionary)
+	s.playthrough_mode = mode
+	s.playthrough_id = s._mint_playthrough_id()
 	s.pending_event = {}
 	return s
 
@@ -102,7 +119,7 @@ func test_rebirth_recognition_capped_at_2_and_no_automatic_ties_ac22() -> void:
 func test_known_recipe_remembered_in_new_life_with_requirements_unchanged_ac13() -> void:
 	var gd := _small_gd()
 	var store := CodexStore.new("")
-	var s1 := _session(gd, store, "one_life", 8402)
+	var s1 := _session(gd, store, "one_life", 8401)
 	# Give Life 1 high Đan Đạo and plenty of herbs to craft tu_khi_dan successfully.
 	s1.player.skills["dan_dao"] = {"level": 6, "xp": 0.0}
 	s1.player.thien_phu["ngo_tinh"] = 100
@@ -120,13 +137,14 @@ func test_known_recipe_remembered_in_new_life_with_requirements_unchanged_ac13()
 				var h2: Dictionary = s1.items.herb(bh, 30.0)
 				h2["owner_id"] = s1.player.id
 				s1.db.add("items", h2)
+	s1.rng.seed = 1
 	var cr: Dictionary = s1.craft("tu_khi_dan")
 	assert_true(bool(cr.ok), "Life 1 crafted tu_khi_dan")
 	assert_true(store.level_of(Codex.BOOK_RECIPES, "tu_khi_dan") == CodexStore.LEVEL_KNOWN, "AC-CK-13: crafted recipe written as known to profile Codex")
 	assert_true(s1.k_new_this_life >= 1, "k_new_this_life incremented for first-time known recipe")
 
 	# Life 2: fresh playthrough sharing the same CodexStore, zero herbs & Đan Đạo 0.
-	var s2 := _session(gd, store, "one_life", 8403)
+	var s2 := _session(gd, store, "one_life", 8401)
 	for it in s2.db.items_of(s2.player.id):
 		if str(it.get("kind", "")) == "herb":
 			s2.db.remove("items", str(it.id))
@@ -148,7 +166,7 @@ func test_known_recipe_remembered_in_new_life_with_requirements_unchanged_ac13()
 func test_entered_hidden_place_masks_rolled_site_across_games_ac14() -> void:
 	var gd := _small_gd()
 	var store := CodexStore.new("")
-	var s1 := _session(gd, store, "one_life", 8404)
+	var s1 := _session(gd, store, "one_life", 8401)
 	var authored_slots: Array = gd.file("world_history").get("hidden_slots", [])
 	assert_true(authored_slots.size() > 0, "world_history has hidden_slots")
 	var slot_id: String = str(authored_slots[0].slot)

@@ -54,11 +54,8 @@ func _add_artifact(db: WorldDB, owner_id: String, base: String, attack: float, d
 
 
 func _make_session(seed_val: int = 5151) -> GameSession:
-	var gd := game_data()
-	var llm := LlmService.new(gd)
-	llm.enabled = false
-	var s := GameSession.new(gd, llm, TestFixtures.tree())
-	s.new_game(seed_val, {"mode": "roll", "name": "BảnMệnh", "gender": "male", "origin": "tan_tu"})
+	var s := cached_session(seed_val, {"mode": "roll", "gender": "male", "origin": "tan_tu"})
+	s.player.name = "BảnMệnh"
 	s.pending_event = {}
 	s.pending_mercy = {}
 	s.player.equipped.clear()

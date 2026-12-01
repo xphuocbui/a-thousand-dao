@@ -12,11 +12,18 @@ func before() -> void:
 
 
 func _gd_with(event: String, chance: float) -> GameData:
-	var gd := GameData.load_from("res://assets/data")
-	gd.world_gen().people.world_cultivators = 80
-	for k in gd.file(Provinces.FILE).events.kinds:
-		gd.file(Provinces.FILE).events.kinds[k]["chance"] = chance if str(k) == event else 0.0
-	gd.file(Provinces.FILE).events["log"] = false
+	var base := game_data()
+	var files_copy: Dictionary = base.registry.files().duplicate()
+	var prov: Dictionary = base.file(Provinces.FILE).duplicate(true)
+	for k in prov.events.kinds:
+		prov.events.kinds[k]["chance"] = chance if str(k) == event else 0.0
+	prov.events["log"] = false
+	files_copy[Provinces.FILE] = prov
+	var rk: Dictionary = base.file("combat_rankings").duplicate(true)
+	rk["enabled"] = false
+	files_copy["combat_rankings"] = rk
+	var gd := GameData.new()
+	gd.setup(DataRegistry.from_files(files_copy))
 	return gd
 
 
@@ -41,8 +48,9 @@ func test_a_blight_strikes_and_cuts_herbs_then_expires() -> void:
 	assert_true(Provinces.has_event(v, "blight"), "struck by a blight at chance 1")
 	assert_true(Provinces.states(gd, _db, v).has("struck"), "the province shows Struck")
 	assert_near(Provinces.mult_of(v, "production", "herb"), 0.3, 1e-9, "herbs at 30 %")
+	var gd_off := _gd_with("blight", 0.0)
 	for i in 4:
-		Provinces.events(_gd_with("blight", 0.0), _db, 1201, i + 1)
+		Provinces.events(gd_off, _db, 1201, i + 1)
 	assert_false(Provinces.has_event(v, "blight"), "gone after its 4 seasons")
 	v["modifiers"] = keep
 	for x in others:

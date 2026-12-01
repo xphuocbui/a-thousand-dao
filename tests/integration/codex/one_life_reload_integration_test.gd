@@ -2,7 +2,12 @@ extends DaoTestSuite
 ## Codex & Karmic Carryover (#12) One Life save/reload achievement block integration test (AC-CK-21).
 
 
+static var _gd_small: GameData
+
+
 func _small_gd() -> GameData:
+	if _gd_small != null:
+		return _gd_small
 	var base := game_data()
 	var files_copy: Dictionary = base.registry.files().duplicate()
 	var wg: Dictionary = base.file("world_generation").duplicate(true)
@@ -14,7 +19,8 @@ func _small_gd() -> GameData:
 	files_copy["combat_rankings"] = rk
 	var gd := GameData.new()
 	gd.setup(DataRegistry.from_files(files_copy))
-	return gd
+	_gd_small = gd
+	return _gd_small
 
 
 func _ids(list: Array) -> Array:
@@ -28,12 +34,10 @@ func test_one_life_reload_after_death_marks_death_reloaded_and_blocks_prestige_a
 	llm.enabled = false
 
 	# 1. Start a Fated One Life and save BEFORE dying.
-	var s1 := GameSession.new(gd, llm, TestFixtures.tree(), codex_store)
-	s1.ratings_background = false
-	s1.new_game(8301, {
+	var s1 := TestFixtures.cached_session(8301, {
 		"mode": "roll", "name": "Bất Tử Thử", "gender": "male", "origin": "tan_tu",
 		"playthrough_mode": "one_life",
-	})
+	}, gd, llm, codex_store)
 	s1.pending_event = {}
 	assert_false(s1.death_reloaded, "fresh One Life has death_reloaded == false")
 	var pre_death_json: String = JSON.stringify(s1.to_dict())
@@ -66,24 +70,20 @@ func test_one_life_reload_after_death_marks_death_reloaded_and_blocks_prestige_a
 	assert_false(earned.has("one_life_ket_dan"), "AC-CK-21: one_life_ket_dan blocked after reload")
 
 	# 5. Contrast: unbroken One Life earns one_life prestige achievements.
-	var s_clean := GameSession.new(gd, llm, TestFixtures.tree(), codex_store)
-	s_clean.ratings_background = false
-	s_clean.new_game(8302, {
+	var s_clean := TestFixtures.cached_session(8302, {
 		"mode": "roll", "name": "Nhất Sinh Thuần", "gender": "male", "origin": "tan_tu",
 		"playthrough_mode": "one_life",
-	})
+	}, gd, llm, codex_store)
 	var book_clean := Achievements.new(gd, AchievementStore.new())
 	s_clean.player.realm_index = 1
 	var earned_clean: Array = _ids(book_clean.check(s_clean))
 	assert_true(earned_clean.has("one_life_truc_co"), "unbroken One Life earns one_life_truc_co")
 
 	# 6. Contrast: Continue mode never earns one_life prestige achievements.
-	var s_cont := GameSession.new(gd, llm, TestFixtures.tree(), codex_store)
-	s_cont.ratings_background = false
-	s_cont.new_game(8303, {
+	var s_cont := TestFixtures.cached_session(8303, {
 		"mode": "roll", "name": "Luân Hồi Giả", "gender": "male", "origin": "tan_tu",
 		"playthrough_mode": "continue",
-	})
+	}, gd, llm, codex_store)
 	var book_cont := Achievements.new(gd, AchievementStore.new())
 	s_cont.player.realm_index = 4
 	var earned_cont: Array = _ids(book_cont.check(s_cont))
