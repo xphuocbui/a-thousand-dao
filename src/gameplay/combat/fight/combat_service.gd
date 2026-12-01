@@ -23,6 +23,17 @@ func _init(k: CombatConstants) -> void:
 	_k = k
 
 
+## Compiles [param c] for a live player/event fight resolved by [CombatService], explicitly including finite
+## consumables (`slotted_talismans`, `talisman_pouch`, Fight-Start Prep, and `slotted_phu_bao`; `for_ranking = false`)
+## in contrast to `#44` [RatingService] which strictly excludes consumables (`npc-builds.md` Rule 9b, `talismans.md:142`).
+static func compile_live_fighter(c: Character, gd: GameData, db: WorldDB, sheet: StatSheet,
+		fight_prep: Dictionary = {}, report: Array = [], compile_errors: Array = []) -> FighterProfile:
+	var live_prep: Dictionary = fight_prep.duplicate(true)
+	live_prep["for_ranking"] = false
+	live_prep["exclude_consumables"] = false
+	return FighterCompiler.compile(c, gd, db, sheet, report, compile_errors, live_prep)
+
+
 ## Runs [param request]. Returns null, with [member errors] naming each problem, for a request the engine cannot run.
 func resolve(request: FightRequest) -> FightResult:
 	errors = []

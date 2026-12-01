@@ -1808,7 +1808,8 @@ func player_season(c: Character, sheet: StatSheet, _ctx: Dictionary = {}) -> Dic
 	}
 
 
-## Conserved S6 NPC Spirit Beast upkeep (Rule 6, `ADR-0014`, `AC-SB-23`, `TR-world-002`/`004`).
+## Conserved S6 NPC Spirit Beast & Spirit Insect Colony upkeep (Rule 6, `npc-builds.md` Rule 9c, `ADR-0014`,
+## `AC-SB-23`, `AC-NB-23`, `TR-world-002`/`004`).
 ## Runs strictly after S2 deaths and `CaveAbode.npc_season()`, guarded on `money != null`.
 ## Operates strictly on plain `WorldDB` Dictionaries (ZERO `Character` or `StatSheet` allocations),
 ## taking solely from disposable surplus above `reserve_by_realm[owner_r]` via a single batched
@@ -1852,6 +1853,44 @@ static func npc_season(gd: GameData, db: WorldDB, money: MoneyLedger, beasts_opt
 		var bill: float = float(feed_arr[r_b]) * (cross_mult if r_b > owner_r else 1.0)
 		due_by_owner[oid] = float(due_by_owner.get(oid, 0.0)) + bill
 
+	# Conserved NPC Spirit Insect Colony seasonal upkeep (npc-builds.md Rule 9c, AC-NB-23; zero Character allocs).
+	if gd.registry.has_file("creatures_linh_trung"):
+		var icfg: Dictionary = gd.file("creatures_linh_trung")
+		var fpr: Array = Array(icfg.get("feed_per_ref", [3, 15, 110, 750, 5500]))
+		var nref: Array = Array(icfg.get("n_ref", [50, 120, 300, 750, 1800]))
+		var ic_max_i: int = mini(fpr.size(), nref.size()) - 1
+		if ic_max_i >= 0:
+			var ic_cross: float = float(icfg.get("cross_realm_feed_mult", 2.0))
+			var maint_frac: float = float(icfg.get("maintain_feed_frac", 0.35))
+			for raw_p in db.living_raw():
+				var p: Dictionary = raw_p
+				if not bool(p.get("alive", false)) or bool(p.get("is_player", false)) or bool(p.get("is_beast", false)):
+					continue
+				var cols_v: Variant = p.get("insect_colonies", null)
+				if not (cols_v is Array) or (cols_v as Array).is_empty():
+					continue
+				var pid: String = str(p.get("id", ""))
+				if pid == "":
+					continue
+				var owner_r_c: int = int(p.get("realm_index", 0))
+				var col_due: float = 0.0
+				for raw_col in cols_v as Array:
+					if not (raw_col is Dictionary):
+						continue
+					var col: Dictionary = raw_col as Dictionary
+					var mode_s: String = str(col.get("mode", "maintain"))
+					if mode_s == "dormant":
+						continue
+					var t_c: int = clampi(int(col.get("tier", 0)), 0, ic_max_i)
+					var cnt_c: float = float(maxi(1, int(col.get("count", 1))))
+					var raw_c: float = float(fpr[t_c]) * (cnt_c / maxf(1.0, float(nref[t_c]))) * (ic_cross if t_c > owner_r_c else 1.0)
+					var full_c: float = maxf(1.0, ceil(raw_c - 1e-9))
+					var eff_c: float = maxf(1.0, ceil(full_c * maint_frac - 1e-9)) if mode_s == "maintain" else full_c
+					col_due += eff_c
+				if col_due > 0.0:
+					owner_recs[pid] = p
+					due_by_owner[pid] = float(due_by_owner.get(pid, 0.0)) + col_due
+
 	if due_by_owner.is_empty():
 		return 0.0
 
@@ -1874,6 +1913,151 @@ static func npc_season(gd: GameData, db: WorldDB, money: MoneyLedger, beasts_opt
 	if takes.is_empty():
 		return 0.0
 	return money.burn_many(takes, "craft_fuel")
+
+
+## Spawns a deterministic procedural Spirit Beast owned by [param owner_rec] at [param beast_realm]
+## (`<= owner.realm_index`) using keyed stream [param rng] (`npc-builds.md` Rule 9c & F8, `AC-NB-23`).
+## Writes canonical `tags` (NEVER `beast_tags`), v2 `family_id`, `linh_can` & `root`, respects Capability `#17`
+## 1-active-companion auto-bench, registers the beast in [param db], and appends its ID to `owner_rec["beasts"]`.
+## Returns the new beast person ID (or `""` on failure).
+static func create_procedural_beast(
+	gd: GameData,
+	db: WorldDB,
+	owner_rec: Dictionary,
+	beast_realm: int,
+	rng: RandomNumberGenerator,
+	opts: Dictionary = {}
+) -> String:
+	if gd == null or db == null or owner_rec.is_empty() or rng == null:
+		return ""
+	if gd.registry == null or not gd.registry.has_file("creatures_linh_thu"):
+		return ""
+	var oid: String = str(owner_rec.get("id", ""))
+	if oid == "" or not bool(owner_rec.get("alive", false)) or bool(owner_rec.get("is_beast", false)):
+		return ""
+	var owner_r: int = clampi(int(owner_rec.get("realm_index", 0)), 0, maxi(0, gd.realms().size() - 1))
+	var b_realm: int = clampi(beast_realm, 0, owner_r)
+	var cfg: Dictionary = gd.file("creatures_linh_thu")
+	var fams: Dictionary = cfg.get("beast_families", {})
+	if fams.is_empty():
+		return ""
+	var all_fids: Array = fams.keys()
+	all_fids.sort()
+	# Prefer families whose default_element matches the owner's Spiritual Root when available.
+	var owner_els: Dictionary = {}
+	var olc: Variant = owner_rec.get("linh_can", null)
+	if olc is Dictionary:
+		for ek in Dictionary((olc as Dictionary).get("elements", {})).keys():
+			owner_els[str(ek)] = true
+		for vk in Dictionary((olc as Dictionary).get("variants", {})).keys():
+			owner_els[str(vk)] = true
+	var matching_fids: Array = []
+	for raw_fid in all_fids:
+		var fid_k: String = str(raw_fid)
+		var def_el: String = str((fams[fid_k] as Dictionary).get("default_element", ""))
+		if def_el != "" and owner_els.has(def_el):
+			matching_fids.append(fid_k)
+	var pool: Array = matching_fids if not matching_fids.is_empty() else all_fids
+	var fid: String = str(pool[rng.randi_range(0, pool.size() - 1)])
+	var fdef: Dictionary = fams[fid] as Dictionary
+
+	var btags: Array = []
+	for raw_tg in Array(fdef.get("tags", [])):
+		var ts: String = str(raw_tg)
+		if ts != "" and not btags.has(ts):
+			btags.append(ts)
+	if not btags.has("companion"):
+		btags.append("companion")
+
+	var elem: String = str(fdef.get("default_element", "phong"))
+	var lc := LinhCan.new()
+	var default_purity: float = float(gd.attributes().get("linh_can", {}).get("purity_mean", 60.0))
+	if gd.element_cycle().has(elem):
+		lc.elements[elem] = default_purity
+	elif elem != "":
+		lc.variants[elem] = default_purity
+	lc.recompute_derived(gd)
+
+	var max_stage: int = maxi(0, gd.stage_count(b_realm) - 1)
+	var b_stage: int = clampi(rng.randi_range(0, max_stage), 0, max_stage)
+	var b_level: int = Ladder.stage_first_level(gd, b_realm, b_stage)
+	var blife: float = maxf(10.0, beast_lifespan_for(gd, b_realm))
+	var b_age: float = snappedf(rng.randf_range(1.0, maxf(2.0, blife * 0.55)), 0.25)
+	var species: String = str(fdef.get("name_vi", fdef.get("name", fid)))
+	var b_name: String = str(opts.get("name", ""))
+	if b_name == "":
+		var b_cfg: Dictionary = gd.combat().get("beast", {})
+		var pref: Array = Array(b_cfg.get("name_prefixes", []))
+		var bases: Array = Array(b_cfg.get("name_bases", []))
+		if not pref.is_empty() and not bases.is_empty():
+			b_name = "%s %s" % [str(pref[rng.randi_range(0, pref.size() - 1)]), str(bases[rng.randi_range(0, bases.size() - 1)])]
+		else:
+			b_name = species if species != "" else "Linh Thú"
+
+	var owner_has_cap17: bool = false
+	for raw_cap in Array(owner_rec.get("capabilities", [])):
+		if int(raw_cap) == 17:
+			owner_has_cap17 = true
+			break
+	var already_active: bool = false
+	if owner_has_cap17:
+		for raw_bid in Array(owner_rec.get("beasts", [])):
+			var brec_ex: Dictionary = db.get_record("people", str(raw_bid))
+			if not brec_ex.is_empty() and bool(brec_ex.get("alive", false)) and bool(brec_ex.get("active_in_combat", true)):
+				already_active = true
+				break
+		if not already_active:
+			for raw_col in Array(owner_rec.get("insect_colonies", [])):
+				if raw_col is Dictionary and str((raw_col as Dictionary).get("mode", "maintain")) != "dormant" and int((raw_col as Dictionary).get("deploy_count", 0)) > 0:
+					already_active = true
+					break
+
+	var lc_dict: Dictionary = lc.to_dict()
+	var rec := {
+		"name": b_name,
+		"gender": "female" if rng.randf() < 0.5 else "male",
+		"age": b_age,
+		"alive": true,
+		"is_player": false,
+		"is_beast": true,
+		"archetype": "yeu_thu",
+		"sect_id": "",
+		"sect_rank": "",
+		"traits": [],
+		"attitude": 0,
+		"thien_phu": {"khi_van": 50},
+		"species": species,
+		"family_id": fid,
+		"tags": btags,
+		"realm_index": b_realm,
+		"stage": b_stage,
+		"level": b_level,
+		"level_peak": b_level,
+		"tu_vi": 0.0,
+		"linh_can": lc_dict,
+		"root": lc_dict.duplicate(true),
+		"owner_id": oid,
+		"location_id": str(owner_rec.get("location_id", "")),
+		"loyalty": int(cfg.get("loyalty", {}).get("start", 80)),
+		"is_natal": false,
+		"bond_years": 0.0,
+		"injured_seasons": 0,
+		"injured_this_season": false,
+		"hatched": false,
+		"hatched_this_season": false,
+		"advance_insight_pp": 0.0,
+		"active_in_combat": not (owner_has_cap17 and already_active),
+		"nickname": "",
+		"created_by": "worldgen_companion",
+	}
+	var bid: String = db.add("people", rec)
+	var owned_arr: Array = Array(owner_rec.get("beasts", [])).duplicate()
+	if not owned_arr.has(bid):
+		owned_arr.append(bid)
+	owner_rec["beasts"] = owned_arr
+	db.sync_purse(oid)
+	db.put("people", owner_rec)
+	return bid
 
 
 ## Resolves the beast's combat `dtype` via 2-step resolution (Rule 9):

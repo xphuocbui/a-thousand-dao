@@ -242,6 +242,9 @@ var quest_tree_points_used: int = 0
 var slotted_talismans: Array = []
 ## Persistent slotted Phù Bảo (max 1): {item_id: String, guard_spec: Array, blind_auto_arm: bool, free_slot: bool} or {}.
 var slotted_phu_bao: Dictionary = {}
+## NPC Builds Rule 9b (m2-nb-005, additive under SAVE_VERSION = 3): real-fight WorldDB talisman item IDs for
+## phu_luc / talisman_maker NPCs (excluded from #44 RatingService and #30 trade, lootable via items_on_death).
+var talisman_pouch: Array = []
 
 # --- Achievements & Durable Milestones (#32, additive under SAVE_VERSION = 3) ---
 ## Exact character age recorded when entering each major realm while player-controlled (int realm_index -> float age).
@@ -362,6 +365,7 @@ func to_dict() -> Dictionary:
 		"quest_tree_points_used": quest_tree_points_used,
 		"slotted_talismans": _serialized_slotted_talismans(),
 		"slotted_phu_bao": normalize_slotted_phu_bao(slotted_phu_bao),
+		"talisman_pouch": normalize_talisman_pouch(talisman_pouch),
 		"breakthrough_ages": normalize_breakthrough_ages(breakthrough_ages),
 		"hoa_than_root_tier": clampi(hoa_than_root_tier, 0, 5),
 		"ever_joined_sect": ever_joined_sect,
@@ -482,6 +486,33 @@ static func normalize_slotted_phu_bao(raw: Variant) -> Dictionary:
 	}
 
 
+## Deep-copies and normalizes [member talisman_pouch] (NPC Builds Rule 9b, `ADR-0011`, `TR-save-001`),
+## preserving canonical `String` item IDs (deduplicated) as well as any legacy/fixture Dictionary entries.
+static func normalize_talisman_pouch(raw: Variant) -> Array:
+	var out: Array = []
+	if not (raw is Array):
+		return out
+	var seen_ids := {}
+	for entry in raw as Array:
+		if entry is String:
+			var eid: String = (entry as String).strip_edges()
+			if eid != "" and not seen_ids.has(eid):
+				seen_ids[eid] = true
+				out.append(eid)
+		elif entry is Dictionary:
+			var d: Dictionary = (entry as Dictionary).duplicate(true)
+			if d.has("tier"):
+				d["tier"] = clampi(_as_int(d, "tier", 0), 0, 4)
+			if d.has("qty"):
+				d["qty"] = maxi(1, _as_int(d, "qty", 1))
+			if d.has("item_id"):
+				var iid: String = _as_str(d, "item_id", "")
+				if iid != "":
+					d["item_id"] = iid
+			out.append(d)
+	return out
+
+
 func _serialized_insect_colonies() -> Array:
 	var out: Array = []
 	for raw_col in insect_colonies:
@@ -574,7 +605,7 @@ static func validate_dict(d: Variant) -> String:
 				return "Character 'breakthrough_ages' entry '%s' must be a finite number." % str(bk)
 	for k in ["traits", "tie_rows", "met_list", "known_diagrams", "known_blueprints", "known_talisman_patterns", "attempt_log", "aux_tech",
 			"equipped", "tree_nodes", "capabilities", "visited", "beasts", "insect_colonies", "perks",
-			"interaction_buffs", "active_visits", "tribulation_buffs", "quest_boons", "slotted_talismans"]:
+			"interaction_buffs", "active_visits", "tribulation_buffs", "quest_boons", "slotted_talismans", "talisman_pouch"]:
 		if data.has(k) and not (data[k] is Array):
 			return "Character '%s' must be an Array." % k
 	if data.has("sealing_job") and data["sealing_job"] != null:
@@ -857,6 +888,7 @@ static func from_dict(d: Dictionary) -> Character:
 			if str(norm_st.get("template", "")) != "":
 				c.slotted_talismans.append(norm_st)
 	c.slotted_phu_bao = normalize_slotted_phu_bao(d.get("slotted_phu_bao", {}))
+	c.talisman_pouch = normalize_talisman_pouch(d.get("talisman_pouch", []))
 	c.breakthrough_ages = normalize_breakthrough_ages(d.get("breakthrough_ages", {}))
 	c.hoa_than_root_tier = clampi(_as_int(d, "hoa_than_root_tier", 0), 0, 5)
 	if d.has("ever_joined_sect"):

@@ -1689,3 +1689,106 @@ static func single_colony_payload_scale(
 		"pack_resonance": pack_resonance,
 	}], u_override)
 	return float(res.by_id.get("single", {}).get("payload_scale", 0.0))
+
+
+## Spawns a deterministic starter Spirit Insect Colony (`tier <= min(1, owner.realm_index)`) on [param owner_rec]
+## using keyed stream [param rng] (`npc-builds.md` Rule 9c & F8, `AC-NB-23`).
+## Enforces 1-per-`species_id` invariant and Capability `#17` auto-bench, appends the normalized colony to
+## `owner_rec["insect_colonies"]`, and persists to [param db] when non-null. Returns the created colony dict (or `{}`).
+static func create_procedural_colony(
+	gd: GameData,
+	db: WorldDB,
+	owner_rec: Dictionary,
+	col_tier: int,
+	rng: RandomNumberGenerator
+) -> Dictionary:
+	if gd == null or owner_rec.is_empty() or rng == null:
+		return {}
+	if gd.registry == null or not gd.registry.has_file("creatures_linh_trung"):
+		return {}
+	var oid: String = str(owner_rec.get("id", ""))
+	if oid == "" or not bool(owner_rec.get("alive", false)) or bool(owner_rec.get("is_beast", false)):
+		return {}
+	var cfg: Dictionary = gd.file("creatures_linh_trung")
+	var sp_map: Dictionary = cfg.get("species", {})
+	if sp_map.is_empty():
+		return {}
+	var owner_r: int = clampi(int(owner_rec.get("realm_index", 0)), 0, maxi(0, gd.realms().size() - 1))
+	var tier: int = clampi(col_tier, 0, mini(1, owner_r))
+
+	var existing_cols: Array = Array(owner_rec.get("insect_colonies", [])).duplicate(true)
+	var owned_species: Dictionary = {}
+	for raw_c in existing_cols:
+		if raw_c is Dictionary:
+			owned_species[str((raw_c as Dictionary).get("species_id", ""))] = true
+
+	var all_sp: Array = sp_map.keys()
+	all_sp.sort()
+	var avail: Array = []
+	var matching: Array = []
+	var owner_els: Dictionary = {}
+	var olc: Variant = owner_rec.get("linh_can", null)
+	if olc is Dictionary:
+		for ek in Dictionary((olc as Dictionary).get("elements", {})).keys():
+			owner_els[str(ek)] = true
+		for vk in Dictionary((olc as Dictionary).get("variants", {})).keys():
+			owner_els[str(vk)] = true
+	for raw_sid in all_sp:
+		var sid_k: String = str(raw_sid)
+		if owned_species.has(sid_k):
+			continue
+		avail.append(sid_k)
+		var sp_el: String = str((sp_map[sid_k] as Dictionary).get("element", ""))
+		if sp_el != "" and owner_els.has(sp_el):
+			matching.append(sid_k)
+	if avail.is_empty():
+		return {}
+	var pool: Array = matching if not matching.is_empty() else avail
+	var sp_id: String = str(pool[rng.randi_range(0, pool.size() - 1)])
+
+	var start_count: int = maxi(1, int(cfg.get("hatch_start_count", 20)))
+	var min_arr: Array = Array(cfg.get("n_deploy_min", [5, 12, 30, 75, 180]))
+	var dep_default: int = mini(start_count, int(min_arr[clampi(tier, 0, maxi(0, min_arr.size() - 1))]))
+	var owner_has_cap17: bool = false
+	for raw_cap in Array(owner_rec.get("capabilities", [])):
+		if int(raw_cap) == 17:
+			owner_has_cap17 = true
+			break
+	var already_active: bool = false
+	if owner_has_cap17:
+		if db != null:
+			for raw_bid in Array(owner_rec.get("beasts", [])):
+				var brec_ex: Dictionary = db.get_record("people", str(raw_bid))
+				if not brec_ex.is_empty() and bool(brec_ex.get("alive", false)) and bool(brec_ex.get("active_in_combat", true)):
+					already_active = true
+					break
+		if not already_active:
+			for raw_c in existing_cols:
+				if raw_c is Dictionary and str((raw_c as Dictionary).get("mode", "maintain")) != "dormant" and int((raw_c as Dictionary).get("deploy_count", 0)) > 0:
+					already_active = true
+					break
+
+	var col: Dictionary = Character.normalize_insect_colony({
+		"id": "col_%s_%s" % [oid, sp_id],
+		"species_id": sp_id,
+		"tier": tier,
+		"count": start_count,
+		"mode": "maintain",
+		"deploy_count": 0 if (owner_has_cap17 and already_active) else dep_default,
+		"breed_target": 0,
+		"diet_credit": 0.0,
+		"stone_substitute": false,
+		"sovereign": false,
+		"evolve_insight_pp": 0.0,
+		"dormant_seasons": 0,
+		"prepaid_feed_lt": 0,
+		"hatched_this_season": false,
+		"evolved_this_season": false,
+		"heirloom_locked": false,
+	})
+	existing_cols.append(col)
+	owner_rec["insect_colonies"] = existing_cols
+	if db != null:
+		db.sync_purse(oid)
+		db.put("people", owner_rec)
+	return col

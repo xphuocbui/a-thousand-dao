@@ -856,6 +856,7 @@ func _step_random_fill(rng: RandomNumberGenerator) -> void:
 	var empty_openings: int = 0
 	var redraws: int = 0
 	var loose_count: int = 0
+	var created_pids: Array = []
 	for sect in active_sects:
 		var sid: String = str(sect.id)
 		var skey: String = str(sect.get("key", sid))
@@ -954,6 +955,7 @@ func _step_random_fill(rng: RandomNumberGenerator) -> void:
 				if rng.randf() < float(_gd.world_gen().sects.member_archetype_share):
 					opts["archetype"] = str(chosen_sect.specialty)
 				var pid: String = _builds.create_person(rng, opts)
+				created_pids.append(pid)
 				var rec: Dictionary = _db.get_record("people", pid)
 				rec["born_year"] = current_year - int(floor(float(rec.age)))
 				openings[csid] = int(openings[csid]) - 1
@@ -976,6 +978,7 @@ func _step_random_fill(rng: RandomNumberGenerator) -> void:
 				else:
 					opts["archetype"] = "tan_tu" if rng.randf() < float(pc.loose_tan_tu_share) else ""
 				var pid: String = _builds.create_person(rng, opts)
+				created_pids.append(pid)
 				var rec: Dictionary = _db.get_record("people", pid)
 				rec["born_year"] = current_year - int(floor(float(rec.age)))
 				if str(rec.location_id) == "":
@@ -1033,10 +1036,15 @@ func _step_random_fill(rng: RandomNumberGenerator) -> void:
 			else:
 				opts["archetype"] = "tan_tu" if rng.randf() < float(pc.loose_tan_tu_share) else ""
 			var pid: String = _builds.create_person(rng, opts)
+			created_pids.append(pid)
 			var rec: Dictionary = _db.get_record("people", pid)
 			rec["born_year"] = current_year - int(floor(float(rec.age)))
 			if not go_settled:
 				rec["location_id"] = _wild_home_in_region(rec, region_id, rng, wild_by_region.get(region_id, []), bp_id)
+
+	# Phase B4 (npc-builds.md Rule 9c & F8, AC-NB-23): bounded procedural beasts (<= 80) & colonies (<= 40)
+	# behind world_generation.json:npc_builds.npc_companions_enabled (deterministic creation order).
+	var comp_report: Dictionary = _builds.spawn_procedural_companions(_seed, created_pids, true)
 
 	var per_sect: Dictionary = {}
 	var total_shortfall: int = 0
@@ -1063,6 +1071,7 @@ func _step_random_fill(rng: RandomNumberGenerator) -> void:
 		"loose_count": loose_count,
 		"total_openings": total_openings,
 		"total_shortfall": total_shortfall,
+		"companions": comp_report,
 	}
 
 
@@ -1110,6 +1119,7 @@ func _join(rec: Dictionary, sect: Dictionary, realm: int, k: int) -> void:
 					var lv: int = clampi(int(nb_cfg.get("skill_level_base", 1)) + int(rec.get("realm_index", 0)) * int(nb_cfg.get("skill_level_per_realm", 2)), lv_min, lv_max)
 					sks[call_sk] = {"level": lv, "xp": 0.0}
 					rec["skills"] = sks
+			_builds.ensure_npc_talisman_pouch(str(rec.id), _seed)
 			_builds.refresh_power(str(rec.id))
 
 

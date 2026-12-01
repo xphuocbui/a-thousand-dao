@@ -174,9 +174,17 @@ static func make(gd: GameData, tree: DaoDoTree, db: WorldDB, items: ItemFactory,
 	if call_sk != "" and c.skill_level(call_sk) < floor_lv:
 		c.skills[call_sk] = {"level": floor_lv, "xp": 0.0}
 	# Step 6: High-realm Core Formation+ Natal Treasure attunement (Rule 7, F5, AC-NB-15)
+	# and Phase B4 flag-gated Combat Formation Diagram (#17) + Talisman Pouch (#18) (Rules 9a-b, AC-NB-21..22)
 	var spy: int = maxi(1, int(gd.cultivation_rules().get("seasons_per_year", 4)))
 	var now_s: int = Ties.now(db) if db.has_record("world", "w_clock") else year * spy
 	BuildGenerator.attune_npc_natal(c, gd, db, tree, now_s, false, sheet)
+	var authored_diag: Variant = b.get("diagram", null)
+	if authored_diag is Dictionary and not (authored_diag as Dictionary).is_empty():
+		c.diagram = (authored_diag as Dictionary).duplicate(true)
+	elif gd.registry != null and gd.registry.has_file(Diagrams.FILE) and bool(Diagrams.cfg(gd).get("npc_use", false)):
+		var b4_sheet := StatSheet.build(c, gd, db, tree)
+		c.diagram = BuildGenerator.select_npc_diagram(c, gd, db, b4_sheet, tree)
+	BuildGenerator.populate_talisman_pouch(c, gd, db, items, game_seed, false)
 	var fresh: Dictionary = c.to_dict()
 	fresh["created_by"] = "cast"
 	if exception != "":

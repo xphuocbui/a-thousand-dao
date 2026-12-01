@@ -153,9 +153,10 @@ func _stable_hash(s: String) -> int:
 
 ## A person record's build signature (rule 5): a hash of what a build change changes — realm, stage, level, talents
 ## (without khí vận: AC-PR-08), linh căn, each technique's layer, the slotted techniques, the equipped items' records
-## and slots, opened đạo văn, capabilities, perks and the nurtured item. Not chiến lực: it moves with injury, and a
-## technique's mastery moves every season, neither of which is a build change. Numbers are normalised so a save and
-## load (ints back as floats) leaves it unchanged.
+## and slots, opened đạo văn, capabilities, perks, Natal state, diagram, and companions. Strictly excludes finite
+## consumables (`talisman_pouch`, `slotted_talismans`, `slotted_phu_bao`; `talismans.md:142`, `AC-NB-22`) and `bt_fate`.
+## Not chiến lực: it moves with injury, and a technique's mastery moves every season, neither of which is a build change.
+## Numbers are normalised so a save and load (ints back as floats) leaves it unchanged.
 func build_sig(person: Dictionary) -> String:
 	var pid: Variant = person.get("id", "")
 	if _planning and _plan_sigs.has(pid):
