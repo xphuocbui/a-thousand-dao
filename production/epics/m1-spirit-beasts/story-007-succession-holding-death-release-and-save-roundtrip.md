@@ -1,12 +1,12 @@
 # Story 007: Continue-Mode Succession Holding, Companion Release, Codex & Save/Load v3 Round-Trip
 
 > **Epic**: Spirit Beasts & Spirit Insects (Linh Thú & Linh Trùng)
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Feature
 > **Type**: Integration
 > **Estimate**: M
 > **Manifest Version**: 2026-11-29
-> **Last Updated**: 2026-11-30
+> **Last Updated**: 2026-12-01
 
 ## Context
 
@@ -32,10 +32,10 @@
 
 *From GDD `design/gdd/spirit-beasts.md` (`AC-SB-22`, `AC-SB-14b`, `AC-SB-14c`):*
 
-- [ ] **Continue-Mode `"succession"` Holding Window, Chosen-Heir Transfer & Combined Roster Guard (`AC-SB-22`, `AC-SB-14b`)**: On player death in Continue mode (`GameSession._end_life()`, including after failed Heavenly Tribulation where F6 `loss` runs strictly BEFORE `_end_life()`), `is_natal` clears to `false` on any Natal Spirit Beast (recording death-time `was_natal` priority) while BOTH post-refund material estate (`purse_dead`/items per `codex-karmic-carryover.md` Rule 4a Formula D) AND all surviving beasts (`owner_id == dead_player.id`) and `dead_player.insect_colonies` remain held intact across saveable `playthrough_status == "succession"` (`0` premature settlement or wild release); calling `succeed_heir(heir_id)` settles BOTH held material estate and eligible held companions to the chosen `heir_id` (even when `Inheritance.heir_of` named a different default NPC heir), transferring up to `max(0, heir.beast_slots_total - heir_existing_beasts.size())` eligible beasts (`realm_index <= min(4, heir.realm_index + 1)`) sorted by `(was_natal desc, realm_index desc, stage desc, bond_years desc, id asc)` with `owner_id = heir_id, is_natal = false, bond_years = 0, loyalty = 60` while releasing excess-realm/over-slot beasts to wilds, transferring eligible colonies (`tier <= min(4, heir.realm_index + 1)`, skipping duplicate `species_id`) in `mode = "maintain"` and holding higher-tier colonies in remaining free slots up to `heir.colony_slots_total` as `mode = "dormant", heirloom_locked = true, deploy_count = 0, dormant_seasons = 0` (pausing `dormant_seasons` across `> 8` seasons with `has_active_pen == false` so `0` decay occurs and unlocking at the required realm causes `0` immediate decay), clearing `dead_player.insect_colonies = []`, and enforcing the combined heir roster guard (`pre-existing + inherited`: max 1 active `+1` Spirit Beast, and under Cap `#17` max 1 active companion total setting `active_in_combat = false` on extra beasts AND `deploy_count = 0` on extra colonies).
-- [ ] **Rebirth, End Playthrough & One-Life Companion Release (`AC-SB-22`)**: Calling either `GameSession.succeed_rebirth()` or `GameSession.end_playthrough()` from `"succession"`, or dying in One-Life mode inside `GameSession._end_life()`, settles the held material estate via Living World Tick Rule 9 / Formula F (`Inheritance.heir_of` if any, else sect treasury / `W_dead`, plus `items_on_death`), releases all surviving beasts owned by `dead_player.id` / `last_death.player_id` to the wilds (`owner_id = ""`, `is_natal = false`), and clears `dead_player.insect_colonies = []`.
-- [ ] **3-Group `Codex.BOOK_BEASTS` & Owned-Beast Travel Relocation (`AC-SB-22`)**: `Codex._authored_catalogue(BOOK_BEASTS)` loads all three groups — (a) the 21 authored beasts from `world_history.json` (`key`), (b) the 8 Spirit Beast Families (`"family:" + family_id` from `creatures_linh_thu.json` v2), and (c) the 8 Spirit Insect species (`"insect:" + species_id` from `creatures_linh_trung.json`) — and records each cleanly; and `travel`, `teleport()`, and `blink()` update `location_id` for every living owned Spirit Beast automatically.
-- [ ] **`SAVE_VERSION = 3` Serialization, Additive Migration Defaults & Save/Load Round-Trip (`AC-SB-14c`, `TR-save-001`, `TR-save-002`)**: `Character.to_dict()`/`from_dict()`, `WorldDB`, and `GameSession` round-trip all 21 authored beasts (`tags`, `stage`, `linh_can`, `combat`, `bond`, `family_id`, `tu_vi`, `is_natal`, `bond_years`, `injured_seasons`, `injured_this_season`, `hatched_this_season`, `advance_insight_pp`, `active_in_combat`, `nickname`), all `Character.insect_colonies` fields (`id`, `species_id`, `tier`, `count`, `mode`, `deploy_count`, `breed_target`, `diet_credit`, `stone_substitute`, `sovereign`, `evolve_insight_pp`, `dormant_seasons`, `prepaid_feed_lt`, `hatched_this_season`, `evolved_this_season`, `heirloom_locked`), and an active `"succession"` holding snapshot with JSON-normalized deep equality (`int` fields cast back cleanly on load) under `SAVE_VERSION = 3` (`<= 2.0 s` p95 save/load budget preserved), while loading a pre-v2-beasts `SAVE_VERSION = 3` save applies additive idempotent defaults (`active_in_combat = true`, `insect_colonies = []`, `injured_seasons = 0`, `tu_vi = 0.0`, same-turn flags `false`).
+- [x] **Continue-Mode `"succession"` Holding Window, Chosen-Heir Transfer & Combined Roster Guard (`AC-SB-22`, `AC-SB-14b`)**: On player death in Continue mode (`GameSession._end_life()`, including after failed Heavenly Tribulation where F6 `loss` runs strictly BEFORE `_end_life()`), `is_natal` clears to `false` on any Natal Spirit Beast (recording death-time `was_natal` priority) while BOTH post-refund material estate (`purse_dead`/items per `codex-karmic-carryover.md` Rule 4a Formula D) AND all surviving beasts (`owner_id == dead_player.id`) and `dead_player.insect_colonies` remain held intact across saveable `playthrough_status == "succession"` (`0` premature settlement or wild release); calling `succeed_heir(heir_id)` settles BOTH held material estate and eligible held companions to the chosen `heir_id` (even when `Inheritance.heir_of` named a different default NPC heir), transferring up to `max(0, heir.beast_slots_total - heir_existing_beasts.size())` eligible beasts (`realm_index <= min(4, heir.realm_index + 1)`) sorted by `(was_natal desc, realm_index desc, stage desc, bond_years desc, id asc)` with `owner_id = heir_id, is_natal = false, bond_years = 0, loyalty = 60` while releasing excess-realm/over-slot beasts to wilds, transferring eligible colonies (`tier <= min(4, heir.realm_index + 1)`, skipping duplicate `species_id`) in `mode = "maintain"` and holding higher-tier colonies in remaining free slots up to `heir.colony_slots_total` as `mode = "dormant", heirloom_locked = true, deploy_count = 0, dormant_seasons = 0` (pausing `dormant_seasons` across `> 8` seasons with `has_active_pen == false` so `0` decay occurs and unlocking at the required realm causes `0` immediate decay), clearing `dead_player.insect_colonies = []`, and enforcing the combined heir roster guard (`pre-existing + inherited`: max 1 active `+1` Spirit Beast, and under Cap `#17` max 1 active companion total setting `active_in_combat = false` on extra beasts AND `deploy_count = 0` on extra colonies).
+- [x] **Rebirth, End Playthrough & One-Life Companion Release (`AC-SB-22`)**: Calling either `GameSession.succeed_rebirth()` or `GameSession.end_playthrough()` from `"succession"`, or dying in One-Life mode inside `GameSession._end_life()`, settles the held material estate via Living World Tick Rule 9 / Formula F (`Inheritance.heir_of` if any, else sect treasury / `W_dead`, plus `items_on_death`), releases all surviving beasts owned by `dead_player.id` / `last_death.player_id` to the wilds (`owner_id = ""`, `is_natal = false`), and clears `dead_player.insect_colonies = []`.
+- [x] **3-Group `Codex.BOOK_BEASTS` & Owned-Beast Travel Relocation (`AC-SB-22`)**: `Codex._authored_catalogue(BOOK_BEASTS)` loads all three groups — (a) the 21 authored beasts from `world_history.json` (`key`), (b) the 8 Spirit Beast Families (`"family:" + family_id` from `creatures_linh_thu.json` v2), and (c) the 8 Spirit Insect species (`"insect:" + species_id` from `creatures_linh_trung.json`) — and records each cleanly; and `travel`, `teleport()`, and `blink()` update `location_id` for every living owned Spirit Beast automatically.
+- [x] **`SAVE_VERSION = 3` Serialization, Additive Migration Defaults & Save/Load Round-Trip (`AC-SB-14c`, `TR-save-001`, `TR-save-002`)**: `Character.to_dict()`/`from_dict()`, `WorldDB`, and `GameSession` round-trip all 21 authored beasts (`tags`, `stage`, `linh_can`, `combat`, `bond`, `family_id`, `tu_vi`, `is_natal`, `bond_years`, `injured_seasons`, `injured_this_season`, `hatched_this_season`, `advance_insight_pp`, `active_in_combat`, `nickname`), all `Character.insect_colonies` fields (`id`, `species_id`, `tier`, `count`, `mode`, `deploy_count`, `breed_target`, `diet_credit`, `stone_substitute`, `sovereign`, `evolve_insight_pp`, `dormant_seasons`, `prepaid_feed_lt`, `hatched_this_season`, `evolved_this_season`, `heirloom_locked`), and an active `"succession"` holding snapshot with JSON-normalized deep equality (`int` fields cast back cleanly on load) under `SAVE_VERSION = 3` (`<= 2.0 s` p95 save/load budget preserved), while loading a pre-v2-beasts `SAVE_VERSION = 3` save applies additive idempotent defaults (`active_in_combat = true`, `insect_colonies = []`, `injured_seasons = 0`, `tu_vi = 0.0`, same-turn flags `false`).
 
 ---
 
@@ -63,14 +63,14 @@
 
 ## Files
 
-*Planned code and test files:*
+*Implemented code and test files:*
 
-- `src/gameplay/session/game_session.gd`
-- `src/gameplay/character/character.gd`
-- `src/gameplay/character/beast_keeper.gd`
-- `src/gameplay/meta/codex.gd`
-- `src/gameplay/world/travel.gd`
-- `tests/integration/beasts/succession_and_save_roundtrip_test.gd` (new)
+- `src/gameplay/session/game_session.gd` (modified — Continue-mode `"succession"` holding window, `last_death` holding metadata, unified chosen-heir Formula D + companion transfer, `succeed_rebirth()` / `end_playthrough()` / One-Life release & Rule 9 / Formula F settlement, Tribulation F6 post-run handoff, breakthrough heirloom colony unlock, `travel`/`teleport`/`blink` relocation, `SAVE_VERSION = 3` companion migration hook)
+- `src/gameplay/character/character.gd` (modified — `Character.normalize_insect_colony()` shared typed deep-copy/coercion helper used by `to_dict()` and `from_dict()`)
+- `src/gameplay/character/beast_keeper.gd` (modified — `BeastKeeper.unlock_eligible_heirloom_colonies()`, `BeastKeeper.enforce_combined_roster_guard()`, `BeastKeeper.migrate_companion_record()`, `sync_purse()` + `db.put()` hardening on `enforce_cap17_auto_bench()` / `apply_post_fight_outcomes()`, `tree_baseline` on `hatch_beast()`)
+- `src/gameplay/world/travel.gd` (modified — `Travel.relocate_owned_beasts()` synced via `db.sync_purse()` + `db.put("people", rec)`)
+- `src/gameplay/meta/codex.gd` (verified — 3-group `BOOK_BEASTS` catalogue already loads all 37 entries: 21 authored + 8 families + 8 insect species; no changes required)
+- `tests/integration/beasts/succession_and_save_roundtrip_test.gd` (new — 6 integration test cases covering AC-1..AC-4 and all QA edge cases)
 
 ---
 
@@ -105,9 +105,15 @@
 
 **Story Type**: Integration
 **Required evidence**:
-- Integration: `tests/integration/beasts/succession_and_save_roundtrip_test.gd` — must exist and pass under GdUnit4
+- Integration: `tests/integration/beasts/succession_and_save_roundtrip_test.gd` — exists and passes under GdUnit4 (`6/6 PASSED`, `0` errors, `0` failures, `0` orphans)
+- Regression suites verified under GdUnit4 (`Godot 4.7.1`, `2026-12-01`, `35/35 PASSED`, `0` errors, `0` failures, `0` orphans):
+  - `res://tests/integration/beasts/succession_and_save_roundtrip_test.gd`: `6/6 PASSED`
+  - `res://tests/integration/beasts/step13b_and_world_ticker_test.gd`: `8/8 PASSED`
+  - `res://tests/unit/beasts/spirit_insect_colonies_test.gd`: `8/8 PASSED`
+  - `res://tests/unit/session/save_load_hardening_test.gd`: `9/9 PASSED`
+  - `res://tests/integration/codex/succession_flow_test.gd`: `4/4 PASSED`
 
-**Status**: [ ] Not yet created
+**Status**: [x] Complete — verified 2026-12-01
 
 ---
 

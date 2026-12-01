@@ -64,3 +64,24 @@ static func split(t: float) -> Dictionary:
 	var n: int = maxi(1, int(ceil(t - 1e-9)))
 	var u: float = clampf(t - float(n - 1), 0.0, 1.0)
 	return {"seasons": n, "last_share": u}
+
+
+## Relocates every living Spirit Beast owned by [param c] to `c.location_id` via [method WorldDB.put]
+## (Spirit Beasts Rule 6, `AC-SB-22`). Dead or unowned beasts are never relocated. Returns relocated beast IDs.
+static func relocate_owned_beasts(db: WorldDB, c: Character) -> Array:
+	var moved: Array = []
+	if db == null or c == null or c.beasts.is_empty():
+		return moved
+	for raw_id in c.beasts:
+		var bid: String = str(raw_id)
+		var rec: Dictionary = db.get_record("people", bid)
+		if rec.is_empty() or not bool(rec.get("alive", false)) or not bool(rec.get("is_beast", false)):
+			continue
+		if str(rec.get("owner_id", "")) != c.id:
+			continue
+		if str(rec.get("location_id", "")) != c.location_id:
+			db.sync_purse(bid)
+			rec["location_id"] = c.location_id
+			db.put("people", rec)
+		moved.append(bid)
+	return moved

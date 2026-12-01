@@ -811,6 +811,7 @@ func hatch_beast(c: Character, sheet: StatSheet, egg_item_id: String, ctx: Dicti
 		"advance_insight_pp": 0.0,
 		"active_in_combat": not auto_benched,
 		"nickname": "",
+		"tree_baseline": DaoDoTree.BASELINE,
 		"created_by": "hatch",
 	}
 	sync_mount_maturation(_gd, rec)
@@ -1756,6 +1757,9 @@ func player_season(c: Character, sheet: StatSheet, _ctx: Dictionary = {}) -> Dic
 		})
 
 	# Step 3 of priority order: Spirit Insect colonies in player priority order.
+	# Unlock any heirloom-locked colonies whose owner has reached the required realm (tier <= realm_index + 1)
+	# before ticking so dormant_seasons starts from 0 with zero immediate decay on breakthrough turn.
+	unlock_eligible_heirloom_colonies(c)
 	# Use injected keeper from ctx (or runtime load) to avoid cyclic BeastKeeper <-> InsectColonyKeeper preloads.
 	var colonies: Variant = _ctx.get("colonies", null)
 	if colonies == null and not c.insect_colonies.is_empty():
@@ -1968,8 +1972,12 @@ static func enforce_cap17_auto_bench(c: Character, gd: GameData, db: WorldDB) ->
 		out["kept_id"] = str(kept_b.get("id", ""))
 		for i in range(1, active_beasts.size()):
 			var bx: Dictionary = active_beasts[i]
+			var bx_id: String = str(bx.get("id", ""))
 			bx["active_in_combat"] = false
-			(out["benched_beasts"] as Array).append(str(bx.get("id", "")))
+			if db != null and bx_id != "":
+				db.sync_purse(bx_id)
+				db.put("people", bx)
+			(out["benched_beasts"] as Array).append(bx_id)
 		for raw_col in c.insect_colonies:
 			if raw_col is Dictionary:
 				var col: Dictionary = raw_col as Dictionary
@@ -2092,6 +2100,9 @@ func apply_post_fight_outcomes(c: Character, sheet: StatSheet, res: FightResult,
 		if injured:
 			rec["injured_seasons"] = maxi(int(rec.get("injured_seasons", 0)), inj_dur)
 			rec["injured_this_season"] = true
+			if _db != null:
+				_db.sync_purse(bid)
+				_db.put("people", rec)
 			(out["beast_injuries"] as Array).append({
 				"beast_id": bid,
 				"name": str(rec.get("name", bid)),
@@ -2118,3 +2129,128 @@ func gd_extra_beasts(c: Character) -> int:
 	if not c.has_capability(16):
 		return 0
 	return int(_gd.capability(16).get("params", {}).get("extra_beasts", 2))
+
+
+## Unlocks any `heirloom_locked` Spirit Insect colonies whose `tier <= c.realm_index + 1`
+## (Spirit Beasts Rule 8, `AC-SB-22`). Leaves `dormant_seasons` unchanged (paused at `0` while locked)
+## so unlocking at the required realm causes zero immediate decay on the breakthrough turn.
+## Returns the IDs of newly unlocked colonies.
+static func unlock_eligible_heirloom_colonies(c: Character) -> Array:
+	var unlocked: Array = []
+	if c == null or c.insect_colonies.is_empty():
+		return unlocked
+	for raw_col in c.insect_colonies:
+		if not (raw_col is Dictionary):
+			continue
+		var col: Dictionary = raw_col as Dictionary
+		if bool(col.get("heirloom_locked", false)) and int(col.get("tier", 0)) <= c.realm_index + 1:
+			col["heirloom_locked"] = false
+			unlocked.append(str(col.get("id", "")))
+	return unlocked
+
+
+## Enforces the combined companion roster guard across [param c]'s full roster (`pre-existing + inherited`,
+## Spirit Beasts Rule 5 & `AC-SB-22`):
+## (1) Rule 5 max `1` combat-active `+1` Spirit Beast (`realm_index > c.realm_index`), keeping the #1 sorted
+##     `(is_natal desc, realm_index desc, stage desc, bond_years desc, id asc)` and setting `active_in_combat = false`
+##     on all remaining active `+1` beasts via `db.put("people", rec)`;
+## (2) Capability #17 (*Beast Soul Union*) max `1` combat-active companion total across both Spirit Beasts and
+##     Spirit Insect colonies via [method enforce_cap17_auto_bench] (`active_in_combat = false` on extra beasts
+##     AND `deploy_count = 0` on extra colonies).
+static func enforce_combined_roster_guard(c: Character, gd: GameData, db: WorldDB) -> Dictionary:
+	var out := {
+		"benched_cross_realm_beasts": [],
+		"cap17": {},
+	}
+	if c == null:
+		return out
+	if db != null and not c.beasts.is_empty():
+		var active_cross: Array = []
+		for raw_id in c.beasts:
+			var bid: String = str(raw_id)
+			var rec: Dictionary = db.get_record("people", bid)
+			if rec.is_empty() or not bool(rec.get("alive", false)) or str(rec.get("owner_id", "")) != c.id:
+				continue
+			if bool(rec.get("active_in_combat", true)) and int(rec.get("realm_index", 0)) > c.realm_index:
+				active_cross.append(rec)
+		if active_cross.size() > 1:
+			active_cross.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
+				var nx: bool = bool(x.get("is_natal", false))
+				var ny: bool = bool(y.get("is_natal", false))
+				if nx != ny:
+					return nx
+				var rx: int = int(x.get("realm_index", 0))
+				var ry: int = int(y.get("realm_index", 0))
+				if rx != ry:
+					return rx > ry
+				var sx: int = int(x.get("stage", 0))
+				var sy: int = int(y.get("stage", 0))
+				if sx != sy:
+					return sx > sy
+				var bx: float = float(x.get("bond_years", 0.0))
+				var by: float = float(y.get("bond_years", 0.0))
+				if not is_equal_approx(bx, by):
+					return bx > by
+				return str(x.get("id", "")) < str(y.get("id", "")))
+			for i in range(1, active_cross.size()):
+				var rec: Dictionary = active_cross[i]
+				var bid: String = str(rec.get("id", ""))
+				rec["active_in_combat"] = false
+				if bid != "":
+					db.sync_purse(bid)
+					db.put("people", rec)
+					(out["benched_cross_realm_beasts"] as Array).append(bid)
+	if c.has_capability(17):
+		out["cap17"] = enforce_cap17_auto_bench(c, gd, db)
+	return out
+
+
+## Additive idempotent `SAVE_VERSION = 3` companion migration and JSON integer coercion on a `WorldDB`
+## `"people"` record (`ADR-0011`, `TR-save-001`, `AC-SB-14c`).
+## Coerces JSON-widened floats back to `int` on all Spirit Beast and `insect_colonies` fields,
+## migrates legacy `beast_tags` -> `tags` and missing `family_id`, and fills additive defaults
+## (`active_in_combat = true`, `insect_colonies = []`, `injured_seasons = 0`, `tu_vi = 0.0`, same-turn flags `false`).
+static func migrate_companion_record(rec: Dictionary, gd: GameData) -> void:
+	if rec.is_empty():
+		return
+	if bool(rec.get("is_beast", false)):
+		if not rec.has("tags") and rec.has("beast_tags") and rec["beast_tags"] is Array:
+			rec["tags"] = Array(rec["beast_tags"]).duplicate()
+			rec.erase("beast_tags")
+		var fid: String = str(rec.get("family_id", ""))
+		if fid == "" and gd != null and gd.registry != null and gd.registry.has_file("creatures_linh_thu"):
+			fid = infer_family(gd.file("creatures_linh_thu"), beast_tags(rec))
+			if fid != "":
+				rec["family_id"] = fid
+		rec["realm_index"] = int(rec.get("realm_index", 0))
+		rec["stage"] = int(rec.get("stage", 0))
+		if rec.has("level"):
+			rec["level"] = int(rec.get("level", 1))
+		if rec.has("level_peak"):
+			rec["level_peak"] = int(rec.get("level_peak", rec.get("level", 1)))
+		rec["loyalty"] = int(rec.get("loyalty", 0))
+		rec["injured_seasons"] = maxi(0, int(rec.get("injured_seasons", 0)))
+		if rec.has("born_year") and rec["born_year"] != null and (rec["born_year"] is int or rec["born_year"] is float):
+			rec["born_year"] = int(rec["born_year"])
+		if rec.get("bond") is Dictionary:
+			var bond_d: Dictionary = rec["bond"] as Dictionary
+			if bond_d.has("since") and bond_d["since"] != null and (bond_d["since"] is int or bond_d["since"] is float):
+				bond_d["since"] = int(bond_d["since"])
+		rec["tu_vi"] = maxf(0.0, float(rec.get("tu_vi", 0.0)))
+		rec["bond_years"] = maxf(0.0, float(rec.get("bond_years", 0.0)))
+		rec["advance_insight_pp"] = maxf(0.0, float(rec.get("advance_insight_pp", 0.0)))
+		rec["is_natal"] = bool(rec.get("is_natal", false))
+		rec["injured_this_season"] = bool(rec.get("injured_this_season", false))
+		rec["hatched_this_season"] = bool(rec.get("hatched_this_season", false))
+		rec["active_in_combat"] = bool(rec.get("active_in_combat", true))
+		rec["nickname"] = str(rec.get("nickname", ""))
+		rec["owner_id"] = str(rec.get("owner_id", ""))
+		return
+	if rec.has("insect_colonies") and rec["insect_colonies"] is Array:
+		var norm: Array = []
+		for raw_col in rec["insect_colonies"] as Array:
+			if raw_col is Dictionary:
+				norm.append(Character.normalize_insect_colony(raw_col as Dictionary))
+		rec["insect_colonies"] = norm
+	elif bool(rec.get("is_player", false)):
+		rec["insect_colonies"] = []
