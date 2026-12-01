@@ -339,7 +339,11 @@
     "artifact_root_element_chance": 0.6,
     "archetype_keep_chance": 0.2,
     "leader_realm_min": "ket_dan",
-    "elder_realm_min": "truc_co"
+    "elder_realm_min": "truc_co",
+    "rich_family_upbringings": [
+      "clan_heir",
+      "mortal_noble"
+    ]
   },
   "realm_distribution": [
     {

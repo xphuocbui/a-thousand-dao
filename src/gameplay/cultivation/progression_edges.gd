@@ -4,14 +4,14 @@ extends RefCounted
 ## breakthrough; the main character's edge (thiên mệnh perk, starting items, cơ duyên)
 ## lifts that toward 7 in 10; NPC edges (strong root, sect value, rich family, a
 ## blessing) do the same for NPCs, up to the player's level. Spec:
-## design/quick-specs/progression-and-edges.md. Data: character_edges.json.
+## design/gdd/progression-edges.md. Data: character_edges.json.
 ##
 ## Usage:
 ## [codeblock]
 ## var offered: Array = ProgressionEdges.roll_perk_choices(gd, rng)   # three perk ids
 ## ProgressionEdges.apply_birth(player, gd, offered[0])
 ## ProgressionEdges.add_perk_mods(player, gd, sheet)                   # StatSheet.build does this
-## var p: Breakdown = ProgressionEdges.npc_step_chance(npc_record, gd) # 0.30 .. 0.70
+## var p: Breakdown = ProgressionEdges.npc_step_chance(npc_record, gd) # gate_steps[g].base .. max
 ## [/codeblock]
 
 
@@ -69,9 +69,13 @@ static func add_protagonist_mods(c: Character, gd: GameData, sheet: StatSheet) -
 
 
 ## Fortuitous encounters a life with the edge may receive in [param realm_index].
+## Returns 0 whenever [param realm_index] is outside [code]0 .. per.size() - 1[/code]
+## (e.g., negative index or top realm with no next gate; ADR-0013).
 static func co_duyen_limit(gd: GameData, realm_index: int) -> int:
-	var per: Array = config(gd).player.co_duyen_per_realm
-	return int(per[clampi(realm_index, 0, per.size() - 1)])
+	var per: Array = config(gd).get("player", {}).get("co_duyen_per_realm", [])
+	if realm_index < 0 or realm_index >= per.size():
+		return 0
+	return int(per[realm_index])
 
 
 ## Gives a new NPC its background edges (rich family, a blessing) by chance. Call it after the
@@ -85,7 +89,9 @@ static func assign_npc_edges(c: Character, gd: GameData, rng: RandomNumberGenera
 		apply_birth(c, gd, str(RngUtils.pick(rng, perks(gd)).id))
 
 
-## An NPC's edge score (0..) from its record, as a breakdown.
+## An NPC's edge score (0..) from its innate record, as a breakdown.
+## Guards against zero or inverted [code]strong_root[/code] purity spans ([code]purity_to <= purity_from[/code])
+## by contributing 0.0 for root purity instead of dividing by zero.
 static func npc_edge_score(rec: Dictionary, gd: GameData) -> Breakdown:
 	var cfg: Dictionary = config(gd).npc
 	var b := Breakdown.new("Edge score")
@@ -98,9 +104,11 @@ static func npc_edge_score(rec: Dictionary, gd: GameData) -> Breakdown:
 			avg += float(elements[e])
 		avg /= float(elements.size())
 		var sr: Dictionary = cfg.strong_root
-		var frac: float = clampf((avg - float(sr.purity_from)) / (float(sr.purity_to) - float(sr.purity_from)), 0.0, 1.0)
-		if frac > 0.0:
-			b.add("Strong linh căn (purity %d)" % int(avg), frac * float(sr.weight))
+		var span: float = float(sr.purity_to) - float(sr.purity_from)
+		if span > 0.0:
+			var frac: float = clampf((avg - float(sr.purity_from)) / span, 0.0, 1.0)
+			if frac > 0.0:
+				b.add("Strong linh căn (purity %d)" % int(avg), frac * float(sr.weight))
 		var bd: int = lc.get("variants", {}).size()
 		if bd > 0:
 			b.add("Biến dị ×%d" % bd, minf(float(bd) * float(sr.per_variant), float(sr.variant_max)))

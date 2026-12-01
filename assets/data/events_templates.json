@@ -554,6 +554,10 @@
     {
       "id": "don_ngo",
       "weight": 5,
+      "cooldown_seasons": 8,
+      "tags": [
+        "co_duyen"
+      ],
       "npc": {
         "mode": "none"
       },
@@ -724,6 +728,10 @@
     {
       "id": "bi_canh_mo",
       "weight": 4,
+      "cooldown_seasons": 8,
+      "tags": [
+        "co_duyen"
+      ],
       "npc": {
         "mode": "new",
         "archetype": "kiem_tu",
@@ -1095,6 +1103,10 @@
     {
       "id": "linh_can_qua_chin",
       "weight": 2,
+      "cooldown_seasons": 12,
+      "tags": [
+        "co_duyen"
+      ],
       "requires_realm_min": 1,
       "npc": {
         "mode": "beast",
@@ -1197,14 +1209,40 @@
     },
     {
       "id": "co_duyen_chi_diem",
-      "weight": 30,
+      "weight": 15,
+      "cooldown_seasons": 2,
+      "tags": [
+        "co_duyen"
+      ],
       "requires_edge": true,
       "requires_bottleneck": true,
+      "weight_mods": [
+        {
+          "factor": 0.5,
+          "conditions": {
+            "type": "any",
+            "items": [
+              {
+                "type": "has_item",
+                "value": "pha_canh"
+              },
+              {
+                "type": "talisman_used",
+                "value": true
+              }
+            ]
+          }
+        }
+      ],
       "npc": {
         "mode": "none"
       },
       "title": "Cơ duyên: tiền bối chỉ điểm",
-      "text": "Đêm ấy ở {place}, ngươi nghe tiếng sáo từ đỉnh núi. Một lão nhân áo xám ngồi trên tảng đá, nhìn ngươi như đã chờ từ lâu: \"Bình cảnh của ngươi, lão phu nhìn thấy rồi.\"",
+      "text": [
+        "Đêm ấy ở {place}, ngươi nghe tiếng sáo từ đỉnh núi. Một lão nhân áo xám ngồi trên tảng đá, nhìn ngươi như đã chờ từ lâu: \"Bình cảnh của ngươi, lão phu nhìn thấy rồi.\"",
+        "Giữa làn sương mặn ven {place}, một lão đạo sĩ cầm phất trần dừng bước nhìn khí tức đang nghẽn trong kinh mạch ngươi: \"Tâm khí đã tròn mà cửa ải còn đóng, để ta điểm hóa vài lời.\"",
+        "Trong góc trà quán yên tĩnh ở {place}, một vị tiền bối ẩn danh đặt chén trà xuống, khẽ gõ mặt bàn chỉ ra chỗ tắc nghẽn trong tu vi của ngươi: \"Phá cảnh không chỉ dựa sức mạnh.\""
+      ],
       "choices": [
         {
           "label": "Cung kính thỉnh giáo (Ngộ tính)",
@@ -1263,14 +1301,26 @@
     },
     {
       "id": "co_duyen_linh_duoc",
-      "weight": 30,
+      "weight": 40,
+      "cooldown_seasons": 2,
+      "tags": [
+        "co_duyen"
+      ],
       "requires_edge": true,
       "requires_bottleneck": true,
+      "conditions": {
+        "type": "needs_breakthrough_herb",
+        "value": true
+      },
       "npc": {
         "mode": "none"
       },
       "title": "Cơ duyên: linh dược tự tìm đến",
-      "text": "Một con linh thú nhỏ dẫn ngươi qua khe núi gần {place}. Dưới tán cây là đúng thứ linh dược ngươi đang thiếu cho lần đột phá này, tuổi vừa đủ.",
+      "text": [
+        "Một con linh thú nhỏ dẫn ngươi qua khe núi gần {place}. Dưới tán cây là đúng thứ linh dược ngươi đang thiếu cho lần đột phá này, tuổi vừa đủ.",
+        "Sau cơn mưa đêm tại {place}, mùi dược hương thanh mát theo gió dẫn ngươi tới một hốc đá ẩm. Giữa lớp rêu xanh mọc lên đúng gốc linh thảo ngươi đang tìm kiếm bấy lâu.",
+        "Lần theo mạch linh khí mỏng manh nơi rìa {place}, ngươi phát hiện một mảnh dược điền bỏ hoang từ thời cổ. Trong lớp đất cát còn sót lại đúng một gốc linh dược đã đủ năm tuổi."
+      ],
       "choices": [
         {
           "label": "Cẩn thận đào lấy (Căn cốt)",
@@ -1327,14 +1377,22 @@
     },
     {
       "id": "co_duyen_di_dan",
-      "weight": 30,
+      "weight": 45,
+      "cooldown_seasons": 2,
+      "tags": [
+        "co_duyen"
+      ],
       "requires_edge": true,
       "requires_bottleneck": true,
       "npc": {
         "mode": "none"
       },
       "title": "Cơ duyên: đan dược di lưu",
-      "text": "Trong một động phủ sụp đổ gần {place}, giữa tro bụi trăm năm, một bình ngọc vẫn còn niêm phong. Trên nhãn là tên viên đan ngươi cần để phá cảnh.",
+      "text": [
+        "Trong một động phủ sụp đổ gần {place}, giữa tro bụi trăm năm, một bình ngọc vẫn còn niêm phong. Trên nhãn là tên viên đan ngươi cần để phá cảnh.",
+        "Khi bước qua phế tích một tòa đan đường cũ gần {place}, thần thức ngươi chạm phải một ngăn đá ẩn sau lò luyện đổ nát. Bên trong đặt ngay ngắn một bình linh đan còn nguyên ấn phong.",
+        "Bên rìa rạn đá ngầm quanh {place}, sóng lớn đánh lộ một hộp ngọc khắc phù bảo tồn. Mở lớp bùn cát ra, trên thân bình hiện rõ tên viên đan phá cảnh ngươi đang mong đợi."
+      ],
       "choices": [
         {
           "label": "Phá niêm phong (Thần hồn)",
@@ -1390,8 +1448,102 @@
       ]
     },
     {
+      "id": "co_duyen_ngo_dao",
+      "weight": 50,
+      "cooldown_seasons": 2,
+      "tags": [
+        "co_duyen"
+      ],
+      "requires_edge": true,
+      "requires_bottleneck": true,
+      "conditions": {
+        "type": "all",
+        "items": [
+          {
+            "type": "realm_min",
+            "value": 3
+          },
+          {
+            "type": "realm_max",
+            "value": 3
+          },
+          {
+            "type": "has_insight",
+            "value": false
+          }
+        ]
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Cơ duyên: hóa thần ngộ đạo",
+      "text": [
+        "Đứng trước biển mây cuộn trào tại {place}, Nguyên Anh trong đan điền ngươi bỗng cộng minh cùng thiên địa. Một tia đạo vận Hóa Thần thoáng hiện giữa khoảnh khắc trời đất giao hòa.",
+        "Trước tấm bia cổ nứt vỡ bị bỏ quên ở {place}, những nét khắc mờ nhạt bỗng sáng lên trong thần thức ngươi. Giữa tầng mây tĩnh lặng, ranh giới giữa Nguyên Anh và thiên địa chợt hé mở.",
+        "Đêm sao sáng rực trên vùng đất {place}, linh khí quanh thân ngươi ngừng chảy rồi xoay vần theo nhịp tinh tú. Đạo cơ Hóa Thần vốn xa vời nay chỉ cách ngươi một niệm tĩnh tâm."
+      ],
+      "choices": [
+        {
+          "label": "Tĩnh tâm cảm ngộ thiên địa đại đạo (Ngộ tính)",
+          "check": {
+            "type": "stat",
+            "stat": "ngo_tinh",
+            "difficulty": 50
+          },
+          "always": [],
+          "success": {
+            "text": "Nguyên Anh khẽ rung động hòa cùng trời đất; đạo cơ Hóa Thần đã khắc sâu trong thức hải ngươi.",
+            "effects": [
+              {
+                "type": "insight"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Thần thức dao động suýt sinh tâm ma, nhưng ngươi vẫn kịp nắm giữ tia cảm ngộ Hóa Thần quý giá.",
+            "effects": [
+              {
+                "type": "insight"
+              },
+              {
+                "type": "tam_ma",
+                "amount": 8
+              }
+            ]
+          },
+          "tags": [
+            "diligent",
+            "devout"
+          ]
+        },
+        {
+          "label": "Thu liễm thần thức, chưa vội cưỡng cầu",
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi thu hồi tâm niệm rồi lặng lẽ rời đi; tia đạo vận hòa tan vào mây gió.",
+            "effects": []
+          },
+          "tags": [
+            "cautious"
+          ]
+        }
+      ],
+      "kind": "pulse",
+      "log": "{root} cảm ngộ đạo cơ Hóa Thần tại {place}.",
+      "place_kinds": [
+        "any"
+      ]
+    },
+    {
       "id": "co_dong_phu",
       "weight": 3,
+      "cooldown_seasons": 8,
+      "tags": [
+        "co_duyen"
+      ],
       "requires_realm_min": 1,
       "npc": {
         "mode": "none"
@@ -1462,6 +1614,10 @@
     {
       "id": "thien_co_chi_hinh",
       "weight": 3,
+      "cooldown_seasons": 8,
+      "tags": [
+        "co_duyen"
+      ],
       "requires_realm_min": 0,
       "npc": {
         "mode": "none"
@@ -1516,6 +1672,10 @@
       "id": "dao_an_co_vat",
       "kind": "pulse",
       "weight": 2,
+      "cooldown_seasons": 8,
+      "tags": [
+        "co_duyen"
+      ],
       "place_kinds": [
         "peak",
         "gorge",

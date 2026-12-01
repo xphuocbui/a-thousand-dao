@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "_doc": "Edges over the baseline progression. Spec: design/quick-specs/progression-and-edges.md. perks: thiên mệnh, stat modifiers on the sheet (effects), on/off flags (as stats with value 1), and one-time birth effects (birth.purity_all). player: what the main character's edge includes. npc: edge score sources and the per-breakthrough chance range (p = base_step + min(score, 1) x (max_step - base_step)); fate_start_share: World Generation fate0, a person starting at a gate is fated with this chance by realm (a mature gate crowd's share, user decision 2026-11-21).",
+  "_doc": "Edges over the baseline progression. Spec: design/gdd/progression-edges.md. perks: thiên mệnh, stat modifiers on the sheet (effects), on/off flags (as stats with value 1), and one-time birth effects (birth.purity_all). player: what the main character's edge includes plus externalized breakthrough/cơ duyên tuning knobs. co_duyen: Q1 Travel & Map secret/clue discovery scaling knobs. npc: edge score sources and per-gate breakthrough fate ranges (gate_steps); fate_start_share: World Generation fate0, a person starting at a gate is fated with this chance by realm (a mature gate crowd's share, user decision 2026-11-21); intake_sect_share: legacy non-continent fallback only (continent worlds use Sects F17/F21 claims exclusively).",
   "perks": [
     {"id": "dao_cot", "name": "Đạo Cốt Thiên Sinh", "desc": "Born with Dao bones: every breakthrough comes easier.",
      "effects": [{"stat": "breakthrough_chance", "value": 12}]},
@@ -10,7 +10,7 @@
      "effects": [{"stat": "field_plots", "value": 1}, {"stat": "herb_growth_pct", "value": 40}]},
     {"id": "co_ngoc_tan_hon", "name": "Cổ Ngọc Tàn Hồn", "desc": "An old jade pendant holds a remnant soul that guides you at each bình cảnh.",
      "effects": [{"stat": "ngo_tinh", "value": 8}, {"stat": "breakthrough_chance", "value": 6}]},
-    {"id": "thien_do_ky_duyen", "name": "Thiên Đố Kỳ Duyên", "desc": "Heaven's favour: more khí vận, and cơ duyên come twice as often.",
+    {"id": "thien_do_ky_duyen", "name": "Thiên Đố Kỳ Duyên", "desc": "Heaven's favour: more khí vận, and higher cơ duyên lifts bottleneck frequency, fortuitous event draw weight, and hidden secret discovery.",
      "effects": [{"stat": "khi_van", "value": 15}, {"stat": "co_duyen_pct", "value": 100}]},
     {"id": "dan_tam", "name": "Đan Tâm Thông Linh", "desc": "A heart attuned to the cauldron: better luyện đan, stronger pills.",
      "effects": [{"stat": "alchemy_success", "value": 15}, {"stat": "pill_effect_pct", "value": 25}]},
@@ -24,11 +24,16 @@
     "starting_items": [{"talisman": "pha_canh", "qty": 2}],
     "co_duyen_bottleneck_event_bonus": 0.25,
     "breakthrough_bonus_by_gate": [18, 9, 2, 4],
-    "co_duyen_per_realm": [3, 3, 2, 2, 2]
+    "co_duyen_per_realm": [3, 3, 2, 2],
+    "safe_failure_tam_ma_mult": 0.5,
+    "plan_herb_age_search_cap": 500.0
+  },
+  "co_duyen": {
+    "discovery_scale": 0.5,
+    "discovery_mult_max": 2.0,
+    "detect_chance_cap": 0.99
   },
   "npc": {
-    "base_step": 0.30,
-    "max_step": 0.70,
     "strong_root": {"purity_from": 60, "purity_to": 90, "weight": 0.35, "per_variant": 0.1, "variant_max": 0.2},
     "sect_rank": {"noi_mon": 0.1, "truong_lao": 0.25, "tong_chu": 0.35},
     "rich_family": {"chance": 0.15, "weight": 0.3},
@@ -41,7 +46,6 @@
       {"base": 0.059, "max": 0.30, "edge_power": 6},
       {"base": 0.032, "max": 0.20, "edge_power": 6}
     ],
-    "intake_sect_share": 0.9,
-    "intake_rank_shares": {"truong_lao": 0.06, "noi_mon": 0.30}
+    "intake_sect_share": 0.9
   }
 }

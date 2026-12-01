@@ -135,7 +135,10 @@
     "has_want",
     "chronicle_hidden",
     "tie_kind",
-    "sect_at_war"
+    "sect_at_war",
+    "needs_breakthrough_herb",
+    "talisman_used",
+    "has_insight"
   ],
   "allowed_check_stats": [
     "ngo_tinh",

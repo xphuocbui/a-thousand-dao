@@ -1,0 +1,134 @@
+# Story 005: Authored Cast `p.fates`, NPC `tho_nguyen` Lifespan Parity, Consistent `db` Passing & Macro Sanity Check
+
+> **Epic**: Progression Edges (Thiên Mệnh & Cơ Duyên) (`m2-progression-edges`)
+> **Status**: Ready
+> **Layer**: Core
+> **Type**: Integration
+> **Estimate**: M
+> **Manifest Version**: 2026-12-01
+> **Last Updated**: 2026-12-01
+
+## Context
+
+**GDD**: `design/gdd/progression-edges.md` (`#11`, Rules 1, 9, Formulas F5–F7, `PE-B04`, `PE-B05`, `PE-B07`, `AC-PE-19`, `AC-PE-20`, `AC-PE-21`, `AC-PE-22`, `AC-PE-24`)
+**Requirement**: `TR-sim-001`, `TR-sim-002`, `TR-world-001`, `TR-world-002`, `TR-world-003`
+*(Requirement text lives in `docs/architecture/tr-registry.yaml` — read fresh at review time)*
+
+**ADR Governing Implementation**: `ADR-0014: World Scale, Tick Order & Simulation Budget`, `ADR-0002: Random Streams`, `ADR-0012: Data-Driven Config, Validation, and Worker Snapshot Contract`
+**ADR Decision Summary**: Applies authored cast `p.fates` overrides (`0` RNG draws at worldgen and `WorldTicker` S2) and lightweight allocation-free NPC `tho_nguyen` `+20%` lifespan inside `WorldTicker.tick()` without instantiating `StatSheet`, aligns all `npc_step_chance` callers on the `db` parameter so `meditation_chamber` matches `WorldTicker`, and verifies preserved macro breakthrough targets via Balance Harness fixed-seed runs within the `<= 150 ms` mean / `<= 250 ms` p99 world-tick budget.
+**ADR Version**: `2026-11-29`
+
+**Engine**: Godot 4.7.1 | **Risk**: MEDIUM
+**Engine Notes**: Plain `RefCounted` GDScript (`ProgressionEdges`, `WorldBuilder`, `CastBuilds`, `BuildGenerator`, `WorldTicker`, `TerminalViews`, Balance Harness tools). `ADR-0014` carries MEDIUM risk at 5,000+ cultivator scale and release-export profiling; use explicit static types in `WorldTicker`'s `S2` living-people loop, preserve `O(1)` fast path when `p.perks` is empty, and never instantiate `Character`/`StatSheet` inside `WorldTicker.tick()`.
+
+**Control Manifest Rules (this layer)**:
+- Required: Preserve canonical `S1–S11` `WorldTicker.tick()` step order (`ADR-0014`); consume `0` RNG draws when authored `p.fates[r]` exists (`ADR-0002`, `TR-sim-002`); run probabilistic Balance Harness checks on explicit fixed seed lists (`ADR-0002`); keep `WorldTicker` per-NPC lifespan computation allocation-free (`0` `StatSheet.build()` calls, `ADR-0014`).
+- Forbidden: Never instantiate `Character` + `StatSheet.build()` inside `WorldTicker.tick()`'s per-NPC loop (`ADR-0014`, `ADR-0013`); never evaluate authored `p.fates` strings with raw GDScript `bool(string)` (`bool("won't") == true` bug); never alter calibrated `npc.gate_steps` (`0.123/0.078/0.059/0.032`, `0.70/0.70/0.30/0.20`, `edge_power = 6`) or base breakthrough formulas (`balance-depth.md`); never run unprompted rebalance loops if macro targets hold within `±0.05`.
+- Guardrail: `WorldTicker.tick()` stays within `<= 150 ms` mean / `<= 250 ms` p99 at `>= 5,000` living cultivators (`O(1)` fast path when `p.perks` empty adds `< 0.1 ms` overhead, `ADR-0014`).
+
+---
+
+## Acceptance Criteria
+
+*From GDD `design/gdd/progression-edges.md` (Rules 1, 9, F5–F7, `PE-B04`, `PE-B05`, `PE-B07`, `AC-PE-19..AC-PE-22`, `AC-PE-24`), scoped to this story:*
+
+- [ ] **AC-1 (Authored cast `p.fates` copy, safe parser, worldgen precedence, & `WorldTicker` override — `PE-B05`, `AC-PE-19`)**: `WorldBuilder._step_people()` copies `fates` (`p.fates.duplicate(true)`) from `world_history.json` onto cast person records in `db.tables.people`; `ProgressionEdges.authored_fate(p: Dictionary, realm_index: int) -> Variant` safely parses `Dictionary` (keyed by `str(r)` or `int(r)`) or `Array` (indexed by `r`) returning `true` for `true` / case-insensitive trimmed `"will"`, `false` for `false` / `"won't"` / `"wont"`, and `null` for absent/null/empty (NEVER raw GDScript `bool(string)`); for peak-stage cast at worldgen (`WorldBuilder` / `CastBuilds` / `BuildGenerator`), `authored_fate(rec, r)` runs **before** `fate_start_share[r]` writing `bt_fate = {"realm": r, "ok": authored, "authored": true}` with **`0` RNG draws** (never clobbered by `fate_start_share[2] == 0.0`); and inside `WorldTicker.tick()` when a living NPC reaches peak stage (`r < 4`) with `bt_fate.realm != r`, `authored_fate(p, r)` runs **before** `npc_step_chance` writing `bt_fate = {"realm": r, "ok": bool(authored), "authored": true}` with **`0` RNG draws** (unchanged `rng.state`), while old-age death still claims an authored `"will"` NPC whose lifespan expires first (`AC-LW-33`, `AC-LW-34`).
+- [ ] **AC-2 (Lightweight NPC `tho_nguyen` `+20%` lifespan parity — `PE-B07`, `AC-PE-20`)**: `ProgressionEdges.npc_perk_lifespan_pct(p: Dictionary, gd: GameData) -> float` provides an `O(1)` fast path returning `0.0` when `p.get("perks", [])` is empty and sums `"lifespan_pct"` perk effects otherwise (zero `StatSheet` allocations); `WorldTicker.tick()` multiplies NPC lifespan by `maxf(0.0, 1.0 + pct / 100.0)` (Formula F7), so between two Qi Refining (`base_life[0] = 120`) NPCs aged `120.0`, the plain NPC dies of old age in `1` season while the `tho_nguyen` NPC survives until `age >= 144.0`, with `0` `StatSheet` allocations during the tick.
+- [ ] **AC-3 (Consistent `db` passing across all `npc_step_chance` callers & Q4 `rich_family_upbringings` / innate-only `npc_edge_score` — `PE-B04`, `AC-PE-21`, `AC-PE-22`)**: `src/debug_terminal/terminal_views.gd`, `tools/balance/npc_cohort.gd`, `tools/balance/world_census.gd`, and `tests/performance/world/gate_odds_probe.gd` all pass `db` to `ProgressionEdges.npc_step_chance(rec, gd, db)` so an NPC at Gate `1` (`FE -> CF`) in a sect with Level-`4` `meditation_chamber` (`+0.02`) and Capabilities `#6` (`+0.03`), `#22` (`+0.05`), `#23` (`+0.05`) receives `+0.13` capabilities + `+0.02` hall (`+0.15` total, clamped to `[0.078, 0.70]`) identically across `WorldTicker`, `db show`, census, cohort, and probe; across full continent worldgen of `world_history.json`, all `93` living cast with `upbringing in ["clan_heir", "mortal_noble"]` receive `background == "rich_family"` (`+0.30` edge score); and opening Đạo Đồ purity roads on an NPC leaves `npc_edge_score` unchanged (reads strictly innate `linh_can.elements`).
+- [ ] **AC-4 (Balance Harness macro-target preservation sanity check — `AC-PE-24`)**: After Stories 001–005 are in place, running `tools/balance/world_census.gd` (`N >= 5,000`, documented fixed seeds) and `tools/balance/autoplay.gd` (`--edge on` / `--edge off`, `n >= 48` lives per arm using analytic per-life mean `S` or empirical crossings) confirms: (a) `|fated_share[g] - mean_p_step[g]| <= 0.015` across Gates `0..3` (zero `db` bias) with equilibrium Nascent Soul headcount in `[20, 35]` and Deity Transformation headcount in `[1, 6]`; (b) `--edge on` stays within `±0.05` of `0.70 / 0.70 / 0.30 / 0.20` (`[0.65, 0.75]`, `[0.65, 0.75]`, `[0.25, 0.35]`, `[0.15, 0.25]`) and `--edge off` Gates `0–1` stay within `±0.05` of `0.30` (`[0.25, 0.35]`), with `npc.gate_steps` and base breakthrough formulas untouched.
+
+---
+
+## Implementation Notes
+
+*Derived from `ADR-0014`, `ADR-0002`, `ADR-0012`, and `design/gdd/progression-edges.md` Rule 9 & F5–F7:*
+
+- **`src/gameplay/cultivation/progression_edges.gd`**:
+  - Add `static func authored_fate(p: Dictionary, realm_index: int) -> Variant:` checking `var raw = p.get("fates", null)`: if `raw is Dictionary`, look up `str(realm_index)` then `realm_index`; if `raw is Array` and `realm_index >= 0 and realm_index < raw.size()`, read `raw[realm_index]`. Interpret `val is bool` directly; if `val is String`, normalize `var s := val.strip_edges().to_lower()`: return `true` for `"will"`, `false` for `"won't"` or `"wont"`, else `null`. Never call `bool(val)` on a `String`.
+  - Add `static func npc_perk_lifespan_pct(p: Dictionary, gd: GameData) -> float:`: fast-return `0.0` if `not p.has("perks")`: `var ps: Array = p["perks"]; if ps.is_empty(): return 0.0`. Loop `ps` -> `perk(gd, str(pid)).get("effects", [])`, summing `float(fx.value)` where `str(fx.get("stat", "")) == "lifespan_pct"`.
+- **`src/gameplay/world/world_builder.gd`, `src/gameplay/world/cast_builds.gd`, `src/gameplay/build/build_generator.gd`**:
+  - Copy `if p.has("fates") and p.fates != null: rec["fates"] = p.fates.duplicate(true) if (p.fates is Dictionary or p.fates is Array) else p.fates` onto cast person records during worldgen.
+  - Before rolling `fate_start_share[r]` for any peak-stage cast member, evaluate `var af: Variant = ProgressionEdges.authored_fate(rec, r)`: if `af != null`, write `rec["bt_fate"] = {"realm": r, "ok": bool(af), "authored": true}` and skip the `fate_start_share` RNG draw.
+  - Verify authored cast `upbringing` derivation uses `world_generation.json:npc_builds.rich_family_upbringings` (`["clan_heir", "mortal_noble"]`, yielding `93` living cast with `background == "rich_family"`).
+- **`src/gameplay/world/world_ticker.gd`**:
+  - In `S2` aging/lifespan check: compute `var life_pct: float = ProgressionEdges.npc_perk_lifespan_pct(p, _gd)` and multiply `lifespan` by `maxf(0.0, 1.0 + life_pct / 100.0)` when `life_pct != 0.0`.
+  - In `S2` bottleneck fate assignment (`stage == stage_count(r) - 1`, `r < 4`, `int(bt_fate.get("realm", -1)) != r`): check `var af: Variant = ProgressionEdges.authored_fate(p, r)` first — if `af != null`, store `p["bt_fate"] = {"realm": r, "ok": bool(af), "authored": true}` (`0` RNG draws); else roll `rng.randf() < ProgressionEdges.npc_step_chance(p, _gd, _db).total`.
+- **`src/debug_terminal/terminal_views.gd`, `tools/balance/npc_cohort.gd`, `tools/balance/world_census.gd`, `tests/performance/world/gate_odds_probe.gd`**:
+  - Pass `db` as the 3rd argument to every `ProgressionEdges.npc_step_chance(rec, gd, db)` call site (`PE-B04`).
+- **Balance Harness verification (`AC-PE-24`)**: Run fixed-seed `world_census.gd` and `autoplay.gd` (`--edge on` / `--edge off`) and record exact summary metrics in `## Test Evidence` upon implementation.
+
+---
+
+## Out of Scope
+
+*Handled by neighbouring stories — do not implement here:*
+
+- Story 001: JSON dead-key cleanup, `co_duyen_limit()` bounds fix, and `purity_to > purity_from` guard.
+- Story 002: Protagonist `StatSheet.build()` unification, itemized `KIND_PERK` Breakdown, and `Talismans` cleanup.
+- Story 003: Two-step `defer_perk_pick`, `commit_perk()`, `_guard()` lock, and succession views.
+- Story 004: Offline *cơ duyên* grant-time tracking and Q1 three-channel `co_duyen_pct` wiring.
+- Story 006: Birth/Succession perk picker UI and Character Sheet *Fate & life* UI.
+
+---
+
+## Files
+
+*The code and test files this story creates or changes. `/create-stories` lists the planned ones; `/dev-story` replaces the list with the files it changed; `/story-done` checks scope against it.*
+
+- `src/gameplay/cultivation/progression_edges.gd`
+- `src/gameplay/world/world_builder.gd`
+- `src/gameplay/world/cast_builds.gd`
+- `src/gameplay/build/build_generator.gd`
+- `src/gameplay/world/world_ticker.gd`
+- `src/debug_terminal/terminal_views.gd`
+- `tools/balance/npc_cohort.gd`
+- `tools/balance/world_census.gd`
+- `tests/performance/world/gate_odds_probe.gd`
+- `tests/integration/world/progression_edges_npc_fate_test.gd` (new)
+
+---
+
+## QA Test Cases
+
+*Written by qa-lead at story creation. The developer implements against these — do not invent new test cases during implementation.*
+
+- **AC-1**: Authored cast `p.fates` copy, safe parser, worldgen peak-stage precedence, and `WorldTicker` zero-draw override
+  - Given: (a) peak-stage cast record at Gate `2` (`fate_start_share[2] == 0.0`) with `fates = {"2": "will"}`; (b) non-peak cast NPCs at Gate `0` with `e = 1.0` (`p_step = 0.70`) carrying `fates = {0: "won't"}` vs. `fates = {0: "will"}` (plus an aged `"will"` NPC at lifespan); and (c) `authored_fate()` inputs `true`, `false`, `"will"`, `"WILL"`, `"won't"`, `"wont"`, `""`, `null`
+  - When: Running worldgen initialization, `ProgressionEdges.authored_fate()`, and `WorldTicker.tick()` comparing `rng.state` before and after
+  - Then: Peak-stage cast carries `rec.fates` and `bt_fate == {"realm": 2, "ok": true, "authored": true}` with `0` RNG draws; `authored_fate({"fates": {"0": "won't"}}, 0) == false` (never `true`); `WorldTicker` writes `ok: false, authored: true` and `ok: true, authored: true` with unchanged `rng.state`; aged `"will"` NPC still dies of old age
+  - Edge cases: Unknown/empty string or missing realm key in `fates` returns `null` and falls through cleanly to normal `npc_step_chance`
+
+- **AC-2**: Lightweight NPC `tho_nguyen` `+20%` lifespan parity with zero `StatSheet` allocations
+  - Given: Two Qi Refining (`base_life[0] = 120`) NPCs at `age = 120.0`, one with `perks = []` and one with `perks = ["tho_nguyen"]`, plus a third `tho_nguyen` NPC at `age = 144.0`
+  - When: Advancing `WorldTicker.tick()` by `1` season
+  - Then: Plain NPC dies of old age (`alive == false`); `tho_nguyen` NPC at `120.0` remains `alive == true`; `tho_nguyen` NPC at `144.0` dies of old age; `ProgressionEdges.npc_perk_lifespan_pct()` returns `0.0` for empty `perks` and `20.0` for `["tho_nguyen"]` with `0` `StatSheet` allocations
+  - Edge cases: Hypothetical negative `lifespan_pct < -100` floors multiplier at `0.0` via `maxf(0.0, ...)` (never negative lifespan)
+
+- **AC-3**: Consistent `db` passing (`PE-B04`), Cap `#6/#22/#23` + `meditation_chamber`, and Q4 `rich_family_upbringings`
+  - Given: Gate `1` (`FE -> CF`) NPC in a sect with Level-`4` `meditation_chamber` holding Capabilities `#6`, `#22`, and `#23`; full continent worldgen of `world_history.json`; and an NPC who acquires Đạo Đồ road purity
+  - When: Evaluating `npc_step_chance(rec, gd, db)` directly and across `terminal_views.gd`, `npc_cohort.gd`, `world_census.gd`, and `gate_odds_probe.gd`; counting `background == "rich_family"` cast; and comparing `npc_edge_score` before/after road purity changes
+  - Then: Capabilities add `+0.13` and hall adds `+0.02` (`+0.15` clamped to `[0.078, 0.70]`) identically across all callers; all `93` living cast with `upbringing in ["clan_heir", "mortal_noble"]` have `background == "rich_family"`; `npc_edge_score` is invariant to Đạo Đồ road purity
+  - Edge cases: Loose NPC (`sect_id == ""`), Level-`0` `meditation_chamber`, or `db == null` yields `p_hall == 0.0` with no error
+
+- **AC-4**: Balance Harness macro-target preservation sanity check (`AC-PE-24`)
+  - Given: Completed Phases B1–B3 backend (Stories 001–005)
+  - When: Running `tools/balance/world_census.gd` (`N >= 5,000`, fixed seeds) and `tools/balance/autoplay.gd` (`--edge on` and `--edge off`, `n >= 48` lives per arm)
+  - Then: `|fated_share[g] - mean_p_step[g]| <= 0.015` across Gates `0..3`; NS headcount `∈ [20, 35]`, DT headcount `∈ [1, 6]`; `--edge on` within `±0.05` of `0.70 / 0.70 / 0.30 / 0.20` and `--edge off` Gates `0–1` within `±0.05` of `0.30`
+  - Edge cases: `character_edges.json:npc.gate_steps` and `canh-gioi.md` base breakthrough formulas remain byte-identical
+
+---
+
+## Test Evidence
+
+**Story Type**: Integration
+**Required evidence**:
+- Integration: `tests/integration/world/progression_edges_npc_fate_test.gd` — must exist and pass (plus recorded `world_census.gd` & `autoplay.gd` fixed-seed metrics)
+
+**Status**: [ ] Not yet created
+
+---
+
+## Dependencies
+
+- Depends on: `production/epics/m2-progression-edges/story-001-edges-config-hygiene-and-data-schemas.md`, `production/epics/m2-progression-edges/story-004-offline-co-duyen-grant-tracking-and-three-channel-wiring.md`
+- Unlocks: None
