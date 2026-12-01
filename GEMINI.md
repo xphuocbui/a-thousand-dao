@@ -30,5 +30,6 @@ whether it names CLAUDE.md or AGENTS.md: write the files the task names without 
   (`.agents/hooks.json` blocks them).
 - Never edit `design/gdd/*` or the entity registry unless the task says so.
 - Python: `python -I`. Shell: Git Bash on Windows.
+- **Default GdUnit4 test runner:** Use `python -I tools/run-tests-balanced.py <paths...>` (or `--all --jobs 10`); see `.agents/rules/test-runner.md`.
 - Use the `.agents/` copies of skills, rules and docs; read a `.claude/` file only when a task names it.
   A project rule added to `.claude/rules/` must also go in `.agents/rules/` (with `trigger: glob` frontmatter).

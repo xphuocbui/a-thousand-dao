@@ -145,7 +145,7 @@ See `docs/COLLABORATIVE-DESIGN-PRINCIPLE.md` for full protocol and examples.
 - **Determinism & Isolation**: No random seeds or time-dependent assertions; each test sets up and tears down its own state with no external I/O (use dependency injection) and no hardcoded magic fixtures.
 - **Do NOT automate**: visual fidelity, "feel" qualities, platform-specific rendering, or full gameplay sessions.
 - **CI/CD**: Automated tests run on push/PR and block merge on failure. Never disable or skip failing tests.
-  - **Godot**: `godot --headless -s -d --remote-debug tcp://127.0.0.1:0 res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests --ignoreHeadlessMode`
+  - **Godot**: `python -I tools/run-tests-balanced.py --all --jobs 10` (CI and the balanced runner invoke `GdUnitCmdTool.gd` internally; never call `GdUnitCmdTool.gd` directly in local runs — see `.agents/rules/test-runner.md`)
   - **Unity**: `game-ci/unity-test-runner@v4` (GitHub Actions)
   - **Unreal**: headless runner with `-nullrhi` flag
 

@@ -57,6 +57,6 @@ naming:
 
 commands:
   build: '"C:/Godot/Godot_v4.7.1-stable_win64_console.exe" --headless --export-release "Windows Desktop" build/windows/TenThousandDaos.exe'
-  test: '"C:/Godot/Godot_v4.7.1-stable_win64_console.exe" --headless -s -d --remote-debug tcp://127.0.0.1:0 res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests --ignoreHeadlessMode'
+  test: 'python -I tools/run-tests-balanced.py --all --jobs 10'
   run: '"C:/Godot/Godot_v4.7.1-stable_win64.exe" --path . --windowed --resolution 1280x720'
   smoke: '"C:/Godot/Godot_v4.7.1-stable_win64_console.exe" --headless --quit-after 5'
