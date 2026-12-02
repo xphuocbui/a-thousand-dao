@@ -109,14 +109,17 @@ func _db_with(qi: Dictionary) -> WorldDB:
 
 
 func test_layer_one_has_no_caps_and_prints_no_clamps_ac_ca_08() -> void:
-	var gd := game_data()
-	var works: Dictionary = gd.file("map_works").works
-	works["fx_perm"] = {"name": "fx", "layer": 1, "kind": "permanent", "stat": "density", "per_level": 0.2, "max": 1}
+	var base := game_data()
+	var files_copy: Dictionary = base.registry.files().duplicate()
+	var mw: Dictionary = base.file("map_works").duplicate(true)
+	mw["works"]["fx_perm"] = {"name": "fx", "layer": 1, "kind": "permanent", "stat": "density", "per_level": 0.2, "max": 1}
+	files_copy["map_works"] = mw
+	var gd := GameData.new()
+	gd.setup(DataRegistry.from_files(files_copy))
 	var c := _char(2, 0)
 	var qi := _abode(3)
 	qi.layer1.p1["fx_perm"] = {"level": 1}
 	var d: Dictionary = MapWorks.density(gd, qi, c, 0, 0.9)
-	works.erase("fx_perm")
 	assert_near(float(d.l1), 1.1, 1e-9, "0.2 + 0.9 in full (user decision 2026-11-24: no layer caps)")
 	assert_eq(Array(d.lines).filter(func(l): return str(l).contains("clamped")).size(), 0, "no clamp lines")
 

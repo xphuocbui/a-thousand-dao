@@ -242,10 +242,13 @@ func test_step6_own_ground_preference_and_step7_loose_vs_redraws_ac_wg_45() -> v
 	)
 	var wb2 := WorldBuilder.new(gd2, TestFixtures.tree())
 	var rep2: Dictionary = wb2.run_random_fill(rng(202), db2, BuildGenerator.new(gd2, TestFixtures.tree(), db2), "ac45_L_pos")
-	assert_eq(db2.count("people"), 30, "L>0 world holds exact N=30")
+	var cult2: Array = db2.find("people", func(p): return not bool(p.get("is_beast", false)))
+	var beasts2: int = int(Dictionary(rep2.get("companions", {})).get("beasts_spawned", 0))
+	assert_eq(cult2.size(), 30, "L>0 world holds exact N=30")
+	assert_eq(db2.count("people"), 30 + beasts2, "L>0 world holds exact N=30 cultivators plus spawned procedural beasts")
 	assert_true(int(rep2.loose_count) >= 8, "L>0 puts failing candidates loose")
 	assert_true(int(rep2.empty_openings) > 0, "once L exhausted, remaining openings hit empty_openings")
-	for p in db2.all("people"):
+	for p in cult2:
 		if str(p.get("sect_id", "")) == "":
 			var bp_reg: String = str(db2.get_record("places", str(p.birthplace)).region_id)
 			var loc_reg: String = str(db2.get_record("places", str(p.location_id)).region_id)
@@ -273,8 +276,11 @@ func test_step6_own_ground_preference_and_step7_loose_vs_redraws_ac_wg_45() -> v
 			var c: int = int(ev.candidate_index)
 			tries_by_cand[c] = int(tries_by_cand.get(c, 0)) + 1
 	var rep3: Dictionary = wb3.run_random_fill(rng(303), db3, BuildGenerator.new(gd3, TestFixtures.tree(), db3), "ac45_L_zero")
+	var cult3: Array = db3.find("people", func(p): return not bool(p.get("is_beast", false)))
+	var beasts3: int = int(Dictionary(rep3.get("companions", {})).get("beasts_spawned", 0))
 
-	assert_eq(db3.count("people"), 6, "L=0 world still holds exact N=6")
+	assert_eq(cult3.size(), 6, "L=0 world still holds exact N=6")
+	assert_eq(db3.count("people"), 6 + beasts3, "L=0 world holds exact N=6 cultivators plus spawned procedural beasts")
 	assert_eq(int(rep3.empty_openings), 6, "all 6 openings stay empty after admit_tries redraws")
 	assert_eq(int(rep3.redraws), 6 * 3, "exact admit_tries=3 redraws per failing opening (18)")
 	assert_eq(int(rep3.loose_count), 6, "all 6 last draws kept as loose")
@@ -310,7 +316,7 @@ func test_determinism_and_reverse_sect_order_ac_wg_46() -> void:
 		var wb := WorldBuilder.new(gd, TestFixtures.tree())
 		wb.run_random_fill(rng(4646), db, BuildGenerator.new(gd, TestFixtures.tree(), db), "det_seed_46")
 		var snap: Array = []
-		for p in db.all("people"):
+		for p in db.find("people", func(x): return not bool(x.get("is_beast", false))):
 			var skey: String = ""
 			if str(p.get("sect_id", "")) != "":
 				skey = str(db.get_record("sects", str(p.sect_id)).key)
@@ -337,14 +343,17 @@ func test_step8_loose_person_has_settled_birthplace_in_its_region_ac_wg_47() -> 
 	var cont_cfg: Dictionary = gd.world_gen().continent
 	var db := _make_mini_db()
 	var wb := WorldBuilder.new(gd, TestFixtures.tree())
-	wb.run_random_fill(rng(4747), db, BuildGenerator.new(gd, TestFixtures.tree(), db), "step8_47")
+	var rep: Dictionary = wb.run_random_fill(rng(4747), db, BuildGenerator.new(gd, TestFixtures.tree(), db), "step8_47")
 
 	var settled_kinds: Array = cont_cfg.settled_kinds
 	var wild_kinds: Array = cont_cfg.wild_kinds
 	var wild_cnt: int = 0
 	var settled_cnt: int = 0
-	assert_eq(db.count("people"), 40, "40 loose people created")
-	for p in db.all("people"):
+	var cult: Array = db.find("people", func(x): return not bool(x.get("is_beast", false)))
+	var beasts_n: int = int(Dictionary(rep.get("companions", {})).get("beasts_spawned", 0))
+	assert_eq(cult.size(), 40, "40 loose people created")
+	assert_eq(db.count("people"), 40 + beasts_n, "40 loose cultivators plus spawned procedural beasts")
+	for p in cult:
 		assert_eq(str(p.get("sect_id", "")), "", "loose")
 		var loc: Dictionary = db.get_record("places", str(p.location_id))
 		var bp: Dictionary = db.get_record("places", str(p.birthplace))

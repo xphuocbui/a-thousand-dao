@@ -737,7 +737,7 @@ func run_npc_season(_rng: RandomNumberGenerator, year: int, season: int, game_se
 				if p["alive"]:
 					if w_o != i:
 						o_pids[w_o] = pid
-					var met_or_att: bool = bool(p.get("attitude")) or bool(p.get("met_player"))
+					var met_or_att: bool = true if (p.get("attitude") or p.get("met_player")) else false
 					if met_or_att:
 						met_att_recs.append(p)
 					if met_or_att or met_set.has(pid):

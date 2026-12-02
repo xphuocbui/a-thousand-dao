@@ -16,6 +16,8 @@ extends DaoTestSuite
 const _WorldSimBackend := preload("res://src/gameplay/world/world_sim_backend.gd")
 const _Profiler := preload("res://src/core/perf/world_ticker_profiler.gd")
 
+static var _suite_base_gd: GameData = null
+
 
 func before_test() -> void:
 	_WorldSimBackend.force_gdscript = false
@@ -26,7 +28,9 @@ func after_test() -> void:
 
 
 func _make_gd(world_cultivators: int, ratings_on: bool, event_chance: float = -1.0) -> GameData:
-	var base := game_data()
+	if _suite_base_gd == null:
+		_suite_base_gd = GameData.load_from("res://assets/data")
+	var base := _suite_base_gd
 	var files: Dictionary = {}
 	for k in base.registry.files().keys():
 		files[str(k)] = base.registry.files()[k]
