@@ -31,7 +31,7 @@ const _TextNorm := preload("res://src/core/text_norm.gd")
 const TABLES := {"people": "p", "sects": "s", "places": "l", "regions": "r", "items": "i", "events": "e", "ratings": "q",
 	"standing": "y", "world": "w", "money": "m", "markets": "k", "ties": "t", "provinces": "v",
 	"event_flags": "f", "event_followups": "u", "event_stories": "a", "event_meta": "g",
-	"quests": "d", "quest_boards": "b", "quest_meta": "h", "auctions": "c"}
+	"quests": "d", "quest_boards": "b", "quest_meta": "h", "auctions": "c", "great_projects": "x"}
 
 var _tables: Dictionary = {}
 var _next_id: Dictionary = {}
@@ -2863,7 +2863,79 @@ static func from_dict(d: Dictionary, copy_tables: bool = true) -> WorldDB:
 		var auc: Variant = db._tables.auctions[key]
 		if auc is Dictionary:
 			_normalize_auction_record(auc as Dictionary)
+	for key in db._tables.great_projects:
+		var gp: Variant = db._tables.great_projects[key]
+		if gp is Dictionary:
+			_normalize_great_project_record(gp as Dictionary, str(key))
+	for key in db._tables.people:
+		var person: Variant = db._tables.people[key]
+		if person is Dictionary:
+			_normalize_person_gp_fields(person as Dictionary)
 	return db
+
+
+## Integer fields on `"great_projects"` records coerced back to `int` after JSON.parse() (ADR-0011).
+const _GREAT_PROJECT_INT_FIELDS: Array[String] = [
+	"continent_id", "stage", "refinement", "damaged_stage", "target_cost",
+	"pool_lt", "player_pledged_stage", "seasons_left", "unpaid_seasons", "completed_year",
+]
+
+
+## Normalizes JSON-deserialized Great Project fields (ints, `patron_ids`, `pledges_total`) in place (ADR-0011).
+static func _normalize_great_project_record(rec: Dictionary, table_key: String) -> void:
+	var pid: String = str(rec.get("place_id", rec.get("id", table_key)))
+	rec["id"] = pid
+	rec["place_id"] = pid
+	for k in _GREAT_PROJECT_INT_FIELDS:
+		if rec.has(k):
+			var v: Variant = rec[k]
+			if typeof(v) in [TYPE_INT, TYPE_FLOAT]:
+				rec[k] = int(v)
+			elif v is String and (v as String).is_valid_int():
+				rec[k] = (v as String).to_int()
+		else:
+			rec[k] = -1 if k == "continent_id" else 0
+	var raw_patrons: Variant = rec.get("patron_ids", null)
+	if raw_patrons is Dictionary:
+		var clean_patrons: Dictionary = {}
+		for pk in (raw_patrons as Dictionary).keys():
+			if bool((raw_patrons as Dictionary)[pk]):
+				clean_patrons[str(pk)] = true
+		rec["patron_ids"] = clean_patrons
+	else:
+		rec["patron_ids"] = {}
+	var raw_pledges: Variant = rec.get("pledges_total", null)
+	if raw_pledges is Dictionary:
+		var clean_pledges: Dictionary = {}
+		for pk in (raw_pledges as Dictionary).keys():
+			var pv: Variant = (raw_pledges as Dictionary)[pk]
+			if typeof(pv) in [TYPE_INT, TYPE_FLOAT]:
+				clean_pledges[str(pk)] = maxi(0, int(pv))
+		rec["pledges_total"] = clean_pledges
+	else:
+		rec["pledges_total"] = {}
+
+
+## Additive idempotent normalization for Great Projects seasonal standing-cap state on `"people"`
+## (`gp_st_season: int`, `gp_st_raw_used: {sect_id: int}`; ADR-0011, SAVE_VERSION = 3).
+static func _normalize_person_gp_fields(rec: Dictionary) -> void:
+	var is_living_player: bool = bool(rec.get("is_player", false)) and bool(rec.get("alive", true))
+	if not is_living_player and not rec.has("gp_st_season") and not rec.has("gp_st_raw_used"):
+		return
+	var sv: Variant = rec.get("gp_st_season", -1)
+	if typeof(sv) in [TYPE_INT, TYPE_FLOAT]:
+		rec["gp_st_season"] = int(sv)
+	else:
+		rec["gp_st_season"] = -1
+	var raw_u: Variant = rec.get("gp_st_raw_used", null)
+	var clean_u: Dictionary = {}
+	if raw_u is Dictionary:
+		for sk in (raw_u as Dictionary).keys():
+			var ks: String = str(sk)
+			var uv: Variant = (raw_u as Dictionary)[sk]
+			if ks != "" and typeof(uv) in [TYPE_INT, TYPE_FLOAT]:
+				clean_u[ks] = maxi(0, int(uv))
+	rec["gp_st_raw_used"] = clean_u
 
 
 ## Integer fields on `"auctions"` records (and nested `"lots"` entries) coerced back to `int` after JSON.parse() (ADR-0011).

@@ -1,0 +1,464 @@
+{
+  "schema_version": 1,
+  "_doc": "Great Projects (Đại Công Trình — System #49; design/gdd/great-projects.md): 10 canonical multi-stage landmark shared works, F1-F6 tuning constants, quantified static-geography eligibility predicates (R2 notes #1-#2), place_overrides, and 8 curated Year-0 starting_projects matching assets/map/places/stages/manifest.json.",
+  "constants": {
+    "g_stage": 2.2,
+    "g_refine": 2.5,
+    "track_surcharge": 2.0,
+    "cost_int_guard": 1000000000000000,
+    "u_gp": 0.005,
+    "ruin_seasons": 4,
+    "gp_invest_share": 0.25,
+    "min_pledge": 100,
+    "gp_cp_per_lt": 0.5,
+    "gp_st_lt_unit": 1000,
+    "gp_st_cap_season": 10,
+    "patron_threshold_frac": 0.25,
+    "patron_lt_abs": 10000,
+    "bm_floor": 1.30,
+    "realm_fee_scale": [1, 5, 30, 150, 750],
+    "openness_fee_mult": [0.0, 2.0, 1.5, 1.2, 1.0],
+    "friendly_standing": 40,
+    "honored_standing": 75,
+    "hostile_threshold": -30,
+    "standing_discount_friendly": 0.5,
+    "standing_slope": 0.002,
+    "p_base": {
+      "beast_tide": 0.25,
+      "conquest": 0.40,
+      "war_raid": 0.08
+    },
+    "wall_setback_k": 0.20,
+    "repair_frac": 0.5,
+    "gp_start_treasury_mult": 1.25,
+    "gp_npc_refine_max_seasons": 40,
+    "wild_free_level": 3,
+    "abode_min_grade": 4,
+    "abode_min_density": 1.5,
+    "abode_free_level_offset": 2,
+    "upkeep_priority_index": 4,
+    "growth_skip_kinds": ["linh_thach"]
+  },
+  "kind_order": [
+    "tu_linh_dai_tran",
+    "linh_mach_cu",
+    "linh_dien",
+    "thien_the",
+    "thuong_hoi_quan",
+    "hai_de",
+    "ho_thanh_dai_tran",
+    "tang_kinh_cac",
+    "dan_lo",
+    "tinh_that"
+  ],
+  "kinds": {
+    "tu_linh_dai_tran": {
+      "key": "tu_linh_dai_tran",
+      "name_en": "Great Gathering Array",
+      "name_vi": "Tụ Linh Đại Trận",
+      "maintenance": "upkept",
+      "upkept": true,
+      "access_class": "passive_active",
+      "access_cadence": "yearly_array",
+      "c0": 15000,
+      "seas0": 2,
+      "g_stage": 2.2,
+      "fee_base": 15,
+      "per_stage": {
+        "density_d2u": 0.12
+      },
+      "perk": {
+        "id": "qi_spiral_convergence",
+        "name_en": "Qi Spiral Convergence",
+        "name_vi": "Tụ Linh Toàn Qua",
+        "settled_density_cap_m": 0.30,
+        "settled_density_cap_c": 0.5,
+        "layer1_array_upkeep_c": 0.20,
+        "layer1_array_upkeep_min": 1
+      },
+      "eligibility": {
+        "always_place_kinds": ["great_seat", "minor_seat"],
+        "place_kinds": ["city"],
+        "any_of": [
+          {"province_has_place_kind": ["spirit_vein"]},
+          {"max_tile_dist_to_kinds": ["spirit_vein"], "max_tile_dist": 8.0}
+        ]
+      },
+      "stages": [
+        {"stage": 1, "key": "stage_1", "what": "survey stakes and nine foundation stones set in a ring around the place"},
+        {"stage": 2, "key": "stage_2", "what": "stone pillars carved with array script standing in the ring"},
+        {"stage": 3, "key": "stage_3", "what": "the pillars lit, faint golden qi lines joining them over the roofs"},
+        {"stage": 4, "key": "stage_4", "what": "a second, outer ring of lit pillars, the qi lines now drawing one visible array figure over the whole place"},
+        {"stage": 5, "key": "stage_5", "what": "the array figure glowing on the ground across the place, a soft pillar of light at its centre and the clouds above drawn into a slow spiral"}
+      ]
+    },
+    "linh_mach_cu": {
+      "key": "linh_mach_cu",
+      "name_en": "Vein Canal",
+      "name_vi": "Linh Mạch Cừ",
+      "maintenance": "permanent",
+      "upkept": false,
+      "access_class": "passive",
+      "access_cadence": "",
+      "c0": 10000,
+      "seas0": 2,
+      "g_stage": 2.2,
+      "fee_base": 0,
+      "per_stage": {
+        "density_d2p": 0.05,
+        "vein_element_push": 5.0
+      },
+      "perk": {
+        "id": "living_vein_irrigation",
+        "name_en": "Living Vein Irrigation",
+        "name_vi": "Linh Cừ Dưỡng Điền",
+        "herb_fit_cm": 0.25,
+        "reserve_drain_c": 0.25,
+        "exclude_site_kinds": ["linh_thach"]
+      },
+      "eligibility": {
+        "place_kinds": ["town", "sect_hall", "village"],
+        "any_of": [
+          {"province_has_place_kind": ["spirit_vein", "hot_spring"]},
+          {"max_tile_dist_to_kinds": ["spirit_vein"], "max_tile_dist": 6.0}
+        ]
+      },
+      "stages": [
+        {"stage": 1, "key": "stage_1", "what": "a fresh trench cut toward the place from the nearest high ground"},
+        {"stage": 2, "key": "stage_2", "what": "a stone-lined channel with sluice gates reaching the place"},
+        {"stage": 3, "key": "stage_3", "what": "the channel glowing faintly, a soft mist where it meets the place"}
+      ]
+    },
+    "linh_dien": {
+      "key": "linh_dien",
+      "name_en": "Spirit Field Terraces",
+      "name_vi": "Linh Điền",
+      "maintenance": "permanent",
+      "upkept": false,
+      "access_class": "passive_active",
+      "access_cadence": "per_season",
+      "c0": 8000,
+      "seas0": 2,
+      "g_stage": 2.2,
+      "fee_base": 15,
+      "per_stage": {
+        "herb_out": 150.0,
+        "cap_b": 0.04
+      },
+      "perk": {
+        "id": "century_terrace_microclimate",
+        "name_en": "Century Terrace Microclimate",
+        "name_vi": "Bách Niên Linh Đài",
+        "blight_c": 0.40,
+        "field_age_m": 0.10,
+        "field_age_c": 0.5
+      },
+      "eligibility": {
+        "place_kinds": ["village", "town", "sect_hall"],
+        "any_of": [
+          {"province_river_tiles_gt": 0},
+          {
+            "province_land_share_min": 0.50,
+            "province_land_biomes": [
+              "temperate_forest",
+              "grassland",
+              "steppe",
+              "highland",
+              "bamboo_forest",
+              "jungle",
+              "high_mountain"
+            ]
+          }
+        ]
+      },
+      "stages": [
+        {"stage": 1, "key": "stage_1", "what": "marked slopes and the first low terrace walls on the hill beside the place"},
+        {"stage": 2, "key": "stage_2", "what": "terraced fields stepping up the hill"},
+        {"stage": 3, "key": "stage_3", "what": "the terraces green with spirit herbs, a small gathering stone at the top"}
+      ]
+    },
+    "thien_the": {
+      "key": "thien_the",
+      "name_en": "Cloud Ladder",
+      "name_vi": "Thiên Thê",
+      "maintenance": "permanent",
+      "upkept": false,
+      "access_class": "passive",
+      "access_cadence": "",
+      "c0": 12000,
+      "seas0": 2,
+      "g_stage": 2.2,
+      "fee_base": 0,
+      "per_stage": {
+        "infra": 300.0,
+        "terrain_cost_c": 0.15
+      },
+      "perk": {
+        "id": "lantern_sky_bridge_waystation",
+        "name_en": "Lantern Sky-Bridge Waystation",
+        "name_vi": "Vân Kiều Dịch Quán",
+        "hazard_c": 0.30,
+        "arrival_eta_m": 0.20,
+        "arrival_eta_c": 0.5
+      },
+      "eligibility": {
+        "place_kinds": ["great_seat", "minor_seat", "city", "town", "gorge"],
+        "any_of": [
+          {"place_biome_in": ["high mountain", "karst", "highland"]},
+          {"province_land_share_min": 0.04, "province_land_biomes": ["high_mountain", "karst", "highland"]},
+          {"province_elev_max_min": 800.0}
+        ]
+      },
+      "stages": [
+        {"stage": 1, "key": "stage_1", "what": "anchors and the first planks driven into the nearest cliff"},
+        {"stage": 2, "key": "stage_2", "what": "a stair and plank road climbing the cliff face"},
+        {"stage": 3, "key": "stage_3", "what": "a roofed sky bridge with lanterns spanning the gap"},
+        {"stage": 4, "key": "stage_4", "what": "a second sky bridge and a lantern-lit waystation pavilion built halfway up the cliff"}
+      ]
+    },
+    "thuong_hoi_quan": {
+      "key": "thuong_hoi_quan",
+      "name_en": "Trade Quarter",
+      "name_vi": "Thương Hội Quán",
+      "maintenance": "upkept",
+      "upkept": true,
+      "access_class": "passive_active",
+      "access_cadence": "per_season",
+      "c0": 15000,
+      "seas0": 2,
+      "g_stage": 2.2,
+      "fee_base": 20,
+      "per_stage": {
+        "infra": 350.0,
+        "trade_equiv": 0.5
+      },
+      "perk": {
+        "id": "guild_broker_exchange",
+        "name_en": "Guild Broker Exchange",
+        "name_vi": "Thương Hội Chiết Khấu",
+        "slip_dp_c": 0.35,
+        "bm_floor": 1.30,
+        "bm_base": 1.50,
+        "bm_c": 0.25,
+        "universal_buy_floor": 0.84
+      },
+      "eligibility": {
+        "place_kinds": ["market", "city"],
+        "require_market": true
+      },
+      "stages": [
+        {"stage": 1, "key": "stage_1", "what": "a cleared square and timber frames at the edge of the place"},
+        {"stage": 2, "key": "stage_2", "what": "covered halls and warehouses around the square"},
+        {"stage": 3, "key": "stage_3", "what": "a walled trade quarter with a tall guild hall and plain coloured banners"},
+        {"stage": 4, "key": "stage_4", "what": "the quarter grown past its old walls: a second guild hall, caravan yards and long rows of warehouses"}
+      ]
+    },
+    "hai_de": {
+      "key": "hai_de",
+      "name_en": "Harbour Works",
+      "name_vi": "Hải Đê",
+      "maintenance": "permanent",
+      "upkept": false,
+      "access_class": "passive",
+      "access_cadence": "",
+      "c0": 12000,
+      "seas0": 2,
+      "g_stage": 2.2,
+      "fee_base": 0,
+      "per_stage": {
+        "infra": 400.0,
+        "port_speed_c": 0.12
+      },
+      "perk": {
+        "id": "sheltered_basin_lighthouse",
+        "name_en": "Sheltered Basin & Customs Lighthouse",
+        "name_vi": "Hải Đăng Tị Phong",
+        "port_hazard_c": 0.35,
+        "water_tau_c": 0.25
+      },
+      "eligibility": {
+        "place_kinds": ["city", "town", "market"],
+        "any_of": [
+          {"place_flag": "port"},
+          {"place_flag": "coast"},
+          {"place_river_and_province_coast": true}
+        ]
+      },
+      "stages": [
+        {"stage": 1, "key": "stage_1", "what": "piles and a rubble mole reaching into the water"},
+        {"stage": 2, "key": "stage_2", "what": "a stone breakwater and quays"},
+        {"stage": 3, "key": "stage_3", "what": "a lighthouse pagoda at the breakwater's end"},
+        {"stage": 4, "key": "stage_4", "what": "a second breakwater closing a full harbour basin, with dry docks and a customs hall on the quay"}
+      ]
+    },
+    "ho_thanh_dai_tran": {
+      "key": "ho_thanh_dai_tran",
+      "name_en": "Warding Wall",
+      "name_vi": "Hộ Thành Đại Trận",
+      "maintenance": "upkept",
+      "upkept": true,
+      "access_class": "passive",
+      "access_cadence": "",
+      "c0": 15000,
+      "seas0": 2,
+      "g_stage": 2.2,
+      "fee_base": 0,
+      "per_stage": {
+        "shock_c": 0.25,
+        "military_equiv": 0.5
+      },
+      "perk": {
+        "id": "script_banded_bastion_dome",
+        "name_en": "Script-Banded Bastion Dome",
+        "name_vi": "Hộ Thành Pháp Mạc",
+        "def_m": 0.08,
+        "def_c": 0.5,
+        "setback_c": 0.50
+      },
+      "eligibility": {
+        "place_kinds": ["great_seat", "minor_seat", "city", "town"],
+        "any_of": [
+          {"place_kind_in": ["great_seat"]},
+          {"province_has_place_kind": ["beast_lair"]},
+          {"max_tile_dist_to_kinds": ["beast_lair"], "max_tile_dist": 10.0},
+          {"province_borders_foreign_great_sect": true}
+        ]
+      },
+      "stages": [
+        {"stage": 1, "key": "stage_1", "what": "an earth rampart and stakes around the place"},
+        {"stage": 2, "key": "stage_2", "what": "stone walls with gate towers around the place"},
+        {"stage": 3, "key": "stage_3", "what": "the walls hung with ward talismans and a faint dome of ward light over the place"},
+        {"stage": 4, "key": "stage_4", "what": "a second, outer wall with watchtowers, and the ward dome bright and banded with script"}
+      ]
+    },
+    "tang_kinh_cac": {
+      "key": "tang_kinh_cac",
+      "name_en": "Scripture Pavilion",
+      "name_vi": "Tàng Kinh Các",
+      "maintenance": "permanent",
+      "upkept": false,
+      "access_class": "passive_active",
+      "access_cadence": "per_season",
+      "c0": 15000,
+      "seas0": 2,
+      "g_stage": 2.2,
+      "fee_base": 25,
+      "per_stage": {
+        "intake_tier_roll": 0.15,
+        "institutions_equiv": 1.0
+      },
+      "perk": {
+        "id": "grand_archive_study_hall",
+        "name_en": "Grand Archive Study Hall",
+        "name_vi": "Tàng Kinh Ngộ Đạo",
+        "mastery_m": 0.25,
+        "mastery_c": 0.5,
+        "extra_shelf_base": 1,
+        "extra_shelf_r4": 2,
+        "extra_shelf_r4_min_r": 4,
+        "extra_shelf_cap": 2
+      },
+      "eligibility": {
+        "place_kinds": ["great_seat", "minor_seat"]
+      },
+      "stages": [
+        {"stage": 1, "key": "stage_1", "what": "a cleared stone terrace inside the place"},
+        {"stage": 2, "key": "stage_2", "what": "a three-storey pavilion rising in bamboo scaffolding"},
+        {"stage": 3, "key": "stage_3", "what": "a five-storey library pagoda with a brass roof finial"}
+      ]
+    },
+    "dan_lo": {
+      "key": "dan_lo",
+      "name_en": "Great Furnace",
+      "name_vi": "Đan Lô",
+      "maintenance": "upkept",
+      "upkept": true,
+      "access_class": "passive_active",
+      "access_cadence": "per_use",
+      "c0": 12000,
+      "seas0": 2,
+      "g_stage": 2.2,
+      "fee_base": 20,
+      "per_stage": {
+        "craft_ps_hall_equiv": 1.5,
+        "seat_craft_divider": 4.0
+      },
+      "perk": {
+        "id": "earth_vein_master_kiln",
+        "name_en": "Earth-Vein Master Kiln",
+        "name_vi": "Địa Mạch Thần Lô",
+        "fuel_floor": 0.70,
+        "fuel_c": 0.25,
+        "unbound_fuel_cut_m": 0.12,
+        "unbound_fuel_cut_c": 0.5,
+        "grade_heat_m": 0.08,
+        "grade_heat_c": 0.5,
+        "alchemy_rho_m": 0.05,
+        "alchemy_rho_c": 0.5
+      },
+      "eligibility": {
+        "place_kinds": ["great_seat", "minor_seat", "city"],
+        "any_of": [
+          {"holder_specialty_in": ["dan_su", "luyen_khi"]},
+          {"province_has_place_kind": ["lava_vent", "hot_spring"]},
+          {"max_tile_dist_to_kinds": ["lava_vent", "hot_spring"], "max_tile_dist": 8.0}
+        ]
+      },
+      "stages": [
+        {"stage": 1, "key": "stage_1", "what": "a stone platform and a flue at the edge of the place"},
+        {"stage": 2, "key": "stage_2", "what": "a furnace hall with a tall chimney"},
+        {"stage": 3, "key": "stage_3", "what": "the furnace hall with a glowing furnace mouth and a column of pale coloured smoke"}
+      ]
+    },
+    "tinh_that": {
+      "key": "tinh_that",
+      "name_en": "Sanctuary",
+      "name_vi": "Tĩnh Thất",
+      "maintenance": "permanent",
+      "upkept": false,
+      "access_class": "passive_active",
+      "access_cadence": "per_use",
+      "c0": 10000,
+      "seas0": 2,
+      "g_stage": 2.2,
+      "fee_base": 30,
+      "per_stage": {
+        "scar_c": 0.40,
+        "max_grade_by_stage": [1, 2],
+        "max_grade_cap": 5
+      },
+      "perk": {
+        "id": "still_mind_breakthrough_pavilion",
+        "name_en": "Still-Mind Breakthrough Pavilion",
+        "name_vi": "Tĩnh Tâm Hóa Cảnh",
+        "q_extras_pp_m": 3.0,
+        "q_extras_c": 0.5,
+        "backlash_c": 0.25
+      },
+      "eligibility": {
+        "place_kinds": ["peak"],
+        "any_of": [
+          {"place_density_min": 0.65},
+          {"place_elevation_km_min": 2.0},
+          {"place_flag": "famous"},
+          {"phase2_own_ground_blessed_peak": true}
+        ]
+      },
+      "stages": [
+        {"stage": 1, "key": "stage_1", "what": "a cleared path and marker stones beside the natural feature"},
+        {"stage": 2, "key": "stage_2", "what": "a small open pavilion with a ring of stone lanterns beside the feature, the feature itself untouched"}
+      ]
+    }
+  },
+  "place_overrides": {},
+  "starting_projects": [
+    {"continent_id": 5, "kind": "ho_thanh_dai_tran", "stage": 4, "founder_sect_key": "thien_xu"},
+    {"continent_id": 12, "kind": "dan_lo", "stage": 1, "founder_sect_key": "thai_chi"},
+    {"continent_id": 21, "kind": "tang_kinh_cac", "stage": 3, "founder_sect_key": "nam_pho"},
+    {"continent_id": 33, "kind": "thien_the", "stage": 3, "founder_sect_key": "tung_dao"},
+    {"continent_id": 34, "kind": "hai_de", "stage": 3, "founder_sect_key": "thien_xu"},
+    {"continent_id": 39, "kind": "tu_linh_dai_tran", "stage": 4, "founder_sect_key": "lac_ha"},
+    {"continent_id": 47, "kind": "thuong_hoi_quan", "stage": 2, "founder_sect_key": "tung_dao"},
+    {"continent_id": 181, "kind": "tinh_that", "stage": 2, "founder_sect_key": ""}
+  ]
+}

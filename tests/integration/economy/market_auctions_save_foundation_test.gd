@@ -73,8 +73,8 @@ func _make_char(id: String = "p_test", realm: int = 2) -> Character:
 # --- AC-1: 21st WorldDB Table "auctions": "c", SAVE_VERSION = 3, & Non-Decay Prefixes -----------
 
 func test_ac1_worlddb_auctions_table_save_v3_roundtrip_and_non_decay_prefixes() -> void:
-	# 1) Table registration: 21 tables, "auctions" -> "c" (no collision with "event_stories" -> "a")
-	assert_eq(WorldDB.TABLES.size(), 21, "WorldDB has 21 tables including auctions")
+	# 1) Table registration: >= 21 tables, "auctions" -> "c" (no collision with "event_stories" -> "a")
+	assert_true(WorldDB.TABLES.size() >= 21, "WorldDB has at least 21 tables including auctions")
 	assert_eq(str(WorldDB.TABLES.get("auctions", "")), "c", "auctions table uses prefix 'c'")
 	assert_eq(str(WorldDB.TABLES.get("event_stories", "")), "a", "event_stories retains prefix 'a'")
 	assert_eq(GameSession.SAVE_VERSION, 3, "SAVE_VERSION remains 3 (additive migration, ADR-0011)")

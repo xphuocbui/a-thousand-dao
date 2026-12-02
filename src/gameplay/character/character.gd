@@ -152,6 +152,20 @@ var ways_unlocked: Array = []
 var way_nodes_open: Dictionary = {}
 ## Per-realm Way glimpse allowance tracker: str(realm_index) -> true (string keys for JSON fidelity).
 var way_glimpses_used: Dictionary = {}
+## Authored canonical Way ID for fixed cast (may point to a future-shipped Way while `ways_unlocked` holds an alpha stand-in).
+## Strictly additive under SAVE_VERSION = 3; omitted from to_dict() when empty.
+var canonical_dao: String = ""
+## Authored Dao facet focus ID for fixed cast (e.g. "pill_fire", "blade_intent").
+## Strictly additive under SAVE_VERSION = 3; omitted from to_dict() when empty.
+var dao_facet: String = ""
+## Authored future awakening specification for fixed cast ({way_id, alpha_way_id, facet, trigger, awakened}).
+## Strictly additive under SAVE_VERSION = 3; omitted from to_dict() when empty.
+var scripted_dao: Dictionary = {}
+## Great Projects (#49, d1-gp-001, ADR-0011, additive under SAVE_VERSION = 3):
+## Absolute season index for which [member gp_st_raw_used] applies (`-1` when unused).
+var gp_st_season: int = -1
+## Per-sect raw standing points used via Great Project pledges this season (`sect_id: String -> int >= 0`).
+var gp_st_raw_used: Dictionary = {}
 ## Capability ids held (Character Stats rule 16). Only the Đạo Đồ adds to it.
 var capabilities: Array = []
 ## Artifact Refining rule 9: equipped artifact item id attuned as Natal Treasure (Bản Mệnh Pháp Bảo), or "".
@@ -349,7 +363,7 @@ func save_fight_meters(end_meters: Dictionary) -> void:
 ## restores identically, cutting ~6 MiB from 5,000-cultivator save snapshots.
 func to_dict() -> Dictionary:
 	if is_player:
-		return {
+		var pd: Dictionary = {
 			"id": id, "name": name, "gender": gender, "age": age, "alive": alive,
 			"death_cause": death_cause, "is_player": true, "birth_mode": birth_mode,
 			"origin": origin, "archetype": archetype, "traits": traits.duplicate(), "npc_traits": npc_traits.duplicate(true), "tie_rows": tie_rows.duplicate(true), "met_list": met_list.duplicate(), "diagram": _diagram.duplicate(true), "diagram_preset_foreseen": normalize_diagram_preset(diagram_preset_foreseen, false), "diagram_preset_ambush": normalize_diagram_preset(diagram_preset_ambush, true), "known_diagrams": known_diagrams.duplicate(true), "known_blueprints": known_blueprints.duplicate(), "known_talisman_patterns": Array(known_talisman_patterns).duplicate(), "sealing_job": normalize_sealing_job(sealing_job), "sealing_exhaustion_seasons": maxi(0, sealing_exhaustion_seasons), "is_beast": is_beast,
@@ -389,7 +403,18 @@ func to_dict() -> Dictionary:
 			"ever_joined_sect": ever_joined_sect,
 			"player_milestones": normalize_player_milestones(player_milestones),
 			"sun_dao_tam_realm_gained": maxi(0, sun_dao_tam_realm_gained),
+			"gp_st_season": gp_st_season,
+			"gp_st_raw_used": normalize_gp_st_raw_used(gp_st_raw_used),
 		}
+		if canonical_dao != "":
+			pd["canonical_dao"] = canonical_dao
+		if dao_facet != "":
+			pd["dao_facet"] = dao_facet
+		if not scripted_dao.is_empty():
+			var norm_psd: Dictionary = normalize_scripted_dao(scripted_dao)
+			if not norm_psd.is_empty():
+				pd["scripted_dao"] = norm_psd
+		return pd
 
 	var d: Dictionary = {
 		"id": id, "name": name, "gender": gender, "age": age, "alive": alive,
@@ -479,6 +504,14 @@ func to_dict() -> Dictionary:
 		var norm_wgu: Dictionary = normalize_way_glimpses_used(way_glimpses_used)
 		if not norm_wgu.is_empty():
 			d["way_glimpses_used"] = norm_wgu
+	if canonical_dao != "":
+		d["canonical_dao"] = canonical_dao
+	if dao_facet != "":
+		d["dao_facet"] = dao_facet
+	if not scripted_dao.is_empty():
+		var norm_sd: Dictionary = normalize_scripted_dao(scripted_dao)
+		if not norm_sd.is_empty():
+			d["scripted_dao"] = norm_sd
 	if natal_seasons != 0 or natal_item_id != "":
 		d["natal_seasons"] = natal_seasons
 	if not visited.is_empty():
@@ -548,6 +581,12 @@ func to_dict() -> Dictionary:
 			d["player_milestones"] = norm_pm
 	if sun_dao_tam_realm_gained > 0:
 		d["sun_dao_tam_realm_gained"] = sun_dao_tam_realm_gained
+	if gp_st_season != -1:
+		d["gp_st_season"] = gp_st_season
+	if not gp_st_raw_used.is_empty():
+		var norm_gp_st: Dictionary = normalize_gp_st_raw_used(gp_st_raw_used)
+		if not norm_gp_st.is_empty():
+			d["gp_st_raw_used"] = norm_gp_st
 	return d
 
 
@@ -708,6 +747,40 @@ static func normalize_way_glimpses_used(raw: Variant) -> Dictionary:
 	return out
 
 
+## Deep-copies and normalizes [member scripted_dao] (`{way_id, alpha_way_id, facet, trigger, awakened, ...}`),
+## preserving authored keys while coercing string/bool fields cleanly (`ADR-0011`, `SAVE_VERSION = 3`).
+static func normalize_scripted_dao(raw: Variant) -> Dictionary:
+	if not (raw is Dictionary):
+		return {}
+	var src: Dictionary = raw as Dictionary
+	if src.is_empty():
+		return {}
+	var out: Dictionary = src.duplicate(true)
+	for sk in ["way_id", "alpha_way_id", "facet", "trigger", "hook_event"]:
+		if out.has(sk):
+			out[sk] = str(out[sk]).strip_edges() if out[sk] != null else ""
+	if out.has("awakened"):
+		out["awakened"] = bool(out["awakened"])
+	return out
+
+
+## Deep-copies and normalizes [member gp_st_raw_used] (`sect_id: String -> int >= 0`),
+## coercing JSON floats back to exact `int` values (`ADR-0011`, `SAVE_VERSION = 3`).
+static func normalize_gp_st_raw_used(raw: Variant) -> Dictionary:
+	var out: Dictionary = {}
+	if not (raw is Dictionary):
+		return out
+	var src: Dictionary = raw as Dictionary
+	for k in src.keys():
+		var sid: String = str(k).strip_edges()
+		if sid == "":
+			continue
+		var v: Variant = src[k]
+		if typeof(v) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(v)):
+			out[sid] = maxi(0, int(v))
+	return out
+
+
 ## Deep-copies and normalizes [member player_milestones] (`milestone_id: String -> true`).
 static func normalize_player_milestones(raw: Variant) -> Dictionary:
 	var out: Dictionary = {}
@@ -864,9 +937,20 @@ static func validate_dict(d: Variant) -> String:
 		return "Character 'alive' must be a bool."
 	for k in ["npc_traits", "diagram", "diagram_preset_foreseen", "diagram_preset_ambush", "thien_phu", "linh_can", "cap_used", "fight_meters",
 			"techniques", "equip_slots", "skills", "pill_uses", "bt_fate", "formations", "interaction_flags", "slotted_phu_bao",
-			"breakthrough_ages", "player_milestones", "side_tree_ranks", "way_nodes_open", "way_glimpses_used"]:
+			"breakthrough_ages", "player_milestones", "side_tree_ranks", "way_nodes_open", "way_glimpses_used", "scripted_dao", "gp_st_raw_used"]:
 		if data.has(k) and not (data[k] is Dictionary):
 			return "Character '%s' must be a Dictionary." % k
+	if data.has("gp_st_season") and not DataRegistry.is_json_int(data["gp_st_season"]):
+		return "Character 'gp_st_season' must be an integer."
+	if data.has("gp_st_raw_used"):
+		var gp_u: Dictionary = data["gp_st_raw_used"] as Dictionary
+		for gp_k in gp_u.keys():
+			var gp_v: Variant = gp_u[gp_k]
+			if not DataRegistry.is_json_int(gp_v) or int(gp_v) < 0:
+				return "Character 'gp_st_raw_used.%s' must be a non-negative integer." % str(gp_k)
+	for str_k in ["canonical_dao", "dao_facet"]:
+		if data.has(str_k) and not (data[str_k] is String):
+			return "Character '%s' must be a String." % str_k
 	if data.has("way_nodes_open"):
 		var wno_d: Dictionary = data["way_nodes_open"] as Dictionary
 		for w_wid in wno_d.keys():
@@ -1086,6 +1170,11 @@ static func from_dict(d: Dictionary) -> Character:
 	c.ways_unlocked = normalize_ways_unlocked(d.get("ways_unlocked", []))
 	c.way_nodes_open = normalize_way_nodes_open(d.get("way_nodes_open", {}))
 	c.way_glimpses_used = normalize_way_glimpses_used(d.get("way_glimpses_used", {}))
+	c.canonical_dao = _as_str(d, "canonical_dao", "").strip_edges()
+	c.dao_facet = _as_str(d, "dao_facet", "").strip_edges()
+	c.scripted_dao = normalize_scripted_dao(d.get("scripted_dao", {}))
+	c.gp_st_season = _as_int(d, "gp_st_season", -1)
+	c.gp_st_raw_used = normalize_gp_st_raw_used(d.get("gp_st_raw_used", {}))
 	c.capabilities = []
 	for cap_v in _as_arr(d, "capabilities"):
 		if cap_v is int or cap_v is float:

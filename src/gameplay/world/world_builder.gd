@@ -117,6 +117,7 @@ func generate(rng: RandomNumberGenerator, game_seed: String = "") -> WorldDB:
 	SectPolitics.setup(_gd, _db, _hist.get("territory", {}).get("grudges", []))   # attitudes, grudges, S0
 	_refresh_region_populations()
 	WorldEconomy.build(_gd, _db, TravelGrid.of(_gd))
+	GreatProjects.init_starting_projects(_gd, _db)
 	# Core Rules 10 and 13: the ledger of truth and the data versions are saved with the world, never shown
 	_db.add("world", {"id": "w_meta", "builder": "continent", "data_version": str(_hist.get("data_version", "")),
 		"world_data_version": int(_hist.get("world_data_version", 0)),   # ADR-0009 decision 9: load_dict compares it
