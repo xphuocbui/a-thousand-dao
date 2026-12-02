@@ -28,12 +28,118 @@ const STAT_ICONS := {
 	"access": "res://assets/icons/ui/prov_access.png",
 }
 
+## Signals emitted for Great Projects cross-screen navigation & live-map focus (Story 006 / UX B2 Option A).
+signal open_abode_monument_requested()
+signal great_project_camera_jump(place_id: String)
+signal great_project_card_focused(place_id: String)
+
 ## Mortals per settlement unit for the display (ui_hud.json greybox.mortals_per_unit; user decision 2026-11-24).
 var mortals_per_unit: float = 1000.0
 var _picture: Control = null
 var _texts: Dictionary = {}          # section key -> its RichTextLabel (when built as BBCode)
 var _section_boxes: Dictionary = {}  # section key -> its inset VBoxContainer
 var _tab_buttons: Dictionary = {}    # section key -> its sticky jump Button
+var _gp_card_headings: Dictionary = {}  # place_id -> focusable Great Project card heading Control
+var _gp_trigger_btns: Dictionary = {}   # return-focus key -> Control
+var _pledge_open_for: String = ""       # place_id whose inline Pledge Stepper is expanded
+var _pledge_amounts: Dictionary = {}    # place_id -> int current stepper amount
+var _commission_open_for: String = ""   # place_id whose inline Commission Kind Picker is expanded
+var _armed: Dictionary = {}             # {key, action, args, text, confirm_label, return_key}
+var _last_province_id: int = -999999
+var _pending_focus_place_id: String = ""
+
+
+## The armed Cancel-first confirm's action ("" when none), for tests and EscRouter.
+func armed() -> String:
+	return str(_armed.get("action", ""))
+
+
+## True when any inline drawer (Pledge Stepper or Commission Kind Picker) is expanded.
+func has_open_drawer() -> bool:
+	return _pledge_open_for != "" or _commission_open_for != ""
+
+
+## Scrolls directly to [code]P3 Works[/code] and focuses the matching Great Project card heading
+## when [param focus_place_id] is provided (far-map emblem & Chronicle deep-link arrival).
+func scroll_to_works(focus_place_id: String = "") -> void:
+	_pending_focus_place_id = focus_place_id
+	jump_to("works")
+	if focus_place_id != "" and _gp_card_headings.has(focus_place_id):
+		var target: Control = _gp_card_headings[focus_place_id] as Control
+		if is_instance_valid(target):
+			scroll.scroll_vertical = int(_y_in_body(target))
+			target.grab_focus()
+			if is_inside_tree():
+				await get_tree().process_frame
+				await get_tree().process_frame
+				if is_instance_valid(target) and target.is_inside_tree():
+					scroll.scroll_vertical = int(_y_in_body(target))
+					target.grab_focus()
+
+
+## Runs the 5-step ProvinceWindow EscRouter unwind:
+## 1. Blur/cancel focused Pledge SpinBox or active IME (leaving stepper open).
+## 2. Close top TooltipLayer level (when [param tooltip_layer] is supplied).
+## 3. Disarm any armed Cancel-first Confirm in place (returning focus to parent trigger).
+## 4. Collapse any open inline Pledge Stepper or Commission Kind Picker.
+## 5. Return false so the host closes ProvinceWindow.
+func handle_escape(tooltip_layer: TooltipLayer = null) -> bool:
+	var vp: Viewport = get_viewport()
+	if InputGuards.is_text_input_active(vp):
+		return InputGuards.cancel_text_input(vp)
+	if tooltip_layer != null and tooltip_layer.is_open():
+		tooltip_layer.close_top()
+		return true
+	return cancel_inline()
+
+
+## Disarms an armed Cancel-first Confirm in place first, then collapses any open inline chooser/stepper.
+## Returns true when one layer was unwound without closing the panel.
+func cancel_inline() -> bool:
+	if not _armed.is_empty():
+		var ret_key: String = str(_armed.get("return_key", ""))
+		_armed = {}
+		_rebuild_in_place()
+		_focus_trigger_key(ret_key)
+		return true
+	if _pledge_open_for != "":
+		var pid: String = _pledge_open_for
+		_pledge_open_for = ""
+		_rebuild_in_place()
+		_focus_trigger_key("pledge:" + pid)
+		return true
+	if _commission_open_for != "":
+		var pid: String = _commission_open_for
+		_commission_open_for = ""
+		_rebuild_in_place()
+		_focus_trigger_key("work:" + pid)
+		return true
+	return false
+
+
+func _focus_trigger_key(ret_key: String) -> void:
+	if ret_key == "" or not _gp_trigger_btns.has(ret_key):
+		return
+	var ctl: Control = _gp_trigger_btns[ret_key] as Control
+	if is_instance_valid(ctl):
+		focus_later(ctl)
+
+
+func _rebuild_in_place() -> void:
+	var y: int = scroll.scroll_vertical
+	super.show_view(view, "", locked)
+	scroll.set_deferred("scroll_vertical", y)
+
+
+func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
+	var pid_num: int = int(v.get("id", -1))
+	if pid_num != _last_province_id:
+		_last_province_id = pid_num
+		_pledge_open_for = ""
+		_commission_open_for = ""
+		_armed = {}
+		_pledge_amounts.clear()
+	super.show_view(v, section, is_locked)
 
 
 func kind() -> String:
@@ -99,9 +205,18 @@ func _build() -> void:
 	_texts.clear()
 	_section_boxes.clear()
 	_tab_buttons.clear()
+	_gp_card_headings.clear()
+	_gp_trigger_btns.clear()
 	var v: Dictionary = view
 	add_theme_constant_override("separation", 3 if compact else 6)
 	header.add_theme_constant_override("separation", 2 if compact else 6)
+	if v.is_empty() or bool(v.get("gone", false)):
+		var msg := Label.new()
+		msg.name = "ProvinceUnavailable"
+		msg.text = _t_dyn("This province record is unavailable.")
+		msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.add_child(msg)
+		return
 	_build_banner(v)
 	header.add_child(_stat_strip(v))
 	header.add_child(_build_section_tabs())
@@ -358,6 +473,11 @@ func _build_places(v: Dictionary, box: VBoxContainer) -> void:
 			dt.add_theme_font_size_override("italics_font_size", 13 if compact else 14)
 			dt.text = desc_bb
 			col.add_child(dt)
+		var pid_resolved: String = str(p.get("place_id", ""))
+		if pid_resolved == "" and p.has("id"):
+			pid_resolved = str(ids.get(str(int(p.id)), ""))
+		if pid_resolved != "":
+			_build_place_perk_banner(v, pid_resolved, col)
 
 
 func _build_economy(v: Dictionary, box: VBoxContainer) -> void:
@@ -549,6 +669,7 @@ static func group_buildings(buildings: Array) -> Array:
 
 
 func _build_works(v: Dictionary, box: VBoxContainer) -> void:
+	_build_great_projects(v, box)
 	var st: Dictionary = v.get("stats", {})
 	var b: Array = Array(st.get("buildings", []))
 	var slots: int = int(st.get("slots", 0))
@@ -705,20 +826,49 @@ func _build_works(v: Dictionary, box: VBoxContainer) -> void:
 			info.add_child(cost_l)
 			var okind: String = str(o.kind)
 			var affordable: bool = bool(o.get("affordable", false))
-			var btn := Button.new()
-			btn.name = "Fund_" + okind
-			btn.text = _t("ui.province.fund") if affordable else _t("ui.province.too_costly")
-			btn.theme_type_variation = &"CommitButton" if affordable and not locked else &""
-			btn.disabled = locked or not affordable
-			btn.custom_minimum_size = Vector2(74 if compact else 90, 26 if compact else 30)
-			btn.add_theme_font_size_override("font_size", sub_fs)
-			btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			if not affordable:
-				TooltipLayer.set_tip(btn, {"title": _t("ui.province.fund"), "summary": _t("ui.province.not_enough_linh_thach", {"p0": price})})
-			elif locked:
-				TooltipLayer.set_tip(btn, {"title": _t("ui.province.fund"), "summary": _t("ui.window.locked_event_waits")})
-			btn.pressed.connect(func(): _on_link("fund:" + okind))
-			orow.add_child(btn)
+			var fund_key: String = "fund:" + okind
+			if str(_armed.get("key", "")) == fund_key:
+				var fwrap := VBoxContainer.new()
+				fwrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				fwrap.add_theme_constant_override("separation", 4)
+				orow.add_child(fwrap)
+				_build_confirm_in_place(fwrap)
+			else:
+				var btn := Button.new()
+				btn.name = "Fund_" + okind
+				btn.text = _t("ui.province.fund") if affordable else _t("ui.province.too_costly")
+				btn.theme_type_variation = &"CommitButton" if affordable and not locked else &""
+				btn.disabled = locked or not affordable
+				btn.custom_minimum_size = Vector2(74 if compact else 90, 32)
+				btn.add_theme_font_size_override("font_size", sub_fs)
+				btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				if not affordable:
+					TooltipLayer.set_tip(btn, {"title": _t("ui.province.fund"), "summary": _t("ui.province.not_enough_linh_thach", {"p0": price})})
+				elif locked:
+					TooltipLayer.set_tip(btn, {"title": _t("ui.province.fund"), "summary": _t("ui.window.locked_event_waits")})
+				var prov_rid: String = Provinces.rid(int(v.get("id", 0)))
+				var order_title: String = "%s, %s" % [_t_dyn(str(o.get("name", o.kind))), what]
+				var confirm_prompt: String = "%s — %s" % [order_title, price]
+				btn.pressed.connect(_arm_confirm.bind({
+					"key": fund_key,
+					"action": "fund_building",
+					"args": [prov_rid, okind],
+					"text": confirm_prompt,
+					"confirm_label": _t("ui.dao_do.confirm"),
+					"return_key": fund_key,
+				}))
+				_gp_trigger_btns[fund_key] = btn
+				if locked and affordable:
+					var lrow := HBoxContainer.new()
+					lrow.name = "LockedFundRow_" + okind
+					lrow.add_theme_constant_override("separation", 6)
+					lrow.add_child(btn)
+					var lbadge: PanelContainer = lock_badge({"title": _t("ui.province.fund"), "summary": _t("ui.window.locked_event_waits")}, _loc())
+					lrow.add_child(lbadge)
+					btn.set_meta(&"lock_badge", lbadge)
+					orow.add_child(lrow)
+				else:
+					orow.add_child(btn)
 	var infra := Label.new()
 	infra.text = _t("ui.province.road_tiles_river_tiles", {"p0": int(v.get("road_tiles", 0)), "p1": int(v.get("river_tiles", 0))})
 	infra.theme_type_variation = &"RowLabel"
@@ -817,9 +967,9 @@ func _stat_strip(v: Dictionary) -> GridContainer:
 	var acc: Variant = st.get("access", null)
 	var good: String = str(st.get("main_good", ""))
 	var items: Array = [
-		["population", _t("ui.province.population"), "—" if wild else "%s / %s" % [people(float(st.get("population", 0)), mortals_per_unit),
-				people(float(st.get("capacity", 0)), mortals_per_unit)],
-			_t("ui.province.mortals_now_capacity_provinces_f3_one_settle", {"p0": people(1.0, mortals_per_unit)}),
+		["population", _t("ui.province.population"), "—" if wild else "%s / %s" % [people(float(st.get("population", 0)), mortals_per_unit, _loc()),
+				people(float(st.get("capacity", 0)), mortals_per_unit, _loc())],
+			_t("ui.province.mortals_now_capacity_provinces_f3_one_settle", {"p0": people(1.0, mortals_per_unit, _loc())}),
 			_t("ui.province.population")],
 		["development", _t("ui.province.development"), str(int(st.get("development", 0))), _t("ui.province.built_levels_plus_population_units_a_display"),
 			_t("ui.province.dev")],
@@ -936,15 +1086,11 @@ static func good_name(c: String) -> String:
 
 
 ## Mortals shown for [param units] settlement units (user decision 2026-11-24: population as people, 1 unit = 1,000
-## mortals; the game computes in units), rounded to the hundred, with thousands separators: 3.4 -> "3,400".
-static func people(units: float, per_unit: float = 1000.0) -> String:
+## mortals; the game computes in units), rounded to the hundred, formatted via [LocaleFormat] (ADR-0010).
+static func people(units: float, per_unit: float = 1000.0, loc_override: Loc = null) -> String:
 	var n: int = int(round(units * per_unit / 100.0)) * 100
-	var s: String = str(absi(n))
-	var out: String = ""
-	while s.length() > 3:
-		out = "," + s.substr(s.length() - 3) + out
-		s = s.substr(0, s.length() - 3)
-	return ("-" if n < 0 else "") + s + out
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	return l.fmt.format_int(n)
 
 
 ## The BBCode lines of section [param key] for province view [param v] (overview, places, economy, works, modifiers).
@@ -1057,3 +1203,1205 @@ static func section_lines(v: Dictionary, key: String) -> Array:
 			for m in mods:
 				lines.append("  %s — %s" % [str(m.get("text", "")), str(m.get("source", ""))])
 	return lines
+
+
+# --- Great Projects (System #49 — P3 Works & P3 Places) ---------------------------------------------------------
+
+func _fmt_int(n: int) -> String:
+	return _loc().fmt.format_int(n)
+
+
+static func _gp_earth_discount_pct(gp: Dictionary) -> int:
+	if gp.has("tho_cut"):
+		return int(roundf(float(gp.get("tho_cut", 0.0)) * 100.0))
+	var bd: Dictionary = Dictionary(gp.get("upkeep_breakdown", {}))
+	for raw_s in Array(bd.get("steps", [])):
+		if raw_s is Dictionary:
+			var s: Dictionary = raw_s as Dictionary
+			if str(s.get("op", "")) == "x" and s.has("pct") and float(s.get("pct", 0.0)) < 0.0:
+				return int(roundf(absf(float(s.get("pct", 0.0)))))
+	return 0
+
+
+func _gp_resolve(key_or_fallback: String, fallback: String = "") -> String:
+	if key_or_fallback != "" and _loc().has_key(key_or_fallback):
+		return _loc().t(key_or_fallback)
+	return fallback if fallback != "" else key_or_fallback
+
+
+func _gp_display_title(gp: Dictionary) -> String:
+	var k: String = str(gp.get("kind", ""))
+	if k == "":
+		return _t("ui.province.gp.unbuilt_title")
+	var en_s: String = _gp_resolve(str(gp.get("name_key", "gp.kind.%s.name" % k)), str(gp.get("name", k)))
+	var han_s: String = _gp_resolve(str(gp.get("name_han_key", "gp.kind.%s.name_han" % k)), str(gp.get("name_han", "")))
+	if han_s != "" and han_s != en_s:
+		return "%s (%s)" % [en_s, han_s]
+	return en_s
+
+
+func _gp_stage_pips(stage: int, max_stages: int, eff_stage: int, standing_state: String, damaged_stage: int) -> String:
+	var out: String = ""
+	for i in range(1, max_stages + 1):
+		if standing_state == "damaged" and i == damaged_stage:
+			out += "◈"
+		elif standing_state == "unpaid" and i <= stage:
+			out += "◌"
+		elif i <= eff_stage:
+			out += "●"
+		else:
+			out += "○"
+	return out
+
+
+func _gp_progress_bar(pool_lt: int, target_cost: int, patron_frac_pos: float = -1.0, a11y_name: String = "") -> Control:
+	var ratio: float = clampf(float(pool_lt) / float(maxi(1, target_cost)), 0.0, 1.0)
+	var trough := PanelContainer.new()
+	trough.name = "PoolProgressBar"
+	trough.custom_minimum_size = Vector2(0, 12 if compact else 14)
+	trough.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var tsb := StyleBoxFlat.new()
+	tsb.bg_color = Color("#1B120C")
+	tsb.border_color = Illustrated.BRASS_DIM
+	tsb.set_border_width_all(1)
+	tsb.set_corner_radius_all(2)
+	tsb.set_content_margin_all(1.0)
+	trough.add_theme_stylebox_override(&"panel", tsb)
+	trough.focus_mode = Control.FOCUS_ALL
+	trough.accessibility_name = a11y_name
+	var pb := ProgressBar.new()
+	pb.min_value = 0.0
+	pb.max_value = float(maxi(1, target_cost))
+	pb.value = float(clampi(pool_lt, 0, maxi(1, target_cost)))
+	pb.show_percentage = false
+	pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var bg_sb := StyleBoxFlat.new()
+	bg_sb.bg_color = Color("#1B120C")
+	var fg_sb := StyleBoxFlat.new()
+	fg_sb.bg_color = Color("#C9A25A") if ratio < 1.0 else Color("#1F6E4A")
+	fg_sb.set_corner_radius_all(1)
+	pb.add_theme_stylebox_override(&"background", bg_sb)
+	pb.add_theme_stylebox_override(&"fill", fg_sb)
+	pb.accessibility_name = a11y_name
+	trough.add_child(pb)
+	if patron_frac_pos > 0.0 and patron_frac_pos < 1.0:
+		var notch_host := Control.new()
+		notch_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		notch_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		notch_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		var notch := ColorRect.new()
+		notch.name = "PatronNotch"
+		notch.color = Illustrated.CINNABAR
+		notch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		notch.anchor_left = clampf(patron_frac_pos, 0.02, 0.98)
+		notch.anchor_right = notch.anchor_left
+		notch.anchor_top = 0.0
+		notch.anchor_bottom = 1.0
+		notch.offset_left = -1.0
+		notch.offset_right = 1.0
+		notch_host.add_child(notch)
+		trough.add_child(notch_host)
+	return trough
+
+
+func _arm_confirm(cfg: Dictionary) -> void:
+	_armed = cfg
+	_rebuild_in_place()
+
+
+func _commit_confirm() -> void:
+	var a: Dictionary = _armed
+	_armed = {}
+	var act: String = str(a.get("action", ""))
+	var args: Array = Array(a.get("args", []))
+	_rebuild_in_place()
+	if act != "":
+		action_requested.emit(act, args)
+
+
+func _build_confirm_in_place(parent: Control) -> void:
+	var box := PanelContainer.new()
+	box.name = "ConfirmInPlace"
+	var sb := Illustrated.recess(Color("#EFE2BE"), Illustrated.CINNABAR, 1, 6.0 if compact else 8.0, 3)
+	box.add_theme_stylebox_override(&"panel", sb)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(box)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 5)
+	box.add_child(col)
+	var ask := Label.new()
+	ask.name = "ConfirmPrompt"
+	ask.text = str(_armed.get("text", ""))
+	ask.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ask.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ask.add_theme_color_override(&"font_color", Illustrated.INK)
+	ask.add_theme_font_size_override(&"font_size", 13 if compact else 14)
+	ask.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
+	col.add_child(ask)
+	var row_btns := HFlowContainer.new()
+	row_btns.add_theme_constant_override("h_separation", 8)
+	row_btns.add_theme_constant_override("v_separation", 4)
+	col.add_child(row_btns)
+	# Cancel-first safety (UX B1 / AC-PP-GP-03): Cancel on left receives strict initial focus.
+	var cancel := Button.new()
+	cancel.name = "Cancel"
+	cancel.text = "● " + _t("ui.dao_do.cancel")
+	cancel.custom_minimum_size = Vector2(80, 32)
+	cancel.add_theme_font_size_override(&"font_size", 13 if compact else 14)
+	cancel.pressed.connect(cancel_inline)
+	row_btns.add_child(cancel)
+	var ok := Button.new()
+	ok.name = "Confirm"
+	ok.text = str(_armed.get("confirm_label", _t("ui.dao_do.confirm")))
+	ok.theme_type_variation = &"CommitButton"
+	ok.custom_minimum_size = Vector2(96, 32)
+	ok.add_theme_font_size_override(&"font_size", 13 if compact else 14)
+	ok.pressed.connect(_commit_confirm)
+	row_btns.add_child(ok)
+	focus_later(cancel)
+
+
+func _build_great_projects(v: Dictionary, box: VBoxContainer) -> void:
+	var gps: Array = Array(v.get("great_projects", []))
+	if gps.is_empty():
+		return
+	var sec := VBoxContainer.new()
+	sec.name = "GreatProjectsSection"
+	sec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sec.add_theme_constant_override("separation", 5 if compact else 7)
+	box.add_child(sec)
+	var hdr := Label.new()
+	hdr.name = "GreatProjectsHeading"
+	hdr.text = _t("ui.province.gp.section_title")
+	hdr.theme_type_variation = &"RowLabel"
+	hdr.add_theme_font_size_override(&"font_size", 13 if compact else 14)
+	hdr.add_theme_color_override(&"font_color", Illustrated.GILT)
+	sec.add_child(hdr)
+	var slot_note := Label.new()
+	slot_note.name = "GreatProjectsSlotNote"
+	slot_note.text = _t("ui.province.gp.slot_note")
+	slot_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	slot_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slot_note.add_theme_font_size_override(&"font_size", 12 if compact else 13)
+	slot_note.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.85))
+	sec.add_child(slot_note)
+	for raw_gp in gps:
+		if raw_gp is Dictionary:
+			_build_gp_card(raw_gp as Dictionary, sec)
+	var div := ColorRect.new()
+	div.name = "GreatProjectsDivider"
+	div.color = Color(Illustrated.BRASS_DIM, 0.55)
+	div.custom_minimum_size = Vector2(0, 1)
+	sec.add_child(div)
+
+
+func _build_gp_card(gp: Dictionary, parent: Control) -> void:
+	var pid: String = str(gp.get("place_id", ""))
+	var cid: int = int(gp.get("continent_id", -1))
+	var kind_s: String = str(gp.get("kind", ""))
+	var maint: String = str(gp.get("maintenance", ""))
+	var hkind: String = str(gp.get("holder_kind", "unheld"))
+	var holder_name: String = str(gp.get("holder_name", ""))
+	var is_player_ground: bool = hkind == "player"
+	var is_patron: bool = bool(gp.get("is_patron", false)) and not is_player_ground
+	var stage: int = int(gp.get("stage", 0))
+	var max_stages: int = int(gp.get("max_stages", 0))
+	var refinement: int = int(gp.get("refinement", 0))
+	var eff_stage: int = int(gp.get("effective_stage", 0))
+	var ss: String = str(gp.get("standing_state", "unbuilt"))
+	var unpaid_s: int = int(gp.get("unpaid_seasons", 0))
+	var ruin_s: int = int(gp.get("ruin_seasons", 4))
+	var damaged_s: int = int(gp.get("damaged_stage", 0))
+	var wp: String = str(gp.get("work_phase", "idle"))
+	var wm: String = str(gp.get("work_mode", ""))
+	var seas_left: int = int(gp.get("seasons_left", 0))
+	var look_locked: bool = locked or bool(gp.get("look_only_locked", false))
+	var body_fs: int = 13 if compact else 14
+	var sub_fs: int = 12 if compact else 13
+	var title_s: String = _gp_display_title(gp)
+
+	var card := PanelContainer.new()
+	card.name = "GreatProjectCard_" + pid
+	card.add_theme_stylebox_override(&"panel", Illustrated.recess(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 6.0 if compact else 8.0, 3))
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(card)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4 if compact else 5)
+	card.add_child(col)
+
+	# 1. Focusable Card Title Heading
+	var title_lbl := Label.new()
+	title_lbl.name = "GreatProjectHeading_" + pid
+	title_lbl.text = title_s
+	title_lbl.focus_mode = Control.FOCUS_ALL
+	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_lbl.theme_type_variation = &"HeadingLabel"
+	title_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
+	title_lbl.add_theme_font_size_override(&"font_size", 14 if compact else 15)
+	title_lbl.focus_entered.connect(func(): great_project_card_focused.emit(pid))
+	col.add_child(title_lbl)
+	_gp_card_headings[pid] = title_lbl
+
+	# 2. Place Link + [⌖] Camera Jump + Maintenance Pill + Patron Seal + Holder Label
+	var meta_flow := HFlowContainer.new()
+	meta_flow.add_theme_constant_override("h_separation", 5)
+	meta_flow.add_theme_constant_override("v_separation", 3)
+	col.add_child(meta_flow)
+	var place_nm: String = str(gp.get("place_name", pid))
+	var place_link := LinkButton.new()
+	place_link.name = "GpPlaceLink_" + pid
+	place_link.text = place_nm + " ›"
+	LinkStyle.apply(place_link, "person", "neutral", "paper")
+	if not place_link.has_theme_color_override(&"font_color"):
+		for cn in [&"font_color", &"font_focus_color", &"font_pressed_color"]:
+			place_link.add_theme_color_override(cn, Illustrated.CINNABAR)
+		for cn in [&"font_hover_color", &"font_hover_pressed_color"]:
+			place_link.add_theme_color_override(cn, Illustrated.INK)
+	place_link.add_theme_font_size_override(&"font_size", sub_fs)
+	place_link.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	place_link.underline = LinkButton.UNDERLINE_MODE_ALWAYS
+	place_link.pressed.connect(func(): open_requested.emit("place", pid, ""))
+	var holder_desc: String = _t("ui.province.gp.holder_unheld") if hkind == "unheld" else (_t("ui.abode.monument.holder_own_ground") if is_player_ground else holder_name)
+	TooltipLayer.set_tip(place_link, {"title": place_nm, "fact": "#%d" % cid if cid >= 0 else pid, "summary": holder_desc})
+	meta_flow.add_child(place_link)
+
+	var jump_btn := Button.new()
+	jump_btn.name = "GpCameraJump_" + pid
+	jump_btn.text = "⌖"
+	jump_btn.custom_minimum_size = Vector2(32, 32)
+	jump_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	jump_btn.accessibility_name = "%s: %s" % [place_nm, title_s]
+	TooltipLayer.set_tip(jump_btn, {"title": place_nm, "summary": title_s})
+	jump_btn.pressed.connect(func(): great_project_camera_jump.emit(pid))
+	meta_flow.add_child(jump_btn)
+
+	if maint == "upkept":
+		var mp := _badge("⚙ " + _t("gp.maintenance.upkept"), Color("#5E4316"), Illustrated.BONE, compact)
+		mp.name = "GpMaintPill_" + pid
+		TooltipLayer.set_tip(mp, {"title": _t("gp.maintenance.upkept"), "summary": _t("ui.province.gp.upkeep_priority_note")})
+		meta_flow.add_child(mp)
+	elif maint == "permanent":
+		var mp := _badge("◆ " + _t("gp.maintenance.permanent"), Color("#14523B"), Illustrated.BONE, compact)
+		mp.name = "GpMaintPill_" + pid
+		TooltipLayer.set_tip(mp, {"title": _t("gp.maintenance.permanent"), "summary": _t("ui.province.gp.upkeep_permanent")})
+		meta_flow.add_child(mp)
+
+	if is_patron:
+		var pat := _badge("★ " + _t("ui.province.gp.patron.badge"), Illustrated.CINNABAR, Illustrated.BONE, compact)
+		pat.name = "GpPatronSeal_" + pid
+		TooltipLayer.set_tip(pat, {"title": _t("ui.province.gp.patron.badge"), "summary": _t("ui.province.gp.patron.tooltip")})
+		meta_flow.add_child(pat)
+
+	if holder_desc != "":
+		var hl := Label.new()
+		hl.name = "GpHolderLabel_" + pid
+		hl.text = holder_desc
+		hl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		hl.add_theme_font_size_override(&"font_size", sub_fs)
+		hl.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.80))
+		meta_flow.add_child(hl)
+
+	# 3. Variable 2-5 Stage Pips + Refinement +{R} Badge
+	if max_stages > 0:
+		var stage_row := HFlowContainer.new()
+		stage_row.name = "GpStageStrip_" + pid
+		stage_row.focus_mode = Control.FOCUS_ALL
+		stage_row.add_theme_constant_override("h_separation", 6)
+		stage_row.add_theme_constant_override("v_separation", 2)
+		var st_lbl := Label.new()
+		st_lbl.name = "GpStageText_" + pid
+		st_lbl.text = _t("ui.province.gp.stage_label", {"stage": stage, "max_stages": max_stages})
+		st_lbl.add_theme_font_size_override(&"font_size", body_fs)
+		st_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
+		stage_row.add_child(st_lbl)
+		var pips_lbl := Label.new()
+		pips_lbl.name = "GpStagePips_" + pid
+		pips_lbl.text = _gp_stage_pips(stage, max_stages, eff_stage, ss, damaged_s)
+		pips_lbl.add_theme_font_size_override(&"font_size", body_fs)
+		pips_lbl.add_theme_color_override(&"font_color", Illustrated.GILT)
+		stage_row.add_child(pips_lbl)
+		if refinement >= 1:
+			var rb := _badge("+%d" % refinement, Color("#2A1A12"), Illustrated.BONE, compact)
+			rb.name = "GpRefinementBadge_" + pid
+			stage_row.add_child(rb)
+		var stage_lines: Array[String] = []
+		for si in range(1, max_stages + 1):
+			var sk: String = "gp.kind.%s.stage.%d" % [kind_s, si]
+			if _loc().has_key(sk):
+				stage_lines.append("%d. %s" % [si, _loc().t(sk)])
+		var a11y_stage: String = "%s, %s%s" % [title_s, st_lbl.text, (" +%d" % refinement) if refinement >= 1 else ""]
+		stage_row.accessibility_name = a11y_stage
+		TooltipLayer.set_tip(stage_row, {"title": title_s, "fact": st_lbl.text, "summary": "", "lines": stage_lines})
+		col.add_child(stage_row)
+
+	# 4. Orthogonal State Pills (Axis 1 standing_state x Axis 2 work_phase/work_mode)
+	var pills := HFlowContainer.new()
+	pills.name = "GpStatePills_" + pid
+	pills.add_theme_constant_override("h_separation", 5)
+	pills.add_theme_constant_override("v_separation", 3)
+	col.add_child(pills)
+	match ss:
+		"unbuilt":
+			pills.add_child(_badge("○ " + _t("gp.state.unbuilt"), Color("#2A1A12"), Illustrated.BONE, compact))
+		"intact":
+			pills.add_child(_badge("✓ " + _t("gp.state.intact"), Color("#14523B"), Illustrated.BONE, compact))
+		"unpaid":
+			var ubg: Color = Illustrated.CINNABAR if unpaid_s >= maxi(1, ruin_s - 1) else Color("#5E4316")
+			var up_pill := _badge("⚠ %s (%d/%d)" % [_t("gp.state.unpaid"), unpaid_s, ruin_s], ubg, Illustrated.BONE, compact)
+			up_pill.name = "GpUnpaidPill_" + pid
+			TooltipLayer.set_tip(up_pill, {"title": _t("gp.state.unpaid"), "summary": _t("ui.province.gp.stage_paused_unpaid")})
+			pills.add_child(up_pill)
+		"damaged":
+			var dm_pill := _badge("✗ %s (%s %d)" % [_t("gp.state.damaged"), _t("gp.work.stage"), damaged_s], Illustrated.CINNABAR, Illustrated.BONE, compact)
+			dm_pill.name = "GpDamagedPill_" + pid
+			TooltipLayer.set_tip(dm_pill, {"title": _t("gp.state.damaged"), "summary": _t("ui.province.gp.stage_damaged_eff", {"eff": eff_stage})})
+			pills.add_child(dm_pill)
+	if wp == "funding":
+		var f_text: String = _t("gp.work.funding")
+		var f_bg: Color = Color("#1F4580")
+		if wm == "stage":
+			f_text = "◆ %s %s %d" % [_t("gp.work.funding"), _t("gp.work.stage"), stage + 1]
+		elif wm == "refinement":
+			f_text = "◆ %s %s +%d" % [_t("gp.work.funding"), _t("gp.work.refinement"), refinement + 1]
+		elif wm == "repair":
+			f_text = "◆ %s %s" % [_t("gp.work.funding"), _t("gp.work.repair")]
+			f_bg = Color("#5E4316")
+		var fp := _badge(f_text, f_bg, Illustrated.BONE, compact)
+		fp.name = "GpWorkPill_" + pid
+		pills.add_child(fp)
+	elif wp == "building":
+		var paused_u: bool = bool(gp.get("work_paused_unpaid", false)) or ss == "unpaid"
+		var b_text: String = ("⚠ %s (%s, %d)" % [_t("gp.work.building"), _t("gp.state.unpaid"), seas_left]) if paused_u else ("⚒ %s (%d)" % [_t("gp.work.building"), seas_left])
+		var bp := _badge(b_text, Color("#5E4316") if paused_u else Color("#14523B"), Illustrated.BONE, compact)
+		bp.name = "GpWorkPill_" + pid
+		pills.add_child(bp)
+
+	# 5. Active Per-Stage Levers, Signature Landmark Perk, Upkeep & ADR-0008 D4/D7 Notes
+	if ss == "unpaid":
+		var pl := Label.new()
+		pl.text = _t("ui.province.gp.stage_paused_unpaid")
+		pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		pl.add_theme_font_size_override(&"font_size", sub_fs)
+		pl.add_theme_color_override(&"font_color", Color("#6E4600"))
+		col.add_child(pl)
+	elif ss == "damaged":
+		var dl := Label.new()
+		dl.text = _t("ui.province.gp.stage_damaged_eff", {"eff": eff_stage})
+		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		dl.add_theme_font_size_override(&"font_size", sub_fs)
+		dl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
+		col.add_child(dl)
+
+	for raw_lv in Array(gp.get("lever_breakdowns", [])):
+		if not (raw_lv is Dictionary):
+			continue
+		var lv_d: Dictionary = raw_lv as Dictionary
+		var lv_lbl_s: String = _gp_resolve(str(lv_d.get("label_key", "")), str(lv_d.get("label", "")))
+		var lv_val_s: String = str(lv_d.get("value_text", ""))
+		var lv_row := Label.new()
+		lv_row.text = ("%s: %s" % [lv_lbl_s, lv_val_s]) if lv_val_s != "" else lv_lbl_s
+		lv_row.focus_mode = Control.FOCUS_ALL
+		lv_row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lv_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lv_row.add_theme_font_size_override(&"font_size", sub_fs)
+		lv_row.add_theme_color_override(&"font_color", Illustrated.INK)
+		var bd_src: Variant = lv_d.get("breakdown", lv_d)
+		TooltipLayer.set_tip(lv_row, structured_breakdown_tip(lv_lbl_s, bd_src, "", _loc()))
+		col.add_child(lv_row)
+
+	if kind_s != "":
+		var perk_nm: String = _gp_resolve(str(gp.get("perk_name", "gp.kind.%s.perk_name" % kind_s)), kind_s)
+		var perk_desc: String = _gp_resolve(str(gp.get("perk_desc", "gp.kind.%s.perk_desc" % kind_s)), "")
+		var perk_unlocked: bool = bool(gp.get("perk_unlocked", false))
+		var perk_lbl := Label.new()
+		perk_lbl.name = "GpPerkLine_" + pid
+		perk_lbl.focus_mode = Control.FOCUS_ALL
+		perk_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		perk_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		perk_lbl.add_theme_font_size_override(&"font_size", sub_fs)
+		if perk_unlocked:
+			perk_lbl.text = "★ %s — %s" % [perk_nm, perk_desc]
+			perk_lbl.add_theme_color_override(&"font_color", Color("#14523B"))
+		else:
+			perk_lbl.text = "◈ " + _t("ui.province.gp.perk_locked", {"max_stages": max_stages, "perk_name": perk_nm})
+			perk_lbl.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.82))
+		TooltipLayer.set_tip(perk_lbl, structured_breakdown_tip(perk_nm, gp.get("perk_breakdown", {}), perk_desc, _loc()))
+		col.add_child(perk_lbl)
+
+		if stage >= 1 or maint != "":
+			var up_lbl := Label.new()
+			up_lbl.name = "GpUpkeepLine_" + pid
+			up_lbl.focus_mode = Control.FOCUS_ALL
+			up_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			up_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			up_lbl.add_theme_font_size_override(&"font_size", sub_fs)
+			up_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
+			if maint == "upkept":
+				var up_tot: int = int(gp.get("upkeep_season", 0))
+				if is_player_ground:
+					var earth_pct: int = _gp_earth_discount_pct(gp)
+					up_lbl.text = _t("ui.abode.monument.upkeep_earth_line", {"upkeep": _fmt_int(up_tot), "earth_pct": earth_pct})
+				else:
+					up_lbl.text = _t("ui.province.gp.upkeep_line", {
+						"total": _fmt_int(up_tot),
+						"cash": _fmt_int(int(gp.get("upkeep_cash", 0))),
+						"kind": _fmt_int(int(gp.get("upkeep_kind", 0))),
+					})
+				TooltipLayer.set_tip(up_lbl, structured_breakdown_tip(_t("gp.maintenance.upkept"), gp.get("upkeep_breakdown", {}), _t("ui.province.gp.upkeep_priority_note"), _loc()))
+			else:
+				up_lbl.text = _t("ui.province.gp.upkeep_permanent")
+				TooltipLayer.set_tip(up_lbl, {"title": _t("gp.maintenance.permanent"), "summary": _t("ui.province.gp.upkeep_permanent")})
+			col.add_child(up_lbl)
+
+		if stage >= 1 or wp != "idle":
+			var lag_lbl := Label.new()
+			lag_lbl.name = "GpLagNote_" + pid
+			lag_lbl.text = _t("ui.province.gp.lag_note")
+			lag_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			lag_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			lag_lbl.add_theme_font_size_override(&"font_size", 11 if compact else 12)
+			lag_lbl.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.78))
+			col.add_child(lag_lbl)
+
+	# 6. Shared Construction Pool (visible whenever work_phase == "funding", even if unpaid or own-ground read-only)
+	if wp == "funding":
+		var t_cost: int = int(gp.get("target_cost", 0))
+		var p_lt: int = int(gp.get("pool_lt", 0))
+		var pct: int = int(floor(float(p_lt) * 100.0 / float(maxi(1, t_cost))))
+		var pool_txt: String = _t("ui.province.gp.pool_progress", {"pool": _fmt_int(p_lt), "target": _fmt_int(t_cost), "pct": pct})
+		var patron_notch: float = -1.0
+		if hkind == "sect" and not is_patron and t_cost > 0:
+			var p_abs: int = int(gp.get("patron_lt_abs", 10000))
+			var p_frac: float = float(gp.get("patron_threshold_frac", 0.25))
+			var thr: int = mini(p_abs, int(ceil(p_frac * float(t_cost) - 1e-9)))
+			patron_notch = float(thr) / float(t_cost)
+		col.add_child(_gp_progress_bar(p_lt, t_cost, patron_notch, pool_txt))
+		var pl_lbl := Label.new()
+		pl_lbl.name = "GpPoolLabel_" + pid
+		pl_lbl.text = pool_txt
+		pl_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		pl_lbl.add_theme_font_size_override(&"font_size", sub_fs)
+		pl_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
+		col.add_child(pl_lbl)
+
+		if not is_player_ground:
+			var npc_alloc: int = int(gp.get("npc_alloc", 0))
+			var est_s: int = int(gp.get("est_seasons_left", -1))
+			var pace_lbl := Label.new()
+			pace_lbl.name = "GpHolderPace_" + pid
+			pace_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			pace_lbl.add_theme_font_size_override(&"font_size", sub_fs)
+			pace_lbl.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.84))
+			if npc_alloc > 0 and est_s >= 0:
+				pace_lbl.text = _t("ui.province.gp.holder_pace", {"alloc": _fmt_int(npc_alloc), "seasons": est_s})
+			else:
+				var why_p: String = _t("gp.state.unpaid") if ss == "unpaid" else _t("ui.province.gp.holder_unheld")
+				pace_lbl.text = _t("ui.province.gp.holder_pace_paused", {"reason": why_p})
+			col.add_child(pace_lbl)
+
+			var p_tot: int = int(gp.get("player_pledged_total", 0))
+			var p_stg: int = int(gp.get("player_pledged_stage", 0))
+			var contrib_lbl := Label.new()
+			contrib_lbl.name = "GpYourPledges_" + pid
+			contrib_lbl.text = _t("ui.province.gp.pledge.your_total", {"total": _fmt_int(p_tot), "stage": _fmt_int(p_stg)})
+			contrib_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			contrib_lbl.add_theme_font_size_override(&"font_size", sub_fs)
+			contrib_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
+			col.add_child(contrib_lbl)
+
+			if hkind == "sect":
+				var ptr_lbl := Label.new()
+				ptr_lbl.name = "GpPatronTracker_" + pid
+				ptr_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				ptr_lbl.add_theme_font_size_override(&"font_size", sub_fs)
+				if is_patron:
+					ptr_lbl.text = "★ " + _t("ui.province.gp.patron.earned") + " ✓"
+					ptr_lbl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
+				else:
+					ptr_lbl.text = _t("ui.province.gp.patron.tracker", {"needed": _fmt_int(int(gp.get("patron_needed_lt", 0)))})
+					ptr_lbl.add_theme_color_override(&"font_color", Illustrated.GILT)
+				TooltipLayer.set_tip(ptr_lbl, {"title": _t("ui.province.gp.patron.badge"), "summary": _t("ui.province.gp.patron.tooltip")})
+				col.add_child(ptr_lbl)
+
+			if p_stg > 0:
+				var surv := Label.new()
+				surv.text = _t("ui.province.gp.pledge.survives_note")
+				surv.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				surv.add_theme_font_size_override(&"font_size", 11 if compact else 12)
+				surv.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.78))
+				col.add_child(surv)
+
+	# 7. UX B2 Option A: Phase-2 Own-Ground strictly read-only -> [Open Abode Monument ›]
+	if is_player_ground:
+		var open_ab := Button.new()
+		open_ab.name = "GpOpenAbodeMonument_" + pid
+		open_ab.text = _t("ui.province.gp.open_abode_monument")
+		open_ab.theme_type_variation = &"CommitButton"
+		open_ab.custom_minimum_size = Vector2(0, 32)
+		open_ab.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		open_ab.add_theme_font_size_override(&"font_size", body_fs)
+		open_ab.accessibility_name = open_ab.text
+		open_ab.pressed.connect(func():
+			open_abode_monument_requested.emit()
+			open_requested.emit("abode", "", "monument"))
+		col.add_child(open_ab)
+		return
+
+	# 8. Sect / Unheld Mutations: Inline Pledge Stepper (when funding) or Commission / Start Work (when idle)
+	if wp == "funding" and int(gp.get("rem_lt", 0)) > 0:
+		_build_gp_pledge_stepper(gp, col, look_locked)
+	elif wp == "idle":
+		_build_gp_work_controls(gp, col, look_locked)
+
+
+func _build_gp_pledge_stepper(gp: Dictionary, parent: Control, look_locked: bool) -> void:
+	var pid: String = str(gp.get("place_id", ""))
+	var hkind: String = str(gp.get("holder_kind", "unheld"))
+	var holder_name: String = str(gp.get("holder_name", ""))
+	var is_own_sect: bool = bool(gp.get("is_own_sect_holder", false))
+	var is_patron: bool = bool(gp.get("is_patron", false))
+	var rem_lt: int = int(gp.get("rem_lt", 0))
+	var target_cost: int = int(gp.get("target_cost", 0))
+	var player_lt: int = int(gp.get("player_linh_thach", 0))
+	var base_min: int = maxi(1, int(gp.get("min_pledge", 100)))
+	var min_allowed: int = mini(rem_lt, base_min)
+	var max_allowed: int = mini(rem_lt, player_lt)
+	var can_pledge: bool = bool(gp.get("can_pledge", false)) and not look_locked and max_allowed >= min_allowed and min_allowed > 0
+	var refusal_key: String = str(gp.get("pledge_refusal_reason", ""))
+	if look_locked:
+		refusal_key = "gp.refusal.look_only_lock"
+	elif not can_pledge and refusal_key == "" and player_lt < min_allowed:
+		refusal_key = "gp.refusal.insufficient_stones"
+	var sub_fs: int = 12 if compact else 13
+	var is_open: bool = _pledge_open_for == pid and can_pledge
+
+	var toggle_row := HBoxContainer.new()
+	toggle_row.add_theme_constant_override("separation", 6)
+	parent.add_child(toggle_row)
+	var pbtn := Button.new()
+	pbtn.name = "GpPledgeToggle_" + pid
+	pbtn.text = _t("ui.province.gp.pledge.btn") + (" ▴" if is_open else " ▾")
+	pbtn.custom_minimum_size = Vector2(96, 32)
+	pbtn.add_theme_font_size_override(&"font_size", sub_fs)
+	pbtn.disabled = not can_pledge
+	if refusal_key != "":
+		var rtxt: String = _gp_resolve(refusal_key, refusal_key)
+		pbtn.accessibility_name = "%s: %s" % [_t("ui.province.gp.pledge.btn"), rtxt]
+		TooltipLayer.set_tip(pbtn, {"title": _t("ui.province.gp.pledge.btn"), "summary": rtxt})
+	else:
+		pbtn.accessibility_name = _t("ui.province.gp.pledge.btn")
+	pbtn.pressed.connect(func():
+		if _pledge_open_for == pid:
+			_pledge_open_for = ""
+			_armed = {}
+		else:
+			_pledge_open_for = pid
+			_commission_open_for = ""
+			_armed = {}
+			if not _pledge_amounts.has(pid):
+				_pledge_amounts[pid] = min_allowed
+			else:
+				_pledge_amounts[pid] = clampi(int(_pledge_amounts[pid]), min_allowed, max_allowed)
+		_rebuild_in_place())
+	_gp_trigger_btns["pledge:" + pid] = pbtn
+	toggle_row.add_child(pbtn)
+	if look_locked:
+		var lb: PanelContainer = lock_badge({"title": _t("ui.province.gp.pledge.btn"), "summary": _t("gp.refusal.look_only_lock")}, _loc())
+		toggle_row.add_child(lb)
+		pbtn.set_meta(&"lock_badge", lb)
+	elif not can_pledge and refusal_key != "":
+		var rl := Label.new()
+		rl.name = "GpPledgeRefusal_" + pid
+		rl.text = _gp_resolve(refusal_key, refusal_key)
+		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rl.add_theme_font_size_override(&"font_size", 12)
+		rl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
+		parent.add_child(rl)
+
+	if not is_open:
+		return
+
+	var cur_amt: int = clampi(int(_pledge_amounts.get(pid, min_allowed)), min_allowed, max_allowed)
+	_pledge_amounts[pid] = cur_amt
+
+	var drawer := PanelContainer.new()
+	drawer.name = "GpPledgeStepper_" + pid
+	drawer.add_theme_stylebox_override(&"panel", Illustrated.recess(Color("#EDE1BE"), Illustrated.BRASS, 1, 6.0 if compact else 8.0, 3))
+	drawer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(drawer)
+	var dcol := VBoxContainer.new()
+	dcol.add_theme_constant_override("separation", 5)
+	drawer.add_child(dcol)
+
+	# SpinBox row with explicit >= 32x32 [-] / [+] buttons & IME-safe LineEdit (context_menu_enabled = false)
+	var spin_row := HBoxContainer.new()
+	spin_row.add_theme_constant_override("separation", 4)
+	dcol.add_child(spin_row)
+	var minus_btn := Button.new()
+	minus_btn.name = "GpPledgeMinus_" + pid
+	minus_btn.text = "−"
+	minus_btn.custom_minimum_size = Vector2(32, 32)
+	spin_row.add_child(minus_btn)
+	var spin := SpinBox.new()
+	spin.name = "GpPledgeSpin_" + pid
+	spin.min_value = float(min_allowed)
+	spin.max_value = float(max_allowed)
+	spin.step = 1.0
+	spin.rounded = true
+	spin.value = float(cur_amt)
+	spin.custom_minimum_size = Vector2(96, 32)
+	spin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var sle: LineEdit = spin.get_line_edit()
+	if sle != null:
+		sle.context_menu_enabled = false
+		sle.add_theme_color_override(&"font_color", Illustrated.INK)
+		sle.add_theme_color_override(&"font_uneditable_color", Color("#4A3A2A"))
+	spin_row.add_child(spin)
+	var plus_btn := Button.new()
+	plus_btn.name = "GpPledgePlus_" + pid
+	plus_btn.text = "+"
+	plus_btn.custom_minimum_size = Vector2(32, 32)
+	spin_row.add_child(plus_btn)
+
+	# Preset Chips (HFlowContainer, >= 32x32)
+	var presets := HFlowContainer.new()
+	presets.name = "GpPledgePresets_" + pid
+	presets.add_theme_constant_override("h_separation", 4)
+	presets.add_theme_constant_override("v_separation", 4)
+	dcol.add_child(presets)
+	var p_min := Button.new()
+	p_min.name = "GpPresetMin_" + pid
+	p_min.text = _t("ui.province.gp.pledge.preset_min")
+	p_min.custom_minimum_size = Vector2(44, 32)
+	p_min.add_theme_font_size_override(&"font_size", sub_fs)
+	p_min.pressed.connect(func(): spin.value = float(min_allowed))
+	presets.add_child(p_min)
+
+	if hkind == "sect":
+		var patron_needed: int = int(gp.get("patron_needed_lt", 0))
+		var p_pat := Button.new()
+		p_pat.name = "GpPresetPatron_" + pid
+		p_pat.text = _t("ui.province.gp.pledge.preset_patron")
+		p_pat.custom_minimum_size = Vector2(56, 32)
+		p_pat.add_theme_font_size_override(&"font_size", sub_fs)
+		var pat_ok: bool = (not is_patron) and patron_needed > 0 and patron_needed <= player_lt and patron_needed <= rem_lt
+		p_pat.disabled = not pat_ok
+		if is_patron:
+			TooltipLayer.set_tip(p_pat, {"title": _t("ui.province.gp.pledge.preset_patron"), "summary": _t("ui.province.gp.patron.earned")})
+		elif patron_needed > player_lt:
+			TooltipLayer.set_tip(p_pat, {"title": _t("ui.province.gp.pledge.preset_patron"), "summary": _t("gp.refusal.insufficient_stones")})
+		elif patron_needed > rem_lt:
+			TooltipLayer.set_tip(p_pat, {"title": _t("ui.province.gp.pledge.preset_patron"), "summary": _t("gp.refusal.exceeds_remaining")})
+		p_pat.pressed.connect(func(): spin.value = float(clampi(patron_needed, min_allowed, max_allowed)))
+		presets.add_child(p_pat)
+
+	var v25: int = clampi(int(ceil(0.25 * float(rem_lt))), min_allowed, max_allowed)
+	var p_25 := Button.new()
+	p_25.name = "GpPreset25_" + pid
+	p_25.text = _t("ui.province.gp.pledge.preset_25")
+	p_25.custom_minimum_size = Vector2(44, 32)
+	p_25.add_theme_font_size_override(&"font_size", sub_fs)
+	p_25.pressed.connect(func(): spin.value = float(v25))
+	presets.add_child(p_25)
+
+	var v50: int = clampi(int(ceil(0.50 * float(rem_lt))), min_allowed, max_allowed)
+	var p_50 := Button.new()
+	p_50.name = "GpPreset50_" + pid
+	p_50.text = _t("ui.province.gp.pledge.preset_50")
+	p_50.custom_minimum_size = Vector2(44, 32)
+	p_50.add_theme_font_size_override(&"font_size", sub_fs)
+	p_50.pressed.connect(func(): spin.value = float(v50))
+	presets.add_child(p_50)
+
+	var p_fin := Button.new()
+	p_fin.name = "GpPresetFinish_" + pid
+	p_fin.text = _t("ui.province.gp.pledge.preset_finish")
+	p_fin.custom_minimum_size = Vector2(72, 32)
+	p_fin.add_theme_font_size_override(&"font_size", sub_fs)
+	var can_finish: bool = player_lt >= rem_lt
+	p_fin.disabled = not can_finish
+	if not can_finish:
+		TooltipLayer.set_tip(p_fin, {"title": _t("ui.province.gp.pledge.preset_finish"), "summary": _t("gp.refusal.insufficient_stones")})
+	p_fin.pressed.connect(func(): spin.value = float(rem_lt))
+	presets.add_child(p_fin)
+
+	# Live Preview Labels (in-place <= 16 ms update without rebuilding the window)
+	var cost_lbl := Label.new()
+	cost_lbl.name = "GpPreviewCost_" + pid
+	cost_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cost_lbl.add_theme_font_size_override(&"font_size", sub_fs)
+	cost_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
+	dcol.add_child(cost_lbl)
+
+	var cp_lbl := Label.new()
+	cp_lbl.name = "GpPreviewCp_" + pid
+	cp_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cp_lbl.add_theme_font_size_override(&"font_size", sub_fs)
+	cp_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
+	dcol.add_child(cp_lbl)
+
+	var st_lbl := Label.new()
+	st_lbl.name = "GpPreviewSt_" + pid
+	st_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	st_lbl.add_theme_font_size_override(&"font_size", sub_fs)
+	st_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
+	dcol.add_child(st_lbl)
+
+	var pat_callout := Label.new()
+	pat_callout.name = "GpPreviewPatron_" + pid
+	pat_callout.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pat_callout.add_theme_font_size_override(&"font_size", sub_fs)
+	pat_callout.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
+	pat_callout.accessibility_live = AccessibilityServer.LIVE_POLITE
+	dcol.add_child(pat_callout)
+
+	var fill_lbl := Label.new()
+	fill_lbl.name = "GpPreviewFill_" + pid
+	fill_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	fill_lbl.add_theme_font_size_override(&"font_size", sub_fs)
+	fill_lbl.add_theme_color_override(&"font_color", Color("#14523B"))
+	dcol.add_child(fill_lbl)
+
+	var arm_btn: Button = null
+	var pledge_confirm_key: String = "gp_pledge:" + pid
+	if str(_armed.get("key", "")) == pledge_confirm_key:
+		_build_confirm_in_place(dcol)
+	else:
+		arm_btn = Button.new()
+		arm_btn.name = "GpPledgeArm_" + pid
+		arm_btn.theme_type_variation = &"CommitButton"
+		arm_btn.custom_minimum_size = Vector2(0, 32)
+		arm_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		arm_btn.add_theme_font_size_override(&"font_size", sub_fs)
+		var proj_title: String = _gp_display_title(gp)
+		arm_btn.pressed.connect(func():
+			var amt_now: int = clampi(int(round(spin.value)), min_allowed, max_allowed)
+			_pledge_amounts[pid] = amt_now
+			_arm_confirm({
+				"key": pledge_confirm_key,
+				"action": "pledge_great_project",
+				"args": [pid, amt_now],
+				"text": _t("ui.province.gp.pledge.confirm_prompt", {"amount": _fmt_int(amt_now), "project": proj_title}),
+				"confirm_label": _t("ui.province.gp.pledge.confirm_btn"),
+				"return_key": "pledge_arm:" + pid,
+			}))
+		_gp_trigger_btns["pledge_arm:" + pid] = arm_btn
+		dcol.add_child(arm_btn)
+
+	var cp_per_lt: float = float(gp.get("gp_cp_per_lt", 0.5))
+	var st_unit: int = maxi(1, int(gp.get("gp_st_lt_unit", 1000)))
+	var st_cap: int = int(gp.get("gp_st_cap_season", 10))
+	var st_used: int = int(gp.get("gp_st_raw_used", 0))
+	var player_st: float = float(gp.get("player_st", 0.0))
+	var pledged_total: int = int(gp.get("player_pledged_total", 0))
+	var pledged_stage: int = int(gp.get("player_pledged_stage", 0))
+	var patron_abs: int = int(gp.get("patron_lt_abs", 10000))
+	var patron_frac: float = float(gp.get("patron_threshold_frac", 0.25))
+	var build_seas: int = maxi(1, int(gp.get("seasons_left", 1)))
+
+	var refresh_preview := func(raw_val: float) -> void:
+		var amt: int = clampi(int(round(raw_val)), min_allowed, max_allowed)
+		_pledge_amounts[pid] = amt
+		cost_lbl.text = _t("ui.province.gp.pledge.cost_burn", {"amount": _fmt_int(amt)})
+		if is_own_sect:
+			cp_lbl.text = _t("ui.province.gp.pledge.cp_member", {"cp": _fmt_int(int(floor(float(amt) * cp_per_lt)))})
+		else:
+			cp_lbl.text = _t("ui.province.gp.pledge.cp_non_member")
+		if hkind == "sect":
+			var raw_pts: int = int(floor(float(amt) / float(st_unit)))
+			var eff_raw: int = mini(raw_pts, maxi(0, st_cap - st_used))
+			var dim: float = maxf(0.0, 1.0 - maxf(0.0, player_st) / 100.0)
+			var st_gain: float = float(eff_raw) * dim
+			st_lbl.text = _t("ui.province.gp.pledge.st_gain", {
+				"st": _loc().fmt.format_decimal(st_gain, 1),
+				"holder": holder_name,
+				"used": st_used,
+				"cap": st_cap,
+			})
+			st_lbl.add_theme_color_override(&"font_color", Color("#6E4600") if raw_pts > maxi(0, st_cap - st_used) else Illustrated.INK)
+		else:
+			st_lbl.text = _t("ui.province.gp.pledge.st_unheld")
+		var grants_patron: bool = false
+		if hkind == "sect" and not is_patron:
+			var thr_stage: int = int(ceil(patron_frac * float(target_cost) - 1e-9)) if target_cost > 0 else patron_abs
+			grants_patron = (pledged_total + amt >= patron_abs) or (pledged_stage + amt >= thr_stage)
+		pat_callout.visible = grants_patron
+		if grants_patron:
+			pat_callout.text = "★ " + _t("ui.province.gp.patron.grants") + " ✓"
+		fill_lbl.visible = amt >= rem_lt
+		if fill_lbl.visible:
+			fill_lbl.text = _t("ui.province.gp.pledge.fills_pool", {"seasons": build_seas})
+		if arm_btn != null and is_instance_valid(arm_btn):
+			arm_btn.text = _t("ui.abode.monument.btn_pledge", {"amount": _fmt_int(amt)})
+
+	refresh_preview.call(float(cur_amt))
+	spin.value_changed.connect(refresh_preview)
+	minus_btn.pressed.connect(func():
+		var delta: int = 1000 if Input.is_key_pressed(KEY_SHIFT) else 100
+		spin.value = float(clampi(int(round(spin.value)) - delta, min_allowed, max_allowed)))
+	plus_btn.pressed.connect(func():
+		var delta: int = 1000 if Input.is_key_pressed(KEY_SHIFT) else 100
+		spin.value = float(clampi(int(round(spin.value)) + delta, min_allowed, max_allowed)))
+
+
+func _build_gp_work_controls(gp: Dictionary, parent: Control, look_locked: bool) -> void:
+	var pid: String = str(gp.get("place_id", ""))
+	var kind_s: String = str(gp.get("kind", ""))
+	var ss: String = str(gp.get("standing_state", "unbuilt"))
+	var stage: int = int(gp.get("stage", 0))
+	var max_stages: int = int(gp.get("max_stages", 0))
+	var refinement: int = int(gp.get("refinement", 0))
+	var damaged_s: int = int(gp.get("damaged_stage", 0))
+	var prov_busy: bool = bool(gp.get("province_project_busy", false))
+	var can_start: bool = bool(gp.get("can_start_work", false)) and not look_locked and not prov_busy
+	var refusal_key: String = str(gp.get("start_work_refusal_reason", ""))
+	if look_locked:
+		refusal_key = "gp.refusal.look_only_lock"
+	elif prov_busy:
+		refusal_key = "gp.refusal.province_project_busy"
+	var modes: Array = Array(gp.get("start_work_modes", []))
+	var candidates: Array = Array(gp.get("candidate_kinds", []))
+	var sub_fs: int = 12 if compact else 13
+
+	if modes.is_empty() and candidates.is_empty() and refusal_key == "":
+		return
+
+	if ss == "unbuilt":
+		var is_open: bool = _commission_open_for == pid and can_start
+		var row_w := HBoxContainer.new()
+		row_w.add_theme_constant_override("separation", 6)
+		parent.add_child(row_w)
+		var cbtn := Button.new()
+		cbtn.name = "GpCommissionToggle_" + pid
+		cbtn.text = _t("ui.province.gp.work_start.commission") + (" ▴" if is_open else " ▾")
+		cbtn.custom_minimum_size = Vector2(120, 32)
+		cbtn.add_theme_font_size_override(&"font_size", sub_fs)
+		cbtn.disabled = not can_start
+		if refusal_key != "":
+			var rtxt: String = _gp_resolve(refusal_key, refusal_key)
+			cbtn.accessibility_name = "%s: %s" % [_t("ui.province.gp.work_start.commission"), rtxt]
+			TooltipLayer.set_tip(cbtn, {"title": _t("ui.province.gp.work_start.commission"), "summary": rtxt})
+		cbtn.pressed.connect(func():
+			_commission_open_for = "" if _commission_open_for == pid else pid
+			_pledge_open_for = ""
+			_armed = {}
+			_rebuild_in_place())
+		_gp_trigger_btns["work:" + pid] = cbtn
+		row_w.add_child(cbtn)
+		if look_locked or prov_busy:
+			var lb: PanelContainer = lock_badge({"title": _t("ui.province.gp.work_start.commission"), "summary": _gp_resolve(refusal_key, refusal_key)}, _loc())
+			row_w.add_child(lb)
+			cbtn.set_meta(&"lock_badge", lb)
+		if not can_start and refusal_key != "":
+			var rl := Label.new()
+			rl.name = "GpWorkRefusal_" + pid
+			rl.text = _gp_resolve(refusal_key, refusal_key)
+			rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			rl.add_theme_font_size_override(&"font_size", 12)
+			rl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
+			parent.add_child(rl)
+		if is_open:
+			var picker := VBoxContainer.new()
+			picker.name = "GpCommissionPicker_" + pid
+			picker.add_theme_constant_override("separation", 5)
+			parent.add_child(picker)
+			for raw_c in candidates:
+				if not (raw_c is Dictionary):
+					continue
+				var cd: Dictionary = raw_c as Dictionary
+				var ck: String = str(cd.get("kind", ""))
+				var cname: String = _gp_display_title(cd)
+				var ccost: int = int(cd.get("stage1_cost", 0))
+				var cseas: int = int(cd.get("stage1_seasons", 1))
+				var ccard := PanelContainer.new()
+				ccard.name = "GpCandidate_" + ck
+				ccard.add_theme_stylebox_override(&"panel", Illustrated.recess(Color("#EDE1BE"), Illustrated.BRASS_DIM, 1, 5.0, 2))
+				picker.add_child(ccard)
+				var ccol := VBoxContainer.new()
+				ccol.add_theme_constant_override("separation", 3)
+				ccard.add_child(ccol)
+				var clbl := Label.new()
+				clbl.text = "%s · %s · %s LT (%d)" % [cname, _t("gp.maintenance." + str(cd.get("maintenance", "permanent"))), _fmt_int(ccost), cseas]
+				clbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				clbl.focus_mode = Control.FOCUS_ALL
+				clbl.add_theme_font_size_override(&"font_size", sub_fs)
+				clbl.add_theme_color_override(&"font_color", Illustrated.INK)
+				TooltipLayer.set_tip(clbl, structured_breakdown_tip(cname, cd.get("cost_breakdown", {}), _gp_resolve(str(cd.get("perk_desc", "")), ""), _loc()))
+				ccol.add_child(clbl)
+				var ckey: String = "gp_work:%s:stage:%s" % [pid, ck]
+				if str(_armed.get("key", "")) == ckey:
+					_build_confirm_in_place(ccol)
+				else:
+					var pick_btn := Button.new()
+					pick_btn.name = "GpPickKind_" + ck
+					pick_btn.text = _t("ui.province.gp.work_start.commission")
+					pick_btn.custom_minimum_size = Vector2(0, 32)
+					pick_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+					pick_btn.add_theme_font_size_override(&"font_size", sub_fs)
+					pick_btn.pressed.connect(_arm_confirm.bind({
+						"key": ckey,
+						"action": "start_great_project_work",
+						"args": [pid, "stage", ck],
+						"text": _t("ui.province.gp.work_start.confirm_prompt", {"project": cname, "cost": _fmt_int(ccost), "seasons": cseas}),
+						"confirm_label": _t("ui.dao_do.confirm"),
+						"return_key": ckey,
+					}))
+					_gp_trigger_btns[ckey] = pick_btn
+					ccol.add_child(pick_btn)
+		return
+
+	# Existing monument: Start Next Stage / Start Refinement / Open Repair -> canonical 3-arg start_great_project_work
+	var mode_d: Dictionary = modes[0] as Dictionary if not modes.is_empty() and modes[0] is Dictionary else {}
+	var wmode: String = str(mode_d.get("work_mode", "repair" if ss == "damaged" else ("stage" if stage < max_stages else "refinement")))
+	var tcost: int = int(mode_d.get("target_cost", 0))
+	var tseas: int = int(mode_d.get("seasons", 1))
+	var btn_label: String = ""
+	if wmode == "repair":
+		btn_label = _t("ui.province.gp.work_start.repair", {"stage": damaged_s})
+	elif wmode == "refinement":
+		btn_label = _t("ui.province.gp.work_start.refine", {"refinement": refinement + 1})
+	else:
+		btn_label = _t("ui.province.gp.work_start.next_stage", {"stage": stage + 1})
+	var wkey: String = "gp_work:%s:%s:%s" % [pid, wmode, kind_s]
+	if str(_armed.get("key", "")) == wkey:
+		_build_confirm_in_place(parent)
+		return
+	var wrow := HBoxContainer.new()
+	wrow.add_theme_constant_override("separation", 6)
+	parent.add_child(wrow)
+	var wbtn := Button.new()
+	wbtn.name = "GpStartWork_" + pid
+	wbtn.text = btn_label
+	wbtn.custom_minimum_size = Vector2(0, 32)
+	wbtn.add_theme_font_size_override(&"font_size", sub_fs)
+	wbtn.disabled = not can_start
+	var bd_tip: Dictionary = structured_breakdown_tip(btn_label, mode_d.get("cost_breakdown", {}), _gp_resolve(refusal_key, "") if refusal_key != "" else "", _loc())
+	TooltipLayer.set_tip(wbtn, bd_tip)
+	wbtn.pressed.connect(_arm_confirm.bind({
+		"key": wkey,
+		"action": "start_great_project_work",
+		"args": [pid, wmode, kind_s],
+		"text": _t("ui.province.gp.work_start.confirm_prompt", {"project": _gp_display_title(gp), "cost": _fmt_int(tcost), "seasons": tseas}),
+		"confirm_label": _t("ui.dao_do.confirm"),
+		"return_key": "work:" + pid,
+	}))
+	_gp_trigger_btns["work:" + pid] = wbtn
+	wrow.add_child(wbtn)
+	if look_locked or prov_busy:
+		var lb: PanelContainer = lock_badge({"title": btn_label, "summary": _gp_resolve(refusal_key, refusal_key)}, _loc())
+		wrow.add_child(lb)
+		wbtn.set_meta(&"lock_badge", lb)
+	if not can_start and refusal_key != "":
+		var rl := Label.new()
+		rl.name = "GpWorkRefusal_" + pid
+		rl.text = _gp_resolve(refusal_key, refusal_key)
+		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		rl.add_theme_font_size_override(&"font_size", 12)
+		rl.add_theme_color_override(&"font_color", Illustrated.CINNABAR)
+		parent.add_child(rl)
+
+
+func _build_place_perk_banner(v: Dictionary, pid: String, parent: Control) -> void:
+	var access_map: Dictionary = Dictionary(v.get("great_project_access", {}))
+	var acc: Dictionary = Dictionary(access_map.get(pid, {}))
+	var sub_fs: int = 12 if compact else 13
+	if acc.is_empty():
+		# Check if a completed intact passive landmark stands at pid in great_projects
+		for raw_gp in Array(v.get("great_projects", [])):
+			if raw_gp is Dictionary:
+				var gp: Dictionary = raw_gp as Dictionary
+				if str(gp.get("place_id", "")) == pid and bool(gp.get("perk_unlocked", false)) and str(gp.get("standing_state", "")) == "intact":
+					var pbanner := PanelContainer.new()
+					pbanner.name = "GpPerkBanner_" + pid
+					pbanner.add_theme_stylebox_override(&"panel", Illustrated.recess(Color("#EFE2BE"), Illustrated.BRASS_DIM, 1, 5.0, 2))
+					parent.add_child(pbanner)
+					var pcol := VBoxContainer.new()
+					pcol.add_theme_constant_override("separation", 3)
+					pbanner.add_child(pcol)
+					var pill := _badge("✓ " + _t("ui.province.gp.perk_passive_free"), Color("#14523B"), Illustrated.BONE, compact)
+					pill.name = "GpPassivePerkPill_" + pid
+					pcol.add_child(pill)
+					var pnm: String = _gp_resolve(str(gp.get("perk_name", "")), "")
+					var pdesc: String = _gp_resolve(str(gp.get("perk_desc", "")), "")
+					var pl := Label.new()
+					pl.text = "%s — %s" % [pnm, pdesc]
+					pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+					pl.focus_mode = Control.FOCUS_ALL
+					pl.add_theme_font_size_override(&"font_size", sub_fs)
+					pl.add_theme_color_override(&"font_color", Illustrated.INK)
+					TooltipLayer.set_tip(pl, structured_breakdown_tip(pnm, gp.get("perk_breakdown", {}), pdesc, _loc()))
+					pcol.add_child(pl)
+					return
+		return
+
+	if not bool(acc.get("perk_active", false)) and str(acc.get("access_status", "")) == "":
+		return
+
+	var banner := PanelContainer.new()
+	banner.name = "GpPerkBanner_" + pid
+	banner.add_theme_stylebox_override(&"panel", Illustrated.recess(Color("#EFE2BE"), Illustrated.BRASS, 1, 6.0 if compact else 7.0, 3))
+	banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(banner)
+	var bcol := VBoxContainer.new()
+	bcol.add_theme_constant_override("separation", 4)
+	banner.add_child(bcol)
+
+	var perk_nm: String = _gp_resolve(str(acc.get("perk_name", "")), str(acc.get("kind", "")))
+	var perk_desc: String = _gp_resolve(str(acc.get("perk_desc", "")), "")
+	var has_active: bool = bool(acc.get("has_active_perk", false))
+
+	if not has_active:
+		var ppill := _badge("✓ " + _t("ui.province.gp.perk_passive_free"), Color("#14523B"), Illustrated.BONE, compact)
+		ppill.name = "GpPassivePerkPill_" + pid
+		bcol.add_child(ppill)
+		var pinfo := Label.new()
+		pinfo.text = "★ %s — %s" % [perk_nm, perk_desc]
+		pinfo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		pinfo.focus_mode = Control.FOCUS_ALL
+		pinfo.add_theme_font_size_override(&"font_size", sub_fs)
+		pinfo.add_theme_color_override(&"font_color", Illustrated.INK)
+		TooltipLayer.set_tip(pinfo, structured_breakdown_tip(perk_nm, acc.get("perk_breakdown", {}), perk_desc, _loc()))
+		bcol.add_child(pinfo)
+		return
+
+	# Active Signature Landmark Perk Banner
+	var hdr := Label.new()
+	hdr.text = "★ %s" % perk_nm
+	hdr.focus_mode = Control.FOCUS_ALL
+	hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hdr.add_theme_font_size_override(&"font_size", 13 if compact else 14)
+	hdr.add_theme_color_override(&"font_color", Illustrated.INK)
+	TooltipLayer.set_tip(hdr, structured_breakdown_tip(perk_nm, acc.get("perk_breakdown", {}), perk_desc, _loc()))
+	bcol.add_child(hdr)
+
+	var fee: int = int(acc.get("access_fee", 0))
+	var status: String = str(acc.get("access_status", ""))
+	var pill_text: String = ""
+	var pill_bg: Color = Color("#14523B")
+	var pill_tip: Variant = structured_breakdown_tip(perk_nm, acc.get("fee_breakdown", {}), perk_desc, _loc())
+	match status:
+		"free_member":
+			pill_text = "✓ " + _t("gp.access.free_member")
+			pill_bg = Color("#14523B")
+		"free_patron":
+			pill_text = "★ " + _t("gp.access.free_patron")
+			pill_bg = Illustrated.CINNABAR
+			pill_tip = {"title": _t("gp.access.free_patron"), "summary": _t("ui.province.gp.patron.tooltip")}
+		"free_unheld":
+			pill_text = "✓ " + _t("gp.access.free_unheld")
+			pill_bg = Color("#14523B")
+		"free_honored":
+			pill_text = "✓ " + _t("gp.access.free_honored")
+			pill_bg = Color("#14523B")
+		"outsider_fee":
+			pill_text = "◈ " + _t("gp.access.outsider_fee", {"fee": _fmt_int(fee)})
+			pill_bg = Color("#5E4316")
+		"refused_closed":
+			pill_text = "✗ " + _t("gp.access.refused_closed")
+			pill_bg = Illustrated.CINNABAR
+			pill_tip = {"title": _t("gp.access.refused_closed"), "summary": _t("gp.refusal.sect_closed")}
+		"refused_hostile":
+			pill_text = "✗ " + _t("gp.access.refused_hostile")
+			pill_bg = Illustrated.CINNABAR
+			pill_tip = {"title": _t("gp.access.refused_hostile"), "summary": _t("gp.refusal.hostile_or_war")}
+	if pill_text != "":
+		var pill_flow := HFlowContainer.new()
+		pill_flow.add_theme_constant_override("h_separation", 5)
+		pill_flow.add_theme_constant_override("v_separation", 3)
+		bcol.add_child(pill_flow)
+		var apill := _badge(pill_text, pill_bg, Illustrated.BONE, compact)
+		apill.name = "GpAccessPill_" + pid
+		apill.focus_mode = Control.FOCUS_ALL
+		TooltipLayer.set_tip(apill, pill_tip)
+		pill_flow.add_child(apill)
+
+	var desc_lbl := Label.new()
+	desc_lbl.text = perk_desc
+	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc_lbl.add_theme_font_size_override(&"font_size", 12 if compact else 13)
+	desc_lbl.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.88))
+	bcol.add_child(desc_lbl)
+
+	var cadence: String = str(acc.get("perk_cadence", ""))
+	if cadence == "per_use":
+		var pu := Label.new()
+		pu.name = "GpPerUseNote_" + pid
+		pu.text = _t("ui.province.gp.access.per_use_note")
+		pu.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		pu.add_theme_font_size_override(&"font_size", 12)
+		pu.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.80))
+		bcol.add_child(pu)
+	elif cadence in ["per_season", "yearly_array", "seasonal"]:
+		var pass_on: bool = bool(acc.get("pass_enabled", false))
+		var can_tog: bool = bool(acc.get("can_toggle", false)) and not locked
+		var tog_ref: String = "gp.refusal.look_only_lock" if locked else str(acc.get("toggle_refusal_reason", ""))
+		var akey: String = "gp_access:" + pid
+		if str(_armed.get("key", "")) == akey:
+			_build_confirm_in_place(bcol)
+		else:
+			var trow := HBoxContainer.new()
+			trow.add_theme_constant_override("separation", 6)
+			bcol.add_child(trow)
+			var tbtn := Button.new()
+			tbtn.name = "GpPassToggle_" + pid
+			tbtn.custom_minimum_size = Vector2(0, 32)
+			tbtn.add_theme_font_size_override(&"font_size", sub_fs)
+			if pass_on:
+				tbtn.text = "✓ " + _t("ui.province.gp.access.disable_pass")
+			elif fee <= 0:
+				tbtn.text = _t("ui.province.gp.access.enable_free_pass")
+			elif cadence == "yearly_array":
+				tbtn.text = _t("ui.province.gp.access.enable_yearly_pass", {"fee": _fmt_int(fee)})
+			else:
+				tbtn.text = _t("ui.province.gp.access.enable_season_pass", {"fee": _fmt_int(fee)})
+			tbtn.disabled = not can_tog
+			if tog_ref != "":
+				var trtxt: String = _gp_resolve(tog_ref, tog_ref)
+				TooltipLayer.set_tip(tbtn, {"title": tbtn.text, "summary": trtxt})
+				tbtn.accessibility_name = "%s: %s" % [tbtn.text, trtxt]
+			else:
+				TooltipLayer.set_tip(tbtn, pill_tip)
+			var holder_nm: String = str(acc.get("holder_name", ""))
+			tbtn.pressed.connect(func():
+				if pass_on:
+					action_requested.emit("toggle_great_project_access", [pid, false])
+				elif fee > 0:
+					_arm_confirm({
+						"key": akey,
+						"action": "toggle_great_project_access",
+						"args": [pid, true],
+						"text": _t("ui.province.gp.access.confirm_pass", {"perk": perk_nm, "fee": _fmt_int(fee), "holder": holder_nm}),
+						"confirm_label": _t("ui.dao_do.confirm"),
+						"return_key": akey,
+					})
+				else:
+					action_requested.emit("toggle_great_project_access", [pid, true]))
+			_gp_trigger_btns[akey] = tbtn
+			trow.add_child(tbtn)
+			if locked:
+				var lb: PanelContainer = lock_badge({"title": tbtn.text, "summary": _t("gp.refusal.look_only_lock")}, _loc())
+				trow.add_child(lb)
+				tbtn.set_meta(&"lock_badge", lb)
+		# Inline zero-debt auto-pause disclosure (UX R7 — always printed beneath the toggle, never hover-only)
+		var ap_note := Label.new()
+		ap_note.name = "GpAutoPauseNote_" + pid
+		ap_note.text = _t("ui.province.gp.access.auto_pause_note")
+		ap_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ap_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ap_note.add_theme_font_size_override(&"font_size", 11 if compact else 12)
+		ap_note.add_theme_color_override(&"font_color", Color(Illustrated.INK, 0.80))
+		bcol.add_child(ap_note)
+		if bool(acc.get("auto_paused", false)):
+			var ap_reason_k: String = str(acc.get("auto_pause_reason", ""))
+			var ap_banner := Label.new()
+			ap_banner.name = "GpAutoPauseBanner_" + pid
+			ap_banner.text = "⚠ " + _t("ui.province.gp.access.auto_pause_banner", {"reason": _gp_resolve(ap_reason_k, ap_reason_k)})
+			ap_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			ap_banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			ap_banner.add_theme_font_size_override(&"font_size", sub_fs)
+			ap_banner.add_theme_color_override(&"font_color", Color("#6E4600"))
+			ap_banner.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
+			bcol.add_child(ap_banner)

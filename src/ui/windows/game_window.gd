@@ -116,12 +116,13 @@ func _init() -> void:
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 3)
 	scroll.add_child(body)
-	# Reply strip (pattern): up to 3 wrapped lines and a dismiss button, announced politely.
+	# Reply strip (pattern): up to 3 wrapped lines and a dismiss button, announced via AccessKit live region.
 	_reply.visible = false
 	var rrow := HBoxContainer.new()
 	_reply_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_reply_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_reply_text.max_lines_visible = 6
+	_reply_text.accessibility_live = AccessibilityServer.LIVE_POLITE
 	rrow.add_child(_reply_text)
 	var dismiss := Button.new()
 	dismiss.text = "×"
@@ -208,8 +209,16 @@ func first_focus() -> Control:
 	return _headings.get(_heading_order[0]) if not _heading_order.is_empty() else null
 
 
-## Shows [param lines] (the first 3) in the reply strip; an empty array hides it.
+## Shows [param lines] (the first 3) in the reply strip with polite AccessKit live announcement; an empty array hides it.
 func show_reply(lines: Array) -> void:
+	_reply_text.accessibility_live = AccessibilityServer.LIVE_POLITE
+	_reply_text.text = "\n".join(lines.slice(0, 3).map(func(l): return str(l)))
+	_reply.visible = not lines.is_empty()
+
+
+## Shows [param lines] (the first 3) in the reply strip with assertive AccessKit live announcement; an empty array hides it.
+func show_reply_assertive(lines: Array) -> void:
+	_reply_text.accessibility_live = AccessibilityServer.LIVE_ASSERTIVE
 	_reply_text.text = "\n".join(lines.slice(0, 3).map(func(l): return str(l)))
 	_reply.visible = not lines.is_empty()
 
@@ -389,7 +398,8 @@ func bar_jump(text: String, key: String, reason: String = "") -> Button:
 	return b
 
 
-## A compact dark rosewood & antique-brass badge pill marking an action locked while an event waits (zero raw OS emoji).
+## A compact dark rosewood & antique-brass badge pill marking an action locked (zero raw OS emoji).
+## Renders a themed 16 px brass lock glyph alongside the bone [code]ui.common.locked[/code] label (>= 4.5:1 contrast).
 static func lock_badge(tip: Variant = null, loc_override: Loc = null) -> PanelContainer:
 	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	var pill := PanelContainer.new()
@@ -405,15 +415,50 @@ static func lock_badge(tip: Variant = null, loc_override: Loc = null) -> PanelCo
 	sb.content_margin_top = 1.0
 	sb.content_margin_bottom = 1.0
 	pill.add_theme_stylebox_override(&"panel", sb)
+	var row_box := HBoxContainer.new()
+	row_box.add_theme_constant_override(&"separation", 4)
+	pill.add_child(row_box)
+	var glyph := Label.new()
+	glyph.name = "LockGlyph"
+	glyph.text = "◈"
+	glyph.custom_minimum_size = Vector2(16, 16)
+	glyph.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	glyph.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	glyph.add_theme_font_size_override(&"font_size", 16)
+	glyph.add_theme_color_override(&"font_color", Illustrated.BRASS)
+	row_box.add_child(glyph)
 	var lbl := Label.new()
 	lbl.name = "LockLabel"
 	lbl.text = l.t("ui.common.locked")
 	lbl.add_theme_font_size_override(&"font_size", 16)
 	lbl.add_theme_color_override(&"font_color", Illustrated.BONE)
-	pill.add_child(lbl)
+	row_box.add_child(lbl)
+	pill.accessibility_name = lbl.text
 	if tip != null:
 		TooltipLayer.set_tip(pill, tip)
 	return pill
+
+
+## Formats a structured [code]Breakdown.to_dict()[/code] payload strictly from its [code]steps[/code] metadata
+## through [member Loc.fmt] (ADR-0005, ADR-0013 — never touches [code]Breakdown.lines()[/code] or [code]Breakdown._fmt()[/code]).
+static func structured_breakdown_tip(title: String, bd: Variant, summary: String = "", loc_override: Loc = null) -> Dictionary:
+	var d: Dictionary = bd if bd is Dictionary else {}
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	var fact_s: String = ""
+	if d.has("total"):
+		var step_fmt: Dictionary = l.fmt.format_breakdown_step({"op": "=", "value": float(d.get("total", 0.0)), "after": float(d.get("total", 0.0))})
+		fact_s = str(step_fmt.get("value_text", ""))
+	var formatted_lines: Array[String] = []
+	for step_row in l.fmt.format_breakdown_steps(d):
+		var lt: String = str(step_row.get("text", "")).strip_edges()
+		if lt != "":
+			formatted_lines.append(lt)
+	return {
+		"title": title,
+		"fact": fact_s,
+		"summary": summary,
+		"lines": formatted_lines,
+	}
 
 
 ## A button that requests [param action]; disabled with a themed brass lock badge and reason while look-only.

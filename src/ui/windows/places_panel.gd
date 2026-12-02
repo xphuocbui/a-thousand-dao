@@ -26,6 +26,8 @@ signal travel_requested(place_id: String)
 signal details_requested(place_id: String)
 ## A free action button at the current place: [param kind] is a map bubble kind ("market", "sect", "people").
 signal action_requested(kind: String)
+## Jump directly to the place's Great Project (ProvinceWindow P3 Works, or AbodeScreen Monument when player-owned).
+signal great_project_requested(place_id: String, gp: Dictionary)
 ## The panel was closed.
 signal closed
 
@@ -388,6 +390,13 @@ func row_of(place_id: String) -> Control:
 	return _row_nodes[place_id].card if _row_nodes.has(place_id) else null
 
 
+## Returns the Great Project jump Button inside [param place_id]'s row, or null when that place has no Great Project.
+func gp_jump_button(place_id: String) -> Button:
+	if not _row_nodes.has(place_id):
+		return null
+	return (_row_nodes[place_id] as Dictionary).get("gp_btn", null) as Button
+
+
 ## Closes the panel and returns focus to its opener.
 func close_panel() -> void:
 	if not visible:
@@ -709,13 +718,50 @@ func _build_place_row(r: Dictionary) -> Dictionary:
 	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(sub)
 
+	# Line 3 (optional): Great Project text-mode summary & jump link (AC-HUD-GP-06 screen-reader / keyboard parity).
+	var gp_btn: Button = null
+	var gp_v: Variant = r.get("great_project", null)
+	if gp_v is Dictionary and str((gp_v as Dictionary).get("kind", "")) != "":
+		var gp: Dictionary = (gp_v as Dictionary).duplicate(true)
+		var gp_row := HBoxContainer.new()
+		gp_row.name = "GpSummaryRow"
+		gp_row.add_theme_constant_override("separation", 6)
+		gp_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_child(gp_row)
+
+		var gp_lbl := Label.new()
+		gp_lbl.name = "GpSummaryLabel"
+		gp_lbl.text = _gp_summary_text(gp)
+		gp_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		gp_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		gp_lbl.add_theme_color_override("font_color", Illustrated.INK)
+		gp_lbl.add_theme_font_size_override("font_size", 12 if c else 13)
+		gp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		gp_row.add_child(gp_lbl)
+
+		var jump_txt: String = _t("ui.hud.gp.jump_abode") if str(gp.get("holder_kind", "")) == "player" else _t("ui.hud.gp.jump_works")
+		gp_btn = Button.new()
+		gp_btn.name = "GpJumpButton_" + pid
+		gp_btn.text = jump_txt
+		gp_btn.focus_mode = Control.FOCUS_ALL
+		gp_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		gp_btn.add_theme_font_size_override("font_size", 12 if c else 13)
+		gp_btn.accessibility_name = "%s: %s" % [str(r.get("name", pid)), jump_txt]
+		TooltipLayer.set_tip(gp_btn, {
+			"id": "places_gp_jump:" + pid,
+			"title": _gp_summary_text(gp),
+			"summary": jump_txt,
+		})
+		gp_btn.pressed.connect(func(): great_project_requested.emit(pid, gp.duplicate(true)))
+		gp_row.add_child(gp_btn)
+
 	card.accessibility_name = _row_accessibility_name(r)
 	TooltipLayer.set_tip(card, _row_tooltip(r))
 	card.gui_input.connect(_on_row_gui_input.bind(pid))
 	card.mouse_entered.connect(_on_row_hover.bind(pid, true))
 	card.mouse_exited.connect(_on_row_hover.bind(pid, false))
 
-	var entry := {"card": card, "sub": sub, "hovered": false, "here": is_here}
+	var entry := {"card": card, "sub": sub, "gp_btn": gp_btn, "hovered": false, "here": is_here}
 	_style_row_card(card, false, false, is_here)
 	return entry
 
@@ -957,6 +1003,9 @@ func _row_tooltip(r: Dictionary) -> Dictionary:
 	var markers: PackedStringArray = _row_markers(r, false)
 	if not markers.is_empty():
 		lines.append(_t("ui.places.available", {"p0": ", ".join(markers)}))
+	var gp_v: Variant = r.get("great_project", null)
+	if gp_v is Dictionary and str((gp_v as Dictionary).get("kind", "")) != "":
+		lines.append(_gp_summary_text(gp_v as Dictionary))
 	return {"id": str(r.id), "title": str(r.get("name", r.id)), "lines": lines}
 
 
@@ -972,7 +1021,34 @@ func _row_accessibility_name(r: Dictionary) -> String:
 	var sub: String = _row_sub_text(r)
 	if sub != "":
 		bits.append(sub)
+	var gp_v: Variant = r.get("great_project", null)
+	if gp_v is Dictionary and str((gp_v as Dictionary).get("kind", "")) != "":
+		bits.append(_gp_summary_text(gp_v as Dictionary))
 	return ", ".join(bits)
+
+
+func _gp_summary_text(gp: Dictionary) -> String:
+	var kind: String = str(gp.get("kind", ""))
+	var nkey: String = str(gp.get("name_key", ("gp.kind.%s.name" % kind) if kind != "" else ""))
+	var proj_name: String = _t(nkey) if nkey != "" else str(gp.get("name", kind))
+	var stg: int = int(gp.get("stage", 0))
+	var max_s: int = maxi(1, int(gp.get("max_stages", 1)))
+	var ref_i: int = int(gp.get("refinement", 0))
+	var base: String = _t("ui.hud.gp.places_summary", {"project": proj_name, "stage": stg, "max_stages": max_s})
+	if ref_i > 0:
+		base += " +%d" % ref_i
+	var parts: PackedStringArray = PackedStringArray([base])
+	var ss: String = str(gp.get("standing_state", ""))
+	if ss != "":
+		parts.append(_t("gp.state." + ss))
+	var wp: String = str(gp.get("work_phase", "idle"))
+	if wp == "building":
+		parts.append(_t("gp.work.building") + " " + _t("ui.hud.gp.building_short", {"seasons": maxi(1, int(gp.get("seasons_left", 1)))}))
+	elif wp == "funding":
+		parts.append(_t("gp.work.funding"))
+	if bool(gp.get("is_patron", false)):
+		parts.append(_t("ui.province.gp.patron.badge"))
+	return " · ".join(parts)
 
 
 func _matches_filter(r: Dictionary, key: String) -> bool:
@@ -992,10 +1068,17 @@ func _matches_filter(r: Dictionary, key: String) -> bool:
 
 
 func _matches_search(r: Dictionary, q_folded: String) -> bool:
-	return _fold_text(str(r.get("name", ""))).contains(q_folded) \
+	if _fold_text(str(r.get("name", ""))).contains(q_folded) \
 		or _fold_text(str(r.get("region", ""))).contains(q_folded) \
 		or _fold_text(str(r.get("holder", ""))).contains(q_folded) \
-		or _fold_text(_human_kind(str(r.get("kind", "")))).contains(q_folded)
+		or _fold_text(_human_kind(str(r.get("kind", "")))).contains(q_folded):
+		return true
+	var gp_v: Variant = r.get("great_project", null)
+	if gp_v is Dictionary and str((gp_v as Dictionary).get("kind", "")) != "":
+		var gp: Dictionary = gp_v as Dictionary
+		if _fold_text(_gp_summary_text(gp)).contains(q_folded) or _fold_text(str(gp.get("name_han", ""))).contains(q_folded):
+			return true
+	return false
 
 
 static func _fold_text(s: String) -> String:

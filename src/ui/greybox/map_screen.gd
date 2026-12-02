@@ -195,6 +195,22 @@ var _z7_modal_opener: Control = null
 var _codex_store: CodexStore = null      # profile-level Thiên Thư store (user://codex.json in play, "" in test runs)
 var _achievement_store: AchievementStore = null  # profile-level Thành Tựu store (user://achievements.json in play, "" in test runs)
 var _toast_stack := ToastStack.new()     # bottom-centre HUD toast stack above Z4 (hud.md:263, 731, 747)
+const GP_BANNER_SECONDS := 4.5           # hud.md gp_banner_seconds (4.5 s, hover-pausable, non-blocking)
+var _gp_banner := PanelContainer.new()   # non-blocking Great Project news banner above Z4 (AC-HUD-GP-05)
+var _gp_banner_glyph := Label.new()
+var _gp_banner_label := Label.new()
+var _gp_banner_jump := Button.new()
+var _gp_banner_close := Button.new()
+var _gp_banner_active: Dictionary = {}
+var _gp_banner_queue: Array[Dictionary] = []
+var _gp_banner_elapsed: float = 0.0
+var _gp_banner_hovered: bool = false
+var _gp_session_alerts: Array[Dictionary] = []
+var _gp_prev_by_place: Dictionary = {}
+var _gp_seen_event_ids: Dictionary = {}
+var _season_gp_events: Array[Dictionary] = []
+var _last_gp_sfx_cues: Array[String] = []
+var _gp_map_overlay_cache: Array = []
 var _season_earned_achievements: Array[Dictionary] = []   # echoed in Season Summary "This season" (hud.md:733)
 var _pending_bt_args: Array = []         # breakthrough args forwarded into TribulationScreen confirmation
 var _return_to_tribulation: bool = false # Watch Fight returns focus to TribulationScreen on close
@@ -1468,6 +1484,12 @@ func _shot_and_quit(path: String) -> void:
 						_toast_stack.push_achievement(toasts_s[0])
 					_toast_stack.tick(0.25)
 					_layout_bottom_toolbar()
+				"gp_map_far":
+					_setup_gp_map_far_fixture()
+					await _frames(4)
+				"gp_map_near":
+					_setup_gp_map_near_fixture()
+					await _frames(4)
 				_:
 					continue
 			await _frames(8)
@@ -1753,10 +1775,11 @@ func _world_cache_path(seed_v: int) -> String:
 	return "user://world_cache_%d_%x_r%d.json" % [seed_v, sig & 0xFFFFFFFF, 0 if _ratings_off() else 1]
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	_reap_shutdown_jobs(false)
 	_process_dim()
 	_fill_place_routes()
+	tick_gp_banner(delta)
 	if not _job.is_done():
 		return
 	var out: Variant = _job.finish()
@@ -1836,6 +1859,8 @@ func _build_layout() -> void:
 	_map.place_clicked.connect(_on_place_clicked)
 	_map.province_clicked.connect(_open_province)
 	_map.bubble_pressed.connect(_on_bubble_pressed)
+	_map.great_project_emblem_clicked.connect(_on_great_project_emblem_clicked)
+	_map.great_project_tooltip_requested.connect(_on_map_tooltip_requested)
 	_map.zoom_changed.connect(func(_r: bool): _refresh())
 	add_child(_map)
 
@@ -2153,6 +2178,9 @@ func _build_layout() -> void:
 	_hint_banner.hint_dismissed.connect(_on_hint_dismissed)
 	add_child(_hint_banner)
 
+	# Non-blocking Great Project news banner above Z4 (4.5 s hover-pausable, AccessKit LIVE_POLITE; AC-HUD-GP-05).
+	_build_gp_news_banner()
+
 	# Z5 the season turn (carved rosewood & brass corner trim, sleek focus dropdown, bevelled cinnabar seal button)
 	_z5.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	_z5.offset_right = -16
@@ -2322,6 +2350,10 @@ func _build_layout() -> void:
 	_win.register(RankingsWindow.new())
 	_win.register(SectWindow.new())
 	_win.register(_province)   # the province window (branch provinces-v2, moved into the host 2026-11-24)
+	if _province.has_signal("open_abode_monument_requested"):
+		_province.connect("open_abode_monument_requested", _jump_to_abode_monument)
+	if _province.has_signal("great_project_camera_jump"):
+		_province.connect("great_project_camera_jump", _on_great_project_camera_jump)
 	_win.register(WikiWindow.new())
 	_win.register(CodexWindow.new())   # design/gdd/codex-karmic-carryover.md (10-book ink-wash Thiên Thư, hotkey X)
 	_win.register(_QuestsWindow.new())   # Template Quests (#31) + Event Engine Stories (#23), hotkey J
@@ -2369,6 +2401,7 @@ func _build_layout() -> void:
 	_places.travel_requested.connect(func(id: String): _open_comparison(TurnController.FOCUS_TRAVEL, id))
 	_places.details_requested.connect(_open_place_details)
 	_places.action_requested.connect(func(kind: String): _on_bubble_pressed(kind, _here_id()))
+	_places.great_project_requested.connect(_on_great_project_emblem_clicked)
 	_places.closed.connect(func(): _refresh())
 
 	# Z7 centre windows, over a dim of the map (HUD States: Event card, the map dims by about 30 %)
@@ -2816,6 +2849,10 @@ func _refresh_map(location_id: String) -> void:
 	if here.has("tile"):
 		tile = Vector2i(int(here.tile[0]), int(here.tile[1]))
 	_map.set_state(places, tile, location_id, turn.destination_id)
+	_gp_map_overlay_cache = GameQuery.map_great_projects(session)
+	_map.set_great_projects(_gp_map_overlay_cache)
+	if _gp_prev_by_place.is_empty():
+		_snapshot_gp_overlay_state(_gp_map_overlay_cache)
 	_map.set_season(_season_shot if _season_shot >= 0 else int(GameQuery.clock(session).season))   # the alive layer's snow line
 	_map.set_bubbles(_bubbles(places, location_id, tile))
 	_sync_map_blocked_rects()
@@ -3087,6 +3124,12 @@ func _toggle_places(opener: Control) -> void:
 	var met_here: int = GameQuery.people_at(session, here_id).size()   # everyone here, met or not (design/ux/person.md)
 	var rows: Array = []
 	var here_actions: Array = []
+	var gp_by_pid: Dictionary = {}
+	for raw_gp in GameQuery.map_great_projects(session):
+		if raw_gp is Dictionary:
+			var gpid: String = str((raw_gp as Dictionary).get("place_id", ""))
+			if gpid != "":
+				gp_by_pid[gpid] = (raw_gp as Dictionary).duplicate(true)
 	for p in GameQuery.known_places(session):
 		var is_here: bool = str(p.id) == here_id
 		var can_work: bool = Advisor.can_work_here(session) if is_here else bool(p.get("bounties", false))
@@ -3100,11 +3143,14 @@ func _toggle_places(opener: Control) -> void:
 			if not here_actions.has("refining"):
 				here_actions.append("refining")
 		var fee: Dictionary = session.teleport_fee(str(p.id))
-		rows.append({"id": str(p.id), "name": str(p.name), "region": str(p.region_name),
+		var row_d: Dictionary = {"id": str(p.id), "name": str(p.name), "region": str(p.region_name),
 			"kind": str(p.get("kind", "")), "danger": int(p.get("danger", 0)),
 			"match": float(p.land_match), "holder": str(p.holder_name),
 			"people": met_here if is_here else -1, "actions": acts, "here": is_here, "seasons": 0.0 if is_here else -1.0,
-			"seasons_known": is_here, "fee": int(fee.get("fee", -1)) if not fee.is_empty() else -1})
+			"seasons_known": is_here, "fee": int(fee.get("fee", -1)) if not fee.is_empty() else -1}
+		if gp_by_pid.has(str(p.id)):
+			row_d["great_project"] = gp_by_pid[str(p.id)]
+		rows.append(row_d)
 	var clues: Array = session.clue_lines() if GameQuery.has_clues(session) else []
 	_sync_compact_windows(false)
 	_places.open_panel(str(here.get("name", "")), here_actions, session.has_pending_event() or session.has_pending_mercy(), rows, clues, opener)
@@ -3720,6 +3766,7 @@ func _on_turn_done(result: Dictionary) -> void:
 	_last_turn_msec = Time.get_ticks_msec()
 	_advance_guidance_season_counters()
 	turn.after_turn(result, _here_id())
+	_season_gp_events = _process_season_great_project_events(result)
 	_rebuild_places()
 	_refresh()
 	_audio.on_action_result("end_season", result)
@@ -3729,6 +3776,10 @@ func _on_turn_done(result: Dictionary) -> void:
 		_open_full("succession")
 		return
 	var lines: Array = Array(result.get("lines", [])).duplicate()
+	for gp_ev in _season_gp_events:
+		var gp_line: String = _loc().render_chronicle(gp_ev)
+		if gp_line != "" and not lines.has(gp_line):
+			lines.append(gp_line)
 	if turn.fallback_note != "":
 		lines.append("")
 		lines.append(turn.fallback_note)
@@ -3743,6 +3794,7 @@ func _centre_summary(title: String, lines: Array) -> void:
 	turn.window_open = true
 	_summary_pending_event = session.has_pending_event() or session.has_pending_mercy()
 	_centre.show_summary(title, lines)
+	_attach_summary_gp_links(_season_gp_events)
 	_refresh_turn_button()
 
 
@@ -4290,6 +4342,7 @@ func _read_window(kind: String, subject: String) -> Dictionary:
 			var abv: Dictionary = GameQuery.abode(session)
 			if not abv.is_empty():
 				abv["plant_plan"] = GameQuery.plant_plan(session)
+				abv["great_project"] = GameQuery.abode_great_project(session)
 			return abv
 		"dao_do":
 			return GameQuery.dao_do(session)
@@ -4300,7 +4353,18 @@ func _read_window(kind: String, subject: String) -> Dictionary:
 			return wv
 		"provinces":   # subject: a province id, or "" for the province at the map view's centre (the Z2 button, V)
 			var pid: int = int(subject) if subject != "" else _map.province_at(_map.size * 0.5)
-			return GameQuery.province(session, pid)
+			var pv: Dictionary = GameQuery.province(session, pid)
+			if not pv.is_empty():
+				var gp_list: Array = GameQuery.province_great_projects(session, pid)
+				pv["great_projects"] = gp_list
+				var gp_acc: Dictionary = {}
+				for raw_gp in gp_list:
+					if raw_gp is Dictionary:
+						var gpid: String = str((raw_gp as Dictionary).get("place_id", ""))
+						if gpid != "":
+							gp_acc[gpid] = GameQuery.great_project_access(session, gpid)
+				pv["great_project_access"] = gp_acc
+			return pv
 		"rankings":   # subject: "" the player's realm, "0".."4", or "top" (design/ux/rankings.md)
 			return GameQuery.rankings(session, subject if subject != "" else str(StateSnapshot.take(session).get("realm_index", 0)))
 		"codex":
@@ -4337,9 +4401,9 @@ func _read_window(kind: String, subject: String) -> Dictionary:
 
 
 ## A kind the host does not have: the places list and the map screen's own windows.
-func _on_unknown_window(kind: String, subject: String, _section: String) -> void:
+func _on_unknown_window(kind: String, subject: String, section: String) -> void:
 	if _full.has_kind(kind):
-		_open_full(kind, subject)
+		_open_full(kind, subject, section)
 	elif kind == "person":
 		_open_person(subject, _end_turn)   # the person window is its own Z6 panel (person.md), outside the host's history
 	elif kind == "place":
@@ -4639,6 +4703,23 @@ func _on_window_action(_kind: String, action: String, args: Array) -> void:
 			var cb_amt: int = int(args[4]) if args.size() > 4 else 0
 			var cb_conf: Variant = args[5] if args.size() > 5 else true
 			act = session.commit_barter.bind(cb_npc, cb_pids, cb_nids, cb_dir, cb_amt, cb_conf)
+		"pledge_great_project":
+			var gp_pid: String = str(args[0]) if args.size() > 0 else ""
+			var gp_amt: int = int(args[1]) if args.size() > 1 else 0
+			act = session.pledge_great_project.bind(gp_pid, gp_amt)
+		"start_great_project_work":
+			# Canonical UX B1 3-arg signature: (place_id, work_mode, kind = "")
+			var sw_pid: String = str(args[0]) if args.size() > 0 else ""
+			var sw_mode: String = str(args[1]) if args.size() > 1 else ""
+			var sw_kind: String = str(args[2]) if args.size() > 2 else ""
+			act = session.start_great_project_work.bind(sw_pid, sw_mode, sw_kind)
+		"commission_own_great_project":
+			var cg_kind: String = str(args[0]) if args.size() > 0 else ""
+			act = session.commission_own_great_project.bind(cg_kind)
+		"toggle_great_project_access":
+			var tg_pid: String = str(args[0]) if args.size() > 0 else ""
+			var tg_on: bool = bool(args[1]) if args.size() > 1 else false
+			act = session.toggle_great_project_access.bind(tg_pid, tg_on)
 		_:
 			push_warning("window action not allowed: " + action)
 			return
@@ -4674,6 +4755,8 @@ func _on_window_action_done(result: Dictionary) -> void:
 		_win_action = ""
 	_win_action = ""
 	_audio.on_action_result(done_action, result)
+	if done_action == "pledge_great_project" and bool(result.get("ok", false)):
+		_play_gp_sfx("sfx_gp_pledge")
 	if not bool(result.get("ok", false)):
 		_audio.play_ui("refusal")
 	if _refining_screen != null and is_instance_valid(_refining_screen):
@@ -4870,6 +4953,8 @@ func _on_window_shown(kind: String, subject: String) -> void:
 		_map.set_selected_province(pid)
 	else:
 		_map.set_selected_province(0)
+	if kind == "news":
+		_attach_news_gp_links.call_deferred()
 
 
 ## Clears the selected-province map highlight when the Z6 window host closes.
@@ -5011,13 +5096,28 @@ func _layout_bottom_toolbar() -> void:
 		_hint_banner.offset_right = hx + hw
 		_hint_banner.offset_bottom = hb
 		_hint_banner.offset_top = hb - hh
+	if _gp_banner != null and _gp_banner.visible:
+		var max_bw: float = maxf(320.0, minf(760.0, max_x - min_x))
+		var target_bw: float = clampf(minf(max_bw, 660.0), 320.0, max_bw)
+		_gp_banner.custom_minimum_size = Vector2(target_bw, 0.0)
+		_gp_banner_label.custom_minimum_size.x = maxf(180.0, target_bw - 260.0)
+		var b_sz: Vector2 = _gp_banner.get_combined_minimum_size()
+		var bw: float = clampf(maxf(b_sz.x, target_bw), 320.0, max_bw)
+		var bh: float = clampf(b_sz.y, 44.0, 68.0)
+		var bx: float = left_x + (z4_w - bw) * 0.5
+		bx = clampf(bx, maxf(16.0, min_x), maxf(16.0, minf(vw - bw - 16.0, max_x - bw)))
+		var bb: float = (_hint_banner.offset_top - 6.0) if (_hint_banner != null and _hint_banner.visible) else ((_mode_legend.offset_top - 6.0) if (_mode_legend != null and _mode_legend.visible) else (_z4.offset_top - 8.0))
+		_gp_banner.offset_left = bx
+		_gp_banner.offset_right = bx + bw
+		_gp_banner.offset_bottom = bb
+		_gp_banner.offset_top = bb - bh
 	if _toast_stack != null:
 		var is_compact_hud: bool = vw < float(Array(_cfg.get("compact_below", [1600, 900]))[0])
 		_toast_stack.compact = is_compact_hud
 		var tw: float = _toast_stack.card_width()
 		var tx: float = left_x + (z4_w - tw) * 0.5
 		tx = clampf(tx, maxf(16.0, min_x), maxf(16.0, minf(vw - tw - 16.0, max_x - tw)))
-		var tb: float = (_hint_banner.offset_top - 8.0) if (_hint_banner != null and _hint_banner.visible) else ((_mode_legend.offset_top - 8.0) if (_mode_legend != null and _mode_legend.visible) else (_z4.offset_top - 10.0))
+		var tb: float = (_gp_banner.offset_top - 8.0) if (_gp_banner != null and _gp_banner.visible) else ((_hint_banner.offset_top - 8.0) if (_hint_banner != null and _hint_banner.visible) else ((_mode_legend.offset_top - 8.0) if (_mode_legend != null and _mode_legend.visible) else (_z4.offset_top - 10.0)))
 		_toast_stack.offset_left = tx
 		_toast_stack.offset_right = tx + tw
 		_toast_stack.offset_bottom = tb
@@ -5294,6 +5394,7 @@ func _init_loc_and_a11y() -> void:
 	_hint_banner.loc = loc
 	_centre.loc = loc
 	_places.loc = loc
+	_map.loc = loc
 	_outliner.loc = loc
 	_comparison.loc = loc
 	_fight.loc = loc
@@ -5401,17 +5502,27 @@ func _on_locale_changed(new_locale: String) -> void:
 	if session != null and not _busy() and not GameQuery.player(session).is_empty():
 		var snap: Dictionary = StateSnapshot.take(session)
 		_refresh_boxes(snap)
-		_alert_row.refresh_locale()
+		_refresh_gp_alerts_locale()
+		_refresh_guidance_hud(snap)
 		_hint_banner.refresh_locale()
 		_toast_stack.refresh_locale()
 		_refresh_onboarding_hint(true)
 	else:
+		_refresh_gp_alerts_locale()
 		_alert_row.refresh_locale()
 		_hint_banner.refresh_locale()
 		_toast_stack.refresh_locale()
+	_map.refresh_locale()
+	_refresh_gp_banner_locale()
 	_win.refresh_locale()
+	if _win.visible and _win.current_kind() == "news":
+		_attach_news_gp_links.call_deferred()
+	if _places.visible:
+		_rebuild_places()
 	_full.refresh_locale()
 	_centre.refresh_locale()
+	if _centre.visible and not _centre.showing_event and not _season_gp_events.is_empty():
+		_attach_summary_gp_links(_season_gp_events)
 	if _way_glimpse_modal != null and _way_glimpse_modal.visible:
 		_way_glimpse_modal.refresh_locale()
 	_tips.refresh_locale()
@@ -5772,6 +5883,16 @@ func _clear_frontend_life_flags() -> void:
 	_multi_paused = false
 	_multi_stop_latched = false
 	_event_preview_override = {}
+	_gp_session_alerts.clear()
+	_gp_prev_by_place.clear()
+	_gp_seen_event_ids.clear()
+	_season_gp_events.clear()
+	_gp_banner_queue.clear()
+	_gp_banner_active = {}
+	_gp_banner_elapsed = 0.0
+	_gp_banner_hovered = false
+	if _gp_banner != null and is_instance_valid(_gp_banner):
+		_gp_banner.visible = false
 
 
 ## Picks the next rotating autosave slot in `autosave_1..autosave_<ring_size>`, recycling the oldest
@@ -6444,6 +6565,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				_full.escape()
 			get_viewport().set_input_as_handled()
+		elif jb_idx == JOY_BUTTON_Y and (_full == null or not _full.visible) and not _fight.visible and not _menu.visible:
+			var focused_ent: Control = _map.focused_map_entity() if _map != null else null
+			if focused_ent != null:
+				_on_map_tooltip_requested(focused_ent)
+				get_viewport().set_input_as_handled()
 
 
 ## Routes key input while FullScreenHost is visible (returns "tooltip", "escape", "menu_save", "menu_load",
@@ -6774,7 +6900,8 @@ func _free_unparented_member_nodes() -> void:
 				(dnode as Node).free()
 	for n in [
 		_map, _loading, _loading_label, _z1, _z1_boxes, _strip, _cartouche, _season_icon,
-		_alert_row, _hint_banner, _reminder_pip, _reminder_pip_lbl, _z3, _z4, _z5, _mode_legend,
+		_alert_row, _hint_banner, _gp_banner, _gp_banner_glyph, _gp_banner_label, _gp_banner_jump, _gp_banner_close,
+		_reminder_pip, _reminder_pip_lbl, _z3, _z4, _z5, _mode_legend,
 		_toast_stack, _stones, _box_life, _box_cult, _box_power, _box_renown, _box_sect, _season,
 		_focus, _zoom_button, _comparison, _end_turn, _turn_note, _sheet_button, _portrait, _panel,
 		_province, _fight, _people_list, _places, _win, _menu, _audio, _full, _dao_do_screen, _tribulation_screen,
@@ -7451,7 +7578,7 @@ func _open_relations_for(person_name: String) -> void:
 # --- Full screens (hud.md Layout Zones; design/ux/abode-screen.md) ---------------------------------------------------
 
 ## Opens full screen [param kind] (the abode, Đạo Đồ, tribulation, succession): Z6 windows and places close; Z1 stays.
-func _open_full(kind: String, subject: String = "") -> void:
+func _open_full(kind: String, subject: String = "", section: String = "") -> void:
 	if _busy():
 		return
 	_win.close_panel()
@@ -7477,10 +7604,13 @@ func _open_full(kind: String, subject: String = "") -> void:
 		_auction_screen.apply_stone_format(_stone_format())
 	if _settings != null:
 		_talisman_screen.apply_player_settings(_settings)
-	if _full.open(kind, subject):
+	if _full.open(kind, subject, section):
 		_screen_open_id += 1
 		_set_zones_shown(false)
 		_refresh_onboarding_hint()
+		if kind == "abode" and section != "" and _abode_screen != null and is_instance_valid(_abode_screen) and _abode_screen.has_method("jump_to"):
+			_abode_screen.call("jump_to", section)
+			_abode_screen.call_deferred("jump_to", section)
 
 
 ## Opens full screen [param kind] directly from a display-only fixture view (screenshot runs).
@@ -8398,7 +8528,7 @@ func _on_full_open(kind: String, subject: String, section: String) -> void:
 	if _full.visible and _full.current() is AuctionHouse:
 		return
 	if _full.has_kind(kind):
-		_open_full(kind, subject)
+		_open_full(kind, subject, section)
 		return
 	_close_full()
 	_open_window(kind, subject, section, _end_turn)
@@ -8601,6 +8731,8 @@ func _set_zones_shown(on: bool) -> void:
 	if note is Control:
 		(note as Control).visible = on and (note as Label).text != ""
 	_mode_legend.visible = on and (_active_map_mode == "development" or _active_map_mode == "goods")
+	if _gp_banner != null and is_instance_valid(_gp_banner):
+		_gp_banner.visible = on and not _gp_banner_active.is_empty()
 
 
 # --- M2 Guidance Layer: Z1a Alerts, Z5 Escalation, Onboarding Hints, Event Prep & Multi-Season ---------------------
@@ -8609,6 +8741,27 @@ func _refresh_guidance_hud(snap: Dictionary) -> void:
 	if session == null or _busy():
 		return
 	var raw_alerts: Array = Advisor.alerts(session)
+	if not _gp_session_alerts.is_empty():
+		_refresh_gp_alerts_locale()
+		var gp_warns: Array = []
+		var gp_opps: Array = []
+		for g_al in _gp_session_alerts:
+			var gcopy: Dictionary = (g_al as Dictionary).duplicate(true)
+			if str(gcopy.get("group", "opportunity")) == "warning":
+				gp_warns.append(gcopy)
+			else:
+				gp_opps.append(gcopy)
+		var merged_alerts: Array = []
+		var inserted_warns: bool = false
+		for raw_a in raw_alerts:
+			if raw_a is Dictionary and str((raw_a as Dictionary).get("group", "opportunity")) == "opportunity" and not inserted_warns:
+				merged_alerts.append_array(gp_warns)
+				inserted_warns = true
+			merged_alerts.append(raw_a)
+		if not inserted_warns:
+			merged_alerts.append_array(gp_warns)
+		merged_alerts.append_array(gp_opps)
+		raw_alerts = merged_alerts
 	_last_alerts = raw_alerts.duplicate(true)
 	var filtered: Array = []
 	var reminders: Array = []
@@ -8627,7 +8780,8 @@ func _refresh_guidance_hud(snap: Dictionary) -> void:
 			reminders.append(a)
 	var vw: float = get_viewport_rect().size.x
 	var rail_right_guard: float = 84.0 if _rail_compact else 244.0
-	var cart_left: float = _cartouche.get_global_rect().position.x if _cartouche.is_inside_tree() else (vw - rail_right_guard)
+	var cart_x: float = _cartouche.get_global_rect().position.x if _cartouche.is_inside_tree() else 0.0
+	var cart_left: float = cart_x if cart_x > 120.0 else (vw - rail_right_guard)
 	var avail_w: float = maxf(180.0, minf(cart_left, vw - rail_right_guard) - 120.0)
 	_alert_row.show_alerts(raw_alerts, _is_compact(), avail_w, _snoozed_alert_ids, _muted_alert_kinds)
 	_position_alert_row()
@@ -8821,6 +8975,11 @@ func _on_alert_activated(alert: Dictionary) -> void:
 			_open_full("refining", subj)
 		"auction":
 			_open_full("auction", subj)
+		"great_project":
+			var gp_ev: Dictionary = Dictionary(alert.get("gp_event", {}))
+			if gp_ev.is_empty():
+				gp_ev = {"place_id": subj}
+			jump_to_great_project(gp_ev)
 		"character", "inventory", "relationships", "rankings", "sect", "quests", "news", "beasts", "market", "barter", "codex", "wiki":
 			_open_window(tw, "", subj, _end_turn)
 		_:
@@ -9393,3 +9552,788 @@ func _the_way_tab_fixture() -> Dictionary:
 		"pending_way_glimpse": {},
 		"ways": [w_kiem, w_hoa, w_thoi],
 	}
+
+
+# --- Great Projects (#49) HUD News Banner, Z1a Alerts, Audio & holder_kind Jump Routing -------------------------------
+
+const GP_CHRONICLE_TYPES := [
+	"great_project_founded",
+	"great_project_stage",
+	"great_project_completed",
+	"great_project_refined",
+	"great_project_setback",
+	"great_project_repaired",
+	"great_project_decayed",
+]
+
+
+func _build_gp_news_banner() -> void:
+	_gp_banner.name = "GreatProjectNewsBanner"
+	_gp_banner.anchor_left = 0.0
+	_gp_banner.anchor_right = 0.0
+	_gp_banner.anchor_top = 1.0
+	_gp_banner.anchor_bottom = 1.0
+	_gp_banner.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_gp_banner.z_index = 46
+	_gp_banner.visible = false
+	_gp_banner.mouse_filter = Control.MOUSE_FILTER_STOP
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("#24150E", 0.96)
+	sb.border_color = Color("#C9A25A", 0.98)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 10.0
+	sb.content_margin_right = 8.0
+	sb.content_margin_top = 6.0
+	sb.content_margin_bottom = 6.0
+	sb.shadow_color = Color(0.03, 0.02, 0.01, 0.58)
+	sb.shadow_size = 6
+	_gp_banner.add_theme_stylebox_override(&"panel", sb)
+	_gp_banner.mouse_entered.connect(func(): _gp_banner_hovered = true)
+	_gp_banner.mouse_exited.connect(func(): _gp_banner_hovered = false)
+
+	var row := HBoxContainer.new()
+	row.name = "GpBannerRow"
+	row.add_theme_constant_override(&"separation", 8)
+	row.mouse_filter = Control.MOUSE_FILTER_PASS
+	_gp_banner.add_child(row)
+
+	_gp_banner_glyph.name = "GpBannerGlyph"
+	_gp_banner_glyph.text = "碑"
+	_gp_banner_glyph.add_theme_font_size_override(&"font_size", 16)
+	_gp_banner_glyph.add_theme_color_override(&"font_color", Color("#F6DC8A"))
+	_gp_banner_glyph.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_gp_banner_glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(_gp_banner_glyph)
+
+	_gp_banner_label.name = "GpBannerText"
+	_gp_banner_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_gp_banner_label.max_lines_visible = 2
+	_gp_banner_label.custom_minimum_size = Vector2(220.0, 0.0)
+	_gp_banner_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_gp_banner_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_gp_banner_label.add_theme_font_size_override(&"font_size", 13)
+	_gp_banner_label.add_theme_color_override(&"font_color", Color("#F4EAD0"))
+	# Godot 4.7.1 AccessKit live announcement (never removed DisplayServer.AccessibilityLiveMode).
+	_gp_banner_label.accessibility_live = AccessibilityServer.LIVE_POLITE
+	_gp_banner_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(_gp_banner_label)
+
+	_gp_banner_jump.name = "GpBannerJumpButton"
+	_gp_banner_jump.text = _t("ui.hud.gp.jump_works")
+	_gp_banner_jump.focus_mode = Control.FOCUS_ALL
+	_gp_banner_jump.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_gp_banner_jump.custom_minimum_size = Vector2(32, 32)
+	_gp_banner_jump.pressed.connect(func():
+		var target: Dictionary = _gp_banner_active.duplicate(true)
+		_dismiss_gp_banner()
+		if not target.is_empty():
+			jump_to_great_project(target))
+	row.add_child(_gp_banner_jump)
+
+	_gp_banner_close.name = "GpBannerCloseButton"
+	_gp_banner_close.text = "×"
+	_gp_banner_close.focus_mode = Control.FOCUS_ALL
+	_gp_banner_close.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_gp_banner_close.custom_minimum_size = Vector2(32, 32)
+	_gp_banner_close.accessibility_name = _t("ui.focus.close")
+	TooltipLayer.set_tip(_gp_banner_close, _t("ui.common.dismiss"))
+	_gp_banner_close.pressed.connect(_dismiss_gp_banner)
+	row.add_child(_gp_banner_close)
+
+	add_child(_gp_banner)
+
+
+## Advances the non-blocking 4.5 s hover-pausable Great Project news banner timer deterministically.
+func tick_gp_banner(delta: float) -> void:
+	if _gp_banner_active.is_empty():
+		if not _gp_banner_queue.is_empty() and not _full.visible and not _fight.visible:
+			_show_next_gp_banner()
+		return
+	if _gp_banner_hovered:
+		return
+	_gp_banner_elapsed += maxf(0.0, delta)
+	var dur: float = float(_cfg.get("gp_banner_seconds", GP_BANNER_SECONDS))
+	if _gp_banner_elapsed >= maxf(0.1, dur):
+		_dismiss_gp_banner()
+
+
+## Sets hover-pause state on the Great Project news banner (for deterministic tests).
+func set_gp_banner_hovered(hovered: bool) -> void:
+	_gp_banner_hovered = hovered
+
+
+## Returns true while the Great Project news banner is visible on screen.
+func gp_banner_visible() -> bool:
+	return _gp_banner != null and is_instance_valid(_gp_banner) and _gp_banner.visible
+
+
+## Returns the Great Project news banner PanelContainer (for tests).
+func gp_banner_panel() -> PanelContainer:
+	return _gp_banner
+
+
+## Returns the Great Project news banner Label (carries `AccessibilityServer.LIVE_POLITE`).
+func gp_banner_label() -> Label:
+	return _gp_banner_label
+
+
+## Returns the Great Project news banner jump Button.
+func gp_banner_jump_button() -> Button:
+	return _gp_banner_jump
+
+
+## Returns recorded Great Project SFX cue IDs triggered since last clear (for tests).
+func last_gp_sfx_cues() -> Array[String]:
+	return _last_gp_sfx_cues.duplicate()
+
+
+## Clears recorded Great Project SFX cues.
+func clear_last_gp_sfx_cues() -> void:
+	_last_gp_sfx_cues.clear()
+
+
+func _play_gp_sfx(cue_id: String) -> void:
+	if cue_id == "":
+		return
+	_last_gp_sfx_cues.append(cue_id)
+	if _audio != null:
+		_audio.play_sfx(cue_id)
+
+
+func _enqueue_gp_banner(ev: Dictionary) -> void:
+	_gp_banner_queue.append(ev.duplicate(true))
+	if _gp_banner_active.is_empty() and not _full.visible and not _fight.visible:
+		_show_next_gp_banner()
+
+
+func _show_next_gp_banner() -> void:
+	if _gp_banner_queue.is_empty():
+		_gp_banner_active = {}
+		_gp_banner.visible = false
+		_layout_bottom_toolbar()
+		return
+	_gp_banner_active = (_gp_banner_queue.pop_front() as Dictionary).duplicate(true)
+	_gp_banner_elapsed = 0.0
+	_gp_banner_hovered = false
+	_apply_gp_banner_view(_gp_banner_active)
+	_gp_banner.visible = not _full.visible and not _fight.visible
+	_layout_bottom_toolbar()
+
+
+func _dismiss_gp_banner() -> void:
+	_gp_banner_active = {}
+	_gp_banner_elapsed = 0.0
+	_gp_banner_hovered = false
+	if not _gp_banner_queue.is_empty() and not _full.visible and not _fight.visible:
+		_show_next_gp_banner()
+	else:
+		_gp_banner.visible = false
+		_layout_bottom_toolbar()
+
+
+func _apply_gp_banner_view(ev: Dictionary) -> void:
+	var ev_type: String = _gp_event_type(ev)
+	var is_setback: bool = ev_type == "great_project_setback" or ev_type == "great_project_decayed"
+	var text: String = _loc().render_chronicle(ev)
+	var hkind: String = _gp_event_holder_kind(ev)
+	var jump_lbl: String = _t("ui.hud.gp.jump_abode") if hkind == "player" else _t("ui.hud.gp.jump_works")
+	_gp_banner_glyph.text = "▲" if is_setback else "碑"
+	_gp_banner_glyph.add_theme_color_override(&"font_color", Color("#F08A6C") if is_setback else Color("#F6DC8A"))
+	_gp_banner_label.text = text
+	_gp_banner_jump.text = jump_lbl
+	_gp_banner_jump.accessibility_name = "%s — %s" % [jump_lbl, text]
+	TooltipLayer.set_tip(_gp_banner_jump, {"id": "gp_banner_jump", "title": jump_lbl, "summary": text})
+	TooltipLayer.set_tip(_gp_banner, {"id": "gp_banner_card", "title": text, "summary": jump_lbl})
+
+
+func _refresh_gp_banner_locale() -> void:
+	if not _gp_banner_active.is_empty():
+		_apply_gp_banner_view(_gp_banner_active)
+		_layout_bottom_toolbar()
+	_gp_banner_close.accessibility_name = _t("ui.focus.close")
+	TooltipLayer.set_tip(_gp_banner_close, _t("ui.common.dismiss"))
+
+
+func _snapshot_gp_overlay_state(items: Array) -> void:
+	_gp_prev_by_place.clear()
+	for raw in items:
+		if raw is Dictionary:
+			var d: Dictionary = raw as Dictionary
+			var pid: String = str(d.get("place_id", ""))
+			if pid != "":
+				_gp_prev_by_place[pid] = d.duplicate(true)
+
+
+func _process_season_great_project_events(result: Dictionary) -> Array[Dictionary]:
+	var collected: Array[Dictionary] = []
+	var seen_keys: Dictionary = {}
+	# 1) Explicit Great Project events inside result.events
+	for raw_ev in Array(result.get("events", [])):
+		if raw_ev is Dictionary:
+			var ev: Dictionary = raw_ev as Dictionary
+			if _gp_event_type(ev) != "":
+				var ek: String = _gp_event_dedup_key(ev)
+				if not seen_keys.has(ek):
+					seen_keys[ek] = true
+					collected.append(ev.duplicate(true))
+	# 2) New Chronicle / News Great Project events from GameQuery.event_news(session)
+	if session != null and not _busy():
+		var ev_news: Dictionary = GameQuery.event_news(session, 50)
+		for raw_n in Array(ev_news.get("news", [])):
+			if not (raw_n is Dictionary):
+				continue
+			var n_ev: Dictionary = raw_n as Dictionary
+			if _gp_event_type(n_ev) == "":
+				continue
+			var eid: String = str(n_ev.get("id", ""))
+			if eid != "" and _gp_seen_event_ids.has(eid):
+				continue
+			if eid != "":
+				_gp_seen_event_ids[eid] = true
+			var ek: String = _gp_event_dedup_key(n_ev)
+			if not seen_keys.has(ek):
+				seen_keys[ek] = true
+				collected.append(n_ev.duplicate(true))
+		# 3) Diff pure-peek map_great_projects snapshot for transitions not surfaced in event_news
+		var cur_list: Array = GameQuery.map_great_projects(session)
+		for raw_cur in cur_list:
+			if not (raw_cur is Dictionary):
+				continue
+			var cur: Dictionary = raw_cur as Dictionary
+			var pid: String = str(cur.get("place_id", ""))
+			if pid == "" or not _gp_prev_by_place.has(pid):
+				continue
+			var prev: Dictionary = _gp_prev_by_place[pid] as Dictionary
+			var ev_synthesized: Dictionary = _synthesize_gp_transition_event(prev, cur)
+			if not ev_synthesized.is_empty():
+				var ek: String = _gp_event_dedup_key(ev_synthesized)
+				if not seen_keys.has(ek):
+					seen_keys[ek] = true
+					collected.append(ev_synthesized)
+		_snapshot_gp_overlay_state(cur_list)
+	return ingest_great_project_events(collected)
+
+
+## Ingests structured `history.great_project_*` Chronicle events: renders localized copy via `loc.render_chronicle`,
+## raises non-blocking Z1a alerts + 4.5 s hover-pausable news banner + `AccessibilityServer.LIVE_POLITE` announcements
+## for `great_project_completed` and player-Patron/owner `great_project_setback`, and fires audio hooks.
+func ingest_great_project_events(events: Array) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var sidx: int = int(GameQuery.clock(session).get("index", 0)) if (session != null and not _busy()) else 0
+	var alerts_added: bool = false
+	for raw_ev in events:
+		if not (raw_ev is Dictionary):
+			continue
+		var ev: Dictionary = _normalize_gp_event(raw_ev as Dictionary)
+		var ev_type: String = _gp_event_type(ev)
+		if ev_type == "":
+			continue
+		out.append(ev)
+		var rendered: String = _loc().render_chronicle(ev)
+		var params: Dictionary = Dictionary(ev.get("text_params", {}))
+		var pid: String = str(params.get("place_id", ev.get("place_id", "")))
+		var hkind: String = _gp_event_holder_kind(ev)
+		var is_patron: bool = bool(params.get("is_patron", false))
+		var kind: String = str(params.get("kind", ""))
+		var place_name: String = str(params.get("place_name", pid))
+		var proj_display: String = _gp_kind_display(kind, str(params.get("project_name", "")))
+		if ev_type in ["great_project_completed", "great_project_stage", "great_project_refined", "great_project_repaired"]:
+			_play_gp_sfx("sfx_gp_stage_complete")
+		elif ev_type in ["great_project_setback", "great_project_decayed"]:
+			_play_gp_sfx("sfx_gp_setback")
+		var notify_major: bool = (ev_type == "great_project_completed") \
+			or (ev_type == "great_project_setback" and (is_patron or hkind == "player"))
+		if notify_major:
+			var is_completed: bool = ev_type == "great_project_completed"
+			var alert_id: String = "gp:%s:%s:%d" % [ev_type, pid, sidx]
+			_upsert_gp_alert({
+				"id": alert_id,
+				"group": "opportunity" if is_completed else "warning",
+				"kind": "great_project",
+				"severity": "goal" if is_completed else "warn",
+				"icon_key": "dao" if is_completed else "health",
+				"snoozable": true,
+				"escalate_seasons": 0,
+				"title_key": "ui.hud.gp.alert_completed" if is_completed else "ui.hud.gp.alert_setback",
+				"params": {"project": proj_display, "place": place_name, "kind": kind},
+				"text": rendered,
+				"summary": rendered,
+				"target_window": "great_project",
+				"target_subject": pid,
+				"gp_event": ev.duplicate(true),
+			})
+			alerts_added = true
+			_enqueue_gp_banner(ev)
+			_announce_polite(rendered)
+	if alerts_added and session != null and not _busy() and not GameQuery.player(session).is_empty():
+		_refresh_guidance_hud(StateSnapshot.take(session))
+	return out
+
+
+func _upsert_gp_alert(alert: Dictionary) -> void:
+	var aid: String = str(alert.get("id", ""))
+	for i in _gp_session_alerts.size():
+		if str((_gp_session_alerts[i] as Dictionary).get("id", "")) == aid:
+			_gp_session_alerts[i] = alert
+			return
+	_gp_session_alerts.append(alert)
+
+
+func _refresh_gp_alerts_locale() -> void:
+	for i in _gp_session_alerts.size():
+		var al: Dictionary = _gp_session_alerts[i] as Dictionary
+		var ev: Dictionary = Dictionary(al.get("gp_event", {}))
+		if ev.is_empty():
+			continue
+		var rendered: String = _loc().render_chronicle(ev)
+		var params: Dictionary = Dictionary(ev.get("text_params", {}))
+		var kind: String = str(params.get("kind", ""))
+		var proj_display: String = _gp_kind_display(kind, str(params.get("project_name", "")))
+		var place_name: String = str(params.get("place_name", ""))
+		al["params"] = {"project": proj_display, "place": place_name, "kind": kind}
+		al["text"] = rendered
+		al["summary"] = rendered
+		_gp_session_alerts[i] = al
+
+
+func _gp_kind_display(kind: String, fallback: String) -> String:
+	if kind == "":
+		return fallback
+	var key: String = "gp.kind." + kind + ".name"
+	var translated: String = _t(key)
+	return translated if translated != key else fallback
+
+
+static func _gp_event_type(ev: Dictionary) -> String:
+	var raw: String = str(ev.get("type", ev.get("kind", ""))).strip_edges()
+	if raw in GP_CHRONICLE_TYPES:
+		return raw
+	var data: Dictionary = Dictionary(ev.get("data", {})) if ev.get("data") is Dictionary else {}
+	var tk: String = str(ev.get("text_key", data.get("text_key", ""))).strip_edges()
+	if tk.begins_with("history."):
+		var suffix: String = tk.substr(8)
+		if suffix in GP_CHRONICLE_TYPES:
+			return suffix
+	return ""
+
+
+static func _gp_event_holder_kind(ev: Dictionary) -> String:
+	var data: Dictionary = Dictionary(ev.get("data", {})) if ev.get("data") is Dictionary else {}
+	var params: Dictionary = Dictionary(ev.get("text_params", data.get("text_params", {})))
+	var hk: String = str(ev.get("holder_kind", data.get("holder_kind", params.get("holder_kind", "")))).strip_edges()
+	return hk
+
+
+static func _gp_event_dedup_key(ev: Dictionary) -> String:
+	var data: Dictionary = Dictionary(ev.get("data", {})) if ev.get("data") is Dictionary else {}
+	var params: Dictionary = Dictionary(ev.get("text_params", data.get("text_params", {})))
+	return "%s|%s|%d|%d" % [
+		_gp_event_type(ev),
+		str(params.get("place_id", ev.get("place_id", data.get("place_id", "")))),
+		int(params.get("stage", 0)),
+		int(params.get("refinement", 0)),
+	]
+
+
+static func _normalize_gp_event(ev: Dictionary) -> Dictionary:
+	var out: Dictionary = ev.duplicate(true)
+	var ev_type: String = _gp_event_type(out)
+	if ev_type == "":
+		return out
+	var data: Dictionary = Dictionary(out.get("data", {})) if out.get("data") is Dictionary else {}
+	var params: Dictionary = Dictionary(out.get("text_params", data.get("text_params", {}))).duplicate(true)
+	if not params.has("place_id"):
+		params["place_id"] = str(out.get("place_id", data.get("place_id", "")))
+	if not params.has("province_id"):
+		params["province_id"] = str(out.get("province_id", data.get("province_id", "")))
+	if not params.has("kind"):
+		params["kind"] = str(out.get("kind", data.get("kind", "")))
+	if not params.has("holder_kind"):
+		params["holder_kind"] = _gp_event_holder_kind(out)
+	out["type"] = ev_type
+	out["text_key"] = "history." + ev_type
+	out["text_params"] = params
+	data["text_key"] = "history." + ev_type
+	data["text_params"] = params.duplicate(true)
+	data["place_id"] = str(params.get("place_id", ""))
+	data["province_id"] = str(params.get("province_id", ""))
+	data["holder_kind"] = str(params.get("holder_kind", ""))
+	out["data"] = data
+	return out
+
+
+static func _synthesize_gp_transition_event(prev: Dictionary, cur: Dictionary) -> Dictionary:
+	var p_stage: int = int(prev.get("stage", 0))
+	var c_stage: int = int(cur.get("stage", 0))
+	var p_ref: int = int(prev.get("refinement", 0))
+	var c_ref: int = int(cur.get("refinement", 0))
+	var p_ss: String = str(prev.get("standing_state", "unbuilt"))
+	var c_ss: String = str(cur.get("standing_state", "unbuilt"))
+	var max_s: int = int(cur.get("max_stages", 0))
+	var ev_type: String = ""
+	if c_stage > p_stage:
+		ev_type = "great_project_completed" if (max_s > 0 and c_stage >= max_s and c_ss == "intact") else "great_project_stage"
+	elif c_ref > p_ref:
+		ev_type = "great_project_refined"
+	elif p_ss != "damaged" and c_ss == "damaged":
+		ev_type = "great_project_setback"
+	elif p_ss == "damaged" and c_ss == "intact":
+		ev_type = "great_project_repaired"
+	elif c_stage < p_stage or c_ref < p_ref:
+		ev_type = "great_project_decayed"
+	if ev_type == "":
+		return {}
+	var params := {
+		"place_id": str(cur.get("place_id", "")),
+		"place_name": str(cur.get("place_name", "")),
+		"province_id": str(cur.get("province_id", "")),
+		"continent_id": int(cur.get("continent_id", -1)),
+		"kind": str(cur.get("kind", "")),
+		"project_name": str(cur.get("name", "")),
+		"holder_id": str(cur.get("holder_id", "")),
+		"holder_kind": str(cur.get("holder_kind", "")),
+		"holder_name": str(cur.get("holder_name", "")),
+		"stage": c_stage,
+		"max_stages": max_s,
+		"refinement": c_ref,
+		"is_patron": bool(cur.get("is_patron", false)),
+	}
+	return _normalize_gp_event({"type": ev_type, "text_key": "history." + ev_type, "text_params": params})
+
+
+## Unified `holder_kind`-aware Great Project jump router (`UX B2`, `B4`, `AC-HUD-GP-05`):
+## - `holder_kind == "player"` -> opens `AbodeScreen` scrolled to `Monument` (`jump_to("monument")`).
+## - Else -> glides camera to `place_id` at `region_zoom_px` (1-frame snap under Reduced Motion) and opens
+##   `ProvinceWindow` scrolled to `P3 Works` focusing `place_id`.
+func jump_to_great_project(payload: Dictionary) -> String:
+	if _busy() or session == null:
+		return ""
+	var data: Dictionary = Dictionary(payload.get("data", {})) if payload.get("data") is Dictionary else {}
+	var params: Dictionary = Dictionary(payload.get("text_params", data.get("text_params", {})))
+	var pid: String = str(payload.get("place_id", params.get("place_id", data.get("place_id", "")))).strip_edges()
+	var hkind: String = str(payload.get("holder_kind", params.get("holder_kind", data.get("holder_kind", "")))).strip_edges()
+	var prov_raw: Variant = payload.get("province_id", params.get("province_id", data.get("province_id", "")))
+	if (hkind == "" or str(prov_raw) == "") and pid != "":
+		var gp_cached: Dictionary = _map.great_project_for_place(pid)
+		if not gp_cached.is_empty():
+			if hkind == "":
+				hkind = str(gp_cached.get("holder_kind", ""))
+			if str(prov_raw) == "":
+				prov_raw = gp_cached.get("province_id", "")
+	if hkind == "player":
+		_centre.hide_window()
+		turn.window_open = false
+		_jump_to_abode_monument()
+		return "abode"
+	var prov_num: int = _parse_province_num(prov_raw)
+	if prov_num <= 0 and pid != "":
+		var p_info: Dictionary = GameQuery.place(session, pid)
+		prov_num = _parse_province_num(p_info.get("province_id", ""))
+		if prov_num <= 0 and p_info.has("tile"):
+			var p_tile := Vector2i(int(p_info.tile[0]), int(p_info.tile[1]))
+			prov_num = _map.province_at(_map.tile_to_local(p_tile))
+	if _full.visible:
+		_close_full()
+	_centre.hide_window()
+	turn.window_open = false
+	_places.close_panel()
+	_panel.close_panel()
+	if pid != "":
+		_map.jump_to_place(pid)
+	if prov_num > 0:
+		_open_window("provinces", str(prov_num), "works", _map)
+		if _province != null and is_instance_valid(_province):
+			if _province.has_method("scroll_to_works"):
+				_province.call("scroll_to_works", pid)
+				_province.call_deferred("scroll_to_works", pid)
+			elif _province.has_method("jump_to"):
+				_province.call("jump_to", "works")
+				_province.call_deferred("jump_to", "works")
+		return "province"
+	return ""
+
+
+static func _parse_province_num(raw: Variant) -> int:
+	if raw is int:
+		return int(raw)
+	if raw is float:
+		return int(raw)
+	var s: String = str(raw).strip_edges()
+	if s.begins_with("v") or s.begins_with("V"):
+		s = s.substr(1)
+	return s.to_int() if s.is_valid_int() else 0
+
+
+func _jump_to_abode_monument() -> void:
+	_open_full("abode", "", "monument")
+
+
+func _on_great_project_camera_jump(place_id: String) -> void:
+	if place_id != "" and _map != null:
+		_map.jump_to_place(place_id)
+
+
+func _on_great_project_emblem_clicked(place_id: String, gp: Dictionary) -> void:
+	var payload: Dictionary = gp.duplicate(true)
+	if str(payload.get("place_id", "")) == "":
+		payload["place_id"] = place_id
+	jump_to_great_project(payload)
+
+
+func _on_map_tooltip_requested(source: Control) -> void:
+	if _tips == null or source == null or not is_instance_valid(source) or _busy():
+		return
+	var tip_content: Dictionary = _tips._content_of(source, Vector2.INF)
+	if tip_content.is_empty():
+		return
+	_tips.chain.open_keyboard(_tips._source_id(source, tip_content), tip_content)
+	_tips._root_source = source
+	_tips._sync()
+	_tips._place_all()
+
+
+func _attach_summary_gp_links(events: Array) -> void:
+	if events.is_empty() or _centre == null or not is_instance_valid(_centre):
+		return
+	var eff_box: VBoxContainer = _centre.find_child("EffectLines", true, false) as VBoxContainer
+	if eff_box == null:
+		return
+	for c in eff_box.get_children():
+		if str(c.name).begins_with("GpSummaryLinkRow_"):
+			eff_box.remove_child(c)
+			c.queue_free()
+	var added: int = 0
+	for i in events.size():
+		if not (events[i] is Dictionary):
+			continue
+		var ev: Dictionary = events[i] as Dictionary
+		var hkind: String = _gp_event_holder_kind(ev)
+		var jump_txt: String = _t("ui.hud.gp.jump_abode") if hkind == "player" else _t("ui.hud.gp.jump_works")
+		var row := HBoxContainer.new()
+		row.name = "GpSummaryLinkRow_%d" % i
+		row.add_theme_constant_override(&"separation", 8)
+		var btn := LinkButton.new()
+		btn.name = "GpSummaryJump_%d" % i
+		btn.text = "%s — %s" % [jump_txt, _loc().render_chronicle(ev)]
+		btn.focus_mode = Control.FOCUS_ALL
+		var ev_copy: Dictionary = ev.duplicate(true)
+		TooltipLayer.set_tip(btn, {"id": "summary_gp:%d" % i, "title": jump_txt, "summary": _loc().render_chronicle(ev_copy)})
+		btn.pressed.connect(func(): jump_to_great_project(ev_copy))
+		row.add_child(btn)
+		eff_box.add_child(row)
+		added += 1
+	if added > 0:
+		eff_box.visible = true
+
+
+func _attach_news_gp_links() -> void:
+	if session == null or _busy() or not _win.visible or _win.current_kind() != "news":
+		return
+	var nw: Control = _win.current()
+	if nw == null or not is_instance_valid(nw):
+		return
+	var ev_news: Dictionary = GameQuery.event_news(session, 50)
+	for raw_n in Array(ev_news.get("news", [])):
+		if not (raw_n is Dictionary):
+			continue
+		var ev: Dictionary = raw_n as Dictionary
+		if _gp_event_type(ev) == "":
+			continue
+		var eid: String = str(ev.get("id", ""))
+		if eid == "":
+			continue
+		var card: Control = nw.find_child("News_" + eid, true, false) as Control
+		if card == null or card.get_child_count() == 0:
+			continue
+		var col: VBoxContainer = card.get_child(0) as VBoxContainer
+		if col == null:
+			continue
+		var old_btn: Node = col.get_node_or_null("GpChronicleJump")
+		if old_btn != null:
+			col.remove_child(old_btn)
+			old_btn.queue_free()
+		var hkind: String = _gp_event_holder_kind(ev)
+		var jump_txt: String = _t("ui.hud.gp.jump_abode") if hkind == "player" else _t("ui.hud.gp.jump_works")
+		var lb := LinkButton.new()
+		lb.name = "GpChronicleJump"
+		lb.text = jump_txt + " ›"
+		lb.focus_mode = Control.FOCUS_ALL
+		var ev_copy: Dictionary = _normalize_gp_event(ev)
+		TooltipLayer.set_tip(lb, {"id": "news_gp:" + eid, "title": jump_txt, "summary": _loc().render_chronicle(ev_copy)})
+		lb.pressed.connect(func(): jump_to_great_project(ev_copy))
+		col.add_child(lb)
+
+
+## Display-only screenshot fixture for `great-projects-map-far-*.png` (AC-HUD-GP-01, 02, 05, 06).
+func _setup_gp_map_far_fixture() -> void:
+	_apply_accessibility(true, false)
+	_hint_banner.clear_hint()
+	_toast_stack.clear_all()
+	_map.zoom_fit()
+	var items: Array = GameQuery.map_great_projects(session)
+	var found_39: Dictionary = {}
+	for i in items.size():
+		var gp: Dictionary = items[i] as Dictionary
+		if int(gp.get("continent_id", -1)) == 39:
+			gp["stage"] = 5
+			gp["max_stages"] = 5
+			gp["effective_stage"] = 5
+			gp["refinement"] = 2
+			gp["standing_state"] = "intact"
+			gp["far_map_emblem_active"] = true
+			gp["show_far_emblem"] = true
+			gp["is_patron"] = true
+			gp["stage_sprite_key"] = "tu_linh_dai_tran_39_5.png"
+			gp["has_custom_stage_art"] = true
+			found_39 = gp.duplicate(true)
+			items[i] = gp
+			break
+	_map.set_great_projects(items)
+	if not found_39.is_empty():
+		var ev_fx := {
+			"type": "great_project_completed",
+			"text_key": "history.great_project_completed",
+			"text_params": {
+				"place_id": str(found_39.get("place_id", "")),
+				"place_name": str(found_39.get("place_name", "Tử Điện Thành")),
+				"province_id": str(found_39.get("province_id", "")),
+				"kind": "tu_linh_dai_tran",
+				"project_name": _t("gp.kind.tu_linh_dai_tran.name"),
+				"holder_kind": "sect",
+				"stage": 5,
+				"max_stages": 5,
+				"refinement": 2,
+				"is_patron": true,
+			},
+		}
+		_gp_banner_queue.clear()
+		_gp_banner_active = {}
+		ingest_great_project_events([ev_fx])
+		_hint_banner.clear_hint()
+		_layout_bottom_toolbar()
+		var emb_ctl: Control = _map.far_emblem_control(str(found_39.get("place_id", "")))
+		if emb_ctl != null and emb_ctl.visible:
+			_on_map_tooltip_requested(emb_ctl)
+
+
+## Display-only screenshot fixture for `great-projects-map-near-*.png` (AC-HUD-GP-03, 04, 06).
+## Frames Year-0 landmarks `12` (Thải Chi Cốc, `dan_lo_12_2.png`) and `47` (Đào Sa Thị, `thuong_hoi_quan_47_3.png`)
+## alongside a nearby non-example place showing its base miniature + `Stage 2/3` fallback pill + non-colour state pills.
+func _setup_gp_map_near_fixture() -> void:
+	_apply_accessibility(true, false)
+	_hint_banner.clear_hint()
+	_toast_stack.clear_all()
+	_tips.close_all()
+	_gp_banner.visible = false
+	_gp_banner_active = {}
+	_gp_banner_queue.clear()
+	var items: Array = GameQuery.map_great_projects(session)
+	var gp_pids: Dictionary = {}
+	for i in items.size():
+		var gp: Dictionary = items[i] as Dictionary
+		var cid: int = int(gp.get("continent_id", -1))
+		gp_pids[str(gp.get("place_id", ""))] = true
+		if cid == 12:
+			gp["stage"] = 2
+			gp["max_stages"] = 3
+			gp["standing_state"] = "intact"
+			gp["work_phase"] = "building"
+			gp["work_mode"] = "stage"
+			gp["seasons_left"] = 3
+			gp["stage_sprite_key"] = "dan_lo_12_2.png"
+			gp["has_custom_stage_art"] = true
+			items[i] = gp
+		elif cid == 47:
+			gp["stage"] = 3
+			gp["max_stages"] = 4
+			gp["standing_state"] = "unpaid"
+			gp["unpaid_seasons"] = 2
+			gp["work_phase"] = "idle"
+			gp["stage_sprite_key"] = "thuong_hoi_quan_47_3.png"
+			gp["has_custom_stage_art"] = true
+			items[i] = gp
+	# Find two nearby known non-example places around [250, 72] for non-example Stage 2/3 fallback pill & damaged glyph.
+	var near_candidates: Array = []
+	for p in _known_cache:
+		var pid: String = str(p.get("id", ""))
+		if gp_pids.has(pid) or not p.has("tile"):
+			continue
+		var pt := Vector2(int(p.tile[0]), int(p.tile[1]))
+		var dist: float = pt.distance_to(Vector2(250.0, 72.0))
+		if dist >= 6.0 and dist <= 34.0:
+			near_candidates.append({"p": p, "d": dist})
+	near_candidates.sort_custom(func(a, b): return float(a.d) < float(b.d))
+	if near_candidates.size() >= 1:
+		var p1: Dictionary = near_candidates[0].p
+		items.append({
+			"place_id": str(p1.id),
+			"continent_id": int(p1.get("continent_id", -1)),
+			"province_id": str(p1.get("province_id", "")),
+			"place_name": str(p1.get("name", p1.id)),
+			"kind": "linh_dien",
+			"name": _t("gp.kind.linh_dien.name"),
+			"name_key": "gp.kind.linh_dien.name",
+			"name_han": _t("gp.kind.linh_dien.name_han"),
+			"name_han_key": "gp.kind.linh_dien.name_han",
+			"stage": 2,
+			"max_stages": 3,
+			"refinement": 0,
+			"effective_stage": 2,
+			"standing_state": "intact",
+			"work_phase": "idle",
+			"work_mode": "none",
+			"seasons_left": 0,
+			"unpaid_seasons": 0,
+			"holder_id": "",
+			"holder_kind": "sect",
+			"holder_name": str(p1.get("holder_name", "")),
+			"is_patron": false,
+			"stage_sprite_key": "",
+			"has_custom_stage_art": false,
+			"far_map_emblem_active": false,
+			"show_far_emblem": false,
+			"perk_name": "gp.kind.linh_dien.perk_name",
+			"perk_desc": "gp.kind.linh_dien.perk_desc",
+			"tile": Array(p1.get("tile", [])).duplicate(),
+			"size_tiles": 0.0,
+		})
+	if near_candidates.size() >= 2:
+		var p2: Dictionary = near_candidates[1].p
+		items.append({
+			"place_id": str(p2.id),
+			"continent_id": int(p2.get("continent_id", -1)),
+			"province_id": str(p2.get("province_id", "")),
+			"place_name": str(p2.get("name", p2.id)),
+			"kind": "ho_thanh_dai_tran",
+			"name": _t("gp.kind.ho_thanh_dai_tran.name"),
+			"name_key": "gp.kind.ho_thanh_dai_tran.name",
+			"name_han": _t("gp.kind.ho_thanh_dai_tran.name_han"),
+			"name_han_key": "gp.kind.ho_thanh_dai_tran.name_han",
+			"stage": 2,
+			"max_stages": 4,
+			"refinement": 0,
+			"effective_stage": 1,
+			"standing_state": "damaged",
+			"work_phase": "idle",
+			"work_mode": "none",
+			"seasons_left": 0,
+			"unpaid_seasons": 0,
+			"holder_id": "",
+			"holder_kind": "sect",
+			"holder_name": str(p2.get("holder_name", "")),
+			"is_patron": false,
+			"stage_sprite_key": "",
+			"has_custom_stage_art": false,
+			"far_map_emblem_active": false,
+			"show_far_emblem": false,
+			"perk_name": "gp.kind.ho_thanh_dai_tran.perk_name",
+			"perk_desc": "gp.kind.ho_thanh_dai_tran.perk_desc",
+			"tile": Array(p2.get("tile", [])).duplicate(),
+			"size_tiles": 0.0,
+		})
+	_map.set_region_zoom(true, Vector2(250.0, 74.0))
+	_map.zoom_by(12.0 / _map.tile_scale())
+	_map.set_great_projects(items)
+	_hint_banner.clear_hint()
+	_layout_bottom_toolbar()

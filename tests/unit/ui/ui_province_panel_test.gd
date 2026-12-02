@@ -313,6 +313,18 @@ func test_illustrated_province_uses_painted_stat_icons_gloss_separator_and_fund_
 	assert_true(fund_ok != null and not fund_ok.disabled, "affordable order has live Fund button")
 	assert_true(fund_no != null and fund_no.disabled, "unaffordable order button is disabled")
 	fund_ok.pressed.emit()
+	# Cancel-first Confirm in place (province-panel.md OQ #2): first click arms confirm, does not emit yet
+	assert_eq(w.armed(), "fund_building", "Fund button arms Cancel-first Confirm in place")
+	assert_eq(got, [], "action_requested not emitted until Confirm is pressed")
+	var confirm_box: PanelContainer = w.body.find_child("ConfirmInPlace", true, false) as PanelContainer
+	assert_true(confirm_box != null, "ConfirmInPlace panel rendered")
+	var cancel_btn: Button = confirm_box.find_child("Cancel", true, false) as Button
+	var confirm_btn: Button = confirm_box.find_child("Confirm", true, false) as Button
+	assert_true(cancel_btn != null and confirm_btn != null, "Cancel and Confirm buttons rendered")
+	assert_true(cancel_btn.get_index() < confirm_btn.get_index(), "Cancel precedes Confirm (Cancel-first)")
+	await get_tree().process_frame
+	assert_eq(w.get_viewport().gui_get_focus_owner(), cancel_btn, "Cancel receives initial focus")
+	confirm_btn.pressed.emit()
 	assert_eq(got, [["fund_building", ["v7", "road"]]])
 
 
