@@ -139,8 +139,12 @@ static func build_view(ways_data: Dictionary, effect_rules: Dictionary = {}, pla
 			cap_details.append({"name": cn, "rule": rule_txt})
 		cd["capstone_details"] = cap_details
 		cards_out.append(cd)
+	var slot_k: String = str(pending.get("slot_key", "")).strip_edges()
+	var is_av: bool = bool(pending.get("is_avatar", slot_k == DaoWay.AVATAR_GLIMPSE_KEY))
 	return {
 		"realm": int(pending.get("realm", ways_data.get("realm", 1))),
+		"slot_key": slot_k,
+		"is_avatar": is_av,
 		"source_event": str(pending.get("source_event", "")),
 		"unspent_points": int(ways_data.get("points", player_info.get("unspent_points", 0))),
 		"node_cost": maxi(1, int(ways_data.get("node_cost", 2))),
@@ -610,14 +614,17 @@ func _rebuild() -> void:
 	var rlabel: String = str(_view.get("realm_label", "")).strip_edges()
 	var pname: String = str(_view.get("player_name", "")).strip_edges()
 
-	_title_lbl.text = _t("ui.way.glimpse.title")
-	_badge_lbl.text = ("%s · " % rlabel if rlabel != "" else "") + _t("ui.way.glimpse.offered_count", {"count": count})
+	var is_avatar: bool = bool(_view.get("is_avatar", false))
+	_title_lbl.text = _t("ui.way.glimpse.avatar_title") if is_avatar else _t("ui.way.glimpse.title")
+	var av_badge_part: String = (_t("ui.way.avatar_badge") + " · ") if is_avatar else ""
+	_badge_lbl.text = av_badge_part + ("%s · " % rlabel if rlabel != "" else "") + _t("ui.way.glimpse.offered_count", {"count": count})
 	var who_prefix: String = ("%s · " % pname) if pname != "" else ""
-	_context_lbl.text = who_prefix + _t("ui.way.glimpse.context_line", {
+	var ctx_main: String = who_prefix + _t("ui.way.glimpse.context_line", {
 		"unspent": unspent,
 		"cost": cost,
 		"cap_pts": 10 * cost,
 	})
+	_context_lbl.text = ("%s  %s" % [_t("ui.way.glimpse.avatar_notice"), ctx_main]) if is_avatar else ctx_main
 
 	var resumed: bool = bool(_view.get("resumed", false))
 	_resume_banner.visible = resumed
@@ -916,15 +923,18 @@ func _sync_controls() -> void:
 		"summary": _t("ui.way.glimpse.choose_tip_ready", {"name": sel_name}) if has_sel else _t("ui.way.glimpse.choose_tip_empty"),
 	})
 
+	var is_avatar: bool = bool(_view.get("is_avatar", false))
 	if _armed_action == "choose" and has_sel:
 		_confirm_bar.visible = true
-		_confirm_lbl.text = _t("ui.way.glimpse.confirm_choose_prompt", {"name": sel_name})
+		var choose_key: String = "ui.way.glimpse.confirm_choose_avatar_prompt" if is_avatar else "ui.way.glimpse.confirm_choose_prompt"
+		_confirm_lbl.text = _t(choose_key, {"name": sel_name})
 		_confirm_yes_btn.text = _t("ui.way.glimpse.confirm_choose_btn", {"name": sel_name})
 		_confirm_yes_btn.disabled = busy
 		_confirm_cancel_btn.disabled = busy
 	elif _armed_action == "decline":
 		_confirm_bar.visible = true
-		_confirm_lbl.text = _t("ui.way.glimpse.confirm_decline_prompt")
+		var dec_key: String = "ui.way.glimpse.confirm_decline_avatar_prompt" if is_avatar else "ui.way.glimpse.confirm_decline_prompt"
+		_confirm_lbl.text = _t(dec_key)
 		_confirm_yes_btn.text = _t("ui.way.glimpse.confirm_decline_btn")
 		_confirm_yes_btn.disabled = busy
 		_confirm_cancel_btn.disabled = busy

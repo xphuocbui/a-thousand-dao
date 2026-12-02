@@ -106,6 +106,11 @@ struct LibEffectEntry {
 	std::vector<StaticModLine> static_lines;
 	double reserve = 0.0;
 	bool is_pptb = false;
+	// Track C Lane C1 library effect metadata
+	std::unordered_map<std::string, int> free_slots;
+	bool body_as_l3 = false;
+	double unscoped_to_scope = 0.0;
+	bool carried_ground = false;
 };
 
 struct LibArtEntry {
@@ -185,8 +190,13 @@ struct LibraryData {
 	// combat_engine.K stack math constants & crafting_diagrams / items_sets constants
 	double purity_stack_power = 0.002;
 	double water_ice_share = 0.5;
+	double body_as_l3_pts[5] = { 35.0, 50.0, 70.0, 95.0, 125.0 };
+	double carried_ground_shares[3] = { 1.0, 0.7, 0.5 };
 	double node_cost_min_pct = -50.0;
 	int set_bonus_min_pieces = 2;
+
+	// Track C R8: PREP_CHOICES situation catalog (source_id -> allowed situations)
+	std::unordered_map<std::string, std::unordered_set<std::string>> prep_choice_situations;
 
 	// build_defaults snapshot
 	Profile build_defaults;
@@ -260,9 +270,26 @@ inline bool is_allowed_build_key(std::string_view k) {
 		"counters", "states", "unmodelled", "wards", "reserved", "stack_eff", "stack_dur", "body", "divine_sense",
 		"stage_mult", "tree_effects", "tree_lines_on_sheet", "counts", "stack_alias", "no_ward", "diagram_always",
 		"pill", "tech_layers", "tech_effects", "meters", "companions", "bonus_slots", "max_companions", "phu_bao",
-		"diagram", "tags", "life"
+		"diagram", "tags", "life", "free_slots", "prep_choices", "alt_arts", "chosen_tag"
 	};
 	return kSet.find(k) != kSet.end();
+}
+
+inline bool is_allowed_free_slot_kind(std::string_view k) {
+	return k == "talisman" || k == "artifact_active" || k == "escape" || k == "pill" || k == "feint" || k == "palm";
+}
+
+inline bool art_matches_free_slot_kind(const Constants &k, const ArtDef &a, std::string_view kind) {
+	if (kind == "talisman") {
+		return a.is_talisman || a.has_talisman_tag;
+	}
+	if (kind == "escape") {
+		if (a.escape > 0.0) {
+			return true;
+		}
+	}
+	int32_t tid = k.intern_tag(std::string(kind));
+	return tid != TAG_NONE && std::find(a.tags.begin(), a.tags.end(), tid) != a.tags.end();
 }
 
 inline bool is_allowed_ward_key(std::string_view k) {
@@ -283,7 +310,7 @@ inline bool is_allowed_art_key(std::string_view k) {
 		"pool", "convert", "hp_cost", "charges", "group", "steps", "empower", "escape", "movements",
 		"movement_counter", "is_talisman", "talisman_tier", "talisman_stock", "talisman_ward_s",
 		"talisman_ward_dur", "talisman_cleanse_share", "talisman_cleanse_curses", "talisman_template",
-		"talisman_free_slot", "talisman_cost_cd_mult"
+		"talisman_free_slot", "talisman_cost_cd_mult", "free_slot_kind"
 	};
 	return kSet.find(k) != kSet.end();
 }
@@ -1404,6 +1431,37 @@ inline bool compile_raw_action(const Constants &k, const LibraryData &lib, const
 			out.n = has_arg_dict ? r.num_or(arg, "n", 1.0) : 1.0;
 			return true;
 		}
+		case V_GROUND_TAG: {
+			std::string ts = has_arg_dict ? r.str_or(arg, "tag") : std::string();
+			if (ts.empty()) {
+				err = "ground_tag action missing tag";
+				return false;
+			}
+			out.ground_tag_id = k.intern_tag(ts);
+			Val for_v;
+			if (has_arg_dict && fc::pack::detail::try_get_non_nil<Adapter>(arg, "for", for_v)) {
+				out.has_dur = true;
+				out.dur = Adapter::as_double(for_v);
+			}
+			out.cost_qi_share = has_arg_dict ? r.num_or(arg, "cost_qi_share", 0.0) : 0.0;
+			return true;
+		}
+		case V_SWAP_LOADOUT: {
+			out.min_cd = has_arg_dict ? r.num_or(arg, "min_cd", 0.0) : 0.0;
+			return true;
+		}
+		case V_REMOVE_ART: {
+			out.slot = has_arg_dict ? static_cast<int>(r.num_or(arg, "slot", -1.0)) : -1;
+			out.refund_qi_share = has_arg_dict ? r.num_or(arg, "refund_qi_share", 0.0) : 0.0;
+			return true;
+		}
+		case V_COPY_FOE_ART: {
+			out.dmg_mult = has_arg_dict ? r.num_or(arg, "dmg_mult", 1.0) : 1.0;
+			out.half_first_cd = has_arg_dict ? r.flag(arg, "half_first_cd") : false;
+			out.free_cost_cap = has_arg_dict ? r.num_or(arg, "free_cost_cap", 0.0) : 0.0;
+			out.lock_one = has_arg_dict ? r.flag(arg, "lock_one") : false;
+			return true;
+		}
 	}
 	err = "unhandled verb: " + verb_s;
 	return false;
@@ -2150,6 +2208,7 @@ inline bool compile_raw_art(const Constants &k, const LibraryData &lib, const ty
 	a.talisman_template = r.str_or(ad, "talisman_template");
 	a.talisman_free_slot = r.flag(ad, "talisman_free_slot");
 	a.talisman_cost_cd_mult = r.num_or(ad, "talisman_cost_cd_mult", 1.0);
+	a.free_slot_kind = r.str_or(ad, "free_slot_kind");
 
 	Val tags_v;
 	if (fc::pack::detail::try_get_non_nil<Adapter>(ad, "tags", tags_v)) {
@@ -2458,11 +2517,43 @@ inline bool unpack_library(const Constants &k, const typename Adapter::Val &d, L
 	fc::pack::detail::try_get_field<Adapter>(d, "items_sets", sets_v);
 	lib.node_cost_min_pct = r.num_or(d, "node_cost_min_pct", -50.0);
 
-	// 1. combat_engine: K (purity_stack_power, water_ice_share), EVENT_ALIAS, CHARACTER_MODS
+	// 1. combat_engine: K (purity_stack_power, water_ice_share, body_as_l3_pts, carried_ground_shares), PREP_CHOICES, EVENT_ALIAS, CHARACTER_MODS
 	Val eng_k;
 	if (fc::pack::detail::try_get_field<Adapter>(ceng_v, "K", eng_k) && Adapter::is_dict(eng_k)) {
 		lib.purity_stack_power = r.num_or(eng_k, "purity_stack_power", 0.002);
 		lib.water_ice_share = r.num_or(eng_k, "water_ice_share", 0.5);
+		std::vector<double> tmp_b;
+		if (r.read_doubles(eng_k, "body_as_l3_pts", tmp_b, 5)) {
+			for (int i = 0; i < 5; i++) {
+				lib.body_as_l3_pts[i] = tmp_b[static_cast<size_t>(i)];
+			}
+		}
+		std::vector<double> tmp_g;
+		if (r.read_doubles(eng_k, "carried_ground_shares", tmp_g, 3)) {
+			for (int i = 0; i < 3; i++) {
+				lib.carried_ground_shares[i] = tmp_g[static_cast<size_t>(i)];
+			}
+		}
+	}
+	Val pc_v;
+	if (fc::pack::detail::try_get_field<Adapter>(ceng_v, "PREP_CHOICES", pc_v) && Adapter::is_dict(pc_v)) {
+		Adapter::for_each_key(pc_v, [&](const std::string &src_id, const Val &spec) -> bool {
+			if (!Adapter::is_dict(spec)) {
+				return true;
+			}
+			std::unordered_set<std::string> sits;
+			Val sits_v;
+			if ((fc::pack::detail::try_get_field<Adapter>(spec, "allowed_situations", sits_v)
+						|| fc::pack::detail::try_get_field<Adapter>(spec, "situations", sits_v))
+					&& Adapter::is_array(sits_v)) {
+				Adapter::for_each_elem(sits_v, [&](const Val &e) -> bool {
+					sits.insert(Adapter::as_string(e));
+					return true;
+				});
+			}
+			lib.prep_choice_situations[src_id] = std::move(sits);
+			return true;
+		});
 	}
 	Val ev_al;
 	if (fc::pack::detail::try_get_field<Adapter>(ceng_v, "EVENT_ALIAS", ev_al) && Adapter::is_dict(ev_al)) {
@@ -3064,6 +3155,16 @@ inline bool unpack_library(const Constants &k, const typename Adapter::Val &d, L
 				}
 
 				entry.reserve = r.num_or(ev, "reserve", 0.0);
+				Val fs_v;
+				if (fc::pack::detail::try_get_non_nil<Adapter>(ev, "free_slots", fs_v) && Adapter::is_dict(fs_v)) {
+					Adapter::for_each_key(fs_v, [&](const std::string &fk, const Val &fv) -> bool {
+						entry.free_slots[fk] += static_cast<int>(Adapter::as_int(fv));
+						return true;
+					});
+				}
+				entry.body_as_l3 = r.flag(ev, "body_as_L3");
+				entry.unscoped_to_scope = r.num_or(ev, "unscoped_to_scope", 0.0);
+				entry.carried_ground = r.flag(ev, "carried_ground");
 				lib.effects.emplace(ename, std::move(entry));
 				return true;
 			});
@@ -3226,6 +3327,7 @@ struct CompileState {
 	std::vector<int32_t> only_tags;
 	std::vector<LibWard> extra_wards;
 	std::vector<ArtDef> arts;
+	std::vector<ArtDef> alt_arts;
 	std::vector<EffectDef> effects;
 	std::vector<CounterDef> counters;
 	std::unordered_map<uint64_t, int> counter_idx;
@@ -3236,6 +3338,12 @@ struct CompileState {
 	std::unordered_map<uint64_t, int> meter_idx;
 	std::unordered_set<std::string> lib_done;
 	std::vector<std::string> src_eff_lower; // lowercase ids of src.effects starting with "eff:"
+	// Track C Lane C1 compile state
+	std::unordered_map<std::string, int> free_slots;
+	bool body_as_l3 = false;
+	double unscoped_to_scope = 0.0;
+	bool carried_ground = false;
+	std::vector<std::pair<int32_t, double>> life_extra;
 
 	CompileState() {
 		for (int e = 0; e <= MAXEL; e++) {
@@ -3473,6 +3581,18 @@ struct CompileState {
 		}
 		apply_static_lines(lib, le.static_lines);
 		reserved += le.reserve;
+		for (const auto &kv : le.free_slots) {
+			free_slots[kv.first] += kv.second;
+		}
+		if (le.body_as_l3) {
+			body_as_l3 = true;
+		}
+		if (le.unscoped_to_scope > 0.0) {
+			unscoped_to_scope = le.unscoped_to_scope;
+		}
+		if (le.carried_ground) {
+			carried_ground = true;
+		}
 
 		if (le.is_pptb) {
 			uint64_t h = fnv1a_64("playing_past_the_break");
@@ -3738,6 +3858,9 @@ inline bool apply_lib_art_overrides(const Constants &k, const LibraryData &lib, 
 		} else if (ks == "talisman_cost_cd_mult") {
 			a.talisman_cost_cd_mult = Adapter::as_double(val);
 			base_changed = true;
+		} else if (ks == "free_slot_kind") {
+			a.free_slot_kind = Adapter::as_string(val);
+			base_changed = true;
 		}
 		return ok;
 	});
@@ -3855,7 +3978,8 @@ inline bool apply_diagram_payload(const Constants &k, const LibraryData &lib, Pr
 			auto it = by_id.find(aid);
 			if (it != by_id.end()) {
 				const ArtDef &cand = p.arts[it->second];
-				if (cand.talisman_free_slot || (cand.is_talisman && cand.talisman_stock == 0)) {
+				if (cand.talisman_free_slot || !cand.free_slot_kind.empty()
+						|| (cand.is_talisman && cand.talisman_stock == 0)) {
 					continue;
 				}
 				placed.insert(aid);
@@ -4417,13 +4541,14 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 	}
 
 	// 2. Expand arts (exact order of BuildFileCompiler._expand)
-	{
+	auto expand_arts_arr = [&](const Val &arr_v, std::vector<ArtDef> &dst_arts, bool add_extras,
+			const char *field_name) -> bool {
 		bool ok = true;
 		size_t art_ord = 0;
-		Adapter::for_each_elem(arts_in_v, [&](const Val &av) -> bool {
+		Adapter::for_each_elem(arr_v, [&](const Val &av) -> bool {
 			art_ord++;
 			if (!Adapter::is_dict(av)) {
-				err = who + ".arts: entry must be a Dictionary";
+				err = who + "." + field_name + ": entry must be a Dictionary";
 				ok = false;
 				return false;
 			}
@@ -4432,7 +4557,7 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 				std::string aid = Adapter::as_string(lib_id_v);
 				auto it = lib.arts.find(aid);
 				if (it == lib.arts.end()) {
-					err = "arts: library art '" + aid + "' not found in combat_library.json";
+					err = std::string(field_name) + ": library art '" + aid + "' not found in combat_library.json";
 					ok = false;
 					return false;
 				}
@@ -4461,15 +4586,17 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 					ok = false;
 					return false;
 				}
-				st.arts.push_back(std::move(art));
-				for (const EffectDef &e : la.effects) {
-					st.effects.push_back(e);
-				}
-				for (const CounterDef &c : la.counters) {
-					st.add_counter_dedup(c);
-				}
-				for (size_t si = 0; si < la.states.size(); si++) {
-					st.add_state_dedup(la.states[si], si < la.state_is_start.size() && la.state_is_start[si] != 0);
+				dst_arts.push_back(std::move(art));
+				if (add_extras) {
+					for (const EffectDef &e : la.effects) {
+						st.effects.push_back(e);
+					}
+					for (const CounterDef &c : la.counters) {
+						st.add_counter_dedup(c);
+					}
+					for (size_t si = 0; si < la.states.size(); si++) {
+						st.add_state_dedup(la.states[si], si < la.state_is_start.size() && la.state_is_start[si] != 0);
+					}
 				}
 			} else {
 				ArtDef art;
@@ -4480,11 +4607,43 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 					ok = false;
 					return false;
 				}
-				st.arts.push_back(std::move(art));
+				dst_arts.push_back(std::move(art));
 			}
 			return true;
 		});
-		if (!ok) {
+		return ok;
+	};
+	if (!expand_arts_arr(arts_in_v, st.arts, true, "arts")) {
+		return false;
+	}
+	Val alt_arts_in_v;
+	if (fc::pack::detail::try_get_non_nil<Adapter>(d, "alt_arts", alt_arts_in_v) && Adapter::is_array(alt_arts_in_v)) {
+		if (!expand_arts_arr(alt_arts_in_v, st.alt_arts, false, "alt_arts")) {
+			return false;
+		}
+	}
+
+	// Build-level R4 free_slots budgets
+	Val fs_in_v;
+	if (fc::pack::detail::try_get_non_nil<Adapter>(d, "free_slots", fs_in_v)) {
+		if (!Adapter::is_dict(fs_in_v)) {
+			err = who + ".free_slots must be a Dictionary";
+			return false;
+		}
+		bool ok_fs = true;
+		Adapter::for_each_key(fs_in_v, [&](const std::string &fk, const Val &fv) -> bool {
+			if (!detail::is_allowed_free_slot_kind(fk)) {
+				err = who + ".free_slots: unknown kind " + fk;
+				ok_fs = false;
+				return false;
+			}
+			int cnt = static_cast<int>(Adapter::as_int(fv));
+			if (cnt > 0) {
+				st.free_slots[fk] += cnt;
+			}
+			return true;
+		});
+		if (!ok_fs) {
 			return false;
 		}
 	}
@@ -4520,6 +4679,31 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 	}
 
 	static const std::unordered_map<std::string, double> kEmptyCounts;
+
+	// Track C R37: if worn_ids is empty and build holds any body_as_L3 library effect,
+	// suppress "Flesh Beats Treasure" order-independently.
+	if (worn_ids.empty()) {
+		auto check_has_body_as_l3 = [&](const char *arr_key) -> bool {
+			Val av;
+			if (!fc::pack::detail::try_get_non_nil<Adapter>(d, arr_key, av) || !Adapter::is_array(av)) {
+				return false;
+			}
+			bool found = false;
+			Adapter::for_each_elem(av, [&](const Val &efv) -> bool {
+				std::string sh = detail::split_effect_short(Adapter::as_string(efv));
+				auto it = lib.effects.find(sh);
+				if (it != lib.effects.end() && !it->second.not_run && it->second.body_as_l3) {
+					found = true;
+					return false;
+				}
+				return true;
+			});
+			return found;
+		};
+		if (check_has_body_as_l3("tech_effects") || check_has_body_as_l3("tree_effects")) {
+			st.lib_done.insert("Flesh Beats Treasure");
+		}
+	}
 
 	// 4. tech_effects
 	Val teffs_v;
@@ -4682,22 +4866,218 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 		st.arts = std::move(kept);
 	}
 
-	// 10. Validate ordinary art slot count
+	// 10. Validate ordinary art slot count & R4 non-talisman free_slots[kind]
 	int max_art_slots = st.max_art_slots(lib);
+	std::unordered_map<std::string, int> used_free_slots;
 	int ord_arts = 0;
 	for (const ArtDef &a : st.arts) {
-		if (!a.talisman_free_slot) {
-			ord_arts++;
+		if (a.talisman_free_slot) {
+			continue;
 		}
+		if (!a.free_slot_kind.empty()) {
+			if (!detail::is_allowed_free_slot_kind(a.free_slot_kind)) {
+				err = who + ": art " + a.id + " unknown free_slot_kind " + a.free_slot_kind;
+				return false;
+			}
+			if (!detail::art_matches_free_slot_kind(k, a, a.free_slot_kind)) {
+				err = who + ": art " + a.id + " does not match free_slot_kind " + a.free_slot_kind;
+				return false;
+			}
+			int used = ++used_free_slots[a.free_slot_kind];
+			auto bit = st.free_slots.find(a.free_slot_kind);
+			int budget = (bit != st.free_slots.end()) ? bit->second : 0;
+			if (used > budget) {
+				err = who + ": " + std::to_string(used) + " free_slot_kind=" + a.free_slot_kind
+						+ " arts exceed budget " + std::to_string(budget);
+				return false;
+			}
+			continue;
+		}
+		ord_arts++;
 	}
 	if (ord_arts > max_art_slots) {
 		err = who + ": " + std::to_string(ord_arts) + " arts in " + std::to_string(max_art_slots)
 				+ " slots (slots_by_realm + bonus_slots)";
 		return false;
 	}
+	if (!st.alt_arts.empty()) {
+		int alt_ord = 0;
+		for (const ArtDef &a : st.alt_arts) {
+			if (!a.talisman_free_slot && a.free_slot_kind.empty()) {
+				alt_ord++;
+			}
+		}
+		if (alt_ord > max_art_slots) {
+			err = who + ": " + std::to_string(alt_ord) + " alt_arts in " + std::to_string(max_art_slots)
+					+ " slots (slots_by_realm + bonus_slots)";
+			return false;
+		}
+	}
+
+	// 10b. Track C R8: pre-fight preparation choices (situation-gated)
+	Val prep_v;
+	if (fc::pack::detail::try_get_non_nil<Adapter>(d, "prep_choices", prep_v) && Adapter::is_dict(prep_v)
+			&& !fc::pack::detail::dict_is_empty<Adapter>(prep_v)) {
+		std::string situation = r.str_or(prep_v, "_situation", "foreseen");
+		auto set_prep_life = [&](const std::string &lk, double val) {
+			int32_t h = life_key_hash(lk);
+			for (auto &kv : st.life_extra) {
+				if (kv.first == h) {
+					kv.second = val;
+					return;
+				}
+			}
+			st.life_extra.emplace_back(h, val);
+		};
+		auto add_prep_passive = [&](const std::string &eid, std::vector<ModKV> mods) {
+			EffectDef ef;
+			ef.id = eid;
+			ef.id_hash = fnv1a_64(eid);
+			ef.on = EV_ALWAYS;
+			ActionDef act;
+			act.verb = V_MOD;
+			act.mod_entries = std::move(mods);
+			ef.actions.push_back(std::move(act));
+			st.effects.push_back(std::move(ef));
+		};
+		Adapter::for_each_key(prep_v, [&](const std::string &src_id, const Val &val) -> bool {
+			if (src_id == "_situation" || Adapter::is_nil(val)) {
+				return true;
+			}
+			auto sit_it = lib.prep_choice_situations.find(src_id);
+			if (sit_it != lib.prep_choice_situations.end() && !sit_it->second.empty()) {
+				if (sit_it->second.find(situation) == sit_it->second.end()) {
+					return true; // gated out by fight situation
+				}
+			}
+			if (fc::pack::detail::adapter_is_string<Adapter>(val)) {
+				std::string sv = Adapter::as_string(val);
+				if (sv.empty()) {
+					return true;
+				}
+				set_prep_life("prep." + src_id, 1.0);
+				set_prep_life("prep." + src_id + "." + sv, 1.0);
+				if (src_id == "hoang_tuyen_depth") {
+					if (sv == "shallow") {
+						set_prep_life("prep.hoang_tuyen_depth.val", 1.0);
+					} else if (sv == "deep") {
+						set_prep_life("prep.hoang_tuyen_depth.val", 2.0);
+						add_prep_passive("prep:hoang_tuyen_depth:deep",
+								{ ModKV{ MK_L2, 10.0 }, ModKV{ MK_HEAL_TAKEN, -15.0 } });
+					} else if (sv == "abyss") {
+						set_prep_life("prep.hoang_tuyen_depth.val", 3.0);
+						add_prep_passive("prep:hoang_tuyen_depth:abyss",
+								{ ModKV{ MK_L2, 20.0 }, ModKV{ MK_HEAL_TAKEN, -30.0 } });
+					}
+				} else if (src_id == "thien_dao_rule") {
+					if (sv == "no_refusal") {
+						add_prep_passive("prep:thien_dao_rule:no_refusal", { ModKV{ MK_FOE_NO_REFUSAL, 1.0 } });
+					}
+				}
+			} else if (Adapter::is_array(val)) {
+				int cnt = 0;
+				Adapter::for_each_elem(val, [&](const Val &elem) -> bool {
+					if (fc::pack::detail::adapter_is_string<Adapter>(elem)) {
+						std::string es = Adapter::as_string(elem);
+						if (!es.empty()) {
+							set_prep_life("prep." + src_id + "." + es, 1.0);
+							cnt++;
+						}
+					}
+					return true;
+				});
+				set_prep_life("prep." + src_id + ".count", static_cast<double>(cnt));
+				if (src_id == "thien_vows" && cnt > 0) {
+					int capped = cnt > 3 ? 3 : cnt;
+					add_prep_passive("prep:thien_vows", { ModKV{ MK_L2, 6.0 * static_cast<double>(capped) } });
+				}
+			} else if (fc::pack::detail::adapter_is_bool<Adapter>(val)) {
+				set_prep_life("prep." + src_id, Adapter::as_bool(val) ? 1.0 : 0.0);
+			} else if (fc::pack::detail::adapter_is_number<Adapter>(val)) {
+				double nv = Adapter::as_double(val);
+				if (src_id == "kiep_trials") {
+					int trials = static_cast<int>(nv);
+					if (trials < 0) {
+						trials = 0;
+					}
+					int max_t = (st.lib_done.find("Easy Trial") != st.lib_done.end()) ? 2 : 3;
+					if (trials > max_t) {
+						trials = max_t;
+					}
+					nv = static_cast<double>(trials);
+					if (trials > 0) {
+						add_prep_passive("prep:kiep_trials", { ModKV{ MK_L2, 8.0 * nv } });
+					}
+				} else if (src_id == "ky_go_sacrifice") {
+					int sac = static_cast<int>(nv);
+					if (sac < 0) {
+						sac = 0;
+					}
+					if (sac > 3) {
+						sac = 3;
+					}
+					nv = static_cast<double>(sac);
+				}
+				set_prep_life("prep." + src_id, nv);
+			}
+			return true;
+		});
+	}
+
+	// 10c. Track C R37: unscoped_to_scope + chosen_tag (Si Dao Single Obsession)
+	std::string chosen_tag = r.str_or(d, "chosen_tag");
+	if (st.unscoped_to_scope > 0.0 && !chosen_tag.empty()) {
+		int32_t chosen_tid = k.intern_tag(chosen_tag);
+		if (chosen_tid != TAG_NONE) {
+			for (EffectDef &ef : st.effects) {
+				if (ef.on != EV_ALWAYS || !ef.conds.empty()) {
+					continue;
+				}
+				std::vector<ActionDef> extra_acts;
+				for (ActionDef &act : ef.actions) {
+					if (act.verb != V_MOD || act.mod_dur != 0.0 || !act.mod_filt.is_empty()) {
+						continue;
+					}
+					std::vector<ModKV> kept;
+					std::vector<ModKV> moved;
+					for (const ModKV &kv : act.mod_entries) {
+						if (kv.key == MK_L1 || kv.key == MK_L2) {
+							moved.push_back(ModKV{ kv.key, kv.val * st.unscoped_to_scope });
+						} else {
+							kept.push_back(kv);
+						}
+					}
+					if (!moved.empty()) {
+						act.mod_entries = std::move(kept);
+						ActionDef sc_act;
+						sc_act.verb = V_MOD;
+						sc_act.mod_filt.has_any = true;
+						sc_act.mod_filt.has_tags = true;
+						sc_act.mod_filt.tags.push_back(chosen_tid);
+						sc_act.mod_entries = std::move(moved);
+						extra_acts.push_back(std::move(sc_act));
+					}
+				}
+				for (ActionDef &ea : extra_acts) {
+					ef.actions.push_back(std::move(ea));
+				}
+			}
+		}
+	}
+
+	// 10d. Track C R37: body_as_L3 (The Dao Body Is the Treasure — empty gear floors L3)
+	double body_l3_floor = 0.0;
+	if (st.body_as_l3 && worn_ids.empty()) {
+		body_l3_floor = lib.body_as_l3_pts[st.realm];
+		if (st.base_x[2] < body_l3_floor) {
+			st.base_x[2] = body_l3_floor;
+			st.base_m = detail::offence_m(lib, st.base_x);
+		}
+	}
 
 	// 11. Build final Profile (exact BuildFileCompiler._to_build + FighterProfileLoader.from_sim_build)
 	p = lib.build_defaults;
+	p.max_art_slots = max_art_slots;
 	p.realm = st.realm;
 	p.m = st.base_m;
 	p.crit = fmin_(lib.file_crit[0], lib.crit_chance_cap);
@@ -4714,6 +5094,9 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 	double w_layers[4];
 	for (int j = 0; j < 4; j++) {
 		w_layers[j] = st.ward_has_layers ? st.ward_layers[j] : lib.file_ward_layers[j];
+	}
+	if (body_l3_floor > 0.0 && w_layers[1] < body_l3_floor) {
+		w_layers[1] = body_l3_floor;
 	}
 	double m_w = detail::defence_layers(lib, w_layers);
 	double ws_mult = fmax_(lib.file_ws_floor, 1.0 + ws_base / 100.0) * m_w / lib.w_ref;
@@ -4777,6 +5160,9 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 		double b_layers[4];
 		for (int j = 0; j < 4; j++) {
 			b_layers[j] = st.body_has_layers ? st.body_layers[j] : lib.file_body_layers[j];
+		}
+		if (body_l3_floor > 0.0 && b_layers[1] < body_l3_floor) {
+			b_layers[1] = body_l3_floor;
 		}
 		p.bs_mult = detail::defence_layers(lib, b_layers);
 		p.body_block = st.body_block;
@@ -4962,13 +5348,26 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 		}
 	}
 
-	// Extensible R13 life map (Lane B3b: own/foe.life.<key>)
+	// Extensible R13 life map (Lane B3b: own/foe.life.<key>) + R8 prep.* readables
 	Val life_v;
 	if (fc::pack::detail::try_get_non_nil<Adapter>(d, "life", life_v) && Adapter::is_dict(life_v)) {
 		Adapter::for_each_key(life_v, [&](const std::string &lk, const Val &lv) -> bool {
 			p.life.emplace_back(life_key_hash(lk), Adapter::as_double(lv));
 			return true;
 		});
+	}
+	for (const auto &kv : st.life_extra) {
+		bool updated = false;
+		for (auto &ex : p.life) {
+			if (ex.first == kv.first) {
+				ex.second = kv.second;
+				updated = true;
+				break;
+			}
+		}
+		if (!updated) {
+			p.life.push_back(kv);
+		}
 	}
 
 	// Phu Bao
@@ -5090,41 +5489,49 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 	p.state_start_idx = st.state_start_idx;
 	p.meters = std::move(st.meters);
 	p.arts = std::move(st.arts);
+	p.alt_arts = std::move(st.alt_arts);
 	p.effects = std::move(st.effects);
 
 	// 12. Bind all fighter-local indices (counter_idx, state_idx, meter_idx, movement_counter_idx, eff_state_idx)
-	for (ArtDef &a : p.arts) {
-		if (!a.movement_counter.empty()) {
-			auto mcit = st.counter_idx.find(a.movement_counter_hash);
-			a.movement_counter_idx = (mcit != st.counter_idx.end()) ? mcit->second : -1;
-		}
-		if (!a.movements.empty()) {
-			if (a.movement_counter_idx < 0 || p.counter_defs[static_cast<size_t>(a.movement_counter_idx)].each_for != 0.0) {
-				err = a.id + ": movement_counter " + a.movement_counter + " is not a plain counter of this fighter";
-				return false;
+	auto bind_arts_vec = [&](std::vector<ArtDef> &vec) -> bool {
+		for (ArtDef &a : vec) {
+			if (!a.movement_counter.empty()) {
+				auto mcit = st.counter_idx.find(a.movement_counter_hash);
+				a.movement_counter_idx = (mcit != st.counter_idx.end()) ? mcit->second : -1;
+			}
+			if (!a.movements.empty()) {
+				if (a.movement_counter_idx < 0
+						|| p.counter_defs[static_cast<size_t>(a.movement_counter_idx)].each_for != 0.0) {
+					err = a.id + ": movement_counter " + a.movement_counter + " is not a plain counter of this fighter";
+					return false;
+				}
+			}
+			detail::bind_conds(a.guards, st.counter_idx);
+			for (ArtMovementDef &mv : a.movements) {
+				if (!detail::bind_actions(mv.actions, st.counter_idx, st.state_idx, st.meter_idx, err)) {
+					err = a.id + " movement: " + err;
+					return false;
+				}
+			}
+			for (ArtStepDef &step : a.steps) {
+				detail::bind_conds(step.conds, st.counter_idx);
+				if (!detail::bind_actions(step.pay, st.counter_idx, st.state_idx, st.meter_idx, err)) {
+					err = a.id + " step pay: " + err;
+					return false;
+				}
+			}
+			for (ArtEmpowerDef &em : a.empower) {
+				detail::bind_conds(em.conds, st.counter_idx);
+				if (!detail::bind_actions(em.pay, st.counter_idx, st.state_idx, st.meter_idx, err)) {
+					err = a.id + " empower pay: " + err;
+					return false;
+				}
 			}
 		}
-		detail::bind_conds(a.guards, st.counter_idx);
-		for (ArtMovementDef &mv : a.movements) {
-			if (!detail::bind_actions(mv.actions, st.counter_idx, st.state_idx, st.meter_idx, err)) {
-				err = a.id + " movement: " + err;
-				return false;
-			}
-		}
-		for (ArtStepDef &step : a.steps) {
-			detail::bind_conds(step.conds, st.counter_idx);
-			if (!detail::bind_actions(step.pay, st.counter_idx, st.state_idx, st.meter_idx, err)) {
-				err = a.id + " step pay: " + err;
-				return false;
-			}
-		}
-		for (ArtEmpowerDef &em : a.empower) {
-			detail::bind_conds(em.conds, st.counter_idx);
-			if (!detail::bind_actions(em.pay, st.counter_idx, st.state_idx, st.meter_idx, err)) {
-				err = a.id + " empower pay: " + err;
-				return false;
-			}
-		}
+		return true;
+	};
+	if (!bind_arts_vec(p.arts) || !bind_arts_vec(p.alt_arts)) {
+		return false;
 	}
 
 	if (p.phu_bao.present) {
@@ -5167,17 +5574,21 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 	p.has_art_guards = false;
 	p.has_art_steps_or_empower = false;
 	p.has_art_movements = false;
-	for (const ArtDef &a : p.arts) {
-		if (!a.guards.empty()) {
-			p.has_art_guards = true;
+	auto scan_art_flags = [&](const std::vector<ArtDef> &vec) {
+		for (const ArtDef &a : vec) {
+			if (!a.guards.empty()) {
+				p.has_art_guards = true;
+			}
+			if (!a.steps.empty() || !a.empower.empty()) {
+				p.has_art_steps_or_empower = true;
+			}
+			if (!a.movements.empty()) {
+				p.has_art_movements = true;
+			}
 		}
-		if (!a.steps.empty() || !a.empower.empty()) {
-			p.has_art_steps_or_empower = true;
-		}
-		if (!a.movements.empty()) {
-			p.has_art_movements = true;
-		}
-	}
+	};
+	scan_art_flags(p.arts);
+	scan_art_flags(p.alt_arts);
 	p.has_phu_bao_conds = p.phu_bao.present && (!p.phu_bao.guards.empty() || !p.phu_bao.gate_conds.empty());
 
 	return true;

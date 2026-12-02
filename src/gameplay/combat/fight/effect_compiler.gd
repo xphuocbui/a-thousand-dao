@@ -240,6 +240,9 @@ func _action(a: Variant, w: String, counters: Dictionary) -> EffectDef.ActionDef
 			var dt: String = str(arg.get("dtype", "phys"))
 			if not (_DTYPES_SET.has(dt) or (verb == "free_hit" and dt == "same")):
 				errors.append("%s: %s dtype %s is not a damage type" % [w, verb, dt])
+		"ground_tag":
+			if str(arg.get("tag", "")) == "":
+				errors.append("%s: ground_tag action missing tag" % w)
 	return ad
 
 

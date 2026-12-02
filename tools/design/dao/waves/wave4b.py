@@ -2396,13 +2396,8 @@ EFFECTS: dict[str, dict[str, Any]] = {
     "Forget the Self": _dao_eff(
         "si",
         "Each 1% of unscoped damage bonus you hold converts to 1.2% for your chosen tag.",
-        [
-            {
-                "id": "eff:Forget the Self",
-                "on": "always",
-                "do": [{"mod": {"L2": 12, "kind": "art"}}],
-            },
-        ],
+        [],
+        unscoped_to_scope=1.2,
     ),
     "Single Gear": _dao_eff(
         "si",
@@ -3002,10 +2997,9 @@ EFFECTS: dict[str, dict[str, Any]] = {
         [
             {
                 "id": "eff:Steal the Art",
-                "on": "was_hit",
-                "limit": {"cooldown": 4.0},
+                "on": "foe_art_fired",
                 "do": [
-                    {"free_hit": {"c": 0.55, "dtype": "force"}},
+                    {"copy_foe_art": {"dmg_mult": 0.7}},
                     {"counter": {"id": "thau_stolen_art", "add": 1}},
                 ],
             },
@@ -3018,8 +3012,8 @@ EFFECTS: dict[str, dict[str, Any]] = {
         [
             {
                 "id": "eff:Quick Study",
-                "on": "fight_start",
-                "do": [{"mod": {"opening_haste": 50}}],
+                "on": "foe_art_fired",
+                "do": [{"copy_foe_art": {"dmg_mult": 0.7, "half_first_cd": True}}],
             },
         ],
     ),
@@ -3027,6 +3021,11 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "thau",
         "Once per fight, lock a stolen art so it is not replaced.",
         [
+            {
+                "id": "eff:Keep the Best lock",
+                "on": "foe_art_fired",
+                "do": [{"copy_foe_art": {"dmg_mult": 0.7, "lock_one": True}}],
+            },
             {
                 "id": "eff:Keep the Best",
                 "on": "always",
@@ -3140,11 +3139,9 @@ EFFECTS: dict[str, dict[str, Any]] = {
         [
             {
                 "id": "eff:The Thousand-Art Thief",
-                "on": "was_hit",
-                "limit": {"cooldown": 3.0},
+                "on": "foe_art_fired",
                 "do": [
-                    {"free_hit": {"c": 0.45, "dtype": "force"}},
-                    {"mod": {"cost_red": 0.2, "for": 3}},
+                    {"copy_foe_art": {"dmg_mult": 1.0, "free_cost_cap": 0.20, "half_first_cd": True}},
                 ],
             },
         ],
@@ -3227,7 +3224,8 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {
                 "id": "eff:Vows",
                 "on": "always",
-                "do": [{"mod": {"L5": 20, "resist": 8}}],
+                "scale": {"read": "own.life.prep.thien_vows.count", "per": 1, "cap": 3},
+                "do": [{"mod": {"L5": 10, "resist": 4}}],
             },
         ],
     ),
@@ -3238,6 +3236,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {
                 "id": "eff:Easy Vow",
                 "on": "always",
+                "if": [{"read": "own.life.prep.thien_vows.count", "op": ">=", "value": 1}],
                 "do": [{"mod": {"L5": 5, "resist": 2}}],
             },
         ],
@@ -3249,6 +3248,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {
                 "id": "eff:Vow of Silence",
                 "on": "always",
+                "if": [{"read": "own.life.prep.thien_vows.no_curses", "op": ">=", "value": 1}],
                 "do": [{"mod": {"curse_fast": 1, "status": "silence"}}],
             },
         ],
@@ -3312,7 +3312,14 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {
                 "id": "eff:The Mind Does Not Move",
                 "on": "always",
-                "do": [{"mod": {"L5": 28, "resist": 12}}],
+                "scale": {"read": "own.life.prep.thien_vows.count", "per": 1, "cap": 4},
+                "do": [{"mod": {"L5": 4}}],
+            },
+            {
+                "id": "eff:The Mind Does Not Move fourth",
+                "on": "always",
+                "if": [{"read": "own.life.prep.thien_vows.count", "op": ">=", "value": 4}],
+                "do": [{"mod": {"L5": 10, "resist": 4}}],
             },
         ],
     ),
@@ -3648,10 +3655,19 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {
                 "id": "eff:Array in the Sky",
                 "on": "always",
+                "if": [{"read": "own.life.carried_ground_share", "op": ">", "value": 0}],
+                "scale": {"read": "own.life.carried_ground_share", "per": 0.1},
+                "do": [{"mod": {"L4": 1.5}}],
+            },
+            {
+                "id": "eff:Array in the Sky base",
+                "on": "always",
+                "if": [{"read": "own.life.carried_ground_share", "op": "<=", "value": 0}],
                 "do": [{"mod": {"L4": 15}}],
             },
         ],
         diagram_always=True,
+        carried_ground=True,
     ),
     "Starlit Ground": _dao_eff(
         "tinh",
@@ -3829,10 +3845,20 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {
                 "id": "eff:The Sky Is Your Array",
                 "on": "always",
+                "if": [{"read": "own.life.carried_ground_share", "op": ">", "value": 0}],
+                "scale": {"read": "own.life.carried_ground_share", "per": 0.1},
+                "do": [{"mod": {"L4": 2.5}}],
+            },
+            {
+                "id": "eff:The Sky Is Your Array base",
+                "on": "always",
+                "if": [{"read": "own.life.carried_ground_share", "op": "<=", "value": 0}],
                 "do": [{"mod": {"L4": 25}}],
             },
         ],
         diagram_always=True,
+        carried_ground=True,
+        carried_count=2,
     ),
     "River of Stars": _dao_eff(
         "tinh",

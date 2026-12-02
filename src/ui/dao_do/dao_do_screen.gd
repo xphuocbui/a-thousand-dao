@@ -628,11 +628,13 @@ func _build_bar() -> void:
 	var g_tabs: HBoxContainer = group.call("tabs")
 	g_tabs.name = "DaoDoTabBar"
 	var way_tab_lbl: String = _t("ui.dao_do.tab.the_way_count", {"count": way_count}) if way_count > 0 else _t("ui.dao_do.tab.the_way")
+	var has_fifth_slot: bool = bool(_ways_view_data.get("has_fifth_dao_slot", false)) or str(_ways_view_data.get("avatar_way_id", "")) != ""
+	var way_tab_tip: String = ("%s %s" % [_t("ui.way.tab_tooltip"), _t("ui.way.avatar_stat_notice")]) if has_fifth_slot else _t("ui.way.tab_tooltip")
 	for tab_spec in [
 		[TAB_DAO_DO, _t("ui.dao_do.ao_o"), _t("ui.dao_do.main_frozen_v5_ao_o_passive_tree_8_051_nodes")],
 		[TAB_SIDE_TREES, (_t("ui.dao_do.side_trees", {"p0": side_count})) if side_count > 0 else _t("ui.dao_do.side_trees_2"),
 			_t("ui.dao_do.cultivation_technique_and_tree_bearing_item")],
-		[TAB_THE_WAY, way_tab_lbl, _t("ui.way.tab_tooltip")],
+		[TAB_THE_WAY, way_tab_lbl, way_tab_tip],
 	]:
 		var tid: String = str(tab_spec[0])
 		var tb := Button.new()

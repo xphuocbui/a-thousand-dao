@@ -138,8 +138,8 @@ def build_all():
     # every field the same way (the fighter records are fully resolved; FighterProfileLoader)
     defaults = dataclasses.asdict(engine.from_sim(sim.Build("default")))
     defaults.pop("name")
-    for late in ("pill", "tech_layers", "meters", "phu_bao"):   # fields added later stay out at their default (world-depth Stage 5), as
-        if defaults.get(late) == {}:        # in the parity and compile files, so compiled builds keep their shape
+    for late, dv in (("pill", {}), ("tech_layers", {}), ("meters", {}), ("phu_bao", {}), ("alt_arts", [])):   # fields added later stay out at their default (world-depth Stage 5), as
+        if defaults.get(late) == dv:        # in the parity and compile files, so compiled builds keep their shape
             defaults.pop(late)
     consts["build_defaults"] = defaults
     tech_effects = {}

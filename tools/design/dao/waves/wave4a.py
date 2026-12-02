@@ -3236,10 +3236,10 @@ EFFECTS.update({
             {
                 "id": "eff:Descend",
                 "on": "always",
-                "do": [{"mod": {"L5": 30}}],
+                "scale": {"read": "own.life.prep.hoang_tuyen_depth", "per": 1, "cap": 9},
+                "do": [{"mod": {"L5": 6, "dampen_taken": -5}}],
             },
         ],
-        pool_more={"n_body": 0.75},
     ),
     "Used to the Dark": _way_eff(
         "hoang_tuyen",
@@ -3248,12 +3248,14 @@ EFFECTS.update({
             {
                 "id": "eff:Used to the Dark cold",
                 "on": "always",
-                "do": [{"mod": {"resist": 15, "dtype": "cold"}}],
+                "scale": {"read": "own.life.prep.hoang_tuyen_depth", "per": 1, "cap": 9},
+                "do": [{"mod": {"resist": 3, "dtype": "cold"}}],
             },
             {
                 "id": "eff:Used to the Dark chaos",
                 "on": "always",
-                "do": [{"mod": {"resist": 15, "dtype": "chaos"}}],
+                "scale": {"read": "own.life.prep.hoang_tuyen_depth", "per": 1, "cap": 9},
+                "do": [{"mod": {"resist": 3, "dtype": "chaos"}}],
             },
         ],
     ),
@@ -3264,7 +3266,8 @@ EFFECTS.update({
             {
                 "id": "eff:Spring Water",
                 "on": "always",
-                "do": [{"mod": {"healing": 10}}],
+                "scale": {"read": "own.life.prep.hoang_tuyen_depth", "per": 1, "cap": 9},
+                "do": [{"mod": {"healing": 2}}],
             },
         ],
     ),
@@ -3311,7 +3314,7 @@ EFFECTS.update({
             {
                 "id": "eff:Lantern of Souls",
                 "on": "always",
-                "scale": {"read": "own.life.soul_charges", "per": 1, "cap": 9},
+                "scale": {"read": "own.life.prep.hoang_tuyen_lantern", "per": 1, "cap": 9},
                 "do": [{"mod": {"x_soul": 4}}],
             },
         ],
@@ -3436,7 +3439,8 @@ EFFECTS.update({
             {
                 "id": "eff:One Foot Already Below",
                 "on": "always",
-                "do": [{"mod": {"L5": 10}}],
+                "scale": {"read": "own.life.prep.hoang_tuyen_depth", "per": 1, "cap": 9},
+                "do": [{"mod": {"L5": 2}}],
             },
             {
                 "id": "eff:One Foot Already Below closes",
@@ -3465,8 +3469,8 @@ EFFECTS.update({
             {
                 "id": "eff:Ninefold Lantern",
                 "on": "always",
-                "scale": {"read": "own.life.soul_charges", "per": 1, "cap": 18},
-                "do": [{"mod": {"x_soul": 5}}],
+                "scale": {"read": "own.life.prep.hoang_tuyen_lantern", "per": 1, "cap": 18},
+                "do": [{"mod": {"x_soul": 1}}],
             },
             {
                 "id": "eff:Ninefold Lantern closes",
@@ -3666,7 +3670,7 @@ EFFECTS.update({
             {
                 "id": "eff:Clot",
                 "on": "always",
-                "do": [{"mod": {"hp_cost_red": 0.15}}],
+                "do": [{"mod": {"cost_over_pulse": 1}}],
             },
         ],
     ),
@@ -3991,7 +3995,7 @@ EFFECTS.update({
                 "limit": {"per_fight": 1},
                 "if": [{"read": "own.qi_share", "op": "<=", "value": 0.4}],
                 "do": [
-                    {"gain_qi": {"share": 0.3, "of": "qi_max"}},
+                    {"remove_art": {"min_cd": 6.0, "refund_qi_share": 0.30}},
                     {"counter": {"id": "go_sacrificed", "add": 1}},
                 ],
             },
@@ -4100,9 +4104,8 @@ EFFECTS.update({
         [
             {
                 "id": "eff:Every Move Was Planned",
-                "on": "was_hit",
+                "on": "foe_art_fired",
                 "limit": {"cooldown": 4.0},
-                "if": [{"read": "event.amount", "op": ">", "value": 0}],
                 "do": [{"free_hit": {"c": 0.7, "dtype": "force"}}],
             },
             {
@@ -4142,7 +4145,7 @@ EFFECTS.update({
                 "limit": {"per_fight": 2, "cooldown": 10.0},
                 "if": [{"read": "own.qi_share", "op": "<=", "value": 0.35}],
                 "do": [
-                    {"gain_qi": {"share": 0.3, "of": "qi_max"}},
+                    {"remove_art": {"min_cd": 6.0, "refund_qi_share": 0.30}},
                     {"counter": {"id": "go_sacrificed", "add": 1}},
                 ],
             },

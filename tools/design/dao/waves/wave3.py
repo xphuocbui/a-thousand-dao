@@ -54,6 +54,8 @@ def _ce(
     counters: list[dict[str, Any]] | None = None,
     not_run: bool = False,
     host: str | None = None,
+    free_slots: dict[str, int] | None = None,
+    body_as_L3: bool = False,
 ) -> dict[str, Any]:
     """Build a canonical combat_effects.json entry for a Wave 3 Way Effect."""
     out: dict[str, Any] = {
@@ -68,6 +70,10 @@ def _ce(
         out["not_run"] = True
     if host is not None:
         out["host"] = host
+    if free_slots:
+        out["free_slots"] = free_slots
+    if body_as_L3:
+        out["body_as_L3"] = True
     out["records"] = records
     return out
 
@@ -2763,6 +2769,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         [
             {"id": "eff:Which Blow Was Real closes", "on": "always", "do": [{"mod": {"cost_red": -0.3, "not_tags": ["feint"]}}]},
         ],
+        free_slots={"feint": 3},
     ),
     "All Empty": _ce(
         "hu_thuc",
@@ -3340,8 +3347,9 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "the",
         "Your body counts as a top-quality weapon and armour artifact of your realm for L3 (replaces empty-slot major). Closes: You cannot equip any artifact.",
         [
-            {"id": "eff:Flesh Made Saint", "on": "always", "do": [{"mod": {"L3": 35, "block": 30}}]},
+            {"id": "eff:Flesh Made Saint", "on": "always", "do": [{"mod": {"block": 30}}]},
         ],
+        body_as_L3=True,
     ),
     "Bronze Mountain": _ce(
         "the",
@@ -3364,7 +3372,54 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "thien_dao",
         "Before battle choose one binding Rule (No Mending, Measured Stacks, Measured Haste, or No Refusal) applied to both sides.",
         [
-            {"id": "eff:Heaven's Rule", "on": "fight_start", "do": [{"status": {"id": "stagnation", "stacks": 5, "dur": 5, "side": "foe"}}, {"status": {"id": "slowed_time", "stacks": 2, "dur": 5, "side": "foe"}}]},
+            {
+                "id": "eff:Heaven's Rule no_mending",
+                "on": "pulse",
+                "limit": {"cooldown": 4.0},
+                "if": [{"read": "own.life.prep.thien_dao_rule.no_mending", "op": ">=", "value": 1}],
+                "do": [
+                    {"status": {"id": "withering", "stacks": 1, "dur": 4, "side": "foe"}},
+                    {"status": {"id": "withering", "stacks": 1, "dur": 4, "side": "own"}},
+                ],
+            },
+            {
+                "id": "eff:Heaven's Rule measured_stacks",
+                "on": "pulse",
+                "limit": {"cooldown": 4.0},
+                "if": [{"read": "own.life.prep.thien_dao_rule.measured_stacks", "op": ">=", "value": 1}],
+                "do": [
+                    {"status": {"id": "stagnation", "stacks": 3, "dur": 4, "side": "foe"}},
+                    {"status": {"id": "stagnation", "stacks": 3, "dur": 4, "side": "own"}},
+                ],
+            },
+            {
+                "id": "eff:Heaven's Rule measured_haste",
+                "on": "pulse",
+                "limit": {"cooldown": 4.0},
+                "if": [{"read": "own.life.prep.thien_dao_rule.measured_haste", "op": ">=", "value": 1}],
+                "do": [
+                    {"status": {"id": "slowed_time", "stacks": 2, "dur": 4, "side": "foe"}},
+                    {"status": {"id": "slowed_time", "stacks": 2, "dur": 4, "side": "own"}},
+                ],
+            },
+            {
+                "id": "eff:Heaven's Rule no_refusal",
+                "on": "always",
+                "if": [{"read": "own.life.prep.thien_dao_rule.no_refusal", "op": ">=", "value": 1}],
+                "do": [{"mod": {"foe_no_refusal": 1}}],
+            },
+            {
+                "id": "eff:Heaven's Rule",
+                "on": "fight_start",
+                "if": [
+                    {"read": "own.life.prep.thien_dao_rule.count", "op": "<=", "value": 0},
+                    {"read": "own.life.prep.thien_dao_rule", "op": "<=", "value": 0},
+                ],
+                "do": [
+                    {"status": {"id": "stagnation", "stacks": 5, "dur": 5, "side": "foe"}},
+                    {"status": {"id": "slowed_time", "stacks": 2, "dur": 5, "side": "foe"}},
+                ],
+            },
         ],
     ),
     "Witnessed": _ce(
@@ -3477,7 +3532,54 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "thien_dao",
         "Choose two Heaven's Rules; the second binds only the foe. Closes: Your hits deal 20% less (L2 -20).",
         [
-            {"id": "eff:You Are the Law", "on": "fight_start", "do": [{"status": {"id": "stagnation", "stacks": 5, "dur": 5, "side": "foe"}}, {"status": {"id": "heavy_breath", "stacks": 1, "dur": 5, "side": "foe"}}]},
+            {
+                "id": "eff:You Are the Law no_mending",
+                "on": "pulse",
+                "limit": {"cooldown": 4.0},
+                "if": [
+                    {"read": "own.life.prep.thien_dao_rule.count", "op": ">=", "value": 2},
+                    {"read": "own.life.prep.thien_dao_rule.no_mending", "op": ">=", "value": 1},
+                ],
+                "do": [{"status": {"id": "withering", "stacks": 1, "dur": 4, "side": "foe"}}],
+            },
+            {
+                "id": "eff:You Are the Law measured_stacks",
+                "on": "pulse",
+                "limit": {"cooldown": 4.0},
+                "if": [
+                    {"read": "own.life.prep.thien_dao_rule.count", "op": ">=", "value": 2},
+                    {"read": "own.life.prep.thien_dao_rule.measured_stacks", "op": ">=", "value": 1},
+                ],
+                "do": [{"status": {"id": "stagnation", "stacks": 5, "dur": 4, "side": "foe"}}],
+            },
+            {
+                "id": "eff:You Are the Law measured_haste",
+                "on": "pulse",
+                "limit": {"cooldown": 4.0},
+                "if": [
+                    {"read": "own.life.prep.thien_dao_rule.count", "op": ">=", "value": 2},
+                    {"read": "own.life.prep.thien_dao_rule.measured_haste", "op": ">=", "value": 1},
+                ],
+                "do": [{"status": {"id": "slowed_time", "stacks": 2, "dur": 4, "side": "foe"}}],
+            },
+            {
+                "id": "eff:You Are the Law no_refusal",
+                "on": "always",
+                "if": [
+                    {"read": "own.life.prep.thien_dao_rule.count", "op": ">=", "value": 2},
+                    {"read": "own.life.prep.thien_dao_rule.no_refusal", "op": ">=", "value": 1},
+                ],
+                "do": [{"mod": {"foe_no_refusal": 1}}],
+            },
+            {
+                "id": "eff:You Are the Law",
+                "on": "fight_start",
+                "if": [{"read": "own.life.prep.thien_dao_rule.count", "op": "<", "value": 2}],
+                "do": [
+                    {"status": {"id": "stagnation", "stacks": 5, "dur": 5, "side": "foe"}},
+                    {"status": {"id": "heavy_breath", "stacks": 1, "dur": 5, "side": "foe"}},
+                ],
+            },
             {"id": "eff:You Are the Law closes", "on": "always", "do": [{"mod": {"L2": -20}}]},
         ],
     ),
@@ -3485,7 +3587,43 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "thien_dao",
         "Shift one combat constant (cooldown_min, soul_lockout, trigger_depth, cleanse_share, or stack cap) 10% in your favour. Closes: Your hits deal 15% less (L2 -15).",
         [
-            {"id": "eff:Rewrite a Law", "on": "always", "do": [{"mod": {"art_speed": 15, "L2": -15}}]},
+            {
+                "id": "eff:Rewrite a Law cooldown_min",
+                "on": "always",
+                "if": [{"read": "own.life.prep.thien_dao_law.cooldown_min", "op": ">=", "value": 1}],
+                "do": [{"mod": {"art_speed": 15}}],
+            },
+            {
+                "id": "eff:Rewrite a Law soul_lockout",
+                "on": "always",
+                "if": [{"read": "own.life.prep.thien_dao_law.soul_lockout", "op": ">=", "value": 1}],
+                "do": [{"mod": {"soul_res": 15, "x_soul": 10}}],
+            },
+            {
+                "id": "eff:Rewrite a Law trigger_depth",
+                "on": "always",
+                "if": [{"read": "own.life.prep.thien_dao_law.trigger_depth", "op": ">=", "value": 1}],
+                "do": [{"mod": {"L5": 12, "kind": "trigger"}}],
+            },
+            {
+                "id": "eff:Rewrite a Law cleanse_share",
+                "on": "always",
+                "if": [{"read": "own.life.prep.thien_dao_law.cleanse_share", "op": ">=", "value": 1}],
+                "do": [{"mod": {"cleanse_resist": 20, "status_resist": 15}}],
+            },
+            {
+                "id": "eff:Rewrite a Law stack_cap",
+                "on": "always",
+                "if": [{"read": "own.life.prep.thien_dao_law.stack_cap", "op": ">=", "value": 1}],
+                "do": [{"mod": {"stack_more": 15}}],
+            },
+            {
+                "id": "eff:Rewrite a Law",
+                "on": "always",
+                "if": [{"read": "own.life.prep.thien_dao_law", "op": "<=", "value": 0}],
+                "do": [{"mod": {"art_speed": 15}}],
+            },
+            {"id": "eff:Rewrite a Law closes", "on": "always", "fixed": True, "do": [{"mod": {"L2": -15}}]},
         ],
     ),
     "Heaven Has No Favourites": _ce(
@@ -3801,5 +3939,6 @@ EFFECTS: dict[str, dict[str, Any]] = {
         [
             {"id": "eff:Cloud Body", "on": "always", "do": [{"mod": {"escape": 30}}]},
         ],
+        free_slots={"escape": 1},
     ),
 }

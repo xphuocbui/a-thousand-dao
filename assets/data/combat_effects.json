@@ -996,6 +996,35 @@
         {
           "id": "eff:A Formation within the Body",
           "on": "always",
+          "if": [
+            {
+              "read": "own.life.carried_ground_share",
+              "op": ">",
+              "value": 0
+            }
+          ],
+          "scale": {
+            "read": "own.life.carried_ground_share",
+            "per": 0.1
+          },
+          "do": [
+            {
+              "mod": {
+                "L4": 1.8
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:A Formation within the Body base",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.life.carried_ground_share",
+              "op": "<=",
+              "value": 0
+            }
+          ],
           "do": [
             {
               "mod": {
@@ -1004,7 +1033,8 @@
             }
           ]
         }
-      ]
+      ],
+      "carried_ground": true
     },
     "A Hair Light": {
       "rule": "The House Weight (ck-house-weight): once a fight, you may make one roll that weighs against you come out slightly in your favour (a dodge, a resist or a crit).",
@@ -14637,9 +14667,10 @@
       "host_dao": [
         "can_khon"
       ],
-      "not_run": true,
-      "host": "equip",
-      "records": []
+      "records": [],
+      "free_slots": {
+        "artifact_active": 2
+      }
     },
     "Heaven's Craftsmanship": {
       "rule": "Every successful craft automatically gains +1 quality step. Closes: Crafting takes twice as long.",
@@ -15688,9 +15719,11 @@
       "host_dao": [
         "kim"
       ],
-      "not_run": true,
-      "host": "equip",
-      "records": []
+      "records": [],
+      "free_slots": {
+        "artifact_active": 2
+      },
+      "free_slots_min_cd": 10.0
     },
     "Hundred-Feather Fan": {
       "rule": "Moulted Feather Fan (passive art, layer 2): for each different feather kind in the holder's fan (counted by item grade), her Fire stacks last a little longer.",
@@ -20423,9 +20456,10 @@
       "host_dao": [
         "hoa"
       ],
-      "not_run": true,
-      "host": "alchemy",
-      "records": []
+      "records": [],
+      "free_slots": {
+        "pill": 3
+      }
     },
     "Nine Heavens": {
       "rule": "Crit chance above the cap converts to crit damage at 1 pp -> +3 pp. Closes: Your non-crit hits deal 20% less (L2 -20).",
@@ -24667,9 +24701,9 @@
           "on": "always",
           "if": [
             {
-              "read": "time",
+              "read": "tag.landscape",
               "op": ">=",
-              "value": 3.0
+              "value": 1
             }
           ],
           "do": [
@@ -25479,7 +25513,6 @@
       "host_dao": [
         "dan"
       ],
-      "approx": "Free combat pill slots resolved at loadout; combat record heals & boosts on pill_burned or low HP.",
       "records": [
         {
           "id": "eff:Pill Belt",
@@ -25507,7 +25540,10 @@
             }
           ]
         }
-      ]
+      ],
+      "free_slots": {
+        "pill": 2
+      }
     },
     "Pillar in the Flood": {
       "rule": "Twin Bridges, full set (3 pieces): while above half health you gain delay and push immunity; every fifth attack you block burns 3% of the attacker's max linh lực into your own.",
@@ -26784,23 +26820,21 @@
       "records": [
         {
           "id": "eff:Quick Sketch",
-          "on": "always",
+          "on": "pulse",
+          "limit": {
+            "per_fight": 1
+          },
           "if": [
             {
               "read": "time",
               "op": ">=",
               "value": 1.0
-            },
-            {
-              "read": "time",
-              "op": "<",
-              "value": 3.0
             }
           ],
           "do": [
             {
-              "mod": {
-                "L4": 10
+              "ground_tag": {
+                "tag": "landscape"
               }
             }
           ]
@@ -32708,24 +32742,13 @@
       "records": [
         {
           "id": "eff:Spreading Growth",
-          "on": "pulse",
-          "limit": {
-            "cooldown": 2.0
-          },
-          "if": [
-            {
-              "read": "foe.debuff.wood",
-              "op": ">=",
-              "value": 5
-            }
-          ],
+          "on": "always",
           "do": [
             {
-              "stacks": {
-                "el": "wood",
-                "n": 1,
-                "for": 6,
-                "side": "foe"
+              "mod": {
+                "batch_grow": 1,
+                "element": "wood",
+                "kind": "debuff"
               }
             }
           ]
@@ -37478,39 +37501,14 @@
       ],
       "records": [
         {
-          "id": "eff:The Forest Outlives Everything hold",
-          "on": "buff_gained",
-          "filter": {
-            "element": "wood"
-          },
+          "id": "eff:The Forest Outlives Everything",
+          "on": "always",
           "do": [
             {
-              "refresh": {
-                "el": "wood",
-                "side": "own",
-                "kind": "buff",
-                "hold": true
-              }
-            }
-          ]
-        },
-        {
-          "id": "eff:The Forest Outlives Everything decay",
-          "on": "pulse",
-          "if": [
-            {
-              "read": "own.buff.wood",
-              "op": ">=",
-              "value": 1
-            }
-          ],
-          "do": [
-            {
-              "consume": {
-                "el": "wood",
-                "side": "own",
-                "kind": "buff",
-                "n": 1
+              "mod": {
+                "batch_decay_flat": 1,
+                "element": "wood",
+                "kind": "buff"
               }
             }
           ]
@@ -40572,8 +40570,98 @@
       ],
       "records": [
         {
+          "id": "eff:The Painted World open",
+          "on": "fight_start",
+          "do": [
+            {
+              "ground_tag": {
+                "tag": "landscape"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:The Painted World forest",
+          "on": "fight_start",
+          "if": [
+            {
+              "read": "own.life.prep.hoa_paint_ground.forest",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "ground_tag": {
+                "tag": "forest"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:The Painted World water",
+          "on": "fight_start",
+          "if": [
+            {
+              "read": "own.life.prep.hoa_paint_ground.water_ground",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "ground_tag": {
+                "tag": "water_ground"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:The Painted World mountain",
+          "on": "fight_start",
+          "if": [
+            {
+              "read": "own.life.prep.hoa_paint_ground.mountain",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "ground_tag": {
+                "tag": "mountain"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:The Painted World mist",
+          "on": "fight_start",
+          "if": [
+            {
+              "read": "own.life.prep.hoa_paint_ground.mist_ground",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "ground_tag": {
+                "tag": "mist_ground"
+              }
+            }
+          ]
+        },
+        {
           "id": "eff:The Painted World",
           "on": "always",
+          "if": [
+            {
+              "read": "tag.landscape",
+              "op": ">=",
+              "value": 1
+            }
+          ],
           "do": [
             {
               "mod": {
@@ -44500,7 +44588,10 @@
             }
           ]
         }
-      ]
+      ],
+      "free_slots": {
+        "pill": 1
+      }
     },
     "Thunder Body": {
       "rule": "Your basic attack converts 50% to Lightning, gains lightning tag, and grants 3 Thunder buffs on crit.",
@@ -46735,13 +46826,138 @@
       ],
       "records": [
         {
-          "id": "eff:Unroll the Landscape",
-          "on": "always",
+          "id": "eff:Unroll the Landscape open",
+          "on": "pulse",
+          "limit": {
+            "per_fight": 1
+          },
           "if": [
             {
               "read": "time",
               "op": ">=",
               "value": 3.0
+            }
+          ],
+          "do": [
+            {
+              "ground_tag": {
+                "tag": "landscape"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Unroll the Landscape forest",
+          "on": "pulse",
+          "limit": {
+            "per_fight": 1
+          },
+          "if": [
+            {
+              "read": "tag.landscape",
+              "op": ">=",
+              "value": 1
+            },
+            {
+              "read": "own.life.prep.hoa_paint_ground.forest",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "ground_tag": {
+                "tag": "forest"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Unroll the Landscape water",
+          "on": "pulse",
+          "limit": {
+            "per_fight": 1
+          },
+          "if": [
+            {
+              "read": "tag.landscape",
+              "op": ">=",
+              "value": 1
+            },
+            {
+              "read": "own.life.prep.hoa_paint_ground.water_ground",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "ground_tag": {
+                "tag": "water_ground"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Unroll the Landscape mountain",
+          "on": "pulse",
+          "limit": {
+            "per_fight": 1
+          },
+          "if": [
+            {
+              "read": "tag.landscape",
+              "op": ">=",
+              "value": 1
+            },
+            {
+              "read": "own.life.prep.hoa_paint_ground.mountain",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "ground_tag": {
+                "tag": "mountain"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Unroll the Landscape mist",
+          "on": "pulse",
+          "limit": {
+            "per_fight": 1
+          },
+          "if": [
+            {
+              "read": "tag.landscape",
+              "op": ">=",
+              "value": 1
+            },
+            {
+              "read": "own.life.prep.hoa_paint_ground.mist_ground",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "ground_tag": {
+                "tag": "mist_ground"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Unroll the Landscape",
+          "on": "always",
+          "if": [
+            {
+              "read": "tag.landscape",
+              "op": ">=",
+              "value": 1
             }
           ],
           "do": [
@@ -50303,9 +50519,10 @@
       "host_dao": [
         "can_khon"
       ],
-      "not_run": true,
-      "host": "equip",
-      "records": []
+      "records": [],
+      "free_slots": {
+        "artifact_active": 1
+      }
     },
     "Writ in Their Blood": {
       "rule": "The Blood-Ink Study, full set (3 pieces): Your Blood-Ink Writs may be written in a foe's blood mid-fight: each writ that lands on a foe who is bleeding is free, and the next writ you cast carries its stolen qi (+20 % damage).",
@@ -52254,10 +52471,40 @@
         "tinh"
       ],
       "diagram_always": true,
+      "carried_ground": true,
       "records": [
         {
           "id": "eff:Array in the Sky",
           "on": "always",
+          "if": [
+            {
+              "read": "own.life.carried_ground_share",
+              "op": ">",
+              "value": 0
+            }
+          ],
+          "scale": {
+            "read": "own.life.carried_ground_share",
+            "per": 0.1
+          },
+          "do": [
+            {
+              "mod": {
+                "L4": 1.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Array in the Sky base",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.life.carried_ground_share",
+              "op": "<=",
+              "value": 0
+            }
+          ],
           "do": [
             {
               "mod": {
@@ -53683,12 +53930,37 @@
       ],
       "records": [
         {
-          "id": "eff:Blood Sacrifice cost",
+          "id": "eff:Blood Sacrifice life",
           "on": "fight_start",
+          "if": [
+            {
+              "read": "own.life.prep.ma_sacrifice.life_3m",
+              "op": ">=",
+              "value": 1
+            }
+          ],
           "do": [
             {
               "burn_life": {
-                "share": 0.2
+                "years": 0.25
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Blood Sacrifice hp",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.life.prep.ma_sacrifice.hp_20",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "dampen_taken": -20
               }
             }
           ]
@@ -53696,6 +53968,27 @@
         {
           "id": "eff:Blood Sacrifice power",
           "on": "always",
+          "if": [
+            {
+              "any": [
+                {
+                  "read": "own.life.prep.ma_sacrifice.hp_20",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "own.life.prep.ma_sacrifice.life_3m",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "own.life.prep.ma_sacrifice.creature",
+                  "op": ">=",
+                  "value": 1
+                }
+              ]
+            }
+          ],
           "do": [
             {
               "mod": {
@@ -54655,10 +54948,31 @@
         {
           "id": "eff:Brave Heart",
           "on": "always",
+          "scale": {
+            "read": "own.life.prep.kiep_trials.count",
+            "per": 1,
+            "cap": 5
+          },
           "do": [
             {
               "mod": {
-                "L5": 16
+                "L5": 8
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Brave Heart n",
+          "on": "always",
+          "scale": {
+            "read": "own.life.prep.kiep_trials",
+            "per": 1,
+            "cap": 5
+          },
+          "do": [
+            {
+              "mod": {
+                "L5": 8
               }
             }
           ]
@@ -56731,7 +57045,7 @@
           "do": [
             {
               "mod": {
-                "hp_cost_red": 0.15
+                "cost_over_pulse": 1
               }
             }
           ]
@@ -56747,6 +57061,9 @@
       "host_dao": [
         "vu"
       ],
+      "free_slots": {
+        "escape": 1
+      },
       "records": [
         {
           "id": "eff:Cloud Body",
@@ -57572,6 +57889,133 @@
               }
             }
           ]
+        },
+        {
+          "id": "eff:Court Disaster trials",
+          "on": "always",
+          "scale": {
+            "read": "own.life.prep.kiep_trials.count",
+            "per": 1,
+            "cap": 5
+          },
+          "do": [
+            {
+              "mod": {
+                "L5": 4
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Court Disaster trials_n",
+          "on": "always",
+          "scale": {
+            "read": "own.life.prep.kiep_trials",
+            "per": 1,
+            "cap": 5
+          },
+          "do": [
+            {
+              "mod": {
+                "L5": 4
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Court Disaster half_qi",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.life.prep.kiep_trials.half_qi",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "cost_red": -0.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Court Disaster no_wards",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.life.prep.kiep_trials.no_wards",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "ward_pct": -100
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Court Disaster seventy_hp",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.life.prep.kiep_trials.seventy_hp",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "dampen_taken": -30
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Court Disaster foe_buffs",
+          "on": "fight_start",
+          "if": [
+            {
+              "read": "own.life.prep.kiep_trials.foe_buffs",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "stacks": {
+                "el": "fire",
+                "n": 5,
+                "for": 8,
+                "side": "foe",
+                "kind": "buff"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Court Disaster realm_up",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.life.prep.kiep_trials.realm_up",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "dampen_taken": -10,
+                "L2": -10
+              }
+            }
+          ]
         }
       ]
     },
@@ -58239,6 +58683,9 @@
               }
             },
             {
+              "swap_loadout": {}
+            },
+            {
               "heal": {
                 "share": 0.35
               }
@@ -58356,8 +58803,132 @@
       ],
       "records": [
         {
+          "id": "eff:Decree no_haste",
+          "on": "fight_start",
+          "if": [
+            {
+              "read": "own.life.prep.hoang_decree.no_haste",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "slowed_time",
+                "stacks": 3,
+                "dur": 5,
+                "side": "foe"
+              }
+            },
+            {
+              "timer": {
+                "side": "foe",
+                "which": "next",
+                "by": 1.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Decree no_mercy",
+          "on": "fight_start",
+          "if": [
+            {
+              "read": "own.life.prep.hoang_decree.no_mercy",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "withering",
+                "stacks": 1,
+                "dur": 5,
+                "side": "foe"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Decree no_retreat",
+          "on": "fight_start",
+          "if": [
+            {
+              "read": "own.life.prep.hoang_decree.no_retreat",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "bound",
+                "stacks": 1,
+                "dur": 5,
+                "side": "foe"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Decree no_retreat lock",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.life.prep.hoang_decree.no_retreat",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "lock": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Decree kneel",
+          "on": "fight_start",
+          "if": [
+            {
+              "read": "own.life.prep.hoang_decree.kneel",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "exposed",
+                "stacks": 1,
+                "dur": 4,
+                "side": "foe"
+              }
+            },
+            {
+              "status": {
+                "id": "weighed",
+                "stacks": 1,
+                "dur": 4,
+                "side": "foe"
+              }
+            }
+          ]
+        },
+        {
           "id": "eff:Decree",
           "on": "fight_start",
+          "if": [
+            {
+              "read": "own.life.prep.hoang_decree.count",
+              "op": "<=",
+              "value": 0
+            }
+          ],
           "do": [
             {
               "status": {
@@ -58428,7 +58999,8 @@
           "do": [
             {
               "mod": {
-                "leech_hp": 6
+                "leech_hp": 6,
+                "leech_on_ticks": 1
               }
             }
           ]
@@ -58613,17 +59185,20 @@
       "host_dao": [
         "hoang_tuyen"
       ],
-      "pool_more": {
-        "n_body": 0.75
-      },
       "records": [
         {
           "id": "eff:Descend",
           "on": "always",
+          "scale": {
+            "read": "own.life.prep.hoang_tuyen_depth",
+            "per": 1,
+            "cap": 9
+          },
           "do": [
             {
               "mod": {
-                "L5": 30
+                "L5": 6,
+                "dampen_taken": -5
               }
             }
           ]
@@ -59132,18 +59707,35 @@
       ],
       "records": [
         {
+          "id": "eff:Domain Lord ground",
+          "on": "pulse",
+          "limit": {
+            "per_fight": 1
+          },
+          "if": [
+            {
+              "read": "tag.domain",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "ground_tag": {
+                "tag": "home_ground",
+                "for": 12.0
+              }
+            }
+          ]
+        },
+        {
           "id": "eff:Domain Lord",
           "on": "always",
           "if": [
             {
-              "read": "time",
+              "read": "tag.domain",
               "op": ">=",
-              "value": 10.0
-            },
-            {
-              "read": "time",
-              "op": "<=",
-              "value": 22.0
+              "value": 1
             }
           ],
           "do": [
@@ -59171,14 +59763,9 @@
           "on": "pulse",
           "if": [
             {
-              "read": "time",
+              "read": "tag.domain",
               "op": ">=",
-              "value": 10.0
-            },
-            {
-              "read": "time",
-              "op": "<=",
-              "value": 22.0
+              "value": 1
             }
           ],
           "do": [
@@ -59213,6 +59800,139 @@
       ],
       "records": [
         {
+          "id": "eff:Domain Rules no_evade",
+          "on": "always",
+          "if": [
+            {
+              "read": "tag.domain",
+              "op": ">=",
+              "value": 1
+            },
+            {
+              "read": "own.life.prep.vuc_rules.no_evade",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "no_evade": 1,
+                "acc": 500
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Domain Rules heavy_air",
+          "on": "foe_art_fired",
+          "limit": {
+            "cooldown": 2.0
+          },
+          "if": [
+            {
+              "read": "tag.domain",
+              "op": ">=",
+              "value": 1
+            },
+            {
+              "read": "own.life.prep.vuc_rules.heavy_air",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "timer": {
+                "side": "foe",
+                "which": "next",
+                "by": 0.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Domain Rules lords_stacks",
+          "on": "always",
+          "if": [
+            {
+              "read": "tag.domain",
+              "op": ">=",
+              "value": 1
+            },
+            {
+              "read": "own.life.prep.vuc_rules.lords_stacks",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "stack_more": 25
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Domain Rules silent_ground",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 4.0
+          },
+          "if": [
+            {
+              "read": "tag.domain",
+              "op": ">=",
+              "value": 1
+            },
+            {
+              "read": "own.life.prep.vuc_rules.silent_ground",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "silence",
+                "stacks": 1,
+                "dur": 2,
+                "side": "foe"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Domain Rules bright_ground",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 3.0
+          },
+          "if": [
+            {
+              "read": "tag.domain",
+              "op": ">=",
+              "value": 1
+            },
+            {
+              "read": "own.life.prep.vuc_rules.bright_ground",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "exposed",
+                "stacks": 1,
+                "dur": 3,
+                "side": "foe"
+              }
+            }
+          ]
+        },
+        {
           "id": "eff:Domain Rules",
           "on": "pulse",
           "limit": {
@@ -59220,14 +59940,14 @@
           },
           "if": [
             {
-              "read": "time",
+              "read": "tag.domain",
               "op": ">=",
-              "value": 10.0
+              "value": 1
             },
             {
-              "read": "time",
+              "read": "own.life.prep.vuc_rules.count",
               "op": "<=",
-              "value": 22.0
+              "value": 0
             }
           ],
           "do": [
@@ -60608,9 +61328,36 @@
       "host_dao": [
         "kiep"
       ],
-      "not_run": true,
-      "host": "preparation",
-      "records": []
+      "records": [
+        {
+          "id": "eff:Easy Trial",
+          "on": "always",
+          "if": [
+            {
+              "any": [
+                {
+                  "read": "own.life.prep.kiep_trials.count",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "own.life.prep.kiep_trials",
+                  "op": ">=",
+                  "value": 1
+                }
+              ]
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "dampen_taken": 10,
+                "ward_pct": 25
+              }
+            }
+          ]
+        }
+      ]
     },
     "Easy Vow": {
       "rule": "Your first Vow gives +50% of its bonus.",
@@ -60625,6 +61372,13 @@
         {
           "id": "eff:Easy Vow",
           "on": "always",
+          "if": [
+            {
+              "read": "own.life.prep.thien_vows.count",
+              "op": ">=",
+              "value": 1
+            }
+          ],
           "do": [
             {
               "mod": {
@@ -61108,9 +61862,36 @@
       ],
       "records": [
         {
+          "id": "eff:Endless Domain open",
+          "on": "pulse",
+          "limit": {
+            "per_fight": 1
+          },
+          "if": [
+            {
+              "read": "time",
+              "op": ">=",
+              "value": 15.0
+            }
+          ],
+          "do": [
+            {
+              "ground_tag": {
+                "tag": "domain",
+                "cost_qi_share": 0.4
+              }
+            }
+          ]
+        },
+        {
           "id": "eff:Endless Domain",
           "on": "always",
           "if": [
+            {
+              "read": "tag.domain",
+              "op": ">=",
+              "value": 1
+            },
             {
               "read": "time",
               "op": ">=",
@@ -61700,17 +62481,10 @@
       "records": [
         {
           "id": "eff:Every Move Was Planned",
-          "on": "was_hit",
+          "on": "foe_art_fired",
           "limit": {
             "cooldown": 4.0
           },
-          "if": [
-            {
-              "read": "event.amount",
-              "op": ">",
-              "value": 0
-            }
-          ],
           "do": [
             {
               "free_hit": {
@@ -61776,6 +62550,13 @@
         {
           "id": "eff:Every Thread Leads to You webs",
           "on": "fight_start",
+          "if": [
+            {
+              "read": "own.life.prep.ti_webs",
+              "op": "<=",
+              "value": 0
+            }
+          ],
           "do": [
             {
               "counter": {
@@ -62014,13 +62795,32 @@
       ],
       "records": [
         {
+          "id": "eff:Fading Bloom decay",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "batch_decay_share": 0.15,
+                "kind": "buff"
+              }
+            }
+          ]
+        },
+        {
           "id": "eff:Fading Bloom gain",
           "on": "batch_ended",
+          "filter": {
+            "kind": "buff"
+          },
+          "scale": {
+            "read": "event.stacks",
+            "per": 1
+          },
           "do": [
             {
               "counter": {
                 "id": "fading_charge",
-                "add": 4
+                "add": 1
               }
             }
           ]
@@ -63732,6 +64532,7 @@
       "host_dao": [
         "the"
       ],
+      "body_as_L3": true,
       "records": [
         {
           "id": "eff:Flesh Made Saint",
@@ -63739,7 +64540,6 @@
           "do": [
             {
               "mod": {
-                "L3": 35,
                 "block": 30
               }
             }
@@ -64178,20 +64978,8 @@
       "host_dao": [
         "si"
       ],
-      "records": [
-        {
-          "id": "eff:Forget the Self",
-          "on": "always",
-          "do": [
-            {
-              "mod": {
-                "L2": 12,
-                "kind": "art"
-              }
-            }
-          ]
-        }
-      ]
+      "unscoped_to_scope": 1.2,
+      "records": []
     },
     "Form Is Emptiness": {
       "rule": "The first curse each foe art would place on you fails, and debuff stacks placed on you are 20% fewer.",
@@ -66972,8 +67760,134 @@
       ],
       "records": [
         {
+          "id": "eff:Heaven's Rule no_mending",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 4.0
+          },
+          "if": [
+            {
+              "read": "own.life.prep.thien_dao_rule.no_mending",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "withering",
+                "stacks": 1,
+                "dur": 4,
+                "side": "foe"
+              }
+            },
+            {
+              "status": {
+                "id": "withering",
+                "stacks": 1,
+                "dur": 4,
+                "side": "own"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Heaven's Rule measured_stacks",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 4.0
+          },
+          "if": [
+            {
+              "read": "own.life.prep.thien_dao_rule.measured_stacks",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "stagnation",
+                "stacks": 3,
+                "dur": 4,
+                "side": "foe"
+              }
+            },
+            {
+              "status": {
+                "id": "stagnation",
+                "stacks": 3,
+                "dur": 4,
+                "side": "own"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Heaven's Rule measured_haste",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 4.0
+          },
+          "if": [
+            {
+              "read": "own.life.prep.thien_dao_rule.measured_haste",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "slowed_time",
+                "stacks": 2,
+                "dur": 4,
+                "side": "foe"
+              }
+            },
+            {
+              "status": {
+                "id": "slowed_time",
+                "stacks": 2,
+                "dur": 4,
+                "side": "own"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Heaven's Rule no_refusal",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.life.prep.thien_dao_rule.no_refusal",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "foe_no_refusal": 1
+              }
+            }
+          ]
+        },
+        {
           "id": "eff:Heaven's Rule",
           "on": "fight_start",
+          "if": [
+            {
+              "read": "own.life.prep.thien_dao_rule.count",
+              "op": "<=",
+              "value": 0
+            },
+            {
+              "read": "own.life.prep.thien_dao_rule",
+              "op": "<=",
+              "value": 0
+            }
+          ],
           "do": [
             {
               "status": {
@@ -68854,7 +69768,7 @@
           "do": [
             {
               "mod": {
-                "art_speed": 5
+                "snap_cd_to_pulse": 0.05
               }
             }
           ]
@@ -68877,6 +69791,18 @@
         }
       ],
       "records": [
+        {
+          "id": "eff:Keep the Best lock",
+          "on": "foe_art_fired",
+          "do": [
+            {
+              "copy_foe_art": {
+                "dmg_mult": 0.7,
+                "lock_one": true
+              }
+            }
+          ]
+        },
         {
           "id": "eff:Keep the Best",
           "on": "always",
@@ -69250,7 +70176,7 @@
           "id": "eff:Lantern of Souls",
           "on": "always",
           "scale": {
-            "read": "own.life.soul_charges",
+            "read": "own.life.prep.hoang_tuyen_lantern",
             "per": 1,
             "cap": 9
           },
@@ -73711,14 +74637,14 @@
           "id": "eff:Ninefold Lantern",
           "on": "always",
           "scale": {
-            "read": "own.life.soul_charges",
+            "read": "own.life.prep.hoang_tuyen_lantern",
             "per": 1,
             "cap": 18
           },
           "do": [
             {
               "mod": {
-                "x_soul": 5
+                "x_soul": 1
               }
             }
           ]
@@ -74931,10 +75857,15 @@
         {
           "id": "eff:One Foot Already Below",
           "on": "always",
+          "scale": {
+            "read": "own.life.prep.hoang_tuyen_depth",
+            "per": 1,
+            "cap": 9
+          },
           "do": [
             {
               "mod": {
-                "L5": 10
+                "L5": 2
               }
             }
           ]
@@ -77360,11 +78291,12 @@
       "records": [
         {
           "id": "eff:Quick Study",
-          "on": "fight_start",
+          "on": "foe_art_fired",
           "do": [
             {
-              "mod": {
-                "opening_haste": 50
+              "copy_foe_art": {
+                "dmg_mult": 0.7,
+                "half_first_cd": true
               }
             }
           ]
@@ -77948,6 +78880,9 @@
               "refuse_down": {
                 "hp_share": 0.001
               }
+            },
+            {
+              "swap_loadout": {}
             },
             {
               "heal": {
@@ -78791,12 +79726,123 @@
       ],
       "records": [
         {
-          "id": "eff:Rewrite a Law",
+          "id": "eff:Rewrite a Law cooldown_min",
           "on": "always",
+          "if": [
+            {
+              "read": "own.life.prep.thien_dao_law.cooldown_min",
+              "op": ">=",
+              "value": 1
+            }
+          ],
           "do": [
             {
               "mod": {
-                "art_speed": 15,
+                "art_speed": 15
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Rewrite a Law soul_lockout",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.life.prep.thien_dao_law.soul_lockout",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "soul_res": 15,
+                "x_soul": 10
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Rewrite a Law trigger_depth",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.life.prep.thien_dao_law.trigger_depth",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L5": 12,
+                "kind": "trigger"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Rewrite a Law cleanse_share",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.life.prep.thien_dao_law.cleanse_share",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "cleanse_resist": 20,
+                "status_resist": 15
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Rewrite a Law stack_cap",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.life.prep.thien_dao_law.stack_cap",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "stack_more": 15
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Rewrite a Law",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.life.prep.thien_dao_law",
+              "op": "<=",
+              "value": 0
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "art_speed": 15
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Rewrite a Law closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
                 "L2": -15
               }
             }
@@ -79655,9 +80701,9 @@
           ],
           "do": [
             {
-              "gain_qi": {
-                "share": 0.3,
-                "of": "qi_max"
+              "remove_art": {
+                "min_cd": 6.0,
+                "refund_qi_share": 0.3
               }
             },
             {
@@ -79723,9 +80769,9 @@
           ],
           "do": [
             {
-              "gain_qi": {
-                "share": 0.3,
-                "of": "qi_max"
+              "remove_art": {
+                "min_cd": 6.0,
+                "refund_qi_share": 0.3
               }
             },
             {
@@ -79786,14 +80832,9 @@
           "on": "always",
           "if": [
             {
-              "read": "time",
+              "read": "tag.domain",
               "op": ">=",
-              "value": 10.0
-            },
-            {
-              "read": "time",
-              "op": "<=",
-              "value": 22.0
+              "value": 1
             }
           ],
           "do": [
@@ -82770,11 +83811,18 @@
       "records": [
         {
           "id": "eff:Small Rite cost",
-          "on": "fight_start",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.life.prep.ma_sacrifice.hp_10_small",
+              "op": ">=",
+              "value": 1
+            }
+          ],
           "do": [
             {
-              "burn_life": {
-                "share": 0.1
+              "mod": {
+                "dampen_taken": -10
               }
             }
           ]
@@ -82782,6 +83830,13 @@
         {
           "id": "eff:Small Rite power",
           "on": "always",
+          "if": [
+            {
+              "read": "own.life.prep.ma_sacrifice.hp_10_small",
+              "op": ">=",
+              "value": 1
+            }
+          ],
           "do": [
             {
               "mod": {
@@ -83194,8 +84249,33 @@
       ],
       "records": [
         {
+          "id": "eff:Son of Heaven dual",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.life.prep.hoang_decree.count",
+              "op": ">=",
+              "value": 2
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L5": 8
+              }
+            }
+          ]
+        },
+        {
           "id": "eff:Son of Heaven",
           "on": "fight_start",
+          "if": [
+            {
+              "read": "own.life.prep.hoang_decree.count",
+              "op": "<",
+              "value": 2
+            }
+          ],
           "do": [
             {
               "status": {
@@ -84050,10 +85130,15 @@
         {
           "id": "eff:Spring Water",
           "on": "always",
+          "scale": {
+            "read": "own.life.prep.hoang_tuyen_depth",
+            "per": 1,
+            "cap": 9
+          },
           "do": [
             {
               "mod": {
-                "healing": 10
+                "healing": 2
               }
             }
           ]
@@ -84622,15 +85707,11 @@
       "records": [
         {
           "id": "eff:Steal the Art",
-          "on": "was_hit",
-          "limit": {
-            "cooldown": 4.0
-          },
+          "on": "foe_art_fired",
           "do": [
             {
-              "free_hit": {
-                "c": 0.55,
-                "dtype": "force"
+              "copy_foe_art": {
+                "dmg_mult": 0.7
               }
             },
             {
@@ -87536,15 +88617,64 @@
       "host_dao": [
         "hoa_lac"
       ],
+      "counters": [
+        {
+          "id": "last_bloom_charge"
+        }
+      ],
       "records": [
         {
-          "id": "eff:The Last Bloom",
+          "id": "eff:The Last Bloom gain",
           "on": "batch_ended",
+          "filter": {
+            "kind": "buff"
+          },
+          "scale": {
+            "read": "event.stacks",
+            "per": 1
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "last_bloom_charge",
+                "add": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:The Last Bloom mod",
+          "on": "always",
+          "scale": {
+            "read": "own.counter.last_bloom_charge",
+            "per": 1
+          },
           "do": [
             {
               "mod": {
-                "L5": 15,
-                "for": 4
+                "L5": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:The Last Bloom spend",
+          "on": "hit_landed",
+          "filter": {
+            "kind": "art"
+          },
+          "if": [
+            {
+              "read": "own.counter.last_bloom_charge",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "counter": {
+                "id": "last_bloom_charge",
+                "set": 0
               }
             }
           ]
@@ -87760,11 +88890,34 @@
         {
           "id": "eff:The Mind Does Not Move",
           "on": "always",
+          "scale": {
+            "read": "own.life.prep.thien_vows.count",
+            "per": 1,
+            "cap": 4
+          },
           "do": [
             {
               "mod": {
-                "L5": 28,
-                "resist": 12
+                "L5": 4
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:The Mind Does Not Move fourth",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.life.prep.thien_vows.count",
+              "op": ">=",
+              "value": 4
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L5": 10,
+                "resist": 4
               }
             }
           ]
@@ -88181,10 +89334,36 @@
         {
           "id": "eff:The Price Is Paid Later",
           "on": "always",
+          "if": [
+            {
+              "read": "own.life.prep.ma_sacrifice.count",
+              "op": ">=",
+              "value": 2
+            }
+          ],
           "do": [
             {
               "mod": {
                 "L5": 25
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:The Price Is Paid Later closes",
+          "on": "fight_start",
+          "fixed": true,
+          "if": [
+            {
+              "read": "own.life.prep.ma_sacrifice.count",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "burn_life": {
+                "years": 0.0833
               }
             }
           ]
@@ -88462,10 +89641,41 @@
         "tinh"
       ],
       "diagram_always": true,
+      "carried_ground": true,
+      "carried_count": 2,
       "records": [
         {
           "id": "eff:The Sky Is Your Array",
           "on": "always",
+          "if": [
+            {
+              "read": "own.life.carried_ground_share",
+              "op": ">",
+              "value": 0
+            }
+          ],
+          "scale": {
+            "read": "own.life.carried_ground_share",
+            "per": 0.1
+          },
+          "do": [
+            {
+              "mod": {
+                "L4": 2.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:The Sky Is Your Array base",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.life.carried_ground_share",
+              "op": "<=",
+              "value": 0
+            }
+          ],
           "do": [
             {
               "mod": {
@@ -88696,21 +89906,13 @@
       "records": [
         {
           "id": "eff:The Thousand-Art Thief",
-          "on": "was_hit",
-          "limit": {
-            "cooldown": 3.0
-          },
+          "on": "foe_art_fired",
           "do": [
             {
-              "free_hit": {
-                "c": 0.45,
-                "dtype": "force"
-              }
-            },
-            {
-              "mod": {
-                "cost_red": 0.2,
-                "for": 3
+              "copy_foe_art": {
+                "dmg_mult": 1.0,
+                "free_cost_cap": 0.2,
+                "half_first_cd": true
               }
             }
           ]
@@ -88822,6 +90024,30 @@
         }
       ],
       "records": [
+        {
+          "id": "eff:The Wheel Turns init",
+          "on": "fight_start",
+          "if": [
+            {
+              "read": "own.life.prep.luan_hoi_path",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "scale": {
+            "read": "own.life.prep.luan_hoi_path",
+            "per": 1,
+            "cap": 5
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "lh_path",
+                "add": 1
+              }
+            }
+          ]
+        },
         {
           "id": "eff:The Wheel Turns step",
           "on": "pulse",
@@ -89332,14 +90558,9 @@
           "on": "always",
           "if": [
             {
-              "read": "time",
+              "read": "tag.domain",
               "op": ">=",
-              "value": 10.0
-            },
-            {
-              "read": "time",
-              "op": "<=",
-              "value": 22.0
+              "value": 1
             }
           ],
           "do": [
@@ -89483,6 +90704,9 @@
       "host_dao": [
         "chuong"
       ],
+      "free_slots": {
+        "palm": 2
+      },
       "records": [
         {
           "id": "eff:Thousand-Hand Body speed",
@@ -90911,6 +92135,13 @@
           ],
           "do": [
             {
+              "ground_tag": {
+                "tag": "domain",
+                "for": 12.0,
+                "cost_qi_share": 0.2
+              }
+            },
+            {
               "counter": {
                 "id": "vuc_active",
                 "set": 1
@@ -90923,14 +92154,9 @@
           "on": "always",
           "if": [
             {
-              "read": "time",
+              "read": "tag.domain",
               "op": ">=",
-              "value": 10.0
-            },
-            {
-              "read": "time",
-              "op": "<=",
-              "value": 22.0
+              "value": 1
             }
           ],
           "do": [
@@ -91437,10 +92663,15 @@
         {
           "id": "eff:Used to the Dark cold",
           "on": "always",
+          "scale": {
+            "read": "own.life.prep.hoang_tuyen_depth",
+            "per": 1,
+            "cap": 9
+          },
           "do": [
             {
               "mod": {
-                "resist": 15,
+                "resist": 3,
                 "dtype": "cold"
               }
             }
@@ -91449,10 +92680,15 @@
         {
           "id": "eff:Used to the Dark chaos",
           "on": "always",
+          "scale": {
+            "read": "own.life.prep.hoang_tuyen_depth",
+            "per": 1,
+            "cap": 9
+          },
           "do": [
             {
               "mod": {
-                "resist": 15,
+                "resist": 3,
                 "dtype": "chaos"
               }
             }
@@ -91728,6 +92964,13 @@
         {
           "id": "eff:Vow of Silence",
           "on": "always",
+          "if": [
+            {
+              "read": "own.life.prep.thien_vows.no_curses",
+              "op": ">=",
+              "value": 1
+            }
+          ],
           "do": [
             {
               "mod": {
@@ -91752,11 +92995,16 @@
         {
           "id": "eff:Vows",
           "on": "always",
+          "scale": {
+            "read": "own.life.prep.thien_vows.count",
+            "per": 1,
+            "cap": 3
+          },
           "do": [
             {
               "mod": {
-                "L5": 20,
-                "resist": 8
+                "L5": 10,
+                "resist": 4
               }
             }
           ]
@@ -91931,6 +93179,22 @@
         {
           "id": "eff:Walk Into the Storm",
           "on": "always",
+          "if": [
+            {
+              "any": [
+                {
+                  "read": "own.life.prep.kiep_trials.count",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "own.life.prep.kiep_trials",
+                  "op": ">=",
+                  "value": 1
+                }
+              ]
+            }
+          ],
           "do": [
             {
               "mod": {
@@ -92612,6 +93876,37 @@
         {
           "id": "eff:Webs init",
           "on": "fight_start",
+          "if": [
+            {
+              "read": "own.life.prep.ti_webs",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "scale": {
+            "read": "own.life.prep.ti_webs",
+            "per": 1,
+            "cap": 6
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "ti_webs",
+                "add": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Webs init default",
+          "on": "fight_start",
+          "if": [
+            {
+              "read": "own.life.prep.ti_webs",
+              "op": "<=",
+              "value": 0
+            }
+          ],
           "do": [
             {
               "counter": {
@@ -92623,7 +93918,7 @@
         },
         {
           "id": "eff:Webs snap",
-          "on": "was_hit",
+          "on": "foe_art_fired",
           "limit": {
             "cooldown": 2.0
           },
@@ -92890,6 +94185,9 @@
       "host_dao": [
         "hu_thuc"
       ],
+      "free_slots": {
+        "feint": 3
+      },
       "records": [
         {
           "id": "eff:Which Blow Was Real closes",
@@ -93758,18 +95056,59 @@
       ],
       "records": [
         {
-          "id": "eff:Within My Domain, I Decide w1",
-          "on": "always",
+          "id": "eff:Within My Domain, I Decide open1",
+          "on": "pulse",
+          "limit": {
+            "per_fight": 1
+          },
           "if": [
             {
               "read": "time",
               "op": ">=",
               "value": 10.0
-            },
+            }
+          ],
+          "do": [
+            {
+              "ground_tag": {
+                "tag": "domain",
+                "for": 12.0,
+                "cost_qi_share": 0.2
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Within My Domain, I Decide open2",
+          "on": "pulse",
+          "limit": {
+            "per_fight": 1
+          },
+          "if": [
             {
               "read": "time",
-              "op": "<=",
-              "value": 22.0
+              "op": ">=",
+              "value": 28.0
+            }
+          ],
+          "do": [
+            {
+              "ground_tag": {
+                "tag": "domain",
+                "for": 12.0,
+                "cost_qi_share": 0.2
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Within My Domain, I Decide mod",
+          "on": "always",
+          "if": [
+            {
+              "read": "tag.domain",
+              "op": ">=",
+              "value": 1
             }
           ],
           "do": [
@@ -93781,61 +95120,14 @@
           ]
         },
         {
-          "id": "eff:Within My Domain, I Decide w2",
-          "on": "always",
-          "if": [
-            {
-              "read": "time",
-              "op": ">=",
-              "value": 28.0
-            },
-            {
-              "read": "time",
-              "op": "<=",
-              "value": 40.0
-            }
-          ],
-          "do": [
-            {
-              "mod": {
-                "L4": 25
-              }
-            }
-          ]
-        },
-        {
-          "id": "eff:Within My Domain, I Decide closes1",
+          "id": "eff:Within My Domain, I Decide closes",
           "on": "always",
           "fixed": true,
           "if": [
             {
-              "read": "time",
+              "read": "tag.domain",
               "op": "<",
-              "value": 10.0
-            }
-          ],
-          "do": [
-            {
-              "mod": {
-                "L2": -25
-              }
-            }
-          ]
-        },
-        {
-          "id": "eff:Within My Domain, I Decide closes2",
-          "on": "always",
-          "fixed": true,
-          "if": [
-            {
-              "read": "time",
-              "op": ">",
-              "value": 22.0
-            },
-            {
-              "read": "time",
-              "op": "<",
-              "value": 28.0
+              "value": 1
             }
           ],
           "do": [
@@ -94128,8 +95420,125 @@
       ],
       "records": [
         {
+          "id": "eff:You Are the Law no_mending",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 4.0
+          },
+          "if": [
+            {
+              "read": "own.life.prep.thien_dao_rule.count",
+              "op": ">=",
+              "value": 2
+            },
+            {
+              "read": "own.life.prep.thien_dao_rule.no_mending",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "withering",
+                "stacks": 1,
+                "dur": 4,
+                "side": "foe"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:You Are the Law measured_stacks",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 4.0
+          },
+          "if": [
+            {
+              "read": "own.life.prep.thien_dao_rule.count",
+              "op": ">=",
+              "value": 2
+            },
+            {
+              "read": "own.life.prep.thien_dao_rule.measured_stacks",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "stagnation",
+                "stacks": 5,
+                "dur": 4,
+                "side": "foe"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:You Are the Law measured_haste",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 4.0
+          },
+          "if": [
+            {
+              "read": "own.life.prep.thien_dao_rule.count",
+              "op": ">=",
+              "value": 2
+            },
+            {
+              "read": "own.life.prep.thien_dao_rule.measured_haste",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "slowed_time",
+                "stacks": 2,
+                "dur": 4,
+                "side": "foe"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:You Are the Law no_refusal",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.life.prep.thien_dao_rule.count",
+              "op": ">=",
+              "value": 2
+            },
+            {
+              "read": "own.life.prep.thien_dao_rule.no_refusal",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "foe_no_refusal": 1
+              }
+            }
+          ]
+        },
+        {
           "id": "eff:You Are the Law",
           "on": "fight_start",
+          "if": [
+            {
+              "read": "own.life.prep.thien_dao_rule.count",
+              "op": "<",
+              "value": 2
+            }
+          ],
           "do": [
             {
               "status": {

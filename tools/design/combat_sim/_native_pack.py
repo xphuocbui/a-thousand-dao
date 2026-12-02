@@ -16,6 +16,7 @@ STANDARD_TAGS = (
     "movement", "rekindled", "tick", "composed", "pressing", "field", "phu_bao", "heal", "buff", "debuff",
     "hoa", "thuy", "tho", "kim", "moc", "bang", "loi", "phong", "quang", "am",
     "saber", "spear", "feint", "forbidden", "demonic", "ghost", "undead", "creature",
+    "domain", "landscape", "pill", "artifact_active",
 )
 
 WARD_MODEL_ID = {
@@ -219,6 +220,8 @@ def constants_to_dict(E):
         "realm_lifespan": [float(x) for x in getattr(E, "REALM_LIFESPAN", ())],
         "layer_caps": [float(x) for x in K["layer_caps"]],
         "l1_soft": [float(x) for x in K["l1_soft"]],
+        "body_as_l3_pts": [float(x) for x in K.get("body_as_l3_pts", (35.0, 50.0, 70.0, 95.0, 125.0))],
+        "carried_ground_shares": [float(x) for x in K.get("carried_ground_shares", (1.0, 0.7, 0.5))],
         "dtypes": list(DTYPES_LIST),
         "elements": list(ELEMENTS_LIST),
         "request_tags": req_tags,
@@ -451,6 +454,7 @@ def pack_art_base(a):
         "talisman_template": str(a.talisman_template),
         "talisman_free_slot": bool(a.talisman_free_slot),
         "talisman_cost_cd_mult": float(a.talisman_cost_cd_mult),
+        "free_slot_kind": str(getattr(a, "free_slot_kind", "") or ""),
     }
 
 
@@ -646,39 +650,44 @@ def profile_to_dict(b, E):
             "evade": float(w.get("evade", 0.0)),
         })
 
-    arts_arr = []
-    for a in (b.arts or ()):
-        ad = pack_art_base(a)
-        ad["guards"] = [pack_cond(g, err_cls) for g in (a.guards or ())]
-        ad["movements"] = [
-            {
-                "n": int(mv.get("n", 0)),
-                "do": [pack_action(act, err_cls) for act in (mv.get("do") or ())],
-                "effect_id": "%s-movement" % a.name,
-            }
-            for mv in (a.movements or ())
-        ]
-        steps_out = []
-        for sd in (a.steps or ()):
-            step_art = E.override(a, sd)
-            steps_out.append({
-                "conds": [pack_cond(c, err_cls) for c in (sd.get("unlock") or sd.get("conds") or ())],
-                "hp_cost": float(sd.get("hp_cost", 0.0)),
-                "pay": [pack_action(act, err_cls) for act in (sd.get("pay") or ())],
-                "pay_effect_id": "%s-step" % a.name,
-                "art": pack_art_base(step_art),
-            })
-        ad["steps"] = steps_out
-        emp_out = []
-        for em in (a.empower or ()):
-            emp_out.append({
-                "conds": [pack_cond(c, err_cls) for c in (em.get("if") or em.get("conds") or ())],
-                "pay": [pack_action(act, err_cls) for act in (em.get("pay") or ())],
-                "pay_effect_id": "%s-empower" % a.name,
-                "override": _pack_override(em, err_cls),
-            })
-        ad["empower"] = emp_out
-        arts_arr.append(ad)
+    def _pack_arts_seq(seq):
+        out = []
+        for a in (seq or ()):
+            ad = pack_art_base(a)
+            ad["guards"] = [pack_cond(g, err_cls) for g in (a.guards or ())]
+            ad["movements"] = [
+                {
+                    "n": int(mv.get("n", 0)),
+                    "do": [pack_action(act, err_cls) for act in (mv.get("do") or ())],
+                    "effect_id": "%s-movement" % a.name,
+                }
+                for mv in (a.movements or ())
+            ]
+            steps_out = []
+            for sd in (a.steps or ()):
+                step_art = E.override(a, sd)
+                steps_out.append({
+                    "conds": [pack_cond(c, err_cls) for c in (sd.get("unlock") or sd.get("conds") or ())],
+                    "hp_cost": float(sd.get("hp_cost", 0.0)),
+                    "pay": [pack_action(act, err_cls) for act in (sd.get("pay") or ())],
+                    "pay_effect_id": "%s-step" % a.name,
+                    "art": pack_art_base(step_art),
+                })
+            ad["steps"] = steps_out
+            emp_out = []
+            for em in (a.empower or ()):
+                emp_out.append({
+                    "conds": [pack_cond(c, err_cls) for c in (em.get("if") or em.get("conds") or ())],
+                    "pay": [pack_action(act, err_cls) for act in (em.get("pay") or ())],
+                    "pay_effect_id": "%s-empower" % a.name,
+                    "override": _pack_override(em, err_cls),
+                })
+            ad["empower"] = emp_out
+            out.append(ad)
+        return out
+
+    arts_arr = _pack_arts_seq(b.arts)
+    alt_arts_arr = _pack_arts_seq(getattr(b, "alt_arts", None))
 
     comps_arr = []
     default_cd = float(E.K["basic_cooldown"])
@@ -773,6 +782,8 @@ def profile_to_dict(b, E):
         "shields": shields_arr,
         "wards": wards_arr,
         "arts": arts_arr,
+        "alt_arts": alt_arts_arr,
+        "max_art_slots": int(getattr(b, "max_art_slots", 0) or 0),
         "companions": comps_arr,
     }
 

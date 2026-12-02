@@ -193,7 +193,15 @@ inline std::string resolve_hash_name(const FcProbe &h, const fc::Side *s, uint64
 		return std::string();
 	}
 	if (s != nullptr && s->p != nullptr) {
-		for (const fc::ArtDef &art : s->p->arts) {
+		for (const fc::ArtDef &art : s->arts()) {
+			if (art.id_hash == hv) {
+				return art.id;
+			}
+			if (art.group_hash == hv) {
+				return art.group;
+			}
+		}
+		for (const fc::ArtDef &art : s->p->alt_arts) {
 			if (art.id_hash == hv) {
 				return art.id;
 			}
@@ -206,13 +214,22 @@ inline std::string resolve_hash_name(const FcProbe &h, const fc::Side *s, uint64
 		}
 	}
 	if (h.fight != nullptr) {
-		const fc::Profile *profs[2] = { h.fight->a.p, h.fight->b.p };
+		const fc::Side *sides[2] = { &h.fight->a, &h.fight->b };
 		for (int pi = 0; pi < 2; pi++) {
-			const fc::Profile *p = profs[pi];
+			const fc::Side *sd = sides[pi];
+			const fc::Profile *p = sd->p;
 			if (p == nullptr) {
 				continue;
 			}
-			for (const fc::ArtDef &art : p->arts) {
+			for (const fc::ArtDef &art : sd->arts()) {
+				if (art.id_hash == hv) {
+					return art.id;
+				}
+				if (art.group_hash == hv) {
+					return art.group;
+				}
+			}
+			for (const fc::ArtDef &art : p->alt_arts) {
 				if (art.id_hash == hv) {
 					return art.id;
 				}
@@ -254,11 +271,11 @@ inline bool resolve_art_arg(const FcProbe &h, const fc::Side &s, const JVal &cmd
 	}
 	int art_idx = static_cast<int>(int_or(cmd, "art_idx", -1));
 	if (art_idx >= 0) {
-		if (static_cast<size_t>(art_idx) >= s.p->arts.size()) {
+		if (static_cast<size_t>(art_idx) >= s.arts().size()) {
 			err = "art_idx out of range";
 			return false;
 		}
-		out_art = &s.p->arts[static_cast<size_t>(art_idx)];
+		out_art = &s.arts()[static_cast<size_t>(art_idx)];
 		return true;
 	}
 	if (require_art) {
@@ -661,6 +678,33 @@ inline void write_side_state(const FcProbe &h, JWriter &w, fc::Side &s) {
 	w.kv_int("t_act", s.t_act);
 	w.kv_int("t_move", s.t_move);
 	w.kv_int("last_hit_t", s.last_hit_t);
+	w.kv_bool("using_alt_loadout", s.using_alt_loadout);
+	w.kv_str("last_seen_foe_art_id", s.last_seen_foe_art_id);
+	w.kv_double("deferred_hp_cost", s.deferred_hp_cost);
+	w.key("art_ids");
+	w.begin_arr();
+	for (const fc::ArtDef &a : s.arts()) {
+		w.val_str(a.id);
+	}
+	w.end_arr();
+	w.key("art_removed");
+	w.begin_arr();
+	for (uint8_t rem : s.art_removed) {
+		w.val_int(static_cast<int64_t>(rem));
+	}
+	w.end_arr();
+	w.key("ground_tags");
+	w.begin_arr();
+	for (const fc::TimedTag &tt : s.ground_tags) {
+		if (tt.until_ms < 0 || tt.until_ms > h.fight->t) {
+			w.begin_obj();
+			w.kv_int("tag_id", tt.tag_id);
+			w.kv_str("tag", resolve_tag_name(h, tt.tag_id));
+			w.kv_int("until_ms", tt.until_ms);
+			w.end_obj();
+		}
+	}
+	w.end_arr();
 
 	w.key("plog");
 	w.begin_arr();
@@ -2217,7 +2261,7 @@ FC_API char *fc_probe_call(FcProbe *h, const char *cmd_json, char **err_out) {
 		}
 		int art_idx = static_cast<int>(int_or(cmd, "art_idx", -1));
 		fc::Side &s = f.side(si);
-		if (art_idx < 0 || static_cast<size_t>(art_idx) >= s.p->arts.size()) {
+		if (art_idx < 0 || static_cast<size_t>(art_idx) >= s.arts().size()) {
 			return fail("feed: art_idx out of range");
 		}
 		f.feed(s, static_cast<size_t>(art_idx));

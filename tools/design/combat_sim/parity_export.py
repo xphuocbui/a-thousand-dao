@@ -123,8 +123,9 @@ LATE_ART_FIELDS = {
     "talisman_ward_s": 0.0, "talisman_ward_dur": 0.0,
     "talisman_cleanse_share": 0.0, "talisman_cleanse_curses": 0,
     "talisman_template": "", "talisman_free_slot": False, "talisman_cost_cd_mult": 1.0,
+    "free_slot_kind": "",
 }
-LATE_BUILD_FIELDS = {"pill": {}, "tech_layers": {}, "meters": {}, "phu_bao": {}, "life": {}}
+LATE_BUILD_FIELDS = {"pill": {}, "tech_layers": {}, "meters": {}, "phu_bao": {}, "life": {}, "alt_arts": []}
 
 
 def as_doc(b):
@@ -233,6 +234,8 @@ def main(argv):
     default_build = dataclasses.asdict(E.Build("dummy"))
     if default_build.get("life") == {}:
         default_build.pop("life", None)
+    if default_build.get("alt_arts") == []:
+        default_build.pop("alt_arts", None)
     defaults = json.dumps(dict(generated_by="tools/design/combat_sim/parity_export.py",
                                build=default_build, art=as_doc_art(E.Art("art"))),
                           indent=1, ensure_ascii=False) + "\n"

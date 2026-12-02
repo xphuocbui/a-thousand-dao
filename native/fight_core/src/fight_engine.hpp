@@ -35,6 +35,18 @@ inline void reset_side(Side &s) {
 	s.charges.clear();
 	s.fired.clear();
 	s.step.clear();
+	s.arts_ptr = nullptr;
+	s.live_arts.clear();
+	s.art_removed.clear();
+	s.art_locked.clear();
+	s.art_copied.clear();
+	s.art_half_first_cd.clear();
+	s.using_alt_loadout = false;
+	s.max_art_slots = 0;
+	s.last_seen_foe_art_id.clear();
+	s.ground_tags.clear();
+	s.deferred_hp_cost = 0.0;
+	s.deferred_hp_blood = false;
 	s.art_stock.clear();
 	s.tal_extra_fired.clear();
 	s.tal_shields.clear();
@@ -446,11 +458,15 @@ public:
 	// Formations rule 6 (fight.gd:353-364): firing slot i reduces cooling target timers,
 	// floored at cooldown_min_ms and never raising a timer already below it; skips already-ready targets (rem <= 0).
 	void feed(Side &s, size_t i) {
+		const auto &sarts = s.arts();
 		for (const FeedDef &fd : s.p->feeds) {
 			if (fd.from_slot != static_cast<int>(i)) {
 				continue;
 			}
 			size_t j = static_cast<size_t>(fd.to_slot);
+			if (j >= sarts.size() || j >= s.ready.size() || (j < s.art_removed.size() && s.art_removed[j] != 0)) {
+				continue;
+			}
 			int64_t rem = at_checked(s.ready, j) - t;
 			if (rem <= 0) {
 				continue;
@@ -458,9 +474,210 @@ public:
 			int64_t new_rem = std::min(rem, std::max(rem - fd.ms, k.cooldown_min_ms));
 			at_checked(s.ready, j) = t + new_rem;
 			if (log_enabled) {
-				log_row(LK_FEED, s, nullptr, at_checked(s.p->arts, j).id,
+				log_row(LK_FEED, s, nullptr, at_checked(sarts, j).id,
 						{ static_cast<double>(i), static_cast<double>(j), static_cast<double>(rem - new_rem) });
 			}
+		}
+	}
+
+	double maybe_snap_cd(Side &s, const ArtDef &art, double cd) {
+		if (has_mods(s) && may_mod(s, MK_SNAP_CD_TO_PULSE)) {
+			double tol = m(s, MK_SNAP_CD_TO_PULSE, &art.ctx);
+			if (tol > 0.0 && k.pulse > 0.0) {
+				double nearest = fmax_(1.0, std::floor(cd / k.pulse + 0.5)) * k.pulse;
+				if (std::fabs(cd - nearest) <= tol * nearest + 1e-9) {
+					cd = fmax_(k.cooldown_min, nearest);
+				}
+			}
+		}
+		return cd;
+	}
+
+	std::vector<ArtDef> &ensure_mutable_arts(Side &s) {
+		if (s.arts_ptr != &s.live_arts) {
+			const auto &cur = s.arts();
+			s.live_arts.reserve(std::max<size_t>(static_cast<size_t>(std::max(0, s.max_art_slots)) + 2, cur.size() + 4));
+			s.live_arts = cur;
+			s.arts_ptr = &s.live_arts;
+		}
+		return s.live_arts;
+	}
+
+	void swap_loadout(Side &s) {
+		s.using_alt_loadout = !s.using_alt_loadout;
+		if (s.using_alt_loadout && !s.p->alt_arts.empty()) {
+			s.live_arts = s.p->alt_arts;
+			s.arts_ptr = &s.live_arts;
+		} else if (!s.using_alt_loadout) {
+			s.arts_ptr = &s.p->arts;
+			s.live_arts.clear();
+		}
+		const auto &cur = s.arts();
+		const size_t n = cur.size();
+		s.ready.assign(n, 0);
+		s.art_soul_ready.assign(n, 0);
+		s.charges.assign(n, 0);
+		s.fired.assign(n, 0);
+		s.step.assign(n, 0);
+		s.art_stock.assign(n, -1);
+		s.tal_extra_fired.assign(n, 0);
+		s.art_removed.assign(n, 0);
+		s.art_locked.assign(n, 0);
+		s.art_copied.assign(n, 0);
+		s.art_half_first_cd.assign(n, 0);
+		s.has_talisman_cleanse = false;
+		double sl = slow(s);
+		for (size_t i = 0; i < n; i++) {
+			const ArtDef &art = cur[i];
+			s.charges[i] = art.charges;
+			s.art_stock[i] = art.talisman_stock;
+			if (art.talisman_cleanse_share > 0.0) {
+				s.has_talisman_cleanse = true;
+			}
+			double cd = fmax_(k.cooldown_min, art.cd / art_speed(s, art)) * sl;
+			if (art.is_talisman && art.talisman_cost_cd_mult != 1.0) {
+				cd = cd * art.talisman_cost_cd_mult;
+			}
+			cd = maybe_snap_cd(s, art, cd);
+			s.ready[i] = t + ms(cd);
+		}
+		s.last_art = -1;
+	}
+
+	void remove_art(Side &s, double min_cd, int preferred_slot, double refund_qi_share) {
+		const auto &cur = s.arts();
+		const size_t n = cur.size();
+		if (n == 0) {
+			return;
+		}
+		int idx = -1;
+		auto is_valid = [&](int cand) -> bool {
+			if (cand < 0 || static_cast<size_t>(cand) >= n) {
+				return false;
+			}
+			size_t ucand = static_cast<size_t>(cand);
+			if (ucand < s.art_removed.size() && s.art_removed[ucand] != 0) {
+				return false;
+			}
+			return cur[ucand].cd + 1e-9 >= min_cd;
+		};
+		if (is_valid(preferred_slot)) {
+			idx = preferred_slot;
+		}
+		if (idx < 0 && s.p != nullptr) {
+			static const int32_t kSacKey = life_key_hash("prep.ky_go_sacrifice");
+			for (const auto &kv : s.p->life) {
+				if (kv.first == kSacKey) {
+					int pslot = static_cast<int>(std::floor(kv.second + 0.5));
+					if (is_valid(pslot)) {
+						idx = pslot;
+					}
+					break;
+				}
+			}
+		}
+		if (idx < 0) {
+			for (size_t i = 0; i < n; i++) {
+				if (is_valid(static_cast<int>(i))) {
+					idx = static_cast<int>(i);
+					break;
+				}
+			}
+		}
+		if (idx < 0) {
+			return;
+		}
+		size_t uidx = static_cast<size_t>(idx);
+		if (s.art_removed.size() < n) {
+			s.art_removed.resize(n, 0);
+		}
+		s.art_removed[uidx] = 1;
+		s.ready[uidx] = (static_cast<int64_t>(1) << 60);
+		if (refund_qi_share > 0.0) {
+			s.qi = fmin_(qi_use(s), s.qi + refund_qi_share * qi_max(s));
+		}
+	}
+
+	void copy_foe_art(Side &s, int ev_slot, double dmg_mult, bool half_first_cd, double free_cost_cap, bool lock_one) {
+		Side &foe = foe_of(s);
+		const auto &farts = foe.arts();
+		int fslot = (ev_slot >= 0 && static_cast<size_t>(ev_slot) < farts.size()) ? ev_slot : foe.last_art;
+		if (fslot < 0 || static_cast<size_t>(fslot) >= farts.size()) {
+			return;
+		}
+		const ArtDef &src = farts[static_cast<size_t>(fslot)];
+		if (src.is_talisman || src.has_talisman_tag || src.escape > 0.0) {
+			return;
+		}
+		if (k.tag_ward != TAG_NONE && std::find(src.tags.begin(), src.tags.end(), k.tag_ward) != src.tags.end()) {
+			return;
+		}
+		const auto &cur = s.arts();
+		int active_ord = 0;
+		bool any_locked = false;
+		int oldest_copied = -1;
+		for (size_t j = 0; j < cur.size(); j++) {
+			if (j < s.art_removed.size() && s.art_removed[j] != 0) {
+				continue;
+			}
+			if (cur[j].id_hash == src.id_hash) {
+				return;
+			}
+			if (!cur[j].talisman_free_slot && cur[j].free_slot_kind.empty()) {
+				active_ord++;
+			}
+			if (j < s.art_locked.size() && s.art_locked[j] != 0) {
+				any_locked = true;
+			}
+			if (oldest_copied < 0 && j < s.art_copied.size() && s.art_copied[j] != 0
+					&& !(j < s.art_locked.size() && s.art_locked[j] != 0)) {
+				oldest_copied = static_cast<int>(j);
+			}
+		}
+		ArtDef cp = src.copy_for_firing();
+		cp.m_mult *= dmg_mult;
+		cp.free_slot_kind.clear();
+		cp.talisman_free_slot = false;
+		if (free_cost_cap > 0.0 && cp.cost * k.cost_scale <= free_cost_cap + 1e-9) {
+			cp.cost = 0.0;
+		}
+		rebuild_art_ctx(cp);
+		double cd = fmax_(k.cooldown_min, cp.cd / art_speed(s, cp)) * slow(s);
+		cd = maybe_snap_cd(s, cp, cd);
+		if (half_first_cd) {
+			cd = fmax_(k.cooldown_min, cd * 0.5);
+		}
+		int64_t ready_at = t + ms(cd);
+		bool do_lock = lock_one && !any_locked;
+		if (active_ord < s.max_art_slots) {
+			auto &live = ensure_mutable_arts(s);
+			live.push_back(std::move(cp));
+			s.ready.push_back(ready_at);
+			s.charges.push_back(live.back().charges);
+			s.fired.push_back(0);
+			s.step.push_back(0);
+			s.art_stock.push_back(-1);
+			s.tal_extra_fired.push_back(0);
+			s.art_soul_ready.push_back(0);
+			s.art_removed.push_back(0);
+			s.art_copied.push_back(1);
+			s.art_locked.push_back(do_lock ? 1 : 0);
+			s.art_half_first_cd.push_back(half_first_cd ? 1 : 0);
+		} else if (oldest_copied >= 0) {
+			auto &live = ensure_mutable_arts(s);
+			size_t uj = static_cast<size_t>(oldest_copied);
+			live[uj] = std::move(cp);
+			s.ready[uj] = ready_at;
+			s.charges[uj] = live[uj].charges;
+			s.fired[uj] = 0;
+			s.step[uj] = 0;
+			s.art_stock[uj] = -1;
+			s.tal_extra_fired[uj] = 0;
+			s.art_soul_ready[uj] = 0;
+			s.art_removed[uj] = 0;
+			s.art_copied[uj] = 1;
+			s.art_locked[uj] = do_lock ? 1 : 0;
+			s.art_half_first_cd[uj] = half_first_cd ? 1 : 0;
 		}
 	}
 
@@ -601,6 +818,8 @@ public:
 		nb.length = (x.until == -1) ? -1 : (x.until - t);
 		nb.mark = TAG_NONE;
 		nb.power = at_checked(s.p->stack_power[0], static_cast<size_t>(x.el));
+		nb.last_grow_ms = t;
+		nb.fading = false;
 		s.buffs.push_back(nb);
 		touch_buffs(s);
 	}
@@ -1268,6 +1487,18 @@ public:
 			touch_debuffs(s);
 		}
 
+		// R37 Clot: drain deferred net HP art costs at pulse
+		if (s.deferred_hp_cost > 0.0) {
+			if (s.deferred_hp_blood) {
+				s.hp -= s.deferred_hp_cost;
+			} else {
+				double floor_hp = fmin_(s.hp, k.pay_keep_health);
+				s.hp = fmax_(floor_hp, s.hp - s.deferred_hp_cost);
+			}
+			s.deferred_hp_cost = 0.0;
+			s.deferred_hp_blood = false;
+		}
+
 		// Fatigue
 		if (t >= k.fatigue_start_ms) {
 			int64_t nf = static_cast<int64_t>(std::llround(static_cast<double>(t - k.fatigue_start_ms) / 1000.0));
@@ -1280,14 +1511,98 @@ public:
 			}
 		}
 
-		// Expiries: stack batches, then statuses, then timed mods
+		// R35: Self-growing debuff batches (Spreading Growth: +g every 2 pulses when batch >= 5 stacks)
+		if (!s.debuffs.empty()) {
+			bool grown = false;
+			for (StackBatch &x : s.debuffs) {
+				if (x.n >= 5.0 && (x.until == -1 || x.until > t)) {
+					Side &src_x = side(x.src_idx);
+					if (has_mods(src_x) && may_mod(src_x, MK_BATCH_GROW) && (t - x.last_grow_ms) >= 2 * k.pulse_ms) {
+						Context bctx;
+						bctx.element = x.el;
+						bctx.has_element = true;
+						bctx.kind = CK_DEBUFF;
+						double g_val = m(src_x, MK_BATCH_GROW, &bctx);
+						if (g_val > 0.0) {
+							x.n += g_val;
+							x.last_grow_ms = t;
+							grown = true;
+						}
+					}
+				}
+			}
+			if (grown) {
+				touch_debuffs(s);
+			}
+		}
+
+		// Expiries: stack batches, then statuses, then timed mods & ground tags
 		if (!s.buffs.empty()) {
-			size_t before = s.buffs.size();
-			s.buffs.erase(std::remove_if(s.buffs.begin(), s.buffs.end(),
-								  [&](const StackBatch &x) { return !(x.until == -1 || x.until > t); }),
-					s.buffs.end());
-			if (s.buffs.size() != before) {
-				touch_buffs(s);
+			bool may_flat = has_mods(s) && may_mod(s, MK_BATCH_DECAY_FLAT);
+			bool may_share = has_mods(s) && may_mod(s, MK_BATCH_DECAY_SHARE);
+			bool want_buff_ev = s.p->has_buff_batch_ended_listener || may_flat || may_share;
+			if (!want_buff_ev) {
+				size_t before = s.buffs.size();
+				s.buffs.erase(std::remove_if(s.buffs.begin(), s.buffs.end(),
+									  [&](const StackBatch &x) { return !(x.until == -1 || x.until > t); }),
+						s.buffs.end());
+				if (s.buffs.size() != before) {
+					touch_buffs(s);
+				}
+			} else {
+				struct BuffEndedEv {
+					int el;
+					double lost;
+					int32_t mark;
+				};
+				std::vector<BuffEndedEv> ended_buffs;
+				std::vector<StackBatch> kept_buffs;
+				kept_buffs.reserve(s.buffs.size());
+				bool changed = false;
+				for (StackBatch &x : s.buffs) {
+					if (x.until == -1 || x.until > t) {
+						kept_buffs.push_back(x);
+						continue;
+					}
+					Context bctx;
+					bctx.element = x.el;
+					bctx.has_element = true;
+					bctx.kind = CK_BUFF;
+					double ds = may_share ? m(s, MK_BATCH_DECAY_SHARE, &bctx) : 0.0;
+					double df = may_flat ? m(s, MK_BATCH_DECAY_FLAT, &bctx) : 0.0;
+					if (ds > 0.0 || df > 0.0) {
+						x.fading = true;
+						double lost = (ds > 0.0) ? fmin_(x.n, fmax_(1.0, std::ceil(x.n * ds))) : fmin_(x.n, df);
+						x.n -= lost;
+						changed = true;
+						if (lost > 0.0) {
+							ended_buffs.push_back(BuffEndedEv{ x.el, lost, x.mark });
+						}
+						if (x.n > 1e-9) {
+							kept_buffs.push_back(x);
+						}
+					} else {
+						changed = true;
+						if (x.n > 0.0 && s.p->has_buff_batch_ended_listener) {
+							ended_buffs.push_back(BuffEndedEv{ x.el, x.n, x.mark });
+						}
+					}
+				}
+				if (changed) {
+					s.buffs = std::move(kept_buffs);
+					touch_buffs(s);
+				}
+				if (!ended_buffs.empty() && listens(s, EV_BATCH_ENDED)) {
+					for (const BuffEndedEv &eb : ended_buffs) {
+						Context bev;
+						bev.element = eb.el;
+						bev.has_element = true;
+						bev.stacks = eb.lost;
+						bev.kind = CK_BUFF;
+						bev.rekindled = (eb.mark == k.tag_rekindled) ? 1.0 : 0.0;
+						fire_event(s, EV_BATCH_ENDED, bev);
+					}
+				}
 			}
 		}
 		if (!s.debuffs.empty()) {
@@ -1412,6 +1727,15 @@ public:
 									  [&](const TempMod &tm) { return !(tm.until > t); }),
 					s.temp_mods.end());
 			s.mods_ver += 1;
+		}
+		if (!s.ground_tags.empty()) {
+			size_t before_gt = s.ground_tags.size();
+			s.ground_tags.erase(std::remove_if(s.ground_tags.begin(), s.ground_tags.end(),
+										[&](const TimedTag &gt) { return gt.until_ms >= 0 && gt.until_ms <= t; }),
+					s.ground_tags.end());
+			if (s.ground_tags.size() != before_gt) {
+				s.mods_ver += 1;
+			}
 		}
 
 		// Self-counter decay & upkeep
@@ -2109,7 +2433,10 @@ public:
 				&& ((k.sid_sleep >= 0 && st(s, k.sid_sleep) > 0.0)
 						|| (k.sid_charmed >= 0 && st(s, k.sid_charmed) > 0.0));
 		bool held = caster_held(s);
-		for (size_t i = 0; i < p.arts.size(); i++) {
+		for (size_t i = 0; i < s.arts().size(); i++) {
+			if (i < s.art_removed.size() && s.art_removed[i] != 0) {
+				continue;
+			}
 			if (t < at_checked(s.ready, i)) {
 				continue;
 			}
@@ -2117,7 +2444,7 @@ public:
 				add_unique_reason(s.talisman_non_fire_reasons, "Stock exhausted");
 				continue;
 			}
-			const ArtDef &base_art = at_checked(p.arts, i);
+			const ArtDef &base_art = at_checked(s.arts(), i);
 			if (base_art.escape != 0.0 && s.channel_until >= 0) {
 				continue;
 			}
@@ -2218,6 +2545,10 @@ public:
 				shaped_storage.element = post_ov_el;
 				rebuild_art_ctx(shaped_storage);
 			}
+			if (s.arts_ptr == &s.live_arts && art_ptr == &base_art) {
+				shaped_storage = base_art.copy_for_firing();
+				art_ptr = &shaped_storage;
+			}
 			const ArtDef &art = *art_ptr;
 			double speed = (m(s, MK_SPEED_LOCKED, nullptr) > 0.0)
 					? 1.0
@@ -2228,6 +2559,10 @@ public:
 			double cd = fmax_(k.cooldown_min, art.cd / speed) * slow(s);
 			if (art.is_talisman && art.talisman_cost_cd_mult != 1.0) {
 				cd = cd * art.talisman_cost_cd_mult;
+			}
+			cd = maybe_snap_cd(s, art, cd);
+			if (i < s.art_half_first_cd.size() && s.art_half_first_cd[i] != 0) {
+				s.art_half_first_cd[i] = 0;
 			}
 			int &ch = at_checked(s.charges, i);
 			ch -= 1;
@@ -2350,8 +2685,14 @@ public:
 					EffectRunner::run(*this, s, mv_ptr->pseudo_effect, mv_ptr->actions, 1.0, ev, false);
 				}
 			}
+			if (!art.id.empty() && o.last_seen_foe_art_id != art.id) {
+				o.last_seen_foe_art_id = art.id;
+			}
 			if (fx) {
 				fire_event(s, EV_ART_FIRED, ev);
+				if (listens(o, EV_FOE_ART_FIRED)) {
+					fire_event(o, EV_FOE_ART_FIRED, ev);
+				}
 			}
 			// Self-echo curse (R26 Possessed): foe's next fired damaging art also hits itself for self_echo_share then consumes it
 			double echo_share = 0.0;
@@ -2691,7 +3032,8 @@ public:
 		}
 		double hp_total = (hp_part + art.hp_cost * s.hp_max) * hp_red;
 		double from_shield = shield_pays ? fmin_(s.body_bar, hp_total) : 0.0;
-		if (hp_total - from_shield > 0.0 && s.hp - (hp_total - from_shield) < k.pay_keep_health && !blood) {
+		double hp_net = hp_total - from_shield;
+		if (hp_net > 0.0 && s.hp - s.deferred_hp_cost - hp_net < k.pay_keep_health && !blood) {
 			return false;
 		}
 		if (dry_run) {
@@ -2700,7 +3042,15 @@ public:
 		s.qi -= qi_part;
 		s.qi_spent_pulse += qi_part;
 		s.body_bar -= from_shield;
-		s.hp -= hp_total - from_shield;
+		if (hp_net > 0.0 && has_mods(s) && may_mod(s, MK_COST_OVER_PULSE)
+				&& m(s, MK_COST_OVER_PULSE, &art.ctx) > 0.0) {
+			s.deferred_hp_cost += hp_net;
+			if (blood) {
+				s.deferred_hp_blood = true;
+			}
+		} else {
+			s.hp -= hp_net;
+		}
 		s.hp_paid = hp_total;
 		Side &foe = foe_of(s);
 		if (listens(foe, EV_FOE_COST_EXTRA) && qi_part > 0.0 && k.el_ice >= 0) {
@@ -3257,6 +3607,18 @@ public:
 			note_dmg(s, layer_of(k, dtype));
 		}
 		src.dealt += dealt;
+		// R37 Demon Body: leech_hp and leech_qi apply on tick damage dealt
+		if (dealt > 0.0 && has_mods(src) && may_mod(src, MK_LEECH_ON_TICKS)
+				&& m(src, MK_LEECH_ON_TICKS, nullptr) > 0.0) {
+			double lqi_t = (src.p->leech_qi + m(src, MK_LEECH_QI, nullptr) / 100.0) * dealt;
+			if (lqi_t != 0.0) {
+				src.qi = fmin_(qi_use(src), src.qi + lqi_t);
+			}
+			double lh_t = src.p->leech_hp + m(src, MK_LEECH_HP, nullptr) / 100.0;
+			if (lh_t != 0.0) {
+				heal(src, lh_t * dealt, "leech", false);
+			}
+		}
 		if (log_enabled) {
 			log_row(LK_TICK, src, nullptr, sid, { amount, dealt, s.hp, s.qi });
 		}
@@ -3412,6 +3774,8 @@ public:
 		batch.src_idx = src.idx;
 		batch.length = until == -1 ? -1 : until - t;
 		batch.mark = mark;
+		batch.last_grow_ms = t;
+		batch.fading = false;
 		const Profile *pp = is_buff ? target.p : src.p;
 		batch.power = at_checked(pp->stack_power[ki], static_cast<size_t>(el));
 
@@ -3468,6 +3832,9 @@ public:
 				return false;
 			}
 			Side &src = side(x.src_idx);
+			if (has_mods(src) && may_mod(src, MK_BATCH_GROW)) {
+				return false;
+			}
 			Side *sides[2] = { &src, &target };
 			for (Side *sd : sides) {
 				if (sd->p->has_batch_ended_listener) {
@@ -3481,6 +3848,10 @@ public:
 			y.n += x.n;
 			touch_debuffs(target);
 		} else {
+			if (target.p->has_buff_batch_ended_listener
+					|| (has_mods(target) && (may_mod(target, MK_BATCH_DECAY_FLAT) || may_mod(target, MK_BATCH_DECAY_SHARE)))) {
+				return false;
+			}
 			y.n += x.n;
 			touch_buffs(target);
 		}
@@ -4278,8 +4649,9 @@ public:
 				}
 			}
 		}
-		for (size_t i = 0; i < s.p->arts.size(); i++) {
-			const ArtDef &art = s.p->arts[i];
+		const auto &sarts = s.arts();
+		for (size_t i = 0; i < sarts.size(); i++) {
+			const ArtDef &art = sarts[i];
 			if (!art.is_talisman) {
 				continue;
 			}
@@ -4386,7 +4758,9 @@ public:
 					}
 				}
 			}
-			if (refuse != nullptr && s.refusals_left > 0) {
+			bool foe_blocks_refusal = has_mods(foe_of(s)) && may_mod(foe_of(s), MK_FOE_NO_REFUSAL)
+					&& m(foe_of(s), MK_FOE_NO_REFUSAL, nullptr) > 0.0;
+			if (refuse != nullptr && s.refusals_left > 0 && !foe_blocks_refusal) {
 				EffectRunner::mark(*this, s, *refuse);
 				s.refusals_left -= 1;
 				double share_rd = 0.0;
@@ -4499,6 +4873,11 @@ public:
 				continue;
 			}
 			for (const ArtDef &art : p->arts) {
+				if (art.id_hash == h) {
+					return art.id;
+				}
+			}
+			for (const ArtDef &art : p->alt_arts) {
 				if (art.id_hash == h) {
 					return art.id;
 				}
@@ -4748,7 +5127,12 @@ private:
 		s.hp = s.hp_max;
 		s.qi = s.qi_base * s.reserve_keep;
 
+		s.arts_ptr = &p.arts;
+		s.live_arts.clear();
+		s.using_alt_loadout = false;
 		size_t n = p.arts.size();
+		s.max_art_slots = p.max_art_slots > 0 ? p.max_art_slots
+				: std::max(static_cast<int>(n), (p.realm >= 0 && p.realm <= 4) ? (3 + p.realm) : static_cast<int>(n));
 		s.ready.assign(n, 0);
 		s.art_soul_ready.assign(n, 0);
 		s.charges.assign(n, 0);
@@ -4756,6 +5140,14 @@ private:
 		s.step.assign(n, 0);
 		s.art_stock.assign(n, -1);
 		s.tal_extra_fired.assign(n, 0);
+		s.art_removed.assign(n, 0);
+		s.art_locked.assign(n, 0);
+		s.art_copied.assign(n, 0);
+		s.art_half_first_cd.assign(n, 0);
+		s.last_seen_foe_art_id.clear();
+		s.ground_tags.clear();
+		s.deferred_hp_cost = 0.0;
+		s.deferred_hp_blood = false;
 		s.has_talisman_cleanse = false;
 		for (size_t i = 0; i < n; i++) {
 			s.charges[i] = p.arts[i].charges;
@@ -4836,8 +5228,9 @@ private:
 
 	void open(Side &s) {
 		const Profile &p = *s.p;
-		for (size_t i = 0; i < p.arts.size(); i++) {
-			const ArtDef &art = p.arts[i];
+		const auto &sarts = s.arts();
+		for (size_t i = 0; i < sarts.size(); i++) {
+			const ArtDef &art = sarts[i];
 			double hz = (m(s, MK_SPEED_LOCKED, nullptr) > 0.0)
 					? 1.0
 					: 1.0 + (p.art_speed_pct + m(s, MK_ART_SPEED, &art.ctx) + art.node_speed_pct) / 100.0;
@@ -4845,6 +5238,7 @@ private:
 			if (art.is_talisman && art.talisman_cost_cd_mult != 1.0) {
 				cd = cd * art.talisman_cost_cd_mult;
 			}
+			cd = maybe_snap_cd(s, art, cd);
 			double first = fmax_(k.cooldown_min,
 					cd / (1.0 + (p.opening_haste_pct + m(s, MK_OPENING_HASTE, nullptr)) / 100.0));
 			s.ready[i] = ms(first);

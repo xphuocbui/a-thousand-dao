@@ -28,9 +28,14 @@ const LIBRARY_FILE := "combat_library"
 const KEYS := ["name", "realm", "layers", "n_body", "n_qi", "ward", "arts", "items", "modifiers", "purity", "effects",
 	"counters", "states", "unmodelled", "wards", "reserved", "stack_eff", "stack_dur", "body", "divine_sense",
 	"stage_mult", "tree_effects", "tree_lines_on_sheet", "counts", "stack_alias", "no_ward", "diagram_always", "pill", "tech_layers", "tech_effects", "meters",
-	"companions", "bonus_slots", "max_companions", "phu_bao", "tags", "life"]
+	"companions", "bonus_slots", "max_companions", "phu_bao", "tags", "life",
+	"free_slots", "prep_choices", "alt_arts", "chosen_tag"]
 ## Base elements among slotted arts (the art_elements count: Utmost Yang, Utmost Yin).
 const BASE_ELEMENTS := ["fire", "water", "earth", "metal", "wood"]
+const FREE_SLOT_KINDS := ["talisman", "artifact_active", "escape", "pill", "feint", "palm"]
+const _FREE_SLOT_KINDS_SET := {
+	"talisman": true, "artifact_active": true, "escape": true, "pill": true, "feint": true, "palm": true,
+}
 const WARD_KEYS := ["model", "payload", "drain_base", "ws_base", "we", "layers", "block", "shield_prep_pts"]
 const BODY_KEYS := ["block", "resistance", "shield", "layers"]
 const ART_KEYS := ["id", "c_art", "cost_share", "cooldown", "element", "kind", "buff", "debuff", "c_heal",
@@ -39,7 +44,7 @@ const ART_KEYS := ["id", "c_art", "cost_share", "cooldown", "element", "kind", "
 	"movements", "movement_counter",
 	"is_talisman", "talisman_tier", "talisman_stock", "talisman_ward_s", "talisman_ward_dur",
 	"talisman_cleanse_share", "talisman_cleanse_curses", "talisman_template", "talisman_free_slot",
-	"talisman_cost_cd_mult"]
+	"talisman_cost_cd_mult", "free_slot_kind"]
 ## The synthetic technique a Character's sheet lines are compiled as (fight.py treats it like any technique).
 const SHEET_ID := "character"
 
@@ -51,6 +56,7 @@ const _KEYS_SET := {
 	"stack_alias": true, "no_ward": true, "diagram_always": true, "pill": true, "tech_layers": true,
 	"tech_effects": true, "meters": true, "companions": true, "bonus_slots": true, "max_companions": true,
 	"phu_bao": true, "tags": true, "life": true,
+	"free_slots": true, "prep_choices": true, "alt_arts": true, "chosen_tag": true,
 }
 const _WARD_KEYS_SET := {
 	"model": true, "payload": true, "drain_base": true, "ws_base": true, "we": true, "layers": true,
@@ -65,7 +71,7 @@ const _ART_KEYS_SET := {
 	"group": true, "steps": true, "empower": true, "escape": true, "movements": true, "movement_counter": true,
 	"is_talisman": true, "talisman_tier": true, "talisman_stock": true, "talisman_ward_s": true,
 	"talisman_ward_dur": true, "talisman_cleanse_share": true, "talisman_cleanse_curses": true,
-	"talisman_template": true, "talisman_free_slot": true, "talisman_cost_cd_mult": true,
+	"talisman_template": true, "talisman_free_slot": true, "talisman_cost_cd_mult": true, "free_slot_kind": true,
 }
 
 ## Thread-safe weak cache of the 5 static lookup dictionaries per [GameData] instance.
@@ -94,6 +100,9 @@ var _scope_dt: Dictionary
 var _lib_art_keys: Dictionary = {}
 ## items_sets.json (Item Database rule 22): {constants, sets}.
 var _sets: Dictionary = {}
+## Track C R8/R37 constants from combat_engine.json.
+var _prep_choices_meta: Dictionary = {}
+var _body_as_l3_pts: Array = [35.0, 50.0, 70.0, 95.0, 125.0]
 ## The reserved share the last _extra_wards() call added (fight.py's extra_wards second return value).
 var _xres := 0.0
 
@@ -170,6 +179,10 @@ func _init(gd: GameData) -> void:
 	_effects_lib = gd.file("combat_effects").get("effects", {})
 	var eng: Dictionary = gd.file("combat_engine")
 	var cm: Dictionary = eng.get("CHARACTER_MODS", {})
+	_prep_choices_meta = eng.get("PREP_CHOICES", {}) if eng.get("PREP_CHOICES") is Dictionary else {}
+	var eng_k: Dictionary = eng.get("K", {}) if eng.get("K") is Dictionary else {}
+	if eng_k.get("body_as_l3_pts") is Array and (eng_k.get("body_as_l3_pts") as Array).size() == 5:
+		_body_as_l3_pts = eng_k.get("body_as_l3_pts")
 	_passive = cm.get("passive", {})
 	_scope_el = cm.get("scope_element", {})
 	_scope_dt = cm.get("scope_dtype", {})
@@ -239,43 +252,64 @@ func _expand(src: Dictionary) -> Dictionary:
 	var have_s := {}
 	for s in states:
 		have_s[s.get("id")] = true
-	var out: Array = []
-	for a in d.get("arts", []):
-		if a is Dictionary and a.has("lib"):
-			var aid: String = str(a.lib)
-			if not _arts.has(aid):
-				errors.append("arts: library art '%s' not found in combat_library.json" % aid)
-				continue
-			var s: Dictionary = _arts[aid]
-			var gate: String = _root_gate(s.get("requires", {}), d.get("purity", {}))
-			if gate != "":   # a root gate the owner fails: not slotted (2026-11-26; Bronze Answers, Dawn Call)
-				if not d.has("unmodelled"):
-					d["unmodelled"] = []
-				d.unmodelled.append("art %s: %s (not slotted)" % [aid, gate])
-				continue
-			var x := {}
-			for k in s:
-				if _lib_art_keys.has(str(k)):
-					x[k] = s[k]
-			x["id"] = s.id
-			if not Array(s.get("movements", [])).is_empty() and not s.has("movement_counter") and not Array(s.get("counters", [])).is_empty():
-				x["movement_counter"] = str(s.counters[0].id)   # a piece counts on the art's first own counter
-			for k in a:
-				if str(k) != "lib":
-					x[k] = a[k]
-			out.append(x.duplicate(true))
-			effects.append_array(s.get("effects", []).duplicate(true))
-			for c in s.get("counters", []):
-				if not have_c.has(c.get("id")):
-					have_c[c.get("id")] = true
-					counters.append(c.duplicate(true))
-			for st in s.get("states", []):
-				if not have_s.has(st.get("id")):
-					have_s[st.get("id")] = true
-					states.append(st.duplicate(true))
+	var expand_art_list := func(raw_list: Array, add_extras: bool, field_label: String) -> Array:
+		var res: Array = []
+		for a in raw_list:
+			if a is Dictionary and a.has("lib"):
+				var aid: String = str(a.lib)
+				if not _arts.has(aid):
+					errors.append("%s: library art '%s' not found in combat_library.json" % [field_label, aid])
+					continue
+				var s: Dictionary = _arts[aid]
+				var gate: String = _root_gate(s.get("requires", {}), d.get("purity", {}))
+				if gate != "":   # a root gate the owner fails: not slotted (2026-11-26; Bronze Answers, Dawn Call)
+					if not d.has("unmodelled"):
+						d["unmodelled"] = []
+					d.unmodelled.append("art %s: %s (not slotted)" % [aid, gate])
+					continue
+				var x := {}
+				for k in s:
+					if _lib_art_keys.has(str(k)):
+						x[k] = s[k]
+				x["id"] = s.id
+				if not Array(s.get("movements", [])).is_empty() and not s.has("movement_counter") and not Array(s.get("counters", [])).is_empty():
+					x["movement_counter"] = str(s.counters[0].id)   # a piece counts on the art's first own counter
+				for k in a:
+					if str(k) != "lib":
+						x[k] = a[k]
+				res.append(x.duplicate(true))
+				if add_extras:
+					effects.append_array(s.get("effects", []).duplicate(true))
+					for c in s.get("counters", []):
+						if not have_c.has(c.get("id")):
+							have_c[c.get("id")] = true
+							counters.append(c.duplicate(true))
+					for st in s.get("states", []):
+						if not have_s.has(st.get("id")):
+							have_s[st.get("id")] = true
+							states.append(st.duplicate(true))
+			else:
+				res.append(a)
+		return res
+
+	d["arts"] = expand_art_list.call(Array(d.get("arts", [])), true, "arts")
+	if d.get("alt_arts") is Array and not (d.alt_arts as Array).is_empty():
+		d["alt_arts"] = expand_art_list.call(Array(d.alt_arts), false, "alt_arts")
+	# Build-level R4 free_slots budgets
+	var free_slots_acc: Dictionary = {}
+	if d.has("free_slots") and d["free_slots"] != null:
+		if not (d["free_slots"] is Dictionary):
+			errors.append("%s.free_slots must be a Dictionary" % _who(d))
 		else:
-			out.append(a)
-	d["arts"] = out
+			for fk in (d["free_slots"] as Dictionary):
+				var fks: String = str(fk)
+				if not _FREE_SLOT_KINDS_SET.has(fks):
+					errors.append("%s.free_slots: unknown kind %s" % [_who(d), fks])
+					continue
+				var cnt: int = int((d["free_slots"] as Dictionary)[fk])
+				if cnt > 0:
+					free_slots_acc[fks] = int(free_slots_acc.get(fks, 0)) + cnt
+	d["_free_slots"] = free_slots_acc
 	var unmod: Array = Array(d.get("unmodelled", [])).duplicate()
 	# the Character's sheet lines, exactly as fight.py compiles a technique's passives
 	_apply_static(d, lines, "technique %s" % SHEET_ID, unmod)
@@ -284,6 +318,19 @@ func _expand(src: Dictionary) -> Dictionary:
 		effects.append(te)
 	var worn: Array = Array(d.get("items", []))
 	var lib_done := {}
+	# Track C R37: if worn is empty and build holds any body_as_L3 library effect,
+	# suppress "Flesh Beats Treasure" order-independently.
+	if worn.is_empty():
+		var has_bal3 := false
+		for ef_pre in Array(d.get("tech_effects", [])) + Array(d.get("tree_effects", [])):
+			var sh_pre: String = str(ef_pre).split(" (")[0]
+			if _effects_lib.has(sh_pre):
+				var le_pre: Dictionary = _effects_lib[sh_pre]
+				if not le_pre.get("not_run") and bool(le_pre.get("body_as_L3", false)):
+					has_bal3 = true
+					break
+		if has_bal3:
+			lib_done["Flesh Beats Treasure"] = true
 	var teffs: Array = Array(d.get("tech_effects", [])).duplicate()
 	d.erase("tech_effects")
 	for ef in teffs:
@@ -372,12 +419,129 @@ func _expand(src: Dictionary) -> Dictionary:
 			unmod.append("Đạo Đồ: only arts tagged %s may be slotted; %d left out" % [str(tag), Array(d.arts).size() - kept.size()])
 		d["arts"] = kept
 	d.erase("_only_tag")
+	# Track C R8: pre-fight preparation choices (situation-gated)
+	if d.get("prep_choices") is Dictionary and not (d.prep_choices as Dictionary).is_empty():
+		_apply_prep_choices(d, effects, lib_done)
+	# Track C R37: unscoped_to_scope + chosen_tag (Si Dao Single Obsession)
+	var uts_factor: float = float(d.get("_unscoped_to_scope", 0.0))
+	var chosen_tag: String = str(d.get("chosen_tag", ""))
+	if uts_factor > 0.0 and chosen_tag != "":
+		_apply_unscoped_to_scope(effects, chosen_tag, uts_factor)
+	# Track C R37: body_as_L3 (The Dao Body Is the Treasure — empty gear floors L3)
+	if bool(d.get("_body_as_L3", false)) and worn.is_empty():
+		var r_idx: int = clampi(int(d.get("realm", 0)), 0, 4)
+		d["_body_l3_floor"] = float(_body_as_l3_pts[r_idx])
 	d["effects"] = effects
 	d["counters"] = counters
 	d["states"] = states
 	d["unmodelled"] = unmod
 	d.erase("_pool_pct")
 	return d
+
+
+func _apply_prep_choices(d: Dictionary, effects: Array, lib_done: Dictionary) -> void:
+	var pc: Dictionary = d.prep_choices
+	var situation: String = str(pc.get("_situation", "foreseen"))
+	var life: Dictionary = (d.get("life", {}) as Dictionary).duplicate() if d.get("life") is Dictionary else {}
+	var add_passive := func(eid: String, mod_d: Dictionary) -> void:
+		effects.append({"id": eid, "on": "always", "do": [{"mod": mod_d}]})
+	for raw_k in pc:
+		var src_id: String = str(raw_k)
+		if src_id == "_situation" or pc[raw_k] == null:
+			continue
+		var spec: Variant = _prep_choices_meta.get(src_id, null)
+		if spec is Dictionary:
+			var sd: Dictionary = spec as Dictionary
+			var sits: Array = Array(sd.get("allowed_situations", sd.get("situations", [])))
+			if not sits.is_empty() and not (situation in sits):
+				continue
+		var val: Variant = pc[raw_k]
+		if val is String or val is StringName:
+			var sv: String = str(val)
+			if sv == "":
+				continue
+			life["prep." + src_id] = 1.0
+			life["prep." + src_id + "." + sv] = 1.0
+			if src_id == "hoang_tuyen_depth":
+				if sv == "shallow":
+					life["prep.hoang_tuyen_depth.val"] = 1.0
+				elif sv == "deep":
+					life["prep.hoang_tuyen_depth.val"] = 2.0
+					add_passive.call("prep:hoang_tuyen_depth:deep", {"L2": 10.0, "heal_taken": -15.0})
+				elif sv == "abyss":
+					life["prep.hoang_tuyen_depth.val"] = 3.0
+					add_passive.call("prep:hoang_tuyen_depth:abyss", {"L2": 20.0, "heal_taken": -30.0})
+			elif src_id == "thien_dao_rule":
+				if sv == "no_refusal":
+					add_passive.call("prep:thien_dao_rule:no_refusal", {"foe_no_refusal": 1.0})
+		elif val is Array:
+			var cnt: int = 0
+			for elem in (val as Array):
+				if elem is String or elem is StringName:
+					var es: String = str(elem)
+					if es != "":
+						life["prep." + src_id + "." + es] = 1.0
+						cnt += 1
+			life["prep." + src_id + ".count"] = float(cnt)
+			if src_id == "thien_vows" and cnt > 0:
+				add_passive.call("prep:thien_vows", {"L2": 6.0 * float(mini(cnt, 3))})
+		elif val is bool:
+			life["prep." + src_id] = 1.0 if bool(val) else 0.0
+		elif val is int or val is float:
+			var nv: float = float(val)
+			if src_id == "kiep_trials":
+				var max_t: int = 2 if lib_done.has("Easy Trial") else 3
+				var trials: int = clampi(int(nv), 0, max_t)
+				nv = float(trials)
+				if trials > 0:
+					add_passive.call("prep:kiep_trials", {"L2": 8.0 * nv})
+			elif src_id == "ky_go_sacrifice":
+				nv = float(clampi(int(nv), 0, 3))
+			life["prep." + src_id] = nv
+	if not life.is_empty():
+		d["life"] = life
+
+
+func _apply_unscoped_to_scope(effects: Array, chosen_tag: String, factor: float) -> void:
+	const _SCOPING_KEYS := {
+		"for": true, "dtype": true, "element": true, "tags": true, "kind": true, "status": true,
+		"art_id": true, "not_tags": true, "not_art_id": true, "is_crit": true, "source": true, "group": true,
+	}
+	for ef in effects:
+		if not (ef is Dictionary) or str(ef.get("on", "")) != "always":
+			continue
+		if not Array(ef.get("if", [])).is_empty():
+			continue
+		var acts: Array = Array(ef.get("do", []))
+		var extra: Array = []
+		for act in acts:
+			if not (act is Dictionary) or not (act as Dictionary).has("mod"):
+				continue
+			var md: Dictionary = act["mod"]
+			if float(md.get("for", 0.0)) != 0.0:
+				continue
+			var has_scope := false
+			for mk in md:
+				if _SCOPING_KEYS.has(str(mk)):
+					has_scope = true
+					break
+			if has_scope:
+				continue
+			var moved := {}
+			var kept := {}
+			for mk in md:
+				var mks: String = str(mk)
+				if mks == "L1" or mks == "L2":
+					moved[mks] = float(md[mk]) * factor
+				else:
+					kept[mk] = md[mk]
+			if not moved.is_empty():
+				act["mod"] = kept
+				moved["tags"] = [chosen_tag]
+				extra.append({"mod": moved})
+		if not extra.is_empty():
+			acts.append_array(extra)
+			ef["do"] = acts
 
 
 ## The compile-time counts a library Effect may multiply by (fight.py build_counts): the build file's own "counts"
@@ -504,6 +668,18 @@ func _add_library_effect(name: String, d: Dictionary, effects: Array, counters: 
 		_apply_static(d, lib.static, "%s Effect %s" % [who, name], unmod)
 	if lib.get("reserve"):
 		d["reserved"] = float(d.get("reserved", 0.0)) + float(lib.reserve)
+	if lib.get("free_slots") is Dictionary:
+		if not d.has("_free_slots"):
+			d["_free_slots"] = {}
+		for fk in (lib.free_slots as Dictionary):
+			var fks: String = str(fk)
+			d._free_slots[fks] = int(d._free_slots.get(fks, 0)) + int((lib.free_slots as Dictionary)[fk])
+	if bool(lib.get("body_as_L3", false)):
+		d["_body_as_L3"] = true
+	if float(lib.get("unscoped_to_scope", 0.0)) > 0.0:
+		d["_unscoped_to_scope"] = float(lib.unscoped_to_scope)
+	if bool(lib.get("carried_ground", false)):
+		d["_carried_ground"] = true
 	if name == "Playing Past the Break":   # Effects rule 12 / carried-meter (Stage 6 b01): neutral fallback if unseeded
 		if not d.has("meters") or not (d.meters is Dictionary):
 			d["meters"] = {}
@@ -687,7 +863,10 @@ func _to_build(d: Dictionary, r: int, who: String) -> Dictionary:
 	var b: Dictionary = _defaults.duplicate(true)
 	b["name"] = d.get("name", who)
 	b["realm"] = r
-	var layers: Array = d.layers
+	var body_l3_floor: float = float(d.get("_body_l3_floor", 0.0))
+	var layers: Array = _pad(Array(d.layers), 5)
+	if body_l3_floor > 0.0 and float(layers[2]) < body_l3_floor:
+		layers[2] = body_l3_floor
 	b["M"] = _offence_m(layers)
 	b["crit"] = minf(float(_file.crit[0]), float(_c.crit_chance_cap))
 	b["crit_mult"] = minf(float(_file.crit[1]), float(_c.crit_mult_cap))
@@ -702,7 +881,9 @@ func _to_build(d: Dictionary, r: int, who: String) -> Dictionary:
 		return {}
 	var ws_base: float = float(ward.get("ws_base", _c.typical_ws[r]))
 	var we_main: float = float(ward.get("we", ws_base))
-	var w_layers: Array = Array(ward.get("layers", _file.ward_layers))
+	var w_layers: Array = _pad(Array(ward.get("layers", _file.ward_layers)), 4)
+	if body_l3_floor > 0.0 and float(w_layers[1]) < body_l3_floor:
+		w_layers[1] = body_l3_floor
 	var m_w: float = _defence_layers(w_layers)
 	var ws_mult: float = maxf(float(_file.ws_floor), 1 + ws_base / 100) * m_w / float(_c.w_ref)
 	var sprep: float = float(ward.get("shield_prep_pts", 0.0))
@@ -719,7 +900,10 @@ func _to_build(d: Dictionary, r: int, who: String) -> Dictionary:
 	var body: Dictionary = d.get("body", {})
 	_check_set(body, _BODY_KEYS_SET, who + ".body")
 	if not body.is_empty():
-		b["bs_mult"] = _defence_layers(body.get("layers", _file.body_layers))
+		var b_layers: Array = _pad(Array(body.get("layers", _file.body_layers)), 4)
+		if body_l3_floor > 0.0 and float(b_layers[1]) < body_l3_floor:
+			b_layers[1] = body_l3_floor
+		b["bs_mult"] = _defence_layers(b_layers)
 		b["body_block"] = float(body.get("block", 0.0))
 		b["body_pts"] = float(body.get("resistance", 0.0))
 		b["body_shield"] = float(body.get("shield", 0.0))
@@ -731,81 +915,48 @@ func _to_build(d: Dictionary, r: int, who: String) -> Dictionary:
 		if not CombatConstants.ELEMENT_SET.has(str(el)) or str(el) == "":
 			errors.append("%s.purity: unknown field %s" % [who, str(el)])
 	b["purity"] = pur.duplicate()
-	var arts: Array = []
 	var base_x: Array = layers.duplicate()
 	base_x.append_array([0, 0, 0, 0, 0])
 	var art_files: Array = d.arts
 	var max_art_slots: int = _max_art_slots(d, r)
+	var free_slot_budgets: Dictionary = d.get("_free_slots", {}) if d.get("_free_slots") is Dictionary else {}
+	var used_free_slots: Dictionary = {}
 	var ord_arts: int = 0
 	for a_cnt in art_files:
-		if not (a_cnt is Dictionary and bool((a_cnt as Dictionary).get("talisman_free_slot", false))):
-			ord_arts += 1
+		if a_cnt is Dictionary:
+			var ad_cnt: Dictionary = a_cnt as Dictionary
+			if bool(ad_cnt.get("talisman_free_slot", false)):
+				continue
+			var fsk: String = str(ad_cnt.get("free_slot_kind", ""))
+			if fsk != "":
+				var aid_c: String = str(ad_cnt.get("id", "art"))
+				if not _FREE_SLOT_KINDS_SET.has(fsk):
+					errors.append("%s: art %s unknown free_slot_kind %s" % [who, aid_c, fsk])
+					continue
+				if not _art_matches_free_slot_kind(ad_cnt, fsk):
+					errors.append("%s: art %s does not match free_slot_kind %s" % [who, aid_c, fsk])
+					continue
+				var used_k: int = int(used_free_slots.get(fsk, 0)) + 1
+				used_free_slots[fsk] = used_k
+				var budget_k: int = int(free_slot_budgets.get(fsk, 0))
+				if used_k > budget_k:
+					errors.append("%s: %d free_slot_kind=%s arts exceed budget %d" % [who, used_k, fsk, budget_k])
+				continue
+		ord_arts += 1
 	if ord_arts > max_art_slots:
 		errors.append("%s: %d arts in %d slots (slots_by_realm + bonus_slots)" % [who, ord_arts, max_art_slots])
-	for i in art_files.size():
-		var a: Dictionary = art_files[i]
-		_check_set(a, _ART_KEYS_SET, "%s.arts[%d]" % [who, i])
-		var aid: String = str(a.get("id", "art%d" % (i + 1)))
-		var el: String = str(a.get("element", ""))
-		if not CombatConstants.ELEMENT_SET.has(el):
-			errors.append("%s: element %s is not an engine element" % [aid, el])
-		var kind: String = str(a.get("kind", "phys"))
-		if not (kind in ["phys", "elem"]):
-			errors.append("%s: kind must be phys or elem" % aid)
-		var m_mult := 1.0
-		if a.has("x"):
-			var ax: Array = _pad(Array(a.x), 5)
-			var mx: Array = []
-			for j in 5:
-				mx.append(float(base_x[j]) + float(ax[j]))
-			m_mult = _offence_m(mx) / float(b.M)
-		var art := {
-			"name": aid,
-			"c": float(a.get("c_art", 0.0)),
-			"cost": float(a.get("cost_share", _file.cost_share)) / float(_c.cost_scale),
-			"cd": float(a.get("cooldown", _file.cooldown)),
-			"element": el, "dtype": kind,
-			"buff": Array(a.get("buff", [])).duplicate(), "debuff": Array(a.get("debuff", [])).duplicate(),
-			"heal": float(a.get("c_heal", 0.0)), "qi_restore": float(a.get("qi_restore", 0.0)),
-			"cleanse": int(a.get("cleanse", 0)), "m_mult": m_mult,
-			"tags": Array(a.get("tags", [])).duplicate(), "guards": Array(a.get("guards", [])).duplicate(true),
-			"statuses": Array(a.get("statuses", [])).duplicate(true), "split": Array(a.get("split", [])).duplicate(),
-			"soul_pct": float(a.get("soul_pct", 0.0)), "soul_part": float(a.get("soul_part", 0.0)),
-			"bypass": float(a.get("bypass", 0.0)), "pool": str(a.get("pool", "qi")),
-			"convert": (a.get("convert", {}) as Dictionary).duplicate(true), "hp_cost": float(a.get("hp_cost", 0.0)),
-			"charges": int(a.get("charges", 1)), "group": str(a.get("group", "")),
-			"steps": Array(a.get("steps", [])).duplicate(true), "empower": Array(a.get("empower", [])).duplicate(true),
-		}
-		if float(art.soul_pct) != 0.0:
-			art["c"] = 0.0
-		if float(a.get("escape", 0.0)) != 0.0:   # an escape art (world-depth Stage 5); absent at 0, as fight.py's cases
-			art["escape"] = float(a.escape)
-		if not Array(a.get("movements", [])).is_empty():   # a piece's movements (2026-11-26); absent when none
-			art["movements"] = Array(a.movements).duplicate(true)
-			art["movement_counter"] = str(a.get("movement_counter", ""))
-		if bool(a.get("is_talisman", false)):
-			art["is_talisman"] = true
-			art["cost"] = 0.0
-		if int(a.get("talisman_tier", -1)) >= 0:
-			art["talisman_tier"] = int(a.talisman_tier)
-		if int(a.get("talisman_stock", -1)) >= 0:
-			art["talisman_stock"] = int(a.talisman_stock)
-		if float(a.get("talisman_ward_s", 0.0)) != 0.0:
-			art["talisman_ward_s"] = float(a.talisman_ward_s)
-		if float(a.get("talisman_ward_dur", 0.0)) != 0.0:
-			art["talisman_ward_dur"] = float(a.talisman_ward_dur)
-		if float(a.get("talisman_cleanse_share", 0.0)) != 0.0:
-			art["talisman_cleanse_share"] = float(a.talisman_cleanse_share)
-		if int(a.get("talisman_cleanse_curses", 0)) != 0:
-			art["talisman_cleanse_curses"] = int(a.talisman_cleanse_curses)
-		if str(a.get("talisman_template", "")) != "":
-			art["talisman_template"] = str(a.talisman_template)
-		if bool(a.get("talisman_free_slot", false)):
-			art["talisman_free_slot"] = true
-		if float(a.get("talisman_cost_cd_mult", 1.0)) != 1.0:
-			art["talisman_cost_cd_mult"] = float(a.talisman_cost_cd_mult)
-		arts.append(art)
-	b["arts"] = arts
+	b["arts"] = _compile_art_entries(art_files, base_x, float(b.M), who, "arts")
+	var alt_files: Array = Array(d.get("alt_arts", []))
+	if not alt_files.is_empty():
+		var alt_ord: int = 0
+		for a_alt in alt_files:
+			if not (a_alt is Dictionary and (bool((a_alt as Dictionary).get("talisman_free_slot", false)) or str((a_alt as Dictionary).get("free_slot_kind", "")) != "")):
+				alt_ord += 1
+		if alt_ord > max_art_slots:
+			errors.append("%s: %d alt_arts in %d slots (slots_by_realm + bonus_slots)" % [who, alt_ord, max_art_slots])
+		b["alt_arts"] = _compile_art_entries(alt_files, base_x, float(b.M), who, "alt_arts")
+	else:
+		b.erase("alt_arts")
 	var comps: Array = Array(d.get("companions", [])).duplicate(true)
 	if d.has("max_companions") and d["max_companions"] != null:
 		var max_c: int = int(d["max_companions"])
@@ -856,7 +1007,100 @@ func _to_build(d: Dictionary, r: int, who: String) -> Dictionary:
 		b["reserved"] = maxf(0.0, float(b.reserved) - _xres)
 	if bool(d.get("diagram_always", false)):
 		b["diagram_always"] = true
+	if _effects_use_copy_foe_art(b["effects"]):
+		b["max_art_slots"] = max_art_slots
 	return b
+
+
+static func _art_matches_free_slot_kind(a: Dictionary, kind: String) -> bool:
+	var tags: Array = Array(a.get("tags", []))
+	if kind == "talisman":
+		return bool(a.get("is_talisman", false)) or ("talisman" in tags)
+	if kind == "escape":
+		if float(a.get("escape", 0.0)) > 0.0:
+			return true
+	return kind in tags
+
+
+static func _effects_use_copy_foe_art(effs: Array) -> bool:
+	for ef in effs:
+		if not (ef is Dictionary):
+			continue
+		for act in Array((ef as Dictionary).get("do", [])):
+			if act is Dictionary and (act as Dictionary).has("copy_foe_art"):
+				return true
+	return false
+
+
+func _compile_art_entries(art_files: Array, base_x: Array, base_m: float, who: String, field_label: String) -> Array:
+	var arts: Array = []
+	for i in art_files.size():
+		var a: Dictionary = art_files[i]
+		_check_set(a, _ART_KEYS_SET, "%s.%s[%d]" % [who, field_label, i])
+		var aid: String = str(a.get("id", "art%d" % (i + 1)))
+		var el: String = str(a.get("element", ""))
+		if not CombatConstants.ELEMENT_SET.has(el):
+			errors.append("%s: element %s is not an engine element" % [aid, el])
+		var kind: String = str(a.get("kind", "phys"))
+		if not (kind in ["phys", "elem"]):
+			errors.append("%s: kind must be phys or elem" % aid)
+		var m_mult := 1.0
+		if a.has("x"):
+			var ax: Array = _pad(Array(a.x), 5)
+			var mx: Array = []
+			for j in 5:
+				mx.append(float(base_x[j]) + float(ax[j]))
+			m_mult = _offence_m(mx) / base_m
+		var art := {
+			"name": aid,
+			"c": float(a.get("c_art", 0.0)),
+			"cost": float(a.get("cost_share", _file.cost_share)) / float(_c.cost_scale),
+			"cd": float(a.get("cooldown", _file.cooldown)),
+			"element": el, "dtype": kind,
+			"buff": Array(a.get("buff", [])).duplicate(), "debuff": Array(a.get("debuff", [])).duplicate(),
+			"heal": float(a.get("c_heal", 0.0)), "qi_restore": float(a.get("qi_restore", 0.0)),
+			"cleanse": int(a.get("cleanse", 0)), "m_mult": m_mult,
+			"tags": Array(a.get("tags", [])).duplicate(), "guards": Array(a.get("guards", [])).duplicate(true),
+			"statuses": Array(a.get("statuses", [])).duplicate(true), "split": Array(a.get("split", [])).duplicate(),
+			"soul_pct": float(a.get("soul_pct", 0.0)), "soul_part": float(a.get("soul_part", 0.0)),
+			"bypass": float(a.get("bypass", 0.0)), "pool": str(a.get("pool", "qi")),
+			"convert": (a.get("convert", {}) as Dictionary).duplicate(true), "hp_cost": float(a.get("hp_cost", 0.0)),
+			"charges": int(a.get("charges", 1)), "group": str(a.get("group", "")),
+			"steps": Array(a.get("steps", [])).duplicate(true), "empower": Array(a.get("empower", [])).duplicate(true),
+		}
+		if float(art.soul_pct) != 0.0:
+			art["c"] = 0.0
+		if float(a.get("escape", 0.0)) != 0.0:   # an escape art (world-depth Stage 5); absent at 0, as fight.py's cases
+			art["escape"] = float(a.escape)
+		if not Array(a.get("movements", [])).is_empty():   # a piece's movements (2026-11-26); absent when none
+			art["movements"] = Array(a.movements).duplicate(true)
+			art["movement_counter"] = str(a.get("movement_counter", ""))
+		if bool(a.get("is_talisman", false)):
+			art["is_talisman"] = true
+			art["cost"] = 0.0
+		if int(a.get("talisman_tier", -1)) >= 0:
+			art["talisman_tier"] = int(a.talisman_tier)
+		if int(a.get("talisman_stock", -1)) >= 0:
+			art["talisman_stock"] = int(a.talisman_stock)
+		if float(a.get("talisman_ward_s", 0.0)) != 0.0:
+			art["talisman_ward_s"] = float(a.talisman_ward_s)
+		if float(a.get("talisman_ward_dur", 0.0)) != 0.0:
+			art["talisman_ward_dur"] = float(a.talisman_ward_dur)
+		if float(a.get("talisman_cleanse_share", 0.0)) != 0.0:
+			art["talisman_cleanse_share"] = float(a.talisman_cleanse_share)
+		if int(a.get("talisman_cleanse_curses", 0)) != 0:
+			art["talisman_cleanse_curses"] = int(a.talisman_cleanse_curses)
+		if str(a.get("talisman_template", "")) != "":
+			art["talisman_template"] = str(a.talisman_template)
+		if bool(a.get("talisman_free_slot", false)):
+			art["talisman_free_slot"] = true
+		if float(a.get("talisman_cost_cd_mult", 1.0)) != 1.0:
+			art["talisman_cost_cd_mult"] = float(a.talisman_cost_cd_mult)
+		var fsk: String = str(a.get("free_slot_kind", ""))
+		if fsk != "":
+			art["free_slot_kind"] = fsk
+		arts.append(art)
+	return arts
 
 
 
@@ -872,7 +1116,7 @@ func _extra_wards(d: Dictionary, r: int, ws_mult: float, we: float, ws_shield_mu
 	var free_ward: int = int(_c.ward_slots_by_realm[r]) + mini(2, int(floorf(ds / float(_c.ward_slot_sense_step)))) - main
 	var ord_arts_w: int = 0
 	for a_w in Array(d.get("arts", [])):
-		if not (a_w is Dictionary and bool((a_w as Dictionary).get("talisman_free_slot", false))):
+		if not (a_w is Dictionary and (bool((a_w as Dictionary).get("talisman_free_slot", false)) or str((a_w as Dictionary).get("free_slot_kind", "")) != "")):
 			ord_arts_w += 1
 	var free_art: int = maxi(0, _max_art_slots(d, r) - ord_arts_w)
 	var out: Array = []

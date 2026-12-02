@@ -10843,3 +10843,42 @@ msgstr "Upkeep: {upkeep} LT/season (−{earth_pct}% Earth)"
 
 msgid "ui.abode.monument.load_error"
 msgstr "Unable to read monument status."
+
+msgid "ui.way.avatar_badge"
+msgstr "Avatar · 50% stats"
+
+msgid "ui.way.avatar_stat_notice"
+msgstr "Avatar 5th Dao: stat lines on this Way count at 50%."
+
+msgid "ui.way.advisor_avatar_glimpse"
+msgstr "Avatar 5th Dao Glimpse ready ({unspent} unspent pt(s), {cost} pts/node, {cap_pts} pts to first capstone; stat lines count at 50%)."
+
+msgid "ui.way.glimpse.avatar_title"
+msgstr "Avatar's Fifth Dao Glimpse (Ngộ Đạo Hóa Thân)"
+
+msgid "ui.way.glimpse.avatar_notice"
+msgstr "5th Dao unlocked via Phân Thân (The Avatar Walks) — stat lines on this Way count at 50%."
+
+msgid "ui.way.glimpse.confirm_choose_avatar_prompt"
+msgstr "Glimpse {name} as your Avatar's 5th Dao (stat lines count at 50%)? This spends your Avatar glimpse."
+
+msgid "ui.way.glimpse.confirm_decline_avatar_prompt"
+msgstr "Decline this Avatar 5th Dao glimpse? This spends your Avatar glimpse without unlocking a 5th Way."
+
+msgid "ui.fight.dao_prep_heading"
+msgstr "Dao Preparation Choices"
+
+msgid "ui.fight.dao_prep_advisor_btn"
+msgstr "Advisor Preset"
+
+msgid "ui.fight.dao_prep_advisor_tip"
+msgstr "Apply conservative Advisor presets for all unlocked Dao preparation choices in this situation."
+
+msgid "ui.fight.dao_prep_picks"
+msgstr "{count}/{max}"
+
+msgid "ui.fight.dao_prep_range"
+msgstr "{value} / {max}"
+
+msgid "ui.fight.dao_prep_choice_tip"
+msgstr "{way} — {effect} ({mode})"

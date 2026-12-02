@@ -10839,3 +10839,42 @@ msgstr "Duy trì: {upkeep} linh thạch/mùa (−{earth_pct}% Thổ linh căn)"
 
 msgid "ui.abode.monument.load_error"
 msgstr "Không thể đọc trạng thái đại công trình."
+
+msgid "ui.way.avatar_badge"
+msgstr "Hóa Thân · 50% chỉ số"
+
+msgid "ui.way.avatar_stat_notice"
+msgstr "Đạo Thứ 5 Hóa Thân: dòng chỉ số trên Đạo này tính 50%."
+
+msgid "ui.way.advisor_avatar_glimpse"
+msgstr "Ngộ Đạo Thứ 5 Hóa Thân đã sẵn sàng ({unspent} điểm chưa dùng, {cost} điểm/nút, {cap_pts} điểm tới đỉnh cao đầu; dòng chỉ số tính 50%)."
+
+msgid "ui.way.glimpse.avatar_title"
+msgstr "Ngộ Đạo Thứ Năm Của Hóa Thân"
+
+msgid "ui.way.glimpse.avatar_notice"
+msgstr "Đạo thứ 5 mở qua Phân Thân Đạo (Hóa Thân Hành Thế) — dòng chỉ số trên Đạo này tính 50%."
+
+msgid "ui.way.glimpse.confirm_choose_avatar_prompt"
+msgstr "Ngộ {name} làm Đạo thứ 5 của Hóa Thân (dòng chỉ số tính 50%)? Thao tác này dùng lượt Ngộ Đạo Hóa Thân."
+
+msgid "ui.way.glimpse.confirm_decline_avatar_prompt"
+msgstr "Từ chối lượt Ngộ Đạo Thứ 5 Hóa Thân này? Lượt Ngộ Đạo Hóa Thân sẽ bị tiêu hao mà không mở Đạo thứ 5."
+
+msgid "ui.fight.dao_prep_heading"
+msgstr "Chuẩn Bị Đạo Pháp"
+
+msgid "ui.fight.dao_prep_advisor_btn"
+msgstr "Đề Xuất Quân Sư"
+
+msgid "ui.fight.dao_prep_advisor_tip"
+msgstr "Áp dụng thiết lập an toàn của Quân Sư cho mọi lựa chọn chuẩn bị Đạo đã mở trong tình huống này."
+
+msgid "ui.fight.dao_prep_picks"
+msgstr "{count}/{max}"
+
+msgid "ui.fight.dao_prep_range"
+msgstr "{value} / {max}"
+
+msgid "ui.fight.dao_prep_choice_tip"
+msgstr "{way} — {effect} ({mode})"

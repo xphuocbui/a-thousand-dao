@@ -180,8 +180,9 @@ inline void write_side_meters_float(fc::json::JsonWriter &w, const fc::Side &s) 
 inline void write_side_talisman_usages(fc::json::JsonWriter &w, const fc::Side &s) {
 	w.begin_arr();
 	if (s.p != nullptr) {
-		for (size_t i = 0; i < s.p->arts.size(); i++) {
-			const fc::ArtDef &art = s.p->arts[i];
+		const auto &arts = s.arts();
+		for (size_t i = 0; i < arts.size(); i++) {
+			const fc::ArtDef &art = arts[i];
 			if (!art.is_talisman) {
 				continue;
 			}
@@ -478,6 +479,12 @@ inline void write_result_json(fc::json::JsonWriter &w, fc::Fight &f, const fc::R
 	w.begin_obj();
 	w.kv_double("A", f.a.life_cost_years);
 	w.kv_double("B", f.b.life_cost_years);
+	w.end_obj();
+
+	w.key("last_seen_foe_art_id");
+	w.begin_obj();
+	w.kv_str("A", f.a.last_seen_foe_art_id);
+	w.kv_str("B", f.b.last_seen_foe_art_id);
 	w.end_obj();
 
 	if ((flags & FC_FLAG_LOG) != 0) {

@@ -1555,12 +1555,13 @@ func _apply(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: D
 				krec["death_cause"] = str(fx.get("cause", "Tử chiến"))
 			return "%s was slain." % str(krec.get("name", ktarget))
 		"dao_glimpse":
-			if not DaoWay.can_glimpse(c, _gd):
+			var slot_key: String = DaoWay.glimpse_slot_key(c, _gd)
+			if slot_key == "":
 				warnings.append("dao_glimpse refused: realm %d ineligible or allowance already used" % c.realm_index)
 				return ""
 			var offer_bonus: int = maxi(0, int(fx.get("offer_bonus", 0)))
 			var seed_str: String = str(rctx.get("game_seed", _game_seed()))
-			var offer_ids: Array = DaoWay.roll_glimpse_offer(c, _gd, seed_str, offer_bonus)
+			var offer_ids: Array = DaoWay.roll_glimpse_offer(c, _gd, seed_str, offer_bonus, slot_key)
 			if offer_ids.is_empty():
 				# AC-DAO-17: |E| == 0 skips cleanly without consuming the realm's allowance.
 				warnings.append("dao_glimpse skipped: no eligible Ways remaining")
@@ -1571,13 +1572,18 @@ func _apply(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: D
 				"offer": offer_ids,
 				"source_event": src_ev,
 			}
+			if slot_key == DaoWay.AVATAR_GLIMPSE_KEY:
+				glimpse_payload["slot_key"] = DaoWay.AVATAR_GLIMPSE_KEY
 			rctx["dao_glimpse"] = glimpse_payload
-			rctx.events.append({
+			var ev_out := {
 				"kind": "dao_glimpse",
 				"realm": c.realm_index,
 				"offer": offer_ids.duplicate(),
 				"source_event": src_ev,
-			})
+			}
+			if slot_key == DaoWay.AVATAR_GLIMPSE_KEY:
+				ev_out["slot_key"] = DaoWay.AVATAR_GLIMPSE_KEY
+			rctx.events.append(ev_out)
 			var offer_names: Array = []
 			for wid in offer_ids:
 				offer_names.append(str(DaoWay.way(_gd, str(wid)).get("name", wid)))

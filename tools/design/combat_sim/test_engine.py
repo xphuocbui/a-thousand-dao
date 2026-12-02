@@ -3650,6 +3650,343 @@ def t_track_b2_ops_and_readables():
           "before=%.4f foe=%.4f after=%.4f" % (lead_before, foe_lead_before, lead_after))
 
 
+def t_track_c_lane_c1():
+    import fight as F
+
+    def _fx(mod_d):
+        return [{"id": "m", "on": "always", "do": [{"mod": mod_d}]}]
+
+    # --- 1) R4: non-talisman free_slots[kind] + free_slot_kind ---
+    base_d = {
+        "name": "r4_ok", "realm": 0, "layers": [0, 0, 0, 0, 0],
+        "free_slots": {"pill": 1, "escape": 1},
+        "arts": [
+            {"id": "a1", "c_art": 1.0, "cost_share": 0.03, "cooldown": 2.0, "element": "fire", "kind": "elem"},
+            {"id": "a2", "c_art": 1.0, "cost_share": 0.03, "cooldown": 2.0, "element": "fire", "kind": "elem"},
+            {"id": "a3", "c_art": 1.0, "cost_share": 0.03, "cooldown": 2.0, "element": "fire", "kind": "elem"},
+            {"id": "p1", "c_art": 0.5, "cost_share": 0.02, "cooldown": 3.0, "element": "wood", "kind": "elem",
+             "tags": ["pill"], "free_slot_kind": "pill"},
+            {"id": "e1", "c_art": 0.0, "cost_share": 0.02, "cooldown": 4.0, "element": "wind", "kind": "elem",
+             "escape": 0.5, "free_slot_kind": "escape"},
+        ],
+    }
+    b_r4 = F.to_build(F.expand_library(base_d), 0, [], "r4_ok")
+    check("C1 R4 free_slots accepts 3 ordinary + 1 pill + 1 escape at realm 0",
+          len(b_r4.arts) == 5 and b_r4.arts[3].free_slot_kind == "pill" and b_r4.arts[4].free_slot_kind == "escape")
+
+    bad_kind = dict(base_d, arts=list(base_d["arts"][:3]) + [
+        {"id": "bad", "c_art": 1.0, "cost_share": 0.03, "cooldown": 2.0, "element": "fire", "kind": "elem",
+         "tags": ["sword"], "free_slot_kind": "pill"},
+    ])
+    rejected_mismatch = False
+    try:
+        F.to_build(F.expand_library(bad_kind), 0, [], "r4_bad_match")
+    except F.BadInput:
+        rejected_mismatch = True
+    check("C1 R4 rejects art whose tags do not match free_slot_kind", rejected_mismatch)
+
+    bad_budget = dict(base_d, free_slots={"pill": 0})
+    rejected_budget = False
+    try:
+        F.to_build(F.expand_library(bad_budget), 0, [], "r4_bad_budget")
+    except F.BadInput:
+        rejected_budget = True
+    check("C1 R4 rejects exceeding free_slots[kind] budget", rejected_budget)
+
+    # --- 2) R8: prep_choices + situation gating + foe_no_refusal ---
+    pc_foreseen = {
+        "name": "r8_f", "realm": 0, "layers": [0, 0, 0, 0, 0],
+        "arts": [{"id": "a1", "c_art": 1.0, "cost_share": 0.03, "cooldown": 2.0, "element": "fire", "kind": "elem"}],
+        "prep_choices": {
+            "_situation": "foreseen",
+            "hoang_tuyen_depth": "deep",
+            "thien_vows": ["no_retreat", "no_heal"],
+            "thien_dao_rule": "no_refusal",
+            "kiep_trials": 3,
+        },
+    }
+    b_f = F.to_build(F.expand_library(pc_foreseen), 0, [], "r8_f")
+    check("C1 R8 foreseen prep_choices populates life readables and structural effects",
+          b_f.life.get("prep.hoang_tuyen_depth.deep") == 1.0
+          and b_f.life.get("prep.thien_vows.count") == 2.0
+          and b_f.life.get("prep.kiep_trials") == 3.0
+          and any(e.get("id") == "prep:thien_dao_rule:no_refusal" for e in b_f.effects))
+
+    pc_ambush = dict(pc_foreseen, prep_choices=dict(pc_foreseen["prep_choices"], _situation="ambush"))
+    b_amb = F.to_build(F.expand_library(pc_ambush), 0, [], "r8_amb")
+    check("C1 R8 ambush gates out foreseen-only choices (thien_vows, kiep_trials) while keeping ambush-valid choices",
+          "prep.thien_vows.count" not in b_amb.life
+          and "prep.kiep_trials" not in b_amb.life
+          and b_amb.life.get("prep.hoang_tuyen_depth.deep") == 1.0
+          and any(e.get("id") == "prep:thien_dao_rule:no_refusal" for e in b_amb.effects))
+
+    pc_blind = dict(pc_foreseen, prep_choices=dict(pc_foreseen["prep_choices"], _situation="blind"))
+    b_bld = F.to_build(F.expand_library(pc_blind), 0, [], "r8_bld")
+    check("C1 R8 blind gates out foreseen/ambush-only prep choices",
+          "prep.hoang_tuyen_depth.deep" not in b_bld.life
+          and "prep.thien_vows.count" not in b_bld.life
+          and not any(e.get("id") == "prep:thien_dao_rule:no_refusal" for e in b_bld.effects))
+
+    # foe_no_refusal runtime check: B has refuse_down effect, A has foe_no_refusal -> B cannot refuse Down
+    refuse_fx = [{"id": "ref", "on": "down", "do": [{"refuse_down": {"hp_share": 0.25}}]}]
+    f_nr, A_nr, B_nr = setup(
+        a=dummy(effects=_fx({"foe_no_refusal": 1.0})),
+        b=dummy(refusals=1, effects=refuse_fx),
+    )
+    B_nr.hp = -10.0
+    f_nr.defeat_check()
+    check("C1 R8 MK_FOE_NO_REFUSAL blocks foe Down refusal", B_nr.down and B_nr.hp < 0.0)
+
+    # --- 3) R9: dynamic ground_tag + expiry ---
+    dom_fx = [{"id": "unfold", "on": "fight_start", "do": [{"ground_tag": {"tag": "domain", "for": 3.0, "cost_qi_share": 0.10}}]}]
+    f_g, A_g, B_g = setup(a=dummy(effects=dom_fx), b=dummy())
+    qi_start = A_g.qi
+    f_g.fire_event(A_g, "fight_start", {})
+    tag_at_0 = f_g.read(A_g, "tag.domain")
+    qi_paid = qi_start - A_g.qi
+    f_g.t = 3000
+    f_g.pulse(A_g)
+    tag_at_3s = f_g.read(A_g, "tag.domain")
+    check("C1 R9 ground_tag activates tag.domain, pays qi share, and expires at 3000ms",
+          tag_at_0 == 1.0 and abs(qi_paid - 0.10 * A_g.qi_max()) <= 1e-6 and tag_at_3s == 0.0,
+          "t0=%s paid=%.3f t3=%s" % (tag_at_0, qi_paid, tag_at_3s))
+
+    # --- 4) R30: swap_loadout, remove_art, copy_foe_art, last_seen_foe_art_id, reset_side ---
+    # 4a) swap_loadout on Down refusal (Luân Hồi)
+    swap_fx = [
+        {"id": "ref_swap", "on": "down", "do": [
+            {"refuse_down": {"hp_share": 0.50}},
+            {"swap_loadout": {"min_cd": 1.0}},
+        ]},
+    ]
+    b_luan = dummy(
+        refusals=1,
+        arts=[E.Art("life1", 1.0, 0.02, 2.0)],
+        alt_arts=[E.Art("life2", 2.0, 0.02, 3.0)],
+        effects=swap_fx,
+    )
+    f_sw, A_sw, B_sw = setup(a=b_luan, b=dummy())
+    A_sw.hp = -5.0
+    f_sw.t = 2000
+    f_sw.defeat_check()
+    st_sw = f_sw._call({"op": "get_side_state", "side": 0})
+    check("C1 R30 swap_loadout swaps arts to alt_arts on Down refusal",
+          (not A_sw.down) and st_sw["using_alt_loadout"] and st_sw["art_ids"] == ["life2"] and A_sw.ready[0] >= 3000,
+          str(st_sw["art_ids"]))
+
+    # 4b) remove_art (Kỳ sacrifice: requires cd >= min_cd, default 6.0s)
+    rem_fx = [{"id": "sac", "on": "fight_start", "do": [{"remove_art": {"slot": 0, "refund_qi_share": 0.20}}]}]
+    f_rm, A_rm, B_rm = setup(
+        a=dummy(arts=[E.Art("sac_art", 1.0, 0.02, 6.0), E.Art("keep_art", 1.0, 0.02, 2.0)], effects=rem_fx),
+        b=dummy(),
+    )
+    A_rm.qi = 0.5 * A_rm.qi_max()
+    q0 = A_rm.qi
+    f_rm.fire_event(A_rm, "fight_start", {})
+    q_after_rem = A_rm.qi
+    st_rm = f_rm._call({"op": "get_side_state", "side": 0})
+    A_rm.ready[0] = 1000
+    A_rm.ready[1] = 1000
+    A_rm.basic_ready = 99999
+    f_rm.t = 1000
+    f_rm.act(A_rm)
+    check("C1 R30 remove_art disables slot 0 (cd>=6s), refunds qi, and skips slot 0 on act()",
+          st_rm["art_removed"][0] == 1 and abs((q_after_rem - q0) - 0.20 * A_rm.qi_max()) <= 1e-4
+          and A_rm.fired[0] == 0 and A_rm.fired[1] == 1,
+          "rem=%s fired=%s dq=%.2f" % (st_rm["art_removed"], A_rm.fired, q_after_rem - q0))
+
+    # 4c) foe_art_fired + copy_foe_art + last_seen_foe_art_id (Thâu & Ngọc)
+    copy_fx = [{"id": "steal", "on": "foe_art_fired", "limit": {"per_fight": 1},
+                "do": [{"copy_foe_art": {"dmg_mult": 0.75, "half_first_cd": True}}]}]
+    b_steal = dummy(arts=[E.Art("own_slash", 1.0, 0.02, 4.0)], effects=copy_fx)
+    b_steal.max_art_slots = 3
+    b_foe = dummy(arts=[E.Art("foe_comet", 2.0, 0.02, 2.0, element="fire", dtype="elem")])
+    f_cp, A_cp, B_cp = setup(a=b_steal, b=b_foe)
+    B_cp.ready[0] = 1000
+    B_cp.basic_ready = 99999
+    f_cp.t = 1000
+    f_cp.act(B_cp)
+    st_cp = f_cp._call({"op": "get_side_state", "side": 0})
+    check("C1 R30 foe_art_fired + copy_foe_art copies foe_comet into empty slot & records last_seen_foe_art_id",
+          len(st_cp["art_ids"]) == 2 and st_cp["art_ids"][1] == "foe_comet"
+          and st_cp["last_seen_foe_art_id"] == "foe_comet",
+          "arts=%s seen=%r" % (st_cp["art_ids"], st_cp["last_seen_foe_art_id"]))
+
+    # Full fight result exposes last_seen_foe_art_id and batch reset_side leaves zero leakage
+    res_full = E.fight(b_steal, b_foe, seed=7, order="fixed")
+    res_full2 = E.fight(b_steal, b_foe, seed=7, order="fixed")
+    check("C1 R30 FightResult exposes last_seen_foe_art_id and repeated fights are identical (reset_side clean)",
+          res_full["last_seen_foe_art_id"]["A"] == "foe_comet"
+          and res_full["t_ms"] == res_full2["t_ms"] and res_full["win"] == res_full2["win"],
+          str(res_full["last_seen_foe_art_id"]))
+
+    # --- 5) R35: batch_grow, batch_decay_flat/share, merge_last guard ---
+    grow_fx = [{"id": "grow", "on": "always", "do": [{"mod": {"batch_grow": 1.0, "element": "wood"}}]}]
+    f_gr, A_gr, B_gr = setup(a=dummy(effects=grow_fx), b=dummy())
+    f_gr.t = 0
+    f_gr.add_stacks(A_gr, B_gr, "wood", 5.0, 8.0, False)
+    f_gr.t = 1000
+    f_gr.add_stacks(A_gr, B_gr, "wood", 5.0, 8.0, False)
+    n_batches_grow = len(B_gr.debuffs)
+    f_gr.t = 2000
+    f_gr.pulse(B_gr)
+    # Batch 0 started at t=0 with >=5 stacks -> grows at t=2000 (+1 -> 6.0); Batch 1 started at t=1000 -> still 5.0 at t=2000
+    b0_n = B_gr.debuffs[0][1]
+    b1_n = B_gr.debuffs[1][1]
+    check("C1 R35 MK_BATCH_GROW grows wood debuff (>=5) every 2s and guards merge_last()",
+          n_batches_grow == 2 and abs(b0_n - 6.0) <= 1e-9 and abs(b1_n - 5.0) <= 1e-9,
+          "batches=%d b0=%.2f b1=%.2f" % (n_batches_grow, b0_n, b1_n))
+
+    decay_fx = [
+        {"id": "dec", "on": "always", "do": [{"mod": {"batch_decay_flat": 1.0, "element": "wood"}}]},
+        {"id": "on_fade", "on": "batch_ended", "filter": {"kind": "buff", "element": "wood"},
+         "do": [{"counter": {"id": "faded", "add": 1}}]},
+    ]
+    f_dc, A_dc, B_dc = setup(a=dummy(counters=[{"id": "faded"}], effects=decay_fx), b=dummy())
+    f_dc.t = 0
+    f_dc.add_stacks(A_dc, A_dc, "wood", 2.0, 2.0, True)
+    f_dc.t = 2000
+    f_dc.pulse(A_dc)
+    s_after_1 = A_dc.count(A_dc.buffs, "wood")
+    f_dc.t = 3000
+    f_dc.pulse(A_dc)
+    s_after_2 = A_dc.count(A_dc.buffs, "wood")
+    faded_cnt = f_dc.read(A_dc, "own.counter.faded")
+    check("C1 R35 MK_BATCH_DECAY_FLAT fades expired buff batch per pulse and emits batch_ended",
+          abs(s_after_1 - 1.0) <= 1e-9 and s_after_2 == 0.0 and faded_cnt == 2.0,
+          "s1=%.2f s2=%.2f faded=%.1f" % (s_after_1, s_after_2, faded_cnt))
+
+    # MK_BATCH_DECAY_SHARE (Hoa Fading Bloom: 4 -> 2 -> 1 -> 0 at 50% share)
+    share_fx = [{"id": "dsh", "on": "always", "do": [{"mod": {"batch_decay_share": 0.5, "element": "wood"}}]}]
+    f_sh, A_sh, B_sh = setup(a=dummy(effects=share_fx), b=dummy())
+    f_sh.t = 0
+    f_sh.add_stacks(A_sh, A_sh, "wood", 4.0, 2.0, True)
+    f_sh.t = 2000
+    f_sh.pulse(A_sh)
+    sh1 = A_sh.count(A_sh.buffs, "wood")
+    f_sh.t = 3000
+    f_sh.pulse(A_sh)
+    sh2 = A_sh.count(A_sh.buffs, "wood")
+    f_sh.t = 4000
+    f_sh.pulse(A_sh)
+    sh3 = A_sh.count(A_sh.buffs, "wood")
+    check("C1 R35 MK_BATCH_DECAY_SHARE decays expired buff batch by ceil(n * share) (4 -> 2 -> 1 -> 0)",
+          abs(sh1 - 2.0) <= 1e-9 and abs(sh2 - 1.0) <= 1e-9 and sh3 == 0.0,
+          "sh=%.1f,%.1f,%.1f" % (sh1, sh2, sh3))
+
+    # --- 6) R37: 5 micro-hooks ---
+    # 6a) snap_cd_to_pulse (Vũ: snap to nearest pulse within tol share)
+    f_sn, A_sn, B_sn = setup(
+        a=dummy(arts=[E.Art("rain_in", 1.0, 0.02, 2.08), E.Art("rain_out", 1.0, 0.02, 2.25)],
+                effects=_fx({"snap_cd_to_pulse": 0.05})),
+        b=dummy(),
+    )
+    A_sn.ready[0] = 1000
+    A_sn.ready[1] = 99999
+    A_sn.basic_ready = 99999
+    f_sn.t = 1000
+    f_sn.act(A_sn)
+    rdy_in = A_sn.ready[0]
+    A_sn.ready[0] = 99999
+    A_sn.ready[1] = 1000
+    f_sn.act(A_sn)
+    rdy_out = A_sn.ready[1]
+    # 2.08s is within 5% of 2.0s -> snaps to 2.0s (ready=3000); 2.25s is outside 5% -> stays 2.25s (ready=3250)
+    check("C1 R37 MK_SNAP_CD_TO_PULSE snaps within tolerance (2.08->2.0s) and preserves outside (2.25s)",
+          rdy_in == 3000 and rdy_out == 3250, "in=%d out=%d" % (rdy_in, rdy_out))
+
+    # 6b) cost_over_pulse (Huyết)
+    f_cp2, A_cp2, B_cp2 = setup(
+        a=dummy(arts=[E.Art("blood_art", 1.0, 0.0, 2.0, hp_cost=0.10)], effects=_fx({"cost_over_pulse": 1.0})),
+        b=dummy(),
+    )
+    hp_before = A_cp2.hp
+    A_cp2.ready[0] = 1000
+    A_cp2.basic_ready = 99999
+    f_cp2.t = 1000
+    f_cp2.act(A_cp2)
+    hp_mid = A_cp2.hp
+    f_cp2.t = 2000
+    f_cp2.pulse(A_cp2)
+    hp_after = A_cp2.hp
+    check("C1 R37 MK_COST_OVER_PULSE defers hp_cost from act() to next pulse()",
+          abs(hp_mid - hp_before) <= 1e-6 and abs((hp_before - hp_after) - 0.10 * A_cp2.hp_max) <= 1e-4,
+          "before=%.2f mid=%.2f after=%.2f cost=%.2f" % (hp_before, hp_mid, hp_after, 0.10 * A_cp2.hp_max))
+
+    # 6c) body_as_L3 (Thể) via temporary library effect
+    eff_lib = F.effects_library()
+    eff_lib["_TestBodyAsL3"] = {"body_as_L3": True}
+    try:
+        d_bal3 = {
+            "name": "bal3", "realm": 2, "layers": [0, 0, 0, 0, 0],
+            "ward": {"layers": [40, 0, 20, 10]},
+            "body": {"resistance": 20.0, "layers": [0, 0, 0, 0]},
+            "arts": [{"id": "fist", "c_art": 1.0, "cost_share": 0.03, "cooldown": 2.0, "element": "", "kind": "phys"}],
+            "tree_effects": ["_TestBodyAsL3"],
+        }
+        b_bal3 = F.to_build(F.expand_library(d_bal3), 2, [], "bal3")
+        # Realm 2 body_as_l3_pts = 70 -> M=1.70, bs_mult=1.70
+        check("C1 R37 body_as_L3 floors empty-gear offence L3 & body L3 to 70 at realm 2",
+              abs(b_bal3.M - 1.70) <= 1e-6 and abs(b_bal3.bs_mult - 1.70) <= 1e-6,
+              "M=%.4f bs_mult=%.4f" % (b_bal3.M, b_bal3.bs_mult))
+    finally:
+        eff_lib.pop("_TestBodyAsL3", None)
+
+    # 6d) unscoped_to_scope + chosen_tag (Si)
+    eff_lib["_TestSingleObsession"] = {"unscoped_to_scope": 0.5}
+    try:
+        d_si = {
+            "name": "si_build", "realm": 0, "layers": [0, 0, 0, 0, 0],
+            "chosen_tag": "sword",
+            "effects": [{"id": "raw_l2", "on": "always", "do": [{"mod": {"L2": 40.0}}]}],
+            "arts": [
+                {"id": "sw", "c_art": 1.0, "cost_share": 0.03, "cooldown": 2.0, "element": "", "kind": "phys", "tags": ["sword"]},
+                {"id": "pl", "c_art": 1.0, "cost_share": 0.03, "cooldown": 2.0, "element": "", "kind": "phys", "tags": ["palm"]},
+            ],
+            "tree_effects": ["_TestSingleObsession"],
+        }
+        b_si = F.to_build(F.expand_library(d_si), 0, [], "si_build")
+        f_si, A_si, B_si = setup(a=b_si, b=dummy(ward_pts=0.0, block=0.0))
+        f_si.rng_set_rolls([0.99] * 10)
+        hp0 = B_si.hp
+        f_si.hit(A_si, B_si, 1.0, "phys", b_si.arts[0])
+        dmg_sw = hp0 - B_si.hp
+        hp1 = B_si.hp
+        f_si.hit(A_si, B_si, 1.0, "phys", b_si.arts[1])
+        dmg_pl = hp1 - B_si.hp
+        # Sword gets +20 L2 (40 * 0.5 -> 1.20x), palm gets 0 L2 (1.00x)
+        check("C1 R37 unscoped_to_scope rewrites unscoped L2=40 to sword-only L2=20",
+              abs(dmg_sw / dmg_pl - 1.20) <= 1e-5,
+              "sw=%.3f pl=%.3f ratio=%.4f" % (dmg_sw, dmg_pl, dmg_sw / dmg_pl))
+    finally:
+        eff_lib.pop("_TestSingleObsession", None)
+
+    # 6e) leech_on_ticks (Ma)
+    f_lt0, A_lt0, B_lt0 = setup(a=dummy(M=1.0, leech_hp=0.20), b=dummy(ward_pts=0.0, block=0.0))
+    A_lt0.hp = 0.5 * A_lt0.hp_max
+    ahp0 = A_lt0.hp
+    f_lt0.apply_status(A_lt0, B_lt0, {"id": "bleed", "stacks": 5})
+    f_lt0.t = 1000
+    f_lt0.pulse(B_lt0)
+    healed_off = A_lt0.hp - ahp0
+
+    f_lt1, A_lt1, B_lt1 = setup(
+        a=dummy(M=1.0, leech_hp=0.20, effects=_fx({"leech_on_ticks": 1.0})),
+        b=dummy(ward_pts=0.0, block=0.0),
+    )
+    A_lt1.hp = 0.5 * A_lt1.hp_max
+    ahp1 = A_lt1.hp
+    bhp1 = B_lt1.hp
+    f_lt1.apply_status(A_lt1, B_lt1, {"id": "bleed", "stacks": 5})
+    f_lt1.t = 1000
+    f_lt1.pulse(B_lt1)
+    tick_dealt = bhp1 - B_lt1.hp
+    healed_on = A_lt1.hp - ahp1
+    check("C1 R37 MK_LEECH_ON_TICKS heals caster on tick damage (0 without, 20%% with)",
+          healed_off == 0.0 and tick_dealt > 0.0 and abs(healed_on - 0.20 * tick_dealt) <= 1e-4,
+          "off=%.4f on=%.4f exp=%.4f" % (healed_off, healed_on, 0.20 * tick_dealt))
+
+
 def main():
     for name, fn in sorted(globals().items()):
         if name.startswith("t_"):

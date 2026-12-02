@@ -554,20 +554,37 @@ func _effects(raw: Variant, ctx: Dictionary, warnings: Array, label: String, fx_
 					warnings.append("%s: dao_glimpse refused below realm %d; dropped" % [label, realm_min])
 					continue
 				var used_map: Dictionary = {}
+				var prec_g: Dictionary = {}
+				if _db != null and str(p_ctx.get("id", "")) != "":
+					prec_g = _db.get_record("people", str(p_ctx.get("id", "")))
 				if ctx.has("way_glimpses_used") and ctx["way_glimpses_used"] is Dictionary:
 					used_map = ctx["way_glimpses_used"] as Dictionary
 				elif p_ctx.has("way_glimpses_used") and p_ctx["way_glimpses_used"] is Dictionary:
 					used_map = p_ctx["way_glimpses_used"] as Dictionary
-				elif _db != null and str(p_ctx.get("id", "")) != "":
-					var prec_g: Dictionary = _db.get_record("people", str(p_ctx.get("id", "")))
-					if prec_g.get("way_glimpses_used", null) is Dictionary:
-						used_map = prec_g["way_glimpses_used"] as Dictionary
-				if bool(used_map.get(str(p_realm), false)) or bool(used_map.get(p_realm, false)):
+				elif prec_g.get("way_glimpses_used", null) is Dictionary:
+					used_map = prec_g["way_glimpses_used"] as Dictionary
+				var slot_key_ctx: String = str(ctx.get("dao_glimpse_slot_key", "")).strip_edges()
+				var realm_used: bool = bool(used_map.get(str(p_realm), false)) or bool(used_map.get(p_realm, false))
+				var avatar_open: bool = false
+				if slot_key_ctx == DaoWay.AVATAR_GLIMPSE_KEY:
+					avatar_open = true
+				elif realm_used:
+					var has_av: bool = bool(ctx.get("has_avatar_fifth_dao", false)) or bool(p_ctx.get("has_avatar_fifth_dao", false))
+					var av_id: String = str(p_ctx.get("avatar_way_id", prec_g.get("avatar_way_id", ""))).strip_edges()
+					if not has_av and not prec_g.is_empty():
+						var tmp_c: Character = Character.from_dict(prec_g)
+						has_av = DaoWay.has_avatar_fifth_dao(tmp_c, _gd)
+					if has_av and av_id == "" and not bool(used_map.get(DaoWay.AVATAR_GLIMPSE_KEY, false)):
+						avatar_open = true
+				if realm_used and not avatar_open:
 					warnings.append("%s: dao_glimpse allowance already used for realm %d; dropped" % [label, p_realm])
 					continue
 				var ob: int = maxi(0, int(fxd.get("offer_bonus", 0)))
 				if ob > 0:
 					e["offer_bonus"] = ob
+				var req_slot: String = str(fxd.get("slot_key", "")).strip_edges()
+				if req_slot == DaoWay.AVATAR_GLIMPSE_KEY or (realm_used and avatar_open):
+					e["slot_key"] = DaoWay.AVATAR_GLIMPSE_KEY
 		out.append(e)
 	return out
 

@@ -68,6 +68,12 @@ static func to_fight_result(raw: Dictionary, a: FighterProfile, b: FighterProfil
 	r.blood_essence_hp_paid = _unpack_side_float_map(raw.get("blood_essence_hp_paid"))
 	r.talisman_non_fire_reasons = _unpack_side_reason_map(raw.get("talisman_non_fire_reasons"))
 	r.life_costs = _unpack_side_float_map(raw.get("life_costs"))
+	var raw_lsf: Variant = raw.get("last_seen_foe_art_id")
+	if raw_lsf is Dictionary:
+		r.last_seen_foe_art_id = {
+			"A": str((raw_lsf as Dictionary).get("A", "")),
+			"B": str((raw_lsf as Dictionary).get("B", "")),
+		}
 	return r
 
 

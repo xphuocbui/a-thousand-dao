@@ -191,6 +191,8 @@ struct Constants {
 	std::vector<double> realm_lifespan;
 	double layer_caps[MAX_LAYERS] = { 0.0, 0.0, 0.0, 0.0, 0.0 };
 	double l1_soft[2] = { 0.0, 0.0 };
+	double body_as_l3_pts[5] = { 35.0, 50.0, 70.0, 95.0, 125.0 };
+	double carried_ground_shares[3] = { 1.0, 0.7, 0.5 };
 
 	int ndt = 0;
 	int nel = 0;
@@ -221,6 +223,7 @@ struct Constants {
 	int32_t tag_composed = TAG_NONE;
 	int32_t tag_pressing = TAG_NONE;
 	int32_t tag_field = TAG_NONE;
+	int32_t tag_ward = TAG_NONE;
 
 	double buff_tab[MAXEL][NBK];
 	double debuff_tab[MAXEL][NDK];
@@ -469,6 +472,8 @@ struct ArtBase {
 	std::string talisman_template;
 	bool talisman_free_slot = false;
 	double talisman_cost_cd_mult = 1.0;
+	// R4: non-talisman free_slots[kind] tag ("" = ordinary slot)
+	std::string free_slot_kind;
 	// Piece movements counter metadata (Nine Shao)
 	std::string movement_counter;
 	uint64_t movement_counter_hash = 0;
@@ -630,6 +635,8 @@ struct Profile {
 	double timer_resist = 0.0;
 	double basic_coef_add = 0.0;
 	std::vector<ArtDef> arts;
+	std::vector<ArtDef> alt_arts;
+	int max_art_slots = 0;
 	std::vector<FeedDef> feeds;
 	std::vector<CompanionDef> companions;
 	bool has_layers = false;
@@ -643,6 +650,8 @@ struct Profile {
 	bool has_phu_bao_conds = false;
 	// True if any Effect listens to "batch_ended" (prevents Option A debuff merging).
 	bool has_batch_ended_listener = false;
+	// True if any Effect listens to "batch_ended" with kind == "buff" (R35 Fading Bloom / Forest Outlives).
+	bool has_buff_batch_ended_listener = false;
 
 	// Slice 5 world-depth & M1 Talismans profile fields
 	bool has_pill = false;
@@ -697,6 +706,14 @@ struct StackBatch {
 	int64_t length = -1;
 	double power = 1.0;
 	int32_t mark = TAG_NONE;
+	// R35: self-growing debuffs (last growth timestamp ms) and fading timed buffs
+	int64_t last_grow_ms = 0;
+	bool fading = false;
+};
+
+struct TimedTag {
+	int32_t tag_id = TAG_NONE;
+	int64_t until_ms = -1; // -1 = fight-long
 };
 
 enum ClockKind {
@@ -815,6 +832,21 @@ struct Side {
 	std::vector<int> charges;
 	std::vector<int> fired;
 	std::vector<int> step;
+	// R30: Copy-on-Write mutable art list (0 copies/allocs in non-R30 fights) + slot state
+	const std::vector<ArtDef> *arts_ptr = nullptr;
+	std::vector<ArtDef> live_arts;
+	std::vector<uint8_t> art_removed;
+	std::vector<uint8_t> art_locked;
+	std::vector<uint8_t> art_copied;
+	std::vector<uint8_t> art_half_first_cd;
+	bool using_alt_loadout = false;
+	int max_art_slots = 0;
+	std::string last_seen_foe_art_id;
+	// R9: Dynamic carried ground / Domain / Landscape tags
+	std::vector<TimedTag> ground_tags;
+	// R37: Clot deferred net HP art cost paid at pulse
+	double deferred_hp_cost = 0.0;
+	bool deferred_hp_blood = false;
 	// M1 Talismans (story-004): per-art remaining talisman stock (-1 = unlimited) and extra-fire tallies
 	std::vector<int> art_stock;
 	std::vector<int> tal_extra_fired;
@@ -956,6 +988,10 @@ struct Side {
 		}
 		const StatusState &x = at_checked(sts, static_cast<size_t>(sid));
 		return x.present ? x.stacks : 0.0;
+	}
+
+	inline const std::vector<ArtDef> &arts() const {
+		return (arts_ptr != nullptr) ? *arts_ptr : p->arts;
 	}
 
 	bool statuses_empty() const {

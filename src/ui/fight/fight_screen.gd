@@ -147,6 +147,7 @@ var _prep_offense_on: String = ""
 var _prep_defense_on: String = ""
 var _prep_pb_armed: bool = false
 var _prep_odds_busy: bool = false
+var _prep_choices_state: Dictionary = {}
 var _filter_buttons: Dictionary = {}
 var _overlay := Control.new()
 var _float_overlay := Control.new()
@@ -703,10 +704,32 @@ func open_fight_prep(prep_ctx: Dictionary) -> void:
 	_prep_defense_on = str(Dictionary(fp.get("defense_prep", {})).get("template", ""))
 	# Phù Bảo Safety Latch ALWAYS defaults to SAFE (false) unless explicitly armed for this encounter.
 	_prep_pb_armed = bool(fp.get("phu_bao_armed", false))
+	_prep_choices_state.clear()
+	var dao_prep: Dictionary = Dictionary(prep_ctx.get("dao_prep_choices", prep_ctx.get("prep_choices", {})))
+	var active_pc: Variant = dao_prep.get("active", null)
+	if active_pc is Dictionary:
+		_prep_choices_state = (active_pc as Dictionary).duplicate(true)
+	for raw_ch in Array(dao_prep.get("choices", [])):
+		if raw_ch is Dictionary:
+			var chd: Dictionary = raw_ch as Dictionary
+			var ch_id: String = str(chd.get("id", ""))
+			if ch_id != "" and not _prep_choices_state.has(ch_id):
+				var cur_v: Variant = chd.get("current_value", chd.get("default"))
+				_prep_choices_state[ch_id] = cur_v.duplicate(true) if cur_v is Array else cur_v
 	_rebuild_fight_prep_overlay()
 	_prep_open = true
 	_prep_overlay.visible = true
 	visible = true
+
+
+## Returns a deep copy of the active R8 Dao Preparation Choice values in the overlay.
+func dao_prep_choices_state() -> Dictionary:
+	return _prep_choices_state.duplicate(true)
+
+
+## True when the R8 Dao Preparation Choices section is currently rendered inside the overlay.
+func has_dao_prep_section() -> bool:
+	return _prep_overlay.find_child("DaoPrepSection", true, false) != null
 
 
 ## Closes the Fight Preparation modal overlay.
@@ -919,6 +942,7 @@ func _rebuild_fight_prep_overlay() -> void:
 	pb_desc.add_theme_font_size_override("font_size", 12)
 	pb_desc.add_theme_color_override("font_color", Color("#E88A78") if pb_gap >= 1 else Color("#D8CFC0"))
 	latch_row.add_child(pb_desc)
+	_build_dao_prep_choices_section(col)
 	var footer := HBoxContainer.new()
 	footer.alignment = BoxContainer.ALIGNMENT_END
 	footer.add_theme_constant_override("separation", 8)
@@ -931,6 +955,203 @@ func _rebuild_fight_prep_overlay() -> void:
 		close_fight_prep()
 		fight_prep_confirmed.emit())
 	footer.add_child(go)
+
+
+func _build_dao_prep_choices_section(parent: Control) -> void:
+	var dao_prep: Dictionary = Dictionary(_prep_ctx.get("dao_prep_choices", _prep_ctx.get("prep_choices", {})))
+	var raw_choices: Array = Array(dao_prep.get("choices", []))
+	if raw_choices.is_empty():
+		return
+	var sit: String = str(_prep_ctx.get("situation", dao_prep.get("situation", "foreseen"))).strip_edges().to_lower()
+	if sit == "":
+		sit = "foreseen"
+	var visible_choices: Array = []
+	for raw_c in raw_choices:
+		if not (raw_c is Dictionary):
+			continue
+		var cd: Dictionary = raw_c as Dictionary
+		var allowed: Array = Array(cd.get("allowed_situations", []))
+		if not allowed.is_empty() and not allowed.has(sit):
+			continue
+		visible_choices.append(cd)
+	if visible_choices.is_empty():
+		return
+
+	var sec := VBoxContainer.new()
+	sec.name = "DaoPrepSection"
+	sec.add_theme_constant_override("separation", 6)
+	parent.add_child(sec)
+
+	var hdr_row := HBoxContainer.new()
+	hdr_row.add_theme_constant_override("separation", 8)
+	sec.add_child(hdr_row)
+
+	var sec_h := Label.new()
+	sec_h.name = "DaoPrepHeading"
+	sec_h.text = _tr("ui.fight.dao_prep_heading")
+	sec_h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sec_h.add_theme_font_size_override("font_size", 11)
+	sec_h.add_theme_color_override("font_color", Color("#C9A25A"))
+	hdr_row.add_child(sec_h)
+
+	var adv_btn := Button.new()
+	adv_btn.name = "AdvisorPrepPresetBtn"
+	adv_btn.text = _tr("ui.fight.dao_prep_advisor_btn")
+	adv_btn.add_theme_font_size_override("font_size", 11)
+	TooltipLayer.set_tip(adv_btn, {
+		"title": _tr("ui.fight.dao_prep_advisor_btn"),
+		"summary": _tr("ui.fight.dao_prep_advisor_tip"),
+	})
+	var rec_map: Dictionary = Dictionary(dao_prep.get("recommended", {}))
+	adv_btn.pressed.connect(func():
+		for rk in rec_map.keys():
+			var rv: Variant = rec_map[rk]
+			_prep_choices_state[str(rk)] = rv.duplicate(true) if rv is Array else rv
+		fight_prep_changed.emit("apply_advisor_prep_preset", {"situation": sit})
+		_rebuild_fight_prep_overlay())
+	hdr_row.add_child(adv_btn)
+
+	for raw_ch in visible_choices:
+		var ch: Dictionary = raw_ch as Dictionary
+		var sid: String = str(ch.get("id", ""))
+		if sid == "":
+			continue
+		var wname: String = str(ch.get("way_name", ch.get("way", sid)))
+		var eff_name: String = str(ch.get("requires_effect", sid))
+		var mode_s: String = str(ch.get("mode", "single"))
+
+		var card := PanelContainer.new()
+		card.name = "DaoPrepRow_" + sid
+		var csb := StyleBoxFlat.new()
+		csb.bg_color = Color("#1B130E")
+		csb.border_color = Color("#7A6136")
+		csb.set_border_width_all(1)
+		csb.set_corner_radius_all(3)
+		csb.content_margin_left = 8
+		csb.content_margin_right = 8
+		csb.content_margin_top = 5
+		csb.content_margin_bottom = 5
+		card.add_theme_stylebox_override(&"panel", csb)
+		sec.add_child(card)
+
+		var row_box := VBoxContainer.new()
+		row_box.add_theme_constant_override("separation", 4)
+		card.add_child(row_box)
+
+		var top_r := HBoxContainer.new()
+		top_r.add_theme_constant_override("separation", 8)
+		row_box.add_child(top_r)
+
+		var name_lbl := Label.new()
+		name_lbl.text = "%s · %s" % [wname, eff_name]
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_lbl.add_theme_font_size_override("font_size", 12)
+		name_lbl.add_theme_color_override("font_color", Color("#F4E5C0"))
+		TooltipLayer.set_tip(name_lbl, {
+			"title": eff_name,
+			"summary": _tr("ui.fight.dao_prep_choice_tip", {"way": wname, "effect": eff_name, "mode": mode_s}),
+		})
+		top_r.add_child(name_lbl)
+
+		if mode_s == "int_range":
+			var lo: int = int(ch.get("min", 0))
+			var hi: int = int(ch.get("max", 0))
+			var cur_i: int = clampi(int(_prep_choices_state.get(sid, ch.get("current_value", ch.get("default", lo)))), lo, hi)
+			_prep_choices_state[sid] = cur_i
+
+			var dec_btn := Button.new()
+			dec_btn.name = "DaoPrepDec_" + sid
+			dec_btn.text = "-"
+			dec_btn.disabled = cur_i <= lo
+			dec_btn.custom_minimum_size = Vector2(28, 24)
+			dec_btn.pressed.connect(func():
+				var nxt: int = maxi(lo, cur_i - 1)
+				_prep_choices_state[sid] = nxt
+				fight_prep_changed.emit("set_fight_prep_choice", {"source_id": sid, "value": nxt})
+				_rebuild_fight_prep_overlay())
+			top_r.add_child(dec_btn)
+
+			var val_lbl := Label.new()
+			val_lbl.name = "DaoPrepVal_" + sid
+			val_lbl.text = _tr("ui.fight.dao_prep_range", {"value": cur_i, "max": hi})
+			val_lbl.add_theme_font_size_override("font_size", 12)
+			val_lbl.add_theme_color_override("font_color", Color("#E8C678"))
+			top_r.add_child(val_lbl)
+
+			var inc_btn := Button.new()
+			inc_btn.name = "DaoPrepInc_" + sid
+			inc_btn.text = "+"
+			inc_btn.disabled = cur_i >= hi
+			inc_btn.custom_minimum_size = Vector2(28, 24)
+			inc_btn.pressed.connect(func():
+				var nxt: int = mini(hi, cur_i + 1)
+				_prep_choices_state[sid] = nxt
+				fight_prep_changed.emit("set_fight_prep_choice", {"source_id": sid, "value": nxt})
+				_rebuild_fight_prep_overlay())
+			top_r.add_child(inc_btn)
+		elif mode_s == "single":
+			var cur_s: String = str(_prep_choices_state.get(sid, ch.get("current_value", ch.get("default", ""))))
+			_prep_choices_state[sid] = cur_s
+			var opt_flow := HFlowContainer.new()
+			opt_flow.add_theme_constant_override("h_separation", 6)
+			opt_flow.add_theme_constant_override("v_separation", 4)
+			row_box.add_child(opt_flow)
+			for raw_opt in Array(ch.get("options", [])):
+				var opt_id: String = str(raw_opt)
+				var obtn := Button.new()
+				obtn.name = "DaoPrepOpt_%s_%s" % [sid, opt_id]
+				obtn.toggle_mode = true
+				obtn.button_pressed = (cur_s == opt_id)
+				obtn.text = opt_id.replace("_", " ").capitalize()
+				obtn.add_theme_font_size_override("font_size", 11)
+				obtn.toggled.connect(func(on: bool):
+					if not on and cur_s == opt_id:
+						obtn.set_pressed_no_signal(true)
+						return
+					_prep_choices_state[sid] = opt_id
+					fight_prep_changed.emit("set_fight_prep_choice", {"source_id": sid, "value": opt_id})
+					_rebuild_fight_prep_overlay())
+				opt_flow.add_child(obtn)
+		else:
+			var max_p: int = maxi(1, int(ch.get("max_picks", 1)))
+			var min_p: int = maxi(0, int(ch.get("min_picks", 0)))
+			var raw_cur: Variant = _prep_choices_state.get(sid, ch.get("current_value", ch.get("default", [])))
+			var cur_arr: Array = Array(raw_cur).duplicate() if raw_cur is Array else []
+			_prep_choices_state[sid] = cur_arr
+
+			var cnt_lbl := Label.new()
+			cnt_lbl.name = "DaoPrepCount_" + sid
+			cnt_lbl.text = _tr("ui.fight.dao_prep_picks", {"count": cur_arr.size(), "max": max_p})
+			cnt_lbl.add_theme_font_size_override("font_size", 11)
+			cnt_lbl.add_theme_color_override("font_color", Color("#E8C678"))
+			top_r.add_child(cnt_lbl)
+
+			var opt_flow := HFlowContainer.new()
+			opt_flow.add_theme_constant_override("h_separation", 6)
+			opt_flow.add_theme_constant_override("v_separation", 4)
+			row_box.add_child(opt_flow)
+			for raw_opt in Array(ch.get("options", [])):
+				var opt_id: String = str(raw_opt)
+				var is_on: bool = cur_arr.has(opt_id)
+				var obtn := Button.new()
+				obtn.name = "DaoPrepOpt_%s_%s" % [sid, opt_id]
+				obtn.toggle_mode = true
+				obtn.button_pressed = is_on
+				obtn.disabled = (not is_on and cur_arr.size() >= max_p) or (is_on and cur_arr.size() <= min_p)
+				obtn.text = opt_id.replace("_", " ").capitalize()
+				obtn.add_theme_font_size_override("font_size", 11)
+				obtn.toggled.connect(func(on: bool):
+					var nxt_arr: Array = cur_arr.duplicate()
+					if on:
+						if not nxt_arr.has(opt_id) and nxt_arr.size() < max_p:
+							nxt_arr.append(opt_id)
+					else:
+						if nxt_arr.size() > min_p:
+							nxt_arr.erase(opt_id)
+					_prep_choices_state[sid] = nxt_arr
+					fight_prep_changed.emit("set_fight_prep_choice", {"source_id": sid, "value": nxt_arr})
+					_rebuild_fight_prep_overlay())
+				opt_flow.add_child(obtn)
 
 
 func _build_fight_prep_odds_panel(parent: Control) -> void:

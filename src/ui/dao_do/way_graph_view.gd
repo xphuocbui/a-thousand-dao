@@ -982,7 +982,8 @@ func _rebuild_switcher() -> void:
 	for c in _switcher_list.get_children():
 		_switcher_list.remove_child(c)
 		c.queue_free()
-	_switcher_count.text = "(%d)" % _ways.size()
+	var max_w: int = maxi(DaoWay.BASE_MAX_WAYS, int(_data.get("max_ways", DaoWay.BASE_MAX_WAYS)))
+	_switcher_count.text = "(%d/%d)" % [_ways.size(), max_w]
 	if _ways.is_empty():
 		var none := Label.new()
 		none.text = _t("ui.way.no_ways_glimpsed_short")
@@ -997,6 +998,7 @@ func _rebuild_switcher() -> void:
 		var wname: String = str(w.get("name", wid))
 		var wtitle: String = str(w.get("title", ""))
 		var state: String = str(w.get("state", "glimpsed"))
+		var is_avatar: bool = bool(w.get("is_avatar_dao", false))
 		var state_lbl: String = _state_label(state)
 		var spent: int = int(w.get("points_spent", 0))
 		var open_n: int = Array(w.get("open_nodes", [])).size()
@@ -1011,7 +1013,8 @@ func _rebuild_switcher() -> void:
 		btn.custom_minimum_size = Vector2(0, 62)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var pts_s: String = "%d pts" % spent + ((" (+%d)" % planned_pts) if planned_pts > 0 else "")
-		btn.text = "%s  [%s]\n%s · %d/%d · %s" % [wname, state_lbl, wtitle, open_n, total_n, pts_s]
+		var av_tag: String = (" · " + _t("ui.way.avatar_badge")) if is_avatar else ""
+		btn.text = "%s  [%s]%s\n%s · %d/%d · %s" % [wname, state_lbl, av_tag, wtitle, open_n, total_n, pts_s]
 		btn.add_theme_font_size_override("font_size", 14)
 		var bg_c: Color = Color("#342116") if is_sel else Color("#22150E")
 		var bd_c: Color = Illustrated.BRASS if is_sel else Illustrated.BRASS_DIM
@@ -1025,17 +1028,20 @@ func _rebuild_switcher() -> void:
 		btn.add_theme_stylebox_override(&"pressed", sb)
 		btn.add_theme_color_override(&"font_color", STATE_COLOURS.get(state, Illustrated.BONE) if is_sel else Illustrated.BONE)
 		btn.add_theme_color_override(&"font_hover_color", Illustrated.BONE)
-		btn.accessibility_name = "%s, %s, %d of %d nodes, %s" % [wname, state_lbl, open_n, total_n, pts_s]
+		btn.accessibility_name = "%s, %s%s, %d of %d nodes, %s" % [wname, state_lbl, (", " + _t("ui.way.avatar_badge")) if is_avatar else "", open_n, total_n, pts_s]
 		var facet_list: PackedStringArray = []
 		for raw_f in Array(w.get("facets", [])):
 			if raw_f is Dictionary:
 				facet_list.append("%s (%s)" % [str((raw_f as Dictionary).get("name", "")), str((raw_f as Dictionary).get("gloss", ""))])
+		var tip_lines: Array = [_t("ui.way.facets_prefix", {"facets": ", ".join(facet_list)})]
+		if is_avatar:
+			tip_lines.append(_t("ui.way.avatar_stat_notice"))
 		TooltipLayer.set_tip(btn, {
 			"id": "way_switch:" + wid,
 			"title": "%s — %s" % [wname, wtitle],
-			"fact": "%s · %d/%d nodes · %s" % [state_lbl, open_n, total_n, pts_s],
+			"fact": "%s%s · %d/%d nodes · %s" % [state_lbl, av_tag, open_n, total_n, pts_s],
 			"summary": "%s — %s" % [str(w.get("gloss", "")), str(w.get("summary", ""))],
-			"lines": [_t("ui.way.facets_prefix", {"facets": ", ".join(facet_list)})],
+			"lines": tip_lines,
 		})
 		btn.pressed.connect(select_way.bind(wid))
 		_switcher_list.add_child(btn)
@@ -1044,12 +1050,14 @@ func _rebuild_switcher() -> void:
 func _sync_header_and_empty() -> void:
 	var unspent: int = int(_data.get("points", 0))
 	var can_glimpse: bool = bool(_data.get("can_glimpse", false))
+	var is_avatar_glimpse: bool = str(_data.get("glimpse_slot_key", "")) == DaoWay.AVATAR_GLIMPSE_KEY
 	var realm_i: int = int(_data.get("realm", 0))
 	var realm_min: int = int(_data.get("glimpse_realm_min", 1))
 	var cap_pts: int = 10 * _node_cost
 
 	if can_glimpse and realm_i >= realm_min:
-		_advisor_label.text = _t("ui.way.advisor_unused_glimpse", {
+		var adv_key: String = "ui.way.advisor_avatar_glimpse" if is_avatar_glimpse else "ui.way.advisor_unused_glimpse"
+		_advisor_label.text = _t(adv_key, {
 			"unspent": unspent,
 			"cost": _node_cost,
 			"cap_pts": cap_pts,
@@ -1068,7 +1076,8 @@ func _sync_header_and_empty() -> void:
 		_empty_panel.visible = true
 		_empty_title.text = _t("ui.way.no_way_glimpsed_title")
 		if can_glimpse and realm_i >= realm_min:
-			_empty_body.text = _t("ui.way.advisor_unused_glimpse", {
+			var emp_key: String = "ui.way.advisor_avatar_glimpse" if is_avatar_glimpse else "ui.way.advisor_unused_glimpse"
+			_empty_body.text = _t(emp_key, {
 				"unspent": unspent,
 				"cost": _node_cost,
 				"cap_pts": cap_pts,
@@ -1085,15 +1094,18 @@ func _sync_header_and_empty() -> void:
 	var wtitle: String = str(w.get("title", ""))
 	var wgloss: String = str(w.get("gloss", ""))
 	var state: String = str(w.get("state", "glimpsed"))
+	var is_avatar: bool = bool(w.get("is_avatar_dao", false))
 	var state_lbl: String = _state_label(state)
 	var spent: int = int(w.get("points_spent", 0))
 	var open_n: int = Array(w.get("open_nodes", [])).size()
 	var total_n: int = Array(w.get("nodes", [])).size()
 	var pl_pts: int = plan_cost() if _plan_way_id == _active_way_id else 0
 	_header_title.text = "%s  ·  %s" % [wname, wtitle]
-	_header_sub.text = wgloss if compact else ("%s  —  %s" % [wgloss, str(w.get("summary", ""))])
-	_header_state.text = "%s  ·  %d/%d  ·  %d pts%s" % [
-		state_lbl, open_n, total_n, spent, (" (+%d)" % pl_pts) if pl_pts > 0 else ""
+	var sub_base: String = wgloss if compact else ("%s  —  %s" % [wgloss, str(w.get("summary", ""))])
+	_header_sub.text = ("%s  ·  %s" % [_t("ui.way.avatar_stat_notice"), sub_base]) if is_avatar else sub_base
+	var av_badge: String = ("  ·  " + _t("ui.way.avatar_badge")) if is_avatar else ""
+	_header_state.text = "%s%s  ·  %d/%d  ·  %d pts%s" % [
+		state_lbl, av_badge, open_n, total_n, spent, (" (+%d)" % pl_pts) if pl_pts > 0 else ""
 	]
 	_header_state.add_theme_color_override("font_color", STATE_COLOURS.get(state, STAT_COLOUR))
 

@@ -647,6 +647,7 @@ def native_fight(b1, b2, seed=1, trace=False, order="random", parity=False,
         "blood_essence_hp_paid": data.get("blood_essence_hp_paid", {"A": 0.0, "B": 0.0}),
         "talisman_non_fire_reasons": data.get("talisman_non_fire_reasons", {"A": [], "B": []}),
         "life_costs": data.get("life_costs", {"A": 0.0, "B": 0.0}),
+        "last_seen_foe_art_id": data.get("last_seen_foe_art_id", {"A": "", "B": ""}),
     }
     if telemetry:
         out["clipped"] = data.get("clipped", {"A": {}, "B": {}})
@@ -1598,6 +1599,7 @@ class NativeFight:
             "blood_essence_hp_paid": data.get("blood_essence_hp_paid", {"A": 0.0, "B": 0.0}),
             "talisman_non_fire_reasons": data.get("talisman_non_fire_reasons", {"A": [], "B": []}),
             "life_costs": data.get("life_costs", {"A": 0.0, "B": 0.0}),
+        "last_seen_foe_art_id": data.get("last_seen_foe_art_id", {"A": "", "B": ""}),
         }
         if self._telemetry:
             out["clipped"] = data.get("clipped", {"A": {}, "B": {}})

@@ -91,6 +91,10 @@ var timer_resist: float = 0.0
 var basic_coef_add: float = 0.0
 ## Slotted arts in slot order.
 var arts: Array[ArtDef] = []
+## Track C R30: optional second loadout bar swapped in via swap_loadout (Luân Hồi).
+var alt_arts: Array[ArtDef] = []
+## Track C R30: maximum ordinary art slots (0 = arts.size() fallback) for copy_foe_art empty-slot check.
+var max_art_slots: int = 0
 ## Formations rule 6: a diagram's feeds [from slot, to slot, ms]: when the art in the first slot fires, the second's
 ## timer drops by the ms, never below cooldown_min and never raised. Empty with the default line.
 var feeds: Array = []

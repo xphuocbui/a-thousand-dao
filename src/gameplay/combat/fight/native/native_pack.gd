@@ -34,6 +34,7 @@ const STANDARD_TAGS: PackedStringArray = [
 	"movement", "rekindled", "tick", "composed", "pressing", "field", "phu_bao", "heal", "buff", "debuff",
 	"hoa", "thuy", "tho", "kim", "moc", "bang", "loi", "phong", "quang", "am",
 	"saber", "spear", "feint", "forbidden", "demonic", "ghost", "undead", "creature",
+	"domain", "landscape", "pill", "artifact_active",
 ]
 
 ## Scalar fields read from [FighterProfile] into the profile payload dictionary.
@@ -60,6 +61,7 @@ const CANONICAL_VERBS := {
 	"burn_qi": true,
 	"cleanse": true,
 	"consume": true,
+	"copy_foe_art": true,
 	"counter": true,
 	"cull": true,
 	"decoy": true,
@@ -67,6 +69,7 @@ const CANONICAL_VERBS := {
 	"fire_art": true,
 	"free_hit": true,
 	"gain_qi": true,
+	"ground_tag": true,
 	"heal": true,
 	"last_act": true,
 	"last_act_window": true,
@@ -78,6 +81,7 @@ const CANONICAL_VERBS := {
 	"refund": true,
 	"refuse_down": true,
 	"release_ward": true,
+	"remove_art": true,
 	"return_damage": true,
 	"self_hit": true,
 	"shield": true,
@@ -88,6 +92,7 @@ const CANONICAL_VERBS := {
 	"store_damage": true,
 	"strip": true,
 	"summon": true,
+	"swap_loadout": true,
 	"timer": true,
 	"ward_grow": true,
 }
@@ -108,6 +113,7 @@ const CANONICAL_EVENTS := {
 	"escape_failed": true,
 	"evaded": true,
 	"fight_start": true,
+	"foe_art_fired": true,
 	"foe_cost_extra": true,
 	"foe_ward_paid": true,
 	"heal_overflow": true,
@@ -290,6 +296,13 @@ const CANONICAL_MOD_KEYS := {
 	"escape_instant": true,
 	"escape_sure": true,
 	"foe_layer_clip": true,
+	"foe_no_refusal": true,
+	"batch_grow": true,
+	"batch_decay_flat": true,
+	"batch_decay_share": true,
+	"snap_cd_to_pulse": true,
+	"cost_over_pulse": true,
+	"leech_on_ticks": true,
 }
 
 ## Non-stat filter/metadata keys allowed inside a "mod" action's arg dictionary.
@@ -356,6 +369,8 @@ static func constants_to_dict(k: CombatConstants) -> Dictionary:
 	d["realm_lifespan"] = k.realm_lifespan
 	d["layer_caps"] = k.layer_caps
 	d["l1_soft"] = k.l1_soft
+	d["body_as_l3_pts"] = k.body_as_l3_pts
+	d["carried_ground_shares"] = k.carried_ground_shares
 	d["dtypes"] = PackedStringArray(CombatConstants.DTYPES)
 	d["elements"] = PackedStringArray(CombatConstants.ELEMENTS)
 	var req_tags := PackedStringArray()
@@ -391,6 +406,7 @@ static func profile_to_dict(k: CombatConstants, p: FighterProfile) -> Dictionary
 	d["base_lifespan"] = p.base_lifespan
 	d["has_batch_ended_listener"] = p.listeners.has("batch_ended")
 	d["refusals"] = p.refusals
+	d["max_art_slots"] = p.max_art_slots
 
 	# Prepared pill (world-depth Stage 5, smoke only): {} when absent, else {element, grade, fail}.
 	var pill_out: Dictionary = {}
@@ -640,8 +656,7 @@ static func profile_to_dict(k: CombatConstants, p: FighterProfile) -> Dictionary
 		})
 	d["wards"] = wards
 
-	var arts: Array = []
-	for a: ArtDef in p.arts:
+	var pack_art_full := func(a: ArtDef) -> Dictionary:
 		var ad: Dictionary = _pack_art_base(k, a)
 		if ad.has("refused"):
 			return ad
@@ -701,8 +716,23 @@ static func profile_to_dict(k: CombatConstants, p: FighterProfile) -> Dictionary
 				"override": packed_ov,
 			})
 		ad["empower"] = empower_arr
+		return ad
+
+	var arts: Array = []
+	for a: ArtDef in p.arts:
+		var ad: Dictionary = pack_art_full.call(a)
+		if ad.has("refused"):
+			return ad
 		arts.append(ad)
 	d["arts"] = arts
+
+	var alt_arts: Array = []
+	for a: ArtDef in p.alt_arts:
+		var ad: Dictionary = pack_art_full.call(a)
+		if ad.has("refused"):
+			return ad
+		alt_arts.append(ad)
+	d["alt_arts"] = alt_arts
 
 	var comps: Array = []
 	for c: FighterProfile.Companion in p.companions:
@@ -1354,6 +1384,7 @@ static func _pack_art_base(k: CombatConstants, a: ArtDef) -> Dictionary:
 		"talisman_template": a.talisman_template,
 		"talisman_free_slot": a.talisman_free_slot,
 		"talisman_cost_cd_mult": float(a.talisman_cost_cd_mult),
+		"free_slot_kind": a.free_slot_kind,
 	}
 	for key in A_SCALARS:
 		ad[key] = float(a.get(key))
@@ -1560,6 +1591,9 @@ static func _validate_action(k: CombatConstants, act: EffectDef.ActionDef) -> St
 				var ev_name: String = str(arg.get("event", ""))
 				if not CANONICAL_EVENTS.has(ev_name) or ev_name == "always":
 					return "emit event %s" % ev_name
+			"ground_tag":
+				if str(arg.get("tag", "")) == "":
+					return "ground_tag missing tag"
 	for sub in act.then:
 		if sub is EffectDef.ActionDef:
 			var tr: String = _validate_action(k, sub as EffectDef.ActionDef)

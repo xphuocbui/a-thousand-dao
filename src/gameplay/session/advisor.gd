@@ -1012,14 +1012,17 @@ static func _dao_way_goals(s: GameSession, c: Character, gd: GameData, _sh: Stat
 	if s != null and s.has_pending_way_glimpse():
 		return out
 	var glimpses_left: int = 0
+	var is_avatar_slot: bool = false
 	var cost_per: int = DaoWay.node_cost(gd)
 	var n_min: int = 110
 	var n_max: int = 170
 	var cap_pts: int = 20
 	if gd.registry != null and gd.registry.has_file(DaoWay.DATA_FILE):
-		if DaoWay.can_glimpse(c, gd):
+		var slot_k: String = DaoWay.glimpse_slot_key(c, gd)
+		if slot_k != "":
 			var consts: Dictionary = DaoWay.constants(gd)
 			glimpses_left = DaoWay.glimpses_per_realm(gd)
+			is_avatar_slot = (slot_k == DaoWay.AVATAR_GLIMPSE_KEY)
 			n_min = int(consts.get("dao_node_min", 110))
 			n_max = int(consts.get("dao_node_max", 170))
 			cap_pts = int(consts.get("dao_capstone_depth", 10)) * cost_per
@@ -1038,9 +1041,15 @@ static func _dao_way_goals(s: GameSession, c: Character, gd: GameData, _sh: Stat
 				glimpses_left = maxi(0, int(per_r[c.realm_index]) - used_n)
 	if glimpses_left > 0:
 		var unspent: int = maxi(0, c.tree_points)
-		var body: String = "This realm's Dao Glimpse is unused (%d unspent pt(s)). A Way graph holds %d–%d nodes (%d pts/node; %d pts to first capstone)." % [
-			unspent, n_min, n_max, cost_per, cap_pts
-		]
+		var body: String
+		if is_avatar_slot:
+			body = "Your Avatar's 5th Dao Glimpse is ready (%d unspent pt(s)). Stat lines on your Avatar's Way count at 50%%; a Way graph holds %d–%d nodes (%d pts/node; %d pts to first capstone)." % [
+				unspent, n_min, n_max, cost_per, cap_pts
+			]
+		else:
+			body = "This realm's Dao Glimpse is unused (%d unspent pt(s)). A Way graph holds %d–%d nodes (%d pts/node; %d pts to first capstone)." % [
+				unspent, n_min, n_max, cost_per, cap_pts
+			]
 		out.append(_g(
 			"dao_glimpse_unused",
 			"goal",
@@ -1056,6 +1065,7 @@ static func _dao_way_goals(s: GameSession, c: Character, gd: GameData, _sh: Stat
 				"params": {
 					"glimpses_left": glimpses_left,
 					"realm_index": c.realm_index,
+					"is_avatar": is_avatar_slot,
 					"unspent_points": unspent,
 					"node_min": n_min,
 					"node_max": n_max,
@@ -1068,6 +1078,75 @@ static func _dao_way_goals(s: GameSession, c: Character, gd: GameData, _sh: Stat
 				"escalate_seasons": 0,
 			}
 		))
+	return out
+
+
+## Recommends safe, conservative R8 Pre-Fight Preparation Choice presets for [param c] in [param situation]
+## (`"foreseen"`, `"ambush"`, or `"blind"`). Never selects voluntary self-harm (max-HP / lifespan loss) unless
+## required by a capstone (e.g. Kiếp Đạo *Walk Into the Storm* forcing >= 1 Trial in Foreseen). Pure read-only.
+static func recommend_prep_choices(
+	c: Character,
+	gd: GameData,
+	_db: WorldDB = null,
+	situation: String = "foreseen",
+	_foe_rec: Dictionary = {}
+) -> Dictionary:
+	var out: Dictionary = {}
+	if c == null or gd == null or c.way_nodes_open.is_empty():
+		return out
+	var sit: String = situation.strip_edges().to_lower()
+	if sit == "":
+		sit = "foreseen"
+	for raw_spec in DaoWay.available_prep_choices(c, gd, sit):
+		var spec: Dictionary = raw_spec as Dictionary
+		var sid: String = str(spec.get("id", ""))
+		var max_p: int = maxi(1, int(spec.get("max_picks", 1)))
+		var min_p: int = maxi(0, int(spec.get("min_picks", 0)))
+		match sid:
+			"hoang_tuyen_depth":
+				out[sid] = 0
+			"hoang_tuyen_lantern":
+				out[sid] = 0
+			"thien_vows":
+				var free_vows: Array = []
+				if c.slotted_talismans.is_empty() and c.slotted_phu_bao.is_empty():
+					free_vows.append("no_talismans")
+				free_vows.append("no_pills")
+				out[sid] = free_vows.slice(0, max_p)
+			"thien_dao_rule":
+				var rules: Array = ["no_mending"]
+				if max_p >= 2:
+					rules.append("measured_haste")
+				out[sid] = rules.slice(0, max_p)
+			"thien_dao_law", "thien_dao_rewrite":
+				out[sid] = "cooldown_min"
+			"kiep_trials":
+				out[sid] = ["no_pills"] if min_p >= 1 else []
+			"ti_webs":
+				out[sid] = int(spec.get("max", 3))
+			"vuc_rules":
+				var vrules: Array = ["bright_ground", "heavy_air"]
+				if max_p >= 3:
+					vrules.append("lords_stacks")
+				out[sid] = vrules.slice(0, max_p)
+			"hoang_decree":
+				var decrees: Array = ["no_haste"]
+				if max_p >= 2:
+					decrees.append("kneel")
+				out[sid] = decrees.slice(0, max_p)
+			"ma_sacrifice":
+				out[sid] = []
+			"luan_hoi_path":
+				out[sid] = 0 if str(spec.get("mode", "int_range")) == "int_range" else "0"
+			"ky_go_sacrifice":
+				out[sid] = -1 if str(spec.get("mode", "int_range")) == "int_range" else "auto"
+			"hoa_paint_ground":
+				var grounds: Array = ["forest"]
+				if max_p >= 2:
+					grounds.append("mist_ground")
+				out[sid] = grounds.slice(0, max_p)
+			_:
+				out[sid] = spec.get("default")
 	return out
 
 
@@ -1084,6 +1163,7 @@ static func dao_node_preview(s: GameSession, node_def: Dictionary, prebuilt_shee
 	var curves: Dictionary = Dictionary(gd.attributes().get("bonus_curves", {}))
 	var bt_ceiling: float = float(gd.breakthrough_rules().get("q_extras_ceiling_pp", 10.0))
 	var mods: Array = Array(node_def.get("mods", []))
+	var w_scale: float = DaoWay.way_stat_scale(c, str(node_def.get("way_id", "")))
 	var gains: Array = []
 	var cap_warning: bool = false
 	for raw_m in mods:
@@ -1091,7 +1171,7 @@ static func dao_node_preview(s: GameSession, node_def: Dictionary, prebuilt_shee
 			continue
 		var m: Dictionary = raw_m as Dictionary
 		var stat: String = str(m.get("stat", ""))
-		var val: float = float(m.get("value", 0.0))
+		var val: float = float(m.get("value", 0.0)) * w_scale
 		if stat == "" or absf(val) <= 1e-9:
 			continue
 		var marginal: float = val

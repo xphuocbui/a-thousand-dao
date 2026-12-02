@@ -150,8 +150,20 @@ var side_tree_ranks: Dictionary = {}
 var ways_unlocked: Array = []
 ## Opened node IDs per Way: way_id (String) -> Array of int node IDs (includes free start_id = 0).
 var way_nodes_open: Dictionary = {}
-## Per-realm Way glimpse allowance tracker: str(realm_index) -> true (string keys for JSON fidelity).
+## Per-realm Way glimpse allowance tracker: str(realm_index) -> true, plus "avatar" -> true for R15b Fifth Dao.
 var way_glimpses_used: Dictionary = {}
+## The Way (#39, R15b, additive under SAVE_VERSION = 3): 5th Dao Way ID unlocked via Phân Thân capstone
+## `The Avatar Walks` (stat lines scale at 0.5×). Omitted from to_dict() when empty.
+var avatar_way_id: String = ""
+## The Way (#39, R8, additive under SAVE_VERSION = 3): persisted pre-fight preparation choice presets
+## (`source_id: String -> choice value`). Omitted from to_dict() when empty.
+var prep_choice_presets: Dictionary = {}
+## The Way (#39, R30, additive under SAVE_VERSION = 3): Ngọc Đạo *Slip for the Road* stored seen foe art ID
+## (`""` when none). Omitted from to_dict() when empty.
+var stored_jade_art: String = ""
+## The Way (#39, R37, additive under SAVE_VERSION = 3): Si Đạo *Forget the Self* chosen tag (`""` when unset).
+## Omitted from to_dict() when empty.
+var si_chosen_tag: String = ""
 ## Authored canonical Way ID for fixed cast (may point to a future-shipped Way while `ways_unlocked` holds an alpha stand-in).
 ## Strictly additive under SAVE_VERSION = 3; omitted from to_dict() when empty.
 var canonical_dao: String = ""
@@ -420,6 +432,16 @@ func to_dict() -> Dictionary:
 			var norm_psd: Dictionary = normalize_scripted_dao(scripted_dao)
 			if not norm_psd.is_empty():
 				pd["scripted_dao"] = norm_psd
+		if avatar_way_id != "":
+			pd["avatar_way_id"] = avatar_way_id
+		if not prep_choice_presets.is_empty():
+			var norm_ppcp: Dictionary = normalize_prep_choice_presets(prep_choice_presets)
+			if not norm_ppcp.is_empty():
+				pd["prep_choice_presets"] = norm_ppcp
+		if stored_jade_art != "":
+			pd["stored_jade_art"] = stored_jade_art
+		if si_chosen_tag != "":
+			pd["si_chosen_tag"] = si_chosen_tag
 		return pd
 
 	var d: Dictionary = {
@@ -518,6 +540,16 @@ func to_dict() -> Dictionary:
 		var norm_sd: Dictionary = normalize_scripted_dao(scripted_dao)
 		if not norm_sd.is_empty():
 			d["scripted_dao"] = norm_sd
+	if avatar_way_id != "":
+		d["avatar_way_id"] = avatar_way_id
+	if not prep_choice_presets.is_empty():
+		var norm_npcp: Dictionary = normalize_prep_choice_presets(prep_choice_presets)
+		if not norm_npcp.is_empty():
+			d["prep_choice_presets"] = norm_npcp
+	if stored_jade_art != "":
+		d["stored_jade_art"] = stored_jade_art
+	if si_chosen_tag != "":
+		d["si_chosen_tag"] = si_chosen_tag
 	if natal_seasons != 0 or natal_item_id != "":
 		d["natal_seasons"] = natal_seasons
 	if not visited.is_empty():
@@ -735,8 +767,8 @@ static func normalize_way_nodes_open(raw: Variant) -> Dictionary:
 	return out
 
 
-## Deep-copies and normalizes [member way_glimpses_used] (`str(realm_index): String -> true`),
-## converting int/whole-float keys to canonical JSON strings (`ADR-0016` Decision 4).
+## Deep-copies and normalizes [member way_glimpses_used] (`str(realm_index): String -> true`, plus `"avatar" -> true`
+## for R15b Fifth Dao via Phân Thân), converting int/whole-float keys to canonical JSON strings (`ADR-0016` Decision 4).
 static func normalize_way_glimpses_used(raw: Variant) -> Dictionary:
 	var out: Dictionary = {}
 	if not (raw is Dictionary):
@@ -750,10 +782,51 @@ static func normalize_way_glimpses_used(raw: Variant) -> Dictionary:
 			rk = str(int(k))
 		elif k is float and is_finite(float(k)) and float(k) == floor(float(k)) and int(k) >= 0:
 			rk = str(int(k))
-		elif k is String and (k as String).strip_edges().is_valid_int() and (k as String).strip_edges().to_int() >= 0:
-			rk = str((k as String).strip_edges().to_int())
+		elif k is String:
+			var ks: String = (k as String).strip_edges()
+			if ks == "avatar":
+				rk = "avatar"
+			elif ks.is_valid_int() and ks.to_int() >= 0:
+				rk = str(ks.to_int())
 		if rk != "":
 			out[rk] = true
+	return out
+
+
+## Deep-copies and normalizes [member prep_choice_presets] (`source_id: String -> int | String | bool | Array[String]`),
+## coercing JSON whole floats back to `int` and trimming/deduplicating string arrays (`ADR-0011`, `SAVE_VERSION = 3`).
+static func normalize_prep_choice_presets(raw: Variant) -> Dictionary:
+	var out: Dictionary = {}
+	if not (raw is Dictionary):
+		return out
+	var src: Dictionary = raw as Dictionary
+	for raw_k in src.keys():
+		var sid: String = str(raw_k).strip_edges()
+		if sid == "":
+			continue
+		var v: Variant = src[raw_k]
+		if v == null:
+			continue
+		if v is bool:
+			out[sid] = bool(v)
+		elif v is int:
+			out[sid] = int(v)
+		elif v is float and is_finite(float(v)):
+			var fv: float = float(v)
+			out[sid] = int(fv) if fv == floor(fv) else fv
+		elif v is String:
+			var sv: String = (v as String).strip_edges()
+			if sv != "":
+				out[sid] = sv
+		elif v is Array:
+			var clean_arr: Array = []
+			var seen: Dictionary = {}
+			for item in v as Array:
+				var it_s: String = str(item).strip_edges()
+				if it_s != "" and not seen.has(it_s):
+					seen[it_s] = true
+					clean_arr.append(it_s)
+			out[sid] = clean_arr
 	return out
 
 
@@ -964,9 +1037,23 @@ static func validate_dict(d: Variant) -> String:
 		return "Character 'alive' must be a bool."
 	for k in ["npc_traits", "diagram", "diagram_preset_foreseen", "diagram_preset_ambush", "thien_phu", "linh_can", "cap_used", "fight_meters",
 			"techniques", "equip_slots", "skills", "pill_uses", "bt_fate", "formations", "interaction_flags", "slotted_phu_bao",
-			"breakthrough_ages", "player_milestones", "side_tree_ranks", "way_nodes_open", "way_glimpses_used", "scripted_dao", "gp_st_raw_used", "gp_access_toggles"]:
+			"breakthrough_ages", "player_milestones", "side_tree_ranks", "way_nodes_open", "way_glimpses_used", "scripted_dao", "prep_choice_presets", "gp_st_raw_used", "gp_access_toggles"]:
 		if data.has(k) and not (data[k] is Dictionary):
 			return "Character '%s' must be a Dictionary." % k
+	if data.has("prep_choice_presets"):
+		var pcp_d: Dictionary = data["prep_choice_presets"] as Dictionary
+		for pcp_k in pcp_d.keys():
+			var pcp_v: Variant = pcp_d[pcp_k]
+			var pcp_t: int = typeof(pcp_v)
+			if pcp_t == TYPE_ARRAY:
+				for pcp_it in pcp_v as Array:
+					if not (pcp_it is String or pcp_it is int or pcp_it is float):
+						return "Character 'prep_choice_presets.%s' array entries must be String or number." % str(pcp_k)
+			elif pcp_t == TYPE_FLOAT:
+				if not is_finite(float(pcp_v)):
+					return "Character 'prep_choice_presets.%s' must be finite." % str(pcp_k)
+			elif not (pcp_t in [TYPE_INT, TYPE_STRING, TYPE_BOOL]):
+				return "Character 'prep_choice_presets.%s' must be an int, String, bool, or Array." % str(pcp_k)
 	if data.has("gp_st_season") and not DataRegistry.is_json_int(data["gp_st_season"]):
 		return "Character 'gp_st_season' must be an integer."
 	if data.has("gp_st_raw_used"):
@@ -980,7 +1067,7 @@ static func validate_dict(d: Variant) -> String:
 		for gp_tk in gp_t.keys():
 			if not DataRegistry.is_json_int(gp_t[gp_tk]):
 				return "Character 'gp_access_toggles.%s' must be an integer." % str(gp_tk)
-	for str_k in ["canonical_dao", "dao_facet"]:
+	for str_k in ["canonical_dao", "dao_facet", "avatar_way_id", "stored_jade_art", "si_chosen_tag"]:
 		if data.has(str_k) and not (data[str_k] is String):
 			return "Character '%s' must be a String." % str_k
 	if data.has("way_nodes_open"):
@@ -1202,6 +1289,10 @@ static func from_dict(d: Dictionary) -> Character:
 	c.ways_unlocked = normalize_ways_unlocked(d.get("ways_unlocked", []))
 	c.way_nodes_open = normalize_way_nodes_open(d.get("way_nodes_open", {}))
 	c.way_glimpses_used = normalize_way_glimpses_used(d.get("way_glimpses_used", {}))
+	c.avatar_way_id = _as_str(d, "avatar_way_id", "").strip_edges()
+	c.prep_choice_presets = normalize_prep_choice_presets(d.get("prep_choice_presets", {}))
+	c.stored_jade_art = _as_str(d, "stored_jade_art", "").strip_edges()
+	c.si_chosen_tag = _as_str(d, "si_chosen_tag", "").strip_edges()
 	c.canonical_dao = _as_str(d, "canonical_dao", "").strip_edges()
 	c.dao_facet = _as_str(d, "dao_facet", "").strip_edges()
 	c.scripted_dao = normalize_scripted_dao(d.get("scripted_dao", {}))

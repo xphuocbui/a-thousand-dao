@@ -93,6 +93,7 @@ class Art:
     talisman_template: str = ""                  # template id for post-fight usage settlement
     talisman_free_slot: bool = False             # true when slotted in free_slots[talisman]
     talisman_cost_cd_mult: float = 1.0           # Formation +art_cost_pct converted to cooldown mult post-art_speed_pct
+    free_slot_kind: str = ""                     # Track C R4: non-talisman free slot kind ("" = normal slot)
 
 
 @dataclass
@@ -174,6 +175,9 @@ class Build:
     # Earth Vein Tap (#3839) & Burning Lifespan (#2893, AC-EF-39): unannotated class attributes keeping asdict() clean.
     formation_standing = False
     base_lifespan = 0.0
+    # Track C R30: optional 2nd loadout bar & ordinary slot cap (unannotated so build_defaults stays clean unless set).
+    alt_arts: list = field(default_factory=list)
+    max_art_slots = 0
 
 
 def from_sim(b):
@@ -345,6 +349,8 @@ def validate(b):
                 raise EngineError("%s: Effect %s: stacks element %r is not an engine element" % (b.name, e["id"], arg.get("el")))
             if verb == "status" and isinstance(arg, dict) and arg.get("dtype") and arg["dtype"] not in DTYPES:
                 raise EngineError("%s: Effect %s: status dtype %r is not one of %s" % (b.name, e["id"], arg["dtype"], sorted(DTYPES)))
+            if verb == "ground_tag" and (not isinstance(arg, dict) or not arg.get("tag")):
+                raise EngineError("%s: Effect %s: ground_tag missing tag" % (b.name, e["id"]))
     for st in b.states:
         if abs(st.get("mods", {}).get("cost_red", 0)) > 1:
             raise EngineError("%s: state %s: cost_red %r is a share of the cost (0.1 = 10 %%), not points"
@@ -355,7 +361,7 @@ def validate(b):
         ov_el = st.get("override_element") or ""
         if ov_el and ov_el not in ELEMENTS:
             raise EngineError("%s: state %s: override_element %r is not an engine element" % (b.name, st.get("id"), ov_el))
-    for a in b.arts:
+    for a in list(b.arts) + list(getattr(b, "alt_arts", ()) or ()):
         if a.convert and a.convert.get("to") not in DTYPES and a.convert.get("to") != "least_resisted":
             raise EngineError("%s: art %s: convert to %r" % (b.name, a.name, a.convert.get("to")))
         if a.dtype not in DTYPES:

@@ -91,6 +91,8 @@ var talisman_template: String = ""
 var talisman_free_slot: bool = false
 ## Formation negative-polarity +art_cost_pct converted to a post-art_speed_pct cooldown multiplier.
 var talisman_cost_cd_mult: float = 1.0
+## Track C R4: non-talisman free slot kind ("talisman", "artifact_active", "escape", "pill", "feint", "palm"); "" = normal slot.
+var free_slot_kind: String = ""
 
 
 ## A shallow copy (the sim's copy.copy): lists are shared, since compiled records are read-only.

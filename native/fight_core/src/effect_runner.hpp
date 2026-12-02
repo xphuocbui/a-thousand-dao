@@ -233,6 +233,7 @@ enum EventId {
 	EV_PILL_BURNED,
 	EV_SOUL_TAKEN,
 	EV_DECOY_STRUCK,
+	EV_FOE_ART_FIRED,
 	EV_COUNT
 };
 static_assert(EV_COUNT <= 64, "EventId must fit in uint64_t listener_mask");
@@ -276,6 +277,7 @@ inline const char *event_id_cstr(EventId id) {
 		case EV_PILL_BURNED: return "pill_burned";
 		case EV_SOUL_TAKEN: return "soul_taken";
 		case EV_DECOY_STRUCK: return "decoy_struck";
+		case EV_FOE_ART_FIRED: return "foe_art_fired";
 		default: return "";
 	}
 }
@@ -380,6 +382,13 @@ enum ModKeyId {
 	MK_ESCAPE_INSTANT,
 	MK_ESCAPE_SURE,
 	MK_FOE_LAYER_CLIP,
+	MK_FOE_NO_REFUSAL,
+	MK_BATCH_GROW,
+	MK_BATCH_DECAY_FLAT,
+	MK_BATCH_DECAY_SHARE,
+	MK_SNAP_CD_TO_PULSE,
+	MK_COST_OVER_PULSE,
+	MK_LEECH_ON_TICKS,
 	MK_COUNT
 };
 static_assert(MK_COUNT <= 128, "ModKeyId must fit in uint64_t[2] bitmask");
@@ -505,7 +514,11 @@ enum VerbId {
 	V_METER,
 	V_WARD_GROW,
 	V_RELEASE_WARD,
-	V_DECOY
+	V_DECOY,
+	V_GROUND_TAG,
+	V_SWAP_LOADOUT,
+	V_REMOVE_ART,
+	V_COPY_FOE_ART
 };
 
 enum TimerWhich {
@@ -827,6 +840,21 @@ struct ActionDef {
 
 	// V_LAST_ACT_WINDOW
 	LastActWindowSpec window_spec;
+
+	// V_GROUND_TAG (R9)
+	int32_t ground_tag_id = TAG_NONE;
+	double cost_qi_share = 0.0;
+
+	// V_REMOVE_ART (R30 ky_go)
+	double min_cd = 6.0;
+	int slot = -1;
+	double refund_qi_share = 0.30;
+
+	// V_COPY_FOE_ART (R30 thau)
+	double dmg_mult = 0.7;
+	bool half_first_cd = false;
+	double free_cost_cap = 0.0;
+	bool lock_one = false;
 };
 
 struct EffectDef {
@@ -1122,8 +1150,17 @@ struct EffectRunner {
 			switch (r.key) {
 				case RK_TIME:
 					return static_cast<double>(f.t) / 1000.0;
-				case RK_TAG:
-					return std::find(f.tags.begin(), f.tags.end(), r.tag_id) != f.tags.end() ? 1.0 : 0.0;
+				case RK_TAG: {
+					if (std::find(f.tags.begin(), f.tags.end(), r.tag_id) != f.tags.end()) {
+						return 1.0;
+					}
+					for (const auto &gt : s.ground_tags) {
+						if (gt.tag_id == r.tag_id && (gt.until_ms < 0 || gt.until_ms > f.t)) {
+							return 1.0;
+						}
+					}
+					return 0.0;
+				}
 				case RK_CYCLE:
 					return static_cast<double>((f.t / f.k.pulse_ms) % r.window_ms);
 				case RK_EVENT:
@@ -1331,8 +1368,9 @@ struct EffectRunner {
 				return last >= 0 ? static_cast<double>(f.t - last) / 1000.0 : 1e9;
 			}
 			case RK_STEP: {
-				for (size_t i = 0; i < x.p->arts.size(); i++) {
-					if (x.p->arts[i].id_hash == r.str_hash) {
+				const auto &xarts = x.arts();
+				for (size_t i = 0; i < xarts.size(); i++) {
+					if (xarts[i].id_hash == r.str_hash) {
 						return static_cast<double>(at_checked(x.step, i));
 					}
 				}
@@ -1989,23 +2027,36 @@ struct EffectRunner {
 					int64_t delta_ms = ms(by);
 					int64_t floor_t = (by < 0.0) ? ((&tgt_t == &s) ? (f.t + k.cooldown_min_ms) : int64_t(0)) : int64_t(0);
 					if (a.timer_which == TW_LONGEST) {
-						size_t best = 0;
-						for (size_t i = 1; i < n_arts; i++) {
-							if (tgt_t.ready[i] > tgt_t.ready[best]) {
+						size_t best = n_arts;
+						for (size_t i = 0; i < n_arts; i++) {
+							if (i < tgt_t.art_removed.size() && tgt_t.art_removed[i] != 0) {
+								continue;
+							}
+							if (best == n_arts || tgt_t.ready[i] > tgt_t.ready[best]) {
 								best = i;
 							}
 						}
-						tgt_t.ready[best] = std::max(floor_t, tgt_t.ready[best] + delta_ms);
+						if (best < n_arts) {
+							tgt_t.ready[best] = std::max(floor_t, tgt_t.ready[best] + delta_ms);
+						}
 					} else if (a.timer_which == TW_NEXT) {
-						size_t first = 0;
-						for (size_t i = 1; i < n_arts; i++) {
-							if (tgt_t.ready[i] < tgt_t.ready[first]) {
+						size_t first = n_arts;
+						for (size_t i = 0; i < n_arts; i++) {
+							if (i < tgt_t.art_removed.size() && tgt_t.art_removed[i] != 0) {
+								continue;
+							}
+							if (first == n_arts || tgt_t.ready[i] < tgt_t.ready[first]) {
 								first = i;
 							}
 						}
-						tgt_t.ready[first] = std::max(floor_t, tgt_t.ready[first] + delta_ms);
+						if (first < n_arts) {
+							tgt_t.ready[first] = std::max(floor_t, tgt_t.ready[first] + delta_ms);
+						}
 					} else {
 						for (size_t i = 0; i < n_arts; i++) {
+							if (i < tgt_t.art_removed.size() && tgt_t.art_removed[i] != 0) {
+								continue;
+							}
 							if (a.timer_which == TW_OTHERS && &tgt_t == &s && ev.slot == static_cast<int>(i)) {
 								continue;
 							}
@@ -2045,9 +2096,12 @@ struct EffectRunner {
 						continue;
 					}
 					int ai = -1;
-					const auto &arts = s.p->arts;
+					const auto &arts = s.arts();
 					if (a.fire_art_which == FA_LONGEST) {
 						for (size_t i = 0; i < arts.size(); i++) {
+							if (i < s.art_removed.size() && s.art_removed[i] != 0) {
+								continue;
+							}
 							const auto &x = arts[i];
 							if (x.c != 0.0 && x.soul_pct == 0.0 && at_checked(s.art_stock, i) != 0
 									&& (ai < 0 || x.cd > arts[static_cast<size_t>(ai)].cd)) {
@@ -2058,6 +2112,9 @@ struct EffectRunner {
 						for (size_t ri = s.fire_log.size(); ri > 0; ri--) {
 							uint64_t nm_h = s.fire_log[ri - 1].art_id_hash;
 							for (size_t i = 0; i < arts.size(); i++) {
+								if (i < s.art_removed.size() && s.art_removed[i] != 0) {
+									continue;
+								}
 								if (arts[i].id_hash == nm_h && arts[i].element == a.el) {
 									ai = static_cast<int>(i);
 									break;
@@ -2071,13 +2128,17 @@ struct EffectRunner {
 						ai = s.last_art;
 					} else {
 						for (size_t i = 0; i < arts.size(); i++) {
+							if (i < s.art_removed.size() && s.art_removed[i] != 0) {
+								continue;
+							}
 							if (arts[i].id_hash == a.cid_hash) {
 								ai = static_cast<int>(i);
 								break;
 							}
 						}
 					}
-					if (ai < 0 || static_cast<size_t>(ai) >= arts.size()) {
+					if (ai < 0 || static_cast<size_t>(ai) >= arts.size()
+							|| (static_cast<size_t>(ai) < s.art_removed.size() && s.art_removed[static_cast<size_t>(ai)] != 0)) {
 						continue;
 					}
 					const auto &fa = arts[static_cast<size_t>(ai)];
@@ -2354,6 +2415,49 @@ struct EffectRunner {
 						sec *= fmax_(0.0, 1.0 - (o.p->timer_resist + f.m(o, MK_TIMER_RESIST, nullptr)) / 100.0);
 					}
 					f.stop_clock(tgt_c, ms(sec));
+					break;
+				}
+				case V_GROUND_TAG: {
+					if (a.ground_tag_id == TAG_NONE) {
+						break;
+					}
+					if (a.cost_qi_share > 0.0) {
+						double qcost = a.cost_qi_share * f.qi_max(s);
+						if (s.qi + 1e-9 < qcost) {
+							break;
+						}
+						s.qi = fmax_(0.0, s.qi - qcost);
+						s.spent += qcost;
+					}
+					int64_t until_t = (a.has_dur && a.dur > 0.0) ? (f.t + ms(a.dur)) : -1;
+					bool updated = false;
+					for (auto &gt : s.ground_tags) {
+						if (gt.tag_id == a.ground_tag_id) {
+							if (until_t < 0) {
+								gt.until_ms = -1;
+							} else if (gt.until_ms >= 0 && until_t > gt.until_ms) {
+								gt.until_ms = until_t;
+							}
+							updated = true;
+							break;
+						}
+					}
+					if (!updated) {
+						s.ground_tags.push_back({ a.ground_tag_id, until_t });
+					}
+					s.mods_ver += 1;
+					break;
+				}
+				case V_SWAP_LOADOUT: {
+					f.swap_loadout(s);
+					break;
+				}
+				case V_REMOVE_ART: {
+					f.remove_art(s, a.min_cd, a.slot, a.refund_qi_share);
+					break;
+				}
+				case V_COPY_FOE_ART: {
+					f.copy_foe_art(s, ev.slot, a.dmg_mult, a.half_first_cd, a.free_cost_cap, a.lock_one);
 					break;
 				}
 			}

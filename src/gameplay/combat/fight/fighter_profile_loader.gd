@@ -44,7 +44,7 @@ const ART_PORTED := [
 	"group", "steps", "empower", "escape", "movements", "movement_counter",
 	"is_talisman", "talisman_tier", "talisman_stock", "talisman_ward_s", "talisman_ward_dur",
 	"talisman_cleanse_share", "talisman_cleanse_curses", "talisman_template", "talisman_free_slot",
-	"talisman_cost_cd_mult",
+	"talisman_cost_cd_mult", "free_slot_kind",
 ]
 const ART_NEUTRAL := []
 ## Art fields added after the records were resolved: absent means the default (world-depth Stage 5: escape 0, not an
@@ -53,7 +53,7 @@ const ART_OPTIONAL := [
 	"escape", "movements", "movement_counter",
 	"is_talisman", "talisman_tier", "talisman_stock", "talisman_ward_s", "talisman_ward_dur",
 	"talisman_cleanse_share", "talisman_cleanse_curses", "talisman_template", "talisman_free_slot",
-	"talisman_cost_cd_mult",
+	"talisman_cost_cd_mult", "free_slot_kind",
 ]
 const ART_NOT_PORTED := [
 ]
@@ -83,7 +83,8 @@ func from_sim_build(d: Dictionary, where: String) -> FighterProfile:
 		var name: String = str(key)
 		if BUILD_FLOATS.has(name) or name in ["realm", "resist", "arts", "companions", "shields", "wards", "purity",
 				"stack_eff", "stack_dur", "cleanse_pulse", "effects", "counters", "layers", "boss", "states", "refusals",
-			"stack_alias", "pill", "tech_layers", "meters", "diagram_always", "phu_bao", "tags", "life"] \
+			"stack_alias", "pill", "tech_layers", "meters", "diagram_always", "phu_bao", "tags", "life",
+			"alt_arts", "max_art_slots"] \
 				or name in BUILD_NEUTRAL:
 			continue
 		if name in BUILD_NOT_PORTED:
@@ -163,6 +164,11 @@ func from_sim_build(d: Dictionary, where: String) -> FighterProfile:
 		var art: ArtDef = _art(d.arts[i], "%s.arts[%d]" % [where, i])
 		if art != null:
 			p.arts.append(art)
+	for i in (d.get("alt_arts", []) as Array).size():
+		var alt_art: ArtDef = _art(d.alt_arts[i], "%s.alt_arts[%d]" % [where, i])
+		if alt_art != null:
+			p.alt_arts.append(alt_art)
+	p.max_art_slots = int(d.get("max_art_slots", 0))
 	if not p.phu_bao.is_empty():
 		var pb_guards: Array = p.phu_bao.get("guards", [])
 		if not pb_guards.is_empty():
@@ -415,6 +421,7 @@ func _art(d: Dictionary, where: String) -> ArtDef:
 	a.talisman_template = str(d.get("talisman_template", ""))
 	a.talisman_free_slot = bool(d.get("talisman_free_slot", false))
 	a.talisman_cost_cd_mult = float(d.get("talisman_cost_cd_mult", 1.0))
+	a.free_slot_kind = str(d.get("free_slot_kind", ""))
 	a.movement_counter = str(d.get("movement_counter", ""))
 	var mv_e: EffectDef = _pseudo(str(d.get("name", "")) + "-movement")
 	for j in (d.get("movements", []) as Array).size():   # a piece's movements (2026-11-26)

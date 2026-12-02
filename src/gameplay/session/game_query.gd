@@ -2980,11 +2980,12 @@ static func dao_ways(s: GameSession) -> Dictionary:
 				lock_reason = "Needs %d points (shortfall: %d)." % [cost_per, shortfall]
 
 			var buyable: bool = (not is_open) and is_adj and (not is_rival_locked) and (not is_dead_end) and affordable
+			var w_scale: float = DaoWay.way_stat_scale(c, wid)
 			var mod_lines: Array = []
 			for raw_m in mods_arr:
 				var m: Dictionary = raw_m as Dictionary
 				var st: String = str(m.get("stat", ""))
-				var val: float = float(m.get("value", 0.0))
+				var val: float = float(m.get("value", 0.0)) * w_scale
 				var sc: Array = Array(m.get("scope", []))
 				var suffix: String = (" [%s]" % ",".join(PackedStringArray(sc))) if not sc.is_empty() else ""
 				mod_lines.append(gd.format_mod(st, val) + suffix)
@@ -3024,6 +3025,8 @@ static func dao_ways(s: GameSession) -> Dictionary:
 			"accent": str(w.get("accent", "")),
 			"start_id": start_id,
 			"state": DaoWay.way_state(c, gd, wid),
+			"is_avatar_dao": (c.avatar_way_id != "" and wid == c.avatar_way_id),
+			"stat_scale": DaoWay.way_stat_scale(c, wid),
 			"points_spent": DaoWay.points_spent_in(c, gd, wid),
 			"open_nodes": open_arr,
 			"facets": Array(w.get("facets", [])).duplicate(true),
@@ -3059,6 +3062,7 @@ static func dao_ways(s: GameSession) -> Dictionary:
 				"capstones": cap_names,
 			})
 		pending_out["offer_cards"] = cards
+		pending_out["is_avatar"] = (str(pending_out.get("slot_key", "")) == DaoWay.AVATAR_GLIMPSE_KEY)
 
 	var out: Dictionary = {
 		"points": int(budget.unspent),
@@ -3071,6 +3075,10 @@ static func dao_ways(s: GameSession) -> Dictionary:
 		"realm": c.realm_index,
 		"glimpse_realm_min": DaoWay.glimpse_realm_min(gd),
 		"can_glimpse": DaoWay.can_glimpse(c, gd),
+		"glimpse_slot_key": DaoWay.glimpse_slot_key(c, gd),
+		"max_ways": DaoWay.max_ways(c, gd),
+		"avatar_way_id": c.avatar_way_id,
+		"has_fifth_dao_slot": DaoWay.has_avatar_fifth_dao(c, gd),
 		"way_glimpses_used": c.way_glimpses_used.duplicate(true),
 		"ways_unlocked": c.ways_unlocked.duplicate(true),
 		"next_points": DaoDoTree.next_points_line(gd, c),
@@ -3079,6 +3087,49 @@ static func dao_ways(s: GameSession) -> Dictionary:
 		"ways": ways_out,
 	}
 	return out.duplicate(true)
+
+
+## Pure-peek deep-copied snapshot of active R8 Pre-Fight Preparation Choices, saved presets, Advisor
+## recommendations, R30 `stored_jade_art` / `max_guards_per_art`, and R37 `si_chosen_tag` for [param situation]
+## (`"foreseen"`, `"ambush"`, `"blind"`, or `"all"`). Leaves `s.to_dict()` and `s.rng.state` untouched.
+static func prep_choices(s: GameSession, situation: String = "foreseen") -> Dictionary:
+	if s == null or s.player == null or s.gd == null:
+		return {
+			"situation": situation,
+			"choices": [],
+			"presets": {},
+			"active": {},
+			"recommended": {},
+			"si_chosen_tag": "",
+			"stored_jade_art": "",
+			"max_guards_per_art": 1,
+		}
+	var c: Character = s.player
+	var gd: GameData = s.gd
+	var sit: String = situation.strip_edges().to_lower()
+	if sit == "":
+		sit = "foreseen"
+	var specs: Array = DaoWay.available_prep_choices(c, gd, sit)
+	var active_map: Dictionary = s.effective_prep_choices(sit)
+	var rec_map: Dictionary = Advisor.recommend_prep_choices(c, gd, s.db, sit)
+	var enriched: Array = []
+	for raw_sp in specs:
+		var sp: Dictionary = (raw_sp as Dictionary).duplicate(true)
+		var sid: String = str(sp.get("id", ""))
+		sp["current_value"] = active_map.get(sid, sp.get("default"))
+		sp["preset_value"] = c.prep_choice_presets.get(sid, null)
+		sp["recommended_value"] = rec_map.get(sid, sp.get("default"))
+		enriched.append(sp)
+	return {
+		"situation": sit,
+		"choices": enriched,
+		"presets": c.prep_choice_presets.duplicate(true),
+		"active": active_map,
+		"recommended": rec_map,
+		"si_chosen_tag": c.si_chosen_tag,
+		"stored_jade_art": c.stored_jade_art,
+		"max_guards_per_art": DaoWay.max_guards_per_art(c, gd),
+	}.duplicate(true)
 
 
 ## The next Đạo Đồ point sources from the character's level peak (AC-KMD-56 / AC-GL-04).
@@ -6594,6 +6645,8 @@ static func _talisman_cache_key(s: GameSession, extra: Array = []) -> Array:
 		not s._multi_run.is_empty(),
 		s._multi_stop_latched,
 		s._fight_prep_talismans.hash(),
+		s._fight_prep_choices.hash(),
+		c.prep_choice_presets.hash() if c != null else 0,
 		s._travel_talisman_toggles.hash(),
 		s._event_talisman_toggles.hash(),
 		str(s._breakthrough_pha_canh_override),
@@ -7600,6 +7653,7 @@ static func talisman_pouch(s: GameSession) -> Dictionary:
 		"held_utilities": held_util,
 		"breakthrough_used_this_step": c.talisman_used_this_breakthrough,
 		"fight_prep": s._fight_prep_talismans.duplicate(true),
+		"dao_prep_choices": prep_choices(s, "foreseen"),
 		"utility_toggles": {
 			"breakthrough_override": s._breakthrough_pha_canh_override,
 			"event": s._event_talisman_toggles.duplicate(true),

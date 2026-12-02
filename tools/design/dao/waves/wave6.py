@@ -2744,6 +2744,10 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "luan_hoi",
         "Every 6 s cycle through Six Paths (Heaven L5 +20, Asura +10 pp crit, Human +20% speed, Beast +40 block, Hungry Ghost +3% leech, Hell +40 resist).",
         [
+            {"id": "eff:The Wheel Turns init", "on": "fight_start",
+             "if": [{"read": "own.life.prep.luan_hoi_path", "op": ">=", "value": 1}],
+             "scale": {"read": "own.life.prep.luan_hoi_path", "per": 1, "cap": 5},
+             "do": [{"counter": {"id": "lh_path", "add": 1}}]},
             {"id": "eff:The Wheel Turns step", "on": "pulse", "limit": {"cooldown": 6.0},
              "do": [{"counter": {"id": "lh_path", "add": 1}}]},
             {"id": "eff:The Wheel Turns wrap", "on": "pulse",
@@ -2801,7 +2805,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "luan_hoi",
         "Once per fight refuse Down, swap to your second loadout, and heal 50% of max health.",
         [{"id": "eff:Rebirth", "on": "down", "limit": {"per_fight": 1},
-          "do": [{"refuse_down": {"hp_share": 0.001}}, {"heal": {"share": 0.5}}, {"counter": {"id": "lh_reborn", "set": 1}}]}],
+          "do": [{"refuse_down": {"hp_share": 0.001}}, {"swap_loadout": {}}, {"heal": {"share": 0.5}}, {"counter": {"id": "lh_reborn", "set": 1}}]}],
         counters=[{"id": "lh_reborn", "cap": 2}],
     ),
     "Shed the Old": _fx(
@@ -2865,7 +2869,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "luan_hoi",
         "Rebirth may refuse Down twice, returning to your first loadout on the second. Closes: Your max health is 30% lower.",
         [{"id": "eff:Death Is a Door", "on": "down", "limit": {"per_fight": 2},
-          "do": [{"refuse_down": {"hp_share": 0.001}}, {"heal": {"share": 0.35}}]}],
+          "do": [{"refuse_down": {"hp_share": 0.001}}, {"swap_loadout": {}}, {"heal": {"share": 0.35}}]}],
         pool_more={"n_body": 0.7},
     ),
     "Turn the Wheel by Hand": _fx(
@@ -2921,16 +2925,31 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "ma",
         "Before a foreseen fight, sacrifice 20% health, 3 months lifespan, or a creature for fight-long L5 +25.",
         [
-            {"id": "eff:Blood Sacrifice cost", "on": "fight_start", "do": [{"burn_life": {"share": 0.2}}]},
-            {"id": "eff:Blood Sacrifice power", "on": "always", "do": [{"mod": {"L5": 25}}]},
+            {"id": "eff:Blood Sacrifice life", "on": "fight_start",
+             "if": [{"read": "own.life.prep.ma_sacrifice.life_3m", "op": ">=", "value": 1}],
+             "do": [{"burn_life": {"years": 0.25}}]},
+            {"id": "eff:Blood Sacrifice hp", "on": "always",
+             "if": [{"read": "own.life.prep.ma_sacrifice.hp_20", "op": ">=", "value": 1}],
+             "do": [{"mod": {"dampen_taken": -20}}]},
+            {"id": "eff:Blood Sacrifice power", "on": "always",
+             "if": [{"any": [
+                 {"read": "own.life.prep.ma_sacrifice.hp_20", "op": ">=", "value": 1},
+                 {"read": "own.life.prep.ma_sacrifice.life_3m", "op": ">=", "value": 1},
+                 {"read": "own.life.prep.ma_sacrifice.creature", "op": ">=", "value": 1},
+             ]}],
+             "do": [{"mod": {"L5": 25}}]},
         ],
     ),
     "Small Rite": _fx(
         "ma",
         "A 10% starting health sacrifice grants L5 +12.",
         [
-            {"id": "eff:Small Rite cost", "on": "fight_start", "do": [{"burn_life": {"share": 0.1}}]},
-            {"id": "eff:Small Rite power", "on": "always", "do": [{"mod": {"L5": 12}}]},
+            {"id": "eff:Small Rite cost", "on": "always",
+             "if": [{"read": "own.life.prep.ma_sacrifice.hp_10_small", "op": ">=", "value": 1}],
+             "do": [{"mod": {"dampen_taken": -10}}]},
+            {"id": "eff:Small Rite power", "on": "always",
+             "if": [{"read": "own.life.prep.ma_sacrifice.hp_10_small", "op": ">=", "value": 1}],
+             "do": [{"mod": {"L5": 12}}]},
         ],
     ),
     "Blood Returns": _nr(
@@ -2982,7 +3001,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "ma",
         "Your health regeneration drops to a quarter, but your leech is tripled and also reads ticks.",
         [
-            {"id": "eff:Demon Body leech", "on": "always", "do": [{"mod": {"leech_hp": 6}}]},
+            {"id": "eff:Demon Body leech", "on": "always", "do": [{"mod": {"leech_hp": 6, "leech_on_ticks": 1}}]},
             {"id": "eff:Demon Body regen", "on": "always", "fixed": True, "do": [{"mod": {"hregen_inc": -75}}]},
         ],
     ),
@@ -3019,7 +3038,14 @@ EFFECTS: dict[str, dict[str, Any]] = {
     "The Price Is Paid Later": _fx(
         "ma",
         "Blood Sacrifice may take two offerings before a fight. Closes: Every fight you sacrifice in costs 1 extra month of lifespan, win or lose.",
-        [{"id": "eff:The Price Is Paid Later", "on": "always", "do": [{"mod": {"L5": 25}}]}],
+        [
+            {"id": "eff:The Price Is Paid Later", "on": "always",
+             "if": [{"read": "own.life.prep.ma_sacrifice.count", "op": ">=", "value": 2}],
+             "do": [{"mod": {"L5": 25}}]},
+            {"id": "eff:The Price Is Paid Later closes", "on": "fight_start", "fixed": True,
+             "if": [{"read": "own.life.prep.ma_sacrifice.count", "op": ">=", "value": 1}],
+             "do": [{"burn_life": {"years": 0.0833}}]},
+        ],
     ),
 
     # =========================================================================
@@ -3781,7 +3807,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
     "Keep Time": _fx(
         "vu_dance",
         "Art cooldowns within 5% of a pulse multiple snap to the pulse.",
-        [{"id": "eff:Keep Time", "on": "always", "do": [{"mod": {"art_speed": 5}}]}],
+        [{"id": "eff:Keep Time", "on": "always", "do": [{"mod": {"snap_cd_to_pulse": 0.05}}]}],
     ),
     "Syncopation": _fx(
         "vu_dance",

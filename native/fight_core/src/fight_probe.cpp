@@ -308,7 +308,15 @@ String FightProbe::resolve_hash_name(const fc::Side &s, uint64_t h) const {
 		return String();
 	}
 	if (s.p != nullptr) {
-		for (const fc::ArtDef &art : s.p->arts) {
+		for (const fc::ArtDef &art : s.arts()) {
+			if (art.id_hash == h) {
+				return probe_to_utf8(art.id);
+			}
+			if (art.group_hash == h) {
+				return probe_to_utf8(art.group);
+			}
+		}
+		for (const fc::ArtDef &art : s.p->alt_arts) {
 			if (art.id_hash == h) {
 				return probe_to_utf8(art.id);
 			}
@@ -566,6 +574,33 @@ Dictionary FightProbe::get_side_state(int si) {
 	d["t_act"] = s.t_act;
 	d["t_move"] = s.t_move;
 	d["last_hit_t"] = s.last_hit_t;
+	d["using_alt_loadout"] = s.using_alt_loadout;
+	d["last_seen_foe_art_id"] = probe_to_utf8(s.last_seen_foe_art_id);
+	d["deferred_hp_cost"] = s.deferred_hp_cost;
+	PackedStringArray art_ids_arr;
+	const auto &live_a = s.arts();
+	art_ids_arr.resize(static_cast<int64_t>(live_a.size()));
+	for (size_t i = 0; i < live_a.size(); i++) {
+		art_ids_arr[static_cast<int64_t>(i)] = probe_to_utf8(live_a[i].id);
+	}
+	d["art_ids"] = art_ids_arr;
+	PackedInt32Array art_rem_arr;
+	art_rem_arr.resize(static_cast<int64_t>(s.art_removed.size()));
+	for (size_t i = 0; i < s.art_removed.size(); i++) {
+		art_rem_arr[static_cast<int64_t>(i)] = static_cast<int32_t>(s.art_removed[i]);
+	}
+	d["art_removed"] = art_rem_arr;
+	Array gtags_arr;
+	for (const fc::TimedTag &tt : s.ground_tags) {
+		if (tt.until_ms < 0 || tt.until_ms > fight->t) {
+			Dictionary gt;
+			gt["tag_id"] = tt.tag_id;
+			gt["tag"] = resolve_tag_name(tt.tag_id);
+			gt["until_ms"] = tt.until_ms;
+			gtags_arr.push_back(gt);
+		}
+	}
+	d["ground_tags"] = gtags_arr;
 	return d;
 }
 
@@ -725,8 +760,8 @@ double FightProbe::hit(int att_i, int dfn_i, double c, const String &dtype, int 
 	fc::Side &att = fight->side(att_i);
 	fc::Side &dfn = fight->side(dfn_i);
 	const fc::ArtDef *art = nullptr;
-	if (art_idx >= 0 && static_cast<size_t>(art_idx) < att.p->arts.size()) {
-		art = &att.p->arts[static_cast<size_t>(art_idx)];
+	if (art_idx >= 0 && static_cast<size_t>(art_idx) < att.arts().size()) {
+		art = &att.arts()[static_cast<size_t>(art_idx)];
 	}
 	int hk = fc::HK_ART;
 	if (kind == "basic") {
@@ -770,8 +805,8 @@ double FightProbe::defend(int att_i, int dfn_i, double amt, const String &dtype,
 	fc::Side &att = fight->side(att_i);
 	fc::Side &dfn = fight->side(dfn_i);
 	const fc::ArtDef *art = nullptr;
-	if (art_idx >= 0 && static_cast<size_t>(art_idx) < att.p->arts.size()) {
-		art = &att.p->arts[static_cast<size_t>(art_idx)];
+	if (art_idx >= 0 && static_cast<size_t>(art_idx) < att.arts().size()) {
+		art = &att.arts()[static_cast<size_t>(art_idx)];
 	}
 	return fight->defend(att, dfn, amt, dt, art, is_tick, is_companion, false, nullptr);
 }
@@ -817,11 +852,11 @@ double FightProbe::soul_hit(int att_i, int dfn_i, int art_idx) {
 		return 0.0;
 	}
 	fc::Side &att = fight->side(att_i);
-	if (art_idx < 0 || static_cast<size_t>(art_idx) >= att.p->arts.size()) {
+	if (art_idx < 0 || static_cast<size_t>(art_idx) >= att.arts().size()) {
 		last_error = "soul_hit: art_idx out of range";
 		return 0.0;
 	}
-	return fight->soul_hit(att, fight->side(dfn_i), att.p->arts[static_cast<size_t>(art_idx)]);
+	return fight->soul_hit(att, fight->side(dfn_i), att.arts()[static_cast<size_t>(art_idx)]);
 }
 
 double FightProbe::heal(int si, double amt, const String &source, bool ignore_taken) {
@@ -840,11 +875,11 @@ bool FightProbe::pay(int si, int art_idx) {
 		return false;
 	}
 	fc::Side &s = fight->side(si);
-	if (art_idx < 0 || static_cast<size_t>(art_idx) >= s.p->arts.size()) {
+	if (art_idx < 0 || static_cast<size_t>(art_idx) >= s.arts().size()) {
 		last_error = "pay: art_idx out of range";
 		return false;
 	}
-	return fight->pay(s, s.p->arts[static_cast<size_t>(art_idx)]);
+	return fight->pay(s, s.arts()[static_cast<size_t>(art_idx)]);
 }
 
 void FightProbe::add_stacks(int src_i, int tgt_i, const String &el, double n, double dur, bool is_buff,
@@ -939,8 +974,8 @@ double FightProbe::layers_m(int si, int art_idx) {
 	}
 	fc::Side &s = fight->side(si);
 	const fc::ArtDef *art = nullptr;
-	if (art_idx >= 0 && static_cast<size_t>(art_idx) < s.p->arts.size()) {
-		art = &s.p->arts[static_cast<size_t>(art_idx)];
+	if (art_idx >= 0 && static_cast<size_t>(art_idx) < s.arts().size()) {
+		art = &s.arts()[static_cast<size_t>(art_idx)];
 	}
 	return fight->layers_m(s, art);
 }
@@ -957,11 +992,11 @@ double FightProbe::art_speed(int si, int art_idx) {
 		return 1.0;
 	}
 	fc::Side &s = fight->side(si);
-	if (art_idx < 0 || static_cast<size_t>(art_idx) >= s.p->arts.size()) {
+	if (art_idx < 0 || static_cast<size_t>(art_idx) >= s.arts().size()) {
 		last_error = "art_speed: art_idx out of range";
 		return 1.0;
 	}
-	return fight->art_speed(s, s.p->arts[static_cast<size_t>(art_idx)]);
+	return fight->art_speed(s, s.arts()[static_cast<size_t>(art_idx)]);
 }
 
 void FightProbe::feed(int si, int art_idx) {
@@ -969,7 +1004,7 @@ void FightProbe::feed(int si, int art_idx) {
 		return;
 	}
 	fc::Side &s = fight->side(si);
-	if (art_idx < 0 || static_cast<size_t>(art_idx) >= s.p->arts.size()) {
+	if (art_idx < 0 || static_cast<size_t>(art_idx) >= s.arts().size()) {
 		last_error = "feed: art_idx out of range";
 		return;
 	}
@@ -987,11 +1022,11 @@ double FightProbe::talisman_cleanse(int si, int art_idx) {
 		return 0.0;
 	}
 	fc::Side &s = fight->side(si);
-	if (art_idx < 0 || static_cast<size_t>(art_idx) >= s.p->arts.size()) {
+	if (art_idx < 0 || static_cast<size_t>(art_idx) >= s.arts().size()) {
 		last_error = "talisman_cleanse: art_idx out of range";
 		return 0.0;
 	}
-	return fight->talisman_cleanse(s, s.p->arts[static_cast<size_t>(art_idx)]);
+	return fight->talisman_cleanse(s, s.arts()[static_cast<size_t>(art_idx)]);
 }
 
 double FightProbe::fire_phu_bao_strike(int att_i, int dfn_i) {

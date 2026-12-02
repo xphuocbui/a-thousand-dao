@@ -169,6 +169,8 @@ var _event_talisman_toggles: Dictionary = {}
 var _travel_talisman_toggles: Dictionary = {"use_suc_dia": false, "use_an_than": false}
 ## Transient Fight Preparation talisman toggles (`offense_prep`, `defense_prep`, `phu_bao_armed`; OFF/SAFE by default).
 var _fight_prep_talismans: Dictionary = {"offense_prep": {}, "defense_prep": {}, "phu_bao_armed": false}
+## Transient R8 Pre-Fight Preparation Choice overrides (`source_id -> choice value`); defaults to `player.prep_choice_presets`.
+var _fight_prep_choices: Dictionary = {}
 
 # --- Codex & Karmic Carryover (#12) -----------------------------------------------
 ## Profile-level Codex store (defaults to pure in-memory "" unless configured; no cyclic back-reference).
@@ -423,6 +425,8 @@ func event_context() -> Dictionary:
 		"recognition_left": rec_left,
 	})
 	ctx["way_glimpses_used"] = player.way_glimpses_used.duplicate()
+	ctx["dao_glimpse_slot_key"] = DaoWay.glimpse_slot_key(player, gd)
+	ctx["has_avatar_fifth_dao"] = DaoWay.has_avatar_fifth_dao(player, gd)
 	return ctx
 
 
@@ -3073,6 +3077,7 @@ func _reset_utility_talisman_toggles() -> void:
 	_event_talisman_toggles = {}
 	_travel_talisman_toggles = {"use_suc_dia": false, "use_an_than": false}
 	_fight_prep_talismans = {"offense_prep": {}, "defense_prep": {}, "phu_bao_armed": false}
+	_fight_prep_choices = {}
 
 
 ## Resolves the effective Event Card utility toggles (`{than_hanh: bool, an_than: bool}`) for
@@ -3607,6 +3612,221 @@ func set_phu_bao_safety_latch(armed_or_params: Variant) -> Dictionary:
 	_bump_state_revision()
 	_emit_event("fight_prep_updated", {"field": "phu_bao_armed", "armed": armed})
 	return {"ok": true, "code": "", "reason": "", "armed": armed, "events": _events.slice(ev_start).duplicate(true), "lines": ["Phù Bảo Safety Latch set to %s." % ("ARMED" if armed else "SAFE")]}
+
+
+## Builds the effective `fight_prep` Dictionary passed to `FighterCompiler.compile()` for [param situation]
+## (`"foreseen"`, `"ambush"`, or `"blind"`), merging armed talismans, validated R8 preparation choices
+## (`player.prep_choice_presets` overridden by `_fight_prep_choices`), `stored_jade_art`, and `si_chosen_tag`.
+func _effective_fight_prep(situation: String = "foreseen") -> Dictionary:
+	var out: Dictionary = _fight_prep_talismans.duplicate(true)
+	if player == null or gd == null:
+		return out
+	var sit: String = situation.strip_edges().to_lower()
+	if sit == "":
+		sit = "foreseen"
+	var active_choices: Dictionary = effective_prep_choices(sit)
+	if not active_choices.is_empty():
+		out["prep_choices"] = active_choices
+	if player.stored_jade_art != "":
+		out["stored_jade_art"] = player.stored_jade_art
+	if player.si_chosen_tag != "":
+		out["si_chosen_tag"] = player.si_chosen_tag
+	return out
+
+
+## Resolves the active, validated R8 pre-fight preparation choices for [param situation]
+## (`player.prep_choice_presets` overridden by transient `_fight_prep_choices`, clamped to unlocked specs).
+## Pure read-only helper.
+func effective_prep_choices(situation: String = "foreseen") -> Dictionary:
+	var out: Dictionary = {}
+	if player == null or gd == null:
+		return out
+	var sit: String = situation.strip_edges().to_lower()
+	var specs: Array = DaoWay.available_prep_choices(player, gd, sit)
+	for raw_spec in specs:
+		var spec: Dictionary = raw_spec as Dictionary
+		var sid: String = str(spec.get("id", ""))
+		if sid == "":
+			continue
+		var has_override: bool = _fight_prep_choices.has(sid)
+		var has_preset: bool = player.prep_choice_presets.has(sid)
+		var candidate: Variant = _fight_prep_choices[sid] if has_override else (player.prep_choice_presets[sid] if has_preset else spec.get("default"))
+		var chk: Dictionary = DaoWay.validate_prep_choice_value(spec, candidate)
+		if bool(chk.get("ok", false)):
+			out[sid] = chk["value"]
+		else:
+			# E.g. Blind clamps ti_webs to 1 or preset exceeds reduced cap: clamp cleanly to spec bounds
+			var mode_s: String = str(spec.get("mode", "single"))
+			if mode_s == "int_range" and (candidate is int or candidate is float):
+				out[sid] = clampi(int(candidate), int(spec.get("min", 0)), int(spec.get("max", 0)))
+			elif mode_s == "multi" and candidate is Array:
+				var trimmed: Array = (candidate as Array).slice(0, maxi(1, int(spec.get("max_picks", 1))))
+				var chk2: Dictionary = DaoWay.validate_prep_choice_value(spec, trimmed)
+				if bool(chk2.get("ok", false)):
+					out[sid] = chk2["value"]
+				else:
+					out[sid] = spec.get("default", [])
+			else:
+				out[sid] = spec.get("default")
+	return out
+
+
+## Sets or clears a persistent R8 Pre-Fight Preparation Choice preset (`player.prep_choice_presets[source_id]`)
+## and updates the active encounter choice override (0 seasons; allowed in-context when `pending_blocker().kind == "event"`).
+## Pass `null` (or `""` on single-select) to clear the preset back to default.
+## Action. Returns `{ok, code, reason, source_id, value, presets, events, lines}`; call through `run()` (ADR-0006).
+func set_prep_choice_preset(source_id: String, choice_id: Variant) -> Dictionary:
+	var g: Dictionary = _guard(false)
+	if not bool(g.ok):
+		var gr: String = _guard_reason(g)
+		return {"ok": false, "code": gr, "reason": gr, "events": [], "lines": Array(g.get("lines", []))}
+	if playthrough_status == KarmicRules.STATUS_SUCCESSION or playthrough_status == KarmicRules.STATUS_ENDED:
+		return {"ok": false, "code": "life_ended", "reason": "life_ended", "events": [], "lines": ["Succession or ended life is read-only."]}
+	var blk: Dictionary = pending_blocker()
+	var bkind: String = str(blk.get("kind", "none"))
+	if bkind in ["life_over", "perk_pick", "mercy"]:
+		return {"ok": false, "code": "look_only_lock", "reason": bkind, "events": [], "lines": [str(blk.get("reason", "Locked while a blocking decision is waiting."))]}
+	var sid: String = source_id.strip_edges()
+	if sid == "":
+		return {"ok": false, "code": "invalid_source", "reason": "source_id is required", "events": [], "lines": ["Preparation choice source is required."]}
+	var spec: Dictionary = DaoWay.prep_choice_spec(player, gd, sid, "all")
+	if spec.is_empty():
+		return {"ok": false, "code": "prep_choice_locked", "reason": "Preparation choice '%s' is not unlocked." % sid, "events": [], "lines": ["Preparation choice '%s' is not unlocked." % sid]}
+	var ev_start: int = _events.size()
+	var mode_s: String = str(spec.get("mode", "single"))
+	var should_clear: bool = (choice_id == null) or (mode_s == "single" and choice_id is String and (choice_id as String).strip_edges() == "")
+	if should_clear:
+		player.prep_choice_presets.erase(sid)
+		_fight_prep_choices.erase(sid)
+		sync_player()
+		_bump_state_revision()
+		_emit_event("fight_prep_updated", {"field": "prep_choice", "source_id": sid, "cleared": true})
+		return {
+			"ok": true, "code": "", "reason": "", "source_id": sid, "value": null,
+			"presets": player.prep_choice_presets.duplicate(true),
+			"events": _events.slice(ev_start).duplicate(true),
+			"lines": ["Cleared preparation choice preset '%s'." % sid],
+		}
+	var chk: Dictionary = DaoWay.validate_prep_choice_value(spec, choice_id)
+	if not bool(chk.get("ok", false)):
+		var err_r: String = str(chk.get("reason", "Invalid preparation choice value."))
+		return {"ok": false, "code": "invalid_choice", "reason": err_r, "events": [], "lines": [err_r]}
+	var norm_val: Variant = chk["value"]
+	player.prep_choice_presets[sid] = norm_val.duplicate(true) if norm_val is Array else norm_val
+	_fight_prep_choices[sid] = norm_val.duplicate(true) if norm_val is Array else norm_val
+	sync_player()
+	_bump_state_revision()
+	_emit_event("fight_prep_updated", {"field": "prep_choice", "source_id": sid, "value": norm_val})
+	return {
+		"ok": true, "code": "", "reason": "", "source_id": sid, "value": norm_val,
+		"presets": player.prep_choice_presets.duplicate(true),
+		"events": _events.slice(ev_start).duplicate(true),
+		"lines": ["Set preparation choice '%s' = %s." % [sid, str(norm_val)]],
+	}
+
+
+## UI-friendly entry point for R8 Fight Preparation Choice updates: accepts either `(source_id, value)` or
+## a single `{source_id, value, persist: bool = true}` Dictionary (matching `FightScreen.fight_prep_changed`).
+func set_fight_prep_choice(source_id_or_params: Variant, value: Variant = null) -> Dictionary:
+	var sid: String = ""
+	var val: Variant = value
+	var persist: bool = true
+	if source_id_or_params is Dictionary:
+		var p: Dictionary = source_id_or_params as Dictionary
+		sid = str(p.get("source_id", p.get("id", ""))).strip_edges()
+		val = p.get("value", p.get("choice_id", null))
+		persist = bool(p.get("persist", true))
+	else:
+		sid = str(source_id_or_params).strip_edges()
+	if persist:
+		return set_prep_choice_preset(sid, val)
+	var g: Dictionary = _guard(false)
+	if not bool(g.ok):
+		var gr: String = _guard_reason(g)
+		return {"ok": false, "code": gr, "reason": gr, "events": [], "lines": Array(g.get("lines", []))}
+	var spec: Dictionary = DaoWay.prep_choice_spec(player, gd, sid, "all")
+	if spec.is_empty():
+		return {"ok": false, "code": "prep_choice_locked", "reason": "Preparation choice '%s' is not unlocked." % sid, "events": [], "lines": ["Preparation choice '%s' is not unlocked." % sid]}
+	var chk: Dictionary = DaoWay.validate_prep_choice_value(spec, val)
+	if not bool(chk.get("ok", false)):
+		var err_r: String = str(chk.get("reason", "Invalid preparation choice value."))
+		return {"ok": false, "code": "invalid_choice", "reason": err_r, "events": [], "lines": [err_r]}
+	var ev_start: int = _events.size()
+	var norm_val: Variant = chk["value"]
+	_fight_prep_choices[sid] = norm_val.duplicate(true) if norm_val is Array else norm_val
+	_bump_state_revision()
+	_emit_event("fight_prep_updated", {"field": "prep_choice", "source_id": sid, "value": norm_val})
+	return {
+		"ok": true, "code": "", "reason": "", "source_id": sid, "value": norm_val,
+		"presets": player.prep_choice_presets.duplicate(true),
+		"events": _events.slice(ev_start).duplicate(true),
+		"lines": ["Set encounter preparation choice '%s' = %s." % [sid, str(norm_val)]],
+	}
+
+
+## Applies Advisor's conservative R8 preparation preset for [param situation_or_params] (`"foreseen"`, `"ambush"`,
+## or `"blind"`) to both `_fight_prep_choices` and `player.prep_choice_presets`.
+func apply_advisor_prep_preset(situation_or_params: Variant = "foreseen") -> Dictionary:
+	var g: Dictionary = _guard(false)
+	if not bool(g.ok):
+		var gr: String = _guard_reason(g)
+		return {"ok": false, "code": gr, "reason": gr, "events": [], "lines": Array(g.get("lines", []))}
+	if playthrough_status == KarmicRules.STATUS_SUCCESSION or playthrough_status == KarmicRules.STATUS_ENDED:
+		return {"ok": false, "code": "life_ended", "reason": "life_ended", "events": [], "lines": ["Succession or ended life is read-only."]}
+	var blk: Dictionary = pending_blocker()
+	var bkind: String = str(blk.get("kind", "none"))
+	if bkind in ["life_over", "perk_pick", "mercy"]:
+		return {"ok": false, "code": "look_only_lock", "reason": bkind, "events": [], "lines": [str(blk.get("reason", "Locked while a blocking decision is waiting."))]}
+	var sit: String = str(situation_or_params.get("situation", "foreseen")) if situation_or_params is Dictionary else str(situation_or_params)
+	sit = sit.strip_edges().to_lower()
+	if sit == "":
+		sit = "foreseen"
+	var rec: Dictionary = Advisor.recommend_prep_choices(player, gd, db, sit)
+	var ev_start: int = _events.size()
+	for sid in rec.keys():
+		var v: Variant = rec[sid]
+		var copy_v: Variant = v.duplicate(true) if v is Array else v
+		player.prep_choice_presets[str(sid)] = copy_v
+		_fight_prep_choices[str(sid)] = v.duplicate(true) if v is Array else v
+	sync_player()
+	_bump_state_revision()
+	_emit_event("fight_prep_updated", {"field": "advisor_preset", "situation": sit, "count": rec.size()})
+	return {
+		"ok": true, "code": "", "reason": "", "situation": sit,
+		"presets": player.prep_choice_presets.duplicate(true),
+		"applied": rec.duplicate(true),
+		"events": _events.slice(ev_start).duplicate(true),
+		"lines": ["Applied Advisor preparation preset (%d choice(s))." % rec.size()],
+	}
+
+
+## Sets or clears Si Đạo *Forget the Self* chosen tag (`player.si_chosen_tag`; R37).
+## Allowed in-context during preparation; pass `""` to clear.
+func set_si_chosen_tag(tag_or_params: Variant) -> Dictionary:
+	var g: Dictionary = _guard(false)
+	if not bool(g.ok):
+		var gr: String = _guard_reason(g)
+		return {"ok": false, "code": gr, "reason": gr, "events": [], "lines": Array(g.get("lines", []))}
+	if playthrough_status == KarmicRules.STATUS_SUCCESSION or playthrough_status == KarmicRules.STATUS_ENDED:
+		return {"ok": false, "code": "life_ended", "reason": "life_ended", "events": [], "lines": ["Succession or ended life is read-only."]}
+	var blk: Dictionary = pending_blocker()
+	var bkind: String = str(blk.get("kind", "none"))
+	if bkind in ["life_over", "perk_pick", "mercy"]:
+		return {"ok": false, "code": "look_only_lock", "reason": bkind, "events": [], "lines": [str(blk.get("reason", "Locked while a blocking decision is waiting."))]}
+	var tag: String = str(tag_or_params.get("tag", "")) if tag_or_params is Dictionary else str(tag_or_params)
+	tag = tag.strip_edges().to_lower()
+	if tag != "" and not DaoWay.held_effects(player, gd).has("Forget the Self"):
+		return {"ok": false, "code": "effect_not_held", "reason": "Requires Si Đạo node 'Forget the Self'.", "events": [], "lines": ["Requires Si Đạo node 'Forget the Self'."]}
+	var ev_start: int = _events.size()
+	player.si_chosen_tag = tag
+	sync_player()
+	_bump_state_revision()
+	_emit_event("fight_prep_updated", {"field": "si_chosen_tag", "tag": tag})
+	return {
+		"ok": true, "code": "", "reason": "", "tag": tag,
+		"events": _events.slice(ev_start).duplicate(true),
+		"lines": ["Set Si Đạo chosen tag to '%s'." % tag if tag != "" else "Cleared Si Đạo chosen tag."],
+	}
 
 
 func _player_has_slotted_shield_ward() -> bool:
@@ -7350,6 +7570,13 @@ func _run_tribulation(tk_step: Dictionary, next_realm: Dictionary, sh: StatSheet
 		"situation": "foreseen",
 		"phu_bao_armed": bool(merged_prep.get("phu_bao_armed", false)),
 	}
+	var eff_prep_choices: Dictionary = effective_prep_choices("foreseen")
+	if not eff_prep_choices.is_empty():
+		fight_prep["prep_choices"] = eff_prep_choices
+	if player.stored_jade_art != "":
+		fight_prep["stored_jade_art"] = player.stored_jade_art
+	if player.si_chosen_tag != "":
+		fight_prep["si_chosen_tag"] = player.si_chosen_tag
 	if merged_prep.get("offense_prep") is Dictionary and not (merged_prep["offense_prep"] as Dictionary).is_empty():
 		fight_prep["offense_prep"] = (merged_prep["offense_prep"] as Dictionary).duplicate(true)
 	if merged_prep.get("defense_prep") is Dictionary and not (merged_prep["defense_prep"] as Dictionary).is_empty():
@@ -7648,17 +7875,25 @@ func way_pick_glimpse(way_id: String) -> Dictionary:
 		return {"ok": false, "reason": "no_pending_way_glimpse", "lines": ["No Way Glimpse offer is waiting."]}
 	var realm_i: int = int(pending_way_glimpse.get("realm", player.realm_index))
 	var offer: Array = Array(pending_way_glimpse.get("offer", []))
+	var slot_key: String = str(pending_way_glimpse.get("slot_key", "")).strip_edges()
+	if slot_key == "":
+		slot_key = str(realm_i)
+	var is_avatar_slot: bool = (slot_key == DaoWay.AVATAR_GLIMPSE_KEY)
 	if way_id == "":
-		player.way_glimpses_used[str(realm_i)] = true
+		player.way_glimpses_used[slot_key] = true
 		pending_way_glimpse = {}
 		_sync_and_rate()
 		var dec_ev := {"kind": "way_glimpse_declined", "realm": realm_i}
+		if is_avatar_slot:
+			dec_ev["slot_key"] = slot_key
 		_events.append(dec_ev)
 		return {
 			"ok": true,
 			"way_id": "",
 			"declined": true,
 			"realm": realm_i,
+			"slot_key": slot_key,
+			"is_avatar": is_avatar_slot,
 			"lines": ["You let the glimpse of The Way fade (this realm's glimpse is spent)."],
 			"events": [dec_ev],
 		}
@@ -7669,21 +7904,33 @@ func way_pick_glimpse(way_id: String) -> Dictionary:
 		return {"ok": false, "reason": "unknown_way", "lines": ["Unknown Way '%s'." % way_id]}
 	if player.ways_unlocked.has(way_id):
 		return {"ok": false, "reason": "already_unlocked", "lines": ["You have already glimpsed %s." % str(w.get("name", way_id))]}
+	var way_cap: int = DaoWay.max_ways(player, gd)
+	if player.ways_unlocked.size() >= way_cap:
+		return {"ok": false, "reason": "way_cap_reached", "lines": ["You have reached your maximum of %d Ways." % way_cap]}
 	var start_id: int = int(w.get("start_id", 0))
 	player.ways_unlocked.append(way_id)
 	player.way_nodes_open[way_id] = [start_id]
-	player.way_glimpses_used[str(realm_i)] = true
+	player.way_glimpses_used[slot_key] = true
+	if is_avatar_slot:
+		player.avatar_way_id = way_id
 	pending_way_glimpse = {}
 	var way_name: String = str(w.get("name", way_id))
 	var places_arr: Array = [player.location_id] if player.location_id != "" else []
+	var ev_data := {"way_id": way_id, "way_name": way_name, "realm": realm_i}
+	if is_avatar_slot:
+		ev_data["slot_key"] = slot_key
+		ev_data["is_avatar"] = true
 	var eid: String = db.log_event(
 		year, season, "dao_glimpse",
 		"%s glimpsed %s." % [player.name, way_name],
 		[player.id], places_arr, [],
-		{"way_id": way_id, "way_name": way_name, "realm": realm_i}
+		ev_data
 	)
 	_sync_and_rate()
 	var pick_ev := {"kind": "way_glimpsed", "way_id": way_id, "realm": realm_i, "world_event_id": eid}
+	if is_avatar_slot:
+		pick_ev["slot_key"] = slot_key
+		pick_ev["is_avatar"] = true
 	_events.append(pick_ev)
 	var title_s: String = str(w.get("title", ""))
 	var line: String = "You glimpsed %s (%s)." % [way_name, title_s] if title_s != "" else "You glimpsed %s." % way_name
@@ -7692,6 +7939,8 @@ func way_pick_glimpse(way_id: String) -> Dictionary:
 		"way_id": way_id,
 		"declined": false,
 		"realm": realm_i,
+		"slot_key": slot_key,
+		"is_avatar": is_avatar_slot,
 		"world_event_id": eid,
 		"lines": [line],
 		"events": [pick_ev],
@@ -8159,9 +8408,11 @@ func choose(index: int) -> Dictionary:
 	var prev_sect_rank: String = player.sect_rank
 	var bonds_before: Dictionary = _player_pinned_bond_snapshot()
 	var combat_enemy_realm: int = -1
+	var combat_sit: String = "foreseen"
 	if index >= 0 and index < event.choices.size() and event.choices[index] is Dictionary:
 		var ch_chk: Dictionary = Dictionary((event.choices[index] as Dictionary).get("check", {}))
 		if str(ch_chk.get("type", "")) == "combat":
+			combat_sit = str(ch_chk.get("situation", "foreseen")).strip_edges().to_lower()
 			var enemy_id_chk: String = str(ch_chk.get("enemy", ""))
 			if enemy_id_chk != "" and db.has_record("people", enemy_id_chk):
 				combat_enemy_realm = int(db.get_record("people", enemy_id_chk).get("realm_index", -1))
@@ -8173,7 +8424,7 @@ func choose(index: int) -> Dictionary:
 			"map_knowledge": knowledge,
 			"emit_fight_end_hook": emit_fe,
 			"event_talisman_toggles": ev_toggles,
-			"fight_prep": _fight_prep_talismans.duplicate(true),
+			"fight_prep": _effective_fight_prep(combat_sit),
 			"game_seed": str(seed_value),
 		})
 		story = narrator.narrate(event, index, result)
@@ -8189,7 +8440,7 @@ func choose(index: int) -> Dictionary:
 	else:
 		result = resolver.resolve(player, sh, rng, event, index, {
 			"event_talisman_toggles": ev_toggles,
-			"fight_prep": _fight_prep_talismans.duplicate(true),
+			"fight_prep": _effective_fight_prep(combat_sit),
 			"game_seed": str(seed_value),
 		})
 		story = narrator.narrate(event, index, result)
@@ -9789,11 +10040,21 @@ func load_dict(d: Variant, owns_dict: bool = false) -> Dictionary:
 			var wg_src_v: Variant = raw_wg.get("source_event", "")
 			if not (wg_src_v is String):
 				return {"ok": false, "lines": ["Save field 'pending_way_glimpse.source_event' must be a String."]}
+			var wg_slot_s: String = ""
+			if raw_wg.has("slot_key"):
+				var wg_sk_v: Variant = raw_wg["slot_key"]
+				if not (wg_sk_v is String):
+					return {"ok": false, "lines": ["Save field 'pending_way_glimpse.slot_key' must be a String."]}
+				wg_slot_s = (wg_sk_v as String).strip_edges()
+				if wg_slot_s != "" and wg_slot_s != DaoWay.AVATAR_GLIMPSE_KEY and not (wg_slot_s.is_valid_int() and wg_slot_s.to_int() >= 0):
+					return {"ok": false, "lines": ["Save field 'pending_way_glimpse.slot_key' is invalid ('%s')." % wg_slot_s]}
 			next_way_glimpse = {
 				"realm": int(wg_realm_v),
 				"offer": clean_wg_offer,
 				"source_event": str(wg_src_v),
 			}
+			if wg_slot_s != "":
+				next_way_glimpse["slot_key"] = wg_slot_s
 
 	# MapKnowledge validation & decode pre-mutation (bounds against continent grid when loaded).
 	var loaded_knowledge: MapKnowledge = null

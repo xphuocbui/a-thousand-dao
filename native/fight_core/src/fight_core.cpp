@@ -214,7 +214,11 @@ void init_godot_key_cache() {
 		"counters", "states", "unmodelled", "wards", "reserved", "stack_eff", "stack_dur", "body", "divine_sense",
 		"stage_mult", "tree_effects", "tree_lines_on_sheet", "counts", "stack_alias", "no_ward", "diagram_always",
 		"pill", "tech_layers", "tech_effects", "meters", "companions", "bonus_slots", "max_companions", "phu_bao",
-		"diagram",
+		"diagram", "tags", "life", "free_slots", "prep_choices", "alt_arts", "chosen_tag", "_situation",
+		"free_slot_kind", "max_art_slots", "body_as_L3", "unscoped_to_scope", "carried_ground",
+		"body_as_l3_pts", "carried_ground_shares", "PREP_CHOICES", "allowed_situations", "situations",
+		"cost_qi_share", "min_cd", "slot", "refund_qi_share", "dmg_mult", "half_first_cd", "free_cost_cap", "lock_one",
+		"last_seen_foe_art_id",
 		// Modifier / ward / body / art / effect / cond / action keys
 		"id", "lib", "key", "value", "scope", "model", "payload", "drain_base", "ws_base", "we", "block",
 		"shield_prep_pts", "resistance", "shield", "c_art", "cost_share", "cooldown", "element", "kind", "buff",
@@ -431,8 +435,9 @@ Dictionary side_end_to_dict(fc::Fight &f, fc::Side &s) {
 
 static Array side_talisman_usages(const fc::Side &s) {
 	Array arr;
-	for (size_t i = 0; i < s.p->arts.size(); i++) {
-		const fc::ArtDef &art = s.p->arts[i];
+	const auto &arts = s.arts();
+	for (size_t i = 0; i < arts.size(); i++) {
+		const fc::ArtDef &art = arts[i];
 		if (!art.is_talisman) {
 			continue;
 		}
@@ -500,6 +505,10 @@ Dictionary result_to_dict(fc::Fight &f, const fc::Result &res, bool log_enabled)
 	lc["A"] = f.a.life_cost_years;
 	lc["B"] = f.b.life_cost_years;
 	out["life_costs"] = lc;
+	Dictionary lsf;
+	lsf["A"] = to_godot_utf8(f.a.last_seen_foe_art_id);
+	lsf["B"] = to_godot_utf8(f.b.last_seen_foe_art_id);
+	out["last_seen_foe_art_id"] = lsf;
 	return out;
 }
 

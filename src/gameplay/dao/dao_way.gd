@@ -30,6 +30,16 @@ const MEAN_FLOOR_FACTOR := 0.72
 ## Authoring geometry guards (`dao.md` Formulas D1 part 1).
 const MIN_SPACING := 0.6
 const GRAZE_THRESHOLD := 0.25
+## R15b Fifth Dao (`dao.md` Rule 9, `76-phan-than.md`): Phân Thân capstone *The Avatar Walks*
+## is the sole exception to the 4-Way cap; the Avatar's 5th Dao scales stat lines at 0.5×.
+const BASE_MAX_WAYS: int = 4
+const AVATAR_MAX_WAYS: int = 5
+const AVATAR_WAY_ID: String = "phan_than"
+const AVATAR_CAPSTONE_EFFECT: String = "The Avatar Walks"
+const AVATAR_GLIMPSE_KEY: String = "avatar"
+const AVATAR_STAT_SCALE: float = 0.5
+## R30 Two Guards (`ky_go` capstone *Every Move Was Planned*).
+const TWO_GUARDS_EFFECT: String = "Every Move Was Planned"
 
 const _MAX_CACHE: int = 64
 const _CODE_KIND := {"S": "start", "R": "road", "s": "small", "N": "notable", "K": "capstone"}
@@ -1099,17 +1109,70 @@ static func way_state(c: Character, gd: GameData, way_id: String) -> String:
 	return "glimpsed"
 
 
-## True iff [param c] may receive a Way glimpse in their current realm (`r >= dao_glimpse_realm_min`
-## and this realm's allowance has not been used; AC-DAO-05).
-static func can_glimpse(c: Character, gd: GameData) -> bool:
+## True iff [param c] has opened Phân Thân's capstone *The Avatar Walks* (`Hóa Thân Hành Thế`),
+## unlocking the sole 5th Dao exception (`R15b`, `dao.md` Rule 9).
+static func has_avatar_fifth_dao(c: Character, gd: GameData) -> bool:
+	if c == null or gd == null or c.way_nodes_open.is_empty():
+		return false
+	if not c.ways_unlocked.has(AVATAR_WAY_ID):
+		return false
+	var arr_v: Variant = c.way_nodes_open.get(AVATAR_WAY_ID, null)
+	if not (arr_v is Array) or (arr_v as Array).is_empty():
+		return false
+	var g: Dictionary = _graph_for(gd, AVATAR_WAY_ID)
+	if g.is_empty():
+		return false
+	var fx_map: Dictionary = g["effect_by_id"] as Dictionary
+	if fx_map.is_empty():
+		return false
+	for raw_nid in arr_v as Array:
+		if str(fx_map.get(int(raw_nid), "")) == AVATAR_CAPSTONE_EFFECT:
+			return true
+	return false
+
+
+## Alias for [method has_avatar_fifth_dao] (`R15b`).
+static func has_avatar_walks(c: Character, gd: GameData) -> bool:
+	return has_avatar_fifth_dao(c, gd)
+
+
+## Maximum number of Ways [param c] may unlock: `5` with *The Avatar Walks*, else `4` (`R15b`).
+static func max_ways(c: Character, gd: GameData) -> int:
+	return AVATAR_MAX_WAYS if has_avatar_fifth_dao(c, gd) else BASE_MAX_WAYS
+
+
+## Stat-line multiplier for Way [param way_id] on [param c]: `0.5` for the Avatar's 5th Dao, else `1.0` (`R15b`).
+static func way_stat_scale(c: Character, way_id: String) -> float:
+	if c != null and c.avatar_way_id != "" and way_id == c.avatar_way_id:
+		return AVATAR_STAT_SCALE
+	return 1.0
+
+
+## Returns the active glimpse allowance slot key for [param c]:
+## - `str(c.realm_index)` when this realm's normal glimpse is unused,
+## - `"avatar"` when this realm's glimpse is spent (or at 4 Ways) and *The Avatar Walks* grants the unused 5th Dao slot,
+## - `""` when no glimpse slot is available (`AC-DAO-05`, `R15b`).
+static func glimpse_slot_key(c: Character, gd: GameData) -> String:
 	if c == null or gd == null:
-		return false
+		return ""
 	if c.realm_index < glimpse_realm_min(gd):
-		return false
+		return ""
 	if glimpses_per_realm(gd) <= 0:
-		return false
+		return ""
+	if c.ways_unlocked.size() >= max_ways(c, gd):
+		return ""
 	var rkey: String = str(c.realm_index)
-	return not bool(c.way_glimpses_used.get(rkey, false))
+	if not bool(c.way_glimpses_used.get(rkey, false)):
+		return rkey
+	if has_avatar_fifth_dao(c, gd) and c.avatar_way_id == "" and not bool(c.way_glimpses_used.get(AVATAR_GLIMPSE_KEY, false)):
+		return AVATAR_GLIMPSE_KEY
+	return ""
+
+
+## True iff [param c] may receive a Way glimpse in their current realm (`r >= dao_glimpse_realm_min`,
+## below `max_ways`, and either this realm's allowance or the R15b `"avatar"` 5th-Dao slot is unused; AC-DAO-05, R15b).
+static func can_glimpse(c: Character, gd: GameData) -> bool:
+	return glimpse_slot_key(c, gd) != ""
 
 
 ## True iff [param c] currently satisfies [param way_dict]'s root/technique requirement
@@ -1220,9 +1283,15 @@ static func eligible_ways(c: Character, gd: GameData) -> Array:
 
 
 ## Performs exact `k = min(dao_offer_size + offer_bonus, |E|)` Fisher-Yates draws over [method eligible_ways]
-## using keyed RNG stream `"dao_offer:<seed>:<cid>:<realm>"` (0 `session.rng` draws, never `stable_hash % N`;
-## ADR-0002, ADR-0016 Decision 3, AC-DAO-04).
-static func roll_glimpse_offer(c: Character, gd: GameData, game_seed_str: String, offer_bonus: int = 0) -> Array:
+## using keyed RNG stream `"dao_offer:<seed>:<cid>:<realm>"` (or `":avatar"` for the R15b 5th-Dao slot;
+## 0 `session.rng` draws, never `stable_hash % N`; ADR-0002, ADR-0016 Decision 3, AC-DAO-04).
+static func roll_glimpse_offer(
+	c: Character,
+	gd: GameData,
+	game_seed_str: String,
+	offer_bonus: int = 0,
+	slot_key_override: String = ""
+) -> Array:
 	if c == null or gd == null:
 		return []
 	var pool: Array = eligible_ways(c, gd)
@@ -1230,8 +1299,12 @@ static func roll_glimpse_offer(c: Character, gd: GameData, game_seed_str: String
 		return []
 	var sz: int = maxi(1, offer_size(gd) + maxi(0, offer_bonus))
 	var k: int = mini(sz, pool.size())
+	var slot_k: String = slot_key_override if slot_key_override != "" else glimpse_slot_key(c, gd)
 	var offer_rng := RandomNumberGenerator.new()
-	offer_rng.seed = RngUtils.stable_hash("dao_offer:%s:%s:%d" % [game_seed_str, c.id, c.realm_index])
+	if slot_k == AVATAR_GLIMPSE_KEY:
+		offer_rng.seed = RngUtils.stable_hash("dao_offer:%s:%s:%s" % [game_seed_str, c.id, AVATAR_GLIMPSE_KEY])
+	else:
+		offer_rng.seed = RngUtils.stable_hash("dao_offer:%s:%s:%d" % [game_seed_str, c.id, c.realm_index])
 	for i in k:
 		var j: int = i + offer_rng.randi_range(0, pool.size() - 1 - i)
 		var tmp: Variant = pool[i]
@@ -1660,6 +1733,8 @@ static func reconcile_character(c: Character, gd: GameData) -> Dictionary:
 
 	c.ways_unlocked = kept_unlocked
 	c.way_nodes_open = kept_open
+	if c.avatar_way_id != "" and not kept_unlocked.has(c.avatar_way_id):
+		c.avatar_way_id = ""
 	if refunded > 0:
 		c.tree_points += refunded
 
@@ -2064,6 +2139,7 @@ static func add_mods_to_sheet(c: Character, gd: GameData, sheet: StatSheet) -> v
 		if w.is_empty() or g.is_empty():
 			continue
 		var way_name: String = str(w.get("name", wid))
+		var scale: float = way_stat_scale(c, wid)
 		var nodes_arr: Array = g["nodes"] as Array
 		var is_dense: bool = bool(g["dense"])
 		var n_map: Dictionary = g["node_by_id"] as Dictionary
@@ -2087,7 +2163,7 @@ static func add_mods_to_sheet(c: Character, gd: GameData, sheet: StatSheet) -> v
 			for m_item in mods_v as Array:
 				var m: Dictionary = m_item as Dictionary
 				var st: String = str(m.get("stat", ""))
-				var val: float = float(m.get("value", 0.0))
+				var val: float = float(m.get("value", 0.0)) * scale
 				if st == "" or val == 0.0:
 					continue
 				var sc_v: Variant = m.get("scope", null)
@@ -2113,6 +2189,7 @@ static func add_mods_numeric(c: Character, gd: GameData, sheet: StatSheet) -> vo
 		var g: Dictionary = _graph_for_cat(cat, wid)
 		if g.is_empty():
 			continue
+		var scale: float = way_stat_scale(c, wid)
 		if bool(g["dense"]):
 			var p_off: PackedInt32Array = g["plain_off"] as PackedInt32Array
 			var p_stat: PackedStringArray = g["plain_stat"] as PackedStringArray
@@ -2129,7 +2206,7 @@ static func add_mods_numeric(c: Character, gd: GameData, sheet: StatSheet) -> vo
 						var st: String = p_stat[idx]
 						var u_v: Variant = ucache.get(st)
 						var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
-						sums[st] = int(sums.get(st, 0)) + int(floorf(p_val[idx] * u + 1e-6))
+						sums[st] = int(sums.get(st, 0)) + int(floorf((p_val[idx] * scale) * u + 1e-6))
 			else:
 				for raw_nid in arr_v as Array:
 					var nid: int = int(raw_nid)
@@ -2138,7 +2215,7 @@ static func add_mods_numeric(c: Character, gd: GameData, sheet: StatSheet) -> vo
 					var lo: int = p_off[nid]
 					var hi: int = p_off[nid + 1]
 					for idx in range(lo, hi):
-						sheet.add_mod_num(p_stat[idx], p_val[idx])
+						sheet.add_mod_num(p_stat[idx], p_val[idx] * scale)
 			continue
 		var n_map: Dictionary = g["node_by_id"] as Dictionary
 		for raw_nid in arr_v as Array:
@@ -2154,7 +2231,7 @@ static func add_mods_numeric(c: Character, gd: GameData, sheet: StatSheet) -> vo
 				if sc_v is Array and not (sc_v as Array).is_empty():
 					continue
 				var st: String = str(m.get("stat", ""))
-				var val: float = float(m.get("value", 0.0))
+				var val: float = float(m.get("value", 0.0)) * scale
 				if st != "" and val != 0.0:
 					sheet.add_mod_num(st, val)
 
@@ -2176,6 +2253,7 @@ static func add_mods_combat(c: Character, gd: GameData, sheet: StatSheet) -> voi
 		var g: Dictionary = _graph_for_cat(cat, wid)
 		if g.is_empty():
 			continue
+		var scale: float = way_stat_scale(c, wid)
 		if bool(g["dense"]):
 			var p_off: PackedInt32Array = g["plain_off"] as PackedInt32Array
 			var p_stat: PackedStringArray = g["plain_stat"] as PackedStringArray
@@ -2197,15 +2275,15 @@ static func add_mods_combat(c: Character, gd: GameData, sheet: StatSheet) -> voi
 						var st: String = p_stat[idx]
 						var u_v: Variant = ucache.get(st)
 						var u: float = float(u_v) if u_v != null else (1.0 / gd.stat_precision(st))
-						sums[st] = int(sums.get(st, 0)) + int(floorf(p_val[idx] * u + 1e-6))
+						sums[st] = int(sums.get(st, 0)) + int(floorf((p_val[idx] * scale) * u + 1e-6))
 				else:
 					for idx in range(lo, hi):
-						sheet.add_mod_num(p_stat[idx], p_val[idx])
+						sheet.add_mod_num(p_stat[idx], p_val[idx] * scale)
 				if has_scoped:
 					var slo: int = s_off[nid]
 					var shi: int = s_off[nid + 1]
 					for sidx in range(slo, shi):
-						sheet._add_scoped_combat(s_stat[sidx], s_val[sidx], s_scopes[sidx] as Array)
+						sheet._add_scoped_combat(s_stat[sidx], s_val[sidx] * scale, s_scopes[sidx] as Array)
 			continue
 		var n_map: Dictionary = g["node_by_id"] as Dictionary
 		for raw_nid in arr_v as Array:
@@ -2218,7 +2296,7 @@ static func add_mods_combat(c: Character, gd: GameData, sheet: StatSheet) -> voi
 			for m_item in mods_v as Array:
 				var m: Dictionary = m_item as Dictionary
 				var st: String = str(m.get("stat", ""))
-				var val: float = float(m.get("value", 0.0))
+				var val: float = float(m.get("value", 0.0)) * scale
 				if st == "" or val == 0.0:
 					continue
 				var sc_v: Variant = m.get("scope", null)
@@ -2226,6 +2304,354 @@ static func add_mods_combat(c: Character, gd: GameData, sheet: StatSheet) -> voi
 					sheet._add_scoped_combat(st, val, sc_v as Array)
 				else:
 					sheet.add_mod_num(st, val)
+
+
+## Maximum guard conditions allowed per art/talisman on [param c]: `2` with Kỳ Đạo capstone
+## *Every Move Was Planned*, else `1` (`R30`).
+static func max_guards_per_art(c: Character, gd: GameData) -> int:
+	if c == null or gd == null or c.way_nodes_open.is_empty():
+		return 1
+	return 2 if held_effects(c, gd).has(TWO_GUARDS_EFFECT) else 1
+
+
+## Canonical R8 Pre-Fight Preparation Choice definitions (`_shared-rules-decisions.md` R8).
+## Reads `combat_engine.json["PREP_CHOICES"]` when present and supplements/falls back to the built-in catalog.
+static func prep_choice_catalog(gd: GameData = null) -> Array:
+	if gd != null and gd.registry != null and gd.registry.has_file("combat_engine"):
+		var raw_pc: Variant = gd.file("combat_engine").get("PREP_CHOICES", null)
+		if raw_pc is Array and not (raw_pc as Array).is_empty():
+			return (raw_pc as Array).duplicate(true)
+		if raw_pc is Dictionary and not (raw_pc as Dictionary).is_empty():
+			var from_dict: Array = []
+			var ks: Array = (raw_pc as Dictionary).keys()
+			ks.sort()
+			for k in ks:
+				var v: Variant = (raw_pc as Dictionary)[k]
+				if v is Dictionary:
+					var entry: Dictionary = (v as Dictionary).duplicate(true)
+					if not entry.has("id"):
+						entry["id"] = str(k)
+					from_dict.append(entry)
+			if not from_dict.is_empty():
+				return from_dict
+	return [
+		{
+			"id": "hoang_tuyen_depth",
+			"way": "hoang_tuyen",
+			"requires_effect": "Descend",
+			"allowed_situations": ["foreseen", "ambush"],
+			"mode": "int_range",
+			"min": 0,
+			"max": 9,
+			"default": 0,
+		},
+		{
+			"id": "hoang_tuyen_lantern",
+			"way": "hoang_tuyen",
+			"requires_effect": "Lantern of Souls",
+			"allowed_situations": ["foreseen", "ambush"],
+			"mode": "int_range",
+			"min": 0,
+			"max": 5,
+			"cap_raise_effect": "Ninefold Lantern",
+			"cap_raise_max": 9,
+			"default": 0,
+		},
+		{
+			"id": "thien_vows",
+			"way": "thien",
+			"requires_effect": "Vows",
+			"allowed_situations": ["foreseen"],
+			"mode": "multi",
+			"max_picks": 3,
+			"cap_raise_effect": "The Mind Does Not Move",
+			"cap_raise_max": 4,
+			"options": ["no_fire", "no_healing", "max_two_arts", "no_escape", "no_talismans", "no_pills", "no_extra_artifacts", "no_curses"],
+			"default": [],
+		},
+		{
+			"id": "thien_dao_rule",
+			"way": "thien_dao",
+			"requires_effect": "Heaven's Rule",
+			"allowed_situations": ["foreseen", "ambush"],
+			"mode": "multi",
+			"max_picks": 1,
+			"cap_raise_effect": "You Are the Law in This Fight",
+			"cap_raise_max": 2,
+			"options": ["no_mending", "measured_stacks", "measured_haste", "no_refusal"],
+			"default": ["no_mending"],
+		},
+		{
+			"id": "thien_dao_rewrite",
+			"way": "thien_dao",
+			"requires_effect": "Rewrite a Law",
+			"allowed_situations": ["foreseen", "ambush"],
+			"mode": "single",
+			"max_picks": 1,
+			"options": ["cooldown_min", "soul_lockout", "trigger_depth", "cleanse_share", "stack_cap"],
+			"default": "cooldown_min",
+		},
+		{
+			"id": "kiep_trials",
+			"way": "kiep",
+			"requires_effect": "Court Disaster",
+			"allowed_situations": ["foreseen"],
+			"mode": "multi",
+			"max_picks": 3,
+			"cap_raise_effect": "Walk Into the Storm",
+			"cap_raise_max": 5,
+			"min_picks_effect": "Walk Into the Storm",
+			"min_picks_foreseen": 1,
+			"options": ["half_qi", "no_wards", "seventy_hp", "foe_buffs", "no_pills", "realm_up"],
+			"default": [],
+		},
+		{
+			"id": "ti_webs",
+			"way": "ti",
+			"requires_effect": "Webs",
+			"allowed_situations": ["foreseen", "ambush"],
+			"blind_effect": "Quick Web",
+			"blind_max": 1,
+			"mode": "int_range",
+			"min": 0,
+			"max": 3,
+			"cap_raise_effect": "Every Thread Leads to You",
+			"cap_raise_max": 6,
+			"default": 3,
+		},
+		{
+			"id": "vuc_rules",
+			"way": "vuc",
+			"requires_effect": "Domain Rules",
+			"allowed_situations": ["foreseen", "ambush", "blind"],
+			"mode": "multi",
+			"max_picks": 2,
+			"cap_raise_effects": ["Third Rule", "Within My Domain, I Decide"],
+			"cap_raise_max": 3,
+			"options": ["no_evade", "heavy_air", "lords_stacks", "silent_ground", "bright_ground"],
+			"default": ["bright_ground", "heavy_air"],
+		},
+		{
+			"id": "hoang_decree",
+			"way": "hoang",
+			"requires_effect": "Decree",
+			"allowed_situations": ["foreseen"],
+			"ambush_effect": "Quick Decree",
+			"mode": "multi",
+			"max_picks": 1,
+			"cap_raise_effect": "Son of Heaven",
+			"cap_raise_max": 2,
+			"options": ["no_haste", "no_mercy", "no_retreat", "kneel"],
+			"default": ["no_haste"],
+		},
+		{
+			"id": "ma_sacrifice",
+			"way": "ma",
+			"requires_effect": "Blood Sacrifice",
+			"allowed_situations": ["foreseen"],
+			"mode": "multi",
+			"max_picks": 1,
+			"cap_raise_effect": "The Price Is Paid Later",
+			"cap_raise_max": 2,
+			"options": ["hp_20", "hp_10_small", "life_3m", "creature"],
+			"default": [],
+		},
+		{
+			"id": "luan_hoi_path",
+			"way": "luan_hoi",
+			"requires_effect": "The Wheel Turns",
+			"allowed_situations": ["foreseen", "ambush"],
+			"mode": "single",
+			"max_picks": 1,
+			"options": ["0", "1", "2", "3", "4", "5"],
+			"default": "0",
+		},
+		{
+			"id": "ky_go_sacrifice",
+			"way": "ky_go",
+			"requires_effect": "Sacrifice",
+			"allowed_situations": ["foreseen", "ambush"],
+			"mode": "single",
+			"max_picks": 1,
+			"options": ["auto", "slot_0", "slot_1", "slot_2", "slot_3"],
+			"default": "auto",
+		},
+	]
+
+
+## Enumerates active R8 Pre-Fight Preparation Choice descriptors unlocked by [param c]'s open Ways.
+## When [param situation] is `"foreseen"`, `"ambush"`, or `"blind"`, filters to choices permitted in that
+## situation (and clamps situation-specific caps such as `ti` *Quick Web* max `1` in Blind).
+## Pass `situation = "all"` (or `""`) to inspect all unlocked R8 sources regardless of situation.
+static func available_prep_choices(c: Character, gd: GameData, situation: String = "all") -> Array:
+	if c == null or gd == null or c.way_nodes_open.is_empty():
+		return []
+	var effects_arr: Array = held_effects(c, gd)
+	if effects_arr.is_empty():
+		return []
+	var eff_set: Dictionary = {}
+	for e in effects_arr:
+		eff_set[str(e)] = true
+	var sit: String = situation.strip_edges().to_lower()
+	var filter_sit: bool = sit != "" and sit != "all"
+	var out: Array = []
+	for raw_def in prep_choice_catalog(gd):
+		if not (raw_def is Dictionary):
+			continue
+		var d: Dictionary = raw_def as Dictionary
+		var req_eff: String = str(d.get("requires_effect", ""))
+		if req_eff != "" and not eff_set.has(req_eff):
+			continue
+		var allowed: Array = []
+		for s_item in Array(d.get("allowed_situations", ["foreseen"])):
+			var s_norm: String = str(s_item).strip_edges().to_lower()
+			if s_norm != "" and not allowed.has(s_norm):
+				allowed.append(s_norm)
+		var amb_eff: String = str(d.get("ambush_effect", ""))
+		if amb_eff != "" and eff_set.has(amb_eff) and not allowed.has("ambush"):
+			allowed.append("ambush")
+		var blind_eff: String = str(d.get("blind_effect", ""))
+		if blind_eff != "" and eff_set.has(blind_eff) and not allowed.has("blind"):
+			allowed.append("blind")
+		var allowed_now: bool = (not filter_sit) or allowed.has(sit)
+		if filter_sit and not allowed_now:
+			continue
+
+		var wid: String = str(d.get("way", ""))
+		var w_dict: Dictionary = way(gd, wid) if wid != "" else {}
+		var mode_s: String = str(d.get("mode", "single"))
+		var cap_raised: bool = false
+		var cr_one: String = str(d.get("cap_raise_effect", ""))
+		if cr_one != "" and eff_set.has(cr_one):
+			cap_raised = true
+		for cr_any in Array(d.get("cap_raise_effects", [])):
+			if eff_set.has(str(cr_any)):
+				cap_raised = true
+				break
+
+		var min_v: int = int(d.get("min", 0))
+		var max_v: int = int(d.get("max", 0))
+		var max_picks: int = int(d.get("max_picks", 1))
+		var min_picks: int = 0
+		if not cap_raised and str(d.get("id", "")) == "vuc_rules" and eff_set.has("Within My Domain, I Decide"):
+			cap_raised = true
+		if cap_raised:
+			var raised_cap: int = int(d.get("cap_raise_to", d.get("cap_raise_max", max_v if mode_s == "int_range" else max_picks)))
+			if mode_s == "int_range":
+				max_v = maxi(max_v, raised_cap)
+			else:
+				max_picks = maxi(max_picks, raised_cap)
+		if sit == "blind" and d.has("blind_max"):
+			if mode_s == "int_range":
+				max_v = mini(max_v, int(d.get("blind_max", max_v)))
+			else:
+				max_picks = mini(max_picks, int(d.get("blind_max", max_picks)))
+		var mp_eff: String = str(d.get("min_picks_effect", ""))
+		if mp_eff == "" and str(d.get("id", "")) == "kiep_trials":
+			mp_eff = "Walk Into the Storm"
+		if mp_eff != "" and eff_set.has(mp_eff) and (sit == "foreseen" or not filter_sit):
+			min_picks = maxi(min_picks, int(d.get("min_picks_foreseen", 1)))
+
+		var opts: Array = []
+		for raw_o in Array(d.get("options", [])):
+			var os: String = str(raw_o).strip_edges()
+			if os != "":
+				opts.append(os)
+
+		var def_val: Variant = d.get("default", min_v if mode_s == "int_range" else ([] if mode_s == "multi" else (str(opts[0]) if not opts.is_empty() else "")))
+		if mode_s == "int_range":
+			def_val = clampi(int(def_val), min_v, max_v)
+		elif mode_s == "multi" and def_val is Array:
+			def_val = (def_val as Array).slice(0, max_picks)
+
+		out.append({
+			"id": str(d.get("id", "")),
+			"way": wid,
+			"way_name": str(w_dict.get("name", wid)),
+			"requires_effect": req_eff,
+			"allowed_situations": allowed,
+			"allowed_in_situation": allowed_now,
+			"mode": mode_s,
+			"min": min_v,
+			"max": max_v,
+			"min_picks": min_picks,
+			"max_picks": max_picks,
+			"options": opts,
+			"default": def_val,
+		})
+	return out
+
+
+## Finds a single unlocked R8 preparation choice descriptor by [param source_id], or `{}` if locked/unavailable.
+static func prep_choice_spec(c: Character, gd: GameData, source_id: String, situation: String = "all") -> Dictionary:
+	var sid: String = source_id.strip_edges()
+	if sid == "":
+		return {}
+	for raw_item in available_prep_choices(c, gd, situation):
+		var item: Dictionary = raw_item as Dictionary
+		if str(item.get("id", "")) == sid:
+			return item
+	return {}
+
+
+## Validates and normalizes [param value] against an R8 preparation choice [param spec] from
+## [method available_prep_choices]. Returns `{ok, value, reason}`.
+static func validate_prep_choice_value(spec: Dictionary, value: Variant) -> Dictionary:
+	if spec.is_empty():
+		return {"ok": false, "value": null, "reason": "Unknown or locked preparation choice."}
+	var sid: String = str(spec.get("id", ""))
+	var mode_s: String = str(spec.get("mode", "single"))
+	if mode_s == "int_range":
+		var iv: int = 0
+		if value is int:
+			iv = int(value)
+		elif value is float and is_finite(float(value)) and float(value) == floor(float(value)):
+			iv = int(value)
+		elif value is String and (value as String).strip_edges().is_valid_int():
+			iv = (value as String).strip_edges().to_int()
+		else:
+			return {"ok": false, "value": null, "reason": "Choice '%s' expects an integer." % sid}
+		var lo: int = int(spec.get("min", 0))
+		var hi: int = int(spec.get("max", 0))
+		if iv < lo or iv > hi:
+			return {"ok": false, "value": null, "reason": "Choice '%s' value %d out of range [%d, %d]." % [sid, iv, lo, hi]}
+		return {"ok": true, "value": iv, "reason": ""}
+	var opts: Array = Array(spec.get("options", []))
+	if mode_s == "single":
+		var sv: String = str(value).strip_edges()
+		if sv == "":
+			return {"ok": true, "value": "", "reason": ""}
+		if not opts.is_empty() and not opts.has(sv):
+			return {"ok": false, "value": null, "reason": "Option '%s' is not valid for '%s'." % [sv, sid]}
+		return {"ok": true, "value": sv, "reason": ""}
+	# mode == "multi"
+	var picks: Array = []
+	if value is Array:
+		var seen: Dictionary = {}
+		for raw_p in value as Array:
+			var ps: String = str(raw_p).strip_edges()
+			if ps == "":
+				continue
+			if not opts.is_empty() and not opts.has(ps):
+				return {"ok": false, "value": null, "reason": "Option '%s' is not valid for '%s'." % [ps, sid]}
+			if not seen.has(ps):
+				seen[ps] = true
+				picks.append(ps)
+	elif value is String:
+		var ps1: String = (value as String).strip_edges()
+		if ps1 != "":
+			if not opts.is_empty() and not opts.has(ps1):
+				return {"ok": false, "value": null, "reason": "Option '%s' is not valid for '%s'." % [ps1, sid]}
+			picks.append(ps1)
+	else:
+		return {"ok": false, "value": null, "reason": "Choice '%s' expects an Array or String option." % sid}
+	var max_p: int = maxi(1, int(spec.get("max_picks", 1)))
+	if picks.size() > max_p:
+		return {"ok": false, "value": null, "reason": "Choice '%s' allows at most %d pick(s) (got %d)." % [sid, max_p, picks.size()]}
+	var min_p: int = maxi(0, int(spec.get("min_picks", 0)))
+	if picks.size() < min_p:
+		return {"ok": false, "value": null, "reason": "Choice '%s' requires at least %d pick(s)." % [sid, min_p]}
+	return {"ok": true, "value": picks, "reason": ""}
 
 
 static func _open_set_for(c: Character, way_id: String, start_id: int) -> Dictionary:

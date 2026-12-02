@@ -430,7 +430,107 @@ static func character_build_file(c: Character, gd: GameData, db: WorldDB, sheet:
 	if not (tl.tags as Array).is_empty():
 		d["tags"] = tl.tags
 	d["life"] = tl.life
+	_compile_track_c_hooks(c, gd, sheet, d, held, tech_effects, lib, fight_prep, for_ranking)
 	return d
+
+
+## Wires Track C Lane C1 hooks (R4 free_slots, R8 prep_choices, R9 carried_ground, R30 second_arts/stored_jade_art,
+## R37 si_chosen_tag) defensively via `c.get(...)` so Lane C1 & C2 compile independently and integrate seamlessly.
+static func _compile_track_c_hooks(c: Character, gd: GameData, sheet: StatSheet, d: Dictionary,
+		held: Array, tech_effects: Array, lib: Dictionary, fight_prep: Dictionary, for_ranking: bool) -> void:
+	# R4: non-talisman free_slots[kind] from StatSheet
+	var fs_map: Dictionary = {}
+	if sheet != null:
+		for fkind in ["artifact_active", "escape", "pill", "feint", "palm"]:
+			var fv: int = int(roundf(sheet.total("free_slots_" + fkind)))
+			if fv > 0:
+				fs_map[fkind] = fv
+	if not fs_map.is_empty():
+		d["free_slots"] = fs_map
+
+	# R8: pre-fight preparation choices (situation-gated inside BuildFileCompiler)
+	var raw_pc: Variant = fight_prep.get("prep_choices", null)
+	if not (raw_pc is Dictionary) or (raw_pc as Dictionary).is_empty():
+		raw_pc = c.get("prep_choice_presets")
+	if raw_pc is Dictionary and not (raw_pc as Dictionary).is_empty():
+		var pc_out: Dictionary = (raw_pc as Dictionary).duplicate(true)
+		if not pc_out.has("_situation"):
+			pc_out["_situation"] = str(fight_prep.get("situation", "foreseen"))
+		d["prep_choices"] = pc_out
+
+	# R9: carried_ground scaling by situation ([1.0, 0.7, 0.5] for foreseen/ambush/blind)
+	var eff_lib: Dictionary = gd.file("combat_effects").get("effects", {})
+	var has_carried_ground: bool = false
+	for ef_name in held + tech_effects:
+		var eshort: String = str(ef_name).split(" (")[0]
+		var ed: Variant = eff_lib.get(eshort, null)
+		if ed is Dictionary and bool((ed as Dictionary).get("carried_ground", false)):
+			has_carried_ground = true
+			break
+	var carried_l4: float = float(fight_prep.get("carried_l4_pts", 0.0))
+	if has_carried_ground or carried_l4 > 0.0:
+		var sit: String = str(fight_prep.get("situation", "foreseen"))
+		var sit_idx: int = 0 if sit == "foreseen" else (1 if sit == "ambush" else 2)
+		var eng_k: Dictionary = gd.file("combat_engine").get("K", {})
+		var shares: Array = Array(eng_k.get("carried_ground_shares", [1.0, 0.7, 0.5]))
+		var share: float = float(shares[clampi(sit_idx, 0, shares.size() - 1)])
+		if not (d.get("life") is Dictionary):
+			d["life"] = {}
+		(d["life"] as Dictionary)["carried_ground_share"] = share
+		if carried_l4 > 0.0 and d.get("layers") is Array and (d["layers"] as Array).size() >= 4:
+			(d["layers"] as Array)[3] = float((d["layers"] as Array)[3]) + carried_l4 * share
+
+	# R30: Luân Hồi second loadout (`alt_arts`)
+	var raw_alt: Variant = fight_prep.get("second_arts", null)
+	if not (raw_alt is Array) or (raw_alt as Array).is_empty():
+		raw_alt = c.get("second_arts")
+	if raw_alt is Array and not (raw_alt as Array).is_empty():
+		var lib_arts: Dictionary = lib.get("arts", {})
+		var alt_out: Array = []
+		for entry in (raw_alt as Array):
+			if entry is String or entry is StringName:
+				var aid: String = str(entry)
+				if lib_arts.has(aid):
+					alt_out.append({"lib": aid})
+			elif entry is Dictionary:
+				alt_out.append((entry as Dictionary).duplicate(true))
+		if not alt_out.is_empty():
+			d["alt_arts"] = alt_out
+
+	# R30: Ngọc Đạo stored_jade_art (1-use free-slot slip; stripped for rankings)
+	if not for_ranking:
+		var raw_jade: Variant = fight_prep.get("stored_jade_art", null)
+		if raw_jade == null or (raw_jade is String and (raw_jade as String) == "") \
+				or (raw_jade is Dictionary and (raw_jade as Dictionary).is_empty()):
+			raw_jade = c.get("stored_jade_art")
+		var lib_arts_j: Dictionary = lib.get("arts", {})
+		if (raw_jade is String or raw_jade is StringName) and str(raw_jade) != "":
+			var jid: String = str(raw_jade)
+			if lib_arts_j.has(jid):
+				var arts_j: Array = Array(d.get("arts", [])).duplicate()
+				arts_j.append({
+					"lib": jid,
+					"id": "jade:" + jid,
+					"is_talisman": true,
+					"talisman_stock": 1,
+					"talisman_free_slot": true,
+				})
+				d["arts"] = arts_j
+		elif raw_jade is Dictionary and not (raw_jade as Dictionary).is_empty():
+			var jd: Dictionary = (raw_jade as Dictionary).duplicate(true)
+			jd["is_talisman"] = true
+			jd["talisman_stock"] = 1
+			jd["talisman_free_slot"] = true
+			var arts_j2: Array = Array(d.get("arts", [])).duplicate()
+			arts_j2.append(jd)
+			d["arts"] = arts_j2
+
+	# R37: Si Đạo chosen_tag
+	var raw_ctag: Variant = fight_prep.get("si_chosen_tag", null)
+	if raw_ctag == null or str(raw_ctag) == "":
+		raw_ctag = c.get("si_chosen_tag")
+	if raw_ctag != null and str(raw_ctag) != "":
+		d["chosen_tag"] = str(raw_ctag)
 
 
 ## Populates Lane B3b fighter tags (`creature`, `demonic`, `ghost`, `undead`) and extensible R13 `life` readables
@@ -1182,7 +1282,7 @@ static func _compile_talismans_and_prep(c: Character, gd: GameData, db: WorldDB,
 		var arts_arr: Array = Array(d.get("arts", [])).duplicate()
 		var ord_count: int = 0
 		for existing in arts_arr:
-			if not (existing is Dictionary and bool((existing as Dictionary).get("talisman_free_slot", false))):
+			if not (existing is Dictionary and (bool((existing as Dictionary).get("talisman_free_slot", false)) or str((existing as Dictionary).get("free_slot_kind", "")) != "")):
 				ord_count += 1
 		var w_info: Dictionary = d.get("ward", {})
 		var w_layers: Array = Array(w_info.get("layers", [40, 40, 20, 10]))

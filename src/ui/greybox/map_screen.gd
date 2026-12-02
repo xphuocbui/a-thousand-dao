@@ -4640,6 +4640,14 @@ func _on_window_action(_kind: String, action: String, args: Array) -> void:
 			act = session.set_fight_prep_talisman.bind(Dictionary(args[0]) if (args.size() > 0 and args[0] is Dictionary) else {})
 		"set_phu_bao_safety_latch":
 			act = session.set_phu_bao_safety_latch.bind(args[0] if args.size() > 0 else false)
+		"set_fight_prep_choice":
+			act = session.set_fight_prep_choice.bind(args[0] if args.size() > 0 else {})
+		"set_prep_choice_preset":
+			act = session.set_prep_choice_preset.bind(str(args[0]) if args.size() > 0 else "", args[1] if args.size() > 1 else null)
+		"apply_advisor_prep_preset":
+			act = session.apply_advisor_prep_preset.bind(args[0] if args.size() > 0 else "foreseen")
+		"set_si_chosen_tag":
+			act = session.set_si_chosen_tag.bind(args[0] if args.size() > 0 else "")
 		"toggle_utility_talisman":
 			act = session.toggle_utility_talisman.bind(Dictionary(args[0]) if (args.size() > 0 and args[0] is Dictionary) else {})
 		"buy_bulk":

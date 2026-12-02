@@ -125,6 +125,12 @@ var request_tags: Array = []
 var mod_keys: Array = []
 var actions: Array = []
 var elem_type: Dictionary = {}
+## Track C R8: pre-fight preparation choice catalog {source_id: {situations, ...}}.
+var prep_choices: Dictionary = {}
+## Track C R9: carried-ground share by situation [foreseen, ambush, blind].
+var carried_ground_shares: PackedFloat64Array = PackedFloat64Array([1.0, 0.7, 0.5])
+## Track C R37: Body-as-L3 floor points by realm 0..4 (Thể Đạo Body Is the Treasure).
+var body_as_l3_pts: PackedFloat64Array = PackedFloat64Array([35.0, 50.0, 70.0, 95.0, 125.0])
 ## Soul attacks (Combat 24, E2): the exponent on rho, the rho floor, the cap per hit, the lockout (s); and the
 ## curse bounds and companion cap (Combat Defence & Healing E, Combat J, Effects Status Catalogue).
 var soul_beta: float
@@ -332,6 +338,11 @@ static func from_dict(d: Dictionary) -> CombatConstants:
 	k.mod_keys = d.get("MOD_KEYS", [])
 	k.actions = d.get("ACTIONS", [])
 	k.elem_type = d.get("ELEM_TYPE", {})
+	k.prep_choices = d.get("PREP_CHOICES", {}) if d.get("PREP_CHOICES") is Dictionary else {}
+	if kd.get("carried_ground_shares") is Array and (kd.get("carried_ground_shares") as Array).size() == 3:
+		k.carried_ground_shares = PackedFloat64Array(kd.get("carried_ground_shares"))
+	if kd.get("body_as_l3_pts") is Array and (kd.get("body_as_l3_pts") as Array).size() == 5:
+		k.body_as_l3_pts = PackedFloat64Array(kd.get("body_as_l3_pts"))
 	k.soul_beta = float(kd.soul_beta)
 	k.rho_min = float(kd.rho_min)
 	k.soul_cap = float(kd.soul_cap)

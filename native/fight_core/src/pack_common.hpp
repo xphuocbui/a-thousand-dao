@@ -337,6 +337,7 @@ inline bool parse_event_id(std::string_view s, EventId &out) {
 		{ "pill_burned", EV_PILL_BURNED },
 		{ "soul_taken", EV_SOUL_TAKEN },
 		{ "decoy_struck", EV_DECOY_STRUCK },
+		{ "foe_art_fired", EV_FOE_ART_FIRED },
 	};
 	auto it = kMap.find(s);
 	if (it != kMap.end()) {
@@ -448,6 +449,13 @@ inline bool parse_mod_key(std::string_view s, ModKeyId &out) {
 		{ "escape_instant", MK_ESCAPE_INSTANT },
 		{ "escape_sure", MK_ESCAPE_SURE },
 		{ "foe_layer_clip", MK_FOE_LAYER_CLIP },
+		{ "foe_no_refusal", MK_FOE_NO_REFUSAL },
+		{ "batch_grow", MK_BATCH_GROW },
+		{ "batch_decay_flat", MK_BATCH_DECAY_FLAT },
+		{ "batch_decay_share", MK_BATCH_DECAY_SHARE },
+		{ "snap_cd_to_pulse", MK_SNAP_CD_TO_PULSE },
+		{ "cost_over_pulse", MK_COST_OVER_PULSE },
+		{ "leech_on_ticks", MK_LEECH_ON_TICKS },
 	};
 	auto it = kMap.find(s);
 	if (it != kMap.end()) {
@@ -535,6 +543,10 @@ inline bool parse_verb_id(std::string_view s, VerbId &out) {
 		{ "ward_grow", V_WARD_GROW },
 		{ "release_ward", V_RELEASE_WARD },
 		{ "decoy", V_DECOY },
+		{ "ground_tag", V_GROUND_TAG },
+		{ "swap_loadout", V_SWAP_LOADOUT },
+		{ "remove_art", V_REMOVE_ART },
+		{ "copy_foe_art", V_COPY_FOE_ART },
 	};
 	auto it = kMap.find(s);
 	if (it != kMap.end()) {
@@ -644,6 +656,7 @@ inline void index_effects(const Constants &k, Profile &p) {
 	p.always_mask[1] = 0ULL;
 	p.has_any_always = false;
 	p.has_stack_more = false;
+	p.has_buff_batch_ended_listener = false;
 	p.culls.clear();
 	p.listener_mask = 0ULL;
 	for (int mk = 0; mk < MK_COUNT; mk++) {
@@ -692,6 +705,9 @@ inline void index_effects(const Constants &k, Profile &p) {
 			p.listener_mask |= (uint64_t(1) << evi);
 			if (e.on == EV_BATCH_ENDED) {
 				p.has_batch_ended_listener = true;
+				if (e.filter.has_kind && e.filter.kind == CK_BUFF) {
+					p.has_buff_batch_ended_listener = true;
+				}
 			}
 		}
 	}
@@ -2083,6 +2099,40 @@ inline bool unpack_action(const Constants &k, const std::unordered_map<std::stri
 			out.n = has_arg_dict ? r.num_or(arg, "n", 1.0) : 1.0;
 			return true;
 		}
+		case V_GROUND_TAG: {
+			if (!has_arg_dict) {
+				err = "ground_tag action requires Dictionary arg";
+				return false;
+			}
+			std::string tg = r.str_or(arg, "tag");
+			if (tg.empty()) {
+				err = "ground_tag action missing tag";
+				return false;
+			}
+			out.ground_tag_id = k.intern_tag(tg);
+			if (detail::has_non_nil<Adapter>(arg, "for")) {
+				out.has_dur = true;
+				out.dur = Adapter::as_double(Adapter::get(arg, "for"));
+			}
+			out.cost_qi_share = r.num_or(arg, "cost_qi_share", 0.0);
+			return true;
+		}
+		case V_SWAP_LOADOUT: {
+			return true;
+		}
+		case V_REMOVE_ART: {
+			out.min_cd = has_arg_dict ? r.num_or(arg, "min_cd", 6.0) : 6.0;
+			out.slot = has_arg_dict ? static_cast<int>(r.num_or(arg, "slot", -1.0)) : -1;
+			out.refund_qi_share = has_arg_dict ? r.num_or(arg, "refund_qi_share", 0.30) : 0.30;
+			return true;
+		}
+		case V_COPY_FOE_ART: {
+			out.dmg_mult = has_arg_dict ? r.num_or(arg, "dmg_mult", 0.7) : 0.7;
+			out.half_first_cd = has_arg_dict ? r.flag(arg, "half_first_cd") : false;
+			out.free_cost_cap = has_arg_dict ? r.num_or(arg, "free_cost_cap", 0.0) : 0.0;
+			out.lock_one = has_arg_dict ? r.flag(arg, "lock_one") : false;
+			return true;
+		}
 	}
 	err = "unhandled verb: " + verb_s;
 	return false;
@@ -2444,6 +2494,7 @@ inline bool unpack_art_base(const Constants &k, const typename Adapter::Val &ad,
 	a.talisman_template = r.str_or(ad, "talisman_template");
 	a.talisman_free_slot = r.flag(ad, "talisman_free_slot");
 	a.talisman_cost_cd_mult = r.num_or(ad, "talisman_cost_cd_mult", 1.0);
+	a.free_slot_kind = r.str_or(ad, "free_slot_kind");
 	if (!r.ok()) {
 		err = r.err;
 		return false;
@@ -2617,6 +2668,22 @@ inline bool unpack_constants(const typename Adapter::Val &d, Constants &k, std::
 	}
 	k.l1_soft[0] = l1_soft_vec[0];
 	k.l1_soft[1] = l1_soft_vec[1];
+	if (Adapter::has(d, "body_as_l3_pts")) {
+		std::vector<double> bl3;
+		if (r.read_doubles(d, "body_as_l3_pts", bl3, 5)) {
+			for (int i = 0; i < 5; i++) {
+				k.body_as_l3_pts[i] = bl3[static_cast<size_t>(i)];
+			}
+		}
+	}
+	if (Adapter::has(d, "carried_ground_shares")) {
+		std::vector<double> cgs;
+		if (r.read_doubles(d, "carried_ground_shares", cgs, 3)) {
+			for (int i = 0; i < 3; i++) {
+				k.carried_ground_shares[i] = cgs[static_cast<size_t>(i)];
+			}
+		}
+	}
 
 	// Vocabularies: dtypes, elements, optional tags & request_tags
 	if (!Adapter::has(d, "dtypes") || !Adapter::has(d, "elements")) {
@@ -2680,6 +2747,7 @@ inline bool unpack_constants(const typename Adapter::Val &d, Constants &k, std::
 	k.tag_composed = k.intern_tag("composed");
 	k.tag_pressing = k.intern_tag("pressing");
 	k.tag_field = k.intern_tag("field");
+	k.tag_ward = k.intern_tag("ward");
 
 	// Element buff/debuff/tick/elem_type tables
 	if (!Adapter::has(d, "buff") || !Adapter::has(d, "debuff") || !Adapter::has(d, "tick_type")
@@ -2992,6 +3060,7 @@ inline bool unpack_profile(const Constants &k, const typename Adapter::Val &d, P
 	p.base_lifespan = r.num_or(d, "base_lifespan", 0.0);
 	p.has_batch_ended_listener = r.flag(d, "has_batch_ended_listener");
 	p.refusals = static_cast<int>(r.num_or(d, "refusals", 1.0));
+	p.max_art_slots = static_cast<int>(r.num_or(d, "max_art_slots", 0.0));
 	if (!r.ok()) {
 		err = r.err;
 		return false;
@@ -3639,15 +3708,14 @@ inline bool unpack_profile(const Constants &k, const typename Adapter::Val &d, P
 		p.has_phu_bao_conds = !pbd.guards.empty() || !pbd.gate_conds.empty();
 	}
 
-	// Arts
+	// Arts & optional alt_arts (R30 luan_hoi 2nd loadout)
 	if (!Adapter::has(d, "arts")) {
 		err = "missing key: arts";
 		return false;
 	}
-	{
-		Val arts = Adapter::get(d, "arts");
+	auto unpack_arts_list = [&](const Val &arts_val, std::vector<ArtDef> &dst_arts) -> bool {
 		bool ok = true;
-		Adapter::for_each_elem(arts, [&](const Val &ad) -> bool {
+		Adapter::for_each_elem(arts_val, [&](const Val &ad) -> bool {
 			if (!Adapter::is_dict(ad)) {
 				err = "art entry must be a Dictionary";
 				ok = false;
@@ -3938,10 +4006,16 @@ inline bool unpack_profile(const Constants &k, const typename Adapter::Val &d, P
 					p.has_art_steps_or_empower = true;
 				}
 			}
-			p.arts.push_back(std::move(a));
+			dst_arts.push_back(std::move(a));
 			return true;
 		});
-		if (!ok) {
+		return ok;
+	};
+	if (!unpack_arts_list(Adapter::get(d, "arts"), p.arts)) {
+		return false;
+	}
+	if (detail::has_non_nil<Adapter>(d, "alt_arts") && Adapter::is_array(Adapter::get(d, "alt_arts"))) {
+		if (!unpack_arts_list(Adapter::get(d, "alt_arts"), p.alt_arts)) {
 			return false;
 		}
 	}

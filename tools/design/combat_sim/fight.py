@@ -166,7 +166,10 @@ TOP_KEYS = {"name", "realm", "layers", "crit", "n_body", "n_qi", "art_speed_pct"
             "basic_coef_add", "timer_resist_pct", "ward_bill_pct", "refusals", "divine_sense", "soul_res_pct",
             "x_soul", "tam_ma", "resist", "boss", "tags", "states", "techniques", "items", "reserved",
             "stack_eff", "stack_dur", "wards", "pierce_pct", "stage_mult", "tree_effects", "tree_lines_on_sheet",
-            "counts", "stack_alias", "no_ward", "diagram_always", "phu_bao", "life"}
+            "counts", "stack_alias", "no_ward", "diagram_always", "phu_bao", "life",
+            "free_slots", "prep_choices", "alt_arts", "chosen_tag",
+            "_free_slots", "_body_l3_floor", "_unscoped_to_scope", "_body_as_L3", "_carried_ground"}
+FREE_SLOT_KINDS = {"talisman", "artifact_active", "escape", "pill", "feint", "palm"}
 WARD_KEYS = {"model", "payload", "drain_base", "ws_base", "we", "layers", "block", "shield_prep_pts"}
 BODY_KEYS = {"block", "resistance", "shield", "layers"}
 ART_KEYS = {"id", "c_art", "cost_share", "cooldown", "element", "kind", "buff", "debuff", "c_heal",
@@ -175,7 +178,7 @@ ART_KEYS = {"id", "c_art", "cost_share", "cooldown", "element", "kind", "buff", 
             "escape", "movements", "movement_counter",
             "is_talisman", "talisman_tier", "talisman_stock", "talisman_ward_s", "talisman_ward_dur",
             "talisman_cleanse_share", "talisman_cleanse_curses", "talisman_template", "talisman_free_slot",
-            "talisman_cost_cd_mult"}
+            "talisman_cost_cd_mult", "free_slot_kind"}
 CLEANSE_KEYS = {"per_pulse", "fee_share", "share"}
 KEYSTONES = {f for f in sim.Build.__dataclass_fields__ if f.startswith("k_")}
 CURSES = {"withering": "curse_wither", "stagnation": "curse_stagnate"}
@@ -328,6 +331,16 @@ def add_library_effect(name, d, effects, counters, unmod, who, worn, counts=None
         apply_static(d, lib["static"], "%s Effect %s" % (who, name), unmod)
     if lib.get("reserve"):
         d["reserved"] = d.get("reserved", 0.0) + lib["reserve"]
+    if isinstance(lib.get("free_slots"), dict):
+        fs_acc = d.setdefault("_free_slots", {})
+        for fk, fv in lib["free_slots"].items():
+            fs_acc[str(fk)] = int(fs_acc.get(str(fk), 0)) + int(fv)
+    if lib.get("body_as_L3"):
+        d["_body_as_L3"] = True
+    if float(lib.get("unscoped_to_scope", 0.0) or 0.0) > 0.0:
+        d["_unscoped_to_scope"] = float(lib["unscoped_to_scope"])
+    if lib.get("carried_ground"):
+        d["_carried_ground"] = True
     if name == "Playing Past the Break":   # Effects rule 12 / carried-meter (Stage 6 b01): neutral fallback if unseeded
         d.setdefault("meters", {}).setdefault("playing_past_the_break", {"start": 0.0, "p": 0.25})
     if lib.get("approx"):
@@ -504,47 +517,177 @@ def root_gate(req, purity):
     return ""
 
 
+def _art_matches_free_slot_kind(a, kind):
+    tags = a.get("tags", ()) or ()
+    if kind == "talisman":
+        return bool(a.get("is_talisman", False)) or ("talisman" in tags)
+    if kind == "escape":
+        if float(a.get("escape", 0.0) or 0.0) > 0.0:
+            return True
+    return kind in tags
+
+
+def _apply_prep_choices(d, effects, lib_done):
+    pc = d.get("prep_choices")
+    if not isinstance(pc, dict) or not pc:
+        return
+    meta = engine._C.get("PREP_CHOICES", {})
+    situation = str(pc.get("_situation", "foreseen"))
+    life = dict(d.get("life") or {})
+
+    def add_passive(eid, mod_d):
+        effects.append({"id": eid, "on": "always", "do": [{"mod": mod_d}]})
+
+    for src_id, val in pc.items():
+        if src_id == "_situation" or val is None:
+            continue
+        spec = meta.get(src_id)
+        if isinstance(spec, dict):
+            sits = spec.get("allowed_situations") or spec.get("situations") or []
+            if sits and situation not in sits:
+                continue
+        if isinstance(val, str):
+            if not val:
+                continue
+            life["prep." + src_id] = 1.0
+            life["prep." + src_id + "." + val] = 1.0
+            if src_id == "hoang_tuyen_depth":
+                if val == "shallow":
+                    life["prep.hoang_tuyen_depth.val"] = 1.0
+                elif val == "deep":
+                    life["prep.hoang_tuyen_depth.val"] = 2.0
+                    add_passive("prep:hoang_tuyen_depth:deep", {"L2": 10.0, "heal_taken": -15.0})
+                elif val == "abyss":
+                    life["prep.hoang_tuyen_depth.val"] = 3.0
+                    add_passive("prep:hoang_tuyen_depth:abyss", {"L2": 20.0, "heal_taken": -30.0})
+            elif src_id == "thien_dao_rule":
+                if val == "no_refusal":
+                    add_passive("prep:thien_dao_rule:no_refusal", {"foe_no_refusal": 1.0})
+        elif isinstance(val, (list, tuple)):
+            cnt = 0
+            for elem in val:
+                if isinstance(elem, str) and elem:
+                    life["prep." + src_id + "." + elem] = 1.0
+                    cnt += 1
+            life["prep." + src_id + ".count"] = float(cnt)
+            if src_id == "thien_vows" and cnt > 0:
+                add_passive("prep:thien_vows", {"L2": 6.0 * float(min(cnt, 3))})
+        elif isinstance(val, bool):
+            life["prep." + src_id] = 1.0 if val else 0.0
+        elif isinstance(val, (int, float)):
+            nv = float(val)
+            if src_id == "kiep_trials":
+                max_t = 2 if "Easy Trial" in lib_done else 3
+                trials = max(0, min(int(nv), max_t))
+                nv = float(trials)
+                if trials > 0:
+                    add_passive("prep:kiep_trials", {"L2": 8.0 * nv})
+            elif src_id == "ky_go_sacrifice":
+                nv = float(max(0, min(int(nv), 3)))
+            life["prep." + src_id] = nv
+    if life:
+        d["life"] = life
+
+
+def _apply_unscoped_to_scope(effects, chosen_tag, factor):
+    scoping_keys = {"for", "dtype", "element", "tags", "kind", "status",
+                    "art_id", "not_tags", "not_art_id", "is_crit", "source", "group"}
+    for ef in effects:
+        if not isinstance(ef, dict) or ef.get("on") != "always" or ef.get("if"):
+            continue
+        acts = list(ef.get("do", []))
+        extra = []
+        for act in acts:
+            if not isinstance(act, dict) or "mod" not in act:
+                continue
+            md = act["mod"]
+            if float(md.get("for", 0.0) or 0.0) != 0.0:
+                continue
+            if any(k in scoping_keys for k in md):
+                continue
+            moved = {}
+            kept = {}
+            for mk, mv in md.items():
+                if mk in ("L1", "L2"):
+                    moved[mk] = float(mv) * factor
+                else:
+                    kept[mk] = mv
+            if moved:
+                act["mod"] = kept
+                moved["tags"] = [chosen_tag]
+                extra.append({"mod": moved})
+        if extra:
+            acts.extend(extra)
+            ef["do"] = acts
+
+
 def expand_library(d):
     """Resolve {"lib": id} arts and "techniques" ids into plain build fields. Unknown ids are BadInput."""
+    has_track_c = bool(d.get("free_slots") or d.get("prep_choices") or d.get("alt_arts") or d.get("chosen_tag"))
     if not any(isinstance(a, dict) and "lib" in a for a in d.get("arts", [])) and not d.get("techniques") \
-            and not d.get("tech_effects") and not d.get("items") and not d.get("tree_effects"):
+            and not d.get("tech_effects") and not d.get("items") and not d.get("tree_effects") and not has_track_c:
         return d
     arts_lib, techs = _library()
     d = copy.deepcopy(d)
     effects, counters, states = list(d.get("effects", [])), list(d.get("counters", [])), list(d.get("states", []))
     have_c, have_s = {c.get("id") for c in counters}, {s.get("id") for s in states}
-    out = []
-    for a in d.get("arts", []):
-        if isinstance(a, dict) and "lib" in a:
-            src = arts_lib.get(a["lib"])
-            if not src:
-                raise BadInput("arts: library art %r not found in design/arts/ (family-*.json or part-*.json), "
-                               "design/items/common-arts.json or an item's arts" % a["lib"])
-            gate = root_gate(src.get("requires"), d.get("purity", {}))
-            if gate:   # a root gate the owner fails: not slotted (2026-11-26; Bronze Answers, Dawn Call)
-                d.setdefault("unmodelled", []).append("art %s: %s (not slotted)" % (src["id"], gate))
-                continue
-            x = {k: v for k, v in src.items() if k in LIB_ART_KEYS}
-            x["id"] = src["id"]
-            if src.get("movements") and not src.get("movement_counter") and src.get("counters"):
-                x["movement_counter"] = src["counters"][0]["id"]   # a piece counts on the art's first own counter
-            x.update({k: v for k, v in a.items() if k != "lib"})
-            out.append(x)
-            effects += src.get("effects", [])
-            for c in src.get("counters", []):
-                if c.get("id") not in have_c:
-                    have_c.add(c.get("id"))
-                    counters.append(c)
-            for st in src.get("states", []):
-                if st.get("id") not in have_s:
-                    have_s.add(st.get("id"))
-                    states.append(st)
-        else:
-            out.append(a)
-    d["arts"] = out
+
+    def _expand_arts(raw_list, add_extras):
+        res = []
+        for a in raw_list:
+            if isinstance(a, dict) and "lib" in a:
+                src = arts_lib.get(a["lib"])
+                if not src:
+                    raise BadInput("arts: library art %r not found in design/arts/ (family-*.json or part-*.json), "
+                                   "design/items/common-arts.json or an item's arts" % a["lib"])
+                gate = root_gate(src.get("requires"), d.get("purity", {}))
+                if gate:   # a root gate the owner fails: not slotted (2026-11-26; Bronze Answers, Dawn Call)
+                    d.setdefault("unmodelled", []).append("art %s: %s (not slotted)" % (src["id"], gate))
+                    continue
+                x = {k: v for k, v in src.items() if k in LIB_ART_KEYS}
+                x["id"] = src["id"]
+                if src.get("movements") and not src.get("movement_counter") and src.get("counters"):
+                    x["movement_counter"] = src["counters"][0]["id"]   # a piece counts on the art's first own counter
+                x.update({k: v for k, v in a.items() if k != "lib"})
+                res.append(x)
+                if add_extras:
+                    effects.extend(src.get("effects", []))
+                    for c in src.get("counters", []):
+                        if c.get("id") not in have_c:
+                            have_c.add(c.get("id"))
+                            counters.append(c)
+                    for st in src.get("states", []):
+                        if st.get("id") not in have_s:
+                            have_s.add(st.get("id"))
+                            states.append(st)
+            else:
+                res.append(a)
+        return res
+
+    d["arts"] = _expand_arts(d.get("arts", []), True)
+    if d.get("alt_arts"):
+        d["alt_arts"] = _expand_arts(d.get("alt_arts", []), False)
+    if d.get("free_slots") is not None:
+        if not isinstance(d["free_slots"], dict):
+            raise BadInput("free_slots must be an object")
+        fs_acc = d.setdefault("_free_slots", {})
+        for fk, fv in d["free_slots"].items():
+            if fk not in FREE_SLOT_KINDS:
+                raise BadInput("free_slots: unknown kind %r" % (fk,))
+            if int(fv) > 0:
+                fs_acc[fk] = int(fs_acc.get(fk, 0)) + int(fv)
     unmod = list(d.get("unmodelled", []))
     worn = list(d.get("items", []) or [])
     lib_done = set()
+    if not worn:
+        eff_lib = effects_library()
+        for ef_pre in list(d.get("tech_effects") or []) + list(d.get("tree_effects") or []):
+            nm_pre = ef_pre if isinstance(ef_pre, str) else ef_pre.get("name", "")
+            sh_pre = str(nm_pre).split(" (")[0]
+            le_pre = eff_lib.get(sh_pre)
+            if le_pre and not le_pre.get("not_run") and le_pre.get("body_as_L3"):
+                lib_done.add("Flesh Beats Treasure")
+                break
     tech_layers = d.get("tech_layers") or {}
     for tid in d.pop("techniques", []) or []:
         t = techs.get(tid)
@@ -635,6 +778,17 @@ def expand_library(d):
         if len(kept) < len(d.get("arts", [])):
             unmod.append("Đạo Đồ: only arts tagged %s may be slotted; %d left out" % (tag, len(d["arts"]) - len(kept)))
         d["arts"] = kept
+    if d.get("prep_choices"):
+        _apply_prep_choices(d, effects, lib_done)
+    uts = float(d.pop("_unscoped_to_scope", 0.0) or 0.0)
+    chosen_tag = str(d.get("chosen_tag", "") or "")
+    if uts > 0.0 and chosen_tag:
+        _apply_unscoped_to_scope(effects, chosen_tag, uts)
+    if d.pop("_body_as_L3", False) and not worn:
+        r_idx = max(0, min(realm_index(d.get("realm", 0)), 4))
+        pts_tbl = engine.K.get("body_as_l3_pts", (35.0, 50.0, 70.0, 95.0, 125.0))
+        d["_body_l3_floor"] = float(pts_tbl[r_idx])
+    d.pop("_carried_ground", None)
     d["effects"], d["counters"], d["states"], d["unmodelled"] = effects, counters, states, unmod
     d.pop("_pool_pct", None)
     return d
@@ -736,7 +890,8 @@ def extra_wards(d, r, notes, who, ws_mult, we, ws_shield_mult=None):
     ds = d.get("divine_sense", 1.0)
     free_ward = C["ward_slots_by_realm"][r] + min(2, int(ds // C["ward_slot_sense_step"])) - main
     max_art_slots = max(1, C["slots_by_realm"][r] + int(d.get("bonus_slots", 0)))
-    ord_arts = sum(1 for a in d.get("arts", []) if not (isinstance(a, dict) and a.get("talisman_free_slot")))
+    ord_arts = sum(1 for a in d.get("arts", [])
+                   if not (isinstance(a, dict) and (a.get("talisman_free_slot") or a.get("free_slot_kind"))))
     free_art = max(0, max_art_slots - ord_arts)
     out, reserved = [], 0.0
     for w in d.get("wards", []):
@@ -782,7 +937,11 @@ def to_build(d, r, notes, who):
         if req not in d:
             raise BadInput("%s: \"%s\" is required" % (who, req))
     kw = {"realm": r}
-    kw["M"] = offence_M(d["layers"], notes, who)
+    body_l3_floor = float(d.get("_body_l3_floor", 0.0) or 0.0)
+    layers_eff = list(d["layers"]) + [0] * max(0, 5 - len(d["layers"]))
+    if body_l3_floor > 0.0 and float(layers_eff[2]) < body_l3_floor:
+        layers_eff[2] = body_l3_floor
+    kw["M"] = offence_M(layers_eff, notes, who)
     crit = d.get("crit", {"chance": 0.15, "mult": 1.7})
     check_keys(crit, {"chance", "mult"}, who + ".crit")
     ch, mu = crit.get("chance", 0.0), crit.get("mult", 1.5)
@@ -806,12 +965,16 @@ def to_build(d, r, notes, who):
     # pays point for point (Combat Formulas E; 2026-11-13, was the pool-ratio hp_pay), pierce by Formulas H
     top_fx = [{"mod": {k: d[f]}} for f, k in (("art_cost_health_pct", "art_cost_hp"), ("pierce_pct", "pierce"))
               if d.get(f, 0)]
-    ward = d.get("ward", {})
+    ward = dict(d.get("ward", {}))
     check_keys(ward, WARD_KEYS, who + ".ward")
+    _wl = list(ward.get("layers", [40, 40, 20, 10]))
+    _wl = _wl + [0] * max(0, 4 - len(_wl))
+    if body_l3_floor > 0.0 and float(_wl[1]) < body_l3_floor:
+        _wl[1] = body_l3_floor
+        ward["layers"] = _wl
     kw.update(ward_fields(ward, r, notes, who))
     kw["block"] = ward.get("block", C["typical_block"][r])
     _ws = ward.get("ws_base", C["typical_ws"][r])
-    _wl = list(ward.get("layers", [40, 40, 20, 10]))
     _ws_standing_mult = max(0.1, 1 + _ws / 100) * defence_layers(_wl, [], who) / C["w_ref"]
     _sprep = float(ward.get("shield_prep_pts", 0.0))
     if _sprep > 0.0:
@@ -824,7 +987,11 @@ def to_build(d, r, notes, who):
     body = d.get("body", {})
     check_keys(body, BODY_KEYS, who + ".body")
     if body:
-        kw["bs_mult"] = defence_layers(body.get("layers", [0, 0, 0, 0]), notes, who + " body")
+        _bl = list(body.get("layers", [0, 0, 0, 0]))
+        _bl = _bl + [0] * max(0, 4 - len(_bl))
+        if body_l3_floor > 0.0 and float(_bl[1]) < body_l3_floor:
+            _bl[1] = body_l3_floor
+        kw["bs_mult"] = defence_layers(_bl, notes, who + " body")
         kw["body_block"] = body.get("block", 0.0)
         kw["body_pts"] = body.get("resistance", 0.0)
         kw["body_shield"] = body.get("shield", 0.0)
@@ -845,45 +1012,76 @@ def to_build(d, r, notes, who):
     check_keys(pur, (ELEMENTS - {""}) | {"light"}, who + ".purity")
     kw["purity"] = {k: v for k, v in pur.items() if k != "light"}
     arts = []
-    base_x = list(d["layers"]) + [0] * 5
+    base_x = list(layers_eff) + [0] * 5
     lo, hi = C["cost_share"]
     cmin, cmax = C["cooldown_range"]
     per_cost, per_cd = C["art_lint"]
-    for i, a in enumerate(d.get("arts", [])):
-        check_keys(a, ART_KEYS, "%s.arts[%d]" % (who, i))
-        aid = a.get("id", "art%d" % (i + 1))
-        is_tal = bool(a.get("is_talisman", False))
-        c = a.get("c_art", 0.0)
-        cost = 0.0 if is_tal else a.get("cost_share", 0.05)
-        cd = a.get("cooldown", 3.0)
-        eff_cost_lint = 0.05 if is_tal else cost
-        lint = 1.0 * (1 + per_cost * eff_cost_lint) + per_cd * (cd - 1)
-        if c > lint + 1e-9:
-            notes.append("lint_over\t%s\t%s: c_art %.2f over the art lint %.2f" % (who, aid, c, lint))
-        if a.get("c_heal", 0) > C["heal_lint_ratio"] * lint + 1e-9:
-            notes.append("lint_over\t%s\t%s: c_heal %.2f over the heal lint %.2f" % (who, aid, a["c_heal"],
-                                                                                    C["heal_lint_ratio"] * lint))
-        if not is_tal and not lo <= cost <= hi:
-            notes.append("range\t%s\t%s: cost_share %.3f outside %.3f-%.3f" % (who, aid, cost, lo, hi))
-        if not cmin <= cd <= cmax:
-            notes.append("range\t%s\t%s: cooldown %.2f outside %.1f-%.0f s" % (who, aid, cd, cmin, cmax))
-        if cd / (1 + d.get("art_speed_pct", 0) / 100) < C["cooldown_min"]:
-            notes.append("cap_hit\t%s\t%s: cooldown floored at %.1f s" % (who, aid, C["cooldown_min"]))
-        el = a.get("element", "")
-        if el not in ELEMENTS:
-            raise BadInput("%s: element %r is not one of %s" % (aid, el, ", ".join(sorted(ELEMENTS - {""}))))
-        kind = a.get("kind", "phys")
-        if kind not in ("phys", "elem"):
-            raise BadInput("%s: kind must be phys or elem" % aid)
-        m_mult = 1.0
-        if "x" in a:
-            mx = [base_x[j] + (list(a["x"]) + [0] * 5)[j] for j in range(5)]
-            m_mult = offence_M(mx, notes, who + " " + aid) / kw["M"]
-        arts.append(sim.Art(aid, c, cost / sim.K["cost_scale"], cd, el, kind, tuple(a.get("buff", ())),
-                            tuple(a.get("debuff", ())), a.get("c_heal", 0.0), a.get("qi_restore", 0.0),
-                            int(a.get("cleanse", 0)), m_mult))
+
+    def _compile_sim_arts(raw_list, label):
+        out_sim = []
+        for i, a in enumerate(raw_list):
+            check_keys(a, ART_KEYS, "%s.%s[%d]" % (who, label, i))
+            aid = a.get("id", "art%d" % (i + 1))
+            is_tal = bool(a.get("is_talisman", False))
+            c = a.get("c_art", 0.0)
+            cost = 0.0 if is_tal else a.get("cost_share", 0.05)
+            cd = a.get("cooldown", 3.0)
+            eff_cost_lint = 0.05 if is_tal else cost
+            lint = 1.0 * (1 + per_cost * eff_cost_lint) + per_cd * (cd - 1)
+            if c > lint + 1e-9:
+                notes.append("lint_over\t%s\t%s: c_art %.2f over the art lint %.2f" % (who, aid, c, lint))
+            if a.get("c_heal", 0) > C["heal_lint_ratio"] * lint + 1e-9:
+                notes.append("lint_over\t%s\t%s: c_heal %.2f over the heal lint %.2f" % (who, aid, a["c_heal"],
+                                                                                        C["heal_lint_ratio"] * lint))
+            if not is_tal and not lo <= cost <= hi:
+                notes.append("range\t%s\t%s: cost_share %.3f outside %.3f-%.3f" % (who, aid, cost, lo, hi))
+            if not cmin <= cd <= cmax:
+                notes.append("range\t%s\t%s: cooldown %.2f outside %.1f-%.0f s" % (who, aid, cd, cmin, cmax))
+            if cd / (1 + d.get("art_speed_pct", 0) / 100) < C["cooldown_min"]:
+                notes.append("cap_hit\t%s\t%s: cooldown floored at %.1f s" % (who, aid, C["cooldown_min"]))
+            el = a.get("element", "")
+            if el not in ELEMENTS:
+                raise BadInput("%s: element %r is not one of %s" % (aid, el, ", ".join(sorted(ELEMENTS - {""}))))
+            kind = a.get("kind", "phys")
+            if kind not in ("phys", "elem"):
+                raise BadInput("%s: kind must be phys or elem" % aid)
+            m_mult = 1.0
+            if "x" in a:
+                mx = [base_x[j] + (list(a["x"]) + [0] * 5)[j] for j in range(5)]
+                m_mult = offence_M(mx, notes, who + " " + aid) / kw["M"]
+            out_sim.append(sim.Art(aid, c, cost / sim.K["cost_scale"], cd, el, kind, tuple(a.get("buff", ())),
+                                   tuple(a.get("debuff", ())), a.get("c_heal", 0.0), a.get("qi_restore", 0.0),
+                                   int(a.get("cleanse", 0)), m_mult))
+        return out_sim
+
+    arts = _compile_sim_arts(d.get("arts", []), "arts")
     slots = max(1, C["slots_by_realm"][r] + int(d.get("bonus_slots", 0)))
-    ord_arts = sum(1 for a in d.get("arts", []) if not (isinstance(a, dict) and a.get("talisman_free_slot")))
+    fs_budgets = dict(d.get("_free_slots") or {})
+    if isinstance(d.get("free_slots"), dict) and not d.get("_free_slots"):
+        for fk, fv in d["free_slots"].items():
+            if fk not in FREE_SLOT_KINDS:
+                raise BadInput("%s.free_slots: unknown kind %r" % (who, fk))
+            if int(fv) > 0:
+                fs_budgets[fk] = int(fs_budgets.get(fk, 0)) + int(fv)
+    used_fs = {}
+    ord_arts = 0
+    for a in d.get("arts", []):
+        if isinstance(a, dict):
+            if a.get("talisman_free_slot"):
+                continue
+            fsk = str(a.get("free_slot_kind", "") or "")
+            if fsk:
+                aid_c = a.get("id", "art")
+                if fsk not in FREE_SLOT_KINDS:
+                    raise BadInput("%s: art %s unknown free_slot_kind %r" % (who, aid_c, fsk))
+                if not _art_matches_free_slot_kind(a, fsk):
+                    raise BadInput("%s: art %s does not match free_slot_kind %r" % (who, aid_c, fsk))
+                used_fs[fsk] = used_fs.get(fsk, 0) + 1
+                if used_fs[fsk] > int(fs_budgets.get(fsk, 0)):
+                    raise BadInput("%s: %d free_slot_kind=%s arts exceed budget %d"
+                                   % (who, used_fs[fsk], fsk, int(fs_budgets.get(fsk, 0))))
+                continue
+        ord_arts += 1
     if ord_arts > slots:
         raise BadInput("%s: %d arts in %d slots (slots_by_realm + bonus_slots)" % (who, ord_arts, slots))
     kw["arts"] = arts
@@ -892,9 +1090,9 @@ def to_build(d, r, notes, who):
         eb = engine.from_sim(old)
     except engine.EngineError as e:
         raise BadInput("%s: %s" % (who, e))
-    eb.layers = list(d["layers"]) + [0] * (5 - len(d["layers"]))
-    for i, a in enumerate(d.get("arts", [])):
-        ea = eb.arts[i]
+    eb.layers = list(layers_eff[:5])
+
+    def _populate_eng_art(ea, a):
         ea.tags = tuple(a.get("tags", ()))
         ea.guards = list(a.get("guards", []))
         ea.statuses = list(a.get("statuses", []))
@@ -922,8 +1120,24 @@ def to_build(d, r, notes, who):
         ea.talisman_template = str(a.get("talisman_template", ""))
         ea.talisman_free_slot = bool(a.get("talisman_free_slot", False))
         ea.talisman_cost_cd_mult = float(a.get("talisman_cost_cd_mult", 1.0))
+        ea.free_slot_kind = str(a.get("free_slot_kind", "") or "")
         if ea.soul_pct:
             ea.c = 0.0
+
+    for i, a in enumerate(d.get("arts", [])):
+        _populate_eng_art(eb.arts[i], a)
+    if d.get("alt_arts"):
+        alt_raw = list(d.get("alt_arts", []))
+        alt_ord = sum(1 for a in alt_raw
+                      if not (isinstance(a, dict) and (a.get("talisman_free_slot") or a.get("free_slot_kind"))))
+        if alt_ord > slots:
+            raise BadInput("%s: %d alt_arts in %d slots (slots_by_realm + bonus_slots)" % (who, alt_ord, slots))
+        alt_sim = _compile_sim_arts(alt_raw, "alt_arts")
+        eb.alt_arts = [engine.Art(a.name, a.c, a.cost, a.cd, a.element, a.dtype, tuple(a.buff), tuple(a.debuff),
+                                  a.heal, a.qi_restore, a.cleanse, a.m_mult) for a in alt_sim]
+        for i, a in enumerate(alt_raw):
+            _populate_eng_art(eb.alt_arts[i], a)
+    eb.max_art_slots = slots
     eb.phu_bao = dict(d.get("phu_bao", {}))
     eb.effects = eb.effects + list(d.get("effects", [])) + (
         [{"id": "build-fields", "on": "always", "do": top_fx}] if top_fx else [])

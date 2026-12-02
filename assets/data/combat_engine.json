@@ -85,7 +85,19 @@
     "composed_after": 2.0,
     "pressing_after": 1.0,
     "act_window": 1.0,
-    "broken_threshold": 0.25
+    "broken_threshold": 0.25,
+    "carried_ground_shares": [
+      1.0,
+      0.7,
+      0.5
+    ],
+    "body_as_l3_pts": [
+      35,
+      50,
+      70,
+      95,
+      125
+    ]
   },
   "U": [
     6.31,
@@ -460,7 +472,8 @@
     "tick_taken",
     "soul_taken",
     "decoy_struck",
-    "heal_overflow"
+    "heal_overflow",
+    "foe_art_fired"
   ],
   "MOD_KEYS": [
     "L1",
@@ -562,7 +575,14 @@
     "no_conditional_l5",
     "escape_instant",
     "escape_sure",
-    "foe_layer_clip"
+    "foe_layer_clip",
+    "foe_no_refusal",
+    "batch_grow",
+    "batch_decay_flat",
+    "batch_decay_share",
+    "snap_cd_to_pulse",
+    "cost_over_pulse",
+    "leech_on_ticks"
   ],
   "ACTIONS": [
     "bank",
@@ -599,7 +619,11 @@
     "meter",
     "ward_grow",
     "release_ward",
-    "decoy"
+    "decoy",
+    "ground_tag",
+    "swap_loadout",
+    "remove_art",
+    "copy_foe_art"
   ],
   "CHARACTER_MODS": {
     "passive": {
@@ -844,5 +868,214 @@
   },
   "REQUEST_TAGS": [
     "tribulation"
-  ]
+  ],
+  "PREP_CHOICES": {
+    "hoang_tuyen_depth": {
+      "way": "hoang_tuyen",
+      "requires_effect": "Descend",
+      "allowed_situations": [
+        "foreseen",
+        "ambush"
+      ],
+      "mode": "int_range",
+      "min": 0,
+      "max": 9
+    },
+    "hoang_tuyen_lantern": {
+      "way": "hoang_tuyen",
+      "requires_effect": "Lantern of Souls",
+      "allowed_situations": [
+        "foreseen",
+        "ambush"
+      ],
+      "mode": "int_range",
+      "min": 0,
+      "max": 9
+    },
+    "thien_vows": {
+      "way": "thien",
+      "requires_effect": "Vows",
+      "allowed_situations": [
+        "foreseen"
+      ],
+      "mode": "multi",
+      "max_picks": 3,
+      "cap_raise_effect": "The Mind Does Not Move",
+      "cap_raise_to": 4,
+      "options": [
+        "no_fire",
+        "no_healing",
+        "max_two_arts",
+        "no_escape",
+        "no_talismans",
+        "no_pills",
+        "no_extra_artifacts",
+        "no_curses"
+      ]
+    },
+    "thien_dao_rule": {
+      "way": "thien_dao",
+      "requires_effect": "Heaven's Rule",
+      "allowed_situations": [
+        "foreseen",
+        "ambush"
+      ],
+      "mode": "multi",
+      "max_picks": 1,
+      "cap_raise_effect": "You Are the Law in This Fight",
+      "cap_raise_to": 2,
+      "options": [
+        "no_mending",
+        "measured_stacks",
+        "measured_haste",
+        "no_refusal"
+      ]
+    },
+    "thien_dao_law": {
+      "way": "thien_dao",
+      "requires_effect": "Rewrite a Law",
+      "allowed_situations": [
+        "foreseen",
+        "ambush"
+      ],
+      "mode": "single",
+      "max_picks": 1,
+      "options": [
+        "cooldown_min",
+        "soul_lockout",
+        "trigger_depth",
+        "cleanse_share",
+        "stack_cap"
+      ]
+    },
+    "kiep_trials": {
+      "way": "kiep",
+      "requires_effect": "Court Disaster",
+      "allowed_situations": [
+        "foreseen"
+      ],
+      "mode": "multi",
+      "max_picks": 3,
+      "cap_raise_effect": "Walk Into the Storm",
+      "cap_raise_to": 5,
+      "options": [
+        "half_qi",
+        "no_wards",
+        "seventy_hp",
+        "foe_buffs",
+        "no_pills",
+        "realm_up"
+      ]
+    },
+    "ti_webs": {
+      "way": "ti",
+      "requires_effect": "Webs",
+      "allowed_situations": [
+        "foreseen",
+        "ambush"
+      ],
+      "blind_effect": "Quick Web",
+      "blind_max": 1,
+      "mode": "int_range",
+      "min": 0,
+      "max": 3,
+      "cap_raise_effect": "Every Thread Leads to You",
+      "cap_raise_to": 6
+    },
+    "vuc_rules": {
+      "way": "vuc",
+      "requires_effect": "Domain Rules",
+      "allowed_situations": [
+        "foreseen",
+        "ambush",
+        "blind"
+      ],
+      "mode": "multi",
+      "max_picks": 2,
+      "cap_raise_effect": "Third Rule",
+      "cap_raise_to": 3,
+      "options": [
+        "no_evade",
+        "heavy_air",
+        "lords_stacks",
+        "silent_ground",
+        "bright_ground"
+      ]
+    },
+    "hoang_decree": {
+      "way": "hoang",
+      "requires_effect": "Decree",
+      "allowed_situations": [
+        "foreseen"
+      ],
+      "ambush_effect": "Quick Decree",
+      "mode": "multi",
+      "max_picks": 1,
+      "cap_raise_effect": "Son of Heaven",
+      "cap_raise_to": 2,
+      "options": [
+        "no_haste",
+        "no_mercy",
+        "no_retreat",
+        "kneel"
+      ]
+    },
+    "ma_sacrifice": {
+      "way": "ma",
+      "requires_effect": "Blood Sacrifice",
+      "allowed_situations": [
+        "foreseen"
+      ],
+      "mode": "multi",
+      "max_picks": 1,
+      "cap_raise_effect": "The Price Is Paid Later",
+      "cap_raise_to": 2,
+      "options": [
+        "hp_20",
+        "hp_10_small",
+        "life_3m",
+        "creature"
+      ]
+    },
+    "luan_hoi_path": {
+      "way": "luan_hoi",
+      "requires_effect": "The Wheel Turns",
+      "allowed_situations": [
+        "foreseen",
+        "ambush"
+      ],
+      "mode": "int_range",
+      "min": 0,
+      "max": 5
+    },
+    "ky_go_sacrifice": {
+      "way": "ky_go",
+      "requires_effect": "Sacrifice",
+      "allowed_situations": [
+        "foreseen",
+        "ambush"
+      ],
+      "mode": "int_range",
+      "min": -1,
+      "max": 15
+    },
+    "hoa_paint_ground": {
+      "way": "hoa_paint",
+      "requires_effect": "Unroll the Landscape",
+      "allowed_situations": [
+        "foreseen",
+        "ambush"
+      ],
+      "mode": "multi",
+      "max_picks": 1,
+      "cap_raise_effect": "The Painted World",
+      "cap_raise_to": 2,
+      "options": [
+        "forest",
+        "water_ground",
+        "mountain",
+        "mist_ground"
+      ]
+    }
+  }
 }
