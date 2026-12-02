@@ -1,12 +1,12 @@
 # Story 003: Typography Fallbacks, Zero-Tofu Icon Replacement, Compact Z1 Sync & `font_check.gd`
 
 > **Epic**: Localization & Hán-Việt Glossary (Bản Địa Hóa & Từ Điển Hán-Việt) (`m3-localization`)
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Presentation
 > **Type**: UI
 > **Estimate**: M
 > **Manifest Version**: 2026-12-01
-> **Last Updated**: 2026-12-01
+> **Last Updated**: 2026-12-02
 
 ## Context
 
@@ -32,10 +32,10 @@
 
 *From GDD `design/gdd/localization.md` (Rules 2, 11, 12; Formulas F3, F6; `AC-L10N-02`, `AC-L10N-03`, `AC-L10N-09`, `AC-L10N-18`), scoped to this story:*
 
-- [ ] **AC-1 (Bundled OFL CJK serif subset `<= 4.0 MB`, `literata_italic_vf.ttf` wiring & Cormorant `line_spacing` override — `AC-L10N-02`)**: Bundle an OFL-licensed CJK serif subset (`assets/fonts/cjk/noto_serif_cjk_subset.otf` or `.ttf`, strictly `<= 4.0 MB`, with OFL license file and deterministic subset build manifest/script covering live UI marks `宗 金 木 水 火 土`, all `5,785` non-empty `name_han` codepoints across `assets/data/*.json`, and CJK punctuation); update `assets/data/ui_hud.json:theme.fonts` and `src/ui/theme/rosewood_theme.gd` (`RosewoodTheme.build()`) to load `body_italic` (`literata_italic_vf.ttf`), `cjk_fallback`, and optional `symbol_fallback`, attach `[cjk_fallback, symbol_fallback]` to `FontVariation.fallbacks` across `body`, `strong`, `italics`, `bold_italics`, and `heading`, wire `RichTextLabel` `italics_font` (`400`, `tnum`) and `bold_italics_font` (`600`, `tnum`), and add an explicit Cormorant Garamond heading `line_spacing` override on `HeadingLabel`/`TitleLabel`/`WoodHeading` so all faces satisfy `rendered_glyph_bbox_h <= effective_line_height` and `1.35 <= H_diacritic_ratio <= 1.55`.
-- [ ] **AC-2 (Retire uncovered `ui_windows.json:tie_kinds` & `24` `src/ui/` non-CJK symbols/emojis — `AC-L10N-03`, `L10N-B04`)**: Replace all `10` uncovered Unicode/emoji placeholders in `assets/data/ui_windows.json:tie_kinds` (`家 ✎ 🍶 ⚭ 🚶 ☺ ⚔ ✋ ☁ 🗡`) and all `11` OS-dependent `src/ui/` emojis/status pictograms (`🔒 🔓 🚫 💰 📍 ❗ ⚠ ⚔ ⧖ ☯ ★` + `U+FE0F`, including M2 `achievements.md` earned badges and unlock toasts) with painted/composited dark-tile icon textures (`assets/icons/ties/<kind>.png`, dark-tile status icons) or verified covered glyphs; replace the `12` UI geometric chrome marks (`✓ ✗ ▸ ▾ ● ○ ◈ ✦ ↗ │ ❖ ⤢`) with icon/StyleBox assets or bundle an OFL `< 50 KB` geometric symbol fallback (`assets/fonts/symbols/noto_symbols2_subset.ttf`, with OFL license) appended after `cjk_fallback` in `RosewoodTheme` so `G_tofu == 0` across 100% of `src/ui/` string literals.
-- [ ] **AC-3 (Extended `font_check.gd` headless probe & `ui_hud.json` `100 → 112` compact sync — `AC-L10N-02`, `AC-L10N-09`)**: Sync `assets/data/ui_hud.json` `resource_box_width_compact` from `100` to `112` (matching `hud.md:277, 915`, yielding exact `52 px` text budget for worst-case VI `"9,9Th"`/`"999C"` and EN `"9.9H"`/`"999S"` with `▲` visible); extend `tools/asset-pipeline/ui/font_check.gd` (retaining its observations-only helper contract) to report: (a) `146/146` Vietnamese letters across Literata upright, Literata italic, and Cormorant Garamond; (b) every distinct `name_han` codepoint in `assets/data/*.json`, live CJK UI marks, and every non-ASCII codepoint in `src/ui/`, `.po`, and `assets/data/l10n/` against the composite theme font stack (`G_tofu == 0`); (c) `tnum` `0–9` width equality (`±0.05 px` at `16 px` and `32 px`); and (d) stacked double-diacritic uppercase (`Ầ..Ự`) bounding-box height and `H_diacritic_ratio` at `14/16/22/28 px`.
-- [ ] **AC-4 (Run-and-observe zero-tofu, italic & compact Z1 visual evidence — `AC-L10N-18`)**: Launch the game UI and retain verified screenshots in `production/qa/evidence/` for `MapScreen`, `CharacterWindow`, and `RelationshipsWindow` at `1280×720` (`100%` scale) and `1920×1080` (`150%` scale) confirming `0` tofu on `宗`, `金 木 水 火 土`, `name_han` headers, and UI chrome, crisp `literata_italic_vf.ttf` italics in tooltips/place names, clean `tie_kinds` icons in `RelationshipsWindow`, zero ascender clipping on Cormorant Garamond headings, and worst-case Z1 Compact Graded `"9,9Th"`/`"999C"` fitting cleanly inside the `112 px` compact `ResourceBox` with `▲` visible.
+- [x] **AC-1 (Bundled OFL CJK serif subset `<= 4.0 MB`, `literata_italic_vf.ttf` wiring & Cormorant `line_spacing` override — `AC-L10N-02`)**: Bundle an OFL-licensed CJK serif subset (`assets/fonts/cjk/noto_serif_cjk_subset.otf` or `.ttf`, strictly `<= 4.0 MB`, with OFL license file and deterministic subset build manifest/script covering live UI marks `宗 金 木 水 火 土`, all `5,785` non-empty `name_han` codepoints across `assets/data/*.json`, and CJK punctuation); update `assets/data/ui_hud.json:theme.fonts` and `src/ui/theme/rosewood_theme.gd` (`RosewoodTheme.build()`) to load `body_italic` (`literata_italic_vf.ttf`), `cjk_fallback`, and optional `symbol_fallback`, attach `[cjk_fallback, symbol_fallback]` to `FontVariation.fallbacks` across `body`, `strong`, `italics`, `bold_italics`, and `heading`, wire `RichTextLabel` `italics_font` (`400`, `tnum`) and `bold_italics_font` (`600`, `tnum`), and add an explicit Cormorant Garamond heading `line_spacing` override on `HeadingLabel`/`TitleLabel`/`WoodHeading` so all faces satisfy `rendered_glyph_bbox_h <= effective_line_height` and `1.35 <= H_diacritic_ratio <= 1.55`.
+- [x] **AC-2 (Retire uncovered `ui_windows.json:tie_kinds` & `24` `src/ui/` non-CJK symbols/emojis — `AC-L10N-03`, `L10N-B04`)**: Replace all `10` uncovered Unicode/emoji placeholders in `assets/data/ui_windows.json:tie_kinds` (`家 ✎ 🍶 ⚭ 🚶 ☺ ⚔ ✋ ☁ 🗡`) and all `11` OS-dependent `src/ui/` emojis/status pictograms (`🔒 🔓 🚫 💰 📍 ❗ ⚠ ⚔ ⧖ ☯ ★` + `U+FE0F`, including M2 `achievements.md` earned badges and unlock toasts) with painted/composited dark-tile icon textures (`assets/icons/ties/<kind>.png`, dark-tile status icons) or verified covered glyphs; replace the `12` UI geometric chrome marks (`✓ ✗ ▸ ▾ ● ○ ◈ ✦ ↗ │ ❖ ⤢`) with icon/StyleBox assets or bundle an OFL `< 50 KB` geometric symbol fallback (`assets/fonts/symbols/noto_symbols2_subset.ttf`, with OFL license) appended after `cjk_fallback` in `RosewoodTheme` so `G_tofu == 0` across 100% of `src/ui/` string literals.
+- [x] **AC-3 (Extended `font_check.gd` headless probe & `ui_hud.json` `100 → 112` compact sync — `AC-L10N-02`, `AC-L10N-09`)**: Sync `assets/data/ui_hud.json` `resource_box_width_compact` from `100` to `112` (matching `hud.md:277, 915`, yielding exact `52 px` text budget for worst-case VI `"9,9Th"`/`"999C"` and EN `"9.9H"`/`"999S"` with `▲` visible); extend `tools/asset-pipeline/ui/font_check.gd` (retaining its observations-only helper contract) to report: (a) `146/146` Vietnamese letters across Literata upright, Literata italic, and Cormorant Garamond; (b) every distinct `name_han` codepoint in `assets/data/*.json`, live CJK UI marks, and every non-ASCII codepoint in `src/ui/`, `.po`, and `assets/data/l10n/` against the composite theme font stack (`G_tofu == 0`); (c) `tnum` `0–9` width equality (`±0.05 px` at `16 px` and `32 px`); and (d) stacked double-diacritic uppercase (`Ầ..Ự`) bounding-box height and `H_diacritic_ratio` at `14/16/22/28 px`.
+- [x] **AC-4 (Run-and-observe zero-tofu, italic & compact Z1 visual evidence — `AC-L10N-18`)**: Launch the game UI and retain verified screenshots in `production/qa/evidence/` for `MapScreen`, `CharacterWindow`, and `RelationshipsWindow` at `1280×720` (`100%` scale) and `1920×1080` (`150%` scale) confirming `0` tofu on `宗`, `金 木 水 火 土`, `name_han` headers, and UI chrome, crisp `literata_italic_vf.ttf` italics in tooltips/place names, clean `tie_kinds` icons in `RelationshipsWindow`, zero ascender clipping on Cormorant Garamond headings, and worst-case Z1 Compact Graded `"9,9Th"`/`"999C"` fitting cleanly inside the `112 px` compact `ResourceBox` with `▲` visible.
 
 ---
 
@@ -66,18 +66,46 @@
 
 *The code and test files this story creates or changes. `/create-stories` lists the planned ones; `/dev-story` replaces the list with the files it changed; `/story-done` checks scope against it.*
 
-- `assets/fonts/cjk/noto_serif_cjk_subset.otf`
+- `assets/fonts/cjk/noto_serif_cjk_subset.otf` (`1,444,288` bytes, `1.377 MiB`)
 - `assets/fonts/cjk/OFL.txt`
-- `assets/fonts/symbols/noto_symbols2_subset.ttf`
+- `assets/fonts/cjk/subset_manifest.json`
+- `assets/fonts/symbols/noto_symbols2_subset.ttf` (`7,764` bytes, `7.58 KiB`)
 - `assets/fonts/symbols/OFL.txt`
-- `assets/icons/ties/`
+- `assets/fonts/symbols/subset_manifest.json`
+- `assets/icons/ties/` (`11` dark-tile tie icons: `kin`, `master`, `disciple`, `ket_nghia`, `dao_lu`, `companion`, `friend`, `rival`, `debt`, `enmity`, `feud`)
+- `assets/icons/ui/` (`zoom_fit.png`, `status_lock.png`, `status_warn.png`, `status_combat.png`, `status_shield.png`, `status_star.png`)
 - `assets/data/ui_hud.json`
 - `assets/data/ui_windows.json`
 - `src/ui/theme/rosewood_theme.gd`
+- `src/ui/hud/link_style.gd`
+- `src/ui/hud/alert_row.gd`
+- `src/ui/hud/hud_readouts.gd`
+- `src/ui/hud/outliner_panel.gd`
+- `src/ui/greybox/map_screen.gd`
+- `src/ui/fight/fight_screen.gd`
+- `src/ui/windows/auction_house.gd`
+- `src/ui/windows/barter_window.gd`
+- `src/ui/windows/beasts_window.gd`
+- `src/ui/windows/centre_window.gd`
+- `src/ui/windows/character_window.gd`
+- `src/ui/windows/focus_comparison.gd`
+- `src/ui/windows/inventory_window.gd`
+- `src/ui/windows/quests_window.gd`
 - `src/ui/windows/relationships_window.gd`
+- `src/ui/windows/talisman_screen.gd`
+- `src/ui/windows/text_panel.gd`
+- `src/ui/windows/tribulation_screen.gd`
+- `src/ui/windows/wiki_data.gd`
+- `tools/asset-pipeline/ui/build_font_subsets.py`
 - `tools/asset-pipeline/ui/font_check.gd`
 - `tests/unit/l10n/font_stack_and_symbols_test.gd`
 - `production/qa/evidence/m3-l10n-typography-and-z1-evidence.md`
+- `production/qa/evidence/m3-l10n-typo-map-720p.png`
+- `production/qa/evidence/m3-l10n-typo-char-720p.png`
+- `production/qa/evidence/m3-l10n-typo-rel-720p.png`
+- `production/qa/evidence/m3-l10n-typo-map-1080p-150.png`
+- `production/qa/evidence/m3-l10n-typo-char-1080p-150.png`
+- `production/qa/evidence/m3-l10n-typo-rel-1080p-150.png`
 
 ---
 
@@ -113,7 +141,7 @@
 **Required evidence**:
 - UI: Retained screenshots of `MapScreen`, `CharacterWindow`, and `RelationshipsWindow` at `1280×720` (`100%`) and `1920×1080` (`150%`) in `production/qa/evidence/` + `tests/unit/l10n/font_stack_and_symbols_test.gd` & headless `font_check.gd` pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Verified & retained (`production/qa/evidence/m3-l10n-typography-and-z1-evidence.md`, 6 screenshots at `1280×720` `100%` and `1920×1080` `150%`, headless `font_check.gd` `G_tofu == 0`, GdUnit4 `49/49` required cases + `75/75` regression cases pass, `0` errors/failures/orphans).
 
 ---
 

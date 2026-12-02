@@ -28,6 +28,57 @@ const ITEM_GROUPS := [["artifact", "items_artifacts", "bases", "Artifacts"], ["p
 
 static var _trait_index_loaded: bool = false
 static var _trait_index: Dictionary = {}
+static var _cache_locale: String = ""
+static var _categories_cache: Array = []
+static var _view_cache: Dictionary = {}
+
+
+## Flushes the locale-keyed WikiData article and category caches (called on [signal Loc.locale_changed]).
+static func clear_cache() -> void:
+	_cache_locale = ""
+	_categories_cache.clear()
+	_view_cache.clear()
+
+
+## Returns the locale code currently populating the WikiData cache (for live-switch verification).
+static func cached_locale() -> String:
+	return _cache_locale
+
+
+static func _ensure_cache_locale(loc_code: String) -> void:
+	if _cache_locale != loc_code:
+		_cache_locale = loc_code
+		_categories_cache.clear()
+		_view_cache.clear()
+
+
+static func _glossary_entry(gd: GameData, term_id: String) -> Dictionary:
+	if gd == null or gd.registry == null or not gd.registry.has_file("glossary"):
+		return {}
+	for raw_t in Array(gd.file("glossary").get("terms", [])):
+		if raw_t is Dictionary and str((raw_t as Dictionary).get("id", "")) == term_id:
+			return raw_t as Dictionary
+	return {}
+
+
+static func _localized_term_title(gd: GameData, term_id: String, raw_title: String, l: Loc) -> String:
+	var term_key: String = "term." + term_id
+	if l != null and l.has_key(term_key, "rich_header"):
+		return l.t(term_key, {}, "rich_header")
+	var g: Dictionary = _glossary_entry(gd, term_id)
+	if not g.is_empty():
+		var eff: String = l.active_locale() if l != null else "en"
+		if eff == Loc.PSEUDO_LOCALE:
+			eff = "en"
+		var p: Dictionary = l.fmt.current_profile() if l != null else {}
+		if bool(p.get("has_parenthetical_gloss", false)):
+			var rf: String = str(g.get("en_rich_format", ""))
+			if not rf.is_empty():
+				return rf
+		var loc_v: String = str(g.get(eff.to_lower(), ""))
+		if not loc_v.is_empty():
+			return loc_v
+	return raw_title
 
 
 static func _load_trait_index() -> Dictionary:
@@ -65,9 +116,21 @@ static func trait_icon(id: String) -> String:
 
 ## The view for [param key]: "" (the index) -> {index: true, categories}; an entry -> {key, category, title, name_vi,
 ## summary, body (segments), facts, links}; an unknown key -> {unknown: true, key}.
-static func view(gd: GameData, key: String) -> Dictionary:
+static func view(gd: GameData, key: String, loc_override: Loc = null) -> Dictionary:
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	var loc_code: String = l.active_locale() if l != null else "en"
+	_ensure_cache_locale(loc_code)
 	if key == "":
-		return {"index": true, "categories": categories(gd)}
+		return {"index": true, "categories": categories(gd, l), "locale": loc_code}
+	if _view_cache.has(key):
+		return (_view_cache[key] as Dictionary).duplicate(true)
+	var built: Dictionary = _build_view(gd, key, l)
+	built["locale"] = loc_code
+	_view_cache[key] = built.duplicate(true)
+	return built
+
+
+static func _build_view(gd: GameData, key: String, l: Loc) -> Dictionary:
 	var k: String = key if key.contains(":") else "term:" + key
 	var kind: String = k.get_slice(":", 0)
 	var id: String = k.substr(kind.length() + 1)
@@ -75,8 +138,17 @@ static func view(gd: GameData, key: String) -> Dictionary:
 		"term":
 			var t: Dictionary = gd.file("ui_terms").get("terms", {}).get(id, {})
 			if not t.is_empty():
-				return {"key": k, "category": "Term", "title": str(t.get("title", id)), "name_vi": "", "summary": str(t.get("summary", "")),
-					"body": TooltipLayer.parse_body(str(t.get("body", ""))), "facts": [], "links": []}
+				var title_s: String = _localized_term_title(gd, id, str(t.get("title", id)), l)
+				var g: Dictionary = _glossary_entry(gd, id)
+				var eff: String = "en" if l.active_locale() == Loc.PSEUDO_LOCALE else l.active_locale()
+				var sum_s: String = str(g.get("wiki_summary_" + eff.to_lower(), "")) if not g.is_empty() else ""
+				if sum_s.is_empty():
+					sum_s = str(t.get("summary", ""))
+				var body_raw: String = str(g.get("wiki_body_" + eff.to_lower(), "")) if not g.is_empty() else ""
+				if body_raw.is_empty():
+					body_raw = str(t.get("body", ""))
+				return {"key": k, "category": HudReadouts.t_dyn("Terms", l), "title": title_s, "name_vi": "", "summary": sum_s,
+					"body": TooltipLayer.parse_body(body_raw), "facts": [], "links": []}
 		"wiki":
 			var ui_t: Dictionary = gd.file("ui_terms")
 			var w_entry: Dictionary = ui_t.get("wiki", {}).get(id, {})
@@ -85,7 +157,7 @@ static func view(gd: GameData, key: String) -> Dictionary:
 			if not w_entry.is_empty():
 				return {
 					"key": k,
-					"category": "Guide",
+					"category": HudReadouts.t_dyn("Guides", l),
 					"title": str(w_entry.get("title", id)),
 					"title_key": str(w_entry.get("title_key", "wiki.%s.title" % id)),
 					"name_vi": str(w_entry.get("name_vi", "")),
@@ -109,7 +181,8 @@ static func view(gd: GameData, key: String) -> Dictionary:
 				var facts: Array = ["Levels %d–%d" % [int(band[0]), int(band[1])]]
 				if r.has("lifespan"):
 					facts.append("Lifespan %s years" % str(r.lifespan))
-				return {"key": k, "category": "Realm", "title": str(r.get("name", "")), "name_vi": str(r.get("name_han", "")),
+				var r_title: String = l.t("realm.%d" % i) if l != null and l.has_key("realm.%d" % i) else str(r.get("name", ""))
+				return {"key": k, "category": HudReadouts.t_dyn("Realms", l), "title": r_title, "name_vi": str(r.get("name_han", "")),
 					"summary": str(r.get("desc", r.get("description", ""))), "body": [], "facts": facts,
 					"links": ([{"key": "realm:%d" % (i - 1), "title": "← " + str(realms[i - 1].name)}] if i > 0 else []) + ([{"key": "realm:%d" % (i + 1), "title": str(realms[i + 1].name) + " →"}] if i + 1 < realms.size() else [])}
 		"formation":
@@ -119,7 +192,8 @@ static func view(gd: GameData, key: String) -> Dictionary:
 		"element":
 			var e: Dictionary = gd.element(id)
 			if not e.is_empty():
-				return {"key": k, "category": "Element", "title": gd.element_name(id), "name_vi": "", "summary": str(e.get("role_desc", "")),
+				var el_title: String = l.fmt.element_display(id, "rich_header") if l != null else gd.element_name(id)
+				return {"key": k, "category": HudReadouts.t_dyn("Elements", l), "title": el_title, "name_vi": "", "summary": str(e.get("role_desc", "")),
 					"body": [], "facts": [], "links": []}
 		"item":
 			for g in ITEM_GROUPS:
@@ -130,49 +204,60 @@ static func view(gd: GameData, key: String) -> Dictionary:
 					if str(t.get("id", "")) == tid:
 						var facts: Array = []
 						if t.has("base_value") or t.has("price"):
-							facts.append("Value: %s linh thạch" % str(t.get("base_value", t.get("price", ""))))
+							facts.append("Value: %s" % l.fmt.decompose_lt(float(t.get("base_value", t.get("price", 0))), "plain"))
 						if str(t.get("element", "")) != "":
-							facts.append("Element: " + gd.element_name(str(t.element)))
+							facts.append("Element: " + l.fmt.element_display(str(t.element), "rich_header"))
 						return {"key": k, "category": str(g[3]).trim_suffix("s"), "title": str(t.get("name", tid)), "name_vi": "",
 							"summary": str(t.get("desc", "")), "body": [], "facts": facts, "links": [], "icon": item_icon(str(g[0]), tid)}
 		"tie":
 			var tk: Array = Array(gd.file("ui_windows").get("tie_kinds", {}).get(id, []))
 			if not tk.is_empty():
-				return {"key": k, "category": "Tie", "title": "%s %s" % [str(tk[0]), str(tk[1])], "name_vi": str(tk[2]), "summary": "", "body": [],
-					"facts": ["A tie between two people (NPC Relationships): see your relationships page."], "links": []}
+				var icon_p: String = str(tk[0]) if str(tk[0]).begins_with("res://") else ""
+				return {"key": k, "category": HudReadouts.t_dyn("Ties", l), "title": str(tk[1]), "name_vi": str(tk[2]), "summary": "", "body": [],
+					"facts": ["A tie between two people (NPC Relationships): see your relationships page."], "links": [], "icon": icon_p}
 	return {"unknown": true, "key": k}
 
 
-## The index: every category with its entries ({key, title, name_vi, summary}).
-static func categories(gd: GameData) -> Array:
+## The index: every category with its entries ({key, title, name_vi, summary}), cached per active locale.
+static func categories(gd: GameData, loc_override: Loc = null) -> Array:
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	var loc_code: String = l.active_locale() if l != null else "en"
+	_ensure_cache_locale(loc_code)
+	if not _categories_cache.is_empty():
+		return _categories_cache.duplicate(true)
 	var out: Array = []
 	var terms: Array = []
 	var td: Dictionary = gd.file("ui_terms").get("terms", {})
 	for id in td:
-		terms.append({"key": "term:" + str(id), "title": str(td[id].get("title", id)), "name_vi": "", "summary": str(td[id].get("summary", ""))})
-	out.append({"id": "terms", "title": "Terms", "entries": terms})
+		var sid: String = str(id)
+		terms.append({"key": "term:" + sid, "title": _localized_term_title(gd, sid, str(td[id].get("title", sid)), l), "name_vi": "", "summary": str(td[id].get("summary", ""))})
+	out.append({"id": "terms", "title": HudReadouts.t_dyn("Terms", l), "entries": terms})
 	for g in TRAIT_GROUPS:
 		var rows: Array = []
 		for t in Array(gd.file("traits").get(str(g[0]), [])):
 			rows.append({"key": "trait:" + str(t.id), "title": str(t.get("name", t.id)), "name_vi": str(t.get("name_vi", "")),
 				"summary": str(t.get("meaning", "")), "icon": trait_icon(str(t.id))})
-		out.append({"id": str(g[0]), "title": str(g[1]), "entries": rows})
+		out.append({"id": str(g[0]), "title": HudReadouts.t_dyn(str(g[1]), l), "entries": rows})
 	var realms: Array = []
 	var rl: Array = gd.realms()
 	for i in rl.size():
-		realms.append({"key": "realm:%d" % i, "title": str(rl[i].get("name", "")), "name_vi": "", "summary": ""})
-	out.append({"id": "realms", "title": "Realms", "entries": realms})
+		var r_title: String = l.t("realm.%d" % i) if l != null and l.has_key("realm.%d" % i) else str(rl[i].get("name", ""))
+		realms.append({"key": "realm:%d" % i, "title": r_title, "name_vi": "", "summary": ""})
+	out.append({"id": "realms", "title": HudReadouts.t_dyn("Realms", l), "entries": realms})
 	var els: Array = []
 	for e in gd.element_cycle():
-		els.append({"key": "element:" + str(e), "title": gd.element_name(e), "name_vi": "", "summary": str(gd.element(e).get("role_desc", ""))})
-	out.append({"id": "elements", "title": "Elements", "entries": els})
+		var el_title: String = l.fmt.element_display(str(e), "rich_header") if l != null else gd.element_name(e)
+		els.append({"key": "element:" + str(e), "title": el_title, "name_vi": "", "summary": str(gd.element(e).get("role_desc", ""))})
+	out.append({"id": "elements", "title": HudReadouts.t_dyn("Elements", l), "entries": els})
 	var ties: Array = []
 	var tk: Dictionary = gd.file("ui_windows").get("tie_kinds", {})
 	for k in tk:
 		if str(k).begins_with("_"):
 			continue
-		ties.append({"key": "tie:" + str(k), "title": "%s %s" % [str(tk[k][0]), str(tk[k][1])], "name_vi": str(tk[k][2]), "summary": ""})
-	out.append({"id": "ties", "title": "Ties", "entries": ties})
+		var row: Array = Array(tk[k])
+		var icon_p: String = str(row[0]) if not row.is_empty() and str(row[0]).begins_with("res://") else ""
+		ties.append({"key": "tie:" + str(k), "title": str(row[1]), "name_vi": str(row[2]), "summary": "", "icon": icon_p})
+	out.append({"id": "ties", "title": HudReadouts.t_dyn("Ties", l), "entries": ties})
 	for g in ITEM_GROUPS:
 		var items: Array = []
 		for t in Array(gd.file(str(g[1])).get(str(g[2]), [])):
@@ -180,14 +265,14 @@ static func categories(gd: GameData) -> Array:
 				continue
 			items.append({"key": "item:%s_%s" % [str(g[0]), str(t.id)], "title": str(t.get("name", t.id)), "name_vi": "",
 				"summary": str(t.get("desc", "")), "icon": item_icon(str(g[0]), str(t.id))})
-		out.append({"id": "items_" + str(g[0]), "title": str(g[3]), "entries": items})
+		out.append({"id": "items_" + str(g[0]), "title": HudReadouts.t_dyn(str(g[3]), l), "entries": items})
 	# combat formations (Formations Part I; the catalogue in crafting_diagrams.json), by grade then name
 	var forms: Array = []
 	var cat: Array = Array(Diagrams.cfg(gd).get("diagrams", [])).duplicate()
 	cat.sort_custom(func(a, b): return int(a.grade) < int(b.grade) or (int(a.grade) == int(b.grade) and str(a.name) < str(b.name)))
 	for d in cat:
 		forms.append({"key": "formation:" + str(d.id), "title": str(d.name), "name_vi": str(d.get("name_vi", "")), "summary": str(d.get("idea", ""))})
-	out.append({"id": "formations", "title": "Formations (trận đồ)", "entries": forms})
+	out.append({"id": "formations", "title": HudReadouts.t_dyn("Formations", l), "entries": forms})
 	var guides: Array = []
 	var wd: Dictionary = gd.file("ui_terms").get("wiki", {})
 	for wid in wd:
@@ -200,7 +285,8 @@ static func categories(gd: GameData) -> Array:
 			"summary_key": str(wd[wid].get("summary_key", "wiki.%s.summary" % str(wid))),
 		})
 	if not guides.is_empty():
-		out.append({"id": "guides", "title": "Guides", "entries": guides})
+		out.append({"id": "guides", "title": HudReadouts.t_dyn("Guides", l), "entries": guides})
+	_categories_cache = out.duplicate(true)
 	return out
 
 

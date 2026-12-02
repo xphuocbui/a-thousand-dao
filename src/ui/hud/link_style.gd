@@ -85,6 +85,8 @@ static func _font(bold: bool, italic: bool) -> Font:
 		var f := FontVariation.new()
 		var base: Font = _italic_base if italic and _italic_base != null else (_bold_base if _bold_base != null else ThemeDB.fallback_font)
 		f.base_font = base
+		if base is FontVariation and not (base as FontVariation).fallbacks.is_empty():
+			f.fallbacks = (base as FontVariation).fallbacks.duplicate()
 		if bold and (italic or _bold_base == null):
 			f.variation_embolden = 0.7
 		if italic and _italic_base == null:

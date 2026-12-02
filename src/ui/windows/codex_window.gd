@@ -74,8 +74,8 @@ func window_title(v: Dictionary) -> String:
 	var active: String = _resolve_book(v)
 	for b in Array(v.get("books", [])):
 		if b is Dictionary and str(b.get("id", "")) == active:
-			return "%s: %s" % [tr("Codex (Thiên Thư)"), str(b.get("name", active))]
-	return tr("Codex (Thiên Thư)")
+			return "%s: %s" % [_t("ui.codex.codex_thien_thu"), str(b.get("name", active))]
+	return _t("ui.codex.codex_thien_thu")
 
 
 func first_focus() -> Control:
@@ -138,7 +138,7 @@ func _build() -> void:
 			_build_knowledge_entries(ground, book_data)
 
 	var foot := Label.new()
-	foot.text = tr("Thiên Thư · Profile memory shared across playthroughs (knowledge & badges only, never stat power)")
+	foot.text = _t("ui.codex.thien_thu_profile_memory_shared_across_playt")
 	foot.theme_type_variation = &"RowLabel"
 	foot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -149,10 +149,7 @@ func _build() -> void:
 func _build_header(v: Dictionary, books: Array) -> void:
 	var summary := Label.new()
 	summary.name = "CodexSummary"
-	var summary_text: String = tr("Codex (Thiên Thư) · %d knowledge entries · %d lives recorded") % [
-		int(v.get("total_entries", 0)),
-		int(v.get("lives_count", 0)),
-	]
+	var summary_text: String = _t("ui.codex.codex_thien_thu_d_knowledge_entries_d_lives", {"p0": int(v.get("total_entries", 0)), "p1": int(v.get("lives_count", 0))})
 	if v.has("achievements") and v["achievements"] is Dictionary:
 		var av_hdr: Dictionary = v["achievements"]
 		summary_text += " · %d/%d achievements" % [
@@ -163,8 +160,8 @@ func _build_header(v: Dictionary, books: Array) -> void:
 	summary.theme_type_variation = &"RowLabel"
 	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	TooltipLayer.set_tip(summary, {
-		"title": tr("Codex (Thiên Thư)"),
-		"summary": tr("Entries are written the moment they are discovered in Fated-birth uncheated lives and never roll back on reload. Seen entries show in faint ink; known entries show in full ink."),
+		"title": _t("ui.codex.codex_thien_thu"),
+		"summary": _t("ui.codex.entries_are_written_the_moment_they_are_disc"),
 	})
 	header.add_child(summary)
 
@@ -199,8 +196,8 @@ func _build_header(v: Dictionary, books: Array) -> void:
 			tabs.add_child(_make_book_button(b, true))
 		header.add_child(tabs)
 
-	_search.placeholder_text = tr("Search this book…  (Ctrl+F)")
-	_search.accessibility_name = tr("Search this Codex book")
+	_search.placeholder_text = _t("ui.codex.search_this_book_ctrl_f")
+	_search.accessibility_name = _t("ui.codex.search_this_codex_book")
 	if compact:
 		_search.custom_minimum_size = Vector2(0, 28)
 	if not _search.text_changed.is_connected(_on_search):
@@ -270,7 +267,7 @@ func _build_book_header(parent: Control, book_data: Dictionary) -> void:
 	if effect_txt != "":
 		var ef := Label.new()
 		ef.name = "BookEffect"
-		ef.text = tr("Effect: %s") % effect_txt
+		ef.text = _t("ui.codex.effect", {"p0": effect_txt})
 		ef.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		ef.add_theme_color_override("font_color", Illustrated.INK)
 		box.add_child(ef)
@@ -288,10 +285,10 @@ func _build_book_header(parent: Control, book_data: Dictionary) -> void:
 func _build_knowledge_entries(parent: Control, book_data: Dictionary) -> void:
 	var bid: String = str(book_data.get("id", _selected_book))
 	var entries: Array = Array(book_data.get("entries", []))
-	var box: VBoxContainer = section_in(parent, "entries", tr("Entries (%d)") % entries.size())
+	var box: VBoxContainer = section_in(parent, "entries", _t("ui.codex.entries", {"p0": entries.size()}))
 	box.get_parent().name = "Entries"
 	if entries.is_empty():
-		var empty_l := line(tr("No entries recorded in this book yet."), box)
+		var empty_l := line(_t("ui.codex.no_entries_recorded_in_this_book_yet"), box)
 		empty_l.name = "EmptyNotice"
 		return
 
@@ -306,6 +303,11 @@ func _build_knowledge_entries(parent: Control, book_data: Dictionary) -> void:
 		var is_known: bool = lv == CodexStore.LEVEL_KNOWN
 		var title: String = str(e.get("title", eid))
 		var desc: String = str(e.get("desc", ""))
+		if bid == Codex.BOOK_HISTORY and e.has("event_year"):
+			title = _t("ui.codex.history.entry_title", {"id": eid, "year": int(e.get("event_year", 0))})
+			var hist_txt: String = _loc().resolve_data("world_history", eid, "text", e, "vi")
+			if not hist_txt.begins_with("[MISSING:"):
+				desc = hist_txt
 		var effect_txt: String = str(e.get("effect", book_data.get("effect", "")))
 
 		var card := PanelContainer.new()
@@ -342,7 +344,7 @@ func _build_knowledge_entries(parent: Control, book_data: Dictionary) -> void:
 
 		var badge := Label.new()
 		badge.name = "LevelBadge"
-		badge.text = tr("Known · Đã Thông") if is_known else tr("Seen · Đã Thấy")
+		badge.text = _t("ui.codex.known_a_thong") if is_known else _t("ui.codex.seen_a_thay")
 		badge.theme_type_variation = &"RowLabel"
 		badge.add_theme_color_override("font_color", Illustrated.CINNABAR if is_known else Color("#5E4F3D"))
 		top.add_child(badge)
@@ -362,12 +364,12 @@ func _build_knowledge_entries(parent: Control, book_data: Dictionary) -> void:
 				var reqs: PackedStringArray = PackedStringArray()
 				for rq in Array(e.get("requires", [])):
 					reqs.append(str(rq))
-				var req_text: String = ", ".join(reqs) if not reqs.is_empty() else tr("special")
+				var req_text: String = ", ".join(reqs) if not reqs.is_empty() else _t("ui.codex.special")
 				var orig_text: String = str(e.get("origin", ""))
-				vline.text = tr("Formation conditions: %s (requires: %s)") % [orig_text if orig_text != "" else tr("awakened"), req_text]
+				vline.text = _t("ui.codex.formation_conditions_requires", {"p0": orig_text if orig_text != "" else _t("ui.codex.awakened"), "p1": req_text})
 				search_extra += " " + vline.text
 			else:
-				vline.text = tr("Formation conditions: unknown (own this variant root to record).")
+				vline.text = _t("ui.codex.formation_conditions_unknown_own_this_varian")
 			col.add_child(vline)
 		elif bid == Codex.BOOK_SECRETS:
 			search_extra += _append_secret_candidates(col, eid, is_known, e)
@@ -377,7 +379,7 @@ func _build_knowledge_entries(parent: Control, book_data: Dictionary) -> void:
 		if effect_txt != "":
 			var eff_l := Label.new()
 			eff_l.name = "EntryEffect"
-			eff_l.text = tr("Effect: %s") % effect_txt
+			eff_l.text = _t("ui.codex.effect", {"p0": effect_txt})
 			eff_l.theme_type_variation = &"RowLabel"
 			eff_l.add_theme_color_override("font_color", Color(Illustrated.INK, 0.85))
 			eff_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -389,7 +391,7 @@ func _build_knowledge_entries(parent: Control, book_data: Dictionary) -> void:
 			var meta_l := Label.new()
 			meta_l.theme_type_variation = &"RowLabel"
 			meta_l.add_theme_color_override("font_color", Color(Illustrated.INK, 0.65))
-			meta_l.text = tr("First recorded: Year %d%s") % [first_year, (" · " + first_life) if first_life != "" else ""]
+			meta_l.text = _t("ui.codex.first_recorded_year", {"p0": first_year, "p1": (" · " + first_life) if first_life != "" else ""})
 			col.add_child(meta_l)
 
 		card.accessibility_name = "%s, %s. %s" % [title, badge.text, desc]
@@ -409,7 +411,7 @@ func _append_secret_candidates(col: VBoxContainer, eid: String, is_known: bool, 
 	col.add_child(cbox)
 	if not is_known:
 		var rum := Label.new()
-		rum.text = tr("Heard in rumour — enter this hidden place to record its candidate regions and sites.")
+		rum.text = _t("ui.codex.heard_in_rumour_enter_this_hidden_place_to_r")
 		rum.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cbox.add_child(rum)
 		return rum.text
@@ -432,9 +434,9 @@ func _append_secret_candidates(col: VBoxContainer, eid: String, is_known: bool, 
 	head_l.name = "CandidateRegions_" + eid
 	head_l.theme_type_variation = &"RowLabel"
 	head_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	head_l.text = tr("Candidate regions (rumours — actual site varies each game): %s") % (
-		", ".join(reg_names) if not reg_names.is_empty() else tr("none listed")
-	)
+	head_l.text = _t("ui.codex.candidate_regions_rumours_actual_site_varies", {
+		"p0": ", ".join(reg_names) if not reg_names.is_empty() else _t("ui.codex.none_listed"),
+	})
 	cbox.add_child(head_l)
 
 	var sites_text: String = ""
@@ -442,7 +444,7 @@ func _append_secret_candidates(col: VBoxContainer, eid: String, is_known: bool, 
 		var sl := Label.new()
 		sl.name = "CandidateSites_" + eid
 		sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		sl.text = tr("Candidate sites: %s") % " · ".join(site_parts)
+		sl.text = _t("ui.codex.candidate_sites", {"p0": " · ".join(site_parts)})
 		cbox.add_child(sl)
 		sites_text = sl.text
 	return head_l.text + " " + sites_text
@@ -459,11 +461,7 @@ func _append_cast_fates(col: VBoxContainer, eid: String, fates: Array) -> String
 	for f in fates:
 		if not (f is Dictionary):
 			continue
-		var txt: String = tr("Year %d (%s): %s") % [
-			int(f.get("year", 0)),
-			str(f.get("life", "")),
-			str(f.get("fate", f.get("text", ""))),
-		]
+		var txt: String = _t("ui.codex.year_d_s_s", {"p0": int(f.get("year", 0)), "p1": str(f.get("life", "")), "p2": str(f.get("fate", f.get("text", "")))})
 		var fl := Label.new()
 		fl.text = "• " + txt
 		fl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -473,10 +471,10 @@ func _append_cast_fates(col: VBoxContainer, eid: String, fates: Array) -> String
 
 
 func _build_lives_entries(parent: Control, lives: Array) -> void:
-	var box: VBoxContainer = section_in(parent, "lives", tr("Lives Lived (%d)") % lives.size())
+	var box: VBoxContainer = section_in(parent, "lives", _t("ui.codex.lives_lived", {"p0": lives.size()}))
 	box.get_parent().name = "Entries"
 	if lives.is_empty():
-		var empty_l := line(tr("No past lives recorded yet."), box)
+		var empty_l := line(_t("ui.codex.no_past_lives_recorded_yet"), box)
 		empty_l.name = "EmptyNotice"
 		return
 
@@ -497,9 +495,9 @@ func _build_lives_entries(parent: Control, lives: Array) -> void:
 		col.add_theme_constant_override("separation", 4)
 		card.add_child(col)
 
-		var name_str: String = str(l.get("name", tr("Unnamed")))
+		var name_str: String = str(l.get("name", _t("ui.codex.unnamed")))
 		var mode_id: String = str(l.get("mode", "one_life"))
-		var mode_label: String = tr("Continue (Luân Hồi)") if mode_id == "continue" else tr("One Life (Nhất Sinh)")
+		var mode_label: String = _t("ui.codex.continue_luan_hoi") if mode_id == "continue" else _t("ui.codex.one_life_nhat_sinh")
 		var realm_str: String = str(l.get("realm_label", ""))
 		var age_n: int = int(roundf(float(l.get("age", 0.0))))
 		var year_n: int = int(l.get("year", 0))
@@ -526,7 +524,7 @@ func _build_lives_entries(parent: Control, lives: Array) -> void:
 
 		var facts := Label.new()
 		facts.name = "LifeFacts_%d" % i
-		facts.text = tr("%s · Age %d · Year %d · Cause: %s") % [realm_str, age_n, year_n, cause_str]
+		facts.text = _t("ui.codex.age_year_cause", {"p0": realm_str, "p1": age_n, "p2": year_n, "p3": cause_str})
 		facts.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		col.add_child(facts)
 
@@ -1046,7 +1044,12 @@ static func _collect_eligibility_reasons(elig: Dictionary) -> Array[String]:
 
 
 static func _map_reason_key(reason_key: String, params: Dictionary, fallback: String) -> String:
+	var l: Loc = HudReadouts.default_loc()
 	var lookup_key: String = reason_key.replace("ui.achievements.eligibility.", "ui.achievements.reason.")
+	if l.has_key(lookup_key):
+		return l.t(lookup_key, params)
+	if l.has_key(reason_key):
+		return l.t(reason_key, params)
 	if UI_STRINGS.has(lookup_key):
 		return _ui_text(lookup_key, params)
 	if UI_STRINGS.has(reason_key):
@@ -1055,6 +1058,9 @@ static func _map_reason_key(reason_key: String, params: Dictionary, fallback: St
 
 
 static func _ui_text(key: String, params: Dictionary = {}) -> String:
+	var l: Loc = HudReadouts.default_loc()
+	if l != null and l.has_key(key):
+		return l.t(key, params)
 	var tpl: String = str(UI_STRINGS.get(key, key))
 	for pk in params.keys():
 		tpl = tpl.replace("{" + str(pk) + "}", str(params[pk]))
@@ -1094,8 +1100,8 @@ func _book_count_summary(bid: String, seen_n: int, known_n: int, total_n: int, e
 	if bid == "achievements":
 		return _ui_text("ui.codex.book.achievements.counts", {"earned": earned_n, "total": total_n})
 	if bid == "lives":
-		return tr("%d lives recorded") % total_n
-	return tr("Known: %d · Seen: %d · Total: %d") % [known_n, seen_n, total_n]
+		return _t("ui.codex.lives_recorded", {"p0": total_n})
+	return _t("ui.codex.known_seen_total", {"p0": known_n, "p1": seen_n, "p2": total_n})
 
 
 func _on_search(text: String) -> void:
@@ -1109,18 +1115,12 @@ func _on_search(text: String) -> void:
 		var base_a: float = known_alpha if str(ctrl.get_meta(&"entry_level", CodexStore.LEVEL_KNOWN)) == CodexStore.LEVEL_KNOWN else seen_alpha
 		ctrl.modulate.a = base_a if m else (base_a * 0.35)
 		hit += 1 if m else 0
-	_count.text = "" if q == "" else tr("%d matches") % hit
+	_count.text = "" if q == "" else _t("ui.codex.matches", {"p0": hit})
 	_count.visible = _count.text != ""
 
 
 func _is_text_input_active() -> bool:
-	var owner_ctl: Control = get_viewport().gui_get_focus_owner() if get_viewport() != null else null
-	if owner_ctl is LineEdit or owner_ctl is TextEdit:
-		return true
-	if DisplayServer.has_feature(DisplayServer.FEATURE_IME):
-		if DisplayServer.ime_get_text() != "":
-			return true
-	return false
+	return InputGuards.is_text_input_active(get_viewport())
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -15,6 +15,18 @@ extends Control
 ## (production/qa/evidence/hud-greybox/README.md lists them).
 
 ## A highlighted word at the last level, or an "Open in wiki" button, was pressed.
+## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
+var loc: Loc = null
+
+func _loc() -> Loc:
+	return loc if loc != null else HudReadouts.default_loc()
+
+func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
+	return _loc().t(key, params, ctx)
+
+func _t_dyn(raw: String) -> String:
+	return HudReadouts.t_dyn(raw, _loc())
+
 signal wiki_requested(key: String)
 ## A root tooltip opened (for Q3b `hint_tooltip_pin` first-hover tracking, AC-GL-24).
 signal tooltip_opened(source_id: String, content: Dictionary)
@@ -174,6 +186,34 @@ func close_top() -> void:
 		_sync()
 
 
+## Live locale switch handler (ADR-0010, AC-L10N-12): closes transient hover tooltips while rebuilding
+## locked tooltip chains in place without dismissing them or losing lock state.
+func refresh_locale() -> void:
+	if not chain.is_open():
+		return
+	if not chain.is_locked():
+		close_all()
+		return
+	# Re-evaluate root content from its live source if still valid and not busy.
+	if _root_source != null and is_instance_valid(_root_source) and not bool(busy.call()):
+		var fresh: Dictionary = _content_of(_root_source, Vector2.INF)
+		if not fresh.is_empty():
+			chain.levels[0]["content"] = fresh
+	# Re-resolve nested term levels from chain.resolve when present.
+	for i in range(1, chain.levels.size()):
+		var lv: Dictionary = chain.levels[i]
+		var lkey: String = str(lv.get("key", ""))
+		if lkey != "" and chain.resolve.is_valid():
+			var refreshed: Variant = chain.resolve.call(lkey)
+			if refreshed is Dictionary and not (refreshed as Dictionary).is_empty():
+				lv["content"] = refreshed as Dictionary
+	# Force full rebuild of all mounted tooltip cards in place (keep _view_keys aligned with _views).
+	for i in _view_keys.size():
+		_view_keys[i] = ""
+	_built_version = -1
+	_sync()
+
+
 ## The view of level [param i] (tests and the demo), or null.
 func view(i: int) -> Control:
 	return _views[i] if i >= 0 and i < _views.size() else null
@@ -203,8 +243,7 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed(ACTION, false, true) and not busy.call():
 		var owner_ctl: Control = get_viewport().gui_get_focus_owner()
 		var is_f2: bool = event is InputEventKey and (event as InputEventKey).physical_keycode == KEY_F2
-		var ime_active: bool = DisplayServer.has_feature(DisplayServer.FEATURE_IME) and DisplayServer.ime_get_text() != ""
-		if not is_f2 and (owner_ctl is LineEdit or owner_ctl is TextEdit or ime_active):
+		if not is_f2 and InputGuards.is_text_input_active(get_viewport()):
 			return
 		if owner_ctl is LinkButton and owns(owner_ctl):
 			_press_word(owner_ctl, true)
@@ -338,7 +377,7 @@ func _sync() -> void:
 		tooltip_opened.emit(str(root_lvl.get("source", "")), root_content)
 	if now_locked and not _was_locked:
 		var top_content: Dictionary = Dictionary(chain.levels[n - 1].get("content", {})) if n > 0 else {}
-		_live_region.text = "%s (%s)" % [str(top_content.get("title", "")), tr("Locked")]
+		_live_region.text = "%s (%s)" % [str(top_content.get("title", "")), _t("ui.common.locked")]
 		tooltip_locked.emit(n)
 	_was_open = now_open
 	_was_locked = now_locked
@@ -467,7 +506,7 @@ func _build_view(i: int) -> Control:
 					LinkStyle.apply(w, str(seg.get("kind", LinkStyle.kind_of_key(str(seg.get("key", ""))))), str(seg.get("variant", "")), "paper")
 					w.focus_mode = Control.FOCUS_ALL
 					w.set_meta(WORD_META, str(seg.get("key", "")))
-					w.accessibility_description = tr("opens in the wiki") if wiki_level else tr("has details: Q")
+					w.accessibility_description = _t("ui.tooltip.opens_in_the_wiki") if wiki_level else _t("ui.tooltip.has_details_q")
 					w.pressed.connect(_press_word.bind(w, false))
 					flow.add_child(w)
 					focusables.append(w)
@@ -499,7 +538,7 @@ func _build_view(i: int) -> Control:
 	if wiki_key != "":
 		var wiki := Button.new()
 		wiki.name = "WikiButton"
-		wiki.text = tr("Open in wiki")
+		wiki.text = _t("ui.tooltip.open_in_wiki")
 		wiki.size_flags_horizontal = Control.SIZE_SHRINK_CENTER   # a wood plaque on the card (art bible 7.12)
 		wiki.pressed.connect(func(): wiki_requested.emit(wiki_key))
 		box.add_child(wiki)
@@ -547,7 +586,7 @@ func _make_lock_pill() -> PanelContainer:
 	lock_pill.add_theme_stylebox_override(&"panel", lock_sb)
 	var mark := Label.new()
 	mark.name = "LockLabel"
-	mark.text = tr("Locked")
+	mark.text = _t("ui.common.locked")
 	mark.add_theme_font_size_override(&"font_size", 14)
 	mark.add_theme_color_override(&"font_color", Illustrated.BONE)
 	lock_pill.add_child(mark)

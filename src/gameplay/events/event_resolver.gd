@@ -226,6 +226,9 @@ func resolve(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: 
 		"scheduled_followups": [],
 		"story_actions": [],
 		"uncovered_chronicles": [],
+		"dao_glimpse": {},
+		"events": [],
+		"game_seed": str(opts.get("game_seed", _game_seed())),
 		"map_knowledge": opts.get("map_knowledge", null),
 		"story_start_fn": opts.get("story_start_fn", Callable()),
 		"story_stage_fn": opts.get("story_stage_fn", Callable()),
@@ -379,6 +382,8 @@ func resolve(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: 
 		"scheduled_followups": rctx.scheduled_followups,
 		"story_actions": rctx.story_actions,
 		"uncovered_chronicles": rctx.uncovered_chronicles,
+		"dao_glimpse": rctx.dao_glimpse,
+		"events": rctx.events,
 		"talisman_used": talisman_used,
 		"talisman_unslotted": talisman_unslotted,
 	}
@@ -1504,6 +1509,34 @@ func _apply(c: Character, sheet: StatSheet, rng: RandomNumberGenerator, event: D
 				krec["alive"] = false
 				krec["death_cause"] = str(fx.get("cause", "Tử chiến"))
 			return "%s was slain." % str(krec.get("name", ktarget))
+		"dao_glimpse":
+			if not DaoWay.can_glimpse(c, _gd):
+				warnings.append("dao_glimpse refused: realm %d ineligible or allowance already used" % c.realm_index)
+				return ""
+			var offer_bonus: int = maxi(0, int(fx.get("offer_bonus", 0)))
+			var seed_str: String = str(rctx.get("game_seed", _game_seed()))
+			var offer_ids: Array = DaoWay.roll_glimpse_offer(c, _gd, seed_str, offer_bonus)
+			if offer_ids.is_empty():
+				# AC-DAO-17: |E| == 0 skips cleanly without consuming the realm's allowance.
+				warnings.append("dao_glimpse skipped: no eligible Ways remaining")
+				return ""
+			var src_ev: String = str(event.get("template_id", event.get("id", event.get("source", ""))))
+			var glimpse_payload := {
+				"realm": c.realm_index,
+				"offer": offer_ids,
+				"source_event": src_ev,
+			}
+			rctx["dao_glimpse"] = glimpse_payload
+			rctx.events.append({
+				"kind": "dao_glimpse",
+				"realm": c.realm_index,
+				"offer": offer_ids.duplicate(),
+				"source_event": src_ev,
+			})
+			var offer_names: Array = []
+			for wid in offer_ids:
+				offer_names.append(str(DaoWay.way(_gd, str(wid)).get("name", wid)))
+			return "Glimpse of The Way (Ngộ Đạo): %s" % ", ".join(offer_names)
 	return ""
 
 
@@ -1543,6 +1576,9 @@ func _apply_npc_effect(
 ) -> void:
 	var ftype: String = str(fx.get("type", ""))
 	var po_key: String = ftype if ftype != "talisman" else ("talisman:" + str(fx.get("talisman", "")))
+	if ftype == "dao_glimpse":
+		warnings.append("npc_mode skipped player-only effect '%s'" % po_key)
+		return
 	if player_only is Dictionary:
 		var po_d: Dictionary = player_only as Dictionary
 		if po_d.has(ftype) or po_d.has(po_key):

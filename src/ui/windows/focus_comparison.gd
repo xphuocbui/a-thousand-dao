@@ -5,6 +5,18 @@ extends PanelContainer
 ## when the player confirms; unavailable focuses render muted with their reason.
 
 ## The player confirmed focus [param option_id] (an option's "id").
+## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
+var loc: Loc = null
+
+func _loc() -> Loc:
+	return loc if loc != null else HudReadouts.default_loc()
+
+func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
+	return _loc().t(key, params, ctx)
+
+func _t_dyn(raw: String) -> String:
+	return HudReadouts.t_dyn(raw, _loc())
+
 signal confirmed(option_id: String)
 ## The player closed the window without choosing.
 signal cancelled
@@ -83,7 +95,7 @@ func _init() -> void:
 	_root.add_child(header)
 
 	_title.name = "HeaderTitle"
-	_title.text = tr("Season focus")
+	_title.text = _t("ui.focus.season_focus")
 	_title.theme_type_variation = &"HeadingLabel"
 	_title.add_theme_color_override(&"font_color", TONE_INK)
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -95,8 +107,8 @@ func _init() -> void:
 	_close.text = "×"
 	_close.custom_minimum_size = Vector2(30, 30)
 	_close.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_close.accessibility_name = tr("Close")
-	TooltipLayer.set_tip(_close, tr("Close (Esc)"))
+	_close.accessibility_name = _t("ui.focus.close")
+	TooltipLayer.set_tip(_close, _t("ui.focus.close_esc"))
 	_close.pressed.connect(cancel)
 	header.add_child(_close)
 
@@ -124,7 +136,7 @@ func _init() -> void:
 	_root.add_child(_check_focus_banner)
 
 	_hint.name = "HintLabel"
-	_hint.text = tr("Pick what this season is for; End turn then resolves it.")
+	_hint.text = _t("ui.focus.pick_what_this_season_is_for_end_turn_then_r")
 	_hint.add_theme_color_override(&"font_color", Color(TONE_INK, 0.84))
 	_hint.add_theme_font_size_override(&"font_size", 14)
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -166,13 +178,13 @@ func _init() -> void:
 	_root.add_child(buttons)
 
 	_cancel.name = "CancelButton"
-	_cancel.text = tr("Cancel")
+	_cancel.text = _t("ui.dao_do.cancel")
 	_cancel.custom_minimum_size = Vector2(108, 36)
 	_cancel.pressed.connect(cancel)
 	buttons.add_child(_cancel)
 
 	_confirm.name = "ConfirmButton"
-	_confirm.text = tr("Confirm")
+	_confirm.text = _t("ui.dao_do.confirm")
 	_confirm.theme_type_variation = &"CommitButton"
 	_confirm.custom_minimum_size = Vector2(150, 36)
 	_confirm.pressed.connect(confirm)
@@ -197,7 +209,7 @@ func open(options: Array, preselect_id: String, check_focus_reason: String = "")
 	_current_id = ""
 	_check_focus_reason = check_focus_reason.strip_edges()
 	if _check_focus_reason != "":
-		_check_focus_label.text = tr("[!] Check focus: %s — confirm a focus below to acknowledge.") % _check_focus_reason
+		_check_focus_label.text = _t("ui.focus.check_focus_confirm_a_focus_below_to_acknowl", {"p0": _check_focus_reason})
 		_check_focus_banner.visible = true
 	else:
 		_check_focus_label.text = ""
@@ -410,7 +422,7 @@ func _build_option_card(o: Dictionary, id: String, enabled: bool, is_current: bo
 	btn.button_group = _group
 	btn.custom_minimum_size = Vector2(96, 30)
 	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	btn.text = tr("Select") if enabled else tr("Unavailable")
+	btn.text = _t("ui.focus.select") if enabled else _t("ui.centre.unavailable")
 	if not enabled:
 		btn.disabled = true
 		btn.accessibility_name = "%s: %s" % [label_text, reason_text] if reason_text != "" else label_text
@@ -418,7 +430,7 @@ func _build_option_card(o: Dictionary, id: String, enabled: bool, is_current: bo
 			TooltipLayer.set_tip(btn, {"title": label_text, "summary": reason_text})
 			TooltipLayer.set_tip(card, {"title": label_text, "summary": reason_text})
 	else:
-		btn.accessibility_name = label_text + ((", " + tr("Current")) if is_current else "") + ((", " + note_text) if note_text != "" else "")
+		btn.accessibility_name = label_text + ((", " + _t("ui.focus.current")) if is_current else "") + ((", " + note_text) if note_text != "" else "")
 		btn.toggled.connect(func(on: bool):
 			if on:
 				_select_option(id))
@@ -506,7 +518,7 @@ func _build_retreat_preview_block(rp: Dictionary, parent: Control) -> void:
 	panel.add_child(col)
 	var hdr := Label.new()
 	hdr.name = "RetreatPreviewHeader"
-	hdr.text = tr("RETREAT UNTIL RIPE PREVIEW")
+	hdr.text = _t("ui.focus.retreat_until_ripe_preview")
 	hdr.theme_type_variation = &"RowLabel"
 	hdr.add_theme_font_size_override(&"font_size", 11)
 	hdr.add_theme_color_override(&"font_color", TONE_GILT)
@@ -514,23 +526,23 @@ func _build_retreat_preview_block(rp: Dictionary, parent: Control) -> void:
 	var seasons_n: int = int(rp.get("seasons_spent", rp.get("seasons", 0)))
 	var life_y: float = float(rp.get("lifespan_years", float(seasons_n) * 0.25))
 	var end_age: float = float(rp.get("end_age", 0.0))
-	var rec_name: String = str(rp.get("recipe_name", rp.get("recipe_id", tr("Breakthrough pill"))))
+	var rec_name: String = str(rp.get("recipe_name", rp.get("recipe_id", _t("ui.focus.breakthrough_pill"))))
 	var summary := Label.new()
 	summary.name = "RetreatPreviewSummary"
 	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	summary.add_theme_font_size_override(&"font_size", 12)
 	summary.add_theme_color_override(&"font_color", TONE_INK if ok else TONE_CINNABAR)
 	if ok:
-		var age_txt: String = (tr(" · age at end %.1f y") % end_age) if end_age > 0.0 else ""
-		summary.text = tr("%s · %d season(s) (%.2f y lifespan%s). Stops on blocking event, bottleneck, lifespan warning, or health < 50%%.") % [rec_name, seasons_n, life_y, age_txt]
+		var age_txt: String = (_t("ui.focus.age_at_end_y", {"p0": ("%.1f" % (end_age))})) if end_age > 0.0 else ""
+		summary.text = _t("ui.focus.season_s_y_lifespan_stops_on_blocking_event", {"p0": rec_name, "p1": seasons_n, "p2": ("%.2f" % (life_y)), "p3": age_txt})
 	else:
 		var lines: Array = Array(rp.get("lines", []))
-		summary.text = str(lines[0]) if not lines.is_empty() else str(rp.get("reason", tr("Unavailable")))
+		summary.text = str(lines[0]) if not lines.is_empty() else str(rp.get("reason", _t("ui.centre.unavailable")))
 	col.add_child(summary)
 	TooltipLayer.set_tip(panel, {
 		"id": "focus_retreat_preview",
-		"title": tr("Retreat Until Ripe"),
-		"fact": tr("%d season(s) · %.2f y") % [seasons_n, life_y],
+		"title": _t("ui.map.retreat_until_ripe"),
+		"fact": _t("ui.focus.season_s_y", {"p0": seasons_n, "p1": ("%.2f" % (life_y))}),
 		"summary": summary.text,
 	})
 	parent.add_child(panel)
@@ -563,7 +575,7 @@ func _build_travel_talismans_block(tt: Dictionary, parent: Control, card_enabled
 	}
 
 	var hdr := Label.new()
-	hdr.text = tr("TRAVEL UTILITY TALISMANS (OPT-IN · DEFAULT OFF)")
+	hdr.text = _t("ui.focus.travel_utility_talismans_opt_in_default_off")
 	hdr.theme_type_variation = &"RowLabel"
 	hdr.add_theme_font_size_override(&"font_size", 11)
 	box.add_child(hdr)
@@ -584,7 +596,7 @@ func _build_travel_talismans_block(tt: Dictionary, parent: Control, card_enabled
 	warn_sd.name = "TravelCapWarn_suc_dia"
 	warn_sd.add_theme_stylebox_override(&"panel", Illustrated.box(AMBER_WARN_BG, AMBER_WARN_BORDER, 1, 5.0, 2))
 	var warn_sd_lbl := Label.new()
-	warn_sd_lbl.text = tr("⚠ Cap truncation: route (%.1f seasons) exceeds the %.1f-season Súc Địa Phù cap; only the capped portion shortens.") % [base_seasons, sd_cap_seasons]
+	warn_sd_lbl.text = _t("ui.focus.cap_truncation_route_seasons_exceeds_the_sea", {"p0": ("%.1f" % (base_seasons)), "p1": ("%.1f" % (sd_cap_seasons))})
 	warn_sd_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	warn_sd_lbl.add_theme_font_size_override(&"font_size", 11)
 	warn_sd_lbl.add_theme_color_override(&"font_color", AMBER_WARN_INK)
@@ -611,15 +623,15 @@ func _build_travel_talismans_block(tt: Dictionary, parent: Control, card_enabled
 		if bool(state.an_than):
 			var cov: float = minf(1.0, float(at_cap_stretches) / float(maxi(1, eff_stretches)))
 			eff_hazard = maxf(0.0, base_hazard - at_cut * cov)
-		var order_note: String = (" · " + tr("Applied in order: Súc Địa Phù first, then An Thần Phù.")) if (bool(state.suc_dia) and bool(state.an_than)) else ""
-		preview_lbl.text = tr("Route preview: %.2f seasons (%d stretches) · Hazard %.0f%%%s") % [eff_seasons, eff_stretches, eff_hazard, order_note]
+		var order_note: String = (" · " + _t("ui.focus.applied_in_order_suc_ia_phu_first_then_an_th")) if (bool(state.suc_dia) and bool(state.an_than)) else ""
+		preview_lbl.text = _t("ui.focus.route_preview_seasons_stretches_hazard", {"p0": ("%.2f" % (eff_seasons)), "p1": eff_stretches, "p2": ("%.0f" % (eff_hazard)), "p3": order_note})
 		warn_sd.visible = bool(state.suc_dia) and base_seasons > sd_cap_seasons + 1e-6
 		warn_at.visible = bool(state.an_than) and eff_stretches > at_cap_stretches
-		warn_at_lbl.text = tr("⚠ Cap truncation: %d stretches exceed the %d-stretch An Thần Phù cap; only the first %d stretches are calmed.") % [eff_stretches, at_cap_stretches, at_cap_stretches]
+		warn_at_lbl.text = _t("ui.focus.cap_truncation_stretches_exceed_the_stretch", {"p0": eff_stretches, "p1": at_cap_stretches, "p2": at_cap_stretches})
 
 	var sd_btn := CheckButton.new()
 	sd_btn.name = "TravelToggle_suc_dia"
-	sd_btn.text = tr("Súc Địa Phù (×%d)") % held_sd
+	sd_btn.text = _t("ui.focus.suc_ia_phu", {"p0": held_sd})
 	sd_btn.button_pressed = bool(state.suc_dia)
 	sd_btn.disabled = (not card_enabled) or locked_ev or is_tp or held_sd <= 0
 	sd_btn.add_theme_font_size_override(&"font_size", 12)
@@ -628,8 +640,8 @@ func _build_travel_talismans_block(tt: Dictionary, parent: Control, card_enabled
 	sd_btn.add_theme_color_override(&"font_hover_color", Color("#F4E5C0"))
 	sd_btn.add_theme_color_override(&"font_hover_pressed_color", Color("#F4E5C0"))
 	sd_btn.add_theme_color_override(&"font_disabled_color", Color(Illustrated.BONE, 0.50))
-	var sd_reason: String = tr("Locked while an event waits (Look-only lock).") if locked_ev else (tr("Disabled on Teleport Arrays (instant transit; Súc Địa Phù cannot apply).") if is_tp else (tr("None held.") if held_sd <= 0 else tr("Shortens overland travel time (applied before An Thần Phù; capped at %.1f seasons).") % sd_cap_seasons))
-	TooltipLayer.set_tip(sd_btn, {"title": tr("Súc Địa Phù (Earth-Shrinking)"), "fact": tr("Opt-in · Default OFF · Owned ×%d") % held_sd, "summary": sd_reason})
+	var sd_reason: String = _t("ui.char.locked_while_an_event_waits_look_only_lock") if locked_ev else (_t("ui.focus.disabled_on_teleport_arrays_instant_transit") if is_tp else (_t("ui.focus.none_held") if held_sd <= 0 else _t("ui.focus.shortens_overland_travel_time_applied_before", {"p0": ("%.1f" % (sd_cap_seasons))})))
+	TooltipLayer.set_tip(sd_btn, {"title": _t("ui.focus.suc_ia_phu_earth_shrinking"), "fact": _t("ui.map.opt_in_default_off_owned", {"p0": held_sd}), "summary": sd_reason})
 	sd_btn.accessibility_name = "%s: %s" % [sd_btn.text, sd_reason]
 	sd_btn.toggled.connect(func(on: bool):
 		state.suc_dia = on
@@ -639,7 +651,7 @@ func _build_travel_talismans_block(tt: Dictionary, parent: Control, card_enabled
 
 	var at_btn := CheckButton.new()
 	at_btn.name = "TravelToggle_an_than"
-	at_btn.text = tr("An Thần Phù (×%d)") % held_at
+	at_btn.text = _t("ui.focus.an_than_phu", {"p0": held_at})
 	at_btn.button_pressed = bool(state.an_than)
 	at_btn.disabled = (not card_enabled) or locked_ev or held_at <= 0
 	at_btn.add_theme_font_size_override(&"font_size", 12)
@@ -648,8 +660,8 @@ func _build_travel_talismans_block(tt: Dictionary, parent: Control, card_enabled
 	at_btn.add_theme_color_override(&"font_hover_color", Color("#F4E5C0"))
 	at_btn.add_theme_color_override(&"font_hover_pressed_color", Color("#F4E5C0"))
 	at_btn.add_theme_color_override(&"font_disabled_color", Color(Illustrated.BONE, 0.50))
-	var at_reason: String = tr("Locked while an event waits (Look-only lock).") if locked_ev else (tr("None held.") if held_at <= 0 else tr("Reduces road hazard across up to %d stretches (applied after Súc Địa Phù).") % at_cap_stretches)
-	TooltipLayer.set_tip(at_btn, {"title": tr("An Thần Phù (Calming Road)"), "fact": tr("Opt-in · Default OFF · Owned ×%d") % held_at, "summary": at_reason})
+	var at_reason: String = _t("ui.char.locked_while_an_event_waits_look_only_lock") if locked_ev else (_t("ui.focus.none_held") if held_at <= 0 else _t("ui.focus.reduces_road_hazard_across_up_to_stretches_a", {"p0": at_cap_stretches}))
+	TooltipLayer.set_tip(at_btn, {"title": _t("ui.focus.an_than_phu_calming_road"), "fact": _t("ui.map.opt_in_default_off_owned", {"p0": held_at}), "summary": at_reason})
 	at_btn.accessibility_name = "%s: %s" % [at_btn.text, at_reason]
 	at_btn.toggled.connect(func(on: bool):
 		state.an_than = on
@@ -723,7 +735,7 @@ func _apply_card_style(id: String) -> void:
 	card.add_theme_stylebox_override(&"panel", sb)
 
 	if enabled:
-		btn.text = tr("Selected") if is_selected else tr("Select")
+		btn.text = _t("ui.focus.selected") if is_selected else _t("ui.focus.select")
 
 
 func _focus_now(c: Control) -> void:
@@ -753,7 +765,7 @@ static func _make_current_badge() -> PanelContainer:
 	pill.add_theme_stylebox_override(&"panel", sb)
 	var lbl := Label.new()
 	lbl.name = "CurrentBadgeLabel"
-	lbl.text = TranslationServer.translate("Current")
+	lbl.text = HudReadouts.default_loc().t("ui.focus.current")
 	lbl.theme_type_variation = &"RowLabel"
 	lbl.add_theme_font_size_override(&"font_size", 12)
 	lbl.add_theme_color_override(&"font_color", CURRENT_BADGE_TEXT)
@@ -854,26 +866,26 @@ static func _option_deltas(o: Dictionary, enabled: bool) -> Array:
 	var id: String = str(o.get("id", ""))
 	if id == TurnController.FOCUS_CULTIVATE:
 		return [
-			{"text": TranslationServer.translate("Cultivation gain"), "tone": "jade"},
-			{"text": TranslationServer.translate("1 season"), "tone": "gilt"},
-			{"text": TranslationServer.translate("Low risk"), "tone": "ink"},
+			{"text": HudReadouts.default_loc().t("ui.focus.cultivation_gain"), "tone": "jade"},
+			{"text": HudReadouts.default_loc().t("ui.focus.n_1_season"), "tone": "gilt"},
+			{"text": HudReadouts.default_loc().t("ui.focus.low_risk"), "tone": "ink"},
 		]
 	if id == TurnController.FOCUS_EXPLORE:
 		return [
-			{"text": TranslationServer.translate("Discovery & herbs"), "tone": "jade"},
-			{"text": TranslationServer.translate("1 season"), "tone": "gilt"},
-			{"text": TranslationServer.translate("Encounter risk"), "tone": "cinnabar"},
+			{"text": HudReadouts.default_loc().t("ui.focus.discovery_herbs"), "tone": "jade"},
+			{"text": HudReadouts.default_loc().t("ui.focus.n_1_season"), "tone": "gilt"},
+			{"text": HudReadouts.default_loc().t("ui.focus.encounter_risk"), "tone": "cinnabar"},
 		]
 	if id == TurnController.FOCUS_MISSION:
 		return [
-			{"text": TranslationServer.translate("Stones & contribution"), "tone": "jade"},
-			{"text": TranslationServer.translate("1 season"), "tone": "gilt"},
-			{"text": TranslationServer.translate("Task risk"), "tone": "cinnabar"},
+			{"text": HudReadouts.default_loc().t("ui.focus.stones_contribution"), "tone": "jade"},
+			{"text": HudReadouts.default_loc().t("ui.focus.n_1_season"), "tone": "gilt"},
+			{"text": HudReadouts.default_loc().t("ui.focus.task_risk"), "tone": "cinnabar"},
 		]
 	if id.begins_with(TurnController.FOCUS_TRAVEL):
 		return [
-			{"text": TranslationServer.translate("Journey"), "tone": "gilt"},
-			{"text": TranslationServer.translate("Road risk"), "tone": "cinnabar"},
+			{"text": HudReadouts.default_loc().t("ui.focus.journey"), "tone": "gilt"},
+			{"text": HudReadouts.default_loc().t("ui.focus.road_risk"), "tone": "cinnabar"},
 		]
 	return out
 

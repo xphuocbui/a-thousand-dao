@@ -38,6 +38,9 @@ static func pick(s: Dictionary) -> String:
 	match str(s.get("focus", "")):
 		"tooltip":
 			return "tooltip"
+	if bool(s.get("text_input_active", false)):
+		return "text_blur"
+	match str(s.get("focus", "")):
 		"panel":
 			return "panel"
 		"places":

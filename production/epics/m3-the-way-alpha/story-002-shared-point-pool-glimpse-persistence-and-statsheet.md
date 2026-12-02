@@ -1,7 +1,7 @@
 # Story 002: Shared Skill-Point Pool, Deterministic Glimpse, `SAVE_VERSION = 3` Persistence, `StatSheet` Phase 8 & `Advisor` Hooks
 
 > **Epic**: The Way — Scoped Alpha Subset (Đạo)
-> **Status**: Ready
+> **Status**: Done
 > **Layer**: Core
 > **Type**: Integration
 > **Estimate**: M
@@ -33,13 +33,13 @@
 
 *From GDD `design/gdd/dao.md` (`AC-DAO-04`–`09`, `13`, `14`, `17`, `18`, `19`, `23`, `24`) and `ADR-0016` Decisions 2–5:*
 
-- [ ] **Additive `SAVE_VERSION = 3` Persistence & Idempotent Data-Removal Refunds (`TR-save-001`, `TR-save-002`, `AC-DAO-13`, `19`, `24`)**: `Character` persists `ways_unlocked: Array`, `way_nodes_open: Dictionary` (`way_id -> Array[int]`), and `way_glimpses_used: Dictionary` (`str(realm_index) -> true`), and `GameSession` persists + pre-mutation validates `pending_way_glimpse: Dictionary` additively under `SAVE_VERSION = 3` (legacy v3 saves without Way fields load cleanly with empty defaults; round-trips are JSON-normalized deep-equal). `DaoWay.reconcile_character(c, gd)` refunds `dao_node_cost` (`2` pts) into `c.tree_points` for any removed node or deleted Way on load without revoking surviving bought nodes or emitting duplicate capstone WorldDB events when new nodes are added to a Mastered Way.
-- [ ] **Shared Skill-Point Pool, Deterministic Keyed `dao_glimpse`, Event Engine & `GameSession` Actions (`TR-sim-001`, `TR-session-001`, `AC-DAO-04`–`08`, `14`, `17`, `23`)**:
+- [x] **Additive `SAVE_VERSION = 3` Persistence & Idempotent Data-Removal Refunds (`TR-save-001`, `TR-save-002`, `AC-DAO-13`, `19`, `24`)**: `Character` persists `ways_unlocked: Array`, `way_nodes_open: Dictionary` (`way_id -> Array[int]`), and `way_glimpses_used: Dictionary` (`str(realm_index) -> true`), and `GameSession` persists + pre-mutation validates `pending_way_glimpse: Dictionary` additively under `SAVE_VERSION = 3` (legacy v3 saves without Way fields load cleanly with empty defaults; round-trips are JSON-normalized deep-equal). `DaoWay.reconcile_character(c, gd)` refunds `dao_node_cost` (`2` pts) into `c.tree_points` for any removed node or deleted Way on load without revoking surviving bought nodes or emitting duplicate capstone WorldDB events when new nodes are added to a Mastered Way.
+- [x] **Shared Skill-Point Pool, Deterministic Keyed `dao_glimpse`, Event Engine & `GameSession` Actions (`TR-sim-001`, `TR-session-001`, `AC-DAO-04`–`08`, `14`, `17`, `23`)**:
   - `SideTree.shared_point_budget()` computes `way_points_spent = DaoWay.points_spent_total(c, gd)` so `#10` Đạo Đồ, Side-Trees, and `#39` The Way share `Character.tree_points` (`350` pts minus a `298`-pt Mastered Dao leaves exactly `52` pts for Đạo Đồ; `53rd` Dao mark refused, `AC-DAO-08`).
   - `EventValidator` and `EventResolver` support player-only effect `"dao_glimpse"`: refuses below Foundation Establishment (`r < 1`) or if this realm's allowance is already used (`AC-DAO-05`), skips without consuming allowance when `|E| == 0` (`AC-DAO-17`), checks root/technique requirements at `dao_req_purity_min = 30` once at glimpse (`AC-DAO-06`), and performs exact `k = min(dao_offer_size, |E|)` Fisher–Yates draws from keyed `RngUtils.stable_hash("dao_offer:...")` (`AC-DAO-04`).
   - `GameSession.pending_blocker()` surfaces `"way_glimpse"` right after `"perk_pick"`; `GameSession.way_pick_glimpse(way_id)` (`## Action.`) opens the chosen Way with `start_id = 0` free and writes one WorldDB event (`AC-DAO-14`), or declines on `""` consuming the realm's allowance while leaving offered Ways in `E` (`AC-DAO-17`).
   - `GameSession.way_apply(way_id, node_ids)` (`## Action.`, `_guard_mutating()`) validates all-or-nothing adjacency, flat `2 pts/node` cost with exact shortfall message, intra-/cross-Way capstone rival exclusion, and shared-`minor` deduplication (`AC-DAO-07`, `23`), writes **one** WorldDB event per capstone bought (and zero for completing the last non-capstone node, `AC-DAO-14`), triggers `_sync_and_rate()`, and bumps `state_revision`.
-- [ ] **`StatSheet` Phase 8 (`KIND_WAY`), Pure-Peek `GameQuery.dao_ways()` & `Advisor` `#39` Hooks (`TR-stats-001`, `TR-modifiers-001`, `TR-session-001`, `AC-DAO-09`, `15`, `18`)**:
+- [x] **`StatSheet` Phase 8 (`KIND_WAY`), Pure-Peek `GameQuery.dao_ways()` & `Advisor` `#39` Hooks (`TR-stats-001`, `TR-modifiers-001`, `TR-session-001`, `AC-DAO-09`, `15`, `18`)**:
   - `StatSheet` adds `const KIND_WAY := "way"` and calls `DaoWay.add_mods_to_sheet()` (plus numeric/combat fast-path equivalents) in Phase 8 of `build()`, `build_numeric()`, and `_build_combat_pre_item_into()` with `O(1)` fast-exit when `c.way_nodes_open.is_empty()`, exact integer-grid quantization, scoped-line routing (`scoped_lines()`), and structured `Breakdown` attribution `"The Way: <way> — <node>"`. Way `breakthrough_chance` lines enter `other_breakthrough()` under the `10 pp` q-extras ceiling (not `tree_breakthrough_k`, `AC-DAO-18`), and curved stats (`herb_growth_pct`, `alchemy_success`, `lifespan`) pass through Character Stats' curves (`AC-DAO-09`).
   - `GameQuery.dao_ways(s)` returns a pure-peek deep copy (`duplicate(true)`) containing glimpsed Ways, derived states (`glimpsed`/`keystoned`/`mastered`), shared point budget, node buyability/shortfalls, rival/shared-minor lock reasons, marginal gains on curved stats, and `pending_way_glimpse` (leaving `s.to_dict()` and `s.rng.state` bitwise identical).
   - `Advisor` emits `#39` guidance: `dao_glimpse_unused` heads-up from Foundation Establishment while the realm's glimpse is unused (showing unspent points and noting `110–170` nodes / `20` pts to first capstone; absent once used, `AC-DAO-15`), pre-buy marginal-gain preview on curved stats, and duplicate shared-minor dead-end markers.
@@ -78,7 +78,8 @@
 - `src/gameplay/session/game_session.gd` (`pending_way_glimpse`, `pending_blocker`, `way_pick_glimpse`, `way_apply`, `to_dict`/`load_dict` validation + reconciliation)
 - `src/gameplay/session/game_query.gd` (`dao_ways(s)` pure-peek deep copy + shared budget sync in `dao_do`/`side_trees`)
 - `src/gameplay/session/advisor.gd` (`dao_glimpse_unused`, marginal-gain curve preview, duplicate shared-minor dead-end markers)
-- `tests/integration/dao/dao_way_session_test.gd` (new — comprehensive GdUnit4 integration suite covering `AC-DAO-04`–`09`, `13`, `14`, `17`, `18`, `19`, `23`, `24` & pure-peek / `SAVE_VERSION = 3` round-trips)
+- `assets/data/events_cultivation.json` (new — `schema_version: 1`, authored FE+ `"ev_dao_glimpse_insight"` event template carrying `"dao_glimpse"`)
+- `tests/integration/dao/dao_way_session_test.gd` (new — comprehensive GdUnit4 integration suite covering `AC-DAO-04`–`09`, `13`, `14`, `15`, `17`, `18`, `19`, `23`, `24` & pure-peek / `SAVE_VERSION = 3` round-trips)
 
 ---
 
@@ -105,11 +106,12 @@
 
 **Story Type**: Integration
 **Required evidence**:
-- Automated GdUnit4 integration & regression suites:
-  - `python -I tools/run-tests-balanced.py tests/integration/dao/dao_way_session_test.gd tests/unit/session/save_load_hardening_test.gd tests/integration/dao_do/dao_do_side_trees_test.gd` (exit code 0, 0 failures, 0 orphans)
+- Automated GdUnit4 integration & regression suites (verified `2026-12-02`):
+  - `python -I tools/run-tests-balanced.py --jobs 4 tests/integration/dao/dao_way_session_test.gd tests/unit/dao/dao_way_loader_test.gd tests/unit/session/save_load_hardening_test.gd tests/integration/dao_do/dao_do_side_trees_test.gd tests/unit/session/guidance_alerts_and_snapshot_test.gd`
+  - Result: **PASS — 30 cases across 5 units in 2 buckets, 0 errors, 0 failures, 0 orphans, exit code 0** (`wall 183.0s`).
 - Parse check on all modified/created `.gd` files clean
 
-**Status**: [ ] Pending implementation
+**Status**: [x] Verified
 
 ---
 

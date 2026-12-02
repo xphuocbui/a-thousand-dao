@@ -14,6 +14,18 @@ extends PanelContainer
 ## text checks, container-safe `Control.offset_transform_*`), and dual-resolution safe-corridor bounds.
 
 ## Emitted when the player confirms their chosen Destiny Perk [param perk_id].
+## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
+var loc: Loc = null
+
+func _loc() -> Loc:
+	return loc if loc != null else HudReadouts.default_loc()
+
+func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
+	return _loc().t(key, params, ctx)
+
+func _t_dyn(raw: String) -> String:
+	return HudReadouts.t_dyn(raw, _loc())
+
 signal perk_confirmed(perk_id: String)
 ## Emitted when the player requests the Game Menu (e.g. Save/Settings/Quit) while a pick is pending.
 signal menu_requested
@@ -120,14 +132,9 @@ func _ready() -> void:
 		get_viewport().size_changed.connect(_on_viewport_resized)
 
 
-## Godot 4.7.1 IME-guarded text-input check (`ADR-0010` / Probe #4).
+## Godot 4.7.1 IME-guarded text-input check (delegates to InputGuards; `ADR-0010` / Probe #4).
 static func is_text_input_active(owner_ctl: Control) -> bool:
-	if owner_ctl is LineEdit or owner_ctl is TextEdit:
-		return true
-	if DisplayServer.has_feature(DisplayServer.FEATURE_IME):
-		if DisplayServer.ime_get_text() != "":
-			return true
-	return false
+	return InputGuards.is_control_text_input(owner_ctl)
 
 
 ## True when Reduced Motion is active via settings or OS tri-state query (`== 1`, never truthiness).
@@ -544,12 +551,12 @@ func _build_shell() -> void:
 	_root_box.add_child(foot)
 
 	_menu_btn.name = "OpenGameMenuButton"
-	_menu_btn.text = tr("Game Menu (Esc)")
+	_menu_btn.text = _t("ui.perk.game_menu_esc")
 	_menu_btn.custom_minimum_size = Vector2(150, 36)
-	_menu_btn.accessibility_name = tr("Open Game Menu to save, load, or adjust settings (Escape)")
+	_menu_btn.accessibility_name = _t("ui.perk.open_game_menu_to_save_load_or_adjust_settin")
 	TooltipLayer.set_tip(_menu_btn, {
-		"title": tr("Game Menu"),
-		"summary": tr("Save, load, or adjust settings while your Destiny Perk offer waits. Saving preserves these exact rolled cards."),
+		"title": _t("ui.perk.game_menu"),
+		"summary": _t("ui.perk.save_load_or_adjust_settings_while_your_dest"),
 	})
 	_menu_btn.pressed.connect(func():
 		if not busy:
@@ -563,7 +570,7 @@ func _build_shell() -> void:
 	_confirm_btn.name = "ConfirmPerkButton"
 	_confirm_btn.theme_type_variation = &"CommitButton"
 	_confirm_btn.custom_minimum_size = Vector2(240, 38)
-	_confirm_btn.text = tr("Select a Destiny Perk")
+	_confirm_btn.text = _t("ui.perk.select_a_destiny_perk")
 	_confirm_btn.disabled = true
 	_confirm_btn.pressed.connect(func(): confirm_selection())
 	foot.add_child(_confirm_btn)
@@ -583,14 +590,14 @@ func _rebuild() -> void:
 
 	match ctx:
 		"heir":
-			_title_lbl.text = tr("Choose Heir's Destiny Perk (Thiên Mệnh)")
+			_title_lbl.text = _t("ui.perk.choose_heir_s_destiny_perk_thien_menh")
 		"rebirth":
-			_title_lbl.text = tr("Choose Reborn Destiny Perk (Thiên Mệnh)")
+			_title_lbl.text = _t("ui.perk.choose_reborn_destiny_perk_thien_menh")
 		_:
-			_title_lbl.text = tr("Choose Your Destiny Perk (Thiên Mệnh)")
+			_title_lbl.text = _t("ui.perk.choose_your_destiny_perk_thien_menh")
 
-	var mode_lbl: String = tr("Self-made · Tự Định") if bm == "tu_dinh" else tr("Fated · Thiên Định")
-	_mode_badge_lbl.text = "%s · %d %s" % [mode_lbl, count, tr("offered")]
+	var mode_lbl: String = _t("ui.perk.self_made_tu_inh") if bm == "tu_dinh" else _t("ui.perk.fated_thien_inh")
+	_mode_badge_lbl.text = "%s · %d %s" % [mode_lbl, count, _t("ui.perk.offered")]
 
 	var sub_parts: PackedStringArray = PackedStringArray()
 	var pname: String = str(_view.get("player_name", "")).strip_edges()
@@ -602,7 +609,7 @@ func _rebuild() -> void:
 		sub_parts.append(rlabel)
 	if orig != "":
 		sub_parts.append(orig)
-	var base_hint: String = tr("Pick one blessing before your first season begins (Q / F2 for full rules).")
+	var base_hint: String = _t("ui.perk.pick_one_blessing_before_your_first_season_b")
 	_subtitle_lbl.text = ((" · ".join(sub_parts)) + " — " + base_hint) if not sub_parts.is_empty() else base_hint
 
 	var held: Array = Array(_view.get("held_perks", []))
@@ -613,7 +620,7 @@ func _rebuild() -> void:
 				hnames.append(str((raw_h as Dictionary).get("name", (raw_h as Dictionary).get("id", ""))))
 			elif str(raw_h) != "":
 				hnames.append(str(raw_h))
-		_held_lbl.text = tr("Already held by this successor (excluded from pool): %s") % ", ".join(hnames)
+		_held_lbl.text = _t("ui.perk.already_held_by_this_successor_excluded_from", {"p0": ", ".join(hnames)})
 		_held_lbl.visible = true
 	else:
 		_held_lbl.text = ""
@@ -622,7 +629,7 @@ func _rebuild() -> void:
 	var resumed: bool = bool(_view.get("resumed", false))
 	_resume_banner.visible = resumed
 	if resumed:
-		_resume_lbl.text = tr("Resumed saved Destiny Perk offer — your original rolled options were preserved without rerolling. Pick one to continue.")
+		_resume_lbl.text = _t("ui.perk.resumed_saved_destiny_perk_offer_your_origin")
 	else:
 		_resume_lbl.text = ""
 
@@ -697,7 +704,7 @@ func _make_perk_card(pd: Dictionary, compact_card: bool) -> PanelContainer:
 
 	var mark := Label.new()
 	mark.name = "SelectedMark"
-	mark.text = tr("✓")
+	mark.text = _t("ui.perk.label")
 	mark.add_theme_color_override("font_color", Illustrated.CINNABAR)
 	mark.add_theme_font_size_override("font_size", 16)
 	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -842,9 +849,9 @@ func _apply_card_visual(card: PanelContainer, pid: String) -> void:
 	var base_a11y: String = str(card.accessibility_name).replace(" [Selected]", "")
 	card.accessibility_name = (base_a11y + " [Selected]") if sel else base_a11y
 	if sel and mark != null:
-		mark.text = tr("✓ Selected")
+		mark.text = _t("ui.perk.selected")
 	elif mark != null:
-		mark.text = tr("✓")
+		mark.text = _t("ui.perk.label")
 	# Keep card title bold/clear; no stale metadata mutation.
 	if pname == "":
 		pass
@@ -856,25 +863,25 @@ func _sync_controls() -> void:
 		var card: PanelContainer = _cards[_selected_id] as PanelContainer
 		var pname: String = str(card.get_meta(&"perk_name", _selected_id)) if card != null else _selected_id
 		_confirm_btn.disabled = busy
-		_confirm_btn.text = tr("Confirm Destiny Perk: %s") % pname
-		_confirm_btn.accessibility_name = tr("Confirm Destiny Perk: %s") % pname
+		_confirm_btn.text = _t("ui.perk.confirm_destiny_perk", {"p0": pname})
+		_confirm_btn.accessibility_name = _t("ui.perk.confirm_destiny_perk", {"p0": pname})
 		TooltipLayer.set_tip(_confirm_btn, {
-			"title": tr("Confirm Destiny Perk"),
+			"title": _t("ui.perk.confirm_destiny_perk_2"),
 			"fact": pname,
-			"summary": tr("Lock in %s for this life and begin play.") % pname,
+			"summary": _t("ui.perk.lock_in_for_this_life_and_begin_play", {"p0": pname}),
 		})
 		if not busy:
-			_status_lbl.text = tr("Selected: %s — press Confirm (or Enter again on this card) to begin.") % pname
+			_status_lbl.text = _t("ui.perk.selected_press_confirm_or_enter_again_on_thi", {"p0": pname})
 	else:
 		_confirm_btn.disabled = true
-		_confirm_btn.text = tr("Select a Destiny Perk")
-		_confirm_btn.accessibility_name = tr("Select a Destiny Perk card before confirming")
+		_confirm_btn.text = _t("ui.perk.select_a_destiny_perk")
+		_confirm_btn.accessibility_name = _t("ui.perk.select_a_destiny_perk_card_before_confirming")
 		TooltipLayer.set_tip(_confirm_btn, {
-			"title": tr("Confirm Destiny Perk"),
-			"summary": tr("Choose one of the Destiny Perk cards above first."),
+			"title": _t("ui.perk.confirm_destiny_perk_2"),
+			"summary": _t("ui.perk.choose_one_of_the_destiny_perk_cards_above_f"),
 		})
 		if not busy:
-			_status_lbl.text = tr("Choose one Destiny Perk card above (Tab / Arrows to browse, Enter to select, Q / F2 for details).")
+			_status_lbl.text = _t("ui.perk.choose_one_destiny_perk_card_above_tab_arrow")
 
 
 func _wire_grid_focus() -> void:

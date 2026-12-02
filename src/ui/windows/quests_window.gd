@@ -37,8 +37,8 @@ func window_title(v: Dictionary) -> String:
 	var act_n: int = Array(v.get("active", [])).size()
 	var cap: int = int(v.get("active_cap", 3))
 	if _active_tab == TAB_JOURNAL:
-		return "%s — %s (%d/%d)" % [tr("Quests (Ủy thác)"), tab_name, act_n, cap]
-	return "%s — %s" % [tr("Quests (Ủy thác)"), tab_name]
+		return "%s — %s (%d/%d)" % [_t("ui.quests.quests_uy_thac"), tab_name, act_n, cap]
+	return "%s — %s" % [_t("ui.quests.quests_uy_thac"), tab_name]
 
 
 ## Returns the currently active sub-tab id.
@@ -117,7 +117,7 @@ func _build() -> void:
 			_build_journal_tab(ground, active_list, Array(v.get("completed", [])), cap)
 
 	var foot := Label.new()
-	foot.text = tr("Ủy thác (J) · Tối đa %d ủy thác đang nhận · Thưởng vĩnh viễn: %.1f / %.0f W") % [cap, gain_w, cap_w]
+	foot.text = _t("ui.quests.uy_thac_j_toi_a_uy_thac_ang_nhan_thuong_vinh", {"p0": cap, "p1": ("%.1f" % (gain_w)), "p2": ("%.0f" % (cap_w))})
 	foot.theme_type_variation = &"RowLabel"
 	foot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -136,15 +136,13 @@ func _build_header(
 ) -> void:
 	var summary := Label.new()
 	summary.name = "QuestsSummary"
-	summary.text = tr("Ủy thác đang làm: %d/%d  ·  Lời mời: %d  ·  Bảng ủy thác: %d  ·  Chuỗi sự kiện: %d") % [
-		active_list.size(), cap, offers_list.size(), board_list.size(), stories_list.size(),
-	]
+	summary.text = _t("ui.quests.uy_thac_ang_lam_d_d_loi_moi_d_bang_uy_thac_d", {"p0": active_list.size(), "p1": cap, "p2": offers_list.size(), "p3": board_list.size(), "p4": stories_list.size()})
 	summary.theme_type_variation = &"RowLabel"
 	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	TooltipLayer.set_tip(summary, {
-		"title": tr("Sổ Ủy Thác & Chuỗi Sự Kiện"),
-		"fact": tr("Thưởng vĩnh viễn: %.1f / %.0f W") % [gain_w, cap_w],
-		"summary": tr("Nhận tối đa %d ủy thác cùng lúc. Chuỗi sự kiện tách biệt khỏi hạn mức ủy thác.") % cap,
+		"title": _t("ui.quests.so_uy_thac_chuoi_su_kien"),
+		"fact": _t("ui.quests.thuong_vinh_vien_w", {"p0": ("%.1f" % (gain_w)), "p1": ("%.0f" % (cap_w))}),
+		"summary": _t("ui.quests.nhan_toi_a_uy_thac_cung_luc_chuoi_su_kien_ta", {"p0": cap}),
 	})
 	header.add_child(summary)
 
@@ -169,12 +167,12 @@ func _build_nav(
 	cap_w: float,
 	can_boon: bool
 ) -> void:
-	var nav_box: VBoxContainer = Illustrated.inset(parent, tr("Danh mục (Sections)"))
+	var nav_box: VBoxContainer = Illustrated.inset(parent, _t("ui.quests.danh_muc_sections"))
 	nav_box.get_parent().name = "QuestNav"
 	for tid in TAB_ORDER:
 		nav_box.add_child(_make_tab_button(tid, _tab_count_label(tid, active_list, offers_list, board_list, stories_list, cap), false))
 
-	var meter_box: VBoxContainer = Illustrated.inset(parent, tr("Thưởng vĩnh viễn (Cap)"))
+	var meter_box: VBoxContainer = Illustrated.inset(parent, _t("ui.quests.thuong_vinh_vien_cap"))
 	var ml := Label.new()
 	ml.text = "%.1f / %.0f W%s" % [gain_w, cap_w, (" (0 W còn lại)" if not can_boon else "")]
 	ml.theme_type_variation = &"RowLabel"
@@ -185,7 +183,7 @@ func _build_nav(
 
 	# Compact active stories overview in sidebar so story budget left stays visible alongside Journal (AC-QS-81).
 	if not stories_list.is_empty():
-		var sb: VBoxContainer = Illustrated.inset(parent, tr("Chuỗi sự kiện đang chạy"))
+		var sb: VBoxContainer = Illustrated.inset(parent, _t("ui.quests.chuoi_su_kien_ang_chay"))
 		sb.get_parent().name = "SidebarStories"
 		for raw_s in stories_list:
 			if not (raw_s is Dictionary):
@@ -223,10 +221,10 @@ func _make_tab_button(tab_id: String, count_str: String, is_compact: bool) -> Bu
 # --- Tab 1: Active Journal -------------------------------------------------------------------------------------------
 
 func _build_journal_tab(parent: Control, active_list: Array, completed_list: Array, cap: int) -> void:
-	var box: VBoxContainer = section_in(parent, "active_journal", tr("Nhật ký ủy thác đang làm (%d/%d)") % [active_list.size(), cap])
+	var box: VBoxContainer = section_in(parent, "active_journal", _t("ui.quests.nhat_ky_uy_thac_ang_lam", {"p0": active_list.size(), "p1": cap}))
 	box.get_parent().name = "ActiveJournalSection"
 	if active_list.is_empty():
-		var empty_l := line(tr("Chưa nhận ủy thác nào. Xem mục Lời mời hoặc Bảng ủy thác tại địa điểm hiện tại."), box)
+		var empty_l := line(_t("ui.quests.chua_nhan_uy_thac_nao_xem_muc_loi_moi_hoac_b"), box)
 		empty_l.name = "EmptyJournal"
 	else:
 		for raw_q in active_list:
@@ -234,7 +232,7 @@ func _build_journal_tab(parent: Control, active_list: Array, completed_list: Arr
 				_add_active_quest_card(box, raw_q as Dictionary)
 
 	if not completed_list.is_empty():
-		var cbox: VBoxContainer = section_in(parent, "completed_quests", tr("Ủy thác đã kết thúc (%d)") % completed_list.size())
+		var cbox: VBoxContainer = section_in(parent, "completed_quests", _t("ui.quests.uy_thac_a_ket_thuc", {"p0": completed_list.size()}))
 		for raw_c in completed_list.slice(0, 8):
 			if not (raw_c is Dictionary):
 				continue
@@ -291,7 +289,7 @@ func _add_active_quest_card(parent: Control, q: Dictionary) -> void:
 
 	top.add_child(_badge_pill(_tier_label(str(q.get("tier", ""))), Illustrated.PAPER_TILE, Illustrated.GILT))
 	top.add_child(_badge_pill(
-		tr("Khuyết chủ (Orphaned)") if is_orphaned else tr("Giai đoạn %d/%d") % [stage_n, stage_cnt],
+		_t("ui.quests.khuyet_chu_orphaned") if is_orphaned else _t("ui.quests.giai_oan", {"p0": stage_n, "p1": stage_cnt}),
 		Illustrated.CINNABAR if is_orphaned else Illustrated.PAPER_TILE,
 		Illustrated.BONE if is_orphaned else Illustrated.INK
 	))
@@ -306,13 +304,7 @@ func _add_active_quest_card(parent: Control, q: Dictionary) -> void:
 	var offerer_str: String = str(q.get("offerer_name", ""))
 	var budget_b: int = int(Dictionary(q.get("budget", {})).get("B", 0))
 	var paid_tot: int = int(q.get("paid_total", 0))
-	meta.text = tr("Người giao: %s  ·  Còn lại: %d mùa (cần ~%d mùa)  ·  Ngân sách: %d LT (đã nhận %d LT)") % [
-		offerer_str if offerer_str != "" else tr("Bảng ủy thác"),
-		seasons_left,
-		rem_s,
-		budget_b,
-		paid_tot,
-	]
+	meta.text = _t("ui.quests.nguoi_giao_s_con_lai_d_mua_can_d_mua_ngan_sa", {"p0": offerer_str if offerer_str != "" else _t("ui.quests.bang_uy_thac"), "p1": seasons_left, "p2": rem_s, "p3": budget_b, "p4": paid_tot})
 	col.add_child(meta)
 
 	if tight:
@@ -320,7 +312,7 @@ func _add_active_quest_card(parent: Control, q: Dictionary) -> void:
 		warn_panel.name = "TightDeadlineWarn_" + qid
 		warn_panel.add_theme_stylebox_override("panel", Illustrated.box(Illustrated.PAPER_TILE, Illustrated.CINNABAR, 1, 6.0, 2))
 		var wl := Label.new()
-		wl.text = tr("⚠ Cảnh báo gấp hạn! Chỉ còn %d mùa nhưng các bước còn lại cần ít nhất %d mùa.") % [seasons_left, rem_s]
+		wl.text = _t("ui.quests.canh_bao_gap_han_chi_con_mua_nhung_cac_buoc", {"p0": seasons_left, "p1": rem_s})
 		wl.theme_type_variation = &"RowLabel"
 		wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		wl.add_theme_color_override("font_color", Illustrated.CINNABAR)
@@ -328,13 +320,13 @@ func _add_active_quest_card(parent: Control, q: Dictionary) -> void:
 		col.add_child(warn_panel)
 
 	if not cur.is_empty():
-		var st_box: VBoxContainer = Illustrated.inset(col, tr("Bước hiện tại (%d/%d): %s") % [stage_n, stage_cnt, _stage_kind_label(cur_kind)])
+		var st_box: VBoxContainer = Illustrated.inset(col, _t("ui.quests.buoc_hien_tai", {"p0": stage_n, "p1": stage_cnt, "p2": _stage_kind_label(cur_kind)}))
 		var st_title: String = str(cur.get("title", ""))
 		var st_place: String = str(cur.get("place_name", cur.get("place_id", "")))
 		var st_desc: String = str(cur.get("description", _text_join(cur.get("text", []))))
 		var head_txt: String = st_title
 		if st_place != "":
-			head_txt += (" — " if head_txt != "" else "") + tr("Địa điểm: %s") % st_place
+			head_txt += (" — " if head_txt != "" else "") + _t("ui.quests.ia_iem", {"p0": st_place})
 		if head_txt != "":
 			var hl := Label.new()
 			hl.text = head_txt
@@ -354,13 +346,9 @@ func _add_active_quest_card(parent: Control, q: Dictionary) -> void:
 			if ls is Dictionary:
 				var ld: Dictionary = ls as Dictionary
 				var lp: String = str(ld.get("place_name", ld.get("place_id", "")))
-				parts.append(tr("Bước %d: [%s]%s") % [
-					int(ld.get("stage", 0)),
-					_stage_kind_label(str(ld.get("kind", ""))),
-					(" tại %s" % lp) if lp != "" else "",
-				])
+				parts.append(_t("ui.quests.buoc_d_s_s", {"p0": int(ld.get("stage", 0)), "p1": _stage_kind_label(str(ld.get("kind", ""))), "p2": (" tại %s" % lp) if lp != "" else ""}))
 		var ll := Label.new()
-		ll.text = tr("Các bước sau (chỉ loại & nơi): ") + " · ".join(parts)
+		ll.text = _t("ui.quests.cac_buoc_sau_chi_loai_noi") + " · ".join(parts)
 		ll.theme_type_variation = &"RowLabel"
 		ll.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		ll.add_theme_color_override("font_color", Color(Illustrated.INK, 0.78))
@@ -374,29 +362,29 @@ func _add_active_quest_card(parent: Control, q: Dictionary) -> void:
 
 	match cur_kind:
 		"deliver":
-			var db := action_button(tr("Giao nộp vật phẩm (1 mùa)"), "quest_deliver", [qid, ""], actions)
+			var db := action_button(_t("ui.quests.giao_nop_vat_pham_1_mua"), "quest_deliver", [qid, ""], actions)
 			db.name = "Deliver_" + qid
 			db.theme_type_variation = &"CommitButton"
 		"mission":
-			var mb := action_button(tr("Làm nhiệm vụ ủy thác (1 mùa)"), "quest_mission", [qid], actions)
+			var mb := action_button(_t("ui.quests.lam_nhiem_vu_uy_thac_1_mua"), "quest_mission", [qid], actions)
 			mb.name = "Mission_" + qid
 			mb.theme_type_variation = &"CommitButton"
 		"event", "defeat":
-			var sb := action_button(tr("Bắt đầu bước này (1 mùa)"), "quest_start_stage", [qid], actions)
+			var sb := action_button(_t("ui.quests.bat_au_buoc_nay_1_mua"), "quest_start_stage", [qid], actions)
 			sb.name = "StartStage_" + qid
 			sb.theme_type_variation = &"CommitButton"
 
 	var cur_place_id: String = str(cur.get("place_id", ""))
 	if cur_place_id != "":
-		var tb := action_button(tr("Đi tới %s") % str(cur.get("place_name", cur_place_id)), "travel_place", [cur_place_id], actions)
+		var tb := action_button(_t("ui.quests.i_toi", {"p0": str(cur.get("place_name", cur_place_id))}), "travel_place", [cur_place_id], actions)
 		tb.name = "Travel_" + qid
 		tb.theme_type_variation = &"TextButton"
 
 	if is_orphaned:
-		var drop_b := action_button(tr("Bỏ ủy thác (không phạt)"), "quest_drop", [qid], actions)
+		var drop_b := action_button(_t("ui.quests.bo_uy_thac_khong_phat"), "quest_drop", [qid], actions)
 		drop_b.name = "Drop_" + qid
 	else:
-		var ab := action_button(tr("Từ bỏ (Abandon)"), "quest_abandon", [qid], actions)
+		var ab := action_button(_t("ui.quests.tu_bo_abandon"), "quest_abandon", [qid], actions)
 		ab.name = "Abandon_" + qid
 
 	parent.add_child(card)
@@ -413,10 +401,10 @@ func _build_offers_tab(
 	cap_w: float,
 	can_boon: bool
 ) -> void:
-	var box: VBoxContainer = section_in(parent, "quest_offers", tr("Lời mời ủy thác cá nhân & tông môn (%d)") % offers_list.size())
+	var box: VBoxContainer = section_in(parent, "quest_offers", _t("ui.quests.loi_moi_uy_thac_ca_nhan_tong_mon", {"p0": offers_list.size()}))
 	box.get_parent().name = "OffersSection"
 	if offers_list.is_empty():
-		var empty_l := line(tr("Hiện không có lời mời ủy thác nào. Gặp gỡ nhân vật hoặc hỏi việc (Hỏi việc / Ask for work) để nhận đề nghị."), box)
+		var empty_l := line(_t("ui.quests.hien_khong_co_loi_moi_uy_thac_nao_gap_go_nha"), box)
 		empty_l.name = "EmptyOffers"
 		return
 	for raw_o in offers_list:
@@ -483,14 +471,14 @@ func _add_offer_card(
 		Illustrated.CINNABAR if tier in ["major", "legendary"] else Illustrated.PAPER_TILE,
 		Illustrated.BONE if tier in ["major", "legendary"] else Illustrated.GILT
 	))
-	top.add_child(_badge_pill(tr("Hạn: %d mùa") % deadline, Illustrated.PAPER_TILE, Illustrated.INK))
+	top.add_child(_badge_pill(_t("ui.quests.han_mua", {"p0": deadline}), Illustrated.PAPER_TILE, Illustrated.INK))
 
 	# Offerer, Place, Source Fact, Adversary (Rule 6, AC-QS-79, AC-QS-119)
 	var meta_lines: PackedStringArray = PackedStringArray()
 	if offerer_name != "":
-		meta_lines.append(tr("Người giao (%s): %s") % [_offer_kind_label(offer_kind), offerer_name])
+		meta_lines.append(_t("ui.quests.nguoi_giao", {"p0": _offer_kind_label(offer_kind), "p1": offerer_name}))
 	if place_name != "":
-		meta_lines.append(tr("Địa điểm: %s") % place_name)
+		meta_lines.append(_t("ui.quests.ia_iem", {"p0": place_name}))
 	if not meta_lines.is_empty():
 		var ml := Label.new()
 		ml.text = "  ·  ".join(meta_lines)
@@ -502,7 +490,7 @@ func _add_offer_card(
 	if sf_text != "":
 		var sfl := Label.new()
 		sfl.name = "SourceFact_" + qid
-		sfl.text = tr("Nguyên do (Source fact): %s") % sf_text
+		sfl.text = _t("ui.quests.nguyen_do_source_fact", {"p0": sf_text})
 		sfl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		sfl.add_theme_color_override("font_color", Illustrated.INK)
 		col.add_child(sfl)
@@ -518,7 +506,7 @@ func _add_offer_card(
 	if adversary_name != "":
 		var adv_l := Label.new()
 		adv_l.name = "Adversary_" + qid
-		adv_l.text = tr("Đối thủ liên quan (Adversary): %s") % adversary_name
+		adv_l.text = _t("ui.quests.oi_thu_lien_quan_adversary", {"p0": adversary_name})
 		adv_l.theme_type_variation = &"RowLabel"
 		adv_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		adv_l.add_theme_color_override("font_color", Illustrated.CINNABAR)
@@ -526,7 +514,7 @@ func _add_offer_card(
 
 	# Resolved world effects (outcomes: ending, role, effect, amount; AC-QS-119, AC-QS-128)
 	if not outcomes.is_empty():
-		var ob: VBoxContainer = Illustrated.inset(col, tr("Tác động thế giới (Resolved World Outcomes)"))
+		var ob: VBoxContainer = Illustrated.inset(col, _t("ui.quests.tac_ong_the_gioi_resolved_world_outcomes"))
 		ob.get_parent().name = "WorldOutcomes_" + qid
 		var ogrid: GridContainer = Illustrated.grid(ob, 1 if compact else 2, 4)
 		for raw_oc in outcomes:
@@ -551,10 +539,10 @@ func _add_offer_card(
 	for sp in stage_pays:
 		sp_strs.append("%d LT" % int(sp))
 	var bd_lines: Array = [
-		tr("Tổng ngân sách B: %d LT (S_plan = %d mùa)") % [b_val, s_plan],
-		tr("Thưởng các bước: %s") % (", ".join(sp_strs) if not sp_strs.is_empty() else "—"),
-		tr("Thưởng chốt (Final): %d LT") % final_pay,
-		tr("Trần tiền mặt (20%%): %d LT  ·  Trần giao nộp (50%%): %d LT") % [cash_max, deliver_max],
+		_t("ui.quests.tong_ngan_sach_b_lt_s_plan_mua", {"p0": b_val, "p1": s_plan}),
+		_t("ui.quests.thuong_cac_buoc", {"p0": (", ".join(sp_strs) if not sp_strs.is_empty() else "—")}),
+		_t("ui.quests.thuong_chot_final_lt", {"p0": final_pay}),
+		_t("ui.quests.tran_tien_mat_20_lt_tran_giao_nop_50_lt", {"p0": cash_max, "p1": deliver_max}),
 	]
 	var bd_panel := PanelContainer.new()
 	bd_panel.name = "BudgetBreakdown_" + qid
@@ -562,19 +550,14 @@ func _add_offer_card(
 	bd_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	bd_panel.add_theme_stylebox_override("panel", Illustrated.box(Illustrated.PAPER_TILE, Illustrated.BRASS_DIM, 1, 8.0, 2))
 	var bd_lbl := Label.new()
-	bd_lbl.text = tr("Ngân sách B = %d LT  (Các bước: %s · Chốt: %d LT · Trần tiền mặt: %d LT)") % [
-		b_val,
-		", ".join(sp_strs) if not sp_strs.is_empty() else "0",
-		final_pay,
-		cash_max,
-	]
+	bd_lbl.text = _t("ui.quests.ngan_sach_b_d_lt_cac_buoc_s_chot_d_lt_tran_t", {"p0": b_val, "p1": ", ".join(sp_strs) if not sp_strs.is_empty() else "0", "p2": final_pay, "p3": cash_max})
 	bd_lbl.theme_type_variation = &"RowLabel"
 	bd_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bd_panel.add_child(bd_lbl)
 	TooltipLayer.set_tip(bd_panel, {
-		"title": tr("Chi tiết ngân sách ủy thác (Budget Breakdown)"),
+		"title": _t("ui.quests.chi_tiet_ngan_sach_uy_thac_budget_breakdown"),
 		"fact": "%d LT" % b_val,
-		"summary": tr("Ngân sách bị khóa cố định ngay khi nhận ủy thác (Formula A)."),
+		"summary": _t("ui.quests.ngan_sach_bi_khoa_co_inh_ngay_khi_nhan_uy_th"),
 		"lines": bd_lines,
 	})
 	col.add_child(bd_panel)
@@ -582,16 +565,16 @@ func _add_offer_card(
 	# Stage 1 in full + Later stages as kind & place ONLY (AC-QS-79)
 	if not stage_1.is_empty():
 		var s1_kind: String = str(stage_1.get("kind", ""))
-		var s1_box: VBoxContainer = Illustrated.inset(col, tr("Bước 1 (Chi tiết đầy đủ): %s") % _stage_kind_label(s1_kind))
+		var s1_box: VBoxContainer = Illustrated.inset(col, _t("ui.quests.buoc_1_chi_tiet_ay_u", {"p0": _stage_kind_label(s1_kind)}))
 		s1_box.get_parent().name = "Stage1Full_" + qid
 		var s1_title: String = str(stage_1.get("title", ""))
 		var s1_place: String = str(stage_1.get("place_name", stage_1.get("place_id", "")))
 		var s1_win: int = int(stage_1.get("window", 0))
 		var s1_head: String = s1_title
 		if s1_place != "":
-			s1_head += (" — " if s1_head != "" else "") + tr("Tại: %s") % s1_place
+			s1_head += (" — " if s1_head != "" else "") + _t("ui.quests.tai", {"p0": s1_place})
 		if s1_win > 0:
-			s1_head += tr(" (Cửa sổ: %d mùa)") % s1_win
+			s1_head += _t("ui.quests.cua_so_mua", {"p0": s1_win})
 		if s1_head != "":
 			var shl := Label.new()
 			shl.text = s1_head
@@ -612,10 +595,10 @@ func _add_offer_card(
 			var st_num: int = int(ls.get("stage", i + 2))
 			var lk: String = _stage_kind_label(str(ls.get("kind", "")))
 			var lp: String = str(ls.get("place_name", ls.get("place_id", "")))
-			l_parts.append(tr("Bước %d: [%s]%s") % [st_num, lk, (" tại %s" % lp) if lp != "" else ""])
+			l_parts.append(_t("ui.quests.buoc", {"p0": st_num, "p1": lk, "p2": (" tại %s" % lp) if lp != "" else ""}))
 		var lsl := Label.new()
 		lsl.name = "LaterStages_" + qid
-		lsl.text = tr("Các bước sau (chỉ hiện loại & địa điểm): ") + "  ·  ".join(l_parts)
+		lsl.text = _t("ui.quests.cac_buoc_sau_chi_hien_loai_ia_iem") + "  ·  ".join(l_parts)
 		lsl.theme_type_variation = &"RowLabel"
 		lsl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lsl.add_theme_color_override("font_color", Color(Illustrated.INK, 0.8))
@@ -637,10 +620,10 @@ func _add_offer_card(
 		lgl.theme_type_variation = &"RowLabel"
 		lgl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		if no_room:
-			lgl.text = tr("⚠ Không còn hạn mức thưởng vĩnh viễn (%.1f / %.0f W — còn 0 W): hoàn thành ủy thác này sẽ KHÔNG trao thưởng chỉ số vĩnh viễn hay điểm Đạo Đồ.") % [gain_w, cap_w]
+			lgl.text = _t("ui.quests.khong_con_han_muc_thuong_vinh_vien_w_con_0_w", {"p0": ("%.1f" % (gain_w)), "p1": ("%.0f" % (cap_w))})
 			lgl.add_theme_color_override("font_color", Illustrated.CINNABAR)
 		else:
-			lgl.text = tr("✦ Có cơ hội nhận thưởng vĩnh viễn (Quest Boon / Điểm Đạo Đồ · Đã dùng %.1f / %.0f W).") % [gain_w, cap_w]
+			lgl.text = _t("ui.quests.co_co_hoi_nhan_thuong_vinh_vien_quest_boon_i", {"p0": ("%.1f" % (gain_w)), "p1": ("%.0f" % (cap_w))})
 			lgl.add_theme_color_override("font_color", Illustrated.GILT)
 		lg_panel.add_child(lgl)
 		col.add_child(lg_panel)
@@ -650,13 +633,13 @@ func _add_offer_card(
 	actions.add_theme_constant_override("separation", 10)
 	col.add_child(actions)
 
-	var accept_reason: String = tr("Đã đủ %d/%d ủy thác đang làm.") % [active_count, cap] if active_count >= cap else ""
-	var acc := action_button(tr("Nhận ủy thác (Accept)"), "quest_accept", [qid], actions, accept_reason)
+	var accept_reason: String = _t("ui.quests.a_u_uy_thac_ang_lam", {"p0": active_count, "p1": cap}) if active_count >= cap else ""
+	var acc := action_button(_t("ui.quests.nhan_uy_thac_accept"), "quest_accept", [qid], actions, accept_reason)
 	acc.name = "Accept_" + qid
 	acc.theme_type_variation = &"CommitButton"
 
 	if not is_board:
-		var dec := action_button(tr("Từ chối (Decline)"), "quest_decline", [qid], actions)
+		var dec := action_button(_t("ui.quests.tu_choi_decline"), "quest_decline", [qid], actions)
 		dec.name = "Decline_" + qid
 
 	parent.add_child(card)
@@ -665,16 +648,16 @@ func _add_offer_card(
 # --- Tab 3: Board (AC-QS-80) -----------------------------------------------------------------------------------------
 
 func _build_board_tab(parent: Control, board_list: Array, active_count: int, cap: int) -> void:
-	var box: VBoxContainer = section_in(parent, "quest_board", tr("Bảng ủy thác địa phương (%d/3)") % board_list.size())
+	var box: VBoxContainer = section_in(parent, "quest_board", _t("ui.quests.bang_uy_thac_ia_phuong_3", {"p0": board_list.size()}))
 	box.get_parent().name = "BoardSection"
 	var info := Label.new()
 	info.name = "BoardInfo"
-	info.text = tr("Bảng ủy thác tại Tông môn / Trấn thị đăng tối đa 3 phiếu (Tạp vụ / Thường vụ). Xem hoặc bỏ qua phiếu trên bảng KHÔNG kích hoạt hồi chiêu.")
+	info.text = _t("ui.quests.bang_uy_thac_tai_tong_mon_tran_thi_ang_toi_a")
 	info.theme_type_variation = &"RowLabel"
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(info)
 	if board_list.is_empty():
-		var empty_l := line(tr("Địa điểm hiện tại không có phiếu nào trên bảng ủy thác."), box)
+		var empty_l := line(_t("ui.quests.ia_iem_hien_tai_khong_co_phieu_nao_tren_bang"), box)
 		empty_l.name = "EmptyBoard"
 		return
 	for raw_b in board_list:
@@ -685,10 +668,10 @@ func _build_board_tab(parent: Control, board_list: Array, active_count: int, cap
 # --- Tab 4: Stories (AC-QS-81) ---------------------------------------------------------------------------------------
 
 func _build_stories_tab(parent: Control, stories_list: Array) -> void:
-	var box: VBoxContainer = section_in(parent, "active_stories", tr("Chuỗi sự kiện đang diễn ra (%d)") % stories_list.size())
+	var box: VBoxContainer = section_in(parent, "active_stories", _t("ui.quests.chuoi_su_kien_ang_dien_ra", {"p0": stories_list.size()}))
 	box.get_parent().name = "StoriesSection"
 	if stories_list.is_empty():
-		var empty_l := line(tr("Chưa có chuỗi sự kiện nào đang mở. Khám phá thế giới, trò chuyện với nhân vật hoặc kích hoạt cơ duyên để mở mạch truyện."), box)
+		var empty_l := line(_t("ui.quests.chua_co_chuoi_su_kien_nao_ang_mo_kham_pha_th"), box)
 		empty_l.name = "EmptyStories"
 		return
 	for raw_st in stories_list:
@@ -727,7 +710,7 @@ func _build_stories_tab(parent: Control, stories_list: Array) -> void:
 		var last_ev: String = str(st.get("last_event", ""))
 		if last_ev != "":
 			var le := Label.new()
-			le.text = tr("Sự kiện gần nhất: %s") % last_ev
+			le.text = _t("ui.quests.su_kien_gan_nhat", {"p0": last_ev})
 			le.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			col.add_child(le)
 
@@ -735,11 +718,7 @@ func _build_stories_tab(parent: Control, stories_list: Array) -> void:
 		meta.name = "StoryBudget_" + sid
 		meta.theme_type_variation = &"RowLabel"
 		meta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		meta.text = tr("Ngân sách chuỗi còn lại: %d LT  ·  Vật phẩm còn lại: %d  ·  Hết hạn sau: %d mùa") % [
-			int(st.get("budget_left", 0)),
-			int(st.get("items_left", 0)),
-			int(st.get("timeout_left", 0)),
-		]
+		meta.text = _t("ui.quests.ngan_sach_chuoi_con_lai_d_lt_vat_pham_con_la", {"p0": int(st.get("budget_left", 0)), "p1": int(st.get("items_left", 0)), "p2": int(st.get("timeout_left", 0))})
 		col.add_child(meta)
 		box.add_child(card)
 

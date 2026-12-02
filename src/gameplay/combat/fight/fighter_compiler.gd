@@ -196,8 +196,15 @@ static func character_build_file(c: Character, gd: GameData, db: WorldDB, sheet:
 	layers[0] = 0.0   # L1 is the Character's own attack_pct (its sheet lines), no typical stand-in (user, 2026-11-14)
 	layers[2] = gear_layer(c, gd, db, sheet, art_nums)
 	var gear: Dictionary = gear_defence(c, gd, db, sheet, float(pools.n_body) * sheet.mult("khi_huyet_pct"), base.ward, art_nums)
-	var d := {"name": c.name if c.name != "" else c.id, "realm": r, "layers": layers, "n_body": pools.n_body,
-		"n_qi": pools.n_qi, "ward": gear.ward, "stage_mult": Ladder.stage_mult(gd, c.stage)}
+	var stage_m: float = Ladder.stage_mult(gd, c.stage)
+	var n_body_v: float = float(pools.n_body)
+	var npc_way_mult: float = DaoWay.npc_power_mult(c, gd)
+	if npc_way_mult != 1.0:
+		var m_way: float = sqrt(maxf(0.01, npc_way_mult))
+		stage_m *= m_way
+		n_body_v *= m_way
+	var d := {"name": c.name if c.name != "" else c.id, "realm": r, "layers": layers, "n_body": n_body_v,
+		"n_qi": pools.n_qi, "ward": gear.ward, "stage_mult": stage_m}
 	if not gear.body.is_empty():
 		d["body"] = gear.body
 	var ck: Dictionary = _combat_keys_for(gd)
@@ -328,6 +335,15 @@ static func character_build_file(c: Character, gd: GameData, db: WorldDB, sheet:
 			w["source"] = "item %s" % str(rec.get("name", item_id))
 			w["own_slot"] = str(roles[0]) == "body_gear"
 			wards.append(w)
+	# Rare Way arts (`dao.md` Rule 3 & Edge Cases): fill open slots in deterministic sorted order, never forcing a slot.
+	if not c.way_nodes_open.is_empty() and arts.size() < slots:
+		for waid_v in DaoWay.held_arts(c, gd):
+			if arts.size() >= slots:
+				break
+			var waid: String = str(waid_v)
+			if lib.arts.has(waid) and not art_seen.has(waid):
+				art_seen[waid] = true
+				arts.append({"lib": waid})
 	d["items"] = items
 	d["modifiers"] = lines
 	if not tech_layers.is_empty():
@@ -365,11 +381,23 @@ static func character_build_file(c: Character, gd: GameData, db: WorldDB, sheet:
 		if to_engine.has(str(el)) and c.linh_can.purity(str(el)) > 0.0:
 			purity[to_engine[str(el)]] = c.linh_can.purity(str(el))
 	d["purity"] = purity
-	# the Đạo Đồ's held Effects (keystones, crown notables; ADR-0004 decision 3): their records run in the fight, their
-	# plain lines are already on the sheet; the counts some of them multiply by (empty_art_slots and art_elements the
-	# compiler counts itself)
+	# the Đạo Đồ's and The Way's held Effects (ADR-0004 decision 3, ADR-0016 decision 5): their records run in the
+	# single C++17 fight core through d["tree_effects"], their plain lines are already on the sheet.
 	var tree: DaoDoTree = DaoDoTree.load_map(gd)
 	var held: Array = tree.held_effects(c)
+	var way_held: Array = DaoWay.held_effects(c, gd)
+	if not way_held.is_empty():
+		var held_merged: Array = held.duplicate()
+		var held_seen: Dictionary = {}
+		for ef_h in held_merged:
+			held_seen[str(ef_h).split(" (")[0]] = true
+		for ef_w in way_held:
+			var ws: String = str(ef_w)
+			var wshort: String = ws.split(" (")[0]
+			if not held_seen.has(wshort):
+				held_seen[wshort] = true
+				held_merged.append(ws)
+		held = held_merged
 	if not held.is_empty():
 		d["tree_effects"] = held
 		d["tree_lines_on_sheet"] = true
@@ -603,6 +631,22 @@ static func build_swap_baseline(npc: Dictionary, gd: GameData, db: WorldDB, tree
 			purity[to_engine[str(el)]] = c_base.linh_can.purity(str(el))
 
 	var build_held: Array = DaoDoTree.load_map(gd).held_effects(c_base)
+	var way_held_b: Array = DaoWay.held_effects(c_base, gd)
+	if not way_held_b.is_empty():
+		var bh_merged: Array = build_held.duplicate()
+		var bh_seen: Dictionary = {}
+		for ef_bh in bh_merged:
+			bh_seen[str(ef_bh).split(" (")[0]] = true
+		for ef_wb in way_held_b:
+			var wbs: String = str(ef_wb)
+			var wbshort: String = wbs.split(" (")[0]
+			if not bh_seen.has(wbshort):
+				bh_seen[wbshort] = true
+				bh_merged.append(wbs)
+		build_held = bh_merged
+	var way_art_ids_b: Array = DaoWay.held_arts(c_base, gd)
+	var npc_way_mult_b: float = DaoWay.npc_power_mult(c_base, gd)
+	var npc_way_sqrt_b: float = sqrt(maxf(0.01, npc_way_mult_b)) if npc_way_mult_b != 1.0 else 1.0
 
 	var cap16_effects: Array = []
 	if c_base.has_capability(16):
@@ -638,7 +682,9 @@ static func build_swap_baseline(npc: Dictionary, gd: GameData, db: WorldDB, tree
 		"opts": opts.duplicate(true),
 		"r": r,
 		"base_typical": base_typical,
-		"stage_mult": stage_mult,
+		"stage_mult": stage_mult * npc_way_sqrt_b,
+		"npc_way_sqrt": npc_way_sqrt_b,
+		"way_art_ids": way_art_ids_b,
 		"name_str": name_str,
 		"lib": lib,
 		"combat_keys": combat_keys,
@@ -707,6 +753,8 @@ static func _shallow_clone_for_swap(src: Character, new_eq: Array, new_slots: Di
 	c.second_tech = src.second_tech
 	c.aux_tech = src.aux_tech
 	c.tree_nodes = src.tree_nodes
+	c.ways_unlocked = src.ways_unlocked
+	c.way_nodes_open = src.way_nodes_open
 	c.capabilities = src.capabilities
 	c.natal_item_id = src.natal_item_id
 	c.natal_seasons = src.natal_seasons
@@ -760,7 +808,7 @@ static func _compile_swap_variant(baseline: Dictionary, c_swap: Character, eff_o
 		"name": str(baseline.name_str),
 		"realm": r,
 		"layers": layers,
-		"n_body": pools.n_body,
+		"n_body": float(pools.n_body) * float(baseline.get("npc_way_sqrt", 1.0)),
 		"n_qi": pools.n_qi,
 		"ward": gear.ward,
 		"stage_mult": float(baseline.stage_mult),
@@ -831,6 +879,15 @@ static func _compile_swap_variant(baseline: Dictionary, c_swap: Character, eff_o
 			w["own_slot"] = str(roles[0]) == "body_gear"
 			wards.append(w)
 
+	# Rare Way arts (`dao.md` Rule 3 & Edge Cases): fill open slots in deterministic sorted order, never forcing a slot.
+	if arts.size() < slots:
+		for waid_sv in baseline.get("way_art_ids", []) as Array:
+			if arts.size() >= slots:
+				break
+			var waid_s: String = str(waid_sv)
+			if lib.arts.has(waid_s) and not art_seen.has(waid_s):
+				art_seen[waid_s] = true
+				arts.append({"lib": waid_s})
 	d["items"] = items
 	d["modifiers"] = lines
 	var tech_layers: Dictionary = baseline.tech_layers as Dictionary

@@ -29,8 +29,8 @@ func kind() -> String:
 
 func window_title(v: Dictionary) -> String:
 	if bool(v.get("index", false)) or bool(v.get("unknown", false)):
-		return tr("Wiki")
-	return tr("Wiki") + ": " + str(v.get("title", "")) + ((" (" + str(v.name_vi) + ")") if str(v.get("name_vi", "")) != "" else "")
+		return _t("ui.map.wiki")
+	return _t("ui.map.wiki") + ": " + str(v.get("title", "")) + ((" (" + str(v.name_vi) + ")") if str(v.get("name_vi", "")) != "" else "")
 
 
 func first_focus() -> Control:
@@ -66,8 +66,8 @@ func _build() -> void:
 		_build_index(v)
 	elif bool(v.get("unknown", false)):
 		_pane = Illustrated.inset(right, "")
-		line(tr("No entry for this word yet."), _pane)
-		_link(tr("← Index"), "")
+		line(_t("ui.wiki.no_entry_for_this_word_yet"), _pane)
+		_link(_t("ui.wiki.index"), "")
 	else:
 		_build_entry(v)
 	var pad_bottom := Control.new()
@@ -77,8 +77,8 @@ func _build() -> void:
 
 
 func _build_index(v: Dictionary) -> void:
-	_search.placeholder_text = tr("Search the wiki…  (Ctrl+F)")
-	_search.accessibility_name = tr("Search the wiki")
+	_search.placeholder_text = _t("ui.wiki.search_the_wiki_ctrl_f")
+	_search.accessibility_name = _t("ui.wiki.search_the_wiki")
 	if not _search.text_changed.is_connected(_on_search):
 		_search.text_changed.connect(_on_search)
 	header.add_child(_search)
@@ -86,7 +86,7 @@ func _build_index(v: Dictionary) -> void:
 	header.add_child(_count)
 	for cat in Array(v.get("categories", [])):
 		var entries: Array = Array(cat.get("entries", []))
-		var box: VBoxContainer = section_in(_pane, str(cat.id), "%s (%d)" % [tr(str(cat.title)), entries.size()])
+		var box: VBoxContainer = section_in(_pane, str(cat.id), "%s (%d)" % [_t_dyn(str(cat.title)), entries.size()])
 		var flow := HFlowContainer.new()
 		flow.add_theme_constant_override("h_separation", 14)
 		flow.add_theme_constant_override("v_separation", 6)
@@ -114,7 +114,7 @@ func _build_index(v: Dictionary) -> void:
 # The Contents pane: each category as a text button; the current entry's category open with its entries, the
 # current one marked, and the active/selected category clearly highlighted.
 func _build_nav(parent: Control, nav: Array, v: Dictionary) -> void:
-	var box: VBoxContainer = Illustrated.inset(parent, tr("Contents"))
+	var box: VBoxContainer = Illustrated.inset(parent, _t("ui.wiki.contents"))
 	box.add_theme_constant_override("separation", 2)
 	box.get_parent().name = "Contents"
 	var index: bool = bool(v.get("index", false))
@@ -131,13 +131,13 @@ func _build_nav(parent: Control, nav: Array, v: Dictionary) -> void:
 		b.name = "Nav_" + cid
 		b.theme_type_variation = &"TextButton"
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.text = ("▾ " if mine else "") + "%s (%d)" % [tr(str(cat.title)), entries.size()]
+		b.text = ("▾ " if mine else "") + "%s (%d)" % [_t_dyn(str(cat.title)), entries.size()]
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if index:
-			b.accessibility_name = tr("%s: go to the section") % tr(str(cat.title))
+			b.accessibility_name = _t("ui.wiki.go_to_the_section", {"p0": _t_dyn(str(cat.title))})
 			b.pressed.connect(_select_category.bind(cid))
 		else:
-			b.accessibility_name = tr("%s: back to the index") % tr(str(cat.title))
+			b.accessibility_name = _t("ui.wiki.back_to_the_index", {"p0": _t_dyn(str(cat.title))})
 			b.pressed.connect(func(): open_requested.emit("wiki", "", cid))
 		box.add_child(b)
 		_nav_buttons[cid] = b
@@ -208,7 +208,7 @@ func _refresh_nav_highlight() -> void:
 
 
 func _build_entry(v: Dictionary) -> void:
-	_pane = Illustrated.inset(_pane, tr(str(v.get("category", ""))))
+	_pane = Illustrated.inset(_pane, _t_dyn(str(v.get("category", ""))))
 	_pane.get_parent().name = "Article"
 	if str(v.get("icon", "")) != "":   # the entry's own art, large (a trait medallion, an item icon)
 		var pic := TextureRect.new()
@@ -248,17 +248,17 @@ func _build_entry(v: Dictionary) -> void:
 			if seg is Dictionary:
 				_link("→ " + str(seg.text), str(seg.key))
 	for f in Array(v.get("facts", [])):
-		line(tr(str(f)), _pane)
+		line(_t_dyn(str(f)), _pane)
 	for l in Array(v.get("links", [])):
 		_link(str(l.title), str(l.key))
-	_link(tr("← Index"), "")
+	_link(_t("ui.wiki.index"), "")
 
 
 func _link(text: String, key: String, parent: Control = null) -> LinkButton:
 	var b := LinkButton.new()
 	b.text = text
 	LinkStyle.apply(b, "term", "", "paper")
-	b.accessibility_name = text + ", " + tr("opens in the wiki")
+	b.accessibility_name = text + ", " + _t("ui.tooltip.opens_in_the_wiki")
 	b.pressed.connect(func(): open_requested.emit("wiki", key, ""))
 	(parent if parent != null else (_pane if _pane != null else body)).add_child(b)
 	return b
@@ -271,7 +271,7 @@ func _on_search(text: String) -> void:
 		var m: bool = q == "" or str(r[1]).contains(q)
 		(r[0] as Control).modulate.a = 1.0 if m else 0.4   # Searchable list: matches stay, the rest are dimmed in place
 		hit += 1 if m else 0
-	_count.text = "" if q == "" else tr("%d matches") % hit
+	_count.text = "" if q == "" else _t("ui.codex.matches", {"p0": hit})
 	_count.visible = _count.text != ""
 
 

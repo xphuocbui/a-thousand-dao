@@ -26,7 +26,7 @@ func kind() -> String:
 
 
 func window_title(_v: Dictionary) -> String:
-	return tr("News & Chronicles (Tin Giang Hồ & Bí Sử)")
+	return _t("ui.news.news_chronicles_tin_giang_ho_bi_su")
 
 
 func first_focus() -> Control:
@@ -79,7 +79,7 @@ func _build() -> void:
 		_build_news_section(ground, news_list)
 
 	var foot := Label.new()
-	foot.text = tr("Tin giang hồ (N) · Chỉ hiển thị tin người quen, sự kiện chấn động và bí sử đã giải mật")
+	foot.text = _t("ui.news.tin_giang_ho_n_chi_hien_thi_tin_nguoi_quen_s")
 	foot.theme_type_variation = &"RowLabel"
 	foot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -90,12 +90,12 @@ func _build() -> void:
 func _build_header(news_n: int, annals_n: int) -> void:
 	var summary := Label.new()
 	summary.name = "NewsSummary"
-	summary.text = tr("Tin giang hồ: %d  ·  Bí sử đã khai mở kiếp này: %d") % [news_n, annals_n]
+	summary.text = _t("ui.news.tin_giang_ho_bi_su_a_khai_mo_kiep_nay", {"p0": news_n, "p1": annals_n})
 	summary.theme_type_variation = &"RowLabel"
 	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	TooltipLayer.set_tip(summary, {
-		"title": tr("Tin Giang Hồ & Bí Sử"),
-		"summary": tr("Ghi nhận biến cố của nhân vật đã quen biết, sự kiện lớn toàn giới (AC-EV-36), và các thiên bí sử đã được giải mật trong kiếp này (AC-WG-56)."),
+		"title": _t("ui.news.tin_giang_ho_bi_su"),
+		"summary": _t("ui.news.ghi_nhan_bien_co_cua_nhan_vat_a_quen_biet_su"),
 	})
 	header.add_child(summary)
 
@@ -109,18 +109,18 @@ func _build_header(news_n: int, annals_n: int) -> void:
 		b.theme_type_variation = &"CommitButton" if active else &"TextButton"
 		match fid:
 			FILTER_ALL:
-				b.text = tr("Tất cả (%d)") % (news_n + annals_n)
+				b.text = _t("ui.news.tat_ca", {"p0": (news_n + annals_n)})
 			FILTER_NEWS:
-				b.text = tr("Tin giang hồ (%d)") % news_n
+				b.text = _t("ui.news.tin_giang_ho", {"p0": news_n})
 			FILTER_CHRONICLES:
-				b.text = tr("Bí sử đã khai mở (%d)") % annals_n
+				b.text = _t("ui.news.bi_su_a_khai_mo", {"p0": annals_n})
 		TooltipLayer.set_tip(b, b.text)
 		b.pressed.connect(func(): select_filter(fid))
 		tabs.add_child(b)
 	header.add_child(tabs)
 
-	_search.placeholder_text = tr("Tìm kiếm tin tức hoặc bí sử…  (Ctrl+F)")
-	_search.accessibility_name = tr("Search news and uncovered chronicles")
+	_search.placeholder_text = _t("ui.news.tim_kiem_tin_tuc_hoac_bi_su_ctrl_f")
+	_search.accessibility_name = _t("ui.news.search_news_and_uncovered_chronicles")
 	if not _search.text_changed.is_connected(_on_search):
 		_search.text_changed.connect(_on_search)
 	header.add_child(_search)
@@ -130,10 +130,10 @@ func _build_header(news_n: int, annals_n: int) -> void:
 
 
 func _build_chronicles_section(parent: Control, annals_list: Array) -> void:
-	var box: VBoxContainer = section_in(parent, "uncovered_chronicles", tr("Bí sử đã giải mật — Uncovered Chronicles (%d)") % annals_list.size())
+	var box: VBoxContainer = section_in(parent, "uncovered_chronicles", _t("ui.news.bi_su_a_giai_mat_uncovered_chronicles", {"p0": annals_list.size()}))
 	box.get_parent().name = "ChroniclesSection"
 	if annals_list.is_empty():
-		var empty_l := line(tr("Chưa giải mật thiên bí sử nào trong kiếp này. Theo đuổi các chuỗi sự kiện cổ sử để khai mở."), box)
+		var empty_l := line(_t("ui.news.chua_giai_mat_thien_bi_su_nao_trong_kiep_nay"), box)
 		empty_l.name = "EmptyChronicles"
 		return
 	for i in annals_list.size():
@@ -169,20 +169,20 @@ func _build_chronicles_section(parent: Control, annals_list: Array) -> void:
 		top.add_child(id_badge)
 
 		var tl := Label.new()
-		tl.text = title if title != cid else tr("Bí sử cổ đại")
+		tl.text = title if title != cid else _t("ui.news.bi_su_co_ai")
 		tl.theme_type_variation = &"HeadingLabel"
 		tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		top.add_child(tl)
 
 		var uncov_badge := Label.new()
-		uncov_badge.text = tr("✦ Bí sử đã giải mật")
+		uncov_badge.text = _t("ui.news.bi_su_a_giai_mat")
 		uncov_badge.theme_type_variation = &"RowLabel"
 		uncov_badge.add_theme_color_override("font_color", Illustrated.CINNABAR)
 		top.add_child(uncov_badge)
 
 		var date_l := Label.new()
-		date_l.text = tr("Năm %d · %s  ·  Hạng sử: %s") % [year_n, _season_name(season_n), str(data.get("tier", "annal"))]
+		date_l.text = _t("ui.news.nam_hang_su", {"p0": year_n, "p1": _season_name(season_n), "p2": str(data.get("tier", "annal"))})
 		date_l.theme_type_variation = &"RowLabel"
 		date_l.add_theme_color_override("font_color", Illustrated.GILT)
 		col.add_child(date_l)
@@ -194,7 +194,7 @@ func _build_chronicles_section(parent: Control, annals_list: Array) -> void:
 
 		TooltipLayer.set_tip(card, {
 			"title": "%s (%s)" % [title, cid],
-			"fact": tr("Bí sử đã giải mật · Năm %d") % year_n,
+			"fact": _t("ui.news.bi_su_a_giai_mat_nam", {"p0": year_n}),
 			"summary": text,
 		})
 		box.add_child(card)
@@ -202,10 +202,10 @@ func _build_chronicles_section(parent: Control, annals_list: Array) -> void:
 
 
 func _build_news_section(parent: Control, news_list: Array) -> void:
-	var box: VBoxContainer = section_in(parent, "world_news", tr("Tin giang hồ — World News (%d)") % news_list.size())
+	var box: VBoxContainer = section_in(parent, "world_news", _t("ui.news.tin_giang_ho_world_news", {"p0": news_list.size()}))
 	box.get_parent().name = "WorldNewsSection"
 	if news_list.is_empty():
-		var empty_l := line(tr("Chưa có tin tức mới từ người quen hoặc sự kiện lớn nào."), box)
+		var empty_l := line(_t("ui.news.chua_co_tin_tuc_moi_tu_nguoi_quen_hoac_su_ki"), box)
 		empty_l.name = "EmptyNews"
 		return
 	for i in news_list.size():
@@ -239,12 +239,12 @@ func _build_news_section(parent: Control, news_list: Array) -> void:
 		col.add_child(top)
 
 		var date_l := Label.new()
-		date_l.text = tr("Năm %d · %s") % [year_n, _season_name(season_n)]
+		date_l.text = _t("ui.news.nam", {"p0": year_n, "p1": _season_name(season_n)})
 		date_l.theme_type_variation = &"RowLabel"
 		date_l.add_theme_color_override("font_color", Illustrated.GILT)
 		top.add_child(date_l)
 
-		var tag_txt: String = tr("Tin chấn động (Newsworthy)") if is_major else tr("Tin người quen")
+		var tag_txt: String = _t("ui.news.tin_chan_ong_newsworthy") if is_major else _t("ui.news.tin_nguoi_quen")
 		var tag_l := Label.new()
 		tag_l.text = tag_txt
 		tag_l.theme_type_variation = &"RowLabel"
@@ -267,7 +267,7 @@ func _build_news_section(parent: Control, news_list: Array) -> void:
 			col.add_child(nl)
 
 		TooltipLayer.set_tip(card, {
-			"title": tr("Năm %d · %s") % [year_n, _season_name(season_n)],
+			"title": _t("ui.news.nam", {"p0": year_n, "p1": _season_name(season_n)}),
 			"fact": tag_txt,
 			"summary": text,
 		})
@@ -290,12 +290,7 @@ static func _filter_visible(items: Array) -> Array:
 
 
 static func _season_name(season_idx: int) -> String:
-	match season_idx % 4:
-		0: return "Xuân"
-		1: return "Hạ"
-		2: return "Thu"
-		3: return "Đông"
-	return "Xuân"
+	return HudReadouts.default_loc().fmt.season_name(season_idx)
 
 
 func _on_search(text: String) -> void:
@@ -306,7 +301,7 @@ func _on_search(text: String) -> void:
 		var m: bool = q == "" or str(r[1]).contains(q)
 		ctrl.visible = m
 		hit += 1 if m else 0
-	_count.text = "" if q == "" else tr("%d kết quả khớp") % hit
+	_count.text = "" if q == "" else _t("ui.news.ket_qua_khop", {"p0": hit})
 	_count.visible = _count.text != ""
 
 

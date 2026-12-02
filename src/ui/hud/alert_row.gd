@@ -11,6 +11,9 @@ extends PanelContainer
 ## `Delete` key, or Gamepad `X`. Registers 100% of tooltips through `TooltipLayer.set_tip()` (ADR-0005).
 
 ## Left-click or Enter/Space on an alert icon (routes to target_window / target_subject).
+func _t_dyn(raw: String) -> String:
+	return HudReadouts.t_dyn(raw, _loc())
+
 signal alert_activated(alert: Dictionary)
 ## Right-click, Delete key, or Gamepad X on a snoozable non-blocking alert icon.
 signal alert_snoozed(alert_id: String)
@@ -49,13 +52,13 @@ const GROUP_STYLE := {
 const ICON_GLYPHS := {
 	"event": "!",
 	"alert_event": "!",
-	"mercy": "⚔",
+	"mercy": "武",
 	"perk": "✦",
-	"succession": "☸",
-	"lifespan": "⧖",
-	"hourglass": "⧖",
-	"health": "♥",
-	"toxicity": "⚗",
+	"succession": "嗣",
+	"lifespan": "壽",
+	"hourglass": "壽",
+	"health": "血",
+	"toxicity": "毒",
 	"heart_demon": "魔",
 	"breakthrough": "▲",
 	"field": "苗",
@@ -89,6 +92,8 @@ var alert_row_gap: float = DEFAULT_GAP
 var alert_row_height: float = DEFAULT_ROW_H
 ## Player reduced-motion override (combined with DisplayServer.accessibility_should_reduce_animation() == 1).
 var reduced_motion_override: bool = false
+## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
+var loc: Loc = null
 
 var _hbox := HBoxContainer.new()
 var _live_assertive := Label.new()
@@ -97,6 +102,25 @@ var _last_fold: Dictionary = {}
 var _buttons_by_id: Dictionary = {}
 var _visible_ids: Array[String] = []
 var _last_blocking_ids: Dictionary = {}
+var _last_raw_alerts: Array = []
+var _last_compact: bool = false
+var _last_available_width: float = 640.0
+var _last_snoozed_ids: Dictionary = {}
+var _last_muted_kinds: Dictionary = {}
+
+
+func _loc() -> Loc:
+	return loc if loc != null else HudReadouts.default_loc()
+
+
+func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
+	return _loc().t(key, params, ctx)
+
+
+## Re-renders the currently displayed Z1a alerts in the active locale on [signal Loc.locale_changed].
+func refresh_locale() -> void:
+	if not _last_raw_alerts.is_empty():
+		show_alerts(_last_raw_alerts, _last_compact, _last_available_width, _last_snoozed_ids, _last_muted_kinds)
 
 
 func _init() -> void:
@@ -144,7 +168,7 @@ func configure(cfg: Dictionary) -> void:
 
 ## True when player setting or OS accessibility preference requests reduced animation (`== 1`, never truthiness).
 func is_reduced_motion() -> bool:
-	return reduced_motion_override or (DisplayServer.accessibility_should_reduce_animation() == 1)
+	return reduced_motion_override or InputGuards.should_reduce_animation()
 
 
 ## Updates Z1a alerts from a deep-copied [method Advisor.alerts] list, filtering out non-blocking snoozed
@@ -156,6 +180,11 @@ func show_alerts(
 	snoozed_ids: Dictionary = {},
 	muted_kinds: Dictionary = {}
 ) -> Dictionary:
+	_last_raw_alerts = raw_alerts.duplicate(true)
+	_last_compact = compact
+	_last_available_width = available_width
+	_last_snoozed_ids = snoozed_ids.duplicate(true)
+	_last_muted_kinds = muted_kinds.duplicate(true)
 	for child in _hbox.get_children():
 		_hbox.remove_child(child)
 		child.free()
@@ -310,16 +339,16 @@ func _make_alert_button(a: Dictionary) -> Button:
 	btn.set_meta(&"snoozable", snoozable)
 	_apply_chip_style(btn, sty, grp == "blocking")
 
-	var title_txt: String = _alert_title(a)
-	var body_txt: String = str(a.get("text", title_txt))
+	var title_txt: String = _alert_title(a, _loc())
+	var body_txt: String = _alert_body(a, _loc(), title_txt)
 	var fact_parts: PackedStringArray = PackedStringArray([grp.capitalize(), sev.capitalize()])
 	var target_win: String = str(a.get("target_window", ""))
 	if target_win != "":
-		fact_parts.append(tr("Click: open %s") % target_win)
+		fact_parts.append(_t("ui.alert_row.click_open", {"p0": target_win}))
 	if snoozable:
-		fact_parts.append(tr("Right-click / Del / X: snooze"))
+		fact_parts.append(_t("ui.alert_row.right_click_del_x_snooze"))
 	else:
-		fact_parts.append(tr("Blocking: cannot snooze"))
+		fact_parts.append(_t("ui.alert_row.blocking_cannot_snooze"))
 	var tip := {
 		"id": "z1a_alert:" + aid,
 		"title": title_txt,
@@ -368,12 +397,12 @@ func _make_overflow_chip(chip_text: String, is_blocking: bool, hidden_alerts: Ar
 		if raw_a is Dictionary:
 			var a: Dictionary = raw_a as Dictionary
 			lines.append("• [%s] %s" % [str(a.get("severity", "")).to_upper(), str(a.get("text", _alert_title(a)))])
-	var title_txt: String = tr("More blocking alerts (%d)") % hidden_alerts.size() if is_blocking else tr("More alerts (%d)") % hidden_alerts.size()
+	var title_txt: String = _t("ui.alert_row.more_blocking_alerts", {"p0": hidden_alerts.size()}) if is_blocking else _t("ui.alert_row.more_alerts", {"p0": hidden_alerts.size()})
 	TooltipLayer.set_tip(btn, {
 		"id": "z1a_overflow:" + ("blocking" if is_blocking else "non_blocking"),
 		"title": title_txt,
-		"fact": tr("Click to open the first folded alert"),
-		"summary": tr("Blocking alerts are never hidden.") if is_blocking else tr("Folded to stay within the HUD alert budget."),
+		"fact": _t("ui.alert_row.click_to_open_the_first_folded_alert"),
+		"summary": _t("ui.alert_row.blocking_alerts_are_never_hidden") if is_blocking else _t("ui.alert_row.folded_to_stay_within_the_hud_alert_budget"),
 		"lines": lines,
 	})
 	btn.accessibility_name = "%s: %s" % [title_txt, "; ".join(lines)]
@@ -411,14 +440,27 @@ static func _apply_chip_style(btn: Button, sty: Dictionary, bold_border: bool) -
 		btn.add_theme_color_override(ck, fg)
 
 
-static func _alert_title(a: Dictionary) -> String:
+static func _alert_title(a: Dictionary, l: Loc = null) -> String:
+	var loc_ref: Loc = l if l != null else HudReadouts.default_loc()
+	var tk: String = str(a.get("title_key", ""))
+	var params: Dictionary = Dictionary(a.get("params", {})) if a.get("params") is Dictionary else {}
+	if tk != "" and loc_ref != null and loc_ref.has_key(tk):
+		return loc_ref.t(tk, params)
 	var act: String = str(a.get("action", "")).strip_edges()
 	if act != "":
 		return act
-	var tk: String = str(a.get("title_key", ""))
 	if tk != "":
 		return tk.replace("alert.", "").replace(".title", "").replace("_", " ").capitalize()
 	return str(a.get("id", "Alert")).replace("_", " ").capitalize()
+
+
+static func _alert_body(a: Dictionary, l: Loc, fallback: String) -> String:
+	var loc_ref: Loc = l if l != null else HudReadouts.default_loc()
+	var bk: String = str(a.get("body_key", ""))
+	var params: Dictionary = Dictionary(a.get("params", {})) if a.get("params") is Dictionary else {}
+	if bk != "" and loc_ref != null and loc_ref.has_key(bk):
+		return loc_ref.t(bk, params)
+	return str(a.get("text", a.get("summary", fallback)))
 
 
 static func _safe_name(raw: String) -> String:

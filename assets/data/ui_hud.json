@@ -726,11 +726,17 @@
     },
     "fonts": {
       "body": "res://assets/fonts/literata/literata_vf.ttf",
+      "body_italic": "res://assets/fonts/literata/literata_italic_vf.ttf",
+      "italic": "res://assets/fonts/literata/literata_italic_vf.ttf",
       "heading": "res://assets/fonts/cormorant_garamond/cormorant_garamond_vf.ttf",
+      "cjk_fallback": "res://assets/fonts/cjk/noto_serif_cjk_subset.otf",
+      "symbol_fallback": "res://assets/fonts/symbols/noto_symbols2_subset.ttf",
       "body_weight": 400,
       "strong_weight": 600,
       "heading_weight": 600,
-      "italic": "res://assets/fonts/literata/literata_italic_vf.ttf"
+      "heading_spacing_top": 3,
+      "heading_line_spacing": 2,
+      "title_line_spacing": 3
     },
     "sizes": {
       "small": 14,

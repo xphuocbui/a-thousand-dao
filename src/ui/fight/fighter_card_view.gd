@@ -144,7 +144,7 @@ static func build_header(
 
 	var side_lbl := Label.new()
 	side_lbl.name = "FighterSideBadge"
-	side_lbl.text = TranslationServer.translate("You") if is_player else TranslationServer.translate("Foe")
+	side_lbl.text = HudReadouts.default_loc().t("ui.fight.you") if is_player else HudReadouts.default_loc().t("ui.fight.foe")
 	side_lbl.theme_type_variation = &"RowLabel"
 	side_lbl.add_theme_font_size_override(&"font_size", 12)
 	side_lbl.add_theme_color_override(&"font_color", SECT_MUTED)
@@ -168,7 +168,7 @@ static func build_header(
 	var sect_raw: String = str(card.get("sect_name", "")).strip_edges()
 	var sect_lbl := Label.new()
 	sect_lbl.name = "FighterSectLabel"
-	sect_lbl.text = sect_raw if sect_raw != "" else TranslationServer.translate("Rogue Cultivator")
+	sect_lbl.text = sect_raw if sect_raw != "" else HudReadouts.default_loc().t("ui.fight.rogue_cultivator")
 	sect_lbl.add_theme_font_size_override(&"font_size", 12)
 	sect_lbl.add_theme_color_override(&"font_color", SECT_MUTED)
 	sect_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -286,10 +286,10 @@ static func build_footer(card: Dictionary, width: float) -> Control:
 
 	var form_str: String = str(card.get("formation_label", "")).strip_edges()
 	if form_str == "":
-		form_str = TranslationServer.translate("Plain Row")
+		form_str = HudReadouts.default_loc().t("ui.fight.plain_row")
 	var flbl := Label.new()
 	flbl.name = "FighterFormationLabel"
-	flbl.text = "%s · %s" % [TranslationServer.translate("FORMATION"), form_str]
+	flbl.text = "%s · %s" % [HudReadouts.default_loc().t("ui.fight_card.formation"), form_str]
 	flbl.theme_type_variation = &"RowLabel"
 	flbl.add_theme_font_size_override(&"font_size", 12)
 	flbl.add_theme_color_override(&"font_color", Illustrated.GILT)
@@ -300,7 +300,7 @@ static func build_footer(card: Dictionary, width: float) -> Control:
 
 	var hint := Label.new()
 	hint.name = "FighterFooterHint"
-	hint.text = TranslationServer.translate("Middle-click or pause to lock · Esc to close")
+	hint.text = HudReadouts.default_loc().t("ui.fight_card.middle_click_or_pause_to_lock_esc_to_close")
 	hint.add_theme_font_size_override(&"font_size", 11)
 	hint.add_theme_color_override(&"font_color", MUTED_INK)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -432,7 +432,7 @@ static func _build_vitals_grid(card: Dictionary, width: float) -> PanelContainer
 	var hp_cur: float = maxf(0.0, float(card.get("hp_cur", 0.0)))
 	var hp_max: float = maxf(0.0, float(card.get("hp_max", 0.0)))
 	var hp_cell := _vital_cell(
-		TranslationServer.translate("HEALTH"),
+		HudReadouts.default_loc().t("ui.fight_card.health"),
 		"%s / %s" % [_fmt_amount(hp_cur), _fmt_amount(hp_max)],
 		""
 	)
@@ -445,7 +445,7 @@ static func _build_vitals_grid(card: Dictionary, width: float) -> PanelContainer
 	var res_pct: float = float(card.get("reserved_pct", 0.0))
 	var res_note: String = ("res %.0f%%" % res_pct) if res_pct >= 0.5 else ""
 	var qi_cell := _vital_cell(
-		TranslationServer.translate("LINH LỰC"),
+		HudReadouts.default_loc().t("ui.fight_card.linh_luc"),
 		"%s / %s" % [_fmt_amount(qi_cur), _fmt_amount(qi_max)],
 		res_note
 	)
@@ -465,14 +465,14 @@ static func _build_vitals_grid(card: Dictionary, width: float) -> PanelContainer
 	var ward_layer: float = float(card.get("ward_layer", 1.0))
 	var drain: float = float(card.get("drain", 0.0))
 	var ward_txt: String = "%s pts · ×%.2f · drain %s" % [_fmt_amount(ward_pts), ward_layer, _fmt_amount(drain)]
-	var ward_cell := _vital_cell(TranslationServer.translate("WARD"), ward_txt, "", 13)
+	var ward_cell := _vital_cell(HudReadouts.default_loc().t("ui.fight_card.ward"), ward_txt, "", 13)
 	ward_cell.name = "VitalWard"
 	row2.add_child(ward_cell)
 	row2.add_child(_v_hairline())
 
 	var bs_raw: String = str(card.get("body_shield_val", "")).strip_edges()
 	var bs_txt: String = bs_raw if bs_raw != "" else "—"
-	var bs_cell := _vital_cell(TranslationServer.translate("BODY SHIELD"), bs_txt, "", 13, bs_txt == "—")
+	var bs_cell := _vital_cell(HudReadouts.default_loc().t("ui.fight_card.body_shield"), bs_txt, "", 13, bs_txt == "—")
 	bs_cell.name = "VitalBodyShield"
 	row2.add_child(bs_cell)
 
@@ -511,10 +511,10 @@ static func _build_stats_strip(card: Dictionary, width: float) -> PanelContainer
 	var ds_val: float = float(card.get("divine_sense", 1.0))
 
 	var cols := [
-		[TranslationServer.translate("BLOCK"), "%.2f" % blk_val],
-		[TranslationServer.translate("EVADE"), "%.0f%%" % (eva_val * 100.0)],
-		[TranslationServer.translate("CRIT"), "%.0f%% (×%.1f)" % [crit_val * 100.0, crit_mult]],
-		[TranslationServer.translate("THẦN THỨC"), "%.2f" % ds_val],
+		[HudReadouts.default_loc().t("ui.fight_card.block"), "%.2f" % blk_val],
+		[HudReadouts.default_loc().t("ui.fight_card.evade"), "%.0f%%" % (eva_val * 100.0)],
+		[HudReadouts.default_loc().t("ui.fight_card.crit"), "%.0f%% (×%.1f)" % [crit_val * 100.0, crit_mult]],
+		[HudReadouts.default_loc().t("ui.fight_card.than_thuc"), "%.2f" % ds_val],
 	]
 	for idx in cols.size():
 		if idx > 0:
@@ -561,14 +561,14 @@ static func _build_resist_section(card: Dictionary, width: float, cb: bool) -> V
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sec.add_child(top)
 
-	var rh := _micro_heading(TranslationServer.translate("RESISTANCES"))
+	var rh := _micro_heading(HudReadouts.default_loc().t("ui.fight_card.resistances"))
 	rh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(rh)
 
 	var soul_res: float = float(card.get("soul_res", 0.0))
 	var soul_lbl := Label.new()
 	soul_lbl.name = "FighterSoulResLabel"
-	soul_lbl.text = "%s: %s" % [TranslationServer.translate("Soul res"), _fmt_amount(soul_res)]
+	soul_lbl.text = "%s: %s" % [HudReadouts.default_loc().t("ui.fight_card.soul_res"), _fmt_amount(soul_res)]
 	soul_lbl.theme_type_variation = &"RowLabel"
 	soul_lbl.add_theme_font_size_override(&"font_size", 12)
 	soul_lbl.add_theme_color_override(&"font_color", Illustrated.GILT)
@@ -581,7 +581,7 @@ static func _build_resist_section(card: Dictionary, width: float, cb: bool) -> V
 	if resist.is_empty():
 		var none_lbl := Label.new()
 		none_lbl.name = "FighterResistNone"
-		none_lbl.text = TranslationServer.translate("None by type")
+		none_lbl.text = HudReadouts.default_loc().t("ui.fight_card.none_by_type")
 		none_lbl.add_theme_font_size_override(&"font_size", 12)
 		none_lbl.add_theme_color_override(&"font_color", MUTED_INK)
 		none_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -613,7 +613,7 @@ static func _build_techniques_section(techs: PackedStringArray, width: float) ->
 	sec.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	sec.add_child(_h_hairline())
-	sec.add_child(_micro_heading(TranslationServer.translate("CÔNG PHÁP")))
+	sec.add_child(_micro_heading(HudReadouts.default_loc().t("ui.fight_card.cong_phap")))
 
 	var list_lbl := Label.new()
 	list_lbl.name = "FighterTechniquesList"
@@ -774,7 +774,7 @@ static func _format_power_pill(raw: String) -> String:
 		s = s.substr(6).strip_edges()
 	elif low.begins_with("chiến lực "):
 		s = s.substr(10).strip_edges()
-	return ("%s %s" % [TranslationServer.translate("Power"), s]) if s != "" else ""
+	return ("%s %s" % [HudReadouts.default_loc().t("ui.fight_card.power"), s]) if s != "" else ""
 
 
 static func _fmt_purity(p: float) -> String:

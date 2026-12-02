@@ -39,6 +39,8 @@ var toast_seconds: float = TOAST_SECONDS
 var reduced_motion_override: bool = false
 ## Compact width mode (< 1600x900 layout).
 var compact: bool = false
+## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
+var loc: Loc = null
 
 var _active: Array[Dictionary] = []   # [{record, node, elapsed, duration}], index 0 = newest on top
 var _deferred_queue: Array[Dictionary] = []   # FIFO queue held during fight/tribulation/menu
@@ -61,7 +63,28 @@ func _process(delta: float) -> void:
 
 ## Returns true when OS reduced-animation preference (`== 1`, never truthiness) or player setting is active.
 func is_reduced_motion() -> bool:
-	return reduced_motion_override or (DisplayServer.accessibility_should_reduce_animation() == 1)
+	return reduced_motion_override or InputGuards.should_reduce_animation()
+
+
+## Re-renders all currently visible toast cards in place from their stored structured `{key, params, badge}`
+## records on [signal Loc.locale_changed] without dropping deferred toasts or resetting timers.
+func refresh_locale() -> void:
+	if _active.is_empty():
+		return
+	var reduce_anim: bool = is_reduced_motion()
+	for i in _active.size():
+		var item: Dictionary = _active[i]
+		var rec: Dictionary = Dictionary(item.get("record", {}))
+		var old_node: PanelContainer = item.get("node") as PanelContainer
+		_seq += 1
+		var new_card: PanelContainer = _build_card(rec, _seq)
+		new_card.modulate.a = _alpha_for(float(item.get("elapsed", 0.0)), maxf(0.01, float(item.get("duration", toast_seconds))), reduce_anim)
+		add_child(new_card)
+		move_child(new_card, i)
+		_free_card(old_node)
+		item["node"] = new_card
+		_active[i] = item
+	visible = not _active.is_empty()
 
 
 ## Pushes a structured toast [param record] (`{key, params, badge}` or `{text}`).
@@ -170,7 +193,14 @@ func card_width() -> float:
 	return COMPACT_WIDTH if compact else DEFAULT_WIDTH
 
 
-static func _ui_text(key: String, params: Dictionary = {}) -> String:
+func _loc() -> Loc:
+	return loc if loc != null else HudReadouts.default_loc()
+
+
+func _ui_text(key: String, params: Dictionary = {}) -> String:
+	var l: Loc = _loc()
+	if l != null and l.has_key(key):
+		return l.t(key, params)
 	var tpl: String = str(UI_STRINGS.get(key, key))
 	for pk in params.keys():
 		tpl = tpl.replace("{" + str(pk) + "}", str(params[pk]))

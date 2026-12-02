@@ -7,6 +7,18 @@ extends PanelContainer
 ## also providing rich structured entry points ([method open_place_details], [method open_market], [method open_people_here]).
 
 ## The panel was closed.
+## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
+var loc: Loc = null
+
+func _loc() -> Loc:
+	return loc if loc != null else HudReadouts.default_loc()
+
+func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
+	return _loc().t(key, params, ctx)
+
+func _t_dyn(raw: String) -> String:
+	return HudReadouts.t_dyn(raw, _loc())
+
 signal closed
 ## The player requested travel to [param place_id] (Place Details primary action).
 signal travel_requested(place_id: String)
@@ -129,8 +141,8 @@ func _init() -> void:
 
 	_close_button.name = "CloseButton"
 	_close_button.text = "×"
-	_close_button.accessibility_name = tr("Close")
-	TooltipLayer.set_tip(_close_button, tr("Close (Esc)"))
+	_close_button.accessibility_name = _t("ui.focus.close")
+	TooltipLayer.set_tip(_close_button, _t("ui.focus.close_esc"))
 	_style_chrome_button(_close_button)
 	_close_button.pressed.connect(close_panel)
 	_head_row.add_child(_close_button)
@@ -223,7 +235,7 @@ func open_place_details(place: Dictionary, opener: Control = null, image: Textur
 	_last_image = image if image != null else (place.get("image") as Texture2D)
 	if _last_image == null and place.has("continent_id"):
 		_last_image = PortraitPicker.place_painting(int(place.get("continent_id", -1)))
-	_title_text = sanitize_text(str(place.get("title", place.get("name", tr("Place")))))
+	_title_text = sanitize_text(str(place.get("title", place.get("name", _t("ui.map.place")))))
 	_locked = bool(place.get("locked", false))
 	_has_content = true
 	_apply_compact()
@@ -240,7 +252,7 @@ func open_market(market: Dictionary, opener: Control = null) -> void:
 	_mode = "market"
 	_last_payload = market.duplicate(true)
 	_last_image = null
-	_title_text = sanitize_text(str(market.get("title", tr("Market"))))
+	_title_text = sanitize_text(str(market.get("title", _t("ui.map.market"))))
 	_locked = bool(market.get("locked", false))
 	_has_content = true
 	_apply_compact()
@@ -255,13 +267,13 @@ func open_people_here(data: Variant, opener: Control = null) -> void:
 	_opener = opener
 	_mode = "people"
 	if data is Array:
-		_last_payload = {"title": tr("People here"), "people": (data as Array).duplicate(true)}
+		_last_payload = {"title": _t("ui.map.people_here"), "people": (data as Array).duplicate(true)}
 	elif data is Dictionary:
 		_last_payload = (data as Dictionary).duplicate(true)
 	else:
-		_last_payload = {"title": tr("People here"), "people": []}
+		_last_payload = {"title": _t("ui.map.people_here"), "people": []}
 	_last_image = null
-	_title_text = sanitize_text(str(_last_payload.get("title", tr("People here"))))
+	_title_text = sanitize_text(str(_last_payload.get("title", _t("ui.map.people_here"))))
 	_locked = bool(_last_payload.get("locked", false))
 	_has_content = true
 	_apply_compact()
@@ -312,16 +324,18 @@ func body_text() -> String:
 ## Sanitizes raw OS lock, warning, and status emoji into crisp themed text tags (zero raw OS emoji).
 static func sanitize_text(raw: String) -> String:
 	var s: String = raw
-	s = s.replace("🔒", "[Locked]")
-	s = s.replace("🔓", "[Unlocked]")
-	s = s.replace("⚠️", "[Warning]")
-	s = s.replace("⚠", "[Warning]")
-	s = s.replace("🚫", "[Blocked]")
-	s = s.replace("❗️", "[Alert]")
-	s = s.replace("❗", "[Alert]")
-	s = s.replace("💰", "")
-	s = s.replace("⚔️", "")
-	s = s.replace("📍", "")
+	var vs16: String = String.chr(0xFE0F)
+	s = s.replace(String.chr(0x1F512), "[Locked]")
+	s = s.replace(String.chr(0x1F513), "[Unlocked]")
+	s = s.replace(String.chr(0x26A0) + vs16, "[Warning]")
+	s = s.replace(String.chr(0x26A0), "[Warning]")
+	s = s.replace(String.chr(0x1F6AB), "[Blocked]")
+	s = s.replace(String.chr(0x2757) + vs16, "[Alert]")
+	s = s.replace(String.chr(0x2757), "[Alert]")
+	s = s.replace(String.chr(0x1F4B0), "")
+	s = s.replace(String.chr(0x2694) + vs16, "")
+	s = s.replace(String.chr(0x2694), "")
+	s = s.replace(String.chr(0x1F4CD), "")
 	return s.strip_edges() if raw == raw.strip_edges() else s
 
 
@@ -412,13 +426,13 @@ func _build_place_details(place: Dictionary, image: Texture2D) -> void:
 	var holder_id: String = str(place.get("holder_id", ""))
 	var is_here: bool = bool(place.get("here", false))
 	var is_locked_flag: bool = bool(place.get("locked", false))
-	var lock_reason: String = sanitize_text(str(place.get("lock_reason", tr("Locked while an event waits (look only)."))))
+	var lock_reason: String = sanitize_text(str(place.get("lock_reason", _t("ui.text_panel.locked_while_an_event_waits_look_only"))))
 
-	if place_name != "" and (_title_text == tr("Place") or _title_text == ""):
+	if place_name != "" and (_title_text == _t("ui.map.place") or _title_text == ""):
 		_title.text = place_name
 
 	if is_here:
-		_header_badges.add_child(_make_pill("HereHeaderPill", tr("Here"), Illustrated.CINNABAR, Illustrated.BRASS, Illustrated.BONE, c))
+		_header_badges.add_child(_make_pill("HereHeaderPill", _t("ui.places.here"), Illustrated.CINNABAR, Illustrated.BRASS, Illustrated.BONE, c))
 	if is_locked_flag:
 		_header_badges.add_child(_make_locked_badge("HeaderLockedBadge", lock_reason, c))
 
@@ -463,7 +477,7 @@ func _build_place_details(place: Dictionary, image: Texture2D) -> void:
 	# 2) Recessed parchment Overview card (1px sepia hairline #7A5C38).
 	var overview_paras: PackedStringArray = _extract_overview_paragraphs(place)
 	if not overview_paras.is_empty():
-		var ov_col: VBoxContainer = _make_section_card(g, "OverviewCard", tr("Overview"), c)
+		var ov_col: VBoxContainer = _make_section_card(g, "OverviewCard", _t("ui.text_panel.overview"), c)
 		for para in overview_paras:
 			var l := _make_body_label(para, Illustrated.INK, c)
 			ov_col.add_child(l)
@@ -473,7 +487,7 @@ func _build_place_details(place: Dictionary, image: Texture2D) -> void:
 	var links: Array = Array(place.get("links", []))
 	var has_quick_pills: bool = place.has("danger") or place.has("land_match") or place.has("density")
 	if has_quick_pills or not stat_rows.is_empty() or not links.is_empty():
-		var st_col: VBoxContainer = _make_section_card(g, "StatsCard", tr("Land & Stats"), c)
+		var st_col: VBoxContainer = _make_section_card(g, "StatsCard", _t("ui.text_panel.land_stats"), c)
 		if has_quick_pills:
 			var pill_flow := HFlowContainer.new()
 			pill_flow.name = "PlaceStatPills"
@@ -481,21 +495,21 @@ func _build_place_details(place: Dictionary, image: Texture2D) -> void:
 			pill_flow.add_theme_constant_override("v_separation", 4)
 			st_col.add_child(pill_flow)
 			if place.has("density"):
-				pill_flow.add_child(_make_pill("DensityPill", tr("Density %.2f") % float(place.density), Illustrated.PAPER_TILE, Illustrated.SEPIA, Illustrated.GILT, c))
+				pill_flow.add_child(_make_pill("DensityPill", _t("ui.text_panel.density", {"p0": ("%.2f" % (float(place.density)))}), Illustrated.PAPER_TILE, Illustrated.SEPIA, Illustrated.GILT, c))
 			if place.has("land_match"):
-				pill_flow.add_child(_make_pill("QiMatchPill", tr("Qi ×%.2f") % float(place.land_match), JADE_BG, Color(JADE_INK, 0.55), JADE_INK, c))
+				pill_flow.add_child(_make_pill("QiMatchPill", _t("ui.places.qi", {"p0": ("%.2f" % (float(place.land_match)))}), JADE_BG, Color(JADE_INK, 0.55), JADE_INK, c))
 			if place.has("danger"):
 				var danger: int = int(place.danger)
 				var d_bg: Color = CINNABAR_BG if danger >= 4 else (AMBER_BG if danger >= 2 else Illustrated.PAPER_TILE)
 				var d_ink: Color = Illustrated.CINNABAR if danger >= 4 else (AMBER_INK if danger >= 2 else Illustrated.INK)
-				pill_flow.add_child(_make_pill("DangerPill", tr("Danger %d") % danger, d_bg, Color(d_ink, 0.50), d_ink, c))
+				pill_flow.add_child(_make_pill("DangerPill", _t("ui.places.danger", {"p0": danger}), d_bg, Color(d_ink, 0.50), d_ink, c))
 			if place.has("route_seasons") and float(place.route_seasons) >= 0.0:
-				var route_txt: String = tr("%.1f seasons") % float(place.route_seasons)
+				var route_txt: String = _t("ui.outliner.seasons", {"p0": ("%.1f" % (float(place.route_seasons)))})
 				if int(place.get("route_hops", 0)) > 0:
-					route_txt += " (%d %s)" % [int(place.route_hops), tr("hops")]
+					route_txt += " (%d %s)" % [int(place.route_hops), _t("ui.places.hops")]
 				pill_flow.add_child(_make_pill("RoutePill", route_txt, Illustrated.PAPER_TILE, Illustrated.SEPIA, Illustrated.INK, c))
 			if int(place.get("teleport_fee", -1)) >= 0:
-				pill_flow.add_child(_make_pill("FeePill", tr("Fee %s") % HudReadouts.stones_text(float(place.teleport_fee)), AMBER_BG, Color(AMBER_INK, 0.50), AMBER_INK, c))
+				pill_flow.add_child(_make_pill("FeePill", _t("ui.text_panel.fee", {"p0": HudReadouts.stones_text(float(place.teleport_fee))}), AMBER_BG, Color(AMBER_INK, 0.50), AMBER_INK, c))
 
 		for row in stat_rows:
 			st_col.add_child(_make_stat_row(row, c))
@@ -522,19 +536,19 @@ func _build_place_details(place: Dictionary, image: Texture2D) -> void:
 		_footer.visible = true
 		if has_primary:
 			var act_key: String = str(place.get("primary_action", "travel" if place_id != "" else "confirm"))
-			var default_lbl: String = tr("Travel here") if act_key == "travel" else tr("Confirm")
+			var default_lbl: String = _t("ui.map.travel_here") if act_key == "travel" else _t("ui.dao_do.confirm")
 			var base_lbl: String = sanitize_text(str(place.get("primary_label", default_lbl)))
 			var btn := Button.new()
 			btn.name = "PrimaryActionButton"
 			btn.theme_type_variation = &"CommitButton"
-			btn.text = (base_lbl + " [" + tr("Locked") + "]") if is_locked_flag else (tr("You are here") if (is_here and act_key == "travel") else base_lbl)
+			btn.text = (base_lbl + " [" + _t("ui.common.locked") + "]") if is_locked_flag else (_t("ui.text_panel.you_are_here") if (is_here and act_key == "travel") else base_lbl)
 			btn.disabled = is_locked_flag or (is_here and act_key == "travel")
 			btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			btn.add_theme_font_size_override("font_size", 13 if c else 15)
 			if is_locked_flag:
 				TooltipLayer.set_tip(btn, lock_reason)
 			elif is_here and act_key == "travel":
-				TooltipLayer.set_tip(btn, tr("You are already at this place."))
+				TooltipLayer.set_tip(btn, _t("ui.text_panel.you_are_already_at_this_place"))
 			btn.pressed.connect(func():
 				if act_key == "travel" and place_id != "":
 					travel_requested.emit(place_id)
@@ -545,12 +559,12 @@ func _build_place_details(place: Dictionary, image: Texture2D) -> void:
 		for sa in secondary:
 			if sa is Dictionary:
 				var s_locked: bool = is_locked_flag or bool(sa.get("locked", false))
-				var s_lbl: String = sanitize_text(str(sa.get("label", tr("Action"))))
+				var s_lbl: String = sanitize_text(str(sa.get("label", _t("ui.text_panel.action"))))
 				var s_act: String = str(sa.get("action", ""))
 				var s_args: Array = Array(sa.get("args", []))
 				var sb_btn := Button.new()
 				sb_btn.name = "SecondaryAction_" + s_act
-				sb_btn.text = (s_lbl + " [" + tr("Locked") + "]") if s_locked else s_lbl
+				sb_btn.text = (s_lbl + " [" + _t("ui.common.locked") + "]") if s_locked else s_lbl
 				sb_btn.disabled = s_locked or bool(sa.get("disabled", false))
 				sb_btn.add_theme_font_size_override("font_size", 12 if c else 14)
 				sb_btn.pressed.connect(func(): action_requested.emit(s_act, s_args))
@@ -607,12 +621,12 @@ func _fill_place_identity_block(
 			pills.add_child(_make_pill("RegionPill", region_s, Illustrated.PAPER, Illustrated.SEPIA, Illustrated.INK, c))
 	if holder_s != "":
 		if holder_id != "":
-			var h_pill := _make_link_pill("HolderPill", tr("Held by %s") % holder_s, "sect", holder_id, c)
+			var h_pill := _make_link_pill("HolderPill", _t("ui.places.held_by", {"p0": holder_s}), "sect", holder_id, c)
 			pills.add_child(h_pill)
 		else:
-			pills.add_child(_make_pill("HolderPill", tr("Held by %s") % holder_s, AMBER_BG, Illustrated.SEPIA, AMBER_INK, c))
+			pills.add_child(_make_pill("HolderPill", _t("ui.places.held_by", {"p0": holder_s}), AMBER_BG, Illustrated.SEPIA, AMBER_INK, c))
 	if is_here:
-		pills.add_child(_make_pill("HerePill", tr("Here"), Illustrated.CINNABAR, Illustrated.BRASS, Illustrated.BONE, c))
+		pills.add_child(_make_pill("HerePill", _t("ui.places.here"), Illustrated.CINNABAR, Illustrated.BRASS, Illustrated.BONE, c))
 	if is_locked_flag:
 		pills.add_child(_make_locked_badge("PlaceLockedBadge", lock_reason, c))
 
@@ -622,7 +636,7 @@ func _fill_place_identity_block(
 func _build_market(market: Dictionary) -> void:
 	var c: bool = _effective_compact()
 	var is_locked_flag: bool = bool(market.get("locked", false))
-	var lock_reason: String = sanitize_text(str(market.get("lock_reason", tr("Trading is locked while an event waits."))))
+	var lock_reason: String = sanitize_text(str(market.get("lock_reason", _t("ui.text_panel.trading_is_locked_while_an_event_waits"))))
 	var place_name: String = sanitize_text(str(market.get("place_name", "")))
 	var trader: String = sanitize_text(str(market.get("trader", market.get("trader_context", ""))))
 	var has_stones: bool = market.has("spirit_stones") and float(market.get("spirit_stones", -1.0)) >= 0.0
@@ -635,7 +649,7 @@ func _build_market(market: Dictionary) -> void:
 		_header_badges.add_child(_make_locked_badge("HeaderLockedBadge", lock_reason, c))
 	var total_goods: int = buy_goods.size() + sell_goods.size()
 	if total_goods > 0:
-		_header_badges.add_child(_make_pill("MarketCountPill", tr("%d goods") % total_goods, Illustrated.PAPER_TILE, Illustrated.SEPIA, Illustrated.INK, c))
+		_header_badges.add_child(_make_pill("MarketCountPill", _t("ui.text_panel.goods", {"p0": total_goods}), Illustrated.PAPER_TILE, Illustrated.SEPIA, Illustrated.INK, c))
 
 	var g: VBoxContainer = _make_ground(_body_host, c)
 
@@ -661,7 +675,7 @@ func _build_market(market: Dictionary) -> void:
 		purse.add_theme_stylebox_override("panel", Illustrated.recess(Color("#1C120C"), Illustrated.BRASS, 1, 4.0 if c else 6.0, 3))
 		var pl := Label.new()
 		pl.name = "SpiritStonesLabel"
-		pl.text = tr("Spirit stones: %s") % HudReadouts.stones_text(stones)
+		pl.text = _t("ui.text_panel.spirit_stones", {"p0": HudReadouts.stones_text(stones)})
 		pl.add_theme_color_override("font_color", Color("#F0D07A"))
 		pl.add_theme_font_size_override("font_size", 13 if c else 15)
 		purse.add_child(pl)
@@ -674,7 +688,7 @@ func _build_market(market: Dictionary) -> void:
 		context_bits.append(trader)
 	var ctx_lbl := Label.new()
 	ctx_lbl.name = "TraderContextLabel"
-	ctx_lbl.text = " · ".join(context_bits) if not context_bits.is_empty() else tr("Local Exchange")
+	ctx_lbl.text = " · ".join(context_bits) if not context_bits.is_empty() else _t("ui.text_panel.local_exchange")
 	ctx_lbl.theme_type_variation = &"WoodLabel"
 	ctx_lbl.add_theme_color_override("font_color", Illustrated.BONE)
 	ctx_lbl.add_theme_font_size_override("font_size", 13 if c else 15)
@@ -702,7 +716,7 @@ func _build_market(market: Dictionary) -> void:
 
 	# 2) Scannable Buy / Stock goods in recessed parchment well.
 	if not buy_goods.is_empty():
-		var buy_title: String = tr("For Sale") if bool(market.get("can_trade", true)) else tr("Market Stock")
+		var buy_title: String = _t("ui.text_panel.for_sale") if bool(market.get("can_trade", true)) else _t("ui.text_panel.market_stock")
 		var buy_col: VBoxContainer = _make_section_card(g, "MarketBuyWell", buy_title, c)
 		for idx in buy_goods.size():
 			var item: Dictionary = buy_goods[idx] if buy_goods[idx] is Dictionary else {"id": "item_%d" % idx, "name": str(buy_goods[idx])}
@@ -710,14 +724,14 @@ func _build_market(market: Dictionary) -> void:
 
 	# 3) Scannable Sell goods (player's bag) in recessed parchment well.
 	if not sell_goods.is_empty():
-		var sell_col: VBoxContainer = _make_section_card(g, "MarketSellWell", tr("Sell from Bag"), c)
+		var sell_col: VBoxContainer = _make_section_card(g, "MarketSellWell", _t("ui.text_panel.sell_from_bag"), c)
 		for idx in sell_goods.size():
 			var item: Dictionary = sell_goods[idx] if sell_goods[idx] is Dictionary else {"id": "sell_%d" % idx, "name": str(sell_goods[idx])}
 			sell_col.add_child(_build_market_good_card(item, "sell", stones, has_stones, is_locked_flag, lock_reason, bool(market.get("can_trade", true)), c))
 
 	if buy_goods.is_empty() and sell_goods.is_empty():
-		var empty_col: VBoxContainer = _make_section_card(g, "MarketEmptyWell", tr("Market Stock"), c)
-		var empty_lbl := _make_body_label(tr("No stock seen yet: goods appear when you trade here."), Color(Illustrated.INK, 0.78), c)
+		var empty_col: VBoxContainer = _make_section_card(g, "MarketEmptyWell", _t("ui.text_panel.market_stock"), c)
+		var empty_lbl := _make_body_label(_t("ui.text_panel.no_stock_seen_yet_goods_appear_when_you_trad"), Color(Illustrated.INK, 0.78), c)
 		empty_lbl.name = "EmptyMarketLabel"
 		empty_col.add_child(empty_lbl)
 
@@ -733,7 +747,7 @@ func _build_market_good_card(
 	c: bool
 ) -> PanelContainer:
 	var item_id: String = str(item.get("id", ""))
-	var item_name: String = sanitize_text(str(item.get("name", tr("Good"))))
+	var item_name: String = sanitize_text(str(item.get("name", _t("ui.text_panel.good"))))
 	var qty: int = int(item.get("qty", 1))
 	var has_price: bool = item.has("price") and float(item.get("price", -1.0)) >= 0.0
 	var price: float = float(item.get("price", 0.0))
@@ -814,7 +828,7 @@ func _build_market_good_card(
 	if item.has("qty") or qty > 1:
 		var q_lbl := Label.new()
 		q_lbl.name = "GoodQty"
-		q_lbl.text = tr("Qty %d") % qty
+		q_lbl.text = _t("ui.text_panel.qty", {"p0": qty})
 		q_lbl.add_theme_color_override("font_color", Illustrated.INK)
 		q_lbl.add_theme_font_size_override("font_size", 12 if c else 13)
 		stats_flow.add_child(q_lbl)
@@ -822,7 +836,7 @@ func _build_market_good_card(
 	if has_price:
 		var p_lbl := Label.new()
 		p_lbl.name = "GoodPrice"
-		p_lbl.text = tr("%s linh thạch") % HudReadouts.stones_text(price)
+		p_lbl.text = _t("ui.province.linh_thach", {"p0": HudReadouts.stones_text(price)})
 		var p_col: Color = JADE_INK if (side == "sell" or affordable) else Illustrated.CINNABAR
 		if side == "buy" and affordable and not has_stones:
 			p_col = Illustrated.GILT
@@ -832,12 +846,12 @@ func _build_market_good_card(
 
 	var show_action: bool = can_trade and (has_price or bool(item.get("actionable", false))) and item_id != ""
 	if show_action:
-		var verb: String = tr("Buy") if side == "buy" else tr("Sell")
+		var verb: String = _t("ui.abode.buy") if side == "buy" else _t("ui.barter.sell")
 		var act_btn := Button.new()
 		act_btn.name = "TradeButton_%s_%s" % [side, item_id]
 		if side == "buy":
 			act_btn.theme_type_variation = &"CommitButton"
-		act_btn.text = (verb + " [" + tr("Locked") + "]") if item_locked else verb
+		act_btn.text = (verb + " [" + _t("ui.common.locked") + "]") if item_locked else verb
 		var out_of_stock: bool = qty <= 0
 		act_btn.disabled = item_locked or out_of_stock or (side == "buy" and not affordable)
 		act_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -846,9 +860,9 @@ func _build_market_good_card(
 		if item_locked:
 			TooltipLayer.set_tip(act_btn, lock_reason)
 		elif out_of_stock:
-			TooltipLayer.set_tip(act_btn, tr("Out of stock."))
+			TooltipLayer.set_tip(act_btn, _t("ui.text_panel.out_of_stock"))
 		elif side == "buy" and not affordable:
-			TooltipLayer.set_tip(act_btn, tr("Not enough spirit stones."))
+			TooltipLayer.set_tip(act_btn, _t("ui.text_panel.not_enough_spirit_stones"))
 		act_btn.pressed.connect(func():
 			trade_requested.emit(side, item_id, 1)
 			action_requested.emit(side, [item_id, 1]))
@@ -872,7 +886,7 @@ func _build_market_good_card(
 func _build_people_here(data: Dictionary) -> void:
 	var c: bool = _effective_compact()
 	var is_locked_flag: bool = bool(data.get("locked", false))
-	var lock_reason: String = sanitize_text(str(data.get("lock_reason", tr("Actions are locked while an event waits."))))
+	var lock_reason: String = sanitize_text(str(data.get("lock_reason", _t("ui.text_panel.actions_are_locked_while_an_event_waits"))))
 	var place_name: String = sanitize_text(str(data.get("place_name", "")))
 	var subtitle: String = sanitize_text(str(data.get("subtitle", "")))
 	var people: Array = Array(data.get("people", []))
@@ -880,7 +894,7 @@ func _build_people_here(data: Dictionary) -> void:
 	if is_locked_flag:
 		_header_badges.add_child(_make_locked_badge("HeaderLockedBadge", lock_reason, c))
 	if not people.is_empty():
-		var cnt_text: String = (tr("%d person") if people.size() == 1 else tr("%d people")) % people.size()
+		var cnt_text: String = _t("ui.places.d_person" if people.size() == 1 else "ui.places.d_people", {"p0": people.size()})
 		_header_badges.add_child(_make_pill("PeopleCountPill", cnt_text, Illustrated.PAPER_TILE, Illustrated.SEPIA, Illustrated.INK, c))
 
 	var g: VBoxContainer = _make_ground(_body_host, c)
@@ -896,7 +910,7 @@ func _build_people_here(data: Dictionary) -> void:
 		if place_name != "":
 			var pl := Label.new()
 			pl.name = "PeoplePlaceLabel"
-			pl.text = tr("Present at %s") % place_name
+			pl.text = _t("ui.text_panel.present_at", {"p0": place_name})
 			pl.theme_type_variation = &"RowLabel"
 			pl.add_theme_color_override("font_color", Illustrated.GILT)
 			pl.add_theme_font_size_override("font_size", 12 if c else 14)
@@ -910,11 +924,11 @@ func _build_people_here(data: Dictionary) -> void:
 	if people.is_empty():
 		# Legacy MapScreen path overlays _people_list below a compact header when people array is not passed.
 		if subtitle == "":
-			var empty_col: VBoxContainer = _make_section_card(g, "PeopleWell", tr("People"), c)
-			empty_col.add_child(_make_body_label(tr("No one else is here right now."), Color(Illustrated.INK, 0.78), c))
+			var empty_col: VBoxContainer = _make_section_card(g, "PeopleWell", _t("ui.outliner.people"), c)
+			empty_col.add_child(_make_body_label(_t("ui.text_panel.no_one_else_is_here_right_now"), Color(Illustrated.INK, 0.78), c))
 		return
 
-	var well: VBoxContainer = _make_section_card(g, "PeopleWell", tr("Cultivators Present"), c)
+	var well: VBoxContainer = _make_section_card(g, "PeopleWell", _t("ui.text_panel.cultivators_present"), c)
 	for idx in people.size():
 		var p: Dictionary = people[idx] if people[idx] is Dictionary else {"id": "p_%d" % idx, "name": str(people[idx])}
 		well.add_child(_build_person_card(p, is_locked_flag, lock_reason, c))
@@ -922,14 +936,14 @@ func _build_people_here(data: Dictionary) -> void:
 
 func _build_person_card(p: Dictionary, panel_locked: bool, lock_reason: String, c: bool) -> PanelContainer:
 	var pid: String = str(p.get("id", ""))
-	var pname: String = sanitize_text(str(p.get("name", tr("Unknown"))))
+	var pname: String = sanitize_text(str(p.get("name", _t("ui.text_panel.unknown"))))
 	var realm: String = sanitize_text(str(p.get("realm_label", p.get("realm", ""))))
 	var sect: String = sanitize_text(str(p.get("sect", p.get("sect_name", ""))))
 	var sect_id: String = str(p.get("sect_id", ""))
 	var stance: String = sanitize_text(str(p.get("stance", "")))
 	if stance == "" and p.has("attitude"):
 		var att: int = int(p.attitude)
-		stance = tr("Friendly (+%d)") % att if att >= 20 else (tr("Hostile (%d)") % att if att <= -20 else tr("Neutral (%d)") % att)
+		stance = _t("ui.text_panel.friendly", {"p0": att}) if att >= 20 else (_t("ui.text_panel.hostile", {"p0": att}) if att <= -20 else _t("ui.text_panel.neutral", {"p0": att}))
 	var met: bool = bool(p.get("met", true))
 	var is_pinned: bool = bool(p.get("pinned", false))
 	var can_fight: bool = bool(p.get("can_fight", true))
@@ -990,7 +1004,7 @@ func _build_person_card(p: Dictionary, panel_locked: bool, lock_reason: String, 
 		name_flow.add_child(r_lbl)
 
 	if not met:
-		name_flow.add_child(_make_pill("UnmetBadge", tr("Not met"), Illustrated.PAPER_TILE, Illustrated.SEPIA, Color(Illustrated.INK, 0.80), c))
+		name_flow.add_child(_make_pill("UnmetBadge", _t("ui.text_panel.not_met"), Illustrated.PAPER_TILE, Illustrated.SEPIA, Color(Illustrated.INK, 0.80), c))
 
 	# Row 2: Sect & Stance badges.
 	if sect != "" or stance != "":
@@ -1018,7 +1032,7 @@ func _build_person_card(p: Dictionary, panel_locked: bool, lock_reason: String, 
 		acts.add_theme_constant_override("v_separation", 3)
 		info.add_child(acts)
 
-		var inspect_btn := _make_compact_action_button("InspectButton_" + pid, tr("Inspect"), c)
+		var inspect_btn := _make_compact_action_button("InspectButton_" + pid, _t("ui.char.inspect"), c)
 		inspect_btn.pressed.connect(func():
 			person_requested.emit(pid)
 			action_requested.emit("inspect", [pid]))
@@ -1026,25 +1040,25 @@ func _build_person_card(p: Dictionary, panel_locked: bool, lock_reason: String, 
 
 		var fight_btn := _make_compact_action_button(
 			"FightButton_" + pid,
-			(tr("Practice fight") + " [" + tr("Locked") + "]") if card_locked else (tr("Spar") if c else tr("Practice fight")),
+			(_t("ui.map.practice_fight") + " [" + _t("ui.common.locked") + "]") if card_locked else (_t("ui.text_panel.spar") if c else _t("ui.map.practice_fight")),
 			c
 		)
 		fight_btn.disabled = card_locked or not can_fight
 		if card_locked:
 			TooltipLayer.set_tip(fight_btn, lock_reason)
 		else:
-			TooltipLayer.set_tip(fight_btn, tr("Practice fight (preview: nothing changes)"))
+			TooltipLayer.set_tip(fight_btn, _t("ui.text_panel.practice_fight_preview_nothing_changes"))
 		fight_btn.pressed.connect(func():
 			practice_fight_requested.emit(pid)
 			action_requested.emit("practice_fight", [pid]))
 		acts.add_child(fight_btn)
 
-		var pin_btn := _make_compact_action_button("PinButton_" + pid, tr("Pinned") if is_pinned else tr("Pin"), c)
+		var pin_btn := _make_compact_action_button("PinButton_" + pid, _t("ui.text_panel.pinned") if is_pinned else _t("ui.char.pin"), c)
 		pin_btn.toggle_mode = true
 		pin_btn.set_pressed_no_signal(is_pinned)
 		_sync_pin_button_style(pin_btn, is_pinned, c)
 		pin_btn.toggled.connect(func(on: bool):
-			pin_btn.text = tr("Pinned") if on else tr("Pin")
+			pin_btn.text = _t("ui.text_panel.pinned") if on else _t("ui.char.pin")
 			_sync_pin_button_style(pin_btn, on, c)
 			pin_toggled.emit(pid, on)
 			action_requested.emit("pin", [pid, on]))
@@ -1062,7 +1076,7 @@ func _build_generic_text(data: Dictionary) -> void:
 	var lines: Array = Array(data.get("lines", []))
 	var paragraphs: PackedStringArray = _join_paragraphs(lines)
 	if paragraphs.is_empty():
-		card_col.add_child(_make_body_label(tr("No details available."), Color(Illustrated.INK, 0.78), c))
+		card_col.add_child(_make_body_label(_t("ui.text_panel.no_details_available"), Color(Illustrated.INK, 0.78), c))
 		return
 	for p in paragraphs:
 		card_col.add_child(_make_body_label(sanitize_text(p), Illustrated.INK, c))
@@ -1072,11 +1086,11 @@ func _build_generic_text(data: Dictionary) -> void:
 
 func _detect_mode(title: String, lines: Array, image: Texture2D) -> String:
 	var low: String = title.to_lower().strip_edges()
-	if image != null or low == tr("Place").to_lower() or low == "place" or low.begins_with("place"):
+	if image != null or low == _t("ui.map.place").to_lower() or low == "place" or low.begins_with("place"):
 		return "place"
-	if low == tr("Market").to_lower() or low == "market" or low.begins_with("market"):
+	if low == _t("ui.map.market").to_lower() or low == "market" or low.begins_with("market"):
 		return "market"
-	if low == tr("People here").to_lower() or low.begins_with("people"):
+	if low == _t("ui.map.people_here").to_lower() or low.begins_with("people"):
 		return "people"
 	# Heuristic fallback: Place Details lines begin with "<Name> — <kind>" or contain "Land:" / "Density for you:".
 	for raw in lines:
@@ -1332,7 +1346,7 @@ func _make_pill(node_name: String, text: String, bg: Color, edge: Color, fg: Col
 
 
 func _make_locked_badge(node_name: String, reason: String, c: bool) -> PanelContainer:
-	var pill := _make_pill(node_name, "[" + tr("Locked") + "]", LOCK_BG, LOCK_RIM, Illustrated.CINNABAR, c)
+	var pill := _make_pill(node_name, "[" + _t("ui.common.locked") + "]", LOCK_BG, LOCK_RIM, Illustrated.CINNABAR, c)
 	pill.mouse_filter = Control.MOUSE_FILTER_PASS
 	if reason != "":
 		TooltipLayer.set_tip(pill, reason)
@@ -1474,15 +1488,15 @@ func _extract_place_stat_rows(place: Dictionary) -> Array:
 		var b_val: String = str(place.biome).replace("_", " ")
 		if place.has("tile") and place.tile is Array and (place.tile as Array).size() >= 2:
 			b_val += " (tile %d,%d)" % [int(place.tile[0]), int(place.tile[1])]
-		rows.append({"label": tr("Land"), "value": b_val, "tone": "ink"})
+		rows.append({"label": _t("ui.text_panel.land"), "value": b_val, "tone": "ink"})
 	if str(place.get("shares", "")) != "":
-		rows.append({"label": tr("Element shares"), "value": str(place.shares), "tone": "gilt"})
+		rows.append({"label": _t("ui.text_panel.element_shares"), "value": str(place.shares), "tone": "gilt"})
 	if str(place.get("climate", "")) != "":
-		rows.append({"label": tr("Climate"), "value": str(place.climate), "tone": "ink"})
+		rows.append({"label": _t("ui.text_panel.climate"), "value": str(place.climate), "tone": "ink"})
 	if str(place.get("layer3", "")) != "":
-		rows.append({"label": tr("Layer 3"), "value": str(place.layer3), "tone": "jade"})
+		rows.append({"label": _t("ui.text_panel.layer_3"), "value": str(place.layer3), "tone": "jade"})
 	if str(place.get("site", "")) != "":
-		rows.append({"label": tr("Resource site"), "value": str(place.site), "tone": "gilt"})
+		rows.append({"label": _t("ui.text_panel.resource_site"), "value": str(place.site), "tone": "gilt"})
 	return rows
 
 
@@ -1518,7 +1532,7 @@ func _human_kind(kind: String) -> String:
 	if k == "":
 		return ""
 	if KIND_LABELS.has(k):
-		return tr(str(KIND_LABELS[k]))
+		return _t_dyn(str(KIND_LABELS[k]))
 	var pretty: String = k.replace("_", " ")
 	return pretty.substr(0, 1).to_upper() + pretty.substr(1)
 

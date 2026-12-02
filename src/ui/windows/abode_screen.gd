@@ -42,7 +42,7 @@ func kind() -> String:
 
 
 func window_title(v: Dictionary) -> String:
-	return tr("Abode") + ((": " + str(v.home_place.name)) if bool(v.get("has_home", false)) else "")
+	return _t("ui.abode.abode") + ((": " + str(v.home_place.name)) if bool(v.get("has_home", false)) else "")
 
 
 ## The armed confirm's action ("" when none), for tests.
@@ -124,9 +124,9 @@ func _rebuild() -> void:
 
 func _away_reason() -> String:
 	if locked:
-		return tr("locked while an event waits")
+		return _t("ui.window.locked_event_waits")
 	if bool(view.get("has_home", false)) and not bool(view.get("here", false)):
-		return tr("you are away: travel home to change it")
+		return _t("ui.abode.you_are_away_travel_home_to_change_it")
 	return ""
 
 
@@ -148,38 +148,38 @@ func _build() -> void:
 	_into = _g
 	_col = null
 	if not bool(v.get("has_home", false)):
-		head.text = tr("You have no home yet.")
+		head.text = _t("ui.abode.you_have_no_home_yet")
 		_build_no_home(v)
 		return
 	var ab: bool = str(v.get("kind", "")) == "abode"
-	head.text = "%s · %s" % [str(v.home_place.name), tr("cave abode (động phủ)") if ab else (tr("starting room") if bool(v.get("origin", false)) else tr("residence"))]
+	head.text = "%s · %s" % [str(v.home_place.name), _t("ui.abode.cave_abode_ong_phu") if ab else (_t("ui.abode.starting_room") if bool(v.get("origin", false)) else _t("ui.abode.residence"))]
 	head.visible = false   # the banner carries the name and kind
 	var line1 := Label.new()
 	var cost_txt: String = ""
 	if ab:
-		cost_txt = " · " + tr("upkeep\u00a0%s linh thạch a season") % HudReadouts.stones_text(float(v.upkeep))
+		cost_txt = " · " + _t("ui.abode.upkeep_linh_thach_a_season", {"p0": HudReadouts.stones_text(float(v.upkeep))})
 	elif int(v.get("rent_paid", 0)) > 0:
-		cost_txt = " · " + tr("rent\u00a0%s linh thạch a season") % HudReadouts.stones_text(float(v.rent_paid))
-	line1.text = tr("Grade\u00a0%d · %d\u00a0of\u00a0%d\u00a0slots") % [int(v.grade), int(v.used), int(v.slots)] + cost_txt + \
-		((" · " + tr("raising to grade\u00a0%d (next season)") % int(v.pending)) if int(v.get("pending", 0)) > 0 else "")
+		cost_txt = " · " + _t("ui.abode.rent_linh_thach_a_season", {"p0": HudReadouts.stones_text(float(v.rent_paid))})
+	line1.text = _t("ui.abode.grade_of_slots", {"p0": int(v.grade), "p1": int(v.used), "p2": int(v.slots)}) + cost_txt + \
+		((" · " + _t("ui.abode.raising_to_grade_next_season", {"p0": int(v.pending)})) if int(v.get("pending", 0)) > 0 else "")
 	line1.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	TooltipLayer.set_tip(line1, {"title": tr("Grade and slots"), "summary": tr("Each work takes one slot; the grade sets the slots and prices the levels: above its free level each level costs x2 more. A cave abode pays grade upkeep each season; three unpaid seasons drop it a grade (grade 1 never falls).")})
+	TooltipLayer.set_tip(line1, {"title": _t("ui.abode.grade_and_slots"), "summary": _t("ui.abode.each_work_takes_one_slot_the_grade_sets_the")})
 	header.add_child(line1)
 	if int(v.get("unpaid", 0)) > 0:
-		var u_msg: String = tr("Upkeep unpaid for %d season(s): upkept works may fade (Grade 1 never drops grade).") % int(v.unpaid) if int(v.get("grade", 1)) <= 1 \
-			else tr("Upkeep unpaid for %d season(s): the abode falls a grade if it stays unpaid.") % int(v.unpaid)
+		var u_msg: String = _t("ui.abode.upkeep_unpaid_for_season_s_upkept_works_may", {"p0": int(v.unpaid)}) if int(v.get("grade", 1)) <= 1 \
+			else _t("ui.abode.upkeep_unpaid_for_season_s_the_abode_falls_a", {"p0": int(v.unpaid)})
 		header.add_child(_warning_row(u_msg))
 	if bool(v.get("here", false)):
 		var where := Label.new()
-		where.text = tr("You are here.")
+		where.text = _t("ui.abode.you_are_here")
 		where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		header.add_child(where)
 	else:
 		var away_row := HBoxContainer.new()
 		away_row.name = "AwayStatusRow"
 		away_row.add_theme_constant_override("separation", 6)
-		var away_msg: String = tr("You are away (at %s): changes need you here.") % str(v.get("at", ""))
-		away_row.add_child(lock_badge({"title": tr("Away from home"), "summary": away_msg}))
+		var away_msg: String = _t("ui.abode.you_are_away_at_changes_need_you_here", {"p0": str(v.get("at", ""))})
+		away_row.add_child(lock_badge({"title": _t("ui.abode.away_from_home"), "summary": away_msg}))
 		var where := Label.new()
 		where.text = away_msg
 		where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -196,65 +196,64 @@ func _build() -> void:
 	if has_pp:
 		_build_plant_plan(v, pp)
 	# Home
-	_sec("home", tr("Home"))
+	_sec("home", _t("ui.outliner.home"))
 	var nx: Dictionary = v.get("next", {})
 	if not ab:
-		_ln(tr("A residence's grade is fixed: rent or buy a better one, or open a cave abode."))
+		_ln(_t("ui.abode.a_residence_s_grade_is_fixed_rent_or_buy_a_b"))
 	elif nx.is_empty():
-		_ln(tr("The highest grade."))
+		_ln(_t("ui.abode.the_highest_grade"))
 	else:
-		_ln(tr("Next grade %d: %s linh thạch, %d slots, a season's work%s.") % [int(nx.grade), HudReadouts.stones_text(float(nx.cost)), int(nx.slots),
-			"" if bool(nx.realm_ok) else " (" + tr("needs a higher realm") + ")"])
+		_ln(_t("ui.abode.next_grade_d_s_linh_thach_d_slots_a_season_s", {"p0": int(nx.grade), "p1": HudReadouts.stones_text(float(nx.cost)), "p2": int(nx.slots), "p3": "" if bool(nx.realm_ok) else " (" + _t("ui.abode.needs_a_higher_realm") + ")"}))
 		if str(_armed.get("action", "")) == "raise_abode":
 			_confirm_rows()
 		else:
 			var why: String = _away_reason()
 			if why == "" and not bool(nx.realm_ok):
-				why = tr("needs a higher realm")
+				why = _t("ui.abode.needs_a_higher_realm")
 			if why == "" and int(v.get("pending", 0)) > 0:
-				why = tr("already being raised")
-			_act(tr("Raise to grade %d…") % int(nx.grade), _into, why, {"action": "raise_abode", "args": [],
-				"text": tr("Raise the abode to grade %d? %s linh thạch now; it takes effect next season.") % [int(nx.grade), HudReadouts.stones_text(float(nx.cost))]}).name = "RaiseGrade"
+				why = _t("ui.abode.already_being_raised")
+			_act(_t("ui.abode.raise_to_grade", {"p0": int(nx.grade)}), _into, why, {"action": "raise_abode", "args": [],
+				"text": _t("ui.abode.raise_the_abode_to_grade_linh_thach_now_it_t", {"p0": int(nx.grade), "p1": HudReadouts.stones_text(float(nx.cost))})}).name = "RaiseGrade"
 	var dens: Dictionary = v.get("density", {})
-	var dl := _rw(tr("Density at home"), num(float(dens.get("total", 0.0))) + ((" (" + tr("works add %s") % num(float(dens.works)) + ")") if float(dens.get("works", 0.0)) > 0.0 else ""),
-		{"title": tr("Density at home"), "fact": num(float(dens.get("total", 0.0))), "summary": tr("The qi density you cultivate in at home; the lines are the home works' layer."), "lines": Array(dens.get("lines", []))})
+	var dl := _rw(_t("ui.abode.density_at_home"), num(float(dens.get("total", 0.0))) + ((" (" + _t("ui.abode.works_add", {"p0": num(float(dens.works))})+ ")") if float(dens.get("works", 0.0)) > 0.0 else ""),
+		{"title": _t("ui.abode.density_at_home"), "fact": num(float(dens.get("total", 0.0))), "summary": _t("ui.abode.the_qi_density_you_cultivate_in_at_home_the"), "lines": Array(dens.get("lines", []))})
 	dl.name = "Density"
 	var leave := Button.new()
 	leave.name = "Leave"
-	leave.text = tr("Leave this home")
+	leave.text = _t("ui.abode.leave_this_home")
 	leave.disabled = true
-	leave.accessibility_name = tr("Leave this home: not in the game yet")
-	TooltipLayer.set_tip(leave, {"title": tr("Leave this home"), "summary": tr("Not in the game yet: a home is left when you open, claim or rent another (cave-abode.md rule 10).")})
+	leave.accessibility_name = _t("ui.abode.leave_this_home_not_in_the_game_yet")
+	TooltipLayer.set_tip(leave, {"title": _t("ui.abode.leave_this_home"), "summary": _t("ui.abode.not_in_the_game_yet_a_home_is_left_when_you")})
 	leave.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_style_disabled_button(leave)
 	_into.add_child(leave)
 	# Works
 	_col = two[1]   # the works sit in the right column
-	_sec("works", tr("Works (%d)") % works.size())
+	_sec("works", _t("ui.abode.works", {"p0": works.size()}))
 	if works.any(func(w): return bool(w.dormant)):
-		_into.add_child(_warning_row(tr("A slot is short, so a work sleeps. Choose which one sleeps with Sleep / Wake (the latest built sleeps by default).")))
+		_into.add_child(_warning_row(_t("ui.abode.a_slot_is_short_so_a_work_sleeps_choose_whic")))
 	if works.is_empty():
-		_ln(tr("none yet: build one below"))
+		_ln(_t("ui.abode.none_yet_build_one_below"))
 	for w in works:
 		_work_row(w)
 	# Clamps
 	_col = two[0]
-	_sec("clamps", tr("Clamps"))
+	_sec("clamps", _t("ui.abode.clamps"))
 	var clamps: Array = Array(v.get("clamps", []))
 	if clamps.is_empty():
-		_ln(tr("none: no cap holds a gain back"))
+		_ln(_t("ui.abode.none_no_cap_holds_a_gain_back"))
 	for c in clamps:
 		# the player reads the cap in plain language; the GDD formula it comes from goes to the tooltip
 		var parsed: Dictionary = format_clamp_line(str(c))
 		var cl := _ln("  " + str(parsed.text))
 		if str(parsed.ref) != "":
-			TooltipLayer.set_tip(cl, {"title": tr("A cap holds this gain back"), "summary": tr("From cave-abode.md %s.") % str(parsed.ref)})
+			TooltipLayer.set_tip(cl, {"title": _t("ui.abode.a_cap_holds_this_gain_back"), "summary": _t("ui.abode.from_cave_abode_md", {"p0": str(parsed.ref)})})
 	# Build a work: balances into the right column below Works when works are empty or few (<= 1)
 	_col = two[1] if build_in_right else two[0]
-	_sec("build", tr("Build a work"))
+	_sec("build", _t("ui.abode.build_a_work"))
 	var cat: Array = Array(v.get("catalogue", []))
 	if cat.is_empty():
-		_ln(tr("Every home work is built."))
+		_ln(_t("ui.abode.every_home_work_is_built"))
 	for c in cat:
 		_catalogue_row(c)
 	_col = two[0]
@@ -284,7 +283,7 @@ func _build_hero(v: Dictionary, ab: bool) -> void:
 	plate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	plate.size_flags_vertical = Control.SIZE_SHRINK_END
 	var nm := Label.new()
-	nm.text = str(hp.get("name", "")) + "  ·  " + (tr("cave abode (động phủ)") if ab else (tr("starting room") if bool(v.get("origin", false)) else tr("residence")))
+	nm.text = str(hp.get("name", "")) + "  ·  " + (_t("ui.abode.cave_abode_ong_phu") if ab else (_t("ui.abode.starting_room") if bool(v.get("origin", false)) else _t("ui.abode.residence")))
 	nm.theme_type_variation = &"TitleLabel"
 	nm.add_theme_color_override("font_color", Illustrated.BONE)
 	if compact_h:
@@ -298,13 +297,13 @@ func _build_hero(v: Dictionary, ab: bool) -> void:
 	hero.add_child(pad)
 	var tiles: GridContainer = Illustrated.grid(_g, 2 if compact else 4, 6 if compact_h else 8)
 	tiles.name = "StatTiles"
-	tiles.add_child(Illustrated.tile(Illustrated.tex("res://assets/icons/hud/res_sect.png"), tr("Grade"), "%d" % int(v.get("grade", 1)), "", 0.0))
-	tiles.add_child(Illustrated.tile(null, tr("Slots"), "%d / %d" % [int(v.get("used", 0)), int(v.get("slots", 0))], "", 0.0))
+	tiles.add_child(Illustrated.tile(Illustrated.tex("res://assets/icons/hud/res_sect.png"), _t("ui.abode.grade"), "%d" % int(v.get("grade", 1)), "", 0.0))
+	tiles.add_child(Illustrated.tile(null, _t("ui.abode.slots"), "%d / %d" % [int(v.get("used", 0)), int(v.get("slots", 0))], "", 0.0))
 	var cost: String = HudReadouts.stones_text(float(v.get("upkeep", 0))) if ab else HudReadouts.stones_text(float(v.get("rent_paid", 0)))
-	var upkeep_tile: PanelContainer = Illustrated.tile(Illustrated.tex("res://assets/icons/hud/res_linh_thach.png"), tr("Upkeep") if ab else tr("Rent"), "%s / %s" % [cost, tr("season")], "", 0.0)
+	var upkeep_tile: PanelContainer = Illustrated.tile(Illustrated.tex("res://assets/icons/hud/res_linh_thach.png"), _t("ui.abode.upkeep") if ab else _t("ui.abode.rent"), "%s / %s" % [cost, _t("ui.abode.season_2")], "", 0.0)
 	upkeep_tile.name = "UpkeepTile"
 	tiles.add_child(upkeep_tile)
-	tiles.add_child(Illustrated.tile(Illustrated.tex("res://assets/icons/hud/res_cultivation.png"), tr("Density"), num(float(v.get("density", {}).get("total", 0.0))), "", 0.0))
+	tiles.add_child(Illustrated.tile(Illustrated.tex("res://assets/icons/hud/res_cultivation.png"), _t("ui.abode.density"), num(float(v.get("density", {}).get("total", 0.0))), "", 0.0))
 	if compact_h:
 		for t in tiles.get_children():
 			var tp := t as PanelContainer
@@ -376,17 +375,17 @@ func _work_row(w: Dictionary) -> void:
 	box.name = "Work_" + str(w.id)
 	box.add_theme_constant_override("separation", 2 if compact_h else 4)
 	card.add_child(box)
-	var state: String = tr("dormant: gives nothing") if bool(w.dormant) else ""
+	var state: String = _t("ui.abode.dormant_gives_nothing") if bool(w.dormant) else ""
 	var gain_str: String = str(w.gain)
-	var parts: PackedStringArray = [str(w.name), (tr("level %d") % int(w.level) if int(w.max) == 0 else tr("level %d / %d") % [int(w.level), int(w.max)])]
+	var parts: PackedStringArray = [str(w.name), (_t("ui.abode.level", {"p0": int(w.level)}) if int(w.max) == 0 else _t("ui.abode.level_2", {"p0": int(w.level), "p1": int(w.max)}))]
 	if gain_str != "":
 		parts.append(gain_str)
 	elif state == "":
-		parts.append(tr("nothing"))
+		parts.append(_t("ui.abode.nothing"))
 	if state != "":
 		parts.append(state)
 	if int(w.get("upkeep", 0)) > 0:
-		parts.append(tr("upkeep %d") % int(w.upkeep))
+		parts.append(_t("ui.abode.upkeep_2", {"p0": int(w.upkeep)}))
 	var l := Label.new()
 	l.text = "  ·  ".join(parts)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -400,17 +399,17 @@ func _work_row(w: Dictionary) -> void:
 		var nc: Dictionary = w.get("next_cost", {})
 		var action: String = "build_work" if str(w.kind) == "work" else "formation_build"
 		var args: Array = [str(w.id), str(w.get("element", ""))] if str(w.kind) == "work" else [str(w.id)]
-		var cost_text: String = _cost_summary(nc) if not nc.is_empty() else tr("its array cost")
+		var cost_text: String = _cost_summary(nc) if not nc.is_empty() else _t("ui.abode.its_array_cost")
 		if str(_armed.get("key", "")) == "raise:" + str(w.id):
 			_confirm_rows(box)
 		else:
-			_act(tr("Raise to level %d…") % (int(w.level) + 1), row2, why, {"action": action, "args": args, "key": "raise:" + str(w.id),
-				"text": tr("Raise %s to level %d? %s.") % [str(w.name), int(w.level) + 1, cost_text]}).name = "Raise_" + str(w.id)
+			_act(_t("ui.abode.raise_to_level", {"p0": (int(w.level) + 1)}), row2, why, {"action": action, "args": args, "key": "raise:" + str(w.id),
+				"text": _t("ui.abode.raise_to_level_2", {"p0": str(w.name), "p1": int(w.level) + 1, "p2": cost_text})}).name = "Raise_" + str(w.id)
 	var sleep := Button.new()
 	sleep.name = ("Wake_" if bool(w.dormant) else "Sleep_") + str(w.id)
-	sleep.text = tr("Wake") if bool(w.dormant) else tr("Sleep")
+	sleep.text = _t("ui.abode.wake") if bool(w.dormant) else _t("ui.abode.sleep")
 	var any_dormant: bool = Array(view.get("works", [])).any(func(x): return bool(x.dormant))
-	var swhy: String = why if why != "" else ("" if any_dormant else tr("only while a slot is short (rule 9)"))
+	var swhy: String = why if why != "" else ("" if any_dormant else _t("ui.abode.only_while_a_slot_is_short_rule_9"))
 	sleep.disabled = swhy != ""
 	sleep.accessibility_name = sleep.text + " " + str(w.name) + ((": " + swhy) if swhy != "" else "")
 	if swhy != "":
@@ -430,58 +429,60 @@ func _work_row(w: Dictionary) -> void:
 	if str(w.get("id", "")) == "earth_fire_furnace":
 		var open_wb := Button.new()
 		open_wb.name = "OpenWorkbench_earth_fire_furnace"
-		open_wb.text = tr("Open Workbench ›")
+		open_wb.text = _t("ui.abode.open_workbench")
 		open_wb.theme_type_variation = &"TextButton"
-		open_wb.accessibility_name = tr("Open Artifact Refining workbench from Earth-Fire Furnace")
+		open_wb.accessibility_name = _t("ui.abode.open_artifact_refining_workbench_from_earth")
 		TooltipLayer.set_tip(open_wb, {
-			"title": tr("Artifact Refining Workbench"),
-			"summary": tr("Open Artifact Refining (Tab 1) with this Earth-Fire Furnace context; returning comes back to Abode."),
+			"title": _t("ui.abode.artifact_refining_workbench"),
+			"summary": _t("ui.abode.open_artifact_refining_tab_1_with_this_earth"),
 		})
 		open_wb.pressed.connect(func(): open_requested.emit("refining", "tab:0|return:abode", ""))
 		row2.add_child(open_wb)
 	elif str(w.get("id", "")) == "beast_pen":
 		var bp_status := Label.new()
 		bp_status.name = "BeastPenStatus"
-		bp_status.text = tr("Dormant: no pen bonus") if bool(w.get("dormant", false)) else tr("Active: +1 colony slot & dormancy protection")
+		bp_status.text = _t("ui.abode.dormant_no_pen_bonus") if bool(w.get("dormant", false)) else _t("ui.abode.active_1_colony_slot_dormancy_protection")
 		bp_status.theme_type_variation = &"RowLabel"
 		bp_status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		TooltipLayer.set_tip(bp_status, {
-			"title": tr("Spirit Beast Pen (Linh Thú Viên)"),
-			"summary": tr("Active Beast Pen grants +1 insect colony slot and prevents dormant colony atrophy while you live here."),
+			"title": _t("ui.abode.spirit_beast_pen_linh_thu_vien"),
+			"summary": _t("ui.abode.active_beast_pen_grants_1_insect_colony_slot"),
 		})
 		row2.add_child(bp_status)
 		var open_beasts := Button.new()
 		open_beasts.name = "OpenBeasts_beast_pen"
-		open_beasts.text = tr("Open Beasts ›")
+		open_beasts.text = _t("ui.abode.open_beasts")
 		open_beasts.theme_type_variation = &"TextButton"
-		open_beasts.accessibility_name = tr("Open Companions window from Spirit Beast Pen")
+		open_beasts.accessibility_name = _t("ui.abode.open_companions_window_from_spirit_beast_pen")
 		TooltipLayer.set_tip(open_beasts, {
-			"title": tr("Companions (Linh Thú & Linh Trùng)"),
-			"summary": tr("Open the Companions window (B) to manage spirit beasts and insect colonies."),
+			"title": _t("ui.abode.companions_linh_thu_linh_trung"),
+			"summary": _t("ui.abode.open_the_companions_window_b_to_manage_spiri"),
 		})
 		open_beasts.pressed.connect(func(): open_requested.emit("beasts", "", ""))
 		row2.add_child(open_beasts)
 	elif str(w.get("id", "")) == "talisman_altar":
 		var open_ts := Button.new()
 		open_ts.name = "OpenTalismanWorkshop_talisman_altar"
-		open_ts.text = tr("Open Talisman Workshop ›")
+		open_ts.text = _t("ui.abode.open_talisman_workshop")
 		open_ts.theme_type_variation = &"TextButton"
-		open_ts.accessibility_name = tr("Open Talisman Workshop from Spirit-Brush Altar")
+		open_ts.accessibility_name = _t("ui.abode.open_talisman_workshop_from_spirit_brush_alt")
 		TooltipLayer.set_tip(open_ts, {
-			"title": tr("Talisman Workshop"),
-			"summary": tr("Open the Talisman Workshop (Tab 1) using this Spirit-Brush Altar; returning comes back to Abode."),
+			"title": _t("ui.abode.talisman_workshop"),
+			"summary": _t("ui.abode.open_the_talisman_workshop_tab_1_using_this"),
 		})
 		open_ts.pressed.connect(func(): open_requested.emit("talismans", "tab:0|return:abode", ""))
 		row2.add_child(open_ts)
 
 
 ## Formats a work cost dictionary with clean singular/plural counts.
-static func _cost_summary(nc: Dictionary) -> String:
+static func _cost_summary(nc: Dictionary, loc_override: Loc = null) -> String:
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	var mats: int = int(nc.get("materials", 0))
 	var seas: int = int(nc.get("seasons", 0))
-	var m_word: String = TranslationServer.translate("material") if mats == 1 else TranslationServer.translate("materials")
-	var s_word: String = TranslationServer.translate("season") if seas == 1 else TranslationServer.translate("seasons")
-	return "%s linh thạch, %d %s, %d %s" % [HudReadouts.stones_text(float(nc.get("lt", 0))), mats, m_word, seas, s_word]
+	var stones_s: String = l.fmt.decompose_lt(float(nc.get("lt", 0)), "plain")
+	var mat_s: String = l.tn("ui.abode.material", "ui.abode.materials", mats, {"n": mats})
+	var sea_s: String = l.tn("ui.abode.season", "ui.abode.seasons", seas, {"n": seas})
+	return l.t("ui.abode.cost_summary", {"stones": stones_s, "materials": mat_s, "seasons": sea_s})
 
 
 func _catalogue_row(c: Dictionary) -> void:
@@ -496,9 +497,9 @@ func _catalogue_row(c: Dictionary) -> void:
 	card.add_child(box)
 	var nc: Dictionary = c.get("next_cost", {})
 	var l := Label.new()
-	l.text = "%s  ·  %s %s  ·  %s  ·  %s" % [str(c.name), str(c.gain), tr("per level"),
+	l.text = "%s  ·  %s %s  ·  %s  ·  %s" % [str(c.name), str(c.gain), _t("ui.abode.per_level"),
 		_cost_summary(nc),
-		(tr("max %d") % int(c.max) if int(c.get("max", 0)) > 0 else tr("free level %d here; each level above costs x2 more") % int(c.get("free_level", 0)))] + ((" · " + tr("upkeep %d") % int(c.upkeep)) if int(c.get("upkeep", 0)) > 0 else "")
+		(_t("ui.abode.max", {"p0": int(c.max)}) if int(c.get("max", 0)) > 0 else _t("ui.abode.free_level_here_each_level_above_costs_x2_mo", {"p0": int(c.get("free_level", 0))}))] + ((" · " + _t("ui.abode.upkeep_2", {"p0": int(c.upkeep)})) if int(c.get("upkeep", 0)) > 0 else "")
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(l)
 	var why: String = _away_reason()
@@ -513,7 +514,7 @@ func _catalogue_row(c: Dictionary) -> void:
 			b.name = "Element_" + str(e[0])
 			b.text = str(e[1])
 			b.pressed.connect(_arm.bind({"action": "build_work", "args": [str(c.id), str(e[0])], "key": "build:" + str(c.id),
-				"text": tr("Build %s pushing %s? %s linh thạch.") % [str(c.name), str(e[1]), HudReadouts.stones_text(float(nc.get("lt", 0)))]}))
+				"text": _t("ui.abode.build_pushing_linh_thach", {"p0": str(c.name), "p1": str(e[1]), "p2": HudReadouts.stones_text(float(nc.get("lt", 0)))})}))
 			ch.add_child(b)
 		focus_later(ch.get_child(0))
 	elif str(_armed.get("key", "")) == "build:" + str(c.id):
@@ -522,9 +523,9 @@ func _catalogue_row(c: Dictionary) -> void:
 		var row2 := HBoxContainer.new()
 		box.add_child(row2)
 		var mats: int = int(nc.get("materials", 0))
-		var m_word: String = tr("material") if mats == 1 else tr("materials")
-		var b := _act(tr("Build…"), row2, why, {"action": "build_work", "args": [str(c.id), ""], "key": "build:" + str(c.id),
-			"text": tr("Build %s? %s linh thạch, %d %s.") % [str(c.name), HudReadouts.stones_text(float(nc.get("lt", 0))), mats, m_word]})
+		var m_word: String = _t("ui.abode.material_2") if mats == 1 else _t("ui.abode.materials")
+		var b := _act(_t("ui.abode.build"), row2, why, {"action": "build_work", "args": [str(c.id), ""], "key": "build:" + str(c.id),
+			"text": _t("ui.abode.build_linh_thach", {"p0": str(c.name), "p1": HudReadouts.stones_text(float(nc.get("lt", 0))), "p2": mats, "p3": m_word})})
 		b.name = "Build_" + str(c.id)
 		if bool(c.get("share", false)) and why == "":
 			# a share work asks for its element first (cave-abode.md UI Requirements: the work picker)
@@ -535,57 +536,57 @@ func _catalogue_row(c: Dictionary) -> void:
 
 func _build_no_home(v: Dictionary) -> void:
 	_build_rent(v)
-	_sec("open", tr("Open a cave abode"))
-	_ln(tr("A cave abode is opened on a wilderness tile: travel there and pay the opening fee (a season). Choosing the tile on the map is not in the screens yet."))
+	_sec("open", _t("ui.abode.open_a_cave_abode"))
+	_ln(_t("ui.abode.a_cave_abode_is_opened_on_a_wilderness_tile"))
 	_build_claim(v)
 
 
 func _build_rent(v: Dictionary) -> void:
-	_sec("rent", tr("Rent here"))
+	_sec("rent", _t("ui.abode.rent_here"))
 	var rent: Array = Array(v.get("rent", []))
 	if rent.is_empty():
-		_ln(tr("No residences here: they are let in settlements and sect grounds."))
+		_ln(_t("ui.abode.no_residences_here_they_are_let_in_settlemen"))
 	for r in rent:
 		var box := HBoxContainer.new()
 		_into.add_child(box)
 		var l := Label.new()
-		l.text = "  " + tr("Grade %d · %d slots · rent %s a season · buy %s") % [int(r.grade), int(r.slots), HudReadouts.stones_text(float(r.rent)), HudReadouts.stones_text(float(r.price))] + \
-			("" if bool(r.realm_ok) else "  (" + tr("needs %s") % str(r.realm_need) + ")")
+		l.text = "  " + _t("ui.abode.grade_slots_rent_a_season_buy", {"p0": int(r.grade), "p1": int(r.slots), "p2": HudReadouts.stones_text(float(r.rent)), "p3": HudReadouts.stones_text(float(r.price))}) + \
+			("" if bool(r.realm_ok) else "  (" + _t("ui.abode.needs", {"p0": str(r.realm_need)})+ ")")
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(l)
-		var why: String = "" if bool(r.realm_ok) else tr("needs %s") % str(r.realm_need)
+		var why: String = "" if bool(r.realm_ok) else _t("ui.abode.needs", {"p0": str(r.realm_need)})
 		if locked:
-			why = tr("locked while an event waits")
+			why = _t("ui.window.locked_event_waits")
 		var key: String = "rent:%d" % int(r.grade)
 		if str(_armed.get("key", "")).begins_with(key):
 			_confirm_rows()
 		else:
-			_act(tr("Rent"), box, why, {"action": "take_residence", "args": [int(r.grade), false], "key": key + ":r",
-				"text": tr("Rent a grade %d residence here for %s linh thạch a season? It becomes your home; your current home is left.") % [int(r.grade), HudReadouts.stones_text(float(r.rent))]})
-			_act(tr("Buy"), box, why, {"action": "take_residence", "args": [int(r.grade), true], "key": key + ":b",
-				"text": tr("Buy a grade %d residence here for %s linh thạch? It becomes your home; your current home is left.") % [int(r.grade), HudReadouts.stones_text(float(r.price))]})
+			_act(_t("ui.abode.rent"), box, why, {"action": "take_residence", "args": [int(r.grade), false], "key": key + ":r",
+				"text": _t("ui.abode.rent_a_grade_residence_here_for_linh_thach_a", {"p0": int(r.grade), "p1": HudReadouts.stones_text(float(r.rent))})})
+			_act(_t("ui.abode.buy"), box, why, {"action": "take_residence", "args": [int(r.grade), true], "key": key + ":b",
+				"text": _t("ui.abode.buy_a_grade_residence_here_for_linh_thach_it", {"p0": int(r.grade), "p1": HudReadouts.stones_text(float(r.price))})})
 
 
 
 func _build_claim(v: Dictionary) -> void:
 	var cl: Dictionary = v.get("claim", {})
 	if not cl.is_empty():
-		_sec("claim", tr("Claim"))
-		_ln(tr("A %s abode here: grade %d, back at grade %d; fee %s linh thạch.") % [tr("ruined") if str(cl.state) == "ruin" else tr("left"), int(cl.grade), int(cl.after), HudReadouts.stones_text(float(cl.fee))])
+		_sec("claim", _t("ui.abode.claim"))
+		_ln(_t("ui.abode.a_abode_here_grade_back_at_grade_fee_linh_th", {"p0": _t("ui.abode.ruined") if str(cl.state) == "ruin" else _t("ui.abode.left"), "p1": int(cl.grade), "p2": int(cl.after), "p3": HudReadouts.stones_text(float(cl.fee))}))
 		var kept: Array = Array(cl.get("works", []))
-		_ln(tr("Works kept: %s") % (", ".join(kept.map(func(k): return "%s %d%s" % [str(k.name), int(k.level), (" (" + tr("upkept: if not faded") + ")") if bool(k.upkept) else ""])) if not kept.is_empty() else tr("none")))
+		_ln(_t("ui.abode.works_kept", {"p0": (", ".join(kept.map(func(k): return "%s %d%s" % [str(k.name), int(k.level), (" (" + _t("ui.abode.upkept_if_not_faded") + ")") if bool(k.upkept) else ""])) if not kept.is_empty() else _t("ui.fight.none"))}))
 		if str(_armed.get("action", "")) == "claim_abode":
 			_confirm_rows()
 		else:
-			_act(tr("Claim…"), _into, tr("locked while an event waits") if locked else "", {"action": "claim_abode", "args": [],
-				"text": tr("Claim it for %s linh thạch and a season? It becomes your home.") % HudReadouts.stones_text(float(cl.fee))}).name = "Claim"
+			_act(_t("ui.abode.claim_2"), _into, _t("ui.window.locked_event_waits") if locked else "", {"action": "claim_abode", "args": [],
+				"text": _t("ui.abode.claim_it_for_linh_thach_and_a_season_it_beco", {"p0": HudReadouts.stones_text(float(cl.fee))})}).name = "Claim"
 
 
 ## A button that arms [param confirm] ({action, args, text, key}); disabled with [param why].
 func _act(text: String, parent: Control, why: String, confirm: Dictionary) -> Button:
 	var b := Button.new()
-	var is_locked_state: bool = why != "" and (locked or why.begins_with(tr("you are away")))
+	var is_locked_state: bool = why != "" and (locked or why.begins_with(_t("ui.abode.you_are_away")))
 	b.text = text + ((" — " + why) if why != "" and not locked else "")
 	b.disabled = why != ""
 	b.accessibility_name = text + ((": " + why) if why != "" else "")
@@ -633,19 +634,19 @@ func _arm(confirm: Dictionary) -> void:
 func _confirm_rows(parent: Control = null) -> void:
 	var p: Control = parent if parent != null else _into
 	var ask := line(("  " if parent == null else "") + str(_armed.text), p)
-	ask.accessibility_name = str(_armed.text) + " " + tr("Confirm or Cancel")
+	ask.accessibility_name = str(_armed.text) + " " + _t("ui.abode.confirm_or_cancel")
 	var r := HBoxContainer.new()
 	r.add_theme_constant_override("separation", 6)
 	p.add_child(r)
 	var ok := Button.new()
 	ok.name = "Confirm"
-	ok.text = tr("Confirm")
+	ok.text = _t("ui.dao_do.confirm")
 	ok.theme_type_variation = &"CommitButton"
 	ok.pressed.connect(_confirm)
 	r.add_child(ok)
 	var cancel := Button.new()
 	cancel.name = "Cancel"
-	cancel.text = tr("Cancel")
+	cancel.text = _t("ui.dao_do.cancel")
 	cancel.pressed.connect(cancel_inline)
 	r.add_child(cancel)
 	focus_later(cancel)
@@ -666,8 +667,8 @@ func _open_elements(work_id: String) -> void:
 ## (guidance-layer.md Rule 4, Formula F2, AC-GL-25). Strictly fed by deep-copied `GameQuery.plant_plan(s)` payloads.
 func _build_plant_plan(v: Dictionary, pp: Dictionary) -> void:
 	var rec_id: String = str(pp.get("recipe_id", ""))
-	var rec_name: String = str(pp.get("recipe_name", rec_id if rec_id != "" else tr("Breakthrough Pill")))
-	_sec("plant_plan", tr("Spirit Field · Plant Plan (%s)") % rec_name)
+	var rec_name: String = str(pp.get("recipe_name", rec_id if rec_id != "" else _t("ui.abode.breakthrough_pill")))
+	_sec("plant_plan", _t("ui.abode.spirit_field_plant_plan", {"p0": rec_name}))
 
 	var b_rem: int = int(pp.get("b_remaining", 0))
 	var p_none: float = float(pp.get("p_none", 1.0))
@@ -681,30 +682,30 @@ func _build_plant_plan(v: Dictionary, pp: Dictionary) -> void:
 	if growth_txt == "":
 		var g_pct: float = float(pp.get("next_growth_step_pct", INF))
 		if is_inf(g_pct):
-			growth_txt = tr("Attempt-time capped (refill time limits brews)")
+			growth_txt = _t("ui.abode.attempt_time_capped_refill_time_limits_brews")
 		else:
-			growth_txt = tr("Next brew step: +%d%% herb growth") % int(roundf(g_pct))
+			growth_txt = _t("ui.abode.next_brew_step_herb_growth", {"p0": int(roundf(g_pct))})
 
-	var eta_txt: String = tr("Ready now") if (not is_inf(y_first) and y_first <= 0.0) else (tr("∞ (unreachable)") if is_inf(y_first) else (tr("%.1f y") % y_first))
+	var eta_txt: String = _t("ui.abode.ready_now") if (not is_inf(y_first) and y_first <= 0.0) else (_t("ui.abode.unreachable") if is_inf(y_first) else (_t("ui.abode.y", {"p0": ("%.1f" % (y_first))})))
 	var summary_row := _rw(
-		tr("Brews before lifespan (B_remaining)"),
-		"%d  ·  %s %.1f%%  ·  %s %s" % [b_rem, tr("No-pill risk (P_none):"), p_none * 100.0, tr("1st ripe:"), eta_txt],
+		_t("ui.abode.brews_before_lifespan_b_remaining"),
+		"%d  ·  %s %.1f%%  ·  %s %s" % [b_rem, _t("ui.abode.no_pill_risk_p_none"), p_none * 100.0, _t("ui.abode.n_1st_ripe"), eta_txt],
 		{
 			"id": "abode_plant_plan_summary",
-			"title": tr("Spirit Field Plant Plan"),
-			"fact": tr("B_remaining = %d · P_none = %.1f%% · %d active plots") % [b_rem, p_none * 100.0, n_plots],
-			"summary": tr("Optimal staggered multi-plot schedule maximizing breakthrough pill brews before lifespan runs out (canh-gioi.md Formulas D)."),
+			"title": _t("ui.abode.spirit_field_plant_plan_2"),
+			"fact": _t("ui.abode.b_remaining_p_none_active_plots", {"p0": b_rem, "p1": ("%.1f" % (p_none * 100.0)), "p2": n_plots}),
+			"summary": _t("ui.abode.optimal_staggered_multi_plot_schedule_maximi"),
 		}
 	)
 	summary_row.name = "PlantPlanSummaryRow"
 
-	var hints_txt: String = (tr("+1 plot: +%d brew(s)") % plus_delta) if plus_delta > 0 else tr("+1 plot: +0 brews (already capped)")
+	var hints_txt: String = (_t("ui.abode.n_1_plot_brew_s", {"p0": plus_delta})) if plus_delta > 0 else _t("ui.abode.n_1_plot_0_brews_already_capped")
 	var delta_row := _rw(
-		tr("Scaling hints"),
+		_t("ui.abode.scaling_hints"),
 		"%s  ·  %s" % [hints_txt, growth_txt],
 		{
 			"id": "abode_plant_plan_scaling",
-			"title": tr("Plot & Herb Growth Scaling"),
+			"title": _t("ui.abode.plot_herb_growth_scaling"),
 			"fact": hints_txt,
 			"summary": growth_txt,
 		}
@@ -712,7 +713,7 @@ func _build_plant_plan(v: Dictionary, pp: Dictionary) -> void:
 	delta_row.name = "PlantPlanScalingRow"
 
 	if zero_g:
-		var zg_w: HBoxContainer = _warning_row(tr("No herb can ripen at current growth (h = 0). Held ripe herbs still count toward B_remaining."))
+		var zg_w: HBoxContainer = _warning_row(_t("ui.abode.no_herb_can_ripen_at_current_growth_h_0_held"))
 		zg_w.name = "PlantPlanZeroGrowthWarn"
 		_into.add_child(zg_w)
 
@@ -729,7 +730,7 @@ func _build_plant_plan(v: Dictionary, pp: Dictionary) -> void:
 	q_box.add_theme_constant_override("separation", 3)
 	_into.add_child(q_box)
 	var q_hdr := Label.new()
-	q_hdr.text = tr("STAGGERED PLOT QUEUE (%d PLOT(S))") % maxi(n_plots, queues.size())
+	q_hdr.text = _t("ui.abode.staggered_plot_queue_plot_s", {"p0": maxi(n_plots, queues.size())})
 	q_hdr.theme_type_variation = &"RowLabel"
 	q_hdr.add_theme_font_size_override(&"font_size", 12)
 	q_hdr.add_theme_color_override(&"font_color", Illustrated.GILT)
@@ -737,7 +738,7 @@ func _build_plant_plan(v: Dictionary, pp: Dictionary) -> void:
 	var plot_cnt: int = maxi(queues.size(), sched.size())
 	if plot_cnt == 0:
 		var empty_q := Label.new()
-		empty_q.text = tr("No active plots available.")
+		empty_q.text = _t("ui.abode.no_active_plots_available")
 		empty_q.add_theme_color_override(&"font_color", Illustrated.INK)
 		q_box.add_child(empty_q)
 	else:
@@ -757,14 +758,14 @@ func _build_plant_plan(v: Dictionary, pp: Dictionary) -> void:
 			p_card.name = "PlantPlanPlot_%d" % p_i
 			p_card.add_theme_stylebox_override(&"panel", Illustrated.recess(Illustrated.PAPER_TILE, Color(Illustrated.SEPIA, 0.72), 1, 5.0, 2))
 			var p_lbl := Label.new()
-			p_lbl.text = tr("Plot %d: %s") % [p_i + 1, " → ".join(tokens) if not tokens.is_empty() else tr("Idle / holds ripe stock")]
+			p_lbl.text = _t("ui.abode.plot", {"p0": p_i + 1, "p1": " → ".join(tokens) if not tokens.is_empty() else _t("ui.abode.idle_holds_ripe_stock")})
 			p_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			p_lbl.add_theme_font_size_override(&"font_size", 13)
 			p_lbl.add_theme_color_override(&"font_color", Illustrated.INK)
 			p_card.add_child(p_lbl)
 			TooltipLayer.set_tip(p_card, {
 				"id": "abode_plant_plot:%d" % p_i,
-				"title": tr("Spirit Field Plot %d") % (p_i + 1),
+				"title": _t("ui.abode.spirit_field_plot", {"p0": (p_i + 1)}),
 				"summary": p_lbl.text,
 			})
 			q_box.add_child(p_card)
@@ -776,14 +777,14 @@ func _build_plant_plan(v: Dictionary, pp: Dictionary) -> void:
 	var w2_blocked: bool = bool(pp.get("w2_blocked", false))
 	var apply_why: String = ""
 	if locked:
-		apply_why = tr("locked while an event waits")
+		apply_why = _t("ui.window.locked_event_waits")
 	elif not can_apply:
-		apply_why = tr("travel home (or unlock Portable Cave Abode) to apply plan")
+		apply_why = _t("ui.abode.travel_home_or_unlock_portable_cave_abode_to")
 	elif steps.is_empty():
 		if w2_blocked:
-			apply_why = str(pp.get("w2_block_reason", tr("seed purchases blocked (W2 rarity/market gate)")))
+			apply_why = str(pp.get("w2_block_reason", _t("ui.abode.seed_purchases_blocked_w2_rarity_market_gate")))
 		else:
-			apply_why = tr("all free plots are already aligned with the plan")
+			apply_why = _t("ui.abode.all_free_plots_are_already_aligned_with_the")
 	var apply_wrap := VBoxContainer.new()
 	apply_wrap.name = "ApplyPlanBox"
 	apply_wrap.add_theme_constant_override("separation", 4)
@@ -791,21 +792,21 @@ func _build_plant_plan(v: Dictionary, pp: Dictionary) -> void:
 	if str(_armed.get("action", "")) == "apply_plant_plan":
 		_confirm_rows(apply_wrap)
 	else:
-		var apply_label: String = tr("Apply Plan (%d step(s) · %s LT)") % [steps.size(), HudReadouts.stones_text(float(seed_cost))] if not steps.is_empty() else tr("Apply Plan")
+		var apply_label: String = _t("ui.abode.apply_plan_step_s_lt", {"p0": steps.size(), "p1": HudReadouts.stones_text(float(seed_cost))}) if not steps.is_empty() else _t("ui.abode.apply_plan")
 		var apply_btn: Button = _act(apply_label, apply_wrap, apply_why, {
 			"action": "apply_plant_plan",
 			"args": [rec_id],
 			"key": "apply_plant_plan",
-			"text": tr("Apply Plant Plan (%d step(s), %s linh thạch in seeds)? Harvests ripe plan herbs and plants empty plots in one action.") % [steps.size(), HudReadouts.stones_text(float(seed_cost))],
+			"text": _t("ui.abode.apply_plant_plan_step_s_linh_thach_in_seeds", {"p0": steps.size(), "p1": HudReadouts.stones_text(float(seed_cost))}),
 		})
 		apply_btn.name = "ApplyPlanBtn"
 		if apply_why == "":
 			apply_btn.theme_type_variation = &"CommitButton"
 			TooltipLayer.set_tip(apply_btn, {
 				"id": "abode_apply_plant_plan",
-				"title": tr("Apply Plant Plan"),
-				"fact": tr("%d step(s) · %s linh thạch") % [steps.size(), HudReadouts.stones_text(float(seed_cost))],
-				"summary": tr("Harvests ripe plan herbs and plants empty plots following the optimal staggered schedule."),
+				"title": _t("ui.abode.apply_plant_plan"),
+				"fact": _t("ui.abode.step_s_linh_thach", {"p0": steps.size(), "p1": HudReadouts.stones_text(float(seed_cost))}),
+				"summary": _t("ui.abode.harvests_ripe_plan_herbs_and_plants_empty_pl"),
 			})
 
 	# Manual-Sow Downgrade Warning (non-colour-only [!] callout + optional interactive check).
@@ -817,7 +818,7 @@ func _build_plant_plan(v: Dictionary, pp: Dictionary) -> void:
 		ms_row.add_theme_constant_override("separation", 6)
 		_into.add_child(ms_row)
 		var ms_lbl := Label.new()
-		ms_lbl.text = tr("Manual sow check:")
+		ms_lbl.text = _t("ui.abode.manual_sow_check")
 		ms_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		ms_row.add_child(ms_lbl)
 		var opt_btn := OptionButton.new()
@@ -832,14 +833,14 @@ func _build_plant_plan(v: Dictionary, pp: Dictionary) -> void:
 				_manual_sow_target = str((sow_opts[idx] as Dictionary).get("id", ""))
 				_manual_sow_result = Dictionary(manual_sow_evaluator.call(_manual_sow_plot, _manual_sow_target))
 				_rebuild())
-		TooltipLayer.set_tip(opt_btn, {"id": "abode_manual_sow_select", "title": tr("Preview Manual Sow"), "summary": tr("Check whether manually sowing a herb on an open plot reduces B_remaining below the optimal plan.")})
+		TooltipLayer.set_tip(opt_btn, {"id": "abode_manual_sow_select", "title": _t("ui.abode.preview_manual_sow"), "summary": _t("ui.abode.check_whether_manually_sowing_a_herb_on_an_o")})
 		ms_row.add_child(opt_btn)
 	if bool(ms_warn.get("downgrade", false)):
 		var b_man: int = int(ms_warn.get("b_manual", 0))
 		var b_pl: int = int(ms_warn.get("b_plan", b_rem))
 		var w_txt: String = str(ms_warn.get("warning", ""))
 		if w_txt == "":
-			w_txt = tr("This layout brews %d; the plan brews %d (%.0f%% pill failure risk)") % [b_man, b_pl, p_none * 100.0]
+			w_txt = _t("ui.abode.this_layout_brews_the_plan_brews_pill_failur", {"p0": b_man, "p1": b_pl, "p2": ("%.0f" % (p_none * 100.0))})
 		var warn_card := PanelContainer.new()
 		warn_card.name = "ManualSowWarningRow"
 		var wsb := StyleBoxFlat.new()
@@ -868,7 +869,7 @@ func _build_plant_plan(v: Dictionary, pp: Dictionary) -> void:
 		psb.content_margin_bottom = 2.0
 		pill.add_theme_stylebox_override(&"panel", psb)
 		var badge := Label.new()
-		badge.text = tr("[!] DOWNGRADE")
+		badge.text = _t("ui.abode.downgrade")
 		badge.add_theme_font_size_override(&"font_size", 12)
 		badge.add_theme_color_override(&"font_color", Illustrated.BONE)
 		pill.add_child(badge)
@@ -884,8 +885,8 @@ func _build_plant_plan(v: Dictionary, pp: Dictionary) -> void:
 		wh.add_child(wl)
 		TooltipLayer.set_tip(warn_card, {
 			"id": "abode_manual_sow_downgrade",
-			"title": tr("Manual-Sow Downgrade Warning"),
-			"fact": tr("Manual: %d brew(s) vs Plan: %d brew(s)") % [b_man, b_pl],
+			"title": _t("ui.abode.manual_sow_downgrade_warning"),
+			"fact": _t("ui.abode.manual_brew_s_vs_plan_brew_s", {"p0": b_man, "p1": b_pl}),
 			"summary": w_txt,
 		})
 		_into.add_child(warn_card)

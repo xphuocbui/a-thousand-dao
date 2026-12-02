@@ -9,6 +9,18 @@ extends PanelContainer
 ## copy, or {} when it cannot be read now (a job runs). Windows' action requests come out as [signal action_requested].
 
 ## A window asked for a session command; the map screen runs it as a job and calls [method refresh] after.
+## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
+var loc: Loc = null
+
+func _loc() -> Loc:
+	return loc if loc != null else HudReadouts.default_loc()
+
+func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
+	return _loc().t(key, params, ctx)
+
+func _t_dyn(raw: String) -> String:
+	return HudReadouts.t_dyn(raw, _loc())
+
 signal action_requested(kind: String, action: String, args: Array)
 ## A window asked to update a presentation setting (e.g. spirit_stone_format).
 signal setting_changed(key: String, value: Variant)
@@ -55,14 +67,14 @@ func _init() -> void:
 	frame.add_theme_constant_override("separation", 4)
 	box.add_child(frame)
 	_back.text = "<"
-	_back.accessibility_name = tr("Back")
-	TooltipLayer.set_tip(_back, tr("Back (Alt+←)"))
+	_back.accessibility_name = _t("ui.menu.back")
+	TooltipLayer.set_tip(_back, _t("ui.host.back_alt"))
 	_style_chrome_button(_back)
 	_back.pressed.connect(back)
 	frame.add_child(_back)
 	_fwd.text = ">"
-	_fwd.accessibility_name = tr("Forward")
-	TooltipLayer.set_tip(_fwd, tr("Forward (Alt+→)"))
+	_fwd.accessibility_name = _t("ui.host.forward")
+	TooltipLayer.set_tip(_fwd, _t("ui.host.forward_alt"))
 	_style_chrome_button(_fwd)
 	_fwd.pressed.connect(forward)
 	frame.add_child(_fwd)
@@ -71,8 +83,8 @@ func _init() -> void:
 	_title.clip_text = true
 	frame.add_child(_title)
 	_close.text = "×"
-	_close.accessibility_name = tr("Close")
-	TooltipLayer.set_tip(_close, tr("Close (Esc)"))
+	_close.accessibility_name = _t("ui.focus.close")
+	TooltipLayer.set_tip(_close, _t("ui.focus.close_esc"))
 	_style_chrome_button(_close)
 	_close.pressed.connect(close_panel)
 	frame.add_child(_close)
@@ -125,6 +137,8 @@ static func _style_chrome_button(b: Button) -> void:
 ## Adds window [param w] under its kind.
 func register(w: GameWindow) -> void:
 	_windows[w.kind()] = w
+	if loc != null:
+		w.loc = loc
 	w.visible = false
 	_holder.add_child(w)
 	var k: String = w.kind()
@@ -135,6 +149,45 @@ func register(w: GameWindow) -> void:
 			w.connect(sig_name, func(_sub: String): sync_title())
 	if w.has_signal("setting_changed"):
 		w.connect("setting_changed", func(key: String, val: Variant): setting_changed.emit(key, val))
+
+
+## Injects [param l] onto this host and every registered [GameWindow].
+func set_loc(l: Loc) -> void:
+	loc = l
+	for k in _windows:
+		var w: GameWindow = _windows[k] as GameWindow
+		if w != null:
+			w.loc = l
+	_refresh_chrome_locale()
+
+
+## Refreshes host chrome and the mounted window in place on [signal Loc.locale_changed]
+## without emitting [signal shown] or incrementing onboarding open counters.
+func refresh_locale() -> void:
+	_refresh_chrome_locale()
+	var w: GameWindow = current()
+	if visible and w != null:
+		if _at >= 0 and _at < _history.size() and str(_history[_at].kind) == "wiki":
+			var subj: String = str(_history[_at].subject)
+			var y: int = w.scroll.scroll_vertical
+			var fresh: Dictionary = reader.call("wiki", subj)
+			if not fresh.is_empty():
+				w.show_view(fresh, "", bool(is_locked.call()))
+				_restore_scroll.call_deferred(w, y)
+			else:
+				w.refresh_locale()
+		else:
+			w.refresh_locale()
+		sync_title()
+
+
+func _refresh_chrome_locale() -> void:
+	_back.accessibility_name = _t("ui.menu.back")
+	TooltipLayer.set_tip(_back, _t("ui.host.back_alt"))
+	_fwd.accessibility_name = _t("ui.host.forward")
+	TooltipLayer.set_tip(_fwd, _t("ui.host.forward_alt"))
+	_close.accessibility_name = _t("ui.focus.close")
+	TooltipLayer.set_tip(_close, _t("ui.focus.close_esc"))
 
 
 ## Refreshes the frame title from the currently shown window (e.g. after switching a sub-tab).

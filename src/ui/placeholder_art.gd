@@ -59,7 +59,7 @@ static func make(min_size: Vector2, what: String = "") -> Control:
 	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var l := Label.new()
 	l.name = "PlaceholderLabel"
-	l.text = TranslationServer.translate("PLACEHOLDER") + ((" · " + what) if what != "" else "")
+	l.text = HudReadouts.default_loc().t("ui.map.placeholder") + ((" · " + what) if what != "" else "")
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.add_theme_color_override("font_color", MAGENTA)
 	band.add_child(l)

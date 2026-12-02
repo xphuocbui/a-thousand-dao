@@ -158,6 +158,17 @@ func show_value(number: String, change: String, spoken: String) -> void:
 	accessibility_name = spoken
 
 
+## Updates [member resource_name] live on locale switch (ADR-0010, AC-L10N-12, AC-L10N-20),
+## refreshing [member accessibility_name] immediately when no custom spoken string has replaced it.
+func set_resource_name(title: String) -> void:
+	var prev: String = resource_name
+	resource_name = title
+	if accessibility_name == "" or accessibility_name == prev:
+		accessibility_name = title
+	elif prev != "" and accessibility_name.begins_with(prev):
+		accessibility_name = title + accessibility_name.substr(prev.length())
+
+
 ## The shown number (for checks and tests).
 func number_text() -> String:
 	return _number.text

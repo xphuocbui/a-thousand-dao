@@ -88,7 +88,7 @@ const UI_COPY := {
 	"manage_pouch_btn": "Manage Combat Pouch ›",
 	"open_inventory_btn": "Open Inventory ›",
 	"pouch_heading": "Combat Pouch & Utility Snapshot",
-	"look_only_prefix": "🔒 Look only — ",
+	"look_only_prefix": "[Locked] Look only — ",
 	"r4_exclusion_note": "Note: Raw Spirit-Stone Ore (Linh Thạch Khoáng) is excluded from talisman crafting. R4 materials (Lôi Kích Mộc, Tử Kim Sa) do not stock on standard 6,000 LT market shelves.",
 }
 
@@ -582,10 +582,10 @@ func current_seal_params() -> Dictionary:
 ## 4. Disarm Confirm-in-place Cancel Sealing -> 5. Collapse inline drawer -> 6. Exit to caller.
 func handle_escape(tooltips: TooltipLayer = null) -> bool:
 	# 1. IME composition or focused search LineEdit
+	if InputGuards.is_text_input_active(get_viewport()):
+		InputGuards.cancel_text_input(get_viewport())
+		return true
 	if _search_edit != null and is_instance_valid(_search_edit) and _search_edit.has_focus():
-		var has_ime: bool = DisplayServer.has_feature(DisplayServer.FEATURE_IME) and DisplayServer.ime_get_text() != ""
-		if has_ime:
-			return true
 		_search_edit.release_focus()
 		return true
 	# 2. Top tooltip / locked tooltip card
@@ -923,7 +923,7 @@ func _build_t1_header() -> PanelContainer:
 	if ex_s > 0:
 		var ex_pen: int = int(view.get("exhaustion_penalty_pct", -30))
 		var ex_lbl := _make_label(
-			"⚠ Sealing Exhaustion: %d seasons left (%d%% cultivation speed; new Talisman Treasure sealing locked)" % [ex_s, ex_pen],
+			"[!] Sealing Exhaustion: %d seasons left (%d%% cultivation speed; new Talisman Treasure sealing locked)" % [ex_s, ex_pen],
 			15, AMBER_WOOD, true
 		)
 		ex_lbl.name = "ExhaustionHeaderBanner"
@@ -981,7 +981,7 @@ func _build_t2_tabs_and_filters() -> VBoxContainer:
 		int(pat_d.get("total_count", 0)),
 	]
 	var seal_unlocked: bool = int(view.get("realm_index", 0)) >= 2
-	var seal_label: String = UI_COPY.tab_seal if seal_unlocked else ("🔒 " + UI_COPY.tab_seal)
+	var seal_label: String = UI_COPY.tab_seal if seal_unlocked else ("[Locked] " + UI_COPY.tab_seal)
 
 	var tab_defs := [
 		[TAB_DRAW, UI_COPY.tab_draw, "Draw combat, fight-prep, utility, and breakthrough talisman slips (1 season focus)."],
@@ -1155,7 +1155,7 @@ func _build_template_row(td: Dictionary) -> Control:
 	meta_parts.append("Req L%d" % int(td.get("min_level", 0)))
 	meta_parts.append("Owned: %d" % int(td.get("owned_total", 0)))
 	if not unlocked:
-		meta_parts.append("🔒 " + str(td.get("lock_reason", "Locked")))
+		meta_parts.append("[Locked] " + str(td.get("lock_reason", "Locked")))
 
 	var meta_lbl := _make_label("  ·  ".join(PackedStringArray(meta_parts)), 14, INK_PAPER if unlocked else AMBER_PAPER)
 	info.add_child(meta_lbl)
@@ -1456,7 +1456,7 @@ func _populate_tab3_left() -> void:
 		var lvb := VBoxContainer.new()
 		lvb.add_theme_constant_override("separation", 6)
 		lk_card.add_child(lvb)
-		lvb.add_child(_make_label("🔒 Talisman Treasure Sealing — Locked Preview", 18, AMBER_PAPER, true))
+		lvb.add_child(_make_label("[Locked] Talisman Treasure Sealing — Locked Preview", 18, AMBER_PAPER, true))
 		lvb.add_child(_make_label("Reach Core Formation to seal one of your direct-hit combat arts into a 3-charge Talisman Treasure.", 15, INK_PAPER))
 		lvb.add_child(_make_label(
 			"%s Realm: Core Formation (current: %s)" % ["✓" if bool(gates.get("realm_ok", false)) else "✗", str(view.get("realm_name", ""))],
@@ -1634,7 +1634,7 @@ func _populate_tab3_right() -> void:
 		15, INK_PAPER
 	))
 	vb.add_child(_make_label(
-		"⚠ Sealing Exhaustion: %d%% cultivation speed for %d seasons on success (%d seasons on failure)." % [
+		"[!] Sealing Exhaustion: %d%% cultivation speed for %d seasons on success (%d seasons on failure)." % [
 			int(_seal_preview.get("exhaustion_penalty_pct", -30)),
 			int(_seal_preview.get("exhaustion_success", 4)),
 			int(_seal_preview.get("exhaustion_fail", 2)),
@@ -1663,7 +1663,7 @@ func _populate_tab3_right() -> void:
 				))
 			else:
 				gvb.add_child(_make_label(
-					"⚠ Gap %d (%s): %.2fs windup · %.1f%% Qi cost · %.0f%% blood-essence HP cost" % [
+					"[!] Gap %d (%s): %.2fs windup · %.1f%% Qi cost · %.0f%% blood-essence HP cost" % [
 						g_val,
 						str(gd_row.get("wielder_realm_name", "")),
 						float(gd_row.get("windup_s", 0.0)),
@@ -1734,13 +1734,13 @@ func _append_warning_banners(parent: VBoxContainer, pv: Dictionary) -> void:
 	var banners: Array[String] = []
 	var surplus: int = int(pv.get("surplus_lt", 0))
 	if surplus > 0:
-		banners.append("⚠ Material surplus: +%d LT excess value will be consumed with no extra yield." % surplus)
+		banners.append("[!] Material surplus: +%d LT excess value will be consumed with no extra yield." % surplus)
 	if bool(pv.get("origin_split_warn", false)):
-		banners.append("⚠ Mixed Trade-Goods origins: output stack inherits the primary market origin.")
+		banners.append("[!] Mixed Trade-Goods origins: output stack inherits the primary market origin.")
 	if bool(pv.get("r4_shelf_cap_warn", false)):
-		banners.append("⚠ Tier %d requires R4 materials that do not stock on standard 6,000 LT market shelves." % int(pv.get("tier", 3)))
+		banners.append("[!] Tier %d requires R4 materials that do not stock on standard 6,000 LT market shelves." % int(pv.get("tier", 3)))
 	if bool(pv.get("focus_low_warn", false)):
-		banners.append("⚠ Remaining season focus is %d%% (below the 50%% minimum required to inscribe this season)." % int(pv.get("focus_yield_pct", 0)))
+		banners.append("[!] Remaining season focus is %d%% (below the 50%% minimum required to inscribe this season)." % int(pv.get("focus_yield_pct", 0)))
 
 	for idx in range(banners.size()):
 		var bcard := _make_paper_card(WARN_BG_PAPER, WARN_BORDER_PAPER)
@@ -1924,7 +1924,7 @@ func _build_t5_footer() -> PanelContainer:
 	if _refusal_text != "":
 		_refusal_strip = _make_paper_card(WARN_BG_PAPER, WARN_BORDER_PAPER)
 		_refusal_strip.name = "RefusalStrip"
-		_refusal_label = _make_label("⚠ " + _refusal_text, 15, AMBER_PAPER, true)
+		_refusal_label = _make_label("[!] " + _refusal_text, 15, AMBER_PAPER, true)
 		_refusal_strip.add_child(_refusal_label)
 		vb.add_child(_refusal_strip)
 
@@ -2131,7 +2131,7 @@ func _build_confirm_seal_modal() -> Control:
 	# Worst risk band
 	var risk_box := _make_paper_card(WARN_BG_PAPER, WARN_BORDER_PAPER)
 	risk_box.add_child(_make_label(
-		"⚠ Worst Risk Band: On completion or failure, Sealing Exhaustion applies %d%% cultivation speed for %d seasons (success) or %d seasons (failure). Failed sealing consumes escrowed materials and ink." % [
+		"[!] Worst Risk Band: On completion or failure, Sealing Exhaustion applies %d%% cultivation speed for %d seasons (success) or %d seasons (failure). Failed sealing consumes escrowed materials and ink." % [
 			int(_seal_preview.get("exhaustion_penalty_pct", -30)),
 			int(_seal_preview.get("exhaustion_success", 4)),
 			int(_seal_preview.get("exhaustion_fail", 2)),

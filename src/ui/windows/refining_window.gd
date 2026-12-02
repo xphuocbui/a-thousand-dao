@@ -413,14 +413,9 @@ func play_screen_exit() -> void:
 			_workbench_root.modulate.a = 1.0)
 
 
-## Godot 4.7.1 IME-safe text input check (ADR-0010 Probe #4: guards ime_get_text with FEATURE_IME).
+## Godot 4.7.1 IME-safe text input check (delegates to InputGuards; ADR-0010 Probe #4).
 static func is_text_input_active(owner_ctl: Control) -> bool:
-	if owner_ctl is LineEdit or owner_ctl is TextEdit:
-		return true
-	if DisplayServer.has_feature(DisplayServer.FEATURE_IME):
-		if DisplayServer.ime_get_text() != "":
-			return true
-	return false
+	return InputGuards.is_control_text_input(owner_ctl)
 
 
 ## Shared outbound item guard for InventoryWindow, CharacterWindow (NPC Give/Sell), and future MarketWindow

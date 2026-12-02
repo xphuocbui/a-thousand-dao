@@ -26,6 +26,7 @@ ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 DEFAULT_DAO_PATH = os.path.join(ROOT, "assets", "data", "dao.json")
 LABELS_PATH = os.path.join(ROOT, "assets", "data", "character_stat_labels.json")
 COMBAT_LIBRARY_PATH = os.path.join(ROOT, "assets", "data", "combat_library.json")
+COMBAT_EFFECTS_PATH = os.path.join(ROOT, "assets", "data", "combat_effects.json")
 
 GRADE_SMALL = 1.2
 GRADE_NOTABLE = 8.0
@@ -190,6 +191,14 @@ def _load_library_arts() -> set[str] | None:
     return None
 
 
+def _load_combat_effects() -> set[str] | None:
+    if not os.path.exists(COMBAT_EFFECTS_PATH):
+        return None
+    data = json.load(open(COMBAT_EFFECTS_PATH, encoding="utf-8"))
+    effects = data.get("effects", {})
+    return set(effects.keys()) if isinstance(effects, dict) else None
+
+
 _CODE_KIND = {"S": "start", "R": "road", "s": "small", "N": "notable", "K": "capstone"}
 _CODE_TIER = {"M": "major", "m": "minor", "K": "keystone", "E": "enabler"}
 
@@ -291,6 +300,7 @@ def lint_catalog(
     data: dict[str, Any],
     known_stats: set[str] | None = None,
     library_arts: set[str] | None = None,
+    known_effects: set[str] | None = None,
 ) -> tuple[list[str], str]:
     errors: list[str] = []
     if not isinstance(data, dict):
@@ -653,6 +663,8 @@ def lint_catalog(
                     eff = n["effect"]
                     if not isinstance(eff, str) or not EFFECT_KEY_RE.match(eff):
                         errors.append(f"{where}: invalid canonical English Effect key {eff!r}")
+                    elif known_effects is not None and eff.split(" (")[0] not in known_effects:
+                        errors.append(f"{where}: AC-DAO-22 Effect '{eff}' not found in combat_effects.json")
                     tier = str(n.get("effect_tier", ""))
                     if tier not in VALID_NOTABLE_EFFECT_TIERS:
                         errors.append(f"{where}: AC-DAO-28 notable Effect tier must be major/minor (got '{tier}')")
@@ -707,6 +719,8 @@ def lint_catalog(
                 eff = n.get("effect")
                 if not isinstance(eff, str) or not EFFECT_KEY_RE.match(eff):
                     errors.append(f"{where}: AC-DAO-28 capstone must carry exactly one valid Effect key")
+                elif known_effects is not None and eff.split(" (")[0] not in known_effects:
+                    errors.append(f"{where}: AC-DAO-22 capstone Effect '{eff}' not found in combat_effects.json")
                 if n.get("extra_effects"):
                     errors.append(f"{where}: AC-DAO-28 capstone cannot carry multiple Effects")
                 tier = str(n.get("effect_tier", ""))
@@ -1063,6 +1077,16 @@ def run_selftest(base_catalog: dict[str, Any]) -> list[str]:
         st_nots[idx]["art"] = {"id": f"art_{idx}", "name": f"Art {idx}", "cost": 10, "cooldown": 4.0, "parts": [{"type": "physical", "share": 1.0}]}
     expect_fail("two_arts_no_exception", c, "two_art_exception=False")
 
+    # 21. Dangling Effect key not present in combat_effects.json fails (AC-DAO-22)
+    ce_keys = _load_combat_effects()
+    if ce_keys is not None:
+        c = copy.deepcopy(base_catalog)
+        cap = next(n for n in kiem_of(c)["nodes"] if n["kind"] == "capstone")
+        cap["effect"] = "Nonexistent Phantom Capstone"
+        errs_ce, _ = lint_catalog(c, known_effects=ce_keys)
+        if not any("not found in combat_effects.json" in e for e in errs_ce):
+            failures.append(f"selftest 'dangling_effect': expected combat_effects.json error, got {errs_ce[:3]}")
+
     return failures
 
 
@@ -1083,10 +1107,16 @@ def main() -> int:
     data = json.load(open(args.path, encoding="utf-8"))
     known_stats = _load_known_stats()
     library_arts = _load_library_arts()
+    known_effects = _load_combat_effects()
 
     exit_code = 0
     if args.check:
-        errors, summary = lint_catalog(data, known_stats=known_stats, library_arts=library_arts)
+        errors, summary = lint_catalog(
+            data,
+            known_stats=known_stats,
+            library_arts=library_arts,
+            known_effects=known_effects,
+        )
         if errors:
             for e in errors:
                 print(f"FAIL: {e}", file=sys.stderr)
@@ -1101,7 +1131,7 @@ def main() -> int:
                 print(f"SELFTEST FAIL: {f}", file=sys.stderr)
             exit_code = 1
         else:
-            print("SELFTEST PASS: all 22 negative & positive fixtures behaved as expected.")
+            print("SELFTEST PASS: all 23 negative & positive fixtures behaved as expected.")
 
     return exit_code
 

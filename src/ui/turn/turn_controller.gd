@@ -73,8 +73,17 @@ var fallback_note: String = ""
 var focus_yield_pct: int = 100
 
 
-func _init(session: Object) -> void:
+## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
+var loc: Loc = null
+
+
+func _init(session: Object, loc_service: Loc = null) -> void:
 	_session = session
+	loc = loc_service
+
+
+func _loc() -> Loc:
+	return loc if loc != null else HudReadouts.default_loc()
 
 
 ## Arms the post-inhibitor End-turn cooldown (hud.md:547, default 0.5 s).
@@ -404,6 +413,9 @@ func after_turn(result: Dictionary, here_id: String) -> void:
 		fallback_note = tr_text("Travel to") + " " + old + ": " + why + ". " + tr_text("Focus back to Cultivate.")
 
 
-## Translates [param text] (UI strings go through the localisation system; with no tables loaded it is the key).
+## Translates [param text] via the injected [Loc] service (resolving semantic dot-keys or known UI phrases).
 func tr_text(text: String) -> String:
-	return TranslationServer.translate(text)
+	var l: Loc = _loc()
+	if l.has_key(text):
+		return l.t(text)
+	return HudReadouts.t_dyn(text, l)

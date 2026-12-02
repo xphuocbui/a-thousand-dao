@@ -6,6 +6,18 @@ extends PanelContainer
 ## screen cancels an armed confirm first, then goes back.
 
 ## The player asked to go back to the map.
+## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
+var loc: Loc = null
+
+func _loc() -> Loc:
+	return loc if loc != null else HudReadouts.default_loc()
+
+func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
+	return _loc().t(key, params, ctx)
+
+func _t_dyn(raw: String) -> String:
+	return HudReadouts.t_dyn(raw, _loc())
+
 signal back_requested
 ## The screen's window asked for a session command.
 signal action_requested(kind: String, action: String, args: Array)
@@ -50,9 +62,9 @@ func _init() -> void:
 	add_child(box)
 	var top := HBoxContainer.new()
 	box.add_child(top)
-	_back.text = "← " + tr("Back to map")
-	_back.accessibility_name = tr("Back to the map")
-	TooltipLayer.set_tip(_back, tr("Back to the map (Esc)"))
+	_back.text = "← " + _t("ui.fullhost.back_to_map")
+	_back.accessibility_name = _t("ui.fullhost.back_to_the_map")
+	TooltipLayer.set_tip(_back, _t("ui.fight.back_to_the_map_esc"))
 	_back.pressed.connect(request_back)
 	top.add_child(_back)
 	_title.theme_type_variation = &"WoodHeading"
@@ -81,6 +93,8 @@ func _init() -> void:
 ## Adds the full screen [param w] under its kind.
 func register(w: GameWindow) -> void:
 	_screens[w.kind()] = w
+	if loc != null:
+		w.loc = loc
 	w.visible = false
 	_column.add_child(w)
 	var k: String = w.kind()
@@ -92,6 +106,30 @@ func register(w: GameWindow) -> void:
 		w.connect("title_changed", sync_title)
 	if w.has_signal("leave_decided") and not w.is_connected("leave_decided", _on_leave_decided):
 		w.connect("leave_decided", _on_leave_decided)
+
+
+## Injects [param l] onto this host and every registered full screen.
+func set_loc(l: Loc) -> void:
+	loc = l
+	for k in _screens:
+		var w: GameWindow = _screens[k] as GameWindow
+		if w != null:
+			w.loc = l
+	_refresh_chrome_locale()
+
+
+## Refreshes chrome and the active full screen in place on [signal Loc.locale_changed].
+func refresh_locale() -> void:
+	_refresh_chrome_locale()
+	if visible and _current != null:
+		_current.refresh_locale()
+		sync_title()
+
+
+func _refresh_chrome_locale() -> void:
+	_back.text = "← " + _t("ui.fullhost.back_to_map")
+	_back.accessibility_name = _t("ui.fullhost.back_to_the_map")
+	TooltipLayer.set_tip(_back, _t("ui.fight.back_to_the_map_esc"))
 
 
 ## Refreshes the full-screen header title from the active screen.

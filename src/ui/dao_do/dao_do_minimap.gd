@@ -5,6 +5,18 @@ extends Control
 ## drag on it to move the view there. Reads the canvas through its accessors only; never changes the plan.
 
 ## The canvas it shows and moves.
+## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
+var loc: Loc = null
+
+func _loc() -> Loc:
+	return loc if loc != null else HudReadouts.default_loc()
+
+func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
+	return _loc().t(key, params, ctx)
+
+func _t_dyn(raw: String) -> String:
+	return HudReadouts.t_dyn(raw, _loc())
+
 var canvas: DaoDoCanvas = null
 
 var _tex: ImageTexture = null
@@ -23,8 +35,8 @@ const PLAN := Color("#9fd3ff")
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_NONE   # a mouse aid: the keyboard has Whole tree and My marks
-	accessibility_name = tr("Đạo Đồ minimap")
-	TooltipLayer.set_tip(self, {"title": tr("Minimap"), "summary": tr("The whole Đạo Đồ: gold your marks, blue your plan, the frame what you see. Click or drag to move the view.")})
+	accessibility_name = _t("ui.dao_do.ao_o_minimap")
+	TooltipLayer.set_tip(self, {"title": _t("ui.dao_do.minimap"), "summary": _t("ui.dao_do.the_whole_ao_o_gold_your_marks_blue_your_pla")})
 
 
 func _process(_d: float) -> void:

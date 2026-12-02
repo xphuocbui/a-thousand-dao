@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "templates": [
+    {
+      "id": "ev_dao_glimpse_insight",
+      "kind": "pulse",
+      "npc_capable": false,
+      "weight": 12,
+      "place_kinds": [
+        "any"
+      ],
+      "conditions": {
+        "type": "realm_min",
+        "scope": "root",
+        "value": 1
+      },
+      "npc": {
+        "mode": "none"
+      },
+      "title": "Ngộ Đạo Khoảnh Khắc (Glimpse of The Way)",
+      "text": "Giữa lúc tĩnh tọa cảm ứng thiên địa linh khí, một tia đạo vận chợt lóe lên trong thức hải. Những mạch lý vốn tách rời bỗng nối liền thành hình, mở ra mấy con đường lớn để ngươi lựa chọn một Đạo làm căn cơ.",
+      "log": "{root} cảm ngộ thiên địa đạo vận và chạm tới ngưỡng cửa của Đạo.",
+      "choices": [
+        {
+          "label": "Tĩnh tâm quán chiếu (Gaze upon The Way)",
+          "tags": [
+            "diligent",
+            "bold"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Đạo ảnh hiện rõ trong thức hải, chờ ngươi định đoạt một con đường.",
+            "effects": [
+              {
+                "type": "dao_glimpse"
+              }
+            ]
+          },
+          "failure": {
+            "text": "Đạo ảnh hiện rõ trong thức hải, chờ ngươi định đoạt một con đường.",
+            "effects": [
+              {
+                "type": "dao_glimpse"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Thu tâm dưỡng khí (Let the vision pass)",
+          "tags": [
+            "cautious",
+            "humble"
+          ],
+          "check": {
+            "type": "none"
+          },
+          "always": [],
+          "success": {
+            "text": "Ngươi chậm rãi thu liễm thần thức, để đạo vận tự tan vào không trung.",
+            "effects": []
+          },
+          "failure": {
+            "text": "Ngươi chậm rãi thu liễm thần thức, để đạo vận tự tan vào không trung.",
+            "effects": []
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -13,6 +13,18 @@ extends Control
 ## signals.
 
 ## The player clicked the known place [param place_id] (not a bubble).
+## Dependency-injected localization runtime (set by MapScreen; falls back to HudReadouts.default_loc()).
+var loc: Loc = null
+
+func _loc() -> Loc:
+	return loc if loc != null else HudReadouts.default_loc()
+
+func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
+	return _loc().t(key, params, ctx)
+
+func _t_dyn(raw: String) -> String:
+	return HudReadouts.t_dyn(raw, _loc())
+
 signal place_clicked(place_id: String)
 ## Open land was clicked (no place under the cursor): [param province_id] is the province there (Provinces rule 1's
 ## tile index, greybox.province_ids_file), 0 over water or with no index.
@@ -2612,7 +2624,7 @@ func _gui_input(event: InputEvent) -> void:
 			elif reg > 0 and _region_info.has(reg):   # hover a region while the tint is on: its name and holder
 				var info: Dictionary = _region_info[reg]
 				var held: String = str(info.holder_name)
-				TooltipLayer.set_tip(self, str(info.name) + ((" · " + tr("held by %s") % held) if held != "" else ""))
+				TooltipLayer.set_tip(self, str(info.name) + ((" · " + _t("ui.map_view.held_by", {"p0": held})) if held != "" else ""))
 			else:
 				TooltipLayer.set_tip(self, "")
 			queue_redraw()

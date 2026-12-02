@@ -86,7 +86,7 @@ func kind() -> String:
 
 
 func window_title(_v: Dictionary) -> String:
-	return tr("Đạo Đồ") if _active_tab == TAB_DAO_DO else tr("Đạo Đồ — Side-Trees")
+	return _t("ui.dao_do.ao_o") if _active_tab == TAB_DAO_DO else _t("ui.dao_do.ao_o_side_trees")
 
 
 func full_width() -> bool:
@@ -257,7 +257,7 @@ func show_view(v: Dictionary, section: String, is_locked: bool) -> void:
 	var refund_pts: int = int(v.get("migration_refund_pts", 0))
 	if refund_pts > 0 and not _migration_notice_shown:
 		_migration_notice_shown = true
-		show_reply([tr("Đạo Đồ updated to v5: %s refunded.") % points_text(refund_pts)])
+		show_reply([_t("ui.dao_do.ao_o_updated_to_v5_refunded", {"p0": points_text(refund_pts)})])
 
 
 func _set_up_layout() -> void:
@@ -326,8 +326,8 @@ func _set_up_layout() -> void:
 	_canvas.hovered.connect(_on_hover)
 	_canvas.selected.connect(_on_click)
 	_canvas.gui_input.connect(_canvas_keys)
-	_search.placeholder_text = tr("Search (Ctrl+F)")
-	_search.accessibility_name = tr("Search the Đạo Đồ")
+	_search.placeholder_text = _t("ui.dao_do.search_ctrl_f")
+	_search.accessibility_name = _t("ui.dao_do.search_the_ao_o")
 	_search.custom_minimum_size = Vector2(210, TOOLBAR_CONTROL_H)
 	_search.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var search_sb := StyleBoxFlat.new()
@@ -344,7 +344,7 @@ func _set_up_layout() -> void:
 	_search.add_theme_color_override(&"font_color", Illustrated.BONE)
 	_search.add_theme_color_override(&"font_placeholder_color", Color(Illustrated.BRASS, 0.78))
 	_search.add_theme_color_override(&"caret_color", Illustrated.BONE)
-	TooltipLayer.set_tip(_search, tr("Search marks by name, stat, or capability (Ctrl+F; Enter: next match)"))
+	TooltipLayer.set_tip(_search, _t("ui.dao_do.search_marks_by_name_stat_or_capability_ctrl"))
 	_search.text_changed.connect(_on_search)
 	_search.text_submitted.connect(_on_search_enter)
 	set_process(true)
@@ -415,9 +415,9 @@ func points_tooltip_content(_at: Vector2 = Vector2.INF) -> Dictionary:
 	var side_spent: int = int(v.get("side_tree_points_spent", _side_view_data.get("side_tree_points_spent", 0)))
 	var total_pts: int = int(v.get("points_total", pts + open_marks + side_spent))
 	var next_line: String = str(v.get("next_points", ""))
-	var summary_s: String = next_line if next_line != "" else tr("Shared point pool for both Đạo Đồ marks and Side-Tree ranks (permanent, no respec).")
+	var summary_s: String = next_line if next_line != "" else _t("ui.dao_do.shared_point_pool_for_both_ao_o_marks_and_si")
 	var lines: Array = []
-	lines.append(tr("Shared Pool: %d total (%d Đạo Đồ · %d Side-Trees · %d unspent)") % [total_pts, open_marks, side_spent, pts])
+	lines.append(_t("ui.dao_do.shared_pool_total_ao_o_side_trees_unspent", {"p0": total_pts, "p1": open_marks, "p2": side_spent, "p3": pts}))
 	# 1. Next point sources breakdown
 	var next_srcs: Array = Array(v.get("next_sources", []))
 	if not next_srcs.is_empty():
@@ -426,19 +426,19 @@ func points_tooltip_content(_at: Vector2 = Vector2.INF) -> Dictionary:
 			if ns is Dictionary:
 				src_parts.append("%s (+%d)" % [str((ns as Dictionary).get("label", "")), int((ns as Dictionary).get("points", 0))])
 		if not src_parts.is_empty():
-			lines.append(tr("Next Sources: %s") % ", ".join(src_parts))
+			lines.append(_t("ui.dao_do.next_sources", {"p0": ", ".join(src_parts)}))
 	# 2. Aggregated pending-plan net stat summary
 	if _active_tab == TAB_DAO_DO and not _plan.is_empty():
 		var psum: Array = plan_summary_reader.call(_plan) if plan_summary_reader.is_valid() else []
-		lines.append(tr("Pending Đạo Đồ Plan (%d pts):") % _plan.size())
+		lines.append(_t("ui.dao_do.pending_ao_o_plan_pts", {"p0": _plan.size()}))
 		if psum.is_empty():
-			lines.append("  " + tr("Travel/Effect marks queued"))
+			lines.append("  " + _t("ui.dao_do.travel_effect_marks_queued"))
 		else:
 			for pl in psum.slice(0, 6):
 				lines.append("  " + str(pl))
 	elif _active_tab == TAB_SIDE_TREES and _side_tree_view.has_uncommitted():
 		var ssum: Array = _side_tree_view.pending_plan_stat_lines()
-		lines.append(tr("Pending Side-Tree Plan (%d pts):") % _side_tree_view.plan().size())
+		lines.append(_t("ui.dao_do.pending_side_tree_plan_pts", {"p0": _side_tree_view.plan().size()}))
 		for sl in ssum.slice(0, 6):
 			lines.append("  " + str(sl))
 	# 3. Breakthrough curve (bt_tree) summary
@@ -446,13 +446,13 @@ func points_tooltip_content(_at: Vector2 = Vector2.INF) -> Dictionary:
 	var raw_bt: float = float(bt.get("raw_sum", 0.0))
 	var curved_bt: float = float(bt.get("curved_bt_tree", 0.0))
 	var k_bt: float = float(bt.get("k", 8.0))
-	lines.append(tr("Breakthrough Curve (bt_tree): +%.1f%% raw → +%.1f%% curved (k = %.0f)") % [raw_bt, curved_bt, k_bt])
+	lines.append(_t("ui.dao_do.breakthrough_curve_bt_tree_raw_curved_k", {"p0": ("%.1f" % (raw_bt)), "p1": ("%.1f" % (curved_bt)), "p2": ("%.0f" % (k_bt))}))
 	# 4. Held / suppressed capabilities list with reasons
 	var caps: Array = Array(v.get("capabilities", []))
 	if caps.is_empty():
-		lines.append(tr("Capabilities: None held yet"))
+		lines.append(_t("ui.dao_do.capabilities_none_held_yet"))
 	else:
-		lines.append(tr("Held Capabilities (%d):") % caps.size())
+		lines.append(_t("ui.dao_do.held_capabilities", {"p0": caps.size()}))
 		for raw_cap in caps:
 			if not (raw_cap is Dictionary):
 				continue
@@ -460,14 +460,14 @@ func points_tooltip_content(_at: Vector2 = Vector2.INF) -> Dictionary:
 			var cname: String = str(cap_d.get("name_en", cap_d.get("name", "?")))
 			var rtxt: String = str(cap_d.get("rule_text", ""))
 			if bool(cap_d.get("suppressed", false)):
-				var why_s: String = str(cap_d.get("reason", tr("Suppressed")))
+				var why_s: String = str(cap_d.get("reason", _t("ui.dao_do.suppressed")))
 				lines.append("  • %s [SUPPRESSED — %s]" % [cname, why_s])
 			else:
 				lines.append("  • %s: %s" % [cname, rtxt])
 	return {
 		"id": "dao_do_points_summary",
-		"title": tr("Đạo Đồ Points (Shared Pool)"),
-		"fact": tr("%s unspent · %d open marks · %d side-tree pts") % [points_text(pts), open_marks, side_spent],
+		"title": _t("ui.dao_do.ao_o_points_shared_pool"),
+		"fact": _t("ui.dao_do.unspent_open_marks_side_tree_pts", {"p0": points_text(pts), "p1": open_marks, "p2": side_spent}),
 		"summary": summary_s,
 		"lines": lines,
 	}
@@ -544,9 +544,9 @@ func _build_bar() -> void:
 	var g_tabs: HBoxContainer = group.call("tabs")
 	g_tabs.name = "DaoDoTabBar"
 	for tab_spec in [
-		[TAB_DAO_DO, tr("Đạo Đồ"), tr("Main frozen v5 Đạo Đồ passive tree (8,051 nodes).")],
-		[TAB_SIDE_TREES, (tr("Side-Trees (%d)") % side_count) if side_count > 0 else tr("Side-Trees"),
-			tr("Cultivation-technique and tree-bearing item mini-trees sharing the same Đạo Đồ points.")],
+		[TAB_DAO_DO, _t("ui.dao_do.ao_o"), _t("ui.dao_do.main_frozen_v5_ao_o_passive_tree_8_051_nodes")],
+		[TAB_SIDE_TREES, (_t("ui.dao_do.side_trees", {"p0": side_count})) if side_count > 0 else _t("ui.dao_do.side_trees_2"),
+			_t("ui.dao_do.cultivation_technique_and_tree_bearing_item")],
 	]:
 		var tid: String = str(tab_spec[0])
 		var tb := Button.new()
@@ -558,23 +558,23 @@ func _build_bar() -> void:
 		tb.disabled = is_cur_tab
 		if is_cur_tab:
 			tb.set_meta(&"active_start", true)
-			tb.accessibility_name = tb.text + ", " + tr("active tab")
+			tb.accessibility_name = tb.text + ", " + _t("ui.dao_do.active_tab")
 		else:
-			tb.accessibility_name = tr("Switch to %s tab") % tb.text
+			tb.accessibility_name = _t("ui.dao_do.switch_to_tab", {"p0": tb.text})
 			tb.pressed.connect(func(): switch_tab(tid))
 		TooltipLayer.set_tip(tb, {"title": tb.text, "summary": str(tab_spec[2])})
 		g_tabs.add_child(tb)
 
 	# D1 Points group (unified across both tabs, focusable TooltipLayer stop)
 	var g_pts: HBoxContainer = group.call("points")
-	_counters.text = tr("%s unspent") % points_text(pts) + (("  ·  " + tr("plan %d (%s)") % [cost, tr("covered") if cost <= pts else tr("%d short") % (cost - pts)]) if cost > 0 else "")
+	_counters.text = _t("ui.dao_do.unspent", {"p0": points_text(pts)})+ (("  ·  " + _t("ui.dao_do.plan", {"p0": cost, "p1": _t("ui.dao_do.covered") if cost <= pts else _t("ui.dao_do.short", {"p0": (cost - pts)})})) if cost > 0 else "")
 	_counters.theme_type_variation = &"WoodHeading"
 	_counters.add_theme_font_size_override("font_size", 17)
 	_counters.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_counters.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_counters.mouse_filter = Control.MOUSE_FILTER_STOP
 	_counters.focus_mode = Control.FOCUS_ALL
-	_counters.accessibility_name = _counters.text + ". " + tr("Press Q or F2 for point sources, breakthrough curve, and capabilities.")
+	_counters.accessibility_name = _counters.text + ". " + _t("ui.dao_do.press_q_or_f2_for_point_sources_breakthrough")
 	TooltipLayer.set_tip(_counters, points_tooltip_content)
 	g_pts.add_child(_counters)
 
@@ -591,14 +591,14 @@ func _build_bar() -> void:
 
 	# D1 Plan group (Apply + Reset; operates on active tab's pending plan)
 	var g_plan: HBoxContainer = group.call("plan")
-	_apply.text = tr("Apply (%d)") % cost
+	_apply.text = _t("ui.dao_do.apply", {"p0": cost})
 	var why: String = ""
 	if locked:
-		why = tr("locked while an event waits")
+		why = _t("ui.window.locked_event_waits")
 	elif cost == 0:
-		why = tr("click marks to plan a route first") if is_main else tr("select a side-tree node to plan a rank first")
+		why = _t("ui.dao_do.click_marks_to_plan_a_route_first") if is_main else _t("ui.dao_do.select_a_side_tree_node_to_plan_a_rank_first")
 	elif cost > pts:
-		why = tr("the plan costs %s; you have %d (rule 3: nothing is spent partway)") % [points_text(cost), pts]
+		why = _t("ui.dao_do.the_plan_costs_you_have_rule_3_nothing_is_sp", {"p0": points_text(cost), "p1": pts})
 	_apply.disabled = why != ""
 	_apply.theme_type_variation = &"CommitButton"
 	_apply.custom_minimum_size = Vector2(0, TOOLBAR_CONTROL_H)
@@ -608,11 +608,11 @@ func _build_bar() -> void:
 	if not _apply.pressed.is_connected(_arm_apply):
 		_apply.pressed.connect(_arm_apply)
 	g_plan.add_child(_apply)
-	_reset.text = tr("Reset")
+	_reset.text = _t("ui.dao_do.reset")
 	_reset.disabled = cost == 0
 	_reset.custom_minimum_size = Vector2(0, TOOLBAR_CONTROL_H)
 	_reset.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	TooltipLayer.set_tip(_reset, tr("Clears the current uncommitted plan."))
+	TooltipLayer.set_tip(_reset, _t("ui.dao_do.clears_the_current_uncommitted_plan"))
 	if not _reset.pressed.is_connected(reset_plan):
 		_reset.pressed.connect(reset_plan)
 	g_plan.add_child(_reset)
@@ -621,10 +621,10 @@ func _build_bar() -> void:
 	if is_main:
 		add_spacer.call()
 		var g_view: HBoxContainer = group.call("view")
-		for zb in [["−", func(): _canvas.zoom_by(1.0 / 1.4), tr("Zoom out")],
-				["+", func(): _canvas.zoom_by(1.4), tr("Zoom in")],
-				[tr("Whole tree"), func(): _canvas.fit(), tr("Fit the whole Đạo Đồ (0)")],
-				[tr("My marks"), func(): _canvas.centre_on_set(Array(view.get("open", [])), float(cfg.get("open_scale", 18.0))), tr("Centre on your open marks (Home)")]]:
+		for zb in [["−", func(): _canvas.zoom_by(1.0 / 1.4), _t("ui.dao_do.zoom_out")],
+				["+", func(): _canvas.zoom_by(1.4), _t("ui.dao_do.zoom_in")],
+				[_t("ui.dao_do.whole_tree"), func(): _canvas.fit(), _t("ui.dao_do.fit_the_whole_ao_o_0")],
+				[_t("ui.dao_do.my_marks"), func(): _canvas.centre_on_set(Array(view.get("open", [])), float(cfg.get("open_scale", 18.0))), _t("ui.dao_do.centre_on_your_open_marks_home")]]:
 			var b := Button.new()
 			b.text = str(zb[0])
 			b.custom_minimum_size = Vector2(TOOLBAR_CONTROL_H, TOOLBAR_CONTROL_H) if str(zb[0]).length() <= 1 else Vector2(0, TOOLBAR_CONTROL_H)
@@ -635,20 +635,20 @@ func _build_bar() -> void:
 
 	# Confirm in place / Leave / Tab-switch prompts
 	if _armed == "apply":
-		var noun: String = (tr("mark") if cost == 1 else tr("marks")) if is_main else (tr("rank") if cost == 1 else tr("ranks"))
-		_confirm_row(tr("Open %d %s for %s? Permanent: the Đạo Đồ is never refunded.") % [cost, noun, points_text(cost)],
-			[[tr("Confirm"), "ConfirmApply", _apply_plan], [tr("Cancel"), "CancelApply", cancel_inline]], strip_col)
+		var noun: String = (_t("ui.dao_do.mark") if cost == 1 else _t("ui.dao_do.marks")) if is_main else (_t("ui.dao_do.rank") if cost == 1 else _t("ui.dao_do.ranks"))
+		_confirm_row(_t("ui.dao_do.open_for_permanent_the_ao_o_is_never_refunde", {"p0": cost, "p1": noun, "p2": points_text(cost)}),
+			[[_t("ui.dao_do.confirm"), "ConfirmApply", _apply_plan], [_t("ui.dao_do.cancel"), "CancelApply", cancel_inline]], strip_col)
 	elif _armed == "leave":
 		var total_pending: int = _plan.size() + _side_tree_view.plan().size()
-		_confirm_row(tr("You have a pending plan of %d %s. Keep it for next time, discard it, or cancel?") % [total_pending, tr("point") if total_pending == 1 else tr("points")],
-			[[tr("Keep the plan"), "Leave_keep", _leave_choice.bind("keep")], [tr("Discard"), "Leave_discard", _leave_choice.bind("discard")],
-			[tr("Cancel"), "Leave_stay", _leave_choice.bind("stay")]], strip_col)
+		_confirm_row(_t("ui.dao_do.you_have_a_pending_plan_of_keep_it_for_next", {"p0": total_pending, "p1": _t("ui.dao_do.point_2") if total_pending == 1 else _t("ui.dao_do.points")}),
+			[[_t("ui.dao_do.keep_the_plan"), "Leave_keep", _leave_choice.bind("keep")], [_t("ui.dao_do.discard"), "Leave_discard", _leave_choice.bind("discard")],
+			[_t("ui.dao_do.cancel"), "Leave_stay", _leave_choice.bind("stay")]], strip_col)
 	elif _armed.begins_with("switch_tab:"):
 		var target_tab: String = _armed.substr("switch_tab:".length())
-		_confirm_row(tr("You have an uncommitted plan of %d %s on this tab. Keep it, discard it, or cancel?") % [cost, tr("point") if cost == 1 else tr("points")],
-			[[tr("Keep"), "Switch_keep", _switch_tab_choice.bind(target_tab, "keep")],
-			[tr("Discard"), "Switch_discard", _switch_tab_choice.bind(target_tab, "discard")],
-			[tr("Cancel"), "Switch_cancel", _switch_tab_choice.bind(target_tab, "cancel")]], strip_col)
+		_confirm_row(_t("ui.dao_do.you_have_an_uncommitted_plan_of_on_this_tab", {"p0": cost, "p1": _t("ui.dao_do.point_2") if cost == 1 else _t("ui.dao_do.points")}),
+			[[_t("ui.dao_do.keep"), "Switch_keep", _switch_tab_choice.bind(target_tab, "keep")],
+			[_t("ui.dao_do.discard"), "Switch_discard", _switch_tab_choice.bind(target_tab, "discard")],
+			[_t("ui.dao_do.cancel"), "Switch_cancel", _switch_tab_choice.bind(target_tab, "cancel")]], strip_col)
 
 	# Start chooser row (no-start / 0 marks only, Đạo Đồ tab) with 9-point neighbourhood previews (`preview_9pt`)
 	var starts: Array = Array(v.get("starts", []))
@@ -663,7 +663,7 @@ func _build_bar() -> void:
 		sr.alignment = BoxContainer.ALIGNMENT_BEGIN
 		strip_col.add_child(sr)
 		var sl := Label.new()
-		sl.text = tr("Start (until your first mark):")
+		sl.text = _t("ui.dao_do.start_until_your_first_mark")
 		sl.theme_type_variation = &"WoodLabel"
 		sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		sr.add_child(sl)
@@ -679,9 +679,9 @@ func _build_bar() -> void:
 			b3.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			if is_current:
 				b3.set_meta(&"active_start", true)
-				b3.accessibility_name = str(st_d.name) + ", " + tr("selected")
+				b3.accessibility_name = str(st_d.name) + ", " + _t("ui.dao_do.selected")
 			if _armed == "start:" + key:
-				b3.text = tr("Confirm: start at %s") % str(st_d.name)
+				b3.text = _t("ui.dao_do.confirm_start_at", {"p0": str(st_d.name)})
 				b3.pressed.connect(_choose_start.bind(key))
 			else:
 				b3.pressed.connect(_arm.bind("start:" + key))
@@ -692,15 +692,15 @@ func _build_bar() -> void:
 
 func _apply_tooltip(_at: Vector2, why: String, is_main: bool) -> Dictionary:
 	if why != "":
-		return {"title": tr("Apply the plan"), "summary": why}
+		return {"title": _t("ui.dao_do.apply_the_plan"), "summary": why}
 	var lines: Array = []
 	if is_main and plan_summary_reader.is_valid():
 		lines = plan_summary_reader.call(_plan)
 	elif not is_main:
 		lines = _side_tree_view.pending_plan_stat_lines()
 	return {
-		"title": tr("Apply the plan"),
-		"summary": tr("Opens the planned marks in order. Permanent: the Đạo Đồ is never refunded.") if is_main else tr("Commits the planned Side-Tree ranks from the shared Đạo Đồ point pool. Permanent: never refunded."),
+		"title": _t("ui.dao_do.apply_the_plan"),
+		"summary": _t("ui.dao_do.opens_the_planned_marks_in_order_permanent_t") if is_main else _t("ui.dao_do.commits_the_planned_side_tree_ranks_from_the"),
 		"lines": lines,
 	}
 
@@ -713,18 +713,18 @@ func _start_preview_tip(st: Dictionary) -> Dictionary:
 	var keystones: Array = Array(prev.get("keystones", []))
 	var fams: Array = Array(prev.get("stat_families", []))
 	if int(prev.get("node_count", 0)) > 0:
-		lines.append(tr("Within 9 pts: %d marks across %d clusters") % [int(prev.get("node_count", 0)), int(prev.get("clusters", 0))])
+		lines.append(_t("ui.dao_do.within_9_pts_marks_across_clusters", {"p0": int(prev.get("node_count", 0)), "p1": int(prev.get("clusters", 0))}))
 	if not notables.is_empty():
-		lines.append(tr("Nearby notables: %s") % ", ".join(PackedStringArray(notables)))
+		lines.append(_t("ui.dao_do.nearby_notables", {"p0": ", ".join(PackedStringArray(notables))}))
 	if not keystones.is_empty():
-		lines.append(tr("Nearby keystone: %s") % ", ".join(PackedStringArray(keystones)))
+		lines.append(_t("ui.dao_do.nearby_keystone", {"p0": ", ".join(PackedStringArray(keystones))}))
 	if not fams.is_empty():
-		lines.append(tr("Stat focus: %s") % ", ".join(PackedStringArray(fams)))
+		lines.append(_t("ui.dao_do.stat_focus", {"p0": ", ".join(PackedStringArray(fams))}))
 	return {
 		"id": "start_preview_" + str(st.get("key", "")),
 		"title": str(st.get("name", "")),
 		"fact": land_s,
-		"summary": str(prev.get("summary", tr("Choose your starting homeland on the Đạo Đồ (permanent after your first mark)."))),
+		"summary": str(prev.get("summary", _t("ui.dao_do.choose_your_starting_homeland_on_the_ao_o_pe"))),
 		"lines": lines,
 	}
 
@@ -852,7 +852,7 @@ func _plan_route(id: int) -> void:
 		return
 	var nd: Dictionary = node_reader.call(id, _plan)
 	if nd.is_empty() or not bool(nd.get("ok", false)):
-		show_reply([str(nd.get("reason", tr("That mark cannot be planned.")))])
+		show_reply([str(nd.get("reason", _t("ui.dao_do.that_mark_cannot_be_planned")))])
 		return
 	for n in Array(nd.get("route", [])):
 		if not _plan.has(int(n)):
@@ -911,9 +911,9 @@ func _show_card(id: int, at: Vector2) -> void:
 			_card_box.add_child(pic)
 		var title: String = str(nd.get("name", ""))
 		if title == "" or title == "Đạo văn":
-			title = {"small": tr("Small mark (đạo văn)"), "road": tr("Road"), "notable": tr("Notable"), "keystone": tr("Keystone")}.get(k, tr("Mark"))
+			title = {"small": _t("ui.dao_do.small_mark_ao_van"), "road": _t("ui.dao_do.road"), "notable": _t("ui.dao_do.notable"), "keystone": _t("ui.dao_do.keystone")}.get(k, _t("ui.dao_do.mark_2"))
 		_card_label(title, CLASS_COLOURS.get(k, Color("#E8D9B5")), 20 if k in ["notable", "keystone", "start"] else 17)
-		var area_s: String = "%s · %s" % [tr(k).capitalize(), _area_words(str(nd.get("area", "")))]
+		var area_s: String = "%s · %s" % [_t_dyn(k).capitalize(), _area_words(str(nd.get("area", "")))]
 		_card_label(area_s, AFFINITY_COLOUR, 16)
 		_card_box.add_child(HSeparator.new())
 		var spoken: PackedStringArray = [title, area_s]
@@ -921,45 +921,45 @@ func _show_card(id: int, at: Vector2) -> void:
 			_card_label(str(st), STAT_COLOUR, 16)
 			spoken.append(str(st))
 		if Array(nd.get("stats", [])).is_empty() and int(nd.get("cap", 0)) == 0 and str(nd.get("effect", "")) == "":
-			_card_label(tr("No stats"), NOTE_COLOUR, 16)
+			_card_label(_t("ui.dao_do.no_stats"), NOTE_COLOUR, 16)
 		if not is_equal_approx(float(nd.get("scale", 1.0)), 1.0):
-			_card_label(tr("×%.2f from your root's purity in this land") % float(nd.scale), AFFINITY_COLOUR, 16)
+			_card_label(_t("ui.dao_do.from_your_root_s_purity_in_this_land", {"p0": ("%.2f" % (float(nd.scale)))}), AFFINITY_COLOUR, 16)
 		if int(nd.get("cap", 0)) > 0:
-			var cap_line: String = tr("Capability: %s") % str(nd.cap_name)
+			var cap_line: String = _t("ui.dao_do.capability", {"p0": str(nd.cap_name)})
 			_card_label(cap_line, AFFINITY_COLOUR, 16)
 			spoken.append(cap_line)
 			if str(nd.get("cap_desc", "")) != "":
 				_card_label(str(nd.cap_desc), NOTE_COLOUR, 16)
 			if bool(nd.get("cap_suppressed", false)) and str(nd.get("cap_reason", "")) != "":
-				_card_label(tr("Suppressed: %s") % str(nd.get("cap_reason", "")), WARN_COLOUR, 16)
+				_card_label(_t("ui.dao_do.suppressed_2", {"p0": str(nd.get("cap_reason", ""))}), WARN_COLOUR, 16)
 				spoken.append(str(nd.get("cap_reason", "")))
 		if str(nd.get("effect", "")) != "":
-			_card_label("%s: %s" % [tr("Keystone") if k == "keystone" else tr("Effect"), str(nd.effect)], Color("#E8A878"), 16)
+			_card_label("%s: %s" % [_t("ui.dao_do.keystone") if k == "keystone" else _t("ui.dao_do.effect"), str(nd.effect)], Color("#E8A878"), 16)
 			spoken.append(str(nd.effect))
 			if str(nd.get("effect_rule", "")) != "":
 				_card_label(str(nd.effect_rule), NOTE_COLOUR, 16)
 		if str(nd.get("closes", "")) != "":
-			_card_label(tr("Price: %s") % str(nd.closes), WARN_COLOUR, 16)
+			_card_label(_t("ui.dao_do.price", {"p0": str(nd.closes)}), WARN_COLOUR, 16)
 		# Aggregated route net stat summary (`dao-do-view.md`, `dao-do.md:925`)
 		var route_net: Array = Array(nd.get("route_net_stats", []))
 		if not bool(nd.get("open", false)) and not bool(nd.get("planned", false)) and bool(nd.get("ok", false)) and not route_net.is_empty():
 			_card_box.add_child(HSeparator.new())
-			_card_label(tr("Route gain (%s):") % points_text(int(nd.get("cost", 0))), HINT_COLOUR, 16)
+			_card_label(_t("ui.dao_do.route_gain", {"p0": points_text(int(nd.get("cost", 0)))}), HINT_COLOUR, 16)
 			for rn in route_net.slice(0, 5):
 				_card_label("  " + str(rn), STAT_COLOUR, 15)
 		_card_box.add_child(HSeparator.new())
 		var status_s: String = ""
 		if bool(nd.get("open", false)):
-			status_s = tr("Allocated")
+			status_s = _t("ui.dao_do.allocated")
 			_card_label(status_s, STAT_COLOUR, 16)
 		elif bool(nd.get("planned", false)):
-			status_s = tr("In the plan: click to take it out")
+			status_s = _t("ui.dao_do.in_the_plan_click_to_take_it_out")
 			_card_label(status_s, HINT_COLOUR, 16)
 		elif not bool(nd.get("ok", false)):
 			status_s = "✗ " + str(nd.get("reason", ""))
 			_card_label(status_s, WARN_COLOUR, 16)
 		else:
-			status_s = tr("Click to plan: %s") % points_text(int(nd.cost)) + ((" " + tr("after the plan")) if not _plan.is_empty() else "")
+			status_s = _t("ui.dao_do.click_to_plan", {"p0": points_text(int(nd.cost))})+ ((" " + _t("ui.dao_do.after_the_plan")) if not _plan.is_empty() else "")
 			_card_label(status_s, HINT_COLOUR, 16)
 			var gains: Dictionary = nd.get("gains", {})
 			var now_p: Dictionary = nd.get("purity_now", {})
@@ -1002,42 +1002,46 @@ func _card_label(text: String, col: Color, px: int) -> void:
 	_card_box.add_child(l)
 
 
-## Formats a point count with proper singular/plural wording ("1 point" vs "%d points").
-static func points_text(n: int) -> String:
-	return "%d %s" % [n, TranslationServer.translate("point") if n == 1 else TranslationServer.translate("points")]
+## Formats a point count with proper singular/plural wording via [method Loc.tn].
+static func points_text(n: int, loc_override: Loc = null) -> String:
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	return l.tn("ui.dao_do.point", "ui.dao_do.points", n, {"n": n})
 
 
-## Turns a raw area key ("el:kim", "var:loi", "border:kim:thuy", "chaos") into player-facing text ("Metal Land (Kim)").
-static func area_label(area: String) -> String:
+## Turns a raw area key ("el:kim", "var:loi", "border:kim:thuy", "chaos") into player-facing text.
+static func area_label(area: String, loc_override: Loc = null) -> String:
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	var a: String = area.strip_edges()
 	if a == "chaos":
-		return TranslationServer.translate("Chaos Land")
+		return l.t("ui.dao_do.chaos_land")
 	if a == "exact" or a == "":
-		return TranslationServer.translate("Neutral")
+		return l.t("ui.dao_do.neutral")
 	if a.begins_with("el:") or a.begins_with("var:"):
 		var k: String = a.get_slice(":", 1).to_lower()
-		return _land_phrase(k)
+		return _land_phrase(k, l)
 	if a.begins_with("border:"):
 		var k1: String = a.get_slice(":", 1).to_lower()
 		var k2: String = a.get_slice(":", 2).to_lower()
-		return TranslationServer.translate("Border of %s & %s") % [_element_label(k1), _element_label(k2)]
-	return _land_phrase(a.to_lower()) if LAND_LABELS.has(a.to_lower()) else a
+		return l.t("ui.dao_do.border_of", {"a": _element_label(k1, l), "b": _element_label(k2, l)})
+	return _land_phrase(a.to_lower(), l) if LAND_LABELS.has(a.to_lower()) else a
 
 
-static func _element_label(key: String) -> String:
+static func _element_label(key: String, loc_override: Loc = null) -> String:
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	var disp: String = l.fmt.element_display(key, "rich_header")
+	if disp != key:
+		return disp
 	return str(LAND_LABELS.get(key, key.replace("_", " ").replace("-", " ").capitalize()))
 
 
-static func _land_phrase(key: String) -> String:
+static func _land_phrase(key: String, loc_override: Loc = null) -> String:
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	if key == "chaos":
-		return TranslationServer.translate("Chaos Land")
+		return l.t("ui.dao_do.chaos_land")
 	if key == "hub":
-		return TranslationServer.translate("Central Hub")
-	var label: String = _element_label(key)
-	var paren: int = label.find(" (")
-	if paren > 0:
-		return "%s %s %s" % [label.substr(0, paren), TranslationServer.translate("Land"), label.substr(paren + 1)]
-	return "%s %s" % [label, TranslationServer.translate("Land")]
+		return l.t("ui.dao_do.central_hub")
+	var el_name: String = _element_label(key, l)
+	return l.t("ui.dao_do.element_land", {"element": el_name})
 
 
 func _area_words(area: String) -> String:
@@ -1054,7 +1058,7 @@ func _on_search(text: String) -> void:
 	_matches.sort()
 	_match_at = -1
 	_canvas.set_matches(_matches)
-	_count.text = "" if q == "" else ("%d %s" % [_matches.size(), tr("match") if _matches.size() == 1 else tr("matches")])
+	_count.text = "" if q == "" else ("%d %s" % [_matches.size(), _t("ui.dao_do.match") if _matches.size() == 1 else _t("ui.dao_do.matches")])
 	_count.visible = _count.text != ""
 
 

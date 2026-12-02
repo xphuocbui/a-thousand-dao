@@ -2683,9 +2683,10 @@ static func _is_protected_event_header(ev: Dictionary, data: Dictionary, player_
 	if ev_type == "chronicle" or ev_type == "hidden" or _is_truthy(data.get("chronicle", false)) \
 			or _is_truthy(data.get("secret", false)) or data.has("tier") or data.has("id"):
 		return true
-	# Durable milestones (#32 / Rule 19).
-	if _is_truthy(data.get("milestone", false)) or data.has("milestone_id") \
-			or ev_type in ["realm_breakthrough", "tribulation", "codex_milestone", "sect_founded", "sect_fallen"]:
+	# Durable milestones (#32 / Rule 19) & The Way (#39) WorldDB facts/events (AC-DAO-14, AC-DAO-25).
+	if _is_truthy(data.get("milestone", false)) or data.has("milestone_id") or _is_truthy(data.get("fact", false)) \
+			or ev_type in ["realm_breakthrough", "tribulation", "codex_milestone", "sect_founded", "sect_fallen",
+				"npc_dao_way", "dao_glimpse", "dao_capstone"]:
 		return true
 	# Any event referencing the player directly.
 	if player_id != "":

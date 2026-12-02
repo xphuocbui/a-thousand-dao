@@ -134,7 +134,7 @@ static func points_spent_in(c: Character, tree_id: String) -> int:
 
 ## Shared point budget summary for [param c]:
 ## `unspent == points_total - open_dao_marks - side_tree_points_spent - way_points_spent`.
-static func shared_point_budget(c: Character, tree: DaoDoTree = null) -> Dictionary:
+static func shared_point_budget(c: Character, tree: DaoDoTree = null, gd: GameData = null) -> Dictionary:
 	if c == null:
 		return {"points_total": 0, "open_dao_marks": 0, "side_tree_points_spent": 0, "way_points_spent": 0, "unspent": 0}
 	var start_id: int = tree.start_of_character(c) if tree != null else -1
@@ -149,7 +149,7 @@ static func shared_point_budget(c: Character, tree: DaoDoTree = null) -> Diction
 	if start_id < 0 and not c.tree_nodes.is_empty():
 		open_marks = maxi(0, c.tree_nodes.size() - 1)
 	var side_spent: int = points_spent_total(c)
-	var way_spent: int = 0
+	var way_spent: int = DaoWay.points_spent_total(c, gd)
 	var unspent: int = maxi(0, c.tree_points)
 	var total: int = unspent + open_marks + side_spent + way_spent
 	return {

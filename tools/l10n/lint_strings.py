@@ -1,0 +1,536 @@
+#!/usr/bin/env python3
+"""Static string-externalization & Tier-1 .po catalog linter (M3 Localization, AC-L10N-10/11).
+
+Enforces:
+  1. Zero bare `tr()`, `tr_n()`, `TranslationServer.translate()`, `Breakdown._fmt()`,
+     or banned English-only concatenations/slicing under `src/ui/` (excluding `src/ui/l10n/`).
+  2. Zero hardcoded 2-branch `locale == "vi"` / `locale.begins_with("vi")` checks under `src/`
+     (excluding `src/debug_terminal/`).
+  3. Tier-1 Gettext catalogs (`assets/l10n/ui/vi.po` and `assets/l10n/ui/en.po`):
+     - Valid `Plural-Forms` headers (`vi`: `nplurals=1; plural=0;`, `en`: `nplurals=2; plural=(n != 1);`).
+     - Zero positional printf specifiers (`%s`, `%d`, `%f`, `%.1f`, etc.) in `msgstr` / `msgstr[*]`.
+     - 100% key coverage: `C_ui("vi") == C_ui("en") == 1.0` for all literal keys referenced in
+       `src/ui/` plus required Guidance (`alert.*`, `hint.*`) and Achievements keys.
+     - 100% semantic `{token}` parity between `vi.po` and `en.po` (validating register address tokens
+       against `l10n_config.json:locale_profiles[L].supported_tokens` when present).
+     - Valid `[[key|shown]]` / `[[key]]` Wiki links resolving in `glossary.json` or `ui_terms.json`.
+
+Usage:
+  python -I tools/l10n/lint_strings.py
+  python -I tools/l10n/lint_strings.py --fixture path/to/file.gd
+  python -I tools/l10n/lint_strings.py --json
+"""
+
+from __future__ import annotations
+
+import argparse
+import ast
+import json
+import pathlib
+import re
+import sys
+from typing import Any
+
+
+BANNED_TR_RE = re.compile(r"(?<![A-Za-z0-9_.])\b(?:tr|tr_n)\s*\(")
+BANNED_TS_TRANSLATE_RE = re.compile(r"\bTranslationServer\.translate\s*\(")
+BANNED_BREAKDOWN_FMT_RE = re.compile(r"\bBreakdown\._?fmt\s*\(")
+BANNED_SLICE_RE = re.compile(r'\.get_slice\s*\(\s*"\s*\("\s*,\s*0\s*\)')
+BANNED_LAND_CONCAT_RE = re.compile(r'"%s\s+Land"')
+BANNED_OF_CONCAT_RE = re.compile(r'"%s\s+%s\s+of\s+%s"')
+BANNED_LOCALE_BRANCH_RE = re.compile(
+    r'(?:\blocale\s*[!=]=\s*"vi"|\blocale\.begins_with\s*\(\s*"vi"|\bget_locale\s*\(\s*\)\.begins_with\s*\(\s*"vi")'
+)
+
+# Extract string-literal localization lookup keys in src/ui/
+KEY_CALL_RE = re.compile(
+    r'(?:(?<![A-Za-z0-9_])(?:_t|_tr|_tn|_ui_text)\s*\(|\b(?:loc|_loc\(\)|default_loc\(\))\.(?:t|tn)\s*\()'
+    r'\s*"([^"\n\\]+)"'
+)
+
+# Printf positional specifiers forbidden in .po values
+PRINTF_RE = re.compile(r"(?<!%)%(?:[+\-0]?\d*(?:\.\d+)?[sdifxXo])")
+TOKEN_RE = re.compile(r"\{([A-Za-z0-9_]+)\}")
+WIKI_LINK_RE = re.compile(r"\[\[([^\]|\n]+)(?:\|[^\]\n]*)?\]\]")
+ADDRESS_TOKENS = {"you", "self", "vocative", "vocative_lead"}
+
+
+def _strip_gd_comment(line: str) -> str:
+    """Strips trailing `# ...` comment outside string literals."""
+    in_quote: str | None = None
+    escaped = False
+    for idx, ch in enumerate(line):
+        if escaped:
+            escaped = False
+            continue
+        if ch == "\\" and in_quote is not None:
+            escaped = True
+            continue
+        if in_quote is not None:
+            if ch == in_quote:
+                in_quote = None
+            continue
+        if ch in ('"', "'"):
+            in_quote = ch
+        elif ch == "#":
+            return line[:idx]
+    return line
+
+
+def _strip_gd_strings_for_code_scan(code: str) -> str:
+    """Replaces string literal contents with spaces so regexes only see code tokens."""
+    out: list[str] = []
+    in_quote: str | None = None
+    escaped = False
+    for ch in code:
+        if escaped:
+            escaped = False
+            out.append(" ")
+            continue
+        if ch == "\\" and in_quote is not None:
+            escaped = True
+            out.append(" ")
+            continue
+        if in_quote is not None:
+            if ch == in_quote:
+                in_quote = None
+                out.append(ch)
+            else:
+                out.append(" ")
+            continue
+        if ch in ('"', "'"):
+            in_quote = ch
+            out.append(ch)
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def lint_gd_file(path: pathlib.Path, *, is_ui: bool, check_locale_branch: bool) -> list[dict[str, Any]]:
+    violations: list[dict[str, Any]] = []
+    lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    for lineno, raw in enumerate(lines, 1):
+        if "# l10n-ignore" in raw:
+            continue
+        code = _strip_gd_comment(raw)
+        if not code.strip():
+            continue
+        code_no_str = _strip_gd_strings_for_code_scan(code)
+        if is_ui:
+            if BANNED_TR_RE.search(code_no_str):
+                violations.append({
+                    "file": path.as_posix(),
+                    "line": lineno,
+                    "rule": "BANNED_TR",
+                    "message": "Bare tr()/tr_n() call forbidden in src/ui/; inject and call Loc.t()/Loc.tn().",
+                })
+            if BANNED_TS_TRANSLATE_RE.search(code_no_str):
+                violations.append({
+                    "file": path.as_posix(),
+                    "line": lineno,
+                    "rule": "BANNED_TS_TRANSLATE",
+                    "message": "TranslationServer.translate() forbidden in src/ui/; use Loc.t().",
+                })
+            if BANNED_BREAKDOWN_FMT_RE.search(code_no_str):
+                violations.append({
+                    "file": path.as_posix(),
+                    "line": lineno,
+                    "rule": "BANNED_BREAKDOWN_FMT",
+                    "message": "Breakdown._fmt() forbidden in src/ui/; use loc.fmt.format_breakdown().",
+                })
+            if BANNED_SLICE_RE.search(code):
+                violations.append({
+                    "file": path.as_posix(),
+                    "line": lineno,
+                    "rule": "BANNED_SLICING",
+                    "message": 'Parenthetical slicing `.get_slice(" (", 0)` forbidden; use short localized keys.',
+                })
+            if BANNED_LAND_CONCAT_RE.search(code) or BANNED_OF_CONCAT_RE.search(code):
+                violations.append({
+                    "file": path.as_posix(),
+                    "line": lineno,
+                    "rule": "BANNED_CONCAT",
+                    "message": "Hardcoded English word-order concatenation forbidden; use a parameterized .po template.",
+                })
+        if check_locale_branch and BANNED_LOCALE_BRANCH_RE.search(code):
+            violations.append({
+                "file": path.as_posix(),
+                "line": lineno,
+                "rule": "BANNED_LOCALE_BRANCH",
+                "message": 'Hardcoded 2-branch `locale == "vi"` / `begins_with("vi")` check forbidden; use LocaleFormat profile.',
+            })
+    return violations
+
+
+def _unescape_po_str(quoted: str) -> str:
+    return ast.literal_eval(quoted)
+
+
+def parse_po_file(path: pathlib.Path) -> tuple[str, dict[tuple[str, str], dict[str, Any]], list[dict[str, Any]]]:
+    """Parses a Gettext .po file.
+
+    Returns (header_msgstr, entries[(msgctxt, msgid)] -> {line, plural, values: list[str]}, parse_errors).
+    """
+    entries: dict[tuple[str, str], dict[str, Any]] = {}
+    errors: list[dict[str, Any]] = []
+    header = ""
+
+    cur_ctx = ""
+    cur_id: str | None = None
+    cur_plural: str | None = None
+    cur_line = 0
+    cur_vals: dict[int, str] = {}
+    active_field: tuple[str, int] | None = None
+
+    def flush() -> None:
+        nonlocal header, cur_ctx, cur_id, cur_plural, cur_line, cur_vals, active_field
+        if cur_id is not None:
+            vals = [cur_vals[i] for i in sorted(cur_vals.keys())]
+            if cur_id == "" and cur_ctx == "":
+                header = vals[0] if vals else ""
+            else:
+                key = (cur_ctx, cur_id)
+                if key in entries:
+                    errors.append({
+                        "file": path.as_posix(),
+                        "line": cur_line,
+                        "rule": "PO_DUPLICATE_KEY",
+                        "message": f"Duplicate .po entry for msgctxt={cur_ctx!r} msgid={cur_id!r}.",
+                    })
+                entries[key] = {"line": cur_line, "plural": cur_plural, "values": vals}
+        cur_ctx = ""
+        cur_id = None
+        cur_plural = None
+        cur_line = 0
+        cur_vals = {}
+        active_field = None
+
+    lines = path.read_text(encoding="utf-8").splitlines()
+    for lineno, raw in enumerate(lines, 1):
+        s = raw.strip()
+        if not s:
+            flush()
+            continue
+        if s.startswith("#"):
+            continue
+        try:
+            if s.startswith("msgctxt "):
+                flush()
+                cur_ctx = _unescape_po_str(s[8:].strip())
+                cur_line = lineno
+                active_field = ("ctx", 0)
+            elif s.startswith("msgid_plural "):
+                cur_plural = _unescape_po_str(s[13:].strip())
+                active_field = ("plural", 0)
+            elif s.startswith("msgid "):
+                if cur_id is not None:
+                    flush()
+                cur_id = _unescape_po_str(s[6:].strip())
+                if cur_line == 0:
+                    cur_line = lineno
+                active_field = ("id", 0)
+            elif s.startswith("msgstr["):
+                m = re.match(r"msgstr\[(\d+)\]\s+(.*)$", s)
+                if not m:
+                    raise ValueError("malformed msgstr[n]")
+                idx = int(m.group(1))
+                cur_vals[idx] = _unescape_po_str(m.group(2).strip())
+                active_field = ("val", idx)
+            elif s.startswith("msgstr "):
+                cur_vals[0] = _unescape_po_str(s[7:].strip())
+                active_field = ("val", 0)
+            elif s.startswith('"') and active_field is not None:
+                chunk = _unescape_po_str(s)
+                kind, idx = active_field
+                if kind == "ctx":
+                    cur_ctx += chunk
+                elif kind == "id" and cur_id is not None:
+                    cur_id += chunk
+                elif kind == "plural" and cur_plural is not None:
+                    cur_plural += chunk
+                elif kind == "val":
+                    cur_vals[idx] = cur_vals.get(idx, "") + chunk
+        except Exception as exc:
+            errors.append({
+                "file": path.as_posix(),
+                "line": lineno,
+                "rule": "PO_PARSE_ERROR",
+                "message": f"Failed to parse .po line: {exc}",
+            })
+    flush()
+    return header, entries, errors
+
+
+def _load_valid_wiki_keys(data_dir: pathlib.Path) -> set[str]:
+    valid: set[str] = set()
+    glossary_path = data_dir / "glossary.json"
+    if glossary_path.exists():
+        doc = json.loads(glossary_path.read_text(encoding="utf-8"))
+        for term in doc.get("terms", []):
+            if isinstance(term, dict):
+                for fld in ("id", "wiki_key"):
+                    val = str(term.get(fld, "")).strip()
+                    if val:
+                        valid.add(val)
+    ui_terms_path = data_dir / "ui_terms.json"
+    if ui_terms_path.exists():
+        doc = json.loads(ui_terms_path.read_text(encoding="utf-8"))
+        terms = doc.get("terms", {})
+        if isinstance(terms, dict):
+            valid.update(str(k) for k in terms.keys())
+    return valid
+
+
+def _load_supported_tokens(data_dir: pathlib.Path) -> dict[str, set[str]]:
+    out: dict[str, set[str]] = {}
+    cfg_path = data_dir / "l10n_config.json"
+    if not cfg_path.exists():
+        return out
+    doc = json.loads(cfg_path.read_text(encoding="utf-8"))
+    profiles = doc.get("locale_profiles", {})
+    if isinstance(profiles, dict):
+        for loc_code, prof in profiles.items():
+            if isinstance(prof, dict) and isinstance(prof.get("supported_tokens"), list):
+                out[str(loc_code)] = {str(t) for t in prof["supported_tokens"]}
+    return out
+
+
+def _collect_required_ui_keys(ui_dir: pathlib.Path, data_dir: pathlib.Path) -> set[str]:
+    keys: set[str] = set()
+    for p in sorted(ui_dir.rglob("*.gd")):
+        rel = p.relative_to(ui_dir).as_posix()
+        if rel.startswith("l10n/"):
+            continue
+        lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
+        for raw in lines:
+            code = _strip_gd_comment(raw)
+            for m in KEY_CALL_RE.finditer(code):
+                k = m.group(1)
+                if k and not k.endswith(".") and "{" not in k:
+                    keys.add(k)
+    # Also require Guidance alert/hint keys defined in session_advisor.json (if present)
+    adv_path = data_dir / "session_advisor.json"
+    if adv_path.exists():
+        adv = json.loads(adv_path.read_text(encoding="utf-8"))
+        for section in ("alerts", "onboarding_hints", "hints"):
+            items = adv.get(section, [])
+            if isinstance(items, dict):
+                items = list(items.values())
+            if isinstance(items, list):
+                for item in items:
+                    if isinstance(item, dict):
+                        for fld in ("title_key", "body_key", "text_key", "cta_key"):
+                            val = str(item.get(fld, "")).strip()
+                            if val:
+                                keys.add(val)
+    return keys
+
+
+def lint_po_single(path: pathlib.Path, valid_wiki_keys: set[str], expected_plural_substr: str | None = None) -> tuple[dict[tuple[str, str], dict[str, Any]], list[dict[str, Any]]]:
+    header, entries, violations = parse_po_file(path)
+    if expected_plural_substr and expected_plural_substr not in header:
+        violations.append({
+            "file": path.as_posix(),
+            "line": 1,
+            "rule": "PO_PLURAL_FORMS",
+            "message": f"Expected Plural-Forms containing {expected_plural_substr!r} in header.",
+        })
+    for (ctx, msgid), rec in entries.items():
+        line = int(rec["line"])
+        vals: list[str] = rec["values"]
+        if not vals or all(not v for v in vals):
+            violations.append({
+                "file": path.as_posix(),
+                "line": line,
+                "rule": "PO_EMPTY_MSGSTR",
+                "message": f"Empty msgstr for msgctxt={ctx!r} msgid={msgid!r}.",
+            })
+        for v in vals:
+            m = PRINTF_RE.search(v)
+            if m:
+                violations.append({
+                    "file": path.as_posix(),
+                    "line": line,
+                    "rule": "PO_PRINTF_SPEC",
+                    "message": f"Positional printf specifier {m.group(0)!r} forbidden in .po value for {msgid!r}; use named {{token}}.",
+                })
+            if valid_wiki_keys:
+                for wkey in WIKI_LINK_RE.findall(v):
+                    if wkey not in valid_wiki_keys:
+                        violations.append({
+                            "file": path.as_posix(),
+                            "line": line,
+                            "rule": "PO_BROKEN_WIKI_LINK",
+                            "message": f"Wiki link [[{wkey}]] in {msgid!r} does not resolve in glossary.json or ui_terms.json.",
+                        })
+    return entries, violations
+
+
+def run_repo_lint(repo_root: pathlib.Path, src_dir: pathlib.Path, ui_dir: pathlib.Path, po_dir: pathlib.Path, data_dir: pathlib.Path) -> dict[str, Any]:
+    violations: list[dict[str, Any]] = []
+
+    # 1 & 2: Scan GDScript files
+    for p in sorted(src_dir.rglob("*.gd")):
+        rel_src = p.relative_to(src_dir).as_posix()
+        is_ui = p.is_relative_to(ui_dir) and not p.relative_to(ui_dir).as_posix().startswith("l10n/")
+        check_branch = not rel_src.startswith("debug_terminal/")
+        violations.extend(lint_gd_file(p, is_ui=is_ui, check_locale_branch=check_branch))
+
+    # 3: Lint Tier-1 .po catalogs
+    valid_wiki_keys = _load_valid_wiki_keys(data_dir)
+    supported_tokens = _load_supported_tokens(data_dir)
+    en_path = po_dir / "en.po"
+    vi_path = po_dir / "vi.po"
+    en_entries: dict[tuple[str, str], dict[str, Any]] = {}
+    vi_entries: dict[tuple[str, str], dict[str, Any]] = {}
+
+    if not en_path.exists():
+        violations.append({"file": en_path.as_posix(), "line": 1, "rule": "PO_MISSING_FILE", "message": "Missing assets/l10n/ui/en.po."})
+    else:
+        en_entries, en_v = lint_po_single(en_path, valid_wiki_keys, "nplurals=2; plural=(n != 1);")
+        violations.extend(en_v)
+
+    if not vi_path.exists():
+        violations.append({"file": vi_path.as_posix(), "line": 1, "rule": "PO_MISSING_FILE", "message": "Missing assets/l10n/ui/vi.po."})
+    else:
+        vi_entries, vi_v = lint_po_single(vi_path, valid_wiki_keys, "nplurals=1; plural=0;")
+        violations.extend(vi_v)
+
+    # Catalog key symmetry & token parity
+    en_keys = set(en_entries.keys())
+    vi_keys = set(vi_entries.keys())
+    for missing in sorted(en_keys - vi_keys):
+        violations.append({
+            "file": vi_path.as_posix(),
+            "line": 1,
+            "rule": "PO_MISSING_KEY",
+            "message": f"Key msgctxt={missing[0]!r} msgid={missing[1]!r} present in en.po but missing in vi.po.",
+        })
+    for missing in sorted(vi_keys - en_keys):
+        violations.append({
+            "file": en_path.as_posix(),
+            "line": 1,
+            "rule": "PO_MISSING_KEY",
+            "message": f"Key msgctxt={missing[0]!r} msgid={missing[1]!r} present in vi.po but missing in en.po.",
+        })
+
+    for key in sorted(en_keys & vi_keys):
+        en_toks = {t for v in en_entries[key]["values"] for t in TOKEN_RE.findall(v)}
+        vi_toks = {t for v in vi_entries[key]["values"] for t in TOKEN_RE.findall(v)}
+        en_non_addr = en_toks - ADDRESS_TOKENS
+        vi_non_addr = vi_toks - ADDRESS_TOKENS
+        if en_non_addr != vi_non_addr:
+            violations.append({
+                "file": vi_path.as_posix(),
+                "line": int(vi_entries[key]["line"]),
+                "rule": "PO_TOKEN_MISMATCH",
+                "message": f"Token mismatch for {key[1]!r}: en={sorted(en_non_addr)} vs vi={sorted(vi_non_addr)}.",
+            })
+        for loc_code, toks, rec, fpath in (
+            ("en", en_toks, en_entries[key], en_path),
+            ("vi", vi_toks, vi_entries[key], vi_path),
+        ):
+            addr_used = toks & ADDRESS_TOKENS
+            if addr_used and loc_code in supported_tokens:
+                bad_addr = addr_used - supported_tokens[loc_code]
+                if bad_addr:
+                    violations.append({
+                        "file": fpath.as_posix(),
+                        "line": int(rec["line"]),
+                        "rule": "PO_UNSUPPORTED_ADDRESS_TOKEN",
+                        "message": f"Address token(s) {sorted(bad_addr)} unsupported by locale_profiles[{loc_code!r}].supported_tokens.",
+                    })
+
+    # Coverage C_ui(vi) & C_ui(en)
+    req_keys = _collect_required_ui_keys(ui_dir, data_dir)
+    en_msgids = {k[1] for k in en_entries.keys()}
+    vi_msgids = {k[1] for k in vi_entries.keys()}
+    missing_en = sorted(req_keys - en_msgids)
+    missing_vi = sorted(req_keys - vi_msgids)
+    for k in missing_en:
+        violations.append({
+            "file": en_path.as_posix(),
+            "line": 1,
+            "rule": "PO_UNCOVERED_KEY",
+            "message": f"UI key {k!r} referenced in src/ui/ or data is missing from en.po.",
+        })
+    for k in missing_vi:
+        violations.append({
+            "file": vi_path.as_posix(),
+            "line": 1,
+            "rule": "PO_UNCOVERED_KEY",
+            "message": f"UI key {k!r} referenced in src/ui/ or data is missing from vi.po.",
+        })
+
+    total_req = max(1, len(req_keys))
+    c_ui_en = (len(req_keys) - len(missing_en)) / total_req if req_keys else 1.0
+    c_ui_vi = (len(req_keys) - len(missing_vi)) / total_req if req_keys else 1.0
+
+    return {
+        "ok": len(violations) == 0,
+        "required_ui_keys": len(req_keys),
+        "en_catalog_entries": len(en_entries),
+        "vi_catalog_entries": len(vi_entries),
+        "C_ui_en": c_ui_en,
+        "C_ui_vi": c_ui_vi,
+        "violations": violations,
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    default_root = pathlib.Path(__file__).resolve().parents[2]
+    parser = argparse.ArgumentParser(description="Lint UI string externalization and Tier-1 .po catalogs.")
+    parser.add_argument("--repo-root", type=pathlib.Path, default=default_root)
+    parser.add_argument("--src-dir", type=pathlib.Path, default=None)
+    parser.add_argument("--ui-dir", type=pathlib.Path, default=None)
+    parser.add_argument("--po-dir", type=pathlib.Path, default=None)
+    parser.add_argument("--data-dir", type=pathlib.Path, default=None)
+    parser.add_argument("--fixture", type=pathlib.Path, default=None, help="Lint a single .gd or .po fixture file.")
+    parser.add_argument("--json", action="store_true", help="Emit JSON report.")
+    args = parser.parse_args(argv)
+
+    repo_root = args.repo_root.resolve()
+    data_dir = (args.data_dir or (repo_root / "assets/data")).resolve()
+
+    if args.fixture is not None:
+        fpath = args.fixture.resolve()
+        if not fpath.exists():
+            print(f"ERROR: fixture not found: {fpath}", file=sys.stderr)
+            return 2
+        if fpath.suffix == ".po":
+            valid_wiki = _load_valid_wiki_keys(data_dir)
+            _, violations = lint_po_single(fpath, valid_wiki)
+        else:
+            violations = lint_gd_file(fpath, is_ui=True, check_locale_branch=True)
+        report = {"ok": len(violations) == 0, "fixture": fpath.as_posix(), "violations": violations}
+        if args.json:
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+        else:
+            for v in violations:
+                print(f"{v['file']}:{v['line']}: [{v['rule']}] {v['message']}")
+            if not violations:
+                print(f"OK: fixture {fpath.as_posix()} passed with 0 violations.")
+        return 0 if report["ok"] else 1
+
+    src_dir = (args.src_dir or (repo_root / "src")).resolve()
+    ui_dir = (args.ui_dir or (repo_root / "src/ui")).resolve()
+    po_dir = (args.po_dir or (repo_root / "assets/l10n/ui")).resolve()
+
+    report = run_repo_lint(repo_root, src_dir, ui_dir, po_dir, data_dir)
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    else:
+        for v in report["violations"]:
+            print(f"{v['file']}:{v['line']}: [{v['rule']}] {v['message']}")
+        print(
+            f"lint_strings: ok={report['ok']} "
+            f"C_ui(vi)={report['C_ui_vi']:.4f} C_ui(en)={report['C_ui_en']:.4f} "
+            f"required_keys={report['required_ui_keys']} "
+            f"catalogs(en={report['en_catalog_entries']}, vi={report['vi_catalog_entries']}) "
+            f"violations={len(report['violations'])}"
+        )
+    return 0 if report["ok"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

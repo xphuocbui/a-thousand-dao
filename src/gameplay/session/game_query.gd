@@ -2735,7 +2735,7 @@ static func dao_do(s: GameSession) -> Dictionary:
 	var start: int = s.tree.start_of_character(c)
 	var marks: int = c.tree_nodes.filter(func(n): return int(n) != start).size()
 	var side_spent: int = SideTree.points_spent_total(c)
-	var way_spent: int = 0
+	var way_spent: int = DaoWay.points_spent_total(c, s.gd)
 	var chaos: Dictionary = {"hon_don": c.linh_can.purity(DaoDoTree.CHAOS)}
 	for e in s.gd.element_cycle():
 		chaos[str(e)] = c.linh_can.purity(str(e))
@@ -2787,7 +2787,7 @@ static func dao_do(s: GameSession) -> Dictionary:
 		"bt_tree_summary": {"raw_sum": bt_raw, "curved_bt_tree": bt_curved, "k": bt_k},
 		"capabilities": caps_out,
 		"realm": c.realm_index,
-		"event_waiting": s.has_pending_event() or s.has_pending_mercy(),
+		"event_waiting": s.has_pending_event() or s.has_pending_mercy() or s.has_pending_way_glimpse(),
 		"migration_refund_pts": s.player_migration_refund_pts(),
 	}
 	return out.duplicate(true)
@@ -2850,7 +2850,7 @@ static func side_trees(s: GameSession) -> Dictionary:
 		return {}
 	var c: Character = s.player
 	var gd: GameData = s.gd
-	var budget: Dictionary = SideTree.shared_point_budget(c, s.tree)
+	var budget: Dictionary = SideTree.shared_point_budget(c, s.tree, gd)
 	var raw_trees: Array = SideTree.trees_for(c, gd, s.db)
 	var trees_out: Array = []
 	for raw_td in raw_trees:
@@ -2882,8 +2882,199 @@ static func side_trees(s: GameSession) -> Dictionary:
 		"way_points_spent": int(budget.way_points_spent),
 		"points_total": int(budget.points_total),
 		"next_points": DaoDoTree.next_points_line(gd, c),
-		"event_waiting": s.has_pending_event() or s.has_pending_mercy(),
+		"event_waiting": s.has_pending_event() or s.has_pending_mercy() or s.has_pending_way_glimpse(),
 		"trees": trees_out,
+	}
+	return out.duplicate(true)
+
+
+## Pure-peek deep-copied snapshot of System #39 The Way (Đạo) for the player (`m3-way-002`, ADR-0006,
+## ADR-0016 Decision 6): glimpsed Ways, derived states (`glimpsed`/`keystoned`/`mastered`), unified shared
+## point budget, per-node buyability/shortfalls, intra-/cross-Way rival & shared-minor lock reasons,
+## curved-stat marginal gains, and enriched `pending_way_glimpse`.
+## Leaves `s.to_dict()` and `s.rng.state` bitwise identical.
+static func dao_ways(s: GameSession) -> Dictionary:
+	if s == null or s.player == null or s.gd == null:
+		return {}
+	var c: Character = s.player
+	var gd: GameData = s.gd
+	var budget: Dictionary = SideTree.shared_point_budget(c, s.tree, gd)
+	var cost_per: int = DaoWay.node_cost(gd)
+	var sh: StatSheet = s.sheet()
+	var held_caps: Dictionary = DaoWay.held_capstones(c, gd)
+	var cap_by_ref: Dictionary = held_caps["by_ref"] as Dictionary
+	var cap_by_eff: Dictionary = held_caps["by_effect"] as Dictionary
+	var held_minors: Dictionary = DaoWay.held_shared_minors(c, gd)
+
+	var ways_out: Array = []
+	for raw_wid in c.ways_unlocked:
+		var wid: String = str(raw_wid)
+		var w: Dictionary = DaoWay.way(gd, wid)
+		if w.is_empty():
+			continue
+		var start_id: int = int(w.get("start_id", 0))
+		var open_set: Dictionary = {}
+		open_set[start_id] = true
+		var open_arr: Array = []
+		if c.way_nodes_open.has(wid) and c.way_nodes_open[wid] is Array:
+			for raw_nid in c.way_nodes_open[wid] as Array:
+				var nid_i: int = int(raw_nid)
+				open_set[nid_i] = true
+				if not open_arr.has(nid_i):
+					open_arr.append(nid_i)
+		if not open_arr.has(start_id):
+			open_arr.push_front(start_id)
+
+		var raw_nodes: Array = DaoWay.way_nodes(gd, wid)
+		var nodes_out: Array = []
+		for nv in raw_nodes:
+			var nd: Dictionary = (nv as Dictionary).duplicate(true)
+			var nid: int = int(nd.get("id", -1))
+			var is_open: bool = open_set.has(nid)
+			var kind: String = str(nd.get("kind", ""))
+			var is_adj: bool = false
+			if not is_open:
+				for nb in DaoWay.neighbors(gd, wid, nid):
+					if open_set.has(nb):
+						is_adj = true
+						break
+			var rival_info: Dictionary = {}
+			if not is_open and kind == "capstone":
+				rival_info = DaoWay._rival_conflict_with(wid, nd, cap_by_ref, cap_by_eff)
+			var is_rival_locked: bool = not rival_info.is_empty()
+			var eff_s: String = str(nd.get("effect", ""))
+			var eff_tier: String = str(nd.get("effect_tier", ""))
+			var sm_dup: bool = false
+			var sm_src_way: String = ""
+			var sm_src_name: String = ""
+			if not is_open and eff_s != "" and eff_tier == "minor" and held_minors.has(eff_s):
+				var own_d: Dictionary = held_minors[eff_s] as Dictionary
+				if str(own_d.get("way_id", "")) != wid:
+					sm_dup = true
+					sm_src_way = str(own_d.get("way_id", ""))
+					sm_src_name = str(own_d.get("way_name", sm_src_way))
+			var mods_arr: Array = Array(nd.get("mods", []))
+			var is_dead_end: bool = sm_dup and mods_arr.is_empty()
+			var affordable: bool = c.tree_points >= cost_per
+			var shortfall: int = 0 if is_open else maxi(0, cost_per - c.tree_points)
+			var near_open: int = -1
+			var lock_code: String = ""
+			var lock_reason: String = ""
+			if is_open:
+				lock_code = "already_open"
+			elif is_rival_locked:
+				lock_code = "rival_locked"
+				lock_reason = "Rival to %s (%s)." % [str(rival_info.get("node_name", rival_info.get("ref", ""))), str(rival_info.get("way_name", rival_info.get("way_id", "")))]
+			elif is_dead_end:
+				lock_code = "duplicate_shared_minor"
+				lock_reason = "Shared minor Effect '%s' is already held through %s." % [eff_s, sm_src_name]
+			elif not is_adj:
+				lock_code = "not_adjacent"
+				near_open = DaoWay.nearest_open_node(gd, wid, open_set, nid)
+				var near_nd: Dictionary = DaoWay.node(gd, wid, near_open) if near_open >= 0 else {}
+				lock_reason = "Not connected to an open node (nearest bought: #%d %s)." % [near_open, str(near_nd.get("name", "#%d" % near_open))]
+			elif not affordable:
+				lock_code = "insufficient_points"
+				lock_reason = "Needs %d points (shortfall: %d)." % [cost_per, shortfall]
+
+			var buyable: bool = (not is_open) and is_adj and (not is_rival_locked) and (not is_dead_end) and affordable
+			var mod_lines: Array = []
+			for raw_m in mods_arr:
+				var m: Dictionary = raw_m as Dictionary
+				var st: String = str(m.get("stat", ""))
+				var val: float = float(m.get("value", 0.0))
+				var sc: Array = Array(m.get("scope", []))
+				var suffix: String = (" [%s]" % ",".join(PackedStringArray(sc))) if not sc.is_empty() else ""
+				mod_lines.append(gd.format_mod(st, val) + suffix)
+
+			var prev_in: Dictionary = nd.duplicate(false)
+			prev_in["way_id"] = wid
+			var preview: Dictionary = Advisor.dao_node_preview(s, prev_in, sh)
+
+			nd["open"] = is_open
+			nd["cost"] = 0 if (is_open or nid == start_id) else cost_per
+			nd["adjacent"] = is_adj
+			nd["buyable"] = buyable
+			nd["affordable"] = affordable
+			nd["shortfall"] = shortfall
+			nd["nearest_open_id"] = near_open
+			nd["lock_reason_code"] = lock_code
+			nd["lock_reason"] = lock_reason
+			nd["rival_locked"] = is_rival_locked
+			nd["rival_by"] = str(rival_info.get("ref", "")) if is_rival_locked else ""
+			nd["shared_minor_duplicate"] = sm_dup
+			nd["shared_minor_source_way"] = sm_src_way
+			nd["dead_end"] = is_dead_end
+			nd["mod_lines"] = mod_lines
+			nd["marginal_gains"] = Array(preview.get("marginal_gains", [])).duplicate(true)
+			nd["cap_warning"] = bool(preview.get("cap_warning", false))
+			nd["advisor_warning_id"] = str(preview.get("warning_id", ""))
+			nd["advisor_text"] = str(preview.get("text", ""))
+			nodes_out.append(nd)
+
+		ways_out.append({
+			"id": wid,
+			"name": str(w.get("name", wid)),
+			"title": str(w.get("title", "")),
+			"gloss": str(w.get("gloss", "")),
+			"summary": str(w.get("summary", "")),
+			"category": str(w.get("category", "")),
+			"accent": str(w.get("accent", "")),
+			"start_id": start_id,
+			"state": DaoWay.way_state(c, gd, wid),
+			"points_spent": DaoWay.points_spent_in(c, gd, wid),
+			"open_nodes": open_arr,
+			"facets": Array(w.get("facets", [])).duplicate(true),
+			"theme_stats": Array(w.get("theme_stats", [])).duplicate(true),
+			"nodes": nodes_out,
+			"edges": DaoWay.way_edges(gd, wid).duplicate(true),
+		})
+
+	var pending_out: Dictionary = {}
+	if s.has_pending_way_glimpse():
+		pending_out = s.pending_way_glimpse.duplicate(true)
+		var cards: Array = []
+		for raw_oid in Array(pending_out.get("offer", [])):
+			var oid: String = str(raw_oid)
+			var ow: Dictionary = DaoWay.way(gd, oid)
+			if ow.is_empty():
+				continue
+			var cap_names: Array = []
+			for onv in DaoWay.way_nodes(gd, oid):
+				var ond: Dictionary = onv as Dictionary
+				if str(ond.get("kind", "")) == "capstone":
+					cap_names.append(str(ond.get("name", "")))
+			cards.append({
+				"id": oid,
+				"name": str(ow.get("name", oid)),
+				"title": str(ow.get("title", "")),
+				"gloss": str(ow.get("gloss", "")),
+				"summary": str(ow.get("summary", "")),
+				"category": str(ow.get("category", "")),
+				"accent": str(ow.get("accent", "")),
+				"req": Dictionary(ow.get("req", {})).duplicate(true),
+				"facets": Array(ow.get("facets", [])).duplicate(true),
+				"capstones": cap_names,
+			})
+		pending_out["offer_cards"] = cards
+
+	var out: Dictionary = {
+		"points": int(budget.unspent),
+		"open_dao_marks": int(budget.open_dao_marks),
+		"side_tree_points_spent": int(budget.side_tree_points_spent),
+		"way_points_spent": int(budget.way_points_spent),
+		"points_total": int(budget.points_total),
+		"budget": budget,
+		"node_cost": cost_per,
+		"realm": c.realm_index,
+		"glimpse_realm_min": DaoWay.glimpse_realm_min(gd),
+		"can_glimpse": DaoWay.can_glimpse(c, gd),
+		"way_glimpses_used": c.way_glimpses_used.duplicate(true),
+		"ways_unlocked": c.ways_unlocked.duplicate(true),
+		"next_points": DaoDoTree.next_points_line(gd, c),
+		"event_waiting": s.has_pending_event() or s.has_pending_mercy() or s.has_pending_way_glimpse(),
+		"pending_way_glimpse": pending_out,
+		"ways": ways_out,
 	}
 	return out.duplicate(true)
 

@@ -36,13 +36,48 @@ var locked: bool = false
 var compact: bool = false
 ## The illustrated windows' look (ui_windows.json illustrated: element colours, icons), set by the map screen.
 var style: Dictionary = {}
+## Dependency-injected localization runtime (set by WindowHost / FullScreenHost / MapScreen; falls back to default_loc).
+var loc: Loc = null
 
 var _reply := VBoxContainer.new()
 var _reply_text := Label.new()
+var _dismiss_btn: Button = null
 var _bar_sep := HSeparator.new()
 var _more := TextureRect.new()   # the scroll cue over the body's bottom edge
 var _headings: Dictionary = {}   # section key -> its heading Label (focusable)
 var _heading_order: Array = []
+
+
+## Returns the injected [Loc] service or the isolated fallback [Loc] for standalone unit tests.
+func _loc() -> Loc:
+	return loc if loc != null else HudReadouts.default_loc()
+
+
+## Resolves a Tier-1 UI catalog key via the injected [Loc] service.
+func _t(key: String, params: Dictionary = {}, ctx: String = "") -> String:
+	return _loc().t(key, params, ctx)
+
+
+## Resolves a pluralized Tier-1 UI catalog key via the injected [Loc] service.
+func _tn(key: String, plural_key: String, n: Variant, params: Dictionary = {}, ctx: String = "") -> String:
+	return _loc().tn(key, plural_key, n, params, ctx)
+
+
+## Resolves a dynamic table/data label via [method HudReadouts.t_dyn].
+func _t_dyn(raw: String) -> String:
+	return HudReadouts.t_dyn(raw, _loc())
+
+
+## Refreshes localized chrome and rebuilds the active view in place on [signal Loc.locale_changed]
+## without re-firing [method open] or incrementing Life-1 onboarding counters.
+func refresh_locale() -> void:
+	if _dismiss_btn != null and is_instance_valid(_dismiss_btn):
+		_dismiss_btn.accessibility_name = _t("ui.window.dismiss_reply")
+		TooltipLayer.set_tip(_dismiss_btn, _t("ui.common.dismiss"))
+	if not view.is_empty():
+		var y: int = scroll.scroll_vertical
+		show_view(view, "", locked)
+		scroll.scroll_vertical = y
 
 
 func _init() -> void:
@@ -91,9 +126,10 @@ func _init() -> void:
 	var dismiss := Button.new()
 	dismiss.text = "×"
 	dismiss.custom_minimum_size = Vector2(32, 32)
-	dismiss.accessibility_name = tr("Dismiss the reply")
-	TooltipLayer.set_tip(dismiss, tr("Dismiss"))
+	dismiss.accessibility_name = _t("ui.window.dismiss_reply")
+	TooltipLayer.set_tip(dismiss, _t("ui.common.dismiss"))
 	dismiss.pressed.connect(func(): _reply.visible = false)
+	_dismiss_btn = dismiss
 	rrow.add_child(dismiss)
 	_reply.add_child(HSeparator.new())
 	_reply.add_child(rrow)
@@ -332,7 +368,7 @@ func bar_open(text: String, target_kind: String, subject: String = "", sect: Str
 	var b := Button.new()
 	b.text = text + "  ›"
 	b.theme_type_variation = &"TextButton"   # a link to another window: the third button tier, not an action
-	b.accessibility_name = tr("Open %s") % text
+	b.accessibility_name = _t("ui.window.open_target", {"target": text})
 	b.pressed.connect(func(): open_requested.emit(target_kind, subject, sect))
 	bar.add_child(b)
 	return b
@@ -346,7 +382,7 @@ func bar_jump(text: String, key: String, reason: String = "") -> Button:
 	b.text = text + "  ↓"
 	b.theme_type_variation = &"CommitButton"
 	b.accessibility_name = text + ((": " + reason) if reason != "" else "")
-	TooltipLayer.set_tip(b, {"title": text, "summary": reason if reason != "" else tr("Go to it: the confirm is there.")})
+	TooltipLayer.set_tip(b, {"title": text, "summary": reason if reason != "" else _t("ui.window.jump_confirm_hint")})
 	b.pressed.connect(func(): jump_to(key))
 	bar.add_child(b)
 	bar.move_child(b, 0)
@@ -354,7 +390,8 @@ func bar_jump(text: String, key: String, reason: String = "") -> Button:
 
 
 ## A compact dark rosewood & antique-brass badge pill marking an action locked while an event waits (zero raw OS emoji).
-static func lock_badge(tip: Variant = null) -> PanelContainer:
+static func lock_badge(tip: Variant = null, loc_override: Loc = null) -> PanelContainer:
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
 	var pill := PanelContainer.new()
 	pill.name = "LockBadge"
 	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -370,7 +407,7 @@ static func lock_badge(tip: Variant = null) -> PanelContainer:
 	pill.add_theme_stylebox_override(&"panel", sb)
 	var lbl := Label.new()
 	lbl.name = "LockLabel"
-	lbl.text = TranslationServer.translate("Locked")
+	lbl.text = l.t("ui.common.locked")
 	lbl.add_theme_font_size_override(&"font_size", 16)
 	lbl.add_theme_color_override(&"font_color", Illustrated.BONE)
 	pill.add_child(lbl)
@@ -384,7 +421,7 @@ func action_button(text: String, action: String, args: Array, parent: Control, r
 	var b := Button.new()
 	var why: String = reason
 	if why == "" and locked:
-		why = tr("locked while an event waits")
+		why = _t("ui.window.locked_event_waits")
 	var is_event_locked: bool = why != "" and locked
 	b.text = text
 	b.disabled = why != ""
@@ -398,7 +435,7 @@ func action_button(text: String, action: String, args: Array, parent: Control, r
 		wrap.name = "LockedActionRow"
 		wrap.add_theme_constant_override(&"separation", 6)
 		wrap.add_child(b)
-		var badge: PanelContainer = lock_badge(tip)
+		var badge: PanelContainer = lock_badge(tip, _loc())
 		wrap.add_child(badge)
 		b.set_meta(&"lock_badge", badge)
 		parent.add_child(wrap)
@@ -407,16 +444,25 @@ func action_button(text: String, action: String, args: Array, parent: Control, r
 	return b
 
 
-## A Breakdown tooltip content from a view's {total, lines}.
-static func breakdown_tip(title: String, bd: Variant, summary: String = "") -> Dictionary:
+## A Breakdown tooltip content from a view's {total, lines} routed through [LocaleFormat] (never Breakdown._fmt).
+static func breakdown_tip(title: String, bd: Variant, summary: String = "", loc_override: Loc = null) -> Dictionary:
 	var d: Dictionary = bd if bd is Dictionary else {}
-	return {"title": title, "fact": Breakdown._fmt(float(d.get("total", 0.0))) if d.has("total") else "", "summary": summary,
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	var fact_s: String = ""
+	if d.has("total"):
+		var step_fmt: Dictionary = l.fmt.format_breakdown_step({"op": "=", "value": float(d.get("total", 0.0)), "after": float(d.get("total", 0.0))})
+		fact_s = str(step_fmt.get("value_text", ""))
+	return {"title": title, "fact": fact_s, "summary": summary,
 		"lines": Array(d.get("lines", []))}
 
 
 ## A number as the HUD shows it: thousands grouped, following the language.
-static func num(v: float) -> String:
-	return HudReadouts.stones_text(v) if absf(v) >= 10.0 else ("%.2f" % v).rstrip("0").rstrip(".")
+static func num(v: float, loc_override: Loc = null) -> String:
+	var l: Loc = loc_override if loc_override != null else HudReadouts.default_loc()
+	if absf(v) >= 10.0:
+		return l.fmt.format_int(int(floor(v)))
+	var step_fmt: Dictionary = l.fmt.format_breakdown_step({"op": "=", "value": v, "after": v})
+	return str(step_fmt.get("value_text", ""))
 
 
 ## Focuses [param c] on the next frame if it is still in the tree and shown (a deferred grab_focus on a node a test or

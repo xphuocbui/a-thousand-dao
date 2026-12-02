@@ -167,6 +167,13 @@ func _save_user_config() -> void:
 	}, "  "))
 
 
+## Synchronizes [member language] with the active UI locale in memory (no disk write or RNG mutation).
+func sync_language(locale_code: String) -> void:
+	var clean: String = locale_code.strip_edges()
+	if not clean.is_empty():
+		language = clean
+
+
 ## Persists the enabled flag and language.
 func save() -> void:
 	_save_user_config()

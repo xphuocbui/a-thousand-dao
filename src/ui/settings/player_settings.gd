@@ -6,9 +6,14 @@ extends RefCounted
 
 ## A setting changed (after it was stored).
 signal changed(key: String, value: Variant)
+## A setting write was refused by [member change_validator] (e.g. locale switch while BackgroundCall is busy).
+signal change_rejected(key: String, value: Variant, reason: String)
 
 ## The ConfigFile path.
 var path: String = "user://settings.cfg"
+## Optional pre-write validator: [code]func(key: String, clamped_value: Variant) -> Dictionary[/code]
+## returning [code]{"ok": true}[/code] or [code]{"ok": false, "reason": String}[/code].
+var change_validator: Callable = Callable()
 
 var _defs: Dictionary = {}       # key -> {default, min?, max?, options?}
 var _file := ConfigFile.new()
@@ -21,9 +26,55 @@ func _init(defs: Dictionary = {}, file_path: String = "user://settings.cfg") -> 
 	path = file_path
 	for k in defs:
 		if not str(k).begins_with("_") and defs[k] is Dictionary:
-			_defs[str(k)] = defs[k]
+			_defs[str(k)] = (defs[k] as Dictionary).duplicate(true)
 	if path != "" and FileAccess.file_exists(path):
 		_file.load(path)
+
+
+## Dynamically injects or replaces the allowed [code]options[/code] list for [param key]
+## (e.g. injecting [code]l10n_config.json:enabled_locales[/code] plus [code]"en_PSEUDO"[/code]
+## into [code]"locale"[/code] before [method value] / [method _clamp] runs; ADR-0010 Decision 3).
+func set_options(key: String, options: Array) -> void:
+	if not _defs.has(key):
+		return
+	var d: Dictionary = (_defs[key] as Dictionary).duplicate(true)
+	d["options"] = options.duplicate()
+	_defs[key] = d
+
+
+## Detects the initial launch locale from [param os_locale] (defaults to [method OS.get_locale] /
+## [method OS.get_locale_language]) constrained to [param enabled_locales] (Rule 8, AC-L10N-12).
+## Never mutates stored settings; caller applies only when [code]not is_stored("locale")[/code].
+static func detect_boot_locale(enabled_locales: Array, os_locale: String = "", default_locale: String = "en") -> String:
+	var allowed: Array[String] = []
+	for item in enabled_locales:
+		var code: String = str(item).strip_edges()
+		if not code.is_empty() and not allowed.has(code):
+			allowed.append(code)
+	var fallback: String = default_locale if (allowed.is_empty() or allowed.has(default_locale)) else allowed[0]
+	var raw: String = os_locale.strip_edges()
+	var lang: String = ""
+	if raw.is_empty():
+		raw = OS.get_locale()
+		lang = OS.get_locale_language().to_lower()
+	else:
+		lang = raw.replace("-", "_").get_slice("_", 0).to_lower()
+	var norm: String = raw.replace("-", "_")
+	if lang == "vi" and allowed.has("vi"):
+		return "vi"
+	if lang == "zh":
+		var upper: String = norm.to_upper()
+		if (upper.contains("TW") or upper.contains("HK") or upper.contains("MO") or upper.contains("HANT")) and allowed.has("zh_TW"):
+			return "zh_TW"
+		if allowed.has("zh_CN"):
+			return "zh_CN"
+		if allowed.has("zh_TW"):
+			return "zh_TW"
+	if allowed.has(norm):
+		return norm
+	if allowed.has(lang):
+		return lang
+	return fallback
 
 
 ## The keys this store knows (the data's order).
@@ -47,12 +98,19 @@ func is_stored(key: String) -> bool:
 	return _file.has_section_key("player", key)
 
 
-## Stores [param v] for [param key] (clamped) and saves the file. Returns the value stored.
+## Stores [param v] for [param key] (clamped) and saves the file. Returns the value stored
+## (or the unchanged current value when [member change_validator] rejects the write).
 func set_value(key: String, v: Variant) -> Variant:
 	var d: Dictionary = def(key)
 	if d.is_empty():
 		return null
 	var c: Variant = _clamp(d, v)
+	if change_validator.is_valid():
+		var check: Variant = change_validator.call(key, c)
+		if check is Dictionary and not bool((check as Dictionary).get("ok", true)):
+			var reason: String = str((check as Dictionary).get("reason", ""))
+			change_rejected.emit(key, c, reason)
+			return value(key)
 	_file.set_value("player", key, c)
 	if key == "new_player_hints":
 		_file.set_value("onboarding", "new_player_hints_user_override", true)
