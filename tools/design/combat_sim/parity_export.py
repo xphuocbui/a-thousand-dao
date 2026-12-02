@@ -124,7 +124,7 @@ LATE_ART_FIELDS = {
     "talisman_cleanse_share": 0.0, "talisman_cleanse_curses": 0,
     "talisman_template": "", "talisman_free_slot": False, "talisman_cost_cd_mult": 1.0,
 }
-LATE_BUILD_FIELDS = {"pill": {}, "tech_layers": {}, "meters": {}, "phu_bao": {}}
+LATE_BUILD_FIELDS = {"pill": {}, "tech_layers": {}, "meters": {}, "phu_bao": {}, "life": {}}
 
 
 def as_doc(b):
@@ -230,8 +230,11 @@ def main(argv):
     bad = 0
     # the sim's Build and Art defaults, so GDScript unit tests build "a dummy with X" the way test_engine.py does
     # without repeating the defaults
+    default_build = dataclasses.asdict(E.Build("dummy"))
+    if default_build.get("life") == {}:
+        default_build.pop("life", None)
     defaults = json.dumps(dict(generated_by="tools/design/combat_sim/parity_export.py",
-                               build=dataclasses.asdict(E.Build("dummy")), art=as_doc_art(E.Art("art"))),
+                               build=default_build, art=as_doc_art(E.Art("art"))),
                           indent=1, ensure_ascii=False) + "\n"
     dpath = os.path.join(ROOT, "tests", "parity", "sim_defaults.json")
     if check:

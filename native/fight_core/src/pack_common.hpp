@@ -426,6 +426,28 @@ inline bool parse_mod_key(std::string_view s, ModKeyId &out) {
 		{ "soul_reflect", MK_SOUL_REFLECT },
 		{ "curse_reflect", MK_CURSE_REFLECT },
 		{ "pill_double", MK_PILL_DOUBLE },
+		{ "cleanse_resist", MK_CLEANSE_RESIST },
+		{ "status_dur_stack", MK_STATUS_DUR_STACK },
+		{ "status_chance", MK_STATUS_CHANCE },
+		{ "status_chance_pct", MK_STATUS_CHANCE },
+		{ "tick_evade", MK_TICK_EVADE },
+		{ "double_block", MK_DOUBLE_BLOCK },
+		{ "convert_least_resisted", MK_CONVERT_LEAST_RESISTED },
+		{ "soul_lockout_per_art", MK_SOUL_LOCKOUT_PER_ART },
+		{ "untargetable", MK_UNTARGETABLE },
+		{ "companion_sink", MK_COMPANION_SINK },
+		{ "body_stops_chaos", MK_BODY_STOPS_CHAOS },
+		{ "body_stops_soul", MK_BODY_STOPS_SOUL },
+		{ "shield_floor", MK_SHIELD_FLOOR },
+		{ "shield_no_wear", MK_SHIELD_NO_WEAR },
+		{ "sweep_wards", MK_SWEEP_WARDS },
+		{ "max_hit_hp_share", MK_MAX_HIT_HP_SHARE },
+		{ "ignore_dampen", MK_IGNORE_DAMPEN },
+		{ "immune_foe_on_hit", MK_IMMUNE_FOE_ON_HIT },
+		{ "no_conditional_l5", MK_NO_CONDITIONAL_L5 },
+		{ "escape_instant", MK_ESCAPE_INSTANT },
+		{ "escape_sure", MK_ESCAPE_SURE },
+		{ "foe_layer_clip", MK_FOE_LAYER_CLIP },
 	};
 	auto it = kMap.find(s);
 	if (it != kMap.end()) {
@@ -554,6 +576,15 @@ inline bool parse_event_field(std::string_view s, EventFieldId &out) {
 	return false;
 }
 
+inline int parse_layer_idx(std::string_view s) {
+	if (s == "L1") return 0;
+	if (s == "L2") return 1;
+	if (s == "L3") return 2;
+	if (s == "L4") return 3;
+	if (s == "L5") return 4;
+	return -1;
+}
+
 inline bool parse_simple_side_read(std::string_view s, ReadKeyId &out) {
 	static const std::unordered_map<std::string_view, ReadKeyId> kMap = {
 		{ "hp_share", RK_HP_SHARE },
@@ -564,6 +595,7 @@ inline bool parse_simple_side_read(std::string_view s, ReadKeyId &out) {
 		{ "fired", RK_FIRED },
 		{ "curses", RK_CURSES },
 		{ "cleansable", RK_CLEANSABLE },
+		{ "divine_sense_lead", RK_DIVINE_SENSE_LEAD },
 		{ "ward_paid", RK_WARD_PAID },
 		{ "body_shield_share", RK_BODY_SHIELD_SHARE },
 		{ "boss", RK_BOSS },
@@ -705,7 +737,7 @@ inline void index_effects(const Constants &k, Profile &p) {
 
 // ---------------------------------------------------------------- generic unpackers (templated on ValAdapter)
 template <typename Adapter>
-inline void apply_status_extra(const Constants &k, const typename Adapter::Val &ex, StatusSpec &sp) {
+inline bool apply_status_extra(const Constants &k, const typename Adapter::Val &ex, StatusSpec &sp, std::string &err) {
 	using Val = typename Adapter::Val;
 	Val v;
 	if (detail::try_get_field<Adapter>(ex, "dur", v)) {
@@ -736,6 +768,26 @@ inline void apply_status_extra(const Constants &k, const typename Adapter::Val &
 		sp.has_every = true;
 		sp.every = Adapter::as_double(v);
 	}
+	if (detail::try_get_non_nil<Adapter>(ex, "cleanse_resist", v)) {
+		sp.has_cleanse_resist = true;
+		sp.cleanse_resist = Adapter::as_double(v);
+	}
+	if (detail::try_get_non_nil<Adapter>(ex, "dur_stack", v)) {
+		sp.has_dur_stack = true;
+		sp.dur_stack = Adapter::as_bool(v);
+	}
+	if (detail::try_get_non_nil<Adapter>(ex, "dtype", v)) {
+		std::string ds = Adapter::as_string(v);
+		if (!ds.empty()) {
+			int dt = index_of_name(k.dt_names, ds);
+			if (dt < 0) {
+				err = "status spec unknown dtype: " + ds;
+				return false;
+			}
+			sp.dtype = dt;
+		}
+	}
+	return true;
 }
 
 template <typename Adapter>
@@ -771,10 +823,14 @@ inline bool unpack_status_spec(const Constants &k, const typename Adapter::Val &
 		out.chance = 1.0;
 	}
 	if (detail::try_get_field<Adapter>(sd, "extra", v) && Adapter::is_dict(v)) {
-		apply_status_extra<Adapter>(k, v, out);
+		if (!apply_status_extra<Adapter>(k, v, out, err)) {
+			return false;
+		}
 	}
 	if (allow_flat_extras) {
-		apply_status_extra<Adapter>(k, sd, out);
+		if (!apply_status_extra<Adapter>(k, sd, out, err)) {
+			return false;
+		}
 	}
 	return true;
 }
@@ -1190,6 +1246,28 @@ inline bool unpack_read(const Constants &k, const std::unordered_map<std::string
 	} else if (key == "tech_layer") {
 		out.key = RK_TECH_LAYER;
 		out.str_hash = fnv1a_64(param);
+	} else if (key == "layer") {
+		int lidx = parse_layer_idx(param);
+		if (lidx < 0) {
+			err = "read layer unknown layer: " + param;
+			return false;
+		}
+		out.key = RK_LAYER;
+		out.layer_idx = lidx;
+	} else if (key == "has_tag") {
+		if (param.empty()) {
+			err = "read has_tag missing tag";
+			return false;
+		}
+		out.key = RK_HAS_TAG;
+		out.tag_id = k.intern_tag(param);
+	} else if (key == "life") {
+		if (param.empty()) {
+			err = "read life missing key";
+			return false;
+		}
+		out.key = RK_LIFE;
+		out.life_key = life_key_hash(param);
 	} else {
 		err = "unknown or unported readable: " + key;
 		return false;
@@ -1533,31 +1611,48 @@ inline bool unpack_action(const Constants &k, const std::unordered_map<std::stri
 			return true;
 		}
 		case V_COUNTER: {
-			if (!has_arg_dict || !Adapter::has(arg, "id")) {
-				err = "counter action missing id";
+			if (!has_arg_dict) {
+				err = "counter action missing arg";
 				return false;
 			}
-			std::string cid = Adapter::as_string(Adapter::get(arg, "id"));
-			if (cid.empty()) {
-				err = "counter action missing id";
-				return false;
-			}
-			out.cid_hash = fnv1a_64(cid);
 			std::string side_s = r.str_or(arg, "side", "own");
 			if (side_s == "own") {
 				out.side_foe = false;
-				auto it = counter_index.find(cid);
-				if (it == counter_index.end()) {
-					err = "counter action targets undefined own counter: " + cid;
-					return false;
-				}
-				out.own_counter_idx = it->second;
 			} else if (side_s == "foe") {
 				out.side_foe = true;
-				out.own_counter_idx = -1;
 			} else {
 				err = "counter action unknown side: " + side_s;
 				return false;
+			}
+			std::string tag_s = r.str_or(arg, "tag");
+			if (tag_s == "growing") {
+				out.by_growing = true;
+				out.own_counter_idx = -1;
+			} else {
+				if (!tag_s.empty()) {
+					err = "counter action unknown tag: " + tag_s;
+					return false;
+				}
+				if (!Adapter::has(arg, "id")) {
+					err = "counter action missing id";
+					return false;
+				}
+				std::string cid = Adapter::as_string(Adapter::get(arg, "id"));
+				if (cid.empty()) {
+					err = "counter action missing id";
+					return false;
+				}
+				out.cid_hash = fnv1a_64(cid);
+				if (!out.side_foe) {
+					auto it = counter_index.find(cid);
+					if (it == counter_index.end()) {
+						err = "counter action targets undefined own counter: " + cid;
+						return false;
+					}
+					out.own_counter_idx = it->second;
+				} else {
+					out.own_counter_idx = -1;
+				}
 			}
 			out.add_val = r.num_or(arg, "add", 1.0);
 			if (detail::has_non_nil<Adapter>(arg, "set")) {
@@ -2081,12 +2176,16 @@ inline bool unpack_override_field(const Constants &k, const std::string &ks, con
 				return false;
 			}
 			std::string to_s = Adapter::as_string(to_v);
-			int dt = index_of_name(k.dt_names, to_s);
-			if (dt < 0) {
-				err = "override convert unknown dtype: " + to_s;
-				return false;
+			if (to_s == "least_resisted") {
+				op.int_val = DT_LEAST_RESISTED;
+			} else {
+				int dt = index_of_name(k.dt_names, to_s);
+				if (dt < 0) {
+					err = "override convert unknown dtype: " + to_s;
+					return false;
+				}
+				op.int_val = dt;
 			}
-			op.int_val = dt;
 		} else {
 			op.int_val = -1;
 		}
@@ -2309,10 +2408,14 @@ inline bool unpack_art_base(const Constants &k, const typename Adapter::Val &ad,
 			return false;
 		}
 		std::string cto = Adapter::as_string(cto_v);
-		a.convert_to = index_of_name(k.dt_names, cto);
-		if (a.convert_to < 0) {
-			err = "art " + a.id + " converts to an unknown type: " + cto;
-			return false;
+		if (cto == "least_resisted") {
+			a.convert_to = DT_LEAST_RESISTED;
+		} else {
+			a.convert_to = index_of_name(k.dt_names, cto);
+			if (a.convert_to < 0) {
+				err = "art " + a.id + " converts to an unknown type: " + cto;
+				return false;
+			}
 		}
 	}
 	a.buff_n = r.num(ad, "buff_n");
@@ -2483,6 +2586,8 @@ inline bool unpack_constants(const typename Adapter::Val &d, Constants &k, std::
 	k.summon_for = r.num_or(d, "summon_for", 10.0);
 	k.injury_every = r.num_or(d, "injury_every", 3.0);
 	k.refuse_down_health = r.num_or(d, "refuse_down_health", 1.0);
+	k.stops_cap_chaos = r.num_or(d, "stops_cap_chaos", 0.5);
+	k.stops_cap_soul = r.num_or(d, "stops_cap_soul", 0.3);
 
 	if (!r.ok()) {
 		err = r.err;
@@ -2571,6 +2676,7 @@ inline bool unpack_constants(const typename Adapter::Val &d, Constants &k, std::
 	k.tag_trigger = k.intern_tag("trigger");
 	k.tag_curse = k.intern_tag("curse");
 	k.tag_tick = k.intern_tag("tick");
+	k.tag_buff = k.intern_tag("buff");
 	k.tag_composed = k.intern_tag("composed");
 	k.tag_pressing = k.intern_tag("pressing");
 	k.tag_field = k.intern_tag("field");
@@ -2707,6 +2813,24 @@ inline bool unpack_constants(const typename Adapter::Val &d, Constants &k, std::
 		std::string kind = Adapter::as_string(Adapter::get(sd, "kind"));
 		s.is_tick = (kind == "tick");
 		s.is_curse = (kind == "curse");
+		s.is_buff = (kind == "buff");
+		if (detail::has_non_nil<Adapter>(sd, "tags")) {
+			std::vector<std::string> raw_st_tags;
+			if (r.read_strings(Adapter::get(sd, "tags"), raw_st_tags)) {
+				for (const std::string &ts : raw_st_tags) {
+					int32_t tid = k.intern_tag(ts);
+					if (tid != TAG_NONE) {
+						s.extra_tags.push_back(tid);
+					}
+				}
+			}
+		}
+		if (detail::has_non_nil<Adapter>(sd, "tag")) {
+			int32_t tid = k.intern_tag(Adapter::as_string(Adapter::get(sd, "tag")));
+			if (tid != TAG_NONE) {
+				s.extra_tags.push_back(tid);
+			}
+		}
 		if (detail::has_non_nil<Adapter>(sd, "dtype")) {
 			s.dtype = index_of_name(k.dt_names, Adapter::as_string(Adapter::get(sd, "dtype")));
 			if (s.dtype < 0) {
@@ -2721,6 +2845,7 @@ inline bool unpack_constants(const typename Adapter::Val &d, Constants &k, std::
 		s.has_cap = detail::has_non_nil<Adapter>(sd, "cap");
 		s.cap = s.has_cap ? Adapter::as_double(Adapter::get(sd, "cap")) : 0.0;
 		s.on_qi = r.flag(sd, "on_qi");
+		s.qi_pct = r.num_or(sd, "qi_pct", 0.0);
 		s.has_standing = detail::has_non_nil<Adapter>(sd, "standing");
 		s.standing = s.has_standing ? Adapter::as_double(Adapter::get(sd, "standing")) : 0.0;
 		s.stacking_none = Adapter::has(sd, "stacking") && Adapter::as_string(Adapter::get(sd, "stacking")) == "none";
@@ -2731,8 +2856,23 @@ inline bool unpack_constants(const typename Adapter::Val &d, Constants &k, std::
 		s.falloff = r.flag(sd, "falloff");
 		s.timer_resisted = r.flag(sd, "timer_resisted");
 		s.holds_caster = r.flag(sd, "holds_caster");
+		s.off_guard = r.flag(sd, "off_guard");
+		s.no_flee = r.flag(sd, "no_flee");
+		s.ignore_block = r.flag(sd, "ignore_block");
+		s.ends_on_own_hit = r.flag(sd, "ends_on_own_hit");
+		s.res_pts = r.num_or(sd, "res_pts", 0.0);
+		s.res_all = r.num_or(sd, "res_all", 0.0);
 		s.slow_per_stack = r.num_or(sd, "slow", s.name == "drunk" ? r.num_or(d, "drunk_slow", 0.08) : 0.0);
+		s.art_speed_down = r.num_or(sd, "art_speed_down", 0.0);
 		s.acc_down = r.num_or(sd, "acc_down", s.name == "drunk" ? r.num_or(d, "drunk_acc_down", 0.1) : 0.0);
+		s.foe_acc_down = r.num_or(sd, "foe_acc_down", 0.0);
+		s.evade_down = r.num_or(sd, "evade_down", 0.0);
+		s.crit_down = r.num_or(sd, "crit_down", 0.0);
+		s.ward_shield_stop_down = r.num_or(sd, "ward_shield_stop_down", 0.0);
+		s.qi_spend_cap_pulse = r.num_or(sd, "qi_spend_cap_pulse", 0.0);
+		s.hesitate_every = static_cast<int>(r.num_or(sd, "hesitate_every", 0.0));
+		s.hesitate_delay = r.num_or(sd, "hesitate_delay", 0.0);
+		s.self_echo_share = r.num_or(sd, "self_echo_share", 0.0);
 		s.water_taken_at = r.num_or(sd, "water_taken_at", s.name == "drunk" ? r.num_or(d, "drunk_water_taken_at", 3.0) : 0.0);
 		s.water_taken = r.num_or(sd, "water_taken", s.name == "drunk" ? r.num_or(d, "drunk_water_taken", 0.1) : 0.0);
 		s.wake_cut = r.num_or(sd, "wake_cut", s.name == "sleep" ? r.num_or(d, "sleep_wake_cut", 0.2) : 0.0);
@@ -2868,7 +3008,7 @@ inline bool unpack_profile(const Constants &k, const typename Adapter::Val &d, P
 		bool ok_fields = true;
 		Adapter::for_each_key(sd, [&](const std::string &f, const Val &) -> bool {
 			if (f != "id" && f != "mods" && f != "suppress" && f != "start" && f != "tags" && f != "name"
-					&& f != "text") {
+					&& f != "text" && f != "override_element") {
 				err = "state " + sid + " unknown field: " + f;
 				ok_fields = false;
 				return false;
@@ -2936,6 +3076,15 @@ inline bool unpack_profile(const Constants &k, const typename Adapter::Val &d, P
 			for (const std::string &aid : sup_raw) {
 				st.suppress_art_hashes.push_back(fnv1a_64(aid));
 			}
+		}
+		std::string ov_el = r.str_or(sd, "override_element");
+		if (!ov_el.empty()) {
+			int el_i = index_of_name(k.el_names, ov_el);
+			if (el_i < 0) {
+				err = "state " + sid + " unknown override_element: " + ov_el;
+				return false;
+			}
+			st.override_element = el_i;
 		}
 		int idx = static_cast<int>(p.states.size());
 		state_index[sid] = idx;
@@ -3019,7 +3168,7 @@ inline bool unpack_profile(const Constants &k, const typename Adapter::Val &d, P
 			bool ok_fields = true;
 			Adapter::for_each_key(cd, [&](const std::string &f, const Val &) -> bool {
 				if (f != "id" && f != "cap" && f != "has_cap" && f != "decay_per_pulse" && f != "decay_share"
-						&& f != "each_for" && f != "name" && f != "text" && f != "upkeep") {
+						&& f != "each_for" && f != "name" && f != "text" && f != "upkeep" && f != "growing") {
 					err = "counter " + cid + " unknown field: " + f;
 					ok_fields = false;
 					return false;
@@ -3043,6 +3192,7 @@ inline bool unpack_profile(const Constants &k, const typename Adapter::Val &d, P
 			c.decay_per_pulse = r.num_or(cd, "decay_per_pulse", 0.0);
 			c.decay_share = r.num_or(cd, "decay_share", 0.0);
 			c.each_for = r.num_or(cd, "each_for", 0.0);
+			c.growing = r.flag(cd, "growing");
 			if (Adapter::has(cd, "upkeep") && Adapter::is_dict(Adapter::get(cd, "upkeep"))) {
 				Val upd = Adapter::get(cd, "upkeep");
 				if (!detail::dict_is_empty<Adapter>(upd)) {
@@ -3320,6 +3470,29 @@ inline bool unpack_profile(const Constants &k, const typename Adapter::Val &d, P
 			tdef.id_hash = fnv1a_64(tid);
 			tdef.layer = static_cast<double>(Adapter::as_int(tv));
 			p.tech_layers.push_back(tdef);
+			return true;
+		});
+	}
+
+	if (detail::has_non_nil<Adapter>(d, "tags")) {
+		std::vector<std::string> raw_ftags;
+		if (!r.read_strings(Adapter::get(d, "tags"), raw_ftags)) {
+			err = "profile tags must be a string array";
+			return false;
+		}
+		p.tags.reserve(raw_ftags.size());
+		for (const std::string &ts : raw_ftags) {
+			int32_t tid = k.intern_tag(ts);
+			if (tid != TAG_NONE) {
+				p.tags.push_back(tid);
+			}
+		}
+	}
+
+	if (Adapter::has(d, "life") && Adapter::is_dict(Adapter::get(d, "life"))) {
+		Val ldict = Adapter::get(d, "life");
+		Adapter::for_each_key(ldict, [&](const std::string &lk, const Val &lv) -> bool {
+			p.life.emplace_back(life_key_hash(lk), Adapter::as_double(lv));
 			return true;
 		});
 	}

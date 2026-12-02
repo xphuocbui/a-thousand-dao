@@ -2268,8 +2268,10 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "bi_ngan",
         "Your Fire and Chaos hits adapt toward the foe's weaker defence, converting pressure across both types.",
         [
-            {"id": "eff:Flower without Leaves fire", "on": "always", "do": [{"mod": {"pen": 15, "dtype": "fire"}}]},
-            {"id": "eff:Flower without Leaves chaos", "on": "always", "do": [{"mod": {"pen": 15, "dtype": "chaos"}}]},
+            {"id": "eff:Flower without Leaves fire", "on": "always",
+             "do": [{"mod": {"convert_least_resisted": 0.5, "dtype": "fire"}}]},
+            {"id": "eff:Flower without Leaves chaos", "on": "always",
+             "do": [{"mod": {"convert_least_resisted": 0.5, "dtype": "chaos"}}]},
         ],
     ),
     "Lily Root": _ce(
@@ -2297,7 +2299,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "Once per fight at 15% health, your escape channel fires automatically with +30 pp escape chance.",
         [
             {"id": "eff:To the Other Shore", "on": "always", "if": [{"read": "own.hp_share", "op": "<=", "value": 0.15}],
-             "do": [{"mod": {"escape": 30}}]},
+             "do": [{"mod": {"escape": 30, "escape_instant": 1}}]},
         ],
     ),
     "Ferryman's Fee": _ce(
@@ -2321,7 +2323,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         [
             {"id": "eff:Forget", "on": "pulse", "limit": {"cooldown": 9.0},
              "if": [{"read": "time", "op": ">=", "value": 9.0}],
-             "do": [{"status": {"id": "silence", "stacks": 1, "dur": 2, "side": "foe"}}]},
+             "do": [{"status": {"id": "silence", "stacks": 1, "dur": 2, "no_lockout": True, "side": "foe"}}]},
         ],
     ),
     "Lost Thread": _ce(
@@ -2350,7 +2352,9 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "Below 30% health, Silence and fear curses on you end sooner (+20 status resistance).",
         [
             {"id": "eff:Unafraid", "on": "always", "if": [{"read": "own.hp_share", "op": "<=", "value": 0.3}],
-             "do": [{"mod": {"status_resist": 20, "status_immune": 1, "status": "silence"}}]},
+             "do": [{"mod": {"status_resist": 20}},
+                    {"mod": {"status_immune": 1, "status": "silence"}},
+                    {"mod": {"status_immune": 1, "status": "afraid"}}]},
         ],
     ),
     "See the Shore": _ce_out(
@@ -2368,7 +2372,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
              "if": [{"read": "own.counter.bi_ngan_petals", "op": ">=", "value": 1}],
              "do": [{"last_act_window": {"seconds": 3, "every": 1.0, "spend": "bi_ngan_petals", "hits": [{"c": 0.35, "dtype": "fire"}]}}]},
         ],
-        counters=[{"id": "bi_ngan_petals", "cap": 10}],
+        counters=[{"id": "bi_ngan_petals", "cap": 10, "growing": True}],
     ),
     "Petal Shield": _ce(
         "bi_ngan",
@@ -2414,14 +2418,14 @@ EFFECTS: dict[str, dict[str, Any]] = {
         [
             {"id": "eff:River without Return", "on": "pulse", "limit": {"cooldown": 6.0},
              "if": [{"read": "time", "op": ">=", "value": 6.0}],
-             "do": [{"status": {"id": "silence", "stacks": 1, "dur": 2, "side": "foe"}}]},
+             "do": [{"status": {"id": "silence", "stacks": 1, "dur": 2, "no_lockout": True, "side": "foe"}}]},
         ],
     ),
     "The Other Shore": _ce(
         "bi_ngan",
         "To the Other Shore always succeeds when triggered. Closes: Fights you flee count as defeats for heart demon, doubled.",
         [
-            {"id": "eff:The Other Shore", "on": "always", "do": [{"mod": {"escape": 100}}]},
+            {"id": "eff:The Other Shore", "on": "always", "do": [{"mod": {"escape_sure": 1, "escape_instant": 1}}]},
         ],
     ),
 
@@ -2481,30 +2485,26 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "chuong",
         "Your palm hits lodge Internal Injury past shields, bursting every 3 s as unblocked Force damage.",
         [
-            {"id": "eff:Internal Injury mark", "on": "hit_landed", "filter": {"tags": ["palm"]}, "limit": {"per_pulse": 2},
-             "do": [{"counter": {"id": "noi_thuong_hits", "add": 1}}]},
-            {"id": "eff:Internal Injury burst", "on": "pulse", "limit": {"cooldown": 3.0},
-             "if": [{"read": "own.counter.noi_thuong_hits", "op": ">=", "value": 1}],
-             "do": [{"free_hit": {"c": 0.35, "dtype": "force", "pass_shields": True}},
-                    {"counter": {"id": "noi_thuong_hits", "set": 0}}]},
+            {"id": "eff:Internal Injury store", "on": "hit_landed", "filter": {"tags": ["palm"]},
+             "do": [{"store_damage": {"share": 0.3, "every": 3}}]},
         ],
-        counters=[{"id": "noi_thuong_hits", "cap": 6}],
     ),
     "Shaken Meridians": _ce(
         "chuong",
         "When Internal Injury bursts, apply 2 Stagnation stacks to the target.",
         [
-            {"id": "eff:Shaken Meridians", "on": "pulse", "limit": {"cooldown": 4.0},
-             "if": [{"read": "own.counter.noi_thuong_hits", "op": ">=", "value": 1}],
+            {"id": "eff:Shaken Meridians", "on": "pulse", "limit": {"cooldown": 3.0},
+             "if": [{"read": "foe.status.internal_injury", "op": ">=", "value": 1}],
              "do": [{"status": {"id": "stagnation", "stacks": 2, "side": "foe"}}]},
         ],
-        counters=[{"id": "noi_thuong_hits", "cap": 6}],
     ),
     "Deep Palm": _ce(
         "chuong",
         "Your palm hits on a foe bearing Internal Injury penetrate +10 Force resistance.",
         [
-            {"id": "eff:Deep Palm", "on": "always", "do": [{"mod": {"pen": 10, "dtype": "force"}}]},
+            {"id": "eff:Deep Palm", "on": "always",
+             "if": [{"read": "foe.status.internal_injury", "op": ">=", "value": 1}],
+             "do": [{"mod": {"pen": 10, "dtype": "force", "tags": ["palm"]}}]},
         ],
     ),
     "Burning Palm": _ce(
@@ -2569,9 +2569,9 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "chuong",
         "Internal Injury bursts every 2 s for double stored Force damage past shields. Closes: Your palm hits deal 30% less direct damage (L2 -30).",
         [
-            {"id": "eff:One Palm, a Mountain Falls burst", "on": "pulse", "limit": {"cooldown": 2.0},
-             "if": [{"read": "time", "op": ">=", "value": 2.0}],
-             "do": [{"free_hit": {"c": 0.55, "dtype": "force", "pass_shields": True}}]},
+            {"id": "eff:One Palm, a Mountain Falls burst", "on": "hit_landed", "filter": {"tags": ["palm"]},
+             "do": [{"status": {"id": "internal_injury", "every": 2, "side": "foe"}},
+                    {"store_damage": {"share": 0.3, "every": 2}}]},
             {"id": "eff:One Palm, a Mountain Falls closes", "on": "always", "fixed": True,
              "do": [{"mod": {"L2": -30, "tags": ["palm"]}}]},
         ],
@@ -2680,14 +2680,18 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "co",
         "Your lone weapon gains +1% attack per defeated cultivator (cap +20%).",
         [
-            {"id": "eff:Blade Remembers", "on": "always", "do": [{"mod": {"L1": 10}}]},
+            {"id": "eff:Blade Remembers", "on": "always",
+             "scale": {"read": "own.life.kill_count", "per": 1, "cap": 20},
+             "do": [{"mod": {"L1": 1}}]},
         ],
     ),
     "Cold Heart": _ce(
         "co",
         "Immune to grief and loss heart demon; fear and charm effects fail against you.",
         [
-            {"id": "eff:Cold Heart", "on": "always", "do": [{"mod": {"status_immune": 1, "status": "charmed"}}]},
+            {"id": "eff:Cold Heart", "on": "always",
+             "do": [{"mod": {"status_immune": 1, "status": "charmed"}},
+                    {"mod": {"status_immune": 1, "status": "afraid"}}]},
         ],
     ),
     "Indifference": _ce(
@@ -2894,8 +2898,11 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "hoang",
         "Foes of lesser renown deal 10% dampened damage to you and suffer Slowed Time for the first 10 s.",
         [
-            {"id": "eff:Imperial Majesty aura", "on": "always", "do": [{"mod": {"dampen_taken": 10}}]},
+            {"id": "eff:Imperial Majesty aura", "on": "always",
+             "if": [{"read": "own.life.renown", "op": ">=", "value": 1}],
+             "do": [{"mod": {"dampen_taken": 10}}]},
             {"id": "eff:Imperial Majesty slow", "on": "fight_start",
+             "if": [{"read": "own.life.renown", "op": ">=", "value": 1}],
              "do": [{"status": {"id": "slowed_time", "stacks": 2, "dur": 5, "side": "foe"}}]},
         ],
     ),
@@ -2910,7 +2917,9 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "hoang",
         "Fear and charm effects on you are refused.",
         [
-            {"id": "eff:Unbending Crown", "on": "always", "do": [{"mod": {"status_immune": 1, "status": "charmed"}}]},
+            {"id": "eff:Unbending Crown", "on": "always",
+             "do": [{"mod": {"status_immune": 1, "status": "charmed"}},
+                    {"mod": {"status_immune": 1, "status": "afraid"}}]},
         ],
     ),
     "The Treasury": _ce_out(
@@ -3006,10 +3015,14 @@ EFFECTS: dict[str, dict[str, Any]] = {
     ),
 
     # ---- 6. kiep (19 effects) ----
-    "Court Disaster": _ce_out(
+    "Court Disaster": _ce(
         "kiep",
         "Take up to 3 pre-fight Trials; winning against equal or higher realm earns permanent Calamity Marks.",
-        "preparation",
+        [
+            {"id": "eff:Court Disaster", "on": "always",
+             "scale": {"read": "own.life.calamity_marks", "per": 1, "cap": 30},
+             "do": [{"mod": {"L2": 0.3}}]},
+        ],
     ),
     "Easy Trial": _ce_out(
         "kiep",
@@ -3066,7 +3079,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
              "scale": {"read": "own.counter.calamity_qi", "per": 1, "cap": 9},
              "do": [{"mod": {"L5": 5, "cost_red": 0.03}}]},
         ],
-        counters=[{"id": "calamity_qi", "cap": 9}],
+        counters=[{"id": "calamity_qi", "cap": 9, "growing": True}],
     ),
     "Tribulation Drinker": _ce(
         "kiep",
@@ -3084,19 +3097,26 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {"id": "eff:Disaster Ward", "on": "always", "if": [{"read": "own.counter.calamity_qi", "op": ">=", "value": 5}],
              "do": [{"mod": {"status_resist": 25}}]},
         ],
-        counters=[{"id": "calamity_qi", "cap": 18}],
+        counters=[{"id": "calamity_qi", "cap": 18, "growing": True}],
     ),
     "Ten Thousand Trials": _ce(
         "kiep",
         "Calamity Marks cap rises to 60; at 30+ Marks gain broad all-damage resistance (+12 resist).",
         [
-            {"id": "eff:Ten Thousand Trials", "on": "always", "do": [{"mod": {"resist": 12}}]},
+            {"id": "eff:Ten Thousand Trials", "on": "always",
+             "if": [{"read": "own.life.calamity_marks", "op": ">=", "value": 30}],
+             "scale": {"read": "own.life.calamity_marks", "per": 1, "cap": 60},
+             "do": [{"mod": {"resist": 0.2}}]},
         ],
     ),
-    "Mark of Survival": _ce_out(
+    "Mark of Survival": _ce(
         "kiep",
         "Each tribulation survived grants 2 Calamity Marks instead of 1.",
-        "tribulation",
+        [
+            {"id": "eff:Mark of Survival", "on": "always",
+             "scale": {"read": "own.life.tribulations_survived", "per": 1, "cap": 30},
+             "do": [{"mod": {"L2": 0.3}}]},
+        ],
     ),
     "Trial Memory": _ce_out(
         "kiep",
@@ -3107,7 +3127,9 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "kiep",
         "Calamity Marks grant +0.5% damage each (modeled as L2 +15 when battle-scarred). Closes: You lose 6 Calamity Marks for each fight you lose.",
         [
-            {"id": "eff:Every Calamity Makes You Stronger", "on": "always", "do": [{"mod": {"L2": 15}}]},
+            {"id": "eff:Every Calamity Makes You Stronger", "on": "always",
+             "scale": {"read": "own.life.calamity_marks", "per": 1, "cap": 60},
+             "do": [{"mod": {"L2": 0.5}}]},
         ],
     ),
     "Walk Into the Storm": _ce(
@@ -3133,7 +3155,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
              "scale": {"read": "own.counter.calamity_qi", "per": 1, "cap": 18},
              "do": [{"mod": {"L5": 4}}]},
         ],
-        counters=[{"id": "calamity_qi", "cap": 18}],
+        counters=[{"id": "calamity_qi", "cap": 18, "growing": True}],
         pool_more={"n_body": 0.75},
     ),
 
@@ -3199,7 +3221,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {"id": "eff:Lotus Throne shed", "on": "was_hit", "if": [{"read": "event.amount", "op": ">", "value": 0}],
              "do": [{"counter": {"id": "lotus_petals", "add": -2}}]},
         ],
-        counters=[{"id": "lotus_petals", "cap": 9}],
+        counters=[{"id": "lotus_petals", "cap": 9, "growing": True}],
     ),
     "Opening Petals": _ce(
         "lien",
@@ -3208,7 +3230,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {"id": "eff:Opening Petals", "on": "fight_start",
              "do": [{"counter": {"id": "lotus_petals", "add": 3}}, {"ward_grow": {"share": 0.04, "of": "hp"}}]},
         ],
-        counters=[{"id": "lotus_petals", "cap": 15}],
+        counters=[{"id": "lotus_petals", "cap": 15, "growing": True}],
     ),
     "Closed Bud": _ce(
         "lien",
@@ -3217,7 +3239,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {"id": "eff:Closed Bud", "on": "always", "if": [{"read": "own.counter.lotus_petals", "op": ">=", "value": 9}],
              "do": [{"mod": {"status_resist": 25}}]},
         ],
-        counters=[{"id": "lotus_petals", "cap": 15}],
+        counters=[{"id": "lotus_petals", "cap": 15, "growing": True}],
     ),
     "Lotus Seeds": _ce(
         "lien",
@@ -3255,7 +3277,8 @@ EFFECTS: dict[str, dict[str, Any]] = {
         [
             {"id": "eff:Calming Scent", "on": "pulse", "limit": {"cooldown": 3.0},
              "if": [{"read": "time", "op": ">=", "value": 3.0}],
-             "do": [{"status": {"id": "slowed_time", "stacks": 1, "dur": 5, "side": "foe"}}]},
+             "do": [{"status": {"id": "slowed_time", "stacks": 1, "dur": 5, "side": "foe"}},
+                    {"counter": {"side": "foe", "tag": "growing", "add": -1}}]},
         ],
     ),
     "Clear Mind in Battle": _ce_out(
@@ -3267,7 +3290,9 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "lien",
         "Fear and charm effects cannot take hold on you.",
         [
-            {"id": "eff:Soothing", "on": "always", "do": [{"mod": {"status_immune": 1, "status": "charmed"}}]},
+            {"id": "eff:Soothing", "on": "always",
+             "do": [{"mod": {"status_immune": 1, "status": "charmed"}},
+                    {"mod": {"status_immune": 1, "status": "afraid"}}]},
         ],
     ),
     "Untouched by the Mud": _ce(
@@ -3286,7 +3311,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
              "do": [{"counter": {"id": "lotus_petals", "add": 2}}, {"ward_grow": {"share": 0.03, "of": "hp"}}]},
             {"id": "eff:Blue Lotus Throne closes", "on": "always", "fixed": True, "do": [{"mod": {"cost_red": -0.2}}]},
         ],
-        counters=[{"id": "lotus_petals", "cap": 15}],
+        counters=[{"id": "lotus_petals", "cap": 15, "growing": True}],
     ),
     "Seed of Rebirth": _ce(
         "lien",
@@ -3333,10 +3358,14 @@ EFFECTS: dict[str, dict[str, Any]] = {
              "do": [{"mod": {"L5": 15}}]},
         ],
     ),
-    "Digest": _ce_out(
+    "Digest": _ce(
         "phe",
         "Each equal-or-higher cultivator defeated permanently grants +1% to your highest core stat (cap +10% per realm).",
-        "world_db",
+        [
+            {"id": "eff:Digest", "on": "always",
+             "scale": {"read": "own.life.kill_count", "per": 1, "cap": 10},
+             "do": [{"mod": {"L1": 1}}]},
+        ],
     ),
     "Aftertaste": _ce(
         "phe",
@@ -3364,7 +3393,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
              "if": [{"read": "own.counter.phe_hunger", "op": ">=", "value": 1}],
              "do": [{"counter": {"id": "phe_hunger", "set": 0}}]},
         ],
-        counters=[{"id": "phe_hunger", "cap": 15}],
+        counters=[{"id": "phe_hunger", "cap": 15, "growing": True}],
     ),
     "Starved": _ce(
         "phe",
@@ -3382,13 +3411,15 @@ EFFECTS: dict[str, dict[str, Any]] = {
              "if": [{"read": "own.counter.phe_hunger", "op": ">=", "value": 8}],
              "do": [{"mod": {"L5": 15, "for": 4}}]},
         ],
-        counters=[{"id": "phe_hunger", "cap": 25}],
+        counters=[{"id": "phe_hunger", "cap": 25, "growing": True}],
     ),
     "Poison Is Food": _ce(
         "phe",
         "Turn accumulated pill toxicity into combat L5 (up to +25 L5) while keeping the toxins inside.",
         [
-            {"id": "eff:Poison Is Food", "on": "always", "do": [{"mod": {"L5": 15}}]},
+            {"id": "eff:Poison Is Food", "on": "always",
+             "scale": {"read": "own.life.dan_doc", "per": 2, "cap": 40},
+             "do": [{"mod": {"L5": 1}}]},
         ],
     ),
     "Overdose Tolerance": _ce_out(
@@ -3462,7 +3493,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
              "if": [{"read": "own.counter.phe_hunger", "op": ">", "value": 10}],
              "do": [{"mod": {"hregen_inc": -75}}]},
         ],
-        counters=[{"id": "phe_hunger", "cap": 25}],
+        counters=[{"id": "phe_hunger", "cap": 25, "growing": True}],
     ),
     "The Poison Saint's Gut": _ce(
         "phe",
@@ -3482,6 +3513,10 @@ EFFECTS.update({
         "Bind a ghost companion whose attacks strike as Soul blows bypassing standard wards.",
         [
             {"id": "eff:Ghost Servant", "on": "always", "do": [{"mod": {"companion_power": 15, "x_soul": 8}}]},
+            {"id": "eff:Ghost Servant vs ghost", "on": "always",
+             "if": [{"any": [{"read": "foe.has_tag.ghost", "op": ">=", "value": 1},
+                             {"read": "foe.has_tag.undead", "op": ">=", "value": 1}]}],
+             "do": [{"mod": {"L5": 10, "dtype": "soul"}}]},
         ],
     ),
     "Restless Servant": _ce(
@@ -3508,14 +3543,9 @@ EFFECTS.update({
         "quy",
         "Your soul hits Possess the foe (8 s cooldown), reflecting 30% of its next strike back upon itself.",
         [
-            {"id": "eff:Possess mark", "on": "soul_hit", "limit": {"cooldown": 8.0},
-             "do": [{"counter": {"id": "quy_possessed", "set": 1}}]},
-            {"id": "eff:Possess recoil", "on": "was_hit",
-             "if": [{"read": "own.counter.quy_possessed", "op": ">=", "value": 1}],
-             "do": [{"return_damage": {"share": 0.3, "dtype": "soul"}},
-                    {"counter": {"id": "quy_possessed", "set": 0}}]},
+            {"id": "eff:Possess", "on": "soul_hit", "limit": {"cooldown": 8.0},
+             "do": [{"status": {"id": "possessed", "stacks": 1, "dur": 5, "side": "foe"}}]},
         ],
-        counters=[{"id": "quy_possessed", "cap": 1, "each_for": 5.0}],
     ),
     "Lingering Presence": _ce(
         "quy",
@@ -3528,8 +3558,9 @@ EFFECTS.update({
         "quy",
         "When you land a soul hit, apply Heavy Breath so the foe's arts cost 25% more.",
         [
-            {"id": "eff:Puppet's Fumble", "on": "soul_hit", "limit": {"cooldown": 6.0},
-             "do": [{"status": {"id": "heavy_breath", "stacks": 1, "side": "foe"}}]},
+            {"id": "eff:Puppet's Fumble", "on": "pulse", "limit": {"cooldown": 4.0},
+             "if": [{"read": "foe.status.possessed", "op": ">=", "value": 1}],
+             "do": [{"status": {"id": "heavy_breath", "stacks": 1, "dur": 2, "side": "foe"}}]},
         ],
     ),
     "Haunt": _ce_out(
@@ -3541,7 +3572,7 @@ EFFECTS.update({
         "quy",
         "Curses you apply resist cleansing (curse_fast).",
         [
-            {"id": "eff:Curse on the Killer", "on": "always", "do": [{"mod": {"curse_fast": 1}}]},
+            {"id": "eff:Curse on the Killer", "on": "always", "do": [{"mod": {"curse_fast": 1, "cleanse_resist": 1.0}}]},
         ],
     ),
     "Ghostly Wail": _ce(
@@ -3557,15 +3588,17 @@ EFFECTS.update({
         "quy",
         "Your soul hits kindle Ghost Fire, searing the target with follow-up soul pulses (once per 3 s).",
         [
-            {"id": "eff:Ghost Fire", "on": "soul_hit", "limit": {"cooldown": 3.0},
-             "do": [{"free_hit": {"c": 0.25, "dtype": "soul"}}]},
+            {"id": "eff:Ghost Fire", "on": "soul_hit", "limit": {"cooldown": 1.0},
+             "do": [{"status": {"id": "ghost_fire", "stacks": 1, "dur": 3, "side": "foe"}}]},
         ],
     ),
     "Cold Glow": _ce(
         "quy",
         "After landing a soul hit, gain +10 soul resistance for 4 s.",
         [
-            {"id": "eff:Cold Glow", "on": "soul_hit", "do": [{"mod": {"soul_res": 10, "for": 4}}]},
+            {"id": "eff:Cold Glow", "on": "always",
+             "if": [{"read": "foe.status.ghost_fire", "op": ">=", "value": 1}],
+             "do": [{"mod": {"soul_res": 10}}]},
         ],
     ),
     "Will-o'-Wisp Lure": _ce(
@@ -3574,6 +3607,9 @@ EFFECTS.update({
         [
             {"id": "eff:Will-o'-Wisp Lure", "on": "soul_hit", "limit": {"cooldown": 4.0},
              "do": [{"status": {"id": "off_guard", "stacks": 1, "dur": 1, "side": "foe"}}]},
+            {"id": "eff:Will-o'-Wisp Lure glare", "on": "always",
+             "if": [{"read": "foe.status.ghost_fire", "op": ">=", "value": 1}],
+             "do": [{"mod": {"acc": 5}}]},
         ],
     ),
     "Open the Ghost Gate": _ce(
@@ -3585,16 +3621,24 @@ EFFECTS.update({
              "do": [{"free_hit": {"c": 0.35, "dtype": "soul"}}]},
         ],
     ),
-    "Ghost Month": _ce_out(
+    "Ghost Month": _ce(
         "quy",
         "During the seventh month, your soul attacks gain +15% power.",
-        "season_buff",
+        [
+            {"id": "eff:Ghost Month", "on": "always",
+             "if": [{"read": "own.life.world_season", "op": "==", "value": 2}],
+             "do": [{"mod": {"L5": 15, "dtype": "soul"}}]},
+        ],
     ),
     "Shut the Gate": _ce(
         "quy",
         "Soul damage you take is dampened by 15%.",
         [
             {"id": "eff:Shut the Gate", "on": "always", "do": [{"mod": {"dampen_taken": 15, "dtype": "soul"}}]},
+            {"id": "eff:Shut the Gate vs ghost", "on": "always",
+             "if": [{"any": [{"read": "foe.has_tag.ghost", "op": ">=", "value": 1},
+                             {"read": "foe.has_tag.undead", "op": ">=", "value": 1}]}],
+             "do": [{"mod": {"dampen_taken": 10}}]},
         ],
     ),
     "The Dead Fight for You": _ce(
@@ -3603,7 +3647,8 @@ EFFECTS.update({
         [
             {"id": "eff:The Dead Fight for You power", "on": "always", "do": [{"mod": {"companion_power": 30}}]},
             {"id": "eff:The Dead Fight for You possess", "on": "hit_landed", "filter": {"kind": "companion"},
-             "limit": {"cooldown": 6.0}, "do": [{"free_hit": {"c": 0.35, "dtype": "soul"}}]},
+             "limit": {"cooldown": 8.0},
+             "do": [{"status": {"id": "possessed", "stacks": 1, "dur": 5, "side": "foe"}}]},
             {"id": "eff:The Dead Fight for You closes", "on": "always", "fixed": True,
              "do": [{"mod": {"L2": -40, "dtype": "soul"}}]},
         ],
@@ -3613,6 +3658,9 @@ EFFECTS.update({
         "Ghost Gate and companion strikes kindle Ghost Fire freely (+25% x_soul). Closes: Your non-soul hits deal 30% less (L2 -30).",
         [
             {"id": "eff:Netherworld", "on": "always", "do": [{"mod": {"x_soul": 25}}]},
+            {"id": "eff:Netherworld fire", "on": "hit_landed", "filter": {"kind": "companion"},
+             "limit": {"per_pulse": 2},
+             "do": [{"status": {"id": "ghost_fire", "stacks": 1, "dur": 3, "side": "foe"}}]},
             {"id": "eff:Netherworld closes", "on": "always", "fixed": True,
              "do": [{"mod": {"L2": -30, "not_tags": ["soul"]}}]},
         ],
@@ -3621,9 +3669,10 @@ EFFECTS.update({
         "quy",
         "Possession reflects 60% of enemy strikes back onto the attacker. Closes: Possession's reapply lockout lengthens to 12 s.",
         [
-            {"id": "eff:Puppet of the Dead", "on": "was_hit", "limit": {"cooldown": 12.0},
-             "if": [{"read": "event.amount", "op": ">", "value": 0}],
-             "do": [{"return_damage": {"share": 0.6, "dtype": "soul"}}]},
+            {"id": "eff:Puppet of the Dead echo", "on": "always",
+             "do": [{"mod": {"curse_effect": 100, "status": "possessed"}}]},
+            {"id": "eff:Puppet of the Dead", "on": "soul_hit", "limit": {"cooldown": 12.0},
+             "do": [{"status": {"id": "possessed", "stacks": 1, "dur": 5, "side": "foe"}}]},
         ],
     ),
     "Undying Grudge": _ce(
@@ -3657,7 +3706,9 @@ EFFECTS.update({
         "tam",
         "Your Dao Heart strengthens breakthrough demon checks and adds +15 soul resistance in battle.",
         [
-            {"id": "eff:Dao Heart", "on": "always", "do": [{"mod": {"soul_res": 15}}]},
+            {"id": "eff:Dao Heart", "on": "always",
+             "scale": {"read": "own.life.dao_tam", "per": 10, "cap": 10},
+             "do": [{"mod": {"soul_res": 5}}]},
         ],
     ),
     "Steady Heart": _ce_out(
@@ -3669,7 +3720,10 @@ EFFECTS.update({
         "tam",
         "While your Dao Heart holds steady, Charmed effects are refused.",
         [
-            {"id": "eff:Heart Ward", "on": "always", "do": [{"mod": {"status_immune": 1, "status": "charmed"}}]},
+            {"id": "eff:Heart Ward", "on": "always",
+             "if": [{"read": "own.life.dao_tam", "op": ">=", "value": 50}],
+             "do": [{"mod": {"status_immune": 1, "status": "charmed"}},
+                    {"mod": {"status_immune": 1, "status": "afraid"}}]},
         ],
     ),
     "Question the Heart": _ce_out(
@@ -3843,7 +3897,7 @@ EFFECTS.update({
         [
             {"id": "eff:Heat Haze", "on": "hit_landed", "filter": {"dtype": "fire"}, "limit": {"per_pulse": 1},
              "if": [{"read": "own.buff.fire", "op": ">=", "value": 20}],
-             "do": [{"stacks": {"el": "earth", "n": 2, "for": 3, "side": "foe"}}]},
+             "do": [{"status": {"id": "heat_haze", "stacks": 1, "dur": 2, "side": "foe"}}]},
         ],
     ),
     "Radiant Body": _ce(
@@ -3988,7 +4042,7 @@ EFFECTS.update({
         "the_oath",
         "Curses you lay on oath-breakers resist cleansing (curse_fast).",
         [
-            {"id": "eff:Perjurer's Bane", "on": "always", "do": [{"mod": {"curse_fast": 1}}]},
+            {"id": "eff:Perjurer's Bane", "on": "always", "do": [{"mod": {"curse_fast": 1, "cleanse_resist": 1.0}}]},
         ],
     ),
     "Sworn Siblings": _ce_out(
@@ -4058,8 +4112,7 @@ EFFECTS.update({
         "Your hits snare the foe with Bound and Slowed Time, locking escape and slowing enemy tempo.",
         [
             {"id": "eff:Bind", "on": "hit_landed", "limit": {"cooldown": 2.0},
-             "do": [{"status": {"id": "bound", "stacks": 1, "side": "foe"}},
-                    {"status": {"id": "slowed_time", "stacks": 1, "dur": 3, "side": "foe"}}]},
+             "do": [{"status": {"id": "snared", "stacks": 1, "dur": 3, "cap": 5, "side": "foe"}}]},
         ],
     ),
     "Snag": _ce(
@@ -4067,15 +4120,14 @@ EFFECTS.update({
         "Your first hit each fight immediately applies Bound and 2 Slowed Time stacks.",
         [
             {"id": "eff:Snag", "on": "hit_landed", "limit": {"per_fight": 1},
-             "do": [{"status": {"id": "bound", "stacks": 1, "side": "foe"}},
-                    {"status": {"id": "slowed_time", "stacks": 2, "dur": 3, "side": "foe"}}]},
+             "do": [{"status": {"id": "snared", "stacks": 3, "dur": 3, "cap": 5, "side": "foe"}}]},
         ],
     ),
     "Tighten": _ce(
         "ti",
         "A Bound or heavily slowed foe takes L5 +12 from your Physical hits.",
         [
-            {"id": "eff:Tighten", "on": "always", "if": [{"read": "foe.status.slowed_time", "op": ">=", "value": 3}],
+            {"id": "eff:Tighten", "on": "always", "if": [{"read": "foe.status.snared", "op": ">=", "value": 5}],
              "do": [{"mod": {"L5": 12, "dtype": "phys"}}]},
         ],
     ),
@@ -4088,7 +4140,7 @@ EFFECTS.update({
              "if": [{"read": "own.counter.ti_webs", "op": ">=", "value": 1}],
              "do": [{"counter": {"id": "ti_webs", "add": -1}},
                     {"free_hit": {"c": 0.65, "dtype": "phys"}},
-                    {"status": {"id": "slowed_time", "stacks": 2, "dur": 3, "side": "foe"}}]},
+                    {"status": {"id": "snared", "stacks": 3, "dur": 3, "cap": 5, "side": "foe"}}]},
         ],
         counters=[{"id": "ti_webs", "cap": 6}],
     ),
@@ -4155,8 +4207,7 @@ EFFECTS.update({
         "When your body shield breaks, ensnare the attacker with Bound and 3 Slowed Time stacks.",
         [
             {"id": "eff:Thread Snare", "on": "shield_broken", "limit": {"cooldown": 4.0},
-             "do": [{"status": {"id": "bound", "stacks": 1, "side": "foe"}},
-                    {"status": {"id": "slowed_time", "stacks": 3, "dur": 3, "side": "foe"}}]},
+             "do": [{"status": {"id": "snared", "stacks": 5, "dur": 3, "cap": 5, "side": "foe"}}]},
         ],
     ),
     "Every Thread Leads to You": _ce(
@@ -4173,8 +4224,7 @@ EFFECTS.update({
         "Bind applies double Slowed Time stacks and strips enemy evade (-10 pp evade). Closes: Your curses last half as long (-50% status duration).",
         [
             {"id": "eff:The Spider Queen", "on": "hit_landed", "limit": {"cooldown": 2.0},
-             "do": [{"status": {"id": "slowed_time", "stacks": 2, "dur": 2, "side": "foe"}},
-                    {"status": {"id": "off_guard", "stacks": 1, "dur": 1, "side": "foe"}}]},
+             "do": [{"status": {"id": "snared", "stacks": 2, "dur": 3, "cap": 10, "side": "foe"}}]},
             {"id": "eff:The Spider Queen closes", "on": "always", "fixed": True, "do": [{"mod": {"status_dur": -50}}]},
         ],
     ),
@@ -4228,7 +4278,7 @@ EFFECTS.update({
              "scale": {"read": "own.counter.mood_anger", "per": 1, "cap": 15},
              "do": [{"mod": {"L5": 3}}]},
         ],
-        counters=[{"id": "mood_anger", "cap": 15}],
+        counters=[{"id": "mood_anger", "cap": 15, "growing": True}],
     ),
     "Quick Temper": _ce(
         "tinh_cam",
@@ -4237,7 +4287,7 @@ EFFECTS.update({
             {"id": "eff:Quick Temper", "on": "was_hit", "limit": {"per_fight": 1},
              "do": [{"counter": {"id": "mood_anger", "add": 3}}]},
         ],
-        counters=[{"id": "mood_anger", "cap": 25}],
+        counters=[{"id": "mood_anger", "cap": 25, "growing": True}],
     ),
     "Cold Fury": _ce(
         "tinh_cam",
@@ -4246,7 +4296,7 @@ EFFECTS.update({
             {"id": "eff:Cold Fury", "on": "always", "if": [{"read": "own.counter.mood_anger", "op": ">=", "value": 10}],
              "do": [{"mod": {"crit_mult": 10}}]},
         ],
-        counters=[{"id": "mood_anger", "cap": 25}],
+        counters=[{"id": "mood_anger", "cap": 25, "growing": True}],
     ),
     "Sorrow": _ce(
         "tinh_cam",
@@ -4314,7 +4364,7 @@ EFFECTS.update({
         [
             {"id": "eff:Fear", "on": "crit", "limit": {"cooldown": 2.5},
              "do": [{"timer": {"side": "foe", "which": "next", "by": 0.5}},
-                    {"status": {"id": "slowed_time", "stacks": 1, "dur": 2, "side": "foe"}}]},
+                    {"status": {"id": "afraid", "stacks": 1, "dur": 2, "side": "foe"}}]},
         ],
     ),
     "Nervous Foe": _ce(
@@ -4329,7 +4379,7 @@ EFFECTS.update({
         "tinh_cam",
         "Your hits on a frightened or slowed foe deal L5 +12.",
         [
-            {"id": "eff:Smell of Fear", "on": "always", "if": [{"read": "foe.status.slowed_time", "op": ">=", "value": 1}],
+            {"id": "eff:Smell of Fear", "on": "always", "if": [{"read": "foe.status.afraid", "op": ">=", "value": 1}],
              "do": [{"mod": {"L5": 12}}]},
         ],
     ),
@@ -4351,7 +4401,7 @@ EFFECTS.update({
             {"id": "eff:Burning Anger closes", "on": "always", "fixed": True,
              "do": [{"mod": {"healing": -50}}]},
         ],
-        counters=[{"id": "mood_anger", "cap": 25}],
+        counters=[{"id": "mood_anger", "cap": 25, "growing": True}],
     ),
     "Love Unto Death": _ce(
         "tinh_cam",
@@ -4371,7 +4421,8 @@ EFFECTS.update({
         "Gain zero heart demon in fights; charm, fear, and mood-reading effects cannot affect you.",
         [
             {"id": "eff:Cut All Ties", "on": "always",
-             "do": [{"mod": {"status_immune": 1, "status": "charmed"}}]},
+             "do": [{"mod": {"status_immune": 1, "status": "charmed"}},
+                    {"mod": {"status_immune": 1, "status": "afraid"}}]},
         ],
     ),
     "No Regrets": _ce_out(
@@ -4391,7 +4442,7 @@ EFFECTS.update({
         "vo_tinh",
         "Replace volatile swings with an always-on flat L5 +15 bonus from the first instant to the last.",
         [
-            {"id": "eff:Steady Power", "on": "always", "do": [{"mod": {"L5": 15}}]},
+            {"id": "eff:Steady Power", "on": "always", "do": [{"mod": {"L5": 15, "no_conditional_l5": 1}}]},
         ],
     ),
     "Measured": _ce(
@@ -4446,7 +4497,8 @@ EFFECTS.update({
         "Immune to Silence and halve the burden of incoming curses (+30 status resistance).",
         [
             {"id": "eff:Heart of Stone", "on": "always",
-             "do": [{"mod": {"status_resist": 30, "status_immune": 1, "status": "silence"}}]},
+             "do": [{"mod": {"status_resist": 30}},
+                    {"mod": {"status_immune": 1, "status": "silence"}}]},
         ],
     ),
     "Unblinking": _ce(
@@ -4469,6 +4521,8 @@ EFFECTS.update({
         "Steady Power's always-on flat bonus rises to L5 +25. Closes: Your conditional L5 effects from other Ways do nothing.",
         [
             {"id": "eff:Heaven Has No Heart", "on": "always", "do": [{"mod": {"L5": 25}}]},
+            {"id": "eff:Heaven Has No Heart closes", "on": "always", "fixed": True,
+             "do": [{"mod": {"no_conditional_l5": 1}}]},
         ],
     ),
     "The Highest Forget Feeling": _ce(
@@ -4476,7 +4530,10 @@ EFFECTS.update({
         "Curses on you are cut short (+50 status resistance and Charmed/Silence immunity). Closes: You cannot form bonds (Dao partners, sworn siblings, disciples, or companions).",
         [
             {"id": "eff:The Highest Forget Feeling", "on": "always",
-             "do": [{"mod": {"status_resist": 50, "status_immune": 1, "status": "silence"}}]},
+             "do": [{"mod": {"status_resist": 50}},
+                    {"mod": {"status_immune": 1, "status": "silence"}},
+                    {"mod": {"status_immune": 1, "status": "charmed"}},
+                    {"mod": {"status_immune": 1, "status": "afraid"}}]},
             {"id": "eff:The Highest Forget Feeling closes", "on": "always", "fixed": True,
              "do": [{"mod": {"companion_power": -100}}]},
         ],
@@ -4489,6 +4546,11 @@ EFFECTS.update({
             {"id": "eff:Stone Heart, Iron Hand seal", "on": "always", "do": [{"mod": {"status_immune": 1, "status": "sealed_meridian"}}]},
             {"id": "eff:Stone Heart, Iron Hand slow", "on": "always", "do": [{"mod": {"status_immune": 1, "status": "slowed_time"}}]},
             {"id": "eff:Stone Heart, Iron Hand bound", "on": "always", "do": [{"mod": {"status_immune": 1, "status": "bound"}}]},
+            {"id": "eff:Stone Heart, Iron Hand afraid", "on": "always", "do": [{"mod": {"status_immune": 1, "status": "afraid"}}]},
+            {"id": "eff:Stone Heart, Iron Hand poss", "on": "always", "do": [{"mod": {"status_immune": 1, "status": "possessed"}}]},
+            {"id": "eff:Stone Heart, Iron Hand sqi", "on": "always", "do": [{"mod": {"status_immune": 1, "status": "sealed_qi"}}]},
+            {"id": "eff:Stone Heart, Iron Hand snare", "on": "always", "do": [{"mod": {"status_immune": 1, "status": "snared"}}]},
+            {"id": "eff:Stone Heart, Iron Hand hook", "on": "always", "do": [{"mod": {"status_immune": 1, "status": "hooked"}}]},
             {"id": "eff:Stone Heart, Iron Hand closes", "on": "always", "fixed": True, "do": [{"mod": {"heal_taken": -50}}]},
         ],
     ),
@@ -4674,7 +4736,7 @@ EFFECTS.update({
                     {"status": {"id": "sundered", "stacks": 2, "dur": 4, "side": "foe"}}]},
             {"id": "eff:Domain of Crushing Heaven closes", "on": "always", "fixed": True,
              "if": [{"read": "time", "op": ">=", "value": 10.0}, {"read": "time", "op": "<=", "value": 22.0}],
-             "do": [{"mod": {"no_evade": 1}}]},
+             "do": [{"mod": {"no_evade": 1, "escape": -100}}]},
         ],
     ),
 })

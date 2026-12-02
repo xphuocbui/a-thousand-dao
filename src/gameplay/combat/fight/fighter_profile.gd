@@ -105,6 +105,10 @@ var pill: Dictionary = {}
 var meters: Dictionary = {}
 ## Technique id -> layer, read as own.tech_layer.<id> (2026-11-26).
 var tech_layers: Dictionary = {}
+## Fighter-level tags (Lane B3b: own/foe.has_tag.<tag>).
+var tags: PackedStringArray = []
+## Extensible R13 life map {key: float} (Lane B3b: own/foe.life.<key>).
+var life: Dictionary = {}
 var always_by_key: Dictionary = {}
 var listeners: Dictionary = {}
 ## Damage layer points x1..x5 (Combat Formulas A), when given; layer mods then meet exact caps.

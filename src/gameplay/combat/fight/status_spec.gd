@@ -1,7 +1,8 @@
 class_name StatusSpec
 extends RefCounted
 ## A status an art applies on hit (Effects GDD, Status Catalogue), as the sim's spec dicts:
-## {"id", "stacks", "chance", and optionally "dur", "cap", "layer", "tag", "crossing", "no_lockout"}.
+## {"id", "stacks", "chance", and optionally "dur", "cap", "layer", "tag", "crossing", "no_lockout", "every",
+##  "cleanse_resist", "dur_stack", "dtype"}.
 ## Read-only once loaded.
 
 var id: String = ""

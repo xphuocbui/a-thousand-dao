@@ -139,7 +139,7 @@ def compile_case(inp):
     rec = dataclasses.asdict(b)
     if getattr(b, "diagram_always", False):
         rec["diagram_always"] = True
-    for late in ("pill", "tech_layers", "meters", "phu_bao"):   # fields added later stay out at their default
+    for late in ("pill", "tech_layers", "meters", "phu_bao", "life"):   # fields added later stay out at their default
         if rec.get(late) == {}:
             rec.pop(late, None)
     for art in rec.get("arts", []):   # fields added later stay out at their default

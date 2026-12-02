@@ -3896,7 +3896,8 @@
    "tags": [
     "cold",
     "seal",
-    "curse"
+    "curse",
+    "forbidden"
    ],
    "name": "Black Frost Seal (Hắc Sương Ấn)",
    "rule": "A seal strike, 30 % of it Chaos, that lays 5 Ice stacks for 6 s and Withering (the foe's healing taken halved) for 4 s. Into a foe already at 10 Ice stacks and Withered, it hits two and a half times as hard and all of it is Chaos.",
@@ -5183,7 +5184,8 @@
    "tags": [
     "darkness",
     "song",
-    "drain"
+    "drain",
+    "forbidden"
    ],
    "name": "Borrowed Sleep (Tá Miên)",
    "rule": "A short art that drinks a target's rest: lays 10 stacks of Stagnation for 4 s (slowing foe regeneration by 10 %) and raises your linh lực regeneration (+0.015) for 4 s.",
@@ -10278,7 +10280,8 @@
     "metal",
     "saber",
     "blood",
-    "quick"
+    "quick",
+    "forbidden"
    ],
    "name": "Drink Within a Breath (Nhất Tức Ẩm)",
    "rule": "A quick sabre cut that leeches 15 % of its damage as health. For 1 s after each of your crits, health you leech is also paid to you as linh lực: the same share of your linh lực as it healed of your health. Blood from a foe already Down is worth nothing.",
@@ -11264,6 +11267,23 @@
    "name": "Ember Rain (Tàn Hỏa Vũ)",
    "rule": "A fast Fire hit that lays 20 Burn stacks for 2 s: the front-loaded clock of a Burn build.",
    "source": "part_common"
+  },
+  "empty-blade-feint": {
+   "c_art": 0.1,
+   "cooldown": 1.0,
+   "cost_share": 0.02,
+   "element": "",
+   "id": "empty-blade-feint",
+   "kind": "phys",
+   "tags": [
+    "feint",
+    "sword",
+    "quick",
+    "cheap"
+   ],
+   "name": "Empty Blade Feint (Hư Kiếm Chiêu)",
+   "rule": "A swift, nearly effortless sword feint that deals almost nothing on its own but counts as a hit to drain per-hit wards, bait counters, and feed Hư Thực Đạo effects.",
+   "source": "part_authored"
   },
   "empty-green-wets-the-robe": {
    "c_art": 0.0,
@@ -19841,6 +19861,28 @@
     }
    ]
   },
+  "hollow-palm-feint": {
+   "c_art": 0.1,
+   "convert": {
+    "to": "force",
+    "share": 1.0
+   },
+   "cooldown": 1.0,
+   "cost_share": 0.02,
+   "element": "",
+   "id": "hollow-palm-feint",
+   "kind": "elem",
+   "tags": [
+    "feint",
+    "palm",
+    "force",
+    "quick",
+    "cheap"
+   ],
+   "name": "Hollow Palm Feint (Hư Chưởng Chiêu)",
+   "rule": "A light Force palm feint that threatens an open line to draw guards, spend per-hit wards, and fuel true-strike payoffs.",
+   "source": "part_authored"
+  },
   "hollow-step": {
    "buff": [
     2,
@@ -25106,6 +25148,23 @@
    "rule": "A plain soul hit, set against the foe's soul resistance.",
    "source": "part_common"
   },
+  "mirage-step-feint": {
+   "c_art": 0.1,
+   "cooldown": 1.0,
+   "cost_share": 0.02,
+   "element": "wind",
+   "id": "mirage-step-feint",
+   "kind": "elem",
+   "tags": [
+    "feint",
+    "wind",
+    "quick",
+    "cheap"
+   ],
+   "name": "Mirage Step Feint (Ảo Bộ Chiêu)",
+   "rule": "A wind-borne false lunge that grazes the foe's guard, draining per-hit wards and leaving an opening for the real blow.",
+   "source": "part_authored"
+  },
   "mordant-fix": {
    "buff": [
     1,
@@ -25520,7 +25579,8 @@
     "wood",
     "curse",
     "heal",
-    "poison"
+    "poison",
+    "forbidden"
    ],
    "name": "Move the Sickness (Di Bệnh)",
    "rule": "Takes the stacks of the debuffs, statuses and curses on you, oldest first, and lays them on the foe as your own, with the time they had left. Each stack moved costs 0.5 % of your linh lực, and the move stops at the first stack you cannot pay for. A moved curse needs a free curse slot on the foe, or it stays on you. At the ninth layer of the Withered Branch Method it also moves a wound: you heal 4 % of your health and the foe takes a Chaos hit (c 0.7) that passes shields.",
@@ -25835,7 +25895,8 @@
    "tags": [
     "darkness",
     "curse",
-    "seal"
+    "seal",
+    "forbidden"
    ],
    "name": "Night Moth Ink (Dạ Nga Mặc)",
    "rule": "A karst-dark seal that lays Withering (halving healing taken) for 4 s.",
@@ -39847,6 +39908,50 @@
     }
    ]
   },
+  "song-of-heavens-pipes": {
+   "c_art": 2.9,
+   "convert": {
+    "to": "force",
+    "share": 1.0
+   },
+   "cooldown": 6.0,
+   "cost_share": 0.08,
+   "element": "",
+   "id": "song-of-heavens-pipes",
+   "kind": "elem",
+   "soul_part": 0.3,
+   "tags": [
+    "song",
+    "force",
+    "soul"
+   ],
+   "name": "Song of Heaven's Pipes (Thiên Lại Khúc)",
+   "rule": "A two-part zither note: 70 % Force damage and an added 30 % Soul part meeting only soul defence and sharing the soul lockout, with a +3 Resonance rider.",
+   "source": "part_authored",
+   "effects": [
+    {
+     "id": "heavens-pipes-resonance",
+     "on": "art_fired",
+     "filter": {
+      "art_id": "song-of-heavens-pipes"
+     },
+     "do": [
+      {
+       "counter": {
+        "id": "resonance",
+        "add": 3
+       }
+      }
+     ]
+    }
+   ],
+   "counters": [
+    {
+     "id": "resonance",
+     "cap": 40
+    }
+   ]
+  },
   "soul-ledger-chime": {
    "c_art": 0.0,
    "cooldown": 4,
@@ -39860,7 +39965,8 @@
     "soul",
     "song",
     "bell",
-    "curse"
+    "curse",
+    "forbidden"
    ],
    "name": "Soul-Ledger Chime (Hoàng Tuyền Chung Thanh)",
    "rule": "A bell strike carrying held breaths against the foe's soul and laying Slackened Soul for 4 s.",
@@ -79479,6 +79585,7 @@
    "refusals": 1,
    "boss": false,
    "tags": [],
+   "life": {},
    "states": [],
    "reserved": 0.0,
    "stage_mult": 1.0,

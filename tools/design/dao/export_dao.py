@@ -535,15 +535,20 @@ class WayBuilder:
                 nid = self.add_node(px, py, "notable", facet, nm, price_spec(nspec, W_NOTABLE_TARGET))
             elif role == "E":
                 eff = next(e_iter)
-                extra: dict[str, Any] = {
-                    "effect": eff["effect"],
-                    "effect_tier": eff["tier"],
-                    "hosts": ["dao"],
-                    "host_dao": list(eff["host_dao"]),
-                    "rule": eff["rule"],
-                }
-                if len(eff["host_dao"]) > 1:
-                    extra["shared_minor"] = True
+                if eff.get("art"):
+                    extra = {"art": eff["art"]}
+                    if eff.get("rule"):
+                        extra["rule"] = eff["rule"]
+                else:
+                    extra = {
+                        "effect": eff["effect"],
+                        "effect_tier": eff["tier"],
+                        "hosts": ["dao"],
+                        "host_dao": list(eff["host_dao"]),
+                        "rule": eff["rule"],
+                    }
+                    if len(eff["host_dao"]) > 1:
+                        extra["shared_minor"] = True
                 nid = self.add_node(px, py, "notable", facet, eff["name"], [], **extra)
             else:
                 raise ValueError(f"Unknown role {role}")
@@ -577,12 +582,17 @@ def _eff(name: str, key: str, tier: str, rule: str, host_dao: list[str] | None =
     return {"name": name, "effect": key, "tier": tier, "rule": rule, "host_dao": host_dao}
 
 
+def _art(name: str, art_id: str, rule: str = "") -> dict[str, Any]:
+    return {"name": name, "art": art_id, "rule": rule}
+
+
 def _cap(facet: str, name: str, key: str, tier: str, rule: str, closes: str) -> dict[str, Any]:
     return {"facet": facet, "name": name, "effect": key, "tier": tier, "rule": rule, "closes": closes}
 
 
 # Public aliases for wave modules under tools/design/dao/waves/
 eff = _eff
+art = _art
 cap = _cap
 rot = _rot
 place_local = _place_local
@@ -2153,7 +2163,7 @@ WAY_SPECS: list[dict[str, Any]] = [
                 ],
                 "major": _eff("Huyền Âm Nhiếp Hồn (Strings of the Soul)", "Strings of the Soul", "major", "Every 3rd Force hit applies 1 Slackened Soul stack; soul parts gain +2% x_soul per 5 Resonance (cap +8%)."),
                 "minors": [
-                    _eff("Thiên Lại Khúc (Song of Heaven's Pipes)", "Song of Heaven's Pipes", "minor", "Every 6 s your next Force hit weaves a 30% Soul harmonic pulse and grants +3 Resonance."),
+                    _art("Thiên Lại Khúc (Song of Heaven's Pipes)", "song-of-heavens-pipes", "Way art (70% Force + 30% Soul, 8% linh lực, 6 s cd, +3 Resonance rider)."),
                     _eff("Lên Dây (Tuning)", "Tuning", "minor", "You start each fight with 5 Resonance."),
                 ],
             },
@@ -3461,10 +3471,10 @@ def build_way_from_layout(spec: dict[str, Any]) -> dict[str, Any]:
         if major_eff["host_dao"] is None:
             major_eff["host_dao"] = [wid]
         minor_out = dict(f["minors"][0])
-        if minor_out["host_dao"] is None:
+        if not minor_out.get("art") and minor_out.get("host_dao") is None:
             minor_out["host_dao"] = [wid]
         minor_comp = dict(f["minors"][1])
-        if minor_comp["host_dao"] is None:
+        if not minor_comp.get("art") and minor_comp.get("host_dao") is None:
             minor_comp["host_dao"] = [wid]
 
         notables = f["notables"]
@@ -3856,8 +3866,13 @@ def pack_way(
             m_s = str(mod_pal_idx[mkey])
         head = f"{_fmt_coord(n['x'])},{_fmt_coord(n['y'])},{kc},{fi_s},{m_s}"
         eff_name = n.get("effect", "")
+        art_val = n.get("art", "")
+        art_id = art_val["id"] if isinstance(art_val, dict) else (str(art_val) if art_val else "")
         if not eff_name:
-            nrows.append(head if not nm else f"{head}\t{nm}")
+            if art_id:
+                nrows.append(f"{head}\t{nm}\t\t\t\t\t\t\t{art_id}")
+            else:
+                nrows.append(head if not nm else f"{head}\t{nm}")
         else:
             tc = _TIER_CODE[n["effect_tier"]]
             hdao_list = n.get("host_dao", [wid])
@@ -3866,7 +3881,9 @@ def pack_way(
             rivals = ",".join(n.get("rivals", []))
             c_tags, r_tags = ctags_map.get((wid, eff_name), ([], []))
             tag_s = "" if (not c_tags and not r_tags) else f"{','.join(c_tags)}|{','.join(r_tags)}"
-            if tag_s:
+            if art_id:
+                nrows.append(f"{head}\t{nm}\t{eff_name}\t{tc}\t{hdao_s}\t{closes}\t{rivals}\t{tag_s}\t{art_id}")
+            elif tag_s:
                 nrows.append(f"{head}\t{nm}\t{eff_name}\t{tc}\t{hdao_s}\t{closes}\t{rivals}\t{tag_s}")
             elif closes or rivals or hdao_s:
                 nrows.append(f"{head}\t{nm}\t{eff_name}\t{tc}\t{hdao_s}\t{closes}\t{rivals}")

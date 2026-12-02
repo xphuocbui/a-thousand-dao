@@ -303,7 +303,24 @@ inline void write_statuses(const FcProbe &h, JWriter &w, const fc::Side &s) {
 		w.kv_bool("crossing", stt.crossing);
 		w.kv_bool("no_lockout", stt.no_lockout);
 		w.kv_bool("fast", stt.fast);
+		if (stt.cleanse_resist > 0.0) {
+			w.kv_double("cleanse_resist", stt.cleanse_resist);
+		}
 		w.kv_str("tag", stt.has_tag ? resolve_tag_name(h, stt.tag) : std::string());
+		if (!stt.by_dtype.empty()) {
+			w.key("by_dtype");
+			w.begin_obj();
+			for (const fc::StatusState::DtypeEntry &de : stt.by_dtype) {
+				if (de.dtype >= 0 && static_cast<size_t>(de.dtype) < k.dt_names.size()) {
+					w.key(k.dt_names[static_cast<size_t>(de.dtype)]);
+					w.begin_obj();
+					w.kv_double("stacks", de.stacks);
+					w.kv_int("until", de.until);
+					w.end_obj();
+				}
+			}
+			w.end_obj();
+		}
 		if (stt.stored != 0.0 || sid == k.sid_internal_injury) {
 			w.kv_double("stored", stt.stored);
 			w.kv_double("every", stt.every);
@@ -1481,7 +1498,12 @@ FC_API char *fc_probe_call(FcProbe *h, const char *cmd_json, char **err_out) {
 		if (!parse_side_arg(cmd, "side", si, err)) {
 			return fail(err);
 		}
-		f.side(si).body_bar = num_or(cmd, "value", num_or(cmd, "v", 0.0));
+		double bv = num_or(cmd, "value", num_or(cmd, "v", 0.0));
+		fc::Side &bs = f.side(si);
+		bs.body_bar = bv;
+		if (bv > 0.0) {
+			bs.has_body_shield = true;
+		}
 		w.val_null();
 		return finish();
 	}

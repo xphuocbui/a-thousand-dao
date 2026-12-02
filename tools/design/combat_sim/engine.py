@@ -159,6 +159,7 @@ class Build:
     refusals: int = 1
     boss: bool = False
     tags: tuple = ()
+    life: dict = field(default_factory=dict)       # extensible R13 life map {key: float} (own/foe.life.<key>)
     states: list = field(default_factory=list)     # forms and stances [R29]: {"id", "mods", "suppress", "start"}
     reserved: float = 0.0
     stage_mult: float = 1.0
@@ -295,6 +296,12 @@ def _check_read(b, e, key):
     for pre, ok in (("buff.", ELEMENTS - {""}), ("debuff.", ELEMENTS - {""}), ("status.", set(STATUS) | {"internal_injury"})):
         if k.startswith(pre) and k[len(pre):] not in ok:
             raise EngineError("%s: Effect %s: read %r: %r is not one of %s" % (b.name, e["id"], key, k[len(pre):], sorted(ok)))
+    if k.startswith("layer.") and k[6:] not in ("L1", "L2", "L3", "L4", "L5"):
+        raise EngineError("%s: Effect %s: read %r: %r is not one of L1..L5" % (b.name, e["id"], key, k[6:]))
+    if k.startswith("has_tag.") and not k[8:]:
+        raise EngineError("%s: Effect %s: read %r: missing tag" % (b.name, e["id"], key))
+    if k.startswith("life.") and not k[5:]:
+        raise EngineError("%s: Effect %s: read %r: missing life key" % (b.name, e["id"], key))
 
 
 def _check_conds(b, e, conds):
@@ -336,6 +343,8 @@ def validate(b):
                     raise EngineError("%s: Effect %s: mod keys %s are not in the engine" % (b.name, e["id"], bad))
             if verb == "stacks" and isinstance(arg, dict) and arg.get("el", "") not in ELEMENTS:
                 raise EngineError("%s: Effect %s: stacks element %r is not an engine element" % (b.name, e["id"], arg.get("el")))
+            if verb == "status" and isinstance(arg, dict) and arg.get("dtype") and arg["dtype"] not in DTYPES:
+                raise EngineError("%s: Effect %s: status dtype %r is not one of %s" % (b.name, e["id"], arg["dtype"], sorted(DTYPES)))
     for st in b.states:
         if abs(st.get("mods", {}).get("cost_red", 0)) > 1:
             raise EngineError("%s: state %s: cost_red %r is a share of the cost (0.1 = 10 %%), not points"
@@ -343,8 +352,11 @@ def validate(b):
         bad = [k for k in st.get("mods", {}) if k not in MOD_KEYS]
         if bad:
             raise EngineError("%s: state %s: mod keys %s are not in the engine" % (b.name, st.get("id"), bad))
+        ov_el = st.get("override_element") or ""
+        if ov_el and ov_el not in ELEMENTS:
+            raise EngineError("%s: state %s: override_element %r is not an engine element" % (b.name, st.get("id"), ov_el))
     for a in b.arts:
-        if a.convert and a.convert.get("to") not in DTYPES:
+        if a.convert and a.convert.get("to") not in DTYPES and a.convert.get("to") != "least_resisted":
             raise EngineError("%s: art %s: convert to %r" % (b.name, a.name, a.convert.get("to")))
         if a.dtype not in DTYPES:
             raise EngineError("%s: art %s: dtype %r" % (b.name, a.name, a.dtype))

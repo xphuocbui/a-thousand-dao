@@ -166,7 +166,7 @@ TOP_KEYS = {"name", "realm", "layers", "crit", "n_body", "n_qi", "art_speed_pct"
             "basic_coef_add", "timer_resist_pct", "ward_bill_pct", "refusals", "divine_sense", "soul_res_pct",
             "x_soul", "tam_ma", "resist", "boss", "tags", "states", "techniques", "items", "reserved",
             "stack_eff", "stack_dur", "wards", "pierce_pct", "stage_mult", "tree_effects", "tree_lines_on_sheet",
-            "counts", "stack_alias", "no_ward", "diagram_always", "phu_bao"}
+            "counts", "stack_alias", "no_ward", "diagram_always", "phu_bao", "life"}
 WARD_KEYS = {"model", "payload", "drain_base", "ws_base", "we", "layers", "block", "shield_prep_pts"}
 BODY_KEYS = {"block", "resistance", "shield", "layers"}
 ART_KEYS = {"id", "c_art", "cost_share", "cooldown", "element", "kind", "buff", "debuff", "c_heal",
@@ -268,9 +268,9 @@ def _lib_count(spec, worn, counts=None):
     return max(0, n - spec.get("minus", 0))
 
 
-def add_library_effect(name, d, effects, counters, unmod, who, worn, counts=None, lines=True):
+def add_library_effect(name, d, effects, counters, unmod, who, worn, counts=None, lines=True, states=None):
     """Add a named Effect's library form to a build being expanded. Returns False when the library has no entry.
-    Besides records, counters, static and reserve, a Đạo Đồ entry (2026-11-20) may carry "lines" (its closing and other
+    Besides records, counters, states, static and reserve, a Đạo Đồ entry (2026-11-20) may carry "lines" (its closing and other
     plain stat lines, folded like an item's modifiers; skipped when [lines] is False because the caller's sheet already
     holds them), "pool_more" (a multiplier on n_body / n_qi after every pct line), "stack_alias", "no_ward" and
     "only_tag" (only arts with the tag stay slotted); "pending" names what is not run yet."""
@@ -315,7 +315,15 @@ def add_library_effect(name, d, effects, counters, unmod, who, worn, counts=None
     have_c = {c.get("id") for c in counters}
     for c in lib.get("counters", []):
         if c["id"] not in have_c:
-            counters.append(c)
+            have_c.add(c["id"])
+            counters.append(copy.deepcopy(c))
+    if states is not None:
+        have_s = {s.get("id") for s in states}
+        for st in lib.get("states", []):
+            sid = st.get("id")
+            if sid not in have_s:
+                have_s.add(sid)
+                states.append(copy.deepcopy(st))
     if lib.get("static"):
         apply_static(d, lib["static"], "%s Effect %s" % (who, name), unmod)
     if lib.get("reserve"):
@@ -380,7 +388,7 @@ def item_sets():
     return SETS
 
 
-def add_sets(worn, d, effects, unmod, counters=None):
+def add_sets(worn, d, effects, unmod, counters=None, states=None):
     """Item sets (Item Database rule 22, Formulas J): distinct worn pieces of each set; its modifiers from
     set_bonus_min_pieces, its Effect at the full set: its inline engine record, else the Effect of that name in
     assets/data/combat_effects.json (where the world-depth set Effects live, ADR-0009; 2026-11-26), else listed as
@@ -404,7 +412,7 @@ def add_sets(worn, d, effects, unmod, counters=None):
                     rid = "set:%s:full" % s["id"] if eff_need == len(set(s["pieces"])) else "set:%s:%d" % (s["id"], eff_need)
                     effects.append(dict(b["record"], id=rid))
                 elif counters is None or not add_library_effect(str(b["effect"]).split(" (")[0], d, effects, counters,
-                                                                unmod, "set %s" % s["id"], worn):
+                                                                unmod, "set %s" % s["id"], worn, states=states):
                     unmod.append("set %s full-set Effect %s: no engine record yet (not run)" % (s["id"], b["effect"]))
 
 
@@ -558,7 +566,7 @@ def expand_library(d):
             if short in lib_done:
                 continue
             lib_done.add(short)
-            if not add_library_effect(short, d, effects, counters, unmod, "technique %s" % tid, worn):
+            if not add_library_effect(short, d, effects, counters, unmod, "technique %s" % tid, worn, states=states):
                 unmod.append("technique %s Effect %s: not in assets/data/combat_effects.json (not run)" % (tid, name))
     for ef in d.pop("tech_effects", []) or []:
         name = ef if isinstance(ef, str) else ef.get("name", "")
@@ -569,7 +577,7 @@ def expand_library(d):
         if short in lib_done:
             continue
         lib_done.add(short)
-        if not add_library_effect(short, d, effects, counters, unmod, "technique", worn):
+        if not add_library_effect(short, d, effects, counters, unmod, "technique", worn, states=states):
             unmod.append("technique Effect %s: not in assets/data/combat_effects.json (not run)" % name)
     items = _LIB.get("items", {})
     for iid in d.pop("items", []) or []:
@@ -602,10 +610,10 @@ def expand_library(d):
             if short in lib_done:
                 continue
             lib_done.add(short)
-            if not add_library_effect(short, d, effects, counters, unmod, "item %s" % iid, worn):
+            if not add_library_effect(short, d, effects, counters, unmod, "item %s" % iid, worn, states=states):
                 unmod.append("item %s Effect %s: not in assets/data/combat_effects.json; write it in \"effects\" (id "
                              "\"eff:<name>\") to run it" % (iid, name))
-    add_sets(worn, d, effects, unmod, counters)
+    add_sets(worn, d, effects, unmod, counters, states=states)
     # the Đạo Đồ's held Effects by name (keystones and crown notables; ADR-0004 decision 3)
     tree = list(d.pop("tree_effects", []) or [])
     on_sheet = bool(d.pop("tree_lines_on_sheet", False))
@@ -614,7 +622,7 @@ def expand_library(d):
         if short in lib_done:
             continue
         lib_done.add(short)
-        if not add_library_effect(short, d, effects, counters, unmod, "Đạo Đồ", worn, build_counts(d), lines=not on_sheet):
+        if not add_library_effect(short, d, effects, counters, unmod, "Đạo Đồ", worn, build_counts(d), lines=not on_sheet, states=states):
             unmod.append("Đạo Đồ Effect %s: not in assets/data/combat_effects.json (not run)" % ef)
     for f, mult in d.pop("_pool_more", {}).items():
         d[f] = d.get(f, 1.0883 if f == "n_body" else 1.053) * mult
@@ -956,6 +964,7 @@ def to_build(d, r, notes, who):
     if d.get("diagram_always"):
         eb.diagram_always = True
     eb.tags = tuple(d.get("tags", ()))
+    eb.life = {str(k): float(v) for k, v in (d.get("life") or {}).items()}
     eb.states = list(d.get("states", []))
     try:
         engine.validate(eb)

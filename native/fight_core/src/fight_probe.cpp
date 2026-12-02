@@ -364,7 +364,22 @@ Dictionary FightProbe::pack_statuses(const fc::Side &s) const {
 		sd["crossing"] = stt.crossing;
 		sd["no_lockout"] = stt.no_lockout;
 		sd["fast"] = stt.fast;
+		if (stt.cleanse_resist > 0.0) {
+			sd["cleanse_resist"] = stt.cleanse_resist;
+		}
 		sd["tag"] = stt.has_tag ? resolve_tag_name(stt.tag) : String();
+		if (!stt.by_dtype.empty()) {
+			Dictionary bd;
+			for (const fc::StatusState::DtypeEntry &de : stt.by_dtype) {
+				if (de.dtype >= 0 && static_cast<size_t>(de.dtype) < k.dt_names.size()) {
+					Dictionary ded;
+					ded["stacks"] = de.stacks;
+					ded["until"] = de.until;
+					bd[probe_to_utf8(k.dt_names[static_cast<size_t>(de.dtype)])] = ded;
+				}
+			}
+			sd["by_dtype"] = bd;
+		}
 		if (stt.stored != 0.0 || sid == k.sid_internal_injury) {
 			sd["stored"] = stt.stored;
 			sd["every"] = stt.every;
@@ -640,7 +655,11 @@ void FightProbe::set_side_shield_left(int si, int idx, double v) {
 
 void FightProbe::set_side_body_bar(int si, double v) {
 	if (valid_side(si)) {
-		fight->side(si).body_bar = v;
+		fc::Side &s = fight->side(si);
+		s.body_bar = v;
+		if (v > 0.0) {
+			s.has_body_shield = true;
+		}
 	}
 }
 

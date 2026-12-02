@@ -15,6 +15,7 @@ STANDARD_TAGS = (
     "lock", "poison", "cleanse", "escape", "bleed", "burn", "trigger", "return",
     "movement", "rekindled", "tick", "composed", "pressing", "field", "phu_bao", "heal", "buff", "debuff",
     "hoa", "thuy", "tho", "kim", "moc", "bang", "loi", "phong", "quang", "am",
+    "saber", "spear", "feint", "forbidden", "demonic", "ghost", "undead", "creature",
 )
 
 WARD_MODEL_ID = {
@@ -29,7 +30,7 @@ SIDE_READS = frozenset((
     "curses", "cleansable", "ward_paid", "body_shield_share", "boss", "tam_ma", "state.any",
     "buff_elements", "evade", "since_hit", "hp_max_lead", "composed", "composed_time", "pressing",
     "foe_pressed", "since_act", "field_up", "broken", "wounded", "ward_share", "ward_peak",
-    "ward_of_peak",
+    "ward_of_peak", "divine_sense_lead",
 ))
 
 FIRE_LOG_MS = 30000
@@ -110,6 +111,14 @@ def constants_to_dict(E):
             ts = str(t)
             if ts:
                 seen_tags.add(ts)
+    for sdef in STATUS.values():
+        if isinstance(sdef, dict):
+            for stg in (sdef.get("tags") or ()):
+                stgs = str(stg)
+                if stgs:
+                    seen_tags.add(stgs)
+            if sdef.get("tag"):
+                seen_tags.add(str(sdef["tag"]))
     all_tags = sorted(seen_tags)
 
     sleep_def = STATUS.get("sleep") if isinstance(STATUS.get("sleep"), dict) else {}
@@ -174,6 +183,8 @@ def constants_to_dict(E):
         "escape_lock_penalty": float(K["escape_lock_penalty"]),
         "escape_min": float(K["escape_min"]),
         "escape_max": float(K["escape_max"]),
+        "stops_cap_chaos": float(K.get("stops_cap_chaos", 0.5)),
+        "stops_cap_soul": float(K.get("stops_cap_soul", 0.3)),
         "sundered_res_pts": float(STATUS["sundered"]["res_pts"]),
         "exposed_res_all": float(STATUS["exposed"]["res_all"]),
         "leaking_bill_up": float(STATUS["leaking_ward"]["bill_up"]),
@@ -249,6 +260,21 @@ def parse_read(key, err_cls=ValueError):
         return {"side": side, "key": k, "param": "", "window_ms": 0, "what": ""}
     if k.startswith("tech_layer."):
         return {"side": side, "key": "tech_layer", "param": k[11:], "window_ms": 0, "what": ""}
+    if k.startswith("layer."):
+        p = k[6:]
+        if p not in ("L1", "L2", "L3", "L4", "L5"):
+            raise err_cls("read %r: unknown layer %r" % (s, p))
+        return {"side": side, "key": "layer", "param": p, "window_ms": 0, "what": ""}
+    if k.startswith("has_tag."):
+        p = k[8:]
+        if not p:
+            raise err_cls("read %r: missing tag" % s)
+        return {"side": side, "key": "has_tag", "param": p, "window_ms": 0, "what": ""}
+    if k.startswith("life."):
+        p = k[5:]
+        if not p:
+            raise err_cls("read %r: missing life key" % s)
+        return {"side": side, "key": "life", "param": p, "window_ms": 0, "what": ""}
     for pre in ("buff.", "debuff.", "status.", "counter.", "state.", "since.", "step."):
         if k.startswith(pre):
             return {"side": side, "key": pre[:-1], "param": k[len(pre):], "window_ms": 0, "what": ""}
@@ -362,7 +388,7 @@ def pack_status_spec(sd):
     if isinstance(sd.get("extra"), dict):
         for k, v in sd["extra"].items():
             extra[str(k)] = _to_plain(v)
-    for ek in ("dur", "cap", "layer", "tag", "crossing", "no_lockout", "every"):
+    for ek in ("dur", "cap", "layer", "tag", "crossing", "no_lockout", "every", "cleanse_resist", "dur_stack", "dtype"):
         if ek in sd:
             extra[ek] = _to_plain(sd[ek])
     return {
@@ -531,6 +557,7 @@ def profile_to_dict(b, E):
             "mods": {str(mk): float(mv) for mk, mv in (st.get("mods") or {}).items()},
             "suppress": [str(aid) for aid in (st.get("suppress") or ())],
             "tags": [str(tg) for tg in (st.get("tags") or ()) if str(tg)],
+            "override_element": str(st.get("override_element") or ""),
         }
 
     cdef_dict = {}
@@ -551,6 +578,7 @@ def profile_to_dict(b, E):
             "each_for": float(cd["each_for"]) if cd.get("each_for") is not None else 0.0,
             "decay_per_pulse": float(cd["decay_per_pulse"]) if cd.get("decay_per_pulse") is not None else 0.0,
             "decay_share": float(cd["decay_share"]) if cd.get("decay_share") is not None else 0.0,
+            "growing": bool(cd.get("growing", False)),
             "upkeep": upkeep_out,
         }
 
@@ -728,6 +756,8 @@ def profile_to_dict(b, E):
         "pill": pill_out,
         "meters": meters_out,
         "tech_layers": tech_layers_out,
+        "tags": [str(t) for t in (getattr(b, "tags", None) or ()) if str(t)],
+        "life": {str(lk): float(lv) for lk, lv in (getattr(b, "life", None) or {}).items()},
         "phu_bao": _pack_phu_bao(b.phu_bao, err_cls),
         "feeds": feeds_arr,
         "states": states_dict,

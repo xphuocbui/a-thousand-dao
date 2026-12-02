@@ -87,6 +87,44 @@ inline ExtraWardHits extra_wards(Side &dfn, int dtype, int64_t hit_id, bool is_c
 	return out;
 }
 
+// R3/R25: Body shield absorption for Soul damage when MK_BODY_STOPS_SOUL > 0 (capped at k.stops_cap_soul = 0.30).
+// Honors MK_NO_BODY_SHIELD, MK_SHIELD_NO_WEAR (filtered by dtype/ctx), and MK_SHIELD_FLOOR past 0.
+template <typename FightT>
+inline double apply_body_soul_soak(FightT &f, Side &dfn, double &amount, const Context *ctx_in = nullptr) {
+	if (amount <= 0.0 || !f.has_mods(dfn)) {
+		return 0.0;
+	}
+	if (f.m(dfn, MK_NO_BODY_SHIELD, nullptr) > 0.0) {
+		return 0.0;
+	}
+	double stop_soul = fmin_(f.k.stops_cap_soul, fmax_(0.0, f.m(dfn, MK_BODY_STOPS_SOUL, nullptr)));
+	if (stop_soul <= 0.0) {
+		return 0.0;
+	}
+	double mod_floor = fmin_(1.0, fmax_(0.0, f.m(dfn, MK_SHIELD_FLOOR, nullptr)));
+	if (dfn.body_bar <= 0.0 && !(dfn.has_body_shield && mod_floor > 0.0)) {
+		return 0.0;
+	}
+	bool no_wear = false;
+	if (f.may_mod(dfn, MK_SHIELD_NO_WEAR)) {
+		Context nw_ctx = (ctx_in != nullptr) ? *ctx_in : Context{};
+		nw_ctx.dtype = f.k.dt_soul;
+		no_wear = f.m(dfn, MK_SHIELD_NO_WEAR, &nw_ctx) > 0.0;
+	}
+	double part = amount * stop_soul;
+	double bsoak = 0.0;
+	if (dfn.body_bar > 0.0) {
+		bsoak = fmin_(part, dfn.body_bar);
+		if (!no_wear) {
+			dfn.body_bar -= bsoak;
+		}
+	} else {
+		bsoak = part * mod_floor;
+	}
+	amount -= bsoak;
+	return bsoak;
+}
+
 // Matches DefencePath.defend() in src/gameplay/combat/fight/defence_path.gd exactly (operation-for-operation order).
 // Mutates ctx.stopped = true when !reached && !is_tick && amount > 0.0.
 template <typename FightT>
@@ -101,6 +139,11 @@ inline double defend(FightT &f, Side &att, Side &dfn, double amount, int dtype, 
 		amount *= 1.0 + f.dsum(dfn, D_CHAOS_SOUL_TAKEN);
 	}
 	if (dtype == k.dt_soul) {
+		if (is_tick) {
+			double sr = f.soul_res(att, dfn);
+			amount = sr >= 0.0 ? amount / (1.0 + sr / 100.0) : amount * (1.0 + std::fabs(sr) / 100.0);
+		}
+		apply_body_soul_soak(f, dfn, amount, &ctx);
 		dfn.hp -= amount;
 		return amount;
 	}
@@ -120,13 +163,30 @@ inline double defend(FightT &f, Side &att, Side &dfn, double amount, int dtype, 
 		ro += f.m(dfn, MK_RESIST, &dt_ctx);
 	}
 	if (!dfn.statuses_empty()) {
-		double su_n = dfn.st(k.sid_sundered);
-		double ex_n = dfn.st(k.sid_exposed);
-		if (su_n > 0.0) {
-			ro += su_n * k.sundered_res_pts * f.curse_scale(dfn, k.sid_sundered);
-		}
-		if (ex_n > 0.0) {
-			ro += ex_n * k.exposed_res_all * f.curse_scale(dfn, k.sid_exposed);
+		for (int i = 0; i < dfn.n_order; i++) {
+			int sid = at_checked(dfn.order, static_cast<size_t>(i));
+			const StatusState &stt = at_checked(dfn.sts, static_cast<size_t>(sid));
+			if (!stt.present || stt.stacks <= 0.0) {
+				continue;
+			}
+			const StatusDef &d_st = at_checked(k.status, static_cast<size_t>(sid));
+			if (d_st.res_pts != 0.0) {
+				if (stt.by_dtype.empty()) {
+					ro += stt.stacks * d_st.res_pts * (d_st.is_curse ? f.curse_scale(dfn, sid) : 1.0);
+				} else {
+					if (stt.base_stacks > 0.0) {
+						ro += stt.base_stacks * d_st.res_pts * (d_st.is_curse ? f.curse_scale(dfn, sid) : 1.0);
+					}
+					for (const StatusState::DtypeEntry &de : stt.by_dtype) {
+						if (de.stacks > 0.0 && (de.dtype == dtype || (dtype == k.dt_elem && de.dtype == eff_dt))) {
+							ro += de.stacks * d_st.res_pts * (d_st.is_curse ? f.curse_scale_src(dfn, sid, de.src_idx) : 1.0);
+						}
+					}
+				}
+			}
+			if (d_st.res_all != 0.0) {
+				ro += stt.stacks * d_st.res_all * (d_st.is_curse ? f.curse_scale(dfn, sid) : 1.0);
+			}
 		}
 	}
 
@@ -204,13 +264,33 @@ inline double defend(FightT &f, Side &att, Side &dfn, double amount, int dtype, 
 	double blk = at_checked(k.block_unit, static_cast<size_t>(dp.realm)) * dp.stage_mult
 			* (dp.block + (dm ? f.m(dfn, MK_BLOCK, nullptr) : 0.0) + dp.body_block * dp.bs_mult + x_blk);
 	if (is_tick) {
+		// MK_TICK_BLOCK uses percentage points 0..100 (Waves 3-6 convention; Phase B-3 normalizes legacy Wave 1/2 entries).
 		blk *= (dm ? f.m(dfn, MK_TICK_BLOCK, nullptr) : 0.0) / 100.0;
 	}
-	if ((dm && f.m(dfn, MK_NO_BLOCK, nullptr) > 0.0) || (!is_pb && am && f.m(att, MK_IGNORE_BLOCK, nullptr) > 0.0)) {
+	bool st_ignore_block = false;
+	if (!dfn.statuses_empty()) {
+		for (int i = 0; i < dfn.n_order; i++) {
+			int sid = at_checked(dfn.order, static_cast<size_t>(i));
+			const StatusState &stt = at_checked(dfn.sts, static_cast<size_t>(sid));
+			if (stt.present && stt.stacks > 0.0 && at_checked(k.status, static_cast<size_t>(sid)).ignore_block) {
+				st_ignore_block = true;
+				break;
+			}
+		}
+	}
+	if (st_ignore_block || (dm && f.m(dfn, MK_NO_BLOCK, nullptr) > 0.0)
+			|| (!is_pb && am && f.m(att, MK_IGNORE_BLOCK, nullptr) > 0.0)) {
 		blk = 0.0;
 	}
+	double av_before = av;
 	double blocked = fmin_(fmax_(0.0, av), blk);
 	av = fmax_(0.0, av - blk);
+	// R24 double_block (Thể Bronze Body): if block cut strictly more than half of av_before, apply blk a second time.
+	if (blocked > 0.5 * av_before && av > 0.0 && blk > 0.0 && dm && f.m(dfn, MK_DOUBLE_BLOCK, nullptr) > 0.0) {
+		double blk2 = fmin_(av, blk);
+		av = fmax_(0.0, av - blk);
+		blocked += blk2;
+	}
 	if (blocked > 0.0 && !is_tick && f.listens(dfn, EV_BLOCKED)) {
 		Context bev = ctx;
 		bev.amount = blocked;
@@ -229,6 +309,34 @@ inline double defend(FightT &f, Side &att, Side &dfn, double amount, int dtype, 
 		double through = av * byp;
 		double rest = av - through;
 
+		double mod_floor = dm ? fmin_(1.0, fmax_(0.0, f.m(dfn, MK_SHIELD_FLOOR, nullptr))) : 0.0;
+		bool no_wear = false;
+		if (dm && f.may_mod(dfn, MK_SHIELD_NO_WEAR)) {
+			Context nw_ctx = ctx;
+			nw_ctx.dtype = (eff_dt >= 0) ? eff_dt : dtype;
+			if (art != nullptr && !nw_ctx.has_element) {
+				nw_ctx.element = art->element;
+				nw_ctx.has_element = true;
+			}
+			no_wear = f.m(dfn, MK_SHIELD_NO_WEAR, &nw_ctx) > 0.0;
+		}
+
+		double ws_stop_down = 0.0;
+		if (!dfn.statuses_empty() && !dfn.wshields.empty()) {
+			for (int i = 0; i < dfn.n_order; i++) {
+				int sid = at_checked(dfn.order, static_cast<size_t>(i));
+				const StatusState &stt = at_checked(dfn.sts, static_cast<size_t>(sid));
+				if (!stt.present || stt.stacks <= 0.0) {
+					continue;
+				}
+				const StatusDef &sd_st = at_checked(k.status, static_cast<size_t>(sid));
+				if (sd_st.ward_shield_stop_down != 0.0) {
+					ws_stop_down += stt.stacks * sd_st.ward_shield_stop_down
+							* (sd_st.is_curse ? f.curse_scale(dfn, sid) : 1.0);
+				}
+			}
+		}
+
 		for (ShieldState &w : dfn.wshields) {
 			if (rest <= 0.0) {
 				break;
@@ -240,22 +348,28 @@ inline double defend(FightT &f, Side &att, Side &dfn, double amount, int dtype, 
 			if (is_tick && sd.has_ticks) {
 				stop = sd.ticks;
 			}
-			if (stop <= 0.0 || (w.left <= 0.0 && sd.floor_share == 0.0)) {
+			if (ws_stop_down > 0.0 && stop > 0.0) {
+				stop = fmax_(0.0, stop - ws_stop_down);
+			}
+			double eff_floor = fmax_(sd.floor_share, mod_floor);
+			if (stop <= 0.0 || (w.left <= 0.0 && eff_floor == 0.0)) {
 				continue;
 			}
 			double part = rest * stop;
 			double soak = 0.0;
 			if (w.left <= 0.0) {
-				soak = part * sd.floor_share;
+				soak = part * eff_floor;
 			} else {
 				double piece = sd.size * dfn.qi_base / static_cast<double>(std::max(1, sd.pieces));
 				soak = fmin_(fmin_(part, w.left), sd.pieces > 1 ? piece : w.left);
-				w.left -= soak;
-				if (w.left <= 1e-9) {
-					w.left = 0.0;
-					if (f.listens(dfn, EV_SHIELD_BROKEN)) {
-						Context sev;
-						f.fire_event(dfn, EV_SHIELD_BROKEN, sev);
+				if (!no_wear) {
+					w.left -= soak;
+					if (w.left <= 1e-9) {
+						w.left = 0.0;
+						if (f.listens(dfn, EV_SHIELD_BROKEN)) {
+							Context sev;
+							f.fire_event(dfn, EV_SHIELD_BROKEN, sev);
+						}
 					}
 				}
 			}
@@ -273,10 +387,12 @@ inline double defend(FightT &f, Side &att, Side &dfn, double amount, int dtype, 
 				}
 				if (rest > 0.0) {
 					double tsoak = fmin_(rest, ts.left);
-					ts.left -= tsoak;
+					if (!no_wear) {
+						ts.left -= tsoak;
+					}
 					rest -= tsoak;
 					ward_took += tsoak;
-					if (ts.left <= 1e-9) {
+					if (!no_wear && ts.left <= 1e-9) {
 						ts.left = 0.0;
 						if (f.listens(dfn, EV_SHIELD_BROKEN)) {
 							Context sev;
@@ -294,7 +410,7 @@ inline double defend(FightT &f, Side &att, Side &dfn, double amount, int dtype, 
 
 		if (rest > 0.0 && dfn.sward > 0.0 && !is_tick && dtype != k.dt_soul) {
 			double ssoak = fmin_(rest, dfn.sward);
-			if (!(dm && f.m(dfn, MK_WARD_FIXED, nullptr) > 0.0)) {
+			if (!no_wear && !(dm && f.m(dfn, MK_WARD_FIXED, nullptr) > 0.0)) {
 				dfn.sward -= ssoak;
 				if (dfn.sward <= 1e-9) {
 					dfn.sward = 0.0;
@@ -310,10 +426,27 @@ inline double defend(FightT &f, Side &att, Side &dfn, double amount, int dtype, 
 		}
 
 		av = rest + through;
-		if (av > 0.0 && dfn.body_bar > 0.0 && dtype != k.dt_chaos && dtype != k.dt_soul
+		double body_stop = 0.0;
+		if (dtype != k.dt_soul) {
+			if (dtype == k.dt_chaos) {
+				body_stop = dm ? fmin_(k.stops_cap_chaos, fmax_(0.0, f.m(dfn, MK_BODY_STOPS_CHAOS, nullptr))) : 0.0;
+			} else {
+				body_stop = 1.0;
+			}
+		}
+		if (av > 0.0 && body_stop > 0.0
+				&& (dfn.body_bar > 0.0 || (dfn.has_body_shield && mod_floor > 0.0))
 				&& !(dm && f.m(dfn, MK_NO_BODY_SHIELD, nullptr) > 0.0)) {
-			double bsoak = fmin_(av, dfn.body_bar);
-			dfn.body_bar -= bsoak;
+			double bpart = av * body_stop;
+			double bsoak = 0.0;
+			if (dfn.body_bar > 0.0) {
+				bsoak = fmin_(bpart, dfn.body_bar);
+				if (!no_wear) {
+					dfn.body_bar -= bsoak;
+				}
+			} else {
+				bsoak = bpart * mod_floor;
+			}
 			av -= bsoak;
 			reached = bsoak > 0.0;
 		}

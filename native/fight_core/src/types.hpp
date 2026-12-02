@@ -62,6 +62,8 @@ struct StatusDef {
 	int32_t tag_id = TAG_NONE;
 	bool is_tick = false;
 	bool is_curse = false;
+	bool is_buff = false;
+	std::vector<int32_t> extra_tags;
 	int dtype = -1;
 	double c_tick = 0.0;
 	bool has_dur = false;
@@ -69,19 +71,35 @@ struct StatusDef {
 	bool has_cap = false;
 	double cap = 0.0;
 	bool on_qi = false;
+	double qi_pct = 0.0;
 	bool has_standing = false;
 	double standing = 0.0;
 	bool stacking_none = false;
 	bool has_lockout = false;
 	double lockout = 0.0;
-	// Slice 5 world-depth status flags & parameters (combat_engine.json STATUS)
+	// Slice 5 world-depth & Track B1 data-driven status flags & parameters (combat_engine.json STATUS)
 	bool stack_timers = false;
 	bool clock_stop = false;
 	bool falloff = false;
 	bool timer_resisted = false;
 	bool holds_caster = false;
+	bool off_guard = false;
+	bool no_flee = false;
+	bool ignore_block = false;
+	bool ends_on_own_hit = false;
+	double res_pts = 0.0;
+	double res_all = 0.0;
 	double slow_per_stack = 0.0;
+	double art_speed_down = 0.0;
 	double acc_down = 0.0;
+	double foe_acc_down = 0.0;
+	double evade_down = 0.0;
+	double crit_down = 0.0;
+	double ward_shield_stop_down = 0.0;
+	double qi_spend_cap_pulse = 0.0;
+	int hesitate_every = 0;
+	double hesitate_delay = 0.0;
+	double self_echo_share = 0.0;
 	double water_taken_at = 0.0;
 	double water_taken = 0.0;
 	double wake_cut = 0.0;
@@ -130,6 +148,8 @@ struct Constants {
 	double escape_lock_penalty = 0.0;
 	double escape_min = 0.0;
 	double escape_max = 1.0;
+	double stops_cap_chaos = 0.5;
+	double stops_cap_soul = 0.3;
 	double sundered_res_pts = 0.0;
 	double exposed_res_all = 0.0;
 	double leaking_bill_up = 0.0;
@@ -197,6 +217,7 @@ struct Constants {
 	int32_t tag_trigger = TAG_NONE;
 	int32_t tag_curse = TAG_NONE;
 	int32_t tag_tick = TAG_NONE;
+	int32_t tag_buff = TAG_NONE;
 	int32_t tag_composed = TAG_NONE;
 	int32_t tag_pressing = TAG_NONE;
 	int32_t tag_field = TAG_NONE;
@@ -639,6 +660,8 @@ struct Profile {
 	int refusals = 1;
 	std::vector<EffectDef> effects;
 	std::vector<CullEntry> culls;
+	std::vector<int32_t> tags;                      // Lane B3b: fighter-level tags (own/foe.has_tag.<tag>)
+	std::vector<std::pair<int32_t, double>> life;   // Lane B3b R13: extensible life map keyed by fnv1a_32
 	bool has_stack_more = false;
 	size_t n_unique_eids = 0;
 	std::vector<AlwaysModEntry> always_by_key[MK_COUNT];
@@ -681,6 +704,7 @@ enum ClockKind {
 	CLK_COMP_READY,
 	CLK_BASIC_READY,
 	CLK_SOUL_READY,
+	CLK_ART_SOUL_READY,
 	CLK_PB_READY,
 	CLK_TAL_SHIELD_UNTIL,
 	CLK_SUMMON_NEXT,
@@ -688,7 +712,9 @@ enum ClockKind {
 	CLK_BUFF_UNTIL,
 	CLK_DEBUFF_UNTIL,
 	CLK_STATUS_UNTIL,
-	CLK_STATUS_EACH
+	CLK_STATUS_EACH,
+	CLK_STATUS_BASE_UNTIL,
+	CLK_STATUS_DTYPE_UNTIL
 };
 
 struct ClockRec {
@@ -706,6 +732,13 @@ struct StatusState {
 		uint64_t id = 0;
 	};
 
+	struct DtypeEntry {
+		int dtype = -1;
+		double stacks = 0.0;
+		int64_t until = -1;
+		int src_idx = 0;
+	};
+
 	bool present = false;
 	uint64_t uid = 0;
 	double stacks = 0.0;
@@ -717,6 +750,11 @@ struct StatusState {
 	bool crossing = false;
 	bool no_lockout = false;
 	bool fast = false;
+	double cleanse_resist = 0.0;
+	// Per-dtype scoped status entries (R27 sundered per dtype without extra curse slot)
+	double base_stacks = 0.0;
+	int64_t base_until = -1;
+	std::vector<DtypeEntry> by_dtype;
 	// Internal Injury (stored damage, periodic release)
 	double stored = 0.0;
 	double every = 3.0;
@@ -824,6 +862,8 @@ struct Side {
 	int decoys = 0;
 	int avoided = 0;
 	double spent = 0.0;
+	double qi_spent_pulse = 0.0;
+	int hesitate_count = 0;
 	double fat = 0.0;
 	double healed = 0.0;
 	double ward_paid = 0.0;
@@ -883,6 +923,9 @@ struct Side {
 	bool reflected = false;
 	int64_t crit_meter = 0;
 	bool in_more = false;
+	bool has_body_shield = false;       // R25: true when profile started with or gained a body shield (enables MK_SHIELD_FLOOR past 0)
+	uint8_t layer_read_mask = 0;        // R15d: per-layer re-entrancy guard for RK_LAYER / MK_FOE_LAYER_CLIP
+	std::vector<int64_t> art_soul_ready; // R32: per-art soul lockout timestamps (MK_SOUL_LOCKOUT_PER_ART)
 	int64_t mods_ver = 0;
 	mutable int64_t live_mask_ver = -1;
 	mutable uint64_t live_mask[2] = { 0ULL, 0ULL };

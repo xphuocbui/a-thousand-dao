@@ -429,6 +429,9 @@
     "ember-rain": {
       "name": "Ember Rain (Tàn Hỏa Vũ)"
     },
+    "empty-blade-feint": {
+      "name": "Empty Blade Feint (Hư Kiếm Chiêu)"
+    },
     "empty-green-wets-the-robe": {
       "name": "Empty Green Wets the Robe (Không Thúy Thấp Y)"
     },
@@ -708,6 +711,9 @@
     "hollow-husk-stance": {
       "name": "Hollow Husk Stance (Không Xác Thế)"
     },
+    "hollow-palm-feint": {
+      "name": "Hollow Palm Feint (Hư Chưởng Chiêu)"
+    },
     "hollow-step": {
       "name": "Hollow Step (Hư Bộ)"
     },
@@ -908,6 +914,9 @@
     },
     "mind-thorn": {
       "name": "Mind Thorn (Tâm Thích)"
+    },
+    "mirage-step-feint": {
+      "name": "Mirage Step Feint (Ảo Bộ Chiêu)"
     },
     "mordant-fix": {
       "name": "Mordant Fix (Cố Sắc)"
@@ -1340,6 +1349,9 @@
     },
     "smoke-over-the-burner": {
       "name": "Smoke over the Burner (Tử Yên Phiêu)"
+    },
+    "song-of-heavens-pipes": {
+      "name": "Song of Heaven's Pipes (Thiên Lại Khúc)"
     },
     "soul-ledger-chime": {
       "name": "Soul-Ledger Chime (Hoàng Tuyền Chung Thanh)"

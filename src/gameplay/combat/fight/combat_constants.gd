@@ -105,6 +105,9 @@ var escape_realm_step: float
 var escape_lock_penalty: float
 var escape_min: float
 var escape_max: float
+## R3/R25: body shield absorption caps for Chaos (0.50) and Soul (0.30).
+var stops_cap_chaos: float = 0.5
+var stops_cap_soul: float = 0.3
 ## Slice 3: a fight hour (ms) for charge hours; how long the lost_last record keeps (ms).
 var fight_hour_ms: int
 var lost_last_keep_ms: int
@@ -315,6 +318,8 @@ static func from_dict(d: Dictionary) -> CombatConstants:
 	k.escape_lock_penalty = float(kd.escape_lock_penalty)
 	k.escape_min = float(kd.escape_min)
 	k.escape_max = float(kd.escape_max)
+	k.stops_cap_chaos = float(kd.get("stops_cap_chaos", 0.5))
+	k.stops_cap_soul = float(kd.get("stops_cap_soul", 0.3))
 	k.fight_hour_ms = ms(float(kd.fight_hour))
 	k.lost_last_keep_ms = ms(float(kd.lost_last_keep))
 	k.composed_after_ms = ms(float(kd.composed_after))

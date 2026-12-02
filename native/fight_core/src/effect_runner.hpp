@@ -13,12 +13,27 @@ namespace fc {
 
 constexpr int MAXDT = 16; // damage types
 constexpr int MAXEL = 16; // elements
-constexpr int MAXST = 32; // statuses
+constexpr int MAXST = 64; // statuses
 constexpr int MAX_LAYERS = 5;
 constexpr int MAX_CTX_TAGS = 16;
+constexpr int DT_LEAST_RESISTED = -2;
 
 // Sentinel for "no tag / no mark". Distinct from dense tag IDs (0..N-1) and negative FNV-1a fallback IDs ([-2^31+1, -1]).
 constexpr int32_t TAG_NONE = std::numeric_limits<int32_t>::min();
+
+// Deterministic 32-bit FNV-1a hash cast to int32_t (used for extensible R13 Profile::life keys).
+inline int32_t life_key_hash(const char *s, size_t len) {
+	uint32_t h = 2166136261u;
+	for (size_t i = 0; i < len; i++) {
+		h ^= static_cast<uint32_t>(static_cast<unsigned char>(s[i]));
+		h *= 16777619u;
+	}
+	return static_cast<int32_t>(h);
+}
+
+inline int32_t life_key_hash(const std::string &s) {
+	return life_key_hash(s.data(), s.size());
+}
 
 // Deterministic negative FNV-1a fallback tag ID in [-2147483647, -1] for any ad-hoc tag not in Constants::tag_names.
 inline int32_t fnv1a_neg_tag(const std::string &s) {
@@ -172,6 +187,11 @@ struct StatusSpec {
 	bool no_lockout = false;
 	bool has_every = false;
 	double every = 0.0;
+	bool has_cleanse_resist = false;
+	double cleanse_resist = 0.0;
+	bool has_dur_stack = false;
+	bool dur_stack = false;
+	int dtype = -1;
 };
 
 // ---------------------------------------------------------------- Slice 2 + Slice 3 Effect interpreter enums
@@ -339,6 +359,27 @@ enum ModKeyId {
 	MK_SOUL_REFLECT,
 	MK_CURSE_REFLECT,
 	MK_PILL_DOUBLE,
+	MK_CLEANSE_RESIST,
+	MK_STATUS_DUR_STACK,
+	MK_STATUS_CHANCE,
+	MK_TICK_EVADE,
+	MK_DOUBLE_BLOCK,
+	MK_CONVERT_LEAST_RESISTED,
+	MK_SOUL_LOCKOUT_PER_ART,
+	MK_UNTARGETABLE,
+	MK_COMPANION_SINK,
+	MK_BODY_STOPS_CHAOS,
+	MK_BODY_STOPS_SOUL,
+	MK_SHIELD_FLOOR,
+	MK_SHIELD_NO_WEAR,
+	MK_SWEEP_WARDS,
+	MK_MAX_HIT_HP_SHARE,
+	MK_IGNORE_DAMPEN,
+	MK_IMMUNE_FOE_ON_HIT,
+	MK_NO_CONDITIONAL_L5,
+	MK_ESCAPE_INSTANT,
+	MK_ESCAPE_SURE,
+	MK_FOE_LAYER_CLIP,
 	MK_COUNT
 };
 static_assert(MK_COUNT <= 128, "ModKeyId must fit in uint64_t[2] bitmask");
@@ -387,7 +428,11 @@ enum ReadKeyId {
 	RK_HP_MAX_LEAD,
 	RK_STATE,
 	RK_STATE_ANY,
-	RK_STEP
+	RK_STEP,
+	RK_LAYER,
+	RK_HAS_TAG,
+	RK_LIFE,
+	RK_DIVINE_SENSE_LEAD
 };
 
 enum EventFieldId {
@@ -627,6 +672,8 @@ struct ReadDef {
 	int64_t window_ms = 0;
 	FiredWithinWhat what = FW_ALL;
 	bool lost_last_hp = true; // true: hp, false: qi
+	int layer_idx = -1;       // 0..4 for RK_LAYER (L1..L5)
+	int32_t life_key = 0;     // fnv1a_32 key for RK_LIFE
 };
 
 struct CondDef {
@@ -737,6 +784,7 @@ struct ActionDef {
 	double add_val = 1.0;
 	bool has_set = false;
 	double set_val = 0.0;
+	bool by_growing = false; // R7/R37: counter action with {tag: "growing"} drains all growing counters on target side
 
 	// V_TIMER
 	double by = 0.0;
@@ -814,6 +862,7 @@ struct StateDef {
 	bool is_composed = false;
 	bool is_pressing = false;
 	bool is_field = false;
+	int override_element = -1; // R29: optional element index overriding art element while state is active
 };
 
 struct CullEntry {
@@ -850,6 +899,7 @@ struct CounterDef {
 	bool has_upkeep = false;
 	bool upkeep_is_qi = true;
 	double upkeep_per_stack = 0.0;
+	bool growing = false; // R7/R37: marks self-counters drainable by {side: "foe", tag: "growing", add: -1}
 };
 
 // Always-on mod index entry: points by index into Profile::effects / actions (no raw pointers, safe on move).
@@ -1288,6 +1338,29 @@ struct EffectRunner {
 				}
 				return 0.0;
 			}
+			case RK_LAYER:
+				return f.read_layer(x, r.layer_idx, ev);
+			case RK_HAS_TAG: {
+				if (r.tag_id == TAG_NONE) {
+					return 0.0;
+				}
+				const auto &ftags = x.p->tags;
+				return std::find(ftags.begin(), ftags.end(), r.tag_id) != ftags.end() ? 1.0 : 0.0;
+			}
+			case RK_LIFE: {
+				for (const auto &kv : x.p->life) {
+					if (kv.first == r.life_key) {
+						return kv.second;
+					}
+				}
+				return 0.0;
+			}
+			case RK_DIVINE_SENSE_LEAD: {
+				SideT &foe_x = f.foe_of(x);
+				double own_ds = x.p->divine_sense * (1.0 - x.ts_spent);
+				double foe_ds = foe_x.p->divine_sense * (1.0 - foe_x.ts_spent);
+				return foe_ds > 0.0 ? (own_ds / foe_ds - 1.0) : (own_ds > 0.0 ? 1e9 : 0.0);
+			}
 			default:
 				return 0.0;
 		}
@@ -1351,6 +1424,8 @@ struct EffectRunner {
 		if (always.empty() && s.temp_mods.empty() && s.banked.empty() && s.state_idx < 0) {
 			return 0.0;
 		}
+		bool suppress_cond_l5 = (key == MK_L5 && f.may_mod(s, MK_NO_CONDITIONAL_L5)
+				&& mod(f, s, MK_NO_CONDITIONAL_L5, nullptr) > 0.0);
 		double tot = 0.0;
 		if (!always.empty()) {
 			const ModSplitMeta &sp = at_checked(s.p->always_splits, static_cast<size_t>(key));
@@ -1368,21 +1443,23 @@ struct EffectRunner {
 						tot += entry.val * 1.0;
 					}
 				}
-				for (size_t i = nf; i < always.size(); i++) {
-					const AlwaysModEntry &entry = always[i];
-					const EffectDef &e = at_checked(s.p->effects, entry.eff_idx);
-					if (!e.conds.empty() && !holds(f, s, e.conds, nullptr)) {
-						continue;
-					}
-					double n = e.has_scale ? scale(f, s, e, nullptr) : 1.0;
-					const ActionDef &a = at_checked(e.actions, entry.act_idx);
-					if (matches(f.k, a.mod_filt, ctx)) {
-						tot += entry.val * n;
+				if (!suppress_cond_l5) {
+					for (size_t i = nf; i < always.size(); i++) {
+						const AlwaysModEntry &entry = always[i];
+						const EffectDef &e = at_checked(s.p->effects, entry.eff_idx);
+						if (!e.conds.empty() && !holds(f, s, e.conds, nullptr)) {
+							continue;
+						}
+						double n = e.has_scale ? scale(f, s, e, nullptr) : 1.0;
+						const ActionDef &a = at_checked(e.actions, entry.act_idx);
+						if (matches(f.k, a.mod_filt, ctx)) {
+							tot += entry.val * n;
+						}
 					}
 				}
 			}
 		}
-		if (!s.temp_mods.empty()) {
+		if (!suppress_cond_l5 && !s.temp_mods.empty()) {
 			for (const TempMod &tm : s.temp_mods) {
 				if (tm.key == key && tm.until > f.t && matches(f.k, tm.filt, ctx)) {
 					tot += tm.v;
@@ -1407,7 +1484,7 @@ struct EffectRunner {
 				}
 			}
 		}
-		if (!s.banked.empty()) {
+		if (!suppress_cond_l5 && !s.banked.empty()) {
 			const uint64_t bit = uint64_t(1) << (static_cast<int>(key) & 63);
 			const int w = static_cast<int>(key) >> 6;
 			for (const Banked &x : s.banked) {
@@ -1655,7 +1732,11 @@ struct EffectRunner {
 					double base_h = a.of_amount ? ev.amount : s.hp_max;
 					double amt_h = a.share * base_h * n;
 					if (a.body_shield) {
-						s.body_bar += amt_h * f.shield_hold(s);
+						double add_b = amt_h * f.shield_hold(s);
+						s.body_bar += add_b;
+						if (add_b > 0.0) {
+							s.has_body_shield = true;
+						}
 					} else {
 						f.heal(s, amt_h, "", a.ignore_taken);
 					}
@@ -1734,12 +1815,20 @@ struct EffectRunner {
 								n_gone = limit;
 							}
 						}
+						int removed_cnt = 0;
 						for (int i = 0; i < n_gone; i++) {
-							f.erase_status_no_lockout(s, gone[i]);
+							int gsid = gone[i];
+							double cr = f.status_cleanse_resist(s, gsid);
+							bool resisted = (cr >= 1.0 - 1e-9)
+									|| (cr > 0.0 && static_cast<double>(f.rng.randf()) < cr);
+							if (!resisted) {
+								f.erase_status_no_lockout(s, gsid);
+								removed_cnt++;
+							}
 						}
-						if (n_gone > 0) {
+						if (removed_cnt > 0) {
 							Context cev;
-							cev.amount = static_cast<double>(n_gone);
+							cev.amount = static_cast<double>(removed_cnt);
 							fire(f, o, EV_CLEANSED, cev);
 						}
 					} else {
@@ -1774,6 +1863,9 @@ struct EffectRunner {
 					} else {
 						s.body_bar += a.body * s.hp_max * n * f.shield_hold(s);
 					}
+					if (s.body_bar > 0.0) {
+						s.has_body_shield = true;
+					}
 					break;
 				}
 				case V_SELF_HIT: {
@@ -1790,21 +1882,10 @@ struct EffectRunner {
 				}
 				case V_COUNTER: {
 					SideT &tgt_c = a.side_foe ? o : s;
-					int ci = -1;
-					if (!a.side_foe && a.own_counter_idx >= 0) {
-						ci = a.own_counter_idx;
-					} else {
-						for (size_t i = 0; i < tgt_c.p->counter_defs.size(); i++) {
-							if (tgt_c.p->counter_defs[i].id_hash == a.cid_hash) {
-								ci = static_cast<int>(i);
-								break;
-							}
-						}
-					}
-					if (ci >= 0) {
-						const CounterDef &cdef = at_checked(tgt_c.p->counter_defs, static_cast<size_t>(ci));
+					auto apply_one = [&](int ci_idx) {
+						const CounterDef &cdef = at_checked(tgt_c.p->counter_defs, static_cast<size_t>(ci_idx));
 						if (cdef.each_for != 0.0) {
-							auto &times = at_checked(tgt_c.counter_times, static_cast<size_t>(ci));
+							auto &times = at_checked(tgt_c.counter_times, static_cast<size_t>(ci_idx));
 							prune_live_times(times, f.t);
 							std::sort(times.begin(), times.end());
 							int kk = a.has_set
@@ -1826,13 +1907,35 @@ struct EffectRunner {
 								times.erase(times.begin(), times.begin() + static_cast<std::ptrdiff_t>(drop));
 							}
 						} else {
-							double &cur = at_checked(tgt_c.counters, static_cast<size_t>(ci));
+							double &cur = at_checked(tgt_c.counters, static_cast<size_t>(ci_idx));
 							double v = cur + a.add_val * n;
 							if (a.has_set) {
 								v = a.set_val;
 							}
 							cur = fmax_(0.0, cdef.has_cap ? fmin_(cdef.cap, v) : v);
 						}
+					};
+					if (a.by_growing) {
+						for (size_t i = 0; i < tgt_c.p->counter_defs.size(); i++) {
+							if (tgt_c.p->counter_defs[i].growing) {
+								apply_one(static_cast<int>(i));
+							}
+						}
+						break;
+					}
+					int ci = -1;
+					if (!a.side_foe && a.own_counter_idx >= 0) {
+						ci = a.own_counter_idx;
+					} else {
+						for (size_t i = 0; i < tgt_c.p->counter_defs.size(); i++) {
+							if (tgt_c.p->counter_defs[i].id_hash == a.cid_hash) {
+								ci = static_cast<int>(i);
+								break;
+							}
+						}
+					}
+					if (ci >= 0) {
+						apply_one(ci);
 					} else {
 						// Plain counter on foe (not defined in foe's counter_def)
 						ExtraCounter *found = nullptr;

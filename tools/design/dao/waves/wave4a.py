@@ -2293,11 +2293,8 @@ EFFECTS.update({
         [
             {
                 "id": "eff:Sweep",
-                "on": "hit_landed",
-                "filter": {"tags": ["saber"]},
-                "limit": {"per_pulse": 2},
-                "if": [{"read": "foe.ward_share", "op": ">", "value": 0.01}],
-                "do": [{"free_hit": {"c": 0.3, "dtype": "phys"}}],
+                "on": "always",
+                "do": [{"mod": {"sweep_wards": 0.3, "tags": ["saber"]}}],
             },
         ],
     ),
@@ -2342,7 +2339,7 @@ EFFECTS.update({
                 "do": [{"mod": {"L5": 2, "tags": ["saber"]}}],
             },
         ],
-        counters=[{"id": "saber_fury", "cap": 20, "each_for": 3.0}],
+        counters=[{"id": "saber_fury", "cap": 20, "each_for": 3.0, "growing": True}],
     ),
     "Roar": _way_eff(
         "dao_arm",
@@ -2362,7 +2359,7 @@ EFFECTS.update({
                 "do": [{"counter": {"id": "saber_fury", "set": 10}}],
             },
         ],
-        counters=[{"id": "saber_fury", "cap": 20}],
+        counters=[{"id": "saber_fury", "cap": 20, "growing": True}],
     ),
     "Hot Start": _way_eff(
         "dao_arm",
@@ -2380,7 +2377,7 @@ EFFECTS.update({
                 "do": [{"counter": {"id": "saber_fury", "set": 5}}],
             },
         ],
-        counters=[{"id": "saber_fury", "cap": 20, "start": 5}],
+        counters=[{"id": "saber_fury", "cap": 20, "growing": True}],
     ),
     "Blood Saber": _way_eff(
         "dao_arm",
@@ -2389,14 +2386,13 @@ EFFECTS.update({
             {
                 "id": "eff:Blood Saber cast",
                 "on": "always",
-                "do": [{"mod": {"blood_cast": 1, "tags": ["saber"]}}],
+                "do": [{"mod": {"blood_cast": 1}}],
             },
             {
                 "id": "eff:Blood Saber heal",
                 "on": "tick_dealt",
-                "filter": {"dtype": "phys"},
-                "limit": {"per_pulse": 1},
-                "do": [{"heal": {"share": 0.012}}],
+                "filter": {"status": "bleed"},
+                "do": [{"heal": {"of": "amount", "share": 0.3}}],
             },
         ],
     ),
@@ -2460,7 +2456,7 @@ EFFECTS.update({
                 "do": [{"mod": {"block": 10}}],
             },
         ],
-        counters=[{"id": "saber_fury", "cap": 20}],
+        counters=[{"id": "saber_fury", "cap": 20, "growing": True}],
     ),
     "Heaven-Splitting Edge": _way_eff(
         "dao_arm",
@@ -2469,7 +2465,10 @@ EFFECTS.update({
             {
                 "id": "eff:Heaven-Splitting Edge",
                 "on": "always",
-                "do": [{"mod": {"L5": 60, "sure_crit": 1, "acc": 500, "tags": ["saber", "slow"]}}],
+                "do": [
+                    {"mod": {"L5": 60, "sure_crit": 1, "tags": ["saber", "slow"]}},
+                    {"mod": {"acc": 500}},
+                ],
             },
         ],
     ),
@@ -2496,7 +2495,7 @@ EFFECTS.update({
                 "do": [{"mod": {"shield_hold": -0.5, "no_evade": 1}}],
             },
         ],
-        counters=[{"id": "mad_fury", "cap": 50}],
+        counters=[{"id": "mad_fury", "cap": 50, "growing": True}],
     ),
     "Sea of Blood Saber": _way_eff(
         "dao_arm",
@@ -2554,7 +2553,7 @@ EFFECTS.update({
                 "do": [{"counter": {"id": "line_weight", "set": 0}}],
             },
         ],
-        counters=[{"id": "line_weight", "cap": 75}],
+        counters=[{"id": "line_weight", "cap": 75, "growing": True}],
     ),
     "Early Bite": _way_eff(
         "dieu",
@@ -2566,7 +2565,7 @@ EFFECTS.update({
                 "do": [{"counter": {"id": "line_weight", "add": 5}}],
             },
         ],
-        counters=[{"id": "line_weight", "cap": 75, "start": 5}],
+        counters=[{"id": "line_weight", "cap": 75, "growing": True}],
     ),
     "Recast": _way_eff(
         "dieu",
@@ -2580,7 +2579,7 @@ EFFECTS.update({
                 "do": [{"counter": {"id": "line_weight", "add": 2}}],
             },
         ],
-        counters=[{"id": "line_weight", "cap": 75}],
+        counters=[{"id": "line_weight", "cap": 75, "growing": True}],
     ),
     "Take the Bait": _way_eff(
         "dieu",
@@ -2650,7 +2649,7 @@ EFFECTS.update({
                 "on": "hit_landed",
                 "filter": {"kind": "art"},
                 "limit": {"cooldown": 6.0},
-                "do": [{"status": {"id": "bound", "side": "foe", "stacks": 1, "dur": 3}}],
+                "do": [{"status": {"id": "hooked", "side": "foe", "stacks": 1, "dur": 3}}],
             },
         ],
     ),
@@ -2665,7 +2664,7 @@ EFFECTS.update({
                 "do": [{"mod": {"lock": 1}}],
             },
         ],
-        counters=[{"id": "line_weight", "cap": 75}],
+        counters=[{"id": "line_weight", "cap": 75, "growing": True}],
     ),
     "Line Snaps Back": _way_eff(
         "dieu",
@@ -2693,7 +2692,7 @@ EFFECTS.update({
                 "do": [{"mod": {"hregen_inc": 100, "regen": 0.035, "resist": 10}}],
             },
         ],
-        counters=[{"id": "line_weight", "cap": 75}],
+        counters=[{"id": "line_weight", "cap": 75, "growing": True}],
     ),
     "Quiet Days": _way_eff(
         "dieu",
@@ -2730,7 +2729,7 @@ EFFECTS.update({
                 "do": [{"mod": {"L2": -30}}],
             },
         ],
-        counters=[{"id": "line_weight", "cap": 75}],
+        counters=[{"id": "line_weight", "cap": 75, "growing": True}],
     ),
     "Cold River": _way_eff(
         "dieu",
@@ -2749,7 +2748,7 @@ EFFECTS.update({
                 "do": [{"mod": {"art_speed": -30}}],
             },
         ],
-        counters=[{"id": "line_weight", "cap": 75}],
+        counters=[{"id": "line_weight", "cap": 75, "growing": True}],
     ),
     "The Straight Hook": _way_eff(
         "dieu",
@@ -2826,7 +2825,7 @@ EFFECTS.update({
                 "do": [{"counter": {"id": "motion_momentum", "set": 0}}],
             },
         ],
-        counters=[{"id": "motion_momentum", "cap": 10}],
+        counters=[{"id": "motion_momentum", "cap": 10, "growing": True}],
     ),
     "Stillness": _way_eff(
         "dong_tinh",
@@ -2935,7 +2934,7 @@ EFFECTS.update({
                 "do": [{"counter": {"id": "hare_store", "add": -3}}],
             },
         ],
-        counters=[{"id": "hare_store", "cap": 15}],
+        counters=[{"id": "hare_store", "cap": 15, "growing": True}],
     ),
     "Ambush Stance": _way_eff(
         "dong_tinh",
@@ -2961,7 +2960,7 @@ EFFECTS.update({
                 "do": [{"mod": {"L5": 20, "kind": "art"}}],
             },
         ],
-        counters=[{"id": "hare_store", "cap": 15}],
+        counters=[{"id": "hare_store", "cap": 15, "growing": True}],
     ),
     "Unmoving": _way_eff(
         "dong_tinh",
@@ -2984,10 +2983,10 @@ EFFECTS.update({
                 "id": "eff:Unmoving block",
                 "on": "always",
                 "if": [{"read": "cycle.16", "op": ">=", "value": 8}],
-                "do": [{"mod": {"block": 25}}],
+                "do": [{"mod": {"block": 25, "double_block": 1}}],
             },
         ],
-        counters=[{"id": "still_secs", "cap": 15}],
+        counters=[{"id": "still_secs", "cap": 15, "growing": True}],
     ),
     "Heavy Seat": _way_eff(
         "dong_tinh",
@@ -3081,7 +3080,7 @@ EFFECTS.update({
                 "do": [{"mod": {"L2": -20}}],
             },
         ],
-        counters=[{"id": "hare_store", "cap": 15}],
+        counters=[{"id": "hare_store", "cap": 15, "growing": True}],
     ),
 })
 
@@ -3312,7 +3311,8 @@ EFFECTS.update({
             {
                 "id": "eff:Lantern of Souls",
                 "on": "always",
-                "do": [{"mod": {"x_soul": 16}}],
+                "scale": {"read": "own.life.soul_charges", "per": 1, "cap": 9},
+                "do": [{"mod": {"x_soul": 4}}],
             },
         ],
     ),
@@ -3323,6 +3323,7 @@ EFFECTS.update({
             {
                 "id": "eff:Lead Gently",
                 "on": "always",
+                "if": [{"read": "own.life.soul_charges", "op": ">=", "value": 5}],
                 "do": [{"mod": {"art_speed": 10, "tags": ["soul"]}}],
             },
         ],
@@ -3464,7 +3465,8 @@ EFFECTS.update({
             {
                 "id": "eff:Ninefold Lantern",
                 "on": "always",
-                "do": [{"mod": {"x_soul": 40}}],
+                "scale": {"read": "own.life.soul_charges", "per": 1, "cap": 18},
+                "do": [{"mod": {"x_soul": 5}}],
             },
             {
                 "id": "eff:Ninefold Lantern closes",
@@ -3644,12 +3646,15 @@ EFFECTS.update({
                 "id": "eff:Blood Price cast",
                 "on": "always",
                 "if": [{"read": "own.qi_share", "op": "<", "value": 0.5}],
-                "do": [{"mod": {"blood_cast": 1, "L5": 10, "kind": "art"}}],
+                "do": [
+                    {"mod": {"blood_cast": 1}},
+                    {"mod": {"L5": 10, "kind": "art"}},
+                ],
             },
             {
                 "id": "eff:Blood Price damp",
                 "on": "art_fired",
-                "if": [{"read": "own.qi_share", "op": "<", "value": 0.5}],
+                "if": [{"read": "event.hp_paid_share", "op": ">", "value": 0}],
                 "do": [{"mod": {"hregen_inc": -25, "for": 5.0}}],
             },
         ],
@@ -3672,7 +3677,7 @@ EFFECTS.update({
             {
                 "id": "eff:Blood for Blood",
                 "on": "art_fired",
-                "if": [{"read": "own.qi_share", "op": "<", "value": 0.5}],
+                "if": [{"read": "event.hp_paid_share", "op": ">", "value": 0}],
                 "held": {"until": "hit_landed"},
                 "do": [{"mod": {"leech_hp": 3}}],
             },
@@ -3692,9 +3697,8 @@ EFFECTS.update({
             {
                 "id": "eff:Haemorrhage heal",
                 "on": "tick_dealt",
-                "filter": {"dtype": "phys"},
-                "limit": {"per_pulse": 1},
-                "do": [{"heal": {"share": 0.01}}],
+                "filter": {"status": "bleed"},
+                "do": [{"heal": {"of": "amount", "share": 0.2}}],
             },
         ],
     ),
@@ -3731,8 +3735,9 @@ EFFECTS.update({
                 "id": "eff:Blood Shield",
                 "on": "art_fired",
                 "limit": {"per_pulse": 1},
-                "if": [{"read": "own.qi_share", "op": "<", "value": 0.5}],
-                "do": [{"shield": {"body": 0.03}}],
+                "if": [{"read": "event.hp_paid_share", "op": ">", "value": 0}],
+                "scale": {"read": "event.hp_paid_share", "per": 0.01, "floor": False, "cap": 50},
+                "do": [{"shield": {"body": 0.003}}],
             },
         ],
     ),
@@ -3743,7 +3748,8 @@ EFFECTS.update({
             {
                 "id": "eff:Thick Blood",
                 "on": "always",
-                "do": [{"mod": {"tick_block": 40, "dtype": "phys"}}],
+                "if": [{"read": "own.status.bleed", "op": ">=", "value": 1}],
+                "do": [{"mod": {"tick_block": 40}}],
             },
         ],
     ),
@@ -3756,7 +3762,7 @@ EFFECTS.update({
                 "on": "heal_restored",
                 "limit": {"per_pulse": 1},
                 "if": [{"read": "event.share", "op": ">=", "value": 0.05}],
-                "do": [{"shield": {"body": 0.02}}],
+                "do": [{"heal": {"of": "amount", "share": 0.25, "body_shield": True}}],
             },
         ],
     ),
@@ -3793,9 +3799,14 @@ EFFECTS.update({
     "Awaken the Bloodline": _way_eff(
         "huyet",
         "Each fight won below 30% health adds 1 Blood Purity (cap 100): +0.3% max health and +0.2% attack each.",
-        [],
-        not_run=True,
-        host="cultivation",
+        [
+            {
+                "id": "eff:Awaken the Bloodline",
+                "on": "always",
+                "scale": {"read": "own.life.blood_purity", "per": 1, "cap": 100},
+                "do": [{"mod": {"L1": 0.2}}],
+            },
+        ],
     ),
     "Blood Remembers": _way_eff(
         "huyet",
@@ -3850,7 +3861,9 @@ EFFECTS.update({
                 "id": "eff:Crimson Aegis",
                 "on": "art_fired",
                 "limit": {"per_pulse": 1},
-                "do": [{"shield": {"body": 0.05}}],
+                "if": [{"read": "event.hp_paid_share", "op": ">", "value": 0}],
+                "scale": {"read": "event.hp_paid_share", "per": 0.01, "floor": False, "cap": 50},
+                "do": [{"shield": {"body": 0.005}}],
             },
         ],
         no_ward=True,
@@ -4055,8 +4068,29 @@ EFFECTS.update({
                 "if": [
                     {"read": "time", "op": ">=", "value": 20.0},
                     {"read": "own.hp_share", "op": "<=", "value": 0.3},
+                    {"read": "foe.hp_share", "op": ">=", "value": 0.9},
                 ],
-                "do": [{"mod": {"escape": 100}}],
+                "do": [{"mod": {"escape_sure": 1}}],
+            },
+            {
+                "id": "eff:Resign mid",
+                "on": "always",
+                "if": [
+                    {"read": "time", "op": ">=", "value": 20.0},
+                    {"read": "own.hp_share", "op": "<=", "value": 0.2},
+                    {"read": "foe.hp_share", "op": ">=", "value": 0.6},
+                ],
+                "do": [{"mod": {"escape_sure": 1}}],
+            },
+            {
+                "id": "eff:Resign low",
+                "on": "always",
+                "if": [
+                    {"read": "time", "op": ">=", "value": 20.0},
+                    {"read": "own.hp_share", "op": "<=", "value": 0.1},
+                    {"read": "foe.hp_share", "op": ">=", "value": 0.3},
+                ],
+                "do": [{"mod": {"escape_sure": 1}}],
             },
         ],
     ),
@@ -4156,7 +4190,7 @@ EFFECTS.update({
             {
                 "id": "eff:Favoured by Heaven",
                 "on": "always",
-                "do": [{"mod": {"crit": 6, "evade": 6, "status_resist": 8}}],
+                "do": [{"mod": {"crit": 6, "evade": 6, "status_resist": 8, "status_chance": 6}}],
             },
         ],
     ),
@@ -4290,7 +4324,7 @@ EFFECTS.update({
             {
                 "id": "eff:Bad Luck Spreads",
                 "on": "always",
-                "do": [{"mod": {"status_dur": 25}}],
+                "do": [{"mod": {"status_chance": 10, "kind": "curse"}}],
             },
         ],
     ),
@@ -4319,7 +4353,7 @@ EFFECTS.update({
             {
                 "id": "eff:Child of Fortune",
                 "on": "always",
-                "do": [{"mod": {"crit": 10, "evade": 10, "status_resist": 15}}],
+                "do": [{"mod": {"crit": 10, "evade": 10, "status_resist": 15, "status_chance": 10}}],
             },
         ],
     ),
@@ -4345,7 +4379,10 @@ EFFECTS.update({
             {
                 "id": "eff:Allure",
                 "on": "always",
-                "do": [{"mod": {"dampen_taken": 10}}],
+                "do": [
+                    {"mod": {"dampen_taken": 10}},
+                    {"mod": {"dampen_taken": 10, "is_crit": True}},
+                ],
             },
         ],
     ),
@@ -4356,7 +4393,8 @@ EFFECTS.update({
             {
                 "id": "eff:Soft Gaze",
                 "on": "fight_start",
-                "do": [{"mod": {"dampen_taken": 30, "for": 3.0}}],
+                "held": {"until": "was_hit"},
+                "do": [{"mod": {"dampen_taken": 30}}],
             },
         ],
     ),
@@ -4399,7 +4437,6 @@ EFFECTS.update({
                 "do": [
                     {"status": {"id": "heavy_breath", "side": "foe", "stacks": 1, "dur": 3}},
                     {"status": {"id": "sealed_meridian", "side": "foe", "stacks": 1, "dur": 3, "layer": 2}},
-                    {"status": {"id": "charmed", "side": "foe", "stacks": 1, "dur": 3}},
                 ],
             },
         ],
@@ -4411,7 +4448,10 @@ EFFECTS.update({
             {
                 "id": "eff:Lingering Charm",
                 "on": "always",
-                "do": [{"mod": {"status_dur": 33}}],
+                "do": [
+                    {"mod": {"status_dur": 34, "status": "heavy_breath"}},
+                    {"mod": {"status_dur": 34, "status": "sealed_meridian"}},
+                ],
             },
         ],
     ),
@@ -4422,7 +4462,15 @@ EFFECTS.update({
             {
                 "id": "eff:Charmed Wound",
                 "on": "always",
-                "if": [{"read": "foe.status.charmed", "op": ">=", "value": 1}],
+                "if": [
+                    {
+                        "any": [
+                            {"read": "foe.status.sealed_meridian", "op": ">=", "value": 1},
+                            {"read": "foe.status.heavy_breath", "op": ">=", "value": 1},
+                            {"read": "foe.status.charmed", "op": ">=", "value": 1},
+                        ],
+                    },
+                ],
                 "do": [{"mod": {"leech_hp": 3}}],
             },
         ],
@@ -4435,8 +4483,13 @@ EFFECTS.update({
                 "id": "eff:Fox Fire",
                 "on": "hit_landed",
                 "filter": {"dtype": "fire", "kind": "art"},
-                "limit": {"cooldown": 2.0},
+                "limit": {"cooldown": 1.0},
                 "do": [{"free_hit": {"c": 0.15, "dtype": "soul"}}],
+            },
+            {
+                "id": "eff:Fox Fire x_soul",
+                "on": "always",
+                "do": [{"mod": {"x_soul": 15, "element": "fire"}}],
             },
         ],
     ),
@@ -4483,7 +4536,8 @@ EFFECTS.update({
                 "id": "eff:One Glance Topples a City",
                 "on": "fight_start",
                 "do": [
-                    {"status": {"id": "charmed", "side": "foe", "stacks": 1, "dur": 3}},
+                    {"status": {"id": "heavy_breath", "side": "foe", "stacks": 1, "dur": 3, "no_lockout": True}},
+                    {"status": {"id": "sealed_meridian", "side": "foe", "stacks": 1, "dur": 3, "layer": 2, "no_lockout": True}},
                     {"timer": {"side": "foe", "which": "all", "by": 1.0}},
                 ],
             },
@@ -4496,7 +4550,10 @@ EFFECTS.update({
             {
                 "id": "eff:Second Glance",
                 "on": "fight_start",
-                "do": [{"status": {"id": "charmed", "side": "foe", "stacks": 1, "dur": 4}}],
+                "do": [
+                    {"status": {"id": "heavy_breath", "side": "foe", "stacks": 1, "dur": 4, "no_lockout": True}},
+                    {"status": {"id": "sealed_meridian", "side": "foe", "stacks": 1, "dur": 4, "layer": 2, "no_lockout": True}},
+                ],
             },
         ],
     ),
@@ -4507,8 +4564,16 @@ EFFECTS.update({
             {
                 "id": "eff:Look Away",
                 "on": "always",
-                "if": [{"read": "foe.status.charmed", "op": ">=", "value": 1}],
-                "do": [{"mod": {"dampen_taken": 12}}],
+                "if": [
+                    {
+                        "any": [
+                            {"read": "foe.status.sealed_meridian", "op": ">=", "value": 1},
+                            {"read": "foe.status.heavy_breath", "op": ">=", "value": 1},
+                            {"read": "foe.status.charmed", "op": ">=", "value": 1},
+                        ],
+                    },
+                ],
+                "do": [{"mod": {"dampen_taken": 70, "is_crit": True}}],
             },
         ],
     ),
@@ -4522,7 +4587,7 @@ EFFECTS.update({
                 "limit": {"cooldown": 3.0},
                 "do": [
                     {"status": {"id": "heavy_breath", "side": "foe", "stacks": 1, "dur": 3}},
-                    {"status": {"id": "charmed", "side": "foe", "stacks": 1, "dur": 3}},
+                    {"status": {"id": "sealed_meridian", "side": "foe", "stacks": 1, "dur": 3, "layer": 2}},
                 ],
             },
             {
@@ -4541,8 +4606,13 @@ EFFECTS.update({
                 "id": "eff:Nine-Tailed Fox",
                 "on": "hit_landed",
                 "filter": {"dtype": "fire", "kind": "art"},
-                "limit": {"cooldown": 2.0},
+                "limit": {"cooldown": 1.0},
                 "do": [{"free_hit": {"c": 0.3, "dtype": "soul"}}],
+            },
+            {
+                "id": "eff:Nine-Tailed Fox x_soul",
+                "on": "always",
+                "do": [{"mod": {"x_soul": 30, "element": "fire"}}],
             },
         ],
     ),
@@ -4585,7 +4655,7 @@ EFFECTS.update({
                 "do": [{"mod": {"L5": 2}}],
             },
         ],
-        counters=[{"id": "patience_secs", "cap": 60}],
+        counters=[{"id": "patience_secs", "cap": 60, "growing": True}],
     ),
     "Patient Start": _way_eff(
         "nhan",
@@ -4634,7 +4704,7 @@ EFFECTS.update({
                 "do": [{"counter": {"id": "endured_store", "add": -5}}],
             },
         ],
-        counters=[{"id": "endured_store", "cap": 50}],
+        counters=[{"id": "endured_store", "cap": 50, "growing": True}],
     ),
     "Bite the Lip": _way_eff(
         "nhan",
@@ -4665,7 +4735,7 @@ EFFECTS.update({
                 "do": [{"mod": {"L5": 25, "kind": "basic"}}],
             },
         ],
-        counters=[{"id": "endured_store", "cap": 50}],
+        counters=[{"id": "endured_store", "cap": 50, "growing": True}],
     ),
     "Iron Will": _way_eff(
         "nhan",
@@ -4681,7 +4751,7 @@ EFFECTS.update({
                 ],
             },
         ],
-        counters=[{"id": "endured_store", "cap": 50}],
+        counters=[{"id": "endured_store", "cap": 50, "growing": True}],
     ),
     "Shrug": _way_eff(
         "nhan",
@@ -4701,7 +4771,10 @@ EFFECTS.update({
             {
                 "id": "eff:Will Holds",
                 "on": "always",
-                "do": [{"mod": {"status_immune": 1, "status": "charmed"}}],
+                "do": [
+                    {"mod": {"status_immune": 1, "status": "charmed"}},
+                    {"mod": {"status_immune": 1, "status": "afraid"}},
+                ],
             },
         ],
     ),
@@ -4765,7 +4838,7 @@ EFFECTS.update({
                 "do": [{"mod": {"hregen": 0.0001}}],
             },
         ],
-        counters=[{"id": "slow_burn_pulses", "cap": 60}],
+        counters=[{"id": "slow_burn_pulses", "cap": 60, "growing": True}],
     ),
     "Warm Coals": _way_eff(
         "nhan",
@@ -4813,7 +4886,7 @@ EFFECTS.update({
                 "do": [{"mod": {"L2": -40}}],
             },
         ],
-        counters=[{"id": "patience_uncapped", "cap": 60}],
+        counters=[{"id": "patience_uncapped", "cap": 60, "growing": True}],
     ),
     "Endure a Moment": _way_eff(
         "nhan",
@@ -4832,7 +4905,7 @@ EFFECTS.update({
                 "do": [{"mod": {"shield_hold": -0.5}}],
             },
         ],
-        counters=[{"id": "endured_store", "cap": 100}],
+        counters=[{"id": "endured_store", "cap": 100, "growing": True}],
     ),
     "Wind and Waves Fall Still": _way_eff(
         "nhan",
@@ -4851,7 +4924,7 @@ EFFECTS.update({
                 "do": [{"mod": {"L2": -20}}],
             },
         ],
-        counters=[{"id": "slow_burn_pulses", "cap": 60}],
+        counters=[{"id": "slow_burn_pulses", "cap": 60, "growing": True}],
     ),
 })
 
@@ -4954,7 +5027,7 @@ EFFECTS.update({
             {
                 "id": "eff:A Thousand Cuts",
                 "on": "hit_landed",
-                "filter": {"element": "wind", "kind": "art"},
+                "filter": {"element": "wind", "kind": "art", "tags": ["quick"]},
                 "limit": {"per_pulse": 3},
                 "do": [
                     {"status": {"id": "bleed", "side": "foe", "stacks": 1, "cap": 8}},
@@ -5027,7 +5100,7 @@ EFFECTS.update({
                 "id": "eff:Eye of Calm",
                 "on": "always",
                 "if": [{"read": "own.buff.wind", "op": ">=", "value": 30}],
-                "do": [{"mod": {"tick_block": 15}}],
+                "do": [{"mod": {"tick_evade": 15}}],
             },
         ],
     ),
@@ -5036,9 +5109,14 @@ EFFECTS.update({
         "Your escape art has zero channel time and fires instantly at its guard; if it fails, its cooldown halves.",
         [
             {
-                "id": "eff:Never in One Place",
+                "id": "eff:Never in One Place instant",
                 "on": "always",
-                "do": [{"mod": {"escape": 25, "art_speed": 25, "tags": ["escape"]}}],
+                "do": [{"mod": {"escape_instant": 1}}],
+            },
+            {
+                "id": "eff:Never in One Place retry",
+                "on": "escape_failed",
+                "do": [{"mod": {"art_speed": 100, "tags": ["escape"], "for": 10.0}}],
             },
         ],
     ),

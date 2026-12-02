@@ -33,7 +33,7 @@ const BUILD_FLOATS := {
 }
 ## Build fields with no effect until a later slice ports what reads them (accepted, not used yet): refusals with
 ## the Down step (slice 4b).
-const BUILD_NEUTRAL := ["name", "tags"]
+const BUILD_NEUTRAL := ["name"]
 ## Build fields a later slice ports; they must be zero or empty here.
 const BUILD_NOT_PORTED := [
 ]
@@ -83,7 +83,7 @@ func from_sim_build(d: Dictionary, where: String) -> FighterProfile:
 		var name: String = str(key)
 		if BUILD_FLOATS.has(name) or name in ["realm", "resist", "arts", "companions", "shields", "wards", "purity",
 				"stack_eff", "stack_dur", "cleanse_pulse", "effects", "counters", "layers", "boss", "states", "refusals",
-			"stack_alias", "pill", "tech_layers", "meters", "diagram_always", "phu_bao"] \
+			"stack_alias", "pill", "tech_layers", "meters", "diagram_always", "phu_bao", "tags", "life"] \
 				or name in BUILD_NEUTRAL:
 			continue
 		if name in BUILD_NOT_PORTED:
@@ -119,6 +119,9 @@ func from_sim_build(d: Dictionary, where: String) -> FighterProfile:
 		for mk in mods:
 			if not (str(mk) in _k.mod_keys):
 				errors.append("%s: state %s: mod key %s is not in the engine" % [where, str(st.id), str(mk)])
+		var ov_el: String = str(st.get("override_element", ""))
+		if ov_el != "" and not (ov_el in ELEMENTS):
+			errors.append("%s: state %s: override_element %s is not an element" % [where, str(st.id), ov_el])
 		p.states[str(st.id)] = st
 		if bool(st.get("start", false)) and p.state_start == "":
 			p.state_start = str(st.id)
@@ -126,6 +129,18 @@ func from_sim_build(d: Dictionary, where: String) -> FighterProfile:
 		p.layers = PackedFloat64Array(d.layers)
 	if d.get("tech_layers") is Dictionary:   # technique id -> layer (own.tech_layer.<id>, 2026-11-26)
 		p.tech_layers = (d.tech_layers as Dictionary).duplicate()
+	if d.get("tags") is Array or d.get("tags") is PackedStringArray:
+		var ftags := PackedStringArray()
+		for tg in d.tags:
+			var tgs: String = str(tg)
+			if tgs != "":
+				ftags.append(tgs)
+		p.tags = ftags
+	if d.get("life") is Dictionary:
+		var lmap: Dictionary = {}
+		for lk in (d.life as Dictionary):
+			lmap[str(lk)] = float((d.life as Dictionary)[lk])
+		p.life = lmap
 	if d.get("meters") is Dictionary:   # kept counted chances (2026-11-26)
 		p.meters = (d.meters as Dictionary).duplicate(true)
 	if d.get("pill") is Dictionary:   # a prepared pill (world-depth Stage 5, smoke only)
@@ -226,7 +241,9 @@ func _status(d: Dictionary, where: String) -> StatusSpec:
 		var name: String = str(key)
 		if name in ["id", "stacks", "chance"]:
 			continue
-		if name in ["dur", "cap", "layer", "tag", "crossing", "no_lockout", "every"]:
+		if name in ["dur", "cap", "layer", "tag", "crossing", "no_lockout", "every", "cleanse_resist", "dur_stack", "dtype"]:
+			if name == "dtype" and d[key] != null and str(d[key]) != "" and not (str(d[key]) in DTYPES):
+				errors.append("%s: unknown status dtype %s" % [where, str(d[key])])
 			spec.extra[name] = d[key]
 		else:
 			errors.append("%s: unknown status field %s" % [where, name])
@@ -437,7 +454,7 @@ func _art(d: Dictionary, where: String) -> ArtDef:
 	if float(conv.get("share", 0.0)) != 0.0:
 		a.convert_to = StringName(str(conv.get("to", "")))
 		a.convert_share = float(conv.share)
-		if not (str(a.convert_to) in DTYPES):
+		if not (str(a.convert_to) in DTYPES or str(a.convert_to) == "least_resisted"):
 			errors.append("%s: convert to %s is not one of %s" % [where, str(a.convert_to), str(DTYPES)])
 	for t in d.get("tags", []):
 		a.tags.append(StringName(str(t)))

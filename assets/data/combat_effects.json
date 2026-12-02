@@ -6498,7 +6498,8 @@
       "counters": [
         {
           "id": "resonance",
-          "cap": 40
+          "cap": 40,
+          "growing": true
         }
       ],
       "records": [
@@ -6550,20 +6551,13 @@
       "host_dao": [
         "hon_don"
       ],
-      "counters": [
-        {
-          "id": "eroded_applied",
-          "cap": 8,
-          "each_for": 4.0
-        }
-      ],
       "records": [
         {
           "id": "eff:Crumbling Ward",
           "on": "always",
           "if": [
             {
-              "read": "own.counter.eroded_applied",
+              "read": "foe.status.eroded",
               "op": ">=",
               "value": 5
             }
@@ -8943,51 +8937,26 @@
       "host_dao": [
         "hon_don"
       ],
-      "counters": [
-        {
-          "id": "eroded_applied",
-          "cap": 8,
-          "each_for": 4.0
-        }
-      ],
       "records": [
         {
-          "id": "eff:Erosion stack",
+          "id": "eff:Erosion",
           "on": "hit_landed",
           "filter": {
             "dtype": "chaos"
           },
-          "limit": {
-            "per_pulse": 1
-          },
-          "do": [
+          "if": [
             {
-              "counter": {
-                "id": "eroded_applied",
-                "add": 1
-              }
-            },
+              "read": "foe.status.eroded",
+              "op": "<=",
+              "value": 5
+            }
+          ],
+          "do": [
             {
               "status": {
-                "id": "sundered",
-                "stacks": 1,
-                "side": "foe"
-              }
-            }
-          ]
-        },
-        {
-          "id": "eff:Erosion pen",
-          "on": "always",
-          "scale": {
-            "read": "own.counter.eroded_applied",
-            "per": 1,
-            "cap": 5
-          },
-          "do": [
-            {
-              "mod": {
-                "pen": 12
+                "id": "eroded",
+                "side": "foe",
+                "stacks": 1
               }
             }
           ]
@@ -9080,7 +9049,7 @@
           "do": [
             {
               "mod": {
-                "shield_hold": 0.25
+                "shield_floor": 0.25
               }
             }
           ]
@@ -9267,7 +9236,8 @@
       "counters": [
         {
           "id": "karma_bank",
-          "cap": 30
+          "cap": 30,
+          "growing": true
         }
       ],
       "records": [
@@ -10197,16 +10167,15 @@
       "host_dao": [
         "hoa"
       ],
-      "approx": "Grants Fire hits L5 +15 after a pill is burned or when below 60% health.",
       "records": [
         {
           "id": "eff:Fever Pill",
           "on": "always",
           "if": [
             {
-              "read": "own.hp_share",
-              "op": "<=",
-              "value": 0.6
+              "read": "own.life.dan_doc",
+              "op": ">",
+              "value": 50
             }
           ],
           "do": [
@@ -11271,6 +11240,13 @@
             }
           ],
           "do": [
+            {
+              "counter": {
+                "side": "foe",
+                "tag": "growing",
+                "add": -1
+              }
+            },
             {
               "strip": {
                 "n": 1
@@ -12624,7 +12600,6 @@
       "host_dao": [
         "tho"
       ],
-      "approx": "Weighed curse modelled via 2 Slowed Time stacks (-12% art speed, 3 pulses); closes reduces block rating by 25.",
       "records": [
         {
           "id": "eff:Gravity Well",
@@ -12635,9 +12610,9 @@
           "do": [
             {
               "status": {
-                "id": "slowed_time",
+                "id": "weighed",
                 "side": "foe",
-                "stacks": 2,
+                "stacks": 1,
                 "dur": 3
               }
             }
@@ -14312,23 +14287,47 @@
       "host_dao": [
         "kiem"
       ],
-      "approx": "Grants sword hits +25 pen and L5 +15 while above 50% linh lực (standing in for divine-sense lead).",
       "records": [
         {
-          "id": "eff:Heart Sword Intent",
+          "id": "eff:Heart Sword Intent pen",
           "on": "always",
           "if": [
             {
-              "read": "own.qi_share",
-              "op": ">=",
-              "value": 0.5
+              "read": "own.divine_sense_lead",
+              "op": ">",
+              "value": 0
             }
           ],
           "do": [
             {
               "mod": {
                 "pen": 25,
-                "L5": 15,
+                "tags": [
+                  "sword"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Heart Sword Intent",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.divine_sense_lead",
+              "op": ">",
+              "value": 0
+            }
+          ],
+          "scale": {
+            "read": "own.divine_sense_lead",
+            "per": 0.02,
+            "cap": 20
+          },
+          "do": [
+            {
+              "mod": {
+                "L5": 1,
                 "tags": [
                   "sword"
                 ]
@@ -14493,7 +14492,8 @@
       "counters": [
         {
           "id": "owed_bank",
-          "cap": 100
+          "cap": 100,
+          "growing": true
         }
       ],
       "records": [
@@ -14732,7 +14732,7 @@
           "do": [
             {
               "status": {
-                "id": "slowed_time",
+                "id": "weighed",
                 "side": "foe",
                 "stacks": 1,
                 "dur": 2
@@ -16095,7 +16095,8 @@
       "counters": [
         {
           "id": "owed_bank",
-          "cap": 100
+          "cap": 100,
+          "growing": true
         }
       ],
       "records": [
@@ -16463,7 +16464,8 @@
       "counters": [
         {
           "id": "karma_bank",
-          "cap": 30
+          "cap": 30,
+          "growing": true
         }
       ],
       "records": [
@@ -18134,6 +18136,12 @@
             {
               "mod": {
                 "status_resist": 10,
+                "status": "afraid"
+              }
+            },
+            {
+              "mod": {
+                "status_resist": 10,
                 "status": "charmed"
               }
             }
@@ -18621,7 +18629,6 @@
       "host_dao": [
         "thuy"
       ],
-      "approx": "Models adaptive weakest-resistance targeting as +40 resist pen across hits; closes sets crit_mult -70.",
       "records": [
         {
           "id": "eff:Like Water",
@@ -18629,7 +18636,7 @@
           "do": [
             {
               "mod": {
-                "pen": 40
+                "convert_least_resisted": 1.0
               }
             }
           ]
@@ -18816,7 +18823,8 @@
       "counters": [
         {
           "id": "living_forge_stacks",
-          "cap": 20
+          "cap": 20,
+          "growing": true
         }
       ],
       "records": [
@@ -19221,7 +19229,8 @@
           "do": [
             {
               "mod": {
-                "status_resist": 10
+                "status_resist": 10,
+                "status_chance": 10
               }
             }
           ]
@@ -19253,7 +19262,8 @@
       "counters": [
         {
           "id": "resonance",
-          "cap": 40
+          "cap": 40,
+          "growing": true
         }
       ],
       "records": [
@@ -21798,8 +21808,8 @@
           "do": [
             {
               "mod": {
-                "status_resist": 10,
-                "unmoved": 1
+                "immune_foe_on_hit": 1,
+                "status_resist": 10
               }
             }
           ]
@@ -22005,7 +22015,8 @@
       "counters": [
         {
           "id": "stillness",
-          "cap": 33
+          "cap": 33,
+          "growing": true
         }
       ],
       "records": [
@@ -22744,7 +22755,7 @@
           "do": [
             {
               "mod": {
-                "dampen_taken": 10
+                "companion_sink": 0.1
               }
             }
           ]
@@ -23208,11 +23219,13 @@
       "counters": [
         {
           "id": "yin_pile",
-          "cap": 20
+          "cap": 20,
+          "growing": true
         },
         {
           "id": "yang_pile",
-          "cap": 20
+          "cap": 20,
+          "growing": true
         }
       ],
       "records": [
@@ -23826,6 +23839,12 @@
                 "status_immune": 1,
                 "status": "corpse_rot"
               }
+            },
+            {
+              "mod": {
+                "status_immune": 1,
+                "status": "internal_injury"
+              }
             }
           ]
         },
@@ -23835,7 +23854,7 @@
           "do": [
             {
               "mod": {
-                "tick_block": 0.8
+                "tick_block": 80
               }
             }
           ]
@@ -23989,12 +24008,19 @@
         {
           "id": "eff:Overwhelming Sense",
           "on": "soul_hit",
+          "if": [
+            {
+              "read": "own.divine_sense_lead",
+              "op": ">=",
+              "value": 0.5
+            }
+          ],
           "do": [
             {
               "status": {
-                "id": "slowed_time",
+                "id": "weighed",
                 "side": "foe",
-                "stacks": 2,
+                "stacks": 1,
                 "dur": 3
               }
             }
@@ -25072,11 +25098,13 @@
       "counters": [
         {
           "id": "yin_pile",
-          "cap": 20
+          "cap": 20,
+          "growing": true
         },
         {
           "id": "yang_pile",
-          "cap": 20
+          "cap": 20,
+          "growing": true
         }
       ],
       "records": [
@@ -25653,7 +25681,8 @@
       "counters": [
         {
           "id": "resonance",
-          "cap": 40
+          "cap": 40,
+          "growing": true
         }
       ],
       "records": [
@@ -26147,47 +26176,19 @@
       "host_dao": [
         "can_khon"
       ],
-      "counters": [
-        {
-          "id": "pressed_space_cnt",
-          "cap": 5
-        }
-      ],
       "records": [
         {
-          "id": "eff:Pressed Space tick",
+          "id": "eff:Pressed Space",
           "on": "pulse",
           "limit": {
             "cooldown": 10.0
           },
           "do": [
             {
-              "counter": {
-                "id": "pressed_space_cnt",
-                "add": 1
-              }
-            }
-          ]
-        },
-        {
-          "id": "eff:Pressed Space mod",
-          "on": "always",
-          "if": [
-            {
-              "read": "own.counter.pressed_space_cnt",
-              "op": ">=",
-              "value": 1
-            }
-          ],
-          "scale": {
-            "read": "own.counter.pressed_space_cnt",
-            "per": 1,
-            "cap": 5
-          },
-          "do": [
-            {
-              "mod": {
-                "acc": 3
+              "status": {
+                "id": "pressed",
+                "side": "foe",
+                "stacks": 1
               }
             }
           ]
@@ -26239,26 +26240,20 @@
       "pool_more": {
         "n_body": 0.75
       },
-      "counters": [
-        {
-          "id": "eroded_applied",
-          "cap": 8,
-          "each_for": 4.0
-        }
-      ],
       "records": [
         {
           "id": "eff:Primal Haze",
-          "on": "always",
-          "scale": {
-            "read": "own.counter.eroded_applied",
-            "per": 1,
-            "cap": 8
+          "on": "hit_landed",
+          "filter": {
+            "dtype": "chaos"
           },
           "do": [
             {
-              "mod": {
-                "pen": 12
+              "status": {
+                "id": "eroded",
+                "side": "foe",
+                "stacks": 1,
+                "cap": 8
               }
             }
           ]
@@ -27769,7 +27764,8 @@
       "counters": [
         {
           "id": "resonance",
-          "cap": 20
+          "cap": 20,
+          "growing": true
         }
       ],
       "records": [
@@ -27884,7 +27880,8 @@
       "counters": [
         {
           "id": "owed_bank",
-          "cap": 100
+          "cap": 100,
+          "growing": true
         }
       ],
       "records": [
@@ -28387,48 +28384,26 @@
       "host_dao": [
         "can_khon"
       ],
-      "counters": [
-        {
-          "id": "rift_stacks",
-          "cap": 5,
-          "each_for": 3.0
-        }
-      ],
       "records": [
         {
-          "id": "eff:Rift gain",
+          "id": "eff:Rift",
           "on": "hit_landed",
           "filter": {
             "dtype": "force"
           },
-          "do": [
-            {
-              "counter": {
-                "id": "rift_stacks",
-                "add": 1
-              }
-            }
-          ]
-        },
-        {
-          "id": "eff:Rift mod",
-          "on": "always",
           "if": [
             {
-              "read": "own.counter.rift_stacks",
-              "op": ">=",
-              "value": 1
+              "read": "foe.status.rift",
+              "op": "<=",
+              "value": 5
             }
           ],
-          "scale": {
-            "read": "own.counter.rift_stacks",
-            "per": 1,
-            "cap": 5
-          },
           "do": [
             {
-              "mod": {
-                "bypass": 6
+              "status": {
+                "id": "rift",
+                "side": "foe",
+                "stacks": 1
               }
             }
           ]
@@ -28667,7 +28642,8 @@
       "counters": [
         {
           "id": "resonance",
-          "cap": 40
+          "cap": 40,
+          "growing": true
         }
       ],
       "records": [
@@ -29262,7 +29238,8 @@
       "counters": [
         {
           "id": "stillness",
-          "cap": 33
+          "cap": 33,
+          "growing": true
         }
       ],
       "records": [
@@ -30405,7 +30382,7 @@
           "do": [
             {
               "mod": {
-                "tick_block": 0.5
+                "tick_block": 50
               }
             }
           ]
@@ -30418,8 +30395,10 @@
           },
           "do": [
             {
-              "strip": {
-                "n": 1
+              "counter": {
+                "side": "foe",
+                "tag": "growing",
+                "add": -1
               }
             }
           ]
@@ -30725,50 +30704,20 @@
       "host_dao": [
         "can_khon"
       ],
-      "counters": [
-        {
-          "id": "rift_stacks_deep",
-          "cap": 10,
-          "each_for": 3.0
-        }
-      ],
       "records": [
         {
-          "id": "eff:Shattered Space gain",
+          "id": "eff:Shattered Space",
           "on": "hit_landed",
           "filter": {
             "dtype": "force"
           },
           "do": [
             {
-              "counter": {
-                "id": "rift_stacks_deep",
-                "add": 1
-              }
-            }
-          ]
-        },
-        {
-          "id": "eff:Shattered Space mod",
-          "on": "always",
-          "if": [
-            {
-              "read": "own.counter.rift_stacks_deep",
-              "op": ">=",
-              "value": 1
-            }
-          ],
-          "scale": {
-            "read": "own.counter.rift_stacks_deep",
-            "per": 1,
-            "cap": 10
-          },
-          "do": [
-            {
-              "mod": {
-                "bypass": 5,
-                "L5": 3,
-                "dtype": "force"
+              "status": {
+                "id": "rift",
+                "side": "foe",
+                "stacks": 1,
+                "cap": 10
               }
             }
           ]
@@ -31965,9 +31914,18 @@
           "on": "always",
           "if": [
             {
-              "read": "foe.curses",
-              "op": ">=",
-              "value": 1
+              "any": [
+                {
+                  "read": "foe.has_tag.demonic",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "foe.curses",
+                  "op": ">=",
+                  "value": 1
+                }
+              ]
             }
           ],
           "do": [
@@ -32307,7 +32265,8 @@
       "counters": [
         {
           "id": "resonance",
-          "cap": 40
+          "cap": 40,
+          "growing": true
         }
       ],
       "records": [
@@ -33382,10 +33341,22 @@
         {
           "id": "eff:Strings of Mind",
           "on": "always",
+          "if": [
+            {
+              "read": "own.divine_sense_lead",
+              "op": ">",
+              "value": 0
+            }
+          ],
+          "scale": {
+            "read": "own.divine_sense_lead",
+            "per": 0.02,
+            "cap": 20
+          },
           "do": [
             {
               "mod": {
-                "companion_power": 12
+                "companion_power": 1
               }
             }
           ]
@@ -33408,7 +33379,8 @@
         },
         {
           "id": "resonance",
-          "cap": 40
+          "cap": 40,
+          "growing": true
         }
       ],
       "records": [
@@ -33628,7 +33600,8 @@
       "counters": [
         {
           "id": "resonance",
-          "cap": 40
+          "cap": 40,
+          "growing": true
         }
       ],
       "records": [
@@ -34877,9 +34850,7 @@
           "do": [
             {
               "mod": {
-                "art_speed": 25,
-                "x_soul": 20,
-                "dtype": "soul"
+                "soul_lockout_per_art": 1
               }
             }
           ]
@@ -40459,10 +40430,39 @@
         {
           "id": "eff:The Old Master",
           "on": "always",
+          "if": [
+            {
+              "read": "own.life.age_years",
+              "op": ">=",
+              "value": 160
+            }
+          ],
+          "scale": {
+            "read": "own.life.age_years",
+            "per": 10
+          },
           "do": [
             {
               "mod": {
-                "L5": 35
+                "L5": 2
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:The Old Master offset",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.life.age_years",
+              "op": ">=",
+              "value": 160
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L5": -30
               }
             }
           ]
@@ -42259,7 +42259,8 @@
       "counters": [
         {
           "id": "resonance",
-          "cap": 40
+          "cap": 40,
+          "growing": true
         }
       ],
       "records": [
@@ -44998,10 +44999,15 @@
         {
           "id": "eff:Tribulation Scar",
           "on": "always",
+          "scale": {
+            "read": "own.life.tribulations_survived",
+            "per": 1,
+            "cap": 10
+          },
           "do": [
             {
               "mod": {
-                "L1": 5,
+                "L1": 1,
                 "dtype": "lightning"
               }
             }
@@ -45022,10 +45028,15 @@
         {
           "id": "eff:Tribulation-Hardened",
           "on": "always",
+          "scale": {
+            "read": "own.life.tribulations_survived",
+            "per": 1,
+            "cap": 10
+          },
           "do": [
             {
               "mod": {
-                "resist": 10,
+                "resist": 2,
                 "dtype": "lightning"
               }
             }
@@ -45482,7 +45493,8 @@
       "counters": [
         {
           "id": "resonance",
-          "cap": 40
+          "cap": 40,
+          "growing": true
         }
       ],
       "records": [
@@ -46054,7 +46066,7 @@
           "do": [
             {
               "mod": {
-                "dampen_taken": 25
+                "max_hit_hp_share": -0.1
               }
             }
           ]
@@ -46705,7 +46717,7 @@
           "do": [
             {
               "mod": {
-                "tick_block": 0.5
+                "tick_block": 50
               }
             }
           ]
@@ -47114,7 +47126,7 @@
           "do": [
             {
               "mod": {
-                "dampen_taken": 15
+                "max_hit_hp_share": 0.25
               }
             }
           ]
@@ -48213,20 +48225,13 @@
       "host_dao": [
         "hon_don"
       ],
-      "counters": [
-        {
-          "id": "eroded_applied",
-          "cap": 8,
-          "each_for": 4.0
-        }
-      ],
       "records": [
         {
           "id": "eff:Wear",
           "on": "always",
           "if": [
             {
-              "read": "own.counter.eroded_applied",
+              "read": "foe.status.eroded",
               "op": ">=",
               "value": 3
             }
@@ -50518,7 +50523,8 @@
       "counters": [
         {
           "id": "yang_pile",
-          "cap": 20
+          "cap": 20,
+          "growing": true
         }
       ],
       "records": [
@@ -50555,7 +50561,8 @@
       "counters": [
         {
           "id": "yang_pile",
-          "cap": 20
+          "cap": 20,
+          "growing": true
         }
       ],
       "records": [
@@ -50630,10 +50637,15 @@
         {
           "id": "eff:Years Are Power",
           "on": "always",
+          "scale": {
+            "read": "own.life.age_years",
+            "per": 10,
+            "cap": 15
+          },
           "do": [
             {
               "mod": {
-                "L5": 16
+                "L5": 2
               }
             }
           ]
@@ -50697,7 +50709,8 @@
       "counters": [
         {
           "id": "yin_pile",
-          "cap": 20
+          "cap": 20,
+          "growing": true
         }
       ],
       "records": [
@@ -50771,7 +50784,8 @@
       "counters": [
         {
           "id": "yin_pile",
-          "cap": 20
+          "cap": 20,
+          "growing": true
         }
       ],
       "records": [
@@ -50911,7 +50925,8 @@
       "counters": [
         {
           "id": "han_vengeance",
-          "cap": 10
+          "cap": 10,
+          "growing": true
         }
       ],
       "records": [
@@ -51095,7 +51110,10 @@
           "on": "hit_landed",
           "filter": {
             "element": "wind",
-            "kind": "art"
+            "kind": "art",
+            "tags": [
+              "quick"
+            ]
           },
           "limit": {
             "per_pulse": 3
@@ -51440,7 +51458,8 @@
       "counters": [
         {
           "id": "ht_images",
-          "cap": 5
+          "cap": 5,
+          "growing": true
         }
       ],
       "records": [
@@ -51449,7 +51468,7 @@
           "on": "art_fired",
           "filter": {
             "tags": [
-              "quick"
+              "feint"
             ]
           },
           "do": [
@@ -51591,7 +51610,8 @@
       "counters": [
         {
           "id": "tuu_tipsy",
-          "cap": 30
+          "cap": 30,
+          "growing": true
         }
       ],
       "records": [
@@ -51600,9 +51620,18 @@
           "on": "always",
           "if": [
             {
-              "read": "own.counter.tuu_tipsy",
-              "op": ">=",
-              "value": 10
+              "any": [
+                {
+                  "read": "own.counter.tuu_tipsy",
+                  "op": ">=",
+                  "value": 10
+                },
+                {
+                  "read": "own.life.tipsiness",
+                  "op": ">=",
+                  "value": 10
+                }
+              ]
             }
           ],
           "do": [
@@ -51644,8 +51673,9 @@
             {
               "mod": {
                 "L5": 6,
+                "kind": "art",
                 "not_tags": [
-                  "quick"
+                  "feint"
                 ]
               }
             }
@@ -51766,6 +51796,12 @@
             {
               "mod": {
                 "dampen_taken": 10
+              }
+            },
+            {
+              "mod": {
+                "dampen_taken": 10,
+                "is_crit": true
               }
             }
           ]
@@ -51918,7 +51954,8 @@
       "counters": [
         {
           "id": "mood_anger",
-          "cap": 15
+          "cap": 15,
+          "growing": true
         }
       ],
       "records": [
@@ -52176,7 +52213,9 @@
             {
               "mod": {
                 "L5": 1,
-                "dtype": "phys"
+                "tags": [
+                  "spear"
+                ]
               }
             }
           ]
@@ -52196,7 +52235,9 @@
             {
               "mod": {
                 "L2": -30,
-                "dtype": "phys"
+                "tags": [
+                  "spear"
+                ]
               }
             }
           ]
@@ -52385,9 +52426,46 @@
       ],
       "records": [
         {
-          "id": "eff:Autumn's Killing Qi",
+          "id": "eff:Autumn's Killing Qi autumn",
           "on": "always",
           "if": [
+            {
+              "read": "own.life.world_season",
+              "op": "==",
+              "value": 2
+            },
+            {
+              "read": "foe.hp_share",
+              "op": "<",
+              "value": 0.35
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L5": 40
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Autumn's Killing Qi off",
+          "on": "always",
+          "if": [
+            {
+              "any": [
+                {
+                  "read": "own.life.world_season",
+                  "op": "<",
+                  "value": 2
+                },
+                {
+                  "read": "own.life.world_season",
+                  "op": ">",
+                  "value": 2
+                }
+              ]
+            },
             {
               "read": "foe.hp_share",
               "op": "<",
@@ -52452,9 +52530,24 @@
       "host_dao": [
         "huyet"
       ],
-      "not_run": true,
-      "host": "cultivation",
-      "records": []
+      "records": [
+        {
+          "id": "eff:Awaken the Bloodline",
+          "on": "always",
+          "scale": {
+            "read": "own.life.blood_purity",
+            "per": 1,
+            "cap": 100
+          },
+          "do": [
+            {
+              "mod": {
+                "L1": 0.2
+              }
+            }
+          ]
+        }
+      ]
     },
     "Backed Up": {
       "rule": "While Sealed Qi holds, the foe's linh lực regeneration is dampened by 50.",
@@ -52471,7 +52564,7 @@
           "on": "pulse",
           "if": [
             {
-              "read": "foe.status.sealed_meridian",
+              "read": "foe.status.sealed_qi",
               "op": ">=",
               "value": 1
             }
@@ -52502,7 +52595,8 @@
           "do": [
             {
               "mod": {
-                "status_dur": 25
+                "status_chance": 10,
+                "kind": "curse"
               }
             }
           ]
@@ -52524,7 +52618,7 @@
           "on": "art_fired",
           "filter": {
             "tags": [
-              "quick"
+              "feint"
             ]
           },
           "limit": {
@@ -52596,6 +52690,13 @@
         {
           "id": "eff:Bare Branches",
           "on": "hit_landed",
+          "if": [
+            {
+              "read": "own.life.world_season",
+              "op": "==",
+              "value": 2
+            }
+          ],
           "limit": {
             "per_pulse": 1
           },
@@ -52622,10 +52723,15 @@
         {
           "id": "eff:Battle Streak",
           "on": "always",
+          "scale": {
+            "read": "own.life.win_streak",
+            "per": 1,
+            "cap": 20
+          },
           "do": [
             {
               "mod": {
-                "L1": 12
+                "L1": 1
               }
             }
           ]
@@ -52658,13 +52764,17 @@
         {
           "id": "eff:Beast Fears the Seal",
           "on": "always",
+          "if": [
+            {
+              "read": "foe.has_tag.creature",
+              "op": ">=",
+              "value": 1
+            }
+          ],
           "do": [
             {
               "mod": {
-                "dampen_taken": 10,
-                "tags": [
-                  "creature"
-                ]
+                "dampen_taken": 10
               }
             }
           ]
@@ -52797,6 +52907,13 @@
       "host_dao": [
         "hoa_change"
       ],
+      "states": [
+        {
+          "id": "hoa_become_elem",
+          "start": true,
+          "override_element": "earth"
+        }
+      ],
       "records": [
         {
           "id": "eff:Become the Element",
@@ -52913,7 +53030,7 @@
             {
               "free_hit": {
                 "c": 1.2,
-                "dtype": "force"
+                "dtype": "light"
               }
             }
           ]
@@ -52943,7 +53060,8 @@
       "counters": [
         {
           "id": "vc_beyond",
-          "cap": 60
+          "cap": 60,
+          "growing": true
         }
       ],
       "records": [
@@ -53045,16 +53163,10 @@
           "do": [
             {
               "status": {
-                "id": "bound",
-                "stacks": 1,
-                "side": "foe"
-              }
-            },
-            {
-              "status": {
-                "id": "slowed_time",
+                "id": "snared",
                 "stacks": 1,
                 "dur": 3,
+                "cap": 5,
                 "side": "foe"
               }
             }
@@ -53202,7 +53314,11 @@
           "do": [
             {
               "mod": {
-                "status_dur": 30
+                "cleanse_resist": 1.0,
+                "status_chance": 25,
+                "tags": [
+                  "curse"
+                ]
               }
             }
           ]
@@ -53221,7 +53337,8 @@
       "counters": [
         {
           "id": "tuu_tipsy",
-          "cap": 30
+          "cap": 30,
+          "growing": true
         }
       ],
       "records": [
@@ -53230,9 +53347,18 @@
           "on": "fight_start",
           "if": [
             {
-              "read": "own.counter.tuu_tipsy",
-              "op": ">=",
-              "value": 25
+              "any": [
+                {
+                  "read": "own.counter.tuu_tipsy",
+                  "op": ">=",
+                  "value": 30
+                },
+                {
+                  "read": "own.life.tipsiness",
+                  "op": ">=",
+                  "value": 30
+                }
+              ]
             }
           ],
           "do": [
@@ -53258,10 +53384,15 @@
         {
           "id": "eff:Blade Remembers",
           "on": "always",
+          "scale": {
+            "read": "own.life.kill_count",
+            "per": 1,
+            "cap": 20
+          },
           "do": [
             {
               "mod": {
-                "L1": 10
+                "L1": 1
               }
             }
           ]
@@ -53353,16 +53484,8 @@
           },
           "do": [
             {
-              "stacks": {
-                "el": "dark",
-                "n": 1,
-                "for": 3,
-                "side": "foe"
-              }
-            },
-            {
               "status": {
-                "id": "off_guard",
+                "id": "blinded",
                 "stacks": 1,
                 "dur": 3,
                 "side": "foe"
@@ -53453,7 +53576,11 @@
           "do": [
             {
               "mod": {
-                "blood_cast": 1,
+                "blood_cast": 1
+              }
+            },
+            {
+              "mod": {
                 "L5": 10,
                 "kind": "art"
               }
@@ -53465,9 +53592,9 @@
           "on": "art_fired",
           "if": [
             {
-              "read": "own.qi_share",
-              "op": "<",
-              "value": 0.5
+              "read": "event.hp_paid_share",
+              "op": ">",
+              "value": 0
             }
           ],
           "do": [
@@ -53523,10 +53650,7 @@
           "do": [
             {
               "mod": {
-                "blood_cast": 1,
-                "tags": [
-                  "saber"
-                ]
+                "blood_cast": 1
               }
             }
           ]
@@ -53535,15 +53659,13 @@
           "id": "eff:Blood Saber heal",
           "on": "tick_dealt",
           "filter": {
-            "dtype": "phys"
-          },
-          "limit": {
-            "per_pulse": 1
+            "status": "bleed"
           },
           "do": [
             {
               "heal": {
-                "share": 0.012
+                "of": "amount",
+                "share": 0.3
               }
             }
           ]
@@ -53602,15 +53724,21 @@
           },
           "if": [
             {
-              "read": "own.qi_share",
-              "op": "<",
-              "value": 0.5
+              "read": "event.hp_paid_share",
+              "op": ">",
+              "value": 0
             }
           ],
+          "scale": {
+            "read": "event.hp_paid_share",
+            "per": 0.01,
+            "floor": false,
+            "cap": 50
+          },
           "do": [
             {
               "shield": {
-                "body": 0.03
+                "body": 0.003
               }
             }
           ]
@@ -53632,9 +53760,9 @@
           "on": "art_fired",
           "if": [
             {
-              "read": "own.qi_share",
-              "op": "<",
-              "value": 0.5
+              "read": "event.hp_paid_share",
+              "op": ">",
+              "value": 0
             }
           ],
           "held": {
@@ -53675,7 +53803,8 @@
       "counters": [
         {
           "id": "ta_full_cycles",
-          "cap": 3
+          "cap": 3,
+          "growing": true
         }
       ],
       "records": [
@@ -53812,7 +53941,8 @@
       "counters": [
         {
           "id": "lotus_petals",
-          "cap": 15
+          "cap": 15,
+          "growing": true
         }
       ],
       "records": [
@@ -53982,7 +54112,7 @@
           "do": [
             {
               "mod": {
-                "dampen_taken": 15,
+                "companion_sink": 0.15,
                 "companion_power": 15
               }
             }
@@ -54182,7 +54312,6 @@
       "host_dao": [
         "cot"
       ],
-      "approx": "Represents bone companion soaking 20% of incoming hit damage via dampen_taken.",
       "records": [
         {
           "id": "eff:Bone Wall",
@@ -54190,7 +54319,7 @@
           "do": [
             {
               "mod": {
-                "dampen_taken": 20
+                "companion_sink": 0.2
               }
             }
           ]
@@ -54247,7 +54376,8 @@
       "counters": [
         {
           "id": "thuong_bore",
-          "cap": 5
+          "cap": 5,
+          "growing": true
         }
       ],
       "records": [
@@ -54255,13 +54385,32 @@
           "id": "eff:Bore In count",
           "on": "hit_landed",
           "filter": {
-            "dtype": "phys"
+            "tags": [
+              "spear"
+            ]
           },
           "do": [
             {
               "counter": {
                 "id": "thuong_bore",
                 "add": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Bore In reset",
+          "on": "hit_landed",
+          "filter": {
+            "not_tags": [
+              "spear"
+            ]
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "thuong_bore",
+                "set": 0
               }
             }
           ]
@@ -54278,7 +54427,9 @@
             {
               "mod": {
                 "pen": 3,
-                "dtype": "phys"
+                "tags": [
+                  "spear"
+                ]
               }
             }
           ]
@@ -54333,7 +54484,8 @@
       "counters": [
         {
           "id": "phe_hunger",
-          "cap": 25
+          "cap": 25,
+          "growing": true
         }
       ],
       "records": [
@@ -54387,16 +54539,22 @@
         {
           "id": "eff:Boundless Righteousness",
           "on": "always",
+          "scale": {
+            "read": "own.life.merit",
+            "per": 4,
+            "cap": 25,
+            "floor": true
+          },
           "do": [
             {
               "mod": {
-                "L5": 20,
+                "L5": 1,
                 "dtype": "light"
               }
             },
             {
               "mod": {
-                "L5": 20,
+                "L5": 1,
                 "dtype": "force"
               }
             }
@@ -54536,7 +54694,9 @@
             {
               "mod": {
                 "L5": 1,
-                "dtype": "phys"
+                "tags": [
+                  "spear"
+                ]
               }
             }
           ]
@@ -54643,7 +54803,8 @@
       "counters": [
         {
           "id": "tuu_tipsy",
-          "cap": 30
+          "cap": 30,
+          "growing": true
         }
       ],
       "records": [
@@ -54658,9 +54819,18 @@
           },
           "if": [
             {
-              "read": "own.counter.tuu_tipsy",
-              "op": ">=",
-              "value": 5
+              "any": [
+                {
+                  "read": "own.counter.tuu_tipsy",
+                  "op": ">=",
+                  "value": 5
+                },
+                {
+                  "read": "own.life.tipsiness",
+                  "op": ">=",
+                  "value": 5
+                }
+              ]
             }
           ],
           "do": [
@@ -54688,7 +54858,8 @@
       "counters": [
         {
           "id": "ta_full_cycles",
-          "cap": 3
+          "cap": 3,
+          "growing": true
         }
       ],
       "records": [
@@ -54822,15 +54993,11 @@
       "records": [
         {
           "id": "eff:Bronze Body",
-          "on": "blocked",
-          "limit": {
-            "per_pulse": 2
-          },
+          "on": "always",
           "do": [
             {
               "mod": {
-                "block": 20,
-                "for": 2.0
+                "double_block": 1
               }
             }
           ]
@@ -54853,6 +55020,7 @@
           "do": [
             {
               "mod": {
+                "double_block": 1,
                 "block": 40,
                 "art_speed": -30
               }
@@ -54940,7 +55108,8 @@
       "counters": [
         {
           "id": "mood_anger",
-          "cap": 25
+          "cap": 25,
+          "growing": true
         }
       ],
       "records": [
@@ -55039,7 +55208,8 @@
       "counters": [
         {
           "id": "mong_evade_keep",
-          "cap": 8
+          "cap": 8,
+          "growing": true
         }
       ],
       "records": [
@@ -55173,7 +55343,8 @@
       "counters": [
         {
           "id": "calamity_qi",
-          "cap": 18
+          "cap": 18,
+          "growing": true
         }
       ],
       "records": [
@@ -55229,7 +55400,8 @@
       "counters": [
         {
           "id": "calamity_qi",
-          "cap": 9
+          "cap": 9,
+          "growing": true
         }
       ],
       "records": [
@@ -55576,6 +55748,13 @@
                 "dur": 5,
                 "side": "foe"
               }
+            },
+            {
+              "counter": {
+                "side": "foe",
+                "tag": "growing",
+                "add": -1
+              }
             }
           ]
         }
@@ -55678,7 +55857,8 @@
       "counters": [
         {
           "id": "line_weight",
-          "cap": 75
+          "cap": 75,
+          "growing": true
         }
       ],
       "records": [
@@ -55807,9 +55987,23 @@
           "on": "always",
           "if": [
             {
-              "read": "foe.status.charmed",
-              "op": ">=",
-              "value": 1
+              "any": [
+                {
+                  "read": "foe.status.sealed_meridian",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "foe.status.heavy_breath",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "foe.status.charmed",
+                  "op": ">=",
+                  "value": 1
+                }
+              ]
             }
           ],
           "do": [
@@ -55886,7 +56080,8 @@
               "mod": {
                 "crit": 10,
                 "evade": 10,
-                "status_resist": 15
+                "status_resist": 15,
+                "status_chance": 10
               }
             }
           ]
@@ -56495,7 +56690,8 @@
       "counters": [
         {
           "id": "lotus_petals",
-          "cap": 15
+          "cap": 15,
+          "growing": true
         }
       ],
       "records": [
@@ -56706,7 +56902,8 @@
       "counters": [
         {
           "id": "mood_anger",
-          "cap": 25
+          "cap": 25,
+          "growing": true
         }
       ],
       "records": [
@@ -56742,12 +56939,18 @@
       "records": [
         {
           "id": "eff:Cold Glow",
-          "on": "soul_hit",
+          "on": "always",
+          "if": [
+            {
+              "read": "foe.status.ghost_fire",
+              "op": ">=",
+              "value": 1
+            }
+          ],
           "do": [
             {
               "mod": {
-                "soul_res": 10,
-                "for": 4
+                "soul_res": 10
               }
             }
           ]
@@ -56773,6 +56976,12 @@
                 "status_immune": 1,
                 "status": "charmed"
               }
+            },
+            {
+              "mod": {
+                "status_immune": 1,
+                "status": "afraid"
+              }
             }
           ]
         }
@@ -56790,7 +56999,8 @@
       "counters": [
         {
           "id": "line_weight",
-          "cap": 75
+          "cap": 75,
+          "growing": true
         }
       ],
       "records": [
@@ -56872,8 +57082,95 @@
       ],
       "records": [
         {
-          "id": "eff:Colour Change",
+          "id": "eff:Colour Change fire",
           "on": "art_fired",
+          "filter": {
+            "element": "wood"
+          },
+          "limit": {
+            "cooldown": 2.0
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "fire",
+                "kind": "buff",
+                "n": 3,
+                "for": 6,
+                "side": "own"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Colour Change earth",
+          "on": "art_fired",
+          "filter": {
+            "element": "fire"
+          },
+          "limit": {
+            "cooldown": 2.0
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "earth",
+                "kind": "buff",
+                "n": 3,
+                "for": 6,
+                "side": "own"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Colour Change metal",
+          "on": "art_fired",
+          "filter": {
+            "element": "earth"
+          },
+          "limit": {
+            "cooldown": 2.0
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "metal",
+                "kind": "buff",
+                "n": 3,
+                "for": 6,
+                "side": "own"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Colour Change water",
+          "on": "art_fired",
+          "filter": {
+            "element": "metal"
+          },
+          "limit": {
+            "cooldown": 2.0
+          },
+          "do": [
+            {
+              "stacks": {
+                "el": "water",
+                "kind": "buff",
+                "n": 3,
+                "for": 6,
+                "side": "own"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Colour Change wood",
+          "on": "art_fired",
+          "filter": {
+            "element": "water"
+          },
           "limit": {
             "cooldown": 2.0
           },
@@ -57186,7 +57483,8 @@
             {
               "status": {
                 "id": "sundered",
-                "dur": 3
+                "dtype": "chaos",
+                "dur": 4
               }
             },
             {
@@ -57258,9 +57556,24 @@
       "host_dao": [
         "kiep"
       ],
-      "not_run": true,
-      "host": "preparation",
-      "records": []
+      "records": [
+        {
+          "id": "eff:Court Disaster",
+          "on": "always",
+          "scale": {
+            "read": "own.life.calamity_marks",
+            "per": 1,
+            "cap": 30
+          },
+          "do": [
+            {
+              "mod": {
+                "L2": 0.3
+              }
+            }
+          ]
+        }
+      ]
     },
     "Courtesy": {
       "rule": "Decline NPC challenge duels without losing renown.",
@@ -57299,13 +57612,113 @@
       ],
       "records": [
         {
-          "id": "eff:Crack",
+          "id": "eff:Crack phys",
           "on": "crit",
+          "filter": {
+            "dtype": "phys"
+          },
           "do": [
             {
               "status": {
                 "id": "sundered",
-                "dur": 3
+                "dtype": "phys",
+                "dur": 4
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Crack fire",
+          "on": "crit",
+          "filter": {
+            "dtype": "fire"
+          },
+          "do": [
+            {
+              "status": {
+                "id": "sundered",
+                "dtype": "fire",
+                "dur": 4
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Crack cold",
+          "on": "crit",
+          "filter": {
+            "dtype": "cold"
+          },
+          "do": [
+            {
+              "status": {
+                "id": "sundered",
+                "dtype": "cold",
+                "dur": 4
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Crack lightning",
+          "on": "crit",
+          "filter": {
+            "dtype": "lightning"
+          },
+          "do": [
+            {
+              "status": {
+                "id": "sundered",
+                "dtype": "lightning",
+                "dur": 4
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Crack force",
+          "on": "crit",
+          "filter": {
+            "dtype": "force"
+          },
+          "do": [
+            {
+              "status": {
+                "id": "sundered",
+                "dtype": "force",
+                "dur": 4
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Crack chaos",
+          "on": "crit",
+          "filter": {
+            "dtype": "chaos"
+          },
+          "do": [
+            {
+              "status": {
+                "id": "sundered",
+                "dtype": "chaos",
+                "dur": 4
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Crack light",
+          "on": "crit",
+          "filter": {
+            "dtype": "light"
+          },
+          "do": [
+            {
+              "status": {
+                "id": "sundered",
+                "dtype": "light",
+                "dur": 4
               }
             }
           ]
@@ -57356,10 +57769,23 @@
           "limit": {
             "per_pulse": 1
           },
+          "if": [
+            {
+              "read": "event.hp_paid_share",
+              "op": ">",
+              "value": 0
+            }
+          ],
+          "scale": {
+            "read": "event.hp_paid_share",
+            "per": 0.01,
+            "floor": false,
+            "cap": 50
+          },
           "do": [
             {
               "shield": {
-                "body": 0.05
+                "body": 0.005
               }
             }
           ]
@@ -57461,7 +57887,8 @@
           "do": [
             {
               "mod": {
-                "curse_fast": 1
+                "curse_fast": 1,
+                "cleanse_resist": 1.0
               }
             }
           ]
@@ -57486,6 +57913,12 @@
               "mod": {
                 "status_immune": 1,
                 "status": "charmed"
+              }
+            },
+            {
+              "mod": {
+                "status_immune": 1,
+                "status": "afraid"
               }
             }
           ]
@@ -57561,6 +57994,13 @@
         {
           "id": "eff:Damned Anyway",
           "on": "always",
+          "if": [
+            {
+              "read": "own.fired_within.30.tag.forbidden",
+              "op": ">=",
+              "value": 1
+            }
+          ],
           "do": [
             {
               "mod": {
@@ -57615,10 +58055,15 @@
         {
           "id": "eff:Dao Heart",
           "on": "always",
+          "scale": {
+            "read": "own.life.dao_tam",
+            "per": 10,
+            "cap": 10
+          },
           "do": [
             {
               "mod": {
-                "soul_res": 15
+                "soul_res": 5
               }
             }
           ]
@@ -57946,11 +58391,21 @@
         {
           "id": "eff:Deep Palm",
           "on": "always",
+          "if": [
+            {
+              "read": "foe.status.internal_injury",
+              "op": ">=",
+              "value": 1
+            }
+          ],
           "do": [
             {
               "mod": {
                 "pen": 10,
-                "dtype": "force"
+                "dtype": "force",
+                "tags": [
+                  "palm"
+                ]
               }
             }
           ]
@@ -58092,9 +58547,23 @@
           "on": "always",
           "if": [
             {
-              "read": "foe.status.corpse_rot",
-              "op": ">=",
-              "value": 1
+              "any": [
+                {
+                  "read": "foe.has_tag.demonic",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "foe.has_tag.ghost",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "foe.has_tag.undead",
+                  "op": ">=",
+                  "value": 1
+                }
+              ]
             }
           ],
           "do": [
@@ -58110,7 +58579,17 @@
           "on": "always",
           "if": [
             {
-              "read": "foe.status.corpse_rot",
+              "read": "foe.has_tag.demonic",
+              "op": "<",
+              "value": 1
+            },
+            {
+              "read": "foe.has_tag.ghost",
+              "op": "<",
+              "value": 1
+            },
+            {
+              "read": "foe.has_tag.undead",
               "op": "<",
               "value": 1
             }
@@ -58237,18 +58716,16 @@
         {
           "id": "eff:Diamond Body",
           "on": "always",
-          "if": [
-            {
-              "read": "own.body_shield_share",
-              "op": ">",
-              "value": 0.01
-            }
-          ],
           "do": [
             {
               "mod": {
-                "dampen_taken": 30,
-                "dtype": "chaos"
+                "shield_no_wear": 1,
+                "dtype": "fire"
+              }
+            },
+            {
+              "mod": {
+                "body_stops_chaos": 0.3
               }
             }
           ]
@@ -58298,18 +58775,10 @@
         {
           "id": "eff:Diamond Never Breaks",
           "on": "always",
-          "if": [
-            {
-              "read": "own.body_shield_share",
-              "op": ">",
-              "value": 0.01
-            }
-          ],
           "do": [
             {
               "mod": {
-                "dampen_taken": 20,
-                "dtype": "chaos"
+                "body_stops_chaos": 0.5
               }
             }
           ]
@@ -58367,9 +58836,24 @@
       "host_dao": [
         "phe"
       ],
-      "not_run": true,
-      "host": "world_db",
-      "records": []
+      "records": [
+        {
+          "id": "eff:Digest",
+          "on": "always",
+          "scale": {
+            "read": "own.life.kill_count",
+            "per": 1,
+            "cap": 10
+          },
+          "do": [
+            {
+              "mod": {
+                "L1": 1
+              }
+            }
+          ]
+        }
+      ]
     },
     "Diligent": {
       "rule": "Seclusion cultivation progress +3%.",
@@ -58396,7 +58880,8 @@
       "counters": [
         {
           "id": "calamity_qi",
-          "cap": 18
+          "cap": 18,
+          "growing": true
         }
       ],
       "records": [
@@ -58607,12 +59092,29 @@
       ],
       "records": [
         {
-          "id": "eff:Divine Majesty",
+          "id": "eff:Divine Majesty base",
           "on": "always",
           "do": [
             {
               "mod": {
-                "evade": 8
+                "evade": 5
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Divine Majesty renown",
+          "on": "always",
+          "scale": {
+            "read": "own.life.renown",
+            "per": 1000,
+            "cap": 10,
+            "floor": true
+          },
+          "do": [
+            {
+              "mod": {
+                "evade": 1
               }
             }
           ]
@@ -58844,7 +59346,8 @@
           "do": [
             {
               "mod": {
-                "no_evade": 1
+                "no_evade": 1,
+                "escape": -100
               }
             }
           ]
@@ -58892,7 +59395,7 @@
       "host_dao": [
         "long"
       ],
-      "approx": "Approximates 0.6% max health flat hit scaling as L5 +15.",
+      "approx": "Base 0.6% max-health flat scaling approximated as L5 +15; Blood Purity scaling reads own.life.blood_purity live.",
       "records": [
         {
           "id": "eff:Dragon Blood",
@@ -58901,6 +59404,23 @@
             {
               "mod": {
                 "L5": 15
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Dragon Blood purity",
+          "on": "always",
+          "scale": {
+            "read": "own.life.blood_purity",
+            "per": 4,
+            "cap": 25,
+            "floor": true
+          },
+          "do": [
+            {
+              "mod": {
+                "L5": 1
               }
             }
           ]
@@ -58932,7 +59452,8 @@
       "counters": [
         {
           "id": "thuong_dragon",
-          "cap": 12
+          "cap": 12,
+          "growing": true
         }
       ],
       "records": [
@@ -58971,7 +59492,8 @@
       "counters": [
         {
           "id": "thuong_dragon",
-          "cap": 12
+          "cap": 12,
+          "growing": true
         }
       ],
       "records": [
@@ -59063,7 +59585,8 @@
       "counters": [
         {
           "id": "thuong_dragon",
-          "cap": 12
+          "cap": 12,
+          "growing": true
         }
       ],
       "records": [
@@ -59171,7 +59694,7 @@
             },
             {
               "status": {
-                "id": "off_guard",
+                "id": "afraid",
                 "dur": 2
               }
             }
@@ -59199,7 +59722,7 @@
             },
             {
               "status": {
-                "id": "off_guard",
+                "id": "afraid",
                 "dur": 2
               }
             }
@@ -59422,18 +59945,36 @@
       "counters": [
         {
           "id": "tuu_tipsy",
-          "cap": 30
+          "cap": 30,
+          "growing": true
         }
       ],
       "records": [
         {
-          "id": "eff:Drink Deep start",
+          "id": "eff:Drink Deep seed",
           "on": "fight_start",
+          "if": [
+            {
+              "read": "own.counter.tuu_tipsy",
+              "op": "==",
+              "value": 0
+            },
+            {
+              "read": "own.life.tipsiness",
+              "op": ">",
+              "value": 0
+            }
+          ],
+          "scale": {
+            "read": "own.life.tipsiness",
+            "per": 1,
+            "cap": 30
+          },
           "do": [
             {
               "counter": {
                 "id": "tuu_tipsy",
-                "add": 15
+                "add": 1
               }
             }
           ]
@@ -59549,14 +60090,8 @@
           ],
           "do": [
             {
-              "burn_qi": {
-                "of": "qi_max",
-                "share": 0.012
-              }
-            },
-            {
               "status": {
-                "id": "qi_disruption",
+                "id": "drowned",
                 "stacks": 1,
                 "dur": 4,
                 "side": "foe"
@@ -59617,10 +60152,40 @@
       "counters": [
         {
           "id": "tuu_tipsy",
-          "cap": 30
+          "cap": 30,
+          "growing": true
         }
       ],
       "records": [
+        {
+          "id": "eff:Drunken Fist seed",
+          "on": "fight_start",
+          "if": [
+            {
+              "read": "own.counter.tuu_tipsy",
+              "op": "==",
+              "value": 0
+            },
+            {
+              "read": "own.life.tipsiness",
+              "op": ">",
+              "value": 0
+            }
+          ],
+          "scale": {
+            "read": "own.life.tipsiness",
+            "per": 1,
+            "cap": 30
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "tuu_tipsy",
+                "add": 1
+              }
+            }
+          ]
+        },
         {
           "id": "eff:Drunken Fist evade",
           "on": "always",
@@ -59666,10 +60231,40 @@
       "counters": [
         {
           "id": "tuu_tipsy",
-          "cap": 30
+          "cap": 30,
+          "growing": true
         }
       ],
       "records": [
+        {
+          "id": "eff:Drunken Immortal seed",
+          "on": "fight_start",
+          "if": [
+            {
+              "read": "own.counter.tuu_tipsy",
+              "op": "==",
+              "value": 0
+            },
+            {
+              "read": "own.life.tipsiness",
+              "op": ">",
+              "value": 0
+            }
+          ],
+          "scale": {
+            "read": "own.life.tipsiness",
+            "per": 1,
+            "cap": 30
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "tuu_tipsy",
+                "add": 1
+              }
+            }
+          ]
+        },
         {
           "id": "eff:Drunken Immortal",
           "on": "always",
@@ -59885,7 +60480,7 @@
         {
           "id": "line_weight",
           "cap": 75,
-          "start": 5
+          "growing": true
         }
       ],
       "records": [
@@ -60139,6 +60734,13 @@
       "host_dao": [
         "hoa_change"
       ],
+      "states": [
+        {
+          "id": "hoa_elemental_form",
+          "start": true,
+          "override_element": "earth"
+        }
+      ],
       "records": [
         {
           "id": "eff:Elemental Form",
@@ -60147,7 +60749,8 @@
             {
               "mod": {
                 "resist": 60,
-                "stack_more": 50
+                "stack_more": 1.0,
+                "element": "earth"
               }
             }
           ]
@@ -60259,7 +60862,7 @@
           "on": "art_fired",
           "filter": {
             "tags": [
-              "quick"
+              "feint"
             ]
           },
           "do": [
@@ -60276,7 +60879,7 @@
           "on": "art_fired",
           "filter": {
             "tags": [
-              "quick"
+              "feint"
             ]
           },
           "limit": {
@@ -60412,7 +61015,7 @@
           "on": "hit_landed",
           "filter": {
             "tags": [
-              "quick"
+              "feint"
             ]
           },
           "limit": {
@@ -60555,7 +61158,8 @@
       "counters": [
         {
           "id": "ta_full_cycles",
-          "cap": 3
+          "cap": 3,
+          "growing": true
         }
       ],
       "records": [
@@ -60649,6 +61253,22 @@
         {
           "id": "eff:Endless Summer",
           "on": "always",
+          "if": [
+            {
+              "any": [
+                {
+                  "read": "own.life.world_season",
+                  "op": "==",
+                  "value": 0
+                },
+                {
+                  "read": "own.life.world_season",
+                  "op": "==",
+                  "value": 2
+                }
+              ]
+            }
+          ],
           "do": [
             {
               "mod": {
@@ -60683,7 +61303,8 @@
       "counters": [
         {
           "id": "endured_store",
-          "cap": 100
+          "cap": 100,
+          "growing": true
         }
       ],
       "records": [
@@ -60732,7 +61353,8 @@
       "counters": [
         {
           "id": "endured_store",
-          "cap": 50
+          "cap": 50,
+          "growing": true
         }
       ],
       "records": [
@@ -60838,14 +61460,6 @@
                 "stacks": 1,
                 "dur": 3,
                 "layer": 2
-              }
-            },
-            {
-              "status": {
-                "id": "charmed",
-                "side": "foe",
-                "stacks": 1,
-                "dur": 3
               }
             }
           ]
@@ -61033,10 +61647,15 @@
         {
           "id": "eff:Every Calamity Makes You Stronger",
           "on": "always",
+          "scale": {
+            "read": "own.life.calamity_marks",
+            "per": 1,
+            "cap": 60
+          },
           "do": [
             {
               "mod": {
-                "L2": 15
+                "L2": 0.5
               }
             }
           ]
@@ -61231,28 +61850,42 @@
           "on": "always",
           "if": [
             {
-              "read": "foe.status.corpse_rot",
-              "op": ">=",
-              "value": 1
+              "any": [
+                {
+                  "read": "foe.has_tag.demonic",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "foe.has_tag.ghost",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "foe.has_tag.undead",
+                  "op": ">=",
+                  "value": 1
+                }
+              ]
             }
           ],
           "do": [
             {
               "mod": {
                 "L5": 35,
-                "resist": 20,
-                "dtype": "chaos"
+                "soul_res": 12
               }
-            }
-          ]
-        },
-        {
-          "id": "eff:Exorcise soul",
-          "on": "always",
-          "do": [
+            },
             {
               "mod": {
-                "soul_res": 15
+                "dampen_taken": 25,
+                "dtype": "chaos"
+              }
+            },
+            {
+              "mod": {
+                "dampen_taken": 25,
+                "dtype": "soul"
               }
             }
           ]
@@ -61323,7 +61956,7 @@
           "do": [
             {
               "mod": {
-                "tick_block": 15
+                "tick_evade": 15
               }
             }
           ]
@@ -61493,7 +62126,8 @@
       "counters": [
         {
           "id": "tuu_tipsy",
-          "cap": 30
+          "cap": 30,
+          "growing": true
         }
       ],
       "records": [
@@ -61502,9 +62136,18 @@
           "on": "always",
           "if": [
             {
-              "read": "own.counter.tuu_tipsy",
-              "op": ">=",
-              "value": 10
+              "any": [
+                {
+                  "read": "own.counter.tuu_tipsy",
+                  "op": ">=",
+                  "value": 10
+                },
+                {
+                  "read": "own.life.tipsiness",
+                  "op": ">=",
+                  "value": 10
+                }
+              ]
             }
           ],
           "do": [
@@ -61529,7 +62172,8 @@
       "counters": [
         {
           "id": "tinh_stars",
-          "cap": 7
+          "cap": 7,
+          "growing": true
         },
         {
           "id": "tinh_meteors",
@@ -61923,7 +62567,8 @@
               "mod": {
                 "crit": 6,
                 "evade": 6,
-                "status_resist": 8
+                "status_resist": 8,
+                "status_chance": 6
               }
             }
           ]
@@ -61956,7 +62601,7 @@
             },
             {
               "status": {
-                "id": "slowed_time",
+                "id": "afraid",
                 "stacks": 1,
                 "dur": 2,
                 "side": "foe"
@@ -62017,7 +62662,8 @@
       "counters": [
         {
           "id": "phe_hunger",
-          "cap": 25
+          "cap": 25,
+          "growing": true
         }
       ],
       "records": [
@@ -62064,7 +62710,7 @@
                 "art_speed": 15,
                 "cost_red": 0.2,
                 "tags": [
-                  "quick"
+                  "feint"
                 ]
               }
             }
@@ -62311,7 +62957,9 @@
           "id": "eff:Find the Seam",
           "on": "crit",
           "filter": {
-            "dtype": "phys"
+            "tags": [
+              "spear"
+            ]
           },
           "limit": {
             "per_pulse": 1
@@ -62339,7 +62987,8 @@
       "counters": [
         {
           "id": "line_weight",
-          "cap": 75
+          "cap": 75,
+          "growing": true
         }
       ],
       "records": [
@@ -62403,6 +63052,13 @@
         {
           "id": "eff:First Green",
           "on": "fight_start",
+          "if": [
+            {
+              "read": "own.life.world_season",
+              "op": "==",
+              "value": 0
+            }
+          ],
           "do": [
             {
               "stacks": {
@@ -62532,7 +63188,9 @@
             {
               "mod": {
                 "opening_haste": 150,
-                "dtype": "phys"
+                "tags": [
+                  "spear"
+                ]
               }
             }
           ]
@@ -62602,6 +63260,35 @@
       "host_dao": [
         "ngu_hanh"
       ],
+      "counters": [
+        {
+          "id": "nh_body_rot",
+          "cap": 5
+        }
+      ],
+      "states": [
+        {
+          "id": "nh_body_wood",
+          "start": true,
+          "override_element": "wood"
+        },
+        {
+          "id": "nh_body_fire",
+          "override_element": "fire"
+        },
+        {
+          "id": "nh_body_earth",
+          "override_element": "earth"
+        },
+        {
+          "id": "nh_body_metal",
+          "override_element": "metal"
+        },
+        {
+          "id": "nh_body_water",
+          "override_element": "water"
+        }
+      ],
       "records": [
         {
           "id": "eff:Five Phases Body",
@@ -62611,6 +63298,114 @@
               "mod": {
                 "L5": 20,
                 "art_speed": 10
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Five Phases Body step",
+          "on": "art_fired",
+          "do": [
+            {
+              "counter": {
+                "id": "nh_body_rot",
+                "add": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Five Phases Body fire",
+          "on": "art_fired",
+          "if": [
+            {
+              "read": "own.counter.nh_body_rot",
+              "op": "==",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "state": {
+                "set": "nh_body_fire"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Five Phases Body earth",
+          "on": "art_fired",
+          "if": [
+            {
+              "read": "own.counter.nh_body_rot",
+              "op": "==",
+              "value": 2
+            }
+          ],
+          "do": [
+            {
+              "state": {
+                "set": "nh_body_earth"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Five Phases Body metal",
+          "on": "art_fired",
+          "if": [
+            {
+              "read": "own.counter.nh_body_rot",
+              "op": "==",
+              "value": 3
+            }
+          ],
+          "do": [
+            {
+              "state": {
+                "set": "nh_body_metal"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Five Phases Body water",
+          "on": "art_fired",
+          "if": [
+            {
+              "read": "own.counter.nh_body_rot",
+              "op": "==",
+              "value": 4
+            }
+          ],
+          "do": [
+            {
+              "state": {
+                "set": "nh_body_water"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Five Phases Body wood",
+          "on": "art_fired",
+          "if": [
+            {
+              "read": "own.counter.nh_body_rot",
+              "op": ">=",
+              "value": 5
+            }
+          ],
+          "do": [
+            {
+              "state": {
+                "set": "nh_body_wood"
+              }
+            },
+            {
+              "counter": {
+                "id": "nh_body_rot",
+                "set": 0
               }
             }
           ]
@@ -62632,9 +63427,32 @@
           "cap": 5
         }
       ],
+      "states": [
+        {
+          "id": "nh_wood",
+          "start": true,
+          "override_element": "wood"
+        },
+        {
+          "id": "nh_fire",
+          "override_element": "fire"
+        },
+        {
+          "id": "nh_earth",
+          "override_element": "earth"
+        },
+        {
+          "id": "nh_metal",
+          "override_element": "metal"
+        },
+        {
+          "id": "nh_water",
+          "override_element": "water"
+        }
+      ],
       "records": [
         {
-          "id": "eff:Five Turning",
+          "id": "eff:Five Turning step",
           "on": "art_fired",
           "do": [
             {
@@ -62647,6 +63465,102 @@
               "mod": {
                 "L5": 10,
                 "for": 2.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Five Turning fire",
+          "on": "art_fired",
+          "if": [
+            {
+              "read": "own.counter.nh_rot",
+              "op": "==",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "state": {
+                "set": "nh_fire"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Five Turning earth",
+          "on": "art_fired",
+          "if": [
+            {
+              "read": "own.counter.nh_rot",
+              "op": "==",
+              "value": 2
+            }
+          ],
+          "do": [
+            {
+              "state": {
+                "set": "nh_earth"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Five Turning metal",
+          "on": "art_fired",
+          "if": [
+            {
+              "read": "own.counter.nh_rot",
+              "op": "==",
+              "value": 3
+            }
+          ],
+          "do": [
+            {
+              "state": {
+                "set": "nh_metal"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Five Turning water",
+          "on": "art_fired",
+          "if": [
+            {
+              "read": "own.counter.nh_rot",
+              "op": "==",
+              "value": 4
+            }
+          ],
+          "do": [
+            {
+              "state": {
+                "set": "nh_water"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Five Turning wood",
+          "on": "art_fired",
+          "if": [
+            {
+              "read": "own.counter.nh_rot",
+              "op": ">=",
+              "value": 5
+            }
+          ],
+          "do": [
+            {
+              "state": {
+                "set": "nh_wood"
+              }
+            },
+            {
+              "counter": {
+                "id": "nh_rot",
+                "set": 0
               }
             }
           ]
@@ -62761,7 +63675,10 @@
           "do": [
             {
               "mod": {
-                "status_resist": 100
+                "status_immune": 1,
+                "tags": [
+                  "curse"
+                ]
               }
             }
           ]
@@ -62916,7 +63833,7 @@
           "do": [
             {
               "mod": {
-                "pen": 15,
+                "convert_least_resisted": 0.5,
                 "dtype": "fire"
               }
             }
@@ -62928,7 +63845,7 @@
           "do": [
             {
               "mod": {
-                "pen": 15,
+                "convert_least_resisted": 0.5,
                 "dtype": "chaos"
               }
             }
@@ -63154,7 +64071,10 @@
             {
               "mod": {
                 "L5": 15,
-                "hp_cost_red": 30
+                "hp_cost_red": 30,
+                "tags": [
+                  "forbidden"
+                ]
               }
             }
           ]
@@ -63228,6 +64148,7 @@
                 "id": "silence",
                 "stacks": 1,
                 "dur": 2,
+                "no_lockout": true,
                 "side": "foe"
               }
             }
@@ -63305,16 +64226,39 @@
       "host_dao": [
         "vo_cuc"
       ],
-      "approx": "Models Silence/Sundered immunity and halved Exposed via status_resist + curse_fast.",
       "records": [
         {
-          "id": "eff:Formless",
+          "id": "eff:Formless immune",
           "on": "always",
           "do": [
             {
               "mod": {
-                "status_resist": 35,
-                "curse_fast": 1
+                "status_immune": 1,
+                "status": "silence"
+              }
+            },
+            {
+              "mod": {
+                "status_immune": 1,
+                "status": "sundered"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Formless exposed",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.status.exposed",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "resist": 50
               }
             }
           ]
@@ -63400,13 +64344,25 @@
             "kind": "art"
           },
           "limit": {
-            "cooldown": 2.0
+            "cooldown": 1.0
           },
           "do": [
             {
               "free_hit": {
                 "c": 0.15,
                 "dtype": "soul"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Fox Fire x_soul",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "x_soul": 15,
+                "element": "fire"
               }
             }
           ]
@@ -63553,6 +64509,13 @@
           "filter": {
             "dtype": "cold"
           },
+          "if": [
+            {
+              "read": "own.life.world_season",
+              "op": "==",
+              "value": 3
+            }
+          ],
           "limit": {
             "per_pulse": 2
           },
@@ -63640,6 +64603,9 @@
                 "L5": 5,
                 "tags": [
                   "bow"
+                ],
+                "not_tags": [
+                  "quick"
                 ]
               }
             }
@@ -63750,7 +64716,8 @@
         {
           "id": "saber_fury",
           "cap": 20,
-          "each_for": 3.0
+          "each_for": 3.0,
+          "growing": true
         }
       ],
       "records": [
@@ -63804,7 +64771,8 @@
       "counters": [
         {
           "id": "vu_dew",
-          "cap": 30
+          "cap": 30,
+          "growing": true
         }
       ],
       "records": [
@@ -63879,13 +64847,15 @@
           "id": "eff:Ghost Fire",
           "on": "soul_hit",
           "limit": {
-            "cooldown": 3.0
+            "cooldown": 1.0
           },
           "do": [
             {
-              "free_hit": {
-                "c": 0.25,
-                "dtype": "soul"
+              "status": {
+                "id": "ghost_fire",
+                "stacks": 1,
+                "dur": 3,
+                "side": "foe"
               }
             }
           ]
@@ -63901,9 +64871,27 @@
       "host_dao": [
         "quy"
       ],
-      "not_run": true,
-      "host": "season_buff",
-      "records": []
+      "records": [
+        {
+          "id": "eff:Ghost Month",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.life.world_season",
+              "op": "==",
+              "value": 2
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L5": 15,
+                "dtype": "soul"
+              }
+            }
+          ]
+        }
+      ]
     },
     "Ghost Servant": {
       "rule": "Bind a ghost companion whose attacks strike as Soul blows bypassing standard wards.",
@@ -63923,6 +64911,34 @@
               "mod": {
                 "companion_power": 15,
                 "x_soul": 8
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Ghost Servant vs ghost",
+          "on": "always",
+          "if": [
+            {
+              "any": [
+                {
+                  "read": "foe.has_tag.ghost",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "foe.has_tag.undead",
+                  "op": ">=",
+                  "value": 1
+                }
+              ]
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L5": 10,
+                "dtype": "soul"
               }
             }
           ]
@@ -64109,10 +65125,15 @@
         {
           "id": "eff:Golden Body",
           "on": "always",
+          "scale": {
+            "read": "own.life.merit",
+            "per": 50,
+            "cap": 15
+          },
           "do": [
             {
               "mod": {
-                "shield_hold": 0.12
+                "shield_hold": 0.01
               }
             }
           ]
@@ -64298,7 +65319,8 @@
       "counters": [
         {
           "id": "tuu_tipsy",
-          "cap": 30
+          "cap": 30,
+          "growing": true
         }
       ],
       "records": [
@@ -64484,19 +65506,13 @@
       "host_dao": [
         "vu"
       ],
-      "counters": [
-        {
-          "id": "vu_fogged",
-          "cap": 15
-        }
-      ],
       "records": [
         {
           "id": "eff:Grey Cold",
           "on": "always",
           "if": [
             {
-              "read": "own.counter.vu_fogged",
+              "read": "foe.status.fogged",
               "op": ">=",
               "value": 1
             }
@@ -64804,15 +65820,13 @@
           "id": "eff:Haemorrhage heal",
           "on": "tick_dealt",
           "filter": {
-            "dtype": "phys"
-          },
-          "limit": {
-            "per_pulse": 1
+            "status": "bleed"
           },
           "do": [
             {
               "heal": {
-                "share": 0.01
+                "of": "amount",
+                "share": 0.2
               }
             }
           ]
@@ -65266,11 +66280,24 @@
         {
           "id": "eff:Heart Ward",
           "on": "always",
+          "if": [
+            {
+              "read": "own.life.dao_tam",
+              "op": ">=",
+              "value": 50
+            }
+          ],
           "do": [
             {
               "mod": {
                 "status_immune": 1,
                 "status": "charmed"
+              }
+            },
+            {
+              "mod": {
+                "status_immune": 1,
+                "status": "afraid"
               }
             }
           ]
@@ -65293,7 +66320,11 @@
           "do": [
             {
               "mod": {
-                "status_resist": 30,
+                "status_resist": 30
+              }
+            },
+            {
+              "mod": {
                 "status_immune": 1,
                 "status": "silence"
               }
@@ -65389,10 +66420,10 @@
           ],
           "do": [
             {
-              "stacks": {
-                "el": "earth",
-                "n": 2,
-                "for": 3,
+              "status": {
+                "id": "heat_haze",
+                "stacks": 1,
+                "dur": 2,
                 "side": "foe"
               }
             }
@@ -65413,6 +66444,13 @@
         {
           "id": "eff:Heat Wave",
           "on": "always",
+          "if": [
+            {
+              "read": "own.life.world_season",
+              "op": "==",
+              "value": 1
+            }
+          ],
           "do": [
             {
               "mod": {
@@ -65440,8 +66478,30 @@
           "do": [
             {
               "mod": {
-                "dampen_taken": 15,
-                "L5": 15
+                "foe_layer_clip": 1.1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Heaven Has No Favourites closes",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.layer.L2",
+              "op": ">=",
+              "value": 50
+            },
+            {
+              "read": "foe.layer.L2",
+              "op": "<=",
+              "value": 35
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "dmg_more": -0.15
               }
             }
           ]
@@ -65468,6 +66528,18 @@
               }
             }
           ]
+        },
+        {
+          "id": "eff:Heaven Has No Heart closes",
+          "on": "always",
+          "fixed": true,
+          "do": [
+            {
+              "mod": {
+                "no_conditional_l5": 1
+              }
+            }
+          ]
         }
       ]
     },
@@ -65482,19 +66554,93 @@
       ],
       "records": [
         {
-          "id": "eff:Heaven Is Impartial",
+          "id": "eff:Heaven Is Impartial L1",
           "on": "always",
           "if": [
             {
-              "read": "foe.boss",
+              "read": "foe.layer.L1",
               "op": ">=",
-              "value": 1
+              "value": 100
+            },
+            {
+              "read": "own.layer.L1",
+              "op": "<=",
+              "value": 75
             }
           ],
           "do": [
             {
               "mod": {
-                "L5": 15
+                "L5": 5
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Heaven Is Impartial L2",
+          "on": "always",
+          "if": [
+            {
+              "read": "foe.layer.L2",
+              "op": ">=",
+              "value": 40
+            },
+            {
+              "read": "own.layer.L2",
+              "op": "<=",
+              "value": 30
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L5": 5
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Heaven Is Impartial L3",
+          "on": "always",
+          "if": [
+            {
+              "read": "foe.layer.L3",
+              "op": ">=",
+              "value": 40
+            },
+            {
+              "read": "own.layer.L3",
+              "op": "<=",
+              "value": 30
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L5": 5
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Heaven Is Impartial L4",
+          "on": "always",
+          "if": [
+            {
+              "read": "foe.layer.L4",
+              "op": ">=",
+              "value": 30
+            },
+            {
+              "read": "own.layer.L4",
+              "op": "<=",
+              "value": 22
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L5": 5
               }
             }
           ]
@@ -65566,12 +66712,31 @@
       ],
       "records": [
         {
-          "id": "eff:Heaven Seal",
+          "id": "eff:Heaven Seal scale",
+          "on": "always",
+          "scale": {
+            "read": "own.divine_sense_lead",
+            "per": 0.03,
+            "cap": 30
+          },
+          "do": [
+            {
+              "mod": {
+                "L5": 1,
+                "tags": [
+                  "seal",
+                  "slow"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Heaven Seal acc",
           "on": "always",
           "do": [
             {
               "mod": {
-                "L5": 20,
                 "acc": 500,
                 "tags": [
                   "seal",
@@ -65686,7 +66851,51 @@
       "host_dao": [
         "thien_dao"
       ],
+      "counters": [
+        {
+          "id": "thien_foe_forbidden",
+          "cap": 1
+        }
+      ],
       "records": [
+        {
+          "id": "eff:Heaven's Punishment mark forbidden",
+          "on": "was_hit",
+          "filter": {
+            "tags": [
+              "forbidden"
+            ]
+          },
+          "limit": {
+            "per_fight": 1
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "thien_foe_forbidden",
+                "set": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Heaven's Punishment forbidden",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.counter.thien_foe_forbidden",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L5": 12
+              }
+            }
+          ]
+        },
         {
           "id": "eff:Heaven's Punishment rot",
           "on": "always",
@@ -65724,13 +66933,22 @@
           ]
         },
         {
-          "id": "eff:Heaven's Punishment boss",
+          "id": "eff:Heaven's Punishment demonic",
           "on": "always",
           "if": [
             {
-              "read": "foe.boss",
-              "op": ">=",
-              "value": 1
+              "any": [
+                {
+                  "read": "foe.has_tag.demonic",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "foe.broken",
+                  "op": ">=",
+                  "value": 1
+                }
+              ]
             }
           ],
           "do": [
@@ -65821,11 +67039,15 @@
               "mod": {
                 "L5": 60,
                 "sure_crit": 1,
-                "acc": 500,
                 "tags": [
                   "saber",
                   "slow"
                 ]
+              }
+            },
+            {
+              "mod": {
+                "acc": 500
               }
             }
           ]
@@ -66252,7 +67474,7 @@
           "do": [
             {
               "status": {
-                "id": "bound",
+                "id": "hooked",
                 "side": "foe",
                 "stacks": 1,
                 "dur": 3
@@ -66309,7 +67531,7 @@
         {
           "id": "saber_fury",
           "cap": 20,
-          "start": 5
+          "growing": true
         }
       ],
       "records": [
@@ -66382,10 +67604,15 @@
         {
           "id": "eff:Hundred Battles Unbeaten",
           "on": "always",
+          "scale": {
+            "read": "own.life.win_streak",
+            "per": 1,
+            "cap": 30
+          },
           "do": [
             {
               "mod": {
-                "L1": 24
+                "L1": 1
               }
             }
           ]
@@ -66404,7 +67631,8 @@
       "counters": [
         {
           "id": "phe_hunger",
-          "cap": 15
+          "cap": 15,
+          "growing": true
         }
       ],
       "records": [
@@ -66622,7 +67850,11 @@
           "do": [
             {
               "mod": {
-                "tick_block": 30,
+                "tick_block": 30
+              }
+            },
+            {
+              "mod": {
                 "resist": 20,
                 "dtype": "chaos"
               }
@@ -66644,6 +67876,13 @@
         {
           "id": "eff:Imperial Majesty aura",
           "on": "always",
+          "if": [
+            {
+              "read": "own.life.renown",
+              "op": ">=",
+              "value": 1
+            }
+          ],
           "do": [
             {
               "mod": {
@@ -66655,6 +67894,13 @@
         {
           "id": "eff:Imperial Majesty slow",
           "on": "fight_start",
+          "if": [
+            {
+              "read": "own.life.renown",
+              "op": ">=",
+              "value": 1
+            }
+          ],
           "do": [
             {
               "status": {
@@ -66791,7 +68037,8 @@
       "counters": [
         {
           "id": "si_obsession",
-          "cap": 40
+          "cap": 40,
+          "growing": true
         }
       ],
       "records": [
@@ -66965,58 +68212,20 @@
       "host_dao": [
         "chuong"
       ],
-      "counters": [
-        {
-          "id": "noi_thuong_hits",
-          "cap": 6
-        }
-      ],
       "records": [
         {
-          "id": "eff:Internal Injury mark",
+          "id": "eff:Internal Injury store",
           "on": "hit_landed",
           "filter": {
             "tags": [
               "palm"
             ]
           },
-          "limit": {
-            "per_pulse": 2
-          },
           "do": [
             {
-              "counter": {
-                "id": "noi_thuong_hits",
-                "add": 1
-              }
-            }
-          ]
-        },
-        {
-          "id": "eff:Internal Injury burst",
-          "on": "pulse",
-          "limit": {
-            "cooldown": 3.0
-          },
-          "if": [
-            {
-              "read": "own.counter.noi_thuong_hits",
-              "op": ">=",
-              "value": 1
-            }
-          ],
-          "do": [
-            {
-              "free_hit": {
-                "c": 0.35,
-                "dtype": "force",
-                "pass_shields": true
-              }
-            },
-            {
-              "counter": {
-                "id": "noi_thuong_hits",
-                "set": 0
+              "store_damage": {
+                "share": 0.3,
+                "every": 3
               }
             }
           ]
@@ -67032,31 +68241,27 @@
       "host_dao": [
         "vu"
       ],
-      "counters": [
-        {
-          "id": "vu_veiled",
-          "cap": 1
-        }
-      ],
       "records": [
         {
           "id": "eff:Into the Mist start",
           "on": "fight_start",
           "do": [
             {
-              "counter": {
-                "id": "vu_veiled",
-                "set": 1
+              "status": {
+                "id": "veiled",
+                "stacks": 1,
+                "dur": 300,
+                "side": "own"
               }
             }
           ]
         },
         {
-          "id": "eff:Into the Mist mod",
+          "id": "eff:Into the Mist crit",
           "on": "always",
           "if": [
             {
-              "read": "own.counter.vu_veiled",
+              "read": "own.status.veiled",
               "op": ">=",
               "value": 1
             }
@@ -67064,27 +68269,7 @@
           "do": [
             {
               "mod": {
-                "evade": 25,
                 "sure_crit": 1
-              }
-            }
-          ]
-        },
-        {
-          "id": "eff:Into the Mist break",
-          "on": "hit_landed",
-          "if": [
-            {
-              "read": "own.counter.vu_veiled",
-              "op": ">=",
-              "value": 1
-            }
-          ],
-          "do": [
-            {
-              "counter": {
-                "id": "vu_veiled",
-                "set": 0
               }
             }
           ]
@@ -67097,13 +68282,20 @@
               "read": "own.since_hit",
               "op": ">=",
               "value": 8
+            },
+            {
+              "read": "own.status.veiled",
+              "op": "<",
+              "value": 1
             }
           ],
           "do": [
             {
-              "counter": {
-                "id": "vu_veiled",
-                "set": 1
+              "status": {
+                "id": "veiled",
+                "stacks": 1,
+                "dur": 300,
+                "side": "own"
               }
             }
           ]
@@ -67156,7 +68348,8 @@
       "counters": [
         {
           "id": "endured_store",
-          "cap": 50
+          "cap": 50,
+          "growing": true
         }
       ],
       "records": [
@@ -67527,10 +68720,26 @@
         {
           "id": "eff:Justice",
           "on": "always",
+          "if": [
+            {
+              "any": [
+                {
+                  "read": "foe.has_tag.demonic",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "foe.life.kill_count",
+                  "op": ">=",
+                  "value": 1
+                }
+              ]
+            }
+          ],
           "do": [
             {
               "mod": {
-                "L5": 20,
+                "L5": 25,
                 "pierce": 10
               }
             }
@@ -67551,10 +68760,15 @@
         {
           "id": "eff:Karma Shield",
           "on": "fight_start",
+          "scale": {
+            "read": "own.life.merit",
+            "per": 10,
+            "cap": 15
+          },
           "do": [
             {
               "shield": {
-                "body": 0.1
+                "body": 0.01
               }
             }
           ]
@@ -67709,11 +68923,16 @@
         {
           "id": "eff:Killing Intent",
           "on": "fight_start",
+          "scale": {
+            "read": "own.life.kill_count",
+            "per": 10,
+            "cap": 15
+          },
           "do": [
             {
               "stacks": {
                 "el": "thunder",
-                "n": 8,
+                "n": 1,
                 "for": 12,
                 "side": "foe"
               }
@@ -67965,11 +69184,18 @@
       ],
       "records": [
         {
-          "id": "eff:Laid Bare",
+          "id": "eff:Laid Bare extend",
           "on": "hit_landed",
           "filter": {
             "dtype": "light"
           },
+          "if": [
+            {
+              "read": "foe.status.exposed",
+              "op": ">=",
+              "value": 1
+            }
+          ],
           "limit": {
             "per_pulse": 1
           },
@@ -67977,7 +69203,33 @@
             {
               "status": {
                 "id": "exposed",
-                "dur": 4
+                "dur": 1,
+                "dur_stack": true
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Laid Bare",
+          "on": "hit_landed",
+          "filter": {
+            "dtype": "light"
+          },
+          "if": [
+            {
+              "read": "foe.status.exposed",
+              "op": "==",
+              "value": 0
+            }
+          ],
+          "limit": {
+            "per_pulse": 1
+          },
+          "do": [
+            {
+              "status": {
+                "id": "exposed",
+                "dur": 3
               }
             }
           ]
@@ -67997,10 +69249,15 @@
         {
           "id": "eff:Lantern of Souls",
           "on": "always",
+          "scale": {
+            "read": "own.life.soul_charges",
+            "per": 1,
+            "cap": 9
+          },
           "do": [
             {
               "mod": {
-                "x_soul": 16
+                "x_soul": 4
               }
             }
           ]
@@ -68224,7 +69481,14 @@
           "do": [
             {
               "mod": {
-                "status_resist": 50
+                "status_immune": 1,
+                "status": "silence"
+              }
+            },
+            {
+              "mod": {
+                "status_immune": 1,
+                "status": "sealed_meridian"
               }
             }
           ]
@@ -68244,6 +69508,13 @@
         {
           "id": "eff:Lead Gently",
           "on": "always",
+          "if": [
+            {
+              "read": "own.life.soul_charges",
+              "op": ">=",
+              "value": 5
+            }
+          ],
           "do": [
             {
               "mod": {
@@ -68748,6 +70019,13 @@
           "limit": {
             "per_pulse": 2
           },
+          "if": [
+            {
+              "read": "foe.has_tag.demonic",
+              "op": ">=",
+              "value": 1
+            }
+          ],
           "do": [
             {
               "stacks": {
@@ -68824,12 +70102,18 @@
       ],
       "records": [
         {
-          "id": "eff:Limitless Births Taiji",
+          "id": "eff:Limitless Births Taiji L4",
           "on": "always",
+          "scale": {
+            "read": "own.layer.L2",
+            "per": 2,
+            "cap": 75,
+            "floor": true
+          },
           "do": [
             {
               "mod": {
-                "L4": 25
+                "L4": 1
               }
             }
           ]
@@ -68838,10 +70122,16 @@
           "id": "eff:Limitless Births Taiji closes",
           "on": "always",
           "fixed": true,
+          "scale": {
+            "read": "own.layer.L1",
+            "per": 2,
+            "cap": 200,
+            "floor": true
+          },
           "do": [
             {
               "mod": {
-                "L1": -25
+                "L1": -1
               }
             }
           ]
@@ -68928,7 +70218,14 @@
           "do": [
             {
               "mod": {
-                "status_dur": 33
+                "status_dur": 34,
+                "status": "heavy_breath"
+              }
+            },
+            {
+              "mod": {
+                "status_dur": 34,
+                "status": "sealed_meridian"
               }
             }
           ]
@@ -69016,7 +70313,8 @@
           "do": [
             {
               "mod": {
-                "status_dur": 25,
+                "status_dur_stack": 1,
+                "status_dur": 33,
                 "status": "exposed"
               }
             }
@@ -69036,7 +70334,8 @@
       "counters": [
         {
           "id": "si_obsession",
-          "cap": 40
+          "cap": 40,
+          "growing": true
         }
       ],
       "records": [
@@ -69126,6 +70425,14 @@
           "do": [
             {
               "mod": {
+                "cleanse_resist": 0.5,
+                "tags": [
+                  "poison"
+                ]
+              }
+            },
+            {
+              "mod": {
                 "stack_dur": 25,
                 "element": "wood"
               }
@@ -69146,7 +70453,8 @@
       "counters": [
         {
           "id": "tuu_tipsy",
-          "cap": 30
+          "cap": 30,
+          "growing": true
         }
       ],
       "records": [
@@ -69155,15 +70463,25 @@
           "on": "always",
           "if": [
             {
-              "read": "own.counter.tuu_tipsy",
-              "op": ">=",
-              "value": 5
+              "any": [
+                {
+                  "read": "own.counter.tuu_tipsy",
+                  "op": ">=",
+                  "value": 5
+                },
+                {
+                  "read": "own.life.tipsiness",
+                  "op": ">=",
+                  "value": 5
+                }
+              ]
             }
           ],
           "do": [
             {
               "mod": {
-                "status_resist": 20
+                "status_immune": 1,
+                "status": "afraid"
               }
             }
           ]
@@ -69243,6 +70561,13 @@
         {
           "id": "eff:Living Legend",
           "on": "always",
+          "if": [
+            {
+              "read": "own.life.renown",
+              "op": ">=",
+              "value": 1000
+            }
+          ],
           "do": [
             {
               "mod": {
@@ -69298,7 +70623,8 @@
       "counters": [
         {
           "id": "line_weight",
-          "cap": 75
+          "cap": 75,
+          "growing": true
         }
       ],
       "records": [
@@ -69487,7 +70813,8 @@
       "counters": [
         {
           "id": "hare_store",
-          "cap": 15
+          "cap": 15,
+          "growing": true
         }
       ],
       "records": [
@@ -69527,15 +70854,30 @@
           "on": "always",
           "if": [
             {
-              "read": "foe.status.charmed",
-              "op": ">=",
-              "value": 1
+              "any": [
+                {
+                  "read": "foe.status.sealed_meridian",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "foe.status.heavy_breath",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "foe.status.charmed",
+                  "op": ">=",
+                  "value": 1
+                }
+              ]
             }
           ],
           "do": [
             {
               "mod": {
-                "dampen_taken": 12
+                "dampen_taken": 70,
+                "is_crit": true
               }
             }
           ]
@@ -69558,6 +70900,9 @@
           "filter": {
             "tags": [
               "bow"
+            ],
+            "not_tags": [
+              "quick"
             ]
           },
           "do": [
@@ -69597,15 +70942,17 @@
           ],
           "do": [
             {
-              "decoy": {
-                "n": 2
+              "mod": {
+                "untargetable": 1,
+                "for": 3.0
               }
             },
             {
               "mod": {
                 "L5": 30,
                 "crit": 15,
-                "for": 3.0
+                "kind": "art",
+                "for": 8.0
               }
             }
           ]
@@ -69721,7 +71068,8 @@
       "counters": [
         {
           "id": "si_obsession",
-          "cap": 40
+          "cap": 40,
+          "growing": true
         }
       ],
       "records": [
@@ -69830,7 +71178,8 @@
       "counters": [
         {
           "id": "lotus_petals",
-          "cap": 9
+          "cap": 9,
+          "growing": true
         }
       ],
       "records": [
@@ -70075,7 +71424,8 @@
       "counters": [
         {
           "id": "mad_fury",
-          "cap": 50
+          "cap": 50,
+          "growing": true
         }
       ],
       "records": [
@@ -70271,9 +71621,24 @@
       "host_dao": [
         "kiep"
       ],
-      "not_run": true,
-      "host": "tribulation",
-      "records": []
+      "records": [
+        {
+          "id": "eff:Mark of Survival",
+          "on": "always",
+          "scale": {
+            "read": "own.life.tribulations_survived",
+            "per": 1,
+            "cap": 30
+          },
+          "do": [
+            {
+              "mod": {
+                "L2": 0.3
+              }
+            }
+          ]
+        }
+      ]
     },
     "Marrow Cleanses": {
       "rule": "Each pulse your regeneration heals you, cleanse 1 Poison or Corpse Rot stack (2 at 0.3+ pp regen).",
@@ -70463,7 +71828,9 @@
             {
               "mod": {
                 "acc": 100,
-                "dtype": "phys"
+                "tags": [
+                  "spear"
+                ]
               }
             }
           ]
@@ -70588,10 +71955,15 @@
         {
           "id": "eff:Merit Outweighs Heaven",
           "on": "fight_start",
+          "scale": {
+            "read": "own.life.merit",
+            "per": 10,
+            "cap": 15
+          },
           "do": [
             {
               "shield": {
-                "body": 0.15
+                "body": 0.01
               }
             }
           ]
@@ -70653,15 +72025,27 @@
       "host_dao": [
         "huyen"
       ],
-      "approx": "Approximates thần thức advantage mirage as +12 pp evade.",
       "records": [
         {
           "id": "eff:Mirage",
           "on": "always",
+          "if": [
+            {
+              "read": "own.divine_sense_lead",
+              "op": ">",
+              "value": 0
+            }
+          ],
+          "scale": {
+            "read": "own.divine_sense_lead",
+            "per": 0.05,
+            "cap": 15,
+            "floor": true
+          },
           "do": [
             {
               "mod": {
-                "evade": 12
+                "evade": 1
               }
             }
           ]
@@ -70758,12 +72142,6 @@
       "host_dao": [
         "vu"
       ],
-      "counters": [
-        {
-          "id": "vu_fogged",
-          "cap": 15
-        }
-      ],
       "records": [
         {
           "id": "eff:Mist in the Lungs",
@@ -70778,25 +72156,11 @@
               }
             },
             {
-              "counter": {
-                "id": "vu_fogged",
-                "add": 1
-              }
-            }
-          ]
-        },
-        {
-          "id": "eff:Mist in the Lungs evade",
-          "on": "always",
-          "scale": {
-            "read": "own.counter.vu_fogged",
-            "per": 1,
-            "cap": 15
-          },
-          "do": [
-            {
-              "mod": {
-                "evade": 1
+              "status": {
+                "id": "fogged",
+                "stacks": 1,
+                "dur": 5,
+                "side": "foe"
               }
             }
           ]
@@ -70835,24 +72199,14 @@
       "host_dao": [
         "vu"
       ],
-      "counters": [
-        {
-          "id": "vu_fogged",
-          "cap": 15
-        },
-        {
-          "id": "vu_veiled",
-          "cap": 1
-        }
-      ],
       "records": [
         {
           "id": "eff:Misty Rain",
           "on": "always",
           "scale": {
-            "read": "own.counter.vu_fogged",
+            "read": "foe.status.fogged",
             "per": 2,
-            "cap": 15
+            "cap": 10
           },
           "do": [
             {
@@ -70867,7 +72221,7 @@
           "on": "always",
           "if": [
             {
-              "read": "own.counter.vu_veiled",
+              "read": "own.status.veiled",
               "op": "<",
               "value": 1
             }
@@ -70894,7 +72248,8 @@
       "counters": [
         {
           "id": "motion_momentum",
-          "cap": 10
+          "cap": 10,
+          "growing": true
         }
       ],
       "records": [
@@ -71410,6 +72765,13 @@
           "limit": {
             "cooldown": 6.0
           },
+          "if": [
+            {
+              "read": "own.divine_sense_lead",
+              "op": ">",
+              "value": 0
+            }
+          ],
           "do": [
             {
               "decoy": {
@@ -71624,12 +72986,19 @@
         {
           "id": "eff:Name That Breaks Nerve",
           "on": "fight_start",
+          "if": [
+            {
+              "read": "own.life.renown",
+              "op": ">=",
+              "value": 100
+            }
+          ],
           "do": [
             {
               "status": {
-                "id": "slowed_time",
-                "stacks": 2,
-                "dur": 4,
+                "id": "weighed",
+                "stacks": 1,
+                "dur": 5,
                 "side": "foe"
               }
             }
@@ -71794,6 +73163,26 @@
             {
               "mod": {
                 "x_soul": 25
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Netherworld fire",
+          "on": "hit_landed",
+          "filter": {
+            "kind": "companion"
+          },
+          "limit": {
+            "per_pulse": 2
+          },
+          "do": [
+            {
+              "status": {
+                "id": "ghost_fire",
+                "stacks": 1,
+                "dur": 3,
+                "side": "foe"
               }
             }
           ]
@@ -71977,16 +73366,27 @@
       ],
       "records": [
         {
-          "id": "eff:Never in One Place",
+          "id": "eff:Never in One Place instant",
           "on": "always",
           "do": [
             {
               "mod": {
-                "escape": 25,
-                "art_speed": 25,
+                "escape_instant": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Never in One Place retry",
+          "on": "escape_failed",
+          "do": [
+            {
+              "mod": {
+                "art_speed": 100,
                 "tags": [
                   "escape"
-                ]
+                ],
+                "for": 10.0
               }
             }
           ]
@@ -72100,6 +73500,11 @@
           "on": "always",
           "if": [
             {
+              "read": "own.life.world_season",
+              "op": ">=",
+              "value": 2
+            },
+            {
               "read": "time",
               "op": "<=",
               "value": 8
@@ -72108,7 +73513,7 @@
           "do": [
             {
               "mod": {
-                "L5": 20
+                "L5": 40
               }
             }
           ]
@@ -72199,7 +73604,8 @@
       "counters": [
         {
           "id": "thuong_dragon",
-          "cap": 12
+          "cap": 12,
+          "growing": true
         }
       ],
       "records": [
@@ -72266,13 +73672,25 @@
             "kind": "art"
           },
           "limit": {
-            "cooldown": 2.0
+            "cooldown": 1.0
           },
           "do": [
             {
               "free_hit": {
                 "c": 0.3,
                 "dtype": "soul"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Nine-Tailed Fox x_soul",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "x_soul": 30,
+                "element": "fire"
               }
             }
           ]
@@ -72292,10 +73710,15 @@
         {
           "id": "eff:Ninefold Lantern",
           "on": "always",
+          "scale": {
+            "read": "own.life.soul_charges",
+            "per": 1,
+            "cap": 18
+          },
           "do": [
             {
               "mod": {
-                "x_soul": 40
+                "x_soul": 5
               }
             }
           ]
@@ -72333,13 +73756,8 @@
           "do": [
             {
               "mod": {
-                "resist": 50,
-                "dtype": "chaos"
-              }
-            },
-            {
-              "mod": {
-                "soul_res": 30
+                "body_stops_chaos": 0.5,
+                "body_stops_soul": 0.3
               }
             }
           ]
@@ -72599,10 +74017,11 @@
             },
             {
               "status": {
-                "id": "charmed",
+                "id": "sealed_meridian",
                 "side": "foe",
                 "stacks": 1,
-                "dur": 3
+                "dur": 3,
+                "layer": 2
               }
             }
           ]
@@ -72884,6 +74303,18 @@
       ],
       "records": [
         {
+          "id": "eff:Nothing Hides stack",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "status_dur_stack": 1,
+                "status": "exposed"
+              }
+            }
+          ]
+        },
+        {
           "id": "eff:Nothing Hides",
           "on": "hit_landed",
           "filter": {
@@ -72893,7 +74324,8 @@
             {
               "status": {
                 "id": "exposed",
-                "dur": 5,
+                "dur": 3,
+                "dur_stack": true,
                 "no_lockout": true
               }
             }
@@ -73011,8 +74443,11 @@
       ],
       "records": [
         {
-          "id": "eff:Nothing Spared",
+          "id": "eff:Nothing Spared phys",
           "on": "crit",
+          "filter": {
+            "dtype": "phys"
+          },
           "if": [
             {
               "read": "own.hp_share",
@@ -73024,7 +74459,146 @@
             {
               "status": {
                 "id": "sundered",
-                "dur": 3
+                "dtype": "phys",
+                "dur": 4
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Nothing Spared fire",
+          "on": "crit",
+          "filter": {
+            "dtype": "fire"
+          },
+          "if": [
+            {
+              "read": "own.hp_share",
+              "op": "<",
+              "value": 0.5
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "sundered",
+                "dtype": "fire",
+                "dur": 4
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Nothing Spared cold",
+          "on": "crit",
+          "filter": {
+            "dtype": "cold"
+          },
+          "if": [
+            {
+              "read": "own.hp_share",
+              "op": "<",
+              "value": 0.5
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "sundered",
+                "dtype": "cold",
+                "dur": 4
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Nothing Spared lightning",
+          "on": "crit",
+          "filter": {
+            "dtype": "lightning"
+          },
+          "if": [
+            {
+              "read": "own.hp_share",
+              "op": "<",
+              "value": 0.5
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "sundered",
+                "dtype": "lightning",
+                "dur": 4
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Nothing Spared force",
+          "on": "crit",
+          "filter": {
+            "dtype": "force"
+          },
+          "if": [
+            {
+              "read": "own.hp_share",
+              "op": "<",
+              "value": 0.5
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "sundered",
+                "dtype": "force",
+                "dur": 4
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Nothing Spared chaos",
+          "on": "crit",
+          "filter": {
+            "dtype": "chaos"
+          },
+          "if": [
+            {
+              "read": "own.hp_share",
+              "op": "<",
+              "value": 0.5
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "sundered",
+                "dtype": "chaos",
+                "dur": 4
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Nothing Spared light",
+          "on": "crit",
+          "filter": {
+            "dtype": "light"
+          },
+          "if": [
+            {
+              "read": "own.hp_share",
+              "op": "<",
+              "value": 0.5
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "sundered",
+                "dtype": "light",
+                "dur": 4
               }
             }
           ]
@@ -73125,7 +74699,8 @@
       "counters": [
         {
           "id": "si_obsession",
-          "cap": 40
+          "cap": 40,
+          "growing": true
         }
       ],
       "pool_more": {
@@ -73394,10 +74969,21 @@
           "do": [
             {
               "status": {
-                "id": "charmed",
+                "id": "heavy_breath",
                 "side": "foe",
                 "stacks": 1,
-                "dur": 3
+                "dur": 3,
+                "no_lockout": true
+              }
+            },
+            {
+              "status": {
+                "id": "sealed_meridian",
+                "side": "foe",
+                "stacks": 1,
+                "dur": 3,
+                "layer": 2,
+                "no_lockout": true
               }
             },
             {
@@ -73466,23 +75052,24 @@
       "records": [
         {
           "id": "eff:One Palm, a Mountain Falls burst",
-          "on": "pulse",
-          "limit": {
-            "cooldown": 2.0
+          "on": "hit_landed",
+          "filter": {
+            "tags": [
+              "palm"
+            ]
           },
-          "if": [
-            {
-              "read": "time",
-              "op": ">=",
-              "value": 2.0
-            }
-          ],
           "do": [
             {
-              "free_hit": {
-                "c": 0.55,
-                "dtype": "force",
-                "pass_shields": true
+              "status": {
+                "id": "internal_injury",
+                "every": 2,
+                "side": "foe"
+              }
+            },
+            {
+              "store_damage": {
+                "share": 0.3,
+                "every": 2
               }
             }
           ]
@@ -73722,7 +75309,8 @@
       "counters": [
         {
           "id": "lotus_petals",
-          "cap": 15
+          "cap": 15,
+          "growing": true
         }
       ],
       "records": [
@@ -73772,7 +75360,7 @@
           "do": [
             {
               "status": {
-                "id": "off_guard",
+                "id": "afraid",
                 "dur": 2
               }
             }
@@ -74074,7 +75662,8 @@
       "counters": [
         {
           "id": "endured_store",
-          "cap": 50
+          "cap": 50,
+          "growing": true
         }
       ],
       "records": [
@@ -74271,21 +75860,46 @@
       "host_dao": [
         "vo_cuc"
       ],
+      "counters": [
+        {
+          "id": "vc_past_limit",
+          "cap": 100,
+          "growing": true
+        }
+      ],
       "records": [
         {
-          "id": "eff:Past the Limit",
-          "on": "always",
+          "id": "eff:Past the Limit grow",
+          "on": "pulse",
           "if": [
             {
-              "read": "time",
+              "read": "own.layer.L5",
               "op": ">=",
-              "value": 40.0
+              "value": 100
             }
           ],
           "do": [
             {
+              "counter": {
+                "id": "vc_past_limit",
+                "add": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Past the Limit bonus",
+          "on": "always",
+          "scale": {
+            "read": "own.counter.vc_past_limit",
+            "per": 1,
+            "cap": 100,
+            "floor": true
+          },
+          "do": [
+            {
               "mod": {
-                "crit_mult": 20
+                "crit_mult": 0.5
               }
             }
           ]
@@ -74304,7 +75918,8 @@
       "counters": [
         {
           "id": "patience_secs",
-          "cap": 60
+          "cap": 60,
+          "growing": true
         }
       ],
       "records": [
@@ -74422,6 +76037,9 @@
                 "acc": 50,
                 "tags": [
                   "bow"
+                ],
+                "not_tags": [
+                  "quick"
                 ]
               }
             }
@@ -74552,7 +76170,8 @@
           "do": [
             {
               "mod": {
-                "curse_fast": 1
+                "curse_fast": 1,
+                "cleanse_resist": 1.0
               }
             }
           ]
@@ -74958,10 +76577,15 @@
         {
           "id": "eff:Poison Is Food",
           "on": "always",
+          "scale": {
+            "read": "own.life.dan_doc",
+            "per": 2,
+            "cap": 40
+          },
           "do": [
             {
               "mod": {
-                "L5": 15
+                "L5": 1
               }
             }
           ]
@@ -75063,50 +76687,20 @@
       "host_dao": [
         "quy"
       ],
-      "counters": [
-        {
-          "id": "quy_possessed",
-          "cap": 1,
-          "each_for": 5.0
-        }
-      ],
       "records": [
         {
-          "id": "eff:Possess mark",
+          "id": "eff:Possess",
           "on": "soul_hit",
           "limit": {
             "cooldown": 8.0
           },
           "do": [
             {
-              "counter": {
-                "id": "quy_possessed",
-                "set": 1
-              }
-            }
-          ]
-        },
-        {
-          "id": "eff:Possess recoil",
-          "on": "was_hit",
-          "if": [
-            {
-              "read": "own.counter.quy_possessed",
-              "op": ">=",
-              "value": 1
-            }
-          ],
-          "do": [
-            {
-              "return_damage": {
-                "share": 0.3,
-                "dtype": "soul"
-              }
-            },
-            {
-              "counter": {
-                "id": "quy_possessed",
-                "set": 0
+              "status": {
+                "id": "possessed",
+                "stacks": 1,
+                "dur": 5,
+                "side": "foe"
               }
             }
           ]
@@ -75197,6 +76791,7 @@
                 "id": "qi_disruption",
                 "stacks": 1,
                 "dur": 4,
+                "cap": 4,
                 "side": "foe"
               }
             }
@@ -75410,23 +77005,30 @@
       ],
       "records": [
         {
+          "id": "eff:Puppet of the Dead echo",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "curse_effect": 100,
+                "status": "possessed"
+              }
+            }
+          ]
+        },
+        {
           "id": "eff:Puppet of the Dead",
-          "on": "was_hit",
+          "on": "soul_hit",
           "limit": {
             "cooldown": 12.0
           },
-          "if": [
-            {
-              "read": "event.amount",
-              "op": ">",
-              "value": 0
-            }
-          ],
           "do": [
             {
-              "return_damage": {
-                "share": 0.6,
-                "dtype": "soul"
+              "status": {
+                "id": "possessed",
+                "stacks": 1,
+                "dur": 5,
+                "side": "foe"
               }
             }
           ]
@@ -75445,15 +77047,23 @@
       "records": [
         {
           "id": "eff:Puppet's Fumble",
-          "on": "soul_hit",
+          "on": "pulse",
           "limit": {
-            "cooldown": 6.0
+            "cooldown": 4.0
           },
+          "if": [
+            {
+              "read": "foe.status.possessed",
+              "op": ">=",
+              "value": 1
+            }
+          ],
           "do": [
             {
               "status": {
                 "id": "heavy_breath",
                 "stacks": 1,
+                "dur": 2,
                 "side": "foe"
               }
             }
@@ -75773,7 +77383,8 @@
       "counters": [
         {
           "id": "mood_anger",
-          "cap": 25
+          "cap": 25,
+          "growing": true
         }
       ],
       "records": [
@@ -76115,6 +77726,9 @@
           "filter": {
             "tags": [
               "bow"
+            ],
+            "not_tags": [
+              "slow"
             ]
           },
           "limit": {
@@ -76143,7 +77757,8 @@
       "counters": [
         {
           "id": "vu_robe",
-          "cap": 10
+          "cap": 10,
+          "growing": true
         }
       ],
       "records": [
@@ -76361,7 +77976,8 @@
       "counters": [
         {
           "id": "line_weight",
-          "cap": 75
+          "cap": 75,
+          "growing": true
         }
       ],
       "records": [
@@ -76457,7 +78073,8 @@
       "counters": [
         {
           "id": "bi_ngan_petals",
-          "cap": 10
+          "cap": 10,
+          "growing": true
         }
       ],
       "records": [
@@ -76622,11 +78239,26 @@
         {
           "id": "eff:Released",
           "on": "always",
+          "if": [
+            {
+              "any": [
+                {
+                  "read": "foe.has_tag.ghost",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "foe.has_tag.undead",
+                  "op": ">=",
+                  "value": 1
+                }
+              ]
+            }
+          ],
           "do": [
             {
               "mod": {
-                "L5": 10,
-                "dtype": "soul"
+                "L5": 20
               }
             }
           ]
@@ -76718,12 +78350,73 @@
               "read": "own.hp_share",
               "op": "<=",
               "value": 0.3
+            },
+            {
+              "read": "foe.hp_share",
+              "op": ">=",
+              "value": 0.9
             }
           ],
           "do": [
             {
               "mod": {
-                "escape": 100
+                "escape_sure": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Resign mid",
+          "on": "always",
+          "if": [
+            {
+              "read": "time",
+              "op": ">=",
+              "value": 20.0
+            },
+            {
+              "read": "own.hp_share",
+              "op": "<=",
+              "value": 0.2
+            },
+            {
+              "read": "foe.hp_share",
+              "op": ">=",
+              "value": 0.6
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "escape_sure": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Resign low",
+          "on": "always",
+          "if": [
+            {
+              "read": "time",
+              "op": ">=",
+              "value": 20.0
+            },
+            {
+              "read": "own.hp_share",
+              "op": "<=",
+              "value": 0.1
+            },
+            {
+              "read": "foe.hp_share",
+              "op": ">=",
+              "value": 0.3
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "escape_sure": 1
               }
             }
           ]
@@ -76863,15 +78556,65 @@
       "host_dao": [
         "vo_cuc"
       ],
-      "approx": "Layer-read balancing approximated as L5 +15.",
       "records": [
         {
-          "id": "eff:Return to One",
+          "id": "eff:Return to One L2",
           "on": "always",
+          "if": [
+            {
+              "any": [
+                {
+                  "read": "own.layer.L2",
+                  "op": ">=",
+                  "value": 100
+                },
+                {
+                  "read": "own.layer.L4",
+                  "op": "<",
+                  "value": 50
+                }
+              ]
+            }
+          ],
+          "scale": {
+            "read": "own.layer.L2",
+            "per": 4,
+            "cap": 25,
+            "floor": true
+          },
           "do": [
             {
               "mod": {
-                "L5": 15
+                "L5": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Return to One L4",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.layer.L2",
+              "op": "<",
+              "value": 100
+            },
+            {
+              "read": "own.layer.L4",
+              "op": ">=",
+              "value": 50
+            }
+          ],
+          "scale": {
+            "read": "own.layer.L4",
+            "per": 4,
+            "cap": 25,
+            "floor": true
+          },
+          "do": [
+            {
+              "mod": {
+                "L5": 1
               }
             }
           ]
@@ -76985,7 +78728,6 @@
       "host_dao": [
         "dai"
       ],
-      "approx": "Approximates dampen-ignoring hits via pierce +15 and L5 +10.",
       "records": [
         {
           "id": "eff:Return to the True",
@@ -76993,8 +78735,7 @@
           "do": [
             {
               "mod": {
-                "pierce": 15,
-                "L5": 10
+                "ignore_dampen": 1
               }
             }
           ]
@@ -77176,6 +78917,22 @@
         {
           "id": "eff:Righteousness Answers",
           "on": "always",
+          "if": [
+            {
+              "any": [
+                {
+                  "read": "foe.has_tag.demonic",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "foe.life.kill_count",
+                  "op": ">=",
+                  "value": 1
+                }
+              ]
+            }
+          ],
           "do": [
             {
               "mod": {
@@ -77255,7 +79012,8 @@
       "counters": [
         {
           "id": "tinh_stars",
-          "cap": 7
+          "cap": 7,
+          "growing": true
         }
       ],
       "records": [
@@ -77333,6 +79091,7 @@
                 "id": "silence",
                 "stacks": 1,
                 "dur": 2,
+                "no_lockout": true,
                 "side": "foe"
               }
             }
@@ -77352,7 +79111,8 @@
       "counters": [
         {
           "id": "saber_fury",
-          "cap": 20
+          "cap": 20,
+          "growing": true
         }
       ],
       "records": [
@@ -77524,13 +79284,141 @@
           "cap": 4
         }
       ],
-      "approx": "Tracks distinct damage types up to 4 for L5 +8 each (cap +32).",
       "records": [
         {
-          "id": "eff:Ruin track",
+          "id": "eff:Ruin phys",
           "on": "hit_landed",
+          "filter": {
+            "dtype": "phys"
+          },
           "limit": {
-            "cooldown": 2.0
+            "per_fight": 1
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "diet_ruin_types",
+                "add": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Ruin fire",
+          "on": "hit_landed",
+          "filter": {
+            "dtype": "fire"
+          },
+          "limit": {
+            "per_fight": 1
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "diet_ruin_types",
+                "add": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Ruin cold",
+          "on": "hit_landed",
+          "filter": {
+            "dtype": "cold"
+          },
+          "limit": {
+            "per_fight": 1
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "diet_ruin_types",
+                "add": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Ruin lightning",
+          "on": "hit_landed",
+          "filter": {
+            "dtype": "lightning"
+          },
+          "limit": {
+            "per_fight": 1
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "diet_ruin_types",
+                "add": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Ruin force",
+          "on": "hit_landed",
+          "filter": {
+            "dtype": "force"
+          },
+          "limit": {
+            "per_fight": 1
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "diet_ruin_types",
+                "add": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Ruin chaos",
+          "on": "hit_landed",
+          "filter": {
+            "dtype": "chaos"
+          },
+          "limit": {
+            "per_fight": 1
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "diet_ruin_types",
+                "add": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Ruin light",
+          "on": "hit_landed",
+          "filter": {
+            "dtype": "light"
+          },
+          "limit": {
+            "per_fight": 1
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "diet_ruin_types",
+                "add": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Ruin soul",
+          "on": "hit_landed",
+          "filter": {
+            "dtype": "soul"
+          },
+          "limit": {
+            "per_fight": 1
           },
           "do": [
             {
@@ -77679,7 +79567,8 @@
       "counters": [
         {
           "id": "thuong_runup",
-          "cap": 5
+          "cap": 5,
+          "growing": true
         }
       ],
       "records": [
@@ -77687,7 +79576,9 @@
           "id": "eff:Run-Up count",
           "on": "hit_landed",
           "filter": {
-            "dtype": "phys"
+            "tags": [
+              "spear"
+            ]
           },
           "if": [
             {
@@ -77724,7 +79615,9 @@
             {
               "mod": {
                 "L5": 5,
-                "dtype": "phys"
+                "tags": [
+                  "spear"
+                ]
               }
             }
           ]
@@ -78539,7 +80432,7 @@
           "do": [
             {
               "status": {
-                "id": "sealed_meridian",
+                "id": "sealed_qi",
                 "dur": 3
               }
             }
@@ -78584,12 +80477,82 @@
       ],
       "records": [
         {
-          "id": "eff:Season's Turn",
+          "id": "eff:Season's Turn spring",
           "on": "fight_start",
+          "if": [
+            {
+              "read": "own.life.world_season",
+              "op": "==",
+              "value": 0
+            }
+          ],
           "do": [
             {
               "stacks": {
                 "el": "wood",
+                "n": 10,
+                "for": 8,
+                "side": "own"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Season's Turn summer",
+          "on": "fight_start",
+          "if": [
+            {
+              "read": "own.life.world_season",
+              "op": "==",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "stacks": {
+                "el": "fire",
+                "n": 10,
+                "for": 8,
+                "side": "own"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Season's Turn autumn",
+          "on": "fight_start",
+          "if": [
+            {
+              "read": "own.life.world_season",
+              "op": "==",
+              "value": 2
+            }
+          ],
+          "do": [
+            {
+              "stacks": {
+                "el": "metal",
+                "n": 10,
+                "for": 8,
+                "side": "own"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Season's Turn winter",
+          "on": "fight_start",
+          "if": [
+            {
+              "read": "own.life.world_season",
+              "op": "==",
+              "value": 3
+            }
+          ],
+          "do": [
+            {
+              "stacks": {
+                "el": "water",
                 "n": 10,
                 "for": 8,
                 "side": "own"
@@ -78615,10 +80578,21 @@
           "do": [
             {
               "status": {
-                "id": "charmed",
+                "id": "heavy_breath",
                 "side": "foe",
                 "stacks": 1,
-                "dur": 4
+                "dur": 4,
+                "no_lockout": true
+              }
+            },
+            {
+              "status": {
+                "id": "sealed_meridian",
+                "side": "foe",
+                "stacks": 1,
+                "dur": 4,
+                "layer": 2,
+                "no_lockout": true
               }
             }
           ]
@@ -78982,7 +80956,8 @@
       "counters": [
         {
           "id": "tinh_stars",
-          "cap": 7
+          "cap": 7,
+          "growing": true
         }
       ],
       "pool_more": {
@@ -79034,7 +81009,8 @@
       "counters": [
         {
           "id": "ht_images",
-          "cap": 5
+          "cap": 5,
+          "growing": true
         }
       ],
       "records": [
@@ -79121,22 +81097,16 @@
       "host_dao": [
         "chuong"
       ],
-      "counters": [
-        {
-          "id": "noi_thuong_hits",
-          "cap": 6
-        }
-      ],
       "records": [
         {
           "id": "eff:Shaken Meridians",
           "on": "pulse",
           "limit": {
-            "cooldown": 4.0
+            "cooldown": 3.0
           },
           "if": [
             {
-              "read": "own.counter.noi_thuong_hits",
+              "read": "foe.status.internal_injury",
               "op": ">=",
               "value": 1
             }
@@ -79166,6 +81136,13 @@
         {
           "id": "eff:Shame the Wicked",
           "on": "always",
+          "if": [
+            {
+              "read": "foe.has_tag.demonic",
+              "op": ">=",
+              "value": 1
+            }
+          ],
           "do": [
             {
               "mod": {
@@ -79324,6 +81301,17 @@
       ],
       "records": [
         {
+          "id": "eff:Shared Mind lockout",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "soul_lockout_per_art": 1
+              }
+            }
+          ]
+        },
+        {
           "id": "eff:Shared Mind",
           "on": "soul_hit",
           "limit": {
@@ -79356,7 +81344,14 @@
           "do": [
             {
               "mod": {
-                "status_dur": 1
+                "status_dur": 35,
+                "status": "afraid"
+              }
+            },
+            {
+              "mod": {
+                "status_dur": 35,
+                "dtype": "soul"
               }
             }
           ]
@@ -79433,22 +81428,136 @@
       "host_dao": [
         "diet"
       ],
-      "approx": "Models multi-type Sundered stacking as +25 extra resistance penetration vs Sundered targets.",
       "records": [
         {
-          "id": "eff:Shatter Every Guard",
-          "on": "always",
-          "if": [
-            {
-              "read": "foe.status.sundered",
-              "op": ">=",
-              "value": 1
-            }
-          ],
+          "id": "eff:Shatter Every Guard phys",
+          "on": "hit_landed",
+          "filter": {
+            "dtype": "phys"
+          },
+          "limit": {
+            "cooldown": 3.0
+          },
           "do": [
             {
-              "mod": {
-                "pen": 25
+              "status": {
+                "id": "sundered",
+                "dtype": "phys",
+                "dur": 4
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Shatter Every Guard fire",
+          "on": "hit_landed",
+          "filter": {
+            "dtype": "fire"
+          },
+          "limit": {
+            "cooldown": 3.0
+          },
+          "do": [
+            {
+              "status": {
+                "id": "sundered",
+                "dtype": "fire",
+                "dur": 4
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Shatter Every Guard cold",
+          "on": "hit_landed",
+          "filter": {
+            "dtype": "cold"
+          },
+          "limit": {
+            "cooldown": 3.0
+          },
+          "do": [
+            {
+              "status": {
+                "id": "sundered",
+                "dtype": "cold",
+                "dur": 4
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Shatter Every Guard lightning",
+          "on": "hit_landed",
+          "filter": {
+            "dtype": "lightning"
+          },
+          "limit": {
+            "cooldown": 3.0
+          },
+          "do": [
+            {
+              "status": {
+                "id": "sundered",
+                "dtype": "lightning",
+                "dur": 4
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Shatter Every Guard force",
+          "on": "hit_landed",
+          "filter": {
+            "dtype": "force"
+          },
+          "limit": {
+            "cooldown": 3.0
+          },
+          "do": [
+            {
+              "status": {
+                "id": "sundered",
+                "dtype": "force",
+                "dur": 4
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Shatter Every Guard chaos",
+          "on": "hit_landed",
+          "filter": {
+            "dtype": "chaos"
+          },
+          "limit": {
+            "cooldown": 3.0
+          },
+          "do": [
+            {
+              "status": {
+                "id": "sundered",
+                "dtype": "chaos",
+                "dur": 4
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Shatter Every Guard light",
+          "on": "hit_landed",
+          "filter": {
+            "dtype": "light"
+          },
+          "limit": {
+            "cooldown": 3.0
+          },
+          "do": [
+            {
+              "status": {
+                "id": "sundered",
+                "dtype": "light",
+                "dur": 4
               }
             }
           ]
@@ -79561,8 +81670,10 @@
           ],
           "do": [
             {
-              "shield": {
-                "body": 0.02
+              "heal": {
+                "of": "amount",
+                "share": 0.25,
+                "body_shield": true
               }
             }
           ]
@@ -79658,6 +81769,9 @@
                 "L5": 5,
                 "tags": [
                   "bow"
+                ],
+                "not_tags": [
+                  "quick"
                 ]
               }
             }
@@ -79693,6 +81807,13 @@
         {
           "id": "eff:Short Nights",
           "on": "always",
+          "if": [
+            {
+              "read": "own.life.world_season",
+              "op": "==",
+              "value": 1
+            }
+          ],
           "do": [
             {
               "mod": {
@@ -79835,6 +81956,33 @@
               }
             }
           ]
+        },
+        {
+          "id": "eff:Shut the Gate vs ghost",
+          "on": "always",
+          "if": [
+            {
+              "any": [
+                {
+                  "read": "foe.has_tag.ghost",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "foe.has_tag.undead",
+                  "op": ">=",
+                  "value": 1
+                }
+              ]
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "dampen_taken": 10
+              }
+            }
+          ]
         }
       ]
     },
@@ -79864,10 +82012,17 @@
         {
           "id": "eff:Silence the Unjust",
           "on": "always",
+          "if": [
+            {
+              "read": "foe.has_tag.demonic",
+              "op": ">=",
+              "value": 1
+            }
+          ],
           "do": [
             {
               "mod": {
-                "status_dur": 1,
+                "status_dur": 35,
                 "status": "silence"
               }
             }
@@ -79969,7 +82124,27 @@
                   "value": 1
                 },
                 {
-                  "read": "foe.curses",
+                  "read": "foe.debuff.wood",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "foe.debuff.dark",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "foe.has_tag.demonic",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "foe.has_tag.ghost",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "foe.has_tag.undead",
                   "op": ">=",
                   "value": 1
                 }
@@ -80002,9 +82177,18 @@
           "on": "always",
           "if": [
             {
-              "read": "foe.status.corpse_rot",
-              "op": ">=",
-              "value": 1
+              "any": [
+                {
+                  "read": "foe.has_tag.demonic",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "foe.status.corpse_rot",
+                  "op": ">=",
+                  "value": 1
+                }
+              ]
             }
           ],
           "do": [
@@ -80279,17 +82463,10 @@
         {
           "id": "eff:Skull Ward",
           "on": "always",
-          "if": [
-            {
-              "read": "own.body_shield_share",
-              "op": ">",
-              "value": 0
-            }
-          ],
           "do": [
             {
               "mod": {
-                "soul_res": 30
+                "body_stops_soul": 0.3
               }
             }
           ]
@@ -80431,7 +82608,8 @@
       "counters": [
         {
           "id": "slow_burn_pulses",
-          "cap": 60
+          "cap": 60,
+          "growing": true
         }
       ],
       "records": [
@@ -80692,7 +82870,7 @@
           "on": "always",
           "if": [
             {
-              "read": "foe.status.slowed_time",
+              "read": "foe.status.afraid",
               "op": ">=",
               "value": 1
             }
@@ -80776,16 +82954,10 @@
           "do": [
             {
               "status": {
-                "id": "bound",
-                "stacks": 1,
-                "side": "foe"
-              }
-            },
-            {
-              "status": {
-                "id": "slowed_time",
-                "stacks": 2,
+                "id": "snared",
+                "stacks": 3,
                 "dur": 3,
+                "cap": 5,
                 "side": "foe"
               }
             }
@@ -80931,11 +83103,13 @@
         {
           "id": "eff:Soft Gaze",
           "on": "fight_start",
+          "held": {
+            "until": "was_hit"
+          },
           "do": [
             {
               "mod": {
-                "dampen_taken": 30,
-                "for": 3.0
+                "dampen_taken": 30
               }
             }
           ]
@@ -81069,6 +83243,12 @@
               "mod": {
                 "status_immune": 1,
                 "status": "charmed"
+              }
+            },
+            {
+              "mod": {
+                "status_immune": 1,
+                "status": "afraid"
               }
             }
           ]
@@ -81358,7 +83538,8 @@
         {
           "id": "vu_spin",
           "cap": 10,
-          "decay_per_pulse": 1
+          "decay_per_pulse": 1,
+          "growing": true
         }
       ],
       "records": [
@@ -81431,18 +83612,36 @@
       "counters": [
         {
           "id": "tuu_tipsy",
-          "cap": 30
+          "cap": 30,
+          "growing": true
         }
       ],
       "records": [
         {
-          "id": "eff:Spirit Wine start",
+          "id": "eff:Spirit Wine seed",
           "on": "fight_start",
+          "if": [
+            {
+              "read": "own.counter.tuu_tipsy",
+              "op": "==",
+              "value": 0
+            },
+            {
+              "read": "own.life.tipsiness",
+              "op": ">",
+              "value": 0
+            }
+          ],
+          "scale": {
+            "read": "own.life.tipsiness",
+            "per": 1,
+            "cap": 30
+          },
           "do": [
             {
               "counter": {
                 "id": "tuu_tipsy",
-                "add": 15
+                "add": 1
               }
             }
           ]
@@ -81450,6 +83649,22 @@
         {
           "id": "eff:Spirit Wine buff",
           "on": "always",
+          "if": [
+            {
+              "any": [
+                {
+                  "read": "own.counter.tuu_tipsy",
+                  "op": ">=",
+                  "value": 5
+                },
+                {
+                  "read": "own.life.tipsiness",
+                  "op": ">=",
+                  "value": 5
+                }
+              ]
+            }
+          ],
           "do": [
             {
               "mod": {
@@ -81714,13 +83929,37 @@
       ],
       "records": [
         {
-          "id": "eff:Spring Awakening",
+          "id": "eff:Spring Awakening spring",
           "on": "always",
+          "if": [
+            {
+              "read": "own.life.world_season",
+              "op": "==",
+              "value": 0
+            }
+          ],
           "do": [
             {
               "mod": {
-                "healing": 10,
-                "hregen_inc": 30
+                "hregen_inc": 100
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Spring Awakening off",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.life.world_season",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "healing": 10
               }
             }
           ]
@@ -81741,6 +83980,11 @@
           "id": "eff:Spring Thaw",
           "on": "pulse",
           "if": [
+            {
+              "read": "own.life.world_season",
+              "op": "==",
+              "value": 0
+            },
             {
               "read": "own.debuff.ice",
               "op": ">=",
@@ -81945,7 +84189,8 @@
       "counters": [
         {
           "id": "saber_fury",
-          "cap": 20
+          "cap": 20,
+          "growing": true
         }
       ],
       "records": [
@@ -82072,7 +84317,8 @@
       "counters": [
         {
           "id": "tinh_stars",
-          "cap": 7
+          "cap": 7,
+          "growing": true
         }
       ],
       "records": [
@@ -82093,7 +84339,8 @@
             {
               "status": {
                 "id": "sundered",
-                "dur": 3
+                "dur": 3,
+                "dtype": "force"
               }
             }
           ]
@@ -82273,7 +84520,8 @@
           "do": [
             {
               "mod": {
-                "L5": 15
+                "L5": 15,
+                "no_conditional_l5": 1
               }
             }
           ]
@@ -82420,15 +84668,17 @@
           ],
           "do": [
             {
-              "decoy": {
-                "n": 2
+              "mod": {
+                "untargetable": 1,
+                "for": 3.0
               }
             },
             {
               "mod": {
                 "L5": 30,
                 "crit": 15,
-                "for": 3.0
+                "kind": "art",
+                "for": 8.0
               }
             }
           ]
@@ -82517,7 +84767,8 @@
       "counters": [
         {
           "id": "hare_store",
-          "cap": 15
+          "cap": 15,
+          "growing": true
         }
       ],
       "records": [
@@ -82645,6 +84896,66 @@
               "mod": {
                 "status_immune": 1,
                 "status": "bound"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Stone Heart, Iron Hand afraid",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "status_immune": 1,
+                "status": "afraid"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Stone Heart, Iron Hand poss",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "status_immune": 1,
+                "status": "possessed"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Stone Heart, Iron Hand sqi",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "status_immune": 1,
+                "status": "sealed_qi"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Stone Heart, Iron Hand snare",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "status_immune": 1,
+                "status": "snared"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Stone Heart, Iron Hand hook",
+          "on": "always",
+          "do": [
+            {
+              "mod": {
+                "status_immune": 1,
+                "status": "hooked"
               }
             }
           ]
@@ -82870,9 +85181,41 @@
       ],
       "records": [
         {
-          "id": "eff:Summer Fury",
+          "id": "eff:Summer Fury summer",
           "on": "always",
           "if": [
+            {
+              "read": "own.life.world_season",
+              "op": "==",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "L5": 30
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Summer Fury off",
+          "on": "always",
+          "if": [
+            {
+              "any": [
+                {
+                  "read": "own.life.world_season",
+                  "op": "<",
+                  "value": 1
+                },
+                {
+                  "read": "own.life.world_season",
+                  "op": ">",
+                  "value": 1
+                }
+              ]
+            },
             {
               "read": "own.fired",
               "op": "<=",
@@ -83073,7 +85416,7 @@
           "do": [
             {
               "status": {
-                "id": "sealed_meridian",
+                "id": "sealed_qi",
                 "dur": 4
               }
             },
@@ -83197,27 +85540,14 @@
       "records": [
         {
           "id": "eff:Sweep",
-          "on": "hit_landed",
-          "filter": {
-            "tags": [
-              "saber"
-            ]
-          },
-          "limit": {
-            "per_pulse": 2
-          },
-          "if": [
-            {
-              "read": "foe.ward_share",
-              "op": ">",
-              "value": 0.01
-            }
-          ],
+          "on": "always",
           "do": [
             {
-              "free_hit": {
-                "c": 0.3,
-                "dtype": "phys"
+              "mod": {
+                "sweep_wards": 0.3,
+                "tags": [
+                  "saber"
+                ]
               }
             }
           ]
@@ -83583,6 +85913,9 @@
           "filter": {
             "tags": [
               "bow"
+            ],
+            "not_tags": [
+              "slow"
             ]
           },
           "limit": {
@@ -83655,14 +85988,141 @@
       "host_dao": [
         "hoa_change"
       ],
+      "states": [
+        {
+          "id": "hoa_elem",
+          "start": true,
+          "override_element": "fire",
+          "mods": {
+            "resist": 60
+          }
+        },
+        {
+          "id": "hoa_giant",
+          "mods": {
+            "block": 40,
+            "L5": 15,
+            "art_speed": -30,
+            "no_evade": 1
+          }
+        },
+        {
+          "id": "hoa_small",
+          "mods": {
+            "evade": 20,
+            "L2": -20
+          }
+        }
+      ],
       "records": [
         {
-          "id": "eff:Ten Thousand Changes",
+          "id": "eff:Ten Thousand Changes giant",
           "on": "pulse",
           "limit": {
             "cooldown": 4.0
           },
+          "if": [
+            {
+              "read": "own.hp_share",
+              "op": "<",
+              "value": 0.5
+            },
+            {
+              "read": "own.state.hoa_giant",
+              "op": "==",
+              "value": 0
+            }
+          ],
           "do": [
+            {
+              "state": {
+                "set": "hoa_giant"
+              }
+            },
+            {
+              "cleanse": {
+                "n": 3
+              }
+            },
+            {
+              "mod": {
+                "L5": 15,
+                "for": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Ten Thousand Changes small",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 4.0
+          },
+          "if": [
+            {
+              "read": "own.hp_share",
+              "op": ">=",
+              "value": 0.5
+            },
+            {
+              "read": "foe.hp_share",
+              "op": ">=",
+              "value": 0.7
+            },
+            {
+              "read": "own.state.hoa_small",
+              "op": "==",
+              "value": 0
+            }
+          ],
+          "do": [
+            {
+              "state": {
+                "set": "hoa_small"
+              }
+            },
+            {
+              "cleanse": {
+                "n": 3
+              }
+            },
+            {
+              "mod": {
+                "L5": 15,
+                "for": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Ten Thousand Changes elem",
+          "on": "pulse",
+          "limit": {
+            "cooldown": 4.0
+          },
+          "if": [
+            {
+              "read": "own.hp_share",
+              "op": ">=",
+              "value": 0.5
+            },
+            {
+              "read": "foe.hp_share",
+              "op": "<",
+              "value": 0.7
+            },
+            {
+              "read": "own.state.hoa_elem",
+              "op": "==",
+              "value": 0
+            }
+          ],
+          "do": [
+            {
+              "state": {
+                "set": "hoa_elem"
+              }
+            },
             {
               "cleanse": {
                 "n": 3
@@ -83713,7 +86173,8 @@
       "counters": [
         {
           "id": "ht_images_hi",
-          "cap": 10
+          "cap": 10,
+          "growing": true
         }
       ],
       "records": [
@@ -83738,7 +86199,7 @@
           "on": "art_fired",
           "filter": {
             "tags": [
-              "quick"
+              "feint"
             ]
           },
           "do": [
@@ -83802,7 +86263,7 @@
           "do": [
             {
               "status": {
-                "id": "slowed_time",
+                "id": "paralytic",
                 "stacks": 1,
                 "dur": 3,
                 "side": "foe"
@@ -83837,10 +86298,22 @@
         {
           "id": "eff:Ten Thousand Trials",
           "on": "always",
+          "if": [
+            {
+              "read": "own.life.calamity_marks",
+              "op": ">=",
+              "value": 30
+            }
+          ],
+          "scale": {
+            "read": "own.life.calamity_marks",
+            "per": 1,
+            "cap": 60
+          },
           "do": [
             {
               "mod": {
-                "resist": 12
+                "resist": 0.2
               }
             }
           ]
@@ -83979,7 +86452,8 @@
       "counters": [
         {
           "id": "tuu_tipsy",
-          "cap": 30
+          "cap": 30,
+          "growing": true
         }
       ],
       "records": [
@@ -83988,9 +86462,18 @@
           "on": "always",
           "if": [
             {
-              "read": "own.counter.tuu_tipsy",
-              "op": ">=",
-              "value": 10
+              "any": [
+                {
+                  "read": "own.counter.tuu_tipsy",
+                  "op": ">=",
+                  "value": 10
+                },
+                {
+                  "read": "own.life.tipsiness",
+                  "op": ">=",
+                  "value": 10
+                }
+              ]
             }
           ],
           "do": [
@@ -84196,13 +86679,15 @@
             "kind": "companion"
           },
           "limit": {
-            "cooldown": 6.0
+            "cooldown": 8.0
           },
           "do": [
             {
-              "free_hit": {
-                "c": 0.35,
-                "dtype": "soul"
+              "status": {
+                "id": "possessed",
+                "stacks": 1,
+                "dur": 5,
+                "side": "foe"
               }
             }
           ]
@@ -84510,7 +86995,8 @@
       "counters": [
         {
           "id": "line_weight",
-          "cap": 75
+          "cap": 75,
+          "growing": true
         }
       ],
       "records": [
@@ -84568,7 +87054,10 @@
           "do": [
             {
               "mod": {
-                "status_immune": 1
+                "status_immune": 1,
+                "tags": [
+                  "curse"
+                ]
               }
             }
           ]
@@ -84768,7 +87257,8 @@
       "counters": [
         {
           "id": "hare_store",
-          "cap": 15
+          "cap": 15,
+          "growing": true
         }
       ],
       "records": [
@@ -84963,9 +87453,25 @@
           "do": [
             {
               "mod": {
-                "status_resist": 50,
+                "status_resist": 50
+              }
+            },
+            {
+              "mod": {
                 "status_immune": 1,
                 "status": "silence"
+              }
+            },
+            {
+              "mod": {
+                "status_immune": 1,
+                "status": "charmed"
+              }
+            },
+            {
+              "mod": {
+                "status_immune": 1,
+                "status": "afraid"
               }
             }
           ]
@@ -85192,12 +87698,37 @@
       ],
       "records": [
         {
-          "id": "eff:The Long Winter",
+          "id": "eff:The Long Winter autumn",
           "on": "always",
+          "if": [
+            {
+              "read": "own.life.world_season",
+              "op": "==",
+              "value": 2
+            }
+          ],
           "do": [
             {
               "mod": {
-                "dampen_taken": 25
+                "dampen_taken": 20
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:The Long Winter winter",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.life.world_season",
+              "op": "==",
+              "value": 3
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "dampen_taken": 10
               }
             }
           ]
@@ -85525,7 +88056,8 @@
           "do": [
             {
               "mod": {
-                "escape": 100
+                "escape_sure": 1,
+                "escape_instant": 1
               }
             }
           ]
@@ -85585,7 +88117,9 @@
             {
               "mod": {
                 "bypass": 0.25,
-                "dtype": "phys"
+                "tags": [
+                  "spear"
+                ]
               }
             }
           ]
@@ -85598,7 +88132,9 @@
             {
               "mod": {
                 "crit": -100,
-                "dtype": "phys"
+                "tags": [
+                  "spear"
+                ]
               }
             }
           ]
@@ -85676,7 +88212,7 @@
           "on": "hit_landed",
           "filter": {
             "tags": [
-              "quick"
+              "feint"
             ]
           },
           "do": [
@@ -85700,8 +88236,9 @@
             {
               "mod": {
                 "L5": 6,
+                "kind": "art",
                 "not_tags": [
-                  "quick"
+                  "feint"
                 ]
               }
             }
@@ -85713,7 +88250,7 @@
           "filter": {
             "kind": "art",
             "not_tags": [
-              "quick"
+              "feint"
             ]
           },
           "if": [
@@ -85862,9 +88399,12 @@
           ],
           "do": [
             {
-              "burn_qi": {
-                "of": "qi_max",
-                "share": 0.015
+              "status": {
+                "id": "drowned",
+                "stacks": 1,
+                "dur": 8,
+                "cap": 2,
+                "side": "foe"
               }
             }
           ]
@@ -85955,17 +88495,10 @@
           "do": [
             {
               "status": {
-                "id": "slowed_time",
+                "id": "snared",
                 "stacks": 2,
-                "dur": 2,
-                "side": "foe"
-              }
-            },
-            {
-              "status": {
-                "id": "off_guard",
-                "stacks": 1,
-                "dur": 1,
+                "dur": 3,
+                "cap": 10,
                 "side": "foe"
               }
             }
@@ -86704,11 +89237,17 @@
         {
           "id": "eff:Thick Blood",
           "on": "always",
+          "if": [
+            {
+              "read": "own.status.bleed",
+              "op": ">=",
+              "value": 1
+            }
+          ],
           "do": [
             {
               "mod": {
-                "tick_block": 40,
-                "dtype": "phys"
+                "tick_block": 40
               }
             }
           ]
@@ -86882,10 +89421,23 @@
         {
           "id": "eff:Thought Arrow",
           "on": "always",
+          "if": [
+            {
+              "read": "own.divine_sense_lead",
+              "op": ">",
+              "value": 0
+            }
+          ],
+          "scale": {
+            "read": "own.divine_sense_lead",
+            "per": 0.04,
+            "cap": 15,
+            "floor": true
+          },
           "do": [
             {
               "mod": {
-                "L5": 10,
+                "L5": 1,
                 "tags": [
                   "bow"
                 ]
@@ -87059,16 +89611,10 @@
           "do": [
             {
               "status": {
-                "id": "bound",
-                "stacks": 1,
-                "side": "foe"
-              }
-            },
-            {
-              "status": {
-                "id": "slowed_time",
-                "stacks": 3,
+                "id": "snared",
+                "stacks": 5,
                 "dur": 3,
+                "cap": 5,
                 "side": "foe"
               }
             }
@@ -87112,6 +89658,12 @@
             {
               "refuse_down": {
                 "hp_share": 0.001
+              }
+            },
+            {
+              "mod": {
+                "untargetable": 1,
+                "for": 1
               }
             }
           ]
@@ -87172,7 +89724,7 @@
               "mod": {
                 "pen": 15,
                 "not_tags": [
-                  "quick"
+                  "feint"
                 ]
               }
             }
@@ -87197,7 +89749,9 @@
             {
               "mod": {
                 "bypass": 0.25,
-                "dtype": "phys"
+                "tags": [
+                  "spear"
+                ]
               }
             }
           ]
@@ -87213,15 +89767,60 @@
       "host_dao": [
         "thien_dao"
       ],
+      "counters": [
+        {
+          "id": "thien_foe_forbidden",
+          "cap": 1
+        }
+      ],
       "records": [
+        {
+          "id": "eff:Thunder of Judgement mark forbidden",
+          "on": "was_hit",
+          "filter": {
+            "tags": [
+              "forbidden"
+            ]
+          },
+          "limit": {
+            "per_fight": 1
+          },
+          "do": [
+            {
+              "counter": {
+                "id": "thien_foe_forbidden",
+                "set": 1
+              }
+            }
+          ]
+        },
         {
           "id": "eff:Thunder of Judgement",
           "on": "always",
           "if": [
             {
-              "read": "foe.status.corpse_rot",
-              "op": ">=",
-              "value": 1
+              "any": [
+                {
+                  "read": "foe.status.corpse_rot",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "foe.has_tag.demonic",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "foe.broken",
+                  "op": ">=",
+                  "value": 1
+                },
+                {
+                  "read": "own.counter.thien_foe_forbidden",
+                  "op": ">=",
+                  "value": 1
+                }
+              ]
             }
           ],
           "do": [
@@ -87238,6 +89837,21 @@
           "if": [
             {
               "read": "foe.status.corpse_rot",
+              "op": "<",
+              "value": 1
+            },
+            {
+              "read": "foe.has_tag.demonic",
+              "op": "<",
+              "value": 1
+            },
+            {
+              "read": "foe.broken",
+              "op": "<",
+              "value": 1
+            },
+            {
+              "read": "own.counter.thien_foe_forbidden",
               "op": "<",
               "value": 1
             }
@@ -87267,9 +89881,9 @@
           "on": "always",
           "if": [
             {
-              "read": "foe.status.slowed_time",
+              "read": "foe.status.snared",
               "op": ">=",
-              "value": 3
+              "value": 5
             }
           ],
           "do": [
@@ -87366,7 +89980,8 @@
           "do": [
             {
               "mod": {
-                "escape": 30
+                "escape": 30,
+                "escape_instant": 1
               }
             }
           ]
@@ -87465,7 +90080,9 @@
           "id": "eff:Trample",
           "on": "hit_landed",
           "filter": {
-            "dtype": "phys"
+            "tags": [
+              "spear"
+            ]
           },
           "if": [
             {
@@ -87907,9 +90524,19 @@
           "do": [
             {
               "mod": {
-                "status_resist": 20,
+                "status_resist": 20
+              }
+            },
+            {
+              "mod": {
                 "status_immune": 1,
                 "status": "silence"
+              }
+            },
+            {
+              "mod": {
+                "status_immune": 1,
+                "status": "afraid"
               }
             }
           ]
@@ -87934,6 +90561,12 @@
               "mod": {
                 "status_immune": 1,
                 "status": "charmed"
+              }
+            },
+            {
+              "mod": {
+                "status_immune": 1,
+                "status": "afraid"
               }
             }
           ]
@@ -87982,7 +90615,8 @@
       "counters": [
         {
           "id": "vc_boundless",
-          "cap": 100
+          "cap": 200,
+          "growing": true
         }
       ],
       "records": [
@@ -88032,7 +90666,11 @@
           "do": [
             {
               "mod": {
-                "status_dur": -20
+                "cleanse_resist": 1.0,
+                "status_dur": -25,
+                "tags": [
+                  "curse"
+                ]
               }
             }
           ]
@@ -88234,8 +90872,7 @@
           "do": [
             {
               "mod": {
-                "resist": 50,
-                "dtype": "chaos"
+                "body_stops_chaos": 0.5
               }
             }
           ]
@@ -88360,7 +90997,7 @@
               "mod": {
                 "acc": 500,
                 "not_tags": [
-                  "quick"
+                  "feint"
                 ]
               }
             }
@@ -88427,7 +91064,8 @@
       "counters": [
         {
           "id": "still_secs",
-          "cap": 15
+          "cap": 15,
+          "growing": true
         }
       ],
       "records": [
@@ -88487,7 +91125,8 @@
           "do": [
             {
               "mod": {
-                "block": 25
+                "block": 25,
+                "double_block": 1
               }
             }
           ]
@@ -88590,12 +91229,6 @@
       "host_dao": [
         "vu"
       ],
-      "counters": [
-        {
-          "id": "vu_veiled",
-          "cap": 1
-        }
-      ],
       "records": [
         {
           "id": "eff:Unseen until Too Late reveil",
@@ -88605,13 +91238,20 @@
               "read": "own.since_hit",
               "op": ">=",
               "value": 4
+            },
+            {
+              "read": "own.status.veiled",
+              "op": "<",
+              "value": 1
             }
           ],
           "do": [
             {
-              "counter": {
-                "id": "vu_veiled",
-                "set": 1
+              "status": {
+                "id": "veiled",
+                "stacks": 1,
+                "dur": 300,
+                "side": "own"
               }
             }
           ]
@@ -88621,7 +91261,7 @@
           "on": "always",
           "if": [
             {
-              "read": "own.counter.vu_veiled",
+              "read": "own.status.veiled",
               "op": ">=",
               "value": 1
             }
@@ -88665,6 +91305,12 @@
               "mod": {
                 "acc": 8,
                 "status_resist": 10
+              }
+            },
+            {
+              "mod": {
+                "status_resist": 50,
+                "status": "blinded"
               }
             }
           ]
@@ -88856,7 +91502,7 @@
           "do": [
             {
               "mod": {
-                "escape": 100
+                "escape_sure": 1
               }
             }
           ]
@@ -88896,21 +91542,26 @@
       "host_dao": [
         "nho"
       ],
-      "approx": "Represents 80 Righteousness meter (+20 L5 on Light and Force).",
       "records": [
         {
           "id": "eff:Vast Righteousness",
           "on": "always",
+          "scale": {
+            "read": "own.life.merit",
+            "per": 4,
+            "cap": 25,
+            "floor": true
+          },
           "do": [
             {
               "mod": {
-                "L5": 20,
+                "L5": 1,
                 "dtype": "light"
               }
             },
             {
               "mod": {
-                "L5": 20,
+                "L5": 1,
                 "dtype": "force"
               }
             }
@@ -88930,7 +91581,8 @@
       "counters": [
         {
           "id": "han_vengeance",
-          "cap": 10
+          "cap": 10,
+          "growing": true
         }
       ],
       "records": [
@@ -89298,12 +91950,6 @@
       "host_dao": [
         "vu"
       ],
-      "counters": [
-        {
-          "id": "vu_veiled",
-          "cap": 1
-        }
-      ],
       "records": [
         {
           "id": "eff:Walk on Clouds esc",
@@ -89324,9 +91970,11 @@
           },
           "do": [
             {
-              "counter": {
-                "id": "vu_veiled",
-                "set": 1
+              "status": {
+                "id": "veiled",
+                "stacks": 1,
+                "dur": 4,
+                "side": "own"
               }
             }
           ]
@@ -89342,12 +91990,6 @@
       "host_dao": [
         "sinh_tu"
       ],
-      "counters": [
-        {
-          "id": "st_threshold_sec",
-          "cap": 2
-        }
-      ],
       "records": [
         {
           "id": "eff:Walk the Threshold refuse",
@@ -89360,48 +92002,17 @@
               "refuse_down": {
                 "hp_share": 0.001
               }
-            },
-            {
-              "counter": {
-                "id": "st_threshold_sec",
-                "set": 1
-              }
             }
           ]
         },
         {
           "id": "eff:Walk the Threshold hold",
-          "on": "always",
-          "if": [
-            {
-              "read": "own.counter.st_threshold_sec",
-              "op": ">=",
-              "value": 1
-            }
-          ],
+          "on": "refused",
           "do": [
             {
               "mod": {
-                "evade": 100
-              }
-            }
-          ]
-        },
-        {
-          "id": "eff:Walk the Threshold tick",
-          "on": "pulse",
-          "if": [
-            {
-              "read": "own.counter.st_threshold_sec",
-              "op": ">=",
-              "value": 1
-            }
-          ],
-          "do": [
-            {
-              "counter": {
-                "id": "st_threshold_sec",
-                "add": -1
+                "untargetable": 1,
+                "for": 1
               }
             }
           ]
@@ -89427,8 +92038,10 @@
           "do": [
             {
               "status": {
-                "id": "off_guard",
-                "dur": 5
+                "id": "snared",
+                "stacks": 2,
+                "dur": 5,
+                "cap": 10
               }
             }
           ]
@@ -89702,18 +92315,212 @@
       "host_dao": [
         "diet"
       ],
+      "counters": [
+        {
+          "id": "diet_weak_point",
+          "cap": 1
+        }
+      ],
       "records": [
         {
-          "id": "eff:Weak Point",
+          "id": "eff:Weak Point phys",
           "on": "hit_landed",
-          "limit": {
-            "per_fight": 1
+          "filter": {
+            "dtype": "phys"
           },
+          "if": [
+            {
+              "read": "own.counter.diet_weak_point",
+              "op": "==",
+              "value": 0
+            }
+          ],
           "do": [
             {
               "status": {
                 "id": "sundered",
+                "dtype": "phys",
                 "dur": 4
+              }
+            },
+            {
+              "counter": {
+                "id": "diet_weak_point",
+                "set": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Weak Point fire",
+          "on": "hit_landed",
+          "filter": {
+            "dtype": "fire"
+          },
+          "if": [
+            {
+              "read": "own.counter.diet_weak_point",
+              "op": "==",
+              "value": 0
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "sundered",
+                "dtype": "fire",
+                "dur": 4
+              }
+            },
+            {
+              "counter": {
+                "id": "diet_weak_point",
+                "set": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Weak Point cold",
+          "on": "hit_landed",
+          "filter": {
+            "dtype": "cold"
+          },
+          "if": [
+            {
+              "read": "own.counter.diet_weak_point",
+              "op": "==",
+              "value": 0
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "sundered",
+                "dtype": "cold",
+                "dur": 4
+              }
+            },
+            {
+              "counter": {
+                "id": "diet_weak_point",
+                "set": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Weak Point lightning",
+          "on": "hit_landed",
+          "filter": {
+            "dtype": "lightning"
+          },
+          "if": [
+            {
+              "read": "own.counter.diet_weak_point",
+              "op": "==",
+              "value": 0
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "sundered",
+                "dtype": "lightning",
+                "dur": 4
+              }
+            },
+            {
+              "counter": {
+                "id": "diet_weak_point",
+                "set": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Weak Point force",
+          "on": "hit_landed",
+          "filter": {
+            "dtype": "force"
+          },
+          "if": [
+            {
+              "read": "own.counter.diet_weak_point",
+              "op": "==",
+              "value": 0
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "sundered",
+                "dtype": "force",
+                "dur": 4
+              }
+            },
+            {
+              "counter": {
+                "id": "diet_weak_point",
+                "set": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Weak Point chaos",
+          "on": "hit_landed",
+          "filter": {
+            "dtype": "chaos"
+          },
+          "if": [
+            {
+              "read": "own.counter.diet_weak_point",
+              "op": "==",
+              "value": 0
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "sundered",
+                "dtype": "chaos",
+                "dur": 4
+              }
+            },
+            {
+              "counter": {
+                "id": "diet_weak_point",
+                "set": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Weak Point light",
+          "on": "hit_landed",
+          "filter": {
+            "dtype": "light"
+          },
+          "if": [
+            {
+              "read": "own.counter.diet_weak_point",
+              "op": "==",
+              "value": 0
+            }
+          ],
+          "do": [
+            {
+              "status": {
+                "id": "sundered",
+                "dtype": "light",
+                "dur": 4
+              }
+            },
+            {
+              "counter": {
+                "id": "diet_weak_point",
+                "set": 1
               }
             }
           ]
@@ -89842,9 +92649,10 @@
             },
             {
               "status": {
-                "id": "slowed_time",
-                "stacks": 2,
+                "id": "snared",
+                "stacks": 3,
                 "dur": 3,
+                "cap": 5,
                 "side": "foe"
               }
             }
@@ -90091,7 +92899,7 @@
               "mod": {
                 "cost_red": -0.3,
                 "not_tags": [
-                  "quick"
+                  "feint"
                 ]
               }
             }
@@ -90143,7 +92951,8 @@
       "counters": [
         {
           "id": "ht_images",
-          "cap": 5
+          "cap": 5,
+          "growing": true
         }
       ],
       "records": [
@@ -90236,7 +93045,8 @@
       "counters": [
         {
           "id": "patience_uncapped",
-          "cap": 60
+          "cap": 60,
+          "growing": true
         }
       ],
       "records": [
@@ -90351,6 +93161,12 @@
                 "status_immune": 1,
                 "status": "charmed"
               }
+            },
+            {
+              "mod": {
+                "status_immune": 1,
+                "status": "afraid"
+              }
             }
           ]
         }
@@ -90379,6 +93195,24 @@
                 "stacks": 1,
                 "dur": 1,
                 "side": "foe"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Will-o'-Wisp Lure glare",
+          "on": "always",
+          "if": [
+            {
+              "read": "foe.status.ghost_fire",
+              "op": ">=",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "acc": 5
               }
             }
           ]
@@ -90438,11 +93272,13 @@
       "counters": [
         {
           "id": "pn_petal_heal",
-          "cap": 5
+          "cap": 5,
+          "growing": true
         },
         {
           "id": "pn_wind_speed",
-          "cap": 5
+          "cap": 5,
+          "growing": true
         }
       ],
       "records": [
@@ -90604,7 +93440,8 @@
       "counters": [
         {
           "id": "slow_burn_pulses",
-          "cap": 60
+          "cap": 60,
+          "growing": true
         }
       ],
       "records": [
@@ -90782,8 +93619,33 @@
       ],
       "records": [
         {
-          "id": "eff:Winter Stillness",
+          "id": "eff:Winter Stillness winter",
           "on": "always",
+          "if": [
+            {
+              "read": "own.life.world_season",
+              "op": "==",
+              "value": 3
+            }
+          ],
+          "do": [
+            {
+              "mod": {
+                "dampen_taken": 15
+              }
+            }
+          ]
+        },
+        {
+          "id": "eff:Winter Stillness off",
+          "on": "always",
+          "if": [
+            {
+              "read": "own.life.world_season",
+              "op": "<",
+              "value": 3
+            }
+          ],
           "do": [
             {
               "mod": {
@@ -90806,7 +93668,8 @@
       "counters": [
         {
           "id": "tinh_stars",
-          "cap": 7
+          "cap": 7,
+          "growing": true
         }
       ],
       "records": [
@@ -91043,7 +93906,8 @@
       "counters": [
         {
           "id": "tuu_tipsy",
-          "cap": 30
+          "cap": 30,
+          "growing": true
         }
       ],
       "records": [
@@ -91052,9 +93916,18 @@
           "on": "always",
           "if": [
             {
-              "read": "own.counter.tuu_tipsy",
-              "op": ">=",
-              "value": 5
+              "any": [
+                {
+                  "read": "own.counter.tuu_tipsy",
+                  "op": ">=",
+                  "value": 5
+                },
+                {
+                  "read": "own.life.tipsiness",
+                  "op": ">=",
+                  "value": 5
+                }
+              ]
             }
           ],
           "do": [
@@ -91198,6 +94071,11 @@
           "id": "eff:Wounded Prey",
           "on": "always",
           "if": [
+            {
+              "read": "foe.has_tag.creature",
+              "op": ">=",
+              "value": 1
+            },
             {
               "read": "foe.hp_share",
               "op": "<",

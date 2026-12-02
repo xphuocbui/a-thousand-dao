@@ -28,7 +28,7 @@ const LIBRARY_FILE := "combat_library"
 const KEYS := ["name", "realm", "layers", "n_body", "n_qi", "ward", "arts", "items", "modifiers", "purity", "effects",
 	"counters", "states", "unmodelled", "wards", "reserved", "stack_eff", "stack_dur", "body", "divine_sense",
 	"stage_mult", "tree_effects", "tree_lines_on_sheet", "counts", "stack_alias", "no_ward", "diagram_always", "pill", "tech_layers", "tech_effects", "meters",
-	"companions", "bonus_slots", "max_companions", "phu_bao"]
+	"companions", "bonus_slots", "max_companions", "phu_bao", "tags", "life"]
 ## Base elements among slotted arts (the art_elements count: Utmost Yang, Utmost Yin).
 const BASE_ELEMENTS := ["fire", "water", "earth", "metal", "wood"]
 const WARD_KEYS := ["model", "payload", "drain_base", "ws_base", "we", "layers", "block", "shield_prep_pts"]
@@ -50,7 +50,7 @@ const _KEYS_SET := {
 	"divine_sense": true, "stage_mult": true, "tree_effects": true, "tree_lines_on_sheet": true, "counts": true,
 	"stack_alias": true, "no_ward": true, "diagram_always": true, "pill": true, "tech_layers": true,
 	"tech_effects": true, "meters": true, "companions": true, "bonus_slots": true, "max_companions": true,
-	"phu_bao": true,
+	"phu_bao": true, "tags": true, "life": true,
 }
 const _WARD_KEYS_SET := {
 	"model": true, "payload": true, "drain_base": true, "ws_base": true, "we": true, "layers": true,
@@ -299,7 +299,7 @@ func _expand(src: Dictionary) -> Dictionary:
 		if town or lib_done.has(tshort):
 			continue
 		lib_done[tshort] = true
-		if not _add_library_effect(tshort, d, effects, counters, unmod, "technique", worn):
+		if not _add_library_effect(tshort, d, effects, counters, states, unmod, "technique", worn):
 			unmod.append("technique Effect %s: not in assets/data/combat_effects.json (not run)" % tname)
 	for iid_v in worn:
 		var iid: String = str(iid_v)
@@ -340,9 +340,9 @@ func _expand(src: Dictionary) -> Dictionary:
 			if own or lib_done.has(short):
 				continue
 			lib_done[short] = true
-			if not _add_library_effect(short, d, effects, counters, unmod, "item %s" % iid, worn):
+			if not _add_library_effect(short, d, effects, counters, states, unmod, "item %s" % iid, worn):
 				unmod.append("item %s Effect %s: not in assets/data/combat_effects.json; write it in \"effects\" (id \"eff:<name>\") to run it" % [iid, name])
-	_add_sets(worn, d, effects, unmod, counters)
+	_add_sets(worn, d, effects, unmod, counters, states)
 	d.erase("items")
 	# the Đạo Đồ's held Effects by name (keystones and crown notables; ADR-0004 decision 3), as fight.py
 	var tree: Array = Array(d.get("tree_effects", [])).duplicate()
@@ -354,7 +354,7 @@ func _expand(src: Dictionary) -> Dictionary:
 		if lib_done.has(short):
 			continue
 		lib_done[short] = true
-		if not _add_library_effect(short, d, effects, counters, unmod, "Đạo Đồ", worn, build_counts(d), not on_sheet):
+		if not _add_library_effect(short, d, effects, counters, states, unmod, "Đạo Đồ", worn, build_counts(d), not on_sheet):
 			unmod.append("Đạo Đồ Effect %s: not in assets/data/combat_effects.json (not run)" % str(ef))
 	var pm: Dictionary = d.get("_pool_more", {})
 	for f in pm:
@@ -433,7 +433,7 @@ func _lib_count(spec: Dictionary, worn: Array, counts: Dictionary = {}) -> float
 ## (its closing and other plain stat lines, folded like an item's modifiers; skipped when [param lines] is false
 ## because the Character's sheet already holds them), "pool_more", "stack_alias", "no_ward", "only_tag", "pending",
 ## and "fixed" records (closings: never multiplied by the count, kept at a count of 0).
-func _add_library_effect(name: String, d: Dictionary, effects: Array, counters: Array, unmod: Array, who: String, worn: Array,
+func _add_library_effect(name: String, d: Dictionary, effects: Array, counters: Array, states: Array, unmod: Array, who: String, worn: Array,
 		counts: Dictionary = {}, lines: bool = true) -> bool:
 	if not _effects_lib.has(name):
 		return false
@@ -490,7 +490,16 @@ func _add_library_effect(name: String, d: Dictionary, effects: Array, counters: 
 		have_c[c.get("id")] = true
 	for c in lib.get("counters", []):
 		if not have_c.has(c.id):
+			have_c[c.id] = true
 			counters.append((c as Dictionary).duplicate(true))
+	var have_s := {}
+	for st in states:
+		have_s[st.get("id")] = true
+	for st in lib.get("states", []):
+		var sid: Variant = (st as Dictionary).get("id")
+		if not have_s.has(sid):
+			have_s[sid] = true
+			states.append((st as Dictionary).duplicate(true))
 	if lib.get("static"):
 		_apply_static(d, lib.static, "%s Effect %s" % [who, name], unmod)
 	if lib.get("reserve"):
@@ -509,7 +518,7 @@ func _add_library_effect(name: String, d: Dictionary, effects: Array, counters: 
 ## set_bonus_min_pieces, its Effect at the full set (its engine record, or listed as unmodelled). As fight.py add_sets.
 ## A full-set Effect runs its inline record, else the Effect of that name in combat_effects.json (where the
 ## world-depth set Effects live, ADR-0009; 2026-11-26), as fight.py add_sets.
-func _add_sets(worn: Array, d: Dictionary, effects: Array, unmod: Array, counters: Array) -> void:
+func _add_sets(worn: Array, d: Dictionary, effects: Array, unmod: Array, counters: Array, states: Array = []) -> void:
 	var need: int = int(_sets.get("constants", {}).get("set_bonus_min_pieces", 2))
 	for s in _sets.get("sets", []):
 		var pieces := {}
@@ -536,7 +545,7 @@ func _add_sets(worn: Array, d: Dictionary, effects: Array, unmod: Array, counter
 					var rec: Dictionary = (b.record as Dictionary).duplicate(true)
 					rec["id"] = "set:%s:full" % str(s.id) if eff_need == pieces.size() else "set:%s:%d" % [str(s.id), eff_need]
 					effects.append(rec)
-				elif not _add_library_effect(str(b.effect).split(" (")[0], d, effects, counters, unmod, "set %s" % str(s.id), worn):
+				elif not _add_library_effect(str(b.effect).split(" (")[0], d, effects, counters, states, unmod, "set %s" % str(s.id), worn):
 					unmod.append("set %s full-set Effect %s: no engine record yet (not run)" % [str(s.id), str(b.effect)])
 
 
@@ -822,6 +831,10 @@ func _to_build(d: Dictionary, r: int, who: String) -> Dictionary:
 		b["pill"] = (d.pill as Dictionary).duplicate()
 	if d.get("phu_bao") is Dictionary and not (d.phu_bao as Dictionary).is_empty():
 		b["phu_bao"] = (d.phu_bao as Dictionary).duplicate(true)
+	if d.get("tags") is Array or d.get("tags") is PackedStringArray:
+		b["tags"] = Array(d.tags).duplicate()
+	if d.get("life") is Dictionary and not (d.life as Dictionary).is_empty():
+		b["life"] = (d.life as Dictionary).duplicate()
 	b["states"] = Array(d.get("states", [])).duplicate(true)
 	if d.has("divine_sense"):
 		b["divine_sense"] = float(d.divine_sense)

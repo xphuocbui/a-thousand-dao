@@ -157,12 +157,12 @@ func test_ac2_glimpse_realm_gate_purity_keyed_rng_and_decline() -> void:
 	_set_purity(c, "hoa", 29)
 	var elig_29: PackedStringArray = DaoWay.eligible_ways(c, gd)
 	assert_false(Array(elig_29).has("hoa"), "Fire Way excluded at purity 29")
-	assert_eq(elig_29.size(), 6, "Only 6 open Ways eligible at purity 29")
+	assert_eq(elig_29.size(), 78, "Only 78 open Ways eligible at purity 29")
 
 	_set_purity(c, "hoa", 30)
 	var elig_30: PackedStringArray = DaoWay.eligible_ways(c, gd)
 	assert_true(Array(elig_30).has("hoa"), "Fire Way eligible at purity 30")
-	assert_eq(elig_30.size(), 7, "6 open + Fire = 7 eligible Ways at purity 30")
+	assert_eq(elig_30.size(), 81, "78 open + hoa + thai_duong + dan = 81 eligible Ways at purity 30")
 
 	# Deterministic keyed-RNG offer: 3 distinct Ways, identical across calls, 0 session.rng draws (AC-DAO-05)
 	var rng_before: int = s.rng.state
@@ -177,14 +177,14 @@ func test_ac2_glimpse_realm_gate_purity_keyed_rng_and_decline() -> void:
 	assert_eq(distinct_chk.size(), 3, "Offer has 3 distinct Ways")
 
 	# |E| == 2 returns 2 Ways
-	for wid in ["am_duong", "can_khon", "hon", "kiem", "nghich"]:
-		c.ways_unlocked.append(wid)
+	for i in range(elig_30.size() - 2):
+		c.ways_unlocked.append(elig_30[i])
 	var offer_2: PackedStringArray = DaoWay.roll_glimpse_offer(c, gd, str(s.seed_value))
 	assert_eq(offer_2.size(), 2, "|E| == 2 yields 2 offered Ways")
 
 	# |E| == 0 skips without consuming realm allowance (AC-DAO-17)
-	c.ways_unlocked.append("thoi")
-	c.ways_unlocked.append("hoa")
+	for i in range(elig_30.size() - 2, elig_30.size()):
+		c.ways_unlocked.append(elig_30[i])
 	var val_empty_ev: Dictionary = s.validator.normalize(ev_tpl, s.event_context(), s.rng, "template", {})
 	assert_true(bool(val_empty_ev.get("ok", false)), "Validator normalizes glimpse template when |E| == 0")
 	var res_empty: Dictionary = s.resolver.resolve(

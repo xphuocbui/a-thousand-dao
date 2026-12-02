@@ -273,6 +273,8 @@ def unpack_way(way: dict[str, Any]) -> dict[str, Any]:
                         rec["closes_tags"] = ct_s.split(",")
                     if rt_s:
                         rec["requires_tags"] = rt_s.split(",")
+            if len(cols) > 8 and cols[8]:
+                rec["art"] = cols[8]
             nodes.append(rec)
 
     edges: list[list[int]] = []

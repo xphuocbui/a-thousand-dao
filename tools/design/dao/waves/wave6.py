@@ -1770,6 +1770,7 @@ def _fx(
     records: list[dict[str, Any]],
     *,
     counters: list[dict[str, Any]] | None = None,
+    states: list[dict[str, Any]] | None = None,
     approx: str | None = None,
     pool_more: dict[str, float] | None = None,
     no_ward: bool = False,
@@ -1782,6 +1783,8 @@ def _fx(
     }
     if counters:
         out["counters"] = counters
+    if states:
+        out["states"] = states
     if approx:
         out["approx"] = approx
     if pool_more:
@@ -1884,8 +1887,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
     "Bone Wall": _fx(
         "cot",
         "Your bone companion soaks 20% of each incoming hit, trading power share (floor 50%).",
-        [{"id": "eff:Bone Wall", "on": "always", "do": [{"mod": {"dampen_taken": 20}}]}],
-        approx="Represents bone companion soaking 20% of incoming hit damage via dampen_taken.",
+        [{"id": "eff:Bone Wall", "on": "always", "do": [{"mod": {"companion_sink": 0.2}}]}],
     ),
     "Reassemble": _fx(
         "cot",
@@ -1901,8 +1903,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
     "Skull Ward": _fx(
         "cot",
         "Your body shield also stops Soul hits at 30% of its value, while Plates regrow 1 s slower.",
-        [{"id": "eff:Skull Ward", "on": "always", "if": [{"read": "own.body_shield_share", "op": ">", "value": 0}],
-          "do": [{"mod": {"soul_res": 30}}]}],
+        [{"id": "eff:Skull Ward", "on": "always", "do": [{"mod": {"body_stops_soul": 0.3}}]}],
     ),
     "Hard Head": _fx(
         "cot",
@@ -1953,7 +1954,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "cot",
         "Bone Wall soaks 35% of incoming hits and its power floor rises to 70%. Closes: You cannot slot a ward in an art slot.",
         [
-            {"id": "eff:Bone Legion", "on": "always", "do": [{"mod": {"dampen_taken": 15, "companion_power": 15}}]},
+            {"id": "eff:Bone Legion", "on": "always", "do": [{"mod": {"companion_sink": 0.15, "companion_power": 15}}]},
         ],
         no_ward=True,
     ),
@@ -2013,8 +2014,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
     "Return to the True": _fx(
         "dai",
         "Your hits ignore Earth's Physical dampen and the foe's damage-taken dampen.",
-        [{"id": "eff:Return to the True", "on": "always", "do": [{"mod": {"pierce": 15, "L5": 10}}]}],
-        approx="Approximates dampen-ignoring hits via pierce +15 and L5 +10.",
+        [{"id": "eff:Return to the True", "on": "always", "do": [{"mod": {"ignore_dampen": 1}}]}],
     ),
     "Plain Hit": _fx(
         "dai",
@@ -2082,19 +2082,47 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "diet",
         "Your hits deal L5 +8 per distinct damage type dealt to the target this fight (cap +32).",
         [
-            {"id": "eff:Ruin track", "on": "hit_landed", "limit": {"cooldown": 2.0},
+            {"id": "eff:Ruin phys", "on": "hit_landed", "filter": {"dtype": "phys"}, "limit": {"per_fight": 1},
+             "do": [{"counter": {"id": "diet_ruin_types", "add": 1}}]},
+            {"id": "eff:Ruin fire", "on": "hit_landed", "filter": {"dtype": "fire"}, "limit": {"per_fight": 1},
+             "do": [{"counter": {"id": "diet_ruin_types", "add": 1}}]},
+            {"id": "eff:Ruin cold", "on": "hit_landed", "filter": {"dtype": "cold"}, "limit": {"per_fight": 1},
+             "do": [{"counter": {"id": "diet_ruin_types", "add": 1}}]},
+            {"id": "eff:Ruin lightning", "on": "hit_landed", "filter": {"dtype": "lightning"}, "limit": {"per_fight": 1},
+             "do": [{"counter": {"id": "diet_ruin_types", "add": 1}}]},
+            {"id": "eff:Ruin force", "on": "hit_landed", "filter": {"dtype": "force"}, "limit": {"per_fight": 1},
+             "do": [{"counter": {"id": "diet_ruin_types", "add": 1}}]},
+            {"id": "eff:Ruin chaos", "on": "hit_landed", "filter": {"dtype": "chaos"}, "limit": {"per_fight": 1},
+             "do": [{"counter": {"id": "diet_ruin_types", "add": 1}}]},
+            {"id": "eff:Ruin light", "on": "hit_landed", "filter": {"dtype": "light"}, "limit": {"per_fight": 1},
+             "do": [{"counter": {"id": "diet_ruin_types", "add": 1}}]},
+            {"id": "eff:Ruin soul", "on": "hit_landed", "filter": {"dtype": "soul"}, "limit": {"per_fight": 1},
              "do": [{"counter": {"id": "diet_ruin_types", "add": 1}}]},
             {"id": "eff:Ruin bonus", "on": "always",
              "scale": {"read": "own.counter.diet_ruin_types", "per": 1, "cap": 4},
              "do": [{"mod": {"L5": 8}}]},
         ],
         counters=[{"id": "diet_ruin_types", "cap": 4}],
-        approx="Tracks distinct damage types up to 4 for L5 +8 each (cap +32).",
     ),
     "Crack": _fx(
         "diet",
         "Your crits apply Sundered.",
-        [{"id": "eff:Crack", "on": "crit", "do": [{"status": {"id": "sundered", "dur": 3}}]}],
+        [
+            {"id": "eff:Crack phys", "on": "crit", "filter": {"dtype": "phys"},
+             "do": [{"status": {"id": "sundered", "dtype": "phys", "dur": 4}}]},
+            {"id": "eff:Crack fire", "on": "crit", "filter": {"dtype": "fire"},
+             "do": [{"status": {"id": "sundered", "dtype": "fire", "dur": 4}}]},
+            {"id": "eff:Crack cold", "on": "crit", "filter": {"dtype": "cold"},
+             "do": [{"status": {"id": "sundered", "dtype": "cold", "dur": 4}}]},
+            {"id": "eff:Crack lightning", "on": "crit", "filter": {"dtype": "lightning"},
+             "do": [{"status": {"id": "sundered", "dtype": "lightning", "dur": 4}}]},
+            {"id": "eff:Crack force", "on": "crit", "filter": {"dtype": "force"},
+             "do": [{"status": {"id": "sundered", "dtype": "force", "dur": 4}}]},
+            {"id": "eff:Crack chaos", "on": "crit", "filter": {"dtype": "chaos"},
+             "do": [{"status": {"id": "sundered", "dtype": "chaos", "dur": 4}}]},
+            {"id": "eff:Crack light", "on": "crit", "filter": {"dtype": "light"},
+             "do": [{"status": {"id": "sundered", "dtype": "light", "dur": 4}}]},
+        ],
     ),
     "Broken Things": _fx(
         "diet",
@@ -2105,15 +2133,50 @@ EFFECTS: dict[str, dict[str, Any]] = {
     "Shatter Every Guard": _fx(
         "diet",
         "Sundered you apply can hold one batch per damage type simultaneously.",
-        [{"id": "eff:Shatter Every Guard", "on": "always", "if": [{"read": "foe.status.sundered", "op": ">=", "value": 1}],
-          "do": [{"mod": {"pen": 25}}]}],
-        approx="Models multi-type Sundered stacking as +25 extra resistance penetration vs Sundered targets.",
+        [
+            {"id": "eff:Shatter Every Guard phys", "on": "hit_landed", "filter": {"dtype": "phys"}, "limit": {"cooldown": 3.0},
+             "do": [{"status": {"id": "sundered", "dtype": "phys", "dur": 4}}]},
+            {"id": "eff:Shatter Every Guard fire", "on": "hit_landed", "filter": {"dtype": "fire"}, "limit": {"cooldown": 3.0},
+             "do": [{"status": {"id": "sundered", "dtype": "fire", "dur": 4}}]},
+            {"id": "eff:Shatter Every Guard cold", "on": "hit_landed", "filter": {"dtype": "cold"}, "limit": {"cooldown": 3.0},
+             "do": [{"status": {"id": "sundered", "dtype": "cold", "dur": 4}}]},
+            {"id": "eff:Shatter Every Guard lightning", "on": "hit_landed", "filter": {"dtype": "lightning"}, "limit": {"cooldown": 3.0},
+             "do": [{"status": {"id": "sundered", "dtype": "lightning", "dur": 4}}]},
+            {"id": "eff:Shatter Every Guard force", "on": "hit_landed", "filter": {"dtype": "force"}, "limit": {"cooldown": 3.0},
+             "do": [{"status": {"id": "sundered", "dtype": "force", "dur": 4}}]},
+            {"id": "eff:Shatter Every Guard chaos", "on": "hit_landed", "filter": {"dtype": "chaos"}, "limit": {"cooldown": 3.0},
+             "do": [{"status": {"id": "sundered", "dtype": "chaos", "dur": 4}}]},
+            {"id": "eff:Shatter Every Guard light", "on": "hit_landed", "filter": {"dtype": "light"}, "limit": {"cooldown": 3.0},
+             "do": [{"status": {"id": "sundered", "dtype": "light", "dur": 4}}]},
+        ],
     ),
     "Weak Point": _fx(
         "diet",
         "Your first hit each fight applies Sundered for its largest damage type.",
-        [{"id": "eff:Weak Point", "on": "hit_landed", "limit": {"per_fight": 1},
-          "do": [{"status": {"id": "sundered", "dur": 4}}]}],
+        [
+            {"id": "eff:Weak Point phys", "on": "hit_landed", "filter": {"dtype": "phys"},
+             "if": [{"read": "own.counter.diet_weak_point", "op": "==", "value": 0}],
+             "do": [{"status": {"id": "sundered", "dtype": "phys", "dur": 4}}, {"counter": {"id": "diet_weak_point", "set": 1}}]},
+            {"id": "eff:Weak Point fire", "on": "hit_landed", "filter": {"dtype": "fire"},
+             "if": [{"read": "own.counter.diet_weak_point", "op": "==", "value": 0}],
+             "do": [{"status": {"id": "sundered", "dtype": "fire", "dur": 4}}, {"counter": {"id": "diet_weak_point", "set": 1}}]},
+            {"id": "eff:Weak Point cold", "on": "hit_landed", "filter": {"dtype": "cold"},
+             "if": [{"read": "own.counter.diet_weak_point", "op": "==", "value": 0}],
+             "do": [{"status": {"id": "sundered", "dtype": "cold", "dur": 4}}, {"counter": {"id": "diet_weak_point", "set": 1}}]},
+            {"id": "eff:Weak Point lightning", "on": "hit_landed", "filter": {"dtype": "lightning"},
+             "if": [{"read": "own.counter.diet_weak_point", "op": "==", "value": 0}],
+             "do": [{"status": {"id": "sundered", "dtype": "lightning", "dur": 4}}, {"counter": {"id": "diet_weak_point", "set": 1}}]},
+            {"id": "eff:Weak Point force", "on": "hit_landed", "filter": {"dtype": "force"},
+             "if": [{"read": "own.counter.diet_weak_point", "op": "==", "value": 0}],
+             "do": [{"status": {"id": "sundered", "dtype": "force", "dur": 4}}, {"counter": {"id": "diet_weak_point", "set": 1}}]},
+            {"id": "eff:Weak Point chaos", "on": "hit_landed", "filter": {"dtype": "chaos"},
+             "if": [{"read": "own.counter.diet_weak_point", "op": "==", "value": 0}],
+             "do": [{"status": {"id": "sundered", "dtype": "chaos", "dur": 4}}, {"counter": {"id": "diet_weak_point", "set": 1}}]},
+            {"id": "eff:Weak Point light", "on": "hit_landed", "filter": {"dtype": "light"},
+             "if": [{"read": "own.counter.diet_weak_point", "op": "==", "value": 0}],
+             "do": [{"status": {"id": "sundered", "dtype": "light", "dur": 4}}, {"counter": {"id": "diet_weak_point", "set": 1}}]},
+        ],
+        counters=[{"id": "diet_weak_point", "cap": 1}],
     ),
     "Brittle Body": _fx(
         "diet",
@@ -2169,8 +2232,29 @@ EFFECTS: dict[str, dict[str, Any]] = {
     "Nothing Spared": _fx(
         "diet",
         "While below 50% health, your crits apply Sundered.",
-        [{"id": "eff:Nothing Spared", "on": "crit", "if": [{"read": "own.hp_share", "op": "<", "value": 0.5}],
-          "do": [{"status": {"id": "sundered", "dur": 3}}]}],
+        [
+            {"id": "eff:Nothing Spared phys", "on": "crit", "filter": {"dtype": "phys"},
+             "if": [{"read": "own.hp_share", "op": "<", "value": 0.5}],
+             "do": [{"status": {"id": "sundered", "dtype": "phys", "dur": 4}}]},
+            {"id": "eff:Nothing Spared fire", "on": "crit", "filter": {"dtype": "fire"},
+             "if": [{"read": "own.hp_share", "op": "<", "value": 0.5}],
+             "do": [{"status": {"id": "sundered", "dtype": "fire", "dur": 4}}]},
+            {"id": "eff:Nothing Spared cold", "on": "crit", "filter": {"dtype": "cold"},
+             "if": [{"read": "own.hp_share", "op": "<", "value": 0.5}],
+             "do": [{"status": {"id": "sundered", "dtype": "cold", "dur": 4}}]},
+            {"id": "eff:Nothing Spared lightning", "on": "crit", "filter": {"dtype": "lightning"},
+             "if": [{"read": "own.hp_share", "op": "<", "value": 0.5}],
+             "do": [{"status": {"id": "sundered", "dtype": "lightning", "dur": 4}}]},
+            {"id": "eff:Nothing Spared force", "on": "crit", "filter": {"dtype": "force"},
+             "if": [{"read": "own.hp_share", "op": "<", "value": 0.5}],
+             "do": [{"status": {"id": "sundered", "dtype": "force", "dur": 4}}]},
+            {"id": "eff:Nothing Spared chaos", "on": "crit", "filter": {"dtype": "chaos"},
+             "if": [{"read": "own.hp_share", "op": "<", "value": 0.5}],
+             "do": [{"status": {"id": "sundered", "dtype": "chaos", "dur": 4}}]},
+            {"id": "eff:Nothing Spared light", "on": "crit", "filter": {"dtype": "light"},
+             "if": [{"read": "own.hp_share", "op": "<", "value": 0.5}],
+             "do": [{"status": {"id": "sundered", "dtype": "light", "dur": 4}}]},
+        ],
     ),
     "Ruined Vessel": _fx(
         "diet",
@@ -2279,7 +2363,9 @@ EFFECTS: dict[str, dict[str, Any]] = {
     "Elemental Form": _fx(
         "hoa_change",
         "Convert 50% of hit damage to your highest element, gain +60 resistance to it, and double its buff stacks.",
-        [{"id": "eff:Elemental Form", "on": "always", "do": [{"mod": {"resist": 60, "stack_more": 50}}]}],
+        [{"id": "eff:Elemental Form", "on": "always",
+          "do": [{"mod": {"resist": 60, "stack_more": 1.0, "element": "earth"}}]}],
+        states=[{"id": "hoa_elemental_form", "start": True, "override_element": "earth"}],
     ),
     "Element Skin": _fx(
         "hoa_change",
@@ -2295,8 +2381,33 @@ EFFECTS: dict[str, dict[str, Any]] = {
     "Ten Thousand Changes": _fx(
         "hoa_change",
         "Set up to 3 Forms with guards; switch once per 4 s, cleansing 3 debuff stacks and gaining L5 +15 for 1 s.",
-        [{"id": "eff:Ten Thousand Changes", "on": "pulse", "limit": {"cooldown": 4.0},
-          "do": [{"cleanse": {"n": 3}}, {"mod": {"L5": 15, "for": 1.0}}]}],
+        [
+            {"id": "eff:Ten Thousand Changes giant", "on": "pulse", "limit": {"cooldown": 4.0},
+             "if": [
+                 {"read": "own.hp_share", "op": "<", "value": 0.5},
+                 {"read": "own.state.hoa_giant", "op": "==", "value": 0},
+             ],
+             "do": [{"state": {"set": "hoa_giant"}}, {"cleanse": {"n": 3}}, {"mod": {"L5": 15, "for": 1.0}}]},
+            {"id": "eff:Ten Thousand Changes small", "on": "pulse", "limit": {"cooldown": 4.0},
+             "if": [
+                 {"read": "own.hp_share", "op": ">=", "value": 0.5},
+                 {"read": "foe.hp_share", "op": ">=", "value": 0.7},
+                 {"read": "own.state.hoa_small", "op": "==", "value": 0},
+             ],
+             "do": [{"state": {"set": "hoa_small"}}, {"cleanse": {"n": 3}}, {"mod": {"L5": 15, "for": 1.0}}]},
+            {"id": "eff:Ten Thousand Changes elem", "on": "pulse", "limit": {"cooldown": 4.0},
+             "if": [
+                 {"read": "own.hp_share", "op": ">=", "value": 0.5},
+                 {"read": "foe.hp_share", "op": "<", "value": 0.7},
+                 {"read": "own.state.hoa_elem", "op": "==", "value": 0},
+             ],
+             "do": [{"state": {"set": "hoa_elem"}}, {"cleanse": {"n": 3}}, {"mod": {"L5": 15, "for": 1.0}}]},
+        ],
+        states=[
+            {"id": "hoa_elem", "start": True, "override_element": "fire", "mods": {"resist": 60}},
+            {"id": "hoa_giant", "mods": {"block": 40, "L5": 15, "art_speed": -30, "no_evade": 1}},
+            {"id": "hoa_small", "mods": {"evade": 20, "L2": -20}},
+        ],
     ),
     "Smooth Change": _fx(
         "hoa_change",
@@ -2336,6 +2447,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {"id": "eff:Become the Element closes", "on": "always", "fixed": True,
              "do": [{"mod": {"dampen_taken": -20}}]},
         ],
+        states=[{"id": "hoa_become_elem", "start": True, "override_element": "earth"}],
     ),
 
     # =========================================================================
@@ -2344,8 +2456,10 @@ EFFECTS: dict[str, dict[str, Any]] = {
     "Mirage": _fx(
         "huyen",
         "Gain +1 pp evade per 5% thần thức above the foe's (cap +15 pp), unaffected by foe accuracy.",
-        [{"id": "eff:Mirage", "on": "always", "do": [{"mod": {"evade": 12}}]}],
-        approx="Approximates thần thức advantage mirage as +12 pp evade.",
+        [{"id": "eff:Mirage", "on": "always",
+          "if": [{"read": "own.divine_sense_lead", "op": ">", "value": 0}],
+          "scale": {"read": "own.divine_sense_lead", "per": 0.05, "cap": 15, "floor": True},
+          "do": [{"mod": {"evade": 1}}]}],
     ),
     "Blurred Shape": _fx(
         "huyen",
@@ -2394,7 +2508,11 @@ EFFECTS: dict[str, dict[str, Any]] = {
     "Shared Nightmare": _fx(
         "huyen",
         "Fear and soul curses you apply last 1 pulse longer.",
-        [{"id": "eff:Shared Nightmare", "on": "always", "do": [{"mod": {"status_dur": 1}}]}],
+        [{"id": "eff:Shared Nightmare", "on": "always",
+          "do": [
+              {"mod": {"status_dur": 35, "status": "afraid"}},
+              {"mod": {"status_dur": 35, "dtype": "soul"}},
+          ]}],
     ),
     "Reflected Demon": _fx(
         "huyen",
@@ -2441,6 +2559,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "huyen",
         "Decoys rebuild every 6 s while your thần thức exceeds the foe's.",
         [{"id": "eff:More Moons", "on": "pulse", "limit": {"cooldown": 6.0},
+          "if": [{"read": "own.divine_sense_lead", "op": ">", "value": 0}],
           "do": [{"decoy": {"n": 1}}]}],
     ),
     "The Enemy Fights a Dream": _fx(
@@ -2481,8 +2600,13 @@ EFFECTS: dict[str, dict[str, Any]] = {
     "Dragon Blood": _fx(
         "long",
         "Your hits gain flat damage equal to 0.6% of your max health.",
-        [{"id": "eff:Dragon Blood", "on": "always", "do": [{"mod": {"L5": 15}}]}],
-        approx="Approximates 0.6% max health flat hit scaling as L5 +15.",
+        [
+            {"id": "eff:Dragon Blood", "on": "always", "do": [{"mod": {"L5": 15}}]},
+            {"id": "eff:Dragon Blood purity", "on": "always",
+             "scale": {"read": "own.life.blood_purity", "per": 4, "cap": 25, "floor": True},
+             "do": [{"mod": {"L5": 1}}]},
+        ],
+        approx="Base 0.6% max-health flat scaling approximated as L5 +15; Blood Purity scaling reads own.life.blood_purity live.",
     ),
     "Dragon's Girth": _fx(
         "long",
@@ -2522,10 +2646,10 @@ EFFECTS: dict[str, dict[str, Any]] = {
         [
             {"id": "eff:Dragon's Roar open", "on": "pulse", "limit": {"per_fight": 1},
              "if": [{"read": "time", "op": ">=", "value": 2.0}],
-             "do": [{"status": {"id": "silence", "dur": 1}}, {"status": {"id": "off_guard", "dur": 2}}]},
+             "do": [{"status": {"id": "silence", "dur": 1}}, {"status": {"id": "afraid", "dur": 2}}]},
             {"id": "eff:Dragon's Roar repeat", "on": "pulse", "limit": {"cooldown": 20.0},
              "if": [{"read": "time", "op": ">=", "value": 22.0}],
-             "do": [{"status": {"id": "silence", "dur": 1}}, {"status": {"id": "off_guard", "dur": 2}}]},
+             "do": [{"status": {"id": "silence", "dur": 1}}, {"status": {"id": "afraid", "dur": 2}}]},
         ],
     ),
     "Opening Roar": _fx(
@@ -2533,7 +2657,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "Your first Dragon's Roar fires at 1 s.",
         [{"id": "eff:Opening Roar", "on": "pulse", "limit": {"per_fight": 1},
           "if": [{"read": "time", "op": ">=", "value": 1.0}],
-          "do": [{"status": {"id": "off_guard", "dur": 2}}]}],
+          "do": [{"status": {"id": "afraid", "dur": 2}}]}],
     ),
     "Roar of Kings": _fx(
         "long",
@@ -2595,7 +2719,8 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "long",
         "Gain two more Scales covering Chaos (50%) and Soul (30%). Closes: Your ward strength is halved.",
         [
-            {"id": "eff:Ninefold Scales", "on": "always", "do": [{"mod": {"resist": 50, "dtype": "chaos"}}, {"mod": {"soul_res": 30}}]},
+            {"id": "eff:Ninefold Scales", "on": "always",
+             "do": [{"mod": {"body_stops_chaos": 0.5, "body_stops_soul": 0.3}}]},
             {"id": "eff:Ninefold Scales closes", "on": "always", "fixed": True,
              "do": [{"mod": {"ward_pct": -50}}]},
         ],
@@ -2703,7 +2828,12 @@ EFFECTS: dict[str, dict[str, Any]] = {
     "Released": _fx(
         "luan_hoi",
         "Ghost and undead foes take 20% more damage from you.",
-        [{"id": "eff:Released", "on": "always", "do": [{"mod": {"L5": 10, "dtype": "soul"}}]}],
+        [{"id": "eff:Released", "on": "always",
+          "if": [{"any": [
+              {"read": "foe.has_tag.ghost", "op": ">=", "value": 1},
+              {"read": "foe.has_tag.undead", "op": ">=", "value": 1},
+          ]}],
+          "do": [{"mod": {"L5": 20}}]}],
     ),
     "Walk All Six": _fx(
         "luan_hoi",
@@ -2813,7 +2943,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "Your hits convert 30% to Chaos and your Chaos crits apply Sundered and Withering.",
         [
             {"id": "eff:Corruption crit", "on": "crit", "filter": {"dtype": "chaos"},
-             "do": [{"status": {"id": "sundered", "dur": 3}}, {"status": {"id": "withering", "dur": 3}}]},
+             "do": [{"status": {"id": "sundered", "dtype": "chaos", "dur": 4}}, {"status": {"id": "withering", "dur": 3}}]},
             {"id": "eff:Corruption hit", "on": "hit_landed", "limit": {"per_pulse": 1},
              "do": [{"free_hit": {"c": 0.25, "dtype": "chaos"}}]},
         ],
@@ -2833,7 +2963,8 @@ EFFECTS: dict[str, dict[str, Any]] = {
     "Forbidden Arts": _fx(
         "ma",
         "Forbidden-tagged arts cost 30% less in outside-fight prices and deal L5 +15.",
-        [{"id": "eff:Forbidden Arts", "on": "always", "do": [{"mod": {"L5": 15, "hp_cost_red": 30}}]}],
+        [{"id": "eff:Forbidden Arts", "on": "always",
+          "do": [{"mod": {"L5": 15, "hp_cost_red": 30, "tags": ["forbidden"]}}]}],
     ),
     "Hidden Practice": _nr(
         "ma",
@@ -2843,7 +2974,9 @@ EFFECTS: dict[str, dict[str, Any]] = {
     "Damned Anyway": _fx(
         "ma",
         "With 3+ forbidden arts slotted, gain +10% to all damage.",
-        [{"id": "eff:Damned Anyway", "on": "always", "do": [{"mod": {"L1": 10}}]}],
+        [{"id": "eff:Damned Anyway", "on": "always",
+          "if": [{"read": "own.fired_within.30.tag.forbidden", "op": ">=", "value": 1}],
+          "do": [{"mod": {"L1": 10}}]}],
     ),
     "Demon Body": _fx(
         "ma",
@@ -2976,15 +3109,49 @@ EFFECTS: dict[str, dict[str, Any]] = {
     "Five Turning": _fx(
         "ngu_hanh",
         "One chosen art rotates element and damage type through the generating cycle on every firing.",
-        [{"id": "eff:Five Turning", "on": "art_fired",
-          "do": [{"counter": {"id": "nh_rot", "add": 1}}, {"mod": {"L5": 10, "for": 2.0}}]}],
+        [
+            {"id": "eff:Five Turning step", "on": "art_fired",
+             "do": [{"counter": {"id": "nh_rot", "add": 1}}, {"mod": {"L5": 10, "for": 2.0}}]},
+            {"id": "eff:Five Turning fire", "on": "art_fired",
+             "if": [{"read": "own.counter.nh_rot", "op": "==", "value": 1}],
+             "do": [{"state": {"set": "nh_fire"}}]},
+            {"id": "eff:Five Turning earth", "on": "art_fired",
+             "if": [{"read": "own.counter.nh_rot", "op": "==", "value": 2}],
+             "do": [{"state": {"set": "nh_earth"}}]},
+            {"id": "eff:Five Turning metal", "on": "art_fired",
+             "if": [{"read": "own.counter.nh_rot", "op": "==", "value": 3}],
+             "do": [{"state": {"set": "nh_metal"}}]},
+            {"id": "eff:Five Turning water", "on": "art_fired",
+             "if": [{"read": "own.counter.nh_rot", "op": "==", "value": 4}],
+             "do": [{"state": {"set": "nh_water"}}]},
+            {"id": "eff:Five Turning wood", "on": "art_fired",
+             "if": [{"read": "own.counter.nh_rot", "op": ">=", "value": 5}],
+             "do": [{"state": {"set": "nh_wood"}}, {"counter": {"id": "nh_rot", "set": 0}}]},
+        ],
         counters=[{"id": "nh_rot", "cap": 5}],
+        states=[
+            {"id": "nh_wood", "start": True, "override_element": "wood"},
+            {"id": "nh_fire", "override_element": "fire"},
+            {"id": "nh_earth", "override_element": "earth"},
+            {"id": "nh_metal", "override_element": "metal"},
+            {"id": "nh_water", "override_element": "water"},
+        ],
     ),
     "Colour Change": _fx(
         "ngu_hanh",
         "Each element rotation grants 3 buff stacks of the new element.",
-        [{"id": "eff:Colour Change", "on": "art_fired", "limit": {"cooldown": 2.0},
-          "do": [{"stacks": {"el": "wood", "kind": "buff", "n": 3, "for": 6, "side": "own"}}]}],
+        [
+            {"id": "eff:Colour Change fire", "on": "art_fired", "filter": {"element": "wood"}, "limit": {"cooldown": 2.0},
+             "do": [{"stacks": {"el": "fire", "kind": "buff", "n": 3, "for": 6, "side": "own"}}]},
+            {"id": "eff:Colour Change earth", "on": "art_fired", "filter": {"element": "fire"}, "limit": {"cooldown": 2.0},
+             "do": [{"stacks": {"el": "earth", "kind": "buff", "n": 3, "for": 6, "side": "own"}}]},
+            {"id": "eff:Colour Change metal", "on": "art_fired", "filter": {"element": "earth"}, "limit": {"cooldown": 2.0},
+             "do": [{"stacks": {"el": "metal", "kind": "buff", "n": 3, "for": 6, "side": "own"}}]},
+            {"id": "eff:Colour Change water", "on": "art_fired", "filter": {"element": "metal"}, "limit": {"cooldown": 2.0},
+             "do": [{"stacks": {"el": "water", "kind": "buff", "n": 3, "for": 6, "side": "own"}}]},
+            {"id": "eff:Colour Change wood", "on": "art_fired", "filter": {"element": "water"}, "limit": {"cooldown": 2.0},
+             "do": [{"stacks": {"el": "wood", "kind": "buff", "n": 3, "for": 6, "side": "own"}}]},
+        ],
     ),
     "Full Turn": _fx(
         "ngu_hanh",
@@ -3048,7 +3215,34 @@ EFFECTS: dict[str, dict[str, Any]] = {
     "Five Phases Body": _fx(
         "ngu_hanh",
         "Five Turning rotation applies to every art you slot. Closes: You may slot at most 3 arts.",
-        [{"id": "eff:Five Phases Body", "on": "always", "do": [{"mod": {"L5": 20, "art_speed": 10}}]}],
+        [
+            {"id": "eff:Five Phases Body", "on": "always", "do": [{"mod": {"L5": 20, "art_speed": 10}}]},
+            {"id": "eff:Five Phases Body step", "on": "art_fired",
+             "do": [{"counter": {"id": "nh_body_rot", "add": 1}}]},
+            {"id": "eff:Five Phases Body fire", "on": "art_fired",
+             "if": [{"read": "own.counter.nh_body_rot", "op": "==", "value": 1}],
+             "do": [{"state": {"set": "nh_body_fire"}}]},
+            {"id": "eff:Five Phases Body earth", "on": "art_fired",
+             "if": [{"read": "own.counter.nh_body_rot", "op": "==", "value": 2}],
+             "do": [{"state": {"set": "nh_body_earth"}}]},
+            {"id": "eff:Five Phases Body metal", "on": "art_fired",
+             "if": [{"read": "own.counter.nh_body_rot", "op": "==", "value": 3}],
+             "do": [{"state": {"set": "nh_body_metal"}}]},
+            {"id": "eff:Five Phases Body water", "on": "art_fired",
+             "if": [{"read": "own.counter.nh_body_rot", "op": "==", "value": 4}],
+             "do": [{"state": {"set": "nh_body_water"}}]},
+            {"id": "eff:Five Phases Body wood", "on": "art_fired",
+             "if": [{"read": "own.counter.nh_body_rot", "op": ">=", "value": 5}],
+             "do": [{"state": {"set": "nh_body_wood"}}, {"counter": {"id": "nh_body_rot", "set": 0}}]},
+        ],
+        counters=[{"id": "nh_body_rot", "cap": 5}],
+        states=[
+            {"id": "nh_body_wood", "start": True, "override_element": "wood"},
+            {"id": "nh_body_fire", "override_element": "fire"},
+            {"id": "nh_body_earth", "override_element": "earth"},
+            {"id": "nh_body_metal", "override_element": "metal"},
+            {"id": "nh_body_water", "override_element": "water"},
+        ],
     ),
 
     # =========================================================================
@@ -3058,8 +3252,8 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "nho",
         "Righteousness (0-100) gained in just fights grants Light and Force hits L5 +1 per 4 points.",
         [{"id": "eff:Vast Righteousness", "on": "always",
-          "do": [{"mod": {"L5": 20, "dtype": "light"}}, {"mod": {"L5": 20, "dtype": "force"}}]}],
-        approx="Represents 80 Righteousness meter (+20 L5 on Light and Force).",
+          "scale": {"read": "own.life.merit", "per": 4, "cap": 25, "floor": True},
+          "do": [{"mod": {"L5": 1, "dtype": "light"}}, {"mod": {"L5": 1, "dtype": "force"}}]}],
     ),
     "Just Cause": _fx(
         "nho",
@@ -3074,7 +3268,9 @@ EFFECTS: dict[str, dict[str, Any]] = {
     "Shame the Wicked": _fx(
         "nho",
         "Demonic foes deal 10% less damage to you.",
-        [{"id": "eff:Shame the Wicked", "on": "always", "do": [{"mod": {"dampen_taken": 10}}]}],
+        [{"id": "eff:Shame the Wicked", "on": "always",
+          "if": [{"read": "foe.has_tag.demonic", "op": ">=", "value": 1}],
+          "do": [{"mod": {"dampen_taken": 10}}]}],
     ),
     "Written Art": _fx(
         "nho",
@@ -3141,7 +3337,9 @@ EFFECTS: dict[str, dict[str, Any]] = {
     "Silence the Unjust": _fx(
         "nho",
         "Your Silence lasts 1 pulse longer against demonic foes.",
-        [{"id": "eff:Silence the Unjust", "on": "always", "do": [{"mod": {"status_dur": 1, "status": "silence"}}]}],
+        [{"id": "eff:Silence the Unjust", "on": "always",
+          "if": [{"read": "foe.has_tag.demonic", "op": ">=", "value": 1}],
+          "do": [{"mod": {"status_dur": 35, "status": "silence"}}]}],
     ),
     "The Pen Cuts Deeper": _fx(
         "nho",
@@ -3156,7 +3354,8 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "nho",
         "Vast Righteousness grants L5 +1 per 2 Righteousness points. Closes: Each unjust fight costs 20 Righteousness.",
         [{"id": "eff:Boundless Righteousness", "on": "always",
-          "do": [{"mod": {"L5": 20, "dtype": "light"}}, {"mod": {"L5": 20, "dtype": "force"}}]}],
+          "scale": {"read": "own.life.merit", "per": 4, "cap": 25, "floor": True},
+          "do": [{"mod": {"L5": 1, "dtype": "light"}}, {"mod": {"L5": 1, "dtype": "force"}}]}],
     ),
     "Words Bind Heaven": _fx(
         "nho",
@@ -3233,8 +3432,11 @@ EFFECTS: dict[str, dict[str, Any]] = {
     "Shared Mind": _fx(
         "phan_than",
         "If your first damaging art is a Soul art, your Clone's copy uses its own separate Soul lockout.",
-        [{"id": "eff:Shared Mind", "on": "soul_hit", "limit": {"cooldown": 3.0},
-          "do": [{"free_hit": {"c": 0.3, "dtype": "soul"}}]}],
+        [
+            {"id": "eff:Shared Mind lockout", "on": "always", "do": [{"mod": {"soul_lockout_per_art": 1}}]},
+            {"id": "eff:Shared Mind", "on": "soul_hit", "limit": {"cooldown": 3.0},
+             "do": [{"free_hit": {"c": 0.3, "dtype": "soul"}}]},
+        ],
     ),
     "Shared Sight": _fx(
         "phan_than",
@@ -3344,7 +3546,12 @@ EFFECTS: dict[str, dict[str, Any]] = {
     "Divine Majesty": _fx(
         "than",
         "Gain +5 pp evade plus +1 pp per 1,000 renown (cap +10 pp).",
-        [{"id": "eff:Divine Majesty", "on": "always", "do": [{"mod": {"evade": 8}}]}],
+        [
+            {"id": "eff:Divine Majesty base", "on": "always", "do": [{"mod": {"evade": 5}}]},
+            {"id": "eff:Divine Majesty renown", "on": "always",
+             "scale": {"read": "own.life.renown", "per": 1000, "cap": 10, "floor": True},
+             "do": [{"mod": {"evade": 1}}]},
+        ],
     ),
     "Kneel": _fx(
         "than",
@@ -3394,8 +3601,16 @@ EFFECTS: dict[str, dict[str, Any]] = {
     "Formless": _fx(
         "vo_cuc",
         "Tag-named Silence and type-named Sundered cannot be placed on you, and Exposed on you is halved.",
-        [{"id": "eff:Formless", "on": "always", "do": [{"mod": {"status_resist": 35, "curse_fast": 1}}]}],
-        approx="Models Silence/Sundered immunity and halved Exposed via status_resist + curse_fast.",
+        [
+            {"id": "eff:Formless immune", "on": "always",
+             "do": [
+                 {"mod": {"status_immune": 1, "status": "silence"}},
+                 {"mod": {"status_immune": 1, "status": "sundered"}},
+             ]},
+            {"id": "eff:Formless exposed", "on": "always",
+             "if": [{"read": "own.status.exposed", "op": ">=", "value": 1}],
+             "do": [{"mod": {"resist": 50}}]},
+        ],
     ),
     "No Target": _fx(
         "vo_cuc",
@@ -3416,7 +3631,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
              "scale": {"read": "own.counter.vc_boundless", "per": 1, "cap": 100},
              "do": [{"mod": {"L5": 1}}]},
         ],
-        counters=[{"id": "vc_boundless", "cap": 100}],
+        counters=[{"id": "vc_boundless", "cap": 200, "growing": True}],
     ),
     "Early Seed": _fx(
         "vo_cuc",
@@ -3428,14 +3643,35 @@ EFFECTS: dict[str, dict[str, Any]] = {
     "Past the Limit": _fx(
         "vo_cuc",
         "Once L5 hits its cap, further Boundless stacks add +0.5% crit damage each.",
-        [{"id": "eff:Past the Limit", "on": "always", "if": [{"read": "time", "op": ">=", "value": 40.0}],
-          "do": [{"mod": {"crit_mult": 20}}]}],
+        [
+            {"id": "eff:Past the Limit grow", "on": "pulse",
+             "if": [{"read": "own.layer.L5", "op": ">=", "value": 100}],
+             "do": [{"counter": {"id": "vc_past_limit", "add": 1}}]},
+            {"id": "eff:Past the Limit bonus", "on": "always",
+             "scale": {"read": "own.counter.vc_past_limit", "per": 1, "cap": 100, "floor": True},
+             "do": [{"mod": {"crit_mult": 0.5}}]},
+        ],
+        counters=[{"id": "vc_past_limit", "cap": 100, "growing": True}],
     ),
     "Return to One": _fx(
         "vo_cuc",
         "Gain L5 equal to 25% of your highest layer among L2 and L4 (cap +25) while unbalanced.",
-        [{"id": "eff:Return to One", "on": "always", "do": [{"mod": {"L5": 15}}]}],
-        approx="Layer-read balancing approximated as L5 +15.",
+        [
+            {"id": "eff:Return to One L2", "on": "always",
+             "if": [{"any": [
+                 {"read": "own.layer.L2", "op": ">=", "value": 100},
+                 {"read": "own.layer.L4", "op": "<", "value": 50},
+             ]}],
+             "scale": {"read": "own.layer.L2", "per": 4, "cap": 25, "floor": True},
+             "do": [{"mod": {"L5": 1}}]},
+            {"id": "eff:Return to One L4", "on": "always",
+             "if": [
+                 {"read": "own.layer.L2", "op": "<", "value": 100},
+                 {"read": "own.layer.L4", "op": ">=", "value": 50},
+             ],
+             "scale": {"read": "own.layer.L4", "per": 4, "cap": 25, "floor": True},
+             "do": [{"mod": {"L5": 1}}]},
+        ],
     ),
     "Single Breath": _fx(
         "vo_cuc",
@@ -3496,15 +3732,18 @@ EFFECTS: dict[str, dict[str, Any]] = {
              "if": [{"read": "time", "op": "<", "value": 15.0}],
              "do": [{"mod": {"L2": -30}}]},
         ],
-        counters=[{"id": "vc_beyond", "cap": 60}],
+        counters=[{"id": "vc_beyond", "cap": 60, "growing": True}],
     ),
     "Limitless Births Taiji": _fx(
         "vo_cuc",
         "Raise your lowest layer among L2 and L4 to your second-highest layer's points. Closes: Your L1 (increased) bonuses count at half.",
         [
-            {"id": "eff:Limitless Births Taiji", "on": "always", "do": [{"mod": {"L4": 25}}]},
+            {"id": "eff:Limitless Births Taiji L4", "on": "always",
+             "scale": {"read": "own.layer.L2", "per": 2, "cap": 75, "floor": True},
+             "do": [{"mod": {"L4": 1}}]},
             {"id": "eff:Limitless Births Taiji closes", "on": "always", "fixed": True,
-             "do": [{"mod": {"L1": -25}}]},
+             "scale": {"read": "own.layer.L1", "per": 2, "cap": 200, "floor": True},
+             "do": [{"mod": {"L1": -1}}]},
         ],
     ),
     "The Great Void": _fx(
@@ -3523,7 +3762,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "You are immune to every curse for the first 10 s of each fight. Closes: Your own tag-scoped modifiers count at half.",
         [
             {"id": "eff:The Formless Form", "on": "always", "if": [{"read": "time", "op": "<", "value": 10.0}],
-             "do": [{"mod": {"status_immune": 1}}]},
+             "do": [{"mod": {"status_immune": 1, "tags": ["curse"]}}]},
             {"id": "eff:The Formless Form closes", "on": "always", "fixed": True,
              "do": [{"mod": {"L1": -15}}]},
         ],
@@ -3559,7 +3798,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
              "scale": {"read": "own.counter.vu_spin", "per": 1, "cap": 10},
              "do": [{"mod": {"L5": 3}}]},
         ],
-        counters=[{"id": "vu_spin", "cap": 10, "decay_per_pulse": 1}],
+        counters=[{"id": "vu_spin", "cap": 10, "decay_per_pulse": 1, "growing": True}],
     ),
     "Turn Away": _fx(
         "vu_dance",
@@ -3650,7 +3889,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
              "scale": {"read": "own.counter.vu_robe", "per": 1, "cap": 10},
              "do": [{"mod": {"L5": 3}}]},
         ],
-        counters=[{"id": "vu_robe", "cap": 10}],
+        counters=[{"id": "vu_robe", "cap": 10, "growing": True}],
     ),
     "Feather Dance": _fx(
         "vu_dance",
@@ -3667,23 +3906,24 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "A slow bow art held ready by its guard gains L5 +5 per second held (cap +40) for its next firing.",
         [{"id": "eff:Full Draw", "on": "always",
           "scale": {"read": "own.since_act", "per": 1.0, "cap": 8, "floor": True},
-          "do": [{"mod": {"L5": 5, "tags": ["bow"]}}]}],
+          "do": [{"mod": {"L5": 5, "tags": ["bow"], "not_tags": ["quick"]}}]}],
     ),
     "Patient Aim": _fx(
         "xa",
         "Your slow bow arts cannot be evaded.",
-        [{"id": "eff:Patient Aim", "on": "always", "do": [{"mod": {"acc": 50, "tags": ["bow"]}}]}],
+        [{"id": "eff:Patient Aim", "on": "always",
+          "do": [{"mod": {"acc": 50, "tags": ["bow"], "not_tags": ["quick"]}}]}],
     ),
     "Loosed": _fx(
         "xa",
         "After firing a slow bow art, your basic attack deals L5 +20 for 3 s.",
-        [{"id": "eff:Loosed", "on": "art_fired", "filter": {"tags": ["bow"]},
+        [{"id": "eff:Loosed", "on": "art_fired", "filter": {"tags": ["bow"], "not_tags": ["quick"]},
           "do": [{"mod": {"L5": 20, "kind": "basic", "for": 3.0}}]}],
     ),
     "Rain of Arrows": _fx(
         "xa",
         "Quick bow arts split into 3 arrows at 40% each (120% total), each counting as a separate hit.",
-        [{"id": "eff:Rain of Arrows", "on": "art_fired", "filter": {"tags": ["bow"]}, "limit": {"per_pulse": 1},
+        [{"id": "eff:Rain of Arrows", "on": "art_fired", "filter": {"tags": ["bow"], "not_tags": ["slow"]}, "limit": {"per_pulse": 1},
           "do": [{"free_hit": {"c": 0.35, "dtype": "phys"}}]}],
     ),
     "Scatter": _fx(
@@ -3725,7 +3965,10 @@ EFFECTS: dict[str, dict[str, Any]] = {
     "Thought Arrow": _fx(
         "xa",
         "Bow hits deal L5 +1 per 4% thần thức advantage over the foe (cap +15).",
-        [{"id": "eff:Thought Arrow", "on": "always", "do": [{"mod": {"L5": 10, "tags": ["bow"]}}]}],
+        [{"id": "eff:Thought Arrow", "on": "always",
+          "if": [{"read": "own.divine_sense_lead", "op": ">", "value": 0}],
+          "scale": {"read": "own.divine_sense_lead", "per": 0.04, "cap": 15, "floor": True},
+          "do": [{"mod": {"L5": 1, "tags": ["bow"]}}]}],
     ),
     "Unseen Shaft": _fx(
         "xa",
@@ -3741,7 +3984,10 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "xa",
         "Deal L5 +15 to creatures below 50% health.",
         [{"id": "eff:Wounded Prey", "on": "always",
-          "if": [{"read": "foe.hp_share", "op": "<", "value": 0.5}],
+          "if": [
+              {"read": "foe.has_tag.creature", "op": ">=", "value": 1},
+              {"read": "foe.hp_share", "op": "<", "value": 0.5},
+          ],
           "do": [{"mod": {"L5": 15}}]}],
     ),
     "Track the Fleeing": _fx(
@@ -3757,7 +4003,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         [
             {"id": "eff:Shooting the Suns", "on": "always",
              "scale": {"read": "own.since_act", "per": 1.0, "cap": 6, "floor": True},
-             "do": [{"mod": {"L5": 5, "tags": ["bow"]}}]},
+             "do": [{"mod": {"L5": 5, "tags": ["bow"], "not_tags": ["quick"]}}]},
             {"id": "eff:Shooting the Suns closes", "on": "always", "fixed": True,
              "do": [{"mod": {"cost_red": -0.25, "tags": ["bow"]}}]},
         ],
@@ -3766,7 +4012,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "xa",
         "Rain of Arrows fires 5 arrows at 26% each. Closes: Your bow crits deal 30% less extra crit damage.",
         [
-            {"id": "eff:Ten Thousand Arrows", "on": "art_fired", "filter": {"tags": ["bow"]}, "limit": {"per_pulse": 1},
+            {"id": "eff:Ten Thousand Arrows", "on": "art_fired", "filter": {"tags": ["bow"], "not_tags": ["slow"]}, "limit": {"per_pulse": 1},
              "do": [{"free_hit": {"c": 0.25, "dtype": "phys"}}]},
             {"id": "eff:Ten Thousand Arrows closes", "on": "always", "fixed": True,
              "do": [{"mod": {"crit_mult": -30, "tags": ["bow"]}}]},

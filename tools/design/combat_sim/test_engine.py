@@ -1427,7 +1427,7 @@ def t_effects_library():   # assets/data/combat_effects.json (moved 2026-11-14, 
     for name, entry in lib.items():
         if entry.get("not_run"):
             continue
-        b = dummy(effects=entry.get("records", []), counters=entry.get("counters", []))
+        b = dummy(effects=entry.get("records", []), counters=entry.get("counters", []), states=entry.get("states", []))
         try:
             E.validate(b)
             E.Fight(b, dummy(arts=[E.Art("x", 1.0, 0.05, 2.0)]), seed=1).run()
@@ -1447,6 +1447,12 @@ def t_effects_library():   # assets/data/combat_effects.json (moved 2026-11-14, 
     d = F.expand_library({"name": "t", "realm": "luyen_khi", "arts": [], "items": [item], "effects": [own]})
     got = [e for e in d["effects"] if e["id"] == "eff:Opening Cut"]
     check("a build's own form of the Effect wins over the library", got == [own], str(got))
+    d_st = F.expand_library({"name": "t", "realm": "ket_dan", "arts": [], "tree_effects": ["Five Turning"]})
+    st_by_id = {s.get("id"): s for s in d_st.get("states", [])}
+    check("a library Effect's states propagate through expand_library (with override_element)",
+          {"nh_wood", "nh_fire", "nh_earth", "nh_metal", "nh_water"} <= set(st_by_id)
+          and st_by_id["nh_fire"].get("override_element") == "fire",
+          str(list(st_by_id.keys())))
 
 
 def t_item_sets():   # Item Database rule 22, Formulas J (world-depth Stage 5 slice 6, 2026-11-26)
@@ -2896,6 +2902,752 @@ def t_m2_gd_006_tree_effects_and_burning_lifespan():
           res_clean["win"] == "A"
           and abs(float(res_clean["life_costs"]["A"])) <= 1e-6,
           str(res_clean))
+
+
+def t_track_b1_catalogue_statuses_and_r27_rules():
+    """Track B Lane B1: 16 new catalogue statuses/curses + R27/R28 status extensions."""
+    # 1) MAXST bump: > 32 statuses loaded cleanly
+    check("B1: STATUS catalogue has >= 34 entries (> old MAXST 32)", len(E.STATUS) >= 34, str(len(E.STATUS)))
+
+    # 2) eroded: curse, dur 4, cap 5, res_all -12 per stack
+    f, A, B = setup(b=dummy(ward_pts=0, block=0))
+    for _ in range(7):
+        f.apply_status(A, B, {"id": "eroded", "stacks": 1})
+    check("B1 eroded: capped at 5 stacks, dur 4s",
+          B.statuses["eroded"]["stacks"] == 5 and B.statuses["eroded"]["until"] == f.t + 4000,
+          str(B.statuses.get("eroded")))
+    hp0 = B.hp
+    f.defend(A, B, 100.0, "fire", None, False)
+    check("B1 eroded: 5 stacks -> -60 res_all -> 100 dmg deals 160",
+          abs((hp0 - B.hp) - 160.0) <= 1e-6, "dealt=%.4f" % (hp0 - B.hp))
+
+    # 3) weighed (0.15), paralytic (0.10, tag poison), snared (0.03 speed, 0.01 evade, cap 10, not no_flee)
+    art4 = E.Art("slow_test", 1.0, 0.01, 4.0)
+    f, A, B = setup(a=dummy(arts=[art4]))
+    f.apply_status(B, A, {"id": "weighed"})
+    f.t = A.ready[0]
+    f.act(A)
+    expected_w = f.t + E.ms(4.0 / 0.85)
+    check("B1 weighed: 4s art cooldown -> 4/0.85 s", A.ready[0] == expected_w,
+          "got=%d exp=%d" % (A.ready[0], expected_w))
+
+    f, A, B = setup(a=dummy(arts=[art4]))
+    f.apply_status(B, A, {"id": "paralytic"})
+    f.t = A.ready[0]
+    f.act(A)
+    expected_p = f.t + E.ms(4.0 / 0.90)
+    check("B1 paralytic: 4s art cooldown -> 4/0.90 s", A.ready[0] == expected_p,
+          "got=%d exp=%d" % (A.ready[0], expected_p))
+
+    f, A, B = setup(a=dummy(arts=[art4], evade=0.30, ward_pts=0, block=0))
+    for _ in range(12):
+        f.apply_status(B, A, {"id": "snared", "stacks": 1})
+    check("B1 snared: capped at 10 stacks", A.statuses["snared"]["stacks"] == 10, str(A.statuses.get("snared")))
+    check("B1 snared: evade_chance reduced by 0.10 (0.30 -> 0.20)",
+          abs(f.evade_chance(B, A) - 0.20) <= 1e-9, "ev=%.6f" % f.evade_chance(B, A))
+    f.t = A.ready[0]
+    f.act(A)
+    expected_s = f.t + E.ms(4.0 / 0.70)
+    check("B1 snared: 10 stacks -> 4/0.70 s cooldown", A.ready[0] == expected_s,
+          "got=%d exp=%d" % (A.ready[0], expected_s))
+
+    # 4) heat_haze (acc_down 0.05, refresh), blinded (acc_down 0.10, crit_down 0.05, cap 3), fogged (acc_down 0.01, cap 10)
+    f, A, B = setup(a=dummy(acc=0.20, crit=0.25), b=dummy(evade=0.20, ward_pts=0, block=0))
+    f.apply_status(B, A, {"id": "heat_haze"})
+    check("B1 heat_haze: acc_down 0.05 raises defender evade_chance from 0.00 to 0.05",
+          abs(f.evade_chance(A, B) - 0.05) <= 1e-9, "ev=%.6f" % f.evade_chance(A, B))
+    f.t = 1000
+    f.apply_status(B, A, {"id": "heat_haze"})
+    check("B1 heat_haze: refreshes until to t + 2000", A.statuses["heat_haze"]["until"] == 3000)
+
+    f, A, B = setup(a=dummy(acc=0.20, crit=0.15), b=dummy(evade=0.10, ward_pts=0, block=0))
+    for _ in range(5):
+        f.apply_status(B, A, {"id": "blinded", "stacks": 1})
+    check("B1 blinded: capped at 3 stacks", A.statuses["blinded"]["stacks"] == 3)
+    # p_ev = 0.10 - 0.20 + 0.30 = 0.20
+    check("B1 blinded: 3 stacks acc_down 0.30 -> evade_chance 0.20",
+          abs(f.evade_chance(A, B) - 0.20) <= 1e-9, "ev=%.6f" % f.evade_chance(A, B))
+    # crit_down = 3 * 0.05 = 0.15 -> crit 0.15 - 0.15 = 0.00 (no crits over 40 hits)
+    f_b, A_b, B_b = setup(a=dummy(crit=0.15, acc=1.0), b=dummy(evade=0.0, ward_pts=0, block=0))
+    f_b.apply_status(B_b, A_b, {"id": "blinded", "stacks": 3})
+    base_d = None
+    all_non_crit = True
+    for _ in range(40):
+        h0 = B_b.hp
+        f_b.hit(A_b, B_b, 1.0, "phys", None, "art")
+        dealt = h0 - B_b.hp
+        B_b.hp = B_b.hp_max
+        if base_d is None:
+            base_d = dealt
+        elif abs(dealt - base_d) > 1e-6:
+            all_non_crit = False
+    check("B1 blinded: 3 stacks crit_down 0.15 eliminates 15% base crit", all_non_crit)
+
+    f, A, B = setup(a=dummy(acc=0.10), b=dummy(evade=0.10))
+    for _ in range(12):
+        f.apply_status(B, A, {"id": "fogged", "stacks": 1})
+    check("B1 fogged: capped at 10 stacks, acc_down 0.10 -> evade_chance 0.10",
+          A.statuses["fogged"]["stacks"] == 10 and abs(f.evade_chance(A, B) - 0.10) <= 1e-9)
+
+    # 5) veiled: self-buff (not a curse), foe_acc_down 0.25, ends_on_own_hit
+    f, A, B = setup(a=dummy(acc=0.0, ward_pts=0, block=0), b=dummy(evade=0.0, ward_pts=0, block=0))
+    f.apply_status(B, B, {"id": "veiled"})
+    check("B1 veiled: not a curse (curses == 0)", f.read(B, "own.curses") == 0.0)
+    check("B1 veiled: foe_acc_down 0.25 -> evade_chance(A, B) == 0.25",
+          abs(f.evade_chance(A, B) - 0.25) <= 1e-9, "ev=%.6f" % f.evade_chance(A, B))
+    # B lands a direct hit on A -> veiled ends immediately
+    f.hit(B, A, 1.0, "phys", None, "art")
+    check("B1 veiled: ends on own hit", "veiled" not in B.statuses, str(B.statuses))
+
+    # 6) drowned: qi tick (not a curse), dur 3, cap 1, on_qi, qi_pct 0.006, skips shields
+    f_d, A_d, B_d = setup(b=dummy(ward_pts=500, block=50, shields=[E.Shield(size=1.0)],
+                                  effects=_fx({"no_regen": 1})))
+    f_d.apply_status(A_d, B_d, {"id": "drowned"})
+    check("B1 drowned: not a curse (curses == 0)", f_d.read(B_d, "own.curses") == 0.0)
+    qm_d = B_d.qi_max()
+    B_d.qi = qm_d * 0.5
+    qi0 = B_d.qi
+    sh0 = B_d.wshields[0]["left"]
+    f_d.t = 1000
+    f_d.pulse(B_d)
+    check("B1 drowned: drains 0.006 * qi_max per pulse and skips ward shield",
+          abs((qi0 - B_d.qi) - 0.006 * qm_d) <= 1e-6 and abs(B_d.wshields[0]["left"] - sh0) <= 1e-9,
+          "drain=%.6f exp=%.6f" % (qi0 - B_d.qi, 0.006 * qm_d))
+
+    # 7) rift: curse, dur 3, cap 5, ward_shield_stop_down 0.06 per stack
+    f, A, B = setup(b=dummy(ward_pts=0, block=0, shields=[E.Shield(size=1.0)]))
+    f.apply_status(A, B, {"id": "rift", "stacks": 5})
+    hp0, sh0 = B.hp, B.wshields[0]["left"]
+    f.defend(A, B, 100.0, "phys", None, False)
+    check("B1 rift: 5 stacks drops ward shield stop from 1.00 to 0.70 (70 soaked, 30 to HP)",
+          abs((sh0 - B.wshields[0]["left"]) - 70.0) <= 1e-6 and abs((hp0 - B.hp) - 30.0) <= 1e-6,
+          "soak=%.4f hp_lost=%.4f" % (sh0 - B.wshields[0]["left"], hp0 - B.hp))
+
+    # 8) pressed: curse, dur 2, cap 1, ignore_block: true
+    f, A, B = setup(b=dummy(ward_pts=0, block=2000.0))
+    hp0 = B.hp
+    f.defend(A, B, 50.0, "phys", None, False)
+    check("B1 pressed control: 2000 block stops 50 dmg completely", abs(hp0 - B.hp) <= 1e-9)
+    f.apply_status(A, B, {"id": "pressed"})
+    hp1 = B.hp
+    f.defend(A, B, 50.0, "phys", None, False)
+    check("B1 pressed: ignores block -> full 50 dmg reaches HP",
+          abs((hp1 - B.hp) - 50.0) <= 1e-6, "lost=%.4f" % (hp1 - B.hp))
+
+    # 9) sealed_qi: curse, dur 3, cap 1, qi_spend_cap_pulse 0.08 of qi_max per pulse
+    # cost_scale = 0.5 -> art.cost = 0.10 spends 0.05 * qi_base (== 0.05 * qi_max with no Water stacks)
+    art_small = E.Art("small", 1.0, 0.10, 1.0)
+    art_big = E.Art("big", 1.0, 0.20, 1.0)
+    f, A, B = setup(a=dummy(arts=[art_small, art_big]))
+    f.apply_status(B, A, {"id": "sealed_qi"})
+    ok1 = f.pay(A, art_small)
+    ok2 = f.pay(A, art_small)
+    ok_big = f.pay(A, art_big)
+    check("B1 sealed_qi: first 0.05 art pays, second 0.05 in same pulse blocked (0.10 > 0.08), 0.10 art blocked",
+          ok1 and (not ok2) and (not ok_big), "ok1=%s ok2=%s ok_big=%s" % (ok1, ok2, ok_big))
+    f.t = 1000
+    f.pulse(A)
+    ok3 = f.pay(A, art_small)
+    check("B1 sealed_qi: cap resets on next pulse", ok3)
+
+    # 10) afraid: counted 1-in-4 hesitation delaying next art by 0.5 s via R1 delay_timer falloff/resist
+    art_fast = E.Art("jab", 0.1, 0.0, 1.0)
+    f, A, B = setup(a=dummy(arts=[art_fast], ward_pts=0, block=0), b=dummy(ward_pts=0, block=0))
+    f.apply_status(B, A, {"id": "afraid", "dur": 10})
+    # Attempt 1, 2, 3 fire at t=1000, 2000, 3000; attempt 4 at t=4000 hesitates -> ready becomes 4500!
+    fired_counts = []
+    for ts in (1000, 2000, 3000, 4000):
+        f.t = ts
+        A.ready[0] = ts
+        f.act(A)
+        fired_counts.append((ts, A.fired[0], A.ready[0]))
+    check("B1 afraid: 1st-3rd fire, 4th hesitates by 500ms (4000 -> 4500)",
+          fired_counts[0][1] == 1 and fired_counts[1][1] == 2 and fired_counts[2][1] == 3
+          and fired_counts[3][1] == 3 and fired_counts[3][2] == 4500,
+          str(fired_counts))
+    # With timer_resist 50: 4th hesitates by 250ms
+    f2, A2, B2 = setup(a=dummy(arts=[art_fast], timer_resist=50.0, ward_pts=0, block=0), b=dummy(ward_pts=0, block=0))
+    f2.apply_status(B2, A2, {"id": "afraid", "dur": 10})
+    for ts in (1000, 2000, 3000, 4000):
+        f2.t = ts
+        A2.ready[0] = ts
+        f2.act(A2)
+    check("B1 afraid: timer_resist 50 halves hesitation delay to 250ms", A2.fired[0] == 3 and A2.ready[0] == 4250,
+          "fired=%d ready=%d" % (A2.fired[0], A2.ready[0]))
+
+    # 11) possessed: foe's next fired damaging art also hits itself for 30% then consumes possessed
+    art_heal = E.Art("mend", 0.0, 0.0, 1.0, heal=0.1)
+    art_nuke = E.Art("nuke", 2.0, 0.0, 2.0, dtype="phys")
+    f, A, B = setup(a=dummy(M=1.0, crit=0.0, arts=[art_heal, art_nuke], ward_pts=0, block=0),
+                    b=dummy(crit=0.0, ward_pts=0, block=0))
+    f.apply_status(B, A, {"id": "possessed"})
+    # Fire non-damaging art first -> possessed stays!
+    A.ready[0] = 1000
+    A.ready[1] = 5000
+    A.basic_ready = 99999
+    f.t = 1000
+    f.act(A)
+    check("B1 possessed: non-damaging art does not consume possessed", "possessed" in A.statuses)
+    # Now fire damaging art -> B takes 100%, A takes 30% self-echo, possessed consumed
+    hp_a0, hp_b0 = A.hp, B.hp
+    A.ready[0] = 99999
+    A.ready[1] = 2000
+    f.t = 2000
+    f.act(A)
+    b_lost = hp_b0 - B.hp
+    a_lost = hp_a0 - A.hp
+    check("B1 possessed: damaging art echoes 30% onto caster and consumes possessed",
+          "possessed" not in A.statuses and b_lost > 0.0 and abs(a_lost - 0.30 * b_lost) <= 1e-6,
+          "a_lost=%.4f b_lost=%.4f st=%s" % (a_lost, b_lost, A.statuses))
+
+    # 12) hooked: no_flee + off_guard
+    f, A, B = setup(a=dummy(ward_pts=0, block=0),
+                    b=dummy(evade=0.4, ward_pts=0, block=0, arts=[E.Art("run", 0.0, 0.0, 1.0, escape=0.95)]))
+    f.apply_status(A, B, {"id": "hooked"})
+    check("B1 hooked: off_guard -> evade_chance 0 and all 40 hits land",
+          f.evade_chance(A, B) == 0.0 and _hits_landed(f, A, B, 40) == 40)
+    B.ready[0] = 1000
+    f.t = 1000
+    f.act(B)
+    f.t = B.channel_until
+    f.escape_rolls()
+    check("B1 hooked: no_flee -> escape fails", not B.fled)
+
+    # 13) ghost_fire: soul tick, c_tick 0.10, meets soul_res only (skips phys/ward/body shields)
+    f, A, B = setup(a=dummy(M=1.0),
+                    b=dummy(ward_pts=1000.0, block=500.0, body_shield=0.5, soul_res=100.0,
+                            shields=[E.Shield(size=1.0)]))
+    f.apply_status(A, B, {"id": "ghost_fire", "stacks": 2})
+    hp0, sh0, body0 = B.hp, B.wshields[0]["left"], B.body_bar
+    f.t = 1000
+    f.pulse(B)
+    expected_gf = A.U_att * 0.10 * 2.0 * 1.0 / (1.0 + 100.0 / 100.0)
+    check("B1 ghost_fire: meets soul_res only, bypasses ward/body shields & block",
+          abs((hp0 - B.hp) - expected_gf) <= 1e-6
+          and abs(B.wshields[0]["left"] - sh0) <= 1e-9
+          and abs(B.body_bar - body0) <= 1e-9,
+          "lost=%.6f exp=%.6f" % (hp0 - B.hp, expected_gf))
+
+    # 14) R27 dur_stack (StatusSpec + MK_STATUS_DUR_STACK)
+    f, A, B = setup()
+    f.t = 0
+    f.apply_status(A, B, {"id": "exposed"})  # dur 3 -> until 3000
+    f.t = 1000
+    f.apply_status(A, B, {"id": "exposed", "dur_stack": True})  # rem 2000 + 3000 = 5000 -> until 6000 (at clamp t+5000)
+    check("B1 R27 dur_stack on StatusSpec: exposed stacks to t + curse_duration_max (6000)",
+          B.statuses["exposed"]["until"] == 6000, str(B.statuses["exposed"]))
+    f.apply_status(A, B, {"id": "exposed", "dur_stack": True})
+    check("B1 R27 dur_stack clamp: stays clamped at t + 5000 (6000)",
+          B.statuses["exposed"]["until"] == 6000, str(B.statuses["exposed"]))
+
+    f2, A2, B2 = setup(a=dummy(effects=_fx({"status_dur_stack": 1, "status": "exposed"})))
+    f2.t = 0
+    f2.apply_status(A2, B2, {"id": "exposed"})
+    f2.t = 1000
+    f2.apply_status(A2, B2, {"id": "exposed"})
+    check("B1 R27 MK_STATUS_DUR_STACK mod: exposed duration stacks to 6000",
+          B2.statuses["exposed"]["until"] == 6000, str(B2.statuses["exposed"]))
+
+    # 15) R27 cleanse_resist (StatusSpec + MK_CLEANSE_RESIST)
+    cl_fx = [{"id": "cl", "on": "fight_start", "do": [{"cleanse": {"curses": 2}}]}]
+    f, A, B = setup(b=dummy(effects=cl_fx))
+    f.apply_status(A, B, {"id": "eroded", "cleanse_resist": 1.0})
+    f.apply_status(A, B, {"id": "pressed", "cleanse_resist": 0.0})
+    f.do(B, cl_fx[0], cl_fx[0]["do"], 1.0, {})
+    check("B1 R27 cleanse_resist=1.0 resists cleanse, 0.0 cleansed deterministically",
+          "eroded" in B.statuses and "pressed" not in B.statuses, str(B.statuses))
+
+    f2, A2, B2 = setup(a=dummy(effects=_fx({"cleanse_resist": 1.0, "status": "eroded"})),
+                       b=dummy(effects=cl_fx))
+    f2.apply_status(A2, B2, {"id": "eroded"})
+    f2.do(B2, cl_fx[0], cl_fx[0]["do"], 1.0, {})
+    check("B1 R27 MK_CLEANSE_RESIST=1.0 mod blocks curse cleanse", "eroded" in B2.statuses, str(B2.statuses))
+
+    # 16) R27 per-dtype sundered without extra curse slot
+    f, A, B = setup(b=dummy(ward_pts=0, block=0))
+    f.apply_status(A, B, {"id": "sundered", "stacks": 1, "dtype": "phys"})
+    f.apply_status(A, B, {"id": "sundered", "stacks": 2, "dtype": "fire"})
+    check("B1 R27 per-dtype sundered: uses only 1 curse slot", f.read(B, "own.curses") == 1.0,
+          "curses=%.1f" % f.read(B, "own.curses"))
+    hp_p = B.hp
+    f.defend(A, B, 100.0, "phys", None, False)
+    phys_dmg = hp_p - B.hp
+    hp_f = B.hp
+    f.defend(A, B, 100.0, "fire", None, False)
+    fire_dmg = hp_f - B.hp
+    hp_c = B.hp
+    f.defend(A, B, 100.0, "cold", None, False)
+    cold_dmg = hp_c - B.hp
+    check("B1 R27 per-dtype sundered: phys -150 (250), fire -300 (400), cold 0 (100)",
+          abs(phys_dmg - 250.0) <= 1e-6 and abs(fire_dmg - 400.0) <= 1e-6 and abs(cold_dmg - 100.0) <= 1e-6,
+          "phys=%.2f fire=%.2f cold=%.2f" % (phys_dmg, fire_dmg, cold_dmg))
+
+    # 17) R28 tag/dtype-filtered MK_STATUS_IMMUNE
+    f, A, B = setup(b=dummy(effects=[
+        {"id": "im_poison", "on": "always", "do": [{"mod": {"status_immune": 1, "tags": ["poison"]}}]},
+        {"id": "im_soul", "on": "always", "do": [{"mod": {"status_immune": 1, "dtype": "soul"}}]},
+    ]))
+    r_par = f.apply_status(A, B, {"id": "paralytic"})
+    r_ero = f.apply_status(A, B, {"id": "eroded"})
+    r_gf = f.apply_status(A, B, {"id": "ghost_fire"})
+    r_bl = f.apply_status(A, B, {"id": "bleed"})
+    check("B1 R28 tag/dtype status_immune: blocks paralytic(poison) & ghost_fire(soul), allows eroded & bleed",
+          (not r_par) and r_ero and (not r_gf) and r_bl,
+          "par=%s ero=%s gf=%s bl=%s" % (r_par, r_ero, r_gf, r_bl))
+
+    # 18) status_chance / status_chance_pct mod key in apply_status()
+    f, A, B = setup(a=dummy(effects=_fx({"status_chance": 50})))
+    ok_100 = all(f.apply_status(A, B, {"id": "eroded", "chance": 0.50}) for _ in range(10))
+    check("B1 status_chance +50 lifts 0.50 chance to guaranteed 1.00", ok_100)
+    f2, A2, B2 = setup(a=dummy(effects=_fx({"status_chance_pct": -50})))
+    ok_0 = all(not f2.apply_status(A2, B2, {"id": "eroded", "chance": 0.50}) for _ in range(10))
+    check("B1 status_chance_pct -50 drops 0.50 chance to 0.00", ok_0)
+
+
+def t_track_b2_ops_and_readables():
+    """Track B Lane B2 + Lane B3b: combat ops, defence path hooks, STANDARD_TAGS, R13 readables."""
+    _fx = lambda mod: [{"id": "m", "on": "always", "do": [{"mod": mod}]}]
+
+    # 1) R24: tick_block percentage-point convention (0..100) + tick_evade (0..100) + double_block
+    # tick_block=100 applies full block to Bleed tick; tick_block=50 applies half block.
+    f0, A0, B0 = setup(a=dummy(M=1.0), b=dummy(ward_pts=0.0, block=50.0))
+    f0.apply_status(A0, B0, {"id": "bleed", "stacks": 5})
+    hp_base0 = B0.hp
+    f0.t = 1000
+    f0.pulse(B0)
+    bleed_unblocked = hp_base0 - B0.hp
+
+    f1, A1, B1 = setup(a=dummy(M=1.0), b=dummy(ward_pts=0.0, block=50.0, effects=_fx({"tick_block": 100.0})))
+    f1.apply_status(A1, B1, {"id": "bleed", "stacks": 5})
+    hp_base1 = B1.hp
+    f1.t = 1000
+    f1.pulse(B1)
+    bleed_full_blk = hp_base1 - B1.hp
+
+    f2, A2, B2 = setup(a=dummy(M=1.0), b=dummy(ward_pts=0.0, block=50.0, effects=_fx({"tick_block": 50.0})))
+    f2.apply_status(A2, B2, {"id": "bleed", "stacks": 5})
+    hp_base2 = B2.hp
+    f2.t = 1000
+    f2.pulse(B2)
+    bleed_half_blk = hp_base2 - B2.hp
+    check("B2 R24 tick_block pp 0/50/100 scales block share on ticks monotonically",
+          bleed_unblocked > bleed_half_blk > bleed_full_blk >= 0.0
+          and abs((bleed_unblocked - bleed_half_blk) - 0.5 * (bleed_unblocked - bleed_full_blk)) <= 1e-6,
+          "unblk=%.4f half=%.4f full=%.4f" % (bleed_unblocked, bleed_half_blk, bleed_full_blk))
+
+    # tick_evade: 0 -> never evades; 100 with high evade -> evades many ticks deterministically across 40 pulses
+    evaded_off = 0
+    f_noev, A_noev, B_noev = setup(a=dummy(M=1.0), b=dummy(evade=0.60, ward_pts=0.0, block=0.0))
+    for i in range(40):
+        f_noev.apply_status(A_noev, B_noev, {"id": "bleed", "stacks": 2})
+        B_noev.hp = B_noev.hp_max
+        f_noev.t = (i + 1) * 1000
+        f_noev.pulse(B_noev)
+        if B_noev.hp == B_noev.hp_max:
+            evaded_off += 1
+    evaded_on = 0
+    f_ev, A_ev, B_ev = setup(a=dummy(M=1.0),
+                             b=dummy(evade=0.60, ward_pts=0.0, block=0.0, effects=_fx({"tick_evade": 100.0})))
+    for i in range(40):
+        f_ev.apply_status(A_ev, B_ev, {"id": "bleed", "stacks": 2})
+        B_ev.hp = B_ev.hp_max
+        f_ev.t = (i + 1) * 1000
+        f_ev.pulse(B_ev)
+        if B_ev.hp == B_ev.hp_max:
+            evaded_on += 1
+    check("B2 R24 tick_evade: 0 -> 0 evaded, 100 -> evades ~60% of ticks",
+          evaded_off == 0 and 12 <= evaded_on <= 36, "off=%d on=%d" % (evaded_off, evaded_on))
+
+    # double_block: triggers strictly when blocked > 0.5 * av_before (Bronze Body)
+    # Measure single block flat stop blk first (block=1000 -> blk ~ 63.1);
+    # incoming 100 -> blocked > 50 -> double_block stops another blk -> 0 dealt!
+    # incoming 200 -> blocked (~63.1) <= 100 -> NO double_block -> 200 - blk dealt!
+    f_sb, A_sb, B_sb = setup(b=dummy(ward_pts=0.0, block=1000.0))
+    hp_sb = B_sb.hp
+    f_sb.defend(A_sb, B_sb, 200.0, "phys", None, False)
+    blk_once = 200.0 - (hp_sb - B_sb.hp)
+
+    f_db, A_db, B_db = setup(b=dummy(ward_pts=0.0, block=1000.0, effects=_fx({"double_block": 1.0})))
+    hp0 = B_db.hp
+    f_db.defend(A_db, B_db, 100.0, "phys", None, False)
+    dealt_hi = hp0 - B_db.hp
+    hp1 = B_db.hp
+    f_db.defend(A_db, B_db, 200.0, "phys", None, False)
+    dealt_lo = hp1 - B_db.hp
+    check("B2 R24 double_block: >50% blocked applies block twice (0 dealt); <=50% does not (200-blk dealt)",
+          blk_once > 50.0 and blk_once < 100.0
+          and abs(dealt_hi - 0.0) <= 1e-6 and abs(dealt_lo - (200.0 - blk_once)) <= 1e-6,
+          "blk=%.4f hi=%.4f lo=%.4f" % (blk_once, dealt_hi, dealt_lo))
+
+    # 2) R10: convert_to="least_resisted" on Art + MK_CONVERT_LEAST_RESISTED + DTYPES tie-break + skip soul
+    art_lr = E.Art("adapt", c=1.0, cost=0.0, cd=2.0, dtype="phys", convert={"to": "least_resisted", "share": 1.0})
+    # Defender has high res on everything except cold (-20) and soul (-90); soul MUST be skipped -> picks cold!
+    res_b = {"phys": 100.0, "fire": 50.0, "cold": -20.0, "lightning": 50.0, "force": 50.0, "chaos": 50.0, "light": 50.0}
+    f_lr, A_lr, B_lr = setup(a=dummy(M=1.0, arts=[art_lr]),
+                             b=dummy(ward_pts=0.0, block=0.0, resist=res_b, soul_res=-90.0))
+    hp0 = B_lr.hp
+    f_lr.hit(A_lr, B_lr, 1.0, "phys", art_lr)
+    got_lr = hp0 - B_lr.hp
+    # With cold res = -20 -> mult = 1.20 * U_att * 1.0
+    exp_lr = A_lr.U_att * 1.20
+    check("B2 R10 Art.convert_to=least_resisted picks cold (-20) and skips soul (-90)",
+          abs(got_lr - exp_lr) <= 1e-6, "got=%.6f exp=%.6f" % (got_lr, exp_lr))
+
+    # MK_CONVERT_LEAST_RESISTED (Like Water): converts phys art to least-resisted dtype
+    art_plain = E.Art("slash", c=1.0, cost=0.0, cd=2.0, dtype="phys")
+    f_lw, A_lw, B_lw = setup(a=dummy(M=1.0, arts=[art_plain], effects=_fx({"convert_least_resisted": 1.0})),
+                             b=dummy(ward_pts=0.0, block=0.0, resist=res_b, soul_res=-90.0))
+    hp0 = B_lw.hp
+    f_lw.hit(A_lw, B_lw, 1.0, "phys", art_plain)
+    check("B2 R10 MK_CONVERT_LEAST_RESISTED converts hit to least-resisted non-soul dtype",
+          abs((hp0 - B_lw.hp) - A_lw.U_att * 1.20) <= 1e-6, "got=%.6f" % (hp0 - B_lw.hp))
+
+    # Deterministic tie-break by DTYPES order: fire (idx 1) vs cold (idx 2) both at -10; fire wins ->
+    # verify by giving attacker pen (+20, dtype=fire) so fire deals 1.30x while cold would deal 1.10x.
+    res_tie = {"phys": 100.0, "fire": -10.0, "cold": -10.0, "lightning": 50.0, "force": 50.0, "chaos": 50.0, "light": 50.0}
+    f_tie, A_tie, B_tie = setup(a=dummy(M=1.0, arts=[art_lr], effects=_fx({"pen": 20.0, "dtype": "fire"})),
+                                b=dummy(ward_pts=0.0, block=0.0, resist=res_tie))
+    hp0 = B_tie.hp
+    f_tie.hit(A_tie, B_tie, 1.0, "phys", art_lr)
+    # Tie-break chooses fire (DTYPES index 1 < cold index 2), so fire pen=20 applies: res -10 - 20 = -30 -> 1.30x
+    check("B2 R10 least_resisted tie-break deterministically picks lower DTYPES index (fire < cold)",
+          abs((hp0 - B_tie.hp) - A_tie.U_att * 1.30) <= 1e-6, "got=%.6f exp=%.6f" % (hp0 - B_tie.hp, A_tie.U_att * 1.30))
+
+    # 3) R11 soul_part x_soul scaling + R32 soul_lockout_per_art
+    sp_art = E.Art("sp", c=1.0, cost=0.0, cd=2.0, dtype="phys", soul_part=0.25)
+    f_sp0, A_sp0, B_sp0 = setup(a=dummy(M=1.0, x_soul=0.0, arts=[sp_art]),
+                                b=dummy(ward_pts=0.0, block=0.0, soul_res=0.0))
+    hp0 = B_sp0.hp
+    f_sp0.hit(A_sp0, B_sp0, 1.0, "phys", sp_art)
+    d_sp0 = hp0 - B_sp0.hp
+
+    f_sp1, A_sp1, B_sp1 = setup(a=dummy(M=1.0, x_soul=20.0, arts=[sp_art], effects=_fx({"x_soul": 30.0})),
+                                b=dummy(ward_pts=0.0, block=0.0, soul_res=0.0))
+    hp1 = B_sp1.hp
+    f_sp1.hit(A_sp1, B_sp1, 1.0, "phys", sp_art)
+    d_sp1 = hp1 - B_sp1.hp
+    # Phys part 0.75 * U_att unchanged; soul part 0.25 * U_att * (1 + (20+30)/100) = 0.375 * U_att -> total 1.125 * U_att
+    check("B2 R11 soul_part scales with base x_soul + MK_X_SOUL (1.50x on 25% soul part -> 1.125x total)",
+          abs(d_sp0 - A_sp0.U_att) <= 1e-6 and abs(d_sp1 - A_sp1.U_att * 1.125) <= 1e-6,
+          "d0=%.6f d1=%.6f exp=%.6f" % (d_sp0, d_sp1, A_sp1.U_att * 1.125))
+
+    # R32 soul_lockout_per_art: 2 soul arts fire independently when mod > 0; blocked by shared soul_ready when mod == 0
+    s1 = E.Art("s1", c=0.0, cost=0.0, cd=1.0, soul_pct=0.03)
+    s2 = E.Art("s2", c=0.0, cost=0.0, cd=1.0, soul_pct=0.03)
+    f_sl0, A_sl0, B_sl0 = setup(a=dummy(divine_sense=2.0, arts=[s1, s2]), b=dummy(divine_sense=1.0))
+    A_sl0.ready[0] = 1000
+    A_sl0.ready[1] = 1500
+    A_sl0.basic_ready = 99999
+    f_sl0.t = 1000
+    f_sl0.act(A_sl0)
+    hp_mid0 = B_sl0.hp
+    f_sl0.t = 1500
+    f_sl0.act(A_sl0)
+    second_blocked_default = (B_sl0.hp == hp_mid0)
+
+    f_sl1, A_sl1, B_sl1 = setup(a=dummy(divine_sense=2.0, arts=[s1, s2], effects=_fx({"soul_lockout_per_art": 1.0})),
+                                b=dummy(divine_sense=1.0))
+    A_sl1.ready[0] = 1000
+    A_sl1.ready[1] = 1500
+    A_sl1.basic_ready = 99999
+    f_sl1.t = 1000
+    f_sl1.act(A_sl1)
+    hp_mid1 = B_sl1.hp
+    f_sl1.t = 1500
+    f_sl1.act(A_sl1)
+    second_fired_per_art = (B_sl1.hp < hp_mid1)
+    # Same art s1 at t=1600 (within 1000 ms soul_lockout from t=1000) MUST still be locked out!
+    hp_after2 = B_sl1.hp
+    A_sl1.ready[0] = 1600
+    A_sl1.ready[1] = 99999
+    f_sl1.t = 1600
+    f_sl1.act(A_sl1)
+    same_art_still_locked = (B_sl1.hp == hp_after2)
+    check("B2 R32 soul_lockout_per_art: second soul art fires independently while first art stays on its own lockout",
+          second_blocked_default and second_fired_per_art and same_art_still_locked,
+          "blk0=%s fire1=%s lock1=%s" % (second_blocked_default, second_fired_per_art, same_art_still_locked))
+
+    # 4) R6 Avoid step: MK_UNTARGETABLE + MK_COMPANION_SINK
+    f_ut, A_ut, B_ut = setup(a=dummy(M=1.0, divine_sense=2.0),
+                             b=dummy(ward_pts=0.0, block=0.0, divine_sense=1.0, effects=_fx({"untargetable": 1.0})))
+    hp_start = B_ut.hp
+    f_ut.hit(A_ut, B_ut, 1.0, "phys", None)
+    f_ut.hit(A_ut, B_ut, 1.0, "phys", None)
+    dropped_two = (B_ut.hp == hp_start and B_ut.avoided == 2)
+    f_ut.hit(A_ut, B_ut, 1.0, "phys", None)
+    third_landed = (B_ut.hp < hp_start)
+    # Soul hit bypasses untargetable (fresh fight)
+    soul_probe_art = E.Art("s_probe", c=0.0, cost=0.0, cd=1.0, soul_pct=0.05)
+    f_uts, A_uts, B_uts = setup(a=dummy(divine_sense=2.0, arts=[soul_probe_art]),
+                                b=dummy(divine_sense=1.0, effects=_fx({"untargetable": 1.0})))
+    hp_s0 = B_uts.hp
+    f_uts.soul_hit(A_uts, B_uts, soul_probe_art)
+    soul_bypasses = (B_uts.hp < hp_s0 and B_uts.avoided == 0)
+    check("B2 R6 untargetable: drops 2 hits up to avoid_budget, 3rd lands, soul bypasses",
+          dropped_two and third_landed and soul_bypasses,
+          "drop2=%s land3=%s soul=%s" % (dropped_two, third_landed, soul_bypasses))
+
+    # companion_sink: diverts share when companion present within avoid_budget; 0% without companion/summon
+    comp = {"id": "wolf", "c": 0.5, "cd": 2.0, "dtype": "phys"}
+    f_cs1, A_cs1, B_cs1 = setup(a=dummy(M=1.0),
+                                b=dummy(ward_pts=0.0, block=0.0, companions=[comp],
+                                        effects=_fx({"companion_sink": 0.50})))
+    hp0 = B_cs1.hp
+    f_cs1.hit(A_cs1, B_cs1, 1.0, "phys", None)
+    sunk_dmg = hp0 - B_cs1.hp
+    f_cs0, A_cs0, B_cs0 = setup(a=dummy(M=1.0),
+                                b=dummy(ward_pts=0.0, block=0.0, effects=_fx({"companion_sink": 0.50})))
+    hp1 = B_cs0.hp
+    f_cs0.hit(A_cs0, B_cs0, 1.0, "phys", None)
+    unsunk_dmg = hp1 - B_cs0.hp
+    check("B2 R6 companion_sink: diverts 50% with companion (increments avoided), 0% without companion",
+          abs(sunk_dmg - 0.5 * unsunk_dmg) <= 1e-6 and B_cs1.avoided == 1 and B_cs0.avoided == 0,
+          "sunk=%.4f unsunk=%.4f av1=%d av0=%d" % (sunk_dmg, unsunk_dmg, B_cs1.avoided, B_cs0.avoided))
+
+    # 5) R3/R25: body_stops_chaos (cap 0.50), body_stops_soul (cap 0.30), shield_floor, shield_no_wear
+    f_bc, A_bc, B_bc = setup(b=dummy(ward_pts=0.0, block=0.0, body_shield=0.5,
+                                     effects=_fx({"body_stops_chaos": 0.80})))
+    hp0, bb0 = B_bc.hp, B_bc.body_bar
+    f_bc.defend(A_bc, B_bc, 100.0, "chaos", None, False)
+    check("B2 R3 body_stops_chaos capped at 0.50 (50 absorbed by body, 50 to HP)",
+          abs((bb0 - B_bc.body_bar) - 50.0) <= 1e-6 and abs((hp0 - B_bc.hp) - 50.0) <= 1e-6,
+          "body=%.4f hp=%.4f" % (bb0 - B_bc.body_bar, hp0 - B_bc.hp))
+
+    f_bs, A_bs, B_bs = setup(a=dummy(divine_sense=2.0, arts=[soul_probe_art]),
+                             b=dummy(ward_pts=0.0, block=0.0, divine_sense=1.0, body_shield=0.5,
+                                     effects=_fx({"body_stops_soul": 0.80})))
+    hp0, bb0 = B_bs.hp, B_bs.body_bar
+    f_bs.defend(A_bs, B_bs, 100.0, "soul", None, True)
+    soul_tick_body = bb0 - B_bs.body_bar
+    soul_tick_hp = hp0 - B_bs.hp
+    # Also verify soul_hit respects body_stops_soul cap 0.30
+    hp1, bb1 = B_bs.hp, B_bs.body_bar
+    f_bs.soul_hit(A_bs, B_bs, soul_probe_art)
+    sh_body = bb1 - B_bs.body_bar
+    sh_hp = hp1 - B_bs.hp
+    check("B2 R3 body_stops_soul capped at 0.30 on soul tick and soul_hit",
+          abs(soul_tick_body - 30.0) <= 1e-6 and abs(soul_tick_hp - 70.0) <= 1e-6
+          and abs(sh_body / (sh_body + sh_hp) - 0.30) <= 1e-6,
+          "tick=(%.2f,%.2f) sh_ratio=%.4f" % (soul_tick_body, soul_tick_hp, sh_body / max(1e-9, sh_body + sh_hp)))
+
+    # shield_floor (Eternal Glacier): once ward & body shields deplete to 0, each still stops floor=0.25 past 0
+    f_sf, A_sf, B_sf = setup(b=dummy(ward_pts=0.0, block=0.0, body_shield=0.10,
+                                     shields=[E.Shield(size=0.10)],
+                                     effects=_fx({"shield_floor": 0.25})))
+    wmax = B_sf.wshields[0]["left"]
+    bmax = B_sf.body_bar
+    # First hit depletes both shields to 0
+    f_sf.defend(A_sf, B_sf, wmax + bmax + 10.0, "phys", None, False)
+    hp_mid = B_sf.hp
+    # Second hit of 100 while both shields are at 0: ward stops 25% -> 75, body stops 25% of 75 -> 56.25 to HP!
+    f_sf.defend(A_sf, B_sf, 100.0, "phys", None, False)
+    check("B2 R25 shield_floor 0.25 stops 25% past 0 on depleted ward and body shields (56.25 to HP)",
+          abs(B_sf.wshields[0]["left"]) <= 1e-9 and abs(B_sf.body_bar) <= 1e-9
+          and abs((hp_mid - B_sf.hp) - 56.25) <= 1e-5,
+          "wleft=%.4f bleft=%.4f lost=%.4f" % (B_sf.wshields[0]["left"], B_sf.body_bar, hp_mid - B_sf.hp))
+
+    # shield_no_wear (Diamond Body): filtered by dtype="fire" -> fire hit doesn't wear shield, phys hit does
+    f_nw, A_nw, B_nw = setup(b=dummy(ward_pts=0.0, block=0.0,
+                                     shields=[E.Shield(size=0.50)],
+                                     effects=_fx({"shield_no_wear": 1.0, "dtype": "fire"})))
+    sh0 = B_nw.wshields[0]["left"]
+    hp0 = B_nw.hp
+    f_nw.defend(A_nw, B_nw, 50.0, "fire", None, False)
+    fire_intact = (abs(B_nw.wshields[0]["left"] - sh0) <= 1e-9 and abs(B_nw.hp - hp0) <= 1e-9)
+    f_nw.defend(A_nw, B_nw, 50.0, "phys", None, False)
+    phys_wore = (abs((sh0 - B_nw.wshields[0]["left"]) - 50.0) <= 1e-6)
+    check("B2 R25 shield_no_wear [dtype=fire]: fire hit leaves shield intact, phys hit wears it",
+          fire_intact and phys_wore, "fire_intact=%s phys_wore=%s" % (fire_intact, phys_wore))
+
+    # 6) R26 sweep_wards + R7/R37 CounterDef.growing drain
+    f_sw, A_sw, B_sw = setup(a=dummy(M=1.0, effects=_fx({"sweep_wards": 0.25})),
+                             b=dummy(ward_pts=0.0, block=0.0,
+                                     shields=[E.Shield(size=1.0), E.Shield(size=1.0)]))
+    s0_before, s1_before = B_sw.wshields[0]["left"], B_sw.wshields[1]["left"]
+    f_sw.hit(A_sw, B_sw, 1.0, "phys", None)
+    d_in = A_sw.U_att * 1.0
+    # Shield 0 takes normal path (d_in) + sweep (0.25 * d_in) = 1.25 * d_in; Shield 1 takes sweep (0.25 * d_in)
+    check("B2 R26 sweep_wards 0.25 damages every active ward shield in addition to normal path",
+          abs((s0_before - B_sw.wshields[0]["left"]) - 1.25 * d_in) <= 1e-5
+          and abs((s1_before - B_sw.wshields[1]["left"]) - 0.25 * d_in) <= 1e-5,
+          "s0=%.4f s1=%.4f din=%.4f" % (s0_before - B_sw.wshields[0]["left"], s1_before - B_sw.wshields[1]["left"], d_in))
+
+    # R7/R37 CounterDef.growing drain
+    drain_fx = [{"id": "calm", "on": "fight_start", "do": [{"counter": {"side": "foe", "tag": "growing", "add": -1}}]}]
+    f_gr, A_gr, B_gr = setup(
+        a=dummy(effects=drain_fx),
+        b=dummy(counters=[{"id": "rage", "cap": 10, "growing": True},
+                          {"id": "focus", "cap": 10, "growing": True},
+                          {"id": "static", "cap": 10, "growing": False}]),
+    )
+    B_gr.counters["rage"] = 4
+    B_gr.counters["focus"] = 3
+    B_gr.counters["static"] = 5
+    f_gr.do(A_gr, drain_fx[0], drain_fx[0]["do"], 1.0, {})
+    check("B2 R7/R37 counter {side:foe, tag:growing, add:-1} drains all growing counters, leaves non-growing untouched",
+          B_gr.counters["rage"] == 3 and B_gr.counters["focus"] == 2 and B_gr.counters["static"] == 5,
+          str(B_gr.counters))
+
+    # 7) R28: max_hit_hp_share, ignore_dampen, immune_foe_on_hit
+    f_cap, A_cap, B_cap = setup(a=dummy(M=50.0),
+                                b=dummy(ward_pts=0.0, block=0.0,
+                                        effects=[{"id": "u1", "on": "always", "do": [{"mod": {"max_hit_hp_share": 0.25}}]},
+                                                 {"id": "u2", "on": "always", "do": [{"mod": {"max_hit_hp_share": -0.10}}]}]))
+    hp0 = B_cap.hp
+    f_cap.hit(A_cap, B_cap, 10.0, "phys", None)
+    check("B2 R28 max_hit_hp_share (0.25 - 0.10 = 0.15) clamps single-hit HP loss to 15% hp_max",
+          abs((hp0 - B_cap.hp) - 0.15 * B_cap.hp_max) <= 1e-5,
+          "lost=%.4f exp=%.4f" % (hp0 - B_cap.hp, 0.15 * B_cap.hp_max))
+
+    # ignore_dampen: bypasses dampen_taken (Return to the True; dampen_taken is in pp 0..100)
+    f_id0, A_id0, B_id0 = setup(a=dummy(M=1.0),
+                                b=dummy(ward_pts=0.0, block=0.0, effects=_fx({"dampen_taken": 40.0})))
+    hp0 = B_id0.hp
+    f_id0.hit(A_id0, B_id0, 1.0, "phys", None)
+    d_dampened = hp0 - B_id0.hp
+    f_id1, A_id1, B_id1 = setup(a=dummy(M=1.0, effects=_fx({"ignore_dampen": 1.0})),
+                                b=dummy(ward_pts=0.0, block=0.0, effects=_fx({"dampen_taken": 40.0})))
+    hp1 = B_id1.hp
+    f_id1.hit(A_id1, B_id1, 1.0, "phys", None)
+    d_ignored = hp1 - B_id1.hp
+    check("B2 R28 ignore_dampen bypasses defender dampen_taken (1.0x vs 1/1.4x)",
+          abs(d_dampened - A_id0.U_att / 1.40) <= 1e-5 and abs(d_ignored - A_id1.U_att) <= 1e-5,
+          "damp=%.4f ign=%.4f" % (d_dampened, d_ignored))
+
+    # immune_foe_on_hit: suppresses attacker hit_landed & crit, defender was_hit still fires
+    att_fx = [
+        {"id": "hl", "on": "hit_landed", "do": [{"counter": {"id": "hl_c", "add": 1}}]},
+        {"id": "cr", "on": "crit", "do": [{"counter": {"id": "cr_c", "add": 1}}]},
+    ]
+    def_fx = [
+        {"id": "im", "on": "always", "do": [{"mod": {"immune_foe_on_hit": 1.0}}]},
+        {"id": "wh", "on": "was_hit", "do": [{"counter": {"id": "wh_c", "add": 1}}]},
+    ]
+    f_im, A_im, B_im = setup(
+        a=dummy(M=1.0, crit=1.0, counters=[{"id": "hl_c", "cap": 10}, {"id": "cr_c", "cap": 10}], effects=att_fx),
+        b=dummy(ward_pts=0.0, block=0.0, counters=[{"id": "wh_c", "cap": 10}], effects=def_fx),
+    )
+    f_im.hit(A_im, B_im, 1.0, "phys", None)
+    check("B2 R28 immune_foe_on_hit suppresses attacker hit_landed & crit while defender was_hit fires",
+          A_im.counters["hl_c"] == 0 and A_im.counters["cr_c"] == 0 and B_im.counters["wh_c"] == 1,
+          "A=%s B=%s" % (A_im.counters, B_im.counters))
+
+    # 8) R29: StateDef.override_element + MK_NO_CONDITIONAL_L5
+    wood_art = E.Art("leaf", c=1.0, cost=0.0, cd=2.0, element="wood", dtype="phys")
+    st_fire = [{"id": "fire_phase", "start": True, "override_element": "fire"}]
+    el_mods = [
+        {"id": "m_fire", "on": "always", "do": [{"mod": {"L1": 50.0, "element": "fire"}}]},
+        {"id": "m_wood", "on": "always", "do": [{"mod": {"L1": 100.0, "element": "wood"}}]},
+    ]
+    f_oe, A_oe, B_oe = setup(a=dummy(M=1.0, arts=[wood_art], states=st_fire, effects=el_mods),
+                             b=dummy(ward_pts=0.0, block=0.0))
+    A_oe.ready[0] = 1000
+    A_oe.basic_ready = 99999
+    hp0 = B_oe.hp
+    f_oe.t = 1000
+    f_oe.act(A_oe)
+    # With override_element="fire", wood_art gets m_fire (+50% L1 -> 1.5x) and NOT m_wood (+100% -> 2.0x)
+    check("B2 R29 StateDef.override_element swaps art element wood->fire for matching mods",
+          abs((hp0 - B_oe.hp) - 1.50 * A_oe.U_att) <= 1e-5,
+          "got=%.4f exp=%.4f" % (hp0 - B_oe.hp, 1.50 * A_oe.U_att))
+
+    # no_conditional_l5: keeps unconditional flat L5 (+20), suppresses conditional/scaled L5 (+30)
+    l5_fx = [
+        {"id": "flat_l5", "on": "always", "do": [{"mod": {"L5": 20.0}}]},
+        {"id": "cond_l5", "on": "always", "if": [{"read": "own.hp_share", "op": ">", "value": 0.5}],
+         "do": [{"mod": {"L5": 30.0}}]},
+        {"id": "no_cond", "on": "always", "do": [{"mod": {"no_conditional_l5": 1.0}}]},
+    ]
+    f_nc, A_nc, B_nc = setup(a=dummy(M=1.0, effects=l5_fx), b=dummy(ward_pts=0.0, block=0.0))
+    hp0 = B_nc.hp
+    f_nc.hit(A_nc, B_nc, 1.0, "phys", None)
+    # Only flat +20 L5 applies -> 1.20x (NOT 1.50x)
+    check("B2 R29 no_conditional_l5 keeps unconditional flat L5 (+20) and suppresses conditional L5 (+30)",
+          abs((hp0 - B_nc.hp) - 1.20 * A_nc.U_att) <= 1e-5,
+          "got=%.4f exp=%.4f" % (hp0 - B_nc.hp, 1.20 * A_nc.U_att))
+
+    # 9) R33: escape_instant + escape_sure (still blocked by no_flee / bound)
+    esc_art = E.Art("flee", c=0.0, cost=0.0, cd=2.0, escape=0.01)
+    f_es, A_es, B_es = setup(
+        a=dummy(arts=[esc_art], effects=_fx({"escape_instant": 1.0, "escape_sure": 1.0})),
+        b=dummy(effects=_fx({"lock": 0.90})),
+    )
+    A_es.ready[0] = 1000
+    A_es.basic_ready = 99999
+    f_es.t = 1000
+    f_es.act(A_es)
+    chan_zero = (A_es.channel_until == 1000)
+    f_es.escape_rolls()
+    # Channel time is 0ms (channel_until == t) -> resolves at same timestamp with 100% sure escape!
+    check("B2 R33 escape_instant + escape_sure resolves at 0ms channel with 100% flee despite lock",
+          chan_zero and A_es.fled, "chan_zero=%s fled=%s ch=%s" % (chan_zero, A_es.fled, A_es.channel_until))
+
+    f_eb, A_eb, B_eb = setup(
+        a=dummy(arts=[esc_art], effects=_fx({"escape_instant": 1.0, "escape_sure": 1.0})),
+        b=dummy(),
+    )
+    f_eb.apply_status(B_eb, A_eb, {"id": "bound"})
+    A_eb.ready[0] = 1000
+    A_eb.basic_ready = 99999
+    f_eb.t = 1000
+    f_eb.act(A_eb)
+    f_eb.escape_rolls()
+    check("B2 R33 escape_sure is still blocked by Bound (no_flee)", not A_eb.fled)
+
+    # 10) R15d: own/foe.layer.L1..L5 readables + foe_layer_clip (Heaven Has No Favourites)
+    f_lc, A_lc, B_lc = setup(
+        a=dummy(M=1.0, ward_pts=0.0, block=0.0, effects=_fx({"L2": 20.0, "foe_layer_clip": 1.1})),
+        b=dummy(M=1.0, ward_pts=0.0, block=0.0, effects=_fx({"L2": 100.0})),
+    )
+    check("B2 R15d own.layer.L2 & foe.layer.L2 read pre-cap layer totals",
+          abs(f_lc.read(A_lc, "own.layer.L2") - 20.0) <= 1e-6
+          and abs(f_lc.read(A_lc, "foe.layer.L2") - 100.0) <= 1e-6,
+          "own=%.2f foe=%.2f" % (f_lc.read(A_lc, "own.layer.L2"), f_lc.read(A_lc, "foe.layer.L2")))
+    # B hits A: B has L2=100, A has L2=20 and foe_layer_clip=1.1 -> B's effective L2 clipped to 22.0 -> 1.22x!
+    hp0 = A_lc.hp
+    f_lc.hit(B_lc, A_lc, 1.0, "phys", None)
+    check("B2 R15d foe_layer_clip 1.1 clips foe L2 (100 -> 22.0 -> 1.22x)",
+          abs((hp0 - A_lc.hp) - 1.22 * B_lc.U_att) <= 1e-5,
+          "got=%.4f exp=%.4f" % (hp0 - A_lc.hp, 1.22 * B_lc.U_att))
+
+    # 11) Lane B3b: STANDARD_TAGS + own/foe.has_tag.<tag> + own/foe.life.<key> + own/foe.divine_sense_lead
+    import _native_pack as NP
+    expected_new_tags = ("saber", "spear", "feint", "forbidden", "demonic", "ghost", "undead", "creature")
+    check("B3b STANDARD_TAGS includes all 8 new canonical tags",
+          all(tg in NP.STANDARD_TAGS for tg in expected_new_tags), str(NP.STANDARD_TAGS[-10:]))
+
+    ts_art = E.Art("ts_spend", c=0.0, cost=0.50, cd=2.0, soul_pct=0.01, pool="than_thuc")
+    f_r13, A_r13, B_r13 = setup(
+        a=dummy(divine_sense=0.8, arts=[ts_art], tags=["demonic", "saber"],
+                life={"dao_tam": 85.0, "dan_doc": 12.0, "age_years": 120.0, "soul_charges": 6.0}),
+        b=dummy(divine_sense=0.4, tags=["creature", "ghost"],
+                life={"dao_tam": 40.0}),
+    )
+    check("B3b own/foe.has_tag.<tag> returns 1.0 when present and 0.0 when absent",
+          f_r13.read(A_r13, "own.has_tag.demonic") == 1.0
+          and f_r13.read(A_r13, "own.has_tag.ghost") == 0.0
+          and f_r13.read(A_r13, "foe.has_tag.creature") == 1.0
+          and f_r13.read(A_r13, "foe.has_tag.undead") == 0.0)
+    check("B3b own/foe.life.<key> reads present keys and defaults missing keys to 0.0",
+          abs(f_r13.read(A_r13, "own.life.dao_tam") - 85.0) <= 1e-9
+          and abs(f_r13.read(A_r13, "own.life.soul_charges") - 6.0) <= 1e-9
+          and f_r13.read(A_r13, "own.life.missing_stat") == 0.0
+          and abs(f_r13.read(A_r13, "foe.life.dao_tam") - 40.0) <= 1e-9
+          and f_r13.read(A_r13, "foe.life.dan_doc") == 0.0)
+    # divine_sense_lead = own_ds / foe_ds - 1.0 (works for sub-1.0 ds too: 0.8/0.4 - 1 = +1.0, 0.4/0.8 - 1 = -0.5)
+    lead_before = f_r13.read(A_r13, "own.divine_sense_lead")
+    foe_lead_before = f_r13.read(A_r13, "foe.divine_sense_lead")
+    # Spend from A's than_thuc via pool="than_thuc" (cost=0.50 -> half-scaled ts_spent=0.25 -> A_live=0.6 -> 0.6/0.4 - 1 = 0.5)
+    A_r13.ready[0] = 1000
+    A_r13.basic_ready = 99999
+    f_r13.t = 1000
+    f_r13.act(A_r13)
+    lead_after = f_r13.read(A_r13, "own.divine_sense_lead")
+    check("B3b divine_sense_lead tracks live own_ds/foe_ds - 1.0 including ts_spent (sub-1.0 ds safe)",
+          abs(lead_before - 1.0) <= 1e-9
+          and abs(foe_lead_before - (-0.5)) <= 1e-9
+          and abs(lead_after - 0.5) <= 1e-9,
+          "before=%.4f foe=%.4f after=%.4f" % (lead_before, foe_lead_before, lead_after))
 
 
 def main():

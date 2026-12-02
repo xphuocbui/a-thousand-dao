@@ -1816,7 +1816,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "am",
         "Your Chaos hits apply Blinded: -10 pp accuracy and -5 pp crit chance for 3 pulses (stacks to 3).",
         [
-            {"id": "eff:Blinding Dark", "on": "hit_landed", "filter": {"dtype": "chaos"}, "limit": {"per_pulse": 1}, "do": [{"stacks": {"el": "dark", "n": 1, "for": 3, "side": "foe"}}, {"status": {"id": "off_guard", "stacks": 1, "dur": 3, "side": "foe"}}]},
+            {"id": "eff:Blinding Dark", "on": "hit_landed", "filter": {"dtype": "chaos"}, "limit": {"per_pulse": 1}, "do": [{"status": {"id": "blinded", "stacks": 1, "dur": 3, "side": "foe"}}]},
         ],
     ),
     "Lightless": _ce(
@@ -1907,7 +1907,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "am",
         "Once per fight below 40% health, vanish for 3 s (avoiding up to 2 hits/pulse) and restore Unseen Hand.",
         [
-            {"id": "eff:Step into Shadow", "on": "was_hit", "limit": {"per_fight": 1}, "if": [{"read": "own.hp_share", "op": "<", "value": 0.4}], "do": [{"decoy": {"n": 2}}, {"mod": {"L5": 30, "crit": 15, "for": 3.0}}]},
+            {"id": "eff:Step into Shadow", "on": "was_hit", "limit": {"per_fight": 1}, "if": [{"read": "own.hp_share", "op": "<", "value": 0.4}], "do": [{"mod": {"untargetable": 1, "for": 3.0}}, {"mod": {"L5": 30, "crit": 15, "kind": "art", "for": 8.0}}]},
         ],
     ),
     "Night Run": _ce(
@@ -1952,7 +1952,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "am",
         "Step into Shadow fires twice per fight, the second time at 15% health. Closes: You cannot slot an escape art, and your evade is halved.",
         [
-            {"id": "eff:Lord of Shadows", "on": "was_hit", "limit": {"per_fight": 1}, "if": [{"read": "own.hp_share", "op": "<", "value": 0.15}], "do": [{"decoy": {"n": 2}}, {"mod": {"L5": 30, "crit": 15, "for": 3.0}}]},
+            {"id": "eff:Lord of Shadows", "on": "was_hit", "limit": {"per_fight": 1}, "if": [{"read": "own.hp_share", "op": "<", "value": 0.15}], "do": [{"mod": {"untargetable": 1, "for": 3.0}}, {"mod": {"L5": 30, "crit": 15, "kind": "art", "for": 8.0}}]},
             {"id": "eff:Lord of Shadows closes", "on": "always", "do": [{"mod": {"evade": -20, "escape": -100}}]},
         ],
     ),
@@ -2009,7 +2009,8 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "an",
         "Your slow seal arts gain up to L5 +30 from your thần thức lead and cannot be evaded.",
         [
-            {"id": "eff:Heaven Seal", "on": "always", "do": [{"mod": {"L5": 20, "acc": 500, "tags": ["seal", "slow"]}}]},
+            {"id": "eff:Heaven Seal scale", "on": "always", "scale": {"read": "own.divine_sense_lead", "per": 0.03, "cap": 30}, "do": [{"mod": {"L5": 1, "tags": ["seal", "slow"]}}]},
+            {"id": "eff:Heaven Seal acc", "on": "always", "do": [{"mod": {"acc": 500, "tags": ["seal", "slow"]}}]},
         ],
     ),
     "Long Sign": _ce(
@@ -2102,7 +2103,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "an",
         "Curses you apply cannot be cleansed during their first 2 pulses. Closes: Your curses last 1 pulse less.",
         [
-            {"id": "eff:Unbreakable Seal", "on": "always", "do": [{"mod": {"status_dur": -20}}]},
+            {"id": "eff:Unbreakable Seal", "on": "always", "do": [{"mod": {"cleanse_resist": 1.0, "status_dur": -25, "tags": ["curse"]}}]},
         ],
     ),
 
@@ -2132,7 +2133,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "bo_de",
         "Before a fight, spend Merit for a body shield of 1% max health per 10 Merit (cap 15%).",
         [
-            {"id": "eff:Karma Shield", "on": "fight_start", "do": [{"shield": {"body": 0.1}}]},
+            {"id": "eff:Karma Shield", "on": "fight_start", "scale": {"read": "own.life.merit", "per": 10, "cap": 15}, "do": [{"shield": {"body": 0.01}}]},
         ],
     ),
     "Protected": _ce(
@@ -2176,15 +2177,14 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "bo_de",
         "Deal L5 +35 to demonic, ghost, and undead foes, and reduce their Chaos and Soul hits on you by 20%.",
         [
-            {"id": "eff:Exorcise", "on": "always", "if": [{"read": "foe.status.corpse_rot", "op": ">=", "value": 1}], "do": [{"mod": {"L5": 35, "resist": 20, "dtype": "chaos"}}]},
-            {"id": "eff:Exorcise soul", "on": "always", "do": [{"mod": {"soul_res": 15}}]},
+            {"id": "eff:Exorcise", "on": "always", "if": [{"any": [{"read": "foe.has_tag.demonic", "op": ">=", "value": 1}, {"read": "foe.has_tag.ghost", "op": ">=", "value": 1}, {"read": "foe.has_tag.undead", "op": ">=", "value": 1}]}], "do": [{"mod": {"L5": 35, "soul_res": 12}}, {"mod": {"dampen_taken": 25, "dtype": "chaos"}}, {"mod": {"dampen_taken": 25, "dtype": "soul"}}]},
         ],
     ),
     "Sin Revealed of Bodhi": _ce(
         "bo_de",
         "Your Light hits deal L5 +15 against demonic foes or Corpse Rot carriers.",
         [
-            {"id": "eff:Sin Revealed of Bodhi", "on": "always", "if": [{"read": "foe.status.corpse_rot", "op": ">=", "value": 1}], "do": [{"mod": {"L5": 15, "element": "light"}}]},
+            {"id": "eff:Sin Revealed of Bodhi", "on": "always", "if": [{"any": [{"read": "foe.has_tag.demonic", "op": ">=", "value": 1}, {"read": "foe.status.corpse_rot", "op": ">=", "value": 1}]}], "do": [{"mod": {"L5": 15, "element": "light"}}]},
         ],
     ),
     "Purifying Word": _ce(
@@ -2198,7 +2198,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "bo_de",
         "Your body shield and max health rise by +1% per 50 Merit held (cap +15%).",
         [
-            {"id": "eff:Golden Body", "on": "always", "do": [{"mod": {"shield_hold": 0.12}}]},
+            {"id": "eff:Golden Body", "on": "always", "scale": {"read": "own.life.merit", "per": 50, "cap": 15}, "do": [{"mod": {"shield_hold": 0.01}}]},
         ],
     ),
     "Gold Leaf": _ce(
@@ -2219,7 +2219,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "bo_de",
         "Karma Shield and Golden Body read total lifetime Merit earned rather than held. Closes: You cannot kill a beaten cultivator (mercy is forced).",
         [
-            {"id": "eff:Merit Outweighs Heaven", "on": "fight_start", "do": [{"shield": {"body": 0.15}}]},
+            {"id": "eff:Merit Outweighs Heaven", "on": "fight_start", "scale": {"read": "own.life.merit", "per": 10, "cap": 15}, "do": [{"shield": {"body": 0.01}}]},
         ],
     ),
     "Bodhi Was Never a Tree": _ce(
@@ -2234,8 +2234,8 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "bo_de",
         "Exorcise's bonus rises to L5 +70. Closes: Against foes who are not demonic, ghost, or undead, your hits deal 20% less.",
         [
-            {"id": "eff:Demon-Subduing Vajra", "on": "always", "if": [{"read": "foe.status.corpse_rot", "op": ">=", "value": 1}], "do": [{"mod": {"L5": 70}}]},
-            {"id": "eff:Demon-Subduing Vajra closes", "on": "always", "if": [{"read": "foe.status.corpse_rot", "op": "<", "value": 1}], "do": [{"mod": {"dmg_more": -0.2}}]},
+            {"id": "eff:Demon-Subduing Vajra", "on": "always", "if": [{"any": [{"read": "foe.has_tag.demonic", "op": ">=", "value": 1}, {"read": "foe.has_tag.ghost", "op": ">=", "value": 1}, {"read": "foe.has_tag.undead", "op": ">=", "value": 1}]}], "do": [{"mod": {"L5": 70}}]},
+            {"id": "eff:Demon-Subduing Vajra closes", "on": "always", "if": [{"read": "foe.has_tag.demonic", "op": "<", "value": 1}, {"read": "foe.has_tag.ghost", "op": "<", "value": 1}, {"read": "foe.has_tag.undead", "op": "<", "value": 1}], "do": [{"mod": {"dmg_more": -0.2}}]},
         ],
     ),
 
@@ -2244,7 +2244,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "doc",
         "Cleansing removes at most half of your Poison batches and cleansing wards clear them at half share.",
         [
-            {"id": "eff:Lingering Venom", "on": "always", "do": [{"mod": {"stack_dur": 25, "element": "wood"}}]},
+            {"id": "eff:Lingering Venom", "on": "always", "do": [{"mod": {"cleanse_resist": 0.5, "tags": ["poison"]}}, {"mod": {"stack_dur": 25, "element": "wood"}}]},
         ],
     ),
     "Fang Strike": _ce(
@@ -2272,7 +2272,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "doc",
         "Poison and Corpse Rot on you are 30% weaker.",
         [
-            {"id": "eff:Immune Blood", "on": "always", "do": [{"mod": {"tick_block": 30, "resist": 20, "dtype": "chaos"}}]},
+            {"id": "eff:Immune Blood", "on": "always", "do": [{"mod": {"tick_block": 30}}, {"mod": {"resist": 20, "dtype": "chaos"}}]},
         ],
     ),
     "Coat the Blade": _ce(
@@ -2359,7 +2359,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "Each distinct poison-tagged status on the foe grants your over-time damage L4 +10 (your Poison also applies Paralytic). Closes: Your hit parts deal 50% of their normal damage.",
         [
             {"id": "eff:Ten Thousand Poisons Converge mod", "on": "always", "scale": {"read": "foe.distinct_statuses", "per": 1, "cap": 4}, "do": [{"mod": {"L4": 10, "dtype": "chaos"}}]},
-            {"id": "eff:Ten Thousand Poisons Converge para", "on": "status_applied", "filter": {"element": "wood"}, "limit": {"per_pulse": 1}, "do": [{"status": {"id": "slowed_time", "stacks": 1, "dur": 3, "side": "foe"}}]},
+            {"id": "eff:Ten Thousand Poisons Converge para", "on": "status_applied", "filter": {"element": "wood"}, "limit": {"per_pulse": 1}, "do": [{"status": {"id": "paralytic", "stacks": 1, "dur": 3, "side": "foe"}}]},
             {"id": "eff:Ten Thousand Poisons Converge closes", "on": "always", "do": [{"mod": {"dmg_more": -0.5, "kind": "art"}}]},
         ],
     ),
@@ -2408,7 +2408,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {"id": "eff:Vengeance count", "on": "was_hit", "if": [{"read": "event.amount", "op": ">", "value": 0}], "do": [{"counter": {"id": "han_vengeance", "add": 1}}]},
             {"id": "eff:Vengeance mod", "on": "always", "scale": {"read": "own.counter.han_vengeance", "per": 1, "cap": 5}, "do": [{"mod": {"L5": 5}}]},
         ],
-        counters=[{"id": "han_vengeance", "cap": 10}],
+        counters=[{"id": "han_vengeance", "cap": 10, "growing": True}],
     ),
     "First Blood Remembered": _ce(
         "han",
@@ -2504,7 +2504,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {"id": "eff:A Sea of Hatred", "on": "always", "scale": {"read": "own.counter.han_vengeance", "per": 1, "cap": 10}, "do": [{"mod": {"L5": 5}}]},
             {"id": "eff:A Sea of Hatred closes", "on": "always", "do": [{"mod": {"heal_taken": -100, "no_regen": 1}}]},
         ],
-        counters=[{"id": "han_vengeance", "cap": 10}],
+        counters=[{"id": "han_vengeance", "cap": 10, "growing": True}],
     ),
     "Never Forgive": _ce(
         "han",
@@ -2519,7 +2519,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "hiep",
         "Against wicked NPCs or killers of the weak, deal +25% damage and gain +10 pp pierce.",
         [
-            {"id": "eff:Justice", "on": "always", "do": [{"mod": {"L5": 20, "pierce": 10}}]},
+            {"id": "eff:Justice", "on": "always", "if": [{"any": [{"read": "foe.has_tag.demonic", "op": ">=", "value": 1}, {"read": "foe.life.kill_count", "op": ">=", "value": 1}]}], "do": [{"mod": {"L5": 25, "pierce": 10}}]},
         ],
     ),
     "Stand Up": _ce(
@@ -2603,7 +2603,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "hiep",
         "Foes with less renown start the fight with -1% art speed per 100 renown gap (cap -15%).",
         [
-            {"id": "eff:Name That Breaks Nerve", "on": "fight_start", "do": [{"status": {"id": "slowed_time", "stacks": 2, "dur": 4, "side": "foe"}}]},
+            {"id": "eff:Name That Breaks Nerve", "on": "fight_start", "if": [{"read": "own.life.renown", "op": ">=", "value": 100}], "do": [{"status": {"id": "weighed", "stacks": 1, "dur": 5, "side": "foe"}}]},
         ],
     ),
     "Fame Travels": _ce(
@@ -2617,14 +2617,14 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "hiep",
         "At 1,000+ renown, gain +5% to all damage.",
         [
-            {"id": "eff:Living Legend", "on": "always", "do": [{"mod": {"dmg_more": 0.05}}]},
+            {"id": "eff:Living Legend", "on": "always", "if": [{"read": "own.life.renown", "op": ">=", "value": 1000}], "do": [{"mod": {"dmg_more": 0.05}}]},
         ],
     ),
     "Righteousness Answers": _ce(
         "hiep",
         "Justice's bonus rises to +50%. Closes: You must answer every call for help in world events (you cannot refuse).",
         [
-            {"id": "eff:Righteousness Answers", "on": "always", "do": [{"mod": {"L5": 50}}]},
+            {"id": "eff:Righteousness Answers", "on": "always", "if": [{"any": [{"read": "foe.has_tag.demonic", "op": ">=", "value": 1}, {"read": "foe.life.kill_count", "op": ">=", "value": 1}]}], "do": [{"mod": {"L5": 50}}]},
         ],
     ),
     "Peerless Duelist": _ce(
@@ -2640,30 +2640,30 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "hu_thuc",
         "Unlocks fast 1% qi Feint arts that count as hits for foe per-hit wards, on-hit triggers, and counters.",
         [
-            {"id": "eff:Feint", "on": "always", "do": [{"mod": {"art_speed": 15, "cost_red": 0.2, "tags": ["quick"]}}]},
+            {"id": "eff:Feint", "on": "always", "do": [{"mod": {"art_speed": 15, "cost_red": 0.2, "tags": ["feint"]}}]},
         ],
     ),
     "Bait": _ce(
         "hu_thuc",
         "Foe counter Effects fire on your feints and go on cooldown.",
         [
-            {"id": "eff:Bait", "on": "art_fired", "filter": {"tags": ["quick"]}, "limit": {"per_pulse": 1}, "do": [{"free_hit": {"c": 0.1, "dtype": "force"}}]},
+            {"id": "eff:Bait", "on": "art_fired", "filter": {"tags": ["feint"]}, "limit": {"per_pulse": 1}, "do": [{"free_hit": {"c": 0.1, "dtype": "force"}}]},
         ],
     ),
     "Empty Threat": _ce(
         "hu_thuc",
         "Each feint that lands applies 1 Wind debuff stack for 4 pulses.",
         [
-            {"id": "eff:Empty Threat", "on": "hit_landed", "filter": {"tags": ["quick"]}, "limit": {"per_pulse": 2}, "do": [{"stacks": {"el": "wind", "n": 1, "for": 4, "side": "foe"}}]},
+            {"id": "eff:Empty Threat", "on": "hit_landed", "filter": {"tags": ["feint"]}, "limit": {"per_pulse": 2}, "do": [{"stacks": {"el": "wind", "n": 1, "for": 4, "side": "foe"}}]},
         ],
     ),
     "The Real One": _ce(
         "hu_thuc",
         "Each feint landed adds L5 +6 to your next non-feint art hit (cap +48).",
         [
-            {"id": "eff:The Real One stack", "on": "hit_landed", "filter": {"tags": ["quick"]}, "do": [{"counter": {"id": "ht_feint_charge", "add": 1}}]},
-            {"id": "eff:The Real One mod", "on": "always", "scale": {"read": "own.counter.ht_feint_charge", "per": 1, "cap": 8}, "do": [{"mod": {"L5": 6, "not_tags": ["quick"]}}]},
-            {"id": "eff:The Real One spend", "on": "hit_landed", "filter": {"kind": "art", "not_tags": ["quick"]}, "if": [{"read": "own.counter.ht_feint_charge", "op": ">=", "value": 1}], "do": [{"counter": {"id": "ht_feint_charge", "set": 0}}]},
+            {"id": "eff:The Real One stack", "on": "hit_landed", "filter": {"tags": ["feint"]}, "do": [{"counter": {"id": "ht_feint_charge", "add": 1}}]},
+            {"id": "eff:The Real One mod", "on": "always", "scale": {"read": "own.counter.ht_feint_charge", "per": 1, "cap": 8}, "do": [{"mod": {"L5": 6, "kind": "art", "not_tags": ["feint"]}}]},
+            {"id": "eff:The Real One spend", "on": "hit_landed", "filter": {"kind": "art", "not_tags": ["feint"]}, "if": [{"read": "own.counter.ht_feint_charge", "op": ">=", "value": 1}], "do": [{"counter": {"id": "ht_feint_charge", "set": 0}}]},
         ],
         counters=[{"id": "ht_feint_charge", "cap": 8}],
     ),
@@ -2671,7 +2671,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "hu_thuc",
         "Your first non-feint hit after 2+ feints cannot be evaded.",
         [
-            {"id": "eff:Unguarded", "on": "always", "if": [{"read": "own.counter.ht_feint_charge", "op": ">=", "value": 2}], "do": [{"mod": {"acc": 500, "not_tags": ["quick"]}}]},
+            {"id": "eff:Unguarded", "on": "always", "if": [{"read": "own.counter.ht_feint_charge", "op": ">=", "value": 2}], "do": [{"mod": {"acc": 500, "not_tags": ["feint"]}}]},
         ],
         counters=[{"id": "ht_feint_charge", "cap": 8}],
     ),
@@ -2679,7 +2679,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "hu_thuc",
         "Your non-feint hits after a feint ignore 15 resistance points.",
         [
-            {"id": "eff:Through the Gap", "on": "always", "if": [{"read": "own.counter.ht_feint_charge", "op": ">=", "value": 1}], "do": [{"mod": {"pen": 15, "not_tags": ["quick"]}}]},
+            {"id": "eff:Through the Gap", "on": "always", "if": [{"read": "own.counter.ht_feint_charge", "op": ">=", "value": 1}], "do": [{"mod": {"pen": 15, "not_tags": ["feint"]}}]},
         ],
         counters=[{"id": "ht_feint_charge", "cap": 8}],
     ),
@@ -2687,11 +2687,11 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "hu_thuc",
         "Each feint leaves an Image (cap 5, 4 s): +3 pp evade each; an evaded hit consumes one.",
         [
-            {"id": "eff:Afterimages gain", "on": "art_fired", "filter": {"tags": ["quick"]}, "do": [{"counter": {"id": "ht_images", "add": 1}}]},
+            {"id": "eff:Afterimages gain", "on": "art_fired", "filter": {"tags": ["feint"]}, "do": [{"counter": {"id": "ht_images", "add": 1}}]},
             {"id": "eff:Afterimages mod", "on": "always", "scale": {"read": "own.counter.ht_images", "per": 1, "cap": 5}, "do": [{"mod": {"evade": 3}}]},
             {"id": "eff:Afterimages pop", "on": "evaded", "if": [{"read": "own.counter.ht_images", "op": ">=", "value": 1}], "do": [{"counter": {"id": "ht_images", "add": -1}}]},
         ],
-        counters=[{"id": "ht_images", "cap": 5}],
+        counters=[{"id": "ht_images", "cap": 5, "growing": True}],
     ),
     "Shadow Double": _ce(
         "hu_thuc",
@@ -2699,7 +2699,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         [
             {"id": "eff:Shadow Double", "on": "fight_start", "do": [{"counter": {"id": "ht_images", "add": 2}}]},
         ],
-        counters=[{"id": "ht_images", "cap": 5}],
+        counters=[{"id": "ht_images", "cap": 5, "growing": True}],
     ),
     "Image Strike": _ce(
         "hu_thuc",
@@ -2736,8 +2736,8 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "hu_thuc",
         "Every 3rd feint fires a 60% damage copy of your strongest slotted art (once per 3 s).",
         [
-            {"id": "eff:Empty Becomes Full count", "on": "art_fired", "filter": {"tags": ["quick"]}, "do": [{"counter": {"id": "ht_third_feint", "add": 1}}]},
-            {"id": "eff:Empty Becomes Full fire", "on": "art_fired", "filter": {"tags": ["quick"]}, "limit": {"cooldown": 3.0}, "if": [{"read": "own.counter.ht_third_feint", "op": ">=", "value": 3}], "do": [{"free_hit": {"c": 0.6, "dtype": "force"}}, {"counter": {"id": "ht_third_feint", "set": 0}}]},
+            {"id": "eff:Empty Becomes Full count", "on": "art_fired", "filter": {"tags": ["feint"]}, "do": [{"counter": {"id": "ht_third_feint", "add": 1}}]},
+            {"id": "eff:Empty Becomes Full fire", "on": "art_fired", "filter": {"tags": ["feint"]}, "limit": {"cooldown": 3.0}, "if": [{"read": "own.counter.ht_third_feint", "op": ">=", "value": 3}], "do": [{"free_hit": {"c": 0.6, "dtype": "force"}}, {"counter": {"id": "ht_third_feint", "set": 0}}]},
         ],
         counters=[{"id": "ht_third_feint", "cap": 3}],
     ),
@@ -2755,20 +2755,20 @@ EFFECTS: dict[str, dict[str, Any]] = {
         [
             {"id": "eff:Which Was Real", "on": "always", "if": [{"read": "own.counter.ht_images", "op": ">=", "value": 3}], "do": [{"mod": {"dampen_taken": 12}}]},
         ],
-        counters=[{"id": "ht_images", "cap": 5}],
+        counters=[{"id": "ht_images", "cap": 5, "growing": True}],
     ),
     "Which Blow Was Real": _ce(
         "hu_thuc",
         "Up to 3 Feint arts take no art slot (free_slots[feint] +3). Closes: Your non-feint arts cost 30% more linh lực.",
         [
-            {"id": "eff:Which Blow Was Real closes", "on": "always", "do": [{"mod": {"cost_red": -0.3, "not_tags": ["quick"]}}]},
+            {"id": "eff:Which Blow Was Real closes", "on": "always", "do": [{"mod": {"cost_red": -0.3, "not_tags": ["feint"]}}]},
         ],
     ),
     "All Empty": _ce(
         "hu_thuc",
         "The Real One's L5 stack bonus has no cap. Closes: You may slot at most 1 non-feint art.",
         [
-            {"id": "eff:All Empty", "on": "always", "scale": {"read": "own.counter.ht_feint_charge", "per": 1, "cap": 16}, "do": [{"mod": {"L5": 6, "not_tags": ["quick"]}}]},
+            {"id": "eff:All Empty", "on": "always", "scale": {"read": "own.counter.ht_feint_charge", "per": 1, "cap": 16}, "do": [{"mod": {"L5": 6, "kind": "art", "not_tags": ["feint"]}}]},
         ],
         counters=[{"id": "ht_feint_charge", "cap": 16}],
     ),
@@ -2777,10 +2777,10 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "Afterimages cap at 10 and may exceed evade_cap by 5 pp. Closes: Your max health is 25% lower.",
         [
             {"id": "eff:Ten Thousand Images", "on": "always", "scale": {"read": "own.counter.ht_images_hi", "per": 1, "cap": 10}, "do": [{"mod": {"evade": 3}}]},
-            {"id": "eff:Ten Thousand Images gain", "on": "art_fired", "filter": {"tags": ["quick"]}, "do": [{"counter": {"id": "ht_images_hi", "add": 1}}]},
+            {"id": "eff:Ten Thousand Images gain", "on": "art_fired", "filter": {"tags": ["feint"]}, "do": [{"counter": {"id": "ht_images_hi", "add": 1}}]},
             {"id": "eff:Ten Thousand Images closes", "on": "always", "do": [{"mod": {"dampen_taken": -25}}]},
         ],
-        counters=[{"id": "ht_images_hi", "cap": 10}],
+        counters=[{"id": "ht_images_hi", "cap": 10, "growing": True}],
     ),
     "The Hidden Dragon": _ce(
         "hu_thuc",
@@ -2823,7 +2823,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {"id": "eff:Butterfly Wings gain", "on": "evaded", "if": [{"read": "time", "op": "<=", "value": 6}], "do": [{"counter": {"id": "mong_evade_keep", "add": 1}}]},
             {"id": "eff:Butterfly Wings keep", "on": "always", "scale": {"read": "own.counter.mong_evade_keep", "per": 1, "cap": 8}, "do": [{"mod": {"evade": 1}}]},
         ],
-        counters=[{"id": "mong_evade_keep", "cap": 8}],
+        counters=[{"id": "mong_evade_keep", "cap": 8, "growing": True}],
     ),
     "Light as a Wing": _ce(
         "mong",
@@ -2936,7 +2936,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "ngoc",
         "While above 50% value, your body shield stops Chaos damage too at 50% share.",
         [
-            {"id": "eff:Unflawed Shell", "on": "always", "if": [{"read": "own.body_shield_share", "op": ">=", "value": 0.5}], "do": [{"mod": {"resist": 50, "dtype": "chaos"}}]},
+            {"id": "eff:Unflawed Shell", "on": "always", "if": [{"read": "own.body_shield_share", "op": ">=", "value": 0.5}], "do": [{"mod": {"body_stops_chaos": 0.5}}]},
         ],
     ),
     "Polished": _ce(
@@ -3042,7 +3042,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "ngoc",
         "You are immune to curses while above 70% health. Closes: Your max health is 15% lower.",
         [
-            {"id": "eff:Flawless Perfection", "on": "always", "if": [{"read": "own.hp_share", "op": ">=", "value": 0.7}], "do": [{"mod": {"status_resist": 100}}]},
+            {"id": "eff:Flawless Perfection", "on": "always", "if": [{"read": "own.hp_share", "op": ">=", "value": 0.7}], "do": [{"mod": {"status_immune": 1, "tags": ["curse"]}}]},
             {"id": "eff:Flawless Perfection closes", "on": "always", "do": [{"mod": {"dampen_taken": -15}}]},
         ],
     ),
@@ -3066,7 +3066,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "Once per fight, refuse Down at 1 health and shatter for 20% of your max health as Light trigger damage. Closes: You cannot escape.",
         [
             {"id": "eff:Better Broken Jade refuse", "on": "down", "limit": {"per_fight": 1}, "do": [{"refuse_down": {"hp_share": 0.001}}]},
-            {"id": "eff:Better Broken Jade shatter", "on": "refused", "limit": {"per_fight": 1}, "do": [{"free_hit": {"c": 1.2, "dtype": "force"}}]},
+            {"id": "eff:Better Broken Jade shatter", "on": "refused", "limit": {"per_fight": 1}, "do": [{"free_hit": {"c": 1.2, "dtype": "light"}}]},
             {"id": "eff:Better Broken Jade closes", "on": "always", "do": [{"mod": {"escape": -100}}]},
         ],
     ),
@@ -3147,13 +3147,13 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {"id": "eff:Bloom at Night count", "on": "pulse", "limit": {"cooldown": 20.0}, "if": [{"read": "cycle.24", "op": "==", "value": 17}], "do": [{"counter": {"id": "ta_full_cycles", "add": 1}}]},
             {"id": "eff:Bloom at Night mod", "on": "always", "scale": {"read": "own.counter.ta_full_cycles", "per": 1, "cap": 3}, "do": [{"mod": {"L5": 15, "hregen_inc": 10}}]},
         ],
-        counters=[{"id": "ta_full_cycles", "cap": 3}],
+        counters=[{"id": "ta_full_cycles", "cap": 3, "growing": True}],
     ),
     "Night Fight": _ce(
         "thai_am",
         "Fights at night begin in Full and Full lasts 2 s longer.",
         [
-            {"id": "eff:Night Fight", "on": "always", "if": [{"read": "time", "op": "<=", "value": 8}], "do": [{"mod": {"L5": 20}}]},
+            {"id": "eff:Night Fight", "on": "always", "if": [{"read": "own.life.world_season", "op": ">=", "value": 2}, {"read": "time", "op": "<=", "value": 8}], "do": [{"mod": {"L5": 40}}]},
         ],
     ),
     "Brief Beauty": _ce(
@@ -3162,7 +3162,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         [
             {"id": "eff:Brief Beauty", "on": "always", "if": [{"read": "cycle.24", "op": "<", "value": 6}, {"read": "own.counter.ta_full_cycles", "op": ">=", "value": 1}], "do": [{"mod": {"L5": 20}}]},
         ],
-        counters=[{"id": "ta_full_cycles", "cap": 3}],
+        counters=[{"id": "ta_full_cycles", "cap": 3, "growing": True}],
     ),
     "Borrowed Light": _ce(
         "thai_am",
@@ -3216,7 +3216,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {"id": "eff:Endless Night", "on": "always", "if": [{"read": "cycle.16", "op": ">=", "value": 8}, {"read": "cycle.16", "op": "<", "value": 11}], "do": [{"mod": {"L5": 40}}]},
             {"id": "eff:Endless Night count", "on": "pulse", "limit": {"cooldown": 14.0}, "if": [{"read": "cycle.16", "op": "==", "value": 11}], "do": [{"counter": {"id": "ta_full_cycles", "add": 1}}]},
         ],
-        counters=[{"id": "ta_full_cycles", "cap": 3}],
+        counters=[{"id": "ta_full_cycles", "cap": 3, "growing": True}],
     ),
 
     # ==== 11. the (19 Effects) ====
@@ -3224,7 +3224,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "the",
         "Hits reduced more than half by your block are reduced by your block a second time.",
         [
-            {"id": "eff:Bronze Body", "on": "blocked", "limit": {"per_pulse": 2}, "do": [{"mod": {"block": 20, "for": 2.0}}]},
+            {"id": "eff:Bronze Body", "on": "always", "do": [{"mod": {"double_block": 1}}]},
         ],
     ),
     "Thick-Skinned": _ce(
@@ -3347,7 +3347,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "the",
         "Bronze Body triggers on any hit reduced by your block. Closes: Your art speed is -30%.",
         [
-            {"id": "eff:Bronze Mountain", "on": "always", "do": [{"mod": {"block": 40, "art_speed": -30}}]},
+            {"id": "eff:Bronze Mountain", "on": "always", "do": [{"mod": {"double_block": 1, "block": 40, "art_speed": -30}}]},
         ],
     ),
     "Titan": _ce(
@@ -3385,7 +3385,10 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "thien_dao",
         "For each damage layer where the foe exceeds yours by 30%+, gain L5 +5 (cap +20).",
         [
-            {"id": "eff:Heaven Is Impartial", "on": "always", "if": [{"read": "foe.boss", "op": ">=", "value": 1}], "do": [{"mod": {"L5": 15}}]},
+            {"id": "eff:Heaven Is Impartial L1", "on": "always", "if": [{"read": "foe.layer.L1", "op": ">=", "value": 100}, {"read": "own.layer.L1", "op": "<=", "value": 75}], "do": [{"mod": {"L5": 5}}]},
+            {"id": "eff:Heaven Is Impartial L2", "on": "always", "if": [{"read": "foe.layer.L2", "op": ">=", "value": 40}, {"read": "own.layer.L2", "op": "<=", "value": 30}], "do": [{"mod": {"L5": 5}}]},
+            {"id": "eff:Heaven Is Impartial L3", "on": "always", "if": [{"read": "foe.layer.L3", "op": ">=", "value": 40}, {"read": "own.layer.L3", "op": "<=", "value": 30}], "do": [{"mod": {"L5": 5}}]},
+            {"id": "eff:Heaven Is Impartial L4", "on": "always", "if": [{"read": "foe.layer.L4", "op": ">=", "value": 30}, {"read": "own.layer.L4", "op": "<=", "value": 22}], "do": [{"mod": {"L5": 5}}]},
         ],
     ),
     "Equal Footing": _ce(
@@ -3406,16 +3409,19 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "thien_dao",
         "Gain L5 +12 (cap +48) per heaven-breaking offence the foe commits (Down refusal, blood cast, 50+ stacks, forbidden art, Corpse Rot).",
         [
+            {"id": "eff:Heaven's Punishment mark forbidden", "on": "was_hit", "filter": {"tags": ["forbidden"]}, "limit": {"per_fight": 1}, "do": [{"counter": {"id": "thien_foe_forbidden", "set": 1}}]},
+            {"id": "eff:Heaven's Punishment forbidden", "on": "always", "if": [{"read": "own.counter.thien_foe_forbidden", "op": ">=", "value": 1}], "do": [{"mod": {"L5": 12}}]},
             {"id": "eff:Heaven's Punishment rot", "on": "always", "if": [{"read": "foe.status.corpse_rot", "op": ">=", "value": 1}], "do": [{"mod": {"L5": 12}}]},
             {"id": "eff:Heaven's Punishment stacks", "on": "always", "if": [{"read": "foe.buff_elements", "op": ">=", "value": 2}], "do": [{"mod": {"L5": 12}}]},
-            {"id": "eff:Heaven's Punishment boss", "on": "always", "if": [{"read": "foe.boss", "op": ">=", "value": 1}], "do": [{"mod": {"L5": 12}}]},
+            {"id": "eff:Heaven's Punishment demonic", "on": "always", "if": [{"any": [{"read": "foe.has_tag.demonic", "op": ">=", "value": 1}, {"read": "foe.broken", "op": ">=", "value": 1}]}], "do": [{"mod": {"L5": 12}}]},
         ],
+        counters=[{"id": "thien_foe_forbidden", "cap": 1}],
     ),
     "Lightning for the Wicked": _ce(
         "thien_dao",
         "Your hits apply 2 Thunder debuff stacks for 4 pulses to demonic foes.",
         [
-            {"id": "eff:Lightning for the Wicked", "on": "hit_landed", "limit": {"per_pulse": 2}, "do": [{"stacks": {"el": "thunder", "n": 2, "for": 4, "side": "foe"}}]},
+            {"id": "eff:Lightning for the Wicked", "on": "hit_landed", "limit": {"per_pulse": 2}, "if": [{"read": "foe.has_tag.demonic", "op": ">=", "value": 1}], "do": [{"stacks": {"el": "thunder", "n": 2, "for": 4, "side": "foe"}}]},
         ],
     ),
     "No Second Chance": _ce(
@@ -3429,14 +3435,14 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "thien_dao",
         "Curses you apply cannot be cleansed during their first 2 pulses and ignore 25 pp status resistance.",
         [
-            {"id": "eff:Black-Letter Law", "on": "always", "do": [{"mod": {"status_dur": 30}}]},
+            {"id": "eff:Black-Letter Law", "on": "always", "do": [{"mod": {"cleanse_resist": 1.0, "status_chance": 25, "tags": ["curse"]}}]},
         ],
     ),
     "Lawful": _ce(
         "thien_dao",
         "Tag-targeting curses cannot affect you during the first 10 s of battle.",
         [
-            {"id": "eff:Lawful", "on": "always", "if": [{"read": "time", "op": "<=", "value": 10}], "do": [{"mod": {"status_resist": 50}}]},
+            {"id": "eff:Lawful", "on": "always", "if": [{"read": "time", "op": "<=", "value": 10}], "do": [{"mod": {"status_immune": 1, "status": "silence"}}, {"mod": {"status_immune": 1, "status": "sealed_meridian"}}]},
         ],
     ),
     "By the Book": _ce(
@@ -3486,16 +3492,19 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "thien_dao",
         "Heaven Is Impartial clips every foe damage layer above 1.1x your own. Closes: Your own layers above 1.1x the foe's are clipped the same way.",
         [
-            {"id": "eff:Heaven Has No Favourites", "on": "always", "do": [{"mod": {"dampen_taken": 15, "L5": 15}}]},
+            {"id": "eff:Heaven Has No Favourites", "on": "always", "do": [{"mod": {"foe_layer_clip": 1.1}}]},
+            {"id": "eff:Heaven Has No Favourites closes", "on": "always", "if": [{"read": "own.layer.L2", "op": ">=", "value": 50}, {"read": "foe.layer.L2", "op": "<=", "value": 35}], "do": [{"mod": {"dmg_more": -0.15}}]},
         ],
     ),
     "Thunder of Judgement": _ce(
         "thien_dao",
         "Heaven's Punishment's cap rises to L5 +60. Closes: Against a foe breaking no order, your hits deal 25% less.",
         [
-            {"id": "eff:Thunder of Judgement", "on": "always", "if": [{"read": "foe.status.corpse_rot", "op": ">=", "value": 1}], "do": [{"mod": {"L5": 60}}]},
-            {"id": "eff:Thunder of Judgement closes", "on": "always", "if": [{"read": "foe.status.corpse_rot", "op": "<", "value": 1}], "do": [{"mod": {"dmg_more": -0.25}}]},
+            {"id": "eff:Thunder of Judgement mark forbidden", "on": "was_hit", "filter": {"tags": ["forbidden"]}, "limit": {"per_fight": 1}, "do": [{"counter": {"id": "thien_foe_forbidden", "set": 1}}]},
+            {"id": "eff:Thunder of Judgement", "on": "always", "if": [{"any": [{"read": "foe.status.corpse_rot", "op": ">=", "value": 1}, {"read": "foe.has_tag.demonic", "op": ">=", "value": 1}, {"read": "foe.broken", "op": ">=", "value": 1}, {"read": "own.counter.thien_foe_forbidden", "op": ">=", "value": 1}]}], "do": [{"mod": {"L5": 60}}]},
+            {"id": "eff:Thunder of Judgement closes", "on": "always", "if": [{"read": "foe.status.corpse_rot", "op": "<", "value": 1}, {"read": "foe.has_tag.demonic", "op": "<", "value": 1}, {"read": "foe.broken", "op": "<", "value": 1}, {"read": "own.counter.thien_foe_forbidden", "op": "<", "value": 1}], "do": [{"mod": {"dmg_more": -0.25}}]},
         ],
+        counters=[{"id": "thien_foe_forbidden", "cap": 1}],
     ),
 
     # ==== 13. tuu (18 Effects) ====
@@ -3503,35 +3512,36 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "tuu",
         "Gain +1 pp evade per Tipsiness (cap +15); each evade fires a basic counter hit (once per 1 s).",
         [
+            {"id": "eff:Drunken Fist seed", "on": "fight_start", "if": [{"read": "own.counter.tuu_tipsy", "op": "==", "value": 0}, {"read": "own.life.tipsiness", "op": ">", "value": 0}], "scale": {"read": "own.life.tipsiness", "per": 1, "cap": 30}, "do": [{"counter": {"id": "tuu_tipsy", "add": 1}}]},
             {"id": "eff:Drunken Fist evade", "on": "always", "scale": {"read": "own.counter.tuu_tipsy", "per": 1, "cap": 15}, "do": [{"mod": {"evade": 1}}]},
             {"id": "eff:Drunken Fist counter", "on": "evaded", "limit": {"cooldown": 1.0}, "do": [{"free_hit": {"c": 0.45, "dtype": "phys"}}]},
         ],
-        counters=[{"id": "tuu_tipsy", "cap": 30}],
+        counters=[{"id": "tuu_tipsy", "cap": 30, "growing": True}],
     ),
     "Wobble": _ce(
         "tuu",
         "Gain +5 pp evade while Tipsiness is 5+.",
         [
-            {"id": "eff:Wobble", "on": "always", "if": [{"read": "own.counter.tuu_tipsy", "op": ">=", "value": 5}], "do": [{"mod": {"evade": 5}}]},
+            {"id": "eff:Wobble", "on": "always", "if": [{"any": [{"read": "own.counter.tuu_tipsy", "op": ">=", "value": 5}, {"read": "own.life.tipsiness", "op": ">=", "value": 5}]}], "do": [{"mod": {"evade": 5}}]},
         ],
-        counters=[{"id": "tuu_tipsy", "cap": 30}],
+        counters=[{"id": "tuu_tipsy", "cap": 30, "growing": True}],
     ),
     "Fall and Rise": _ce(
         "tuu",
         "Every 10th Tipsiness gained in battle delays your next art 1 s and grants L5 +20 to the one after.",
         [
-            {"id": "eff:Fall and Rise", "on": "always", "if": [{"read": "own.counter.tuu_tipsy", "op": ">=", "value": 10}], "do": [{"mod": {"L5": 20}}]},
+            {"id": "eff:Fall and Rise", "on": "always", "if": [{"any": [{"read": "own.counter.tuu_tipsy", "op": ">=", "value": 10}, {"read": "own.life.tipsiness", "op": ">=", "value": 10}]}], "do": [{"mod": {"L5": 20}}]},
         ],
-        counters=[{"id": "tuu_tipsy", "cap": 30}],
+        counters=[{"id": "tuu_tipsy", "cap": 30, "growing": True}],
     ),
     "Spirit Wine": _ce(
         "tuu",
         "Brew and drink up to 3 spirit wines before battle: each adds 5 Tipsiness and +8% to a chosen combat stat.",
         [
-            {"id": "eff:Spirit Wine start", "on": "fight_start", "do": [{"counter": {"id": "tuu_tipsy", "add": 15}}]},
-            {"id": "eff:Spirit Wine buff", "on": "always", "do": [{"mod": {"L5": 12, "evade": 4}}]},
+            {"id": "eff:Spirit Wine seed", "on": "fight_start", "if": [{"read": "own.counter.tuu_tipsy", "op": "==", "value": 0}, {"read": "own.life.tipsiness", "op": ">", "value": 0}], "scale": {"read": "own.life.tipsiness", "per": 1, "cap": 30}, "do": [{"counter": {"id": "tuu_tipsy", "add": 1}}]},
+            {"id": "eff:Spirit Wine buff", "on": "always", "if": [{"any": [{"read": "own.counter.tuu_tipsy", "op": ">=", "value": 5}, {"read": "own.life.tipsiness", "op": ">=", "value": 5}]}], "do": [{"mod": {"L5": 12, "evade": 4}}]},
         ],
-        counters=[{"id": "tuu_tipsy", "cap": 30}],
+        counters=[{"id": "tuu_tipsy", "cap": 30, "growing": True}],
     ),
     "Good Year": _ce(
         "tuu",
@@ -3546,15 +3556,15 @@ EFFECTS: dict[str, dict[str, Any]] = {
         [
             {"id": "eff:Gourd at the Hip", "on": "pulse", "limit": {"cooldown": 5.0}, "do": [{"counter": {"id": "tuu_tipsy", "add": 1}}]},
         ],
-        counters=[{"id": "tuu_tipsy", "cap": 30}],
+        counters=[{"id": "tuu_tipsy", "cap": 30, "growing": True}],
     ),
     "Breathe Fire": _ce(
         "tuu",
         "Convert 1% of hits to Fire per Tipsiness (cap 25%) and apply 1 Burn per 5 Tipsiness on Fire hits.",
         [
-            {"id": "eff:Breathe Fire", "on": "hit_landed", "filter": {"dtype": "fire"}, "limit": {"per_pulse": 2}, "if": [{"read": "own.counter.tuu_tipsy", "op": ">=", "value": 5}], "do": [{"stacks": {"el": "fire", "n": 2, "for": 4, "side": "foe"}}]},
+            {"id": "eff:Breathe Fire", "on": "hit_landed", "filter": {"dtype": "fire"}, "limit": {"per_pulse": 2}, "if": [{"any": [{"read": "own.counter.tuu_tipsy", "op": ">=", "value": 5}, {"read": "own.life.tipsiness", "op": ">=", "value": 5}]}], "do": [{"stacks": {"el": "fire", "n": 2, "for": 4, "side": "foe"}}]},
         ],
-        counters=[{"id": "tuu_tipsy", "cap": 30}],
+        counters=[{"id": "tuu_tipsy", "cap": 30, "growing": True}],
     ),
     "Flaming Cup": _ce(
         "tuu",
@@ -3567,9 +3577,9 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "tuu",
         "Burn you apply lasts 1 pulse longer while Tipsiness is 10+.",
         [
-            {"id": "eff:Alcohol Burns", "on": "always", "if": [{"read": "own.counter.tuu_tipsy", "op": ">=", "value": 10}], "do": [{"mod": {"stack_dur": 25, "element": "fire"}}]},
+            {"id": "eff:Alcohol Burns", "on": "always", "if": [{"any": [{"read": "own.counter.tuu_tipsy", "op": ">=", "value": 10}, {"read": "own.life.tipsiness", "op": ">=", "value": 10}]}], "do": [{"mod": {"stack_dur": 25, "element": "fire"}}]},
         ],
-        counters=[{"id": "tuu_tipsy", "cap": 30}],
+        counters=[{"id": "tuu_tipsy", "cap": 30, "growing": True}],
     ),
     "Drunk Is Enlightened": _ce(
         "tuu",
@@ -3589,18 +3599,18 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "tuu",
         "Fear effects do nothing to you while Tipsiness is 5+.",
         [
-            {"id": "eff:Liquid Courage", "on": "always", "if": [{"read": "own.counter.tuu_tipsy", "op": ">=", "value": 5}], "do": [{"mod": {"status_resist": 20}}]},
+            {"id": "eff:Liquid Courage", "on": "always", "if": [{"any": [{"read": "own.counter.tuu_tipsy", "op": ">=", "value": 5}, {"read": "own.life.tipsiness", "op": ">=", "value": 5}]}], "do": [{"mod": {"status_immune": 1, "status": "afraid"}}]},
         ],
-        counters=[{"id": "tuu_tipsy", "cap": 30}],
+        counters=[{"id": "tuu_tipsy", "cap": 30, "growing": True}],
     ),
     "Drink Deep": _ce(
         "tuu",
         "Drink up to 6 wines (30 Tipsiness): each point above 15 grants L5 +3, with a 3-day -10% hangover after battle.",
         [
-            {"id": "eff:Drink Deep start", "on": "fight_start", "do": [{"counter": {"id": "tuu_tipsy", "add": 15}}]},
+            {"id": "eff:Drink Deep seed", "on": "fight_start", "if": [{"read": "own.counter.tuu_tipsy", "op": "==", "value": 0}, {"read": "own.life.tipsiness", "op": ">", "value": 0}], "scale": {"read": "own.life.tipsiness", "per": 1, "cap": 30}, "do": [{"counter": {"id": "tuu_tipsy", "add": 1}}]},
             {"id": "eff:Drink Deep mod", "on": "always", "if": [{"read": "own.counter.tuu_tipsy", "op": ">=", "value": 16}], "scale": {"read": "own.counter.tuu_tipsy", "per": 2, "cap": 15}, "do": [{"mod": {"L5": 3}}]},
         ],
-        counters=[{"id": "tuu_tipsy", "cap": 30}],
+        counters=[{"id": "tuu_tipsy", "cap": 30, "growing": True}],
     ),
     "Hair of the Dog": _ce(
         "tuu",
@@ -3613,18 +3623,19 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "tuu",
         "At 30 Tipsiness, the foe's first crit against you each fight misses.",
         [
-            {"id": "eff:Blackout", "on": "fight_start", "if": [{"read": "own.counter.tuu_tipsy", "op": ">=", "value": 25}], "do": [{"decoy": {"n": 1}}]},
+            {"id": "eff:Blackout", "on": "fight_start", "if": [{"any": [{"read": "own.counter.tuu_tipsy", "op": ">=", "value": 30}, {"read": "own.life.tipsiness", "op": ">=", "value": 30}]}], "do": [{"decoy": {"n": 1}}]},
         ],
-        counters=[{"id": "tuu_tipsy", "cap": 30}],
+        counters=[{"id": "tuu_tipsy", "cap": 30, "growing": True}],
     ),
     "Drunken Immortal": _ce(
         "tuu",
         "Drunken Fist's evade cap rises to +25 pp. Closes: Your arts fumble every 5th Tipsiness point instead of every 10th.",
         [
+            {"id": "eff:Drunken Immortal seed", "on": "fight_start", "if": [{"read": "own.counter.tuu_tipsy", "op": "==", "value": 0}, {"read": "own.life.tipsiness", "op": ">", "value": 0}], "scale": {"read": "own.life.tipsiness", "per": 1, "cap": 30}, "do": [{"counter": {"id": "tuu_tipsy", "add": 1}}]},
             {"id": "eff:Drunken Immortal", "on": "always", "scale": {"read": "own.counter.tuu_tipsy", "per": 1, "cap": 25}, "do": [{"mod": {"evade": 1}}]},
             {"id": "eff:Drunken Immortal closes", "on": "always", "do": [{"mod": {"art_speed": -15}}]},
         ],
-        counters=[{"id": "tuu_tipsy", "cap": 30}],
+        counters=[{"id": "tuu_tipsy", "cap": 30, "growing": True}],
     ),
     "A Thousand Cups Never Drunk": _ce(
         "tuu",
@@ -3637,10 +3648,10 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "tuu",
         "Breathe Fire converts 2% per Tipsiness (cap 50%). Closes: Your heals are halved.",
         [
-            {"id": "eff:The Burning Gourd", "on": "always", "if": [{"read": "own.counter.tuu_tipsy", "op": ">=", "value": 10}], "do": [{"mod": {"L5": 25, "dtype": "fire"}}]},
+            {"id": "eff:The Burning Gourd", "on": "always", "if": [{"any": [{"read": "own.counter.tuu_tipsy", "op": ">=", "value": 10}, {"read": "own.life.tipsiness", "op": ">=", "value": 10}]}], "do": [{"mod": {"L5": 25, "dtype": "fire"}}]},
             {"id": "eff:The Burning Gourd closes", "on": "always", "do": [{"mod": {"healing": -50, "heal_taken": -50}}]},
         ],
-        counters=[{"id": "tuu_tipsy", "cap": 30}],
+        counters=[{"id": "tuu_tipsy", "cap": 30, "growing": True}],
     ),
 
     # ==== 14. vu (19 Effects) ====
@@ -3648,12 +3659,10 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "vu",
         "Start battle Veiled (-25 pp foe accuracy); your first hit breaks it and you re-veil after 8 s untouched.",
         [
-            {"id": "eff:Into the Mist start", "on": "fight_start", "do": [{"counter": {"id": "vu_veiled", "set": 1}}]},
-            {"id": "eff:Into the Mist mod", "on": "always", "if": [{"read": "own.counter.vu_veiled", "op": ">=", "value": 1}], "do": [{"mod": {"evade": 25, "sure_crit": 1}}]},
-            {"id": "eff:Into the Mist break", "on": "hit_landed", "if": [{"read": "own.counter.vu_veiled", "op": ">=", "value": 1}], "do": [{"counter": {"id": "vu_veiled", "set": 0}}]},
-            {"id": "eff:Into the Mist reveil", "on": "pulse", "if": [{"read": "own.since_hit", "op": ">=", "value": 8}], "do": [{"counter": {"id": "vu_veiled", "set": 1}}]},
+            {"id": "eff:Into the Mist start", "on": "fight_start", "do": [{"status": {"id": "veiled", "stacks": 1, "dur": 300, "side": "own"}}]},
+            {"id": "eff:Into the Mist crit", "on": "always", "if": [{"read": "own.status.veiled", "op": ">=", "value": 1}], "do": [{"mod": {"sure_crit": 1}}]},
+            {"id": "eff:Into the Mist reveil", "on": "pulse", "if": [{"read": "own.since_hit", "op": ">=", "value": 8}, {"read": "own.status.veiled", "op": "<", "value": 1}], "do": [{"status": {"id": "veiled", "stacks": 1, "dur": 300, "side": "own"}}]},
         ],
-        counters=[{"id": "vu_veiled", "cap": 1}],
     ),
     "Mist Step": _ce(
         "vu",
@@ -3675,10 +3684,8 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "vu",
         "Each pulse apply 1 Ice stack and 1 Fogged (-1 pp accuracy, 5 pulses) to the foe.",
         [
-            {"id": "eff:Mist in the Lungs", "on": "pulse", "do": [{"stacks": {"el": "ice", "n": 1, "for": 5, "side": "foe"}}, {"counter": {"id": "vu_fogged", "add": 1}}]},
-            {"id": "eff:Mist in the Lungs evade", "on": "always", "scale": {"read": "own.counter.vu_fogged", "per": 1, "cap": 15}, "do": [{"mod": {"evade": 1}}]},
+            {"id": "eff:Mist in the Lungs", "on": "pulse", "do": [{"stacks": {"el": "ice", "n": 1, "for": 5, "side": "foe"}}, {"status": {"id": "fogged", "stacks": 1, "dur": 5, "side": "foe"}}]},
         ],
-        counters=[{"id": "vu_fogged", "cap": 15}],
     ),
     "Dampened": _ce(
         "vu",
@@ -3691,18 +3698,16 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "vu",
         "Your Cold hits on a Fogged foe deal L5 +10.",
         [
-            {"id": "eff:Grey Cold", "on": "always", "if": [{"read": "own.counter.vu_fogged", "op": ">=", "value": 1}], "do": [{"mod": {"L5": 10, "dtype": "cold"}}]},
+            {"id": "eff:Grey Cold", "on": "always", "if": [{"read": "foe.status.fogged", "op": ">=", "value": 1}], "do": [{"mod": {"L5": 10, "dtype": "cold"}}]},
         ],
-        counters=[{"id": "vu_fogged", "cap": 15}],
     ),
     "Walk on Clouds": _ce(
         "vu",
         "Pursuer realm never lowers your escape chance, and a failed escape veils you for 4 s.",
         [
             {"id": "eff:Walk on Clouds esc", "on": "always", "do": [{"mod": {"escape": 25}}]},
-            {"id": "eff:Walk on Clouds fail", "on": "escape_failed", "limit": {"per_pulse": 1}, "do": [{"counter": {"id": "vu_veiled", "set": 1}}]},
+            {"id": "eff:Walk on Clouds fail", "on": "escape_failed", "limit": {"per_pulse": 1}, "do": [{"status": {"id": "veiled", "stacks": 1, "dur": 4, "side": "own"}}]},
         ],
-        counters=[{"id": "vu_veiled", "cap": 1}],
     ),
     "Lost in Cloud": _ce(
         "vu",
@@ -3728,7 +3733,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {"id": "eff:Gathered Dew mod", "on": "always", "scale": {"read": "own.counter.vu_dew", "per": 1, "cap": 30}, "do": [{"mod": {"hregen": 0.0005, "regen": 0.0005}}]},
             {"id": "eff:Gathered Dew hit", "on": "was_hit", "if": [{"read": "own.counter.vu_dew", "op": ">=", "value": 3}], "do": [{"counter": {"id": "vu_dew", "add": -5}}]},
         ],
-        counters=[{"id": "vu_dew", "cap": 30}],
+        counters=[{"id": "vu_dew", "cap": 30, "growing": True}],
     ),
     "Dew on the Blade": _ce(
         "vu",
@@ -3748,7 +3753,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "vu",
         "Hits on a foe below 50% linh lực apply Drowned (0.6% max linh lực Force tick/pulse for 4 pulses, 1 batch/pulse).",
         [
-            {"id": "eff:Drown", "on": "hit_landed", "limit": {"per_pulse": 1}, "if": [{"read": "foe.qi_share", "op": "<", "value": 0.5}], "do": [{"burn_qi": {"of": "qi_max", "share": 0.012}}, {"status": {"id": "qi_disruption", "stacks": 1, "dur": 4, "side": "foe"}}]},
+            {"id": "eff:Drown", "on": "hit_landed", "limit": {"per_pulse": 1}, "if": [{"read": "foe.qi_share", "op": "<", "value": 0.5}], "do": [{"status": {"id": "drowned", "stacks": 1, "dur": 4, "side": "foe"}}]},
         ],
     ),
     "Waterlogged Mist": _ce(
@@ -3762,24 +3767,23 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "vu",
         "Your Qi Disruption may stack up to 4.",
         [
-            {"id": "eff:Pressure", "on": "hit_landed", "limit": {"per_pulse": 1}, "do": [{"status": {"id": "qi_disruption", "stacks": 1, "dur": 4, "side": "foe"}}]},
+            {"id": "eff:Pressure", "on": "hit_landed", "limit": {"per_pulse": 1}, "do": [{"status": {"id": "qi_disruption", "stacks": 1, "dur": 4, "cap": 4, "side": "foe"}}]},
         ],
     ),
     "Unseen until Too Late": _ce(
         "vu",
         "Into the Mist re-veils after 4 s and lowers foe accuracy by -40 pp. Closes: Your max health is 25% lower.",
         [
-            {"id": "eff:Unseen until Too Late reveil", "on": "pulse", "if": [{"read": "own.since_hit", "op": ">=", "value": 4}], "do": [{"counter": {"id": "vu_veiled", "set": 1}}]},
-            {"id": "eff:Unseen until Too Late mod", "on": "always", "if": [{"read": "own.counter.vu_veiled", "op": ">=", "value": 1}], "do": [{"mod": {"evade": 15}}]},
+            {"id": "eff:Unseen until Too Late reveil", "on": "pulse", "if": [{"read": "own.since_hit", "op": ">=", "value": 4}, {"read": "own.status.veiled", "op": "<", "value": 1}], "do": [{"status": {"id": "veiled", "stacks": 1, "dur": 300, "side": "own"}}]},
+            {"id": "eff:Unseen until Too Late mod", "on": "always", "if": [{"read": "own.status.veiled", "op": ">=", "value": 1}], "do": [{"mod": {"evade": 15}}]},
             {"id": "eff:Unseen until Too Late closes", "on": "always", "do": [{"mod": {"dampen_taken": -25}}]},
         ],
-        counters=[{"id": "vu_veiled", "cap": 1}],
     ),
     "The Sea Swallows": _ce(
         "vu",
         "Drowned lasts 8 pulses and up to two batches may land per pulse. Closes: Your direct hits deal 25% less (L2 -25).",
         [
-            {"id": "eff:The Sea Swallows", "on": "hit_landed", "limit": {"per_pulse": 2}, "if": [{"read": "foe.qi_share", "op": "<", "value": 0.5}], "do": [{"burn_qi": {"of": "qi_max", "share": 0.015}}]},
+            {"id": "eff:The Sea Swallows", "on": "hit_landed", "limit": {"per_pulse": 2}, "if": [{"read": "foe.qi_share", "op": "<", "value": 0.5}], "do": [{"status": {"id": "drowned", "stacks": 1, "dur": 8, "cap": 2, "side": "foe"}}]},
             {"id": "eff:The Sea Swallows closes", "on": "always", "do": [{"mod": {"L2": -25}}]},
         ],
     ),
@@ -3787,10 +3791,9 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "vu",
         "Fogged also lowers the foe's crit chance by 0.5 pp per stack. Closes: You cannot crit except out of the veil.",
         [
-            {"id": "eff:Misty Rain", "on": "always", "scale": {"read": "own.counter.vu_fogged", "per": 2, "cap": 15}, "do": [{"mod": {"dampen_taken": 1}}]},
-            {"id": "eff:Misty Rain closes", "on": "always", "if": [{"read": "own.counter.vu_veiled", "op": "<", "value": 1}], "do": [{"mod": {"crit": -100}}]},
+            {"id": "eff:Misty Rain", "on": "always", "scale": {"read": "foe.status.fogged", "per": 2, "cap": 10}, "do": [{"mod": {"dampen_taken": 1}}]},
+            {"id": "eff:Misty Rain closes", "on": "always", "if": [{"read": "own.status.veiled", "op": "<", "value": 1}], "do": [{"mod": {"crit": -100}}]},
         ],
-        counters=[{"id": "vu_fogged", "cap": 15}, {"id": "vu_veiled", "cap": 1}],
     ),
     "Cloud Body": _ce(
         "vu",

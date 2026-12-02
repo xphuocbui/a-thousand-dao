@@ -18,7 +18,7 @@ const OPS := ["<=", ">=", "<", ">", "=="]
 const SIDE_READS := ["hp_share", "hp_missing_share", "qi_share", "qi_missing_share", "distinct_statuses", "fired",
 	"curses", "cleansable", "ward_paid", "body_shield_share", "boss", "tam_ma", "state.any", "buff_elements", "evade", "since_hit",
 	"hp_max_lead", "composed", "composed_time", "pressing", "foe_pressed", "since_act", "field_up", "broken", "wounded",
-	"ward_share", "ward_peak", "ward_of_peak"]
+	"ward_share", "ward_peak", "ward_of_peak", "divine_sense_lead"]
 ## Filter and mod-argument keys that are not mod keys.
 const FILTER_KEYS := ["for", "dtype", "element", "tags", "kind", "stack", "status", "art_id", "not_tags", "is_crit", "source",
 	"group"]
@@ -31,6 +31,7 @@ const _SIDE_READS_SET := {
 	"evade": true, "since_hit": true, "hp_max_lead": true, "composed": true, "composed_time": true,
 	"pressing": true, "foe_pressed": true, "since_act": true, "field_up": true, "broken": true,
 	"wounded": true, "ward_share": true, "ward_peak": true, "ward_of_peak": true,
+	"divine_sense_lead": true,
 }
 const _FILTER_KEYS_SET := {
 	"for": true, "dtype": true, "element": true, "tags": true, "kind": true, "stack": true,
@@ -203,7 +204,11 @@ func _action(a: Variant, w: String, counters: Dictionary) -> EffectDef.ActionDef
 				if not _mod_keys.has(ks) and not _FILTER_KEYS_SET.has(ks):
 					errors.append("%s: mod key %s is not in the engine" % [w, ks])
 		"counter":
-			if str(arg.get("side", "own")) != "foe" and not counters.has(str(arg.get("id", ""))):   # foe: plain if none
+			var ctag: String = str(arg.get("tag", ""))
+			if ctag != "":
+				if ctag != "growing":
+					errors.append("%s: counter tag %s is not supported" % [w, ctag])
+			elif str(arg.get("side", "own")) != "foe" and not counters.has(str(arg.get("id", ""))):   # foe: plain if none
 				errors.append("%s: counter %s is not defined" % [w, str(arg.get("id"))])
 		"meter":   # a kept counted chance (2026-11-26): success and failure lists
 			for t in arg.get("success", []):
@@ -223,6 +228,8 @@ func _action(a: Variant, w: String, counters: Dictionary) -> EffectDef.ActionDef
 			var sid: String = str(arg.get("id", ""))
 			if sid != "internal_injury" and not _k.status.has(sid):
 				errors.append("%s: status %s is not in the Status Catalogue" % [w, sid])
+			if arg.get("dtype") != null and str(arg.get("dtype")) != "" and not _DTYPES_SET.has(str(arg.get("dtype"))):
+				errors.append("%s: status dtype %s is not a damage type" % [w, str(arg.get("dtype"))])
 		"stacks":
 			if not CombatConstants.ELEMENT_SET.has(str(arg.get("el", ""))):
 				errors.append("%s: stacks element %s is not an element" % [w, str(arg.get("el"))])
@@ -307,6 +314,24 @@ func _read(key: String, w: String, counters: Dictionary) -> EffectDef.ReadDef:
 	if k.begins_with("tech_layer."):   # a technique's layer (2026-11-26)
 		r.key = "tech_layer"
 		r.param = k.substr(11)
+		return r
+	if k.begins_with("layer."):   # R15d damage layer read (L1..L5)
+		r.key = "layer"
+		r.param = k.substr(6)
+		if not (r.param in ["L1", "L2", "L3", "L4", "L5"]):
+			errors.append("%s: read %s: %s is not one of L1..L5" % [w, key, r.param])
+		return r
+	if k.begins_with("has_tag."):   # fighter-level tag check (Lane B3b)
+		r.key = "has_tag"
+		r.param = k.substr(8)
+		if r.param == "":
+			errors.append("%s: read %s: missing tag" % [w, key])
+		return r
+	if k.begins_with("life."):   # extensible R13 life readable (Lane B3b)
+		r.key = "life"
+		r.param = k.substr(5)
+		if r.param == "":
+			errors.append("%s: read %s: missing life key" % [w, key])
 		return r
 	for pre in ["buff.", "debuff.", "status.", "counter.", "state.", "since.", "step."]:
 		if k.begins_with(pre):

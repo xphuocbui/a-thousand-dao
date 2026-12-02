@@ -534,3 +534,56 @@ func test_variant_requirement_phong_bang_loi() -> void:
 	assert_true(DaoWay.meets_requirement(ice_and_thunder, gd, bang_way), "bang == 45 passes req.variants {bang: 30}")
 	assert_true(DaoWay.meets_requirement(ice_and_thunder, gd, loi_way), "loi == 50 passes req.variants {loi: 30}")
 	assert_false(DaoWay.meets_requirement(ice_and_thunder, gd, phong_singular), "bang+loi without phong fails phong req")
+
+
+# --- 9. Packed Way Art Col 8 Decoding & DaoWay.held_arts (Cầm: Song of Heaven's Pipes) ----------
+
+func test_cam_packed_art_column_decodes_and_held_arts_returns_song_of_heavens_pipes() -> void:
+	var gd := game_data()
+	var cam_nodes: Array = DaoWay.way_nodes(gd, "cam")
+	assert_false(cam_nodes.is_empty(), "cam Way loads nodes")
+
+	var art_node: Dictionary = {}
+	var art_node_count: int = 0
+	for nv in cam_nodes:
+		var n: Dictionary = nv as Dictionary
+		if n.has("art") and str(n["art"]) != "":
+			art_node = n
+			art_node_count += 1
+	assert_eq(art_node_count, 1, "cam carries exactly 1 Way art node")
+	assert_eq(str(art_node.get("art", "")), "song-of-heavens-pipes", "col 8 unpacks art == 'song-of-heavens-pipes'")
+	assert_eq(str(art_node.get("kind", "")), "notable", "Song of Heaven's Pipes node is a notable")
+	assert_eq(str(art_node.get("facet", "")), "cam_day", "Song of Heaven's Pipes sits in cam_day facet")
+	assert_false(art_node.has("effect"), "AC-DAO-28 art notable does not also carry an Effect key")
+
+	var lib_arts: Dictionary = gd.file("combat_library").get("arts", {})
+	assert_true(lib_arts.has("song-of-heavens-pipes"), "song-of-heavens-pipes exists in combat_library.json")
+	var art_rec: Dictionary = lib_arts["song-of-heavens-pipes"] as Dictionary
+	assert_near(float(art_rec.get("soul_part", 0.0)), 0.30, 1e-6, "song-of-heavens-pipes soul_part == 0.30")
+	assert_near(float(art_rec.get("cost_share", 0.0)), 0.08, 1e-6, "song-of-heavens-pipes cost_share == 0.08")
+	assert_near(float(art_rec.get("cooldown", 0.0)), 6.0, 1e-6, "song-of-heavens-pipes cooldown == 6.0")
+	var art_tags: Array = Array(art_rec.get("tags", []))
+	assert_true(art_tags.has("song") and art_tags.has("force") and art_tags.has("soul"),
+		"song-of-heavens-pipes carries tags [song, force, soul]: %s" % str(art_tags))
+
+	var feint_count: int = 0
+	var forbidden_count: int = 0
+	for aid in lib_arts:
+		var t_arr: Array = Array((lib_arts[aid] as Dictionary).get("tags", []))
+		if t_arr.has("feint"):
+			feint_count += 1
+		if t_arr.has("forbidden"):
+			forbidden_count += 1
+	assert_true(feint_count >= 2, "combat_library exposes starter feint arts (got %d)" % feint_count)
+	assert_true(forbidden_count >= 3, "combat_library exposes forbidden arts (got %d)" % forbidden_count)
+
+	var c := TestFixtures.character({"kim": 60.0}, 60, 2, 0)
+	c.is_player = true
+	c.ways_unlocked = ["cam"]
+	c.way_nodes_open = {"cam": [0]}
+	assert_eq(DaoWay.held_arts(c, gd), [], "held_arts is empty before unlocking Song of Heaven's Pipes node")
+
+	c.way_nodes_open = {"cam": [0, int(art_node["id"])]}
+	assert_eq(DaoWay.held_arts(c, gd), ["song-of-heavens-pipes"],
+		"DaoWay.held_arts returns ['song-of-heavens-pipes'] once Cầm's art node is unlocked")
+

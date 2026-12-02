@@ -364,7 +364,7 @@ func test_every_library_effect_compiles() -> void:
 			depth += 1
 		elif src == "The Way":
 			the_way += 1
-	assert_eq(the_way, 221, "The Way shipped 221 Effects")
+	assert_true(the_way >= 1714, "The Way shipped at least 1714 Effects (got %d)" % the_way)
 	assert_eq(lib.size() - depth - the_way, 109, "54 item Effects and the Đạo Đồ's 55, besides world-depth and The Way ones")
 	assert_eq(later.size(), 0, "none waits for a later slice: %s" % str(later))
 

@@ -426,7 +426,52 @@ static func character_build_file(c: Character, gd: GameData, db: WorldDB, sheet:
 		_compile_talismans_and_prep(c, gd, db, sheet, d, slots, inline_effects, fight_prep)
 	if not inline_effects.is_empty():
 		d["effects"] = inline_effects
+	var tl: Dictionary = _character_tags_and_life(c, sheet)
+	if not (tl.tags as Array).is_empty():
+		d["tags"] = tl.tags
+	d["life"] = tl.life
 	return d
+
+
+## Populates Lane B3b fighter tags (`creature`, `demonic`, `ghost`, `undead`) and extensible R13 `life` readables
+## (`dao_tam`, `dan_doc`, `age_years`) from existing [Character] fields with deterministic defaults when absent.
+static func _character_tags_and_life(c: Character, sheet: StatSheet) -> Dictionary:
+	var tags: Array = []
+	var seen: Dictionary = {}
+	if c.is_beast:
+		seen["creature"] = true
+		tags.append("creature")
+	if c.npc_traits is Dictionary and not c.npc_traits.is_empty():
+		var raw_ids: Array = []
+		for tv in c.npc_traits.values():
+			if tv is String or tv is StringName:
+				var s: String = str(tv)
+				if s != "":
+					raw_ids.append(s)
+			elif tv is Array:
+				for item in (tv as Array):
+					var s2: String = str(item)
+					if s2 != "":
+						raw_ids.append(s2)
+		for tid_raw in raw_ids:
+			var tl_s: String = str(tid_raw).to_lower()
+			if (tl_s in ["demonic_path", "demon_tainted", "demon_seeded", "demonic"] or tl_s.contains("demon")) \
+					and not seen.has("demonic"):
+				seen["demonic"] = true
+				tags.append("demonic")
+			if (tl_s == "ghost" or tl_s.contains("ghost")) and not seen.has("ghost"):
+				seen["ghost"] = true
+				tags.append("ghost")
+			if (tl_s == "undead" or tl_s.contains("undead") or tl_s.contains("corpse")) and not seen.has("undead"):
+				seen["undead"] = true
+				tags.append("undead")
+	var dao_tam: float = sheet.effective("dao_tam", c) if sheet != null else float(c.base_stat("dao_tam"))
+	var life := {
+		"dao_tam": dao_tam,
+		"dan_doc": float(c.dan_doc),
+		"age_years": float(c.age),
+	}
+	return {"tags": tags, "life": life}
 
 
 ## Author Ruling A1 Option A standalone Spirit Beast build file (`c.is_beast == true`; npc-builds.md Rule 11b,
@@ -533,6 +578,7 @@ static func _beast_build_file(c: Character, gd: GameData, db: WorldDB, base: Dic
 			if not eff.is_empty():
 				inline_effects.append(eff)
 
+	var tl_b: Dictionary = _character_tags_and_life(c, null)
 	return {
 		"name": c.name if c.name != "" else c.id,
 		"realm": r,
@@ -544,6 +590,8 @@ static func _beast_build_file(c: Character, gd: GameData, db: WorldDB, base: Dic
 		"purity": purity,
 		"effects": inline_effects,
 		"stage_mult": stage_mult,
+		"tags": tl_b.tags,
+		"life": tl_b.life,
 	}
 
 
@@ -745,6 +793,9 @@ static func _shallow_clone_for_swap(src: Character, new_eq: Array, new_slots: Di
 	c.stage = src.stage
 	c.level = src.level
 	c.vitality = src.vitality
+	c.age = src.age
+	c.dan_doc = src.dan_doc
+	c.npc_traits = src.npc_traits
 	c.tam_ma = src.tam_ma
 	c.thien_phu = src.thien_phu
 	c.linh_can = src.linh_can
@@ -956,6 +1007,10 @@ static func _compile_swap_variant(baseline: Dictionary, c_swap: Character, eff_o
 		var pay: Dictionary = Diagrams.panel_payload(gd, c_swap, sheet_swap)
 		if not pay.is_empty():
 			d["diagram"] = pay
+	var tl_s: Dictionary = _character_tags_and_life(c_swap, sheet_swap)
+	if not (tl_s.tags as Array).is_empty():
+		d["tags"] = tl_s.tags
+	d["life"] = tl_s.life
 	return d
 
 

@@ -56,7 +56,7 @@ static func _make_fighter_char(gd: GameData, way_id: String, effect_keys: Array,
 
 
 static func _compile_and_fight(gd: GameData, db: WorldDB, c: Character, arts_override: Array,
-		opp_build: Dictionary, fight_seed: int, setup: Dictionary = {}) -> Dictionary:
+		opp_build: Dictionary, fight_seed: int, setup: Dictionary = {}, want_log: bool = false) -> Dictionary:
 	var sheet := StatSheet.build(c, gd, db, TestFixtures.tree())
 	var report: Array = []
 	var bf: Dictionary = FighterCompiler.character_build_file(c, gd, db, sheet, report)
@@ -72,11 +72,11 @@ static func _compile_and_fight(gd: GameData, db: WorldDB, c: Character, arts_ove
 	var raw_nat: Dictionary = {}
 	var raw_gd: Dictionary = {}
 	if bool(nat_res.get("ok", false)) and bool(opp_res.get("ok", false)):
-		raw_nat = FightBackend.run_native_handles(nat_res["handle"], opp_res["handle"], nk, fight_seed, Fight.Order.FIXED, setup, false)
+		raw_nat = FightBackend.run_native_handles(nat_res["handle"], opp_res["handle"], nk, fight_seed, Fight.Order.FIXED, setup, want_log)
 	if prof_gd != null and bool(opp_res.get("ok", false)):
 		var pk_gd: Dictionary = NativeFightPack.pack_profile_cached(core, nk, k, prof_gd)
 		if bool(pk_gd.get("ok", false)):
-			raw_gd = FightBackend.run_native_handles(pk_gd["handle"], opp_res["handle"], nk, fight_seed, Fight.Order.FIXED, setup, false)
+			raw_gd = FightBackend.run_native_handles(pk_gd["handle"], opp_res["handle"], nk, fight_seed, Fight.Order.FIXED, setup, want_log)
 	return {
 		"bf": bf,
 		"errs_gd": errs_gd,
@@ -85,6 +85,17 @@ static func _compile_and_fight(gd: GameData, db: WorldDB, c: Character, arts_ove
 		"raw_nat": raw_nat,
 		"raw_gd": raw_gd,
 	}
+
+
+static func _logged_effects(raw: Dictionary, side: String = "A") -> Dictionary:
+	var out: Dictionary = {}
+	for row_v in Array(raw.get("log", [])):
+		if row_v is Array:
+			var row: Array = row_v as Array
+			if row.size() >= 4 and str(row[0]) == "effect" and str(row[2]) == side:
+				var eid: String = str(row[3])
+				out[eid] = int(out.get(eid, 0)) + 1
+	return out
 
 
 # ==============================================================================
@@ -98,18 +109,22 @@ func test_ac1_every_flagship_way_effect_validates_in_godot_and_native_fight_core
 	assert_true(k.errors.is_empty(), "CombatConstants loaded cleanly")
 	assert_true(FightBackend.is_native_available(), "Native FightCore GDExtension is loaded")
 
+	var way_ids: PackedStringArray = DaoWay.way_ids(gd)
+	assert_eq(way_ids.size(), 93, "Shipped The Way catalog declares 93 Ways")
+
 	var unique_way_effects: Dictionary = {}
-	for wid in DaoWay.way_ids(gd):
+	for wid in way_ids:
 		for nv in DaoWay.way_nodes(gd, wid):
 			if nv is Dictionary and (nv as Dictionary).has("effect"):
 				var eff: String = str((nv as Dictionary)["effect"])
 				if eff != "":
 					unique_way_effects[eff] = wid
 
-	assert_eq(unique_way_effects.size(), 230, "12 flagship Ways declare 230 unique Effects")
+	assert_eq(unique_way_effects.size(), 1722, "93 shipped Ways declare 1722 unique Effects")
 
 	var missing: Array = []
 	var ec_errors: Array = []
+	var state_errors: Array = []
 	var active_count: int = 0
 	var not_run_count: int = 0
 	for eff_key in unique_way_effects.keys():
@@ -127,16 +142,35 @@ func test_ac1_every_flagship_way_effect_validates_in_godot_and_native_fight_core
 		for cdef in Array(entry.get("counters", [])):
 			if cdef is Dictionary and str((cdef as Dictionary).get("id", "")) != "":
 				ctrs[str((cdef as Dictionary)["id"])] = true
+		var state_ids := {}
+		for sdef in Array(entry.get("states", [])):
+			if not (sdef is Dictionary) or str((sdef as Dictionary).get("id", "")) == "":
+				state_errors.append("%s: state missing id" % short)
+				continue
+			var sd: Dictionary = sdef as Dictionary
+			var sid: String = str(sd["id"])
+			state_ids[sid] = true
+			var ov_el: String = str(sd.get("override_element", ""))
+			if ov_el != "" and not CombatConstants.ELEMENT_SET.has(ov_el):
+				state_errors.append("%s: state %s unknown override_element %s" % [short, sid, ov_el])
 		for rec in Array(entry.get("records", [])):
 			var rc: Dictionary = (rec as Dictionary).duplicate(true)
 			rc.erase("fixed")   # BuildFileCompiler strips library-level "fixed" before EffectCompiler.compile()
 			ec.compile(rc, "way:%s" % short, ctrs)
+			for act in Array(rc.get("do", [])):
+				if act is Dictionary and (act as Dictionary).has("state"):
+					var st_arg: Variant = (act as Dictionary)["state"]
+					if st_arg is Dictionary and str((st_arg as Dictionary).get("set", "")) != "":
+						var want_st: String = str((st_arg as Dictionary)["set"])
+						if not state_ids.has(want_st):
+							state_errors.append("%s: state.set %s not declared in entry states" % [short, want_st])
 		if not ec.errors.is_empty():
 			ec_errors.append("%s: %s" % [short, "; ".join(ec.errors)])
 
 	assert_true(missing.is_empty(), "0 missing Way Effects in combat_effects.json (missing: %s)" % str(missing))
-	assert_true(ec_errors.is_empty(), "0 EffectCompiler errors across all active Way Effects: %s" % str(ec_errors))
-	assert_true(active_count >= 200, "At least 200 active combat Way Effects validated (got %d)" % active_count)
+	assert_true(ec_errors.is_empty(), "0 EffectCompiler errors across all 93 Ways' active Effects: %s" % str(ec_errors))
+	assert_true(state_errors.is_empty(), "0 state declaration/reference errors across all 93 Ways' Effects: %s" % str(state_errors))
+	assert_true(active_count >= 1400, "At least 1400 active combat Way Effects validated across 93 Ways (got %d)" % active_count)
 	assert_true(not_run_count >= 10, "Out-of-fight Way Effects explicitly flagged not_run: true (got %d)" % not_run_count)
 
 	# Verify out-of-fight domain hosts (herb ageing, breakthrough, travel) are marked not_run: true
@@ -229,6 +263,81 @@ func test_ac1_flagship_capstones_fire_measurably_with_native_compile_parity() ->
 		if cap_key == "One Sword":
 			assert_true(nat_dealt > base_dealt or int(r_cap.raw_nat.get("t_ms", 0)) < base_t,
 				"One Sword measurably boosts sword output vs baseline (%.1f vs %.1f, t %d vs %d)" % [nat_dealt, base_dealt, int(r_cap.raw_nat.get("t_ms", 0)), base_t])
+
+
+func test_ac1_state_bearing_way_effects_propagate_states_and_override_element_in_fight_core() -> void:
+	var gd := game_data()
+	var db := WorldDB.new()
+	var lib: Dictionary = gd.file("combat_library")
+	var opp_bf: Dictionary = (lib.get("typical", [])[2] as Dictionary).duplicate(true)
+	opp_bf["name"] = "typical_r2"
+	var base_c := _make_fighter_char(gd, "", [], 2)
+	var arts: Array = [{"lib": "blade-sword-rain"}, {"lib": "ember-rain"}]
+	var base_res := _compile_and_fight(gd, db, base_c, arts, opp_bf, 3003)
+	assert_true(bool(base_res.nat_res.get("ok", false)), "Baseline fighter compiles natively")
+	var base_dealt: float = float((base_res.raw_nat.get("a_end", {}) as Dictionary).get("dealt", 0.0))
+	var base_hp: float = float((base_res.raw_nat.get("a_end", {}) as Dictionary).get("hp", 0.0))
+	var base_t: int = int(base_res.raw_nat.get("t_ms", 0))
+
+	# 1. Five Turning (ngu_hanh): 5 rotating states with override_element (wood -> fire -> earth -> metal -> water)
+	var ft_c := _make_fighter_char(gd, "ngu_hanh", ["Five Turning"], 2)
+	var ft_res := _compile_and_fight(gd, db, ft_c, arts, opp_bf, 3003, {}, true)
+	assert_true(ft_res.errs_gd.is_empty(), "Five Turning GDScript compile has 0 errors: %s" % str(ft_res.errs_gd))
+	assert_true(bool(ft_res.nat_res.get("ok", false)), "Five Turning native compile succeeds: %s" % str(ft_res.nat_res.get("reason", "")))
+	var bfc := BuildFileCompiler.new(gd)
+	var ft_rec: Dictionary = bfc.compile(ft_res.bf)
+	assert_true(bfc.errors.is_empty(), "BuildFileCompiler compiles Five Turning cleanly: %s" % str(bfc.errors))
+	var ft_states_by_id: Dictionary = {}
+	for st in Array(ft_rec.get("states", [])):
+		ft_states_by_id[str((st as Dictionary).get("id", ""))] = st
+	var expect_ft := {
+		"nh_wood": "wood",
+		"nh_fire": "fire",
+		"nh_earth": "earth",
+		"nh_metal": "metal",
+		"nh_water": "water",
+	}
+	for sid in expect_ft.keys():
+		assert_true(ft_states_by_id.has(sid), "BuildFileCompiler propagates Five Turning state '%s'" % sid)
+		assert_eq(str((ft_states_by_id[sid] as Dictionary).get("override_element", "")), str(expect_ft[sid]),
+			"Five Turning state '%s' preserves override_element '%s'" % [sid, str(expect_ft[sid])])
+	assert_true(bool((ft_states_by_id["nh_wood"] as Dictionary).get("start", false)), "nh_wood is marked start: true")
+	assert_eq((ft_res.prof_gd as FighterProfile).state_start, "nh_wood", "FighterProfileLoader sets state_start = nh_wood")
+
+	# Bit-identical GDScript vs C++ direct compile_build_file parity and live execution in FightCore
+	assert_eq(int(ft_res.raw_nat.get("t_ms", -1)), int(ft_res.raw_gd.get("t_ms", -2)), "Five Turning native vs GDScript t_ms parity")
+	assert_eq(int(ft_res.raw_nat.get("winner", -1)), int(ft_res.raw_gd.get("winner", -2)), "Five Turning native vs GDScript winner parity")
+	assert_near(float((ft_res.raw_nat.get("a_end", {}) as Dictionary).get("dealt", 0.0)),
+		float((ft_res.raw_gd.get("a_end", {}) as Dictionary).get("dealt", 0.0)), 1e-6, "Five Turning native vs GDScript dealt parity")
+	var ft_fired: Dictionary = _logged_effects(ft_res.raw_nat, "A")
+	assert_true(ft_fired.has("eff:Five Turning step"), "Five Turning step fires in FightCore (logged=%s)" % str(ft_fired.keys()))
+	assert_true(ft_fired.has("eff:Five Turning fire"), "Five Turning rotates into nh_fire state in FightCore (logged=%s)" % str(ft_fired.keys()))
+	assert_true(ft_fired.has("eff:Five Turning earth"), "Five Turning rotates into nh_earth state in FightCore (logged=%s)" % str(ft_fired.keys()))
+
+	# 2. Ten Thousand Changes (hoa_change): 3 Form states including override_element = fire + state mods
+	var ttc_c := _make_fighter_char(gd, "hoa_change", ["Ten Thousand Changes"], 2)
+	var ttc_res := _compile_and_fight(gd, db, ttc_c, arts, opp_bf, 3003, {}, true)
+	assert_true(ttc_res.errs_gd.is_empty(), "Ten Thousand Changes GDScript compile has 0 errors: %s" % str(ttc_res.errs_gd))
+	assert_true(bool(ttc_res.nat_res.get("ok", false)), "Ten Thousand Changes native compile succeeds: %s" % str(ttc_res.nat_res.get("reason", "")))
+	var ttc_rec: Dictionary = bfc.compile(ttc_res.bf)
+	assert_true(bfc.errors.is_empty(), "BuildFileCompiler compiles Ten Thousand Changes cleanly: %s" % str(bfc.errors))
+	var ttc_states_by_id: Dictionary = {}
+	for st in Array(ttc_rec.get("states", [])):
+		ttc_states_by_id[str((st as Dictionary).get("id", ""))] = st
+	for sid in ["hoa_elem", "hoa_giant", "hoa_small"]:
+		assert_true(ttc_states_by_id.has(sid), "BuildFileCompiler propagates Ten Thousand Changes state '%s'" % sid)
+	assert_eq(str((ttc_states_by_id["hoa_elem"] as Dictionary).get("override_element", "")), "fire",
+		"Ten Thousand Changes hoa_elem preserves override_element = fire")
+	assert_eq((ttc_res.prof_gd as FighterProfile).state_start, "hoa_elem", "FighterProfileLoader sets state_start = hoa_elem")
+	assert_eq(int(ttc_res.raw_nat.get("t_ms", -1)), int(ttc_res.raw_gd.get("t_ms", -2)), "Ten Thousand Changes native vs GDScript t_ms parity")
+	assert_eq(int(ttc_res.raw_nat.get("winner", -1)), int(ttc_res.raw_gd.get("winner", -2)), "Ten Thousand Changes native vs GDScript winner parity")
+	var ttc_dealt: float = float((ttc_res.raw_nat.get("a_end", {}) as Dictionary).get("dealt", 0.0))
+	assert_near(ttc_dealt, float((ttc_res.raw_gd.get("a_end", {}) as Dictionary).get("dealt", 0.0)), 1e-6, "Ten Thousand Changes native vs GDScript dealt parity")
+	var ttc_fired: Dictionary = _logged_effects(ttc_res.raw_nat, "A")
+	var ttc_any_fired: bool = ttc_fired.has("eff:Ten Thousand Changes giant") or ttc_fired.has("eff:Ten Thousand Changes small") or ttc_fired.has("eff:Ten Thousand Changes elem")
+	var ttc_hp: float = float((ttc_res.raw_nat.get("a_end", {}) as Dictionary).get("hp", 0.0))
+	var ttc_delta: bool = absf(ttc_dealt - base_dealt) > 1e-3 or absf(ttc_hp - base_hp) > 1e-3 or int(ttc_res.raw_nat.get("t_ms", 0)) != base_t
+	assert_true(ttc_any_fired and ttc_delta, "Ten Thousand Changes switches Forms and changes fight outcome in FightCore (logged=%s, delta=%s)" % [str(ttc_fired.keys()), str(ttc_delta)])
 
 
 func test_ac1_shared_minor_dedup_and_rare_way_art_respects_slot_caps() -> void:

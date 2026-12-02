@@ -1496,8 +1496,8 @@ EFFECTS: dict[str, dict[str, Any]] = {
             },
         ],
         counters=[
-            {"id": "pn_petal_heal", "cap": 5},
-            {"id": "pn_wind_speed", "cap": 5},
+            {"id": "pn_petal_heal", "cap": 5, "growing": True},
+            {"id": "pn_wind_speed", "cap": 5, "growing": True},
         ],
     ),
     "Light Breeze": _dao_eff(
@@ -1752,11 +1752,20 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "Your Light hits apply Exposed; if already Exposed by you, extend it by 1 pulse (up to 6 pulses).",
         [
             {
+                "id": "eff:Laid Bare extend",
+                "on": "hit_landed",
+                "filter": {"dtype": "light"},
+                "if": [{"read": "foe.status.exposed", "op": ">=", "value": 1}],
+                "limit": {"per_pulse": 1},
+                "do": [{"status": {"id": "exposed", "dur": 1, "dur_stack": True}}],
+            },
+            {
                 "id": "eff:Laid Bare",
                 "on": "hit_landed",
                 "filter": {"dtype": "light"},
+                "if": [{"read": "foe.status.exposed", "op": "==", "value": 0}],
                 "limit": {"per_pulse": 1},
-                "do": [{"status": {"id": "exposed", "dur": 4}}],
+                "do": [{"status": {"id": "exposed", "dur": 3}}],
             },
         ],
     ),
@@ -1768,7 +1777,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
                 "id": "eff:Lingering Light",
                 "on": "always",
                 "if": [{"read": "foe.status.exposed", "op": ">=", "value": 1}],
-                "do": [{"mod": {"status_dur": 25, "status": "exposed"}}],
+                "do": [{"mod": {"status_dur_stack": 1, "status_dur": 33, "status": "exposed"}}],
             },
         ],
     ),
@@ -1833,7 +1842,10 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {
                 "id": "eff:Unshadowed",
                 "on": "always",
-                "do": [{"mod": {"acc": 8, "status_resist": 10}}],
+                "do": [
+                    {"mod": {"acc": 8, "status_resist": 10}},
+                    {"mod": {"status_resist": 50, "status": "blinded"}},
+                ],
             },
         ],
     ),
@@ -1965,7 +1977,11 @@ EFFECTS: dict[str, dict[str, Any]] = {
                     {
                         "any": [
                             {"read": "foe.status.corpse_rot", "op": ">=", "value": 1},
-                            {"read": "foe.curses", "op": ">=", "value": 1},
+                            {"read": "foe.debuff.wood", "op": ">=", "value": 1},
+                            {"read": "foe.debuff.dark", "op": ">=", "value": 1},
+                            {"read": "foe.has_tag.demonic", "op": ">=", "value": 1},
+                            {"read": "foe.has_tag.ghost", "op": ">=", "value": 1},
+                            {"read": "foe.has_tag.undead", "op": ">=", "value": 1},
                         ]
                     }
                 ],
@@ -1990,10 +2006,15 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "Exposed from you has no refresh limit and adds duration up to 10 pulses. Closes: Your hits deal no damage to a target that is not Exposed for the first 3 s.",
         [
             {
+                "id": "eff:Nothing Hides stack",
+                "on": "always",
+                "do": [{"mod": {"status_dur_stack": 1, "status": "exposed"}}],
+            },
+            {
                 "id": "eff:Nothing Hides",
                 "on": "hit_landed",
                 "filter": {"dtype": "light"},
-                "do": [{"status": {"id": "exposed", "dur": 5, "no_lockout": True}}],
+                "do": [{"status": {"id": "exposed", "dur": 3, "dur_stack": True, "no_lockout": True}}],
             },
             {
                 "id": "eff:Nothing Hides closes",
@@ -2076,7 +2097,8 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {
                 "id": "eff:Killing Intent",
                 "on": "fight_start",
-                "do": [{"stacks": {"el": "thunder", "n": 8, "for": 12, "side": "foe"}}],
+                "scale": {"read": "own.life.kill_count", "per": 10, "cap": 15},
+                "do": [{"stacks": {"el": "thunder", "n": 1, "for": 12, "side": "foe"}}],
             },
         ],
     ),
@@ -2103,7 +2125,8 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {
                 "id": "eff:Battle Streak",
                 "on": "always",
-                "do": [{"mod": {"L1": 12}}],
+                "scale": {"read": "own.life.win_streak", "per": 1, "cap": 20},
+                "do": [{"mod": {"L1": 1}}],
             },
         ],
     ),
@@ -2276,7 +2299,8 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {
                 "id": "eff:Hundred Battles Unbeaten",
                 "on": "always",
-                "do": [{"mod": {"L1": 24}}],
+                "scale": {"read": "own.life.win_streak", "per": 1, "cap": 30},
+                "do": [{"mod": {"L1": 1}}],
             },
         ],
     ),
@@ -2340,7 +2364,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
                 "do": [{"mod": {"L5": 2}}],
             },
         ],
-        counters=[{"id": "si_obsession", "cap": 40}],
+        counters=[{"id": "si_obsession", "cap": 40, "growing": True}],
     ),
     "Lingering Obsession": _dao_eff(
         "si",
@@ -2354,7 +2378,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
                 "do": [{"counter": {"id": "si_obsession", "add": -1}}],
             },
         ],
-        counters=[{"id": "si_obsession", "cap": 40}],
+        counters=[{"id": "si_obsession", "cap": 40, "growing": True}],
     ),
     "Lost in It": _dao_eff(
         "si",
@@ -2367,7 +2391,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
                 "do": [{"mod": {"art_speed": 10}}],
             },
         ],
-        counters=[{"id": "si_obsession", "cap": 40}],
+        counters=[{"id": "si_obsession", "cap": 40, "growing": True}],
     ),
     "Forget the Self": _dao_eff(
         "si",
@@ -2493,7 +2517,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
                 "do": [{"mod": {"L5": 1}}],
             },
         ],
-        counters=[{"id": "si_obsession", "cap": 40}],
+        counters=[{"id": "si_obsession", "cap": 40, "growing": True}],
         pool_more={"health": -0.25},
     ),
     "Mad Sage": _dao_eff(
@@ -2614,25 +2638,14 @@ EFFECTS: dict[str, dict[str, Any]] = {
                 "id": "eff:Walk the Threshold refuse",
                 "on": "down",
                 "limit": {"per_fight": 1},
-                "do": [
-                    {"refuse_down": {"hp_share": 0.001}},
-                    {"counter": {"id": "st_threshold_sec", "set": 1}},
-                ],
+                "do": [{"refuse_down": {"hp_share": 0.001}}],
             },
             {
                 "id": "eff:Walk the Threshold hold",
-                "on": "always",
-                "if": [{"read": "own.counter.st_threshold_sec", "op": ">=", "value": 1}],
-                "do": [{"mod": {"evade": 100}}],
-            },
-            {
-                "id": "eff:Walk the Threshold tick",
-                "on": "pulse",
-                "if": [{"read": "own.counter.st_threshold_sec", "op": ">=", "value": 1}],
-                "do": [{"counter": {"id": "st_threshold_sec", "add": -1}}],
+                "on": "refused",
+                "do": [{"mod": {"untargetable": 1, "for": 1}}],
             },
         ],
-        counters=[{"id": "st_threshold_sec", "cap": 2}],
     ),
     "Last Act": _dao_eff(
         "sinh_tu",
@@ -2771,7 +2784,10 @@ EFFECTS: dict[str, dict[str, Any]] = {
                 "id": "eff:Thrice-Crossed",
                 "on": "down",
                 "limit": {"per_fight": 2},
-                "do": [{"refuse_down": {"hp_share": 0.001}}],
+                "do": [
+                    {"refuse_down": {"hp_share": 0.001}},
+                    {"mod": {"untargetable": 1, "for": 1}},
+                ],
             },
         ],
         pool_more={"health": -0.35},
@@ -3076,7 +3092,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
                         ]
                     }
                 ],
-                "do": [{"mod": {"escape": 100}}],
+                "do": [{"mod": {"escape_sure": 1}}],
             },
         ],
         counters=[
@@ -3244,8 +3260,10 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {
                 "id": "eff:Diamond Body",
                 "on": "always",
-                "if": [{"read": "own.body_shield_share", "op": ">", "value": 0.01}],
-                "do": [{"mod": {"dampen_taken": 30, "dtype": "chaos"}}],
+                "do": [
+                    {"mod": {"shield_no_wear": 1, "dtype": "fire"}},
+                    {"mod": {"body_stops_chaos": 0.3}},
+                ],
             },
         ],
     ),
@@ -3305,8 +3323,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {
                 "id": "eff:Diamond Never Breaks",
                 "on": "always",
-                "if": [{"read": "own.body_shield_share", "op": ">", "value": 0.01}],
-                "do": [{"mod": {"dampen_taken": 20, "dtype": "chaos"}}],
+                "do": [{"mod": {"body_stops_chaos": 0.5}}],
             },
             {
                 "id": "eff:Diamond Never Breaks closes",
@@ -3340,7 +3357,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {
                 "id": "eff:Through the Ward",
                 "on": "always",
-                "do": [{"mod": {"bypass": 0.25, "dtype": "phys"}}],
+                "do": [{"mod": {"bypass": 0.25, "tags": ["spear"]}}],
             },
         ],
     ),
@@ -3351,7 +3368,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {
                 "id": "eff:Find the Seam",
                 "on": "crit",
-                "filter": {"dtype": "phys"},
+                "filter": {"tags": ["spear"]},
                 "limit": {"per_pulse": 1},
                 "do": [{"status": {"id": "sundered", "dur": 3}}],
             },
@@ -3364,17 +3381,23 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {
                 "id": "eff:Bore In count",
                 "on": "hit_landed",
-                "filter": {"dtype": "phys"},
+                "filter": {"tags": ["spear"]},
                 "do": [{"counter": {"id": "thuong_bore", "add": 1}}],
+            },
+            {
+                "id": "eff:Bore In reset",
+                "on": "hit_landed",
+                "filter": {"not_tags": ["spear"]},
+                "do": [{"counter": {"id": "thuong_bore", "set": 0}}],
             },
             {
                 "id": "eff:Bore In pen",
                 "on": "always",
                 "scale": {"read": "own.counter.thuong_bore", "per": 1, "cap": 5},
-                "do": [{"mod": {"pen": 3, "dtype": "phys"}}],
+                "do": [{"mod": {"pen": 3, "tags": ["spear"]}}],
             },
         ],
-        counters=[{"id": "thuong_bore", "cap": 5}],
+        counters=[{"id": "thuong_bore", "cap": 5, "growing": True}],
     ),
     "First Strike": _dao_eff(
         "thuong",
@@ -3383,7 +3406,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {
                 "id": "eff:First Strike",
                 "on": "fight_start",
-                "do": [{"mod": {"opening_haste": 150, "dtype": "phys"}}],
+                "do": [{"mod": {"opening_haste": 150, "tags": ["spear"]}}],
             },
         ],
     ),
@@ -3407,7 +3430,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
                 "id": "eff:Measured Distance",
                 "on": "always",
                 "if": [{"read": "time", "op": "<=", "value": 5.0}],
-                "do": [{"mod": {"acc": 100, "dtype": "phys"}}],
+                "do": [{"mod": {"acc": 100, "tags": ["spear"]}}],
             },
         ],
     ),
@@ -3420,7 +3443,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
                 "on": "always",
                 "if": [{"read": "own.fired", "op": "<=", "value": 1}],
                 "scale": {"read": "foe.ward_share", "per": 0.02, "cap": 50},
-                "do": [{"mod": {"L5": 1, "dtype": "phys"}}],
+                "do": [{"mod": {"L5": 1, "tags": ["spear"]}}],
             },
         ],
     ),
@@ -3431,7 +3454,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {
                 "id": "eff:Run-Up count",
                 "on": "hit_landed",
-                "filter": {"dtype": "phys"},
+                "filter": {"tags": ["spear"]},
                 "if": [{"read": "time", "op": "<=", "value": 10.0}],
                 "do": [{"counter": {"id": "thuong_runup", "add": 1}}],
             },
@@ -3440,10 +3463,10 @@ EFFECTS: dict[str, dict[str, Any]] = {
                 "on": "always",
                 "if": [{"read": "time", "op": "<=", "value": 10.0}],
                 "scale": {"read": "own.counter.thuong_runup", "per": 1, "cap": 5},
-                "do": [{"mod": {"L5": 5, "dtype": "phys"}}],
+                "do": [{"mod": {"L5": 5, "tags": ["spear"]}}],
             },
         ],
-        counters=[{"id": "thuong_runup", "cap": 5}],
+        counters=[{"id": "thuong_runup", "cap": 5, "growing": True}],
     ),
     "Trample": _dao_eff(
         "thuong",
@@ -3452,7 +3475,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {
                 "id": "eff:Trample",
                 "on": "hit_landed",
-                "filter": {"dtype": "phys"},
+                "filter": {"tags": ["spear"]},
                 "if": [{"read": "time", "op": "<=", "value": 10.0}],
                 "limit": {"per_pulse": 1},
                 "do": [{"stacks": {"el": "earth", "n": 3, "for": 6, "side": "foe"}}],
@@ -3514,7 +3537,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
                 "do": [{"mod": {"L5": 8, "dtype": "phys"}}],
             },
         ],
-        counters=[{"id": "thuong_dragon", "cap": 12}],
+        counters=[{"id": "thuong_dragon", "cap": 12, "growing": True}],
     ),
     "Dragon Turns": _dao_eff(
         "thuong",
@@ -3530,7 +3553,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
                 "do": [{"counter": {"id": "thuong_dragon", "add": -1}}],
             },
         ],
-        counters=[{"id": "thuong_dragon", "cap": 12}],
+        counters=[{"id": "thuong_dragon", "cap": 12, "growing": True}],
     ),
     "Dragon Breath": _dao_eff(
         "thuong",
@@ -3544,7 +3567,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
                 "do": [{"mod": {"next_art_cost": 0}}],
             },
         ],
-        counters=[{"id": "thuong_dragon", "cap": 12}],
+        counters=[{"id": "thuong_dragon", "cap": 12, "growing": True}],
     ),
     "The Point Goes Through": _dao_eff(
         "thuong",
@@ -3553,13 +3576,13 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {
                 "id": "eff:The Point Goes Through",
                 "on": "always",
-                "do": [{"mod": {"bypass": 0.25, "dtype": "phys"}}],
+                "do": [{"mod": {"bypass": 0.25, "tags": ["spear"]}}],
             },
             {
                 "id": "eff:The Point Goes Through closes",
                 "on": "always",
                 "fixed": True,
-                "do": [{"mod": {"crit": -100, "dtype": "phys"}}],
+                "do": [{"mod": {"crit": -100, "tags": ["spear"]}}],
             },
         ],
     ),
@@ -3572,14 +3595,14 @@ EFFECTS: dict[str, dict[str, Any]] = {
                 "on": "always",
                 "if": [{"read": "foe.ward_share", "op": ">=", "value": 0.2}],
                 "scale": {"read": "foe.ward_share", "per": 0.02, "cap": 50},
-                "do": [{"mod": {"L5": 1, "dtype": "phys"}}],
+                "do": [{"mod": {"L5": 1, "tags": ["spear"]}}],
             },
             {
                 "id": "eff:Army-Breaker closes",
                 "on": "always",
                 "fixed": True,
                 "if": [{"read": "foe.ward_share", "op": "<=", "value": 0.01}],
-                "do": [{"mod": {"L2": -30, "dtype": "phys"}}],
+                "do": [{"mod": {"L2": -30, "tags": ["spear"]}}],
             },
         ],
     ),
@@ -3594,7 +3617,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
                 "do": [{"mod": {"L5": 4, "dtype": "phys"}}],
             },
         ],
-        counters=[{"id": "thuong_dragon", "cap": 12}],
+        counters=[{"id": "thuong_dragon", "cap": 12, "growing": True}],
     ),
     "Unbroken Line": _dao_eff(
         "thuong",
@@ -3767,7 +3790,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
             },
         ],
         counters=[
-            {"id": "tinh_stars", "cap": 7},
+            {"id": "tinh_stars", "cap": 7, "growing": True},
             {"id": "tinh_meteors", "cap": 50},
         ],
     ),
@@ -3783,7 +3806,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
                 "do": [{"gain_qi": {"share": 0.04}}],
             },
         ],
-        counters=[{"id": "tinh_stars", "cap": 7}],
+        counters=[{"id": "tinh_stars", "cap": 7, "growing": True}],
     ),
     "Starfall Crater": _dao_eff(
         "tinh",
@@ -3794,10 +3817,10 @@ EFFECTS: dict[str, dict[str, Any]] = {
                 "on": "hit_landed",
                 "if": [{"read": "own.counter.tinh_stars", "op": ">=", "value": 7}],
                 "limit": {"per_pulse": 1},
-                "do": [{"status": {"id": "sundered", "dur": 3}}],
+                "do": [{"status": {"id": "sundered", "dur": 3, "dtype": "force"}}],
             },
         ],
-        counters=[{"id": "tinh_stars", "cap": 7}],
+        counters=[{"id": "tinh_stars", "cap": 7, "growing": True}],
     ),
     "The Sky Is Your Array": _dao_eff(
         "tinh",
@@ -3832,7 +3855,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
                 "do": [{"mod": {"L2": -25}}],
             },
         ],
-        counters=[{"id": "tinh_stars", "cap": 7}],
+        counters=[{"id": "tinh_stars", "cap": 7, "growing": True}],
     ),
     "Seven Stars Aligned": _dao_eff(
         "tinh",
@@ -3851,7 +3874,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
                 "do": [{"counter": {"id": "tinh_stars", "add": 1}}],
             },
         ],
-        counters=[{"id": "tinh_stars", "cap": 7}],
+        counters=[{"id": "tinh_stars", "cap": 7, "growing": True}],
         pool_more={"health": -0.2},
     ),
     "Starlit Eye": _dao_eff(
@@ -3921,7 +3944,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
                 "on": "hit_landed",
                 "filter": {"dtype": "force"},
                 "limit": {"per_pulse": 1},
-                "do": [{"status": {"id": "sealed_meridian", "dur": 3}}],
+                "do": [{"status": {"id": "sealed_qi", "dur": 3}}],
             },
         ],
     ),
@@ -3945,7 +3968,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {
                 "id": "eff:Backed Up",
                 "on": "pulse",
-                "if": [{"read": "foe.status.sealed_meridian", "op": ">=", "value": 1}],
+                "if": [{"read": "foe.status.sealed_qi", "op": ">=", "value": 1}],
                 "do": [{"burn_qi": {"share": 0.012}}],
             },
         ],
@@ -3962,7 +3985,8 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {
                 "id": "eff:Beast Fears the Seal",
                 "on": "always",
-                "do": [{"mod": {"dampen_taken": 10, "tags": ["creature"]}}],
+                "if": [{"read": "foe.has_tag.creature", "op": ">=", "value": 1}],
+                "do": [{"mod": {"dampen_taken": 10}}],
             },
         ],
     ),
@@ -3997,7 +4021,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
                 "id": "eff:Walls Close In",
                 "on": "pulse",
                 "limit": {"cooldown": 10.0},
-                "do": [{"status": {"id": "off_guard", "dur": 5}}],
+                "do": [{"status": {"id": "snared", "stacks": 2, "dur": 5, "cap": 10}}],
             },
         ],
     ),
@@ -4095,7 +4119,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
                 "filter": {"dtype": "force"},
                 "limit": {"per_pulse": 1},
                 "do": [
-                    {"status": {"id": "sealed_meridian", "dur": 4}},
+                    {"status": {"id": "sealed_qi", "dur": 4}},
                     {"status": {"id": "leaking_ward", "dur": 3}},
                 ],
             },
@@ -4154,9 +4178,16 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "In Spring, double fight health regen and +25% herb growth; out of Spring, +10% healing.",
         [
             {
-                "id": "eff:Spring Awakening",
+                "id": "eff:Spring Awakening spring",
                 "on": "always",
-                "do": [{"mod": {"healing": 10, "hregen_inc": 30}}],
+                "if": [{"read": "own.life.world_season", "op": "==", "value": 0}],
+                "do": [{"mod": {"hregen_inc": 100}}],
+            },
+            {
+                "id": "eff:Spring Awakening off",
+                "on": "always",
+                "if": [{"read": "own.life.world_season", "op": ">=", "value": 1}],
+                "do": [{"mod": {"healing": 10}}],
             },
         ],
     ),
@@ -4167,6 +4198,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {
                 "id": "eff:First Green",
                 "on": "fight_start",
+                "if": [{"read": "own.life.world_season", "op": "==", "value": 0}],
                 "do": [{"stacks": {"el": "wood", "n": 10, "for": 10, "side": "own"}}],
             },
         ],
@@ -4178,7 +4210,10 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {
                 "id": "eff:Spring Thaw",
                 "on": "pulse",
-                "if": [{"read": "own.debuff.ice", "op": ">=", "value": 1}],
+                "if": [
+                    {"read": "own.life.world_season", "op": "==", "value": 0},
+                    {"read": "own.debuff.ice", "op": ">=", "value": 1},
+                ],
                 "do": [{"cleanse": {"el": "ice", "n": 2}}],
             },
         ],
@@ -4188,9 +4223,23 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "In Summer, your hits deal L5 +30; out of Summer, your first art each fight deals L5 +20.",
         [
             {
-                "id": "eff:Summer Fury",
+                "id": "eff:Summer Fury summer",
                 "on": "always",
-                "if": [{"read": "own.fired", "op": "<=", "value": 1}],
+                "if": [{"read": "own.life.world_season", "op": "==", "value": 1}],
+                "do": [{"mod": {"L5": 30}}],
+            },
+            {
+                "id": "eff:Summer Fury off",
+                "on": "always",
+                "if": [
+                    {
+                        "any": [
+                            {"read": "own.life.world_season", "op": "<", "value": 1},
+                            {"read": "own.life.world_season", "op": ">", "value": 1},
+                        ]
+                    },
+                    {"read": "own.fired", "op": "<=", "value": 1},
+                ],
                 "do": [{"mod": {"L5": 20}}],
             },
         ],
@@ -4202,6 +4251,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {
                 "id": "eff:Heat Wave",
                 "on": "always",
+                "if": [{"read": "own.life.world_season", "op": "==", "value": 1}],
                 "do": [{"mod": {"stack_dur": 15, "element": "fire"}}],
             },
         ],
@@ -4213,6 +4263,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {
                 "id": "eff:Short Nights",
                 "on": "always",
+                "if": [{"read": "own.life.world_season", "op": "==", "value": 1}],
                 "do": [{"mod": {"art_speed": 10}}],
             },
         ],
@@ -4222,9 +4273,26 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "In Autumn, hits below 35% target health deal L5 +40 and grant +1 material roll; out of Autumn, L5 +15.",
         [
             {
-                "id": "eff:Autumn's Killing Qi",
+                "id": "eff:Autumn's Killing Qi autumn",
                 "on": "always",
-                "if": [{"read": "foe.hp_share", "op": "<", "value": 0.35}],
+                "if": [
+                    {"read": "own.life.world_season", "op": "==", "value": 2},
+                    {"read": "foe.hp_share", "op": "<", "value": 0.35},
+                ],
+                "do": [{"mod": {"L5": 40}}],
+            },
+            {
+                "id": "eff:Autumn's Killing Qi off",
+                "on": "always",
+                "if": [
+                    {
+                        "any": [
+                            {"read": "own.life.world_season", "op": "<", "value": 2},
+                            {"read": "own.life.world_season", "op": ">", "value": 2},
+                        ]
+                    },
+                    {"read": "foe.hp_share", "op": "<", "value": 0.35},
+                ],
                 "do": [{"mod": {"L5": 15}}],
             },
         ],
@@ -4241,6 +4309,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {
                 "id": "eff:Bare Branches",
                 "on": "hit_landed",
+                "if": [{"read": "own.life.world_season", "op": "==", "value": 2}],
                 "limit": {"per_pulse": 1},
                 "do": [{"strip": {"n": 1}}],
             },
@@ -4251,8 +4320,15 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "In Winter, seclusion progress +10% and fight damage taken dampened 15%; out of Winter, dampened 5%.",
         [
             {
-                "id": "eff:Winter Stillness",
+                "id": "eff:Winter Stillness winter",
                 "on": "always",
+                "if": [{"read": "own.life.world_season", "op": "==", "value": 3}],
+                "do": [{"mod": {"dampen_taken": 15}}],
+            },
+            {
+                "id": "eff:Winter Stillness off",
+                "on": "always",
+                "if": [{"read": "own.life.world_season", "op": "<", "value": 3}],
                 "do": [{"mod": {"dampen_taken": 5}}],
             },
         ],
@@ -4265,6 +4341,7 @@ EFFECTS: dict[str, dict[str, Any]] = {
                 "id": "eff:Frozen Ground",
                 "on": "hit_landed",
                 "filter": {"dtype": "cold"},
+                "if": [{"read": "own.life.world_season", "op": "==", "value": 3}],
                 "limit": {"per_pulse": 2},
                 "do": [{"stacks": {"el": "ice", "n": 1, "for": 6, "side": "foe"}}],
             },
@@ -4291,9 +4368,28 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "In the first month of each season, start fights with 10 buff stacks of that season's element.",
         [
             {
-                "id": "eff:Season's Turn",
+                "id": "eff:Season's Turn spring",
                 "on": "fight_start",
+                "if": [{"read": "own.life.world_season", "op": "==", "value": 0}],
                 "do": [{"stacks": {"el": "wood", "n": 10, "for": 8, "side": "own"}}],
+            },
+            {
+                "id": "eff:Season's Turn summer",
+                "on": "fight_start",
+                "if": [{"read": "own.life.world_season", "op": "==", "value": 1}],
+                "do": [{"stacks": {"el": "fire", "n": 10, "for": 8, "side": "own"}}],
+            },
+            {
+                "id": "eff:Season's Turn autumn",
+                "on": "fight_start",
+                "if": [{"read": "own.life.world_season", "op": "==", "value": 2}],
+                "do": [{"stacks": {"el": "metal", "n": 10, "for": 8, "side": "own"}}],
+            },
+            {
+                "id": "eff:Season's Turn winter",
+                "on": "fight_start",
+                "if": [{"read": "own.life.world_season", "op": "==", "value": 3}],
+                "do": [{"stacks": {"el": "water", "n": 10, "for": 8, "side": "own"}}],
             },
         ],
     ),
@@ -4320,6 +4416,14 @@ EFFECTS: dict[str, dict[str, Any]] = {
             {
                 "id": "eff:Endless Summer",
                 "on": "always",
+                "if": [
+                    {
+                        "any": [
+                            {"read": "own.life.world_season", "op": "==", "value": 0},
+                            {"read": "own.life.world_season", "op": "==", "value": 2},
+                        ]
+                    }
+                ],
                 "do": [{"mod": {"L5": 30}}],
             },
             {
@@ -4335,9 +4439,16 @@ EFFECTS: dict[str, dict[str, Any]] = {
         "Winter Stillness applies in Autumn and Winter with 25% dampening. Closes: Your regeneration is -25% in every season.",
         [
             {
-                "id": "eff:The Long Winter",
+                "id": "eff:The Long Winter autumn",
                 "on": "always",
-                "do": [{"mod": {"dampen_taken": 25}}],
+                "if": [{"read": "own.life.world_season", "op": "==", "value": 2}],
+                "do": [{"mod": {"dampen_taken": 20}}],
+            },
+            {
+                "id": "eff:The Long Winter winter",
+                "on": "always",
+                "if": [{"read": "own.life.world_season", "op": "==", "value": 3}],
+                "do": [{"mod": {"dampen_taken": 10}}],
             },
             {
                 "id": "eff:The Long Winter closes",

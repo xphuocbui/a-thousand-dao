@@ -1732,6 +1732,12 @@ class NativeFight:
     def slow(self, s):
         return float(self._call({"op": "slow", "side": self._side_idx(s)}))
 
+    def evade_chance(self, att, dfn):
+        return float(self._call({"op": "evade_chance", "att": self._side_idx(att), "dfn": self._side_idx(dfn)}))
+
+    def crit_chance(self, att, dfn):
+        return float(self._call({"op": "crit_chance", "att": self._side_idx(att), "dfn": self._side_idx(dfn)}))
+
     def escape_rolls(self):
         self._call({"op": "escape_rolls"})
 

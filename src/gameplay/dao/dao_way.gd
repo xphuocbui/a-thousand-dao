@@ -2481,6 +2481,8 @@ static func _decode_packed_way(w: Dictionary) -> Dictionary:
 						rec["closes_tags"] = Array(t_parts[0].split(","))
 					if t_parts.size() >= 2 and t_parts[1] != "":
 						rec["requires_tags"] = Array(t_parts[1].split(","))
+			if cols.size() > 8 and cols[8] != "":
+				rec["art"] = cols[8]
 			nodes_arr[nid] = rec
 
 	var edges_arr: Array = []

@@ -19,7 +19,7 @@ const K_SCALARS: PackedStringArray = [
 	"delay_window_ms", "delay_falloff", "summon_c", "summon_for", "injury_every", "refuse_down_health",
 	"soul_beta", "rho_min", "soul_cap", "soul_lockout", "curse_heal_taken_max", "curse_cost_raise_max",
 	"curse_drain_raise_max", "c_comp_cap", "broken_threshold", "escape_realm_step", "escape_lock_penalty",
-	"escape_min", "escape_max", "sundered_res_pts", "exposed_res_all", "leaking_bill_up", "heavy_cost_up",
+	"escape_min", "escape_max", "stops_cap_chaos", "stops_cap_soul", "sundered_res_pts", "exposed_res_all", "leaking_bill_up", "heavy_cost_up",
 	"stagnation_dampen", "withering_heal_taken", "slackened_soul_res", "curse_slots", "slowed_cap",
 	"pulse_ms", "time_limit_ms", "fatigue_start_ms", "cooldown_min_ms", "recharge_delay_ms",
 	"soul_lockout_ms", "escape_channel_ms", "fight_hour_ms", "lost_last_keep_ms", "composed_after_ms",
@@ -33,6 +33,7 @@ const STANDARD_TAGS: PackedStringArray = [
 	"lock", "poison", "cleanse", "escape", "bleed", "burn", "trigger", "return",
 	"movement", "rekindled", "tick", "composed", "pressing", "field", "phu_bao", "heal", "buff", "debuff",
 	"hoa", "thuy", "tho", "kim", "moc", "bang", "loi", "phong", "quang", "am",
+	"saber", "spear", "feint", "forbidden", "demonic", "ghost", "undead", "creature",
 ]
 
 ## Scalar fields read from [FighterProfile] into the profile payload dictionary.
@@ -168,8 +169,12 @@ const CANONICAL_READABLES := {
 	"ward_share": true,
 	"ward_peak": true,
 	"ward_of_peak": true,
+	"divine_sense_lead": true,
 	# Parameterized side readables
 	"tech_layer": true,
+	"layer": true,
+	"has_tag": true,
+	"life": true,
 	"buff": true,
 	"debuff": true,
 	"status": true,
@@ -199,6 +204,7 @@ const CANONICAL_MOD_KEYS := {
 	"blood_cast": true,
 	"bypass": true,
 	"cast_ward_dur": true,
+	"cleanse_resist": true,
 	"companion_power": true,
 	"companion_speed": true,
 	"cost_red": true,
@@ -250,7 +256,10 @@ const CANONICAL_MOD_KEYS := {
 	"stack_dur": true,
 	"stack_grant": true,
 	"stack_more": true,
+	"status_chance": true,
+	"status_chance_pct": true,
 	"status_dur": true,
+	"status_dur_stack": true,
 	"status_immune": true,
 	"status_resist": true,
 	"sure_crit": true,
@@ -263,6 +272,24 @@ const CANONICAL_MOD_KEYS := {
 	"ward_fixed": true,
 	"ward_pct": true,
 	"x_soul": true,
+	"tick_evade": true,
+	"double_block": true,
+	"convert_least_resisted": true,
+	"soul_lockout_per_art": true,
+	"untargetable": true,
+	"companion_sink": true,
+	"body_stops_chaos": true,
+	"body_stops_soul": true,
+	"shield_floor": true,
+	"shield_no_wear": true,
+	"sweep_wards": true,
+	"max_hit_hp_share": true,
+	"ignore_dampen": true,
+	"immune_foe_on_hit": true,
+	"no_conditional_l5": true,
+	"escape_instant": true,
+	"escape_sure": true,
+	"foe_layer_clip": true,
 }
 
 ## Non-stat filter/metadata keys allowed inside a "mod" action's arg dictionary.
@@ -398,6 +425,20 @@ static func profile_to_dict(k: CombatConstants, p: FighterProfile) -> Dictionary
 		tech_layers_out[str(raw_tid)] = int(p.tech_layers[raw_tid])
 	d["tech_layers"] = tech_layers_out
 
+	# Fighter-level tags (Lane B3b: own/foe.has_tag.<tag>).
+	var ftags_out: Array = []
+	for ft in p.tags:
+		var fts: String = str(ft)
+		if fts != "":
+			ftags_out.append(fts)
+	d["tags"] = ftags_out
+
+	# Extensible R13 life map {key: float} (Lane B3b: own/foe.life.<key>).
+	var life_out: Dictionary = {}
+	for lk in p.life:
+		life_out[str(lk)] = float(p.life[lk])
+	d["life"] = life_out
+
 	# M1 Talismans (story-004): optional slotted Phu Bao treasure spec ({} when absent).
 	var pb_out: Dictionary = _pack_phu_bao(k, p)
 	if pb_out.has("refused"):
@@ -458,10 +499,14 @@ static func profile_to_dict(k: CombatConstants, p: FighterProfile) -> Dictionary
 		elif raw_sup is PackedStringArray:
 			for aid in (raw_sup as PackedStringArray):
 				suppress_out.append(str(aid))
+		var ov_el: String = str(st.get("override_element", ""))
+		if ov_el != "" and not CombatConstants.ELEMENT_SET.has(ov_el):
+			return {"refused": "state %s: unknown override_element %s" % [sid, ov_el]}
 		states_dict[sid] = {
 			"mods": mods_out,
 			"suppress": suppress_out,
 			"tags": tags_out,
+			"override_element": ov_el,
 		}
 	if p.state_start != "" and not states_dict.has(p.state_start):
 		return {"refused": "unknown state_start %s" % p.state_start}
@@ -497,6 +542,7 @@ static func profile_to_dict(k: CombatConstants, p: FighterProfile) -> Dictionary
 			"each_for": float(each_for_v) if each_for_v != null else 0.0,
 			"decay_per_pulse": float(decay_v) if decay_v != null else 0.0,
 			"decay_share": float(decay_share_v) if decay_share_v != null else 0.0,
+			"growing": bool(cd.get("growing", false)),
 			"upkeep": upkeep_out,
 		}
 	d["counter_def"] = cdef_dict
@@ -1014,6 +1060,18 @@ static func _collect_known_tags(k: CombatConstants) -> PackedStringArray:
 		var s: String = str(sid)
 		if s != "":
 			seen[s] = true
+		var sdef: Variant = k.status[sid]
+		if sdef is Dictionary:
+			var st_tags: Variant = (sdef as Dictionary).get("tags")
+			if st_tags is Array:
+				for stg in (st_tags as Array):
+					var stgs: String = str(stg)
+					if stgs != "":
+						seen[stgs] = true
+			if (sdef as Dictionary).get("tag") != null:
+				var stg1: String = str((sdef as Dictionary).get("tag"))
+				if stg1 != "":
+					seen[stg1] = true
 	for rt in k.request_tags:
 		var s: String = str(rt)
 		if s != "":
@@ -1420,6 +1478,10 @@ static func _validate_read(k: CombatConstants, r: EffectDef.ReadDef) -> String:
 		return "unknown status read %s" % r.param
 	if (r.key == "buff" or r.key == "debuff") and (r.param == "" or not CombatConstants.ELEMENT_SET.has(r.param)):
 		return "unknown element read %s.%s" % [r.key, r.param]
+	if r.key == "layer" and not (r.param in ["L1", "L2", "L3", "L4", "L5"]):
+		return "unknown layer read %s" % r.param
+	if (r.key == "has_tag" or r.key == "life") and r.param == "":
+		return "missing param for %s" % r.key
 	return ""
 
 
@@ -1487,6 +1549,8 @@ static func _validate_action(k: CombatConstants, act: EffectDef.ActionDef) -> St
 				var sid: String = str(arg.get("id", ""))
 				if sid != "internal_injury" and not k.status.has(sid):
 					return "unknown status %s" % sid
+				if arg.get("dtype") != null and str(arg.get("dtype")) != "" and not (str(arg.get("dtype")) in CombatConstants.DTYPES):
+					return "status dtype %s" % str(arg.get("dtype"))
 			"cleanse":
 				if arg.get("status") != null and str(arg.get("status")) != "":
 					var csid: String = str(arg.get("status"))

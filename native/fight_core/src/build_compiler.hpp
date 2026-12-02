@@ -101,6 +101,8 @@ struct LibEffectEntry {
 	LibCountSpec count_spec;
 	std::vector<LibEffectRecord> records;
 	std::vector<CounterDef> counters;
+	std::vector<StateDef> states;
+	std::vector<uint8_t> state_is_start;
 	std::vector<StaticModLine> static_lines;
 	double reserve = 0.0;
 	bool is_pptb = false;
@@ -258,7 +260,7 @@ inline bool is_allowed_build_key(std::string_view k) {
 		"counters", "states", "unmodelled", "wards", "reserved", "stack_eff", "stack_dur", "body", "divine_sense",
 		"stage_mult", "tree_effects", "tree_lines_on_sheet", "counts", "stack_alias", "no_ward", "diagram_always",
 		"pill", "tech_layers", "tech_effects", "meters", "companions", "bonus_slots", "max_companions", "phu_bao",
-		"diagram"
+		"diagram", "tags", "life"
 	};
 	return kSet.find(k) != kSet.end();
 }
@@ -303,7 +305,8 @@ inline bool is_allowed_companion_key(std::string_view k) {
 
 inline bool is_allowed_status_key(std::string_view k) {
 	return k == "id" || k == "stacks" || k == "chance" || k == "dur" || k == "cap" || k == "layer" || k == "tag"
-			|| k == "crossing" || k == "no_lockout" || k == "every";
+			|| k == "crossing" || k == "no_lockout" || k == "every" || k == "cleanse_resist" || k == "dur_stack"
+			|| k == "dtype";
 }
 
 inline bool is_allowed_raw_op(std::string_view s, CondOp &out) {
@@ -408,6 +411,37 @@ inline bool compile_raw_read(const Constants &k, const std::string &key, ReadDef
 		out.key = RK_TECH_LAYER;
 		std::string_view p = rest.substr(11);
 		out.str_hash = fnv1a_64(p.data(), p.size());
+		return true;
+	}
+	if (starts_with(rest, "layer.")) {
+		std::string_view p = rest.substr(6);
+		int lidx = fc::pack::parse_layer_idx(p);
+		if (lidx < 0) {
+			err = "read " + key + ": unknown layer";
+			return false;
+		}
+		out.key = RK_LAYER;
+		out.layer_idx = lidx;
+		return true;
+	}
+	if (starts_with(rest, "has_tag.")) {
+		std::string_view p = rest.substr(8);
+		if (p.empty()) {
+			err = "read " + key + ": missing tag";
+			return false;
+		}
+		out.key = RK_HAS_TAG;
+		out.tag_id = k.intern_tag(std::string(p));
+		return true;
+	}
+	if (starts_with(rest, "life.")) {
+		std::string_view p = rest.substr(5);
+		if (p.empty()) {
+			err = "read " + key + ": missing life key";
+			return false;
+		}
+		out.key = RK_LIFE;
+		out.life_key = life_key_hash(p.data(), p.size());
 		return true;
 	}
 	if (starts_with(rest, "buff.")) {
@@ -912,17 +946,10 @@ inline bool compile_raw_action(const Constants &k, const LibraryData &lib, const
 			return true;
 		}
 		case V_COUNTER: {
-			Val id_v;
-			if (!has_arg_dict || !fc::pack::detail::try_get_field<Adapter>(arg, "id", id_v)) {
-				err = "counter action missing id";
+			if (!has_arg_dict) {
+				err = "counter action missing arg";
 				return false;
 			}
-			std::string cid = Adapter::as_string(id_v);
-			if (cid.empty()) {
-				err = "counter action missing id";
-				return false;
-			}
-			out.cid_hash = fnv1a_64(cid);
 			std::string side_s = r.str_or(arg, "side", "own");
 			if (side_s == "own") {
 				out.side_foe = false;
@@ -933,6 +960,26 @@ inline bool compile_raw_action(const Constants &k, const LibraryData &lib, const
 			} else {
 				err = "counter action unknown side: " + side_s;
 				return false;
+			}
+			std::string tag_s = r.str_or(arg, "tag");
+			if (tag_s == "growing") {
+				out.by_growing = true;
+			} else {
+				if (!tag_s.empty()) {
+					err = "counter action unknown tag: " + tag_s;
+					return false;
+				}
+				Val id_v;
+				if (!fc::pack::detail::try_get_field<Adapter>(arg, "id", id_v)) {
+					err = "counter action missing id";
+					return false;
+				}
+				std::string cid = Adapter::as_string(id_v);
+				if (cid.empty()) {
+					err = "counter action missing id";
+					return false;
+				}
+				out.cid_hash = fnv1a_64(cid);
 			}
 			out.add_val = r.num_or(arg, "add", 1.0);
 			Val set_v;
@@ -1541,6 +1588,7 @@ inline bool compile_raw_counter(const typename Adapter::Val &cd, CounterDef &out
 	out.decay_per_pulse = r.num_or(cd, "decay_per_pulse", 0.0);
 	out.decay_share = r.num_or(cd, "decay_share", 0.0);
 	out.each_for = r.num_or(cd, "each_for", 0.0);
+	out.growing = r.flag(cd, "growing");
 	Val up_v;
 	if (fc::pack::detail::try_get_non_nil<Adapter>(cd, "upkeep", up_v)) {
 		if (!Adapter::is_dict(up_v)) {
@@ -1641,6 +1689,15 @@ inline bool compile_raw_state(const Constants &k, const typename Adapter::Val &s
 		for (const std::string &aid : sup) {
 			out.suppress_art_hashes.push_back(fnv1a_64(aid));
 		}
+	}
+	std::string ov_el = r.str_or(sd, "override_element");
+	if (!ov_el.empty()) {
+		int el_i = fc::pack::index_of_name(k.el_names, ov_el);
+		if (el_i < 0) {
+			err = "state " + out.id + ": unknown override_element " + ov_el;
+			return false;
+		}
+		out.override_element = el_i;
 	}
 	return true;
 }
@@ -2063,11 +2120,15 @@ inline bool compile_raw_art(const Constants &k, const LibraryData &lib, const ty
 		double share = r.num_or(conv_v, "share", 0.0);
 		if (share != 0.0) {
 			std::string cto = r.str_or(conv_v, "to");
-			a.convert_to = fc::pack::index_of_name(k.dt_names, cto);
 			a.convert_share = share;
-			if (a.convert_to < 0) {
-				err = a.id + ": convert to " + cto + " is not a damage type";
-				return false;
+			if (cto == "least_resisted") {
+				a.convert_to = DT_LEAST_RESISTED;
+			} else {
+				a.convert_to = fc::pack::index_of_name(k.dt_names, cto);
+				if (a.convert_to < 0) {
+					err = a.id + ": convert to " + cto + " is not a damage type";
+					return false;
+				}
 			}
 		}
 	}
@@ -2320,7 +2381,7 @@ inline bool bind_actions(std::vector<ActionDef> &actions, const std::unordered_m
 	for (ActionDef &a : actions) {
 		switch (a.verb) {
 			case V_COUNTER:
-				if (!a.side_foe) {
+				if (!a.side_foe && !a.by_growing) {
 					auto it = counter_idx.find(a.cid_hash);
 					if (it == counter_idx.end()) {
 						err = "counter action targets undefined own counter";
@@ -2972,6 +3033,25 @@ inline bool unpack_library(const Constants &k, const typename Adapter::Val &d, L
 					}
 				}
 
+				Val sts_v;
+				if (fc::pack::detail::try_get_non_nil<Adapter>(ev, "states", sts_v) && Adapter::is_array(sts_v)) {
+					Adapter::for_each_elem(sts_v, [&](const Val &sv) -> bool {
+						StateDef st;
+						bool is_start = false;
+						if (!detail::compile_raw_state<Adapter>(k, sv, st, is_start, err)) {
+							err = "lib effect " + ename + ": " + err;
+							ok = false;
+							return false;
+						}
+						entry.states.push_back(std::move(st));
+						entry.state_is_start.push_back(is_start ? 1 : 0);
+						return true;
+					});
+					if (!ok) {
+						return false;
+					}
+				}
+
 				Val st_v;
 				if (fc::pack::detail::try_get_non_nil<Adapter>(ev, "static", st_v)) {
 					bool dummy_hp = false;
@@ -3388,6 +3468,9 @@ struct CompileState {
 		for (const CounterDef &c : le.counters) {
 			add_counter_dedup(c);
 		}
+		for (size_t si = 0; si < le.states.size(); si++) {
+			add_state_dedup(le.states[si], si < le.state_is_start.size() && le.state_is_start[si] != 0);
+		}
 		apply_static_lines(lib, le.static_lines);
 		reserved += le.reserve;
 
@@ -3563,12 +3646,16 @@ inline bool apply_lib_art_overrides(const Constants &k, const LibraryData &lib, 
 				double sh = r.num_or(val, "share", 0.0);
 				if (sh != 0.0) {
 					std::string cto = r.str_or(val, "to");
-					a.convert_to = fc::pack::index_of_name(k.dt_names, cto);
 					a.convert_share = sh;
-					if (a.convert_to < 0) {
-						err = a.id + ": convert to " + cto + " is not a damage type";
-						ok = false;
-						return false;
+					if (cto == "least_resisted") {
+						a.convert_to = DT_LEAST_RESISTED;
+					} else {
+						a.convert_to = fc::pack::index_of_name(k.dt_names, cto);
+						if (a.convert_to < 0) {
+							err = a.id + ": convert to " + cto + " is not a damage type";
+							ok = false;
+							return false;
+						}
 					}
 				}
 			}
@@ -4854,6 +4941,32 @@ inline bool compile_build_file(const Constants &k, const LibraryData &lib, const
 			tdef.id_hash = fnv1a_64(tid);
 			tdef.layer = static_cast<double>(Adapter::as_int(tv));
 			p.tech_layers.push_back(tdef);
+			return true;
+		});
+	}
+
+	// Fighter-level tags (Lane B3b: own/foe.has_tag.<tag>)
+	Val ftags_v;
+	if (fc::pack::detail::try_get_non_nil<Adapter>(d, "tags", ftags_v)) {
+		std::vector<std::string> raw_ftags;
+		if (!r.read_strings(ftags_v, raw_ftags)) {
+			err = who + ".tags: must be a string array";
+			return false;
+		}
+		p.tags.reserve(raw_ftags.size());
+		for (const std::string &ts : raw_ftags) {
+			int32_t tid = k.intern_tag(ts);
+			if (tid != TAG_NONE) {
+				p.tags.push_back(tid);
+			}
+		}
+	}
+
+	// Extensible R13 life map (Lane B3b: own/foe.life.<key>)
+	Val life_v;
+	if (fc::pack::detail::try_get_non_nil<Adapter>(d, "life", life_v) && Adapter::is_dict(life_v)) {
+		Adapter::for_each_key(life_v, [&](const std::string &lk, const Val &lv) -> bool {
+			p.life.emplace_back(life_key_hash(lk), Adapter::as_double(lv));
 			return true;
 		});
 	}

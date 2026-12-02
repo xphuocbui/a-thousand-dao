@@ -300,6 +300,113 @@
       "timer_resisted": true,
       "ends_on_hit": "any_direct",
       "wake_cut": 0.2
+    },
+    "eroded": {
+      "kind": "curse",
+      "dur": 4,
+      "cap": 5,
+      "res_all": -12
+    },
+    "weighed": {
+      "kind": "curse",
+      "dur": 3,
+      "cap": 1,
+      "art_speed_down": 0.15
+    },
+    "heat_haze": {
+      "kind": "curse",
+      "dur": 2,
+      "cap": 1,
+      "acc_down": 0.05,
+      "refresh_all": true
+    },
+    "blinded": {
+      "kind": "curse",
+      "dur": 3,
+      "cap": 3,
+      "acc_down": 0.1,
+      "crit_down": 0.05
+    },
+    "veiled": {
+      "kind": "buff",
+      "dur": 3,
+      "cap": 1,
+      "foe_acc_down": 0.25,
+      "ends_on_own_hit": true
+    },
+    "fogged": {
+      "kind": "curse",
+      "dur": 3,
+      "cap": 10,
+      "acc_down": 0.01
+    },
+    "drowned": {
+      "kind": "tick",
+      "dur": 3,
+      "cap": 1,
+      "on_qi": true,
+      "qi_pct": 0.006
+    },
+    "rift": {
+      "kind": "curse",
+      "dur": 3,
+      "cap": 5,
+      "ward_shield_stop_down": 0.06
+    },
+    "pressed": {
+      "kind": "curse",
+      "dur": 2,
+      "cap": 1,
+      "ignore_block": true
+    },
+    "paralytic": {
+      "kind": "curse",
+      "dur": 3,
+      "cap": 1,
+      "tags": [
+        "poison"
+      ],
+      "art_speed_down": 0.1
+    },
+    "sealed_qi": {
+      "kind": "curse",
+      "dur": 3,
+      "cap": 1,
+      "qi_spend_cap_pulse": 0.08
+    },
+    "afraid": {
+      "kind": "curse",
+      "dur": 3,
+      "cap": 1,
+      "hesitate_every": 4,
+      "hesitate_delay": 0.5
+    },
+    "possessed": {
+      "kind": "curse",
+      "dur": 2,
+      "cap": 1,
+      "self_echo_share": 0.3
+    },
+    "hooked": {
+      "kind": "curse",
+      "dur": 3,
+      "cap": 1,
+      "no_flee": true,
+      "off_guard": true
+    },
+    "ghost_fire": {
+      "kind": "tick",
+      "dtype": "soul",
+      "c_tick": 0.1,
+      "dur": 3,
+      "cap": 5
+    },
+    "snared": {
+      "kind": "curse",
+      "dur": 3,
+      "cap": 10,
+      "art_speed_down": 0.03,
+      "evade_down": 0.01
     }
   },
   "TICK_TYPE": {
@@ -433,7 +540,29 @@
     "cast_ward_dur",
     "companion_power",
     "curse_effect",
-    "pill_double"
+    "pill_double",
+    "cleanse_resist",
+    "status_dur_stack",
+    "status_chance",
+    "status_chance_pct",
+    "tick_evade",
+    "double_block",
+    "convert_least_resisted",
+    "soul_lockout_per_art",
+    "untargetable",
+    "companion_sink",
+    "body_stops_chaos",
+    "body_stops_soul",
+    "shield_floor",
+    "shield_no_wear",
+    "sweep_wards",
+    "max_hit_hp_share",
+    "ignore_dampen",
+    "immune_foe_on_hit",
+    "no_conditional_l5",
+    "escape_instant",
+    "escape_sure",
+    "foe_layer_clip"
   ],
   "ACTIONS": [
     "bank",
@@ -625,6 +754,10 @@
       "escape_pct": [
         "escape",
         1
+      ],
+      "status_chance_pct": [
+        "status_chance",
+        1
       ]
     },
     "ctx_mods": [
@@ -644,6 +777,7 @@
       "qi_on_crit",
       "resist",
       "stack_grant",
+      "status_chance",
       "status_dur",
       "status_resist",
       "x_soul"

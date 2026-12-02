@@ -79,6 +79,10 @@ inline void reset_side(Side &s) {
 		st.crossing = false;
 		st.no_lockout = false;
 		st.fast = false;
+		st.cleanse_resist = 0.0;
+		st.base_stacks = 0.0;
+		st.base_until = -1;
+		st.by_dtype.clear();
 		st.stored = 0.0;
 		st.every = 3.0;
 		st.next_release = 0;
@@ -100,6 +104,8 @@ inline void reset_side(Side &s) {
 	s.decoys = 0;
 	s.avoided = 0;
 	s.spent = 0.0;
+	s.qi_spent_pulse = 0.0;
+	s.hesitate_count = 0;
 	s.fat = 0.0;
 	s.healed = 0.0;
 	s.ward_paid = 0.0;
@@ -168,6 +174,9 @@ inline void reset_side(Side &s) {
 	s.reflected = false;
 	s.crit_meter = 0;
 	s.in_more = false;
+	s.has_body_shield = false;
+	s.layer_read_mask = 0;
+	s.art_soul_ready.clear();
 	s.mods_ver = 0;
 	s.live_mask_ver = -1;
 	s.live_mask[0] = 0ULL;
@@ -459,8 +468,9 @@ public:
 		if (m(s, MK_SPEED_LOCKED, nullptr) > 0.0) {
 			return 1.0;
 		}
-		return 1.0 + bsum(s, B_SPEED) + s.p->art_speed_pct / 100.0 + m(s, MK_ART_SPEED, &art.ctx) / 100.0
-				+ art.node_speed_pct / 100.0;
+		return fmax_(0.01,
+				1.0 + bsum(s, B_SPEED) + s.p->art_speed_pct / 100.0 + m(s, MK_ART_SPEED, &art.ctx) / 100.0
+						+ art.node_speed_pct / 100.0 - status_art_speed_down(s));
 	}
 
 	double overheat(Side &s, const ArtDef *art, const Context *ctx) {
@@ -639,15 +649,28 @@ public:
 		return qi_max(s) * s.reserve_keep;
 	}
 
-	double curse_scale(Side &tgt, int sid) {
-		if (sid < 0) {
+	Context build_status_ctx(const StatusDef &d, const StatusSpec *spec = nullptr) const {
+		Context sctx;
+		sctx.status_hash = d.name_hash;
+		sctx.kind = d.is_curse ? CK_CURSE : (d.is_buff ? CK_BUFF : CK_TICK);
+		sctx.dtype = (spec != nullptr && spec->dtype >= 0) ? spec->dtype : d.dtype;
+		sctx.add_tag(d.is_curse ? k.tag_curse : (d.is_buff ? k.tag_buff : k.tag_tick));
+		sctx.add_tag(d.tag_id);
+		for (int32_t etag : d.extra_tags) {
+			sctx.add_tag(etag);
+		}
+		if (spec != nullptr && spec->has_tag && spec->tag != TAG_NONE) {
+			sctx.add_tag(spec->tag);
+		}
+		return sctx;
+	}
+
+	double curse_scale_src(Side &tgt, int sid, int src_idx) {
+		(void)tgt;
+		if (sid < 0 || src_idx < 0 || src_idx > 1) {
 			return 1.0;
 		}
-		const StatusState &stt = at_checked(tgt.sts, static_cast<size_t>(sid));
-		if (!stt.present || stt.src_idx < 0 || stt.src_idx > 1) {
-			return 1.0;
-		}
-		Side &src = side(stt.src_idx);
+		Side &src = side(src_idx);
 		if (!has_mods(src)) {
 			return 1.0;
 		}
@@ -655,12 +678,189 @@ public:
 			return fmax_(0.0, 1.0 + m(src, MK_CURSE_EFFECT, nullptr) / 100.0);
 		}
 		const StatusDef &d = at_checked(k.status, static_cast<size_t>(sid));
-		Context sctx;
-		sctx.status_hash = d.name_hash;
-		sctx.kind = CK_CURSE;
-		sctx.add_tag(k.tag_curse);
-		sctx.add_tag(d.tag_id);
+		Context sctx = build_status_ctx(d, nullptr);
 		return fmax_(0.0, 1.0 + m(src, MK_CURSE_EFFECT, &sctx) / 100.0);
+	}
+
+	double curse_scale(Side &tgt, int sid) {
+		if (sid < 0) {
+			return 1.0;
+		}
+		const StatusState &stt = at_checked(tgt.sts, static_cast<size_t>(sid));
+		if (!stt.present) {
+			return 1.0;
+		}
+		return curse_scale_src(tgt, sid, stt.src_idx);
+	}
+
+	double soul_res(Side &att, Side &dfn) {
+		double ss_n = st(dfn, k.sid_slackened);
+		double ss_pts = ss_n > 0.0 ? ss_n * k.slackened_soul_res * curse_scale(dfn, k.sid_slackened) : 0.0;
+		return dfn.p->soul_res + m(dfn, MK_SOUL_RES, nullptr) + ss_pts + m(att, MK_FOE_SOUL_RES, nullptr);
+	}
+
+	double status_art_speed_down(Side &s) {
+		if (statuses_empty(s)) {
+			return 0.0;
+		}
+		double tot = 0.0;
+		for (int i = 0; i < s.n_order; i++) {
+			int sid = at_checked(s.order, static_cast<size_t>(i));
+			const StatusState &stt = at_checked(s.sts, static_cast<size_t>(sid));
+			if (!stt.present || stt.stacks <= 0.0) {
+				continue;
+			}
+			const StatusDef &d = at_checked(k.status, static_cast<size_t>(sid));
+			if (d.art_speed_down != 0.0) {
+				tot += d.art_speed_down * stt.stacks * (d.is_curse ? curse_scale(s, sid) : 1.0);
+			}
+		}
+		return tot;
+	}
+
+	double status_acc_down(Side &s) {
+		if (statuses_empty(s)) {
+			return 0.0;
+		}
+		double tot = 0.0;
+		for (int i = 0; i < s.n_order; i++) {
+			int sid = at_checked(s.order, static_cast<size_t>(i));
+			const StatusState &stt = at_checked(s.sts, static_cast<size_t>(sid));
+			if (!stt.present || stt.stacks <= 0.0) {
+				continue;
+			}
+			const StatusDef &d = at_checked(k.status, static_cast<size_t>(sid));
+			if (d.acc_down != 0.0) {
+				tot += d.acc_down * stt.stacks * (d.is_curse ? curse_scale(s, sid) : 1.0);
+			}
+		}
+		return tot;
+	}
+
+	double status_foe_acc_down(Side &s) {
+		if (statuses_empty(s)) {
+			return 0.0;
+		}
+		double tot = 0.0;
+		for (int i = 0; i < s.n_order; i++) {
+			int sid = at_checked(s.order, static_cast<size_t>(i));
+			const StatusState &stt = at_checked(s.sts, static_cast<size_t>(sid));
+			if (!stt.present || stt.stacks <= 0.0) {
+				continue;
+			}
+			const StatusDef &d = at_checked(k.status, static_cast<size_t>(sid));
+			if (d.foe_acc_down != 0.0) {
+				tot += d.foe_acc_down * stt.stacks * (d.is_curse ? curse_scale(s, sid) : 1.0);
+			}
+		}
+		return tot;
+	}
+
+	double status_evade_down(Side &s) {
+		if (statuses_empty(s)) {
+			return 0.0;
+		}
+		double tot = 0.0;
+		for (int i = 0; i < s.n_order; i++) {
+			int sid = at_checked(s.order, static_cast<size_t>(i));
+			const StatusState &stt = at_checked(s.sts, static_cast<size_t>(sid));
+			if (!stt.present || stt.stacks <= 0.0) {
+				continue;
+			}
+			const StatusDef &d = at_checked(k.status, static_cast<size_t>(sid));
+			if (d.evade_down != 0.0) {
+				tot += d.evade_down * stt.stacks * (d.is_curse ? curse_scale(s, sid) : 1.0);
+			}
+		}
+		return tot;
+	}
+
+	double status_crit_down(Side &s) {
+		if (statuses_empty(s)) {
+			return 0.0;
+		}
+		double tot = 0.0;
+		for (int i = 0; i < s.n_order; i++) {
+			int sid = at_checked(s.order, static_cast<size_t>(i));
+			const StatusState &stt = at_checked(s.sts, static_cast<size_t>(sid));
+			if (!stt.present || stt.stacks <= 0.0) {
+				continue;
+			}
+			const StatusDef &d = at_checked(k.status, static_cast<size_t>(sid));
+			if (d.crit_down != 0.0) {
+				tot += d.crit_down * stt.stacks * (d.is_curse ? curse_scale(s, sid) : 1.0);
+			}
+		}
+		return tot;
+	}
+
+	bool has_off_guard(const Side &s) const {
+		if (statuses_empty(s)) {
+			return false;
+		}
+		for (int i = 0; i < s.n_order; i++) {
+			int sid = at_checked(s.order, static_cast<size_t>(i));
+			const StatusState &stt = at_checked(s.sts, static_cast<size_t>(sid));
+			if (stt.present && stt.stacks > 0.0 && at_checked(k.status, static_cast<size_t>(sid)).off_guard) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	bool has_no_flee(const Side &s) const {
+		if (statuses_empty(s)) {
+			return false;
+		}
+		for (int i = 0; i < s.n_order; i++) {
+			int sid = at_checked(s.order, static_cast<size_t>(i));
+			const StatusState &stt = at_checked(s.sts, static_cast<size_t>(sid));
+			if (stt.present && stt.stacks > 0.0 && at_checked(k.status, static_cast<size_t>(sid)).no_flee) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	double status_cleanse_resist(Side &tgt, int sid) {
+		if (sid < 0) {
+			return 0.0;
+		}
+		const StatusState &stt = at_checked(tgt.sts, static_cast<size_t>(sid));
+		if (!stt.present) {
+			return 0.0;
+		}
+		double cr = stt.cleanse_resist;
+		if (stt.src_idx >= 0 && stt.src_idx <= 1) {
+			Side &src = side(stt.src_idx);
+			if (has_mods(src) && may_mod(src, MK_CLEANSE_RESIST)) {
+				const StatusDef &d = at_checked(k.status, static_cast<size_t>(sid));
+				Context sctx = build_status_ctx(d, nullptr);
+				if (stt.has_tag && stt.tag != TAG_NONE) {
+					sctx.add_tag(stt.tag);
+				}
+				cr += m(src, MK_CLEANSE_RESIST, &sctx);
+			}
+		}
+		return fmin_(1.0, fmax_(0.0, cr));
+	}
+
+	void end_own_hit_statuses(Side &att) {
+		if (statuses_empty(att)) {
+			return;
+		}
+		int to_end[MAXST];
+		int n_end = 0;
+		for (int i = 0; i < att.n_order; i++) {
+			int sid = at_checked(att.order, static_cast<size_t>(i));
+			const StatusState &stt = at_checked(att.sts, static_cast<size_t>(sid));
+			if (stt.present && stt.stacks > 0.0 && at_checked(k.status, static_cast<size_t>(sid)).ends_on_own_hit) {
+				to_end[n_end++] = sid;
+			}
+		}
+		for (int i = 0; i < n_end; i++) {
+			end_status(att, to_end[i], true);
+		}
 	}
 
 	double basic_cd(Side &s) {
@@ -685,12 +885,105 @@ public:
 		return out;
 	}
 
+	// R15d: reads side x's pre-cap layer total for layer_idx in 0..4 (L1..L5) with per-layer re-entrancy guard.
+	double read_layer(Side &x, int layer_idx, const Context *ctx = nullptr) {
+		if (layer_idx < 0 || layer_idx >= MAX_LAYERS) {
+			return 0.0;
+		}
+		uint8_t bit = static_cast<uint8_t>(1u << layer_idx);
+		if ((x.layer_read_mask & bit) != 0u) {
+			return 0.0;
+		}
+		x.layer_read_mask |= bit;
+		static constexpr ModKeyId LKEYS[MAX_LAYERS] = { MK_L1, MK_L2, MK_L3, MK_L4, MK_L5 };
+		double base = x.p->has_layers ? x.p->layers[layer_idx] : 0.0;
+		double mod_v = has_mods(x) ? m(x, LKEYS[layer_idx], ctx) : 0.0;
+		x.layer_read_mask &= static_cast<uint8_t>(~bit);
+		return base + mod_v;
+	}
+
+	// R10: argmin defender live resistance across non-soul, non-elem damage types (deterministic DTYPES index tie-break).
+	// Read-only: does NOT charge per-hit ward fees.
+	int least_resisted_dtype(Side &dfn) {
+		const Profile &dp = *dfn.p;
+		bool dm = has_mods(dfn);
+		double rw = dfn.qi > 0.0 ? dp.ward_pts * dp.ward_layer : 0.0;
+		if (rw != 0.0 && dm) {
+			rw = dp.ward_pts * dp.ward_layer * fmax_(0.0, 1.0 + m(dfn, MK_WARD_PCT, nullptr) / 100.0);
+		}
+		int best_dt = k.dt_phys;
+		double best_r = 1e300;
+		bool found = false;
+		for (int dt = 0; dt < k.ndt; dt++) {
+			if (dt == k.dt_soul || dt == k.dt_elem) {
+				continue;
+			}
+			double ro = dp.body_pts * dp.bs_mult + at_checked(dp.resist, static_cast<size_t>(dt));
+			if (dm) {
+				Context dt_ctx;
+				dt_ctx.dtype = dt;
+				ro += m(dfn, MK_RESIST, &dt_ctx);
+			}
+			if (!dfn.statuses_empty()) {
+				for (int i = 0; i < dfn.n_order; i++) {
+					int sid = at_checked(dfn.order, static_cast<size_t>(i));
+					const StatusState &stt = at_checked(dfn.sts, static_cast<size_t>(sid));
+					if (!stt.present || stt.stacks <= 0.0) {
+						continue;
+					}
+					const StatusDef &d_st = at_checked(k.status, static_cast<size_t>(sid));
+					if (d_st.res_pts != 0.0) {
+						if (stt.by_dtype.empty()) {
+							ro += stt.stacks * d_st.res_pts * (d_st.is_curse ? curse_scale(dfn, sid) : 1.0);
+						} else {
+							if (stt.base_stacks > 0.0) {
+								ro += stt.base_stacks * d_st.res_pts * (d_st.is_curse ? curse_scale(dfn, sid) : 1.0);
+							}
+							for (const StatusState::DtypeEntry &de : stt.by_dtype) {
+								if (de.stacks > 0.0 && de.dtype == dt) {
+									ro += de.stacks * d_st.res_pts
+											* (d_st.is_curse ? curse_scale_src(dfn, sid, de.src_idx) : 1.0);
+								}
+							}
+						}
+					}
+					if (d_st.res_all != 0.0) {
+						ro += stt.stacks * d_st.res_all * (d_st.is_curse ? curse_scale(dfn, sid) : 1.0);
+					}
+				}
+			}
+			double x_sum = 0.0;
+			for (const WardState &xw : dfn.xwards) {
+				const WardDef &w = *xw.def;
+				if (!xw.up || (w.model != WM_RESERVED && dfn.qi <= 0.0)) {
+					continue;
+				}
+				double pts = at_checked(w.payload, static_cast<size_t>(dt)) + w.payload_all;
+				if (pts > 0.0) {
+					x_sum += pts * dp.ward_layer;
+				}
+			}
+			double r_dt = rw + ro + x_sum;
+			if (!found || r_dt < best_r - 1e-12) {
+				best_r = r_dt;
+				best_dt = dt;
+				found = true;
+			}
+		}
+		return best_dt;
+	}
+
 	double layers_m(Side &s, const ArtDef *art, const Context *ctx = nullptr) {
 		double mm = art != nullptr ? art->m_mult : 1.0;
 		int seal = (st(s, k.sid_sealed) > 0.0) ? at_checked(s.sts, static_cast<size_t>(k.sid_sealed)).layer : -1;
 		bool sealed_bites = seal >= 0 && s.p->has_layers;
 		bool hm = has_mods(s);
-		if (!hm && !sealed_bites) {
+		Side &foe = foe_of(s);
+		double foe_clip = (has_mods(foe) && may_mod(foe, MK_FOE_LAYER_CLIP))
+				? m(foe, MK_FOE_LAYER_CLIP, nullptr)
+				: 0.0;
+		bool clip_active = foe_clip > 0.0;
+		if (!hm && !sealed_bites && !clip_active) {
 			return s.p->m * mm;
 		}
 		double adds[MAX_LAYERS] = { 0.0, 0.0, 0.0, 0.0, 0.0 };
@@ -704,13 +997,16 @@ public:
 					any = true;
 				}
 			}
-			double heat = overheat(s, art, ctx);
-			if (heat != 0.0) {
-				adds[4] += heat;
-				any = true;
+			bool no_cond_l5 = may_mod(s, MK_NO_CONDITIONAL_L5) && m(s, MK_NO_CONDITIONAL_L5, nullptr) > 0.0;
+			if (!no_cond_l5) {
+				double heat = overheat(s, art, ctx);
+				if (heat != 0.0) {
+					adds[4] += heat;
+					any = true;
+				}
 			}
 		}
-		if (!any && !sealed_bites) {
+		if (!any && !sealed_bites && !clip_active) {
 			return s.p->m * mm;
 		}
 		static constexpr double ZERO_LAYERS[MAX_LAYERS] = { 0.0, 0.0, 0.0, 0.0, 0.0 };
@@ -718,6 +1014,20 @@ public:
 		double nu[MAX_LAYERS];
 		for (int i = 0; i < MAX_LAYERS; i++) {
 			nu[i] = base[i] + adds[i];
+		}
+		if (clip_active) {
+			static const char *kLayerNamesClip[MAX_LAYERS] = { "L1", "L2", "L3", "L4", "L5" };
+			for (int i = 0; i < MAX_LAYERS; i++) {
+				double foe_raw = fmax_(0.0, read_layer(foe, i, nullptr));
+				double foe_cap = fmin_(foe_raw, k.layer_caps[i]);
+				double limit = foe_clip * foe_cap;
+				if (nu[i] > limit) {
+					nu[i] = limit;
+					if (track_telemetry) {
+						s.clipped[kLayerNamesClip[i]] += 1;
+					}
+				}
+			}
 		}
 		if (track_telemetry) {
 			static const char *kLayerNames[MAX_LAYERS] = { "L1", "L2", "L3", "L4", "L5" };
@@ -736,6 +1046,9 @@ public:
 	}
 
 	double evade_chance(Side &att, Side &dfn) {
+		if (has_off_guard(dfn)) {
+			return 0.0;
+		}
 		double w_ev = 0.0;
 		for (const WardState &xw : dfn.xwards) {
 			if (xw.up && (xw.def->model == WM_RESERVED || dfn.qi > 0.0)) {
@@ -748,16 +1061,10 @@ public:
 		}
 		double ev_m = has_mods(dfn) ? m(dfn, MK_EVADE, nullptr) : 0.0;
 		double acc_m = has_mods(att) ? m(att, MK_ACC, nullptr) : 0.0;
-		double dk_acc = 0.0;
-		if (k.sid_drunk >= 0) {
-			double dk = st(att, k.sid_drunk);
-			if (dk > 0.0) {
-				dk_acc = at_checked(k.status, static_cast<size_t>(k.sid_drunk)).acc_down * dk
-						* curse_scale(att, k.sid_drunk);
-			}
-		}
-		double p_ev = dfn.p->evade + w_ev + bsum(dfn, B_EVADE) + ev_m / 100.0 - dsum(dfn, D_EVADE_DOWN)
-				- (att.p->acc + acc_m / 100.0 + bsum(att, B_ACC) - dsum(att, D_ACC_DOWN)) + dk_acc;
+		double st_acc_down = status_acc_down(att) + status_foe_acc_down(dfn);
+		double st_ev_down = status_evade_down(dfn);
+		double p_ev = dfn.p->evade + w_ev + bsum(dfn, B_EVADE) + ev_m / 100.0 - dsum(dfn, D_EVADE_DOWN) - st_ev_down
+				- (att.p->acc + acc_m / 100.0 + bsum(att, B_ACC) - dsum(att, D_ACC_DOWN)) + st_acc_down;
 		return fmin_(k.evade_cap, fmax_(0.0, p_ev));
 	}
 
@@ -770,7 +1077,8 @@ public:
 				cap = fmin_(cap, cap_to);
 			}
 		}
-		return fmin_(cap, att.p->crit + crit_m / 100.0 + bsum(att, B_CRIT) + dsum(dfn, D_CRIT_TAKEN));
+		double st_cd = status_crit_down(att);
+		return fmin_(cap, att.p->crit + crit_m / 100.0 + bsum(att, B_CRIT) + dsum(dfn, D_CRIT_TAKEN) - st_cd);
 	}
 
 	// ------------------------------------------------------------ pulse (Option B: d8c2871ea, fight.gd:448-758)
@@ -857,8 +1165,10 @@ public:
 				const StatusDef &d = at_checked(k.status, static_cast<size_t>(sid));
 				if (d.is_tick && stt.stacks > 0.0) {
 					Side &src2 = side(stt.src_idx);
-					double amount2 = src2.u_att * d.c_tick * stt.stacks * src2.p->m
-							* supp(src2, s, m(src2, MK_PIERCE, nullptr) / 100.0);
+					double amount2 = (d.qi_pct > 0.0)
+							? (qi_max(s) * d.qi_pct * stt.stacks)
+							: (src2.u_att * d.c_tick * stt.stacks * src2.p->m
+									  * supp(src2, s, m(src2, MK_PIERCE, nullptr) / 100.0));
 					if (d.on_qi) {
 						s.qi = fmax_(0.0, s.qi - amount2);
 						src2.dealt += amount2;
@@ -1062,6 +1372,36 @@ public:
 					}
 					continue;
 				}
+				if (!stt2.by_dtype.empty()) {
+					if (stt2.base_stacks > 0.0 && stt2.base_until != -1 && stt2.base_until <= t) {
+						stt2.base_stacks = 0.0;
+						stt2.base_until = -1;
+					}
+					std::vector<StatusState::DtypeEntry> keep_d;
+					keep_d.reserve(stt2.by_dtype.size());
+					double n_d = stt2.base_stacks;
+					int64_t last_d = (stt2.base_stacks > 0.0 && stt2.base_until >= 0) ? stt2.base_until : 0;
+					bool open_d = (stt2.base_stacks > 0.0 && stt2.base_until < 0);
+					for (const StatusState::DtypeEntry &de : stt2.by_dtype) {
+						if (de.until < 0 || de.until > t) {
+							keep_d.push_back(de);
+							n_d += de.stacks;
+							if (de.until < 0) {
+								open_d = true;
+							} else {
+								last_d = std::max(last_d, de.until);
+							}
+						}
+					}
+					stt2.by_dtype = std::move(keep_d);
+					stt2.stacks = n_d;
+					if (stt2.stacks <= 0.0) {
+						end_status(s, sid, false);
+					} else {
+						stt2.until = open_d ? -1 : last_d;
+					}
+					continue;
+				}
 				if (stt2.until != -1 && stt2.until <= t) {
 					end_status(s, sid, false);
 				}
@@ -1115,6 +1455,7 @@ public:
 		s.trig_dmg = 0.0;
 		s.direct_dmg = 0.0;
 		s.avoided = 0;
+		s.qi_spent_pulse = 0.0;
 		for (EffectLimitState &es : s.eff_state) {
 			es.pulse = 0;
 		}
@@ -1159,6 +1500,10 @@ public:
 		rec.push_back(ClockRec{ CLK_BASIC_READY, 0, 0, -1, s.basic_ready });
 		s.soul_ready = std::max(s.soul_ready, t) + d;
 		rec.push_back(ClockRec{ CLK_SOUL_READY, 0, 0, -1, s.soul_ready });
+		for (size_t i = 0; i < s.art_soul_ready.size(); i++) {
+			s.art_soul_ready[i] = std::max(s.art_soul_ready[i], t) + d;
+			rec.push_back(ClockRec{ CLK_ART_SOUL_READY, static_cast<uint64_t>(i), 0, -1, s.art_soul_ready[i] });
+		}
 		if (s.pb_ready >= 0 && s.pb_uses_left > 0 && s.pb_windup_until < 0) {
 			s.pb_ready = std::max(s.pb_ready, t) + d;
 			rec.push_back(ClockRec{ CLK_PB_READY, 0, 0, -1, s.pb_ready });
@@ -1194,6 +1539,16 @@ public:
 			if (stt.until >= 0) {
 				stt.until += d;
 				rec.push_back(ClockRec{ CLK_STATUS_UNTIL, stt.uid, 0, sid, stt.until });
+			}
+			if (stt.base_stacks > 0.0 && stt.base_until >= 0) {
+				stt.base_until += d;
+				rec.push_back(ClockRec{ CLK_STATUS_BASE_UNTIL, stt.uid, 0, sid, stt.base_until });
+			}
+			for (StatusState::DtypeEntry &de : stt.by_dtype) {
+				if (de.until >= 0) {
+					de.until += d;
+					rec.push_back(ClockRec{ CLK_STATUS_DTYPE_UNTIL, static_cast<uint64_t>(de.dtype), stt.uid, sid, de.until });
+				}
 			}
 			for (StatusState::StackTimer &bt : stt.each) {
 				if (bt.until >= 0) {
@@ -1233,6 +1588,11 @@ public:
 				case CLK_SOUL_READY:
 					if (s.soul_ready == r.val) {
 						s.soul_ready = back;
+					}
+					break;
+				case CLK_ART_SOUL_READY:
+					if (r.id < s.art_soul_ready.size() && s.art_soul_ready[static_cast<size_t>(r.id)] == r.val) {
+						s.art_soul_ready[static_cast<size_t>(r.id)] = back;
 					}
 					break;
 				case CLK_PB_READY:
@@ -1313,6 +1673,29 @@ public:
 						}
 					}
 					break;
+				case CLK_STATUS_BASE_UNTIL:
+					if (r.sid >= 0) {
+						StatusState &stt = at_checked(s.sts, static_cast<size_t>(r.sid));
+						if (stt.present && stt.uid == r.id && stt.base_until == r.val) {
+							stt.base_until = back;
+						}
+					}
+					break;
+				case CLK_STATUS_DTYPE_UNTIL:
+					if (r.sid >= 0) {
+						StatusState &stt = at_checked(s.sts, static_cast<size_t>(r.sid));
+						if (stt.present && stt.uid == r.uid2) {
+							for (StatusState::DtypeEntry &de : stt.by_dtype) {
+								if (static_cast<uint64_t>(de.dtype) == r.id) {
+									if (de.until == r.val) {
+										de.until = back;
+									}
+									break;
+								}
+							}
+						}
+					}
+					break;
 			}
 		}
 	}
@@ -1373,7 +1756,8 @@ public:
 		sids.reserve(static_cast<size_t>(s.n_order));
 		for (int i = 0; i < s.n_order; i++) {
 			int sid = at_checked(s.order, static_cast<size_t>(i));
-			if (sid != k.sid_internal_injury && at_checked(s.sts, static_cast<size_t>(sid)).present) {
+			if (sid != k.sid_internal_injury && at_checked(s.sts, static_cast<size_t>(sid)).present
+					&& !at_checked(k.status, static_cast<size_t>(sid)).is_buff) {
 				sids.push_back(sid);
 			}
 		}
@@ -1424,6 +1808,13 @@ public:
 				mv.layer = stt.layer;
 				mv.crossing = stt.crossing;
 				mv.no_lockout = stt.no_lockout;
+				mv.cleanse_resist = stt.cleanse_resist;
+				mv.base_stacks = stt.base_stacks;
+				mv.base_until = stt.base_until;
+				mv.by_dtype = stt.by_dtype;
+				for (StatusState::DtypeEntry &de : mv.by_dtype) {
+					de.src_idx = s.idx;
+				}
 				mv.stored = stt.stored;
 				mv.every = stt.every;
 				mv.next_release = stt.next_release;
@@ -1706,7 +2097,7 @@ public:
 			resolve_pb_windup(s, o);
 		}
 		const Profile &p = *s.p;
-		double speed_base = 1.0 + bsum(s, B_SPEED) + p.art_speed_pct / 100.0;
+		double speed_base = 1.0 + bsum(s, B_SPEED) + p.art_speed_pct / 100.0 - status_art_speed_down(s);
 		const std::vector<uint64_t> *sup = nullptr;
 		if (s.state_idx >= 0) {
 			const StateDef &sd = at_checked(p.states, static_cast<size_t>(s.state_idx));
@@ -1746,10 +2137,65 @@ public:
 			if (!base_art.guards.empty() && !EffectRunner::holds(*this, s, base_art.guards, nullptr)) {
 				continue;
 			}
-			if (base_art.soul_pct != 0.0 && t < s.soul_ready) {
-				continue;
+			if (base_art.soul_pct != 0.0) {
+				bool per_art_soul = has_mods(s) && m(s, MK_SOUL_LOCKOUT_PER_ART, nullptr) > 0.0;
+				int64_t sr_t = per_art_soul ? at_checked(s.art_soul_ready, i) : s.soul_ready;
+				if (t < sr_t) {
+					continue;
+				}
 			}
-			if (!pay(s, base_art)) {
+			int state_ov_el = (s.state_idx >= 0) ? at_checked(p.states, static_cast<size_t>(s.state_idx)).override_element : -1;
+			ArtDef pay_art_storage;
+			const ArtDef *pay_art_ptr = &base_art;
+			if (state_ov_el >= 0 && base_art.element != state_ov_el) {
+				pay_art_storage = base_art.copy_for_firing();
+				pay_art_storage.element = state_ov_el;
+				rebuild_art_ctx(pay_art_storage);
+				pay_art_ptr = &pay_art_storage;
+			}
+			// Counted hesitation (e.g., Afraid: 1-in-4 delays next art by 0.5 s via R1 delay_timer falloff/resist)
+			if (!s.statuses_empty()) {
+				int hes_every = 0;
+				double hes_delay = 0.0;
+				for (int hi = 0; hi < s.n_order; hi++) {
+					int hsid = at_checked(s.order, static_cast<size_t>(hi));
+					const StatusState &hst = at_checked(s.sts, static_cast<size_t>(hsid));
+					if (!hst.present || hst.stacks <= 0.0) {
+						continue;
+					}
+					const StatusDef &hd = at_checked(k.status, static_cast<size_t>(hsid));
+					if (hd.hesitate_every > 0 && hd.hesitate_delay > 0.0) {
+						hes_every = hd.hesitate_every;
+						hes_delay = hd.hesitate_delay;
+						break;
+					}
+				}
+				if (hes_every > 0 && pay(s, *pay_art_ptr, true)) {
+					s.hesitate_count += 1;
+					if (s.hesitate_count >= hes_every) {
+						s.hesitate_count = 0;
+						if (m(s, MK_DELAY_IMMUNE, nullptr) <= 0.0) {
+							size_t dst = 0;
+							for (size_t di = 0; di < s.delays.size(); di++) {
+								if (t - s.delays[di] < k.delay_window_ms) {
+									s.delays[dst++] = s.delays[di];
+								}
+							}
+							s.delays.resize(dst);
+							double tr_m = m(s, MK_TIMER_RESIST, nullptr);
+							double by = hes_delay * std::pow(k.delay_falloff, static_cast<double>(s.delays.size()))
+									* fmax_(0.0, 1.0 - (s.p->timer_resist + tr_m) / 100.0);
+							s.delays.push_back(t);
+							int64_t delta_ms = ms(by);
+							if (delta_ms > 0) {
+								at_checked(s.ready, i) = t + delta_ms;
+								continue;
+							}
+						}
+					}
+				}
+			}
+			if (!pay(s, *pay_art_ptr)) {
 				continue;
 			}
 			if (s.nc_idx >= 0) {
@@ -1763,10 +2209,19 @@ public:
 				shaped_storage = shape(s, i, base_art);
 				art_ptr = &shaped_storage;
 			}
+			int post_ov_el = (s.state_idx >= 0) ? at_checked(p.states, static_cast<size_t>(s.state_idx)).override_element : -1;
+			if (post_ov_el >= 0 && art_ptr->element != post_ov_el) {
+				if (art_ptr == &base_art) {
+					shaped_storage = base_art.copy_for_firing();
+					art_ptr = &shaped_storage;
+				}
+				shaped_storage.element = post_ov_el;
+				rebuild_art_ctx(shaped_storage);
+			}
 			const ArtDef &art = *art_ptr;
 			double speed = (m(s, MK_SPEED_LOCKED, nullptr) > 0.0)
 					? 1.0
-					: speed_base + m(s, MK_ART_SPEED, &art.ctx) / 100.0 + art.node_speed_pct / 100.0;
+					: fmax_(0.01, speed_base + m(s, MK_ART_SPEED, &art.ctx) / 100.0 + art.node_speed_pct / 100.0);
 			for (EffectLimitState &es : s.eff_state) {
 				es.firing = 0;
 			}
@@ -1804,7 +2259,11 @@ public:
 						s.fire_log.end());
 			}
 			if (art.soul_pct != 0.0 || art.soul_part != 0.0) {
-				s.soul_ready = t + k.soul_lockout_ms;
+				int64_t until_sr = t + k.soul_lockout_ms;
+				at_checked(s.art_soul_ready, i) = until_sr;
+				if (!(has_mods(s) && m(s, MK_SOUL_LOCKOUT_PER_ART, nullptr) > 0.0)) {
+					s.soul_ready = until_sr;
+				}
 			}
 			if (art.buff_n != 0.0) {
 				add_stacks(s, s, art.element, art.buff_n, art.buff_dur, true);
@@ -1866,7 +2325,8 @@ public:
 				s.t_move = t;
 			}
 			if (art.escape != 0.0) {
-				s.channel_until = t + k.escape_channel_ms;
+				int64_t chan = (has_mods(s) && m(s, MK_ESCAPE_INSTANT, nullptr) > 0.0) ? 0 : k.escape_channel_ms;
+				s.channel_until = t + chan;
 				s.channel_e = art.escape;
 			}
 			if (!base_art.movements.empty()) {
@@ -1893,14 +2353,105 @@ public:
 			if (fx) {
 				fire_event(s, EV_ART_FIRED, ev);
 			}
+			// Self-echo curse (R26 Possessed): foe's next fired damaging art also hits itself for self_echo_share then consumes it
+			double echo_share = 0.0;
+			int echo_src_idx = o.idx;
+			if ((art.soul_pct != 0.0 || art.c != 0.0) && !s.statuses_empty()) {
+				int echo_sids[MAXST];
+				int n_echo = 0;
+				for (int ei = 0; ei < s.n_order; ei++) {
+					int esid = at_checked(s.order, static_cast<size_t>(ei));
+					const StatusState &est = at_checked(s.sts, static_cast<size_t>(esid));
+					if (!est.present || est.stacks <= 0.0) {
+						continue;
+					}
+					const StatusDef &ed = at_checked(k.status, static_cast<size_t>(esid));
+					if (ed.self_echo_share > 0.0) {
+						echo_share += ed.self_echo_share * est.stacks * (ed.is_curse ? curse_scale(s, esid) : 1.0);
+						echo_src_idx = est.src_idx;
+						echo_sids[n_echo++] = esid;
+					}
+				}
+				for (int ei = 0; ei < n_echo; ei++) {
+					end_status(s, echo_sids[ei], true);
+				}
+			}
 			if (art.soul_pct != 0.0) {
 				soul_hit(s, o, art);
+				if (echo_share > 0.0 && !s.window_on) {
+					double ds_s = s.p->divine_sense * (1.0 - s.ts_spent);
+					double sr_s = soul_res(s, s);
+					double rho_s = sr_s >= 0.0 ? 1.0 / (1.0 + sr_s / 100.0) : (1.0 + std::fabs(sr_s) / 100.0);
+					if (ds_s > 0.0 && rho_s >= k.rho_min) {
+						double pct_s = fmin_(art.soul_pct * echo_share
+										* (1.0 + (s.p->x_soul + m(s, MK_X_SOUL, &art.ctx)) / 100.0)
+										* std::pow(rho_s, k.soul_beta),
+								k.soul_cap);
+						double lh_s = pct_s * s.hp_max * (1.0 + dsum(s, D_CHAOS_SOUL_TAKEN));
+						double lq_s = pct_s * qi_max(s) * (1.0 + dsum(s, D_CHAOS_SOUL_TAKEN));
+						s.hp -= lh_s;
+						s.qi = fmax_(0.0, s.qi - lq_s);
+						if (lh_s > 0.0) {
+							note_dmg(s, 2);
+							side(echo_src_idx).dealt += lh_s;
+						}
+						if (!s.crossed && s.hp <= k.broken_threshold * s.hp_max) {
+							Context cev;
+							cev.dtype = k.dt_soul;
+							cev.kind = CK_TRIGGER;
+							check_cross(s, cev);
+						}
+					}
+				}
 			} else if (art.c != 0.0) {
 				if (art.split.empty()) {
 					hit(s, o, art.c, art.dtype, &art, HK_ART, false, nullptr);
 				} else {
 					for (double sh : art.split) {
 						hit(s, o, art.c * sh, art.dtype, &art, HK_ART, false, nullptr);
+					}
+				}
+				if (echo_share > 0.0 && !s.window_on) {
+					double total_c = art.c;
+					if (!art.split.empty()) {
+						double sh_sum = 0.0;
+						for (double sh : art.split) {
+							sh_sum += sh;
+						}
+						total_c = art.c * sh_sum;
+					}
+					int echo_dt = (art.dtype == k.dt_elem && art.element >= 0
+										  && at_checked(k.elem_dt, static_cast<size_t>(art.element)) >= 0)
+							? at_checked(k.elem_dt, static_cast<size_t>(art.element))
+							: art.dtype;
+					bool sm = has_mods(s);
+					bool phys_e = (echo_dt == k.dt_phys);
+					const Context *ectx_p = fx ? &art.ctx : nullptr;
+					double u_e = (art.is_talisman && art.talisman_tier >= 0)
+							? (at_checked(k.u, static_cast<size_t>(art.talisman_tier))
+									  * (art.talisman_tier == s.p->realm ? s.p->stage_mult : 1.0))
+							: s.u_att;
+					double more_e = 1.0 + bsum(s, B_DMG) + (phys_e ? (bsum(s, B_DMG_PHYS) + dsum(s, D_PHYS_TAKEN)) : 0.0);
+					more_e *= 1.0 + (sm ? m(s, MK_DMG_MORE, ectx_p) : 0.0);
+					double mm_e = layers_m(s, &art, ectx_p);
+					double d_echo = u_e * total_c * echo_share * mm_e * more_e;
+					double damp_e = (phys_e ? bsum(s, B_PHYS_DAMPEN) : 0.0)
+							+ (sm ? m(s, MK_DAMPEN_TAKEN, ectx_p) : 0.0) / 100.0;
+					if (damp_e != 0.0) {
+						d_echo /= 1.0 + damp_e;
+					}
+					hit_id += 1;
+					Context echo_ctx;
+					echo_ctx.dtype = echo_dt;
+					echo_ctx.kind = CK_TRIGGER;
+					Side &possessor = side(echo_src_idx);
+					double got_e = defend_ctx(possessor, s, d_echo, echo_dt, nullptr, echo_ctx, false, false);
+					if (got_e > 0.0) {
+						note_dmg(s, layer_of(k, echo_dt));
+						possessor.dealt += got_e;
+					}
+					if (!s.crossed && s.hp <= k.broken_threshold * s.hp_max) {
+						check_cross(s, echo_ctx);
 					}
 				}
 			}
@@ -2053,31 +2604,38 @@ public:
 	}
 
 	// ------------------------------------------------------------ pay
-	bool pay(Side &s, const ArtDef &art) {
+	bool pay(Side &s, const ArtDef &art, bool dry_run = false) {
 		const Profile &p = *s.p;
-		s.hp_paid = 0.0;
+		if (!dry_run) {
+			s.hp_paid = 0.0;
+		}
 		double hb_n = st(s, k.sid_heavy);
 		double hb_up = hb_n > 0.0 ? fmin_(k.curse_cost_raise_max, hb_n * k.heavy_cost_up * curse_scale(s, k.sid_heavy)) : 0.0;
 		double cost_up = (1.0 + dsum(s, D_COST_UP)) * (1.0 + hb_up);
 		double cost = art.cost * k.cost_scale * (1.0 - fmin_(k.cost_red_cap, p.cost_red + m(s, MK_COST_RED, &art.ctx)))
 				* cost_up * s.qi_base * (1.0 + art.node_cost_pct / 100.0);
-		s.nc_idx = -1;
+		int nc_match = -1;
 		for (size_t j = 0; j < s.next_cost.size(); j++) {
 			if (EffectRunner::matches(k, s.next_cost[j].filt, &art.ctx)) {
-				s.nc_idx = static_cast<int>(j);
+				nc_match = static_cast<int>(j);
 				break;
 			}
 		}
-		if (s.nc_idx >= 0) {
-			cost *= at_checked(s.next_cost, static_cast<size_t>(s.nc_idx)).mult;
+		if (!dry_run) {
+			s.nc_idx = nc_match;
+		}
+		if (nc_match >= 0) {
+			cost *= at_checked(s.next_cost, static_cast<size_t>(nc_match)).mult;
 		}
 		if (art.pool == POOL_TAM_MA) {
 			double need = cost / qi_max(s) * 100.0;
 			if (s.tam_ma < need) {
 				return false;
 			}
-			s.tam_ma -= need;
-			s.last_cost = 0.0;
+			if (!dry_run) {
+				s.tam_ma -= need;
+				s.last_cost = 0.0;
+			}
 			return true;
 		}
 		if (art.pool == POOL_THAN_THUC) {
@@ -2086,8 +2644,10 @@ public:
 			if (ds <= share * p.divine_sense) {
 				return false;
 			}
-			s.ts_spent += share;
-			s.last_cost = 0.0;
+			if (!dry_run) {
+				s.ts_spent += share;
+				s.last_cost = 0.0;
+			}
 			return true;
 		}
 		double hp_red = 1.0 - fmin_(1.0, m(s, MK_HP_COST_RED, &art.ctx));
@@ -2111,12 +2671,34 @@ public:
 		if (s.qi + 1e-6 < qi_part) {
 			return false;
 		}
+		// Per-pulse qi spend cap curse (e.g., Sealed Qi: 0.08 of qi_max per pulse)
+		if (qi_part > 0.0 && !s.statuses_empty()) {
+			double cap_share = -1.0;
+			for (int ci = 0; ci < s.n_order; ci++) {
+				int csid = at_checked(s.order, static_cast<size_t>(ci));
+				const StatusState &cst = at_checked(s.sts, static_cast<size_t>(csid));
+				if (!cst.present || cst.stacks <= 0.0) {
+					continue;
+				}
+				double cs = at_checked(k.status, static_cast<size_t>(csid)).qi_spend_cap_pulse;
+				if (cs > 0.0) {
+					cap_share = (cap_share < 0.0) ? cs : fmin_(cap_share, cs);
+				}
+			}
+			if (cap_share > 0.0 && s.qi_spent_pulse + qi_part > cap_share * qi_max(s) + 1e-9) {
+				return false;
+			}
+		}
 		double hp_total = (hp_part + art.hp_cost * s.hp_max) * hp_red;
 		double from_shield = shield_pays ? fmin_(s.body_bar, hp_total) : 0.0;
 		if (hp_total - from_shield > 0.0 && s.hp - (hp_total - from_shield) < k.pay_keep_health && !blood) {
 			return false;
 		}
+		if (dry_run) {
+			return true;
+		}
 		s.qi -= qi_part;
+		s.qi_spent_pulse += qi_part;
 		s.body_bar -= from_shield;
 		s.hp -= hp_total - from_shield;
 		s.hp_paid = hp_total;
@@ -2232,7 +2814,12 @@ public:
 		bool am = has_mods(att);
 		bool dm = has_mods(dfn);
 
-		// Avoid (Combat R6): a decoy absorbs the whole hit, within the side's per-pulse avoid budget (companion hits skip)
+		// Avoid (Combat R6): untargetable and decoys absorb incoming non-tick/non-soul hits within avoid_budget.
+		if (!trig && dtype != k.dt_soul && dm && may_mod(dfn, MK_UNTARGETABLE)
+				&& m(dfn, MK_UNTARGETABLE, nullptr) > 0.0 && dfn.avoided < k.avoid_budget) {
+			dfn.avoided += 1;
+			return 0.0;
+		}
 		if (!trig && kind != HK_COMPANION && dfn.decoys > 0 && dfn.avoided < k.avoid_budget) {
 			dfn.decoys -= 1;
 			dfn.avoided += 1;
@@ -2272,8 +2859,8 @@ public:
 		}
 
 		// Evade, then crit: both rolls are drawn whenever they apply.
-		// Off Guard: evade counts as 0, with NO RNG draw!
-		if (st(dfn, k.sid_off_guard) <= 0.0 && static_cast<double>(rng.randf()) < evade_chance(att, dfn)) {
+		// Off Guard / Hooked: evade counts as 0, with NO RNG draw!
+		if (!has_off_guard(dfn) && static_cast<double>(rng.randf()) < evade_chance(att, dfn)) {
 			dfn.t_act = t;
 			dfn.t_move = t;
 			if (fx) {
@@ -2281,6 +2868,9 @@ public:
 				fire_event(att, EV_WAS_EVADED, ctx);
 			}
 			return 0.0;
+		}
+		if (kind != HK_COMPANION) {
+			end_own_hit_statuses(att);
 		}
 		dfn.last_hit_t = t;
 		double wake_cut = 0.0;
@@ -2332,30 +2922,117 @@ public:
 				d *= 1.0 + dk_def.water_taken * curse_scale(dfn, k.sid_drunk);
 			}
 		}
-		double damp = (phys ? bsum(dfn, B_PHYS_DAMPEN) : 0.0) + (dm ? m(dfn, MK_DAMPEN_TAKEN, ctx_p) : 0.0) / 100.0;
-		if (damp != 0.0) {
-			d /= 1.0 + damp;
+		if (!(am && may_mod(att, MK_IGNORE_DAMPEN) && m(att, MK_IGNORE_DAMPEN, ctx_p) > 0.0)) {
+			double damp = (phys ? bsum(dfn, B_PHYS_DAMPEN) : 0.0) + (dm ? m(dfn, MK_DAMPEN_TAKEN, ctx_p) : 0.0) / 100.0;
+			if (damp != 0.0) {
+				d /= 1.0 + damp;
+			}
+		}
+		// R6 companion_sink: when defender has an active companion or summon and avoid budget remains, divert share of d.
+		if (!trig && dtype != k.dt_soul && dm && may_mod(dfn, MK_COMPANION_SINK) && dfn.avoided < k.avoid_budget
+				&& (!dfn.p->companions.empty() || !dfn.summons.empty())) {
+			double sink = fmin_(1.0, fmax_(0.0, m(dfn, MK_COMPANION_SINK, ctx_p)));
+			if (sink > 0.0) {
+				dfn.avoided += 1;
+				d *= (1.0 - sink);
+			}
 		}
 		double d_in = d;
 		double soul_d = 0.0;
 		if (art != nullptr && art->soul_part != 0.0) {
 			soul_d = d * art->soul_part;
 			d -= soul_d;
+			double x_s = att.p->x_soul + (am ? m(att, MK_X_SOUL, ctx_p) : 0.0);
+			if (x_s != 0.0) {
+				soul_d *= fmax_(0.0, 1.0 + x_s / 100.0);
+			}
 		}
 		hit_id += 1;
 		bool is_comp = kind == HK_COMPANION;
+		double conv_share = (art != nullptr) ? art->convert_share : 0.0;
+		int conv_to = (art != nullptr) ? art->convert_to : -1;
+		double clr = (am && may_mod(att, MK_CONVERT_LEAST_RESISTED))
+				? fmin_(1.0, fmax_(0.0, m(att, MK_CONVERT_LEAST_RESISTED, ctx_p)))
+				: 0.0;
+		if (conv_share != 0.0 && conv_to == DT_LEAST_RESISTED) {
+			conv_to = least_resisted_dtype(dfn);
+		}
 		double dealt = 0.0;
-		if (art != nullptr && art->convert_share != 0.0) {
-			double cd_part = d * art->convert_share;
-			dealt = defend_ctx(att, dfn, d - cd_part, dtype, art, ctx, false, is_comp);
+		if (clr > 0.0 && conv_share == 0.0) {
+			int lr_dt = least_resisted_dtype(dfn);
+			double cd_part = d * clr;
+			if (d - cd_part > 1e-12) {
+				dealt += defend_ctx(att, dfn, d - cd_part, dtype, art, ctx, false, is_comp);
+			}
 			Context ctx2 = fx ? ctx : Context{};
 			if (fx) {
-				ctx2.dtype = art->convert_to;
+				ctx2.dtype = lr_dt;
 			}
 			if (pass_shields) {
 				ctx2.pass_shields = true;
 			}
-			dealt += defend_ctx(att, dfn, cd_part, art->convert_to, art, ctx2, false, is_comp);
+			dealt += defend_ctx(att, dfn, cd_part, lr_dt, art, ctx2, false, is_comp);
+		} else if (conv_share != 0.0) {
+			double cd_part = d * conv_share;
+			double main_part = d - cd_part;
+			if (clr > 0.0) {
+				int lr_dt = least_resisted_dtype(dfn);
+				if (main_part >= cd_part) {
+					double shifted = main_part * clr;
+					if (main_part - shifted > 1e-12) {
+						dealt += defend_ctx(att, dfn, main_part - shifted, dtype, art, ctx, false, is_comp);
+					}
+					Context ctx2 = fx ? ctx : Context{};
+					if (fx) {
+						ctx2.dtype = conv_to;
+					}
+					if (pass_shields) {
+						ctx2.pass_shields = true;
+					}
+					dealt += defend_ctx(att, dfn, cd_part, conv_to, art, ctx2, false, is_comp);
+					Context ctx3 = fx ? ctx : Context{};
+					if (fx) {
+						ctx3.dtype = lr_dt;
+					}
+					if (pass_shields) {
+						ctx3.pass_shields = true;
+					}
+					dealt += defend_ctx(att, dfn, shifted, lr_dt, art, ctx3, false, is_comp);
+				} else {
+					double shifted = cd_part * clr;
+					dealt += defend_ctx(att, dfn, main_part, dtype, art, ctx, false, is_comp);
+					if (cd_part - shifted > 1e-12) {
+						Context ctx2 = fx ? ctx : Context{};
+						if (fx) {
+							ctx2.dtype = conv_to;
+						}
+						if (pass_shields) {
+							ctx2.pass_shields = true;
+						}
+						dealt += defend_ctx(att, dfn, cd_part - shifted, conv_to, art, ctx2, false, is_comp);
+					}
+					Context ctx3 = fx ? ctx : Context{};
+					if (fx) {
+						ctx3.dtype = lr_dt;
+					}
+					if (pass_shields) {
+						ctx3.pass_shields = true;
+					}
+					dealt += defend_ctx(att, dfn, shifted, lr_dt, art, ctx3, false, is_comp);
+				}
+			} else {
+				if (main_part > 1e-12 || conv_share < 1.0 - 1e-12) {
+					dealt = defend_ctx(att, dfn, main_part, dtype, art, ctx, false, is_comp);
+				}
+				Context ctx2 = fx ? ctx : Context{};
+				if (fx) {
+					ctx2.dtype = conv_to;
+				}
+				if (pass_shields) {
+					ctx2.pass_shields = true;
+				}
+				dealt += defend_ctx(att, dfn, cd_part, conv_to, art, ctx2, false, is_comp);
+			}
 		} else {
 			dealt = defend_ctx(att, dfn, d, dtype, art, ctx, false, is_comp);
 		}
@@ -2363,8 +3040,88 @@ public:
 			double sr = soul_res(att, dfn);
 			double sd = sr >= 0.0 ? soul_d / (1.0 + sr / 100.0) : soul_d * (1.0 + std::fabs(sr) / 100.0);
 			sd *= 1.0 + dsum(dfn, D_CHAOS_SOUL_TAKEN);
+			fc::apply_body_soul_soak(*this, dfn, sd, &ctx);
 			dfn.hp -= sd;
 			dealt += sd;
+		}
+		// R26 sweep_wards: on landed hit, deal sweep_share * d_in to every active ward shield on defender.
+		if (am && d_in > 0.0 && may_mod(att, MK_SWEEP_WARDS)) {
+			double sw = fmin_(1.0, fmax_(0.0, m(att, MK_SWEEP_WARDS, ctx_p)));
+			if (sw > 0.0) {
+				double sw_amt = sw * d_in;
+				bool nw_sw = false;
+				if (dm && may_mod(dfn, MK_SHIELD_NO_WEAR)) {
+					Context nw_ctx = ctx;
+					int eff_sw_dt = (dtype == k.dt_elem && art != nullptr)
+							? at_checked(k.elem_dt, static_cast<size_t>(art->element))
+							: dtype;
+					nw_ctx.dtype = (eff_sw_dt >= 0) ? eff_sw_dt : dtype;
+					nw_sw = m(dfn, MK_SHIELD_NO_WEAR, &nw_ctx) > 0.0;
+				}
+				if (!nw_sw) {
+					for (ShieldState &w : dfn.wshields) {
+						if (w.left <= 0.0) {
+							continue;
+						}
+						double take = fmin_(sw_amt, w.left);
+						w.left -= take;
+						w.quiet_since = t;
+						if (w.left <= 1e-9) {
+							w.left = 0.0;
+							if (listens(dfn, EV_SHIELD_BROKEN)) {
+								Context sev;
+								fire_event(dfn, EV_SHIELD_BROKEN, sev);
+							}
+						}
+					}
+					if (!dfn.tal_shields.empty()) {
+						std::vector<TalShieldState> live_ts;
+						live_ts.reserve(dfn.tal_shields.size());
+						for (TalShieldState &ts : dfn.tal_shields) {
+							if (ts.until <= t || ts.left <= 0.0) {
+								continue;
+							}
+							double take = fmin_(sw_amt, ts.left);
+							ts.left -= take;
+							if (ts.left <= 1e-9) {
+								ts.left = 0.0;
+								if (listens(dfn, EV_SHIELD_BROKEN)) {
+									Context sev;
+									sev.talisman_ward = 1.0;
+									fire_event(dfn, EV_SHIELD_BROKEN, sev);
+								}
+							}
+							if (ts.left > 0.0) {
+								live_ts.push_back(std::move(ts));
+							}
+						}
+						dfn.tal_shields = std::move(live_ts);
+					}
+					if (dfn.sward > 0.0 && !(dm && m(dfn, MK_WARD_FIXED, nullptr) > 0.0)) {
+						double take = fmin_(sw_amt, dfn.sward);
+						dfn.sward -= take;
+						if (dfn.sward <= 1e-9) {
+							dfn.sward = 0.0;
+							if (listens(dfn, EV_SHIELD_BROKEN)) {
+								Context sev;
+								sev.stance_ward = 1.0;
+								fire_event(dfn, EV_SHIELD_BROKEN, sev);
+							}
+						}
+					}
+				}
+			}
+		}
+		// R28 max_hit_hp_share: clamp single-hit health loss to share * dfn.hp_max.
+		if (dealt > 0.0 && dm && may_mod(dfn, MK_MAX_HIT_HP_SHARE)) {
+			double max_sh = m(dfn, MK_MAX_HIT_HP_SHARE, nullptr);
+			if (max_sh > 0.0) {
+				double cap_hp = fmin_(1.0, max_sh) * dfn.hp_max;
+				if (dealt > cap_hp) {
+					dfn.hp += (dealt - cap_hp);
+					dealt = cap_hp;
+				}
+			}
 		}
 		if (dealt > 0.0) {
 			note_dmg(dfn, (dtype == k.dt_soul || (soul_d > 0.0 && dealt <= soul_d + 1e-9)) ? 2 : layer_of(k, dtype));
@@ -2415,7 +3172,11 @@ public:
 			ev.amount = dealt;
 			ev.is_crit = is_crit;
 			ev.cost = (kind == HK_ART && !trig) ? att.last_cost : 0.0;
-			fire_event(att, EV_HIT_LANDED, ev);
+			bool foe_on_hit_blocked = dm && may_mod(dfn, MK_IMMUNE_FOE_ON_HIT)
+					&& m(dfn, MK_IMMUNE_FOE_ON_HIT, nullptr) > 0.0;
+			if (!foe_on_hit_blocked) {
+				fire_event(att, EV_HIT_LANDED, ev);
+			}
 			if (is_crit) {
 				if (!is_tal) {
 					double qc = m(att, MK_QI_ON_CRIT, &ctx) / 100.0;
@@ -2423,7 +3184,9 @@ public:
 						att.qi = fmin_(qi_use(att), att.qi + qc * qi_max(att));
 					}
 				}
-				fire_event(att, EV_CRIT, ev);
+				if (!foe_on_hit_blocked) {
+					fire_event(att, EV_CRIT, ev);
+				}
 			}
 			fire_event(dfn, EV_WAS_HIT, ev);
 			if (ev.stopped) {
@@ -2447,6 +3210,28 @@ public:
 			}
 		}
 		hit_id += 1;
+		// R24 tick_evade (Phong Eye of Calm): percentage points 0..100 of evade_chance applied to ticks (0 RNG draws when inactive).
+		if (has_mods(s) && may_mod(s, MK_TICK_EVADE) && !has_off_guard(s)) {
+			double te = m(s, MK_TICK_EVADE, nullptr);
+			if (te > 0.0) {
+				double ev_p = evade_chance(src, s) * fmin_(1.0, te / 100.0);
+				if (ev_p > 0.0 && static_cast<double>(rng.randf()) < ev_p) {
+					s.t_act = t;
+					s.t_move = t;
+					if (fx) {
+						Context tev;
+						tev.dtype = dtype;
+						tev.status_hash = fnv1a_64(sid);
+						tev.element = el_idx >= 0 ? el_idx : 0;
+						tev.has_element = true;
+						tev.kind = CK_TICK;
+						fire_event(s, EV_EVADED, tev);
+						fire_event(src, EV_WAS_EVADED, tev);
+					}
+					return 0.0;
+				}
+			}
+		}
 		double dealt = 0.0;
 		double tc = 0.0;
 		if (has_mods(s) && may_mod(s, MK_TICK_TO_HEAL)) {
@@ -2462,6 +3247,10 @@ public:
 		} else {
 			Context tick_ctx;
 			tick_ctx.dtype = dtype;
+			tick_ctx.status_hash = fnv1a_64(sid);
+			tick_ctx.element = el_idx >= 0 ? el_idx : 0;
+			tick_ctx.has_element = true;
+			tick_ctx.kind = CK_TICK;
 			dealt = defend_ctx(src, s, amount, dtype, nullptr, tick_ctx, true, false);
 		}
 		if (dealt > 0.0) {
@@ -2548,9 +3337,20 @@ public:
 		double cs_mult = 1.0 + dsum(dfn, D_CHAOS_SOUL_TAKEN);
 		lh *= cs_mult;
 		lq *= cs_mult;
+		fc::apply_body_soul_soak(*this, dfn, lh, &art.ctx);
+		if (lh > 0.0 && has_mods(dfn) && may_mod(dfn, MK_MAX_HIT_HP_SHARE)) {
+			double max_sh = m(dfn, MK_MAX_HIT_HP_SHARE, nullptr);
+			if (max_sh > 0.0) {
+				double cap_hp = fmin_(1.0, max_sh) * dfn.hp_max;
+				if (lh > cap_hp) {
+					lh = cap_hp;
+				}
+			}
+		}
 		dfn.hp -= lh;
 		dfn.qi = fmax_(0.0, dfn.qi - lq);
 		if (lh > 0.0) {
+			end_own_hit_statuses(att);
 			note_dmg(dfn, 2);
 		}
 		att.dealt += lh;
@@ -2705,10 +3505,11 @@ public:
 			return true;
 		}
 		const StatusDef &d = at_checked(k.status, static_cast<size_t>(sid));
+		bool is_curse = d.is_curse;
+		Context sctx = build_status_ctx(d, &spec);
+		const Context *sctx_p = &sctx;
 		if (has_mods(target) && may_mod(target, MK_STATUS_IMMUNE)) {
-			Context ictx;
-			ictx.status_hash = d.name_hash;
-			if (m(target, MK_STATUS_IMMUNE, &ictx) > 0.0) {
+			if (m(target, MK_STATUS_IMMUNE, sctx_p) > 0.0) {
 				return false;
 			}
 		}
@@ -2718,21 +3519,18 @@ public:
 		if (d.stacking_none && st(target, sid) > 0.0) {
 			return false;
 		}
-		bool is_curse = d.is_curse;
-		Context sctx;
-		if (fx) {
-			sctx.status_hash = d.name_hash;
-			sctx.kind = is_curse ? CK_CURSE : CK_TICK;
-			sctx.add_tag(is_curse ? k.tag_curse : k.tag_tick);
-			sctx.add_tag(d.tag_id);
-		}
-		const Context *sctx_p = fx ? &sctx : nullptr;
 		if (!reflected) {
 			double chance = spec.chance;
-			double resist = m(target, MK_STATUS_RESIST, sctx_p) / 100.0;
 			if (chance <= 0.0) {
 				return false;
 			}
+			if (has_mods(src) && may_mod(src, MK_STATUS_CHANCE)) {
+				chance = fmax_(0.0, chance + m(src, MK_STATUS_CHANCE, sctx_p) / 100.0);
+				if (chance <= 0.0) {
+					return false;
+				}
+			}
+			double resist = m(target, MK_STATUS_RESIST, sctx_p) / 100.0;
 			if (!(chance >= 1.0 && resist <= 0.0)) {
 				if (static_cast<double>(rng.randf())
 						>= fmin_(k.status_chance_max, fmax_(k.status_chance_min, chance * (1.0 - resist)))) {
@@ -2793,7 +3591,11 @@ public:
 		}
 		bool has_cap = spec.cap_mode == 2 || (spec.cap_mode == 0 && d.has_cap);
 		double cap = spec.cap_mode == 2 ? spec.cap : ((spec.cap_mode == 0 && d.has_cap) ? d.cap : 0.0);
+		bool do_dur_stack = (spec.has_dur_stack && spec.dur_stack)
+				|| (has_mods(src) && may_mod(src, MK_STATUS_DUR_STACK) && m(src, MK_STATUS_DUR_STACK, sctx_p) > 0.0);
 		StatusState &stt = at_checked(target.sts, static_cast<size_t>(sid));
+		bool was_present = stt.present;
+		int64_t prev_until = stt.until;
 		if (!stt.present) {
 			stt = StatusState();
 			stt.present = true;
@@ -2806,6 +3608,44 @@ public:
 		if (is_curse && has_mods(src) && m(src, MK_CURSE_FAST, sctx_p) >= 1.0) {
 			stt.fast = true;
 		}
+		if (spec.has_cleanse_resist) {
+			double cr = fmin_(1.0, fmax_(0.0, spec.cleanse_resist));
+			if (cr > stt.cleanse_resist) {
+				stt.cleanse_resist = cr;
+			}
+		}
+		auto calc_until = [&](bool existed, int64_t old_until) -> int64_t {
+			if (!has_dur) {
+				return -1;
+			}
+			int64_t add_ms = ms(dur);
+			if (do_dur_stack && existed && old_until > t) {
+				int64_t nu = old_until + add_ms;
+				if (is_curse) {
+					int64_t cap_u = t + ms(k.curse_duration_max);
+					if (nu > cap_u) {
+						nu = cap_u;
+					}
+				}
+				return nu;
+			}
+			return t + add_ms;
+		};
+		auto sync_dtype_summary = [&]() {
+			double n_tot = stt.base_stacks;
+			int64_t last_u = (stt.base_stacks > 0.0 && stt.base_until >= 0) ? stt.base_until : 0;
+			bool open_u = (stt.base_stacks > 0.0 && stt.base_until < 0);
+			for (const StatusState::DtypeEntry &de : stt.by_dtype) {
+				n_tot += de.stacks;
+				if (de.until < 0) {
+					open_u = true;
+				} else {
+					last_u = std::max(last_u, de.until);
+				}
+			}
+			stt.stacks = n_tot;
+			stt.until = open_u ? -1 : last_u;
+		};
 		if (d.stack_timers) {
 			StatusState::StackTimer bt;
 			bt.stacks = spec.stacks;
@@ -2825,6 +3665,36 @@ public:
 			}
 			stt.stacks = n_s;
 			stt.until = open_s ? -1 : last_s;
+		} else if (spec.dtype >= 0) {
+			if (was_present && stt.by_dtype.empty() && stt.stacks > 0.0) {
+				stt.base_stacks = stt.stacks;
+				stt.base_until = prev_until;
+			}
+			StatusState::DtypeEntry *found = nullptr;
+			for (StatusState::DtypeEntry &de : stt.by_dtype) {
+				if (de.dtype == spec.dtype) {
+					found = &de;
+					break;
+				}
+			}
+			if (found == nullptr) {
+				StatusState::DtypeEntry nde;
+				nde.dtype = spec.dtype;
+				nde.stacks = !has_cap ? spec.stacks : fmin_(cap, spec.stacks);
+				nde.until = calc_until(false, -1);
+				nde.src_idx = src.idx;
+				stt.by_dtype.push_back(nde);
+			} else {
+				found->stacks = !has_cap ? (found->stacks + spec.stacks) : fmin_(cap, found->stacks + spec.stacks);
+				found->until = calc_until(true, found->until);
+				found->src_idx = src.idx;
+			}
+			sync_dtype_summary();
+		} else if (!stt.by_dtype.empty()) {
+			bool base_existed = (stt.base_stacks > 0.0);
+			stt.base_stacks = !has_cap ? (stt.base_stacks + spec.stacks) : fmin_(cap, stt.base_stacks + spec.stacks);
+			stt.base_until = calc_until(base_existed, stt.base_until);
+			sync_dtype_summary();
 		} else {
 			stt.stacks = !has_cap ? stt.stacks + spec.stacks : fmin_(cap, stt.stacks + spec.stacks);
 			if (spec.has_tag) {
@@ -2837,7 +3707,7 @@ public:
 			if (has_dur && d.clock_stop) {
 				stt.clock = stop_clock(target, ms(dur));
 			}
-			stt.until = !has_dur ? -1 : t + ms(dur);
+			stt.until = calc_until(was_present, prev_until);
 		}
 		if (spec.has_layer) {
 			stt.layer = spec.layer;
@@ -3006,7 +3876,7 @@ public:
 				continue;
 			}
 			const StatusState &stt = at_checked(s.sts, static_cast<size_t>(sid));
-			if (!stt.present || stt.stacks <= 0.0 || stt.fast) {
+			if (!stt.present || stt.stacks <= 0.0 || stt.fast || status_cleanse_resist(s, sid) >= 1.0 - 1e-9) {
 				continue;
 			}
 			const StatusDef &d = at_checked(k.status, static_cast<size_t>(sid));
@@ -3067,8 +3937,9 @@ public:
 				const StatusState &stt_c = at_checked(s.sts, static_cast<size_t>(sid_c));
 				int r_src = (stt_c.src_idx >= 0 && stt_c.src_idx <= 1) ? side(stt_c.src_idx).p->realm : 0;
 				int gap = std::min(std::max(0, r_src - tier), 4);
-				double sp = 1.0 - at_checked(k.supp, static_cast<size_t>(gap));
-				if (sp >= 1.0 - 1e-9 || static_cast<double>(rng.randf()) < sp) {
+				double cr_c = status_cleanse_resist(s, sid_c);
+				double sp = (1.0 - at_checked(k.supp, static_cast<size_t>(gap))) * (1.0 - cr_c);
+				if (sp > 1e-9 && (sp >= 1.0 - 1e-9 || static_cast<double>(rng.randf()) < sp)) {
 					end_status(s, sid_c, true);
 					total_removed += 1.0;
 				}
@@ -3138,7 +4009,8 @@ public:
 					}
 					int r_src3 = (stt_t.src_idx >= 0 && stt_t.src_idx <= 1) ? side(stt_t.src_idx).p->realm : 0;
 					int gap3 = std::min(std::max(0, r_src3 - tier), 4);
-					double sp3 = 1.0 - at_checked(k.supp, static_cast<size_t>(gap3));
+					double cr_t = status_cleanse_resist(s, ent.sid);
+					double sp3 = (1.0 - at_checked(k.supp, static_cast<size_t>(gap3))) * (1.0 - cr_t);
 					double xv2 = share * sp3 * stt_t.stacks;
 					int fl2 = static_cast<int>(std::floor(xv2 + 1e-9));
 					double frac2 = fmax_(0.0, xv2 - static_cast<double>(fl2));
@@ -3317,10 +4189,12 @@ public:
 			}
 			w_ev /= 100.0;
 			double p_ev = 0.0;
-			if (!(dm && m(dfn, MK_NO_EVADE, nullptr) > 0.0) && st(dfn, k.sid_off_guard) <= 0.0) {
+			if (!(dm && m(dfn, MK_NO_EVADE, nullptr) > 0.0) && !has_off_guard(dfn)) {
 				double ev_m = dm ? m(dfn, MK_EVADE, nullptr) : 0.0;
 				p_ev = fmin_(k.evade_cap,
-						fmax_(0.0, dfn.p->evade + w_ev + bsum(dfn, B_EVADE) + ev_m / 100.0 - dsum(dfn, D_EVADE_DOWN)));
+						fmax_(0.0,
+								dfn.p->evade + w_ev + bsum(dfn, B_EVADE) + ev_m / 100.0 - dsum(dfn, D_EVADE_DOWN)
+										- status_evade_down(dfn) + status_foe_acc_down(dfn)));
 			}
 			if (p_ev > 0.0 && static_cast<double>(rng.randf()) < p_ev) {
 				dfn.t_act = t;
@@ -3329,6 +4203,7 @@ public:
 				fire_event(att, EV_WAS_EVADED, ctx);
 				continue;
 			}
+			end_own_hit_statuses(att);
 			dfn.last_hit_t = t;
 			double wake_cut = 0.0;
 			if (!dfn.statuses_empty()) {
@@ -3355,6 +4230,16 @@ public:
 			double d_in = d;
 			hit_id += 1;
 			double dealt = defend_ctx(att, dfn, d, part.dtype, nullptr, ctx, false, false);
+			if (dealt > 0.0 && dm && may_mod(dfn, MK_MAX_HIT_HP_SHARE)) {
+				double max_sh = m(dfn, MK_MAX_HIT_HP_SHARE, nullptr);
+				if (max_sh > 0.0) {
+					double cap_hp = fmin_(1.0, max_sh) * dfn.hp_max;
+					if (dealt > cap_hp) {
+						dfn.hp += (dealt - cap_hp);
+						dealt = cap_hp;
+					}
+				}
+			}
 			if (dealt > 0.0) {
 				note_dmg(dfn, layer_of(k, part.dtype));
 			}
@@ -3370,7 +4255,9 @@ public:
 			if (!dfn.crossed && dfn.hp <= k.broken_threshold * dfn.hp_max) {
 				check_cross(dfn, ev);
 			}
-			fire_event(att, EV_HIT_LANDED, ev);
+			if (!(dm && may_mod(dfn, MK_IMMUNE_FOE_ON_HIT) && m(dfn, MK_IMMUNE_FOE_ON_HIT, nullptr) > 0.0)) {
+				fire_event(att, EV_HIT_LANDED, ev);
+			}
 			fire_event(dfn, EV_WAS_HIT, ev);
 			if (ev.stopped) {
 				fire_event(dfn, EV_HIT_STOPPED, ev);
@@ -3432,12 +4319,16 @@ public:
 			}
 			Side &o = foe_of(s);
 			bool ok = false;
-			if (st(s, k.sid_bound) <= 0.0) {
-				double lock = m(o, MK_LOCK, nullptr) > 0.0 ? 1.0 : 0.0;
-				double p = fmin_(k.escape_max, fmax_(k.escape_min,
-						s.channel_e + k.escape_realm_step * static_cast<double>(s.p->realm - o.p->realm)
-								- k.escape_lock_penalty * lock + m(s, MK_ESCAPE, nullptr) / 100.0));
-				ok = static_cast<double>(rng.randf()) < p;
+			if (!has_no_flee(s)) {
+				if (has_mods(s) && may_mod(s, MK_ESCAPE_SURE) && m(s, MK_ESCAPE_SURE, nullptr) > 0.0) {
+					ok = true;
+				} else {
+					double lock = m(o, MK_LOCK, nullptr) > 0.0 ? 1.0 : 0.0;
+					double p = fmin_(k.escape_max, fmax_(k.escape_min,
+							s.channel_e + k.escape_realm_step * static_cast<double>(s.p->realm - o.p->realm)
+									- k.escape_lock_penalty * lock + m(s, MK_ESCAPE, nullptr) / 100.0));
+					ok = static_cast<double>(rng.randf()) < p;
+				}
 			}
 			if (log_enabled) {
 				log_row(LK_ESCAPE, s, nullptr, ok ? "fled" : "failed", {});
@@ -3859,6 +4750,7 @@ private:
 
 		size_t n = p.arts.size();
 		s.ready.assign(n, 0);
+		s.art_soul_ready.assign(n, 0);
 		s.charges.assign(n, 0);
 		s.fired.assign(n, 0);
 		s.step.assign(n, 0);
@@ -3890,6 +4782,8 @@ private:
 			}
 		}
 		s.body_bar = p.body_shield * s.hp_max;
+		s.has_body_shield = p.body_shield > 0.0;
+		s.layer_read_mask = 0;
 		s.buffs.reserve(16);
 		s.debuffs.reserve(16);
 		s.wshields.reserve(p.shields.size() + p.wards.size() + 4);
@@ -3983,12 +4877,6 @@ private:
 			prod *= 1.0 + fmin_(xi, k.layer_caps[i]) / 100.0;
 		}
 		return prod;
-	}
-
-	double soul_res(Side &att, Side &dfn) {
-		double ss_n = st(dfn, k.sid_slackened);
-		double ss_pts = ss_n > 0.0 ? ss_n * k.slackened_soul_res * curse_scale(dfn, k.sid_slackened) : 0.0;
-		return dfn.p->soul_res + m(dfn, MK_SOUL_RES, nullptr) + ss_pts + m(att, MK_FOE_SOUL_RES, nullptr);
 	}
 
 	bool held_fast(const StackBatch &x) {
